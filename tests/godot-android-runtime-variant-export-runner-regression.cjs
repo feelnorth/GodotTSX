@@ -14,6 +14,10 @@ assert.match(runner, /androidApkRuntimeEntryName/);
 assert.match(runner, /lib\/x86_64\/libjsbradge_runtime\.so/);
 assert.match(runner, /expectedRuntimeBackend/);
 assert.match(runner, /runtimeBackend: expectedRuntimeBackend/);
+assert.match(runner, /patchAndroidExportArchitectures/);
+assert.match(runner, /architectures\/arm64-v8a/);
+assert.match(runner, /architectures\/x86_64/);
+assert.match(runner, /fs\.writeFileSync\(exportPresetPath, originalExportPreset/);
 
 assert.match(runner, /prepareIsolatedGodotUserDir/);
 assert.match(runner, /writeGodotEditorSettings/);

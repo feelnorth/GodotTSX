@@ -19,5 +19,7 @@ struct QuickJsTypedGodotObjectOpaque {
 
 void register_typed_godot_bindings(JSContext *ctx, JsBradgeTypedBindingRegistry *registry);
 void dispose_quickjs_typed_godot_bindings(JSRuntime *runtime, JsBradgeTypedBindingRegistry *registry);
+void dispose_quickjs_typed_array_intrinsics(JSContext *ctx);
+Dictionary get_quickjs_variant_cell_debug_stats(JSRuntime *runtime);
 
 } // namespace godot

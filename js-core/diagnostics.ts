@@ -1,7 +1,6 @@
-import type { GodotApiOperation } from "./godot-api.js";
-
 export type CommercialDiagnosticsLogLevel = "debug" | "info" | "warn" | "error" | "fatal";
 export type DiagnosticLevel = CommercialDiagnosticsLogLevel;
+export type CommercialDiagnosticsApiOperation = string;
 
 export interface CommercialDiagnosticsOptions {
   readonly sessionId?: string;
@@ -19,8 +18,8 @@ export interface CommercialDiagnosticsLogEntry {
 }
 export type RuntimeLogEntry = CommercialDiagnosticsLogEntry;
 
-export interface CommercialDiagnosticsPapiTrace {
-  readonly op: GodotApiOperation;
+export interface CommercialDiagnosticsApiTrace {
+  readonly op: CommercialDiagnosticsApiOperation;
   readonly target?: string;
   readonly method?: string;
   readonly property?: string;
@@ -29,7 +28,7 @@ export interface CommercialDiagnosticsPapiTrace {
   readonly errorCode?: string;
   readonly timestamp: number;
 }
-export type PapiTraceEntry = CommercialDiagnosticsPapiTrace;
+export type ApiTraceEntry = CommercialDiagnosticsApiTrace;
 
 export interface CommercialDiagnosticsErrorEntry {
   readonly name: string;
@@ -48,7 +47,7 @@ export interface CommercialDiagnosticsReport {
   readonly sessionId: string;
   readonly createdAt: number;
   readonly logs: readonly CommercialDiagnosticsLogEntry[];
-  readonly papiTraces: readonly CommercialDiagnosticsPapiTrace[];
+  readonly apiTraces: readonly CommercialDiagnosticsApiTrace[];
   readonly errors: readonly CommercialDiagnosticsErrorEntry[];
 }
 
@@ -56,7 +55,7 @@ export class CommercialDiagnostics {
   readonly sessionId: string;
   private readonly now: () => number;
   private readonly logs: CommercialDiagnosticsLogEntry[] = [];
-  private readonly papiTraces: CommercialDiagnosticsPapiTrace[] = [];
+  private readonly apiTraces: CommercialDiagnosticsApiTrace[] = [];
   private readonly errors: CommercialDiagnosticsErrorEntry[] = [];
 
   constructor(options: CommercialDiagnosticsOptions = {}) {
@@ -84,12 +83,12 @@ export class CommercialDiagnostics {
     return entry;
   }
 
-  tracePapi(trace: Omit<CommercialDiagnosticsPapiTrace, "timestamp"> & { readonly timestamp?: number }): CommercialDiagnosticsPapiTrace {
-    const entry: CommercialDiagnosticsPapiTrace = {
+  traceApi(trace: Omit<CommercialDiagnosticsApiTrace, "timestamp"> & { readonly timestamp?: number }): CommercialDiagnosticsApiTrace {
+    const entry: CommercialDiagnosticsApiTrace = {
       ...trace,
       timestamp: trace.timestamp ?? this.now(),
     };
-    this.papiTraces.push(entry);
+    this.apiTraces.push(entry);
     return entry;
   }
 
@@ -114,7 +113,7 @@ export class CommercialDiagnostics {
       sessionId: this.sessionId,
       createdAt: this.now(),
       logs: [...this.logs],
-      papiTraces: [...this.papiTraces],
+      apiTraces: [...this.apiTraces],
       errors: [...this.errors],
     };
   }
@@ -125,7 +124,7 @@ export class CommercialDiagnostics {
       "",
       `- sessionId: ${report.sessionId}`,
       `- logs: ${report.logs.length}`,
-      `- papiTraces: ${report.papiTraces.length}`,
+      `- apiTraces: ${report.apiTraces.length}`,
       `- errors: ${report.errors.length}`,
       "",
       "## Errors",
@@ -137,11 +136,11 @@ export class CommercialDiagnostics {
         lines.push(`- [${item.errorCode ?? item.name}] ${item.message}`);
       }
     }
-    lines.push("", "## PAPI Trace");
-    if (report.papiTraces.length === 0) {
+    lines.push("", "## API Trace");
+    if (report.apiTraces.length === 0) {
       lines.push("- none");
     } else {
-      for (const item of report.papiTraces) {
+      for (const item of report.apiTraces) {
         const target = item.target === undefined ? "" : ` target=${String(item.target)}`;
         const member = item.method ? ` method=${item.method}` : item.property ? ` property=${item.property}` : "";
         const error = item.errorCode ? ` errorCode=${item.errorCode}` : "";

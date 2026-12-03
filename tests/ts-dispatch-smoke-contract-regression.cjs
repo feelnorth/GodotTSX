@@ -6,92 +6,119 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const packageJson = readJson("package.json");
-const contractPath = path.join(root, "tools", "commercial-final-acceptance-report", "ts-dispatch-smoke-contract.cjs");
 const {
-  EXPECTED_TS_SMOKE_EVENT,
-  EXPECTED_TS_SMOKE_HANDLER,
   EXPECTED_TS_SMOKE_LOG_PREFIX,
-  EXPECTED_TS_SMOKE_LOG_LINE,
-  findExpectedTsDispatchSmokeLine,
+  createTsDispatchSmokeContract,
   parseTsDispatchSmokeLine,
-  renderTsDispatchSmokeRequirement,
-  validateTsDispatchSmoke,
-} = require(contractPath);
+} = require("../tools/runtime-evidence-contract/ts-dispatch-smoke-contract.cjs");
+const {
+  EXPECTED_TYPED_BINDING_SMOKE_CONTRACT,
+  EXPECTED_TYPED_BINDING_SMOKE_LOG_PREFIX,
+  EXPECTED_TYPED_BINDING_SMOKE_OBJECT_STORE,
+  createTypedBindingSmokeContract,
+  parseTypedBindingSmokeLine,
+} = require("../tools/runtime-evidence-contract/typed-binding-smoke-contract.cjs");
 
-assert.equal(
-  packageJson.scripts["test:ts-dispatch-smoke-contract"],
-  "node tests/ts-dispatch-smoke-contract-regression.cjs",
-);
-assert.match(
-  packageJson.scripts["test:commercial"],
-  /npm run test:ts-dispatch-smoke-contract/,
-  "commercial gate must include the shared TS smoke contract regression.",
-);
-
-assert.equal(EXPECTED_TS_SMOKE_EVENT, "basketball-shoot");
-assert.equal(EXPECTED_TS_SMOKE_HANDLER, "BasketballController.onPointerPressed");
 assert.equal(EXPECTED_TS_SMOKE_LOG_PREFIX, "[jsbradge-ts-dispatch-smoke]");
-assert.equal(
-  EXPECTED_TS_SMOKE_LOG_LINE,
-  "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed",
-);
-assert.match(renderTsDispatchSmokeRequirement(), /basketball-shoot/);
-assert.match(renderTsDispatchSmokeRequirement(), /BasketballController\.onPointerPressed/);
+assert.equal(EXPECTED_TYPED_BINDING_SMOKE_LOG_PREFIX, "[jsbradge-typed-binding-smoke]");
+assert.equal(EXPECTED_TYPED_BINDING_SMOKE_CONTRACT, "native-typed-binding");
+assert.equal(EXPECTED_TYPED_BINDING_SMOKE_OBJECT_STORE, "ok");
 
-assert.deepEqual(parseTsDispatchSmokeLine(EXPECTED_TS_SMOKE_LOG_LINE), {
-  ok: true,
-  event: EXPECTED_TS_SMOKE_EVENT,
-  handler: EXPECTED_TS_SMOKE_HANDLER,
-  observedTsHandler: EXPECTED_TS_SMOKE_HANDLER,
-  line: EXPECTED_TS_SMOKE_LOG_LINE,
-});
-assert.equal(parseTsDispatchSmokeLine("[jsbradge-startup-summary] runtimeBackend=v8"), null);
-assert.equal(
-  parseTsDispatchSmokeLine("[jsbradge-ts-dispatch-smoke] ok=false event=basketball-shoot handler=BasketballController.onPointerPressed").ok,
-  false,
-);
-
-assert.equal(
-  findExpectedTsDispatchSmokeLine(`noise\n${EXPECTED_TS_SMOKE_LOG_LINE}\nmore noise\n`),
-  EXPECTED_TS_SMOKE_LOG_LINE,
-);
-assert.equal(
-  findExpectedTsDispatchSmokeLine("[jsbradge-ts-dispatch-smoke] ok=true event=ui-click handler=OtherController.onClick\n"),
-  "",
-);
-assert.equal(
-  findExpectedTsDispatchSmokeLine("[jsbradge-ts-dispatch-smoke] ok=false event=basketball-shoot handler=BasketballController.onPointerPressed\n"),
-  "",
-);
-
-assert.deepEqual(
-  validateTsDispatchSmoke({
-    ok: true,
-    event: EXPECTED_TS_SMOKE_EVENT,
-    observedTsHandler: EXPECTED_TS_SMOKE_HANDLER,
-  }, "windows"),
+for (const probe of [
   {
-    ok: true,
-    event: EXPECTED_TS_SMOKE_EVENT,
-    observedTsHandler: EXPECTED_TS_SMOKE_HANDLER,
+    probeId: "alpha-primary-action",
+    event: "alpha-action",
+    handler: "AlphaController.onAction",
+    targetType: "AlphaController",
+    expectedResult: "alpha-ok",
   },
-);
-assert.throws(
-  () => validateTsDispatchSmoke({ ok: false, event: EXPECTED_TS_SMOKE_EVENT, observedTsHandler: EXPECTED_TS_SMOKE_HANDLER }, "windows"),
-  /windows\.tsDispatchSmoke\.ok/,
-);
-assert.throws(
-  () => validateTsDispatchSmoke({ ok: true, event: "ui-click", observedTsHandler: EXPECTED_TS_SMOKE_HANDLER }, "windows"),
-  /basketball-shoot/,
-);
-assert.throws(
-  () => validateTsDispatchSmoke({ ok: true, event: EXPECTED_TS_SMOKE_EVENT, observedTsHandler: "OtherController.onClick" }, "windows"),
-  /BasketballController\.onPointerPressed/,
-);
+  {
+    probeId: "beta-confirm",
+    event: "beta-confirmed",
+    handler: "BetaFlow.confirm",
+    targetType: "BetaFlow",
+    expectedResult: "beta-complete",
+  },
+]) {
+  const tsContract = createTsDispatchSmokeContract(probe);
+  const typedContract = createTypedBindingSmokeContract(probe);
 
-console.log("TS dispatch smoke contract regression passed.");
+  assert.equal(tsContract.event, probe.event);
+  assert.equal(tsContract.handler, probe.handler);
+  assert.match(tsContract.renderRequirement(), new RegExp(probe.event));
+  assert.match(tsContract.renderRequirement(), new RegExp(probe.handler.replace(".", "\\.")));
+  assert.deepEqual(parseTsDispatchSmokeLine(tsContract.logLine), {
+    ok: true,
+    event: probe.event,
+    handler: probe.handler,
+    observedTsHandler: probe.handler,
+    line: tsContract.logLine,
+  });
+  assert.equal(tsContract.findExpectedLine(`noise\n${tsContract.logLine}\nmore noise`), tsContract.logLine);
+  assert.deepEqual(tsContract.validate({
+    ok: true,
+    event: probe.event,
+    observedTsHandler: probe.handler,
+  }, "fixture"), {
+    ok: true,
+    event: probe.event,
+    observedTsHandler: probe.handler,
+  });
+
+  assert.equal(typedContract.target, probe.targetType);
+  assert.equal(typedContract.result, probe.expectedResult);
+  assert.match(typedContract.renderRequirement(), new RegExp(probe.targetType));
+  assert.deepEqual(parseTypedBindingSmokeLine(typedContract.logLine), {
+    ok: true,
+    dispatcherContract: EXPECTED_TYPED_BINDING_SMOKE_CONTRACT,
+    objectStore: EXPECTED_TYPED_BINDING_SMOKE_OBJECT_STORE,
+    target: probe.targetType,
+    result: probe.expectedResult,
+    line: typedContract.logLine,
+  });
+  assert.equal(typedContract.findExpectedLine(`noise\n${typedContract.logLine}\nmore noise`), typedContract.logLine);
+  assert.deepEqual(typedContract.validate({
+    ok: true,
+    dispatcherContract: EXPECTED_TYPED_BINDING_SMOKE_CONTRACT,
+    objectStore: EXPECTED_TYPED_BINDING_SMOKE_OBJECT_STORE,
+    target: probe.targetType,
+    result: probe.expectedResult,
+  }, "fixture"), {
+    ok: true,
+    dispatcherContract: EXPECTED_TYPED_BINDING_SMOKE_CONTRACT,
+    objectStore: EXPECTED_TYPED_BINDING_SMOKE_OBJECT_STORE,
+    target: probe.targetType,
+    result: probe.expectedResult,
+  });
+}
+
+assert.equal(parseTsDispatchSmokeLine("[jsbradge-startup-summary] runtimeBackend=v8"), null);
+assert.equal(parseTypedBindingSmokeLine("[jsbradge-startup-summary] runtimeBackend=v8"), null);
+
+const noArgumentCall = /\b(?:findExpectedTsDispatchSmokeLine|renderTsDispatchSmokeRequirement|validateTsDispatchSmoke|findExpectedTypedBindingSmokeLine|renderTypedBindingSmokeRequirement|validateTypedBindingSmoke)\s*\(\s*\)/g;
+const staleContractConstant = /\b(?:EXPECTED_TS_SMOKE_EVENT|EXPECTED_TS_SMOKE_HANDLER|EXPECTED_TS_SMOKE_LOG_LINE|EXPECTED_TYPED_BINDING_SMOKE_LOG_LINE|EXPECTED_TYPED_BINDING_SMOKE_TARGET|EXPECTED_TYPED_BINDING_SMOKE_RESULT)\b/g;
+for (const filePath of walkCjsFiles(path.join(root, "tools"))) {
+  const source = fs.readFileSync(filePath, "utf8");
+  assert.doesNotMatch(source, noArgumentCall, `${relative(filePath)} 不得无参调用 smoke contract。`);
+  assert.doesNotMatch(source, staleContractConstant, `${relative(filePath)} 不得导入已删除的项目固定 smoke 常量。`);
+}
+
+console.log("配置驱动 smoke contract 回归通过。");
 
 function readJson(relativePath) {
   return JSON.parse(fs.readFileSync(path.join(root, relativePath), "utf8"));
+}
+
+function walkCjsFiles(directory) {
+  const files = [];
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const filePath = path.join(directory, entry.name);
+    if (entry.isDirectory()) files.push(...walkCjsFiles(filePath));
+    else if (entry.isFile() && entry.name.endsWith(".cjs")) files.push(filePath);
+  }
+  return files;
+}
+
+function relative(filePath) {
+  return path.relative(root, filePath).replace(/\\/g, "/");
 }

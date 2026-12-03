@@ -10,20 +10,14 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const packageJson = readJson(path.join(root, "package.json"));
 const bootstrapTool = path.join(root, "tools", "native-runtime-backend-dependencies", "bootstrap-puerts-v8-backend.cjs");
-const scanner = path.join(root, "tools", "native-runtime-backend-dependencies", "scan-native-runtime-backend-dependencies.cjs");
 
 assert.equal(
-  packageJson.scripts["bootstrap:puerts-v8-backend"],
+  packageJson.scripts["bootstrap:v8-backend"],
   "node tools/native-runtime-backend-dependencies/bootstrap-puerts-v8-backend.cjs",
 );
 assert.equal(
-  packageJson.scripts["test:puerts-v8-backend-bootstrap"],
+  packageJson.scripts["test:v8-backend-bootstrap"],
   "node tests/puerts-v8-backend-bootstrap-regression.cjs",
-);
-assert.match(
-  packageJson.scripts["test:native-runtime-backend-dependencies"],
-  /npm run test:puerts-v8-backend-bootstrap/,
-  "native runtime dependency gate must cover Puerts-style V8 backend bootstrap.",
 );
 assert.ok(fs.existsSync(bootstrapTool), "Puerts V8 backend bootstrap tool must exist.");
 
@@ -96,48 +90,8 @@ assert.match(markdown, /不是要求业务项目手工传 `v8_include_dir`/);
 assert.match(markdown, /v8_backend_root/);
 assert.match(powershell, /\$env:JSBRADGE_V8_BACKEND_ROOT/);
 assert.match(powershell, /\$env:JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS/);
-assert.match(powershell, /bootstrap:puerts-v8-backend/);
-
-const scanDir = path.join(tmpRoot, "scan");
-const scan = childProcess.spawnSync(process.execPath, [scanner], {
-  cwd: root,
-  encoding: "utf8",
-  env: {
-    ...process.env,
-    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: installedRoot,
-    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: scanDir,
-  },
-});
-assert.equal(scan.status, 0, scan.stderr || scan.stdout);
-const dependencyReport = readJson(path.join(scanDir, "native-runtime-backend-dependencies.json"));
-assert.equal(dependencyReport.engines.v8.dependencyStatus, "present");
-assert.equal(dependencyReport.engines.v8.commercialDependencyReady, true);
-assert.equal(dependencyReport.engines.v8.requiredTargets.windowsX64.dependencyStatus, "present");
-assert.equal(dependencyReport.engines.v8.requiredTargets.androidArm64.dependencyStatus, "present");
-assert.equal(dependencyReport.engines.v8.requiredTargets.androidX64.dependencyStatus, "present");
-assert.equal(dependencyReport.engines.v8.backendPackages[0].provider, "puerts-backend-v8");
-assert.equal(dependencyReport.engines.v8.backendPackages[0].version, "13.6.233.17");
-
-const productizedScan = childProcess.spawnSync(process.execPath, [scanner], {
-  cwd: root,
-  encoding: "utf8",
-  env: {
-    ...process.env,
-    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_REPORT_DIR: reportDir,
-    JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS: "",
-  },
-});
-assert.equal(productizedScan.status, 0, productizedScan.stderr || productizedScan.stdout);
-const productizedReport = readJson(path.join(reportDir, "native-runtime-backend-dependencies.json"));
-assert.equal(productizedReport.engines.v8.dependencyStatus, "present");
-assert.equal(productizedReport.engines.v8.commercialDependencyReady, true);
-assert.ok(
-  productizedReport.scanRoots.some(item =>
-    item.kind === "puerts-backend-v8-bootstrap" &&
-    item.path === normalize(installedRoot) &&
-    item.exists === true),
-  "dependency scanner must consume Puerts backend-v8 bootstrap evidence without requiring manual dependency root env.",
-);
+assert.match(powershell, /bootstrap:v8-backend/);
+assert.match(powershell, /build:native-runtime-windows-release-v8/);
 
 console.log("Puerts V8 backend bootstrap regression passed.");
 

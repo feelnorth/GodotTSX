@@ -1,7 +1,6 @@
-[gd_scene load_steps=3 format=3 uid="uid://commercial_ts_authoring_demo"]
+[gd_scene load_steps=2 format=3 uid="uid://commercial_ts_authoring_demo"]
 
 [ext_resource type="Script" path="res://scripts/ts/CommercialAuthoringDemo.ts" id="1_commercial_ts"]
-[ext_resource type="Script" path="res://scripts/bridge/bridge_runtime.gd" id="2_bridge_runtime"]
 
 [node name="CommercialTsAuthoringDemo" type="Node3D"]
 

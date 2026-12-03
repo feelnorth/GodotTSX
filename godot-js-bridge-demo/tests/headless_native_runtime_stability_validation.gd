@@ -23,7 +23,8 @@ func _init() -> void:
 	for index in range(260):
 		var result := _dispatch_update(runtime, handle)
 		if result.get("ok", false) != true:
-			printerr("runtime_stability_dispatch_failed:%s" % JSON.stringify(result))
+			var failure_snapshot: Dictionary = runtime.call("get_runtime_snapshot")
+			printerr("runtime_stability_dispatch_failed:%s:diagnostics=%s" % [JSON.stringify(result), JSON.stringify(failure_snapshot.get("recentDiagnostics", []))])
 			quit(1)
 			return
 
@@ -103,12 +104,12 @@ func _init() -> void:
 		printerr("runtime_stability_reload_failed:%s" % JSON.stringify(reload_result))
 		quit(1)
 		return
-	var register_result: Dictionary = runtime.call("register_ts_instance", record)
-	if register_result.get("ok", false) != true:
-		printerr("runtime_stability_register_after_reload_failed:%s" % JSON.stringify(register_result))
+	if int(reload_result.get("restoredInstanceCount", 0)) < 1:
+		printerr("runtime_stability_reload_instance_restore_missing:%s" % JSON.stringify(reload_result))
 		quit(1)
 		return
-	var reloaded_dispatch := _dispatch_update(runtime, String(record.get("handle", "")))
+	var refreshed_record := _find_editor_demo_record(runtime)
+	var reloaded_dispatch := _dispatch_update(runtime, String(refreshed_record.get("handle", "")))
 	if reloaded_dispatch.get("ok", false) != true:
 		printerr("runtime_stability_reload_preserved_contract:%s" % JSON.stringify(reloaded_dispatch))
 		quit(1)
@@ -129,8 +130,15 @@ func _init() -> void:
 		printerr("dispatcherBackend must be native-typed-binding")
 		quit(1)
 		return
+	var backend: Dictionary = snapshot.get("backend", {})
+	var runtime_engine := String(backend.get("engine", ""))
+	var expected_runtime_engine := OS.get_environment("JSBRADGE_EXPECTED_RUNTIME_ENGINE").strip_edges()
+	if not expected_runtime_engine.is_empty() and runtime_engine != expected_runtime_engine:
+		printerr("runtime_engine_mismatch:%s!=%s" % [runtime_engine, expected_runtime_engine])
+		quit(1)
+		return
 
-	print("runtime_stability_validation_passed dispatcherBackend=native-typed-binding")
+	print("runtime_stability_validation_passed dispatcherBackend=native-typed-binding engine=%s" % runtime_engine)
 	quit(0)
 
 

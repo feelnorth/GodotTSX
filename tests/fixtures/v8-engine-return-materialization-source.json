@@ -1,0 +1,606 @@
+{
+  "proposalPath": "artifacts/windows-v8-engine-return-materialization/20261028-01/非Ref物化提案.cpp",
+  "proposalSha256": "df6c225331bd237174187557487355f89f2a56287e3f00a213922b281f5a093b",
+  "rows": [
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp",
+      "name": "v8_typed_bindings.cpp",
+      "beforeSha256": "e0bda40df52f8729a1e58930081037e085926d5662939b696e9b937bfd5bfe43",
+      "beforeNormalizedSha256": "b6995fef3289330375aa647805134eb97dcfd9078a86b878f798f7c9e165eb7c",
+      "afterSha256": "f1382a7ad86d8532254a04ef394f3152130d7abbe9ccef304a02385dd44c982f",
+      "afterNormalizedSha256": "8e53d00ff99a8811661e831e6d11f6ba6a927fab7d19b35ae9dd9df748c2d359",
+      "lineCount": 17381,
+      "crLfBits": "//////////////////////////////////////////////////0f/P///////////////////////////////////////////////////////////////////////////////////////////wf///////////////8f+P8D/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////wP+DwAA4P8H8P///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////x8AAOD//////////////////////////////////////////////////////////////////////////////////////////////////////4Pg////////AwD8//////////////////////////////////////////////8H/x/g////////B+D/A/7///////////////////////////////////////////////////////////////////////////////////////////////////////j//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////wfz////4wMA/P/////////////////////////3/Q8I/P////////////////////////////////////////////////////////////8f+P///////////////////////////////////////////////wP//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////9//////w////////////////38gAEAAgADwh+D///////////////////////////8D//////////////////////////+f//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////8PAPAHAAAAAAD4////AMD//////////////////////////////wfA////////////A////////////////////////////////////////////38/gP//////////////////////////////////////////n//////////////////////////////////////////////////////////////////////////////////5////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////AwAAAPD/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////Dw==",
+      "chunks": [
+        {
+          "before": "",
+          "after": "#if JSBRADGE_NATIVE_CALL_SPEED\n#if defined(_WIN32)\nbool resolve_v8_engine_non_ref_return_class(\n    JsBradgeTypedBindingRegistry *registry,\n    uint32_t declared_class_id,\n    JsBradgeEngineObjectV1 engine_object,\n    uint32_t &out_class_id) {\n  out_class_id = 0;\n  if (registry == nullptr || engine_object == nullptr ||\n      !registry->is_typed_class_registered(declared_class_id) ||\n      registry->is_typed_class_compatible(declared_class_id, JSB_CLASS_REFCOUNTED) ||\n      registry->is_typed_class_compatible(JSB_CLASS_REFCOUNTED, declared_class_id)) {\n    return false;\n  }\n  const auto *class_method = registry->resolve_native_method_plan(\n      JSB_CLASS_OBJECT, JSB_METHOD_OBJECT_GET_CLASS, JSB_CLASS_OBJECT);\n  if (class_method == nullptr || class_method->engine_method == nullptr) return false;\n  String class_name;\n  // Same Object.get_class as godot-cpp, through the required existing Host.\n  // Introspection is not a script method dispatch; do not consume an outer\n  // fused completion context or increment generated-business-call counters.\n  if (!jsbradge_call_engine_typed_raw_ptrcall_unfused(\n          class_method->engine_method, engine_object, nullptr, &class_name)) {\n    return false;\n  }\n  const uint32_t class_id = jsbradge_generated_typed_class_id_for_name(class_name);\n  if (!registry->is_typed_class_registered(class_id) ||\n      registry->is_typed_class_compatible(class_id, JSB_CLASS_REFCOUNTED)) {\n    return false;\n  }\n  out_class_id = class_id;\n  return true;\n}\n\nv8::Local<v8::Value> materialize_v8_borrowed_non_ref_engine_object(\n    v8::Isolate *isolate,\n    v8::Local<v8::Context> context,\n    V8TypedObjectArena *arena,\n    uint32_t class_id,\n    JsBradgeEngineObjectV1 engine_object) {\n  v8::Local<v8::ObjectTemplate> object_template;\n  v8::Local<v8::Object> typed_object;\n  if (!make_v8_typed_object_template(isolate, class_id).ToLocal(&object_template) ||\n      !object_template->NewInstance(context).ToLocal(&typed_object)) {\n    return v8::Null(isolate);\n  }\n  V8TypedObjectRecord *record =\n      arena->allocate_borrowed_non_ref_engine_object(class_id, engine_object);\n  if (record == nullptr) return v8::Null(isolate);\n  V8TypedCallbackAddressProof address_proof;\n  if (!arena->owns_record(record, &address_proof) ||\n      !write_v8_typed_object_token(isolate, typed_object, record, &address_proof) ||\n      !watch_v8_typed_object(isolate, &record->opaque, typed_object, &address_proof)) {\n    clear_v8_typed_object_token(isolate, typed_object);\n    arena->dispose(record);\n    return v8::Null(isolate);\n  }\n  return typed_object;\n}\n#endif\n#endif\n"
+        },
+        {
+          "before": "",
+          "after": "#if JSBRADGE_NATIVE_CALL_SPEED\n#if defined(_WIN32)\n  uint32_t dynamic_non_ref_class_id = 0;\n  if (resolve_v8_engine_non_ref_return_class(\n          registry, class_id, engine_object, dynamic_non_ref_class_id)) {\n    return materialize_v8_borrowed_non_ref_engine_object(\n        isolate, context, arena, dynamic_non_ref_class_id, engine_object);\n  }\n#endif\n#endif\n"
+        }
+      ]
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp",
+      "name": "v8_typed_object_arena.cpp",
+      "beforeSha256": "e167449980a6bc54962364e82d0b7b761f14596f188016c3421ce58baa369d78",
+      "beforeNormalizedSha256": "cd881669b532b84e5327efdcf612bb4a9f14ced001715f3df0a1c9ece37b6fb7",
+      "afterSha256": "062b8cdf66653bac8cf9cf25446f75fd05d63eb1a8cbd4e847f18f0fb5e2c4d9",
+      "afterNormalizedSha256": "35d98fcb4c9f4f2baff628a21b08cb0301201cfabdc2c6fe0f4dff9bbcd67a5b",
+      "lineCount": 6914,
+      "crLfBits": "//////////////////////////////8PAAAAAAAAAAAA8AMIAAA+AAAAgAD8//////9/AP7/gwAA/v///////////////////////////////////////////////////////////4P///////////////////////////////////8/8MfB////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////P+7/HwAAAAAAAAAA//8f/v////8HYMH6////f/j////////////+//////9/2AEABwAAAP//////////////A/j///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////8P/v///+D/f/D//wH+//////////8A4P/////////////////////////////////////////////////////////////////////////////////hP3weAAAA/P//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////DwAAAAAAAAAAAPj///////////8/8P///////////wH///////////////8f/j/wA/z///D/////////////////////////////////////H3z4//////////////////////////////////////////////////////////////////9/APD/////f4D/////////////////AQ==",
+      "chunks": [
+        {
+          "before": "",
+          "after": "#if defined(_WIN32)\n#include <godot_cpp/godot.hpp>\n#endif\n"
+        },
+        {
+          "before": "",
+          "after": "#if JSBRADGE_NATIVE_CALL_SPEED\n#if defined(_WIN32)\nV8TypedObjectRecord *V8TypedObjectArena::allocate_borrowed_non_ref_engine_object(\n    uint32_t class_id,\n    JsBradgeEngineObjectV1 engine_object) {\n  if (!allocation_context_valid() || engine_object == nullptr ||\n      !registry->is_typed_class_registered(class_id) ||\n      registry->is_typed_class_compatible(class_id, JSB_CLASS_REFCOUNTED)) {\n    return nullptr;\n  }\n  // Reuse the existing unbound Engine-object reservation. Its temporary\n  // constructor ownership is replaced before any owner pointer, V8 or Host\n  // operation is exposed. No identity is published by this reservation.\n  V8TypedObjectRecord *record = allocate_in_valid_context(\n      class_id, 0, false, nullptr, false, true, nullptr, nullptr,\n      V8TypedObjectAllocationSource::ENGINE_ATTACHED_CONSTRUCTOR_RESERVATION);\n  if (record == nullptr) return nullptr;\n  record->ownership = V8TypedObjectOwnership::ENGINE_OWNED_OBJECT;\n  record->active = false;\n  if (active_record_count > 0) active_record_count -= 1;\n  record->opaque.engine_object_ptr = engine_object;\n  record->host_object_key = reinterpret_cast<uintptr_t>(engine_object);\n  record->opaque.object_id = ObjectID(\n      gdextension_interface::object_get_instance_id(engine_object));\n  if (!record->opaque.object_id.is_valid() ||\n      !attach_engine_object_host_binding(\n          record, reinterpret_cast<GDExtensionObjectPtr>(engine_object)) ||\n      (record->engine_object_host_binding_flags &\n          JSBRADGE_OBJECT_BINDING_REFCOUNTED) != 0) {\n    (void)rollback_failed_allocation_on_owner_thread(record);\n    return nullptr;\n  }\n  record->active = true;\n  active_record_count += 1;\n  if (!publish_engine_identity_record(record)) {\n    (void)rollback_failed_allocation_on_owner_thread(record);\n    return nullptr;\n  }\n  return record;\n}\n#endif\n#endif\n"
+        }
+      ]
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h",
+      "name": "v8_typed_object_arena.h",
+      "beforeSha256": "89f56f65b2ab9b865f3cde3e247c06d82138dddfc6c798746ff0e254c91af9ea",
+      "beforeNormalizedSha256": "c713cf0d67b39971c483f539d28a347d69570dff42362893571a52194156cc3e",
+      "afterSha256": "385f2ab726c6126eb2f93c328dda588fb168becce804e10e0ad69ebce51559e9",
+      "afterNormalizedSha256": "b80682149dffabb63ed2335055ac9d43e92342d7beb6cfbf5d2955752ad008ec",
+      "lineCount": 1656,
+      "crLfBits": "r/8B+P//////4f8P/v//////////////////////DwDg////////P+ABYPz///////////////////////////8/+P//4P///3/wAwAAAO////////////////8/ABzOwMDBAADw/wMO+P8f4P8D/j9A+P+D+///////f/8P4P///3/fD/j//////////wcAABzwBwAAAPgDAjwA/gD/////Pzjw////Pz/wAAH+AwAAH+IAAIDz/4P//////3/4AADu/+D///////////9/",
+      "chunks": [
+        {
+          "before": "",
+          "after": "#if JSBRADGE_NATIVE_CALL_SPEED\n#if defined(_WIN32)\n  V8TypedObjectRecord *allocate_borrowed_non_ref_engine_object(\n      uint32_t class_id, JsBradgeEngineObjectV1 engine_object);\n#endif\n#endif\n"
+        }
+      ]
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h",
+      "name": "jsbradge_typed_binding_registry.h",
+      "beforeSha256": "502323f630b2512c415426a060eea962e4085da814af14b8d49e9c207c7a9ca0",
+      "beforeNormalizedSha256": "46925fd48eca343e6cdd0bebae9896edc919d1775d6267bd5f0fd55848734129",
+      "afterSha256": "c34ff2d7e63f601c37c9ecf9b4ba217c0bdc176bdffb973bcb42d374c0f576bc",
+      "afterNormalizedSha256": "29f54cd188c9187f8d704a341ae753e17133e93c52228989a2ee7cbab5bdd759",
+      "lineCount": 679,
+      "crLfBits": "AAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMA==",
+      "chunks": [
+        {
+          "before": "",
+          "after": "#if JSBRADGE_NATIVE_CALL_SPEED\n#if defined(_WIN32)\n  bool is_typed_class_registered(uint32_t class_id) const {\n    return class_id != 0 && typed_class_names.has(class_id);\n  }\n#endif\n#endif\n"
+        }
+      ]
+    }
+  ],
+  "unmodifiedSources": [
+    {
+      "path": "native/jsbradge_runtime/SConstruct",
+      "sha256": "7967bf4c708e48f7a858e6049443d069242c4b67c5d0f2b9bf13206d178c6e0b",
+      "bytes": 14513
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_native_method_entry.h",
+      "sha256": "6b19be76ae4b478f8ede667feecc63a1241e58737a38e7c39f99152f73bfd428",
+      "bytes": 2073
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_native_variant_container_methods.cpp",
+      "sha256": "c6c9c93b7448252d85f71638cc66ff46036dd59a80ec724f67b139a3f5e99a01",
+      "bytes": 204400
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_native_variant_container_methods.h",
+      "sha256": "a5352117be19bac0a179ea87a1b6a380be21a1a3e06e293248eae978e17df646",
+      "bytes": 990
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.cpp",
+      "sha256": "e7168e415a69db3fedd739c71820c6d302c8a4b06774e0808494f6bc6a6f6619",
+      "bytes": 77741
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.h",
+      "sha256": "8135f8aefa9923d65e52af62f1ada3e3c09d4fe41d38e639c8b17adc34ad4b87",
+      "bytes": 2457
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_runtime.cpp",
+      "sha256": "25d3d0aaad9c2e33fffa618db1ee3bf693800bda78b777c97045dbf9df504164",
+      "bytes": 82669
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_runtime.h",
+      "sha256": "efe33b775947f56f07058182935a3e696572d6fde4ece45614d5676a0cb18192",
+      "bytes": 6084
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_string_conversion.cpp",
+      "sha256": "440101ad6b481ebdf10cba133790938a8a10ce3f8065d963302f321a9f4e8e9e",
+      "bytes": 8120
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_string_conversion.h",
+      "sha256": "97613218d461a75c77d18bcf7f651f14a6f178be206e4bb630fd8a299ca12843",
+      "bytes": 461
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_typed_bindings.h",
+      "sha256": "1c7c50a58ed6814fdf6636ba2f697259daa09b15a681519882295d560ce1e476",
+      "bytes": 8054
+    },
+    {
+      "path": "native/jsbradge_runtime/build/scons/output_paths.py",
+      "sha256": "32ef741af20a8f2f390b7179af500f3dea6cd4091683379b6ed17292df100c47",
+      "bytes": 14080
+    },
+    {
+      "path": "native/jsbradge_runtime/build/scons/runtime_sources.py",
+      "sha256": "f754342583f96c70101380722614e4d4a4e5469230246cf5b1637d297fc0e7a6",
+      "bytes": 3123
+    },
+    {
+      "path": "native/jsbradge_runtime/build/scons/v8_backend.py",
+      "sha256": "0b8f0fab8c562ff7d023617c9084c6d658579b18b75c3e26baa070a7040af895",
+      "bytes": 3574
+    },
+    {
+      "path": "native/jsbradge_runtime/build/scons/verify_godot_cpp_checkout.py",
+      "sha256": "35bb48b1cee591b394d1eac2a45c8ce7acd8701ca32056f4f4284e3a520b311d",
+      "bytes": 25940
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_build_config.h",
+      "sha256": "079918e1eefd7e1361162712907a4f51676625d57662a493bda3a93ff19a3848",
+      "bytes": 611
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_builtin_tag.h",
+      "sha256": "3b40b3a935921b09b55584b7b74a6d0ff9699a896e090fe4737e8d8f6937d7a6",
+      "bytes": 3311
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_call_local_array.h",
+      "sha256": "e5b00a225997a10de5654c8602501e9918bfed4c3220306d8be4bc70502d96c9",
+      "bytes": 1598
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_complex_variant_codec.cpp",
+      "sha256": "14a6924a7030c67d13e89ebab4a1e9bcfe328806d5e5a120db4ae379fd6fe693",
+      "bytes": 4337
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_complex_variant_codec.h",
+      "sha256": "701541c2ccab382f5025c90e5262a8dd78642a92544220b812a4dc2424d5716f",
+      "bytes": 845
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_engine_object_host_abi.h",
+      "sha256": "57005b0c86d06648f2ee9a4089fcbe7cce76b7249ef494b9f31ff3c3712e1ee1",
+      "bytes": 6764
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_engine_object_host_client.cpp",
+      "sha256": "17dc2cb479e6415bb178fbf56df04c02e17934e4e6df9f7e161464164098b237",
+      "bytes": 19174
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_engine_object_host_client.h",
+      "sha256": "f40fafff76974c250fd682d0e9e36843e3693965d394f3a821ca0870de2a7685",
+      "bytes": 877
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_engine_typed_host_abi.h",
+      "sha256": "aa877b7e3fed3c604d8c6328beb0624c5fc068e4a92485e34b250c578802a02d",
+      "bytes": 9859
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_engine_typed_host_client.cpp",
+      "sha256": "a4f3e9c7b0b48bc47b515d77af8ce47ec67b34367ae91a98b384f25ef65f4696",
+      "bytes": 14806
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_engine_typed_host_client.h",
+      "sha256": "8de37ffb2bec58b40c000570f83769371c40569e1bf7d21a892f03407743649a",
+      "bytes": 3974
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_immutable_text_cache.h",
+      "sha256": "7416a8cad2797b67d0bd2c42b0414510a8ff0f0591cca847e3b739b2a6ac4619",
+      "bytes": 2568
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_native_container_return_frame.h",
+      "sha256": "14ff8efd762f75728f9bda162262cda9f87450e8cefc21a03a8fcedd907306fc",
+      "bytes": 2168
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_native_input_slot.h",
+      "sha256": "afc932dc130c6840b1ac79cd9576263fb310ee078ae4506f8df013c173362699",
+      "bytes": 1494
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_native_method_codec.h",
+      "sha256": "a51d3e7d813709a0495113c88ffd3106c453b6570661c7a4d194c757b6e56d92",
+      "bytes": 12793
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_native_method_kernel.cpp",
+      "sha256": "d07fcc38ee974266f5757538c851562f7b13d9e2b25e1082c2a7952a11bb9cd1",
+      "bytes": 45390
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_native_method_kernel.h",
+      "sha256": "6f62ae33efbd30d6ce22512195ec6f44883a81721b30e101b8d383cc7bd34558",
+      "bytes": 3903
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_native_method_plan.h",
+      "sha256": "677c57c277223ccd3ec91c8bfb7a655d2fa000cc16be4212a982498a601f4c56",
+      "bytes": 2616
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_native_method_specialization.h",
+      "sha256": "fb01ce14134a791b41c5befb0365dca6915d8dac06e618ed307e9f980cc82f38",
+      "bytes": 3746
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_native_value.h",
+      "sha256": "967ca56435dab03a73397ed6fbe1ac50c60a302ffafefa677dcd828dd53af280",
+      "bytes": 3859
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_native_variant_arena.cpp",
+      "sha256": "e044e5554a68dc994a303d1d7ae408f433301af8ceae7d517e1fe8a175a009cb",
+      "bytes": 36975
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_native_variant_arena.h",
+      "sha256": "bf9973638324899b33a06391b4490ce502f2daca3318e79e8178a138a85c4b56",
+      "bytes": 6798
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_packed_array_signature.h",
+      "sha256": "ebd429af5384aae773dfd8580a4cf47b717cedf92538dce9eeb6c57299fe902c",
+      "bytes": 3041
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_runtime.cpp",
+      "sha256": "a365171d9d62c0b54f9a8d19907339f0c148d533cc8ee7f07365a50689653476",
+      "bytes": 270445
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_runtime.h",
+      "sha256": "1593da0f6fdb10a7668d83869ffa66705c33a24fc46a36e9b11cb4e9d66d30b4",
+      "bytes": 14144
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_runtime_payload_store.cpp",
+      "sha256": "67754204268887562fe5c4d237cf3683d7d95469e00f1ca389e16331ebb02d3b",
+      "bytes": 4807
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_runtime_payload_store.h",
+      "sha256": "0763b49da669ba5b236635301a989fe1dafd651f843c36dffb5c35dd2fa5af8e",
+      "bytes": 1638
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp",
+      "sha256": "9e348003a90624070a7faf88b541fc985a38d6e65ad418b1ad717d3908827d4d",
+      "bytes": 160538
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_typed_call_frame.cpp",
+      "sha256": "d7ddc641a1690069e5a66531123526e0f713eff237829036924ddf1882529fdc",
+      "bytes": 5939
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_typed_call_frame.h",
+      "sha256": "ee6799e78aced217678acf7dba4c699dcd626f08abb189e347d41d1f124556a8",
+      "bytes": 3105
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_typed_class_id.cpp",
+      "sha256": "b966b594972b98f5844061f55df157ebdc2f2887d71f222d6b1961d109aa15e2",
+      "bytes": 1390
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_typed_class_id.h",
+      "sha256": "6d7b8c0818b7d5858de5b2cf3d438d3a81557267cb145878e44cb396b463b557",
+      "bytes": 296
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_typed_handles.cpp",
+      "sha256": "0fe0205b15a8ed5cea60a05a2b378373a9594408b01b514cb60c620de0446d0a",
+      "bytes": 14845
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_typed_handles.h",
+      "sha256": "ce7c97807ac6c1123d76436361652a0e89cd2f7007deba332126b1b56489bf88",
+      "bytes": 6505
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_typed_return.cpp",
+      "sha256": "7f942bf3f08d5cd75f4a872687042fd1023c6bfa83496225eab2c2107c4c512f",
+      "bytes": 81
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_typed_return.h",
+      "sha256": "e057a339574560c79aa35654da462bd0d5d31f786f2dc312f721cd0266b88326",
+      "bytes": 1150
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_typed_value_codec.cpp",
+      "sha256": "79a5d5b66f01052e9c0fc66ca4aa49fea81616f7ab14c28b0f4d802522a27616",
+      "bytes": 47498
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_typed_value_codec.h",
+      "sha256": "d50c29f3c8ab194de89ab69c0eee61fa71848f91c88121b814b307d465650c4b",
+      "bytes": 13476
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_variant_cell_store.cpp",
+      "sha256": "9c848a2140cd7add75cfba3ab0a443900935337d46fdef6bbfc0ce9a6b72d985",
+      "bytes": 47247
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_variant_cell_store.h",
+      "sha256": "686fbce3348eccb0a226c0a9cafe54c70e8fd5ed8513296b38face37ae8ae96a",
+      "bytes": 8785
+    },
+    {
+      "path": "native/jsbradge_runtime/core/native_godot_variant_codec.cpp",
+      "sha256": "c6cff4d9ca60332cc3eef35dd2dce9d9bcb7969352f4e7c10626f49fe899a2db",
+      "bytes": 16198
+    },
+    {
+      "path": "native/jsbradge_runtime/core/native_godot_variant_codec.h",
+      "sha256": "487a52f578be00ae1165324918655281bb2a1e57d4a8bf46218656cb29c47c0a",
+      "bytes": 682
+    },
+    {
+      "path": "native/jsbradge_runtime/core/unsupported_native_runtime_backend.h",
+      "sha256": "ed8e74e9fc1159a57b3a8666335389fa667e97529309abc54f716471ba8cc98b",
+      "bytes": 2121
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_builtin_method_bindings.cpp",
+      "sha256": "3311090f915e3a4ef94e43fc10d97810bd7475a73d2ad8168e66a1b5e29e1b98",
+      "bytes": 357086
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_builtin_method_bindings.h",
+      "sha256": "186b31413eae4caecf88794dab8f779af2f5c0a6942ef39f99ea37574a73c1e3",
+      "bytes": 1163
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_native_method_plans.cpp",
+      "sha256": "37041c0bb4db4f9b04d0745d2cc6d3678e99e8c3af419d7996995d3c4380660a",
+      "bytes": 3641520
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_native_method_plans.h",
+      "sha256": "0e5cd6f4147e55d5aa9e39bb6146282d56344b27582ec2e6e01a5cefbc3eb441",
+      "bytes": 715
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp",
+      "sha256": "78675de8f36322104a633e32c7889088f06930d5552abbda4b5cbf571120218e",
+      "bytes": 9803503
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_ptrcall_bindings.h",
+      "sha256": "534a4e9fea36f6c200bd3d120df0083f7baebb4b3976058ee5a2e32cde1545ad",
+      "bytes": 197
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_binding_ids.h",
+      "sha256": "6509eb5998a2d405adcfd2e15c7c82996c3d1e71bc9c17e42ba5e545cf4f1462",
+      "bytes": 1199499
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings.cpp",
+      "sha256": "cdd6b77877797d41ab31eb16f078ddfc76ffe09fc7d95fe1cc236e6b11009995",
+      "bytes": 602129
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings.h",
+      "sha256": "9341ddea9b694aaa2edd13d785c6aba81514b762bc5ed90534fe4f55d6743ffe",
+      "bytes": 7331721
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_000.cpp",
+      "sha256": "c6e30db73586acd560c765457d16ad808de2671ed571314bbab12478d79db62f",
+      "bytes": 11445395
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_001.cpp",
+      "sha256": "82c1ea6c6ec6e1b15c577e5316b61cdd160b16673730d5b373dc07fdef315b8a",
+      "bytes": 6603578
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_002.cpp",
+      "sha256": "b5998018d0afcdbe1a4aa88d40f4365eccd1cecbd3ca234bbb5acd3500e1d31c",
+      "bytes": 7961208
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_003.cpp",
+      "sha256": "458e69e0ad16ef40fdf2e6a94f3a2be38a666da6ca74bc14140225551ab34e1f",
+      "bytes": 5337683
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_004.cpp",
+      "sha256": "3b37625307ddbff87979ba0b19c41bb6e5177f9a6e0090ae0b2e1c3fa506b9ef",
+      "bytes": 3761899
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_005.cpp",
+      "sha256": "09226b9a20c5fd7e96fdcd3fab1577e04353c66efbafc0cfc89597e7c7cf4c70",
+      "bytes": 5995215
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_006.cpp",
+      "sha256": "c497630e2a6ae9e332fad2c232028d8fb9e8dabd1ec131921fe014d610e61ed3",
+      "bytes": 8328484
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_007.cpp",
+      "sha256": "2235430783937d509dc9c1d412ec9a80ef9d7bf95cd6fc3d36ebc8c1486b25e1",
+      "bytes": 8841834
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_008.cpp",
+      "sha256": "1ad4849f0b2be7427c603a9a051d0fa00cce6462f24fea1452f4e3fee92b7239",
+      "bytes": 7545342
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_009.cpp",
+      "sha256": "10e47695c2a3e9e088bf7b6b63d42a1676cc93acb28a8006db6d1e896b6e109f",
+      "bytes": 7512522
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_010.cpp",
+      "sha256": "f07cd0a0641254c072e8ef2edf5c2def54e1a9cf27c51cb7b6665771f2e8448f",
+      "bytes": 5076962
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_011.cpp",
+      "sha256": "c0a4dead7efcc1be6b749d36e147ea1bcf7d0c93b6e34f9a1f1b6afca48bbde6",
+      "bytes": 9997617
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_012.cpp",
+      "sha256": "561a8429bbe856cced40aac8a198d7696081e5aba7fa1871e9b4d58acbe23b4e",
+      "bytes": 4159877
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_013.cpp",
+      "sha256": "f1f3d912261a367d15336e714249243f64a486e1fddf6ef7c13e5d00f4fde92d",
+      "bytes": 6957089
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_014.cpp",
+      "sha256": "c282874a151373b764cb8408795a0820cf8c06abf2fd9d88cacb2157e39517e8",
+      "bytes": 7902232
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_015.cpp",
+      "sha256": "d4ad28e39de11bf0534c64dd255ada498e0e1fb6e456ae43de645c820be8a123",
+      "bytes": 4290654
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_016.cpp",
+      "sha256": "a04a8d7ac550b2d15f508ac8edb351fa062c85d1128b4c430ee174e988f13f5c",
+      "bytes": 12744959
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_017.cpp",
+      "sha256": "2d2b4615c1bebac5f9a45bb06694ed5b6990b7052caeb6915768501ec21e6c47",
+      "bytes": 10043613
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_018.cpp",
+      "sha256": "12bf6b4cb9e9652e21fd2ebc00023885b705ac289ee9034953812d6b32b03854",
+      "bytes": 4409539
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_019.cpp",
+      "sha256": "109996a8e7402f9b2c8afe9898e2a50a0f4853a41cad69878df310daf78a5017",
+      "bytes": 3589057
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_v8_fast_bindings.cpp",
+      "sha256": "06f541d08ffc7401b08ba867d7a637c678730f968b822b93dd0765fa86e15e92",
+      "bytes": 6750074
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_v8_fast_bindings.h",
+      "sha256": "fd1b26b913c987c8c39d813ffb1f9f7e18d738eb313cf65f2734fba0dd0091e3",
+      "bytes": 937
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_v8_native_method_entries.inc",
+      "sha256": "6515f41ddafd338cc1e456b0ea4403da4565958a9100dc0b38ee82cf48bfe712",
+      "bytes": 3696317
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/jsbradge_script.cpp",
+      "sha256": "aea1d94f9fc29699b41f0e2798f54cca7bcac523dae139ff4e5cdeafe7f95d06",
+      "bytes": 8953
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/jsbradge_script.h",
+      "sha256": "34c5216a73a01bd7e182040cb958fbaf61892fe0deea0442f60ee76eb27a053d",
+      "bytes": 2973
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/jsbradge_script_instance.cpp",
+      "sha256": "a949f20915d96191cf77e6d1e5874b0d7f721a2d521ebdd478cf11e2ed8cc659",
+      "bytes": 22221
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/jsbradge_script_instance.h",
+      "sha256": "ffcf4f44e8ef7ebacce091493759eb5890f56cfe4ae41239b53e223ad73b38f3",
+      "bytes": 1500
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/jsbradge_script_language.cpp",
+      "sha256": "acf2d9e49886ca78c18cb597524376b91438c1d87c0c9cf788213bbde08c8646",
+      "bytes": 23441
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/jsbradge_script_language.h",
+      "sha256": "9cfb7a5e6ee0224cf9692bbd4bb7ad3822a8cf230a41866e8bd16c5bfd6393f4",
+      "bytes": 5615
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/jsbradge_script_metadata.cpp",
+      "sha256": "1baad149afff1be4619c0798b18e10f78abc2492900fc189fbcf98526b1e35c5",
+      "bytes": 5977
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/jsbradge_script_metadata.h",
+      "sha256": "8bcb00705505dc7670a2af9fe374be2840021728145a50c9061e9fe5fd2678f8",
+      "bytes": 907
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/jsbradge_script_resource_loader.cpp",
+      "sha256": "56e359b97c4bbfa87f8f8d3de2dab253e70a07ad09c397df18cb7fad19952918",
+      "bytes": 1256
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/jsbradge_script_resource_loader.h",
+      "sha256": "8178848dc316aa66648dc631d2ebd70ce72893828231da7d7e85e56da4c0c729",
+      "bytes": 609
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/jsbradge_script_resource_saver.cpp",
+      "sha256": "93db93c4569c118a0f3d1310ef747e2020f8f10fb6431beb59872e299a645795",
+      "bytes": 1519
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/jsbradge_script_resource_saver.h",
+      "sha256": "d8e362f3a81d690b8b8243997d3816a1609fe3f64cfe5ad08d2752538dd23ecd",
+      "bytes": 699
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/register_types.cpp",
+      "sha256": "50d303f8c362cabf9d501727c95f9bbfdb03d08e84a1d482d14f213c79bdc6d8",
+      "bytes": 6472
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/register_types.h",
+      "sha256": "42327cc7d7e22a7429536aff0d9ba773c2bb0f53a9dd313ed8f4b9a5caa60fd6",
+      "bytes": 228
+    },
+    {
+      "path": "native/jsbradge_runtime/include/jsbradge/native_js_runtime_backend.h",
+      "sha256": "0cac37e31c119ceedcf487688dfb1215745d795671412fbf98f8c5c00ebbe1c4",
+      "bytes": 2459
+    }
+  ],
+  "compactProjectionUnchanged": true
+}

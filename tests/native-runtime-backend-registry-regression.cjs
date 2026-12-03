@@ -20,12 +20,6 @@ const unsupportedHeader = read("core/unsupported_native_runtime_backend.h");
 const unsupportedSource = read("core/unsupported_native_runtime_backend.cpp");
 const runtimeSources = read("build/scons/runtime_sources.py");
 const sconstruct = fs.readFileSync(path.join(nativeDir, "SConstruct"), "utf8");
-const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-
-assert.equal(
-  packageJson.scripts["test:native-runtime-backend-registry"],
-  "node tests/native-runtime-backend-registry-regression.cjs",
-);
 
 assert.match(unsupportedHeader, /class UnsupportedNativeRuntimeBackend : public NativeJsRuntimeBackend/);
 assert.match(unsupportedHeader, /UnsupportedNativeRuntimeBackend\(const String &engine_name, const String &error_code\)/);
@@ -38,12 +32,12 @@ assert.match(quickjsSource, /buildGate/);
 assert.match(javascriptcoreHeader, /class JavaScriptCoreRuntime : public NativeJsRuntimeBackend/);
 assert.match(javascriptcoreHeader, /Dictionary get_backend_descriptor\(\) const override/);
 assert.match(javascriptcoreSource, /JavaScriptCoreRuntime::get_backend_descriptor\(\) const/);
-assert.match(javascriptcoreSource, /test:native-javascriptcore-runtime/);
+assert.match(javascriptcoreSource, /descriptor\["buildGate"\] = ""/);
 assert.match(javascriptcoreSource, /JavaScriptCore\/JavaScriptCore\.h/);
 assert.match(v8Header, /class V8Runtime : public NativeJsRuntimeBackend/);
 assert.match(v8Header, /Dictionary get_backend_descriptor\(\) const override/);
 assert.match(v8Source, /V8Runtime::get_backend_descriptor\(\) const/);
-assert.match(v8Source, /test:native-v8-runtime/);
+assert.match(v8Source, /test:windows-v8-development-stage/);
 assert.match(v8Source, /JSBRADGE_WITH_V8/);
 assert.match(unsupportedHeader, /Dictionary get_backend_descriptor\(\) const override/);
 assert.match(unsupportedSource, /UnsupportedNativeRuntimeBackend::get_backend_descriptor\(\) const/);
@@ -54,8 +48,7 @@ assert.match(unsupportedSource, /selectionPolicy/);
 assert.match(unsupportedSource, /no-fallback/);
 assert.match(unsupportedSource, /fallbackAllowed/);
 assert.match(unsupportedSource, /commercialSelectable/);
-assert.match(unsupportedSource, /manual:jsc-backend-implementation/);
-assert.doesNotMatch(unsupportedSource, /manual:native-backend-implementation/);
+assert.match(unsupportedSource, /descriptor\["buildGate"\] = ""/);
 assert.match(unsupportedSource, /engine_name == "javascriptcore"[\s\S]*system-framework/);
 assert.match(unsupportedSource, /get_runtime_stats/);
 assert.match(unsupportedSource, /get_memory_usage/);

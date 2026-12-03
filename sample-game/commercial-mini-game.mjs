@@ -1,73 +1,50 @@
 import {
-  Color,
-  Vector2,
-  createGodotApiClient,
-} from "../dist/js-core/godot-api.js";
-import { GodotBridgeHost } from "../dist/js-core/bridge-host.js";
-import { createGodotPapiRuntime } from "../dist/js-core/godot-papi-runtime.js";
-import {
-  ButtonApi,
-  ColorRectApi,
-  GeneratedGodotApi,
-  LabelApi,
-} from "../dist/js-core/generated/godot.generated.js";
+  GODOT_TYPED_METHOD_IDS,
+  GODOT_TYPED_PROPERTY_IDS,
+  GODOT_TYPED_SIGNAL_IDS,
+  GodotTypedApi,
+  Node,
+  Node3D,
+  RigidBody3D,
+  Vector3,
+  createMemoryTypedBindingBridge,
+} from "../dist/js-core/index.js";
 
-export async function runCommercialMiniGameSample(transport) {
-  const host = new GodotBridgeHost(transport);
-  const papi = createGodotPapiRuntime(createGodotApiClient(host));
-  const generated = new GeneratedGodotApi(papi);
+export function runCommercialMiniGameSample(options = {}) {
+  const bridge = options.bridge || createMemoryTypedBindingBridge();
+  const api = new GodotTypedApi(bridge);
+  const root = api.wrapObject(Node, options.rootHandle || 100);
+  const player = new RigidBody3D();
+  const marker = new Node3D();
+  const spawnPosition = new Vector3(0, 1.2, 3);
+  const shootImpulse = new Vector3(0, 7.5, -12);
 
-  const root = await generated.getNode("/root/Main");
-  const title = await generated.createLabel();
-  const startButton = await generated.createButton();
-  const player = await generated.createColorRect();
-  const resourceLoader = await generated.getResourceLoader();
-  const input = await generated.getInput();
-  const time = await generated.getTime();
-
-  await root.callAddChild(title);
-  await root.callAddChild(startButton);
-  await root.callAddChild(player);
-
-  await title.setText("JsBradge Commercial Sample");
-  await startButton.setText("Start");
-  await startButton.onPressed(() => {});
-
-  await player.setPosition(Vector2(128, 192));
-  await player.setColor(Color(0.3, 0.8, 0.5, 1));
-  await player.setSize(Vector2(32, 32));
-  await player.onGuiInput(() => {});
-
-  const iconExists = await resourceLoader.callExists("res://icon.svg", "Texture2D");
-  const texture = await generated.loadTexture2D("res://icon.svg");
-  const hudScene = await generated.loadPackedScene("res://scenes/hud.tscn");
-  const hud = await hudScene.callInstantiate();
-  await root.callAddChild(hud);
-
-  const pressed = await input.callIsActionPressed("ui_accept");
-  const ticks = await time.callGetTicksMsec();
-  const valid = await player.isValid();
+  root.addChild(player);
+  root.addChild(marker);
+  player.position = spawnPosition;
+  player.applyCentralImpulse(shootImpulse);
+  player.connectTypedSignal(GODOT_TYPED_SIGNAL_IDS["Node.ready"], "commercial_sample_ready");
 
   return {
+    api,
+    bridge,
     root,
-    title,
-    startButton,
     player,
-    hud,
-    texture,
-    resourceLoader,
-    input,
-    time,
-    state: {
-      iconExists,
-      pressed,
-      ticks,
-      valid,
+    marker,
+    vectors: {
+      spawnPosition,
+      shootImpulse,
+    },
+    ids: {
+      addChild: GODOT_TYPED_METHOD_IDS["Node.add_child"],
+      applyCentralImpulse: GODOT_TYPED_METHOD_IDS["RigidBody3D.apply_central_impulse"],
+      position: GODOT_TYPED_PROPERTY_IDS["Node3D.position"],
+      ready: GODOT_TYPED_SIGNAL_IDS["Node.ready"],
     },
     typeChecks: {
-      title: title instanceof LabelApi,
-      button: startButton instanceof ButtonApi,
-      player: player instanceof ColorRectApi,
+      root: root instanceof Node,
+      player: player instanceof RigidBody3D,
+      marker: marker instanceof Node3D,
     },
   };
 }

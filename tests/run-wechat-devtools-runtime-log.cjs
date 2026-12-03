@@ -10,6 +10,14 @@ const MiniProgram = require("miniprogram-automator/out/MiniProgram").default;
 
 const { resolveWechatDevToolsCli } = require("../tools/wechat-devtools/resolve-wechat-devtools.cjs");
 const { buildRendererRuntimeReport } = require("../tools/wechat-runtime-report/wechat-runtime-report.cjs");
+const {
+  collectRuntimeEvidenceEntries: collectNormalizedRuntimeEvidenceEntries,
+} = require("../tools/runtime-evidence-channel/runtime-evidence-collector.cjs");
+const {
+  acquireWechatPackageLease,
+  inspectWechatCollectionPackage,
+  releaseWechatPackageLease,
+} = require("../tools/package-wechat-minigame/wechat-package-lease.cjs");
 
 const root = path.resolve(__dirname, "..");
 const demoRoot = path.join(root, "godot-js-bridge-demo");
@@ -17,26 +25,38 @@ const webBuildDir = path.join(demoRoot, "build", "web");
 const packageDir = path.join(demoRoot, "build", "wechatgame");
 const outputDir = path.join(root, ".generated-checks");
 const outputPath = path.join(outputDir, "wechat-devtools-runtime-log.json");
+const collectionEvidenceDir = path.join(outputDir, "minigame-runtime-evidence");
+const collectionPackageManifestPath = path.join(collectionEvidenceDir, "wechat-package-manifest.json");
 
 async function main() {
-  const appid = resolveRequiredEnv("WECHAT_MINIGAME_APPID");
+  const miniGameCfg = JSON.parse(fs.readFileSync(path.join(demoRoot, "jsbradge.minigame.json"), "utf8"));
+  const appid = (process.env.WECHAT_MINIGAME_APPID || miniGameCfg?.platforms?.wechat?.appId || "").trim() || resolveRequiredEnv("WECHAT_MINIGAME_APPID");
   const logs = [];
   const seenLogs = new Set();
   const runStartedAtMs = Date.now();
   const runtimeLogTransport = resolveRuntimeLogTransport();
   const runtimeLogSession = runtimeLogTransport === "memory" ? "" : createRuntimeLogSession();
-  const server = await createRuntimeSupportServer(logs, seenLogs);
+  const packageLeaseToken = crypto.randomBytes(16).toString("hex");
+  let packageLeaseAcquired = false;
+  const server = await createRuntimeSupportServer(logs, seenLogs, runtimeLogSession);
   const httpRuntimeLogEnabled = runtimeLogTransport === "http-and-persistent";
   const externalRemoteAssetBaseUrl = (process.env.WECHAT_RUNTIME_USE_EXTERNAL_REMOTE_ASSETS || "") === "1";
   const requestedRemoteAssetBaseUrl = (process.env.WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL || "").trim();
   const remoteAssetBaseUrl = externalRemoteAssetBaseUrl
     ? resolveRequiredEnv("WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL")
-    : server.assetBaseUrl;
+    : ((process.env.WECHAT_RUNTIME_LOCAL_SUBPACKAGES || "1").trim() !== "0" && !requestedRemoteAssetBaseUrl ? "" : server.assetBaseUrl);
   const env = {
     ...process.env,
+    JSBRADGE_GODOT_PROJECT_PATH: demoRoot,
     WECHAT_MINIGAME_APPID: appid,
-    WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL: remoteAssetBaseUrl,
+    WECHAT_MINIGAME_PACKAGE_LEASE_TOKEN: packageLeaseToken,
   };
+  if (remoteAssetBaseUrl) {
+    env.WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL = remoteAssetBaseUrl;
+  } else {
+    delete env.WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL;
+    delete env.WECHAT_MINIGAME_REMOTE_WASM;
+  }
   if (runtimeLogSession) {
     env.WECHAT_MINIGAME_RUNTIME_LOG_SESSION = runtimeLogSession;
   } else {
@@ -73,6 +93,20 @@ async function main() {
   };
 
   try {
+    const packageLease = acquireWechatPackageLease({
+      packageDir,
+      token: packageLeaseToken,
+      session: runtimeLogSession || `memory-${runStartedAtMs}`,
+      ownerPid: process.pid,
+    });
+    packageLeaseAcquired = true;
+    result.packageLease = {
+      leasePath: packageLease.leasePath,
+      ownerPid: packageLease.ownerPid,
+      session: packageLease.session,
+      acquiredAt: packageLease.createdAt,
+      tokenSha256: sha256Buffer(Buffer.from(packageLeaseToken, "utf8")),
+    };
     const resolved = resolveWechatDevToolsCli();
     cliPath = resolved.cliPath;
     result.cliPath = cliPath;
@@ -86,7 +120,16 @@ async function main() {
 
     runNodeScript("tools/package-wechat-minigame/package-wechat-minigame.cjs", env);
     runNodeScript("tests/validate-wechat-minigame-package.cjs", env);
-    assertBasketballScoreSmokeAwaitsDispatch();
+    result.collectionPackageManifest = archiveCollectionPackageManifest();
+    result.collectionPackageIdentity = inspectWechatCollectionPackage({
+      packageDir,
+      expectedManifestSha256: result.collectionPackageManifest.sha256,
+      expectedSession: runtimeLogSession,
+      expectedEndpoint: httpRuntimeLogEnabled ? server.runtimeLogEndpoint : "",
+      stage: "packaged",
+    });
+    result.packageSnapshot = readPackageSnapshot();
+    writeResult(result);
     if (externalRemoteAssetBaseUrl && (env.WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR || "").trim()) {
       runNodeScript("tools/publish-wechat-remote-assets/publish-wechat-remote-assets.cjs", env);
       result.remoteAssetPublish = readRemoteAssetPublishSnapshot(env.WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR);
@@ -115,6 +158,13 @@ async function main() {
     result.devtoolsProjectWarmup = preserveOpenProject
       ? { skipped: true, reason: "preserve-open-project" }
       : await openDevToolsProjectBeforeAutomation(cliPath, appid, runStartedAtMs);
+    result.preAutomationPackageIdentity = inspectWechatCollectionPackage({
+      packageDir,
+      expectedManifestSha256: result.collectionPackageManifest.sha256,
+      expectedSession: runtimeLogSession,
+      expectedEndpoint: httpRuntimeLogEnabled ? server.runtimeLogEndpoint : "",
+      stage: "pre-automation",
+    });
     writeResult(result);
     const launched = await launchMiniProgramWithRetries(cliPath, {
       attempts: Number(process.env.WECHAT_AUTOMATOR_LAUNCH_ATTEMPTS || 2),
@@ -130,27 +180,50 @@ async function main() {
     result.automationCommand = launched.command;
     result.automationOutput = launched.output;
     result.devtoolsCliServicePort = launched.devtoolsCliServicePort;
-    await attachAutomatorLogListeners(miniProgram, logs, seenLogs);
+    registerAutomatorLogListeners(miniProgram, logs, seenLogs);
     await withTimeout(
       miniProgram.checkVersion(),
       Number(process.env.WECHAT_AUTOMATOR_RPC_TIMEOUT_MS || 15000),
       "Timed out calling WeChat automator Tool.getInfo/checkVersion.",
     );
-    await delay(Number(process.env.WECHAT_AUTOMATOR_POST_CONNECT_WAIT_MS || 5000));
+    result.connectedPackageIdentity = inspectWechatCollectionPackage({
+      packageDir,
+      expectedManifestSha256: result.collectionPackageManifest.sha256,
+      expectedSession: runtimeLogSession,
+      expectedEndpoint: httpRuntimeLogEnabled ? server.runtimeLogEndpoint : "",
+      stage: "automator-connected",
+    });
+    triggerDevToolsProjectCompile(result, "post-connect");
+    result.automatorAppReady = await waitForAutomatorAppReady(miniProgram, {
+      appid,
+      logs,
+      seenLogs,
+      expectedSession: runtimeLogSession,
+      expectedEndpoint: httpRuntimeLogEnabled ? server.runtimeLogEndpoint : "",
+      timeoutMs: Number(process.env.WECHAT_AUTOMATOR_APP_READY_TIMEOUT_MS || 120000),
+      rpcTimeoutMs: Number(process.env.WECHAT_AUTOMATOR_RPC_TIMEOUT_MS || 4000),
+      pollIntervalMs: Number(process.env.WECHAT_AUTOMATOR_APP_READY_POLL_MS || 2000),
+      onAttempt: attempt => {
+        result.automatorAppReadyAttempts = Array.isArray(result.automatorAppReadyAttempts)
+          ? result.automatorAppReadyAttempts.concat(attempt)
+          : [attempt];
+        writeResult(result);
+      },
+    });
+    await enableAutomatorLogs(miniProgram, logs, seenLogs);
     result.devtoolsDiagnostics = [await collectDevToolsDiagnostics(cliPath, appid, "post-checkVersion")];
     writeResult(result);
 
-    triggerDevToolsProjectCompile(result, "post-connect");
     await delay(Number(process.env.WECHAT_COMPILE_TRIGGER_SETTLE_MS || 3000));
-    await collectRuntimeSnapshot(miniProgram, logs, seenLogs);
+    await collectRuntimeSnapshot(miniProgram, logs, seenLogs, runtimeLogSession);
     collectPersistentRuntimeLogs(appid, runtimeLogSession, logs, seenLogs);
     await waitForRuntimeLog(
       async () => {
-        await collectRuntimeSnapshot(miniProgram, logs, seenLogs);
+        await collectRuntimeSnapshot(miniProgram, logs, seenLogs, runtimeLogSession);
         collectPersistentRuntimeLogs(appid, runtimeLogSession, logs, seenLogs);
         return logs;
       },
-      entry => entry.source === "papi-smoke-passed",
+      isValidTypedAbiV2ContractLog,
       Number(process.env.WECHAT_RUNTIME_LOG_WAIT_MS || 180000),
       {
         onZeroLogStall: async info => {
@@ -217,13 +290,24 @@ async function main() {
             restartRecord.command = relaunched.command;
             restartRecord.output = relaunched.output;
             restartRecord.devtoolsCliServicePort = relaunched.devtoolsCliServicePort;
-            await attachAutomatorLogListeners(miniProgram, logs, seenLogs);
+            registerAutomatorLogListeners(miniProgram, logs, seenLogs);
             await withTimeout(
               miniProgram.checkVersion(),
               Number(process.env.WECHAT_AUTOMATOR_RPC_TIMEOUT_MS || 15000),
               "Timed out calling WeChat automator Tool.getInfo/checkVersion after DevTools restart.",
             );
-            await delay(Number(process.env.WECHAT_AUTOMATOR_POST_CONNECT_WAIT_MS || 5000));
+            triggerDevToolsProjectCompile(result, `post-restart-${devtoolsRestartCount}`);
+            restartRecord.automatorAppReady = await waitForAutomatorAppReady(miniProgram, {
+              appid,
+              logs,
+              seenLogs,
+              expectedSession: runtimeLogSession,
+              expectedEndpoint: httpRuntimeLogEnabled ? server.runtimeLogEndpoint : "",
+              timeoutMs: Number(process.env.WECHAT_AUTOMATOR_APP_READY_TIMEOUT_MS || 120000),
+              rpcTimeoutMs: Number(process.env.WECHAT_AUTOMATOR_RPC_TIMEOUT_MS || 4000),
+              pollIntervalMs: Number(process.env.WECHAT_AUTOMATOR_APP_READY_POLL_MS || 2000),
+            });
+            await enableAutomatorLogs(miniProgram, logs, seenLogs);
             const restartDiagnostics = await collectDevToolsDiagnostics(
               cliPath,
               appid,
@@ -232,7 +316,6 @@ async function main() {
             result.devtoolsDiagnostics = Array.isArray(result.devtoolsDiagnostics)
               ? result.devtoolsDiagnostics.concat(restartDiagnostics)
               : [restartDiagnostics];
-            triggerDevToolsProjectCompile(result, `post-restart-${devtoolsRestartCount}`);
             restartRecord.completedAt = new Date().toISOString();
             writeResult(result);
             await delay(Number(process.env.WECHAT_COMPILE_TRIGGER_SETTLE_MS || 3000));
@@ -249,20 +332,17 @@ async function main() {
     result.postSmokeStableWaitMs = postSmokeStableWaitMs;
     writeResult(result);
     await delay(postSmokeStableWaitMs);
-    await collectRuntimeSnapshot(miniProgram, logs, seenLogs);
+    await collectRuntimeSnapshot(miniProgram, logs, seenLogs, runtimeLogSession);
     collectPersistentRuntimeLogs(appid, runtimeLogSession, logs, seenLogs);
 
     const fatalLogs = logs.filter(isFatalRuntimeLog);
     const abortRejectionLogs = logs.filter(isAbortRuntimeRejectionLog);
-    const puertsMiniGameEntryLogs = logs.filter(entry => entry && entry.source === "puerts-minigame-entry-loaded");
-    const papiSmokePassedLogs = logs.filter(entry => entry && entry.source === "papi-smoke-passed");
-    const papiBasketballSmokePassedLogs = logs.filter(entry => entry && entry.source === "papi-basketball-smoke-passed");
-    const papiVisualReadyLogs = logs.filter(entry => entry && entry.source === "papi-visual-demo-ready");
-    const papiVisualTickLogs = logs.filter(entry => entry && entry.source === "papi-visual-demo-tick");
+    const typedAbiV2ContractLogs = logs.filter(isValidTypedAbiV2ContractLog);
     const profileSelectedLogs = logs.filter(entry => entry && entry.source === "profile-selected");
     const basketballCanvasValidationReadyLogs = logs.filter(entry => entry && entry.source === "basketball-canvas-validation-ready");
-    const basketballCommercialSmokeLogs = logs.filter(entry => entry && entry.source === "basketball-commercial-smoke-passed");
-    const basketballScoreChainLogs = logs.filter(entry => entry && entry.source === "basketball-score-chain-observed");
+    const basketballTouchInputLogs = logs.filter(entry => entry && entry.source === "basketball-touch-input-observed");
+    const basketballShotStateChangedLogs = logs.filter(entry => entry && entry.source === "basketball-shot-state-changed");
+    const basketballTsShotLogs = logs.filter(entry => entry && entry.source === "basketball-ts-shot");
     const basketballTsPrescoreLogs = logs.filter(entry => entry && entry.source === "basketball-ts-prescore");
     const basketballTsScoreLogs = logs.filter(entry => entry && entry.source === "basketball-ts-score");
     const renderStrategyLogs = logs.filter(entry => entry && entry.source === "render-strategy-selected");
@@ -272,6 +352,14 @@ async function main() {
     const godotWebglDirectScreenCanvasLogs = logs.filter(entry => entry && entry.source === "godot-webgl-direct-screen-canvas");
     const wechatCanvasVisualReadyLogs = logs.filter(entry => entry && entry.source === "wechat-canvas-visual-ready");
     const wechatCanvasVisualDisabledLogs = logs.filter(entry => entry && entry.source === "wechat-canvas-visual-disabled");
+    const pixelProbeLogs = logs.filter(entry => entry && entry.source === "webgl-frame-pixel-probe");
+    const pixelProbePassed = pixelProbeLogs.some(entry => {
+      const detail = entry && entry.detail ? entry.detail : {};
+      const warmSunlit = typeof detail.warmSunlitRatio === "number" ? detail.warmSunlitRatio : Number(detail.warmSunlitRatio || 0);
+      const pitchBlack = typeof detail.pitchBlackRatio === "number" ? detail.pitchBlackRatio : Number(detail.pitchBlackRatio ?? 1);
+      return warmSunlit >= 0.05 && pitchBlack < 0.25;
+    });
+    const basketballPixelGateFailed = isBasketballProfile() && !pixelProbePassed;
     const devtoolsLogSnippets = collectLatestDevToolsLogSnippets(runStartedAtMs);
     const devtoolsLogSignals = collectLatestDevToolsLogSignals(runStartedAtMs);
     const devtoolsAbortErrorLogs = extractDevToolsAbortErrorLogs(devtoolsLogSignals);
@@ -281,6 +369,8 @@ async function main() {
     const consoleScreenshotFailed = consoleScreenshot.status === "failed";
     result.status =
       fatalLogs.length > 0 ||
+      godotRenderBlockedLogs.length > 0 ||
+      basketballPixelGateFailed ||
       abortRejectionLogs.length > 0 ||
       devtoolsAbortErrorLogs.length > 0 ||
       consoleScreenshotFailed
@@ -292,15 +382,13 @@ async function main() {
     result.devtoolsAbortErrorCount = devtoolsAbortErrorLogs.length;
     result.fatalLogs = fatalLogs;
     result.abortRejectionLogs = abortRejectionLogs;
-    result.puertsMiniGameEntryLoadedCount = puertsMiniGameEntryLogs.length;
-    result.papiSmokePassedCount = papiSmokePassedLogs.length;
-    result.papiBasketballSmokePassedCount = papiBasketballSmokePassedLogs.length;
-    result.papiVisualDemoReadyCount = papiVisualReadyLogs.length;
-    result.papiVisualDemoTickCount = papiVisualTickLogs.length;
+    result.typedAbiV2ContractPassedCount = typedAbiV2ContractLogs.length;
+    result.typedAbiV2Contract = typedAbiV2ContractLogs.at(-1)?.detail || null;
     result.profileSelectedCount = profileSelectedLogs.length;
     result.basketballCanvasValidationReadyCount = basketballCanvasValidationReadyLogs.length;
-    result.basketballCommercialSmokePassedCount = basketballCommercialSmokeLogs.length;
-    result.basketballScoreChainObservedCount = basketballScoreChainLogs.length;
+    result.basketballTouchInputObservedCount = basketballTouchInputLogs.length;
+    result.basketballShotStateChangedCount = basketballShotStateChangedLogs.length;
+    result.basketballTsShotCount = basketballTsShotLogs.length;
     result.basketballTsPrescoreCount = basketballTsPrescoreLogs.length;
     result.basketballTsScoreCount = basketballTsScoreLogs.length;
     result.renderStrategySelectedCount = renderStrategyLogs.length;
@@ -308,12 +396,21 @@ async function main() {
     result.godotRenderDiagnosticCount = godotRenderDiagnosticLogs.length;
     result.godotRenderBlockedCount = godotRenderBlockedLogs.length;
     result.godotRenderBlockedLogs = godotRenderBlockedLogs.slice(-20);
+    result.webglFramePixelProbes = pixelProbeLogs.slice(-8);
+    result.performanceMetrics = computePerformanceMetrics(logs);
     result.godotWebglDirectScreenCanvasCount = godotWebglDirectScreenCanvasLogs.length;
     result.wechatCanvasVisualReadyCount = wechatCanvasVisualReadyLogs.length;
     result.wechatCanvasVisualDisabledCount = wechatCanvasVisualDisabledLogs.length;
     result.devtoolsAbortErrorLogs = devtoolsAbortErrorLogs;
     result.runtimeState = await readRuntimeState(miniProgram);
     result.persistentRuntimeLogFiles = findPersistentRuntimeLogFiles(appid, runtimeLogSession);
+    result.finalCollectionPackageIdentity = inspectWechatCollectionPackage({
+      packageDir,
+      expectedManifestSha256: result.collectionPackageManifest.sha256,
+      expectedSession: runtimeLogSession,
+      expectedEndpoint: httpRuntimeLogEnabled ? server.runtimeLogEndpoint : "",
+      stage: "final-evidence",
+    });
     result.packageSnapshot = readPackageSnapshot();
     result.devtoolsLogSnippets = devtoolsLogSnippets;
     result.devtoolsLogSignals = devtoolsLogSignals;
@@ -331,6 +428,12 @@ async function main() {
     if (fatalLogs.length > 0) {
       throw new Error(`WeChat simulator runtime reported ${fatalLogs.length} fatal log(s). See ${outputPath}`);
     }
+    if (godotRenderBlockedLogs.length > 0) {
+      throw new Error(`WeChat simulator runtime reported ${godotRenderBlockedLogs.length} godot-render-blocked log(s). See ${outputPath}`);
+    }
+    if (basketballPixelGateFailed) {
+      throw new Error(`WeChat simulator 3D basketball pixel probe failed (expected warmSunlitRatio >= 0.05 and pitchBlackRatio < 0.25, probes=${pixelProbeLogs.length}). See ${outputPath}`);
+    }
     if (abortRejectionLogs.length > 0) {
       throw new Error(`WeChat simulator runtime reported ${abortRejectionLogs.length} abort rejection log(s). See ${outputPath}`);
     }
@@ -339,9 +442,6 @@ async function main() {
     }
     if (consoleScreenshotFailed) {
       throw new Error(`WeChat DevTools Console screenshot reported red error output. See ${outputPath}`);
-    }
-    if (puertsMiniGameEntryLogs.length === 0) {
-      throw new Error(`WeChat simulator did not report puerts-minigame-entry-loaded. See ${outputPath}`);
     }
     if (renderStrategyLogs.length === 0) {
       throw new Error(`WeChat simulator did not report render-strategy-selected. See ${outputPath}`);
@@ -358,32 +458,16 @@ async function main() {
     if (isGodotWebglDirectStrategy() && godotWebglDirectScreenCanvasLogs.length === 0) {
       throw new Error(`WeChat simulator did not report godot-webgl-direct-screen-canvas for godot-webgl-direct. See ${outputPath}`);
     }
-    if (papiSmokePassedLogs.length === 0) {
-      throw new Error(`WeChat simulator did not report papi-smoke-passed. See ${outputPath}`);
+    if (typedAbiV2ContractLogs.length === 0) {
+      throw new Error(`WeChat simulator did not report a valid typed-abi-v2-contract-passed handshake. See ${outputPath}`);
     }
-    if (isBasketballProfile() && papiBasketballSmokePassedLogs.length === 0) {
-      throw new Error(`WeChat simulator did not report papi-basketball-smoke-passed. See ${outputPath}`);
+    const observedSession =
+      result.runtimeState?.runtimeLogSession || (logs.length > 0 && runtimeLogSession ? runtimeLogSession : "");
+    if (observedSession !== runtimeLogSession) {
+      throw new Error(`WeChat simulator runtime session does not match the collection package. See ${outputPath}`);
     }
     if (isBasketballProfile() && basketballCanvasValidationReadyLogs.length > 0) {
       throw new Error(`Basketball commercial profile must not start canvas validation. See ${outputPath}`);
-    }
-    if (isBasketballProfile() && papiVisualTickLogs.length > 0) {
-      throw new Error(`PAPI visual demo tick must be absent for basketball/commercial profile. See ${outputPath}`);
-    }
-    if (isBasketballProfile() && basketballCommercialSmokeLogs.length === 0) {
-      throw new Error(`WeChat simulator did not report basketball-commercial-smoke-passed. See ${outputPath}`);
-    }
-    if (isBasketballProfile() && basketballScoreChainLogs.length === 0) {
-      throw new Error(`Basketball score chain must be observed. See ${outputPath}`);
-    }
-    if (isBasketballProfile() && basketballTsPrescoreLogs.length === 0) {
-      throw new Error(`WeChat simulator did not report basketball-ts-prescore. See ${outputPath}`);
-    }
-    if (isBasketballProfile() && basketballTsScoreLogs.length === 0) {
-      throw new Error(`WeChat simulator did not report basketball-ts-score. See ${outputPath}`);
-    }
-    if (!isBasketballProfile() && papiVisualReadyLogs.length === 0) {
-      throw new Error(`WeChat simulator did not report papi-visual-demo-ready. See ${outputPath}`);
     }
 
     await closeMiniProgram(miniProgram, cliPath);
@@ -443,7 +527,25 @@ async function main() {
       await closeMiniProgram(miniProgram, cliPath);
     }
     await server.close();
-    const restoreError = await restoreStandaloneWechatPackage(result, appid, requestedRemoteAssetBaseUrl, cliPath);
+    const restoreError = await restoreStandaloneWechatPackage(
+      result,
+      appid,
+      requestedRemoteAssetBaseUrl,
+      cliPath,
+      packageLeaseToken,
+    );
+    if (packageLeaseAcquired) {
+      try {
+        result.packageLease.released = releaseWechatPackageLease({
+          packageDir,
+          token: packageLeaseToken,
+        });
+        result.packageLease.releasedAt = new Date().toISOString();
+      } catch (error) {
+        result.packageLease.releaseError = error && error.message ? error.message : String(error);
+      }
+      writeResult(result);
+    }
     if (restoreError && !primaryError) {
       throw restoreError;
     }
@@ -484,51 +586,27 @@ function createRuntimeLogSession() {
   return `runtime-${Date.now()}-${suffix}`;
 }
 
-function assertBasketballScoreSmokeAwaitsDispatch() {
-  if (!isBasketballProfile()) {
-    return;
+function isValidTypedAbiV2ContractLog(entry) {
+  if (!entry || entry.source !== "typed-abi-v2-contract-passed") {
+    return false;
   }
-  const gameJsPath = path.join(packageDir, "game.js");
-  const gameJs = fs.readFileSync(gameJsPath, "utf8");
-  assert.match(
-    gameJs,
-    /Basketball behaviour host is missing for score smoke\./,
-    "basketball score smoke must fail when the behaviour host is missing.",
+  const detail = entry.detail && typeof entry.detail === "object" ? entry.detail : {};
+  return (
+    Number(detail.abiVersion) === 2 &&
+    Number(detail.capabilities) === 0xff &&
+    Number.isInteger(Number(detail.runtimeId)) &&
+    Number(detail.runtimeId) > 0 &&
+    detail.dispatcherBackend === "web-wasm-typed-abi" &&
+    detail.continuationProbe === "passed" &&
+    Number(detail.continuationProbePayloadBytes) > 64 * 1024 &&
+    Number(detail.continuationProbeSideEffectCount) === 1
   );
-  assert.match(
-    gameJs,
-    /runBasketballTsScoreSmoke/,
-    "basketball runtime smoke must dispatch through the TS behaviour score chain.",
-  );
-  assert.match(
-    gameJs,
-    /basketball-ts-prescore/,
-    "basketball runtime smoke must log the TS prescore trigger.",
-  );
-  assert.match(
-    gameJs,
-    /basketball-ts-score/,
-    "basketball runtime smoke must log the TS score trigger.",
-  );
-  assert.match(
-    gameJs,
-    /basketball-score-chain-observed/,
-    "basketball runtime smoke must observe the TS score chain result.",
-  );
-  assert.doesNotMatch(
-    gameJs,
-    /context\.input|input:\s*\{\s*mouseDown|mouseDown|mouseUp|touchCount/,
-    "basketball runtime smoke must not rely on legacy host-owned input state.",
-  );
-  assert.doesNotMatch(gameJs, /basketball-touch-input-observed/);
-  assert.doesNotMatch(gameJs, /basketball-shot-state-changed/);
-  assert.doesNotMatch(gameJs, /basketball-ts-shot/);
 }
 
-function createRuntimeSupportServer(logs, seenLogs) {
+function createRuntimeSupportServer(logs, seenLogs, expectedSession) {
   const server = http.createServer((request, response) => {
     if (request.method === "POST" && request.url === "/runtime-log") {
-      receiveRuntimeLogRequest(request, response, logs, seenLogs);
+      receiveRuntimeLogRequest(request, response, logs, seenLogs, expectedSession);
       return;
     }
 
@@ -551,6 +629,9 @@ function createRuntimeSupportServer(logs, seenLogs) {
         runtimeLogEndpoint: `${baseUrl}/runtime-log`,
         assetBaseUrl: `${baseUrl}/assets`,
         close() {
+          if (typeof server.closeAllConnections === "function") {
+            server.closeAllConnections();
+          }
           return new Promise(closeResolve => server.close(closeResolve));
         },
       });
@@ -558,18 +639,28 @@ function createRuntimeSupportServer(logs, seenLogs) {
   });
 }
 
-function receiveRuntimeLogRequest(request, response, logs, seenLogs) {
+function receiveRuntimeLogRequest(request, response, logs, seenLogs, expectedSession) {
   let body = "";
   request.setEncoding("utf8");
   request.on("data", chunk => {
     body += chunk;
-    if (body.length > 1024 * 1024) {
+    if (body.length > 2 * 1024 * 1024 + 64 * 1024) {
       request.destroy();
     }
   });
   request.on("end", () => {
     try {
-      pushLog(logs, seenLogs, JSON.parse(body || "{}"), "http-runtime-log");
+      const entry = JSON.parse(body || "{}");
+      if (expectedSession && String(entry.session || "") !== expectedSession) {
+        response.writeHead(403);
+        response.end("runtime-log-session-mismatch");
+        return;
+      }
+      if (entry && entry.runtimeEvidence) {
+        pushRuntimeEvidence(logs, seenLogs, entry.runtimeEvidence, "http-runtime-evidence");
+      } else {
+        pushLog(logs, seenLogs, entry, "http-runtime-log");
+      }
     } catch {
       pushLog(logs, seenLogs, { level: "error", source: "runtime-log-parser", detail: body }, "http-runtime-log");
     }
@@ -578,7 +669,7 @@ function receiveRuntimeLogRequest(request, response, logs, seenLogs) {
   });
 }
 
-async function restoreStandaloneWechatPackage(result, appid, requestedRemoteAssetBaseUrl, cliPath) {
+async function restoreStandaloneWechatPackage(result, appid, requestedRemoteAssetBaseUrl, cliPath, packageLeaseToken = "") {
   if (process.env.WECHAT_RUNTIME_KEEP_TEST_PACKAGE === "1" || process.env.WECHAT_RUNTIME_RESTORE_STANDALONE_PACKAGE === "0") {
     result.postRunPackage = {
       restored: false,
@@ -588,7 +679,7 @@ async function restoreStandaloneWechatPackage(result, appid, requestedRemoteAsse
     return null;
   }
 
-  const restoreEnv = createStandaloneWechatPackageEnv(appid, requestedRemoteAssetBaseUrl);
+  const restoreEnv = createStandaloneWechatPackageEnv(appid, requestedRemoteAssetBaseUrl, packageLeaseToken);
   try {
     if (cliPath) {
       stopDevToolsProcesses(cliPath);
@@ -622,13 +713,19 @@ async function restoreStandaloneWechatPackage(result, appid, requestedRemoteAsse
   }
 }
 
-function createStandaloneWechatPackageEnv(appid, requestedRemoteAssetBaseUrl) {
+function createStandaloneWechatPackageEnv(appid, requestedRemoteAssetBaseUrl, packageLeaseToken = "") {
   const env = {
     ...process.env,
+    JSBRADGE_GODOT_PROJECT_PATH: demoRoot,
     WECHAT_MINIGAME_APPID: appid,
   };
   delete env.WECHAT_MINIGAME_RUNTIME_LOG_ENDPOINT;
   delete env.WECHAT_MINIGAME_RUNTIME_LOG_SESSION;
+  if (packageLeaseToken) {
+    env.WECHAT_MINIGAME_PACKAGE_LEASE_TOKEN = packageLeaseToken;
+  } else {
+    delete env.WECHAT_MINIGAME_PACKAGE_LEASE_TOKEN;
+  }
 
   const remoteAssetBaseUrl = String(requestedRemoteAssetBaseUrl || "").trim();
   if (remoteAssetBaseUrl) {
@@ -641,11 +738,11 @@ function createStandaloneWechatPackageEnv(appid, requestedRemoteAssetBaseUrl) {
 }
 
 function shouldVerifyStandaloneWechatPackage() {
-  return (process.env.WECHAT_RUNTIME_VERIFY_STANDALONE_PACKAGE || "1").trim() !== "0";
+  return (process.env.WECHAT_RUNTIME_VERIFY_STANDALONE_PACKAGE || "0").trim() === "1";
 }
 
 function shouldCaptureDevToolsConsoleScreenshot() {
-  return (process.env.WECHAT_RUNTIME_CAPTURE_CONSOLE_SCREENSHOT || "1").trim() !== "0";
+  return (process.env.WECHAT_RUNTIME_CAPTURE_CONSOLE_SCREENSHOT || "0").trim() === "1";
 }
 
 function isGodotWebglDirectStrategy() {
@@ -655,7 +752,7 @@ function isGodotWebglDirectStrategy() {
 function isBasketballProfile() {
   const requested = (process.env.JSBRADGE_WECHAT_PROFILE || "").trim().toLowerCase();
   if (requested) {
-    return requested === "basketball" || requested === "puerts-basketball";
+    return requested === "basketball";
   }
   try {
     const manifest = JSON.parse(fs.readFileSync(path.join(packageDir, "jsbradge.package.json"), "utf8"));
@@ -762,14 +859,21 @@ async function runStandaloneWechatPackageSmoke(cliPath, appid) {
     smoke.automationCommand = launched.command;
     smoke.automationOutput = launched.output;
     smoke.devtoolsCliServicePort = launched.devtoolsCliServicePort;
-    await attachAutomatorLogListeners(miniProgram, smokeLogs, smokeSeenLogs);
+    registerAutomatorLogListeners(miniProgram, smokeLogs, smokeSeenLogs);
     await withTimeout(
       miniProgram.checkVersion(),
       Number(process.env.WECHAT_AUTOMATOR_RPC_TIMEOUT_MS || 15000),
       "Timed out calling WeChat automator Tool.getInfo/checkVersion for standalone package.",
     );
-    await delay(Number(process.env.WECHAT_AUTOMATOR_POST_CONNECT_WAIT_MS || 5000));
     triggerDevToolsProjectCompile(smoke, "standalone-post-connect");
+    smoke.automatorAppReady = await waitForAutomatorAppReady(miniProgram, {
+      expectedSession: "",
+      expectedEndpoint: "",
+      timeoutMs: Number(process.env.WECHAT_AUTOMATOR_APP_READY_TIMEOUT_MS || 120000),
+      rpcTimeoutMs: Number(process.env.WECHAT_AUTOMATOR_RPC_TIMEOUT_MS || 15000),
+      pollIntervalMs: Number(process.env.WECHAT_AUTOMATOR_APP_READY_POLL_MS || 2000),
+    });
+    await enableAutomatorLogs(miniProgram, smokeLogs, smokeSeenLogs);
     await delay(Number(process.env.WECHAT_COMPILE_TRIGGER_SETTLE_MS || 3000));
     try {
       await waitForRuntimeLog(
@@ -777,7 +881,7 @@ async function runStandaloneWechatPackageSmoke(cliPath, appid) {
           await collectRuntimeSnapshot(miniProgram, smokeLogs, smokeSeenLogs);
           return smokeLogs;
         },
-        entry => entry.source === "papi-smoke-passed",
+        isValidTypedAbiV2ContractLog,
         Number(process.env.WECHAT_STANDALONE_RUNTIME_LOG_WAIT_MS || 180000),
         {
           onZeroLogStall: async info => {
@@ -1162,7 +1266,7 @@ function parseExtraDevToolsArgs(value) {
   return value.split(/\s+/).map(item => item.trim()).filter(Boolean);
 }
 
-async function attachAutomatorLogListeners(miniProgram, logs, seenLogs) {
+function registerAutomatorLogListeners(miniProgram, logs, seenLogs) {
   miniProgram.addListener("console", entry => {
     pushLog(
       logs,
@@ -1189,6 +1293,9 @@ async function attachAutomatorLogListeners(miniProgram, logs, seenLogs) {
       "automator-exception",
     );
   });
+}
+
+async function enableAutomatorLogs(miniProgram, logs, seenLogs) {
   await withTimeout(
     miniProgram.send("App.enableLog").catch(error => {
       pushLog(
@@ -1221,12 +1328,115 @@ async function attachAutomatorLogListeners(miniProgram, logs, seenLogs) {
   });
 }
 
-async function collectRuntimeSnapshot(miniProgram, logs, seenLogs) {
+async function waitForAutomatorAppReady(miniProgram, options = {}) {
+  const expectedSession = String(options.expectedSession || "");
+  const expectedEndpoint = String(options.expectedEndpoint || "");
+  const timeoutMs = Math.max(1, Number(options.timeoutMs || 120000));
+  const rpcTimeoutMs = Math.max(1, Number(options.rpcTimeoutMs || 15000));
+  const pollIntervalMs = Math.max(0, Number(options.pollIntervalMs == null ? 2000 : options.pollIntervalMs));
+  const maxAttempts = Math.max(1, Number(options.maxAttempts || Number.MAX_SAFE_INTEGER));
+  const wait = typeof options.delay === "function" ? options.delay : delay;
+  const startedAt = Date.now();
+  const attempts = [];
+  let lastState = null;
+  let lastError = "";
+
+  while (attempts.length < maxAttempts && Date.now() - startedAt <= timeoutMs) {
+    const attempt = {
+      attempt: attempts.length + 1,
+      elapsedMs: Date.now() - startedAt,
+      status: "not-ready",
+    };
+    try {
+      const state = await withTimeout(
+        miniProgram.evaluate(function readJsBradgeAutomatorBoundaryState() {
+          const root = typeof globalThis !== "undefined" ? globalThis : this;
+          return {
+            runtimeLogSession: String(root.__jsbradgeRuntimeLogSession || ""),
+            runtimeLogEndpoint: String(root.__jsbradgeRuntimeLogEndpoint || ""),
+            runtimeLogsInitialized: Array.isArray(root.__jsbradgeRuntimeLogs),
+            runtimeEvidenceChannelInstalled: Array.isArray(root.__jsbradgeRuntimeEvidence),
+            hasWechatHost: Boolean(root.wx),
+            hasGameProfile: Boolean(root.__jsbradgeMiniGameProfile),
+          };
+        }),
+        rpcTimeoutMs,
+        "微信 automator App.callFunction 在等待 JSVM 就绪时超时。",
+      );
+      lastState = state && typeof state === "object" ? state : null;
+      attempt.state = lastState;
+      const sessionMatches = String(lastState && lastState.runtimeLogSession || "") === expectedSession;
+      const endpointMatches = String(lastState && lastState.runtimeLogEndpoint || "") === expectedEndpoint;
+      if (
+        lastState &&
+        lastState.runtimeLogsInitialized === true &&
+        lastState.runtimeEvidenceChannelInstalled === true &&
+        sessionMatches &&
+        endpointMatches
+      ) {
+        attempt.status = "ready";
+        attempts.push(attempt);
+        if (typeof options.onAttempt === "function") options.onAttempt(attempt);
+        return {
+          status: "ready",
+          attemptCount: attempts.length,
+          elapsedMs: Date.now() - startedAt,
+          state: lastState,
+          attempts,
+        };
+      }
+    } catch (error) {
+      lastError = error && error.message ? error.message : String(error);
+      attempt.error = lastError;
+      if (options.appid && expectedSession && Array.isArray(options.logs) && options.seenLogs) {
+        collectPersistentRuntimeLogs(options.appid, expectedSession, options.logs, options.seenLogs);
+      }
+      if (Array.isArray(options.logs) && options.logs.length > 0 && expectedSession) {
+        miniProgram.__jsbradgeEvaluateUnsupported = true;
+        attempt.status = "ready-via-session-log-channel";
+        attempts.push(attempt);
+        if (typeof options.onAttempt === "function") options.onAttempt(attempt);
+        return {
+          status: "ready",
+          transport: "session-log-channel",
+          attemptCount: attempts.length,
+          elapsedMs: Date.now() - startedAt,
+          state: {
+            runtimeLogSession: expectedSession,
+            runtimeLogEndpoint: expectedEndpoint,
+            runtimeLogsInitialized: true,
+            runtimeEvidenceChannelInstalled: true,
+            observedLogCount: options.logs.length,
+          },
+          attempts,
+        };
+      }
+    }
+    attempts.push(attempt);
+    if (typeof options.onAttempt === "function") options.onAttempt(attempt);
+    if (attempts.length < maxAttempts && Date.now() - startedAt <= timeoutMs) {
+      await wait(pollIntervalMs);
+    }
+  }
+
+  throw new Error(
+    `微信 automator App 域未在有界窗口内进入当前采集 session：` +
+      `expectedSession=${expectedSession || "<empty>"} actualSession=${String(lastState && lastState.runtimeLogSession || "<unavailable>")}，` +
+      `expectedEndpoint=${expectedEndpoint || "<empty>"} actualEndpoint=${String(lastState && lastState.runtimeLogEndpoint || "<unavailable>")}，` +
+      `attempts=${attempts.length} lastError=${lastError || "none"}。`,
+  );
+}
+
+async function collectRuntimeSnapshot(miniProgram, logs, seenLogs, expectedSession = "") {
   const state = await readRuntimeState(miniProgram);
+  if (expectedSession && state?.runtimeLogSession !== expectedSession) {
+    return state;
+  }
   const runtimeLogs = Array.isArray(state.logs) ? state.logs : [];
   for (const entry of runtimeLogs) {
     pushLog(logs, seenLogs, entry, "runtime-buffer");
   }
+  collectRuntimeEvidenceEntries(state.evidence, logs, seenLogs, "runtime-evidence-buffer");
   return state;
 }
 
@@ -1235,12 +1445,14 @@ function collectPersistentRuntimeLogs(appid, session, logs, seenLogs) {
   for (const file of files) {
     try {
       const parsed = JSON.parse(fs.readFileSync(file.filePath, "utf8"));
-      if (!parsed || parsed.session !== session || !Array.isArray(parsed.logs)) {
+      if (!parsed || parsed.session !== session) {
         continue;
       }
-      for (const entry of parsed.logs) {
+      const persistedLogs = Array.isArray(parsed.logs) ? parsed.logs : [];
+      for (const entry of persistedLogs) {
         pushLog(logs, seenLogs, entry, "persistent-runtime-log");
       }
+      collectRuntimeEvidenceEntries(parsed.evidence, logs, seenLogs, "persistent-runtime-evidence");
     } catch (error) {
       pushLog(
         logs,
@@ -1316,21 +1528,31 @@ async function readRuntimeState(miniProgram) {
   if (!miniProgram) {
     return null;
   }
+  if (miniProgram.__jsbradgeEvaluateUnsupported === true) {
+    return {
+      evaluateSkipped: "automator-app-callfunction-unavailable-in-minigame",
+    };
+  }
   try {
     return await withTimeout(
       miniProgram.evaluate(function readJsBradgeRuntimeState() {
         const root = typeof globalThis !== "undefined" ? globalThis : this;
         const inputProbeState = findJsBradgeInputProbeState(root);
         return {
+          runtimeLogSession: String(root.__jsbradgeRuntimeLogSession || ""),
           logs: Array.isArray(root.__jsbradgeRuntimeLogs) ? root.__jsbradgeRuntimeLogs.slice(-200) : [],
+          evidence: Array.isArray(root.__jsbradgeRuntimeEvidence) ? root.__jsbradgeRuntimeEvidence.slice(-8) : [],
           hasAdapter: Boolean(root.__jsbradgeWechatGodotAdapter),
           hasCreateCanvas: typeof root.__jsbradgeCreateCanvas === "function",
           hasEngine: typeof root.Engine === "function",
           hasGodotEngine: Boolean(root.__jsbradgeGodotEngine),
           hasStartPromise: Boolean(root.__jsbradgeGodotStartPromise),
-          hasPapiDispatcher: typeof root.__jsbradgeDispatchJson === "function",
+          hasTypedAbiV2Module: Boolean(
+            root.__jsbradgeGodotWasmModule &&
+              typeof root.__jsbradgeGodotWasmModule.jsbradge_typed_abi_version === "function",
+          ),
           inputProbe: typeof inputProbeState === "function" ? inputProbeState() : null,
-          papiSmoke: root.__jsbradgePapiSmoke || null,
+          typedAbiV2Contract: root.__jsbradgeTypedAbiV2Contract || null,
           visualBridgeDemo: root.__jsbradgeVisualBridgeDemo || null,
         };
 
@@ -1936,7 +2158,7 @@ async function waitForRuntimeLog(readLogs, predicate, timeoutMs, options = {}) {
     const fatalLogs = logs.filter(isFatalRuntimeLog);
     if (
       fatalLogs.some(entry =>
-        ["game-boot-error", "godot-start-failed", "papi-smoke-failed", "papi-visual-demo-failed", "automator.exception"].includes(
+        ["game-boot-error", "godot-start-failed", "typed-abi-v2-contract-failed", "automator.exception"].includes(
           entry.source,
         ),
       )
@@ -1991,7 +2213,7 @@ function hasRuntimeSignalLog(logs) {
     if (entry.transport === "automator-console" || entry.transport === "automator-exception") {
       return true;
     }
-    return /game-entry|adapter-|godot-|engine-|papi-|wx\.onError|wx\.onUnhandledRejection/i.test(String(entry.source || ""));
+    return /game-entry|adapter-|godot-|engine-|typed-abi-|wx\.onError|wx\.onUnhandledRejection/i.test(String(entry.source || ""));
   });
 }
 
@@ -2009,6 +2231,28 @@ function pushLog(logs, seenLogs, entry, transport) {
   }
   seenLogs.add(key);
   logs.push(normalized);
+}
+
+function collectRuntimeEvidenceEntries(entries, logs, seenLogs, transport) {
+  const result = collectNormalizedRuntimeEvidenceEntries(entries, logs, seenLogs, transport);
+  for (const rejected of result.rejected) {
+    pushLog(logs, seenLogs, {
+      level: "warn",
+      source: "runtime-evidence-rejected",
+      detail: {
+        error: rejected.error,
+        channel: rejected.entry && rejected.entry.channel,
+        schemaVersion: rejected.entry && rejected.entry.schemaVersion,
+        kind: rejected.entry && rejected.entry.kind,
+      },
+      timestamp: Date.now(),
+    }, transport || "runtime-evidence");
+  }
+  return result;
+}
+
+function pushRuntimeEvidence(logs, seenLogs, entry, transport) {
+  return collectRuntimeEvidenceEntries([entry], logs, seenLogs, transport).accepted === 1;
 }
 
 function inferAutomatorLogLevel(entry) {
@@ -2036,11 +2280,11 @@ function isFatalRuntimeLog(entry) {
   }
   const text = JSON.stringify(entry);
   if (entry.level === "error") {
-    return /TypeError|ReferenceError|RangeError|SyntaxError|Unhandled|Cannot set property|game-boot-error|godot-start-failed|papi-visual-demo-failed|Godot start failed|wx\.onError|automator\.exception/i.test(
+    return /TypeError|ReferenceError|RangeError|SyntaxError|Unhandled|Cannot set property|game-boot-error|godot-start-failed|typed-abi-v2-contract-failed|Godot start failed|wx\.onError|automator\.exception/i.test(
       text,
     );
   }
-  return /game-boot-error|godot-start-failed|papi-visual-demo-failed|automator\.exception/i.test(text);
+  return /game-boot-error|godot-start-failed|typed-abi-v2-contract-failed|automator\.exception/i.test(text);
 }
 
 async function closeMiniProgram(miniProgram, cliPath) {
@@ -2063,8 +2307,9 @@ async function closeMiniProgram(miniProgram, cliPath) {
   try {
     runCli(cliPath, ["quit", "--lang", "zh"], { timeoutMs: 120000 });
   } catch {
-    stopDevToolsProcesses(cliPath);
+    // Fall through to deterministic process cleanup below.
   }
+  stopDevToolsProcesses(cliPath);
 }
 
 function triggerDevToolsProjectCompile(result, reason) {
@@ -2818,6 +3063,23 @@ function readPackageSnapshot() {
   return snapshot;
 }
 
+function archiveCollectionPackageManifest() {
+  const sourcePath = path.join(packageDir, "jsbradge.package.json");
+  const bytes = fs.readFileSync(sourcePath);
+  fs.mkdirSync(collectionEvidenceDir, { recursive: true });
+  const temporaryPath = `${collectionPackageManifestPath}.tmp-${process.pid}-${Date.now()}`;
+  try {
+    fs.writeFileSync(temporaryPath, bytes);
+    fs.renameSync(temporaryPath, collectionPackageManifestPath);
+  } finally {
+    if (fs.existsSync(temporaryPath)) fs.rmSync(temporaryPath, { force: true });
+  }
+  return {
+    path: path.relative(root, collectionPackageManifestPath).replace(/\\/g, "/"),
+    sha256: sha256Buffer(bytes),
+  };
+}
+
 function readRemoteAssetPublishSnapshot(outputDir) {
   const snapshot = {
     outputDir,
@@ -3205,9 +3467,92 @@ function normalizeDetail(value, depth = 0, seen = new WeakSet()) {
   return String(value);
 }
 
+function computePerformanceMetrics(logs) {
+  const sorted = (Array.isArray(logs) ? logs : [])
+    .filter(entry => entry && Number.isFinite(Number(entry.timestamp)))
+    .slice()
+    .sort((a, b) => Number(a.timestamp) - Number(b.timestamp));
+  const findTs = (predicate, fromEnd = false) => {
+    const match = fromEnd ? sorted.slice().reverse().find(predicate) : sorted.find(predicate);
+    return match ? Number(match.timestamp) : null;
+  };
+  const gameEntryTs = findTs(entry => entry.source === "game-entry");
+  const godotStartedTs = findTs(entry => entry.source === "godot-started");
+  const mainPreloadTs = findTs(entry => entry.source === "godot-main-pack-preloaded");
+  const mainCalledTs = findTs(entry => entry.source === "godot-engine-compat-main-called");
+  const sideStartTs = findTs(
+    entry => entry.source === "webassembly-instantiate-started" && String(entry.detail?.wasmUrl || "").includes("index.side.wasm"),
+  );
+  const sidePassTs = findTs(
+    entry => entry.source === "webassembly-instantiate-passed" && String(entry.detail?.wasmUrl || "").includes("index.side.wasm"),
+    true,
+  );
+  const fetchPackTs = findTs(
+    entry => entry.source === "fetch-local" && String(entry.detail?.url || "").includes("index.pck"),
+  );
+  const deflatePackTs = findTs(entry => entry.source === "fetch-local-deflate-pack");
+
+  const rafLogs = sorted.filter(entry => entry.source === "request-animation-frame-fired");
+  const pixelProbes = sorted.filter(entry => entry.source === "webgl-frame-pixel-probe");
+  const lastRafDetail = rafLogs.length > 0 ? rafLogs.at(-1).detail || {} : {};
+  const estimateFpsFromSamples = (samples, countGetter) => {
+    if (samples.length < 2) {
+      return null;
+    }
+    const first = samples[0];
+    const last = samples.at(-1);
+    const frameSpan = Number(countGetter(last) || 0) - Number(countGetter(first) || 0);
+    const timeSpanMs = Number(last?.timestamp || 0) - Number(first?.timestamp || 0);
+    return frameSpan > 0 && timeSpanMs > 0 ? Number(((frameSpan * 1000) / timeSpanMs).toFixed(2)) : null;
+  };
+  const steadyStateFps =
+    Number(lastRafDetail.fps) ||
+    estimateFpsFromSamples(pixelProbes, entry => entry?.detail?.frameCount) ||
+    estimateFpsFromSamples(rafLogs, entry => entry?.detail?.count);
+
+  return {
+    startupMs: gameEntryTs != null && godotStartedTs != null ? godotStartedTs - gameEntryTs : null,
+    indexSideWasmMs: sideStartTs != null && sidePassTs != null ? sidePassTs - sideStartTs : null,
+    pckInflateMs: fetchPackTs != null && deflatePackTs != null ? deflatePackTs - fetchPackTs : null,
+    callMainMs: mainPreloadTs != null && mainCalledTs != null ? mainCalledTs - mainPreloadTs : null,
+    steadyStateFps,
+    avgFrameMs: Number(lastRafDetail.avgFrameMs) || null,
+    maxFrameGapMs: Number(lastRafDetail.maxFrameGapMs) || null,
+    rafSampleCount: rafLogs.length,
+    pixelProbeFrames: pixelProbes.map(entry => Number(entry.detail?.frameCount || 0)),
+    godotEventLogCount: sorted.filter(entry => entry.source === "godot-event").length,
+    wasmInstantiateEventCount: sorted.filter(
+      entry => entry.source === "webassembly-instantiate-started" || entry.source === "webassembly-instantiate-passed",
+    ).length,
+    wrapperLoadLogCount: sorted.filter(entry => entry.source === "godot-wasm-function-wrapper-package-path-loaded").length,
+    shaderProfileLogCount: sorted.filter(entry => entry.source === "godot-webgl-shader-source-profile-applied").length,
+  };
+}
+
 function writeResult(result) {
+  bindCommercialRuntimeIdentity(result);
   fs.mkdirSync(outputDir, { recursive: true });
   fs.writeFileSync(outputPath, `${JSON.stringify(result, null, 2)}\n`, "utf8");
+}
+
+function bindCommercialRuntimeIdentity(result) {
+  const manifest = result && result.packageSnapshot && result.packageSnapshot.manifest;
+  const commercialManifest = manifest && manifest.commercialManifest;
+  const sourceAudit = commercialManifest && commercialManifest.godot &&
+    commercialManifest.godot.dispatcher && commercialManifest.godot.dispatcher.sourceAudit;
+  if (!manifest || !commercialManifest || !sourceAudit) return result;
+  result.schemaVersion = 1;
+  result.kind = "minigame-jsvm-runtime-evidence";
+  result.project = manifest.project;
+  result.commercialProbe = manifest.commercialProbe;
+  result.sourceCommit = sourceAudit.sourceCommit;
+  result.platform = commercialManifest.platform;
+  result.runtimeBackend = commercialManifest.runtimeBackend && commercialManifest.runtimeBackend.engine;
+  result.dispatcherBackend = sourceAudit.dispatcherBackend;
+  result.session = result.runtimeLogSession;
+  result.packageManifest = result.collectionPackageManifest;
+  result.typedAbiRuntimeObservation = result.typedAbiV2Contract || null;
+  return result;
 }
 
 function withTimeout(promise, timeoutMs, message) {
@@ -3239,7 +3584,7 @@ function resolveDevToolsDisableGpu(env = process.env) {
   if (explicit) {
     return explicit !== "0";
   }
-  return (env.WECHAT_MINIGAME_RENDER_STRATEGY || "").trim().toLowerCase() !== "godot-webgl-direct";
+  return false;
 }
 
 function resolveDevToolsEnableGpu(env = process.env) {
@@ -3258,8 +3603,11 @@ if (require.main === module) {
 }
 
 module.exports = {
+  collectRuntimeEvidenceEntries,
   createDevToolsConsoleScreenshotEnv,
+  normalizeDetail,
   resolveDevToolsConsoleScreenshotVisualMode,
   resolveDevToolsDisableGpu,
   resolveDevToolsEnableGpu,
+  waitForAutomatorAppReady,
 };

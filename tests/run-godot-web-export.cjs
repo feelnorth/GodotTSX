@@ -1,7 +1,15 @@
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 const { spawnSync } = require("child_process");
 const { withGodotProjectLock } = require("./helpers/godot-project-lock.cjs");
+const {
+  assertArtifactsIdentical,
+  assertNativeRuntimeArtifactFresh,
+} = require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
+const {
+  assertWasmTypedAbiExports,
+} = require("../tools/godot-web-minigame-template/build-web-minigame-engine-template.cjs");
 
 const root = path.resolve(__dirname, "..");
 const projectPath = path.join(root, "godot-js-bridge-demo");
@@ -10,7 +18,11 @@ const buildDir = path.join(projectPath, "build", "web");
 const outputPath = path.join(buildDir, "index.html");
 const templatesDir = path.join(process.env.APPDATA ?? "", "Godot", "export_templates", "4.6.2.stable");
 const projectConfigPath = path.join(projectPath, "project.godot");
+const miniGameConfigPath = path.join(projectPath, "jsbradge.minigame.json");
 const webExportMetadataPath = path.join(buildDir, "jsbradge.web-export.json");
+const sourceWebRuntimePath = path.join(projectPath, "addons", "jsbradge_runtime", "bin", "web", "release", "jsbradge_runtime.wasm");
+const exportedWebRuntimePath = path.join(buildDir, "jsbradge_runtime.wasm");
+const exportedBasketballMaterialValidationScript = "res://tests/headless_exported_basketball_material_validation.gd";
 const exportProfiles = {
   default: {
     name: "default",
@@ -18,13 +30,14 @@ const exportProfiles = {
   },
   basketball: {
     name: "basketball",
-    mainScene: "res://scenes/basketball/basketball_demo_web.tscn",
+    mainScene: "res://scenes/basketball/basketball_demo.tscn",
   },
 };
 
 const candidates = [
   process.env.GODOT_BIN,
   process.env.GODOT4_BIN,
+  path.join(root, ".tools", "godot-standard-4.6.2", "Godot_v4.6.2-stable_win64.exe"),
   "D:\\soft\\Godot_v4.6.2\\Godot_v4.6.2-stable_win64_console.exe",
   "D:\\soft\\Godot_v4.6.2\\Godot_v4.6.2-stable_win64.exe",
   path.join(root, ".tools", "godot", "Godot_v4.6.2-stable_win64_console.exe"),
@@ -61,7 +74,21 @@ if (!godot) {
   process.exit(1);
 }
 
+function isStaticSingleWasmExportPreset() {
+  const presetsText = fs.readFileSync(path.join(projectPath, "export_presets.cfg"), "utf8");
+  return /variant\/extensions_support\s*=\s*false/.test(presetsText);
+}
+
 withGodotProjectLock(projectPath, () => {
+  const expectStaticSingleWasm = isStaticSingleWasmExportPreset();
+  if (!expectStaticSingleWasm) {
+    assertNativeRuntimeArtifactFresh({
+      root,
+      artifactPath: sourceWebRuntimePath,
+      artifactLabel: "web-release-wasm",
+      requireProvenance: true,
+    });
+  }
   assertInside(buildDir, projectPath);
   ensureGodotIgnoresGeneratedBuilds();
   assertNoRunningGodotEditor();
@@ -100,8 +127,15 @@ withGodotProjectLock(projectPath, () => {
       process.exitCode = result.status ?? 1;
       return;
     }
+    const combinedOutput = result.stdout + result.stderr;
+    if (/Missing \.uid file/.test(combinedOutput)) {
+      throw new Error("Godot Web export emitted missing resource UID warnings.");
+    }
 
-    for (const filename of ["index.html", "index.js", "index.wasm", "index.side.wasm", "index.pck"]) {
+    const requiredFiles = expectStaticSingleWasm
+      ? ["index.html", "index.js", "index.wasm", "index.pck"]
+      : ["index.html", "index.js", "index.wasm", "index.side.wasm", "index.pck", "jsbradge_runtime.wasm"];
+    for (const filename of requiredFiles) {
       const filePath = path.join(buildDir, filename);
       if (!fs.existsSync(filePath)) {
         console.error(`缺少导出文件：${filePath}`);
@@ -115,8 +149,26 @@ withGodotProjectLock(projectPath, () => {
       }
     }
 
-    writeWebExportMetadata(exportProfile, godot);
-    console.log(`Godot Web/WASM 导出 smoke 验证通过，profile=${exportProfile.name}。`);
+    if (expectStaticSingleWasm) {
+      for (const forbidden of ["index.side.wasm", "jsbradge_runtime.wasm"]) {
+        const forbiddenPath = path.join(buildDir, forbidden);
+        if (fs.existsSync(forbiddenPath)) {
+          throw new Error(`静态单 .wasm 模式不应导出侧模块文件：${forbiddenPath}`);
+        }
+      }
+      assertWasmTypedAbiExports(path.join(buildDir, "index.wasm"));
+    } else {
+      assertArtifactsIdentical({
+        root,
+        sourcePath: sourceWebRuntimePath,
+        artifactPath: exportedWebRuntimePath,
+        artifactLabel: "godot-web-export-side-module",
+      });
+    }
+
+    runExportedBasketballMaterialValidation(godot, exportProfile);
+    writeWebExportMetadata(exportProfile, godot, expectStaticSingleWasm ? "static-single-wasm" : "dlink-side-module");
+    console.log(`Godot Web/WASM 导出 smoke 验证通过，profile=${exportProfile.name}，wasmMode=${expectStaticSingleWasm ? "static-single-wasm" : "dlink-side-module"}。`);
   } finally {
     if (patchedProjectConfig !== originalProjectConfig) {
       fs.writeFileSync(projectConfigPath, originalProjectConfig, "utf8");
@@ -130,8 +182,7 @@ withGodotProjectLock(projectPath, () => {
 
 function resolveExportProfile(env = process.env) {
   const requested = (readCliOption("profile") || env.JSBRADGE_MINIGAME_PROFILE || env.JSBRADGE_WECHAT_PROFILE || "basketball").trim().toLowerCase();
-  const normalized = requested === "puerts-basketball" ? "basketball" : requested;
-  const baseProfile = exportProfiles[normalized];
+  const baseProfile = exportProfiles[requested];
   if (!baseProfile) {
     console.error(`无效的 JSBRADGE_WECHAT_PROFILE：${requested}。可选值：${Object.keys(exportProfiles).join(", ")}`);
     process.exit(1);
@@ -179,9 +230,12 @@ function patchProjectMainScene(source, mainScene) {
 }
 
 function writeWebExportMetadata(exportProfile, godotExecutable) {
+  const miniGameConfig = JSON.parse(fs.readFileSync(miniGameConfigPath, "utf8"));
   const metadata = {
     generatedBy: "tests/run-godot-web-export.cjs",
     exportedAt: new Date().toISOString(),
+    projectId: miniGameConfig.projectId,
+    projectConfigSha256: crypto.createHash("sha256").update(fs.readFileSync(miniGameConfigPath)).digest("hex"),
     profile: exportProfile.name,
     mainScene: exportProfile.mainScene,
     godot: String(godotExecutable),
@@ -192,6 +246,46 @@ function writeWebExportMetadata(exportProfile, godotExecutable) {
     },
   };
   fs.writeFileSync(webExportMetadataPath, `${JSON.stringify(metadata, null, 2)}\n`, "utf8");
+}
+
+function runExportedBasketballMaterialValidation(godot, exportProfile) {
+  if (!/basketball_demo\.tscn$/.test(exportProfile.mainScene)) {
+    return;
+  }
+  const result = spawnSync(godot, [
+    "--headless",
+    "--path",
+    projectPath,
+    "--script",
+    exportedBasketballMaterialValidationScript,
+    "--quit-after",
+    "1000",
+  ], {
+    cwd: root,
+    env: {
+      ...process.env,
+      JSBRADGE_EXPORTED_BASKETBALL_SCENE_BASENAME: "basketball_demo",
+    },
+    encoding: "utf8",
+    timeout: 60000,
+    windowsHide: true,
+  });
+  if (result.stdout) {
+    process.stdout.write(result.stdout);
+  }
+  if (result.stderr) {
+    process.stderr.write(result.stderr);
+  }
+  if (result.error) {
+    throw result.error;
+  }
+  const combinedOutput = result.stdout + result.stderr;
+  if (result.status !== 0) {
+    throw new Error(combinedOutput);
+  }
+  if (!/Godot exported basketball material validation passed\./.test(combinedOutput)) {
+    throw new Error("Web export must preserve or restore the Unity court texture in the exported basketball scene.");
+  }
 }
 
 function ensureGodotIgnoresGeneratedBuilds() {

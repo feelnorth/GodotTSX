@@ -1,18 +1,49 @@
 #include "quickjs_typed_bindings.h"
 
 #include "../../core/jsbradge_typed_call_frame.h"
+#include "../../core/jsbradge_typed_class_id.h"
+#include "../../core/native_godot_variant_codec.h"
+#include "../../generated/godot_builtin_method_bindings.h"
 #include "../../generated/godot_typed_bindings.h"
 
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/object.hpp>
 #include <godot_cpp/classes/rigid_body3d.hpp>
+#include <godot_cpp/variant/aabb.hpp>
+#include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/basis.hpp>
+#include <godot_cpp/variant/callable.hpp>
+#include <godot_cpp/variant/callable_custom.hpp>
+#include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
+#include <godot_cpp/variant/plane.hpp>
+#include <godot_cpp/variant/projection.hpp>
+#include <godot_cpp/variant/quaternion.hpp>
+#include <godot_cpp/variant/rect2.hpp>
+#include <godot_cpp/variant/rect2i.hpp>
+#include <godot_cpp/variant/rid.hpp>
 #include <godot_cpp/variant/string.hpp>
+#include <godot_cpp/variant/string_name.hpp>
+#include <godot_cpp/variant/transform2d.hpp>
+#include <godot_cpp/variant/transform3d.hpp>
 #include <godot_cpp/variant/variant.hpp>
+#include <godot_cpp/variant/vector2.hpp>
+#include <godot_cpp/variant/vector2i.hpp>
 #include <godot_cpp/variant/vector3.hpp>
+#include <godot_cpp/variant/vector3i.hpp>
+#include <godot_cpp/variant/vector4.hpp>
+#include <godot_cpp/variant/vector4i.hpp>
 
 #include <algorithm>
+#include <array>
+#include <charconv>
+#include <cmath>
+#include <cstring>
+#include <limits>
+#include <memory>
 #include <mutex>
+#include <thread>
 #include <vector>
 
 namespace godot {
@@ -20,11 +51,243 @@ namespace godot {
 namespace {
 
 JSClassID g_quickjs_typed_godot_object_class_id = 0;
+JSClassID g_quickjs_typed_rid_class_id = 0;
+JSClassID g_quickjs_variant_cell_array_class_id = 0;
+JSClassID g_quickjs_variant_cell_dictionary_class_id = 0;
+std::array<JSClassID, Variant::VARIANT_MAX> g_quickjs_packed_array_class_ids = {};
+constexpr std::array<Variant::Type, 10> k_quickjs_packed_array_types = {
+    Variant::PACKED_BYTE_ARRAY,
+    Variant::PACKED_INT32_ARRAY,
+    Variant::PACKED_INT64_ARRAY,
+    Variant::PACKED_FLOAT32_ARRAY,
+    Variant::PACKED_FLOAT64_ARRAY,
+    Variant::PACKED_STRING_ARRAY,
+    Variant::PACKED_VECTOR2_ARRAY,
+    Variant::PACKED_VECTOR3_ARRAY,
+    Variant::PACKED_VECTOR4_ARRAY,
+    Variant::PACKED_COLOR_ARRAY,
+};
 std::mutex g_quickjs_bootstrap_mutex;
 std::vector<JsBradgeTypedBindingRegistry *> g_quickjs_bootstrapped_registries;
 std::vector<JSRuntime *> g_quickjs_registered_runtimes;
+struct QuickJsContextRegistry {
+  JSContext *context = nullptr;
+  JsBradgeTypedBindingRegistry *registry = nullptr;
+};
+struct QuickJsTypedArrayIntrinsicCache {
+  JSContext *context = nullptr;
+  JSValue length_getter = JS_UNDEFINED;
+};
+struct QuickJsTypedRidOpaque {
+  RID rid;
+};
+struct QuickJsVariantCellOpaque {
+  JsBradgeTypedBindingRegistry *registry = nullptr;
+  std::shared_ptr<JsBradgeVariantCellReleaseQueue> release_queue;
+  JSRuntime *runtime = nullptr;
+  JsBradgeVariantCellHandle handle;
+  Variant::Type variant_type = Variant::NIL;
+  bool disposed = false;
+};
+
+struct QuickJsVariantCellDebugStats {
+  JSRuntime *runtime = nullptr;
+  uint64_t reset_epoch = 0;
+  uint64_t native_cell_create_count = 0;
+  uint64_t wrapper_allocation_count = 0;
+  uint64_t identity_lookup_count = 0;
+  uint64_t identity_comparison_count = 0;
+};
+
+std::vector<QuickJsVariantCellDebugStats> g_quickjs_variant_cell_debug_stats;
+std::mutex g_quickjs_variant_cell_debug_stats_mutex;
+uint64_t g_quickjs_variant_cell_debug_reset_epoch = 0;
+
+QuickJsVariantCellDebugStats &quickjs_variant_cell_debug_stats_locked(JSRuntime *runtime) {
+  for (QuickJsVariantCellDebugStats &entry : g_quickjs_variant_cell_debug_stats) {
+    if (entry.runtime == runtime) return entry;
+  }
+  QuickJsVariantCellDebugStats entry;
+  entry.runtime = runtime;
+  g_quickjs_variant_cell_debug_stats.push_back(entry);
+  return g_quickjs_variant_cell_debug_stats.back();
+}
+
+void reset_quickjs_variant_cell_debug_stats(JSRuntime *runtime) {
+  std::lock_guard<std::mutex> lock(g_quickjs_variant_cell_debug_stats_mutex);
+  QuickJsVariantCellDebugStats &stats = quickjs_variant_cell_debug_stats_locked(runtime);
+  stats = QuickJsVariantCellDebugStats();
+  stats.runtime = runtime;
+  stats.reset_epoch = ++g_quickjs_variant_cell_debug_reset_epoch;
+}
+
+void add_quickjs_variant_cell_debug_work(
+    JSRuntime *runtime,
+    uint64_t native_cell_creates,
+    uint64_t wrapper_allocations,
+    uint64_t identity_lookups,
+    uint64_t identity_comparisons) {
+  std::lock_guard<std::mutex> lock(g_quickjs_variant_cell_debug_stats_mutex);
+  QuickJsVariantCellDebugStats &stats = quickjs_variant_cell_debug_stats_locked(runtime);
+  stats.native_cell_create_count += native_cell_creates;
+  stats.wrapper_allocation_count += wrapper_allocations;
+  stats.identity_lookup_count += identity_lookups;
+  stats.identity_comparison_count += identity_comparisons;
+}
+
+struct QuickJsVariantContainerIdentity {
+  Variant::Type type = Variant::NIL;
+  std::vector<uint8_t> bytes;
+
+  bool operator==(const QuickJsVariantContainerIdentity &other) const {
+    return type == other.type && bytes == other.bytes;
+  }
+};
+
+template <typename Container>
+void quickjs_copy_variant_container_identity(
+    const Container &container,
+    QuickJsVariantContainerIdentity &out_identity) {
+  const uint8_t *native_bytes = reinterpret_cast<const uint8_t *>(container._native_ptr());
+  out_identity.bytes.assign(native_bytes, native_bytes + sizeof(Container));
+}
+
+bool quickjs_variant_container_identity(
+    const Variant &value,
+    QuickJsVariantContainerIdentity &out_identity) {
+  out_identity.type = value.get_type();
+  switch (out_identity.type) {
+    case Variant::ARRAY: quickjs_copy_variant_container_identity(Array(value), out_identity); return true;
+    case Variant::DICTIONARY: quickjs_copy_variant_container_identity(Dictionary(value), out_identity); return true;
+    default: return false;
+  }
+}
+
+bool quickjs_variant_cell_handle_equal(
+    const JsBradgeVariantCellHandle &left,
+    const JsBradgeVariantCellHandle &right) {
+  return left.runtime_id == right.runtime_id &&
+      left.slot == right.slot &&
+      left.generation == right.generation &&
+      left.kind == right.kind;
+}
+
+struct QuickJsVariantMaterializationScope {
+  enum class EntrySource : uint8_t {
+    SCOPED_VALUE,
+    LIVE_HANDLE,
+  };
+
+  struct Entry {
+    QuickJsVariantContainerIdentity identity;
+    EntrySource source = EntrySource::SCOPED_VALUE;
+    JsBradgeVariantCellHandle handle;
+    JSValue object = JS_UNDEFINED;
+  };
+
+  explicit QuickJsVariantMaterializationScope(JSContext *context)
+      : ctx(context), runtime(JS_GetRuntime(context)) {}
+  QuickJsVariantMaterializationScope(const QuickJsVariantMaterializationScope &) = delete;
+  QuickJsVariantMaterializationScope &operator=(const QuickJsVariantMaterializationScope &) = delete;
+
+  ~QuickJsVariantMaterializationScope() {
+    for (const Entry &entry : entries) JS_FreeValue(ctx, entry.object);
+  }
+
+  bool lookup(const Variant &value, JSValue &out_object) const {
+    add_quickjs_variant_cell_debug_work(runtime, 0, 0, 1, 0);
+    QuickJsVariantContainerIdentity identity;
+    if (!quickjs_variant_container_identity(value, identity)) return false;
+    const Entry *match = nullptr;
+    for (const Entry &entry : entries) {
+      add_quickjs_variant_cell_debug_work(runtime, 0, 0, 0, 1);
+      if (entry.identity == identity) {
+        if (match != nullptr) return false;
+        match = &entry;
+      }
+    }
+    if (match == nullptr) return false;
+    out_object = JS_DupValue(ctx, match->object);
+    return true;
+  }
+
+  void remember(const Variant &value, JSValueConst object) {
+    if (!JS_IsObject(object)) return;
+    QuickJsVariantContainerIdentity identity;
+    if (!quickjs_variant_container_identity(value, identity)) return;
+    for (const Entry &entry : entries) {
+      add_quickjs_variant_cell_debug_work(runtime, 0, 0, 0, 1);
+      if (entry.identity == identity) return;
+    }
+    entries.push_back({
+        std::move(identity), EntrySource::SCOPED_VALUE, {}, JS_DupValue(ctx, object)});
+  }
+
+  void remember_live_handle(
+      const JsBradgeVariantCellHandle &handle,
+      const Variant &value,
+      JSValueConst object) {
+    if (!handle.is_valid() || !JS_IsObject(object)) return;
+    QuickJsVariantContainerIdentity identity;
+    if (!quickjs_variant_container_identity(value, identity)) return;
+    for (const Entry &entry : entries) {
+      add_quickjs_variant_cell_debug_work(runtime, 0, 0, 0, 1);
+      if (entry.source == EntrySource::LIVE_HANDLE &&
+          quickjs_variant_cell_handle_equal(entry.handle, handle)) {
+        return;
+      }
+    }
+    entries.push_back({
+        std::move(identity), EntrySource::LIVE_HANDLE, handle, JS_DupValue(ctx, object)});
+  }
+
+  JSContext *ctx = nullptr;
+  JSRuntime *runtime = nullptr;
+  std::vector<Entry> entries;
+};
+std::vector<QuickJsContextRegistry> g_quickjs_context_registries;
+std::vector<QuickJsTypedArrayIntrinsicCache> g_quickjs_typed_array_intrinsic_caches;
+std::vector<QuickJsVariantCellOpaque *> g_quickjs_variant_cells;
+std::mutex g_quickjs_variant_cell_mutex;
+struct QuickJsFunctionCallableState;
+struct QuickJsPendingFunctionRelease {
+  JSContext *context = nullptr;
+  JsBradgeTypedBindingRegistry *registry = nullptr;
+  JSValue function = JS_UNDEFINED;
+};
+std::mutex g_quickjs_function_callable_mutex;
+std::vector<std::weak_ptr<QuickJsFunctionCallableState>> g_quickjs_function_callable_states;
+std::vector<QuickJsPendingFunctionRelease> g_quickjs_pending_function_releases;
+thread_local uint32_t quickjs_variant_cell_snapshot_depth = 0;
 
 void ensure_quickjs_typed_class(JSContext *ctx);
+JsBradgeTypedValue quickjs_value_to_typed_value(JSContext *ctx, JSValueConst value);
+bool quickjs_value_to_typed_descriptor(
+    JSContext *ctx,
+    JsBradgeTypedBindingRegistry *registry,
+    JSValueConst value,
+    JsBradgeTypedArgDescriptorV2 &out_descriptor,
+    JsBradgePackedArrayKind expected_kind = JsBradgePackedArrayKind::NONE);
+JSValue variant_to_quickjs_value(
+    JSContext *ctx,
+    JsBradgeTypedBindingRegistry *registry,
+    const Variant &value,
+    QuickJsVariantMaterializationScope *materialization_scope = nullptr);
+JSValue variant_to_quickjs_snapshot_value(JSContext *ctx, JsBradgeTypedBindingRegistry *registry, const Variant &value);
+void drain_quickjs_function_callable_releases(JsBradgeTypedBindingRegistry *registry);
+bool quickjs_value_to_variant_slow_path(JSContext *ctx, JSValueConst value, Variant &out_value);
+String quickjs_value_to_godot_string(JSContext *ctx, JSValueConst value);
+JSValue make_quickjs_typed_rid_object(JSContext *ctx, const RID &rid);
+JSValue make_quickjs_variant_cell_object(
+    JSContext *ctx,
+    JsBradgeTypedBindingRegistry *registry,
+    const Variant &value,
+    QuickJsVariantMaterializationScope *materialization_scope = nullptr);
+JSValue make_quickjs_variant_cell_object_for_handle(
+    JSContext *ctx,
+    JsBradgeTypedBindingRegistry *registry,
+    const JsBradgeVariantCellHandle &handle,
+    Variant::Type variant_type);
 
 void ensure_generated_bindings_registered(JsBradgeTypedBindingRegistry *registry) {
   if (registry == nullptr) {
@@ -40,6 +303,149 @@ void ensure_generated_bindings_registered(JsBradgeTypedBindingRegistry *registry
 
   register_generated_godot_typed_bindings(*registry);
   g_quickjs_bootstrapped_registries.push_back(registry);
+}
+
+void remember_quickjs_context_registry(JSContext *ctx, JsBradgeTypedBindingRegistry *registry) {
+  if (ctx == nullptr || registry == nullptr) {
+    return;
+  }
+
+  std::lock_guard<std::mutex> lock(g_quickjs_bootstrap_mutex);
+  for (QuickJsContextRegistry &entry : g_quickjs_context_registries) {
+    if (entry.context == ctx) {
+      entry.registry = registry;
+      return;
+    }
+  }
+
+  QuickJsContextRegistry entry;
+  entry.context = ctx;
+  entry.registry = registry;
+  g_quickjs_context_registries.push_back(entry);
+}
+
+JsBradgeTypedBindingRegistry *quickjs_registry_for_context(JSContext *ctx) {
+  std::lock_guard<std::mutex> lock(g_quickjs_bootstrap_mutex);
+  for (const QuickJsContextRegistry &entry : g_quickjs_context_registries) {
+    if (entry.context == ctx) {
+      return entry.registry;
+    }
+  }
+  return nullptr;
+}
+
+void clear_quickjs_pending_exception(JSContext *ctx) {
+  if (ctx == nullptr || !JS_HasException(ctx)) return;
+  JSValue exception = JS_GetException(ctx);
+  JS_FreeValue(ctx, exception);
+}
+
+void free_quickjs_property_descriptor(JSContext *ctx, JSPropertyDescriptor &descriptor) {
+  JS_FreeValue(ctx, descriptor.value);
+  JS_FreeValue(ctx, descriptor.getter);
+  JS_FreeValue(ctx, descriptor.setter);
+  descriptor.value = JS_UNDEFINED;
+  descriptor.getter = JS_UNDEFINED;
+  descriptor.setter = JS_UNDEFINED;
+}
+
+bool ensure_quickjs_typed_array_intrinsics(JSContext *ctx) {
+  if (ctx == nullptr) return false;
+  {
+    std::lock_guard<std::mutex> lock(g_quickjs_bootstrap_mutex);
+    for (const QuickJsTypedArrayIntrinsicCache &entry : g_quickjs_typed_array_intrinsic_caches) {
+      if (entry.context == ctx && JS_IsFunction(ctx, entry.length_getter)) return true;
+    }
+  }
+
+  JSValue global = JS_GetGlobalObject(ctx);
+  JSValue constructor = JS_GetPropertyStr(ctx, global, "Uint8Array");
+  JSValue concrete_prototype = JS_IsObject(constructor)
+      ? JS_GetPropertyStr(ctx, constructor, "prototype")
+      : JS_EXCEPTION;
+  JSValue typed_array_prototype = JS_IsObject(concrete_prototype)
+      ? JS_GetPrototype(ctx, concrete_prototype)
+      : JS_EXCEPTION;
+  JSPropertyDescriptor descriptor = {};
+  descriptor.value = JS_UNDEFINED;
+  descriptor.getter = JS_UNDEFINED;
+  descriptor.setter = JS_UNDEFINED;
+  JSAtom length_atom = JS_NewAtom(ctx, "length");
+  const int found = JS_IsObject(typed_array_prototype)
+      ? JS_GetOwnProperty(ctx, &descriptor, typed_array_prototype, length_atom)
+      : -1;
+  JS_FreeAtom(ctx, length_atom);
+  JSValue getter = found > 0 && JS_IsFunction(ctx, descriptor.getter)
+      ? JS_DupValue(ctx, descriptor.getter)
+      : JS_UNDEFINED;
+  free_quickjs_property_descriptor(ctx, descriptor);
+  JS_FreeValue(ctx, typed_array_prototype);
+  JS_FreeValue(ctx, concrete_prototype);
+  JS_FreeValue(ctx, constructor);
+  JS_FreeValue(ctx, global);
+  clear_quickjs_pending_exception(ctx);
+  if (!JS_IsFunction(ctx, getter)) {
+    JS_FreeValue(ctx, getter);
+    return false;
+  }
+
+  std::lock_guard<std::mutex> lock(g_quickjs_bootstrap_mutex);
+  for (const QuickJsTypedArrayIntrinsicCache &entry : g_quickjs_typed_array_intrinsic_caches) {
+    if (entry.context == ctx && JS_IsFunction(ctx, entry.length_getter)) {
+      JS_FreeValue(ctx, getter);
+      return true;
+    }
+  }
+  g_quickjs_typed_array_intrinsic_caches.push_back({ctx, getter});
+  return true;
+}
+
+bool quickjs_current_typed_array_length(
+    JSContext *ctx,
+    JSValueConst value,
+    size_t &out_length) {
+  JSValue getter = JS_UNDEFINED;
+  {
+    std::lock_guard<std::mutex> lock(g_quickjs_bootstrap_mutex);
+    for (const QuickJsTypedArrayIntrinsicCache &entry : g_quickjs_typed_array_intrinsic_caches) {
+      if (entry.context == ctx && JS_IsFunction(ctx, entry.length_getter)) {
+        getter = JS_DupValue(ctx, entry.length_getter);
+        break;
+      }
+    }
+  }
+  if (!JS_IsFunction(ctx, getter)) {
+    JS_FreeValue(ctx, getter);
+    return false;
+  }
+
+  JSValue length_value = JS_Call(ctx, getter, value, 0, nullptr);
+  JS_FreeValue(ctx, getter);
+  int64_t length = -1;
+  const bool ok = !JS_IsException(length_value) &&
+      JS_IsNumber(length_value) &&
+      JS_ToInt64(ctx, &length, length_value) == 0 &&
+      length >= 0;
+  JS_FreeValue(ctx, length_value);
+  if (!ok) {
+    clear_quickjs_pending_exception(ctx);
+    return false;
+  }
+  out_length = size_t(length);
+  return true;
+}
+
+void forget_quickjs_registry(JsBradgeTypedBindingRegistry *registry) {
+  if (registry == nullptr) {
+    return;
+  }
+
+  g_quickjs_context_registries.erase(
+      std::remove_if(
+          g_quickjs_context_registries.begin(),
+          g_quickjs_context_registries.end(),
+          [registry](const QuickJsContextRegistry &entry) { return entry.registry == registry; }),
+      g_quickjs_context_registries.end());
 }
 
 String typed_error_code(JsBradgeTypedError error) {
@@ -62,8 +468,2148 @@ JSValue throw_typed_call_error(JSContext *ctx, const JsBradgeTypedCallResult &re
   return throw_typed_error(ctx, code, message);
 }
 
+constexpr int64_t JSBRADGE_MAX_SAFE_INTEGER = 9007199254740991LL;
+
+JSValue make_quickjs_int64_value(JSContext *ctx, int64_t value) {
+  if (value > JSBRADGE_MAX_SAFE_INTEGER || value < -JSBRADGE_MAX_SAFE_INTEGER) {
+    return JS_NewBigInt64(ctx, value);
+  }
+  return JS_NewInt64(ctx, value);
+}
+
+bool quickjs_bigint_to_int64(JSContext *ctx, JSValueConst value, int64_t &out_value) {
+  const char *text = JS_ToCString(ctx, value);
+  if (text == nullptr) {
+    return false;
+  }
+  const char *end = text + std::strlen(text);
+  const std::from_chars_result parsed = std::from_chars(text, end, out_value, 10);
+  const bool valid = parsed.ec == std::errc() && parsed.ptr == end;
+  JS_FreeCString(ctx, text);
+  if (!valid) {
+    throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "BigInt 输入超出有符号 int64 范围。");
+  }
+  return valid;
+}
+
+String variant_cell_error_code(JsBradgeVariantCellError error) {
+  switch (error) {
+    case JSB_VARIANT_CELL_WRONG_RUNTIME:
+      return "JSB_VARIANT_CELL_WRONG_RUNTIME";
+    case JSB_VARIANT_CELL_STALE_HANDLE:
+      return "JSB_VARIANT_CELL_STALE_HANDLE";
+    case JSB_VARIANT_CELL_WRONG_KIND:
+    case JSB_VARIANT_CELL_TYPE_MISMATCH:
+      return "JSB_TYPE_MISMATCH";
+    case JSB_VARIANT_CELL_INDEX_OUT_OF_BOUNDS:
+      return "JSB_OUT_OF_RANGE";
+    case JSB_VARIANT_CELL_WRONG_THREAD:
+      return "JSB_VARIANT_CELL_WRONG_THREAD";
+    case JSB_VARIANT_CELL_STORE_DISPOSED:
+      return "JSB_VARIANT_CELL_STORE_DISPOSED";
+    case JSB_VARIANT_CELL_OK:
+    default:
+      return "JSB_VARIANT_CELL_ERROR";
+  }
+}
+
+JSValue throw_variant_cell_error(
+    JSContext *ctx,
+    const char *operation,
+    JsBradgeVariantCellError error) {
+  const String code = variant_cell_error_code(error);
+  return throw_typed_error(ctx, code, String("Variant cell ") + operation + " failed: " + code + ".");
+}
+
+bool quickjs_is_packed_array_type(Variant::Type type) {
+  switch (type) {
+    case Variant::PACKED_BYTE_ARRAY:
+    case Variant::PACKED_INT32_ARRAY:
+    case Variant::PACKED_INT64_ARRAY:
+    case Variant::PACKED_FLOAT32_ARRAY:
+    case Variant::PACKED_FLOAT64_ARRAY:
+    case Variant::PACKED_STRING_ARRAY:
+    case Variant::PACKED_VECTOR2_ARRAY:
+    case Variant::PACKED_VECTOR3_ARRAY:
+    case Variant::PACKED_VECTOR4_ARRAY:
+    case Variant::PACKED_COLOR_ARRAY:
+      return true;
+    default:
+      return false;
+  }
+}
+
+const char *quickjs_variant_cell_godot_type(Variant::Type type) {
+  switch (type) {
+    case Variant::ARRAY: return "Array";
+    case Variant::DICTIONARY: return "Dictionary";
+    case Variant::PACKED_BYTE_ARRAY: return "PackedByteArray";
+    case Variant::PACKED_INT32_ARRAY: return "PackedInt32Array";
+    case Variant::PACKED_INT64_ARRAY: return "PackedInt64Array";
+    case Variant::PACKED_FLOAT32_ARRAY: return "PackedFloat32Array";
+    case Variant::PACKED_FLOAT64_ARRAY: return "PackedFloat64Array";
+    case Variant::PACKED_STRING_ARRAY: return "PackedStringArray";
+    case Variant::PACKED_VECTOR2_ARRAY: return "PackedVector2Array";
+    case Variant::PACKED_VECTOR3_ARRAY: return "PackedVector3Array";
+    case Variant::PACKED_VECTOR4_ARRAY: return "PackedVector4Array";
+    case Variant::PACKED_COLOR_ARRAY: return "PackedColorArray";
+    default: return "VariantCell";
+  }
+}
+
+JSClassID quickjs_variant_cell_class_id(Variant::Type type) {
+  if (type == Variant::ARRAY) return g_quickjs_variant_cell_array_class_id;
+  if (type == Variant::DICTIONARY) return g_quickjs_variant_cell_dictionary_class_id;
+  if (quickjs_is_packed_array_type(type) && size_t(type) < g_quickjs_packed_array_class_ids.size()) {
+    return g_quickjs_packed_array_class_ids[size_t(type)];
+  }
+  return 0;
+}
+
+QuickJsVariantCellOpaque *quickjs_variant_cell_opaque(JSValueConst value) {
+  QuickJsVariantCellOpaque *opaque = nullptr;
+  if (g_quickjs_variant_cell_array_class_id != 0) {
+    opaque = static_cast<QuickJsVariantCellOpaque *>(
+        JS_GetOpaque(value, g_quickjs_variant_cell_array_class_id));
+  }
+  if (opaque == nullptr && g_quickjs_variant_cell_dictionary_class_id != 0) {
+    opaque = static_cast<QuickJsVariantCellOpaque *>(
+        JS_GetOpaque(value, g_quickjs_variant_cell_dictionary_class_id));
+  }
+  if (opaque == nullptr) {
+    for (JSClassID class_id : g_quickjs_packed_array_class_ids) {
+      if (class_id == 0) continue;
+      opaque = static_cast<QuickJsVariantCellOpaque *>(JS_GetOpaque(value, class_id));
+      if (opaque != nullptr) break;
+    }
+  }
+  return opaque;
+}
+
+QuickJsVariantCellOpaque *require_quickjs_variant_cell(JSContext *ctx, JSValueConst value) {
+  QuickJsVariantCellOpaque *opaque = quickjs_variant_cell_opaque(value);
+  if (opaque == nullptr) {
+    throw_typed_error(ctx, "JSB_VARIANT_CELL_INVALID_RECEIVER", "Variant cell method called with an incompatible receiver.");
+    return nullptr;
+  }
+  if (opaque->disposed) {
+    throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Variant cell has already been disposed.");
+    return nullptr;
+  }
+  if (opaque->registry == nullptr || !opaque->handle.is_valid()) {
+    throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Variant cell wrapper is no longer valid.");
+    return nullptr;
+  }
+  JsBradgeTypedBindingRegistry *context_registry = quickjs_registry_for_context(ctx);
+  if (context_registry != nullptr && context_registry != opaque->registry) {
+    throw_typed_error(ctx, "JSB_VARIANT_CELL_WRONG_RUNTIME", "Variant cell belongs to a different runtime.");
+    return nullptr;
+  }
+  return opaque;
+}
+
+bool quickjs_flush_variant_cell_releases(JSContext *ctx, JsBradgeTypedBindingRegistry *registry) {
+  if (registry == nullptr) {
+    throw_typed_error(ctx, "JSB_VARIANT_CELL_INVALID_HANDLE", "Variant cell registry is missing.");
+    return false;
+  }
+  const JsBradgeVariantCellError error = registry->variant_cells().flush_release_queue();
+  if (error != JSB_VARIANT_CELL_OK) {
+    throw_variant_cell_error(ctx, "release queue flush", error);
+    return false;
+  }
+  drain_quickjs_function_callable_releases(registry);
+  return true;
+}
+
+template <typename PackedArray, typename Converter>
+JsBradgeVariantCellError quickjs_materialize_packed_array_cell(
+    JsBradgeVariantCellStore &store,
+    const JsBradgeVariantCellHandle &handle,
+    Variant &out_value,
+    Converter converter) {
+  int64_t size = 0;
+  JsBradgeVariantCellError error = store.size(handle, size);
+  if (error != JSB_VARIANT_CELL_OK) return error;
+  PackedArray result;
+  for (int64_t index = 0; index < size; index += 1) {
+    Variant element;
+    error = store.get_indexed(handle, Variant(index), element);
+    if (error != JSB_VARIANT_CELL_OK) return error;
+    result.push_back(converter(element));
+  }
+  out_value = result;
+  return JSB_VARIANT_CELL_OK;
+}
+
+JsBradgeVariantCellError quickjs_materialize_packed_array_variant(
+    QuickJsVariantCellOpaque *opaque,
+    Variant &out_value) {
+  JsBradgeVariantCellStore &store = opaque->registry->variant_cells();
+  switch (opaque->variant_type) {
+    case Variant::PACKED_BYTE_ARRAY:
+      return quickjs_materialize_packed_array_cell<PackedByteArray>(
+          store, opaque->handle, out_value, [](const Variant &value) { return int64_t(value); });
+    case Variant::PACKED_INT32_ARRAY:
+      return quickjs_materialize_packed_array_cell<PackedInt32Array>(
+          store, opaque->handle, out_value, [](const Variant &value) { return int32_t(int64_t(value)); });
+    case Variant::PACKED_INT64_ARRAY:
+      return quickjs_materialize_packed_array_cell<PackedInt64Array>(
+          store, opaque->handle, out_value, [](const Variant &value) { return int64_t(value); });
+    case Variant::PACKED_FLOAT32_ARRAY:
+      return quickjs_materialize_packed_array_cell<PackedFloat32Array>(
+          store, opaque->handle, out_value, [](const Variant &value) { return float(double(value)); });
+    case Variant::PACKED_FLOAT64_ARRAY:
+      return quickjs_materialize_packed_array_cell<PackedFloat64Array>(
+          store, opaque->handle, out_value, [](const Variant &value) { return double(value); });
+    case Variant::PACKED_STRING_ARRAY:
+      return quickjs_materialize_packed_array_cell<PackedStringArray>(
+          store, opaque->handle, out_value, [](const Variant &value) { return String(value); });
+    case Variant::PACKED_VECTOR2_ARRAY:
+      return quickjs_materialize_packed_array_cell<PackedVector2Array>(
+          store, opaque->handle, out_value, [](const Variant &value) { return Vector2(value); });
+    case Variant::PACKED_VECTOR3_ARRAY:
+      return quickjs_materialize_packed_array_cell<PackedVector3Array>(
+          store, opaque->handle, out_value, [](const Variant &value) { return Vector3(value); });
+    case Variant::PACKED_VECTOR4_ARRAY:
+      return quickjs_materialize_packed_array_cell<PackedVector4Array>(
+          store, opaque->handle, out_value, [](const Variant &value) { return Vector4(value); });
+    case Variant::PACKED_COLOR_ARRAY:
+      return quickjs_materialize_packed_array_cell<PackedColorArray>(
+          store, opaque->handle, out_value, [](const Variant &value) { return Color(value); });
+    default:
+      return JSB_VARIANT_CELL_WRONG_KIND;
+  }
+}
+
+bool quickjs_variant_cell_to_variant(JSContext *ctx, JSValueConst value, Variant &out_value) {
+  QuickJsVariantCellOpaque *opaque = require_quickjs_variant_cell(ctx, value);
+  if (opaque == nullptr) {
+    return false;
+  }
+  if (!quickjs_flush_variant_cell_releases(ctx, opaque->registry)) {
+    return false;
+  }
+  const JsBradgeVariantCellError error = opaque->handle.kind == JSB_VARIANT_CELL_KIND_PACKED_ARRAY
+      ? quickjs_materialize_packed_array_variant(opaque, out_value)
+      : opaque->registry->variant_cells().read(opaque->handle, out_value);
+  if (error != JSB_VARIANT_CELL_OK) {
+    throw_variant_cell_error(ctx, "read", error);
+    return false;
+  }
+  return true;
+}
+
+bool quickjs_variant_cell_read(
+    JSContext *ctx,
+    JSValueConst value,
+    Variant::Type expected_type,
+    Variant &out_value) {
+  if (!quickjs_variant_cell_to_variant(ctx, value, out_value)) {
+    return false;
+  }
+  if (out_value.get_type() != expected_type) {
+    throw_typed_error(ctx, "JSB_VARIANT_CELL_WRONG_KIND", "Variant cell contains an unexpected container kind.");
+    return false;
+  }
+  return true;
+}
+
+bool quickjs_variant_cell_write(
+    JSContext *ctx,
+    QuickJsVariantCellOpaque *opaque,
+    const Variant &value) {
+  if (!quickjs_flush_variant_cell_releases(ctx, opaque->registry)) {
+    return false;
+  }
+  const JsBradgeVariantCellError error = opaque->registry->variant_cells().write(opaque->handle, value);
+  if (error != JSB_VARIANT_CELL_OK) {
+    throw_variant_cell_error(ctx, "write", error);
+    return false;
+  }
+  return true;
+}
+
+bool quickjs_variant_cell_argument_to_variant(
+    JSContext *ctx,
+    JSValueConst value,
+    const char *argument_name,
+    Variant &out_value) {
+  if (quickjs_value_to_variant_slow_path(ctx, value, out_value) && !JS_HasException(ctx)) {
+    return true;
+  }
+  if (!JS_HasException(ctx)) {
+    throw_typed_error(
+        ctx,
+        "JSB_TYPE_MISMATCH",
+        String("Variant cell ") + argument_name + " cannot be converted to a Godot Variant.");
+  }
+  return false;
+}
+
+bool quickjs_variant_cell_index(JSContext *ctx, JSValueConst value, int64_t &out_index) {
+  if (!JS_IsNumber(value) || JS_ToInt64Ext(ctx, &out_index, value) != 0 || out_index < 0) {
+    throw_typed_error(ctx, "JSB_VARIANT_CELL_INVALID_INDEX", "Array cell index must be a non-negative integer.");
+    return false;
+  }
+  double numeric_index = 0.0;
+  if (JS_ToFloat64(ctx, &numeric_index, value) != 0 || double(out_index) != numeric_index) {
+    throw_typed_error(ctx, "JSB_VARIANT_CELL_INVALID_INDEX", "Array cell index must be a non-negative integer.");
+    return false;
+  }
+  return true;
+}
+
+bool quickjs_packed_array_element_from_value(
+    JSContext *ctx,
+    Variant::Type packed_type,
+    JSValueConst value,
+    Variant &out_value) {
+  if (packed_type == Variant::PACKED_INT64_ARRAY) {
+    if (!JS_IsBigInt(value)) {
+      throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "PackedInt64Array 元素必须使用 bigint。");
+      return false;
+    }
+    int64_t integer = 0;
+    if (!quickjs_bigint_to_int64(ctx, value, integer)) {
+      return false;
+    }
+    out_value = integer;
+    return true;
+  }
+  if (packed_type == Variant::PACKED_BYTE_ARRAY || packed_type == Variant::PACKED_INT32_ARRAY) {
+    double number = 0.0;
+    const bool converted = JS_IsNumber(value) && JS_ToFloat64(ctx, &number, value) == 0;
+    const bool in_range = packed_type == Variant::PACKED_BYTE_ARRAY
+        ? number >= 0.0 && number <= double(std::numeric_limits<uint8_t>::max())
+        : number >= double(std::numeric_limits<int32_t>::min()) &&
+            number <= double(std::numeric_limits<int32_t>::max());
+    if (!converted || !std::isfinite(number) || std::trunc(number) != number || !in_range) {
+      throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "Packed 整数数组元素必须是有效范围内的整数 number。");
+      return false;
+    }
+    out_value = int64_t(number);
+    return true;
+  }
+  if (packed_type == Variant::PACKED_FLOAT32_ARRAY || packed_type == Variant::PACKED_FLOAT64_ARRAY) {
+    double number = 0.0;
+    if (!JS_IsNumber(value) || JS_ToFloat64(ctx, &number, value) != 0) {
+      throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "Packed 浮点数组元素必须是 number。");
+      return false;
+    }
+    out_value = number;
+    return true;
+  }
+  if (packed_type == Variant::PACKED_STRING_ARRAY) {
+    if (!JS_IsString(value)) {
+      throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "PackedStringArray 元素必须是 string。");
+      return false;
+    }
+    out_value = quickjs_value_to_godot_string(ctx, value);
+    return true;
+  }
+  if (!quickjs_value_to_variant_slow_path(ctx, value, out_value) || JS_HasException(ctx)) {
+    if (!JS_HasException(ctx)) {
+      throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "PackedArray 元素类型不匹配。");
+    }
+    return false;
+  }
+  return true;
+}
+
+JSValue quickjs_packed_array_element_to_value(
+    JSContext *ctx,
+    JsBradgeTypedBindingRegistry *registry,
+    Variant::Type packed_type,
+    const Variant &value) {
+  if (packed_type == Variant::PACKED_INT64_ARRAY) {
+    return JS_NewBigInt64(ctx, int64_t(value));
+  }
+  return variant_to_quickjs_value(ctx, registry, value);
+}
+
+bool quickjs_packed_array_snapshot_type(
+    Variant::Type packed_type,
+    JSTypedArrayEnum &out_type) {
+  switch (packed_type) {
+    case Variant::PACKED_BYTE_ARRAY: out_type = JS_TYPED_ARRAY_UINT8; return true;
+    case Variant::PACKED_INT32_ARRAY: out_type = JS_TYPED_ARRAY_INT32; return true;
+    case Variant::PACKED_INT64_ARRAY: out_type = JS_TYPED_ARRAY_BIG_INT64; return true;
+    case Variant::PACKED_FLOAT32_ARRAY: out_type = JS_TYPED_ARRAY_FLOAT32; return true;
+    case Variant::PACKED_FLOAT64_ARRAY: out_type = JS_TYPED_ARRAY_FLOAT64; return true;
+    default: return false;
+  }
+}
+
+JSValue quickjs_packed_array_snapshot(JSContext *ctx, QuickJsVariantCellOpaque *opaque) {
+  int64_t size = 0;
+  JsBradgeVariantCellError error = opaque->registry->variant_cells().size(opaque->handle, size);
+  if (error != JSB_VARIANT_CELL_OK) {
+    return throw_variant_cell_error(ctx, "snapshot size", error);
+  }
+  JSValue values = JS_NewArray(ctx);
+  for (int64_t index = 0; index < size; index += 1) {
+    Variant element;
+    error = opaque->registry->variant_cells().get_indexed(opaque->handle, Variant(index), element);
+    if (error != JSB_VARIANT_CELL_OK) {
+      JS_FreeValue(ctx, values);
+      return throw_variant_cell_error(ctx, "snapshot get", error);
+    }
+    JS_SetPropertyUint32(
+        ctx,
+        values,
+        uint32_t(index),
+        quickjs_packed_array_element_to_value(ctx, opaque->registry, opaque->variant_type, element));
+  }
+  JSTypedArrayEnum typed_array_type = JS_TYPED_ARRAY_UINT8;
+  if (!quickjs_packed_array_snapshot_type(opaque->variant_type, typed_array_type)) {
+    return values;
+  }
+  JSValue snapshot = JS_NewTypedArray(ctx, 1, &values, typed_array_type);
+  JS_FreeValue(ctx, values);
+  return snapshot;
+}
+
+JSValue make_quickjs_dictionary_entries(
+    JSContext *ctx,
+    JsBradgeTypedBindingRegistry *registry,
+    const Dictionary &dictionary,
+    bool snapshot_values,
+    QuickJsVariantMaterializationScope *materialization_scope) {
+  JSValue entries = JS_NewArray(ctx);
+  const Array keys = dictionary.keys();
+  for (int64_t index = 0; index < keys.size(); index += 1) {
+    const Variant &key = keys[index];
+    JSValue pair = JS_NewArray(ctx);
+    JSValue key_value = snapshot_values
+        ? variant_to_quickjs_snapshot_value(ctx, registry, key)
+        : variant_to_quickjs_value(ctx, registry, key, materialization_scope);
+    JSValue item_value = snapshot_values
+        ? variant_to_quickjs_snapshot_value(ctx, registry, dictionary[key])
+        : variant_to_quickjs_value(ctx, registry, dictionary[key], materialization_scope);
+    if (JS_IsException(key_value) || JS_IsException(item_value)) {
+      JS_FreeValue(ctx, key_value);
+      JS_FreeValue(ctx, item_value);
+      JS_FreeValue(ctx, pair);
+      JS_FreeValue(ctx, entries);
+      return JS_EXCEPTION;
+    }
+    JS_SetPropertyUint32(ctx, pair, 0, key_value);
+    JS_SetPropertyUint32(ctx, pair, 1, item_value);
+    JS_SetPropertyUint32(ctx, entries, uint32_t(index), pair);
+  }
+  return entries;
+}
+
+JSValue quickjs_variant_cell_length(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  (void)argc;
+  (void)argv;
+  QuickJsVariantCellOpaque *opaque = require_quickjs_variant_cell(ctx, this_value);
+  if (opaque == nullptr) return JS_EXCEPTION;
+  if (quickjs_is_packed_array_type(opaque->variant_type)) {
+    int64_t size = 0;
+    const JsBradgeVariantCellError error = opaque->registry->variant_cells().size(opaque->handle, size);
+    return error == JSB_VARIANT_CELL_OK
+        ? JS_NewInt64(ctx, size)
+        : throw_variant_cell_error(ctx, "length", error);
+  }
+  Variant stored;
+  if (!quickjs_variant_cell_read(ctx, this_value, Variant::ARRAY, stored)) {
+    return JS_EXCEPTION;
+  }
+  return JS_NewInt64(ctx, Array(stored).size());
+}
+
+JSValue quickjs_variant_cell_get(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  QuickJsVariantCellOpaque *opaque = require_quickjs_variant_cell(ctx, this_value);
+  if (opaque == nullptr) {
+    return JS_EXCEPTION;
+  }
+  if (quickjs_is_packed_array_type(opaque->variant_type)) {
+    if (argc < 1) {
+      return throw_typed_error(ctx, "JSB_VARIANT_CELL_INVALID_INDEX", "PackedArray.get 需要索引。");
+    }
+    int64_t index = 0;
+    if (!quickjs_variant_cell_index(ctx, argv[0], index)) return JS_EXCEPTION;
+    Variant element;
+    const JsBradgeVariantCellError error =
+        opaque->registry->variant_cells().get_indexed(opaque->handle, Variant(index), element);
+    return error == JSB_VARIANT_CELL_OK
+        ? quickjs_packed_array_element_to_value(ctx, opaque->registry, opaque->variant_type, element)
+        : throw_variant_cell_error(ctx, "get", error);
+  }
+  Variant stored;
+  if (!quickjs_variant_cell_to_variant(ctx, this_value, stored)) {
+    return JS_EXCEPTION;
+  }
+  QuickJsVariantMaterializationScope materialization_scope(ctx);
+  materialization_scope.remember(stored, this_value);
+  if (stored.get_type() == Variant::ARRAY) {
+    if (argc < 1) {
+      return throw_typed_error(ctx, "JSB_VARIANT_CELL_INVALID_INDEX", "Array cell get requires an index.");
+    }
+    int64_t index = 0;
+    Array array = stored;
+    if (!quickjs_variant_cell_index(ctx, argv[0], index)) {
+      return JS_EXCEPTION;
+    }
+    if (index >= array.size()) {
+      return throw_typed_error(ctx, "JSB_VARIANT_CELL_INDEX_OUT_OF_RANGE", "Array cell index is out of range.");
+    }
+    return variant_to_quickjs_value(ctx, opaque->registry, array[index], &materialization_scope);
+  }
+  if (stored.get_type() == Variant::DICTIONARY) {
+    if (argc < 1) {
+      return throw_typed_error(ctx, "JSB_VARIANT_CELL_KEY_REQUIRED", "Dictionary cell get requires a key.");
+    }
+    Variant key;
+    if (!quickjs_variant_cell_argument_to_variant(ctx, argv[0], "key", key)) {
+      return JS_EXCEPTION;
+    }
+    Dictionary dictionary = stored;
+    if (!dictionary.has(key)) {
+      return JS_UNDEFINED;
+    }
+    return variant_to_quickjs_value(ctx, opaque->registry, dictionary[key], &materialization_scope);
+  }
+  return throw_typed_error(ctx, "JSB_VARIANT_CELL_WRONG_KIND", "Variant cell get requires an Array or Dictionary cell.");
+}
+
+JSValue quickjs_variant_cell_set(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  QuickJsVariantCellOpaque *opaque = require_quickjs_variant_cell(ctx, this_value);
+  if (opaque == nullptr) {
+    return JS_EXCEPTION;
+  }
+  if (quickjs_is_packed_array_type(opaque->variant_type)) {
+    if (argc < 2) {
+      return throw_typed_error(ctx, "JSB_VARIANT_CELL_VALUE_REQUIRED", "PackedArray.set 需要索引和值。");
+    }
+    int64_t index = 0;
+    Variant converted;
+    if (!quickjs_variant_cell_index(ctx, argv[0], index) ||
+        !quickjs_packed_array_element_from_value(ctx, opaque->variant_type, argv[1], converted)) {
+      return JS_EXCEPTION;
+    }
+    const JsBradgeVariantCellError error =
+        opaque->registry->variant_cells().set_indexed(opaque->handle, Variant(index), converted);
+    return error == JSB_VARIANT_CELL_OK
+        ? JS_UNDEFINED
+        : throw_variant_cell_error(ctx, "set", error);
+  }
+  Variant stored;
+  if (!quickjs_variant_cell_to_variant(ctx, this_value, stored)) {
+    return JS_EXCEPTION;
+  }
+  if (argc < 2) {
+    return throw_typed_error(ctx, "JSB_VARIANT_CELL_VALUE_REQUIRED", "Variant cell set requires a key or index and a value.");
+  }
+  Variant converted_value;
+  if (!quickjs_variant_cell_argument_to_variant(ctx, argv[1], "value", converted_value)) {
+    return JS_EXCEPTION;
+  }
+  if (stored.get_type() == Variant::ARRAY) {
+    int64_t index = 0;
+    Array array = stored;
+    if (!quickjs_variant_cell_index(ctx, argv[0], index)) {
+      return JS_EXCEPTION;
+    }
+    if (index >= array.size()) {
+      return throw_typed_error(ctx, "JSB_VARIANT_CELL_INDEX_OUT_OF_RANGE", "Array cell index is out of range.");
+    }
+    array[index] = converted_value;
+    if (!quickjs_variant_cell_write(ctx, opaque, array)) {
+      return JS_EXCEPTION;
+    }
+    return JS_UNDEFINED;
+  }
+  if (stored.get_type() == Variant::DICTIONARY) {
+    Variant key;
+    if (!quickjs_variant_cell_argument_to_variant(ctx, argv[0], "key", key)) {
+      return JS_EXCEPTION;
+    }
+    Dictionary dictionary = stored;
+    dictionary[key] = converted_value;
+    if (!quickjs_variant_cell_write(ctx, opaque, dictionary)) {
+      return JS_EXCEPTION;
+    }
+    return JS_UNDEFINED;
+  }
+  return throw_typed_error(ctx, "JSB_VARIANT_CELL_WRONG_KIND", "Variant cell set requires an Array or Dictionary cell.");
+}
+
+JSValue quickjs_variant_cell_push(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  QuickJsVariantCellOpaque *opaque = require_quickjs_variant_cell(ctx, this_value);
+  if (opaque == nullptr) {
+    return JS_EXCEPTION;
+  }
+  if (quickjs_is_packed_array_type(opaque->variant_type)) {
+    std::vector<Variant> converted_values;
+    converted_values.reserve(argc > 0 ? size_t(argc) : 0);
+    for (int index = 0; index < argc; index += 1) {
+      Variant converted;
+      if (!quickjs_packed_array_element_from_value(ctx, opaque->variant_type, argv[index], converted)) {
+        return JS_EXCEPTION;
+      }
+      converted_values.push_back(converted);
+    }
+    for (const Variant &converted : converted_values) {
+      const JsBradgeVariantCellError error =
+          opaque->registry->variant_cells().push_back(opaque->handle, converted);
+      if (error != JSB_VARIANT_CELL_OK) return throw_variant_cell_error(ctx, "push", error);
+    }
+    int64_t size = 0;
+    const JsBradgeVariantCellError size_error = opaque->registry->variant_cells().size(opaque->handle, size);
+    return size_error == JSB_VARIANT_CELL_OK
+        ? JS_NewInt64(ctx, size)
+        : throw_variant_cell_error(ctx, "push size", size_error);
+  }
+  Variant stored;
+  if (!quickjs_variant_cell_read(ctx, this_value, Variant::ARRAY, stored)) {
+    return JS_EXCEPTION;
+  }
+  Array array = stored;
+  std::vector<Variant> converted_values;
+  converted_values.reserve(argc > 0 ? size_t(argc) : 0);
+  for (int index = 0; index < argc; index += 1) {
+    Variant converted_value;
+    if (!quickjs_variant_cell_argument_to_variant(ctx, argv[index], "push value", converted_value)) {
+      return JS_EXCEPTION;
+    }
+    converted_values.push_back(converted_value);
+  }
+  for (const Variant &converted_value : converted_values) {
+    array.push_back(converted_value);
+  }
+  if (!quickjs_variant_cell_write(ctx, opaque, array)) {
+    return JS_EXCEPTION;
+  }
+  return JS_NewInt64(ctx, array.size());
+}
+
+JSValue quickjs_variant_cell_clear(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  (void)argc;
+  (void)argv;
+  QuickJsVariantCellOpaque *opaque = require_quickjs_variant_cell(ctx, this_value);
+  if (opaque == nullptr || !quickjs_is_packed_array_type(opaque->variant_type)) {
+    return throw_typed_error(ctx, "JSB_VARIANT_CELL_WRONG_KIND", "PackedArray.clear 需要有效的 native wrapper。");
+  }
+  const JsBradgeVariantCellError error = opaque->registry->variant_cells().clear(opaque->handle);
+  return error == JSB_VARIANT_CELL_OK
+      ? JS_UNDEFINED
+      : throw_variant_cell_error(ctx, "clear", error);
+}
+
+JSValue quickjs_variant_cell_has(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  if (require_quickjs_variant_cell(ctx, this_value) == nullptr) {
+    return JS_EXCEPTION;
+  }
+  if (argc < 1) {
+    return throw_typed_error(ctx, "JSB_VARIANT_CELL_KEY_REQUIRED", "Dictionary cell has requires a key.");
+  }
+  Variant stored;
+  if (!quickjs_variant_cell_read(ctx, this_value, Variant::DICTIONARY, stored)) {
+    return JS_EXCEPTION;
+  }
+  Variant key;
+  if (!quickjs_variant_cell_argument_to_variant(ctx, argv[0], "key", key)) {
+    return JS_EXCEPTION;
+  }
+  return JS_NewBool(ctx, Dictionary(stored).has(key));
+}
+
+JSValue quickjs_variant_cell_erase(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  QuickJsVariantCellOpaque *opaque = require_quickjs_variant_cell(ctx, this_value);
+  if (opaque == nullptr) {
+    return JS_EXCEPTION;
+  }
+  if (argc < 1) {
+    return throw_typed_error(ctx, "JSB_VARIANT_CELL_KEY_REQUIRED", "Dictionary cell erase requires a key.");
+  }
+  Variant stored;
+  if (!quickjs_variant_cell_read(ctx, this_value, Variant::DICTIONARY, stored)) {
+    return JS_EXCEPTION;
+  }
+  Variant key;
+  if (!quickjs_variant_cell_argument_to_variant(ctx, argv[0], "key", key)) {
+    return JS_EXCEPTION;
+  }
+  Dictionary dictionary = stored;
+  const bool erased = dictionary.erase(key);
+  if (erased && !quickjs_variant_cell_write(ctx, opaque, dictionary)) {
+    return JS_EXCEPTION;
+  }
+  return JS_NewBool(ctx, erased);
+}
+
+JSValue quickjs_variant_cell_entries(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  (void)argc;
+  (void)argv;
+  QuickJsVariantCellOpaque *opaque = require_quickjs_variant_cell(ctx, this_value);
+  if (opaque == nullptr) {
+    return JS_EXCEPTION;
+  }
+  Variant stored;
+  if (!quickjs_variant_cell_read(ctx, this_value, Variant::DICTIONARY, stored)) {
+    return JS_EXCEPTION;
+  }
+  QuickJsVariantMaterializationScope materialization_scope(ctx);
+  materialization_scope.remember(stored, this_value);
+  JSValue entries = make_quickjs_dictionary_entries(
+      ctx, opaque->registry, Dictionary(stored), false, &materialization_scope);
+  if (JS_IsException(entries)) {
+    return entries;
+  }
+  JSAtom values_atom = JS_NewAtom(ctx, "values");
+  JSValue iterator = JS_Invoke(ctx, entries, values_atom, 0, nullptr);
+  JS_FreeAtom(ctx, values_atom);
+  JS_FreeValue(ctx, entries);
+  return iterator;
+}
+
+JSValue quickjs_variant_cell_duplicate(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  QuickJsVariantCellOpaque *opaque = require_quickjs_variant_cell(ctx, this_value);
+  if (opaque == nullptr) return JS_EXCEPTION;
+  if (quickjs_is_packed_array_type(opaque->variant_type)) {
+    JsBradgeVariantCellHandle duplicate_handle;
+    const JsBradgeVariantCellError error =
+        opaque->registry->variant_cells().duplicate(opaque->handle, false, duplicate_handle);
+    if (error != JSB_VARIANT_CELL_OK) return throw_variant_cell_error(ctx, "duplicate", error);
+    return make_quickjs_variant_cell_object_for_handle(
+        ctx,
+        opaque->registry,
+        duplicate_handle,
+        opaque->variant_type);
+  }
+  Variant stored;
+  if (!quickjs_variant_cell_to_variant(ctx, this_value, stored)) return JS_EXCEPTION;
+  const bool deep = argc > 0 && JS_ToBool(ctx, argv[0]) == 1;
+  if (stored.get_type() == Variant::ARRAY) {
+    return make_quickjs_variant_cell_object(ctx, opaque->registry, Array(stored).duplicate(deep));
+  }
+  if (stored.get_type() == Variant::DICTIONARY) {
+    return make_quickjs_variant_cell_object(ctx, opaque->registry, Dictionary(stored).duplicate(deep));
+  }
+  return throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "Variant container duplicate received an unsupported cell kind.");
+}
+
+JSValue quickjs_variant_cell_snapshot(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  (void)argc;
+  (void)argv;
+  QuickJsVariantCellOpaque *opaque = require_quickjs_variant_cell(ctx, this_value);
+  if (opaque == nullptr) {
+    return JS_EXCEPTION;
+  }
+  if (quickjs_is_packed_array_type(opaque->variant_type)) {
+    return quickjs_packed_array_snapshot(ctx, opaque);
+  }
+  Variant stored;
+  if (!quickjs_variant_cell_to_variant(ctx, this_value, stored)) {
+    return JS_EXCEPTION;
+  }
+  if (stored.get_type() == Variant::ARRAY || stored.get_type() == Variant::DICTIONARY) {
+    quickjs_variant_cell_snapshot_depth = 0;
+    JSValue snapshot = variant_to_quickjs_snapshot_value(ctx, opaque->registry, stored);
+    quickjs_variant_cell_snapshot_depth = 0;
+    return snapshot;
+  }
+  return throw_typed_error(ctx, "JSB_VARIANT_CELL_WRONG_KIND", "Variant cell snapshot requires an Array or Dictionary cell.");
+}
+
+JSValue quickjs_variant_cell_dispose(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  (void)argc;
+  (void)argv;
+  QuickJsVariantCellOpaque *opaque = quickjs_variant_cell_opaque(this_value);
+  if (opaque == nullptr) {
+    return throw_typed_error(ctx, "JSB_VARIANT_CELL_INVALID_RECEIVER", "Variant cell dispose called with an incompatible receiver.");
+  }
+  if (opaque->disposed) {
+    return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Variant cell has already been disposed.");
+  }
+  if (opaque->registry == nullptr || !opaque->handle.is_valid()) {
+    return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Variant cell wrapper is no longer valid.");
+  }
+  if (!quickjs_flush_variant_cell_releases(ctx, opaque->registry)) {
+    return JS_EXCEPTION;
+  }
+  const JsBradgeVariantCellError error = opaque->registry->variant_cells().release(opaque->handle);
+  if (error != JSB_VARIANT_CELL_OK) {
+    return throw_variant_cell_error(ctx, "dispose", error);
+  }
+  opaque->disposed = true;
+  return JS_UNDEFINED;
+}
+
+bool quickjs_array_to_typed_call_frame(
+    JSContext *ctx,
+    JsBradgeTypedBindingRegistry *registry,
+    JSValueConst value,
+    JsBradgeTypedCallFrame &out_frame,
+    uint64_t packed_array_signature = 0) {
+  if (JS_IsUndefined(value) || JS_IsNull(value)) {
+    return true;
+  }
+  if (!JS_IsArray(value)) {
+    return false;
+  }
+
+  int64_t length = 0;
+  if (JS_GetLength(ctx, value, &length) != 0 || length < 0) {
+    return false;
+  }
+  for (int64_t index = 0; index < length; index += 1) {
+    JSValue item = JS_GetPropertyUint32(ctx, value, uint32_t(index));
+    JsBradgeTypedArgDescriptorV2 descriptor;
+    const bool converted = quickjs_value_to_typed_descriptor(
+        ctx,
+        registry,
+        item,
+        descriptor,
+        jsbradge_packed_array_kind_at(packed_array_signature, int(index)));
+    if (JS_HasException(ctx)) {
+      JS_FreeValue(ctx, item);
+      return false;
+    }
+    const bool pushed = converted && out_frame.push_v2(descriptor);
+    JS_FreeValue(ctx, item);
+    if (!pushed) {
+      return false;
+    }
+  }
+  return true;
+}
+
 bool read_quickjs_number(JSContext *ctx, JSValueConst value, double &out_value) {
+  if (!JS_IsNumber(value)) {
+    return false;
+  }
   return JS_ToFloat64(ctx, &out_value, value) == 0;
+}
+
+String quickjs_value_to_godot_string(JSContext *ctx, JSValueConst value) {
+  const char *text = JS_ToCString(ctx, value);
+  String result = text == nullptr ? String() : String::utf8(text);
+  JS_FreeCString(ctx, text);
+  return result;
+}
+
+struct QuickJsFunctionCallableState {
+  mutable std::mutex mutex;
+  JSContext *context = nullptr;
+  JsBradgeTypedBindingRegistry *registry = nullptr;
+  JSValue function = JS_UNDEFINED;
+  std::thread::id owner_thread;
+  bool callable_valid = false;
+
+  void invalidate() {
+    std::lock_guard<std::mutex> lock(mutex);
+    callable_valid = false;
+    if (context != nullptr && !JS_IsUndefined(function)) {
+      if (std::this_thread::get_id() == owner_thread) {
+        JS_FreeValue(context, function);
+      } else {
+        std::lock_guard<std::mutex> queue_lock(g_quickjs_function_callable_mutex);
+        g_quickjs_pending_function_releases.push_back(
+            QuickJsPendingFunctionRelease{context, registry, function});
+      }
+    }
+    context = nullptr;
+    registry = nullptr;
+    function = JS_UNDEFINED;
+  }
+};
+
+void drain_quickjs_function_callable_releases(JsBradgeTypedBindingRegistry *registry) {
+  std::vector<QuickJsPendingFunctionRelease> pending_releases;
+  {
+    std::lock_guard<std::mutex> lock(g_quickjs_function_callable_mutex);
+    for (auto iterator = g_quickjs_pending_function_releases.begin();
+         iterator != g_quickjs_pending_function_releases.end();) {
+      if (iterator->registry != registry) {
+        ++iterator;
+        continue;
+      }
+      pending_releases.push_back(*iterator);
+      iterator = g_quickjs_pending_function_releases.erase(iterator);
+    }
+  }
+  for (const QuickJsPendingFunctionRelease &release : pending_releases) {
+    if (release.context != nullptr && !JS_IsUndefined(release.function)) {
+      JS_FreeValue(release.context, release.function);
+    }
+  }
+}
+
+void invalidate_quickjs_function_callables(JsBradgeTypedBindingRegistry *registry) {
+  std::vector<std::shared_ptr<QuickJsFunctionCallableState>> states;
+  {
+    std::lock_guard<std::mutex> lock(g_quickjs_function_callable_mutex);
+    for (auto iterator = g_quickjs_function_callable_states.begin();
+         iterator != g_quickjs_function_callable_states.end();) {
+      std::shared_ptr<QuickJsFunctionCallableState> state = iterator->lock();
+      if (state == nullptr) {
+        iterator = g_quickjs_function_callable_states.erase(iterator);
+        continue;
+      }
+      states.push_back(state);
+      ++iterator;
+    }
+  }
+  for (const std::shared_ptr<QuickJsFunctionCallableState> &state : states) {
+    bool matches_registry = false;
+    {
+      std::lock_guard<std::mutex> state_lock(state->mutex);
+      matches_registry = state->registry == registry;
+    }
+    if (matches_registry) state->invalidate();
+  }
+  drain_quickjs_function_callable_releases(registry);
+}
+
+class QuickJsFunctionCallable : public CallableCustom {
+public:
+  QuickJsFunctionCallable(JSContext *p_ctx, JsBradgeTypedBindingRegistry *p_registry, JSValueConst p_function) :
+      state(std::make_shared<QuickJsFunctionCallableState>()) {
+    state->context = p_ctx;
+    state->registry = p_registry;
+    state->owner_thread = std::this_thread::get_id();
+    if (p_ctx != nullptr) {
+      state->function = JS_DupValue(p_ctx, p_function);
+      state->callable_valid = true;
+    }
+    std::lock_guard<std::mutex> lock(g_quickjs_function_callable_mutex);
+    g_quickjs_function_callable_states.push_back(state);
+  }
+
+  ~QuickJsFunctionCallable() override {
+    state->invalidate();
+  }
+
+  uint32_t hash() const override {
+    return uint32_t(reinterpret_cast<uintptr_t>(this));
+  }
+
+  String get_as_text() const override {
+    return "JsBradge QuickJS JS Function Callable";
+  }
+
+  CompareEqualFunc get_compare_equal_func() const override {
+    return nullptr;
+  }
+
+  CompareLessFunc get_compare_less_func() const override {
+    return nullptr;
+  }
+
+  ObjectID get_object() const override {
+    return ObjectID();
+  }
+
+  bool is_valid() const override {
+    const std::shared_ptr<QuickJsFunctionCallableState> retained_state = state;
+    std::lock_guard<std::mutex> state_lock(retained_state->mutex);
+    return retained_state->callable_valid;
+  }
+
+  void call(
+      const Variant **p_arguments,
+      int p_argcount,
+      Variant &r_return_value,
+      GDExtensionCallError &r_call_error) const override {
+    r_call_error.error = GDEXTENSION_CALL_OK;
+    r_call_error.argument = 0;
+    r_call_error.expected = 0;
+    r_return_value = Variant();
+
+    const std::shared_ptr<QuickJsFunctionCallableState> retained_state = state;
+    std::lock_guard<std::mutex> state_lock(retained_state->mutex);
+    if (!retained_state->callable_valid ||
+        std::this_thread::get_id() != retained_state->owner_thread ||
+        retained_state->context == nullptr ||
+        JS_IsUndefined(retained_state->function) ||
+        !JS_IsFunction(retained_state->context, retained_state->function)) {
+      r_call_error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
+      return;
+    }
+
+    JSContext *ctx = retained_state->context;
+    JsBradgeTypedBindingRegistry *registry = retained_state->registry;
+    JSValueConst function = retained_state->function;
+
+    std::vector<JSValue> argv;
+    argv.reserve(p_argcount > 0 ? size_t(p_argcount) : 0);
+    for (int index = 0; index < p_argcount; index += 1) {
+      const Variant argument = p_arguments[index] == nullptr ? Variant() : *p_arguments[index];
+      argv.push_back(variant_to_quickjs_value(ctx, registry, argument));
+    }
+
+    JSValue global = JS_GetGlobalObject(ctx);
+    JSValue result = JS_Call(ctx, function, global, p_argcount, argv.empty() ? nullptr : argv.data());
+    JS_FreeValue(ctx, global);
+    for (JSValue &argument : argv) {
+      JS_FreeValue(ctx, argument);
+    }
+    if (JS_IsException(result)) {
+      r_call_error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
+      return;
+    }
+
+    Variant converted_result;
+    if (quickjs_value_to_variant_slow_path(ctx, result, converted_result)) {
+      r_return_value = converted_result;
+    }
+    JS_FreeValue(ctx, result);
+  }
+
+private:
+  std::shared_ptr<QuickJsFunctionCallableState> state;
+};
+
+bool quickjs_typed_object_to_variant(JSContext *ctx, JSValueConst value, Variant &out_value) {
+  QuickJsTypedGodotObjectOpaque *typed_object =
+      static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(value, g_quickjs_typed_godot_object_class_id));
+  if (typed_object == nullptr || typed_object->registry == nullptr || typed_object->object_handle == 0) {
+    return false;
+  }
+  Object *object = typed_object->registry->resolve_object_ptr(typed_object->object_handle, typed_object->class_id);
+  if (object == nullptr) {
+    return false;
+  }
+  out_value = Variant(object);
+  (void)ctx;
+  return true;
+}
+
+bool read_quickjs_string_property(JSContext *ctx, JSValueConst object, const char *name, String &out_value) {
+  JSValue value = JS_GetPropertyStr(ctx, object, name);
+  if (!JS_IsString(value)) {
+    JS_FreeValue(ctx, value);
+    return false;
+  }
+  out_value = quickjs_value_to_godot_string(ctx, value);
+  JS_FreeValue(ctx, value);
+  return true;
+}
+
+bool read_quickjs_int_property(JSContext *ctx, JSValueConst object, const char *name, int64_t &out_value) {
+  JSValue value = JS_GetPropertyStr(ctx, object, name);
+  const bool ok = JS_ToInt64Ext(ctx, &out_value, value) == 0;
+  JS_FreeValue(ctx, value);
+  return ok;
+}
+
+bool read_quickjs_number_property(JSContext *ctx, JSValueConst object, const char *name, double &out_value) {
+  JSValue value = JS_GetPropertyStr(ctx, object, name);
+  const bool ok = read_quickjs_number(ctx, value, out_value);
+  JS_FreeValue(ctx, value);
+  return ok;
+}
+
+bool read_quickjs_object_property(JSContext *ctx, JSValueConst object, const char *name, JSValue &out_value) {
+  JSValue value = JS_GetPropertyStr(ctx, object, name);
+  if (!JS_IsObject(value)) {
+    JS_FreeValue(ctx, value);
+    return false;
+  }
+  out_value = value;
+  return true;
+}
+
+bool read_quickjs_vector2_object(JSContext *ctx, JSValueConst object, Vector2 &out_value) {
+  double x = 0.0;
+  double y = 0.0;
+  if (!read_quickjs_number_property(ctx, object, "x", x) ||
+      !read_quickjs_number_property(ctx, object, "y", y)) {
+    return false;
+  }
+  out_value = Vector2(real_t(x), real_t(y));
+  return true;
+}
+
+bool read_quickjs_vector2i_object(JSContext *ctx, JSValueConst object, Vector2i &out_value) {
+  int64_t x = 0;
+  int64_t y = 0;
+  if (!read_quickjs_int_property(ctx, object, "x", x) ||
+      !read_quickjs_int_property(ctx, object, "y", y)) {
+    return false;
+  }
+  out_value = Vector2i(int32_t(x), int32_t(y));
+  return true;
+}
+
+bool read_quickjs_vector3_object(JSContext *ctx, JSValueConst object, Vector3 &out_value) {
+  double x = 0.0;
+  double y = 0.0;
+  double z = 0.0;
+  if (!read_quickjs_number_property(ctx, object, "x", x) ||
+      !read_quickjs_number_property(ctx, object, "y", y) ||
+      !read_quickjs_number_property(ctx, object, "z", z)) {
+    return false;
+  }
+  out_value = Vector3(real_t(x), real_t(y), real_t(z));
+  return true;
+}
+
+bool read_quickjs_vector3i_object(JSContext *ctx, JSValueConst object, Vector3i &out_value) {
+  int64_t x = 0;
+  int64_t y = 0;
+  int64_t z = 0;
+  if (!read_quickjs_int_property(ctx, object, "x", x) ||
+      !read_quickjs_int_property(ctx, object, "y", y) ||
+      !read_quickjs_int_property(ctx, object, "z", z)) {
+    return false;
+  }
+  out_value = Vector3i(int32_t(x), int32_t(y), int32_t(z));
+  return true;
+}
+
+bool read_quickjs_color_object(JSContext *ctx, JSValueConst object, Color &out_value) {
+  double r = 0.0;
+  double g = 0.0;
+  double b = 0.0;
+  double a = 1.0;
+  if (!read_quickjs_number_property(ctx, object, "r", r) ||
+      !read_quickjs_number_property(ctx, object, "g", g) ||
+      !read_quickjs_number_property(ctx, object, "b", b)) {
+    return false;
+  }
+  read_quickjs_number_property(ctx, object, "a", a);
+  out_value = Color(real_t(r), real_t(g), real_t(b), real_t(a));
+  return true;
+}
+
+bool read_quickjs_vector4_object(JSContext *ctx, JSValueConst object, Vector4 &out_value) {
+  double x = 0.0;
+  double y = 0.0;
+  double z = 0.0;
+  double w = 0.0;
+  if (!read_quickjs_number_property(ctx, object, "x", x) ||
+      !read_quickjs_number_property(ctx, object, "y", y) ||
+      !read_quickjs_number_property(ctx, object, "z", z) ||
+      !read_quickjs_number_property(ctx, object, "w", w)) {
+    return false;
+  }
+  out_value = Vector4(real_t(x), real_t(y), real_t(z), real_t(w));
+  return true;
+}
+
+bool read_quickjs_vector4i_object(JSContext *ctx, JSValueConst object, Vector4i &out_value) {
+  int64_t x = 0;
+  int64_t y = 0;
+  int64_t z = 0;
+  int64_t w = 0;
+  if (!read_quickjs_int_property(ctx, object, "x", x) ||
+      !read_quickjs_int_property(ctx, object, "y", y) ||
+      !read_quickjs_int_property(ctx, object, "z", z) ||
+      !read_quickjs_int_property(ctx, object, "w", w)) {
+    return false;
+  }
+  out_value = Vector4i(int32_t(x), int32_t(y), int32_t(z), int32_t(w));
+  return true;
+}
+
+bool read_quickjs_quaternion_object(JSContext *ctx, JSValueConst object, Quaternion &out_value) {
+  double x = 0.0;
+  double y = 0.0;
+  double z = 0.0;
+  double w = 1.0;
+  if (!read_quickjs_number_property(ctx, object, "x", x) ||
+      !read_quickjs_number_property(ctx, object, "y", y) ||
+      !read_quickjs_number_property(ctx, object, "z", z) ||
+      !read_quickjs_number_property(ctx, object, "w", w)) {
+    return false;
+  }
+  out_value = Quaternion(real_t(x), real_t(y), real_t(z), real_t(w));
+  return true;
+}
+
+bool read_quickjs_basis_object(JSContext *ctx, JSValueConst object, Basis &out_value) {
+  JSValue x_value = JS_UNDEFINED;
+  JSValue y_value = JS_UNDEFINED;
+  JSValue z_value = JS_UNDEFINED;
+  Vector3 x;
+  Vector3 y;
+  Vector3 z;
+  const bool ok = read_quickjs_object_property(ctx, object, "x", x_value) &&
+      read_quickjs_object_property(ctx, object, "y", y_value) &&
+      read_quickjs_object_property(ctx, object, "z", z_value) &&
+      read_quickjs_vector3_object(ctx, x_value, x) &&
+      read_quickjs_vector3_object(ctx, y_value, y) &&
+      read_quickjs_vector3_object(ctx, z_value, z);
+  JS_FreeValue(ctx, x_value);
+  JS_FreeValue(ctx, y_value);
+  JS_FreeValue(ctx, z_value);
+  if (!ok) {
+    return false;
+  }
+  out_value = Basis(x, y, z);
+  return true;
+}
+
+bool read_quickjs_plane_object(JSContext *ctx, JSValueConst object, Plane &out_value) {
+  JSValue normal_value = JS_UNDEFINED;
+  Vector3 normal;
+  double d = 0.0;
+  const bool ok = read_quickjs_object_property(ctx, object, "normal", normal_value) &&
+      read_quickjs_vector3_object(ctx, normal_value, normal) &&
+      read_quickjs_number_property(ctx, object, "d", d);
+  JS_FreeValue(ctx, normal_value);
+  if (!ok) {
+    return false;
+  }
+  out_value = Plane(normal, real_t(d));
+  return true;
+}
+
+bool read_quickjs_transform2d_object(JSContext *ctx, JSValueConst object, Transform2D &out_value) {
+  JSValue x_value = JS_UNDEFINED;
+  JSValue y_value = JS_UNDEFINED;
+  JSValue origin_value = JS_UNDEFINED;
+  Vector2 x;
+  Vector2 y;
+  Vector2 origin;
+  const bool ok = read_quickjs_object_property(ctx, object, "x", x_value) &&
+      read_quickjs_object_property(ctx, object, "y", y_value) &&
+      read_quickjs_object_property(ctx, object, "origin", origin_value) &&
+      read_quickjs_vector2_object(ctx, x_value, x) &&
+      read_quickjs_vector2_object(ctx, y_value, y) &&
+      read_quickjs_vector2_object(ctx, origin_value, origin);
+  JS_FreeValue(ctx, x_value);
+  JS_FreeValue(ctx, y_value);
+  JS_FreeValue(ctx, origin_value);
+  if (!ok) {
+    return false;
+  }
+  out_value = Transform2D(x, y, origin);
+  return true;
+}
+
+bool read_quickjs_transform3d_object(JSContext *ctx, JSValueConst object, Transform3D &out_value) {
+  JSValue basis_value = JS_UNDEFINED;
+  JSValue origin_value = JS_UNDEFINED;
+  Basis basis;
+  Vector3 origin;
+  const bool ok = read_quickjs_object_property(ctx, object, "basis", basis_value) &&
+      read_quickjs_object_property(ctx, object, "origin", origin_value) &&
+      read_quickjs_basis_object(ctx, basis_value, basis) &&
+      read_quickjs_vector3_object(ctx, origin_value, origin);
+  JS_FreeValue(ctx, basis_value);
+  JS_FreeValue(ctx, origin_value);
+  if (!ok) {
+    return false;
+  }
+  out_value = Transform3D(basis, origin);
+  return true;
+}
+
+bool read_quickjs_rect2_object(JSContext *ctx, JSValueConst object, Rect2 &out_value) {
+  JSValue position_value = JS_UNDEFINED;
+  JSValue size_value = JS_UNDEFINED;
+  Vector2 position;
+  Vector2 size;
+  const bool ok = read_quickjs_object_property(ctx, object, "position", position_value) &&
+      read_quickjs_object_property(ctx, object, "size", size_value) &&
+      read_quickjs_vector2_object(ctx, position_value, position) &&
+      read_quickjs_vector2_object(ctx, size_value, size);
+  JS_FreeValue(ctx, position_value);
+  JS_FreeValue(ctx, size_value);
+  if (!ok) {
+    return false;
+  }
+  out_value = Rect2(position, size);
+  return true;
+}
+
+bool read_quickjs_rect2i_object(JSContext *ctx, JSValueConst object, Rect2i &out_value) {
+  JSValue position_value = JS_UNDEFINED;
+  JSValue size_value = JS_UNDEFINED;
+  Vector2i position;
+  Vector2i size;
+  const bool ok = read_quickjs_object_property(ctx, object, "position", position_value) &&
+      read_quickjs_object_property(ctx, object, "size", size_value) &&
+      read_quickjs_vector2i_object(ctx, position_value, position) &&
+      read_quickjs_vector2i_object(ctx, size_value, size);
+  JS_FreeValue(ctx, position_value);
+  JS_FreeValue(ctx, size_value);
+  if (!ok) {
+    return false;
+  }
+  out_value = Rect2i(position, size);
+  return true;
+}
+
+bool read_quickjs_aabb_object(JSContext *ctx, JSValueConst object, AABB &out_value) {
+  JSValue position_value = JS_UNDEFINED;
+  JSValue size_value = JS_UNDEFINED;
+  Vector3 position;
+  Vector3 size;
+  const bool ok = read_quickjs_object_property(ctx, object, "position", position_value) &&
+      read_quickjs_object_property(ctx, object, "size", size_value) &&
+      read_quickjs_vector3_object(ctx, position_value, position) &&
+      read_quickjs_vector3_object(ctx, size_value, size);
+  JS_FreeValue(ctx, position_value);
+  JS_FreeValue(ctx, size_value);
+  if (!ok) {
+    return false;
+  }
+  out_value = AABB(position, size);
+  return true;
+}
+
+bool read_quickjs_projection_object(JSContext *ctx, JSValueConst object, Projection &out_value) {
+  JSValue x_value = JS_UNDEFINED;
+  JSValue y_value = JS_UNDEFINED;
+  JSValue z_value = JS_UNDEFINED;
+  JSValue w_value = JS_UNDEFINED;
+  Vector4 x;
+  Vector4 y;
+  Vector4 z;
+  Vector4 w;
+  const bool ok = read_quickjs_object_property(ctx, object, "x", x_value) &&
+      read_quickjs_object_property(ctx, object, "y", y_value) &&
+      read_quickjs_object_property(ctx, object, "z", z_value) &&
+      read_quickjs_object_property(ctx, object, "w", w_value) &&
+      read_quickjs_vector4_object(ctx, x_value, x) &&
+      read_quickjs_vector4_object(ctx, y_value, y) &&
+      read_quickjs_vector4_object(ctx, z_value, z) &&
+      read_quickjs_vector4_object(ctx, w_value, w);
+  JS_FreeValue(ctx, x_value);
+  JS_FreeValue(ctx, y_value);
+  JS_FreeValue(ctx, z_value);
+  JS_FreeValue(ctx, w_value);
+  if (!ok) {
+    return false;
+  }
+  out_value = Projection(x, y, z, w);
+  return true;
+}
+
+bool read_quickjs_values_array_property(JSContext *ctx, JSValueConst object, JSValue &out_values, int64_t &out_length) {
+  out_values = JS_GetPropertyStr(ctx, object, "values");
+  if (!JS_IsArray(out_values)) {
+    JS_FreeValue(ctx, out_values);
+    out_values = JS_UNDEFINED;
+    return false;
+  }
+  if (JS_GetLength(ctx, out_values, &out_length) != 0 || out_length < 0) {
+    JS_FreeValue(ctx, out_values);
+    out_values = JS_UNDEFINED;
+    return false;
+  }
+  return true;
+}
+
+bool read_quickjs_packed_byte_array_object(JSContext *ctx, JSValueConst object, PackedByteArray &out_value) {
+  JSValue values = JS_UNDEFINED;
+  int64_t length = 0;
+  if (!read_quickjs_values_array_property(ctx, object, values, length)) {
+    return false;
+  }
+  PackedByteArray array;
+  for (int64_t index = 0; index < length; index += 1) {
+    JSValue item = JS_GetPropertyUint32(ctx, values, uint32_t(index));
+    int64_t number = 0;
+    const bool ok = JS_ToInt64Ext(ctx, &number, item) == 0;
+    JS_FreeValue(ctx, item);
+    if (!ok) {
+      JS_FreeValue(ctx, values);
+      return false;
+    }
+    array.push_back(uint8_t(number));
+  }
+  JS_FreeValue(ctx, values);
+  out_value = array;
+  return true;
+}
+
+bool read_quickjs_packed_int32_array_object(JSContext *ctx, JSValueConst object, PackedInt32Array &out_value) {
+  JSValue values = JS_UNDEFINED;
+  int64_t length = 0;
+  if (!read_quickjs_values_array_property(ctx, object, values, length)) {
+    return false;
+  }
+  PackedInt32Array array;
+  for (int64_t index = 0; index < length; index += 1) {
+    JSValue item = JS_GetPropertyUint32(ctx, values, uint32_t(index));
+    int64_t number = 0;
+    const bool ok = JS_ToInt64Ext(ctx, &number, item) == 0;
+    JS_FreeValue(ctx, item);
+    if (!ok) {
+      JS_FreeValue(ctx, values);
+      return false;
+    }
+    array.push_back(int32_t(number));
+  }
+  JS_FreeValue(ctx, values);
+  out_value = array;
+  return true;
+}
+
+bool read_quickjs_packed_int64_array_object(JSContext *ctx, JSValueConst object, PackedInt64Array &out_value) {
+  JSValue values = JS_UNDEFINED;
+  int64_t length = 0;
+  if (!read_quickjs_values_array_property(ctx, object, values, length)) {
+    return false;
+  }
+  PackedInt64Array array;
+  for (int64_t index = 0; index < length; index += 1) {
+    JSValue item = JS_GetPropertyUint32(ctx, values, uint32_t(index));
+    int64_t number = 0;
+    const bool is_bigint = JS_IsBigInt(item);
+    const bool ok = is_bigint && quickjs_bigint_to_int64(ctx, item, number);
+    JS_FreeValue(ctx, item);
+    if (!ok) {
+      JS_FreeValue(ctx, values);
+      if (!is_bigint && !JS_HasException(ctx)) {
+        throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "PackedInt64Array 元素必须使用 bigint。");
+      }
+      return false;
+    }
+    array.push_back(number);
+  }
+  JS_FreeValue(ctx, values);
+  out_value = array;
+  return true;
+}
+
+bool read_quickjs_packed_float32_array_object(JSContext *ctx, JSValueConst object, PackedFloat32Array &out_value) {
+  JSValue values = JS_UNDEFINED;
+  int64_t length = 0;
+  if (!read_quickjs_values_array_property(ctx, object, values, length)) {
+    return false;
+  }
+  PackedFloat32Array array;
+  for (int64_t index = 0; index < length; index += 1) {
+    JSValue item = JS_GetPropertyUint32(ctx, values, uint32_t(index));
+    double number = 0.0;
+    const bool ok = read_quickjs_number(ctx, item, number);
+    JS_FreeValue(ctx, item);
+    if (!ok) {
+      JS_FreeValue(ctx, values);
+      return false;
+    }
+    array.push_back(float(number));
+  }
+  JS_FreeValue(ctx, values);
+  out_value = array;
+  return true;
+}
+
+bool read_quickjs_packed_float64_array_object(JSContext *ctx, JSValueConst object, PackedFloat64Array &out_value) {
+  JSValue values = JS_UNDEFINED;
+  int64_t length = 0;
+  if (!read_quickjs_values_array_property(ctx, object, values, length)) {
+    return false;
+  }
+  PackedFloat64Array array;
+  for (int64_t index = 0; index < length; index += 1) {
+    JSValue item = JS_GetPropertyUint32(ctx, values, uint32_t(index));
+    double number = 0.0;
+    const bool ok = read_quickjs_number(ctx, item, number);
+    JS_FreeValue(ctx, item);
+    if (!ok) {
+      JS_FreeValue(ctx, values);
+      return false;
+    }
+    array.push_back(number);
+  }
+  JS_FreeValue(ctx, values);
+  out_value = array;
+  return true;
+}
+
+bool read_quickjs_packed_string_array_object(JSContext *ctx, JSValueConst object, PackedStringArray &out_value) {
+  JSValue values = JS_UNDEFINED;
+  int64_t length = 0;
+  if (!read_quickjs_values_array_property(ctx, object, values, length)) {
+    return false;
+  }
+  PackedStringArray array;
+  for (int64_t index = 0; index < length; index += 1) {
+    JSValue item = JS_GetPropertyUint32(ctx, values, uint32_t(index));
+    if (!JS_IsString(item)) {
+      JS_FreeValue(ctx, item);
+      JS_FreeValue(ctx, values);
+      return false;
+    }
+    array.push_back(quickjs_value_to_godot_string(ctx, item));
+    JS_FreeValue(ctx, item);
+  }
+  JS_FreeValue(ctx, values);
+  out_value = array;
+  return true;
+}
+
+bool read_quickjs_packed_vector2_array_object(JSContext *ctx, JSValueConst object, PackedVector2Array &out_value) {
+  JSValue values = JS_UNDEFINED;
+  int64_t length = 0;
+  if (!read_quickjs_values_array_property(ctx, object, values, length)) {
+    return false;
+  }
+  PackedVector2Array array;
+  for (int64_t index = 0; index < length; index += 1) {
+    JSValue item = JS_GetPropertyUint32(ctx, values, uint32_t(index));
+    Vector2 vector;
+    const bool ok = read_quickjs_vector2_object(ctx, item, vector);
+    JS_FreeValue(ctx, item);
+    if (!ok) {
+      JS_FreeValue(ctx, values);
+      return false;
+    }
+    array.push_back(vector);
+  }
+  JS_FreeValue(ctx, values);
+  out_value = array;
+  return true;
+}
+
+bool read_quickjs_packed_vector3_array_object(JSContext *ctx, JSValueConst object, PackedVector3Array &out_value) {
+  JSValue values = JS_UNDEFINED;
+  int64_t length = 0;
+  if (!read_quickjs_values_array_property(ctx, object, values, length)) {
+    return false;
+  }
+  PackedVector3Array array;
+  for (int64_t index = 0; index < length; index += 1) {
+    JSValue item = JS_GetPropertyUint32(ctx, values, uint32_t(index));
+    Vector3 vector;
+    const bool ok = read_quickjs_vector3_object(ctx, item, vector);
+    JS_FreeValue(ctx, item);
+    if (!ok) {
+      JS_FreeValue(ctx, values);
+      return false;
+    }
+    array.push_back(vector);
+  }
+  JS_FreeValue(ctx, values);
+  out_value = array;
+  return true;
+}
+
+bool read_quickjs_packed_vector4_array_object(JSContext *ctx, JSValueConst object, PackedVector4Array &out_value) {
+  JSValue values = JS_UNDEFINED;
+  int64_t length = 0;
+  if (!read_quickjs_values_array_property(ctx, object, values, length)) {
+    return false;
+  }
+  PackedVector4Array array;
+  for (int64_t index = 0; index < length; index += 1) {
+    JSValue item = JS_GetPropertyUint32(ctx, values, uint32_t(index));
+    Vector4 vector;
+    const bool ok = read_quickjs_vector4_object(ctx, item, vector);
+    JS_FreeValue(ctx, item);
+    if (!ok) {
+      JS_FreeValue(ctx, values);
+      return false;
+    }
+    array.push_back(vector);
+  }
+  JS_FreeValue(ctx, values);
+  out_value = array;
+  return true;
+}
+
+bool read_quickjs_packed_color_array_object(JSContext *ctx, JSValueConst object, PackedColorArray &out_value) {
+  JSValue values = JS_UNDEFINED;
+  int64_t length = 0;
+  if (!read_quickjs_values_array_property(ctx, object, values, length)) {
+    return false;
+  }
+  PackedColorArray array;
+  for (int64_t index = 0; index < length; index += 1) {
+    JSValue item = JS_GetPropertyUint32(ctx, values, uint32_t(index));
+    Color color;
+    const bool ok = read_quickjs_color_object(ctx, item, color);
+    JS_FreeValue(ctx, item);
+    if (!ok) {
+      JS_FreeValue(ctx, values);
+      return false;
+    }
+    array.push_back(color);
+  }
+  JS_FreeValue(ctx, values);
+  out_value = array;
+  return true;
+}
+
+bool quickjs_builtin_object_to_typed_value(JSContext *ctx, JSValueConst object, const String &godot_type, JsBradgeTypedValue &out_value) {
+  if (godot_type == "Vector2i") {
+    Vector2i value;
+    if (!read_quickjs_vector2i_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_vector2i(value);
+    return true;
+  }
+  if (godot_type == "Vector3i") {
+    Vector3i value;
+    if (!read_quickjs_vector3i_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_vector3i(value);
+    return true;
+  }
+  if (godot_type == "Vector4") {
+    Vector4 value;
+    if (!read_quickjs_vector4_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_vector4(value);
+    return true;
+  }
+  if (godot_type == "Vector4i") {
+    Vector4i value;
+    if (!read_quickjs_vector4i_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_vector4i(value);
+    return true;
+  }
+  if (godot_type == "Quaternion") {
+    Quaternion value;
+    if (!read_quickjs_quaternion_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_quaternion(value);
+    return true;
+  }
+  if (godot_type == "Plane") {
+    Plane value;
+    if (!read_quickjs_plane_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_plane(value);
+    return true;
+  }
+  if (godot_type == "Basis") {
+    Basis value;
+    if (!read_quickjs_basis_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_basis(value);
+    return true;
+  }
+  if (godot_type == "Transform2D") {
+    Transform2D value;
+    if (!read_quickjs_transform2d_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_transform2d(value);
+    return true;
+  }
+  if (godot_type == "Transform3D") {
+    Transform3D value;
+    if (!read_quickjs_transform3d_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_transform3d(value);
+    return true;
+  }
+  if (godot_type == "Rect2") {
+    Rect2 value;
+    if (!read_quickjs_rect2_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_rect2(value);
+    return true;
+  }
+  if (godot_type == "Rect2i") {
+    Rect2i value;
+    if (!read_quickjs_rect2i_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_rect2i(value);
+    return true;
+  }
+  if (godot_type == "AABB") {
+    AABB value;
+    if (!read_quickjs_aabb_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_aabb(value);
+    return true;
+  }
+  if (godot_type == "Projection") {
+    Projection value;
+    if (!read_quickjs_projection_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_projection(value);
+    return true;
+  }
+  if (godot_type == "PackedByteArray") {
+    PackedByteArray value;
+    if (!read_quickjs_packed_byte_array_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_byte_array(value);
+    return true;
+  }
+  if (godot_type == "PackedInt32Array") {
+    PackedInt32Array value;
+    if (!read_quickjs_packed_int32_array_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_int32_array(value);
+    return true;
+  }
+  if (godot_type == "PackedInt64Array") {
+    PackedInt64Array value;
+    if (!read_quickjs_packed_int64_array_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_int64_array(value);
+    return true;
+  }
+  if (godot_type == "PackedFloat32Array") {
+    PackedFloat32Array value;
+    if (!read_quickjs_packed_float32_array_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_float32_array(value);
+    return true;
+  }
+  if (godot_type == "PackedFloat64Array") {
+    PackedFloat64Array value;
+    if (!read_quickjs_packed_float64_array_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_float64_array(value);
+    return true;
+  }
+  if (godot_type == "PackedStringArray") {
+    PackedStringArray value;
+    if (!read_quickjs_packed_string_array_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_string_array(value);
+    return true;
+  }
+  if (godot_type == "PackedVector2Array") {
+    PackedVector2Array value;
+    if (!read_quickjs_packed_vector2_array_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_vector2_array(value);
+    return true;
+  }
+  if (godot_type == "PackedVector3Array") {
+    PackedVector3Array value;
+    if (!read_quickjs_packed_vector3_array_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_vector3_array(value);
+    return true;
+  }
+  if (godot_type == "PackedVector4Array") {
+    PackedVector4Array value;
+    if (!read_quickjs_packed_vector4_array_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_vector4_array(value);
+    return true;
+  }
+  if (godot_type == "PackedColorArray") {
+    PackedColorArray value;
+    if (!read_quickjs_packed_color_array_object(ctx, object, value)) {
+      return false;
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_color_array(value);
+    return true;
+  }
+  return false;
+}
+
+bool is_native_codec_builtin_godot_type(const String &godot_type) {
+  return godot_type == "Vector2i" ||
+      godot_type == "Vector3i" ||
+      godot_type == "Vector4" ||
+      godot_type == "Vector4i" ||
+      godot_type == "Rect2" ||
+      godot_type == "Rect2i" ||
+      godot_type == "AABB" ||
+      godot_type == "Quaternion" ||
+      godot_type == "Plane" ||
+      godot_type == "Basis" ||
+      godot_type == "Transform2D" ||
+      godot_type == "Transform3D" ||
+      godot_type == "Projection";
+}
+
+bool quickjs_object_to_dictionary_slow_path(JSContext *ctx, JSValueConst value, Dictionary &out_dictionary) {
+  JSPropertyEnum *properties = nullptr;
+  uint32_t property_count = 0;
+  if (JS_GetOwnPropertyNames(ctx, &properties, &property_count, value, JS_GPN_STRING_MASK | JS_GPN_ENUM_ONLY) != 0) {
+    return false;
+  }
+
+  for (uint32_t index = 0; index < property_count; index += 1) {
+    JSValue key_value = JS_AtomToString(ctx, properties[index].atom);
+    JSValue item_value = JS_GetProperty(ctx, value, properties[index].atom);
+    Variant item_variant;
+    if (quickjs_value_to_variant_slow_path(ctx, item_value, item_variant)) {
+      out_dictionary[quickjs_value_to_godot_string(ctx, key_value)] = item_variant;
+    }
+    JS_FreeValue(ctx, key_value);
+    JS_FreeValue(ctx, item_value);
+    JS_FreeAtom(ctx, properties[index].atom);
+  }
+  js_free(ctx, properties);
+  return true;
+}
+
+bool quickjs_decode_native_codec_builtin_object(
+    JSContext *ctx,
+    JSValueConst value,
+    const String &godot_type,
+    Variant &out_value) {
+  if (!is_native_codec_builtin_godot_type(godot_type)) {
+    return false;
+  }
+
+  Dictionary dictionary;
+  if (!quickjs_object_to_dictionary_slow_path(ctx, value, dictionary)) {
+    return false;
+  }
+  dictionary["__godotType"] = godot_type;
+
+  NativeGodotVariantCodec codec;
+  out_value = codec.decode_variant(dictionary);
+  return true;
+}
+
+bool quickjs_decode_tagged_dictionary(JSContext *ctx, JSValueConst value, Dictionary &out_dictionary) {
+  JSValue entries = JS_GetPropertyStr(ctx, value, "entries");
+  if (!JS_IsArray(entries)) {
+    JS_FreeValue(ctx, entries);
+    return false;
+  }
+  int64_t length = 0;
+  if (JS_GetLength(ctx, entries, &length) != 0 || length < 0) {
+    JS_FreeValue(ctx, entries);
+    return false;
+  }
+  for (int64_t index = 0; index < length; index += 1) {
+    JSValue pair = JS_GetPropertyUint32(ctx, entries, uint32_t(index));
+    if (!JS_IsArray(pair)) {
+      JS_FreeValue(ctx, pair);
+      JS_FreeValue(ctx, entries);
+      return false;
+    }
+    int64_t pair_length = 0;
+    JSValue key_value = JS_GetPropertyUint32(ctx, pair, 0);
+    JSValue item_value = JS_GetPropertyUint32(ctx, pair, 1);
+    Variant key;
+    Variant item;
+    const bool ok = JS_GetLength(ctx, pair, &pair_length) == 0 && pair_length == 2 &&
+        quickjs_value_to_variant_slow_path(ctx, key_value, key) &&
+        quickjs_value_to_variant_slow_path(ctx, item_value, item);
+    JS_FreeValue(ctx, key_value);
+    JS_FreeValue(ctx, item_value);
+    JS_FreeValue(ctx, pair);
+    if (!ok) {
+      JS_FreeValue(ctx, entries);
+      return false;
+    }
+    out_dictionary[key] = item;
+  }
+  JS_FreeValue(ctx, entries);
+  return true;
+}
+
+bool quickjs_value_to_variant_slow_path(JSContext *ctx, JSValueConst value, Variant &out_value) {
+  if (JS_IsUndefined(value) || JS_IsNull(value)) {
+    out_value = Variant();
+    return true;
+  }
+  if (JS_IsBool(value)) {
+    out_value = Variant(bool(JS_ToBool(ctx, value)));
+    return true;
+  }
+  if (JS_IsNumber(value)) {
+    double float_value = 0.0;
+    int64_t int_value = 0;
+    if (JS_ToFloat64(ctx, &float_value, value) == 0 &&
+        JS_ToInt64Ext(ctx, &int_value, value) == 0 &&
+        double(int_value) == float_value) {
+      out_value = Variant(int_value);
+      return true;
+    }
+    out_value = Variant(float_value);
+    return true;
+  }
+  if (JS_IsString(value)) {
+    out_value = Variant(quickjs_value_to_godot_string(ctx, value));
+    return true;
+  }
+  if (JS_IsFunction(ctx, value)) {
+    out_value = Callable(memnew(QuickJsFunctionCallable(ctx, quickjs_registry_for_context(ctx), value)));
+    return true;
+  }
+  if (JS_IsArray(value)) {
+    int64_t length = 0;
+    if (JS_GetLength(ctx, value, &length) != 0 || length < 0) {
+      return false;
+    }
+    Array array;
+    for (int64_t index = 0; index < length; index += 1) {
+      JSValue item = JS_GetPropertyUint32(ctx, value, uint32_t(index));
+      Variant converted_item;
+      if (quickjs_value_to_variant_slow_path(ctx, item, converted_item)) {
+        array.push_back(converted_item);
+      } else {
+        array.push_back(Variant());
+      }
+      JS_FreeValue(ctx, item);
+    }
+    out_value = array;
+    return true;
+  }
+  if (!JS_IsObject(value)) {
+    return false;
+  }
+  if (quickjs_variant_cell_opaque(value) != nullptr) {
+    return quickjs_variant_cell_to_variant(ctx, value, out_value);
+  }
+  if (quickjs_typed_object_to_variant(ctx, value, out_value)) {
+    return true;
+  }
+
+  String godot_type;
+  const bool has_godot_type = read_quickjs_string_property(ctx, value, "__godotType", godot_type);
+  if (has_godot_type && godot_type == "Dictionary") {
+    Dictionary dictionary;
+    if (!quickjs_decode_tagged_dictionary(ctx, value, dictionary)) return false;
+    out_value = dictionary;
+    return true;
+  }
+  if (has_godot_type && godot_type == "Vector3") {
+    JSValue x_value = JS_GetPropertyStr(ctx, value, "x");
+    JSValue y_value = JS_GetPropertyStr(ctx, value, "y");
+    JSValue z_value = JS_GetPropertyStr(ctx, value, "z");
+    double x = 0.0;
+    double y = 0.0;
+    double z = 0.0;
+    const bool ok = read_quickjs_number(ctx, x_value, x) &&
+        read_quickjs_number(ctx, y_value, y) &&
+        read_quickjs_number(ctx, z_value, z);
+    JS_FreeValue(ctx, x_value);
+    JS_FreeValue(ctx, y_value);
+    JS_FreeValue(ctx, z_value);
+    if (ok) {
+      out_value = Vector3(real_t(x), real_t(y), real_t(z));
+      return true;
+    }
+  }
+  if (has_godot_type && godot_type == "Vector2") {
+    JSValue x_value = JS_GetPropertyStr(ctx, value, "x");
+    JSValue y_value = JS_GetPropertyStr(ctx, value, "y");
+    double x = 0.0;
+    double y = 0.0;
+    const bool ok = read_quickjs_number(ctx, x_value, x) &&
+        read_quickjs_number(ctx, y_value, y);
+    JS_FreeValue(ctx, x_value);
+    JS_FreeValue(ctx, y_value);
+    if (ok) {
+      out_value = Vector2(real_t(x), real_t(y));
+      return true;
+    }
+  }
+  if (has_godot_type && godot_type == "Color") {
+    JSValue r_value = JS_GetPropertyStr(ctx, value, "r");
+    JSValue g_value = JS_GetPropertyStr(ctx, value, "g");
+    JSValue b_value = JS_GetPropertyStr(ctx, value, "b");
+    JSValue a_value = JS_GetPropertyStr(ctx, value, "a");
+    double r = 0.0;
+    double g = 0.0;
+    double b = 0.0;
+    double a = 1.0;
+    const bool has_alpha = read_quickjs_number(ctx, a_value, a);
+    const bool ok = read_quickjs_number(ctx, r_value, r) &&
+        read_quickjs_number(ctx, g_value, g) &&
+        read_quickjs_number(ctx, b_value, b);
+    JS_FreeValue(ctx, r_value);
+    JS_FreeValue(ctx, g_value);
+    JS_FreeValue(ctx, b_value);
+    JS_FreeValue(ctx, a_value);
+    if (ok) {
+      out_value = Color(real_t(r), real_t(g), real_t(b), real_t(has_alpha ? a : 1.0));
+      return true;
+    }
+  }
+  if (has_godot_type && quickjs_decode_native_codec_builtin_object(ctx, value, godot_type, out_value)) {
+    return true;
+  }
+  if (has_godot_type && godot_type == "TypedObjectRef") {
+    int64_t handle = 0;
+    int64_t class_id = 0;
+    if ((!read_quickjs_int_property(ctx, value, "typedObjectHandle", handle) &&
+            !read_quickjs_int_property(ctx, value, "objectHandle", handle) &&
+            !read_quickjs_int_property(ctx, value, "handle", handle)) ||
+        handle <= 0) {
+      return false;
+    }
+    read_quickjs_int_property(ctx, value, "typedClassId", class_id);
+    if (class_id == 0) {
+      read_quickjs_int_property(ctx, value, "classId", class_id);
+    }
+    JsBradgeTypedBindingRegistry *registry = quickjs_registry_for_context(ctx);
+    Object *target = registry == nullptr ? nullptr : registry->resolve_object_ptr(uint64_t(handle), uint32_t(class_id));
+    if (target == nullptr) {
+      return false;
+    }
+    out_value = Variant(target);
+    return true;
+  }
+  if (has_godot_type && godot_type == "Callable") {
+    JSValue target_value = JS_GetPropertyStr(ctx, value, "target");
+    JSValue method_value = JS_GetPropertyStr(ctx, value, "method");
+    Variant target_variant;
+    const bool ok = JS_IsString(method_value) &&
+        quickjs_value_to_variant_slow_path(ctx, target_value, target_variant) &&
+        target_variant.get_type() == Variant::OBJECT;
+    if (ok) {
+      Object *target = target_variant;
+      if (target != nullptr) {
+        out_value = Callable(target, StringName(quickjs_value_to_godot_string(ctx, method_value)));
+        JS_FreeValue(ctx, target_value);
+        JS_FreeValue(ctx, method_value);
+        return true;
+      }
+    }
+    JS_FreeValue(ctx, target_value);
+    JS_FreeValue(ctx, method_value);
+    return false;
+  }
+
+  Dictionary dictionary;
+  if (!quickjs_object_to_dictionary_slow_path(ctx, value, dictionary)) {
+    return false;
+  }
+  out_value = dictionary;
+  return true;
+}
+
+bool quickjs_typed_array_snapshot_to_typed_value(
+    JSContext *ctx,
+    JSValueConst value,
+    JsBradgeTypedValue &out_value) {
+  const int typed_array_type = JS_GetTypedArrayType(value);
+  if (typed_array_type < 0) {
+    if (JS_IsDataView(value)) {
+      throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "DataView 不能作为 PackedArray 快照输入。");
+    }
+    return false;
+  }
+  if (typed_array_type != JS_TYPED_ARRAY_UINT8 &&
+      typed_array_type != JS_TYPED_ARRAY_INT32 &&
+      typed_array_type != JS_TYPED_ARRAY_BIG_INT64 &&
+      typed_array_type != JS_TYPED_ARRAY_FLOAT32 &&
+      typed_array_type != JS_TYPED_ARRAY_FLOAT64) {
+    throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "仅支持 Uint8Array、Int32Array、BigInt64Array、Float32Array 和 Float64Array 快照输入。");
+    return false;
+  }
+
+  size_t byte_offset = 0;
+  size_t bytes_per_element = 0;
+  JSValue buffer = JS_GetTypedArrayBuffer(
+      ctx, value, &byte_offset, nullptr, &bytes_per_element);
+  if (JS_IsException(buffer)) {
+    JSValue exception = JS_GetException(ctx);
+    JS_FreeValue(ctx, exception);
+    throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "TypedArray 快照输入的底层缓冲区已分离或越界。");
+    return false;
+  }
+
+  size_t buffer_size = 0;
+  JS_GetArrayBuffer(ctx, &buffer_size, buffer);
+  const bool buffer_invalid = JS_HasException(ctx);
+  size_t length = 0;
+  const bool length_valid = quickjs_current_typed_array_length(ctx, value, length);
+  const bool invalid_bounds = buffer_invalid ||
+      !length_valid ||
+      bytes_per_element == 0 ||
+      length > std::numeric_limits<size_t>::max() / bytes_per_element ||
+      byte_offset > buffer_size ||
+      length * bytes_per_element > buffer_size - byte_offset;
+  JS_FreeValue(ctx, buffer);
+  if (invalid_bounds) {
+    clear_quickjs_pending_exception(ctx);
+    throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "TypedArray 快照输入的长度或边界无效。");
+    return false;
+  }
+
+  const size_t expected_bytes_per_element =
+      typed_array_type == JS_TYPED_ARRAY_UINT8 ? 1 :
+      (typed_array_type == JS_TYPED_ARRAY_INT32 || typed_array_type == JS_TYPED_ARRAY_FLOAT32 ? 4 : 8);
+  if (bytes_per_element != expected_bytes_per_element ||
+      length > size_t(std::numeric_limits<int64_t>::max())) {
+    throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "TypedArray 快照输入的元素宽度或长度无效。");
+    return false;
+  }
+  const int64_t element_count = int64_t(length);
+  if (typed_array_type == JS_TYPED_ARRAY_UINT8) {
+    PackedByteArray array;
+    for (int64_t index = 0; index < element_count; index += 1) {
+      JSValue item = JS_GetPropertyUint32(ctx, value, uint32_t(index));
+      uint32_t integer = 0;
+      const bool ok = JS_IsNumber(item) && JS_ToUint32(ctx, &integer, item) == 0 && integer <= 255;
+      JS_FreeValue(ctx, item);
+      if (!ok) return false;
+      array.push_back(uint8_t(integer));
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_byte_array(array);
+    return true;
+  }
+  if (typed_array_type == JS_TYPED_ARRAY_INT32) {
+    PackedInt32Array array;
+    for (int64_t index = 0; index < element_count; index += 1) {
+      JSValue item = JS_GetPropertyUint32(ctx, value, uint32_t(index));
+      int32_t integer = 0;
+      const bool ok = JS_IsNumber(item) && JS_ToInt32(ctx, &integer, item) == 0;
+      JS_FreeValue(ctx, item);
+      if (!ok) return false;
+      array.push_back(integer);
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_int32_array(array);
+    return true;
+  }
+  if (typed_array_type == JS_TYPED_ARRAY_BIG_INT64) {
+    PackedInt64Array array;
+    for (int64_t index = 0; index < element_count; index += 1) {
+      JSValue item = JS_GetPropertyUint32(ctx, value, uint32_t(index));
+      int64_t integer = 0;
+      const bool ok = JS_IsBigInt(item) && quickjs_bigint_to_int64(ctx, item, integer);
+      JS_FreeValue(ctx, item);
+      if (!ok) return false;
+      array.push_back(integer);
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_int64_array(array);
+    return true;
+  }
+  if (typed_array_type == JS_TYPED_ARRAY_FLOAT32) {
+    PackedFloat32Array array;
+    for (int64_t index = 0; index < element_count; index += 1) {
+      JSValue item = JS_GetPropertyUint32(ctx, value, uint32_t(index));
+      double number = 0.0;
+      const bool ok = JS_IsNumber(item) && JS_ToFloat64(ctx, &number, item) == 0;
+      JS_FreeValue(ctx, item);
+      if (!ok) return false;
+      array.push_back(float(number));
+    }
+    out_value = JsBradgeTypedValueCodec::encode_packed_float32_array(array);
+    return true;
+  }
+  PackedFloat64Array array;
+  for (int64_t index = 0; index < element_count; index += 1) {
+    JSValue item = JS_GetPropertyUint32(ctx, value, uint32_t(index));
+    double number = 0.0;
+    const bool ok = JS_IsNumber(item) && JS_ToFloat64(ctx, &number, item) == 0;
+    JS_FreeValue(ctx, item);
+    if (!ok) return false;
+    array.push_back(number);
+  }
+  out_value = JsBradgeTypedValueCodec::encode_packed_float64_array(array);
+  return true;
 }
 
 JsBradgeTypedValue quickjs_value_to_typed_value(JSContext *ctx, JSValueConst value) {
@@ -73,27 +2619,67 @@ JsBradgeTypedValue quickjs_value_to_typed_value(JSContext *ctx, JSValueConst val
   if (JS_IsBool(value)) {
     return JsBradgeTypedValueCodec::encode_bool(bool(JS_ToBool(ctx, value)));
   }
+  if (JS_IsBigInt(value)) {
+    int64_t int_value = 0;
+    if (!quickjs_bigint_to_int64(ctx, value, int_value)) {
+      return JsBradgeTypedValue();
+    }
+    return JsBradgeTypedValueCodec::encode_int(int_value);
+  }
   if (JS_IsNumber(value)) {
     double float_value = 0.0;
-    int64_t int_value = 0;
     if (JS_ToFloat64(ctx, &float_value, value) == 0 &&
-        JS_ToInt64Ext(ctx, &int_value, value) == 0 &&
-        double(int_value) == float_value) {
-      return JsBradgeTypedValueCodec::encode_int(int_value);
+        std::isfinite(float_value) && std::trunc(float_value) == float_value) {
+      if (std::abs(float_value) > double(JSBRADGE_MAX_SAFE_INTEGER)) {
+        throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "unsafe integer Number input must be passed as bigint.");
+        return JsBradgeTypedValue();
+      }
+      return JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(float_value));
     }
     return JsBradgeTypedValueCodec::encode_float(float_value);
   }
   if (JS_IsString(value)) {
-    const char *text = JS_ToCString(ctx, value);
-    String result = text == nullptr ? String() : String(text);
-    JS_FreeCString(ctx, text);
-    return JsBradgeTypedValueCodec::encode_string(result);
+    return JsBradgeTypedValueCodec::encode_string(quickjs_value_to_godot_string(ctx, value));
   }
   if (JS_IsObject(value)) {
+    const int typed_array_type = JS_GetTypedArrayType(value);
+    if (typed_array_type >= 0 || JS_IsDataView(value)) {
+      JsBradgeTypedValue typed_array_value;
+      if (quickjs_typed_array_snapshot_to_typed_value(ctx, value, typed_array_value)) {
+        return typed_array_value;
+      }
+      return JsBradgeTypedValue();
+    }
+    if (quickjs_variant_cell_opaque(value) != nullptr) {
+      Variant variant_value;
+      if (!quickjs_variant_cell_to_variant(ctx, value, variant_value)) {
+        return JsBradgeTypedValue();
+      }
+      return JsBradgeTypedValueCodec::encode_variant(variant_value);
+    }
     QuickJsTypedGodotObjectOpaque *typed_object =
         static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(value, g_quickjs_typed_godot_object_class_id));
     if (typed_object != nullptr && typed_object->object_handle != 0) {
       return JsBradgeTypedValueCodec::encode_object(typed_object->class_id, typed_object->object_handle);
+    }
+    QuickJsTypedRidOpaque *typed_rid =
+        static_cast<QuickJsTypedRidOpaque *>(JS_GetOpaque(value, g_quickjs_typed_rid_class_id));
+    if (typed_rid != nullptr) {
+      return JsBradgeTypedValueCodec::encode_rid(typed_rid->rid);
+    }
+
+    String godot_type;
+    if (read_quickjs_string_property(ctx, value, "__godotType", godot_type)) {
+      JsBradgeTypedValue typed_builtin;
+      if (quickjs_builtin_object_to_typed_value(ctx, value, godot_type, typed_builtin)) {
+        return typed_builtin;
+      }
+      if (is_native_codec_builtin_godot_type(godot_type)) {
+        Variant variant_value;
+        if (quickjs_value_to_variant_slow_path(ctx, value, variant_value)) {
+          return JsBradgeTypedValueCodec::encode_variant(variant_value);
+        }
+      }
     }
 
     JSValue x_value = JS_GetPropertyStr(ctx, value, "x");
@@ -112,22 +2698,171 @@ JsBradgeTypedValue quickjs_value_to_typed_value(JSContext *ctx, JSValueConst val
     if (is_vector3) {
       return JsBradgeTypedValueCodec::encode_vector3(Vector3(real_t(x), real_t(y), real_t(z)));
     }
+
+    JSValue r_value = JS_GetPropertyStr(ctx, value, "r");
+    JSValue g_value = JS_GetPropertyStr(ctx, value, "g");
+    JSValue b_value = JS_GetPropertyStr(ctx, value, "b");
+    JSValue a_value = JS_GetPropertyStr(ctx, value, "a");
+    double r = 0.0;
+    double g = 0.0;
+    double b = 0.0;
+    double a = 1.0;
+    const bool has_alpha = read_quickjs_number(ctx, a_value, a);
+    const bool is_color =
+        read_quickjs_number(ctx, r_value, r) &&
+        read_quickjs_number(ctx, g_value, g) &&
+        read_quickjs_number(ctx, b_value, b);
+    JS_FreeValue(ctx, r_value);
+    JS_FreeValue(ctx, g_value);
+    JS_FreeValue(ctx, b_value);
+    JS_FreeValue(ctx, a_value);
+    if (is_color) {
+      return JsBradgeTypedValueCodec::encode_color(Color(real_t(r), real_t(g), real_t(b), real_t(has_alpha ? a : 1.0)));
+    }
+
+    x_value = JS_GetPropertyStr(ctx, value, "x");
+    y_value = JS_GetPropertyStr(ctx, value, "y");
+    x = 0.0;
+    y = 0.0;
+    const bool is_vector2 =
+        read_quickjs_number(ctx, x_value, x) &&
+        read_quickjs_number(ctx, y_value, y);
+    JS_FreeValue(ctx, x_value);
+    JS_FreeValue(ctx, y_value);
+    if (is_vector2) {
+      return JsBradgeTypedValueCodec::encode_vector2(Vector2(real_t(x), real_t(y)));
+    }
+
+    Variant variant_value;
+    if (quickjs_value_to_variant_slow_path(ctx, value, variant_value)) {
+      return JsBradgeTypedValueCodec::encode_variant(variant_value);
+    }
   }
 
   return JsBradgeTypedValue();
 }
 
-uint32_t typed_class_id_for_object(Object *object) {
-  if (Object::cast_to<RigidBody3D>(object) != nullptr) {
-    return JSB_CLASS_RIGIDBODY3D;
+bool quickjs_array_to_packed_snapshot(
+    JSContext *ctx,
+    JSValueConst source,
+    JsBradgePackedArrayKind expected_kind,
+    JsBradgeTypedValue &out_value) {
+  if (!jsbradge_is_readonly_array_packed_kind(expected_kind)) {
+    throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "PackedArray snapshot input does not match the generated target signature.");
+    return false;
   }
-  if (Object::cast_to<Node3D>(object) != nullptr) {
-    return JSB_CLASS_NODE3D;
+  int64_t length = 0;
+  if (JS_GetLength(ctx, source, &length) != 0 || length < 0) {
+    throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "PackedArray snapshot length is invalid.");
+    return false;
   }
-  if (Object::cast_to<Node>(object) != nullptr) {
-    return JSB_CLASS_NODE;
+  Array values;
+  for (int64_t index = 0; index < length; index += 1) {
+    JSValue item = JS_GetPropertyUint32(ctx, source, uint32_t(index));
+    Variant converted;
+    const bool ok = !JS_IsException(item) && quickjs_value_to_variant_slow_path(ctx, item, converted);
+    JS_FreeValue(ctx, item);
+    if (!ok) {
+      throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "PackedArray snapshot element does not match the generated target signature.");
+      return false;
+    }
+    values.push_back(converted);
   }
-  return JSB_CLASS_OBJECT;
+  if (!JsBradgeTypedValueCodec::encode_packed_array_snapshot(expected_kind, values, out_value)) {
+    throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "PackedArray snapshot element does not match the generated target signature.");
+    return false;
+  }
+  return true;
+}
+
+bool quickjs_value_to_live_packed_property(
+    JSContext *ctx,
+    JsBradgeTypedBindingRegistry *registry,
+    JSValueConst value,
+    JsBradgePackedArrayKind expected_kind,
+    JsBradgeTypedValue &out_value) {
+  if (expected_kind == JsBradgePackedArrayKind::NONE) {
+    out_value = quickjs_value_to_typed_value(ctx, value);
+    return !JS_HasException(ctx);
+  }
+  if (expected_kind == JsBradgePackedArrayKind::INVALID || !JS_IsObject(value)) {
+    throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "PackedArray property setters require a live native wrapper.");
+    return false;
+  }
+  QuickJsVariantCellOpaque *opaque = quickjs_variant_cell_opaque(value);
+  if (opaque == nullptr || opaque->disposed || opaque->registry != registry || !opaque->handle.is_valid()) {
+    throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "PackedArray property setters require a live native wrapper.");
+    return false;
+  }
+  Variant variant_value;
+  if (!quickjs_variant_cell_to_variant(ctx, value, variant_value) ||
+      variant_value.get_type() != jsbradge_packed_array_variant_type(expected_kind)) {
+    throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "PackedArray property wrapper does not match the generated target signature.");
+    return false;
+  }
+  out_value = JsBradgeTypedValueCodec::encode_variant(variant_value);
+  return true;
+}
+
+bool quickjs_value_to_typed_descriptor(
+    JSContext *ctx,
+    JsBradgeTypedBindingRegistry *registry,
+    JSValueConst value,
+    JsBradgeTypedArgDescriptorV2 &out_descriptor,
+    JsBradgePackedArrayKind expected_kind) {
+  if (expected_kind == JsBradgePackedArrayKind::INVALID) {
+    throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "PackedArray target signature is ambiguous.");
+    return false;
+  }
+  bool inout = false;
+  JSValue payload = JS_DupValue(ctx, value);
+  if (JS_IsObject(value)) {
+    JSValue mode = JS_GetPropertyStr(ctx, value, "mode");
+    if (JS_IsString(mode) && quickjs_value_to_godot_string(ctx, mode) == "inout") {
+      JS_FreeValue(ctx, payload);
+      payload = JS_GetPropertyStr(ctx, value, "value");
+      inout = true;
+    }
+    JS_FreeValue(ctx, mode);
+  }
+
+  if (JS_IsObject(payload)) {
+    QuickJsVariantCellOpaque *opaque = quickjs_variant_cell_opaque(payload);
+    if (opaque != nullptr && (opaque->disposed || opaque->registry != registry || !opaque->handle.is_valid())) {
+      JS_FreeValue(ctx, payload);
+      throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "inout() received a disposed or foreign Variant container wrapper.");
+      return false;
+    }
+    if (opaque != nullptr) {
+      Variant variant_value;
+      const bool ok = quickjs_variant_cell_to_variant(ctx, payload, variant_value);
+      if (ok) {
+        out_descriptor.value = JsBradgeTypedValueCodec::encode_variant(variant_value);
+        out_descriptor.handle = opaque->handle;
+        out_descriptor.flags = inout
+            ? JSBRADGE_TYPED_ARG_INOUT | JSBRADGE_TYPED_ARG_HANDLE
+            : JSBRADGE_TYPED_ARG_INPUT | JSBRADGE_TYPED_ARG_HANDLE;
+      }
+      JS_FreeValue(ctx, payload);
+      return ok;
+    }
+  }
+  if (inout) {
+    JS_FreeValue(ctx, payload);
+    throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "inout() requires a live native Variant container wrapper.");
+    return false;
+  }
+  if (expected_kind != JsBradgePackedArrayKind::NONE && JS_IsArray(payload)) {
+    const bool ok = quickjs_array_to_packed_snapshot(ctx, payload, expected_kind, out_descriptor.value);
+    JS_FreeValue(ctx, payload);
+    if (!ok) return false;
+    out_descriptor.flags = JSBRADGE_TYPED_ARG_INPUT | JSBRADGE_TYPED_ARG_SNAPSHOT;
+    return true;
+  }
+  out_descriptor.value = quickjs_value_to_typed_value(ctx, payload);
+  out_descriptor.flags = JSBRADGE_TYPED_ARG_INPUT | JSBRADGE_TYPED_ARG_SNAPSHOT;
+  JS_FreeValue(ctx, payload);
+  return !JS_HasException(ctx);
 }
 
 JSValue make_quickjs_typed_godot_object(
@@ -151,37 +2886,557 @@ JSValue make_quickjs_typed_godot_object(
   object_opaque->object_handle = object_handle;
   object_opaque->owns_handle = owns_handle;
   JS_SetOpaque(object, object_opaque);
+  const int readonly_flags = JS_PROP_HAS_VALUE | JS_PROP_ENUMERABLE;
+  JS_DefinePropertyValueStr(ctx, object, "typedClassId", JS_NewUint32(ctx, class_id), readonly_flags);
+  JS_DefinePropertyValueStr(ctx, object, "classId", JS_NewUint32(ctx, class_id), readonly_flags);
+  JS_DefinePropertyValueStr(ctx, object, "typedObjectHandle", JS_NewInt64(ctx, int64_t(object_handle)), readonly_flags);
+  JS_DefinePropertyValueStr(ctx, object, "objectHandle", JS_NewInt64(ctx, int64_t(object_handle)), readonly_flags);
+  JS_DefinePropertyValueStr(ctx, object, "handle", JS_NewInt64(ctx, int64_t(object_handle)), readonly_flags);
+  JS_DefinePropertyValueStr(ctx, object, "__godotType", JS_NewString(ctx, "TypedObjectRef"), readonly_flags);
   return object;
 }
 
-JSValue variant_to_quickjs_value(JSContext *ctx, JsBradgeTypedBindingRegistry *registry, const Variant &value) {
+JSValue make_quickjs_typed_rid_object(JSContext *ctx, const RID &rid) {
+  ensure_quickjs_typed_class(ctx);
+  JSValue object = JS_NewObjectClass(ctx, g_quickjs_typed_rid_class_id);
+  if (JS_IsException(object)) {
+    return object;
+  }
+  QuickJsTypedRidOpaque *rid_opaque = new QuickJsTypedRidOpaque;
+  rid_opaque->rid = rid;
+  JS_SetOpaque(object, rid_opaque);
+  JS_SetPropertyStr(ctx, object, "__godotType", JS_NewString(ctx, "RID"));
+  JS_SetPropertyStr(ctx, object, "id", JS_NewInt64(ctx, rid.get_id()));
+  JS_SetPropertyStr(ctx, object, "valid", JS_NewBool(ctx, rid.is_valid()));
+  return object;
+}
+
+void set_quickjs_godot_type(JSContext *ctx, JSValue object, const char *type) {
+  JS_SetPropertyStr(ctx, object, "__godotType", JS_NewString(ctx, type));
+}
+
+JSValue make_quickjs_variant_cell_object_for_handle(
+    JSContext *ctx,
+    JsBradgeTypedBindingRegistry *registry,
+    const JsBradgeVariantCellHandle &handle,
+    Variant::Type variant_type) {
+  if (ctx == nullptr) {
+    return JS_EXCEPTION;
+  }
+  if (registry == nullptr) {
+    return throw_typed_error(ctx, "JSB_VARIANT_CELL_REGISTRY_MISSING", "Variant cell 注册表不可用。");
+  }
+  ensure_quickjs_typed_class(ctx);
+  const JSClassID class_id = quickjs_variant_cell_class_id(variant_type);
+  if (!handle.is_valid() || class_id == 0) {
+    registry->variant_cells().release(handle);
+    return throw_typed_error(ctx, "JSB_VARIANT_CELL_WRONG_KIND", "Variant cell handle 与容器类型不匹配。");
+  }
+  JSValue object = JS_NewObjectClass(ctx, class_id);
+  if (JS_IsException(object)) {
+    registry->variant_cells().release(handle);
+    return object;
+  }
+
+  QuickJsVariantCellOpaque *opaque = new QuickJsVariantCellOpaque;
+  opaque->registry = registry;
+  opaque->release_queue = registry->variant_cells().release_queue_token();
+  opaque->runtime = JS_GetRuntime(ctx);
+  opaque->handle = handle;
+  opaque->variant_type = variant_type;
+  JS_SetOpaque(object, opaque);
+  {
+    std::lock_guard<std::mutex> lock(g_quickjs_variant_cell_mutex);
+    g_quickjs_variant_cells.push_back(opaque);
+  }
+  add_quickjs_variant_cell_debug_work(opaque->runtime, 0, 1, 0, 0);
+
+  JSValue handle_object = JS_NewObject(ctx);
+  const int readonly_flags = JS_PROP_HAS_VALUE | JS_PROP_ENUMERABLE;
+  JS_DefinePropertyValueStr(ctx, handle_object, "runtimeId", JS_NewInt64(ctx, handle.runtime_id), readonly_flags);
+  JS_DefinePropertyValueStr(ctx, handle_object, "slot", JS_NewInt64(ctx, handle.slot), readonly_flags);
+  JS_DefinePropertyValueStr(ctx, handle_object, "generation", JS_NewInt64(ctx, handle.generation), readonly_flags);
+  JS_DefinePropertyValueStr(ctx, handle_object, "kind", JS_NewInt64(ctx, handle.kind), readonly_flags);
+  JS_DefinePropertyValueStr(ctx, object, "handle", handle_object, readonly_flags);
+  JS_DefinePropertyValueStr(
+      ctx,
+      object,
+      "__godotType",
+      JS_NewString(ctx, quickjs_variant_cell_godot_type(variant_type)),
+      JS_PROP_ENUMERABLE);
+  return object;
+}
+
+JSValue make_quickjs_variant_cell_object(
+    JSContext *ctx,
+    JsBradgeTypedBindingRegistry *registry,
+    const Variant &value,
+    QuickJsVariantMaterializationScope *materialization_scope) {
+  if (ctx == nullptr) return JS_EXCEPTION;
+  if (registry == nullptr) {
+    return throw_typed_error(ctx, "JSB_VARIANT_CELL_REGISTRY_MISSING", "Variant cell 注册表不可用。");
+  }
+  const Variant::Type variant_type = value.get_type();
+  if (variant_type != Variant::ARRAY && variant_type != Variant::DICTIONARY &&
+      !quickjs_is_packed_array_type(variant_type)) {
+    return throw_typed_error(ctx, "JSB_VARIANT_CELL_WRONG_KIND", "该 Variant 类型不能创建容器 wrapper。");
+  }
+  JSValue existing = JS_UNDEFINED;
+  if (materialization_scope != nullptr && materialization_scope->lookup(value, existing)) {
+    return existing;
+  }
+  if (!quickjs_flush_variant_cell_releases(ctx, registry)) return JS_EXCEPTION;
+  JsBradgeVariantCellHandle handle;
+  const JsBradgeVariantCellError create_error = registry->variant_cells().create(value, handle);
+  if (create_error != JSB_VARIANT_CELL_OK) {
+    return throw_variant_cell_error(ctx, "create", create_error);
+  }
+  add_quickjs_variant_cell_debug_work(JS_GetRuntime(ctx), 1, 0, 0, 0);
+  JSValue materialized = make_quickjs_variant_cell_object_for_handle(ctx, registry, handle, variant_type);
+  if (materialization_scope != nullptr && !JS_IsException(materialized)) {
+    materialization_scope->remember(value, materialized);
+  }
+  return materialized;
+}
+
+JSValue variant_to_quickjs_snapshot_value(
+    JSContext *ctx,
+    JsBradgeTypedBindingRegistry *registry,
+    const Variant &value) {
+  if (value.get_type() == Variant::ARRAY) {
+    if (quickjs_variant_cell_snapshot_depth >= 256) {
+      return throw_typed_error(
+          ctx,
+          "JSB_VARIANT_CELL_SNAPSHOT_CYCLE",
+          "容器快照递归过深，可能包含循环引用。");
+    }
+    quickjs_variant_cell_snapshot_depth += 1;
+    Array array = value;
+    JSValue result = JS_NewArray(ctx);
+    for (int64_t index = 0; index < array.size(); index += 1) {
+      JSValue item = variant_to_quickjs_snapshot_value(ctx, registry, array[index]);
+      if (JS_IsException(item)) {
+        quickjs_variant_cell_snapshot_depth -= 1;
+        JS_FreeValue(ctx, result);
+        return item;
+      }
+      JS_SetPropertyUint32(ctx, result, uint32_t(index), item);
+    }
+    quickjs_variant_cell_snapshot_depth -= 1;
+    return result;
+  }
+  if (value.get_type() == Variant::DICTIONARY) {
+    if (quickjs_variant_cell_snapshot_depth >= 256) {
+      return throw_typed_error(
+          ctx,
+          "JSB_VARIANT_CELL_SNAPSHOT_CYCLE",
+          "容器快照递归过深，可能包含循环引用。");
+    }
+    quickjs_variant_cell_snapshot_depth += 1;
+    Dictionary dictionary = value;
+    Array keys = dictionary.keys();
+    JSValue result = JS_NewArray(ctx);
+    for (int64_t index = 0; index < keys.size(); index += 1) {
+      const Variant &key = keys[index];
+      JSValue pair = JS_NewArray(ctx);
+      JSValue key_value = variant_to_quickjs_snapshot_value(ctx, registry, key);
+      if (JS_IsException(key_value)) {
+        JS_FreeValue(ctx, key_value);
+        JS_FreeValue(ctx, pair);
+        quickjs_variant_cell_snapshot_depth -= 1;
+        JS_FreeValue(ctx, result);
+        return JS_EXCEPTION;
+      }
+      JSValue item_value = variant_to_quickjs_snapshot_value(ctx, registry, dictionary[key]);
+      if (JS_IsException(item_value)) {
+        JS_FreeValue(ctx, key_value);
+        JS_FreeValue(ctx, item_value);
+        JS_FreeValue(ctx, pair);
+        quickjs_variant_cell_snapshot_depth -= 1;
+        JS_FreeValue(ctx, result);
+        return JS_EXCEPTION;
+      }
+      JS_SetPropertyUint32(ctx, pair, 0, key_value);
+      JS_SetPropertyUint32(ctx, pair, 1, item_value);
+      JS_SetPropertyUint32(ctx, result, uint32_t(index), pair);
+    }
+    quickjs_variant_cell_snapshot_depth -= 1;
+    return result;
+  }
+  if (value.get_type() == Variant::INT) {
+    const int64_t integer = int64_t(value);
+    return make_quickjs_int64_value(ctx, integer);
+  }
+  return variant_to_quickjs_value(ctx, registry, value);
+}
+
+JSValue make_quickjs_vector2_object(JSContext *ctx, real_t x, real_t y) {
+  JSValue object = JS_NewObject(ctx);
+  set_quickjs_godot_type(ctx, object, "Vector2");
+  JS_SetPropertyStr(ctx, object, "x", JS_NewFloat64(ctx, x));
+  JS_SetPropertyStr(ctx, object, "y", JS_NewFloat64(ctx, y));
+  return object;
+}
+
+JSValue make_quickjs_vector2i_object(JSContext *ctx, int32_t x, int32_t y) {
+  JSValue object = JS_NewObject(ctx);
+  set_quickjs_godot_type(ctx, object, "Vector2i");
+  JS_SetPropertyStr(ctx, object, "x", JS_NewInt32(ctx, x));
+  JS_SetPropertyStr(ctx, object, "y", JS_NewInt32(ctx, y));
+  return object;
+}
+
+JSValue make_quickjs_vector3_object(JSContext *ctx, real_t x, real_t y, real_t z) {
+  JSValue object = JS_NewObject(ctx);
+  set_quickjs_godot_type(ctx, object, "Vector3");
+  JS_SetPropertyStr(ctx, object, "x", JS_NewFloat64(ctx, x));
+  JS_SetPropertyStr(ctx, object, "y", JS_NewFloat64(ctx, y));
+  JS_SetPropertyStr(ctx, object, "z", JS_NewFloat64(ctx, z));
+  return object;
+}
+
+JSValue make_quickjs_vector3i_object(JSContext *ctx, int32_t x, int32_t y, int32_t z) {
+  JSValue object = JS_NewObject(ctx);
+  set_quickjs_godot_type(ctx, object, "Vector3i");
+  JS_SetPropertyStr(ctx, object, "x", JS_NewInt32(ctx, x));
+  JS_SetPropertyStr(ctx, object, "y", JS_NewInt32(ctx, y));
+  JS_SetPropertyStr(ctx, object, "z", JS_NewInt32(ctx, z));
+  return object;
+}
+
+JSValue make_quickjs_vector4_object(JSContext *ctx, real_t x, real_t y, real_t z, real_t w) {
+  JSValue object = JS_NewObject(ctx);
+  set_quickjs_godot_type(ctx, object, "Vector4");
+  JS_SetPropertyStr(ctx, object, "x", JS_NewFloat64(ctx, x));
+  JS_SetPropertyStr(ctx, object, "y", JS_NewFloat64(ctx, y));
+  JS_SetPropertyStr(ctx, object, "z", JS_NewFloat64(ctx, z));
+  JS_SetPropertyStr(ctx, object, "w", JS_NewFloat64(ctx, w));
+  return object;
+}
+
+JSValue make_quickjs_vector4i_object(JSContext *ctx, int32_t x, int32_t y, int32_t z, int32_t w) {
+  JSValue object = JS_NewObject(ctx);
+  set_quickjs_godot_type(ctx, object, "Vector4i");
+  JS_SetPropertyStr(ctx, object, "x", JS_NewInt32(ctx, x));
+  JS_SetPropertyStr(ctx, object, "y", JS_NewInt32(ctx, y));
+  JS_SetPropertyStr(ctx, object, "z", JS_NewInt32(ctx, z));
+  JS_SetPropertyStr(ctx, object, "w", JS_NewInt32(ctx, w));
+  return object;
+}
+
+JSValue make_quickjs_quaternion_object(JSContext *ctx, real_t x, real_t y, real_t z, real_t w) {
+  JSValue object = make_quickjs_vector4_object(ctx, x, y, z, w);
+  set_quickjs_godot_type(ctx, object, "Quaternion");
+  return object;
+}
+
+JSValue make_quickjs_color_object(JSContext *ctx, real_t r, real_t g, real_t b, real_t a) {
+  JSValue object = JS_NewObject(ctx);
+  set_quickjs_godot_type(ctx, object, "Color");
+  JS_SetPropertyStr(ctx, object, "r", JS_NewFloat64(ctx, r));
+  JS_SetPropertyStr(ctx, object, "g", JS_NewFloat64(ctx, g));
+  JS_SetPropertyStr(ctx, object, "b", JS_NewFloat64(ctx, b));
+  JS_SetPropertyStr(ctx, object, "a", JS_NewFloat64(ctx, a));
+  return object;
+}
+
+JSValue make_quickjs_basis_object(JSContext *ctx, const JsBradgeTypedBasis &basis) {
+  JSValue object = JS_NewObject(ctx);
+  set_quickjs_godot_type(ctx, object, "Basis");
+  JS_SetPropertyStr(ctx, object, "x", make_quickjs_vector3_object(ctx, basis.x.x, basis.x.y, basis.x.z));
+  JS_SetPropertyStr(ctx, object, "y", make_quickjs_vector3_object(ctx, basis.y.x, basis.y.y, basis.y.z));
+  JS_SetPropertyStr(ctx, object, "z", make_quickjs_vector3_object(ctx, basis.z.x, basis.z.y, basis.z.z));
+  return object;
+}
+
+JSValue make_quickjs_plane_object(JSContext *ctx, const JsBradgeTypedPlane &plane) {
+  JSValue object = JS_NewObject(ctx);
+  set_quickjs_godot_type(ctx, object, "Plane");
+  JS_SetPropertyStr(ctx, object, "normal", make_quickjs_vector3_object(ctx, plane.normal.x, plane.normal.y, plane.normal.z));
+  JS_SetPropertyStr(ctx, object, "d", JS_NewFloat64(ctx, plane.d));
+  return object;
+}
+
+JSValue make_quickjs_transform2d_object(JSContext *ctx, const JsBradgeTypedTransform2D &transform) {
+  JSValue object = JS_NewObject(ctx);
+  set_quickjs_godot_type(ctx, object, "Transform2D");
+  JS_SetPropertyStr(ctx, object, "x", make_quickjs_vector2_object(ctx, transform.x.x, transform.x.y));
+  JS_SetPropertyStr(ctx, object, "y", make_quickjs_vector2_object(ctx, transform.y.x, transform.y.y));
+  JS_SetPropertyStr(ctx, object, "origin", make_quickjs_vector2_object(ctx, transform.origin.x, transform.origin.y));
+  return object;
+}
+
+JSValue make_quickjs_transform3d_object(JSContext *ctx, const JsBradgeTypedTransform3D &transform) {
+  JSValue object = JS_NewObject(ctx);
+  set_quickjs_godot_type(ctx, object, "Transform3D");
+  JS_SetPropertyStr(ctx, object, "basis", make_quickjs_basis_object(ctx, transform.basis));
+  JS_SetPropertyStr(ctx, object, "origin", make_quickjs_vector3_object(ctx, transform.origin.x, transform.origin.y, transform.origin.z));
+  return object;
+}
+
+JSValue make_quickjs_rect2_object(JSContext *ctx, const JsBradgeTypedRect2 &rect) {
+  JSValue object = JS_NewObject(ctx);
+  set_quickjs_godot_type(ctx, object, "Rect2");
+  JS_SetPropertyStr(ctx, object, "position", make_quickjs_vector2_object(ctx, rect.position.x, rect.position.y));
+  JS_SetPropertyStr(ctx, object, "size", make_quickjs_vector2_object(ctx, rect.size.x, rect.size.y));
+  return object;
+}
+
+JSValue make_quickjs_rect2i_object(JSContext *ctx, const JsBradgeTypedRect2i &rect) {
+  JSValue object = JS_NewObject(ctx);
+  set_quickjs_godot_type(ctx, object, "Rect2i");
+  JS_SetPropertyStr(ctx, object, "position", make_quickjs_vector2i_object(ctx, rect.position.x, rect.position.y));
+  JS_SetPropertyStr(ctx, object, "size", make_quickjs_vector2i_object(ctx, rect.size.x, rect.size.y));
+  return object;
+}
+
+JSValue make_quickjs_aabb_object(JSContext *ctx, const JsBradgeTypedAABB &aabb) {
+  JSValue object = JS_NewObject(ctx);
+  set_quickjs_godot_type(ctx, object, "AABB");
+  JS_SetPropertyStr(ctx, object, "position", make_quickjs_vector3_object(ctx, aabb.position.x, aabb.position.y, aabb.position.z));
+  JS_SetPropertyStr(ctx, object, "size", make_quickjs_vector3_object(ctx, aabb.size.x, aabb.size.y, aabb.size.z));
+  return object;
+}
+
+JSValue make_quickjs_projection_object(JSContext *ctx, const JsBradgeTypedProjection &projection) {
+  JSValue object = JS_NewObject(ctx);
+  set_quickjs_godot_type(ctx, object, "Projection");
+  JS_SetPropertyStr(ctx, object, "x", make_quickjs_vector4_object(ctx, projection.x.x, projection.x.y, projection.x.z, projection.x.w));
+  JS_SetPropertyStr(ctx, object, "y", make_quickjs_vector4_object(ctx, projection.y.x, projection.y.y, projection.y.z, projection.y.w));
+  JS_SetPropertyStr(ctx, object, "z", make_quickjs_vector4_object(ctx, projection.z.x, projection.z.y, projection.z.z, projection.z.w));
+  JS_SetPropertyStr(ctx, object, "w", make_quickjs_vector4_object(ctx, projection.w.x, projection.w.y, projection.w.z, projection.w.w));
+  return object;
+}
+
+JSValue make_quickjs_packed_byte_array_object(JSContext *ctx, const PackedByteArray &array) {
+  JSValue object = JS_NewObject(ctx);
+  JSValue values = JS_NewArray(ctx);
+  set_quickjs_godot_type(ctx, object, "PackedByteArray");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    JS_SetPropertyUint32(ctx, values, uint32_t(index), JS_NewInt32(ctx, int32_t(array[index])));
+  }
+  JS_SetPropertyStr(ctx, object, "values", values);
+  return object;
+}
+
+JSValue make_quickjs_packed_int32_array_object(JSContext *ctx, const PackedInt32Array &array) {
+  JSValue object = JS_NewObject(ctx);
+  JSValue values = JS_NewArray(ctx);
+  set_quickjs_godot_type(ctx, object, "PackedInt32Array");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    JS_SetPropertyUint32(ctx, values, uint32_t(index), JS_NewInt32(ctx, int32_t(array[index])));
+  }
+  JS_SetPropertyStr(ctx, object, "values", values);
+  return object;
+}
+
+JSValue make_quickjs_packed_int64_array_object(JSContext *ctx, const PackedInt64Array &array) {
+  JSValue object = JS_NewObject(ctx);
+  JSValue values = JS_NewArray(ctx);
+  set_quickjs_godot_type(ctx, object, "PackedInt64Array");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    JS_SetPropertyUint32(ctx, values, uint32_t(index), JS_NewBigInt64(ctx, int64_t(array[index])));
+  }
+  JS_SetPropertyStr(ctx, object, "values", values);
+  return object;
+}
+
+JSValue make_quickjs_packed_float32_array_object(JSContext *ctx, const PackedFloat32Array &array) {
+  JSValue object = JS_NewObject(ctx);
+  JSValue values = JS_NewArray(ctx);
+  set_quickjs_godot_type(ctx, object, "PackedFloat32Array");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    JS_SetPropertyUint32(ctx, values, uint32_t(index), JS_NewFloat64(ctx, double(array[index])));
+  }
+  JS_SetPropertyStr(ctx, object, "values", values);
+  return object;
+}
+
+JSValue make_quickjs_packed_float64_array_object(JSContext *ctx, const PackedFloat64Array &array) {
+  JSValue object = JS_NewObject(ctx);
+  JSValue values = JS_NewArray(ctx);
+  set_quickjs_godot_type(ctx, object, "PackedFloat64Array");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    JS_SetPropertyUint32(ctx, values, uint32_t(index), JS_NewFloat64(ctx, double(array[index])));
+  }
+  JS_SetPropertyStr(ctx, object, "values", values);
+  return object;
+}
+
+JSValue make_quickjs_packed_string_array_object(JSContext *ctx, const PackedStringArray &array) {
+  JSValue object = JS_NewObject(ctx);
+  JSValue values = JS_NewArray(ctx);
+  set_quickjs_godot_type(ctx, object, "PackedStringArray");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    CharString text = String(array[index]).utf8();
+    JS_SetPropertyUint32(ctx, values, uint32_t(index), JS_NewString(ctx, text.get_data()));
+  }
+  JS_SetPropertyStr(ctx, object, "values", values);
+  return object;
+}
+
+JSValue make_quickjs_packed_vector2_array_object(JSContext *ctx, const PackedVector2Array &array) {
+  JSValue object = JS_NewObject(ctx);
+  JSValue values = JS_NewArray(ctx);
+  set_quickjs_godot_type(ctx, object, "PackedVector2Array");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    const Vector2 value = array[index];
+    JS_SetPropertyUint32(ctx, values, uint32_t(index), make_quickjs_vector2_object(ctx, value.x, value.y));
+  }
+  JS_SetPropertyStr(ctx, object, "values", values);
+  return object;
+}
+
+JSValue make_quickjs_packed_vector3_array_object(JSContext *ctx, const PackedVector3Array &array) {
+  JSValue object = JS_NewObject(ctx);
+  JSValue values = JS_NewArray(ctx);
+  set_quickjs_godot_type(ctx, object, "PackedVector3Array");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    const Vector3 value = array[index];
+    JS_SetPropertyUint32(ctx, values, uint32_t(index), make_quickjs_vector3_object(ctx, value.x, value.y, value.z));
+  }
+  JS_SetPropertyStr(ctx, object, "values", values);
+  return object;
+}
+
+JSValue make_quickjs_packed_vector4_array_object(JSContext *ctx, const PackedVector4Array &array) {
+  JSValue object = JS_NewObject(ctx);
+  JSValue values = JS_NewArray(ctx);
+  set_quickjs_godot_type(ctx, object, "PackedVector4Array");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    const Vector4 value = array[index];
+    JS_SetPropertyUint32(ctx, values, uint32_t(index), make_quickjs_vector4_object(ctx, value.x, value.y, value.z, value.w));
+  }
+  JS_SetPropertyStr(ctx, object, "values", values);
+  return object;
+}
+
+JSValue make_quickjs_packed_color_array_object(JSContext *ctx, const PackedColorArray &array) {
+  JSValue object = JS_NewObject(ctx);
+  JSValue values = JS_NewArray(ctx);
+  set_quickjs_godot_type(ctx, object, "PackedColorArray");
+  for (int64_t index = 0; index < array.size(); index += 1) {
+    const Color value = array[index];
+    JS_SetPropertyUint32(ctx, values, uint32_t(index), make_quickjs_color_object(ctx, value.r, value.g, value.b, value.a));
+  }
+  JS_SetPropertyStr(ctx, object, "values", values);
+  return object;
+}
+
+JSValue variant_to_quickjs_value(
+    JSContext *ctx,
+    JsBradgeTypedBindingRegistry *registry,
+    const Variant &value,
+    QuickJsVariantMaterializationScope *materialization_scope) {
   switch (value.get_type()) {
     case Variant::NIL:
       return JS_UNDEFINED;
     case Variant::BOOL:
       return JS_NewBool(ctx, bool(value));
     case Variant::INT:
-      return JS_NewInt64(ctx, int64_t(value));
+      return make_quickjs_int64_value(ctx, int64_t(value));
     case Variant::FLOAT:
       return JS_NewFloat64(ctx, double(value));
     case Variant::STRING: {
       CharString text = String(value).utf8();
       return JS_NewString(ctx, text.get_data());
     }
+    case Variant::VECTOR2: {
+      Vector2 vector = value;
+      return make_quickjs_vector2_object(ctx, vector.x, vector.y);
+    }
+    case Variant::VECTOR2I: {
+      Vector2i vector = value;
+      return make_quickjs_vector2i_object(ctx, vector.x, vector.y);
+    }
     case Variant::VECTOR3: {
       Vector3 vector = value;
-      JSValue object = JS_NewObject(ctx);
-      JS_SetPropertyStr(ctx, object, "x", JS_NewFloat64(ctx, vector.x));
-      JS_SetPropertyStr(ctx, object, "y", JS_NewFloat64(ctx, vector.y));
-      JS_SetPropertyStr(ctx, object, "z", JS_NewFloat64(ctx, vector.z));
-      return object;
+      return make_quickjs_vector3_object(ctx, vector.x, vector.y, vector.z);
     }
+    case Variant::VECTOR3I: {
+      Vector3i vector = value;
+      return make_quickjs_vector3i_object(ctx, vector.x, vector.y, vector.z);
+    }
+    case Variant::VECTOR4: {
+      Vector4 vector = value;
+      return make_quickjs_vector4_object(ctx, vector.x, vector.y, vector.z, vector.w);
+    }
+    case Variant::VECTOR4I: {
+      Vector4i vector = value;
+      return make_quickjs_vector4i_object(ctx, vector.x, vector.y, vector.z, vector.w);
+    }
+    case Variant::QUATERNION: {
+      Quaternion quaternion = value;
+      return make_quickjs_quaternion_object(ctx, quaternion.x, quaternion.y, quaternion.z, quaternion.w);
+    }
+    case Variant::PLANE: {
+      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_plane(Plane(value));
+      return make_quickjs_plane_object(ctx, typed.plane);
+    }
+    case Variant::BASIS: {
+      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_basis(Basis(value));
+      return make_quickjs_basis_object(ctx, typed.basis);
+    }
+    case Variant::TRANSFORM2D: {
+      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_transform2d(Transform2D(value));
+      return make_quickjs_transform2d_object(ctx, typed.transform2d);
+    }
+    case Variant::TRANSFORM3D: {
+      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_transform3d(Transform3D(value));
+      return make_quickjs_transform3d_object(ctx, typed.transform3d);
+    }
+    case Variant::RECT2: {
+      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_rect2(Rect2(value));
+      return make_quickjs_rect2_object(ctx, typed.rect2);
+    }
+    case Variant::RECT2I: {
+      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_rect2i(Rect2i(value));
+      return make_quickjs_rect2i_object(ctx, typed.rect2i);
+    }
+    case Variant::AABB: {
+      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_aabb(AABB(value));
+      return make_quickjs_aabb_object(ctx, typed.aabb);
+    }
+    case Variant::COLOR: {
+      Color color = value;
+      return make_quickjs_color_object(ctx, color.r, color.g, color.b, color.a);
+    }
+    case Variant::PROJECTION: {
+      const JsBradgeTypedValue typed = JsBradgeTypedValueCodec::encode_projection(Projection(value));
+      return make_quickjs_projection_object(ctx, typed.projection);
+    }
+    case Variant::RID: {
+      return make_quickjs_typed_rid_object(ctx, RID(value));
+    }
+    case Variant::ARRAY:
+    case Variant::DICTIONARY:
+      return make_quickjs_variant_cell_object(ctx, registry, value, materialization_scope);
+    case Variant::PACKED_BYTE_ARRAY:
+      return make_quickjs_variant_cell_object(ctx, registry, value, materialization_scope);
+    case Variant::PACKED_INT32_ARRAY:
+      return make_quickjs_variant_cell_object(ctx, registry, value, materialization_scope);
+    case Variant::PACKED_INT64_ARRAY:
+      return make_quickjs_variant_cell_object(ctx, registry, value, materialization_scope);
+    case Variant::PACKED_FLOAT32_ARRAY:
+      return make_quickjs_variant_cell_object(ctx, registry, value, materialization_scope);
+    case Variant::PACKED_FLOAT64_ARRAY:
+      return make_quickjs_variant_cell_object(ctx, registry, value, materialization_scope);
+    case Variant::PACKED_STRING_ARRAY:
+      return make_quickjs_variant_cell_object(ctx, registry, value, materialization_scope);
+    case Variant::PACKED_VECTOR2_ARRAY:
+      return make_quickjs_variant_cell_object(ctx, registry, value, materialization_scope);
+    case Variant::PACKED_VECTOR3_ARRAY:
+      return make_quickjs_variant_cell_object(ctx, registry, value, materialization_scope);
+    case Variant::PACKED_VECTOR4_ARRAY:
+      return make_quickjs_variant_cell_object(ctx, registry, value, materialization_scope);
+    case Variant::PACKED_COLOR_ARRAY:
+      return make_quickjs_variant_cell_object(ctx, registry, value, materialization_scope);
     case Variant::OBJECT: {
       Object *object = value;
       if (object == nullptr || registry == nullptr) {
         return JS_NULL;
       }
-      const uint32_t class_id = typed_class_id_for_object(object);
+      const uint32_t class_id = jsbradge_typed_class_id_for_object(object);
       const uint64_t object_handle = registry->bind_object(object, class_id, false);
       return make_quickjs_typed_godot_object(ctx, registry, class_id, object_handle, true);
     }
@@ -193,7 +3448,8 @@ JSValue variant_to_quickjs_value(JSContext *ctx, JsBradgeTypedBindingRegistry *r
 JSValue typed_return_to_quickjs_value(
     JSContext *ctx,
     JsBradgeTypedBindingRegistry *registry,
-    const JsBradgeTypedReturnValue &value) {
+    const JsBradgeTypedReturnValue &value,
+    QuickJsVariantMaterializationScope *materialization_scope = nullptr) {
   const JsBradgeTypedValue &typed = value.typed;
   switch (value.kind) {
     case JsBradgeTypedReturnKind::NIL:
@@ -201,27 +3457,345 @@ JSValue typed_return_to_quickjs_value(
     case JsBradgeTypedReturnKind::BOOL:
       return JS_NewBool(ctx, typed.bool_value);
     case JsBradgeTypedReturnKind::INT:
-      return JS_NewInt64(ctx, typed.int_value);
+      return make_quickjs_int64_value(ctx, typed.int_value);
     case JsBradgeTypedReturnKind::FLOAT:
       return JS_NewFloat64(ctx, typed.float_value);
     case JsBradgeTypedReturnKind::STRING: {
       CharString text = typed.string_value.utf8();
       return JS_NewString(ctx, text.get_data());
     }
-    case JsBradgeTypedReturnKind::VECTOR3: {
-      JSValue object = JS_NewObject(ctx);
-      JS_SetPropertyStr(ctx, object, "x", JS_NewFloat64(ctx, typed.vector3.x));
-      JS_SetPropertyStr(ctx, object, "y", JS_NewFloat64(ctx, typed.vector3.y));
-      JS_SetPropertyStr(ctx, object, "z", JS_NewFloat64(ctx, typed.vector3.z));
-      return object;
+    case JsBradgeTypedReturnKind::VECTOR2: {
+      return make_quickjs_vector2_object(ctx, typed.vector2.x, typed.vector2.y);
     }
+    case JsBradgeTypedReturnKind::VECTOR2I: {
+      return make_quickjs_vector2i_object(ctx, typed.vector2i.x, typed.vector2i.y);
+    }
+    case JsBradgeTypedReturnKind::VECTOR3: {
+      return make_quickjs_vector3_object(ctx, typed.vector3.x, typed.vector3.y, typed.vector3.z);
+    }
+    case JsBradgeTypedReturnKind::VECTOR3I: {
+      return make_quickjs_vector3i_object(ctx, typed.vector3i.x, typed.vector3i.y, typed.vector3i.z);
+    }
+    case JsBradgeTypedReturnKind::VECTOR4: {
+      return make_quickjs_vector4_object(ctx, typed.vector4.x, typed.vector4.y, typed.vector4.z, typed.vector4.w);
+    }
+    case JsBradgeTypedReturnKind::VECTOR4I: {
+      return make_quickjs_vector4i_object(ctx, typed.vector4i.x, typed.vector4i.y, typed.vector4i.z, typed.vector4i.w);
+    }
+    case JsBradgeTypedReturnKind::QUATERNION: {
+      return make_quickjs_quaternion_object(ctx, typed.quaternion.x, typed.quaternion.y, typed.quaternion.z, typed.quaternion.w);
+    }
+    case JsBradgeTypedReturnKind::PLANE: {
+      return make_quickjs_plane_object(ctx, typed.plane);
+    }
+    case JsBradgeTypedReturnKind::BASIS: {
+      return make_quickjs_basis_object(ctx, typed.basis);
+    }
+    case JsBradgeTypedReturnKind::TRANSFORM2D: {
+      return make_quickjs_transform2d_object(ctx, typed.transform2d);
+    }
+    case JsBradgeTypedReturnKind::TRANSFORM3D: {
+      return make_quickjs_transform3d_object(ctx, typed.transform3d);
+    }
+    case JsBradgeTypedReturnKind::RECT2: {
+      return make_quickjs_rect2_object(ctx, typed.rect2);
+    }
+    case JsBradgeTypedReturnKind::RECT2I: {
+      return make_quickjs_rect2i_object(ctx, typed.rect2i);
+    }
+    case JsBradgeTypedReturnKind::AABB: {
+      return make_quickjs_aabb_object(ctx, typed.aabb);
+    }
+    case JsBradgeTypedReturnKind::COLOR: {
+      return make_quickjs_color_object(ctx, typed.color.r, typed.color.g, typed.color.b, typed.color.a);
+    }
+    case JsBradgeTypedReturnKind::PROJECTION: {
+      return make_quickjs_projection_object(ctx, typed.projection);
+    }
+    case JsBradgeTypedReturnKind::RID:
+      return make_quickjs_typed_rid_object(ctx, typed.rid_value);
+    case JsBradgeTypedReturnKind::PACKED_BYTE_ARRAY:
+      return make_quickjs_variant_cell_object(ctx, registry, Variant(typed.packed_byte_array_value), materialization_scope);
+    case JsBradgeTypedReturnKind::PACKED_INT32_ARRAY:
+      return make_quickjs_variant_cell_object(ctx, registry, Variant(typed.packed_int32_array_value), materialization_scope);
+    case JsBradgeTypedReturnKind::PACKED_INT64_ARRAY:
+      return make_quickjs_variant_cell_object(ctx, registry, Variant(typed.packed_int64_array_value), materialization_scope);
+    case JsBradgeTypedReturnKind::PACKED_FLOAT32_ARRAY:
+      return make_quickjs_variant_cell_object(ctx, registry, Variant(typed.packed_float32_array_value), materialization_scope);
+    case JsBradgeTypedReturnKind::PACKED_FLOAT64_ARRAY:
+      return make_quickjs_variant_cell_object(ctx, registry, Variant(typed.packed_float64_array_value), materialization_scope);
+    case JsBradgeTypedReturnKind::PACKED_STRING_ARRAY:
+      return make_quickjs_variant_cell_object(ctx, registry, Variant(typed.packed_string_array_value), materialization_scope);
+    case JsBradgeTypedReturnKind::PACKED_VECTOR2_ARRAY:
+      return make_quickjs_variant_cell_object(ctx, registry, Variant(typed.packed_vector2_array_value), materialization_scope);
+    case JsBradgeTypedReturnKind::PACKED_VECTOR3_ARRAY:
+      return make_quickjs_variant_cell_object(ctx, registry, Variant(typed.packed_vector3_array_value), materialization_scope);
+    case JsBradgeTypedReturnKind::PACKED_VECTOR4_ARRAY:
+      return make_quickjs_variant_cell_object(ctx, registry, Variant(typed.packed_vector4_array_value), materialization_scope);
+    case JsBradgeTypedReturnKind::PACKED_COLOR_ARRAY:
+      return make_quickjs_variant_cell_object(ctx, registry, Variant(typed.packed_color_array_value), materialization_scope);
     case JsBradgeTypedReturnKind::OBJECT_HANDLE:
       return make_quickjs_typed_godot_object(ctx, registry, typed.object_class_id, typed.object_handle, true);
+    case JsBradgeTypedReturnKind::OBJECT_POINTER: {
+      if (typed.object_ptr == nullptr) return JS_NULL;
+      const uint64_t object_handle = registry->bind_object(
+          typed.object_ptr,
+          typed.object_class_id,
+          false);
+      return object_handle == 0
+          ? JS_NULL
+          : make_quickjs_typed_godot_object(
+                ctx,
+                registry,
+                typed.object_class_id,
+                object_handle,
+                true);
+    }
     case JsBradgeTypedReturnKind::VARIANT_SLOW_PATH:
-      return variant_to_quickjs_value(ctx, registry, value.variant_slow_path);
+      return variant_to_quickjs_value(ctx, registry, value.variant_slow_path, materialization_scope);
     default:
       return JS_NULL;
   }
+}
+
+JSValue make_quickjs_call_outcome(
+    JSContext *ctx,
+    JsBradgeTypedBindingRegistry *registry,
+    const JsBradgeTypedCallResult &result,
+    const JsBradgeTypedCallFrame &frame,
+    JSValueConst original_args) {
+  QuickJsVariantMaterializationScope materialization_scope(ctx);
+  JSValue outcome = JS_NewObject(ctx);
+  JS_SetPropertyStr(ctx, outcome, "__jsbradgeType", JS_NewString(ctx, "CallOutcome"));
+  JS_SetPropertyStr(ctx, outcome, "mutationCount", JS_NewInt32(ctx, frame.mutation_size()));
+  JSValue output_args = JS_NewArray(ctx);
+  int64_t length = 0;
+  JS_GetLength(ctx, original_args, &length);
+  for (int64_t index = 0; index < length; index += 1) {
+    JSValue item = JS_GetPropertyUint32(ctx, original_args, uint32_t(index));
+    if (JS_IsObject(item)) {
+      JSValue mode = JS_GetPropertyStr(ctx, item, "mode");
+      if (JS_IsString(mode) && quickjs_value_to_godot_string(ctx, mode) == "inout") {
+        JSValue payload = JS_GetPropertyStr(ctx, item, "value");
+        JS_FreeValue(ctx, item);
+        item = payload;
+      }
+      JS_FreeValue(ctx, mode);
+    }
+    const JsBradgeTypedArgDescriptorV2 *descriptor = frame.descriptor(int(index));
+    QuickJsVariantCellOpaque *item_opaque = JS_IsObject(item)
+        ? quickjs_variant_cell_opaque(item)
+        : nullptr;
+    if (descriptor != nullptr &&
+        descriptor->value.kind == JsBradgeTypedValueKind::VARIANT &&
+        (descriptor->flags & JSBRADGE_TYPED_ARG_HANDLE) != 0 &&
+        descriptor->handle.is_valid() &&
+        item_opaque != nullptr &&
+        !item_opaque->disposed &&
+        item_opaque->registry == registry &&
+        quickjs_variant_cell_handle_equal(item_opaque->handle, descriptor->handle)) {
+      materialization_scope.remember_live_handle(
+          descriptor->handle, descriptor->value.variant_value, item);
+    }
+    JS_SetPropertyUint32(ctx, output_args, uint32_t(index), item);
+  }
+  JS_SetPropertyStr(
+      ctx,
+      outcome,
+      "value",
+      typed_return_to_quickjs_value(ctx, registry, result.value, &materialization_scope));
+  JS_SetPropertyStr(ctx, outcome, "args", output_args);
+  return outcome;
+}
+
+JSValue quickjs_construct_typed_godot_object_for_class(
+    JSContext *ctx,
+    JsBradgeTypedBindingRegistry *registry,
+    uint32_t class_id) {
+  if (registry == nullptr || class_id == 0) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot constructor registry is missing.");
+  }
+
+  JsBradgeTypedCallResult result = registry->call_constructor(class_id);
+  if (result.error != JsBradgeTypedError::OK) {
+    return throw_typed_call_error(ctx, result);
+  }
+  return typed_return_to_quickjs_value(ctx, registry, result.value);
+}
+
+JSValue quickjs_typed_construct_godot_object(
+    JSContext *ctx,
+    JSValueConst new_target,
+    int argc,
+    JSValueConst *argv,
+    int magic) {
+  (void)new_target;
+  (void)argc;
+  (void)argv;
+  return quickjs_construct_typed_godot_object_for_class(ctx, quickjs_registry_for_context(ctx), uint32_t(magic));
+}
+
+JSValue quickjs_construct_typed_godot_object(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  QuickJsTypedGodotObjectOpaque *namespace_opaque =
+      static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_value, g_quickjs_typed_godot_object_class_id));
+  if (namespace_opaque == nullptr || namespace_opaque->registry == nullptr) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot constructor namespace is missing.");
+  }
+  if (argc < 1) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot constructor class id is missing.");
+  }
+
+  uint32_t class_id = 0;
+  if (JS_ToUint32(ctx, &class_id, argv[0]) != 0) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot constructor class id must be numeric.");
+  }
+  return quickjs_construct_typed_godot_object_for_class(ctx, namespace_opaque->registry, class_id);
+}
+
+JSValue quickjs_free_typed_godot_object(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  QuickJsTypedGodotObjectOpaque *namespace_opaque =
+      static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_value, g_quickjs_typed_godot_object_class_id));
+  if (namespace_opaque == nullptr || namespace_opaque->registry == nullptr) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot free namespace is missing.");
+  }
+  if (argc < 1) {
+    return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot free requires an object handle.");
+  }
+
+  int64_t object_handle = 0;
+  if (JS_ToInt64Ext(ctx, &object_handle, argv[0]) != 0 || object_handle <= 0) {
+    return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot free received an invalid object handle.");
+  }
+  namespace_opaque->registry->dispose_object(uint64_t(object_handle));
+  return JS_UNDEFINED;
+}
+
+JSValue quickjs_call_singleton_typed_method(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  QuickJsTypedGodotObjectOpaque *namespace_opaque =
+      static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_value, g_quickjs_typed_godot_object_class_id));
+  if (namespace_opaque == nullptr || namespace_opaque->registry == nullptr) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot singleton namespace is missing.");
+  }
+  if (argc < 2) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot singleton call requires class and method ids.");
+  }
+
+  uint32_t class_id = 0;
+  uint32_t method_id = 0;
+  if (JS_ToUint32(ctx, &class_id, argv[0]) != 0 || JS_ToUint32(ctx, &method_id, argv[1]) != 0) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot singleton class and method ids must be numeric.");
+  }
+
+  JsBradgeTypedCallFrame typed_args;
+  if (argc >= 3 && !quickjs_array_to_typed_call_frame(
+          ctx,
+          namespace_opaque->registry,
+          argv[2],
+          typed_args,
+          namespace_opaque->registry->typed_method_packed_array_signature(class_id, method_id))) {
+    if (JS_HasException(ctx)) {
+      return JS_EXCEPTION;
+    }
+    return throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "Typed singleton arguments must be an array.");
+  }
+
+  JsBradgeTypedCallResult result = namespace_opaque->registry->call_singleton_typed_method_v2(
+      class_id,
+      method_id,
+      typed_args);
+  if (result.error != JsBradgeTypedError::OK) {
+    return throw_typed_call_error(ctx, result);
+  }
+  if (typed_args.has_output_descriptors()) {
+    JSValue empty_args = JS_UNDEFINED;
+    JSValueConst original_args = argc >= 3 ? argv[2] : (empty_args = JS_NewArray(ctx));
+    JSValue outcome = make_quickjs_call_outcome(ctx, namespace_opaque->registry, result, typed_args, original_args);
+    JS_FreeValue(ctx, empty_args);
+    return outcome;
+  }
+  return typed_return_to_quickjs_value(ctx, namespace_opaque->registry, result.value);
+}
+
+JSValue quickjs_call_utility_function(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  QuickJsTypedGodotObjectOpaque *namespace_opaque =
+      static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_value, g_quickjs_typed_godot_object_class_id));
+  if (namespace_opaque == nullptr || namespace_opaque->registry == nullptr) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot utility namespace is missing.");
+  }
+  if (argc < 1) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot utility call requires a function id.");
+  }
+  uint32_t function_id = 0;
+  if (JS_ToUint32(ctx, &function_id, argv[0]) != 0) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot utility function id must be numeric.");
+  }
+  JsBradgeTypedCallFrame typed_args;
+  if (argc >= 2 && !quickjs_array_to_typed_call_frame(
+          ctx,
+          namespace_opaque->registry,
+          argv[1],
+          typed_args,
+          namespace_opaque->registry->utility_packed_array_signature(function_id))) {
+    if (JS_HasException(ctx)) return JS_EXCEPTION;
+    return throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "Typed utility arguments must be an array.");
+  }
+  JsBradgeTypedCallResult result = namespace_opaque->registry->call_utility_function(
+      function_id,
+      typed_args.data(),
+      typed_args.size());
+  if (result.error != JsBradgeTypedError::OK) return throw_typed_call_error(ctx, result);
+  return typed_return_to_quickjs_value(ctx, namespace_opaque->registry, result.value);
+}
+
+JSValue quickjs_call_builtin_typed_method(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
+  QuickJsTypedGodotObjectOpaque *namespace_opaque =
+      static_cast<QuickJsTypedGodotObjectOpaque *>(JS_GetOpaque(this_value, g_quickjs_typed_godot_object_class_id));
+  if (namespace_opaque == nullptr || namespace_opaque->registry == nullptr) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot builtin namespace is missing.");
+  }
+  if (argc < 3) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot builtin call requires builtin class id, method id and base value.");
+  }
+
+  uint32_t builtin_class_id = 0;
+  uint32_t method_id = 0;
+  if (JS_ToUint32(ctx, &builtin_class_id, argv[0]) != 0 || JS_ToUint32(ctx, &method_id, argv[1]) != 0) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Typed Godot builtin class and method ids must be numeric.");
+  }
+
+  const JsBradgeGeneratedBuiltinMethodBinding *binding = find_generated_godot_builtin_method_binding(
+      builtin_class_id,
+      method_id);
+  if (binding == nullptr) {
+    return throw_typed_error(ctx, "JSB_METHOD_NOT_BOUND", "Generated builtin method signature is missing.");
+  }
+
+  JsBradgeTypedCallFrame typed_args;
+  if (argc >= 4 && !quickjs_array_to_typed_call_frame(
+          ctx,
+          namespace_opaque->registry,
+          argv[3],
+          typed_args,
+          binding->packed_array_signature)) {
+    if (JS_HasException(ctx)) {
+      return JS_EXCEPTION;
+    }
+    return throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "Typed builtin arguments must be an array.");
+  }
+
+  const JsBradgeTypedValue base = quickjs_value_to_typed_value(ctx, argv[2]);
+  if (JS_HasException(ctx)) {
+    return JS_EXCEPTION;
+  }
+  JsBradgeTypedCallResult result = namespace_opaque->registry->call_builtin_method_v2(
+      builtin_class_id,
+      method_id,
+      base,
+      typed_args);
+  if (result.error != JsBradgeTypedError::OK) {
+    return throw_typed_call_error(ctx, result);
+  }
+  return typed_return_to_quickjs_value(ctx, namespace_opaque->registry, result.value);
 }
 
 void quickjs_typed_godot_object_finalizer(JSRuntime *runtime, JSValueConst value) {
@@ -232,6 +3806,28 @@ void quickjs_typed_godot_object_finalizer(JSRuntime *runtime, JSValueConst value
     opaque->registry->release_object(opaque->object_handle);
     opaque->object_handle = 0;
     opaque->owns_handle = false;
+  }
+  delete opaque;
+}
+
+void quickjs_typed_rid_finalizer(JSRuntime *runtime, JSValueConst value) {
+  (void)runtime;
+  QuickJsTypedRidOpaque *opaque =
+      static_cast<QuickJsTypedRidOpaque *>(JS_GetOpaque(value, g_quickjs_typed_rid_class_id));
+  delete opaque;
+}
+
+void quickjs_variant_cell_finalizer(JSRuntime *runtime, JSValueConst value) {
+  (void)runtime;
+  QuickJsVariantCellOpaque *opaque = quickjs_variant_cell_opaque(value);
+  if (opaque != nullptr && !opaque->disposed && opaque->release_queue != nullptr && opaque->handle.is_valid()) {
+    opaque->release_queue->enqueue(opaque->handle);
+  }
+  if (opaque != nullptr) {
+    std::lock_guard<std::mutex> lock(g_quickjs_variant_cell_mutex);
+    g_quickjs_variant_cells.erase(
+        std::remove(g_quickjs_variant_cells.begin(), g_quickjs_variant_cells.end(), opaque),
+        g_quickjs_variant_cells.end());
   }
   delete opaque;
 }
@@ -255,23 +3851,39 @@ JSValue quickjs_typed_method_call(JSContext *ctx, JSValueConst this_value, int a
   }
 
   JsBradgeTypedCallFrame typed_args;
+  JSValue original_args = JS_NewArray(ctx);
   for (int index = 1; index < argc; index += 1) {
-    if (!typed_args.push(quickjs_value_to_typed_value(ctx, argv[index]))) {
+    JsBradgeTypedArgDescriptorV2 descriptor;
+    const JsBradgePackedArrayKind expected_kind = opaque->registry->typed_method_packed_array_kind(
+        opaque->class_id,
+        method_id,
+        index - 1);
+    if (!quickjs_value_to_typed_descriptor(ctx, opaque->registry, argv[index], descriptor, expected_kind) || JS_HasException(ctx)) {
+      JS_FreeValue(ctx, original_args);
+      return JS_EXCEPTION;
+    }
+    if (!typed_args.push_v2(descriptor)) {
+      JS_FreeValue(ctx, original_args);
       return throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "Typed method argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
     }
+    JS_SetPropertyUint32(ctx, original_args, uint32_t(index - 1), JS_DupValue(ctx, argv[index]));
   }
 
-  JsBradgeTypedCallResult result = opaque->registry->call_typed_method(
+  JsBradgeTypedCallResult result = opaque->registry->call_typed_method_v2(
       opaque->class_id,
       method_id,
       opaque->object_handle,
-      typed_args.data(),
-      typed_args.size());
+      typed_args);
   if (result.error != JsBradgeTypedError::OK) {
+    JS_FreeValue(ctx, original_args);
     return throw_typed_call_error(ctx, result);
   }
 
-  return typed_return_to_quickjs_value(ctx, opaque->registry, result.value);
+  JSValue return_value = typed_args.has_output_descriptors()
+      ? make_quickjs_call_outcome(ctx, opaque->registry, result, typed_args, original_args)
+      : typed_return_to_quickjs_value(ctx, opaque->registry, result.value);
+  JS_FreeValue(ctx, original_args);
+  return return_value;
 }
 
 JSValue quickjs_typed_property_get(JSContext *ctx, JSValueConst this_value, int argc, JSValueConst *argv) {
@@ -322,7 +3934,14 @@ JSValue quickjs_typed_property_set(JSContext *ctx, JSValueConst this_value, int 
   }
 
   JsBradgeTypedCallFrame typed_args;
-  if (!typed_args.push(quickjs_value_to_typed_value(ctx, argv[1]))) {
+  JsBradgeTypedValue converted;
+  const JsBradgePackedArrayKind expected_kind = opaque->registry->typed_property_packed_array_kind(
+      opaque->class_id,
+      property_id);
+  if (!quickjs_value_to_live_packed_property(ctx, opaque->registry, argv[1], expected_kind, converted) || JS_HasException(ctx)) {
+    return JS_EXCEPTION;
+  }
+  if (!typed_args.push(converted)) {
     return throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "Typed property argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
   }
 
@@ -358,7 +3977,11 @@ JSValue quickjs_typed_signal_connect(JSContext *ctx, JSValueConst this_value, in
   }
 
   JsBradgeTypedCallFrame typed_args;
-  if (!typed_args.push(quickjs_value_to_typed_value(ctx, argv[1]))) {
+  const JsBradgeTypedValue converted = quickjs_value_to_typed_value(ctx, argv[1]);
+  if (JS_HasException(ctx)) {
+    return JS_EXCEPTION;
+  }
+  if (!typed_args.push(converted)) {
     return throw_typed_error(ctx, "JSB_TYPE_MISMATCH", "Typed signal argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
   }
 
@@ -391,7 +4014,19 @@ JSValue quickjs_wrap_typed_godot_object(JSContext *ctx, JSValueConst this_value,
     return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object wrapper received an invalid handle.");
   }
 
-  return make_quickjs_typed_godot_object(ctx, registry_opaque->registry, class_id, uint64_t(object_handle));
+  if (!registry_opaque->registry->retain_object(uint64_t(object_handle))) {
+    return throw_typed_error(ctx, "JSB_OBJECT_DISPOSED", "Typed Godot object wrapper received a stale handle.");
+  }
+  JSValue wrapper = make_quickjs_typed_godot_object(
+      ctx,
+      registry_opaque->registry,
+      class_id,
+      uint64_t(object_handle),
+      true);
+  if (JS_IsException(wrapper) || JS_IsNull(wrapper)) {
+    registry_opaque->registry->release_object(uint64_t(object_handle));
+  }
+  return wrapper;
 }
 
 bool quickjs_runtime_has_typed_class(JSRuntime *runtime) {
@@ -415,12 +4050,26 @@ void mark_quickjs_runtime_has_typed_class(JSRuntime *runtime) {
 }
 
 void ensure_quickjs_typed_class(JSContext *ctx) {
+  std::lock_guard<std::mutex> lock(g_quickjs_bootstrap_mutex);
   JSRuntime *runtime = JS_GetRuntime(ctx);
   if (g_quickjs_typed_godot_object_class_id == 0) {
     JS_NewClassID(runtime, &g_quickjs_typed_godot_object_class_id);
   }
-  if (quickjs_runtime_has_typed_class(runtime)) {
-    return;
+  if (g_quickjs_typed_rid_class_id == 0) {
+    JS_NewClassID(runtime, &g_quickjs_typed_rid_class_id);
+  }
+  if (g_quickjs_variant_cell_array_class_id == 0) {
+    JS_NewClassID(runtime, &g_quickjs_variant_cell_array_class_id);
+  }
+  if (g_quickjs_variant_cell_dictionary_class_id == 0) {
+    JS_NewClassID(runtime, &g_quickjs_variant_cell_dictionary_class_id);
+  }
+  for (Variant::Type packed_type : k_quickjs_packed_array_types) {
+    JSClassID &class_id = g_quickjs_packed_array_class_ids[size_t(packed_type)];
+    if (class_id == 0) JS_NewClassID(runtime, &class_id);
+  }
+  for (JSRuntime *registered : g_quickjs_registered_runtimes) {
+    if (registered == runtime) return;
   }
 
   JSClassDef class_definition = {};
@@ -450,7 +4099,101 @@ void ensure_quickjs_typed_class(JSContext *ctx) {
       "connectSignal",
       JS_NewCFunction(ctx, quickjs_typed_signal_connect, "connectSignal", 2));
   JS_SetClassProto(ctx, g_quickjs_typed_godot_object_class_id, prototype);
-  mark_quickjs_runtime_has_typed_class(runtime);
+
+  JSClassDef rid_class_definition = {};
+  rid_class_definition.class_name = "JsBradgeTypedRid";
+  rid_class_definition.finalizer = quickjs_typed_rid_finalizer;
+  JS_NewClass(runtime, g_quickjs_typed_rid_class_id, &rid_class_definition);
+  JSValue rid_prototype = JS_NewObject(ctx);
+  JS_SetClassProto(ctx, g_quickjs_typed_rid_class_id, rid_prototype);
+
+  JSClassDef array_cell_class_definition = {};
+  array_cell_class_definition.class_name = "JsBradgeVariantArrayCell";
+  array_cell_class_definition.finalizer = quickjs_variant_cell_finalizer;
+  JS_NewClass(runtime, g_quickjs_variant_cell_array_class_id, &array_cell_class_definition);
+  JSValue array_cell_prototype = JS_NewObject(ctx);
+  JSAtom length_atom = JS_NewAtom(ctx, "length");
+  JS_DefinePropertyGetSet(
+      ctx,
+      array_cell_prototype,
+      length_atom,
+      JS_NewCFunction(ctx, quickjs_variant_cell_length, "get length", 0),
+      JS_UNDEFINED,
+      JS_PROP_CONFIGURABLE);
+  JS_FreeAtom(ctx, length_atom);
+  JS_SetPropertyStr(ctx, array_cell_prototype, "get", JS_NewCFunction(ctx, quickjs_variant_cell_get, "get", 1));
+  JS_SetPropertyStr(ctx, array_cell_prototype, "set", JS_NewCFunction(ctx, quickjs_variant_cell_set, "set", 2));
+  JS_SetPropertyStr(ctx, array_cell_prototype, "push", JS_NewCFunction(ctx, quickjs_variant_cell_push, "push", 1));
+  JS_SetPropertyStr(ctx, array_cell_prototype, "duplicate", JS_NewCFunction(ctx, quickjs_variant_cell_duplicate, "duplicate", 1));
+  JS_SetPropertyStr(ctx, array_cell_prototype, "snapshot", JS_NewCFunction(ctx, quickjs_variant_cell_snapshot, "snapshot", 0));
+  JS_SetPropertyStr(ctx, array_cell_prototype, "dispose", JS_NewCFunction(ctx, quickjs_variant_cell_dispose, "dispose", 0));
+  JS_SetClassProto(ctx, g_quickjs_variant_cell_array_class_id, array_cell_prototype);
+
+  for (Variant::Type packed_type : k_quickjs_packed_array_types) {
+    const JSClassID class_id = g_quickjs_packed_array_class_ids[size_t(packed_type)];
+    JSClassDef packed_array_class_definition = {};
+    packed_array_class_definition.class_name = "JsBradgePackedArrayCell";
+    packed_array_class_definition.finalizer = quickjs_variant_cell_finalizer;
+    JS_NewClass(runtime, class_id, &packed_array_class_definition);
+    JSValue packed_array_prototype = JS_NewObject(ctx);
+    JSAtom packed_length_atom = JS_NewAtom(ctx, "length");
+    JS_DefinePropertyGetSet(
+        ctx,
+        packed_array_prototype,
+        packed_length_atom,
+        JS_NewCFunction(ctx, quickjs_variant_cell_length, "get length", 0),
+        JS_UNDEFINED,
+        JS_PROP_CONFIGURABLE);
+    JS_FreeAtom(ctx, packed_length_atom);
+    JS_SetPropertyStr(ctx, packed_array_prototype, "get", JS_NewCFunction(ctx, quickjs_variant_cell_get, "get", 1));
+    JS_SetPropertyStr(ctx, packed_array_prototype, "set", JS_NewCFunction(ctx, quickjs_variant_cell_set, "set", 2));
+    JS_SetPropertyStr(ctx, packed_array_prototype, "push", JS_NewCFunction(ctx, quickjs_variant_cell_push, "push", 1));
+    JS_SetPropertyStr(ctx, packed_array_prototype, "clear", JS_NewCFunction(ctx, quickjs_variant_cell_clear, "clear", 0));
+    JS_SetPropertyStr(ctx, packed_array_prototype, "duplicate", JS_NewCFunction(ctx, quickjs_variant_cell_duplicate, "duplicate", 0));
+    JS_SetPropertyStr(ctx, packed_array_prototype, "snapshot", JS_NewCFunction(ctx, quickjs_variant_cell_snapshot, "snapshot", 0));
+    JS_SetPropertyStr(ctx, packed_array_prototype, "dispose", JS_NewCFunction(ctx, quickjs_variant_cell_dispose, "dispose", 0));
+    JS_SetClassProto(ctx, class_id, packed_array_prototype);
+  }
+
+  JSClassDef dictionary_cell_class_definition = {};
+  dictionary_cell_class_definition.class_name = "JsBradgeVariantDictionaryCell";
+  dictionary_cell_class_definition.finalizer = quickjs_variant_cell_finalizer;
+  JS_NewClass(runtime, g_quickjs_variant_cell_dictionary_class_id, &dictionary_cell_class_definition);
+  JSValue dictionary_cell_prototype = JS_NewObject(ctx);
+  JS_SetPropertyStr(ctx, dictionary_cell_prototype, "get", JS_NewCFunction(ctx, quickjs_variant_cell_get, "get", 1));
+  JS_SetPropertyStr(ctx, dictionary_cell_prototype, "set", JS_NewCFunction(ctx, quickjs_variant_cell_set, "set", 2));
+  JS_SetPropertyStr(ctx, dictionary_cell_prototype, "has", JS_NewCFunction(ctx, quickjs_variant_cell_has, "has", 1));
+  JS_SetPropertyStr(ctx, dictionary_cell_prototype, "erase", JS_NewCFunction(ctx, quickjs_variant_cell_erase, "erase", 1));
+  JS_SetPropertyStr(ctx, dictionary_cell_prototype, "entries", JS_NewCFunction(ctx, quickjs_variant_cell_entries, "entries", 0));
+  JS_SetPropertyStr(ctx, dictionary_cell_prototype, "duplicate", JS_NewCFunction(ctx, quickjs_variant_cell_duplicate, "duplicate", 1));
+  JS_SetPropertyStr(ctx, dictionary_cell_prototype, "snapshot", JS_NewCFunction(ctx, quickjs_variant_cell_snapshot, "snapshot", 0));
+  JS_SetPropertyStr(ctx, dictionary_cell_prototype, "dispose", JS_NewCFunction(ctx, quickjs_variant_cell_dispose, "dispose", 0));
+  JS_SetClassProto(ctx, g_quickjs_variant_cell_dictionary_class_id, dictionary_cell_prototype);
+  g_quickjs_registered_runtimes.push_back(runtime);
+}
+
+struct QuickJsGeneratedClassRegistrationContext {
+  JSContext *ctx = nullptr;
+  JSValue namespace_object;
+};
+
+void register_quickjs_generated_class_constructor(
+    const JsBradgeGeneratedTypedClassInfo &info,
+    void *user_data) {
+  QuickJsGeneratedClassRegistrationContext *context =
+      static_cast<QuickJsGeneratedClassRegistrationContext *>(user_data);
+  if (context == nullptr || context->ctx == nullptr || !info.constructible) {
+    return;
+  }
+
+  JSValue constructor = JS_NewCFunction2(
+      context->ctx,
+      reinterpret_cast<JSCFunction *>(quickjs_typed_construct_godot_object),
+      info.name,
+      0,
+      JS_CFUNC_constructor_magic,
+      int(info.class_id));
+  JS_SetPropertyStr(context->ctx, context->namespace_object, info.name, constructor);
 }
 
 } // namespace
@@ -461,23 +4204,88 @@ void register_typed_godot_bindings(JSContext *ctx, JsBradgeTypedBindingRegistry 
     return;
   }
 
+  reset_quickjs_variant_cell_debug_stats(JS_GetRuntime(ctx));
+  ensure_quickjs_typed_array_intrinsics(ctx);
   ensure_quickjs_typed_class(ctx);
+  remember_quickjs_context_registry(ctx, registry);
 
   JSValue global = JS_GetGlobalObject(ctx);
   JSValue typed_namespace = JS_NewObjectClass(ctx, g_quickjs_typed_godot_object_class_id);
   QuickJsTypedGodotObjectOpaque *namespace_opaque = new QuickJsTypedGodotObjectOpaque;
   namespace_opaque->registry = registry;
   JS_SetOpaque(typed_namespace, namespace_opaque);
+  JS_SetPropertyStr(ctx, typed_namespace, "directNativeObjectInstances", JS_NewBool(ctx, false));
   JS_SetPropertyStr(
       ctx,
       typed_namespace,
       "wrap",
       JS_NewCFunction(ctx, quickjs_wrap_typed_godot_object, "wrap", 2));
+  JS_SetPropertyStr(
+      ctx,
+      typed_namespace,
+      "constructObject",
+      JS_NewCFunction(ctx, quickjs_construct_typed_godot_object, "constructObject", 2));
+  JS_SetPropertyStr(
+      ctx,
+      typed_namespace,
+      "freeObject",
+      JS_NewCFunction(ctx, quickjs_free_typed_godot_object, "freeObject", 1));
+  JS_SetPropertyStr(
+      ctx,
+      typed_namespace,
+      "queueFreeObject",
+      JS_NewCFunction(ctx, quickjs_free_typed_godot_object, "queueFreeObject", 1));
+  JS_SetPropertyStr(
+      ctx,
+      typed_namespace,
+      "callSingletonTypedMethod",
+      JS_NewCFunction(ctx, quickjs_call_singleton_typed_method, "callSingletonTypedMethod", 3));
+  JS_SetPropertyStr(
+      ctx,
+      typed_namespace,
+      "callUtilityFunction",
+      JS_NewCFunction(ctx, quickjs_call_utility_function, "callUtilityFunction", 2));
+  JS_SetPropertyStr(
+      ctx,
+      typed_namespace,
+      "callBuiltinMethod",
+      JS_NewCFunction(ctx, quickjs_call_builtin_typed_method, "callBuiltinMethod", 4));
+  QuickJsGeneratedClassRegistrationContext class_registration;
+  class_registration.ctx = ctx;
+  class_registration.namespace_object = typed_namespace;
+  visit_generated_godot_typed_classes(register_quickjs_generated_class_constructor, &class_registration);
   JS_SetPropertyStr(ctx, global, "__jsbradgeTypedGodot", typed_namespace);
   JS_FreeValue(ctx, global);
 }
 
+void invalidate_variant_cell_wrappers(JSRuntime *runtime, JsBradgeTypedBindingRegistry *registry) {
+  (void)runtime;
+  std::lock_guard<std::mutex> lock(g_quickjs_variant_cell_mutex);
+  for (QuickJsVariantCellOpaque *opaque : g_quickjs_variant_cells) {
+    if (opaque == nullptr || opaque->registry != registry) continue;
+    if (!opaque->disposed && opaque->handle.is_valid()) {
+      registry->variant_cells().release(opaque->handle);
+    }
+    opaque->disposed = true;
+    opaque->registry = nullptr;
+    opaque->release_queue.reset();
+    opaque->variant_type = Variant::NIL;
+  }
+  g_quickjs_variant_cells.erase(
+      std::remove_if(
+          g_quickjs_variant_cells.begin(),
+          g_quickjs_variant_cells.end(),
+          [registry](QuickJsVariantCellOpaque *opaque) {
+            return opaque == nullptr || opaque->registry == nullptr || opaque->registry == registry;
+          }),
+      g_quickjs_variant_cells.end());
+}
+
 void dispose_quickjs_typed_godot_bindings(JSRuntime *runtime, JsBradgeTypedBindingRegistry *registry) {
+  if (registry != nullptr) {
+    invalidate_quickjs_function_callables(registry);
+    invalidate_variant_cell_wrappers(runtime, registry);
+  }
   std::lock_guard<std::mutex> lock(g_quickjs_bootstrap_mutex);
   if (runtime != nullptr) {
     g_quickjs_registered_runtimes.erase(
@@ -485,10 +4293,40 @@ void dispose_quickjs_typed_godot_bindings(JSRuntime *runtime, JsBradgeTypedBindi
         g_quickjs_registered_runtimes.end());
   }
   if (registry != nullptr) {
+    forget_quickjs_registry(registry);
     g_quickjs_bootstrapped_registries.erase(
         std::remove(g_quickjs_bootstrapped_registries.begin(), g_quickjs_bootstrapped_registries.end(), registry),
         g_quickjs_bootstrapped_registries.end());
   }
+}
+
+void dispose_quickjs_typed_array_intrinsics(JSContext *ctx) {
+  if (ctx == nullptr) return;
+  std::lock_guard<std::mutex> lock(g_quickjs_bootstrap_mutex);
+  g_quickjs_typed_array_intrinsic_caches.erase(
+      std::remove_if(
+          g_quickjs_typed_array_intrinsic_caches.begin(),
+          g_quickjs_typed_array_intrinsic_caches.end(),
+          [ctx](QuickJsTypedArrayIntrinsicCache &entry) {
+            if (entry.context != ctx) return false;
+            JS_FreeValue(ctx, entry.length_getter);
+            entry.length_getter = JS_UNDEFINED;
+            entry.context = nullptr;
+            return true;
+          }),
+      g_quickjs_typed_array_intrinsic_caches.end());
+}
+
+Dictionary get_quickjs_variant_cell_debug_stats(JSRuntime *runtime) {
+  Dictionary result;
+  std::lock_guard<std::mutex> lock(g_quickjs_variant_cell_debug_stats_mutex);
+  const QuickJsVariantCellDebugStats &stats = quickjs_variant_cell_debug_stats_locked(runtime);
+  result["resetEpoch"] = int64_t(stats.reset_epoch);
+  result["nativeCellCreateCount"] = int64_t(stats.native_cell_create_count);
+  result["wrapperAllocationCount"] = int64_t(stats.wrapper_allocation_count);
+  result["identityLookupCount"] = int64_t(stats.identity_lookup_count);
+  result["identityComparisonCount"] = int64_t(stats.identity_comparison_count);
+  return result;
 }
 
 } // namespace godot

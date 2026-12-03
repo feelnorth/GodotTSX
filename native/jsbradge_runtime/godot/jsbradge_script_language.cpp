@@ -404,18 +404,29 @@ TypedArray<Dictionary> JsBradgeScriptLanguage::_get_public_functions() const {
 
 Dictionary JsBradgeScriptLanguage::_get_public_constants() const {
   Dictionary constants;
-  constants["JSBRADGE_SCRIPT_LANGUAGE_VERSION"] = "1";
-  constants["JSBRADGE_SCRIPT_LANGUAGE_NAME"] = "JsBradgeTS";
-  constants["JSBRADGE_SCRIPT_LANGUAGE_EXTENSION"] = "ts";
-  constants["JSBRADGE_SCRIPT_LANGUAGE_SUPPORTS_TS"] = true;
-  constants["JSBRADGE_SCRIPT_LANGUAGE_SUPPORTS_JS"] = true;
+  int64_t constant_index = 0;
+  const auto append_constant = [&](const String &name, const Variant &value) {
+    Dictionary entry;
+    entry["name"] = name;
+    entry["value"] = value;
+    constants[constant_index++] = entry;
+  };
+  append_constant("JSBRADGE_SCRIPT_LANGUAGE_VERSION", "1");
+  append_constant("JSBRADGE_SCRIPT_LANGUAGE_NAME", "JsBradgeTS");
+  append_constant("JSBRADGE_SCRIPT_LANGUAGE_EXTENSION", "ts");
+  append_constant("JSBRADGE_SCRIPT_LANGUAGE_SUPPORTS_TS", true);
+  append_constant("JSBRADGE_SCRIPT_LANGUAGE_SUPPORTS_JS", true);
   Array global_keys = global_constants.keys();
   for (int64_t index = 0; index < global_keys.size(); index += 1) {
-    constants[global_keys[index]] = global_constants[global_keys[index]];
+    append_constant(
+        String(global_keys[index]),
+        global_constants[global_keys[index]]);
   }
   Array named_keys = named_global_constants.keys();
   for (int64_t index = 0; index < named_keys.size(); index += 1) {
-    constants[named_keys[index]] = named_global_constants[named_keys[index]];
+    append_constant(
+        String(named_keys[index]),
+        named_global_constants[named_keys[index]]);
   }
   return constants;
 }
@@ -572,13 +583,18 @@ Dictionary JsBradgeScriptLanguage::_get_global_class_name(const String &path) co
   return result;
 }
 
-JsBradgeScriptLanguage *JsBradgeScriptLanguage::get_singleton() {
-  return singleton;
-}
-
 JsBradgeScriptLanguage *JsBradgeScriptLanguage::get_or_create_singleton() {
   if (singleton == nullptr) {
     singleton = memnew(JsBradgeScriptLanguage);
+    singleton->sn_ready = StringName("_ready");
+    singleton->sn_process = StringName("_process");
+    singleton->sn_physics_process = StringName("_physics_process");
+    singleton->sn_exit_tree = StringName("_exit_tree");
+    singleton->sn_input = StringName("_input");
+    singleton->sn_runtime_node_name = StringName("JsBradgeRuntime");
+    singleton->np_runtime_child = NodePath("JsBradgeRuntime");
+    singleton->np_runtime_parent = NodePath("../JsBradgeRuntime");
+    singleton->np_runtime_root = NodePath("/root/Main/JsBradgeRuntime");
     Engine::get_singleton()->register_script_language(singleton);
   }
   return singleton;

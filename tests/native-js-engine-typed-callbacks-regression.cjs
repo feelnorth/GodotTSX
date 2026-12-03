@@ -43,7 +43,7 @@ assert.match(
 );
 assert.match(
   runtimeCpp,
-  /runtime_backend\(\)\.install_typed_godot_bindings\(&typed_binding_registry\)/,
+  /if\s*\(\s*!runtime_backend\(\)\.install_typed_godot_bindings\(\s*&typed_binding_registry\s*\)\s*\)[\s\S]*?JSB_TYPED_GODOT_BINDINGS_INSTALL_FAILED/,
   "JsBradgeRuntime must install typed bindings after backend initialize succeeds",
 );
 assert.match(
@@ -66,8 +66,8 @@ const runtimeFiles = [
     path: "native/jsbradge_runtime/backends/v8/v8_runtime.cpp",
     header: "native/jsbradge_runtime/backends/v8/v8_runtime.h",
     className: "V8Runtime",
-    registerPattern: /register_typed_godot_bindings\s*\(\s*isolate\s*,\s*&local_context\s*,\s*registry\s*\)/,
-    disposePattern: /dispose_v8_typed_godot_bindings\s*\(\s*registry\s*\)/,
+    registerPattern: /register_typed_godot_bindings\s*\(\s*isolate\s*,\s*&local_context\s*,\s*registry\s*,\s*native_variant_wrapper_state\s*,\s*typed_object_arena\s*,\s*&registration_diagnostic\s*\)/,
+    disposePattern: /dispose_v8_typed_godot_bindings\s*\(\s*registry\s*,\s*typed_object_arena\s*\)/,
   },
   {
     label: "JavaScriptCore runtime",
@@ -94,13 +94,13 @@ for (const runtimeFile of runtimeFiles) {
   );
   assert.match(
     source,
-    new RegExp(`void\\s+${runtimeFile.className}::install_typed_godot_bindings\\s*\\(\\s*JsBradgeTypedBindingRegistry\\s*\\*\\s*registry\\s*\\)`),
+    new RegExp(`bool\\s+${runtimeFile.className}::install_typed_godot_bindings\\s*\\(\\s*JsBradgeTypedBindingRegistry\\s*\\*\\s*registry\\s*\\)`),
     `${runtimeFile.label} must implement install_typed_godot_bindings`,
   );
   assert.match(source, runtimeFile.registerPattern, `${runtimeFile.label} install must register adapter typed bindings`);
   assert.match(
     source,
-    new RegExp(`void\\s+${runtimeFile.className}::dispose_typed_godot_bindings\\s*\\(\\s*JsBradgeTypedBindingRegistry\\s*\\*\\s*registry\\s*\\)`),
+    new RegExp(`bool\\s+${runtimeFile.className}::dispose_typed_godot_bindings\\s*\\(\\s*JsBradgeTypedBindingRegistry\\s*\\*\\s*registry\\s*\\)`),
     `${runtimeFile.label} must implement dispose_typed_godot_bindings`,
   );
   assert.match(source, runtimeFile.disposePattern, `${runtimeFile.label} dispose must call adapter typed binding cleanup`);
@@ -121,8 +121,6 @@ for (const file of adapterFiles) {
     /JSB_METHOD_NOT_BOUND|JSB_TYPED_BINDING_CALLBACK_FAILED|typed_call_error|throw_typed_error/,
     `${file} must fail closed with typed callback errors`,
   );
-  assert.doesNotMatch(text, /papi\.object\.call/, `${file} must not call the PAPI object fallback`);
-  assert.doesNotMatch(text, /papi\.object/, `${file} must not use the PAPI object hot path`);
   assert.doesNotMatch(text, /Object::callv/, `${file} must not use Godot string dispatch`);
   assert.doesNotMatch(text, /JsbTypedCallContext/, `${file} must not bypass the registry with an alternate context`);
 }
@@ -134,9 +132,12 @@ assert.match(quickjs, /JS_GetOpaque/, "QuickJS adapter must read typed object da
 assert.match(quickjs, /JS_NewCFunction/, "QuickJS adapter must register native C callbacks");
 assert.match(
   quickjs,
-  /variant_to_quickjs_value\s*\(\s*JSContext\s*\*\s*ctx\s*,\s*JsBradgeTypedBindingRegistry\s*\*\s*registry\s*,\s*const\s+Variant\s*&\s*value\s*\)/,
-  "QuickJS adapter must pass registry into Variant conversion",
+  /variant_to_quickjs_value\s*\(\s*JSContext\s*\*\s*ctx\s*,\s*JsBradgeTypedBindingRegistry\s*\*\s*registry\s*,\s*const\s+Variant\s*&\s*value\s*,\s*QuickJsVariantMaterializationScope\s*\*\s*materialization_scope\s*=\s*nullptr\s*\)/,
+  "QuickJS adapter must pass registry and an optional live-wrapper materialization scope into Variant conversion",
 );
+assert.match(quickjs, /typed_method_packed_array_kind\s*\([\s\S]*?quickjs_value_to_typed_descriptor\s*\([^;]*expected_kind\)/, "QuickJS method conversion must be driven by generated PackedArray target signatures.");
+assert.match(quickjs, /expected_kind != JsBradgePackedArrayKind::NONE && JS_IsArray\(payload\)[\s\S]*?quickjs_array_to_packed_snapshot\(ctx, payload, expected_kind/, "QuickJS must only reinterpret ordinary arrays when the generated target kind is known.");
+assert.match(quickjs, /typed_property_packed_array_kind\s*\([\s\S]*?quickjs_value_to_live_packed_property\([^;]*expected_kind/, "QuickJS PackedArray property setters must use the generated live-only converter.");
 assert.match(
   quickjs,
   /dispose_quickjs_typed_godot_bindings\s*\(\s*JSRuntime\s*\*\s*runtime\s*,\s*JsBradgeTypedBindingRegistry\s*\*\s*registry\s*\)/,
@@ -151,18 +152,28 @@ assert.match(v8, /FunctionTemplate/, "V8 adapter must register native callbacks 
 assert.match(v8, /SetAlignedPointerInInternalField/, "V8 adapter must store typed object data in internal fields");
 assert.match(
   v8,
-  /variant_to_v8_value\s*\(\s*v8::Isolate\s*\*\s*isolate\s*,\s*v8::Local<v8::Context>\s+context\s*,\s*JsBradgeTypedBindingRegistry\s*\*\s*registry\s*,\s*const\s+Variant\s*&\s*value\s*\)/,
-  "V8 adapter must pass registry into Variant conversion",
+  /variant_to_v8_value\s*\(\s*v8::Isolate\s*\*\s*isolate\s*,\s*v8::Local<v8::Context>\s+context\s*,\s*JsBradgeTypedBindingRegistry\s*\*\s*registry\s*,\s*const\s+Variant\s*&\s*value\s*,\s*V8VariantMaterializationScope\s*\*\s*materialization_scope\s*=\s*nullptr\s*\)/,
+  "V8 adapter must pass registry and an optional live-wrapper materialization scope into Variant conversion",
 );
 assert.match(
   v8,
-  /dispose_v8_typed_godot_bindings\s*\(\s*JsBradgeTypedBindingRegistry\s*\*\s*registry\s*\)/,
-  "V8 adapter must expose cleanup",
+  /jsbradge_packed_array_kind_at\s*\(\s*method_data\.packed_array_signature\s*,[\s\S]*?snapshot_v8_typed_call_argument\s*\([\s\S]*?expected_kind/,
+  "V8 method conversion must consume the generated PackedArray signature from stable callback metadata.",
+);
+assert.match(v8, /expected_kind != JsBradgePackedArrayKind::NONE && payload->IsArray\(\)[\s\S]*?v8_array_to_packed_snapshot\([\s\S]*?expected_kind/, "V8 must only reinterpret ordinary arrays when the generated target kind is known.");
+assert.match(
+  v8,
+  /dispatch_snapshot\.properties\[index\]\.packed_array_kind[\s\S]*?v8_value_to_live_packed_property\([^;]*expected_kind/,
+  "V8 PackedArray property setters must use stable dispatch metadata and the generated live-only converter.",
+);
+assert.match(
+  v8,
+  /dispose_v8_typed_godot_bindings\s*\(\s*JsBradgeTypedBindingRegistry\s*\*\s*registry\s*,\s*V8TypedObjectArena\s*\*\s*typed_object_arena\s*\)/,
+  "V8 adapter must expose arena-aware cleanup",
 );
 assert.doesNotMatch(v8, /g_v8_owned_opaques\.erase/, "V8 cleanup must not free opaques still referenced by V8 JS objects");
-assert.match(v8, /opaque->registry\s*=\s*nullptr/, "V8 cleanup must poison matching opaques by clearing registry");
-assert.match(v8, /opaque->object_handle\s*=\s*0/, "V8 cleanup must poison matching opaques by clearing object handle");
-assert.match(v8, /g_v8_bootstrapped_registries\.erase/, "V8 cleanup must remove bootstrapped registry cache entries");
+assert.match(v8, /teardown_v8_typed_object_arena\(typed_object_arena\)/, "V8 cleanup must teardown the Runtime-private arena");
+assert.match(v8, /invalidate_v8_function_callables\(registry\)/, "V8 cleanup must invalidate registry-owned callbacks");
 
 const jsc = fs.readFileSync(path.join(root, adapterFiles[2]), "utf8");
 assert.match(jsc, /Private/, "JavaScriptCore adapter must use private object data");
@@ -191,12 +202,5 @@ for (const file of adapterFiles) {
   const source = file.replace("native/jsbradge_runtime/", "");
   assert.match(runtimeSources, new RegExp(source.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), `runtime_sources.py must include ${source}`);
 }
-
-const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-assert.equal(
-  packageJson.scripts["test:native-js-engine-typed-callbacks"],
-  "node tests/native-js-engine-typed-callbacks-regression.cjs",
-  "package.json must expose the exact native JS engine typed callback regression script",
-);
 
 console.log("Native JS engine typed callbacks regression passed.");

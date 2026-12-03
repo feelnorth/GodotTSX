@@ -1,0 +1,211 @@
+{
+  "schema": "jsbradge-windows-v8-canonical-commercial-contract-v1",
+  "contractVersion": 2,
+  "platform": "windows-x86_64",
+  "stage": "windows-only-before-cross-platform-sync",
+  "runtime": {
+    "jsEngine": "v8",
+    "buildTarget": "template_release",
+    "runtimeVariant": "v8",
+    "lifetimeBackend": "engine-object-host-v1",
+    "testProbes": false,
+    "typedHostMode": "engine-typed-host-required",
+    "fallbackAllowed": false
+  },
+  "comparator": {
+    "name": "GodotJS",
+    "sourceCommit": "b1d8b3f4d4688d216657364ddc53db0813444411",
+    "commonGodotHostRequired": true,
+    "crossVersionSamplesInformationalOnly": true
+  },
+  "sampling": {
+    "commonGodotHostVersion": "4.6.2",
+    "commonGodotHostTarget": "template_release",
+    "commonGodotHostPathOverridesEnabled": true,
+    "processPairs": 5,
+    "warmupRounds": 20,
+    "sampleRounds": 20,
+    "singleFormalProcessPerEngine": true,
+    "rawTimingRequired": true,
+    "requireArtifactProvenance": true
+  },
+  "budgets": {
+    "objectDomainParity": {
+      "geometricMeanMaximum": 1.05,
+      "bootstrapUpperMaximum": 1.1
+    },
+    "structuralAdvantage": {
+      "bootstrapLowerMinimum": 1.2
+    },
+    "containerAdvantage": {
+      "bootstrapLowerMinimum": 1.05
+    },
+    "hotMechanismFamily": {
+      "geometricMeanMaximum": 1.05,
+      "bootstrapUpperMaximum": 1.1
+    },
+    "generalMechanismFamily": {
+      "geometricMeanMaximum": 1.1,
+      "bootstrapUpperMaximum": 1.15
+    },
+    "atomicCatastrophicRegression": {
+      "geometricMeanMaximum": 1.25,
+      "bootstrapUpperMaximum": 1.35
+    },
+    "commercialWorkload": {
+      "geometricMeanMaximum": 1.05,
+      "bootstrapUpperMaximum": 1.1
+    },
+    "frameMixedAbsolute": {
+      "p50NanosecondsMaximum": 1000000,
+      "p95NanosecondsMaximum": 1500000
+    }
+  },
+  "mechanismFamilies": [
+    {
+      "id": "object_lifecycle",
+      "budget": "objectDomainParity",
+      "coreScenarios": [
+        "object_create_free",
+        "object_return_first_materialization",
+        "object_identity_cache_hit",
+        "object_explicit_free",
+        "node_parent_destroy"
+      ]
+    },
+    {
+      "id": "receiver_method_signature",
+      "budget": "hotMechanismFamily",
+      "coreScenarios": [
+        "method_call"
+      ]
+    },
+    {
+      "id": "property_basic_value",
+      "budget": "hotMechanismFamily",
+      "coreScenarios": [
+        "property_get_set",
+        "vector3_write"
+      ]
+    },
+    {
+      "id": "builtin_utility",
+      "budget": "structuralAdvantage",
+      "coreScenarios": [
+        "builtin_vector_method"
+      ]
+    },
+    {
+      "id": "signal_callable",
+      "budget": "generalMechanismFamily",
+      "coreScenarios": [
+        "signal_callback"
+      ]
+    },
+    {
+      "id": "variant_container",
+      "budget": "containerAdvantage",
+      "coreScenarios": [
+        "array_create_push_get_mutate",
+        "dictionary_create_set_get_mutate"
+      ]
+    },
+    {
+      "id": "packed_array",
+      "budget": "structuralAdvantage",
+      "coreScenarios": [
+        "packed_byte_array_create_index_read_write",
+        "packed_int32_array_create_index_read_write",
+        "packed_int64_array_create_index_read_write",
+        "packed_float32_array_create_index_read_write",
+        "packed_float64_array_create_index_read_write",
+        "packed_string_array_create_index_read_write",
+        "packed_vector2_array_create_index_read_write",
+        "packed_vector3_array_create_index_read_write",
+        "packed_vector4_array_create_index_read_write",
+        "packed_color_array_create_index_read_write"
+      ],
+      "codecSubfamilies": {
+        "numeric": [
+          "packed_byte_array_create_index_read_write",
+          "packed_int32_array_create_index_read_write",
+          "packed_int64_array_create_index_read_write",
+          "packed_float32_array_create_index_read_write",
+          "packed_float64_array_create_index_read_write"
+        ],
+        "string": [
+          "packed_string_array_create_index_read_write"
+        ],
+        "vectorColor": [
+          "packed_vector2_array_create_index_read_write",
+          "packed_vector3_array_create_index_read_write",
+          "packed_vector4_array_create_index_read_write",
+          "packed_color_array_create_index_read_write"
+        ]
+      }
+    }
+  ],
+  "commercialWorkloads": [
+    {
+      "id": "frame_mixed",
+      "persistentNativeWrappers": 512,
+      "logicalFrames": 600,
+      "operationsPerFrame": {
+        "methodCalls": 1024,
+        "propertyGetSets": 512,
+        "basicValueAndBuiltinCalls": 256,
+        "signalEmits": 64,
+        "containerMutations": 256,
+        "objectIdentityLookups": 32
+      },
+      "observableChecksumRequired": true
+    },
+    {
+      "id": "scene_churn",
+      "persistentNodes": 256,
+      "cycles": 40,
+      "createdAttachedDetachedDestroyedPerCycle": 512,
+      "signalConnectionsPerCycle": 64,
+      "explicitGcPerCycle": false,
+      "gcBoundary": "excluded-from-timed-workload-no-equivalent-safe-reentrant-hook",
+      "observableChecksumRequired": true
+    },
+    {
+      "id": "data_pipeline",
+      "containerGroups": 256,
+      "rounds": 600,
+      "arrayMutationsPerRound": 256,
+      "dictionaryMutationsPerRound": 256,
+      "typedArrayPropertyRoundTripsPerRound": 128,
+      "packedArrayMutationsPerRound": 128,
+      "packedArrayCodecDistribution": {
+        "byte": 32,
+        "string": 32,
+        "vector3": 32,
+        "color": 32
+      },
+      "observableChecksumRequired": true
+    }
+  ],
+  "longSession": {
+    "processCount": 3,
+    "cycleCount": 60,
+    "minimumDurationMinutes": 30,
+    "persistentNativeWrappers": 2048,
+    "typedApiOperationsPerCycle": 4096,
+    "sceneChurnPerCycle": 256,
+    "reloadEveryCycles": 5,
+    "gcEveryCycle": true,
+    "maximumWorkingSetPeakBytes": 536870912,
+    "maximumPrivateBytesPeakBytes": 402653184,
+    "maximumWorkingSetMedianDeltaBytes": 33554432,
+    "maximumPrivateBytesMedianDeltaBytes": 33554432,
+    "finalActiveRecordCount": 0,
+    "finalIdentityCount": 0,
+    "finalHandleCount": 0,
+    "finalSignalCount": 0,
+    "finalScriptRecordCount": 0,
+    "finalObjectStoreCount": 0,
+    "teardownClosed": true
+  }
+}

@@ -10,10 +10,11 @@ public:
   ~JavaScriptCoreRuntime() override;
 
   bool initialize() override;
-  void install_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) override;
-  void dispose_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) override;
+  bool install_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) override;
+  bool dispose_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) override;
   Dictionary get_backend_descriptor() const override;
   String evaluate(const String &source, const String &filename) override;
+  Dictionary evaluate_checked(const String &source, const String &filename) override;
   Dictionary call_function(const String &function_name, const Dictionary &payload) override;
   Dictionary set_global_json(const String &name, const Dictionary &value) override;
   Dictionary get_last_error() const override;

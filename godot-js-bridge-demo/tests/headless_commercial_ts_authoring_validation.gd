@@ -69,11 +69,48 @@ func _init() -> void:
 	for event in events:
 		if String(event.get("type", "")) == "godot.behaviour.input":
 			var payload: Dictionary = event.get("payload", {})
-			var input_summary: Dictionary = payload.get("input", {})
-			if String(input_summary.get("kind", "")) == "InputEvent":
+			var args: Array = payload.get("args", [])
+			if not args.is_empty() and str(args[0]).contains("InputEvent"):
 				saw_input = true
 	if not saw_input:
 		printerr("commercial_ts_input_missing")
+		quit(1)
+		return
+
+	var dispatch_results: Array = snapshot.get("recentDispatchResults", [])
+	var saw_ts_start := false
+	var saw_ts_update := false
+	var saw_ts_input := false
+	for result in dispatch_results:
+		if result.get("ok", false) != true:
+			printerr("commercial_ts_dispatch_failed:%s" % JSON.stringify(result))
+			quit(1)
+			return
+		var event_type := String(result.get("eventType", ""))
+		var js_result: Dictionary = result.get("jsResult", {})
+		var value: Dictionary = js_result.get("value", {})
+		if value.get("ok", true) == false:
+			printerr("commercial_ts_js_dispatch_failed:%s" % JSON.stringify(value))
+			quit(1)
+			return
+		if value.has("value") and value.get("value") is Dictionary:
+			value = value.get("value")
+		if event_type == "godot.behaviour.start" and String(value.get("event", "")) == "start":
+			saw_ts_start = true
+		if event_type == "godot.behaviour.update" and String(value.get("event", "")) == "update":
+			saw_ts_update = true
+		if event_type == "godot.behaviour.input" and String(value.get("event", "")) == "input":
+			saw_ts_input = true
+	if not saw_ts_start:
+		printerr("commercial_ts_js_start_not_executed")
+		quit(1)
+		return
+	if not saw_ts_update:
+		printerr("commercial_ts_js_update_not_executed")
+		quit(1)
+		return
+	if not saw_ts_input:
+		printerr("commercial_ts_js_input_not_executed")
 		quit(1)
 		return
 

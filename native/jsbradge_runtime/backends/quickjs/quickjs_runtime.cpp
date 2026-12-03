@@ -4,25 +4,20 @@
 
 #include <godot_cpp/classes/json.hpp>
 
-#include <cstring>
-
 namespace godot {
 
 namespace {
 
-JSValue jsbradge_quickjs_bridge_call_json(JSContext *ctx, JSValueConst _this_val, int argc, JSValueConst *argv) {
-  (void)_this_val;
-  QuickJsRuntime *runtime = static_cast<QuickJsRuntime *>(JS_GetContextOpaque(ctx));
-  if (runtime == nullptr || argc < 1) {
-    const char *error_json = "{\"ok\":false,\"errorCode\":\"native_bridge_callback_missing\"}";
-    return JS_ParseJSON(ctx, error_json, strlen(error_json), "<jsbradge-bridge-error>");
-  }
-  const char *request_text = JS_ToCString(ctx, argv[0]);
-  Dictionary result = runtime->dispatch_bridge_call_json(request_text == nullptr ? String("{}") : String(request_text));
-  JS_FreeCString(ctx, request_text);
-  const String result_json = JSON::stringify(result);
-  CharString result_utf8 = result_json.utf8();
-  return JS_ParseJSON(ctx, result_utf8.get_data(), result_utf8.length(), "<jsbradge-bridge-result>");
+bool quickjs_typed_bindings_installed(JSContext *ctx) {
+  if (ctx == nullptr) return false;
+  JSValue global = JS_GetGlobalObject(ctx);
+  JSValue typed_namespace =
+      JS_GetPropertyStr(ctx, global, "__jsbradgeTypedGodot");
+  const bool installed =
+      !JS_IsException(typed_namespace) && JS_IsObject(typed_namespace);
+  JS_FreeValue(ctx, typed_namespace);
+  JS_FreeValue(ctx, global);
+  return installed;
 }
 
 } // namespace
@@ -31,10 +26,6 @@ QuickJsRuntime::QuickJsRuntime() = default;
 
 QuickJsRuntime::~QuickJsRuntime() {
   dispose();
-}
-
-void QuickJsRuntime::set_bridge_dispatcher(NativeJsBridgeDispatcher *dispatcher) {
-  bridge_dispatcher = dispatcher;
 }
 
 bool QuickJsRuntime::initialize() {
@@ -55,26 +46,22 @@ bool QuickJsRuntime::initialize() {
     JS_SetDebugHook(runtime, &QuickJsRuntime::handle_debug_hook, this);
   }
   JS_SetContextOpaque(context, this);
-  JSValue global = JS_GetGlobalObject(context);
-  JS_SetPropertyStr(
-      context,
-      global,
-      "__jsbradgeNativeBridgeCallJson",
-      JS_NewCFunction(context, jsbradge_quickjs_bridge_call_json, "__jsbradgeNativeBridgeCallJson", 1));
-  JS_FreeValue(context, global);
   inject_console_capture();
   return true;
 }
 
-void QuickJsRuntime::install_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
+bool QuickJsRuntime::install_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
   if (context == nullptr || registry == nullptr) {
-    return;
+    return false;
   }
   register_typed_godot_bindings(context, registry);
+  return quickjs_typed_bindings_installed(context);
 }
 
-void QuickJsRuntime::dispose_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
+bool QuickJsRuntime::dispose_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
+  if (registry == nullptr) return false;
   dispose_quickjs_typed_godot_bindings(runtime, registry);
+  return true;
 }
 
 Dictionary QuickJsRuntime::get_backend_descriptor() const {
@@ -84,9 +71,9 @@ Dictionary QuickJsRuntime::get_backend_descriptor() const {
   descriptor["active"] = true;
   descriptor["selectionStatus"] = "selected";
   descriptor["selectionPolicy"] = "no-fallback";
-  descriptor["commercialSelectable"] = true;
+  descriptor["commercialSelectable"] = false;
   descriptor["artifactKind"] = "gdextension-dynamic-library";
-  descriptor["buildGate"] = "test:godot-editor-commercial-runtime";
+  descriptor["buildGate"] = "";
   descriptor["fallbackAllowed"] = false;
   descriptor["fallbackApplied"] = false;
   descriptor["embeddedJsEngineIncluded"] = true;
@@ -95,8 +82,13 @@ Dictionary QuickJsRuntime::get_backend_descriptor() const {
 }
 
 String QuickJsRuntime::evaluate(const String &source, const String &filename) {
+  last_error.clear();
   if (context == nullptr) {
-    return "quickjs_runtime_not_initialized";
+    last_error = make_error(
+        "quickjs_runtime_not_initialized",
+        "QuickJS runtime is not initialized.",
+        filename);
+    return String(last_error["message"]);
   }
   CharString source_utf8 = source.utf8();
   CharString filename_utf8 = filename.utf8();
@@ -108,18 +100,34 @@ String QuickJsRuntime::evaluate(const String &source, const String &filename) {
       JS_EVAL_TYPE_GLOBAL);
   if (JS_IsException(value)) {
     JSValue exception = JS_GetException(context);
-    const char *message = JS_ToCString(context, exception);
-    String result = message == nullptr ? "quickjs_exception" : String(message);
-    JS_FreeCString(context, message);
+    last_error = normalize_exception(exception, filename);
+    const String result = String(last_error.get("message", "quickjs_exception"));
     JS_FreeValue(context, exception);
     JS_FreeValue(context, value);
     return result;
   }
-  drain_pending_jobs();
+  if (!drain_pending_jobs(filename)) {
+    JS_FreeValue(context, value);
+    return String(last_error.get("message", "quickjs_pending_job_failed"));
+  }
   const char *text = JS_ToCString(context, value);
   String result = text == nullptr ? "" : String(text);
   JS_FreeCString(context, text);
   JS_FreeValue(context, value);
+  return result;
+}
+
+Dictionary QuickJsRuntime::evaluate_checked(
+    const String &source,
+    const String &filename) {
+  const String value = evaluate(source, filename);
+  if (!last_error.is_empty()) {
+    return last_error.duplicate(true);
+  }
+  Dictionary result;
+  result["ok"] = true;
+  result["value"] = value;
+  result["filename"] = filename;
   return result;
 }
 
@@ -148,7 +156,13 @@ Dictionary QuickJsRuntime::call_function(const String &function_name, const Dict
 
   JSValue argv[1] = { json };
   JSValue call_result = JS_Call(context, function, global, 1, argv);
-  drain_pending_jobs();
+  if (!drain_pending_jobs(function_name)) {
+    JS_FreeValue(context, json);
+    JS_FreeValue(context, function);
+    JS_FreeValue(context, global);
+    JS_FreeValue(context, call_result);
+    return last_error.duplicate(true);
+  }
   JS_FreeValue(context, json);
   JS_FreeValue(context, function);
   JS_FreeValue(context, global);
@@ -178,26 +192,6 @@ Dictionary QuickJsRuntime::call_function(const String &function_name, const Dict
   return result;
 }
 
-Dictionary QuickJsRuntime::dispatch_bridge_call_json(const String &request_json) {
-  Variant parsed = JSON::parse_string(request_json);
-  if (parsed.get_type() != Variant::DICTIONARY) {
-    return make_error("native_bridge_request_invalid", "Native bridge request must be a JSON object.");
-  }
-  Dictionary request = parsed;
-  const String op = String(request.get("op", ""));
-  Dictionary params;
-  if (request.has("params") && Variant(request["params"]).get_type() == Variant::DICTIONARY) {
-    params = request["params"];
-  }
-  if (op.is_empty()) {
-    return make_error("native_bridge_op_missing", "Native bridge request op is required.");
-  }
-  if (bridge_dispatcher == nullptr) {
-    return make_error("native_bridge_dispatcher_missing", "Native bridge dispatcher is not installed.", op);
-  }
-  return bridge_dispatcher->dispatch_api_call(op, params);
-}
-
 Dictionary QuickJsRuntime::set_global_json(const String &name, const Dictionary &value) {
   if (context == nullptr) {
     return make_error("quickjs_runtime_not_initialized", "QuickJS runtime is not initialized.", name);
@@ -205,11 +199,7 @@ Dictionary QuickJsRuntime::set_global_json(const String &name, const Dictionary 
 
   const String value_json = dictionary_to_json(value);
   const String source = "globalThis[" + JSON::stringify(name) + "] = " + value_json + "; ({ ok: true })";
-  evaluate(source, "jsbradge-set-global-json.js");
-
-  Dictionary result;
-  result["ok"] = true;
-  return result;
+  return evaluate_checked(source, "jsbradge-set-global-json.js");
 }
 
 Dictionary QuickJsRuntime::get_last_error() const {
@@ -432,6 +422,7 @@ Dictionary QuickJsRuntime::get_runtime_stats() const {
   Dictionary stats;
   stats["initialized"] = runtime != nullptr && context != nullptr;
   stats["lastError"] = last_error.duplicate(true);
+  stats["variantCellMaterialization"] = get_quickjs_variant_cell_debug_stats(runtime);
   Dictionary debug_hook;
   debug_hook["enabled"] = debug_hook_enabled;
   debug_hook["eventCount"] = int64_t(debug_hook_event_count);
@@ -493,6 +484,7 @@ Dictionary QuickJsRuntime::get_memory_usage() const {
 
 void QuickJsRuntime::dispose() {
   if (context != nullptr) {
+    dispose_quickjs_typed_array_intrinsics(context);
     JS_FreeContext(context);
     context = nullptr;
   }
@@ -1197,13 +1189,24 @@ Dictionary QuickJsRuntime::json_to_dictionary(const String &value) const {
   return wrapped;
 }
 
-void QuickJsRuntime::drain_pending_jobs() {
+bool QuickJsRuntime::drain_pending_jobs(const String &filename) {
   if (runtime == nullptr) {
-    return;
+    return true;
   }
   JSContext *job_context = nullptr;
-  while (JS_ExecutePendingJob(runtime, &job_context) > 0) {
+  int status = 0;
+  while ((status = JS_ExecutePendingJob(runtime, &job_context)) > 0) {
   }
+  if (status < 0) {
+    JSContext *exception_context = job_context == nullptr ? context : job_context;
+    JSValue exception = JS_GetException(exception_context);
+    last_error = normalize_exception(exception, filename);
+    last_error["errorCode"] = "quickjs_pending_job_failed";
+    last_error["error"] = "quickjs_pending_job_failed";
+    JS_FreeValue(exception_context, exception);
+    return false;
+  }
+  return true;
 }
 
 } // namespace godot

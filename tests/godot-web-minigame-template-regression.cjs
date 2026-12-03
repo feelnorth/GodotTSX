@@ -2,10 +2,13 @@ const assert = require("assert");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const vm = require("vm");
 const {
   inspectPatchedGodotRuntime,
+  isGodotDlinkRuntimeJs,
   listGodotWebMiniGamePatchRegistry,
   patchGodotRuntimeJs,
+  patchGodotRuntimeAllocHotPaths,
   patchGodotMiniGameShaderSource,
   validateGodotWebMiniGameTemplate,
 } = require("../tools/godot-web-minigame-template/godot-web-minigame-template.cjs");
@@ -26,6 +29,7 @@ const runtimeSource = [
   "function __jsbradgeGodotPwaDisabled(){}",
   "function __jsbradgeSanitizeGodotWebGLContextAttributes(){}",
   "function __jsbradgeCreateGodotWebGLContext(){}",
+  "function __jsbradgeIsWebGLArrayLikeResult(){}",
   "function __jsbradgeResolveGodotCanvasTarget(){}",
   "function __jsbradgeInstallGodotEngineCompat(){}",
   "function __jsbradgePreloadGodotMainPack(){}",
@@ -152,6 +156,8 @@ assert.match(diagnosticPatchSource, /godot-webgl-shader-compile-failed/);
 assert.match(diagnosticPatchSource, /godot-webgl-program-link-failed/);
 assert.match(diagnosticPatchSource, /__jsbradgeExtractShaderSourceSnippets/);
 assert.match(diagnosticPatchSource, /__jsbradgePatchGodotMiniGameShaderSource/);
+assert.match(diagnosticPatchSource, /typeof ctx\.destination\.channelCount==="number"/);
+assert.match(diagnosticPatchSource, /GodotAudio\.ctx&&GodotAudio\.ctx\.sampleRate/);
 assert.match(
   diagnosticPatchSource,
   /executable \+ "\.side\.wasm"/,
@@ -160,7 +166,9 @@ assert.match(
 
 const webRuntimePath = path.join(process.cwd(), "godot-js-bridge-demo/build/web/index.js");
 if (fs.existsSync(webRuntimePath)) {
-  const patchedWebRuntime = patchGodotRuntimeJs(fs.readFileSync(webRuntimePath, "utf8"));
+  const rawWebRuntime = fs.readFileSync(webRuntimePath, "utf8");
+  const isDlinkWebRuntime = isGodotDlinkRuntimeJs(rawWebRuntime);
+  const patchedWebRuntime = patchGodotRuntimeJs(rawWebRuntime);
   assert.match(patchedWebRuntime, /;__jsbradgeCollectWebGLCapabilities\(/);
   assert.match(patchedWebRuntime, /__jsbradgeReportShaderCompileStatus\(GLctx,jsbradgeShader,jsbradgeShaderId\)/);
   assert.match(patchedWebRuntime, /__jsbradgeReportProgramLinkStatus\(GLctx,program,jsbradgeProgramId\)/);
@@ -181,6 +189,16 @@ if (fs.existsSync(webRuntimePath)) {
     /__jsbradgeInstantiateWasm\(r, imports, onSuccess, loadPath \+ '\.wasm'\)/,
     "Godot main wasm must instantiate through the mini-game path-aware host hook.",
   );
+  assert.equal(
+    (patchedWebRuntime.match(/function __jsbradgeCanUseEmscriptenInstantiateStreaming\(/g) || []).length,
+    1,
+    "Patched Godot runtime must define the Emscripten streaming probe exactly once, not only reference it.",
+  );
+  assert.match(
+    patchedWebRuntime,
+    /__jsbradgeCanUseEmscriptenInstantiateStreaming\(\)/,
+    "Patched Godot instantiateAsync must call the guarded streaming probe.",
+  );
   assert.doesNotMatch(
     patchedWebRuntime,
     /'instantiateWasm': function \(imports, onSuccess\) \{\s*function done\(result\) \{\s*onSuccess\(result\['instance'\], result\['module'\]\);\s*\}\s*if \(typeof \(WebAssembly\.instantiateStreaming\) !== 'undefined'\)/m,
@@ -192,59 +210,67 @@ if (fs.existsSync(webRuntimePath)) {
   assert.doesNotMatch(patchedWebRuntime, /bindMethod\(source, bridge, "instantiate"\)/);
   assert.match(patchedWebRuntime, /safeRead\(root, "__jsbradgeInstantiateWasm"\)/);
   assert.match(patchedWebRuntime, /instantiateWasm\(jsbradgeResponse, imports, null, jsbradgeWasmUrl\)/);
-  assert.doesNotMatch(patchedWebRuntime, /__jsbradgeInstallGodotWasmEhTags\(wasmImports\);LDSO\.init\(\);loadDylibs\(\);updateMemoryViews\(\)/);
-  assert.match(patchedWebRuntime, /__jsbradgeInstallGodotDlinkAbiAliases\(wasmImports,origExports\);updateGOT\(origExports\)/);
-  assert.doesNotMatch(patchedWebRuntime, /__jsbradgeResolveGodotDlinkImport\(prop,wasmImports\)/);
-  assert.doesNotMatch(patchedWebRuntime, /__jsbradgeIsGodotDlinkTlsInitSymbol/);
-  assert.doesNotMatch(patchedWebRuntime, /godot-dlink-tls-init-noop-installed/);
-  assert.match(patchedWebRuntime, /__jsbradgeResolveGodotDylibName\(libName,dynamicLibraries,LDSO\)/);
-  assert.match(patchedWebRuntime, /godot-dylib-name-resolved/);
-  assert.match(patchedWebRuntime, /__jsbradgeGodotDylibPendingLoads/);
-  assert.match(patchedWebRuntime, /__jsbradgeRememberGodotDylibPendingLoad/);
-  assert.match(patchedWebRuntime, /__jsbradgeGetGodotDylibPendingLoad/);
-  assert.match(patchedWebRuntime, /__jsbradgeForgetGodotDylibPendingLoad/);
-  assert.match(patchedWebRuntime, /godot-dylib-load-coalesced/);
-  assert.match(
-    patchedWebRuntime,
-    /dso&&dso\.exports==="loading"\)/,
-    "Patched runtime must detect the first pending GDExtension side-module load before aborting.",
-  );
-  assert.doesNotMatch(
-    patchedWebRuntime,
-    /dso&&dso\.exports==="loading"&&flags\.loadAsync/,
-    "Patched runtime must also cover Godot's synchronous dlopen path.",
-  );
-  assert.match(patchedWebRuntime, /var jsbradgeLoadDylibsPromise=loadDylibs\(\)/);
-  assert.match(
-    patchedWebRuntime,
-    /return jsbradgeLoadDylibsPromise\.then\(\(\)=>wasmExports\)/,
-    "Patched runtime must await side-module loading before resolving Godot startup.",
-  );
+  if (isDlinkWebRuntime) {
+    assert.doesNotMatch(patchedWebRuntime, /__jsbradgeInstallGodotWasmEhTags\(wasmImports\);LDSO\.init\(\);loadDylibs\(\);updateMemoryViews\(\)/);
+    assert.match(patchedWebRuntime, /__jsbradgeInstallGodotDlinkAbiAliases\(wasmImports,origExports\);updateGOT\(origExports\)/);
+    assert.doesNotMatch(patchedWebRuntime, /__jsbradgeResolveGodotDlinkImport\(prop,wasmImports\)/);
+    assert.doesNotMatch(patchedWebRuntime, /__jsbradgeIsGodotDlinkTlsInitSymbol/);
+    assert.doesNotMatch(patchedWebRuntime, /godot-dlink-tls-init-noop-installed/);
+    assert.match(patchedWebRuntime, /__jsbradgeResolveGodotDylibName\(libName,dynamicLibraries,LDSO\)/);
+    assert.match(patchedWebRuntime, /godot-dylib-name-resolved/);
+    assert.match(patchedWebRuntime, /__jsbradgeGodotDylibPendingLoads/);
+    assert.match(patchedWebRuntime, /__jsbradgeRememberGodotDylibPendingLoad/);
+    assert.match(patchedWebRuntime, /__jsbradgeGetGodotDylibPendingLoad/);
+    assert.match(patchedWebRuntime, /__jsbradgeForgetGodotDylibPendingLoad/);
+    assert.match(patchedWebRuntime, /godot-dylib-load-coalesced/);
+    assert.match(
+      patchedWebRuntime,
+      /dso&&dso\.exports==="loading"\)/,
+      "Patched runtime must detect the first pending GDExtension side-module load before aborting.",
+    );
+    assert.doesNotMatch(
+      patchedWebRuntime,
+      /dso&&dso\.exports==="loading"&&flags\.loadAsync/,
+      "Patched runtime must also cover Godot's synchronous dlopen path.",
+    );
+    assert.match(patchedWebRuntime, /var jsbradgeLoadDylibsPromise=loadDylibs\(\)/);
+    assert.match(
+      patchedWebRuntime,
+      /return jsbradgeLoadDylibsPromise\.then\(\(\)=>wasmExports\)/,
+      "Patched runtime must await side-module loading before resolving Godot startup.",
+    );
+    assert.match(patchedWebRuntime, /new WebAssembly\.Tag\(\{ parameters: \["i32"\], results: \[\] \}\)/);
+    assert.match(patchedWebRuntime, /wasmImports\.__wasm_longjmp = mainExports\.emscripten_longjmp/);
+    assert.match(patchedWebRuntime, /godot-dlink-abi-alias-installed/);
+    assert.match(patchedWebRuntime, /__jsbradgeAliasGodotLoadedDylib\(LDSO,lib\)/);
+    assert.match(patchedWebRuntime, /godot-dylib-name-alias-installed/);
+    assert.match(patchedWebRuntime, /godot-dylib-load-started/);
+    assert.match(patchedWebRuntime, /godot-dylib-load-passed/);
+    assert.match(patchedWebRuntime, /godot-dylib-load-failed/);
+    assert.match(patchedWebRuntime, /godot-dlink-undefined-symbol-failed/);
+    assert.match(patchedWebRuntime, /__jsbradgeIsGodotWasmTableSetTypeError\(err\)/);
+    assert.match(patchedWebRuntime, /__jsbradgeConvertJsFunctionToWasm\(func,sig,bytes\)/);
+    assert.match(patchedWebRuntime, /__jsbradgeResolveGodotWasmFunctionWrapperPath\(sig,bytes\)/);
+    assert.match(patchedWebRuntime, /__jsbradgeGodotWasmFunctionWrappers/);
+    assert.doesNotMatch(patchedWebRuntime, /if\(!\(err instanceof TypeError\)\)\{throw err\}/);
+    assert.doesNotMatch(patchedWebRuntime, /var module=new WebAssembly\.Module\(bytes\);var instance=new WebAssembly\.Instance\(module,\{e:\{f:func\}\}\)/);
+    assert.match(
+      patchedWebRuntime,
+      /__jsbradgeEmitGodotDlinkUndefinedSymbolFailure\(symName,value&&value\.sig,dynamicLibraries&&dynamicLibraries\.length\?dynamicLibraries\.join\(","\):"",jsbradgeError\)/,
+    );
+    assert.match(patchedWebRuntime, /finally\{removeRunDependency\("loadDylibs"\)\}/);
+  } else {
+    assert.match(
+      patchedWebRuntime,
+      /Module\.__jsbradgeStaticWasmExports=wasmExports/,
+      "Static single-WASM runtime must publish Module.__jsbradgeStaticWasmExports in receiveInstance.",
+    );
+  }
   assert.match(patchedWebRuntime, /__jsbradgeInitGodotModule\(module, moduleArg, config, startOptions\)/);
   assert.match(patchedWebRuntime, /module\.initConfig\(runtimeConfig\)/);
   assert.match(patchedWebRuntime, /module\.initFS\(persistentPaths\)/);
   assert.match(patchedWebRuntime, /resolveGodotCanvas\(config, startOptions\)/);
   assert.match(patchedWebRuntime, /gameGlobal\.__jsbradgeGodotCanvas/);
-  assert.match(patchedWebRuntime, /new WebAssembly\.Tag\(\{ parameters: \["i32"\], results: \[\] \}\)/);
-  assert.match(patchedWebRuntime, /wasmImports\.__wasm_longjmp = mainExports\.emscripten_longjmp/);
-  assert.match(patchedWebRuntime, /godot-dlink-abi-alias-installed/);
-  assert.match(patchedWebRuntime, /__jsbradgeAliasGodotLoadedDylib\(LDSO,lib\)/);
-  assert.match(patchedWebRuntime, /godot-dylib-name-alias-installed/);
-  assert.match(patchedWebRuntime, /godot-dylib-load-started/);
-  assert.match(patchedWebRuntime, /godot-dylib-load-passed/);
-  assert.match(patchedWebRuntime, /godot-dylib-load-failed/);
-  assert.match(patchedWebRuntime, /godot-dlink-undefined-symbol-failed/);
-  assert.match(patchedWebRuntime, /__jsbradgeIsGodotWasmTableSetTypeError\(err\)/);
-  assert.match(patchedWebRuntime, /__jsbradgeConvertJsFunctionToWasm\(func,sig,bytes\)/);
-  assert.match(patchedWebRuntime, /__jsbradgeResolveGodotWasmFunctionWrapperPath\(sig,bytes\)/);
-  assert.match(patchedWebRuntime, /__jsbradgeGodotWasmFunctionWrappers/);
-  assert.doesNotMatch(patchedWebRuntime, /if\(!\(err instanceof TypeError\)\)\{throw err\}/);
-  assert.doesNotMatch(patchedWebRuntime, /var module=new WebAssembly\.Module\(bytes\);var instance=new WebAssembly\.Instance\(module,\{e:\{f:func\}\}\)/);
-  assert.match(
-    patchedWebRuntime,
-    /__jsbradgeEmitGodotDlinkUndefinedSymbolFailure\(symName,value&&value\.sig,dynamicLibraries&&dynamicLibraries\.length\?dynamicLibraries\.join\(","\):"",jsbradgeError\)/,
-  );
-  assert.match(patchedWebRuntime, /finally\{removeRunDependency\("loadDylibs"\)\}/);
   assert.match(patchedWebRuntime, /executable \+ "\.side\.wasm"/);
   assert.match(patchedWebRuntime, /root\.Engine = GodotEngineCompat/);
   const patchedWebInspection = inspectPatchedGodotRuntime(patchedWebRuntime);
@@ -255,6 +281,10 @@ if (fs.existsSync(webRuntimePath)) {
     patchedWebRuntime,
     /onloadprogress\(reader, controller\)\.then\(function \(\) \{\s*controller\.close\(\);\s*\}\);/m,
   );
+  assert.match(patchedWebRuntime, /typeof ctx\.destination\.channelCount==="number"/);
+  assert.match(patchedWebRuntime, /GodotAudio\.ctx&&GodotAudio\.ctx\.sampleRate/);
+  assert.match(patchedWebRuntime, /typeof AudioWorkletNode!=="undefined"&&typeof wx==="undefined"&&typeof tt==="undefined"/);
+  assert.match(patchedWebRuntime, /GodotAudio\.ctx\.currentTime-this\._sourceStartTime/);
 }
 
 const sceneShaderSource = [
@@ -398,5 +428,347 @@ assert.throws(
   }),
   /programLinkDiagnosticsPatch/,
 );
+
+const sharedBinaryIo = require("../mini-game-host/shared-sdk/minigame-binary-io.js");
+const adapterSource = fs.readFileSync(
+  path.join(process.cwd(), "wechat-host/wechat-godot-adapter.js"),
+  "utf8",
+);
+const audioSandbox = {
+  require(request) {
+    if (request === "../mini-game-host/shared-sdk/minigame-binary-io.js") {
+      return sharedBinaryIo;
+    }
+    throw new Error(`Unexpected require in audio sandbox: ${request}`);
+  },
+  AudioContext: undefined,
+  webkitAudioContext: undefined,
+  console,
+  setTimeout,
+  clearTimeout,
+  setInterval,
+  clearInterval,
+  Int32Array,
+  Uint8Array,
+  Float32Array,
+  ArrayBuffer,
+  DataView,
+  Map,
+  Set,
+  WeakMap,
+  Promise,
+  Math,
+  Date,
+  Object,
+  JSON,
+  Error,
+  TypeError,
+  wx: {
+    getSystemInfoSync: () => ({ windowWidth: 390, windowHeight: 844, pixelRatio: 2, platform: "android" }),
+    onTouchStart: () => {},
+    onTouchMove: () => {},
+    onTouchEnd: () => {},
+    onTouchCancel: () => {},
+    onShow: () => {},
+    onHide: () => {},
+    createCanvas: () => ({ width: 390, height: 844, getContext: () => null, addEventListener: () => {}, removeEventListener: () => {} }),
+  },
+};
+audioSandbox.globalThis = audioSandbox;
+audioSandbox.window = audioSandbox;
+audioSandbox.self = audioSandbox;
+vm.runInNewContext(adapterSource, audioSandbox, { filename: "wechat-godot-adapter.js" });
+const miniAudioCtx = new audioSandbox.AudioContext();
+assert.strictEqual(miniAudioCtx.destination.channelCount, 2);
+assert.strictEqual(miniAudioCtx.sampleRate, 44100);
+assert.strictEqual(
+  miniAudioCtx.createGain().connect(miniAudioCtx.createGain()).connect(miniAudioCtx.destination),
+  miniAudioCtx.destination,
+);
+assert.strictEqual(miniAudioCtx.createBuffer(2, 16, 44100).getChannelData(0).length, 16);
+assert.strictEqual(typeof miniAudioCtx.createBufferSource().start, "function");
+
+const rawConnections = [];
+let gainSeq = 0;
+let rawStarted = 0;
+const rawWxDest = { id: "raw-dest" };
+const makeRawGain = id => ({
+  id,
+  gain: { value: 1 },
+  connect(target) {
+    rawConnections.push([id, target && target.id]);
+    return undefined;
+  },
+  disconnect() {},
+});
+const rawChannelData = new Float32Array(8);
+const rawWxCtx = {
+  sampleRate: 48000,
+  state: "suspended",
+  currentTime: 1.25,
+  destination: rawWxDest,
+  createGain: () => makeRawGain(`gain-${++gainSeq}`),
+  createBuffer: (ch, len, rate) => ({
+    numberOfChannels: ch,
+    length: len,
+    sampleRate: rate,
+    getChannelData: () => rawChannelData,
+  }),
+  createBufferSource: () => ({
+    id: "raw-src",
+    buffer: null,
+    playbackRate: { value: 1 },
+    connect(target) {
+      rawConnections.push(["raw-src", target && target.id]);
+      return undefined;
+    },
+    start() {
+      rawStarted += 1;
+    },
+    stop() {},
+  }),
+};
+const realAudioSandbox = {
+  require(request) {
+    if (request === "../mini-game-host/shared-sdk/minigame-binary-io.js") {
+      return sharedBinaryIo;
+    }
+    throw new Error(`Unexpected require in realAudioSandbox: ${request}`);
+  },
+  AudioContext: undefined,
+  webkitAudioContext: undefined,
+  console,
+  setTimeout,
+  clearTimeout,
+  setInterval,
+  clearInterval,
+  Int32Array,
+  Uint8Array,
+  Float32Array,
+  ArrayBuffer,
+  DataView,
+  Map,
+  Set,
+  WeakMap,
+  Promise,
+  Math,
+  Date,
+  Object,
+  JSON,
+  Error,
+  TypeError,
+  Proxy,
+  wx: {
+    getSystemInfoSync: () => ({ windowWidth: 390, windowHeight: 844, pixelRatio: 2, platform: "android" }),
+    onTouchStart: () => {},
+    onTouchMove: () => {},
+    onTouchEnd: () => {},
+    onTouchCancel: () => {},
+    onShow: () => {},
+    onHide: () => {},
+    createCanvas: () => ({ width: 390, height: 844, getContext: () => null, addEventListener: () => {}, removeEventListener: () => {} }),
+    createWebAudioContext: () => rawWxCtx,
+  },
+};
+realAudioSandbox.globalThis = realAudioSandbox;
+realAudioSandbox.window = realAudioSandbox;
+realAudioSandbox.self = realAudioSandbox;
+vm.runInNewContext(adapterSource, realAudioSandbox, { filename: "wechat-godot-adapter.js" });
+const wxAudioCtx = new realAudioSandbox.AudioContext();
+assert.strictEqual(wxAudioCtx.sampleRate, 48000);
+assert.strictEqual(wxAudioCtx.destination.channelCount, 2);
+const gainA = wxAudioCtx.createGain();
+const gainB = wxAudioCtx.createGain();
+assert.strictEqual(gainA.connect(gainB).connect(wxAudioCtx.destination), wxAudioCtx.destination);
+assert.deepStrictEqual(rawConnections, [["gain-1", "gain-2"], ["gain-2", "raw-dest"]]);
+const wxBuf = wxAudioCtx.createBuffer(2, 8, 48000);
+wxBuf.copyToChannel(new Float32Array([0.5, -0.25]), 0, 1);
+assert.strictEqual(rawChannelData[1], 0.5);
+assert.strictEqual(rawChannelData[2], -0.25);
+const wxSrc = wxAudioCtx.createBufferSource();
+wxSrc.buffer = wxBuf;
+wxSrc.start(0, 0);
+assert.strictEqual(rawStarted, 1);
+
+assert.ok(
+  registry.some(entry => entry.fn === "patchGodotRuntimeAllocHotPaths" && entry.category === "godot-template-candidate"),
+);
+const allocHotPathStub = [
+  'function checkWasiClock(c){return c>=0&&c<=3}',
+  'function bigintToI53Checked(v){return Number(v)}',
+  'var nowIsMonotonic=1;function _emscripten_get_now(){return 1234.567}function _emscripten_date_now(){return 1000}',
+  'var HEAPU8=new Uint8Array(4096);var HEAPU32=new Uint32Array(HEAPU8.buffer);var HEAP64=new BigInt64Array(HEAPU8.buffer);',
+  'function _clock_time_get(clk_id,ignored_precision,ptime){ignored_precision=bigintToI53Checked(ignored_precision);if(!checkWasiClock(clk_id)){return 28}var now;if(clk_id===0){now=_emscripten_date_now()}else if(nowIsMonotonic){now=_emscripten_get_now()}else{return 52}var nsec=Math.round(now*1e3*1e3);HEAP64[ptime>>3]=BigInt(nsec);return 0}',
+  'var IDHandler={_last_id:0,_references:{},get:function(p_id){return IDHandler._references[p_id]},add:function(p_data){const id=++IDHandler._last_id;IDHandler._references[id]=p_data;return id},remove:function(p_id){delete IDHandler._references[p_id]}};',
+  'var GodotRuntime={error:function(){},parseString:function(p){globalThis.__parsedStrings.push(p);var s="";for(var i=p;HEAPU8[i];i++)s+=String.fromCharCode(HEAPU8[i]);return s},get_func:function(f){return globalThis.__fnTable[f]},getHeapValue:function(p){return HEAPU32[p>>>2]},setHeapValue:function(p,v,t){HEAPU32[p>>>2]=v|0}};',
+  'var GodotJSWrapper={proxies:new Map(),cb_ret:null,MyProxy:function(val){const id=IDHandler.add(this);GodotJSWrapper.proxies.set(val,id);let refs=1;this.ref=function(){refs++};this.unref=function(){refs--;if(refs===0){IDHandler.remove(id);GodotJSWrapper.proxies.delete(val)}};this.get_val=function(){return val};this.get_id=function(){return id}},get_proxied:function(val){const id=GodotJSWrapper.proxies.get(val);if(id===undefined){const proxy=new GodotJSWrapper.MyProxy(val);return proxy.get_id()}IDHandler.get(id).ref();return id},get_proxied_value:function(id){const proxy=IDHandler.get(id);if(proxy===undefined){return undefined}return proxy.get_val()},variant2js:function(type,val){return type===4?GodotRuntime.parseString(GodotRuntime.getHeapValue(val,"*")):null},js2variant:function(p_val,p_exchange){if(p_val===undefined||p_val===null)return 0;const id=GodotJSWrapper.get_proxied(p_val);GodotRuntime.setHeapValue(p_exchange,id,"i64");return 24},isBuffer:function(obj){return obj instanceof ArrayBuffer||ArrayBuffer.isView(obj)}};',
+  'function _godot_js_wrapper_interface_get(p_name){const name=GodotRuntime.parseString(p_name);if(typeof window[name]!=="undefined"){return GodotJSWrapper.get_proxied(window[name])}return 0}',
+  'function _godot_js_wrapper_object_call(p_id,p_method,p_args,p_argc,p_convert_callback,p_exchange,p_lock,p_free_lock_callback){const obj=GodotJSWrapper.get_proxied_value(p_id);if(obj===undefined){return-1}const method=GodotRuntime.parseString(p_method);const convert=GodotRuntime.get_func(p_convert_callback);const freeLock=GodotRuntime.get_func(p_free_lock_callback);const args=new Array(p_argc);for(let i=0;i<p_argc;i++){const type=convert(p_args,i,p_exchange,p_lock);const lock=GodotRuntime.getHeapValue(p_lock,"*");args[i]=GodotJSWrapper.variant2js(type,p_exchange);if(lock){freeLock(p_lock,type)}}try{const res=obj[method](...args);return GodotJSWrapper.js2variant(res,p_exchange)}catch(e){GodotRuntime.error(e);return-1}}',
+  'function _godot_js_wrapper_object_get(p_id,p_exchange,p_prop){const obj=GodotJSWrapper.get_proxied_value(p_id);if(obj===undefined){return 0}if(p_prop){const prop=GodotRuntime.parseString(p_prop);try{return GodotJSWrapper.js2variant(obj[prop],p_exchange)}catch(e){return 0}}return 0}',
+  'function writeCstr(ptr,str){for(var i=0;i<str.length;i++)HEAPU8[ptr+i]=str.charCodeAt(i);HEAPU8[ptr+str.length]=0}',
+].join("\n");
+const patchedHotSource = patchGodotRuntimeAllocHotPaths(allocHotPathStub);
+assert.match(patchedHotSource, /__jsbradgeRuntimeAllocHotPathsPatched/);
+assert.doesNotMatch(patchedHotSource, /BigInt\(nsec\)/);
+assert.ok(patchedHotSource.includes("_references:new Map()"));
+assert.ok(patchedHotSource.includes("GodotJSWrapper.MyProxy.prototype="));
+const hotSandbox = {
+  Uint8Array,
+  Uint32Array,
+  BigInt64Array,
+  Map,
+  Set,
+  WeakMap,
+  Math,
+  Array,
+  ArrayBuffer,
+  String,
+  Boolean,
+  Number,
+  Proxy,
+  Promise,
+  console,
+  __parsedStrings: [],
+  __receivedEvents: [],
+  __fastUpdates: 0,
+  __freedLocks: 0,
+  __canSkipPhysics: true,
+  __jsbradgeCanSkipPhysicsUpdate: () => hotSandbox.__canSkipPhysics,
+  __jsbradgeFastUpdateMeta: {
+    handleBytes: Uint8Array.from('"handle":"h-1"', c => c.charCodeAt(0)),
+    dispatch: () => {
+      hotSandbox.__fastUpdates += 1;
+      return true;
+    },
+  },
+  __jsbradgeReceiveGodotEvent: ev => {
+    hotSandbox.__receivedEvents.push(ev);
+  },
+  __fnTable: {
+    1: (pArgs, idx, pExchange, pLock) => {
+      hotSandbox.HEAPU32[pLock >>> 2] = 77;
+      return 4;
+    },
+    2: () => {
+      hotSandbox.__freedLocks += 1;
+    },
+  },
+};
+hotSandbox.window = hotSandbox;
+hotSandbox.globalThis = hotSandbox;
+hotSandbox.self = hotSandbox;
+vm.runInNewContext(
+  patchedHotSource,
+  hotSandbox,
+  { filename: "alloc-hot-path-stub.js" },
+);
+assert.strictEqual(hotSandbox._clock_time_get(1, 0, 16), 0);
+const expectedNs = Math.round(1234.567 * 1e6);
+assert.strictEqual(hotSandbox.HEAPU32[4], expectedNs >>> 0);
+assert.strictEqual(hotSandbox.HEAPU32[5], Math.floor(expectedNs / 4294967296) >>> 0);
+assert.ok(hotSandbox.IDHandler._references instanceof Map);
+hotSandbox.writeCstr(64, "window");
+const winId = hotSandbox._godot_js_wrapper_interface_get(64);
+assert.ok(winId > 0);
+assert.strictEqual(hotSandbox.__parsedStrings.length, 0, "window lookup must skip UTF8 string decoding");
+assert.strictEqual(hotSandbox.IDHandler.get(winId)._refs, 2, "window proxy must stay pinned across ref/unref");
+hotSandbox.IDHandler.get(winId).unref();
+assert.strictEqual(hotSandbox.IDHandler.get(winId)._refs, 1);
+
+hotSandbox.writeCstr(128, "__jsbradgeReceiveGodotEvent");
+assert.strictEqual(hotSandbox._godot_js_wrapper_object_get(winId, 512, 128), 24);
+assert.strictEqual(hotSandbox.__parsedStrings.length, 0, "__jsbradgeReceiveGodotEvent get must skip UTF8 string decoding");
+const recvProxyId = hotSandbox.HEAPU32[512 >>> 2];
+assert.ok(recvProxyId > 0);
+assert.strictEqual(hotSandbox.IDHandler.get(recvProxyId)._refs, 2, "__jsbradgeReceiveGodotEvent proxy must stay pinned across ref/unref");
+hotSandbox.writeCstr(256, '{"type":"godot.behaviour.physics_update","payload":{"handle":"h-1"}}');
+hotSandbox.HEAPU32[512 >>> 2] = 256;
+assert.strictEqual(hotSandbox._godot_js_wrapper_object_call(winId, 128, 0, 1, 1, 512, 520, 2), 0);
+assert.strictEqual(hotSandbox.__parsedStrings.length, 0);
+assert.strictEqual(hotSandbox.__receivedEvents.length, 0);
+assert.strictEqual(hotSandbox.__freedLocks, 1);
+
+hotSandbox.writeCstr(256, '{"type":"godot.behaviour.update","payload":{"handle":"h-1"}}');
+assert.strictEqual(hotSandbox._godot_js_wrapper_object_call(winId, 128, 0, 1, 1, 512, 520, 2), 0);
+assert.strictEqual(hotSandbox.__parsedStrings.length, 0);
+assert.strictEqual(hotSandbox.__fastUpdates, 1);
+assert.strictEqual(hotSandbox.__freedLocks, 2);
+
+hotSandbox.writeCstr(256, '{"type":"godot.behaviour.start","payload":{"handle":"h-1"}}');
+assert.strictEqual(hotSandbox._godot_js_wrapper_object_call(winId, 128, 0, 1, 1, 512, 520, 2), 0);
+assert.strictEqual(hotSandbox.__receivedEvents.length, 1);
+assert.strictEqual(hotSandbox.__freedLocks, 3);
+
+const {
+  WASM_OPT_MINIGAME_COMPAT_FEATURE_FLAGS,
+  assertWasmMiniGameFeatureCompat,
+  ensureWebEmscriptenClockPatch,
+} = require("../tools/godot-web-minigame-template/build-web-minigame-engine-template.cjs");
+assert.ok(Array.isArray(WASM_OPT_MINIGAME_COMPAT_FEATURE_FLAGS) && WASM_OPT_MINIGAME_COMPAT_FEATURE_FLAGS.includes("--mvp-features"));
+assert.strictEqual(WASM_OPT_MINIGAME_COMPAT_FEATURE_FLAGS.includes("--all-features"), false);
+const builderScriptSource = fs.readFileSync(
+  path.join(process.cwd(), "tools/godot-web-minigame-template/build-web-minigame-engine-template.cjs"),
+  "utf8",
+);
+assert.strictEqual(
+  builderScriptSource.includes('"--all-features"'),
+  false,
+  "Web 导出模板构建器禁止向 wasm-opt 传入 --all-features。",
+);
+// 合法 MVP Wasm 模块：Type[0] = () -> i32
+const validMinimalWasm = Buffer.from([
+  0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
+  0x01, 0x05, 0x01, 0x60, 0x00, 0x01, 0x7f,
+]);
+assert.strictEqual(assertWasmMiniGameFeatureCompat(validMinimalWasm, "valid-minimal").typeCount, 1);
+// 含 0x64 (ref $typeidx / 旧 V8 stringref) 的 Wasm 模块必须被拒绝
+const gcRefWasm = Buffer.from([
+  0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
+  0x01, 0x06, 0x01, 0x60, 0x01, 0x64, 0x00, 0x00,
+]);
+assert.throws(
+  () => assertWasmMiniGameFeatureCompat(gcRefWasm, "gc-ref-wasm"),
+  /stringref|0x64/,
+);
+const fakeGodotSrcDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-clock-patch-"));
+try {
+  const osUnixDir = path.join(fakeGodotSrcDir, "drivers", "unix");
+  fs.mkdirSync(osUnixDir, { recursive: true });
+  const osUnixFixture = path.join(osUnixDir, "os_unix.cpp");
+  fs.writeFileSync(osUnixFixture, [
+    "/// Clock Setup function (used by get_ticks_usec)",
+    "static uint64_t _clock_start = 0;",
+    "#if defined(__APPLE__)",
+    "static double _clock_scale = 0;",
+    "static void _setup_clock() {",
+    "\t_clock_scale = 1.0;",
+    "\t_clock_start = mach_absolute_time() * _clock_scale;",
+    "}",
+    "#else",
+    "#if defined(CLOCK_MONOTONIC_RAW) && !defined(WEB_ENABLED)",
+    "#define GODOT_CLOCK CLOCK_MONOTONIC_RAW",
+    "#endif",
+    "#endif",
+    "uint64_t OS_Unix::get_ticks_usec() const {",
+    "#if defined(__APPLE__)",
+    "\tuint64_t longtime = mach_absolute_time() * _clock_scale;",
+    "#else",
+    "\t// Unchecked return. Static analyzers might complain.",
+    "\tstruct timespec tv_now = { 0, 0 };",
+    "#endif",
+    "\treturn longtime - _clock_start;",
+    "}",
+    "",
+  ].join("\n"), "utf8");
+  assert.strictEqual(ensureWebEmscriptenClockPatch(fakeGodotSrcDir), true);
+  const patchedOsUnix = fs.readFileSync(osUnixFixture, "utf8");
+  assert.match(patchedOsUnix, /JSBRADGE_WEB_EMSCRIPTEN_CLOCK_PATCH/);
+  assert.match(patchedOsUnix, /#include <emscripten\/emscripten\.h>/);
+  assert.match(patchedOsUnix, /_web_clock_start_ms = emscripten_get_now\(\)/);
+  assert.match(patchedOsUnix, /uint64_t longtime = _clock_start \+ \(elapsed_ms > 0\.0 \?/);
+  assert.strictEqual(ensureWebEmscriptenClockPatch(fakeGodotSrcDir), false, "clock patch must be idempotent");
+} finally {
+  fs.rmSync(fakeGodotSrcDir, { recursive: true, force: true });
+}
 
 console.log("Godot Web mini-game template regression passed.");

@@ -1,0 +1,51 @@
+#!/usr/bin/env python
+import os
+
+Import("env")
+Import("env_modules")
+
+runtime_lib = env.get("JSBRADGE_STATIC_RUNTIME_LIB") or os.environ.get("JSBRADGE_STATIC_RUNTIME_LIB", "")
+godot_cpp_lib = env.get("JSBRADGE_STATIC_GODOT_CPP_LIB") or os.environ.get("JSBRADGE_STATIC_GODOT_CPP_LIB", "")
+if not runtime_lib or not os.path.isfile(runtime_lib):
+    raise RuntimeError(f"Missing JSBRADGE_STATIC_RUNTIME_LIB archive: {runtime_lib!r}")
+if not godot_cpp_lib or not os.path.isfile(godot_cpp_lib):
+    raise RuntimeError(f"Missing JSBRADGE_STATIC_GODOT_CPP_LIB archive: {godot_cpp_lib!r}")
+
+env_module = env_modules.Clone()
+env_module.add_source_files(env.modules_sources, "register_types.cpp")
+
+env.Append(LIBS=[env.File(runtime_lib), env.File(godot_cpp_lib)])
+env["EXPORTED_FUNCTIONS"] += [
+    "_jsbradge_typed_abi_version",
+    "_jsbradge_typed_abi_capabilities",
+    "_jsbradge_typed_abi_runtime_id",
+    "_jsbradge_typed_abi_alloc",
+    "_jsbradge_typed_abi_free",
+    "_jsbradge_typed_abi_dispatch_v2",
+    "_jsbradge_typed_abi_resume_v2",
+    "_jsbradge_typed_abi_discard_v2",
+    "_jsbradge_typed_container_batch_read",
+    "_jsbradge_typed_container_batch_write",
+    "_jsbradge_web_fast_call_0",
+    "_jsbradge_web_fast_call_obj1",
+    "_jsbradge_web_fast_call_vec3",
+    "_jsbradge_web_fast_get_prop",
+    "_jsbradge_web_fast_set_bool",
+    "_jsbradge_web_fast_set_number",
+    "_jsbradge_web_fast_set_vec3",
+    "_jsbradge_web_fast_singleton_int1",
+    "_jsbradge_web_fast_free_object",
+    "_jsbradge_web_fast_call_bool1",
+    "_jsbradge_web_fast_call_num1",
+    "_jsbradge_web_fast_call_str1",
+    "_jsbradge_web_fast_call_vec2",
+    "_jsbradge_web_fast_call_num2",
+    "_jsbradge_web_fast_call_vec3_2",
+    "_jsbradge_web_fast_set_str",
+    "_jsbradge_web_fast_set_vec2",
+    "_jsbradge_web_fast_set_vec4",
+    "_jsbradge_web_fast_set_obj",
+    "_jsbradge_web_fast_construct",
+    "_jsbradge_web_fast_singleton_0",
+    "_jsbradge_web_fast_singleton_str1",
+]

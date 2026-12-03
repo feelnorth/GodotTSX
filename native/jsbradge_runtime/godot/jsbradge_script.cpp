@@ -94,12 +94,18 @@ String JsBradgeScript::_get_source_code() const { return source_code; }
 void JsBradgeScript::_set_source_code(const String &code) {
   source_code = code;
   metadata = parse_jsbradge_script_metadata(source_code);
+  has_cached_runtime_node_path = false;
+  confirmed_canonical_runtime_id = 0;
   collect_source_member_lines();
+  refresh_cached_commercial_diagnostic();
 }
 
 Error JsBradgeScript::_reload(bool) {
   metadata = parse_jsbradge_script_metadata(source_code);
+  has_cached_runtime_node_path = false;
+  confirmed_canonical_runtime_id = 0;
   collect_source_member_lines();
+  refresh_cached_commercial_diagnostic();
   return metadata.error.is_empty() ? OK : ERR_PARSE_ERROR;
 }
 
@@ -112,14 +118,52 @@ ScriptLanguage *JsBradgeScript::_get_language() const {
 }
 
 bool JsBradgeScript::_has_method(const StringName &method) const {
+  if (const JsBradgeScriptLanguage *lang = JsBradgeScriptLanguage::get_singleton()) {
+    const uint64_t m_ptr = *reinterpret_cast<const uint64_t *>(method._native_ptr());
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+    if (m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_process._native_ptr())) {
+      return metadata.has_process_hook;
+    }
+    if (m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_physics_process._native_ptr())) {
+      return metadata.has_physics_process_hook;
+    }
+    if (m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_input._native_ptr())) {
+      return metadata.has_input_hook;
+    }
+    return m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_ready._native_ptr()) ||
+        m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_exit_tree._native_ptr());
+#else
+    return m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_ready._native_ptr()) ||
+        m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_process._native_ptr()) ||
+        m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_physics_process._native_ptr()) ||
+        m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_exit_tree._native_ptr());
+#endif
+  }
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  if (method == StringName("_process")) {
+    return metadata.has_process_hook;
+  }
+  if (method == StringName("_physics_process")) {
+    return metadata.has_physics_process_hook;
+  }
+  if (method == StringName("_input")) {
+    return metadata.has_input_hook;
+  }
+  return method == StringName("_ready") || method == StringName("_exit_tree");
+#else
   return method == StringName("_ready") || method == StringName("_process") ||
       method == StringName("_physics_process") || method == StringName("_exit_tree");
+#endif
 }
 
 bool JsBradgeScript::_has_static_method(const StringName &) const { return false; }
 
 Variant JsBradgeScript::_get_script_method_argument_count(const StringName &method) const {
-  if (method == StringName("_process") || method == StringName("_physics_process")) {
+  if (const JsBradgeScriptLanguage *lang = JsBradgeScriptLanguage::get_singleton()) {
+    if (method == lang->sn_process || method == lang->sn_physics_process) {
+      return 1;
+    }
+  } else if (method == StringName("_process") || method == StringName("_physics_process")) {
     return 1;
   }
   if (_has_method(method)) {
@@ -200,7 +244,10 @@ bool JsBradgeScript::_is_placeholder_fallback_enabled() const { return false; }
 
 Variant JsBradgeScript::_get_rpc_config() const { return Variant(); }
 
-void JsBradgeScript::set_source_path(const String &path) { source_path = path; }
+void JsBradgeScript::set_source_path(const String &path) {
+  source_path = path;
+  refresh_cached_commercial_diagnostic();
+}
 
 String JsBradgeScript::get_source_path() const { return source_path; }
 
@@ -249,6 +296,35 @@ void JsBradgeScript::collect_source_member_lines() {
     }
     if (line_contains_ts_method(line, "dispose")) {
       source_member_lines[StringName("dispose")] = editor_line;
+    }
+  }
+}
+
+void JsBradgeScript::refresh_cached_commercial_diagnostic() {
+  cached_commercial_diagnostic.clear();
+  cached_commercial_diagnostic["className"] = metadata.class_name;
+  cached_commercial_diagnostic["sourcePath"] = source_path;
+  cached_commercial_diagnostic["manifestPath"] = metadata.bundle_manifest_path;
+  cached_commercial_diagnostic["owner"] = metadata.owner;
+
+  ascii_handle_prefix.clear();
+  const int64_t cname_len = metadata.class_name.length();
+  if (cname_len > 0 && cname_len <= 96) {
+    const char32_t *src = metadata.class_name.ptr();
+    std::string prefix;
+    prefix.resize(static_cast<size_t>(cname_len + 1));
+    bool all_ascii = true;
+    for (int64_t i = 0; i < cname_len; ++i) {
+      const char32_t c = src[i];
+      if (c == 0 || c >= 0x80) {
+        all_ascii = false;
+        break;
+      }
+      prefix[static_cast<size_t>(i)] = static_cast<char>(c);
+    }
+    if (all_ascii) {
+      prefix[static_cast<size_t>(cname_len)] = '_';
+      ascii_handle_prefix = std::move(prefix);
     }
   }
 }

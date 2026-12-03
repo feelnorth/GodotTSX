@@ -1,17 +1,18 @@
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
+const { loadMiniGameProjectConfig } = require("../minigame-project-config/minigame-project-config.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
-const defaultPackageDir = path.join(root, "godot-js-bridge-demo", "build", "wechatgame");
-const defaultManifestPath = path.join(defaultPackageDir, "jsbradge.package.json");
 const publishManifestName = "jsbradge.remote-assets.json";
 
 function main() {
-  const packageManifestPath = resolvePackageManifestPath();
+  const projectConfig = loadMiniGameProjectConfig({ frameworkRoot: root, platform: "wechat" });
+  const packageManifestPath = resolvePackageManifestPath(projectConfig);
   const packageManifest = readJson(packageManifestPath);
+  assertPackageProjectIdentity(packageManifest, projectConfig);
   const outputDir = resolveRequiredOutputDir();
-  const sourceRoot = resolveSourceRoot(packageManifest);
+  const sourceRoot = resolveSourceRoot(projectConfig);
   const remoteAssetBaseUrl = resolveRemoteAssetBaseUrl(packageManifest);
   const remoteAssets = resolveRemoteAssets(packageManifest);
 
@@ -35,7 +36,7 @@ function main() {
         }
       : null,
     sourcePackageManifest: path.relative(root, packageManifestPath).replace(/\\/g, "/"),
-    sourceRoot: path.relative(root, sourceRoot).replace(/\\/g, "/"),
+    sourceRoot: projectConfig.webBuildLabel,
     outputDir,
     remoteAssetBaseUrl,
     assets: publishedAssets,
@@ -49,26 +50,47 @@ function main() {
   console.log(`远程资源 manifest：${publishManifestPath}`);
 }
 
-function resolvePackageManifestPath(env = process.env) {
+function resolvePackageManifestPath(projectConfig, env = process.env) {
   const value = (env.WECHAT_MINIGAME_PACKAGE_MANIFEST || "").trim();
-  const manifestPath = value ? path.resolve(value) : defaultManifestPath;
-  assertFile(manifestPath, `Missing WeChat mini-game package manifest: ${manifestPath}`);
+  const manifestPath = value ? path.resolve(value) : path.join(projectConfig.outputDir, "jsbradge.package.json");
+  assertFile(manifestPath, `缺少微信小游戏包清单：${manifestPath}`);
   return manifestPath;
 }
 
 function resolveRequiredOutputDir(env = process.env) {
   const value = (env.WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR || "").trim();
   if (!value) {
-    throw new Error("WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR is required.");
+    throw new Error("缺少必填环境变量 WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR。");
   }
   return path.resolve(value);
 }
 
-function resolveSourceRoot(packageManifest) {
-  const source = String(packageManifest.source || "godot-js-bridge-demo/build/web");
-  const sourceRoot = path.resolve(root, source);
-  assertDirectory(sourceRoot, `Missing Godot Web export source directory: ${sourceRoot}`);
+function resolveSourceRoot(projectConfig) {
+  const sourceRoot = projectConfig.webBuildDir;
+  assertDirectory(sourceRoot, `缺少当前项目的 Godot Web 导出目录：${sourceRoot}`);
   return sourceRoot;
+}
+
+function assertPackageProjectIdentity(packageManifest, projectConfig) {
+  const project = packageManifest && packageManifest.project;
+  if (!project || typeof project !== "object" || Array.isArray(project)) {
+    throw new Error("微信小游戏包清单缺少 project 身份信息，拒绝发布远程资源。");
+  }
+  if (project.id !== projectConfig.projectId) {
+    throw new Error(
+      `微信小游戏包项目 ID 不匹配：清单为 ${project.id || "未提供"}，当前配置为 ${projectConfig.projectId}。拒绝发布。`,
+    );
+  }
+  if (project.configSha256 !== projectConfig.projectConfigSha256) {
+    throw new Error(
+      `微信小游戏包配置 SHA-256 不匹配：清单为 ${project.configSha256 || "未提供"}，当前配置为 ${projectConfig.projectConfigSha256}。拒绝发布。`,
+    );
+  }
+  if (project.mainScene !== projectConfig.mainScene) {
+    throw new Error(
+      `微信小游戏包主场景不匹配：清单为 ${project.mainScene || "未提供"}，当前配置为 ${projectConfig.mainScene}。拒绝发布。`,
+    );
+  }
 }
 
 function resolveRemoteAssetBaseUrl(packageManifest) {
@@ -79,7 +101,7 @@ function resolveRemoteAssetBaseUrl(packageManifest) {
   ).replace(/\/+$/, "");
   if (!remoteAssetBaseUrl) {
     throw new Error(
-      "The WeChat mini-game package has no remote asset base URL. Run package:wechat-minigame with WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL first.",
+      "微信小游戏包缺少远程资源基础 URL。请先设置 WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL 并重新打包。",
     );
   }
   return remoteAssetBaseUrl;
@@ -89,7 +111,7 @@ function resolveRemoteAssets(packageManifest) {
   const assets = Array.isArray(packageManifest.assets) ? packageManifest.assets : [];
   const remoteAssets = assets.filter(asset => asset && asset.packaging === "remote");
   if (remoteAssets.length === 0) {
-    throw new Error("The WeChat mini-game package manifest does not contain remote assets.");
+    throw new Error("微信小游戏包清单中没有可发布的远程资源。");
   }
   return remoteAssets;
 }
@@ -99,13 +121,20 @@ function publishRemoteAsset(asset, options) {
   const targetPath = path.resolve(options.outputDir, asset.target);
   assertInside(sourcePath, options.sourceRoot);
   assertInside(targetPath, options.outputDir);
-  assertFile(sourcePath, `Missing remote asset source file: ${sourcePath}`);
+  assertFile(sourcePath, `缺少远程资源源文件：${sourcePath}`);
 
   fs.mkdirSync(path.dirname(targetPath), { recursive: true });
   const sourceSize = fs.statSync(sourcePath).size;
   const sourceSha256 = sha256File(sourcePath);
+  const expectedSha256 = String(asset.sha256 || "").toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(expectedSha256)) {
+    throw new Error(`远程资源清单 SHA-256 无效：${asset.target}`);
+  }
   if (Number(asset.size) > 0 && Number(asset.size) !== sourceSize) {
-    throw new Error(`Remote asset source size mismatch before publish: ${asset.target}`);
+    throw new Error(`远程资源发布前大小不匹配：${asset.target}`);
+  }
+  if (sourceSha256 !== expectedSha256) {
+    throw new Error(`远程资源发布前 SHA-256 不匹配：${asset.target}`);
   }
   if (!isPublishedAssetCurrent(targetPath, sourceSize, sourceSha256)) {
     publishFileAtomically(sourcePath, targetPath);
@@ -115,7 +144,10 @@ function publishRemoteAsset(asset, options) {
   const sha256 = sha256File(targetPath);
   const remoteUrl = asset.remoteUrl || joinRemoteUrl(options.remoteAssetBaseUrl, asset.target);
   if (Number(asset.size) > 0 && Number(asset.size) !== size) {
-    throw new Error(`Remote asset size mismatch after publish: ${asset.target}`);
+    throw new Error(`远程资源发布后大小不匹配：${asset.target}`);
+  }
+  if (sha256 !== expectedSha256) {
+    throw new Error(`远程资源发布后 SHA-256 不匹配：${asset.target}`);
   }
 
   return {
@@ -192,13 +224,13 @@ function readJson(filePath) {
 
 function assertFile(filePath, message) {
   if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
-    throw new Error(message || `Missing file: ${filePath}`);
+    throw new Error(message || `缺少文件：${filePath}`);
   }
 }
 
 function assertDirectory(dir, message) {
   if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
-    throw new Error(message || `Missing directory: ${dir}`);
+    throw new Error(message || `缺少目录：${dir}`);
   }
 }
 

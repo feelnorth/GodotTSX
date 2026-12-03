@@ -17,12 +17,12 @@ public:
   QuickJsRuntime();
   ~QuickJsRuntime() override;
 
-  void set_bridge_dispatcher(NativeJsBridgeDispatcher *dispatcher) override;
   bool initialize() override;
-  void install_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) override;
-  void dispose_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) override;
+  bool install_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) override;
+  bool dispose_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) override;
   Dictionary get_backend_descriptor() const override;
   String evaluate(const String &source, const String &filename) override;
+  Dictionary evaluate_checked(const String &source, const String &filename) override;
   Dictionary call_function(const String &function_name, const Dictionary &payload) override;
   Dictionary set_global_json(const String &name, const Dictionary &value) override;
   Dictionary get_last_error() const override;
@@ -47,7 +47,6 @@ public:
   Dictionary get_runtime_stats() const override;
   Dictionary get_memory_usage() const override;
   void dispose() override;
-  Dictionary dispatch_bridge_call_json(const String &request_json);
 
 private:
   static int handle_debug_hook(JSContext *ctx, const JSDebugHookInfo *info, void *opaque);
@@ -70,11 +69,10 @@ private:
   bool skip_source_map_segment_tail(const String &mappings, int64_t &index) const;
   String dictionary_to_json(const Dictionary &value) const;
   Dictionary json_to_dictionary(const String &value) const;
-  void drain_pending_jobs();
+  bool drain_pending_jobs(const String &filename);
 
   JSRuntime *runtime = nullptr;
   JSContext *context = nullptr;
-  NativeJsBridgeDispatcher *bridge_dispatcher = nullptr;
   Dictionary last_error;
   Array source_maps;
   bool debug_hook_enabled = false;

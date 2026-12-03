@@ -134,7 +134,7 @@ function inspectJavaScriptBridgeCallbackReturn() {
     capturesReturn,
     discardsReturn,
     recommendation:
-      "Patch JavaScriptObjectImpl::_callback to assign `Variant ret = obj->_callable.call(arg);` before calling godot_js_wrapper_object_set_cb_ret. Without this, JS receives null from Godot callbacks and PAPI sync dispatch fails.",
+      "Patch JavaScriptObjectImpl::_callback to assign `Variant ret = obj->_callable.call(arg);` before calling godot_js_wrapper_object_set_cb_ret. Without this, synchronous JS callback return values are lost.",
   };
 }
 

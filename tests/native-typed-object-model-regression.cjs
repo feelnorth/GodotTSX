@@ -29,6 +29,12 @@ assertContains(handlesImpl, "handle->native_ptr = object", "native pointer refre
 assertContains(codecImpl, "Vector3", "Vector3 typed value support");
 assertContains(codecImpl, "encode_vector3", "Vector3 encoder");
 assertContains(codecImpl, "decode_vector3", "Vector3 decoder");
+assertContains(codecImpl, "Vector2", "Vector2 typed value support");
+assertContains(codecImpl, "encode_vector2", "Vector2 encoder");
+assertContains(codecImpl, "decode_vector2", "Vector2 decoder");
+assertContains(codecImpl, "Color", "Color typed value support");
+assertContains(codecImpl, "encode_color", "Color encoder");
+assertContains(codecImpl, "decode_color", "Color decoder");
 
 assertContains(runtimeSources, "core/jsbradge_typed_handles.cpp", "typed handle source entry");
 assertContains(runtimeSources, "core/jsbradge_typed_value_codec.cpp", "typed value codec source entry");
@@ -39,7 +45,6 @@ for (const [label, source] of [
   ["typed value codec header", read("core/jsbradge_typed_value_codec.h")],
   ["typed value codec implementation", codecImpl],
 ]) {
-  assert.doesNotMatch(source, /papi\.object/i, `${label} must not use PAPI object string protocol.`);
   assert.doesNotMatch(source, /Dictionary/, `${label} must not use Dictionary string protocol traces.`);
 }
 

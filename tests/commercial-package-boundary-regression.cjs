@@ -21,12 +21,8 @@ const wechatPackageSource = fs.readFileSync(
 
 const forbiddenWechatCommercialPackagerTokens = [
   "JsBradge bridge visual demo",
-  "startPapiVisualDemo",
   "startBasketballCanvasValidationDemo",
   "drawWechatCanvasVisualDemo",
-  "papi-visual-demo-ready",
-  "papi-visual-demo-tick",
-  "papi-visual-demo-failed",
   "wechat-canvas-visual-ready",
   "basketball-canvas-validation-ready",
   "godot-basketball-visual-demo",
@@ -47,8 +43,8 @@ const forbiddenMiniGameResourceBuilderTokens = [
   "sample-game/minigame",
   "createGodotBasketballVisualSpec",
   "godot-basketball-visual-demo",
-  "puerts-basketball-style-godot-visual",
-  "Puerts-style Godot WX visual bridge",
+  "basketball-style-godot-visual",
+  "JsBradge Godot WX visual bridge",
   "writeDefaultResource",
   "defaultResourceGenerated: true",
 ];
@@ -89,7 +85,6 @@ try {
     wx.onTouchStart(function (event) {
       dispatchGodotJsBehaviourTouchEvent("wechat.touch_start", event);
     });
-    function startPapiVisualDemo() {}
     const fallbackSpec = {};
   `, "utf8");
 
@@ -226,7 +221,7 @@ try {
       outputDir: path.join(tempRoot, "commercial-output"),
       commercial: true,
     }),
-    /Commercial mini-game JS resources source directory is missing/,
+    /商业小游戏 JS 资源源目录不存在/,
   );
 
   const sdkBusinessRedrawDir = path.join(tempRoot, "sdk-business-redraw");

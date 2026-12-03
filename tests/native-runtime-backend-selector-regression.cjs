@@ -83,8 +83,7 @@ assert.match(runtimeSource, /fallbackApplied/);
 assert.match(runtimeSource, /native_engine_not_implemented/);
 assert.match(runtimeSource, /unsupported_native_engine/);
 assert.match(runtimeSource, /unsupported native JS runtime engine for platform/i);
-assert.doesNotMatch(runtimeSource, /diagnostic\["buildGate"\] = "test:godot-editor-commercial-runtime";/);
-assert.doesNotMatch(runtimeSource, /backend\["buildGate"\] = "test:godot-editor-commercial-runtime";/);
+assert.match(runtimeSource, /return "test:windows-v8-development-stage";/);
 
 for (const validation of [embeddedValidation, editorValidation]) {
   assert.match(validation, /selectionPolicy/);

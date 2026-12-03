@@ -1,0 +1,38 @@
+diff --git a/tools/android.py b/tools/android.py
+index e63c1fd..e26f7ff 100644
+--- a/tools/android.py
++++ b/tools/android.py
+@@ -5,6 +5,12 @@ import common_compiler_flags
+ import my_spawn
+ 
+ 
++def executable_path(path):
++    if (sys.platform == "win32" or sys.platform == "msys") and os.path.exists(path + ".exe"):
++        return path + ".exe"
++    return path
++
++
+ def options(opts):
+     opts.Add(
+         "android_api_level",
+@@ -103,13 +109,13 @@ def generate(env):
+     arch_info = arch_info_table[env["arch"]]
+ 
+     # Setup tools
+-    env["CC"] = toolchain + "/bin/clang"
+-    env["CXX"] = toolchain + "/bin/clang++"
+-    env["LINK"] = toolchain + "/bin/clang++"
+-    env["AR"] = toolchain + "/bin/llvm-ar"
+-    env["AS"] = toolchain + "/bin/llvm-as"
+-    env["STRIP"] = toolchain + "/bin/llvm-strip"
+-    env["RANLIB"] = toolchain + "/bin/llvm-ranlib"
++    env["CC"] = executable_path(toolchain + "/bin/clang")
++    env["CXX"] = executable_path(toolchain + "/bin/clang++")
++    env["LINK"] = executable_path(toolchain + "/bin/clang++")
++    env["AR"] = executable_path(toolchain + "/bin/llvm-ar")
++    env["AS"] = executable_path(toolchain + "/bin/llvm-as")
++    env["STRIP"] = executable_path(toolchain + "/bin/llvm-strip")
++    env["RANLIB"] = executable_path(toolchain + "/bin/llvm-ranlib")
+     env["SHLIBSUFFIX"] = ".so"
+ 
+     env.Append(

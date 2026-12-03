@@ -1,6 +1,6 @@
-import type { GodotApiOperation } from "./godot-api.js";
 export type CommercialDiagnosticsLogLevel = "debug" | "info" | "warn" | "error" | "fatal";
 export type DiagnosticLevel = CommercialDiagnosticsLogLevel;
+export type CommercialDiagnosticsApiOperation = string;
 export interface CommercialDiagnosticsOptions {
     readonly sessionId?: string;
     readonly now?: () => number;
@@ -15,8 +15,8 @@ export interface CommercialDiagnosticsLogEntry {
     readonly sessionId: string;
 }
 export type RuntimeLogEntry = CommercialDiagnosticsLogEntry;
-export interface CommercialDiagnosticsPapiTrace {
-    readonly op: GodotApiOperation;
+export interface CommercialDiagnosticsApiTrace {
+    readonly op: CommercialDiagnosticsApiOperation;
     readonly target?: string;
     readonly method?: string;
     readonly property?: string;
@@ -25,7 +25,7 @@ export interface CommercialDiagnosticsPapiTrace {
     readonly errorCode?: string;
     readonly timestamp: number;
 }
-export type PapiTraceEntry = CommercialDiagnosticsPapiTrace;
+export type ApiTraceEntry = CommercialDiagnosticsApiTrace;
 export interface CommercialDiagnosticsErrorEntry {
     readonly name: string;
     readonly message: string;
@@ -42,20 +42,20 @@ export interface CommercialDiagnosticsReport {
     readonly sessionId: string;
     readonly createdAt: number;
     readonly logs: readonly CommercialDiagnosticsLogEntry[];
-    readonly papiTraces: readonly CommercialDiagnosticsPapiTrace[];
+    readonly apiTraces: readonly CommercialDiagnosticsApiTrace[];
     readonly errors: readonly CommercialDiagnosticsErrorEntry[];
 }
 export declare class CommercialDiagnostics {
     readonly sessionId: string;
     private readonly now;
     private readonly logs;
-    private readonly papiTraces;
+    private readonly apiTraces;
     private readonly errors;
     constructor(options?: CommercialDiagnosticsOptions);
     log(level: CommercialDiagnosticsLogLevel, source: string, event: string, details?: unknown, message?: string): CommercialDiagnosticsLogEntry;
-    tracePapi(trace: Omit<CommercialDiagnosticsPapiTrace, "timestamp"> & {
+    traceApi(trace: Omit<CommercialDiagnosticsApiTrace, "timestamp"> & {
         readonly timestamp?: number;
-    }): CommercialDiagnosticsPapiTrace;
+    }): CommercialDiagnosticsApiTrace;
     captureError(error: unknown, context?: Record<string, unknown>): CommercialDiagnosticsErrorEntry;
     createReport(name: string): CommercialDiagnosticsReport;
     toMarkdown(report?: CommercialDiagnosticsReport): string;

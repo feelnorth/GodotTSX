@@ -1,7 +1,7 @@
 export class CommercialDiagnostics {
     constructor(options = {}) {
         this.logs = [];
-        this.papiTraces = [];
+        this.apiTraces = [];
         this.errors = [];
         this.sessionId = options.sessionId ?? `session_${Date.now().toString(36)}`;
         this.now = options.now ?? Date.now;
@@ -19,12 +19,12 @@ export class CommercialDiagnostics {
         this.logs.push(entry);
         return entry;
     }
-    tracePapi(trace) {
+    traceApi(trace) {
         const entry = {
             ...trace,
             timestamp: trace.timestamp ?? this.now(),
         };
-        this.papiTraces.push(entry);
+        this.apiTraces.push(entry);
         return entry;
     }
     captureError(error, context = {}) {
@@ -47,7 +47,7 @@ export class CommercialDiagnostics {
             sessionId: this.sessionId,
             createdAt: this.now(),
             logs: [...this.logs],
-            papiTraces: [...this.papiTraces],
+            apiTraces: [...this.apiTraces],
             errors: [...this.errors],
         };
     }
@@ -57,7 +57,7 @@ export class CommercialDiagnostics {
             "",
             `- sessionId: ${report.sessionId}`,
             `- logs: ${report.logs.length}`,
-            `- papiTraces: ${report.papiTraces.length}`,
+            `- apiTraces: ${report.apiTraces.length}`,
             `- errors: ${report.errors.length}`,
             "",
             "## Errors",
@@ -70,12 +70,12 @@ export class CommercialDiagnostics {
                 lines.push(`- [${item.errorCode ?? item.name}] ${item.message}`);
             }
         }
-        lines.push("", "## PAPI Trace");
-        if (report.papiTraces.length === 0) {
+        lines.push("", "## API Trace");
+        if (report.apiTraces.length === 0) {
             lines.push("- none");
         }
         else {
-            for (const item of report.papiTraces) {
+            for (const item of report.apiTraces) {
                 const target = item.target === undefined ? "" : ` target=${String(item.target)}`;
                 const member = item.method ? ` method=${item.method}` : item.property ? ` property=${item.property}` : "";
                 const error = item.errorCode ? ` errorCode=${item.errorCode}` : "";

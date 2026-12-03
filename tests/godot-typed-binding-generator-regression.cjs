@@ -2,21 +2,46 @@ const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const {
+  listGeneratedTypedBindingCppFiles,
+  readGeneratedTypedBindingsFromDirectory,
+} = require("./helpers/generated-typed-bindings-source.cjs");
 
 const repoRoot = path.resolve(__dirname, "..");
 const generatorPath = "tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs";
-const apiFixturePath = "api-fixtures/godot-typed-binding.sample.json";
+const apiFixturePath = "api-fixtures/godot-extension-api.sample.json";
 const outputDir = path.join(repoRoot, ".generated-checks/godot-typed-bindings");
+const fixtureDir = path.join(repoRoot, ".generated-checks/godot-typed-bindings-fixture");
 const negativeDir = path.join(repoRoot, ".generated-checks/godot-typed-bindings-negative");
-const exposurePath = "tools/generate-godot-typed-bindings/commercial-typed-api.exposure.json";
+const rawMetadataDir = path.join(repoRoot, ".generated-checks/godot-typed-bindings-raw-metadata");
+const exposurePath = "api-fixtures/godot-typed-binding-exposure.sample.json";
+const generatedBaseFileNames = [
+  "godot.typed.ids.ts",
+  "godot.typed.generated.ts",
+  "godot.typed.generated.d.ts",
+  "godot_typed_binding_ids.h",
+  "godot_typed_bindings.h",
+  "godot_typed_bindings.cpp",
+  "godot-typed-abi.manifest.json",
+  "godot-typed-object-model.manifest.json",
+  "godot-typed-binding-report.json",
+];
 
 fs.rmSync(outputDir, { recursive: true, force: true });
+fs.rmSync(fixtureDir, { recursive: true, force: true });
 fs.rmSync(negativeDir, { recursive: true, force: true });
+fs.rmSync(rawMetadataDir, { recursive: true, force: true });
 fs.mkdirSync(negativeDir, { recursive: true });
+
+const sampleApi = JSON.parse(fs.readFileSync(path.join(repoRoot, apiFixturePath), "utf8"));
+addPropertyAccessorMetadata(sampleApi);
+fs.mkdirSync(fixtureDir, { recursive: true });
+const completeApiFixturePath = path.join(fixtureDir, "extension_api.json");
+fs.writeFileSync(completeApiFixturePath, `${JSON.stringify(sampleApi, null, 2)}\n`, "utf8");
 
 const result = spawnSync(
   process.execPath,
-  [generatorPath, apiFixturePath, outputDir, exposurePath],
+  [generatorPath, completeApiFixturePath, outputDir, exposurePath],
   {
     cwd: repoRoot,
     encoding: "utf8",
@@ -37,28 +62,224 @@ const readGenerated = (fileName) => fs.readFileSync(path.join(outputDir, fileNam
 
 const typedIds = readGenerated("godot.typed.ids.ts");
 const headerIds = readGenerated("godot_typed_binding_ids.h");
-const cppBindings = readGenerated("godot_typed_bindings.cpp");
+const cppBindings = readGeneratedTypedBindingsFromDirectory(outputDir);
 const facade = readGenerated("godot.typed.generated.ts");
 const manifest = JSON.parse(readGenerated("godot-typed-abi.manifest.json"));
 const report = JSON.parse(readGenerated("godot-typed-binding-report.json"));
+const generatedFileNames = [
+  ...generatedBaseFileNames,
+  ...listGeneratedTypedBindingCppFiles(outputDir)
+    .map((filePath) => path.basename(filePath))
+    .filter((fileName) => fileName !== "godot_typed_bindings.cpp"),
+];
 
 assert.match(typedIds, /export const GODOT_TYPED_CLASS_IDS/);
 assert.match(typedIds, /RigidBody3D:\s*1003/);
 assert.match(headerIds, /JSB_CLASS_RIGIDBODY3D\s*=\s*1003/);
 assert.match(cppBindings, /jsb_typed_call_RigidBody3D_apply_central_impulse/);
-assert.match(cppBindings, /ptrcall/);
-assert.doesNotMatch(cppBindings, /callv/);
+assert.match(cppBindings, /target->apply_central_impulse\(impulse\)/);
+assert.doesNotMatch(cppBindings, /Vector3\s+target;\s*[\s\S]*?target->look_at\(target\)/);
+assert.match(cppBindings, /Node \*typed_ret = static_cast<Node \*>\(ret\)/);
+assert.match(cppBindings, /target->set\(StringName\("position"\), property_value\)/);
+assert.match(cppBindings, /target->add_child\(node\)/);
+assert.match(cppBindings, /generated_godot_typed_class_compatibility/);
+assert.match(cppBindings, /kGeneratedTypedClassAncestorBits/);
+assert.match(cppBindings, /generated_typed_class_compact_indices/);
+assert.match(cppBindings, /generated_godot_typed_parent_class_id/);
+assert.match(
+  cppBindings,
+  /case JSB_CLASS_RIGIDBODY3D:\s*parent_class_id = JSB_CLASS_PHYSICSBODY3D;\s*return true;/,
+);
+assert.match(cppBindings, /visit_generated_godot_typed_methods_for_class/);
+assert.match(cppBindings, /visit_generated_godot_typed_properties_for_class/);
+assert.match(cppBindings, /visit_generated_godot_typed_signals_for_class/);
+assert.match(
+  cppBindings,
+  /case JSB_CLASS_RIGIDBODY3D:[\s\S]*?JsBradgeGeneratedTypedMethodInfo\{"applyCentralImpulse"[\s\S]*?return true;/,
+);
+assert.match(
+  cppBindings,
+  /visit_generated_godot_typed_methods_for_class\(JSB_CLASS_RIGIDBODY3D, visitor, user_data\);/,
+);
+assert.match(cppBindings, /return -1;/);
+const generatedCompatibility = parseGeneratedClassCompatibility(cppBindings);
+assert.equal(generatedCompatibility("RIGIDBODY3D", "NODE"), 1);
+assert.equal(generatedCompatibility("RIGIDBODY3D", "RESOURCE"), 0);
+assert.equal(generatedCompatibility("RIGIDBODY3D", "DYNAMIC_EXTENSION_CLASS"), -1);
+assert.match(cppBindings, /target->load\(path,\s*typeHint\)/);
+assert.match(cppBindings, /target->instantiate\(\)/);
+assert.doesNotMatch(cppBindings, /\bundefined\b/);
+assert.doesNotMatch(cppBindings, /ClassDB::get_method/);
+assert.doesNotMatch(cppBindings, /MethodBind/);
+assert.match(cppBindings, /callv/);
 assert.match(facade, /applyCentralImpulse\(impulse:\s*Vector3\):\s*void/);
+assert.match(facade, /getInstanceId\(\):\s*GodotInt64/);
+assert.match(facade, /type GodotInt64/);
+assert.match(facade, /get position\(\):\s*Vector2/);
+assert.match(facade, /get color\(\):\s*Color/);
+assert.match(
+  facade,
+  /play\([^)]*\)[\s\S]*?if \(arguments\.length === 0\) \{[\s\S]*?nativeMethod\.call\(nativeObject\)[\s\S]*?nativeMethod\.apply\(nativeObject,/u,
+  "Generated direct methods with optional arguments must skip array/slice/apply for the omitted-default shape while retaining the existing non-zero-arity path.",
+);
+assert.ok(
+  (facade.match(/JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN/g) || []).length > 0,
+  "Generated speed-only facade branches must carry an explicit profile marker.",
+);
+assert.equal(
+  (facade.match(/JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN/g) || []).length,
+  (facade.match(/JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END/g) || []).length,
+  "Generated speed-only facade markers must be balanced.",
+);
 assert.equal(manifest.schemaVersion, 1);
+assert.ok(manifest.typedFastPathMembers.includes("RigidBody3D.apply_central_impulse"));
+assert.ok(manifest.variantSlowPathMembers.includes("ProjectSettings.get_setting"));
 assert.equal(
   manifest.classes.RigidBody3D.methods.apply_central_impulse.methodId,
   3001
 );
-assert.equal(report.generatedClasses, 4);
+assert.equal(manifest.classes.Button.signals.pressed.path, "typed-fast-path");
+assert.equal(manifest.classes.ProjectSettings.methods.get_setting.path, "variant-slow-path");
+assert.ok(report.generatedClasses >= 28);
+assert.ok(report.generatedMethods >= 35);
+assert.ok(report.generatedProperties >= 25);
+assert.ok(report.generatedSignals >= 8);
+assert.equal(report.typedFastPathMembers, manifest.typedFastPathMembers.length);
+assert.equal(report.variantSlowPathMembers, manifest.variantSlowPathMembers.length);
+assert.ok(report.typedFastPathMembers >= 1);
+assert.ok(report.variantSlowPathMembers >= 1);
 assert.equal(report.failClosed, true);
 
-const sampleApi = JSON.parse(fs.readFileSync(path.join(repoRoot, apiFixturePath), "utf8"));
+const stableTimestamp = new Date("2026-01-01T00:00:00.000Z");
+for (const fileName of generatedFileNames) {
+  fs.utimesSync(path.join(outputDir, fileName), stableTimestamp, stableTimestamp);
+}
+const obsoleteShardPath = path.join(outputDir, "godot_typed_bindings_shard_999.cpp");
+fs.writeFileSync(obsoleteShardPath, "// obsolete shard\n", "utf8");
+const secondResult = spawnSync(
+  process.execPath,
+  [generatorPath, completeApiFixturePath, outputDir, exposurePath],
+  {
+    cwd: repoRoot,
+    encoding: "utf8",
+  }
+);
+
+assert.equal(
+  secondResult.status,
+  0,
+  `Second generator run exited with ${secondResult.status}.
+stdout:
+${secondResult.stdout}
+stderr:
+${secondResult.stderr}`
+);
+assert.equal(
+  fs.existsSync(obsoleteShardPath),
+  false,
+  "Generator must remove obsolete typed binding shards.",
+);
+
+for (const fileName of generatedFileNames) {
+  const stat = fs.statSync(path.join(outputDir, fileName));
+  assert.equal(
+    Math.trunc(stat.mtimeMs),
+    stableTimestamp.getTime(),
+    `Generator must preserve mtime for unchanged generated output: ${fileName}`
+  );
+}
+
 const sampleExposure = JSON.parse(fs.readFileSync(path.join(repoRoot, exposurePath), "utf8"));
+
+{
+  const rawApi = structuredClone(sampleApi);
+  const rawNode3D = rawApi.classes.find((cls) => cls.name === "Node3D");
+  const rawResource = rawApi.classes.find((cls) => cls.name === "Resource");
+  delete rawNode3D.isInstantiable;
+  delete rawNode3D.isAbstract;
+  rawNode3D.is_instantiable = false;
+  delete rawResource.isInstantiable;
+  delete rawResource.isAbstract;
+  rawResource.is_abstract = true;
+
+  fs.mkdirSync(rawMetadataDir, { recursive: true });
+  const rawApiPath = path.join(rawMetadataDir, "api.json");
+  const rawExposurePath = path.join(rawMetadataDir, "exposure.json");
+  const rawOutputDir = path.join(rawMetadataDir, "out");
+  fs.writeFileSync(rawApiPath, JSON.stringify(rawApi, null, 2), "utf8");
+  fs.writeFileSync(rawExposurePath, JSON.stringify(sampleExposure, null, 2), "utf8");
+  const rawResult = spawnSync(
+    process.execPath,
+    [generatorPath, rawApiPath, rawOutputDir, rawExposurePath],
+    { cwd: repoRoot, encoding: "utf8" },
+  );
+  assert.equal(rawResult.status, 0, `${rawResult.stdout}\n${rawResult.stderr}`);
+  const rawCpp = readGeneratedTypedBindingsFromDirectory(rawOutputDir);
+  const rawManifest = JSON.parse(fs.readFileSync(
+    path.join(rawOutputDir, "godot-typed-object-model.manifest.json"),
+    "utf8",
+  ));
+  for (const className of ["Node3D", "Resource"]) {
+    assert.doesNotMatch(rawCpp, new RegExp(`Object \\*jsb_typed_direct_construct_${className}\\s*\\(`));
+    assert.match(
+      rawCpp,
+      new RegExp(`JsBradgeGeneratedTypedClassInfo\\{\"${className}\",[^}]*false, nullptr\\}`),
+    );
+    assert.equal(rawManifest.classes[className].constructible, false);
+  }
+}
+
+function addPropertyAccessorMetadata(api) {
+  let nextHash = 900000;
+  for (const cls of api.classes || []) {
+    cls.methods = cls.methods || [];
+    const methodNames = new Set(cls.methods.map((method) => method.name));
+    for (const property of cls.properties || []) {
+      if (property.getter && !methodNames.has(property.getter)) {
+        cls.methods.push({
+          name: property.getter,
+          hash: nextHash++,
+          return_value: { type: property.type },
+          arguments: [],
+        });
+        methodNames.add(property.getter);
+      }
+      if (property.setter && !methodNames.has(property.setter)) {
+        cls.methods.push({
+          name: property.setter,
+          hash: nextHash++,
+          return_value: { type: "void" },
+          arguments: [{ name: "value", type: property.type }],
+        });
+        methodNames.add(property.setter);
+      }
+    }
+  }
+}
+
+function parseGeneratedClassCompatibility(source) {
+  const compactIndices = new Map(
+    [...source.matchAll(/value\[JSB_CLASS_([A-Z0-9_]+)\] = int16_t\((\d+)\);/g)]
+      .map((match) => [match[1], Number(match[2])]),
+  );
+  const tableMatch = source.match(
+    /kGeneratedTypedClassAncestorBits\[[^\]]+\]\[[^\]]+\] = \{([\s\S]*?)\n\};/,
+  );
+  assert.ok(tableMatch, "generated compatibility ancestor bitset is missing");
+  const rows = [...tableMatch[1].matchAll(/\{\s*([^{}]+?)\s*\}/g)].map((row) =>
+    [...row[1].matchAll(/UINT64_C\(0x([0-9a-f]+)\)/gi)].map((word) => BigInt(`0x${word[1]}`)),
+  );
+  assert.equal(rows.length, compactIndices.size);
+
+  return (classSymbol, ancestorSymbol) => {
+    const classIndex = compactIndices.get(classSymbol);
+    const ancestorIndex = compactIndices.get(ancestorSymbol);
+    if (classIndex === undefined || ancestorIndex === undefined) return -1;
+    const word = rows[classIndex][ancestorIndex >> 6];
+    assert.notEqual(word, undefined);
+    return (word & (1n << BigInt(ancestorIndex & 63))) !== 0n ? 1 : 0;
+  };
+}
 
 function runGeneratorNegative(name, api, exposureContent) {
   const caseDir = path.join(negativeDir, name);

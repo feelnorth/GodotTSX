@@ -1,14 +1,21 @@
 const fs = require("fs");
 const path = require("path");
 const { spawnSync } = require("child_process");
+const {
+  listGeneratedTypedBindingCppFiles,
+} = require("./helpers/generated-typed-bindings-source.cjs");
 
 const root = path.resolve(__dirname, "..");
 const dumpDir = path.join(root, ".godot-api-dumps", "4.6.2");
 const dumpPath = path.join(dumpDir, "extension_api.json");
 const tempRoot = path.join(root, ".generated-checks", "real-godot-api");
 const tempJsCore = path.join(tempRoot, "js-core");
-const generatedPath = path.join(tempJsCore, "generated", "godot.full.generated.ts");
-const generatorPath = path.join(root, "tools", "generate-godot-api", "generate-godot-api.cjs");
+const generatedDir = path.join(tempJsCore, "generated");
+const generatedPath = path.join(generatedDir, "godot.typed.generated.ts");
+const typedApiPath = path.join(tempRoot, "extension_api.with-jsbradge-extensions.json");
+const generatorPath = path.join(root, "tools", "generate-godot-typed-bindings", "generate-godot-typed-bindings.cjs");
+const exposurePath = path.join(root, "api-fixtures", "godot-typed-binding-exposure.sample.json");
+const apiFixturePath = path.join(root, "api-fixtures", "godot-extension-api.sample.json");
 
 const godotCandidates = [
   process.env.GODOT_BIN,
@@ -71,15 +78,51 @@ function prepareTempTree() {
   }
 
   fs.rmSync(resolvedTempRoot, { recursive: true, force: true });
-  fs.mkdirSync(path.dirname(generatedPath), { recursive: true });
+  fs.mkdirSync(generatedDir, { recursive: true });
   fs.writeFileSync(
-    path.join(tempJsCore, "godot-api.ts"),
-    'export * from "../../../js-core/godot-api.js";\n',
+    path.join(tempJsCore, "godot-typed-api.ts"),
+    'export * from "../../../js-core/godot-typed-api.js";\n',
   );
   fs.writeFileSync(
-    path.join(tempJsCore, "godot-papi-runtime.ts"),
-    'export * from "../../../js-core/godot-papi-runtime.js";\n',
+    path.join(tempJsCore, "godot-runtime-context.ts"),
+    'export * from "../../../js-core/godot-runtime-context.js";\n',
   );
+  fs.writeFileSync(
+    path.join(tempJsCore, "godot-variant-types.ts"),
+    'export * from "../../../js-core/godot-variant-types.js";\n',
+  );
+}
+
+function addJsBradgeExtensionMembers(api) {
+  const extendedApi = JSON.parse(JSON.stringify(api));
+  const exposure = JSON.parse(fs.readFileSync(exposurePath, "utf8"));
+  const sampleApi = JSON.parse(fs.readFileSync(apiFixturePath, "utf8"));
+  const realInputClass = (extendedApi.classes || []).find((cls) => cls.name === "Input");
+  const sampleInputClass = (sampleApi.classes || []).find((cls) => cls.name === "Input");
+  if (!realInputClass || !sampleInputClass) {
+    throw new Error("Input class must exist in both real API dump and JsBradge sample API fixture.");
+  }
+
+  const exposedInputMethods = new Set(exposure.classes?.Input?.methods || []);
+  const realInputMethodNames = new Set((realInputClass.methods || []).map((method) => method.name));
+  const sampleInputMethods = new Map((sampleInputClass.methods || []).map((method) => [method.name, method]));
+  for (const methodName of exposedInputMethods) {
+    if (realInputMethodNames.has(methodName)) {
+      continue;
+    }
+    const extensionMethod = sampleInputMethods.get(methodName);
+    if (!extensionMethod) {
+      throw new Error(`JsBradge Input extension method is missing from sample API fixture: ${methodName}`);
+    }
+    realInputClass.methods = realInputClass.methods || [];
+    realInputClass.methods.push({
+      ...extensionMethod,
+      jsbradgeExtension: true,
+      extensionOwner: "JsBradgeRuntime.typed.input",
+    });
+    realInputMethodNames.add(methodName);
+  }
+  return extendedApi;
 }
 
 ensureRealApiDump();
@@ -92,7 +135,32 @@ console.log(
 );
 
 prepareTempTree();
-run(process.execPath, [generatorPath, dumpPath, generatedPath]);
+fs.writeFileSync(typedApiPath, `${JSON.stringify(addJsBradgeExtensionMembers(api), null, 2)}\n`, "utf8");
+run(process.execPath, [generatorPath, typedApiPath, generatedDir, exposurePath]);
+
+for (const fileName of [
+  "godot.typed.ids.ts",
+  "godot.typed.generated.ts",
+  "godot_typed_binding_ids.h",
+  "godot_typed_bindings.h",
+  "godot_typed_bindings.cpp",
+  "godot-typed-abi.manifest.json",
+  "godot-typed-binding-report.json",
+]) {
+  const generatedFile = path.join(generatedDir, fileName);
+  if (!fs.existsSync(generatedFile)) {
+    throw new Error(`Typed generator did not produce ${generatedFile}`);
+  }
+}
+listGeneratedTypedBindingCppFiles(generatedDir);
+
+const report = JSON.parse(fs.readFileSync(path.join(generatedDir, "godot-typed-binding-report.json"), "utf8"));
+if (report.failClosed !== true) {
+  throw new Error("Real Godot typed API generation must remain fail-closed.");
+}
+if ((report.generatedClasses ?? 0) < 28 || (report.generatedMethods ?? 0) < 35) {
+  throw new Error(`Real Godot typed API generation coverage is below commercial baseline: ${JSON.stringify(report)}`);
+}
 
 const tsc = process.platform === "win32" ? "tsc.cmd" : "tsc";
 run(
@@ -118,4 +186,4 @@ run(
   },
 );
 
-console.log("Real Godot API generation validation passed.");
+console.log("Real Godot typed API generation validation passed.");

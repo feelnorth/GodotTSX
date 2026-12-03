@@ -108,8 +108,17 @@ Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type @'
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Text;
 public static class JsBradgeWinCapture {
+  public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+  [DllImport("user32.dll")] public static extern int GetWindowTextLength(IntPtr hWnd);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
@@ -117,14 +126,55 @@ public static class JsBradgeWinCapture {
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, UInt32 uFlags);
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hWnd, IntPtr hdcBlt, UInt32 nFlags);
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+  public static List<IntPtr> FindProcessWindows(HashSet<uint> pids) {
+    var list = new List<IntPtr>();
+    EnumWindows((hWnd, lParam) => {
+      uint pid = 0;
+      GetWindowThreadProcessId(hWnd, out pid);
+      if (pids.Contains(pid)) { list.Add(hWnd); }
+      return true;
+    }, IntPtr.Zero);
+    return list;
+  }
+  public static string ReadTitle(IntPtr hWnd) {
+    int len = GetWindowTextLength(hWnd);
+    if (len <= 0) return "";
+    var sb = new StringBuilder(len + 1);
+    GetWindowText(hWnd, sb, sb.Capacity);
+    return sb.ToString();
+  }
 }
 '@
-$process = Get-Process |
-  Where-Object { $_.ProcessName -match 'wechatdevtools' -and $_.MainWindowHandle -ne 0 } |
-  Sort-Object @{ Expression = { if ($_.MainWindowTitle -like '*jsbradge*') { 0 } else { 1 } } }, Id |
-  Select-Object -First 1
-if (-not $process) { throw 'No visible wechatdevtools window found.' }
-$hwnd = $process.MainWindowHandle
+$pids = New-Object 'System.Collections.Generic.HashSet[uint32]'
+Get-Process | Where-Object { $_.ProcessName -match 'wechatdevtools' } | ForEach-Object { [void]$pids.Add([uint32]$_.Id) }
+if ($pids.Count -eq 0) { throw 'No wechatdevtools process found.' }
+$candidates = [JsBradgeWinCapture]::FindProcessWindows($pids) |
+  ForEach-Object {
+    $h = $_
+    $title = [JsBradgeWinCapture]::ReadTitle($h)
+    $vis = [JsBradgeWinCapture]::IsWindowVisible($h)
+    $iconic = [JsBradgeWinCapture]::IsIconic($h)
+    $r = New-Object JsBradgeWinCapture+RECT
+    [JsBradgeWinCapture]::GetWindowRect($h, [ref]$r) | Out-Null
+    $w = $r.Right - $r.Left
+    $ht = $r.Bottom - $r.Top
+    $area = [Math]::Max(0, $w) * [Math]::Max(0, $ht)
+    [PSCustomObject]@{
+      Hwnd = $h
+      Title = $title
+      Visible = $vis
+      Iconic = $iconic
+      Width = $w
+      Height = $ht
+      Area = $area
+      IsProject = ($title -like '*jsbradge*' -or $title -like '*微信开发者工具*')
+    }
+  } |
+  Where-Object { $_.Visible -or $_.Iconic -or $_.IsProject } |
+  Sort-Object @{ Expression = { if ($_.Width -ge 600 -and $_.Height -ge 400) { 0 } elseif ($_.Iconic -and $_.IsProject) { 1 } else { 2 } } }, @{ Expression = { if ($_.Title -like '*jsbradge*') { 0 } elseif ($_.IsProject) { 1 } else { 2 } } }, @{ Expression = 'Area'; Descending = $true }
+$picked = $candidates | Select-Object -First 1
+if (-not $picked) { throw 'No visible wechatdevtools window found.' }
+$hwnd = $picked.Hwnd
 [JsBradgeWinCapture]::ShowWindow($hwnd, 9) | Out-Null
 [JsBradgeWinCapture]::SetWindowPos($hwnd, [IntPtr](-1), 0, 0, 0, 0, 0x0001 -bor 0x0002 -bor 0x0040) | Out-Null
 [JsBradgeWinCapture]::BringWindowToTop($hwnd) | Out-Null

@@ -1,0 +1,10 @@
+{
+  "engine": "v8",
+  "platform": "windows",
+  "typedHostMode": "engine-typed-host-required",
+  "runtimeBackend": {
+    "engine": "v8",
+    "runtimeKind": "embedded-js",
+    "dispatcherBackend": "native-typed-binding"
+  }
+}

@@ -126,6 +126,7 @@ assert.match(scriptResource, /JsBradgeScriptInstance::create/);
 assert.doesNotMatch(scriptResource, /JsScriptComponent/);
 
 const scriptInstance = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/jsbradge_script_instance.cpp"), "utf8");
+const scriptInstanceHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/jsbradge_script_instance.h"), "utf8");
 assert.match(scriptInstance, /GDExtensionScriptInstanceInfo3/);
 assert.match(scriptInstance, /script_instance_create3/);
 assert.match(scriptInstance, /object_set_script_instance/);
@@ -148,12 +149,20 @@ assert.match(scriptInstance, /is_editor_hint\(\)/);
 assert.match(scriptInstance, /should_dispatch_runtime/);
 assert.match(scriptInstance, /call_typed_lifecycle/);
 assert.match(scriptInstance, /"JsBradgeRuntime"/);
+assert.match(scriptInstanceHeader, /ObjectID\s+runtime_object_id/);
+assert.match(scriptInstanceHeader, /active_in_tree/);
+assert.match(scriptInstanceHeader, /runtime_record_registered/);
+assert.match(scriptInstance, /NOTIFICATION_ENTER_TREE/);
+assert.match(scriptInstance, /resolve_cached_runtime_node/);
+assert.match(scriptInstance, /unregister_ts_instance/);
 assert.doesNotMatch(scriptInstance, /JsScriptComponent/);
 
 const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.cpp"), "utf8");
 assert.match(runtimeSource, /recent_events/);
 assert.match(runtimeSource, /register_script_instance/);
 assert.match(runtimeSource, /unregister_script_instance/);
+assert.match(runtimeSource, /Dictionary JsBradgeRuntime::unregister_ts_instance/);
+assert.match(runtimeSource, /__jsbradgeNativeUnregisterInstance/);
 assert.match(runtimeSource, /__jsbradgeNativeDispatchTypedLifecycle/);
 
 const runtimeHeaderCommercial = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.h"), "utf8");

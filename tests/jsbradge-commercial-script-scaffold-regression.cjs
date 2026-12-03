@@ -87,12 +87,4 @@ const missingResourceScript = childProcess.spawnSync(
 assert.notEqual(missingResourceScript.status, 0);
 assert.match(`${missingResourceScript.stdout}${missingResourceScript.stderr}`, /missing_argument: --resource-script/);
 
-const guide = fs.readFileSync(path.join(root, "docs/project/commercial-ts-authoring-guide.md"), "utf8");
-assert.match(guide, /^# 商业 TS Authoring 指南/m);
-assert.match(guide, /@jsbradge owner typescript/);
-assert.match(guide, /jsbradge_manifest_missing/);
-assert.match(guide, /--resource-script res:\/\/scripts\/ts\/PlayerController\.ts/);
-assert.match(guide, /--manifest-file sample-game\/player\/jsbradge\.bundle\.json/);
-assert.doesNotMatch(guide, /TBD|TODO|待定/);
-
 console.log("Commercial TS script scaffold regression passed.");

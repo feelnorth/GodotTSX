@@ -8,31 +8,28 @@ namespace godot {
 
 class JsBradgeTypedBindingRegistry;
 
-class NativeJsBridgeDispatcher {
-public:
-  virtual ~NativeJsBridgeDispatcher() = default;
-
-  virtual Dictionary dispatch_api_call(const String &op, const Dictionary &params) = 0;
-};
-
 class NativeJsRuntimeBackend {
 public:
   virtual ~NativeJsRuntimeBackend() = default;
 
-  virtual void set_bridge_dispatcher(NativeJsBridgeDispatcher *dispatcher) {
-    (void)dispatcher;
-  }
   virtual bool initialize() = 0;
-  virtual void install_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
+  virtual bool install_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
     (void)registry;
+    return true;
   }
-  virtual void dispose_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
+  virtual bool dispose_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
     (void)registry;
+    return true;
   }
   virtual Dictionary get_backend_descriptor() const = 0;
   virtual String evaluate(const String &source, const String &filename) = 0;
+  virtual Dictionary evaluate_checked(const String &source, const String &filename) = 0;
   virtual Dictionary call_function(const String &function_name, const Dictionary &payload) = 0;
   virtual Dictionary set_global_json(const String &name, const Dictionary &value) = 0;
+  // Internal module-text transport; other backends retain their existing path.
+  virtual Dictionary set_module_sources(const String &name, const Dictionary &value) {
+    return set_global_json(name, value);
+  }
   virtual Dictionary get_last_error() const = 0;
   virtual void register_source_map(const Dictionary &source_map) = 0;
   virtual void clear_source_maps() = 0;

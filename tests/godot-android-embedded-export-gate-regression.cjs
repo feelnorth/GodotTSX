@@ -13,14 +13,14 @@ assert.match(runnerSource, /GDExtension dynamic library not found/);
 assert.match(runnerSource, /Failed to open[\s\S]*jsbradge_runtime\\.dll/);
 assert.match(runnerSource, /~jsbradge_runtime\\.dll/);
 assert.match(runnerSource, /assert\.doesNotMatch\(\s*combinedOutput/);
-assert.match(runnerSource, /waitForAndroidDeviceReady\(adb\)/);
+assert.match(runnerSource, /waitForAndroidDeviceReady\(adb, androidSerial\)/);
 assert.match(runnerSource, /android_device_not_ready/);
 assert.match(runnerSource, /\\boffline\\b/);
 assert.match(runnerSource, /adb devices -l/);
 assert.match(
   runnerSource,
-  /const androidMainScene = "res:\/\/scenes\/basketball\/basketball_demo\.tscn"/,
-  "Android embedded export must use the native basketball scene, not the Web mini-game scene.",
+  /loadProjectMainScene/,
+  "Android embedded export must resolve the main scene from project configuration.",
 );
 assert.match(
   runnerSource,
@@ -29,8 +29,12 @@ assert.match(
 );
 assert.match(
   runnerSource,
-  /scenes\/basketball\/basketball_demo\.tscn\.remap/,
-  "Android APK must be checked for the native basketball acceptance scene.",
+  /androidMainSceneApkEntry/,
+  "Android APK must be checked for the configured main scene.",
 );
+assert.match(runnerSource, /ANDROID_SERIAL/);
+assert.doesNotMatch(runnerSource, /basketball/i, "The commercial Android export runner must be project-agnostic.");
+assert.doesNotMatch(runnerSource, /manual-device-passed/, "An export-only gate must not synthesize device acceptance.");
+assert.match(runnerSource, /deviceAcceptance: "not-run-by-export-gate"/);
 
 console.log("Godot Android embedded export gate regression passed.");

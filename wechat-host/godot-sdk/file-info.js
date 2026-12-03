@@ -142,11 +142,19 @@
     if (typeof data === 'string') {
       return stringToBytes(data);
     }
-    if (typeof ArrayBuffer !== 'undefined' && data instanceof ArrayBuffer) {
+    var rawTag = typeof data === 'object' ? Object.prototype.toString.call(data) : '';
+    if (
+      (typeof ArrayBuffer !== 'undefined' && data instanceof ArrayBuffer) ||
+      rawTag === '[object ArrayBuffer]' ||
+      rawTag === '[object SharedArrayBuffer]'
+    ) {
       return Array.prototype.slice.call(new Uint8Array(data));
     }
-    if (typeof ArrayBuffer !== 'undefined' && ArrayBuffer.isView && ArrayBuffer.isView(data)) {
-      return Array.prototype.slice.call(new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
+    if (
+      (typeof ArrayBuffer !== 'undefined' && ArrayBuffer.isView && ArrayBuffer.isView(data)) ||
+      (data && typeof data === 'object' && data.buffer && typeof data.byteLength === 'number')
+    ) {
+      return Array.prototype.slice.call(new Uint8Array(data.buffer, data.byteOffset || 0, data.byteLength));
     }
     if (typeof data.length === 'number') {
       return Array.prototype.slice.call(data).map(function (value) {

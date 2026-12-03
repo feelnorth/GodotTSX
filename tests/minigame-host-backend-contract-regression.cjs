@@ -6,7 +6,7 @@ const runtimeBackend = require(path.join(root, "mini-game-host", "shared-sdk", "
 
 const wechat = runtimeBackend.createMiniGameRuntimeBackendManifest({
   platform: "wechat",
-  bundleName: "puerts-basketball",
+  bundleName: "basketball",
 });
 
 assert.deepEqual(wechat.backend, {
@@ -16,12 +16,12 @@ assert.deepEqual(wechat.backend, {
 });
 assert.equal(wechat.kind, "minigame-host");
 assert.equal(wechat.engine, "wechat-jsvm");
-assert.equal(wechat.bundleName, "puerts-basketball");
+assert.equal(wechat.bundleName, "basketball");
 assert.equal(wechat.embeddedJsEngineIncluded, false);
 
 const douyin = runtimeBackend.createMiniGameRuntimeBackendManifest({
   platform: "douyin",
-  bundleName: "puerts-basketball",
+  bundleName: "basketball",
 });
 
 assert.equal(douyin.backend.engine, "douyin-jsvm");
@@ -30,32 +30,32 @@ assert.equal(douyin.engine, "douyin-jsvm");
 
 const windows = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "windows" });
 assert.deepEqual(pickManifestContractFields(windows), {
-  id: "windows-quickjs-ng",
+  id: "windows-v8",
   platform: "windows",
   kind: "native-embedded",
-  engine: "quickjs-ng",
-  requestedEngine: "quickjs-ng",
+  engine: "v8",
+  requestedEngine: "v8",
   availableEngines: ["quickjs-ng", "v8"],
   embeddedJsEngineIncluded: true,
   runtimeContract: "jsbradge-jsenv-v1",
 });
-assert.equal(windows.commercialSelectable, true);
+assert.equal(windows.commercialSelectable, false);
 assert.equal(windows.artifactKind, "gdextension-dynamic-library");
-assert.equal(windows.buildGate, "test:godot-windows-embedded-export");
+assert.equal(windows.buildGate, "test:windows-v8-development-stage");
 assert.equal(windows.selectionPolicy, "no-fallback");
 assert.equal(windows.fallbackAllowed, false);
 assert.equal(windows.fallbackApplied, false);
 
 const android = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "android" });
 assert.equal(android.kind, "native-embedded");
-assert.equal(android.engine, "quickjs-ng");
+assert.equal(android.engine, "v8");
 
 assert.throws(
   () => runtimeBackend.assertNoEmbeddedJsEngineArtifacts(["godot/index.wasm", "native/quickjs-ng.dll"]),
   /embedded_js_engine_artifact_forbidden/,
 );
 assert.doesNotThrow(
-  () => runtimeBackend.assertNoEmbeddedJsEngineArtifacts(["godot/index.wasm", "puerts_minigame_js_resources/entry.js"]),
+  () => runtimeBackend.assertNoEmbeddedJsEngineArtifacts(["godot/index.wasm", "jsbradge_minigame_js_resources/entry.js"]),
 );
 
 function pickManifestContractFields(manifest) {

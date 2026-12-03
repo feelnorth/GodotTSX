@@ -26,14 +26,12 @@ Dictionary UnsupportedNativeRuntimeBackend::get_backend_descriptor() const {
   descriptor["commercialSelectable"] = false;
   if (engine_name == "nodejs") {
     descriptor["artifactKind"] = "external-dev-process";
-    descriptor["buildGate"] = "test:node-dev-backend-contract";
   } else if (engine_name == "javascriptcore") {
     descriptor["artifactKind"] = "system-framework";
-    descriptor["buildGate"] = "manual:jsc-backend-implementation";
   } else {
     descriptor["artifactKind"] = "gdextension-dynamic-library";
-    descriptor["buildGate"] = "manual:unknown-native-backend-implementation";
   }
+  descriptor["buildGate"] = "";
   descriptor["fallbackAllowed"] = false;
   descriptor["fallbackApplied"] = false;
   descriptor["embeddedJsEngineIncluded"] = false;
@@ -47,6 +45,13 @@ String UnsupportedNativeRuntimeBackend::evaluate(const String &source, const Str
   (void)filename;
   last_error = make_error("evaluate", filename);
   return error_code;
+}
+
+Dictionary UnsupportedNativeRuntimeBackend::evaluate_checked(
+    const String &source,
+    const String &filename) {
+  evaluate(source, filename);
+  return last_error.duplicate(true);
 }
 
 Dictionary UnsupportedNativeRuntimeBackend::call_function(const String &function_name, const Dictionary &payload) {

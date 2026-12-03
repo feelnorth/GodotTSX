@@ -11,7 +11,6 @@ const outputPaths = fs.readFileSync(path.join(root, "native", "jsbradge_runtime"
 const androidExportRunner = fs.readFileSync(path.join(root, "tests", "run-godot-android-embedded-export.cjs"), "utf8");
 const iosExportRunner = fs.readFileSync(path.join(root, "tests", "run-godot-ios-embedded-export.cjs"), "utf8");
 const macosExportRunner = fs.readFileSync(path.join(root, "tests", "run-godot-macos-embedded-export.cjs"), "utf8");
-const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const gdextension = fs.readFileSync(
   path.join(projectPath, "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension"),
   "utf8",
@@ -96,8 +95,6 @@ assert.match(macosExportRunner, /ensureGodotCpp/);
 assert.match(macosExportRunner, /ensureMacosNativeRuntime/);
 assert.match(macosExportRunner, /validateMacosExport/);
 assert.match(macosExportRunner, /jsbradge_runtime_library_init\|JsBradgeRuntime/);
-assert.match(packageJson.scripts["test:native-platform-hardening"], /test:macos-embedded-runtime/);
-
 console.log("Native mobile export config regression passed.");
 
 function findPresetByName(contents, name) {

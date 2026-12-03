@@ -9,6 +9,7 @@ func _init() -> void:
 	var soak_sample_interval := _env_int("JSBRADGE_SOAK_SAMPLE_INTERVAL", SOAK_SAMPLE_INTERVAL)
 	var max_avg_dispatch_ms := _env_float("JSBRADGE_SOAK_MAX_AVG_DISPATCH_MS", 0.0)
 	var max_peak_memory_bytes := _env_int("JSBRADGE_SOAK_MAX_PEAK_MEMORY_BYTES", 0)
+	var max_memory_delta_bytes := _env_int("JSBRADGE_SOAK_MAX_MEMORY_DELTA_BYTES", 0)
 	var min_samples := _env_int("JSBRADGE_SOAK_MIN_SAMPLES", max(1, soak_dispatch_count / soak_sample_interval))
 	if soak_dispatch_count <= 0 or soak_sample_interval <= 0 or min_samples <= 0:
 		printerr("runtime_soak_sample_budget_invalid")
@@ -45,7 +46,8 @@ func _init() -> void:
 		var dispatch_duration_usec := Time.get_ticks_usec() - dispatch_started_usec
 		total_dispatch_usec += dispatch_duration_usec
 		if result.get("ok", false) != true:
-			printerr("runtime_soak_dispatch_failed:%s" % JSON.stringify(result))
+			var failure_snapshot: Dictionary = runtime.call("get_runtime_snapshot")
+			printerr("runtime_soak_dispatch_failed:%s:diagnostics=%s" % [JSON.stringify(result), JSON.stringify(failure_snapshot.get("recentDiagnostics", []))])
 			quit(1)
 			return
 		var value := _extract_dispatch_value(result)
@@ -99,6 +101,13 @@ func _init() -> void:
 		printerr("runtime_soak_memory_trend_missing")
 		quit(1)
 		return
+	var first_memory := int(samples[0].get("memoryUsedSize", 0))
+	var last_memory := int(samples[samples.size() - 1].get("memoryUsedSize", 0))
+	var memory_delta := last_memory - first_memory
+	if max_memory_delta_bytes > 0 and memory_delta > max_memory_delta_bytes:
+		printerr("runtime_soak_memory_delta_budget_exceeded:%d>%d" % [memory_delta, max_memory_delta_bytes])
+		quit(1)
+		return
 	if int(final_report.get("recentEventCount", 0)) > int(final_report.get("eventCapacity", 0)):
 		printerr("runtime_soak_event_capacity_exceeded")
 		quit(1)
@@ -122,12 +131,12 @@ func _init() -> void:
 		printerr("runtime_soak_reload_failed:%s" % JSON.stringify(reload_result))
 		quit(1)
 		return
-	var register_result: Dictionary = runtime.call("register_ts_instance", record)
-	if register_result.get("ok", false) != true:
-		printerr("runtime_soak_register_after_reload_failed:%s" % JSON.stringify(register_result))
+	if int(reload_result.get("restoredInstanceCount", 0)) < 1:
+		printerr("runtime_soak_reload_instance_restore_missing:%s" % JSON.stringify(reload_result))
 		quit(1)
 		return
-	var reloaded_dispatch := _dispatch_stress_update(runtime, String(record.get("handle", "")), soak_dispatch_count + 1)
+	var refreshed_record := _find_editor_demo_record(runtime)
+	var reloaded_dispatch := _dispatch_stress_update(runtime, String(refreshed_record.get("handle", "")), soak_dispatch_count + 1)
 	if reloaded_dispatch.get("ok", false) != true:
 		printerr("runtime_soak_reload_dispatch_failed:%s" % JSON.stringify(reloaded_dispatch))
 		quit(1)
@@ -139,8 +148,15 @@ func _init() -> void:
 		printerr("dispatcherBackend must be native-typed-binding")
 		quit(1)
 		return
+	var backend: Dictionary = snapshot.get("backend", {})
+	var runtime_engine := String(backend.get("engine", ""))
+	var expected_runtime_engine := OS.get_environment("JSBRADGE_EXPECTED_RUNTIME_ENGINE").strip_edges()
+	if not expected_runtime_engine.is_empty() and runtime_engine != expected_runtime_engine:
+		printerr("runtime_engine_mismatch:%s!=%s" % [runtime_engine, expected_runtime_engine])
+		quit(1)
+		return
 
-	print("runtime_soak_validation_passed samples=%d dispatch=%d avgDispatchMs=%.3f peakMemory=%d dispatcherBackend=%s" % [samples.size(), soak_dispatch_count, avg_dispatch_ms, int(final_report.get("peakMemoryUsedSize", 0)), dispatcher_backend])
+	print("runtime_soak_validation_passed samples=%d dispatch=%d avgDispatchMs=%.3f peakMemory=%d firstMemory=%d lastMemory=%d memoryDelta=%d dispatcherBackend=%s engine=%s" % [samples.size(), soak_dispatch_count, avg_dispatch_ms, int(final_report.get("peakMemoryUsedSize", 0)), first_memory, last_memory, memory_delta, dispatcher_backend, runtime_engine])
 	quit(0)
 
 

@@ -7,245 +7,364 @@ const path = require("node:path");
 const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.cjs");
 
 const root = path.resolve(__dirname, "..");
-const projectDocDir = path.join(root, "docs", "project");
-
-const documents = {
-  basketballMigration: read("docs/project/puerts-basketball-godot-migration.md"),
-  godotSideAudit: read("docs/project/godot-side-commercial-readiness-audit.md"),
-  puertsParityReport: read("docs/project/puerts-commercial-parity-verification-report.md"),
-  wechatBridgePlan: read("docs/project/wechat-js-bridge-plan.md"),
-  nativeRuntimeBackendContract: read("docs/project/native-runtime-backend-extension-contract.md"),
-  nativeGodotPapiDispatcher: read("docs/project/native-godot-papi-dispatcher.md"),
-  currentCommercialAcceptanceManual: read("docs/project/current-commercial-acceptance-manual.md"),
-  finalCommercialAcceptanceIndex: read("docs/project/final-commercial-acceptance-index.md"),
-  nativeRuntimeDependencyReport: read(".generated-checks/native-runtime-backend-dependencies/native-runtime-backend-dependencies.md"),
-  superpowersOpenPlanStatus: read("docs/project/superpowers-open-plan-status.md"),
-  commercialTsAuthoringExperiencePlan: read("docs/superpowers/plans/2026-06-01-commercial-ts-authoring-experience.md"),
-  commercialRendererAcceptanceCalibrationPlan: read("docs/superpowers/plans/2026-06-02-commercial-renderer-acceptance-calibration.md"),
-  commercialStartupDiagnosticsPlan: read("docs/superpowers/plans/2026-06-03-commercial-startup-diagnostics.md"),
-  puertsStrictCommercialImplementationPlan: read("docs/superpowers/plans/2026-06-03-puerts-strict-commercial-implementation.md"),
-  godotTsCommercialDevPlan: read("docs/superpowers/plans/2026-06-04-godot-ts-commercial-dev-workflow.md"),
-  godotEditorCommercialAuthoringFlowPlan: read("docs/superpowers/plans/2026-06-04-godot-editor-commercial-authoring-flow.md"),
-  godotTsEditorDebuggerCommercializationPlan: read("docs/superpowers/plans/2026-06-05-godot-ts-editor-debugger-commercialization.md"),
-  commercialMinigameResourceNoDefaultPlan: read("docs/superpowers/plans/2026-06-06-commercial-minigame-resource-no-default.md"),
-  quickjsVmDebuggerCommercialClosurePlan: read("docs/superpowers/plans/2026-06-06-quickjs-vm-debugger-commercial-closure.md"),
-  godotTsDebuggerBoundaryControlsPlan: read("docs/superpowers/plans/2026-06-05-godot-ts-debugger-boundary-controls.md"),
-  godotTsDebuggerEditorPanelPlan: read("docs/superpowers/plans/2026-06-05-godot-ts-debugger-editor-panel.md"),
-  godotTsDebuggerWorkbenchPlan: read("docs/superpowers/plans/2026-06-05-godot-ts-debugger-workbench.md"),
-  planningReadme: read("docs/planning/README.md"),
-  designReadme: read("docs/design/README.md"),
-  readme: read("README.md"),
-  architecture: read("docs/project/architecture.md"),
-};
-
-const mojibakePattern = createVisibleMojibakePattern();
-
-for (const entry of fs.readdirSync(projectDocDir, { withFileTypes: true })) {
-  if (!entry.isFile() || !entry.name.endsWith(".md")) continue;
-  const relativePath = `docs/project/${entry.name}`;
-  const content = read(relativePath);
-  assert.doesNotMatch(content, mojibakePattern, `${relativePath} must be readable Chinese, not mojibake.`);
-}
-
-for (const [name, content] of Object.entries(documents)) {
-  assert.doesNotMatch(content, mojibakePattern, `${name} must be readable Chinese, not mojibake.`);
-}
-
-assert.match(documents.basketballMigration, /微信、抖音、Windows、Android 篮球人工验收已通过/);
-assert.match(documents.basketballMigration, /V8 实现与依赖已接入/);
-assert.match(documents.basketballMigration, /Windows V8 目标证据与 Android V8 标准 `input\/android\.json` 均已闭合/);
-assert.match(documents.basketballMigration, /可以声明 Windows\/Android V8 聚合闭合/);
-assert.doesNotMatch(documents.basketballMigration, /Android V8 当前缺少标准 `input\/android\.json`/);
-assert.match(documents.basketballMigration, /当前仍不声明 iOS\/macOS 或 JavaScriptCore 后端闭合/);
-assert.match(documents.basketballMigration, /Puerts-like Godot 商业核心 API 基线/);
-assert.match(documents.basketballMigration, /Godot 编辑器 TS Host 商业基线/);
-assert.doesNotMatch(documents.basketballMigration, /后端实装项/);
-
-assert.match(documents.godotSideAudit, /VM pause 调用栈/);
-assert.match(documents.godotSideAudit, /变量树来源标注/);
-assert.match(documents.godotSideAudit, /hitCondition 断点策略矩阵/);
-assert.match(documents.godotSideAudit, /QuickJS 原生 args\/locals 只读快照/);
-assert.match(documents.godotSideAudit, /quickjsVmDebugHook\.localVariables/);
-assert.match(documents.godotSideAudit, /nativeLocalsAvailable=true/);
-assert.match(documents.godotSideAudit, /args-and-locals-readonly-snapshot/);
-assert.match(documents.godotSideAudit, /watch-expression-readonly-evaluate/);
-assert.match(documents.godotSideAudit, /sideEffectsAllowed=false/);
-assert.doesNotMatch(documents.godotSideAudit, /nativeLocalsAvailable=false/);
-assert.doesNotMatch(documents.godotSideAudit, /quickjs-ng-debug-hook-does-not-expose-frame-locals/);
-assert.doesNotMatch(documents.godotSideAudit, /quickjs-native-locals-enumeration/);
-assert.doesNotMatch(documents.godotSideAudit, /完整 QuickJS inspector 级调试器、V8 inspector 级协议能力和全后端调试一致性已经(?:完成|闭合)/);
-assert.doesNotMatch(documents.godotSideAudit, /V8\/JSC 原生后端实装与真实运行门禁/);
-assert.match(documents.godotSideAudit, /Windows V8 与 Android V8 目标证据已闭合/);
-assert.match(documents.godotSideAudit, /可以声明 V8 为当前范围商业可选后端聚合闭合/);
-assert.doesNotMatch(documents.godotSideAudit, /Android V8 当前缺少标准 `input\/android\.json`/);
-assert.doesNotMatch(documents.godotSideAudit, /补齐前不能声明 V8 为当前范围商业可选后端聚合闭合/);
-assert.match(documents.godotSideAudit, /补齐 JavaScriptCore iOS\/macOS 目标运行证据/);
-assert.match(documents.godotSideAudit, /V8 和 JavaScriptCore 已具备真实 NativeJsRuntimeBackend 适配类、selector 接入、no-fallback 选择契约和实现门禁/);
-assert.doesNotMatch(documents.godotSideAudit, /当前只有 QuickJS-ng 是已实装原生后端/);
-assert.doesNotMatch(documents.godotSideAudit, /V8\/JSC 是后续扩展项/);
-assert.doesNotMatch(documents.godotSideAudit, /V8\/JSC 已经作为可选择商业后端实装/);
-
-assert.doesNotMatch(documents.puertsParityReport, /基线提交：`[0-9a-f]{7,40}\b/);
-assert.match(documents.puertsParityReport, /基线范围：当前仓库商业门禁与人工验收记录/);
-assert.match(documents.puertsParityReport, /QuickJS VM 源码行暂停\/单步基础/);
-assert.match(documents.puertsParityReport, /调试面板 Profile\/Session\/watch expression 工作流/);
-assert.match(documents.puertsParityReport, /仍不声明完整 QuickJS inspector 级调试器、V8 inspector 级协议能力或全后端调试一致性闭合/);
-assert.doesNotMatch(documents.puertsParityReport, /断点、单步、变量查看仍是后续实装项/);
-
-assert.match(documents.godotTsCommercialDevPlan, /QuickJS VM 源码行暂停\/单步基础/);
-assert.match(documents.godotTsCommercialDevPlan, /调试面板 Profile\/Session\/watch expression 工作流/);
-assert.doesNotMatch(documents.godotTsCommercialDevPlan, /断点、单步、变量查看仍是后续实装项/);
-assertClosedPlan("godotTsCommercialDevPlan", documents.godotTsCommercialDevPlan, [
-  /npm run test:godot-ts-commercial-dev-workflow/,
-]);
-assertClosedPlan("godotEditorCommercialAuthoringFlowPlan", documents.godotEditorCommercialAuthoringFlowPlan, [
-  /npm run test:godot-editor-commercial-authoring-flow/,
-  /npm run test:godot-editor-commercial-runtime/,
-  /npm run test:godot-windows-embedded-export/,
-  /npm run test:godot-android-embedded-export/,
-]);
-assertClosedPlan("godotTsEditorDebuggerCommercializationPlan", documents.godotTsEditorDebuggerCommercializationPlan, [
-  /npm run test:godot-ts-editor-debugger-commercial/,
-  /npm run test:godot-ts-commercial-dev-workflow/,
-]);
-
-assert.doesNotMatch(documents.wechatBridgePlan, /V8\/JSC 后端实装/);
-assert.match(documents.wechatBridgePlan, /V8\/JSC 依赖与目标运行证据/);
-
-assert.match(documents.nativeRuntimeBackendContract, /# 原生 JS Runtime 后端扩展契约/);
-assert.match(documents.nativeGodotPapiDispatcher, /# 原生 Godot 分发器与 typed 主路径/);
-assert.match(documents.nativeGodotPapiDispatcher, /native-typed-binding/);
-assert.match(documents.nativeGodotPapiDispatcher, /web-wasm-typed-abi/);
-assert.match(documents.nativeGodotPapiDispatcher, /gd-reference/);
-assert.match(documents.nativeGodotPapiDispatcher, /旧 PAPI dispatcher 只用于 baseline/);
-assert.match(documents.nativeGodotPapiDispatcher, /gdscriptSemanticFallbackAllowed=false|禁止隐藏 GDScript 语义 fallback/);
-assert.match(documents.nativeGodotPapiDispatcher, /npm run test:native-typed-binding-runtime/);
-assert.match(documents.nativeGodotPapiDispatcher, /npm run test:godot-typed-api/);
-assert.match(documents.nativeGodotPapiDispatcher, /npm run test:native-godot-papi-conformance/);
-assert.match(documents.nativeGodotPapiDispatcher, /npm run test:minigame-typed-abi/);
-assert.match(documents.nativeGodotPapiDispatcher, /npm run test:minigame-commercial-manifest-contract/);
-assert.doesNotMatch(documents.nativeGodotPapiDispatcher, /仍属于阶段 B/);
-assert.match(documents.nativeRuntimeDependencyReport, /# 原生 JS Runtime 后端依赖探测报告/);
-assertClosedPlan("commercialTsAuthoringExperiencePlan", documents.commercialTsAuthoringExperiencePlan, [
-  /npm run test:commercial-ts-authoring-acceptance/,
-  /npm run test:cross-platform-commercial-acceptance/,
-]);
-assertClosedPlan("commercialRendererAcceptanceCalibrationPlan", documents.commercialRendererAcceptanceCalibrationPlan, [
-  /npm run test:commercial-renderer-acceptance-calibration/,
-  /npm run test:mini-game-platform-commercial-matrix/,
-  /npm run test:cross-platform-commercial-acceptance/,
-]);
-assertClosedPlan("commercialStartupDiagnosticsPlan", documents.commercialStartupDiagnosticsPlan, [
-  /npm run test:commercial-startup-diagnostics/,
-  /npm run test:mini-game-platform-commercial-matrix/,
-]);
-assertClosedPlan("puertsStrictCommercialImplementationPlan", documents.puertsStrictCommercialImplementationPlan, [
-  /npm run test:commercial-boundary/,
-  /npm run test:wechat-commercial-final-acceptance/,
-  /npm run test:douyin-commercial-final-acceptance/,
-  /npm run test:commercial/,
-  /npm run validate:commercial-final-closure/,
-]);
-assert.match(documents.superpowersOpenPlanStatus, /# Superpowers 剩余开放计划状态台账/);
-assert.match(documents.superpowersOpenPlanStatus, /npm run validate:commercial-final-closure/);
-assert.match(documents.superpowersOpenPlanStatus, /外部证据阻断/);
-assert.match(documents.superpowersOpenPlanStatus, /可继续收敛/);
-assert.match(documents.superpowersOpenPlanStatus, /当前无可继续收敛计划/);
-assert.doesNotMatch(
-  documents.superpowersOpenPlanStatus,
-  /\| `2026-06-03-puerts-strict-commercial-implementation\.md` \| 可继续收敛 \|/,
-  "Puerts strict commercial plan must not remain in the open actionable plan table.",
+const expectedDocs = [
+  "docs/SKILL.md",
+  "docs/project/jsbradge-all25-surpass-godotjs-architecture-2026-11-23.md",
+  "docs/project/jsbradge-bounded-drain-formal-result-2026-11-12.md",
+  "docs/project/jsbradge-closed-native-call-record-retention-2026-11-19.md",
+  "docs/project/jsbradge-constructor-publication-address-proof-2026-11-19.md",
+  "docs/project/jsbradge-cross-platform-sync-architecture-2026-11-30.md",
+  "docs/project/jsbradge-final-architecture-and-handoff-2026-09-04.md",
+  "docs/project/jsbradge-godotjs-route-audit-2026-09-21.md",
+  "docs/project/jsbradge-handoff-scene-churn-2026-11-23.md",
+  "docs/project/jsbradge-host-call-telemetry-cost-model-2026-09-15.md",
+  "docs/project/jsbradge-hybrid-lifecycle-architecture-cost-model-2026-11-12.md",
+  "docs/project/jsbradge-layer1-layer3-design-cost-model-2026-09-04.md",
+  "docs/project/jsbradge-lifecycle-source-audit-2026-09-17.md",
+  "docs/project/jsbradge-method-call-boundary-cost-model-2026-09-15.md",
+  "docs/project/jsbradge-native-free-node-journal-2026-11-17.md",
+  "docs/project/jsbradge-native-object-sidecar-stack-2026-11-19.md",
+  "docs/project/jsbradge-native-variant-view-signal-design-2026-11-16.md",
+  "docs/project/jsbradge-node-journal-admission-2026-11-17.md",
+  "docs/project/jsbradge-node-safepoint-registration-2026-11-17.md",
+  "docs/project/jsbradge-persistent-scene-lifecycle-design-2026-11-18.md",
+  "docs/project/jsbradge-platform-assumption-verification-2026-09-04.md",
+  "docs/project/jsbradge-product-route-go-no-go-2026-09-03.md",
+  "docs/project/jsbradge-public-binding-association-cost-model-2026-10-31.md",
+  "docs/project/jsbradge-public-binding-ownership-cost-model-2026-10-31.md",
+  "docs/project/jsbradge-public-bound-constructor-cost-model-2026-11-10.md",
+  "docs/project/jsbradge-public-fresh-node-attach-cost-model-2026-11-11.md",
+  "docs/project/jsbradge-public-gdextension-direct-construct-cost-model-2026-11-01.md",
+  "docs/project/jsbradge-public-gdextension-formal-speed-result-2026-11-13.md",
+  "docs/project/jsbradge-public-gdextension-implementation-2026-10-30.md",
+  "docs/project/jsbradge-public-newborn-node-ancestry-cost-model-2026-11-10.md",
+  "docs/project/jsbradge-public-node-destroy-admission-2026-11-10.md",
+  "docs/project/jsbradge-public-raw-ptrcall-transport-cost-model-2026-11-10.md",
+  "docs/project/jsbradge-public-turn-pin-churn-cost-model-2026-11-11.md",
+  "docs/project/jsbradge-release-probe-erasure-cost-model-2026-09-17.md",
+  "docs/project/jsbradge-runtime-final-handoff-2026-09-03.md",
+  "docs/project/jsbradge-scene-churn-controlled-ab-2026-11-12.md",
+  "docs/project/jsbradge-scene-churn-node-argument-projection-design-2026-11-13.md",
+  "docs/project/jsbradge-scene-churn-sub1-whole-layer-design-2026-11-23.md",
+  "docs/project/jsbradge-scene-churn-whole-layer-removal-2026-11-23.md",
+  "docs/project/jsbradge-scene-owner-boundary-review-2026-11-19.md",
+  "docs/project/jsbradge-scene-phases-call-chain-analysis-2026-11-12.md",
+  "docs/project/jsbradge-stock-gdextension-feasibility-audit-2026-10-30.md",
+  "docs/project/jsbradge-strong-nonref-wrapper-policy-design-2026-11-14.md",
+  "docs/project/jsbradge-typed-signal-api-cost-model-2026-11-12.md",
+  "docs/project/jsbradge-v8-callable-input-slot-2026-11-17.md",
+  "docs/project/jsbradge-v8-native-variant-marker-cost-model-2026-10-02.md",
+  "docs/project/jsbradge-v8-turn-admission-cost-model-2026-10-02.md",
+  "docs/project/jsbradge-weak-node-construction-classification-2026-11-19.md",
+  "docs/project/jsbradge-windows-v8-handoff-2026-09-22.md",
+  "docs/project/jsbradge-windows-v8-script-instance-transport-2026-11-20.md",
+  "docs/project/jsbradge-windows-v8-value-fast-profile-design-2026-10-02.md",
+  "docs/project/jsbradge-zero-arg-borrowed-object-route-design-2026-11-23.md",
+  "docs/project/jsbradge-zero-arg-scalar-callback-route-2026-09-15.md",
+  "docs/project/jsbradge-zero-arg-scalar-carrier-cost-model-2026-09-16.md",
+  "docs/project/jsbradge-zero-arg-trusted-callback-cost-model-2026-09-16.md",
+  "docs/project/windows-v8-object-lifecycle-architecture.md",
+  "docs/project/windows-v8-performance-acceptance.md",
+  "docs/project/windows-v8-runtime-status.md",
+];
+// 交接文档正文有意记录了一个已被删除的历史文件名，因此它不进入"反引号 .md 引用必须存在"
+// 这一项内容检查；三份状态事实文档与路线裁决文档继续接受全部内容检查。
+const strictReferenceDocs = expectedDocs.filter(
+  item => item !== "docs/project/jsbradge-runtime-final-handoff-2026-09-03.md",
 );
-for (const planFile of [
-  "2026-06-01-commercial-ts-authoring-experience.md",
-  "2026-06-01-godot-embedded-js-runtime.md",
-  "2026-06-01-godot-ts-script-language.md",
-  "2026-06-02-commercial-renderer-acceptance-calibration.md",
-  "2026-06-02-douyin-renderer-runtime-evidence.md",
-  "2026-06-03-commercial-startup-diagnostics.md",
-  "2026-06-03-puerts-strict-commercial-implementation.md",
+
+assert.deepEqual(listDocs(), expectedDocs);
+
+const finalArchitecture = read("docs/project/jsbradge-final-architecture-and-handoff-2026-09-04.md");
+for (const phrase of [
+  "generated JS 本地 fast facade",
+  "callBuiltinMethodCount=0",
+  "V8 Fast API 结构性不适用",
+  "业务销毁与桥接回收职责分开",
+  "源码核验不冒充动态测试",
+  "不取消现有孤儿 Node GC 兜底",
+  "P1/P2/P3 证明门",
+  "PropagateException",
+  "fast-api-calls-throw.js",
+  "jsbradge-platform-assumption-verification-2026-09-04.md",
 ]) {
-  assert.match(documents.superpowersOpenPlanStatus, new RegExp(planFile.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.match(finalArchitecture, new RegExp(escapeRegExp(phrase)));
 }
-assert.doesNotMatch(documents.readme, /窄业务命令 demo/);
-assert.doesNotMatch(documents.readme, /demo 已能/);
-assert.match(documents.readme, /商业化可用 SDK 工程/);
-
-assert.doesNotMatch(documents.commercialMinigameResourceNoDefaultPlan, /^- \[ \]/m);
-assert.match(documents.commercialMinigameResourceNoDefaultPlan, /commercial: true/);
-assert.match(documents.commercialMinigameResourceNoDefaultPlan, /defaultResourceGenerated: false/);
-assert.match(documents.commercialMinigameResourceNoDefaultPlan, /npm run test:commercial-boundary/);
-
-assertClosedPlan("quickjsVmDebuggerCommercialClosurePlan", documents.quickjsVmDebuggerCommercialClosurePlan, [
-  /npm run test:godot-quickjs-vm-debugger/,
-  /npm run test:godot-ts-debugger-boundary-controls/,
-  /npm run test:godot-ts-editor-debugger-commercial/,
-]);
-assertClosedPlan("godotTsDebuggerBoundaryControlsPlan", documents.godotTsDebuggerBoundaryControlsPlan, [
-  /npm run test:godot-ts-debugger-boundary-controls/,
-  /npm run test:godot-ts-editor-debugger-commercial/,
-]);
-assertClosedPlan("godotTsDebuggerEditorPanelPlan", documents.godotTsDebuggerEditorPanelPlan, [
-  /npm run test:godot-ts-debugger-editor-panel/,
-  /npm run test:godot-ts-editor-debugger-commercial/,
-]);
-assertClosedPlan("godotTsDebuggerWorkbenchPlan", documents.godotTsDebuggerWorkbenchPlan, [
-  /npm run test:godot-ts-debugger-editor-panel/,
-  /npm run test:godot-ts-commercial-dev-workflow/,
-]);
-
-for (const [name, content] of Object.entries({
-  planningReadme: documents.planningReadme,
-  designReadme: documents.designReadme,
-})) {
-  assert.doesNotMatch(content, /待补充|TBD|TODO/i, `${name} must not keep placeholder content.`);
-  assert.match(content, /Superpowers|商业级|最终闭合|证据/);
+for (const staleClaim of [
+  /值类型保留原生标量调用/u,
+  /builtin 的性能来源是原生绑定/u,
+  /归属仍未闭合/u,
+  /若无 JIT，Fast API 命中率为 0/u,
+]) {
+  assert.doesNotMatch(finalArchitecture, staleClaim, `最终架构仍含已被探针推翻的口径：${staleClaim}`);
 }
 
-assert.match(documents.designReadme, /V8 已有真实适配、依赖接入和 no-fallback 选择契约/);
-assert.match(documents.designReadme, /Windows V8 与 Android V8 标准目标证据已闭合/);
-assert.doesNotMatch(documents.designReadme, /Android V8 标准证据当前缺失/);
-assert.doesNotMatch(documents.designReadme, /Android V8、iOS\/macOS 目标平台证据与 JavaScriptCore iOS\/macOS 目标运行证据未闭合前/);
-assert.match(documents.designReadme, /JavaScriptCore.*仍需要 iOS\/macOS 目标运行证据/);
-assert.doesNotMatch(documents.designReadme, /V8\/JSC 已有真实适配和 no-fallback 选择契约，但商业可选闭合仍需要外部 SDK 与目标运行证据/);
+const platformVerification = read("docs/project/jsbradge-platform-assumption-verification-2026-09-04.md");
+for (const phrase of [
+  "iOS JavaScriptCore",
+  "开发工具 NW.js",
+  "开发工具 Electron",
+  "小游戏暂不支持 GDExtension",
+  "可编译/链接",
+  "更准确说法是“不适用”",
+]) {
+  assert.match(platformVerification, new RegExp(escapeRegExp(phrase)));
+}
 
-assert.match(documents.currentCommercialAcceptanceManual, /当前商业基线证据复核结论/);
-assert.match(documents.currentCommercialAcceptanceManual, /当前范围商业基线复核结论/);
-assert.match(documents.currentCommercialAcceptanceManual, /Windows V8 与 Android V8 目标证据已闭合/);
-assert.match(documents.currentCommercialAcceptanceManual, /Android V8 标准 `input\/android\.json` 已闭合/);
-assert.doesNotMatch(documents.currentCommercialAcceptanceManual, /Android V8 标准证据当前缺失/);
-assert.match(documents.currentCommercialAcceptanceManual, /当前范围最终商业级证据已闭合/);
-assert.match(documents.currentCommercialAcceptanceManual, /native-v8-target-evidence/);
-assert.match(documents.currentCommercialAcceptanceManual, /`minigame-typed-abi-performance-report` 均已闭合/);
-assert.match(documents.currentCommercialAcceptanceManual, /微信\/抖音双端 `typed-abi-smoke-passed` 样本均已闭合/);
-assert.doesNotMatch(documents.currentCommercialAcceptanceManual, /web-wasm-papi-runtime-evidence|papi-smoke-passed|PAPI dispatch smoke|papi\.node\.get|dispatcherBackend=web-wasm-cpp/);
-assert.doesNotMatch(documents.currentCommercialAcceptanceManual, /抖音 runtime-observed `typed-abi-smoke-passed` 样本当前未闭合/);
-assert.doesNotMatch(documents.currentCommercialAcceptanceManual, /剩余项是抖音 Web\/WASM runtime observation/);
-assert.doesNotMatch(documents.currentCommercialAcceptanceManual, /当前允许验收结论/);
-assert.doesNotMatch(documents.currentCommercialAcceptanceManual, /已达到 Puerts-like 当前商业化全平台验收状态/);
+const layerDesign = read("docs/project/jsbradge-layer1-layer3-design-cost-model-2026-09-04.md");
+assert.match(layerDesign, /callBuiltinMethodCount=0/u);
+assert.match(layerDesign, /当前阻塞点/u);
+for (const phrase of [
+  "兼容节点 API 不检查 batch 状态，也不隐式 flush",
+  "REENTRANT_SUBMIT",
+  "commandIndex",
+  "显式固定容量",
+  "逐元素临近调用校验不得删除",
+  "净增 3,584 bytes",
+]) {
+  assert.match(layerDesign, new RegExp(escapeRegExp(phrase)));
+}
+assert.match(read("docs/project/jsbradge-product-route-go-no-go-2026-09-03.md"), /二次更正：所测 builtin 是 generated JS 本地 fast facade/u);
 
-assert.match(documents.finalCommercialAcceptanceIndex, /当前基线证据复核范围/);
-assert.match(documents.finalCommercialAcceptanceIndex, /V8 Windows\/Android 目标运行证据已闭合/);
-assert.match(documents.finalCommercialAcceptanceIndex, /JavaScriptCore.*仍需 iOS\/macOS 目标运行证据/);
-assert.match(documents.finalCommercialAcceptanceIndex, /当前范围最终商业级闭合，可以进入最终验收通知/);
-assert.match(documents.finalCommercialAcceptanceIndex, /V8 Windows\/Android 目标证据已闭合/);
-assert.doesNotMatch(documents.finalCommercialAcceptanceIndex, /当前商业基线可以人工验收/);
-assert.doesNotMatch(documents.finalCommercialAcceptanceIndex, /V8\/JSC 已经作为商业可选后端完成/);
-
-assert.match(documents.architecture, /web-wasm-typed-abi/);
-assert.match(documents.architecture, /native-typed-binding/);
-assert.match(documents.architecture, /Typed Binding \/ Web WASM Typed ABI 层/);
-assert.doesNotMatch(documents.architecture, /Godot Web \/ GDScript Dispatcher/);
-
-console.log("Project doc status regression passed.");
-
-function assertClosedPlan(name, content, requiredPatterns) {
-  assert.doesNotMatch(content, /^- \[ \]/m, `${name} must not keep unchecked tasks after its implementation gate is closed.`);
-  for (const pattern of requiredPatterns) {
-    assert.match(content, pattern, `${name} must record verification command ${pattern}.`);
+const status = read("docs/project/windows-v8-runtime-status.md");
+const runtimeProvenance = [
+  ".generated-checks/native-runtime-speed/windows/release-v8-speed/jsbradge_runtime.dll.provenance.json",
+  ".generated-checks/native-runtime-speed/windows/release-v8-speed-test-probes/jsbradge_runtime.dll.provenance.json",
+];
+const hostProvenance = [
+  ".generated-checks/engine-typed-host-build/windows-editor.provenance.json",
+  ".generated-checks/engine-typed-host-build/windows-template-release.provenance.json",
+];
+const commonHostProvenance = readJson(
+  ".generated-checks/windows-v8-canonical-commercial/common-host.provenance.json",
+);
+for (const phrase of [
+  "当前可验证事实",
+  "codex/full-commercial-framework@040349fd",
+  "官方 Godot 编辑器／官方导出模板＋公开 GDExtension 为默认交付路线",
+  "benchmark core 只负责固定五对进程的原始样本、等价性和 provenance",
+  "windows_v8_benchmark_handle_missing",
+  "object_host_abi_invalid",
+  "allBackendsDisposed=true",
+  "teardownCompleted=true",
+  "类型可暴露",
+  "当前宿主可构造",
+  "LightmapperRD",
+  "JSB_CLASS_NOT_CONSTRUCTIBLE",
+  "constructorDataCount=809",
+  "全量属性族 Runtime（`dispatchCount=13, ptrcallCount=0, hostCallCount=12`）",
+  "CommonJS ScriptInstance 生命周期",
+  "full-property-failure-manifest.json",
+  "失败时必须保留 stdout、stderr、退出状态、完整命令",
+  "当前主工作树完整 Windows development-stage 与统一五产物非计时准入均以退出码 0 通过",
+  "当前输入的 clean-checkout 可重建已闭合",
+  "正式性能准入尚未闭合",
+  "没有性能结论",
+  "windowsCanonicalPerformanceClosed",
+  "本轮不得重试",
+  "第 5 个 canonical 共同宿主",
+  "validate:windows-v8-canonical-admission",
+  "统一五产物非计时准入已完成",
+  "主工作树与隔离 clean checkout 分别以退出码 0 闭合",
+  "两边输入项数均为 1,597",
+  "没有移动或迁移 checkout",
+  "70493dfe07fb44b9726df9b341d9e7fa0c0826ed3c675f1e5e16c8c541fff21f",
+  "generatedReturnExplicitFreeCommitted=true",
+  "windows-v8-canonical-mechanisms-20260903T081206Z-39948",
+  "windows-v8-canonical-mechanisms-20260903T091857Z-17784",
+  "2aa0ffdcbe09694d7c35dc3c68610309a55f2f0e5a2974e4745301d015c2317c",
+  "没有任何 GodotJS 或 JsBradge 正式进程、raw sample、sample 或 provenance",
+  "Psapi.dll!GetPerformanceInfo",
+  "下一次正式 run 仍须新的单次明确授权",
+  "不能宣称 Windows 已冻结或框架已达到完整商业级",
+  "callBuiltinMethodCount=0",
+]) {
+  assert.match(status, new RegExp(escapeRegExp(phrase)));
+}
+for (const digest of [commonHostProvenance.artifactSha256, commonHostProvenance.inputFingerprint]) {
+  assert.match(status, new RegExp(escapeRegExp(digest)), "第 5 个共同宿主的当前 provenance 必须同步到状态文档");
+}
+for (const relativePath of [...runtimeProvenance, ...hostProvenance]) {
+  const provenance = readJson(relativePath);
+  assert.match(
+    status,
+    new RegExp(escapeRegExp(provenance.artifactSha256)),
+    `${relativePath} 的当前产物 SHA 必须同步到状态文档`,
+  );
+}
+// 状态文档必须能如实记录重建后的待验状态，不能强迫新 DLL 继承上批通过结论。
+// 本轮只重建 speed/compact Runtime 并做限定非计时诊断；完整 stage 结果不能从上一产物继承。
+const formalSummaryLine = status.split(/\r?\n/u).find(line => /^(?:当前正式结论|历史正式结果)：/u.test(line));
+assert.match(formalSummaryLine || "", /windows-v8-canonical-mechanisms-\d{8}T\d{6}Z-\d+/u);
+const documentedRun = formalSummaryLine.match(/windows-v8-canonical-mechanisms-\d{8}T\d{6}Z-\d+/u)[0];
+const documentedRunDir = path.join(root, ".generated-checks/windows-v8-canonical-commercial/mechanism-runs", documentedRun);
+if (formalSummaryLine.startsWith("当前正式结论：")) {
+  for (const file of ["canonical-mechanism-input.json", "canonical-mechanism-report.json", "godotjs-core-comparison.json"]) {
+    assert.equal(fs.existsSync(path.join(documentedRunDir, file)), true, "当前正式结果必须有原始文件，不能仅靠文档数字");
   }
+  require("./helpers/windows-v8-formal-document-flags.cjs").verifyFormalDocumentFlags(
+    formalSummaryLine, readJson(path.relative(root,
+      path.join(documentedRunDir, "canonical-mechanism-report.json"))));
+  require("./windows-v8-formal-document-flags-regression.cjs");
+} else {
+  assert.match(formalSummaryLine, /八项闭合／允许标志均为 false/u);
+  assert.match(formalSummaryLine, /原始目录已缺失/u);
+  assert.match(formalSummaryLine, /不能逐样本复核/u);
+  assert.match(formalSummaryLine, /不转移到当前/u);
+}
+for (const relativePath of [
+  ".generated-checks/native-runtime-speed/windows/release-v8-speed/jsbradge_runtime.dll.provenance.json",
+  ".generated-checks/native-runtime-speed/windows/release-v8-speed-test-probes/jsbradge_runtime.dll.provenance.json",
+]) {
+  const provenance = readJson(relativePath);
+  const currentArtifactsLine = status.split(/\r?\n/u).find(line => line.startsWith("当前产物："));
+  assert.ok(currentArtifactsLine && currentArtifactsLine.includes(provenance.artifactSha256),
+    "current speed hashes must appear in the current line, not only historical sections");
+  assert.ok(currentArtifactsLine.includes(provenance.sourceFingerprint));
+}
+assert.match(status, /(?:当前结论|补充结论)：[^\r\n]*上一批 r3 clean-checkout[^\r\n]*不能冒充当前未提交增量/u);
+assert.doesNotMatch(status, /当前结论：[^\r\n]*正式性能准入[^\r\n]*已闭合/u);
+
+const architecture = read("docs/project/windows-v8-object-lifecycle-architecture.md");
+for (const phrase of [
+  "主工作树已经重新闭合 Windows development-stage 与统一五产物准入",
+  "当前输入的 r3 clean-checkout 可重建与统一 admission 也已闭合",
+  "Puerts 对象链路",
+  "GodotJS 对象链路",
+  "JsBradge 当前对象链路",
+  "internal::get_object_instance_binding",
+  "不能预先证明端到端一定超过 GodotJS 20%",
+  "类型暴露与宿主可构造性",
+  "任何具体类名都不得进入 Runtime 特判",
+  "该拆分已经在当前源码中实现并通过静态回归",
+  "generatedReturnExplicitFreeCommitted=true",
+  "正式调度证据基础设施审核",
+  "windows-v8-canonical-mechanisms-20260903T081206Z-39948",
+  "Toolhelp32",
+  "历史 schema 4/v1 只能按旧 WMI source map 验证",
+]) {
+  assert.match(architecture, new RegExp(escapeRegExp(phrase)));
+}
+
+const acceptance = read("docs/project/windows-v8-performance-acceptance.md");
+for (const phrase of [
+  "不承担架构探索职责",
+  "约 5% 以内视为正常误差",
+  "单侧 95% bootstrap 速度比下置信界达到 `1.20`",
+  "性能闭合与完整商业闭合不得再混写为同一个结论",
+  "只是输入诊断，不是准入结论",
+  "不能按接口逐项调参",
+  "完整 Windows development-stage 与 clean-checkout 可重建已闭合",
+  "第 5 个 canonical 共同宿主",
+  "validate:windows-v8-canonical-admission",
+  "统一五产物非计时准入均已闭合",
+  "正式性能仍为零样本、无结论",
+  "本轮不得重试",
+  "主工作树已基于当前输入重新通过完整 `test:windows-v8-development-stage`",
+  "当前输入的 clean-checkout 可重建已重新闭合",
+  "windows-v8-canonical-mechanisms-20260903T081206Z-39948",
+  "零正式进程、零 raw sample、零 sample、零 provenance",
+  "Psapi.dll!GetPerformanceInfo",
+  "下一次正式入口必须重新取得用户单次明确授权",
+]) {
+  assert.match(acceptance, new RegExp(escapeRegExp(phrase)));
+}
+
+for (const relativePath of ["README.md", "SKILL.md", "docs/SKILL.md", ...expectedDocs.slice(1)]) {
+  assert.doesNotMatch(read(relativePath), createVisibleMojibakePattern(), `${relativePath} 必须保持中文可读。`);
+}
+for (const relativePath of ["README.md", "SKILL.md", "docs/SKILL.md", ...strictReferenceDocs.slice(1)]) {
+  const source = read(relativePath);
+  for (const match of source.matchAll(/`([^`\r\n]+\.md)`/g)) {
+    const rawRef = match[1].replace(/\\/g, "/");
+    if (/^(?:\.\.\/)*(?:artifacts|\.generated-checks)\//u.test(rawRef)) continue;
+    const referencedPath = resolveDocumentReference(relativePath, rawRef);
+    assert.equal(
+      fs.existsSync(path.join(root, referencedPath)),
+      true,
+      `${relativePath} 引用了不存在的文档：${match[1]}`,
+    );
+  }
+}
+
+for (const relativePath of [
+  "README.md",
+  "SKILL.md",
+  "docs/SKILL.md",
+]) {
+  assert.match(read(relativePath), /windows-v8-runtime-status\.md/u);
+}
+assert.equal(fs.existsSync(path.join(root, "src")), false, "空壳 src 文档目录不得继续冒充活动源码层。");
+
+const stageDocuments = [
+  "README.md",
+  "SKILL.md",
+  "docs/project/windows-v8-runtime-status.md",
+  "docs/project/windows-v8-object-lifecycle-architecture.md",
+  "docs/project/windows-v8-performance-acceptance.md",
+  "godot-js-bridge-demo/README.md",
+  "native/jsbradge_runtime/README.md",
+  "native/jsbradge_runtime/third_party/quickjs-ng/README.md",
+  "tests/SKILL.md",
+  "tools/godot-web-minigame-template/patches/README.md",
+  "tools/wechat-wasm-template/README.md",
+];
+const stageDocumentSource = stageDocuments.map(read).join("\n");
+for (const staleClaim of [
+  /当前验证范围覆盖[^\r\n]*(?:Android|微信|抖音)/u,
+  /Windows\/Android[^\r\n]*已闭合/u,
+  /默认[^\r\n]*QuickJS/u,
+  /V8 是可选[^\r\n]*后端/u,
+  /尚未完成本轮 Windows 重建/u,
+  /实现尚未完成 Windows 正确性/u,
+  /五端共用/u,
+]) {
+  assert.doesNotMatch(stageDocumentSource, staleClaim, `活动说明仍含冲突阶段口径：${staleClaim}`);
+}
+assert.match(read("godot-js-bridge-demo/README.md"), /当前只用于 Windows V8/u);
+assert.match(read("native/jsbradge_runtime/README.md"), /当前唯一活动目标是 Windows V8/u);
+assert.match(read("tests/SKILL.md"), /正确性通过不代表性能准入/u);
+for (const relativePath of [
+  "native/jsbradge_runtime/third_party/quickjs-ng/README.md",
+  "tools/godot-web-minigame-template/patches/README.md",
+  "tools/wechat-wasm-template/README.md",
+]) {
+  const source = read(relativePath);
+  assert.match(source, /冻结/u, `${relativePath} 必须明确为冻结输入。`);
+  assert.match(source, /不属于当前 Windows V8 构建、测试或验收闭包/u);
+  assert.doesNotMatch(source, /npm run|候选[^\r\n]*路线|完成后必须/u, `${relativePath} 不得保留失效命令或候选路线。`);
+}
+
+console.log("项目文档状态门禁通过。");
+
+function listDocs() {
+  const files = [];
+  walk(path.join(root, "docs"), files);
+  return files.map(file => path.relative(root, file).replace(/\\/g, "/")).sort();
+}
+
+function walk(directory, files) {
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const absolutePath = path.join(directory, entry.name);
+    if (entry.isDirectory()) walk(absolutePath, files);
+    else files.push(absolutePath);
+  }
+}
+
+function resolveDocumentReference(sourcePath, reference) {
+  const normalized = reference.replace(/\\/g, "/");
+  if (/^(?:docs|README\.md|SKILL\.md)/u.test(normalized)) return normalized;
+  return path.posix.normalize(path.posix.join(path.posix.dirname(sourcePath), normalized));
 }
 
 function read(relativePath) {
   return fs.readFileSync(path.join(root, relativePath), "utf8");
+}
+
+function readJson(relativePath) {
+  return JSON.parse(read(relativePath));
+}
+
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

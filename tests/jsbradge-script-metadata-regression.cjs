@@ -13,7 +13,7 @@ const { parseJsBradgeScriptMetadata } = require(path.join(
 
 const source = [
   "// @jsbradge class JSNativeScriptDemo",
-  "// @jsbradge manifest res://../sample-game/puerts-basketball/jsbradge.bundle.json",
+  "// @jsbradge manifest res://../sample-game/basketball/jsbradge.bundle.json",
   "// @jsbradge runtime ../../JsBradgeRuntime",
   "// @jsbradge autoProcess false",
   "export function start() {}",
@@ -21,7 +21,7 @@ const source = [
 
 assert.deepEqual(parseJsBradgeScriptMetadata(source), {
   className: "JSNativeScriptDemo",
-  bundleManifestPath: "res://../sample-game/puerts-basketball/jsbradge.bundle.json",
+  bundleManifestPath: "res://../sample-game/basketball/jsbradge.bundle.json",
   runtimePath: "../../JsBradgeRuntime",
   autoProcess: false,
   lifecycle: [],

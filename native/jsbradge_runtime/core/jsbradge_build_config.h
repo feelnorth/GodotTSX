@@ -1,0 +1,39 @@
+#pragma once
+
+#ifndef JSBRADGE_RUNTIME_VARIANT_V8
+#define JSBRADGE_RUNTIME_VARIANT_V8 0
+#endif
+
+#if JSBRADGE_RUNTIME_VARIANT_V8 != 0 && JSBRADGE_RUNTIME_VARIANT_V8 != 1
+#error "JSBRADGE_RUNTIME_VARIANT_V8 must be 0 or 1."
+#endif
+
+#if (defined(_WIN32) || defined(__ANDROID__)) && JSBRADGE_RUNTIME_VARIANT_V8
+#define JSBRADGE_V8_PUBLIC_TARGET 1
+#define JSBRADGE_LIFETIME_BACKEND_NAME "public-gdextension-v1"
+#define JSBRADGE_TYPED_HOST_MODE_NAME "public-gdextension"
+#else
+#define JSBRADGE_V8_PUBLIC_TARGET 0
+#define JSBRADGE_LIFETIME_BACKEND_NAME "engine-object-host-v1"
+#define JSBRADGE_TYPED_HOST_MODE_NAME "engine-typed-host-required"
+#endif
+
+#if (defined(_WIN32) && defined(_M_X64)) || (defined(__ANDROID__) && defined(__LP64__))
+#define JSBRADGE_HAS_FAST_OS_THREAD_ID 1
+#else
+#define JSBRADGE_HAS_FAST_OS_THREAD_ID 0
+#endif
+
+#ifndef JSBRADGE_ENABLE_TEST_PROBES
+#define JSBRADGE_ENABLE_TEST_PROBES 0
+#endif
+
+#if JSBRADGE_ENABLE_TEST_PROBES != 0 && JSBRADGE_ENABLE_TEST_PROBES != 1
+#error "JSBRADGE_ENABLE_TEST_PROBES must be 0 or 1."
+#endif
+
+#if defined(DEBUG_ENABLED) || JSBRADGE_ENABLE_TEST_PROBES
+#define JSBRADGE_ENABLE_NATIVE_VARIANT_TESTS 1
+#else
+#define JSBRADGE_ENABLE_NATIVE_VARIANT_TESTS 0
+#endif

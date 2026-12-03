@@ -33,51 +33,53 @@ function walkFiles(dir) {
 }
 
 assertFile("godot-js-bridge-demo/project.godot");
-assertFile("godot-js-bridge-demo/scenes/main.tscn");
 assertFile("godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn");
-assertFile("godot-js-bridge-demo/scenes/basketball/basketball_demo_web.tscn");
-assertFile("godot-js-bridge-demo/scripts/main_scene.gd");
-assertFile("godot-js-bridge-demo/scripts/bridge/bridge_runtime.gd");
+assertFile("godot-js-bridge-demo/scenes/basketball/basketball_ball.tscn");
+assertFile("godot-js-bridge-demo/scripts/ts/BasketballGameManager.ts");
+assertFile("godot-js-bridge-demo/scripts/ts/BasketballBall.ts");
 assertFile("godot-js-bridge-demo/README.md");
-assertFile("sample-game/puerts-basketball/jsbradge.bundle.json");
-assertFile("sample-game/puerts-basketball/JSGameManager.ts");
-assertFile("godot-js-bridge-demo/native-js/puerts-basketball/jsbradge.bundle.json");
-assertFile("godot-js-bridge-demo/native-js/puerts-basketball/entry.js");
-assertFile("godot-js-bridge-demo/native-js/puerts-basketball/JSGameManager.js");
-assertFile("godot-js-bridge-demo/native-js/puerts-basketball/JSBallBehaviour.js");
+assertFile("sample-game/basketball/jsbradge.bundle.json");
+assertFile("sample-game/basketball/JSGameManager.ts");
+assertFile("godot-js-bridge-demo/native-js/basketball/jsbradge.bundle.json");
+assertFile("godot-js-bridge-demo/native-js/basketball/entry.js");
+assertFile("godot-js-bridge-demo/native-js/basketball/JSGameManager.js");
+assertFile("godot-js-bridge-demo/native-js/basketball/JSBallBehaviour.js");
 
 const projectConfig = read("godot-js-bridge-demo/project.godot");
 assert.match(projectConfig, /run\/main_scene="res:\/\/scenes\/basketball\/basketball_demo\.tscn"/);
 assert.match(projectConfig, /renderer\/rendering_method="gl_compatibility"/);
 
-const mainScene = read("godot-js-bridge-demo/scenes/main.tscn");
-assert.match(mainScene, /res:\/\/scripts\/main_scene\.gd/);
-assert.match(mainScene, /res:\/\/scripts\/bridge\/bridge_runtime\.gd/);
-assert.match(mainScene, /name="BridgeRuntime"/);
-
 const basketballScene = read("godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn");
 assert.match(basketballScene, /res:\/\/scripts\/ts\/BasketballGameManager\.ts/);
-assert.match(basketballScene, /type="JsBradgeBasketballRuntimeService"/);
+assert.match(basketballScene, /\[node name="BasketballRuntimeService" type="Node3D" parent="\."\][\s\S]*script = ExtResource\("1_ts_game"\)/);
+assert.doesNotMatch(basketballScene, /JsBradgeBasketballRuntimeService|ball_spawn_point_path|prescore_trigger_path|scored_trigger_path/);
 assert.match(basketballScene, /script = ExtResource\("1_ts_game"\)/);
-assert.doesNotMatch(basketballScene, /basketball_game_manager\.gd|js_behaviour_host\.gd|js_script_component\.gd/);
+assert.doesNotMatch(basketballScene, /\.gd"/);
+assert.doesNotMatch(basketballScene, /metadata\/jsbradge_/);
+assert.equal(
+  fs.existsSync(path.join(root, "godot-js-bridge-demo/scenes/basketball/basketball_demo_web.tscn")),
+  false,
+  "The scaffold must not keep a Web-only basketball scene.",
+);
 
-const basketballWebScene = read("godot-js-bridge-demo/scenes/basketball/basketball_demo_web.tscn");
-assert.match(basketballWebScene, /type="JsBradgeBasketballRuntimeService"/);
-assert.match(basketballWebScene, /ball_spawn_point_path = NodePath\("\.\.\/BallSpawnPoint"\)/);
-assert.doesNotMatch(basketballWebScene, /\.gd"|JSGameManagerHost|WebPapiDispatcher/);
-
-const bridgeRuntime = read("godot-js-bridge-demo/scripts/bridge/bridge_runtime.gd");
-assert.match(bridgeRuntime, /class_name BridgeRuntime/);
-assert.match(bridgeRuntime, /func dispatch\(command: Dictionary\)/);
-assert.match(bridgeRuntime, /func dispatch_json\(json_text: String\)/);
-assert.match(bridgeRuntime, /func get_state_snapshot\(\)/);
+const basketballBallScene = read("godot-js-bridge-demo/scenes/basketball/basketball_ball.tscn");
+assert.match(basketballBallScene, /res:\/\/scripts\/ts\/BasketballBall\.ts/);
+assert.match(basketballBallScene, /\[node name="BasketballBall" type="RigidBody3D" groups=\["basketball_ball"\]\]/);
+assert.match(basketballBallScene, /mass = 1\.0/);
+assert.match(basketballBallScene, /freeze = true/);
+assert.match(basketballBallScene, /contact_monitor = true/);
+assert.doesNotMatch(basketballBallScene, /\.gd"|JsBradgeBasketballRuntimeService/);
+assert.equal(
+  fs.existsSync(path.join(root, "godot-js-bridge-demo/scenes/basketball/basketball_ball_web.tscn")),
+  false,
+  "The scaffold must not keep a Web-only basketball ball prefab.",
+);
 
 const readme = read("godot-js-bridge-demo/README.md");
 assert.match(readme, /TS-first 商业验证工程/);
-assert.match(readme, /Godot 编辑器、Windows、Android、微信小游戏、抖音小游戏/);
-assert.match(readme, /小游戏平台使用平台自带 JS 引擎/);
-assert.doesNotMatch(readme, /原版 Godot \/ GDScript 示例工程|窄桥验证|最小主场景|不使用 Godot 的 JS 脚本语言插件|业务代码会运行在小游戏宿主 JS VM/);
-
+assert.match(readme, /Godot 编辑器、Windows、Android、微信小游戏和抖音小游戏/);
+assert.match(readme, /小游戏使用平台 JS 引擎与 Typed ABI v2/);
+assert.match(readme, /TypeScript Script 资源直接挂载节点/);
 const bannedPatterns = [
   /GodotJS/i,
   /@godot-js/i,

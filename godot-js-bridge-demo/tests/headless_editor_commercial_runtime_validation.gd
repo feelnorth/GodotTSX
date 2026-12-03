@@ -50,7 +50,7 @@ func _init() -> void:
 		printerr("editor_commercial_selection_policy_invalid")
 		quit(1)
 		return
-	if bool(backend.get("commercialSelectable", false)) != true:
+	if bool(backend.get("commercialSelectable", true)) != false:
 		printerr("editor_commercial_selectable_invalid")
 		quit(1)
 		return
@@ -58,7 +58,7 @@ func _init() -> void:
 		printerr("editor_commercial_artifact_kind_invalid")
 		quit(1)
 		return
-	if String(backend.get("buildGate", "")) != "test:godot-editor-commercial-runtime":
+	if String(backend.get("buildGate", "")) != "":
 		printerr("editor_commercial_build_gate_invalid")
 		quit(1)
 		return

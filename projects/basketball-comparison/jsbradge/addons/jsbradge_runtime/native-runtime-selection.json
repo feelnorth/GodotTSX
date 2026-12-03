@@ -1,0 +1,10 @@
+{
+  "engine": "v8",
+  "platform": "windows",
+  "typedHostMode": "public-gdextension",
+  "runtimeBackend": {
+    "engine": "v8",
+    "runtimeKind": "embedded-js",
+    "dispatcherBackend": "native-typed-binding"
+  }
+}

@@ -80,8 +80,10 @@ function installGodotScriptSlotResources(options) {
     const packagePath = packageResource.packagePath;
     const targetPath = path.join(outputDir, packagePath);
     assertInside(targetPath, outputDir);
-    fs.mkdirSync(path.dirname(targetPath), { recursive: true });
-    fs.copyFileSync(sourcePath, targetPath);
+    if (!(options.omitJavaScriptCopies === true && /\.(?:js|mjs|cjs)$/i.test(packagePath))) {
+      fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+      fs.copyFileSync(sourcePath, targetPath);
+    }
     const installed = {
       resource: packageResource.resource,
       packagePath: packagePath.replace(/\\/g, "/"),
@@ -143,6 +145,11 @@ function collectBundleManifestResources(projectPath, manifestFile) {
   const resourceValues = new Map();
   if (typeof manifest.entry === "string" && manifest.entry) {
     resourceValues.set(manifest.entry, false);
+  }
+  for (const value of Array.isArray(manifest.modules) ? manifest.modules : []) {
+    if (typeof value === "string" && value) {
+      resourceValues.set(value, false);
+    }
   }
   for (const value of Array.isArray(manifest.resources) ? manifest.resources : []) {
     if (typeof value === "string" && value) {
@@ -235,12 +242,22 @@ function walkFiles(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) {
+      if (shouldSkipSceneDiscoveryDirectory(entry.name)) {
+        continue;
+      }
       result.push(...walkFiles(fullPath));
     } else if (entry.isFile()) {
       result.push(fullPath);
     }
   }
   return result;
+}
+
+function shouldSkipSceneDiscoveryDirectory(name) {
+  return name === ".godot" ||
+    name === ".import" ||
+    name === ".generated-checks" ||
+    name === "build";
 }
 
 function sha256(filePath) {

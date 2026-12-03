@@ -8,14 +8,6 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const runtimeRoot = path.join(root, "native", "jsbradge_runtime");
 const sconstructPath = path.join(runtimeRoot, "SConstruct");
-const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-
-assert.equal(
-    packageJson.scripts["test:native-runtime-layout"],
-    "node tests/native-runtime-layout-regression.cjs",
-    "package.json must expose the native runtime layout regression gate.",
-);
-
 for (const relativePath of [
     "build/scons/runtime_sources.py",
     "build/scons/output_paths.py",

@@ -1,36 +1,22 @@
 # JsBradge Native Runtime
 
-这个 GDExtension 供 Godot 编辑器、Windows、Android，以及后续 iOS/macOS 原生目标使用。native 代码按 Puerts-like 结构分层：
+本目录承载 JsBradge 的原生 GDExtension Runtime。当前唯一活动目标是 Windows V8；阶段状态、架构和完成边界只以 `../../docs/project/windows-v8-runtime-status.md` 为准。
 
-- `include/jsbradge/`：公共 runtime backend contract。
-- `core/`：backend registry、bridge dispatch、启动诊断、bundle 安装和公共运行时聚合。
-- `godot/`：GDExtension 注册、`ScriptLanguage`、`ScriptInstance`、脚本资源加载和保存。
-- `backends/quickjs/`：QuickJS-ng 运行时后端。
-- `backends/v8/`：V8/wee8 运行时后端。
-- `backends/javascriptcore/`：JavaScriptCore 运行时后端。
-- `build/scons/`：SCons 源文件清单、V8 SDK 解析和输出路径。
-- `third_party/quickjs-ng/`：随仓库提交的 QuickJS-ng 源码。
+## 当前 Windows V8 源码边界
 
-运行时标识：
+- `include/jsbradge/`：公共 Runtime backend contract。
+- `core/`：Runtime、Engine Typed Host/Object Host 客户端、stable record 相关公共状态与 Variant/容器基础设施。
+- `godot/`：GDExtension 注册、`ScriptLanguage`、`ScriptInstance` 与脚本资源加载。
+- `backends/v8/`：当前 Windows V8 backend、typed bindings 和对象 arena。
+- `build/scons/`：Windows V8 源文件清单、V8 SDK 解析和隔离输出路径。
 
-- `backend.kind = "native-embedded"`
-- 默认 `backend.engine = "quickjs-ng"`
+`backends/quickjs/`、`backends/javascriptcore/`、`web/` 以及 Android/小游戏相关产物是此前成果的冻结输入，不属于当前构建、测试或验收闭包。Windows 全面冻结前不得在这些目录继续实现、构建或宣称平台闭合。
 
-依赖规则：
+对象生命周期只允许 Engine-resident Object Host、session-token instance binding 与 Runtime stable record；本目录不得加入第二套 identity/lifetime backend、路线选择参数或业务 fallback。
 
-- `godot-cpp` 只作为本地构建依赖，放在 `.tools/godot-cpp`，不提交进仓库。
-- QuickJS-ng 源码放在 `native/jsbradge_runtime/third_party/quickjs-ng`，随仓库提交，确保原生 runtime 可复现构建。
-- Windows/Android 普通商业包默认使用 QuickJS-ng；V8 是可选 target-evidence 后端，当前 Windows/Android V8 evidence 已闭合。
-- JavaScriptCore 后端依赖 iOS/macOS 目标运行证据，当前仍不能声明 Apple 平台最终闭合。
-- 小游戏包体不得包含本目录内的原生 JS 引擎 artifact；微信/抖音继续使用宿主 JS VM。
+Windows V8 构建产物输出到：
 
-Windows 本地构建会输出到 Godot addon 目录：
+- `godot-js-bridge-demo/addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll`
+- `godot-js-bridge-demo/addons/jsbradge_runtime/bin/windows/release-v8-test-probes/jsbradge_runtime.dll`
 
-- `godot-js-bridge-demo/addons/jsbradge_runtime/bin/windows/debug/jsbradge_runtime.dll`
-- `godot-js-bridge-demo/addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll`
-
-Android 本地构建会输出：
-
-- `godot-js-bridge-demo/addons/jsbradge_runtime/bin/android/release/arm64/libjsbradge_runtime.so`
-
-NodeDevBackend 只是编辑器开发期诊断后端，标记为 `node-dev`，不能伪装成原生内嵌商业后端。
+release 与 test-probes 必须来自同一实现；test-probes 只允许增加测试探针。

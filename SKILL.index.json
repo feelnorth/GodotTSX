@@ -1,24 +1,9 @@
 {
-  "version": "2.0",
-  "generated": "2026-05-23T00:00:00.000Z",
-  "workflow": "superpowers",
+  "version": "3.0",
+  "generated": "2026-08-25T00:00:00.000Z",
   "defaultBranch": "main",
   "entrypoints": {
     "project": "SKILL.md",
-    "aiGuide": "for-ai/README.md",
-    "workflow": "for-ai/superpowers-workflow.md"
-  },
-  "superpowers": {
-    "specs": [
-      "docs/superpowers/specs/2026-05-22-godot-renderer-first-puerts-basketball-design.md",
-      "docs/superpowers/specs/2026-05-23-replace-ospec-with-superpowers-design.md"
-    ],
-    "plans": [
-      "docs/superpowers/plans/2026-05-22-godot-webgl-direct-puerts-basketball.md",
-      "docs/superpowers/plans/2026-05-23-replace-ospec-with-superpowers.md"
-    ],
-    "history": [
-      "docs/superpowers/history/2026-05-23-puerts-webgl-a-stage-snapshot.md"
-    ]
+    "currentStatus": "docs/project/windows-v8-runtime-status.md"
   }
 }

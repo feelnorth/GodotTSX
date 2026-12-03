@@ -6,10 +6,12 @@ import { fileURLToPath } from "node:url";
 import {
   GODOT_TYPED_CLASS_IDS,
   GODOT_TYPED_METHOD_IDS,
+  CallableVariant,
   GodotTypedApi,
   RigidBody3D,
   TypedGodotObject,
   Vector3,
+  createGlobalTypedBindingBridge,
   createMemoryTypedBindingBridge,
 } from "../dist/js-core/index.js";
 
@@ -22,34 +24,79 @@ const indexSource = fs.readFileSync(path.join(root, "js-core/index.ts"), "utf8")
 assert.match(typedApiSource, /class TypedGodotObject/);
 assert.match(typedApiSource, /class Vector3/);
 assert.match(typedApiSource, /callTypedMethod/);
-assert.doesNotMatch(typedApiSource, /papi\.object\.call/);
 assert.match(generatedSource, /extends TypedGodotObject/);
 assert.match(generatedSource, /GODOT_TYPED_METHOD_IDS/);
 assert.doesNotMatch(generatedSource, /provided by the runtime/);
 assert.match(runtimeSource, /readonly typed: GodotTypedApi/);
-assert.doesNotMatch(runtimeSource, /readonly papi:/);
 assert.match(indexSource, /godot-typed-api/);
 assert.match(indexSource, /generated\/godot\.typed\.generated/);
-assert.doesNotMatch(indexSource, /export \* from "\.\/godot-papi-runtime\.js"/);
 
 const bridge = createMemoryTypedBindingBridge();
 const api = new GodotTypedApi(bridge);
-const ball = api.wrapObject(RigidBody3D, 42);
+const nativeBall = bridge.constructObject(GODOT_TYPED_CLASS_IDS.RigidBody3D, "RigidBody3D");
+const ball = api.wrapObject(RigidBody3D, nativeBall);
 const impulse = new Vector3(0, 7.5, -12);
 
 ball.applyCentralImpulse(impulse);
 
 assert.equal(ball instanceof TypedGodotObject, true);
 assert.equal(ball.typedClassId, GODOT_TYPED_CLASS_IDS.RigidBody3D);
-assert.equal(ball.typedObjectHandle, 42);
+assert.equal(ball.toNativeTypedObject(), nativeBall);
+const rewrappedBall = api.wrapObject(RigidBody3D, ball);
+assert.equal(rewrappedBall.toNativeTypedObject(), nativeBall);
+assert.equal(api.unwrapObject(rewrappedBall), nativeBall);
 assert.deepEqual(impulse.toArray(), [0, 7.5, -12]);
 assert.deepEqual(bridge.calls, [
   {
     classId: GODOT_TYPED_CLASS_IDS.RigidBody3D,
     methodId: GODOT_TYPED_METHOD_IDS["RigidBody3D.apply_central_impulse"],
-    objectHandle: 42,
     args: [impulse],
   },
 ]);
+
+const directApi = new GodotTypedApi({ directNativeObjectInstances: true });
+const directBall = directApi.wrapObject(RigidBody3D, nativeBall);
+assert.equal(directBall, nativeBall);
+assert.equal(directApi.unwrapObject(directBall), nativeBall);
+
+let capturedBuiltinBase;
+const globalBridge = createGlobalTypedBindingBridge({
+  __jsbradgeTypedGodot: {
+    callBuiltinMethod(_builtinClassId, _methodId, base) {
+      capturedBuiltinBase = base;
+      return undefined;
+    },
+  },
+});
+const callableFacade = new CallableVariant(null, "facade_method");
+globalBridge.callBuiltinMethod(1, 2, callableFacade, []);
+assert.deepEqual(capturedBuiltinBase, {
+  __godotType: "Callable",
+  target: null,
+  method: "facade_method",
+});
+
+const nativeCallablePrototype = Object.create(CallableVariant.prototype);
+Object.defineProperty(nativeCallablePrototype, "__jsbradgeNativeVariantPrototypeV2", {
+  value: true,
+  writable: false,
+  configurable: false,
+  enumerable: false,
+});
+const nativeCallable = Object.create(nativeCallablePrototype);
+globalBridge.callBuiltinMethod(1, 2, nativeCallable, []);
+assert.equal(
+  capturedBuiltinBase,
+  nativeCallable,
+  "native Variant wrappers must cross the typed bridge without facade re-encoding",
+);
+
+const nativeCallback = () => 41;
+globalBridge.callBuiltinMethod(1, 2, nativeCallback, []);
+assert.equal(
+  capturedBuiltinBase,
+  nativeCallback,
+  "embedded runtimes must receive the original JS function identity",
+);
 
 console.log("Godot typed API regression passed.");

@@ -1,0 +1,51 @@
+#!/usr/bin/env python
+import os
+import sys
+
+godot_cpp_dir = os.path.normpath(os.path.join("..", "..", ".tools", "godot-cpp"))
+verification_dir = os.path.normpath(
+    os.path.join("..", "jsbradge_runtime", "build", "scons")
+)
+if verification_dir not in sys.path:
+    sys.path.insert(0, verification_dir)
+from verify_godot_cpp_checkout import verify_godot_cpp_checkout
+
+verify_godot_cpp_checkout(
+    godot_cpp_dir,
+    os.path.normpath(
+        os.path.join("..", "..", "third_party", "godot-cpp-patches", "godot-cpp-lock.json")
+    ),
+)
+
+requested_platform = str(ARGUMENTS.get("platform", "windows"))
+requested_target = str(ARGUMENTS.get("target", "template_release"))
+requested_arch = str(ARGUMENTS.get("arch", "x86_64"))
+if requested_platform != "windows":
+    raise ValueError("jsbradge_benchmark_evidence currently supports only Windows.")
+if requested_target != "template_release" or requested_arch != "x86_64":
+    raise ValueError(
+        "jsbradge_benchmark_evidence requires target=template_release arch=x86_64."
+    )
+
+godot_cpp_env = Environment(tools=["default"], PLATFORM="")
+Export(env=godot_cpp_env)
+base_env = SConscript(os.path.join(godot_cpp_dir, "SConstruct"))
+env = base_env.Clone()
+env.Append(CPPPATH=[
+    os.path.abspath(os.path.join(godot_cpp_dir, "include")),
+    os.path.abspath(os.path.join(godot_cpp_dir, "gen", "include")),
+    os.path.abspath("src"),
+])
+env.Append(CXXFLAGS=["/bigobj"])
+
+sources = Glob("src/*.cpp")
+library = env.SharedLibrary(
+    target=os.path.join(
+        "bin",
+        "windows",
+        "release",
+        "jsbradge_benchmark_evidence",
+    ),
+    source=sources,
+)
+Default(library)

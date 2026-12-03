@@ -1,6 +1,7 @@
 #include "native_godot_variant_codec.h"
 
 #include <godot_cpp/classes/object.hpp>
+#include <godot_cpp/variant/aabb.hpp>
 #include <godot_cpp/variant/basis.hpp>
 #include <godot_cpp/variant/callable.hpp>
 #include <godot_cpp/variant/color.hpp>
@@ -114,10 +115,6 @@ Object *object_from_variant(const Variant &value) {
 
 } // namespace
 
-NativeGodotVariantCodec::NativeGodotVariantCodec(NativeGodotObjectStore *object_store) :
-    store(object_store) {
-}
-
 Variant NativeGodotVariantCodec::encode_variant(const Variant &value) {
   switch (value.get_type()) {
     case Variant::VECTOR2: {
@@ -190,6 +187,14 @@ Variant NativeGodotVariantCodec::encode_variant(const Variant &value) {
       encoded["size"] = encode_variant(rect.size);
       return encoded;
     }
+    case Variant::AABB: {
+      const AABB aabb = value;
+      Dictionary encoded;
+      encoded["__godotType"] = "AABB";
+      encoded["position"] = encode_variant(aabb.position);
+      encoded["size"] = encode_variant(aabb.size);
+      return encoded;
+    }
     case Variant::COLOR: {
       const Color color = value;
       Dictionary encoded;
@@ -260,10 +265,6 @@ Variant NativeGodotVariantCodec::encode_variant(const Variant &value) {
       encoded["__godotType"] = "RID";
       encoded["id"] = rid.get_id();
       encoded["valid"] = rid.is_valid();
-      if (store != nullptr) {
-        const Dictionary ref = store->register_variant(String(), value, "RID");
-        encoded["handle"] = ref.get("handle", String());
-      }
       return encoded;
     }
     case Variant::CALLABLE: {
@@ -273,10 +274,6 @@ Variant NativeGodotVariantCodec::encode_variant(const Variant &value) {
       encoded["method"] = String(callable.get_method());
       encoded["objectId"] = callable.get_object_id();
       encoded["custom"] = callable.is_custom();
-      if (store != nullptr) {
-        const Dictionary ref = store->register_variant(String(), value, "Callable");
-        encoded["handle"] = ref.get("handle", String());
-      }
       Object *callable_object = callable.get_object();
       if (callable_object != nullptr) {
         encoded["target"] = encode_variant(callable_object);
@@ -289,10 +286,6 @@ Variant NativeGodotVariantCodec::encode_variant(const Variant &value) {
       encoded["__godotType"] = "Signal";
       encoded["signalName"] = String(signal.get_name());
       encoded["objectId"] = signal.get_object_id();
-      if (store != nullptr) {
-        const Dictionary ref = store->register_variant(String(), value, "Signal");
-        encoded["handle"] = ref.get("handle", String());
-      }
       Object *signal_object = signal.get_object();
       if (signal_object != nullptr) {
         encoded["target"] = encode_variant(signal_object);
@@ -304,14 +297,9 @@ Variant NativeGodotVariantCodec::encode_variant(const Variant &value) {
       if (object == nullptr) {
         return Variant();
       }
-      if (store == nullptr) {
-        return make_error("object_store_missing", "Native Godot variant codec cannot encode ObjectRef without an object store.");
-      }
-      Dictionary ref = store->register_object(String(), object);
-      if (!ref.has("__godotType")) {
-        ref["__godotType"] = "ObjectRef";
-      }
-      return ref;
+      return make_error(
+          "typed_object_path_required",
+          "Godot Object values must use the typed object binding path.");
     }
     case Variant::ARRAY:
       return encode_array(value);
@@ -362,6 +350,11 @@ Variant NativeGodotVariantCodec::decode_variant(const Variant &value) {
     const Variant size = decode_variant(dict.get("size", encoded_vector2i(0, 0)));
     return Rect2i(decode_vector2i_value(position), decode_vector2i_value(size));
   }
+  if (godot_type == "AABB") {
+    const Variant position = decode_variant(dict.get("position", encoded_vector3(0.0, 0.0, 0.0)));
+    const Variant size = decode_variant(dict.get("size", encoded_vector3(0.0, 0.0, 0.0)));
+    return AABB(decode_vector3_value(position), decode_vector3_value(size));
+  }
   if (godot_type == "Color") {
     return Color(get_real(dict, "r"), get_real(dict, "g"), get_real(dict, "b"), get_real(dict, "a", 1.0));
   }
@@ -410,24 +403,9 @@ Variant NativeGodotVariantCodec::decode_variant(const Variant &value) {
         decode_vector4_value(w, Vector4(0.0, 0.0, 0.0, 1.0)));
   }
   if (godot_type == "RID") {
-    const String handle = get_string(dict, "handle");
-    if (store != nullptr && !handle.is_empty()) {
-      const Variant retained = store->resolve_variant(handle);
-      if (retained.get_type() == Variant::RID) {
-        return retained;
-      }
-    }
     return RID();
   }
   if (godot_type == "Callable") {
-    const String handle = get_string(dict, "handle");
-    if (store != nullptr && !handle.is_empty()) {
-      const Variant retained = store->resolve_variant(handle);
-      if (retained.get_type() == Variant::CALLABLE) {
-        return retained;
-      }
-    }
-
     const Variant target_variant = decode_variant(dict.get("target", Variant()));
     Object *target = object_from_variant(target_variant);
     const String method = get_string(dict, "method");
@@ -437,14 +415,6 @@ Variant NativeGodotVariantCodec::decode_variant(const Variant &value) {
     return Callable();
   }
   if (godot_type == "Signal") {
-    const String handle = get_string(dict, "handle");
-    if (store != nullptr && !handle.is_empty()) {
-      const Variant retained = store->resolve_variant(handle);
-      if (retained.get_type() == Variant::SIGNAL) {
-        return retained;
-      }
-    }
-
     const Variant target_variant = decode_variant(dict.get("target", Variant()));
     Object *target = object_from_variant(target_variant);
     const String signal_name = get_string(dict, "signalName");
@@ -453,19 +423,6 @@ Variant NativeGodotVariantCodec::decode_variant(const Variant &value) {
     }
     return Signal();
   }
-  if (godot_type == "ObjectRef") {
-    if (store == nullptr) {
-      return Variant();
-    }
-    return store->resolve_object(get_string(dict, "handle"));
-  }
-  if (godot_type == "VariantRef") {
-    if (store == nullptr) {
-      return Variant();
-    }
-    return store->resolve_variant(get_string(dict, "handle"));
-  }
-
   return decode_dictionary(dict);
 }
 

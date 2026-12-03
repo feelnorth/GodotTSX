@@ -19,6 +19,15 @@ function validateJsBradgeBundleManifest({ root, projectPath, manifestPath, manif
   if (!loaded.entry) {
     throw new Error("jsbradge_bundle_entry_missing");
   }
+  const entryPath = resolveManifestPath({
+    root: resolvedRoot,
+    projectPath: resolvedProjectPath,
+    manifestPath: resolvedManifestPath,
+    value: loaded.entry,
+  });
+  if (!fs.existsSync(entryPath)) {
+    throw new Error("jsbradge_bundle_entry_not_found");
+  }
   if (loaded.owner !== "typescript") {
     throw new Error("jsbradge_bundle_owner_invalid");
   }

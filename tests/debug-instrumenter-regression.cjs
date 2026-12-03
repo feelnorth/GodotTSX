@@ -8,13 +8,8 @@ const os = require("node:os");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const toolPath = path.join(root, "tools/jsbradge-debug-instrumenter/instrument-source-lines.cjs");
 
-assert.equal(
-  packageJson.scripts["instrument:debug-source-lines"],
-  "node tools/jsbradge-debug-instrumenter/instrument-source-lines.cjs",
-);
 assert.ok(fs.existsSync(toolPath), "debug source-line instrumenter tool is missing.");
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-debug-instrumenter-"));

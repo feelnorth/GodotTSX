@@ -9,6 +9,7 @@ const { assertNativeRuntimeArtifactFresh } = require("../tools/native-runtime-bu
 const root = path.resolve(__dirname, "..");
 const projectPath = path.resolve(process.env.JSBRADGE_GODOT_PROJECT_PATH || path.join(root, "godot-js-bridge-demo"));
 const projectConfigPath = path.join(projectPath, "project.godot");
+const exportPresetPath = path.join(projectPath, "export_presets.cfg");
 const expectedRuntimeBackend = process.env.JSBRADGE_EXPECTED_NATIVE_RUNTIME_BACKEND || "quickjs-ng";
 const androidNativeRuntimeArch = process.env.JSBRADGE_ANDROID_RUNTIME_ARCH || "arm64";
 const androidApkRuntimeEntryName = androidNativeRuntimeArch === "x86_64"
@@ -16,7 +17,7 @@ const androidApkRuntimeEntryName = androidNativeRuntimeArch === "x86_64"
   : "lib/arm64-v8a/libjsbradge_runtime.so";
 const output = path.join(projectPath, "build", "android-embedded-js", "JsBradge.apk");
 const outputDir = path.dirname(output);
-const androidMainScene = "res://scenes/basketball/basketball_demo.tscn";
+const androidMainScene = loadProjectMainScene(projectPath);
 const androidNativeLib = path.join(
   projectPath,
   "addons",
@@ -46,11 +47,17 @@ withGodotProjectLock(projectPath, () => {
 
   const originalProjectConfig = fs.readFileSync(projectConfigPath, "utf8");
   const patchedProjectConfig = patchProjectMainScene(originalProjectConfig, androidMainScene);
+  const originalExportPreset = fs.readFileSync(exportPresetPath, "utf8");
+  const patchedExportPreset = patchAndroidExportArchitectures(originalExportPreset, androidNativeRuntimeArch);
   let restoredProjectConfig = false;
+  let restoredExportPreset = false;
 
   try {
     if (patchedProjectConfig !== originalProjectConfig) {
       fs.writeFileSync(projectConfigPath, patchedProjectConfig, "utf8");
+    }
+    if (patchedExportPreset !== originalExportPreset) {
+      fs.writeFileSync(exportPresetPath, patchedExportPreset, "utf8");
     }
 
     const result = spawnSync(godot, [
@@ -91,6 +98,11 @@ withGodotProjectLock(projectPath, () => {
       /GDExtension dynamic library not found|Failed to open[\s\S]*jsbradge_runtime\.dll|~jsbradge_runtime\.dll/,
       "Godot Android export emitted a native GDExtension load error.",
     );
+    assert.doesNotMatch(
+      combinedOutput,
+      /Missing \.uid file/,
+      "Godot Android export emitted missing resource UID warnings.",
+    );
 
     assert.equal(result.status, 0, result.stderr || result.stdout);
     assert.ok(fs.existsSync(output), `Expected ${output}`);
@@ -108,21 +120,22 @@ withGodotProjectLock(projectPath, () => {
       false,
       "foreign_native_runtime_assets_must_not_be_packaged",
     );
+    const configuredMainSceneEntry = androidMainSceneApkEntry(androidMainScene);
     assert.ok(
-      apkEntries.some(entry => entry.name === "assets/scenes/basketball/basketball_demo.tscn.remap"),
-      "android_apk_must_include_native_basketball_acceptance_scene",
+      apkEntries.some(entry => entry.name === configuredMainSceneEntry),
+      `android_apk_must_include_configured_main_scene:${configuredMainSceneEntry}`,
     );
     const startupDiagnostics = {
       platform: "android",
       runtimeBackend: expectedRuntimeBackend,
       runtimeKind: "embedded-js",
       mainScene: androidMainScene,
-      deviceAcceptance: "manual-device-passed",
+      deviceAcceptance: "not-run-by-export-gate",
     };
     assert.equal(startupDiagnostics.runtimeBackend, expectedRuntimeBackend);
     assert.equal(startupDiagnostics.runtimeKind, "embedded-js");
     assert.equal(startupDiagnostics.mainScene, androidMainScene);
-    assert.equal(startupDiagnostics.deviceAcceptance, "manual-device-passed");
+    assert.equal(startupDiagnostics.deviceAcceptance, "not-run-by-export-gate");
     console.log(`Android 启动诊断 backend：${startupDiagnostics.runtimeBackend}`);
     console.log(`Android 启动诊断 runtime kind：${startupDiagnostics.runtimeKind}`);
     console.log(`Android 启动诊断 main_scene：${startupDiagnostics.mainScene}`);
@@ -133,16 +146,25 @@ withGodotProjectLock(projectPath, () => {
       fs.writeFileSync(projectConfigPath, originalProjectConfig, "utf8");
       restoredProjectConfig = true;
     }
+    if (patchedExportPreset !== originalExportPreset) {
+      fs.writeFileSync(exportPresetPath, originalExportPreset, "utf8");
+      restoredExportPreset = true;
+    }
     if (restoredProjectConfig) {
       console.log("已恢复 godot-js-bridge-demo/project.godot 的临时 Android 导出 main_scene 覆盖。");
+    }
+    if (restoredExportPreset) {
+      console.log("已恢复 Android 导出架构配置。");
     }
   }
 });
 
 if (process.env.JSBRADGE_ANDROID_DEVICE_SMOKE === "1") {
   const adb = process.env.ADB_BIN || "adb";
-  waitForAndroidDeviceReady(adb);
-  const install = spawnSync(adb, ["install", "-r", output], {
+  const androidSerial = String(process.env.ANDROID_SERIAL || "").trim();
+  const adbPrefix = androidSerial ? ["-s", androidSerial] : [];
+  waitForAndroidDeviceReady(adb, androidSerial);
+  const install = spawnSync(adb, [...adbPrefix, "install", "-r", output], {
     encoding: "utf8",
     timeout: 120000,
     windowsHide: true,
@@ -150,8 +172,8 @@ if (process.env.JSBRADGE_ANDROID_DEVICE_SMOKE === "1") {
   if (install.stdout) process.stdout.write(install.stdout);
   if (install.stderr) process.stderr.write(install.stderr);
   assert.equal(install.status, 0, install.stderr || install.stdout);
-  waitForAndroidDeviceReady(adb);
-  const monkey = spawnSync(adb, ["shell", "monkey", "-p", "org.godotengine.jsbradge", "1"], {
+  waitForAndroidDeviceReady(adb, androidSerial);
+  const monkey = spawnSync(adb, [...adbPrefix, "shell", "monkey", "-p", "org.godotengine.jsbradge", "1"], {
     encoding: "utf8",
     timeout: 30000,
     windowsHide: true,
@@ -162,7 +184,7 @@ if (process.env.JSBRADGE_ANDROID_DEVICE_SMOKE === "1") {
   console.log("Godot Android embedded JS 真机 smoke 已启动。");
 }
 
-function waitForAndroidDeviceReady(adb) {
+function waitForAndroidDeviceReady(adb, serial = "") {
   const timeoutMs = Number(process.env.JSBRADGE_ANDROID_DEVICE_WAIT_TIMEOUT_MS || 60000);
   const intervalMs = Number(process.env.JSBRADGE_ANDROID_DEVICE_WAIT_INTERVAL_MS || 1000);
   const startedAt = Date.now();
@@ -175,7 +197,7 @@ function waitForAndroidDeviceReady(adb) {
       windowsHide: true,
     });
     lastOutput = `${result.stdout || ""}${result.stderr || ""}`.trim();
-    if (result.status === 0 && hasOnlineAndroidDevice(lastOutput)) {
+    if (result.status === 0 && hasOnlineAndroidDevice(lastOutput, serial)) {
       return;
     }
     sleep(intervalMs);
@@ -184,10 +206,15 @@ function waitForAndroidDeviceReady(adb) {
   throw new Error(`android_device_not_ready: adb devices -l\n${lastOutput}`);
 }
 
-function hasOnlineAndroidDevice(adbDevicesOutput) {
+function hasOnlineAndroidDevice(adbDevicesOutput, serial = "") {
   return String(adbDevicesOutput)
     .split(/\r?\n/)
-    .some(line => !/^List of devices attached/.test(line) && /\bdevice\b/.test(line) && !/\boffline\b/.test(line));
+    .some(line => {
+      if (/^List of devices attached/.test(line) || !/\bdevice\b/.test(line) || /\boffline\b/.test(line)) {
+        return false;
+      }
+      return !serial || line.trim().startsWith(`${serial}\t`) || line.trim().startsWith(`${serial} `);
+    });
 }
 
 function sleep(ms) {
@@ -199,6 +226,40 @@ function patchProjectMainScene(source, mainScene) {
     throw new Error("无法在 godot-js-bridge-demo/project.godot 中找到 run/main_scene。");
   }
   return source.replace(/run\/main_scene="[^"]+"/, `run/main_scene="${mainScene}"`);
+}
+
+function loadProjectMainScene(projectRoot) {
+  const configPath = path.join(projectRoot, "jsbradge.minigame.json");
+  assert.ok(fs.existsSync(configPath), `android_project_config_missing:${configPath}`);
+  const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
+  const mainScene = String(config.mainScene || "").trim();
+  assert.match(mainScene, /^res:\/\/[A-Za-z0-9_./-]+\.(?:tscn|scn)$/, "android_project_main_scene_invalid");
+  return mainScene;
+}
+
+function androidMainSceneApkEntry(mainScene) {
+  return `assets/${mainScene.slice("res://".length)}.remap`;
+}
+
+function patchAndroidExportArchitectures(source, arch) {
+  if (!new Set(["arm64", "x86_64"]).has(arch)) {
+    throw new Error(`unsupported_android_runtime_arch:${arch}`);
+  }
+  const replacements = {
+    "architectures/armeabi-v7a": false,
+    "architectures/arm64-v8a": arch === "arm64",
+    "architectures/x86": false,
+    "architectures/x86_64": arch === "x86_64",
+  };
+  let result = source;
+  for (const [key, enabled] of Object.entries(replacements)) {
+    const pattern = new RegExp(`^${key.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&")}=.*$`, "m");
+    if (!pattern.test(result)) {
+      throw new Error(`android_export_architecture_key_missing:${key}`);
+    }
+    result = result.replace(pattern, `${key}=${enabled}`);
+  }
+  return result;
 }
 
 function resolveGodotExecutable() {

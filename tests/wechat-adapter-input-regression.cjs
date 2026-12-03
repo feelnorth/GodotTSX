@@ -8,6 +8,7 @@ const vm = require("node:vm");
 
 const root = path.resolve(__dirname, "..");
 const adapterPath = path.join(root, "wechat-host", "wechat-godot-adapter.js");
+const sharedBinaryIo = require("../mini-game-host/shared-sdk/minigame-binary-io.js");
 const source = fs.readFileSync(adapterPath, "utf8");
 
 const wxCallbacks = {};
@@ -26,6 +27,12 @@ const testConsole = {
 };
 const sandbox = {
   console: testConsole,
+  require(request) {
+    if (request === "../mini-game-host/shared-sdk/minigame-binary-io.js") {
+      return sharedBinaryIo;
+    }
+    throw new Error(`Unexpected require in adapter sandbox: ${request}`);
+  },
   setTimeout,
   clearTimeout,
   ArrayBuffer,
@@ -131,6 +138,7 @@ assert.equal(initialProbe.touchEnvironment.documentElement.ontouchstart, true);
   };
   const scopedGlobalsSandbox = {
     console: scopedConsole,
+    require(request) { if (request === "../mini-game-host/shared-sdk/minigame-binary-io.js") return sharedBinaryIo; throw new Error("Unexpected require: " + request); },
     setTimeout,
     clearTimeout,
     ArrayBuffer,
@@ -299,6 +307,35 @@ assert.equal(
 );
 
 {
+  const releaseEvents = [];
+  sandbox.canvas.addEventListener("touchend", event => releaseEvents.push({
+    touches: event.touches.length,
+    changedTouches: event.changedTouches.map(touch => ({
+      identifier: touch.identifier,
+      x: touch.x,
+      y: touch.y,
+    })),
+  }));
+  wxCallbacks.touchstart({
+    touches: [{ identifier: 9, x: 320, y: 180 }],
+    changedTouches: [{ identifier: 9, x: 320, y: 180 }],
+    timeStamp: 1200,
+  });
+  wxCallbacks.touchend({
+    touches: [],
+    timeStamp: 1216,
+  });
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(releaseEvents.at(-1))),
+    {
+      touches: 0,
+      changedTouches: [{ identifier: 9, x: 320, y: 180 }],
+    },
+    "WeChat touchend without changedTouches must still release the active Godot touch id.",
+  );
+}
+
+{
   const readonlyWxCallbacks = {};
   const readonlyCanvasEvents = [];
   const readonlyNativeDispatchEvents = [];
@@ -320,6 +357,7 @@ assert.equal(
     enumerable: true,
   });
   const readonlySandbox = {
+    require(request) { if (request === "../mini-game-host/shared-sdk/minigame-binary-io.js") return sharedBinaryIo; throw new Error("Unexpected require: " + request); },
     console: {
       log() {},
       info() {},
@@ -417,4 +455,146 @@ assert.equal(
 assert.doesNotMatch(source, /createMouseCompatEvent|mousedown|mouseup/);
 assert.doesNotMatch(source, /dispatchGodotJsBehaviourTouchEvent|shootBall|spawnBall|basketball-ts-shot/);
 
+function verifyPureGenericFastSingletonHostAndDirectSlot() {
+  const compatPath = path.join(root, "wechat-host", "jsbradge-minigame-compat.js");
+  const compatSource = fs.readFileSync(compatPath, "utf8");
+  assert.doesNotMatch(source, /__jsbradgeWebInputState|0x20000000|classId\s*===\s*1026|213012/);
+  assert.doesNotMatch(compatSource, /__jsbradgeWebInputState|0x20000000|classId\s*===\s*1026|213012/);
+
+  let updateCallCount = 0;
+  const observedPassthrough = [];
+  const fakeWindow = {};
+  const fakeGameGlobal = {};
+  const encoder = new TextEncoder();
+
+  const compatSandbox = {
+    require(request) { if (request === "../mini-game-host/shared-sdk/minigame-binary-io.js") return sharedBinaryIo; throw new Error("Unexpected require: " + request); },
+    console: { log() {}, info() {}, warn() {}, error() {} },
+    setTimeout,
+    clearTimeout,
+    ArrayBuffer,
+    Uint8Array,
+    WeakMap,
+    Map,
+    Set,
+    BigInt,
+    Date,
+    Math,
+    Object,
+    String,
+    Number,
+    Boolean,
+    RegExp,
+    Error,
+    TypeError,
+    JSON,
+    Promise,
+    TextDecoder,
+    TextEncoder,
+    window: fakeWindow,
+    GameGlobal: fakeGameGlobal,
+    wx: {
+      env: { USER_DATA_PATH: "wxfile://usr" },
+      getSystemInfoSync() {
+        return { windowWidth: 375, windowHeight: 667, screenWidth: 375, screenHeight: 667, pixelRatio: 2, platform: "devtools", language: "zh_CN" };
+      },
+      createCanvas() {
+        return { width: 375, height: 667, style: {}, dispatchEvent() { return true; }, getContext() { return {}; } };
+      },
+      getFileSystemManager() {
+        return { accessSync() {}, mkdirSync() {}, readFileSync() { return new ArrayBuffer(0); }, writeFileSync() {} };
+      },
+      request() { return {}; },
+      onTouchStart() {},
+      onTouchMove() {},
+      onTouchEnd() {},
+      onTouchCancel() {},
+      onShow() {},
+      onHide() {},
+      onWindowResize() {},
+      onUnhandledRejection() {},
+      onError() {},
+    },
+    wxRequire(modPath) {
+      if (modPath === "jsbradge_minigame_js_resources/entry.js") {
+        return {
+          createGodotJsBehaviourHost() {
+            const instances = new Map();
+            const registerSlotInstance = (handle, className) => {
+              instances.set(handle, {
+                handle,
+                className,
+                instance: {
+                  Update() {
+                    updateCallCount += 1;
+                    observedPassthrough.push(compatSandbox.__jsbradgeFastSingletonHost.boolInt1(7001, 88002, 3));
+                    observedPassthrough.push(compatSandbox.__jsbradgeFastSingletonHost.boolInt1(9002, 99003, 7));
+                  },
+                },
+              });
+            };
+            return {
+              instances,
+              registerVerifiedNativeInstance(_map, handle, className) {
+                registerSlotInstance(handle, className);
+                return 1;
+              },
+              dispatchVerifiedNativeLifecycle() { return null; },
+              dispatchNativeTypedLifecycle() { return null; },
+              dispatchEvent(event) {
+                if (event && event.payload && event.payload.handle) {
+                  registerSlotInstance(event.payload.handle, event.payload.className || "GenericManager");
+                }
+                return null;
+              },
+              receiveEvent() { return null; },
+            };
+          },
+        };
+      }
+      throw new Error("Unexpected module: " + modPath);
+    },
+  };
+  compatSandbox.globalThis = compatSandbox;
+  vm.runInNewContext(source, compatSandbox, { filename: adapterPath });
+  vm.runInNewContext(compatSource, compatSandbox, { filename: compatPath });
+
+  assert.equal(compatSandbox.__jsbradgeWebInputState, undefined);
+  assert.equal(fakeGameGlobal.__jsbradgeWebInputState, undefined);
+  assert.equal(typeof fakeGameGlobal.__jsbradgeWebDirectTick, "function");
+
+  const handleBytes = encoder.encode("handle-slot-1");
+  compatSandbox.__jsbradgeWebDirectBindSlotUtf8(1, handleBytes, 0, handleBytes.length);
+
+  const recordedBridgeCalls = [];
+  const fakeBridge = {
+    runtimeId: 42,
+    wrapTypedObject(_cls, handle) { return { handle }; },
+    callSingletonTypedMethodInt1(classId, methodId, arg0) {
+      recordedBridgeCalls.push([classId, methodId, arg0]);
+      return classId === 7001 && methodId === 88002 && arg0 === 3;
+    },
+  };
+  compatSandbox.__jsbradgeForwardMiniGameGodotEvent(
+    {
+      type: "godot.behaviour.start",
+      payload: { handle: "handle-slot-1", className: "GenericManager" },
+    },
+    () => fakeBridge,
+  );
+
+  assert.ok(compatSandbox.__jsbradgeFastSingletonHost, "fastSingletonHost must be installed");
+  assert.equal(fakeGameGlobal.__jsbradgeFastSingletonHost, compatSandbox.__jsbradgeFastSingletonHost);
+  assert.equal("inputState" in compatSandbox.__jsbradgeFastSingletonHost, false);
+
+  assert.equal(compatSandbox.__jsbradgeWebDirectTick(1, 2, 0.016), 1);
+  assert.equal(updateCallCount, 1);
+  assert.deepEqual(observedPassthrough, [1, 0]);
+  assert.deepEqual(recordedBridgeCalls, [
+    [7001, 88002, 3],
+    [9002, 99003, 7],
+  ]);
+}
+
+verifyPureGenericFastSingletonHostAndDirectSlot();
 console.log("WeChat adapter input regression passed.");

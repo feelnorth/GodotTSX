@@ -215,7 +215,7 @@
     function invoke(name, payload) {
       var methodName = String(name || '');
       if (methodMap[methodName] !== true) {
-        return fail('WX_API_METHOD_UNKNOWN', 'Puerts WX method is not declared: ' + methodName);
+        return fail('WX_API_METHOD_UNKNOWN', 'WX compatibility method is not declared: ' + methodName);
       }
 
       var specialResult = invokeSpecialMethod(methodName, payload);
