@@ -45,6 +45,8 @@ const artifacts = {};
 function artifact(bindingProfile, testProbes, suffix = "") {
   const file = path.join(fixture, bindingProfile + (testProbes ? "-probes" : "-release") + suffix + ".dll");
   const build = helpers.createWindowsV8BuildDescriptor({ bindingProfile, testProbes });
+  // These fixtures cover the retained legacy entry; public deployment is tested below.
+  build.lifetimeBackend = "engine-object-host-v1";
   write(file, "fixture Runtime " + bindingProfile + "/" + testProbes + suffix);
   const provenance = { schemaVersion: 2, artifactSha256: sha(fs.readFileSync(file)), sourceFingerprint, build,
     engineTypedHostAbiSha256: "1".repeat(64), engineObjectHostAbiSha256: "2".repeat(64),
@@ -170,6 +172,37 @@ try {
   const failed = JSON.parse(fs.readFileSync(failurePath, "utf8"));
   assert.deepEqual(failed.formalProcessCount, { godotjs: 0, jsbradge: 0 });
   assert.equal(failed.timingStarted, false);
+
+  // Switch the same fixtures to public deployment. Only explicit mode selects it.
+  write(hostHeader, header("13.6.233.17"));
+  hostProvenance.inputs[0].sha256 = sha(fs.readFileSync(hostHeader));
+  writeJson(hostProvenancePath, hostProvenance);
+  for (const item of [...Object.values(artifacts).flat(), alternate]) {
+    item.build.lifetimeBackend = "public-gdextension-v1";
+    writeJson(item.artifactPath + ".provenance.json", item.provenance);
+  }
+  const publicOptions = { ...options, bindingProfile: "speed", typedHostMode: "public-gdextension" };
+  const publicAdmission = api.inspectCanonicalAdmission(publicOptions);
+  assert.equal(publicAdmission.typedHostMode, "public-gdextension");
+  assert.equal(publicAdmission.preSamplingVersionQualified, true);
+  assert.ok(trace.childCommands.at(-2).includes("--runtime-only"));
+  assert.ok(trace.childCommands.at(-1).includes("--check"), "Actual common host freshness remains mandatory");
+  assert.throws(() => api.inspectCanonicalAdmission({ ...options, bindingProfile: "speed" }), /Expected values/);
+  assert.throws(() => api.inspectCanonicalAdmission({ ...publicOptions, typedHostMode: "disabled" }), /Unknown canonical/);
+  assert.throws(() => api.inspectCanonicalAdmission({ ...publicOptions, directEngineCalls: true }), /cannot claim direct engine/);
+  assert.throws(() => api.captureRuntime(artifacts.speed[1].artifactPath, hostProvenance, "speed", false, "public-gdextension"), /Expected values/);
+  assert.throws(() => api.runCommonHostMechanisms(publicOptions), /fixture-stop-before-real-sampling/);
+  assert.equal(trace.jsbradgeOptions.typedHostMode, "public-gdextension");
+  assert.equal(trace.jsbradgeOptions.env.JSBRADGE_ENGINE_TYPED_HOST_MODE, "public-gdextension");
+  observed.jsbradge = "v8 12.4.254.21";
+  assert.throws(() => api.runCommonHostMechanisms(publicOptions), /actual V8 version differs/);
+  observed.jsbradge = "v8 13.6.233.17";
+  const originalHostHash = hostProvenance.artifactSha256;
+  hostProvenance.artifactSha256 = "f".repeat(64);
+  writeJson(hostProvenancePath, hostProvenance);
+  assert.throws(() => api.inspectCanonicalAdmission(publicOptions), /Expected values/);
+  hostProvenance.artifactSha256 = originalHostHash;
+  writeJson(hostProvenancePath, hostProvenance);
 
   // Real staging implementation, fake sealed DLL; no Godot is launched.
   const verified = { sha256: alternate.provenance.artifactSha256,

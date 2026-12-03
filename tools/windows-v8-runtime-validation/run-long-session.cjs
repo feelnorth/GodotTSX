@@ -6,6 +6,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { parseSelectionArgument, resolveValidationInputs } = require("./validation-inputs.cjs");
 const {
   assertNativeRuntimeArtifactFresh,
   createWindowsV8BuildDescriptor,
@@ -53,9 +54,12 @@ function parseArgs(argv) {
     processCount: processCountDefault,
     runtimeArtifactPath,
     outputRoot: null,
+    bindingProfile: "compact",
+    commonHost: false,
   };
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
+    if (parseSelectionArgument(argument, options)) continue;
     if (argument === "--process-count") {
       options.processCount = Number(argv[++index]);
       continue;
@@ -77,6 +81,10 @@ function parseArgs(argv) {
     "--process-count 必须是 1 至 8 的整数。",
   );
   assert.ok(options.runtimeArtifactPath.length > 0, "--runtime-artifact 不能为空。 ");
+  if (!argv.includes("--runtime-artifact") && options.bindingProfile === "speed") {
+    const { windowsV8RuntimeArtifactDefinition } = require("../native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
+    options.runtimeArtifactPath = windowsV8RuntimeArtifactDefinition(root, { bindingProfile: "speed" }).artifactPath;
+  }
   return options;
 }
 
@@ -270,7 +278,7 @@ function analyzeWorker({ workerIndex, memoryReport, progress, runtimeReport }) {
   };
 }
 
-function runWorker({ workerIndex, runRoot, envBase, runtimeInput }) {
+function runWorker({ workerIndex, runRoot, envBase, runtimeInput, hostPath = editorPath }) {
   const workerRoot = path.join(runRoot, `process-${workerIndex}`);
   const projectDir = path.join(workerRoot, "project", "godot-js-bridge-demo");
   copyProject(sourceProjectDir, projectDir);
@@ -306,7 +314,7 @@ function runWorker({ workerIndex, runRoot, envBase, runtimeInput }) {
     "-File",
     samplerPath,
     "-Executable",
-    editorPath,
+    hostPath,
     "-WorkingDirectory",
     root,
     "-ArgumentsBase64",
@@ -373,6 +381,9 @@ function runWorker({ workerIndex, runRoot, envBase, runtimeInput }) {
 function main() {
   const options = parseArgs(process.argv.slice(2));
   assert.equal(process.platform, "win32", "长会话 OS memory runner 只支持 Windows。" );
+  const selection = resolveValidationInputs(root, options);
+  const editorPath = selection.hostPath;
+  const editorProvenancePath = selection.hostProvenancePath;
   for (const required of [
     editorPath,
     editorProvenancePath,
@@ -383,15 +394,7 @@ function main() {
   ]) {
     assert.ok(fs.existsSync(required), `缺少长会话输入：${required}`);
   }
-  const runtimeEvidence = assertNativeRuntimeArtifactFresh({
-    root,
-    artifactPath: options.runtimeArtifactPath,
-    artifactLabel: "windows-v8-runtime-long-session",
-    requireProvenance: true,
-    expectedBuild: createWindowsV8BuildDescriptor(),
-    buildInputPaths: windowsV8RuntimeBuildInputPaths(root, { target: "template_release" }),
-  });
-  const runtimeProvenance = runtimeEvidence.provenance;
+  const runtimeProvenance = selection.releaseProvenance;
   const editorProvenance = JSON.parse(fs.readFileSync(editorProvenancePath, "utf8"));
   assert.equal(sha256(editorPath), editorProvenance.artifactSha256);
 
@@ -409,7 +412,7 @@ function main() {
   let failure = null;
   const envBase = {
     ...process.env,
-    JSBRADGE_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required",
+    JSBRADGE_ENGINE_TYPED_HOST_MODE: options.typedHostMode || "engine-typed-host-required",
     JSBRADGE_EXPECTED_RUNTIME_ENGINE: "v8",
   };
   try {
@@ -418,7 +421,8 @@ function main() {
         workerIndex,
         runRoot,
         envBase,
-        runtimeInput: { artifactPath: options.runtimeArtifactPath },
+        runtimeInput: { artifactPath: options.runtimeArtifactPath, typedHostMode: options.typedHostMode },
+        hostPath: selection.hostPath,
       }));
     }
   } catch (error) {
@@ -463,11 +467,13 @@ function main() {
       sourceFingerprint: runtimeProvenance.sourceFingerprint,
       lifetimeBackend: runtimeProvenance.build.lifetimeBackend,
       testProbes: false,
+      bindingProfile: selection.bindingProfile,
     },
     editor: {
       path: path.relative(root, editorPath),
       sha256: editorProvenance.artifactSha256,
       inputFingerprint: editorProvenance.inputFingerprint,
+      commonHost: selection.commonHost,
     },
     implementation: {
       runner: {

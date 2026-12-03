@@ -1,7 +1,9 @@
 #include "jsbradge_typed_abi_v2.h"
+#include "web_compact_bindings.h"
 
 #include "jsbradge_typed_binding_registry.h"
 #include "jsbradge_typed_call_frame.h"
+#include "jsbradge_typed_class_id.h"
 #include "jsbradge_typed_handles.h"
 #include "jsbradge_typed_value_codec.h"
 #include "jsbradge_variant_cell_store.h"
@@ -768,6 +770,28 @@ bool encode_variant_descriptor(
     JsBradgeTypedAbiV2ValueDescriptor &out_wire,
     JsBradgeVariantCellMutationTransaction *transaction = nullptr) {
   std::memset(&out_wire, 0, sizeof(out_wire));
+  if (value.get_type() == Variant::NIL) {
+    out_wire.kind = JSB_TYPED_ABI_VALUE_NIL;
+    return true;
+  }
+  if (value.get_type() == Variant::OBJECT) {
+    Object *object = value;
+    if (object == nullptr) {
+      out_wire.kind = JSB_TYPED_ABI_VALUE_NIL;
+      return true;
+    }
+    const uint32_t class_id = jsbradge_typed_class_id_for_object(object);
+    const uint64_t object_handle = registry.bind_object(object, class_id, false);
+    if (object_handle == 0) {
+      out_wire.kind = JSB_TYPED_ABI_VALUE_NIL;
+      return true;
+    }
+    out_wire.kind = JSB_TYPED_ABI_VALUE_OBJECT_HANDLE;
+    out_wire.scalar[0] = static_cast<double>(uint32_t(object_handle));
+    out_wire.scalar[1] = static_cast<double>(uint32_t(object_handle >> 32u));
+    out_wire.scalar[2] = static_cast<double>(class_id);
+    return true;
+  }
   const uint32_t live_packed_wire_kind = packed_wire_kind(value.get_type());
   if (live_packed_wire_kind != JSB_TYPED_ABI_VALUE_NIL) {
     JsBradgeVariantCellHandle handle;
@@ -1052,6 +1076,40 @@ bool encode_return_descriptor(
     uint32_t response_size,
     uint32_t &payload_cursor,
     JsBradgeTypedAbiV2ValueDescriptor &out_wire) {
+  std::memset(&out_wire, 0, sizeof(out_wire));
+  if (result.value.kind == JsBradgeTypedReturnKind::OBJECT_HANDLE) {
+    if (result.value.typed.object_handle == 0) {
+      out_wire.kind = JSB_TYPED_ABI_VALUE_NIL;
+      return true;
+    }
+    out_wire.kind = JSB_TYPED_ABI_VALUE_OBJECT_HANDLE;
+    out_wire.scalar[0] = static_cast<double>(uint32_t(result.value.typed.object_handle));
+    out_wire.scalar[1] = static_cast<double>(uint32_t(result.value.typed.object_handle >> 32u));
+    out_wire.scalar[2] = static_cast<double>(result.value.typed.object_class_id);
+    return true;
+  }
+  if (result.value.kind == JsBradgeTypedReturnKind::OBJECT_POINTER) {
+    if (result.value.typed.object_ptr == nullptr) {
+      out_wire.kind = JSB_TYPED_ABI_VALUE_NIL;
+      return true;
+    }
+    const uint32_t resolved_class_id = result.value.typed.object_class_id != 0
+        ? result.value.typed.object_class_id
+        : jsbradge_typed_class_id_for_object(result.value.typed.object_ptr);
+    const uint64_t object_handle = registry.bind_object(
+        result.value.typed.object_ptr,
+        resolved_class_id,
+        false);
+    if (object_handle == 0) {
+      out_wire.kind = JSB_TYPED_ABI_VALUE_NIL;
+      return true;
+    }
+    out_wire.kind = JSB_TYPED_ABI_VALUE_OBJECT_HANDLE;
+    out_wire.scalar[0] = static_cast<double>(uint32_t(object_handle));
+    out_wire.scalar[1] = static_cast<double>(uint32_t(object_handle >> 32u));
+    out_wire.scalar[2] = static_cast<double>(resolved_class_id);
+    return true;
+  }
   return encode_variant_descriptor(call_result_variant(result), registry, response, response_size, payload_cursor, out_wire);
 }
 
@@ -1138,6 +1196,205 @@ int32_t write_dispatch_success_response(
     return encode_status;
   }
   return stage_pending_response(runtime_id, std::move(encoded), response, response_size);
+}
+
+enum : int32_t {
+  JSB_FAST_RET_NIL = 0,
+  JSB_FAST_RET_BOOL = 1,
+  JSB_FAST_RET_INT = 2,
+  JSB_FAST_RET_FLOAT = 3,
+  JSB_FAST_RET_VECTOR2 = 4,
+  JSB_FAST_RET_VECTOR3 = 5,
+  JSB_FAST_RET_OBJECT = 6,
+  JSB_FAST_RET_FALLBACK_ENCODED = 7,
+  JSB_FAST_RET_VECTOR4 = 8,
+  JSB_FAST_RET_QUATERNION = 9,
+  JSB_FAST_RET_COLOR = 10,
+};
+
+constexpr int64_t JSB_FAST_MAX_SAFE_INTEGER = 0x1fffffffffffffLL;
+
+inline uint64_t join_u32_handle(uint32_t lo, uint32_t hi) {
+  return uint64_t(lo) | (uint64_t(hi) << 32u);
+}
+
+int32_t write_fast_object_result(
+    uint64_t object_handle,
+    uint32_t class_id,
+    double *out_f64) {
+  if (object_handle == 0) {
+    return JSB_FAST_RET_NIL;
+  }
+  out_f64[0] = static_cast<double>(uint32_t(object_handle));
+  out_f64[1] = static_cast<double>(uint32_t(object_handle >> 32u));
+  out_f64[2] = static_cast<double>(class_id);
+  return JSB_FAST_RET_OBJECT;
+}
+
+int32_t encode_fast_return(
+    uint32_t runtime_id,
+    const JsBradgeTypedCallResult &result,
+    const JsBradgeTypedCallFrame &frame,
+    JsBradgeTypedBindingRegistry &registry,
+    double *out_f64,
+    uint8_t *fallback_res,
+    uint32_t fallback_res_size) {
+  if (result.error != JsBradgeTypedError::OK) {
+    return typed_error_to_status(result.error);
+  }
+  if (result.value.kind == JsBradgeTypedReturnKind::OBJECT_HANDLE) {
+    return write_fast_object_result(
+        result.value.typed.object_handle,
+        result.value.typed.object_class_id,
+        out_f64);
+  }
+  if (result.value.kind == JsBradgeTypedReturnKind::OBJECT_POINTER) {
+    if (result.value.typed.object_ptr == nullptr) {
+      return JSB_FAST_RET_NIL;
+    }
+    const uint32_t resolved_class_id = result.value.typed.object_class_id != 0
+        ? result.value.typed.object_class_id
+        : jsbradge_typed_class_id_for_object(result.value.typed.object_ptr);
+    const uint64_t object_handle = registry.bind_object(
+        result.value.typed.object_ptr,
+        resolved_class_id,
+        false);
+    return write_fast_object_result(object_handle, resolved_class_id, out_f64);
+  }
+  if (result.value.kind != JsBradgeTypedReturnKind::VARIANT_SLOW_PATH) {
+    const JsBradgeTypedValue &typed = result.value.typed;
+    switch (typed.kind) {
+      case JsBradgeTypedValueKind::NIL:
+        return JSB_FAST_RET_NIL;
+      case JsBradgeTypedValueKind::BOOL:
+        out_f64[0] = typed.bool_value ? 1.0 : 0.0;
+        return JSB_FAST_RET_BOOL;
+      case JsBradgeTypedValueKind::INT:
+        if (typed.int_value >= -JSB_FAST_MAX_SAFE_INTEGER && typed.int_value <= JSB_FAST_MAX_SAFE_INTEGER) {
+          out_f64[0] = static_cast<double>(typed.int_value);
+          return JSB_FAST_RET_INT;
+        }
+        break;
+      case JsBradgeTypedValueKind::FLOAT:
+        out_f64[0] = typed.float_value;
+        return JSB_FAST_RET_FLOAT;
+      case JsBradgeTypedValueKind::VECTOR2:
+        out_f64[0] = typed.vector2.x;
+        out_f64[1] = typed.vector2.y;
+        return JSB_FAST_RET_VECTOR2;
+      case JsBradgeTypedValueKind::VECTOR3:
+        out_f64[0] = typed.vector3.x;
+        out_f64[1] = typed.vector3.y;
+        out_f64[2] = typed.vector3.z;
+        return JSB_FAST_RET_VECTOR3;
+      case JsBradgeTypedValueKind::VECTOR4:
+        out_f64[0] = typed.vector4.x;
+        out_f64[1] = typed.vector4.y;
+        out_f64[2] = typed.vector4.z;
+        out_f64[3] = typed.vector4.w;
+        return JSB_FAST_RET_VECTOR4;
+      case JsBradgeTypedValueKind::QUATERNION:
+        out_f64[0] = typed.quaternion.x;
+        out_f64[1] = typed.quaternion.y;
+        out_f64[2] = typed.quaternion.z;
+        out_f64[3] = typed.quaternion.w;
+        return JSB_FAST_RET_QUATERNION;
+      case JsBradgeTypedValueKind::COLOR:
+        out_f64[0] = typed.color.r;
+        out_f64[1] = typed.color.g;
+        out_f64[2] = typed.color.b;
+        out_f64[3] = typed.color.a;
+        return JSB_FAST_RET_COLOR;
+      case JsBradgeTypedValueKind::OBJECT:
+        return write_fast_object_result(typed.object_handle, typed.object_class_id, out_f64);
+      default:
+        break;
+    }
+  } else {
+    const Variant &v = result.value.variant_slow_path;
+    switch (v.get_type()) {
+      case Variant::NIL:
+        return JSB_FAST_RET_NIL;
+      case Variant::BOOL:
+        out_f64[0] = bool(v) ? 1.0 : 0.0;
+        return JSB_FAST_RET_BOOL;
+      case Variant::INT: {
+        const int64_t iv = int64_t(v);
+        if (iv >= -JSB_FAST_MAX_SAFE_INTEGER && iv <= JSB_FAST_MAX_SAFE_INTEGER) {
+          out_f64[0] = static_cast<double>(iv);
+          return JSB_FAST_RET_INT;
+        }
+        break;
+      }
+      case Variant::FLOAT:
+        out_f64[0] = double(v);
+        return JSB_FAST_RET_FLOAT;
+      case Variant::VECTOR2: {
+        const Vector2 vec = v;
+        out_f64[0] = vec.x;
+        out_f64[1] = vec.y;
+        return JSB_FAST_RET_VECTOR2;
+      }
+      case Variant::VECTOR3: {
+        const Vector3 vec = v;
+        out_f64[0] = vec.x;
+        out_f64[1] = vec.y;
+        out_f64[2] = vec.z;
+        return JSB_FAST_RET_VECTOR3;
+      }
+      case Variant::VECTOR4: {
+        const Vector4 vec = v;
+        out_f64[0] = vec.x;
+        out_f64[1] = vec.y;
+        out_f64[2] = vec.z;
+        out_f64[3] = vec.w;
+        return JSB_FAST_RET_VECTOR4;
+      }
+      case Variant::QUATERNION: {
+        const Quaternion q = v;
+        out_f64[0] = q.x;
+        out_f64[1] = q.y;
+        out_f64[2] = q.z;
+        out_f64[3] = q.w;
+        return JSB_FAST_RET_QUATERNION;
+      }
+      case Variant::COLOR: {
+        const Color c = v;
+        out_f64[0] = c.r;
+        out_f64[1] = c.g;
+        out_f64[2] = c.b;
+        out_f64[3] = c.a;
+        return JSB_FAST_RET_COLOR;
+      }
+      case Variant::OBJECT: {
+        Object *obj = v;
+        if (obj == nullptr) {
+          return JSB_FAST_RET_NIL;
+        }
+        const uint32_t class_id = jsbradge_typed_class_id_for_object(obj);
+        const uint64_t object_handle = registry.bind_object(obj, class_id, false);
+        return write_fast_object_result(object_handle, class_id, out_f64);
+      }
+      default:
+        break;
+    }
+  }
+
+  const int32_t fallback_mem_status = validate_linear_memory(fallback_res, fallback_res_size, 4);
+  if (fallback_mem_status != JSB_TYPED_ABI_OK) {
+    return fallback_mem_status;
+  }
+  const int32_t fallback_status = write_dispatch_success_response(
+      runtime_id,
+      result,
+      frame,
+      registry,
+      fallback_res,
+      fallback_res_size);
+  if (fallback_status != JSB_TYPED_ABI_OK) {
+    return fallback_status;
+  }
+  return JSB_FAST_RET_FALLBACK_ENCODED;
 }
 
 struct ContainerOperationResult {
@@ -1737,21 +1994,21 @@ int32_t jsbradge_typed_abi_dispatch_v2(
     JsBradgeTypedCallResult result;
     switch (call.operation) {
       case JSB_TYPED_DISPATCH_METHOD:
-        result = registry.call_typed_method_v2(call.class_id, call.method_id, call.object_handle, frame);
+        result = web_compact_call_method(registry, call.class_id, call.method_id, call.object_handle, frame, JsBradgeTypedMethodCallKind::INSTANCE);
         break;
       case JSB_TYPED_DISPATCH_CONSTRUCTOR:
         if (frame.size() != 0) return JSB_TYPED_ABI_TYPE_MISMATCH;
-        result = registry.call_constructor(call.class_id);
+        result = web_compact_call_constructor(registry, call.class_id);
         break;
       case JSB_TYPED_DISPATCH_PROPERTY_GET:
         if (frame.size() != 0) return JSB_TYPED_ABI_TYPE_MISMATCH;
-        result = registry.call_typed_property_get(call.class_id, call.method_id, call.object_handle);
+        result = web_compact_call_property_get(registry, call.class_id, call.method_id, call.object_handle);
         break;
       case JSB_TYPED_DISPATCH_PROPERTY_SET:
-        result = registry.call_typed_property_set(call.class_id, call.method_id, call.object_handle, frame.data(), frame.size());
+        result = web_compact_call_property_set(registry, call.class_id, call.method_id, call.object_handle, frame.data(), frame.size());
         break;
       case JSB_TYPED_DISPATCH_SIGNAL_CONNECT:
-        result = registry.call_typed_signal_connect(call.class_id, call.method_id, call.object_handle, frame.data(), frame.size());
+        result = web_compact_call_signal_connect(registry, call.class_id, call.method_id, call.object_handle, frame.data(), frame.size());
         break;
       case JSB_TYPED_DISPATCH_UTILITY:
         result = registry.call_utility_function(call.method_id, frame.data(), frame.size());
@@ -1763,6 +2020,14 @@ int32_t jsbradge_typed_abi_dispatch_v2(
       case JSB_TYPED_DISPATCH_OBJECT_RELEASE:
         if (frame.size() != 0) return JSB_TYPED_ABI_TYPE_MISMATCH;
         result = make_bool_result(registry.dispose_object(call.object_handle));
+        break;
+      case JSB_TYPED_DISPATCH_SINGLETON_METHOD:
+        if (call.object_handle != 0) return JSB_TYPED_ABI_TYPE_MISMATCH;
+        result = web_compact_call_method(registry, call.class_id, call.method_id, 0, frame, JsBradgeTypedMethodCallKind::SINGLETON);
+        break;
+      case JSB_TYPED_DISPATCH_STATIC_METHOD:
+        if (call.object_handle != 0) return JSB_TYPED_ABI_TYPE_MISMATCH;
+        result = web_compact_call_method(registry, call.class_id, call.method_id, 0, frame, JsBradgeTypedMethodCallKind::STATIC);
         break;
       default:
         return JSB_TYPED_ABI_INVALID_ARGUMENT;
@@ -1865,6 +2130,579 @@ int32_t jsbradge_typed_container_batch_write(
     uint8_t *response,
     uint32_t response_size) {
   return godot::process_container_batch(true, runtime_id, request, request_size, response, response_size);
+}
+
+int32_t jsbradge_web_fast_call_0(
+    uint32_t runtime_id,
+    uint32_t class_id,
+    uint32_t method_id,
+    uint32_t handle_lo,
+    uint32_t handle_hi,
+    double *out_f64,
+    uint8_t *fallback_res,
+    uint32_t fallback_res_size) {
+  using namespace godot;
+  const int32_t out_status = validate_linear_memory(out_f64, 32, 8);
+  if (out_status != JSB_TYPED_ABI_OK) return out_status;
+  return with_registry(runtime_id, [&](JsBradgeTypedBindingRegistry &registry) -> int32_t {
+    JsBradgeTypedCallFrame frame;
+    const JsBradgeTypedCallResult result = web_compact_call_method(
+        registry,
+        class_id,
+        method_id,
+        join_u32_handle(handle_lo, handle_hi),
+        frame,
+        JsBradgeTypedMethodCallKind::INSTANCE);
+    return encode_fast_return(runtime_id, result, frame, registry, out_f64, fallback_res, fallback_res_size);
+  });
+}
+
+int32_t jsbradge_web_fast_call_obj1(
+    uint32_t runtime_id,
+    uint32_t class_id,
+    uint32_t method_id,
+    uint32_t handle_lo,
+    uint32_t handle_hi,
+    uint32_t arg_class_id,
+    uint32_t arg_lo,
+    uint32_t arg_hi,
+    double *out_f64,
+    uint8_t *fallback_res,
+    uint32_t fallback_res_size) {
+  using namespace godot;
+  const int32_t out_status = validate_linear_memory(out_f64, 32, 8);
+  if (out_status != JSB_TYPED_ABI_OK) return out_status;
+  return with_registry(runtime_id, [&](JsBradgeTypedBindingRegistry &registry) -> int32_t {
+    JsBradgeTypedCallFrame frame;
+    frame.push(JsBradgeTypedValueCodec::encode_object(arg_class_id, join_u32_handle(arg_lo, arg_hi)));
+    const JsBradgeTypedCallResult result = web_compact_call_method(
+        registry,
+        class_id,
+        method_id,
+        join_u32_handle(handle_lo, handle_hi),
+        frame,
+        JsBradgeTypedMethodCallKind::INSTANCE);
+    return encode_fast_return(runtime_id, result, frame, registry, out_f64, fallback_res, fallback_res_size);
+  });
+}
+
+int32_t jsbradge_web_fast_call_vec3(
+    uint32_t runtime_id,
+    uint32_t class_id,
+    uint32_t method_id,
+    uint32_t handle_lo,
+    uint32_t handle_hi,
+    double x,
+    double y,
+    double z,
+    double *out_f64,
+    uint8_t *fallback_res,
+    uint32_t fallback_res_size) {
+  using namespace godot;
+  const int32_t out_status = validate_linear_memory(out_f64, 32, 8);
+  if (out_status != JSB_TYPED_ABI_OK) return out_status;
+  return with_registry(runtime_id, [&](JsBradgeTypedBindingRegistry &registry) -> int32_t {
+    JsBradgeTypedCallFrame frame;
+    frame.push(JsBradgeTypedValueCodec::encode_vector3(Vector3(x, y, z)));
+    const JsBradgeTypedCallResult result = web_compact_call_method(
+        registry,
+        class_id,
+        method_id,
+        join_u32_handle(handle_lo, handle_hi),
+        frame,
+        JsBradgeTypedMethodCallKind::INSTANCE);
+    return encode_fast_return(runtime_id, result, frame, registry, out_f64, fallback_res, fallback_res_size);
+  });
+}
+
+int32_t jsbradge_web_fast_get_prop(
+    uint32_t runtime_id,
+    uint32_t class_id,
+    uint32_t prop_id,
+    uint32_t handle_lo,
+    uint32_t handle_hi,
+    double *out_f64,
+    uint8_t *fallback_res,
+    uint32_t fallback_res_size) {
+  using namespace godot;
+  const int32_t out_status = validate_linear_memory(out_f64, 32, 8);
+  if (out_status != JSB_TYPED_ABI_OK) return out_status;
+  return with_registry(runtime_id, [&](JsBradgeTypedBindingRegistry &registry) -> int32_t {
+    JsBradgeTypedCallFrame frame;
+    const JsBradgeTypedCallResult result = web_compact_call_property_get(
+        registry,
+        class_id,
+        prop_id,
+        join_u32_handle(handle_lo, handle_hi));
+    return encode_fast_return(runtime_id, result, frame, registry, out_f64, fallback_res, fallback_res_size);
+  });
+}
+
+int32_t jsbradge_web_fast_set_bool(
+    uint32_t runtime_id,
+    uint32_t class_id,
+    uint32_t prop_id,
+    uint32_t handle_lo,
+    uint32_t handle_hi,
+    int32_t value) {
+  using namespace godot;
+  return with_registry(runtime_id, [&](JsBradgeTypedBindingRegistry &registry) -> int32_t {
+    const JsBradgeTypedValue arg = JsBradgeTypedValueCodec::encode_bool(value != 0);
+    const JsBradgeTypedCallResult result = web_compact_call_property_set(
+        registry,
+        class_id,
+        prop_id,
+        join_u32_handle(handle_lo, handle_hi),
+        &arg,
+        1);
+    return result.error == JsBradgeTypedError::OK ? JSB_TYPED_ABI_OK : typed_error_to_status(result.error);
+  });
+}
+
+int32_t jsbradge_web_fast_set_number(
+    uint32_t runtime_id,
+    uint32_t class_id,
+    uint32_t prop_id,
+    uint32_t handle_lo,
+    uint32_t handle_hi,
+    double value,
+    int32_t is_int) {
+  using namespace godot;
+  return with_registry(runtime_id, [&](JsBradgeTypedBindingRegistry &registry) -> int32_t {
+    const JsBradgeTypedValue arg = is_int != 0
+        ? JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(value))
+        : JsBradgeTypedValueCodec::encode_float(value);
+    const JsBradgeTypedCallResult result = web_compact_call_property_set(
+        registry,
+        class_id,
+        prop_id,
+        join_u32_handle(handle_lo, handle_hi),
+        &arg,
+        1);
+    return result.error == JsBradgeTypedError::OK ? JSB_TYPED_ABI_OK : typed_error_to_status(result.error);
+  });
+}
+
+int32_t jsbradge_web_fast_set_vec3(
+    uint32_t runtime_id,
+    uint32_t class_id,
+    uint32_t prop_id,
+    uint32_t handle_lo,
+    uint32_t handle_hi,
+    double x,
+    double y,
+    double z) {
+  using namespace godot;
+  return with_registry(runtime_id, [&](JsBradgeTypedBindingRegistry &registry) -> int32_t {
+    const JsBradgeTypedValue arg = JsBradgeTypedValueCodec::encode_vector3(Vector3(x, y, z));
+    const JsBradgeTypedCallResult result = web_compact_call_property_set(
+        registry,
+        class_id,
+        prop_id,
+        join_u32_handle(handle_lo, handle_hi),
+        &arg,
+        1);
+    return result.error == JsBradgeTypedError::OK ? JSB_TYPED_ABI_OK : typed_error_to_status(result.error);
+  });
+}
+
+int32_t jsbradge_web_fast_singleton_int1(
+    uint32_t runtime_id,
+    uint32_t class_id,
+    uint32_t method_id,
+    int32_t arg0,
+    double *out_f64,
+    uint8_t *fallback_res,
+    uint32_t fallback_res_size) {
+  using namespace godot;
+  const int32_t out_status = validate_linear_memory(out_f64, 32, 8);
+  if (out_status != JSB_TYPED_ABI_OK) return out_status;
+  return with_registry(runtime_id, [&](JsBradgeTypedBindingRegistry &registry) -> int32_t {
+    JsBradgeTypedCallFrame frame;
+    frame.push(JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(arg0)));
+    const JsBradgeTypedCallResult result = web_compact_call_method(
+        registry,
+        class_id,
+        method_id,
+        0,
+        frame,
+        JsBradgeTypedMethodCallKind::SINGLETON);
+    return encode_fast_return(runtime_id, result, frame, registry, out_f64, fallback_res, fallback_res_size);
+  });
+}
+
+int32_t jsbradge_web_fast_free_object(
+    uint32_t runtime_id,
+    uint32_t handle_lo,
+    uint32_t handle_hi) {
+  using namespace godot;
+  return with_registry(runtime_id, [&](JsBradgeTypedBindingRegistry &registry) -> int32_t {
+    return registry.dispose_object(join_u32_handle(handle_lo, handle_hi)) ? 1 : 0;
+  });
+}
+
+int32_t jsbradge_web_fast_call_bool1(
+    uint32_t runtime_id,
+    uint32_t class_id,
+    uint32_t method_id,
+    uint32_t handle_lo,
+    uint32_t handle_hi,
+    int32_t arg0,
+    double *out_f64,
+    uint8_t *fallback_res,
+    uint32_t fallback_res_size) {
+  using namespace godot;
+  const int32_t out_status = validate_linear_memory(out_f64, 32, 8);
+  if (out_status != JSB_TYPED_ABI_OK) return out_status;
+  return with_registry(runtime_id, [&](JsBradgeTypedBindingRegistry &registry) -> int32_t {
+    JsBradgeTypedCallFrame frame;
+    frame.push(JsBradgeTypedValueCodec::encode_bool(arg0 != 0));
+    const JsBradgeTypedCallResult result = web_compact_call_method(
+        registry,
+        class_id,
+        method_id,
+        join_u32_handle(handle_lo, handle_hi),
+        frame,
+        JsBradgeTypedMethodCallKind::INSTANCE);
+    return encode_fast_return(runtime_id, result, frame, registry, out_f64, fallback_res, fallback_res_size);
+  });
+}
+
+int32_t jsbradge_web_fast_call_num1(
+    uint32_t runtime_id,
+    uint32_t class_id,
+    uint32_t method_id,
+    uint32_t handle_lo,
+    uint32_t handle_hi,
+    double arg0,
+    int32_t is_int,
+    double *out_f64,
+    uint8_t *fallback_res,
+    uint32_t fallback_res_size) {
+  using namespace godot;
+  const int32_t out_status = validate_linear_memory(out_f64, 32, 8);
+  if (out_status != JSB_TYPED_ABI_OK) return out_status;
+  return with_registry(runtime_id, [&](JsBradgeTypedBindingRegistry &registry) -> int32_t {
+    JsBradgeTypedCallFrame frame;
+    frame.push(
+        is_int != 0
+            ? JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(arg0))
+            : JsBradgeTypedValueCodec::encode_float(arg0));
+    const JsBradgeTypedCallResult result = web_compact_call_method(
+        registry,
+        class_id,
+        method_id,
+        join_u32_handle(handle_lo, handle_hi),
+        frame,
+        JsBradgeTypedMethodCallKind::INSTANCE);
+    return encode_fast_return(runtime_id, result, frame, registry, out_f64, fallback_res, fallback_res_size);
+  });
+}
+
+int32_t jsbradge_web_fast_call_str1(
+    uint32_t runtime_id,
+    uint32_t class_id,
+    uint32_t method_id,
+    uint32_t handle_lo,
+    uint32_t handle_hi,
+    const uint8_t *str_ptr,
+    uint32_t str_len,
+    double *out_f64,
+    uint8_t *fallback_res,
+    uint32_t fallback_res_size) {
+  using namespace godot;
+  const int32_t out_status = validate_linear_memory(out_f64, 32, 8);
+  if (out_status != JSB_TYPED_ABI_OK) return out_status;
+  String text;
+  if (str_len > 0) {
+    const int32_t str_status = validate_linear_memory(str_ptr, str_len, 1);
+    if (str_status != JSB_TYPED_ABI_OK) return str_status;
+    text = String::utf8(reinterpret_cast<const char *>(str_ptr), static_cast<int64_t>(str_len));
+  }
+  return with_registry(runtime_id, [&](JsBradgeTypedBindingRegistry &registry) -> int32_t {
+    JsBradgeTypedCallFrame frame;
+    frame.push(JsBradgeTypedValueCodec::encode_string(text));
+    const JsBradgeTypedCallResult result = web_compact_call_method(
+        registry,
+        class_id,
+        method_id,
+        join_u32_handle(handle_lo, handle_hi),
+        frame,
+        JsBradgeTypedMethodCallKind::INSTANCE);
+    return encode_fast_return(runtime_id, result, frame, registry, out_f64, fallback_res, fallback_res_size);
+  });
+}
+
+int32_t jsbradge_web_fast_call_vec2(
+    uint32_t runtime_id,
+    uint32_t class_id,
+    uint32_t method_id,
+    uint32_t handle_lo,
+    uint32_t handle_hi,
+    double x,
+    double y,
+    double *out_f64,
+    uint8_t *fallback_res,
+    uint32_t fallback_res_size) {
+  using namespace godot;
+  const int32_t out_status = validate_linear_memory(out_f64, 32, 8);
+  if (out_status != JSB_TYPED_ABI_OK) return out_status;
+  return with_registry(runtime_id, [&](JsBradgeTypedBindingRegistry &registry) -> int32_t {
+    JsBradgeTypedCallFrame frame;
+    frame.push(JsBradgeTypedValueCodec::encode_vector2(Vector2(x, y)));
+    const JsBradgeTypedCallResult result = web_compact_call_method(
+        registry,
+        class_id,
+        method_id,
+        join_u32_handle(handle_lo, handle_hi),
+        frame,
+        JsBradgeTypedMethodCallKind::INSTANCE);
+    return encode_fast_return(runtime_id, result, frame, registry, out_f64, fallback_res, fallback_res_size);
+  });
+}
+
+int32_t jsbradge_web_fast_call_num2(
+    uint32_t runtime_id,
+    uint32_t class_id,
+    uint32_t method_id,
+    uint32_t handle_lo,
+    uint32_t handle_hi,
+    double a0,
+    int32_t a0_is_int,
+    double a1,
+    int32_t a1_is_int,
+    double *out_f64,
+    uint8_t *fallback_res,
+    uint32_t fallback_res_size) {
+  using namespace godot;
+  const int32_t out_status = validate_linear_memory(out_f64, 32, 8);
+  if (out_status != JSB_TYPED_ABI_OK) return out_status;
+  return with_registry(runtime_id, [&](JsBradgeTypedBindingRegistry &registry) -> int32_t {
+    JsBradgeTypedCallFrame frame;
+    frame.push(
+        a0_is_int != 0
+            ? JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(a0))
+            : JsBradgeTypedValueCodec::encode_float(a0));
+    frame.push(
+        a1_is_int != 0
+            ? JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(a1))
+            : JsBradgeTypedValueCodec::encode_float(a1));
+    const JsBradgeTypedCallResult result = web_compact_call_method(
+        registry,
+        class_id,
+        method_id,
+        join_u32_handle(handle_lo, handle_hi),
+        frame,
+        JsBradgeTypedMethodCallKind::INSTANCE);
+    return encode_fast_return(runtime_id, result, frame, registry, out_f64, fallback_res, fallback_res_size);
+  });
+}
+
+int32_t jsbradge_web_fast_call_vec3_2(
+    uint32_t runtime_id,
+    uint32_t class_id,
+    uint32_t method_id,
+    uint32_t handle_lo,
+    uint32_t handle_hi,
+    double x0,
+    double y0,
+    double z0,
+    double x1,
+    double y1,
+    double z1,
+    double *out_f64,
+    uint8_t *fallback_res,
+    uint32_t fallback_res_size) {
+  using namespace godot;
+  const int32_t out_status = validate_linear_memory(out_f64, 32, 8);
+  if (out_status != JSB_TYPED_ABI_OK) return out_status;
+  return with_registry(runtime_id, [&](JsBradgeTypedBindingRegistry &registry) -> int32_t {
+    JsBradgeTypedCallFrame frame;
+    frame.push(JsBradgeTypedValueCodec::encode_vector3(Vector3(x0, y0, z0)));
+    frame.push(JsBradgeTypedValueCodec::encode_vector3(Vector3(x1, y1, z1)));
+    const JsBradgeTypedCallResult result = web_compact_call_method(
+        registry,
+        class_id,
+        method_id,
+        join_u32_handle(handle_lo, handle_hi),
+        frame,
+        JsBradgeTypedMethodCallKind::INSTANCE);
+    return encode_fast_return(runtime_id, result, frame, registry, out_f64, fallback_res, fallback_res_size);
+  });
+}
+
+int32_t jsbradge_web_fast_set_str(
+    uint32_t runtime_id,
+    uint32_t class_id,
+    uint32_t prop_id,
+    uint32_t handle_lo,
+    uint32_t handle_hi,
+    const uint8_t *str_ptr,
+    uint32_t str_len) {
+  using namespace godot;
+  String text;
+  if (str_len > 0) {
+    const int32_t str_status = validate_linear_memory(str_ptr, str_len, 1);
+    if (str_status != JSB_TYPED_ABI_OK) return str_status;
+    text = String::utf8(reinterpret_cast<const char *>(str_ptr), static_cast<int64_t>(str_len));
+  }
+  return with_registry(runtime_id, [&](JsBradgeTypedBindingRegistry &registry) -> int32_t {
+    const JsBradgeTypedValue arg = JsBradgeTypedValueCodec::encode_string(text);
+    const JsBradgeTypedCallResult result = web_compact_call_property_set(
+        registry,
+        class_id,
+        prop_id,
+        join_u32_handle(handle_lo, handle_hi),
+        &arg,
+        1);
+    return result.error == JsBradgeTypedError::OK ? JSB_TYPED_ABI_OK : typed_error_to_status(result.error);
+  });
+}
+
+int32_t jsbradge_web_fast_set_vec2(
+    uint32_t runtime_id,
+    uint32_t class_id,
+    uint32_t prop_id,
+    uint32_t handle_lo,
+    uint32_t handle_hi,
+    double x,
+    double y) {
+  using namespace godot;
+  return with_registry(runtime_id, [&](JsBradgeTypedBindingRegistry &registry) -> int32_t {
+    const JsBradgeTypedValue arg = JsBradgeTypedValueCodec::encode_vector2(Vector2(x, y));
+    const JsBradgeTypedCallResult result = web_compact_call_property_set(
+        registry,
+        class_id,
+        prop_id,
+        join_u32_handle(handle_lo, handle_hi),
+        &arg,
+        1);
+    return result.error == JsBradgeTypedError::OK ? JSB_TYPED_ABI_OK : typed_error_to_status(result.error);
+  });
+}
+
+int32_t jsbradge_web_fast_set_vec4(
+    uint32_t runtime_id,
+    uint32_t class_id,
+    uint32_t prop_id,
+    uint32_t handle_lo,
+    uint32_t handle_hi,
+    double a,
+    double b,
+    double c,
+    double d,
+    int32_t kind) {
+  using namespace godot;
+  return with_registry(runtime_id, [&](JsBradgeTypedBindingRegistry &registry) -> int32_t {
+    JsBradgeTypedValue arg;
+    if (kind == 1) {
+      arg = JsBradgeTypedValueCodec::encode_quaternion(Quaternion(a, b, c, d));
+    } else if (kind == 2) {
+      arg = JsBradgeTypedValueCodec::encode_color(Color(a, b, c, d));
+    } else {
+      arg = JsBradgeTypedValueCodec::encode_vector4(Vector4(a, b, c, d));
+    }
+    const JsBradgeTypedCallResult result = web_compact_call_property_set(
+        registry,
+        class_id,
+        prop_id,
+        join_u32_handle(handle_lo, handle_hi),
+        &arg,
+        1);
+    return result.error == JsBradgeTypedError::OK ? JSB_TYPED_ABI_OK : typed_error_to_status(result.error);
+  });
+}
+
+int32_t jsbradge_web_fast_set_obj(
+    uint32_t runtime_id,
+    uint32_t class_id,
+    uint32_t prop_id,
+    uint32_t handle_lo,
+    uint32_t handle_hi,
+    uint32_t arg_class_id,
+    uint32_t arg_lo,
+    uint32_t arg_hi) {
+  using namespace godot;
+  return with_registry(runtime_id, [&](JsBradgeTypedBindingRegistry &registry) -> int32_t {
+    const JsBradgeTypedValue arg = JsBradgeTypedValueCodec::encode_object(arg_class_id, join_u32_handle(arg_lo, arg_hi));
+    const JsBradgeTypedCallResult result = web_compact_call_property_set(
+        registry,
+        class_id,
+        prop_id,
+        join_u32_handle(handle_lo, handle_hi),
+        &arg,
+        1);
+    return result.error == JsBradgeTypedError::OK ? JSB_TYPED_ABI_OK : typed_error_to_status(result.error);
+  });
+}
+
+int32_t jsbradge_web_fast_construct(
+    uint32_t runtime_id,
+    uint32_t class_id,
+    double *out_f64) {
+  using namespace godot;
+  const int32_t out_status = validate_linear_memory(out_f64, 32, 8);
+  if (out_status != JSB_TYPED_ABI_OK) return out_status;
+  return with_registry(runtime_id, [&](JsBradgeTypedBindingRegistry &registry) -> int32_t {
+    JsBradgeTypedCallFrame frame;
+    const JsBradgeTypedCallResult result = web_compact_call_constructor(registry, class_id);
+    return encode_fast_return(runtime_id, result, frame, registry, out_f64, nullptr, 0);
+  });
+}
+
+int32_t jsbradge_web_fast_singleton_0(
+    uint32_t runtime_id,
+    uint32_t class_id,
+    uint32_t method_id,
+    double *out_f64,
+    uint8_t *fallback_res,
+    uint32_t fallback_res_size) {
+  using namespace godot;
+  const int32_t out_status = validate_linear_memory(out_f64, 32, 8);
+  if (out_status != JSB_TYPED_ABI_OK) return out_status;
+  return with_registry(runtime_id, [&](JsBradgeTypedBindingRegistry &registry) -> int32_t {
+    JsBradgeTypedCallFrame frame;
+    const JsBradgeTypedCallResult result = web_compact_call_method(
+        registry,
+        class_id,
+        method_id,
+        0,
+        frame,
+        JsBradgeTypedMethodCallKind::SINGLETON);
+    return encode_fast_return(runtime_id, result, frame, registry, out_f64, fallback_res, fallback_res_size);
+  });
+}
+
+int32_t jsbradge_web_fast_singleton_str1(
+    uint32_t runtime_id,
+    uint32_t class_id,
+    uint32_t method_id,
+    const uint8_t *str_ptr,
+    uint32_t str_len,
+    double *out_f64,
+    uint8_t *fallback_res,
+    uint32_t fallback_res_size) {
+  using namespace godot;
+  const int32_t out_status = validate_linear_memory(out_f64, 32, 8);
+  if (out_status != JSB_TYPED_ABI_OK) return out_status;
+  String text;
+  if (str_len > 0) {
+    const int32_t str_status = validate_linear_memory(str_ptr, str_len, 1);
+    if (str_status != JSB_TYPED_ABI_OK) return str_status;
+    text = String::utf8(reinterpret_cast<const char *>(str_ptr), static_cast<int64_t>(str_len));
+  }
+  return with_registry(runtime_id, [&](JsBradgeTypedBindingRegistry &registry) -> int32_t {
+    JsBradgeTypedCallFrame frame;
+    frame.push(JsBradgeTypedValueCodec::encode_string(text));
+    const JsBradgeTypedCallResult result = web_compact_call_method(
+        registry,
+        class_id,
+        method_id,
+        0,
+        frame,
+        JsBradgeTypedMethodCallKind::SINGLETON);
+    return encode_fast_return(runtime_id, result, frame, registry, out_f64, fallback_res, fallback_res_size);
+  });
 }
 
 }

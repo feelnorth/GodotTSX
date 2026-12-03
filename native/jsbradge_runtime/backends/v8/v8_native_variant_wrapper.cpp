@@ -9,6 +9,8 @@
 #include <memory>
 #include <new>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include <godot_cpp/variant/callable.hpp>
 #include <godot_cpp/variant/node_path.hpp>
@@ -244,7 +246,19 @@ struct V8NativeVariantLifetimeToken {
 };
 
 struct V8NativeVariantWrapperState {
+  bool has_allocated_wrappers = false;
   JsBradgeTypedBindingRegistry *registry = nullptr;
+  // These two External values are created once per runtime.  Wrapper
+  // instances only publish one of the shared markers; the record keeps the
+  // owner-thread token back pointer used to validate the live wrapper.
+  v8::Global<v8::External> active_lifetime_marker;
+  v8::Global<v8::External> disposed_lifetime_marker;
+#if JSBRADGE_NATIVE_VARIANT_VALUE_FAST
+  // The ArrayBuffer is stored as a V8 private property on each value wrapper.
+  // Its BackingStore owns the record's final release callback; the private key
+  // itself is runtime-scoped and never visible to script enumeration.
+  v8::Global<v8::Private> backing_store_private;
+#endif
   std::array<V8NativeContainerFactoryBinding, Variant::VARIANT_MAX>
       container_factory_bindings;
   std::array<v8::Global<v8::Function>, Variant::VARIANT_MAX>
@@ -255,6 +269,10 @@ struct V8NativeVariantWrapperState {
       container_prototypes;
   v8::Global<v8::Object> container_factory_registry;
   V8NativeVariantLifetimeToken *lifetime_tokens = nullptr;
+  // Explicitly disposed wrappers no longer own a weak handle, but their
+  // small lifetime token can be reused by the next wrapper. The pool is
+  // owner-thread-only; live weak callbacks still delete their token directly.
+  std::vector<V8NativeVariantLifetimeToken *> free_lifetime_tokens;
   uint64_t lifetime_token_count = 0;
   bool container_factory_active = false;
 #ifdef DEBUG_ENABLED
@@ -263,6 +281,28 @@ struct V8NativeVariantWrapperState {
   int force_factory_install_failure_after = -1;
 #endif
 };
+static_assert(offsetof(V8NativeVariantWrapperState, has_allocated_wrappers) == 0,
+    "has_allocated_wrappers must remain at offset 0 for inline safepoint check");
+
+#if JSBRADGE_NATIVE_VARIANT_VALUE_FAST
+// V8 destroys a BackingStore exactly once.  The arena keeps the record
+// reserved while release_callback_pending is true, so release_id remains
+// stable until this callback claims the record.  No wrapper/state pointer is
+// captured here; teardown is guarded by outstandingBackingStoreCount.
+void v8_native_variant_backing_store_deleter(
+    void *data,
+    size_t length,
+    void *deleter_data) noexcept {
+  (void)data;
+  if (length != sizeof(Variant) || deleter_data == nullptr) return;
+  JsBradgeNativeVariantRecord *record =
+      static_cast<JsBradgeNativeVariantRecord *>(deleter_data);
+  if (record->arena == nullptr || record->release_id == 0) return;
+  record->arena->release_from_v8_backing_store(
+      record,
+      record->release_id);
+}
+#endif
 
 void unlink_v8_native_variant_lifetime_token(
     V8NativeVariantLifetimeToken *token) {
@@ -286,6 +326,9 @@ void v8_native_variant_weak_callback(
   if (token == nullptr) return;
   JsBradgeNativeVariantRecord *record = token->record;
   const uint64_t release_id = token->release_id;
+  if (record != nullptr && record->lifetime_token == token) {
+    record->lifetime_token = nullptr;
+  }
   token->wrapper.Reset();
   unlink_v8_native_variant_lifetime_token(token);
   if (record != nullptr && record->arena != nullptr) {
@@ -303,8 +346,13 @@ V8NativeVariantLifetimeToken *watch_v8_native_variant_wrapper(
       record == nullptr || record->release_id == 0) {
     return nullptr;
   }
-  V8NativeVariantLifetimeToken *token =
-      new (std::nothrow) V8NativeVariantLifetimeToken;
+  V8NativeVariantLifetimeToken *token = nullptr;
+  if (!state->free_lifetime_tokens.empty()) {
+    token = state->free_lifetime_tokens.back();
+    state->free_lifetime_tokens.pop_back();
+  } else {
+    token = new (std::nothrow) V8NativeVariantLifetimeToken;
+  }
   if (token == nullptr) return nullptr;
   token->state = state;
   token->record = record;
@@ -313,6 +361,7 @@ V8NativeVariantLifetimeToken *watch_v8_native_variant_wrapper(
   if (token->next != nullptr) token->next->previous = token;
   state->lifetime_tokens = token;
   state->lifetime_token_count += 1;
+  record->lifetime_token = token;
   token->wrapper.Reset(isolate, object);
   token->wrapper.SetWeak(
       token,
@@ -324,9 +373,24 @@ V8NativeVariantLifetimeToken *watch_v8_native_variant_wrapper(
 void unwatch_v8_native_variant_wrapper(
     V8NativeVariantLifetimeToken *token) {
   if (token == nullptr) return;
+  V8NativeVariantWrapperState *state = token->state;
+  JsBradgeNativeVariantRecord *record = token->record;
+  if (record != nullptr && record->lifetime_token == token) {
+    record->lifetime_token = nullptr;
+  }
   token->wrapper.Reset();
   unlink_v8_native_variant_lifetime_token(token);
-  delete token;
+  token->record = nullptr;
+  token->release_id = 0;
+  if (state == nullptr) {
+    delete token;
+    return;
+  }
+  try {
+    state->free_lifetime_tokens.push_back(token);
+  } catch (...) {
+    delete token;
+  }
 }
 
 void release_all_v8_native_variant_watchers(
@@ -347,15 +411,25 @@ void release_all_v8_native_variant_watchers(
 }
 
 V8NativeVariantLifetimeToken *get_v8_native_variant_lifetime_token(
-    v8::Local<v8::Object> object) {
-  if (object.IsEmpty() || object->InternalFieldCount() != 2) return nullptr;
+    V8NativeVariantWrapperState *state,
+    v8::Local<v8::Object> object,
+    JsBradgeNativeVariantRecord *record) {
+  if (state == nullptr || object.IsEmpty() || object->InternalFieldCount() != 2 ||
+      record == nullptr ||
+      object->GetAlignedPointerFromInternalField(0) != record) {
+    return nullptr;
+  }
   const v8::Local<v8::Value> lifetime_value =
       object->GetInternalField(1).As<v8::Value>();
   if (!lifetime_value->IsExternal()) return nullptr;
-  void *lifetime = lifetime_value.As<v8::External>()->Value();
-  return lifetime == v8_native_variant_disposed_lifetime_tag()
-      ? nullptr
-      : static_cast<V8NativeVariantLifetimeToken *>(lifetime);
+  if (lifetime_value.As<v8::External>()->Value() != state) return nullptr;
+  V8NativeVariantLifetimeToken *token =
+      static_cast<V8NativeVariantLifetimeToken *>(record->lifetime_token);
+  if (token == nullptr || token->state != state || token->record != record ||
+      token->release_id == 0) {
+    return nullptr;
+  }
+  return token;
 }
 
 bool dispose_v8_native_variant_wrapper(
@@ -363,25 +437,69 @@ bool dispose_v8_native_variant_wrapper(
     v8::Isolate *isolate,
     v8::Local<v8::Object> object,
     JsBradgeNativeVariantRecord *record) {
-  V8NativeVariantLifetimeToken *token =
-      get_v8_native_variant_lifetime_token(object);
-  if (state == nullptr || isolate == nullptr || token == nullptr ||
-      token->state != state || token->record != record ||
-      state->registry == nullptr) {
+  if (state == nullptr || isolate == nullptr || object.IsEmpty() ||
+      record == nullptr || state->registry == nullptr) {
     return false;
   }
+#if JSBRADGE_NATIVE_VARIANT_VALUE_FAST
+  // In the value-fast profile the private ArrayBuffer, rather than a weak
+  // Global<Object>, owns the final arena release.  Validate its presence
+  // before changing the record so a malformed/foreign wrapper cannot consume
+  // a live value.
+  if (!state->backing_store_private.IsEmpty()) {
+    v8::Local<v8::Value> backing_value;
+    const v8::Local<v8::Context> context = isolate->GetCurrentContext();
+    if (!context.IsEmpty() &&
+        object->GetPrivate(
+            context,
+            state->backing_store_private.Get(isolate)).ToLocal(&backing_value) &&
+        backing_value->IsArrayBuffer()) {
+      v8::Local<v8::ArrayBuffer> backing = backing_value.As<v8::ArrayBuffer>();
+      if (!backing->IsDetachable()) return false;
+      const JsBradgeNativeVariantError error =
+          state->registry->native_variants().dispose(record);
+      if (error != JSB_NATIVE_VARIANT_OK) return false;
+      // Publish the tombstone before Detach can synchronously release the
+      // BackingStore and make a direct-release record reusable.
+      object->SetAlignedPointerInInternalField(0, nullptr);
+      object->SetInternalField(
+          1,
+          state->disposed_lifetime_marker.Get(isolate));
+      // Detach prevents any accidental byte access and releases the
+      // BackingStore; its deleter performs the one callback claim.  If V8
+      // defers the deleter, the record remains reserved until the safepoint.
+      if (!backing->Detach(v8::Local<v8::Value>()).FromMaybe(false)) return false;
+      // Deleting the detached shell is best-effort; it no longer owns any
+      // record and a pending exception is left intact for the caller.
+      object->DeletePrivate(
+          context,
+          state->backing_store_private.Get(isolate)).FromMaybe(false);
+      return true;
+    }
+  }
+#endif
+  V8NativeVariantLifetimeToken *token =
+      get_v8_native_variant_lifetime_token(state, object, record);
+  if (token == nullptr) {
+    return false;
+  }
+  // Clear the non-owning back pointer before the arena can put the record on
+  // its free list.  Restore it if validation fails so the live wrapper keeps
+  // its GC/explicit-dispose proof intact.
+  record->lifetime_token = nullptr;
   const JsBradgeNativeVariantError error =
       state->registry->native_variants().dispose_and_recycle(
           record,
           token->release_id);
-  if (error != JSB_NATIVE_VARIANT_OK) return false;
+  if (error != JSB_NATIVE_VARIANT_OK) {
+    record->lifetime_token = token;
+    return false;
+  }
   unwatch_v8_native_variant_wrapper(token);
   object->SetAlignedPointerInInternalField(0, nullptr);
   object->SetInternalField(
       1,
-      v8::External::New(
-          isolate,
-          v8_native_variant_disposed_lifetime_tag()));
+      state->disposed_lifetime_marker.Get(isolate));
   return true;
 }
 
@@ -438,15 +556,66 @@ bool initialize_v8_native_variant_wrapper(
     v8::Isolate *isolate,
     JsBradgeTypedBindingRegistry *registry,
     v8::Local<v8::Object> object,
-    const Variant &value);
+    Variant value);
+
+#if JSBRADGE_NATIVE_VARIANT_VALUE_FAST
+bool install_v8_native_variant_backing_store(
+    V8NativeVariantWrapperState *state,
+    v8::Isolate *isolate,
+    v8::Local<v8::Object> object,
+    JsBradgeNativeVariantRecord *record,
+    bool &out_backing_store_owned_by_v8) {
+  out_backing_store_owned_by_v8 = false;
+  if (state == nullptr || isolate == nullptr || object.IsEmpty() ||
+      record == nullptr || record->value.get_type() == Variant::OBJECT ||
+      state->backing_store_private.IsEmpty()) {
+    return false;
+  }
+  const v8::Local<v8::Context> context = isolate->GetCurrentContext();
+  if (context.IsEmpty()) return false;
+  std::unique_ptr<v8::BackingStore> backing_store =
+      v8::ArrayBuffer::NewBackingStore(
+          &record->value,
+          sizeof(Variant),
+          v8_native_variant_backing_store_deleter,
+          record);
+  if (!backing_store) return false;
+  const v8::Local<v8::ArrayBuffer> backing =
+      v8::ArrayBuffer::New(isolate, std::move(backing_store));
+  // From this point the backing store owns the release callback, including
+  // the empty-MaybeLocal failure path where V8 destroys it immediately.
+  out_backing_store_owned_by_v8 = true;
+  if (backing.IsEmpty()) return false;
+  if (!object->SetPrivate(
+          context,
+          state->backing_store_private.Get(isolate),
+          backing).FromMaybe(false)) {
+    backing->Detach(v8::Local<v8::Value>()).FromMaybe(false);
+    return false;
+  }
+  object->SetAlignedPointerInInternalField(0, record);
+  object->SetInternalField(
+      1,
+      state->active_lifetime_marker.Get(isolate));
+  return true;
+}
+#endif
 
 void v8_native_container_factory_callback(
     const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
+#if JSBRADGE_NATIVE_CALL_SPEED
+  v8::Local<v8::Value> data = args.Data();
+  V8NativeContainerFactoryBinding *binding = data->IsExternal()
+      ? static_cast<V8NativeContainerFactoryBinding *>(
+            data.As<v8::External>()->Value())
+      : nullptr;
+#else
   V8NativeContainerFactoryBinding *binding = args.Data()->IsExternal()
       ? static_cast<V8NativeContainerFactoryBinding *>(
             args.Data().As<v8::External>()->Value())
       : nullptr;
+#endif
   V8NativeVariantWrapperState *state =
       binding == nullptr ? nullptr : binding->state;
   const Variant::Type type =
@@ -557,17 +726,46 @@ void v8_native_container_factory_callback(
 void v8_native_variant_dispose_callback(
     const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
+#if JSBRADGE_NATIVE_CALL_SPEED
+  v8::Local<v8::Value> data = args.Data();
+  V8NativeVariantWrapperState *state = data->IsExternal()
+      ? static_cast<V8NativeVariantWrapperState *>(
+            data.As<v8::External>()->Value())
+      : nullptr;
+#else
   V8NativeVariantWrapperState *state = args.Data()->IsExternal()
       ? static_cast<V8NativeVariantWrapperState *>(
             args.Data().As<v8::External>()->Value())
       : nullptr;
+#endif
   JsBradgeTypedBindingRegistry *registry =
       get_v8_native_variant_wrapper_registry(state);
+  // The callback is installed only on the native-container prototype, but
+  // the public receiver still needs the wrapper-brand check.  Once that
+  // shape is proven, speed builds can use the callback-trusted record path
+  // and avoid the arena ownership-table lookup done by the generic route.
+  // The trusted helper retains registry, runtime-id, active-state, and type
+  // checks; compact builds keep the original full lookup.
+#if JSBRADGE_NATIVE_CALL_SPEED
+  JsBradgeNativeVariantRecord *record =
+      is_v8_native_variant_wrapper(args.This())
+      ? require_trusted_v8_native_variant_callback(
+            isolate,
+            registry,
+            args.This(),
+            V8_NATIVE_VARIANT_ANY_TYPE)
+      : require_v8_native_variant(
+            isolate,
+            registry,
+            args.This(),
+            V8_NATIVE_VARIANT_ANY_TYPE);
+#else
   JsBradgeNativeVariantRecord *record = require_v8_native_variant(
       isolate,
       registry,
       args.This(),
       V8_NATIVE_VARIANT_ANY_TYPE);
+#endif
   if (record == nullptr) return;
 
   if (!dispose_v8_native_variant_wrapper(
@@ -591,6 +789,26 @@ V8NativeVariantWrapperState *create_v8_native_variant_wrapper_state(
   std::unique_ptr<V8NativeVariantWrapperState> state(
       new V8NativeVariantWrapperState);
   state->registry = registry;
+  state->active_lifetime_marker.Reset(
+      isolate,
+      v8::External::New(isolate, state.get()));
+  state->disposed_lifetime_marker.Reset(
+      isolate,
+      v8::External::New(
+          isolate,
+          v8_native_variant_disposed_lifetime_tag()));
+#if JSBRADGE_NATIVE_VARIANT_VALUE_FAST
+  state->backing_store_private.Reset(isolate, v8::Private::New(isolate));
+#endif
+  if (state->active_lifetime_marker.IsEmpty() ||
+      state->disposed_lifetime_marker.IsEmpty()
+#if JSBRADGE_NATIVE_VARIANT_VALUE_FAST
+      || state->backing_store_private.IsEmpty()
+#endif
+      ) {
+    return nullptr;
+  }
+  state->free_lifetime_tokens.reserve(256);
   return state.release();
 }
 
@@ -599,6 +817,15 @@ void dispose_v8_native_variant_wrapper_state(
   if (state == nullptr) return;
   release_all_v8_native_variant_watchers(state);
   clear_v8_native_container_factory_state(state);
+  state->active_lifetime_marker.Reset();
+  state->disposed_lifetime_marker.Reset();
+#if JSBRADGE_NATIVE_VARIANT_VALUE_FAST
+  state->backing_store_private.Reset();
+#endif
+  for (V8NativeVariantLifetimeToken *token : state->free_lifetime_tokens) {
+    delete token;
+  }
+  state->free_lifetime_tokens.clear();
   delete state;
 }
 
@@ -787,7 +1014,7 @@ bool initialize_v8_native_variant_wrapper(
     v8::Isolate *isolate,
     JsBradgeTypedBindingRegistry *registry,
     v8::Local<v8::Object> object,
-    const Variant &value) {
+    Variant value) {
   if (state == nullptr || isolate == nullptr || registry == nullptr ||
       object.IsEmpty() || object->InternalFieldCount() != 2 ||
       state->registry != registry) {
@@ -801,7 +1028,7 @@ bool initialize_v8_native_variant_wrapper(
   }
 
   JsBradgeNativeVariantArena *arena = &registry->native_variants();
-  JsBradgeNativeVariantRecord *record = arena->allocate(value);
+  JsBradgeNativeVariantRecord *record = arena->allocate(std::move(value));
   if (record == nullptr) {
     throw_v8_native_variant_error(
         isolate,
@@ -809,6 +1036,29 @@ bool initialize_v8_native_variant_wrapper(
         "Native Variant record allocation failed.");
     return false;
   }
+  state->has_allocated_wrappers = true;
+#if JSBRADGE_NATIVE_VARIANT_VALUE_FAST
+  bool backing_store_owned_by_v8 = false;
+  if (install_v8_native_variant_backing_store(
+          state,
+          isolate,
+          object,
+          record,
+          backing_store_owned_by_v8)) {
+    return true;
+  }
+  // If a BackingStore was handed to V8, its deleter is now the sole owner of
+  // the pending release.  Otherwise this is still an unpublished record and
+  // can be cancelled synchronously.
+  if (!backing_store_owned_by_v8) {
+    arena->cancel_unpublished_record(record);
+  }
+  throw_v8_native_variant_error(
+      isolate,
+      "JSB_NATIVE_VALUE_ALLOCATION_FAILED",
+      "Native Variant backing-store installation failed.");
+  return false;
+#else
   V8NativeVariantLifetimeToken *lifetime =
       watch_v8_native_variant_wrapper(
           state,
@@ -825,7 +1075,9 @@ bool initialize_v8_native_variant_wrapper(
   }
 
   object->SetAlignedPointerInInternalField(0, record);
-  object->SetInternalField(1, v8::External::New(isolate, lifetime));
+  object->SetInternalField(
+      1,
+      state->active_lifetime_marker.Get(isolate));
   bool lifetime_installed = true;
 #ifdef DEBUG_ENABLED
   if (state->force_lifetime_install_failure) {
@@ -853,6 +1105,7 @@ bool initialize_v8_native_variant_wrapper(
     return false;
   }
   return true;
+#endif
 }
 
 v8::MaybeLocal<v8::Object> make_v8_native_variant_wrapper(
@@ -860,7 +1113,7 @@ v8::MaybeLocal<v8::Object> make_v8_native_variant_wrapper(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
     JsBradgeTypedBindingRegistry *registry,
-    const Variant &value) {
+    Variant value) {
   if (state == nullptr || isolate == nullptr || context.IsEmpty() ||
       registry == nullptr || state->registry != registry) {
     if (isolate != nullptr) {
@@ -883,13 +1136,14 @@ v8::MaybeLocal<v8::Object> make_v8_native_variant_wrapper(
     return v8::MaybeLocal<v8::Object>();
   }
   v8::Local<v8::Object> object;
+  const v8::Local<v8::Object> expected_prototype =
+      state->container_prototypes[type_index].Get(isolate);
   if (!state->container_instance_templates[type_index]
            .Get(isolate)
            ->NewInstance(context)
            .ToLocal(&object) ||
-      !object->SetPrototype(
-          context,
-          state->container_prototypes[type_index].Get(isolate)).FromMaybe(false)) {
+      (!object->GetPrototypeV2()->StrictEquals(expected_prototype) &&
+       !object->SetPrototype(context, expected_prototype).FromMaybe(false))) {
     if (!isolate->HasPendingException()) {
       throw_v8_native_variant_error(
           isolate,
@@ -899,7 +1153,7 @@ v8::MaybeLocal<v8::Object> make_v8_native_variant_wrapper(
     return v8::MaybeLocal<v8::Object>();
   }
   if (!initialize_v8_native_variant_wrapper(
-          state, isolate, registry, object, value)) {
+          state, isolate, registry, object, std::move(value))) {
     return v8::MaybeLocal<v8::Object>();
   }
   return object;

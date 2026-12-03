@@ -1,13 +1,24 @@
-let activeBridge;
+export let activeGodotRuntimeBridge;
+let bridgeSyncListener;
+export function registerGodotRuntimeBridgeSync(listener) {
+    bridgeSyncListener = listener;
+    listener(activeGodotRuntimeBridge);
+}
 export function setGodotRuntimeBridge(bridge) {
-    activeBridge = bridge;
+    activeGodotRuntimeBridge = bridge;
+    if (bridgeSyncListener !== undefined) {
+        bridgeSyncListener(bridge);
+    }
 }
 export function getGodotRuntimeBridge() {
-    if (!activeBridge) {
+    if (!activeGodotRuntimeBridge) {
         throw new Error("jsbradge_runtime_bridge_not_initialized");
     }
-    return activeBridge;
+    return activeGodotRuntimeBridge;
 }
 export function clearGodotRuntimeBridge() {
-    activeBridge = undefined;
+    activeGodotRuntimeBridge = undefined;
+    if (bridgeSyncListener !== undefined) {
+        bridgeSyncListener(undefined);
+    }
 }

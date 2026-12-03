@@ -5,6 +5,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { evaluateRuntimeProfileCondition } = require("./helpers/runtime-profile-conditions.cjs");
 
 const root = path.resolve(__dirname, "..");
 const relativeGenerated = "native/jsbradge_runtime/generated";
@@ -224,14 +225,16 @@ assert.equal((generator.match(/\.\.\.\(nativeOnly \? \{\} : \{/g) || []).length,
 // 针对每个实际翻译单元模拟这里只有 V8 的预处理条件，检查 guards 不跨分片、
 // 11,890 个旧 thunk 在 V8 声明/定义/注册中均不存在，非 V8 历史源仍完整。
 const cppFiles = fs.readdirSync(generatedRoot).filter(file => /^godot_typed_bindings(?:_shard_\d+)?\.(?:cpp|h)$/.test(file));
-const production = { definitions: new Set(), declarations: new Set(), typedRegistrations: new Map(), nativeRegistrations: new Map(), visitors: new Set(), transactions: new Set() };
-const history = { definitions: new Set(), declarations: new Set(), typedRegistrations: new Map(), nativeRegistrations: new Map(), visitors: new Set(), transactions: new Set() };
+const emptyResult = () => ({ definitions: new Set(), declarations: new Set(), typedRegistrations: new Map(), nativeRegistrations: new Map(), visitors: new Set(), transactions: new Set() });
+const productionCompact = emptyResult(), productionSpeed = emptyResult(), history = emptyResult();
 const thunkHeader = /^JsBradgeTypedCallResult (jsb_typed_call_\w+)\($/;
 for (const file of cppFiles) {
   const source = fs.readFileSync(path.join(generatedRoot, file), "utf8");
-  inspectTranslationUnit(source, true, file, production);
+  inspectTranslationUnit(source, true, file, productionCompact, { speed: false });
+  inspectTranslationUnit(source, true, file, productionSpeed, { speed: true });
   inspectTranslationUnit(source, false, file, history);
 }
+for (const production of [productionCompact, productionSpeed]) {
 for (const [symbol, entry] of allBySymbol) {
   const native = entry.route === "native-slots";
   assert.equal(production.definitions.has(symbol), !native, `V8 thunk 定义路线：${symbol}`);
@@ -252,7 +255,19 @@ assert.equal(production.nativeRegistrations.size, specIndices.size);
 assert.equal(production.visitors.size, specIndices.size);
 assert.equal(production.transactions.size, routeCounts["container-transaction"]);
 assert.equal(history.nativeRegistrations.size, 0);
-console.log(`native-slot 静态生成回归通过：${seenMethods.size} 方法完整单路线；${specIndices.size} native / ${routeCounts["container-transaction"]} 事务；${signatures.size} 签名、${defaults.size} 默认初始化器；迁移 thunk 在 V8 生产分支全部退出。未运行 Godot 或性能测试。`);
+}
+// 保持fail-closed；新增实际profile的truth table与结构破坏反例，不跳过guard。
+for (const speed of [false, true]) for (const direct of [false, true]) {
+  assert.equal(evaluateRuntimeProfileCondition("#if JSBRADGE_NATIVE_CALL_SPEED", { v8: true, speed, direct }), speed);
+  assert.equal(evaluateRuntimeProfileCondition("#if JSBRADGE_DIRECT_GDEXTENSION_CALL", { v8: true, speed, direct }), direct);
+  assert.equal(evaluateRuntimeProfileCondition("#if defined(JSBRADGE_WITH_V8) && JSBRADGE_NATIVE_CALL_SPEED", { v8: true, speed, direct }), speed);
+}
+let rejected = 0;
+for (const source of ["#if UNKNOWN_PROFILE\n#endif", "#if !defined(JSBRADGE_WITH_V8)\n#if UNKNOWN_PROFILE\n#endif\n#endif", "#else", "#endif", "#if JSBRADGE_NATIVE_CALL_SPEED", "#if JSBRADGE_NATIVE_CALL_SPEED\n#else\n#else\n#endif", "#elif JSBRADGE_NATIVE_CALL_SPEED"]) {
+  assert.throws(() => inspectTranslationUnit(source, true, "controlled-guard", emptyResult(), { speed: true })); ++rejected;
+}
+assert.equal(rejected, 7);
+console.log(`native-slot 静态生成回归通过：${seenMethods.size} 方法完整单路线；${specIndices.size} native / ${routeCounts["container-transaction"]} 事务；${signatures.size} 签名、${defaults.size} 默认初始化器；compact/speed分别验证，7/7条件破坏拒绝。未运行 Godot 或性能测试。`);
 
 function isObservable(type) {
   return ["Variant", "Array", "Dictionary"].includes(type) || /^(?:typedarray::|typeddictionary::|Packed\w+Array$)/i.test(type);
@@ -288,15 +303,13 @@ function addRegistration(map, id, receiver) {
   receivers.add(receiver);
 }
 
-function inspectTranslationUnit(source, v8, file, result) {
+function inspectTranslationUnit(source, v8, file, result, { speed = false, direct = false } = {}) {
   const stack = [];
   let enabled = true;
   let pendingSymbol = null;
   for (const line of source.split(/\r?\n/)) {
     if (line.startsWith("#if")) {
-      const match = /^#if (!?)defined\(JSBRADGE_WITH_V8\)(?: && JSBRADGE_NATIVE_CALL_SPEED)?$/.exec(line);
-      assert.ok(match, `出现静态门未认识的预处理条件：${file}: ${line}`);
-      const condition = match[1] ? !v8 : v8;
+      const condition = evaluateRuntimeProfileCondition(line, { v8, speed, direct });
       stack.push({ previous: enabled, condition, hasElse: false });
       enabled = enabled && condition;
       continue;
@@ -314,6 +327,7 @@ function inspectTranslationUnit(source, v8, file, result) {
       enabled = stack.pop().previous;
       continue;
     }
+    assert.doesNotMatch(line, /^#elif\b/u, `未审计的#elif：${file}`);
     if (!enabled) continue;
     const thunk = thunkHeader.exec(line);
     if (thunk) {

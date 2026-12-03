@@ -60,8 +60,8 @@ assert.ok(
     lifetimeReader.indexOf("As<v8::External>()->Value"),
   "Native Variant lifetime token must prove its External brand before reading the payload.",
 );
-assert.match(lifetimeReader, /v8_native_variant_disposed_lifetime_tag/u);
-assert.match(nativeVariantDispose, /v8::External::New\s*\([\s\S]*?v8_native_variant_disposed_lifetime_tag/u);
+assert.match(lifetimeReader, /record->lifetime_token/u);
+assert.match(nativeVariantDispose, /state->disposed_lifetime_marker\.Get\s*\(/u);
 assert.match(nativeVariantRequire, /is_v8_native_variant_wrapper\s*\(/u);
 
 console.log("V8 typed Object / Native Variant wrapper brand separation regression passed.");

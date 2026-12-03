@@ -33,10 +33,10 @@ exports.MobileVRInterface = exports.AudioStreamMP3 = exports.MultiplayerSpawner 
 exports.PhysicsDirectSpaceState2DExtension = exports.PhysicsPointQueryParameters2D = exports.PhysicsShapeQueryParameters2D = exports.Shape2D = exports.PhysicsTestMotionParameters2D = exports.PhysicsTestMotionResult2D = exports.NavigationPathQueryParameters3D = exports.NavigationPathQueryResult3D = exports.PhysicsServer3DExtension = exports.PhysicsServer3DRenderingServerHandler = exports.PhysicsDirectBodyState3DExtension = exports.PhysicsDirectSpaceState3DExtension = exports.PhysicsPointQueryParameters3D = exports.PhysicsShapeQueryParameters3D = exports.Shape3D = exports.PhysicsTestMotionParameters3D = exports.PhysicsTestMotionResult3D = exports.XRInterface = exports.XRTracker = exports.XRVRS = exports.XRPositionalTracker = exports.XRPose = exports.XRBodyTracker = exports.XRControllerTracker = exports.XRFaceTracker = exports.XRHandTracker = exports.XRInterfaceExtension = exports.XRServer = exports.GDScript = exports.TextServerAdvanced = exports.ThemeDB = exports.StyleBox = exports.MissingNode = exports.InstancePlaceholder = exports.Texture = exports.Material = exports.PlaceholderMaterial = exports.Viewport = exports.GLTFSkeleton = exports.GLTFSkin = exports.GLTFSpecGloss = exports.GLTFTextureSampler = exports.AudioStreamPlaylist = exports.AudioStreamPlaybackPlaylist = exports.AudioStreamInteractive = exports.AudioStreamPlaybackInteractive = exports.AudioStreamSynchronized = exports.AudioStreamPlaybackSynchronized = exports.JSONRPC = exports.LightmapperRD = void 0;
 exports.AudioEffectHighShelfFilter = exports.AudioEffectEQ6 = exports.AudioEffectEQ10 = exports.AudioEffectEQ21 = exports.AudioEffectDistortion = exports.AudioEffectStereoEnhance = exports.AudioEffectPanner = exports.AudioEffectChorus = exports.AudioEffectDelay = exports.AudioEffectCompressor = exports.AudioEffectHardLimiter = exports.AudioEffectPitchShift = exports.AudioEffectPhaser = exports.AudioEffectRecord = exports.AudioEffectSpectrumAnalyzer = exports.AudioEffectCapture = exports.AudioEffectLimiter = exports.ShaderIncludeDB = exports.RDTextureFormat = exports.RDTextureView = exports.RDAttachmentFormat = exports.RDFramebufferPass = exports.RDSamplerState = exports.RDVertexAttribute = exports.RDUniform = exports.RDPipelineRasterizationState = exports.RDPipelineMultisampleState = exports.RDPipelineDepthStencilState = exports.RDPipelineColorBlendStateAttachment = exports.RDPipelineColorBlendState = exports.RDShaderSource = exports.RDShaderSPIRV = exports.RenderData = exports.RenderDataExtension = exports.RenderSceneBuffers = exports.RenderSceneData = exports.RenderDataRD = exports.RenderSceneDataExtension = exports.RenderSceneDataRD = exports.RenderSceneBuffersConfiguration = exports.RenderSceneBuffersExtension = exports.RenderSceneBuffersRD = exports.FramebufferCacheRD = exports.UniformSetCacheRD = exports.CameraFeed = exports.MovieWriter = exports.NavigationPathQueryParameters2D = exports.NavigationPathQueryResult2D = exports.PhysicsServer2DExtension = exports.PhysicsDirectBodyState2DExtension = void 0;
 exports.UPNPDevice = exports.VideoStreamPlayback = exports.WebRTCMultiplayerPeer = exports.WebRTCPeerConnection = exports.WebSocketMultiplayerPeer = exports.WebSocketPeer = exports.Window = exports.ZIPPacker = exports.ZIPReader = exports.Engine = exports.ClassDB = exports.Marshalls = exports.OpenXRExtensionWrapper = exports.OpenXRExtensionWrapperExtension = exports.OpenXRFutureResult = exports.OpenXRFrameSynthesisExtension = exports.OpenXRFutureExtension = exports.OpenXRRenderModelExtension = exports.OpenXRAndroidThreadSettingsExtension = exports.MultiplayerPeer = exports.TextServerManager = exports.TextServerExtension = exports.TextServerDummy = exports.PhysicsServer3DManager = exports.PhysicsServer2DManager = exports.NavigationServer2DManager = exports.NavigationServer3DManager = exports.CameraServer = exports.RDPipelineSpecializationConstant = exports.AudioStream = exports.AudioStreamPlayback = exports.AudioStreamPlaybackResampled = exports.AudioStreamMicrophone = exports.AudioSample = exports.AudioSamplePlayback = exports.AudioEffect = exports.AudioEffectInstance = exports.AudioEffectEQ = exports.AudioEffectFilter = exports.AudioBusLayout = exports.AudioStreamGenerator = exports.AudioStreamGeneratorPlayback = exports.AudioEffectAmplify = exports.AudioEffectReverb = exports.AudioEffectLowPassFilter = exports.AudioEffectHighPassFilter = exports.AudioEffectBandPassFilter = exports.AudioEffectNotchFilter = exports.AudioEffectBandLimitFilter = exports.AudioEffectLowShelfFilter = void 0;
-exports.Noise = exports.OS = exports.OpenXRAPIExtension = exports.OptionButton = exports.Performance = exports.PhysicalBone3D = exports.PhysicsBody2D = exports.PhysicsBody3D = exports.PhysicsDirectBodyState2D = exports.PhysicsDirectBodyState3D = exports.PhysicsDirectSpaceState2D = exports.PhysicsDirectSpaceState3D = exports.PhysicsRayQueryParameters2D = exports.PhysicsRayQueryParameters3D = exports.PhysicsServer2D = exports.PhysicsServer3D = exports.PopupMenu = exports.PortableCompressedTexture2D = exports.ProjectSettings = exports.RDShaderFile = exports.RegEx = exports.RenderingDevice = exports.RenderingServer = exports.ResourceLoader = exports.ResourceSaver = exports.RichTextLabel = exports.RigidBody2D = exports.RigidBody3D = exports.SceneMultiplayer = exports.SceneReplicationConfig = exports.SceneTree = exports.Shader = exports.Skeleton3D = exports.SpriteFrames = exports.SurfaceTool = exports.TextEdit = exports.TextLine = exports.TextParagraph = exports.TextServer = exports.Texture2D = exports.TileMap = exports.TileMapLayer = exports.TileMapPattern = exports.TileSet = exports.TileSetAtlasSource = exports.TileSetScenesCollectionSource = exports.TranslationServer = exports.Tree = exports.TreeItem = exports.UPNP = void 0;
-exports.AnimatedSprite2D = exports.AnimatedSprite3D = exports.Animation = exports.AnimationNode = exports.AnimationNodeBlendSpace1D = exports.AnimationNodeBlendSpace2D = exports.AnimationNodeBlendTree = exports.AnimationNodeStateMachine = exports.AnimationNodeStateMachinePlayback = exports.AnimationPlayer = exports.ArrayMesh = exports.AudioEffectSpectrumAnalyzerInstance = exports.AudioServer = exports.AudioStreamPlaybackPolyphonic = exports.AudioStreamRandomizer = exports.BitMap = exports.CanvasItem = exports.CodeEdit = exports.Control = exports.Curve = exports.Curve2D = exports.Curve3D = exports.DisplayServer = exports.ENetConnection = exports.ENetMultiplayerPeer = exports.EngineDebugger = exports.Expression = exports.FileDialog = exports.Font = exports.GLTFDocument = exports.Geometry2D = exports.Geometry3D = exports.GraphNode = exports.GridMap = exports.HTTPRequest = exports.IP = exports.ImmediateMesh = exports.ImporterMesh = exports.Input = exports.InputMap = exports.ItemList = exports.JavaScriptBridge = exports.Line2D = exports.MultiplayerAPI = exports.NativeMenu = exports.NavigationMeshGenerator = exports.NavigationServer2D = exports.NavigationServer3D = exports.Node = exports.Node3D = void 0;
-exports.UDSServer = exports.PacketPeer = exports.PacketPeerExtension = exports.PacketPeerStream = exports.PacketPeerUDP = exports.UDPServer = exports.WorkerThreadPool = exports.HTTPClient = exports.HashingContext = exports.AESContext = exports.X509Certificate = exports.CryptoKey = exports.TLSOptions = exports.HMACContext = exports.Crypto = exports.StreamPeerTLS = exports.PacketPeerDTLS = exports.DTLSServer = exports.MainLoop = exports.Translation = exports.TranslationDomain = exports.OptimizedTranslation = exports.UndoRedo = exports.TriangleMesh = exports.FileAccess = exports.DirAccess = exports.Thread = exports.Mutex = exports.Semaphore = exports.Logger = exports.XMLParser = exports.JSON = exports.ConfigFile = exports.PCKPacker = exports.AStar3D = exports.AStar2D = exports.AStarGrid2D = exports.EncodedObjectAsID = exports.RandomNumberGenerator = exports.PackedDataContainer = exports.PackedDataContainerRef = exports.ImageFormatLoader = exports.ImageFormatLoaderExtension = exports.ResourceImporter = exports.GDExtension = exports.GodotInstance = exports.GDExtensionManager = exports.ResourceUID = exports.EngineProfiler = exports.AcceptDialog = void 0;
-exports.Object = exports.RefCounted = exports.WeakRef = exports.Resource = exports.Time = exports.ResourceFormatLoader = exports.ResourceFormatSaver = exports.Script = exports.ScriptLanguage = exports.ScriptBacktrace = exports.ScriptExtension = exports.ScriptLanguageExtension = exports.MissingResource = exports.Image = exports.Shortcut = exports.InputEvent = exports.InputEventFromWindow = exports.InputEventWithModifiers = exports.InputEventKey = exports.InputEventShortcut = exports.InputEventMouse = exports.InputEventMouseButton = exports.InputEventMouseMotion = exports.InputEventJoypadButton = exports.InputEventJoypadMotion = exports.InputEventScreenDrag = exports.InputEventScreenTouch = exports.InputEventAction = exports.InputEventGesture = exports.InputEventMagnifyGesture = exports.InputEventPanGesture = exports.InputEventMIDI = exports.StreamPeer = exports.StreamPeerSocket = exports.SocketServer = exports.StreamPeerExtension = exports.StreamPeerBuffer = exports.StreamPeerGZIP = exports.StreamPeerTCP = exports.TCPServer = exports.StreamPeerUDS = void 0;
+exports.Node3D = exports.Noise = exports.OS = exports.OpenXRAPIExtension = exports.OptionButton = exports.PhysicalBone3D = exports.PhysicsBody2D = exports.PhysicsBody3D = exports.PhysicsDirectBodyState2D = exports.PhysicsDirectBodyState3D = exports.PhysicsDirectSpaceState2D = exports.PhysicsDirectSpaceState3D = exports.PhysicsRayQueryParameters2D = exports.PhysicsRayQueryParameters3D = exports.PhysicsServer2D = exports.PhysicsServer3D = exports.PopupMenu = exports.PortableCompressedTexture2D = exports.ProjectSettings = exports.RDShaderFile = exports.RegEx = exports.RenderingDevice = exports.RenderingServer = exports.ResourceLoader = exports.ResourceSaver = exports.RichTextLabel = exports.RigidBody2D = exports.RigidBody3D = exports.SceneMultiplayer = exports.SceneReplicationConfig = exports.SceneTree = exports.Shader = exports.Skeleton3D = exports.SpriteFrames = exports.SurfaceTool = exports.TextEdit = exports.TextLine = exports.TextParagraph = exports.TextServer = exports.Texture2D = exports.TileMap = exports.TileMapLayer = exports.TileMapPattern = exports.TileSet = exports.TileSetAtlasSource = exports.TileSetScenesCollectionSource = exports.TranslationServer = exports.Tree = exports.TreeItem = exports.UPNP = void 0;
+exports.AcceptDialog = exports.AnimatedSprite2D = exports.AnimatedSprite3D = exports.Animation = exports.AnimationNode = exports.AnimationNodeBlendSpace1D = exports.AnimationNodeBlendSpace2D = exports.AnimationNodeBlendTree = exports.AnimationNodeStateMachine = exports.AnimationNodeStateMachinePlayback = exports.AnimationPlayer = exports.ArrayMesh = exports.AudioEffectSpectrumAnalyzerInstance = exports.AudioServer = exports.AudioStreamPlaybackPolyphonic = exports.AudioStreamRandomizer = exports.BitMap = exports.CanvasItem = exports.CodeEdit = exports.Control = exports.Curve = exports.Curve2D = exports.Curve3D = exports.DisplayServer = exports.ENetConnection = exports.ENetMultiplayerPeer = exports.EngineDebugger = exports.Expression = exports.FileDialog = exports.Font = exports.GLTFDocument = exports.Geometry2D = exports.Geometry3D = exports.GraphNode = exports.GridMap = exports.HTTPRequest = exports.IP = exports.ImmediateMesh = exports.ImporterMesh = exports.Input = exports.InputMap = exports.ItemList = exports.JavaScriptBridge = exports.Line2D = exports.MultiplayerAPI = exports.NativeMenu = exports.NavigationMeshGenerator = exports.NavigationServer2D = exports.NavigationServer3D = exports.Node = void 0;
+exports.StreamPeerGZIP = exports.StreamPeerTCP = exports.TCPServer = exports.StreamPeerUDS = exports.UDSServer = exports.PacketPeer = exports.PacketPeerExtension = exports.PacketPeerStream = exports.PacketPeerUDP = exports.UDPServer = exports.WorkerThreadPool = exports.HTTPClient = exports.HashingContext = exports.AESContext = exports.X509Certificate = exports.TLSOptions = exports.HMACContext = exports.StreamPeerTLS = exports.PacketPeerDTLS = exports.DTLSServer = exports.MainLoop = exports.Translation = exports.TranslationDomain = exports.OptimizedTranslation = exports.UndoRedo = exports.TriangleMesh = exports.FileAccess = exports.DirAccess = exports.Thread = exports.Mutex = exports.Semaphore = exports.Logger = exports.XMLParser = exports.ConfigFile = exports.PCKPacker = exports.AStar3D = exports.AStar2D = exports.AStarGrid2D = exports.EncodedObjectAsID = exports.RandomNumberGenerator = exports.PackedDataContainer = exports.PackedDataContainerRef = exports.ImageFormatLoader = exports.ImageFormatLoaderExtension = exports.ResourceImporter = exports.GDExtension = exports.GodotInstance = exports.GDExtensionManager = exports.ResourceUID = exports.EngineProfiler = void 0;
+exports.RefCounted = exports.Resource = exports.Time = exports.ResourceFormatLoader = exports.ResourceFormatSaver = exports.Script = exports.ScriptLanguage = exports.ScriptBacktrace = exports.ScriptExtension = exports.ScriptLanguageExtension = exports.MissingResource = exports.Image = exports.Shortcut = exports.InputEvent = exports.InputEventFromWindow = exports.InputEventWithModifiers = exports.InputEventKey = exports.InputEventShortcut = exports.InputEventMouse = exports.InputEventMouseButton = exports.InputEventMouseMotion = exports.InputEventJoypadButton = exports.InputEventJoypadMotion = exports.InputEventScreenDrag = exports.InputEventScreenTouch = exports.InputEventAction = exports.InputEventGesture = exports.InputEventMagnifyGesture = exports.InputEventPanGesture = exports.InputEventMIDI = exports.StreamPeer = exports.StreamPeerSocket = exports.SocketServer = exports.StreamPeerExtension = exports.StreamPeerBuffer = void 0;
 const godot_typed_api_js_1 = require("../godot-typed-api.js");
 const godot_typed_internal_js_1 = require("../godot-typed-internal.js");
 const godot_variant_types_js_1 = require("../godot-variant-types.js");
@@ -9823,8 +9823,16 @@ function installGodotBuiltinMethodFacades() {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["RID"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["RID.get_id"], this, []);
     });
     // @generated-builtin-facade Callable.create
+    // @generated-callable-function-factory Callable.create(Function)
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.CallableVariant, "create", "Callable.create", function (variant, method) {
-        return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Callable"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Callable.create"], [variant, method]);
+        if (typeof variant === "function" && method === undefined) {
+            const factory = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().createCallableFromFunction;
+            if (typeof factory !== "function") {
+                throw new Error("JSB_METHOD_NOT_BOUND: native callable function factory is not installed.");
+            }
+            return factory(variant);
+        }
+        return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticBuiltinMethod(godot_full_ids_js_1.GODOT_FULL_BUILTIN_CLASS_IDS["Callable"], godot_full_ids_js_1.GODOT_FULL_BUILTIN_METHOD_IDS["Callable.create"], method === undefined ? [variant] : [variant, method]);
     });
     // @generated-builtin-facade Callable.callv
     installGodotBuiltinMethodFacade(godot_variant_types_js_1.CallableVariant.prototype, "callv", "Callable.callv", function (arguments_) {
@@ -102692,7 +102700,7 @@ PhysicalBone3D.fullClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.PhysicalBo
 PhysicalBone3D.typedClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.PhysicalBone3D;
 PhysicalBone3D.PhysicalBone3DDampMode = exports.PhysicalBone3DDampMode;
 PhysicalBone3D.PhysicalBone3DJointType = exports.PhysicalBone3DJointType;
-class Performance extends godot_typed_api_js_1.TypedGodotObject {
+class __GodotPerformance extends godot_typed_api_js_1.TypedGodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -102733,11 +102741,10 @@ class Performance extends godot_typed_api_js_1.TypedGodotObject {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callSingletonTypedMethod(godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.Performance, godot_full_ids_js_1.GODOT_FULL_METHOD_IDS["Performance.get_custom_monitor_types"], []);
     }
 }
-exports.Performance = Performance;
-Performance.fullClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.Performance;
-Performance.typedClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.Performance;
-Performance.PerformanceMonitor = exports.PerformanceMonitor;
-Performance.PerformanceMonitorType = exports.PerformanceMonitorType;
+__GodotPerformance.fullClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.Performance;
+__GodotPerformance.typedClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.Performance;
+__GodotPerformance.PerformanceMonitor = exports.PerformanceMonitor;
+__GodotPerformance.PerformanceMonitorType = exports.PerformanceMonitorType;
 class OptionButton extends godot_typed_api_js_1.TypedGodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
@@ -114210,7 +114217,7 @@ class ConfigFile extends godot_typed_api_js_1.TypedGodotObject {
 exports.ConfigFile = ConfigFile;
 ConfigFile.fullClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.ConfigFile;
 ConfigFile.typedClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.ConfigFile;
-class JSON extends godot_typed_api_js_1.TypedGodotObject {
+class __GodotJSON extends godot_typed_api_js_1.TypedGodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -114260,9 +114267,8 @@ class JSON extends godot_typed_api_js_1.TypedGodotObject {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticTypedMethod(godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.JSON, godot_full_ids_js_1.GODOT_FULL_METHOD_IDS["JSON.to_native"], [json, allowObjects]);
     }
 }
-exports.JSON = JSON;
-JSON.fullClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.JSON;
-JSON.typedClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.JSON;
+__GodotJSON.fullClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.JSON;
+__GodotJSON.typedClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.JSON;
 class XMLParser extends godot_typed_api_js_1.TypedGodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
@@ -115364,7 +115370,7 @@ exports.StreamPeerTLS = StreamPeerTLS;
 StreamPeerTLS.fullClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.StreamPeerTLS;
 StreamPeerTLS.typedClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.StreamPeerTLS;
 StreamPeerTLS.StreamPeerTLSStatus = exports.StreamPeerTLSStatus;
-class Crypto extends godot_typed_api_js_1.TypedGodotObject {
+class __GodotCrypto extends godot_typed_api_js_1.TypedGodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -115405,9 +115411,8 @@ class Crypto extends godot_typed_api_js_1.TypedGodotObject {
         return this.callTypedMethod(godot_full_ids_js_1.GODOT_FULL_METHOD_IDS["Crypto.constant_time_compare"], [trusted, received]);
     }
 }
-exports.Crypto = Crypto;
-Crypto.fullClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.Crypto;
-Crypto.typedClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.Crypto;
+__GodotCrypto.fullClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.Crypto;
+__GodotCrypto.typedClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.Crypto;
 class HMACContext extends godot_typed_api_js_1.TypedGodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
@@ -115481,7 +115486,7 @@ class TLSOptions extends godot_typed_api_js_1.TypedGodotObject {
 exports.TLSOptions = TLSOptions;
 TLSOptions.fullClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.TLSOptions;
 TLSOptions.typedClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.TLSOptions;
-class CryptoKey extends godot_typed_api_js_1.TypedGodotObject {
+class __GodotCryptoKey extends godot_typed_api_js_1.TypedGodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -115510,9 +115515,8 @@ class CryptoKey extends godot_typed_api_js_1.TypedGodotObject {
         return this.callTypedMethod(godot_full_ids_js_1.GODOT_FULL_METHOD_IDS["CryptoKey.load_from_string"], [stringKey, publicOnly]);
     }
 }
-exports.CryptoKey = CryptoKey;
-CryptoKey.fullClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.CryptoKey;
-CryptoKey.typedClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.CryptoKey;
+__GodotCryptoKey.fullClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.CryptoKey;
+__GodotCryptoKey.typedClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.CryptoKey;
 class X509Certificate extends godot_typed_api_js_1.TypedGodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
@@ -118638,7 +118642,7 @@ exports.Resource = Resource;
 Resource.fullClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.Resource;
 Resource.typedClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.Resource;
 Resource.ResourceDeepDuplicateMode = exports.ResourceDeepDuplicateMode;
-class WeakRef extends godot_typed_api_js_1.TypedGodotObject {
+class __GodotWeakRef extends godot_typed_api_js_1.TypedGodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -118655,9 +118659,8 @@ class WeakRef extends godot_typed_api_js_1.TypedGodotObject {
         return this.callTypedMethod(godot_full_ids_js_1.GODOT_FULL_METHOD_IDS["WeakRef.get_ref"], []);
     }
 }
-exports.WeakRef = WeakRef;
-WeakRef.fullClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.WeakRef;
-WeakRef.typedClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.WeakRef;
+__GodotWeakRef.fullClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.WeakRef;
+__GodotWeakRef.typedClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.WeakRef;
 class RefCounted extends godot_typed_api_js_1.TypedGodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
@@ -118687,7 +118690,7 @@ class RefCounted extends godot_typed_api_js_1.TypedGodotObject {
 exports.RefCounted = RefCounted;
 RefCounted.fullClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.RefCounted;
 RefCounted.typedClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.RefCounted;
-class Object extends godot_typed_api_js_1.TypedGodotObject {
+class __GodotObject extends godot_typed_api_js_1.TypedGodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -118854,10 +118857,22 @@ class Object extends godot_typed_api_js_1.TypedGodotObject {
         return this.callTypedMethod(godot_full_ids_js_1.GODOT_FULL_METHOD_IDS["Object.cancel_free"], []);
     }
 }
-exports.Object = Object;
-Object.fullClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.Object;
-Object.typedClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.Object;
-Object.ObjectConnectFlags = exports.ObjectConnectFlags;
-Object.ObjectNotificationPostinitialize = exports.ObjectNotificationPostinitialize;
-Object.ObjectNotificationPredelete = exports.ObjectNotificationPredelete;
-Object.ObjectNotificationExtensionReloaded = exports.ObjectNotificationExtensionReloaded;
+__GodotObject.fullClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.Object;
+__GodotObject.typedClassId = godot_full_ids_js_1.GODOT_FULL_CLASS_IDS.Object;
+__GodotObject.ObjectConnectFlags = exports.ObjectConnectFlags;
+__GodotObject.ObjectNotificationPostinitialize = exports.ObjectNotificationPostinitialize;
+__GodotObject.ObjectNotificationPredelete = exports.ObjectNotificationPredelete;
+__GodotObject.ObjectNotificationExtensionReloaded = exports.ObjectNotificationExtensionReloaded;
+
+globalThis.Object.defineProperty(__GodotPerformance, "name", { value: "Performance", configurable: true });
+exports.Performance = __GodotPerformance;
+globalThis.Object.defineProperty(__GodotJSON, "name", { value: "JSON", configurable: true });
+exports.JSON = __GodotJSON;
+globalThis.Object.defineProperty(__GodotCrypto, "name", { value: "Crypto", configurable: true });
+exports.Crypto = __GodotCrypto;
+globalThis.Object.defineProperty(__GodotCryptoKey, "name", { value: "CryptoKey", configurable: true });
+exports.CryptoKey = __GodotCryptoKey;
+globalThis.Object.defineProperty(__GodotWeakRef, "name", { value: "WeakRef", configurable: true });
+exports.WeakRef = __GodotWeakRef;
+globalThis.Object.defineProperty(__GodotObject, "name", { value: "Object", configurable: true });
+exports.Object = __GodotObject;

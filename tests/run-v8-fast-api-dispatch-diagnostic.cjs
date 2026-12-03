@@ -14,6 +14,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const writeCurrentV8Sdk = require("./helpers/v8-current-sdk.cjs");
 const { createV8CallSafetySource } = require("./helpers/v8-call-safety-source.cjs");
 const { createV8SessionLifetimeSource, createV8SessionLifetimeFixture } = require("./helpers/v8-session-lifetime-source.cjs");
 const {
@@ -76,7 +77,7 @@ const runtimeArtifact = windowsV8RuntimeArtifactDefinition(root, {
   directEngineCalls,
 });
 const runtimeDll = runtimeArtifact.artifactPath;
-const sdkRoot = path.join(root, "godot-js-bridge-demo", "native-js", "basketball");
+let sdkSourceManifest = null;
 const sdkModules = [
   "jsbradge/generated/godot.typed.generated.js",
   "jsbradge/generated/godot.typed.ids.js",
@@ -89,9 +90,6 @@ const sdkModules = [
   "jsbradge/godot-variant-types.js",
 ];
 assert.ok(fs.existsSync(runtimeDll), "所选 Windows Runtime DLL 不存在。");
-for (const modulePath of sdkModules) {
-  assert.ok(fs.existsSync(path.join(sdkRoot, modulePath)), `SDK 模块不存在：${modulePath}`);
-}
 assert.ok(["node", "vector3", "string-name", "safety", "session", "binding-plan", "node-state-journal", "receiver-turn-pin"].includes(MODE));
 assert.ok(Number.isInteger(ITERATIONS) && ITERATIONS >= 1000, "迭代次数必须是不小于 1000 的整数。");
 
@@ -134,10 +132,15 @@ const evidence = {
   runtimeSha256: fileSha256(runtimeDll),
   hostSha256: fileSha256(godot),
   runtimeProvenance: JSON.parse(fs.readFileSync(freshness.provenance.provenancePath, "utf8")),
+  sdkSourceManifest,
   command: run.command,
   exitStatus: run.status,
   spawnError: run.error,
   runRoot: path.relative(root, runRoot),
+  // 阶段标记只定位异常边界，不测耗时，不改变任何负载或断言。
+  stageTrace: run.output.split(/\r?\n/u)
+    .filter(line => line.startsWith("fast_api_diagnostic_stage:"))
+    .map(line => line.slice("fast_api_diagnostic_stage:".length)),
   report,
 };
 fs.writeFileSync(path.join(runRoot, "evidence.json"), `${JSON.stringify(evidence, null, 2)}\n`, "utf8");
@@ -150,6 +153,8 @@ fs.writeFileSync(
 assert.equal(run.status, 0, "诊断进程必须以退出码 0 结束。");
 assert.ok(report !== null, "未解析到 fast_api_dispatch_report 行。");
 assert.equal(report.ok, true, `诊断 fixture 报告失败：${JSON.stringify(report.failures || [])}`);
+assert.doesNotMatch(run.output, /(?:^|\n)(?:ERROR:|SCRIPT ERROR:)|ObjectDB instances leaked|Resources still in use/u,
+  "非计时语义通过不能掩盖 Engine ERROR 或 teardown 泄漏。" );
 
 const before = report.before || {};
 const after = report.after || {};
@@ -174,7 +179,22 @@ if (MODE === "node" && jsCalls > 0) {
   console.log(`进入后拒绝比例（不是慢路径回退）   : ${calls > 0 ? (100 * rejects / calls).toFixed(2) + "%" : "不适用"}`);
 }
 if (MODE === "binding-plan") {
-  assertV8BindingPlanReport(report, RUNTIME, bindingProfile, directEngineCalls);
+  const completionContract = require("./helpers/v8-owned-value-binding-plan-report.cjs").assertOwnedValueBindingPlanReport(report, RUNTIME, bindingProfile, directEngineCalls);
+  console.log("owned_value_completion_counter_contract:" + JSON.stringify(completionContract));
+  if (bindingProfile === "speed" && RUNTIME === "test-probes") {
+    const validatedPinAdmissionReuse = Number(after.receiverTurnPinAdmissionReuseCount || 0) -
+      Number(before.receiverTurnPinAdmissionReuseCount || 0);
+    if (directEngineCalls) {
+      // The optional direct scalar-argument adapter retains the old resolver.
+      assert.ok(validatedPinAdmissionReuse > 0,
+        `direct scalar callback validated turn-pin admission reuse=${validatedPinAdmissionReuse}`);
+    }
+    // 18.48 deliberately deletes the speculative scalar pin resolver. Its
+    // counter is no longer proof of the new canonical path's pin use; the
+    // original phase checker now requires exact receiver admission and paired
+    // pin acquisition/release counts, with all native/error/GC checks retained.
+    console.log(`legacy pin-resolver admission reuse (not canonical pin use): ${validatedPinAdmissionReuse}`);
+  }
   console.log(`Windows V8 ${RUNTIME} 调用计划、identity 命中与转换语义验收通过（无计时）。`);
 } else if (MODE === "safety" || MODE === "session") {
   if (MODE === "safety") {
@@ -224,19 +244,51 @@ if (MODE === "binding-plan") {
   assert.equal(Number(report.teardown?.pendingGcReleaseCount), 0);
   const journalKeys = [
     "nodeStateJournalCount", "nodeStateJournalActiveTurnDepth",
-    "nodeStateJournalEnqueueCount", "nodeStateJournalFlushCount",
+    "nodeStateJournalEnqueueCount", "nodeStateJournalNewbornEnqueueCount",
+    "nodeStateJournalFlushCount",
     "nodeStateJournalCancelCount", "nodeStateJournalFallbackCount",
+    "nodeStateJournalPressureScanCount", "nodeStateJournalPressureVisitedCount",
+    "nodeStateJournalPressureRetiredCount",
   ];
   if (bindingProfile === "speed" && RUNTIME === "test-probes") {
     for (const key of journalKeys) assert.ok(Object.hasOwn(after, key), `speed snapshot missing ${key}`);
     assert.equal(Number(after.nodeStateJournalCount), 0);
     assert.equal(Number(after.nodeStateJournalActiveTurnDepth), 0);
     assert.ok(Number(after.nodeStateJournalEnqueueCount) - Number(before.nodeStateJournalEnqueueCount) >= 64);
-    assert.ok(Number(after.nodeStateJournalFlushCount) - Number(before.nodeStateJournalFlushCount) >= 64);
-    assert.ok(Number(after.nodeStateJournalFallbackCount) - Number(before.nodeStateJournalFallbackCount) >= 1);
+    assert.ok(Number(after.nodeStateJournalNewbornEnqueueCount) -
+      Number(before.nodeStateJournalNewbornEnqueueCount) >= 64);
+    const flushed = Number(after.nodeStateJournalFlushCount) - Number(before.nodeStateJournalFlushCount);
+    const retired = Number(after.nodeStateJournalPressureRetiredCount) - Number(before.nodeStateJournalPressureRetiredCount);
+    assert.ok(retired >= 63, "65 attached children must retire redundant strong-root occupancy");
+    assert.ok(flushed >= 1 && flushed + retired >= 64, "all admitted entries must reconcile");
+    assert.equal(Number(after.nodeStateJournalFallbackCount) - Number(before.nodeStateJournalFallbackCount), 0);
+    const orphan = report.journalOrphans;
+    assert.equal(orphan?.result?.ok, true); assert.equal(Number(orphan?.result?.retainedNodeCount), 65);
+    assert.equal(orphan?.cleanup?.ok, true); assert.equal(Number(orphan?.cleanup?.cleanedNodeCount), 65);
+    const orphanDelta = key => Number(orphan.after[key]) - Number(orphan.before[key]);
+    assert.equal(orphanDelta("nodeStateJournalPressureRetiredCount"), 0, "unattached roots must not retire early");
+    assert.equal(orphanDelta("nodeStateJournalPressureScanCount"), 1, "failed pressure tail must scan only once");
+    assert.equal(orphanDelta("nodeStateJournalPressureVisitedCount"), 64);
+    assert.equal(orphanDelta("nodeStateJournalFlushCount"), 64);
+    assert.ok(orphanDelta("nodeStateJournalFallbackCount") >= 1);
+    assert.equal(Number(orphan.afterCleanup.nodeStateJournalCount), 0);
     assert.equal(Number(report.afterCleanup?.nodeStateJournalCount), 0);
     assert.equal(Number(report.afterCleanup?.nodeStateJournalActiveTurnDepth), 0);
-    console.log("speed journal enqueue/flush/cancel/cap-fallback 语义通过（无计时）。");
+    console.log("speed journal attached-pressure/unattached-cap/flush/cancel 语义通过（无计时）。");
+  } else if (bindingProfile === "speed") {
+    // These two live-state fields are production health data, not counters.
+    // Speed release keeps the journal but erases the five test-probe counters;
+    // treating this artifact as compact would assert the wrong ABI shape.
+    for (const snapshot of [after, report.afterCleanup, report.teardown]) {
+      for (const key of journalKeys.slice(0, 2)) {
+        assert.ok(Object.hasOwn(snapshot || {}, key), `speed release snapshot missing ${key}`);
+        assert.equal(Number(snapshot[key]), 0, `speed release must close ${key}`);
+      }
+      for (const key of journalKeys.slice(2)) {
+        assert.equal(Object.hasOwn(snapshot || {}, key), false, `speed release must erase probe counter ${key}`);
+      }
+    }
+    console.log("speed release journal 活动状态归零且测试计数已擦除，65 节点创建/清理语义通过（无计时）。");
   } else {
     for (const key of journalKeys) {
       assert.equal(Object.hasOwn(after, key), false, `compact release must not expose ${key}`);
@@ -245,11 +297,23 @@ if (MODE === "binding-plan") {
     console.log("compact release 未启用 speed-only Node state journal，仍完成同步语义回归（无计时）。");
   }
 } else if (MODE === "receiver-turn-pin") {
+  assert.equal(report.lifecycleTurn1?.ok, true, `lifecycle turn1 failed: ${JSON.stringify(report.lifecycleTurn1)}`);
+  assert.equal(report.lifecycleTurn2?.ok, true, `lifecycle turn2 failed: ${JSON.stringify(report.lifecycleTurn2)}`);
+  assert.equal(Number(report.lifecycleTurn1?.pinnedCount), 8);
+  assert.equal(Number(report.lifecycleTurn2?.staleRejected), 8);
+  assert.equal(Number(report.lifecycleTurn2?.staleAccepted), 0);
+  assert.equal(Number(report.lifecycleTurn2?.freshCalls), 8);
+  assert.equal(report.listTurn1?.ok, true, `list turn1 failed: ${JSON.stringify(report.listTurn1)}`);
+  assert.equal(report.listTurn2?.ok, true, `list turn2 failed: ${JSON.stringify(report.listTurn2)}`);
+  assert.equal(report.nestedOuter?.ok, true, `nested outer failed: ${JSON.stringify(report.nestedOuter)}`);
+  assert.equal(report.nestedOuter?.innerOk, true);
+  assert.equal(report.nestedFinal?.ok, true, `nested final failed: ${JSON.stringify(report.nestedFinal)}`);
   assert.equal(report.healthCheck?.ok, true);
   assert.equal(Number(report.healthCheck?.retainedNodeCount), 144);
   assert.equal(Number(report.healthCheck?.scalarCallCount), 144);
   assert.equal(Number(report.healthCheck?.replacementCount), 64);
   assert.equal(Number(report.healthCheck?.overflowCount), 16);
+  assert.equal(Number(report.healthCheck?.liveAtOverflow), 80);
   assert.equal(Number(report.teardown?.activeRecordCount), 0);
   assert.equal(Number(report.teardown?.pendingNativeDestroyCount), 0);
   assert.equal(Number(report.teardown?.pendingGcReleaseCount), 0);
@@ -260,25 +324,66 @@ if (MODE === "binding-plan") {
     const pinRelease = Number(after.receiverTurnPinReleaseCount || 0) - Number(before.receiverTurnPinReleaseCount || 0);
     const pinPeak = Number(after.receiverTurnPinPeakCount || 0) - Number(before.receiverTurnPinPeakCount || 0);
     assert.ok(pinAcquire >= 64, `receiver pin acquire=${pinAcquire}`);
-    assert.ok(pinFallback >= 1, `receiver pin fallback=${pinFallback}`);
+    assert.equal(pinFallback, 16, `80 simultaneously live records must overflow the 64-pin cap exactly 16 times, got ${pinFallback}`);
     assert.ok(pinPeak >= 64, `receiver pin peak=${pinPeak}`);
     assert.ok(pinRelease >= 64, `receiver pin release=${pinRelease}`);
+    assert.ok(
+      Number(after.recordReuseCount || 0) - Number(report.lifecycleTurn2Snapshot?.recordReuseCount || 0) >=
+        Number(report.healthCheck?.overflowCount),
+      "capacity workload must retain the existing recycle path for overflow records",
+    );
+    // pin -> free -> turn end -> next turn reuse:
+    // turn1 pins+frees 8 records; after outermost turn those slots must return to
+    // the existing free_list via try_recycle; turn2 allocates exactly 8 and must
+    // observe them as generation>1 reuse (LIFO: recycled slots are free_list top).
+    const turn1Reuse = Number(report.lifecycleTurn1Snapshot?.recordReuseCount || 0);
+    const turn2Reuse = Number(report.lifecycleTurn2Snapshot?.recordReuseCount || 0);
+    const lifecycleReuseDelta = turn2Reuse - turn1Reuse;
+    // The lifecycle fixture runs on a fresh arena, so turn2's eight allocations
+    // must consume the eight records released when turn1 pins were cleared.
     assert.equal(
-      Number(after.recordReuseCount || 0) - Number(before.recordReuseCount || 0),
-      Number(report.healthCheck?.overflowCount),
-      "only non-pinned overflow records may recycle before the outermost JS turn ends",
+      lifecycleReuseDelta,
+      8,
+      `pin->free->turn-end->next-turn reuse must recycle 8 pinned slots, got ${lifecycleReuseDelta}`,
+    );
+    assert.equal(
+      Number(report.lifecycleTurn2Snapshot?.recordAllocationCount || 0),
+      Number(report.lifecycleTurn1Snapshot?.recordAllocationCount || 0),
+      "lifecycle turn2 must reuse records instead of allocating a new page",
     );
     assert.equal(Number(after.receiverTurnPinCount), Number(before.receiverTurnPinCount));
     assert.equal(Number(report.teardown?.receiverTurnPinCount || 0), 0);
     console.log(`receiver pin acquire/reuse/fallback/release/peak: ${pinAcquire}/${pinReuse}/${pinFallback}/${pinRelease}/${pinPeak}`);
-    console.log("speed JS-turn receiver pin capacity, fallback, outer-turn release and teardown 语义通过（无计时）。");
+    console.log(`lifecycle pin->free->turn-end->next-turn reuse delta: ${lifecycleReuseDelta}`);
+    assert.equal(report.listTurn1?.ok, true, `list turn1 failed: ${JSON.stringify(report.listTurn1)}`);
+    assert.equal(report.listTurn2?.ok, true, `list turn2 failed: ${JSON.stringify(report.listTurn2)}`);
+    assert.equal(Number(report.listTurn2?.staleRejected), 4);
+    assert.equal(Number(report.listTurn2?.staleAccepted), 0);
+    assert.equal(Number(report.listTurn2?.liveOk), 4);
+    assert.equal(Number(report.listTurn2?.liveFail), 0);
+    const listReuse = Number(report.listTurn2Snapshot?.recordReuseCount || 0) -
+      Number(report.listTurn1Snapshot?.recordReuseCount || 0);
+    assert.equal(listReuse, 4, `list-integrity next-turn reuse must be 4, got ${listReuse}`);
+    assert.equal(report.nestedOuter?.ok, true, `nested outer failed: ${JSON.stringify(report.nestedOuter)}`);
+    assert.equal(report.nestedOuter?.innerOk, true);
+    assert.equal(Number(report.nestedOuter?.staleAfterNested), 4);
+    assert.equal(Number(report.nestedOuter?.pinCountAfterInner), 9,
+      "inner turn end must not release outer+inner+control pins before outermost turn");
+    assert.equal(report.nestedFinal?.ok, true, `nested final failed: ${JSON.stringify(report.nestedFinal)}`);
+    const nestedReuse = Number(report.nestedFinalSnapshot?.recordReuseCount || 0) -
+      Number(report.nestedOuterSnapshot?.recordReuseCount || 0);
+    assert.equal(nestedReuse, 8, `nested outer+inner free reuse must be 8, got ${nestedReuse}`);
+    console.log(`list-integrity reuse delta: ${listReuse}; nested reuse delta: ${nestedReuse}; pinCountAfterInner: ${report.nestedOuter?.pinCountAfterInner}`);
+    console.log("speed JS-turn receiver pin capacity, fallback, outer-turn release, next-turn reuse, list integrity, nested turn and teardown 语义通过（无计时）。");
   } else {
     for (const key of ["receiverTurnPinCount", "receiverTurnPinAcquireCount", "receiverTurnPinReuseCount",
       "receiverTurnPinFallbackCount", "receiverTurnPinReleaseCount", "receiverTurnPinPeakCount"]) {
-      assert.equal(Object.hasOwn(after, key), false, `compact release must not expose ${key}`);
-      assert.equal(Object.hasOwn(report.teardown || {}, key), false, `compact teardown must not expose ${key}`);
+      assert.equal(Object.hasOwn(after, key), false, `${bindingProfile}/${RUNTIME} must not expose probe ${key}`);
+      assert.equal(Object.hasOwn(report.teardown || {}, key), false, `${bindingProfile}/${RUNTIME} teardown must not expose probe ${key}`);
     }
-    console.log("compact release 未启用 speed-only JS-turn receiver pin，仍完成同步语义回归（无计时）。");
+    console.log(bindingProfile === "speed"
+      ? "speed release pin 测试计数已擦除，容量/失效/重入/teardown 语义通过（无计时）。"
+      : "compact release 未启用 speed-only JS-turn receiver pin，仍完成同步语义回归（无计时）。");
   }
 } else if (MODE === "string-name") {
   assert.equal(report.healthCheck.arbitrarySignalCount, 513);
@@ -315,13 +420,19 @@ if (MODE === "binding-plan") {
 if (MODE === "node-state-journal") {
   evidence.diagnosticCases = bindingProfile === "speed" && RUNTIME === "test-probes"
     ? {
-      safepointFlush: Number(after.nodeStateJournalFlushCount || 0) - Number(before.nodeStateJournalFlushCount || 0) >= 64,
-      capacityFallback: Number(after.nodeStateJournalFallbackCount || 0) - Number(before.nodeStateJournalFallbackCount || 0) >= 1,
+      safepointFlush: Number(after.nodeStateJournalFlushCount || 0) - Number(before.nodeStateJournalFlushCount || 0) >= 1,
+      attachedPressureRetired: Number(after.nodeStateJournalPressureRetiredCount || 0) - Number(before.nodeStateJournalPressureRetiredCount || 0) >= 63,
+      capacityFallback: Number(report.journalOrphans?.after?.nodeStateJournalFallbackCount || 0) - Number(report.journalOrphans?.before?.nodeStateJournalFallbackCount || 0) >= 1,
       nativeFreeBeforeFlushObserved: Number(after.nativeDestroyCount || 0) - Number(before.nativeDestroyCount || 0) >= 1,
       noNodeStateQueryFailure: Number(after.nodeStateQueryFailureCount || 0) === Number(before.nodeStateQueryFailureCount || 0),
       teardownClearsJournal: Number(report.teardown?.activeRecordCount || 0) === 0 && Number(report.teardown?.engineObjectHostLiveBindingCount || 0) === 0,
     }
-    : {
+    : bindingProfile === "speed" ? {
+      speedReleaseJournalClosed: [after, report.afterCleanup, report.teardown].every(snapshot =>
+        Number(snapshot?.nodeStateJournalCount) === 0 && Number(snapshot?.nodeStateJournalActiveTurnDepth) === 0),
+      probeCountersErased: !Object.hasOwn(after, "nodeStateJournalFlushCount"),
+      teardownClearsBindings: Number(report.teardown?.activeRecordCount || 0) === 0 && Number(report.teardown?.engineObjectHostLiveBindingCount || 0) === 0,
+    } : {
       compactSynchronousPath: !Object.hasOwn(after, "nodeStateJournalCount"),
       teardownClearsBindings: Number(report.teardown?.activeRecordCount || 0) === 0 && Number(report.teardown?.engineObjectHostLiveBindingCount || 0) === 0,
     };
@@ -345,6 +456,8 @@ function prepareProject(target) {
   }
   fs.writeFileSync(extensionPath, minimalGdextensionFile(), "utf8");
   fs.writeFileSync(extensionList, "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n", "utf8");
+  // 隔离项目没有 editor import；显式空缓存避免把仪器准备错误掩成语义通过。
+  fs.writeFileSync(path.join(target, ".godot", "global_script_class_cache.cfg"), "list=[]\n", "utf8");
   fs.writeFileSync(fixturePath, fixtureSource(), "utf8");
   if (MODE === "session") {
     fs.writeFileSync(path.join(target, "tests/cancelled_node.gd"),
@@ -357,11 +470,7 @@ function prepareProject(target) {
 
 function prepareBundle(target) {
   const bundleDir = path.join(target, "bundle");
-  for (const modulePath of sdkModules) {
-    const destination = path.join(bundleDir, modulePath);
-    fs.mkdirSync(path.dirname(destination), { recursive: true });
-    fs.copyFileSync(path.join(sdkRoot, modulePath), destination);
-  }
+  sdkSourceManifest = writeCurrentV8Sdk(root, bundleDir, sdkModules, bindingProfile);
   fs.mkdirSync(bundleDir, { recursive: true });
   fs.writeFileSync(path.join(bundleDir, "entry.js"), entrySource(), "utf8");
   fs.writeFileSync(
@@ -403,6 +512,7 @@ function entrySource() {
     '};',
     MODE === "node-state-journal" ? [
       'const __nodeStateJournal = { root: null, nodes: [] };',
+      'const __nodeStateJournalOrphans = [];',
       'function runNodeStateJournal() {',
       '  const root = new sdk.Node3D();',
       '  const cancelled = new sdk.Node3D();',
@@ -432,7 +542,171 @@ function entrySource() {
       '  state.nodes = [];',
       '  return { ok: true, cleanedNodeCount };',
       '}',
+      'function runNodeStateJournalOrphans() {',
+      '  for (let i = 0; i < 65; i += 1) __nodeStateJournalOrphans.push(new sdk.Node3D());',
+      '  return { ok: true, retainedNodeCount: __nodeStateJournalOrphans.length };',
+      '}',
+      'function runNodeStateJournalOrphansCleanup() {',
+      '  const count = __nodeStateJournalOrphans.length;',
+      '  for (const node of __nodeStateJournalOrphans) node.free();',
+      '  __nodeStateJournalOrphans.length = 0;',
+      '  return { ok: true, cleanedNodeCount: count };',
+      '}',
     ].join("\n") : MODE === "receiver-turn-pin" ? [
+      'const __pinLifecycle = { wrappers: [], pinnedCount: 8 };',
+      'function runReceiverTurnPinLifecycleTurn1() {',
+      '  const state = __pinLifecycle;',
+      '  const pinned = [];',
+      '  for (let index = 0; index < state.pinnedCount; index += 1) {',
+      '    const node = new sdk.Node3D();',
+      '    pinned.push(node);',
+      '    node.getChildCount();',
+      '  }',
+      '  state.wrappers = pinned.slice();',
+      '  for (const node of pinned) node.free();',
+      '  return { ok: true, phase: "turn1", pinnedCount: state.pinnedCount, scalarCallCount: state.pinnedCount };',
+      '}',
+      'function runReceiverTurnPinLifecycleTurn2() {',
+      '  const state = __pinLifecycle;',
+      '  const wrappers = state.wrappers || [];',
+      '  const fresh = [];',
+      '  let freshCalls = 0;',
+      '  for (let index = 0; index < state.pinnedCount; index += 1) {',
+      '    const node = new sdk.Node3D();',
+      '    node.getChildCount();',
+      '    freshCalls += 1;',
+      '    fresh.push(node);',
+      '  }',
+      '  let staleRejected = 0;',
+      '  let staleAccepted = 0;',
+      '  for (const wrapper of wrappers) {',
+      '    try {',
+      '      wrapper.getChildCount();',
+      '      staleAccepted += 1;',
+      '    } catch (error) {',
+      '      staleRejected += 1;',
+      '    }',
+      '  }',
+      '  for (const node of fresh) node.free();',
+      '  state.wrappers = [];',
+      '  return {',
+      '    ok: staleRejected === wrappers.length && staleAccepted === 0 && freshCalls === state.pinnedCount,',
+      '    phase: "turn2",',
+      '    staleRejected,',
+      '    staleAccepted,',
+      '    staleTotal: wrappers.length,',
+      '    freshCount: fresh.length,',
+      '    freshCalls,',
+      '  };',
+      '}',
+      'const __pinList = { wrappers: [], count: 8 };',
+      'function runReceiverTurnPinListTurn1() {',
+      '  const state = __pinList;',
+      '  const nodes = [];',
+      '  for (let index = 0; index < state.count; index += 1) {',
+      '    const node = new sdk.Node3D();',
+      '    node.getChildCount();',
+      '    nodes.push(node);',
+      '  }',
+      '  state.wrappers = nodes.slice();',
+      '  let freed = 0;',
+      '  for (let index = 0; index < state.count; index += 2) {',
+      '    nodes[index].free();',
+      '    freed += 1;',
+      '  }',
+      '  return { ok: true, phase: "list1", pinnedCount: state.count, freedCount: freed, liveCount: state.count - freed };',
+      '}',
+      'function runReceiverTurnPinListTurn2() {',
+      '  const state = __pinList;',
+      '  const wrappers = state.wrappers || [];',
+      '  let staleRejected = 0;',
+      '  let staleAccepted = 0;',
+      '  let liveOk = 0;',
+      '  let liveFail = 0;',
+      '  for (let index = 0; index < wrappers.length; index += 1) {',
+      '    try {',
+      '      wrappers[index].getChildCount();',
+      '      if (index % 2 === 0) staleAccepted += 1; else liveOk += 1;',
+      '    } catch (error) {',
+      '      if (index % 2 === 0) staleRejected += 1; else liveFail += 1;',
+      '    }',
+      '  }',
+      '  const fresh = [];',
+      '  for (let index = 0; index < 4; index += 1) {',
+      '    const node = new sdk.Node3D();',
+      '    node.getChildCount();',
+      '    fresh.push(node);',
+      '  }',
+      '  for (let index = 1; index < wrappers.length; index += 2) {',
+      '    try { wrappers[index].free(); } catch (error) {}',
+      '  }',
+      '  for (const node of fresh) node.free();',
+      '  state.wrappers = [];',
+      '  return {',
+      '    ok: staleRejected === 4 && staleAccepted === 0 && liveOk === 4 && liveFail === 0,',
+      '    phase: "list2",',
+      '    staleRejected, staleAccepted, liveOk, liveFail, freshCount: fresh.length,',
+      '  };',
+      '}',
+      'function runReceiverTurnPinNestedOuter() {',
+      '  const control = sdk.Engine.getMainLoop().getRoot().getNode("PinControl");',
+      '  const pinned = [];',
+      '  for (let index = 0; index < 4; index += 1) {',
+      '    const node = new sdk.Node3D();',
+      '    node.getChildCount();',
+      '    pinned.push(node);',
+      '  }',
+      '  for (const node of pinned) node.free();',
+      '  control.emitSignal("pin_reenter");',
+      '  const innerOk = control.getMeta("pin_reenter_ok") === true;',
+      '  const pinCountAfterInner = Number(control.getMeta("pin_reenter_pin_count"));',
+      // The outer re-entry itself is a generated-signature call on the
+      // PinControl receiver (`emitSignal`).  Generic signature admission now
+      // pins that receiver for the enclosing JS turn, in addition to the four
+      // outer and four inner probe nodes.  Keep this exact count: accepting an
+      // arbitrary positive value would hide an accidental pin leak or an ABA
+      // admission.
+      '  const pinCountHeld = pinCountAfterInner === 9 || !(pinCountAfterInner >= 0);',
+      '  let staleAfterNested = 0;',
+      '  for (const node of pinned) {',
+      '    try { node.getChildCount(); } catch (error) { staleAfterNested += 1; }',
+      '  }',
+      '  globalThis.__pinNestedWrappers = pinned.slice();',
+      '  return {',
+      '    ok: innerOk && staleAfterNested === 4 && pinCountHeld,',
+      '    phase: "nestedOuter",',
+      '    outerPinned: 4,',
+      '    innerOk,',
+      '    staleAfterNested,',
+      '    pinCountAfterInner,',
+      '  };',
+      '}',
+      'function runReceiverTurnPinNestedInner() {',
+      '  const nodes = [];',
+      '  for (let index = 0; index < 4; index += 1) {',
+      '    const node = new sdk.Node3D();',
+      '    node.getChildCount();',
+      '    nodes.push(node);',
+      '  }',
+      '  for (const node of nodes) node.free();',
+      '  return { ok: true, phase: "nestedInner", innerPinned: 4, innerFreed: 4 };',
+      '}',
+      'function runReceiverTurnPinNestedFinal() {',
+      '  const wrappers = globalThis.__pinNestedWrappers || [];',
+      '  let staleRejected = 0;',
+      '  for (const wrapper of wrappers) {',
+      '    try { wrapper.getChildCount(); } catch (error) { staleRejected += 1; }',
+      '  }',
+      '  const fresh = [];',
+      '  for (let index = 0; index < 8; index += 1) {',
+      '    const node = new sdk.Node3D();',
+      '    node.getChildCount();',
+      '    fresh.push(node);',
+      '  }',
+      '  for (const node of fresh) node.free();',
+      '  globalThis.__pinNestedWrappers = [];',
+      '  return { ok: staleRejected === 4 && fresh.length === 8, phase: "nestedFinal", staleRejected, freshCount: fresh.length };',
+      '}',
       'function runReceiverTurnPin() {',
       '  const pinned = [];',
       '  const replacements = [];',
@@ -451,15 +725,19 @@ function entrySource() {
       '    scalarCallCount += 1;',
       '    node.getChildCount();',
       '  }',
-      '  for (const node of replacements) node.free();',
+      // Keep all 64 replacement nodes alive while admitting the next 16.
+      // Freeing them here would exercise dead-pin cleanup, not capacity
+      // fallback, and would make the expected fallback count meaningless.
       '  for (let index = 0; index < 16; index += 1) {',
       '    const node = new sdk.Node3D();',
       '    overflow.push(node);',
       '    scalarCallCount += 1;',
       '    node.getChildCount();',
       '  }',
+      '  const liveAtOverflow = replacements.length + overflow.length;',
+      '  for (const node of replacements) node.free();',
       '  for (const node of overflow) node.free();',
-      '  return { ok: true, retainedNodeCount: pinned.length + replacements.length + overflow.length, scalarCallCount, replacementCount: replacements.length, overflowCount: overflow.length };',
+      '  return { ok: true, retainedNodeCount: pinned.length + replacements.length + overflow.length, scalarCallCount, replacementCount: replacements.length, overflowCount: overflow.length, liveAtOverflow };',
       '}',
     ].join("\n") : "",
     '// 热循环走 call_ts_instance 的正式入口，此时 bundle 已加载、bridge 已就绪。',
@@ -472,6 +750,33 @@ function entrySource() {
     '  }',
     '  if (MODE === "node-state-journal" && type === "jsbradge.diagnostic.nodeStateJournalCleanup") {',
     '    try { return runNodeStateJournalCleanup(); } catch (error) { return { ok: false, error: String(error && error.message ? error.message : error) }; }',
+    '  }',
+    '  if (MODE === "node-state-journal" && type === "jsbradge.diagnostic.nodeStateJournalOrphans") {',
+    '    try { return runNodeStateJournalOrphans(); } catch (error) { return { ok: false, error: String(error && error.message ? error.message : error) }; }',
+    '  }',
+    '  if (MODE === "node-state-journal" && type === "jsbradge.diagnostic.nodeStateJournalOrphansCleanup") {',
+    '    try { return runNodeStateJournalOrphansCleanup(); } catch (error) { return { ok: false, error: String(error && error.message ? error.message : error) }; }',
+    '  }',
+    '  if (MODE === "receiver-turn-pin" && type === "jsbradge.diagnostic.receiverTurnPinLifecycleTurn1") {',
+    '    try { return runReceiverTurnPinLifecycleTurn1(); } catch (error) { return { ok: false, error: String(error && error.message ? error.message : error) }; }',
+    '  }',
+    '  if (MODE === "receiver-turn-pin" && type === "jsbradge.diagnostic.receiverTurnPinLifecycleTurn2") {',
+    '    try { return runReceiverTurnPinLifecycleTurn2(); } catch (error) { return { ok: false, error: String(error && error.message ? error.message : error) }; }',
+    '  }',
+    '  if (MODE === "receiver-turn-pin" && type === "jsbradge.diagnostic.receiverTurnPinListTurn1") {',
+    '    try { return runReceiverTurnPinListTurn1(); } catch (error) { return { ok: false, error: String(error && error.message ? error.message : error) }; }',
+    '  }',
+    '  if (MODE === "receiver-turn-pin" && type === "jsbradge.diagnostic.receiverTurnPinListTurn2") {',
+    '    try { return runReceiverTurnPinListTurn2(); } catch (error) { return { ok: false, error: String(error && error.message ? error.message : error) }; }',
+    '  }',
+    '  if (MODE === "receiver-turn-pin" && type === "jsbradge.diagnostic.receiverTurnPinNestedOuter") {',
+    '    try { return runReceiverTurnPinNestedOuter(); } catch (error) { return { ok: false, error: String(error && error.message ? error.message : error) }; }',
+    '  }',
+    '  if (MODE === "receiver-turn-pin" && type === "jsbradge.diagnostic.receiverTurnPinNestedInner") {',
+    '    try { return runReceiverTurnPinNestedInner(); } catch (error) { return { ok: false, error: String(error && error.message ? error.message : error) }; }',
+    '  }',
+    '  if (MODE === "receiver-turn-pin" && type === "jsbradge.diagnostic.receiverTurnPinNestedFinal") {',
+    '    try { return runReceiverTurnPinNestedFinal(); } catch (error) { return { ok: false, error: String(error && error.message ? error.message : error) }; }',
     '  }',
     '  if (MODE === "receiver-turn-pin" && type === "jsbradge.diagnostic.receiverTurnPin") {',
     '    try { return runReceiverTurnPin(); } catch (error) { return { ok: false, error: String(error && error.message ? error.message : error) }; }',
@@ -526,10 +831,44 @@ function entrySource() {
   ].join("\n");
 }
 
+function createReceiverTurnPinFixture() {
+  return [
+    'func _pin_setup(runtime: JsBradgeRuntime) -> void:',
+    '  pin_runtime = runtime',
+    '  pin_control = Node.new()',
+    '  pin_control.name = "PinControl"',
+    '  pin_control.add_user_signal("pin_reenter")',
+    '  pin_control.connect("pin_reenter", _pin_reenter)',
+    '  root.add_child(pin_control)',
+    '',
+    'func _pin_reenter() -> void:',
+    '  var before := _arena_snapshot(pin_runtime)',
+    '  var result: Dictionary = pin_runtime.call_ts_instance("jsbradge.diagnostic.receiverTurnPinNestedInner", {})',
+    '  var after := _arena_snapshot(pin_runtime)',
+    '  pin_control.set_meta("pin_reenter_ok", result.get("ok", false) == true)',
+    '  pin_control.set_meta("pin_reenter_pin_count", int(after.get("receiverTurnPinCount", -1)))',
+    '  pin_control.set_meta("pin_reenter_reuse", int(after.get("recordReuseCount", 0)) - int(before.get("recordReuseCount", 0)))',
+  ].join("\n");
+}
 function fixtureSource() {
   return `extends SceneTree
 
 var failures: Array[String] = []
+var lifecycle_turn1: Dictionary = {}
+var lifecycle_turn2: Dictionary = {}
+var lifecycle_turn1_snapshot: Dictionary = {}
+var lifecycle_turn2_snapshot: Dictionary = {}
+var list_turn1: Dictionary = {}
+var list_turn2: Dictionary = {}
+var list_turn1_snapshot: Dictionary = {}
+var list_turn2_snapshot: Dictionary = {}
+var nested_outer: Dictionary = {}
+var nested_final: Dictionary = {}
+var nested_outer_snapshot: Dictionary = {}
+var nested_final_snapshot: Dictionary = {}
+var journal_orphans: Dictionary = {}
+var pin_control: Node = null
+var pin_runtime: JsBradgeRuntime = null
 const MANIFEST := "res://bundle/jsbradge.bundle.json"
 const DIAGNOSTIC_MODE := ${JSON.stringify(MODE)}
 
@@ -537,21 +876,25 @@ func _init() -> void:
   call_deferred("_run")
 
 func _run() -> void:
+  print("fast_api_diagnostic_stage:fixture-entry")
   var runtime := JsBradgeRuntime.new()
   runtime.name = "V8FastApiDispatch"
   root.add_child(runtime)
+  print("fast_api_diagnostic_stage:runtime-constructed")
   runtime.initialize_runtime({
     "requestedEngine": "v8",
     "runtimePlatform": "windows",
     "dispatcherBackend": "native-typed-binding",
     "bundleName": "v8-fast-api-dispatch",
   })
+  print("fast_api_diagnostic_stage:runtime-initialized")
   var engine_health: Dictionary = runtime.get_runtime_health().get("quickjs", {})
   if not bool(engine_health.get("initialized", false)) or String(engine_health.get("engine", "")) != "v8":
     failures.append("initialize")
     _finish(runtime, {}, {}, {}, {}, {}, {})
     return
   var before: Dictionary = {}
+  print("fast_api_diagnostic_stage:bundle-loading")
   var loaded: Dictionary = runtime.load_bundle_manifest({
     "manifestPath": MANIFEST,
     "runtimePlatform": "windows",
@@ -559,16 +902,52 @@ func _run() -> void:
     "dispatcherBackend": "native-typed-binding",
     "bundleName": "v8-fast-api-dispatch-sdk",
   })
+  print("fast_api_diagnostic_stage:bundle-load-returned")
   if loaded.get("ok", false) != true:
     failures.append("bundle")
     _finish(runtime, before, {}, {}, loaded, {}, {})
     return
   before = _arena_snapshot(runtime)
   ${MODE === "session" ? "_session_setup(runtime)" : ""}
+  if DIAGNOSTIC_MODE == "receiver-turn-pin":
+    _pin_setup(runtime)
+
+  # Run the isolated pin->free->turn-end->reuse probe before the capacity
+  # workload.  Otherwise fallback records from the capacity workload can mask
+  # a missing recycle retry for the pinned records.
+  if DIAGNOSTIC_MODE == "receiver-turn-pin":
+    lifecycle_turn1 = runtime.call_ts_instance("jsbradge.diagnostic.receiverTurnPinLifecycleTurn1", {})
+    if lifecycle_turn1.get("ok", false) != true:
+      failures.append("lifecycleTurn1")
+    lifecycle_turn1_snapshot = _arena_snapshot(runtime)
+    lifecycle_turn2 = runtime.call_ts_instance("jsbradge.diagnostic.receiverTurnPinLifecycleTurn2", {})
+    if lifecycle_turn2.get("ok", false) != true:
+      failures.append("lifecycleTurn2")
+    lifecycle_turn2_snapshot = _arena_snapshot(runtime)
+
+  print("fast_api_diagnostic_stage:hot-loop-enter")
   var health: Dictionary = ${MODE === "binding-plan" ? "_run_binding_plan(runtime)" : MODE === "node-state-journal" ? 'runtime.call_ts_instance("jsbradge.diagnostic.nodeStateJournal", {})' : MODE === "receiver-turn-pin" ? 'runtime.call_ts_instance("jsbradge.diagnostic.receiverTurnPin", {})' : 'runtime.call_ts_instance("jsbradge.diagnostic.fastApiHotLoop", {})'}
+  print("fast_api_diagnostic_stage:hot-loop-returned")
   if health.get("ok", false) != true:
     failures.append("hotLoop")
   var after: Dictionary = _arena_snapshot(runtime)
+  if DIAGNOSTIC_MODE == "receiver-turn-pin":
+    list_turn1 = runtime.call_ts_instance("jsbradge.diagnostic.receiverTurnPinListTurn1", {})
+    if list_turn1.get("ok", false) != true:
+      failures.append("listTurn1")
+    list_turn1_snapshot = _arena_snapshot(runtime)
+    list_turn2 = runtime.call_ts_instance("jsbradge.diagnostic.receiverTurnPinListTurn2", {})
+    if list_turn2.get("ok", false) != true:
+      failures.append("listTurn2")
+    list_turn2_snapshot = _arena_snapshot(runtime)
+    nested_outer = runtime.call_ts_instance("jsbradge.diagnostic.receiverTurnPinNestedOuter", {})
+    if nested_outer.get("ok", false) != true:
+      failures.append("nestedOuter")
+    nested_outer_snapshot = _arena_snapshot(runtime)
+    nested_final = runtime.call_ts_instance("jsbradge.diagnostic.receiverTurnPinNestedFinal", {})
+    if nested_final.get("ok", false) != true:
+      failures.append("nestedFinal")
+    nested_final_snapshot = _arena_snapshot(runtime)
   var cleanup: Dictionary = {}
   var after_cleanup: Dictionary = {}
   if DIAGNOSTIC_MODE == "node-state-journal":
@@ -576,7 +955,15 @@ func _run() -> void:
     if cleanup.get("ok", false) != true:
       failures.append("journalCleanup")
     after_cleanup = _arena_snapshot(runtime)
+    journal_orphans["before"] = _arena_snapshot(runtime)
+    journal_orphans["result"] = runtime.call_ts_instance("jsbradge.diagnostic.nodeStateJournalOrphans", {})
+    journal_orphans["after"] = _arena_snapshot(runtime)
+    journal_orphans["cleanup"] = runtime.call_ts_instance("jsbradge.diagnostic.nodeStateJournalOrphansCleanup", {})
+    journal_orphans["afterCleanup"] = _arena_snapshot(runtime)
+    if journal_orphans["result"].get("ok", false) != true or journal_orphans["cleanup"].get("ok", false) != true:
+      failures.append("journalOrphans")
   ${MODE === "session" ? "_session_after(runtime)" : ""}
+  print("fast_api_diagnostic_stage:cleanup-finish-enter")
   _finish(runtime, before, after, health, loaded, cleanup, after_cleanup)
 
 func _arena_snapshot(runtime: JsBradgeRuntime) -> Dictionary:
@@ -607,8 +994,21 @@ func _finish(runtime: JsBradgeRuntime, before: Dictionary, after: Dictionary, he
     "after": after,
     "jsCallCount": health.get("jsCallCount", 0),
     "healthCheck": health,
+    "lifecycleTurn1": lifecycle_turn1,
+    "lifecycleTurn2": lifecycle_turn2,
+    "lifecycleTurn1Snapshot": lifecycle_turn1_snapshot,
+    "lifecycleTurn2Snapshot": lifecycle_turn2_snapshot,
+    "listTurn1": list_turn1,
+    "listTurn2": list_turn2,
+    "listTurn1Snapshot": list_turn1_snapshot,
+    "listTurn2Snapshot": list_turn2_snapshot,
+    "nestedOuter": nested_outer,
+    "nestedFinal": nested_final,
+    "nestedOuterSnapshot": nested_outer_snapshot,
+    "nestedFinalSnapshot": nested_final_snapshot,
     "cleanupCheck": cleanup,
     "afterCleanup": after_cleanup,
+    "journalOrphans": journal_orphans,
     "bundleLoad": loaded,
     "teardown": teardown,
     "restart": restart,
@@ -624,6 +1024,7 @@ func _finish(runtime: JsBradgeRuntime, before: Dictionary, after: Dictionary, he
   quit(0 if failures.is_empty() else 1)
 ${MODE === "session" ? createV8SessionLifetimeFixture() : ""}
 ${MODE === "binding-plan" ? createV8BindingPlanFixture() : ""}
+${MODE === "receiver-turn-pin" ? createReceiverTurnPinFixture() : "func _pin_setup(runtime: JsBradgeRuntime) -> void:\n  pass\n"}
 `;
 }
 
@@ -667,9 +1068,12 @@ function minimalGdextensionFile() {
 function runGodot(executable, target, scriptPath) {
   const userHome = path.join(target, "user-home");
   fs.mkdirSync(path.join(userHome, "xdg-config"), { recursive: true });
-  const args = ["--headless", "--path", target, "--script", scriptPath, "--quit-after", "600"];
+  const launch = require("./helpers/v8-validation-launch.cjs").prepareValidationLaunch({
+    executable, args: ["--headless", "--path", target, "--script", scriptPath, "--quit-after", "600"], cwd: root});
+  executable = launch.executable;
+  const args = launch.args;
   const result = spawnSync(executable, args, {
-    cwd: root,
+    cwd: launch.cwd,
     env: {
       ...process.env,
       APPDATA: userHome,
@@ -693,6 +1097,7 @@ function runGodot(executable, target, scriptPath) {
       executable: executable.replace(/\\/gu, "/"),
       args: args.map(item => item.replace(/\\/gu, "/")),
       forcedFastApi: MODE === "safety" ? "1" : null,
+      launchReceipt: launch.receipt || null,
     },
   };
 }
@@ -702,6 +1107,9 @@ function fileSha256(file) {
 }
 
 function resolveCustomGodotExecutable() {
+  if (process.env.JSBRADGE_OFFICIAL_GODOT_BIN) {
+    return require("./helpers/v8-validation-host.cjs").inspectCurrentValidationHost().commonHost.realPath;
+  }
   const candidates = [
     process.env.JSBRADGE_ENGINE_TYPED_HOST_GODOT_BIN,
     path.join(root, ".tools", "godot-4.6.2-src", "bin", "godot.windows.editor.x86_64.exe"),

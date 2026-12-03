@@ -8,11 +8,18 @@ const bindingProfile=argv.find(a=>a.startsWith("--binding-profile="))?.split("="
 const defs=require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs"),a=defs.windowsV8RuntimeArtifactDefinition(root,{bindingProfile,testProbes});
 const fresh=defs.assertNativeRuntimeArtifactFresh({root,artifactPath:a.artifactPath,artifactLabel:a.artifactLabel,requireProvenance:true,expectedBuild:a.build,buildInputPaths:defs.windowsV8RuntimeBuildInputPaths(root)});assert.equal(fresh.fresh,true);
 const hash=p=>crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex"),dllHash=hash(a.artifactPath);
-const host=path.join(root,".tools/godot-4.6.2-src/bin/godot.windows.template_release.x86_64.godotjs462typeddual.v8136shared.exe");assert.equal(hash(host),"b5175a047c580b41110fa85ce2c996cec49fedfb2d3f19460285e250b8ca3a2f");
+const admission=process.env.JSBRADGE_OFFICIAL_GODOT_BIN
+  ? require("./helpers/v8-validation-host.cjs").inspectCurrentValidationHost()
+  : require("../tools/windows-v8-canonical-commercial/run-common-host-mechanisms.cjs").inspectCanonicalAdmission({bindingProfile});
+if (!process.env.JSBRADGE_OFFICIAL_GODOT_BIN) {
+  assert.equal(admission.artifactsValid,true);assert.equal(admission.preSamplingVersionQualified,true);
+  assert.equal(admission.commonHostProvenance.v8Dependency.kind,"shared-jsbradge-v8");
+}
+const host=admission.commonHost.realPath;assert.equal(hash(host),admission.commonHostProvenance.artifactSha256);
 const out=path.join(root,".generated-checks/v8-container-receiver-once",Date.now()+"-"+bindingProfile+"-"+(testProbes?"probes":"release")),project=path.join(out,"project");fs.mkdirSync(project,{recursive:true});
 const write=(p,data)=>{fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,data,{flag:"wx"});};
 const modules=["jsbradge/generated/godot.typed.generated.js","jsbradge/generated/godot.typed.ids.js","jsbradge/generated/godot.full.generated.js","jsbradge/generated/godot.full.ids.js","jsbradge/godot-typed-api.js","jsbradge/godot-typed-internal.js","jsbradge/godot-runtime-context.js","jsbradge/godot-native-containers.js","jsbradge/godot-variant-types.js"];
-for(const m of modules)write(path.join(project,"bundle",m),fs.readFileSync(path.join(root,"godot-js-bridge-demo/native-js/basketball",m)));
+const sdkSourceManifest=require("./helpers/v8-current-sdk.cjs")(root,path.join(project,"bundle"),modules,bindingProfile);
 write(path.join(project,"bundle/entry.js"),fs.readFileSync(path.join(__dirname,"fixtures/v8-container-receiver.cjs")));
 write(path.join(project,"bundle/jsbradge.bundle.json"),JSON.stringify({name:"container-receiver-correctness",entry:"entry.js",healthCheckFunction:"__containerReceiverHealth",modules:["entry.js",...modules],runtimeContract:"jsbradge-jsenv-v1",supportedBackends:["v8"]}));
 write(path.join(project,"addons/runtime/runtime.dll"),fs.readFileSync(a.artifactPath));
@@ -39,7 +46,8 @@ func _run() -> void:
 `);
 const {buildStartupEnvironment,prepareStartupEnvironment}=require("../tools/windows-v8-benchmark-core/startup-environment.cjs");
 const env=buildStartupEnvironment("jsbradge",path.join(out,"identity"),process.env,{JSBRADGE_ENGINE_TYPED_HOST_MODE:"engine-typed-host-required"});prepareStartupEnvironment(env,"jsbradge");
-const command=["-NoProfile","-NonInteractive","-File",path.join(__dirname,"helpers/run-bounded-godot-diagnostic.ps1"),"-GodotExecutable",host,"-ProjectDirectory",project,"-OutputDirectory",out];
+const launch=require("./helpers/v8-validation-launch.cjs").prepareValidationLaunch({executable:host,args:["--headless","--path",project,"--script","res://tests/ref_gc.gd","--quit-after","600"],cwd:root});
+const command=["-NoProfile","-NonInteractive","-File",path.join(__dirname,"helpers/run-bounded-godot-diagnostic.ps1"),"-GodotExecutable",launch.executable,"-ProjectDirectory",project,"-OutputDirectory",out,...(launch.packed?["-PackedValidation"]:[])];
 const r=cp.spawnSync("powershell.exe",command,{env,cwd:root,encoding:"utf8",windowsHide:true,timeout:80000,maxBuffer:4*1024*1024});
 write(path.join(out,"controller.log"),(r.stdout||"")+(r.stderr||""));
 const stdout=fs.existsSync(path.join(out,"stdout.log"))?fs.readFileSync(path.join(out,"stdout.log"),"utf8"):"",stderr=fs.existsSync(path.join(out,"stderr.log"))?fs.readFileSync(path.join(out,"stderr.log"),"utf8"):"";
@@ -47,7 +55,7 @@ const result=stdout.match(/container_receiver_result:([^\r\n]+)/)?.[1],report=re
 const knownHostDiagnostics=["ERROR: Failed to read the root certificate store.","   at: OS_Windows::get_system_ca_certificates (platform\\windows\\os_windows.cpp:2570)"];
 const stderrLines=stderr.split(/\r?\n/).map(line=>line.trimEnd()).filter(Boolean);
 const knownHostDiagnosticOnly=stderrLines.length===knownHostDiagnostics.length&&knownHostDiagnostics.every((line,index)=>stderrLines[index]===line);
-const evidence={bindingProfile,testProbes,dllSha256:dllHash,hostSha256:hash(host),controllerExitCode:r.status,report,stderr,knownHostDiagnosticOnly,formalBenchmark:false,timingCollected:false,controllerError:r.error?.message??null};write(path.join(out,"evidence.json"),JSON.stringify(evidence,null,2)+"\n");
+const evidence={bindingProfile,testProbes,dllSha256:dllHash,hostSha256:hash(host),hostInputFingerprint:admission.commonHostProvenance.inputFingerprint,runtimeProvenance:fresh.provenance,sdkSourceManifest,controllerExitCode:r.status,report,stderr,knownHostDiagnosticOnly,formalBenchmark:false,timingCollected:false,controllerError:r.error?.message??null};write(path.join(out,"evidence.json"),JSON.stringify(evidence,null,2)+"\n");
 console.log("container-receiver-evidence: "+path.join(out,"evidence.json"));assert.equal(r.status,0,r.stderr);assert.ok(knownHostDiagnosticOnly||stderrLines.length===0,`unexpected stderr: ${stderr}`);assert.doesNotMatch(stdout,/SCRIPT ERROR:|^ERROR:/m);assert.ok(report,stdout);assert.equal(report.result.ok,true,report.result.error);assert.equal(report.nativeChecks.ok,true);if(testProbes)assert.equal(report.nativeChecks.mutatorRegistryChecks,true);
 assert.equal(hash(a.artifactPath),dllHash);assert.equal(hash(path.join(project,"addons/runtime/runtime.dll")),dllHash);
 console.log(JSON.stringify({passed:true,bindingProfile,testProbes,checks:report.result.checks.length,nativeChecks:report.nativeChecks.ok,out}));

@@ -1,25 +1,25 @@
 "use strict";
 globalThis.Object.defineProperty(exports, "__esModule", { value: true });
-exports.CharFXTransform = exports.SubViewportContainer = exports.HSplitContainer = exports.VSplitContainer = exports.SplitContainer = exports.GraphFrame = exports.GraphElement = exports.GraphEdit = exports.FoldableGroup = exports.FoldableContainer = exports.Container = exports.Control = exports.CanvasItem = exports.Tween = exports.PropertyTweener = exports.IntervalTweener = exports.CallbackTweener = exports.MethodTweener = exports.SubtweenTweener = exports.Tweener = exports.AnimationTree = exports.AnimationMixer = exports.Node = exports.AnimationRootNode = exports.AnimationNode = exports.Resource = exports.RefCounted = exports.Object = exports.GodotPackedColorArray = exports.GodotPackedVector4Array = exports.GodotPackedVector3Array = exports.GodotPackedVector2Array = exports.GodotPackedStringArray = exports.GodotPackedFloat64Array = exports.GodotPackedFloat32Array = exports.GodotPackedInt64Array = exports.GodotPackedInt32Array = exports.GodotPackedByteArray = exports.PackedColorArray = exports.PackedVector4Array = exports.PackedVector3Array = exports.PackedVector2Array = exports.PackedStringArray = exports.PackedFloat64Array = exports.PackedFloat32Array = exports.PackedInt64Array = exports.PackedInt32Array = exports.PackedByteArray = exports.GodotDictionary = exports.GodotArray = void 0;
-exports.HSlider = exports.VSlider = exports.Slider = exports.PopupPanel = exports.Popup = exports.CheckBox = exports.CheckButton = exports.LinkButton = exports.Panel = exports.TextureRect = exports.ColorRect = exports.NinePatchRect = exports.ReferenceRect = exports.AspectRatioContainer = exports.TabContainer = exports.TabBar = exports.HSeparator = exports.VSeparator = exports.Separator = exports.TextureButton = exports.HBoxContainer = exports.GridContainer = exports.CenterContainer = exports.ScrollContainer = exports.PanelContainer = exports.HFlowContainer = exports.VFlowContainer = exports.FlowContainer = exports.MarginContainer = exports.TextureProgressBar = exports.LineEdit = exports.VideoStreamPlayer = exports.VideoStream = exports.ConfirmationDialog = exports.AcceptDialog = exports.Window = exports.Viewport = exports.CodeHighlighter = exports.SyntaxHighlighter = exports.MenuBar = exports.MenuButton = exports.SpinBox = exports.Range = exports.ColorPicker = exports.VBoxContainer = exports.BoxContainer = exports.ColorPickerButton = exports.Button = exports.BaseButton = exports.RichTextEffect = void 0;
-exports.PointLight2D = exports.DirectionalLight2D = exports.Light2D = exports.LightOccluder2D = exports.OccluderPolygon2D = exports.BackBufferCopy = exports.CanvasModulate = exports.Camera2D = exports.AudioListener2D = exports.PinJoint2D = exports.GrooveJoint2D = exports.DampedSpringJoint2D = exports.Joint2D = exports.TouchScreenButton = exports.TileSetSource = exports.TileData = exports.Parallax2D = exports.RemoteTransform2D = exports.ParallaxBackground = exports.ParallaxLayer = exports.Node2D = exports.SkeletonModificationStack2D = exports.SkeletonModification2DLookAt = exports.SkeletonModification2DCCDIK = exports.SkeletonModification2DFABRIK = exports.SkeletonModification2D = exports.World3D = exports.World2D = exports.SubViewport = exports.ViewportTexture = exports.Texture2D = exports.Texture = exports.CompositorEffect = exports.MultiplayerPeerExtension = exports.MultiplayerPeer = exports.PacketPeer = exports.MultiplayerAPIExtension = exports.MultiplayerAPI = exports.Timer = exports.CanvasLayer = exports.ResourcePreloader = exports.Theme = exports.StatusIndicator = exports.ButtonGroup = exports.Label = exports.LabelSettings = exports.HScrollBar = exports.VScrollBar = exports.ScrollBar = exports.ProgressBar = void 0;
-exports.VisualShaderNodeRotationByAxis = exports.VisualShaderNodeVaryingSetter = exports.VisualShaderNodeVaryingGetter = exports.VisualShaderNodeVarying = exports.VisualShaderNodeReroute = exports.VisualShaderNodeSDFToScreenUV = exports.VisualShaderNodeScreenUVToSDF = exports.VisualShaderNodeTextureSDF = exports.VisualShaderNodeTextureSDFNormal = exports.VisualShaderNodeSDFRaymarch = exports.VisualShaderNodeParticleOutput = exports.VisualShaderNodeOutput = exports.VisualShaderNodeParticleSphereEmitter = exports.VisualShaderNodeParticleBoxEmitter = exports.VisualShaderNodeParticleRingEmitter = exports.VisualShaderNodeParticleMeshEmitter = exports.VisualShaderNodeParticleEmitter = exports.VisualShaderNodeParticleMultiplyByAxisAngle = exports.VisualShaderNodeParticleConeVelocity = exports.VisualShaderNodeParticleRandomness = exports.VisualShaderNodeParticleAccelerator = exports.VisualShaderNodeParticleEmit = exports.VisualShaderNode = exports.ShaderMaterial = exports.CanvasTexture = exports.CanvasItemMaterial = exports.Material = exports.CanvasGroup = exports.CPUParticles2D = exports.GPUParticles2D = exports.Sprite2D = exports.Marker2D = exports.MeshInstance2D = exports.MultiMeshInstance2D = exports.AnimatableBody2D = exports.StaticBody2D = exports.CharacterBody2D = exports.PhysicsBody2D = exports.KinematicCollision2D = exports.Area2D = exports.CollisionObject2D = exports.CollisionShape2D = exports.CollisionPolygon2D = exports.RayCast2D = exports.ShapeCast2D = exports.VisibleOnScreenEnabler2D = exports.VisibleOnScreenNotifier2D = exports.Polygon2D = exports.Skeleton2D = exports.Bone2D = void 0;
-exports.VisualShaderNodeMix = exports.VisualShaderNodeVectorCompose = exports.VisualShaderNodeTransformCompose = exports.VisualShaderNodeVectorDecompose = exports.VisualShaderNodeVectorBase = exports.VisualShaderNodeTransformDecompose = exports.VisualShaderNodeTexture = exports.VisualShaderNodeCurveTexture = exports.CurveTexture = exports.VisualShaderNodeCurveXYZTexture = exports.CurveXYZTexture = exports.VisualShaderNodeTexture2DArray = exports.VisualShaderNodeTexture3D = exports.VisualShaderNodeSample3D = exports.VisualShaderNodeCubemap = exports.VisualShaderNodeParameterRef = exports.VisualShaderNodeFloatParameter = exports.VisualShaderNodeIntParameter = exports.VisualShaderNodeUIntParameter = exports.VisualShaderNodeBooleanParameter = exports.VisualShaderNodeColorParameter = exports.VisualShaderNodeVec2Parameter = exports.VisualShaderNodeVec3Parameter = exports.VisualShaderNodeVec4Parameter = exports.VisualShaderNodeTransformParameter = exports.VisualShaderNodeTexture2DParameter = exports.VisualShaderNodeTextureParameterTriplanar = exports.VisualShaderNodeTexture2DArrayParameter = exports.VisualShaderNodeTexture3DParameter = exports.VisualShaderNodeCubemapParameter = exports.VisualShaderNodeTextureParameter = exports.VisualShaderNodeParameter = exports.VisualShaderNodeLinearSceneDepth = exports.VisualShaderNodeWorldPositionFromDepth = exports.VisualShaderNodeScreenNormalWorldSpace = exports.VisualShaderNodeIf = exports.VisualShaderNodeSwitch = exports.VisualShaderNodeFresnel = exports.VisualShaderNodeGlobalExpression = exports.VisualShaderNodeExpression = exports.VisualShaderNodeGroupBase = exports.VisualShaderNodeResizableBase = exports.VisualShaderNodeIs = exports.VisualShaderNodeCompare = exports.VisualShaderNodeMultiplyAdd = exports.VisualShaderNodeBillboard = exports.VisualShaderNodeDistanceFade = exports.VisualShaderNodeProximityFade = exports.VisualShaderNodeRandomRange = exports.VisualShaderNodeRemap = void 0;
-exports.NavigationMeshSourceGeometryData3D = exports.NavigationRegion3D = exports.NavigationMesh = exports.NavigationAgent3D = exports.NavigationObstacle3D = exports.NavigationLink3D = exports.Node3D = exports.VisualShader = exports.Shader = exports.ShaderInclude = exports.VisualShaderNodeCustom = exports.VisualShaderNodeInput = exports.VisualShaderNodeComment = exports.VisualShaderNodeFrame = exports.VisualShaderNodeFloatConstant = exports.VisualShaderNodeIntConstant = exports.VisualShaderNodeUIntConstant = exports.VisualShaderNodeBooleanConstant = exports.VisualShaderNodeColorConstant = exports.VisualShaderNodeVec2Constant = exports.VisualShaderNodeVec3Constant = exports.VisualShaderNodeVec4Constant = exports.VisualShaderNodeTransformConstant = exports.VisualShaderNodeConstant = exports.VisualShaderNodeFloatOp = exports.VisualShaderNodeIntOp = exports.VisualShaderNodeUIntOp = exports.VisualShaderNodeVectorOp = exports.VisualShaderNodeColorOp = exports.VisualShaderNodeTransformOp = exports.VisualShaderNodeTransformVecMult = exports.VisualShaderNodeFloatFunc = exports.VisualShaderNodeIntFunc = exports.VisualShaderNodeUIntFunc = exports.VisualShaderNodeVectorFunc = exports.VisualShaderNodeColorFunc = exports.VisualShaderNodeTransformFunc = exports.VisualShaderNodeUVFunc = exports.VisualShaderNodeUVPolarCoord = exports.VisualShaderNodeDotProduct = exports.VisualShaderNodeVectorLen = exports.VisualShaderNodeDeterminant = exports.VisualShaderNodeDerivativeFunc = exports.VisualShaderNodeClamp = exports.VisualShaderNodeFaceForward = exports.VisualShaderNodeOuterProduct = exports.VisualShaderNodeSmoothStep = exports.VisualShaderNodeStep = exports.VisualShaderNodeVectorDistance = exports.VisualShaderNodeVectorRefract = void 0;
-exports.XRCamera3D = exports.Camera3D = exports.XRController3D = exports.XRAnchor3D = exports.XRNode3D = exports.XROrigin3D = exports.XRBodyModifier3D = exports.XRHandModifier3D = exports.XRFaceModifier3D = exports.PhysicsMaterial = exports.AnimatableBody3D = exports.StaticBody3D = exports.KinematicCollision3D = exports.CharacterBody3D = exports.SpringArm3D = exports.PhysicalBoneSimulator3D = exports.SoftBody3D = exports.MeshInstance3D = exports.BoneAttachment3D = exports.LookAtModifier3D = exports.SkeletonIK3D = exports.SkeletonModifier3D = exports.VehicleBody3D = exports.RigidBody3D = exports.PhysicsBody3D = exports.VehicleWheel3D = exports.Area3D = exports.CollisionObject3D = exports.CollisionShape3D = exports.CollisionPolygon3D = exports.RayCast3D = exports.ShapeCast3D = exports.MultiMeshInstance3D = exports.GeometryInstance3D = exports.MultiMesh = exports.Path3D = exports.PathFollow3D = exports.VisibleOnScreenEnabler3D = exports.VisibleOnScreenNotifier3D = exports.WorldEnvironment = exports.FogVolume = exports.VisualInstance3D = exports.FogMaterial = exports.RemoteTransform3D = exports.PinJoint3D = exports.HingeJoint3D = exports.SliderJoint3D = exports.ConeTwistJoint3D = exports.Generic6DOFJoint3D = exports.Joint3D = void 0;
-exports.Light3D = exports.ReflectionProbe = exports.Decal = exports.VoxelGI = exports.VoxelGIData = exports.LightmapGI = exports.Sky = exports.LightmapGIData = exports.TextureLayered = exports.LightmapProbe = exports.Lightmapper = exports.GPUParticles3D = exports.GPUParticlesCollisionBox3D = exports.GPUParticlesCollisionSphere3D = exports.GPUParticlesCollisionSDF3D = exports.Texture3D = exports.GPUParticlesCollisionHeightField3D = exports.GPUParticlesCollision3D = exports.GPUParticlesAttractorBox3D = exports.GPUParticlesAttractorSphere3D = exports.GPUParticlesAttractorVectorField3D = exports.GPUParticlesAttractor3D = exports.CPUParticles3D = exports.Gradient = exports.Marker3D = exports.RootMotionView = exports.ModifierBoneTarget3D = exports.RetargetModifier3D = exports.SkeletonProfile = exports.JointLimitationCone3D = exports.JointLimitation3D = exports.SpringBoneSimulator3D = exports.SpringBoneCollisionSphere3D = exports.SpringBoneCollisionCapsule3D = exports.SpringBoneCollisionPlane3D = exports.SpringBoneCollision3D = exports.CopyTransformModifier3D = exports.ConvertTransformModifier3D = exports.AimModifier3D = exports.BoneConstraint3D = exports.TwoBoneIK3D = exports.SplineIK3D = exports.FABRIK3D = exports.CCDIK3D = exports.JacobianIK3D = exports.IterateIK3D = exports.ChainIK3D = exports.IKModifier3D = exports.LimitAngularVelocityModifier3D = exports.BoneTwistDisperser3D = void 0;
-exports.GLTFState = exports.GLTFDocumentExtensionConvertImporterMesh = exports.GLTFDocumentExtension = exports.GLTFNode = exports.GLTFTexture = exports.GLTFObjectModelProperty = exports.GLTFAccessor = exports.GLTFAnimation = exports.GLTFBufferView = exports.GLTFCamera = exports.GLTFLight = exports.GLTFMesh = exports.GLTFPhysicsBody = exports.GLTFPhysicsShape = exports.AnimationNodeExtension = exports.AnimationNodeStateMachineTransition = exports.AnimationNodeOutput = exports.AnimationNodeOneShot = exports.AnimationNodeAnimation = exports.AnimationNodeAdd2 = exports.AnimationNodeAdd3 = exports.AnimationNodeBlend2 = exports.AnimationNodeBlend3 = exports.AnimationNodeSub2 = exports.AnimationNodeTimeScale = exports.AnimationNodeTimeSeek = exports.AnimationNodeTransition = exports.AnimationNodeSync = exports.ShaderGlobalsOverride = exports.Node3DGizmo = exports.Skin = exports.SkinReference = exports.ImporterMeshInstance3D = exports.Environment = exports.Compositor = exports.AudioListener3D = exports.Mesh = exports.OccluderInstance3D = exports.ArrayOccluder3D = exports.QuadOccluder3D = exports.BoxOccluder3D = exports.SphereOccluder3D = exports.PolygonOccluder3D = exports.Occluder3D = exports.Sprite3D = exports.SpriteBase3D = exports.Label3D = exports.DirectionalLight3D = exports.OmniLight3D = exports.SpotLight3D = void 0;
-exports.StyleBoxEmpty = exports.StyleBoxTexture = exports.StyleBoxFlat = exports.StyleBoxLine = exports.StyleBox = exports.SkeletonProfileHumanoid = exports.BoneMap = exports.AudioStreamPlayer = exports.AudioStreamWAV = exports.AudioStreamPolyphonic = exports.AudioStreamPlayer2D = exports.Path2D = exports.PathFollow2D = exports.WorldBoundaryShape2D = exports.SegmentShape2D = exports.SeparationRayShape2D = exports.CircleShape2D = exports.RectangleShape2D = exports.CapsuleShape2D = exports.ConvexPolygonShape2D = exports.ConcavePolygonShape2D = exports.Shape2D = exports.NavigationMeshSourceGeometryData2D = exports.NavigationPolygon = exports.NavigationRegion2D = exports.NavigationAgent2D = exports.NavigationObstacle2D = exports.NavigationLink2D = exports.PolygonPathFinder = exports.SceneState = exports.PackedScene = exports.SceneTreeTimer = exports.FastNoiseLite = exports.Noise = exports.CSGBox3D = exports.CSGCombiner3D = exports.CSGCylinder3D = exports.CSGMesh3D = exports.CSGPolygon3D = exports.CSGSphere3D = exports.CSGTorus3D = exports.CSGPrimitive3D = exports.CSGShape3D = exports.AudioStreamOggVorbis = exports.AudioStream = exports.OggPacketSequence = exports.ENetPacketPeer = exports.FBXDocument = exports.GLTFDocument = exports.FBXState = void 0;
-exports.SeparationRayShape3D = exports.SphereShape3D = exports.BoxShape3D = exports.CapsuleShape3D = exports.CylinderShape3D = exports.HeightMapShape3D = exports.WorldBoundaryShape3D = exports.ConvexPolygonShape3D = exports.ConcavePolygonShape3D = exports.Shape3D = exports.CameraAttributesPhysical = exports.CameraAttributesPractical = exports.CameraAttributes = exports.CompressedTexture2D = exports.ImageTexture = exports.AtlasTexture = exports.MeshTexture = exports.GradientTexture2D = exports.CameraTexture = exports.ExternalTexture = exports.ImageTexture3D = exports.CompressedTexture3D = exports.Cubemap = exports.CubemapArray = exports.Texture2DArray = exports.ImageTextureLayered = exports.CompressedCubemap = exports.CompressedCubemapArray = exports.CompressedTexture2DArray = exports.CompressedTextureLayered = exports.PlaceholderTexture2D = exports.PlaceholderTexture3D = exports.PlaceholderTexture2DArray = exports.PlaceholderCubemap = exports.PlaceholderCubemapArray = exports.PlaceholderTextureLayered = exports.DPITexture = exports.AnimatedTexture = exports.Texture2DRD = exports.Texture2DArrayRD = exports.TextureCubemapRD = exports.TextureCubemapArrayRD = exports.TextureLayeredRD = exports.Texture3DRD = exports.AnimationLibrary = exports.FontFile = exports.FontVariation = exports.SystemFont = exports.Font = exports.ColorPalette = void 0;
-exports.OpenXRSpatialMarkerTrackingCapability = exports.OpenXRExtensionWrapper = exports.RegExMatch = exports.VideoStreamTheora = exports.AudioStreamPlaybackOggVorbis = exports.AudioStreamPlaybackResampled = exports.AudioStreamPlayback = exports.WebRTCPeerConnectionExtension = exports.WebRTCPeerConnection = exports.WebRTCDataChannelExtension = exports.WebRTCDataChannel = exports.WebXRInterface = exports.XRInterface = exports.JavaClassWrapper = exports.JNISingleton = exports.JavaClass = exports.JavaObject = exports.JavaScriptObject = exports.SkeletonModification2DTwoBoneIK = exports.SkeletonModification2DStackHolder = exports.PhysicalBone2D = exports.RigidBody2D = exports.SkeletonModification2DJiggle = exports.SkeletonModification2DPhysicalBones = exports.ParticleProcessMaterial = exports.GradientTexture1D = exports.MeshConvexDecompositionSettings = exports.PlaceholderMesh = exports.MeshDataTool = exports.AudioStreamPlayer3D = exports.BoxMesh = exports.CapsuleMesh = exports.CylinderMesh = exports.PrismMesh = exports.QuadMesh = exports.PlaneMesh = exports.SphereMesh = exports.TextMesh = exports.TorusMesh = exports.TubeTrailMesh = exports.RibbonTrailMesh = exports.PointMesh = exports.PrimitiveMesh = exports.StandardMaterial3D = exports.ORMMaterial3D = exports.BaseMaterial3D = exports.ProceduralSkyMaterial = exports.PanoramaSkyMaterial = exports.PhysicalSkyMaterial = exports.MeshLibrary = void 0;
-exports.OpenXRActionMap = exports.OpenXRInteractionProfile = exports.OpenXRInteractionProfileMetadata = exports.OpenXRIPBinding = exports.OpenXRAnalogThresholdModifier = exports.OpenXRActionBindingModifier = exports.OpenXRDpadBindingModifier = exports.OpenXRIPBindingModifier = exports.OpenXRBindingModifier = exports.OpenXRHapticVibration = exports.OpenXRHapticBase = exports.OpenXRCompositionLayerEquirect = exports.OpenXRCompositionLayerCylinder = exports.OpenXRCompositionLayerQuad = exports.OpenXRCompositionLayer = exports.OpenXRHand = exports.OpenXRVisibilityMask = exports.OpenXRRenderModel = exports.OpenXRRenderModelManager = exports.OpenXRSpatialEntityExtension = exports.OpenXRAnchorTracker = exports.OpenXRPlaneTracker = exports.OpenXRMarkerTracker = exports.OpenXRSpatialEntityTracker = exports.XRPositionalTracker = exports.XRTracker = exports.OpenXRSpatialCapabilityConfigurationAnchor = exports.OpenXRSpatialCapabilityConfigurationQrCode = exports.OpenXRSpatialCapabilityConfigurationMicroQrCode = exports.OpenXRSpatialCapabilityConfigurationAruco = exports.OpenXRSpatialCapabilityConfigurationAprilTag = exports.OpenXRSpatialContextPersistenceConfig = exports.OpenXRStructureBase = exports.OpenXRSpatialCapabilityConfigurationPlaneTracking = exports.OpenXRSpatialCapabilityConfigurationBaseHeader = exports.OpenXRSpatialComponentBounded2DList = exports.OpenXRSpatialComponentBounded3DList = exports.OpenXRSpatialComponentParentList = exports.OpenXRSpatialComponentMesh2DList = exports.OpenXRSpatialComponentMesh3DList = exports.OpenXRSpatialComponentPlaneAlignmentList = exports.OpenXRSpatialComponentPolygon2DList = exports.OpenXRSpatialComponentPlaneSemanticLabelList = exports.OpenXRSpatialComponentMarkerList = exports.OpenXRSpatialQueryResultData = exports.OpenXRSpatialComponentAnchorList = exports.OpenXRSpatialComponentPersistenceList = exports.OpenXRSpatialComponentData = exports.OpenXRSpatialAnchorCapability = exports.OpenXRSpatialPlaneTrackingCapability = void 0;
-exports.PhysicsServer3D = exports.PhysicsServer3DRenderingServerHandler = exports.PhysicsDirectBodyState3DExtension = exports.PhysicsDirectBodyState3D = exports.PhysicsDirectSpaceState3DExtension = exports.PhysicsDirectSpaceState3D = exports.PhysicsPointQueryParameters3D = exports.PhysicsShapeQueryParameters3D = exports.PhysicsTestMotionParameters3D = exports.PhysicsTestMotionResult3D = exports.XRVRS = exports.XRPose = exports.XRBodyTracker = exports.XRControllerTracker = exports.XRFaceTracker = exports.XRHandTracker = exports.XRInterfaceExtension = exports.XRServer = exports.GDScript = exports.Script = exports.TextServerAdvanced = exports.TextServerExtension = exports.TextServer = exports.ThemeDB = exports.MissingNode = exports.InstancePlaceholder = exports.PlaceholderMaterial = exports.GLTFSkeleton = exports.GLTFSkin = exports.GLTFSpecGloss = exports.GLTFTextureSampler = exports.AudioStreamPlaylist = exports.AudioStreamPlaybackPlaylist = exports.AudioStreamInteractive = exports.AudioStreamPlaybackInteractive = exports.AudioStreamSynchronized = exports.AudioStreamPlaybackSynchronized = exports.JSONRPC = exports.LightmapperRD = exports.MobileVRInterface = exports.AudioStreamMP3 = exports.MultiplayerSpawner = exports.MultiplayerSynchronizer = exports.OfflineMultiplayerPeer = exports.NoiseTexture3D = exports.NoiseTexture2D = exports.OggPacketSequencePlayback = exports.OpenXRInterface = exports.OpenXRAction = exports.OpenXRActionSet = void 0;
-exports.AudioEffectPhaser = exports.AudioEffectRecord = exports.AudioEffectSpectrumAnalyzer = exports.AudioEffectCapture = exports.AudioEffectLimiter = exports.AudioEffect = exports.ShaderIncludeDB = exports.RDTextureFormat = exports.RDTextureView = exports.RDAttachmentFormat = exports.RDFramebufferPass = exports.RDSamplerState = exports.RDVertexAttribute = exports.RDUniform = exports.RDPipelineRasterizationState = exports.RDPipelineMultisampleState = exports.RDPipelineDepthStencilState = exports.RDPipelineColorBlendStateAttachment = exports.RDPipelineColorBlendState = exports.RDShaderSource = exports.RDShaderSPIRV = exports.RenderDataExtension = exports.RenderDataRD = exports.RenderData = exports.RenderSceneDataExtension = exports.RenderSceneDataRD = exports.RenderSceneData = exports.RenderSceneBuffersConfiguration = exports.RenderSceneBuffersExtension = exports.RenderSceneBuffersRD = exports.RenderSceneBuffers = exports.FramebufferCacheRD = exports.UniformSetCacheRD = exports.CameraFeed = exports.MovieWriter = exports.NavigationPathQueryParameters2D = exports.NavigationPathQueryResult2D = exports.PhysicsServer2DExtension = exports.PhysicsServer2D = exports.PhysicsDirectBodyState2DExtension = exports.PhysicsDirectBodyState2D = exports.PhysicsDirectSpaceState2DExtension = exports.PhysicsDirectSpaceState2D = exports.PhysicsPointQueryParameters2D = exports.PhysicsShapeQueryParameters2D = exports.PhysicsTestMotionParameters2D = exports.PhysicsTestMotionResult2D = exports.NavigationPathQueryParameters3D = exports.NavigationPathQueryResult3D = exports.PhysicsServer3DExtension = void 0;
-exports.WebSocketMultiplayerPeer = exports.WebSocketPeer = exports.ZIPPacker = exports.ZIPReader = exports.Engine = exports.ClassDB = exports.Marshalls = exports.OpenXRExtensionWrapperExtension = exports.OpenXRFutureResult = exports.OpenXRFrameSynthesisExtension = exports.OpenXRFutureExtension = exports.OpenXRRenderModelExtension = exports.OpenXRAndroidThreadSettingsExtension = exports.TextServerManager = exports.TextServerDummy = exports.PhysicsServer3DManager = exports.PhysicsServer2DManager = exports.NavigationServer2DManager = exports.NavigationServer3DManager = exports.CameraServer = exports.RDPipelineSpecializationConstant = exports.AudioStreamMicrophone = exports.AudioSample = exports.AudioSamplePlayback = exports.AudioEffectInstance = exports.AudioBusLayout = exports.AudioStreamGenerator = exports.AudioStreamGeneratorPlayback = exports.AudioEffectAmplify = exports.AudioEffectReverb = exports.AudioEffectLowPassFilter = exports.AudioEffectHighPassFilter = exports.AudioEffectBandPassFilter = exports.AudioEffectNotchFilter = exports.AudioEffectBandLimitFilter = exports.AudioEffectLowShelfFilter = exports.AudioEffectHighShelfFilter = exports.AudioEffectFilter = exports.AudioEffectEQ6 = exports.AudioEffectEQ10 = exports.AudioEffectEQ21 = exports.AudioEffectEQ = exports.AudioEffectDistortion = exports.AudioEffectStereoEnhance = exports.AudioEffectPanner = exports.AudioEffectChorus = exports.AudioEffectDelay = exports.AudioEffectCompressor = exports.AudioEffectHardLimiter = exports.AudioEffectPitchShift = void 0;
-exports.ImporterMesh = exports.Input = exports.InputMap = exports.ItemList = exports.JavaScriptBridge = exports.Line2D = exports.NativeMenu = exports.NavigationMeshGenerator = exports.NavigationServer2D = exports.NavigationServer3D = exports.OS = exports.OpenXRAPIExtension = exports.OptionButton = exports.Performance = exports.PhysicalBone3D = exports.PhysicsRayQueryParameters2D = exports.PhysicsRayQueryParameters3D = exports.PopupMenu = exports.PortableCompressedTexture2D = exports.ProjectSettings = exports.RDShaderFile = exports.RegEx = exports.RenderingDevice = exports.RenderingServer = exports.ResourceLoader = exports.ResourceSaver = exports.RichTextLabel = exports.SceneMultiplayer = exports.SceneReplicationConfig = exports.SceneTree = exports.MainLoop = exports.Skeleton3D = exports.SpriteFrames = exports.SurfaceTool = exports.TextEdit = exports.TextLine = exports.TextParagraph = exports.TileMap = exports.TileMapLayer = exports.TileMapPattern = exports.TileSet = exports.TileSetAtlasSource = exports.TileSetScenesCollectionSource = exports.TranslationServer = exports.Tree = exports.TreeItem = exports.UPNP = exports.UPNPDevice = exports.VideoStreamPlayback = exports.WebRTCMultiplayerPeer = void 0;
-exports.JSON = exports.ConfigFile = exports.PCKPacker = exports.AStar3D = exports.AStar2D = exports.AStarGrid2D = exports.EncodedObjectAsID = exports.RandomNumberGenerator = exports.PackedDataContainer = exports.PackedDataContainerRef = exports.ImageFormatLoaderExtension = exports.ImageFormatLoader = exports.ResourceImporter = exports.GDExtension = exports.GodotInstance = exports.GDExtensionManager = exports.ResourceUID = exports.EngineProfiler = exports.AnimatedSprite2D = exports.AnimatedSprite3D = exports.Animation = exports.AnimationNodeBlendSpace1D = exports.AnimationNodeBlendSpace2D = exports.AnimationNodeBlendTree = exports.AnimationNodeStateMachine = exports.AnimationNodeStateMachinePlayback = exports.AnimationPlayer = exports.ArrayMesh = exports.AudioEffectSpectrumAnalyzerInstance = exports.AudioServer = exports.AudioStreamPlaybackPolyphonic = exports.AudioStreamRandomizer = exports.BitMap = exports.CodeEdit = exports.Curve = exports.Curve2D = exports.Curve3D = exports.DisplayServer = exports.ENetConnection = exports.ENetMultiplayerPeer = exports.EngineDebugger = exports.Expression = exports.FileDialog = exports.Geometry2D = exports.Geometry3D = exports.GraphNode = exports.GridMap = exports.HTTPRequest = exports.IP = exports.ImmediateMesh = void 0;
-exports.InputEventJoypadButton = exports.InputEventJoypadMotion = exports.InputEventScreenDrag = exports.InputEventScreenTouch = exports.InputEventAction = exports.InputEventMagnifyGesture = exports.InputEventPanGesture = exports.InputEventGesture = exports.InputEventWithModifiers = exports.InputEventFromWindow = exports.InputEventMIDI = exports.InputEvent = exports.StreamPeerExtension = exports.StreamPeerBuffer = exports.StreamPeerGZIP = exports.StreamPeerTCP = exports.TCPServer = exports.StreamPeerUDS = exports.StreamPeerSocket = exports.UDSServer = exports.SocketServer = exports.PacketPeerExtension = exports.PacketPeerStream = exports.PacketPeerUDP = exports.UDPServer = exports.WorkerThreadPool = exports.HTTPClient = exports.HashingContext = exports.AESContext = exports.X509Certificate = exports.CryptoKey = exports.TLSOptions = exports.HMACContext = exports.Crypto = exports.StreamPeerTLS = exports.StreamPeer = exports.PacketPeerDTLS = exports.DTLSServer = exports.TranslationDomain = exports.OptimizedTranslation = exports.Translation = exports.UndoRedo = exports.TriangleMesh = exports.FileAccess = exports.DirAccess = exports.Thread = exports.Mutex = exports.Semaphore = exports.Logger = exports.XMLParser = void 0;
-exports.WeakRef = exports.Time = exports.ResourceFormatLoader = exports.ResourceFormatSaver = exports.ScriptBacktrace = exports.ScriptExtension = exports.ScriptLanguageExtension = exports.ScriptLanguage = exports.MissingResource = exports.Image = exports.Shortcut = exports.InputEventKey = exports.InputEventShortcut = exports.InputEventMouseButton = exports.InputEventMouseMotion = exports.InputEventMouse = void 0;
+exports.RichTextEffect = exports.CharFXTransform = exports.SubViewportContainer = exports.HSplitContainer = exports.VSplitContainer = exports.SplitContainer = exports.GraphFrame = exports.GraphElement = exports.GraphEdit = exports.FoldableGroup = exports.FoldableContainer = exports.Container = exports.Control = exports.CanvasItem = exports.Tween = exports.PropertyTweener = exports.IntervalTweener = exports.CallbackTweener = exports.MethodTweener = exports.SubtweenTweener = exports.Tweener = exports.AnimationTree = exports.AnimationMixer = exports.Node = exports.AnimationRootNode = exports.AnimationNode = exports.Resource = exports.RefCounted = exports.GodotPackedColorArray = exports.GodotPackedVector4Array = exports.GodotPackedVector3Array = exports.GodotPackedVector2Array = exports.GodotPackedStringArray = exports.GodotPackedFloat64Array = exports.GodotPackedFloat32Array = exports.GodotPackedInt64Array = exports.GodotPackedInt32Array = exports.GodotPackedByteArray = exports.PackedColorArray = exports.PackedVector4Array = exports.PackedVector3Array = exports.PackedVector2Array = exports.PackedStringArray = exports.PackedFloat64Array = exports.PackedFloat32Array = exports.PackedInt64Array = exports.PackedInt32Array = exports.PackedByteArray = exports.GodotDictionary = exports.GodotArray = void 0;
+exports.ProgressBar = exports.HSlider = exports.VSlider = exports.Slider = exports.PopupPanel = exports.Popup = exports.CheckBox = exports.CheckButton = exports.LinkButton = exports.Panel = exports.TextureRect = exports.ColorRect = exports.NinePatchRect = exports.ReferenceRect = exports.AspectRatioContainer = exports.TabContainer = exports.TabBar = exports.HSeparator = exports.VSeparator = exports.Separator = exports.TextureButton = exports.HBoxContainer = exports.GridContainer = exports.CenterContainer = exports.ScrollContainer = exports.PanelContainer = exports.HFlowContainer = exports.VFlowContainer = exports.FlowContainer = exports.MarginContainer = exports.TextureProgressBar = exports.LineEdit = exports.VideoStreamPlayer = exports.VideoStream = exports.ConfirmationDialog = exports.AcceptDialog = exports.Window = exports.Viewport = exports.CodeHighlighter = exports.SyntaxHighlighter = exports.MenuBar = exports.MenuButton = exports.SpinBox = exports.Range = exports.ColorPicker = exports.VBoxContainer = exports.BoxContainer = exports.ColorPickerButton = exports.Button = exports.BaseButton = void 0;
+exports.Bone2D = exports.PointLight2D = exports.DirectionalLight2D = exports.Light2D = exports.LightOccluder2D = exports.OccluderPolygon2D = exports.BackBufferCopy = exports.CanvasModulate = exports.Camera2D = exports.AudioListener2D = exports.PinJoint2D = exports.GrooveJoint2D = exports.DampedSpringJoint2D = exports.Joint2D = exports.TouchScreenButton = exports.TileSetSource = exports.TileData = exports.Parallax2D = exports.RemoteTransform2D = exports.ParallaxBackground = exports.ParallaxLayer = exports.Node2D = exports.SkeletonModificationStack2D = exports.SkeletonModification2DLookAt = exports.SkeletonModification2DCCDIK = exports.SkeletonModification2DFABRIK = exports.SkeletonModification2D = exports.World3D = exports.World2D = exports.SubViewport = exports.ViewportTexture = exports.Texture2D = exports.Texture = exports.CompositorEffect = exports.MultiplayerPeerExtension = exports.MultiplayerPeer = exports.PacketPeer = exports.MultiplayerAPIExtension = exports.MultiplayerAPI = exports.Timer = exports.CanvasLayer = exports.ResourcePreloader = exports.Theme = exports.StatusIndicator = exports.ButtonGroup = exports.Label = exports.LabelSettings = exports.HScrollBar = exports.VScrollBar = exports.ScrollBar = void 0;
+exports.VisualShaderNodeRemap = exports.VisualShaderNodeRotationByAxis = exports.VisualShaderNodeVaryingSetter = exports.VisualShaderNodeVaryingGetter = exports.VisualShaderNodeVarying = exports.VisualShaderNodeReroute = exports.VisualShaderNodeSDFToScreenUV = exports.VisualShaderNodeScreenUVToSDF = exports.VisualShaderNodeTextureSDF = exports.VisualShaderNodeTextureSDFNormal = exports.VisualShaderNodeSDFRaymarch = exports.VisualShaderNodeParticleOutput = exports.VisualShaderNodeOutput = exports.VisualShaderNodeParticleSphereEmitter = exports.VisualShaderNodeParticleBoxEmitter = exports.VisualShaderNodeParticleRingEmitter = exports.VisualShaderNodeParticleMeshEmitter = exports.VisualShaderNodeParticleEmitter = exports.VisualShaderNodeParticleMultiplyByAxisAngle = exports.VisualShaderNodeParticleConeVelocity = exports.VisualShaderNodeParticleRandomness = exports.VisualShaderNodeParticleAccelerator = exports.VisualShaderNodeParticleEmit = exports.VisualShaderNode = exports.ShaderMaterial = exports.CanvasTexture = exports.CanvasItemMaterial = exports.Material = exports.CanvasGroup = exports.CPUParticles2D = exports.GPUParticles2D = exports.Sprite2D = exports.Marker2D = exports.MeshInstance2D = exports.MultiMeshInstance2D = exports.AnimatableBody2D = exports.StaticBody2D = exports.CharacterBody2D = exports.PhysicsBody2D = exports.KinematicCollision2D = exports.Area2D = exports.CollisionObject2D = exports.CollisionShape2D = exports.CollisionPolygon2D = exports.RayCast2D = exports.ShapeCast2D = exports.VisibleOnScreenEnabler2D = exports.VisibleOnScreenNotifier2D = exports.Polygon2D = exports.Skeleton2D = void 0;
+exports.VisualShaderNodeVectorRefract = exports.VisualShaderNodeMix = exports.VisualShaderNodeVectorCompose = exports.VisualShaderNodeTransformCompose = exports.VisualShaderNodeVectorDecompose = exports.VisualShaderNodeVectorBase = exports.VisualShaderNodeTransformDecompose = exports.VisualShaderNodeTexture = exports.VisualShaderNodeCurveTexture = exports.CurveTexture = exports.VisualShaderNodeCurveXYZTexture = exports.CurveXYZTexture = exports.VisualShaderNodeTexture2DArray = exports.VisualShaderNodeTexture3D = exports.VisualShaderNodeSample3D = exports.VisualShaderNodeCubemap = exports.VisualShaderNodeParameterRef = exports.VisualShaderNodeFloatParameter = exports.VisualShaderNodeIntParameter = exports.VisualShaderNodeUIntParameter = exports.VisualShaderNodeBooleanParameter = exports.VisualShaderNodeColorParameter = exports.VisualShaderNodeVec2Parameter = exports.VisualShaderNodeVec3Parameter = exports.VisualShaderNodeVec4Parameter = exports.VisualShaderNodeTransformParameter = exports.VisualShaderNodeTexture2DParameter = exports.VisualShaderNodeTextureParameterTriplanar = exports.VisualShaderNodeTexture2DArrayParameter = exports.VisualShaderNodeTexture3DParameter = exports.VisualShaderNodeCubemapParameter = exports.VisualShaderNodeTextureParameter = exports.VisualShaderNodeParameter = exports.VisualShaderNodeLinearSceneDepth = exports.VisualShaderNodeWorldPositionFromDepth = exports.VisualShaderNodeScreenNormalWorldSpace = exports.VisualShaderNodeIf = exports.VisualShaderNodeSwitch = exports.VisualShaderNodeFresnel = exports.VisualShaderNodeGlobalExpression = exports.VisualShaderNodeExpression = exports.VisualShaderNodeGroupBase = exports.VisualShaderNodeResizableBase = exports.VisualShaderNodeIs = exports.VisualShaderNodeCompare = exports.VisualShaderNodeMultiplyAdd = exports.VisualShaderNodeBillboard = exports.VisualShaderNodeDistanceFade = exports.VisualShaderNodeProximityFade = exports.VisualShaderNodeRandomRange = void 0;
+exports.Joint3D = exports.NavigationMeshSourceGeometryData3D = exports.NavigationRegion3D = exports.NavigationMesh = exports.NavigationAgent3D = exports.NavigationObstacle3D = exports.NavigationLink3D = exports.Node3D = exports.VisualShader = exports.Shader = exports.ShaderInclude = exports.VisualShaderNodeCustom = exports.VisualShaderNodeInput = exports.VisualShaderNodeComment = exports.VisualShaderNodeFrame = exports.VisualShaderNodeFloatConstant = exports.VisualShaderNodeIntConstant = exports.VisualShaderNodeUIntConstant = exports.VisualShaderNodeBooleanConstant = exports.VisualShaderNodeColorConstant = exports.VisualShaderNodeVec2Constant = exports.VisualShaderNodeVec3Constant = exports.VisualShaderNodeVec4Constant = exports.VisualShaderNodeTransformConstant = exports.VisualShaderNodeConstant = exports.VisualShaderNodeFloatOp = exports.VisualShaderNodeIntOp = exports.VisualShaderNodeUIntOp = exports.VisualShaderNodeVectorOp = exports.VisualShaderNodeColorOp = exports.VisualShaderNodeTransformOp = exports.VisualShaderNodeTransformVecMult = exports.VisualShaderNodeFloatFunc = exports.VisualShaderNodeIntFunc = exports.VisualShaderNodeUIntFunc = exports.VisualShaderNodeVectorFunc = exports.VisualShaderNodeColorFunc = exports.VisualShaderNodeTransformFunc = exports.VisualShaderNodeUVFunc = exports.VisualShaderNodeUVPolarCoord = exports.VisualShaderNodeDotProduct = exports.VisualShaderNodeVectorLen = exports.VisualShaderNodeDeterminant = exports.VisualShaderNodeDerivativeFunc = exports.VisualShaderNodeClamp = exports.VisualShaderNodeFaceForward = exports.VisualShaderNodeOuterProduct = exports.VisualShaderNodeSmoothStep = exports.VisualShaderNodeStep = exports.VisualShaderNodeVectorDistance = void 0;
+exports.BoneTwistDisperser3D = exports.XRCamera3D = exports.Camera3D = exports.XRController3D = exports.XRAnchor3D = exports.XRNode3D = exports.XROrigin3D = exports.XRBodyModifier3D = exports.XRHandModifier3D = exports.XRFaceModifier3D = exports.PhysicsMaterial = exports.AnimatableBody3D = exports.StaticBody3D = exports.KinematicCollision3D = exports.CharacterBody3D = exports.SpringArm3D = exports.PhysicalBoneSimulator3D = exports.SoftBody3D = exports.MeshInstance3D = exports.BoneAttachment3D = exports.LookAtModifier3D = exports.SkeletonIK3D = exports.SkeletonModifier3D = exports.VehicleBody3D = exports.RigidBody3D = exports.PhysicsBody3D = exports.VehicleWheel3D = exports.Area3D = exports.CollisionObject3D = exports.CollisionShape3D = exports.CollisionPolygon3D = exports.RayCast3D = exports.ShapeCast3D = exports.MultiMeshInstance3D = exports.GeometryInstance3D = exports.MultiMesh = exports.Path3D = exports.PathFollow3D = exports.VisibleOnScreenEnabler3D = exports.VisibleOnScreenNotifier3D = exports.WorldEnvironment = exports.FogVolume = exports.VisualInstance3D = exports.FogMaterial = exports.RemoteTransform3D = exports.PinJoint3D = exports.HingeJoint3D = exports.SliderJoint3D = exports.ConeTwistJoint3D = exports.Generic6DOFJoint3D = void 0;
+exports.SpotLight3D = exports.Light3D = exports.ReflectionProbe = exports.Decal = exports.VoxelGI = exports.VoxelGIData = exports.LightmapGI = exports.Sky = exports.LightmapGIData = exports.TextureLayered = exports.LightmapProbe = exports.Lightmapper = exports.GPUParticles3D = exports.GPUParticlesCollisionBox3D = exports.GPUParticlesCollisionSphere3D = exports.GPUParticlesCollisionSDF3D = exports.Texture3D = exports.GPUParticlesCollisionHeightField3D = exports.GPUParticlesCollision3D = exports.GPUParticlesAttractorBox3D = exports.GPUParticlesAttractorSphere3D = exports.GPUParticlesAttractorVectorField3D = exports.GPUParticlesAttractor3D = exports.CPUParticles3D = exports.Gradient = exports.Marker3D = exports.RootMotionView = exports.ModifierBoneTarget3D = exports.RetargetModifier3D = exports.SkeletonProfile = exports.JointLimitationCone3D = exports.JointLimitation3D = exports.SpringBoneSimulator3D = exports.SpringBoneCollisionSphere3D = exports.SpringBoneCollisionCapsule3D = exports.SpringBoneCollisionPlane3D = exports.SpringBoneCollision3D = exports.CopyTransformModifier3D = exports.ConvertTransformModifier3D = exports.AimModifier3D = exports.BoneConstraint3D = exports.TwoBoneIK3D = exports.SplineIK3D = exports.FABRIK3D = exports.CCDIK3D = exports.JacobianIK3D = exports.IterateIK3D = exports.ChainIK3D = exports.IKModifier3D = exports.LimitAngularVelocityModifier3D = void 0;
+exports.FBXState = exports.GLTFState = exports.GLTFDocumentExtensionConvertImporterMesh = exports.GLTFDocumentExtension = exports.GLTFNode = exports.GLTFTexture = exports.GLTFObjectModelProperty = exports.GLTFAccessor = exports.GLTFAnimation = exports.GLTFBufferView = exports.GLTFCamera = exports.GLTFLight = exports.GLTFMesh = exports.GLTFPhysicsBody = exports.GLTFPhysicsShape = exports.AnimationNodeExtension = exports.AnimationNodeStateMachineTransition = exports.AnimationNodeOutput = exports.AnimationNodeOneShot = exports.AnimationNodeAnimation = exports.AnimationNodeAdd2 = exports.AnimationNodeAdd3 = exports.AnimationNodeBlend2 = exports.AnimationNodeBlend3 = exports.AnimationNodeSub2 = exports.AnimationNodeTimeScale = exports.AnimationNodeTimeSeek = exports.AnimationNodeTransition = exports.AnimationNodeSync = exports.ShaderGlobalsOverride = exports.Node3DGizmo = exports.Skin = exports.SkinReference = exports.ImporterMeshInstance3D = exports.Environment = exports.Compositor = exports.AudioListener3D = exports.Mesh = exports.OccluderInstance3D = exports.ArrayOccluder3D = exports.QuadOccluder3D = exports.BoxOccluder3D = exports.SphereOccluder3D = exports.PolygonOccluder3D = exports.Occluder3D = exports.Sprite3D = exports.SpriteBase3D = exports.Label3D = exports.DirectionalLight3D = exports.OmniLight3D = void 0;
+exports.ColorPalette = exports.StyleBoxEmpty = exports.StyleBoxTexture = exports.StyleBoxFlat = exports.StyleBoxLine = exports.StyleBox = exports.SkeletonProfileHumanoid = exports.BoneMap = exports.AudioStreamPlayer = exports.AudioStreamWAV = exports.AudioStreamPolyphonic = exports.AudioStreamPlayer2D = exports.Path2D = exports.PathFollow2D = exports.WorldBoundaryShape2D = exports.SegmentShape2D = exports.SeparationRayShape2D = exports.CircleShape2D = exports.RectangleShape2D = exports.CapsuleShape2D = exports.ConvexPolygonShape2D = exports.ConcavePolygonShape2D = exports.Shape2D = exports.NavigationMeshSourceGeometryData2D = exports.NavigationPolygon = exports.NavigationRegion2D = exports.NavigationAgent2D = exports.NavigationObstacle2D = exports.NavigationLink2D = exports.PolygonPathFinder = exports.SceneState = exports.PackedScene = exports.SceneTreeTimer = exports.FastNoiseLite = exports.Noise = exports.CSGBox3D = exports.CSGCombiner3D = exports.CSGCylinder3D = exports.CSGMesh3D = exports.CSGPolygon3D = exports.CSGSphere3D = exports.CSGTorus3D = exports.CSGPrimitive3D = exports.CSGShape3D = exports.AudioStreamOggVorbis = exports.AudioStream = exports.OggPacketSequence = exports.ENetPacketPeer = exports.FBXDocument = exports.GLTFDocument = void 0;
+exports.MeshLibrary = exports.SeparationRayShape3D = exports.SphereShape3D = exports.BoxShape3D = exports.CapsuleShape3D = exports.CylinderShape3D = exports.HeightMapShape3D = exports.WorldBoundaryShape3D = exports.ConvexPolygonShape3D = exports.ConcavePolygonShape3D = exports.Shape3D = exports.CameraAttributesPhysical = exports.CameraAttributesPractical = exports.CameraAttributes = exports.CompressedTexture2D = exports.ImageTexture = exports.AtlasTexture = exports.MeshTexture = exports.GradientTexture2D = exports.CameraTexture = exports.ExternalTexture = exports.ImageTexture3D = exports.CompressedTexture3D = exports.Cubemap = exports.CubemapArray = exports.Texture2DArray = exports.ImageTextureLayered = exports.CompressedCubemap = exports.CompressedCubemapArray = exports.CompressedTexture2DArray = exports.CompressedTextureLayered = exports.PlaceholderTexture2D = exports.PlaceholderTexture3D = exports.PlaceholderTexture2DArray = exports.PlaceholderCubemap = exports.PlaceholderCubemapArray = exports.PlaceholderTextureLayered = exports.DPITexture = exports.AnimatedTexture = exports.Texture2DRD = exports.Texture2DArrayRD = exports.TextureCubemapRD = exports.TextureCubemapArrayRD = exports.TextureLayeredRD = exports.Texture3DRD = exports.AnimationLibrary = exports.FontFile = exports.FontVariation = exports.SystemFont = exports.Font = void 0;
+exports.OpenXRSpatialPlaneTrackingCapability = exports.OpenXRSpatialMarkerTrackingCapability = exports.OpenXRExtensionWrapper = exports.RegExMatch = exports.VideoStreamTheora = exports.AudioStreamPlaybackOggVorbis = exports.AudioStreamPlaybackResampled = exports.AudioStreamPlayback = exports.WebRTCPeerConnectionExtension = exports.WebRTCPeerConnection = exports.WebRTCDataChannelExtension = exports.WebRTCDataChannel = exports.WebXRInterface = exports.XRInterface = exports.JavaClassWrapper = exports.JNISingleton = exports.JavaClass = exports.JavaObject = exports.JavaScriptObject = exports.SkeletonModification2DTwoBoneIK = exports.SkeletonModification2DStackHolder = exports.PhysicalBone2D = exports.RigidBody2D = exports.SkeletonModification2DJiggle = exports.SkeletonModification2DPhysicalBones = exports.ParticleProcessMaterial = exports.GradientTexture1D = exports.MeshConvexDecompositionSettings = exports.PlaceholderMesh = exports.MeshDataTool = exports.AudioStreamPlayer3D = exports.BoxMesh = exports.CapsuleMesh = exports.CylinderMesh = exports.PrismMesh = exports.QuadMesh = exports.PlaneMesh = exports.SphereMesh = exports.TextMesh = exports.TorusMesh = exports.TubeTrailMesh = exports.RibbonTrailMesh = exports.PointMesh = exports.PrimitiveMesh = exports.StandardMaterial3D = exports.ORMMaterial3D = exports.BaseMaterial3D = exports.ProceduralSkyMaterial = exports.PanoramaSkyMaterial = exports.PhysicalSkyMaterial = void 0;
+exports.OpenXRActionSet = exports.OpenXRActionMap = exports.OpenXRInteractionProfile = exports.OpenXRInteractionProfileMetadata = exports.OpenXRIPBinding = exports.OpenXRAnalogThresholdModifier = exports.OpenXRActionBindingModifier = exports.OpenXRDpadBindingModifier = exports.OpenXRIPBindingModifier = exports.OpenXRBindingModifier = exports.OpenXRHapticVibration = exports.OpenXRHapticBase = exports.OpenXRCompositionLayerEquirect = exports.OpenXRCompositionLayerCylinder = exports.OpenXRCompositionLayerQuad = exports.OpenXRCompositionLayer = exports.OpenXRHand = exports.OpenXRVisibilityMask = exports.OpenXRRenderModel = exports.OpenXRRenderModelManager = exports.OpenXRSpatialEntityExtension = exports.OpenXRAnchorTracker = exports.OpenXRPlaneTracker = exports.OpenXRMarkerTracker = exports.OpenXRSpatialEntityTracker = exports.XRPositionalTracker = exports.XRTracker = exports.OpenXRSpatialCapabilityConfigurationAnchor = exports.OpenXRSpatialCapabilityConfigurationQrCode = exports.OpenXRSpatialCapabilityConfigurationMicroQrCode = exports.OpenXRSpatialCapabilityConfigurationAruco = exports.OpenXRSpatialCapabilityConfigurationAprilTag = exports.OpenXRSpatialContextPersistenceConfig = exports.OpenXRStructureBase = exports.OpenXRSpatialCapabilityConfigurationPlaneTracking = exports.OpenXRSpatialCapabilityConfigurationBaseHeader = exports.OpenXRSpatialComponentBounded2DList = exports.OpenXRSpatialComponentBounded3DList = exports.OpenXRSpatialComponentParentList = exports.OpenXRSpatialComponentMesh2DList = exports.OpenXRSpatialComponentMesh3DList = exports.OpenXRSpatialComponentPlaneAlignmentList = exports.OpenXRSpatialComponentPolygon2DList = exports.OpenXRSpatialComponentPlaneSemanticLabelList = exports.OpenXRSpatialComponentMarkerList = exports.OpenXRSpatialQueryResultData = exports.OpenXRSpatialComponentAnchorList = exports.OpenXRSpatialComponentPersistenceList = exports.OpenXRSpatialComponentData = exports.OpenXRSpatialAnchorCapability = void 0;
+exports.PhysicsServer3DExtension = exports.PhysicsServer3D = exports.PhysicsServer3DRenderingServerHandler = exports.PhysicsDirectBodyState3DExtension = exports.PhysicsDirectBodyState3D = exports.PhysicsDirectSpaceState3DExtension = exports.PhysicsDirectSpaceState3D = exports.PhysicsPointQueryParameters3D = exports.PhysicsShapeQueryParameters3D = exports.PhysicsTestMotionParameters3D = exports.PhysicsTestMotionResult3D = exports.XRVRS = exports.XRPose = exports.XRBodyTracker = exports.XRControllerTracker = exports.XRFaceTracker = exports.XRHandTracker = exports.XRInterfaceExtension = exports.XRServer = exports.GDScript = exports.Script = exports.TextServerAdvanced = exports.TextServerExtension = exports.TextServer = exports.ThemeDB = exports.MissingNode = exports.InstancePlaceholder = exports.PlaceholderMaterial = exports.GLTFSkeleton = exports.GLTFSkin = exports.GLTFSpecGloss = exports.GLTFTextureSampler = exports.AudioStreamPlaylist = exports.AudioStreamPlaybackPlaylist = exports.AudioStreamInteractive = exports.AudioStreamPlaybackInteractive = exports.AudioStreamSynchronized = exports.AudioStreamPlaybackSynchronized = exports.JSONRPC = exports.LightmapperRD = exports.MobileVRInterface = exports.AudioStreamMP3 = exports.MultiplayerSpawner = exports.MultiplayerSynchronizer = exports.OfflineMultiplayerPeer = exports.NoiseTexture3D = exports.NoiseTexture2D = exports.OggPacketSequencePlayback = exports.OpenXRInterface = exports.OpenXRAction = void 0;
+exports.AudioEffectPitchShift = exports.AudioEffectPhaser = exports.AudioEffectRecord = exports.AudioEffectSpectrumAnalyzer = exports.AudioEffectCapture = exports.AudioEffectLimiter = exports.AudioEffect = exports.ShaderIncludeDB = exports.RDTextureFormat = exports.RDTextureView = exports.RDAttachmentFormat = exports.RDFramebufferPass = exports.RDSamplerState = exports.RDVertexAttribute = exports.RDUniform = exports.RDPipelineRasterizationState = exports.RDPipelineMultisampleState = exports.RDPipelineDepthStencilState = exports.RDPipelineColorBlendStateAttachment = exports.RDPipelineColorBlendState = exports.RDShaderSource = exports.RDShaderSPIRV = exports.RenderDataExtension = exports.RenderDataRD = exports.RenderData = exports.RenderSceneDataExtension = exports.RenderSceneDataRD = exports.RenderSceneData = exports.RenderSceneBuffersConfiguration = exports.RenderSceneBuffersExtension = exports.RenderSceneBuffersRD = exports.RenderSceneBuffers = exports.FramebufferCacheRD = exports.UniformSetCacheRD = exports.CameraFeed = exports.MovieWriter = exports.NavigationPathQueryParameters2D = exports.NavigationPathQueryResult2D = exports.PhysicsServer2DExtension = exports.PhysicsServer2D = exports.PhysicsDirectBodyState2DExtension = exports.PhysicsDirectBodyState2D = exports.PhysicsDirectSpaceState2DExtension = exports.PhysicsDirectSpaceState2D = exports.PhysicsPointQueryParameters2D = exports.PhysicsShapeQueryParameters2D = exports.PhysicsTestMotionParameters2D = exports.PhysicsTestMotionResult2D = exports.NavigationPathQueryParameters3D = exports.NavigationPathQueryResult3D = void 0;
+exports.WebRTCMultiplayerPeer = exports.WebSocketMultiplayerPeer = exports.WebSocketPeer = exports.ZIPPacker = exports.ZIPReader = exports.Engine = exports.ClassDB = exports.Marshalls = exports.OpenXRExtensionWrapperExtension = exports.OpenXRFutureResult = exports.OpenXRFrameSynthesisExtension = exports.OpenXRFutureExtension = exports.OpenXRRenderModelExtension = exports.OpenXRAndroidThreadSettingsExtension = exports.TextServerManager = exports.TextServerDummy = exports.PhysicsServer3DManager = exports.PhysicsServer2DManager = exports.NavigationServer2DManager = exports.NavigationServer3DManager = exports.CameraServer = exports.RDPipelineSpecializationConstant = exports.AudioStreamMicrophone = exports.AudioSample = exports.AudioSamplePlayback = exports.AudioEffectInstance = exports.AudioBusLayout = exports.AudioStreamGenerator = exports.AudioStreamGeneratorPlayback = exports.AudioEffectAmplify = exports.AudioEffectReverb = exports.AudioEffectLowPassFilter = exports.AudioEffectHighPassFilter = exports.AudioEffectBandPassFilter = exports.AudioEffectNotchFilter = exports.AudioEffectBandLimitFilter = exports.AudioEffectLowShelfFilter = exports.AudioEffectHighShelfFilter = exports.AudioEffectFilter = exports.AudioEffectEQ6 = exports.AudioEffectEQ10 = exports.AudioEffectEQ21 = exports.AudioEffectEQ = exports.AudioEffectDistortion = exports.AudioEffectStereoEnhance = exports.AudioEffectPanner = exports.AudioEffectChorus = exports.AudioEffectDelay = exports.AudioEffectCompressor = exports.AudioEffectHardLimiter = void 0;
+exports.IP = exports.ImmediateMesh = exports.ImporterMesh = exports.Input = exports.InputMap = exports.ItemList = exports.JavaScriptBridge = exports.Line2D = exports.NativeMenu = exports.NavigationMeshGenerator = exports.NavigationServer2D = exports.NavigationServer3D = exports.OS = exports.OpenXRAPIExtension = exports.OptionButton = exports.PhysicalBone3D = exports.PhysicsRayQueryParameters2D = exports.PhysicsRayQueryParameters3D = exports.PopupMenu = exports.PortableCompressedTexture2D = exports.ProjectSettings = exports.RDShaderFile = exports.RegEx = exports.RenderingDevice = exports.RenderingServer = exports.ResourceLoader = exports.ResourceSaver = exports.RichTextLabel = exports.SceneMultiplayer = exports.SceneReplicationConfig = exports.SceneTree = exports.MainLoop = exports.Skeleton3D = exports.SpriteFrames = exports.SurfaceTool = exports.TextEdit = exports.TextLine = exports.TextParagraph = exports.TileMap = exports.TileMapLayer = exports.TileMapPattern = exports.TileSet = exports.TileSetAtlasSource = exports.TileSetScenesCollectionSource = exports.TranslationServer = exports.Tree = exports.TreeItem = exports.UPNP = exports.UPNPDevice = exports.VideoStreamPlayback = void 0;
+exports.Semaphore = exports.Logger = exports.XMLParser = exports.ConfigFile = exports.PCKPacker = exports.AStar3D = exports.AStar2D = exports.AStarGrid2D = exports.EncodedObjectAsID = exports.RandomNumberGenerator = exports.PackedDataContainer = exports.PackedDataContainerRef = exports.ImageFormatLoaderExtension = exports.ImageFormatLoader = exports.ResourceImporter = exports.GDExtension = exports.GodotInstance = exports.GDExtensionManager = exports.ResourceUID = exports.EngineProfiler = exports.AnimatedSprite2D = exports.AnimatedSprite3D = exports.Animation = exports.AnimationNodeBlendSpace1D = exports.AnimationNodeBlendSpace2D = exports.AnimationNodeBlendTree = exports.AnimationNodeStateMachine = exports.AnimationNodeStateMachinePlayback = exports.AnimationPlayer = exports.ArrayMesh = exports.AudioEffectSpectrumAnalyzerInstance = exports.AudioServer = exports.AudioStreamPlaybackPolyphonic = exports.AudioStreamRandomizer = exports.BitMap = exports.CodeEdit = exports.Curve = exports.Curve2D = exports.Curve3D = exports.DisplayServer = exports.ENetConnection = exports.ENetMultiplayerPeer = exports.EngineDebugger = exports.Expression = exports.FileDialog = exports.Geometry2D = exports.Geometry3D = exports.GraphNode = exports.GridMap = exports.HTTPRequest = void 0;
+exports.InputEventKey = exports.InputEventShortcut = exports.InputEventMouseButton = exports.InputEventMouseMotion = exports.InputEventMouse = exports.InputEventJoypadButton = exports.InputEventJoypadMotion = exports.InputEventScreenDrag = exports.InputEventScreenTouch = exports.InputEventAction = exports.InputEventMagnifyGesture = exports.InputEventPanGesture = exports.InputEventGesture = exports.InputEventWithModifiers = exports.InputEventFromWindow = exports.InputEventMIDI = exports.InputEvent = exports.StreamPeerExtension = exports.StreamPeerBuffer = exports.StreamPeerGZIP = exports.StreamPeerTCP = exports.TCPServer = exports.StreamPeerUDS = exports.StreamPeerSocket = exports.UDSServer = exports.SocketServer = exports.PacketPeerExtension = exports.PacketPeerStream = exports.PacketPeerUDP = exports.UDPServer = exports.WorkerThreadPool = exports.HTTPClient = exports.HashingContext = exports.AESContext = exports.X509Certificate = exports.TLSOptions = exports.HMACContext = exports.StreamPeerTLS = exports.StreamPeer = exports.PacketPeerDTLS = exports.DTLSServer = exports.TranslationDomain = exports.OptimizedTranslation = exports.Translation = exports.UndoRedo = exports.TriangleMesh = exports.FileAccess = exports.DirAccess = exports.Thread = exports.Mutex = void 0;
+exports.Time = exports.ResourceFormatLoader = exports.ResourceFormatSaver = exports.ScriptBacktrace = exports.ScriptExtension = exports.ScriptLanguageExtension = exports.ScriptLanguage = exports.MissingResource = exports.Image = exports.Shortcut = void 0;
 const godot_typed_api_js_1 = require("../godot-typed-api.js");
 const godot_typed_internal_js_1 = require("../godot-typed-internal.js");
 const godot_native_containers_js_1 = require("../godot-native-containers.js");
@@ -52,7 +52,7 @@ void godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS;
 void godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS;
 void godot_typed_ids_js_1.GODOT_TYPED_PROPERTY_IDS;
 void godot_typed_ids_js_1.GODOT_TYPED_SIGNAL_IDS;
-class Object extends godot_typed_api_js_1.TypedGodotObject {
+class __GodotObject extends godot_typed_api_js_1.TypedGodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -485,9 +485,8 @@ class Object extends godot_typed_api_js_1.TypedGodotObject {
         this.callDirectTypedMethod("cancelFree", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["Object.cancel_free"], []);
     }
 }
-exports.Object = Object;
-Object.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Object;
-class RefCounted extends Object {
+__GodotObject.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Object;
+class RefCounted extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -1226,7 +1225,7 @@ class AnimationRootNode extends AnimationNode {
 }
 exports.AnimationRootNode = AnimationRootNode;
 AnimationRootNode.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AnimationRootNode;
-class Node extends Object {
+class Node extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -7181,9 +7180,9 @@ class Control extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["makeCustomTooltip"] : undefined;
         if (typeof nativeMethod === "function") {
-            return this.wrapTypedObject(Object, nativeMethod.call(nativeObject, forText));
+            return this.wrapTypedObject(__GodotObject, nativeMethod.call(nativeObject, forText));
         }
-        return this.wrapTypedObject(Object, this.callDirectTypedMethod("makeCustomTooltip", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["Control._make_custom_tooltip"], [forText]));
+        return this.wrapTypedObject(__GodotObject, this.callDirectTypedMethod("makeCustomTooltip", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["Control._make_custom_tooltip"], [forText]));
     }
     accessibilityGetContextualInfo() {
         const nativeObject = this.getDirectNativeObject();
@@ -40367,7 +40366,7 @@ class Parallax2D extends Node2D {
 }
 exports.Parallax2D = Parallax2D;
 Parallax2D.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Parallax2D;
-class TileData extends Object {
+class TileData extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -47109,9 +47108,9 @@ class ShapeCast2D extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCollider"] : undefined;
         if (typeof nativeMethod === "function") {
-            return this.wrapTypedObject(Object, nativeMethod.call(nativeObject, index));
+            return this.wrapTypedObject(__GodotObject, nativeMethod.call(nativeObject, index));
         }
-        return this.wrapTypedObject(Object, this.callDirectTypedMethod("getCollider", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["ShapeCast2D.get_collider"], [index]));
+        return this.wrapTypedObject(__GodotObject, this.callDirectTypedMethod("getCollider", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["ShapeCast2D.get_collider"], [index]));
     }
     getColliderRid(index) {
         const nativeObject = this.getDirectNativeObject();
@@ -47582,9 +47581,9 @@ class RayCast2D extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCollider"] : undefined;
         if (typeof nativeMethod === "function") {
-            return this.wrapTypedObject(Object, nativeMethod.call(nativeObject));
+            return this.wrapTypedObject(__GodotObject, nativeMethod.call(nativeObject));
         }
-        return this.wrapTypedObject(Object, this.callDirectTypedMethod("getCollider", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["RayCast2D.get_collider"], []));
+        return this.wrapTypedObject(__GodotObject, this.callDirectTypedMethod("getCollider", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["RayCast2D.get_collider"], []));
     }
     getColliderRid() {
         const nativeObject = this.getDirectNativeObject();
@@ -48695,9 +48694,9 @@ class CollisionObject2D extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapeOwnerGetOwner"] : undefined;
         if (typeof nativeMethod === "function") {
-            return this.wrapTypedObject(Object, nativeMethod.call(nativeObject, ownerId));
+            return this.wrapTypedObject(__GodotObject, nativeMethod.call(nativeObject, ownerId));
         }
-        return this.wrapTypedObject(Object, this.callDirectTypedMethod("shapeOwnerGetOwner", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["CollisionObject2D.shape_owner_get_owner"], [ownerId]));
+        return this.wrapTypedObject(__GodotObject, this.callDirectTypedMethod("shapeOwnerGetOwner", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["CollisionObject2D.shape_owner_get_owner"], [ownerId]));
     }
     shapeOwnerSetDisabled(ownerId, disabled) {
         const nativeObject = this.getDirectNativeObject();
@@ -49704,17 +49703,17 @@ class KinematicCollision2D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getLocalShape"] : undefined;
         if (typeof nativeMethod === "function") {
-            return this.wrapTypedObject(Object, nativeMethod.call(nativeObject));
+            return this.wrapTypedObject(__GodotObject, nativeMethod.call(nativeObject));
         }
-        return this.wrapTypedObject(Object, this.callDirectTypedMethod("getLocalShape", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["KinematicCollision2D.get_local_shape"], []));
+        return this.wrapTypedObject(__GodotObject, this.callDirectTypedMethod("getLocalShape", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["KinematicCollision2D.get_local_shape"], []));
     }
     getCollider() {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCollider"] : undefined;
         if (typeof nativeMethod === "function") {
-            return this.wrapTypedObject(Object, nativeMethod.call(nativeObject));
+            return this.wrapTypedObject(__GodotObject, nativeMethod.call(nativeObject));
         }
-        return this.wrapTypedObject(Object, this.callDirectTypedMethod("getCollider", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["KinematicCollision2D.get_collider"], []));
+        return this.wrapTypedObject(__GodotObject, this.callDirectTypedMethod("getCollider", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["KinematicCollision2D.get_collider"], []));
     }
     getColliderId() {
         const nativeObject = this.getDirectNativeObject();
@@ -49736,9 +49735,9 @@ class KinematicCollision2D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getColliderShape"] : undefined;
         if (typeof nativeMethod === "function") {
-            return this.wrapTypedObject(Object, nativeMethod.call(nativeObject));
+            return this.wrapTypedObject(__GodotObject, nativeMethod.call(nativeObject));
         }
-        return this.wrapTypedObject(Object, this.callDirectTypedMethod("getColliderShape", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["KinematicCollision2D.get_collider_shape"], []));
+        return this.wrapTypedObject(__GodotObject, this.callDirectTypedMethod("getColliderShape", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["KinematicCollision2D.get_collider_shape"], []));
     }
     getColliderShapeIndex() {
         const nativeObject = this.getDirectNativeObject();
@@ -75693,9 +75692,9 @@ class ShapeCast3D extends Node3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCollider"] : undefined;
         if (typeof nativeMethod === "function") {
-            return this.wrapTypedObject(Object, nativeMethod.call(nativeObject, index));
+            return this.wrapTypedObject(__GodotObject, nativeMethod.call(nativeObject, index));
         }
-        return this.wrapTypedObject(Object, this.callDirectTypedMethod("getCollider", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["ShapeCast3D.get_collider"], [index]));
+        return this.wrapTypedObject(__GodotObject, this.callDirectTypedMethod("getCollider", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["ShapeCast3D.get_collider"], [index]));
     }
     getColliderRid(index) {
         const nativeObject = this.getDirectNativeObject();
@@ -76273,9 +76272,9 @@ class RayCast3D extends Node3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCollider"] : undefined;
         if (typeof nativeMethod === "function") {
-            return this.wrapTypedObject(Object, nativeMethod.call(nativeObject));
+            return this.wrapTypedObject(__GodotObject, nativeMethod.call(nativeObject));
         }
-        return this.wrapTypedObject(Object, this.callDirectTypedMethod("getCollider", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["RayCast3D.get_collider"], []));
+        return this.wrapTypedObject(__GodotObject, this.callDirectTypedMethod("getCollider", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["RayCast3D.get_collider"], []));
     }
     getColliderRid() {
         const nativeObject = this.getDirectNativeObject();
@@ -77480,9 +77479,9 @@ class CollisionObject3D extends Node3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapeOwnerGetOwner"] : undefined;
         if (typeof nativeMethod === "function") {
-            return this.wrapTypedObject(Object, nativeMethod.call(nativeObject, ownerId));
+            return this.wrapTypedObject(__GodotObject, nativeMethod.call(nativeObject, ownerId));
         }
-        return this.wrapTypedObject(Object, this.callDirectTypedMethod("shapeOwnerGetOwner", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["CollisionObject3D.shape_owner_get_owner"], [ownerId]));
+        return this.wrapTypedObject(__GodotObject, this.callDirectTypedMethod("shapeOwnerGetOwner", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["CollisionObject3D.shape_owner_get_owner"], [ownerId]));
     }
     shapeOwnerSetDisabled(ownerId, disabled) {
         const nativeObject = this.getDirectNativeObject();
@@ -85786,17 +85785,17 @@ class KinematicCollision3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getLocalShape"] : undefined;
         if (typeof nativeMethod === "function") {
-            return this.wrapTypedObject(Object, nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)));
+            return this.wrapTypedObject(__GodotObject, nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)));
         }
-        return this.wrapTypedObject(Object, this.callDirectTypedMethod("getLocalShape", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_local_shape"], [collisionIndex].slice(0, arguments.length)));
+        return this.wrapTypedObject(__GodotObject, this.callDirectTypedMethod("getLocalShape", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_local_shape"], [collisionIndex].slice(0, arguments.length)));
     }
     getCollider(collisionIndex) {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCollider"] : undefined;
         if (typeof nativeMethod === "function") {
-            return this.wrapTypedObject(Object, nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)));
+            return this.wrapTypedObject(__GodotObject, nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)));
         }
-        return this.wrapTypedObject(Object, this.callDirectTypedMethod("getCollider", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_collider"], [collisionIndex].slice(0, arguments.length)));
+        return this.wrapTypedObject(__GodotObject, this.callDirectTypedMethod("getCollider", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_collider"], [collisionIndex].slice(0, arguments.length)));
     }
     getColliderId(collisionIndex) {
         const nativeObject = this.getDirectNativeObject();
@@ -85818,9 +85817,9 @@ class KinematicCollision3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getColliderShape"] : undefined;
         if (typeof nativeMethod === "function") {
-            return this.wrapTypedObject(Object, nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)));
+            return this.wrapTypedObject(__GodotObject, nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)));
         }
-        return this.wrapTypedObject(Object, this.callDirectTypedMethod("getColliderShape", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_collider_shape"], [collisionIndex].slice(0, arguments.length)));
+        return this.wrapTypedObject(__GodotObject, this.callDirectTypedMethod("getColliderShape", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_collider_shape"], [collisionIndex].slice(0, arguments.length)));
     }
     getColliderShapeIndex(collisionIndex) {
         const nativeObject = this.getDirectNativeObject();
@@ -162698,7 +162697,7 @@ class JavaClass extends RefCounted {
 }
 exports.JavaClass = JavaClass;
 JavaClass.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.JavaClass;
-class JNISingleton extends Object {
+class JNISingleton extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -162724,7 +162723,7 @@ class JNISingleton extends Object {
 }
 exports.JNISingleton = JNISingleton;
 JNISingleton.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.JNISingleton;
-class JavaClassWrapper extends Object {
+class JavaClassWrapper extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -164506,7 +164505,7 @@ class RegExMatch extends RefCounted {
 }
 exports.RegExMatch = RegExMatch;
 RegExMatch.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RegExMatch;
-class OpenXRExtensionWrapper extends Object {
+class OpenXRExtensionWrapper extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -170247,7 +170246,7 @@ class OpenXRIPBinding extends Resource {
 }
 exports.OpenXRIPBinding = OpenXRIPBinding;
 OpenXRIPBinding.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRIPBinding;
-class OpenXRInteractionProfileMetadata extends Object {
+class OpenXRInteractionProfileMetadata extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -173944,7 +173943,7 @@ class LightmapperRD extends Lightmapper {
 }
 exports.LightmapperRD = LightmapperRD;
 LightmapperRD.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.LightmapperRD;
-class JSONRPC extends Object {
+class JSONRPC extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -178063,7 +178062,7 @@ class MissingNode extends Node {
 }
 exports.MissingNode = MissingNode;
 MissingNode.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.MissingNode;
-class ThemeDB extends Object {
+class ThemeDB extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -182518,7 +182517,7 @@ class GDScript extends Script {
 }
 exports.GDScript = GDScript;
 GDScript.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GDScript;
-class XRServer extends Object {
+class XRServer extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -183839,7 +183838,7 @@ class XRPose extends RefCounted {
 }
 exports.XRPose = XRPose;
 XRPose.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.XRPose;
-class XRVRS extends Object {
+class XRVRS extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -184105,9 +184104,9 @@ class PhysicsTestMotionResult3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCollider"] : undefined;
         if (typeof nativeMethod === "function") {
-            return this.wrapTypedObject(Object, nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)));
+            return this.wrapTypedObject(__GodotObject, nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)));
         }
-        return this.wrapTypedObject(Object, this.callDirectTypedMethod("getCollider", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collider"], [collisionIndex].slice(0, arguments.length)));
+        return this.wrapTypedObject(__GodotObject, this.callDirectTypedMethod("getCollider", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collider"], [collisionIndex].slice(0, arguments.length)));
     }
     getColliderShape(collisionIndex) {
         const nativeObject = this.getDirectNativeObject();
@@ -185220,7 +185219,7 @@ class PhysicsPointQueryParameters3D extends RefCounted {
 }
 exports.PhysicsPointQueryParameters3D = PhysicsPointQueryParameters3D;
 PhysicsPointQueryParameters3D.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsPointQueryParameters3D;
-class PhysicsDirectSpaceState3D extends Object {
+class PhysicsDirectSpaceState3D extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -185371,7 +185370,7 @@ class PhysicsDirectSpaceState3DExtension extends PhysicsDirectSpaceState3D {
 }
 exports.PhysicsDirectSpaceState3DExtension = PhysicsDirectSpaceState3DExtension;
 PhysicsDirectSpaceState3DExtension.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsDirectSpaceState3DExtension;
-class PhysicsDirectBodyState3D extends Object {
+class PhysicsDirectBodyState3D extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -186082,9 +186081,9 @@ class PhysicsDirectBodyState3D extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getContactColliderObject"] : undefined;
         if (typeof nativeMethod === "function") {
-            return this.wrapTypedObject(Object, nativeMethod.call(nativeObject, contactIdx));
+            return this.wrapTypedObject(__GodotObject, nativeMethod.call(nativeObject, contactIdx));
         }
-        return this.wrapTypedObject(Object, this.callDirectTypedMethod("getContactColliderObject", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["PhysicsDirectBodyState3D.get_contact_collider_object"], [contactIdx]));
+        return this.wrapTypedObject(__GodotObject, this.callDirectTypedMethod("getContactColliderObject", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["PhysicsDirectBodyState3D.get_contact_collider_object"], [contactIdx]));
     }
     getContactColliderShape(contactIdx) {
         const nativeObject = this.getDirectNativeObject();
@@ -186518,9 +186517,9 @@ class PhysicsDirectBodyState3DExtension extends PhysicsDirectBodyState3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getContactColliderObject2"] : undefined;
         if (typeof nativeMethod === "function") {
-            return this.wrapTypedObject(Object, nativeMethod.call(nativeObject, contactIdx));
+            return this.wrapTypedObject(__GodotObject, nativeMethod.call(nativeObject, contactIdx));
         }
-        return this.wrapTypedObject(Object, this.callDirectTypedMethod("getContactColliderObject2", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["PhysicsDirectBodyState3DExtension._get_contact_collider_object"], [contactIdx]));
+        return this.wrapTypedObject(__GodotObject, this.callDirectTypedMethod("getContactColliderObject2", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["PhysicsDirectBodyState3DExtension._get_contact_collider_object"], [contactIdx]));
     }
     getContactColliderShape2(contactIdx) {
         const nativeObject = this.getDirectNativeObject();
@@ -186566,7 +186565,7 @@ class PhysicsDirectBodyState3DExtension extends PhysicsDirectBodyState3D {
 }
 exports.PhysicsDirectBodyState3DExtension = PhysicsDirectBodyState3DExtension;
 PhysicsDirectBodyState3DExtension.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsDirectBodyState3DExtension;
-class PhysicsServer3DRenderingServerHandler extends Object {
+class PhysicsServer3DRenderingServerHandler extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -186638,7 +186637,7 @@ class PhysicsServer3DRenderingServerHandler extends Object {
 }
 exports.PhysicsServer3DRenderingServerHandler = PhysicsServer3DRenderingServerHandler;
 PhysicsServer3DRenderingServerHandler.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsServer3DRenderingServerHandler;
-class PhysicsServer3D extends Object {
+class PhysicsServer3D extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -189934,9 +189933,9 @@ class PhysicsTestMotionResult2D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCollider"] : undefined;
         if (typeof nativeMethod === "function") {
-            return this.wrapTypedObject(Object, nativeMethod.call(nativeObject));
+            return this.wrapTypedObject(__GodotObject, nativeMethod.call(nativeObject));
         }
-        return this.wrapTypedObject(Object, this.callDirectTypedMethod("getCollider", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult2D.get_collider"], []));
+        return this.wrapTypedObject(__GodotObject, this.callDirectTypedMethod("getCollider", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult2D.get_collider"], []));
     }
     getColliderShape() {
         const nativeObject = this.getDirectNativeObject();
@@ -191065,7 +191064,7 @@ class PhysicsPointQueryParameters2D extends RefCounted {
 }
 exports.PhysicsPointQueryParameters2D = PhysicsPointQueryParameters2D;
 PhysicsPointQueryParameters2D.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsPointQueryParameters2D;
-class PhysicsDirectSpaceState2D extends Object {
+class PhysicsDirectSpaceState2D extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -191208,7 +191207,7 @@ class PhysicsDirectSpaceState2DExtension extends PhysicsDirectSpaceState2D {
 }
 exports.PhysicsDirectSpaceState2DExtension = PhysicsDirectSpaceState2DExtension;
 PhysicsDirectSpaceState2DExtension.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsDirectSpaceState2DExtension;
-class PhysicsDirectBodyState2D extends Object {
+class PhysicsDirectBodyState2D extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -191867,9 +191866,9 @@ class PhysicsDirectBodyState2D extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getContactColliderObject"] : undefined;
         if (typeof nativeMethod === "function") {
-            return this.wrapTypedObject(Object, nativeMethod.call(nativeObject, contactIdx));
+            return this.wrapTypedObject(__GodotObject, nativeMethod.call(nativeObject, contactIdx));
         }
-        return this.wrapTypedObject(Object, this.callDirectTypedMethod("getContactColliderObject", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["PhysicsDirectBodyState2D.get_contact_collider_object"], [contactIdx]));
+        return this.wrapTypedObject(__GodotObject, this.callDirectTypedMethod("getContactColliderObject", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["PhysicsDirectBodyState2D.get_contact_collider_object"], [contactIdx]));
     }
     getContactColliderShape(contactIdx) {
         const nativeObject = this.getDirectNativeObject();
@@ -192287,9 +192286,9 @@ class PhysicsDirectBodyState2DExtension extends PhysicsDirectBodyState2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getContactColliderObject2"] : undefined;
         if (typeof nativeMethod === "function") {
-            return this.wrapTypedObject(Object, nativeMethod.call(nativeObject, contactIdx));
+            return this.wrapTypedObject(__GodotObject, nativeMethod.call(nativeObject, contactIdx));
         }
-        return this.wrapTypedObject(Object, this.callDirectTypedMethod("getContactColliderObject2", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["PhysicsDirectBodyState2DExtension._get_contact_collider_object"], [contactIdx]));
+        return this.wrapTypedObject(__GodotObject, this.callDirectTypedMethod("getContactColliderObject2", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["PhysicsDirectBodyState2DExtension._get_contact_collider_object"], [contactIdx]));
     }
     getContactColliderShape2(contactIdx) {
         const nativeObject = this.getDirectNativeObject();
@@ -192343,7 +192342,7 @@ class PhysicsDirectBodyState2DExtension extends PhysicsDirectBodyState2D {
 }
 exports.PhysicsDirectBodyState2DExtension = PhysicsDirectBodyState2DExtension;
 PhysicsDirectBodyState2DExtension.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsDirectBodyState2DExtension;
-class PhysicsServer2D extends Object {
+class PhysicsServer2D extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -194915,7 +194914,7 @@ class NavigationPathQueryParameters2D extends RefCounted {
 }
 exports.NavigationPathQueryParameters2D = NavigationPathQueryParameters2D;
 NavigationPathQueryParameters2D.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.NavigationPathQueryParameters2D;
-class MovieWriter extends Object {
+class MovieWriter extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -195256,7 +195255,7 @@ class CameraFeed extends RefCounted {
 }
 exports.CameraFeed = CameraFeed;
 CameraFeed.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CameraFeed;
-class UniformSetCacheRD extends Object {
+class UniformSetCacheRD extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -195277,7 +195276,7 @@ class UniformSetCacheRD extends Object {
 }
 exports.UniformSetCacheRD = UniformSetCacheRD;
 UniformSetCacheRD.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.UniformSetCacheRD;
-class FramebufferCacheRD extends Object {
+class FramebufferCacheRD extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -196114,7 +196113,7 @@ class RenderSceneBuffersConfiguration extends RefCounted {
 }
 exports.RenderSceneBuffersConfiguration = RenderSceneBuffersConfiguration;
 RenderSceneBuffersConfiguration.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RenderSceneBuffersConfiguration;
-class RenderSceneData extends Object {
+class RenderSceneData extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -196267,7 +196266,7 @@ class RenderSceneDataExtension extends RenderSceneData {
 }
 exports.RenderSceneDataExtension = RenderSceneDataExtension;
 RenderSceneDataExtension.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RenderSceneDataExtension;
-class RenderData extends Object {
+class RenderData extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -201934,7 +201933,7 @@ class RDTextureFormat extends RefCounted {
 }
 exports.RDTextureFormat = RDTextureFormat;
 RDTextureFormat.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RDTextureFormat;
-class ShaderIncludeDB extends Object {
+class ShaderIncludeDB extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -206232,7 +206231,7 @@ class RDPipelineSpecializationConstant extends RefCounted {
 }
 exports.RDPipelineSpecializationConstant = RDPipelineSpecializationConstant;
 RDPipelineSpecializationConstant.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RDPipelineSpecializationConstant;
-class CameraServer extends Object {
+class CameraServer extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -206328,7 +206327,7 @@ class CameraServer extends Object {
 }
 exports.CameraServer = CameraServer;
 CameraServer.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CameraServer;
-class NavigationServer3DManager extends Object {
+class NavigationServer3DManager extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -206355,7 +206354,7 @@ class NavigationServer3DManager extends Object {
 }
 exports.NavigationServer3DManager = NavigationServer3DManager;
 NavigationServer3DManager.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.NavigationServer3DManager;
-class NavigationServer2DManager extends Object {
+class NavigationServer2DManager extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -206382,7 +206381,7 @@ class NavigationServer2DManager extends Object {
 }
 exports.NavigationServer2DManager = NavigationServer2DManager;
 NavigationServer2DManager.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.NavigationServer2DManager;
-class PhysicsServer2DManager extends Object {
+class PhysicsServer2DManager extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -206409,7 +206408,7 @@ class PhysicsServer2DManager extends Object {
 }
 exports.PhysicsServer2DManager = PhysicsServer2DManager;
 PhysicsServer2DManager.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicsServer2DManager;
-class PhysicsServer3DManager extends Object {
+class PhysicsServer3DManager extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -206454,7 +206453,7 @@ class TextServerDummy extends TextServerExtension {
 }
 exports.TextServerDummy = TextServerDummy;
 TextServerDummy.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TextServerDummy;
-class TextServerManager extends Object {
+class TextServerManager extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -206955,7 +206954,7 @@ class OpenXRExtensionWrapperExtension extends OpenXRExtensionWrapper {
 }
 exports.OpenXRExtensionWrapperExtension = OpenXRExtensionWrapperExtension;
 OpenXRExtensionWrapperExtension.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRExtensionWrapperExtension;
-class Marshalls extends Object {
+class Marshalls extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -206994,7 +206993,7 @@ class Marshalls extends Object {
 }
 exports.Marshalls = Marshalls;
 Marshalls.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Marshalls;
-class ClassDB extends Object {
+class ClassDB extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -207105,7 +207104,7 @@ class ClassDB extends Object {
 }
 exports.ClassDB = ClassDB;
 ClassDB.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ClassDB;
-class Engine extends Object {
+class Engine extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -207409,7 +207408,7 @@ class Engine extends Object {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callSingletonTypedMethod(godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Engine, godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["Engine.has_singleton"], [name]);
     }
     static getSingleton(name) {
-        return (0, godot_typed_api_js_1.wrapTypedGodotObject)(Object, (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callSingletonTypedMethod(godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Engine, godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["Engine.get_singleton"], [name]));
+        return (0, godot_typed_api_js_1.wrapTypedGodotObject)(__GodotObject, (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callSingletonTypedMethod(godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Engine, godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["Engine.get_singleton"], [name]));
     }
     static registerSingleton(name, instance) {
         (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callSingletonTypedMethod(godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Engine, godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["Engine.register_singleton"], [name, instance]);
@@ -209199,7 +209198,7 @@ class UPNP extends RefCounted {
 }
 exports.UPNP = UPNP;
 UPNP.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.UPNP;
-class TreeItem extends Object {
+class TreeItem extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -211558,7 +211557,7 @@ class Tree extends Control {
 }
 exports.Tree = Tree;
 Tree.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Tree;
-class TranslationServer extends Object {
+class TranslationServer extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -221319,7 +221318,7 @@ class Skeleton3D extends Node3D {
 }
 exports.Skeleton3D = Skeleton3D;
 Skeleton3D.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Skeleton3D;
-class MainLoop extends Object {
+class MainLoop extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -224894,7 +224893,7 @@ class RichTextLabel extends Control {
 }
 exports.RichTextLabel = RichTextLabel;
 RichTextLabel.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RichTextLabel;
-class ResourceSaver extends Object {
+class ResourceSaver extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -224933,7 +224932,7 @@ class ResourceSaver extends Object {
 }
 exports.ResourceSaver = ResourceSaver;
 ResourceSaver.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ResourceSaver;
-class ResourceLoader extends Object {
+class ResourceLoader extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -224996,7 +224995,7 @@ class ResourceLoader extends Object {
 }
 exports.ResourceLoader = ResourceLoader;
 ResourceLoader.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ResourceLoader;
-class RenderingServer extends Object {
+class RenderingServer extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -226643,7 +226642,7 @@ class RenderingServer extends Object {
 }
 exports.RenderingServer = RenderingServer;
 RenderingServer.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RenderingServer;
-class RenderingDevice extends Object {
+class RenderingDevice extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -227819,7 +227818,7 @@ class RDShaderFile extends Resource {
 }
 exports.RDShaderFile = RDShaderFile;
 RDShaderFile.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.RDShaderFile;
-class ProjectSettings extends Object {
+class ProjectSettings extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -230786,7 +230785,7 @@ class PhysicalBone3D extends PhysicsBody3D {
 }
 exports.PhysicalBone3D = PhysicalBone3D;
 PhysicalBone3D.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.PhysicalBone3D;
-class Performance extends Object {
+class __GodotPerformance extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -230829,8 +230828,7 @@ class Performance extends Object {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callSingletonTypedMethod(godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Performance, godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["Performance.get_custom_monitor_types"], []);
     }
 }
-exports.Performance = Performance;
-Performance.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Performance;
+__GodotPerformance.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Performance;
 class OptionButton extends Button {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
@@ -231702,7 +231700,7 @@ class OpenXRAPIExtension extends RefCounted {
 }
 exports.OpenXRAPIExtension = OpenXRAPIExtension;
 OpenXRAPIExtension.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OpenXRAPIExtension;
-class OS extends Object {
+class OS extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -232062,7 +232060,7 @@ class OS extends Object {
 }
 exports.OS = OS;
 OS.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.OS;
-class NavigationServer3D extends Object {
+class NavigationServer3D extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -232569,7 +232567,7 @@ class NavigationServer3D extends Object {
 }
 exports.NavigationServer3D = NavigationServer3D;
 NavigationServer3D.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.NavigationServer3D;
-class NavigationServer2D extends Object {
+class NavigationServer2D extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -233025,7 +233023,7 @@ class NavigationServer2D extends Object {
 }
 exports.NavigationServer2D = NavigationServer2D;
 NavigationServer2D.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.NavigationServer2D;
-class NavigationMeshGenerator extends Object {
+class NavigationMeshGenerator extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -233058,7 +233056,7 @@ class NavigationMeshGenerator extends Object {
 }
 exports.NavigationMeshGenerator = NavigationMeshGenerator;
 NavigationMeshGenerator.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.NavigationMeshGenerator;
-class NativeMenu extends Object {
+class NativeMenu extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -234010,7 +234008,7 @@ class Line2D extends Node2D {
 }
 exports.Line2D = Line2D;
 Line2D.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Line2D;
-class JavaScriptBridge extends Object {
+class JavaScriptBridge extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -235381,7 +235379,7 @@ class ItemList extends Control {
 }
 exports.ItemList = ItemList;
 ItemList.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ItemList;
-class InputMap extends Object {
+class InputMap extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -235444,7 +235442,7 @@ class InputMap extends Object {
 }
 exports.InputMap = InputMap;
 InputMap.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.InputMap;
-class Input extends Object {
+class Input extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -236090,7 +236088,7 @@ class ImmediateMesh extends Mesh {
 }
 exports.ImmediateMesh = ImmediateMesh;
 ImmediateMesh.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ImmediateMesh;
-class IP extends Object {
+class IP extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -237856,7 +237854,7 @@ class GraphNode extends GraphElement {
 }
 exports.GraphNode = GraphNode;
 GraphNode.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GraphNode;
-class Geometry3D extends Object {
+class Geometry3D extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -237922,7 +237920,7 @@ class Geometry3D extends Object {
 }
 exports.Geometry3D = Geometry3D;
 Geometry3D.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Geometry3D;
-class Geometry2D extends Object {
+class Geometry2D extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -239164,7 +239162,7 @@ class Expression extends RefCounted {
 }
 exports.Expression = Expression;
 Expression.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Expression;
-class EngineDebugger extends Object {
+class EngineDebugger extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -239511,7 +239509,7 @@ class ENetConnection extends RefCounted {
 }
 exports.ENetConnection = ENetConnection;
 ENetConnection.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ENetConnection;
-class DisplayServer extends Object {
+class DisplayServer extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -243737,7 +243735,7 @@ class AudioStreamPlaybackPolyphonic extends AudioStreamPlayback {
 }
 exports.AudioStreamPlaybackPolyphonic = AudioStreamPlaybackPolyphonic;
 AudioStreamPlaybackPolyphonic.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.AudioStreamPlaybackPolyphonic;
-class AudioServer extends Object {
+class AudioServer extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -248648,7 +248646,7 @@ class EngineProfiler extends RefCounted {
 }
 exports.EngineProfiler = EngineProfiler;
 EngineProfiler.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.EngineProfiler;
-class ResourceUID extends Object {
+class ResourceUID extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -248705,7 +248703,7 @@ class ResourceUID extends Object {
 }
 exports.ResourceUID = ResourceUID;
 ResourceUID.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ResourceUID;
-class GDExtensionManager extends Object {
+class GDExtensionManager extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -248771,7 +248769,7 @@ class GDExtensionManager extends Object {
 }
 exports.GDExtensionManager = GDExtensionManager;
 GDExtensionManager.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.GDExtensionManager;
-class GodotInstance extends Object {
+class GodotInstance extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -250640,7 +250638,7 @@ class ConfigFile extends RefCounted {
 }
 exports.ConfigFile = ConfigFile;
 ConfigFile.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ConfigFile;
-class JSON extends Resource {
+class __GodotJSON extends Resource {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -250747,8 +250745,7 @@ class JSON extends Resource {
         return (0, godot_runtime_context_js_1.getGodotRuntimeBridge)().callStaticTypedMethod(godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.JSON, godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["JSON.to_native"], [json, allowObjects].slice(0, arguments.length));
     }
 }
-exports.JSON = JSON;
-JSON.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.JSON;
+__GodotJSON.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.JSON;
 class XMLParser extends RefCounted {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
@@ -251961,7 +251958,7 @@ class TriangleMesh extends RefCounted {
 }
 exports.TriangleMesh = TriangleMesh;
 TriangleMesh.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TriangleMesh;
-class UndoRedo extends Object {
+class UndoRedo extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -253564,7 +253561,7 @@ class StreamPeerTLS extends StreamPeer {
 }
 exports.StreamPeerTLS = StreamPeerTLS;
 StreamPeerTLS.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.StreamPeerTLS;
-class Crypto extends RefCounted {
+class __GodotCrypto extends RefCounted {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -253591,9 +253588,9 @@ class Crypto extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["generateRsa"] : undefined;
         if (typeof nativeMethod === "function") {
-            return this.wrapTypedObject(CryptoKey, nativeMethod.call(nativeObject, size));
+            return this.wrapTypedObject(__GodotCryptoKey, nativeMethod.call(nativeObject, size));
         }
-        return this.wrapTypedObject(CryptoKey, this.callDirectTypedMethod("generateRsa", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["Crypto.generate_rsa"], [size]));
+        return this.wrapTypedObject(__GodotCryptoKey, this.callDirectTypedMethod("generateRsa", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["Crypto.generate_rsa"], [size]));
     }
     generateSelfSignedCertificate(key, issuerName, notBefore, notAfter) {
         const nativeObject = this.getDirectNativeObject();
@@ -253652,8 +253649,7 @@ class Crypto extends RefCounted {
         return this.callDirectTypedMethod("constantTimeCompare", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["Crypto.constant_time_compare"], [trusted, received]);
     }
 }
-exports.Crypto = Crypto;
-Crypto.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Crypto;
+__GodotCrypto.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Crypto;
 class HMACContext extends RefCounted {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
@@ -253759,9 +253755,9 @@ class TLSOptions extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getPrivateKey"] : undefined;
         if (typeof nativeMethod === "function") {
-            return this.wrapTypedObject(CryptoKey, nativeMethod.call(nativeObject));
+            return this.wrapTypedObject(__GodotCryptoKey, nativeMethod.call(nativeObject));
         }
-        return this.wrapTypedObject(CryptoKey, this.callDirectTypedMethod("getPrivateKey", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["TLSOptions.get_private_key"], []));
+        return this.wrapTypedObject(__GodotCryptoKey, this.callDirectTypedMethod("getPrivateKey", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["TLSOptions.get_private_key"], []));
     }
     getOwnCertificate() {
         const nativeObject = this.getDirectNativeObject();
@@ -253774,7 +253770,7 @@ class TLSOptions extends RefCounted {
 }
 exports.TLSOptions = TLSOptions;
 TLSOptions.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.TLSOptions;
-class CryptoKey extends Resource {
+class __GodotCryptoKey extends Resource {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -253830,8 +253826,7 @@ class CryptoKey extends Resource {
         return this.callDirectTypedMethod("loadFromString", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["CryptoKey.load_from_string"], [stringKey, publicOnly].slice(0, arguments.length));
     }
 }
-exports.CryptoKey = CryptoKey;
-CryptoKey.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CryptoKey;
+__GodotCryptoKey.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.CryptoKey;
 class X509Certificate extends Resource {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
@@ -254265,7 +254260,7 @@ class HTTPClient extends RefCounted {
 }
 exports.HTTPClient = HTTPClient;
 HTTPClient.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.HTTPClient;
-class WorkerThreadPool extends Object {
+class WorkerThreadPool extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -259583,7 +259578,7 @@ class MissingResource extends Resource {
 }
 exports.MissingResource = MissingResource;
 MissingResource.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.MissingResource;
-class ScriptLanguage extends Object {
+class ScriptLanguage extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -259745,9 +259740,9 @@ class ScriptLanguageExtension extends ScriptLanguage {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createScript"] : undefined;
         if (typeof nativeMethod === "function") {
-            return this.wrapTypedObject(Object, nativeMethod.call(nativeObject));
+            return this.wrapTypedObject(__GodotObject, nativeMethod.call(nativeObject));
         }
-        return this.wrapTypedObject(Object, this.callDirectTypedMethod("createScript", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["ScriptLanguageExtension._create_script"], []));
+        return this.wrapTypedObject(__GodotObject, this.callDirectTypedMethod("createScript", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["ScriptLanguageExtension._create_script"], []));
     }
     hasNamedClasses() {
         const nativeObject = this.getDirectNativeObject();
@@ -260742,7 +260737,7 @@ class ResourceFormatLoader extends RefCounted {
 }
 exports.ResourceFormatLoader = ResourceFormatLoader;
 ResourceFormatLoader.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.ResourceFormatLoader;
-class Time extends Object {
+class Time extends __GodotObject {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -260826,7 +260821,7 @@ class Time extends Object {
 }
 exports.Time = Time;
 Time.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.Time;
-class WeakRef extends RefCounted {
+class __GodotWeakRef extends RefCounted {
     constructor() {
         const bridge = (0, godot_runtime_context_js_1.getGodotRuntimeBridge)();
         const materialization = (0, godot_typed_internal_js_1.peekTypedObjectMaterialization)(new.target);
@@ -260850,5 +260845,17 @@ class WeakRef extends RefCounted {
         return this.callDirectTypedMethod("getRef", godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["WeakRef.get_ref"], []);
     }
 }
-exports.WeakRef = WeakRef;
-WeakRef.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.WeakRef;
+__GodotWeakRef.typedClassId = godot_typed_ids_js_1.GODOT_TYPED_CLASS_IDS.WeakRef;
+
+globalThis.Object.defineProperty(__GodotObject, "name", { value: "Object", configurable: true });
+exports.Object = __GodotObject;
+globalThis.Object.defineProperty(__GodotPerformance, "name", { value: "Performance", configurable: true });
+exports.Performance = __GodotPerformance;
+globalThis.Object.defineProperty(__GodotJSON, "name", { value: "JSON", configurable: true });
+exports.JSON = __GodotJSON;
+globalThis.Object.defineProperty(__GodotCrypto, "name", { value: "Crypto", configurable: true });
+exports.Crypto = __GodotCrypto;
+globalThis.Object.defineProperty(__GodotCryptoKey, "name", { value: "CryptoKey", configurable: true });
+exports.CryptoKey = __GodotCryptoKey;
+globalThis.Object.defineProperty(__GodotWeakRef, "name", { value: "WeakRef", configurable: true });
+exports.WeakRef = __GodotWeakRef;

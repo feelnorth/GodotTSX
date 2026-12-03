@@ -7,6 +7,8 @@
 #include "jsbradge_typed_return.h"
 #include "jsbradge_native_method_kernel.h"
 #include "jsbradge_engine_typed_host_client.h"
+#include "jsbradge_public_gdextension.h"
+#include "jsbradge_fast_singleton_ptrcall.h"
 
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/node3d.hpp>
@@ -2243,10 +2245,113 @@ bool dispatch_methodbind_variant_call(
   return true;
 }
 
+std::atomic<uint64_t> g_singleton_fast_cache_epoch{1};
+
+struct FastSingletonMethodCacheSlot {
+  const JsBradgeTypedBindingRegistry *registry = nullptr;
+  uint64_t epoch = 0;
+  uint32_t class_id = 0;
+  uint32_t method_id = 0;
+  uint64_t packed_sig = UINT64_MAX;
+  JsBradgeTypedMethodThunk thunk = nullptr;
+};
+
+inline size_t fast_singleton_cache_index(uint32_t class_id, uint32_t method_id) noexcept {
+  uint64_t h = (uint64_t(class_id) * UINT64_C(0x9e3779b97f4a7c15)) ^ uint64_t(method_id);
+  return size_t((h ^ (h >> 17)) & 63u);
+}
+
+thread_local FastSingletonMethodCacheSlot g_tl_singleton_cache[64];
+
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+std::mutex g_fast_singleton_ptrcall_mutex;
+HashMap<uint64_t, JsBradgeMethodBindPtrcallBinding> g_fast_singleton_ptrcall_bindings;
+HashMap<uint64_t, JsBradgeMethodBindPtrcallBinding> g_fast_string_property_bindings;
+HashMap<uint64_t, bool> g_static_typed_methods;
+
+inline uint64_t fast_singleton_member_key(uint32_t class_id, uint32_t method_id) noexcept {
+  return (uint64_t(class_id) << 32) | uint64_t(method_id);
+}
+
+inline size_t fast_singleton_ptrcall_cache_index(uint32_t class_id, uint32_t method_id) noexcept {
+  uint64_t h = (uint64_t(class_id) * UINT64_C(0x9e3779b97f4a7c15)) ^ uint64_t(method_id);
+  return size_t((h ^ (h >> 17)) & 127u);
+}
+
+thread_local JsBradgeFastSingletonPlan g_tl_fast_singleton_ptrcall_cache[128];
+thread_local JsBradgeFastStringPropertyPlan g_tl_fast_string_property_cache[128];
+
+JsBradgeFastSingletonSig classify_fast_singleton_signature(
+    const PtrcallMethodSignature &sig,
+    uint32_t class_id,
+    uint32_t method_id,
+    uint32_t return_class_id,
+    const JsBradgeTypedBindingRegistry *registry,
+    uint8_t &out_min_args,
+    uint8_t &out_max_args) {
+  out_min_args = uint8_t(sig.argument_count);
+  out_max_args = uint8_t(sig.argument_count);
+  const auto is_int_like = [](const String &t) -> bool {
+    return t == "int" || is_ptrcall_enum_type(t) || t.begins_with("bitfield::");
+  };
+  const String &ret = sig.return_type;
+  const bool is_ref_obj_return =
+      return_class_id != 0 &&
+      registry != nullptr &&
+      is_ptrcall_object_type(ret, return_class_id) &&
+      registry->is_typed_class_compatible(return_class_id, JSB_CLASS_REFCOUNTED);
+  if (sig.argument_count == 0) {
+    if (ret == "void" || ret == "Nil") return JsBradgeFastSingletonSig::VOID_0;
+    if (ret == "bool") return JsBradgeFastSingletonSig::BOOL_0;
+    if (is_int_like(ret)) return JsBradgeFastSingletonSig::INT_0;
+    if (ret == "float") return JsBradgeFastSingletonSig::FLOAT_0;
+    if (ret == "String") return JsBradgeFastSingletonSig::STRING_0;
+    return JsBradgeFastSingletonSig::UNSUPPORTED;
+  }
+  if (sig.argument_count == 1) {
+    const String &a0 = sig.argument_types[0];
+    if (is_ref_obj_return && a0 == "String") {
+      return JsBradgeFastSingletonSig::REF_OBJ_STR1;
+    }
+    if (ret == "bool") {
+      if (is_int_like(a0)) return JsBradgeFastSingletonSig::BOOL_INT1;
+      if (a0 == "String") return JsBradgeFastSingletonSig::BOOL_STRING1;
+      if (a0 == "StringName") return JsBradgeFastSingletonSig::BOOL_STRINGNAME1;
+      return JsBradgeFastSingletonSig::UNSUPPORTED;
+    }
+    if (ret == "void" || ret == "Nil") {
+      if (a0 == "bool") return JsBradgeFastSingletonSig::VOID_BOOL1;
+      if (is_int_like(a0)) return JsBradgeFastSingletonSig::VOID_INT1;
+      if (a0 == "float") return JsBradgeFastSingletonSig::VOID_FLOAT1;
+      return JsBradgeFastSingletonSig::UNSUPPORTED;
+    }
+    if (is_int_like(ret) && is_int_like(a0)) return JsBradgeFastSingletonSig::INT_INT1;
+    if (ret == "float" && is_int_like(a0)) return JsBradgeFastSingletonSig::FLOAT_INT1;
+    return JsBradgeFastSingletonSig::UNSUPPORTED;
+  }
+  if (sig.argument_count == 2) {
+    const String &a0 = sig.argument_types[0];
+    const String &a1 = sig.argument_types[1];
+    if (ret == "bool" && is_int_like(a0) && is_int_like(a1)) {
+      return JsBradgeFastSingletonSig::BOOL_INT2;
+    }
+    if (is_int_like(ret) && is_int_like(a0) && is_int_like(a1)) {
+      return JsBradgeFastSingletonSig::INT_INT2;
+    }
+    if (ret == "float" && a0 == "StringName" && a1 == "StringName") {
+      return JsBradgeFastSingletonSig::FLOAT_STRINGNAME2;
+    }
+  }
+  return JsBradgeFastSingletonSig::UNSUPPORTED;
+}
+#endif
+
 } // namespace
 
 JsBradgeTypedBindingRegistry::JsBradgeTypedBindingRegistry()
-    : handle_store(this), native_variant_arena(this) {}
+    : handle_store(this), native_variant_arena(this) {
+  g_singleton_fast_cache_epoch.fetch_add(1, std::memory_order_release);
+}
 
 void JsBradgeTypedBindingRegistry::register_constructor(uint32_t class_id, JsBradgeTypedConstructorThunk thunk) {
   if (thunk == nullptr) {
@@ -2283,6 +2388,13 @@ void JsBradgeTypedBindingRegistry::register_typed_method(
     method_disposal_modes_by_id.insert(method_id, disposal_mode);
   }
   method_packed_array_signatures.insert(key(class_id, method_id), packed_array_signature);
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+  if (is_static) {
+    std::lock_guard<std::mutex> lock(g_fast_singleton_ptrcall_mutex);
+    g_static_typed_methods.insert(fast_singleton_member_key(class_id, method_id), true);
+  }
+#endif
+  g_singleton_fast_cache_epoch.fetch_add(1, std::memory_order_release);
 }
 
 void JsBradgeTypedBindingRegistry::register_native_method(
@@ -2319,6 +2431,7 @@ void JsBradgeTypedBindingRegistry::register_native_method(
   entry.native_slot = true;
   methods.insert(method_key, entry);
   method_packed_array_signatures.insert(method_key, uint64_t(0));
+  g_singleton_fast_cache_epoch.fetch_add(1, std::memory_order_release);
 }
 
 const JsBradgeBoundNativeMethodPlan *JsBradgeTypedBindingRegistry::resolve_native_method_plan(
@@ -2390,7 +2503,18 @@ void JsBradgeTypedBindingRegistry::register_typed_signal(
   if (declaring_class_id == 0) declaring_class_id = class_id;
   if (!is_typed_class_compatible(class_id, declaring_class_id)) return;
 
-  signals.insert(key(class_id, signal_id), {thunk, declaring_class_id});
+  signals.insert(
+      key(class_id, signal_id),
+      {thunk, default_signal_frame_thunk, declaring_class_id});
+}
+
+void JsBradgeTypedBindingRegistry::register_typed_signal_frame_thunk(
+    JsBradgeTypedSignalFrameThunk thunk) {
+  if (thunk == nullptr) return;
+  default_signal_frame_thunk = thunk;
+  for (KeyValue<uint64_t, TypedSignalEntry> &entry : signals) {
+    entry.value.frame_thunk = thunk;
+  }
 }
 
 void JsBradgeTypedBindingRegistry::register_typed_class(
@@ -2485,6 +2609,14 @@ JsBradgePackedArrayKind JsBradgeTypedBindingRegistry::typed_method_packed_array_
 uint64_t JsBradgeTypedBindingRegistry::typed_method_packed_array_signature(
     uint32_t class_id,
     uint32_t method_id) const {
+  const uint64_t epoch = g_singleton_fast_cache_epoch.load(std::memory_order_acquire);
+  const FastSingletonMethodCacheSlot &slot =
+      g_tl_singleton_cache[fast_singleton_cache_index(class_id, method_id)];
+  if (slot.registry == this && slot.epoch == epoch &&
+      slot.class_id == class_id && slot.method_id == method_id &&
+      slot.packed_sig != UINT64_MAX) {
+    return slot.packed_sig;
+  }
   const uint64_t *signature = method_packed_array_signatures.getptr(key(class_id, method_id));
   return signature == nullptr ? 0 : *signature;
 }
@@ -2597,6 +2729,7 @@ bool JsBradgeTypedBindingRegistry::test_override_typed_method_packed_array_signa
     return false;
   }
   method_packed_array_signatures[member_key] = packed_array_signature;
+  g_singleton_fast_cache_epoch.fetch_add(1, std::memory_order_release);
   return true;
 }
 
@@ -2609,6 +2742,7 @@ bool JsBradgeTypedBindingRegistry::test_override_typed_property_packed_array_kin
     return false;
   }
   property_packed_array_kinds[member_key] = static_cast<JsBradgePackedArrayKind>(raw_kind);
+  g_singleton_fast_cache_epoch.fetch_add(1, std::memory_order_release);
   return true;
 }
 #endif
@@ -2635,11 +2769,216 @@ void JsBradgeTypedBindingRegistry::register_methodbind_ptrcall_binding(
   if (binding.member_id != 0) {
     if (kind == "property") {
       methodbind_property_bindings_by_member_id.insert(binding.member_id, binding_key);
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+      if (resolved_binding.methodbind_resolved &&
+          !resolved_binding.variant_call &&
+          !resolved_binding.has_property_index &&
+          resolved_binding.declaring_class_id != 0 &&
+          resolved_binding.return_kind != nullptr &&
+          (std::strcmp(resolved_binding.return_kind, "String") == 0 ||
+           std::strcmp(resolved_binding.return_kind, "StringName") == 0)) {
+        std::lock_guard<std::mutex> lock(g_fast_singleton_ptrcall_mutex);
+        g_fast_string_property_bindings.insert(
+            fast_singleton_member_key(resolved_binding.declaring_class_id, resolved_binding.member_id),
+            resolved_binding);
+        g_singleton_fast_cache_epoch.fetch_add(1, std::memory_order_release);
+      }
+#endif
     } else {
       methodbind_method_bindings_by_member_id.insert(binding.member_id, binding_key);
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+      if (resolved_binding.methodbind_resolved &&
+          resolved_binding.method_bind != nullptr &&
+          !resolved_binding.variant_call &&
+          !resolved_binding.has_property_index &&
+          resolved_binding.class_id != 0) {
+        std::lock_guard<std::mutex> lock(g_fast_singleton_ptrcall_mutex);
+        g_fast_singleton_ptrcall_bindings.insert(
+            fast_singleton_member_key(resolved_binding.class_id, resolved_binding.member_id),
+            resolved_binding);
+        g_singleton_fast_cache_epoch.fetch_add(1, std::memory_order_release);
+      }
+#endif
     }
   }
 }
+
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+bool jsbradge_resolve_fast_singleton_ptrcall_plan(
+    JsBradgeTypedBindingRegistry *registry,
+    uint32_t class_id,
+    uint32_t method_id,
+    JsBradgeFastSingletonPlan &out_plan) {
+  if (registry == nullptr || class_id == 0 || method_id == 0) {
+    return false;
+  }
+#if !JSBRADGE_PUBLIC_GDEXTENSION || JSBRADGE_ENABLE_TEST_PROBES
+  static const bool host_interposed = jsbradge_engine_typed_host() != nullptr;
+  if (host_interposed) {
+    return false;
+  }
+#endif
+  const uint64_t epoch = g_singleton_fast_cache_epoch.load(std::memory_order_acquire);
+  JsBradgeFastSingletonPlan &slot =
+      g_tl_fast_singleton_ptrcall_cache[fast_singleton_ptrcall_cache_index(class_id, method_id)];
+  if (slot.registry == registry && slot.epoch == epoch &&
+      slot.class_id == class_id && slot.method_id == method_id) {
+    if (slot.sig == JsBradgeFastSingletonSig::UNSUPPORTED) {
+      return false;
+    }
+    out_plan = slot;
+    return true;
+  }
+
+  JsBradgeFastSingletonPlan resolved;
+  resolved.registry = registry;
+  resolved.epoch = epoch;
+  resolved.class_id = class_id;
+  resolved.method_id = method_id;
+  resolved.sig = JsBradgeFastSingletonSig::UNSUPPORTED;
+
+  if (registry->typed_method_packed_array_signature(class_id, method_id) != 0 ||
+      registry->typed_method_disposal_mode(class_id, method_id) != JsBradgeTypedDisposalMode::NONE) {
+    slot = resolved;
+    return false;
+  }
+
+  JsBradgeMethodBindPtrcallBinding mb_binding;
+  bool found = false;
+  bool is_static = false;
+  const uint64_t mkey = fast_singleton_member_key(class_id, method_id);
+  {
+    std::lock_guard<std::mutex> lock(g_fast_singleton_ptrcall_mutex);
+    is_static = g_static_typed_methods.has(mkey);
+    if (!is_static) {
+      if (const JsBradgeMethodBindPtrcallBinding *ptr = g_fast_singleton_ptrcall_bindings.getptr(mkey)) {
+        mb_binding = *ptr;
+        found = true;
+      }
+    }
+  }
+  if (is_static || !found || mb_binding.method_bind == nullptr ||
+      !has_text(mb_binding.class_name) || !has_text(mb_binding.signature_key)) {
+    slot = resolved;
+    return false;
+  }
+
+  const uint32_t decl_id = mb_binding.declaring_class_id == 0
+      ? mb_binding.class_id
+      : mb_binding.declaring_class_id;
+  if (!registry->is_typed_class_compatible(class_id, decl_id) ||
+      (registry->resolve_typed_method_thunk(
+           class_id, method_id, decl_id, JsBradgeTypedDisposalMode::NONE) == nullptr &&
+       registry->resolve_native_method_plan(class_id, method_id, decl_id) == nullptr)) {
+    slot = resolved;
+    return false;
+  }
+
+  PtrcallMethodSignature parsed_sig;
+  uint8_t min_args = 0;
+  uint8_t max_args = 0;
+  if (!parse_method_signature(stable_text(mb_binding.signature_key), parsed_sig)) {
+    slot = resolved;
+    return false;
+  }
+  const JsBradgeFastSingletonSig fast_sig = classify_fast_singleton_signature(
+      parsed_sig, class_id, method_id, mb_binding.return_class_id, registry, min_args, max_args);
+  if (fast_sig == JsBradgeFastSingletonSig::UNSUPPORTED ||
+      uint32_t(max_args) != mb_binding.argument_count ||
+      min_args > max_args ||
+      gdextension_interface::global_get_singleton == nullptr ||
+      gdextension_interface::object_method_bind_ptrcall == nullptr) {
+    slot = resolved;
+    return false;
+  }
+
+  const StringName singleton_sn(mb_binding.class_name);
+  GDExtensionObjectPtr singleton_owner =
+      gdextension_interface::global_get_singleton(singleton_sn._native_ptr());
+  if (singleton_owner == nullptr) {
+    slot = resolved;
+    return false;
+  }
+
+  resolved.sig = fast_sig;
+  resolved.return_class_id = mb_binding.return_class_id;
+  resolved.min_arg_count = min_args;
+  resolved.max_arg_count = max_args;
+  resolved.singleton_owner = singleton_owner;
+  resolved.method_bind = mb_binding.method_bind;
+  slot = resolved;
+  out_plan = resolved;
+  return true;
+}
+
+bool jsbradge_resolve_fast_string_property_plan(
+    JsBradgeTypedBindingRegistry *registry,
+    uint32_t class_id,
+    uint32_t property_id,
+    uint32_t expected_declaring_class_id,
+    JsBradgeFastStringPropertyPlan &out_plan) {
+  if (registry == nullptr || class_id == 0 || property_id == 0 || expected_declaring_class_id == 0) {
+    return false;
+  }
+#if !JSBRADGE_PUBLIC_GDEXTENSION || JSBRADGE_ENABLE_TEST_PROBES
+  static const bool host_interposed = jsbradge_engine_typed_host() != nullptr;
+  if (host_interposed) {
+    return false;
+  }
+#endif
+  const uint64_t epoch = g_singleton_fast_cache_epoch.load(std::memory_order_acquire);
+  JsBradgeFastStringPropertyPlan &slot =
+      g_tl_fast_string_property_cache[fast_singleton_ptrcall_cache_index(class_id, property_id)];
+  if (slot.registry == registry && slot.epoch == epoch &&
+      slot.class_id == class_id && slot.property_id == property_id &&
+      slot.declaring_class_id == expected_declaring_class_id) {
+    if (!slot.valid) {
+      return false;
+    }
+    out_plan = slot;
+    return true;
+  }
+
+  JsBradgeFastStringPropertyPlan resolved;
+  resolved.registry = registry;
+  resolved.epoch = epoch;
+  resolved.class_id = class_id;
+  resolved.property_id = property_id;
+  resolved.declaring_class_id = expected_declaring_class_id;
+  resolved.valid = false;
+
+  if (gdextension_interface::object_method_bind_ptrcall == nullptr ||
+      !registry->is_typed_class_compatible(class_id, expected_declaring_class_id) ||
+      registry->typed_property_packed_array_kind(class_id, property_id) != JsBradgePackedArrayKind::NONE) {
+    slot = resolved;
+    return false;
+  }
+
+  JsBradgeMethodBindPtrcallBinding mb_binding;
+  bool found = false;
+  const uint64_t mkey = fast_singleton_member_key(expected_declaring_class_id, property_id);
+  {
+    std::lock_guard<std::mutex> lock(g_fast_singleton_ptrcall_mutex);
+    if (const JsBradgeMethodBindPtrcallBinding *ptr = g_fast_string_property_bindings.getptr(mkey)) {
+      mb_binding = *ptr;
+      found = true;
+    }
+  }
+  if (!found || mb_binding.return_kind == nullptr ||
+      (mb_binding.getter_method_bind == nullptr && mb_binding.setter_method_bind == nullptr)) {
+    slot = resolved;
+    return false;
+  }
+
+  resolved.valid = true;
+  resolved.is_string_name = (std::strcmp(mb_binding.return_kind, "StringName") == 0);
+  resolved.getter_method_bind = mb_binding.getter_method_bind;
+  resolved.setter_method_bind = mb_binding.setter_method_bind;
+  slot = resolved;
+  out_plan = resolved;
+  return true;
+}
+#endif
 
 bool JsBradgeTypedBindingRegistry::resolve_methodbind_ptrcall_binding(
     JsBradgeMethodBindPtrcallBinding &binding) const {
@@ -2771,6 +3110,9 @@ Dictionary JsBradgeTypedBindingRegistry::get_methodbind_ptrcall_report() const {
   report["nativeSlotDispatchCount"] = int64_t(native_slot_dispatch_count);
   report["v8NativeFullCallbackCount"] = int64_t(v8_native_full_callback_count);
   report["v8DirectZeroArgScalarDispatchCount"] = int64_t(v8_direct_zero_arg_scalar_dispatch_count);
+  report["v8DirectSingleScalarArgVoidDispatchCount"] = int64_t(v8_direct_single_scalar_arg_void_dispatch_count);
+  report["v8DirectRequiredObjectDispatchCount"] = int64_t(v8_direct_required_object_dispatch_count);
+  report["v8DirectConstructorDispatchCount"] = int64_t(v8_direct_constructor_dispatch_count);
   report["v8NativeCompatibilityDecodeCount"] = int64_t(v8_native_compatibility_decode_count);
   report["v8NativeHostPtrcallCount"] = int64_t(v8_native_host_ptrcall_count);
   report["v8StringInputDirectCount"] = int64_t(v8_string_input_direct_count);
@@ -2858,14 +3200,6 @@ JsBradgeNativeVariantError JsBradgeTypedBindingRegistry::native_variant_safepoin
 
 JsBradgeNativeVariantError JsBradgeTypedBindingRegistry::teardown_native_variants() {
   return native_variant_arena.teardown();
-}
-
-JsBradgeVariantCellStore &JsBradgeTypedBindingRegistry::variant_cells() {
-  return variant_cell_store;
-}
-
-const JsBradgeVariantCellStore &JsBradgeTypedBindingRegistry::variant_cells() const {
-  return variant_cell_store;
 }
 
 void JsBradgeTypedBindingRegistry::set_signal_connector(JsBradgeTypedSignalConnector connector, void *user_data) {
@@ -3110,11 +3444,65 @@ JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_singleton_typed_metho
       class_id, method_id, validated, frame);
 }
 
+bool JsBradgeTypedBindingRegistry::can_fast_call_non_packed_singleton(
+    uint32_t class_id,
+    uint32_t method_id) const {
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+  const uint64_t epoch = g_singleton_fast_cache_epoch.load(std::memory_order_acquire);
+  const FastSingletonMethodCacheSlot &slot =
+      g_tl_singleton_cache[fast_singleton_cache_index(class_id, method_id)];
+  if (slot.registry == this && slot.epoch == epoch &&
+      slot.class_id == class_id && slot.method_id == method_id &&
+      slot.thunk != nullptr) {
+    return slot.packed_sig == 0;
+  }
+#endif
+  return typed_method_packed_array_signature(class_id, method_id) == 0;
+}
+
 JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_singleton_typed_method_v2_validated(
     uint32_t class_id,
     uint32_t method_id,
     const JsBradgeValidatedObjectCall &validated,
     JsBradgeTypedCallFrame &frame) {
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+  if (!frame.has_output_descriptors() &&
+      validated.registry == this &&
+      validated.method_call_kind == JsBradgeTypedMethodCallKind::SINGLETON &&
+      validated.receiver.resolved &&
+      validated.receiver.class_id == class_id &&
+      validated.receiver.native_ptr == nullptr &&
+      validated.receiver.native_ptr_slot == nullptr &&
+      jsbradge_validated_engine_object(validated.receiver) == nullptr) {
+    const uint64_t epoch = g_singleton_fast_cache_epoch.load(std::memory_order_acquire);
+    FastSingletonMethodCacheSlot &slot =
+        g_tl_singleton_cache[fast_singleton_cache_index(class_id, method_id)];
+    if (slot.registry == this && slot.epoch == epoch &&
+        slot.class_id == class_id && slot.method_id == method_id &&
+        slot.thunk != nullptr && slot.packed_sig == 0) {
+      frame.clear_mutations();
+      generated_method_dispatch_count += 1;
+      return slot.thunk(handle_store, validated, frame);
+    }
+    TypedMethodEntry *entry = methods.getptr(key(class_id, method_id));
+    const uint64_t *sig_ptr = method_packed_array_signatures.getptr(key(class_id, method_id));
+    const uint64_t packed_sig = sig_ptr == nullptr ? 0 : *sig_ptr;
+    if (entry != nullptr && !entry->native_slot && entry->thunk != nullptr &&
+        !entry->is_static && entry->disposal_mode == JsBradgeTypedDisposalMode::NONE &&
+        packed_sig == 0 &&
+        validate_singleton_receiver(class_id, entry->declaring_class_id, validated)) {
+      slot.registry = this;
+      slot.epoch = epoch;
+      slot.class_id = class_id;
+      slot.method_id = method_id;
+      slot.packed_sig = 0;
+      slot.thunk = entry->thunk;
+      frame.clear_mutations();
+      generated_method_dispatch_count += 1;
+      return entry->thunk(handle_store, validated, frame);
+    }
+  }
+#endif
   return call_typed_method_v2_validated_internal(
       class_id,
       method_id,
@@ -3669,6 +4057,36 @@ JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_signal_connect_
       JsBradgeTypedSignalOperation::CONNECT,
       args,
       arg_count);
+}
+
+JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_signal_frame_validated(
+    uint32_t class_id,
+    uint32_t signal_id,
+    JsBradgeTypedSignalOperation operation,
+    const JsBradgeValidatedObjectCall &validated,
+    const JsBradgeTypedCallFrame &call_frame) {
+  TypedSignalEntry *entry = signals.getptr(key(class_id, signal_id));
+  if (entry == nullptr || entry->thunk == nullptr) {
+    return make_not_bound_error();
+  }
+  if (!validate_receiver(class_id, entry->declaring_class_id, validated)) {
+    return make_ptrcall_error(JsBradgeTypedError::JSB_TYPE_MISMATCH, "JSB_TYPE_MISMATCH");
+  }
+  if (entry->frame_thunk != nullptr) {
+    return entry->frame_thunk(
+        handle_store,
+        validated,
+        signal_id,
+        operation,
+        call_frame);
+  }
+  return entry->thunk(
+      handle_store,
+      validated,
+      signal_id,
+      operation,
+      call_frame.data(),
+      call_frame.size());
 }
 
 JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_signal_is_connected(

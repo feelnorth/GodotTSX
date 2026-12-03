@@ -15,10 +15,11 @@ const singleScene = read("godot-js-bridge-demo/scenes/basketball/basketball_demo
 const ballScene = read("godot-js-bridge-demo/scenes/basketball/basketball_ball.tscn");
 const gameManagerSource = read("sample-game/basketball/JSGameManager.ts");
 
-assert.match(
-  exportPresets,
-  /variant\/extensions_support=true/,
-  "Web export must keep GDExtension support enabled for the generic typed ABI runtime.",
+assert.ok(
+  /variant\/extensions_support=true/.test(exportPresets) ||
+    (/variant\/extensions_support=false/.test(exportPresets) &&
+      /custom_template\/release="res:\/\/export_templates\/web_nothreads_release\.zip"/.test(exportPresets)),
+  "Web export must enable GDExtension support or use the statically linked single-WASM Web template.",
 );
 assert.doesNotMatch(
   exportPresets,
@@ -41,12 +42,12 @@ const wechatPackageScript = read("tools/package-wechat-minigame/package-wechat-m
 const wechatBasketballPackageScript = read("tests/run-wechat-basketball-package.cjs");
 assert.match(
   wechatPackageScript,
-  /JSBRADGE_MINIGAME_PROFILE\s*\|\|\s*"basketball"/,
-  "WeChat package generation must default to the basketball commercial profile.",
+  /JSBRADGE_MINIGAME_PROFILE\s*\|\|\s*miniGameProfile\.name/,
+  "WeChat package generation must default to the configured project commercial profile.",
 );
 assert.match(
   wechatPackageScript,
-  /assertCommercialMiniGameProfile\(miniGameProfile\)/,
+  /assertCommercialMiniGameProfile\(resolvedMiniGameProfile\)/,
   "WeChat package generation must reject legacy visual/default profiles.",
 );
 assert.match(
@@ -58,9 +59,10 @@ assert.match(
 const wechatPackageModule = loadWechatPackageModuleForTest(wechatPackageScript);
 assert.throws(
   () => wechatPackageModule.resolveMiniGameProfile(null, { JSBRADGE_WECHAT_PROFILE: "default" }),
-  /Invalid JSBRADGE_WECHAT_PROFILE: default/,
+  /小游戏 profile 不匹配/,
 );
 const basketballProfile = wechatPackageModule.resolveMiniGameProfile(null, { JSBRADGE_WECHAT_PROFILE: "basketball" });
+assert.equal(basketballProfile.name, "basketball");
 assert.doesNotThrow(() => wechatPackageModule.assertCommercialMiniGameProfile(basketballProfile));
 
 assert.match(
@@ -128,7 +130,9 @@ function loadWechatPackageModuleForTest(source) {
     module,
     exports: module.exports,
     process: {
-      env: {},
+      env: {
+        JSBRADGE_GODOT_PROJECT_PATH: path.join(root, "godot-js-bridge-demo"),
+      },
       argv: [],
     },
     require: createRequire(packageScriptPath),
@@ -137,8 +141,18 @@ function loadWechatPackageModuleForTest(source) {
     /\nmain\(\);\s*$/,
     "\nmodule.exports = { resolveMiniGameProfile, assertCommercialMiniGameProfile };\n",
   );
-  vm.runInNewContext(testSource, sandbox, {
-    filename: packageScriptPath,
-  });
+  const previousProjectPath = process.env.JSBRADGE_GODOT_PROJECT_PATH;
+  process.env.JSBRADGE_GODOT_PROJECT_PATH = path.join(root, "godot-js-bridge-demo");
+  try {
+    vm.runInNewContext(testSource, sandbox, {
+      filename: packageScriptPath,
+    });
+  } finally {
+    if (previousProjectPath === undefined) {
+      delete process.env.JSBRADGE_GODOT_PROJECT_PATH;
+    } else {
+      process.env.JSBRADGE_GODOT_PROJECT_PATH = previousProjectPath;
+    }
+  }
   return module.exports;
 }

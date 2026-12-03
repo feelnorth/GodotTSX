@@ -20,6 +20,11 @@ for (const evidence of ["assertNativeRuntimeArtifactFresh", "runtimeSha256", "ho
   "runtimeProvenance", "output.log", "evidence.json", 'JSBRADGE_V8_FAST_API: "1"']) {
   assert.ok(runner.includes(evidence), `missing safety provenance ${evidence}`);
 }
+for (const stage of ["fixture-entry", "runtime-constructed", "runtime-initialized", "bundle-loading",
+  "bundle-load-returned", "hot-loop-enter", "hot-loop-returned", "cleanup-finish-enter"]) {
+  assert.ok(runner.includes(`print("fast_api_diagnostic_stage:${stage}")`), `missing diagnostic stage ${stage}`);
+}
+assert.ok(runner.includes("stageTrace: run.output.split"), "stage markers must be retained in immutable evidence");
 const scripts = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).scripts;
 assert.match(scripts["test:v8-call-safety"], /--mode=safety --runtime=release/u);
 assert.match(scripts["test:v8-call-safety"], /--mode=safety --runtime=test-probes/u);

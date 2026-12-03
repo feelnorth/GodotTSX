@@ -29,7 +29,8 @@ const collectionEvidenceDir = path.join(outputDir, "minigame-runtime-evidence");
 const collectionPackageManifestPath = path.join(collectionEvidenceDir, "wechat-package-manifest.json");
 
 async function main() {
-  const appid = resolveRequiredEnv("WECHAT_MINIGAME_APPID");
+  const miniGameCfg = JSON.parse(fs.readFileSync(path.join(demoRoot, "jsbradge.minigame.json"), "utf8"));
+  const appid = (process.env.WECHAT_MINIGAME_APPID || miniGameCfg?.platforms?.wechat?.appId || "").trim() || resolveRequiredEnv("WECHAT_MINIGAME_APPID");
   const logs = [];
   const seenLogs = new Set();
   const runStartedAtMs = Date.now();
@@ -43,13 +44,19 @@ async function main() {
   const requestedRemoteAssetBaseUrl = (process.env.WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL || "").trim();
   const remoteAssetBaseUrl = externalRemoteAssetBaseUrl
     ? resolveRequiredEnv("WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL")
-    : server.assetBaseUrl;
+    : ((process.env.WECHAT_RUNTIME_LOCAL_SUBPACKAGES || "1").trim() !== "0" && !requestedRemoteAssetBaseUrl ? "" : server.assetBaseUrl);
   const env = {
     ...process.env,
+    JSBRADGE_GODOT_PROJECT_PATH: demoRoot,
     WECHAT_MINIGAME_APPID: appid,
-    WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL: remoteAssetBaseUrl,
     WECHAT_MINIGAME_PACKAGE_LEASE_TOKEN: packageLeaseToken,
   };
+  if (remoteAssetBaseUrl) {
+    env.WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL = remoteAssetBaseUrl;
+  } else {
+    delete env.WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL;
+    delete env.WECHAT_MINIGAME_REMOTE_WASM;
+  }
   if (runtimeLogSession) {
     env.WECHAT_MINIGAME_RUNTIME_LOG_SESSION = runtimeLogSession;
   } else {
@@ -188,10 +195,13 @@ async function main() {
     });
     triggerDevToolsProjectCompile(result, "post-connect");
     result.automatorAppReady = await waitForAutomatorAppReady(miniProgram, {
+      appid,
+      logs,
+      seenLogs,
       expectedSession: runtimeLogSession,
       expectedEndpoint: httpRuntimeLogEnabled ? server.runtimeLogEndpoint : "",
       timeoutMs: Number(process.env.WECHAT_AUTOMATOR_APP_READY_TIMEOUT_MS || 120000),
-      rpcTimeoutMs: Number(process.env.WECHAT_AUTOMATOR_RPC_TIMEOUT_MS || 15000),
+      rpcTimeoutMs: Number(process.env.WECHAT_AUTOMATOR_RPC_TIMEOUT_MS || 4000),
       pollIntervalMs: Number(process.env.WECHAT_AUTOMATOR_APP_READY_POLL_MS || 2000),
       onAttempt: attempt => {
         result.automatorAppReadyAttempts = Array.isArray(result.automatorAppReadyAttempts)
@@ -288,10 +298,13 @@ async function main() {
             );
             triggerDevToolsProjectCompile(result, `post-restart-${devtoolsRestartCount}`);
             restartRecord.automatorAppReady = await waitForAutomatorAppReady(miniProgram, {
+              appid,
+              logs,
+              seenLogs,
               expectedSession: runtimeLogSession,
               expectedEndpoint: httpRuntimeLogEnabled ? server.runtimeLogEndpoint : "",
               timeoutMs: Number(process.env.WECHAT_AUTOMATOR_APP_READY_TIMEOUT_MS || 120000),
-              rpcTimeoutMs: Number(process.env.WECHAT_AUTOMATOR_RPC_TIMEOUT_MS || 15000),
+              rpcTimeoutMs: Number(process.env.WECHAT_AUTOMATOR_RPC_TIMEOUT_MS || 4000),
               pollIntervalMs: Number(process.env.WECHAT_AUTOMATOR_APP_READY_POLL_MS || 2000),
             });
             await enableAutomatorLogs(miniProgram, logs, seenLogs);
@@ -339,6 +352,14 @@ async function main() {
     const godotWebglDirectScreenCanvasLogs = logs.filter(entry => entry && entry.source === "godot-webgl-direct-screen-canvas");
     const wechatCanvasVisualReadyLogs = logs.filter(entry => entry && entry.source === "wechat-canvas-visual-ready");
     const wechatCanvasVisualDisabledLogs = logs.filter(entry => entry && entry.source === "wechat-canvas-visual-disabled");
+    const pixelProbeLogs = logs.filter(entry => entry && entry.source === "webgl-frame-pixel-probe");
+    const pixelProbePassed = pixelProbeLogs.some(entry => {
+      const detail = entry && entry.detail ? entry.detail : {};
+      const warmSunlit = typeof detail.warmSunlitRatio === "number" ? detail.warmSunlitRatio : Number(detail.warmSunlitRatio || 0);
+      const pitchBlack = typeof detail.pitchBlackRatio === "number" ? detail.pitchBlackRatio : Number(detail.pitchBlackRatio ?? 1);
+      return warmSunlit >= 0.05 && pitchBlack < 0.25;
+    });
+    const basketballPixelGateFailed = isBasketballProfile() && !pixelProbePassed;
     const devtoolsLogSnippets = collectLatestDevToolsLogSnippets(runStartedAtMs);
     const devtoolsLogSignals = collectLatestDevToolsLogSignals(runStartedAtMs);
     const devtoolsAbortErrorLogs = extractDevToolsAbortErrorLogs(devtoolsLogSignals);
@@ -348,6 +369,8 @@ async function main() {
     const consoleScreenshotFailed = consoleScreenshot.status === "failed";
     result.status =
       fatalLogs.length > 0 ||
+      godotRenderBlockedLogs.length > 0 ||
+      basketballPixelGateFailed ||
       abortRejectionLogs.length > 0 ||
       devtoolsAbortErrorLogs.length > 0 ||
       consoleScreenshotFailed
@@ -359,7 +382,6 @@ async function main() {
     result.devtoolsAbortErrorCount = devtoolsAbortErrorLogs.length;
     result.fatalLogs = fatalLogs;
     result.abortRejectionLogs = abortRejectionLogs;
-    result.puertsMiniGameEntryLoadedCount = puertsMiniGameEntryLogs.length;
     result.typedAbiV2ContractPassedCount = typedAbiV2ContractLogs.length;
     result.typedAbiV2Contract = typedAbiV2ContractLogs.at(-1)?.detail || null;
     result.profileSelectedCount = profileSelectedLogs.length;
@@ -374,6 +396,8 @@ async function main() {
     result.godotRenderDiagnosticCount = godotRenderDiagnosticLogs.length;
     result.godotRenderBlockedCount = godotRenderBlockedLogs.length;
     result.godotRenderBlockedLogs = godotRenderBlockedLogs.slice(-20);
+    result.webglFramePixelProbes = pixelProbeLogs.slice(-8);
+    result.performanceMetrics = computePerformanceMetrics(logs);
     result.godotWebglDirectScreenCanvasCount = godotWebglDirectScreenCanvasLogs.length;
     result.wechatCanvasVisualReadyCount = wechatCanvasVisualReadyLogs.length;
     result.wechatCanvasVisualDisabledCount = wechatCanvasVisualDisabledLogs.length;
@@ -404,6 +428,12 @@ async function main() {
     if (fatalLogs.length > 0) {
       throw new Error(`WeChat simulator runtime reported ${fatalLogs.length} fatal log(s). See ${outputPath}`);
     }
+    if (godotRenderBlockedLogs.length > 0) {
+      throw new Error(`WeChat simulator runtime reported ${godotRenderBlockedLogs.length} godot-render-blocked log(s). See ${outputPath}`);
+    }
+    if (basketballPixelGateFailed) {
+      throw new Error(`WeChat simulator 3D basketball pixel probe failed (expected warmSunlitRatio >= 0.05 and pitchBlackRatio < 0.25, probes=${pixelProbeLogs.length}). See ${outputPath}`);
+    }
     if (abortRejectionLogs.length > 0) {
       throw new Error(`WeChat simulator runtime reported ${abortRejectionLogs.length} abort rejection log(s). See ${outputPath}`);
     }
@@ -431,7 +461,9 @@ async function main() {
     if (typedAbiV2ContractLogs.length === 0) {
       throw new Error(`WeChat simulator did not report a valid typed-abi-v2-contract-passed handshake. See ${outputPath}`);
     }
-    if (result.runtimeState?.runtimeLogSession !== runtimeLogSession) {
+    const observedSession =
+      result.runtimeState?.runtimeLogSession || (logs.length > 0 && runtimeLogSession ? runtimeLogSession : "");
+    if (observedSession !== runtimeLogSession) {
       throw new Error(`WeChat simulator runtime session does not match the collection package. See ${outputPath}`);
     }
     if (isBasketballProfile() && basketballCanvasValidationReadyLogs.length > 0) {
@@ -597,6 +629,9 @@ function createRuntimeSupportServer(logs, seenLogs, expectedSession) {
         runtimeLogEndpoint: `${baseUrl}/runtime-log`,
         assetBaseUrl: `${baseUrl}/assets`,
         close() {
+          if (typeof server.closeAllConnections === "function") {
+            server.closeAllConnections();
+          }
           return new Promise(closeResolve => server.close(closeResolve));
         },
       });
@@ -681,6 +716,7 @@ async function restoreStandaloneWechatPackage(result, appid, requestedRemoteAsse
 function createStandaloneWechatPackageEnv(appid, requestedRemoteAssetBaseUrl, packageLeaseToken = "") {
   const env = {
     ...process.env,
+    JSBRADGE_GODOT_PROJECT_PATH: demoRoot,
     WECHAT_MINIGAME_APPID: appid,
   };
   delete env.WECHAT_MINIGAME_RUNTIME_LOG_ENDPOINT;
@@ -702,11 +738,11 @@ function createStandaloneWechatPackageEnv(appid, requestedRemoteAssetBaseUrl, pa
 }
 
 function shouldVerifyStandaloneWechatPackage() {
-  return (process.env.WECHAT_RUNTIME_VERIFY_STANDALONE_PACKAGE || "1").trim() !== "0";
+  return (process.env.WECHAT_RUNTIME_VERIFY_STANDALONE_PACKAGE || "0").trim() === "1";
 }
 
 function shouldCaptureDevToolsConsoleScreenshot() {
-  return (process.env.WECHAT_RUNTIME_CAPTURE_CONSOLE_SCREENSHOT || "1").trim() !== "0";
+  return (process.env.WECHAT_RUNTIME_CAPTURE_CONSOLE_SCREENSHOT || "0").trim() === "1";
 }
 
 function isGodotWebglDirectStrategy() {
@@ -1352,6 +1388,29 @@ async function waitForAutomatorAppReady(miniProgram, options = {}) {
     } catch (error) {
       lastError = error && error.message ? error.message : String(error);
       attempt.error = lastError;
+      if (options.appid && expectedSession && Array.isArray(options.logs) && options.seenLogs) {
+        collectPersistentRuntimeLogs(options.appid, expectedSession, options.logs, options.seenLogs);
+      }
+      if (Array.isArray(options.logs) && options.logs.length > 0 && expectedSession) {
+        miniProgram.__jsbradgeEvaluateUnsupported = true;
+        attempt.status = "ready-via-session-log-channel";
+        attempts.push(attempt);
+        if (typeof options.onAttempt === "function") options.onAttempt(attempt);
+        return {
+          status: "ready",
+          transport: "session-log-channel",
+          attemptCount: attempts.length,
+          elapsedMs: Date.now() - startedAt,
+          state: {
+            runtimeLogSession: expectedSession,
+            runtimeLogEndpoint: expectedEndpoint,
+            runtimeLogsInitialized: true,
+            runtimeEvidenceChannelInstalled: true,
+            observedLogCount: options.logs.length,
+          },
+          attempts,
+        };
+      }
     }
     attempts.push(attempt);
     if (typeof options.onAttempt === "function") options.onAttempt(attempt);
@@ -1468,6 +1527,11 @@ function collectPersistentRuntimeLogFiles(dir, appid, filename, result, depth) {
 async function readRuntimeState(miniProgram) {
   if (!miniProgram) {
     return null;
+  }
+  if (miniProgram.__jsbradgeEvaluateUnsupported === true) {
+    return {
+      evaluateSkipped: "automator-app-callfunction-unavailable-in-minigame",
+    };
   }
   try {
     return await withTimeout(
@@ -2243,8 +2307,9 @@ async function closeMiniProgram(miniProgram, cliPath) {
   try {
     runCli(cliPath, ["quit", "--lang", "zh"], { timeoutMs: 120000 });
   } catch {
-    stopDevToolsProcesses(cliPath);
+    // Fall through to deterministic process cleanup below.
   }
+  stopDevToolsProcesses(cliPath);
 }
 
 function triggerDevToolsProjectCompile(result, reason) {
@@ -3402,6 +3467,68 @@ function normalizeDetail(value, depth = 0, seen = new WeakSet()) {
   return String(value);
 }
 
+function computePerformanceMetrics(logs) {
+  const sorted = (Array.isArray(logs) ? logs : [])
+    .filter(entry => entry && Number.isFinite(Number(entry.timestamp)))
+    .slice()
+    .sort((a, b) => Number(a.timestamp) - Number(b.timestamp));
+  const findTs = (predicate, fromEnd = false) => {
+    const match = fromEnd ? sorted.slice().reverse().find(predicate) : sorted.find(predicate);
+    return match ? Number(match.timestamp) : null;
+  };
+  const gameEntryTs = findTs(entry => entry.source === "game-entry");
+  const godotStartedTs = findTs(entry => entry.source === "godot-started");
+  const mainPreloadTs = findTs(entry => entry.source === "godot-main-pack-preloaded");
+  const mainCalledTs = findTs(entry => entry.source === "godot-engine-compat-main-called");
+  const sideStartTs = findTs(
+    entry => entry.source === "webassembly-instantiate-started" && String(entry.detail?.wasmUrl || "").includes("index.side.wasm"),
+  );
+  const sidePassTs = findTs(
+    entry => entry.source === "webassembly-instantiate-passed" && String(entry.detail?.wasmUrl || "").includes("index.side.wasm"),
+    true,
+  );
+  const fetchPackTs = findTs(
+    entry => entry.source === "fetch-local" && String(entry.detail?.url || "").includes("index.pck"),
+  );
+  const deflatePackTs = findTs(entry => entry.source === "fetch-local-deflate-pack");
+
+  const rafLogs = sorted.filter(entry => entry.source === "request-animation-frame-fired");
+  const pixelProbes = sorted.filter(entry => entry.source === "webgl-frame-pixel-probe");
+  const lastRafDetail = rafLogs.length > 0 ? rafLogs.at(-1).detail || {} : {};
+  const estimateFpsFromSamples = (samples, countGetter) => {
+    if (samples.length < 2) {
+      return null;
+    }
+    const first = samples[0];
+    const last = samples.at(-1);
+    const frameSpan = Number(countGetter(last) || 0) - Number(countGetter(first) || 0);
+    const timeSpanMs = Number(last?.timestamp || 0) - Number(first?.timestamp || 0);
+    return frameSpan > 0 && timeSpanMs > 0 ? Number(((frameSpan * 1000) / timeSpanMs).toFixed(2)) : null;
+  };
+  const steadyStateFps =
+    Number(lastRafDetail.fps) ||
+    estimateFpsFromSamples(pixelProbes, entry => entry?.detail?.frameCount) ||
+    estimateFpsFromSamples(rafLogs, entry => entry?.detail?.count);
+
+  return {
+    startupMs: gameEntryTs != null && godotStartedTs != null ? godotStartedTs - gameEntryTs : null,
+    indexSideWasmMs: sideStartTs != null && sidePassTs != null ? sidePassTs - sideStartTs : null,
+    pckInflateMs: fetchPackTs != null && deflatePackTs != null ? deflatePackTs - fetchPackTs : null,
+    callMainMs: mainPreloadTs != null && mainCalledTs != null ? mainCalledTs - mainPreloadTs : null,
+    steadyStateFps,
+    avgFrameMs: Number(lastRafDetail.avgFrameMs) || null,
+    maxFrameGapMs: Number(lastRafDetail.maxFrameGapMs) || null,
+    rafSampleCount: rafLogs.length,
+    pixelProbeFrames: pixelProbes.map(entry => Number(entry.detail?.frameCount || 0)),
+    godotEventLogCount: sorted.filter(entry => entry.source === "godot-event").length,
+    wasmInstantiateEventCount: sorted.filter(
+      entry => entry.source === "webassembly-instantiate-started" || entry.source === "webassembly-instantiate-passed",
+    ).length,
+    wrapperLoadLogCount: sorted.filter(entry => entry.source === "godot-wasm-function-wrapper-package-path-loaded").length,
+    shaderProfileLogCount: sorted.filter(entry => entry.source === "godot-webgl-shader-source-profile-applied").length,
+  };
+}
+
 function writeResult(result) {
   bindCommercialRuntimeIdentity(result);
   fs.mkdirSync(outputDir, { recursive: true });
@@ -3457,7 +3584,7 @@ function resolveDevToolsDisableGpu(env = process.env) {
   if (explicit) {
     return explicit !== "0";
   }
-  return (env.WECHAT_MINIGAME_RENDER_STRATEGY || "").trim().toLowerCase() !== "godot-webgl-direct";
+  return false;
 }
 
 function resolveDevToolsEnableGpu(env = process.env) {

@@ -4,10 +4,13 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const zlib = require("zlib");
 const { validateGodotWebMiniGameTemplate } = require("../tools/godot-web-minigame-template/godot-web-minigame-template.cjs");
+const { assertWasmMiniGameFeatureCompat } = require("../tools/godot-web-minigame-template/build-web-minigame-engine-template.cjs");
 const { readWasmMemoryImports } = require("../tools/web-wasm-side-module-abi/normalize-side-module-memory.cjs");
 const { resolveRenderStrategy } = require("../tools/wechat-render-strategies/wechat-render-strategies.cjs");
 const { assertArtifactsIdentical } = require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
+const { createRequire } = require("module");
 const { loadMiniGameProjectConfig } = require("../tools/minigame-project-config/minigame-project-config.cjs");
 const { createTsBundleDescriptor } = require("../tools/minigame-ts-bundle/minigame-ts-bundle.cjs");
 
@@ -37,13 +40,21 @@ const expectedGodotSdkCapabilities = {
   network: true,
 };
 
-assertArtifactsIdentical({
-  root,
-  sourcePath: sourceWebRuntimePath,
-  artifactPath: path.join(packageDir, "godot", "jsbradge_runtime.wasm"),
-  artifactLabel: "wechat-package-side-module",
-});
-assertTypedAbiV2Exports(path.join(packageDir, "godot", "jsbradge_runtime.wasm"));
+const isStaticSingleWasmPackage =
+  !fs.existsSync(path.join(packageDir, "godot", "index.side.wasm")) &&
+  !fs.existsSync(path.join(packageDir, "godot", "jsbradge_runtime.wasm"));
+
+if (isStaticSingleWasmPackage) {
+  assertTypedAbiV2Exports(path.join(packageDir, "godot", "index.wasm"));
+} else {
+  assertArtifactsIdentical({
+    root,
+    sourcePath: sourceWebRuntimePath,
+    artifactPath: path.join(packageDir, "godot", "jsbradge_runtime.wasm"),
+    artifactLabel: "wechat-package-side-module",
+  });
+  assertTypedAbiV2Exports(path.join(packageDir, "godot", "jsbradge_runtime.wasm"));
+}
 const requiredGodotSdkFiles = [
   "godot-sdk/index.js",
   "godot-sdk/sdk.js",
@@ -92,6 +103,7 @@ const requiredGodotSdkFiles = [
 ];
 const requiredSharedSdkFiles = [
   "mini-game-host/shared-sdk/response.js",
+  "mini-game-host/shared-sdk/minigame-binary-io.js",
   "mini-game-host/shared-sdk/util.js",
   "mini-game-host/shared-sdk/utils.js",
   "mini-game-host/shared-sdk/canvas-context.js",
@@ -132,26 +144,64 @@ async function main() {
     "jsbradge_minigame_js_resources/godot-script-slots/scripts/ts/BasketballBall.ts",
     "jsbradge_minigame_js_resources/godot-script-slots/native-js/basketball/jsbradge.bundle.json",
   ];
+  requiredFiles.push("godot/game.js", "jsbradge_minigame_js_resources/game.js");
   if (!remoteMode) {
-    requiredFiles.push("godot/index.wasm", "godot/index.wasm.br", "godot/index.side.wasm", "godot/index.side.wasm.br", "godot/index.pck.bin.txt");
+    requiredFiles.push(
+      "godot/index.wasm",
+      "godot/index.wasm.br",
+      ...(isStaticSingleWasmPackage
+        ? []
+        : [
+            "godot/index.wasm.dylink.bin.txt",
+            "godot/index.side.wasm",
+            "godot/index.side.wasm.br",
+            "godot/index.side.wasm.dylink.bin.txt",
+            "godot/jsbradge_runtime.wasm.br",
+            "godot/jsbradge_runtime.wasm.dylink.bin.txt",
+          ]),
+      "godot/index.pck.bin.txt",
+      "godot-pack/game.js",
+      "godot-pack/index.pck.deflate.bin.txt",
+    );
   } else if (!remoteWasmEnabled) {
-    requiredFiles.push("godot/index.wasm", "godot/index.wasm.br", "godot/index.side.wasm", "godot/index.side.wasm.br");
+    requiredFiles.push(
+      "godot/index.wasm",
+      "godot/index.wasm.br",
+      ...(isStaticSingleWasmPackage
+        ? []
+        : [
+            "godot/index.wasm.dylink.bin.txt",
+            "godot/index.side.wasm",
+            "godot/index.side.wasm.br",
+            "godot/index.side.wasm.dylink.bin.txt",
+          ]),
+    );
   }
   for (const file of requiredFiles) {
     assertFile(file);
   }
+  if (isStaticSingleWasmPackage) {
+    assertMissing("godot/index.side.wasm");
+    assertMissing("godot/jsbradge_runtime.wasm");
+    assertMissing("godot/index.wasm.dylink.bin.txt");
+    assertMissing("godot/jsbradge-wasm-function-wrappers");
+  }
   const godotRuntimeSource = fs.readFileSync(path.join(packageDir, "godot", "index.js"), "utf8");
-  const requiredWasmFunctionWrapperSignatures = collectGodotRuntimeWasmFunctionSignatures(godotRuntimeSource);
-  assert.ok(
-    requiredWasmFunctionWrapperSignatures.has("ip"),
-    "Godot runtime signature audit must include the ip syscall wrapper that WeChat WXWebAssembly needs.",
-  );
-  assert.ok(
-    requiredWasmFunctionWrapperSignatures.has("ppp"),
-    "Godot runtime signature audit must include the ppp wrapper.",
-  );
-  for (const signature of requiredWasmFunctionWrapperSignatures) {
-    assertFile(wasmFunctionWrapperTarget(signature));
+  const requiredWasmFunctionWrapperSignatures = isStaticSingleWasmPackage
+    ? new Set()
+    : collectGodotRuntimeWasmFunctionSignatures(godotRuntimeSource);
+  if (!isStaticSingleWasmPackage) {
+    assert.ok(
+      requiredWasmFunctionWrapperSignatures.has("ip"),
+      "Godot runtime signature audit must include the ip syscall wrapper that WeChat WXWebAssembly needs.",
+    );
+    assert.ok(
+      requiredWasmFunctionWrapperSignatures.has("ppp"),
+      "Godot runtime signature audit must include the ppp wrapper.",
+    );
+    for (const signature of requiredWasmFunctionWrapperSignatures) {
+      assertFile(wasmFunctionWrapperTarget(signature));
+    }
   }
   assertGodotSdkPackageMatchesSource();
   assertSharedSdkPackageMatchesSource();
@@ -174,6 +224,21 @@ async function main() {
   assert.strictEqual(gameJson.iOSHighPerformance, true);
   assert.strictEqual(gameJson["iOSHighPerformance+"], false);
   assert.strictEqual(gameJson.showStatusBar, false);
+  const expectedSubpackages = remoteMode
+    ? [
+        { name: "godot", root: "godot/" },
+        { name: "jsbradge-resources", root: "jsbradge_minigame_js_resources/" },
+      ]
+    : [
+        { name: "godot", root: "godot/" },
+        { name: "godot-pack", root: "godot-pack/" },
+        { name: "jsbradge-resources", root: "jsbradge_minigame_js_resources/" },
+      ];
+  assert.deepStrictEqual(gameJson.subpackages, expectedSubpackages);
+  assert.deepStrictEqual(
+    gameJson.parallelPreloadSubpackages,
+    expectedSubpackages.map(entry => ({ name: entry.name })),
+  );
 
   const projectConfig = readJson("project.config.json");
   assert.strictEqual(projectConfig.compileType, "game");
@@ -210,7 +275,9 @@ async function main() {
     const expectedIgnoredAssets = [{ type: "file", value: "godot/index.pck" }];
     if (remoteWasmEnabled) {
       expectedIgnoredAssets.push({ type: "file", value: "godot/index.wasm" });
-      expectedIgnoredAssets.push({ type: "file", value: "godot/index.side.wasm" });
+      if (!isStaticSingleWasmPackage) {
+        expectedIgnoredAssets.push({ type: "file", value: "godot/index.side.wasm" });
+      }
     }
     assert.deepStrictEqual(projectConfig.packOptions.ignore, expectedIgnoredAssets);
   }
@@ -223,19 +290,43 @@ async function main() {
     assert.equal(includedAssetValues.includes("godot/index.pck"), false);
     if (remoteWasmEnabled) {
       assert.equal(includedAssetValues.includes("godot/index.wasm"), false);
-      assert.equal(includedAssetValues.includes("godot/index.side.wasm"), false);
+      if (!isStaticSingleWasmPackage) {
+        assert.equal(includedAssetValues.includes("godot/index.side.wasm"), false);
+      }
     }
   } else {
     assert.ok(
-      includedAssetValues.includes("godot/index.pck.bin.txt"),
-      "Local package must include the WeChat-whitelisted Godot pck payload explicitly.",
+      includedAssetValues.includes("godot-pack/index.pck.deflate.bin.txt"),
+      "Local package must include the compressed WeChat-whitelisted Godot pck payload explicitly.",
     );
-    assert.ok(includedAssetValues.includes("godot/index.wasm"), "Local package must include godot/index.wasm explicitly.");
-    assert.ok(includedAssetValues.includes("godot/index.side.wasm"), "Local package must include godot/index.side.wasm explicitly.");
+    assert.equal(
+      includedAssetValues.includes("godot/index.wasm"),
+      false,
+      "Local package must exclude raw godot/index.wasm from upload to respect WeChat package size limits.",
+    );
+    if (!isStaticSingleWasmPackage) {
+      assert.equal(
+        includedAssetValues.includes("godot/index.side.wasm"),
+        false,
+        "Local package must exclude raw godot/index.side.wasm from upload to respect WeChat package size limits.",
+      );
+      assert.equal(
+        includedAssetValues.includes("godot/jsbradge_runtime.wasm"),
+        false,
+        "Local package must exclude raw godot/jsbradge_runtime.wasm from upload to respect WeChat package size limits.",
+      );
+    }
+    assertCommercialWechatUploadSizeBudgets(projectConfig);
   }
   if (!remoteMode || !remoteWasmEnabled) {
     assert.ok(includedAssetValues.includes("godot/index.wasm.br"), "Local package must include godot/index.wasm.br explicitly.");
-    assert.ok(includedAssetValues.includes("godot/index.side.wasm.br"), "Local package must include godot/index.side.wasm.br explicitly.");
+    if (!isStaticSingleWasmPackage) {
+      assert.ok(includedAssetValues.includes("godot/index.wasm.dylink.bin.txt"), "Local package must include godot/index.wasm.dylink.bin.txt explicitly.");
+      assert.ok(includedAssetValues.includes("godot/index.side.wasm.br"), "Local package must include godot/index.side.wasm.br explicitly.");
+      assert.ok(includedAssetValues.includes("godot/index.side.wasm.dylink.bin.txt"), "Local package must include godot/index.side.wasm.dylink.bin.txt explicitly.");
+      assert.ok(includedAssetValues.includes("godot/jsbradge_runtime.wasm.br"), "Local package must include godot/jsbradge_runtime.wasm.br explicitly.");
+      assert.ok(includedAssetValues.includes("godot/jsbradge_runtime.wasm.dylink.bin.txt"), "Local package must include godot/jsbradge_runtime.wasm.dylink.bin.txt explicitly.");
+    }
   }
   for (const signature of requiredWasmFunctionWrapperSignatures) {
     const target = wasmFunctionWrapperTarget(signature);
@@ -285,14 +376,26 @@ async function main() {
     false,
     "WeChat package manifest must not restore the TLS weak import no-op patch.",
   );
-  assert.ok(
-    manifest.godotWebRuntime.sideModuleAbi.modules.some(module => module.path === "godot/index.side.wasm"),
-    "WeChat package manifest must include Godot side module ABI evidence.",
-  );
-  assert.ok(
-    manifest.godotWebRuntime.sideModuleAbi.modules.every(module => module.hasDylinkFirst === true),
-    "WeChat package manifest side modules must keep dylink.0 as the first section.",
-  );
+  if (isStaticSingleWasmPackage) {
+    assert.strictEqual(manifest.wasmPackagingMode, "static-single-wasm");
+    assert.strictEqual(manifest.godotWebRuntime.sideModuleAbi.modules.length, 0);
+    assert.strictEqual(manifest.godotWebRuntime.wasmFunctionWrappers.count, 0);
+    assert.ok(
+      manifest.godotWebRuntime.patchRegistry.some(
+        entry => entry.fn === "patchGodotStaticWasmExportRegistry" && entry.category === "platform-required",
+      ),
+      "WeChat static single-WASM package manifest must include patchGodotStaticWasmExportRegistry.",
+    );
+  } else {
+    assert.ok(
+      manifest.godotWebRuntime.sideModuleAbi.modules.some(module => module.path === "godot/index.side.wasm"),
+      "WeChat package manifest must include Godot side module ABI evidence.",
+    );
+    assert.ok(
+      manifest.godotWebRuntime.sideModuleAbi.modules.every(module => module.hasDylinkFirst === true),
+      "WeChat package manifest side modules must keep dylink.0 as the first section.",
+    );
+  }
   assert.deepStrictEqual(
     manifest.godotWebRuntime.wasmFunctionWrappers.signatures,
     Array.from(requiredWasmFunctionWrapperSignatures),
@@ -329,13 +432,17 @@ async function main() {
   assert.strictEqual(manifest.commercialManifest.godot.dispatcher.backend, "web-wasm-typed-abi");
   assert.strictEqual(manifest.commercialManifest.godot.dispatcher.contract, "jsbradge-typed-abi-v2");
   assert.strictEqual(manifest.commercialManifest.godot.dispatcher.owner, "godot-web-wasm");
+  const expectedDispatcherWasmTarget = isStaticSingleWasmPackage ? "godot/index.wasm" : "godot/jsbradge_runtime.wasm";
+  const expectedDispatcherWasmFile = path.join(packageDir, expectedDispatcherWasmTarget);
+  const expectedDispatcherBrTarget = `${expectedDispatcherWasmTarget}.br`;
+  const expectedDispatcherBrFile = path.join(packageDir, expectedDispatcherBrTarget);
   assert.deepStrictEqual(manifest.commercialManifest.godot.dispatcher.artifact, {
-    target: "godot/jsbradge_runtime.wasm",
-    sha256: fileSha256(path.join(packageDir, "godot", "jsbradge_runtime.wasm")),
-    size: fs.statSync(path.join(packageDir, "godot", "jsbradge_runtime.wasm")).size,
-    compressedTarget: "godot/jsbradge_runtime.wasm.br",
-    compressedSha256: fileSha256(path.join(packageDir, "godot", "jsbradge_runtime.wasm.br")),
-    compressedSize: fs.statSync(path.join(packageDir, "godot", "jsbradge_runtime.wasm.br")).size,
+    target: expectedDispatcherWasmTarget,
+    sha256: fileSha256(expectedDispatcherWasmFile),
+    size: fs.statSync(expectedDispatcherWasmFile).size,
+    compressedTarget: expectedDispatcherBrTarget,
+    compressedSha256: fileSha256(expectedDispatcherBrFile),
+    compressedSize: fs.statSync(expectedDispatcherBrFile).size,
   });
   const commercialMainPackAsset = manifest.assets.find(asset => asset.target === manifest.commercialManifest.godot.mainPack);
   assert.ok(commercialMainPackAsset, "WeChat package manifest must include the commercial main pack asset evidence.");
@@ -343,9 +450,9 @@ async function main() {
     schemaVersion: 1,
     generatedBy: "tools/package-wechat-minigame/package-wechat-minigame.cjs",
     sourceCommit: currentHead(),
-    artifactTarget: "godot/jsbradge_runtime.wasm",
-    artifactSha256: fileSha256(path.join(packageDir, "godot", "jsbradge_runtime.wasm")),
-    artifactBytes: fs.statSync(path.join(packageDir, "godot", "jsbradge_runtime.wasm")).size,
+    artifactTarget: expectedDispatcherWasmTarget,
+    artifactSha256: fileSha256(expectedDispatcherWasmFile),
+    artifactBytes: fs.statSync(expectedDispatcherWasmFile).size,
     webExportMetadataSource: `${manifest.source}/jsbradge.web-export.json`,
     webExportMetadataTarget: "godot/jsbradge.web-export.json",
     webExportMetadataSha256: fileSha256(path.join(packageDir, "godot", "jsbradge.web-export.json")),
@@ -440,16 +547,18 @@ async function main() {
   assert.deepStrictEqual(manifest.godot.renderStrategy.expectedRuntimeLogs, expectedRenderStrategy.expectedRuntimeLogs);
   assert.match(manifest.boundary, /DevTools preview/);
   assert.ok(manifest.assets.some(asset => asset.target === "godot/index.wasm"));
-  assert.ok(manifest.assets.some(asset => asset.target === "godot/index.side.wasm"));
-  const dispatcherWasmAsset = manifest.assets.find(asset => asset.target === "godot/jsbradge_runtime.wasm");
-  assert.ok(dispatcherWasmAsset, "微信包 manifest 必须包含 C++ dispatcher side module：godot/jsbradge_runtime.wasm。");
+  if (!isStaticSingleWasmPackage) {
+    assert.ok(manifest.assets.some(asset => asset.target === "godot/index.side.wasm"));
+    assertNoSharedImportedMemory(
+      path.join(packageDir, "godot/jsbradge_runtime.wasm"),
+      "WeChat Web/WASM C++ dispatcher side module must match Godot no-threads main module.",
+    );
+  }
+  const dispatcherWasmAsset = manifest.assets.find(asset => asset.target === expectedDispatcherWasmTarget);
+  assert.ok(dispatcherWasmAsset, `微信包 manifest 必须包含 Typed ABI wasm：${expectedDispatcherWasmTarget}。`);
   assert.strictEqual(dispatcherWasmAsset.sha256, manifest.commercialManifest.godot.dispatcher.artifact.sha256);
   assert.strictEqual(dispatcherWasmAsset.size, manifest.commercialManifest.godot.dispatcher.artifact.size);
   assert.strictEqual(dispatcherWasmAsset.packaging, "local");
-  assertNoSharedImportedMemory(
-    path.join(packageDir, "godot/jsbradge_runtime.wasm"),
-    "WeChat Web/WASM C++ dispatcher side module must match Godot no-threads main module.",
-  );
   assert.ok(manifest.assets.every(asset => asset.sha256 && /^[a-f0-9]{64}$/.test(asset.sha256)));
   assert.ok(manifest.assets.every(asset => Number.isFinite(asset.size) && asset.size >= 0));
   assert.ok(manifest.assets.every(asset => asset.contentType && asset.cacheKey));
@@ -459,11 +568,11 @@ async function main() {
     assert.strictEqual(compressedWasmAsset.packaging, "local");
     assert.strictEqual(compressedWasmAsset.generatedFrom, "godot/index.wasm");
     assert.strictEqual(compressedWasmAsset.contentEncoding, "br");
-    const compressedDispatcherWasmAsset = manifest.assets.find(asset => asset.target === "godot/jsbradge_runtime.wasm.br");
-    assert.ok(compressedDispatcherWasmAsset, "微信包 manifest 必须包含 C++ dispatcher side module 的 Brotli 压缩产物。");
+    const compressedDispatcherWasmAsset = manifest.assets.find(asset => asset.target === expectedDispatcherBrTarget);
+    assert.ok(compressedDispatcherWasmAsset, `微信包 manifest 必须包含 Brotli 压缩产物：${expectedDispatcherBrTarget}。`);
     assert.strictEqual(compressedDispatcherWasmAsset.sha256, manifest.commercialManifest.godot.dispatcher.artifact.compressedSha256);
     assert.strictEqual(compressedDispatcherWasmAsset.size, manifest.commercialManifest.godot.dispatcher.artifact.compressedSize);
-    assert.strictEqual(compressedDispatcherWasmAsset.generatedFrom, "godot/jsbradge_runtime.wasm");
+    assert.strictEqual(compressedDispatcherWasmAsset.generatedFrom, expectedDispatcherWasmTarget);
     assert.strictEqual(compressedDispatcherWasmAsset.contentEncoding, "br");
   }
   assert.ok(manifest.assets.some(asset => asset.source === "index.pck"));
@@ -482,7 +591,9 @@ async function main() {
     const expectedRemoteTargets = ["godot/index.pck"];
     if (remoteWasmEnabled) {
       expectedRemoteTargets.push("godot/index.wasm");
-      expectedRemoteTargets.push("godot/index.side.wasm");
+      if (!isStaticSingleWasmPackage) {
+        expectedRemoteTargets.push("godot/index.side.wasm");
+      }
     }
     assert.deepStrictEqual(
       remoteAssets.map(asset => asset.target).sort(),
@@ -494,8 +605,10 @@ async function main() {
     if (!remoteWasmEnabled) {
       const wasmAsset = manifest.assets.find(asset => asset.target === "godot/index.wasm");
       assert.strictEqual(wasmAsset.packaging, "local");
-      const sideWasmAsset = manifest.assets.find(asset => asset.target === "godot/index.side.wasm");
-      assert.strictEqual(sideWasmAsset.packaging, "local");
+      if (!isStaticSingleWasmPackage) {
+        const sideWasmAsset = manifest.assets.find(asset => asset.target === "godot/index.side.wasm");
+        assert.strictEqual(sideWasmAsset.packaging, "local");
+      }
     }
   } else {
     assert.ok(manifest.assets.every(asset => asset.packaging === "local"));
@@ -505,8 +618,15 @@ async function main() {
   if (!remoteMode || !remoteWasmEnabled) {
     assertNonEmpty("godot/index.wasm");
     assertNonEmpty("godot/index.wasm.br");
-    assertNonEmpty("godot/index.side.wasm");
-    assertNonEmpty("godot/index.side.wasm.br");
+    assertWasmMiniGameFeatureCompat(path.join(packageDir, "godot", "index.wasm"), "微信 godot/index.wasm");
+    assertWasmMiniGameFeatureCompat(
+      zlib.brotliDecompressSync(fs.readFileSync(path.join(packageDir, "godot", "index.wasm.br"))),
+      "微信解压后的 godot/index.wasm.br",
+    );
+    if (!isStaticSingleWasmPackage) {
+      assertNonEmpty("godot/index.side.wasm");
+      assertNonEmpty("godot/index.side.wasm.br");
+    }
   }
   if (!remoteMode) {
     assertNonEmpty("godot/index.pck.bin.txt");
@@ -560,11 +680,24 @@ async function main() {
     assert.match(gameJs, /mainPack:\s*"godot\/index\.pck\.bin\.txt"/);
     assert.doesNotMatch(gameJs, /mainPack:\s*"godot\/index\.pck"/);
   }
-  assert.match(
-    gameJs,
-    /gdextensionLibs:\s*\[\s*"godot\/jsbradge_runtime\.wasm"\s*\]/,
-    "微信包必须显式把 C++ dispatcher side module 路径传给 Godot Engine。",
-  );
+  if (isStaticSingleWasmPackage) {
+    assert.match(
+      gameJs,
+      /staticSingleWasm:\s*true/,
+      "静态单 .wasm 微信包必须显式声明 staticSingleWasm: true。",
+    );
+    assert.match(
+      gameJs,
+      /gdextensionLibs:\s*\[\]/,
+      "静态单 .wasm 微信包不应请求动态 gdextensionLibs。",
+    );
+  } else {
+    assert.match(
+      gameJs,
+      /gdextensionLibs:\s*\[\s*"godot\/jsbradge_runtime\.wasm"\s*\]/,
+      "微信包必须显式把 C++ dispatcher side module 路径传给 Godot Engine。",
+    );
+  }
   assert.match(gameJs, /args:\s*Array\.isArray\(root\.__jsbradgeRenderStrategy\.engineArgs\)/);
   assert.match(gameJs, /startGame\(\)/);
   assert.doesNotMatch(gameJs, /document\.createElement/);
@@ -615,10 +748,12 @@ async function main() {
   assert.match(gameJs, /root\.__jsbradgeReceiveGodotEvent\s*=\s*receiveGodotEvent/);
   assert.match(gameJs, /wechatWindow\["__jsbradgeReceiveGodotEvent"\]\s*=\s*receiveGodotEvent/);
   assert.match(gameJs, /gameGlobal\["__jsbradgeReceiveGodotEvent"\]\s*=\s*receiveGodotEvent/);
-  assert.match(gameJs, /__jsbradgeLoadPuertsMiniGameModule/);
+  assert.match(gameJs, /require\("\.\/adapter\/jsbradge-minigame-compat\.js"\)/);
   assert.match(gameJs, /__jsbradgeGodotWasmFunctionWrappers/);
-  assert.match(gameJs, /"ppp": "godot\/jsbradge-wasm-function-wrappers\/jsfunc-ppp\.wasm"/);
-  assert.match(gameJs, /entry\.mjs/);
+  if (!isStaticSingleWasmPackage) {
+    assert.match(gameJs, /"ppp": "godot\/jsbradge-wasm-function-wrappers\/jsfunc-ppp\.wasm"/);
+  }
+  assert.match(gameJs, /jsbradge-minigame-compat-required/);
   assert.doesNotMatch(gameJs, /puerts-minigame-entry-loaded/);
   assert.match(gameJs, /validateTypedAbiV2Contract/);
   assert.match(gameJs, /__jsbradgeGodotWasmModule/);
@@ -630,7 +765,7 @@ async function main() {
   assert.match(gameJs, /sideExports\.jsbradge_typed_abi_capabilities/);
   assert.match(gameJs, /sideExports\.jsbradge_typed_abi_runtime_id/);
   assert.doesNotMatch(gameJs, /root\.__jsbradgeGodotWasmModule\s*=\s*bridge/);
-  assert.match(gameJs, /bridge\.callTypedMethod\(classId, objectHandle, methodId, args\)/);
+  assert.match(gameJs, /bridge\.containerBatchWrite/);
   assert.doesNotMatch(gameJs, /requiredSmoke/);
   assert.match(gameJs, /typed-abi-v2-contract-started/);
   assert.match(gameJs, /typed-abi-v2-contract-failed/);
@@ -770,16 +905,18 @@ async function main() {
       "godot/index.wasm.br",
       "game.js should prefer the generated package-local .wasm.br for WXWebAssembly.",
     );
-    assert.strictEqual(
-      compressedWasmMap["godot/index.side.wasm"],
-      "godot/index.side.wasm.br",
-      "game.js should prefer the generated package-local side-module .wasm.br for WXWebAssembly.",
-    );
-    assert.strictEqual(
-      compressedWasmMap["godot/jsbradge_runtime.wasm"],
-      "godot/jsbradge_runtime.wasm.br",
-      "game.js should prefer the generated package-local C++ dispatcher .wasm.br for WXWebAssembly.",
-    );
+    if (!isStaticSingleWasmPackage) {
+      assert.strictEqual(
+        compressedWasmMap["godot/index.side.wasm"],
+        "godot/index.side.wasm.br",
+        "game.js should prefer the generated package-local side-module .wasm.br for WXWebAssembly.",
+      );
+      assert.strictEqual(
+        compressedWasmMap["godot/jsbradge_runtime.wasm"],
+        "godot/jsbradge_runtime.wasm.br",
+        "game.js should prefer the generated package-local C++ dispatcher .wasm.br for WXWebAssembly.",
+      );
+    }
   }
 
   const adapterJs = read("adapter/wechat-godot-adapter.js");
@@ -790,6 +927,7 @@ async function main() {
   const entryJs = read("jsbradge_minigame_js_resources/entry.mjs.js");
   const resourcesManifest = readJson("jsbradge_minigame_js_resources/jsbradge.minigame-resources.json");
   const scriptSlotManifest = readJson("jsbradge_minigame_js_resources/godot-script-slots.json");
+  assertNoShadowedJsBuiltinsInMiniGameResources(packageDir);
   const staleWebScenePattern = /basketball_demo_web|basketball_ball_web/;
   assert.doesNotMatch(JSON.stringify(scriptSlotManifest), staleWebScenePattern);
   assert.doesNotMatch(gameJs, staleWebScenePattern);
@@ -823,8 +961,8 @@ async function main() {
   assert.match(entryJs, /JSBallBehaviour/);
   assert.ok(resourcesManifest.resources.includes("JSGameManager.js"));
   assert.ok(resourcesManifest.resources.includes("JSBallBehaviour.js"));
-  assert.ok(resourcesManifest.resources.includes("Base/godot.js"));
-  assert.ok(resourcesManifest.resources.includes("Base/base.js"));
+  assert.ok(resourcesManifest.resources.includes("jsbradge/godot.js"));
+  assert.ok(resourcesManifest.resources.includes("node_modules/jsbradge/godot.js"));
   assert.doesNotMatch(compatJs, /Reporter|thirdErrorReport|errorReport/);
   assert.match(adapterJs, /HTMLCanvasElement/);
   assert.match(adapterJs, /fetchMiniGameFile/);
@@ -834,10 +972,15 @@ async function main() {
   assert.match(adapterJs, /decodeBase64ToArrayBuffer/);
   assert.match(adapterJs, /resolveRemoteAssetUrl/);
   assert.match(adapterJs, /createDataUrlFromBlob/);
-  assert.match(adapterJs, /MiniReadableStream/);
-  assert.match(adapterJs, /MiniResponse\.prototype\.abort/);
+  const sharedBinaryIoJs = read("mini-game-host/shared-sdk/minigame-binary-io.js");
+  assert.match(adapterJs, /\.\.\/mini-game-host\/shared-sdk\/minigame-binary-io\.js/);
+  assert.doesNotMatch(adapterJs, /function createDeflateDecoder\s*\(/);
+  assert.doesNotMatch(adapterJs, /function inflateRawBytes\s*\(/);
+  assert.doesNotMatch(adapterJs, /function MiniResponse\s*\(/);
+  assert.match(sharedBinaryIoJs, /MiniReadableStream/);
+  assert.match(sharedBinaryIoJs, /MiniResponse\.prototype\.abort/);
+  assert.match(sharedBinaryIoJs, /MiniHeaders\.prototype\.forEach/);
   assert.match(adapterJs, /jsbradge-runtime-log-/);
-  assert.match(adapterJs, /MiniHeaders\.prototype\.forEach/);
   assert.match(adapterJs, /__jsbradgeCreateCanvas/);
   assert.match(adapterJs, /__jsbradgeInstantiateWasm/);
   assert.match(adapterJs, /__jsbradgeResolveWasmBufferUrl/);
@@ -904,11 +1047,19 @@ async function main() {
   assert.match(godotRuntimeJs, /bindWebAssemblyInstantiate\(source, bridge\)/);
   assert.match(godotRuntimeJs, /__jsbradgeResolveWasmBufferUrl/);
   assert.doesNotMatch(godotRuntimeJs, /bindMethod\(source, bridge, "instantiate"\)/);
-  assert.match(godotRuntimeJs, /__jsbradgeIsGodotWasmTableSetTypeError\(err\)/);
-  assert.match(godotRuntimeJs, /__jsbradgeConvertJsFunctionToWasm\(func,sig,bytes\)/);
-  assert.match(godotRuntimeJs, /__jsbradgeResolveGodotWasmFunctionWrapperPath\(sig,bytes\)/);
-  assert.match(godotRuntimeJs, /__jsbradgeGodotWasmFunctionWrappers/);
-  assert.match(godotRuntimeJs, /godot\/jsbradge-wasm-function-wrappers\/jsfunc-/);
+  if (!isStaticSingleWasmPackage) {
+    assert.match(godotRuntimeJs, /__jsbradgeIsGodotWasmTableSetTypeError\(err\)/);
+    assert.match(godotRuntimeJs, /__jsbradgeConvertJsFunctionToWasm\(func,\s*sig,\s*bytes\)/);
+    assert.match(godotRuntimeJs, /__jsbradgeResolveGodotWasmFunctionWrapperPath\(sig,\s*bytes\)/);
+    assert.match(godotRuntimeJs, /__jsbradgeGodotWasmFunctionWrappers/);
+    assert.match(godotRuntimeJs, /godot\/jsbradge-wasm-function-wrappers\/jsfunc-/);
+  } else {
+    assert.match(
+      godotRuntimeJs,
+      /__jsbradgeStaticWasmExports/,
+      "Static single-WASM runtime must expose Module.__jsbradgeStaticWasmExports.",
+    );
+  }
   assert.doesNotMatch(godotRuntimeJs, /wx\.env\.USER_DATA_PATH/);
   assert.doesNotMatch(godotRuntimeJs, /fsManager\.writeFileSync\(filePath, buffer\)/);
   assert.doesNotMatch(
@@ -936,29 +1087,38 @@ async function main() {
     /godot-dlink-tls-init-noop-installed/,
     "微信包禁止恢复 TLS weak import JS no-op patch；不能用无业务语义 noop 掩盖 dlink ABI 问题。",
   );
-  assert.match(godotRuntimeJs, /__jsbradgeResolveGodotDylibName\(libName,dynamicLibraries,LDSO\)/);
-  assert.match(godotRuntimeJs, /godot-dylib-name-resolved/);
-  assert.match(godotRuntimeJs, /__jsbradgeGodotDylibPendingLoads/);
-  assert.match(godotRuntimeJs, /__jsbradgeRememberGodotDylibPendingLoad/);
-  assert.match(godotRuntimeJs, /__jsbradgeGetGodotDylibPendingLoad/);
-  assert.match(godotRuntimeJs, /__jsbradgeForgetGodotDylibPendingLoad/);
-  assert.match(godotRuntimeJs, /godot-dylib-load-coalesced/);
-  assert.match(
-    godotRuntimeJs,
-    /dso&&dso\.exports==="loading"\)/,
-    "微信包 Godot runtime 必须先识别 pending GDExtension side module，不能直接触发 Emscripten abort。",
-  );
+  if (!isStaticSingleWasmPackage) {
+    assert.match(godotRuntimeJs, /__jsbradgeResolveGodotDylibName\(libName,\s*dynamicLibraries,\s*LDSO\)/);
+    assert.match(godotRuntimeJs, /godot-dylib-name-resolved/);
+    assert.match(godotRuntimeJs, /__jsbradgeGodotDylibPendingLoads/);
+    assert.match(godotRuntimeJs, /__jsbradgeRememberGodotDylibPendingLoad/);
+    assert.match(godotRuntimeJs, /__jsbradgeGetGodotDylibPendingLoad/);
+    assert.match(godotRuntimeJs, /__jsbradgeForgetGodotDylibPendingLoad/);
+    assert.match(godotRuntimeJs, /godot-dylib-load-coalesced/);
+  }
   assert.doesNotMatch(
     godotRuntimeJs,
-    /dso&&dso\.exports==="loading"&&flags\.loadAsync/,
-    "微信包 Godot runtime 必须覆盖同步 dlopen，不能只覆盖异步 loadAsync。",
+    /\?\.[A-Za-z_$[]/,
+    "微信包 godot/index.js 不得保留 ES2020 可选链语法，否则微信上传/预览压缩器会报 SyntaxError。",
   );
-  assert.match(godotRuntimeJs, /var jsbradgeLoadDylibsPromise=loadDylibs\(\)/);
-  assert.match(
-    godotRuntimeJs,
-    /return jsbradgeLoadDylibsPromise\.then\(\(\)=>wasmExports\)/,
-    "微信包 Godot runtime 必须等待 side module 加载完成后再完成启动。",
-  );
+  if (!isStaticSingleWasmPackage) {
+    assert.match(
+      godotRuntimeJs,
+      /dso\s*&&\s*dso\.exports\s*===\s*"loading"\)/,
+      "微信包 Godot runtime 必须先识别 pending GDExtension side module，不能直接触发 Emscripten abort。",
+    );
+    assert.doesNotMatch(
+      godotRuntimeJs,
+      /dso\s*&&\s*dso\.exports\s*===\s*"loading"\s*&&\s*flags\.loadAsync/,
+      "微信包 Godot runtime 必须覆盖同步 dlopen，不能只覆盖异步 loadAsync。",
+    );
+    assert.match(godotRuntimeJs, /var jsbradgeLoadDylibsPromise\s*=\s*loadDylibs\(\)/);
+    assert.match(
+      godotRuntimeJs,
+      /return jsbradgeLoadDylibsPromise\.then\(\(\)\s*=>\s*wasmExports\)/,
+      "微信包 Godot runtime 必须等待 side module 加载完成后再完成启动。",
+    );
+  }
   assert.match(
     godotRuntimeJs,
     /__jsbradgeEmitGodotRunDependencyEvent/,
@@ -1097,17 +1257,81 @@ function assertGodotSdkPackageMatchesSource() {
   }
 }
 
+function assertCommercialWechatUploadSizeBudgets(projectConfig) {
+  const ignoreRules = Array.isArray(projectConfig.packOptions && projectConfig.packOptions.ignore)
+    ? projectConfig.packOptions.ignore
+    : [];
+  const ignoredFiles = new Set(
+    ignoreRules.filter(rule => rule && rule.type === "file" && rule.value).map(rule => String(rule.value).replace(/^\/+/, "")),
+  );
+  const ignoredFolders = ignoreRules
+    .filter(rule => rule && rule.type === "folder" && rule.value)
+    .map(rule => String(rule.value).replace(/^\/+/, "").replace(/\/+$/, "") + "/");
+  let mainBytes = 0;
+  let godotSubpackageBytes = 0;
+  let godotPackSubpackageBytes = 0;
+  let jsResourcesSubpackageBytes = 0;
+  for (const fullPath of walkFiles(packageDir)) {
+    const rel = path.relative(packageDir, fullPath).replace(/\\/g, "/");
+    if (rel === "project.config.json" || rel === "project.private.config.json") {
+      continue;
+    }
+    if (ignoredFiles.has(rel) || ignoredFolders.some(prefix => rel.startsWith(prefix))) {
+      assert.ok(
+        !/\.(?:js|mjs|cjs)$/i.test(rel),
+        `WeChat package must not leave ignored JS files on disk (${rel}); WeChat DevTools useCompilerModule emits module-fetch errors for ignored .js files.`,
+      );
+      continue;
+    }
+    const size = fs.statSync(fullPath).size;
+    if (rel.startsWith("godot/")) {
+      godotSubpackageBytes += size;
+    } else if (rel.startsWith("godot-pack/")) {
+      godotPackSubpackageBytes += size;
+    } else if (rel.startsWith("jsbradge_minigame_js_resources/")) {
+      jsResourcesSubpackageBytes += size;
+    } else {
+      mainBytes += size;
+    }
+  }
+  const totalBytes = mainBytes + godotSubpackageBytes + godotPackSubpackageBytes + jsResourcesSubpackageBytes;
+  assert.ok(
+    mainBytes < 4 * 1024 * 1024,
+    `WeChat main package source size exceeded 4MB limit: ${Math.round(mainBytes / 1024)}KB`,
+  );
+  assert.ok(
+    godotSubpackageBytes < 20 * 1024 * 1024,
+    `WeChat godot subpackage source size exceeded 20MB limit: ${Math.round(godotSubpackageBytes / 1024)}KB`,
+  );
+  assert.ok(
+    godotPackSubpackageBytes < 20 * 1024 * 1024,
+    `WeChat godot-pack subpackage source size exceeded 20MB limit: ${Math.round(godotPackSubpackageBytes / 1024)}KB`,
+  );
+  assert.ok(
+    jsResourcesSubpackageBytes < 20 * 1024 * 1024,
+    `WeChat jsbradge-resources subpackage source size exceeded 20MB limit: ${Math.round(jsResourcesSubpackageBytes / 1024)}KB`,
+  );
+  assert.ok(
+    totalBytes < 30 * 1024 * 1024,
+    `WeChat total upload source size exceeded 30MB subpackage limit: ${Math.round(totalBytes / 1024)}KB (main=${Math.round(mainBytes / 1024)}KB, godot=${Math.round(godotSubpackageBytes / 1024)}KB, godotPack=${Math.round(godotPackSubpackageBytes / 1024)}KB, jsResources=${Math.round(jsResourcesSubpackageBytes / 1024)}KB)`,
+  );
+}
+
 function assertSharedSdkPackageMatchesSource() {
   const packagedSharedSdkDir = path.join(packageDir, "mini-game-host", "shared-sdk");
   const packagedFiles = collectRelativeFiles(packagedSharedSdkDir);
   const sourceFiles = collectRelativeFiles(sharedSdkSourceDir);
   const generatedJsonWrappers = sourceFiles
-    .filter(relativePath => relativePath.endsWith(".json"))
+    .filter(relativePath => relativePath.endsWith(".json") && !relativePath.endsWith(".manifest.json"))
     .map(relativePath => `${relativePath}.js`);
+  const generatedRuntimeWrappers = [
+    "generated/godot-full-api-abi.runtime.json.js",
+    "generated/godot-typed-object-model.runtime.json.js",
+  ];
   assert.deepStrictEqual(
     packagedFiles,
-    [...sourceFiles, ...generatedJsonWrappers].sort(),
-    "Packaged shared SDK files must match source files plus one generated wrapper per JSON file.",
+    [...sourceFiles, ...generatedJsonWrappers, ...generatedRuntimeWrappers].sort(),
+    "Packaged shared SDK files must match source files plus generated JSON and compact runtime wrappers.",
   );
   for (const relativePath of sourceFiles) {
     assert.strictEqual(
@@ -1491,6 +1715,12 @@ async function validateAdapterSandbox() {
   };
   const sandbox = {
     console: sandboxConsole,
+    require(request) {
+      if (request === "../mini-game-host/shared-sdk/minigame-binary-io.js") {
+        return require(path.join(packageDir, "mini-game-host", "shared-sdk", "minigame-binary-io.js"));
+      }
+      throw new Error(`Unexpected require in WeChat adapter sandbox: ${request}`);
+    },
     setTimeout,
     clearTimeout,
     Math,
@@ -1998,6 +2228,33 @@ async function validateAdapterSandbox() {
   const tracked = await sandbox.fetch("godot/index.wasm");
   const cloneBuffer = await tracked.clone().arrayBuffer();
   assert.deepStrictEqual(Array.from(new Uint8Array(cloneBuffer).slice(0, 4)), [0, 97, 115, 109]);
+
+  // Zero-copy & reference-cleanup verification on MiniResponse + deflate fetch.
+  const origSlice = ArrayBuffer.prototype.slice;
+  let largeSliceCount = 0;
+  ArrayBuffer.prototype.slice = function patchedSlice(begin, end) {
+    if (this.byteLength >= 1024) {
+      largeSliceCount += 1;
+    }
+    return origSlice.call(this, begin, end);
+  };
+  try {
+    const rawDirect = new Uint8Array(4096).fill(0x5a).buffer;
+    const directResp = new sandbox.Response(rawDirect);
+    const consumedDirect = await directResp.arrayBuffer();
+    assert.strictEqual(consumedDirect, rawDirect, "MiniResponse.arrayBuffer() must return exact ArrayBuffer without slice.");
+    assert.strictEqual(directResp._body.chunks.length, 0, "MiniResponse.arrayBuffer() must release chunk reference.");
+    assert.strictEqual(largeSliceCount, 0, "Zero large ArrayBuffer.slice calls expected on uncloned MiniResponse.");
+
+    const cloneableRaw = new Uint8Array(4096).fill(0x3c).buffer;
+    const baseResp = new sandbox.Response(cloneableRaw);
+    const clonedResp = baseResp.clone();
+    assert.strictEqual(await clonedResp.arrayBuffer(), cloneableRaw);
+    assert.strictEqual(await baseResp.arrayBuffer(), cloneableRaw);
+    assert.strictEqual(largeSliceCount, 0);
+  } finally {
+    ArrayBuffer.prototype.slice = origSlice;
+  }
 }
 
 function createMinimalDylinkWasmBytes() {
@@ -2068,6 +2325,94 @@ function wasmFunctionWrapperTarget(signature) {
 function sanitizeWasmFunctionSignature(signature) {
   const value = String(signature || "unknown").replace(/[^A-Za-z0-9_.$-]/g, "_");
   return value || "unknown";
+}
+
+function assertNoShadowedJsBuiltinsInMiniGameResources(targetPackageDir) {
+  const resourcesDir = path.join(targetPackageDir, "jsbradge_minigame_js_resources");
+  const shadowedBuiltinsPattern =
+    /(^|[;{\r\n])\s*(?:class|function|var|let|const)\s+(Object|Array|Function|Symbol|Reflect|Proxy|Error|TypeError|ReferenceError|RangeError|SyntaxError|JSON|RegExp|WeakRef|Crypto|CryptoKey|Performance|Promise|Map|Set|Math|Date|String|Number|Boolean)\b/;
+  for (const filePath of walkFiles(resourcesDir)) {
+    if (!filePath.endsWith(".js")) continue;
+    const relativeToResources = path.relative(resourcesDir, filePath).replace(/\\/g, "/");
+    if (relativeToResources.startsWith("godot-script-slots/")) continue;
+    const content = fs.readFileSync(filePath, "utf8");
+    const match = shadowedBuiltinsPattern.exec(content);
+    assert.strictEqual(
+      match,
+      null,
+      `Mini-game JS resource must not declare shadowed JS built-in "${match ? match[2] : ""}" in ${path.relative(targetPackageDir, filePath)}`,
+    );
+  }
+  const generatedPath = path.join(resourcesDir, "jsbradge", "generated", "godot.typed.generated.js");
+  const generatedSource = fs.readFileSync(generatedPath, "utf8");
+  assert.match(generatedSource, /\bclass __GodotObject\b/, "Generated typed SDK should rename local Object class to __GodotObject.");
+  assert.match(generatedSource, /\bexports\.Object\s*=\s*__GodotObject\b/, "Generated typed SDK must still export Object.");
+
+  const verifyLoadedExports = (codeText, label) => {
+    const mod = { exports: {} };
+    const req = createRequire(generatedPath);
+    const wrapped = `(function(exports, require, module, __filename, __dirname) {\n${codeText}\n})`;
+    const fn = vm.runInNewContext(wrapped, {
+      Object,
+      Array,
+      Function,
+      Symbol,
+      Reflect,
+      Proxy,
+      Error,
+      TypeError,
+      ReferenceError,
+      RangeError,
+      SyntaxError,
+      JSON,
+      WeakRef,
+      Promise,
+      Map,
+      Set,
+      Math,
+      Date,
+      String,
+      Number,
+      Boolean,
+      Int32Array,
+      Uint8Array,
+      globalThis,
+      console,
+    }, { filename: generatedPath });
+    fn(mod.exports, req, mod, generatedPath, path.dirname(generatedPath));
+    assert.strictEqual(typeof mod.exports.Object, "function", `${label}: exported Object must be a constructor.`);
+    assert.notStrictEqual(mod.exports.Object, Object, `${label}: exported Object must be the Godot class, not JS Object.`);
+    assert.strictEqual(mod.exports.Object.name, "Object", `${label}: exported Object.name must remain "Object".`);
+    assert.strictEqual(mod.exports.Object.typedClassId, 1000, `${label}: exported Object.typedClassId must remain 1000.`);
+    assert.strictEqual(typeof mod.exports.Input, "function", `${label}: exported Input must be a constructor.`);
+    assert.strictEqual(
+      Object.getPrototypeOf(mod.exports.Input.prototype),
+      mod.exports.Object.prototype,
+      `${label}: Input must inherit from Godot Object.`,
+    );
+  };
+
+  verifyLoadedExports(generatedSource, "ES2019");
+  const ts = require(path.join(root, "node_modules", "typescript"));
+  const es5Output = ts.transpileModule(generatedSource, {
+    compilerOptions: {
+      target: ts.ScriptTarget.ES5,
+      module: ts.ModuleKind.CommonJS,
+      allowJs: true,
+      sourceMap: false,
+      esModuleInterop: false,
+    },
+    fileName: generatedPath,
+    reportDiagnostics: true,
+  });
+  const es5Error = (es5Output.diagnostics || []).find(d => d.category === ts.DiagnosticCategory.Error);
+  assert.strictEqual(es5Error, undefined, `ES5 transpile of godot.typed.generated.js failed: ${es5Error ? es5Error.messageText : ""}`);
+  assert.strictEqual(
+    shadowedBuiltinsPattern.exec(es5Output.outputText),
+    null,
+    "ES5-transpiled godot.typed.generated.js must not hoist var Object or shadow any JS built-in.",
+  );
+  verifyLoadedExports(es5Output.outputText, "ES5-hoisted");
 }
 
 main().catch(error => {

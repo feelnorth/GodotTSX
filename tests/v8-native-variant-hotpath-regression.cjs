@@ -15,7 +15,8 @@ const publicContainersSource = read("js-core/godot-native-containers.ts");
 
 assert.match(wrapperSource, /SetInternalFieldCount\s*\(\s*2\s*\)/);
 assert.match(wrapperSource, /SetAlignedPointerInInternalField\s*\(\s*0\s*,\s*record\s*\)/);
-assert.match(wrapperSource, /SetInternalField\s*\(\s*1\s*,\s*v8::External::New/);
+assert.match(wrapperSource, /SetInternalField\s*\(\s*1\s*,\s*state->active_lifetime_marker\.Get/);
+assert.doesNotMatch(wrapperSource, /SetInternalField\s*\(\s*1\s*,\s*v8::External::New\s*\(\s*isolate\s*,\s*lifetime/);
 assert.match(wrapperSource, /v8::Global\s*<\s*v8::Object\s*>\s+wrapper/);
 assert.match(wrapperSource, /v8::WeakCallbackType::kParameter/);
 assert.doesNotMatch(wrapperSource, /NewBackingStore\s*\(/);
@@ -37,8 +38,12 @@ const callbackUnwrap = [
   functionBody(wrapperSource, "require_v8_native_variant_callback"),
   functionBody(wrapperSource, "require_trusted_v8_native_variant_callback"),
 ].join("\n");
+assert.match(
+  functionBody(wrapperSource, "require_v8_native_variant_callback"),
+  /is_v8_native_variant_wrapper\s*\(/,
+  "untrusted callback entry must perform the public wrapper brand check",
+);
 for (const guard of [
-  /InternalFieldCount\s*\(\s*\)\s*!=\s*2/,
   /record->registry\s*!=\s*registry/,
   /record->runtime_id\s*!=/,
   /!record->active/,
@@ -197,7 +202,12 @@ for (const callback of [
   "packed_clear_callback",
 ]) {
   const body = functionBody(methodsSource, callback);
-  assert.match(body, /require_typed_receiver\s*\(/);
+  assert.match(
+    body,
+    ["packed_set_callback", "packed_push_callback", "packed_clear_callback"].includes(callback)
+      ? /require_mutating_receiver\s*\(/
+      : /require_typed_receiver\s*\(/,
+  );
   assert.match(body, /ExpectedType/);
   assert.doesNotMatch(body, /Variant::ARRAY|Variant::DICTIONARY/);
 }

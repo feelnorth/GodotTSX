@@ -281,16 +281,16 @@ function assertRepositoryContract() {
     "6c9ee5d7ea2d94051968c4c048309eb6b3b04b5d",
     "lock 必须固定 Task 1 base SHA。",
   );
-  assert.deepEqual(lock.patches.map((entry) => entry.order), [1], "godot-cpp patch 链只保留 Android 工具可执行文件修复。");
+  assert.deepEqual(lock.patches.map((entry) => entry.order), [1, 2], "godot-cpp patch 链仅含原工具修复与Dictionary移动赋值释放修复。");
   assert.deepEqual(
     lock.checkout.allowedDirtyFiles,
-    ["tools/android.py"],
-    "godot-cpp checkout 只允许 Android 工具修复文件为 dirty。",
+    ["tools/android.py", "binding_generator.py"],
+    "godot-cpp checkout 只允许原工具修复及锁定生成器为 dirty。",
   );
   assert.deepEqual(
     lock.checkout.resultFiles.map((entry) => entry.path),
-    ["tools/android.py"],
-    "godot-cpp lock 必须只记录 Android 工具修复结果摘要。",
+    ["tools/android.py", "binding_generator.py"],
+    "godot-cpp lock 必须完整记录两个允许补丁的结果摘要。",
   );
 
   for (const patch of lock.patches) {

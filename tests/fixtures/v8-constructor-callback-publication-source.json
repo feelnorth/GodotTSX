@@ -1,0 +1,157 @@
+{
+  "sourcePath": "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp",
+  "rawOldSha256": "2f8851f75e6a94474edb39ecdaf0c66e0541f791050f2a4f6ea0d94fd7608ee3",
+  "oldNormalizedSha256": "66fe92af5f386de45d800c1795ad0fd1353e935999d6da53d5036e433a6c58f4",
+  "newNormalizedSha256": "9b3b9c78f643ba63c847424b076a8863f0ebf9950e5e47f3d7a6917d00159a1a",
+  "compactSha256": "0f90912370e838cb975d78045e1186c90cf05b0cd9ec0ab8820c41858acfa74f",
+  "lineCount": 16940,
+  "crLfBits": "/////////////////////////////////////////////////33w////////////////////////////////////////////////////////////////////////////////////////////H/z//////////////3/g/w/8////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////D/g/AACA/x/A////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////fwAAgP//////////////////////////////////////////////////////////////////////////////////////////////////////D4L///////8PAPD//////////////////////////////////////////////x/8f4D///////8fgP8P+P///////////////////////////////////////////////////////////////////4///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////38w////Pz4AwP////////////////////////9/3/+AwP//////////////////////////////////////////////////////////////gf///////////////////////////////////////////////z/w////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////B4D/////////////////+////3/4////////////////AwAAAAAAgD8E////////7//////o////////////B/j///////////////////////////z///////////////////////////////////////////////////////////////////////////////////////////////////////////////8/AMAfAAAAAADg////AwD//////////////////////////////x8A////////////D/z///////////////////////////////////////////MD+P////////////////////////////////////////z////////////////////////////////////////////////////////////////////////////////P///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////8//////8BAAAA+P////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////8H",
+  "chunks": [
+    {
+      "before": "void v8_construct_typed_godot_object(const v8::FunctionCallbackInfo<v8::Value> &args) {",
+      "after": "#if JSBRADGE_NATIVE_CALL_SPEED\n// Generated constructors have one publisher per class in a new session.\n// This private Data is not accepted by the arbitrary-value callback decoder.\nv8::MaybeLocal<v8::Value> make_v8_generated_constructor_callback_data(\n    v8::Isolate *isolate, V8TypedConstructorData *payload) {\n  auto *arena = V8TypedObjectArena::from_isolate(isolate);\n  const auto fail = [&](const char *stage) -> v8::MaybeLocal<v8::Value> {\n    throw_typed_error(isolate, \"JSB_CALLBACK_DATA_ALLOCATION_FAILED\",\n        String(\"Stable callback data allocation failed during \") + String(stage) + String(\".\"));\n    return v8::MaybeLocal<v8::Value>();\n  };\n  if (arena == nullptr || !arena->is_owner_thread() ||\n      !arena->registered_method_callback_epoch_valid(arena->runtime_id()) ||\n      payload == nullptr || payload->arena != arena ||\n      payload->registry != arena->binding_registry() || payload->class_id == 0) {\n    return fail(\"slot_activation\");\n  }\n  void *encoded_epoch = nullptr;\n  if (!encode_v8_typed_receiver_uint32(arena->runtime_id(), encoded_epoch)) {\n    return fail(\"slot_activation\");\n  }\n  auto data_template = arena->callback_data_template();\n  if (data_template.IsEmpty()) return fail(\"data_template\");\n#if JSBRADGE_ENABLE_TEST_PROBES\n  if (arena->consume_callback_data_object_failure_for_test()) return fail(\"data_object\");\n#endif\n  v8::Local<v8::Object> data;\n  if (!data_template->NewInstance(isolate->GetCurrentContext()).ToLocal(&data) ||\n      data->InternalFieldCount() < JSBRADGE_STABLE_CALLBACK_DATA_FIELD_COUNT) {\n    return fail(\"data_object\");\n  }\n  data->SetAlignedPointerInInternalField(0, payload);\n  data->SetAlignedPointerInInternalField(1, encoded_epoch);\n  return data;\n}\n\nV8TypedConstructorData *decode_v8_generated_constructor_callback_data(\n    const v8::FunctionCallbackInfo<v8::Value> &args) {\n  const auto value = args.Data();\n  // Generic publishers still use and validate their original slot protocol.\n  if (!value.IsEmpty() && value->IsBigInt()) {\n    return static_cast<V8TypedConstructorData *>(decode_v8_registered_callback_data(\n        args, V8CallbackTokenKind::CONSTRUCTOR, V8CallbackSlotRole::CONSTRUCTOR));\n  }\n  auto *arena = V8TypedObjectArena::from_isolate(args.GetIsolate());\n  if (arena == nullptr || value.IsEmpty() || !value->IsObject()) return nullptr;\n  const auto data = value.As<v8::Object>();\n  if (data->InternalFieldCount() < JSBRADGE_STABLE_CALLBACK_DATA_FIELD_COUNT) return nullptr;\n  uint32_t captured_epoch = 0;\n  if (!decode_v8_typed_receiver_uint32(\n          data->GetAlignedPointerFromInternalField(1), captured_epoch) ||\n      !arena->registered_method_callback_epoch_valid(captured_epoch)) return nullptr;\n  // Metadata may already be freed/reused by registration rollback or reload.\n  // Epoch/owner/disposed rejection precedes even loading its private pointer.\n  return static_cast<V8TypedConstructorData *>(data->GetAlignedPointerFromInternalField(0));\n}\n#endif\nvoid v8_construct_typed_godot_object(const v8::FunctionCallbackInfo<v8::Value> &args) {"
+    },
+    {
+      "before": "  V8TypedConstructorData *data =\n      static_cast<V8TypedConstructorData *>(decode_v8_registered_callback_data(\n          args,\n           V8CallbackTokenKind::CONSTRUCTOR,\n           V8CallbackSlotRole::CONSTRUCTOR));",
+      "after": "#if JSBRADGE_NATIVE_CALL_SPEED\n  V8TypedConstructorData *data = decode_v8_generated_constructor_callback_data(args);\n#else\n  V8TypedConstructorData *data =\n      static_cast<V8TypedConstructorData *>(decode_v8_registered_callback_data(\n          args,\n           V8CallbackTokenKind::CONSTRUCTOR,\n           V8CallbackSlotRole::CONSTRUCTOR));\n#endif"
+    },
+    {
+      "before": "struct V8GeneratedClassRegistrationContext {\n  v8::Isolate *isolate = nullptr;\n  v8::Local<v8::Context> context;\n  v8::Local<v8::Object> namespace_object;\n  JsBradgeTypedBindingRegistry *registry = nullptr;\n  bool success = true;\n}",
+      "after": "struct V8GeneratedClassRegistrationContext {\n  v8::Isolate *isolate = nullptr;\n  v8::Local<v8::Context> context;\n  v8::Local<v8::Object> namespace_object;\n  JsBradgeTypedBindingRegistry *registry = nullptr;\n#if JSBRADGE_NATIVE_CALL_SPEED\n  // Cold transaction-local uniqueness only; never an Object/constructor cache.\n  std::vector<uint32_t> published_constructor_class_ids;\n#endif\n  bool success = true;\n}"
+    },
+    {
+      "before": "void register_v8_generated_class_constructor(\n    const JsBradgeGeneratedTypedClassInfo &info,\n    void *user_data) {\n  V8GeneratedClassRegistrationContext *context =\n      static_cast<V8GeneratedClassRegistrationContext *>(user_data);\n  if (context == nullptr) {\n    return;\n  }\n  if (!context->success) return;\n  if (context->isolate == nullptr || context->registry == nullptr) {\n    context->success = false;\n    return;\n  }\n  if (!info.constructible) return;\n  if (info.name == nullptr || info.name[0] == '\\0') {\n    context->success = false;\n    return;\n  }\n\n  V8TypedConstructorData *constructor_data = own_v8_constructor_data(\n      context->registry, info.class_id, info.name, info.direct_constructor);\n  if (constructor_data == nullptr) {\n    context->success = false;\n    return;\n  }\n  v8::Local<v8::Value> constructor_token;\n  if (!make_v8_callback_data(\n           context->isolate,\n           make_v8_callback_identity(\n               V8CallbackTokenKind::CONSTRUCTOR,\n               V8CallbackSlotRole::CONSTRUCTOR,\n               info.class_id,\n               info.class_id,\n               info.name),\n           constructor_data).ToLocal(&constructor_token)) {\n    context->success = false;\n    return;\n  }\n  v8::Local<v8::FunctionTemplate> tpl =\n      v8::FunctionTemplate::New(\n          context->isolate,\n          v8_construct_typed_godot_object,\n          constructor_token);\n  tpl->InstanceTemplate()->SetInternalFieldCount(JSBRADGE_TYPED_OBJECT_TOKEN_FIELD_COUNT);\n  v8::Local<v8::Function> constructor;\n  if (!tpl->GetFunction(context->context).ToLocal(&constructor)) {\n    context->success = false;\n    return;\n  }\n  v8::Local<v8::Value> prototype;\n  if (!constructor\n           ->Get(context->context, make_v8_ascii_string(context->isolate, \"prototype\"))\n           .ToLocal(&prototype) ||\n      !prototype->IsObject()) {\n    context->success = false;\n    return;\n  }\n  constructor_data->prototype.Reset(context->isolate, prototype.As<v8::Object>());\n  if (!context->namespace_object\n           ->Set(\n               context->context,\n               make_v8_string(context->isolate, info.name),\n               constructor)\n           .FromMaybe(false)) {\n    context->success = false;\n  }\n}",
+      "after": "void register_v8_generated_class_constructor(\n    const JsBradgeGeneratedTypedClassInfo &info,\n    void *user_data) {\n  V8GeneratedClassRegistrationContext *context =\n      static_cast<V8GeneratedClassRegistrationContext *>(user_data);\n  if (context == nullptr) {\n    return;\n  }\n  if (!context->success) return;\n  if (context->isolate == nullptr || context->registry == nullptr) {\n    context->success = false;\n    return;\n  }\n  if (!info.constructible) return;\n  if (info.name == nullptr || info.name[0] == '\\0') {\n    context->success = false;\n    return;\n  }\n\n#if JSBRADGE_NATIVE_CALL_SPEED\n  auto &published = context->published_constructor_class_ids;\n  if (info.class_id == 0 ||\n      std::find(published.begin(), published.end(), info.class_id) != published.end()) {\n    context->success = false;\n    return;\n  }\n  try {\n    published.push_back(info.class_id);\n  } catch (const std::bad_alloc &) {\n    context->success = false;\n    return;\n  }\n#endif\n  V8TypedConstructorData *constructor_data = own_v8_constructor_data(\n      context->registry, info.class_id, info.name, info.direct_constructor);\n  if (constructor_data == nullptr) {\n    context->success = false;\n    return;\n  }\n  v8::Local<v8::Value> constructor_token;\n#if JSBRADGE_NATIVE_CALL_SPEED\n  if (!make_v8_generated_constructor_callback_data(\n          context->isolate, constructor_data).ToLocal(&constructor_token)) {\n#else\n  if (!make_v8_callback_data(\n           context->isolate,\n           make_v8_callback_identity(\n               V8CallbackTokenKind::CONSTRUCTOR,\n               V8CallbackSlotRole::CONSTRUCTOR,\n               info.class_id,\n               info.class_id,\n               info.name),\n           constructor_data).ToLocal(&constructor_token)) {\n#endif\n    context->success = false;\n    return;\n  }\n  v8::Local<v8::FunctionTemplate> tpl =\n      v8::FunctionTemplate::New(\n          context->isolate,\n          v8_construct_typed_godot_object,\n          constructor_token);\n  tpl->InstanceTemplate()->SetInternalFieldCount(JSBRADGE_TYPED_OBJECT_TOKEN_FIELD_COUNT);\n  v8::Local<v8::Function> constructor;\n  if (!tpl->GetFunction(context->context).ToLocal(&constructor)) {\n    context->success = false;\n    return;\n  }\n  v8::Local<v8::Value> prototype;\n  if (!constructor\n           ->Get(context->context, make_v8_ascii_string(context->isolate, \"prototype\"))\n           .ToLocal(&prototype) ||\n      !prototype->IsObject()) {\n    context->success = false;\n    return;\n  }\n  constructor_data->prototype.Reset(context->isolate, prototype.As<v8::Object>());\n  if (!context->namespace_object\n           ->Set(\n               context->context,\n               make_v8_string(context->isolate, info.name),\n               constructor)\n           .FromMaybe(false)) {\n    context->success = false;\n  }\n}"
+    }
+  ],
+  "protectedFiles": [
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp",
+      "sha256": "174741e3361551b0a27ad64a1e0f1420669216a34b21b56fe220b89148dd22ce"
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h",
+      "sha256": "d4a53493f2ac699d9853c1a5522dd84c8af9cfaff72b3bcc788a0d6c507b3634"
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_runtime.cpp",
+      "sha256": "25d3d0aaad9c2e33fffa618db1ee3bf693800bda78b777c97045dbf9df504164"
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_native_method_entry.h",
+      "sha256": "6b19be76ae4b478f8ede667feecc63a1241e58737a38e7c39f99152f73bfd428"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_native_method_kernel.cpp",
+      "sha256": "d07fcc38ee974266f5757538c851562f7b13d9e2b25e1082c2a7952a11bb9cd1"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_native_method_kernel.h",
+      "sha256": "6f62ae33efbd30d6ce22512195ec6f44883a81721b30e101b8d383cc7bd34558"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_native_method_codec.h",
+      "sha256": "a51d3e7d813709a0495113c88ffd3106c453b6570661c7a4d194c757b6e56d92"
+    },
+    {
+      "path": "native/jsbradge_engine_typed_host/engine_object_host.cpp",
+      "sha256": "234f1f87103d03b68f04ee4927a51753602d8b9d83c799018a35de37e1bd1956"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_engine_object_host_abi.h",
+      "sha256": "57005b0c86d06648f2ee9a4089fcbe7cce76b7249ef494b9f31ff3c3712e1ee1"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings.cpp",
+      "sha256": "cdd6b77877797d41ab31eb16f078ddfc76ffe09fc7d95fe1cc236e6b11009995"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings.h",
+      "sha256": "9341ddea9b694aaa2edd13d785c6aba81514b762bc5ed90534fe4f55d6743ffe"
+    },
+    {
+      "path": "tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs",
+      "sha256": "e954f959d0a7bffd94e48d76d8cf6d9949a215c48a51df26b606ec86e8904b2f"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_000.cpp",
+      "sha256": "c6e30db73586acd560c765457d16ad808de2671ed571314bbab12478d79db62f"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_001.cpp",
+      "sha256": "82c1ea6c6ec6e1b15c577e5316b61cdd160b16673730d5b373dc07fdef315b8a"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_002.cpp",
+      "sha256": "b5998018d0afcdbe1a4aa88d40f4365eccd1cecbd3ca234bbb5acd3500e1d31c"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_003.cpp",
+      "sha256": "458e69e0ad16ef40fdf2e6a94f3a2be38a666da6ca74bc14140225551ab34e1f"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_004.cpp",
+      "sha256": "3b37625307ddbff87979ba0b19c41bb6e5177f9a6e0090ae0b2e1c3fa506b9ef"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_005.cpp",
+      "sha256": "09226b9a20c5fd7e96fdcd3fab1577e04353c66efbafc0cfc89597e7c7cf4c70"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_006.cpp",
+      "sha256": "c497630e2a6ae9e332fad2c232028d8fb9e8dabd1ec131921fe014d610e61ed3"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_007.cpp",
+      "sha256": "2235430783937d509dc9c1d412ec9a80ef9d7bf95cd6fc3d36ebc8c1486b25e1"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_008.cpp",
+      "sha256": "1ad4849f0b2be7427c603a9a051d0fa00cce6462f24fea1452f4e3fee92b7239"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_009.cpp",
+      "sha256": "10e47695c2a3e9e088bf7b6b63d42a1676cc93acb28a8006db6d1e896b6e109f"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_010.cpp",
+      "sha256": "f07cd0a0641254c072e8ef2edf5c2def54e1a9cf27c51cb7b6665771f2e8448f"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_011.cpp",
+      "sha256": "c0a4dead7efcc1be6b749d36e147ea1bcf7d0c93b6e34f9a1f1b6afca48bbde6"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_012.cpp",
+      "sha256": "561a8429bbe856cced40aac8a198d7696081e5aba7fa1871e9b4d58acbe23b4e"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_013.cpp",
+      "sha256": "f1f3d912261a367d15336e714249243f64a486e1fddf6ef7c13e5d00f4fde92d"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_014.cpp",
+      "sha256": "c282874a151373b764cb8408795a0820cf8c06abf2fd9d88cacb2157e39517e8"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_015.cpp",
+      "sha256": "d4ad28e39de11bf0534c64dd255ada498e0e1fb6e456ae43de645c820be8a123"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_016.cpp",
+      "sha256": "a04a8d7ac550b2d15f508ac8edb351fa062c85d1128b4c430ee174e988f13f5c"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_017.cpp",
+      "sha256": "2d2b4615c1bebac5f9a45bb06694ed5b6990b7052caeb6915768501ec21e6c47"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_018.cpp",
+      "sha256": "12bf6b4cb9e9652e21fd2ebc00023885b705ac289ee9034953812d6b32b03854"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_019.cpp",
+      "sha256": "109996a8e7402f9b2c8afe9898e2a50a0f4853a41cad69878df310daf78a5017"
+    }
+  ]
+}

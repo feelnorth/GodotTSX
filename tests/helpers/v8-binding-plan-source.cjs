@@ -57,7 +57,7 @@ function runBindingPlan(event) {
       node.setName2(name);
       ensure(node.getName2() === name, "StringName input/result");
     }
-    return { ok: true, jsCallCount: count * 8, zeroArgScalarCalls: count * 3, signatureFamilies: [
+    return { ok: true, jsCallCount: count * 8, zeroArgScalarCalls: count * 3, singleScalarArgVoidCalls: count, signatureFamilies: [
       "default-bool-to-int", "void-to-bool", "bool-to-void", "Vector3-to-void",
       "void-to-Vector3", "StringName-to-void", "void-to-StringName"
     ] };
@@ -92,6 +92,18 @@ function runBindingPlan(event) {
       ordinary(BINDING_PLAN_WARM_ITERATIONS);
       identity(BINDING_PLAN_WARM_ITERATIONS);
       return { ok: true, iterations: BINDING_PLAN_WARM_ITERATIONS };
+    }
+    if (phase === "binding-plan.direct-object") {
+      const parent = new sdk.Node3D();
+      const child = new sdk.Node3D();
+      try {
+        parent.addChild(child);
+        parent.removeChild(child);
+        return { ok: true, directObjectCalls: 2 };
+      } finally {
+        child.free();
+        parent.free();
+      }
     }
     if (phase === "binding-plan.ordinary") return ordinary(BINDING_PLAN_ITERATIONS);
     if (phase === "binding-plan.identity") return identity(BINDING_PLAN_ITERATIONS);
@@ -324,7 +336,7 @@ func _binding_plan_snapshot(runtime: JsBradgeRuntime) -> Dictionary:
   for key in ["bindingPlanBuildCount", "bindingPlanDispatchCount", "legacyCachedAdapterCallCount", "generatedMethodDispatchCount", "nativeSlotDispatchCount", "nativeSlotSpeedDispatchCount", "nativeSlotArgumentStorageCount", "nativeSlotNumericFrameDispatchCount", "nativeSlotPlanCount", "nativeSlotResolvedPlanCount", "nativeSlotRejectedPlanCount", "nativeSlotValueBytes", "nativeSlotReturnBytes", "nativeSlotMethodSpecBytes", "nativeSlotBoundPlanLogicalBytes"]:
     if source.has(key):
       registry[key] = source[key]
-  for key in ["v8NativeFullCallbackCount", "v8DirectZeroArgScalarDispatchCount", "v8NativeCompatibilityDecodeCount", "v8NativeHostPtrcallCount", "v8StringInputDirectCount", "v8StringInputLegacyCount"]:
+  for key in ["v8NativeFullCallbackCount", "v8DirectZeroArgScalarDispatchCount", "v8DirectSingleScalarArgVoidDispatchCount", "v8DirectRequiredObjectDispatchCount", "v8DirectConstructorDispatchCount", "v8NativeCompatibilityDecodeCount", "v8NativeHostPtrcallCount", "v8StringInputDirectCount", "v8StringInputLegacyCount"]:
     if source.has(key):
       registry[key] = source[key]
   return {
@@ -344,13 +356,18 @@ func _run_binding_plan(runtime: JsBradgeRuntime) -> Dictionary:
   if binding_plan_phases["setup"].get("ok", false) == true:
     binding_plan_phases["warm"] = _binding_plan_call(runtime, "warm")
     if binding_plan_phases["warm"].get("ok", false) == true:
-      for phase in ["ordinary", "identity", "create-free", "rejected", "trusted-boundary", "string-input"]:
-        var before := _binding_plan_snapshot(runtime)
-        var result := _binding_plan_call(runtime, phase)
-        var after := _binding_plan_snapshot(runtime)
-        binding_plan_phases[phase] = {"before": before, "after": after, "result": result}
-        if result.get("ok", false) != true:
-          break
+      var direct_before := _binding_plan_snapshot(runtime)
+      var direct_result := _binding_plan_call(runtime, "direct-object")
+      var direct_after := _binding_plan_snapshot(runtime)
+      binding_plan_phases["direct-object"] = {"before": direct_before, "after": direct_after, "result": direct_result}
+      if direct_result.get("ok", false) == true:
+        for phase in ["ordinary", "identity", "create-free", "rejected", "trusted-boundary", "string-input"]:
+          var before := _binding_plan_snapshot(runtime)
+          var result := _binding_plan_call(runtime, phase)
+          var after := _binding_plan_snapshot(runtime)
+          binding_plan_phases[phase] = {"before": before, "after": after, "result": result}
+          if result.get("ok", false) != true:
+            break
       if failures.is_empty():
         binding_plan_phases["semantics"] = _binding_plan_call(runtime, "semantics")
   binding_plan_phases["cleanup"] = _binding_plan_call(runtime, "cleanup")
@@ -390,13 +407,26 @@ function assertV8BindingPlanReport(report, runtimeVariant, bindingProfile = "com
     const zeroArgScalarCalls = bindingProfile === "speed" && phase === "ordinary"
       ? Number(phases[phase].result.zeroArgScalarCalls || 0)
       : 0;
-    const genericNativeCalls = expectedCalls - zeroArgScalarCalls;
+    const singleScalarArgVoidCandidates = bindingProfile === "speed" && phase === "ordinary"
+      ? Number(phases[phase].result.singleScalarArgVoidCalls || 0)
+      : 0;
     const hostSuccessCounterEnabled = phases[phase].after.engineTypedHost.callSuccessCounterEnabled !== false;
-    const directScalarCalls = directEngineCalls && bindingProfile === "speed" ? zeroArgScalarCalls : 0;
-    const expectedHostCalls = expectedCalls - directScalarCalls;
+    // The zero-argument scalar specialization is shared by both profiles. In
+    // the default profile its generated thunk still crosses the Engine Typed
+    // Host; only the explicit direct profile also specializes the one-scalar
+    // void family and bypasses Host for both generated scalar families.
+    const generatedDirectCalls = bindingProfile === "speed"
+      ? (directEngineCalls
+        ? zeroArgScalarCalls + singleScalarArgVoidCandidates
+        : zeroArgScalarCalls)
+      : 0;
+    const genericNativeCalls = expectedCalls - generatedDirectCalls;
+    const expectedHostCalls = directEngineCalls && bindingProfile === "speed"
+      ? genericNativeCalls
+      : expectedCalls;
     if (hostSuccessCounterEnabled) {
       assert.equal(delta(phase, "engineTypedHost", "callSuccessCount"), expectedHostCalls,
-        directScalarCalls > 0
+        directEngineCalls && bindingProfile === "speed"
           ? `${phase} 的 zero-arg scalar 必须绕过 Host，其余 generic 调用恰好调用一次 Host。`
           : `${phase} 必须每次恰好调用一次 Host。`);
     } else {
@@ -411,28 +441,42 @@ function assertV8BindingPlanReport(report, runtimeVariant, bindingProfile = "com
       "speed 普通调用不查询 Node ownership state；GC/free/safepoint 固定查询仍保留，compact 维持旧路径。");
     assert.equal(delta(phase, "arena", "nodeStateQueryFailureCount"), 0);
     if (runtimeVariant === "test-probes") {
-      assert.equal(delta(phase, "registry", "v8DirectZeroArgScalarDispatchCount"), zeroArgScalarCalls,
-        "speed ordinary zero-argument scalar calls must use the generated direct callback route.");
+      assert.equal(
+        delta(phase, "registry", "v8DirectZeroArgScalarDispatchCount"),
+        bindingProfile === "speed" ? zeroArgScalarCalls : 0,
+        "speed zero-argument scalar calls must use the generated scalar callback in both profiles.",
+      );
+      assert.equal(
+        delta(phase, "registry", "v8DirectSingleScalarArgVoidDispatchCount"),
+        directEngineCalls && bindingProfile === "speed" ? singleScalarArgVoidCandidates : 0,
+        "single scalar-argument void calls must use the generated direct callback route only in the direct profile.",
+      );
       assert.equal(
         delta(phase, "registry", "generatedMethodDispatchCount") -
           delta(phase, "registry", "nativeSlotDispatchCount"),
-        zeroArgScalarCalls,
-        "The generated-dispatch minus native-slot delta must equal the direct scalar route count.",
+        generatedDirectCalls,
+        "The generated-dispatch minus native-slot delta must equal the generated direct route count.",
       );
       assert.equal(delta(phase, "registry", "v8NativeFullCallbackCount"), bindingProfile === "speed" ? genericNativeCalls : 0,
         "Must measure actual generic native callback entries separately from direct scalar callbacks.");
       assert.equal(delta(phase, "registry", "v8NativeHostPtrcallCount"), genericNativeCalls,
-        "Generic native-slot calls must hit the shared Host boundary once; direct scalar Host calls have a separate route counter.");
+        directEngineCalls
+          ? "direct-profile scalar calls bypass Host; remaining speed calls hit it once."
+          : "default speed scalar and generic calls must each hit the shared Host boundary once.");
       assert.equal(delta(phase, "registry", "v8NativeCompatibilityDecodeCount"),
-        BINDING_PLAN_ITERATIONS * (phase === "ordinary" ? (bindingProfile === "speed" ? 2 : 3) : (bindingProfile === "speed" ? 0 : 1)),
-        "Direct bool/int and absent defaults must avoid compatibility snapshots; complex/StringName snapshots remain.");
+        BINDING_PLAN_ITERATIONS * (phase === "ordinary" ? (bindingProfile === "speed" ? 1 : 3) : (bindingProfile === "speed" ? 0 : 1)),
+        "Direct scalar/StringName inputs and absent defaults avoid compatibility snapshots; the Vector3 compatibility snapshot remains.");
       assert.equal(delta(phase, "registry", "nativeSlotSpeedDispatchCount"), bindingProfile === "speed" ? genericNativeCalls : 0,
         "实际专用执行次数必须与所选构建模式对应，不能把 compact 结果标记为 speed。");
       assert.equal(delta(phase, "registry", "bindingPlanDispatchCount"), expectedCalls);
       assert.equal(delta(phase, "registry", "nativeSlotDispatchCount"), genericNativeCalls,
-        "generic 方法必须执行共享 native-slot；speed 零参数标量方法走生成的 direct callback。");
+        "默认 speed 的方法必须执行共享 native-slot；只有 direct profile 的纯标量方法走生成的 direct callback。");
       assert.equal(delta(phase, "registry", "nativeSlotArgumentStorageCount"),
-        BINDING_PLAN_ITERATIONS * (phase === "ordinary" ? (bindingProfile === "speed" ? 3 : 4) : 2),
+        BINDING_PLAN_ITERATIONS * (phase === "ordinary"
+          ? (bindingProfile === "speed"
+          ? (directEngineCalls ? 2 : 3)
+            : 4)
+          : 2),
         "实际 generic native 参数 span 必须按各签名包含默认槽，不能每调用固定 16 槽。");
       assert.equal(delta(phase, "registry", "nativeSlotNumericFrameDispatchCount"), 0,
         "普通方法不能经过 dense 数字ID兼容适配器。");
@@ -441,9 +485,24 @@ function assertV8BindingPlanReport(report, runtimeVariant, bindingProfile = "com
       assert.equal(delta(phase, "arena", "fastApiMethodCallCount"), 0);
       assert.equal(delta(phase, "arena", "recordContextValidationCount"), bindingProfile === "speed" ? 0 : expectedCalls,
         "speed 复用本次 callback 上下文，receiver membership/generation 仍保留；compact 维持原一次上下文校验。");
+      if (bindingProfile === "speed" && !directEngineCalls) {
+        assert.equal(delta(phase, "arena", "receiverResolveCount"), expectedCalls,
+          "18.48: 每个普通receiver执行一次canonical准入；不能以pin跳过，也不允许完整resolver重复准入。");
+        // ordinary uses one receiver. In identity, getChild(0) takes the
+        // primitive-argument entry (lease only, no first pin publication),
+        // while child.getParent() publishes the single child turn pin.
+        const expectedPins = 1;
+        assert.equal(delta(phase, "arena", "receiverTurnPinAcquireCount"), expectedPins,
+          "一次准入仍须保留原turn pin，不能退化为每调用重新保活。");
+        assert.equal(delta(phase, "arena", "receiverTurnPinReleaseCount"), expectedPins,
+          "本JS turn的所有pin在结束时释放，不能泄漏为永久保活。");
+      }
+      const expectedCallbackContextValidations = phase === "ordinary"
+        ? BINDING_PLAN_ITERATIONS * (bindingProfile === "speed" ? 6 : 9)
+        : BINDING_PLAN_ITERATIONS * 2;
       assert.equal(delta(phase, "arena", "callbackContextValidationCount"),
-        BINDING_PLAN_ITERATIONS * (phase === "ordinary" ? 9 : 2),
-        "只有 Vector3 转换的潜在重入边界需要额外一次 callback 校验。");
+        expectedCallbackContextValidations,
+        "零参标量生成 callback 省略 callback-data 校验；其余潜在重入边界仍保留 callback 校验。");
       assert.equal(delta(phase, "arena", "nodeTokenValidationCount"), expectedCalls);
       assert.equal(delta(phase, "arena", "nodeTokenAddressLookupCount"), bindingProfile === "speed" ? 0 : expectedCalls);
       assert.equal(delta(phase, "arena", "nodePostCallKnownAddressCount"), 0,
@@ -451,14 +510,64 @@ function assertV8BindingPlanReport(report, runtimeVariant, bindingProfile = "com
     }
   }
   assert.equal(phases.rejected?.result?.ok, true);
+  assert.equal(phases["direct-object"]?.result?.ok, true);
+  assert.equal(phases["direct-object"]?.result?.directObjectCalls, 2);
+  if (runtimeVariant === "test-probes") {
+    // The generated required-Object thunk is Host-backed in the commercial
+    // speed profile, including the default (non-direct) build.  The direct
+    // profile uses the same bounded token admission but its generated thunk
+    // takes the native wrapper fallback, so only compact/generic fallback
+    // increments the generic native Host probe.
+    const directObjectCalls = bindingProfile === "speed" ? 2 : 0;
+    const expectedGenericHostObjectCalls = bindingProfile === "speed" ? 0 : 2;
+    const expectedEngineHostObjectCalls = directEngineCalls && bindingProfile === "speed" ? 0 : 2;
+    assert.equal(
+      delta("direct-object", "registry", "v8DirectRequiredObjectDispatchCount"),
+      directObjectCalls,
+      "required-Object calls must use the generated bounded thunk in both speed profiles.",
+    );
+    assert.equal(
+      delta("direct-object", "registry", "v8NativeHostPtrcallCount"),
+      expectedGenericHostObjectCalls,
+      "the generic native Host probe must only count the fallback route.",
+    );
+    const hostSuccessCounterEnabled = phases["direct-object"].after.engineTypedHost.callSuccessCounterEnabled !== false;
+    if (hostSuccessCounterEnabled) {
+      assert.equal(
+        delta("direct-object", "engineTypedHost", "callSuccessCount"),
+        expectedEngineHostObjectCalls,
+      );
+    }
+    assert.equal(
+      delta("direct-object", "registry", "bindingPlanDispatchCount"),
+      2,
+      "each required-Object call must record one completed binding-plan dispatch.",
+    );
+  }
   assert.equal(phases["create-free"]?.result?.ok, true);
   assert.equal(phases["create-free"].result.iterations, BINDING_PLAN_ITERATIONS);
   for (const key of ["activeRecordCount", "engineObjectHostLiveBindingCount", "identityMapEntryCount"]) {
     assert.equal(delta("create-free", "arena", key), 0, "创建/销毁必须回到原活动集。");
   }
   if (runtimeVariant === "test-probes") {
+    assert.equal(
+      delta("create-free", "registry", "v8DirectConstructorDispatchCount"),
+      directEngineCalls && bindingProfile === "speed" ? BINDING_PLAN_ITERATIONS : 0,
+      "fresh generated constructors must bypass construct_attached only in the direct profile.",
+    );
     assert.equal(delta("create-free", "arena", "allocationContextValidationCount"), BINDING_PLAN_ITERATIONS);
     assert.equal(delta("create-free", "arena", "callbackContextValidationCount"), BINDING_PLAN_ITERATIONS);
+    for (const key of ["identityMapEraseAttemptCount", "identityMapEraseCount", "identityMapNativeFreeEraseCount"]) {
+      assert.equal(delta("create-free", "arena", key), BINDING_PLAN_ITERATIONS,
+        `${key}: each native free must revoke identity once, without another map lookup after confirmation.`);
+    }
+    assert.equal(delta("create-free", "arena", "identityMapNativeFreeCallbackCount"), BINDING_PLAN_ITERATIONS);
+    assert.equal(delta("create-free", "arena", "identityMapDirectProofCount"), BINDING_PLAN_ITERATIONS);
+    assert.equal(delta("create-free", "arena", "identityMapDetachInactiveAttemptCount"), 0);
+    assert.equal(delta("create-free", "arena", "identityMapRawFallbackAttemptCount"), 0);
+  } else {
+    assert.equal(Object.hasOwn(phases["create-free"].after.arena, "identityMapEraseAttemptCount"), false,
+      "release must not include identity erase attempt probes");
   }
   assert.deepEqual(phases.rejected.result.conversionOrder, ["first", "second"]);
   const reentry = phases["trusted-boundary"];

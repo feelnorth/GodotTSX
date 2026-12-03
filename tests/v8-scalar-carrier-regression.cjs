@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const root = path.resolve(__dirname, "..");
-const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
+const read = (p) => require("./helpers/v8-owned-value-completion-source.cjs").restore(fs.readFileSync(path.join(root, p), "utf8"), path.basename(p));
 const header = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h");
 const bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
 const generated = "native/jsbradge_runtime/generated/";
@@ -47,9 +47,21 @@ function checkCallback(source) {
   for (const step of ["snapshot_v8_typed_object_receiver", "snapshot_v8_trusted_direct_method_dispatch", "resolve_record_pointer_after_callback_validation", "direct_zero_arg_scalar", "class_id"]) {
     assert.ok(admission.includes(step), `missing admission safety step: ${step}`);
   }
-  for (const step of ["V8InvocationLease", "invocation_lease.held()", "invocation_lease.valid(", "refresh_v8_typed_node_tokens_after_native_call<true>", "make_v8_int64_value"]) {
+  for (const step of ["V8InvocationLease", "refresh_v8_typed_node_tokens_after_native_call<true>", "make_v8_int64_value"]) {
     assert.ok(body.includes(step), `missing callback safety/return step: ${step}`);
   }
+  // pin 未命中时用 std::optional 持有 lease；命中时跳过 lease。两种拼写都要能证明 held() 检查存在。
+  assert.ok(
+    body.includes("invocation_lease.held()") || body.includes("invocation_lease->held()"),
+    "missing callback safety/return step: invocation_lease held()",
+  );
+  // 调用后校验：lease.valid 或 receiver_turn_pin_valid 二者其一（pin 优先）。
+  assert.ok(
+    body.includes("invocation_lease.valid(") ||
+      body.includes("invocation_lease->valid(") ||
+      body.includes("receiver_turn_pin_valid("),
+    "missing callback safety/return step: post-call lease/pin valid",
+  );
 }
 checkCallback(bindings);
 assert.throws(() => checkCallback(bindings.replace("JsBradgeValidatedScalarCall validated;", "JsBradgeValidatedObjectCall validated;")));

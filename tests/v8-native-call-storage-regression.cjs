@@ -3,9 +3,10 @@
 // 静态接线门；动态构造/析构与异常测试由 native kernel probe 承担。
 const assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path");
 const root = path.resolve(__dirname, "..");
-const read = file => fs.readFileSync(path.join(root, file), "utf8");
+const read = file => require("./helpers/v8-native-call-transport-source.cjs").restore(fs.readFileSync(path.join(root, file), "utf8"),path.basename(file));
 function validate({ bindings, storage, kernel, registry }) {
-const native = bindings.slice(bindings.indexOf("void dispatch_v8_native_method_plan("), bindings.indexOf("\nbool v8_fast_api_enabled("));
+// 限定到被保护函数；旧 slice 跨越其它合法 callback 的 carrier，误报原有代码。
+const native = require("./v8-native-plan-admission-regression.cjs").body(bindings, "void dispatch_v8_native_method_plan(");
 assert.doesNotMatch(native, /JsBradgeNativeValue arguments\[JSBRADGE_TYPED_MAX_ARGS\]/,
   "native-slot 仍按 MAX_ARGS 构造/析构实际用不到的 NativeValue");
 assert.doesNotMatch(native, /JsBradgeValidatedObjectCall validated;/,
@@ -18,8 +19,9 @@ for (const transition of [
   /encode_vector2\([\s\S]*?HasPendingException\(\)[\s\S]*?Variant variant_value/,
   /else if \(isolate->HasPendingException\(\)\)/,
 ]) assert.match(classifier, transition, "异常发生后不得继续尝试另一形状");
-const ordinary = bindings.slice(bindings.lastIndexOf("void v8_direct_typed_method_call("),
-  bindings.indexOf("\nvoid v8_direct_typed_property_get(", bindings.lastIndexOf("void v8_direct_typed_method_call(")));
+const ordinary = require("./v8-native-plan-admission-regression.cjs").body(
+  bindings, "_NO_INLINE_ void dispatch_v8_direct_typed_method_entry(");
+assert.match(bindings, /void v8_direct_typed_method_call\(const v8::FunctionCallbackInfo<v8::Value> &args\)\s*\{\s*dispatch_v8_direct_typed_method_entry\(args, nullptr\);\s*\}/);
 assert.match(bindings, /_NO_INLINE_ void dispatch_v8_legacy_method_plan\(/);
 assert.match(ordinary, /dispatch_v8_native_method_plan\([\s\S]*?return;[\s\S]*?dispatch_v8_legacy_method_plan\(/);
 assert.doesNotMatch(ordinary, /V8TypedCallArgumentSnapshotBuffer|JsBradgeTypedCallFrame|JsBradgeTypedCallResult/,
@@ -34,7 +36,7 @@ assert.equal((storage.match(/= delete;/g) || []).length, 4, "调用期存储必�
 assert.doesNotMatch(storage, /std::vector|malloc\(|memalloc\(/);
 assert.match(kernel, /argument_capacity < signature\.argument_count/);
 assert.match(kernel, /jsbradge_validate_native_method_call\(plan, validated, supplied_argument_count,\s*arguments\.size\(\), arguments\.data\(\) != nullptr, result\.error\)/);
-const fixed = require("./v8-native-plan-admission-regression.cjs").body(bindings, "void v8_signature_native_method_call(");
+const fixed = require("./v8-native-plan-admission-regression.cjs").body(bindings, "void v8_signature_native_method_call_impl(");
 assert.doesNotMatch(fixed, /jsbradge_validate_native_method_call\(/);
 assert.match(fixed, /!v8_direct_method_accepts_argument_count/);
 assert.match(fixed, /std::array<const void \*, sizeof\.\.\.\(ArgumentKinds\)> native_arguments/);
@@ -50,6 +52,8 @@ const sources = {
   registry: read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp"),
 };
 validate(sources);
+// 无关 callback 的合法载体不能污染 native dispatcher 门；原七项破坏变异仍须拒绝。
+validate({ ...sources, bindings: sources.bindings + "\nvoid unrelated_callback() { JsBradgeValidatedObjectCall validated; }\n" });
 let rejected = 0;
 for (const [field, before, after] of [
   ["bindings", "_NO_INLINE_ void dispatch_v8_legacy_method_plan(", "void dispatch_v8_legacy_method_plan("],
@@ -66,3 +70,5 @@ for (const [field, before, after] of [
   ++rejected;
 }
 console.log("V8 native 调用按需存储／冷栈帧隔离静态回归通过；内存中破坏变异 " + rejected + "/7 拒绝（不计时）。");
+require("./v8-zero-arity-frame-regression.cjs");
+require("./v8-native-value-ownership-regression.cjs").run();

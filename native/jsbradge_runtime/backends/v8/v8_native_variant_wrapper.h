@@ -5,6 +5,10 @@
 #if defined(JSBRADGE_WITH_V8)
 #include <v8.h>
 
+#ifndef JSBRADGE_NATIVE_VARIANT_VALUE_FAST
+#define JSBRADGE_NATIVE_VARIANT_VALUE_FAST 0
+#endif
+
 namespace godot {
 
 struct V8NativeVariantWrapperState;
@@ -16,6 +20,10 @@ V8NativeVariantWrapperState *create_v8_native_variant_wrapper_state(
 void dispose_v8_native_variant_wrapper_state(V8NativeVariantWrapperState *state);
 JsBradgeTypedBindingRegistry *get_v8_native_variant_wrapper_registry(
     V8NativeVariantWrapperState *state);
+inline bool has_allocated_v8_native_variant_wrappers(
+    const V8NativeVariantWrapperState *state) noexcept {
+  return state != nullptr && *reinterpret_cast<const bool *>(state);
+}
 bool install_v8_native_container_factory(
     V8NativeVariantWrapperState *state,
     v8::Isolate *isolate,
@@ -33,7 +41,7 @@ v8::MaybeLocal<v8::Object> make_v8_native_variant_wrapper(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
     JsBradgeTypedBindingRegistry *registry,
-    const Variant &value);
+    Variant value);
 
 bool is_v8_native_variant_wrapper(v8::Local<v8::Object> object);
 

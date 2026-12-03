@@ -1,11 +1,16 @@
 import {
   createGlobalTypedBindingBridge,
   dispatchTypedSignalCallback,
+  tryFastSingletonBoolInt1,
   type NativeTypedBindingBridge,
   type NativeTypedGodotObject,
 } from "./godot-typed-api.js";
 import { setGodotRuntimeBridge } from "./godot-runtime-context.js";
 import { Input } from "./generated/godot.typed.generated.js";
+import {
+  GODOT_TYPED_CLASS_IDS,
+  GODOT_TYPED_METHOD_IDS,
+} from "./generated/godot.typed.ids.js";
 
 export type GodotVariant =
   | null
@@ -39,30 +44,158 @@ export interface GodotBehaviourEvent {
   };
 }
 
-export class GodotInputFacade {
-  private readonly downState = new Map<number, boolean>();
-  private readonly upState = new Map<number, boolean>();
+const RESOLVED_ZERO = Promise.resolve(0);
+const RESOLVED_TRUE = Promise.resolve(true);
+const RESOLVED_FALSE = Promise.resolve(false);
+const InputSingleton = Input;
+const stockIsMouseButtonPressed = InputSingleton.isMouseButtonPressed;
+const INPUT_CLASS_ID = GODOT_TYPED_CLASS_IDS.Input;
+const INPUT_IS_MOUSE_BUTTON_PRESSED_METHOD_ID = GODOT_TYPED_METHOD_IDS["Input.is_mouse_button_pressed"];
+declare const __jsbradgeTypedGodot: Record<string, unknown> | undefined;
+declare const __jsbradgeFastSingletonHost: FastBoolInt1Host | undefined;
 
-  async GetMouseButtonDown(button: number): Promise<boolean> {
-    const pressed = Input.isMouseButtonPressed(button);
-    const previous = this.downState.get(button) ?? false;
-    this.downState.set(button, pressed);
+const globalInputScope = globalThis as {
+  __jsbradgeTypedGodot?: Record<string, unknown>;
+  __jsbradgeFastSingletonHost?: FastBoolInt1Host;
+};
+const origPromiseProto = Promise.prototype;
+const origPromiseThen = origPromiseProto.then;
+const kTrustedNativeRef = Symbol();
+
+type FastBoolInt1Host = {
+  boolInt1(classId: number, methodId: number, a0: number): number;
+};
+
+const EMPTY_EXPECTED_NAMESPACE: Record<string, unknown> = {};
+const initTypedNs = globalInputScope.__jsbradgeTypedGodot;
+const initFastHost = globalInputScope.__jsbradgeFastSingletonHost;
+const hasInitFastInput =
+  Boolean(initTypedNs) &&
+  typeof initTypedNs === "object" &&
+  typeof initTypedNs!.callSingletonTypedMethod === "function" &&
+  Boolean(initFastHost) &&
+  typeof initFastHost === "object" &&
+  typeof initFastHost!.boolInt1 === "function";
+let boundFastHost: FastBoolInt1Host | undefined = hasInitFastInput ? initFastHost : undefined;
+let boundExpectedNamespace: Record<string, unknown> = hasInitFastInput ? initTypedNs! : EMPTY_EXPECTED_NAMESPACE;
+let boundExpectedStockSingleton: unknown = hasInitFastInput ? initTypedNs!.callSingletonTypedMethod : undefined;
+
+export class GodotInputFacade {
+  private downMask = 0;
+  private upMask = 0;
+  private downOverflow?: Map<number, boolean>;
+  private upOverflow?: Map<number, boolean>;
+
+  /** @internal */
+  bindFastHost(): void {
+    const ns = globalInputScope.__jsbradgeTypedGodot;
+    const fh = globalInputScope.__jsbradgeFastSingletonHost;
+    if (
+      ns &&
+      typeof ns === "object" &&
+      typeof ns.callSingletonTypedMethod === "function" &&
+      fh &&
+      typeof fh === "object" &&
+      typeof fh.boolInt1 === "function"
+    ) {
+      if (boundExpectedNamespace !== ns) boundExpectedNamespace = ns;
+      if (boundExpectedStockSingleton !== ns.callSingletonTypedMethod) {
+        boundExpectedStockSingleton = ns.callSingletonTypedMethod;
+      }
+      if (boundFastHost !== fh) boundFastHost = fh;
+    }
+  }
+
+  private sampleButtonPressed(button: number): boolean {
+    if (InputSingleton.isMouseButtonPressed === stockIsMouseButtonPressed) {
+      if ((button | 0) === button) {
+        if (
+          typeof __jsbradgeTypedGodot === "object" &&
+          __jsbradgeTypedGodot === boundExpectedNamespace &&
+          boundExpectedNamespace.callSingletonTypedMethod === boundExpectedStockSingleton
+        ) {
+          if (boundFastHost !== undefined) {
+            const fastRes = boundFastHost.boolInt1(
+              INPUT_CLASS_ID,
+              INPUT_IS_MOUSE_BUTTON_PRESSED_METHOD_ID,
+              button,
+            );
+            if (fastRes >= 0) {
+              return fastRes === 1;
+            }
+          }
+        } else if (typeof tryFastSingletonBoolInt1 === "function") {
+          const fastRes = tryFastSingletonBoolInt1(
+            INPUT_CLASS_ID,
+            INPUT_IS_MOUSE_BUTTON_PRESSED_METHOD_ID,
+            button,
+          );
+          if (fastRes >= 0) {
+            return fastRes === 1;
+          }
+        }
+      }
+      return stockIsMouseButtonPressed(button);
+    }
+    return InputSingleton.isMouseButtonPressed(button);
+  }
+
+  isMouseButtonDownSync(button: number): boolean {
+    const pressed = this.sampleButtonPressed(button);
+    if ((button | 0) === button && button >= 0 && button <= 30) {
+      const bit = 1 << button;
+      const previous = (this.downMask & bit) !== 0;
+      if (pressed !== previous) {
+        this.downMask ^= bit;
+        return pressed;
+      }
+      return false;
+    }
+    const map = this.downOverflow ?? (this.downOverflow = new Map<number, boolean>());
+    const previous = map.get(button) ?? false;
+    map.set(button, pressed);
     return pressed && !previous;
   }
 
-  async GetMouseButtonUp(button: number): Promise<boolean> {
-    const pressed = Input.isMouseButtonPressed(button);
-    const previous = this.upState.get(button) ?? false;
-    this.upState.set(button, pressed);
+  isMouseButtonUpSync(button: number): boolean {
+    const pressed = this.sampleButtonPressed(button);
+    if ((button | 0) === button && button >= 0 && button <= 30) {
+      const bit = 1 << button;
+      const previous = (this.upMask & bit) !== 0;
+      if (pressed !== previous) {
+        this.upMask ^= bit;
+        return !pressed;
+      }
+      return false;
+    }
+    const map = this.upOverflow ?? (this.upOverflow = new Map<number, boolean>());
+    const previous = map.get(button) ?? false;
+    map.set(button, pressed);
     return !pressed && previous;
   }
 
-  async GetMouseButton(button: number): Promise<boolean> {
-    return Input.isMouseButtonPressed(button);
+  isMouseButtonSync(button: number): boolean {
+    return this.sampleButtonPressed(button);
   }
 
-  async getTouchCount(): Promise<number> {
+  getTouchCountSync(): number {
     return 0;
+  }
+
+  GetMouseButtonDown(button: number): Promise<boolean> {
+    return this.isMouseButtonDownSync(button) ? RESOLVED_TRUE : RESOLVED_FALSE;
+  }
+
+  GetMouseButtonUp(button: number): Promise<boolean> {
+    return this.isMouseButtonUpSync(button) ? RESOLVED_TRUE : RESOLVED_FALSE;
+  }
+
+  GetMouseButton(button: number): Promise<boolean> {
+    return this.isMouseButtonSync(button) ? RESOLVED_TRUE : RESOLVED_FALSE;
+  }
+
+  getTouchCount(): Promise<number> {
+    return RESOLVED_ZERO;
   }
 }
 
@@ -76,6 +209,8 @@ export interface GodotJsBehaviourInstance {
   Update?(delta?: number): void | Promise<void>;
   OnExitTree?(): void | Promise<void>;
   OnDestroy?(): void | Promise<void>;
+  /** 同步重绑现存节点上的脚本引用。候选会话在此阶段仍未提交。 */
+  OnReload?(): void;
   OnTriggerEnter?(other: GodotObjectRef): void | Promise<void>;
   _ready?(): void | Promise<void>;
   _process?(delta?: number): void | Promise<void>;
@@ -104,12 +239,16 @@ export interface GodotBehaviourContextOptions {
   readonly CS?: GodotCSNamespace;
   readonly now?: () => number;
   readonly setTimeout?: (callback: () => void, ms: number) => unknown;
+  readonly clearTimeout?: (handle: unknown) => void;
   readonly recordEvent?: (type: string, detail?: GodotVariantInput) => void;
 }
 
 export class GodotObjectRef {
-  constructor(readonly nativeObject: NativeTypedGodotObject) {
-    if (!isNativeTypedGodotObject(nativeObject)) {
+  constructor(
+    readonly nativeObject: NativeTypedGodotObject,
+    trusted: symbol | undefined = undefined,
+  ) {
+    if (trusted !== kTrustedNativeRef && !isNativeTypedGodotObject(nativeObject)) {
       throw new TypeError("GodotObjectRef requires an engine-returned NativeTypedGodotObject.");
     }
   }
@@ -179,6 +318,21 @@ export class GodotObjectRef {
   }
 }
 
+let objectRefWarmed = false;
+function warmObjectRefOnce(): void {
+  if (objectRefWarmed) return;
+  objectRefWarmed = true;
+  const a = {} as unknown as NativeTypedGodotObject;
+  const b = { _w: 1 } as unknown as NativeTypedGodotObject;
+  for (let i = 0; i < 450; i += 1) {
+    const ref = new GodotObjectRef((i & 1) === 0 ? a : b, kTrustedNativeRef);
+    ref.toVariant();
+  }
+}
+if (hasInitFastInput) {
+  warmObjectRefOnce();
+}
+
 
 export class GodotBehaviour<TNode extends GodotObjectRef = GodotObjectRef> implements GodotJsBehaviourInstance {
   constructor(
@@ -191,6 +345,7 @@ export class GodotBehaviour<TNode extends GodotObjectRef = GodotObjectRef> imple
   Update?(delta?: number): void | Promise<void>;
   OnExitTree?(): void | Promise<void>;
   OnDestroy?(): void | Promise<void>;
+  OnReload?(): void;
   OnTriggerEnter?(other: GodotObjectRef): void | Promise<void>;
   _ready?(): void | Promise<void>;
   _process?(delta?: number): void | Promise<void>;
@@ -211,7 +366,12 @@ export class GodotBehaviourRegistry {
     name: string,
     BehaviourClass: GodotBehaviourClass<TNode>,
   ): this {
-    this.registeredFactories[name] = (node, context) => new BehaviourClass(node as TNode, context);
+    this.registeredFactories[name] = Object.defineProperty(
+      ((node: GodotObjectRef, context: GodotBehaviourContext) =>
+        new BehaviourClass(node as TNode, context)) as GodotJsBehaviourFactory,
+      "_jsbProto",
+      { value: BehaviourClass.prototype },
+    );
     return this;
   }
 
@@ -220,17 +380,430 @@ export class GodotBehaviourRegistry {
   }
 }
 
+const NO_FAST_SLOT = -1;
+
+type FastFactoryRunner = (
+  mb: GodotObjectRef,
+  timers: BehaviourTimers,
+  flags: Uint8Array | undefined,
+  ctrl: Uint32Array | undefined,
+  slotIdx: number,
+  onHooklessProto: ((proto: object | null) => boolean) | undefined,
+) => RegisteredBehaviour;
+
+const fastFactoryRunners = new WeakMap<GodotJsBehaviourFactory, FastFactoryRunner>();
+
+function createFastFactoryRunner(factory: GodotJsBehaviourFactory): FastFactoryRunner {
+  let cachedProto: object | null = null;
+  let cachedProtoKind = 0;
+  let cachedStartProp = "";
+  let cachedStartFn: unknown = undefined;
+  return (mb, timers, flags, ctrl, slotIdx, onHooklessProto) => {
+    const inst = factory(mb, timers);
+    const hasFastSlot =
+      slotIdx >= 0 &&
+      flags !== undefined &&
+      slotIdx < flags.length &&
+      (ctrl === undefined || ctrl[0] === 0);
+    const rec: RegisteredBehaviour = {
+      instance: inst,
+      timers,
+      started: false,
+      destroying: false,
+      slotIdx: hasFastSlot ? slotIdx : undefined,
+      hooklessReady: false,
+      _jsbUpdClean: 0,
+      _jsbExitClean: 0,
+      _jsbDestroyClean: 0,
+    };
+    if (!hasFastSlot) {
+      return rec;
+    }
+    const proto = getLifecyclePrototype(inst);
+    if (proto !== null && proto === cachedProto) {
+      if (
+        cachedProtoKind === 2 &&
+        (inst as Record<string, unknown>)[cachedStartProp] === cachedStartFn &&
+        inst.Awake === undefined &&
+        (cachedStartProp === "_ready" || inst._ready === undefined)
+      ) {
+        return rec;
+      }
+      if (
+        cachedProtoKind === 1 &&
+        inst.Awake === undefined &&
+        inst._ready === undefined &&
+        inst.Start === undefined &&
+        (inst._process === undefined || typeof inst._process !== "function") &&
+        (inst.Update === undefined || typeof inst.Update !== "function") &&
+        (inst._physics_process === undefined || typeof inst._physics_process !== "function") &&
+        (inst._input === undefined || typeof inst._input !== "function")
+      ) {
+        rec.hooklessReady = true;
+        const noExit =
+          (!("_exit_tree" in inst) || !hasLifecycleOwnProperty(inst, "_exit_tree")) &&
+          (!("OnExitTree" in inst) || !hasLifecycleOwnProperty(inst, "OnExitTree"));
+        const noDestroy = !("OnDestroy" in inst) || !hasLifecycleOwnProperty(inst, "OnDestroy");
+        if (noExit || noDestroy) {
+          flags[slotIdx] = (flags[slotIdx] & 67) | (noExit ? 4 : 0) | (noDestroy ? 8 : 0);
+        }
+        return rec;
+      }
+    }
+    if (inst.Awake === undefined && inst._ready === undefined && inst.Start === undefined) {
+      rec.hooklessReady = true;
+      if (
+        (inst._process === undefined || typeof inst._process !== "function") &&
+        (inst.Update === undefined || typeof inst.Update !== "function") &&
+        (inst._physics_process === undefined || typeof inst._physics_process !== "function") &&
+        (inst._input === undefined || typeof inst._input !== "function") &&
+        onHooklessProto !== undefined &&
+        onHooklessProto(proto)
+      ) {
+        cachedProto = proto;
+        cachedProtoKind = 1;
+        const noExit =
+          (!("_exit_tree" in inst) || !hasLifecycleOwnProperty(inst, "_exit_tree")) &&
+          (!("OnExitTree" in inst) || !hasLifecycleOwnProperty(inst, "OnExitTree"));
+        const noDestroy = !("OnDestroy" in inst) || !hasLifecycleOwnProperty(inst, "OnDestroy");
+        if (noExit || noDestroy) {
+          flags[slotIdx] = (flags[slotIdx] & 67) | (noExit ? 4 : 0) | (noDestroy ? 8 : 0);
+        }
+      }
+    } else if (
+      proto !== null &&
+      proto !== Object.prototype &&
+      !hasLifecycleOwnProperty(inst, "Awake") &&
+      !hasLifecycleOwnProperty(inst, "_ready") &&
+      !hasLifecycleOwnProperty(inst, "Start")
+    ) {
+      if (typeof (proto as { _ready?: unknown })._ready === "function" && (proto as { Awake?: unknown }).Awake === undefined) {
+        cachedProto = proto;
+        cachedProtoKind = 2;
+        cachedStartProp = "_ready";
+        cachedStartFn = (proto as { _ready?: unknown })._ready;
+      } else if (
+        typeof (proto as { Start?: unknown }).Start === "function" &&
+        (proto as { Awake?: unknown }).Awake === undefined &&
+        (proto as { _ready?: unknown })._ready === undefined
+      ) {
+        cachedProto = proto;
+        cachedProtoKind = 2;
+        cachedStartProp = "Start";
+        cachedStartFn = (proto as { Start?: unknown }).Start;
+      }
+    }
+    return rec;
+  };
+}
+
+interface PendingBehaviourTimer {
+  callback?: () => void;
+  handle?: unknown;
+}
+
+interface BehaviourTimerHostConfig {
+  readonly runtimeContext: GodotBehaviourContext;
+  readonly clearTimeout: ((handle: unknown) => void) | undefined;
+  slotFlags: Uint8Array | undefined;
+  slotCtrl: Uint32Array | undefined;
+}
+
+class BehaviourTimers implements GodotBehaviourContext {
+  declare readonly typedBridge: NativeTypedBindingBridge;
+  declare readonly CS: GodotCSNamespace;
+  declare readonly now: () => number;
+  declare readonly recordEvent?: (type: string, detail?: GodotVariantInput) => void;
+  declare _jsbCfg: BehaviourTimerHostConfig;
+  _jsbAct: boolean;
+  _jsbPend: Set<PendingBehaviourTimer> | undefined;
+  _jsbSlot: number;
+  declare _jsbSetTm: ((callback: () => void, ms: number) => unknown) | undefined;
+
+  constructor(
+    hostCfg: BehaviourTimerHostConfig,
+    active: boolean,
+    slotIdx = NO_FAST_SLOT,
+  ) {
+    const runtime = hostCfg.runtimeContext;
+    (this as { typedBridge: NativeTypedBindingBridge }).typedBridge = runtime.typedBridge;
+    (this as { CS: GodotCSNamespace }).CS = runtime.CS;
+    (this as { now: () => number }).now = runtime.now;
+    (this as { recordEvent?: (type: string, detail?: GodotVariantInput) => void }).recordEvent = runtime.recordEvent;
+    this._jsbCfg = hostCfg;
+    this._jsbAct = active;
+    this._jsbPend = undefined;
+    this._jsbSlot = slotIdx;
+    this._jsbSetTm = undefined;
+    if (!active && slotIdx >= 0) {
+      const slotFlags = hostCfg.slotFlags;
+      if (slotFlags !== undefined && slotIdx < slotFlags.length) {
+        slotFlags[slotIdx] |= 2;
+      }
+    }
+  }
+
+  get setTimeout(): (callback: () => void, ms: number) => unknown {
+    return this._jsbSetTm ?? (this._jsbSetTm = (callback: () => void, ms: number) => this.scheduleTimer(callback, ms));
+  }
+
+  private scheduleTimer(callback: () => void, ms: number): unknown {
+    if (!this._jsbAct) return undefined;
+    const cfg = this._jsbCfg;
+    const flags = cfg.slotFlags;
+    const idx = this._jsbSlot;
+    if (flags !== undefined && idx >= 0 && idx < flags.length && (flags[idx] & 2) !== 0) {
+      this._jsbAct = false;
+      return undefined;
+    }
+    const pending = this._jsbPend ?? (this._jsbPend = new Set());
+    const timer: PendingBehaviourTimer = { callback };
+    pending.add(timer);
+    if (flags !== undefined && idx >= 0 && idx < flags.length) {
+      flags[idx] |= 1;
+    }
+    try {
+      timer.handle = cfg.runtimeContext.setTimeout(() => {
+        const execute = timer.callback;
+        timer.callback = undefined;
+        if (this._jsbPend === pending && pending.delete(timer)) {
+          const curFlags = cfg.slotFlags;
+          const curIdx = this._jsbSlot;
+          if (pending.size === 0 && curFlags !== undefined && curIdx >= 0 && curIdx < curFlags.length) {
+            curFlags[curIdx] &= ~1;
+          }
+          execute?.();
+        }
+      }, ms);
+      return timer.handle;
+    } catch (error) {
+      timer.callback = undefined;
+      pending.delete(timer);
+      const curFlags = cfg.slotFlags;
+      if (pending.size === 0 && curFlags !== undefined && idx >= 0 && idx < curFlags.length) {
+        curFlags[idx] &= ~1;
+      }
+      throw error;
+    }
+  }
+
+  suspend(): void {
+    this._jsbAct = false;
+    const cfg = this._jsbCfg;
+    const flags = cfg.slotFlags;
+    const idx = this._jsbSlot;
+    if (flags !== undefined && idx >= 0 && idx < flags.length) {
+      flags[idx] = (flags[idx] & ~1) | 2;
+    }
+    const pending = this._jsbPend;
+    this._jsbPend = undefined;
+    if (!pending) return;
+    // 脱离旧回调后再调用调度器。即使调度器未提供取消，旧业务引用也已释放。
+    for (const timer of pending) timer.callback = undefined;
+    const clearFn = cfg.clearTimeout;
+    if (clearFn) {
+      for (const timer of pending) {
+        if (timer.handle !== undefined) clearFn(timer.handle);
+      }
+    }
+  }
+
+  resume(): void {
+    this._jsbAct = true;
+    const flags = this._jsbCfg.slotFlags;
+    const idx = this._jsbSlot;
+    if (flags !== undefined && idx >= 0 && idx < flags.length) {
+      flags[idx] &= ~2;
+    }
+  }
+}
+
+type BehaviourTimersConstructor = new (
+  hostCfg: BehaviourTimerHostConfig,
+  active: boolean,
+  slotIdx?: number,
+) => BehaviourTimers;
+
+function createHostBehaviourTimersCtor(
+  hostCfg: BehaviourTimerHostConfig,
+): BehaviourTimersConstructor {
+  const runtime = hostCfg.runtimeContext;
+  const proto = Object.create(BehaviourTimers.prototype) as {
+    typedBridge: NativeTypedBindingBridge;
+    CS: GodotCSNamespace;
+    now: () => number;
+    recordEvent: ((type: string, detail?: GodotVariantInput) => void) | undefined;
+    _jsbCfg: BehaviourTimerHostConfig;
+    _jsbSetTm: ((callback: () => void, ms: number) => unknown) | undefined;
+  };
+  proto.typedBridge = runtime.typedBridge;
+  proto.CS = runtime.CS;
+  proto.now = runtime.now;
+  proto.recordEvent = runtime.recordEvent;
+  proto._jsbCfg = hostCfg;
+  proto._jsbSetTm = undefined;
+  const HostTimers = function (
+    this: BehaviourTimers,
+    _cfg: BehaviourTimerHostConfig,
+    active: boolean,
+    slotIdx = NO_FAST_SLOT,
+  ) {
+    this._jsbAct = active;
+    this._jsbPend = undefined;
+    this._jsbSlot = slotIdx;
+    if (!active && slotIdx >= 0) {
+      const slotFlags = hostCfg.slotFlags;
+      if (slotFlags !== undefined && slotIdx < slotFlags.length) {
+        slotFlags[slotIdx] |= 2;
+      }
+    }
+  } as unknown as BehaviourTimersConstructor;
+  HostTimers.prototype = proto as unknown as BehaviourTimers;
+  return HostTimers;
+}
+
+function warmHostBehaviourTimers(
+  TimersCtor: BehaviourTimersConstructor,
+  cfg: BehaviourTimerHostConfig,
+  flags: Uint8Array,
+): void {
+  if (flags.length === 0) return;
+  const saved = flags[0];
+  const dummyPend = new Set<PendingBehaviourTimer>([{ callback: undefined, handle: undefined }]);
+  for (let i = 0; i < 450; i += 1) {
+    const t = new TimersCtor(cfg, true, 0);
+    if (i < 4) {
+      t._jsbPend = dummyPend;
+    }
+    t.suspend();
+  }
+  flags[0] = saved;
+}
+
+interface RegisteredBehaviour {
+  readonly instance: GodotJsBehaviourInstance;
+  readonly timers: BehaviourTimers;
+  started: boolean;
+  destroying: boolean;
+  slotIdx?: number;
+  hooklessReady?: boolean;
+  inMap?: boolean;
+  _jsbUpdClean?: number;
+  _jsbExitClean?: number;
+  _jsbDestroyClean?: number;
+}
+
+interface BehaviourResult {
+  readonly status: string;
+  readonly handle?: string;
+}
+
+function afterLifecycle<T>(
+  operation: void | Promise<void>,
+  finish: () => T | Promise<T>,
+): T | Promise<T> {
+  return operation === undefined ? finish() : Promise.resolve(operation).then(finish);
+}
+
 export class GodotJsBehaviourHost {
-  private readonly instances = new Map<string, GodotJsBehaviourInstance>();
-  private readonly startedHandles = new Set<string>();
+  private readonly instances = new Map<string, RegisteredBehaviour>();
   private readonly runtimeContext: GodotBehaviourContext;
+  private readonly clearTimer?: (handle: unknown) => void;
+
+  private readonly timerHostConfig: BehaviourTimerHostConfig;
+  private readonly hostTimersCtor: BehaviourTimersConstructor;
+  private hostTimersWarmed = false;
 
   constructor(
     private readonly factories: GodotJsBehaviourFactoryMap,
-    context: GodotBehaviourContextOptions = {},
+    context: GodotBehaviourContextOptions | NativeTypedBindingBridge = {},
   ) {
-    this.runtimeContext = createGodotBehaviourContext(context);
+    const normalizedContext: GodotBehaviourContextOptions =
+      context && "call" in context && typeof (context as { call?: unknown }).call === "function" && !("typedBridge" in context)
+        ? { typedBridge: context as NativeTypedBindingBridge }
+        : (context as GodotBehaviourContextOptions);
+    this.runtimeContext = createGodotBehaviourContext(normalizedContext);
+    const inputCandidate = this.runtimeContext.CS?.Input;
+    const fastInput = inputCandidate instanceof GodotInputFacade ? inputCandidate : undefined;
+    if (fastInput !== undefined && normalizedContext.typedBridge === undefined) {
+      fastInput.bindFastHost();
+    }
+    const globalTimers = globalThis as { clearTimeout?: (handle: unknown) => void };
+    this.clearTimer = normalizedContext.clearTimeout ??
+      (normalizedContext.setTimeout === undefined ? globalTimers.clearTimeout?.bind(globalTimers) : undefined);
+    this.timerHostConfig = {
+      runtimeContext: this.runtimeContext,
+      clearTimeout: this.clearTimer,
+      slotFlags: undefined,
+      slotCtrl: undefined,
+    };
+    this.hostTimersCtor = createHostBehaviourTimersCtor(this.timerHostConfig);
     setGodotRuntimeBridge(this.runtimeContext.typedBridge);
+    if (new.target === GodotJsBehaviourHost &&
+        typeof getLifecycleData(globalThis, "__jsbradgeNativeInvokeRegisteredLifecycle") === "function") {
+      const instances = this.instances;
+      Object.defineProperty(this, "__jsbradgeDispatchRegisteredLifecycleV1", {
+        value: (handle: string, methodId: number, args: readonly unknown[]) =>
+          this.dispatchRegisteredNativeLifecycle(instances, handle, methodId, args),
+      });
+      Object.defineProperty(this, "__jsbradgeFastHostMetaV1", {
+        value: Object.freeze({
+          hostPrototype: GodotJsBehaviourHost.prototype,
+          instances,
+          stockTypedLifecycle,
+          stockNativeTypedLifecycle,
+          stockRegisterTypedInstance,
+          stockResumeTypedInstance,
+          stockUnregisterTypedInstance,
+          stockUnregisterNativeTypedInstance,
+          lifecycleFunctionPrototype,
+          stockLifecycleCall,
+          lifecycleMapPrototype,
+          stockLifecycleMapGet,
+          stockLifecycleMapHas,
+          stockLifecycleMapSet,
+          stockLifecycleMapDelete,
+          fastTimersV1: true,
+          objectRefCtor: GodotObjectRef,
+          timersCtor: this.hostTimersCtor,
+          timerHostConfig: this.timerHostConfig,
+          trustedNativeRef: kTrustedNativeRef,
+          bindSlotFlags: (
+            flags: Uint8Array,
+            onProto: (proto: object | null) => boolean,
+            handles?: Array<string | undefined>,
+            ctrl?: Uint32Array,
+          ) => {
+            this.slotFlags = flags;
+            this.slotCtrl = ctrl;
+            this.slotHandles = handles;
+            this.timerHostConfig.slotFlags = flags;
+            this.timerHostConfig.slotCtrl = ctrl;
+            this.registerHooklessProto = onProto;
+            if (!this.hostTimersWarmed) {
+              this.hostTimersWarmed = true;
+              warmHostBehaviourTimers(this.hostTimersCtor, this.timerHostConfig, flags);
+            }
+            return this.slotRecords;
+          },
+          updateSlotFlags: (flags: Uint8Array) => {
+            this.slotFlags = flags;
+            this.timerHostConfig.slotFlags = flags;
+          },
+          registerVerified: (
+            handle: string,
+            className: string,
+            nativeObject: NativeTypedGodotObject,
+            slotIdx = NO_FAST_SLOT,
+            knownFactory?: GodotJsBehaviourFactory,
+          ) => this.registerVerifiedNativeInstance(instances, handle, className, nativeObject, slotIdx, knownFactory),
+          dispatchVerified: (handle: string, methodId: number, delta: number, slotIdx = NO_FAST_SLOT) =>
+            this.dispatchVerifiedNativeLifecycle(instances, handle, methodId, delta, slotIdx),
+          unregisterVerified: (handle: string, slotIdx = NO_FAST_SLOT) =>
+            this.unregisterVerifiedNativeInstance(instances, handle, slotIdx),
+        }),
+      });
+    }
   }
 
   get context(): GodotBehaviourContext {
@@ -239,13 +812,13 @@ export class GodotJsBehaviourHost {
 
   async dispatchEvent(event: GodotBehaviourEvent): Promise<{ readonly status: string; readonly handle?: string }> {
     if (event.type === "godot.behaviour.start") {
-      return this.startBehaviour(event);
+      return this.startBehaviour(event.payload ?? {});
     }
     if (event.type === "godot.behaviour.update") {
       return this.updateBehaviour(event);
     }
     if (event.type === "godot.behaviour.destroy") {
-      return this.destroyBehaviour(event);
+      return this.unregisterNativeTypedInstance(String(event.payload?.handle ?? ""));
     }
     if (event.type === "godot.behaviour.trigger_enter") {
       return this.triggerEnter(event);
@@ -274,55 +847,446 @@ export class GodotJsBehaviourHost {
     methodId: number,
     args: readonly unknown[] = [],
     metadata: { readonly [key: string]: unknown } = {},
-  ): Promise<{ readonly status: string; readonly handle?: string }> {
-    if (methodId === 1) {
-      const existing = this.instances.get(handle);
-      if (existing) {
-        return this.startRegisteredBehaviour(handle, existing);
-      }
-      return this.startBehaviour({
-        type: "godot.behaviour.start",
-        payload: normalizeTypedLifecyclePayload(handle, metadata, args[0]),
-      });
+  ): Promise<BehaviourResult> {
+    return this.dispatchNativeTypedLifecycle(handle, methodId, args, metadata);
+  }
+
+  // 原生嵌套分发中，同步钩子可以在当前调用直接返回。
+  dispatchNativeTypedLifecycle(
+    handle: string,
+    methodId: number,
+    args: readonly unknown[] = [],
+    metadata: { readonly [key: string]: unknown } = {},
+  ): BehaviourResult | Promise<BehaviourResult> {
+    this.syncSlotsToInstances();
+    const registered = this.instances.get(handle);
+    if (methodId === 1 && !registered) {
+      return this.startBehaviour(normalizeTypedLifecyclePayload(handle, metadata, args[0]));
     }
-    if (methodId === 2) {
-      const instance = this.instances.get(handle);
-      if (instance && typeof instance._process === "function") {
-        await instance._process(Number(args[0] ?? 0));
-        return { status: "updated", handle };
+    return this.dispatchLifecycleToInstance(handle, methodId, args, registered);
+  }
+
+  private dispatchRegisteredNativeLifecycle(
+    instances: Map<string, RegisteredBehaviour>,
+    handle: string,
+    methodId: number,
+    args: readonly unknown[],
+  ): BehaviourResult | Promise<BehaviourResult> | undefined {
+    // Decline before calling an accessor or any application code. The full caller will then use its original payload.
+    const prototype = GodotJsBehaviourHost.prototype;
+    if (getLifecyclePrototype(this) !== prototype ||
+        hasLifecycleOwnProperty(this, "dispatchTypedLifecycle") ||
+        hasLifecycleOwnProperty(this, "dispatchNativeTypedLifecycle") ||
+        getLifecycleData(prototype, "dispatchTypedLifecycle") !== stockTypedLifecycle ||
+        getLifecycleData(prototype, "dispatchNativeTypedLifecycle") !== stockNativeTypedLifecycle ||
+        getLifecyclePrototype(stockNativeTypedLifecycle) !== lifecycleFunctionPrototype ||
+        hasLifecycleOwnProperty(stockNativeTypedLifecycle, "call") ||
+        getLifecycleData(lifecycleFunctionPrototype, "call") !== stockLifecycleCall ||
+        getLifecycleData(this, "instances") !== instances ||
+        getLifecyclePrototype(instances) !== lifecycleMapPrototype ||
+        hasLifecycleOwnProperty(instances, "get") ||
+        getLifecycleData(lifecycleMapPrototype, "get") !== stockLifecycleMapGet) return undefined;
+    this.syncSlotsToInstances();
+    const registered = instances.get(handle);
+    if (!registered) return undefined;
+    return this.dispatchLifecycleToInstance(handle, methodId, args, registered);
+  }
+
+  private slotFlags: Uint8Array | undefined = undefined;
+  private slotCtrl: Uint32Array | undefined = undefined;
+  private slotHandles: Array<string | undefined> | undefined = undefined;
+  private registerHooklessProto: ((proto: object | null) => boolean) | undefined = undefined;
+  private readonly slotRecords = new Array<RegisteredBehaviour | undefined>(256);
+
+  private isFastSlotEnabled(): boolean {
+    return this.slotFlags !== undefined && (this.slotCtrl === undefined || this.slotCtrl[0] === 0);
+  }
+
+  private disableFastSlots(): void {
+    if (this.slotCtrl !== undefined) {
+      this.slotCtrl[0] = 1;
+    }
+  }
+
+  private syncSlotsToInstances(): void {
+    const flags = this.slotFlags;
+    const ctrl = this.slotCtrl;
+    const handles = this.slotHandles;
+    const records = this.slotRecords;
+    if (ctrl !== undefined && ctrl[3] !== 0) {
+      const n = ctrl[3];
+      ctrl[3] = 0;
+      for (let i = 0; i < n; i += 1) {
+        const s = ctrl[8 + i];
+        const h = handles !== undefined ? handles[s] : undefined;
+        const r = records[s];
+        if (handles !== undefined) handles[s] = undefined;
+        records[s] = undefined;
+        if (flags !== undefined && s < flags.length) flags[s] = 2;
+        if (h !== undefined && (r === undefined || r.inMap === true)) {
+          this.instances.delete(h);
+        }
       }
-      return this.updateBehaviour({
-        type: "godot.behaviour.update",
-        payload: { handle, delta: Number(args[0] ?? 0) },
+    }
+    if (handles === undefined) return;
+    const bound = records.length < handles.length ? records.length : handles.length;
+    for (let i = 0; i < bound; i += 1) {
+      const rec = records[i];
+      if (rec !== undefined && rec.inMap !== true && !rec.destroying) {
+        const h = handles[i];
+        if (typeof h === "string" && h.length > 0) {
+          rec.inMap = true;
+          this.instances.set(h, rec);
+        }
+      }
+    }
+  }
+  private fastFac0: GodotJsBehaviourFactory | undefined = undefined;
+  private fastRun0: FastFactoryRunner | undefined = undefined;
+  private fastFac1: GodotJsBehaviourFactory | undefined = undefined;
+  private fastRun1: FastFactoryRunner | undefined = undefined;
+  private fastFac2: GodotJsBehaviourFactory | undefined = undefined;
+  private fastRun2: FastFactoryRunner | undefined = undefined;
+  private fastFac3: GodotJsBehaviourFactory | undefined = undefined;
+  private fastRun3: FastFactoryRunner | undefined = undefined;
+  private nextFastFacSlot = 0;
+
+  private resolveFastFactoryRunner(factory: GodotJsBehaviourFactory): FastFactoryRunner {
+    if (factory === this.fastFac0) return this.fastRun0!;
+    if (factory === this.fastFac1) return this.fastRun1!;
+    if (factory === this.fastFac2) return this.fastRun2!;
+    if (factory === this.fastFac3) return this.fastRun3!;
+    let runner = fastFactoryRunners.get(factory);
+    if (runner === undefined) {
+      runner = createFastFactoryRunner(factory);
+      fastFactoryRunners.set(factory, runner);
+    }
+    const slot = this.nextFastFacSlot;
+    this.nextFastFacSlot = (slot + 1) & 3;
+    if (slot === 0) {
+      this.fastFac0 = factory;
+      this.fastRun0 = runner;
+    } else if (slot === 1) {
+      this.fastFac1 = factory;
+      this.fastRun1 = runner;
+    } else if (slot === 2) {
+      this.fastFac2 = factory;
+      this.fastRun2 = runner;
+    } else {
+      this.fastFac3 = factory;
+      this.fastRun3 = runner;
+    }
+    return runner;
+  }
+
+  private recordHooklessFlags(registered: RegisteredBehaviour): void {
+    const flags = this.slotFlags;
+    const idx = registered.slotIdx;
+    if (
+      flags === undefined ||
+      idx === undefined ||
+      idx < 0 ||
+      idx >= flags.length ||
+      !this.isFastSlotEnabled() ||
+      registered.destroying
+    ) {
+      return;
+    }
+    const inst = registered.instance;
+    if (
+      typeof inst._process !== "function" &&
+      typeof inst.Update !== "function" &&
+      typeof inst._physics_process !== "function" &&
+      typeof inst._input !== "function" &&
+      this.registerHooklessProto !== undefined &&
+      this.registerHooklessProto(Object.getPrototypeOf(inst))
+    ) {
+      const noExit = !hasLifecycleOwnProperty(inst, "_exit_tree") && !hasLifecycleOwnProperty(inst, "OnExitTree");
+      const noDestroy = !hasLifecycleOwnProperty(inst, "OnDestroy");
+      if (noExit || noDestroy) {
+        flags[idx] = (flags[idx] & 67) | (noExit ? 4 : 0) | (noDestroy ? 8 : 0);
+      }
+    }
+  }
+
+  private registerVerifiedNativeInstance(
+    instances: Map<string, RegisteredBehaviour>,
+    handle: string,
+    className: string,
+    nativeObject: NativeTypedGodotObject,
+    slotIdx = NO_FAST_SLOT,
+    knownFactory?: GodotJsBehaviourFactory,
+  ): number {
+    if (!className || !handle) {
+      return 4;
+    }
+    const flags = this.slotFlags;
+    const validSlot = slotIdx >= 0 && flags !== undefined && slotIdx < flags.length;
+    const useSlotOnly =
+      validSlot &&
+      this.isFastSlotEnabled() &&
+      this.slotHandles !== undefined;
+    if (!useSlotOnly) {
+      this.syncSlotsToInstances();
+    }
+    if (instances.size !== 0 && instances.has(handle)) {
+      return 3;
+    }
+    if (useSlotOnly) {
+      const sh = this.slotHandles!;
+      const bound = this.slotRecords.length < sh.length ? this.slotRecords.length : sh.length;
+      for (let i = 0; i < bound; i += 1) {
+        if (sh[i] === handle && this.slotRecords[i] !== undefined && !this.slotRecords[i]!.destroying) {
+          return 3;
+        }
+      }
+    }
+    let factory = knownFactory;
+    if (factory === undefined) {
+      const candidate = this.factories[className];
+      if (typeof candidate !== "function") {
+        return 2;
+      }
+      factory = candidate;
+    }
+    const runner =
+      factory === this.fastFac0
+        ? this.fastRun0!
+        : factory === this.fastFac1
+          ? this.fastRun1!
+          : this.resolveFastFactoryRunner(factory);
+    const mb = new GodotObjectRef(nativeObject, kTrustedNativeRef);
+    const timers = new this.hostTimersCtor(this.timerHostConfig, true, validSlot ? slotIdx : NO_FAST_SLOT);
+    try {
+      const rec = runner(mb, timers, flags, this.slotCtrl, validSlot ? slotIdx : NO_FAST_SLOT, this.registerHooklessProto);
+      if (useSlotOnly) {
+        rec.inMap = false;
+        this.slotHandles![slotIdx] = handle;
+        this.slotRecords[slotIdx] = rec;
+        if (rec.hooklessReady === true) {
+          return 11;
+        }
+      } else {
+        rec.inMap = true;
+        instances.set(handle, rec);
+        if (validSlot) {
+          this.slotRecords[slotIdx] = rec;
+          if (rec.hooklessReady === true) {
+            return 11;
+          }
+        }
+      }
+    } catch (error) {
+      timers.suspend();
+      throw error;
+    }
+    return 1;
+  }
+
+  private startVerifiedBehaviour(
+    registered: RegisteredBehaviour,
+  ): number | Promise<number> {
+    if (
+      registered.started ||
+      (registered.slotIdx !== undefined &&
+        registered.slotIdx >= 0 &&
+        this.slotFlags !== undefined &&
+        registered.slotIdx < this.slotFlags.length &&
+        (this.slotFlags[registered.slotIdx] & 64) !== 0)
+    ) {
+      registered.started = true;
+      return 6;
+    }
+    const instance = registered.instance;
+    if (instance.Awake === undefined) {
+      let readyOp: void | Promise<void> = undefined;
+      if (typeof instance._ready === "function") {
+        readyOp = instance._ready();
+      } else if (instance._ready === undefined && typeof instance.Start === "function") {
+        readyOp = instance.Start();
+      }
+      if (readyOp === undefined) {
+        registered.started = true;
+        this.recordHooklessFlags(registered);
+        return 1;
+      }
+      const finishReady = () => {
+        registered.started = true;
+        this.recordHooklessFlags(registered);
+        return 1;
+      };
+      if (
+        typeof readyOp === "object" &&
+        readyOp !== null &&
+        getLifecyclePrototype(readyOp) === origPromiseProto &&
+        readyOp.then === origPromiseThen
+      ) {
+        return readyOp.then(finishReady);
+      }
+      return Promise.resolve(readyOp).then(finishReady);
+    }
+    return afterLifecycle(instance.Awake(), () => {
+      if (registered.destroying) return 7;
+      const ready = instance._ready ?? instance.Start;
+      return afterLifecycle(ready?.call(instance), () => {
+        registered.started = true;
+        this.recordHooklessFlags(registered);
+        return 1;
       });
+    });
+  }
+
+  private dispatchVerifiedNativeLifecycle(
+    instances: Map<string, RegisteredBehaviour>,
+    handle: string,
+    methodId: number,
+    delta: number,
+    slotIdx = NO_FAST_SLOT,
+  ): number | Promise<unknown> | undefined {
+    let registered =
+      slotIdx >= 0 && this.isFastSlotEnabled() && slotIdx < this.slotFlags!.length
+        ? this.slotRecords[slotIdx]
+        : undefined;
+    if (registered === undefined) {
+      this.syncSlotsToInstances();
+      registered = instances.get(handle);
+    }
+    if (methodId === 6) {
+      if (!registered || registered.destroying) return 7;
+      registered.timers.resume();
+      return 5;
+    }
+    if (!registered) return undefined;
+    if (methodId === 1) return this.startVerifiedBehaviour(registered);
+    const instance = registered.instance;
+    if (methodId === 2) {
+      if (typeof instance._process === "function") {
+        const op = instance._process(delta);
+        return op === undefined ? 2 : op;
+      }
+      if (instance._process === undefined && typeof instance.Update === "function") {
+        const op = instance.Update(delta);
+        return op === undefined ? 2 : op;
+      }
+      return 7;
     }
     if (methodId === 3) {
-      const instance = this.instances.get(handle);
+      if (typeof instance._physics_process !== "function") {
+        return 7;
+      }
+      const op = instance._physics_process(delta);
+      return op === undefined ? 3 : op;
+    }
+    if (methodId === 5) {
+      const timers = registered.timers;
+      if (timers._jsbPend !== undefined) {
+        timers.suspend();
+      } else {
+        timers._jsbAct = false;
+        const tIdx = timers._jsbSlot;
+        const tFlags = timers._jsbCfg.slotFlags;
+        if (tFlags !== undefined && tIdx >= 0 && tIdx < tFlags.length) {
+          tFlags[tIdx] = (tFlags[tIdx] & ~1) | 2;
+        }
+      }
+      let op: void | Promise<void> = undefined;
+      if (typeof instance._exit_tree === "function") {
+        op = instance._exit_tree();
+      } else if (instance._exit_tree === undefined && typeof instance.OnExitTree === "function") {
+        op = instance.OnExitTree();
+      }
+      return op === undefined ? 4 : op;
+    }
+    return undefined;
+  }
+
+  private unregisterVerifiedNativeInstance(
+    instances: Map<string, RegisteredBehaviour>,
+    handle: string,
+    slotIdx = NO_FAST_SLOT,
+  ): number | Promise<number> {
+    let registered =
+      slotIdx >= 0 && this.isFastSlotEnabled() && slotIdx < this.slotFlags!.length
+        ? this.slotRecords[slotIdx]
+        : undefined;
+    if (registered === undefined) {
+      this.syncSlotsToInstances();
+      registered = instances.get(handle);
+    }
+    if (!registered || registered.destroying) {
+      return 2;
+    }
+    registered.destroying = true;
+    const rSlot = registered.slotIdx;
+    if (rSlot !== undefined && rSlot >= 0) {
+      this.slotRecords[rSlot] = undefined;
+      if (this.slotHandles !== undefined) {
+        this.slotHandles[rSlot] = undefined;
+      }
+      if (this.slotFlags !== undefined && rSlot < this.slotFlags.length) {
+        this.slotFlags[rSlot] = 2;
+      }
+    }
+    try {
+      const timers = registered.timers;
+      if (timers._jsbPend !== undefined) {
+        timers.suspend();
+      } else {
+        timers._jsbAct = false;
+      }
+      const cleanup = registered.instance.OnDestroy?.();
+      if (cleanup === undefined) {
+        if (registered.inMap !== false) instances.delete(handle);
+        return 1;
+      }
+      return Promise.resolve(cleanup).then(
+        () => {
+          if (registered.inMap !== false) instances.delete(handle);
+          return 1;
+        },
+        error => {
+          if (registered.inMap !== false) instances.delete(handle);
+          throw error;
+        },
+      );
+    } catch (error) {
+      if (registered.inMap !== false) instances.delete(handle);
+      throw error;
+    }
+  }
+
+  private dispatchLifecycleToInstance(
+    handle: string,
+    methodId: number,
+    args: readonly unknown[],
+    registered: RegisteredBehaviour | undefined,
+  ): BehaviourResult | Promise<BehaviourResult> {
+    if (methodId === 1 && registered) return this.startRegisteredBehaviour(handle, registered);
+    const instance = registered?.instance;
+    if (methodId === 2) {
+      const update = instance?._process ?? instance?.Update;
+      if (typeof update !== "function") return { status: "missing_instance", handle };
+      return afterLifecycle(update.call(instance, Number(args[0] ?? 0)), () => ({ status: "updated", handle }));
+    }
+    if (methodId === 3) {
       if (!instance || typeof instance._physics_process !== "function") {
         return { status: "missing_instance", handle };
       }
-      await instance._physics_process(Number(args[0] ?? 0));
-      return { status: "physics_updated", handle };
+      return afterLifecycle(instance._physics_process(Number(args[0] ?? 0)), () => ({ status: "physics_updated", handle }));
     }
     if (methodId === 4) {
-      const instance = this.instances.get(handle);
       if (!instance || typeof instance._input !== "function") {
         return { status: "missing_instance", handle };
       }
-      await instance._input(args[0]);
-      return { status: "input_dispatched", handle };
+      return afterLifecycle(instance._input(args[0]), () => ({ status: "input_dispatched", handle }));
     }
     if (methodId === 5) {
-      const instance = this.instances.get(handle);
-      if (!instance) {
+      if (!registered || !instance) {
         return { status: "missing_instance", handle };
       }
-      if (typeof instance._exit_tree === "function") {
-        await instance._exit_tree();
-      } else if (typeof instance.OnExitTree === "function") {
-        await instance.OnExitTree();
-      }
-      return { status: "exited_tree", handle };
+      registered.timers.suspend();
+      const exit = instance._exit_tree ?? instance.OnExitTree;
+      return afterLifecycle(exit?.call(instance), () => ({ status: "exited_tree", handle }));
     }
     throw new Error(`JSB_METHOD_NOT_BOUND: lifecycle method ${methodId}`);
   }
@@ -346,15 +1310,37 @@ export class GodotJsBehaviourHost {
 
   async unregisterTypedInstance(
     handle: string,
-  ): Promise<{ readonly status: string; readonly handle?: string }> {
-    return this.destroyBehaviour({
-      type: "godot.behaviour.destroy",
-      payload: { handle },
-    });
+  ): Promise<BehaviourResult> {
+    return this.unregisterNativeTypedInstance(handle);
+  }
+
+  resumeTypedInstance(handle: string): BehaviourResult {
+    this.syncSlotsToInstances();
+    const registered = this.instances.get(handle);
+    if (!registered || registered.destroying) return { status: "missing_instance", handle };
+    registered.timers.resume();
+    return { status: "entered_tree", handle };
+  }
+
+  restoreTypedInstancesAfterReload(handles: readonly string[]): { ok: boolean; errorCode?: string; handle?: string } {
+    this.syncSlotsToInstances();
+    this.disableFastSlots();
+    for (const handle of handles) {
+      const registered = this.instances.get(handle);
+      if (!registered) return { ok: false, errorCode: "ts_instance_missing", handle };
+      const result: unknown = registered.instance.OnReload?.();
+      if (result != null && typeof (result as { then?: unknown }).then === "function") {
+        void Promise.resolve(result).catch(() => {});
+        return { ok: false, errorCode: "ts_reload_hook_must_be_synchronous", handle };
+      }
+    }
+    return { ok: true };
   }
 
   getInstance(handle: string): GodotJsBehaviourInstance | undefined {
-    return this.instances.get(handle);
+    this.syncSlotsToInstances();
+    this.disableFastSlots();
+    return this.instances.get(handle)?.instance;
   }
 
   get snapshot(): {
@@ -363,46 +1349,71 @@ export class GodotJsBehaviourHost {
     readonly startedInstanceCount: number;
     readonly startedHandles: readonly string[];
   } {
+    this.syncSlotsToInstances();
+    const flags = this.slotFlags;
+    const startedHandles = [...this.instances]
+      .filter(([, registered]) => {
+        if (registered.started) return true;
+        if (
+          registered.slotIdx !== undefined &&
+          flags !== undefined &&
+          registered.slotIdx < flags.length &&
+          (flags[registered.slotIdx] & 64) !== 0
+        ) {
+          registered.started = true;
+          return true;
+        }
+        return false;
+      })
+      .map(([handle]) => handle)
+      .sort();
     return {
       instanceCount: this.instances.size,
       handles: [...this.instances.keys()].sort(),
-      startedInstanceCount: this.startedHandles.size,
-      startedHandles: [...this.startedHandles].sort(),
+      startedInstanceCount: startedHandles.length,
+      startedHandles,
     };
   }
 
-  private async startBehaviour(event: GodotBehaviourEvent): Promise<{ readonly status: string; readonly handle?: string }> {
-    const payload = event.payload ?? {};
+  private startBehaviour(
+    payload: { readonly [key: string]: unknown },
+  ): BehaviourResult | Promise<BehaviourResult> {
     const handle = String(payload.handle ?? "");
     const registration = this.registerBehaviourInstance(payload);
     if (registration.status !== "registered") {
       return registration;
     }
-    const instance = this.instances.get(handle);
-    if (!instance) {
+    const registered = this.instances.get(handle);
+    if (!registered) {
       return { status: "missing_instance", handle };
     }
-    return this.startRegisteredBehaviour(handle, instance, false);
+    return this.startRegisteredBehaviour(handle, registered, false);
   }
 
-  private async startRegisteredBehaviour(
+  private startRegisteredBehaviour(
     handle: string,
-    instance: GodotJsBehaviourInstance,
+    registered: RegisteredBehaviour,
     preferReadyHook = true,
-  ): Promise<{ readonly status: string; readonly handle?: string }> {
-    if (this.startedHandles.has(handle)) {
+  ): BehaviourResult | Promise<BehaviourResult> {
+    if (
+      registered.started ||
+      (registered.slotIdx !== undefined &&
+        this.slotFlags !== undefined &&
+        registered.slotIdx < this.slotFlags.length &&
+        (this.slotFlags[registered.slotIdx] & 64) !== 0)
+    ) {
+      registered.started = true;
       return { status: "already_started", handle };
     }
-    if (typeof instance.Awake === "function") {
-      await instance.Awake();
-    }
-    if (preferReadyHook && typeof instance._ready === "function") {
-      await instance._ready();
-    } else if (typeof instance.Start === "function") {
-      await instance.Start();
-    }
-    this.startedHandles.add(handle);
-    return { status: "started", handle };
+    const instance = registered.instance;
+    return afterLifecycle(instance.Awake?.(), () => {
+      if (registered.destroying) return { status: "missing_instance", handle };
+      const ready = preferReadyHook ? instance._ready ?? instance.Start : instance.Start;
+      return afterLifecycle(ready?.call(instance), () => {
+        registered.started = true;
+        return { status: "started", handle };
+      });
+    });
   }
 
   private registerBehaviourInstance(
@@ -413,6 +1424,7 @@ export class GodotJsBehaviourHost {
     if (!className || !handle) {
       return { status: "missing_start_payload", handle: handle || undefined };
     }
+    this.syncSlotsToInstances();
     if (this.instances.has(handle)) {
       return { status: "already_registered", handle };
     }
@@ -421,15 +1433,22 @@ export class GodotJsBehaviourHost {
       return { status: "missing_factory", handle };
     }
     const mb = wrapBehaviourObject(payload.object);
-    const instance = factory(mb, this.runtimeContext);
-    this.instances.set(handle, instance);
+    const timers = new BehaviourTimers(this.timerHostConfig, payload.runtimeInTree !== false);
+    try {
+      const instance = factory(mb, timers);
+      this.instances.set(handle, { instance, timers, started: false, destroying: false, inMap: true });
+    } catch (error) {
+      timers.suspend();
+      throw error;
+    }
     return { status: "registered", handle };
   }
 
   private async updateBehaviour(event: GodotBehaviourEvent): Promise<{ readonly status: string; readonly handle?: string }> {
     const payload = event.payload ?? {};
     const handle = String(payload.handle ?? "");
-    const instance = this.instances.get(handle);
+    this.syncSlotsToInstances();
+    const instance = this.instances.get(handle)?.instance;
     if (!instance || typeof instance.Update !== "function") {
       return { status: "missing_instance", handle };
     }
@@ -438,28 +1457,44 @@ export class GodotJsBehaviourHost {
     return { status: "updated", handle };
   }
 
-  private async destroyBehaviour(event: GodotBehaviourEvent): Promise<{ readonly status: string; readonly handle?: string }> {
-    const payload = event.payload ?? {};
-    const handle = String(payload.handle ?? "");
-    const instance = this.instances.get(handle);
-    if (!instance) {
+  unregisterNativeTypedInstance(handle: string): BehaviourResult | Promise<BehaviourResult> {
+    this.syncSlotsToInstances();
+    const registered = this.instances.get(handle);
+    if (!registered || registered.destroying) {
       return { status: "missing_instance", handle };
     }
-    try {
-      if (typeof instance.OnDestroy === "function") {
-        await instance.OnDestroy();
+    registered.destroying = true;
+    if (registered.slotIdx !== undefined && registered.slotIdx >= 0) {
+      this.slotRecords[registered.slotIdx] = undefined;
+      if (this.slotHandles !== undefined) {
+        this.slotHandles[registered.slotIdx] = undefined;
       }
-    } finally {
-      this.startedHandles.delete(handle);
-      this.instances.delete(handle);
+      if (this.slotFlags !== undefined && registered.slotIdx < this.slotFlags.length) {
+        this.slotFlags[registered.slotIdx] = 2;
+      }
     }
-    return { status: "destroyed", handle };
+    const finish = () => {
+      this.instances.delete(handle);
+      return { status: "destroyed", handle };
+    };
+    try {
+      registered.timers.suspend();
+      const cleanup = registered.instance.OnDestroy?.();
+      return cleanup === undefined ? finish() : Promise.resolve(cleanup).then(finish, error => {
+        finish();
+        throw error;
+      });
+    } catch (error) {
+      finish();
+      throw error;
+    }
   }
 
   private async triggerEnter(event: GodotBehaviourEvent): Promise<{ readonly status: string; readonly handle?: string }> {
     const payload = event.payload ?? {};
     const handle = String(payload.handle ?? "");
-    const instance = this.instances.get(handle);
+    this.syncSlotsToInstances();
+    const instance = this.instances.get(handle)?.instance;
     if (!instance || typeof instance.OnTriggerEnter !== "function") {
       return { status: "missing_instance", handle };
     }
@@ -485,6 +1520,8 @@ export function dispatchTypedLifecycle(
   throw new Error(`JSB_METHOD_NOT_BOUND: lifecycle method ${methodId}`);
 }
 
+declare const setTimeout: ((handler: () => void, timeout?: number) => unknown) | undefined;
+
 export function createDefaultGodotBehaviourContext(): GodotBehaviourContext {
   const typedBridge = createGlobalTypedBindingBridge();
   return {
@@ -492,9 +1529,8 @@ export function createDefaultGodotBehaviourContext(): GodotBehaviourContext {
     CS: createGodotCSNamespace(),
     now: () => Date.now(),
     setTimeout: (callback, ms) => {
-      const timer = (globalThis as { setTimeout?: (handler: () => void, timeout?: number) => unknown }).setTimeout;
-      if (typeof timer === "function") {
-        return timer(callback, ms);
+      if (typeof setTimeout === "function") {
+        return setTimeout(callback, ms);
       }
       callback();
       return undefined;
@@ -503,23 +1539,30 @@ export function createDefaultGodotBehaviourContext(): GodotBehaviourContext {
 }
 
 export function createGodotBehaviourContext(
-  options: GodotBehaviourContextOptions = {},
+  options: GodotBehaviourContextOptions | NativeTypedBindingBridge = {},
 ): GodotBehaviourContext {
-  const typedBridge = options.typedBridge ?? createGlobalTypedBindingBridge();
+  const normalized: GodotBehaviourContextOptions =
+    options && "call" in options && typeof (options as { call?: unknown }).call === "function" && !("typedBridge" in contextOrOptionsGuard(options))
+      ? { typedBridge: options as NativeTypedBindingBridge }
+      : (options as GodotBehaviourContextOptions);
+  const typedBridge = normalized.typedBridge ?? createGlobalTypedBindingBridge();
   const context: GodotBehaviourContext = {
     typedBridge,
-    CS: options.CS ?? createGodotCSNamespace(),
-    now: options.now ?? (() => Date.now()),
-    setTimeout: options.setTimeout ?? ((callback, ms) => {
-      const timer = (globalThis as { setTimeout?: (handler: () => void, timeout?: number) => unknown }).setTimeout;
-      if (typeof timer === "function") return timer(callback, ms);
+    CS: normalized.CS ?? createGodotCSNamespace(),
+    now: normalized.now ?? (() => Date.now()),
+    setTimeout: normalized.setTimeout ?? ((callback, ms) => {
+      if (typeof setTimeout === "function") return setTimeout(callback, ms);
       callback();
       return undefined;
     }),
-    recordEvent: options.recordEvent,
+    recordEvent: normalized.recordEvent,
   };
   setGodotRuntimeBridge(typedBridge);
   return context;
+}
+
+function contextOrOptionsGuard(options: object): object {
+  return options;
 }
 
 export function createGodotCSNamespace(): GodotCSNamespace {
@@ -563,26 +1606,108 @@ export function toGodotVariant(value: GodotVariantInput): GodotVariant {
   return value;
 }
 
+const getLifecycleDescriptor = Object.getOwnPropertyDescriptor;
+const getLifecyclePrototype = Object.getPrototypeOf;
+const hasLifecycleOwnProperty: (value: object, key: string) => boolean =
+  (Object as unknown as { hasOwn: (value: object, key: string) => boolean }).hasOwn;
+const stockTypedLifecycle = GodotJsBehaviourHost.prototype.dispatchTypedLifecycle;
+const stockNativeTypedLifecycle = GodotJsBehaviourHost.prototype.dispatchNativeTypedLifecycle;
+const stockRegisterTypedInstance = GodotJsBehaviourHost.prototype.registerTypedInstance;
+const stockResumeTypedInstance = GodotJsBehaviourHost.prototype.resumeTypedInstance;
+const stockUnregisterTypedInstance = GodotJsBehaviourHost.prototype.unregisterTypedInstance;
+const stockUnregisterNativeTypedInstance = GodotJsBehaviourHost.prototype.unregisterNativeTypedInstance;
+const lifecycleFunctionPrototype = Function.prototype;
+const stockLifecycleCall = lifecycleFunctionPrototype.call;
+const lifecycleMapPrototype = Map.prototype;
+const stockLifecycleMapGet = lifecycleMapPrototype.get;
+const stockLifecycleMapHas = lifecycleMapPrototype.has;
+const stockLifecycleMapSet = lifecycleMapPrototype.set;
+const stockLifecycleMapDelete = lifecycleMapPrototype.delete;
+
+function getLifecycleData(object: object, key: string): unknown {
+  const descriptor = getLifecycleDescriptor(object, key);
+  return descriptor && hasLifecycleOwnProperty(descriptor, "value") ? descriptor.value : undefined;
+}
+
 function wrapBehaviourObject(value: unknown): GodotObjectRef {
   if (value instanceof GodotObjectRef) return value;
   if (isNativeTypedGodotObject(value)) return new GodotObjectRef(value);
   throw new TypeError("JSB_OBJECT_DISPOSED: lifecycle payload must contain an engine-returned NativeTypedGodotObject.");
 }
 
-function isNativeTypedGodotObject(value: unknown): value is NativeTypedGodotObject {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const candidate = value as Record<string, unknown>;
+const verifiedBehaviourNativePrototypes = new WeakSet<object>();
+let hotBehaviourProto0: object | null = null;
+let hotBehaviourProto1: object | null = null;
+let hotBehaviourProto2: object | null = null;
+let hotBehaviourProto3: object | null = null;
+let hotBehaviourProto4: object | null = null;
+let hotBehaviourProto5: object | null = null;
+let hotBehaviourProto6: object | null = null;
+let hotBehaviourProto7: object | null = null;
+let nextHotBehaviourProtoSlot = 0;
+
+function rememberBehaviourNativeProto(proto: object): void {
+  verifiedBehaviourNativePrototypes.add(proto);
   if (
-    typeof candidate.getInstanceId === "function" ||
-    typeof candidate.getClass === "function" ||
-    typeof candidate.free === "function" ||
-    typeof candidate.call === "function"
+    proto === hotBehaviourProto0 ||
+    proto === hotBehaviourProto1 ||
+    proto === hotBehaviourProto2 ||
+    proto === hotBehaviourProto3 ||
+    proto === hotBehaviourProto4 ||
+    proto === hotBehaviourProto5 ||
+    proto === hotBehaviourProto6 ||
+    proto === hotBehaviourProto7
+  ) {
+    return;
+  }
+  const slot = nextHotBehaviourProtoSlot;
+  nextHotBehaviourProtoSlot = (slot + 1) & 7;
+  if (slot === 0) hotBehaviourProto0 = proto;
+  else if (slot === 1) hotBehaviourProto1 = proto;
+  else if (slot === 2) hotBehaviourProto2 = proto;
+  else if (slot === 3) hotBehaviourProto3 = proto;
+  else if (slot === 4) hotBehaviourProto4 = proto;
+  else if (slot === 5) hotBehaviourProto5 = proto;
+  else if (slot === 6) hotBehaviourProto6 = proto;
+  else hotBehaviourProto7 = proto;
+}
+
+function isNativeTypedGodotObject(value: unknown): value is NativeTypedGodotObject {
+  if (!value || typeof value !== "object") return false;
+  const proto = getLifecyclePrototype(value);
+  if (
+    proto !== null &&
+    (proto === hotBehaviourProto0 ||
+      proto === hotBehaviourProto1 ||
+      proto === hotBehaviourProto2 ||
+      proto === hotBehaviourProto3 ||
+      proto === hotBehaviourProto4 ||
+      proto === hotBehaviourProto5 ||
+      proto === hotBehaviourProto6 ||
+      proto === hotBehaviourProto7 ||
+      verifiedBehaviourNativePrototypes.has(proto)) &&
+    !hasLifecycleOwnProperty(value, "call")
   ) {
     return true;
   }
-  const marker = (value as { readonly __godotType?: unknown }).__godotType;
-  if (marker === "ObjectRef" || marker === "TypedObjectRef") return false;
-  return false;
+  if (Array.isArray(value)) return false;
+  const candidate = value as Record<string, unknown>;
+  const hasCall = typeof candidate.call === "function";
+  if (
+    hasCall &&
+    proto !== null &&
+    proto !== Object.prototype &&
+    !hasLifecycleOwnProperty(value, "call")
+  ) {
+    rememberBehaviourNativeProto(proto);
+    return true;
+  }
+  return (
+    hasCall ||
+    typeof candidate.getInstanceId === "function" ||
+    typeof candidate.getClass === "function" ||
+    typeof candidate.free === "function"
+  );
 }
 
 function toCamelCase(value: string): string {

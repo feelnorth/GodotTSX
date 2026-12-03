@@ -1,0 +1,39 @@
+"use strict";
+// 独立读取实际新源；旧scope门的还原视图不能替代这里的新增证明。
+const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_process"),assert=require("node:assert/strict"),s=require("./helpers/v8-callback-scope-completion-source.cjs"),{profile}=require("./helpers/v8-native-callback-data-source.cjs"),{take}=require("./helpers/v8-indexed-callback-source.cjs");
+const names=["bool","int","float"],binding="v8_typed_bindings.cpp",arena="v8_typed_object_arena.cpp",header="v8_typed_object_arena.h";
+function verify(files=s.load()){
+ for(const r of s.baseline.rows){const text=files[r.name].replace(/\r/g,"");assert.equal(s.sha(text),r.afterNormalizedSha256,"完整新生产源："+r.name);const old=s.restore(text,r.name);assert.equal(s.sha(old),r.beforeNormalizedSha256);assert.equal(s.sha(s.restore(files[r.name],r.name,true)),r.beforeSha256,"0610原始字节");assert.equal(profile(text,false).source,profile(old,false).source,"compact完整投影");}
+ const b=profile(files[binding],true).source,a=profile(files[arena],true).source,h=files[header].replace(/\r/g,"");
+ for(const n of names){const f=take(b,"void dispatch_v8_generated_zero_arg_"+n+"_callback_impl(");assert.match(f,/V8FunctionCallbackHandleScope handle_scope\(args\);/);assert.doesNotMatch(f,/v8::HandleScope/);const forward=take(b,"void dispatch_v8_generated_zero_arg_"+n+"_callback(");assert.match(forward,new RegExp("dispatch_v8_generated_zero_arg_"+n+"_callback_impl\\(\\s*args, declaring_class_id, method_id, direct_thunk\\)"));}
+ const chain=[
+  [b,"void v8_free_direct_typed_godot_object(","receiver_token.generation, &address_proof, &args)"],
+  [a,"V8ImmediateDisposalResult V8TypedObjectArena::dispose_validated_receiver(","true, callback_scope)"],
+  [a,"bool V8TypedObjectArena::explicitly_destroy_validated_raw_engine_record_on_owner_thread(","RawDestroyAdmission::EXPLICIT_RECEIVER, callback_scope"],
+  [a,"bool V8TypedObjectArena::destroy_validated_raw_engine_record_on_owner_thread(","tombstone_host_binding_before_release(record, callback_scope)"],
+  [a,"void V8TypedObjectArena::tombstone_host_binding_before_release(","clear_published_receiver_token(record, callback_scope)"],
+ ];for(const[text,name,edge]of chain)assert.ok(take(text,name).includes(edge),name+"同一调用局部证明贯穿");
+ const destroy=take(a,chain[3][1]);assert.ok(destroy.indexOf("tombstone_host_binding_before_release(record, callback_scope)")<destroy.indexOf("engine_object_host->destroy("));assert.equal(destroy.slice(destroy.indexOf("engine_object_host->destroy(")).includes("callback_scope"),false,"Host后不消费作用域参数");
+ const clear=take(a,"void V8TypedObjectArena::clear_published_receiver_token(");assert.match(clear,/callback_scope == nullptr \|\| callback_scope->GetIsolate\(\) != isolate/);assert.match(clear,/handle_scope.emplace\(isolate\)/);assert.match(clear,/record->js_object.Get\(isolate\)/);assert.match(clear,/wrapper->SetAlignedPointerInInternalField\(0, nullptr\)/);assert.doesNotMatch(clear,/args.This|callback_scope->This/);
+ assert.equal((a.match(/\bcallback_scope\b/gu)||[]).length,11,"同步局部参数引用闭包");assert.equal((h.match(/\bcallback_scope\b/gu)||[]).length,5,"不存入record或arena状态");
+ const nativeNames=names.map(n=>"dispatch_v8_generated_zero_arg_"+n+"_callback"),paths=cp.execFileSync("rg",["-l","-w","-F",...nativeNames.flatMap(n=>["-e",n]),"native","-g","*.cpp","-g","*.h","-g","*.inc"],{cwd:s.root,windowsHide:true,encoding:"utf8"}).trim().split(/\r?\n/u).map(p=>p.replaceAll("\\","/")).sort();
+ assert.deepEqual(paths,["native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp","native/jsbradge_runtime/backends/v8/v8_typed_bindings.h","native/jsbradge_runtime/generated/godot_v8_fast_bindings.cpp"]);
+ const generated=fs.readFileSync(path.join(s.root,paths[2]),"utf8").replace(/\r/g,""),callbacks=[...generated.matchAll(/^void (jsb_v8_callback_zero_arg_(bool|int|float)_\w+)\(const v8::FunctionCallbackInfo<v8::Value> &args\) \{\n([\s\S]*?)^\}/gmu)];assert.equal(callbacks.length,3244);
+ const references=new Map();for(const m of generated.matchAll(/\bjsb_v8_callback_zero_arg_(?:bool|int|float)_\w+\b/gu))references.set(m[0],(references.get(m[0])||0)+1);
+ for(const m of callbacks){assert.match(m[3],new RegExp("^  dispatch_v8_generated_zero_arg_"+m[2]+"_callback\\(\\n      args,\\n      JSB_CLASS_[A-Z0-9_]+,\\n      [0-9]+u,\\n      jsb_typed_direct_zero_arg_"+m[2]+"_call_\\w+\\);\\n$","u"));assert.equal(references.get(m[1]),2,"一个定义及一个生成选择器引用");}
+ return{callbacks:callbacks.length,chainEdges:chain.length,sourceFiles:3,compactUnchanged:true};
+}
+function negativeControls(){const f=Object.fromEntries(Object.entries(s.load()).map(([n,t])=>[n,t.replace(/\r/g,"")])),rows=[
+ [binding,"receiver_token.generation, &address_proof, &args)","receiver_token.generation, &address_proof, nullptr)"],
+ [binding,"V8FunctionCallbackHandleScope handle_scope(args);\n  if (args.Length() > 0)","v8::HandleScope handle_scope(args.GetIsolate());\n  if (args.Length() > 0)"],
+ [arena,"callback_scope == nullptr || callback_scope->GetIsolate() != isolate","false"],
+ [arena,"callback_scope == nullptr || callback_scope->GetIsolate() != isolate","callback_scope == nullptr"],
+ [arena,"true, callback_scope);","true, nullptr);"],
+ [arena,"RawDestroyAdmission::EXPLICIT_RECEIVER, callback_scope","RawDestroyAdmission::FULL, callback_scope"],
+ [arena,"tombstone_host_binding_before_release(record, callback_scope)","tombstone_host_binding_before_release(record, nullptr)"],
+ [arena,"clear_published_receiver_token(record, callback_scope)","clear_published_receiver_token(record, nullptr)"],
+ [arena,"wrapper->SetAlignedPointerInInternalField(0, nullptr)","wrapper->SetAlignedPointerInInternalField(0, record)"],
+ [header,"*callback_scope = nullptr","*callback_scope"],
+ ];for(const[n,from,to]of rows){assert.ok(f[n].includes(from),from);assert.throws(()=>verify({...f,[n]:f[n].replace(from,to)}),{name:"AssertionError"});}return rows.length;}
+module.exports={verify,negativeControls,take};
+if(require.main===module){console.log(JSON.stringify({passed:true,...verify(),negativeControls:negativeControls(),newFormalRuns:0,newCaptures:0}));if(process.argv.includes("--compile"))require("./helpers/v8-callback-scope-completion-fixture.cjs")();}

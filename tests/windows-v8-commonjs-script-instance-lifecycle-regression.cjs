@@ -5,6 +5,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
+require("./v8-module-source-data-regression.cjs").run({ compile: false });
+
 const root = path.resolve(__dirname, "..");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const behaviour = read("js-core/behaviour-runtime.ts");
@@ -18,8 +20,8 @@ assert.doesNotMatch(
   behaviour.match(/if \(methodId === 5\)[\s\S]*?\n\s*\}/u)?.[0] || "",
   /destroyBehaviour|instances\.delete/u,
 );
-assert.match(behaviour, /unregisterTypedInstance[\s\S]*destroyBehaviour/u);
-assert.match(behaviour, /finally[\s\S]*startedHandles\.delete\(handle\)[\s\S]*instances\.delete\(handle\)/u);
+assert.match(behaviour, /unregisterTypedInstance[\s\S]*return this\.unregisterNativeTypedInstance\(handle\)/u);
+assert.match(behaviour, /registered\.timers\.suspend\(\);[\s\S]*registered\.instance\.OnDestroy\?\.\(\)/u);
 assert.match(runtime, /methodId === 5 \? '_exit_tree'/u);
 assert.match(runtime, /methodId === 5 \? 'exitTree'/u);
 assert.doesNotMatch(runtime, /methodId === 5 \? 'dispose'/u);

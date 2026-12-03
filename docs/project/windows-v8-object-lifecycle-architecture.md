@@ -1,5 +1,7 @@
 # Windows V8 对象生命周期架构
 
+**2026-10-30 用户最新部署约束：** 生命周期能力优先通过公开 GDExtension 在 DLL 内实现；不到万不得已不自行编译 Godot，任何引擎例外须先证明公开接口缺口并取得针对性批准。下文 Engine-resident Object Host/session-token 描述保留为当前 c88a 与历史实现事实，不再是必须保留定制引擎的产品限制。外部 pointer map＋弱引用、现有 generation/epoch、安全回收及孤儿 Node GC 义务保持。library binding 与 godot-cpp／多 Runtime 共存、构造／Ref释放和卸载事务尚未完成迁移设计，不能直接换token或删除安全检查。详见[源码审查](jsbradge-stock-gdextension-feasibility-audit-2026-10-30.md)及唯一状态93.220。
+
 最新补正（2026-09-10，18.16 Runtime-only 批）：后文按日期保留的“Ref 回调只发布／入队”及“通知严格交替／最后 bool 即当前状态”均不是当前完整合同。owner-thread true 在入队后单向提升现有根，worker 只发布；GC prologue 和首次 wrapper 绑定对未核对通知保守保活，GC 内不查 Host。正常安全点通过既有 Host V1 query_binding_state 查询实际计数；失败或出现新通知不消费旧快照，保留 queue pin、native retain 和强根，待后续核对。attach／constructor 不吞掉已到达通知；weak first-pass 只 Reset，不复活；已真正回收后的迟到 Ref 按原 4.2／12.2 冷重建许可处理。18.15 的确切一份 retain 归还、detach 后退休收尾和失败重试不变。实际产物及有限交错测试仅由 Windows 状态第三十八节维护，不称全部 GC 并发证明；18.14 的 Godot 核心改造已撤回，Host／Godot 核心、外部 identity map 与孤儿 Node GC 均未改。
 
 本文保留当前实现与历史专项证明；目标架构以 [2026-09-07 独立审查稿及第十二节实施合同](jsbradge-final-architecture-and-handoff-2026-09-04.md) 为准。当前确认业务销毁与桥接回收的职责分离，现有孤儿 GC 兜底保留；旧 D1 删减提案不是当前实施前提，GC 所有权语义未切换。
@@ -512,3 +514,56 @@ I3 是唯一新增的人工不变量，它的失效方式是"新增了一条失�
 **实测（参照源码）：** 固定 GodotJS 快照对非 RefCounted 通常以 external_rc=1 保持 strong Global；receiver 转换也并非只读裸指针，还调用 ObjectDB 验证。JsBradge 自动孤儿 Node GC/挂树强弱切换不是与参照完全相同的免费语义。当前调用帧用 raw storage 按需 placement-new，不能把 MAX_ARGS 容量算成零实参时的构造次数。
 
 **由实测推导（设计选择，未实施）：** 新主案建议以显式非 Ref 生命周期换取职责层面的状态轮询减法，配合不可变 BindingPlan 与共享 codec；这涉及 D1 产品契约，未确认前不删除旧 GC 用例或实现。完整路径、条件证明、五维成本和 P1/P2/P3 门只维护于目标设计稿。本轮未修改 Runtime、生成器、Host 或二进制，也未运行 benchmark。
+
+## 十九、2026-10-29 Object返回边界的正常／首次发布事务隔离（实施前）
+
+用户接受完整Object边界审查后以“继续”批准实施及原正确性、完整非计时验证；
+正式性能测试仍须另取单次授权。依据与八问成本模型见
+[完整Object事务审查](../../artifacts/windows-v8-object-transaction-review/20261029-01/架构与差距审查.md)，
+本包证据根为`artifacts/windows-v8-object-return-boundary/20261029-01/`。
+
+**实测（真实COFF／唯一PE匹配）：** 63b2的公共Object返回命中分支因首次物化
+冷事务被内联，较786e从44增为55条本地解码指令，公共栈预留0x58→0x70，
+带入安全cookie检查。该静态路径计数不是硬件退休数，也未独占解释6.98%场景差距。
+
+本包只在Windows可选speed隔离完整identity miss事务：动态non-Ref类解释、
+原按需物化、原godot-cpp兼容物化和原失败出口。公共entry保持原registry／arena／
+engine_object检查、同一identity map命中与同一Global返回；miss之后才进入冷事务。
+共享entry与冷事务均采用明确的不内联边界，防止首次发布frame进入命中入口，
+也防止缩小后的公共入口被复制进所有签名callback。不关闭编译器安全保护。
+
+**不变量：** 不改变任何身份、generation、所有权、引用、Host、GC、journal、
+pin、销毁确认或取消销毁协议；不改变原检测、物化、析构和失败顺序。首次发布
+有副作用后失败直接返回原失败，不重新尝试兼容物化。V8 Local仍归原callback
+HandleScope，不新增提前释放handle的scope。constructor／free不转经miss发现。
+compact及非Windows预处理正文保持；原未验证平台不构建、不继承Windows结果。
+
+**成本：** 命中不承担miss临时状态，miss增加一次共享函数边界及传参；不新增
+缓存、记录表示、per-API thunk或callback模板维度。实际机器码、整段.text、DLL及
+相邻调用家族一并核对。新增冷调用和布局可能抵消收益，源码减法不作性能通过。
+维护代价是明确的normal／miss接口；配置间相同兼容后缀必须由原文等价检查约束。
+Amdahl仍为`1/((1-p)+p/s)`，没有当前独占p，不预测必能闭合scene。
+参照补齐后产品价值仍为typed API、工具、诊断、热重载和稳定回收，不豁免性能门。
+
+先验证完整生产正文的事件顺序／失败出口差分及坏算法反例，再接入Runtime。
+接入后保持原30源门和原14实际正确性、两库各25×40完整非计时、2560原指标与
+960 pin差分；原断言不改，旧source fixture的读取适配必须精确封存并可逆。
+本包没有正式benchmark或新profile入口，全部失败保留，不靠补样选择结果。
+
+### 19.1 首次编译发现的继发内联与实施细化（2026-10-29）
+
+首份825b/48b1未进入产品执行。真实release的公共命中入口已经从55恢复44条
+本地指令、栈0x70→0x48，但完整相邻检查确认：共享兼容物化正文由1536变为1085
+bytes后被编译器展开进typed_return、Variant和backend payload。typed_return正文
+2192→3108、公共栈0x70→0xB8；payload正文970→1512、公共栈0x98→0xC0。
+这证明缩小一个函数可能改变其它调用者的内联决策，不能只以目标入口通过交付。
+首份真实DLL、COFF与来源已逐项SHA透明压缩封存于本包compile-v1.zip，不称为
+Runtime正确性失败或已测性能回退。
+
+本包进一步固定共享兼容Object物化函数的调用边界：仅Windows speed给原
+materialize_v8_typed_object声明不内联，其完整正文、参数、失败和回滚保持。
+这样normal/miss/兼容发布均为共享边界，防止发布状态机扩散进Variant等其它值类型
+入口；不按API名选择、不复制验证算法、不关闭编译安全。正常命中与三个相邻
+消费者的真实frame／callee必须一并核验。该细化是编译结果驱动的同包隔离修正，
+不是靠新benchmark试选分支；仍没有净性能结论。
+

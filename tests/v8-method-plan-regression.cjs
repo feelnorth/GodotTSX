@@ -11,7 +11,7 @@ const root = path.resolve(__dirname, "..");
 const read = relative => fs.readFileSync(path.join(root, relative), "utf8").replace(/^\uFEFF/, "");
 const generated = readRepositoryGeneratedTypedBindings(root);
 const registry = JSON.parse(read(".generated/godot-full-api-registry/godot-full-api-registry.json"));
-const bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
+const bindings = require("./v8-indexed-callback-data-regression.cjs").restoreLegacyBindings(read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"));
 const arenaHeader = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
 const arena = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp");
 const generator = read("tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs");
@@ -103,14 +103,23 @@ assert.equal((bindings.match(/if \(!add_v8_direct_method_candidate\(dispatch, da
   "constructor prototype 和 external template 必须都传播冲突失败");
 
 const view = structBody(bindings, "V8DirectMethodPlanView");
+const snapshotImpl = functionBody(bindings, "bool snapshot_v8_direct_method_dispatch_impl(");
 const snapshot = functionBody(bindings, "bool snapshot_v8_direct_method_dispatch(");
 const ordinary = functionBody(bindings, "void dispatch_v8_legacy_method_plan(");
+const directObject = functionBody(bindings, "V8DirectRequiredObjectDispatchResult try_v8_direct_required_object_method(");
+const directCallback = functionBody(bindings, "_NO_INLINE_ void dispatch_v8_direct_typed_method_entry(");
 const destructive = functionBody(bindings, "bool dispatch_v8_generated_destructive_method(");
 const dedicatedDestructive = functionBody(bindings, "void v8_direct_typed_destructive_method_call(");
 assert.doesNotMatch(view, /\[|std::vector|method_count/);
 assert.doesNotMatch(bindings, /V8DirectMethodDispatchSnapshot|dispatch_snapshot\.methods|dispatch->methods|method_dispatch->methods/);
-assert.match(snapshot, /decode_v8_callback_data\([\s\S]*?V8CallbackTokenKind::DIRECT_METHOD_DISPATCH,[\s\S]*?V8CallbackSlotRole::METHOD/);
-assert.match(snapshot, /out\.plan = dispatch;[\s\S]*?out\.method = dispatch->method;/);
+assert.match(
+  snapshotImpl + snapshot,
+  /(?:decode_v8_callback_data|resolve_(?:trusted_)?callback_slot)\([\s\S]*?V8CallbackTokenKind::DIRECT_METHOD_DISPATCH,[\s\S]*?V8CallbackSlotRole::METHOD/,
+);
+assert.match(
+  snapshotImpl + snapshot,
+  /out\.plan = dispatch;[\s\S]*?out\.method = dispatch->method;/,
+);
 assert.doesNotMatch(snapshot + ordinary + destructive + dedicatedDestructive, /method_count|candidate_index|methods\[/);
 assert.match(ordinary, /const V8DirectTypedMethodData &method_data = \*dispatch_snapshot\.method;/);
 assert.match(ordinary, /conversion_may_have_reentered\)\s*\{[\s\S]*?snapshot_v8_direct_method_dispatch\(/);
@@ -118,7 +127,17 @@ for (const field of ["plan", "method", "class_id"]) {
   assert.match(ordinary, new RegExp(`revalidated_plan\\.${field} != dispatch_snapshot\\.${field}`));
 }
 assert.match(ordinary, /dispatch_snapshot\.class_id != validated_receiver\.class_id/);
-assert.match(ordinary, /dispatch_snapshot\.class_id != direct_receiver\.class_id/);
+assert.match(directObject, /dispatch_snapshot\.class_id != direct_receiver\.class_id/);
+assert.match(directObject, /method_data\.direct_required_object_thunk\(\*direct_validated\)/);
+assert.equal((directObject.match(/method_data\.direct_required_object_thunk\(\*direct_validated\)/g) || []).length, 1);
+assert.match(directObject, /note_v8_direct_required_object_dispatch\(\)/);
+const directAttemptOffset = directCallback.indexOf("try_v8_direct_required_object_method<true>(");
+const generalAttemptOffset = directCallback.indexOf("try_v8_direct_required_object_method<false>(");
+const nativePlanOffset = directCallback.indexOf("method_data.native_plan != nullptr");
+const nativeDispatchOffset = directCallback.indexOf("dispatch_v8_native_method_plan(");
+const legacyDispatchOffset = directCallback.indexOf("dispatch_v8_legacy_method_plan(");
+assert.ok(nativePlanOffset >= 0 && nativePlanOffset < directAttemptOffset);
+assert.ok(directAttemptOffset < generalAttemptOffset && generalAttemptOffset < nativeDispatchOffset && nativeDispatchOffset < legacyDispatchOffset);
 
 // 保留转换期可观察顺序、缺席默认值和输出/vararg 的实参决定。
 assert.match(ordinary, /accepts_argument_count && index < method_data\.argument_count[\s\S]*?jsbradge_packed_array_kind_at[\s\S]*?JsBradgePackedArrayKind::NONE/);
@@ -132,8 +151,7 @@ assert.match(ordinary, /last_result\.error = JsBradgeTypedError::JSB_METHOD_NOT_
 const argumentSnapshot = functionBody(bindings, "bool snapshot_v8_typed_call_argument(");
 assert.match(argumentSnapshot, /v8_value_to_typed_descriptor\([\s\S]*?expected_kind\)/);
 assert.match(functionBody(bindings, "bool v8_value_to_typed_descriptor("), /expected_kind == JsBradgePackedArrayKind::INVALID/);
-assert.match(ordinary, /if \(method_data\.direct_required_object_thunk\(direct_validated\)\)/);
-assert.equal((ordinary.match(/method_data\.direct_required_object_thunk\(direct_validated\)/g) || []).length, 1);
+assert.match(ordinary, /try_v8_direct_required_object_method\(/);
 
 const invoke = functionBody(bindings, "bool direct_v8_typed_method_to_native(");
 assert.doesNotMatch(invoke, /call_cached_typed_method_v2_validated\s*\(/);
@@ -150,7 +168,7 @@ for (const condition of [
 assert.match(invoke, /typed_args\.clear_mutations\(\)/);
 assert.match(invoke, /note_generated_method_dispatch\(\);\s*receiver\.registry->note_v8_method_plan_dispatch\(\);\s*out_result = method_data\.thunk\(/);
 assert.ok(invoke.indexOf("refresh_v8_typed_node_snapshots_after_native_call(") > invoke.indexOf("out_result = method_data.thunk("));
-assert.match(ordinary, /refresh_v8_typed_node_tokens_after_native_call\(/);
+assert.match(ordinary + directObject, /refresh_v8_typed_node_tokens_after_native_call\(/);
 assert.match(invoke, /make_v8_call_outcome\([\s\S]*?typed_return_to_v8_value_with_frame\(/);
 assert.match(destructive, /const bool matching_plan = method != nullptr[\s\S]*?method->method_id == method_id/);
 

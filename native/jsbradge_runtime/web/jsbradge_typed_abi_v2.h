@@ -85,6 +85,8 @@ enum JsBradgeTypedAbiV2DispatchOperation : uint32_t {
   JSB_TYPED_DISPATCH_UTILITY = 6,
   JSB_TYPED_DISPATCH_BUILTIN = 7,
   JSB_TYPED_DISPATCH_OBJECT_RELEASE = 8,
+  JSB_TYPED_DISPATCH_SINGLETON_METHOD = 9,
+  JSB_TYPED_DISPATCH_STATIC_METHOD = 10,
 };
 
 enum JsBradgeTypedAbiV2ContainerOperation : uint32_t {

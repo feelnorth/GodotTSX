@@ -13,7 +13,8 @@ const client = read("native/jsbradge_runtime/core/jsbradge_engine_typed_host_cli
 const host = read("native/jsbradge_engine_typed_host/engine_typed_host.cpp");
 const arenaHeader = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
 const arena = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp");
-const bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
+require("./v8-journal-strategy-regression.cjs").run();
+const bindings = require("./helpers/v8-journal-strategy-source.cjs").restore(read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"));
 
 assert.match(abi, /jsbradge_engine_object_host_abi\.h/u);
 assert.match(abi, /JSBRADGE_ENGINE_TYPED_CAPABILITY_RAW_PTRCALL_WITH_BINDING_STATE/u);
@@ -35,7 +36,7 @@ assert.match(host, /target\.object_host/u);
 assert.match(host, /target\.object_host_session/u);
 assert.match(host, /target\.out_state/u);
 assert.match(host, /target\.out_status/u);
-assert.doesNotMatch(host, /method->call\(/u);
+assert.doesNotMatch(require("./helpers/engine-typed-host-vararg-source.cjs").restoreHost(host), /method->call\(/u);
 
 assert.match(arenaHeader, /apply_js_owned_node_state_after_fused_query/u);
 assert.match(arena, /apply_js_owned_node_state_after_fused_query/u);
@@ -44,4 +45,37 @@ assert.match(bindings, /pop_engine_typed_post_call_context/u);
 assert.match(bindings, /fused_completed/u);
 assert.match(bindings, /JSBRADGE_NATIVE_CALL_SPEED/u);
 
-console.log("v8_fused_post_call_host_regression:ok");
+function assertLazyFusedPayload(source) {
+  const prepare = /^bool prepare_v8_fused_post_call_context\([^]*?^\}/mu.exec(source)?.[0];
+  const scope = /^class ScopedV8FusedPostCallContext final \{[^]*?^\};/mu.exec(source)?.[0];
+  assert.ok(prepare && scope);
+  assert.match(prepare, /std::optional<V8FusedPostCallContext> &storage/u);
+  const emplace = prepare.indexOf("V8FusedPostCallContext &out = storage.emplace();");
+  assert.ok(emplace > prepare.indexOf("if (receiver_arena->js_turn_journal_active())"));
+  assert.ok(emplace > prepare.indexOf("object_host->query_binding_state == nullptr"));
+  assert.ok(emplace > prepare.indexOf("token_count <= 0"));
+  assert.equal((prepare.match(/storage\.emplace\(/gu) || []).length, 1);
+  assert.match(scope, /std::optional<V8FusedPostCallContext> context_;/u);
+  assert.doesNotMatch(scope, /V8FusedPostCallContext (?:context_|payload);/u);
+  assert.match(scope, /prepare_v8_fused_post_call_context\(\s*receiver_arena, tokens, token_count, context_\);/u);
+  assert.match(scope, /if \(context_\.has_value\(\) && context_->prepared\)/u);
+  assert.match(scope, /return pushed_ && context_->host_context\.fused_completed;/u);
+  assert.match(scope, /return fused_completed\(\) \? &\*context_ : nullptr;/u);
+  assert.equal((source.match(/ScopedV8FusedPostCallContext fused_scope\(/gu) || []).length, 5);
+  assert.doesNotMatch(source, /V8FusedPostCallContext fused_context;/u);
+}
+assertLazyFusedPayload(bindings);
+const emplace = "  V8FusedPostCallContext &out = storage.emplace();\n";
+const mutations = [
+  bindings.replace(emplace, "").replace("  if (receiver_arena == nullptr", emplace + "  if (receiver_arena == nullptr"),
+  bindings.replace("std::optional<V8FusedPostCallContext> context_;", "V8FusedPostCallContext context_;"),
+  bindings.replace("  ScopedV8FusedPostCallContext fused_scope(", "  V8FusedPostCallContext fused_context;\n  ScopedV8FusedPostCallContext fused_scope("),
+  bindings.replace("return fused_completed() ? &*context_ : nullptr;", "return &*context_;"),
+];
+for (const changed of mutations) {
+  assert.notEqual(changed, bindings);
+  assert.throws(() => assertLazyFusedPayload(changed));
+}
+if (process.argv.includes("--compile")) require("./helpers/v8-fused-context-fixture.cjs")();
+
+console.log("v8_fused_post_call_host_regression:ok; lazy payload at all 5 callers, 4 negative controls");

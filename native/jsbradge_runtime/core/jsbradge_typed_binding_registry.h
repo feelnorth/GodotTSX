@@ -1,6 +1,8 @@
 #pragma once
 
+#include "jsbradge_build_config.h"
 #include "jsbradge_native_variant_arena.h"
+#include "jsbradge_native_container_return_frame.h"
 #include "jsbradge_native_method_plan.h"
 #include "jsbradge_typed_handles.h"
 #include "jsbradge_typed_call_frame.h"
@@ -97,10 +99,10 @@ typedef bool (*JsBradgeTypedDirectFloatArgVoidMethodThunk)(
     const JsBradgeValidatedObjectCall &validated,
     double value);
 typedef bool (*JsBradgeTypedDirectRawArgsVoidMethodThunk)(
-    const JsBradgeValidatedObjectCall &validated,
+    const JsBradgeValidatedScalarCall &validated,
     const void **arguments);
 typedef bool (*JsBradgeTypedDirectRawArgsScalarMethodThunk)(
-    const JsBradgeValidatedObjectCall &validated,
+    const JsBradgeValidatedScalarCall &validated,
     const void **arguments,
     void *return_value);
 
@@ -121,6 +123,26 @@ struct JsBradgeTypedZeroArgScalarMethod {
   JsBradgeTypedDirectBoolScalarThunk bool_thunk = nullptr;
   JsBradgeTypedDirectIntScalarThunk int_thunk = nullptr;
   JsBradgeTypedDirectFloatScalarThunk float_thunk = nullptr;
+};
+
+// Generated one-scalar-argument/void executors are shared by the optional
+// V8 Fast API assets and the ordinary direct-profile callback.  The ordinary
+// callback uses this descriptor only after it has performed the full receiver
+// lifetime proof and scalar conversion; it must never call a Fast API helper
+// directly because those helpers cannot report JS errors or hold a lease.
+enum class JsBradgeTypedSingleScalarArgVoidKind : uint8_t {
+  NONE = 0,
+  BOOL = 1,
+  INT = 2,
+  FLOAT = 3,
+};
+
+struct JsBradgeTypedSingleScalarArgVoidMethod {
+  JsBradgeTypedSingleScalarArgVoidKind kind =
+      JsBradgeTypedSingleScalarArgVoidKind::NONE;
+  JsBradgeTypedDirectBoolArgVoidMethodThunk bool_thunk = nullptr;
+  JsBradgeTypedDirectIntArgVoidMethodThunk int_thunk = nullptr;
+  JsBradgeTypedDirectFloatArgVoidMethodThunk float_thunk = nullptr;
 };
 
 enum class JsBradgeTypedSignalOperation : uint8_t {
@@ -169,7 +191,11 @@ typedef bool (*JsBradgeTypedFlatPropertySetter)(
 
 typedef bool (*JsBradgeTypedNativeVariantPropertyGetter)(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 typedef bool (*JsBradgeTypedNativeVariantPropertySetter)(
     JsBradgeEngineObjectV1 engine_receiver,
     const Variant &value);
@@ -181,6 +207,16 @@ typedef JsBradgeTypedCallResult (*JsBradgeTypedSignalThunk)(
     JsBradgeTypedSignalOperation operation,
     const JsBradgeTypedValue *args,
     int arg_count);
+
+// V8 direct signal routes can preserve a borrowed Native Variant view in the
+// call frame. The frame thunk copies the final Callable before entering Godot
+// and falls back to the ordinary value thunk for all other argument shapes.
+typedef JsBradgeTypedCallResult (*JsBradgeTypedSignalFrameThunk)(
+    JsBradgeTypedHandleStore &store,
+    const JsBradgeValidatedObjectCall &validated,
+    uint32_t signal_id,
+    JsBradgeTypedSignalOperation operation,
+    const JsBradgeTypedCallFrame &call_frame);
 
 typedef JsBradgeTypedCallResult (*JsBradgeTypedConstructorThunk)(JsBradgeTypedHandleStore &store);
 
@@ -252,11 +288,19 @@ public:
       uint32_t signal_id,
       JsBradgeTypedSignalThunk thunk,
       uint32_t declaring_class_id = 0);
+  void register_typed_signal_frame_thunk(JsBradgeTypedSignalFrameThunk thunk);
   void register_typed_class(
       uint32_t class_id,
       uint32_t parent_class_id,
       const char *class_name);
   bool is_typed_class_compatible(uint32_t class_id, uint32_t declaring_class_id) const;
+#if JSBRADGE_NATIVE_CALL_SPEED
+#if JSBRADGE_V8_PUBLIC_TARGET
+  bool is_typed_class_registered(uint32_t class_id) const {
+    return class_id != 0 && typed_class_names.has(class_id);
+  }
+#endif
+#endif
   bool is_typed_object_compatible(
       Object *object,
       uint32_t class_id,
@@ -272,6 +316,7 @@ public:
       uint32_t method_id,
       int argument_index) const;
   uint64_t typed_method_packed_array_signature(uint32_t class_id, uint32_t method_id) const;
+  bool can_fast_call_non_packed_singleton(uint32_t class_id, uint32_t method_id) const;
   JsBradgeTypedDisposalMode typed_method_disposal_mode(
       uint32_t class_id,
       uint32_t method_id) const;
@@ -323,16 +368,24 @@ public:
   }
   void note_v8_native_full_callback() { ++v8_native_full_callback_count; }
   void note_v8_direct_zero_arg_scalar_dispatch() { ++v8_direct_zero_arg_scalar_dispatch_count; }
+  void note_v8_direct_single_scalar_arg_void_dispatch() { ++v8_direct_single_scalar_arg_void_dispatch_count; }
+  void note_v8_direct_required_object_dispatch() { ++v8_direct_required_object_dispatch_count; }
+  void note_v8_direct_constructor_dispatch() { ++v8_direct_constructor_dispatch_count; }
   void note_v8_native_compatibility_decode() { ++v8_native_compatibility_decode_count; }
   void note_v8_native_host_ptrcall() { ++v8_native_host_ptrcall_count; }
 #endif
   JsBradgeNativeVariantArena &native_variants();
+#if JSBRADGE_NATIVE_CALL_SPEED
+  const JsBradgeNativeContainerReturnSeeds &native_container_return_seeds() const {
+    return native_container_return_seed_values;
+  }
+#endif
   const JsBradgeNativeVariantArena &native_variants() const;
   JsBradgeNativeVariantError start_native_variant_session();
   JsBradgeNativeVariantError native_variant_safepoint();
   JsBradgeNativeVariantError teardown_native_variants();
-  JsBradgeVariantCellStore &variant_cells();
-  const JsBradgeVariantCellStore &variant_cells() const;
+  JsBradgeVariantCellStore &variant_cells() noexcept { return variant_cell_store; }
+  const JsBradgeVariantCellStore &variant_cells() const noexcept { return variant_cell_store; }
   void set_signal_connector(JsBradgeTypedSignalConnector connector, void *user_data);
   void set_signal_disconnector(JsBradgeTypedSignalDisconnector disconnector, void *user_data);
   void set_signal_query(JsBradgeTypedSignalQuery query, void *user_data);
@@ -458,6 +511,12 @@ public:
       const JsBradgeValidatedObjectCall &validated,
       const JsBradgeTypedValue *args,
       int arg_count);
+  JsBradgeTypedCallResult call_typed_signal_frame_validated(
+      uint32_t class_id,
+      uint32_t signal_id,
+      JsBradgeTypedSignalOperation operation,
+      const JsBradgeValidatedObjectCall &validated,
+      const JsBradgeTypedCallFrame &call_frame);
   JsBradgeTypedCallResult call_typed_signal_is_connected(
       uint32_t class_id,
       uint32_t signal_id,
@@ -539,10 +598,14 @@ private:
   };
   struct TypedSignalEntry {
     JsBradgeTypedSignalThunk thunk = nullptr;
+    JsBradgeTypedSignalFrameThunk frame_thunk = nullptr;
     uint32_t declaring_class_id = 0;
   };
   JsBradgeTypedHandleStore handle_store;
   JsBradgeNativeVariantArena native_variant_arena;
+#if JSBRADGE_NATIVE_CALL_SPEED
+  JsBradgeNativeContainerReturnSeeds native_container_return_seed_values;
+#endif
   JsBradgeVariantCellStore variant_cell_store;
   HashMap<uint64_t, TypedMethodEntry> methods;
   HashMap<uint64_t, JsBradgeBoundNativeMethodPlan *> native_method_plans;
@@ -553,6 +616,7 @@ private:
   HashMap<uint64_t, TypedPropertyEntry> property_setters;
   HashMap<uint64_t, JsBradgePackedArrayKind> property_packed_array_kinds;
   HashMap<uint64_t, TypedSignalEntry> signals;
+  JsBradgeTypedSignalFrameThunk default_signal_frame_thunk = nullptr;
   HashMap<uint32_t, uint32_t> typed_class_parents;
   HashMap<uint32_t, StringName> typed_class_names;
   HashMap<uint32_t, JsBradgeTypedConstructorThunk> constructors;
@@ -572,6 +636,9 @@ private:
   uint64_t native_slot_dispatch_count = 0;
   uint64_t v8_native_full_callback_count = 0;
   uint64_t v8_direct_zero_arg_scalar_dispatch_count = 0;
+  uint64_t v8_direct_single_scalar_arg_void_dispatch_count = 0;
+  uint64_t v8_direct_required_object_dispatch_count = 0;
+  uint64_t v8_direct_constructor_dispatch_count = 0;
   uint64_t v8_native_compatibility_decode_count = 0;
   uint64_t v8_native_host_ptrcall_count = 0;
   uint64_t v8_string_input_direct_count = 0;

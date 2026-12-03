@@ -3,11 +3,18 @@
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/variant.hpp>
 
+#include <atomic>
 #include <cstdint>
 #include <memory>
 #include <mutex>
 #include <thread>
 #include <vector>
+#if defined(_WIN32)
+#if defined(_M_X64)
+#include <intrin.h>
+#endif
+extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId(void);
+#endif
 
 namespace godot {
 
@@ -48,11 +55,13 @@ public:
   std::vector<JsBradgeVariantCellHandle> drain();
   std::vector<JsBradgeVariantCellHandle> close_and_drain();
   uint64_t size() const;
+  bool empty_fast() const { return pending_count.load(std::memory_order_acquire) == 0; }
 
 private:
+  std::atomic<uint64_t> pending_count{0};
+  bool accepting = true;
   mutable std::mutex mutex;
   std::vector<JsBradgeVariantCellHandle> pending_releases;
-  bool accepting = true;
 };
 
 struct JsBradgeVariantCellStoreSnapshot {
@@ -190,12 +199,29 @@ public:
   JsBradgeVariantCellError rollback_mutation_transaction(JsBradgeVariantCellMutationTransaction &transaction);
   JsBradgeVariantCellError enqueue_release(const JsBradgeVariantCellHandle &handle);
   JsBradgeVariantCellError flush_release_queue();
-  JsBradgeVariantCellError flush_release_queue_at_safepoint();
+  JsBradgeVariantCellError flush_release_queue_at_safepoint() {
+    if (!is_owner_thread()) return JSB_VARIANT_CELL_WRONG_THREAD;
+    if (disposed) return JSB_VARIANT_CELL_STORE_DISPOSED;
+    safepoint_flush_count += 1;
+    if (release_queue == nullptr || release_queue->empty_fast()) {
+      release_queue_drain_count += 1;
+      return JSB_VARIANT_CELL_OK;
+    }
+    return drain_release_queue_on_owner_thread(false);
+  }
   JsBradgeVariantCellError teardown();
   JsBradgeVariantCellStoreSnapshot snapshot() const;
   std::shared_ptr<JsBradgeVariantCellReleaseQueue> release_queue_token() const;
   uint32_t runtime_id() const;
-  bool is_owner_thread() const;
+  bool is_owner_thread() const noexcept {
+#if defined(_WIN32) && defined(_M_X64)
+    return static_cast<uint32_t>(__readgsdword(0x48)) == owner_win32_tid;
+#elif defined(_WIN32)
+    return GetCurrentThreadId() == owner_win32_tid;
+#else
+    return std::this_thread::get_id() == owner_thread;
+#endif
+  }
 
 private:
   struct Cell {
@@ -225,6 +251,9 @@ private:
 
   uint32_t store_runtime_id = 0;
   std::thread::id owner_thread;
+#if defined(_WIN32)
+  uint32_t owner_win32_tid = 0;
+#endif
   std::vector<Cell> cells;
   std::vector<uint32_t> reusable_slots;
   std::shared_ptr<JsBradgeVariantCellReleaseQueue> release_queue;

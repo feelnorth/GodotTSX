@@ -8,8 +8,11 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "utf8");
 const header = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
-const arena = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp");
-const bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
+const once = require("./v8-raw-destroy-once-regression.cjs");
+once.run();
+// 独立冻结18.53差分后，还原原完整函数以保留以下全部旧义务和负例。
+const arena = once.restoreArena(read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp"));
+const bindings = once.restoreBindings(read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"));
 
 assert.match(header, /struct V8ValidatedDisposalTicket/);
 for (const field of [
@@ -144,11 +147,20 @@ assert.doesNotMatch(fusedDispose, /ObjectDB::get_instance|prepare_disposal_ticke
 assert.match(header, /const JsBradgeObjectHostV1\s+\*engine_object_host/);
 assert.match(header, /JsBradgeObjectHostSessionV1\s+engine_object_host_session/);
 assert.match(header, /std::atomic<bool>\s+direct_native_release_confirmed/);
+const rawDestroyConfirmationOrder =
+  /record->opaque\.engine_object_ptr[\s\S]*?tombstone_host_binding_before_release\(record\)[\s\S]*?DirectNativeReleaseContext[\s\S]*?engine_object_host->destroy\([\s\S]*?direct_native_release_confirmed\.load[\s\S]*?detach_engine_object_host_binding\(record,\s*&identity_revoked\)/;
 assert.match(
   rawDestroy,
-  /record->opaque\.engine_object_ptr[\s\S]*?tombstone_host_binding_before_release\(record\)[\s\S]*?DirectNativeReleaseContext[\s\S]*?engine_object_host->destroy\([\s\S]*?direct_native_release_confirmed\.load[\s\S]*?detach_engine_object_host_binding\(record\)/,
+  rawDestroyConfirmationOrder,
   "自动 GC 与显式 free 必须共享 raw Engine owner 销毁事务，并在回调缺失时避免解引用已销毁 owner。",
 );
+for (const mutation of [
+  rawDestroy.replace("direct_native_release_confirmed.load", "removed_confirmation.load"),
+  rawDestroy.replace("detach_engine_object_host_binding(record, &identity_revoked)", "detach_engine_object_host_binding(record, nullptr)"),
+]) {
+  assert.notEqual(mutation, rawDestroy);
+  assert.throws(() => assert.match(mutation, rawDestroyConfirmationOrder));
+}
 assert.match(
   rawDestroy,
   /record->has_signal_connections[\s\S]*?ensure_native_wrapper\(record\)/,
@@ -186,13 +198,11 @@ assert.doesNotMatch(directConfirmation, /queued_for_native_destroy|enqueue_nativ
 assert.doesNotMatch(nativeFreeCallback.slice(externalQueueStart), /direct_native_release_confirmed/);
 const exactIdentityErase = findFunctionBody(arena, "bool V8TypedObjectArena::erase_engine_identity_record");
 assert.match(exactIdentityErase, /std::lock_guard<std::mutex>\s+lock\(engine_identity_mutex\)/);
-assert.match(exactIdentityErase, /engine_identity_records\.find\(object_key\)/);
-for (const guard of [
-  /found->second\.record\s*!=\s*record/,
-  /found->second\.runtime_id\s*!=\s*runtime_id/,
-  /found->second\.generation\s*!=\s*generation/,
-]) assert.match(exactIdentityErase, guard, "identity erase must reject a recycled-address/epoch/generation mismatch");
-assert.match(exactIdentityErase, /return false;\s*\}\s*engine_identity_records\.erase\(found\)/);
+assert.match(
+  exactIdentityErase,
+  /engine_identity_records\.erase_if_matches\(\s*object_key,\s*record,\s*runtime_id,\s*generation\)/,
+  "identity erase must reject a recycled-address/epoch/generation mismatch inside the reusable map",
+);
 assert.match(
   finalizeRelease,
   /release_refcounted_through_host[\s\S]*?destroy_js_owned_through_host[\s\S]*?tombstone_host_binding_before_release\(record\)[\s\S]*?release_retained_refcounted_through_host\([\s\S]*?engine_object_host->destroy\(/,
@@ -255,6 +265,7 @@ assert.match(tokenTombstone, /SetAlignedPointerInInternalField\(0, nullptr\)/);
 assert.doesNotMatch(tokenTombstone, /SetAlignedPointerInInternalField\([12], nullptr\)/);
 
 console.log("V8 single-validation free transaction regression passed.");
+require("./v8-native-destroy-boundary-regression.cjs");
 
 function findFunctionBody(source, signature, signatureMarker = "") {
   let start = source.indexOf(signature);

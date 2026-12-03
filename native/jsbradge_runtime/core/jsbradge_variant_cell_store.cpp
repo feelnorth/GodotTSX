@@ -15,6 +15,7 @@
 #include <godot_cpp/variant/packed_vector4_array.hpp>
 
 #include <atomic>
+#include <cstring>
 #include <exception>
 #include <limits>
 
@@ -234,6 +235,7 @@ JsBradgeVariantCellError JsBradgeVariantCellReleaseQueue::enqueue(
   std::lock_guard<std::mutex> lock(mutex);
   if (!accepting) return JSB_VARIANT_CELL_STORE_DISPOSED;
   pending_releases.push_back(handle);
+  pending_count.store(pending_releases.size(), std::memory_order_release);
   return JSB_VARIANT_CELL_OK;
 }
 
@@ -241,6 +243,7 @@ std::vector<JsBradgeVariantCellHandle> JsBradgeVariantCellReleaseQueue::drain() 
   std::vector<JsBradgeVariantCellHandle> releases;
   std::lock_guard<std::mutex> lock(mutex);
   releases.swap(pending_releases);
+  pending_count.store(0, std::memory_order_release);
   return releases;
 }
 
@@ -249,6 +252,7 @@ std::vector<JsBradgeVariantCellHandle> JsBradgeVariantCellReleaseQueue::close_an
   std::lock_guard<std::mutex> lock(mutex);
   accepting = false;
   releases.swap(pending_releases);
+  pending_count.store(0, std::memory_order_release);
   return releases;
 }
 
@@ -278,6 +282,9 @@ Dictionary JsBradgeVariantCellStoreSnapshot::to_dictionary() const {
 JsBradgeVariantCellStore::JsBradgeVariantCellStore()
     : store_runtime_id(allocate_runtime_id()),
       owner_thread(std::this_thread::get_id()),
+#if defined(_WIN32)
+      owner_win32_tid(GetCurrentThreadId()),
+#endif
       release_queue(std::make_shared<JsBradgeVariantCellReleaseQueue>()) {}
 
 JsBradgeVariantCellStore::~JsBradgeVariantCellStore() {
@@ -1072,15 +1079,12 @@ JsBradgeVariantCellError JsBradgeVariantCellStore::flush_release_queue() {
   return JSB_VARIANT_CELL_OK;
 }
 
-JsBradgeVariantCellError JsBradgeVariantCellStore::flush_release_queue_at_safepoint() {
-  if (!is_owner_thread()) return JSB_VARIANT_CELL_WRONG_THREAD;
-  if (disposed) return JSB_VARIANT_CELL_STORE_DISPOSED;
-  safepoint_flush_count += 1;
-  return drain_release_queue_on_owner_thread(false);
-}
-
 JsBradgeVariantCellError JsBradgeVariantCellStore::drain_release_queue_on_owner_thread(
     bool close_queue) {
+  if (!close_queue && (release_queue == nullptr || release_queue->empty_fast())) {
+    release_queue_drain_count += 1;
+    return JSB_VARIANT_CELL_OK;
+  }
   const std::shared_ptr<JsBradgeVariantCellReleaseQueue> queue = release_queue;
   const std::vector<JsBradgeVariantCellHandle> releases =
       queue == nullptr
@@ -1142,10 +1146,6 @@ std::shared_ptr<JsBradgeVariantCellReleaseQueue> JsBradgeVariantCellStore::relea
 
 uint32_t JsBradgeVariantCellStore::runtime_id() const {
   return store_runtime_id;
-}
-
-bool JsBradgeVariantCellStore::is_owner_thread() const {
-  return std::this_thread::get_id() == owner_thread;
 }
 
 JsBradgeVariantCellError JsBradgeVariantCellStore::validate_handle(

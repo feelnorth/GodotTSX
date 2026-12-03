@@ -6,10 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const bindings = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),
-  "utf8",
-);
+const bindings = require("./helpers/v8-owned-value-completion-source.cjs").historicalBytes(path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp")).toString("utf8");
 const arenaHeader = fs.readFileSync(
   path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h"),
   "utf8",

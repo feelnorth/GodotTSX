@@ -64,7 +64,7 @@ for (const line of environmentResult.stdout.split(/\r?\n/u)) {
 }
 const compileArguments = [
   "/nologo", "/std:c++20", "/EHsc", "/W4", "/WX", `/I${root}`,
-  fixture, `/Fe:${executable}`,
+  fixture, `/Fe:${executable}`, `/Fo:${path.join(runDir, "v8-builtin-tag.obj")}`,
 ];
 const compiled = cp.spawnSync(compiler, compileArguments, {
   cwd: root,

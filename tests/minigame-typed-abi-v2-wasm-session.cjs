@@ -14,8 +14,12 @@ const webRoot = path.join(root, "godot-js-bridge-demo", "build", "web");
 const sideModulePath = path.join(root, "godot-js-bridge-demo", "addons", "jsbradge_runtime", "bin", "web", "release", "jsbradge_runtime.wasm");
 const chromePath = resolveChrome();
 const strToVarUtilityId = resolveRegisteredUtilityId("str_to_var");
+const isStaticSingleWasm = !fs.existsSync(path.join(webRoot, "index.side.wasm"));
 
-for (const filePath of ["index.js", "index.wasm", "index.side.wasm", "index.pck"].map(name => path.join(webRoot, name)).concat(sideModulePath)) {
+const requiredFiles = isStaticSingleWasm
+  ? ["index.js", "index.wasm", "index.pck"].map(name => path.join(webRoot, name))
+  : ["index.js", "index.wasm", "index.side.wasm", "index.pck"].map(name => path.join(webRoot, name)).concat(sideModulePath);
+for (const filePath of requiredFiles) {
   assert.ok(fs.existsSync(filePath), `真实 WASM session 缺少编译产物：${filePath}`);
 }
 
@@ -119,8 +123,11 @@ function createTestHtml(strToVarUtilityId) {
   var config = {
     args: [], canvas: document.getElementById("canvas"), canvasResizePolicy: 0,
     executable: "index", mainPack: "index.pck",
+    staticSingleWasm: ${JSON.stringify(isStaticSingleWasm)},
+    hasSideWasm: ${JSON.stringify(!isStaticSingleWasm)},
+    dynamicLibraries: ${isStaticSingleWasm ? "[]" : '["index.side.wasm", "jsbradge_runtime.wasm"]'},
     fileSizes: { "index.pck": 27028320, "index.wasm": 1508661 },
-    gdextensionLibs: ["jsbradge_runtime.wasm"], focusCanvas: false,
+    gdextensionLibs: ${isStaticSingleWasm ? "[]" : '["jsbradge_runtime.wasm"]'}, focusCanvas: false,
     onPrint: function (message) { (globalThis.__task6GodotLogs || (globalThis.__task6GodotLogs = [])).push("OUT " + message); },
     onPrintError: function (message) { (globalThis.__task6GodotLogs || (globalThis.__task6GodotLogs = [])).push("ERR " + message); }
   };
@@ -141,15 +148,24 @@ function createTestHtml(strToVarUtilityId) {
         try {
           var mainModule = engine.module || globalThis.__jsbradgeGodotModule;
           var registry = mainModule && mainModule.__jsbradgeDynamicLibraryExports;
-          var side = registry && (registry["jsbradge_runtime.wasm"] || registry["godot/jsbradge_runtime.wasm"]);
+          var staticExports = mainModule && (mainModule.__jsbradgeStaticWasmExports || mainModule.wasmExports);
+          var side = (registry && (registry["jsbradge_runtime.wasm"] || registry["godot/jsbradge_runtime.wasm"])) || staticExports;
           var runtimeId = side && typeof side.jsbradge_typed_abi_runtime_id === "function" ? Number(side.jsbradge_typed_abi_runtime_id()) >>> 0 : 0;
           if (mainModule && side && runtimeId > 0) {
             var module = Object.assign(Object.create(null), side);
             module.runtimeId = runtimeId;
+            module.mainModule = mainModule;
             var heap = mainModule.HEAPU8 || mainModule.HEAP8 || mainModule.HEAP32;
             module.wasmMemory = [mainModule.wasmMemory, mainModule.memory, mainModule.asm && mainModule.asm.memory, side.memory, heap && heap.buffer]
               .find(function (candidate) { return candidate instanceof WebAssembly.Memory || candidate instanceof ArrayBuffer; });
-            module.HEAPU8 = mainModule.HEAPU8 || (heap && new Uint8Array(heap.buffer));
+            Object.defineProperty(module, "HEAPU8", {
+              configurable: true,
+              enumerable: true,
+              get: function () {
+                var liveHeap = mainModule.HEAPU8 || mainModule.HEAP8 || mainModule.HEAP32;
+                return liveHeap ? new Uint8Array(liveHeap.buffer) : undefined;
+              }
+            });
             module._malloc = side.jsbradge_typed_abi_alloc;
             module._free = side.jsbradge_typed_abi_free;
             if (!module.wasmMemory) {
@@ -449,6 +465,13 @@ function createTestHtml(strToVarUtilityId) {
       cyclicArrayAlias: true, cyclicDictionaryAlias: true };
   }
 
+  function currentWasmBuffer(native) {
+    if (native.module.wasmMemory instanceof WebAssembly.Memory) return native.module.wasmMemory.buffer;
+    var liveHeap = (native.mainModule && (native.mainModule.HEAPU8 || native.mainModule.HEAP8 || native.mainModule.HEAP32)) || native.module.HEAPU8;
+    if (liveHeap && liveHeap.buffer instanceof ArrayBuffer && liveHeap.buffer.byteLength > 0) return liveHeap.buffer;
+    return native.module.wasmMemory;
+  }
+
   function rawStrToVar(native, utilityId, source) {
     var bytes = new TextEncoder().encode(source);
     var requestSize = 128 + bytes.length;
@@ -456,7 +479,7 @@ function createTestHtml(strToVarUtilityId) {
     var responsePointer = Number(native.module._malloc(96)) >>> 0;
     assertValue(requestPointer && responsePointer, "str_to_var descriptor 缓冲分配失败。");
     try {
-      var memory = native.module.wasmMemory instanceof WebAssembly.Memory ? native.module.wasmMemory.buffer : native.module.wasmMemory;
+      var memory = currentWasmBuffer(native);
       var view = new DataView(memory);
       new Uint8Array(memory, requestPointer, requestSize).fill(0);
       new Uint8Array(memory, responsePointer, 96).fill(0);
@@ -476,6 +499,7 @@ function createTestHtml(strToVarUtilityId) {
         native.runtimeId, requestPointer, requestSize, responsePointer, 96
       ));
       assertValue(status === 0, "str_to_var descriptor 调用失败，status=" + status);
+      view = new DataView(currentWasmBuffer(native));
       assertValue(view.getUint32(responsePointer, true) === 0x3242534a, "str_to_var 响应 magic 错误。");
       var valueOffset = view.getUint32(responsePointer + 16, true);
       var base = responsePointer + valueOffset;
@@ -510,7 +534,7 @@ function createTestHtml(strToVarUtilityId) {
     var responsePointer = Number(native.module._malloc(32)) >>> 0;
     assertValue(requestPointer && responsePointer, "低层 descriptor 缓冲分配失败。");
     try {
-      var memory = native.module.wasmMemory instanceof WebAssembly.Memory ? native.module.wasmMemory.buffer : native.module.wasmMemory;
+      var memory = currentWasmBuffer(native);
       var view = new DataView(memory);
       new Uint8Array(memory, requestPointer, requestSize).fill(0);
       new Uint8Array(memory, responsePointer, 32).fill(0);
@@ -542,6 +566,7 @@ function createTestHtml(strToVarUtilityId) {
       });
       var fn = write ? native.side.jsbradge_typed_container_batch_write : native.side.jsbradge_typed_container_batch_read;
       var status = Number(fn(native.runtimeId, requestPointer, requestSize, responsePointer, 32));
+      view = new DataView(currentWasmBuffer(native));
       return { status: status, requiredBytes: view.getUint32(responsePointer + 16, true), continuationId: view.getUint32(responsePointer + 20, true) };
     } finally {
       native.module._free(responsePointer); native.module._free(requestPointer);

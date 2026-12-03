@@ -13,7 +13,17 @@ module.exports = function runSuppliedFrameFixture({root, work, env, compiler}) {
     assert.ok(start >= 0 && end > start, name);
     return bindings.slice(start, end + 3);
   };
-  const frameSource = declaration("struct V8NativeSuppliedFrame {");
+  // The production frame is templated so callable-bearing signatures can use
+  // their RAII slot type. Capture the template declaration together with the
+  // body. Keeping the fixture's source slice faithful lets the compiler test
+  // the real default constructor instead of compiling an invalid partial.
+  const frameBodyStart = bindings.indexOf("struct V8NativeSuppliedFrame {");
+  const frameTemplate = "template <typename Argument = V8NativeSuppliedArgument>";
+  const frameStart = bindings.lastIndexOf(frameTemplate, frameBodyStart);
+  assert.ok(frameBodyStart >= 0 && frameStart >= 0, "V8NativeSuppliedFrame template");
+  const frameEnd = bindings.indexOf("\n};", frameStart);
+  assert.ok(frameEnd > frameStart, "V8NativeSuppliedFrame body");
+  const frameSource = bindings.slice(frameStart, frameEnd + 3);
   const declarations = [declaration("enum class V8TypedObjectArgumentKind {"),
     declaration("struct V8NativeCallArgumentDescriptor {"), declaration("struct V8NativeSuppliedArgument {")].join("\n");
   const program = frame => `
@@ -29,7 +39,7 @@ ${declarations}
 V8TypedObjectArgumentKind classify_v8_typed_object_argument(v8::Isolate *, v8::Local<v8::Object>, V8TypedReceiverTokenSnapshot &);
 ${frame}
 }
-using Frame = godot::V8NativeSuppliedFrame;
+using Frame = godot::V8NativeSuppliedFrame<>;
 // Kept externally visible so the compiler must implement emplace on caller-owned
 // storage; zero-initialization cannot be optimized away by a local dead object.
 extern "C" __declspec(noinline) void jsbradge_frame_emplace(std::optional<Frame> &value) { value.emplace(); }

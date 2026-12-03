@@ -35,7 +35,11 @@
     "selection": "registration-time",
     "runtimeFallback": false,
     "methodCount": 11890,
-    "codeShapeCount": 723,
+    "codeShapeCount": 727,
+    "sharedRequiredObjectTransfer": {
+      "methodCount": 57,
+      "codeShapeCount": 7
+    },
     "coverage": "all-native-slots",
     "excluded": "Methods on other declared routes retain those routes."
   },

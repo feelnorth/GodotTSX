@@ -9,8 +9,54 @@
   const recentHostActivity = [];
   const activeWechatTouches = new Map();
   const systemInfo = readSystemInfo();
+  const IMMEDIATE_PERSIST_RUNTIME_LOG_SOURCES = {
+    "adapter-installed": true,
+    "webassembly-instantiate-started": true,
+    "webassembly-instantiate-passed": true,
+    "webassembly-instantiate-failed": true,
+    "godot-started": true,
+    "jsbradge-startup-summary": true,
+    "typed-abi-v2-contract-passed": true,
+    "typed-abi-v2-contract-failed": true,
+    "webgl-frame-pixel-probe": true,
+    "wechat-input-lifecycle-event": true,
+    "canvas-created": true,
+  };
+  let runtimeLogPersistTimer = null;
   let screenCanvas = null;
   let canvasSeed = 0;
+
+  function loadSharedBinaryIo() {
+    if (typeof require === "function") {
+      return require("../mini-game-host/shared-sdk/minigame-binary-io.js");
+    }
+    const gGlobal = typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal === "object" ? GameGlobal : null;
+    const fallback = root.__jsbradgeSharedBinaryIo || (gGlobal && gGlobal.__jsbradgeSharedBinaryIo) || null;
+    if (fallback && typeof fallback.createMiniGameBinaryIo === "function") {
+      return fallback;
+    }
+    throw new Error("JsBradge shared minigame-binary-io module is unavailable.");
+  }
+
+  const binaryIo = loadSharedBinaryIo().createMiniGameBinaryIo({
+    root,
+    onResponseArrayBuffer: function onWechatResponseArrayBuffer(buffer, url) {
+      return rememberWasmBufferUrl(buffer, url);
+    },
+    onResponseAbort: function onWechatResponseAbort(url) {
+      recordHostActivity("mini-response.abort", { url: url || "" });
+      emitRuntimeLog("warn", "mini-response.abort-ignored", { url: url || "" });
+    },
+  });
+  const MiniHeaders = binaryIo.MiniHeaders;
+  const MiniReadableStream = binaryIo.MiniReadableStream;
+  const MiniResponse = binaryIo.MiniResponse;
+  const isRawBufferLike = binaryIo.isRawBufferLike;
+  const isArrayBufferViewLike = binaryIo.isArrayBufferViewLike;
+  const toUint8Array = binaryIo.toUint8Array;
+  const toArrayBuffer = binaryIo.toArrayBuffer;
+  const inflateRawBytes = binaryIo.inflateRawBytes;
+  const inflateRawBytesAsync = binaryIo.inflateRawBytesAsync;
 
   ensureGlobalAliases();
   installRuntimeLogForwarder();
@@ -187,6 +233,8 @@
     bindWebAssemblyInstantiate(hostWebAssembly, bridge, bridgeOptions);
     bindWebAssemblyMethod(hostWebAssembly, bridge, "validate");
     safeSetValue(bridge, "__jsbradgePathBasedInstantiate", Boolean(bridgeOptions.pathBasedInstantiate));
+    safeSetValue(bridge, "__jsbradgeRawInstantiate", safeGetValue(hostWebAssembly, "instantiate"));
+    safeSetValue(bridge, "__jsbradgeRawHost", hostWebAssembly);
     bridge.instantiateStreaming = undefined;
     return bridge;
   }
@@ -275,6 +323,11 @@
     if (!webAssembly || typeof webAssembly.instantiate !== "function") {
       return Promise.reject(new Error("WebAssembly.instantiate is unavailable in WeChat runtime."));
     }
+    const rawInstantiate = safeGetValue(webAssembly, "__jsbradgeRawInstantiate");
+    const instantiateMethod = typeof rawInstantiate === "function" ? rawInstantiate : webAssembly.instantiate;
+    const instantiateReceiver = rawInstantiate && safeGetValue(webAssembly, "__jsbradgeRawHost")
+      ? safeGetValue(webAssembly, "__jsbradgeRawHost")
+      : webAssembly;
     if (isPathBasedWebAssembly(webAssembly)) {
       const pathSource = resolvePathBasedWasmSource(null, wasmUrl);
       if (!pathSource) {
@@ -282,7 +335,7 @@
       }
       return Promise.resolve()
         .then(function instantiateWithPackagePath() {
-          return callWebAssemblyInstantiateWithDiagnostics(webAssembly.instantiate, webAssembly, pathSource, imports, {
+          return callWebAssemblyInstantiateWithDiagnostics(instantiateMethod, instantiateReceiver, pathSource, imports, {
             sourceKind: "path",
             wasmUrl,
             pathSource,
@@ -307,7 +360,7 @@
     return response
       .arrayBuffer()
       .then(function instantiateTaggedWasm(buffer) {
-        return callWebAssemblyInstantiateWithDiagnostics(webAssembly.instantiate, webAssembly, buffer, imports, {
+        return callWebAssemblyInstantiateWithDiagnostics(instantiateMethod, instantiateReceiver, buffer, imports, {
           sourceKind: describeWasmSourceKind(buffer),
           wasmUrl,
           byteLength: getWasmSourceByteLength(buffer),
@@ -388,10 +441,10 @@
     if (typeof wasmSource === "string") {
       return "path";
     }
-    if (wasmSource instanceof ArrayBuffer) {
+    if (isRawBufferLike(wasmSource)) {
       return "arraybuffer";
     }
-    if (typeof ArrayBuffer !== "undefined" && ArrayBuffer.isView && ArrayBuffer.isView(wasmSource)) {
+    if (isArrayBufferViewLike(wasmSource)) {
       return "typedarray";
     }
     if (wasmSource && typeof wasmSource === "object") {
@@ -461,7 +514,12 @@
     if (!packagePath) {
       return "";
     }
-    return String(packagePath).replace(/\.wasm\.br$/i, ".wasm");
+    const baseWasmPath = String(packagePath).replace(/\.wasm\.br$/i, ".wasm");
+    const metadataAssets = root.__jsbradgeWasmMetadataAssets || {};
+    if (metadataAssets[baseWasmPath]) {
+      return String(metadataAssets[baseWasmPath]);
+    }
+    return baseWasmPath;
   }
 
   function hasWasmMagic(bytes) {
@@ -862,20 +920,54 @@
     }
     try {
       const fsManager = wx.getFileSystemManager();
-      if (!fsManager || typeof fsManager.writeFileSync !== "function") {
+      if (!fsManager) {
         return;
       }
       const safeSession = session.replace(/[^a-zA-Z0-9_.-]/g, "_").slice(0, 80);
       const filePath = String(wx.env.USER_DATA_PATH).replace(/\/+$/, "") + "/jsbradge-runtime-log-" + safeSession + ".json";
-      fsManager.writeFileSync(filePath, JSON.stringify({ session, logs: logs.slice(-200) }), "utf8");
+      const hasAsyncWrite = typeof fsManager.writeFile === "function";
+      const source = String(entry && entry.source || "");
+      const immediate =
+        !hasAsyncWrite ||
+        (entry && entry.level === "error") ||
+        Boolean(IMMEDIATE_PERSIST_RUNTIME_LOG_SOURCES[source]);
+      if (immediate) {
+        if (runtimeLogPersistTimer && typeof root.clearTimeout === "function") {
+          root.clearTimeout(runtimeLogPersistTimer);
+          runtimeLogPersistTimer = null;
+        }
+        if (typeof fsManager.writeFileSync === "function") {
+          fsManager.writeFileSync(filePath, JSON.stringify({ session, logs: logs.slice(-200) }), "utf8");
+        }
+        return;
+      }
+      if (runtimeLogPersistTimer || typeof root.setTimeout !== "function") {
+        return;
+      }
+      runtimeLogPersistTimer = root.setTimeout(function flushPersistedRuntimeLogsAsync() {
+        runtimeLogPersistTimer = null;
+        try {
+          const latestLogs = Array.isArray(root.__jsbradgeRuntimeLogs) ? root.__jsbradgeRuntimeLogs.slice(-200) : [];
+          fsManager.writeFile({
+            filePath,
+            data: JSON.stringify({ session, logs: latestLogs }),
+            encoding: "utf8",
+            fail: function ignoreWriteFailure() {},
+          });
+        } catch (writeError) {
+          // Async persistence is best-effort.
+        }
+      }, 250);
     } catch (error) {
       // Persistent diagnostics are best-effort and must never affect game startup.
     }
   }
 
   function normalizeRuntimeLogArg(value, depth, seen) {
+    if (value == null || typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+      return value;
+    }
     const nextDepth = Number(depth) || 0;
-    const visited = seen || new WeakSet();
     if (value instanceof Error || isErrorLike(value)) {
       return {
         name: value.name,
@@ -883,12 +975,10 @@
         stack: value.stack,
       };
     }
-    if (value == null || typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
-      return value;
-    }
     if (nextDepth >= 4) {
       return String(value);
     }
+    const visited = seen || new WeakSet();
     if (Array.isArray(value)) {
       return value.slice(0, 20).map(function mapRuntimeLogArg(item) {
         return normalizeRuntimeLogArg(item, nextDepth + 1, visited);
@@ -953,22 +1043,69 @@
     if (!original || original.__jsbradgeRafWrapped) {
       return;
     }
+    const frameTimingStats = {
+      count: 0,
+      lastFrameAt: 0,
+      sampleStartFrame: 0,
+      sampleStartAt: 0,
+      sampledFrames: 0,
+      maxFrameGapMs: 0,
+      avgFrameMs: 0,
+      fps: 0,
+    };
+    safeSetValue(root, "__jsbradgeFrameTimingStats", frameTimingStats, { silent: true });
     const wrapped = function jsbradgeRequestAnimationFrame(callback) {
+      if (
+        !root.__jsbradgeRuntimeLogEndpoint &&
+        !root.__jsbradgeRuntimeLogSession &&
+        (Number(root.__jsbradgeRafRequestCount) || 0) >= 2
+      ) {
+        return original.call(this, callback);
+      }
       root.__jsbradgeRafRequestCount = (Number(root.__jsbradgeRafRequestCount) || 0) + 1;
       const requestCount = root.__jsbradgeRafRequestCount;
       if (requestCount === 1 || requestCount % 60 === 0) {
         emitRuntimeLog("info", "request-animation-frame-requested", { count: requestCount });
       }
       return original.call(this, function jsbradgeAnimationFrame(time) {
+        const frameNow = Date.now();
         root.__jsbradgeRafCallbackCount = (Number(root.__jsbradgeRafCallbackCount) || 0) + 1;
         const callbackCount = root.__jsbradgeRafCallbackCount;
+        frameTimingStats.count = callbackCount;
+        if (frameTimingStats.lastFrameAt > 0 && callbackCount >= 5) {
+          const gapMs = Math.max(0, frameNow - frameTimingStats.lastFrameAt);
+          if (gapMs > frameTimingStats.maxFrameGapMs) {
+            frameTimingStats.maxFrameGapMs = gapMs;
+          }
+          if (frameTimingStats.sampleStartAt === 0) {
+            frameTimingStats.sampleStartFrame = callbackCount - 1;
+            frameTimingStats.sampleStartAt = frameTimingStats.lastFrameAt;
+          }
+          frameTimingStats.sampledFrames = callbackCount - frameTimingStats.sampleStartFrame;
+          const totalSampledMs = frameNow - frameTimingStats.sampleStartAt;
+          if (frameTimingStats.sampledFrames > 0 && totalSampledMs > 0) {
+            frameTimingStats.avgFrameMs = Number((totalSampledMs / frameTimingStats.sampledFrames).toFixed(2));
+            frameTimingStats.fps = Number(((frameTimingStats.sampledFrames * 1000) / totalSampledMs).toFixed(2));
+          }
+        }
+        frameTimingStats.lastFrameAt = frameNow;
         if (callbackCount === 1 || callbackCount % 60 === 0) {
           emitRuntimeLog("info", "request-animation-frame-fired", {
             count: callbackCount,
             time: Number.isFinite(Number(time)) ? Number(time) : performance.now(),
+            avgFrameMs: frameTimingStats.avgFrameMs,
+            maxFrameGapMs: frameTimingStats.maxFrameGapMs,
+            fps: frameTimingStats.fps,
           });
         }
-        return callback(time);
+        const callbackResult = callback(time);
+        if (
+          (root.__jsbradgeRuntimeLogEndpoint || root.__jsbradgeRuntimeLogSession) &&
+          (callbackCount === 3 || callbackCount === 10 || callbackCount === 30)
+        ) {
+          probeWebGLFramePixels(callbackCount);
+        }
+        return callbackResult;
       });
     };
     try {
@@ -1133,11 +1270,11 @@
     if (part instanceof Uint8Array) {
       return part;
     }
-    if (part instanceof ArrayBuffer) {
+    if (isRawBufferLike(part)) {
       return new Uint8Array(part);
     }
-    if (ArrayBuffer.isView(part)) {
-      return new Uint8Array(part.buffer, part.byteOffset, part.byteLength);
+    if (isArrayBufferViewLike(part)) {
+      return new Uint8Array(part.buffer, part.byteOffset || 0, part.byteLength);
     }
     if (typeof part === "string") {
       const bytes = new Uint8Array(part.length);
@@ -1233,6 +1370,45 @@
     }
   }
 
+  function isNativeDomEvent(event) {
+    if (!event || typeof event !== "object") {
+      return false;
+    }
+    if (typeof Event === "function" && event instanceof Event) {
+      return true;
+    }
+    const tag = Object.prototype.toString.call(event);
+    return tag !== "[object Object]" && /Event\]$/.test(tag);
+  }
+
+  function isDomEventTypeMismatchError(error) {
+    const message = error && error.message ? String(error.message) : String(error || "");
+    return /not of type ['"]?Event['"]?/i.test(message);
+  }
+
+  function invokeOptionalNativeDispatchEvent(target, nativeDispatchEvent, event, targetName) {
+    if (!nativeDispatchEvent) {
+      return true;
+    }
+    if (!isNativeDomEvent(event) && (typeof Event === "function" || target.__jsbradgeNativeDispatchRequiresDomEvent === true)) {
+      return true;
+    }
+    try {
+      return nativeDispatchEvent.call(target, event);
+    } catch (error) {
+      if (!isNativeDomEvent(event) && isDomEventTypeMismatchError(error)) {
+        safeSetValue(target, "__jsbradgeNativeDispatchRequiresDomEvent", true, { silent: true });
+        return true;
+      }
+      emitAdapterLog("warn", "event-target-native-dispatch-failed", {
+        type: event && event.type,
+        target: targetName,
+        error,
+      });
+      return true;
+    }
+  }
+
   function installEventTarget(target) {
     if (!target || target.__jsbradgeEventTargetWrapped) {
       return;
@@ -1262,17 +1438,7 @@
     });
     const dispatchEventWrapper = function dispatchEvent(event) {
       dispatch(target, event);
-      if (nativeDispatchEvent) {
-        try {
-          return nativeDispatchEvent.call(target, event);
-        } catch (error) {
-          emitAdapterLog("warn", "event-target-native-dispatch-failed", {
-            type: event && event.type,
-            error,
-          });
-        }
-      }
-      return true;
+      return invokeOptionalNativeDispatchEvent(target, nativeDispatchEvent, event);
     };
     try {
       Object.defineProperty(dispatchEventWrapper, "__jsbradgeDispatchEventWrapper", { value: true });
@@ -1363,7 +1529,9 @@
       touches,
       changedTouches,
       targetTouches: touches,
-      wxEvent: normalizeRuntimeLogArg(payload),
+      wxEvent: (root.__jsbradgeRuntimeLogEndpoint || root.__jsbradgeRuntimeLogSession)
+        ? normalizeRuntimeLogArg(payload)
+        : null,
     });
   }
 
@@ -1424,6 +1592,9 @@
 
   function createLifecycleEvent(type, payload) {
     const hidden = type === "hide";
+    if (hidden) {
+      activeWechatTouches.clear();
+    }
     const document = safeGetValue(root, "document");
     if (document && typeof document === "object") {
       safeSetValue(document, "hidden", hidden);
@@ -1511,17 +1682,7 @@
       dispatchEvent.call(target, event);
     } else {
       dispatch(target, event);
-      if (dispatchEvent) {
-        try {
-          dispatchEvent.call(target, event);
-        } catch (error) {
-          emitAdapterLog("warn", "event-target-native-dispatch-failed", {
-            type: event && event.type,
-            target: targetName,
-            error,
-          });
-        }
-      }
+      invokeOptionalNativeDispatchEvent(target, dispatchEvent, event, targetName);
     }
     recordWechatInputProbeEvent("dispatch", event, { target: targetName });
   }
@@ -1859,6 +2020,8 @@
       const clientWidth = getNumberProperty(canvas, "clientWidth", getNumberProperty(canvas, "width", width));
       const clientHeight = getNumberProperty(canvas, "clientHeight", getNumberProperty(canvas, "height", height));
       return {
+        x: 0,
+        y: 0,
         left: 0,
         top: 0,
         right: clientWidth,
@@ -2004,6 +2167,7 @@
       });
       if (contextType === "webgl" || contextType === "webgl2") {
         if (context) {
+          safeSetValue(root, "__jsbradgePrimaryWebGLContext", context, { silent: true });
           wrapWebGLContext(context, canvas, contextType);
         }
         emitRuntimeLog("info", "canvas-get-context-result", {
@@ -2032,45 +2196,165 @@
       return;
     }
     const counters = {};
-    const wrapMethod = function wrapMethod(name, sampleEvery) {
-      const original = context[name];
-      if (typeof original !== "function") {
-        return;
+    const runtimeLoggingActive = Boolean(root.__jsbradgeRuntimeLogEndpoint || root.__jsbradgeRuntimeLogSession);
+    if (runtimeLoggingActive) {
+      const wrapMethod = function wrapMethod(name, sampleEvery) {
+        const original = context[name];
+        if (typeof original !== "function") {
+          return;
+        }
+        try {
+          context[name] = function jsbradgeWebGLMethod() {
+            counters[name] = (counters[name] || 0) + 1;
+            const count = counters[name];
+            if (count === 1 || (sampleEvery > 0 && count % sampleEvery === 0)) {
+              emitRuntimeLog("info", "webgl-call", {
+                method: name,
+                count,
+                contextType,
+                canvasId: String(safeGetValue(canvas, "id") || ""),
+                width: getNumberProperty(canvas, "width", 0),
+                height: getNumberProperty(canvas, "height", 0),
+                args: normalizeWebGLArgs(arguments),
+              });
+            }
+            return original.apply(this, arguments);
+          };
+        } catch (error) {
+          // Some host contexts expose read-only methods. Diagnostics are best-effort.
+        }
+      };
+      wrapMethod("clearColor", 60);
+      wrapMethod("clear", 60);
+      wrapMethod("viewport", 60);
+      wrapMethod("drawArrays", 60);
+      wrapMethod("drawElements", 60);
+      wrapMethod("flush", 60);
+      wrapMethod("finish", 60);
+    }
+    try {
+      const exts = typeof context.getSupportedExtensions === "function" ? (context.getSupportedExtensions() || []) : [];
+      const version = typeof context.getParameter === "function" ? String(context.getParameter(context.VERSION) || "") : "";
+      const maxFragmentUniformVectors = typeof context.getParameter === "function" ? context.getParameter(context.MAX_FRAGMENT_UNIFORM_VECTORS) : null;
+      const maxUniformBlockSize = typeof context.getParameter === "function" && context.MAX_UNIFORM_BLOCK_SIZE ? context.getParameter(context.MAX_UNIFORM_BLOCK_SIZE) : null;
+      if (
+        Number(maxFragmentUniformVectors) > 0 &&
+        Number(maxFragmentUniformVectors) <= 261 &&
+        Number(maxUniformBlockSize) > 0 &&
+        Number(maxUniformBlockSize) <= 16384 &&
+        /Chromium/.test(version) &&
+        typeof console !== "undefined" &&
+        typeof console.warn === "function"
+      ) {
+        console.warn("[JsBradge] 检测到微信开发者工具正以 --disable-gpu (SwiftShader) 软件渲染模式运行，3D PBR 光照可能偏暗/全黑；请完全退出微信开发者工具后不带 --disable-gpu 重新启动（开启硬件 GPU 加速）。");
       }
-      try {
-        context[name] = function jsbradgeWebGLMethod() {
-          counters[name] = (counters[name] || 0) + 1;
-          const count = counters[name];
-          if (count === 1 || (sampleEvery > 0 && count % sampleEvery === 0)) {
-            emitRuntimeLog("info", "webgl-call", {
-              method: name,
-              count,
-              contextType,
-              canvasId: String(safeGetValue(canvas, "id") || ""),
-              width: getNumberProperty(canvas, "width", 0),
-              height: getNumberProperty(canvas, "height", 0),
-              args: normalizeWebGLArgs(arguments),
-            });
-          }
-          return original.apply(this, arguments);
-        };
-      } catch (error) {
-        // Some host contexts expose read-only methods. Diagnostics are best-effort.
-      }
-    };
-    wrapMethod("clearColor", 60);
-    wrapMethod("clear", 60);
-    wrapMethod("viewport", 60);
-    wrapMethod("drawArrays", 60);
-    wrapMethod("drawElements", 60);
-    wrapMethod("flush", 60);
-    wrapMethod("finish", 60);
+      emitRuntimeLog("info", "webgl-context-capabilities", {
+        contextType,
+        width: getNumberProperty(canvas, "width", 0),
+        height: getNumberProperty(canvas, "height", 0),
+        drawingBufferWidth: Number(context.drawingBufferWidth || 0),
+        drawingBufferHeight: Number(context.drawingBufferHeight || 0),
+        renderer: typeof context.getParameter === "function" ? String(context.getParameter(context.RENDERER) || "") : "",
+        vendor: typeof context.getParameter === "function" ? String(context.getParameter(context.VENDOR) || "") : "",
+        version,
+        maxFragmentUniformVectors,
+        maxVertexUniformVectors: typeof context.getParameter === "function" ? context.getParameter(context.MAX_VERTEX_UNIFORM_VECTORS) : null,
+        maxUniformBlockSize,
+        maxFragmentUniformBlocks: typeof context.getParameter === "function" && context.MAX_FRAGMENT_UNIFORM_BLOCKS ? context.getParameter(context.MAX_FRAGMENT_UNIFORM_BLOCKS) : null,
+        maxUniformBufferBindings: typeof context.getParameter === "function" && context.MAX_UNIFORM_BUFFER_BINDINGS ? context.getParameter(context.MAX_UNIFORM_BUFFER_BINDINGS) : null,
+        extensionsCount: exts.length,
+        hasColorBufferFloat: exts.indexOf("EXT_color_buffer_float") >= 0,
+        hasTextureFloatLinear: exts.indexOf("OES_texture_float_linear") >= 0,
+      });
+    } catch (error) {
+      // Capability probe must remain best-effort.
+    }
     try {
       Object.defineProperty(context, "__jsbradgeWebGLWrapped", { value: true });
       Object.defineProperty(context, "__jsbradgeWebGLCounters", { value: counters });
     } catch (error) {
       context.__jsbradgeWebGLWrapped = true;
       context.__jsbradgeWebGLCounters = counters;
+    }
+  }
+
+  function probeWebGLFramePixels(frameCount) {
+    try {
+      const gl = safeGetValue(root, "__jsbradgePrimaryWebGLContext");
+      if (!gl || typeof gl.readPixels !== "function" || typeof gl.getParameter !== "function") {
+        return;
+      }
+      const w = Number(gl.drawingBufferWidth || (gl.canvas && gl.canvas.width) || 0);
+      const h = Number(gl.drawingBufferHeight || (gl.canvas && gl.canvas.height) || 0);
+      if (w <= 0 || h <= 0) {
+        return;
+      }
+      const prevFbo = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+      if (prevFbo !== null) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      }
+      const glErrorBefore = typeof gl.getError === "function" ? gl.getError() : 0;
+      const pixels = new Uint8Array(w * h * 4);
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      const glErrorAfter = typeof gl.getError === "function" ? gl.getError() : 0;
+      if (prevFbo !== null) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, prevFbo);
+      }
+      let pitchBlack = 0;
+      let nonBlack = 0;
+      let warmSunlit = 0;
+      let blueCourt = 0;
+      let backgroundGray = 0;
+      const total = w * h;
+      for (let i = 0; i < pixels.length; i += 4) {
+        const r = pixels[i];
+        const g = pixels[i + 1];
+        const b = pixels[i + 2];
+        if (r <= 8 && g <= 8 && b <= 8) {
+          pitchBlack += 1;
+        } else {
+          nonBlack += 1;
+        }
+        if (r > 150 && g > 100 && r > b + 20) {
+          warmSunlit += 1;
+        }
+        if (b > r + 12 && b > 75 && r < 120) {
+          blueCourt += 1;
+        }
+        if (Math.abs(r - 105) <= 12 && Math.abs(g - 98) <= 12 && Math.abs(b - 92) <= 12) {
+          backgroundGray += 1;
+        }
+      }
+      const counters = gl.__jsbradgeWebGLCounters || {};
+      const sampleAt = function sampleAt(nx, ny) {
+        const sx = Math.max(0, Math.min(w - 1, Math.floor(w * nx)));
+        const sy = Math.max(0, Math.min(h - 1, Math.floor(h * ny)));
+        const idx = (sy * w + sx) * 4;
+        return [pixels[idx], pixels[idx + 1], pixels[idx + 2], pixels[idx + 3]];
+      };
+      emitRuntimeLog("info", "webgl-frame-pixel-probe", {
+        frameCount,
+        width: w,
+        height: h,
+        hadBoundFbo: prevFbo !== null,
+        glErrorBefore,
+        glErrorAfter,
+        drawElementsCount: Number(counters.drawElements || 0),
+        drawArraysCount: Number(counters.drawArrays || 0),
+        pitchBlackRatio: Number((pitchBlack / total).toFixed(4)),
+        nonBlackRatio: Number((nonBlack / total).toFixed(4)),
+        warmSunlitRatio: Number((warmSunlit / total).toFixed(4)),
+        blueCourtRatio: Number((blueCourt / total).toFixed(4)),
+        backgroundGrayRatio: Number((backgroundGray / total).toFixed(4)),
+        samples: {
+          bottomCenter: sampleAt(0.5, 0.2),
+          lowerLeft: sampleAt(0.35, 0.25),
+          center: sampleAt(0.5, 0.5),
+          topCenter: sampleAt(0.5, 0.8),
+        },
+      });
+    } catch (error) {
+      emitRuntimeLog("warn", "webgl-frame-pixel-probe-failed", { frameCount, error });
     }
   }
 
@@ -2218,6 +2502,45 @@
     if (!fsManager || typeof fsManager.readFile !== "function") {
       return Promise.resolve(new MiniResponse(new ArrayBuffer(0), { status: 404, url: filePath }));
     }
+    const compressedPacks = root.__jsbradgeCompressedGodotPackAssets || {};
+    const compressedPack = compressedPacks[filePath] || compressedPacks["./" + filePath] || null;
+    if (compressedPack && compressedPack.target) {
+      return new Promise(function resolveCompressedPack(resolve) {
+        fsManager.readFile({
+          filePath: String(compressedPack.target),
+          success: function onCompressedSuccess(result) {
+            inflateRawBytesAsync(toUint8Array(result && result.data), Number(compressedPack.rawSize || 0))
+              .then(function onInflatedPack(inflated) {
+                const exactBuffer = toArrayBuffer(inflated);
+                emitRuntimeLog("info", "fetch-local-deflate-pack", {
+                  url: filePath,
+                  compressedTarget: String(compressedPack.target),
+                  byteLength: exactBuffer.byteLength,
+                });
+                const respond = function respondPack() {
+                  resolve(new MiniResponse(exactBuffer, { status: 200, url: filePath }));
+                };
+                if (typeof root.setTimeout === "function") {
+                  root.setTimeout(respond, 0);
+                } else {
+                  respond();
+                }
+              })
+              .catch(function onInflateError(inflateError) {
+                warn("Deflate pack decode failed: " + String(compressedPack.target), inflateError);
+                resolve(readRawLocalFile(fsManager, filePath));
+              });
+          },
+          fail: function onCompressedFail() {
+            resolve(readRawLocalFile(fsManager, filePath));
+          },
+        });
+      });
+    }
+    return readRawLocalFile(fsManager, filePath);
+  }
+
+  function readRawLocalFile(fsManager, filePath) {
     return new Promise(function resolveFile(resolve) {
       fsManager.readFile({
         filePath,
@@ -2335,211 +2658,6 @@
     });
   }
 
-  function MiniHeaders(init) {
-    this.values = {};
-    if (Array.isArray(init)) {
-      for (const pair of init) {
-        this.set(pair[0], pair[1]);
-      }
-    } else if (init && typeof init === "object") {
-      for (const key of Object.keys(init)) {
-        this.set(key, init[key]);
-      }
-    }
-  }
-
-  MiniHeaders.prototype.get = function get(name) {
-    return this.values[String(name).toLowerCase()] || null;
-  };
-
-  MiniHeaders.prototype.set = function set(name, value) {
-    this.values[String(name).toLowerCase()] = String(value);
-  };
-
-  MiniHeaders.prototype.forEach = function forEach(callback, thisArg) {
-    for (const name of Object.keys(this.values)) {
-      callback.call(thisArg, this.values[name], name, this);
-    }
-  };
-
-  function MiniReadableStream(source) {
-    this.chunks = [];
-    this.closed = false;
-    this.error = null;
-    this.waiters = [];
-
-    if (source && typeof source.start === "function") {
-      try {
-        source.start({
-          enqueue: this.enqueue.bind(this),
-          close: this.close.bind(this),
-          error: this.fail.bind(this),
-        });
-      } catch (error) {
-        this.fail(error);
-      }
-    }
-  }
-
-  MiniReadableStream.from = function from(value) {
-    const stream = new MiniReadableStream();
-    stream.enqueue(toUint8Array(value));
-    stream.close();
-    return stream;
-  };
-
-  MiniReadableStream.prototype.enqueue = function enqueue(chunk) {
-    this.chunks.push(toUint8Array(chunk));
-    this.flushWaiters();
-  };
-
-  MiniReadableStream.prototype.close = function close() {
-    this.closed = true;
-    this.flushWaiters();
-  };
-
-  MiniReadableStream.prototype.fail = function fail(error) {
-    this.error = error;
-    this.closed = true;
-    this.flushWaiters();
-  };
-
-  MiniReadableStream.prototype.flushWaiters = function flushWaiters() {
-    const waiters = this.waiters.splice(0, this.waiters.length);
-    for (const waiter of waiters) {
-      waiter();
-    }
-  };
-
-  MiniReadableStream.prototype.getReader = function getReader() {
-    const stream = this;
-    let index = 0;
-    function readChunk() {
-      if (stream.error) {
-        return Promise.reject(stream.error);
-      }
-      if (index < stream.chunks.length) {
-        const value = stream.chunks[index];
-        index += 1;
-        return Promise.resolve({ value, done: false });
-      }
-      if (stream.closed) {
-        return Promise.resolve({ value: undefined, done: true });
-      }
-      return new Promise(function wait(resolve, reject) {
-        stream.waiters.push(function retry() {
-          readChunk().then(resolve).catch(reject);
-        });
-      });
-    }
-    return {
-      read: readChunk,
-    };
-  };
-
-  MiniReadableStream.prototype.arrayBuffer = function arrayBuffer() {
-    const reader = this.getReader();
-    const chunks = [];
-    return readNext().then(function done() {
-      return concatChunks(chunks).buffer;
-    });
-
-    function readNext() {
-      return reader.read().then(function handle(result) {
-        if (result.done) {
-          return Promise.resolve();
-        }
-        chunks.push(toUint8Array(result.value));
-        return readNext();
-      });
-    }
-  };
-
-  function MiniResponse(body, init) {
-    const options = init || {};
-    this.__jsbradgeMiniResponse = true;
-    this.status = options.status || 200;
-    this.ok = this.status >= 200 && this.status < 300;
-    this.url = options.url || "";
-    this.headers = options.headers instanceof MiniHeaders ? options.headers : new MiniHeaders(options.headers || {});
-    this._arrayBufferFactory = typeof options.arrayBufferFactory === "function" ? options.arrayBufferFactory : null;
-    this._body = body instanceof MiniReadableStream ? body : MiniReadableStream.from(body || new ArrayBuffer(0));
-  }
-
-  Object.defineProperty(MiniResponse.prototype, "body", {
-    get: function body() {
-      return this._body;
-    },
-  });
-
-  MiniResponse.prototype.arrayBuffer = function arrayBuffer() {
-    const responseUrl = this.url;
-    if (this._arrayBufferFactory) {
-      return Promise.resolve()
-        .then(this._arrayBufferFactory)
-        .then(function tagGeneratedWasmBuffer(buffer) {
-          return rememberWasmBufferUrl(toArrayBuffer(buffer), responseUrl);
-        });
-    }
-    return this._body.arrayBuffer().then(function tagWasmBuffer(buffer) {
-      return rememberWasmBufferUrl(buffer, responseUrl);
-    });
-  };
-
-  MiniResponse.prototype.clone = function clone() {
-    return new MiniResponse(this._body, {
-      status: this.status,
-      url: this.url,
-      headers: this.headers,
-      arrayBufferFactory: this._arrayBufferFactory,
-    });
-  };
-
-  MiniResponse.prototype.abort = function abort() {
-    recordHostActivity("mini-response.abort", { url: this.url || "" });
-    emitRuntimeLog("warn", "mini-response.abort-ignored", { url: this.url || "" });
-    return undefined;
-  };
-
-  function toUint8Array(value) {
-    if (!value) {
-      return new Uint8Array(0);
-    }
-    if (value instanceof Uint8Array) {
-      return value;
-    }
-    if (value instanceof ArrayBuffer) {
-      return new Uint8Array(value);
-    }
-    if (ArrayBuffer.isView(value)) {
-      return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
-    }
-    if (typeof value === "string") {
-      if (root.TextEncoder) {
-        return new root.TextEncoder().encode(value);
-      }
-      const bytes = new Uint8Array(value.length);
-      for (let i = 0; i < value.length; i += 1) {
-        bytes[i] = value.charCodeAt(i) & 255;
-      }
-      return bytes;
-    }
-    return new Uint8Array(0);
-  }
-
-  function toArrayBuffer(value) {
-    const bytes = toUint8Array(value);
-    if (bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength) {
-      return bytes.buffer;
-    }
-    if (typeof bytes.buffer.slice === "function") {
-      return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
-    }
-    const copy = new Uint8Array(bytes.byteLength);
-    copy.set(bytes);
-    return copy.buffer;
-  }
-
   function decodeBase64ToArrayBuffer(value) {
     if (wx && typeof wx.base64ToArrayBuffer === "function") {
       return wx.base64ToArrayBuffer(value);
@@ -2579,20 +2697,6 @@
     return Uint8Array.from(output);
   }
 
-  function concatChunks(chunks) {
-    let length = 0;
-    for (const chunk of chunks) {
-      length += chunk.byteLength;
-    }
-    const bytes = new Uint8Array(length);
-    let offset = 0;
-    for (const chunk of chunks) {
-      bytes.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-    return bytes;
-  }
-
   function installCrypto() {
     if (root.crypto && typeof root.crypto.getRandomValues === "function") {
       return;
@@ -2606,18 +2710,521 @@
     });
   }
 
+  function createMiniAudioParam(initialValue) {
+    return {
+      value: initialValue,
+      defaultValue: initialValue,
+      setValueAtTime: function setValueAtTime(v) {
+        this.value = v;
+        return this;
+      },
+      linearRampToValueAtTime: function linearRampToValueAtTime(v) {
+        this.value = v;
+        return this;
+      },
+      exponentialRampToValueAtTime: function exponentialRampToValueAtTime(v) {
+        this.value = v;
+        return this;
+      },
+      setTargetAtTime: function setTargetAtTime(v) {
+        this.value = v;
+        return this;
+      },
+      cancelScheduledValues: function cancelScheduledValues() {
+        return this;
+      },
+    };
+  }
+
+  function createMiniAudioNode(extra) {
+    return Object.assign(
+      {
+        connect: function connect(dest) {
+          return dest;
+        },
+        disconnect: function disconnect() {},
+        addEventListener: function addEventListener() {},
+        removeEventListener: function removeEventListener() {},
+      },
+      extra || {},
+    );
+  }
+
+  function createMiniAudioBuffer(channels, length, sampleRate) {
+    const channelCount = Math.max(1, Number(channels) || 2);
+    const frameLength = Math.max(0, Number(length) || 0);
+    const rate = Number(sampleRate) > 0 ? Number(sampleRate) : 44100;
+    const channelData = [];
+    for (let i = 0; i < channelCount; i += 1) {
+      channelData.push(new Float32Array(frameLength));
+    }
+    return {
+      numberOfChannels: channelCount,
+      length: frameLength,
+      sampleRate: rate,
+      duration: frameLength / rate,
+      getChannelData: function getChannelData(ch) {
+        return channelData[ch] || new Float32Array(frameLength);
+      },
+      copyToChannel: function copyToChannel() {},
+      copyFromChannel: function copyFromChannel() {},
+    };
+  }
+
+  function wrapWechatAudioBuffer(rawBuf) {
+    if (!rawBuf || typeof rawBuf !== "object") {
+      return createMiniAudioBuffer(2, 0, 44100);
+    }
+    if (typeof rawBuf.copyToChannel === "function") {
+      return rawBuf;
+    }
+    const copyToChannel = function copyToChannel(source, channelNumber, startInChannel) {
+      if (typeof rawBuf.getChannelData !== "function" || !source) {
+        return;
+      }
+      const dst = rawBuf.getChannelData(channelNumber || 0);
+      if (!dst || typeof dst.set !== "function") {
+        return;
+      }
+      const offset = Number(startInChannel) > 0 ? Number(startInChannel) : 0;
+      if (offset >= dst.length) {
+        return;
+      }
+      const available = dst.length - offset;
+      const chunk = source.length > available && typeof source.subarray === "function"
+        ? source.subarray(0, available)
+        : source;
+      dst.set(chunk, offset);
+    };
+    try {
+      Object.defineProperty(rawBuf, "copyToChannel", {
+        value: copyToChannel,
+        configurable: true,
+        writable: true,
+      });
+      return rawBuf;
+    } catch (_err) {
+      if (typeof Proxy === "function") {
+        return new Proxy(rawBuf, {
+          get: function getBufProp(target, prop) {
+            if (prop === "__jsbradgeRawAudioBuffer") return target;
+            if (prop === "copyToChannel") return copyToChannel;
+            const value = target[prop];
+            return typeof value === "function" ? value.bind(target) : value;
+          },
+        });
+      }
+      return rawBuf;
+    }
+  }
+
   function installAudioContextFallback() {
     if (root.AudioContext || root.webkitAudioContext) {
       return;
     }
-    function MiniAudioContext() {}
+    const wrappedAudioNodes = typeof WeakMap === "function" ? new WeakMap() : null;
+
+    function wrapWechatAudioNode(rawNode, fallbackProps) {
+      if (!rawNode || (typeof rawNode !== "object" && typeof rawNode !== "function")) {
+        return createMiniAudioNode(fallbackProps);
+      }
+      if (rawNode.__jsbradgeWrappedAudioNode) {
+        return rawNode;
+      }
+      if (wrappedAudioNodes && wrappedAudioNodes.has(rawNode)) {
+        return wrappedAudioNodes.get(rawNode);
+      }
+      const endedListeners = [];
+      const connect = function connect(dest) {
+        const target = dest && dest.__jsbradgeRawAudioNode ? dest.__jsbradgeRawAudioNode : dest;
+        if (typeof rawNode.connect === "function" && target) {
+          const rest = Array.prototype.slice.call(arguments, 1);
+          try {
+            rawNode.connect.apply(rawNode, [target].concat(rest));
+          } catch (_multiArgErr) {
+            try {
+              rawNode.connect(target);
+            } catch (_singleArgErr) {
+              // Ignore host-specific single-channel connect errors on mobile WebAudio.
+            }
+          }
+        }
+        return dest;
+      };
+      const disconnect = function disconnect() {
+        if (typeof rawNode.disconnect === "function") {
+          try {
+            return rawNode.disconnect.apply(rawNode, arguments);
+          } catch (_err) {
+            return undefined;
+          }
+        }
+        return undefined;
+      };
+      const addEventListener = function addEventListener(type, listener) {
+        if (typeof rawNode.addEventListener === "function") {
+          return rawNode.addEventListener.apply(rawNode, arguments);
+        }
+        if (String(type) === "ended" && typeof listener === "function") {
+          endedListeners.push(listener);
+          if (typeof rawNode.onended !== "function") {
+            rawNode.onended = function onEndedRelay(ev) {
+              for (let i = 0; i < endedListeners.length; i += 1) {
+                endedListeners[i].call(rawNode, ev);
+              }
+            };
+          }
+        }
+        return undefined;
+      };
+      const removeEventListener = function removeEventListener(type, listener) {
+        if (typeof rawNode.removeEventListener === "function") {
+          return rawNode.removeEventListener.apply(rawNode, arguments);
+        }
+        if (String(type) === "ended") {
+          const idx = endedListeners.indexOf(listener);
+          if (idx >= 0) {
+            endedListeners.splice(idx, 1);
+          }
+        }
+        return undefined;
+      };
+
+      let wrapped;
+      if (typeof Proxy === "function") {
+        const extra = Object.assign({
+          __jsbradgeWrappedAudioNode: true,
+          __jsbradgeRawAudioNode: rawNode,
+          connect,
+          disconnect,
+          addEventListener,
+          removeEventListener,
+        }, fallbackProps || {});
+        wrapped = new Proxy(rawNode, {
+          get: function getNodeProp(target, prop) {
+            if (Object.prototype.hasOwnProperty.call(extra, prop)) {
+              const targetVal = prop in target ? target[prop] : undefined;
+              if (
+                prop !== "__jsbradgeWrappedAudioNode" &&
+                prop !== "__jsbradgeRawAudioNode" &&
+                prop !== "connect" &&
+                prop !== "disconnect" &&
+                prop !== "addEventListener" &&
+                prop !== "removeEventListener" &&
+                typeof targetVal === "number" &&
+                targetVal > 0
+              ) {
+                return targetVal;
+              }
+              return extra[prop];
+            }
+            const value = target[prop];
+            return typeof value === "function" ? value.bind(target) : value;
+          },
+          set: function setNodeProp(target, prop, value) {
+            const unwrapped = prop === "buffer" && value && value.__jsbradgeRawAudioBuffer
+              ? value.__jsbradgeRawAudioBuffer
+              : value;
+            target[prop] = unwrapped;
+            return true;
+          },
+        });
+      } else {
+        wrapped = Object.assign(
+          createMiniAudioNode(fallbackProps),
+          {
+            __jsbradgeWrappedAudioNode: true,
+            __jsbradgeRawAudioNode: rawNode,
+            connect,
+            disconnect,
+            addEventListener,
+            removeEventListener,
+          },
+        );
+      }
+      if (wrappedAudioNodes) {
+        wrappedAudioNodes.set(rawNode, wrapped);
+      }
+      return wrapped;
+    }
+
+    function wrapWechatWebAudioContext(rawCtx, options) {
+      const requestedRate = options && Number(options.sampleRate);
+      const safeRate = Number(rawCtx.sampleRate) > 0
+        ? Number(rawCtx.sampleRate)
+        : (requestedRate > 0 ? requestedRate : 44100);
+      const wrappedDest = wrapWechatAudioNode(rawCtx.destination, {
+        channelCount: 2,
+        maxChannelCount: 2,
+        numberOfInputs: 1,
+        numberOfOutputs: 0,
+        channelCountMode: "explicit",
+        channelInterpretation: "speakers",
+      });
+      const fallbackGain = function fallbackGain() {
+        return typeof rawCtx.createGain === "function"
+          ? wrapWechatAudioNode(rawCtx.createGain(), { gain: createMiniAudioParam(1) })
+          : createMiniAudioNode({ gain: createMiniAudioParam(1) });
+      };
+      const wrapper = {
+        __jsbradgeRawAudioContext: rawCtx,
+        destination: wrappedDest,
+        listener: rawCtx.listener || {},
+        get sampleRate() {
+          return Number(rawCtx.sampleRate) > 0 ? Number(rawCtx.sampleRate) : safeRate;
+        },
+        get state() {
+          return rawCtx.state || "running";
+        },
+        get currentTime() {
+          return typeof rawCtx.currentTime === "number" ? rawCtx.currentTime : 0;
+        },
+        get baseLatency() {
+          return typeof rawCtx.baseLatency === "number" ? rawCtx.baseLatency : 0;
+        },
+        get outputLatency() {
+          return typeof rawCtx.outputLatency === "number" ? rawCtx.outputLatency : 0;
+        },
+        get onstatechange() {
+          return rawCtx.onstatechange || null;
+        },
+        set onstatechange(fn) {
+          try {
+            rawCtx.onstatechange = fn;
+          } catch (_err) {
+            // Ignore read-only host onstatechange.
+          }
+        },
+        resume: function resume() {
+          try {
+            return typeof rawCtx.resume === "function"
+              ? Promise.resolve(rawCtx.resume())
+              : Promise.resolve();
+          } catch (_err) {
+            return Promise.resolve();
+          }
+        },
+        suspend: function suspend() {
+          try {
+            return typeof rawCtx.suspend === "function"
+              ? Promise.resolve(rawCtx.suspend())
+              : Promise.resolve();
+          } catch (_err) {
+            return Promise.resolve();
+          }
+        },
+        close: function close() {
+          try {
+            return typeof rawCtx.close === "function"
+              ? Promise.resolve(rawCtx.close())
+              : Promise.resolve();
+          } catch (_err) {
+            return Promise.resolve();
+          }
+        },
+        createGain: function createGain() {
+          return fallbackGain();
+        },
+        createBufferSource: function createBufferSource() {
+          if (typeof rawCtx.createBufferSource === "function") {
+            return wrapWechatAudioNode(rawCtx.createBufferSource(), {
+              playbackRate: createMiniAudioParam(1),
+              detune: createMiniAudioParam(0),
+            });
+          }
+          return createMiniAudioNode({
+            buffer: null,
+            loop: false,
+            loopStart: 0,
+            loopEnd: 0,
+            playbackRate: createMiniAudioParam(1),
+            detune: createMiniAudioParam(0),
+            onended: null,
+            start: function start() {},
+            stop: function stop() {},
+          });
+        },
+        createBuffer: function createBuffer(channels, length, sampleRate) {
+          if (typeof rawCtx.createBuffer === "function") {
+            return wrapWechatAudioBuffer(rawCtx.createBuffer(channels, length, sampleRate || wrapper.sampleRate));
+          }
+          return createMiniAudioBuffer(channels, length, sampleRate || wrapper.sampleRate);
+        },
+        createChannelSplitter: function createChannelSplitter(count) {
+          if (typeof rawCtx.createChannelSplitter === "function") {
+            try {
+              return wrapWechatAudioNode(rawCtx.createChannelSplitter(count), {
+                numberOfInputs: 1,
+                numberOfOutputs: count || 2,
+              });
+            } catch (_err) {
+              // Fallback to pass-through GainNode when host throws on splitter.
+            }
+          }
+          return fallbackGain();
+        },
+        createChannelMerger: function createChannelMerger(count) {
+          if (typeof rawCtx.createChannelMerger === "function") {
+            try {
+              return wrapWechatAudioNode(rawCtx.createChannelMerger(count), {
+                numberOfInputs: count || 2,
+                numberOfOutputs: 1,
+              });
+            } catch (_err) {
+              // Fallback to pass-through GainNode when host throws on merger.
+            }
+          }
+          return fallbackGain();
+        },
+        createScriptProcessor: function createScriptProcessor(bufferSize) {
+          return createMiniAudioNode({
+            bufferSize: bufferSize || 1024,
+            onaudioprocess: null,
+          });
+        },
+        createMediaStreamSource: function createMediaStreamSource() {
+          return createMiniAudioNode({});
+        },
+        decodeAudioData: function decodeAudioData(audioData, successCallback, errorCallback) {
+          if (typeof rawCtx.decodeAudioData === "function") {
+            try {
+              const maybePromise = rawCtx.decodeAudioData(
+                audioData,
+                function onDecoded(buf) {
+                  const wrapped = wrapWechatAudioBuffer(buf);
+                  if (typeof successCallback === "function") {
+                    successCallback(wrapped);
+                  }
+                },
+                errorCallback,
+              );
+              if (maybePromise && typeof maybePromise.then === "function") {
+                return maybePromise.then(wrapWechatAudioBuffer);
+              }
+              return Promise.resolve(createMiniAudioBuffer(2, 0, wrapper.sampleRate));
+            } catch (err) {
+              if (typeof errorCallback === "function") {
+                errorCallback(err);
+              }
+              return Promise.reject(err);
+            }
+          }
+          const empty = createMiniAudioBuffer(2, 0, wrapper.sampleRate);
+          if (typeof successCallback === "function") {
+            successCallback(empty);
+          }
+          return Promise.resolve(empty);
+        },
+      };
+
+      const unlock = function unlockWechatAudio() {
+        removeListener(root, "touchstart", unlock);
+        try {
+          if (rawCtx.state !== "running" && typeof rawCtx.resume === "function") {
+            rawCtx.resume();
+          }
+        } catch (_err) {
+          // Ignore resume failures outside gesture handlers.
+        }
+      };
+      addListener(root, "touchstart", unlock);
+      return wrapper;
+    }
+
+    function MiniAudioContext(options) {
+      const requestedRate = options && Number(options.sampleRate);
+      this.sampleRate = requestedRate > 0 ? requestedRate : 44100;
+      this.state = "running";
+      this.baseLatency = 0;
+      this.outputLatency = 0;
+      this.currentTime = 0;
+      this.onstatechange = null;
+      this.destination = createMiniAudioNode({
+        channelCount: 2,
+        maxChannelCount: 2,
+        numberOfInputs: 1,
+        numberOfOutputs: 0,
+        channelCountMode: "explicit",
+        channelInterpretation: "speakers",
+      });
+      this.listener = {};
+    }
     MiniAudioContext.prototype.resume = function resume() {
+      this.state = "running";
+      return Promise.resolve();
+    };
+    MiniAudioContext.prototype.suspend = function suspend() {
+      this.state = "suspended";
       return Promise.resolve();
     };
     MiniAudioContext.prototype.close = function close() {
+      this.state = "closed";
       return Promise.resolve();
     };
-    safeSetDefault(root, "AudioContext", MiniAudioContext);
+    MiniAudioContext.prototype.createGain = function createGain() {
+      return createMiniAudioNode({ gain: createMiniAudioParam(1) });
+    };
+    MiniAudioContext.prototype.createChannelSplitter = function createChannelSplitter(count) {
+      return createMiniAudioNode({ numberOfInputs: 1, numberOfOutputs: count || 2 });
+    };
+    MiniAudioContext.prototype.createChannelMerger = function createChannelMerger(count) {
+      return createMiniAudioNode({ numberOfInputs: count || 2, numberOfOutputs: 1 });
+    };
+    MiniAudioContext.prototype.createBuffer = function createBuffer(channels, length, sampleRate) {
+      return createMiniAudioBuffer(channels, length, sampleRate || this.sampleRate);
+    };
+    MiniAudioContext.prototype.createBufferSource = function createBufferSource() {
+      return createMiniAudioNode({
+        buffer: null,
+        loop: false,
+        loopStart: 0,
+        loopEnd: 0,
+        playbackRate: createMiniAudioParam(1),
+        detune: createMiniAudioParam(0),
+        onended: null,
+        start: function start() {},
+        stop: function stop() {},
+      });
+    };
+    MiniAudioContext.prototype.createScriptProcessor = function createScriptProcessor(bufferSize) {
+      return createMiniAudioNode({
+        bufferSize: bufferSize || 1024,
+        onaudioprocess: null,
+      });
+    };
+    MiniAudioContext.prototype.createMediaStreamSource = function createMediaStreamSource() {
+      return createMiniAudioNode({});
+    };
+    MiniAudioContext.prototype.decodeAudioData = function decodeAudioData(_buf, ok) {
+      const buffer = createMiniAudioBuffer(2, 0, this.sampleRate);
+      if (typeof ok === "function") {
+        ok(buffer);
+      }
+      return Promise.resolve(buffer);
+    };
+
+    function WechatAudioContext(options) {
+      if (wx && typeof wx.createWebAudioContext === "function") {
+        try {
+          const rawCtx = wx.createWebAudioContext();
+          if (rawCtx && typeof rawCtx === "object") {
+            const wrapped = wrapWechatWebAudioContext(rawCtx, options);
+            emitAdapterLog("info", "wechat-webaudio-context-created", {
+              sampleRate: wrapped.sampleRate,
+              channelCount: wrapped.destination.channelCount,
+              state: wrapped.state,
+            });
+            return wrapped;
+          }
+        } catch (error) {
+          emitAdapterLog("warn", "wechat-webaudio-context-fallback", {
+            message: error && error.message ? String(error.message) : String(error || ""),
+          });
+        }
+      }
+      return new MiniAudioContext(options);
+    }
+    safeSetDefault(root, "AudioContext", WechatAudioContext);
   }
 
   function disableStreamingForMiniGameResponses() {

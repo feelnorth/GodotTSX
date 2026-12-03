@@ -4,6 +4,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { selectRuntimeProfileSource } = require("./helpers/runtime-profile-conditions.cjs");
 
 const root = path.resolve(__dirname, "..");
 const read = relativePath => fs.readFileSync(path.join(root, relativePath), "utf8").replace(/\r\n/g, "\n");
@@ -17,11 +18,16 @@ const generatedHeader = read("native/jsbradge_runtime/generated/godot_typed_bind
 const packageJson = JSON.parse(read("package.json"));
 
 assert.match(generatedHeader, /JsBradgeGeneratedDirectConstructor direct_constructor = nullptr/);
-assert.doesNotMatch(
-  `${arenaHeader}\n${arena}\n${bindings}`,
-  /direct_constructor/,
-  "portable generated constructor thunk 不得重新成为 Windows V8 constructor backend。",
-);
+// 字段/可选profile的历史源码不等于当前required-Host活动路线。以下检查
+// 对真实构造函数按当前direct=false配置取分支，仍拒绝任何活动绕行。
+function validateRequiredHostConstructor(raw) {
+  const active = selectRuntimeProfileSource(raw, { v8: true, speed: true, direct: false, probes: false });
+  assert.doesNotMatch(active, /direct_constructor|GENERATED_FRESH_CONSTRUCTOR|ClassDB::instantiate|ensure_native_wrapper|memnew|memdelete/u,
+    "required-Host活动构造链不得绕行portable构造器或创建wrapper");
+  assert.match(active, /engine_object_host->construct_attached\(/u);
+  assert.match(active, /V8TypedObjectAllocationSource::ENGINE_ATTACHED_CONSTRUCTOR_RESERVATION/u);
+  return active;
+}
 
 assert.match(abi, /JSBRADGE_OBJECT_HOST_CAPABILITY_CONSTRUCTION_ABORT/);
 assert.match(abi, /uint32_t \(\*abort_constructed\)\s*\(/);
@@ -57,7 +63,8 @@ assert.doesNotMatch(
   /engine_class\s*==\s*nullptr[\s\S]*return nullptr/,
   "当前宿主不可构造的类仍必须保留 constructor data 和 JS 类型。",
 );
-const construct = functionBody(arena, "V8TypedObjectArena::construct_typed_object");
+const rawConstruct = functionBody(arena, "V8TypedObjectArena::construct_typed_object");
+const construct = validateRequiredHostConstructor(rawConstruct);
 assertInOrder(construct, [
   "allocation_context_valid(",
   "allocate_in_valid_context(",
@@ -114,7 +121,9 @@ assert.doesNotMatch(
 );
 const registerConstructor = functionBody(bindings, "void register_v8_generated_class_constructor");
 assert.match(registerConstructor, /info\.name/);
-assert.doesNotMatch(registerConstructor, /info\.direct_constructor/);
+assert.match(registerConstructor, /own_v8_constructor_data\(\s*context->registry, info.class_id, info.name, info.direct_constructor\)/u,
+  "只保留冷元数据供原可选profile，不在注册处执行构造器");
+assert.doesNotMatch(registerConstructor, /info\.direct_constructor\s*\(/u);
 const registerBindings = functionBody(bindings, "bool register_typed_godot_bindings(");
 assertInOrder(registerBindings, [
   'registration_stage = "generated_constructors"',
@@ -139,7 +148,20 @@ assert.doesNotMatch(rollback, /memdelete|unreference/, "Windows V8 分配失败�
 const stage = packageJson.scripts["test:v8-single-validated-receiver"] || "";
 assert.match(stage, /v8-engine-object-host-constructor-regression\.cjs/);
 
-console.log("Windows V8 Engine Object Host constructor 回归通过。");
+const directExpanded = selectRuntimeProfileSource(rawConstruct, { v8: true, speed: true, direct: true, probes: false });
+for (const mutated of [
+  directExpanded,
+  construct.replace("engine_object_host->construct_attached(", "removed_host_construction("),
+  construct.replace("ENGINE_ATTACHED_CONSTRUCTOR_RESERVATION", "GENERATED_FRESH_CONSTRUCTOR"),
+  construct.replace("  return record;", "  ensure_native_wrapper(record); return record;"),
+]) {
+  assert.notEqual(mutated, rawConstruct);
+  assert.throws(() => validateRequiredHostConstructor(mutated));
+}
+for (const invalid of ["#if UNKNOWN_PROFILE\n#endif", "#else", "#endif", "#if JSBRADGE_DIRECT_GDEXTENSION_CALL", "#if JSBRADGE_DIRECT_GDEXTENSION_CALL\n#else\n#else\n#endif", "#elif JSBRADGE_DIRECT_GDEXTENSION_CALL"])
+  assert.throws(() => selectRuntimeProfileSource(invalid, { direct: false }));
+
+console.log("Windows V8 Engine Object Host constructor 回归通过；4/4活动绕行、6/6条件破坏拒绝；不执行Runtime。");
 
 function assertInOrder(source, fragments) {
   let cursor = -1;

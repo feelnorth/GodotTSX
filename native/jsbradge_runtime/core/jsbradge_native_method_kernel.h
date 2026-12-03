@@ -25,6 +25,15 @@ struct JsBradgeNativeValidatedCall {
         arguments(source.arguments), method_call_kind(source.method_call_kind) {}
 };
 
+#if JSBRADGE_NATIVE_CALL_SPEED
+// Callback-local Object argument authority. A fixed native receiver is already
+// canonical and goes to the prepared Host boundary as an Engine pointer; it is
+// deliberately absent here, along with generic method-call routing state.
+struct JsBradgeNativeArgumentObjects {
+  JsBradgeTypedBindingRegistry *registry = nullptr;
+  std::span<const JsBradgeValidatedObject> arguments;
+};
+#endif
 // raw Ref 槽的所有权来自声明返回类型；销毁时不能按动态 Object 类型猜测。
 struct JsBradgeNativeCallResult {
   JsBradgeTypedError error = JsBradgeTypedError::OK;
@@ -60,6 +69,20 @@ bool jsbradge_invoke_prepared_native_method(
     const void **native_arguments, void *native_return, uint32_t argument_slot_count,
     bool numeric_frame_entry, JsBradgeTypedError &error);
 
+#if JSBRADGE_NATIVE_CALL_SPEED
+// Internal prepared entry: the fixed V8 caller retains canonical/lease/post
+// checks. Generic/numeric callers keep their original full validated view.
+bool jsbradge_invoke_prepared_native_method(
+    const JsBradgeBoundNativeMethodPlan &plan, JsBradgeTypedBindingRegistry *registry,
+    JsBradgeEngineObjectV1 engine_object, const void **native_arguments,
+    void *native_return, uint32_t argument_slot_count,
+    bool numeric_frame_entry, JsBradgeTypedError &error);
+bool jsbradge_invoke_prepared_native_method_unfused(
+    const JsBradgeBoundNativeMethodPlan &plan, JsBradgeTypedBindingRegistry *registry,
+    JsBradgeEngineObjectV1 engine_object, const void **native_arguments,
+    void *native_return, uint32_t argument_slot_count,
+    bool numeric_frame_entry, JsBradgeTypedError &error);
+#endif
 // 数字 ID 兼容入口共享同一 bound spec/native invoker，不注册逐 API thunk。
 JsBradgeTypedCallResult jsbradge_invoke_native_method_frame(
     const JsBradgeBoundNativeMethodPlan &plan,

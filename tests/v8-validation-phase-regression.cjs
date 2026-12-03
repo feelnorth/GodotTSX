@@ -2,7 +2,7 @@
 "use strict";
 const fs = require("node:fs"), path = require("node:path"), assert = require("node:assert/strict");
 const root = path.resolve(__dirname, "..");
-const source = fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp"), "utf8");
+const source = require("./helpers/v8-required-object-projection-source.cjs").restoreArena(fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp"), "utf8"));
 function body(s, name) {
   const start = s.indexOf("V8TypedObjectArena::" + name + "(");
   assert.ok(start >= 0, "缺少分阶段函数：" + name);
@@ -74,7 +74,10 @@ for (const [name, before, after] of [
   ["refresh_js_owned_node_state_after_address_validation", "query_and_apply_js_owned_node_state_in_valid_context(", "query_and_apply_js_owned_node_state("],
   ["resolve_record_pointer_pair", "RecordValidationStage::TOKEN_VALIDATED", "RecordValidationStage::CALLBACK_VALIDATED"],
 ]) {
-  const original = body(source, name), changed = original.replace(before, after);
+  const original = body(source, name);
+  const changed = name === "construct_typed_object"
+    ? original.replaceAll("allocate_in_valid_context(", "allocate(")
+    : original.replace(before, after);
   assert.notEqual(original, changed, name + " 变异锚点");
   assert.throws(() => validate(source.replace(original, changed)), name);
   ++rejected;

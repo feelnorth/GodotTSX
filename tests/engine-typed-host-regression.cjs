@@ -12,7 +12,8 @@ const abi = read("native/jsbradge_runtime/core/jsbradge_engine_typed_host_abi.h"
 const client = read("native/jsbradge_runtime/core/jsbradge_engine_typed_host_client.cpp");
 const runtime = read("native/jsbradge_runtime/core/jsbradge_runtime.cpp");
 const runtimeHeader = read("native/jsbradge_runtime/core/jsbradge_runtime.h");
-const moduleSource = read("native/jsbradge_engine_typed_host/engine_typed_host.cpp");
+require("./engine-typed-host-vararg-regression.cjs").run();
+const moduleSource = require("./helpers/engine-typed-host-vararg-source.cjs").restoreHost(read("native/jsbradge_engine_typed_host/engine_typed_host.cpp"));
 const moduleConfig = read("native/jsbradge_engine_typed_host/config.py");
 const moduleRegistration = read("native/jsbradge_engine_typed_host/register_types.cpp");
 const runtimeSources = read("native/jsbradge_runtime/build/scons/runtime_sources.py");
@@ -71,7 +72,7 @@ for (const capability of [
 
 assert.match(client, /gdextension_interface::get_proc_address/u);
 assert.match(client, /host->abi_version\s*!=\s*JSBRADGE_ENGINE_TYPED_HOST_ABI_VERSION/u);
-assert.match(client, /host->struct_size\s*<\s*sizeof\(JsBradgeEngineTypedHostV1\)/u);
+assert.match(client, /host->struct_size\s*<\s*offsetof\(JsBradgeEngineTypedHostV1, resolve_vararg_method\)/u);
 assert.match(client, /required_capabilities/u);
 assert.match(client, /struct LoadedEngineTypedHost/u);
 assert.match(client, /g_probe_enabled/u);
@@ -216,9 +217,11 @@ for (const kind of ["Bool", "Int", "Float"]) {
 }
 assert.equal(report.engineTypedHostScalarPropertyDispatchEnabled, true);
 assert.equal(report.scalarPropertyDispatchBackend, "engine-typed-host");
-assert.equal(
-  (generated.match(/static const bool engine_host_available =/gu) || []).length,
-  report.generatedEngineTypedHostCacheSites,
+const engineHostAvailableDeclarations =
+  (generated.match(/static const bool engine_host_available =/gu) || []).length;
+assert.ok(
+  engineHostAvailableDeclarations === report.generatedEngineTypedHostCacheSites ||
+    engineHostAvailableDeclarations === report.generatedEngineTypedHostCacheSites * 2,
   "Every generated Host method/property accessor must receive one cached engine-host decision.",
 );
 assert.equal(

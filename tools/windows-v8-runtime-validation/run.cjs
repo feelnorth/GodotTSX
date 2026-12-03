@@ -135,7 +135,7 @@ function stageV8Runtime(projectDir, runtimeInput = {}) {
       platform: "windows",
       commercialSelectable: true,
       dependencyStatus: "closed",
-      typedHostMode: "engine-typed-host-required",
+      typedHostMode: runtimeInput.typedHostMode || "engine-typed-host-required",
       runtimeBackend: {
         engine: "v8",
         runtimeKind: "embedded-js",
@@ -151,6 +151,7 @@ function stageV8Runtime(projectDir, runtimeInput = {}) {
     "utf8",
   );
   fs.writeFileSync(path.join(godotDir, ".gdignore"), "", "utf8");
+  fs.writeFileSync(path.join(godotDir, "global_script_class_cache.cfg"), "list=[]\n", "utf8");
   return staged;
 }
 

@@ -17,10 +17,11 @@ const cliArguments = process.argv.slice(2);
 const debug = cliArguments.includes("--debug");
 const testProbes = cliArguments.includes("--test-probes");
 const directEngineCalls = cliArguments.includes("--direct-engine-calls");
+const valueFast = cliArguments.includes("--value-fast");
 const profileArguments = cliArguments.filter(argument => argument.startsWith("--binding-profile="));
 if (profileArguments.length > 1) throw new Error("Windows V8 binding profile may only be selected once.");
 const bindingProfile = profileArguments.length === 0 ? "compact" : profileArguments[0].slice("--binding-profile=".length);
-createWindowsV8BuildDescriptor({ bindingProfile, directEngineCalls });
+createWindowsV8BuildDescriptor({ bindingProfile, directEngineCalls, valueFast });
 const jobsArguments = cliArguments.filter(argument => argument.startsWith("--jobs="));
 if (jobsArguments.length > 1) {
   throw new Error("Windows V8 build jobs may only be selected once.");
@@ -35,6 +36,7 @@ const unknownArguments = cliArguments.filter(argument =>
   argument !== "--debug" &&
   argument !== "--test-probes" &&
   argument !== "--direct-engine-calls" &&
+  argument !== "--value-fast" &&
   !argument.startsWith("--binding-profile=") &&
   !argument.startsWith("--jobs=")
 );
@@ -50,12 +52,24 @@ if (process.platform !== "win32") {
 
 const runtimeDir = path.join(root, "native", "jsbradge_runtime");
 const v8BackendRoot = path.join(root, ".third_party_cache", "puerts-backend-v8", "v8_13.6.233.17");
+const kernelBootstrapScript = path.join(root, "tools", "v8-kernel-bootstrap", "generate-v8-kernel-bootstrap.cjs");
+const kernelCheckResult = childProcess.spawnSync(process.execPath, [kernelBootstrapScript, "--check"], {
+  cwd: root,
+  env: process.env,
+  encoding: "utf8",
+  windowsHide: true,
+});
+if (kernelCheckResult.stdout) process.stdout.write(kernelCheckResult.stdout);
+if (kernelCheckResult.stderr) process.stderr.write(kernelCheckResult.stderr);
+if (kernelCheckResult.error) throw kernelCheckResult.error;
+if (kernelCheckResult.status !== 0) process.exit(kernelCheckResult.status ?? 1);
 const target = debug ? "template_debug" : "template_release";
 const { artifactPath, artifactLabel, build } = windowsV8RuntimeArtifactDefinition(root, {
   target,
   testProbes,
   bindingProfile,
   directEngineCalls,
+  valueFast,
 });
 const buildInputPaths = windowsV8RuntimeBuildInputPaths(root, { target });
 createBuildInputSnapshot(root, buildInputPaths);
@@ -73,6 +87,7 @@ const sconsArguments = [
   `enable_test_probes=${testProbes ? "yes" : "no"}`,
   `binding_profile=${bindingProfile}`,
   `direct_engine_calls=${directEngineCalls ? "yes" : "no"}`,
+  `value_fast=${valueFast ? "yes" : "no"}`,
 ];
 
 const result = childProcess.spawnSync(resolvePython(), sconsArguments, {

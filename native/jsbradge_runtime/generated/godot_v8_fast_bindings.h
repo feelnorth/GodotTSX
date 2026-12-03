@@ -21,6 +21,13 @@ bool generated_v8_zero_arg_scalar_method(
     uint32_t declaring_class_id,
     uint32_t method_id,
     JsBradgeTypedZeroArgScalarMethod &out);
+bool generated_v8_single_scalar_arg_void_method(
+    uint32_t declaring_class_id,
+    uint32_t method_id,
+    JsBradgeTypedSingleScalarArgVoidMethod &out);
+v8::FunctionCallback generated_v8_zero_arg_scalar_callback(
+    uint32_t declaring_class_id,
+    uint32_t method_id);
 #endif
 
 } // namespace godot

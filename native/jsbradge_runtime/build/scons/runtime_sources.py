@@ -43,6 +43,9 @@ GODOT_SOURCES = [
 
 V8_BACKEND_SOURCES = [
     "backends/v8/v8_runtime.cpp",
+    "backends/v8/v8_lifecycle_dispatch.cpp",
+    "backends/v8/v8_fast_console.cpp",
+    "backends/v8/v8_inspector_debug.cpp",
     "backends/v8/v8_native_variant_container_methods.cpp",
     "backends/v8/v8_native_variant_wrapper.cpp",
     "backends/v8/v8_string_conversion.cpp",
@@ -68,7 +71,11 @@ QUICKJS_THIRD_PARTY_SOURCES = [
 
 def get_runtime_sources(runtime_variant, platform_name):
     if str(runtime_variant) == "v8":
-        return CORE_SOURCES + GODOT_SOURCES + V8_BACKEND_SOURCES
+        public_sources = ([
+            "core/jsbradge_public_object_api.cpp",
+            "core/jsbradge_public_typed_api.cpp",
+        ] if str(platform_name) in ("windows", "android") else [])
+        return CORE_SOURCES + GODOT_SOURCES + V8_BACKEND_SOURCES + public_sources
     sources = (
         CORE_SOURCES
         + ["core/unsupported_native_runtime_backend.cpp"]

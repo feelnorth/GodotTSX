@@ -16,9 +16,15 @@ const {
 const root = path.resolve(__dirname, "..");
 const generatedChecks = path.join(root, ".generated-checks");
 const profileArguments = process.argv.slice(2);
-assert.ok(profileArguments.length <= 1 && profileArguments.every(value => /^--binding-profile=(?:compact|speed)$/.test(value)),
-  "Object Host runner 只允许选择已编译 binding profile，不接受运行时后端切换。");
-const bindingProfile = profileArguments[0]?.slice("--binding-profile=".length) || "compact";
+assert.ok(profileArguments.length <= 2 && new Set(profileArguments).size === profileArguments.length &&
+  profileArguments.every(value => /^--binding-profile=(?:compact|speed)$/.test(value) || value === "--common-host"),
+  "Object Host runner 只允许选择已编译 binding profile 与经来源验证的共同 Host，不接受运行时后端切换。");
+assert.ok(profileArguments.filter(value => value.startsWith("--binding-profile=")).length <= 1);
+const bindingProfile = profileArguments.find(value => value.startsWith("--binding-profile="))?.slice("--binding-profile=".length) || "compact";
+const commonHostRequested = profileArguments.includes("--common-host");
+const officialHostRequested = Boolean(process.env.JSBRADGE_OFFICIAL_GODOT_BIN);
+const expectedLifetimeBackend = officialHostRequested ? "public-gdextension-v1" : "engine-object-host-v1";
+assert.ok(!commonHostRequested || bindingProfile === "speed", "共同 Host arena 验证当前只接受活动 speed 产物。");
 const testProbeArtifact = windowsV8RuntimeArtifactDefinition(root, { testProbes: true, bindingProfile });
 const releaseArtifact = windowsV8RuntimeArtifactDefinition(root, { bindingProfile });
 const runRoot = path.join(
@@ -45,7 +51,7 @@ const sdkModules = [
 
 assert.ok(fs.existsSync(testProbeDll), "Object Host test-probes DLL 不存在，请先构建 Windows test-probes。");
 assert.ok(fs.existsSync(releaseDll), "正式 Windows V8 release DLL 不存在，请先构建正式产物。");
-assert.ok(fs.existsSync(engineProvenancePath), "自定义 Godot Engine Host provenance 不存在。");
+assert.ok(officialHostRequested || commonHostRequested || fs.existsSync(engineProvenancePath), "自定义 Godot Engine Host provenance 不存在。");
 for (const modulePath of sdkModules) {
   assert.ok(fs.existsSync(path.join(sdkRoot, modulePath)), `typed SDK 模块不存在：${modulePath}`);
 }
@@ -77,10 +83,16 @@ const testProbeProvenance = JSON.parse(
 const releaseProvenance = JSON.parse(
   fs.readFileSync(releaseFreshness.provenance.provenancePath, "utf8"),
 );
-const engineProvenance = JSON.parse(fs.readFileSync(engineProvenancePath, "utf8"));
-const godot = resolveCustomGodotExecutable();
-assert.equal(engineProvenance.godotSourceHead, "001aa128b1cd80dc4e47e823c360bccf45ed6bad");
+const commonHostAdmission = officialHostRequested
+  ? require("./helpers/v8-validation-host.cjs").inspectCurrentValidationHost()
+  : commonHostRequested
+  ? require("./helpers/v8-current-shared-host.cjs").inspectCurrentSpeedSharedHost()
+  : null;
+const engineProvenance = commonHostAdmission?.commonHostProvenance || JSON.parse(fs.readFileSync(engineProvenancePath, "utf8"));
+const godot = commonHostAdmission?.commonHost.realPath || resolveCustomGodotExecutable();
 assert.equal(engineProvenance.artifactSha256, fileEvidence(godot).sha256);
+if (!officialHostRequested) {
+assert.equal(engineProvenance.godotSourceHead, "001aa128b1cd80dc4e47e823c360bccf45ed6bad");
 assert.equal(
   engineProvenance.engineObjectHostAbiSha256,
   testProbeProvenance.engineObjectHostAbiSha256,
@@ -89,8 +101,10 @@ assert.equal(
   engineProvenance.engineObjectHostAbiSha256,
   releaseProvenance.engineObjectHostAbiSha256,
 );
-assert.equal(testProbeProvenance.build.lifetimeBackend, "engine-object-host-v1");
-assert.equal(releaseProvenance.build.lifetimeBackend, "engine-object-host-v1");
+}
+assert.equal(testProbeProvenance.engineObjectHostAbiSha256, releaseProvenance.engineObjectHostAbiSha256);
+assert.equal(testProbeProvenance.build.lifetimeBackend, expectedLifetimeBackend);
+assert.equal(releaseProvenance.build.lifetimeBackend, expectedLifetimeBackend);
 
 assert.ok(!fs.existsSync(runRoot), "拒绝覆盖已经存在的 Object Host arena 证据目录。");
 fs.mkdirSync(runRoot, { recursive: true });
@@ -121,7 +135,7 @@ try {
     const value = report[phase];
     assert.equal(value.ok, true, `${phase}.ok`);
     assert.equal(value.errorCode, "", `${phase}.errorCode`);
-    assert.equal(value.lifetimeBackend, "engine-object-host-v1");
+    assert.equal(value.lifetimeBackend, expectedLifetimeBackend);
     for (const key of [
       "targetIdentitySame",
       "targetLookupSame",
@@ -198,7 +212,8 @@ try {
     assert.equal(value.trustedCallBoundarySelfTest.available, bindingProfile === "speed");
     assert.equal(value.trustedCallBoundarySelfTest.ok, true);
     if (bindingProfile === "speed") {
-      assert.equal(value.trustedCallBoundarySelfTest.checks, 13);
+      assert.equal(value.trustedCallBoundarySelfTest.checks, 23);
+      assert.equal(value.trustedCallBoundarySelfTest.addressProofBytes, 32);
       assert.deepEqual(value.trustedCallBoundarySelfTest.failures, []);
       assert.equal(value.trustedCallBoundarySelfTest.pageGrowthExecuted, true);
       assert.equal(value.trustedCallBoundarySelfTest.generationCaseIsGuardMutation, true);
@@ -206,14 +221,15 @@ try {
     }
     assert.equal(value.stringInputSelfTest.ok, true);
     assert.deepEqual(value.stringInputSelfTest.failures, []);
-    assert.equal(value.stringInputSelfTest.cases, 27);
-    assert.equal(value.stringInputSelfTest.eligibleCases, 12);
+    assert.equal(value.stringInputSelfTest.cases, 33);
+    assert.equal(value.stringInputSelfTest.eligibleCases, 18);
     assert.equal(value.stringInputSelfTest.coercionCases, 2);
-    assert.equal(value.stringInputSelfTest.directInputs, bindingProfile === "speed" ? 48 : 0);
-    assert.equal(value.stringInputSelfTest.legacyInputs, bindingProfile === "speed" ? 60 : 108);
+    assert.equal(value.stringInputSelfTest.directInputs, bindingProfile === "speed" ? 72 : 0);
+    assert.equal(value.stringInputSelfTest.legacyInputs, bindingProfile === "speed" ? 60 : 132);
     assert.equal(value.stringInputSelfTest.timingCollected, false);
     assert.deepEqual(value.validationPhaseSelfTest.failures, []);
-    assert.equal(value.validationPhaseSelfTest.checks, bindingProfile === "speed" ? 40 : 22);
+    // Original 40 speed checks plus seven indexed-Data checks; compact unchanged.
+    assert.equal(value.validationPhaseSelfTest.checks, bindingProfile === "speed" ? 47 : 22);
     assert.equal(value.methodEntryViewSizeBytes, bindingProfile === "speed" ? 40 : 0);
     assert.equal(value.validationPhaseSelfTest.timingCollected, false);
     const storage = value.nativeKernelSelfTest.nativeCallStorageSelfTest;
@@ -270,6 +286,8 @@ function persistRunEvidence(validationStatus, error = null) {
     releaseProvenance,
     engineExecutable: fileEvidence(godot),
     engineProvenance,
+    commonHostSourceVerified: commonHostRequested && !officialHostRequested,
+    officialGodotReleaseVerified: officialHostRequested,
     runner: fileEvidence(__filename),
     command: run?.command || null,
     exitStatus: run?.status ?? null,
@@ -309,6 +327,10 @@ function prepareProject(target, sourceDll) {
   }
   fs.writeFileSync(extensionPath, minimalGdextensionFile(), "utf8");
   fs.writeFileSync(extensionList, "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n", "utf8");
+  // A template Host cannot regenerate editor cache. This minimal fixture has
+  // no global script classes; prepare its required empty cache, as canonical
+  // projects do, rather than weakening the existing ERROR/leak gate.
+  fs.writeFileSync(path.join(target, ".godot", "global_script_class_cache.cfg"), "list=[]\n", "utf8");
   fs.writeFileSync(fixturePath, objectHostFixtureSource(), "utf8");
   fs.copyFileSync(sourceDll, loadedDll);
   prepareTypedSdkBundle(target);
@@ -397,7 +419,7 @@ func _start_runtime(label: String) -> JsBradgeRuntime:
 func _validate_report(report: Dictionary, label: String) -> void:
   if report.get("ok", false) != true:
     failures.append("%s.ok" % label)
-  if String(report.get("lifetimeBackend", "")) != "engine-object-host-v1":
+  if String(report.get("lifetimeBackend", "")) != "${expectedLifetimeBackend}":
     failures.append("%s.backend" % label)
   for key in [
     "targetIdentitySame",
@@ -467,16 +489,19 @@ func _finish(first: JsBradgeRuntime, second: JsBradgeRuntime, first_report: Dict
 function runGodot(executable, target, scriptPath) {
   const userHome = path.join(target, "user-home");
   fs.mkdirSync(path.join(userHome, "xdg-config"), { recursive: true });
-  const args = ["--headless", "--path", target, "--script", scriptPath, "--quit-after", "600"];
+  const launch = require("./helpers/v8-validation-launch.cjs").prepareValidationLaunch({
+    executable, args: ["--headless", "--path", target, "--script", scriptPath, "--quit-after", "600"], cwd: root});
+  executable = launch.executable;
+  const args = launch.args;
   const result = spawnSync(executable, args, {
-    cwd: root,
+    cwd: launch.cwd,
     env: {
       ...process.env,
       APPDATA: userHome,
       XDG_CONFIG_HOME: path.join(userHome, "xdg-config"),
     },
     encoding: "utf8",
-    timeout: 600000,
+    timeout: commonHostRequested || officialHostRequested ? 60000 : 600000,
     windowsHide: true,
   });
   const output = `${result.stdout || ""}${result.stderr || ""}`;
@@ -491,6 +516,7 @@ function runGodot(executable, target, scriptPath) {
     command: {
       executable: normalizePath(executable),
       args: args.map(normalizePath),
+      launchReceipt: launch.receipt || null,
     },
   };
 }

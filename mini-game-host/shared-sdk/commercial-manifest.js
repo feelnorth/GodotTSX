@@ -1,12 +1,6 @@
 "use strict";
 
 const FINAL_COMMERCIAL_BLOCKERS = Object.freeze([]);
-const REQUIRED_WEB_TYPED_ABI_SMOKE = Object.freeze({
-  op: "typed.method.call",
-  target: "BasketballController",
-  dispatcherBackend: "web-wasm-typed-abi",
-  result: "typed-abi-smoke-passed",
-});
 
 function createCommercialManifest(options) {
   const runtimeBackend = options.runtimeBackend || {};
@@ -17,6 +11,10 @@ function createCommercialManifest(options) {
   return {
     schemaVersion: 1,
     platform: String(options.platform || ""),
+    project: normalizeProject(options.project),
+    commercialProbe: normalizeCommercialProbe(options.commercialProbe),
+    webExportMetadataSha256: options.webExportMetadataSha256 || "",
+    tsBundleSha256: options.tsBundleSha256 || tsBundle.digest || "",
     runtimeBackend: {
       kind: runtimeBackend.kind,
       engine: runtimeBackend.engine,
@@ -25,7 +23,7 @@ function createCommercialManifest(options) {
     typescript: {
       businessOwner: options.scriptBusinessOwner || "",
       tsBundleDigest: tsBundle.digest || "",
-      scriptSlotsIncluded: true,
+      scriptSlotsIncluded: options.scriptSlotsIncluded === true,
     },
     godot: {
       mainScene: godot.mainScene || "",
@@ -42,80 +40,66 @@ function createCommercialManifest(options) {
       noFallbackAsCommercialResult: true,
       platformPrivateFieldsAllowed: true,
     },
-    currentPlatformCommercialBaselineClosed: options.currentPlatformCommercialBaselineClosed !== false,
-    finalCommercialClosed: FINAL_COMMERCIAL_BLOCKERS.length === 0,
-    finalBlockers: [...FINAL_COMMERCIAL_BLOCKERS],
   };
 }
 
 function validateCommercialManifest(manifest) {
-  assert(manifest && typeof manifest === "object", "commercialManifest must be an object.");
-  assert(manifest.schemaVersion === 1, "commercialManifest.schemaVersion must be 1.");
-  assert(["wechat", "douyin"].includes(manifest.platform), "commercialManifest.platform is unsupported.");
-  assert(manifest.runtimeBackend?.kind === "minigame-host", "commercialManifest runtime kind must be minigame-host.");
+  assert(manifest && typeof manifest === "object", "commercialManifest 必须是对象。");
+  assert(manifest.schemaVersion === 1, "commercialManifest.schemaVersion 必须为 1。");
+  assert(["wechat", "douyin"].includes(manifest.platform), "commercialManifest.platform 不受支持。");
+  assertValidProject(manifest.project);
+  assertValidCommercialProbe(manifest.commercialProbe);
+  assert(/^[a-f0-9]{64}$/.test(manifest.webExportMetadataSha256 || ""), "commercialManifest Web 导出 metadata SHA-256 无效。");
+  assert(/^[a-f0-9]{64}$/.test(manifest.tsBundleSha256 || ""), "commercialManifest TS bundle SHA-256 无效。");
+  assert(manifest.runtimeBackend?.kind === "minigame-host", "commercialManifest 运行时 kind 必须为 minigame-host。");
   assert(
     ["wechat-jsvm", "douyin-jsvm"].includes(manifest.runtimeBackend?.engine),
-    "commercialManifest runtime engine is unsupported.",
+    "commercialManifest 运行时引擎不受支持。",
   );
   assert(
     manifest.runtimeBackend.embeddedJsEngineIncluded === false,
-    "commercialManifest must not include embedded JS engine for mini-game hosts.",
+    "commercialManifest 小游戏宿主不得包含内嵌 JS 引擎。",
   );
-  assert(manifest.typescript?.businessOwner === "typescript", "commercialManifest TypeScript owner is required.");
-  assert(/^[a-f0-9]{64}$/.test(manifest.typescript?.tsBundleDigest || ""), "commercialManifest TS bundle digest is invalid.");
-  assert(manifest.typescript.scriptSlotsIncluded === true, "commercialManifest script slots must be included.");
-  assert(/^res:\/\/.+\.tscn$/.test(manifest.godot?.mainScene || ""), "commercialManifest Godot mainScene is invalid.");
-  assert(/^godot\/.+/.test(manifest.godot?.mainPack || ""), "commercialManifest Godot mainPack is invalid.");
-  assert(manifest.godot.dispatcher?.backend === "web-wasm-typed-abi", "commercialManifest Godot dispatcher must be web-wasm-typed-abi.");
+  assert(manifest.typescript?.businessOwner === "typescript", "commercialManifest 必须声明 TypeScript 业务所有权。");
+  assert(/^[a-f0-9]{64}$/.test(manifest.typescript?.tsBundleDigest || ""), "commercialManifest TS bundle 摘要无效。");
+  assert(manifest.tsBundleSha256 === manifest.typescript.tsBundleDigest, "commercialManifest TS bundle SHA-256 必须与 TypeScript 摘要一致。");
+  assert(manifest.typescript.scriptSlotsIncluded === true, "commercialManifest 缺少已校验的脚本槽证据。");
+  assert(/^res:\/\/.+\.tscn$/.test(manifest.godot?.mainScene || ""), "commercialManifest Godot 主场景无效。");
+  assert(/^godot\/.+/.test(manifest.godot?.mainPack || ""), "commercialManifest Godot 主包路径无效。");
+  assert(manifest.godot.dispatcher?.backend === "web-wasm-typed-abi", "commercialManifest Godot 调度器必须使用 web-wasm-typed-abi。");
   assert(
-    manifest.godot.dispatcher.contract === "jsbradge-typed-abi-v1",
-    "commercialManifest Godot dispatcher contract is invalid.",
+    manifest.godot.dispatcher.contract === "jsbradge-typed-abi-v2",
+    "commercialManifest Godot 调度器契约无效。",
   );
   assert(
     manifest.godot.dispatcher.owner === "godot-web-wasm",
-    "commercialManifest Godot dispatcher owner must be godot-web-wasm.",
-  );
-  assert(
-    manifest.godot.dispatcher.gdscriptSemanticFallbackAllowed === false,
-    "commercialManifest Godot dispatcher must forbid GDScript semantic fallback.",
+    "commercialManifest Godot 调度器所有者必须为 godot-web-wasm。",
   );
   assertValidDispatcherArtifact(manifest.godot.dispatcher.artifact);
   assertValidDispatcherSourceAudit(manifest);
   assert(
-    manifest.godot.dispatcher.requiredSmoke &&
-      manifest.godot.dispatcher.requiredSmoke.op === REQUIRED_WEB_TYPED_ABI_SMOKE.op &&
-      manifest.godot.dispatcher.requiredSmoke.target === REQUIRED_WEB_TYPED_ABI_SMOKE.target &&
-      manifest.godot.dispatcher.requiredSmoke.dispatcherBackend === REQUIRED_WEB_TYPED_ABI_SMOKE.dispatcherBackend &&
-      manifest.godot.dispatcher.requiredSmoke.result === REQUIRED_WEB_TYPED_ABI_SMOKE.result,
-    "commercialManifest Godot dispatcher smoke must prove typed ABI through web-wasm-typed-abi.",
+    manifest.webExportMetadataSha256 === manifest.godot.dispatcher.sourceAudit.webExportMetadataSha256,
+    "commercialManifest Web 导出 metadata SHA-256 必须与调度器 provenance 一致。",
   );
-  assert(manifest.renderStrategy?.mode === "godot-webgl-direct", "commercialManifest render strategy must be godot-webgl-direct.");
-  assert(manifest.renderStrategy.godotRendererExpected === true, "commercialManifest must expect Godot renderer.");
+  assert(manifest.renderStrategy?.mode === "godot-webgl-direct", "commercialManifest 渲染策略必须为 godot-webgl-direct。");
+  assert(manifest.renderStrategy.godotRendererExpected === true, "commercialManifest 必须要求 Godot 渲染器。");
   assert(
     manifest.renderStrategy.hostVisualBusinessLogicForbidden === true,
-    "commercialManifest must forbid host visual business logic.",
+    "commercialManifest 必须禁止宿主视觉业务逻辑。",
   );
   assert(
     manifest.packageBoundary?.noGameBusinessLogicInHost === true,
-    "commercialManifest must forbid host-owned game business logic.",
+    "commercialManifest 必须禁止宿主持有游戏业务逻辑。",
   );
   assert(
     manifest.packageBoundary.noFallbackAsCommercialResult === true,
-    "commercialManifest must forbid fallback as commercial result.",
+    "commercialManifest 必须禁止将回退结果作为商业结果。",
   );
   assert(
-    manifest.currentPlatformCommercialBaselineClosed === true,
-    "commercialManifest current platform baseline must be closed.",
-  );
-  assert(
-    manifest.finalCommercialClosed === (FINAL_COMMERCIAL_BLOCKERS.length === 0),
-    "commercialManifest finalCommercialClosed must match current commercial blocker scope.",
-  );
-  assert(
-    Array.isArray(manifest.finalBlockers) &&
-      manifest.finalBlockers.length === FINAL_COMMERCIAL_BLOCKERS.length &&
-      FINAL_COMMERCIAL_BLOCKERS.every((blocker, index) => manifest.finalBlockers[index] === blocker),
-    "commercialManifest must keep final blocker evidence.",
+    !hasOwn(manifest, "currentPlatformCommercialBaselineClosed") &&
+      !hasOwn(manifest, "finalCommercialClosed") &&
+      !hasOwn(manifest, "finalBlockers"),
+    "commercialManifest 包清单不得声明当前平台或最终商业闭合；闭合结论只能由最终证据聚合门禁产生。",
   );
   return true;
 }
@@ -131,12 +115,10 @@ function normalizeGodotDispatcher(dispatcher) {
   const source = dispatcher || {};
   return {
     backend: source.backend || "web-wasm-typed-abi",
-    contract: source.contract || "jsbradge-typed-abi-v1",
+    contract: source.contract || "jsbradge-typed-abi-v2",
     owner: source.owner || "godot-web-wasm",
-    gdscriptSemanticFallbackAllowed: source.gdscriptSemanticFallbackAllowed === true,
     artifact: normalizeDispatcherArtifact(source.artifact),
     sourceAudit: normalizeDispatcherSourceAudit(source.sourceAudit),
-    requiredSmoke: normalizeRequiredSmoke(source.requiredSmoke),
   };
 }
 
@@ -151,16 +133,6 @@ function normalizeDispatcherArtifact(artifact) {
     compressedTarget: artifact.compressedTarget || null,
     compressedSha256: artifact.compressedSha256 || null,
     compressedSize: artifact.compressedSize == null ? null : Number(artifact.compressedSize || 0),
-  };
-}
-
-function normalizeRequiredSmoke(requiredSmoke) {
-  const source = requiredSmoke || {};
-  return {
-    op: source.op || REQUIRED_WEB_TYPED_ABI_SMOKE.op,
-    target: source.target || REQUIRED_WEB_TYPED_ABI_SMOKE.target,
-    dispatcherBackend: source.dispatcherBackend || REQUIRED_WEB_TYPED_ABI_SMOKE.dispatcherBackend,
-    result: source.result || REQUIRED_WEB_TYPED_ABI_SMOKE.result,
   };
 }
 
@@ -184,15 +156,15 @@ function normalizeDispatcherSourceAudit(sourceAudit) {
     mainPackPackaging: sourceAudit.mainPackPackaging || "",
     tsBundleDigest: sourceAudit.tsBundleDigest || "",
     dispatcherBackend: sourceAudit.dispatcherBackend || "",
-    requiredSmoke: normalizeRequiredSmoke(sourceAudit.requiredSmoke),
+    dispatcherContract: sourceAudit.dispatcherContract || "",
   };
 }
 
 function assertValidDispatcherArtifact(artifact) {
   assert(artifact && typeof artifact === "object", "commercialManifest Godot dispatcher artifact 是必需证据。");
   assert(
-    artifact.target === "godot/jsbradge_runtime.wasm",
-    "commercialManifest Godot dispatcher artifact target 必须是 godot/jsbradge_runtime.wasm。",
+    artifact.target === "godot/jsbradge_runtime.wasm" || artifact.target === "godot/index.wasm",
+    "commercialManifest Godot dispatcher artifact target 必须是 godot/jsbradge_runtime.wasm 或 godot/index.wasm。",
   );
   assert(/^[a-f0-9]{64}$/.test(artifact.sha256 || ""), "commercialManifest Godot dispatcher artifact sha256 无效。");
   assert(Number.isFinite(artifact.size) && artifact.size > 0, "commercialManifest Godot dispatcher artifact size 无效。");
@@ -201,9 +173,10 @@ function assertValidDispatcherArtifact(artifact) {
     assert(artifact.compressedSize == null, "commercialManifest Godot dispatcher artifact compressedSize 必须为 null。");
     return;
   }
+  const expectedCompressedTarget = `${artifact.target}.br`;
   assert(
-    artifact.compressedTarget === "godot/jsbradge_runtime.wasm.br",
-    "commercialManifest Godot dispatcher artifact compressedTarget 必须是 godot/jsbradge_runtime.wasm.br。",
+    artifact.compressedTarget === expectedCompressedTarget,
+    `commercialManifest Godot dispatcher artifact compressedTarget 必须是 ${expectedCompressedTarget}。`,
   );
   assert(
     /^[a-f0-9]{64}$/.test(artifact.compressedSha256 || ""),
@@ -218,64 +191,105 @@ function assertValidDispatcherArtifact(artifact) {
 function assertValidDispatcherSourceAudit(manifest) {
   const dispatcher = manifest.godot.dispatcher || {};
   const audit = dispatcher.sourceAudit;
-  assert(audit && typeof audit === "object", "commercialManifest Godot dispatcher sourceAudit must be provided.");
-  assert(audit.schemaVersion === 1, "commercialManifest Godot dispatcher sourceAudit.schemaVersion must be 1.");
+  assert(audit && typeof audit === "object", "commercialManifest 必须提供 Godot 调度器 sourceAudit。");
+  assert(audit.schemaVersion === 1, "commercialManifest Godot 调度器 sourceAudit.schemaVersion 必须为 1。");
   const expectedGeneratedBy = `tools/package-${manifest.platform}-minigame/package-${manifest.platform}-minigame.cjs`;
   assert(
     audit.generatedBy === expectedGeneratedBy,
-    `commercialManifest Godot dispatcher sourceAudit.generatedBy must be ${expectedGeneratedBy}.`,
+    `commercialManifest Godot 调度器 sourceAudit.generatedBy 必须为 ${expectedGeneratedBy}。`,
   );
-  assert(/^[a-f0-9]{40}$/.test(audit.sourceCommit || ""), "commercialManifest Godot dispatcher sourceAudit.sourceCommit is invalid.");
+  assert(/^[a-f0-9]{40}$/.test(audit.sourceCommit || ""), "commercialManifest Godot 调度器 sourceAudit.sourceCommit 无效。");
   assert(
     audit.artifactTarget === dispatcher.artifact.target,
-    "commercialManifest Godot dispatcher sourceAudit artifact target must match dispatcher artifact.",
+    "commercialManifest Godot 调度器 sourceAudit 的产物目标必须与调度器产物一致。",
   );
   assert(
     audit.artifactSha256 === dispatcher.artifact.sha256,
-    "commercialManifest Godot dispatcher sourceAudit artifactSha256 must match dispatcher artifact.",
+    "commercialManifest Godot 调度器 sourceAudit 的 artifactSha256 必须与调度器产物一致。",
   );
   assert(
     audit.artifactBytes === dispatcher.artifact.size,
-    "commercialManifest Godot dispatcher sourceAudit artifactBytes must match dispatcher artifact.",
+    "commercialManifest Godot 调度器 sourceAudit 的 artifactBytes 必须与调度器产物一致。",
   );
   assert(
-    audit.webExportMetadataSource === "godot-js-bridge-demo/build/web/jsbradge.web-export.json",
-    "commercialManifest Godot dispatcher sourceAudit web export metadata source is invalid.",
+    isPortableWebExportMetadataSource(audit.webExportMetadataSource),
+    "commercialManifest Godot 调度器 sourceAudit 的 Web 导出元数据来源无效。",
   );
   assert(
     audit.webExportMetadataTarget === "godot/jsbradge.web-export.json",
-    "commercialManifest Godot dispatcher sourceAudit web export metadata target is invalid.",
+    "commercialManifest Godot 调度器 sourceAudit 的 Web 导出元数据目标无效。",
   );
   assert(
     /^[a-f0-9]{64}$/.test(audit.webExportMetadataSha256 || ""),
-    "commercialManifest Godot dispatcher sourceAudit web export metadata sha256 is invalid.",
+    "commercialManifest Godot 调度器 sourceAudit 的 Web 导出元数据 sha256 无效。",
   );
-  assert(/^godot\/.+/.test(audit.mainPackTarget || ""), "commercialManifest Godot dispatcher sourceAudit main pack target is invalid.");
-  assert(/^[a-f0-9]{64}$/.test(audit.mainPackSha256 || ""), "commercialManifest Godot dispatcher sourceAudit main pack sha256 is invalid.");
+  assert(/^godot\/.+/.test(audit.mainPackTarget || ""), "commercialManifest Godot 调度器 sourceAudit 的主包目标无效。");
+  assert(/^[a-f0-9]{64}$/.test(audit.mainPackSha256 || ""), "commercialManifest Godot 调度器 sourceAudit 的主包 sha256 无效。");
   assert(
     Number.isFinite(audit.mainPackBytes) && audit.mainPackBytes > 0,
-    "commercialManifest Godot dispatcher sourceAudit main pack bytes is invalid.",
+    "commercialManifest Godot 调度器 sourceAudit 的主包字节数无效。",
   );
   assert(
     ["local", "remote"].includes(audit.mainPackPackaging),
-    "commercialManifest Godot dispatcher sourceAudit main pack packaging is invalid.",
+    "commercialManifest Godot 调度器 sourceAudit 的主包打包方式无效。",
   );
   assert(
     audit.tsBundleDigest === manifest.typescript.tsBundleDigest,
-    "commercialManifest Godot dispatcher sourceAudit TS bundle digest must match manifest TypeScript digest.",
+    "commercialManifest Godot 调度器 sourceAudit 的 TS bundle 摘要必须与清单一致。",
   );
   assert(
     audit.dispatcherBackend === "web-wasm-typed-abi",
-    "commercialManifest Godot dispatcher sourceAudit dispatcherBackend must be web-wasm-typed-abi.",
+    "commercialManifest Godot 调度器 sourceAudit 的 dispatcherBackend 必须为 web-wasm-typed-abi。",
   );
-  assert(
-    audit.requiredSmoke &&
-      audit.requiredSmoke.op === REQUIRED_WEB_TYPED_ABI_SMOKE.op &&
-      audit.requiredSmoke.target === REQUIRED_WEB_TYPED_ABI_SMOKE.target &&
-      audit.requiredSmoke.dispatcherBackend === REQUIRED_WEB_TYPED_ABI_SMOKE.dispatcherBackend &&
-      audit.requiredSmoke.result === REQUIRED_WEB_TYPED_ABI_SMOKE.result,
-    "commercialManifest Godot dispatcher sourceAudit requiredSmoke must prove typed ABI through web-wasm-typed-abi.",
-  );
+  assert(audit.dispatcherContract === "jsbradge-typed-abi-v2", "commercialManifest Godot 调度器 sourceAudit 契约必须为 typed ABI v2。");
+}
+
+function normalizeProject(project) {
+  const source = project || {};
+  return {
+    id: source.id || "",
+    configSha256: source.configSha256 || "",
+    mainScene: source.mainScene || "",
+  };
+}
+
+function normalizeCommercialProbe(commercialProbe) {
+  const source = commercialProbe || {};
+  return {
+    probeId: source.probeId || "",
+    event: source.event || "",
+    handler: source.handler || "",
+    targetType: source.targetType || "",
+    expectedResult: source.expectedResult || "",
+  };
+}
+
+function assertValidProject(project) {
+  assert(/^[A-Za-z0-9][A-Za-z0-9._-]{2,127}$/.test(project?.id || ""), "commercialManifest project.id 无效。");
+  assert(/^[a-f0-9]{64}$/.test(project?.configSha256 || ""), "commercialManifest project.configSha256 无效。");
+  assert(/^res:\/\/.+\.(?:tscn|scn)$/.test(project?.mainScene || ""), "commercialManifest project.mainScene 无效。");
+}
+
+function assertValidCommercialProbe(commercialProbe) {
+  assert(commercialProbe && typeof commercialProbe === "object", "commercialManifest commercialProbe 必须是对象。");
+  for (const field of ["probeId", "event", "handler", "targetType", "expectedResult"]) {
+    const value = commercialProbe[field];
+    assert(
+      typeof value === "string" && value.length > 0 && value === value.trim() && !/[\s=]/.test(value),
+      `commercialManifest commercialProbe.${field} 无效。`,
+    );
+  }
+}
+
+function isPortableWebExportMetadataSource(value) {
+  if (typeof value !== "string" || !value || value.includes("\\") || value.startsWith("/")) {
+    return false;
+  }
+  const segments = value.split("/");
+  if (segments.length < 2 || segments.some(segment => !segment || segment === "." || segment === "..")) {
+    return false;
+  }
+  return segments[segments.length - 1] === "jsbradge.web-export.json";
 }
 
 function assert(condition, message) {
@@ -284,9 +298,12 @@ function assert(condition, message) {
   }
 }
 
+function hasOwn(value, key) {
+  return Object.prototype.hasOwnProperty.call(value, key);
+}
+
 module.exports = {
   FINAL_COMMERCIAL_BLOCKERS,
-  REQUIRED_WEB_TYPED_ABI_SMOKE,
   createCommercialManifest,
   validateCommercialManifest,
 };

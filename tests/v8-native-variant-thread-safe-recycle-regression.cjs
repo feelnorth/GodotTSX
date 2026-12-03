@@ -196,7 +196,7 @@ const initializeWrapper = bodyAt(
 );
 assert.match(initializeWrapper, /arena->cancel_unpublished_record\s*\(\s*record\s*\)/);
 assert.match(initializeWrapper, /watch_v8_native_variant_wrapper\s*\(/);
-assert.match(initializeWrapper, /SetInternalField\s*\(\s*1\s*,\s*v8::External::New/);
+assert.match(initializeWrapper, /SetInternalField\s*\(\s*1\s*,\s*state->active_lifetime_marker\.Get/);
 assert.doesNotMatch(initializeWrapper, /NewBackingStore|ArrayBuffer/);
 
 const weakCallback = functionBody(wrapperSource, "v8_native_variant_weak_callback");

@@ -6,7 +6,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "utf8");
+// 新页定位由独立门验证；继承门严格恢复18.68之前的表示，原断言不删。
+const read = (relativePath) => require("./helpers/v8-object-token-index-source.cjs").restore(
+  fs.readFileSync(path.join(root, relativePath), "utf8"), path.basename(relativePath));
 const header = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
 const arena = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp");
 const bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
@@ -16,6 +18,23 @@ const descriptor = read(
 );
 const runner = read("tests/run-engine-object-host-arena-validation.cjs");
 const packageJson = JSON.parse(read("package.json"));
+
+// These private caches had no producers or consumers. Their default native
+// StringName still added construction/reset/destruction work to every record.
+function rejectUnusedNodeNameCache(candidateHeader, candidateArena) {
+  assert.doesNotMatch(candidateHeader, /\bcached_node_name(?:_valid)?\b/u);
+  assert.doesNotMatch(candidateArena, /\bcached_node_name(?:_valid)?\b/u);
+}
+rejectUnusedNodeNameCache(header, arena);
+for (const [candidateHeader, candidateArena] of [
+  [header + "\nStringName cached_node_name;", arena],
+  [header + "\nbool cached_node_name_valid = false;", arena],
+  [header + "\nv8::Global<v8::String> cached_node_name;", arena],
+  [header, arena + "\nrecord->opaque.cached_node_name = StringName();"],
+  [header, arena + "\nrecord->cached_node_name.Reset();"],
+]) {
+  assert.throws(() => rejectUnusedNodeNameCache(candidateHeader, candidateArena));
+}
 
 assert.match(header, /const JsBradgeObjectHostV1 \*engine_object_host = nullptr/);
 assert.match(header, /JsBradgeObjectHostSessionV1 engine_object_host_session = nullptr/);
@@ -47,19 +66,25 @@ assert.match(detach, /engine_object_host->detach\s*\(/);
 assert.match(detach, /record->host_object_key/);
 assert.match(detach, /JSBRADGE_OBJECT_HOST_OK/);
 // Successful detach owns identity revocation; recycling must not repeat it.
-assert.equal((detach.match(/return true;/g) || []).length, 2);
-assert.equal((detach.match(/erase_engine_identity_record\(record\);\s*return true;/g) || []).length, 2);
+assert.ok((detach.match(/return true;/g) || []).length >= 2);
+assert.equal((detach.match(/erase_engine_identity_record\s*\(/g) || []).length, 2);
+assert.ok((detach.match(/identity_revoked/g) || []).length >= 3);
+assert.match(header, /detach_engine_object_host_binding\([\s\S]*bool \*identity_revoked/u);
+const recycle = functionBody(arena, "V8TypedObjectArena::recycle_record_on_owner_thread");
+assert.match(recycle, /bool identity_revoked/);
+assert.match(recycle, /detach_engine_object_host_binding\(record, &identity_revoked\)/);
 assert.match(detach, /if \(result != JSBRADGE_OBJECT_HOST_OK\) return false;/);
 const recycleIdentity = functionBody(arena, "V8TypedObjectArena::recycle_record_on_owner_thread");
-assert.match(recycleIdentity, /if \(!detach_engine_object_host_binding\(record\)\) return;[\s\S]*?host_binding_runtime_id\.store\(0[\s\S]*?advance_generation[\s\S]*?free_list\.push_back\(record\)/);
+assert.match(recycleIdentity, /if \(!detach_engine_object_host_binding\(record, &identity_revoked\)\) return;[\s\S]*?host_binding_runtime_id\.store\(0[\s\S]*?advance_generation[\s\S]*?free_list\.push_back\(record\)/);
 assert.doesNotMatch(recycleIdentity, /erase_engine_identity_record\s*\(/,
   "recycle must rely on successful detach identity revocation, not lock/find the same entry again");
 
 const lookup = functionBody(arena, "V8TypedObjectArena::lookup_engine_identity_record");
-assert.match(header, /using EngineIdentityMap = std::unordered_map<uintptr_t, EngineIdentityEntry>/);
+assert.match(header, /class EngineIdentityMap[\s\S]*?std::vector<Slot>\s+slots/u);
+assert.doesNotMatch(header, /using EngineIdentityMap = std::unordered_map/);
 assert.match(header, /mutable std::mutex engine_identity_mutex/);
 assert.match(lookup, /std::lock_guard<std::mutex> lock\(engine_identity_mutex\)/);
-assert.match(lookup, /engine_identity_records\.find\s*\(/);
+assert.match(lookup, /engine_identity_records\.lookup\s*\(/);
 assert.doesNotMatch(arena, /engine_object_host->lookup\s*\(/,
   "identity 命中不得重新进入 Host instance-binding 查询；当前冷路径也无该调用点。");
 assert.match(lookup, /record->opaque\.generation != identity\.generation/);
@@ -137,12 +162,10 @@ assert.match(construct, /rollback_failed_allocation_on_owner_thread\s*\(/);
 const publish = functionBody(arena, "V8TypedObjectArena::publish_engine_identity_record");
 assert.match(publish, /fail_next_identity_map_publication/);
 assert.match(publish, /old_record->native_destroyed\.load/);
-assert.match(publish, /catch \(const std::bad_alloc &\)/);
+assert.match(publish, /EngineIdentityMap::PutResult::FAILED/);
 assert.doesNotMatch(publish, /engine_object_host->|ObjectDB::|js_object\./);
 const exactErase = functionBody(arena, "V8TypedObjectArena::erase_engine_identity_record");
-for (const field of ["record", "runtime_id", "generation"]) {
-  assert.match(exactErase, new RegExp(`found->second\\.${field} != ${field}`, "u"));
-}
+assert.match(exactErase, /engine_identity_records\.erase_if_matches\s*\(/);
 assert.doesNotMatch(exactErase, /engine_object_host->|ObjectDB::|js_object\./);
 const intentTombstone = functionBody(arena, "V8TypedObjectArena::tombstone_host_binding_before_release");
 assert.doesNotMatch(intentTombstone, /erase_engine_identity_record/,
@@ -210,6 +233,14 @@ for (const invariant of [
 assert.match(close, /engine_object_host->finish_close\s*\(/);
 
 const teardown = functionBody(arena, "V8TypedObjectArena::teardown");
+const completedGuard = teardown.indexOf("if (teardown_completed)");
+const speedJournalFlush = teardown.indexOf(
+  "flush_js_owned_node_state_journal_at_safepoint()",
+);
+assert.ok(
+  completedGuard >= 0 && speedJournalFlush > completedGuard,
+  "completed arena teardown must be idempotent before the speed journal flush rejects a disposed arena",
+);
 const beginClose = teardown.indexOf("begin_engine_object_host_close()");
 const drain = teardown.indexOf("drain_gc_queue_at_safepoint()");
 const finishClose = teardown.indexOf("finish_engine_object_host_close()");

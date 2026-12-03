@@ -401,10 +401,64 @@ bool jsbradge_invoke_native_method_plan(
       uint32_t(arguments.size()), numeric_frame_entry, result.error);
 }
 
+#if JSBRADGE_NATIVE_CALL_SPEED
+bool jsbradge_invoke_prepared_native_method(
+    const JsBradgeBoundNativeMethodPlan &plan, JsBradgeTypedBindingRegistry *registry,
+    JsBradgeEngineObjectV1 engine_object, const void **native_arguments,
+    void *native_return, uint32_t argument_slot_count,
+    bool numeric_frame_entry, JsBradgeTypedError &error) {
+  const auto &signature = *plan.spec->signature;
+  registry->note_generated_method_dispatch();
+  registry->note_v8_method_plan_dispatch();
+#if JSBRADGE_ENABLE_TEST_PROBES
+  registry->note_native_slot_dispatch(signature.signature_id, numeric_frame_entry, argument_slot_count);
+  registry->note_v8_native_host_ptrcall();
+#else
+  (void)numeric_frame_entry;
+  (void)argument_slot_count;
+#endif
+  if (!jsbradge_call_engine_typed_raw_ptrcall(
+          plan.engine_method, engine_object,
+          signature.argument_count == 0 ? nullptr : native_arguments, native_return)) {
+    error = JsBradgeTypedError::JSB_TYPE_MISMATCH;
+    return false;
+  }
+  return true;
+}
+
+bool jsbradge_invoke_prepared_native_method_unfused(
+    const JsBradgeBoundNativeMethodPlan &plan, JsBradgeTypedBindingRegistry *registry,
+    JsBradgeEngineObjectV1 engine_object, const void **native_arguments,
+    void *native_return, uint32_t argument_slot_count,
+    bool numeric_frame_entry, JsBradgeTypedError &error) {
+  const auto &signature = *plan.spec->signature;
+  registry->note_generated_method_dispatch();
+  registry->note_v8_method_plan_dispatch();
+#if JSBRADGE_ENABLE_TEST_PROBES
+  registry->note_native_slot_dispatch(signature.signature_id, numeric_frame_entry, argument_slot_count);
+  registry->note_v8_native_host_ptrcall();
+#else
+  (void)numeric_frame_entry;
+  (void)argument_slot_count;
+#endif
+  if (!jsbradge_call_engine_typed_raw_ptrcall_unfused(
+          plan.engine_method, engine_object,
+          signature.argument_count == 0 ? nullptr : native_arguments, native_return)) {
+    error = JsBradgeTypedError::JSB_TYPE_MISMATCH;
+    return false;
+  }
+  return true;
+}
+#endif
 bool jsbradge_invoke_prepared_native_method(
     const JsBradgeBoundNativeMethodPlan &plan, const JsBradgeNativeValidatedCall &validated,
     const void **native_arguments, void *native_return, uint32_t argument_slot_count,
     bool numeric_frame_entry, JsBradgeTypedError &error) {
+#if JSBRADGE_NATIVE_CALL_SPEED
+  return jsbradge_invoke_prepared_native_method(
+      plan, validated.registry, jsbradge_validated_engine_object(validated.receiver),
+      native_arguments, native_return, argument_slot_count, numeric_frame_entry, error);
+#else
   const auto &signature = *plan.spec->signature;
   validated.registry->note_generated_method_dispatch();
   validated.registry->note_v8_method_plan_dispatch();
@@ -422,6 +476,7 @@ bool jsbradge_invoke_prepared_native_method(
     return false;
   }
   return true;
+#endif
 }
 
 namespace {

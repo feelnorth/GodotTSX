@@ -33,6 +33,10 @@ enum JsBradgeNativeVariantError : uint32_t {
 struct JsBradgeNativeVariantRecord {
   JsBradgeNativeVariantArena *arena = nullptr;
   JsBradgeTypedBindingRegistry *registry = nullptr;
+  // Owner-thread-only back pointer used by the V8 wrapper's shared lifetime
+  // marker.  It is not an identity index and is cleared before a record is
+  // recycled or a weak watcher is released.
+  void *lifetime_token = nullptr;
   uint32_t runtime_id = 0;
   uint32_t generation = 1;
   uint64_t release_id = 0;
@@ -60,7 +64,7 @@ public:
   JsBradgeNativeVariantArena &operator=(const JsBradgeNativeVariantArena &) = delete;
 
   JsBradgeNativeVariantError start_session();
-  JsBradgeNativeVariantRecord *allocate(const Variant &value);
+  JsBradgeNativeVariantRecord *allocate(Variant value);
   JsBradgeNativeVariantError dispose(JsBradgeNativeVariantRecord *record);
   JsBradgeNativeVariantError dispose_and_recycle(
       JsBradgeNativeVariantRecord *record,

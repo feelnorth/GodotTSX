@@ -23,24 +23,64 @@ Dictionary JsBradgeRuntimePayloadStore::register_object(
     return make_object_ref(existing_handle, object, type_hint);
   }
 
+  if (object_ref_kind.is_empty()) {
+    object_ref_kind = OBJECT_REF_KIND;
+  }
   Entry entry;
   entry.object_id = ObjectID(object->get_instance_id());
-  entry.kind = OBJECT_REF_KIND;
+  entry.is_object_ref = true;
   entry.type_hint = type_hint.is_empty() ? object->get_class() : type_hint;
   // Variant 负责 RefCounted 的暂存引用；非 RefCounted 只保存 ObjectID，
   // 由 Godot 自身 ObjectDB 判断对象是否仍存活。
   if (Object::cast_to<RefCounted>(object) != nullptr) {
-    entry.retained_value = object;
+    entry.retained_value = std::make_shared<Variant>(object);
   }
 
   const String handle = allocate_handle(preferred_handle);
-  entries.insert(handle, entry);
-  return make_object_ref(handle, object, entry.type_hint);
+  const String resolved_hint = entry.type_hint;
+  const uint64_t raw_id = static_cast<uint64_t>(entry.object_id);
+  entries.insert(handle, std::move(entry));
+  object_id_to_handle.insert(raw_id, handle);
+  return make_object_ref(handle, object, resolved_hint);
+}
+
+bool JsBradgeRuntimePayloadStore::register_object_fast(
+    const String &preferred_handle,
+    Object *object,
+    uint64_t known_object_id,
+    const String &type_hint,
+    bool known_non_ref_counted,
+    String &out_handle) {
+  if (object == nullptr) {
+    out_handle = String();
+    return false;
+  }
+  const uint64_t raw_id = known_object_id != 0 ? known_object_id : object->get_instance_id();
+  if (const String *mapped = object_id_to_handle.getptr(raw_id)) {
+    const Entry *existing = get_entry(*mapped);
+    if (existing != nullptr && existing->is_object_ref &&
+        static_cast<uint64_t>(existing->object_id) == raw_id &&
+        is_object_entry_valid(*existing)) {
+      out_handle = *mapped;
+      return true;
+    }
+  }
+  Entry entry;
+  entry.object_id = ObjectID(raw_id);
+  entry.is_object_ref = true;
+  entry.type_hint = type_hint.is_empty() ? object->get_class() : type_hint;
+  if (!known_non_ref_counted && Object::cast_to<RefCounted>(object) != nullptr) {
+    entry.retained_value = std::make_shared<Variant>(object);
+  }
+  out_handle = allocate_handle(preferred_handle);
+  entries.insert(out_handle, std::move(entry));
+  object_id_to_handle.insert(raw_id, out_handle);
+  return true;
 }
 
 Object *JsBradgeRuntimePayloadStore::resolve_object(const String &handle) const {
   const Entry *entry = get_entry(handle);
-  if (entry == nullptr || entry->kind != OBJECT_REF_KIND ||
+  if (entry == nullptr || !entry->is_object_ref ||
       !entry->object_id.is_valid()) {
     return nullptr;
   }
@@ -57,6 +97,11 @@ bool JsBradgeRuntimePayloadStore::release_handle(const String &handle) {
   if (entry == nullptr) {
     return false;
   }
+  const uint64_t raw_id = static_cast<uint64_t>(entry->object_id);
+  const String *mapped = object_id_to_handle.getptr(raw_id);
+  if (mapped != nullptr && *mapped == handle) {
+    object_id_to_handle.erase(raw_id);
+  }
 
   entries.erase(handle);
   return true;
@@ -67,11 +112,14 @@ String JsBradgeRuntimePayloadStore::find_object_handle(Object *object) const {
     return String();
   }
 
-  const ObjectID object_id = ObjectID(object->get_instance_id());
-  for (const KeyValue<String, Entry> &item : entries) {
-    const Entry &entry = item.value;
-    if (entry.kind == OBJECT_REF_KIND && entry.object_id == object_id && is_object_entry_valid(entry)) {
-      return item.key;
+  const uint64_t raw_id = object->get_instance_id();
+  const String *mapped = object_id_to_handle.getptr(raw_id);
+  if (mapped != nullptr) {
+    const Entry *entry = get_entry(*mapped);
+    if (entry != nullptr && entry->is_object_ref &&
+        static_cast<uint64_t>(entry->object_id) == raw_id &&
+        is_object_entry_valid(*entry)) {
+      return *mapped;
     }
   }
   return String();
@@ -96,7 +144,7 @@ Dictionary JsBradgeRuntimePayloadStore::get_store_stats() const {
 
   for (const KeyValue<String, Entry> &item : entries) {
     const Entry &entry = item.value;
-    if (entry.kind == OBJECT_REF_KIND) {
+    if (entry.is_object_ref) {
       object_count += 1;
       if (is_object_entry_valid(entry)) {
         valid_object_count += 1;
@@ -114,6 +162,7 @@ Dictionary JsBradgeRuntimePayloadStore::get_store_stats() const {
 
 void JsBradgeRuntimePayloadStore::clear() {
   entries.clear();
+  object_id_to_handle.clear();
 }
 
 String JsBradgeRuntimePayloadStore::allocate_handle(const String &preferred_handle) {
@@ -135,7 +184,7 @@ const JsBradgeRuntimePayloadStore::Entry *JsBradgeRuntimePayloadStore::get_entry
 }
 
 bool JsBradgeRuntimePayloadStore::is_object_entry_valid(const Entry &entry) const {
-  return entry.kind == OBJECT_REF_KIND &&
+  return entry.is_object_ref &&
          entry.object_id.is_valid() &&
          ObjectDB::get_instance(static_cast<uint64_t>(entry.object_id)) != nullptr;
 }

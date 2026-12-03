@@ -79,10 +79,20 @@ def configure_v8(env, arguments, platform_name, arch_name):
                 remove_compiler_flag(env, "/std:c++17")
                 env.Append(CXXFLAGS=["/std:c++20", "/Zc:__cplusplus", "/EHsc"])
             elif str(platform_name) == "android":
-                defines += ["PLATFORM_ANDROID_X64" if str(arch_name) in ("x86_64", "x64") else "PLATFORM_ANDROID_ARM64"]
+                if str(arch_name) in ("x86_64", "x64"):
+                    defines += ["PLATFORM_ANDROID_X64", "PLATFORM_ANDROID_x64"]
+                else:
+                    defines += ["PLATFORM_ANDROID_ARM64"]
                 env.Append(LIBS=["log"])
                 remove_compiler_flag(env, "-fno-exceptions")
-                env.Append(CXXFLAGS=["-std=c++20", "-fexceptions"])
+                remove_compiler_flag(env, "-std=gnu++17")
+                remove_compiler_flag(env, "-std=c++17")
+                env.Append(CXXFLAGS=["-std=c++20", "-fexceptions", "-ffunction-sections", "-fdata-sections"])
+                env.Append(CCFLAGS=["-ffunction-sections", "-fdata-sections"])
+                link_flags = ["-Wl,-z,max-page-size=16384", "-Wl,--gc-sections", "-Wl,--exclude-libs,ALL"]
+                if "debug" not in str(arguments.get("target", "")):
+                    link_flags.append("-Wl,-s")
+                env.Append(LINKFLAGS=link_flags)
         env.Append(CPPDEFINES=defines)
     return {
         "backend_root": backend_root,

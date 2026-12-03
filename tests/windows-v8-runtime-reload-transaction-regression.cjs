@@ -54,7 +54,7 @@ assert.match(runtimeHeader, /uint64_t\s+reload_failure_count\s*=\s*0\s*;/u);
 assert.match(runtimeHeader, /uint64_t\s+reload_rollback_count\s*=\s*0\s*;/u);
 assert.match(runtimeSource, /register_ts_instance_internal\s*\([\s\S]*?bool\s+publish_record/u);
 assert.match(runtimeSource, /restore_reload_records[\s\S]*Dictionary\s*&\s*out_staged_records/u);
-assert.match(runtimeSource, /committed_bundle_source_image\.duplicate\(true\)/u);
+assert.match(require("./v8-module-source-data-regression.cjs").verify().restored["core/jsbradge_runtime.cpp"], /committed_bundle_source_image\.duplicate\(true\)/u);
 assert.match(runtimeSource, /script_records\s*=\s*staged_records\.duplicate\(true\)/u);
 assert.match(runtimeSource, /finish_reload_transaction\s*\([\s\S]*?"recovery-required"/u);
 assert.match(runtimeSource, /runtime_reload_reentrant/u);

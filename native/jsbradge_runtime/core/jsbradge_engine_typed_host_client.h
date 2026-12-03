@@ -94,6 +94,17 @@ bool jsbradge_call_engine_typed_raw_ptrcall_unfused(
     void *return_value);
 
 bool jsbradge_engine_typed_host_supports_fused_post_call();
+bool jsbradge_engine_typed_host_supports_fixed_vararg_string_name();
+JsBradgeEngineMethodHandleV1 jsbradge_resolve_engine_typed_vararg_method(
+    const char *class_name,
+    const char *method_name,
+    uint32_t method_hash,
+    JsBradgeEngineTypedVarargSignatureV1 signature);
+bool jsbradge_call_engine_typed_fixed_vararg_string_name(
+    JsBradgeEngineMethodHandleV1 method,
+    void *object,
+    const void *argument,
+    int64_t *int_return);
 void jsbradge_push_engine_typed_post_call_context(
     JsBradgeEngineTypedPostCallContextV1 *context);
 void jsbradge_pop_engine_typed_post_call_context(

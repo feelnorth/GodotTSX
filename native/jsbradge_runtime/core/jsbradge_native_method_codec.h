@@ -197,11 +197,19 @@ template <> struct JsBradgeNativeCodecType<JSBRADGE_ENGINE_TYPED_VALUE_PACKED_CO
   static constexpr bool input = false;
 };
 
+#if JSBRADGE_NATIVE_CALL_SPEED
+template <uint32_t Kind, typename ValidatedObjects>
+#else
 template <uint32_t Kind>
+#endif
 void *jsbradge_prepare_native_argument(
     uint32_t class_id,
     int argument_index,
+#if JSBRADGE_NATIVE_CALL_SPEED
+    const ValidatedObjects &validated,
+#else
     const JsBradgeNativeValidatedCall &validated,
+#endif
     JsBradgeNativeValue &value) {
   using Codec = JsBradgeNativeCodecType<Kind>;
   using T = typename Codec::Type;
@@ -226,9 +234,13 @@ void *jsbradge_prepare_native_argument(
       value.set_native<RID>(Kind, RID(*value.get_if<Variant>()));
     }
   } else if constexpr (Kind == JSBRADGE_ENGINE_TYPED_VALUE_CALLABLE) {
-    if (value.kind != JsBradgeTypedValueKind::VARIANT || value.get_if<Variant>() == nullptr ||
-        value.get_if<Variant>()->get_type() != Variant::CALLABLE) return nullptr;
-    value.set_native<Callable>(Kind, Callable(*value.get_if<Variant>()));
+    if (value.kind != JsBradgeTypedValueKind::VARIANT) return nullptr;
+    if (const Variant *variant = value.get_if<Variant>()) {
+      if (variant->get_type() != Variant::CALLABLE) return nullptr;
+      value.set_native<Callable>(Kind, Callable(*variant));
+    } else if (value.get_if<Callable>() == nullptr) {
+      return nullptr;
+    }
   } else if constexpr (Kind == JSBRADGE_ENGINE_TYPED_VALUE_OBJECT) {
     if (value.kind != JsBradgeTypedValueKind::OBJECT || validated.registry == nullptr ||
         argument_index < 0 || size_t(argument_index) >= validated.arguments.size()) return nullptr;

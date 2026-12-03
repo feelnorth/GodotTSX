@@ -14,6 +14,8 @@ const {
   validateBenchmarkProvenanceArtifact,
   validateGodotJsCoreComparison,
   writeGodotJsCoreComparison,
+  serializeBenchmarkFailure,
+  retainBenchmarkReportFailure,
 } = require("./report-writer.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
@@ -175,15 +177,30 @@ function runWindowsBenchmark(options = {}) {
     }
   }
 
-  const written = writeComparison({
-    godotjsSamplePaths: results.godotjs.map(item => item.outputPath),
-    jsbradgeSamplePaths: results.jsbradge.map(item => item.outputPath),
-    processLineage: createProcessLineageEnvelope(processLineage, plan.runRoot),
-    output: plan.reportPath,
-  });
-  validateComparison(written.report);
-  if (written.report.coreEvidenceValid !== true) {
-    throw new Error(`Windows V8 benchmark core evidence invalid: ${(written.report.blockers || []).join(", ")}`);
+  let written;
+  try {
+    written = writeComparison({
+      godotjsSamplePaths: results.godotjs.map(item => item.outputPath),
+      jsbradgeSamplePaths: results.jsbradge.map(item => item.outputPath),
+      processLineage: createProcessLineageEnvelope(processLineage, plan.runRoot),
+      output: plan.reportPath,
+    });
+    validateComparison(written.report);
+    if (written.report.coreEvidenceValid !== true) {
+      throw new Error(`Windows V8 benchmark core evidence invalid: ${(written.report.blockers || []).join(", ")}`);
+    }
+  } catch (error) {
+    // All runners have already finished. This records failure only, without
+    // replaying a process, rebuilding samples or relaxing any report check.
+    let diagnostic;
+    try {
+      diagnostic = (options.retainBenchmarkReportFailure || retainBenchmarkReportFailure)(error, plan.runRoot);
+    } catch (retentionError) {
+      diagnostic = { status: "failed", diagnosticOnly: true, formalAcceptanceRestored: false, error: serializeBenchmarkFailure(retentionError) };
+    }
+    // A frozen/non-Error rejection still has to remain the primary failure.
+    try { if (error && typeof error === "object") error.reportFailureDiagnostics = diagnostic; } catch (_attachmentError) { /* retain the original rejection */ }
+    throw error;
   }
 
   console.log(`Windows V8 基础样本报告：${path.relative(root, written.outputPath)}`);
@@ -290,6 +307,7 @@ function writeFailureManifest(plan, processPlan, failure) {
       engine: processPlan.engine,
       stage: failure.stage,
       error: failure.error && failure.error.message ? failure.error.message : String(failure.error),
+      errorDetails: serializeBenchmarkFailure(failure.error),
       time: new Date().toISOString(),
       expectedArtifacts,
       partialArtifacts: collectPartialArtifactEvidence(expectedArtifacts, plan.runRoot),

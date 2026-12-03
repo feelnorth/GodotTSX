@@ -26,10 +26,12 @@ assert.match(cpp, /jsb_typed_set_Node3D_position/);
 assert.match(cpp, /jsb_typed_get_Node3D_position/);
 assert.match(cpp, /jsb_typed_signal_connect/);
 assert.match(cpp, /store\.connect_signal\(/, "typed signal connect must call the runtime signal connector, not only validate has_signal.");
-assert.doesNotMatch(
+assert.match(cpp, /const Error connect_error = target->connect\(signal_name, callable\);/);
+assert.match(cpp, /connect_error == ERR_INVALID_PARAMETER &&[\s\S]*?target->is_connected\(signal_name, callable\)/);
+assert.match(
   cpp,
-  /if \(!target->has_signal\([\s\S]*?return JsBradgeTypedCallResult\(\);/,
-  "typed signal connect must not stop at has_signal validation.",
+  /if \(operation != JsBradgeTypedSignalOperation::CONNECT &&\s*!target->has_signal\(signal_name\)\) \{[\s\S]*?return make_typed_error\(JsBradgeTypedError::JSB_METHOD_NOT_BOUND\);\s*\}\s*Variant callback_variant;/,
+  "typed signal non-connect operations must retain the signal existence check while CONNECT delegates validation to Object::connect.",
 );
 assert.match(v8, /SetNativeDataProperty/);
 assert.match(v8, /v8_direct_typed_property_get/);

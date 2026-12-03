@@ -285,3 +285,255 @@ release 的诊断按**每次 barrier**产生一个 `BatchResult` 和可选 trace
 **实测：** method_call=9.918611、signal_callback=1.050777、frame_mixed=3.491281；method 与 frame 未达原阈值，frame 还超绝对预算，全部 canonical 商业闭合标志为 false。完整样本、SHA、十项 blockers 与调用图入口见 `windows-v8-runtime-status.md` 第十五节，不复制或混合旧样本。
 
 **由实测推导：** 保守安全修复不是最终性能方案，必须先对普通 callback 的分发/调用帧/Node 状态刷新逐项重判，不进入 Layer 2/共享内核或 Layer 3 实现。**未验证假设：** 恢复安全检查、普通 callback 序幕、元数据处理和 Node 状态查询各占多少时间，及哪项减法可以在完整安全语义下回收成本。不得以两个整体验证 run 的差值宣称完成单因素归因，也不得为达到旧数字恢复不安全 Fast API。后续任何新正式测量仍需再次单次授权。
+
+## 12. 2026-10-10 Typed Host 返回载体减法：实现前设计与成本模型
+
+本节不修改目标架构、不引入缓存/新 ABI。正式结果仍由 Windows 状态 93.36 维护，
+当前 df00e562 的性能预算未整体通过。本节只确定已读源码和 COFF 支持的完整步骤减法，
+不把比值差分配成组件耗时，不启动正式测试。
+
+### 12.1 已核实的差异
+
+**实测（源码/COFF）：** 当前 native-property 全族有 56 个 TypedArray getter、56 个
+setter。getter 的 Host 返回区使用 godot-cpp `TypedArray<T>`；它先默认构造 Array，
+再 `set_typed`，随后 Host 用引擎返回 Array 赋值替换该空值。setter 则先在 Runtime
+把输入 Array 转 TypedArray，再由引擎 `PtrToArg<TypedArray<T>>::convert` 构造一次。
+GraphEdit 的 getter/setter 当前 speed COFF 均保留 `Array::set_typed` 调用；setter
+还保留 `is_same_typed`/`assign`，不是编译器已删掉的声明。该事实不证明纳秒占比。
+
+**实测（权威源码）：** Godot 4.6.2 `core/variant/method_ptrcall.h` 为 TypedArray
+规定 `EncodeT=Array`，输出 `*(Array *)p_ptr=p_val`；TypedDictionary 同理编码为
+Dictionary。JsBradge 现有 native method kernel 已用 Array/Dictionary 承载 typed
+container 返回，并保留 typed descriptor。GodotJS 此非索引 property 走普通
+MethodBind::call，再将返回 Variant 包装为 primitive wrapper；不能拿 `_get2/_set2`
+索引 property 路径作 GraphEdit 对照。
+
+源码/COFF 审计见 Windows 状态 93.37，完整清点与源 SHA 已保存。新旧方法/属性
+都仍需要合法、已构造的输出对象；不能把默认 Array 构造一起删掉，更不能传未构造
+或整块零内存当作 Array。输入转换的错误、COW、Script/Ref 语义尚需独立核对。
+
+### 12.2 本轮确定的实现范围
+
+在生成器增加唯一的“Host 返回物理载体”规则：descriptor.kind 为 typed_array 时
+返回区用 Array，typed_dictionary 时用 Dictionary，其余返回区保持原类型。将此规则
+用于 Host raw 分支的普通返回、属性返回和 ignored return；不修改公开 TS 类型、
+原 MethodBind hash、逻辑 descriptor/type constraint、类约束、native slot 或 fallback。
+遵从既有 EncodeT 契约，并与当前 native method kernel 的载体选择一致，不按 API
+名字或 benchmark 名字选择优化。
+
+**删除的完整步骤：** Host 输出区的 Runtime TypedArray/TypedDictionary 元素类型
+初始化及其临时 StringName/Variant 参数生命周期。Array/Dictionary 本体的合法
+构造、Host ptrcall、引擎业务返回、编码赋值、Variant 包装、V8 wrapper/arena/weak
+生命周期、显式 dispose 与输出对象析构全部保留。
+
+setter 输入转换本轮不改；仅知它重复，不足以宣称移除后所有失败/转换行为相同。
+Object constructor/Host attach/free、Node journal/pin、GC/identity 协议也不改。
+
+### 12.3 线程、ABA、GC 与错误安全边界
+
+- 返回区仍是当前 owner thread 的栈内合法 C++ Array/Dictionary；Host 在同次 ptrcall
+  内编码，返回值按原路径拥有/释放数据引用，不新增跨线程共享状态或静态 native 值。
+- descriptor 仍保持 typed element/key/value constraint，Host 冷准入仍核对原 MethodBind
+  签名。输出的 typed metadata 来自引擎业务返回 Array，不靠 Runtime 临时空值补写。
+- 对象 token、epoch/generation、invocation lease、native invalidation 和回收 gate 均不动。
+  Container wrapper 的 record/release-id/weak token 生命周期也不动，没有新增 ABA 缓存。
+- Host 失败分支继续析构合法输出区；fallback 仍调用原 godot-cpp 业务接口。不能依据
+  sizeof 相等推断安全，证明来源是实际 PtrToArg 的 EncodeT/encode 合同。
+- 必须验证空/非空、整数、String/NodePath、嵌套 container、Object/Ref 元素、修改后的
+  typed metadata、无 Host/direct 条件编译以及退出/GC/reload。有限测试不外推全并发。
+
+### 12.4 五维成本与 Amdahl 上限
+
+| 维度 | 有证据的删除/保留 | 当前结论 |
+| --- | --- | --- |
+| 性能 | 全 typed-return Host 族少一次 Runtime 空容器类型设置；其余包装/Host/GC 保留 | 由源码/COFF 推导的步骤删除；净 ns 与整体验收收益未验证 |
+| 包体 | 一个共享生成规则，无新字段、表、静态值或逐 API 缓存；可能减少类型初始化调用代码 | 字节变化须重建后测，不声称具体 KB 或移动包体 |
+| 平台 | 只生成/构建 Windows 活动 native 输出；Host 外 fallback 类型不变 | Windows V8 需实际验证；Android/微信/抖音冻结，不同步、不构建、不验收，不据此宣称四端通过 |
+| 正确性 | 正式 EncodeT 载体、原 typed descriptor、生命周期与失败回滚保留 | 输出语义需按上述矩阵验证；setter 错误语义未闭合，因此不改输入 |
+| 维护 | 物理载体集中于生成器规则，避免方法/属性各自选择逻辑类型 | 由源码推导：与现有 native method kernel 一致，版本升级须复核 EncodeT 及生成负向门禁 |
+
+**未验证的收益边界：** 若该输出类型初始化占完整负载比例 f，且本步完全消除该部分，
+理论上限为 `1/(1-f)`；当前没有隔离计时证明 f，不能从 1.174483378 倒推它，也不
+承诺仅此即可追平。每次固定 data_pipeline.run 的 600 round ×128 个 typed property
+往返包含 76,800 个 getter；此项是合同与源码次数推导，不是 probe 实测或耗时估计。
+
+如果参照实现也采用同样的载体，JsBradge 的残值仍是可审计的 TS/API 生成、可靠构建与
+provenance、热重载/生命周期诊断及可选批量能力的商业交付；这一减法不是永久性能壁垒，
+不复活“通用稳定领先 20%”。完整目标仍包括对象生命周期和场景周转，不缩小为此项通过。
+
+### 12.5 验证与工作树保护
+
+已用未修改生成器在独立临时 native 输出目录生成基线，29 个输出与当前活动生成物
+逐字节一致；不触碰 TS/小游戏输出。实施前保留该基线和当前 df00e562/af93349e 身份，
+只改共享生成规则并比较新旧生成差异；setter、descriptor、公开 ID 与 fallback 必须保留。
+增加原规则回归/负向控制，重建当前 Windows speed release/probes，核对实际 COFF 删除
+及正确性矩阵，记录新 source/input/DLL 身份和包体。新 DLL 不继承 df00e562 的正式结果。
+不得重跑已消耗的 93.36 正式授权；后续正式测试仍需新的单次明确授权。
+
+## 13. 2026-10-10 Typed 属性输入载体减法：实现前设计与成本模型
+
+本节不改变目标架构。当前性能事实见 Windows 状态 93.44：7c7f403e 的
+data_pipeline=1.153537348，整体未通过；该次正式授权已经消耗。本节不能解释该比值
+中的纳秒分配，也不能提前承诺本修改可使管线或对象生命周期追平。
+
+### 13.1 确定的重复步骤与参照路线
+
+**实测（源码、现有构建缓存 COFF）：** 56 个 native Variant typed-array 属性 setter，
+覆盖 27 种 C++ 元素类型，均先把合法 Array 转成 godot-cpp TypedArray；COFF 仍引用
+`set_typed`、`is_same_typed`、`assign`。部分 Ref fallback 另有转换，不能把整个函数
+重定位数当成 Host 热分支执行次数。清点与函数原文/机器码保存于
+`artifacts/windows-v8-typed-input-audit/20261010/attempt=2/report.json`，SHA-256
+`d8643f041cf97ee56bb0388373a3121e96540b80d335a2fd4b75d3c2e0e3ec4c`。
+来源源码与 7c7f403e 的 provenance 一致；检查的是 COFF，不是 DLL 地址归因。
+首次审计把每函数转换引用数错误地假设为 1，遇到 LightmapGIData 的 Ref fallback 后
+停止；修正为区分全函数引用和路径，保留失败产物，没有运行 Runtime 或采集时间。
+
+**实测（调用图）：** Host `call_raw_ptrcall` 直接调用 MethodBind::ptrcall；Godot
+`PtrToArg<TypedArray<T>>::convert` 将输入指针解释为 Array，再构造引擎 TypedArray。
+godot-cpp 的 TypedArray 构造经既有 GDExtension builtin 接口调用同一个引擎 Array 的
+类型设置、比较及 assign；两层不是两个业务 setter。GodotJS 非索引属性通过普通
+MethodBind::call 把 Variant 交给引擎转换，不先在 GodotJS 中构造另一份 TypedArray。
+JsBradge 现有 native method codec 的 typed-array 输出物理类型已经是 Array；
+该类型的 `input=false`，不能把它冒充 typed 输入已在同一 kernel 中覆盖。
+这项差异来自生成器混用了逻辑参数类型与 Host 的物理载体，不是独立 Host ABI 必须付的成本。
+
+### 13.2 实施范围与完整减法
+
+仅在 native Variant property 的 typed-container setter 且有闭合 Host accessor 时，
+保留 Variant 的 ARRAY/DICTIONARY 类型检查，用合法 Array/Dictionary 保存输入，
+把该物理载体交给原 descriptor、原 hash、原 Host ptrcall。元素转换由引擎唯一执行。
+无 Host/direct-GDExtension fallback 仍在调用 godot-cpp setter 前构造原逻辑 typed
+容器；非 typed 属性、公开 TS 类型、普通方法内核、ID、ABI 和生成覆盖范围不变。
+当前实际 typed-dictionary 属性数为 0；纯规则可以支持该类型，不宣称已有运行验证。
+
+**由源码推导：** 删除 Host 成功路径中的一整次 Runtime TypedArray 默认 Array 构造、
+类型设置/临时 StringName 和 Variant、类型比较/assign、临时 typed 容器析构；保留
+合法输入 Array 的引用获取与析构、引擎元素转换、业务 setter、错误、返回、wrapper 和 GC。
+不是删元素检查，也不是把 Array 指针当已验证的 TypedArray。不会改 Engine/Host 实现。
+
+### 13.3 语义与线程/ABA/回收证明边界
+
+设 C 为 Godot 的 typed 转换。旧路径是 `C(C(x))`，目标路径为 `C(x)`。源码显示
+第二次针对同类型结果只共享引用，首次成功/失败产生的内容不会被第二次修复。
+失败时 Godot assign 保留默认空 typed 容器；两条路线仍调用同一业务 setter，不能
+擅自改为 JS throw 或拒绝业务调用。输入是合法 native Variant wrapper，转换不执行
+JS ToPrimitive；Array::assign 的 primitive 严格转换和 Object class/Script 约束必须保留。
+
+以上是源码推导，不是所有 API 行为已实测。实施前用当前 DLL 做非计时 property/method
+对照（普通方法不是单层转换的严格 oracle，只用于确认同一业务 setter 的可观察结果），
+覆盖空/非空、exact typed、错误元素、错误 typed metadata、只读、源不变、
+String→NodePath、数值转换、嵌套 PackedArray、null/子类/错误 Ref，并保存详细结果。
+改后重复同一夹具核对结果及错误，不能只看退出码；原返回/GC/reload 验证继续执行。
+Host descriptor 失配/缺失必须 fail-closed，fallback 必须保留逻辑转换。
+
+输入只在 owner-thread 同次调用借用，Array 本身拥有原生数据引用。转换期间没有新增
+全局指针、缓存或异步保留；原 session/generation、receiver 校验、native invalidation、
+容器 record/release-id、weak callback、Ref 所有权和回收 safepoint 均不动。
+因此不新增 ABA 窗口或回收协议。不能从这些不变量外推 Script 转换或所有回调已测试。
+
+### 13.4 五维成本、四平台与 Amdahl
+
+| 维度 | 结论与限制 |
+| --- | --- |
+| 性能 | 确定可删除一层 Runtime 转换；引擎业务、wrapper/dispose 等仍在。净耗时与是否过预算未验证。 |
+| 包体 | 一个集中生成规则；不新增表、缓存、API、静态数据或全量第二份 thunk。链接后记录字节增量，不预报 KB。 |
+| 正确性 | 引擎仍是元素类型转换权威；先做上述负向对照。无法证明的类型/失败分支不扩大实施。 |
+| 维护 | 与现有方法 codec 的物理载体统一；升级 Godot 时复核 PtrToArg、TypedArray 构造与 assign，保留全族/负向生成门禁。 |
+| Windows V8 | 唯一活动实现/构建/非计时验证平台；不计时对照不是正式性能证据。 |
+| Android V8 | 原理依赖同一 Host/PtrToArg 合同；实际成立性未验证，冻结，不同步或构建。 |
+| 微信 | WASM backend 非此 Windows Host 路线；仅保存逻辑/物理类型分离原则，冻结，不同步或验收。 |
+| 抖音 | 同上，且既有 GDExtension 路线约束仍未解决；不声称这一修改覆盖它。 |
+
+管线每 run 的 600×128=76,800 次 setter 是源码次数推导，不是 probe 命中数。
+若该重复 Runtime 转换占完整负载比例 f，本步全部删除时上限为 `1/(1-f)`；f 未测，
+不能从 1.153537348 反推，也不能把 getter/setter 次数当耗时占比。它不解释
+object_create_free 或整个 scene_churn 差距，不能代替剩余路径审查。
+参照实现补齐同等载体后，此项无永久性能壁垒；产品价值仍在 TS/API 生成与兼容性、
+构建/ABI/provenance、热重载与生命周期诊断，以及可选批量能力的可靠交付。
+
+## 14. 2026-10-10 Fused post-call 临时载体按资格构造：实现前设计与成本模型
+
+本节承接 Windows 状态 93.45，不改变架构或生命周期协议，不启动正式计时。
+93.44 正式结果只属于 7c7f403e；本节不是把 scene_churn 的 1.423710715 分配为组件成本。
+
+### 14.1 先排除错误调用图，再确认真实冗余
+
+**实测（十个正式进程实际消费源码及 SHA）：** scene_churn 双方都在计时外创建并
+复用 Callable，计时内调用普通 Object.connect。JsBradge 的该入口不调用 typed-signal
+的 remember_signal_connection；has_signal_connections 的唯一 true 写入位于这个
+typed cache 插入函数。未通过其他 typed 接口注册的节点，其 free 前 typed 断连事务
+直接返回。因此不能把 typed QUERY→DISCONNECT→QUERY 或由此物化 C++ wrapper
+说成本轮 scene_churn 的直接路径。旧 2026-09-17 原始 JS function 与预建 Callable 的
+不对称也已不适用于本轮。进程整体的其他场景/GC 间接影响不在此源码排除范围内。
+
+**实测（与正式 DLL 相同的 bindings/arena 来源及原构建 COFF）：** 五个公共调用点
+先无条件构造 V8FusedPostCallContext，再执行 prepare。prepare 在 Object token 数为
+零、缺 Host 能力/接口/会话、或 js_turn_journal_active=true 时直接拒绝。生成的
+required-Object 入口用于 Node.addChild/removeChild；普通固定签名入口用于 getParent
+与 generic connect 等。后者不是所有签名都经过同样的 Object 参数转换。
+
+COFF 的 try_v8_direct_required_object_method 在 0x539 调用 context 构造，0x553 才调用
+prepare；构造为 422 bytes，包含 memset 0x480（1,152 bytes）和 0x200（512 bytes），
+并逐项初始化 16 个 token 及状态字段。不是只按结构声明推成本，也不是栈预留已消失。
+源码/十进程审计 SHA `6596074f4151a94cd6bc73edd0626ca1d2625a3d32d04aabbce39ca67b3f0e89`，
+构造 COFF 摘录 SHA `2a8766f8b7804b7091a991d2f2a220b7286ad86aa79e6424381805e74edce263`，
+均保存在 artifacts/windows-v8-fused-context-audit/20261010。未计时、未改原正式证据。
+
+GodotJS 普通 Object 方法直接作 receiver/Variant 转换后调用 MethodBind；没有 JsBradge
+这个跨独立 Host 边界的 fused 载体。JsBradge 保留 fused 是非 journal 边界下合并
+权威状态查询的既有能力；当前错误是临时数据先构造、资格后判断，不是该能力本身必然
+每次付出数组初始化成本。不能因此把 GodotJS 描述为没有校验、map、GC 或销毁回调。
+
+### 14.2 公共减法与不改内容
+
+ScopedV8FusedPostCallContext 持有栈内 std::optional<V8FusedPostCallContext>。
+原 prepare 接受此未构造的存储；原所有拒绝条件通过后才 emplace，并继续使用原
+token/generation/ownership/active/native-destroyed 检查、去重、Host state/target 填充。
+五个调用点只建立同一个 scope，不按 Node、方法 ID、场景或 benchmark 名称选择。
+无有效 target 不 push；已有有效 target 才同步 push、consume、context 观察、pop。
+
+**删除的完整步骤：** 无资格调用中的整份 fused 临时对象构造、16 token 默认初始化、
+两份数组清零及相关字段写入。保留可选存储及控制字段、栈空间、原资格检查、真正
+有资格时的合法构造与全初始化；不宣称移除栈预留或所有方法临时数据。
+不改 Engine/Host、原生 ptrcall、普通 API/错误、identity、自动回收、Node journal、
+turn pin、Ref 保活、调用后 generation 校验或 typed-signal PREDELETE 回滚。
+
+### 14.3 线程、ABA、回收与重入
+
+optional 属于本次 owner-thread 栈帧；仅改变数据的 C++ 生命周期起点，不增加全局
+字段、缓存或异步指针。拒绝路径从来不 push 或读取 fused payload，因此不构造不
+改变其可观察状态；context() 必须在 push 成功且 fused_completed 后才返回有效指针。
+有资格路径 emplace 后成员默认值仍完整保留，不用未初始化数据或 raw zero 冒充对象。
+
+Host 不保留本次栈指针；原 TLS previous/consumed/pop 嵌套合同及 RAII 异常退出不变。
+重入时内层 scope 可为空，不能错误 pop 外层；有效内层必须恢复外层。token/epoch/
+generation、native invalidation、lease/pin 和所有 recycle gate 都保持原路径。预期无需
+新增 ABA/GC 协议；有限控制流夹具不代替并发/长期会话证明。
+
+### 14.4 五维成本、四平台、Amdahl 与参照补齐
+
+| 维度 | 结论与限制 |
+| --- | --- |
+| 性能 | 无资格公共调用确定少一次完整 payload 构造；净耗时、V8/布局效应及完整负载收益未验证。 |
+| 包体 | 一个共享栈内 optional/scope，五个调用点复用；不新增全量静态 thunk 或数据表。链接后记录 bytes。 |
+| 正确性 | 原 eligibility/target 生成与同步 Host/TLS 合同不变；须证明空 scope、无 target、嵌套、异常与真实 Runtime 生命周期。 |
+| 维护 | 资格判定和构造集中在同一函数；旧融合能力保留，不建立第二生命周期路线。源码负向门和 COFF 检查防止提前构造复发。 |
+| Windows V8 | 唯一活动实现，需重建 release/probes 并作非计时正确性；不能继承 a57/7c 成绩。 |
+| Android V8 | 仅在同一 Runtime Host/fused 合同下原理可复用；冻结，实际编译/运行/包体未验证。 |
+| 微信 | 当前 WASM backend 不使用这段 V8/Host C++ 路径，不能报此项收益；冻结。 |
+| 抖音 | 同上，原平台限制保留；冻结，不同步或验收。 |
+
+若被删除的无效构造占负载比例 f，完全删除后的 Amdahl 上限是 1/(1-f)；f 未测。
+源码可给出 add/remove 调用次数，不能将清零字节或次数换算为纳秒/差距占比。
+竞争实现补齐后，该公共减法没有永久壁垒；价值仍为兼容 TS/API、构建/诊断/provenance、
+热重载/安全生命周期和可选批量能力的整体交付，不复活通用稳定领先 20% 的承诺。
+
+### 14.5 验证计划
+
+实施前已保留 a57/dfb DLL、来源、bindings 全 COFF、五个入口与构造字节，以及
+正式十进程的相关源码。实施后检查五处迁移完整、资格检查在 emplace 之前、有资格
+target/TLS 路径保留；编译实际生产 prepare/scope 控制流夹具，包含受控 arena/Host
+替身下的 0/1/16 个 target、无 target、去重、失效、journal、嵌套和异常。
+再构建当前 Windows speed release/probes、核对原 COFF 调用顺序，执行真实 DLL 的
+调用安全/session/绑定/journal/arena 相关非计时验证。所有限制、失败与新身份回填唯一
+Windows 状态；不改正式场景/阈值，不补样，下一正式 run 仍需新的单次明确授权。

@@ -21,20 +21,22 @@ assert.deepEqual(createWindowsV8BuildDescriptor(), {
   arch: "x86_64",
   target: "template_release",
   runtimeVariant: "v8",
-  lifetimeBackend: "engine-object-host-v1",
+  lifetimeBackend: "public-gdextension-v1",
   testProbes: false,
   bindingProfile: "compact",
   directEngineCalls: false,
+  valueFast: false,
 });
 assert.deepEqual(createWindowsV8BuildDescriptor({ testProbes: true }), {
   platform: "windows",
   arch: "x86_64",
   target: "template_release",
   runtimeVariant: "v8",
-  lifetimeBackend: "engine-object-host-v1",
+  lifetimeBackend: "public-gdextension-v1",
   testProbes: true,
   bindingProfile: "compact",
   directEngineCalls: false,
+  valueFast: false,
 });
 assert.throws(() => createWindowsV8BuildDescriptor({ directEngineCalls: true }),
   /requires bindingProfile=speed/);

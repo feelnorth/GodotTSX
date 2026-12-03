@@ -129,14 +129,14 @@ surface_material_override/3 = SubResource("StandardMaterial3D_bench_bottom")
 surface_material_override/0 = SubResource("StandardMaterial3D_white")
 
 [node name="Camera3D" type="Camera3D" parent="."]
-transform = Transform3D(0.664435, 0.52978, -0.527124, 0, 0.705327, 0.708882, -0.747346, 0.471006, -0.468644, -1.26, 10.76, -7.29)
+transform = Transform3D(0.664435, 0.52978, -0.527124, 0, 0.705327, 0.708882, 0.747346, -0.471006, 0.468644, -1.26, 10.76, 7.29)
 current = true
 fov = 60.0
 near = 0.3
 far = 1000.0
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.866025, 0, 0.5, -0.383022, 0.642788, 0.663414, 0.321394, 0.766044, -0.55667, 0, 3, 0)
+transform = Transform3D(0.866025, -0.383022, 0.321394, 0, 0.642788, 0.766044, -0.5, -0.663414, 0.55667, 0, 3, 0)
 light_color = Color(1, 0.956863, 0.839216, 1)
 light_energy = 1.0
 shadow_enabled = true
@@ -145,6 +145,7 @@ shadow_normal_bias = 0.4
 shadow_opacity = 0.83
 shadow_blur = 0.25
 light_angular_distance = 0.8
+directional_shadow_mode = 0
 directional_shadow_max_distance = 65.0
 
 [node name="UnityParityWorldEnvironment" type="WorldEnvironment" parent="."]

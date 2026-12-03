@@ -14,10 +14,12 @@ const {
 
 const root = path.resolve(__dirname, "..", "..");
 const profileArguments = process.argv.slice(2);
-assert.ok(profileArguments.length <= 2 && profileArguments.every(value => /^--binding-profile=(?:compact|speed)$/.test(value) || value === "--direct-engine-calls"),
-  "Windows stage validator only accepts --binding-profile=compact|speed and --direct-engine-calls.");
+assert.ok(profileArguments.length <= 3 && new Set(profileArguments.map(value => value.split("=")[0])).size === profileArguments.length &&
+  profileArguments.every(value => /^--binding-profile=(?:compact|speed)$/.test(value) || value === "--direct-engine-calls" || value === "--runtime-only"),
+  "Windows stage validator only accepts --binding-profile=compact|speed, --direct-engine-calls and --runtime-only.");
 const bindingProfile = profileArguments.find(value => value.startsWith("--binding-profile="))?.slice("--binding-profile=".length) || "compact";
 const directEngineCalls = profileArguments.includes("--direct-engine-calls");
+const runtimeOnly = profileArguments.includes("--runtime-only");
 assert.ok(!directEngineCalls || bindingProfile === "speed",
   "--direct-engine-calls requires --binding-profile=speed.");
 const buildInputPaths = windowsV8RuntimeBuildInputPaths(root);
@@ -62,7 +64,9 @@ for (const item of evidence) {
   console.log(`${item.label}:sha256=${item.sha256}:input=${item.inputFingerprint}`);
 }
 
-const hostEvidence = [
+// Public deployment does not depend on these two private, non-comparator hosts.
+// The canonical runner separately checks the actual common GodotJS host.
+const hostEvidence = (runtimeOnly ? [] : [
   {
     label: "windows-editor",
     provenancePath: path.join(
@@ -77,7 +81,7 @@ const hostEvidence = [
       ".generated-checks/engine-typed-host-build/windows-template-release.provenance.json",
     ),
   },
-].map((host) => {
+]).map((host) => {
   const provenance = readJson(host.provenancePath, `${host.label} provenance`);
   assert.equal(provenance.platform, "windows");
   assert.equal(provenance.arch, "x86_64");

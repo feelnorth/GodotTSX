@@ -241,7 +241,7 @@ function buildDispatchCandidateIndex(records, apiClasses, isolateByReceiverClass
   const result = new Map();
   for (const receiver of apiClasses.keys()) {
     for (const record of records) {
-      if (record.className === "ResourceLoader" || !isAncestor(record.className, receiver, apiClasses)) continue;
+      if (!isAncestor(record.className, receiver, apiClasses)) continue;
       const key = dispatchKey(receiver, record.publicName, isolateByReceiverClass);
       if (!result.has(key)) result.set(key, new Set());
       result.get(key).add(candidateIdentity(record));

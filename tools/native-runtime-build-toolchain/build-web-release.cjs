@@ -3,14 +3,22 @@
 
 const childProcess = require("node:child_process");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { writeNativeRuntimeArtifactProvenance } = require("./native-runtime-artifact-freshness.cjs");
+const { generateWebCompactBindingsData } = require("./generate-web-compact-bindings.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const runtimeDir = path.join(root, "native", "jsbradge_runtime");
+const webSconstructRelativePath = path.join("web", "web_sconstruct.py");
 const python = resolvePython();
 const emsdkRoot = path.join(root, ".tools", "emsdk");
 const artifactPath = path.join(root, "godot-js-bridge-demo", "addons", "jsbradge_runtime", "bin", "web", "release", "jsbradge_runtime.wasm");
+const jobs = Math.max(1, Math.min(os.cpus().length, 16));
+generateWebCompactBindingsData({ root });
+if (fs.existsSync(artifactPath)) {
+  fs.unlinkSync(artifactPath);
+}
 
 const result = process.platform === "win32"
   ? runWindowsBuild()
@@ -42,6 +50,9 @@ function runWindowsBuild() {
     "SCons",
     "-C",
     runtimeDir,
+    "-f",
+    webSconstructRelativePath,
+    `-j${jobs}`,
     "platform=web",
     "arch=wasm32",
     "target=template_release",
@@ -81,7 +92,7 @@ function runPosixBuild() {
   assertFile(envScript, "Emscripten 环境脚本");
   const command = [
     `source ${shellQuote(envScript)} >/dev/null`,
-    `EMSDK_QUIET=1 ${shellQuote(python)} -m SCons -C ${shellQuote(runtimeDir)} platform=web arch=wasm32 target=template_release threads=no`,
+    `EMSDK_QUIET=1 ${shellQuote(python)} -m SCons -C ${shellQuote(runtimeDir)} -f ${shellQuote(webSconstructRelativePath)} platform=web arch=wasm32 target=template_release threads=no`,
   ].join(" && ");
   return childProcess.spawnSync("bash", ["-lc", command], {
     cwd: root,

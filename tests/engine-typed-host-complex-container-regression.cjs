@@ -2,6 +2,8 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+require("./engine-typed-host-return-carrier-regression.cjs");
+require("./engine-typed-host-input-carrier-regression.cjs");
 const fs = require("node:fs");
 const path = require("node:path");
 const { readRepositoryGeneratedTypedBindings } = require("./helpers/generated-typed-bindings-source.cjs");

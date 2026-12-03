@@ -353,7 +353,11 @@ try {
       path.join(fixtureRuntimeDir, filename),
     );
   }
-  fs.copyFileSync(fixtureRuntimeSourcePath, path.join(fixtureWebBuildDir, "jsbradge_runtime.wasm"));
+  const webExportMetadataPath = path.join(fixtureWebBuildDir, "jsbradge.web-export.json");
+  const webExportMetadata = JSON.parse(fs.readFileSync(webExportMetadataPath, "utf8"));
+  if (webExportMetadata.wasmMode !== "static-single-wasm") {
+    fs.copyFileSync(fixtureRuntimeSourcePath, path.join(fixtureWebBuildDir, "jsbradge_runtime.wasm"));
+  }
   fs.writeFileSync(fixtureConfigPath, `${JSON.stringify({
     schemaVersion: 1,
     projectId: fixtureProjectId,
@@ -370,8 +374,6 @@ try {
     },
   }, null, 2)}\n`, "utf8");
 
-  const webExportMetadataPath = path.join(fixtureWebBuildDir, "jsbradge.web-export.json");
-  const webExportMetadata = JSON.parse(fs.readFileSync(webExportMetadataPath, "utf8"));
   webExportMetadata.projectId = fixtureProjectId;
   webExportMetadata.projectConfigSha256 = sha256File(fixtureConfigPath);
   webExportMetadata.profile = fixtureProfileName;

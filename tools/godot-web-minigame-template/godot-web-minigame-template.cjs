@@ -23,6 +23,7 @@ const GODOT_WEB_MINIGAME_PATCH_REGISTRY = Object.freeze([
   { id: "render-diagnostics", fn: "patchGodotRenderDiagnostics", category: "diagnostic-only" },
   { id: "canvas-target-resolver", fn: "patchGodotCanvasTargetResolver", category: "platform-required" },
   { id: "webgl-context-creation", fn: "patchGodotWebGLContextCreation", category: "godot-template-candidate" },
+  { id: "webgl-cross-realm-compat", fn: "patchGodotWebGLCrossRealmCompat", category: "platform-required" },
   { id: "webgl-program-link-diagnostics", fn: "patchGodotWebGLProgramLinkDiagnostics", category: "diagnostic-only" },
   { id: "webgl-direct-screen-canvas", fn: "patchGodotWebGLDirectScreenCanvas", category: "godot-template-candidate" },
   { id: "fetch-abort", fn: "patchGodotFetchAbort", category: "platform-required" },
@@ -30,6 +31,10 @@ const GODOT_WEB_MINIGAME_PATCH_REGISTRY = Object.freeze([
   { id: "pwa", fn: "patchGodotPwa", category: "platform-required" },
   { id: "emscripten-streaming-probe", fn: "patchGodotEmscriptenStreamingProbe", category: "platform-required" },
   { id: "preloader-stream-errors", fn: "patchGodotPreloaderStreamErrors", category: "diagnostic-only" },
+  { id: "dlink-symbol-compaction", fn: "patchGodotDlinkSymbolCompaction", category: "godot-template-candidate" },
+  { id: "dlink-memory-optimization", fn: "patchGodotDlinkMemoryOptimization", category: "godot-template-candidate" },
+  { id: "runtime-alloc-hot-paths", fn: "patchGodotRuntimeAllocHotPaths", category: "godot-template-candidate" },
+  { id: "static-wasm-export-registry", fn: "patchGodotStaticWasmExportRegistry", category: "platform-required" },
   { id: "engine-compat", fn: "patchGodotEngineCompat", category: "godot-template-candidate" },
   { id: "webassembly-bridge", fn: "createGodotWebAssemblyPatch", category: "platform-required" },
   { id: "navigator-bridge", fn: "createGodotNavigatorPatch", category: "platform-required" },
@@ -39,17 +44,45 @@ function listGodotWebMiniGamePatchRegistry() {
   return GODOT_WEB_MINIGAME_PATCH_REGISTRY.map(entry => ({ ...entry }));
 }
 
+function isGodotDlinkRuntimeJs(source) {
+  const text = String(source || "");
+  return text.includes("function loadDynamicLibrary(") || text.includes("var loadDylibs=");
+}
+
+function patchGodotStaticWasmExportRegistry(source) {
+  const text = String(source || "");
+  if (text.includes("__jsbradgeStaticWasmExports") || isGodotDlinkRuntimeJs(text)) {
+    return text;
+  }
+  const pattern =
+    "function receiveInstance(instance,module){wasmExports=instance.exports;assignWasmExports(wasmExports);updateMemoryViews();return wasmExports}";
+  const replacement =
+    'function receiveInstance(instance,module){wasmExports=instance.exports;Module.__jsbradgeStaticWasmExports=wasmExports;if(wasmExports&&wasmExports.memory){Object.defineProperty(Module,"wasmMemory",{value:wasmExports.memory,configurable:true,enumerable:true,writable:true})}assignWasmExports(wasmExports);updateMemoryViews();return wasmExports}';
+  const patched = text.replace(pattern, replacement);
+  if (patched === text) {
+    throw new Error("Unable to patch Godot static wasm export registry in index.js.");
+  }
+  return patched;
+}
+
 function patchGodotRuntimeJs(source) {
+  const isDlinkRuntime = isGodotDlinkRuntimeJs(source);
   let runtimeSource = patchGodotInstantiateWasm(source);
-  runtimeSource = patchGodotDylibLoadDiagnostics(runtimeSource);
+  if (isDlinkRuntime) {
+    runtimeSource = patchGodotDylibLoadDiagnostics(runtimeSource);
+  }
   runtimeSource = patchGodotRunDependencyDiagnostics(runtimeSource);
-  runtimeSource = patchGodotWasmTableSetTypeErrorDetection(runtimeSource);
-  runtimeSource = patchGodotConvertJsFunctionToWasmPathFallback(runtimeSource);
-  runtimeSource = patchGodotDlinkUndefinedSymbolDiagnostics(runtimeSource);
-  runtimeSource = patchGodotDylibNameResolution(runtimeSource);
-  runtimeSource = patchGodotDylibPendingLoadCoalescing(runtimeSource);
-  runtimeSource = patchGodotDylibExportRegistry(runtimeSource);
-  runtimeSource = patchGodotWasmEhTags(runtimeSource);
+  if (isDlinkRuntime) {
+    runtimeSource = patchGodotWasmTableSetTypeErrorDetection(runtimeSource);
+    runtimeSource = patchGodotConvertJsFunctionToWasmPathFallback(runtimeSource);
+    runtimeSource = patchGodotDlinkUndefinedSymbolDiagnostics(runtimeSource);
+    runtimeSource = patchGodotDylibNameResolution(runtimeSource);
+    runtimeSource = patchGodotDylibPendingLoadCoalescing(runtimeSource);
+    runtimeSource = patchGodotDylibExportRegistry(runtimeSource);
+    runtimeSource = patchGodotWasmEhTags(runtimeSource);
+  } else {
+    runtimeSource = patchGodotStaticWasmExportRegistry(runtimeSource);
+  }
   runtimeSource = patchGodotDocumentTitleWrite(runtimeSource);
   runtimeSource = patchGodotWindowIconSet(runtimeSource);
   runtimeSource = patchGodotAudioWorklet(runtimeSource);
@@ -58,6 +91,7 @@ function patchGodotRuntimeJs(source) {
   runtimeSource = patchGodotRenderDiagnostics(runtimeSource);
   runtimeSource = patchGodotCanvasTargetResolver(runtimeSource);
   runtimeSource = patchGodotWebGLContextCreation(runtimeSource);
+  runtimeSource = patchGodotWebGLCrossRealmCompat(runtimeSource);
   runtimeSource = patchGodotWebGLProgramLinkDiagnostics(runtimeSource);
   runtimeSource = patchGodotWebGLDirectScreenCanvas(runtimeSource);
   runtimeSource = patchGodotFetchAbort(runtimeSource);
@@ -65,6 +99,9 @@ function patchGodotRuntimeJs(source) {
   runtimeSource = patchGodotPwa(runtimeSource);
   runtimeSource = patchGodotEmscriptenStreamingProbe(runtimeSource);
   runtimeSource = patchGodotPreloaderStreamErrors(runtimeSource);
+  runtimeSource = patchGodotDlinkSymbolCompaction(runtimeSource);
+  runtimeSource = patchGodotDlinkMemoryOptimization(runtimeSource);
+  runtimeSource = patchGodotRuntimeAllocHotPaths(runtimeSource);
   runtimeSource = patchGodotEngineCompat(runtimeSource);
   const patches = [];
   if (!runtimeSource.includes("__jsbradgeGodotWebAssembly")) {
@@ -86,6 +123,305 @@ function patchGodotEngineCompat(source) {
   return `${source}\n${createGodotEngineCompatPatch()}`;
 }
 
+function patchGodotDlinkSymbolCompaction(source) {
+  const text = String(source || "");
+  if (
+    text.includes("__jsbradgeAssignCompactWasmExports") ||
+    !text.includes("function assignWasmExports(wasmExports)") ||
+    !text.includes("makeInvalidEarlyAccess(")
+  ) {
+    return text;
+  }
+  const assignHeader = "function assignWasmExports(wasmExports)";
+  const assignStart = text.indexOf(assignHeader);
+  if (assignStart < 0) {
+    return text;
+  }
+  const openBrace = text.indexOf("{", assignStart + assignHeader.length);
+  if (openBrace < 0) {
+    return text;
+  }
+  let depth = 0;
+  let quote = "";
+  let escaped = false;
+  let assignEnd = -1;
+  for (let i = openBrace; i < text.length; i += 1) {
+    const ch = text[i];
+    if (quote) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === "\\") {
+        escaped = true;
+      } else if (ch === quote) {
+        quote = "";
+      }
+      continue;
+    }
+    if (ch === "\"" || ch === "'" || ch === "`") {
+      quote = ch;
+      continue;
+    }
+    if (ch === "{") {
+      depth += 1;
+    } else if (ch === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        assignEnd = i + 1;
+        break;
+      }
+    }
+  }
+  if (assignEnd <= openBrace) {
+    return text;
+  }
+
+  const earlyStmtRe = /var ([A-Za-z0-9_$]+)\s*=\s*Module\["\1"\]\s*=\s*makeInvalidEarlyAccess\("\1"\);/g;
+  const beforeAssign = text.slice(0, assignStart);
+  const afterAssign = text.slice(assignEnd);
+  const earlyVars = new Set();
+  let match;
+  while ((match = earlyStmtRe.exec(beforeAssign)) !== null) {
+    earlyVars.add(match[1]);
+  }
+  earlyStmtRe.lastIndex = 0;
+  while ((match = earlyStmtRe.exec(afterAssign)) !== null) {
+    earlyVars.add(match[1]);
+  }
+  if (earlyVars.size < 100) {
+    return text;
+  }
+
+  const strippedOutside = beforeAssign.replace(earlyStmtRe, " ") + "\n" + afterAssign.replace(earlyStmtRe, " ");
+  const usedLocals = new Set();
+  const identRe = /\b([A-Za-z_$][A-Za-z0-9_$]*)\b/g;
+  while ((match = identRe.exec(strippedOutside)) !== null) {
+    if (earlyVars.has(match[1])) {
+      usedLocals.add(match[1]);
+    }
+  }
+
+  const filterEarlyDeclarations = segment => segment.replace(earlyStmtRe, (full, varName) => (
+    usedLocals.has(varName) ? full : ""
+  ));
+
+  const assignBody = text.slice(openBrace + 1, assignEnd - 1);
+  const rawStatements = assignBody.split(";");
+  const keptStatements = [];
+  const stdAssertRe = /^assert\(typeof wasmExports\["([A-Za-z0-9_$]+)"\]\s*!=\s*"undefined",\s*"missing Wasm export: \1"\)$/;
+  const stdWrapperRe = /^([A-Za-z0-9_$]+)\s*=\s*Module\["\1"\]\s*=\s*createExportWrapper\("([A-Za-z0-9_$]+)",\s*\d+\)$/;
+  const stdGlobalValRe = /^([A-Za-z0-9_$]+)\s*=\s*Module\["\1"\]\s*=\s*wasmExports\["([A-Za-z0-9_$]+)"\]\.value$/;
+
+  for (const rawStmt of rawStatements) {
+    const stmt = rawStmt.trim();
+    if (!stmt) {
+      continue;
+    }
+    const assertMatch = stmt.match(stdAssertRe);
+    if (assertMatch && !usedLocals.has("_" + assertMatch[1])) {
+      continue;
+    }
+    const wrapperMatch = stmt.match(stdWrapperRe);
+    if (wrapperMatch && wrapperMatch[1] === "_" + wrapperMatch[2] && !usedLocals.has(wrapperMatch[1])) {
+      continue;
+    }
+    const globalMatch = stmt.match(stdGlobalValRe);
+    if (globalMatch && globalMatch[1] === "_" + globalMatch[2] && !usedLocals.has(globalMatch[1])) {
+      continue;
+    }
+    keptStatements.push(stmt);
+  }
+
+  const compactHelper = [
+    "function __jsbradgeAssignCompactWasmExports(wasmExports) {",
+    "  var skipNames = { memory: 1 };",
+    "  for (var expName in wasmExports) {",
+    "    if (",
+    "      !Object.prototype.hasOwnProperty.call(wasmExports, expName) ||",
+    "      skipNames[expName] ||",
+    "      (expName.indexOf(\"jsbradge_\") !== 0 &&",
+    "        expName.indexOf(\"godot_\") !== 0 &&",
+    "        expName.indexOf(\"gdextension_\") !== 0)",
+    "    ) {",
+    "      continue;",
+    "    }",
+    "    var modKey = \"_\" + expName;",
+    "    var existingDesc = Object.getOwnPropertyDescriptor(Module, modKey);",
+    "    if (existingDesc && Object.prototype.hasOwnProperty.call(existingDesc, \"value\") && existingDesc.value !== undefined) {",
+    "      continue;",
+    "    }",
+    "    var expVal = wasmExports[expName];",
+    "    if (typeof expVal === \"function\") {",
+    "      Module[modKey] = createExportWrapper(expName, expVal.length);",
+    "    } else if (expVal && typeof expVal === \"object\" && \"value\" in expVal) {",
+    "      Module[modKey] = expVal.value;",
+    "    } else {",
+    "      Module[modKey] = expVal;",
+    "    }",
+    "  }",
+    "}",
+  ].join("\n");
+
+  const rebuiltAssign = `${compactHelper}\nfunction assignWasmExports(wasmExports){${keptStatements.join(";")};__jsbradgeAssignCompactWasmExports(wasmExports);}`;
+  return `${filterEarlyDeclarations(beforeAssign)}${rebuiltAssign}${filterEarlyDeclarations(afterAssign)}`;
+}
+
+function patchGodotDlinkMemoryOptimization(source) {
+  const text = String(source || "");
+  if (text.includes("__jsbradgeDlinkMemoryOptimized")) {
+    return text;
+  }
+  const updateTableMapPattern =
+    /var updateTableMap=\(offset,count\)=>\{if\(functionsInTableMap\)\{for\(var i=offset;i<offset\+count;i\+\+\)\{var item=getWasmTableEntry\(i\);if\(item\)\{functionsInTableMap\.set\(item,i\)\}\}\}\};var functionsInTableMap;var getFunctionAddress=func=>\{if\(!functionsInTableMap\)\{functionsInTableMap=new WeakMap;updateTableMap\(0,wasmTable\.length\)\}return functionsInTableMap\.get\(func\)\|\|0\};/;
+  const removeFunctionPattern =
+    /var removeFunction=index=>\{functionsInTableMap\.delete\(getWasmTableEntry\(index\)\);setWasmTableEntry\(index,null\);freeTableIndexes\.push\(index\)\};/;
+  const gotHandlerPattern =
+    /var GOTHandler=\{get\(weakImports,symName\)\{var rtn=GOT\[symName\];if\(!rtn\)\{rtn=GOT\[symName\]=new WebAssembly\.Global\(\{value:"i32",mutable:true\},-1\)\}if\(!weakImports\.has\(symName\)\)\{rtn\.required=true\}return rtn\}\};/;
+  const updateGotPattern =
+    /var updateGOT=\(exports,replace\)=>\{/;
+
+  if (
+    !updateTableMapPattern.test(text) ||
+    !gotHandlerPattern.test(text) ||
+    !updateGotPattern.test(text)
+  ) {
+    return text;
+  }
+
+  let patched = text.replace(
+    updateTableMapPattern,
+    "var __jsbradgeDlinkMemoryOptimized=1;var updateTableMap=(offset,count)=>{};var functionsInTableMap;var getFunctionAddress=func=>{if(!functionsInTableMap){functionsInTableMap=new WeakMap}return functionsInTableMap.get(func)||0};",
+  );
+  if (removeFunctionPattern.test(patched)) {
+    patched = patched.replace(
+      removeFunctionPattern,
+      "var removeFunction=index=>{if(functionsInTableMap){functionsInTableMap.delete(getWasmTableEntry(index))}setWasmTableEntry(index,null);freeTableIndexes.push(index)};",
+    );
+  }
+  patched = patched.replace(
+    gotHandlerPattern,
+    'var GOTHandler={get(weakImports,symName){var rtn=GOT[symName];if(!rtn){var initial=-1;if(typeof wasmTable==="object"&&wasmTable&&typeof wasmTable.grow==="function"){var sym=wasmImports[symName];if(sym&&!sym.stub){if(typeof sym=="function"){initial=addFunction(sym,sym.sig)}else if(typeof sym.value=="number"){initial=sym.value}}}rtn=GOT[symName]=new WebAssembly.Global({value:"i32",mutable:true},initial)}if(!weakImports.has(symName)){rtn.required=true}return rtn}};',
+  );
+  patched = patched.replace(
+    updateGotPattern,
+    'var updateGOT=(exports,replace)=>{if(!replace&&exports===wasmExports){for(var symName in GOT){if(Object.prototype.hasOwnProperty.call(exports,symName)&&!isInternalSym(symName)&&GOT[symName].value==-1){var value=exports[symName];if(typeof value=="function"){GOT[symName].value=addFunction(value)}else if(value&&typeof value.value=="number"){GOT[symName].value=value.value}}}return}',
+  );
+  return patched;
+}
+
+function patchGodotRuntimeAllocHotPaths(source) {
+  let patched = String(source || "");
+  if (patched.includes("__jsbradgeRuntimeAllocHotPathsPatched")) {
+    return patched;
+  }
+
+  let didPatch = false;
+
+  const clockPattern =
+    /var nsec\s*=\s*Math\.round\(now\s*\*\s*1e3\s*\*\s*1e3\);\s*HEAP64\[ptime\s*>>\s*3\]\s*=\s*BigInt\(nsec\);\s*return 0;?\s*\}/;
+  if (clockPattern.test(patched)) {
+    patched = patched.replace(
+      clockPattern,
+      "var nsec=Math.round(now*1e6);var p32=ptime>>>2;HEAPU32[p32]=nsec>>>0;HEAPU32[p32+1]=Math.floor(nsec/4294967296)>>>0;return 0}",
+    );
+    didPatch = true;
+  }
+
+  const idHandlerPattern =
+    /var IDHandler\s*=\s*\{\s*_last_id:\s*0,\s*_references:\s*\{\},\s*get:\s*function\s*\(p_id\)\s*\{\s*return IDHandler\._references\[p_id\];?\s*\},\s*add:\s*function\s*\(p_data\)\s*\{\s*const id\s*=\s*\+\+IDHandler\._last_id;\s*IDHandler\._references\[id\]\s*=\s*p_data;\s*return id;?\s*\},\s*remove:\s*function\s*\(p_id\)\s*\{\s*delete IDHandler\._references\[p_id\];?\s*\}\s*\};/;
+  if (idHandlerPattern.test(patched)) {
+    patched = patched.replace(
+      idHandlerPattern,
+      "var IDHandler={_last_id:0,_references:new Map(),get:function(p_id){return IDHandler._references.get(p_id)},add:function(p_data){const id=++IDHandler._last_id;IDHandler._references.set(id,p_data);return id},remove:function(p_id){IDHandler._references.delete(p_id)}};",
+    );
+    didPatch = true;
+  }
+
+  const myProxyPattern =
+    /MyProxy:\s*function\s*\(val\)\s*\{\s*const id\s*=\s*IDHandler\.add\(this\);\s*GodotJSWrapper\.proxies\.set\(val,\s*id\);\s*let refs\s*=\s*1;\s*this\.ref\s*=\s*function\s*\(\)\s*\{\s*refs\+\+;?\s*\};\s*this\.unref\s*=\s*function\s*\(\)\s*\{\s*refs--;\s*if\s*\(refs\s*===\s*0\)\s*\{\s*IDHandler\.remove\(id\);\s*GodotJSWrapper\.proxies\.delete\(val\);?\s*\}\s*\};\s*this\.get_val\s*=\s*function\s*\(\)\s*\{\s*return val;?\s*\};\s*this\.get_id\s*=\s*function\s*\(\)\s*\{\s*return id;?\s*\};?\s*\}/;
+  const wrapperEndPattern =
+    /(isBuffer:\s*function\s*\(obj\)\s*\{\s*return obj instanceof ArrayBuffer\s*\|\|\s*ArrayBuffer\.isView\(obj\);?\s*\}\s*\};)/;
+  if (myProxyPattern.test(patched) && wrapperEndPattern.test(patched)) {
+    patched = patched.replace(
+      myProxyPattern,
+      'MyProxy:function(val){const id=IDHandler.add(this);GodotJSWrapper.proxies.set(val,id);this._id=id;this._val=val;this._refs=(typeof window!=="undefined"&&(val===window||val===window.__jsbradgeReceiveGodotEvent))||(typeof globalThis!=="undefined"&&(val===globalThis||val===globalThis.__jsbradgeReceiveGodotEvent))?2:1}',
+    );
+    patched = patched.replace(
+      wrapperEndPattern,
+      "$1GodotJSWrapper.MyProxy.prototype={ref:function(){this._refs++},unref:function(){this._refs--;if(this._refs===0){IDHandler.remove(this._id);GodotJSWrapper.proxies.delete(this._val)}},get_val:function(){return this._val},get_id:function(){return this._id}};",
+    );
+    didPatch = true;
+  }
+
+  const interfaceGetPattern =
+    /function _godot_js_wrapper_interface_get\(p_name\)\s*\{\s*const name\s*=\s*GodotRuntime\.parseString\(p_name\);\s*if\s*\(typeof window\[name\]\s*!==\s*"undefined"\)\s*\{\s*return GodotJSWrapper\.get_proxied\(window\[name\]\);?\s*\}\s*return 0;?\s*\}/;
+  if (interfaceGetPattern.test(patched)) {
+    patched = patched.replace(
+      interfaceGetPattern,
+      'function _godot_js_wrapper_interface_get(p_name){if(HEAPU8[p_name]===119&&HEAPU8[p_name+1]===105&&HEAPU8[p_name+2]===110&&HEAPU8[p_name+3]===100&&HEAPU8[p_name+4]===111&&HEAPU8[p_name+5]===119&&HEAPU8[p_name+6]===0&&typeof window!=="undefined"){return GodotJSWrapper.get_proxied(window)}const name=GodotRuntime.parseString(p_name);if(typeof window[name]!=="undefined"){return GodotJSWrapper.get_proxied(window[name])}return 0}',
+    );
+    didPatch = true;
+  }
+
+  const objectCallHeaderPattern =
+    /function _godot_js_wrapper_object_call\(p_id,\s*p_method,\s*p_args,\s*p_argc,\s*p_convert_callback,\s*p_exchange,\s*p_lock,\s*p_free_lock_callback\)\s*\{\s*const obj\s*=\s*GodotJSWrapper\.get_proxied_value\(p_id\);\s*if\s*\(obj\s*===\s*undefined\)\s*\{\s*return\s*-1;?\s*\}/;
+  if (objectCallHeaderPattern.test(patched)) {
+    const fastCallHelpers = [
+      'var __JSB_RECV_METHOD_BYTES=new Uint8Array([95,95,106,115,98,114,97,100,103,101,82,101,99,101,105,118,101,71,111,100,111,116,69,118,101,110,116,0]);',
+      'var __JSB_PHYS_TYPE_BYTES=new Uint8Array([34,116,121,112,101,34,58,34,103,111,100,111,116,46,98,101,104,97,118,105,111,117,114,46,112,104,121,115,105,99,115,95,117,112,100,97,116,101,34]);',
+      'var __JSB_UPD_TYPE_BYTES=new Uint8Array([34,116,121,112,101,34,58,34,103,111,100,111,116,46,98,101,104,97,118,105,111,117,114,46,117,112,100,97,116,101,34]);',
+      'function __jsbradgeCstrEquals(ptr,bytes){for(var i=0;i<bytes.length;i++){if(HEAPU8[ptr+i]!==bytes[i])return false}return true}',
+      'function __jsbradgeCstrContains(ptr,bytes){var n=bytes.length;if(n===0)return true;var first=bytes[0];for(var p=ptr;;p++){var b=HEAPU8[p];if(b===0)return false;if(b===first){var ok=true;for(var j=1;j<n;j++){var nb=HEAPU8[p+j];if(nb!==bytes[j]){if(nb===0)return false;ok=false;break}}if(ok)return true}}}',
+    ].join("");
+    const fastCallPrelude = [
+      'function _godot_js_wrapper_object_call(p_id,p_method,p_args,p_argc,p_convert_callback,p_exchange,p_lock,p_free_lock_callback){',
+      'const obj=GodotJSWrapper.get_proxied_value(p_id);',
+      'if(obj===undefined){return-1}',
+      'if(p_argc===1&&typeof obj.__jsbradgeReceiveGodotEvent==="function"&&__jsbradgeCstrEquals(p_method,__JSB_RECV_METHOD_BYTES)){',
+      'const convert=GodotRuntime.get_func(p_convert_callback);',
+      'const freeLock=GodotRuntime.get_func(p_free_lock_callback);',
+      'const type=convert(p_args,0,p_exchange,p_lock);',
+      'const lock=GodotRuntime.getHeapValue(p_lock,"*");',
+      'if(type===4){',
+      'const cstrPtr=GodotRuntime.getHeapValue(p_exchange,"*");',
+      'const diagActive=Boolean(obj.__jsbradgeRuntimeLogEndpoint||obj.__jsbradgeRuntimeLogSession);',
+      'if(!diagActive){',
+      'if(typeof obj.__jsbradgeCanSkipPhysicsUpdate==="function"&&obj.__jsbradgeCanSkipPhysicsUpdate()&&__jsbradgeCstrContains(cstrPtr,__JSB_PHYS_TYPE_BYTES)){',
+      'if(lock)freeLock(p_lock,type);',
+      'return 0;',
+      '}',
+      'const fastMeta=obj.__jsbradgeFastUpdateMeta;',
+      'if(fastMeta&&fastMeta.handleBytes&&typeof fastMeta.dispatch==="function"&&__jsbradgeCstrContains(cstrPtr,__JSB_UPD_TYPE_BYTES)&&__jsbradgeCstrContains(cstrPtr,fastMeta.handleBytes)){',
+      'if(lock)freeLock(p_lock,type);',
+      'fastMeta.dispatch();',
+      'return 0;',
+      '}',
+      '}',
+      '}',
+      'const arg0=GodotJSWrapper.variant2js(type,p_exchange);',
+      'if(lock)freeLock(p_lock,type);',
+      'try{return GodotJSWrapper.js2variant(obj.__jsbradgeReceiveGodotEvent(arg0),p_exchange)}catch(e){GodotRuntime.error("Error calling method __jsbradgeReceiveGodotEvent on:",obj,"error:",e);return-1}',
+      '}',
+    ].join("");
+    patched = patched.replace(objectCallHeaderPattern, `${fastCallHelpers}${fastCallPrelude}`);
+    didPatch = true;
+  }
+
+  const objectGetHeaderPattern =
+    /function _godot_js_wrapper_object_get\(p_id,\s*p_exchange,\s*p_prop\)\s*\{\s*const obj\s*=\s*GodotJSWrapper\.get_proxied_value\(p_id\);\s*if\s*\(obj\s*===\s*undefined\)\s*\{\s*return 0;?\s*\}\s*if\s*\(p_prop\)\s*\{\s*const prop\s*=\s*GodotRuntime\.parseString\(p_prop\);/;
+  if (objectGetHeaderPattern.test(patched)) {
+    patched = patched.replace(
+      objectGetHeaderPattern,
+      'function _godot_js_wrapper_object_get(p_id,p_exchange,p_prop){const obj=GodotJSWrapper.get_proxied_value(p_id);if(obj===undefined){return 0}if(p_prop){if(typeof __jsbradgeCstrEquals==="function"&&__jsbradgeCstrEquals(p_prop,__JSB_RECV_METHOD_BYTES)){return GodotJSWrapper.js2variant(obj.__jsbradgeReceiveGodotEvent,p_exchange)}const prop=GodotRuntime.parseString(p_prop);',
+    );
+    didPatch = true;
+  }
+
+  if (!didPatch) {
+    return patched;
+  }
+  return `var __jsbradgeRuntimeAllocHotPathsPatched=1;\n${patched}`;
+}
+
 function patchGodotDylibLoadDiagnostics(source) {
   if (source.includes("godot-dylib-load-started")) {
     return source;
@@ -93,7 +429,7 @@ function patchGodotDylibLoadDiagnostics(source) {
   const pattern =
     'var loadDylibs=async()=>{if(!dynamicLibraries.length){reportUndefinedSymbols();return}addRunDependency("loadDylibs");for(var lib of dynamicLibraries){await loadDynamicLibrary(lib,{loadAsync:true,global:true,nodelete:true,allowUndefined:true})}reportUndefinedSymbols();removeRunDependency("loadDylibs")};';
   const replacement =
-    'var loadDylibs=async()=>{if(!dynamicLibraries.length){__jsbradgeEmitGodotDylibLoadEvent("info","godot-dylib-load-empty",{});reportUndefinedSymbols();return}addRunDependency("loadDylibs");var lib="";try{__jsbradgeEmitGodotDylibLoadEvent("info","godot-dylib-load-list",{libraries:dynamicLibraries.slice?dynamicLibraries.slice():dynamicLibraries});for(lib of dynamicLibraries){__jsbradgeEmitGodotDylibLoadEvent("info","godot-dylib-load-started",{library:lib});await loadDynamicLibrary(lib,{loadAsync:true,global:true,nodelete:true,allowUndefined:true});__jsbradgeAliasGodotLoadedDylib(LDSO,lib);__jsbradgeEmitGodotDylibLoadEvent("info","godot-dylib-load-passed",{library:lib})}reportUndefinedSymbols();__jsbradgeEmitGodotDylibLoadEvent("info","godot-dylib-load-all-passed",{count:dynamicLibraries.length})}catch(error){__jsbradgeEmitGodotDylibLoadEvent("error","godot-dylib-load-failed",{library:String(lib||""),name:error&&error.name?String(error.name):"",message:error&&error.message?String(error.message):String(error||""),stack:error&&error.stack?String(error.stack):""});throw error}finally{removeRunDependency("loadDylibs")}};';
+    'var loadDylibs=async()=>{if(!dynamicLibraries.length){__jsbradgeEmitGodotDylibLoadEvent("info","godot-dylib-load-empty",{});reportUndefinedSymbols();return}addRunDependency("loadDylibs");var lib="";try{__jsbradgeEmitGodotDylibLoadEvent("info","godot-dylib-load-list",{libraries:dynamicLibraries.slice?dynamicLibraries.slice():dynamicLibraries});for(lib of dynamicLibraries){await __jsbradgeYieldToHostEventLoop(16);__jsbradgeEmitGodotDylibLoadEvent("info","godot-dylib-load-started",{library:lib});await loadDynamicLibrary(lib,{loadAsync:true,global:true,nodelete:true,allowUndefined:true});__jsbradgeAliasGodotLoadedDylib(LDSO,lib);__jsbradgeEmitGodotDylibLoadEvent("info","godot-dylib-load-passed",{library:lib});await __jsbradgeYieldToHostEventLoop(16)}await __jsbradgePrewarmGodotWasmFunctionWrappers(GOT,resolveGlobalSymbol);await __jsbradgeYieldToHostEventLoop(16);reportUndefinedSymbols();__jsbradgeEmitGodotDylibLoadEvent("info","godot-dylib-load-all-passed",{count:dynamicLibraries.length})}catch(error){__jsbradgeEmitGodotDylibLoadEvent("error","godot-dylib-load-failed",{library:String(lib||""),name:error&&error.name?String(error.name):"",message:error&&error.message?String(error.message):String(error||""),stack:error&&error.stack?String(error.stack):""});throw error}finally{removeRunDependency("loadDylibs")}};';
   const patched = source.replace(pattern, replacement);
   if (patched === source) {
     throw new Error("Unable to patch Godot dlink dynamic library diagnostics in index.js.");
@@ -102,7 +438,17 @@ function patchGodotDylibLoadDiagnostics(source) {
 }
 
 function createGodotDylibLoadDiagnosticsPatch() {
-  return `function __jsbradgeEmitGodotDylibLoadEvent(level, source, detail) {
+  return `function __jsbradgeYieldToHostEventLoop(delayMs) {
+  return new Promise(function yieldToHost(resolve) {
+    if (typeof setTimeout === "function") {
+      setTimeout(resolve, delayMs > 0 ? delayMs : 0);
+      return;
+    }
+    resolve();
+  });
+}
+
+function __jsbradgeEmitGodotDylibLoadEvent(level, source, detail) {
   try {
     if (typeof globalThis !== "undefined" && typeof globalThis.__jsbradgeEmitRuntimeLog === "function") {
       globalThis.__jsbradgeEmitRuntimeLog(level, source, detail || {});
@@ -145,48 +491,140 @@ function __jsbradgeIsGodotWasmTableSetTypeError(error) {
   );
 }
 
-function __jsbradgeConvertJsFunctionToWasm(func, sig, bytes) {
-  try {
-    var module = new WebAssembly.Module(bytes);
-    var instance = new WebAssembly.Instance(module, { e: { f: func } });
-    return instance.exports["f"];
-  } catch (error) {
-    if (!__jsbradgeIsWechatWasmModuleBytesUnsupported(error)) {
-      throw error;
+function __jsbradgeGetGodotWasmWrapperModuleCache() {
+  var root = typeof globalThis !== "undefined" ? globalThis : null;
+  if (!root) {
+    return Object.create(null);
+  }
+  if (!root.__jsbradgeWasmFunctionWrapperModuleCache) {
+    root.__jsbradgeWasmFunctionWrapperModuleCache = Object.create(null);
+  }
+  return root.__jsbradgeWasmFunctionWrapperModuleCache;
+}
+
+function __jsbradgeGetOrCompileGodotWasmFunctionWrapperModule(sig, bytes) {
+  var filePath = __jsbradgeResolveGodotWasmFunctionWrapperPath(sig,bytes);
+  if (!filePath) {
+    return { filePath: "", fileModule: null };
+  }
+  var cache = __jsbradgeGetGodotWasmWrapperModuleCache();
+  if (cache[filePath]) {
+    return { filePath: filePath, fileModule: cache[filePath] };
+  }
+  var wasmApi = typeof WXWebAssembly !== "undefined" && WXWebAssembly
+    ? WXWebAssembly
+    : (typeof WebAssembly !== "undefined" ? WebAssembly : null);
+  if (!wasmApi || typeof wasmApi.Module !== "function" || typeof wasmApi.Instance !== "function") {
+    return { filePath: filePath, fileModule: null };
+  }
+  var fileModule = new wasmApi.Module(filePath);
+  cache[filePath] = fileModule;
+  __jsbradgeEmitGodotDylibLoadEvent("info", "godot-wasm-function-wrapper-package-path-loaded", {
+    signature: String(sig || ""),
+    path: filePath
+  });
+  return { filePath: filePath, fileModule: fileModule };
+}
+
+async function __jsbradgePrewarmGodotWasmFunctionWrappers(gotObj, resolveGlobalSymbolFn) {
+  var root = typeof globalThis !== "undefined" ? globalThis : null;
+  var pathMode = Boolean(
+    root && (
+      root.__jsbradgeWasmModuleBytesUnsupported === true ||
+      (typeof WebAssembly !== "undefined" && WebAssembly && WebAssembly.__jsbradgePathBasedInstantiate === true)
+    )
+  );
+  if (!pathMode || !gotObj || typeof resolveGlobalSymbolFn !== "function") {
+    return;
+  }
+  var entries = Object.entries(gotObj);
+  var cache = __jsbradgeGetGodotWasmWrapperModuleCache();
+  var queuedPaths = Object.create(null);
+  var toCompile = [];
+  for (var i = 0; i < entries.length; i += 1) {
+    var entry = entries[i][1];
+    if (!entry || entry.value !== -1) {
+      continue;
     }
-    var filePath = __jsbradgeResolveGodotWasmFunctionWrapperPath(sig,bytes);
-    if (!filePath) {
-      __jsbradgeEmitGodotDylibLoadEvent("error", "godot-wasm-function-wrapper-package-path-unavailable", {
-        signature: String(sig || ""),
-        name: error && error.name ? String(error.name) : "",
-        message: error && error.message ? String(error.message) : String(error || "")
-      });
-      throw error;
+    var resolved = resolveGlobalSymbolFn(entries[i][0], true);
+    var value = resolved && resolved.sym;
+    if (typeof value !== "function" || !value.sig) {
+      continue;
     }
-    var wasmApi = typeof WXWebAssembly !== "undefined" && WXWebAssembly
-      ? WXWebAssembly
-      : (typeof WebAssembly !== "undefined" ? WebAssembly : null);
-    if (!wasmApi || typeof wasmApi.Module !== "function" || typeof wasmApi.Instance !== "function") {
-      throw error;
+    var filePath = __jsbradgeResolveGodotWasmFunctionWrapperPath(value.sig, null);
+    if (!filePath || cache[filePath] || queuedPaths[filePath]) {
+      continue;
     }
+    queuedPaths[filePath] = true;
+    toCompile.push({ sig: value.sig, filePath: filePath });
+  }
+  var batchSize = 6;
+  for (var index = 0; index < toCompile.length; index += 1) {
+    var item = toCompile[index];
     try {
-      var fileModule = new wasmApi.Module(filePath);
-      var fileInstance = new wasmApi.Instance(fileModule, { e: { f: func } });
-      __jsbradgeEmitGodotDylibLoadEvent("info", "godot-wasm-function-wrapper-package-path-loaded", {
-        signature: String(sig || ""),
-        path: filePath
-      });
-      return fileInstance.exports["f"];
-    } catch (fileError) {
-      __jsbradgeEmitGodotDylibLoadEvent("error", "godot-wasm-function-wrapper-package-path-failed", {
-        signature: String(sig || ""),
-        path: filePath,
-        name: fileError && fileError.name ? String(fileError.name) : "",
-        message: fileError && fileError.message ? String(fileError.message) : String(fileError || ""),
-        stack: fileError && fileError.stack ? String(fileError.stack) : ""
-      });
-      throw fileError;
+      __jsbradgeGetOrCompileGodotWasmFunctionWrapperModule(item.sig, null);
+    } catch (error) {
+      // Fall back to reportUndefinedSymbols() so exact symbol error context is preserved.
     }
+    if ((index + 1) % batchSize === 0 && index + 1 < toCompile.length) {
+      await __jsbradgeYieldToHostEventLoop(0);
+    }
+  }
+}
+
+function __jsbradgeConvertJsFunctionToWasm(func, sig, bytes) {
+  var root = typeof globalThis !== "undefined" ? globalThis : null;
+  var skipBytesCompile = Boolean(
+    root && (
+      root.__jsbradgeWasmModuleBytesUnsupported === true ||
+      (typeof WebAssembly !== "undefined" && WebAssembly && WebAssembly.__jsbradgePathBasedInstantiate === true)
+    )
+  );
+  var lastBytesError = null;
+  if (!skipBytesCompile) {
+    try {
+      var module = new WebAssembly.Module(bytes);
+      var instance = new WebAssembly.Instance(module, { e: { f: func } });
+      return instance.exports["f"];
+    } catch (error) {
+      if (!__jsbradgeIsWechatWasmModuleBytesUnsupported(error)) {
+        throw error;
+      }
+      if (root) {
+        root.__jsbradgeWasmModuleBytesUnsupported = true;
+      }
+      lastBytesError = error;
+    }
+  }
+  var filePath = __jsbradgeResolveGodotWasmFunctionWrapperPath(sig,bytes);
+  if (!filePath) {
+    __jsbradgeEmitGodotDylibLoadEvent("error", "godot-wasm-function-wrapper-package-path-unavailable", {
+      signature: String(sig || ""),
+      name: lastBytesError && lastBytesError.name ? String(lastBytesError.name) : "",
+      message: lastBytesError && lastBytesError.message ? String(lastBytesError.message) : String(lastBytesError || "")
+    });
+    throw lastBytesError || new Error("Unable to resolve Godot wasm function wrapper path for signature: " + String(sig || ""));
+  }
+  var wasmApi = typeof WXWebAssembly !== "undefined" && WXWebAssembly
+    ? WXWebAssembly
+    : (typeof WebAssembly !== "undefined" ? WebAssembly : null);
+  if (!wasmApi || typeof wasmApi.Module !== "function" || typeof wasmApi.Instance !== "function") {
+    throw lastBytesError || new Error("WXWebAssembly.Module/Instance is unavailable.");
+  }
+  try {
+    var compiled = __jsbradgeGetOrCompileGodotWasmFunctionWrapperModule(sig, bytes);
+    var fileModule = compiled && compiled.fileModule ? compiled.fileModule : new wasmApi.Module(filePath);
+    var fileInstance = new wasmApi.Instance(fileModule, { e: { f: func } });
+    return fileInstance.exports["f"];
+  } catch (fileError) {
+    __jsbradgeEmitGodotDylibLoadEvent("error", "godot-wasm-function-wrapper-package-path-failed", {
+      signature: String(sig || ""),
+      path: filePath,
+      name: fileError && fileError.name ? String(fileError.name) : "",
+      message: fileError && fileError.message ? String(fileError.message) : String(fileError || ""),
+      stack: fileError && fileError.stack ? String(fileError.stack) : ""
+    });
+    throw fileError;
   }
 }
 
@@ -659,16 +1097,36 @@ function createGodotEngineCompatPatch() {
       canvasId: moduleArg.canvas && moduleArg.canvas.id ? String(moduleArg.canvas.id) : "",
       dynamicLibraries: moduleArg.dynamicLibraries || []
     });
+    var yieldToHost = function yieldToHost(delayMs) {
+      return new Promise(function waitTick(resolve) {
+        if (typeof setTimeout === "function") {
+          setTimeout(resolve, delayMs > 0 ? delayMs : 0);
+          return;
+        }
+        resolve();
+      });
+    };
     this.startPromise = Promise.resolve()
       .then(function instantiateGodotModule() {
         return GodotFactory(moduleArg);
+      })
+      .then(function yieldAfterFactory(module) {
+        return yieldToHost(16).then(function returnModule() {
+          return module;
+        });
       })
       .then(function preloadMainPack(module) {
         self.module = module;
         __jsbradgePublishGodotModule(module);
         return __jsbradgeInitGodotModule(module, moduleArg, config, startOptions)
+          .then(function yieldAfterInitModule() {
+            return yieldToHost(16);
+          })
           .then(function preloadGodotMainPack() {
             return __jsbradgePreloadGodotMainPack(module, config, startOptions);
+          })
+          .then(function yieldBeforeMain() {
+            return yieldToHost(16);
           })
           .then(function runMain() {
           if (!module || typeof module.callMain !== "function") {
@@ -801,6 +1259,23 @@ function createGodotEngineCompatPatch() {
     if (typeof canvas.blur !== "function") {
       canvas.blur = function blur() {};
     }
+    if (typeof canvas.getBoundingClientRect !== "function") {
+      canvas.getBoundingClientRect = function getBoundingClientRect() {
+        var dpr = Number(root.devicePixelRatio) || 1;
+        var w = Number(canvas.clientWidth) || Number(root.innerWidth) || (Number(canvas.width) > 0 ? Number(canvas.width) / dpr : 960);
+        var h = Number(canvas.clientHeight) || Number(root.innerHeight) || (Number(canvas.height) > 0 ? Number(canvas.height) / dpr : 600);
+        return {
+          x: 0,
+          y: 0,
+          left: 0,
+          top: 0,
+          right: w,
+          bottom: h,
+          width: w,
+          height: h
+        };
+      };
+    }
     root.__jsbradgeGodotCanvas = canvas;
     if (gameGlobal) {
       gameGlobal.__jsbradgeGodotCanvas = canvas;
@@ -827,6 +1302,14 @@ function createGodotEngineCompatPatch() {
   }
 
   function normalizeDynamicLibraries(config, executable) {
+    if (
+      config && (
+        config.staticSingleWasm === true ||
+        (config.hasSideWasm === false && Array.isArray(config.dynamicLibraries) && config.dynamicLibraries.length === 0)
+      )
+    ) {
+      return [];
+    }
     var libs = [executable + ".side.wasm"];
     if (Array.isArray(config.dynamicLibraries)) {
       libs = libs.concat(config.dynamicLibraries);
@@ -858,7 +1341,10 @@ function createGodotEngineCompatPatch() {
     var normalizedFile = normalizePackagePath(fileName);
     var baseDir = dirname(executable);
     if (/\\.wasm$/i.test(normalizedFile)) {
-      if (normalizedFile === "godot.web.template_release.wasm32.nothreads.dlink.wasm") {
+      if (
+        normalizedFile === "godot.web.template_release.wasm32.nothreads.dlink.wasm" ||
+        normalizedFile === "godot.web.template_release.wasm32.nothreads.wasm"
+      ) {
         return executable + ".wasm";
       }
       if (normalizedFile.indexOf("/") < 0) {
@@ -902,7 +1388,11 @@ function __jsbradgePreloadGodotMainPack(module, config, options) {
     .then(function createMainPackFile(buffer) {
       var bytes = new Uint8Array(buffer);
       var fsPath = "/" + mainPack.replace(/^\\/+/, "");
-      createFsDataFile(module, fsPath, bytes);
+      if (typeof module.copyToFS === "function") {
+        module.copyToFS(fsPath, buffer);
+      } else {
+        createFsDataFile(module, fsPath, bytes);
+      }
       if (options && typeof options.onProgress === "function") {
         options.onProgress(bytes.byteLength, bytes.byteLength);
       }
@@ -1080,13 +1570,38 @@ function patchGodotAudioWorklet(source) {
     /function _godot_audio_worklet_create\(channels\)\{try\{GodotAudioWorklet\.create\(channels\)\}catch\(e\)\{GodotRuntime\.error\("Error starting AudioDriverWorklet",e\);return 1\}return 0\}/,
     'function _godot_audio_worklet_create(channels){__jsbradgeGodotAudioWorkletDisabled();return 1}',
   );
-  const patched = workletCreatePatched.replace(
+  const workletPosPatched = workletCreatePatched.replace(
     /GodotAudio\.audioPositionWorkletPromise=ctx\.audioWorklet\.addModule\(path\);/,
     "GodotAudio.audioPositionWorkletPromise=__jsbradgeGodotAudioPositionWorkletDisabled(path);",
   );
-  if (workletProbePatched === source || workletCreatePatched === workletProbePatched || patched === workletCreatePatched) {
+  if (workletProbePatched === source || workletCreatePatched === workletProbePatched || workletPosPatched === workletCreatePatched) {
     throw new Error("Unable to patch Godot AudioWorklet usage in index.js.");
   }
+  const patched = workletPosPatched
+    .replace(
+      "GodotAudioScript.script=GodotAudio.ctx.createScriptProcessor(buffer_length,2,channel_count);",
+      'if(typeof wx!=="undefined"||typeof tt!=="undefined"){GodotAudioScript.script={bufferSize:buffer_length||1024,connect:function(){},disconnect:function(){},__jsbradgeSilentMiniGameAudio:true};GodotAudio.driver=GodotAudioScript;return GodotAudioScript.script.bufferSize}GodotAudioScript.script=GodotAudio.ctx.createScriptProcessor(buffer_length,2,channel_count);',
+    )
+    .replace(
+      "start:function(p_in_buf,p_in_size,p_out_buf,p_out_size,onprocess){",
+      "start:function(p_in_buf,p_in_size,p_out_buf,p_out_size,onprocess){if(GodotAudioScript.script&&GodotAudioScript.script.__jsbradgeSilentMiniGameAudio){return}",
+    )
+    .replace(
+      /return\s+ctx\.destination\.channelCount\b/,
+      'return ctx&&ctx.destination&&typeof ctx.destination.channelCount==="number"?ctx.destination.channelCount:2',
+    )
+    .replace(
+      /GodotRuntime\.setHeapValue\(p_mix_rate,\s*GodotAudio\.ctx\.sampleRate,\s*"i32"\)/,
+      'GodotRuntime.setHeapValue(p_mix_rate,GodotAudio.ctx&&GodotAudio.ctx.sampleRate?GodotAudio.ctx.sampleRate:44100,"i32")',
+    )
+    .replace(
+      /async\s+connectPositionWorklet\(start\)\{await\s+GodotAudio\.audioPositionWorkletPromise;if\(this\.isCanceled\)\{return\}this\._source\.connect\(this\.getPositionWorklet\(\)\);if\(start\)\{this\.start\(\)\}\}/,
+      'async connectPositionWorklet(start){await GodotAudio.audioPositionWorkletPromise;if(this.isCanceled){return}if(typeof AudioWorkletNode!=="undefined"&&typeof wx==="undefined"&&typeof tt==="undefined"){this._source.connect(this.getPositionWorklet())}if(start){this.start()}}',
+    )
+    .replace(
+      /getPlaybackPosition\(\)\{return\s+this\._playbackPosition\}/,
+      'getPlaybackPosition(){if(this._positionWorklet==null&&this.isStarted&&!this.isPaused&&GodotAudio.ctx&&typeof GodotAudio.ctx.currentTime==="number"){return Math.max(0,GodotAudio.ctx.currentTime-this._sourceStartTime)+this.offset}return this._playbackPosition}',
+    );
   return `${createGodotAudioWorkletPatch()}\n${patched}`;
 }
 
@@ -1114,10 +1629,15 @@ function createGodotWebGLProbePatch() {
     try {
       const root = typeof globalThis !== "undefined" ? globalThis : {};
       const canvas =
-        root.wx && typeof root.wx.createCanvas === "function"
-          ? root.wx.createCanvas()
-          : root.canvas ||
-            (typeof root.__jsbradgeCreateCanvas === "function" ? root.__jsbradgeCreateCanvas("godot-canvas") : null);
+        root.wx && typeof root.wx.createOffscreenCanvas === "function"
+          ? root.wx.createOffscreenCanvas({ type: "webgl" })
+          : root.wx && typeof root.wx.createCanvas === "function"
+            ? root.wx.createCanvas()
+            : root.tt && typeof root.tt.createCanvas === "function"
+              ? root.tt.createCanvas()
+              : root.document && typeof root.document.createElement === "function"
+                ? root.document.createElement("canvas")
+                : root.canvas;
       canvasId = canvas && canvas.id ? String(canvas.id) : "";
       supported = Boolean(canvas && typeof canvas.getContext === "function" && canvas.getContext(contextType));
     } catch (error) {
@@ -1229,14 +1749,18 @@ function patchGodotMiniGameShaderSource(source) {
   const limits = {
     MAX_LIGHT_DATA_STRUCTS: 1,
     MAX_FORWARD_LIGHTS: 1,
-    MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS: 4,
+    MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS: 8,
     MAX_GLOBAL_SHADER_UNIFORMS: 8,
     MAX_LIGHTS: 1,
   };
   let patched = original;
   for (const [name, value] of Object.entries(limits)) {
-    const pattern = new RegExp(`(#define\\s+${name}\\s+)\\d+`, "g");
-    patched = patched.replace(pattern, `$1${value}`);
+    const pattern = new RegExp(`(#define\\s+${name}\\s+)(\\d+)`, "g");
+    patched = patched.replace(pattern, (_match, prefix, rawCurrent) => {
+      const current = Number(rawCurrent);
+      const clamped = Number.isFinite(current) ? Math.min(current, value) : value;
+      return `${prefix}${clamped}`;
+    });
   }
   return patched;
 }
@@ -1279,18 +1803,30 @@ function createGodotMiniGameShaderSourcePatch() {
   const limits = {
     MAX_LIGHT_DATA_STRUCTS: 1,
     MAX_FORWARD_LIGHTS: 1,
-    MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS: 4,
+    MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS: 8,
     MAX_GLOBAL_SHADER_UNIFORMS: 8,
     MAX_LIGHTS: 1
   };
   let patched = original;
   for (const name in limits) {
-    const pattern = new RegExp("(#define\\\\s+" + name + "\\\\s+)\\\\d+", "g");
-    patched = patched.replace(pattern, "$1" + limits[name]);
+    const limitValue = limits[name];
+    const pattern = new RegExp("(#define\\\\s+" + name + "\\\\s+)(\\\\d+)", "g");
+    patched = patched.replace(pattern, function clampShaderDefine(_match, prefix, rawCurrent) {
+      const current = Number(rawCurrent);
+      const clamped = Number.isFinite(current) && current < limitValue ? current : limitValue;
+      return prefix + clamped;
+    });
   }
   try {
-    if (patched !== original && typeof globalThis !== "undefined" && typeof globalThis.__jsbradgeEmitRuntimeLog === "function") {
-      globalThis.__jsbradgeEmitRuntimeLog("info", "godot-webgl-shader-source-profile-applied", {
+    const root = typeof globalThis !== "undefined" ? globalThis : null;
+    if (
+      patched !== original &&
+      root &&
+      !root.__jsbradgeShaderSourceProfileLogged &&
+      typeof root.__jsbradgeEmitRuntimeLog === "function"
+    ) {
+      root.__jsbradgeShaderSourceProfileLogged = true;
+      root.__jsbradgeEmitRuntimeLog("info", "godot-webgl-shader-source-profile-applied", {
         profile: "wechat-minigame-basketball-direct",
         limits
       });
@@ -1352,13 +1888,35 @@ function __jsbradgeRememberShaderSource(shader, shaderId, source) {
   }
 }
 
-function __jsbradgeReportShaderCompileStatus(gl, shader, shaderId) {
+function __jsbradgeForgetShaderSource(shader) {
+  try {
+    const root = typeof globalThis !== "undefined" ? globalThis : null;
+    if (root && root.__jsbradgeShaderSourceMap && typeof root.__jsbradgeShaderSourceMap.delete === "function" && shader) {
+      root.__jsbradgeShaderSourceMap.delete(shader);
+    }
+    if (shader && shader.__jsbradgeSource !== undefined) {
+      delete shader.__jsbradgeSource;
+    }
+  } catch (error) {
+    // Release must stay best-effort.
+  }
+}
+
+function __jsbradgeInspectShaderCompileStatus(gl, shader, shaderId) {
   try {
     if (!gl || !shader || typeof gl.getShaderParameter !== "function") {
       return;
     }
+    if (typeof gl.isShader === "function" && !gl.isShader(shader)) {
+      __jsbradgeForgetShaderSource(shader);
+      return;
+    }
     const compiled = !!gl.getShaderParameter(shader, gl.COMPILE_STATUS);
     if (compiled) {
+      const root = typeof globalThis !== "undefined" ? globalThis : null;
+      if (!(root && root.__jsbradgeRetainShaderSources === true)) {
+        __jsbradgeForgetShaderSource(shader);
+      }
       return;
     }
     const source = __jsbradgeReadRememberedShaderSource(shader);
@@ -1388,9 +1946,30 @@ function __jsbradgeReportShaderCompileStatus(gl, shader, shaderId) {
   }
 }
 
-function __jsbradgeReportProgramLinkStatus(gl, program, programId) {
+function __jsbradgeReportShaderCompileStatus(gl, shader, shaderId) {
+  try {
+    if (!gl || !shader || typeof gl.getShaderParameter !== "function") {
+      return;
+    }
+    const root = typeof globalThis !== "undefined" ? globalThis : null;
+    if ((root && root.__jsbradgeSyncShaderDiagnostics === true) || typeof setTimeout !== "function") {
+      __jsbradgeInspectShaderCompileStatus(gl, shader, shaderId);
+      return;
+    }
+    setTimeout(function deferredShaderCompileCheck() {
+      __jsbradgeInspectShaderCompileStatus(gl, shader, shaderId);
+    }, 0);
+  } catch (error) {
+    // Shader diagnostics must remain non-fatal.
+  }
+}
+
+function __jsbradgeInspectProgramLinkStatus(gl, program, programId) {
   try {
     if (!gl || !program || typeof gl.getProgramParameter !== "function") {
+      return;
+    }
+    if (typeof gl.isProgram === "function" && !gl.isProgram(program)) {
       return;
     }
     const linked = !!gl.getProgramParameter(program, gl.LINK_STATUS);
@@ -1422,6 +2001,24 @@ function __jsbradgeReportProgramLinkStatus(gl, program, programId) {
     } catch (logError) {
       // Diagnostics must not affect Godot runtime behavior.
     }
+  }
+}
+
+function __jsbradgeReportProgramLinkStatus(gl, program, programId) {
+  try {
+    if (!gl || !program || typeof gl.getProgramParameter !== "function") {
+      return;
+    }
+    const root = typeof globalThis !== "undefined" ? globalThis : null;
+    if ((root && root.__jsbradgeSyncShaderDiagnostics === true) || typeof setTimeout !== "function") {
+      __jsbradgeInspectProgramLinkStatus(gl, program, programId);
+      return;
+    }
+    setTimeout(function deferredProgramLinkCheck() {
+      __jsbradgeInspectProgramLinkStatus(gl, program, programId);
+    }, 0);
+  } catch (error) {
+    // Program link diagnostics must remain non-fatal.
   }
 }
 
@@ -1556,7 +2153,7 @@ function patchGodotRenderDiagnostics(source) {
   );
   patched = patched.replace(
     /var _emscripten_webgl_do_commit_frame=\(\)=>\{/,
-    'var _emscripten_webgl_do_commit_frame=()=>{__jsbradgeGodotRenderDiag("webgl.commit_frame",{hasCurrent:!!(GL&&GL.currentContext),hasDefaultFbo:!!(GL&&GL.currentContext&&GL.currentContext.defaultFbo),explicitSwapControl:!!(GL&&GL.currentContext&&GL.currentContext.attributes&&GL.currentContext.attributes.explicitSwapControl)});',
+    'var _emscripten_webgl_do_commit_frame=()=>{if(!GL.__jsbradgeCommitDiagLogged||(typeof globalThis!=="undefined"&&(globalThis.__jsbradgeRuntimeLogEndpoint||globalThis.__jsbradgeRuntimeLogSession))){GL.__jsbradgeCommitDiagLogged=true;__jsbradgeGodotRenderDiag("webgl.commit_frame",{hasCurrent:!!(GL&&GL.currentContext),hasDefaultFbo:!!(GL&&GL.currentContext&&GL.currentContext.defaultFbo),explicitSwapControl:!!(GL&&GL.currentContext&&GL.currentContext.attributes&&GL.currentContext.attributes.explicitSwapControl)});}',
   );
   patched = patched.replace(
     /if\(contextAttributes\.majorVersion!==1&&contextAttributes\.majorVersion!==2\)\{err\(`Invalid WebGL version requested: \$\{contextAttributes\.majorVersion\}`\)\}var canvas=findCanvasEventTarget\(target\);/,
@@ -1606,7 +2203,8 @@ function __jsbradgeCollectWebGLCapabilities(gl, canvas, source) {
       return;
     }
     const contextType =
-      typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext
+      (typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext) ||
+      typeof gl.renderbufferStorageMultisample === "function"
         ? "webgl2"
         : "webgl1";
     __jsbradgeGodotRenderDiag(source || "webgl.capabilities", {
@@ -1707,6 +2305,106 @@ function __jsbradgeSanitizeGodotWebGLContextAttributes(contextAttributes) {
     keys: Object.keys(contextAttributes).sort()
   });
   return contextAttributes;
+}`;
+}
+
+function patchGodotWebGLCrossRealmCompat(source) {
+  if (source.includes("__jsbradgeIsWebGLArrayLikeResult")) {
+    return source;
+  }
+  const arrayResultPattern =
+    "else if(result instanceof Float32Array||result instanceof Uint32Array||result instanceof Int32Array||result instanceof Array)";
+  const arrayResultReplacement =
+    "else if(__jsbradgeIsWebGLArrayLikeResult(result))";
+  const fboAttachmentPattern =
+    "if(result instanceof WebGLRenderbuffer||result instanceof WebGLTexture){result=result.name|0}";
+  const fboAttachmentReplacement =
+    "if(__jsbradgeIsWebGLNamedObjectResult(result)){result=result.name|0}";
+  const indexedBufferPattern =
+    "else if(result instanceof WebGLBuffer){ret=result.name|0}";
+  const indexedBufferReplacement =
+    "else if(__jsbradgeIsWebGLNamedObjectResult(result)){ret=result.name|0}";
+  const msaaPattern =
+    "var _emscripten_glRenderbufferStorageMultisample=(x0,x1,x2,x3,x4)=>GLctx.renderbufferStorageMultisample(x0,x1,x2,x3,x4);";
+  const msaaReplacement =
+    "var _emscripten_glRenderbufferStorageMultisample=(x0,x1,x2,x3,x4)=>__jsbradgeRenderbufferStorageMultisample(GLctx,x0,x1,x2,x3,x4);";
+  let patched = source.replace(arrayResultPattern, arrayResultReplacement);
+  patched = patched.replace(fboAttachmentPattern, fboAttachmentReplacement);
+  patched = patched.replace(indexedBufferPattern, indexedBufferReplacement);
+  patched = patched.replace(msaaPattern, msaaReplacement);
+  if (patched === source || !patched.includes("__jsbradgeIsWebGLArrayLikeResult")) {
+    throw new Error("Unable to patch Godot WebGL cross-realm compatibility in index.js.");
+  }
+  return `${createGodotWebGLCrossRealmCompatPatch()}\n${patched}`;
+}
+
+function createGodotWebGLCrossRealmCompatPatch() {
+  return `function __jsbradgeIsWebGLArrayLikeResult(result) {
+  if (!result || typeof result !== "object") {
+    return false;
+  }
+  if (Array.isArray(result)) {
+    return true;
+  }
+  if (typeof ArrayBuffer !== "undefined" && typeof ArrayBuffer.isView === "function" && ArrayBuffer.isView(result)) {
+    return true;
+  }
+  var tag = "";
+  try {
+    tag = Object.prototype.toString.call(result);
+  } catch (error) {
+    tag = "";
+  }
+  return (
+    tag === "[object Float32Array]" ||
+    tag === "[object Uint32Array]" ||
+    tag === "[object Int32Array]" ||
+    tag === "[object Array]"
+  );
+}
+
+function __jsbradgeIsWebGLNamedObjectResult(result) {
+  if (!result || typeof result !== "object") {
+    return false;
+  }
+  if ("name" in result) {
+    return true;
+  }
+  var tag = "";
+  try {
+    tag = Object.prototype.toString.call(result);
+  } catch (error) {
+    tag = "";
+  }
+  return (
+    tag === "[object WebGLRenderbuffer]" ||
+    tag === "[object WebGLTexture]" ||
+    tag === "[object WebGLBuffer]"
+  );
+}
+
+function __jsbradgeRenderbufferStorageMultisample(gl, target, samples, internalformat, width, height) {
+  var effectiveSamples = Number(samples) || 0;
+  if (effectiveSamples > 0 && gl && typeof gl.getInternalformatParameter === "function") {
+    try {
+      var supported = gl.getInternalformatParameter(target, internalformat, gl.SAMPLES);
+      if (supported && typeof supported.length === "number" && supported.length > 0) {
+        var maxSupported = 0;
+        for (var i = 0; i < supported.length; i += 1) {
+          var candidate = Number(supported[i]) || 0;
+          if (candidate > maxSupported) {
+            maxSupported = candidate;
+          }
+        }
+        if (maxSupported > 0 && effectiveSamples > maxSupported) {
+          effectiveSamples = maxSupported;
+        }
+      }
+    } catch (error) {
+      // Keep requested sample count if internalformat query is unsupported.
+    }
+  }
+  return gl.renderbufferStorageMultisample(target, effectiveSamples, internalformat, width, height);
 }`;
 }
 
@@ -2052,6 +2750,8 @@ function createGodotWebAssemblyPatch() {
     bindWebAssemblyInstantiate(source, bridge);
     bindMethod(source, bridge, "validate");
     copyProperty(source, bridge, "__jsbradgePathBasedInstantiate");
+    copyProperty(source, bridge, "__jsbradgeRawInstantiate");
+    copyProperty(source, bridge, "__jsbradgeRawHost");
     bridge.instantiateStreaming = undefined;
     return bridge;
   }
@@ -2310,6 +3010,7 @@ function inspectPatchedGodotRuntime(source) {
     hasDisplayAlertPatch: text.includes("__jsbradgeDisplayAlertSkipped"),
     hasPwaDisablePatch: text.includes("__jsbradgeGodotPwaDisabled"),
     hasWebGLContextCreationPatch: text.includes("__jsbradgeCreateGodotWebGLContext"),
+    hasWebGLCrossRealmCompatPatch: text.includes("__jsbradgeIsWebGLArrayLikeResult"),
     hasCanvasTargetResolverPatch: text.includes("__jsbradgeResolveGodotCanvasTarget"),
     hasEngineCompatPatch: text.includes("__jsbradgeInstallGodotEngineCompat"),
     hasMainPackPreloadPatch: text.includes("__jsbradgePreloadGodotMainPack"),
@@ -2386,6 +3087,7 @@ function createMissingTemplatePatches(inspection) {
     ["programLinkDiagnosticsPatch", inspection.hasProgramLinkDiagnosticsPatch],
     ["directScreenCanvasPatch", inspection.hasDirectScreenCanvasPatch],
     ["webglContextCreationPatch", inspection.hasWebGLContextCreationPatch],
+    ["webglCrossRealmCompatPatch", inspection.hasWebGLCrossRealmCompatPatch],
     ["canvasTargetResolverPatch", inspection.hasCanvasTargetResolverPatch],
     ["engineCompatPatch", inspection.hasEngineCompatPatch],
     ["mainPackPreloadPatch", inspection.hasMainPackPreloadPatch],
@@ -2400,8 +3102,11 @@ function createMissingTemplatePatches(inspection) {
 
 module.exports = {
   EXPECTED_GODOT_VERSION,
+  isGodotDlinkRuntimeJs,
   listGodotWebMiniGamePatchRegistry,
   patchGodotRuntimeJs,
+  patchGodotRuntimeAllocHotPaths,
+  patchGodotStaticWasmExportRegistry,
   patchGodotMiniGameShaderSource,
   inspectPatchedGodotRuntime,
   validateGodotWebMiniGameTemplate,

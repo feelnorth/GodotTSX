@@ -269,7 +269,7 @@ assert.match(
   "Windows V8 构建必须在启动 SCons 前校验完整 provenance 输入闭包。",
 );
 assert.match(nativeRuntimeArtifactFreshnessSource, /runtimeVariant: "v8"/u);
-assert.match(nativeRuntimeArtifactFreshnessSource, /lifetimeBackend: "engine-object-host-v1"/u);
+assert.match(nativeRuntimeArtifactFreshnessSource, /lifetimeBackend: "public-gdextension-v1"/u);
 assert.match(windowsV8BuildSource, /testProbes/u);
 
 const windowsQuickJsTargets = getRuntimeSharedObjectTargets(

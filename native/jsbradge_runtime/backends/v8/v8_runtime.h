@@ -2,6 +2,16 @@
 
 #include "../../core/jsbradge_build_config.h"
 #include "jsbradge/native_js_runtime_backend.h"
+#include <godot_cpp/variant/variant.hpp>
+#include <chrono>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+#if defined(JSBRADGE_WITH_V8)
+namespace v8 { class TryCatch; }
+#endif
 
 namespace godot {
 
@@ -25,6 +35,146 @@ public:
   Dictionary evaluate_checked(const String &source, const String &filename) override;
   Dictionary call_function(const String &function_name, const Dictionary &payload) override;
   Dictionary set_global_json(const String &name, const Dictionary &value) override;
+  struct ScriptInstanceReceipt {
+    enum class Status { None, Registered, Destroyed, Missing };
+    Status status = Status::None;
+    String handle;
+
+    bool succeeded() const { return status != Status::None; }
+    Dictionary to_dictionary() const;
+  };
+
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+  Dictionary call_script_instance_function(const String &function_name, const Dictionary &payload,
+      bool native_lifecycle = false, ScriptInstanceReceipt *receipt = nullptr);
+  Dictionary call_native_destroy_function(const String &handle, ScriptInstanceReceipt *receipt = nullptr);
+  void capture_native_destroy_dispatch();
+  Dictionary set_script_instance_debug_state(const Dictionary &value);
+#if JSBRADGE_RUNTIME_VARIANT_V8
+  struct FastConsoleEntry {
+    std::string level;
+    std::string message;
+    double timestamp = 0.0;
+    std::vector<std::string> value_strings;
+    std::vector<uint8_t> value_is_null;
+  };
+  enum class FastLifecycleStatus : uint8_t {
+    FallbackOrDecoded = 0,
+    Started = 1,
+    Updated = 2,
+    PhysicsUpdated = 3,
+    ExitedTree = 4,
+    EnteredTree = 5,
+    AlreadyStarted = 6,
+    MissingInstance = 7,
+  };
+  struct NativeFastLifecycleOutcome {
+    struct SlowPayload {
+      Variant fallback_js_result;
+      Variant console_entries;
+    };
+    bool handled = false;
+    bool ok = true;
+    bool registered = false;
+    bool has_fallback_js_result = false;
+    bool has_console_entries = false;
+    FastLifecycleStatus fast_status = FastLifecycleStatus::FallbackOrDecoded;
+    std::unique_ptr<SlowPayload> slow;
+    std::vector<FastConsoleEntry> fast_console_entries;
+
+    void reset() noexcept {
+      handled = false;
+      ok = true;
+      registered = false;
+      has_fallback_js_result = false;
+      has_console_entries = false;
+      fast_status = FastLifecycleStatus::FallbackOrDecoded;
+      slow.reset();
+      fast_console_entries.clear();
+    }
+    void set_fallback_js_result(const Variant &v) {
+      if (!slow) slow = std::make_unique<SlowPayload>();
+      slow->fallback_js_result = v;
+      has_fallback_js_result = true;
+    }
+    Variant get_fallback_js_result() const {
+      return (has_fallback_js_result && slow) ? slow->fallback_js_result : Variant();
+    }
+    void set_console_entries(const Variant &v) {
+      if (!slow) slow = std::make_unique<SlowPayload>();
+      slow->console_entries = v;
+      has_console_entries = true;
+    }
+    Variant get_console_entries() const {
+      return (has_console_entries && slow) ? slow->console_entries : Variant();
+    }
+  };
+  struct FastSlotHint {
+    uint32_t dispatch_id = 0;
+    uint32_t slot_index = UINT32_MAX;
+    uint32_t slot_generation = 0;
+  };
+  bool try_call_native_destroy_fast(
+      const String &handle,
+      ScriptInstanceReceipt::Status &out_status,
+      std::unique_ptr<Dictionary> &out_error,
+      FastSlotHint *slot_hint = nullptr,
+      const char *ascii_handle = nullptr,
+      uint32_t ascii_handle_len = 0);
+  void set_session_timer_wake_callback(void (*cb)(void *), void *ctx) noexcept {
+    session_timer_wake_cb = cb;
+    session_timer_wake_ctx = ctx;
+  }
+  bool try_drain_console_entries_fast(std::vector<FastConsoleEntry> &out_entries);
+  uint32_t get_buffered_fast_console_count() const noexcept;
+  bool flush_buffered_fast_console_entries(std::vector<FastConsoleEntry> &out_entries);
+  uint32_t try_find_known_object_class_id(Object *object) const noexcept;
+  void *try_find_known_object_record(Object *object, uint32_t &out_class_id) const noexcept;
+  void *try_prebind_borrowed_node_owner_fast(Object *owner_object, uint32_t typed_class_id);
+  bool dispatch_native_typed_lifecycle_fast(
+      const String &handle,
+      const String &class_name,
+      const String &source_path,
+      Object *owner_object,
+      uint32_t typed_class_id,
+      uint64_t typed_object_handle,
+      bool plain_source_lines,
+      bool register_first,
+      uint32_t method_id,
+      const String &event_type,
+      bool has_delta,
+      double delta,
+      NativeFastLifecycleOutcome &outcome,
+      void (*on_registered)(void *) = nullptr,
+      void *on_registered_ctx = nullptr,
+      FastSlotHint *slot_hint = nullptr,
+      void *known_owner_record = nullptr,
+      bool owner_identity_checked = false,
+      const char *ascii_handle = nullptr,
+      uint32_t ascii_handle_len = 0);
+  void capture_registered_lifecycle_dispatch();
+  bool has_pending_session_timers() const { return session_timers_pending; }
+  bool has_due_session_timers() const noexcept;
+  void bump_descriptor_mutation_epoch();
+  bool advance_session_timers(
+      std::vector<FastConsoleEntry> *out_fast_console = nullptr,
+      bool *out_console_drained = nullptr);
+  bool is_debug_hook_enabled() const noexcept { return debug_hook_enabled; }
+  int try_dispatch_outer_delta_slot_turn_fast(
+      uint32_t typed_class_id,
+      uint64_t typed_object_handle,
+      uint32_t method_id,
+      double delta,
+      NativeFastLifecycleOutcome &outcome,
+      FastSlotHint *slot_hint);
+  int try_dispatch_outer_exit_tree_cached_fast(
+      uint32_t typed_class_id,
+      uint64_t typed_object_handle,
+      NativeFastLifecycleOutcome &outcome,
+      FastSlotHint *slot_hint);
+#endif
+#endif
+  Dictionary set_module_sources(const String &name, const Dictionary &value) override;
   Dictionary get_last_error() const override;
   void register_source_map(const Dictionary &source_map) override;
   void clear_source_maps() override;
@@ -45,6 +195,26 @@ public:
   void clear_debug_hook_pause_state() override;
   void run_gc() override;
   Dictionary get_runtime_stats() const override;
+  struct MemorySample {
+    bool available = false;
+    int64_t total_heap_size = 0;
+    int64_t total_heap_size_executable = 0;
+    int64_t total_physical_size = 0;
+    int64_t total_available_size = 0;
+    int64_t used_heap_size = 0;
+    int64_t heap_size_limit = 0;
+    int64_t malloced_memory = 0;
+    int64_t external_memory = 0;
+
+    int64_t malloc_size() const { return total_physical_size + malloced_memory + external_memory; }
+    Dictionary to_dictionary() const;
+  };
+
+  MemorySample sample_memory() const;
+  uint32_t peek_memory_sample_seq() const noexcept {
+    return (isolate != nullptr && !memory_sample_dirty && cached_memory_sample.available)
+        ? cached_memory_sample_seq : 0u;
+  }
   Dictionary get_memory_usage() const override;
   bool is_in_use() const;
   void dispose() override;
@@ -91,25 +261,59 @@ private:
   Dictionary find_explicit_source_map_mapping(const Dictionary &source_map, int64_t generated_line, int64_t generated_column) const;
   Dictionary find_generated_source_map_mapping(const Dictionary &source_map, const String &source_path, int64_t source_line, int64_t source_column) const;
   Dictionary make_error(const String &code, const String &message, const String &filename = "") const;
+#if defined(JSBRADGE_WITH_V8)
+  Dictionary make_exception_error(const String &code, const v8::TryCatch &caught, const String &filename) const;
+#endif
   String dictionary_to_json(const Dictionary &value) const;
   Dictionary json_to_dictionary(const String &value) const;
+  String evaluate_internal(const String &source, const String &filename, bool console_drain);
+  Dictionary call_function_internal(const String &function_name, const Dictionary &payload,
+      bool script_instance_data, bool native_lifecycle = false, ScriptInstanceReceipt *receipt = nullptr,
+      const String *native_destroy_handle = nullptr);
+  bool enter_js_turn_safepoint();
+  bool exit_js_turn_safepoint(bool checkpoint_already_ran = false);
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  bool enter_fast_turn_safepoint();
+  bool exit_fast_turn_safepoint(bool checkpoint_already_ran = false);
+#endif
   bool drain_pending_jobs();
 
-  void *platform = nullptr;
   void *isolate = nullptr;
   void *context = nullptr;
+  V8TypedObjectArena *typed_object_arena = nullptr;
+  JsBradgeTypedBindingRegistry *typed_binding_registry = nullptr;
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+#if JSBRADGE_RUNTIME_VARIANT_V8
+  void *context_guard_state = nullptr;
+  void *registered_lifecycle_dispatch = nullptr;
+  void *native_destroy_adapter = nullptr;
+  int64_t next_session_timer_due_ms = 0;
+  mutable uint64_t safe_not_due_until_tsc = 0;
+  bool session_timers_pending = false;
+  bool singleton_frame_in_use = false;
+#endif
+  void *script_instance_debug_setter = nullptr;
+  void *console_drain_script = nullptr;
+#endif
+  bool debug_hook_enabled = false;
+  mutable bool memory_sample_dirty = true;
+  bool memory_gc_epilogue_installed = false;
+  bool isolate_counted = false;
+  mutable uint32_t cached_memory_sample_seq = 0;
+  mutable uint32_t memory_sample_fast_tick = 0;
+  uint64_t evaluation_count = 0;
+  uint64_t function_call_count = 0;
+  mutable MemorySample cached_memory_sample;
+  void *platform = nullptr;
   void *allocator = nullptr;
   void *inspector_client = nullptr;
   void *inspector_channel = nullptr;
   void *inspector = nullptr;
   void *inspector_session = nullptr;
   V8NativeVariantWrapperState *native_variant_wrapper_state = nullptr;
-  V8TypedObjectArena *typed_object_arena = nullptr;
   Dictionary last_typed_object_arena_teardown;
   Dictionary last_error;
-  JsBradgeTypedBindingRegistry *typed_binding_registry = nullptr;
   Array source_maps;
-  bool debug_hook_enabled = false;
   Array debug_hook_events;
   uint64_t debug_hook_event_count = 0;
   Dictionary debug_hook_breakpoints;
@@ -120,10 +324,32 @@ private:
   Array debug_hook_turn_counted_breakpoints;
   Dictionary last_debug_hook_pause;
   int64_t debug_hook_protocol_message_id = 1;
-  uint64_t evaluation_count = 0;
-  uint64_t function_call_count = 0;
-  bool isolate_counted = false;
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+#if JSBRADGE_RUNTIME_VARIANT_V8
+  void (*session_timer_wake_cb)(void *) = nullptr;
+  void *session_timer_wake_ctx = nullptr;
+  void *fast_singleton_decline_symbol = nullptr;
+  void *reusable_singleton_frame = nullptr;
+#endif
 #if JSBRADGE_ENABLE_TEST_PROBES
+  uint64_t script_instance_data_inputs = 0;
+  uint64_t script_instance_data_results = 0;
+  uint64_t native_registration_status_replies = 0;
+  uint64_t native_unregistration_status_replies = 0;
+  uint64_t script_instance_debug_state_installs = 0;
+  uint64_t script_instance_debug_setter_compiles = 0;
+  uint64_t registered_lifecycle_calls = 0;
+  uint64_t registered_lifecycle_declines = 0;
+  uint64_t console_drain_compiles = 0;
+  uint64_t console_drain_cache_hits = 0;
+  uint64_t console_drain_empty_replies = 0;
+  uint64_t console_drain_time_ns = 0;
+#endif
+#endif
+#if JSBRADGE_ENABLE_TEST_PROBES
+  String last_dispose_failure_stage;
+  uint64_t dispose_typed_bindings_call_count = 0;
+  uint64_t dispose_call_count = 0;
   void *gc_probe_state = nullptr;
   bool slot_storage_detached_before_isolate_dispose = false;
   bool isolate_dispose_completed_before_slot_storage_destroy = false;

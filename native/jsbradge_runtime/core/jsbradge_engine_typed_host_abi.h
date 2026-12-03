@@ -44,6 +44,14 @@ enum JsBradgeEngineTypedCapabilityV1 {
   // table so the existing typed ptrcall contract remains byte-for-byte
   // stable for compact/fallback consumers.
   JSBRADGE_ENGINE_TYPED_CAPABILITY_RAW_PTRCALL_WITH_BINDING_STATE = UINT64_C(1) << 15,
+  // Optional fixed-prefix bridge for vararg methods. No extra arguments are
+  // supplied by this entry; it must never be used as a vararg ptrcall.
+  JSBRADGE_ENGINE_TYPED_CAPABILITY_FIXED_VARARG_STRING_NAME = UINT64_C(1) << 16,
+};
+
+enum JsBradgeEngineTypedVarargSignatureV1 {
+  JSBRADGE_ENGINE_TYPED_VARARG_STRING_NAME_VOID = 1,
+  JSBRADGE_ENGINE_TYPED_VARARG_STRING_NAME_INT = 2,
 };
 
 enum JsBradgeEngineTypedValueKindV1 {
@@ -187,6 +195,16 @@ typedef uint8_t (*JsBradgeEngineCallRawPtrcallWithBindingStateV1)(
     const JsBradgeEngineTypedPostCallTargetV1 *targets,
     uint32_t target_count);
 
+// argument is an owned native StringName borrowed for this synchronous call.
+// int_return is null for the VOID signature. A nonzero return means the method
+// was invoked, even when its business result or CallError reports an error.
+// Zero is only permitted before invocation, so callers cannot execute twice.
+typedef uint8_t (*JsBradgeEngineCallFixedVarargStringNameV1)(
+    JsBradgeEngineMethodHandleV1 method,
+    JsBradgeEngineObjectPtrV1 object,
+    const void *argument,
+    int64_t *int_return);
+
 typedef struct JsBradgeEngineTypedHostV1 {
   uint32_t abi_version;
   uint32_t struct_size;
@@ -204,6 +222,10 @@ typedef struct JsBradgeEngineTypedHostV1 {
   JsBradgeEngineResolveMethodDescriptorV1 resolve_method_descriptor;
   JsBradgeEngineCallRawPtrcallV1 call_raw_ptrcall;
   JsBradgeEngineCallRawPtrcallWithBindingStateV1 call_raw_ptrcall_with_binding_state;
+  // Keep all pre-existing offsets stable. Check capability and struct_size
+  // before reading either appended pointer from an older Host table.
+  JsBradgeEngineResolveMethodV1 resolve_vararg_method;
+  JsBradgeEngineCallFixedVarargStringNameV1 call_fixed_vararg_string_name;
 } JsBradgeEngineTypedHostV1;
 
 typedef const JsBradgeEngineTypedHostV1 *(*JsBradgeGetEngineTypedHostV1)(void);

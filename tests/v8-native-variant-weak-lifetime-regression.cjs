@@ -26,13 +26,12 @@ assert.match(wrapper, /struct\s+V8NativeVariantLifetimeToken/);
 assert.match(wrapper, /v8::Global\s*<\s*v8::Object\s*>\s+wrapper/);
 assert.match(wrapper, /\.SetWeak\s*\([^;]*v8_native_variant_weak_callback[^;]*v8::WeakCallbackType::kParameter/s);
 assert.match(wrapper, /void\s+v8_native_variant_weak_callback\s*\(/);
-assert.doesNotMatch(wrapper, /NewBackingStore\s*\(/);
-assert.doesNotMatch(wrapper, /v8_native_variant_backing_store_deleter/);
-assert.doesNotMatch(wrapper, /v8::Local\s*<\s*v8::ArrayBuffer\s*>\s+lifetime/);
+assert.match(wrapper, /#if\s+JSBRADGE_NATIVE_VARIANT_VALUE_FAST/);
+assert.match(wrapper, /#else[\s\S]*watch_v8_native_variant_wrapper\s*\(/);
 
 const initialize = lastFunctionBody(wrapper, "bool initialize_v8_native_variant_wrapper");
 assert.match(initialize, /watch_v8_native_variant_wrapper\s*\(/);
-assert.match(initialize, /SetInternalField\s*\(\s*1\s*,\s*v8::External::New/);
+assert.match(initialize, /SetInternalField\s*\(\s*1\s*,\s*state->active_lifetime_marker\.Get/);
 
 const disposeCallback = functionBody(wrapper, "void v8_native_variant_dispose_callback");
 assert.match(disposeCallback, /dispose_v8_native_variant_wrapper\s*\(/);
@@ -41,12 +40,26 @@ assert.match(disposeHelper, /dispose_and_recycle\s*\(/);
 assert.match(disposeHelper, /token->release_id/);
 assert.match(disposeHelper, /unwatch_v8_native_variant_wrapper\s*\(/);
 assert.match(disposeHelper, /SetAlignedPointerInInternalField\s*\(\s*0\s*,\s*nullptr\s*\)/);
-assert.match(disposeHelper, /SetInternalField\s*\(\s*1\s*,\s*v8::Undefined/);
+assert.match(disposeHelper, /SetInternalField\s*\(\s*1\s*,\s*state->disposed_lifetime_marker\.Get/);
+// Check the two compile-time paths independently, rather than comparing a
+// compatibility-path recycle with the optional path's earlier tombstone.
+const compatibilityDispose = disposeHelper.slice(disposeHelper.lastIndexOf("#endif"));
+const recycleIndex = compatibilityDispose.indexOf("dispose_and_recycle");
 assert.ok(
-  disposeHelper.indexOf("dispose_and_recycle") <
-    disposeHelper.indexOf("SetAlignedPointerInInternalField"),
-  "record must be recycled before the infallible wrapper tombstone writes",
+  recycleIndex !== -1 &&
+    recycleIndex < compatibilityDispose.indexOf("SetAlignedPointerInInternalField"),
+  "the active record must be released before the wrapper tombstone writes",
 );
+const fastDispose = disposeHelper.slice(
+  disposeHelper.indexOf("#if JSBRADGE_NATIVE_VARIANT_VALUE_FAST"),
+  disposeHelper.lastIndexOf("#endif"),
+);
+assert.ok(fastDispose.indexOf("native_variants().dispose(record)") <
+  fastDispose.indexOf("SetAlignedPointerInInternalField"));
+assert.ok(fastDispose.indexOf("SetAlignedPointerInInternalField") <
+  fastDispose.indexOf("backing->Detach("),
+  "the optional wrapper must be tombstoned before its BackingStore can recycle a record");
+assert.match(fastDispose, /Detach\(v8::Local<v8::Value>\(\)\)\.FromMaybe\(false\)/);
 
 assert.match(arenaHeader, /JsBradgeNativeVariantError\s+dispose_and_recycle\s*\(/);
 const immediateDispose = functionBody(

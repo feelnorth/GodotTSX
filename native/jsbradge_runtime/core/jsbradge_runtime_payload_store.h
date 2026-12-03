@@ -7,6 +7,8 @@
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/variant.hpp>
 
+#include <memory>
+
 namespace godot {
 
 // 冷路径 payload 暂存，只把脚本逻辑句柄关联到可重新物化的 Godot 值。
@@ -20,6 +22,13 @@ public:
       const String &preferred_handle,
       Object *object,
       const String &type_hint = String());
+  bool register_object_fast(
+      const String &preferred_handle,
+      Object *object,
+      uint64_t known_object_id,
+      const String &type_hint,
+      bool known_non_ref_counted,
+      String &out_handle);
   Object *resolve_object(const String &handle) const;
   bool has_handle(const String &handle) const;
   bool release_handle(const String &handle);
@@ -35,9 +44,9 @@ public:
 private:
   struct Entry {
     ObjectID object_id;
-    Variant retained_value;
-    String kind;
+    std::shared_ptr<Variant> retained_value;
     String type_hint;
+    bool is_object_ref = false;
   };
 
   String allocate_handle(const String &preferred_handle);
@@ -51,6 +60,8 @@ private:
       bool ok) const;
 
   HashMap<String, Entry> entries;
+  HashMap<uint64_t, String> object_id_to_handle;
+  String object_ref_kind;
   uint64_t next_handle_id = 1;
 };
 

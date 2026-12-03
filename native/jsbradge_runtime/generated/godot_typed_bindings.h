@@ -226,7 +226,7 @@ JsBradgeTypedCallResult jsb_typed_call_Object_remove_user_signal(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_fixed_vararg_string_name_int_call_Object_emit_signal(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_fixed_vararg_string_name_int_call_Object_emit_signal(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 JsBradgeTypedCallResult jsb_typed_call_Object_emit_signal(
     JsBradgeTypedHandleStore &store,
@@ -1831,7 +1831,7 @@ JsBradgeTypedCallResult jsb_typed_call_Node_atr_n(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_fixed_vararg_string_name_int_call_Node_rpc(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_fixed_vararg_string_name_int_call_Node_rpc(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 JsBradgeTypedCallResult jsb_typed_call_Node_rpc(
     JsBradgeTypedHandleStore &store,
@@ -3616,7 +3616,7 @@ JsBradgeTypedCallResult jsb_typed_call_CanvasItem_get_visibility_layer(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CanvasItem_set_visibility_layer_bit(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CanvasItem_set_visibility_layer_bit(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CanvasItem_set_visibility_layer_bit(
@@ -4086,7 +4086,7 @@ JsBradgeTypedCallResult jsb_typed_call_Control_get_anchor(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Control_set_offset(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Control_set_offset(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Control_set_offset(
@@ -5947,7 +5947,11 @@ JsBradgeTypedCallResult jsb_typed_set_Control_accessibility_live(
 
 bool jsb_typed_native_variant_get_Control_accessibility_controls_nodes(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_Control_accessibility_controls_nodes(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -5967,7 +5971,11 @@ JsBradgeTypedCallResult jsb_typed_set_Control_accessibility_controls_nodes(
 
 bool jsb_typed_native_variant_get_Control_accessibility_described_by_nodes(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_Control_accessibility_described_by_nodes(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -5987,7 +5995,11 @@ JsBradgeTypedCallResult jsb_typed_set_Control_accessibility_described_by_nodes(
 
 bool jsb_typed_native_variant_get_Control_accessibility_labeled_by_nodes(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_Control_accessibility_labeled_by_nodes(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -6007,7 +6019,11 @@ JsBradgeTypedCallResult jsb_typed_set_Control_accessibility_labeled_by_nodes(
 
 bool jsb_typed_native_variant_get_Control_accessibility_flow_to_nodes(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_Control_accessibility_flow_to_nodes(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -6581,7 +6597,7 @@ JsBradgeTypedCallResult jsb_typed_call_GraphEdit_remove_valid_left_disconnect_ty
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_GraphEdit_add_valid_connection_type(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_GraphEdit_add_valid_connection_type(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_GraphEdit_add_valid_connection_type(
@@ -6590,7 +6606,7 @@ JsBradgeTypedCallResult jsb_typed_call_GraphEdit_add_valid_connection_type(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_GraphEdit_remove_valid_connection_type(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_GraphEdit_remove_valid_connection_type(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_GraphEdit_remove_valid_connection_type(
@@ -6599,7 +6615,7 @@ JsBradgeTypedCallResult jsb_typed_call_GraphEdit_remove_valid_connection_type(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_GraphEdit_is_valid_connection_type(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_GraphEdit_is_valid_connection_type(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_GraphEdit_is_valid_connection_type(
@@ -7208,7 +7224,11 @@ JsBradgeTypedCallResult jsb_typed_set_GraphEdit_right_disconnects(
 
 bool jsb_typed_native_variant_get_GraphEdit_type_names(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GraphEdit_type_names(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -7288,7 +7308,11 @@ JsBradgeTypedCallResult jsb_typed_set_GraphEdit_connection_lines_antialiased(
 
 bool jsb_typed_native_variant_get_GraphEdit_connections(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GraphEdit_connections(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -8231,7 +8255,11 @@ JsBradgeTypedCallResult jsb_typed_call_SplitContainer_get_split_offset(
 
 bool jsb_typed_native_variant_get_SplitContainer_split_offsets(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_SplitContainer_split_offsets(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -8930,7 +8958,11 @@ JsBradgeTypedCallResult jsb_typed_set_CharFXTransform_color(
 
 bool jsb_typed_native_variant_get_CharFXTransform_env(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_CharFXTransform_env(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -11564,7 +11596,7 @@ JsBradgeTypedCallResult jsb_typed_call_MenuBar_get_menu_tooltip(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_MenuBar_set_menu_disabled(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_MenuBar_set_menu_disabled(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_MenuBar_set_menu_disabled(
@@ -11580,7 +11612,7 @@ JsBradgeTypedCallResult jsb_typed_call_MenuBar_is_menu_disabled(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_MenuBar_set_menu_hidden(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_MenuBar_set_menu_hidden(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_MenuBar_set_menu_hidden(
@@ -12036,7 +12068,11 @@ JsBradgeTypedCallResult jsb_typed_set_CodeHighlighter_member_variable_color(
 
 bool jsb_typed_native_variant_get_CodeHighlighter_keyword_colors(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_CodeHighlighter_keyword_colors(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -12056,7 +12092,11 @@ JsBradgeTypedCallResult jsb_typed_set_CodeHighlighter_keyword_colors(
 
 bool jsb_typed_native_variant_get_CodeHighlighter_member_keyword_colors(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_CodeHighlighter_member_keyword_colors(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -12076,7 +12116,11 @@ JsBradgeTypedCallResult jsb_typed_set_CodeHighlighter_member_keyword_colors(
 
 bool jsb_typed_native_variant_get_CodeHighlighter_color_regions(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_CodeHighlighter_color_regions(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -12370,7 +12414,7 @@ JsBradgeTypedCallResult jsb_typed_call_Viewport_get_oversampling(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_Viewport_get_render_info(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_Viewport_get_render_info(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Viewport_get_render_info(
@@ -12678,7 +12722,7 @@ JsBradgeTypedCallResult jsb_typed_call_Viewport_is_snap_2d_vertices_to_pixel_ena
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Viewport_set_positional_shadow_atlas_quadrant_subdiv(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Viewport_set_positional_shadow_atlas_quadrant_subdiv(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Viewport_set_positional_shadow_atlas_quadrant_subdiv(
@@ -12805,7 +12849,7 @@ JsBradgeTypedCallResult jsb_typed_call_Viewport_get_canvas_cull_mask(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Viewport_set_canvas_cull_mask_bit(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Viewport_set_canvas_cull_mask_bit(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Viewport_set_canvas_cull_mask_bit(
@@ -14290,7 +14334,7 @@ JsBradgeTypedCallResult jsb_typed_call_Window_get_mode(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Window_set_flag(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Window_set_flag(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Window_set_flag(
@@ -15254,7 +15298,11 @@ JsBradgeTypedCallResult jsb_typed_set_Window_nonclient_area(
 
 bool jsb_typed_native_variant_get_Window_mouse_passthrough_polygon(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_Window_mouse_passthrough_polygon(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -17076,7 +17124,7 @@ JsBradgeTypedCallResult jsb_typed_call_LineEdit_delete_char_at_caret(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_LineEdit_delete_text(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_LineEdit_delete_text(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_LineEdit_delete_text(
@@ -18068,7 +18116,11 @@ JsBradgeTypedCallResult jsb_typed_set_LineEdit_structured_text_bidi_override(
 
 bool jsb_typed_native_variant_get_LineEdit_structured_text_bidi_override_options(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_LineEdit_structured_text_bidi_override_options(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -18307,7 +18359,7 @@ JsBradgeTypedCallResult jsb_typed_call_TextureProgressBar_get_fill_degrees(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TextureProgressBar_set_stretch_margin(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TextureProgressBar_set_stretch_margin(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TextureProgressBar_set_stretch_margin(
@@ -19741,7 +19793,7 @@ JsBradgeTypedCallResult jsb_typed_call_TabBar_get_tab_tooltip(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TabBar_set_tab_text_direction(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TabBar_set_tab_text_direction(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TabBar_set_tab_text_direction(
@@ -19785,7 +19837,7 @@ JsBradgeTypedCallResult jsb_typed_call_TabBar_get_tab_icon(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TabBar_set_tab_icon_max_width(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TabBar_set_tab_icon_max_width(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TabBar_set_tab_icon_max_width(
@@ -19815,7 +19867,7 @@ JsBradgeTypedCallResult jsb_typed_call_TabBar_get_tab_button_icon(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TabBar_set_tab_disabled(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TabBar_set_tab_disabled(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TabBar_set_tab_disabled(
@@ -19831,7 +19883,7 @@ JsBradgeTypedCallResult jsb_typed_call_TabBar_is_tab_disabled(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TabBar_set_tab_hidden(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TabBar_set_tab_hidden(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TabBar_set_tab_hidden(
@@ -19950,7 +20002,7 @@ JsBradgeTypedCallResult jsb_typed_call_TabBar_get_tab_rect(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TabBar_move_tab(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TabBar_move_tab(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TabBar_move_tab(
@@ -20630,7 +20682,7 @@ JsBradgeTypedCallResult jsb_typed_call_TabContainer_get_tab_icon(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TabContainer_set_tab_icon_max_width(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TabContainer_set_tab_icon_max_width(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TabContainer_set_tab_icon_max_width(
@@ -20646,7 +20698,7 @@ JsBradgeTypedCallResult jsb_typed_call_TabContainer_get_tab_icon_max_width(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TabContainer_set_tab_disabled(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TabContainer_set_tab_disabled(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TabContainer_set_tab_disabled(
@@ -20662,7 +20714,7 @@ JsBradgeTypedCallResult jsb_typed_call_TabContainer_is_tab_disabled(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TabContainer_set_tab_hidden(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TabContainer_set_tab_hidden(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TabContainer_set_tab_hidden(
@@ -21359,7 +21411,7 @@ JsBradgeTypedCallResult jsb_typed_call_NinePatchRect_get_texture(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_NinePatchRect_set_patch_margin(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_NinePatchRect_set_patch_margin(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_NinePatchRect_set_patch_margin(
@@ -22093,7 +22145,11 @@ JsBradgeTypedCallResult jsb_typed_set_LinkButton_structured_text_bidi_override(
 
 bool jsb_typed_native_variant_get_LinkButton_structured_text_bidi_override_options(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_LinkButton_structured_text_bidi_override_options(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -22704,7 +22760,7 @@ JsBradgeTypedCallResult jsb_typed_call_LabelSettings_add_stacked_outline(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_LabelSettings_move_stacked_outline(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_LabelSettings_move_stacked_outline(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_LabelSettings_move_stacked_outline(
@@ -22722,7 +22778,7 @@ JsBradgeTypedCallResult jsb_typed_call_LabelSettings_remove_stacked_outline(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_LabelSettings_set_stacked_outline_size(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_LabelSettings_set_stacked_outline_size(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_LabelSettings_set_stacked_outline_size(
@@ -22777,7 +22833,7 @@ JsBradgeTypedCallResult jsb_typed_call_LabelSettings_add_stacked_shadow(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_LabelSettings_move_stacked_shadow(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_LabelSettings_move_stacked_shadow(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_LabelSettings_move_stacked_shadow(
@@ -22823,7 +22879,7 @@ JsBradgeTypedCallResult jsb_typed_call_LabelSettings_get_stacked_shadow_color(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_LabelSettings_set_stacked_shadow_outline_size(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_LabelSettings_set_stacked_shadow_outline_size(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_LabelSettings_set_stacked_shadow_outline_size(
@@ -23673,7 +23729,11 @@ JsBradgeTypedCallResult jsb_typed_set_Label_uppercase(
 
 bool jsb_typed_native_variant_get_Label_tab_stops(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_Label_tab_stops(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -23845,7 +23905,11 @@ JsBradgeTypedCallResult jsb_typed_set_Label_structured_text_bidi_override(
 
 bool jsb_typed_native_variant_get_Label_structured_text_bidi_override_options(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_Label_structured_text_bidi_override_options(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -26691,7 +26755,7 @@ JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2D_get_execution_mode
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_scalar_call_SkeletonModification2D_clamp_angle(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_multi_scalar_arg_scalar_call_SkeletonModification2D_clamp_angle(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2D_clamp_angle(
@@ -26807,7 +26871,7 @@ JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DFABRIK_get_fabrik_j
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DFABRIK_set_fabrik_joint_bone_index(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DFABRIK_set_fabrik_joint_bone_index(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DFABRIK_set_fabrik_joint_bone_index(
@@ -26837,7 +26901,7 @@ JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DFABRIK_get_fabrik_j
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DFABRIK_set_fabrik_joint_use_target_rotation(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DFABRIK_set_fabrik_joint_use_target_rotation(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DFABRIK_set_fabrik_joint_use_target_rotation(
@@ -26948,7 +27012,7 @@ JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DCCDIK_get_ccdik_joi
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DCCDIK_set_ccdik_joint_bone_index(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DCCDIK_set_ccdik_joint_bone_index(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DCCDIK_set_ccdik_joint_bone_index(
@@ -26964,7 +27028,7 @@ JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DCCDIK_get_ccdik_joi
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DCCDIK_set_ccdik_joint_rotate_from_joint(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DCCDIK_set_ccdik_joint_rotate_from_joint(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DCCDIK_set_ccdik_joint_rotate_from_joint(
@@ -26980,7 +27044,7 @@ JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DCCDIK_get_ccdik_joi
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DCCDIK_set_ccdik_joint_enable_constraint(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DCCDIK_set_ccdik_joint_enable_constraint(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DCCDIK_set_ccdik_joint_enable_constraint(
@@ -26996,7 +27060,7 @@ JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DCCDIK_get_ccdik_joi
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DCCDIK_set_ccdik_joint_constraint_angle_min(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DCCDIK_set_ccdik_joint_constraint_angle_min(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DCCDIK_set_ccdik_joint_constraint_angle_min(
@@ -27012,7 +27076,7 @@ JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DCCDIK_get_ccdik_joi
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DCCDIK_set_ccdik_joint_constraint_angle_max(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DCCDIK_set_ccdik_joint_constraint_angle_max(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DCCDIK_set_ccdik_joint_constraint_angle_max(
@@ -27028,7 +27092,7 @@ JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DCCDIK_get_ccdik_joi
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DCCDIK_set_ccdik_joint_constraint_angle_invert(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DCCDIK_set_ccdik_joint_constraint_angle_invert(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DCCDIK_set_ccdik_joint_constraint_angle_invert(
@@ -27281,7 +27345,7 @@ JsBradgeTypedCallResult jsb_typed_call_SkeletonModificationStack2D_setup(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModificationStack2D_execute(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModificationStack2D_execute(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SkeletonModificationStack2D_execute(
@@ -28953,7 +29017,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileData_get_y_sort_origin(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileData_set_occluder_polygons_count(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileData_set_occluder_polygons_count(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileData_set_occluder_polygons_count(
@@ -28978,7 +29042,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileData_add_occluder_polygon(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileData_remove_occluder_polygon(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileData_remove_occluder_polygon(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileData_remove_occluder_polygon(
@@ -29029,7 +29093,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileData_get_constant_linear_velocity(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileData_set_constant_angular_velocity(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileData_set_constant_angular_velocity(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileData_set_constant_angular_velocity(
@@ -29045,7 +29109,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileData_get_constant_angular_velocity(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileData_set_collision_polygons_count(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileData_set_collision_polygons_count(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileData_set_collision_polygons_count(
@@ -29070,7 +29134,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileData_add_collision_polygon(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileData_remove_collision_polygon(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileData_remove_collision_polygon(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileData_remove_collision_polygon(
@@ -29091,7 +29155,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileData_get_collision_polygon_points(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_TileData_set_collision_polygon_one_way(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_TileData_set_collision_polygon_one_way(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileData_set_collision_polygon_one_way(
@@ -29100,7 +29164,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileData_set_collision_polygon_one_way(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_TileData_is_collision_polygon_one_way(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_TileData_is_collision_polygon_one_way(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileData_is_collision_polygon_one_way(
@@ -29109,7 +29173,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileData_is_collision_polygon_one_way(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_TileData_set_collision_polygon_one_way_margin(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_TileData_set_collision_polygon_one_way_margin(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileData_set_collision_polygon_one_way_margin(
@@ -29118,7 +29182,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileData_set_collision_polygon_one_way_ma
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_TileData_get_collision_polygon_one_way_margin(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_TileData_get_collision_polygon_one_way_margin(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileData_get_collision_polygon_one_way_margin(
@@ -29163,7 +29227,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileData_get_terrain(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileData_set_terrain_peering_bit(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileData_set_terrain_peering_bit(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileData_set_terrain_peering_bit(
@@ -30542,7 +30606,7 @@ JsBradgeTypedCallResult jsb_typed_call_Camera2D_is_limit_enabled(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Camera2D_set_limit(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Camera2D_set_limit(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Camera2D_set_limit(
@@ -30648,7 +30712,7 @@ JsBradgeTypedCallResult jsb_typed_call_Camera2D_get_drag_horizontal_offset(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Camera2D_set_drag_margin(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Camera2D_set_drag_margin(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Camera2D_set_drag_margin(
@@ -31617,7 +31681,11 @@ JsBradgeTypedCallResult jsb_typed_set_OccluderPolygon2D_cull_mode(
 
 bool jsb_typed_native_variant_get_OccluderPolygon2D_polygon(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_OccluderPolygon2D_polygon(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -32652,7 +32720,7 @@ JsBradgeTypedCallResult jsb_typed_call_Skeleton2D_get_modification_stack(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Skeleton2D_execute_modifications(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Skeleton2D_execute_modifications(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Skeleton2D_execute_modifications(
@@ -33142,7 +33210,11 @@ JsBradgeTypedCallResult jsb_typed_set_Polygon2D_invert_border(
 
 bool jsb_typed_native_variant_get_Polygon2D_polygon(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_Polygon2D_polygon(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -33162,7 +33234,11 @@ JsBradgeTypedCallResult jsb_typed_set_Polygon2D_polygon(
 
 bool jsb_typed_native_variant_get_Polygon2D_uv(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_Polygon2D_uv(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -33182,7 +33258,11 @@ JsBradgeTypedCallResult jsb_typed_set_Polygon2D_uv(
 
 bool jsb_typed_native_variant_get_Polygon2D_vertex_colors(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_Polygon2D_vertex_colors(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -33202,7 +33282,11 @@ JsBradgeTypedCallResult jsb_typed_set_Polygon2D_vertex_colors(
 
 bool jsb_typed_native_variant_get_Polygon2D_polygons(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_Polygon2D_polygons(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -33621,7 +33705,7 @@ JsBradgeTypedCallResult jsb_typed_call_ShapeCast2D_get_collision_mask(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ShapeCast2D_set_collision_mask_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ShapeCast2D_set_collision_mask_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ShapeCast2D_set_collision_mask_value(
@@ -33832,7 +33916,11 @@ JsBradgeTypedCallResult jsb_typed_set_ShapeCast2D_collision_mask(
 
 bool jsb_typed_native_variant_get_ShapeCast2D_collision_result(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 JsBradgeTypedCallResult jsb_typed_get_ShapeCast2D_collision_result(
     JsBradgeTypedHandleStore &store,
@@ -34025,7 +34113,7 @@ JsBradgeTypedCallResult jsb_typed_call_RayCast2D_get_collision_mask(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_RayCast2D_set_collision_mask_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_RayCast2D_set_collision_mask_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_RayCast2D_set_collision_mask_value(
@@ -34360,7 +34448,11 @@ JsBradgeTypedCallResult jsb_typed_set_CollisionPolygon2D_build_mode(
 
 bool jsb_typed_native_variant_get_CollisionPolygon2D_polygon(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_CollisionPolygon2D_polygon(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -34683,7 +34775,7 @@ JsBradgeTypedCallResult jsb_typed_call_CollisionObject2D_get_collision_mask(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CollisionObject2D_set_collision_layer_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CollisionObject2D_set_collision_layer_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CollisionObject2D_set_collision_layer_value(
@@ -34699,7 +34791,7 @@ JsBradgeTypedCallResult jsb_typed_call_CollisionObject2D_get_collision_layer_val
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CollisionObject2D_set_collision_mask_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CollisionObject2D_set_collision_mask_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CollisionObject2D_set_collision_mask_value(
@@ -34811,7 +34903,7 @@ JsBradgeTypedCallResult jsb_typed_call_CollisionObject2D_shape_owner_get_owner(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CollisionObject2D_shape_owner_set_disabled(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CollisionObject2D_shape_owner_set_disabled(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CollisionObject2D_shape_owner_set_disabled(
@@ -34827,7 +34919,7 @@ JsBradgeTypedCallResult jsb_typed_call_CollisionObject2D_is_shape_owner_disabled
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CollisionObject2D_shape_owner_set_one_way_collision(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CollisionObject2D_shape_owner_set_one_way_collision(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CollisionObject2D_shape_owner_set_one_way_collision(
@@ -34843,7 +34935,7 @@ JsBradgeTypedCallResult jsb_typed_call_CollisionObject2D_is_shape_owner_one_way_
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CollisionObject2D_shape_owner_set_one_way_collision_margin(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CollisionObject2D_shape_owner_set_one_way_collision_margin(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CollisionObject2D_shape_owner_set_one_way_collision_margin(
@@ -34880,7 +34972,7 @@ JsBradgeTypedCallResult jsb_typed_call_CollisionObject2D_shape_owner_get_shape(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_CollisionObject2D_shape_owner_get_shape_index(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_CollisionObject2D_shape_owner_get_shape_index(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CollisionObject2D_shape_owner_get_shape_index(
@@ -34889,7 +34981,7 @@ JsBradgeTypedCallResult jsb_typed_call_CollisionObject2D_shape_owner_get_shape_i
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CollisionObject2D_shape_owner_remove_shape(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CollisionObject2D_shape_owner_remove_shape(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CollisionObject2D_shape_owner_remove_shape(
@@ -38519,7 +38611,7 @@ JsBradgeTypedCallResult jsb_typed_call_CPUParticles2D_get_spread(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CPUParticles2D_set_param_min(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CPUParticles2D_set_param_min(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CPUParticles2D_set_param_min(
@@ -38535,7 +38627,7 @@ JsBradgeTypedCallResult jsb_typed_call_CPUParticles2D_get_param_min(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CPUParticles2D_set_param_max(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CPUParticles2D_set_param_max(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CPUParticles2D_set_param_max(
@@ -38607,7 +38699,7 @@ JsBradgeTypedCallResult jsb_typed_call_CPUParticles2D_get_color_initial_ramp(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CPUParticles2D_set_particle_flag(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CPUParticles2D_set_particle_flag(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CPUParticles2D_set_particle_flag(
@@ -39186,7 +39278,11 @@ JsBradgeTypedCallResult jsb_typed_set_CPUParticles2D_emission_rect_extents(
 
 bool jsb_typed_native_variant_get_CPUParticles2D_emission_points(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_CPUParticles2D_emission_points(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -39206,7 +39302,11 @@ JsBradgeTypedCallResult jsb_typed_set_CPUParticles2D_emission_points(
 
 bool jsb_typed_native_variant_get_CPUParticles2D_emission_normals(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_CPUParticles2D_emission_normals(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -39226,7 +39326,11 @@ JsBradgeTypedCallResult jsb_typed_set_CPUParticles2D_emission_normals(
 
 bool jsb_typed_native_variant_get_CPUParticles2D_emission_colors(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_CPUParticles2D_emission_colors(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -40880,7 +40984,11 @@ JsBradgeTypedCallResult jsb_typed_set_VisualShaderNode_output_port_for_preview(
 
 bool jsb_typed_native_variant_get_VisualShaderNode_default_input_values(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_VisualShaderNode_default_input_values(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -41824,7 +41932,7 @@ JsBradgeTypedCallResult jsb_typed_call_VisualShaderNodeGroupBase_set_input_port_
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_VisualShaderNodeGroupBase_set_input_port_type(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_VisualShaderNodeGroupBase_set_input_port_type(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_VisualShaderNodeGroupBase_set_input_port_type(
@@ -41840,7 +41948,7 @@ JsBradgeTypedCallResult jsb_typed_call_VisualShaderNodeGroupBase_set_output_port
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_VisualShaderNodeGroupBase_set_output_port_type(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_VisualShaderNodeGroupBase_set_output_port_type(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_VisualShaderNodeGroupBase_set_output_port_type(
@@ -42984,7 +43092,11 @@ JsBradgeTypedCallResult jsb_typed_set_VisualShaderNodeIntParameter_step(
 
 bool jsb_typed_native_variant_get_VisualShaderNodeIntParameter_enum_names(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_VisualShaderNodeIntParameter_enum_names(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -45287,7 +45399,11 @@ JsBradgeTypedCallResult jsb_typed_set_VisualShaderNodeFrame_autoshrink(
 
 bool jsb_typed_native_variant_get_VisualShaderNodeFrame_attached_nodes(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_VisualShaderNodeFrame_attached_nodes(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -45656,7 +45772,7 @@ JsBradgeTypedCallResult jsb_typed_call_VisualShader_get_valid_node_id(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_VisualShader_remove_node(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_VisualShader_remove_node(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_VisualShader_remove_node(
@@ -45672,7 +45788,7 @@ JsBradgeTypedCallResult jsb_typed_call_VisualShader_replace_node(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_scalar_call_VisualShader_is_node_connection(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_multi_scalar_arg_scalar_call_VisualShader_is_node_connection(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_VisualShader_is_node_connection(
@@ -45681,7 +45797,7 @@ JsBradgeTypedCallResult jsb_typed_call_VisualShader_is_node_connection(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_scalar_call_VisualShader_can_connect_nodes(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_multi_scalar_arg_scalar_call_VisualShader_can_connect_nodes(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_VisualShader_can_connect_nodes(
@@ -45690,7 +45806,7 @@ JsBradgeTypedCallResult jsb_typed_call_VisualShader_can_connect_nodes(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_scalar_call_VisualShader_connect_nodes(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_multi_scalar_arg_scalar_call_VisualShader_connect_nodes(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_VisualShader_connect_nodes(
@@ -45699,7 +45815,7 @@ JsBradgeTypedCallResult jsb_typed_call_VisualShader_connect_nodes(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_VisualShader_disconnect_nodes(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_VisualShader_disconnect_nodes(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_VisualShader_disconnect_nodes(
@@ -45708,7 +45824,7 @@ JsBradgeTypedCallResult jsb_typed_call_VisualShader_disconnect_nodes(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_VisualShader_connect_nodes_forced(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_VisualShader_connect_nodes_forced(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_VisualShader_connect_nodes_forced(
@@ -45724,7 +45840,7 @@ JsBradgeTypedCallResult jsb_typed_call_VisualShader_get_node_connections(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_VisualShader_attach_node_to_frame(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_VisualShader_attach_node_to_frame(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_VisualShader_attach_node_to_frame(
@@ -45733,7 +45849,7 @@ JsBradgeTypedCallResult jsb_typed_call_VisualShader_attach_node_to_frame(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_VisualShader_detach_node_from_frame(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_VisualShader_detach_node_from_frame(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_VisualShader_detach_node_from_frame(
@@ -46741,7 +46857,7 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationLink3D_get_navigation_layers(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_NavigationLink3D_set_navigation_layer_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_NavigationLink3D_set_navigation_layer_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_NavigationLink3D_set_navigation_layer_value(
@@ -47111,7 +47227,7 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationObstacle3D_get_avoidance_layers
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_NavigationObstacle3D_set_avoidance_layer_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_NavigationObstacle3D_set_avoidance_layer_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_NavigationObstacle3D_set_avoidance_layer_value(
@@ -47223,7 +47339,11 @@ JsBradgeTypedCallResult jsb_typed_set_NavigationObstacle3D_height(
 
 bool jsb_typed_native_variant_get_NavigationObstacle3D_vertices(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_NavigationObstacle3D_vertices(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -47641,7 +47761,7 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationAgent3D_get_navigation_layers(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_NavigationAgent3D_set_navigation_layer_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_NavigationAgent3D_set_navigation_layer_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_NavigationAgent3D_set_navigation_layer_value(
@@ -47980,7 +48100,7 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationAgent3D_get_avoidance_mask(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_NavigationAgent3D_set_avoidance_layer_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_NavigationAgent3D_set_avoidance_layer_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_NavigationAgent3D_set_avoidance_layer_value(
@@ -47996,7 +48116,7 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationAgent3D_get_avoidance_layer_val
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_NavigationAgent3D_set_avoidance_mask_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_NavigationAgent3D_set_avoidance_mask_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_NavigationAgent3D_set_avoidance_mask_value(
@@ -48811,7 +48931,7 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationMesh_get_collision_mask(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_NavigationMesh_set_collision_mask_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_NavigationMesh_set_collision_mask_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_NavigationMesh_set_collision_mask_value(
@@ -49247,7 +49367,11 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationMesh_clear(
 
 bool jsb_typed_native_variant_get_NavigationMesh_vertices(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_NavigationMesh_vertices(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -49841,7 +49965,7 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationRegion3D_get_navigation_layers(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_NavigationRegion3D_set_navigation_layer_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_NavigationRegion3D_set_navigation_layer_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_NavigationRegion3D_set_navigation_layer_value(
@@ -50140,7 +50264,11 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationMeshSourceGeometryData3D_get_bo
 
 bool jsb_typed_native_variant_get_NavigationMeshSourceGeometryData3D_vertices(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_NavigationMeshSourceGeometryData3D_vertices(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -50160,7 +50288,11 @@ JsBradgeTypedCallResult jsb_typed_set_NavigationMeshSourceGeometryData3D_vertice
 
 bool jsb_typed_native_variant_get_NavigationMeshSourceGeometryData3D_indices(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_NavigationMeshSourceGeometryData3D_indices(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -50180,7 +50312,11 @@ JsBradgeTypedCallResult jsb_typed_set_NavigationMeshSourceGeometryData3D_indices
 
 bool jsb_typed_native_variant_get_NavigationMeshSourceGeometryData3D_projected_obstructions(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_NavigationMeshSourceGeometryData3D_projected_obstructions(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -50336,7 +50472,7 @@ JsBradgeTypedCallResult jsb_typed_set_Joint3D_exclude_nodes_from_collision(
 Object *jsb_typed_direct_construct_Generic6DOFJoint3D();
 JsBradgeTypedCallResult jsb_typed_construct_Generic6DOFJoint3D(JsBradgeTypedHandleStore &store);
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Generic6DOFJoint3D_set_param_x(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Generic6DOFJoint3D_set_param_x(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Generic6DOFJoint3D_set_param_x(
@@ -50352,7 +50488,7 @@ JsBradgeTypedCallResult jsb_typed_call_Generic6DOFJoint3D_get_param_x(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Generic6DOFJoint3D_set_param_y(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Generic6DOFJoint3D_set_param_y(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Generic6DOFJoint3D_set_param_y(
@@ -50368,7 +50504,7 @@ JsBradgeTypedCallResult jsb_typed_call_Generic6DOFJoint3D_get_param_y(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Generic6DOFJoint3D_set_param_z(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Generic6DOFJoint3D_set_param_z(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Generic6DOFJoint3D_set_param_z(
@@ -50384,7 +50520,7 @@ JsBradgeTypedCallResult jsb_typed_call_Generic6DOFJoint3D_get_param_z(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Generic6DOFJoint3D_set_flag_x(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Generic6DOFJoint3D_set_flag_x(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Generic6DOFJoint3D_set_flag_x(
@@ -50400,7 +50536,7 @@ JsBradgeTypedCallResult jsb_typed_call_Generic6DOFJoint3D_get_flag_x(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Generic6DOFJoint3D_set_flag_y(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Generic6DOFJoint3D_set_flag_y(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Generic6DOFJoint3D_set_flag_y(
@@ -50416,7 +50552,7 @@ JsBradgeTypedCallResult jsb_typed_call_Generic6DOFJoint3D_get_flag_y(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Generic6DOFJoint3D_set_flag_z(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Generic6DOFJoint3D_set_flag_z(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Generic6DOFJoint3D_set_flag_z(
@@ -50435,7 +50571,7 @@ JsBradgeTypedCallResult jsb_typed_call_Generic6DOFJoint3D_get_flag_z(
 Object *jsb_typed_direct_construct_ConeTwistJoint3D();
 JsBradgeTypedCallResult jsb_typed_construct_ConeTwistJoint3D(JsBradgeTypedHandleStore &store);
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ConeTwistJoint3D_set_param(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ConeTwistJoint3D_set_param(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ConeTwistJoint3D_set_param(
@@ -50554,7 +50690,7 @@ JsBradgeTypedCallResult jsb_typed_set_ConeTwistJoint3D_relaxation(
 Object *jsb_typed_direct_construct_SliderJoint3D();
 JsBradgeTypedCallResult jsb_typed_construct_SliderJoint3D(JsBradgeTypedHandleStore &store);
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SliderJoint3D_set_param(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SliderJoint3D_set_param(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SliderJoint3D_set_param(
@@ -50573,7 +50709,7 @@ JsBradgeTypedCallResult jsb_typed_call_SliderJoint3D_get_param(
 Object *jsb_typed_direct_construct_HingeJoint3D();
 JsBradgeTypedCallResult jsb_typed_construct_HingeJoint3D(JsBradgeTypedHandleStore &store);
 
-bool jsb_typed_direct_two_scalar_arg_void_call_HingeJoint3D_set_param(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_HingeJoint3D_set_param(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_HingeJoint3D_set_param(
@@ -50589,7 +50725,7 @@ JsBradgeTypedCallResult jsb_typed_call_HingeJoint3D_get_param(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_HingeJoint3D_set_flag(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_HingeJoint3D_set_flag(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_HingeJoint3D_set_flag(
@@ -50608,7 +50744,7 @@ JsBradgeTypedCallResult jsb_typed_call_HingeJoint3D_get_flag(
 Object *jsb_typed_direct_construct_PinJoint3D();
 JsBradgeTypedCallResult jsb_typed_construct_PinJoint3D(JsBradgeTypedHandleStore &store);
 
-bool jsb_typed_direct_two_scalar_arg_void_call_PinJoint3D_set_param(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_PinJoint3D_set_param(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_PinJoint3D_set_param(
@@ -51070,7 +51206,7 @@ JsBradgeTypedCallResult jsb_typed_call_VisualInstance3D_get_layer_mask(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_VisualInstance3D_set_layer_mask_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_VisualInstance3D_set_layer_mask_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_VisualInstance3D_set_layer_mask_value(
@@ -52249,7 +52385,11 @@ JsBradgeTypedCallResult jsb_typed_set_MultiMesh_mesh(
 
 bool jsb_typed_native_variant_get_MultiMesh_buffer(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_MultiMesh_buffer(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -53178,7 +53318,7 @@ JsBradgeTypedCallResult jsb_typed_call_ShapeCast3D_get_collision_mask(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ShapeCast3D_set_collision_mask_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ShapeCast3D_set_collision_mask_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ShapeCast3D_set_collision_mask_value(
@@ -53403,7 +53543,11 @@ JsBradgeTypedCallResult jsb_typed_set_ShapeCast3D_collision_mask(
 
 bool jsb_typed_native_variant_get_ShapeCast3D_collision_result(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 JsBradgeTypedCallResult jsb_typed_get_ShapeCast3D_collision_result(
     JsBradgeTypedHandleStore &store,
@@ -53625,7 +53769,7 @@ JsBradgeTypedCallResult jsb_typed_call_RayCast3D_get_collision_mask(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_RayCast3D_set_collision_mask_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_RayCast3D_set_collision_mask_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_RayCast3D_set_collision_mask_value(
@@ -54106,7 +54250,11 @@ JsBradgeTypedCallResult jsb_typed_set_CollisionPolygon3D_disabled(
 
 bool jsb_typed_native_variant_get_CollisionPolygon3D_polygon(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_CollisionPolygon3D_polygon(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -54388,7 +54536,7 @@ JsBradgeTypedCallResult jsb_typed_call_CollisionObject3D_get_collision_mask(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CollisionObject3D_set_collision_layer_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CollisionObject3D_set_collision_layer_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CollisionObject3D_set_collision_layer_value(
@@ -54404,7 +54552,7 @@ JsBradgeTypedCallResult jsb_typed_call_CollisionObject3D_get_collision_layer_val
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CollisionObject3D_set_collision_mask_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CollisionObject3D_set_collision_mask_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CollisionObject3D_set_collision_mask_value(
@@ -54541,7 +54689,7 @@ JsBradgeTypedCallResult jsb_typed_call_CollisionObject3D_shape_owner_get_owner(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CollisionObject3D_shape_owner_set_disabled(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CollisionObject3D_shape_owner_set_disabled(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CollisionObject3D_shape_owner_set_disabled(
@@ -54578,7 +54726,7 @@ JsBradgeTypedCallResult jsb_typed_call_CollisionObject3D_shape_owner_get_shape(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_CollisionObject3D_shape_owner_get_shape_index(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_CollisionObject3D_shape_owner_get_shape_index(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CollisionObject3D_shape_owner_get_shape_index(
@@ -54587,7 +54735,7 @@ JsBradgeTypedCallResult jsb_typed_call_CollisionObject3D_shape_owner_get_shape_i
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CollisionObject3D_shape_owner_remove_shape(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CollisionObject3D_shape_owner_remove_shape(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CollisionObject3D_shape_owner_remove_shape(
@@ -56171,7 +56319,7 @@ JsBradgeTypedCallResult jsb_typed_call_PhysicsBody3D_get_gravity(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_PhysicsBody3D_set_axis_lock(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_PhysicsBody3D_set_axis_lock(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_PhysicsBody3D_set_axis_lock(
@@ -59272,7 +59420,7 @@ JsBradgeTypedCallResult jsb_typed_call_MeshInstance3D_get_blend_shape_value(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_MeshInstance3D_set_blend_shape_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_MeshInstance3D_set_blend_shape_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_MeshInstance3D_set_blend_shape_value(
@@ -59380,7 +59528,7 @@ JsBradgeTypedCallResult jsb_typed_call_SoftBody3D_get_collision_layer(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SoftBody3D_set_collision_mask_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SoftBody3D_set_collision_mask_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SoftBody3D_set_collision_mask_value(
@@ -59396,7 +59544,7 @@ JsBradgeTypedCallResult jsb_typed_call_SoftBody3D_get_collision_mask_value(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SoftBody3D_set_collision_layer_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SoftBody3D_set_collision_layer_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SoftBody3D_set_collision_layer_value(
@@ -61742,7 +61890,7 @@ JsBradgeTypedCallResult jsb_typed_call_Camera3D_project_position(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_Camera3D_set_perspective(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_Camera3D_set_perspective(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Camera3D_set_perspective(
@@ -61751,7 +61899,7 @@ JsBradgeTypedCallResult jsb_typed_call_Camera3D_set_perspective(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_Camera3D_set_orthogonal(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_Camera3D_set_orthogonal(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Camera3D_set_orthogonal(
@@ -62071,7 +62219,7 @@ JsBradgeTypedCallResult jsb_typed_call_Camera3D_get_pyramid_shape_rid(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Camera3D_set_cull_mask_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Camera3D_set_cull_mask_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Camera3D_set_cull_mask_value(
@@ -62426,7 +62574,7 @@ JsBradgeTypedCallResult jsb_typed_call_BoneTwistDisperser3D_get_root_bone_name(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_BoneTwistDisperser3D_set_root_bone(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_BoneTwistDisperser3D_set_root_bone(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_BoneTwistDisperser3D_set_root_bone(
@@ -62456,7 +62604,7 @@ JsBradgeTypedCallResult jsb_typed_call_BoneTwistDisperser3D_get_end_bone_name(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_BoneTwistDisperser3D_set_end_bone(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_BoneTwistDisperser3D_set_end_bone(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_BoneTwistDisperser3D_set_end_bone(
@@ -62486,7 +62634,7 @@ JsBradgeTypedCallResult jsb_typed_call_BoneTwistDisperser3D_get_reference_bone(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_BoneTwistDisperser3D_set_extend_end_bone(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_BoneTwistDisperser3D_set_extend_end_bone(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_BoneTwistDisperser3D_set_extend_end_bone(
@@ -62502,7 +62650,7 @@ JsBradgeTypedCallResult jsb_typed_call_BoneTwistDisperser3D_is_end_bone_extended
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_BoneTwistDisperser3D_set_end_bone_direction(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_BoneTwistDisperser3D_set_end_bone_direction(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_BoneTwistDisperser3D_set_end_bone_direction(
@@ -62518,7 +62666,7 @@ JsBradgeTypedCallResult jsb_typed_call_BoneTwistDisperser3D_get_end_bone_directi
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_BoneTwistDisperser3D_set_twist_from_rest(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_BoneTwistDisperser3D_set_twist_from_rest(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_BoneTwistDisperser3D_set_twist_from_rest(
@@ -62548,7 +62696,7 @@ JsBradgeTypedCallResult jsb_typed_call_BoneTwistDisperser3D_get_twist_from(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_BoneTwistDisperser3D_set_disperse_mode(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_BoneTwistDisperser3D_set_disperse_mode(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_BoneTwistDisperser3D_set_disperse_mode(
@@ -62564,7 +62712,7 @@ JsBradgeTypedCallResult jsb_typed_call_BoneTwistDisperser3D_get_disperse_mode(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_BoneTwistDisperser3D_set_weight_position(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_BoneTwistDisperser3D_set_weight_position(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_BoneTwistDisperser3D_set_weight_position(
@@ -62601,7 +62749,7 @@ JsBradgeTypedCallResult jsb_typed_call_BoneTwistDisperser3D_get_joint_bone_name(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_BoneTwistDisperser3D_get_joint_bone(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_BoneTwistDisperser3D_get_joint_bone(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_BoneTwistDisperser3D_get_joint_bone(
@@ -62610,7 +62758,7 @@ JsBradgeTypedCallResult jsb_typed_call_BoneTwistDisperser3D_get_joint_bone(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_BoneTwistDisperser3D_get_joint_twist_amount(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_BoneTwistDisperser3D_get_joint_twist_amount(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_BoneTwistDisperser3D_get_joint_twist_amount(
@@ -62619,7 +62767,7 @@ JsBradgeTypedCallResult jsb_typed_call_BoneTwistDisperser3D_get_joint_twist_amou
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_BoneTwistDisperser3D_set_joint_twist_amount(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_BoneTwistDisperser3D_set_joint_twist_amount(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_BoneTwistDisperser3D_set_joint_twist_amount(
@@ -62692,7 +62840,7 @@ JsBradgeTypedCallResult jsb_typed_call_LimitAngularVelocityModifier3D_get_root_b
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_LimitAngularVelocityModifier3D_set_root_bone(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_LimitAngularVelocityModifier3D_set_root_bone(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_LimitAngularVelocityModifier3D_set_root_bone(
@@ -62722,7 +62870,7 @@ JsBradgeTypedCallResult jsb_typed_call_LimitAngularVelocityModifier3D_get_end_bo
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_LimitAngularVelocityModifier3D_set_end_bone(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_LimitAngularVelocityModifier3D_set_end_bone(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_LimitAngularVelocityModifier3D_set_end_bone(
@@ -62956,7 +63104,7 @@ JsBradgeTypedCallResult jsb_typed_call_ChainIK3D_get_root_bone_name(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ChainIK3D_set_root_bone(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ChainIK3D_set_root_bone(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ChainIK3D_set_root_bone(
@@ -62986,7 +63134,7 @@ JsBradgeTypedCallResult jsb_typed_call_ChainIK3D_get_end_bone_name(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ChainIK3D_set_end_bone(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ChainIK3D_set_end_bone(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ChainIK3D_set_end_bone(
@@ -63002,7 +63150,7 @@ JsBradgeTypedCallResult jsb_typed_call_ChainIK3D_get_end_bone(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ChainIK3D_set_extend_end_bone(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ChainIK3D_set_extend_end_bone(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ChainIK3D_set_extend_end_bone(
@@ -63018,7 +63166,7 @@ JsBradgeTypedCallResult jsb_typed_call_ChainIK3D_is_end_bone_extended(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ChainIK3D_set_end_bone_direction(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ChainIK3D_set_end_bone_direction(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ChainIK3D_set_end_bone_direction(
@@ -63034,7 +63182,7 @@ JsBradgeTypedCallResult jsb_typed_call_ChainIK3D_get_end_bone_direction(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ChainIK3D_set_end_bone_length(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ChainIK3D_set_end_bone_length(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ChainIK3D_set_end_bone_length(
@@ -63057,7 +63205,7 @@ JsBradgeTypedCallResult jsb_typed_call_ChainIK3D_get_joint_bone_name(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_ChainIK3D_get_joint_bone(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_ChainIK3D_get_joint_bone(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ChainIK3D_get_joint_bone(
@@ -63159,7 +63307,7 @@ JsBradgeTypedCallResult jsb_typed_call_IterateIK3D_get_target_node(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_IterateIK3D_set_joint_rotation_axis(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_IterateIK3D_set_joint_rotation_axis(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_IterateIK3D_set_joint_rotation_axis(
@@ -63168,7 +63316,7 @@ JsBradgeTypedCallResult jsb_typed_call_IterateIK3D_set_joint_rotation_axis(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_IterateIK3D_get_joint_rotation_axis(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_IterateIK3D_get_joint_rotation_axis(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_IterateIK3D_get_joint_rotation_axis(
@@ -63205,7 +63353,7 @@ JsBradgeTypedCallResult jsb_typed_call_IterateIK3D_get_joint_limitation(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_IterateIK3D_set_joint_limitation_right_axis(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_IterateIK3D_set_joint_limitation_right_axis(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_IterateIK3D_set_joint_limitation_right_axis(
@@ -63214,7 +63362,7 @@ JsBradgeTypedCallResult jsb_typed_call_IterateIK3D_set_joint_limitation_right_ax
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_IterateIK3D_get_joint_limitation_right_axis(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_IterateIK3D_get_joint_limitation_right_axis(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_IterateIK3D_get_joint_limitation_right_axis(
@@ -63377,7 +63525,7 @@ JsBradgeTypedCallResult jsb_typed_call_SplineIK3D_get_path_3d(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SplineIK3D_set_tilt_enabled(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SplineIK3D_set_tilt_enabled(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SplineIK3D_set_tilt_enabled(
@@ -63393,7 +63541,7 @@ JsBradgeTypedCallResult jsb_typed_call_SplineIK3D_is_tilt_enabled(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SplineIK3D_set_tilt_fade_in(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SplineIK3D_set_tilt_fade_in(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SplineIK3D_set_tilt_fade_in(
@@ -63409,7 +63557,7 @@ JsBradgeTypedCallResult jsb_typed_call_SplineIK3D_get_tilt_fade_in(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SplineIK3D_set_tilt_fade_out(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SplineIK3D_set_tilt_fade_out(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SplineIK3D_set_tilt_fade_out(
@@ -63490,7 +63638,7 @@ JsBradgeTypedCallResult jsb_typed_call_TwoBoneIK3D_get_root_bone_name(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TwoBoneIK3D_set_root_bone(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TwoBoneIK3D_set_root_bone(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TwoBoneIK3D_set_root_bone(
@@ -63520,7 +63668,7 @@ JsBradgeTypedCallResult jsb_typed_call_TwoBoneIK3D_get_middle_bone_name(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TwoBoneIK3D_set_middle_bone(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TwoBoneIK3D_set_middle_bone(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TwoBoneIK3D_set_middle_bone(
@@ -63536,7 +63684,7 @@ JsBradgeTypedCallResult jsb_typed_call_TwoBoneIK3D_get_middle_bone(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TwoBoneIK3D_set_pole_direction(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TwoBoneIK3D_set_pole_direction(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TwoBoneIK3D_set_pole_direction(
@@ -63580,7 +63728,7 @@ JsBradgeTypedCallResult jsb_typed_call_TwoBoneIK3D_get_end_bone_name(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TwoBoneIK3D_set_end_bone(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TwoBoneIK3D_set_end_bone(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TwoBoneIK3D_set_end_bone(
@@ -63596,7 +63744,7 @@ JsBradgeTypedCallResult jsb_typed_call_TwoBoneIK3D_get_end_bone(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TwoBoneIK3D_set_use_virtual_end(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TwoBoneIK3D_set_use_virtual_end(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TwoBoneIK3D_set_use_virtual_end(
@@ -63612,7 +63760,7 @@ JsBradgeTypedCallResult jsb_typed_call_TwoBoneIK3D_is_using_virtual_end(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TwoBoneIK3D_set_extend_end_bone(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TwoBoneIK3D_set_extend_end_bone(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TwoBoneIK3D_set_extend_end_bone(
@@ -63628,7 +63776,7 @@ JsBradgeTypedCallResult jsb_typed_call_TwoBoneIK3D_is_end_bone_extended(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TwoBoneIK3D_set_end_bone_direction(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TwoBoneIK3D_set_end_bone_direction(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TwoBoneIK3D_set_end_bone_direction(
@@ -63644,7 +63792,7 @@ JsBradgeTypedCallResult jsb_typed_call_TwoBoneIK3D_get_end_bone_direction(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TwoBoneIK3D_set_end_bone_length(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TwoBoneIK3D_set_end_bone_length(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TwoBoneIK3D_set_end_bone_length(
@@ -63683,7 +63831,7 @@ JsBradgeTypedCallResult jsb_typed_set_TwoBoneIK3D_setting_count(
 Object *jsb_typed_direct_construct_BoneConstraint3D();
 JsBradgeTypedCallResult jsb_typed_construct_BoneConstraint3D(JsBradgeTypedHandleStore &store);
 
-bool jsb_typed_direct_two_scalar_arg_void_call_BoneConstraint3D_set_amount(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_BoneConstraint3D_set_amount(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_BoneConstraint3D_set_amount(
@@ -63713,7 +63861,7 @@ JsBradgeTypedCallResult jsb_typed_call_BoneConstraint3D_get_apply_bone_name(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_BoneConstraint3D_set_apply_bone(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_BoneConstraint3D_set_apply_bone(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_BoneConstraint3D_set_apply_bone(
@@ -63729,7 +63877,7 @@ JsBradgeTypedCallResult jsb_typed_call_BoneConstraint3D_get_apply_bone(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_BoneConstraint3D_set_reference_type(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_BoneConstraint3D_set_reference_type(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_BoneConstraint3D_set_reference_type(
@@ -63759,7 +63907,7 @@ JsBradgeTypedCallResult jsb_typed_call_BoneConstraint3D_get_reference_bone_name(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_BoneConstraint3D_set_reference_bone(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_BoneConstraint3D_set_reference_bone(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_BoneConstraint3D_set_reference_bone(
@@ -63817,7 +63965,7 @@ JsBradgeTypedCallResult jsb_typed_call_BoneConstraint3D_clear_setting(
 Object *jsb_typed_direct_construct_AimModifier3D();
 JsBradgeTypedCallResult jsb_typed_construct_AimModifier3D(JsBradgeTypedHandleStore &store);
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AimModifier3D_set_forward_axis(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AimModifier3D_set_forward_axis(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AimModifier3D_set_forward_axis(
@@ -63833,7 +63981,7 @@ JsBradgeTypedCallResult jsb_typed_call_AimModifier3D_get_forward_axis(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AimModifier3D_set_use_euler(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AimModifier3D_set_use_euler(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AimModifier3D_set_use_euler(
@@ -63849,7 +63997,7 @@ JsBradgeTypedCallResult jsb_typed_call_AimModifier3D_is_using_euler(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AimModifier3D_set_primary_rotation_axis(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AimModifier3D_set_primary_rotation_axis(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AimModifier3D_set_primary_rotation_axis(
@@ -63865,7 +64013,7 @@ JsBradgeTypedCallResult jsb_typed_call_AimModifier3D_get_primary_rotation_axis(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AimModifier3D_set_use_secondary_rotation(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AimModifier3D_set_use_secondary_rotation(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AimModifier3D_set_use_secondary_rotation(
@@ -63881,7 +64029,7 @@ JsBradgeTypedCallResult jsb_typed_call_AimModifier3D_is_using_secondary_rotation
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AimModifier3D_set_relative(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AimModifier3D_set_relative(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AimModifier3D_set_relative(
@@ -63920,7 +64068,7 @@ JsBradgeTypedCallResult jsb_typed_set_AimModifier3D_setting_count(
 Object *jsb_typed_direct_construct_ConvertTransformModifier3D();
 JsBradgeTypedCallResult jsb_typed_construct_ConvertTransformModifier3D(JsBradgeTypedHandleStore &store);
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ConvertTransformModifier3D_set_apply_transform_mode(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ConvertTransformModifier3D_set_apply_transform_mode(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ConvertTransformModifier3D_set_apply_transform_mode(
@@ -63936,7 +64084,7 @@ JsBradgeTypedCallResult jsb_typed_call_ConvertTransformModifier3D_get_apply_tran
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ConvertTransformModifier3D_set_apply_axis(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ConvertTransformModifier3D_set_apply_axis(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ConvertTransformModifier3D_set_apply_axis(
@@ -63952,7 +64100,7 @@ JsBradgeTypedCallResult jsb_typed_call_ConvertTransformModifier3D_get_apply_axis
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ConvertTransformModifier3D_set_apply_range_min(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ConvertTransformModifier3D_set_apply_range_min(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ConvertTransformModifier3D_set_apply_range_min(
@@ -63968,7 +64116,7 @@ JsBradgeTypedCallResult jsb_typed_call_ConvertTransformModifier3D_get_apply_rang
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ConvertTransformModifier3D_set_apply_range_max(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ConvertTransformModifier3D_set_apply_range_max(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ConvertTransformModifier3D_set_apply_range_max(
@@ -63984,7 +64132,7 @@ JsBradgeTypedCallResult jsb_typed_call_ConvertTransformModifier3D_get_apply_rang
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ConvertTransformModifier3D_set_reference_transform_mode(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ConvertTransformModifier3D_set_reference_transform_mode(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ConvertTransformModifier3D_set_reference_transform_mode(
@@ -64000,7 +64148,7 @@ JsBradgeTypedCallResult jsb_typed_call_ConvertTransformModifier3D_get_reference_
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ConvertTransformModifier3D_set_reference_axis(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ConvertTransformModifier3D_set_reference_axis(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ConvertTransformModifier3D_set_reference_axis(
@@ -64016,7 +64164,7 @@ JsBradgeTypedCallResult jsb_typed_call_ConvertTransformModifier3D_get_reference_
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ConvertTransformModifier3D_set_reference_range_min(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ConvertTransformModifier3D_set_reference_range_min(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ConvertTransformModifier3D_set_reference_range_min(
@@ -64032,7 +64180,7 @@ JsBradgeTypedCallResult jsb_typed_call_ConvertTransformModifier3D_get_reference_
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ConvertTransformModifier3D_set_reference_range_max(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ConvertTransformModifier3D_set_reference_range_max(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ConvertTransformModifier3D_set_reference_range_max(
@@ -64048,7 +64196,7 @@ JsBradgeTypedCallResult jsb_typed_call_ConvertTransformModifier3D_get_reference_
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ConvertTransformModifier3D_set_relative(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ConvertTransformModifier3D_set_relative(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ConvertTransformModifier3D_set_relative(
@@ -64064,7 +64212,7 @@ JsBradgeTypedCallResult jsb_typed_call_ConvertTransformModifier3D_is_relative(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ConvertTransformModifier3D_set_additive(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ConvertTransformModifier3D_set_additive(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ConvertTransformModifier3D_set_additive(
@@ -64103,7 +64251,7 @@ JsBradgeTypedCallResult jsb_typed_set_ConvertTransformModifier3D_setting_count(
 Object *jsb_typed_direct_construct_CopyTransformModifier3D();
 JsBradgeTypedCallResult jsb_typed_construct_CopyTransformModifier3D(JsBradgeTypedHandleStore &store);
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_copy_flags(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_copy_flags(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_set_copy_flags(
@@ -64119,7 +64267,7 @@ JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_get_copy_flags(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_axis_flags(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_axis_flags(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_set_axis_flags(
@@ -64135,7 +64283,7 @@ JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_get_axis_flags(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_invert_flags(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_invert_flags(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_set_invert_flags(
@@ -64151,7 +64299,7 @@ JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_get_invert_flags(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_copy_position(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_copy_position(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_set_copy_position(
@@ -64167,7 +64315,7 @@ JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_is_position_copyi
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_copy_rotation(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_copy_rotation(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_set_copy_rotation(
@@ -64183,7 +64331,7 @@ JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_is_rotation_copyi
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_copy_scale(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_copy_scale(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_set_copy_scale(
@@ -64199,7 +64347,7 @@ JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_is_scale_copying(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_axis_x_enabled(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_axis_x_enabled(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_set_axis_x_enabled(
@@ -64215,7 +64363,7 @@ JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_is_axis_x_enabled
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_axis_y_enabled(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_axis_y_enabled(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_set_axis_y_enabled(
@@ -64231,7 +64379,7 @@ JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_is_axis_y_enabled
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_axis_z_enabled(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_axis_z_enabled(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_set_axis_z_enabled(
@@ -64247,7 +64395,7 @@ JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_is_axis_z_enabled
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_axis_x_inverted(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_axis_x_inverted(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_set_axis_x_inverted(
@@ -64263,7 +64411,7 @@ JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_is_axis_x_inverte
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_axis_y_inverted(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_axis_y_inverted(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_set_axis_y_inverted(
@@ -64279,7 +64427,7 @@ JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_is_axis_y_inverte
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_axis_z_inverted(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_axis_z_inverted(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_set_axis_z_inverted(
@@ -64295,7 +64443,7 @@ JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_is_axis_z_inverte
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_relative(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_relative(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_set_relative(
@@ -64311,7 +64459,7 @@ JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_is_relative(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_additive(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CopyTransformModifier3D_set_additive(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CopyTransformModifier3D_set_additive(
@@ -64743,7 +64891,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_root_bone_name(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_root_bone(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_root_bone(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_root_bone(
@@ -64773,7 +64921,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_end_bone_name(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_end_bone(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_end_bone(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_end_bone(
@@ -64789,7 +64937,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_end_bone(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_extend_end_bone(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_extend_end_bone(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_extend_end_bone(
@@ -64805,7 +64953,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_is_end_bone_extende
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_end_bone_direction(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_end_bone_direction(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_end_bone_direction(
@@ -64821,7 +64969,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_end_bone_direct
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_end_bone_length(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_end_bone_length(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_end_bone_length(
@@ -64837,7 +64985,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_end_bone_length
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_center_from(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_center_from(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_center_from(
@@ -64881,7 +65029,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_center_bone_nam
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_center_bone(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_center_bone(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_center_bone(
@@ -64897,7 +65045,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_center_bone(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_radius(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_radius(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_radius(
@@ -64913,7 +65061,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_radius(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_rotation_axis(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_rotation_axis(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_rotation_axis(
@@ -64957,7 +65105,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_radius_damping_
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_stiffness(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_stiffness(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_stiffness(
@@ -64987,7 +65135,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_stiffness_dampi
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_drag(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_drag(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_drag(
@@ -65017,7 +65165,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_drag_damping_cu
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_gravity(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_gravity(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_gravity(
@@ -65086,7 +65234,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_clear_settings(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_individual_config(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_individual_config(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_individual_config(
@@ -65109,7 +65257,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_joint_bone_name
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_SpringBoneSimulator3D_get_joint_bone(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_SpringBoneSimulator3D_get_joint_bone(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_joint_bone(
@@ -65118,7 +65266,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_joint_bone(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_SpringBoneSimulator3D_set_joint_rotation_axis(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_SpringBoneSimulator3D_set_joint_rotation_axis(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_joint_rotation_axis(
@@ -65127,7 +65275,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_joint_rotation_
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_SpringBoneSimulator3D_get_joint_rotation_axis(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_SpringBoneSimulator3D_get_joint_rotation_axis(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_joint_rotation_axis(
@@ -65150,7 +65298,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_joint_rotation_
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_SpringBoneSimulator3D_set_joint_radius(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_SpringBoneSimulator3D_set_joint_radius(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_joint_radius(
@@ -65159,7 +65307,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_joint_radius(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_SpringBoneSimulator3D_get_joint_radius(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_SpringBoneSimulator3D_get_joint_radius(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_joint_radius(
@@ -65168,7 +65316,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_joint_radius(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_SpringBoneSimulator3D_set_joint_stiffness(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_SpringBoneSimulator3D_set_joint_stiffness(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_joint_stiffness(
@@ -65177,7 +65325,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_joint_stiffness
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_SpringBoneSimulator3D_get_joint_stiffness(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_SpringBoneSimulator3D_get_joint_stiffness(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_joint_stiffness(
@@ -65186,7 +65334,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_joint_stiffness
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_SpringBoneSimulator3D_set_joint_drag(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_SpringBoneSimulator3D_set_joint_drag(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_joint_drag(
@@ -65195,7 +65343,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_joint_drag(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_SpringBoneSimulator3D_get_joint_drag(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_SpringBoneSimulator3D_get_joint_drag(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_joint_drag(
@@ -65204,7 +65352,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_joint_drag(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_SpringBoneSimulator3D_set_joint_gravity(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_SpringBoneSimulator3D_set_joint_gravity(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_joint_gravity(
@@ -65213,7 +65361,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_joint_gravity(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_SpringBoneSimulator3D_get_joint_gravity(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_SpringBoneSimulator3D_get_joint_gravity(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_joint_gravity(
@@ -65243,7 +65391,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_joint_count(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_enable_all_child_collisions(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_enable_all_child_collisions(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_enable_all_child_collisions(
@@ -65273,7 +65421,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_exclude_collisi
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_exclude_collision_count(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_exclude_collision_count(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_exclude_collision_count(
@@ -65312,7 +65460,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_get_collision_path(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_collision_count(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SpringBoneSimulator3D_set_collision_count(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpringBoneSimulator3D_set_collision_count(
@@ -65617,7 +65765,7 @@ JsBradgeTypedCallResult jsb_typed_call_SkeletonProfile_get_tail_direction(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonProfile_set_tail_direction(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonProfile_set_tail_direction(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SkeletonProfile_set_tail_direction(
@@ -65689,7 +65837,7 @@ JsBradgeTypedCallResult jsb_typed_call_SkeletonProfile_is_required(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonProfile_set_required(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonProfile_set_required(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SkeletonProfile_set_required(
@@ -66223,7 +66371,7 @@ JsBradgeTypedCallResult jsb_typed_call_Gradient_remove_point(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Gradient_set_offset(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Gradient_set_offset(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Gradient_set_offset(
@@ -66374,7 +66522,11 @@ JsBradgeTypedCallResult jsb_typed_set_Gradient_interpolation_color_space(
 
 bool jsb_typed_native_variant_get_Gradient_offsets(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_Gradient_offsets(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -66394,7 +66546,11 @@ JsBradgeTypedCallResult jsb_typed_set_Gradient_offsets(
 
 bool jsb_typed_native_variant_get_Gradient_colors(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_Gradient_colors(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -66784,7 +66940,7 @@ JsBradgeTypedCallResult jsb_typed_call_CPUParticles3D_get_flatness(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CPUParticles3D_set_param_min(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CPUParticles3D_set_param_min(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CPUParticles3D_set_param_min(
@@ -66800,7 +66956,7 @@ JsBradgeTypedCallResult jsb_typed_call_CPUParticles3D_get_param_min(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CPUParticles3D_set_param_max(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CPUParticles3D_set_param_max(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CPUParticles3D_set_param_max(
@@ -66872,7 +67028,7 @@ JsBradgeTypedCallResult jsb_typed_call_CPUParticles3D_get_color_initial_ramp(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CPUParticles3D_set_particle_flag(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CPUParticles3D_set_particle_flag(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CPUParticles3D_set_particle_flag(
@@ -67535,7 +67691,11 @@ JsBradgeTypedCallResult jsb_typed_set_CPUParticles3D_emission_box_extents(
 
 bool jsb_typed_native_variant_get_CPUParticles3D_emission_points(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_CPUParticles3D_emission_points(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -67555,7 +67715,11 @@ JsBradgeTypedCallResult jsb_typed_set_CPUParticles3D_emission_points(
 
 bool jsb_typed_native_variant_get_CPUParticles3D_emission_normals(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_CPUParticles3D_emission_normals(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -67575,7 +67739,11 @@ JsBradgeTypedCallResult jsb_typed_set_CPUParticles3D_emission_normals(
 
 bool jsb_typed_native_variant_get_CPUParticles3D_emission_colors(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_CPUParticles3D_emission_colors(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -68943,7 +69111,7 @@ JsBradgeTypedCallResult jsb_typed_call_GPUParticlesCollisionHeightField3D_get_he
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_GPUParticlesCollisionHeightField3D_set_heightfield_mask_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_GPUParticlesCollisionHeightField3D_set_heightfield_mask_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_GPUParticlesCollisionHeightField3D_set_heightfield_mask_value(
@@ -69252,7 +69420,7 @@ JsBradgeTypedCallResult jsb_typed_call_GPUParticlesCollisionSDF3D_get_bake_mask(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_GPUParticlesCollisionSDF3D_set_bake_mask_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_GPUParticlesCollisionSDF3D_set_bake_mask_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_GPUParticlesCollisionSDF3D_set_bake_mask_value(
@@ -70679,7 +70847,11 @@ JsBradgeTypedCallResult jsb_typed_call_LightmapGIData_get_light_texture(
 
 bool jsb_typed_native_variant_get_LightmapGIData_lightmap_textures(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_LightmapGIData_lightmap_textures(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -70699,7 +70871,11 @@ JsBradgeTypedCallResult jsb_typed_set_LightmapGIData_lightmap_textures(
 
 bool jsb_typed_native_variant_get_LightmapGIData_shadowmask_textures(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_LightmapGIData_shadowmask_textures(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -73182,7 +73358,7 @@ JsBradgeTypedCallResult jsb_typed_call_Light3D_is_editor_only(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Light3D_set_param(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Light3D_set_param(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Light3D_set_param(
@@ -74711,7 +74887,7 @@ JsBradgeTypedCallResult jsb_typed_call_Label3D_get_offset(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Label3D_set_draw_flag(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Label3D_set_draw_flag(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Label3D_set_draw_flag(
@@ -75470,7 +75646,11 @@ JsBradgeTypedCallResult jsb_typed_set_Label3D_structured_text_bidi_override(
 
 bool jsb_typed_native_variant_get_Label3D_structured_text_bidi_override_options(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_Label3D_structured_text_bidi_override_options(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -75622,7 +75802,7 @@ JsBradgeTypedCallResult jsb_typed_call_SpriteBase3D_get_axis(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SpriteBase3D_set_draw_flag(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SpriteBase3D_set_draw_flag(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SpriteBase3D_set_draw_flag(
@@ -76450,7 +76630,11 @@ JsBradgeTypedCallResult jsb_typed_call_PolygonOccluder3D_get_polygon(
 
 bool jsb_typed_native_variant_get_PolygonOccluder3D_polygon(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_PolygonOccluder3D_polygon(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -76603,7 +76787,11 @@ JsBradgeTypedCallResult jsb_typed_call_ArrayOccluder3D_set_indices(
 
 bool jsb_typed_native_variant_get_ArrayOccluder3D_vertices(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_ArrayOccluder3D_vertices(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -76623,7 +76811,11 @@ JsBradgeTypedCallResult jsb_typed_set_ArrayOccluder3D_vertices(
 
 bool jsb_typed_native_variant_get_ArrayOccluder3D_indices(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_ArrayOccluder3D_indices(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -76662,7 +76854,7 @@ JsBradgeTypedCallResult jsb_typed_call_OccluderInstance3D_get_bake_mask(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_OccluderInstance3D_set_bake_mask_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_OccluderInstance3D_set_bake_mask_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_OccluderInstance3D_set_bake_mask_value(
@@ -77041,7 +77233,11 @@ JsBradgeTypedCallResult jsb_typed_call_Compositor_get_compositor_effects(
 
 bool jsb_typed_native_variant_get_Compositor_compositor_effects(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_Compositor_compositor_effects(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -77954,7 +78150,7 @@ JsBradgeTypedCallResult jsb_typed_call_Environment_is_glow_enabled(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Environment_set_glow_level(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Environment_set_glow_level(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Environment_set_glow_level(
@@ -80958,7 +81154,7 @@ JsBradgeTypedCallResult jsb_typed_call_Skin_get_bind_name(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Skin_set_bind_bone(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Skin_set_bind_bone(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Skin_set_bind_bone(
@@ -81037,7 +81233,7 @@ JsBradgeTypedCallResult jsb_typed_call_AnimationNodeTransition_set_input_count(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AnimationNodeTransition_set_input_as_auto_advance(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AnimationNodeTransition_set_input_as_auto_advance(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AnimationNodeTransition_set_input_as_auto_advance(
@@ -81053,7 +81249,7 @@ JsBradgeTypedCallResult jsb_typed_call_AnimationNodeTransition_is_input_set_as_a
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AnimationNodeTransition_set_input_break_loop_at_end(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AnimationNodeTransition_set_input_break_loop_at_end(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AnimationNodeTransition_set_input_break_loop_at_end(
@@ -81069,7 +81265,7 @@ JsBradgeTypedCallResult jsb_typed_call_AnimationNodeTransition_is_input_loop_bro
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AnimationNodeTransition_set_input_reset(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AnimationNodeTransition_set_input_reset(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AnimationNodeTransition_set_input_reset(
@@ -82905,7 +83101,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFMesh_mesh(
 
 bool jsb_typed_native_variant_get_GLTFMesh_blend_weights(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFMesh_blend_weights(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -82925,7 +83125,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFMesh_blend_weights(
 
 bool jsb_typed_native_variant_get_GLTFMesh_instance_materials(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFMesh_instance_materials(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -84149,7 +84353,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFAccessor_type(
 
 bool jsb_typed_native_variant_get_GLTFAccessor_min(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFAccessor_min(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -84169,7 +84377,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFAccessor_min(
 
 bool jsb_typed_native_variant_get_GLTFAccessor_max(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFAccessor_max(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -84435,7 +84647,7 @@ JsBradgeTypedCallResult jsb_typed_call_GLTFObjectModelProperty_set_variant_type(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_GLTFObjectModelProperty_set_types(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_GLTFObjectModelProperty_set_types(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_GLTFObjectModelProperty_set_types(
@@ -84470,7 +84682,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFObjectModelProperty_godot_to_gltf_expr
 
 bool jsb_typed_native_variant_get_GLTFObjectModelProperty_node_paths(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFObjectModelProperty_node_paths(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -84510,7 +84726,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFObjectModelProperty_object_model_type(
 
 bool jsb_typed_native_variant_get_GLTFObjectModelProperty_json_pointers(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFObjectModelProperty_json_pointers(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -85098,7 +85318,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFNode_scale(
 
 bool jsb_typed_native_variant_get_GLTFNode_children(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFNode_children(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -85767,7 +85991,11 @@ JsBradgeTypedCallResult jsb_typed_call_GLTFState_set_handle_binary_image(
 
 bool jsb_typed_native_variant_get_GLTFState_json(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFState_json(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -85839,7 +86067,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFState_copyright(
 
 bool jsb_typed_native_variant_get_GLTFState_glb_data(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFState_glb_data(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -85879,7 +86111,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFState_use_named_skin_binds(
 
 bool jsb_typed_native_variant_get_GLTFState_nodes(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFState_nodes(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -85899,7 +86135,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFState_nodes(
 
 bool jsb_typed_native_variant_get_GLTFState_buffers(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFState_buffers(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -85919,7 +86159,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFState_buffers(
 
 bool jsb_typed_native_variant_get_GLTFState_buffer_views(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFState_buffer_views(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -85939,7 +86183,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFState_buffer_views(
 
 bool jsb_typed_native_variant_get_GLTFState_accessors(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFState_accessors(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -85959,7 +86207,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFState_accessors(
 
 bool jsb_typed_native_variant_get_GLTFState_meshes(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFState_meshes(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -85979,7 +86231,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFState_meshes(
 
 bool jsb_typed_native_variant_get_GLTFState_materials(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFState_materials(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -86035,7 +86291,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFState_filename(
 
 bool jsb_typed_native_variant_get_GLTFState_root_nodes(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFState_root_nodes(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -86055,7 +86315,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFState_root_nodes(
 
 bool jsb_typed_native_variant_get_GLTFState_textures(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFState_textures(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -86075,7 +86339,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFState_textures(
 
 bool jsb_typed_native_variant_get_GLTFState_texture_samplers(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFState_texture_samplers(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -86095,7 +86363,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFState_texture_samplers(
 
 bool jsb_typed_native_variant_get_GLTFState_images(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFState_images(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -86115,7 +86387,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFState_images(
 
 bool jsb_typed_native_variant_get_GLTFState_skins(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFState_skins(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -86135,7 +86411,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFState_skins(
 
 bool jsb_typed_native_variant_get_GLTFState_cameras(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFState_cameras(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -86155,7 +86435,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFState_cameras(
 
 bool jsb_typed_native_variant_get_GLTFState_lights(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFState_lights(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -86175,7 +86459,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFState_lights(
 
 bool jsb_typed_native_variant_get_GLTFState_unique_names(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFState_unique_names(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -86195,7 +86483,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFState_unique_names(
 
 bool jsb_typed_native_variant_get_GLTFState_unique_animation_names(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFState_unique_animation_names(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -86215,7 +86507,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFState_unique_animation_names(
 
 bool jsb_typed_native_variant_get_GLTFState_skeletons(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFState_skeletons(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -86275,7 +86571,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFState_import_as_skeleton_bones(
 
 bool jsb_typed_native_variant_get_GLTFState_animations(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFState_animations(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -86714,7 +87014,7 @@ JsBradgeTypedCallResult jsb_typed_call_ENetPacketPeer_send(
     const JsBradgeValidatedObjectCall &validated,
     JsBradgeTypedCallFrame &call_frame);
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_ENetPacketPeer_throttle_configure(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_ENetPacketPeer_throttle_configure(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ENetPacketPeer_throttle_configure(
@@ -86723,7 +87023,7 @@ JsBradgeTypedCallResult jsb_typed_call_ENetPacketPeer_throttle_configure(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_ENetPacketPeer_set_timeout(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_ENetPacketPeer_set_timeout(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ENetPacketPeer_set_timeout(
@@ -86847,7 +87147,11 @@ JsBradgeTypedCallResult jsb_typed_call_OggPacketSequence_get_length(
 
 bool jsb_typed_native_variant_get_OggPacketSequence_packet_data(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_OggPacketSequence_packet_data(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -86867,7 +87171,11 @@ JsBradgeTypedCallResult jsb_typed_set_OggPacketSequence_packet_data(
 
 bool jsb_typed_native_variant_get_OggPacketSequence_granule_positions(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_OggPacketSequence_granule_positions(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -87211,7 +87519,11 @@ JsBradgeTypedCallResult jsb_typed_set_AudioStreamOggVorbis_bar_beats(
 
 bool jsb_typed_native_variant_get_AudioStreamOggVorbis_tags(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_AudioStreamOggVorbis_tags(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -87366,7 +87678,7 @@ JsBradgeTypedCallResult jsb_typed_call_CSGShape3D_get_collision_mask(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CSGShape3D_set_collision_mask_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CSGShape3D_set_collision_mask_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CSGShape3D_set_collision_mask_value(
@@ -87382,7 +87694,7 @@ JsBradgeTypedCallResult jsb_typed_call_CSGShape3D_get_collision_mask_value(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CSGShape3D_set_collision_layer_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CSGShape3D_set_collision_layer_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CSGShape3D_set_collision_layer_value(
@@ -88322,7 +88634,11 @@ JsBradgeTypedCallResult jsb_typed_call_CSGPolygon3D_get_smooth_faces(
 
 bool jsb_typed_native_variant_get_CSGPolygon3D_polygon(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_CSGPolygon3D_polygon(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -88991,7 +89307,7 @@ JsBradgeTypedCallResult jsb_typed_call_Noise_get_noise_1d(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_Noise_get_noise_2d(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_Noise_get_noise_2d(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Noise_get_noise_2d(
@@ -89007,7 +89323,7 @@ JsBradgeTypedCallResult jsb_typed_call_Noise_get_noise_2dv(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_scalar_call_Noise_get_noise_3d(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_multi_scalar_arg_scalar_call_Noise_get_noise_3d(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Noise_get_noise_3d(
@@ -90106,7 +90422,7 @@ JsBradgeTypedCallResult jsb_typed_call_PolygonPathFinder_is_point_inside(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_PolygonPathFinder_set_point_penalty(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_PolygonPathFinder_set_point_penalty(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_PolygonPathFinder_set_point_penalty(
@@ -90219,7 +90535,7 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationLink2D_get_navigation_layers(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_NavigationLink2D_set_navigation_layer_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_NavigationLink2D_set_navigation_layer_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_NavigationLink2D_set_navigation_layer_value(
@@ -90571,7 +90887,7 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationObstacle2D_get_avoidance_layers
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_NavigationObstacle2D_set_avoidance_layer_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_NavigationObstacle2D_set_avoidance_layer_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_NavigationObstacle2D_set_avoidance_layer_value(
@@ -90645,7 +90961,11 @@ JsBradgeTypedCallResult jsb_typed_set_NavigationObstacle2D_radius(
 
 bool jsb_typed_native_variant_get_NavigationObstacle2D_vertices(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_NavigationObstacle2D_vertices(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -90971,7 +91291,7 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationAgent2D_get_navigation_layers(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_NavigationAgent2D_set_navigation_layer_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_NavigationAgent2D_set_navigation_layer_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_NavigationAgent2D_set_navigation_layer_value(
@@ -91310,7 +91630,7 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationAgent2D_get_avoidance_mask(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_NavigationAgent2D_set_avoidance_layer_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_NavigationAgent2D_set_avoidance_layer_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_NavigationAgent2D_set_avoidance_layer_value(
@@ -91326,7 +91646,7 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationAgent2D_get_avoidance_layer_val
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_NavigationAgent2D_set_avoidance_mask_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_NavigationAgent2D_set_avoidance_mask_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_NavigationAgent2D_set_avoidance_mask_value(
@@ -92138,7 +92458,7 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationRegion2D_get_navigation_layers(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_NavigationRegion2D_set_navigation_layer_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_NavigationRegion2D_set_navigation_layer_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_NavigationRegion2D_set_navigation_layer_value(
@@ -92522,7 +92842,7 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationPolygon_get_parsed_collision_ma
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_NavigationPolygon_set_parsed_collision_mask_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_NavigationPolygon_set_parsed_collision_mask_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_NavigationPolygon_set_parsed_collision_mask_value(
@@ -92623,7 +92943,11 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationPolygon_clear(
 
 bool jsb_typed_native_variant_get_NavigationPolygon_vertices(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_NavigationPolygon_vertices(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -92960,7 +93284,11 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationMeshSourceGeometryData2D_get_bo
 
 bool jsb_typed_native_variant_get_NavigationMeshSourceGeometryData2D_traversable_outlines(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_NavigationMeshSourceGeometryData2D_traversable_outlines(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -92980,7 +93308,11 @@ JsBradgeTypedCallResult jsb_typed_set_NavigationMeshSourceGeometryData2D_travers
 
 bool jsb_typed_native_variant_get_NavigationMeshSourceGeometryData2D_obstruction_outlines(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_NavigationMeshSourceGeometryData2D_obstruction_outlines(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -93000,7 +93332,11 @@ JsBradgeTypedCallResult jsb_typed_set_NavigationMeshSourceGeometryData2D_obstruc
 
 bool jsb_typed_native_variant_get_NavigationMeshSourceGeometryData2D_projected_obstructions(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_NavigationMeshSourceGeometryData2D_projected_obstructions(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -93115,7 +93451,11 @@ JsBradgeTypedCallResult jsb_typed_call_ConcavePolygonShape2D_get_segments(
 
 bool jsb_typed_native_variant_get_ConcavePolygonShape2D_segments(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_ConcavePolygonShape2D_segments(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -93155,7 +93495,11 @@ JsBradgeTypedCallResult jsb_typed_call_ConvexPolygonShape2D_get_points(
 
 bool jsb_typed_native_variant_get_ConvexPolygonShape2D_points(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_ConvexPolygonShape2D_points(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -94639,7 +94983,11 @@ JsBradgeTypedCallResult jsb_typed_call_AudioStreamWAV_save_to_wav(
 
 bool jsb_typed_native_variant_get_AudioStreamWAV_data(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_AudioStreamWAV_data(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -94779,7 +95127,11 @@ JsBradgeTypedCallResult jsb_typed_set_AudioStreamWAV_stereo(
 
 bool jsb_typed_native_variant_get_AudioStreamWAV_tags(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_AudioStreamWAV_tags(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -95321,7 +95673,7 @@ JsBradgeTypedCallResult jsb_typed_call_StyleBox_get_minimum_size(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_StyleBox_set_content_margin(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_StyleBox_set_content_margin(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_StyleBox_set_content_margin(
@@ -95699,7 +96051,7 @@ JsBradgeTypedCallResult jsb_typed_call_StyleBoxFlat_get_border_width_min(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_StyleBoxFlat_set_border_width(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_StyleBoxFlat_set_border_width(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_StyleBoxFlat_set_border_width(
@@ -95742,7 +96094,7 @@ JsBradgeTypedCallResult jsb_typed_call_StyleBoxFlat_set_corner_radius_all(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_StyleBoxFlat_set_corner_radius(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_StyleBoxFlat_set_corner_radius(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_StyleBoxFlat_set_corner_radius(
@@ -95758,7 +96110,7 @@ JsBradgeTypedCallResult jsb_typed_call_StyleBoxFlat_get_corner_radius(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_StyleBoxFlat_set_expand_margin(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_StyleBoxFlat_set_expand_margin(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_StyleBoxFlat_set_expand_margin(
@@ -96392,7 +96744,7 @@ JsBradgeTypedCallResult jsb_typed_call_StyleBoxTexture_get_texture(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_StyleBoxTexture_set_texture_margin(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_StyleBoxTexture_set_texture_margin(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_StyleBoxTexture_set_texture_margin(
@@ -96417,7 +96769,7 @@ JsBradgeTypedCallResult jsb_typed_call_StyleBoxTexture_get_texture_margin(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_StyleBoxTexture_set_expand_margin(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_StyleBoxTexture_set_expand_margin(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_StyleBoxTexture_set_expand_margin(
@@ -96812,7 +97164,11 @@ JsBradgeTypedCallResult jsb_typed_call_ColorPalette_get_colors(
 
 bool jsb_typed_native_variant_get_ColorPalette_colors(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_ColorPalette_colors(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -96961,7 +97317,7 @@ JsBradgeTypedCallResult jsb_typed_call_Font_get_opentype_features(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Font_set_cache_capacity(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Font_set_cache_capacity(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Font_set_cache_capacity(
@@ -97086,7 +97442,11 @@ JsBradgeTypedCallResult jsb_typed_call_Font_get_face_count(
 
 bool jsb_typed_native_variant_get_Font_fallbacks(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_Font_fallbacks(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -97385,7 +97745,11 @@ JsBradgeTypedCallResult jsb_typed_call_SystemFont_set_font_stretch(
 
 bool jsb_typed_native_variant_get_SystemFont_font_names(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_SystemFont_font_names(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -97807,7 +98171,7 @@ JsBradgeTypedCallResult jsb_typed_call_FontVariation_set_opentype_features(
     const JsBradgeValidatedObjectCall &validated,
     JsBradgeTypedCallFrame &call_frame);
 
-bool jsb_typed_direct_two_scalar_arg_void_call_FontVariation_set_spacing(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_FontVariation_set_spacing(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_FontVariation_set_spacing(
@@ -97848,7 +98212,11 @@ JsBradgeTypedCallResult jsb_typed_set_FontVariation_base_font(
 
 bool jsb_typed_native_variant_get_FontVariation_variation_opentype(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_FontVariation_variation_opentype(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -97928,7 +98296,11 @@ JsBradgeTypedCallResult jsb_typed_set_FontVariation_variation_transform(
 
 bool jsb_typed_native_variant_get_FontVariation_opentype_features(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_FontVariation_opentype_features(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -98436,7 +98808,7 @@ JsBradgeTypedCallResult jsb_typed_call_FontFile_get_variation_coordinates(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_FontFile_set_embolden(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_FontFile_set_embolden(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_FontFile_set_embolden(
@@ -98466,7 +98838,7 @@ JsBradgeTypedCallResult jsb_typed_call_FontFile_get_transform(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_FontFile_set_extra_spacing(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_FontFile_set_extra_spacing(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_FontFile_set_extra_spacing(
@@ -98475,7 +98847,7 @@ JsBradgeTypedCallResult jsb_typed_call_FontFile_set_extra_spacing(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_FontFile_get_extra_spacing(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_FontFile_get_extra_spacing(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_FontFile_get_extra_spacing(
@@ -98484,7 +98856,7 @@ JsBradgeTypedCallResult jsb_typed_call_FontFile_get_extra_spacing(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_FontFile_set_extra_baseline_offset(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_FontFile_set_extra_baseline_offset(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_FontFile_set_extra_baseline_offset(
@@ -98500,7 +98872,7 @@ JsBradgeTypedCallResult jsb_typed_call_FontFile_get_extra_baseline_offset(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_FontFile_set_face_index(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_FontFile_set_face_index(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_FontFile_set_face_index(
@@ -98516,7 +98888,7 @@ JsBradgeTypedCallResult jsb_typed_call_FontFile_get_face_index(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_FontFile_set_cache_ascent(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_FontFile_set_cache_ascent(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_FontFile_set_cache_ascent(
@@ -98525,7 +98897,7 @@ JsBradgeTypedCallResult jsb_typed_call_FontFile_set_cache_ascent(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_FontFile_get_cache_ascent(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_FontFile_get_cache_ascent(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_FontFile_get_cache_ascent(
@@ -98534,7 +98906,7 @@ JsBradgeTypedCallResult jsb_typed_call_FontFile_get_cache_ascent(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_FontFile_set_cache_descent(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_FontFile_set_cache_descent(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_FontFile_set_cache_descent(
@@ -98543,7 +98915,7 @@ JsBradgeTypedCallResult jsb_typed_call_FontFile_set_cache_descent(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_FontFile_get_cache_descent(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_FontFile_get_cache_descent(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_FontFile_get_cache_descent(
@@ -98552,7 +98924,7 @@ JsBradgeTypedCallResult jsb_typed_call_FontFile_get_cache_descent(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_FontFile_set_cache_underline_position(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_FontFile_set_cache_underline_position(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_FontFile_set_cache_underline_position(
@@ -98561,7 +98933,7 @@ JsBradgeTypedCallResult jsb_typed_call_FontFile_set_cache_underline_position(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_FontFile_get_cache_underline_position(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_FontFile_get_cache_underline_position(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_FontFile_get_cache_underline_position(
@@ -98570,7 +98942,7 @@ JsBradgeTypedCallResult jsb_typed_call_FontFile_get_cache_underline_position(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_FontFile_set_cache_underline_thickness(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_FontFile_set_cache_underline_thickness(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_FontFile_set_cache_underline_thickness(
@@ -98579,7 +98951,7 @@ JsBradgeTypedCallResult jsb_typed_call_FontFile_set_cache_underline_thickness(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_FontFile_get_cache_underline_thickness(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_FontFile_get_cache_underline_thickness(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_FontFile_get_cache_underline_thickness(
@@ -98588,7 +98960,7 @@ JsBradgeTypedCallResult jsb_typed_call_FontFile_get_cache_underline_thickness(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_FontFile_set_cache_scale(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_FontFile_set_cache_scale(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_FontFile_set_cache_scale(
@@ -98597,7 +98969,7 @@ JsBradgeTypedCallResult jsb_typed_call_FontFile_set_cache_scale(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_FontFile_get_cache_scale(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_FontFile_get_cache_scale(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_FontFile_get_cache_scale(
@@ -98751,7 +99123,7 @@ JsBradgeTypedCallResult jsb_typed_call_FontFile_get_kerning_list(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_FontFile_clear_kerning_map(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_FontFile_clear_kerning_map(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_FontFile_clear_kerning_map(
@@ -98863,7 +99235,7 @@ JsBradgeTypedCallResult jsb_typed_call_FontFile_get_opentype_feature_overrides(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_scalar_call_FontFile_get_glyph_index(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_multi_scalar_arg_scalar_call_FontFile_get_glyph_index(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_FontFile_get_glyph_index(
@@ -98872,7 +99244,7 @@ JsBradgeTypedCallResult jsb_typed_call_FontFile_get_glyph_index(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_FontFile_get_char_from_glyph_index(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_FontFile_get_char_from_glyph_index(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_FontFile_get_char_from_glyph_index(
@@ -98883,7 +99255,11 @@ JsBradgeTypedCallResult jsb_typed_call_FontFile_get_char_from_glyph_index(
 
 bool jsb_typed_native_variant_get_FontFile_data(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_FontFile_data(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -99267,7 +99643,11 @@ JsBradgeTypedCallResult jsb_typed_set_FontFile_fixed_size_scale_mode(
 
 bool jsb_typed_native_variant_get_FontFile_opentype_feature_overrides(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_FontFile_opentype_feature_overrides(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -99559,7 +99939,7 @@ JsBradgeTypedCallResult jsb_typed_call_AnimatedTexture_get_frame_texture(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AnimatedTexture_set_frame_duration(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AnimatedTexture_set_frame_duration(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AnimatedTexture_set_frame_duration(
@@ -99801,7 +100181,11 @@ JsBradgeTypedCallResult jsb_typed_set_DPITexture_saturation(
 
 bool jsb_typed_native_variant_get_DPITexture_color_map(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_DPITexture_color_map(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -101778,7 +102162,11 @@ JsBradgeTypedCallResult jsb_typed_call_ConcavePolygonShape3D_is_backface_collisi
 
 bool jsb_typed_native_variant_get_ConcavePolygonShape3D_data(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_ConcavePolygonShape3D_data(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -101833,7 +102221,11 @@ JsBradgeTypedCallResult jsb_typed_call_ConvexPolygonShape3D_get_points(
 
 bool jsb_typed_native_variant_get_ConvexPolygonShape3D_points(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_ConvexPolygonShape3D_points(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -102006,7 +102398,11 @@ JsBradgeTypedCallResult jsb_typed_set_HeightMapShape3D_map_depth(
 
 bool jsb_typed_native_variant_get_HeightMapShape3D_map_data(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_HeightMapShape3D_map_data(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -102410,7 +102806,7 @@ JsBradgeTypedCallResult jsb_typed_call_MeshLibrary_set_item_mesh_transform(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_MeshLibrary_set_item_mesh_cast_shadow(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_MeshLibrary_set_item_mesh_cast_shadow(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_MeshLibrary_set_item_mesh_cast_shadow(
@@ -102433,7 +102829,7 @@ JsBradgeTypedCallResult jsb_typed_call_MeshLibrary_set_item_navigation_mesh_tran
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_MeshLibrary_set_item_navigation_layers(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_MeshLibrary_set_item_navigation_layers(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_MeshLibrary_set_item_navigation_layers(
@@ -104101,7 +104497,7 @@ JsBradgeTypedCallResult jsb_typed_call_BaseMaterial3D_get_specular_mode(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_BaseMaterial3D_set_flag(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_BaseMaterial3D_set_flag(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_BaseMaterial3D_set_flag(
@@ -104133,7 +104529,7 @@ JsBradgeTypedCallResult jsb_typed_call_BaseMaterial3D_get_texture_filter(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_BaseMaterial3D_set_feature(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_BaseMaterial3D_set_feature(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_BaseMaterial3D_set_feature(
@@ -108812,7 +109208,11 @@ JsBradgeTypedCallResult jsb_typed_set_TextMesh_structured_text_bidi_override(
 
 bool jsb_typed_native_variant_get_TextMesh_structured_text_bidi_override_options(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_TextMesh_structured_text_bidi_override_options(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -111020,7 +111420,7 @@ JsBradgeTypedCallResult jsb_typed_call_MeshDataTool_get_vertex_faces(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_MeshDataTool_get_edge_vertex(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_MeshDataTool_get_edge_vertex(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_MeshDataTool_get_edge_vertex(
@@ -111048,7 +111448,7 @@ JsBradgeTypedCallResult jsb_typed_call_MeshDataTool_get_edge_meta(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_MeshDataTool_get_face_vertex(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_MeshDataTool_get_face_vertex(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_MeshDataTool_get_face_vertex(
@@ -111057,7 +111457,7 @@ JsBradgeTypedCallResult jsb_typed_call_MeshDataTool_get_face_vertex(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_MeshDataTool_get_face_edge(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_MeshDataTool_get_face_edge(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_MeshDataTool_get_face_edge(
@@ -111805,7 +112205,7 @@ JsBradgeTypedCallResult jsb_typed_call_ParticleProcessMaterial_get_param(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ParticleProcessMaterial_set_param_min(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ParticleProcessMaterial_set_param_min(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ParticleProcessMaterial_set_param_min(
@@ -111821,7 +112221,7 @@ JsBradgeTypedCallResult jsb_typed_call_ParticleProcessMaterial_get_param_min(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ParticleProcessMaterial_set_param_max(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ParticleProcessMaterial_set_param_max(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ParticleProcessMaterial_set_param_max(
@@ -111935,7 +112335,7 @@ JsBradgeTypedCallResult jsb_typed_call_ParticleProcessMaterial_get_velocity_limi
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ParticleProcessMaterial_set_particle_flag(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ParticleProcessMaterial_set_particle_flag(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ParticleProcessMaterial_set_particle_flag(
@@ -114818,7 +115218,7 @@ JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DJiggle_get_jiggle_j
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DJiggle_set_jiggle_joint_bone_index(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DJiggle_set_jiggle_joint_bone_index(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DJiggle_set_jiggle_joint_bone_index(
@@ -114834,7 +115234,7 @@ JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DJiggle_get_jiggle_j
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DJiggle_set_jiggle_joint_override(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DJiggle_set_jiggle_joint_override(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DJiggle_set_jiggle_joint_override(
@@ -114850,7 +115250,7 @@ JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DJiggle_get_jiggle_j
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DJiggle_set_jiggle_joint_stiffness(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DJiggle_set_jiggle_joint_stiffness(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DJiggle_set_jiggle_joint_stiffness(
@@ -114866,7 +115266,7 @@ JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DJiggle_get_jiggle_j
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DJiggle_set_jiggle_joint_mass(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DJiggle_set_jiggle_joint_mass(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DJiggle_set_jiggle_joint_mass(
@@ -114882,7 +115282,7 @@ JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DJiggle_get_jiggle_j
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DJiggle_set_jiggle_joint_damping(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DJiggle_set_jiggle_joint_damping(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DJiggle_set_jiggle_joint_damping(
@@ -114898,7 +115298,7 @@ JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DJiggle_get_jiggle_j
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DJiggle_set_jiggle_joint_use_gravity(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SkeletonModification2DJiggle_set_jiggle_joint_use_gravity(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SkeletonModification2DJiggle_set_jiggle_joint_use_gravity(
@@ -117575,7 +117975,11 @@ JsBradgeTypedCallResult jsb_typed_get_RegExMatch_subject(
 
 bool jsb_typed_native_variant_get_RegExMatch_names(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 JsBradgeTypedCallResult jsb_typed_get_RegExMatch_names(
     JsBradgeTypedHandleStore &store,
@@ -117585,7 +117989,11 @@ JsBradgeTypedCallResult jsb_typed_get_RegExMatch_names(
 
 bool jsb_typed_native_variant_get_RegExMatch_strings(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 JsBradgeTypedCallResult jsb_typed_get_RegExMatch_strings(
     JsBradgeTypedHandleStore &store,
@@ -118986,7 +119394,7 @@ JsBradgeTypedCallResult jsb_typed_call_OpenXRSpatialEntityExtension_supports_cap
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_OpenXRSpatialEntityExtension_supports_component_type(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_OpenXRSpatialEntityExtension_supports_component_type(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_OpenXRSpatialEntityExtension_supports_component_type(
@@ -121169,7 +121577,11 @@ JsBradgeTypedCallResult jsb_typed_set_OpenXRIPBinding_binding_path(
 
 bool jsb_typed_native_variant_get_OpenXRIPBinding_binding_modifiers(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_OpenXRIPBinding_binding_modifiers(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -121189,7 +121601,11 @@ JsBradgeTypedCallResult jsb_typed_set_OpenXRIPBinding_binding_modifiers(
 
 bool jsb_typed_native_variant_get_OpenXRIPBinding_paths(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_OpenXRIPBinding_paths(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -121332,7 +121748,11 @@ JsBradgeTypedCallResult jsb_typed_set_OpenXRInteractionProfile_interaction_profi
 
 bool jsb_typed_native_variant_get_OpenXRInteractionProfile_bindings(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_OpenXRInteractionProfile_bindings(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -121352,7 +121772,11 @@ JsBradgeTypedCallResult jsb_typed_set_OpenXRInteractionProfile_bindings(
 
 bool jsb_typed_native_variant_get_OpenXRInteractionProfile_binding_modifiers(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_OpenXRInteractionProfile_binding_modifiers(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -121480,7 +121904,11 @@ JsBradgeTypedCallResult jsb_typed_call_OpenXRActionMap_create_default_action_set
 
 bool jsb_typed_native_variant_get_OpenXRActionMap_action_sets(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_OpenXRActionMap_action_sets(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -121500,7 +121928,11 @@ JsBradgeTypedCallResult jsb_typed_set_OpenXRActionMap_action_sets(
 
 bool jsb_typed_native_variant_get_OpenXRActionMap_interaction_profiles(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_OpenXRActionMap_interaction_profiles(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -121622,7 +122054,11 @@ JsBradgeTypedCallResult jsb_typed_set_OpenXRActionSet_priority(
 
 bool jsb_typed_native_variant_get_OpenXRActionSet_actions(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_OpenXRActionSet_actions(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -121719,7 +122155,11 @@ JsBradgeTypedCallResult jsb_typed_set_OpenXRAction_action_type(
 
 bool jsb_typed_native_variant_get_OpenXRAction_toplevel_paths(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_OpenXRAction_toplevel_paths(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -121858,7 +122298,7 @@ JsBradgeTypedCallResult jsb_typed_call_OpenXRInterface_get_available_display_ref
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_OpenXRInterface_set_motion_range(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_OpenXRInterface_set_motion_range(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_OpenXRInterface_set_motion_range(
@@ -121881,7 +122321,7 @@ JsBradgeTypedCallResult jsb_typed_call_OpenXRInterface_get_hand_tracking_source(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_OpenXRInterface_get_hand_joint_flags(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_OpenXRInterface_get_hand_joint_flags(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_OpenXRInterface_get_hand_joint_flags(
@@ -121904,7 +122344,7 @@ JsBradgeTypedCallResult jsb_typed_call_OpenXRInterface_get_hand_joint_position(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_OpenXRInterface_get_hand_joint_radius(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_OpenXRInterface_get_hand_joint_radius(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_OpenXRInterface_get_hand_joint_radius(
@@ -122963,7 +123403,7 @@ JsBradgeTypedCallResult jsb_typed_call_MultiplayerSynchronizer_remove_visibility
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_MultiplayerSynchronizer_set_visibility_for(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_MultiplayerSynchronizer_set_visibility_for(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_MultiplayerSynchronizer_set_visibility_for(
@@ -123328,7 +123768,11 @@ JsBradgeTypedCallResult jsb_typed_call_AudioStreamMP3_get_bar_beats(
 
 bool jsb_typed_native_variant_get_AudioStreamMP3_data(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_AudioStreamMP3_data(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -123905,7 +124349,7 @@ JsBradgeTypedCallResult jsb_typed_call_AudioStreamSynchronized_get_sync_stream(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AudioStreamSynchronized_set_sync_stream_volume(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AudioStreamSynchronized_set_sync_stream_volume(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AudioStreamSynchronized_set_sync_stream_volume(
@@ -124033,7 +124477,7 @@ JsBradgeTypedCallResult jsb_typed_call_AudioStreamInteractive_get_clip_stream(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AudioStreamInteractive_set_clip_auto_advance(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AudioStreamInteractive_set_clip_auto_advance(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AudioStreamInteractive_set_clip_auto_advance(
@@ -124049,7 +124493,7 @@ JsBradgeTypedCallResult jsb_typed_call_AudioStreamInteractive_get_clip_auto_adva
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AudioStreamInteractive_set_clip_auto_advance_next_clip(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AudioStreamInteractive_set_clip_auto_advance_next_clip(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AudioStreamInteractive_set_clip_auto_advance_next_clip(
@@ -124072,7 +124516,7 @@ JsBradgeTypedCallResult jsb_typed_call_AudioStreamInteractive_add_transition(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_AudioStreamInteractive_has_transition(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_AudioStreamInteractive_has_transition(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AudioStreamInteractive_has_transition(
@@ -124081,7 +124525,7 @@ JsBradgeTypedCallResult jsb_typed_call_AudioStreamInteractive_has_transition(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AudioStreamInteractive_erase_transition(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AudioStreamInteractive_erase_transition(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AudioStreamInteractive_erase_transition(
@@ -124097,7 +124541,7 @@ JsBradgeTypedCallResult jsb_typed_call_AudioStreamInteractive_get_transition_lis
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_AudioStreamInteractive_get_transition_from_time(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_AudioStreamInteractive_get_transition_from_time(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AudioStreamInteractive_get_transition_from_time(
@@ -124106,7 +124550,7 @@ JsBradgeTypedCallResult jsb_typed_call_AudioStreamInteractive_get_transition_fro
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_AudioStreamInteractive_get_transition_to_time(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_AudioStreamInteractive_get_transition_to_time(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AudioStreamInteractive_get_transition_to_time(
@@ -124115,7 +124559,7 @@ JsBradgeTypedCallResult jsb_typed_call_AudioStreamInteractive_get_transition_to_
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_AudioStreamInteractive_get_transition_fade_mode(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_AudioStreamInteractive_get_transition_fade_mode(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AudioStreamInteractive_get_transition_fade_mode(
@@ -124124,7 +124568,7 @@ JsBradgeTypedCallResult jsb_typed_call_AudioStreamInteractive_get_transition_fad
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_AudioStreamInteractive_get_transition_fade_beats(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_AudioStreamInteractive_get_transition_fade_beats(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AudioStreamInteractive_get_transition_fade_beats(
@@ -124133,7 +124577,7 @@ JsBradgeTypedCallResult jsb_typed_call_AudioStreamInteractive_get_transition_fad
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_AudioStreamInteractive_is_transition_using_filler_clip(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_AudioStreamInteractive_is_transition_using_filler_clip(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AudioStreamInteractive_is_transition_using_filler_clip(
@@ -124142,7 +124586,7 @@ JsBradgeTypedCallResult jsb_typed_call_AudioStreamInteractive_is_transition_usin
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_AudioStreamInteractive_get_transition_filler_clip(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_AudioStreamInteractive_get_transition_filler_clip(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AudioStreamInteractive_get_transition_filler_clip(
@@ -124151,7 +124595,7 @@ JsBradgeTypedCallResult jsb_typed_call_AudioStreamInteractive_get_transition_fil
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_AudioStreamInteractive_is_transition_holding_previous(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_AudioStreamInteractive_is_transition_holding_previous(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AudioStreamInteractive_is_transition_holding_previous(
@@ -125621,7 +126065,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFSkin_skin_root(
 
 bool jsb_typed_native_variant_get_GLTFSkin_joints_original(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFSkin_joints_original(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -125641,7 +126089,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFSkin_joints_original(
 
 bool jsb_typed_native_variant_get_GLTFSkin_inverse_binds(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFSkin_inverse_binds(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -125661,7 +126113,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFSkin_inverse_binds(
 
 bool jsb_typed_native_variant_get_GLTFSkin_joints(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFSkin_joints(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -125681,7 +126137,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFSkin_joints(
 
 bool jsb_typed_native_variant_get_GLTFSkin_non_joints(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFSkin_non_joints(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -125701,7 +126161,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFSkin_non_joints(
 
 bool jsb_typed_native_variant_get_GLTFSkin_roots(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFSkin_roots(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -125741,7 +126205,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFSkin_skeleton(
 
 bool jsb_typed_native_variant_get_GLTFSkin_joint_i_to_bone_i(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFSkin_joint_i_to_bone_i(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -125761,7 +126229,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFSkin_joint_i_to_bone_i(
 
 bool jsb_typed_native_variant_get_GLTFSkin_joint_i_to_name(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFSkin_joint_i_to_name(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -125867,7 +126339,11 @@ JsBradgeTypedCallResult jsb_typed_call_GLTFSkeleton_get_bone_attachment(
 
 bool jsb_typed_native_variant_get_GLTFSkeleton_joints(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFSkeleton_joints(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -125887,7 +126363,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFSkeleton_joints(
 
 bool jsb_typed_native_variant_get_GLTFSkeleton_roots(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFSkeleton_roots(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -125907,7 +126387,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFSkeleton_roots(
 
 bool jsb_typed_native_variant_get_GLTFSkeleton_unique_names(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFSkeleton_unique_names(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -125927,7 +126411,11 @@ JsBradgeTypedCallResult jsb_typed_set_GLTFSkeleton_unique_names(
 
 bool jsb_typed_native_variant_get_GLTFSkeleton_godot_bone_node(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_GLTFSkeleton_godot_bone_node(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -129642,7 +130130,7 @@ JsBradgeTypedCallResult jsb_typed_call_XRHandTracker_get_hand_tracking_source(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_XRHandTracker_set_hand_joint_flags(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_XRHandTracker_set_hand_joint_flags(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_XRHandTracker_set_hand_joint_flags(
@@ -129672,7 +130160,7 @@ JsBradgeTypedCallResult jsb_typed_call_XRHandTracker_get_hand_joint_transform(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_XRHandTracker_set_hand_joint_radius(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_XRHandTracker_set_hand_joint_radius(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_XRHandTracker_set_hand_joint_radius(
@@ -129766,7 +130254,7 @@ JsBradgeTypedCallResult jsb_typed_call_XRFaceTracker_get_blend_shape(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_XRFaceTracker_set_blend_shape(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_XRFaceTracker_set_blend_shape(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_XRFaceTracker_set_blend_shape(
@@ -129789,7 +130277,11 @@ JsBradgeTypedCallResult jsb_typed_call_XRFaceTracker_set_blend_shapes(
 
 bool jsb_typed_native_variant_get_XRFaceTracker_blend_shapes(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_XRFaceTracker_blend_shapes(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -129847,7 +130339,7 @@ JsBradgeTypedCallResult jsb_typed_call_XRBodyTracker_get_body_flags(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_XRBodyTracker_set_joint_flags(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_XRBodyTracker_set_joint_flags(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_XRBodyTracker_set_joint_flags(
@@ -130591,7 +131083,11 @@ JsBradgeTypedCallResult jsb_typed_set_PhysicsTestMotionParameters3D_collide_sepa
 
 bool jsb_typed_native_variant_get_PhysicsTestMotionParameters3D_exclude_bodies(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_PhysicsTestMotionParameters3D_exclude_bodies(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -130611,7 +131107,11 @@ JsBradgeTypedCallResult jsb_typed_set_PhysicsTestMotionParameters3D_exclude_bodi
 
 bool jsb_typed_native_variant_get_PhysicsTestMotionParameters3D_exclude_objects(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_PhysicsTestMotionParameters3D_exclude_objects(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -130814,7 +131314,11 @@ JsBradgeTypedCallResult jsb_typed_set_PhysicsShapeQueryParameters3D_collision_ma
 
 bool jsb_typed_native_variant_get_PhysicsShapeQueryParameters3D_exclude(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_PhysicsShapeQueryParameters3D_exclude(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -131081,7 +131585,11 @@ JsBradgeTypedCallResult jsb_typed_set_PhysicsPointQueryParameters3D_collision_ma
 
 bool jsb_typed_native_variant_get_PhysicsPointQueryParameters3D_exclude(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_PhysicsPointQueryParameters3D_exclude(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -134050,7 +134558,11 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationPathQueryResult3D_reset(
 
 bool jsb_typed_native_variant_get_NavigationPathQueryResult3D_path(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_NavigationPathQueryResult3D_path(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -134070,7 +134582,11 @@ JsBradgeTypedCallResult jsb_typed_set_NavigationPathQueryResult3D_path(
 
 bool jsb_typed_native_variant_get_NavigationPathQueryResult3D_path_types(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_NavigationPathQueryResult3D_path_types(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -134090,7 +134606,11 @@ JsBradgeTypedCallResult jsb_typed_set_NavigationPathQueryResult3D_path_types(
 
 bool jsb_typed_native_variant_get_NavigationPathQueryResult3D_path_rids(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_NavigationPathQueryResult3D_path_rids(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -134110,7 +134630,11 @@ JsBradgeTypedCallResult jsb_typed_set_NavigationPathQueryResult3D_path_rids(
 
 bool jsb_typed_native_variant_get_NavigationPathQueryResult3D_path_owner_ids(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_NavigationPathQueryResult3D_path_owner_ids(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -134565,7 +135089,11 @@ JsBradgeTypedCallResult jsb_typed_set_NavigationPathQueryParameters3D_simplify_e
 
 bool jsb_typed_native_variant_get_NavigationPathQueryParameters3D_excluded_regions(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_NavigationPathQueryParameters3D_excluded_regions(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -134585,7 +135113,11 @@ JsBradgeTypedCallResult jsb_typed_set_NavigationPathQueryParameters3D_excluded_r
 
 bool jsb_typed_native_variant_get_NavigationPathQueryParameters3D_included_regions(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_NavigationPathQueryParameters3D_included_regions(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -134980,7 +135512,11 @@ JsBradgeTypedCallResult jsb_typed_set_PhysicsTestMotionParameters2D_collide_sepa
 
 bool jsb_typed_native_variant_get_PhysicsTestMotionParameters2D_exclude_bodies(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_PhysicsTestMotionParameters2D_exclude_bodies(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -135000,7 +135536,11 @@ JsBradgeTypedCallResult jsb_typed_set_PhysicsTestMotionParameters2D_exclude_bodi
 
 bool jsb_typed_native_variant_get_PhysicsTestMotionParameters2D_exclude_objects(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_PhysicsTestMotionParameters2D_exclude_objects(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -135203,7 +135743,11 @@ JsBradgeTypedCallResult jsb_typed_set_PhysicsShapeQueryParameters2D_collision_ma
 
 bool jsb_typed_native_variant_get_PhysicsShapeQueryParameters2D_exclude(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_PhysicsShapeQueryParameters2D_exclude(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -135508,7 +136052,11 @@ JsBradgeTypedCallResult jsb_typed_set_PhysicsPointQueryParameters2D_collision_ma
 
 bool jsb_typed_native_variant_get_PhysicsPointQueryParameters2D_exclude(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_PhysicsPointQueryParameters2D_exclude(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -137845,7 +138393,11 @@ JsBradgeTypedCallResult jsb_typed_call_NavigationPathQueryResult2D_reset(
 
 bool jsb_typed_native_variant_get_NavigationPathQueryResult2D_path(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_NavigationPathQueryResult2D_path(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -137865,7 +138417,11 @@ JsBradgeTypedCallResult jsb_typed_set_NavigationPathQueryResult2D_path(
 
 bool jsb_typed_native_variant_get_NavigationPathQueryResult2D_path_types(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_NavigationPathQueryResult2D_path_types(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -137885,7 +138441,11 @@ JsBradgeTypedCallResult jsb_typed_set_NavigationPathQueryResult2D_path_types(
 
 bool jsb_typed_native_variant_get_NavigationPathQueryResult2D_path_rids(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_NavigationPathQueryResult2D_path_rids(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -137905,7 +138465,11 @@ JsBradgeTypedCallResult jsb_typed_set_NavigationPathQueryResult2D_path_rids(
 
 bool jsb_typed_native_variant_get_NavigationPathQueryResult2D_path_owner_ids(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_NavigationPathQueryResult2D_path_owner_ids(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -138360,7 +138924,11 @@ JsBradgeTypedCallResult jsb_typed_set_NavigationPathQueryParameters2D_simplify_e
 
 bool jsb_typed_native_variant_get_NavigationPathQueryParameters2D_excluded_regions(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_NavigationPathQueryParameters2D_excluded_regions(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -138380,7 +138948,11 @@ JsBradgeTypedCallResult jsb_typed_set_NavigationPathQueryParameters2D_excluded_r
 
 bool jsb_typed_native_variant_get_NavigationPathQueryParameters2D_included_regions(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_NavigationPathQueryParameters2D_included_regions(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -138621,7 +139193,7 @@ JsBradgeTypedCallResult jsb_typed_call_CameraFeed_set_ycbcr_images(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CameraFeed_set_external(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CameraFeed_set_external(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CameraFeed_set_external(
@@ -138700,7 +139272,11 @@ JsBradgeTypedCallResult jsb_typed_set_CameraFeed_feed_transform(
 
 bool jsb_typed_native_variant_get_CameraFeed_formats(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 JsBradgeTypedCallResult jsb_typed_get_CameraFeed_formats(
     JsBradgeTypedHandleStore &store,
@@ -139487,7 +140063,11 @@ JsBradgeTypedCallResult jsb_typed_call_RDShaderSPIRV_get_stage_compile_error(
 
 bool jsb_typed_native_variant_get_RDShaderSPIRV_bytecode_vertex(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_RDShaderSPIRV_bytecode_vertex(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -139507,7 +140087,11 @@ JsBradgeTypedCallResult jsb_typed_set_RDShaderSPIRV_bytecode_vertex(
 
 bool jsb_typed_native_variant_get_RDShaderSPIRV_bytecode_fragment(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_RDShaderSPIRV_bytecode_fragment(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -139527,7 +140111,11 @@ JsBradgeTypedCallResult jsb_typed_set_RDShaderSPIRV_bytecode_fragment(
 
 bool jsb_typed_native_variant_get_RDShaderSPIRV_bytecode_tesselation_control(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_RDShaderSPIRV_bytecode_tesselation_control(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -139547,7 +140135,11 @@ JsBradgeTypedCallResult jsb_typed_set_RDShaderSPIRV_bytecode_tesselation_control
 
 bool jsb_typed_native_variant_get_RDShaderSPIRV_bytecode_tesselation_evaluation(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_RDShaderSPIRV_bytecode_tesselation_evaluation(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -139567,7 +140159,11 @@ JsBradgeTypedCallResult jsb_typed_set_RDShaderSPIRV_bytecode_tesselation_evaluat
 
 bool jsb_typed_native_variant_get_RDShaderSPIRV_bytecode_compute(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_RDShaderSPIRV_bytecode_compute(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -139883,7 +140479,11 @@ JsBradgeTypedCallResult jsb_typed_set_RDPipelineColorBlendState_blend_constant(
 
 bool jsb_typed_native_variant_get_RDPipelineColorBlendState_attachments(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_RDPipelineColorBlendState_attachments(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -141305,7 +141905,11 @@ JsBradgeTypedCallResult jsb_typed_set_RDPipelineMultisampleState_enable_alpha_to
 
 bool jsb_typed_native_variant_get_RDPipelineMultisampleState_sample_masks(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_RDPipelineMultisampleState_sample_masks(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -142693,7 +143297,11 @@ JsBradgeTypedCallResult jsb_typed_call_RDFramebufferPass_get_depth_attachment(
 
 bool jsb_typed_native_variant_get_RDFramebufferPass_color_attachments(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_RDFramebufferPass_color_attachments(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -142713,7 +143321,11 @@ JsBradgeTypedCallResult jsb_typed_set_RDFramebufferPass_color_attachments(
 
 bool jsb_typed_native_variant_get_RDFramebufferPass_input_attachments(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_RDFramebufferPass_input_attachments(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -142733,7 +143345,11 @@ JsBradgeTypedCallResult jsb_typed_set_RDFramebufferPass_input_attachments(
 
 bool jsb_typed_native_variant_get_RDFramebufferPass_resolve_attachments(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_RDFramebufferPass_resolve_attachments(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -142753,7 +143369,11 @@ JsBradgeTypedCallResult jsb_typed_set_RDFramebufferPass_resolve_attachments(
 
 bool jsb_typed_native_variant_get_RDFramebufferPass_preserve_attachments(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_RDFramebufferPass_preserve_attachments(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -145172,7 +145792,7 @@ JsBradgeTypedCallResult jsb_typed_call_AudioEffectChorus_get_voice_count(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AudioEffectChorus_set_voice_delay_ms(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AudioEffectChorus_set_voice_delay_ms(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AudioEffectChorus_set_voice_delay_ms(
@@ -145188,7 +145808,7 @@ JsBradgeTypedCallResult jsb_typed_call_AudioEffectChorus_get_voice_delay_ms(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AudioEffectChorus_set_voice_rate_hz(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AudioEffectChorus_set_voice_rate_hz(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AudioEffectChorus_set_voice_rate_hz(
@@ -145204,7 +145824,7 @@ JsBradgeTypedCallResult jsb_typed_call_AudioEffectChorus_get_voice_rate_hz(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AudioEffectChorus_set_voice_depth_ms(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AudioEffectChorus_set_voice_depth_ms(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AudioEffectChorus_set_voice_depth_ms(
@@ -145220,7 +145840,7 @@ JsBradgeTypedCallResult jsb_typed_call_AudioEffectChorus_get_voice_depth_ms(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AudioEffectChorus_set_voice_level_db(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AudioEffectChorus_set_voice_level_db(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AudioEffectChorus_set_voice_level_db(
@@ -145236,7 +145856,7 @@ JsBradgeTypedCallResult jsb_typed_call_AudioEffectChorus_get_voice_level_db(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AudioEffectChorus_set_voice_cutoff_hz(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AudioEffectChorus_set_voice_cutoff_hz(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AudioEffectChorus_set_voice_cutoff_hz(
@@ -145252,7 +145872,7 @@ JsBradgeTypedCallResult jsb_typed_call_AudioEffectChorus_get_voice_cutoff_hz(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AudioEffectChorus_set_voice_pan(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AudioEffectChorus_set_voice_pan(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AudioEffectChorus_set_voice_pan(
@@ -145716,7 +146336,7 @@ JsBradgeTypedCallResult jsb_typed_set_AudioEffectDistortion_post_gain(
 Object *jsb_typed_direct_construct_AudioEffectEQ();
 JsBradgeTypedCallResult jsb_typed_construct_AudioEffectEQ(JsBradgeTypedHandleStore &store);
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AudioEffectEQ_set_band_gain_db(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AudioEffectEQ_set_band_gain_db(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AudioEffectEQ_set_band_gain_db(
@@ -146529,7 +147149,11 @@ JsBradgeTypedCallResult jsb_typed_call_RDPipelineSpecializationConstant_get_cons
 
 bool jsb_typed_native_variant_get_RDPipelineSpecializationConstant_value(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_RDPipelineSpecializationConstant_value(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -147847,7 +148471,11 @@ JsBradgeTypedCallResult jsb_typed_call_WebSocketPeer_get_heartbeat_interval(
 
 bool jsb_typed_native_variant_get_WebSocketPeer_supported_protocols(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_WebSocketPeer_supported_protocols(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -147867,7 +148495,11 @@ JsBradgeTypedCallResult jsb_typed_set_WebSocketPeer_supported_protocols(
 
 bool jsb_typed_native_variant_get_WebSocketPeer_handshake_headers(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_WebSocketPeer_handshake_headers(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -148101,7 +148733,11 @@ JsBradgeTypedCallResult jsb_typed_call_WebSocketMultiplayerPeer_get_max_queued_p
 
 bool jsb_typed_native_variant_get_WebSocketMultiplayerPeer_supported_protocols(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_WebSocketMultiplayerPeer_supported_protocols(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -148121,7 +148757,11 @@ JsBradgeTypedCallResult jsb_typed_set_WebSocketMultiplayerPeer_supported_protoco
 
 bool jsb_typed_native_variant_get_WebSocketMultiplayerPeer_handshake_headers(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_WebSocketMultiplayerPeer_handshake_headers(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -148732,7 +149372,7 @@ JsBradgeTypedCallResult jsb_typed_set_UPNP_discover_ipv6(
     const JsBradgeTypedValue *args,
     int arg_count);
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_cell_mode(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_cell_mode(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TreeItem_set_cell_mode(
@@ -148748,7 +149388,7 @@ JsBradgeTypedCallResult jsb_typed_call_TreeItem_get_cell_mode(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_auto_translate_mode(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_auto_translate_mode(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TreeItem_set_auto_translate_mode(
@@ -148764,7 +149404,7 @@ JsBradgeTypedCallResult jsb_typed_call_TreeItem_get_auto_translate_mode(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_edit_multiline(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_edit_multiline(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TreeItem_set_edit_multiline(
@@ -148780,7 +149420,7 @@ JsBradgeTypedCallResult jsb_typed_call_TreeItem_is_edit_multiline(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_checked(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_checked(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TreeItem_set_checked(
@@ -148789,7 +149429,7 @@ JsBradgeTypedCallResult jsb_typed_call_TreeItem_set_checked(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_indeterminate(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_indeterminate(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TreeItem_set_indeterminate(
@@ -148847,7 +149487,7 @@ JsBradgeTypedCallResult jsb_typed_call_TreeItem_get_description(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_text_direction(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_text_direction(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TreeItem_set_text_direction(
@@ -148863,7 +149503,7 @@ JsBradgeTypedCallResult jsb_typed_call_TreeItem_get_text_direction(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_autowrap_mode(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_autowrap_mode(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TreeItem_set_autowrap_mode(
@@ -148879,7 +149519,7 @@ JsBradgeTypedCallResult jsb_typed_call_TreeItem_get_autowrap_mode(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_text_overrun_behavior(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_text_overrun_behavior(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TreeItem_set_text_overrun_behavior(
@@ -148895,7 +149535,7 @@ JsBradgeTypedCallResult jsb_typed_call_TreeItem_get_text_overrun_behavior(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_structured_text_bidi_override(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_structured_text_bidi_override(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TreeItem_set_structured_text_bidi_override(
@@ -148993,7 +149633,7 @@ JsBradgeTypedCallResult jsb_typed_call_TreeItem_get_icon_region(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_icon_max_width(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_icon_max_width(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TreeItem_set_icon_max_width(
@@ -149023,7 +149663,7 @@ JsBradgeTypedCallResult jsb_typed_call_TreeItem_get_icon_modulate(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_range(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_range(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TreeItem_set_range(
@@ -149188,7 +149828,7 @@ JsBradgeTypedCallResult jsb_typed_call_TreeItem_get_custom_minimum_height(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_selectable(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_selectable(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TreeItem_set_selectable(
@@ -149229,7 +149869,7 @@ JsBradgeTypedCallResult jsb_typed_call_TreeItem_deselect(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_editable(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_editable(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TreeItem_set_editable(
@@ -149282,7 +149922,7 @@ JsBradgeTypedCallResult jsb_typed_call_TreeItem_get_custom_font(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_custom_font_size(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_custom_font_size(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TreeItem_set_custom_font_size(
@@ -149321,7 +149961,7 @@ JsBradgeTypedCallResult jsb_typed_call_TreeItem_get_custom_bg_color(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_custom_as_button(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_custom_as_button(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TreeItem_set_custom_as_button(
@@ -149365,7 +150005,7 @@ JsBradgeTypedCallResult jsb_typed_call_TreeItem_get_button_tooltip_text(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_TreeItem_get_button_id(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_TreeItem_get_button_id(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TreeItem_get_button_id(
@@ -149374,7 +150014,7 @@ JsBradgeTypedCallResult jsb_typed_call_TreeItem_get_button_id(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_TreeItem_get_button_by_id(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_TreeItem_get_button_by_id(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TreeItem_get_button_by_id(
@@ -149411,7 +150051,7 @@ JsBradgeTypedCallResult jsb_typed_call_TreeItem_set_button(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_erase_button(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_erase_button(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TreeItem_erase_button(
@@ -149427,7 +150067,7 @@ JsBradgeTypedCallResult jsb_typed_call_TreeItem_set_button_description(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_TreeItem_set_button_disabled(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_TreeItem_set_button_disabled(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TreeItem_set_button_disabled(
@@ -149443,7 +150083,7 @@ JsBradgeTypedCallResult jsb_typed_call_TreeItem_set_button_color(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_TreeItem_is_button_disabled(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_TreeItem_is_button_disabled(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TreeItem_is_button_disabled(
@@ -149466,7 +150106,7 @@ JsBradgeTypedCallResult jsb_typed_call_TreeItem_get_tooltip_text(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_text_alignment(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_text_alignment(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TreeItem_set_text_alignment(
@@ -149482,7 +150122,7 @@ JsBradgeTypedCallResult jsb_typed_call_TreeItem_get_text_alignment(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_expand_right(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TreeItem_set_expand_right(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TreeItem_set_expand_right(
@@ -149654,7 +150294,7 @@ JsBradgeTypedCallResult jsb_typed_call_TreeItem_move_after(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_fixed_vararg_string_name_void_call_TreeItem_call_recursive(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_fixed_vararg_string_name_void_call_TreeItem_call_recursive(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 JsBradgeTypedCallResult jsb_typed_call_TreeItem_call_recursive(
     JsBradgeTypedHandleStore &store,
@@ -149765,7 +150405,7 @@ JsBradgeTypedCallResult jsb_typed_call_Tree_get_root(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Tree_set_column_custom_minimum_width(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Tree_set_column_custom_minimum_width(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Tree_set_column_custom_minimum_width(
@@ -149774,7 +150414,7 @@ JsBradgeTypedCallResult jsb_typed_call_Tree_set_column_custom_minimum_width(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Tree_set_column_expand(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Tree_set_column_expand(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Tree_set_column_expand(
@@ -149783,7 +150423,7 @@ JsBradgeTypedCallResult jsb_typed_call_Tree_set_column_expand(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Tree_set_column_expand_ratio(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Tree_set_column_expand_ratio(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Tree_set_column_expand_ratio(
@@ -149792,7 +150432,7 @@ JsBradgeTypedCallResult jsb_typed_call_Tree_set_column_expand_ratio(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Tree_set_column_clip_content(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Tree_set_column_clip_content(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Tree_set_column_clip_content(
@@ -150047,7 +150687,7 @@ JsBradgeTypedCallResult jsb_typed_call_Tree_get_column_title_tooltip_text(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Tree_set_column_title_alignment(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Tree_set_column_title_alignment(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Tree_set_column_title_alignment(
@@ -150063,7 +150703,7 @@ JsBradgeTypedCallResult jsb_typed_call_Tree_get_column_title_alignment(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Tree_set_column_title_direction(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Tree_set_column_title_direction(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Tree_set_column_title_direction(
@@ -150864,7 +151504,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileSetScenesCollectionSource_create_scen
     const JsBradgeValidatedObjectCall &validated,
     JsBradgeTypedCallFrame &call_frame);
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileSetScenesCollectionSource_set_scene_tile_id(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileSetScenesCollectionSource_set_scene_tile_id(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileSetScenesCollectionSource_set_scene_tile_id(
@@ -150883,7 +151523,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileSetScenesCollectionSource_get_scene_t
     const JsBradgeValidatedObjectCall &validated,
     JsBradgeTypedCallFrame &call_frame);
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileSetScenesCollectionSource_set_scene_tile_display_placeholder(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileSetScenesCollectionSource_set_scene_tile_display_placeholder(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileSetScenesCollectionSource_set_scene_tile_display_placeholder(
@@ -151333,7 +151973,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileSet_remove_source(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_set_source_id(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_set_source_id(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileSet_set_source_id(
@@ -151468,7 +152108,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileSet_add_occlusion_layer(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_move_occlusion_layer(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_move_occlusion_layer(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileSet_move_occlusion_layer(
@@ -151486,7 +152126,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileSet_remove_occlusion_layer(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_set_occlusion_layer_light_mask(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_set_occlusion_layer_light_mask(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileSet_set_occlusion_layer_light_mask(
@@ -151502,7 +152142,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileSet_get_occlusion_layer_light_mask(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_set_occlusion_layer_sdf_collision(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_set_occlusion_layer_sdf_collision(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileSet_set_occlusion_layer_sdf_collision(
@@ -151534,7 +152174,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileSet_add_physics_layer(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_move_physics_layer(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_move_physics_layer(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileSet_move_physics_layer(
@@ -151552,7 +152192,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileSet_remove_physics_layer(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_set_physics_layer_collision_layer(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_set_physics_layer_collision_layer(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileSet_set_physics_layer_collision_layer(
@@ -151568,7 +152208,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileSet_get_physics_layer_collision_layer
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_set_physics_layer_collision_mask(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_set_physics_layer_collision_mask(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileSet_set_physics_layer_collision_mask(
@@ -151584,7 +152224,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileSet_get_physics_layer_collision_mask(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_set_physics_layer_collision_priority(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_set_physics_layer_collision_priority(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileSet_set_physics_layer_collision_priority(
@@ -151630,7 +152270,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileSet_add_terrain_set(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_move_terrain_set(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_move_terrain_set(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileSet_move_terrain_set(
@@ -151648,7 +152288,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileSet_remove_terrain_set(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_set_terrain_set_mode(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_set_terrain_set_mode(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileSet_set_terrain_set_mode(
@@ -151678,7 +152318,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileSet_add_terrain(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_TileSet_move_terrain(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_TileSet_move_terrain(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileSet_move_terrain(
@@ -151687,7 +152327,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileSet_move_terrain(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_remove_terrain(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_remove_terrain(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileSet_remove_terrain(
@@ -151740,7 +152380,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileSet_add_navigation_layer(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_move_navigation_layer(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_move_navigation_layer(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileSet_move_navigation_layer(
@@ -151758,7 +152398,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileSet_remove_navigation_layer(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_set_navigation_layer_layers(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_set_navigation_layer_layers(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileSet_set_navigation_layer_layers(
@@ -151774,7 +152414,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileSet_get_navigation_layer_layers(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_TileSet_set_navigation_layer_layer_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_TileSet_set_navigation_layer_layer_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileSet_set_navigation_layer_layer_value(
@@ -151783,7 +152423,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileSet_set_navigation_layer_layer_value(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_TileSet_get_navigation_layer_layer_value(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_TileSet_get_navigation_layer_layer_value(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileSet_get_navigation_layer_layer_value(
@@ -151808,7 +152448,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileSet_add_custom_data_layer(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_move_custom_data_layer(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_move_custom_data_layer(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileSet_move_custom_data_layer(
@@ -151854,7 +152494,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileSet_get_custom_data_layer_name(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_set_custom_data_layer_type(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_set_custom_data_layer_type(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileSet_set_custom_data_layer_type(
@@ -151870,7 +152510,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileSet_get_custom_data_layer_type(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_set_source_level_tile_proxy(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileSet_set_source_level_tile_proxy(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileSet_set_source_level_tile_proxy(
@@ -152623,7 +153263,11 @@ JsBradgeTypedCallResult jsb_typed_call_TileMapLayer_get_navigation_visibility_mo
 
 bool jsb_typed_native_variant_get_TileMapLayer_tile_map_data(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_TileMapLayer_tile_map_data(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -152957,7 +153601,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileMap_add_layer(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileMap_move_layer(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileMap_move_layer(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileMap_move_layer(
@@ -152989,7 +153633,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileMap_get_layer_name(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileMap_set_layer_enabled(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileMap_set_layer_enabled(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileMap_set_layer_enabled(
@@ -153019,7 +153663,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileMap_get_layer_modulate(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileMap_set_layer_y_sort_enabled(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileMap_set_layer_y_sort_enabled(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileMap_set_layer_y_sort_enabled(
@@ -153035,7 +153679,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileMap_is_layer_y_sort_enabled(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileMap_set_layer_y_sort_origin(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileMap_set_layer_y_sort_origin(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileMap_set_layer_y_sort_origin(
@@ -153051,7 +153695,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileMap_get_layer_y_sort_origin(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileMap_set_layer_z_index(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileMap_set_layer_z_index(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileMap_set_layer_z_index(
@@ -153067,7 +153711,7 @@ JsBradgeTypedCallResult jsb_typed_call_TileMap_get_layer_z_index(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TileMap_set_layer_navigation_enabled(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TileMap_set_layer_navigation_enabled(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TileMap_set_layer_navigation_enabled(
@@ -155047,7 +155691,7 @@ JsBradgeTypedCallResult jsb_typed_call_TextEdit_get_first_non_whitespace_column(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TextEdit_swap_lines(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TextEdit_swap_lines(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TextEdit_swap_lines(
@@ -155084,7 +155728,7 @@ JsBradgeTypedCallResult jsb_typed_call_TextEdit_insert_text(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_TextEdit_remove_text(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_TextEdit_remove_text(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TextEdit_remove_text(
@@ -155102,7 +155746,7 @@ JsBradgeTypedCallResult jsb_typed_call_TextEdit_get_last_unhidden_line(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_TextEdit_get_next_visible_line_offset_from(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_TextEdit_get_next_visible_line_offset_from(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TextEdit_get_next_visible_line_offset_from(
@@ -155457,7 +156101,7 @@ JsBradgeTypedCallResult jsb_typed_call_TextEdit_is_multiple_carets_enabled(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_TextEdit_add_caret(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_TextEdit_add_caret(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TextEdit_add_caret(
@@ -155599,7 +156243,7 @@ JsBradgeTypedCallResult jsb_typed_call_TextEdit_get_caret_column(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_TextEdit_get_next_composite_character_column(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_TextEdit_get_next_composite_character_column(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TextEdit_get_next_composite_character_column(
@@ -155608,7 +156252,7 @@ JsBradgeTypedCallResult jsb_typed_call_TextEdit_get_next_composite_character_col
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_TextEdit_get_previous_composite_character_column(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_TextEdit_get_previous_composite_character_column(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TextEdit_get_previous_composite_character_column(
@@ -155955,7 +156599,7 @@ JsBradgeTypedCallResult jsb_typed_call_TextEdit_get_line_wrap_count(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_TextEdit_get_line_wrap_index_at_column(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_TextEdit_get_line_wrap_index_at_column(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TextEdit_get_line_wrap_index_at_column(
@@ -156175,7 +156819,7 @@ JsBradgeTypedCallResult jsb_typed_call_TextEdit_get_visible_line_count(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_TextEdit_get_visible_line_count_in_range(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_TextEdit_get_visible_line_count_in_range(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TextEdit_get_visible_line_count_in_range(
@@ -156291,7 +156935,7 @@ JsBradgeTypedCallResult jsb_typed_call_TextEdit_get_gutter_name(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TextEdit_set_gutter_type(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TextEdit_set_gutter_type(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TextEdit_set_gutter_type(
@@ -156307,7 +156951,7 @@ JsBradgeTypedCallResult jsb_typed_call_TextEdit_get_gutter_type(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TextEdit_set_gutter_width(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TextEdit_set_gutter_width(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TextEdit_set_gutter_width(
@@ -156323,7 +156967,7 @@ JsBradgeTypedCallResult jsb_typed_call_TextEdit_get_gutter_width(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TextEdit_set_gutter_draw(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TextEdit_set_gutter_draw(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TextEdit_set_gutter_draw(
@@ -156339,7 +156983,7 @@ JsBradgeTypedCallResult jsb_typed_call_TextEdit_is_gutter_drawn(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TextEdit_set_gutter_clickable(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TextEdit_set_gutter_clickable(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TextEdit_set_gutter_clickable(
@@ -156355,7 +156999,7 @@ JsBradgeTypedCallResult jsb_typed_call_TextEdit_is_gutter_clickable(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TextEdit_set_gutter_overwritable(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TextEdit_set_gutter_overwritable(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TextEdit_set_gutter_overwritable(
@@ -156371,7 +157015,7 @@ JsBradgeTypedCallResult jsb_typed_call_TextEdit_is_gutter_overwritable(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_TextEdit_merge_gutters(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_TextEdit_merge_gutters(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TextEdit_merge_gutters(
@@ -156450,7 +157094,7 @@ JsBradgeTypedCallResult jsb_typed_call_TextEdit_get_line_gutter_item_color(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_TextEdit_set_line_gutter_clickable(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_TextEdit_set_line_gutter_clickable(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TextEdit_set_line_gutter_clickable(
@@ -156459,7 +157103,7 @@ JsBradgeTypedCallResult jsb_typed_call_TextEdit_set_line_gutter_clickable(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_TextEdit_is_line_gutter_clickable(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_TextEdit_is_line_gutter_clickable(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TextEdit_is_line_gutter_clickable(
@@ -156611,7 +157255,7 @@ JsBradgeTypedCallResult jsb_typed_call_TextEdit_menu_option(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_TextEdit_adjust_carets_after_edit(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_TextEdit_adjust_carets_after_edit(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_TextEdit_adjust_carets_after_edit(
@@ -157527,7 +158171,11 @@ JsBradgeTypedCallResult jsb_typed_set_TextEdit_structured_text_bidi_override(
 
 bool jsb_typed_native_variant_get_TextEdit_structured_text_bidi_override_options(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_TextEdit_structured_text_bidi_override_options(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -157564,7 +158212,7 @@ JsBradgeTypedCallResult jsb_typed_call_SurfaceTool_get_skin_weight_count(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_SurfaceTool_set_custom_format(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_SurfaceTool_set_custom_format(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_SurfaceTool_set_custom_format(
@@ -157991,7 +158639,7 @@ JsBradgeTypedCallResult jsb_typed_call_Skeleton3D_get_bone_parent(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Skeleton3D_set_bone_parent(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Skeleton3D_set_bone_parent(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Skeleton3D_set_bone_parent(
@@ -160764,7 +161412,11 @@ JsBradgeTypedCallResult jsb_typed_set_RichTextLabel_justification_flags(
 
 bool jsb_typed_native_variant_get_RichTextLabel_tab_stops(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_RichTextLabel_tab_stops(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -160784,7 +161436,11 @@ JsBradgeTypedCallResult jsb_typed_set_RichTextLabel_tab_stops(
 
 bool jsb_typed_native_variant_get_RichTextLabel_custom_effects(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_RichTextLabel_custom_effects(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -161056,7 +161712,11 @@ JsBradgeTypedCallResult jsb_typed_set_RichTextLabel_structured_text_bidi_overrid
 
 bool jsb_typed_native_variant_get_RichTextLabel_structured_text_bidi_override_options(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_RichTextLabel_structured_text_bidi_override_options(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -163869,7 +164529,7 @@ JsBradgeTypedCallResult jsb_typed_call_RenderingDevice_texture_get_data_async(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_RenderingDevice_texture_is_format_supported_for_usage(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_RenderingDevice_texture_is_format_supported_for_usage(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_RenderingDevice_texture_is_format_supported_for_usage(
@@ -164005,7 +164665,7 @@ JsBradgeTypedCallResult jsb_typed_call_RenderingDevice_sampler_create(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_RenderingDevice_sampler_is_format_supported_for_filter(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_RenderingDevice_sampler_is_format_supported_for_filter(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_RenderingDevice_sampler_is_format_supported_for_filter(
@@ -164342,7 +165002,7 @@ JsBradgeTypedCallResult jsb_typed_call_RenderingDevice_compute_list_bind_uniform
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_RenderingDevice_compute_list_dispatch(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_RenderingDevice_compute_list_dispatch(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_RenderingDevice_compute_list_dispatch(
@@ -164932,7 +165592,7 @@ JsBradgeTypedCallResult jsb_typed_call_PortableCompressedTexture2D_is_keeping_co
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_PortableCompressedTexture2D_set_basisu_compressor_params(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_PortableCompressedTexture2D_set_basisu_compressor_params(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_PortableCompressedTexture2D_set_basisu_compressor_params(
@@ -165140,7 +165800,7 @@ JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_text(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_text_direction(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_text_direction(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_text_direction(
@@ -165156,7 +165816,7 @@ JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_language(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_auto_translate_mode(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_auto_translate_mode(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_auto_translate_mode(
@@ -165172,7 +165832,7 @@ JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_icon(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_icon_max_width(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_icon_max_width(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_icon_max_width(
@@ -165188,7 +165848,7 @@ JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_icon_modulate(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_checked(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_checked(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_checked(
@@ -165197,7 +165857,7 @@ JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_checked(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_id(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_id(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_id(
@@ -165206,7 +165866,7 @@ JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_id(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_accelerator(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_accelerator(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_accelerator(
@@ -165220,7 +165880,7 @@ JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_metadata(
     const JsBradgeValidatedObjectCall &validated,
     JsBradgeTypedCallFrame &call_frame);
 
-bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_disabled(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_disabled(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_disabled(
@@ -165243,7 +165903,7 @@ JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_submenu_node(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_as_separator(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_as_separator(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_as_separator(
@@ -165252,7 +165912,7 @@ JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_as_separator(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_as_checkable(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_as_checkable(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_as_checkable(
@@ -165261,7 +165921,7 @@ JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_as_checkable(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_as_radio_checkable(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_as_radio_checkable(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_as_radio_checkable(
@@ -165284,7 +165944,7 @@ JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_shortcut(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_indent(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_indent(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_indent(
@@ -165293,7 +165953,7 @@ JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_indent(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_multistate(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_multistate(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_multistate(
@@ -165302,7 +165962,7 @@ JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_multistate(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_multistate_max(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_multistate_max(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_multistate_max(
@@ -165311,7 +165971,7 @@ JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_multistate_max(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_shortcut_disabled(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_PopupMenu_set_item_shortcut_disabled(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_PopupMenu_set_item_shortcut_disabled(
@@ -166125,7 +166785,11 @@ JsBradgeTypedCallResult jsb_typed_set_PhysicsRayQueryParameters3D_collision_mask
 
 bool jsb_typed_native_variant_get_PhysicsRayQueryParameters3D_exclude(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_PhysicsRayQueryParameters3D_exclude(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -166405,7 +167069,11 @@ JsBradgeTypedCallResult jsb_typed_set_PhysicsRayQueryParameters2D_collision_mask
 
 bool jsb_typed_native_variant_get_PhysicsRayQueryParameters2D_exclude(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_PhysicsRayQueryParameters2D_exclude(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -167185,7 +167853,7 @@ JsBradgeTypedCallResult jsb_typed_call_OptionButton_set_item_icon(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_OptionButton_set_item_disabled(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_OptionButton_set_item_disabled(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_OptionButton_set_item_disabled(
@@ -167194,7 +167862,7 @@ JsBradgeTypedCallResult jsb_typed_call_OptionButton_set_item_disabled(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_OptionButton_set_item_id(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_OptionButton_set_item_id(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_OptionButton_set_item_id(
@@ -167215,7 +167883,7 @@ JsBradgeTypedCallResult jsb_typed_call_OptionButton_set_item_tooltip(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_OptionButton_set_item_auto_translate_mode(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_OptionButton_set_item_auto_translate_mode(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_OptionButton_set_item_auto_translate_mode(
@@ -167794,7 +168462,7 @@ JsBradgeTypedCallResult jsb_typed_call_OpenXRAPIExtension_get_supported_swapchai
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_scalar_call_OpenXRAPIExtension_openxr_swapchain_create(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_multi_scalar_arg_scalar_call_OpenXRAPIExtension_openxr_swapchain_create(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_OpenXRAPIExtension_openxr_swapchain_create(
@@ -170448,7 +171116,11 @@ JsBradgeTypedCallResult jsb_typed_call_Line2D_get_antialiased(
 
 bool jsb_typed_native_variant_get_Line2D_points(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_Line2D_points(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -170797,7 +171469,7 @@ JsBradgeTypedCallResult jsb_typed_call_ItemList_get_item_icon(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ItemList_set_item_text_direction(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ItemList_set_item_text_direction(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ItemList_set_item_text_direction(
@@ -170827,7 +171499,7 @@ JsBradgeTypedCallResult jsb_typed_call_ItemList_get_item_language(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ItemList_set_item_auto_translate_mode(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ItemList_set_item_auto_translate_mode(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ItemList_set_item_auto_translate_mode(
@@ -170843,7 +171515,7 @@ JsBradgeTypedCallResult jsb_typed_call_ItemList_get_item_auto_translate_mode(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ItemList_set_item_icon_transposed(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ItemList_set_item_icon_transposed(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ItemList_set_item_icon_transposed(
@@ -170887,7 +171559,7 @@ JsBradgeTypedCallResult jsb_typed_call_ItemList_get_item_icon_modulate(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ItemList_set_item_selectable(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ItemList_set_item_selectable(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ItemList_set_item_selectable(
@@ -170903,7 +171575,7 @@ JsBradgeTypedCallResult jsb_typed_call_ItemList_is_item_selectable(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ItemList_set_item_disabled(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ItemList_set_item_disabled(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ItemList_set_item_disabled(
@@ -170966,7 +171638,7 @@ JsBradgeTypedCallResult jsb_typed_call_ItemList_get_item_rect(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ItemList_set_item_tooltip_enabled(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ItemList_set_item_tooltip_enabled(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ItemList_set_item_tooltip_enabled(
@@ -171033,7 +171705,7 @@ JsBradgeTypedCallResult jsb_typed_call_ItemList_get_selected_items(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_ItemList_move_item(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_ItemList_move_item(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ItemList_move_item(
@@ -172312,7 +172984,7 @@ JsBradgeTypedCallResult jsb_typed_call_ImporterMesh_get_surface_lod_count(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_ImporterMesh_get_surface_lod_size(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_ImporterMesh_get_surface_lod_size(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_ImporterMesh_get_surface_lod_size(
@@ -172876,7 +173548,7 @@ JsBradgeTypedCallResult jsb_typed_call_GridMap_get_collision_mask(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_GridMap_set_collision_mask_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_GridMap_set_collision_mask_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_GridMap_set_collision_mask_value(
@@ -172892,7 +173564,7 @@ JsBradgeTypedCallResult jsb_typed_call_GridMap_get_collision_mask_value(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_GridMap_set_collision_layer_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_GridMap_set_collision_layer_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_GridMap_set_collision_layer_value(
@@ -173492,7 +174164,7 @@ JsBradgeTypedCallResult jsb_typed_call_GraphNode_is_slot_enabled_left(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_GraphNode_set_slot_enabled_left(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_GraphNode_set_slot_enabled_left(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_GraphNode_set_slot_enabled_left(
@@ -173501,7 +174173,7 @@ JsBradgeTypedCallResult jsb_typed_call_GraphNode_set_slot_enabled_left(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_GraphNode_set_slot_type_left(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_GraphNode_set_slot_type_left(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_GraphNode_set_slot_type_left(
@@ -173564,7 +174236,7 @@ JsBradgeTypedCallResult jsb_typed_call_GraphNode_is_slot_enabled_right(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_GraphNode_set_slot_enabled_right(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_GraphNode_set_slot_enabled_right(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_GraphNode_set_slot_enabled_right(
@@ -173573,7 +174245,7 @@ JsBradgeTypedCallResult jsb_typed_call_GraphNode_set_slot_enabled_right(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_GraphNode_set_slot_type_right(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_GraphNode_set_slot_type_right(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_GraphNode_set_slot_type_right(
@@ -173636,7 +174308,7 @@ JsBradgeTypedCallResult jsb_typed_call_GraphNode_is_slot_draw_stylebox(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_GraphNode_set_slot_draw_stylebox(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_GraphNode_set_slot_draw_stylebox(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_GraphNode_set_slot_draw_stylebox(
@@ -174083,7 +174755,7 @@ JsBradgeTypedCallResult jsb_typed_call_FileDialog_set_option_values(
     const JsBradgeValidatedObjectCall &validated,
     JsBradgeTypedCallFrame &call_frame);
 
-bool jsb_typed_direct_two_scalar_arg_void_call_FileDialog_set_option_default(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_FileDialog_set_option_default(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_FileDialog_set_option_default(
@@ -174294,7 +174966,7 @@ JsBradgeTypedCallResult jsb_typed_call_FileDialog_get_use_native_dialog(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_FileDialog_set_customization_flag_enabled(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_FileDialog_set_customization_flag_enabled(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_FileDialog_set_customization_flag_enabled(
@@ -174455,7 +175127,11 @@ JsBradgeTypedCallResult jsb_typed_set_FileDialog_root_subfolder(
 
 bool jsb_typed_native_variant_get_FileDialog_filters(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_FileDialog_filters(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -176485,7 +177161,7 @@ JsBradgeTypedCallResult jsb_typed_call_Curve3D_get_point_position(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Curve3D_set_point_tilt(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Curve3D_set_point_tilt(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Curve3D_set_point_tilt(
@@ -177039,7 +177715,7 @@ JsBradgeTypedCallResult jsb_typed_call_Curve_get_point_position(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Curve_set_point_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Curve_set_point_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Curve_set_point_value(
@@ -177048,7 +177724,7 @@ JsBradgeTypedCallResult jsb_typed_call_Curve_set_point_value(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_Curve_set_point_offset(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_Curve_set_point_offset(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Curve_set_point_offset(
@@ -177099,7 +177775,7 @@ JsBradgeTypedCallResult jsb_typed_call_Curve_get_point_right_mode(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Curve_set_point_left_tangent(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Curve_set_point_left_tangent(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Curve_set_point_left_tangent(
@@ -177108,7 +177784,7 @@ JsBradgeTypedCallResult jsb_typed_call_Curve_set_point_left_tangent(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Curve_set_point_right_tangent(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Curve_set_point_right_tangent(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Curve_set_point_right_tangent(
@@ -177117,7 +177793,7 @@ JsBradgeTypedCallResult jsb_typed_call_Curve_set_point_right_tangent(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Curve_set_point_left_mode(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Curve_set_point_left_mode(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Curve_set_point_left_mode(
@@ -177126,7 +177802,7 @@ JsBradgeTypedCallResult jsb_typed_call_Curve_set_point_left_mode(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Curve_set_point_right_mode(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Curve_set_point_right_mode(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Curve_set_point_right_mode(
@@ -177619,7 +178295,7 @@ JsBradgeTypedCallResult jsb_typed_call_CodeEdit_is_drawing_executing_lines_gutte
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CodeEdit_set_line_as_breakpoint(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CodeEdit_set_line_as_breakpoint(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CodeEdit_set_line_as_breakpoint(
@@ -177649,7 +178325,7 @@ JsBradgeTypedCallResult jsb_typed_call_CodeEdit_get_breakpointed_lines(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CodeEdit_set_line_as_bookmarked(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CodeEdit_set_line_as_bookmarked(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CodeEdit_set_line_as_bookmarked(
@@ -177679,7 +178355,7 @@ JsBradgeTypedCallResult jsb_typed_call_CodeEdit_get_bookmarked_lines(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_CodeEdit_set_line_as_executing(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_CodeEdit_set_line_as_executing(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_CodeEdit_set_line_as_executing(
@@ -178320,7 +178996,11 @@ JsBradgeTypedCallResult jsb_typed_set_CodeEdit_line_folding(
 
 bool jsb_typed_native_variant_get_CodeEdit_line_length_guidelines(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_CodeEdit_line_length_guidelines(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -178480,7 +179160,11 @@ JsBradgeTypedCallResult jsb_typed_set_CodeEdit_gutters_draw_fold_gutter(
 
 bool jsb_typed_native_variant_get_CodeEdit_delimiter_strings(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_CodeEdit_delimiter_strings(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -178500,7 +179184,11 @@ JsBradgeTypedCallResult jsb_typed_set_CodeEdit_delimiter_strings(
 
 bool jsb_typed_native_variant_get_CodeEdit_delimiter_comments(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_CodeEdit_delimiter_comments(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -178540,7 +179228,11 @@ JsBradgeTypedCallResult jsb_typed_set_CodeEdit_code_completion_enabled(
 
 bool jsb_typed_native_variant_get_CodeEdit_code_completion_prefixes(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_CodeEdit_code_completion_prefixes(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -178620,7 +179312,11 @@ JsBradgeTypedCallResult jsb_typed_set_CodeEdit_indent_automatic(
 
 bool jsb_typed_native_variant_get_CodeEdit_indent_automatic_prefixes(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_CodeEdit_indent_automatic_prefixes(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -178680,7 +179376,11 @@ JsBradgeTypedCallResult jsb_typed_set_CodeEdit_auto_brace_completion_highlight_m
 
 bool jsb_typed_native_variant_get_CodeEdit_auto_brace_completion_pairs(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_CodeEdit_auto_brace_completion_pairs(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -178722,7 +179422,7 @@ JsBradgeTypedCallResult jsb_typed_call_BitMap_set_bitv(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_BitMap_set_bit(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_BitMap_set_bit(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_BitMap_set_bit(
@@ -178738,7 +179438,7 @@ JsBradgeTypedCallResult jsb_typed_call_BitMap_get_bitv(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_BitMap_get_bit(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_BitMap_get_bit(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_BitMap_get_bit(
@@ -178820,7 +179520,7 @@ JsBradgeTypedCallResult jsb_typed_call_AudioStreamRandomizer_add_stream(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AudioStreamRandomizer_move_stream(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AudioStreamRandomizer_move_stream(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AudioStreamRandomizer_move_stream(
@@ -178852,7 +179552,7 @@ JsBradgeTypedCallResult jsb_typed_call_AudioStreamRandomizer_get_stream(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AudioStreamRandomizer_set_stream_probability_weight(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AudioStreamRandomizer_set_stream_probability_weight(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AudioStreamRandomizer_set_stream_probability_weight(
@@ -179063,7 +179763,7 @@ JsBradgeTypedCallResult jsb_typed_call_AudioStreamPlaybackPolyphonic_play_stream
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AudioStreamPlaybackPolyphonic_set_stream_volume(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AudioStreamPlaybackPolyphonic_set_stream_volume(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AudioStreamPlaybackPolyphonic_set_stream_volume(
@@ -179072,7 +179772,7 @@ JsBradgeTypedCallResult jsb_typed_call_AudioStreamPlaybackPolyphonic_set_stream_
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AudioStreamPlaybackPolyphonic_set_stream_pitch_scale(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AudioStreamPlaybackPolyphonic_set_stream_pitch_scale(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AudioStreamPlaybackPolyphonic_set_stream_pitch_scale(
@@ -180849,7 +181549,7 @@ JsBradgeTypedCallResult jsb_typed_call_AnimationNodeBlendSpace2D_add_triangle(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_AnimationNodeBlendSpace2D_get_triangle_point(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_AnimationNodeBlendSpace2D_get_triangle_point(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AnimationNodeBlendSpace2D_get_triangle_point(
@@ -181164,7 +181864,7 @@ JsBradgeTypedCallResult jsb_typed_call_AnimationNodeBlendSpace1D_add_blend_point
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AnimationNodeBlendSpace1D_set_blend_point_position(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AnimationNodeBlendSpace1D_set_blend_point_position(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AnimationNodeBlendSpace1D_set_blend_point_position(
@@ -181500,7 +182200,7 @@ JsBradgeTypedCallResult jsb_typed_call_Animation_track_move_down(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Animation_track_move_to(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Animation_track_move_to(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Animation_track_move_to(
@@ -181509,7 +182209,7 @@ JsBradgeTypedCallResult jsb_typed_call_Animation_track_move_to(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Animation_track_swap(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Animation_track_swap(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Animation_track_swap(
@@ -181518,7 +182218,7 @@ JsBradgeTypedCallResult jsb_typed_call_Animation_track_swap(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Animation_track_set_imported(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Animation_track_set_imported(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Animation_track_set_imported(
@@ -181534,7 +182234,7 @@ JsBradgeTypedCallResult jsb_typed_call_Animation_track_is_imported(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Animation_track_set_enabled(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Animation_track_set_enabled(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Animation_track_set_enabled(
@@ -181571,7 +182271,7 @@ JsBradgeTypedCallResult jsb_typed_call_Animation_scale_track_insert_key(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_scalar_call_Animation_blend_shape_track_insert_key(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_multi_scalar_arg_scalar_call_Animation_blend_shape_track_insert_key(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Animation_blend_shape_track_insert_key(
@@ -181613,7 +182313,7 @@ JsBradgeTypedCallResult jsb_typed_call_Animation_track_insert_key(
     const JsBradgeValidatedObjectCall &validated,
     JsBradgeTypedCallFrame &call_frame);
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Animation_track_remove_key(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Animation_track_remove_key(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Animation_track_remove_key(
@@ -181622,7 +182322,7 @@ JsBradgeTypedCallResult jsb_typed_call_Animation_track_remove_key(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Animation_track_remove_key_at_time(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Animation_track_remove_key_at_time(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Animation_track_remove_key_at_time(
@@ -181636,7 +182336,7 @@ JsBradgeTypedCallResult jsb_typed_call_Animation_track_set_key_value(
     const JsBradgeValidatedObjectCall &validated,
     JsBradgeTypedCallFrame &call_frame);
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_Animation_track_set_key_transition(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_Animation_track_set_key_transition(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Animation_track_set_key_transition(
@@ -181645,7 +182345,7 @@ JsBradgeTypedCallResult jsb_typed_call_Animation_track_set_key_transition(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_Animation_track_set_key_time(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_Animation_track_set_key_time(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Animation_track_set_key_time(
@@ -181654,7 +182354,7 @@ JsBradgeTypedCallResult jsb_typed_call_Animation_track_set_key_time(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_Animation_track_get_key_transition(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_Animation_track_get_key_transition(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Animation_track_get_key_transition(
@@ -181677,7 +182377,7 @@ JsBradgeTypedCallResult jsb_typed_call_Animation_track_get_key_value(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_Animation_track_get_key_time(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_Animation_track_get_key_time(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Animation_track_get_key_time(
@@ -181693,7 +182393,7 @@ JsBradgeTypedCallResult jsb_typed_call_Animation_track_find_key(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Animation_track_set_interpolation_type(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Animation_track_set_interpolation_type(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Animation_track_set_interpolation_type(
@@ -181709,7 +182409,7 @@ JsBradgeTypedCallResult jsb_typed_call_Animation_track_get_interpolation_type(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Animation_track_set_interpolation_loop_wrap(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Animation_track_set_interpolation_loop_wrap(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Animation_track_set_interpolation_loop_wrap(
@@ -181732,7 +182432,7 @@ JsBradgeTypedCallResult jsb_typed_call_Animation_track_is_compressed(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Animation_value_track_set_update_mode(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Animation_value_track_set_update_mode(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Animation_value_track_set_update_mode(
@@ -181776,7 +182476,7 @@ JsBradgeTypedCallResult jsb_typed_call_Animation_bezier_track_insert_key(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_Animation_bezier_track_set_key_value(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_Animation_bezier_track_set_key_value(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Animation_bezier_track_set_key_value(
@@ -181799,7 +182499,7 @@ JsBradgeTypedCallResult jsb_typed_call_Animation_bezier_track_set_key_out_handle
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_Animation_bezier_track_get_key_value(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_Animation_bezier_track_get_key_value(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Animation_bezier_track_get_key_value(
@@ -181822,7 +182522,7 @@ JsBradgeTypedCallResult jsb_typed_call_Animation_bezier_track_get_key_out_handle
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_Animation_bezier_track_interpolate(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_Animation_bezier_track_interpolate(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Animation_bezier_track_interpolate(
@@ -181845,7 +182545,7 @@ JsBradgeTypedCallResult jsb_typed_call_Animation_audio_track_set_key_stream(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_Animation_audio_track_set_key_start_offset(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_Animation_audio_track_set_key_start_offset(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Animation_audio_track_set_key_start_offset(
@@ -181854,7 +182554,7 @@ JsBradgeTypedCallResult jsb_typed_call_Animation_audio_track_set_key_start_offse
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_Animation_audio_track_set_key_end_offset(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_Animation_audio_track_set_key_end_offset(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Animation_audio_track_set_key_end_offset(
@@ -181870,7 +182570,7 @@ JsBradgeTypedCallResult jsb_typed_call_Animation_audio_track_get_key_stream(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_Animation_audio_track_get_key_start_offset(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_Animation_audio_track_get_key_start_offset(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Animation_audio_track_get_key_start_offset(
@@ -181879,7 +182579,7 @@ JsBradgeTypedCallResult jsb_typed_call_Animation_audio_track_get_key_start_offse
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_Animation_audio_track_get_key_end_offset(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_Animation_audio_track_get_key_end_offset(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Animation_audio_track_get_key_end_offset(
@@ -181888,7 +182588,7 @@ JsBradgeTypedCallResult jsb_typed_call_Animation_audio_track_get_key_end_offset(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Animation_audio_track_set_use_blend(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Animation_audio_track_set_use_blend(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Animation_audio_track_set_use_blend(
@@ -182272,7 +182972,7 @@ JsBradgeTypedCallResult jsb_typed_call_AnimatedSprite3D_get_frame_progress(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AnimatedSprite3D_set_frame_and_progress(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AnimatedSprite3D_set_frame_and_progress(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AnimatedSprite3D_set_frame_and_progress(
@@ -182590,7 +183290,7 @@ JsBradgeTypedCallResult jsb_typed_call_AnimatedSprite2D_get_frame_progress(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AnimatedSprite2D_set_frame_and_progress(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AnimatedSprite2D_set_frame_and_progress(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AnimatedSprite2D_set_frame_and_progress(
@@ -183115,7 +183815,7 @@ JsBradgeTypedCallResult jsb_typed_call_RandomNumberGenerator_randfn(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_RandomNumberGenerator_randf_range(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_RandomNumberGenerator_randf_range(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_RandomNumberGenerator_randf_range(
@@ -183124,7 +183824,7 @@ JsBradgeTypedCallResult jsb_typed_call_RandomNumberGenerator_randf_range(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_RandomNumberGenerator_randi_range(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_RandomNumberGenerator_randi_range(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_RandomNumberGenerator_randi_range(
@@ -183311,7 +184011,7 @@ JsBradgeTypedCallResult jsb_typed_call_AStarGrid2D_get_cell_shape(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_scalar_call_AStarGrid2D_is_in_bounds(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value);
+bool jsb_typed_direct_two_scalar_arg_scalar_call_AStarGrid2D_is_in_bounds(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AStarGrid2D_is_in_bounds(
@@ -183721,7 +184421,7 @@ JsBradgeTypedCallResult jsb_typed_call_AStar2D_get_point_weight_scale(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AStar2D_set_point_weight_scale(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AStar2D_set_point_weight_scale(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AStar2D_set_point_weight_scale(
@@ -183950,7 +184650,7 @@ JsBradgeTypedCallResult jsb_typed_call_AStar3D_get_point_weight_scale(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_AStar3D_set_point_weight_scale(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_AStar3D_set_point_weight_scale(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_AStar3D_set_point_weight_scale(
@@ -184338,7 +185038,11 @@ JsBradgeTypedCallResult jsb_typed_call_JSON_to_native(
 
 bool jsb_typed_native_variant_get_JSON_data(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_JSON_data(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -187758,7 +188462,11 @@ JsBradgeTypedCallResult jsb_typed_call_StreamPeerBuffer_duplicate(
 
 bool jsb_typed_native_variant_get_StreamPeerBuffer_data_array(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_StreamPeerBuffer_data_array(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -190308,7 +191016,11 @@ JsBradgeTypedCallResult jsb_typed_call_Shortcut_get_as_text(
 
 bool jsb_typed_native_variant_get_Shortcut_events(
     JsBradgeEngineObjectV1 engine_receiver,
-    Variant &out_value);
+    Variant &out_value
+#if JSBRADGE_NATIVE_CALL_SPEED
+    , const JsBradgeNativeContainerReturnSeeds &return_seeds
+#endif
+    );
 
 bool jsb_typed_native_variant_set_Shortcut_events(
     JsBradgeEngineObjectV1 engine_receiver,
@@ -190432,7 +191144,7 @@ JsBradgeTypedCallResult jsb_typed_call_Image_shrink_x2(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_two_scalar_arg_void_call_Image_crop(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_two_scalar_arg_void_call_Image_crop(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Image_crop(
@@ -190802,7 +191514,7 @@ JsBradgeTypedCallResult jsb_typed_call_Image_set_pixel(
     JsBradgeTypedCallFrame &call_frame);
 #endif
 
-bool jsb_typed_direct_multi_scalar_arg_void_call_Image_adjust_bcs(const JsBradgeValidatedObjectCall &validated, const void **arguments);
+bool jsb_typed_direct_multi_scalar_arg_void_call_Image_adjust_bcs(const JsBradgeValidatedScalarCall &validated, const void **arguments);
 
 #if !defined(JSBRADGE_WITH_V8)
 JsBradgeTypedCallResult jsb_typed_call_Image_adjust_bcs(
@@ -191762,5 +192474,12 @@ JsBradgeTypedCallResult jsb_typed_signal_connect(
     JsBradgeTypedSignalOperation operation,
     const JsBradgeTypedValue *args,
     int arg_count);
+
+JsBradgeTypedCallResult jsb_typed_signal_connect_frame(
+    JsBradgeTypedHandleStore &store,
+    const JsBradgeValidatedObjectCall &validated,
+    uint32_t signal_id,
+    JsBradgeTypedSignalOperation operation,
+    const JsBradgeTypedCallFrame &call_frame);
 
 } // namespace godot

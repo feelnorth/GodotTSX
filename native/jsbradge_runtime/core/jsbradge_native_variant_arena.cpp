@@ -1,8 +1,13 @@
 #include "jsbradge_native_variant_arena.h"
 
+#if defined(_WIN32) && defined(_M_X64)
+#include <intrin.h>
+#endif
+
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <cstring>
 #include <exception>
 #include <new>
 #include <type_traits>
@@ -50,12 +55,18 @@ bool variant_requires_owner_thread_release(Variant::Type type) {
 } // namespace
 
 JsBradgeNativeVariantArena::RecordPage::RecordPage() {
+#if defined(__cpp_exceptions)
   try {
     records = std::allocator<JsBradgeNativeVariantRecord>{}.allocate(
         JsBradgeNativeVariantArena::kRecordsPerPage);
   } catch (const std::bad_alloc &) {
     records = nullptr;
   }
+#else
+  records = static_cast<JsBradgeNativeVariantRecord *>(::operator new(
+      sizeof(JsBradgeNativeVariantRecord) * JsBradgeNativeVariantArena::kRecordsPerPage,
+      std::nothrow));
+#endif
 }
 
 JsBradgeNativeVariantArena::RecordPage::~RecordPage() {
@@ -63,9 +74,13 @@ JsBradgeNativeVariantArena::RecordPage::~RecordPage() {
   for (size_t index = 0; index < constructed_count; index += 1) {
     records[index].~JsBradgeNativeVariantRecord();
   }
+#if defined(__cpp_exceptions)
   std::allocator<JsBradgeNativeVariantRecord>{}.deallocate(
       records,
       JsBradgeNativeVariantArena::kRecordsPerPage);
+#else
+  ::operator delete(records);
+#endif
 }
 
 JsBradgeNativeVariantArena::JsBradgeNativeVariantArena(JsBradgeTypedBindingRegistry *p_registry)
@@ -95,7 +110,9 @@ JsBradgeNativeVariantError JsBradgeNativeVariantArena::start_session() {
       return JSB_NATIVE_VARIANT_ARENA_DISPOSED;
     }
     if (!disposed) return JSB_NATIVE_VARIANT_OK;
+#if defined(__cpp_exceptions)
     try {
+#endif
       free_list.clear();
       free_list.reserve(pages.size() * kRecordsPerPage);
       if (!pages.empty()) {
@@ -119,10 +136,12 @@ JsBradgeNativeVariantError JsBradgeNativeVariantArena::start_session() {
           free_list.push_back({ &record, true });
         }
       }
+#if defined(__cpp_exceptions)
     } catch (...) {
       free_list.clear();
       return JSB_NATIVE_VARIANT_ALLOCATION_FAILED;
     }
+#endif
     pending_gc_release_head.store(nullptr, std::memory_order_release);
     pending_gc_release_count.store(0, std::memory_order_release);
     arena_runtime_id = allocate_runtime_id();
@@ -134,7 +153,11 @@ JsBradgeNativeVariantError JsBradgeNativeVariantArena::start_session() {
     record_release_count.store(0, std::memory_order_relaxed);
     gc_direct_recycle_count = 0;
     gc_enqueue_count.store(0, std::memory_order_relaxed);
+#if JSBRADGE_NATIVE_CALL_SPEED && defined(_WIN32) && defined(_M_X64)
+    _InterlockedExchange64(reinterpret_cast<volatile long long *>(&gc_drain_count), 0);
+#else
     gc_drain_count = 0;
+#endif
     drained_record_count = 0;
     rejected_gc_enqueue_count.store(0, std::memory_order_relaxed);
     explicit_recycled_record_count = 0;
@@ -156,10 +179,10 @@ JsBradgeNativeVariantError JsBradgeNativeVariantArena::start_session() {
   return JSB_NATIVE_VARIANT_OK;
 }
 
-JsBradgeNativeVariantRecord *JsBradgeNativeVariantArena::allocate(const Variant &value) {
+JsBradgeNativeVariantRecord *JsBradgeNativeVariantArena::allocate(Variant value) {
   if (!is_owner_thread()) return nullptr;
 
-  Variant prepared_value = value;
+  Variant prepared_value = std::move(value);
   for (;;) {
     {
       std::lock_guard<std::mutex> lock(state_mutex);
@@ -185,6 +208,7 @@ JsBradgeNativeVariantRecord *JsBradgeNativeVariantArena::allocate(const Variant 
         }
         record->arena = this;
         record->registry = registry;
+        record->lifetime_token = nullptr;
         record->runtime_id = arena_runtime_id;
         record->release_id = allocate_release_id();
         std::swap(record->value, prepared_value);
@@ -292,6 +316,7 @@ JsBradgeNativeVariantError JsBradgeNativeVariantArena::dispose_and_recycle(
         record->awaiting_gc_release.load(std::memory_order_acquire)) {
       return JSB_NATIVE_VARIANT_ARENA_DISPOSED;
     }
+    record->lifetime_token = nullptr;
     record->generation = advance_generation(record->generation);
     free_list.push_back({ record, true });
     explicit_recycled_record_count += 1;
@@ -341,6 +366,7 @@ JsBradgeNativeVariantError JsBradgeNativeVariantArena::cancel_unpublished_record
         record->active) {
       return JSB_NATIVE_VARIANT_ARENA_DISPOSED;
     }
+    record->lifetime_token = nullptr;
     record->generation = advance_generation(record->generation);
     free_list.push_back({ record, true });
   }
@@ -483,6 +509,7 @@ void JsBradgeNativeVariantArena::release_claimed_direct_from_gc_thread(
         record->generation == release_generation &&
         record->gc_recycle_in_progress;
     if (release_still_owned) {
+      record->lifetime_token = nullptr;
       record->generation = advance_generation(record->generation);
       record->queued_for_owner_thread_release.store(
           false,
@@ -505,10 +532,21 @@ void JsBradgeNativeVariantArena::release_claimed_direct_from_gc_thread(
 JsBradgeNativeVariantError JsBradgeNativeVariantArena::drain_gc_queue_at_safepoint() {
   if (!is_owner_thread()) return JSB_NATIVE_VARIANT_WRONG_THREAD;
 
+#if JSBRADGE_NATIVE_CALL_SPEED && defined(_WIN32) && defined(_M_X64)
+  if (!disposed && pending_gc_release_head.load(std::memory_order_acquire) == nullptr) {
+    _InterlockedIncrement64(reinterpret_cast<volatile long long *>(&gc_drain_count));
+    return JSB_NATIVE_VARIANT_OK;
+  }
+#endif
+
   {
     std::lock_guard<std::mutex> lock(state_mutex);
     if (disposed) return JSB_NATIVE_VARIANT_ARENA_DISPOSED;
+#if JSBRADGE_NATIVE_CALL_SPEED && defined(_WIN32) && defined(_M_X64)
+    _InterlockedIncrement64(reinterpret_cast<volatile long long *>(&gc_drain_count));
+#else
     gc_drain_count += 1;
+#endif
   }
 
   JsBradgeNativeVariantRecord *releases =
@@ -560,6 +598,7 @@ JsBradgeNativeVariantError JsBradgeNativeVariantArena::drain_gc_queue_at_safepoi
         record->payload_released_on_owner_thread.store(
             true,
             std::memory_order_release);
+        record->lifetime_token = nullptr;
         record->generation = advance_generation(record->generation);
         free_list.push_back({ record, true });
         drained_record_count += 1;
@@ -621,7 +660,12 @@ Dictionary JsBradgeNativeVariantArena::snapshot() const {
         outstanding_backing_store_count.load(std::memory_order_acquire);
     snapshot_direct_recycle_count = gc_direct_recycle_count;
     snapshot_enqueue_count = gc_enqueue_count.load(std::memory_order_relaxed);
+#if JSBRADGE_NATIVE_CALL_SPEED && defined(_WIN32) && defined(_M_X64)
+    snapshot_drain_count = uint64_t(_InterlockedExchangeAdd64(
+        reinterpret_cast<volatile long long *>(const_cast<uint64_t *>(&gc_drain_count)), 0));
+#else
     snapshot_drain_count = gc_drain_count;
+#endif
     snapshot_drained_count = drained_record_count;
     snapshot_rejected_count =
         rejected_gc_enqueue_count.load(std::memory_order_relaxed);
@@ -879,6 +923,21 @@ bool JsBradgeNativeVariantArena::owns_record(
 }
 
 bool JsBradgeNativeVariantArena::is_owner_thread() const {
+#if defined(_WIN32) && defined(_M_X64)
+  if constexpr (sizeof(std::thread::id) == sizeof(uint32_t)) {
+    static const bool use_gs48 = []() noexcept {
+      const std::thread::id cur = std::this_thread::get_id();
+      uint32_t raw_id = 0;
+      std::memcpy(&raw_id, &cur, sizeof(uint32_t));
+      return raw_id != 0 && raw_id == __readgsdword(0x48);
+    }();
+    if (use_gs48) {
+      uint32_t owner_tid = 0;
+      std::memcpy(&owner_tid, &owner_thread, sizeof(uint32_t));
+      return __readgsdword(0x48) == owner_tid;
+    }
+  }
+#endif
   return std::this_thread::get_id() == owner_thread;
 }
 
@@ -900,14 +959,18 @@ bool JsBradgeNativeVariantArena::allocate_page() {
   const uintptr_t page_begin = reinterpret_cast<uintptr_t>(page_records);
   const size_t required_free_record_capacity =
       (pages.size() + 1) * kRecordsPerPage;
+#if defined(__cpp_exceptions)
   try {
+#endif
     pages.reserve(pages.size() + 1);
     free_list.reserve(required_free_record_capacity);
     const auto inserted = page_ranges.emplace(page_begin, page_ptr);
     if (!inserted.second) return false;
+#if defined(__cpp_exceptions)
   } catch (...) {
     return false;
   }
+#endif
 
   pages.push_back(std::move(page));
   for (size_t index = kRecordsPerPage; index > 0; index -= 1) {

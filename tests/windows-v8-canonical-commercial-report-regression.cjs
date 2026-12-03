@@ -8,6 +8,7 @@ const {
 } = require("../tools/windows-v8-canonical-commercial/report-writer.cjs");
 const {
   readCanonicalCommercialContract,
+  readCanonicalContractForMode,
 } = require("../tools/windows-v8-canonical-commercial/mechanism-family-contract.cjs");
 
 const contractEvidence = readCanonicalCommercialContract();
@@ -51,6 +52,30 @@ assert.equal(report.mechanismFamilies.find(item => item.id === "packed_array").p
 assert.equal(report.mechanismFamilies.find(item => item.id === "object_lifecycle").statistics.speedupBootstrapLower, 1.25);
 assert.equal(report.commercialWorkloads.find(item => item.id === "frame_mixed").absolutePassed, true);
 validateCanonicalCommercialReport(report, { contractEvidence });
+
+// Public deployment changes identity only; the same synthetic measurements give
+// identical statistics. This is a report fixture, never a performance claim.
+const publicEvidence = readCanonicalContractForMode("public-gdextension");
+const publicInput = structuredClone(input);
+publicInput.contractSha256 = publicEvidence.sha256;
+publicInput.samplingProtocol.contractSha256 = publicEvidence.sha256;
+publicInput.artifacts.jsbradgeRuntime.typedHostMode = "public-gdextension";
+publicInput.artifacts.jsbradgeRuntime.lifetimeBackend = "public-gdextension-v1";
+publicInput.longSession = null;
+const publicReport = createCanonicalCommercialReport(publicInput);
+validateCanonicalCommercialReport(publicReport);
+assert.equal(publicReport.contract.version, 3);
+assert.equal(publicReport.contract.sha256, publicEvidence.sha256);
+assert.deepEqual(publicReport.scenarios, report.scenarios);
+assert.deepEqual(publicReport.mechanismFamilies, report.mechanismFamilies);
+assert.deepEqual(publicReport.commercialWorkloads, report.commercialWorkloads);
+assert.equal(publicReport.longSessionAbsoluteMemoryClosed, false);
+assert.throws(() => createCanonicalCommercialReport(publicInput, { contractEvidence }), /contract/);
+const wrongPublic = structuredClone(publicInput);
+wrongPublic.artifacts.jsbradgeRuntime.lifetimeBackend = "engine-object-host-v1";
+assert.throws(() => createCanonicalCommercialReport(wrongPublic));
+wrongPublic.artifacts.jsbradgeRuntime.typedHostMode = "disabled";
+assert.throws(() => createCanonicalCommercialReport(wrongPublic), /Unknown canonical/);
 
 const missingPair = structuredClone(input);
 missingPair.processPairs.pop();

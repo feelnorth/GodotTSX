@@ -2,6 +2,7 @@
 
 #include "../../core/jsbradge_build_config.h"
 #include "../../core/jsbradge_typed_binding_registry.h"
+#include "../../core/jsbradge_native_input_slot.h"
 #include "v8_typed_object_arena.h"
 
 #include <godot_cpp/classes/object.hpp>
@@ -37,6 +38,20 @@ bool dispose_v8_function_callables(
     JsBradgeTypedBindingRegistry *registry);
 bool drain_v8_function_callable_cleanup(
     JsBradgeTypedBindingRegistry *registry);
+#if defined(JSBRADGE_WITH_V8) && JSBRADGE_NATIVE_CALL_SPEED
+extern std::atomic<uint64_t> g_v8_function_callable_pending_cleanup_count;
+extern std::atomic<bool> g_v8_function_callable_needs_prune;
+#endif
+inline bool has_pending_v8_function_callable_cleanup() noexcept {
+#if defined(JSBRADGE_WITH_V8) && JSBRADGE_NATIVE_CALL_SPEED
+  return g_v8_function_callable_pending_cleanup_count.load(std::memory_order_acquire) != 0 ||
+      g_v8_function_callable_needs_prune.load(std::memory_order_acquire);
+#elif defined(JSBRADGE_WITH_V8)
+  return true;
+#else
+  return false;
+#endif
+}
 #if JSBRADGE_ENABLE_TEST_PROBES
 Dictionary run_v8_runtime_function_callable_dispose_probe();
 Dictionary run_v8_native_variant_cross_runtime_typed_call_probe(
@@ -67,6 +82,14 @@ Dictionary run_v8_typed_binding_registration_failure_probe(
 inline constexpr size_t JSBRADGE_VARIANT_INPUT_MAX_DEPTH = 64;
 inline constexpr size_t JSBRADGE_VARIANT_INPUT_MAX_NODES = 4096;
 
+// Required-Object callbacks retain canonical token/ABA checks for every
+// shape. This policy only selects an equivalent post-call state observation
+// for a validated JS-created Node argument.
+enum class V8RequiredObjectPostCallStatePolicy : uint8_t {
+  NONE = 0,
+  NODE_NATIVE_STATE_PROJECTION = 1,
+};
+
 enum class V8ScalarConversionStatus : uint8_t {
   NOT_SCALAR = 0,
   CONVERTED,
@@ -77,7 +100,9 @@ void dispatch_v8_generated_required_object_method(
     v8::Local<v8::Object> receiver,
     v8::Local<v8::Value> object_argument,
     uint32_t declaring_class_id,
-    JsBradgeTypedDirectObjectMethodThunk direct_thunk);
+    JsBradgeTypedDirectObjectMethodThunk direct_thunk,
+    V8RequiredObjectPostCallStatePolicy post_call_policy =
+        V8RequiredObjectPostCallStatePolicy::NONE);
 bool dispatch_v8_generated_zero_arg_bool_method(
     v8::Local<v8::Object> receiver,
     uint32_t declaring_class_id,
@@ -90,6 +115,23 @@ double dispatch_v8_generated_zero_arg_float_method(
     v8::Local<v8::Object> receiver,
     uint32_t declaring_class_id,
     JsBradgeTypedDirectFloatScalarThunk direct_thunk);
+#if JSBRADGE_NATIVE_CALL_SPEED
+void dispatch_v8_generated_zero_arg_bool_callback(
+    const v8::FunctionCallbackInfo<v8::Value> &args,
+    uint32_t declaring_class_id,
+    uint32_t method_id,
+    JsBradgeTypedDirectBoolScalarThunk direct_thunk);
+void dispatch_v8_generated_zero_arg_int_callback(
+    const v8::FunctionCallbackInfo<v8::Value> &args,
+    uint32_t declaring_class_id,
+    uint32_t method_id,
+    JsBradgeTypedDirectIntScalarThunk direct_thunk);
+void dispatch_v8_generated_zero_arg_float_callback(
+    const v8::FunctionCallbackInfo<v8::Value> &args,
+    uint32_t declaring_class_id,
+    uint32_t method_id,
+    JsBradgeTypedDirectFloatScalarThunk direct_thunk);
+#endif
 void dispatch_v8_generated_bool_arg_void_method(
     v8::Local<v8::Object> receiver,
     bool value,
@@ -139,6 +181,13 @@ V8ScalarConversionStatus try_v8_scalar_value_to_godot_variant(
     v8::Local<v8::Context> context,
     v8::Local<v8::Value> value,
     Variant &out_value);
+using V8NativeVariantInput = JsBradgeNativeInputSlot<Variant>;
+bool v8_value_to_godot_variant_input(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    JsBradgeTypedBindingRegistry *registry,
+    v8::Local<v8::Value> value,
+    V8NativeVariantInput &out_value);
 bool try_godot_scalar_variant_to_v8_value(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
@@ -155,6 +204,11 @@ v8::MaybeLocal<v8::Value> godot_variant_to_v8_value(
     v8::Local<v8::Context> context,
     JsBradgeTypedBindingRegistry *registry,
     const Variant &value);
+v8::MaybeLocal<v8::Value> godot_typed_return_to_v8_value(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    JsBradgeTypedBindingRegistry *registry,
+    const JsBradgeTypedReturnValue &value);
 v8::MaybeLocal<v8::Value> materialize_v8_backend_typed_object_payload(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,

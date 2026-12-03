@@ -9,16 +9,26 @@
       "order": 1,
       "file": "0001-windows-android-tool-executable.patch",
       "sha256": "9ff286997d2940b46bae59702ba6974e6cde1eda8f2acc49f045f8f2224b1b60"
+    },
+    {
+      "order": 2,
+      "file": "0002-dictionary-move-assignment-release.patch",
+      "sha256": "448e04bb4c3cc6dc4725e6159b983c5780de3b6a438f3ffb3d41f2f817f16133"
     }
   ],
   "checkout": {
     "allowedDirtyFiles": [
-      "tools/android.py"
+      "tools/android.py",
+      "binding_generator.py"
     ],
     "resultFiles": [
       {
         "path": "tools/android.py",
         "sha256": "ff4fb28f4f208b9367ae92a3085cf212a919284ee0eb7e14d60cc8a588f4ee1b"
+      },
+      {
+        "path": "binding_generator.py",
+        "sha256": "15fa3b3f5f05f6ccb4fb96a56f0a634b7e364581855534293b6488ce87027726"
       }
     ]
   }

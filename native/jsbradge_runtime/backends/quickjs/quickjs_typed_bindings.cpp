@@ -3702,7 +3702,6 @@ JSValue quickjs_call_singleton_typed_method(JSContext *ctx, JSValueConst this_va
   JsBradgeTypedCallResult result = namespace_opaque->registry->call_singleton_typed_method_v2(
       class_id,
       method_id,
-      0,
       typed_args);
   if (result.error != JsBradgeTypedError::OK) {
     return throw_typed_call_error(ctx, result);

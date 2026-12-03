@@ -11,6 +11,13 @@ const {
 
 const root = path.resolve(__dirname, "..", "..");
 const DEFAULT_CONTRACT_PATH = path.join(__dirname, "workload-contract.json");
+const PUBLIC_CONTRACT_PATH = path.join(__dirname, "workload-contract-public-gdextension.json");
+const WORKLOAD_BASIS = Object.freeze({
+  path: "tools/windows-v8-canonical-commercial/workload-contract.json",
+  sha256: "15360be44ce8c8ec741532a55138dab52b0169680a49b6b2cc1ae5f7746d3ecf",
+});
+const LEGACY_TYPED_HOST_MODE = "engine-typed-host-required";
+const PUBLIC_TYPED_HOST_MODE = "public-gdextension";
 const EXPECTED_FAMILY_IDS = Object.freeze([
   "object_lifecycle",
   "receiver_method_signature",
@@ -31,12 +38,32 @@ function readCanonicalCommercialContract(contractPath = DEFAULT_CONTRACT_PATH) {
     path: absolutePath,
     relativePath: path.relative(root, absolutePath).replace(/\\/gu, "/"),
     sha256: crypto.createHash("sha256").update(source, "utf8").digest("hex"),
+    workloadContractSha256: value.workloadBasis?.sha256 || crypto.createHash("sha256").update(source, "utf8").digest("hex"),
     contract: deepFreeze(structuredClone(value)),
   });
 }
 
+function readCanonicalContractForMode(mode = LEGACY_TYPED_HOST_MODE) {
+  assert.ok([LEGACY_TYPED_HOST_MODE, PUBLIC_TYPED_HOST_MODE].includes(mode), "Unknown canonical typed host mode");
+  return readCanonicalCommercialContract(mode === PUBLIC_TYPED_HOST_MODE ? PUBLIC_CONTRACT_PATH : DEFAULT_CONTRACT_PATH);
+}
+
 function validateCanonicalCommercialContract(value) {
   assertPlainObject(value, "contract");
+  if (value.contractVersion === 3) {
+    assert.deepEqual(value.workloadBasis, WORKLOAD_BASIS, "Public deployment must retain the sealed workload basis");
+    assert.equal(crypto.createHash("sha256").update(fs.readFileSync(DEFAULT_CONTRACT_PATH)).digest("hex"),
+      WORKLOAD_BASIS.sha256, "Original workload contract changed");
+    const basis = readCanonicalCommercialContract(DEFAULT_CONTRACT_PATH);
+    assert.equal(basis.sha256, WORKLOAD_BASIS.sha256, "Original workload contract changed");
+    const expected = structuredClone(basis.contract);
+    expected.contractVersion = 3;
+    expected.workloadBasis = { ...WORKLOAD_BASIS };
+    expected.runtime.typedHostMode = PUBLIC_TYPED_HOST_MODE;
+    expected.runtime.lifetimeBackend = "public-gdextension-v1";
+    assert.deepEqual(value, expected, "Public deployment must preserve every workload, sampling and budget field");
+    return value;
+  }
   assert.equal(value.schema, "jsbradge-windows-v8-canonical-commercial-contract-v1");
   assert.equal(value.contractVersion, 2);
   assert.equal(value.platform, "windows-x86_64");
@@ -278,8 +305,12 @@ function deepFreeze(value) {
 
 module.exports = {
   DEFAULT_CONTRACT_PATH,
+  PUBLIC_CONTRACT_PATH,
+  LEGACY_TYPED_HOST_MODE,
+  PUBLIC_TYPED_HOST_MODE,
   EXPECTED_FAMILY_IDS,
   EXPECTED_WORKLOAD_IDS,
   readCanonicalCommercialContract,
+  readCanonicalContractForMode,
   validateCanonicalCommercialContract,
 };

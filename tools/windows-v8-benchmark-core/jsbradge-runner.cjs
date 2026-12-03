@@ -45,6 +45,7 @@ const DEFAULT_OUTPUT_PATH = path.join(root, ".generated-checks", "windows-v8-ben
 const DEFAULT_GODOT_BIN = "D:\\soft\\Godot_v4.6.2\\Godot_v4.6.2-stable_win64.exe";
 const VALID_TYPED_HOST_MODES = new Set([
   "engine-typed-host-required",
+  "public-gdextension",
 ]);
 const USE_TEST_PROBE_RUNTIME = process.env.JSBRADGE_WINDOWS_V8_BENCHMARK_TEST_PROBES === "1";
 const SOURCE_V8_RUNTIME_ARTIFACT = USE_TEST_PROBE_RUNTIME
@@ -1102,6 +1103,10 @@ func _validate_benchmark_registration(
 	var typed_object_arena: Dictionary = v8_health.get("typedObjectArena", {})
 	var typed_host: Dictionary = health.get("engineTypedHost", {})
 	var expected_typed_host_mode := OS.get_environment("JSBRADGE_ENGINE_TYPED_HOST_MODE")
+	var expected_lifetime_backend := String({
+		"engine-typed-host-required": "engine-object-host-v1",
+		"public-gdextension": "public-gdextension-v1"
+	}.get(expected_typed_host_mode, ""))
 	var script_resource = scripted_node.get_script()
 	var script_resource_path := ""
 	if script_resource is Resource:
@@ -1129,14 +1134,16 @@ func _validate_benchmark_registration(
 		failures.push_back("script_resource_missing")
 	if expected_typed_host_mode != "" and String(typed_host.get("mode", "")) != expected_typed_host_mode:
 		failures.push_back("typed_host_mode_mismatch")
-	if expected_typed_host_mode == "engine-typed-host-required" and (
+	if expected_lifetime_backend.is_empty():
+		failures.push_back("typed_host_mode_unknown")
+	if (
 		not bool(typed_host.get("required", false)) or
 		not bool(typed_host.get("hostAvailable", false)) or
 		not bool(typed_host.get("abiValid", false)) or
 		not bool(typed_host.get("satisfied", false))
 	):
 		failures.push_back("required_typed_host_unavailable")
-	if String(typed_object_arena.get("lifetimeBackend", "")) != "engine-object-host-v1" or not bool(typed_object_arena.get("engineObjectHostSessionOpen", false)):
+	if String(typed_object_arena.get("lifetimeBackend", "")) != expected_lifetime_backend or not bool(typed_object_arena.get("engineObjectHostSessionOpen", false)):
 		failures.push_back("engine_object_host_unavailable")
 	return {
 		"ok": failures.is_empty(),

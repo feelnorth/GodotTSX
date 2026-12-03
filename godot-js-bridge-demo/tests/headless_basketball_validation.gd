@@ -105,6 +105,7 @@ func _run() -> void:
 	_check(light != null, "basketball_directional_light_exists")
 	if light != null:
 		_check(light.visible, "basketball_directional_light_visible")
+		_check((-light.global_transform.basis.z.normalized()).y < -0.5, "basketball_directional_light_shines_downward")
 		_check(absf(light.light_energy - 1.0) < 0.001, "basketball_directional_light_intensity")
 		_check(light.shadow_enabled, "basketball_directional_light_shadow_enabled")
 		_check(absf(light.shadow_bias - 0.05) < 0.001, "basketball_directional_light_shadow_bias")

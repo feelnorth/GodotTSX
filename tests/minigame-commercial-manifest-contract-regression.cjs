@@ -50,28 +50,34 @@ for (const [id, manifestPath, expectedEngine] of [
   assert.equal(manifest.commercialManifest.godot.dispatcher.backend, "web-wasm-typed-abi");
   assert.equal(manifest.commercialManifest.godot.dispatcher.contract, "jsbradge-typed-abi-v2");
   assert.equal(manifest.commercialManifest.godot.dispatcher.owner, "godot-web-wasm");
+  const isStaticSingleWasm = manifest.wasmPackagingMode === "static-single-wasm";
+  const pkgSubdir = id === "wechat" ? "wechatgame" : "douyingame";
+  const expectedArtifactTarget = isStaticSingleWasm ? "godot/index.wasm" : "godot/jsbradge_runtime.wasm";
+  const expectedArtifactRel = isStaticSingleWasm ? "index.wasm" : "jsbradge_runtime.wasm";
+  const expectedCompressedTarget = `${expectedArtifactTarget}.br`;
+  const expectedCompressedRel = `${expectedArtifactRel}.br`;
   assert.deepEqual(manifest.commercialManifest.godot.dispatcher.artifact, {
-    target: "godot/jsbradge_runtime.wasm",
-    sha256: fileSha256(path.join(root, "godot-js-bridge-demo", "build", `${id === "wechat" ? "wechatgame" : "douyingame"}`, "godot", "jsbradge_runtime.wasm")),
-    size: fs.statSync(path.join(root, "godot-js-bridge-demo", "build", `${id === "wechat" ? "wechatgame" : "douyingame"}`, "godot", "jsbradge_runtime.wasm")).size,
-    compressedTarget: id === "wechat" ? "godot/jsbradge_runtime.wasm.br" : null,
-    compressedSha256: id === "wechat"
-      ? fileSha256(path.join(root, "godot-js-bridge-demo", "build", "wechatgame", "godot", "jsbradge_runtime.wasm.br"))
+    target: expectedArtifactTarget,
+    sha256: fileSha256(path.join(root, "godot-js-bridge-demo", "build", pkgSubdir, "godot", expectedArtifactRel)),
+    size: fs.statSync(path.join(root, "godot-js-bridge-demo", "build", pkgSubdir, "godot", expectedArtifactRel)).size,
+    compressedTarget: expectedCompressedTarget,
+    compressedSha256: expectedCompressedRel
+      ? fileSha256(path.join(root, "godot-js-bridge-demo", "build", pkgSubdir, "godot", expectedCompressedRel))
       : null,
-    compressedSize: id === "wechat"
-      ? fs.statSync(path.join(root, "godot-js-bridge-demo", "build", "wechatgame", "godot", "jsbradge_runtime.wasm.br")).size
+    compressedSize: expectedCompressedRel
+      ? fs.statSync(path.join(root, "godot-js-bridge-demo", "build", pkgSubdir, "godot", expectedCompressedRel)).size
       : null,
   });
   assert.deepEqual(manifest.commercialManifest.godot.dispatcher.sourceAudit, {
     schemaVersion: 1,
     generatedBy: `tools/package-${id}-minigame/package-${id}-minigame.cjs`,
     sourceCommit: currentHead,
-    artifactTarget: "godot/jsbradge_runtime.wasm",
-    artifactSha256: fileSha256(path.join(root, "godot-js-bridge-demo", "build", `${id === "wechat" ? "wechatgame" : "douyingame"}`, "godot", "jsbradge_runtime.wasm")),
-    artifactBytes: fs.statSync(path.join(root, "godot-js-bridge-demo", "build", `${id === "wechat" ? "wechatgame" : "douyingame"}`, "godot", "jsbradge_runtime.wasm")).size,
+    artifactTarget: expectedArtifactTarget,
+    artifactSha256: fileSha256(path.join(root, "godot-js-bridge-demo", "build", pkgSubdir, "godot", expectedArtifactRel)),
+    artifactBytes: fs.statSync(path.join(root, "godot-js-bridge-demo", "build", pkgSubdir, "godot", expectedArtifactRel)).size,
     webExportMetadataSource: expectedWebExportMetadataSource,
     webExportMetadataTarget: "godot/jsbradge.web-export.json",
-    webExportMetadataSha256: fileSha256(path.join(root, "godot-js-bridge-demo", "build", `${id === "wechat" ? "wechatgame" : "douyingame"}`, "godot", "jsbradge.web-export.json")),
+    webExportMetadataSha256: fileSha256(path.join(root, "godot-js-bridge-demo", "build", pkgSubdir, "godot", "jsbradge.web-export.json")),
     ...expectedMainPackAudit(manifest, id),
     tsBundleDigest: manifest.commercialManifest.typescript.tsBundleDigest,
     dispatcherBackend: "web-wasm-typed-abi",

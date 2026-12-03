@@ -3,6 +3,11 @@
 #include "../../core/jsbradge_build_config.h"
 #include "../../core/jsbradge_engine_object_host_client.h"
 #include "../../core/jsbradge_typed_binding_registry.h"
+#include "../../core/jsbradge_immutable_text_cache.h"
+#include "../../generated/godot_typed_bindings.h"
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+#include "../../core/jsbradge_public_gdextension.h"
+#endif
 
 #include <godot_cpp/core/object_id.hpp>
 #include <godot_cpp/variant/callable.hpp>
@@ -21,7 +26,16 @@
 #include <thread>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
+#if defined(_WIN32)
+#include <intrin.h>
+struct _RTL_SRWLOCK;
+extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(_RTL_SRWLOCK *SRWLock);
+extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(_RTL_SRWLOCK *SRWLock);
+#elif defined(__ANDROID__) && defined(__LP64__)
+#include <unistd.h>
+#endif
 
 #if defined(JSBRADGE_WITH_V8)
 #include <v8.h>
@@ -33,6 +47,35 @@ struct V8NativeVariantWrapperState;
 class V8TypedObjectArena;
 
 #if defined(JSBRADGE_WITH_V8)
+
+class V8ArenaFastMutex {
+#if defined(_WIN32)
+  void *srw_ptr_ = nullptr;
+#else
+  std::mutex mutex_;
+#endif
+
+ public:
+  constexpr V8ArenaFastMutex() noexcept = default;
+  V8ArenaFastMutex(const V8ArenaFastMutex &) = delete;
+  V8ArenaFastMutex &operator=(const V8ArenaFastMutex &) = delete;
+
+  void lock() noexcept {
+#if defined(_WIN32)
+    AcquireSRWLockExclusive(reinterpret_cast<_RTL_SRWLOCK *>(&srw_ptr_));
+#else
+    mutex_.lock();
+#endif
+  }
+
+  void unlock() noexcept {
+#if defined(_WIN32)
+    ReleaseSRWLockExclusive(reinterpret_cast<_RTL_SRWLOCK *>(&srw_ptr_));
+#else
+    mutex_.unlock();
+#endif
+  }
+};
 
 enum class V8TypedObjectOwnership : uint8_t {
   ENGINE_OWNED_OBJECT = 0,
@@ -112,25 +155,91 @@ struct V8StableCallbackSlot {
       const V8CallbackIdentity &identity,
       uint64_t logical_hash,
       uint32_t active_epoch,
-      void *payload);
+      void *payload
+#if JSBRADGE_NATIVE_CALL_SPEED
+      , uint32_t slot_index
+#endif
+      );
 
   V8TypedObjectArena *owner;
   v8::Isolate *isolate;
   const V8CallbackIdentity identity;
   const uint64_t logical_hash;
   uint32_t active_epoch = 0;
+#if JSBRADGE_NATIVE_CALL_SPEED
+  // Index in the existing append-only vector, not an Object identity/cache.
+  const uint32_t slot_index;
+#endif
   void *payload = nullptr;
   bool tombstone = true;
 };
 
 struct V8TypedObjectRecord;
 
+#if JSBRADGE_NATIVE_CALL_SPEED
+struct V8TypedReceiverTokenSnapshot final {
+  V8TypedObjectArena *const arena = nullptr;
+  V8TypedObjectRecord *const candidate = nullptr;
+  const uint32_t runtime_epoch = 0;
+  const uint32_t generation = 0;
+  V8TypedReceiverTokenSnapshot() = default;
+  V8TypedReceiverTokenSnapshot(V8TypedObjectArena *owner,
+      V8TypedObjectRecord *record, uint32_t epoch, uint32_t serial);
+  V8TypedReceiverTokenSnapshot(const V8TypedReceiverTokenSnapshot &) = default;
+  V8TypedReceiverTokenSnapshot &operator=(V8TypedReceiverTokenSnapshot value) noexcept {
+    // Replace the complete value; never change one field under an old proof.
+    // No base/no_unique_address subobjects, nor retained field references.
+    std::destroy_at(this);
+    return *std::construct_at(this, value);
+  }
+ private:
+  friend class V8TypedObjectArena;
+  struct AddressOwned {};
+  V8TypedReceiverTokenSnapshot(V8TypedObjectArena *owner,
+      V8TypedObjectRecord *record, uint32_t epoch, uint32_t serial, AddressOwned)
+      : arena(owner), candidate(record), runtime_epoch(epoch), generation(serial) {}
+};
+#else
 struct V8TypedReceiverTokenSnapshot {
   V8TypedObjectArena *arena = nullptr;
   V8TypedObjectRecord *candidate = nullptr;
   uint32_t runtime_epoch = 0;
   uint32_t generation = 0;
 };
+#endif
+
+#if JSBRADGE_NATIVE_CALL_SPEED
+// Only the closed required-Object callback path may reuse its environment
+// admission. This never qualifies an Object address, generation or liveness.
+enum class V8TypedPairContext : uint8_t {
+  FULL = 0,
+  CALLBACK_VALIDATED = 1,
+};
+
+// Callback-local address qualification, NOT liveness/pin/identity. Index 0 is
+// the unchanged receiver snapshot; indices 1..16 are unchanged Object tokens
+// in that same arena. Only the arena may publish bits after membership proof.
+// Never retain this object across callbacks or reuse it for different tokens.
+class V8TypedCallbackAddressProof {
+ public:
+  bool has(uint32_t index) const {
+    return index < 32 && (mask & (uint32_t(1) << index)) != 0;
+  }
+ private:
+  friend class V8TypedObjectArena;
+  uintptr_t receiver_page_start = 0;
+  uintptr_t receiver_page_end = 0;
+  const void *receiver_page = nullptr;
+  uint32_t mask = 0;
+};
+
+// Callback-local retention disposition from the successful canonical pair
+// admission. These bits never establish address, type or post-call liveness.
+struct V8TypedCallPinDisposition {
+  bool first = false;
+  bool second = false;
+};
+#endif
 
 enum class V8TypedResolveRole : uint8_t {
   RECEIVER = 0,
@@ -163,8 +272,6 @@ struct V8TypedGodotObjectOpaque {
   Object *native_ptr = nullptr;
   JsBradgeEngineObjectV1 engine_object_ptr = nullptr;
   V8TypedObjectRecord *owner_record = nullptr;
-  StringName cached_node_name;
-  bool cached_node_name_valid = false;
   bool owns_handle = false;
   bool owns_native_object = false;
 };
@@ -172,13 +279,18 @@ struct V8TypedGodotObjectOpaque {
 struct V8TypedObjectRecord {
   V8TypedGodotObjectOpaque opaque;
   v8::Global<v8::Object> js_object;
-  v8::Global<v8::String> cached_node_name;
   std::atomic<V8TypedObjectRecord *> pending_gc_next{nullptr};
   std::atomic<V8TypedObjectRecord *> pending_native_destroy_next{nullptr};
   std::atomic<bool> queued_for_gc_release{false};
   std::atomic<bool> queued_for_native_destroy{false};
   std::atomic<bool> native_destroyed{false};
+  // Set by the native-free callback only after the external identity tuple
+  // has been erased. The owner-thread drain may use this as a proof that a
+  // second identity-map pass is unnecessary. It is reset before a record can
+  // be published for reuse.
+  std::atomic<bool> native_free_identity_revoked{false};
 #if JSBRADGE_NATIVE_CALL_SPEED
+  uint32_t arena_slot_ordinal = 0;
   std::atomic<uint32_t> invocation_lease_count{0};
   V8TypedObjectRecord *node_state_journal_previous = nullptr;
   V8TypedObjectRecord *node_state_journal_next = nullptr;
@@ -192,6 +304,11 @@ struct V8TypedObjectRecord {
   uint32_t receiver_turn_pin_runtime_id = 0;
   uint32_t receiver_turn_pin_generation = 0;
   bool receiver_turn_pin_queued = false;
+  // Current-turn reuse marker for generic signatures. A first-use transient
+  // receiver uses an invocation lease. A receiver seen again in the same JS
+  // turn may enter the bounded pin cache for reuse.
+  uint64_t receiver_turn_seen_serial = 0;
+  uint64_t mt_verified_unbind_token = 0;
 #endif
   std::atomic<bool> engine_object_host_binding_active{false};
   uint64_t engine_object_host_binding_flags = 0;
@@ -254,7 +371,15 @@ struct V8TypedConstructorData {
   JsBradgeTypedBindingRegistry *registry = nullptr;
   V8TypedObjectArena *arena = nullptr;
   uint32_t class_id = 0;
+  std::string class_name;
   JsBradgeEngineClassV1 engine_class = nullptr;
+  JsBradgeGeneratedDirectConstructor direct_constructor = nullptr;
+#if JSBRADGE_NATIVE_CALL_SPEED
+  bool is_refcounted = false;
+  bool is_node = false;
+  v8::Global<v8::Value> callback_token;
+  v8::Global<v8::FunctionTemplate> function_template;
+#endif
   v8::Global<v8::Object> prototype;
   bool prototype_configured = false;
   uint64_t callback_key = 0;
@@ -269,6 +394,11 @@ struct V8DirectTypedMethodData {
   JsBradgeTypedDirectObjectMethodThunk direct_destructive_thunk = nullptr;
 #if JSBRADGE_NATIVE_CALL_SPEED
   JsBradgeTypedZeroArgScalarMethod direct_zero_arg_scalar;
+  JsBradgeTypedSingleScalarArgVoidMethod direct_single_scalar_arg_void;
+  // Registration-time semantic proof for Node parent mutation methods whose
+  // receiver state is invariant and whose first required Object argument is
+  // the only Node whose attached state can change.
+  bool node_argument_post_call_state_projection = false;
 #endif
   JsBradgeTypedDisposalMode disposal_mode = JsBradgeTypedDisposalMode::NONE;
   uint64_t packed_array_signature = 0;
@@ -283,6 +413,10 @@ struct V8DirectTypedMethodDispatchData {
   std::string js_name;
   const V8DirectTypedMethodData *method = nullptr;
   uint64_t callback_key = 0;
+#if JSBRADGE_NATIVE_CALL_SPEED
+  // Callback publication validity, not Object liveness or an identity cache.
+  bool method_callback_active = false;
+#endif
 };
 
 struct V8DirectTypedPropertyData {
@@ -300,6 +434,12 @@ struct V8DirectTypedPropertyData {
   JsBradgeTypedFlatPropertySetter flat_setter = nullptr;
   JsBradgeTypedNativeVariantPropertyGetter native_variant_getter = nullptr;
   JsBradgeTypedNativeVariantPropertySetter native_variant_setter = nullptr;
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+  GDExtensionMethodBindPtr fast_string_getter_mb = nullptr;
+  GDExtensionMethodBindPtr fast_string_setter_mb = nullptr;
+  uint8_t fast_string_plan_state = 0;
+  bool fast_string_is_string_name = false;
+#endif
 };
 
 struct V8DirectTypedPropertyDispatchData {
@@ -333,10 +473,14 @@ public:
   void take_all(std::vector<V8DirectSignalReleaseNotice> &out_notices);
   void close() noexcept;
   size_t pending_count() const noexcept;
+  bool has_approx_pending() const noexcept {
+    return approx_pending.load(std::memory_order_acquire) != 0;
+  }
 
 private:
   mutable std::mutex mutex;
   std::vector<V8DirectSignalReleaseNotice> pending;
+  std::atomic<size_t> approx_pending{0};
   bool accepting = true;
 };
 
@@ -455,6 +599,7 @@ enum class V8CachedName : uint8_t {
   TYPE_VECTOR4I,
   TYPE_QUATERNION,
   TYPE_COLOR,
+  MODE,
   COUNT,
 };
 
@@ -504,17 +649,91 @@ public:
       V8TypedObjectAllocationSource allocation_source =
           V8TypedObjectAllocationSource::UNVERIFIED_OBJECT);
   V8TypedObjectRecord *find_identity_record(Object *object);
+#if JSBRADGE_NATIVE_CALL_SPEED
+#if JSBRADGE_V8_PUBLIC_TARGET
+  V8TypedObjectRecord *allocate_borrowed_non_ref_engine_object(
+      uint32_t class_id, JsBradgeEngineObjectV1 engine_object,
+      V8TypedCallbackAddressProof *out_address_proof = nullptr,
+      bool prevalidated_non_ref = false,
+      bool prevalidated_known_node = false);
+  // Internal canonical/no-JS handoff. This only declines an optimization;
+  // arbitrary tokens must keep the original full pin_record_for_js_turn.
+  _FORCE_INLINE_ bool decline_turn_pin_after_canonical_admission(
+      V8TypedObjectRecord *record) {
+    if (js_turn_depth == 0 ||
+        receiver_turn_pin_count < JSBRADGE_RECEIVER_TURN_PIN_MAX ||
+        receiver_turn_pin_cleanup_needed || record->receiver_turn_pin_queued ||
+        record->native_destroyed.load(std::memory_order_acquire)) {
+      return false;
+    }
+    // A full unchanged live list cannot admit this previously validated record.
+    // Select the original non-pin path, without repeating pin admission. This
+    // grants no retention or liveness proof and does not release an existing pin.
+  #if JSBRADGE_ENABLE_TEST_PROBES
+    receiver_turn_pin_cleanup_skipped_count += 1;
+    receiver_turn_pin_fallback_count += 1;
+    receiver_turn_pin_capacity_bypass_count += 1;
+  #endif
+    return true;
+  }
+#endif
+#endif
   V8TypedObjectRecord *find_engine_identity_record(
       JsBradgeEngineObjectV1 object);
   v8::MaybeLocal<v8::Object> find_identity(Object *object);
-  bool bind_wrapper(V8TypedObjectRecord *record, v8::Local<v8::Object> wrapper);
-  bool keep_wrapper_strong(const V8TypedObjectRecord *record) const;
+  bool bind_wrapper(V8TypedObjectRecord *record, v8::Local<v8::Object> wrapper
+#if JSBRADGE_NATIVE_CALL_SPEED
+      , V8TypedCallbackAddressProof *address_proof = nullptr
+#endif
+      );
+#if JSBRADGE_NATIVE_CALL_SPEED
+  bool bind_borrowed_non_ref_wrapper_after_allocation(
+      V8TypedObjectRecord *record, v8::Local<v8::Object> wrapper);
+#endif
+  bool keep_wrapper_strong(const V8TypedObjectRecord *record
+#if JSBRADGE_NATIVE_CALL_SPEED
+      , V8TypedCallbackAddressProof *address_proof = nullptr
+#endif
+      ) const;
+#if JSBRADGE_NATIVE_CALL_SPEED
+  bool strong_non_ref_wrapper_policy_enabled() const noexcept {
+    return strong_non_ref_wrapper_policy;
+  }
+  // Pre-call selector only. It grants no liveness, pin, identity, or native
+  // state proof. Pair admission and the post-call strong check remain the
+  // safety boundary.
+  bool can_skip_strong_non_ref_post_call_state_query(
+      const V8TypedReceiverTokenSnapshot &token) const noexcept {
+    if (!strong_non_ref_wrapper_policy || !is_owner_thread() || disposed ||
+        token.arena != this ||
+        token.candidate == nullptr || token.runtime_epoch != arena_runtime_id ||
+        token.generation == 0 || !owns_record(token.candidate)) {
+      return false;
+    }
+    const V8TypedObjectRecord *record = token.candidate;
+    return record->opaque.arena == this && record->opaque.registry == registry &&
+        record->opaque.runtime_id == token.runtime_epoch &&
+        record->opaque.generation == token.generation && record->active &&
+        !record->finalization_complete &&
+        !record->native_destroyed.load(std::memory_order_acquire) &&
+        record->engine_object_host_binding_active.load(
+            std::memory_order_acquire) &&
+        record->ownership == V8TypedObjectOwnership::JS_OWNED_OBJECT &&
+        !record->direct_ref_retained && record->node_compatible &&
+        record->host_object_key > 1;
+  }
+#endif
   bool resolve_record_pointer(
       V8TypedObjectRecord *candidate,
       uint32_t captured_epoch,
       uint32_t captured_generation,
       ValidatedV8TypedReceiver &out,
-      V8TypedResolveRole role = V8TypedResolveRole::RECEIVER) const;
+      V8TypedResolveRole role = V8TypedResolveRole::RECEIVER
+#if JSBRADGE_NATIVE_CALL_SPEED
+      , V8TypedCallbackAddressProof *address_proof = nullptr,
+      uint32_t proof_index = 0
+#endif
+      ) const;
 #if JSBRADGE_NATIVE_CALL_SPEED
   bool acquire_invocation_lease(
       V8TypedObjectRecord *record,
@@ -545,7 +764,10 @@ public:
       V8TypedObjectRecord *candidate,
       uint32_t captured_epoch,
       uint32_t captured_generation,
-      ValidatedV8TypedReceiver &out) const;
+      ValidatedV8TypedReceiver &out,
+      V8TypedCallbackAddressProof *address_proof = nullptr,
+      uint32_t proof_index = 0,
+      bool *out_turn_pinned = nullptr) const;
 #endif
   bool resolve_record_pointer_pair(
       V8TypedObjectRecord *first_candidate,
@@ -557,7 +779,29 @@ public:
       uint32_t second_captured_epoch,
       uint32_t second_captured_generation,
       V8TypedResolveRole second_role,
-      ValidatedV8TypedReceiver &out_second) const;
+      ValidatedV8TypedReceiver &out_second
+#if JSBRADGE_NATIVE_CALL_SPEED
+      , V8TypedCallbackAddressProof *address_proof = nullptr,
+      V8TypedCallPinDisposition *pin_disposition = nullptr,
+      V8TypedPairContext callback_context = V8TypedPairContext::FULL
+#endif
+      ) const;
+#if JSBRADGE_NATIVE_CALL_SPEED
+  // Same canonical admission, without constructing compatibility views.
+  // Only the closed raw required-Object encoder consumes admitted records.
+  bool admit_record_pointer_pair(
+      V8TypedObjectRecord *first_candidate,
+      uint32_t first_captured_epoch,
+      uint32_t first_captured_generation,
+      V8TypedResolveRole first_role,
+      V8TypedObjectRecord *second_candidate,
+      uint32_t second_captured_epoch,
+      uint32_t second_captured_generation,
+      V8TypedResolveRole second_role,
+      V8TypedCallbackAddressProof *address_proof,
+      V8TypedCallPinDisposition *pin_disposition,
+      V8TypedPairContext callback_context = V8TypedPairContext::FULL) const;
+#endif
   bool resolve_trusted_record_pointer(
       V8TypedObjectRecord *candidate,
       uint32_t captured_epoch,
@@ -584,6 +828,18 @@ public:
       V8CallbackTokenKind expected_kind,
       V8CallbackSlotRole expected_role,
       uint32_t captured_epoch) const;
+  // Metadata admission only; never establishes an Object address/liveness proof.
+  bool registered_method_callback_epoch_valid(uint32_t captured_epoch) const {
+    return callback_context_valid(captured_epoch) && captured_epoch == arena_runtime_id;
+  }
+#if JSBRADGE_NATIVE_CALL_SPEED
+  bool encode_callback_slot_data(V8StableCallbackSlot *candidate, uint64_t &out) const;
+  void *resolve_indexed_callback_slot(
+      uint64_t token,
+      V8CallbackTokenKind expected_kind,
+      V8CallbackSlotRole expected_role,
+      uint32_t *out_captured_epoch = nullptr) const;
+#endif
   v8::Local<v8::ObjectTemplate> callback_data_template();
   JsBradgeTypedError validate(
       V8TypedObjectRecord *record,
@@ -604,13 +860,25 @@ public:
   V8ImmediateDisposalResult dispose_validated_receiver(
       V8TypedObjectRecord *record,
       uint32_t captured_runtime_id,
+#if JSBRADGE_NATIVE_CALL_SPEED
+      uint32_t captured_generation, V8TypedCallbackAddressProof *address_proof = nullptr,
+      const v8::FunctionCallbackInfo<v8::Value> *callback_scope = nullptr);
+#else
       uint32_t captured_generation);
+#endif
   bool commit_validated_deferred_disposal(
       const V8ValidatedDisposalTicket &ticket,
       const std::function<JsBradgeTypedCallResult()> &destructive_action);
   bool dispose(V8TypedObjectRecord *record);
   void enqueue_gc_release(V8TypedObjectRecord *record);
   bool drain_native_destroy_queue_at_safepoint();
+#if JSBRADGE_NATIVE_CALL_SPEED
+  // Explicit free() may synchronously enqueue native-destroy notices for a
+  // parent and its children. Keep identity revocation synchronous, but only
+  // drain the owner-thread recycle queue once one record page is pending;
+  // the normal JS safepoint still drains smaller batches.
+  bool drain_native_destroy_queue_if_threshold_reached();
+#endif
   bool drain_signal_release_queue_at_safepoint();
   bool drain_gc_queue_at_safepoint();
   bool refresh_js_owned_node_state(
@@ -619,16 +887,72 @@ public:
   void begin_js_turn();
   void end_js_turn();
   bool js_turn_journal_active() const;
+  _FORCE_INLINE_ void begin_js_turn_fast() noexcept {
+    if (!is_owner_thread() || disposed || js_turn_depth == UINT32_MAX) return;
+    if (js_turn_depth == 0) {
+      node_state_journal_pressure_retry_allowed = true;
+      if (js_turn_serial == UINT64_MAX) js_turn_serial = 1;
+      else js_turn_serial += 1;
+    }
+    js_turn_depth += 1;
+  }
+  _FORCE_INLINE_ void end_js_turn_fast() {
+    if (!is_owner_thread() || js_turn_depth == 0) return;
+    js_turn_depth -= 1;
+    if (js_turn_depth == 0 && receiver_turn_pin_head != nullptr) {
+      release_receiver_turn_pins_at_outermost_turn();
+    }
+  }
+  _FORCE_INLINE_ bool js_turn_journal_active_fast() const noexcept {
+    return !disposed && js_turn_depth != 0 && is_owner_thread();
+  }
+  // A turn admission pin is generic: the historical receiver-named wrappers
+  // below remain as compatibility entry points, while object arguments may
+  // reuse the same bounded owner-thread proof.
+  bool pin_record_for_js_turn(
+      const V8TypedReceiverTokenSnapshot &token,
+      V8TypedObjectRecord *known_record,
+      V8TypedResolveRole role = V8TypedResolveRole::RECEIVER,
+      V8TypedCallbackAddressProof *address_proof = nullptr,
+      uint32_t proof_index = 0);
+  bool resolve_pinned_record_after_callback_validation(
+      const V8TypedReceiverTokenSnapshot &token,
+      V8TypedObjectRecord *known_record,
+      ValidatedV8TypedReceiver &out,
+      V8TypedResolveRole role = V8TypedResolveRole::RECEIVER,
+      V8TypedCallbackAddressProof *address_proof = nullptr,
+      uint32_t proof_index = 0);
   bool pin_receiver_for_js_turn(
       const V8TypedReceiverTokenSnapshot &token,
-      V8TypedObjectRecord *known_record);
+      V8TypedObjectRecord *known_record,
+      V8TypedCallbackAddressProof *address_proof = nullptr);
+  // The caller must have captured the token in the current entered callback.
+  // Reuse only a pin that was established by a prior full admission in this
+  // JS turn; any failed proof falls back to the full resolver in the caller.
+  bool resolve_pinned_receiver_after_callback_validation(
+      const V8TypedReceiverTokenSnapshot &token,
+      V8TypedObjectRecord *known_record,
+      ValidatedV8TypedReceiver &out,
+      V8TypedCallbackAddressProof *address_proof = nullptr);
   bool receiver_turn_pin_valid(
       const V8TypedReceiverTokenSnapshot &token,
       V8TypedObjectRecord *known_record) const;
+  bool receiver_turn_record_seen_before(V8TypedObjectRecord *record);
+  void release_receiver_turn_pin_on_owner_thread(
+      V8TypedObjectRecord *record);
   void release_receiver_turn_pins_at_outermost_turn();
   bool mark_js_owned_node_state_dirty_after_validated_call(
       const V8TypedReceiverTokenSnapshot &token,
-      V8TypedObjectRecord *known_record);
+      V8TypedObjectRecord *known_record,
+      V8TypedCallbackAddressProof *address_proof = nullptr,
+      uint32_t proof_index = 0);
+  // A freshly JS-created Node is already strongly reachable for the current
+  // entered turn.  Queue it in the existing bounded journal before wrapper
+  // publication so construction does not perform a weak->strong round trip
+  // when the first operation attaches it.  The safepoint still queries Host
+  // state and decides the eventual weak/strong projection.
+  bool retain_new_js_owned_node_for_js_turn(V8TypedObjectRecord *record,
+      V8TypedCallbackAddressProof *address_proof = nullptr);
   bool flush_js_owned_node_state_journal_at_safepoint();
   void cancel_js_owned_node_state_journal(V8TypedObjectRecord *record);
   bool restore_js_owned_node_wrapper_root_on_owner_thread(
@@ -638,6 +962,19 @@ public:
   bool refresh_js_owned_node_state_after_validated_call(
       const V8TypedReceiverTokenSnapshot &token,
       V8TypedObjectRecord *known_record);
+  bool project_js_owned_node_state_from_native_after_validated_call(
+      const V8TypedReceiverTokenSnapshot &token,
+      V8TypedObjectRecord *known_record,
+      V8TypedCallbackAddressProof *address_proof,
+      uint32_t proof_index,
+      const V8TypedReceiverTokenSnapshot *receiver_token = nullptr);
+  // Strong non-Ref mode still validates the callback-local token after native
+  // reentry, but has no weak/strong root projection to perform.
+  bool accept_strong_non_ref_object_after_native_call(
+      const V8TypedReceiverTokenSnapshot &token,
+      V8TypedObjectRecord *known_record,
+      V8TypedCallbackAddressProof *address_proof,
+      uint32_t proof_index) const;
   // Applies a synchronous Object Host observation returned by the optional
   // fused typed-host ptrcall.  The token/generation/native-destroyed checks
   // remain identical to the ordinary post-call path.
@@ -650,6 +987,129 @@ public:
 #endif
 #endif
   bool refresh_js_owned_node_states_at_safepoint();
+  _FORCE_INLINE_ bool has_pending_safepoint_work() const noexcept {
+#if JSBRADGE_NATIVE_CALL_SPEED
+    if (!strong_non_ref_wrapper_policy &&
+        (node_state_journal_head != nullptr || js_owned_node_head != nullptr || js_owned_node_count != 0)) {
+      return true;
+    }
+#else
+    if (js_owned_node_head != nullptr || js_owned_node_count != 0) return true;
+#endif
+    return pending_gc_head.load(std::memory_order_acquire) != nullptr ||
+        pending_native_destroy_head.load(std::memory_order_acquire) != nullptr ||
+        pending_ref_transition_head.load(std::memory_order_acquire) != nullptr ||
+        rejected_ref_transition_count.load(std::memory_order_acquire) != 0 ||
+        !owned_rids.empty() ||
+        (signal_release_queue != nullptr && signal_release_queue->has_approx_pending());
+  }
+  _FORCE_INLINE_ bool has_pending_fast_turn_safepoint_work() const noexcept {
+    if (disposed) return true;
+#if JSBRADGE_NATIVE_CALL_SPEED
+    if (!strong_non_ref_wrapper_policy &&
+        (node_state_journal_head != nullptr || js_owned_node_head != nullptr || js_owned_node_count != 0)) {
+      return true;
+    }
+#else
+    if (js_owned_node_head != nullptr || js_owned_node_count != 0) return true;
+#endif
+    return pending_gc_head.load(std::memory_order_acquire) != nullptr ||
+#if JSBRADGE_NATIVE_CALL_SPEED && !JSBRADGE_ENABLE_TEST_PROBES
+        pending_native_destroy_count.load(std::memory_order_acquire) >= kRecordsPerPage ||
+#else
+        pending_native_destroy_head.load(std::memory_order_acquire) != nullptr ||
+#endif
+        pending_ref_transition_head.load(std::memory_order_acquire) != nullptr ||
+        rejected_ref_transition_count.load(std::memory_order_acquire) != 0 ||
+        !owned_rids.empty() ||
+        (signal_release_queue != nullptr && signal_release_queue->has_approx_pending());
+  }
+  _FORCE_INLINE_ bool has_pending_fast_exit_gc_work() const noexcept {
+    if (disposed) return true;
+    return pending_gc_head.load(std::memory_order_acquire) != nullptr ||
+#if JSBRADGE_NATIVE_CALL_SPEED && !JSBRADGE_ENABLE_TEST_PROBES
+        pending_native_destroy_count.load(std::memory_order_acquire) >= kRecordsPerPage ||
+#else
+        pending_native_destroy_head.load(std::memory_order_acquire) != nullptr ||
+#endif
+        pending_ref_transition_head.load(std::memory_order_acquire) != nullptr ||
+        rejected_ref_transition_count.load(std::memory_order_acquire) != 0 ||
+        !owned_rids.empty() ||
+        (signal_release_queue != nullptr && signal_release_queue->has_approx_pending());
+  }
+  _FORCE_INLINE_ bool refresh_js_owned_node_states_at_safepoint_fast() {
+    if (!is_owner_thread() || disposed) return false;
+#if JSBRADGE_NATIVE_CALL_SPEED
+    if (strong_non_ref_wrapper_policy ||
+        (node_state_journal_head == nullptr && js_owned_node_head == nullptr && js_owned_node_count == 0)) {
+      return true;
+    }
+#if JSBRADGE_HAS_FAST_OS_THREAD_ID && JSBRADGE_PUBLIC_GDEXTENSION
+    if (node_state_journal_head == nullptr &&
+        verified_in_tree_scene_tree != nullptr &&
+        verified_in_tree_node_count != 0 &&
+        js_owned_node_count == verified_in_tree_node_count &&
+        js_owned_node_head != nullptr &&
+        engine_object_host_session != nullptr &&
+        owner_os_thread_id != 0 &&
+        owner_os_thread_id == g_jsbradge_public_mt_tree_fast.main_os_thread_id &&
+        g_jsbradge_public_mt_tree_fast.watched_scene_tree == verified_in_tree_scene_tree &&
+        g_jsbradge_public_mt_tree_fast.watched_scene_tree_all_connected &&
+        g_jsbradge_public_mt_tree_fast.scene_tree_remove_epoch == verified_in_tree_remove_epoch &&
+        (js_owned_node_list_mutation_serial + node_state_transition_count) ==
+            verified_in_tree_mutation_serial &&
+        native_destroy_enqueue_count.load(std::memory_order_acquire) ==
+            verified_in_tree_destroy_serial &&
+        (direct_native_release_count + engine_external_destroy_count) ==
+            verified_in_tree_release_serial &&
+        g_jsbradge_public_mt_tree_fast.binding_unbind_epoch.load(std::memory_order_acquire) ==
+            verified_in_tree_unbind_epoch) {
+      ++node_state_journal_flush_serial;
+#if JSBRADGE_ENABLE_TEST_PROBES
+      node_cold_validation_count += verified_in_tree_node_count;
+#endif
+      node_state_query_count += verified_in_tree_node_count;
+      return true;
+    }
+#endif
+#else
+    if (js_owned_node_head == nullptr && js_owned_node_count == 0) return true;
+#endif
+    return refresh_js_owned_node_states_at_safepoint();
+  }
+  _FORCE_INLINE_ bool drain_gc_queue_at_safepoint_fast() {
+    if (!is_owner_thread() || disposed) return false;
+#if JSBRADGE_NATIVE_CALL_SPEED
+    if (pending_gc_head.load(std::memory_order_acquire) == nullptr &&
+        pending_native_destroy_head.load(std::memory_order_acquire) == nullptr &&
+        pending_ref_transition_head.load(std::memory_order_acquire) == nullptr &&
+        rejected_ref_transition_count.load(std::memory_order_acquire) == 0 &&
+        owned_rids.empty() &&
+        (signal_release_queue == nullptr || !signal_release_queue->has_approx_pending())) {
+      return true;
+    }
+#endif
+    return drain_gc_queue_at_safepoint();
+  }
+#if JSBRADGE_NATIVE_CALL_SPEED
+  _FORCE_INLINE_ bool drain_gc_queue_at_safepoint_deferred_native_destroy() {
+    if (!is_owner_thread() || disposed) return false;
+    if (pending_gc_head.load(std::memory_order_acquire) == nullptr &&
+        rejected_ref_transition_count.load(std::memory_order_acquire) == 0 &&
+        owned_rids.empty() &&
+        (signal_release_queue == nullptr || !signal_release_queue->has_approx_pending())) {
+      if (pending_ref_transition_head.load(std::memory_order_acquire) != nullptr &&
+          !drain_ref_transition_queue_at_safepoint()) {
+        return false;
+      }
+      if (pending_native_destroy_head.load(std::memory_order_acquire) == nullptr) {
+        return true;
+      }
+      return drain_native_destroy_queue_if_threshold_reached();
+    }
+    return drain_gc_queue_at_safepoint();
+  }
+#endif
   bool get_or_assign_function_identity(
       v8::Local<v8::Function> function,
       uint64_t &out_identity_token);
@@ -664,6 +1124,12 @@ public:
   Dictionary snapshot() const;
   JsBradgeTypedBindingRegistry *binding_registry() const;
 #if JSBRADGE_ENABLE_TEST_PROBES
+  void note_teardown_failure_stage(const char *stage);
+  const String &teardown_failure_stage_for_test() const {
+    return teardown_failure_stage;
+  }
+  void note_public_native_node_state_projection_try(
+      uint32_t method_id, bool eligible);
   void note_builtin_method_call();
   void note_fast_api_method_result(bool dispatched);
   void fail_next_callback_slot_allocation_for_test();
@@ -679,8 +1145,40 @@ public:
   void fail_callback_data_at_for_test(uint64_t callback_ordinal);
   bool consume_callback_data_object_failure_for_test();
 #endif
-  bool owns_record(const V8TypedObjectRecord *record) const;
-  bool is_owner_thread() const;
+  // Optional qualification belongs only to the unchanged record/arena in the
+  // current wrapper publication or callback. It never proves native liveness.
+#if JSBRADGE_NATIVE_CALL_SPEED
+  bool encode_record_locator(const V8TypedObjectRecord *record, void *&out,
+      const V8TypedCallbackAddressProof *address_proof = nullptr) const;
+  bool capture_record_locator(void *payload, uint32_t generation,
+      V8TypedReceiverTokenSnapshot &out) const;
+  bool prove_wrapper_token_address(const V8TypedReceiverTokenSnapshot &token,
+      V8TypedCallbackAddressProof *proof, uint32_t proof_index = 0) const;
+#endif
+  bool owns_record(const V8TypedObjectRecord *record
+#if JSBRADGE_NATIVE_CALL_SPEED
+      , V8TypedCallbackAddressProof *address_proof = nullptr
+#endif
+      ) const;
+#if defined(_WIN32) && defined(_M_X64)
+  static _FORCE_INLINE_ uint32_t current_os_thread_id() noexcept {
+    return __readgsdword(0x48);
+  }
+#elif defined(__ANDROID__) && defined(__LP64__)
+  static _FORCE_INLINE_ uint32_t current_os_thread_id() noexcept {
+    return static_cast<uint32_t>(gettid());
+  }
+#endif
+  _FORCE_INLINE_ bool is_owner_thread() const noexcept {
+#if JSBRADGE_HAS_FAST_OS_THREAD_ID
+    return owner_thread_is_godot_main_thread &&
+        owner_os_thread_id != 0 &&
+        current_os_thread_id() == owner_os_thread_id;
+#else
+    return owner_thread_is_godot_main_thread &&
+        std::this_thread::get_id() == owner_thread;
+#endif
+  }
   uint32_t runtime_id() const;
   const JsBradgeObjectHostV1 *engine_object_host_for_fused_call() const {
     return engine_object_host;
@@ -692,6 +1190,22 @@ public:
   V8NativeVariantWrapperState *native_variant_state() const;
   v8::Local<v8::ObjectTemplate> find_object_template(uint32_t class_id) const;
   void cache_object_template(uint32_t class_id, v8::Local<v8::ObjectTemplate> object_template);
+#if JSBRADGE_NATIVE_CALL_SPEED
+  v8::Local<v8::Object> find_object_boilerplate(uint32_t class_id) const;
+  void cache_object_boilerplate(uint32_t class_id, v8::Local<v8::Object> boilerplate);
+  bool object_boilerplate_clone_disabled() const noexcept { return boilerplate_clone_disabled; }
+  void disable_object_boilerplate_clone() noexcept { boilerplate_clone_disabled = true; }
+  uint8_t lookup_declared_non_ref_return_status(uint32_t class_id) const noexcept;
+  void cache_declared_non_ref_return_status(uint32_t class_id, bool eligible);
+  bool lookup_cached_borrowed_class_id(
+      uintptr_t string_name_key,
+      uint32_t &out_class_id,
+      bool &out_known_node) const noexcept;
+  void cache_borrowed_class_id(
+      uintptr_t string_name_key,
+      uint32_t class_id,
+      bool known_node) noexcept;
+#endif
   v8::Local<v8::ObjectTemplate> find_rid_template() const;
   void cache_rid_template(v8::Local<v8::ObjectTemplate> object_template);
   V8OwnedTypedRid *own_rid(const RID &rid);
@@ -708,6 +1222,19 @@ public:
   bool string_name_from_v8(
       v8::Local<v8::String> value,
       StringName &out_value);
+#if JSBRADGE_NATIVE_CALL_SPEED
+  // Only for the fixed-prefix dispatch closure: its synchronous consumer
+  // copies the name before any reentry and never reads this pointer again.
+  // No insertion on a miss. Never use across getters or arbitrary ptrcalls.
+  const StringName *borrow_cached_string_name_for_immediate_copy(
+      v8::Local<v8::String> value);
+  const String *find_string_input(v8::Local<v8::String> value, int hash);
+  void store_string_input(
+      v8::Local<v8::String> independent_key, int hash, const String &decoded);
+#if JSBRADGE_ENABLE_TEST_PROBES
+  void clear_string_input_cache_for_test() { string_input_cache.clear(); }
+#endif
+#endif
 #if JSBRADGE_ENABLE_TEST_PROBES
   Dictionary validation_phase_self_test(V8TypedObjectRecord *record);
   bool string_name_from_v8_for_test(
@@ -719,9 +1246,17 @@ public:
 
   V8TypedConstructorData *own_constructor_data(
       uint32_t class_id,
-      const char *class_name);
+      const char *class_name,
+      JsBradgeGeneratedDirectConstructor direct_constructor = nullptr);
   V8TypedConstructorData *find_constructor_data(uint32_t class_id) const;
-  V8TypedObjectRecord *construct_typed_object(V8TypedConstructorData *data);
+  V8TypedObjectRecord *construct_typed_object(V8TypedConstructorData *data
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+      , bool direct_receiver = false
+#if JSBRADGE_PUBLIC_GDEXTENSION
+      , V8TypedCallbackAddressProof *publication_address_proof = nullptr
+#endif
+#endif
+      );
   Object *ensure_native_wrapper(V8TypedObjectRecord *record);
   bool abort_constructed_object(
       Object *object,
@@ -797,6 +1332,18 @@ public:
   static V8TypedObjectArena *from_isolate(v8::Isolate *isolate);
 
 private:
+#if JSBRADGE_NATIVE_CALL_SPEED
+  bool prove_callback_record_address(
+      const V8TypedObjectRecord *candidate,
+      V8TypedCallbackAddressProof *address_proof,
+      uint32_t proof_index) const;
+  // Only immediately after canonical fields admission, with no reentry,
+  // Host, pin publication or recycle boundary in between. Not a validator.
+  bool turn_pin_matches_admitted_record(
+      const V8TypedObjectRecord *record,
+      uint32_t captured_epoch,
+      uint32_t captured_generation) const;
+#endif
   // 仅当前无重入片段的证明，不保存到 record、TLS 或 JS。
   enum class RecordValidationStage : uint8_t {
     FULL,
@@ -806,6 +1353,40 @@ private:
   bool record_context_valid(uint32_t captured_epoch, uint32_t captured_generation) const;
   bool callback_context_valid(uint32_t captured_epoch) const;
   bool allocation_context_valid() const;
+#if JSBRADGE_NATIVE_CALL_SPEED
+  template <bool ProjectOutput>
+  bool resolve_record_pointer_pair_impl(
+      V8TypedObjectRecord *first_candidate,
+      uint32_t first_captured_epoch,
+      uint32_t first_captured_generation,
+      V8TypedResolveRole first_role,
+      ValidatedV8TypedReceiver *out_first,
+      V8TypedObjectRecord *second_candidate,
+      uint32_t second_captured_epoch,
+      uint32_t second_captured_generation,
+      V8TypedResolveRole second_role,
+      ValidatedV8TypedReceiver *out_second,
+      V8TypedCallbackAddressProof *address_proof,
+      V8TypedCallPinDisposition *pin_disposition,
+      V8TypedPairContext callback_context) const;
+  bool resolve_record_pointer_fields_to(
+      V8TypedObjectRecord *candidate,
+      uint32_t captured_epoch,
+      uint32_t captured_generation,
+      ValidatedV8TypedReceiver *out_destination,
+      V8TypedResolveRole role,
+      RecordValidationStage stage) const;
+  bool resolve_record_pointer_fields(
+      V8TypedObjectRecord *candidate,
+      uint32_t captured_epoch,
+      uint32_t captured_generation,
+      ValidatedV8TypedReceiver &out,
+      V8TypedResolveRole role,
+      RecordValidationStage stage = RecordValidationStage::FULL) const {
+    return resolve_record_pointer_fields_to(
+        candidate, captured_epoch, captured_generation, &out, role, stage);
+  }
+#else
   bool resolve_record_pointer_fields(
       V8TypedObjectRecord *candidate,
       uint32_t captured_epoch,
@@ -813,6 +1394,7 @@ private:
       ValidatedV8TypedReceiver &out,
       V8TypedResolveRole role,
       RecordValidationStage stage = RecordValidationStage::FULL) const;
+#endif
   void *resolve_callback_slot_fields(
       V8StableCallbackSlot *candidate,
       V8CallbackTokenKind expected_kind,
@@ -825,12 +1407,38 @@ private:
       V8TypedObjectRecord **out_existing_identity,
       V8TypedObjectAllocationFailure *out_failure,
       V8TypedObjectAllocationSource allocation_source);
+#if JSBRADGE_NATIVE_CALL_SPEED
+  struct RecordPageStorage {
+    const V8TypedObjectArena *const owner;
+    const size_t ordinal;
+    V8TypedObjectRecord records[kRecordsPerPage];
+    RecordPageStorage(const V8TypedObjectArena *p_owner, size_t p_ordinal)
+        : owner(p_owner), ordinal(p_ordinal) {}
+  };
+  class RecordPage {
+   public:
+    RecordPage() = default;
+    explicit RecordPage(RecordPageStorage *value) : storage(value) {}
+    RecordPage(RecordPage &&) noexcept = default;
+    RecordPage &operator=(RecordPage &&) noexcept = default;
+    bool operator==(std::nullptr_t) const { return storage == nullptr; }
+    V8TypedObjectRecord *get() const { return storage ? storage->records : nullptr; }
+    V8TypedObjectRecord &operator[](size_t index) const { return storage->records[index]; }
+    const RecordPageStorage *page_storage() const { return storage.get(); }
+   private:
+    std::unique_ptr<RecordPageStorage> storage;
+  };
+#else
   using RecordPage = std::unique_ptr<V8TypedObjectRecord[]>;
+#endif
 
   struct RecordAddressRange {
     uintptr_t start = 0;
     uintptr_t end = 0;
     size_t slot_count = 0;
+#if JSBRADGE_NATIVE_CALL_SPEED
+    const RecordPageStorage *page = nullptr;
+#endif
   };
 
   bool make_signal_connection_lookup_key(
@@ -881,9 +1489,90 @@ private:
     uint32_t runtime_id = 0;
     uint32_t generation = 0;
   };
-  using EngineIdentityMap = std::unordered_map<uintptr_t, EngineIdentityEntry>;
+  // The identity contract is still an external pointer map with weak Runtime
+  // records.  Only the storage is different: open-addressed slots are reused
+  // after erase, so object churn does not allocate one STL node per publish.
+  // All callers keep engine_identity_mutex, and lookup copies the entry before
+  // releasing that lock; no slot reference escapes the critical section.
+  class EngineIdentityMap {
+  public:
+    using value_type = std::pair<uintptr_t, EngineIdentityEntry>;
+
+    enum class PutResult : uint8_t {
+      FAILED = 0,
+      INSERTED = 1,
+      UPDATED = 2,
+#if JSBRADGE_NATIVE_CALL_SPEED
+      UNCHANGED = 3,
+#endif
+    };
+
+    bool lookup(uintptr_t key, EngineIdentityEntry &out) const noexcept;
+    PutResult insert_or_assign(
+        uintptr_t key, const EngineIdentityEntry &value) noexcept;
+    bool replace_existing(
+        uintptr_t key, const EngineIdentityEntry &value) noexcept;
+#if JSBRADGE_NATIVE_CALL_SPEED
+    using ReplacementAllowed = bool (*)(
+        const EngineIdentityEntry &, void *) noexcept;
+    PutResult publish_if(
+        uintptr_t key, const EngineIdentityEntry &value,
+        ReplacementAllowed replacement_allowed, void *context) noexcept;
+#endif
+    bool erase_if_matches(
+        uintptr_t key,
+        V8TypedObjectRecord *record,
+        uint32_t runtime_id,
+        uint32_t generation) noexcept;
+    bool empty() const noexcept { return live_count == 0; }
+    size_t size() const noexcept { return live_count; }
+    size_t bucket_count() const noexcept { return slots.size(); }
+    size_t tombstone_count() const noexcept { return tombstones; }
+    size_t storage_bytes() const noexcept;
+    void swap(EngineIdentityMap &other) noexcept;
+
+  private:
+    enum : uint8_t {
+      SLOT_EMPTY = 0,
+      SLOT_OCCUPIED = 1,
+      SLOT_TOMBSTONE = 2,
+    };
+    struct Slot {
+      uintptr_t key = 0;
+      EngineIdentityEntry value;
+      uint8_t state = SLOT_EMPTY;
+    };
+
+    static constexpr size_t kNpos = static_cast<size_t>(-1);
+    static size_t hash_key(uintptr_t key) noexcept;
+    static size_t normalized_capacity(size_t requested) noexcept;
+    static bool place_in_slots(
+        std::vector<Slot> &target,
+        uintptr_t key,
+        const EngineIdentityEntry &value) noexcept;
+    size_t find_index(uintptr_t key) const noexcept;
+#if JSBRADGE_NATIVE_CALL_SPEED
+    struct PublicationProbe {
+      size_t index = kNpos;
+      bool found = false;
+    };
+    PublicationProbe probe_for_publication(uintptr_t key) const noexcept;
+#endif
+    bool rehash(size_t requested_capacity) noexcept;
+    bool ensure_insert_capacity() noexcept;
+
+    std::vector<Slot> slots;
+    size_t live_count = 0;
+    size_t tombstones = 0;
+  };
 
   bool allocate_page();
+  // Records published to free_list have this complete non-V8 state reset.
+  // Keeping the invariant at the cold recycle boundary lets allocation only
+  // write values that depend on the new object/constructor.
+  void reset_record_for_free_list(
+      V8TypedObjectRecord *record,
+      uint32_t generation);
   bool owns_record_address(const V8TypedObjectRecord *record) const;
   bool open_engine_object_host_session();
   bool begin_engine_object_host_close();
@@ -891,7 +1580,11 @@ private:
   V8TypedObjectRecord *find_native_identity_record(Object *object) const;
   V8TypedObjectRecord *lookup_engine_identity_record(
       JsBradgeEngineObjectV1 object) const;
-  bool publish_engine_identity_record(V8TypedObjectRecord *record);
+  bool publish_engine_identity_record(V8TypedObjectRecord *record
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_PUBLIC_GDEXTENSION && JSBRADGE_NATIVE_CALL_SPEED
+      , V8TypedCallbackAddressProof *address_proof = nullptr
+#endif
+      );
   bool erase_engine_identity_record(
       V8TypedObjectRecord *record,
       uintptr_t object_key,
@@ -906,22 +1599,39 @@ private:
       void *payload);
   bool attach_engine_object_host_binding(
       V8TypedObjectRecord *record,
-      GDExtensionObjectPtr owner) noexcept;
-  bool detach_engine_object_host_binding(V8TypedObjectRecord *record) noexcept;
+      GDExtensionObjectPtr owner,
+      bool fresh_non_ref_node = false) noexcept;
+  bool detach_engine_object_host_binding(
+      V8TypedObjectRecord *record,
+      bool *identity_revoked = nullptr) noexcept;
   bool release_retained_refcounted_through_host(
       JsBradgeEngineObjectV1 object,
       V8TypedObjectRecord *expected_or_null,
-      bool &out_native_destroyed) noexcept;
+      bool &out_native_destroyed,
+      bool *identity_revoked = nullptr) noexcept;
   bool release_validated_raw_engine_record_on_owner_thread(
       V8TypedObjectRecord *record,
       bool recycle);
   bool explicitly_destroy_validated_raw_engine_record_on_owner_thread(
       V8TypedObjectRecord *record,
+#if JSBRADGE_NATIVE_CALL_SPEED
+      bool recycle, const v8::FunctionCallbackInfo<v8::Value> *callback_scope = nullptr);
+#else
       bool recycle);
+#endif
+#if JSBRADGE_NATIVE_CALL_SPEED
+  // Private, callback-local admission only; never survives a user/Host call.
+  enum class RawDestroyAdmission : uint8_t { FULL, EXPLICIT_RECEIVER };
+#endif
   bool destroy_validated_raw_engine_record_on_owner_thread(
       V8TypedObjectRecord *record,
       bool recycle,
-      bool explicit_destroy);
+      bool explicit_destroy
+#if JSBRADGE_NATIVE_CALL_SPEED
+      , RawDestroyAdmission admission = RawDestroyAdmission::FULL,
+      const v8::FunctionCallbackInfo<v8::Value> *callback_scope = nullptr
+#endif
+      );
   void enqueue_native_destroy(V8TypedObjectRecord *record) noexcept;
   static void engine_object_host_enqueue_native_free(
       void *runtime,
@@ -957,7 +1667,18 @@ private:
   void link_js_owned_node_record(V8TypedObjectRecord *record);
   void unlink_js_owned_node_record(V8TypedObjectRecord *record);
   bool rollback_failed_allocation_on_owner_thread(V8TypedObjectRecord *record);
-  void invalidate_external_object_on_owner_thread(V8TypedObjectRecord *record);
+  // Fast owner-thread retirement for an externally destroyed record whose
+  // callback already revoked identity and whose record owns no remaining
+  // Host, V8, signal, handle or reference obligation. Returns false when the
+  // general release state machine is still required.
+  bool retire_externally_destroyed_record_on_owner_thread(
+      V8TypedObjectRecord *record,
+      bool address_already_owned = false,
+      bool caller_has_handle_scope = false);
+  void invalidate_external_object_on_owner_thread(
+      V8TypedObjectRecord *record,
+      bool address_already_owned = false,
+      bool caller_has_handle_scope = false);
   bool release_record_on_owner_thread(V8TypedObjectRecord *record, bool recycle);
   bool release_validated_record_on_owner_thread(
       V8TypedObjectRecord *record,
@@ -979,12 +1700,31 @@ private:
       bool recycle,
       bool record_membership_validated = false,
       bool detached_node_verified = false);
+#if JSBRADGE_NATIVE_CALL_SPEED
+  void tombstone_host_binding_before_release(V8TypedObjectRecord *record,
+      const v8::FunctionCallbackInfo<v8::Value> *callback_scope = nullptr,
+      bool callback_receiver_admitted = false);
+#else
   void tombstone_host_binding_before_release(V8TypedObjectRecord *record);
+#endif
   // Clear old wrapper tokens before Reset/recycling (I3). This does not replace
   // production liveness/generation checks during the native-free queue window.
+#if JSBRADGE_NATIVE_CALL_SPEED
+  void clear_published_receiver_token(V8TypedObjectRecord *record,
+      const v8::FunctionCallbackInfo<v8::Value> *callback_scope = nullptr,
+      bool caller_has_handle_scope = false,
+      bool callback_receiver_admitted = false);
+#else
   void clear_published_receiver_token(V8TypedObjectRecord *record);
-  void try_recycle_record_on_owner_thread(V8TypedObjectRecord *record);
-  void recycle_record_on_owner_thread(V8TypedObjectRecord *record);
+#endif
+  void try_recycle_record_on_owner_thread(
+      V8TypedObjectRecord *record,
+      bool identity_revoked = false,
+      bool already_detached_and_cleared = false);
+  void recycle_record_on_owner_thread(
+      V8TypedObjectRecord *record,
+      bool identity_revoked = false,
+      bool already_detached_and_cleared = false);
   static bool validate_lifetime_guard(
       const JsBradgeTypedObjectLifetimeGuard &guard) noexcept;
   JsBradgeTypedObjectLifetimeGuard make_lifetime_guard(
@@ -997,6 +1737,7 @@ private:
       StringName &out_value);
   void tombstone_callback_slots();
   static constexpr size_t kStringNameCacheCapacity = 512;
+  static constexpr int kStringNameCacheMaximumKeyLength = 256;
   struct StringNameCacheEntry {
     int identity_hash = 0;
     v8::Global<v8::String> key;
@@ -1009,7 +1750,15 @@ private:
   V8NativeVariantWrapperState *native_variant_wrapper_state = nullptr;
   uint32_t arena_runtime_id = 0;
   std::thread::id owner_thread;
+#if JSBRADGE_HAS_FAST_OS_THREAD_ID
+  uint32_t owner_os_thread_id = 0;
+#endif
   bool owner_thread_is_godot_main_thread = false;
+#if JSBRADGE_NATIVE_CALL_SPEED
+  // Optional Windows PC compatibility policy. The default remains weak
+  // detached-wrapper collection with Node state projection.
+  bool strong_non_ref_wrapper_policy = false;
+#endif
   std::vector<RecordPage> pages;
   std::vector<RecordAddressRange> record_address_ranges;
   std::vector<V8TypedObjectRecord *> free_list;
@@ -1017,7 +1766,7 @@ private:
   JsBradgeObjectHostSessionV1 engine_object_host_session = nullptr;
   // 唯一外部 identity 索引；map 不持有新的 Global，也不 pin native 对象。
   // 锁内只访问索引/POD，禁止调用 Host、Godot、V8 或用户代码。
-  mutable std::mutex engine_identity_mutex;
+  mutable V8ArenaFastMutex engine_identity_mutex;
   EngineIdentityMap engine_identity_records;
   uint64_t identity_map_peak_count = 0;
 #if JSBRADGE_ENABLE_TEST_PROBES
@@ -1027,7 +1776,12 @@ private:
   mutable uint64_t identity_map_rejected_entry_count = 0;
   uint64_t identity_map_publish_count = 0;
   uint64_t identity_map_erase_count = 0;
+  uint64_t identity_map_erase_attempt_count = 0;
   uint64_t identity_map_native_free_erase_count = 0;
+  uint64_t identity_map_native_free_callback_count = 0;
+  uint64_t identity_map_direct_proof_count = 0;
+  uint64_t identity_map_detach_inactive_attempt_count = 0;
+  uint64_t identity_map_raw_fallback_attempt_count = 0;
   uint64_t identity_map_replaced_tombstone_count = 0;
   uint64_t identity_map_publication_failure_count = 0;
 #endif
@@ -1038,25 +1792,61 @@ private:
   uint64_t ref_transition_drain_count = 0;
   V8TypedObjectRecord *js_owned_node_head = nullptr;
   uint64_t js_owned_node_count = 0;
+#if JSBRADGE_PUBLIC_GDEXTENSION && JSBRADGE_NATIVE_CALL_SPEED
+  uint64_t js_owned_node_list_mutation_serial = 0;
+  void *verified_in_tree_scene_tree = nullptr;
+  uint64_t verified_in_tree_unbind_epoch = 0;
+  uint64_t verified_in_tree_remove_epoch = 0;
+  uint64_t verified_in_tree_node_count = 0;
+  uint64_t verified_in_tree_mutation_serial = 0;
+  uint64_t verified_in_tree_destroy_serial = 0;
+  uint64_t verified_in_tree_release_serial = 0;
+#endif
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_RUNTIME_VARIANT_V8 && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_ENABLE_TEST_PROBES
+  uint64_t js_owned_node_list_link_count = 0;
+  uint64_t js_owned_node_list_unlink_count = 0;
+#endif
 #if JSBRADGE_NATIVE_CALL_SPEED
   static constexpr size_t JSBRADGE_NODE_STATE_JOURNAL_MAX = 64;
+  bool enqueue_node_state_for_admitted_record(
+      V8TypedObjectRecord *record, uint32_t runtime_id, uint32_t generation);
+  void retire_attached_node_journal_entries_on_pressure();
   V8TypedObjectRecord *node_state_journal_head = nullptr;
   size_t node_state_journal_count = 0;
   uint64_t node_state_journal_flush_serial = 0;
+  // Scheduling only: failed/sparse scans must not become MAX queries per call.
+  // Never use this bit as an ownership, root, liveness or generation proof.
+  bool node_state_journal_pressure_retry_allowed = true;
   static constexpr size_t JSBRADGE_RECEIVER_TURN_PIN_MAX = 64;
   V8TypedObjectRecord *receiver_turn_pin_head = nullptr;
   size_t receiver_turn_pin_count = 0;
+  // Work scheduling only, never a liveness/identity proof. Owner thread sets
+  // this after finalizing a pinned record; an unchanged full live list must
+  // fall back without rescanning every call.
+  bool receiver_turn_pin_cleanup_needed = false;
   uint32_t js_turn_depth = 0;
+  uint64_t js_turn_serial = 0;
 #if JSBRADGE_ENABLE_TEST_PROBES
   uint64_t receiver_turn_pin_acquire_count = 0;
   uint64_t receiver_turn_pin_reuse_count = 0;
   uint64_t receiver_turn_pin_fallback_count = 0;
   uint64_t receiver_turn_pin_release_count = 0;
   uint64_t receiver_turn_pin_peak_count = 0;
+  uint64_t receiver_turn_pin_admission_reuse_count = 0;
+  uint64_t receiver_turn_pin_cleanup_scan_count = 0;
+  uint64_t receiver_turn_pin_cleanup_visited_count = 0;
+  uint64_t receiver_turn_pin_cleanup_skipped_count = 0;
+#if JSBRADGE_V8_PUBLIC_TARGET
+  uint64_t receiver_turn_pin_capacity_bypass_count = 0;
+#endif
   uint64_t node_state_journal_enqueue_count = 0;
+  uint64_t node_state_journal_newborn_enqueue_count = 0;
   uint64_t node_state_journal_flush_count = 0;
   uint64_t node_state_journal_cancel_count = 0;
   uint64_t node_state_journal_fallback_count = 0;
+  uint64_t node_state_journal_pressure_scan_count = 0;
+  uint64_t node_state_journal_pressure_visited_count = 0;
+  uint64_t node_state_journal_pressure_retired_count = 0;
 #endif
 #endif
   uint64_t node_state_query_count = 0;
@@ -1064,12 +1854,51 @@ private:
   uint64_t node_state_query_failure_count = 0;
   uint64_t direct_native_release_count = 0;
   uint64_t direct_native_release_confirmation_miss_count = 0;
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_ENABLE_TEST_PROBES
+  uint64_t public_admitted_node_destroy_count = 0;
+  uint64_t public_deferred_node_ancestry_count = 0;
+  uint64_t public_fresh_non_ref_node_attach_count = 0;
+  uint64_t public_native_node_state_projection_registration_count = 0;
+  uint64_t public_native_node_state_projection_registration_reject_count = 0;
+  uint64_t public_native_node_state_projection_try_count = 0;
+  uint64_t public_native_node_state_projection_try_eligible_count = 0;
+  uint64_t public_native_node_state_projection_token_reject_count = 0;
+  uint64_t public_native_node_state_projection_proof_reject_count = 0;
+  uint64_t public_native_node_state_projection_record_reject_count = 0;
+  uint64_t public_native_node_state_projection_arena_reject_count = 0;
+  uint64_t public_native_node_state_projection_generation_reject_count = 0;
+  uint64_t public_native_node_state_projection_liveness_reject_count = 0;
+  uint64_t public_native_node_state_projection_host_reject_count = 0;
+  uint64_t public_native_node_state_projection_ownership_reject_count = 0;
+  uint64_t public_native_node_state_projection_creation_reject_count = 0;
+  uint64_t public_native_node_state_projection_node_reject_count = 0;
+  uint64_t public_native_node_state_projection_native_ptr_reject_count = 0;
+  uint64_t public_native_node_state_projection_cast_reject_count = 0;
+  uint64_t public_native_node_state_projection_setter_reject_count = 0;
+  uint64_t public_native_node_state_projection_attempt_count = 0;
+  uint64_t public_native_node_state_projection_count = 0;
+#endif
   std::atomic<V8TypedObjectRecord *> pending_gc_head{nullptr};
   std::atomic<uint64_t> pending_gc_release_count{0};
   std::atomic<V8TypedObjectRecord *> pending_native_destroy_head{nullptr};
   std::atomic<uint64_t> pending_native_destroy_count{0};
   std::atomic<uint64_t> native_destroy_enqueue_count{0};
   std::vector<std::unique_ptr<ObjectTemplateCacheEntry>> object_templates;
+#if JSBRADGE_NATIVE_CALL_SPEED
+  static constexpr size_t kFastObjectTemplateCacheLimit = 4096;
+  static constexpr size_t kBorrowedClassIdCacheSlots = 64;
+  struct BorrowedClassIdCacheEntry {
+    uintptr_t string_name_key = 0;
+    uint32_t class_id = 0;
+    bool known_node = false;
+  };
+  std::vector<v8::Global<v8::ObjectTemplate>> fast_object_templates;
+  std::vector<v8::Global<v8::Object>> fast_object_boilerplates;
+  bool boilerplate_clone_disabled = false;
+  std::vector<V8TypedConstructorData *> fast_constructor_data;
+  std::vector<uint8_t> fast_declared_non_ref_return_status;
+  BorrowedClassIdCacheEntry borrowed_class_id_cache[kBorrowedClassIdCacheSlots] = {};
+#endif
   v8::Global<v8::ObjectTemplate> rid_template;
   std::vector<std::unique_ptr<V8OwnedTypedRid>> owned_rids;
   v8::Global<v8::Function> typed_array_values_function;
@@ -1078,6 +1907,11 @@ private:
   v8::Global<v8::String> cached_names[size_t(V8CachedName::COUNT)];
   StringNameCacheList string_name_cache_lru;
   std::unordered_multimap<int, StringNameCacheIterator> string_name_cache_index;
+#if JSBRADGE_NATIVE_CALL_SPEED
+  using StringInputCache = JsBradgeImmutableTextCache<
+      v8::Global<v8::String>, String, 512>;
+  StringInputCache string_input_cache;
+#endif
   std::vector<std::unique_ptr<V8TypedConstructorData>> constructor_data;
   std::vector<std::unique_ptr<V8DirectTypedMethodData>> direct_method_data;
   std::vector<std::unique_ptr<V8DirectTypedMethodDispatchData>> direct_method_dispatch_data;
@@ -1119,11 +1953,24 @@ private:
   uint64_t lazy_handle_release_count = 0;
   uint64_t engine_external_destroy_count = 0;
   uint64_t native_destroy_drain_count = 0;
+#if JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_ENABLE_TEST_PROBES
+  uint64_t native_destroy_deferred_drain_count = 0;
+#endif
+#if JSBRADGE_ENABLE_TEST_PROBES
+  uint64_t external_destroy_fast_path_count = 0;
+  uint64_t external_destroy_fast_path_reject_counts[9] = {};
+#endif
   uint64_t wrapper_bind_count = 0;
   uint64_t receiver_token_clear_count = 0;
 #if JSBRADGE_ENABLE_TEST_PROBES
+  String teardown_failure_stage;
   mutable uint64_t receiver_resolve_count = 0;
   mutable uint64_t record_context_validation_count = 0;
+#if JSBRADGE_NATIVE_CALL_SPEED
+  mutable uint64_t callback_address_first_lookup_count = 0;
+  mutable uint64_t callback_index_address_proof_count = 0;
+  mutable uint64_t callback_address_reuse_count = 0;
+#endif
   mutable uint64_t callback_context_validation_count = 0;
   mutable uint64_t allocation_context_validation_count = 0;
   uint64_t node_token_validation_count = 0;
@@ -1141,6 +1988,9 @@ private:
   uint64_t string_name_cache_miss_count = 0;
   uint64_t string_name_cache_eviction_count = 0;
   uint64_t string_name_cache_hash_collision_count = 0;
+#if JSBRADGE_NATIVE_CALL_SPEED
+  uint64_t string_name_cache_borrow_hit_count = 0;
+#endif
 #endif
   uint64_t signal_connection_cache_peak_count = 0;
   uint64_t signal_connection_cache_insert_count = 0;
@@ -1167,6 +2017,70 @@ private:
   bool detached_for_isolate_dispose = false;
 };
 
+#if JSBRADGE_NATIVE_CALL_SPEED
+inline V8TypedReceiverTokenSnapshot::V8TypedReceiverTokenSnapshot(
+    V8TypedObjectArena *owner, V8TypedObjectRecord *record,
+    uint32_t epoch, uint32_t serial)
+    : arena(owner),
+      candidate(owner != nullptr && owner->is_owner_thread() && owner->owns_record(record)
+          ? record : nullptr),
+      runtime_epoch(epoch), generation(serial) {}
+
+inline bool V8TypedObjectArena::capture_record_locator(
+    void *payload, uint32_t generation, V8TypedReceiverTokenSnapshot &out) const {
+  using Token = V8TypedReceiverTokenSnapshot;
+  // Reject foreign threads before reading the session's mutable epoch too.
+  if (!is_owner_thread()) {
+    out = Token();
+    return false;
+  }
+  out = Token(const_cast<V8TypedObjectArena *>(this), nullptr,
+      arena_runtime_id, generation, Token::AddressOwned{});
+  // Owner admission precedes page-vector access. Address is not liveness.
+  const uintptr_t encoded = reinterpret_cast<uintptr_t>(payload);
+  const uintptr_t alignment_mask = kV8TypedReceiverTokenAlignment - 1;
+  if (encoded == 0) return false;
+  if ((encoded & alignment_mask) == 0) {
+    auto *record = static_cast<V8TypedObjectRecord *>(payload);
+    if (!owns_record_address(record)) return false;
+    out = Token(const_cast<V8TypedObjectArena *>(this), record,
+        arena_runtime_id, generation, Token::AddressOwned{});
+    return true;
+  }
+  if ((encoded & alignment_mask) != 2 ||
+      uint32_t(encoded >> 32) != arena_runtime_id) return false;
+  const uintptr_t ordinal = uint32_t(encoded) >> kV8TypedReceiverTokenAlignmentShift;
+  if (ordinal == 0) return false;
+  const uintptr_t index = ordinal - 1;
+  const size_t page_index = index / kRecordsPerPage;
+  if (page_index >= pages.size()) return false;
+  const RecordPageStorage *page = pages[page_index].page_storage();
+  if (page == nullptr || page->owner != this || page->ordinal != page_index) return false;
+  out = Token(const_cast<V8TypedObjectArena *>(this),
+      const_cast<V8TypedObjectRecord *>(&page->records[index % kRecordsPerPage]),
+      arena_runtime_id, generation, Token::AddressOwned{});
+  return true;
+}
+
+inline bool V8TypedObjectArena::prove_wrapper_token_address(
+    const V8TypedReceiverTokenSnapshot &token,
+    V8TypedCallbackAddressProof *proof, uint32_t proof_index) const {
+  if (proof == nullptr || proof_index >= 32 || token.arena != this ||
+      token.candidate == nullptr) return false;
+  // Non-null immutable tokens already own their address in this arena.
+  // Generation/native-free/type checks still belong to canonical validation.
+  if (proof_index == 0) {
+    proof->receiver_page_start = 0;
+    proof->receiver_page_end = 0;
+    proof->receiver_page = nullptr;
+  }
+  proof->mask |= uint32_t(1) << proof_index;
+#if JSBRADGE_ENABLE_TEST_PROBES
+  callback_index_address_proof_count += 1;
+#endif
+  return true;
+}
+#endif
 V8TypedObjectArena *create_v8_typed_object_arena(
     v8::Isolate *isolate,
     JsBradgeTypedBindingRegistry *registry);

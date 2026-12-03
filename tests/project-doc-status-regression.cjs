@@ -9,24 +9,63 @@ const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.
 const root = path.resolve(__dirname, "..");
 const expectedDocs = [
   "docs/SKILL.md",
+  "docs/project/jsbradge-all25-surpass-godotjs-architecture-2026-11-23.md",
+  "docs/project/jsbradge-bounded-drain-formal-result-2026-11-12.md",
+  "docs/project/jsbradge-closed-native-call-record-retention-2026-11-19.md",
+  "docs/project/jsbradge-constructor-publication-address-proof-2026-11-19.md",
+  "docs/project/jsbradge-cross-platform-sync-architecture-2026-11-30.md",
   "docs/project/jsbradge-final-architecture-and-handoff-2026-09-04.md",
   "docs/project/jsbradge-godotjs-route-audit-2026-09-21.md",
+  "docs/project/jsbradge-handoff-scene-churn-2026-11-23.md",
   "docs/project/jsbradge-host-call-telemetry-cost-model-2026-09-15.md",
+  "docs/project/jsbradge-hybrid-lifecycle-architecture-cost-model-2026-11-12.md",
   "docs/project/jsbradge-layer1-layer3-design-cost-model-2026-09-04.md",
   "docs/project/jsbradge-lifecycle-source-audit-2026-09-17.md",
   "docs/project/jsbradge-method-call-boundary-cost-model-2026-09-15.md",
+  "docs/project/jsbradge-native-free-node-journal-2026-11-17.md",
+  "docs/project/jsbradge-native-object-sidecar-stack-2026-11-19.md",
+  "docs/project/jsbradge-native-variant-view-signal-design-2026-11-16.md",
+  "docs/project/jsbradge-node-journal-admission-2026-11-17.md",
+  "docs/project/jsbradge-node-safepoint-registration-2026-11-17.md",
+  "docs/project/jsbradge-persistent-scene-lifecycle-design-2026-11-18.md",
   "docs/project/jsbradge-platform-assumption-verification-2026-09-04.md",
   "docs/project/jsbradge-product-route-go-no-go-2026-09-03.md",
+  "docs/project/jsbradge-public-binding-association-cost-model-2026-10-31.md",
+  "docs/project/jsbradge-public-binding-ownership-cost-model-2026-10-31.md",
+  "docs/project/jsbradge-public-bound-constructor-cost-model-2026-11-10.md",
+  "docs/project/jsbradge-public-fresh-node-attach-cost-model-2026-11-11.md",
+  "docs/project/jsbradge-public-gdextension-direct-construct-cost-model-2026-11-01.md",
+  "docs/project/jsbradge-public-gdextension-formal-speed-result-2026-11-13.md",
+  "docs/project/jsbradge-public-gdextension-implementation-2026-10-30.md",
+  "docs/project/jsbradge-public-newborn-node-ancestry-cost-model-2026-11-10.md",
+  "docs/project/jsbradge-public-node-destroy-admission-2026-11-10.md",
+  "docs/project/jsbradge-public-raw-ptrcall-transport-cost-model-2026-11-10.md",
+  "docs/project/jsbradge-public-turn-pin-churn-cost-model-2026-11-11.md",
   "docs/project/jsbradge-release-probe-erasure-cost-model-2026-09-17.md",
   "docs/project/jsbradge-runtime-final-handoff-2026-09-03.md",
+  "docs/project/jsbradge-scene-churn-controlled-ab-2026-11-12.md",
+  "docs/project/jsbradge-scene-churn-node-argument-projection-design-2026-11-13.md",
+  "docs/project/jsbradge-scene-churn-sub1-whole-layer-design-2026-11-23.md",
+  "docs/project/jsbradge-scene-churn-whole-layer-removal-2026-11-23.md",
+  "docs/project/jsbradge-scene-owner-boundary-review-2026-11-19.md",
+  "docs/project/jsbradge-scene-phases-call-chain-analysis-2026-11-12.md",
+  "docs/project/jsbradge-stock-gdextension-feasibility-audit-2026-10-30.md",
+  "docs/project/jsbradge-strong-nonref-wrapper-policy-design-2026-11-14.md",
+  "docs/project/jsbradge-typed-signal-api-cost-model-2026-11-12.md",
+  "docs/project/jsbradge-v8-callable-input-slot-2026-11-17.md",
+  "docs/project/jsbradge-v8-native-variant-marker-cost-model-2026-10-02.md",
+  "docs/project/jsbradge-v8-turn-admission-cost-model-2026-10-02.md",
+  "docs/project/jsbradge-weak-node-construction-classification-2026-11-19.md",
+  "docs/project/jsbradge-windows-v8-handoff-2026-09-22.md",
+  "docs/project/jsbradge-windows-v8-script-instance-transport-2026-11-20.md",
+  "docs/project/jsbradge-windows-v8-value-fast-profile-design-2026-10-02.md",
+  "docs/project/jsbradge-zero-arg-borrowed-object-route-design-2026-11-23.md",
   "docs/project/jsbradge-zero-arg-scalar-callback-route-2026-09-15.md",
   "docs/project/jsbradge-zero-arg-scalar-carrier-cost-model-2026-09-16.md",
   "docs/project/jsbradge-zero-arg-trusted-callback-cost-model-2026-09-16.md",
   "docs/project/windows-v8-object-lifecycle-architecture.md",
   "docs/project/windows-v8-performance-acceptance.md",
   "docs/project/windows-v8-runtime-status.md",
-  "docs/superpowers/plans/2026-09-21-node-state-safepoint-journal.md",
-  "docs/superpowers/plans/2026-09-21-scalar-admission.md",
 ];
 // 交接文档正文有意记录了一个已被删除的历史文件名，因此它不进入"反引号 .md 引用必须存在"
 // 这一项内容检查；三份状态事实文档与路线裁决文档继续接受全部内容检查。
@@ -89,8 +128,8 @@ assert.match(read("docs/project/jsbradge-product-route-go-no-go-2026-09-03.md"),
 
 const status = read("docs/project/windows-v8-runtime-status.md");
 const runtimeProvenance = [
-  "godot-js-bridge-demo/addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll.provenance.json",
-  ".generated-checks/native-runtime-test-probes/windows/release-v8-test-probes/jsbradge_runtime.dll.provenance.json",
+  ".generated-checks/native-runtime-speed/windows/release-v8-speed/jsbradge_runtime.dll.provenance.json",
+  ".generated-checks/native-runtime-speed/windows/release-v8-speed-test-probes/jsbradge_runtime.dll.provenance.json",
 ];
 const hostProvenance = [
   ".generated-checks/engine-typed-host-build/windows-editor.provenance.json",
@@ -102,8 +141,7 @@ const commonHostProvenance = readJson(
 for (const phrase of [
   "当前可验证事实",
   "codex/full-commercial-framework@040349fd",
-  "Windows V8 只允许 `engine-object-host-v1` 和 `engine-typed-host-required`",
-  "Runtime 不再支持 `stock-gdextension` 可选模式",
+  "官方 Godot 编辑器／官方导出模板＋公开 GDExtension 为默认交付路线",
   "benchmark core 只负责固定五对进程的原始样本、等价性和 provenance",
   "windows_v8_benchmark_handle_missing",
   "object_host_abi_invalid",
@@ -156,7 +194,34 @@ for (const relativePath of [...runtimeProvenance, ...hostProvenance]) {
 }
 // 状态文档必须能如实记录重建后的待验状态，不能强迫新 DLL 继承上批通过结论。
 // 本轮只重建 speed/compact Runtime 并做限定非计时诊断；完整 stage 结果不能从上一产物继承。
-assert.match(status, /(?:当前正式结论：[^\r\n]*windows-v8-canonical-mechanisms-20260921T012854Z-30496[^\r\n]*八项闭合／允许标志均为 false|当前产物：[^\r\n]*本次正式性能消费 speed release)/u);
+const formalSummaryLine = status.split(/\r?\n/u).find(line => /^(?:当前正式结论|历史正式结果)：/u.test(line));
+assert.match(formalSummaryLine || "", /windows-v8-canonical-mechanisms-\d{8}T\d{6}Z-\d+/u);
+const documentedRun = formalSummaryLine.match(/windows-v8-canonical-mechanisms-\d{8}T\d{6}Z-\d+/u)[0];
+const documentedRunDir = path.join(root, ".generated-checks/windows-v8-canonical-commercial/mechanism-runs", documentedRun);
+if (formalSummaryLine.startsWith("当前正式结论：")) {
+  for (const file of ["canonical-mechanism-input.json", "canonical-mechanism-report.json", "godotjs-core-comparison.json"]) {
+    assert.equal(fs.existsSync(path.join(documentedRunDir, file)), true, "当前正式结果必须有原始文件，不能仅靠文档数字");
+  }
+  require("./helpers/windows-v8-formal-document-flags.cjs").verifyFormalDocumentFlags(
+    formalSummaryLine, readJson(path.relative(root,
+      path.join(documentedRunDir, "canonical-mechanism-report.json"))));
+  require("./windows-v8-formal-document-flags-regression.cjs");
+} else {
+  assert.match(formalSummaryLine, /八项闭合／允许标志均为 false/u);
+  assert.match(formalSummaryLine, /原始目录已缺失/u);
+  assert.match(formalSummaryLine, /不能逐样本复核/u);
+  assert.match(formalSummaryLine, /不转移到当前/u);
+}
+for (const relativePath of [
+  ".generated-checks/native-runtime-speed/windows/release-v8-speed/jsbradge_runtime.dll.provenance.json",
+  ".generated-checks/native-runtime-speed/windows/release-v8-speed-test-probes/jsbradge_runtime.dll.provenance.json",
+]) {
+  const provenance = readJson(relativePath);
+  const currentArtifactsLine = status.split(/\r?\n/u).find(line => line.startsWith("当前产物："));
+  assert.ok(currentArtifactsLine && currentArtifactsLine.includes(provenance.artifactSha256),
+    "current speed hashes must appear in the current line, not only historical sections");
+  assert.ok(currentArtifactsLine.includes(provenance.sourceFingerprint));
+}
 assert.match(status, /(?:当前结论|补充结论)：[^\r\n]*上一批 r3 clean-checkout[^\r\n]*不能冒充当前未提交增量/u);
 assert.doesNotMatch(status, /当前结论：[^\r\n]*正式性能准入[^\r\n]*已闭合/u);
 
@@ -211,7 +276,9 @@ for (const relativePath of ["README.md", "SKILL.md", "docs/SKILL.md", ...expecte
 for (const relativePath of ["README.md", "SKILL.md", "docs/SKILL.md", ...strictReferenceDocs.slice(1)]) {
   const source = read(relativePath);
   for (const match of source.matchAll(/`([^`\r\n]+\.md)`/g)) {
-    const referencedPath = resolveDocumentReference(relativePath, match[1]);
+    const rawRef = match[1].replace(/\\/g, "/");
+    if (/^(?:\.\.\/)*(?:artifacts|\.generated-checks)\//u.test(rawRef)) continue;
+    const referencedPath = resolveDocumentReference(relativePath, rawRef);
     assert.equal(
       fs.existsSync(path.join(root, referencedPath)),
       true,

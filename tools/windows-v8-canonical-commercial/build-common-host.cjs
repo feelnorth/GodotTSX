@@ -382,6 +382,7 @@ function runExternal(executable, args, cwd, label) {
 // 已存在的隔离副本不自动删除或覆盖，避免隐藏本地构建输入变化。
 function ensureIsolatedGodotJsModule() {
   if (fs.existsSync(isolatedGodotJsModuleDir)) return;
+  assert.equal(options.checkOnly, false, "GodotJS 隔离源码副本缺失；check 模式禁止创建");
   const godotJsHead = git(godotJsSourceDir, ["rev-parse", "HEAD"]);
   assert.equal(godotJsHead, GODOTJS_SHA, "GodotJS source HEAD before isolated copy");
   assert.equal(

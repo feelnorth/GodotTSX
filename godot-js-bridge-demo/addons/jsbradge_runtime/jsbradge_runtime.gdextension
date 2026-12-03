@@ -14,7 +14,7 @@ android.debug.arm64 = "res://addons/jsbradge_runtime/bin/android/debug/arm64/lib
 android.release.arm64 = "res://addons/jsbradge_runtime/bin/android/release/arm64/libjsbradge_runtime.so"
 android.debug.x86_64 = "res://addons/jsbradge_runtime/bin/android/debug/x86_64/libjsbradge_runtime.so"
 android.release.x86_64 = "res://addons/jsbradge_runtime/bin/android/release/x86_64/libjsbradge_runtime.so"
-web.release.wasm32 = "res://addons/jsbradge_runtime/bin/web/release/jsbradge_runtime.wasm"
+web.release.wasm32.web_extensions = "res://addons/jsbradge_runtime/bin/web/release/jsbradge_runtime.wasm"
 ios.debug = "res://addons/jsbradge_runtime/bin/ios/debug/libjsbradge_runtime.ios.template_debug.xcframework"
 ios.release = "res://addons/jsbradge_runtime/bin/ios/release/libjsbradge_runtime.ios.template_release.xcframework"
 

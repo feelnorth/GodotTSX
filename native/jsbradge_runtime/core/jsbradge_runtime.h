@@ -22,6 +22,14 @@
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/variant.hpp>
 
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+#include <memory>
+#include <optional>
+#include <utility>
+#include <variant>
+#include <vector>
+#endif
+
 namespace godot {
 
 class JsBradgeRuntime : public Node {
@@ -46,9 +54,70 @@ public:
   Dictionary dispatch_behaviour_event(const Dictionary &event);
   Dictionary register_ts_instance(const Dictionary &payload);
   Dictionary unregister_ts_instance(const String &handle);
+  bool register_native_ts_instance(const Dictionary &payload, Dictionary &result);
+  void unregister_native_ts_instance(
+      const String &handle,
+      void *cached_fast_rec = nullptr,
+      const char *ascii_handle = nullptr,
+      uint32_t ascii_handle_len = 0);
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  enum class NativeFastRegisterStartStatus : uint8_t {
+    DECLINED_TO_SLOW = 0,
+    OK = 1,
+    OBJECT_REGISTER_FAILED = 2,
+    INSTANCE_REGISTER_FAILED = 3,
+  };
+  struct NativeFastRegisterStartCallbacks {
+    void (*on_registered)(void *ctx, void *fast_record_ptr) = nullptr;
+    void *ctx = nullptr;
+  };
+  NativeFastRegisterStartStatus register_and_start_native_ts_instance_fast(
+      Object *owner_object,
+      uint64_t known_owner_id,
+      bool known_node,
+      const String &handle,
+      const String &class_name,
+      const String &manifest_path,
+      const String &source_path,
+      const String &owner_kind,
+      const Dictionary *source_member_lines,
+      bool plain_source_lines,
+      const NativeFastRegisterStartCallbacks &callbacks,
+      std::unique_ptr<Dictionary> &out_failure,
+      uint32_t known_typed_class_id = 0,
+      const char *ascii_handle = nullptr,
+      uint32_t ascii_handle_len = 0,
+      void *known_owner_record_hint = nullptr);
+  void *try_prebind_borrowed_node_owner_fast(Object *owner_object, uint32_t typed_class_id);
+  bool call_typed_delta_lifecycle_cached_fast(
+      void *cached_fast_rec,
+      uint32_t method_id,
+      double delta);
+  bool call_typed_exit_tree_cached_fast(void *cached_fast_rec);
+  void call_typed_delta_lifecycle_fast(
+      const String &instance_handle,
+      void *cached_fast_rec,
+      uint32_t method_id,
+      double delta,
+      const char *ascii_handle = nullptr,
+      uint32_t ascii_handle_len = 0);
+  static void retain_fast_record_ref(void *raw) noexcept;
+  static void release_fast_record_ref(void *raw) noexcept;
+  static bool is_live_runtime_ptr(const JsBradgeRuntime *ptr) noexcept;
+  void register_process_script_instance();
+  void unregister_process_script_instance();
+  void refresh_runtime_process_mode();
+#endif
   Dictionary call_ts_instance(const String &event_type, const Dictionary &payload);
   Dictionary call_typed_lifecycle(const String &instance_handle, int64_t method_id, const Array &args);
-  Dictionary call_typed_lifecycle(const String &instance_handle, uint32_t method_id, const Variant **args, int arg_count);
+  void call_typed_lifecycle(
+      const String &instance_handle,
+      uint32_t method_id,
+      const Variant **args,
+      int arg_count,
+      void *cached_fast_rec = nullptr,
+      const char *ascii_handle = nullptr,
+      uint32_t ascii_handle_len = 0);
   Dictionary reload_bundle();
   Dictionary get_runtime_snapshot() const;
   Dictionary get_runtime_health() const;
@@ -106,6 +175,13 @@ public:
   void record_commercial_script_diagnostic(const Dictionary &diagnostic);
   void register_script_instance();
   void unregister_script_instance();
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  bool uses_session_frame_timers() const;
+  static JsBradgeRuntime *try_resolve_single_canonical_runtime(uint64_t *out_instance_id = nullptr);
+  static void note_confirmed_at_canonical_main_path(JsBradgeRuntime *rt) noexcept;
+#else
+  bool uses_session_frame_timers() const { return false; }
+#endif
   void dispose_runtime();
   void prepare_typed_abi_dispatcher(const Dictionary &options);
   Dictionary register_external_object(const String &handle, Object *object, const String &type_hint = String());
@@ -115,31 +191,412 @@ public:
   void _on_api_signal_2(const Variant &arg0, const Variant &arg1, const String &callback_id, const String &signal_name);
   void _on_api_signal_3(const Variant &arg0, const Variant &arg1, const Variant &arg2, const String &callback_id, const String &signal_name);
   void _on_api_signal_4(const Variant &arg0, const Variant &arg1, const Variant &arg2, const Variant &arg3, const String &callback_id, const String &signal_name);
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_PUBLIC_GDEXTENSION && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  void _on_scene_tree_node_removed();
+#endif
   void _ready() override;
+#if !(JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8)
   void _process(double delta) override;
   void _input(const Ref<InputEvent> &event) override;
+#endif
 
 protected:
   static void _bind_methods();
   void _notification(int what);
 
 private:
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  void on_process_notification();
+#if JSBRADGE_PUBLIC_GDEXTENSION
+  void attach_watched_scene_tree();
+  void detach_watched_scene_tree(bool allow_godot_disconnect);
+  bool connect_watched_scene_tree_signal_now();
+  static bool connect_watched_scene_tree_signal_thunk(void *raw);
+  ObjectID watched_scene_tree_id;
+  void *watched_scene_tree_owner = nullptr;
+  bool watched_scene_tree_signal_connected = false;
+#endif
+#endif
   bool reject_v8_session_mutation(const String &operation);
   void dispose_runtime_internal(bool preserve_reload_state);
   bool initialized = false;
   bool bundle_loaded = false;
-  String bundle_name;
+  bool has_debug_breakpoints = false;
+  bool cached_is_host_js_dispatcher = false;
+  bool debugger_paused = false;
+  bool debug_step_mode = false;
+  bool active_backend_session_is_host = false;
+  bool typed_bindings_installed = false;
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  bool runtime_process_enabled = false;
+  bool is_at_canonical_main_path = false;
+  bool canonical_main_path_checked = false;
+  uint32_t fast_records_epoch = 1;
+  uint32_t last_memory_sample_seq = 0;
+  uint64_t last_session_timer_frame = uint64_t(-1);
+  int active_process_script_instance_count = 0;
+#endif
   int instance_count = 0;
-  Array recent_events;
-  Array recent_dispatch_results;
+  uint64_t dispatch_count = 0;
+  uint64_t failed_dispatch_count = 0;
+  uint64_t memory_sample_count = 0;
+  uint64_t peak_memory_used_size = 0;
+  uint64_t peak_malloc_size = 0;
+  String bundle_name;
+  static constexpr int history_capacity = 200;
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  struct FastNativeScriptRecord {
+    mutable uint32_t ref_count = 0;
+    JsBradgeRuntime *owner_runtime = nullptr;
+    uint32_t generation_epoch = 0;
+    bool active_in_map = false;
+    mutable String handle;
+    String class_name;
+    String manifest_path;
+    String source_path;
+    String owner;
+    mutable String node_path;
+    Dictionary source_member_lines;
+    ObjectID owner_object_id;
+    String payload_object_handle;
+    uint32_t typed_class_id = 0;
+    uint64_t typed_object_handle = 0;
+    V8Runtime::FastSlotHint v8_slot_hint{};
+    bool has_source_member_lines = false;
+    bool plain_source_lines = true;
+    mutable bool dict_materialized = false;
+    uint8_t ascii_handle_len = 0;
+    char ascii_handle[120] = {};
+    mutable std::unique_ptr<Dictionary> record_ref;
+
+    const String &ensure_handle() const;
+    Dictionary ensure_dictionary() const;
+  };
+  static FastNativeScriptRecord *acquire_fast_script_record();
+  static void recycle_fast_script_record(FastNativeScriptRecord *rec) noexcept;
+
+  class FastRecordRef {
+  public:
+    FastRecordRef() noexcept = default;
+    FastRecordRef(std::nullptr_t) noexcept {}
+    explicit FastRecordRef(FastNativeScriptRecord *p) noexcept : ptr_(p) {
+      if (ptr_ != nullptr) ++ptr_->ref_count;
+    }
+    FastRecordRef(const FastRecordRef &o) noexcept : ptr_(o.ptr_) {
+      if (ptr_ != nullptr) ++ptr_->ref_count;
+    }
+    FastRecordRef(FastRecordRef &&o) noexcept : ptr_(o.ptr_) { o.ptr_ = nullptr; }
+    FastRecordRef &operator=(const FastRecordRef &o) noexcept {
+      if (ptr_ != o.ptr_) {
+        reset();
+        ptr_ = o.ptr_;
+        if (ptr_ != nullptr) ++ptr_->ref_count;
+      }
+      return *this;
+    }
+    FastRecordRef &operator=(FastRecordRef &&o) noexcept {
+      if (this != &o) {
+        reset();
+        ptr_ = o.ptr_;
+        o.ptr_ = nullptr;
+      }
+      return *this;
+    }
+    ~FastRecordRef() { reset(); }
+    void reset() noexcept {
+      if (ptr_ != nullptr) {
+        FastNativeScriptRecord *old = ptr_;
+        ptr_ = nullptr;
+        if (--old->ref_count == 0) JsBradgeRuntime::recycle_fast_script_record(old);
+      }
+    }
+    FastNativeScriptRecord *get() const noexcept { return ptr_; }
+    FastNativeScriptRecord *operator->() const noexcept { return ptr_; }
+    explicit operator bool() const noexcept { return ptr_ != nullptr; }
+    bool operator==(std::nullptr_t) const noexcept { return ptr_ == nullptr; }
+    bool operator!=(std::nullptr_t) const noexcept { return ptr_ != nullptr; }
+
+  private:
+    FastNativeScriptRecord *ptr_ = nullptr;
+  };
+
+  struct SnapshotKeyCache;
+
+  struct LifecycleEvent {
+    struct SlowFields {
+      bool has_raw_dict = false;
+      int64_t slow_method_id = 0;
+      Dictionary raw_dict;
+      String event_type;
+      Variant payload;
+      Variant record_ref;
+      String handle;
+    };
+    std::unique_ptr<SlowFields> slow;
+    FastRecordRef fast_record;
+    double delta = 0.0;
+    uint32_t method_id = 0;
+    bool has_delta = false;
+    static LifecycleEvent from_raw_dictionary(const Dictionary &dict) {
+      LifecycleEvent ev;
+      ev.slow = std::make_unique<SlowFields>();
+      ev.slow->has_raw_dict = true;
+      ev.slow->raw_dict = dict;
+      return ev;
+    }
+    Dictionary to_dictionary(const SnapshotKeyCache *keys = nullptr) const;
+  };
+
+  struct LifecycleResult {
+    struct SlowFields {
+      bool has_raw_dict = false;
+      Dictionary raw_dict;
+      String event_type;
+      String handle;
+      Variant js_result;
+      Variant last_error;
+    };
+    std::unique_ptr<SlowFields> slow;
+    FastRecordRef fast_record;
+    uint64_t duration_usec = 0;
+    uint8_t fast_method_id = 0;
+    V8Runtime::FastLifecycleStatus fast_status = V8Runtime::FastLifecycleStatus::FallbackOrDecoded;
+    static LifecycleResult from_raw_dictionary(const Dictionary &dict) {
+      LifecycleResult res;
+      res.slow = std::make_unique<SlowFields>();
+      res.slow->has_raw_dict = true;
+      res.slow->raw_dict = dict;
+      return res;
+    }
+    Dictionary to_dictionary(const SnapshotKeyCache *keys = nullptr) const;
+  };
+
+  template <typename Record>
+  class RecentHistory {
+  public:
+    void push(Record &&entry) {
+      if (entries.size() < history_capacity) {
+        if (entries.empty()) entries.reserve(history_capacity);
+        entries.push_back(std::move(entry));
+        return;
+      }
+      auto retired = std::exchange(entries[oldest], std::move(entry));
+      oldest = (oldest + 1) % history_capacity;
+    }
+
+    void push(const Dictionary &dict) {
+      push(Record::from_raw_dictionary(dict));
+    }
+
+    Record *try_acquire_fast_slot(FastNativeScriptRecord *rec_ptr) {
+      if (entries.size() < history_capacity) {
+        if (entries.empty()) entries.reserve(history_capacity);
+        entries.emplace_back();
+        Record &added = entries.back();
+        added.fast_record = FastRecordRef(rec_ptr);
+        return &added;
+      }
+      Record &existing = entries[oldest];
+      if (existing.slow != nullptr) {
+        existing.slow.reset();
+      }
+      oldest = (oldest + 1) % history_capacity;
+      if (existing.fast_record.get() != rec_ptr) {
+        existing.fast_record = FastRecordRef(rec_ptr);
+      }
+      return &existing;
+    }
+
+    int64_t size() const { return int64_t(entries.size()); }
+
+    void clear() {
+      decltype(entries) retired;
+      entries.swap(retired);
+      oldest = 0;
+    }
+
+    Array snapshot(const SnapshotKeyCache *keys = nullptr) const {
+      Array result;
+      result.resize(size());
+      for (size_t index = 0; index < entries.size(); ++index) {
+        const Record &entry = entries[(oldest + index) % entries.size()];
+        result[int64_t(index)] = (entry.slow != nullptr && entry.slow->has_raw_dict)
+            ? entry.slow->raw_dict.duplicate(true)
+            : entry.to_dictionary(keys);
+      }
+      return result;
+    }
+
+  private:
+    std::vector<Record> entries;
+    size_t oldest = 0;
+  };
+
+  RecentHistory<LifecycleEvent> recent_events;
+  RecentHistory<LifecycleResult> recent_dispatch_results;
+#else
+  class RecentHistory {
+  public:
+    void push(const Dictionary &entry) {
+      entries.push_back(entry);
+      while (entries.size() > history_capacity) entries.remove_at(0);
+    }
+    int64_t size() const { return entries.size(); }
+    void clear() { entries.clear(); }
+    Array snapshot() const { return entries.duplicate(true); }
+
+  private:
+    Array entries;
+  };
+
+  RecentHistory recent_events;
+  RecentHistory recent_dispatch_results;
+#endif
   Array recent_diagnostics;
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  class ConsoleEntryRing {
+  public:
+    struct Item {
+      bool is_fast = false;
+      V8Runtime::FastConsoleEntry fast;
+      mutable std::unique_ptr<Variant> cached_or_raw;
+
+      Dictionary to_dictionary() const {
+        if (cached_or_raw != nullptr && cached_or_raw->get_type() == Variant::DICTIONARY) {
+          return Dictionary(*cached_or_raw).duplicate(true);
+        }
+        if (!is_fast) {
+          return Dictionary();
+        }
+        Array vals;
+        const size_t n = fast.value_is_null.size();
+        vals.resize(int64_t(n));
+        for (size_t i = 0; i < n; ++i) {
+          vals[int64_t(i)] = fast.value_is_null[i] != 0
+              ? Variant()
+              : Variant(String(fast.value_strings[i].c_str()));
+        }
+        Dictionary d;
+        d["level"] = String(fast.level.c_str());
+        d["message"] = String(fast.message.c_str());
+        d["values"] = vals;
+        d["timestamp"] = fast.timestamp;
+        cached_or_raw = std::make_unique<Variant>(d);
+        return d.duplicate(true);
+      }
+
+      Variant to_variant() const {
+        if (is_fast || (cached_or_raw != nullptr && cached_or_raw->get_type() == Variant::DICTIONARY)) {
+          return to_dictionary();
+        }
+        return cached_or_raw != nullptr ? cached_or_raw->duplicate(true) : Variant();
+      }
+    };
+
+    void push_fast(V8Runtime::FastConsoleEntry &&entry) {
+      Item item;
+      item.is_fast = true;
+      item.fast = std::move(entry);
+      push_item(std::move(item));
+    }
+
+    void push_back(const Variant &raw) {
+      Item item;
+      item.is_fast = false;
+      item.cached_or_raw = std::make_unique<Variant>(raw);
+      push_item(std::move(item));
+    }
+
+    int64_t size() const { return int64_t(entries.size()); }
+
+    void clear() {
+      std::vector<Item> retired;
+      entries.swap(retired);
+      oldest = 0;
+    }
+
+    Array snapshot() const {
+      Array result;
+      result.resize(int64_t(entries.size()));
+      for (size_t i = 0; i < entries.size(); ++i) {
+        result[int64_t(i)] = entries[(oldest + i) % entries.size()].to_variant();
+      }
+      return result;
+    }
+
+  private:
+    void push_item(Item &&item) {
+      if (entries.size() < history_capacity) {
+        if (entries.empty()) entries.reserve(history_capacity);
+        entries.push_back(std::move(item));
+        return;
+      }
+      entries[oldest] = std::move(item);
+      oldest = (oldest + 1) % history_capacity;
+    }
+
+    std::vector<Item> entries;
+    size_t oldest = 0;
+  };
+  mutable ConsoleEntryRing recent_console_entries;
+  class CommercialDiagnosticRing {
+  public:
+    void push_back(const Dictionary &entry) {
+      if (entries.size() < history_capacity) {
+        if (entries.empty()) entries.reserve(history_capacity);
+        entries.push_back(entry);
+        return;
+      }
+      if (*reinterpret_cast<const uint64_t *>(entries[oldest]._native_ptr()) !=
+          *reinterpret_cast<const uint64_t *>(entry._native_ptr())) {
+        entries[oldest] = entry;
+      }
+      oldest = (oldest + 1) % history_capacity;
+    }
+    void clear() {
+      std::vector<Dictionary> retired;
+      entries.swap(retired);
+      oldest = 0;
+    }
+    Array snapshot() const {
+      Array result;
+      result.resize(int64_t(entries.size()));
+      for (size_t i = 0; i < entries.size(); ++i) {
+        result[int64_t(i)] = entries[(oldest + i) % entries.size()].duplicate(true);
+      }
+      return result;
+    }
+  private:
+    std::vector<Dictionary> entries;
+    size_t oldest = 0;
+  };
+  CommercialDiagnosticRing commercial_script_diagnostics;
+#else
   Array recent_console_entries;
   Array commercial_script_diagnostics;
+#endif
   Dictionary runtime_selection_options;
   Dictionary last_backend_session_teardown;
   Dictionary loaded_bundle_manifest;
+  String loaded_bundle_manifest_path;
   Dictionary committed_bundle_source_image;
-  Dictionary script_records;
+  mutable Dictionary script_records;
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  HashMap<String, FastRecordRef> fast_script_records;
+  String ev_start = "godot.behaviour.start";
+  String ev_update = "godot.behaviour.update";
+  String ev_physics_update = "godot.behaviour.physics_update";
+  String ev_input = "godot.behaviour.input";
+  String ev_dispose = "godot.behaviour.dispose";
+  String ev_enter_tree = "godot.behaviour.enter_tree";
+  String ev_unknown = "godot.behaviour.unknown";
+  const String &lifecycle_event_type_ref(uint32_t method_id) const;
+  void materialize_fast_script_records() const;
+  void flush_buffered_v8_console_entries() const;
+  void sync_fast_script_records_from_dictionary();
+  void append_drained_console_entries(const Variant &drained);
+  void append_fast_console_entries(std::vector<V8Runtime::FastConsoleEntry> &entries);
+#endif
   Dictionary last_reload_result;
   Dictionary debug_breakpoints;
   Array recent_debug_hits;
@@ -152,7 +609,7 @@ private:
   String native_runtime_platform =
       JSBRADGE_RUNTIME_VARIANT_V8 ? String("windows") : String("editor");
   String dispatcher_backend = "native-cpp";
-  String engine_typed_host_mode = "engine-typed-host-required";
+  String engine_typed_host_mode = JSBRADGE_TYPED_HOST_MODE_NAME;
   String backend_selection_error;
   JsBradgeRuntimePayloadStore payload_store;
   JsBradgeTypedBindingRegistry typed_binding_registry;
@@ -171,13 +628,7 @@ private:
   Dictionary input_touches;
   int64_t input_touch_start_edges = 0;
   uint32_t web_typed_abi_runtime_id = 0;
-  bool active_backend_session_is_host = false;
   NativeJsRuntimeBackend *typed_bindings_backend = nullptr;
-  bool typed_bindings_installed = false;
-  bool debugger_paused = false;
-  bool debug_step_mode = false;
-  uint64_t dispatch_count = 0;
-  uint64_t failed_dispatch_count = 0;
   uint64_t last_reload_unix_ms = 0;
   uint64_t reload_count = 0;
   uint64_t reload_failure_count = 0;
@@ -186,10 +637,11 @@ private:
   String reload_transaction_state = "idle";
   uint64_t gc_run_count = 0;
   uint64_t last_gc_unix_ms = 0;
-  uint64_t memory_sample_count = 0;
-  uint64_t peak_memory_used_size = 0;
-  uint64_t peak_malloc_size = 0;
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  V8Runtime::MemorySample last_memory_sample;
+#else
   Dictionary last_memory_sample;
+#endif
 
   static ScriptLanguageDebugSnapshotProvider script_language_debug_snapshot_provider;
   static ScriptLanguageDebugSnapshotUpdater script_language_debug_snapshot_updater;
@@ -218,7 +670,8 @@ private:
       Dictionary &out_staged_records);
   Dictionary register_ts_instance_internal(
       const Dictionary &payload,
-      bool publish_record);
+      bool publish_record, bool *success_without_receipt = nullptr);
+  Dictionary unregister_ts_instance_internal(const String &handle, bool require_receipt);
   Dictionary teardown_reload_session();
   Dictionary finish_reload_transaction(
       const Dictionary &result,
@@ -240,9 +693,15 @@ private:
   void register_builtin_typed_objects();
   NativeJsRuntimeBackend &runtime_backend();
   const NativeJsRuntimeBackend &runtime_backend() const;
-  Dictionary call_runtime_function_at_safepoint(const String &function_name, const Dictionary &payload);
+  void call_typed_lifecycle_internal(const String &instance_handle, int64_t method_id,
+      const Array &args, Dictionary *receipt);
+  Dictionary call_runtime_function_at_safepoint(const String &function_name,
+      const Dictionary &payload, bool script_instance_data = false, bool native_lifecycle = false,
+      bool *success_without_receipt = nullptr);
   Dictionary evaluate_runtime_source_at_safepoint(const String &source, const String &filename);
-  Dictionary set_runtime_global_json_at_safepoint(const String &name, const Variant &value);
+  Dictionary set_runtime_global_json_at_safepoint(const String &name, const Variant &value,
+      bool script_instance_data = false);
+  Dictionary set_runtime_module_sources_at_safepoint(const String &name, const Dictionary &value);
   JsBradgeVariantCellError flush_variant_cell_releases_at_safepoint();
   String normalize_requested_runtime_engine(const Dictionary &options) const;
   String normalize_native_runtime_platform(const Dictionary &options) const;
@@ -288,7 +747,8 @@ private:
   bool reload_probe_fail_rollback = false;
 #endif
   String default_dispatcher_backend() const;
-  bool is_host_js_dispatcher() const;
+  void set_dispatcher_backend(const String &backend);
+  bool is_host_js_dispatcher() const noexcept { return cached_is_host_js_dispatcher; }
 #if JSBRADGE_ENABLE_TEST_PROBES
 #endif
 };

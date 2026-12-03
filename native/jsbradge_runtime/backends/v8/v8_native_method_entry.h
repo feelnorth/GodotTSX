@@ -15,7 +15,12 @@ template <typename T> class V8NativeActualStorage {
 public:
   V8NativeActualStorage() = default;
   V8NativeActualStorage(const V8NativeActualStorage &) = delete;
-  ~V8NativeActualStorage() { if (constructed) get()->~T(); }
+  ~V8NativeActualStorage() { reset(); }
+  void reset() {
+    if (!constructed) return;
+    constructed = false;
+    get()->~T();
+  }
   T *get() { return std::launder(reinterpret_cast<T *>(storage)); }
   template <typename... Args> void emplace(Args &&...args) {
     ::new (static_cast<void *>(storage)) T(std::forward<Args>(args)...);

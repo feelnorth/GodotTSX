@@ -5,7 +5,6 @@
 #include "jsbradge_script_language.h"
 #include "jsbradge_script_resource_loader.h"
 #include "jsbradge_script_resource_saver.h"
-#include "../backends/v8/v8_runtime.h"
 
 #include <gdextension_interface.h>
 #include <godot_cpp/classes/resource_loader.hpp>
@@ -14,6 +13,7 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/core/defs.hpp>
 #include <godot_cpp/godot.hpp>
+#include "jsbradge_public_gdextension.h"
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/typed_array.hpp>
@@ -28,6 +28,19 @@ static Ref<JsBradgeScriptResourceLoader> jsbradge_script_resource_loader;
 static Ref<JsBradgeScriptResourceSaver> jsbradge_script_resource_saver;
 
 namespace {
+#if JSBRADGE_PUBLIC_GDEXTENSION
+void (*sdk_deinitialize)(void *, GDExtensionInitializationLevel) = nullptr;
+void public_deinitialize(void *userdata, GDExtensionInitializationLevel level) {
+  sdk_deinitialize(userdata, level);
+  if (level == GDEXTENSION_INITIALIZATION_SCENE) {
+    if (!jsbradge_public_shutdown_bindings()) {
+      ERR_PRINT("JSB_PUBLIC_BINDINGS_NOT_CLOSED: active Runtime at extension shutdown");
+      return;
+    }
+    jsbradge_public_shutdown_methods();
+  }
+}
+#endif
 void jsbradge_register_trace(const char *message) {
   const char *enabled = std::getenv("JSBRADGE_NATIVE_TRACE");
   if (enabled == nullptr || enabled[0] == '\0') {
@@ -91,6 +104,9 @@ void initialize_jsbradge_runtime_module(ModuleInitializationLevel level) {
     jsbradge_register_trace_level("initialize_module:skip-level", level);
     return;
   }
+#if JSBRADGE_PUBLIC_GDEXTENSION
+  jsbradge_public_bind_scene_main_thread();
+#endif
 
   jsbradge_register_trace("initialize_module:register-classes-before");
   ClassDB::register_class<JsBradgeRuntime>();
@@ -146,11 +162,21 @@ GDExtensionBool GDE_EXPORT jsbradge_runtime_library_init(
     const GDExtensionClassLibraryPtr library,
     GDExtensionInitialization *initialization) {
   jsbradge_register_trace("library_init:begin");
+#if JSBRADGE_PUBLIC_GDEXTENSION
+  get_proc_address = jsbradge_public_initialize_binding_api(get_proc_address, library);
+  if (get_proc_address == nullptr) return false;
+#endif
   GDExtensionBinding::InitObject init_obj(get_proc_address, library, initialization);
   init_obj.register_initializer(initialize_jsbradge_runtime_module);
   init_obj.register_terminator(uninitialize_jsbradge_runtime_module);
   init_obj.set_minimum_library_initialization_level(MODULE_INITIALIZATION_LEVEL_SCENE);
   const GDExtensionBool result = init_obj.init();
+#if JSBRADGE_PUBLIC_GDEXTENSION
+  if (result) {
+    sdk_deinitialize = initialization->deinitialize;
+    initialization->deinitialize = public_deinitialize;
+  }
+#endif
   jsbradge_register_trace("library_init:end");
   return result;
 }

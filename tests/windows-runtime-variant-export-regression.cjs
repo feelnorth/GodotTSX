@@ -111,7 +111,7 @@ fs.writeFileSync(manifestPath, `${JSON.stringify({
       platform: "windows",
       target: "template_release",
       runtimeVariant: "v8",
-      lifetimeBackend: "engine-object-host-v1",
+      lifetimeBackend: "public-gdextension-v1",
       testProbes: false,
     },
   },

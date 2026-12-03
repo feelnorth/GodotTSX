@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const root = path.resolve(__dirname, "..");
-const read = name => fs.readFileSync(path.join(root, name), "utf8").replace(/^\uFEFF/, "");
+const read = name => require("./helpers/v8-native-call-transport-source.cjs").restore(fs.readFileSync(path.join(root, name), "utf8"),path.basename(name)).replace(/^\uFEFF/, "");
 const kernel = read("native/jsbradge_runtime/core/jsbradge_native_method_kernel.cpp");
 const kernelHeader = read("native/jsbradge_runtime/core/jsbradge_native_method_kernel.h");
 const codec = read("native/jsbradge_runtime/core/jsbradge_native_method_codec.h");
@@ -46,13 +46,13 @@ function inOrder(source, fragments) {
 
 const registration = body(registry, "void JsBradgeTypedBindingRegistry::register_native_method(");
 const resolve = body(registry, "const JsBradgeBoundNativeMethodPlan *JsBradgeTypedBindingRegistry::resolve_native_method_plan(");
-const ordinary = body(bindings, "void v8_direct_typed_method_call(");
+const ordinary = body(bindings, "_NO_INLINE_ void dispatch_v8_direct_typed_method_entry(");
 const nativeCall = body(bindings, "void dispatch_v8_native_method_plan(");
 const nativeReturn = body(bindings, "v8::Local<v8::Value> native_slot_return_to_v8(");
 const invoke = body(kernel, "bool jsbradge_invoke_native_method_plan(");
 const validateCall = body(kernel, "bool jsbradge_validate_native_method_call(");
 const hostCall = body(kernel, "bool jsbradge_invoke_prepared_native_method(");
-const fullCallback = body(bindings, "void v8_signature_native_method_call(");
+const fullCallback = body(bindings, "void v8_signature_native_method_call_impl(");
 const prepare = body(kernel, "bool prepare_argument(");
 const numeric = body(kernel, "JsBradgeTypedCallResult jsbradge_invoke_native_method_frame(");
 const registryCall = body(registry, "JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_method_v2_validated_internal(");
@@ -64,7 +64,7 @@ assert.match(registryHeader, /union\s*\{\s*JsBradgeTypedMethodThunk thunk = null
 assert.match(resolve, /!entry->native_slot/);
 inOrder(resolve, ["!plan->resolution_attempted", "jsbradge_engine_typed_host() == nullptr", "plan->resolution_attempted = true", "jsbradge_resolve_engine_typed_method_descriptor"]);
 assert.match(body(arena, "V8DirectTypedMethodData *V8TypedObjectArena::get_direct_method_data("), /resolve_native_method_plan\([\s\S]*?data->native_plan->spec != native_spec/);
-inOrder(ordinary, ["method_data.native_plan != nullptr", "dispatch_v8_native_method_plan(", "return;", "dispatch_v8_legacy_method_plan("]);
+inOrder(ordinary, ["method_data.native_plan != nullptr", "try_v8_direct_required_object_method<true>(", "try_v8_direct_required_object_method<false>(", "dispatch_v8_native_method_plan(", "return;", "dispatch_v8_legacy_method_plan("]);
 assert.match(body(bindings, "void dispatch_v8_legacy_method_plan("), /V8TypedCallArgumentSnapshotBuffer argument_snapshots/);
 assert.doesNotMatch(nativeCall, /JsBradgeTypedValue\b|JsBradgeTypedCallFrame\b|JsBradgeTypedCallResult\b|call_cached_typed_method|direct_required_object_thunk\(/);
 assert.doesNotMatch(nativeReturn, /JsBradgeTypedValue\s+|JsBradgeTypedCallResult\s+|JsBradgeTypedReturnValue\s+|JsBradgeTypedValueCodec::/);

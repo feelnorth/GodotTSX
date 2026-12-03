@@ -134,16 +134,23 @@ assert.equal(executed.status, 0, executed.stdout + executed.stderr);
 // native-slot generation regression independently derives routes from raw API.
 const fullManifest = JSON.parse(fs.readFileSync(path.join(root, "native/jsbradge_runtime/generated/godot-native-method-routes.manifest.json"), "utf8"));
 const fullSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/generated/godot_v8_native_method_entries.inc"), "utf8");
-const fullRows = new Map([...fullSource.matchAll(/\{\(uint64_t\((\d+)u\) << 32\) \| (\d+)u, &v8_signature_native_method_call<([^>]+)>/g)]
-  .map(m => [`${m[1]}:${m[2]}`, m[3]]));
+const fullRows = new Map([...fullSource.matchAll(/\{\(uint64_t\((\d+)u\) << 32\) \| (\d+)u, &(v8_signature_native_method_call|v8_required_object_native_method_call)<([^>]+)>/g)]
+  .map(m => [`${m[1]}:${m[2]}`, { callback: m[3], tuple: m[4] }]));
 assert.equal(fullRows.size, fullManifest.nativeMethodCount);
 const signatures = new Map(fullManifest.signatures.map(s => [s.signatureId, s]));
 for (const method of fullManifest.routes) {
   const key = `${method.classId}:${method.methodId}`;
   if (method.route !== "native-slots") { assert.ok(!fullRows.has(key)); continue; }
   const s = signatures.get(method.signatureId);
-  assert.equal(fullRows.get(key), [`JSBRADGE_ENGINE_TYPED_VALUE_${s.returnType.kind.toUpperCase()}`,
+  assert.equal(fullRows.get(key).tuple, [`JSBRADGE_ENGINE_TYPED_VALUE_${s.returnType.kind.toUpperCase()}`,
     `JsBradgeNativeReturnOwnership::${s.returnOwnership}`, ...s.arguments.map(a => `JSBRADGE_ENGINE_TYPED_VALUE_${a.kind.toUpperCase()}`)].join(", "));
+  if (fullRows.get(key).callback === "v8_required_object_native_method_call") {
+    assert.equal(method.requiredArgumentCount, 1);
+    assert.equal(s.returnType.kind, "void");
+    assert.equal(s.returnOwnership, "VALUE");
+    assert.equal(s.arguments[0].kind, "object");
+    assert.ok(s.arguments.slice(1).every(a => ["bool", "int", "float", "vector2i", "rect2i"].includes(a.kind)));
+  }
 }
-assert.equal(new Set(fullRows.values()).size, fullManifest.v8Callbacks.codeShapeCount);
+assert.equal(new Set([...fullRows.values()].map(r => `${r.callback}<${r.tuple}>`)).size, fullManifest.v8Callbacks.codeShapeCount);
 console.log("V8 native callback fixture: 6 compiled lookups, shape/ownership mutation rejection; " + fullRows.size + " full mappings passed.");

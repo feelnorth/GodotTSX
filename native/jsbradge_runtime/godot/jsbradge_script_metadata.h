@@ -22,6 +22,10 @@ struct JsBradgeScriptMetadata {
   String bundle_manifest_path;
   String runtime_path;
   bool auto_process = true;
+  bool has_process_hook = true;
+  bool has_physics_process_hook = true;
+  bool has_input_hook = false;
+  bool is_commercial = false;
   PackedStringArray lifecycle;
   String owner;
   Vector<JsBradgeScriptExportMetadata> exports;

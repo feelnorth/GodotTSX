@@ -8,7 +8,13 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const runtimeDir = path.join(root, "native", "jsbradge_runtime");
 const header = read("backends/v8/v8_runtime.h");
-const source = read("backends/v8/v8_runtime.cpp");
+const source = [
+  read("backends/v8/v8_runtime_internal.h"),
+  read("backends/v8/v8_runtime.cpp"),
+  read("backends/v8/v8_lifecycle_dispatch.cpp"),
+  read("backends/v8/v8_fast_console.cpp"),
+  read("backends/v8/v8_inspector_debug.cpp"),
+].join("\n");
 const typedBindingsSource = read("backends/v8/v8_typed_bindings.cpp");
 const typedObjectArenaSource = read("backends/v8/v8_typed_object_arena.cpp");
 const runtimeHeader = read("core/jsbradge_runtime.h");

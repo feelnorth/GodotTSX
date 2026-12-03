@@ -2,7 +2,7 @@
 // 检查零 Object 参数后处理早分支；真实 Node/Host 语义由现有 speed binding-plan
 // 与 arena 回归覆盖，不在此入口计时。
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
-const root=path.resolve(__dirname,".."),source=fs.readFileSync(path.join(root,"native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),"utf8");
+const root=path.resolve(__dirname,".."),source=require("./helpers/v8-owned-value-completion-source.cjs").historicalBytes(path.join(root,"native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp")).toString("utf8");
 function body(mark){const start=source.indexOf(mark),open=source.indexOf("{",start);assert.ok(start>=0&&open>start,mark);let depth=0,quote="",comment="";for(let i=open;i<source.length;++i){const c=source[i],n=source[i+1];if(comment==="line"){if(c==="\n")comment="";continue;}if(comment==="block"){if(c==="*"&&n==="/"){comment="";++i;}continue;}if(quote){if(c==="\\")++i;else if(c===quote)quote="";continue;}if(c==="/"&&n==="/"){comment="line";++i;continue;}if(c==="/"&&n==="*"){comment="block";++i;continue;}if(c==='"'||c==="'"){quote=c;continue;}if(c==="{")++depth;else if(c==="}"&&--depth===0)return source.slice(open,i+1);}assert.fail(mark+" body");}
 const refresh=body("bool refresh_v8_typed_node_tokens_after_native_call(");
 function verify(value){

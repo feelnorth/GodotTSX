@@ -4,6 +4,8 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { scanRejectedTextFiles } = require("./helpers/repository-text-scan.cjs");
 
 const root = path.resolve(__dirname, "..");
 const packageJson = readJson("package.json");
@@ -13,10 +15,15 @@ const expectedScriptNames = [
   "benchmark:windows-v8-canonical-mechanisms",
   "bootstrap:v8-backend",
   "build",
+  "build:cross-platform-kit",
   "build:engine-typed-host-windows-editor",
   "build:engine-typed-host-windows-template-release",
+  "build:native-runtime-android-release-v8",
+  "build:native-runtime-android-release-v8-speed",
+  "build:native-runtime-web-release",
   "build:native-runtime-windows-release-v8",
   "build:native-runtime-windows-release-v8-test-probes",
+  "build:web-minigame-static-template",
   "build:windows-benchmark-evidence-extension",
   "build:windows-v8-canonical-common-host",
   "check",
@@ -28,17 +35,27 @@ const expectedScriptNames = [
   "generate:godot-typed-bindings",
   "generate:godot-typed-bindings:windows",
   "generate:godot-typed-fast-path",
+  "package:douyin-minigame",
+  "package:sample-douyin-minigame",
+  "package:sample-wechat-minigame",
+  "package:wechat-minigame",
   "test",
+  "test:android-v8-emulator",
+  "test:android-v8-gdextension",
+  "test:cross-platform-stage",
+  "test:douyin-devtools-runtime",
   "test:engine-object-host",
   "test:engine-object-host-arena",
   "test:engine-object-host-runtime",
   "test:engine-typed-host-full-property",
   "test:engine-typed-host-runtime",
   "test:engine-typed-host-windows-stage",
+  "test:godot-js-binding-profile",
   "test:godot-methodbind-ptrcall-binding-generation",
   "test:godot-methodbind-ptrcall-binding-metadata",
   "test:godot-methodbind-ptrcall-resolver",
   "test:godot-ptrcall-bindings",
+  "test:godot-web-export",
   "test:high-performance-path-gates",
   "test:native-runtime-build-output-isolation",
   "test:project-doc-status",
@@ -50,11 +67,16 @@ const expectedScriptNames = [
   "test:v8-container-receiver",
   "test:v8-container-receiver-speed",
   "test:v8-invocation-lease",
+  "test:v8-kernel-bootstrap",
+  "test:v8-method-route-reachability",
+  "test:v8-multiclass-dynamic-slots",
   "test:v8-native-call-profile",
   "test:v8-single-validated-receiver",
   "test:v8-speed-correctness",
   "test:v8-string-name-cache",
   "test:v8-wrapper-brand-separation",
+  "test:web-minigame-stage",
+  "test:wechat-devtools-runtime",
   "test:windows-v8-active-route",
   "test:windows-v8-commonjs-script-instance-lifecycle",
   "test:windows-v8-development-stage",
@@ -81,11 +103,60 @@ assert.deepEqual(
 
 const expectedDocs = [
   "docs/SKILL.md",
+  "docs/project/jsbradge-all25-surpass-godotjs-architecture-2026-11-23.md",
+  "docs/project/jsbradge-bounded-drain-formal-result-2026-11-12.md",
+  "docs/project/jsbradge-closed-native-call-record-retention-2026-11-19.md",
+  "docs/project/jsbradge-constructor-publication-address-proof-2026-11-19.md",
+  "docs/project/jsbradge-cross-platform-sync-architecture-2026-11-30.md",
   "docs/project/jsbradge-final-architecture-and-handoff-2026-09-04.md",
+  "docs/project/jsbradge-godotjs-route-audit-2026-09-21.md",
+  "docs/project/jsbradge-handoff-scene-churn-2026-11-23.md",
+  "docs/project/jsbradge-host-call-telemetry-cost-model-2026-09-15.md",
+  "docs/project/jsbradge-hybrid-lifecycle-architecture-cost-model-2026-11-12.md",
   "docs/project/jsbradge-layer1-layer3-design-cost-model-2026-09-04.md",
+  "docs/project/jsbradge-lifecycle-source-audit-2026-09-17.md",
+  "docs/project/jsbradge-method-call-boundary-cost-model-2026-09-15.md",
+  "docs/project/jsbradge-native-free-node-journal-2026-11-17.md",
+  "docs/project/jsbradge-native-object-sidecar-stack-2026-11-19.md",
+  "docs/project/jsbradge-native-variant-view-signal-design-2026-11-16.md",
+  "docs/project/jsbradge-node-journal-admission-2026-11-17.md",
+  "docs/project/jsbradge-node-safepoint-registration-2026-11-17.md",
+  "docs/project/jsbradge-persistent-scene-lifecycle-design-2026-11-18.md",
   "docs/project/jsbradge-platform-assumption-verification-2026-09-04.md",
   "docs/project/jsbradge-product-route-go-no-go-2026-09-03.md",
+  "docs/project/jsbradge-public-binding-association-cost-model-2026-10-31.md",
+  "docs/project/jsbradge-public-binding-ownership-cost-model-2026-10-31.md",
+  "docs/project/jsbradge-public-bound-constructor-cost-model-2026-11-10.md",
+  "docs/project/jsbradge-public-fresh-node-attach-cost-model-2026-11-11.md",
+  "docs/project/jsbradge-public-gdextension-direct-construct-cost-model-2026-11-01.md",
+  "docs/project/jsbradge-public-gdextension-formal-speed-result-2026-11-13.md",
+  "docs/project/jsbradge-public-gdextension-implementation-2026-10-30.md",
+  "docs/project/jsbradge-public-newborn-node-ancestry-cost-model-2026-11-10.md",
+  "docs/project/jsbradge-public-node-destroy-admission-2026-11-10.md",
+  "docs/project/jsbradge-public-raw-ptrcall-transport-cost-model-2026-11-10.md",
+  "docs/project/jsbradge-public-turn-pin-churn-cost-model-2026-11-11.md",
+  "docs/project/jsbradge-release-probe-erasure-cost-model-2026-09-17.md",
   "docs/project/jsbradge-runtime-final-handoff-2026-09-03.md",
+  "docs/project/jsbradge-scene-churn-controlled-ab-2026-11-12.md",
+  "docs/project/jsbradge-scene-churn-node-argument-projection-design-2026-11-13.md",
+  "docs/project/jsbradge-scene-churn-sub1-whole-layer-design-2026-11-23.md",
+  "docs/project/jsbradge-scene-churn-whole-layer-removal-2026-11-23.md",
+  "docs/project/jsbradge-scene-owner-boundary-review-2026-11-19.md",
+  "docs/project/jsbradge-scene-phases-call-chain-analysis-2026-11-12.md",
+  "docs/project/jsbradge-stock-gdextension-feasibility-audit-2026-10-30.md",
+  "docs/project/jsbradge-strong-nonref-wrapper-policy-design-2026-11-14.md",
+  "docs/project/jsbradge-typed-signal-api-cost-model-2026-11-12.md",
+  "docs/project/jsbradge-v8-callable-input-slot-2026-11-17.md",
+  "docs/project/jsbradge-v8-native-variant-marker-cost-model-2026-10-02.md",
+  "docs/project/jsbradge-v8-turn-admission-cost-model-2026-10-02.md",
+  "docs/project/jsbradge-weak-node-construction-classification-2026-11-19.md",
+  "docs/project/jsbradge-windows-v8-handoff-2026-09-22.md",
+  "docs/project/jsbradge-windows-v8-script-instance-transport-2026-11-20.md",
+  "docs/project/jsbradge-windows-v8-value-fast-profile-design-2026-10-02.md",
+  "docs/project/jsbradge-zero-arg-borrowed-object-route-design-2026-11-23.md",
+  "docs/project/jsbradge-zero-arg-scalar-callback-route-2026-09-15.md",
+  "docs/project/jsbradge-zero-arg-scalar-carrier-cost-model-2026-09-16.md",
+  "docs/project/jsbradge-zero-arg-trusted-callback-cost-model-2026-09-16.md",
   "docs/project/windows-v8-object-lifecycle-architecture.md",
   "docs/project/windows-v8-performance-acceptance.md",
   "docs/project/windows-v8-runtime-status.md",
@@ -116,9 +187,10 @@ validateDefaultTestScope();
 validateCurrentObjectHostSourceClosure();
 validateFormalBenchmarkRouteClosure();
 validateRejectedRouteResidue();
-validateRepositoryRejectedRouteResidue();
-
-console.log("Windows V8 唯一活动主线门禁通过。");
+validateRepositoryRejectedRouteResidue().then(
+  () => console.log("Windows V8 唯一活动主线门禁通过。"),
+  error => { console.error(error); process.exitCode = 1; },
+);
 
 function validatePackageScriptClosure() {
   const scriptNames = new Set(Object.keys(packageJson.scripts));
@@ -167,7 +239,7 @@ function validateCurrentObjectHostSourceClosure() {
     assert.match(runtimeSources, new RegExp(escapeRegExp(source)));
   }
   assert.match(engineModule, /engine_object_host\.cpp/u);
-  assert.match(buildDescriptor, /lifetimeBackend: "engine-object-host-v1"/u);
+  assert.match(buildDescriptor, /lifetimeBackend: "public-gdextension-v1"/u);
   assert.equal(workload.runtime.lifetimeBackend, "engine-object-host-v1");
   assert.equal(workload.sampling.singleFormalProcessPerEngine, true);
   assert.equal(workload.sampling.rawTimingRequired, true);
@@ -270,7 +342,6 @@ function validateFormalBenchmarkRouteClosure() {
 
 function validateRejectedRouteResidue() {
   const rejectedPaths = [
-    "artifacts",
     "docs/superpowers",
     "for-ai/superpowers-workflow.md",
     "tools/godotjs-direct-benchmark",
@@ -335,6 +406,7 @@ function validateRejectedRouteResidue() {
     .flatMap(relativePath => walkTextFiles(relativePath))
     .map(relativePath => read(relativePath))
     .join("\n");
+  validateIgnoredEvidenceRetention(activeImplementation);
   assert.doesNotMatch(
     activeImplementation,
     /InstanceBindingLifetimeInterest|instance[_-]?binding[_-]?lifetime[_-]?interest|(?:lifetime|binding)[_-]?(?:listener|observer|pin)|direct[_-]?link|object[_-]?db[_-]?sidecar|native_godot_object_store|papi[_-]?dispatch|web_papi_dispatcher|json[_-]?dispatch|gdscript[_-]?(?:fallback|dispatch)|runJsBradgeRegistrationPreflight|JSBRADGE_WINDOWS_V8_PREFLIGHT_ONLY|--(?:preflight-only|skip-import|import-godot-bin)|JSBRADGE_(?:WINDOWS_V8|GODOTJS)_BENCHMARK_SCENARIOS|selectedScenarioNames|scenarioFilter|stock-gdextension|GodotJsDirectComparison|finalGodotJs/iu,
@@ -342,14 +414,55 @@ function validateRejectedRouteResidue() {
   );
 }
 
-function validateRepositoryRejectedRouteResidue() {
+function validateIgnoredEvidenceRetention(activeImplementation) {
+  // artifacts/ 仅是忽略的本地证据，不得成为被跟踪的产物或第二活动入口。
+  const pathReference = /(?:^|[\s\\/"'`])artifacts(?:[\\/]|["'`]\s*[,\)\]])/u;
+  function assertEvidenceBoundary(state) {
+    assert.equal(state.ignored, true, "本地证据根必须由 Git 忽略。");
+    assert.deepEqual(state.trackedPaths, [], "本地证据不得进入受跟踪产品树。");
+    assert.deepEqual(state.unignoredPaths, [], "本地证据不得有取消忽略的活动文件。");
+    assert.doesNotMatch(state.productEntries, pathReference, "产品或包脚本不得引用本地证据路径。");
+  }
+  const valid = { ignored: true, trackedPaths: [], unignoredPaths: [], productEntries: "" };
+  assertEvidenceBoundary(valid);
+  for (const patch of [
+    { ignored: false }, { trackedPaths: ["artifacts/runtime.cpp"] },
+    { unignoredPaths: ["artifacts/entry.cjs"] },
+    { productEntries: 'require("../artifacts/runtime.cjs")' },
+    { productEntries: 'path.join(root, "artifacts", "runtime")' },
+    { productEntries: "node artifacts/another-benchmark.cjs" },
+  ]) assert.throws(() => assertEvidenceBoundary({ ...valid, ...patch }));
+  assertEvidenceBoundary({ ...valid, productEntries: 'assertPlainObject(input.artifacts, "input.artifacts")' });
+
+  if (!fs.existsSync(path.join(root, "artifacts"))) return;
+  assert.equal(fs.lstatSync(path.join(root, "artifacts")).isDirectory(), true,
+    "本地证据根不得是文件或指向产品树的链接。");
+  const git = args => {
+    const result = spawnSync("git", args, { cwd: root, encoding: "utf8", windowsHide: true });
+    assert.equal(result.status, 0, result.stderr || `Git 证据边界检查失败：${args.join(" ")}`);
+    return result.stdout;
+  };
+  git(["check-ignore", "--quiet", "--no-index", "--", "artifacts/.jsbradge-evidence-boundary-probe"]);
+  const paths = text => text.split("\0").filter(Boolean);
+  assertEvidenceBoundary({ ignored: true,
+    trackedPaths: paths(git(["ls-files", "-z", "--", "artifacts/"])),
+    unignoredPaths: paths(git(["ls-files", "--others", "--exclude-standard", "-z", "--", "artifacts/"])),
+    productEntries: Object.values(packageJson.scripts).join("\n") + "\n" + activeImplementation });
+}
+
+async function validateRepositoryRejectedRouteResidue() {
   const allowedDecisionRecords = new Set([
     "SKILL.md",
+    "docs/project/jsbradge-cross-platform-sync-architecture-2026-11-30.md",
     "docs/project/jsbradge-final-architecture-and-handoff-2026-09-04.md",
     "docs/project/jsbradge-layer1-layer3-design-cost-model-2026-09-04.md",
     "docs/project/jsbradge-platform-assumption-verification-2026-09-04.md",
     "docs/project/jsbradge-product-route-go-no-go-2026-09-03.md",
     "docs/project/jsbradge-runtime-final-handoff-2026-09-03.md",
+    "docs/project/jsbradge-windows-v8-handoff-2026-09-22.md",
+    "docs/project/jsbradge-godotjs-route-audit-2026-09-21.md",
+    "docs/project/jsbradge-handoff-scene-churn-2026-11-23.md",
+    "docs/project/jsbradge-stock-gdextension-feasibility-audit-2026-10-30.md",
     "docs/project/windows-v8-object-lifecycle-architecture.md",
     "docs/project/windows-v8-performance-acceptance.md",
     "docs/project/windows-v8-runtime-status.md",
@@ -386,11 +499,9 @@ function validateRepositoryRejectedRouteResidue() {
     `已否决路线不得继续出现在活动文件名中：${rejectedPathResidues.join(", ")}`,
   );
 
-  const residues = repositoryFiles
-    .filter(isAuditableTextFile)
-    .filter(hasTextContent)
-    .filter(relativePath => !allowedDecisionRecords.has(relativePath))
-    .filter(relativePath => rejectedPattern.test(read(relativePath)));
+  const residues = await scanRejectedTextFiles({
+    root, files: repositoryFiles, isAuditableTextFile, allowedDecisionRecords, rejectedPattern,
+  });
   assert.deepEqual(
     residues,
     [],

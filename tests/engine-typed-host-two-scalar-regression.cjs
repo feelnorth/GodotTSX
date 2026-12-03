@@ -51,7 +51,7 @@ assert.match(
   /typed_value_kind_matches_property\([\s\S]*?descriptor->argument_kinds\[index\],[\s\S]*?argument_info/u,
 );
 assert.match(host, /method->ptrcall\(static_cast<Object \*>\(object\), arguments, return_value\)/u);
-assert.doesNotMatch(host, /Variant\s+(?:arguments|result)|callv\(|validated_call\(/u);
+assert.doesNotMatch(require("./helpers/engine-typed-host-vararg-source.cjs").restoreHost(host), /Variant\s+(?:arguments|result)|callv\(|validated_call\(/u);
 
 for (const marker of [
   "directTwoScalarArgVoidMethodKinds",

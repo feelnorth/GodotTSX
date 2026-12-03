@@ -333,6 +333,10 @@ function cppSignalConnectSymbol() {
   return "jsb_typed_signal_connect";
 }
 
+function cppSignalFrameConnectSymbol() {
+  return "jsb_typed_signal_connect_frame";
+}
+
 function cppConstructSymbol(className) {
   return `jsb_typed_construct_${className}`;
 }
@@ -1883,15 +1887,17 @@ function emitPropertyThunkSignature(cls, property, operation) {
   ].join("\n");
 }
 
-function emitSignalThunkSignature() {
+function emitSignalThunkSignature(frame = false) {
+  const symbol = frame ? cppSignalFrameConnectSymbol() : cppSignalConnectSymbol();
   return [
-    `JsBradgeTypedCallResult ${cppSignalConnectSymbol()}(`,
+    `JsBradgeTypedCallResult ${symbol}(`,
     "    JsBradgeTypedHandleStore &store,",
     "    const JsBradgeValidatedObjectCall &validated,",
     "    uint32_t signal_id,",
     "    JsBradgeTypedSignalOperation operation,",
-    "    const JsBradgeTypedValue *args,",
-    "    int arg_count)",
+    ...(frame
+      ? ["    const JsBradgeTypedCallFrame &call_frame)"]
+      : ["    const JsBradgeTypedValue *args,", "    int arg_count)"]),
   ].join("\n");
 }
 
@@ -1937,7 +1943,11 @@ function emitNativeVariantPropertyThunkSignature(cls, property, operation) {
     ? [
       `bool ${symbol}(`,
       "    JsBradgeEngineObjectV1 engine_receiver,",
-      "    Variant &out_value)",
+      "    Variant &out_value",
+      "#if JSBRADGE_NATIVE_CALL_SPEED",
+      "    , const JsBradgeNativeContainerReturnSeeds &return_seeds",
+      "#endif",
+      "    )",
     ].join("\n")
     : [
       `bool ${symbol}(`,
@@ -1973,19 +1983,19 @@ function emitDirectSingleScalarArgVoidMethodThunkSignature(cls, method, kind) {
 }
 
 function emitDirectTwoScalarArgVoidMethodThunkSignature(cls, method) {
-  return `bool ${cppDirectTwoScalarArgVoidMethodSymbol(cls.name, method.name)}(const JsBradgeValidatedObjectCall &validated, const void **arguments)`;
+  return `bool ${cppDirectTwoScalarArgVoidMethodSymbol(cls.name, method.name)}(const JsBradgeValidatedScalarCall &validated, const void **arguments)`;
 }
 
 function emitDirectTwoScalarArgScalarReturnMethodThunkSignature(cls, method) {
-  return `bool ${cppDirectTwoScalarArgScalarReturnMethodSymbol(cls.name, method.name)}(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value)`;
+  return `bool ${cppDirectTwoScalarArgScalarReturnMethodSymbol(cls.name, method.name)}(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value)`;
 }
 
 function emitDirectMultiScalarArgVoidMethodThunkSignature(cls, method) {
-  return `bool ${cppDirectMultiScalarArgVoidMethodSymbol(cls.name, method.name)}(const JsBradgeValidatedObjectCall &validated, const void **arguments)`;
+  return `bool ${cppDirectMultiScalarArgVoidMethodSymbol(cls.name, method.name)}(const JsBradgeValidatedScalarCall &validated, const void **arguments)`;
 }
 
 function emitDirectMultiScalarArgScalarReturnMethodThunkSignature(cls, method) {
-  return `bool ${cppDirectMultiScalarArgScalarReturnMethodSymbol(cls.name, method.name)}(const JsBradgeValidatedObjectCall &validated, const void **arguments, void *return_value)`;
+  return `bool ${cppDirectMultiScalarArgScalarReturnMethodSymbol(cls.name, method.name)}(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value)`;
 }
 
 function emitDirectFixedVarargStringNameMethodThunkSignature(cls, method, returnKind) {
@@ -1993,7 +2003,7 @@ function emitDirectFixedVarargStringNameMethodThunkSignature(cls, method, return
     ? cppDirectFixedVarargStringNameVoidMethodSymbol(cls.name, method.name)
     : cppDirectFixedVarargStringNameIntMethodSymbol(cls.name, method.name);
   const suffix = returnKind === "void" ? "" : ", void *return_value";
-  return `bool ${symbol}(const JsBradgeValidatedObjectCall &validated, const void **arguments${suffix})`;
+  return `bool ${symbol}(const JsBradgeValidatedScalarCall &validated, const void **arguments${suffix})`;
 }
 
 function emitCppHeader(
@@ -2220,6 +2230,8 @@ function emitCppHeader(
   }
   if (classes.some((cls) => cls.signals.length > 0)) {
     lines.push(`${emitSignalThunkSignature()};`);
+    lines.push("");
+    lines.push(`${emitSignalThunkSignature(true)};`);
     lines.push("");
   }
 
@@ -2980,7 +2992,7 @@ function emitEngineTypedHostMethodCall(
   if (ENGINE_TYPED_BASIC_VALUE_KINDS.has(metadata.returnValue.type) ||
       isEngineTypedComplexContainerType(metadata.returnValue.type)) {
     lines.push(
-      `    ${cppReturnType(returnType)} engine_return{};`,
+      `    ${engineTypedReturnCarrierCppType(metadata.returnValue, returnType)} engine_return{};`,
       "    if (!jsbradge_call_engine_typed_raw_ptrcall(",
       "            engine_host_method,",
       `            ${receiverExpression},`,
@@ -3023,6 +3035,14 @@ function emitEngineTypedHostMethodCall(
   return lines;
 }
 
+function engineTypedReturnCarrierCppType(returnValue, semanticType) {
+  // Godot PtrToArg<TypedArray/TypedDictionary>::EncodeT 规定输出使用基础容器。
+  // 仅降低 Host 输出载体，逻辑 descriptor、输入转换及 fallback 保持原样。
+  if (returnValue.kind === "typed_array") return "Array";
+  if (returnValue.kind === "typed_dictionary") return "Dictionary";
+  return cppReturnType(semanticType);
+}
+
 function engineTypedIgnoredReturnCarrier(method, metadata) {
   const kind = metadata.returnValue.kind;
   if (kind === "void") {
@@ -3041,7 +3061,7 @@ function engineTypedIgnoredReturnCarrier(method, metadata) {
     };
   }
   return {
-    lines: [`    ${cppReturnType(getReturnType(method))} engine_ignored_return{};`],
+    lines: [`    ${engineTypedReturnCarrierCppType(metadata.returnValue, getReturnType(method))} engine_ignored_return{};`],
     pointerName: "&engine_ignored_return",
   };
 }
@@ -4178,7 +4198,15 @@ function buildNativeMethodPlans(classes, singletonNames, exposedClassNames, slow
       }
       routeEntry.signatureId = signature.signatureId;
       routeEntry.defaults = methodDefaults;
-      methods.push({ cls, method, signature, defaults: methodDefaults, routeEntry });
+      // Signature-wide transport, not an API/name allowlist. Preserve the old
+      // bounded Object admission and only remove its legacy carrier/thunk hop.
+      const requiredObjectNativeTransfer = supportsGeneratedDirectRequiredObjectMethod(
+        cls, method, singletonNames, exposedClassNames,
+      ) && routeEntry.requiredArgumentCount === 1 &&
+        signature.arguments.slice(1).every(argument =>
+          ["bool", "int", "float", "vector2i", "rect2i"].includes(argument.kind));
+      methods.push({ cls, method, signature, defaults: methodDefaults, routeEntry,
+        requiredObjectNativeTransfer });
     }
   }
   methods.sort((left, right) => left.cls.classId - right.cls.classId || left.method.methodId - right.method.methodId);
@@ -4313,9 +4341,15 @@ function emitNativeMethodPlansManifest(plans) {
       ]))).size },
     v8Callbacks: { profile: "speed", selection: "registration-time", runtimeFallback: false,
       methodCount: plans.methods.length,
-      codeShapeCount: new Set(plans.signatures.map(signature => JSON.stringify([
+      codeShapeCount: new Set(plans.methods.map(({ signature, requiredObjectNativeTransfer }) => JSON.stringify([
+        requiredObjectNativeTransfer ? "required-object-native" : "signature",
         signature.returnType.kind, signature.returnOwnership, ...signature.arguments.map(argument => argument.kind),
       ]))).size,
+      sharedRequiredObjectTransfer: {
+        methodCount: plans.methods.filter(entry => entry.requiredObjectNativeTransfer).length,
+        codeShapeCount: new Set(plans.methods.filter(entry => entry.requiredObjectNativeTransfer)
+          .map(({ signature }) => JSON.stringify(signature.arguments.map(argument => argument.kind)))).size,
+      },
       coverage: "all-native-slots", excluded: "Methods on other declared routes retain those routes." },
     routes: plans.routes,
     signatures: plans.signatures.map(({ metadata, ...signature }) => signature),
@@ -4328,11 +4362,13 @@ function emitV8NativeMethodEntries(plans) {
     "struct V8GeneratedNativeMethodEntry {", "  uint64_t key;", "  v8::FunctionCallback callback;",
     "  bool (*matches)(const JsBradgeNativeSignaturePlan &);", "};",
     "const V8GeneratedNativeMethodEntry v8_generated_native_method_entries[] = {"];
-  for (const { cls, method, signature } of plans.methods) {
+  for (const { cls, method, signature, requiredObjectNativeTransfer } of plans.methods) {
     const shape = [engineTypedValueKindConstant(signature.returnType.kind),
       `JsBradgeNativeReturnOwnership::${signature.returnOwnership}`,
       ...signature.arguments.map(arg => engineTypedValueKindConstant(arg.kind))].join(", ");
-    lines.push(`  {(uint64_t(${cls.classId}u) << 32) | ${method.methodId}u, &v8_signature_native_method_call<${shape}>, &V8NativeMethodSignature<${shape}>::matches},`);
+    const callback = requiredObjectNativeTransfer
+      ? "v8_required_object_native_method_call" : "v8_signature_native_method_call";
+    lines.push(`  {(uint64_t(${cls.classId}u) << 32) | ${method.methodId}u, &${callback}<${shape}>, &V8NativeMethodSignature<${shape}>::matches},`);
   }
   if (plans.methods.length === 0) lines.push("  {},");
   lines.push("};", "v8::FunctionCallback generated_v8_native_method_callback(uint32_t declaring_class_id, uint32_t method_id) {",
@@ -4937,21 +4973,29 @@ function directPropertySetterCallExpression(cls, property, decodedValueName) {
   return `target->${propertySetterName(property)}(${arguments_})`;
 }
 
-function directNativeVariantPropertyDecodeLines(type, sourceName = "value", decodedName = "decoded_value") {
-  const cppType = cppArgType(type);
+function engineTypedPropertyInputCarrierCppType(type) {
+  if (hasTypedArrayContainerType(type)) return "Array";
+  if (typedDictionaryTypes(type) !== null) return "Dictionary";
+  return null;
+}
+
+function directNativeVariantPropertyDecodeLines(type, sourceName = "value", decodedName = "decoded_value", carrierType = null) {
+  const cppType = carrierType || cppArgType(type);
   if (type === "Variant") {
     return [`  const Variant &${decodedName} = ${sourceName};`];
   }
   if (hasTypedArrayContainerType(type)) {
     return [
       `  if (${sourceName}.get_type() != Variant::ARRAY) return false;`,
-      `  ${cppType} ${decodedName} = ${cppType}(Array(${sourceName}));`,
+      carrierType ? `  ${cppType} ${decodedName}(${sourceName});`
+        : `  ${cppType} ${decodedName} = ${cppType}(Array(${sourceName}));`,
     ];
   }
   if (typedDictionaryTypes(type) !== null) {
     return [
       `  if (${sourceName}.get_type() != Variant::DICTIONARY) return false;`,
-      `  ${cppType} ${decodedName} = ${cppType}(Dictionary(${sourceName}));`,
+      carrierType ? `  ${cppType} ${decodedName}(${sourceName});`
+        : `  ${cppType} ${decodedName} = ${cppType}(Dictionary(${sourceName}));`,
     ];
   }
   if (type === "Array" || type === "Dictionary") {
@@ -5340,7 +5384,16 @@ function emitCpp(
     "        !validated.arguments[argument_index].resolved) {",
     "      return false;",
     "    }",
+    "#if JSBRADGE_NATIVE_CALL_SPEED",
+    "    const JsBradgeValidatedObject &argument = validated.arguments[argument_index];",
+    "    Object *native_ptr = jsbradge_require_validated_native_ptr(argument);",
+    "    if (native_ptr == nullptr && jsbradge_validated_engine_object(argument) != nullptr) {",
+    "      return false;",
+    "    }",
+    "    out_value = Variant(native_ptr);",
+    "#else",
     "    out_value = Variant(validated.arguments[argument_index].native_ptr);",
+    "#endif",
     "    return true;",
     "  }",
     "  out_value = JsBradgeTypedValueCodec::to_variant(value);",
@@ -5510,6 +5563,24 @@ function emitCpp(
 
       if (fixedVarargStringNameReturnKind !== null) {
         lines.push(`${emitDirectFixedVarargStringNameMethodThunkSignature(cls, method, fixedVarargStringNameReturnKind)} {`);
+        lines.push("#if JSBRADGE_NATIVE_CALL_SPEED");
+        lines.push("  if (arguments == nullptr || arguments[0] == nullptr) return false;");
+        if (fixedVarargStringNameReturnKind === "int") {
+          lines.push("  if (return_value == nullptr) return false;");
+        }
+        lines.push("  static const JsBradgeEngineMethodHandleV1 vararg_host_method =");
+        lines.push("      jsbradge_engine_typed_host_supports_fixed_vararg_string_name()");
+        lines.push("      ? jsbradge_resolve_engine_typed_vararg_method(");
+        lines.push(`            "${cls.name}", "${method.name}", uint32_t(${method.hash}u),`);
+        lines.push(`            JSBRADGE_ENGINE_TYPED_VARARG_STRING_NAME_${fixedVarargStringNameReturnKind.toUpperCase()})`);
+        lines.push("      : nullptr;");
+        lines.push("  if (vararg_host_method != nullptr) {");
+        lines.push("    const JsBradgeEngineObjectV1 engine_receiver = jsbradge_validated_engine_object(validated.receiver);");
+        lines.push("    return engine_receiver != nullptr && jsbradge_call_engine_typed_fixed_vararg_string_name(");
+        lines.push("        vararg_host_method, engine_receiver, arguments[0],");
+        lines.push(`        ${fixedVarargStringNameReturnKind === "int" ? "static_cast<int64_t *>(return_value)" : "nullptr"});`);
+        lines.push("  }");
+        lines.push("#endif");
         lines.push("  Object *receiver_native = require_validated_receiver_native_ptr(validated);");
         lines.push("  if (receiver_native == nullptr || arguments == nullptr || arguments[0] == nullptr) return false;");
         lines.push(`  ${godotCppClassName(cls.name)} *target = static_cast<${godotCppClassName(cls.name)} *>(receiver_native);`);
@@ -6298,7 +6369,7 @@ function emitCpp(
             propertyAccessorArgumentExpressions(cls, property, "get"),
             {
               lines: [
-                `    ${cppReturnType(getReturnType(method))} engine_property_return{};`,
+                `    ${engineTypedReturnCarrierCppType(metadata.returnValue, getReturnType(method))} engine_property_return{};`,
               ],
               pointerName: "&engine_property_return",
             },
@@ -6355,6 +6426,9 @@ function emitCpp(
         lines.push("  if (engine_receiver == nullptr) return false;");
         if (ENGINE_TYPED_HOST_PROPERTY_DISPATCH && getterHostAccessor) {
           const { method, metadata } = getterHostAccessor;
+          const physicalReturnType = engineTypedReturnCarrierCppType(metadata.returnValue, getReturnType(method));
+          const fixedContainerReturn = physicalReturnType === "Array" || physicalReturnType === "Dictionary";
+          const containerVariantKind = physicalReturnType === "Array" ? "ARRAY" : "DICTIONARY";
           lines.push(...emitEngineTypedPropertyRawCall(
             cls,
             method,
@@ -6362,12 +6436,27 @@ function emitCpp(
             propertyAccessorArgumentExpressions(cls, property, "get"),
             {
               lines: [
-                `    ${cppReturnType(getReturnType(method))} engine_property_return{};`,
+                ...(fixedContainerReturn ? [
+                  "#if JSBRADGE_NATIVE_CALL_SPEED",
+                  `    JsBradgeNativeContainerReturnFrame<Variant::${containerVariantKind}> engine_property_return(return_seeds);`,
+                  "    void *engine_property_return_ptr = engine_property_return.native_ptr();",
+                  "    if (engine_property_return_ptr == nullptr) return false;",
+                  "#else",
+                  `    ${physicalReturnType} engine_property_return{};`,
+                  "    void *engine_property_return_ptr = &engine_property_return;",
+                  "#endif",
+                ] : [`    ${physicalReturnType} engine_property_return{};`]),
               ],
-              pointerName: "&engine_property_return",
+              pointerName: fixedContainerReturn ? "engine_property_return_ptr" : "&engine_property_return",
             },
             [
-              "out_value = Variant(engine_property_return);",
+              ...(fixedContainerReturn ? [
+                "#if JSBRADGE_NATIVE_CALL_SPEED",
+                "out_value = engine_property_return.take_value();",
+                "#else",
+                "out_value = Variant(engine_property_return);",
+                "#endif",
+              ] : ["out_value = Variant(engine_property_return);"]),
               "return true;",
             ],
             "return false;",
@@ -6384,7 +6473,12 @@ function emitCpp(
         if (!readonlyProperty) {
           lines.push(`${emitNativeVariantPropertyThunkSignature(cls, property, "set")} {`);
           lines.push("  if (engine_receiver == nullptr) return false;");
-          lines.push(...directNativeVariantPropertyDecodeLines(propertyType));
+          // Host PtrToArg owns element conversion. A logical TypedArray here would
+          // run the same engine conversion once before ptrcall and once inside it.
+          const hostInputCarrier = ENGINE_TYPED_HOST_PROPERTY_DISPATCH && setterHostAccessor
+            ? engineTypedPropertyInputCarrierCppType(propertyType) : null;
+          const hostInputName = hostInputCarrier ? "engine_property_argument" : "decoded_value";
+          lines.push(...directNativeVariantPropertyDecodeLines(propertyType, "value", hostInputName, hostInputCarrier));
           if (ENGINE_TYPED_HOST_PROPERTY_DISPATCH && setterHostAccessor) {
             const { method, metadata } = setterHostAccessor;
             lines.push(...emitEngineTypedPropertyRawCall(
@@ -6395,13 +6489,16 @@ function emitCpp(
                 cls,
                 property,
                 "set",
-                "decoded_value",
+                hostInputName,
               ),
               engineTypedIgnoredReturnCarrier(method, metadata),
               ["return true;"],
               "return false;",
               { receiverExpression: "engine_receiver" },
             ));
+          }
+          if (hostInputCarrier) {
+            lines.push(`  ${cppArgType(propertyType)} decoded_value(engine_property_argument);`);
           }
           lines.push("  Object *receiver = internal::get_object_instance_binding(static_cast<GodotObject *>(engine_receiver));");
           lines.push("  if (receiver == nullptr) return false;");
@@ -6577,7 +6674,8 @@ function emitCpp(
     lines.push("    default:");
     lines.push("      return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
     lines.push("  }");
-    lines.push("  if (!target->has_signal(signal_name)) {");
+    lines.push("  if (operation != JsBradgeTypedSignalOperation::CONNECT &&");
+    lines.push("      !target->has_signal(signal_name)) {");
     lines.push("    return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
     lines.push("  }");
     lines.push("  Variant callback_variant;");
@@ -6590,12 +6688,17 @@ function emitCpp(
     lines.push("      return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
     lines.push("    }");
     lines.push("    if (operation == JsBradgeTypedSignalOperation::CONNECT) {");
-    lines.push("      if (target->is_connected(signal_name, callable)) {");
+    lines.push("      const Error connect_error = target->connect(signal_name, callable);");
+    lines.push("      if (connect_error == OK) {");
     lines.push("        return JsBradgeTypedCallResult();");
     lines.push("      }");
-    lines.push("      return target->connect(signal_name, callable) == OK");
-    lines.push("          ? JsBradgeTypedCallResult()");
-    lines.push("          : make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
+    lines.push("      // Preserve the old idempotent duplicate-connect behavior without");
+    lines.push("      // paying for is_connected on the common successful path.");
+    lines.push("      if (connect_error == ERR_INVALID_PARAMETER &&");
+    lines.push("          target->is_connected(signal_name, callable)) {");
+    lines.push("        return JsBradgeTypedCallResult();");
+    lines.push("      }");
+    lines.push("      return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
     lines.push("    }");
     lines.push("    if (operation == JsBradgeTypedSignalOperation::IS_CONNECTED) {");
     lines.push("      return make_variant_slow_path_result(");
@@ -6624,6 +6727,75 @@ function emitCpp(
     lines.push("  }");
     lines.push("  if (operation == JsBradgeTypedSignalOperation::DISCONNECT) {");
     lines.push("    return store.disconnect_signal(target, signal_name, callback_id, signal_argument_count);");
+    lines.push("  }");
+    lines.push("  return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
+    lines.push("}");
+    lines.push("");
+
+    lines.push(`${emitSignalThunkSignature(true)} {`);
+    lines.push("  if (call_frame.size() != 1) {");
+    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+    lines.push("  }");
+    lines.push("  const JsBradgeNativeVariantView *native_view = call_frame.native_variant_view(0);");
+    lines.push("  if (native_view == nullptr) {");
+    lines.push(`    return ${cppSignalConnectSymbol()}(`);
+    lines.push("        store, validated, signal_id, operation, call_frame.data(), call_frame.size());");
+    lines.push("  }");
+    lines.push("  if (native_view->input == nullptr ||");
+    lines.push("      native_view->type != native_view->input->get_type()) {");
+    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+    lines.push("  }");
+    lines.push("  if (native_view->type != Variant::CALLABLE) {");
+    lines.push(`    return ${cppSignalConnectSymbol()}(`);
+    lines.push("        store, validated, signal_id, operation, call_frame.data(), call_frame.size());");
+    lines.push("  }");
+    lines.push("  Object *target = require_validated_receiver_native_ptr(validated);");
+    lines.push("  if (target == nullptr) {");
+    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);");
+    lines.push("  }");
+    lines.push("  StringName signal_name;");
+    lines.push("  switch (signal_id) {");
+    for (const cls of classes) {
+      for (const signal of cls.signals) {
+        lines.push(`    case JSB_SIGNAL_${cppSymbol(`${cls.name}.${signal.name}`)}:`);
+        lines.push(`      signal_name = StringName(${JSON.stringify(signal.name)});`);
+        lines.push("      break;");
+      }
+    }
+    lines.push("    default:");
+    lines.push("      return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
+    lines.push("  }");
+    lines.push("  if (operation != JsBradgeTypedSignalOperation::CONNECT &&");
+    lines.push("      !target->has_signal(signal_name)) {");
+    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
+    lines.push("  }");
+    lines.push("  const Callable callable = *native_view->input;");
+    lines.push("  if (!callable.is_valid()) {");
+    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+    lines.push("  }");
+    lines.push("  if (operation == JsBradgeTypedSignalOperation::CONNECT) {");
+    lines.push("    const Error connect_error = target->connect(signal_name, callable);");
+    lines.push("    if (connect_error == OK) {");
+    lines.push("      return JsBradgeTypedCallResult();");
+    lines.push("    }");
+    lines.push("    if (connect_error == ERR_INVALID_PARAMETER &&");
+    lines.push("        target->is_connected(signal_name, callable)) {");
+    lines.push("      return JsBradgeTypedCallResult();");
+    lines.push("    }");
+    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
+    lines.push("  }");
+    lines.push("  if (operation == JsBradgeTypedSignalOperation::IS_CONNECTED) {");
+    lines.push("    return make_variant_slow_path_result(");
+    lines.push("        Variant(target->is_connected(signal_name, callable)));");
+    lines.push("  }");
+    lines.push("  if (operation == JsBradgeTypedSignalOperation::DISCONNECT) {");
+    lines.push("    if (!target->is_connected(signal_name, callable)) {");
+    lines.push("      return JsBradgeTypedCallResult();");
+    lines.push("    }");
+    lines.push("    target->disconnect(signal_name, callable);");
+    lines.push("    return target->is_connected(signal_name, callable)");
+    lines.push("        ? make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND)");
+    lines.push("        : JsBradgeTypedCallResult();");
     lines.push("  }");
     lines.push("  return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
     lines.push("}");
@@ -6922,6 +7094,9 @@ function emitGeneratedCppAggregateShard({
   lines.push(...classRegistrationLines);
   lines.push("}", "");
   lines.push(`void ${memberRegistration}(JsBradgeTypedBindingRegistry &registry) {`);
+  if (shardIndex === 0) {
+    lines.push("  registry.register_typed_signal_frame_thunk(jsb_typed_signal_connect_frame);");
+  }
   lines.push(...memberRegistrationLines);
   lines.push("}", "");
   return lines;
@@ -7307,7 +7482,11 @@ function collectV8FastRequiredObjectMethods(
           )) {
         continue;
       }
-      methods.push({ cls, method });
+      methods.push({
+        cls,
+        method,
+        postCallPolicy: requiredObjectPostCallStatePolicy(cls, method),
+      });
     }
   }
   return methods;
@@ -7324,6 +7503,57 @@ function collectV8FastZeroArgScalarMethods(classes, singletonNames) {
     }
   }
   return methods;
+}
+
+function v8ZeroArgScalarCallbackSymbol(cls, method, kind) {
+  return `jsb_v8_callback_zero_arg_${kind}_${cppSymbolPart(cls.name)}_${cppSymbolPart(method.name)}`;
+}
+
+function isZeroArgScalarCallbackAncestorConflict(
+  left,
+  right,
+  inheritsByClassName,
+) {
+  if (left.cls.name === right.cls.name) return true;
+  return isClassOrDescendant(left.cls.name, right.cls.name, inheritsByClassName) ||
+    isClassOrDescendant(right.cls.name, left.cls.name, inheritsByClassName);
+}
+
+function collectV8DirectZeroArgScalarCallbacks(
+  classes,
+  singletonNames,
+  inheritsByClassName,
+  memberNamePlan,
+) {
+  const scalarMethods = collectV8FastZeroArgScalarMethods(classes, singletonNames);
+  const publicNameEntries = new Map();
+  for (const entry of scalarMethods) {
+    const memberNames = memberNamePlan.get(entry.cls.name);
+    const publicName = memberNames?.methodNames.get(entry.method);
+    if (!publicName) continue;
+    let entries = publicNameEntries.get(publicName);
+    if (!entries) {
+      entries = [];
+      publicNameEntries.set(publicName, entries);
+    }
+    entries.push(entry);
+  }
+  const callbacks = [];
+  for (const entry of scalarMethods) {
+    const memberNames = memberNamePlan.get(entry.cls.name);
+    const publicName = memberNames?.methodNames.get(entry.method);
+    if (!publicName) continue;
+    const zeroArgScalarCallbackConflict = (publicNameEntries.get(publicName) || [])
+      .some((candidate) =>
+        candidate !== entry &&
+        isZeroArgScalarCallbackAncestorConflict(candidate, entry, inheritsByClassName));
+    if (zeroArgScalarCallbackConflict) continue;
+    callbacks.push({
+      ...entry,
+      callbackSymbol: v8ZeroArgScalarCallbackSymbol(entry.cls, entry.method, entry.kind),
+    });
+  }
+  return callbacks;
 }
 
 function collectV8FastSingleScalarArgVoidMethods(classes, singletonNames) {
@@ -7671,6 +7901,17 @@ function v8FastWrapperSymbol(cls, method) {
   return `jsb_v8_fast_required_object_${cppSymbolPart(cls.name)}_${cppSymbolPart(method.name)}`;
 }
 
+function requiredObjectPostCallStatePolicy(cls, method) {
+  const args = getArguments(method);
+  const requiredArgs = requiredArgumentCount(method, `${cls.name}.${method.name}`);
+  const stableNodeParentMutation = cls.name === "Node" &&
+    (method.name === "add_child" || method.name === "remove_child");
+  return stableNodeParentMutation && requiredArgs === 1 &&
+      normalizeType(args[0]?.type) === "Node"
+    ? "V8RequiredObjectPostCallStatePolicy::NODE_NATIVE_STATE_PROJECTION"
+    : "V8RequiredObjectPostCallStatePolicy::NONE";
+}
+
 function v8FastZeroArgScalarWrapperSymbol(cls, method, kind) {
   return `jsb_v8_fast_zero_arg_${kind}_${cppSymbolPart(cls.name)}_${cppSymbolPart(method.name)}`;
 }
@@ -7730,6 +7971,13 @@ function emitV8FastBindingsHeader() {
     "    uint32_t declaring_class_id,",
     "    uint32_t method_id,",
     "    JsBradgeTypedZeroArgScalarMethod &out);",
+    "bool generated_v8_single_scalar_arg_void_method(",
+    "    uint32_t declaring_class_id,",
+    "    uint32_t method_id,",
+    "    JsBradgeTypedSingleScalarArgVoidMethod &out);",
+    "v8::FunctionCallback generated_v8_zero_arg_scalar_callback(",
+    "    uint32_t declaring_class_id,",
+    "    uint32_t method_id);",
     "#endif",
     "",
     "} // namespace godot",
@@ -7742,6 +7990,8 @@ function emitV8FastBindingsCpp(
   classes,
   singletonNames,
   exposedClassNames,
+  inheritsByClassName,
+  memberNamePlan,
 ) {
   const methods = collectV8FastRequiredObjectMethods(
     classes,
@@ -7749,6 +7999,12 @@ function emitV8FastBindingsCpp(
     exposedClassNames,
   );
   const scalarMethods = collectV8FastZeroArgScalarMethods(classes, singletonNames);
+  const directZeroArgScalarCallbacks = collectV8DirectZeroArgScalarCallbacks(
+    classes,
+    singletonNames,
+    inheritsByClassName,
+    memberNamePlan,
+  );
   const scalarArgVoidMethods = collectV8FastSingleScalarArgVoidMethods(classes, singletonNames);
   const specializedFixedVarargStringNameMethods =
     collectV8SpecializedFixedVarargStringNameMethods(classes, singletonNames);
@@ -7770,7 +8026,7 @@ function emitV8FastBindingsCpp(
     "namespace {",
     "",
   ];
-  for (const { cls, method } of methods) {
+  for (const { cls, method, postCallPolicy } of methods) {
     const symbol = v8FastWrapperSymbol(cls, method);
     lines.push(`void ${symbol}(`);
     lines.push("    v8::Local<v8::Object> receiver,");
@@ -7779,7 +8035,8 @@ function emitV8FastBindingsCpp(
     lines.push("      receiver,");
     lines.push("      object_argument,");
     lines.push(`      JSB_CLASS_${cppSymbol(cls.name)},`);
-    lines.push(`      ${cppDirectRequiredObjectMethodSymbol(cls.name, method.name)});`);
+    lines.push(`      ${cppDirectRequiredObjectMethodSymbol(cls.name, method.name)},`);
+    lines.push(`      ${postCallPolicy});`);
     lines.push("}");
     lines.push("");
     lines.push(`const v8::CFunction *${symbol}_info() {`);
@@ -7810,6 +8067,24 @@ function emitV8FastBindingsCpp(
     lines.push("}");
     lines.push("");
   }
+  lines.push("#if JSBRADGE_NATIVE_CALL_SPEED");
+  for (const { cls, method, kind, callbackSymbol } of directZeroArgScalarCallbacks) {
+    const dispatchName = kind === "bool"
+      ? "dispatch_v8_generated_zero_arg_bool_callback"
+      : kind === "int"
+        ? "dispatch_v8_generated_zero_arg_int_callback"
+        : "dispatch_v8_generated_zero_arg_float_callback";
+    lines.push(`void ${callbackSymbol}(const v8::FunctionCallbackInfo<v8::Value> &args) {`);
+    lines.push(`  ${dispatchName}(`);
+    lines.push("      args,");
+    lines.push(`      JSB_CLASS_${cppSymbol(cls.name)},`);
+    lines.push(`      ${method.methodId}u,`);
+    lines.push(`      ${cppDirectZeroArgScalarMethodSymbol(cls.name, method.name, kind)});`);
+    lines.push("}");
+    lines.push("");
+  }
+  lines.push("#endif");
+  lines.push("");
   for (const { cls, method, kind } of scalarArgVoidMethods) {
     const symbol = v8FastSingleScalarArgVoidWrapperSymbol(cls, method, kind);
     const argType = kind === "bool" ? "bool" : kind === "int" ? "int64_t" : "double";
@@ -8069,6 +8344,34 @@ function emitV8FastBindingsCpp(
     .sort((left, right) =>
       left.cls.classId - right.cls.classId || left.method.methodId - right.method.methodId
     );
+  const singleScalarArgVoidEntries = scalarArgVoidMethods
+    .map(({ cls, method, kind }) => ({
+      cls,
+      method,
+      kind,
+      kindExpression: kind === "bool"
+        ? "JsBradgeTypedSingleScalarArgVoidKind::BOOL"
+        : kind === "int"
+          ? "JsBradgeTypedSingleScalarArgVoidKind::INT"
+          : "JsBradgeTypedSingleScalarArgVoidKind::FLOAT",
+      boolThunk: kind === "bool"
+        ? cppDirectSingleScalarArgVoidMethodSymbol(cls.name, method.name, kind)
+        : "nullptr",
+      intThunk: kind === "int"
+        ? cppDirectSingleScalarArgVoidMethodSymbol(cls.name, method.name, kind)
+        : "nullptr",
+      floatThunk: kind === "float"
+        ? cppDirectSingleScalarArgVoidMethodSymbol(cls.name, method.name, kind)
+        : "nullptr",
+    }))
+    .sort((left, right) =>
+      left.cls.classId - right.cls.classId || left.method.methodId - right.method.methodId
+    );
+  const directZeroArgScalarCallbackEntries = directZeroArgScalarCallbacks
+    .slice()
+    .sort((left, right) =>
+      left.cls.classId - right.cls.classId || left.method.methodId - right.method.methodId
+    );
   lines.push("struct V8FastMethodEntry {");
   lines.push("  uint64_t key;");
   lines.push("  const v8::CFunction *(*info)();");
@@ -8105,6 +8408,31 @@ function emitV8FastBindingsCpp(
     lines.push(`  { (uint64_t(JSB_CLASS_${cppSymbol(entry.cls.name)}) << 32) | uint64_t(${entry.method.methodId}), ${entry.kindExpression}, ${entry.boolThunk}, ${entry.intThunk}, ${entry.floatThunk} },`);
   }
   lines.push("};");
+  lines.push("");
+  lines.push("struct V8GeneratedSingleScalarArgVoidMethodEntry {");
+  lines.push("  uint64_t key;");
+  lines.push("  JsBradgeTypedSingleScalarArgVoidKind kind;");
+  lines.push("  JsBradgeTypedDirectBoolArgVoidMethodThunk bool_thunk;");
+  lines.push("  JsBradgeTypedDirectIntArgVoidMethodThunk int_thunk;");
+  lines.push("  JsBradgeTypedDirectFloatArgVoidMethodThunk float_thunk;");
+  lines.push("};");
+  lines.push("");
+  lines.push("const V8GeneratedSingleScalarArgVoidMethodEntry kV8GeneratedSingleScalarArgVoidMethodEntries[] = {");
+  for (const entry of singleScalarArgVoidEntries) {
+    lines.push(`  { (uint64_t(JSB_CLASS_${cppSymbol(entry.cls.name)}) << 32) | uint64_t(${entry.method.methodId}), ${entry.kindExpression}, ${entry.boolThunk}, ${entry.intThunk}, ${entry.floatThunk} },`);
+  }
+  lines.push("};");
+  lines.push("");
+  lines.push("struct V8GeneratedZeroArgScalarCallbackEntry {");
+  lines.push("  uint64_t key;");
+  lines.push("  v8::FunctionCallback callback;");
+  lines.push("};");
+  lines.push("");
+  lines.push("const V8GeneratedZeroArgScalarCallbackEntry kV8GeneratedZeroArgScalarCallbackEntries[] = {");
+  for (const entry of directZeroArgScalarCallbackEntries) {
+    lines.push(`  { (uint64_t(JSB_CLASS_${cppSymbol(entry.cls.name)}) << 32) | uint64_t(${entry.method.methodId}), ${entry.callbackSymbol} },`);
+  }
+  lines.push("};");
   lines.push("#endif");
   lines.push("");
   lines.push("} // namespace");
@@ -8126,6 +8454,46 @@ function emitV8FastBindingsCpp(
   lines.push("  const size_t count = sizeof(kV8GeneratedZeroArgScalarMethodEntries) / sizeof(kV8GeneratedZeroArgScalarMethodEntries[0]);");
   lines.push("  if (low >= count || kV8GeneratedZeroArgScalarMethodEntries[low].key != key) return false;");
   lines.push("  const auto &entry = kV8GeneratedZeroArgScalarMethodEntries[low];");
+  lines.push("  out.kind = entry.kind;");
+  lines.push("  out.bool_thunk = entry.bool_thunk;");
+  lines.push("  out.int_thunk = entry.int_thunk;");
+  lines.push("  out.float_thunk = entry.float_thunk;");
+  lines.push("  return true;");
+  lines.push("}");
+  lines.push("");
+  lines.push("v8::FunctionCallback generated_v8_zero_arg_scalar_callback(");
+  lines.push("    uint32_t declaring_class_id,");
+  lines.push("    uint32_t method_id) {");
+  lines.push("  const uint64_t key = (uint64_t(declaring_class_id) << 32) | uint64_t(method_id);");
+  lines.push("  size_t low = 0;");
+  lines.push("  size_t high = sizeof(kV8GeneratedZeroArgScalarCallbackEntries) / sizeof(kV8GeneratedZeroArgScalarCallbackEntries[0]);");
+  lines.push("  while (low < high) {");
+  lines.push("    const size_t middle = low + (high - low) / 2;");
+  lines.push("    if (kV8GeneratedZeroArgScalarCallbackEntries[middle].key < key) low = middle + 1;");
+  lines.push("    else high = middle;");
+  lines.push("  }");
+  lines.push("  const size_t count = sizeof(kV8GeneratedZeroArgScalarCallbackEntries) / sizeof(kV8GeneratedZeroArgScalarCallbackEntries[0]);");
+  lines.push("  return low < count && kV8GeneratedZeroArgScalarCallbackEntries[low].key == key");
+  lines.push("      ? kV8GeneratedZeroArgScalarCallbackEntries[low].callback");
+  lines.push("      : nullptr;");
+  lines.push("}");
+  lines.push("");
+  lines.push("bool generated_v8_single_scalar_arg_void_method(");
+  lines.push("    uint32_t declaring_class_id,");
+  lines.push("    uint32_t method_id,");
+  lines.push("    JsBradgeTypedSingleScalarArgVoidMethod &out) {");
+  lines.push("  out = JsBradgeTypedSingleScalarArgVoidMethod();");
+  lines.push("  const uint64_t key = (uint64_t(declaring_class_id) << 32) | uint64_t(method_id);");
+  lines.push("  size_t low = 0;");
+  lines.push("  size_t high = sizeof(kV8GeneratedSingleScalarArgVoidMethodEntries) / sizeof(kV8GeneratedSingleScalarArgVoidMethodEntries[0]);");
+  lines.push("  while (low < high) {");
+  lines.push("    const size_t middle = low + (high - low) / 2;");
+  lines.push("    if (kV8GeneratedSingleScalarArgVoidMethodEntries[middle].key < key) low = middle + 1;");
+  lines.push("    else high = middle;");
+  lines.push("  }");
+  lines.push("  const size_t count = sizeof(kV8GeneratedSingleScalarArgVoidMethodEntries) / sizeof(kV8GeneratedSingleScalarArgVoidMethodEntries[0]);");
+  lines.push("  if (low >= count || kV8GeneratedSingleScalarArgVoidMethodEntries[low].key != key) return false;");
+  lines.push("  const auto &entry = kV8GeneratedSingleScalarArgVoidMethodEntries[low];");
   lines.push("  out.kind = entry.kind;");
   lines.push("  out.bool_thunk = entry.bool_thunk;");
   lines.push("  out.int_thunk = entry.int_thunk;");
@@ -9134,6 +9502,8 @@ function main() {
     classes,
     singletonNames,
     exposedClassNames,
+    inheritsByClassName,
+    memberNamePlan,
   );
 
   const outputs = {

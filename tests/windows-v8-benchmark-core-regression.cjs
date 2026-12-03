@@ -7,6 +7,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+require("./windows-v8-benchmark-failure-diagnostics-regression.cjs");
 
 const root = path.resolve(__dirname, "..");
 const godotJsRunner = require("../tools/windows-v8-benchmark-core/godotjs-runner.cjs");
@@ -1449,7 +1450,16 @@ for (const [label, mutate] of [
   resealReportIntegrity(tampered);
   assert.throws(
     () => validateGodotJsCoreComparison(tampered),
-    error => error?.code === "REPORT_ARTIFACT_REBUILD_MISMATCH",
+    error => {
+      assert.equal(error.code, "REPORT_ARTIFACT_REBUILD_MISMATCH");
+      assert.equal(error.stage, "artifact-rebuild");
+      const diagnostic = error.reportRebuildDiagnostics;
+      assert.match(diagnostic.actual.sha256, /^[a-f0-9]{64}$/u);
+      assert.match(diagnostic.expected.sha256, /^[a-f0-9]{64}$/u);
+      assert.notEqual(diagnostic.actual.sha256, diagnostic.expected.sha256);
+      assert.equal(typeof diagnostic.firstDifference.pointer, "string");
+      return true;
+    },
     `${label} must fail artifact-backed rebuild even after recomputing the integrity seal`,
   );
 }
@@ -1463,13 +1473,50 @@ assert.throws(
   "generatedAt must remain strict ISO even when a new integrity seal is supplied",
 );
 
+const diagnosticTamper = structuredClone(aggregate);
+diagnosticTamper.runtimeMetricsByProcess[3].recordReuseCount += 1;
+resealReportIntegrity(diagnosticTamper);
+assert.throws(() => validateGodotJsCoreComparison(diagnosticTamper), error => {
+  assert.equal(error.reportRebuildDiagnostics.firstDifference.pointer, "/runtimeMetricsByProcess/3/recordReuseCount");
+  const run = path.join(tmp, "rebuild-diagnostic-retention"); fs.mkdirSync(run);
+  const retained = reportWriter.__testOnly.retainBenchmarkReportFailureWithHooks(error, run, { platform: "linux" });
+  assert.equal(retained.status, "retained");
+  const expected = JSON.parse(fs.readFileSync(path.join(run, "report-failure-diagnostics/expected-semantic-report.json"), "utf8"));
+  const { reportIntegrity: _seal, ...originalSemantic } = aggregate;
+  assert.deepEqual(expected, originalSemantic, "retention must use the exact rebuilt payload, not another reconstruction");
+  assert.equal(expected.runtimeMetricsByProcess[3].recordReuseCount + 1, diagnosticTamper.runtimeMetricsByProcess[3].recordReuseCount);
+  assert.equal(retained.formalAcceptanceRestored, false);
+  return true;
+});
+
+const changedLogPath = `${jsbradgeProcessPaths[0]}.log`;
+const originalDiagnosticLog = fs.readFileSync(changedLogPath);
+fs.appendFileSync(changedLogPath, "\nfixture evidence changed after report\n");
+try {
+  assert.throws(() => validateGodotJsCoreComparison(aggregate), error => {
+    assert.equal(error.code, "REPORT_ARTIFACT_REBUILD_MISMATCH");
+    const failures = error.reportRebuildDiagnostics.expectedVerificationFailures;
+    assert.ok(failures.some(item => item.location === "inputs.jsbradge" && item.processIndex === 1 && item.error.code === "ERR_ASSERTION"));
+    assert.ok(failures.some(item => item.location === "processLineage.jsbradge" && item.processIndex === 1 && item.error.cause?.code === "ERR_ASSERTION"));
+    return true;
+  });
+} finally {
+  fs.writeFileSync(changedLogPath, originalDiagnosticLog);
+}
+
 const missingArtifactPath = jsbradgeProcessPaths[4];
 const missingArtifactBackup = `${missingArtifactPath}.temporarily-missing`;
 fs.renameSync(missingArtifactPath, missingArtifactBackup);
 try {
   assert.throws(
     () => validateGodotJsCoreComparison(aggregate),
-    error => error?.code === "REPORT_ARTIFACT_REBUILD_FAILED",
+    error => {
+      assert.equal(error.code, "REPORT_ARTIFACT_REBUILD_FAILED");
+      assert.equal(error.stage, "artifact-rebuild");
+      assert.equal(error.cause.code, "ERR_ASSERTION");
+      assert.match(reportWriter.serializeBenchmarkFailure(error).cause.message, /sample artifact missing/u);
+      return true;
+    },
     "closed reports must fail validation when an original input artifact disappears",
   );
 } finally {

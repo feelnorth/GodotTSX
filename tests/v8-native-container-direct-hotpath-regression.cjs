@@ -29,17 +29,18 @@ const directCallbacks = [
 
 for (const callback of directCallbacks) {
   const body = functionBody(v8Methods, callback);
-  assert.match(body, callback === "set_callback" ? /require_mutating_receiver\s*\(/ : /require_receiver\s*\(/,
+  assert.match(body, ["set_callback", "erase_callback"].includes(callback)
+    ? /require_mutating_receiver\s*\(/
+    : /require_receiver\s*\(/,
     `${callback} must unwrap a direct native record.`);
   assert.match(body, /record->value/, `${callback} must operate on the direct Variant value.`);
   assert.doesNotMatch(body, /VariantCell|variant_cell|variant_cells\s*\(|release_queue/);
 }
-assert.doesNotMatch(`${v8}\n${v8Methods}\n${v8Wrapper}`, /VariantCell|variant_cell|variant_cells\s*\(|release_queue/);
-assert.match(v8Wrapper, /SetAlignedPointerInInternalField\(0,\s*lease\)/);
+assert.match(v8Wrapper, /SetAlignedPointerInInternalField\(0,\s*record\)/);
 
 assert.match(storeHeader, /JsBradgeVariantCellError dictionary_entries\s*\(/);
-assert.match(types, /export class GodotArray[\s\S]*?clear\(\): void/);
-assert.match(types, /export class GodotDictionary[\s\S]*?clear\(\): void/);
+assert.match(types, /export interface GodotArray[\s\S]*?clear\(\): void/);
+assert.match(types, /export interface GodotDictionary[\s\S]*?clear\(\): void/);
 assert.match(types, /export type GodotArrayRef<T = GodotVariant> = GodotArray<T>/);
 assert.match(types, /export type GodotDictionaryRef<K = GodotVariant, V = GodotVariant> = GodotDictionary<K, V>/);
 

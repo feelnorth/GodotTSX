@@ -60,6 +60,8 @@ for (const requiredGate of [
   );
 }
 
+require("./runtime-no-class-method-hardcoding-regression.cjs");
+
 console.log("Windows V8 高性能路径门禁回归通过。");
 
 function read(relativePath) {

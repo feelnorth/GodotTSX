@@ -62,6 +62,12 @@ function inspectStartupPreflight({ godotBin, expectedHostSha256, bindingProfile,
         fs.writeFileSync(path.join(checkDir, "project.godot"),
           '[application]\nconfig/name="' + APPLICATION_NAMES[engine] + '"\n', { flag: "wx" });
         fs.writeFileSync(path.join(checkDir, "startup.gd"), fixture, { flag: "wx" });
+        // 此最小工程不执行 editor import，仍须提供 Godot 可加载的空脚本类缓存。
+        const cacheDirectory = path.join(checkDir, ".godot");
+        ensureWorkspaceDirectory(cacheDirectory);
+        const cachePath = path.join(cacheDirectory, "global_script_class_cache.cfg");
+        fs.writeFileSync(cachePath, "list=[]\n", { flag: "wx" });
+        check.globalScriptClassCache = { path: cachePath, sha256: sha256(cachePath) };
         const args = ["--headless", "--path", checkDir, "--script", "res://startup.gd"];
         check.command = [godotBin, ...args];
         const result = childProcess.spawnSync(godotBin, args, { cwd: root,
@@ -90,6 +96,10 @@ function inspectStartupPreflight({ godotBin, expectedHostSha256, bindingProfile,
         }
         assert.equal(result.error, undefined, "Startup process launch/timeout failed");
         assert.equal(result.status, 0, "Startup process exited unsuccessfully");
+        const retainedGodotLog = check.godotLog ? fs.readFileSync(check.godotLog.path, "utf8") : "";
+        assert.doesNotMatch(check.stdout + "\n" + check.stderr + "\n" + retainedGodotLog,
+          /ERROR:|SCRIPT ERROR:|FATAL|ObjectDB instances leaked|Leaked instance|Resources still in use/u,
+          "退出 0 或成功 marker 不能代替无 ERROR/leak 的启动资格。");
         assert.match(check.stdout, /(?:^|\r?\n)JSBRADGE_STARTUP_OK(?:\r?\n|$)/);
         const probe = JSON.parse(fs.readFileSync(reportPath, "utf8").replace(/^\uFEFF/, ""));
         assert.equal(probe.schema, "jsbradge-startup-probe-v1");

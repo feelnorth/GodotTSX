@@ -126,8 +126,9 @@ assert.match(nativeVariantGetter, /jsbradge_call_engine_typed_raw_ptrcall/u);
 assert.match(nativeVariantSetter, /value\.get_type\(\) != Variant::ARRAY/u);
 assert.match(
   nativeVariantSetter,
-  /TypedArray<Dictionary> decoded_value = TypedArray<Dictionary>\(Array\(value\)\)/u,
+  /TypedArray<Dictionary> decoded_value\(engine_property_argument\)/u,
 );
+assert.match(nativeVariantSetter, /Array engine_property_argument\(value\);/u);
 assert.match(nativeVariantSetter, /target->set_connections\(decoded_value\)/u);
 assert.match(nativeVariantSetter, /"set_connections"/u);
 assert.match(nativeVariantSetter, /jsbradge_call_engine_typed_raw_ptrcall/u);

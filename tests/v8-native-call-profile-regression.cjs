@@ -1,17 +1,48 @@
 "use strict";
+require("./v8-static-required-object-regression.cjs").verify();
+require("./v8-static-required-object-regression.cjs").negatives();
+require("./v8-unary-object-completion-regression.cjs").verify();
+require("./v8-unary-object-completion-regression.cjs").negativeControls();
+require("./v8-independent-call-retention-regression.cjs").verify();
+require("./v8-independent-call-retention-regression.cjs").negativeControls();
+require("./v8-owned-value-completion-regression.cjs").verify();
+require("./v8-owned-value-completion-regression.cjs").negativeControls();
+require("./v8-constructor-callback-publication-regression.cjs").verify();
+require("./v8-constructor-callback-publication-regression.cjs").negativeControls();
+require("./v8-zero-argument-completion-regression.cjs").verify();
+require("./v8-zero-argument-completion-regression.cjs").negativeControls();
+require("./v8-object-token-index-regression.cjs").verify();
+require("./v8-object-token-index-regression.cjs").negativeControls();
+require("./v8-required-object-projection-regression.cjs").verify();
+require("./v8-required-object-projection-regression.cjs").negativeControls();
+require("./v8-pair-context-regression.cjs");
+require("./v8-indexed-callback-data-regression.cjs").run();
+require("./v8-callback-handle-scope-regression.cjs");
+require("./v8-native-container-return-frame-regression.cjs");
+require("./v8-required-object-admission-regression.cjs");
 
 require("./v8-scalar-carrier-regression.cjs");
+require("./v8-raw-args-transport-regression.cjs");
+require("./v8-identity-publication-regression.cjs");
+require("./engine-typed-host-return-carrier-regression.cjs");
 
 require("./v8-container-receiver-once-regression.cjs");
+
+require("./v8-turn-pin-saturation-regression.cjs");
+
+require("./v8-node-state-journal-regression.cjs");
+require("./v8-fused-post-call-host-regression.cjs");
 
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const cp = require("node:child_process");
 const root = path.resolve(__dirname, "..");
+require("./v8-native-call-transport-regression.cjs").verify();
+require("./v8-native-call-transport-regression.cjs").negativeControls();
 const { createWindowsV8BuildDescriptor, windowsV8RuntimeArtifactDefinition } =
   require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
-const read = name => fs.readFileSync(path.join(root, name), "utf8").replace(/\r\n/g, "\n");
+const read = name => require("./helpers/v8-native-call-transport-source.cjs").restore(fs.readFileSync(path.join(root, name), "utf8"),path.basename(name)).replace(/\r\n/g, "\n");
 const manifest = JSON.parse(read("native/jsbradge_runtime/generated/godot-native-method-routes.manifest.json"));
 const plans = read("native/jsbradge_runtime/generated/godot_native_method_plans.cpp");
 const compact = preprocess(plans, false);
@@ -102,6 +133,8 @@ assert.equal(JSON.parse(run.stdout).length, 4);
 console.log(JSON.stringify({ ok: true, signatures: manifest.signatureCount, specializedCodeShapes: shapes.size,
   profiles: ["compact", "speed"], frozenPlatformsBuilt: false, runtimeValidated: false, timingCollected: false }));
 console.log("V8 native call profile static and build-path regression passed.");
+require("./v8-native-value-ownership-regression.cjs").run();
+require("./v8-native-name-input-regression.cjs").run();
 
 function kind(value) { return "JSBRADGE_ENGINE_TYPED_VALUE_" + value.toUpperCase(); }
 function preprocess(source, enabledSpeed) {

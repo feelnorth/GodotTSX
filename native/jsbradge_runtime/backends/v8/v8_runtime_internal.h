@@ -1,0 +1,684 @@
+#pragma once
+
+#include "v8_runtime.h"
+
+#include "v8_native_variant_container_methods.h"
+#include "v8_native_variant_wrapper.h"
+#include "v8_string_conversion.h"
+#include "v8_typed_bindings.h"
+#include "v8_typed_object_arena.h"
+
+#include <godot_cpp/classes/json.hpp>
+
+#if defined(JSBRADGE_WITH_V8)
+#include <v8.h>
+#include <v8-inspector.h>
+#endif
+
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace godot {
+
+#if defined(JSBRADGE_WITH_V8) && JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+v8::MaybeLocal<v8::Object> materialize_v8_borrowed_known_node_owner(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    JsBradgeTypedBindingRegistry *registry,
+    uint32_t class_id,
+    Object *owner_object,
+    V8TypedObjectRecord *&out_record);
+#endif
+
+#if defined(JSBRADGE_WITH_V8)
+
+inline String v8_string_to_godot(v8::Isolate *isolate, v8::Local<v8::Value> value) {
+  v8::String::Utf8Value text(isolate, value);
+  return *text == nullptr ? String("") : String(*text);
+}
+
+inline String inspector_string_view_to_godot(const v8_inspector::StringView &view) {
+  if (view.length() == 0) {
+    return "";
+  }
+  if (view.is8Bit()) {
+    String result;
+    result.parse_utf8(reinterpret_cast<const char *>(view.characters8()), view.length());
+    return result;
+  }
+  String result;
+  for (size_t index = 0; index < view.length(); index += 1) {
+    result += String::chr(view.characters16()[index]);
+  }
+  return result;
+}
+
+class InspectorStringView {
+public:
+  explicit InspectorStringView(const String &value) : utf8(value.utf8()) {}
+
+  v8_inspector::StringView view() const {
+    return v8_inspector::StringView(
+        reinterpret_cast<const uint8_t *>(utf8.get_data()), utf8.length());
+  }
+
+private:
+  CharString utf8;
+};
+
+class V8InspectorClientBridge : public v8_inspector::V8InspectorClient {
+public:
+  explicit V8InspectorClientBridge(V8Runtime *runtime) : owner(runtime) {}
+
+  v8::Local<v8::Context> ensureDefaultContextInGroup(int contextGroupId) override {
+    if (owner == nullptr || contextGroupId != 1 || owner->isolate == nullptr || owner->context == nullptr) {
+      return v8::Local<v8::Context>();
+    }
+    return static_cast<v8::Global<v8::Context> *>(owner->context)
+        ->Get(static_cast<v8::Isolate *>(owner->isolate));
+  }
+
+  void runMessageLoopOnPause(int contextGroupId) override {
+    (void)contextGroupId;
+  }
+
+  void quitMessageLoopOnPause() override {}
+
+private:
+  V8Runtime *owner = nullptr;
+};
+
+class V8InspectorChannelBridge : public v8_inspector::V8Inspector::Channel {
+public:
+  explicit V8InspectorChannelBridge(V8Runtime *runtime) : owner(runtime) {}
+
+  void sendResponse(int callId, std::unique_ptr<v8_inspector::StringBuffer> message) override {
+    (void)callId;
+    if (owner != nullptr && message != nullptr) {
+      owner->record_debug_hook_protocol_message(
+          inspector_string_view_to_godot(message->string()), true);
+    }
+  }
+
+  void sendNotification(std::unique_ptr<v8_inspector::StringBuffer> message) override {
+    if (owner != nullptr && message != nullptr) {
+      owner->record_debug_hook_protocol_message(
+          inspector_string_view_to_godot(message->string()), false);
+    }
+  }
+
+  void flushProtocolNotifications() override {}
+
+private:
+  V8Runtime *owner = nullptr;
+};
+
+#if JSBRADGE_NATIVE_CALL_SPEED
+class ScopedV8JsTurn final {
+public:
+  explicit ScopedV8JsTurn(V8TypedObjectArena *arena) : arena_(arena) {
+    if (arena_ != nullptr) arena_->begin_js_turn_fast();
+  }
+  ScopedV8JsTurn(const ScopedV8JsTurn &) = delete;
+  ScopedV8JsTurn &operator=(const ScopedV8JsTurn &) = delete;
+  ~ScopedV8JsTurn() {
+    if (arena_ != nullptr) arena_->end_js_turn_fast();
+  }
+
+private:
+  V8TypedObjectArena *arena_ = nullptr;
+};
+#endif
+
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+#if JSBRADGE_ENABLE_TEST_PROBES
+inline bool use_legacy_console_drain_for_probe() {
+  static const bool enabled = std::getenv("JSBRADGE_LEGACY_CONSOLE_DRAIN_PROBE") != nullptr;
+  return enabled;
+}
+#endif
+
+v8::MaybeLocal<v8::Value> make_script_instance_data(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    const Variant &value,
+    bool for_literal,
+    size_t depth,
+    size_t &visited);
+
+bool read_script_instance_result_string(
+    v8::Isolate *isolate,
+    v8::Local<v8::Value> value,
+    String &out);
+
+bool is_plain_script_instance_dictionary(
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Value> value,
+    v8::Local<v8::Object> object_prototype,
+    v8::Local<v8::String> to_json);
+
+bool read_script_instance_result(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Value> value,
+    v8::Local<v8::Object> object_prototype,
+    v8::Local<v8::String> to_json,
+    v8::Local<v8::String> value_key,
+    size_t depth,
+    size_t &visited,
+    Variant &out);
+
+#if JSBRADGE_RUNTIME_VARIANT_V8
+bool read_script_instance_receipt(
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Value> value,
+    v8::Local<v8::Object> prototype,
+    v8::Local<v8::String> to_json,
+    V8Runtime::ScriptInstanceReceipt &receipt);
+
+v8::MaybeLocal<v8::Value> own_lifecycle_data(
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Object> object,
+    v8::Local<v8::String> name);
+
+v8::MaybeLocal<v8::Value> registered_lifecycle_entry(v8::Local<v8::Context> context);
+
+bool prepare_registered_lifecycle_arguments(
+    v8::Local<v8::Context> context,
+    JsBradgeTypedBindingRegistry *registry,
+    V8TypedObjectArena *arena,
+    const Dictionary &payload,
+    v8::Local<v8::Value> *argv,
+    v8::Local<v8::Object> &owner_wrapper);
+
+struct V8ContextGuardState {
+  struct MutatorHook {
+    V8ContextGuardState *owner = nullptr;
+    v8::Global<v8::Function> original;
+  };
+  uint32_t *epoch_words = nullptr;
+  double *delta_word = nullptr;
+  std::shared_ptr<v8::BackingStore> epoch_backing;
+  v8::Global<v8::Uint32Array> epoch_array;
+  v8::Global<v8::Float64Array> delta_array;
+  v8::Global<v8::Function> console_entry_factory;
+  v8::Global<v8::Function> console_entry_get_vals;
+  v8::Global<v8::Function> bind_fast_console_push;
+  v8::Global<v8::Object> console_entry_prototype;
+  v8::Global<v8::String> key_pump_timers;
+  std::vector<std::unique_ptr<MutatorHook>> hooks;
+
+  void bump_epoch() noexcept {
+    if (epoch_words != nullptr) {
+      uint32_t next = epoch_words[0] + 1;
+      if (next == 0) next = 1;
+      epoch_words[0] = next;
+      epoch_words[4] = 0;
+      epoch_words[7] = 0;
+    }
+  }
+
+  void invalidate_hookless_snapshot() noexcept {
+    if (epoch_words != nullptr) {
+      epoch_words[4] = 0;
+      epoch_words[7] = 0;
+    }
+  }
+};
+
+void v8_mutator_hook_callback(const v8::FunctionCallbackInfo<v8::Value> &info);
+
+struct RegisteredLifecycleDispatch {
+  static constexpr uint32_t kInitialSlotCapacity = 256u;
+  static constexpr uint32_t kMaxSlotCapacity = 65536u;
+  static constexpr uint32_t kSlotCtrlWords = 264u;
+  static constexpr uint32_t kMaxDeferredQueue = 256u;
+
+  struct HotInstanceSlot {
+    uint32_t generation = 1;
+    bool occupied = false;
+    bool deferred_destroy_queued = false;
+    bool has_js_slot_strings = false;
+    uint16_t script_class_slot = 0xFFFFu;
+    uint32_t verified_epoch = 0;
+    uint32_t typed_class_id = 0;
+    uint64_t typed_object_handle = 0;
+    V8TypedObjectRecord *owner_record = nullptr;
+    uint32_t owner_generation = 0;
+    uint32_t owner_arena_runtime_id = 0;
+  };
+
+  struct ScriptClassFastDispatch {
+    String class_name;
+    uint32_t verified_epoch = 0;
+    bool is_hookless = false;
+    bool dynamic_probed = false;
+    v8::Global<v8::Function> spec_register_hookless;
+    v8::Global<v8::Function> spec_hot_update;
+    v8::Global<v8::Function> spec_hot_exit;
+  };
+
+  uint32_t dispatch_id = 0;
+  bool host_meta_cached = false;
+  bool checked_sdk = false;
+  bool sdk_has_entry = false;
+  int32_t pending_debug_state_slot = -1;
+  uint32_t pending_debug_state_method = 0;
+  uint32_t verified_register_epoch = 0;
+  uint32_t verified_destroy_epoch = 0;
+  uint8_t *slot_flags_bytes = nullptr;
+  uint32_t *slot_ctrl_words = nullptr;
+  v8::Global<v8::Function> fast_slot_turn;
+  v8::Global<v8::Function> fast_hot_update_turn;
+  v8::Global<v8::Function> fast_hot_exit_turn;
+  v8::Global<v8::Array> verified_console_entries;
+  std::vector<uint32_t> deferred_reclaim_slots;
+  std::vector<HotInstanceSlot> hot_slots;
+  std::vector<uint32_t> free_hot_slots;
+  std::vector<ScriptClassFastDispatch> script_classes;
+  std::shared_ptr<v8::BackingStore> slot_flags_backing;
+  v8::Global<v8::Uint8Array> slot_flags_array;
+  std::shared_ptr<v8::BackingStore> slot_ctrl_backing;
+  v8::Global<v8::Uint32Array> slot_ctrl_array;
+  v8::Global<v8::Function> canonical;
+  v8::Global<v8::Function> adapter;
+  v8::Global<v8::Function> canonical_register;
+  v8::Global<v8::Function> canonical_unregister;
+  v8::Global<v8::Function> canonical_json_stringify;
+  v8::Global<v8::Function> bind_host_meta;
+  v8::Global<v8::Function> bind_console_array;
+  v8::Global<v8::Function> fast_console_drain;
+  v8::Global<v8::Function> fast_turn;
+  v8::Global<v8::Function> can_fast_register;
+  v8::Global<v8::Function> fast_register;
+  v8::Global<v8::Function> fast_register_and_start;
+  v8::Global<v8::Function> fast_register_hookless;
+  v8::Global<v8::Function> fast_destroy;
+  v8::Global<v8::Function> flush_deferred;
+  v8::Global<v8::Function> bind_console_get_vals;
+  v8::Global<v8::Function> verify_hookless;
+  v8::Global<v8::Function> flush_console_ring;
+  v8::Global<v8::Function> fast_slot_destroy;
+  v8::Global<v8::Function> post_async_console;
+  v8::Global<v8::Function> fast_console_push;
+  v8::Global<v8::Function> fast_log2_direct;
+  v8::Global<v8::Function> grow_slot_flags;
+  v8::Global<v8::Function> query_class_dispatch_spec;
+
+  struct CachedGodotStringEntry {
+    uint32_t len = 0;
+    uint32_t hash = 0;
+    char utf8[120]{};
+    String str;
+    bool valid = false;
+  };
+  std::array<CachedGodotStringEntry, 32> singleton_strings{};
+  struct CachedGodotStringMruEntry {
+    v8::Global<v8::String> v8_key;
+    String str;
+  };
+  std::array<CachedGodotStringMruEntry, 4> singleton_str_mru{};
+  uint32_t next_singleton_str_mru = 0;
+  struct CachedRefReturnMruEntry {
+    GDExtensionObjectPtr ret_owner = nullptr;
+    Object *ret_obj = nullptr;
+    V8TypedObjectRecord *record = nullptr;
+    uint32_t generation = 0;
+    uint32_t arena_runtime_id = 0;
+  };
+  std::array<CachedRefReturnMruEntry, 4> ref_return_mru{};
+  uint32_t next_ref_return_mru = 0;
+  struct RegFastMruEntry {
+    String cls_key;
+    String src_key;
+    v8::Global<v8::String> v8_cls;
+    v8::Global<v8::String> v8_src;
+    uint32_t epoch = 0;
+    uint16_t script_class_slot = 0xFFFFu;
+  };
+  std::array<RegFastMruEntry, 8> reg_fast_mru{};
+  uint32_t next_reg_fast_mru = 0;
+
+  void clear_engine_refs() noexcept {
+    for (auto &sc : script_classes) {
+      sc.class_name = String();
+      sc.verified_epoch = 0;
+      sc.is_hookless = false;
+      sc.dynamic_probed = false;
+      sc.spec_register_hookless.Reset();
+      sc.spec_hot_update.Reset();
+      sc.spec_hot_exit.Reset();
+    }
+    script_classes.clear();
+    for (auto &m : singleton_str_mru) {
+      m.v8_key.Reset();
+      m.str = String();
+    }
+    next_singleton_str_mru = 0;
+    for (auto &r : ref_return_mru) {
+      r = {};
+    }
+    next_ref_return_mru = 0;
+    for (auto &rm : reg_fast_mru) {
+      rm.cls_key = String();
+      rm.src_key = String();
+      rm.v8_cls.Reset();
+      rm.v8_src.Reset();
+      rm.epoch = 0;
+      rm.script_class_slot = 0xFFFFu;
+    }
+    next_reg_fast_mru = 0;
+    for (auto &s : singleton_strings) {
+      s.valid = false;
+      s.len = 0;
+      s.hash = 0;
+      s.str = String();
+    }
+  }
+
+  v8::Global<v8::Object> object_prototype;
+  v8::Global<v8::Object> array_prototype;
+  v8::Global<v8::Object> promise_prototype;
+  v8::Global<v8::Object> json_object;
+  v8::Global<v8::String> ev_v8_start;
+  v8::Global<v8::String> ev_v8_update;
+  v8::Global<v8::String> ev_v8_physics_update;
+  v8::Global<v8::String> ev_v8_dispose;
+  v8::Global<v8::String> ev_v8_enter_tree;
+  v8::Global<v8::String> key_global_this;
+  v8::Global<v8::String> key_host;
+  v8::Global<v8::String> key_entry;
+  v8::Global<v8::String> key_fast_meta;
+  v8::Global<v8::String> key_dispatch;
+  v8::Global<v8::String> key_debug_state;
+  v8::Global<v8::String> key_register;
+  v8::Global<v8::String> key_unregister_by_handle;
+  v8::Global<v8::String> key_unregister;
+  v8::Global<v8::String> key_marker;
+  v8::Global<v8::String> key_to_json;
+  v8::Global<v8::String> key_then;
+  v8::Global<v8::String> key_message;
+  v8::Global<v8::String> key_console_entries;
+  v8::Global<v8::String> key_json;
+  v8::Global<v8::String> key_stringify;
+  v8::Global<v8::String> key_dispatch_typed;
+  v8::Global<v8::String> key_dispatch_native_typed;
+  v8::Global<v8::String> key_register_typed;
+  v8::Global<v8::String> key_resume_typed;
+  v8::Global<v8::String> key_unregister_typed;
+  v8::Global<v8::String> key_unregister_native_typed;
+  v8::Global<v8::String> key_instances;
+  v8::Global<v8::String> key_factories;
+  v8::Global<v8::String> key_call;
+  v8::Global<v8::String> key_get;
+  v8::Global<v8::String> key_has;
+  v8::Global<v8::String> key_set;
+  v8::Global<v8::String> key_delete;
+  v8::Global<v8::String> key_host_prototype;
+  v8::Global<v8::String> key_stock_typed_lifecycle;
+  v8::Global<v8::String> key_stock_native_typed_lifecycle;
+  v8::Global<v8::String> key_stock_register_typed;
+  v8::Global<v8::String> key_stock_resume_typed;
+  v8::Global<v8::String> key_stock_unregister_typed;
+  v8::Global<v8::String> key_stock_unregister_native_typed;
+  v8::Global<v8::String> key_lifecycle_fn_proto;
+  v8::Global<v8::String> key_stock_call;
+  v8::Global<v8::String> key_lifecycle_map_proto;
+  v8::Global<v8::String> key_stock_map_get;
+  v8::Global<v8::String> key_stock_map_has;
+  v8::Global<v8::String> key_stock_map_set;
+  v8::Global<v8::String> key_stock_map_delete;
+  v8::Global<v8::String> key_register_verified;
+  v8::Global<v8::String> key_dispatch_verified;
+  v8::Global<v8::String> key_unregister_verified;
+  v8::Global<v8::String> key_s;
+  v8::Global<v8::String> key_e;
+  v8::Global<v8::String> key_level;
+  v8::Global<v8::String> key_values;
+  v8::Global<v8::String> key_timestamp;
+  std::array<v8::Global<v8::String>, 8> idx_keys{};
+  struct CachedV8String {
+    String key;
+    v8::Global<v8::String> value;
+  };
+  std::array<CachedV8String, 64> string_cache{};
+  size_t next_string_slot = 0;
+  std::array<CachedV8String, 32> meta_string_cache{};
+  size_t next_meta_string_slot = 0;
+  struct CachedOwnerRecord {
+    uint64_t handle = 0;
+    V8TypedObjectRecord *record = nullptr;
+    uint32_t generation = 0;
+    uint32_t class_id = 0;
+  };
+  std::array<CachedOwnerRecord, 8> owner_cache{};
+  size_t next_owner_slot = 0;
+  v8::Global<v8::Object> cached_host;
+  v8::Global<v8::Object> cached_host_proto;
+  v8::Global<v8::Map> cached_instances;
+  v8::Global<v8::Object> cached_fn_proto;
+  v8::Global<v8::Value> cached_stock_call;
+  v8::Global<v8::Object> cached_map_proto;
+  v8::Global<v8::Value> cached_stock_map_get;
+  v8::Global<v8::Value> cached_stock_map_has;
+  v8::Global<v8::Value> cached_stock_map_set;
+  v8::Global<v8::Value> cached_stock_map_del;
+  v8::Global<v8::Value> cached_stock_typed;
+  v8::Global<v8::Value> cached_stock_native_typed;
+  v8::Global<v8::Value> cached_stock_res_typed;
+  v8::Global<v8::Value> cached_stock_reg_typed;
+  v8::Global<v8::Value> cached_stock_unreg_typed;
+  v8::Global<v8::Value> cached_stock_unreg_native;
+  v8::Global<v8::Function> cached_register_verified;
+  v8::Global<v8::Function> cached_dispatch_verified;
+  v8::Global<v8::Function> cached_unregister_verified;
+  v8::Global<v8::Object> cached_factories;
+  v8::Global<v8::Array> drain_box;
+  struct VerifiedRegisterClass {
+    String key;
+    v8::Global<v8::String> name;
+    uint32_t epoch = 0;
+    uint16_t script_class_slot = 0xFFFFu;
+  };
+  std::array<VerifiedRegisterClass, 16> verified_reg_classes{};
+  size_t next_verified_reg_class_slot = 0;
+
+  bool slots_enabled() const noexcept {
+    return slot_flags_bytes != nullptr && slot_ctrl_words != nullptr && slot_ctrl_words[0] == 0;
+  }
+
+  bool has_deferred_destroys() const noexcept {
+    return slot_ctrl_words != nullptr && slot_ctrl_words[3] != 0;
+  }
+
+  uint32_t hookless_proto_count() const noexcept {
+    return slot_ctrl_words != nullptr ? slot_ctrl_words[1] : 0u;
+  }
+
+  void reclaim_flushed_hot_slots() noexcept {
+    if (slot_ctrl_words != nullptr && slot_ctrl_words[3] == 0 && !deferred_reclaim_slots.empty()) {
+      for (const uint32_t idx : deferred_reclaim_slots) {
+        if (idx < hot_slots.size()) {
+          if (pending_debug_state_slot == int32_t(idx)) {
+            pending_debug_state_slot = -1;
+            pending_debug_state_method = 0;
+          }
+          auto &s = hot_slots[idx];
+          s.occupied = false;
+          s.deferred_destroy_queued = false;
+          s.has_js_slot_strings = false;
+          s.script_class_slot = 0xFFFFu;
+          s.verified_epoch = 0;
+          s.typed_class_id = 0;
+          s.typed_object_handle = 0;
+          s.owner_record = nullptr;
+          s.owner_generation = 0;
+          s.owner_arena_runtime_id = 0;
+          s.generation += 1;
+          if (s.generation == 0) s.generation = 1;
+          if (slot_flags_bytes != nullptr) {
+            slot_flags_bytes[idx] = 0;
+          }
+          free_hot_slots.push_back(idx);
+        }
+      }
+      deferred_reclaim_slots.clear();
+    }
+  }
+
+  bool grow_hot_slots(v8::Isolate *v8_isolate, v8::Local<v8::Context> local_context) {
+    const uint32_t old_cap = static_cast<uint32_t>(hot_slots.size());
+    if (old_cap >= kMaxSlotCapacity || v8_isolate == nullptr || local_context.IsEmpty() ||
+        grow_slot_flags.IsEmpty() || slot_ctrl_words == nullptr) {
+      return false;
+    }
+    const uint32_t next_cap = std::min<uint32_t>(kMaxSlotCapacity, std::max<uint32_t>(kInitialSlotCapacity, old_cap * 4u));
+    std::shared_ptr<v8::BackingStore> next_backing =
+        v8::ArrayBuffer::NewBackingStore(v8_isolate, next_cap);
+    if (!next_backing || next_backing->Data() == nullptr) {
+      return false;
+    }
+    auto *next_bytes = static_cast<uint8_t *>(next_backing->Data());
+    if (slot_flags_bytes != nullptr && old_cap > 0) {
+      std::memcpy(next_bytes, slot_flags_bytes, old_cap);
+    }
+    std::memset(next_bytes + old_cap, 0, next_cap - old_cap);
+    auto next_ab = v8::ArrayBuffer::New(v8_isolate, next_backing);
+    auto next_u8 = v8::Uint8Array::New(next_ab, 0, next_cap);
+    v8::TryCatch grow_tc(v8_isolate);
+    v8::Local<v8::Value> grow_arg = next_u8;
+    v8::Local<v8::Value> grow_res;
+    if (!grow_slot_flags.Get(v8_isolate)
+             ->Call(local_context, v8::Undefined(v8_isolate), 1, &grow_arg)
+             .ToLocal(&grow_res)) {
+      return false;
+    }
+    slot_flags_backing = std::move(next_backing);
+    slot_flags_bytes = next_bytes;
+    slot_flags_array.Reset(v8_isolate, next_u8);
+    slot_ctrl_words[2] = next_cap;
+    hot_slots.resize(next_cap);
+    free_hot_slots.reserve(free_hot_slots.size() + (next_cap - old_cap));
+    for (uint32_t i = next_cap; i > old_cap; --i) {
+      free_hot_slots.push_back(i - 1u);
+    }
+    return true;
+  }
+
+  uint32_t alloc_hot_slot(v8::Isolate *v8_isolate, v8::Local<v8::Context> local_context) {
+    reclaim_flushed_hot_slots();
+    if (free_hot_slots.empty() && !grow_hot_slots(v8_isolate, local_context)) {
+      return UINT32_MAX;
+    }
+    const uint32_t idx = free_hot_slots.back();
+    free_hot_slots.pop_back();
+    auto &s = hot_slots[idx];
+    s.occupied = true;
+    s.deferred_destroy_queued = false;
+    s.has_js_slot_strings = false;
+    s.script_class_slot = 0xFFFFu;
+    s.verified_epoch = 0;
+    if (slot_flags_bytes != nullptr) {
+      slot_flags_bytes[idx] = 0;
+    }
+    return idx;
+  }
+
+  void release_hot_slot_immediate(uint32_t idx) noexcept {
+    if (idx >= hot_slots.size()) return;
+    auto &s = hot_slots[idx];
+    if (!s.occupied) return;
+    if (pending_debug_state_slot == int32_t(idx)) {
+      pending_debug_state_slot = -1;
+      pending_debug_state_method = 0;
+    }
+    s.occupied = false;
+    s.deferred_destroy_queued = false;
+    s.has_js_slot_strings = false;
+    s.script_class_slot = 0xFFFFu;
+    s.verified_epoch = 0;
+    s.typed_class_id = 0;
+    s.typed_object_handle = 0;
+    s.owner_record = nullptr;
+    s.owner_generation = 0;
+    s.owner_arena_runtime_id = 0;
+    s.generation += 1;
+    if (s.generation == 0) s.generation = 1;
+    if (slot_flags_bytes != nullptr) {
+      slot_flags_bytes[idx] = 0;
+    }
+    free_hot_slots.push_back(idx);
+  }
+};
+
+v8::Local<v8::String> get_cached_dispatch_string(
+    v8::Isolate *isolate,
+    RegisteredLifecycleDispatch *dispatch,
+    const String &text);
+
+void flush_pending_hookless_state_in_scope(
+    v8::Isolate *v8_isolate,
+    v8::Local<v8::Context> local_context,
+    RegisteredLifecycleDispatch *dispatch,
+    V8ContextGuardState *guard,
+    bool flush_debug_state = true);
+
+enum class FastConsoleDrainStatus : uint8_t {
+  Declined = 0,
+  Empty = 1,
+  Drained = 2,
+};
+
+#if JSBRADGE_ENABLE_TEST_PROBES
+void record_fast_console_drain_probe(
+    v8::Isolate *v8_isolate,
+    v8::Local<v8::Context> local_context,
+    void *&console_drain_script,
+    uint64_t &console_drain_compiles,
+    uint64_t &console_drain_cache_hits,
+    uint64_t &console_drain_empty_replies,
+    bool is_empty);
+#endif
+
+bool parse_packed_fast_console_drain_box(
+    v8::Isolate *v8_isolate,
+    v8::Local<v8::Context> local_context,
+    RegisteredLifecycleDispatch *dispatch,
+    std::vector<V8Runtime::FastConsoleEntry> &out_entries);
+
+void flush_buffered_fast_console_in_scope(
+    v8::Isolate *v8_isolate,
+    v8::Local<v8::Context> local_context,
+    RegisteredLifecycleDispatch *dispatch,
+    V8ContextGuardState *guard,
+    std::vector<V8Runtime::FastConsoleEntry> &out_entries);
+
+FastConsoleDrainStatus try_drain_fast_console_in_scope(
+    v8::Isolate *v8_isolate,
+    v8::Local<v8::Context> local_context,
+    RegisteredLifecycleDispatch *dispatch,
+    V8ContextGuardState *guard,
+    bool debug_hook_enabled,
+    uint64_t &evaluation_count,
+    std::vector<V8Runtime::FastConsoleEntry> *out_entries
+#if JSBRADGE_ENABLE_TEST_PROBES
+    , void *&console_drain_script,
+    uint64_t &console_drain_compiles,
+    uint64_t &console_drain_cache_hits,
+    uint64_t &console_drain_empty_replies
+#endif
+    , bool record_turn_probe = true);
+
+#endif // JSBRADGE_RUNTIME_VARIANT_V8
+#endif // defined(_WIN32) && JSBRADGE_NATIVE_CALL_SPEED
+#endif // defined(JSBRADGE_WITH_V8)
+
+} // namespace godot

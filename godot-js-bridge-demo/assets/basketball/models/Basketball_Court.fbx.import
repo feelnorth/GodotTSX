@@ -44,6 +44,18 @@ _subresources={
 "use_external/fallback_path": "res://assets/basketball/materials/court_unity_runtime.tres",
 "use_external/path": "res://assets/basketball/materials/court_unity_runtime.tres"
 }
+},
+"nodes": {
+"PATH:Base": {
+"generate/physics": true,
+"physics/body_type": 0,
+"physics/shape_type": 2
+},
+"PATH:Court": {
+"generate/physics": true,
+"physics/body_type": 0,
+"physics/shape_type": 2
+}
 }
 }
 fbx/importer=0

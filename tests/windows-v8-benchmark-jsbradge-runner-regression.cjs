@@ -54,7 +54,10 @@ assert.match(validation, /await _wait_for_benchmark_registration\(runtime, REGIS
 assert.match(validation, /for frame_index in range\(frame_limit\):[\s\S]*await process_frame/u);
 assert.match(validation, /record\.get\("handle", key\)/u);
 assert.match(validation, /health\.get\("bundleLoaded", false\)/u);
-assert.match(validation, /String\(typed_object_arena\.get\("lifetimeBackend", ""\)\) != "engine-object-host-v1"/u);
+assert.match(validation, /"engine-typed-host-required": "engine-object-host-v1"/u);
+assert.match(validation, /"public-gdextension": "public-gdextension-v1"/u);
+assert.match(validation, /String\(typed_object_arena\.get\("lifetimeBackend", ""\)\) != expected_lifetime_backend/u);
+assert.match(validation, /typed_host_mode_unknown/u);
 assert.match(validation, /runtime\.call\("get_recent_diagnostics"\)/u);
 assert.match(validation, /runtime\.call\("get_recent_console_entries"\)/u);
 const registrationCheck = validation.indexOf("_validate_benchmark_registration(");

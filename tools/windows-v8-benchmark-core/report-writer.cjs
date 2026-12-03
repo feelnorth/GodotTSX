@@ -6,7 +6,7 @@ const childProcess = require("node:child_process");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
-const { TextDecoder } = require("node:util");
+const { TextDecoder, types: utilTypes } = require("node:util");
 const {
   NATIVE_CONTAINER_CONSTRUCTOR_NAMES,
   normalizeNativeContainerConstructors,
@@ -19,6 +19,7 @@ const {
 } = require("./statistics.cjs");
 const { parseStrictJson } = require("./strict-json.cjs");
 const {
+  captureWindowsProcessScheduling,
   LEGACY_WINDOWS_RESOURCE_EVIDENCE_SCHEMA,
   validateWindowsResourceEvidence,
 } = require("./windows-process-scheduling.cjs");
@@ -55,6 +56,19 @@ const LINEAGE_MAX_ARRAY_LENGTH = 4096;
 const LINEAGE_MAX_STRING_LENGTH = 32767;
 const WINDOWS_STATUS_DLL_INIT_FAILED = 0xc0000142;
 const WINDOWS_TRANSIENT_GIT_SPAWN_ATTEMPTS = 3;
+const FAILURE_SEMANTIC_FILE_MAX_BYTES = 16 * 1024 * 1024;
+const FAILURE_TEXT_CHUNK_LENGTH = 16384;
+// Only a rejected report owns these already-created strings. Never serialize
+// them into the error/manifest or rebuild evidence during failure retention.
+const rejectedReportPayloads = new WeakMap();
+const NODE_NATIVE_ERROR_STACK_GETTER = Object.getOwnPropertyDescriptor(new Error(), "stack")?.get;
+const NODE_STARTUP_STACK_FORMATTER = Object.getOwnPropertyDescriptor(Error, "prepareStackTrace")?.value;
+// Node's bundled default may be installed lazily by module loading. An Error
+// cannot nominate a formatter; accept only this startup intrinsic identity
+// with the inspected Node default body, never a subsequently installed hook.
+const NODE_DEFAULT_STACK_FORMATTER = typeof NODE_STARTUP_STACK_FORMATTER === "function"
+  && /^function ErrorPrepareStackTrace\(error, trace\) \{\s+return internalPrepareStackTrace\(error, trace\);\s+\}$/u.test(Function.prototype.toString.call(NODE_STARTUP_STACK_FORMATTER))
+  ? NODE_STARTUP_STACK_FORMATTER : undefined;
 const CORE_OBSERVATION_POSITIVE_TEXT = "基础样本未观察到 JsBradge 慢于 GodotJS；正式准入只由 canonical 报告判定。";
 const CORE_OBSERVATION_INCOMPLETE_TEXT = "基础样本不完整或存在较慢场景；正式准入只由 canonical 报告判定。";
 const BENCHMARK_SLOT_PLAN = Object.freeze([
@@ -379,11 +393,26 @@ function validateArtifactBackedReportRebuild(report) {
   const actualCanonical = canonicalJson(reportWithoutIntegrity(report), "persisted report semantic payload");
   const expectedCanonical = canonicalJson(reportWithoutIntegrity(expected), "rebuilt report semantic payload");
   if (actualCanonical !== expectedCanonical) {
-    throw reportValidationError(
+    const error = reportValidationError(
       "REPORT_ARTIFACT_REBUILD_MISMATCH",
       "artifact-rebuild",
       "GodotJS core report differs from the artifact-backed rebuilt report",
     );
+    rejectedReportPayloads.set(error, { actualCanonical, expectedCanonical });
+    try {
+      error.reportRebuildDiagnostics = {
+        schemaVersion: 1,
+        canonicalization: STRICT_JSON_CANONICALIZATION,
+        actual: semanticPayloadSummary(actualCanonical),
+        expected: semanticPayloadSummary(expectedCanonical),
+        firstDifference: firstReportSemanticDifference(reportWithoutIntegrity(report), reportWithoutIntegrity(expected)),
+        actualVerificationFailures: reportVerificationFailures(report),
+        expectedVerificationFailures: reportVerificationFailures(expected),
+      };
+    } catch (diagnosticError) {
+      error.reportRebuildDiagnostics = { unavailable: true, error: serializeBenchmarkFailure(diagnosticError) };
+    }
+    throw error;
   }
 }
 
@@ -393,6 +422,236 @@ function reportValidationError(code, stage, message, cause) {
   error.code = code;
   error.stage = stage;
   return error;
+}
+
+// Error evidence is untrusted diagnostic data, not a second validation input.
+// Do not invoke accessors/toJSON or enumerate arbitrary Error properties.
+function diagnosticDataProperty(value, key) {
+  for (let object = value, depth = 0; object && depth < 6; depth += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(object, key);
+    if (descriptor) return Object.hasOwn(descriptor, "value") ? descriptor.value : "[accessor not evaluated]";
+    object = Object.getPrototypeOf(object);
+  }
+  return undefined;
+}
+
+function diagnosticErrorStack(error) {
+  const stack = Object.getOwnPropertyDescriptor(error, "stack");
+  if (!stack || Object.hasOwn(stack, "value")) return diagnosticDataProperty(error, "stack");
+  // Node 24 lazily formats native Error stacks through a shared intrinsic
+  // getter. Preserve that normal stack, but never run a replaced getter,
+  // custom prepareStackTrace, or accessor-based error name/message.
+  const formatter = diagnosticDataProperty(Error, "prepareStackTrace");
+  if (!NODE_NATIVE_ERROR_STACK_GETTER || stack.get !== NODE_NATIVE_ERROR_STACK_GETTER || !utilTypes.isNativeError(error)
+      || (formatter !== undefined && formatter !== NODE_DEFAULT_STACK_FORMATTER)
+      || ["name", "message"].some(key => {
+        const value = diagnosticDataProperty(error, key);
+        return typeof value !== "string" || value === "[accessor not evaluated]";
+      })) return "[accessor not evaluated]";
+  try { return Reflect.apply(NODE_NATIVE_ERROR_STACK_GETTER, error, []); }
+  catch (_stackError) { return "[native stack unavailable]"; }
+}
+
+function boundedFailureValue(value, budget = { nodes: 0, characters: 0 }, depth = 0, active = new Set()) {
+  if (++budget.nodes > 512 || depth > 8) return { truncated: true, reason: "diagnostic-node-or-depth-limit" };
+  if (typeof value === "string") {
+    const length = Math.max(0, Math.min(4096, 32768 - budget.characters));
+    const preview = value.slice(0, length);
+    budget.characters += preview.length;
+    return value.length <= length ? value : { truncated: true, originalLength: value.length, preview };
+  }
+  if (value === null || typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value))) return value;
+  if (typeof value !== "object") return `[${typeof value} omitted]`;
+  if (active.has(value)) return { truncated: true, reason: "diagnostic-cycle" };
+  active.add(value);
+  try {
+    if (Array.isArray(value)) {
+      const result = [];
+      for (let index = 0; index < Math.min(value.length, 32); index += 1) {
+        result.push(boundedFailureValue(diagnosticDataProperty(value, String(index)), budget, depth + 1, active));
+      }
+      if (value.length > 32) result.push({ truncated: true, omittedItems: value.length - 32 });
+      return result;
+    }
+    const result = Object.create(null);
+    let count = 0;
+    // for-in avoids allocating a full descriptors/key array for an error with
+    // excessive properties; only own data properties enter the bounded copy.
+    for (const key in value) {
+      if (!Object.hasOwn(value, key)) continue;
+      if (++count > 32 || budget.nodes >= 512 || budget.characters >= 32768) {
+        result.$diagnosticTruncated = true;
+        break;
+      }
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      const safeKey = key.length <= 256 ? key : `${key.slice(0, 240)}[key truncated]`;
+      budget.characters += safeKey.length;
+      result[safeKey] = Object.hasOwn(descriptor, "value")
+        ? boundedFailureValue(descriptor.value, budget, depth + 1, active)
+        : "[accessor not evaluated]";
+    }
+    return result;
+  } finally {
+    active.delete(value);
+  }
+}
+
+function serializeBenchmarkFailure(error) {
+  try {
+    const budget = { nodes: 0, characters: 0 }, seen = new Set();
+    const visit = (value, depth) => {
+      if (depth >= 6 || seen.has(value)) return { truncated: true, reason: "error-cause-depth-or-cycle" };
+      if (!value || (typeof value !== "object" && typeof value !== "function")) {
+        return { name: "NonErrorThrown", message: boundedFailureValue(value, budget) };
+      }
+      seen.add(value);
+      const result = {};
+      for (const key of ["name", "message", "stack", "code", "stage", "canonicalStage", "syscall", "errno", "status", "signal", "failureDiagnostics", "reportFailureDiagnostics"]) {
+        const field = key === "stack" ? diagnosticErrorStack(value) : diagnosticDataProperty(value, key);
+        if (field !== undefined) result[key] = boundedFailureValue(field, budget);
+      }
+      if (!Object.hasOwn(result, "name")) result.name = "Error";
+      if (!Object.hasOwn(result, "message")) result.message = "[error message unavailable]";
+      const cause = diagnosticDataProperty(value, "cause");
+      if (cause !== undefined) result.cause = visit(cause, depth + 1);
+      return result;
+    };
+    return visit(error, 0);
+  } catch (_diagnosticError) {
+    return { name: "Error", message: "[error serialization failed]", diagnosticUnavailable: true };
+  }
+}
+
+function diagnosticPreview(value, present = true) {
+  if (!present) return { present: false };
+  const type = value === null ? "null" : (Array.isArray(value) ? "array" : typeof value);
+  if (type === "string") return { present: true, type, length: value.length, preview: value.slice(0, 256), truncated: value.length > 256 };
+  if (type === "object" || type === "array") return { present: true, type };
+  return { present: true, type, value };
+}
+
+function firstReportSemanticDifference(actual, expected) {
+  let nodes = 0;
+  const visit = (left, right, pointer, depth) => {
+    if (++nodes > STRICT_JSON_MAX_NODES || depth > STRICT_JSON_MAX_DEPTH) return { truncated: true, reason: "strict-json-scan-budget" };
+    if (left === right) return null; // Same normalization of -0 and 0 as canonicalJson.
+    if (left === null || right === null || typeof left !== typeof right || typeof left !== "object" || Array.isArray(left) !== Array.isArray(right)) {
+      return { pointer: pointer.slice(0, 4096), pointerTruncated: pointer.length > 4096, actual: diagnosticPreview(left), expected: diagnosticPreview(right) };
+    }
+    const leftKeys = Object.keys(left).sort(compareOrdinal), rightKeys = Object.keys(right).sort(compareOrdinal);
+    const keys = [...new Set([...leftKeys, ...rightKeys])].sort(Array.isArray(left)
+      ? (a, b) => Number(a) - Number(b)
+      : compareOrdinal);
+    for (const key of keys) {
+      const lp = Object.hasOwn(left, key), rp = Object.hasOwn(right, key);
+      const next = `${pointer}/${key.replace(/~/gu, "~0").replace(/\//gu, "~1")}`;
+      if (!lp || !rp) return { pointer: next.slice(0, 4096), pointerTruncated: next.length > 4096, actual: diagnosticPreview(lp ? left[key] : null, lp), expected: diagnosticPreview(rp ? right[key] : null, rp) };
+      const difference = visit(left[key], right[key], next, depth + 1);
+      if (difference) return difference;
+    }
+    return null;
+  };
+  return visit(actual, expected, "", 0);
+}
+
+function reportVerificationFailures(report) {
+  const failures = [];
+  for (const engine of ["jsbradge", "godotjs"]) {
+    for (const record of (report.inputs?.[engine]?.processes || []).slice(0, PROCESS_SAMPLE_COUNT)) {
+      if (record.provenanceVerified !== true) failures.push({ location: `inputs.${engine}`, processIndex: record.processIndex, error: record.provenanceFailure || record.error || "unverified" });
+    }
+    for (const slot of (report.processLineage?.slots || []).slice(0, PROCESS_SAMPLE_COUNT)) {
+      const verification = slot?.[engine]?.provenanceVerification;
+      if (verification && verification.verified !== true) failures.push({ location: `processLineage.${engine}`, processIndex: slot.processIndex, error: verification.errorDetails || verification.error || "unverified" });
+    }
+  }
+  return boundedFailureValue(failures);
+}
+
+function forEachFailureTextChunk(text, consume) {
+  for (let start = 0; start < text.length;) {
+    let end = Math.min(start + FAILURE_TEXT_CHUNK_LENGTH, text.length);
+    const last = text.charCodeAt(end - 1);
+    if (end < text.length && last >= 0xd800 && last <= 0xdbff) end -= 1;
+    consume(text.slice(start, end));
+    start = end;
+  }
+}
+
+function semanticPayloadSummary(text) {
+  const hash = crypto.createHash("sha256");
+  forEachFailureTextChunk(text, chunk => hash.update(chunk, "utf8"));
+  return { bytes: Buffer.byteLength(text, "utf8"), sha256: hash.digest("hex") };
+}
+
+function captureReportFailureResources(hooks = {}) {
+  const observation = { generatedAt: new Date().toISOString(), phase: "post-report-failure-diagnostic-only", processId: process.pid, nodeMemoryUsage: process.memoryUsage(), windows: null };
+  if ((hooks.platform || process.platform) !== "win32") {
+    observation.windows = { status: "not-applicable" };
+    return observation;
+  }
+  try {
+    const capture = hooks.captureWindowsProcessScheduling || captureWindowsProcessScheduling;
+    observation.windows = { status: "captured", observation: capture(process.pid, null, { includeAncestry: false, includeResources: true }) };
+  } catch (error) {
+    observation.windows = { status: "failed", error: serializeBenchmarkFailure(error) };
+  }
+  return observation;
+}
+
+function retainBenchmarkReportFailure(error, runRoot, hooks = {}) {
+  const receipt = { schemaVersion: 1, diagnosticOnly: true, formalAcceptanceRestored: false, status: "failed", files: [], errors: [] };
+  let directory;
+  try {
+    const trustedRoot = trustedDirectoryRealPath(runRoot, "report failure run root");
+    directory = path.join(trustedRoot, "report-failure-diagnostics");
+    fs.mkdirSync(directory); // Exclusive: never replace evidence from an earlier failure.
+    assertNoReparsePath(directory, "report failure diagnostic directory");
+    const writeSummary = (name, value) => {
+      const output = path.join(directory, name);
+      hooks.onBeforeWrite?.(output);
+      fs.writeFileSync(output, `${JSON.stringify(value, null, 2)}\n`, { encoding: "utf8", flag: "wx" });
+      receipt.files.push({ path: output, kind: name, status: "written" });
+    };
+    // Preserve the primary error before launching any resource query or writing
+    // larger payloads; OOM/disk/query failures must not turn a rejection into success.
+    writeSummary("failure.json", { schemaVersion: 1, diagnosticOnly: true, formalAcceptanceRestored: false, generatedAt: new Date().toISOString(), error: serializeBenchmarkFailure(error), rebuild: boundedFailureValue(diagnosticDataProperty(error, "reportRebuildDiagnostics") || null), nodeMemoryUsage: process.memoryUsage() });
+    const payloads = rejectedReportPayloads.get(error);
+    if (payloads) for (const side of ["actual", "expected"]) {
+      const text = payloads[`${side}Canonical`], summary = semanticPayloadSummary(text);
+      if (summary.bytes > FAILURE_SEMANTIC_FILE_MAX_BYTES) {
+        receipt.files.push({ kind: `${side}-semantic-report.json`, status: "omitted", reason: "semantic-file-size-limit", ...summary });
+        continue;
+      }
+      const output = path.join(directory, `${side}-semantic-report.json`);
+      try {
+        hooks.onBeforeWrite?.(output);
+        const fd = fs.openSync(output, "wx");
+        try {
+          forEachFailureTextChunk(text, chunk => {
+            const buffer = Buffer.from(chunk, "utf8");
+            for (let offset = 0; offset < buffer.length;) {
+              const count = fs.writeSync(fd, buffer, offset, buffer.length - offset);
+              if (count <= 0) throw new Error("zero-byte diagnostic write");
+              offset += count;
+            }
+          });
+        } finally { fs.closeSync(fd); }
+        receipt.files.push({ path: output, kind: `${side}-semantic-report.json`, status: "written", ...summary });
+      } catch (writeError) {
+        receipt.errors.push({ stage: `write-${side}`, error: serializeBenchmarkFailure(writeError), partialPath: output });
+      }
+    }
+    const resources = captureReportFailureResources(hooks);
+    writeSummary("resources.json", resources);
+    receipt.resourceCaptureStatus = resources.windows.status;
+    receipt.status = receipt.errors.length || receipt.files.some(file => file.status !== "written") || resources.windows.status === "failed" ? "partial" : "retained";
+    writeSummary("receipt.json", { ...receipt, files: receipt.files.slice() });
+  } catch (retentionError) {
+    receipt.errors.push({ stage: "report-failure-retention", error: serializeBenchmarkFailure(retentionError) });
+    receipt.status = receipt.files.length ? "partial" : "failed";
+  }
+  return receipt;
 }
 
 function assertStrictIsoTimestamp(value, label) {
@@ -962,6 +1221,7 @@ function resolveSample(sample, samplePath, expectedEngine, processIndex, require
       provenance: provenance.details,
       provenancePath: provenance.provenancePath,
       provenanceFile: provenance.provenanceFile,
+      ...(provenance.verified ? {} : { provenanceFailure: provenance.errorDetails || { message: provenance.error || "unknown provenance failure" } }),
       sampleCapture,
     };
   } catch (error) {
@@ -972,12 +1232,35 @@ function resolveSample(sample, samplePath, expectedEngine, processIndex, require
       processIndex,
       provenanceVerified: false,
       error: error.message,
+      errorDetails: serializeBenchmarkFailure(error),
     };
   }
 }
 
 function validRecords(sampleSet) {
   return sampleSet.records.filter(record => record.sample && !record.error);
+}
+
+// A Windows PID is only unique while its process instance is alive. The
+// benchmark drains each Job before launching the next slot, so the OS may
+// legally reuse a PID in a later slot. The supervisor's Job-root creation
+// FILETIME is already authenticated by provenance validation and identifies
+// the actual process instance. If it is absent, retain the PID-only fallback
+// so incomplete evidence fails closed instead of accepting a collision.
+function processIdentityKey(record) {
+  const processId = record?.sample?.processId;
+  if (!Number.isInteger(processId) || processId <= 0) return null;
+  const root = record?.provenance?.scheduling?.job?.root;
+  const rootProcessId = root?.processId;
+  const creationTimeFileTime = root?.creationTimeFileTime;
+  if (
+    rootProcessId === processId &&
+    typeof creationTimeFileTime === "string" &&
+    /^\d+$/u.test(creationTimeFileTime)
+  ) {
+    return `${processId}:${creationTimeFileTime}`;
+  }
+  return `pid:${processId}`;
 }
 
 function collectSampleSetBlockers(sampleSet, blockers) {
@@ -1001,8 +1284,8 @@ function collectSampleSetBlockers(sampleSet, blockers) {
   if (valid.length !== records.length && valid.length !== 0) {
     blockers.push(`process-sample-count:${sampleSet.engine}:${valid.length}-of-${PROCESS_SAMPLE_COUNT}`);
   }
-  const processIds = valid.map(record => record.sample.processId).filter(Number.isInteger);
-  if (processIds.length === PROCESS_SAMPLE_COUNT && new Set(processIds).size !== PROCESS_SAMPLE_COUNT) {
+  const processIdentities = valid.map(processIdentityKey).filter(Boolean);
+  if (processIdentities.length === PROCESS_SAMPLE_COUNT && new Set(processIdentities).size !== PROCESS_SAMPLE_COUNT) {
     blockers.push(`process-id-duplicate:${sampleSet.engine}`);
   }
   collectArtifactIdentityBlockers(sampleSet, blockers);
@@ -1500,6 +1783,7 @@ function verifyProcessDiskEvidence(entry, engine, processIndex, blockers) {
     entry.provenanceVerification = {
       verified: false,
       error: error && error.message ? error.message : String(error),
+      errorDetails: serializeBenchmarkFailure(error),
     };
     blockers.push(`process-lineage-provenance-verification:${label}`);
   }
@@ -1792,6 +2076,9 @@ function hasReliableRuntimeMetrics(sample) {
 }
 
 function createEngineTypedHostEvidence(records) {
+  // A batch has one explicit deployment identity; mixed/unknown modes fail below.
+  const requiredMode = records[0]?.sample?.runtimeMetrics?.engineTypedHostMode === "public-gdextension"
+    ? "public-gdextension" : ENGINE_TYPED_HOST_REQUIRED_MODE;
   const processes = records.map(record => {
     const metrics = record.sample?.runtimeMetrics || {};
     const capabilities = metrics.engineTypedHostCapabilities;
@@ -1814,7 +2101,7 @@ function createEngineTypedHostEvidence(records) {
       generatedPropertyDispatchCount: metrics.generatedPropertyDispatchCount ?? null,
     };
     const failures = [];
-    if (processEvidence.mode !== ENGINE_TYPED_HOST_REQUIRED_MODE) failures.push("mode");
+    if (processEvidence.mode !== requiredMode) failures.push("mode");
     if (processEvidence.required !== true) failures.push("required");
     if (processEvidence.probeEnabled !== true) failures.push("probe-enabled");
     if (processEvidence.available !== true) failures.push("available");
@@ -1848,7 +2135,7 @@ function createEngineTypedHostEvidence(records) {
     failure => `jsbradge-engine-typed-host:${failure}:process-${process.processIndex}`,
   ));
   return {
-    requiredMode: ENGINE_TYPED_HOST_REQUIRED_MODE,
+    requiredMode,
     requiredCapabilityMask: ENGINE_TYPED_HOST_REQUIRED_CAPABILITIES,
     allSatisfied: processes.length > 0 && processes.every(process => process.satisfiedForEvidence),
     processes,
@@ -1878,6 +2165,7 @@ function sampleInputSummary(resolvedSample) {
       processIndex: resolvedSample.processIndex,
       provenanceVerified: false,
       error: resolvedSample.error || "",
+      ...(resolvedSample.errorDetails ? { provenanceFailure: resolvedSample.errorDetails } : {}),
     };
   }
   return {
@@ -1899,6 +2187,7 @@ function sampleInputSummary(resolvedSample) {
     provenance: resolvedSample.provenance || null,
     provenancePath: resolvedSample.provenancePath || "",
     provenanceFile: resolvedSample.provenanceFile || null,
+    ...(resolvedSample.provenanceFailure ? { provenanceFailure: resolvedSample.provenanceFailure } : {}),
     device: sample.device ?? null,
   };
 }
@@ -3749,6 +4038,8 @@ function verifyBenchmarkProvenance(samplePath, expectedEngine, sampleCapture, ex
       error: error.message,
       errorCode: error.code || "",
       errorStage: error.stage || "",
+      errorDetails: serializeBenchmarkFailure(error),
+      cause: error,
     };
   }
 }
@@ -3769,7 +4060,7 @@ function validateBenchmarkProvenanceArtifact(samplePath, expectedEngine, expecte
     hooks,
   );
   if (!result.verified) {
-    const error = new Error(`Benchmark provenance validation failed: ${result.error || "unknown error"}`);
+    const error = new Error(`Benchmark provenance validation failed: ${result.error || "unknown error"}`, { cause: result.cause });
     if (result.errorCode) error.code = result.errorCode;
     if (result.errorStage) error.stage = result.errorStage;
     throw error;
@@ -3942,18 +4233,27 @@ function collectGitSnapshot(worktreeRoot, hooks = {}, captureContent = true) {
   };
 }
 
-function runGitCapture(worktreeRoot, args, label, maxBuffer) {
+function runGitCapture(worktreeRoot, args, label, maxBuffer, hooks = {}) {
   const result = spawnGitCaptureWithTransientWindowsRetry(
     worktreeRoot,
     args,
     { maxBuffer, windowsHide: true },
+    hooks,
   );
-  if (result.error) {
-    throw new Error(`Unable to capture ${label}: ${result.error.message}`);
-  }
-  if (result.status !== 0) {
+  if (result.error || result.status !== 0) {
     const stderr = Buffer.isBuffer(result.stderr) ? result.stderr.toString("utf8") : String(result.stderr || "");
-    throw new Error(`Unable to capture ${label}: ${stderr || `git exited with ${result.status}`}`);
+    const message = result.error ? result.error.message : (stderr || `git exited with ${result.status}`);
+    const error = new Error(`Unable to capture ${label}: ${message}`, result.error ? { cause: result.error } : undefined);
+    error.code = result.error?.code || "GIT_EVIDENCE_CAPTURE_FAILED";
+    error.stage = "worktree-git-capture";
+    error.failureDiagnostics = {
+      kind: "benchmark-git-evidence-capture-failure",
+      label,
+      status: result.status ?? null,
+      signal: result.signal || null,
+      stderr: boundedFailureValue(stderr),
+    };
+    throw error;
   }
   return result;
 }
@@ -4295,6 +4595,8 @@ module.exports = {
   writeBenchmarkProvenance,
   writeGodotJsCoreComparison,
   validateGodotJsCoreComparison,
+  serializeBenchmarkFailure,
+  retainBenchmarkReportFailure,
 };
 Object.defineProperty(module.exports, "__testOnly", {
   enumerable: false,
@@ -4308,6 +4610,14 @@ Object.defineProperty(module.exports, "__testOnly", {
     captureBenchmarkRunBoundaryWithHook,
     createEngineTypedHostEvidence,
     spawnGitCaptureWithTransientWindowsRetry,
+    runGitCaptureWithHooks: runGitCapture,
+    firstReportSemanticDifference,
+    captureReportFailureResources,
+    semanticPayloadSummary,
+    attachRejectedReportPayloads(error, actualCanonical, expectedCanonical) {
+      rejectedReportPayloads.set(error, { actualCanonical, expectedCanonical });
+    },
+    retainBenchmarkReportFailureWithHooks: retainBenchmarkReportFailure,
     resealReportIntegrity(report) {
       report.reportIntegrity = createReportIntegrity(report);
       return report;
@@ -4315,6 +4625,7 @@ Object.defineProperty(module.exports, "__testOnly", {
     validateBenchmarkProvenanceArtifactWithHooks(samplePath, expectedEngine, expectedProcessIndex, hooks) {
       return validateBenchmarkProvenanceArtifact(samplePath, expectedEngine, expectedProcessIndex, hooks || {});
     },
+    processIdentityKey,
     verifyProcessLineageWithBindings(processLineage, bindings) {
       const sampleSet = engine => ({
         engine,

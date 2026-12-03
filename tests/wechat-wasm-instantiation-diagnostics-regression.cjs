@@ -5,6 +5,7 @@ const vm = require("vm");
 
 const root = path.resolve(__dirname, "..");
 const adapterPath = path.join(root, "wechat-host", "wechat-godot-adapter.js");
+const sharedBinaryIo = require("../mini-game-host/shared-sdk/minigame-binary-io.js");
 const adapterSource = fs.readFileSync(adapterPath, "utf8");
 const wasmBytes = createMinimalDylinkWasmBytes().buffer;
 const compressedWasmBytes = Uint8Array.from([0, 97, 115, 109, 1, 0, 0, 0, 1, 0]).buffer;
@@ -33,6 +34,12 @@ const pathOnlyWebAssembly = {
 
 const wxCallbacks = {};
 const sandbox = {
+  require(request) {
+    if (request === "../mini-game-host/shared-sdk/minigame-binary-io.js") {
+      return sharedBinaryIo;
+    }
+    throw new Error(`Unexpected require in wasm diagnostics sandbox: ${request}`);
+  },
   console: {
     debug() {},
     error() {},

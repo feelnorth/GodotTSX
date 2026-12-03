@@ -360,6 +360,46 @@ uint8_t call_raw_ptrcall(
   return 1;
 }
 
+JsBradgeEngineMethodHandleV1 resolve_vararg_method(
+    const char *class_name,
+    const char *method_name,
+    uint32_t method_hash,
+    uint32_t signature) {
+  if (class_name == nullptr || method_name == nullptr) return nullptr;
+  MethodBind *method = ClassDB::get_method(
+      StringName(class_name), StringName(method_name));
+  if (method == nullptr || method->get_hash() != method_hash ||
+      !method->is_vararg() || method->is_static() ||
+      method->get_argument_count() != 1 ||
+      method->get_argument_type(0) != Variant::STRING_NAME) {
+    return nullptr;
+  }
+  const bool matches =
+      (signature == JSBRADGE_ENGINE_TYPED_VARARG_STRING_NAME_VOID &&
+          !method->has_return()) ||
+      (signature == JSBRADGE_ENGINE_TYPED_VARARG_STRING_NAME_INT &&
+          method->has_return() && method->get_argument_type(-1) == Variant::INT);
+  return matches ? method : nullptr;
+}
+
+uint8_t call_fixed_vararg_string_name(
+    JsBradgeEngineMethodHandleV1 method_handle,
+    JsBradgeEngineObjectPtrV1 object,
+    const void *argument,
+    int64_t *int_return) {
+  if (method_handle == nullptr || object == nullptr || argument == nullptr) return 0;
+  const MethodBind *method = static_cast<const MethodBind *>(method_handle);
+  const Variant value(*static_cast<const StringName *>(argument));
+  const Variant *arguments[] = {&value};
+  Callable::CallError error;
+  const Variant result = method->call(static_cast<Object *>(object), arguments, 1, error);
+  if (int_return != nullptr) *int_return = int64_t(result);
+  // The old godot-cpp fixed-vararg wrapper ignores CallError. Never return
+  // failure after invocation: its caller would otherwise run the fallback.
+  // Do not read the receiver after call; a callback may have destroyed it.
+  return 1;
+}
+
 uint8_t call_raw_ptrcall_with_binding_state(
     JsBradgeEngineMethodHandleV1 method_handle,
     JsBradgeEngineObjectPtrV1 object,
@@ -460,7 +500,8 @@ const JsBradgeEngineTypedHostV1 *get_engine_typed_host() {
           JSBRADGE_ENGINE_TYPED_CAPABILITY_BASIC_VALUE_KINDS |
           JSBRADGE_ENGINE_TYPED_CAPABILITY_COMPLEX_CONTAINER_KINDS |
           JSBRADGE_ENGINE_TYPED_CAPABILITY_STATIC_METHOD |
-          JSBRADGE_ENGINE_TYPED_CAPABILITY_RAW_PTRCALL_WITH_BINDING_STATE,
+          JSBRADGE_ENGINE_TYPED_CAPABILITY_RAW_PTRCALL_WITH_BINDING_STATE |
+          JSBRADGE_ENGINE_TYPED_CAPABILITY_FIXED_VARARG_STRING_NAME,
       resolve_method,
       call_bool_arg_void,
       call_int_arg_void,
@@ -474,6 +515,8 @@ const JsBradgeEngineTypedHostV1 *get_engine_typed_host() {
       resolve_method_descriptor,
       call_raw_ptrcall,
       call_raw_ptrcall_with_binding_state,
+      resolve_vararg_method,
+      call_fixed_vararg_string_name,
   };
   return &host;
 }

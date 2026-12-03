@@ -5,7 +5,7 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 
 const nativeRuntimeRelativeDir = path.join("native", "jsbradge_runtime");
-const sourceExtensions = new Set([".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".hh", ".inc", ".py"]);
+const sourceExtensions = new Set([".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".hh", ".inc", ".py", ".ts"]);
 const sourceFileNames = new Set(["SConstruct", "SConscript"]);
 
 function createWindowsV8BuildDescriptor({
@@ -13,6 +13,7 @@ function createWindowsV8BuildDescriptor({
   testProbes = false,
   bindingProfile = "compact",
   directEngineCalls = false,
+  valueFast = false,
   ...unsupported
 } = {}) {
   if (target !== "template_release" && target !== "template_debug") {
@@ -35,6 +36,12 @@ function createWindowsV8BuildDescriptor({
   if (directEngineCalls && bindingProfile !== "speed") {
     throw new Error("Windows V8 directEngineCalls requires bindingProfile=speed.");
   }
+  if (typeof valueFast !== "boolean") {
+    throw new TypeError("Windows V8 valueFast provenance flag must be boolean.");
+  }
+  if (valueFast && (bindingProfile !== "speed" || target !== "template_release" || testProbes)) {
+    throw new Error("Windows V8 valueFast requires the non-probe template_release speed profile.");
+  }
   if (target === "template_debug" && testProbes) {
     throw new Error("Windows V8 debug and test-probe provenance modes are separate.");
   }
@@ -43,17 +50,18 @@ function createWindowsV8BuildDescriptor({
     arch: "x86_64",
     target,
     runtimeVariant: "v8",
-    lifetimeBackend: "engine-object-host-v1",
+    lifetimeBackend: "public-gdextension-v1",
     testProbes,
     bindingProfile,
     directEngineCalls,
+    valueFast,
   };
 }
 
 function windowsV8RuntimeArtifactDefinition(root, options = {}) {
   const build = createWindowsV8BuildDescriptor(options);
   const configuration = build.target === "template_debug" ? "debug" : "release";
-  const suffix = `v8${build.bindingProfile === "speed" ? "-speed" : ""}${build.directEngineCalls ? "-direct" : ""}${build.testProbes ? "-test-probes" : ""}`;
+  const suffix = `v8${build.bindingProfile === "speed" ? "-speed" : ""}${build.valueFast ? "-value-fast" : ""}${build.directEngineCalls ? "-direct" : ""}${build.testProbes ? "-test-probes" : ""}`;
   const parent = build.bindingProfile === "speed"
     ? path.join(root, ".generated-checks", "native-runtime-speed", "windows")
     : build.testProbes
@@ -219,7 +227,9 @@ function writeNativeRuntimeArtifactProvenance({
     sources: sourceSnapshot.sources,
     sourceSelection: isWindowsV8Build(build)
       ? "windows-v8-compiled-source-graph-v1"
-      : "all-native-runtime-sources-v1",
+      : isV8OnlyBuild(build)
+        ? "android-v8-compiled-source-graph-v1"
+        : "all-native-runtime-sources-v1",
     buildInputFingerprint: buildInputSnapshot.fingerprint,
     buildInputCount: buildInputSnapshot.inputs.length,
     buildInputRoots: buildInputSnapshot.roots,
@@ -369,7 +379,7 @@ function createNativeRuntimeSourceSnapshot(root, build = {}) {
 function collectNativeRuntimeSourceFilesForBuild(root, build = {}) {
   const repoRoot = path.resolve(root);
   const sources = collectNativeRuntimeSourceFiles(repoRoot);
-  if (!isWindowsV8Build(build)) {
+  if (!isV8OnlyBuild(build)) {
     return sources;
   }
   return sources.filter(filePath => {
@@ -387,6 +397,114 @@ function collectNativeRuntimeSourceFilesForBuild(root, build = {}) {
 function isWindowsV8Build(build) {
   return String(build?.platform || "") === "windows" &&
     String(build?.runtimeVariant || "") === "v8";
+}
+
+function isV8OnlyBuild(build) {
+  const platform = String(build?.platform || "");
+  return (platform === "windows" || platform === "android") &&
+    String(build?.runtimeVariant || "") === "v8";
+}
+
+function createAndroidV8BuildDescriptor({
+  arch = "arm64",
+  target = "template_release",
+  bindingProfile = "compact",
+  ...unsupported
+} = {}) {
+  if (arch !== "arm64" && arch !== "x86_64") {
+    throw new Error(`Unsupported Android V8 provenance arch: ${arch}`);
+  }
+  if (target !== "template_release" && target !== "template_debug") {
+    throw new Error(`Unsupported Android V8 provenance target: ${target}`);
+  }
+  if (Object.keys(unsupported).length > 0) {
+    throw new Error(
+      `Unsupported Android V8 provenance field: ${Object.keys(unsupported).join(", ")}`,
+    );
+  }
+  if (bindingProfile !== "compact" && bindingProfile !== "speed") {
+    throw new Error(`Unsupported Android V8 binding profile: ${bindingProfile}`);
+  }
+  return {
+    platform: "android",
+    arch,
+    target,
+    runtimeVariant: "v8",
+    lifetimeBackend: "public-gdextension-v1",
+    bindingProfile,
+  };
+}
+
+function androidV8RuntimeArtifactDefinition(root, options = {}) {
+  const build = createAndroidV8BuildDescriptor(options);
+  const configuration = build.target === "template_debug" ? "debug" : "release";
+  if (build.bindingProfile === "speed") {
+    return {
+      artifactPath: path.join(
+        root,
+        ".generated-checks",
+        "native-runtime-speed",
+        "android",
+        `${configuration}-v8-speed`,
+        build.arch,
+        "libjsbradge_runtime.so",
+      ),
+      artifactLabel: `android-${configuration}-v8-speed-${build.arch}`,
+      build,
+    };
+  }
+  return {
+    artifactPath: path.join(
+      root,
+      "godot-js-bridge-demo",
+      "addons",
+      "jsbradge_runtime",
+      "bin",
+      "android",
+      `${configuration}-v8`,
+      build.arch,
+      "libjsbradge_runtime.so",
+    ),
+    artifactLabel: `android-${configuration}-v8-${build.arch}`,
+    build,
+  };
+}
+
+function androidV8RuntimeBuildInputPaths(
+  root,
+  { arch = "arm64", target = "template_release", includeGodotCppArchive = true } = {},
+) {
+  const repoRoot = path.resolve(root || path.join(__dirname, "..", ".."));
+  const v8Root = path.join(repoRoot, ".third_party_cache", "puerts-backend-v8", "v8_13.6.233.17");
+  const godotCppRoot = path.join(repoRoot, ".tools", "godot-cpp");
+  if (arch !== "arm64" && arch !== "x86_64") {
+    throw new Error(`Unsupported Android V8 provenance arch: ${arch}`);
+  }
+  if (target !== "template_release" && target !== "template_debug") {
+    throw new Error(`Unsupported Android V8 provenance target: ${target}`);
+  }
+  const androidAbi = arch === "x86_64" ? "x64" : "arm64-v8a";
+  const inputs = [
+    path.join(repoRoot, "tools", "native-runtime-build-toolchain", "build-android-v8.cjs"),
+    path.join(repoRoot, "tools", "native-runtime-build-toolchain", "native-runtime-artifact-freshness.cjs"),
+    path.join(repoRoot, "tools", "engine-typed-host-signature-analysis"),
+    path.join(repoRoot, "tools", "generate-godot-typed-bindings"),
+    path.join(repoRoot, "tools", "godot-full-api-registry"),
+    path.join(repoRoot, "tools", "godot-ptrcall-bindings"),
+    path.join(repoRoot, "tools", "godot-structured-dictionary-schema"),
+    path.join(repoRoot, "tools", "godot-typed-fast-path"),
+    path.join(repoRoot, "tools", "v8-kernel-bootstrap"),
+    path.join(godotCppRoot, "include"),
+    path.join(godotCppRoot, "gen", "include"),
+    path.join(godotCppRoot, "gdextension", "extension_api.json"),
+    path.join(v8Root, "Inc"),
+    path.join(v8Root, "Lib", "Android", androidAbi, "libwee8.a"),
+  ];
+  const godotCppArchive = path.join(godotCppRoot, "bin", `libgodot-cpp.android.${target}.${arch}.a`);
+  if (includeGodotCppArchive && fs.existsSync(godotCppArchive)) {
+    inputs.push(godotCppArchive);
+  }
+  return inputs;
 }
 
 function nativeRuntimeArtifactProvenancePath(artifactPath) {
@@ -409,6 +527,7 @@ function windowsV8RuntimeBuildInputPaths(root, { target = "template_release" } =
     path.join(repoRoot, "tools", "godot-ptrcall-bindings"),
     path.join(repoRoot, "tools", "godot-structured-dictionary-schema"),
     path.join(repoRoot, "tools", "godot-typed-fast-path"),
+    path.join(repoRoot, "tools", "v8-kernel-bootstrap"),
     path.join(godotCppRoot, "include"),
     path.join(godotCppRoot, "gen", "include"),
     path.join(godotCppRoot, "gdextension", "extension_api.json"),
@@ -469,11 +588,14 @@ function sha256File(filePath) {
 }
 
 module.exports = {
+  androidV8RuntimeArtifactDefinition,
+  androidV8RuntimeBuildInputPaths,
   assertArtifactsIdentical,
   assertNativeRuntimeArtifactFresh,
   assertNativeRuntimeArtifactProvenance,
   collectNativeRuntimeSourceFiles,
   collectNativeRuntimeSourceFilesForBuild,
+  createAndroidV8BuildDescriptor,
   createBuildInputSnapshot,
   createNativeRuntimeSourceSnapshot,
   createWindowsV8BuildDescriptor,

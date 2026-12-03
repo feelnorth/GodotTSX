@@ -7,7 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const read = relative => fs.readFileSync(path.join(root, relative), "utf8").replace(/^\uFEFF/u, "");
+const read = relative => require("./helpers/v8-native-call-transport-source.cjs").restore(fs.readFileSync(path.join(root, relative), "utf8"),path.basename(relative)).replace(/^\uFEFF/u, "");
 const bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
 const builtinTagHeader = read("native/jsbradge_runtime/core/jsbradge_builtin_tag.h");
 const valueHeader = read("native/jsbradge_runtime/core/jsbradge_native_value.h");

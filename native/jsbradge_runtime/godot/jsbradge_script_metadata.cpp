@@ -170,6 +170,25 @@ JsBradgeScriptMetadata parse_jsbradge_script_metadata(const String &source) {
   if (metadata.class_name.is_empty() && metadata.error.is_empty()) {
     metadata.error = "jsbradge_class_missing";
   }
+  if (metadata.lifecycle.is_empty()) {
+    metadata.has_process_hook = metadata.auto_process;
+    metadata.has_physics_process_hook = metadata.auto_process;
+    metadata.has_input_hook = false;
+  } else {
+    bool saw_update = false;
+    bool saw_physics_update = false;
+    bool saw_input = false;
+    for (int i = 0; i < metadata.lifecycle.size(); i += 1) {
+      const String &item = metadata.lifecycle[i];
+      if (item == "update") saw_update = true;
+      else if (item == "physics_update") saw_physics_update = true;
+      else if (item == "input") saw_input = true;
+    }
+    metadata.has_process_hook = metadata.auto_process && saw_update;
+    metadata.has_physics_process_hook = metadata.auto_process && saw_physics_update;
+    metadata.has_input_hook = saw_input;
+  }
+  metadata.is_commercial = metadata.owner == "typescript" && !metadata.bundle_manifest_path.is_empty();
   return metadata;
 }
 

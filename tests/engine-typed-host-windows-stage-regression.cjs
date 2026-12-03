@@ -120,16 +120,18 @@ assert.deepEqual(createWindowsV8BuildDescriptor(), {
   arch: "x86_64",
   target: "template_release",
   runtimeVariant: "v8",
-  lifetimeBackend: "engine-object-host-v1",
+  lifetimeBackend: "public-gdextension-v1",
   testProbes: false,
   bindingProfile: "compact",
   directEngineCalls: false,
+  valueFast: false,
 });
 assert.equal(createWindowsV8BuildDescriptor({ testProbes: true }).testProbes, true);
 const { windowsV8RuntimeArtifactDefinition } = require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 assert.equal(windowsV8RuntimeArtifactDefinition(root).artifactLabel, "windows-release-v8");
 assert.equal(windowsV8RuntimeArtifactDefinition(root, { testProbes: true }).artifactLabel, "windows-release-v8-test-probes");
 assert.equal(windowsV8RuntimeArtifactDefinition(root, { bindingProfile: "speed" }).artifactLabel, "windows-release-v8-speed");
+assert.equal(windowsV8RuntimeArtifactDefinition(root, { bindingProfile: "speed", valueFast: true }).artifactLabel, "windows-release-v8-speed-value-fast");
 
 assert.equal(
   packageJson.scripts["validate:engine-typed-host-windows-stage-artifacts"],

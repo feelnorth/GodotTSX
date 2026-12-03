@@ -53,7 +53,9 @@ check("V8 backend 必须实现原生 Variant wrapper 与弱句柄生命周期", 
   assert.match(wrapperSource, /v8::Global\s*<\s*v8::Object\s*>\s+wrapper/);
   assert.match(wrapperSource, /\.SetWeak\s*\(/);
   assert.match(wrapperSource, /v8_native_variant_weak_callback/);
-  assert.doesNotMatch(wrapperSource, /\bNewBackingStore\s*\(|\bArrayBuffer\b/);
+  assert.match(wrapperSource, /#if\s+JSBRADGE_NATIVE_VARIANT_VALUE_FAST/);
+  assert.match(wrapperSource, /NewBackingStore\s*\(/);
+  assert.match(wrapperSource, /#else[\s\S]*watch_v8_native_variant_wrapper\s*\(/);
 });
 
 check("V8 生产 backend 不得依赖旧 Variant cell 架构", () => {
@@ -82,8 +84,16 @@ check("Windows V8 Release 构建命令必须满足商业构建约束", () => {
   assert.match(helper, /const\s+unknownArguments\s*=\s*cliArguments\.filter\s*\(/);
   assert.match(helper, /if\s*\(\s*unknownArguments\.length\s*>\s*0\s*\)\s*\{[\s\S]*?throw\s+new\s+Error\s*\(/);
   assert.match(helper, /if\s*\(\s*debug\s*&&\s*testProbes\s*\)\s*\{[\s\S]*?throw\s+new\s+Error\s*\(/);
-  assert.match(helper, /release-v8-test-probes/);
-  assert.match(helper, /bin["'],\s*["']windows["'],\s*["']release-v8["']/);
+  assert.match(helper, /windowsV8RuntimeArtifactDefinition\(root,\s*\{/);
+  const { windowsV8RuntimeArtifactDefinition } = require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
+  const production = windowsV8RuntimeArtifactDefinition(root);
+  const probes = windowsV8RuntimeArtifactDefinition(root, { testProbes: true });
+  const speed = windowsV8RuntimeArtifactDefinition(root, { bindingProfile: "speed" });
+  const fast = windowsV8RuntimeArtifactDefinition(root, { bindingProfile: "speed", valueFast: true });
+  assert.match(production.artifactPath.replaceAll("\\", "/"), /bin\/windows\/release-v8\/jsbradge_runtime\.dll$/);
+  assert.match(probes.artifactPath.replaceAll("\\", "/"), /release-v8-test-probes\/jsbradge_runtime\.dll$/);
+  assert.equal(new Set([production, probes, speed, fast].map(item => item.artifactPath)).size, 4,
+    "compatibility, probes, speed and value-fast artifacts must never share an output path");
   assert.match(helper, /enable_test_probes=\$\{testProbes\s*\?\s*["']yes["']\s*:\s*["']no["']\}/);
   assert.match(helper, /writeNativeRuntimeArtifactProvenance\s*\(/);
   assert.match(helper, /windowsV8RuntimeBuildInputPaths\s*\(/);

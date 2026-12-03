@@ -75,8 +75,10 @@ def runtime_build_key(runtime_variant):
     if variant in (
         "v8-test-probes",
         "v8-speed",
+        "v8-speed-value-fast",
         "v8-speed-test-probes",
         "v8-speed-direct",
+        "v8-speed-value-fast-direct",
         "v8-speed-direct-test-probes",
     ):
         return variant
@@ -241,8 +243,8 @@ def validate_binding_profile(arguments, platform_name, runtime_variant):
     profile = str(arguments.get("binding_profile", "compact"))
     if profile not in ("compact", "speed"):
         raise ValueError("binding_profile must be 'compact' or 'speed'.")
-    if profile == "speed" and (str(platform_name) != "windows" or str(runtime_variant) != "v8"):
-        raise ValueError("binding_profile=speed is only supported for Windows V8; other platforms remain frozen.")
+    if profile == "speed" and (str(platform_name) not in ("windows", "android") or str(runtime_variant) != "v8"):
+        raise ValueError("binding_profile=speed is only supported for Windows/Android V8.")
     return profile
 
 
@@ -262,6 +264,7 @@ def runtime_output_path(
     enable_test_probes=False,
     binding_profile="compact",
     direct_engine_calls=False,
+    value_fast=False,
 ):
     profile = validate_binding_profile({"binding_profile": binding_profile}, platform_name, runtime_variant)
     if profile == "speed":
@@ -272,11 +275,25 @@ def runtime_output_path(
             raise ValueError("direct_engine_calls is only supported for Windows V8.")
         if enable_test_probes and str(target_name) != "template_release":
             raise ValueError("Speed test-probes require template_release.")
+        if value_fast and (
+            str(platform_name) != "windows" or
+            str(runtime_variant) != "v8" or
+            str(target_name) != "template_release" or
+            enable_test_probes
+        ):
+            raise ValueError("value_fast is only supported for the non-probe Windows V8 speed release profile.")
         suffix = "v8-speed"
+        if value_fast:
+            suffix += "-value-fast"
         if direct_engine_calls:
             suffix += "-direct"
         if enable_test_probes:
             suffix += "-test-probes"
+        if str(platform_name) == "android":
+            return os.path.join(
+                "..", "..", ".generated-checks", "native-runtime-speed", "android",
+                configuration_dir(target_name, suffix), str(arch_name), "libjsbradge_runtime",
+            )
         return os.path.join("..", "..", ".generated-checks", "native-runtime-speed", "windows",
                             configuration_dir(target_name, suffix), "jsbradge_runtime")
     if enable_test_probes:

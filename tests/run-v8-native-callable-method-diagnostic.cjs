@@ -89,60 +89,17 @@ fs.writeFileSync(
   path.join(project, ".godot/extension_list.cfg"),
   "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n",
 );
+fs.writeFileSync(
+  path.join(project, ".godot/global_script_class_cache.cfg"),
+  "list=[]\n",
+);
 fs.copyFileSync(
   artifact.artifactPath,
   path.join(project, "addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"),
 );
 
-for (const modulePath of sdkModules) {
-  const destination = path.join(bundle, modulePath);
-  fs.mkdirSync(path.dirname(destination), { recursive: true });
-  if (modulePath === "jsbradge/generated/godot.full.generated.js") {
-    const sourcePath = path.join(root, "js-core", "generated", "godot.full.generated.ts");
-    const sourceText = fs.readFileSync(sourcePath, "utf8");
-    const output = typescript.transpileModule(sourceText, {
-      compilerOptions: {
-        target: typescript.ScriptTarget.ES2020,
-        module: typescript.ModuleKind.CommonJS,
-        sourceMap: false,
-        inlineSourceMap: false,
-        esModuleInterop: false,
-      },
-      fileName: sourcePath,
-      reportDiagnostics: true,
-    });
-    const blockingDiagnostic = (output.diagnostics || []).find(
-      diagnostic => diagnostic.category === typescript.DiagnosticCategory.Error,
-    );
-    if (blockingDiagnostic) {
-      throw new Error(typescript.flattenDiagnosticMessageText(blockingDiagnostic.messageText, "\n"));
-    }
-    fs.writeFileSync(destination, output.outputText.replace(/\bObject\.defineProperty\(exports,/g, "globalThis.Object.defineProperty(exports,"));
-  } else if (modulePath === "jsbradge/godot-typed-api.js") {
-    const sourcePath = path.join(root, "js-core", "godot-typed-api.ts");
-    const sourceText = fs.readFileSync(sourcePath, "utf8");
-    const output = typescript.transpileModule(sourceText, {
-      compilerOptions: {
-        target: typescript.ScriptTarget.ES2020,
-        module: typescript.ModuleKind.CommonJS,
-        sourceMap: false,
-        inlineSourceMap: false,
-        esModuleInterop: false,
-      },
-      fileName: sourcePath,
-      reportDiagnostics: true,
-    });
-    const blockingDiagnostic = (output.diagnostics || []).find(
-      diagnostic => diagnostic.category === typescript.DiagnosticCategory.Error,
-    );
-    if (blockingDiagnostic) {
-      throw new Error(typescript.flattenDiagnosticMessageText(blockingDiagnostic.messageText, "\n"));
-    }
-    fs.writeFileSync(destination, output.outputText.replace(/\bObject\.defineProperty\(exports,/g, "globalThis.Object.defineProperty(exports,"));
-  } else {
-    fs.copyFileSync(path.join(sdkRoot, modulePath), destination);
-  }
-}
+const writeCurrentV8Sdk = require("./helpers/v8-current-sdk.cjs");
+writeCurrentV8Sdk(root, bundle, sdkModules, bindingProfile);
 fs.writeFileSync(path.join(bundle, "entry.js"), [
   '"use strict";',
   'const ctx = require("./jsbradge/godot-runtime-context.js");',
@@ -336,13 +293,14 @@ fs.writeFileSync(path.join(project, "tests/headless_v8_native_callable_method.gd
 const godot = resolveCustomGodotExecutable();
 const userHome = path.join(project, "user-home");
 fs.mkdirSync(path.join(userHome, "xdg-config"), { recursive: true });
+const usePublicMode = Boolean(process.env.JSBRADGE_OFFICIAL_GODOT_BIN);
 const run = spawnSync(godot, ["--headless", "--path", project, "--script", "res://tests/headless_v8_native_callable_method.gd", "--quit-after", "60"], {
   cwd: root,
   env: {
     ...process.env,
     APPDATA: userHome,
     XDG_CONFIG_HOME: path.join(userHome, "xdg-config"),
-    JSBRADGE_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required",
+    JSBRADGE_ENGINE_TYPED_HOST_MODE: usePublicMode ? "public-gdextension" : "engine-typed-host-required",
     JSBRADGE_EXPECTED_RUNTIME_ENGINE: "v8",
   },
   encoding: "utf8",
@@ -379,6 +337,7 @@ console.log(JSON.stringify({ ...evidence, runRoot }));
 
 function resolveCustomGodotExecutable() {
   const candidates = [
+    process.env.JSBRADGE_OFFICIAL_GODOT_BIN,
     process.env.JSBRADGE_ENGINE_TYPED_HOST_GODOT_BIN,
     path.join(root, ".tools", "godot-4.6.2-src", "bin", "godot.windows.editor.x86_64.exe"),
   ].filter(Boolean);

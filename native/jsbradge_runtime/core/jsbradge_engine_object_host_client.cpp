@@ -1,4 +1,5 @@
 #include "jsbradge_engine_object_host_client.h"
+#include "jsbradge_public_gdextension.h"
 
 #include <godot_cpp/godot.hpp>
 
@@ -21,12 +22,16 @@ struct LoadedEngineObjectHost {
 
 LoadedEngineObjectHost load_engine_object_host() {
   LoadedEngineObjectHost result;
+#if JSBRADGE_PUBLIC_GDEXTENSION
+  const JsBradgeObjectHostV1 *host = jsbradge_public_object_api();
+#else
   if (gdextension_interface::get_proc_address == nullptr) return result;
   const auto getter = reinterpret_cast<JsBradgeGetEngineObjectHostV1>(
       gdextension_interface::get_proc_address(
           JSBRADGE_ENGINE_OBJECT_HOST_INTERFACE_NAME));
   if (getter == nullptr) return result;
   const JsBradgeObjectHostV1 *host = getter();
+#endif
   if (host == nullptr) return result;
   result.available = true;
   if (host->struct_size >=
@@ -395,7 +400,7 @@ Dictionary jsbradge_run_engine_object_host_probe(
   report["firstFinishResult"] = int64_t(first_finish);
   report["secondFinishResult"] = int64_t(second_finish);
 
-  const bool ok =
+  bool ok =
       external_attach == JSBRADGE_OBJECT_HOST_ATTACH_CREATED &&
       external_actual == &external_record && external_lookup_match &&
       external_query == JSBRADGE_OBJECT_HOST_OK &&
@@ -436,6 +441,11 @@ Dictionary jsbradge_run_engine_object_host_probe(
       second_begin_close == JSBRADGE_OBJECT_HOST_OK &&
       first_finish == JSBRADGE_OBJECT_HOST_OK &&
       second_finish == JSBRADGE_OBJECT_HOST_OK;
+#if JSBRADGE_PUBLIC_GDEXTENSION
+  const Dictionary public_ownership = jsbradge_public_binding_ownership_probe();
+  report["publicBindingOwnership"] = public_ownership;
+  ok = ok && bool(public_ownership.get("ok", false));
+#endif
   report["ok"] = ok;
   report["errorCode"] = ok ? "" : "object_host_probe_invariant_failed";
   return report;

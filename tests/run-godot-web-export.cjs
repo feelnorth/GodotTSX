@@ -7,6 +7,9 @@ const {
   assertArtifactsIdentical,
   assertNativeRuntimeArtifactFresh,
 } = require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
+const {
+  assertWasmTypedAbiExports,
+} = require("../tools/godot-web-minigame-template/build-web-minigame-engine-template.cjs");
 
 const root = path.resolve(__dirname, "..");
 const projectPath = path.join(root, "godot-js-bridge-demo");
@@ -34,6 +37,7 @@ const exportProfiles = {
 const candidates = [
   process.env.GODOT_BIN,
   process.env.GODOT4_BIN,
+  path.join(root, ".tools", "godot-standard-4.6.2", "Godot_v4.6.2-stable_win64.exe"),
   "D:\\soft\\Godot_v4.6.2\\Godot_v4.6.2-stable_win64_console.exe",
   "D:\\soft\\Godot_v4.6.2\\Godot_v4.6.2-stable_win64.exe",
   path.join(root, ".tools", "godot", "Godot_v4.6.2-stable_win64_console.exe"),
@@ -70,13 +74,21 @@ if (!godot) {
   process.exit(1);
 }
 
+function isStaticSingleWasmExportPreset() {
+  const presetsText = fs.readFileSync(path.join(projectPath, "export_presets.cfg"), "utf8");
+  return /variant\/extensions_support\s*=\s*false/.test(presetsText);
+}
+
 withGodotProjectLock(projectPath, () => {
-  assertNativeRuntimeArtifactFresh({
-    root,
-    artifactPath: sourceWebRuntimePath,
-    artifactLabel: "web-release-wasm",
-    requireProvenance: true,
-  });
+  const expectStaticSingleWasm = isStaticSingleWasmExportPreset();
+  if (!expectStaticSingleWasm) {
+    assertNativeRuntimeArtifactFresh({
+      root,
+      artifactPath: sourceWebRuntimePath,
+      artifactLabel: "web-release-wasm",
+      requireProvenance: true,
+    });
+  }
   assertInside(buildDir, projectPath);
   ensureGodotIgnoresGeneratedBuilds();
   assertNoRunningGodotEditor();
@@ -120,7 +132,10 @@ withGodotProjectLock(projectPath, () => {
       throw new Error("Godot Web export emitted missing resource UID warnings.");
     }
 
-    for (const filename of ["index.html", "index.js", "index.wasm", "index.side.wasm", "index.pck", "jsbradge_runtime.wasm"]) {
+    const requiredFiles = expectStaticSingleWasm
+      ? ["index.html", "index.js", "index.wasm", "index.pck"]
+      : ["index.html", "index.js", "index.wasm", "index.side.wasm", "index.pck", "jsbradge_runtime.wasm"];
+    for (const filename of requiredFiles) {
       const filePath = path.join(buildDir, filename);
       if (!fs.existsSync(filePath)) {
         console.error(`缺少导出文件：${filePath}`);
@@ -134,16 +149,26 @@ withGodotProjectLock(projectPath, () => {
       }
     }
 
-    assertArtifactsIdentical({
-      root,
-      sourcePath: sourceWebRuntimePath,
-      artifactPath: exportedWebRuntimePath,
-      artifactLabel: "godot-web-export-side-module",
-    });
+    if (expectStaticSingleWasm) {
+      for (const forbidden of ["index.side.wasm", "jsbradge_runtime.wasm"]) {
+        const forbiddenPath = path.join(buildDir, forbidden);
+        if (fs.existsSync(forbiddenPath)) {
+          throw new Error(`静态单 .wasm 模式不应导出侧模块文件：${forbiddenPath}`);
+        }
+      }
+      assertWasmTypedAbiExports(path.join(buildDir, "index.wasm"));
+    } else {
+      assertArtifactsIdentical({
+        root,
+        sourcePath: sourceWebRuntimePath,
+        artifactPath: exportedWebRuntimePath,
+        artifactLabel: "godot-web-export-side-module",
+      });
+    }
 
     runExportedBasketballMaterialValidation(godot, exportProfile);
-    writeWebExportMetadata(exportProfile, godot);
-    console.log(`Godot Web/WASM 导出 smoke 验证通过，profile=${exportProfile.name}。`);
+    writeWebExportMetadata(exportProfile, godot, expectStaticSingleWasm ? "static-single-wasm" : "dlink-side-module");
+    console.log(`Godot Web/WASM 导出 smoke 验证通过，profile=${exportProfile.name}，wasmMode=${expectStaticSingleWasm ? "static-single-wasm" : "dlink-side-module"}。`);
   } finally {
     if (patchedProjectConfig !== originalProjectConfig) {
       fs.writeFileSync(projectConfigPath, originalProjectConfig, "utf8");

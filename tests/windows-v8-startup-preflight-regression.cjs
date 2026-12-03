@@ -34,7 +34,9 @@ const preflight = load("tools/windows-v8-canonical-commercial/startup-preflight.
     assert.deepEqual(args.slice(3), ["--script", "res://startup.gd"]);
     assert.equal(options.windowsHide, true);
     const project = args[2];
-    assert.deepEqual(fs.readdirSync(project).sort(), ["project.godot", "startup.gd"]);
+    assert.deepEqual(fs.readdirSync(project).sort(), [".godot", "project.godot", "startup.gd"]);
+    assert.equal(fs.readFileSync(path.join(project, ".godot/global_script_class_cache.cfg"), "utf8"), "list=[]\n",
+      "最小预检项目也必须有可加载的空全局脚本类缓存。");
     const gdscript = fs.readFileSync(path.join(project, "startup.gd"), "utf8");
     assert.doesNotMatch(gdscript, /load\(|preload\(|Time\.|benchmark\.js|gdextension|jsbradge_runtime\.dll/);
     const config = fs.readFileSync(path.join(project, "project.godot"), "utf8");
@@ -46,10 +48,13 @@ const preflight = load("tools/windows-v8-canonical-commercial/startup-preflight.
     if (mode === "wrong-userdir") report.userDataDir = fixture;
     if (mode === "wrong-pid") report.processId = 4322;
     fs.writeFileSync(options.env.JSBRADGE_STARTUP_REPORT, JSON.stringify(report), { flag: "wx" });
-    fs.writeFileSync(path.join(userDataDir, "logs/godot.log"), "synthetic Godot log\n");
+    fs.writeFileSync(path.join(userDataDir, "logs/godot.log"), mode === "file-log-error" ? "ERROR: synthetic file-log failure\n" : "synthetic Godot log\n");
     return { pid: 4321, status: mode === "bad-exit" ? 73 : 0,
-      stdout: mode === "missing-marker" ? "no startup marker\n" : "JSBRADGE_STARTUP_OK\n",
-      stderr: "retained stderr sentinel\n" };
+      stdout: mode === "missing-marker" ? "no startup marker\n" : mode === "stdout-error" ? "JSBRADGE_STARTUP_OK\nERROR: synthetic stdout failure\n" : "JSBRADGE_STARTUP_OK\n",
+      stderr: mode === "stderr-error" ? "ERROR: synthetic stderr failure\n" :
+        mode === "script-error" ? "SCRIPT ERROR: synthetic script failure\n" :
+        mode === "leaked-objects" ? "WARNING: ObjectDB instances leaked at exit\n" :
+        mode === "leaked-resources" ? "ERROR: Resources still in use at exit\n" : "retained stderr sentinel\n" };
   } };
 });
 function optionsFor(label) {
@@ -75,7 +80,8 @@ try {
     assert.equal(check.stderr, "retained stderr sentinel\n");
     assert.equal(check.reportSha256, hash(check.reportPath));
   }
-  for (mode of ["bad-exit", "missing-marker", "wrong-userdir", "wrong-pid"]) {
+  for (mode of ["bad-exit", "missing-marker", "wrong-userdir", "wrong-pid", "stdout-error", "stderr-error",
+    "script-error", "leaked-objects", "leaked-resources", "file-log-error"]) {
     const options = optionsFor(mode);
     const callsBefore = processCalls;
     let caught;
@@ -85,7 +91,12 @@ try {
     const failure = JSON.parse(fs.readFileSync(caught.startupPreflight.receiptPath, "utf8"));
     assert.equal(failure.qualified, false);
     assert.equal(failure.startupProcessCount, 1);
-    assert.equal(failure.checks[0].stderr, "retained stderr sentinel\n");
+    assert.ok(failure.checks[0].stderr.length > 0);
+    if (mode === "stderr-error") assert.match(failure.checks[0].stderr, /ERROR: synthetic stderr failure/);
+    else if (mode === "script-error") assert.match(failure.checks[0].stderr, /SCRIPT ERROR:/);
+    else if (mode === "leaked-objects") assert.match(failure.checks[0].stderr, /ObjectDB instances leaked/);
+    else if (mode === "leaked-resources") assert.match(failure.checks[0].stderr, /Resources still in use/);
+    else assert.equal(failure.checks[0].stderr, "retained stderr sentinel\n");
     assert.equal(failure.checks[0].exitCode, mode === "bad-exit" ? 73 : 0);
     assert.ok(failure.checks[0].godotLog, "Failure must retain the Godot file log as well as stdout/stderr");
     assert.equal(failure.checks[0].godotLog.sha256, hash(failure.checks[0].godotLog.path));
@@ -148,7 +159,9 @@ try {
   console.log(JSON.stringify({ ok: true, realBenchmarkProcesses: 0, realStartupProcesses: 0, rawTimingSamples: 0,
     checked: ["all-ten-environments", "no-benchmark-load", "no-formal-output", "retained-failure-evidence",
       "nonzero-exit", "missing-marker", "wrong-userdir", "wrong-pid", "wrong-host", "admission-failure-classification",
-      "directory-failure-stage", "linked-log-rejected-before-spawn"] }));
+      "directory-failure-stage", "linked-log-rejected-before-spawn", "empty-global-script-cache",
+      "stdout-error-rejected", "stderr-error-rejected", "script-error-rejected", "object-leak-rejected",
+      "resource-leak-rejected", "file-log-error-rejected"] }));
 } finally {
   for (const plan of plans) for (const slot of plan.slots) for (const engine of slot.launchOrder) {
     const userDir = path.dirname(buildStartupEnvironment(engine, slot.engineProcesses[engine].outputPath).APPDATA);

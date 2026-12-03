@@ -11,6 +11,7 @@ const {
 } = require("../windows-v8-benchmark-core/statistics.cjs");
 const {
   readCanonicalCommercialContract,
+  readCanonicalContractForMode,
 } = require("./mechanism-family-contract.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
@@ -35,7 +36,7 @@ const EVIDENCE_TOOL_IDS = Object.freeze([
 ]);
 
 function createCanonicalCommercialReport(input, options = {}) {
-  const contractEvidence = options.contractEvidence || readCanonicalCommercialContract();
+  const contractEvidence = options.contractEvidence || readCanonicalContractForMode(input?.artifacts?.jsbradgeRuntime?.typedHostMode);
   validateInputEnvelope(input, contractEvidence);
   const contract = contractEvidence.contract;
   const blockers = [];
@@ -480,7 +481,7 @@ function createLongSessionEvidence(value, input, contract, blockers) {
 }
 
 function validateCanonicalCommercialReport(report, options = {}) {
-  const contractEvidence = options.contractEvidence || readCanonicalCommercialContract();
+  const contractEvidence = options.contractEvidence || readCanonicalContractForMode(report?.artifacts?.jsbradgeRuntime?.typedHostMode);
   assertPlainObject(report, "report");
   assert.equal(report.schema, "jsbradge-windows-v8-canonical-commercial-report-v1");
   assert.equal(report.contract.sha256, contractEvidence.sha256);

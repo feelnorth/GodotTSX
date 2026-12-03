@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const assert = require('node:assert/strict');
 
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
@@ -7,6 +8,7 @@ const arenaH = read('native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h
 const arenaCpp = read('native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp');
 const bindingsCpp = read('native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp');
 const runtimeCpp = read('native/jsbradge_runtime/backends/v8/v8_runtime.cpp');
+const diagnostic = read('tests/run-v8-fast-api-dispatch-diagnostic.cjs');
 
 function requireText(text, needle, label) {
   if (!text.includes(needle)) throw new Error(`${label}: missing ${needle}`);
@@ -48,4 +50,19 @@ forbid(
   'fourth identity cache',
 );
 
-console.log('v8-node-state-journal-regression: passed');
+function validateDiagnostic(text) {
+  const start = text.indexOf('} else if (MODE === "node-state-journal") {');
+  const end = text.indexOf('} else if (MODE === "receiver-turn-pin") {', start);
+  assert.ok(start >= 0 && end > start);
+  const journal = text.slice(start, end);
+  assert.match(journal, /else if \(bindingProfile === "speed"\)/);
+  assert.match(journal, /journalKeys\.slice\(0, 2\)/);
+  assert.match(journal, /journalKeys\.slice\(2\)/);
+  assert.match(text, /speedReleaseJournalClosed:/);
+}
+validateDiagnostic(diagnostic);
+const wrongProfile = diagnostic.replace('} else if (bindingProfile === "speed") {', '} else if (bindingProfile === "compact") {');
+assert.notEqual(wrongProfile, diagnostic);
+assert.throws(() => validateDiagnostic(wrongProfile));
+console.log('v8-node-state-journal-regression: passed (speed release/probes shape + negative control)');
+require('./v8-node-state-journal-pressure-regression.cjs');

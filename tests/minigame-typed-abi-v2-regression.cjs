@@ -341,6 +341,215 @@ assert.throws(
   /JSB_TYPED_ABI_RUNTIME_STALE/,
 );
 
+{
+  let fastCallCount = 0;
+  let fastSlowDispatchCount = 0;
+  const setCalls = [];
+  const fastModule = {
+    ...wasmModule,
+    jsbradge_typed_abi_dispatch_v2() {
+      fastSlowDispatchCount += 1;
+      throw new Error("fast path must not invoke jsbradge_typed_abi_dispatch_v2");
+    },
+    jsbradge_web_fast_call_0(runtimeId, classId, methodId, lo, hi, outPtr) {
+      assert.equal(runtimeId, 17);
+      fastCallCount += 1;
+      new DataView(memory.buffer).setFloat64(outPtr, 99, true);
+      return 2; // INT
+    },
+    jsbradge_web_fast_call_obj1(runtimeId, classId, methodId, lo, hi, argCls, argLo, argHi, outPtr) {
+      fastCallCount += 1;
+      assert.equal(argCls, 12);
+      assert.equal(argLo, 7);
+      assert.equal(argHi, 0);
+      return 0; // NIL
+    },
+    jsbradge_web_fast_call_vec3(runtimeId, classId, methodId, lo, hi, x, y, z, outPtr) {
+      fastCallCount += 1;
+      new DataView(memory.buffer).setFloat64(outPtr, x + 1, true);
+      new DataView(memory.buffer).setFloat64(outPtr + 8, y + 2, true);
+      new DataView(memory.buffer).setFloat64(outPtr + 16, z + 3, true);
+      return 5; // VECTOR3
+    },
+    jsbradge_web_fast_get_prop(runtimeId, classId, propId, lo, hi, outPtr, resPtr) {
+      fastCallCount += 1;
+      if (propId === 501) {
+        writeValueResponse(new DataView(memory.buffer), resPtr, "fallback-ok");
+        return 7; // FALLBACK_ENCODED
+      }
+      const f64 = new DataView(memory.buffer);
+      f64.setFloat64(outPtr, 11, true);
+      f64.setFloat64(outPtr + 8, 22, true);
+      f64.setFloat64(outPtr + 16, 33, true);
+      return 5; // VECTOR3
+    },
+    jsbradge_web_fast_set_bool(runtimeId, classId, propId, lo, hi, value) {
+      fastCallCount += 1;
+      setCalls.push(["bool", propId, value]);
+      return 0;
+    },
+    jsbradge_web_fast_set_number(runtimeId, classId, propId, lo, hi, value, isInt) {
+      fastCallCount += 1;
+      setCalls.push(["number", propId, value, isInt]);
+      return 0;
+    },
+    jsbradge_web_fast_set_vec3(runtimeId, classId, propId, lo, hi, x, y, z) {
+      fastCallCount += 1;
+      setCalls.push(["vec3", propId, x, y, z]);
+      return 0;
+    },
+    jsbradge_web_fast_singleton_int1(runtimeId, classId, methodId, arg0, outPtr) {
+      fastCallCount += 1;
+      new DataView(memory.buffer).setFloat64(outPtr, arg0 === 1 ? 1 : 0, true);
+      return 1; // BOOL
+    },
+    jsbradge_web_fast_free_object(runtimeId, lo, hi) {
+      fastCallCount += 1;
+      assert.equal(lo, 5);
+      assert.equal(hi, 0);
+      return 1;
+    },
+    jsbradge_web_fast_call_bool1(runtimeId, classId, methodId, lo, hi, arg0, outPtr) {
+      fastCallCount += 1;
+      new DataView(memory.buffer).setFloat64(outPtr, arg0 ? 1 : 0, true);
+      return 1; // BOOL
+    },
+    jsbradge_web_fast_call_num1(runtimeId, classId, methodId, lo, hi, arg0, isInt, outPtr) {
+      fastCallCount += 1;
+      new DataView(memory.buffer).setFloat64(outPtr, arg0 + (isInt ? 10 : 0.5), true);
+      return isInt ? 2 : 3;
+    },
+    jsbradge_web_fast_call_str1(runtimeId, classId, methodId, lo, hi, strPtr, strLen, outPtr) {
+      fastCallCount += 1;
+      const text = strLen > 0 ? new TextDecoder().decode(new Uint8Array(memory.buffer, strPtr, strLen)) : "";
+      const f64 = new DataView(memory.buffer);
+      f64.setFloat64(outPtr, 88, true);
+      f64.setFloat64(outPtr + 8, 0, true);
+      f64.setFloat64(outPtr + 16, text.length, true);
+      return 6; // OBJECT
+    },
+    jsbradge_web_fast_call_vec2(runtimeId, classId, methodId, lo, hi, x, y, outPtr) {
+      fastCallCount += 1;
+      const f64 = new DataView(memory.buffer);
+      f64.setFloat64(outPtr, x * 2, true);
+      f64.setFloat64(outPtr + 8, y * 2, true);
+      return 4; // VECTOR2
+    },
+    jsbradge_web_fast_call_num2(runtimeId, classId, methodId, lo, hi, a0, a0Int, a1, a1Int, outPtr) {
+      fastCallCount += 1;
+      const f64 = new DataView(memory.buffer);
+      f64.setFloat64(outPtr, a0, true);
+      f64.setFloat64(outPtr + 8, a1, true);
+      f64.setFloat64(outPtr + 16, a0Int + a1Int, true);
+      f64.setFloat64(outPtr + 24, 1, true);
+      return 9; // QUATERNION
+    },
+    jsbradge_web_fast_call_vec3_2(runtimeId, classId, methodId, lo, hi, x0, y0, z0, x1, y1, z1, outPtr) {
+      fastCallCount += 1;
+      const f64 = new DataView(memory.buffer);
+      f64.setFloat64(outPtr, x0 + x1, true);
+      f64.setFloat64(outPtr + 8, y0 + y1, true);
+      f64.setFloat64(outPtr + 16, z0 + z1, true);
+      f64.setFloat64(outPtr + 24, 0.5, true);
+      return 10; // COLOR
+    },
+    jsbradge_web_fast_set_str(runtimeId, classId, propId, lo, hi, strPtr, strLen) {
+      fastCallCount += 1;
+      const text = strLen > 0 ? new TextDecoder().decode(new Uint8Array(memory.buffer, strPtr, strLen)) : "";
+      setCalls.push(["str", propId, text]);
+      return 0;
+    },
+    jsbradge_web_fast_set_vec2(runtimeId, classId, propId, lo, hi, x, y) {
+      fastCallCount += 1;
+      setCalls.push(["vec2", propId, x, y]);
+      return 0;
+    },
+    jsbradge_web_fast_set_vec4(runtimeId, classId, propId, lo, hi, a, b, c, d, kind) {
+      fastCallCount += 1;
+      setCalls.push(["vec4", propId, a, b, c, d, kind]);
+      return 0;
+    },
+    jsbradge_web_fast_set_obj(runtimeId, classId, propId, lo, hi, argCls, argLo, argHi) {
+      fastCallCount += 1;
+      setCalls.push(["obj", propId, argCls, argLo, argHi]);
+      return 0;
+    },
+    jsbradge_web_fast_construct(runtimeId, classId, outPtr) {
+      fastCallCount += 1;
+      const f64 = new DataView(memory.buffer);
+      f64.setFloat64(outPtr, 123, true);
+      f64.setFloat64(outPtr + 8, 0, true);
+      f64.setFloat64(outPtr + 16, classId, true);
+      return 6; // OBJECT
+    },
+    jsbradge_web_fast_singleton_0(runtimeId, classId, methodId, outPtr) {
+      fastCallCount += 1;
+      const f64 = new DataView(memory.buffer);
+      f64.setFloat64(outPtr, 1, true);
+      f64.setFloat64(outPtr + 8, 2, true);
+      f64.setFloat64(outPtr + 16, 3, true);
+      f64.setFloat64(outPtr + 24, 4, true);
+      return 8; // VECTOR4
+    },
+    jsbradge_web_fast_singleton_str1(runtimeId, classId, methodId, strPtr, strLen, outPtr) {
+      fastCallCount += 1;
+      const text = strLen > 0 ? new TextDecoder().decode(new Uint8Array(memory.buffer, strPtr, strLen)) : "";
+      new DataView(memory.buffer).setFloat64(outPtr, text.length, true);
+      return 2; // INT
+    },
+  };
+  const fastBridge = sharedSdk.createTypedAbiBridge({ module: fastModule });
+  const handleObj = fastBridge.wrapTypedObject(10, 5);
+  assert.strictEqual(fastBridge.wrapTypedObject(10, 5), handleObj, "WeakRef wrapper cache must reuse frozen wrapper");
+  assert.equal(handleObj.call(1), 99);
+  assert.equal(handleObj.call(2, fastBridge.wrapTypedObject(12, 7)), null);
+  assert.deepEqual(handleObj.call(3, { x: 1, y: 2, z: 3 }), { x: 2, y: 4, z: 6 });
+  assert.equal(handleObj.call(4, true), true);
+  assert.equal(handleObj.call(5, 5), 15);
+  assert.equal(handleObj.call(6, 2.5), 3.0);
+  const strObjRes = handleObj.call(7, "ball_99");
+  assert.equal(strObjRes.objectHandle, 88);
+  assert.equal(strObjRes.classId, 7);
+  assert.deepEqual(handleObj.call(8, { x: 3, y: 4 }), { x: 6, y: 8 });
+  assert.deepEqual(handleObj.call(9, 10, 2.5), { __godotType: "Quaternion", x: 10, y: 2.5, z: 1, w: 1 });
+  assert.deepEqual(handleObj.call(10, { x: 0.1, y: 0.2, z: 0.3 }, { x: 0.2, y: 0.3, z: 0.4 }), {
+    r: 0.1 + 0.2,
+    g: 0.2 + 0.3,
+    b: 0.3 + 0.4,
+    a: 0.5,
+  });
+  assert.deepEqual(fastBridge.getTypedProperty(10, 5, 500), { x: 11, y: 22, z: 33 });
+  assert.equal(fastBridge.getTypedProperty(10, 5, 501), "fallback-ok");
+  assert.equal(fastBridge.setTypedProperty(10, 5, 600, false), null);
+  assert.equal(fastBridge.setTypedProperty(10, 5, 601, 1.5), null);
+  assert.equal(fastBridge.setTypedProperty(10, 5, 602, { x: 4, y: 5, z: 6 }), null);
+  assert.equal(fastBridge.setTypedProperty(10, 5, 603, "hero"), null);
+  assert.equal(fastBridge.setTypedProperty(10, 5, 604, { x: 7, y: 8 }), null);
+  assert.equal(fastBridge.setTypedProperty(10, 5, 605, { __godotType: "Quaternion", x: 0, y: 0, z: 0, w: 1 }), null);
+  assert.equal(fastBridge.setTypedProperty(10, 5, 606, { r: 1, g: 0, b: 0, a: 1 }), null);
+  assert.equal(fastBridge.setTypedProperty(10, 5, 607, strObjRes), null);
+  const constructed = fastBridge.constructObject(1000, "Object");
+  assert.equal(constructed.objectHandle, 123);
+  assert.deepEqual(fastBridge.callSingletonTypedMethod(1026, 213010, []), { x: 1, y: 2, z: 3, w: 4 });
+  assert.equal(fastBridge.callSingletonTypedMethod(1026, 213011, ["hello"]), 5);
+  assert.equal(fastBridge.callSingletonTypedMethod(1026, 213012, [1]), true);
+  assert.equal(fastBridge.callSingletonTypedMethodInt1(1026, 213012, 2), false);
+  assert.equal(fastBridge.freeObject(5), true);
+  assert.notStrictEqual(fastBridge.wrapTypedObject(10, 5), handleObj, "freeObject must evict wrapper cache");
+  assert.equal(fastSlowDispatchCount, 0);
+  assert.equal(fastCallCount, 26);
+  assert.deepEqual(setCalls, [
+    ["bool", 600, 0],
+    ["number", 601, 1.5, 0],
+    ["vec3", 602, 4, 5, 6],
+    ["str", 603, "hero"],
+    ["vec2", 604, 7, 8],
+    ["vec4", 605, 0, 0, 0, 1, 1],
+    ["vec4", 606, 1, 0, 0, 1, 2],
+    ["obj", 607, 7, 88, 0],
+  ]);
+}
+
 console.log("小游戏 WASM Typed ABI v2 结构回归通过。");
 
 function read(relativePath) {

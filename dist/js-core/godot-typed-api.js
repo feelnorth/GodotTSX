@@ -4,10 +4,19 @@ var __classPrivateFieldGet = (this && this.__classPrivateFieldGet) || function (
     return kind === "m" ? f : kind === "a" ? f.call(receiver) : f ? f.value : state.get(receiver);
 };
 var _MemoryTypedBindingBridge_instances, _MemoryTypedBindingBridge_callTypedMethod, _MemoryTypedBindingBridge_getTypedProperty, _MemoryTypedBindingBridge_setTypedProperty, _MemoryTypedBindingBridge_connectTypedSignal, _MemoryTypedBindingBridge_isTypedSignalConnected, _MemoryTypedBindingBridge_disconnectTypedSignal, _MemoryTypedBindingBridge_signalConnectionKey, _MemoryTypedBindingBridge_releaseObjectSignalConnections;
-import { setGodotRuntimeBridge } from "./godot-runtime-context.js";
+import { getGodotRuntimeBridge, registerGodotRuntimeBridgeSync, setGodotRuntimeBridge, } from "./godot-runtime-context.js";
 import { materializeTypedObject } from "./godot-typed-internal.js";
 import { GODOT_TYPED_SIGNAL_CALLBACK_IDENTITY_IDS } from "./generated/godot.typed.ids.js";
+function isGlobalDirectNativeObjectModeEnabled() {
+    return (typeof __jsbradgeTypedGodot === "object" &&
+        __jsbradgeTypedGodot !== null &&
+        __jsbradgeTypedGodot.directNativeObjectInstances === true);
+}
 function constructTypedGodotObject(ctor, nativeObject, classId) {
+    if (isGlobalDirectNativeObjectModeEnabled() &&
+        isDirectNativeTypedGodotObject(nativeObject)) {
+        return nativeObject;
+    }
     return materializeTypedObject(ctor, nativeObject, classId ?? ctor.typedClassId);
 }
 export class Vector3 {
@@ -271,11 +280,101 @@ else if (nativeValuePrototypeDescriptor.value !== nativeValuePrototypes &&
         !Object.entries(nativeValuePrototypes).every(([name, prototype]) => nativeValuePrototypeDescriptor.value[name] === prototype))) {
     throw new Error("JSB_NATIVE_VALUE_PROTOTYPE_REGISTRY_INVALID: primitive prototype registry 不可用。");
 }
-function isNativeTypedGodotObject(value) {
-    return value !== null && typeof value === "object" && typeof value.call === "function";
+const verifiedDirectNativePrototypes = new WeakSet();
+let hotDirectProto0 = null;
+let hotDirectProto1 = null;
+let hotDirectProto2 = null;
+let hotDirectProto3 = null;
+let hotDirectProto4 = null;
+let hotDirectProto5 = null;
+let hotDirectProto6 = null;
+let hotDirectProto7 = null;
+let nextHotDirectProtoSlot = 0;
+function rememberDirectNativeProto(proto) {
+    if (proto instanceof TypedGodotObject) {
+        return;
+    }
+    verifiedDirectNativePrototypes.add(proto);
+    if (proto === hotDirectProto0 ||
+        proto === hotDirectProto1 ||
+        proto === hotDirectProto2 ||
+        proto === hotDirectProto3 ||
+        proto === hotDirectProto4 ||
+        proto === hotDirectProto5 ||
+        proto === hotDirectProto6 ||
+        proto === hotDirectProto7) {
+        return;
+    }
+    const slot = nextHotDirectProtoSlot;
+    nextHotDirectProtoSlot = (slot + 1) & 7;
+    if (slot === 0)
+        hotDirectProto0 = proto;
+    else if (slot === 1)
+        hotDirectProto1 = proto;
+    else if (slot === 2)
+        hotDirectProto2 = proto;
+    else if (slot === 3)
+        hotDirectProto3 = proto;
+    else if (slot === 4)
+        hotDirectProto4 = proto;
+    else if (slot === 5)
+        hotDirectProto5 = proto;
+    else if (slot === 6)
+        hotDirectProto6 = proto;
+    else
+        hotDirectProto7 = proto;
+}
+function isKnownDirectNativeProto(proto) {
+    return (proto === hotDirectProto0 ||
+        proto === hotDirectProto1 ||
+        proto === hotDirectProto2 ||
+        proto === hotDirectProto3 ||
+        proto === hotDirectProto4 ||
+        proto === hotDirectProto5 ||
+        proto === hotDirectProto6 ||
+        proto === hotDirectProto7 ||
+        verifiedDirectNativePrototypes.has(proto));
+}
+const getObjectProto = Object.getPrototypeOf;
+const objectHasOwn = Object.hasOwn ??
+    Function.prototype.call.bind(Object.prototype.hasOwnProperty);
+export function isNativeTypedGodotObject(value) {
+    if (value === null || typeof value !== "object")
+        return false;
+    const proto = getObjectProto(value);
+    if (proto !== null && isKnownDirectNativeProto(proto)) {
+        return true;
+    }
+    if (Array.isArray(value))
+        return false;
+    const hasCall = typeof value.call === "function";
+    if (hasCall &&
+        proto !== null &&
+        proto !== Object.prototype &&
+        typeof value.getInstanceId === "function" &&
+        !objectHasOwn(value, "call") &&
+        !objectHasOwn(value, "getInstanceId")) {
+        rememberDirectNativeProto(proto);
+    }
+    return hasCall;
 }
 export function isDirectNativeTypedGodotObject(value) {
-    return isNativeTypedGodotObject(value) && typeof value.getInstanceId === "function";
+    if (value === null || typeof value !== "object")
+        return false;
+    const proto = getObjectProto(value);
+    if (proto !== null && isKnownDirectNativeProto(proto)) {
+        return true;
+    }
+    const ok = typeof value.call === "function" &&
+        typeof value.getInstanceId === "function";
+    if (ok &&
+        proto !== null &&
+        proto !== Object.prototype &&
+        !objectHasOwn(value, "call") &&
+        !objectHasOwn(value, "getInstanceId")) {
+        rememberDirectNativeProto(proto);
+    }
+    return ok;
 }
 function isGodotVariantRecord(value) {
     return value !== null && typeof value === "object";
@@ -478,6 +577,18 @@ function normalizeTypedBuiltinVariant(value) {
     return value;
 }
 export function wrapTypedGodotObject(ctor, value) {
+    if (value !== null && typeof value === "object") {
+        const proto = Object.getPrototypeOf(value);
+        if (proto !== null &&
+            isKnownDirectNativeProto(proto) &&
+            isGlobalDirectNativeObjectModeEnabled()) {
+            return value;
+        }
+        if (isGlobalDirectNativeObjectModeEnabled() &&
+            isDirectNativeTypedGodotObject(value)) {
+            return value;
+        }
+    }
     const runtimeCtor = ctor;
     if (value instanceof runtimeCtor) {
         return value;
@@ -916,13 +1027,393 @@ export class TypedGodotObject {
     }
 }
 TypedGodotObject.typedClassId = 0;
+const fastNativeSingletonBridges = new WeakSet();
+let lastFastSingletonBridge;
+let fastNativeSingletonNamespace;
+let fastNativeSingletonStockMethod;
+let cachedFastSingletonFn;
+let cachedFastSingletonDecline;
+let cachedFastSingletonHost;
+let localActiveBridge;
+registerGodotRuntimeBridgeSync((bridge) => {
+    localActiveBridge = bridge;
+});
+function isFastSingletonBridge(bridge) {
+    if (bridge === lastFastSingletonBridge)
+        return true;
+    if (fastNativeSingletonBridges.has(bridge)) {
+        lastFastSingletonBridge = bridge;
+        return true;
+    }
+    return false;
+}
+const globalSingletonScope = globalThis;
+function resolveFastSingletonCall(bridge) {
+    if (!isFastSingletonBridge(bridge))
+        return undefined;
+    const ns = typeof __jsbradgeTypedGodot === "object" ? __jsbradgeTypedGodot : undefined;
+    if (ns === undefined ||
+        ns !== fastNativeSingletonNamespace ||
+        fastNativeSingletonNamespace.callSingletonTypedMethod !== fastNativeSingletonStockMethod) {
+        return undefined;
+    }
+    const fn = typeof __jsbradgeFastSingletonCall === "function" ? __jsbradgeFastSingletonCall : undefined;
+    if (fn === cachedFastSingletonFn && fn !== undefined) {
+        return fn;
+    }
+    if (fn !== undefined) {
+        cachedFastSingletonFn = fn;
+        cachedFastSingletonDecline =
+            typeof __jsbradgeFastSingletonDecline === "symbol"
+                ? __jsbradgeFastSingletonDecline
+                : undefined;
+        cachedFastSingletonHost =
+            typeof __jsbradgeFastSingletonHost === "object" && __jsbradgeFastSingletonHost !== null
+                ? __jsbradgeFastSingletonHost
+                : undefined;
+        return fn;
+    }
+    return undefined;
+}
+function isFastSingletonDirectReady(b, fn) {
+    return (b !== undefined &&
+        b === lastFastSingletonBridge &&
+        fn !== undefined &&
+        typeof __jsbradgeTypedGodot === "object" &&
+        __jsbradgeTypedGodot === fastNativeSingletonNamespace &&
+        fastNativeSingletonNamespace.callSingletonTypedMethod === fastNativeSingletonStockMethod &&
+        typeof __jsbradgeFastSingletonCall === "function" &&
+        __jsbradgeFastSingletonCall === fn);
+}
+export function callSpeedSingleton0(classId, methodId) {
+    const b = localActiveBridge;
+    const fn = cachedFastSingletonFn;
+    if (isFastSingletonDirectReady(b, fn)) {
+        const res = fn(classId, methodId);
+        if (res !== cachedFastSingletonDecline)
+            return res;
+        return b.callSingletonTypedMethod(classId, methodId, []);
+    }
+    const bridge = b ?? getGodotRuntimeBridge();
+    const resolved = resolveFastSingletonCall(bridge);
+    if (resolved !== undefined) {
+        const res = resolved(classId, methodId);
+        if (res !== cachedFastSingletonDecline)
+            return res;
+    }
+    return bridge.callSingletonTypedMethod(classId, methodId, []);
+}
+export function tryFastSingletonBoolInt1(classId, methodId, a0) {
+    const bridge = localActiveBridge ?? getGodotRuntimeBridge();
+    if (bridge === lastFastSingletonBridge &&
+        cachedFastSingletonHost !== undefined &&
+        typeof __jsbradgeTypedGodot === "object" &&
+        __jsbradgeTypedGodot === fastNativeSingletonNamespace &&
+        fastNativeSingletonNamespace.callSingletonTypedMethod === fastNativeSingletonStockMethod) {
+        return cachedFastSingletonHost.boolInt1(classId, methodId, a0);
+    }
+    if (resolveFastSingletonCall(bridge) !== undefined && cachedFastSingletonHost !== undefined) {
+        return cachedFastSingletonHost.boolInt1(classId, methodId, a0);
+    }
+    return -1;
+}
+export function callSpeedSingleton1(classId, methodId, a0) {
+    if (typeof a0 === "number" && (a0 | 0) === a0) {
+        const r = tryFastSingletonBoolInt1(classId, methodId, a0);
+        if (r >= 0)
+            return r === 1;
+    }
+    const b = localActiveBridge;
+    const fn = cachedFastSingletonFn;
+    if (isFastSingletonDirectReady(b, fn)) {
+        const res = fn(classId, methodId, a0);
+        if (res !== cachedFastSingletonDecline)
+            return res;
+        return b.callSingletonTypedMethod(classId, methodId, [a0]);
+    }
+    const bridge = b ?? getGodotRuntimeBridge();
+    const resolved = resolveFastSingletonCall(bridge);
+    if (resolved !== undefined) {
+        const res = resolved(classId, methodId, a0);
+        if (res !== cachedFastSingletonDecline)
+            return res;
+    }
+    return bridge.callSingletonTypedMethod(classId, methodId, [a0]);
+}
+export function callSpeedSingleton2(classId, methodId, a0, a1) {
+    const b = localActiveBridge;
+    const fn = cachedFastSingletonFn;
+    if (isFastSingletonDirectReady(b, fn)) {
+        const res = fn(classId, methodId, a0, a1);
+        if (res !== cachedFastSingletonDecline)
+            return res;
+        return b.callSingletonTypedMethod(classId, methodId, [a0, a1]);
+    }
+    const bridge = b ?? getGodotRuntimeBridge();
+    const resolved = resolveFastSingletonCall(bridge);
+    if (resolved !== undefined) {
+        const res = resolved(classId, methodId, a0, a1);
+        if (res !== cachedFastSingletonDecline)
+            return res;
+    }
+    return bridge.callSingletonTypedMethod(classId, methodId, [a0, a1]);
+}
+export function callSpeedSingleton3(classId, methodId, a0, a1, a2) {
+    const b = localActiveBridge;
+    const fn = cachedFastSingletonFn;
+    if (isFastSingletonDirectReady(b, fn)) {
+        const res = fn(classId, methodId, a0, a1, a2);
+        if (res !== cachedFastSingletonDecline)
+            return res;
+        return b.callSingletonTypedMethod(classId, methodId, [a0, a1, a2]);
+    }
+    const bridge = b ?? getGodotRuntimeBridge();
+    const resolved = resolveFastSingletonCall(bridge);
+    if (resolved !== undefined) {
+        const res = resolved(classId, methodId, a0, a1, a2);
+        if (res !== cachedFastSingletonDecline)
+            return res;
+    }
+    return bridge.callSingletonTypedMethod(classId, methodId, [a0, a1, a2]);
+}
+export function callSpeedSingleton4(classId, methodId, a0, a1, a2, a3) {
+    const b = localActiveBridge;
+    const fn = cachedFastSingletonFn;
+    if (isFastSingletonDirectReady(b, fn)) {
+        const res = fn(classId, methodId, a0, a1, a2, a3);
+        if (res !== cachedFastSingletonDecline)
+            return res;
+        return b.callSingletonTypedMethod(classId, methodId, [a0, a1, a2, a3]);
+    }
+    const bridge = b ?? getGodotRuntimeBridge();
+    const resolved = resolveFastSingletonCall(bridge);
+    if (resolved !== undefined) {
+        const res = resolved(classId, methodId, a0, a1, a2, a3);
+        if (res !== cachedFastSingletonDecline)
+            return res;
+    }
+    return bridge.callSingletonTypedMethod(classId, methodId, [a0, a1, a2, a3]);
+}
+export function callSpeedSingletonOpt1(classId, methodId, argCount, a0) {
+    const b = localActiveBridge;
+    const fn = cachedFastSingletonFn;
+    if (isFastSingletonDirectReady(b, fn)) {
+        const res = argCount <= 0 ? fn(classId, methodId) : fn(classId, methodId, a0);
+        if (res !== cachedFastSingletonDecline)
+            return res;
+        return b.callSingletonTypedMethod(classId, methodId, argCount <= 0 ? [] : [a0]);
+    }
+    const bridge = b ?? getGodotRuntimeBridge();
+    const resolved = resolveFastSingletonCall(bridge);
+    if (resolved !== undefined) {
+        const res = argCount <= 0 ? resolved(classId, methodId) : resolved(classId, methodId, a0);
+        if (res !== cachedFastSingletonDecline)
+            return res;
+    }
+    return bridge.callSingletonTypedMethod(classId, methodId, argCount <= 0 ? [] : [a0]);
+}
+export function callSpeedSingletonOpt2(classId, methodId, argCount, a0, a1) {
+    const b = localActiveBridge;
+    const fn = cachedFastSingletonFn;
+    if (isFastSingletonDirectReady(b, fn)) {
+        let res;
+        if (argCount <= 0)
+            res = fn(classId, methodId);
+        else if (argCount === 1)
+            res = fn(classId, methodId, a0);
+        else
+            res = fn(classId, methodId, a0, a1);
+        if (res !== cachedFastSingletonDecline)
+            return res;
+        if (argCount <= 0)
+            return b.callSingletonTypedMethod(classId, methodId, []);
+        if (argCount === 1)
+            return b.callSingletonTypedMethod(classId, methodId, [a0]);
+        return b.callSingletonTypedMethod(classId, methodId, [a0, a1]);
+    }
+    const bridge = b ?? getGodotRuntimeBridge();
+    const resolved = resolveFastSingletonCall(bridge);
+    if (resolved !== undefined) {
+        let res;
+        if (argCount <= 0)
+            res = resolved(classId, methodId);
+        else if (argCount === 1)
+            res = resolved(classId, methodId, a0);
+        else
+            res = resolved(classId, methodId, a0, a1);
+        if (res !== cachedFastSingletonDecline)
+            return res;
+    }
+    if (argCount <= 0)
+        return bridge.callSingletonTypedMethod(classId, methodId, []);
+    if (argCount === 1)
+        return bridge.callSingletonTypedMethod(classId, methodId, [a0]);
+    return bridge.callSingletonTypedMethod(classId, methodId, [a0, a1]);
+}
+export function callSpeedSingletonOpt3(classId, methodId, argCount, a0, a1, a2) {
+    const b = localActiveBridge;
+    const fn = cachedFastSingletonFn;
+    if (isFastSingletonDirectReady(b, fn)) {
+        let res;
+        if (argCount <= 0)
+            res = fn(classId, methodId);
+        else if (argCount === 1)
+            res = fn(classId, methodId, a0);
+        else if (argCount === 2)
+            res = fn(classId, methodId, a0, a1);
+        else
+            res = fn(classId, methodId, a0, a1, a2);
+        if (res !== cachedFastSingletonDecline)
+            return res;
+        if (argCount <= 0)
+            return b.callSingletonTypedMethod(classId, methodId, []);
+        if (argCount === 1)
+            return b.callSingletonTypedMethod(classId, methodId, [a0]);
+        if (argCount === 2)
+            return b.callSingletonTypedMethod(classId, methodId, [a0, a1]);
+        return b.callSingletonTypedMethod(classId, methodId, [a0, a1, a2]);
+    }
+    const bridge = b ?? getGodotRuntimeBridge();
+    const resolved = resolveFastSingletonCall(bridge);
+    if (resolved !== undefined) {
+        let res;
+        if (argCount <= 0)
+            res = resolved(classId, methodId);
+        else if (argCount === 1)
+            res = resolved(classId, methodId, a0);
+        else if (argCount === 2)
+            res = resolved(classId, methodId, a0, a1);
+        else
+            res = resolved(classId, methodId, a0, a1, a2);
+        if (res !== cachedFastSingletonDecline)
+            return res;
+    }
+    if (argCount <= 0)
+        return bridge.callSingletonTypedMethod(classId, methodId, []);
+    if (argCount === 1)
+        return bridge.callSingletonTypedMethod(classId, methodId, [a0]);
+    if (argCount === 2)
+        return bridge.callSingletonTypedMethod(classId, methodId, [a0, a1]);
+    return bridge.callSingletonTypedMethod(classId, methodId, [a0, a1, a2]);
+}
+export function callSpeedSingletonOpt4(classId, methodId, argCount, a0, a1, a2, a3) {
+    const b = localActiveBridge;
+    const fn = cachedFastSingletonFn;
+    if (isFastSingletonDirectReady(b, fn)) {
+        let res;
+        if (argCount <= 0)
+            res = fn(classId, methodId);
+        else if (argCount === 1)
+            res = fn(classId, methodId, a0);
+        else if (argCount === 2)
+            res = fn(classId, methodId, a0, a1);
+        else if (argCount === 3)
+            res = fn(classId, methodId, a0, a1, a2);
+        else
+            res = fn(classId, methodId, a0, a1, a2, a3);
+        if (res !== cachedFastSingletonDecline)
+            return res;
+        if (argCount <= 0)
+            return b.callSingletonTypedMethod(classId, methodId, []);
+        if (argCount === 1)
+            return b.callSingletonTypedMethod(classId, methodId, [a0]);
+        if (argCount === 2)
+            return b.callSingletonTypedMethod(classId, methodId, [a0, a1]);
+        if (argCount === 3)
+            return b.callSingletonTypedMethod(classId, methodId, [a0, a1, a2]);
+        return b.callSingletonTypedMethod(classId, methodId, [a0, a1, a2, a3]);
+    }
+    const bridge = b ?? getGodotRuntimeBridge();
+    const resolved = resolveFastSingletonCall(bridge);
+    if (resolved !== undefined) {
+        let res;
+        if (argCount <= 0)
+            res = resolved(classId, methodId);
+        else if (argCount === 1)
+            res = resolved(classId, methodId, a0);
+        else if (argCount === 2)
+            res = resolved(classId, methodId, a0, a1);
+        else if (argCount === 3)
+            res = resolved(classId, methodId, a0, a1, a2);
+        else
+            res = resolved(classId, methodId, a0, a1, a2, a3);
+        if (res !== cachedFastSingletonDecline)
+            return res;
+    }
+    if (argCount <= 0)
+        return bridge.callSingletonTypedMethod(classId, methodId, []);
+    if (argCount === 1)
+        return bridge.callSingletonTypedMethod(classId, methodId, [a0]);
+    if (argCount === 2)
+        return bridge.callSingletonTypedMethod(classId, methodId, [a0, a1]);
+    if (argCount === 3)
+        return bridge.callSingletonTypedMethod(classId, methodId, [a0, a1, a2]);
+    return bridge.callSingletonTypedMethod(classId, methodId, [a0, a1, a2, a3]);
+}
+export function callSpeedSingleton(classId, methodId, a0, a1, a2, a3) {
+    const bridge = getGodotRuntimeBridge();
+    const argc = arguments.length;
+    if (argc <= 6) {
+        const fn = resolveFastSingletonCall(bridge);
+        if (fn !== undefined) {
+            let res;
+            if (argc === 2)
+                res = fn(classId, methodId);
+            else if (argc === 3)
+                res = fn(classId, methodId, a0);
+            else if (argc === 4)
+                res = fn(classId, methodId, a0, a1);
+            else if (argc === 5)
+                res = fn(classId, methodId, a0, a1, a2);
+            else
+                res = fn(classId, methodId, a0, a1, a2, a3);
+            if (res !== cachedFastSingletonDecline) {
+                return res;
+            }
+        }
+    }
+    const fallbackArgs = [];
+    for (let i = 2; i < argc; i += 1) {
+        fallbackArgs.push(arguments[i]);
+    }
+    return bridge.callSingletonTypedMethod(classId, methodId, fallbackArgs);
+}
+export function callSpeedSingletonVarargs(classId, methodId, argList) {
+    const bridge = getGodotRuntimeBridge();
+    const len = argList.length;
+    if (len <= 4) {
+        const fn = resolveFastSingletonCall(bridge);
+        if (fn !== undefined) {
+            let res;
+            if (len === 0)
+                res = fn(classId, methodId);
+            else if (len === 1)
+                res = fn(classId, methodId, argList[0]);
+            else if (len === 2)
+                res = fn(classId, methodId, argList[0], argList[1]);
+            else if (len === 3)
+                res = fn(classId, methodId, argList[0], argList[1], argList[2]);
+            else
+                res = fn(classId, methodId, argList[0], argList[1], argList[2], argList[3]);
+            if (res !== cachedFastSingletonDecline) {
+                return res;
+            }
+        }
+    }
+    const fallbackArgs = new Array(len);
+    for (let i = 0; i < len; i += 1) {
+        fallbackArgs[i] = argList[i];
+    }
+    return bridge.callSingletonTypedMethod(classId, methodId, fallbackArgs);
+}
 export function createGlobalTypedBindingBridge(globalScope = globalThis) {
     const namespace = globalScope.__jsbradgeTypedGodot;
     if (!namespace) {
         throw new Error("JSB_METHOD_NOT_BOUND: global __jsbradgeTypedGodot typed bridge is not installed.");
     }
+    const stockSingletonMethod = namespace.callSingletonTypedMethod;
     const nativeConstructorCache = new Map();
-    return {
+    const bridge = {
         directNativeObjectInstances: namespace.directNativeObjectInstances === true,
         constructObject(classId, className) {
             let directConstructor = nativeConstructorCache.get(classId);
@@ -948,6 +1439,30 @@ export function createGlobalTypedBindingBridge(globalScope = globalThis) {
         callSingletonTypedMethod(classId, methodId, args) {
             if (typeof namespace.callSingletonTypedMethod !== "function") {
                 throw new Error("JSB_METHOD_NOT_BOUND: native typed singleton method bridge is not installed.");
+            }
+            if (globalScope === globalThis &&
+                namespace.callSingletonTypedMethod === stockSingletonMethod &&
+                args.length <= 4 &&
+                typeof __jsbradgeFastSingletonCall === "function") {
+                const fn = __jsbradgeFastSingletonCall;
+                const len = args.length;
+                let res;
+                if (len === 0)
+                    res = fn(classId, methodId);
+                else if (len === 1)
+                    res = fn(classId, methodId, args[0]);
+                else if (len === 2)
+                    res = fn(classId, methodId, args[0], args[1]);
+                else if (len === 3)
+                    res = fn(classId, methodId, args[0], args[1], args[2]);
+                else
+                    res = fn(classId, methodId, args[0], args[1], args[2], args[3]);
+                const declineSym = typeof __jsbradgeFastSingletonDecline === "symbol"
+                    ? __jsbradgeFastSingletonDecline
+                    : undefined;
+                if (res !== declineSym) {
+                    return res;
+                }
             }
             return namespace.callSingletonTypedMethod(classId, methodId, args.map(normalizeTypedArgument));
         },
@@ -982,6 +1497,30 @@ export function createGlobalTypedBindingBridge(globalScope = globalThis) {
             return namespace.createCallableFromFunction(fn);
         },
     };
+    if (globalScope === globalThis && typeof stockSingletonMethod === "function") {
+        fastNativeSingletonBridges.add(bridge);
+        lastFastSingletonBridge = bridge;
+        if (bridge.directNativeObjectInstances) {
+            lastDirectNativeBridge = bridge;
+        }
+        fastNativeSingletonNamespace = namespace;
+        fastNativeSingletonStockMethod = stockSingletonMethod;
+        if (typeof __jsbradgeFastSingletonCall === "function") {
+            cachedFastSingletonFn = __jsbradgeFastSingletonCall;
+            cachedFastSingletonDecline =
+                typeof __jsbradgeFastSingletonDecline === "symbol"
+                    ? __jsbradgeFastSingletonDecline
+                    : undefined;
+            cachedFastSingletonHost =
+                typeof __jsbradgeFastSingletonHost === "object" && __jsbradgeFastSingletonHost !== null
+                    ? __jsbradgeFastSingletonHost
+                    : undefined;
+        }
+        if (bridge.directNativeObjectInstances) {
+            warmTypedApiFastPathsOnce(bridge);
+        }
+    }
+    return bridge;
 }
 export class MemoryTypedBindingBridge {
     constructor() {
@@ -1095,12 +1634,23 @@ _MemoryTypedBindingBridge_instances = new WeakSet(), _MemoryTypedBindingBridge_c
 export function createMemoryTypedBindingBridge() {
     return new MemoryTypedBindingBridge();
 }
+let lastDirectNativeBridge = null;
 export class GodotTypedApi {
     constructor(bridge = createGlobalTypedBindingBridge()) {
         this.bridge = bridge;
-        setGodotRuntimeBridge(bridge);
+        this.isDirectNative =
+            bridge === lastDirectNativeBridge ? true : bridge.directNativeObjectInstances === true;
+        if (localActiveBridge !== bridge) {
+            setGodotRuntimeBridge(bridge);
+        }
     }
     unwrapObject(value) {
+        if (value !== null && typeof value === "object") {
+            const proto = getObjectProto(value);
+            if (proto !== null && isKnownDirectNativeProto(proto)) {
+                return value;
+            }
+        }
         const nativeObject = value instanceof TypedGodotObject
             ? value.toNativeTypedObject()
             : value;
@@ -1109,8 +1659,80 @@ export class GodotTypedApi {
         }
         return nativeObject;
     }
-    wrapObject(ctor, value) {
-        setGodotRuntimeBridge(this.bridge);
+    wrapObjectSlow(ctor, value) {
+        if (this.isDirectNative && value !== null && typeof value === "object") {
+            const proto = getObjectProto(value);
+            if (proto !== null) {
+                const ok = typeof value.call === "function" &&
+                    typeof value.getInstanceId === "function";
+                if (ok) {
+                    if (proto !== Object.prototype &&
+                        !objectHasOwn(value, "call") &&
+                        !objectHasOwn(value, "getInstanceId")) {
+                        rememberDirectNativeProto(proto);
+                    }
+                    return value;
+                }
+                return constructTypedGodotObject(ctor, this.unwrapObject(value));
+            }
+            if (isDirectNativeTypedGodotObject(value)) {
+                return value;
+            }
+        }
         return constructTypedGodotObject(ctor, this.unwrapObject(value));
+    }
+    wrapObject(ctor, value) {
+        if (localActiveBridge !== this.bridge) {
+            setGodotRuntimeBridge(this.bridge);
+        }
+        let proto;
+        if (!this.isDirectNative ||
+            value === null ||
+            typeof value !== "object" ||
+            (proto = getObjectProto(value)) === null ||
+            (proto !== hotDirectProto0 &&
+                proto !== hotDirectProto1 &&
+                proto !== hotDirectProto2 &&
+                proto !== hotDirectProto3 &&
+                proto !== hotDirectProto4 &&
+                proto !== hotDirectProto5 &&
+                proto !== hotDirectProto6 &&
+                proto !== hotDirectProto7 &&
+                !verifiedDirectNativePrototypes.has(proto))) {
+            return this.wrapObjectSlow(ctor, value);
+        }
+        return value;
+    }
+}
+let typedApiFastPathsWarmed = false;
+function warmTypedApiFastPathsOnce(bridge) {
+    if (typedApiFastPathsWarmed || !bridge.directNativeObjectInstances) {
+        return;
+    }
+    typedApiFastPathsWarmed = true;
+    const prevBridge = localActiveBridge;
+    try {
+        new GodotTypedApi(bridge);
+        const canWarmSingleton = isFastSingletonDirectReady(localActiveBridge, cachedFastSingletonFn) &&
+            cachedFastSingletonFn(0, 0x7ffffffe) === 0;
+        for (let i = 0; i < 450; i += 1) {
+            new GodotTypedApi(bridge);
+            isGlobalDirectNativeObjectModeEnabled();
+            isFastSingletonDirectReady(bridge, cachedFastSingletonFn);
+            const v = new Vector3(1.5, 2.5, 3.5);
+            v.toGodotVariant();
+            if (canWarmSingleton) {
+                callSpeedSingleton0(0, 0x7ffffffe);
+                callSpeedSingleton2(0, 0x7ffffffe, "a", "b");
+                callSpeedSingletonOpt1(0, 0x7ffffffe, i & 1, "a");
+                callSpeedSingletonOpt2(0, 0x7ffffffe, i % 3, "a", "b");
+                callSpeedSingletonOpt3(0, 0x7ffffffe, i & 3, "a", "b", 1);
+            }
+        }
+    }
+    finally {
+        if (prevBridge !== undefined && localActiveBridge !== prevBridge) {
+            setGodotRuntimeBridge(prevBridge);
+        }
     }
 }

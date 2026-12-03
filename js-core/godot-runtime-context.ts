@@ -1,18 +1,32 @@
 import type { NativeTypedBindingBridge } from "./godot-typed-api.js";
 
-let activeBridge: NativeTypedBindingBridge | undefined;
+export let activeGodotRuntimeBridge: NativeTypedBindingBridge | undefined;
+let bridgeSyncListener: ((bridge: NativeTypedBindingBridge | undefined) => void) | undefined;
+
+export function registerGodotRuntimeBridgeSync(
+  listener: (bridge: NativeTypedBindingBridge | undefined) => void,
+): void {
+  bridgeSyncListener = listener;
+  listener(activeGodotRuntimeBridge);
+}
 
 export function setGodotRuntimeBridge(bridge: NativeTypedBindingBridge): void {
-  activeBridge = bridge;
+  activeGodotRuntimeBridge = bridge;
+  if (bridgeSyncListener !== undefined) {
+    bridgeSyncListener(bridge);
+  }
 }
 
 export function getGodotRuntimeBridge(): NativeTypedBindingBridge {
-  if (!activeBridge) {
+  if (!activeGodotRuntimeBridge) {
     throw new Error("jsbradge_runtime_bridge_not_initialized");
   }
-  return activeBridge;
+  return activeGodotRuntimeBridge;
 }
 
 export function clearGodotRuntimeBridge(): void {
-  activeBridge = undefined;
+  activeGodotRuntimeBridge = undefined;
+  if (bridgeSyncListener !== undefined) {
+    bridgeSyncListener(undefined);
+  }
 }

@@ -54,7 +54,17 @@ function assertWritableDirectory(directory) {
 }
 
 function startupEnvironmentEvidence(env) {
-  return { APPDATA: env.APPDATA, LOCALAPPDATA: env.LOCALAPPDATA };
+  const evidence = {
+    APPDATA: env.APPDATA,
+    LOCALAPPDATA: env.LOCALAPPDATA,
+  };
+  for (const key of [
+    "JSBRADGE_ENGINE_TYPED_HOST_MODE",
+    "JSBRADGE_V8_STRONG_NON_REF_WRAPPERS",
+  ]) {
+    if (Object.hasOwn(env, key)) evidence[key] = env[key];
+  }
+  return evidence;
 }
 
 function assertSafeExistingWriteTarget(file) {

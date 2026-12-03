@@ -7,10 +7,11 @@ const path = require("node:path");
 const { readRepositoryGeneratedTypedBindings } = require("./helpers/generated-typed-bindings-source.cjs");
 
 const root = path.resolve(__dirname, "..");
-const read = relativePath => fs.readFileSync(path.join(root, relativePath), "utf8");
+const read = relativePath => require("./helpers/v8-native-call-transport-source.cjs").restore(fs.readFileSync(path.join(root, relativePath), "utf8"),path.basename(relativePath));
 const arenaHeader = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
-const arenaSource = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp");
-const bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
+const indexedData = require("./v8-indexed-callback-data-regression.cjs");
+const arenaSource = indexedData.restoreLegacyArena(read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp"));
+const bindings = indexedData.restoreLegacyBindings(read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"));
 const classIdSource = read("native/jsbradge_runtime/core/jsbradge_typed_class_id.cpp");
 const registryHeader = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h");
 const registrySource = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
@@ -196,9 +197,9 @@ check("every non-destructive public callback has one validated receiver and no s
     ["void v8_direct_typed_property_set_function(", "snapshot_v8_direct_property_dispatch", "resolve_v8_typed_call_objects", "direct_v8_typed_property_set_to_native"],
     ["void v8_direct_typed_signal_connect(", "snapshot_v8_direct_signal_data", "resolve_v8_typed_call_objects", "direct_v8_typed_signal_to_native"],
     ["void v8_direct_typed_signal_is_connected(", "snapshot_v8_direct_signal_query_data", "resolve_v8_typed_call_objects", "direct_v8_typed_signal_query_to_native"],
-    ["void v8_call_singleton_typed_method(", "decode_v8_callback_data", "resolve_v8_typed_call_objects", "call_singleton_typed_method_v2_validated"],
-    ["void v8_call_utility_function(", "decode_v8_callback_data", "resolve_v8_typed_call_objects", "call_utility_function_v2_validated"],
-    ["void v8_call_builtin_typed_method_internal(", "decode_v8_callback_data", "resolve_v8_typed_call_objects", "call_builtin_method_v2_validated"],
+    ["void v8_call_singleton_typed_method(", "decode_v8_registered_callback_data", "resolve_v8_typed_call_objects", "call_singleton_typed_method_v2_validated"],
+    ["void v8_call_utility_function(", "decode_v8_registered_callback_data", "resolve_v8_typed_call_objects", "call_utility_function_v2_validated"],
+    ["void v8_call_builtin_typed_method_internal(", "decode_v8_registered_callback_data", "resolve_v8_typed_call_objects", "call_builtin_method_v2_validated"],
   ]) {
     const body = findFunctionBody(bindings, signature);
     const freshness = body.lastIndexOf(freshnessMarker);
@@ -208,9 +209,35 @@ check("every non-destructive public callback has one validated receiver and no s
     assert.ok(nativeCall > resolve, `${signature} must dispatch native code after receiver/Object resolution`);
     assert.doesNotMatch(
       body.slice(resolve, nativeCall),
-      /decode_v8_callback_data|snapshot_v8_direct_(?:method_dispatch|property_dispatch|signal_data)/,
+      /decode_v8_(?:registered_)?callback_data|snapshot_v8_direct_(?:method_dispatch|property_dispatch|signal_data)/,
       `${signature} must not read V8 callback data or rebuild dispatch after native pointer resolution`,
     );
+  }
+});
+
+check("registered namespace Data is revalidated after conversion with the exact callback role", () => {
+  const marker = "decode_v8_registered_callback_data(";
+  for (const [signature, kind, role] of [
+    ["void v8_call_singleton_typed_method(", "V8CallbackTokenKind::SINGLETON_METHOD", "V8CallbackSlotRole::SINGLETON_METHOD"],
+    ["void v8_call_utility_function(", "V8CallbackTokenKind::UTILITY_FUNCTION", "V8CallbackSlotRole::UTILITY"],
+    ["void v8_call_builtin_typed_method_internal(", "callback_kind", "callback_role"],
+  ]) {
+  const body = findFunctionBody(bindings, signature);
+  const verify = source => {
+    const conversion = source.indexOf("snapshot_v8_typed_call_array(");
+    const freshness = source.lastIndexOf(marker);
+    const resolve = source.indexOf("resolve_v8_typed_call_objects(");
+    assert.ok(conversion >= 0 && freshness > conversion && resolve > freshness);
+    assert.match(source.slice(freshness, resolve),
+      new RegExp("decode_v8_registered_callback_data\\(\\s*args,\\s*" + kind + ",\\s*" + role + "\\) == nullptr", "u"));
+    assert.doesNotMatch(source.slice(resolve), /decode_v8_(?:registered_)?callback_data\(/u);
+  };
+  verify(body);
+  const at = body.lastIndexOf(marker);
+  const missing = body.slice(0, at) + body.slice(at).replace(marker, "disabled_callback_data(");
+  const wrongRole = body.slice(0, at) + body.slice(at).replace(role, "V8CallbackSlotRole::NONE");
+  assert.throws(() => verify(missing), { code: "ERR_ASSERTION" });
+  assert.throws(() => verify(wrongRole), { code: "ERR_ASSERTION" });
   }
 });
 
@@ -315,7 +342,7 @@ check("direct generated methods bind one target and bypass the cached registry a
   assert.match(directCall, /refresh_v8_typed_node_snapshots_after_native_call\s*\(/);
   const callback = findFunctionBody(bindings, "void dispatch_v8_legacy_method_plan(");
   assert.match(callback, /direct_v8_typed_method_to_native\s*\([\s\S]*?method_data/u);
-  const entry = findFunctionBody(bindings, "void v8_direct_typed_method_call(");
+  const entry = findFunctionBody(bindings, "_NO_INLINE_ void dispatch_v8_direct_typed_method_entry(");
   assert.match(entry, /if\s*\(method_data\.native_plan\s*!=\s*nullptr\)\s*\{\s*dispatch_v8_native_method_plan\(args, receiver_token, dispatch_snapshot\);\s*return;/u);
   assert.match(
     callback,
@@ -577,7 +604,7 @@ check("generated destructive lifecycle metadata keeps queue_free on its disposal
   );
   assert.match(
     rawNativeDestroy,
-    /engine_object_host->destroy\([\s\S]*?direct_native_release_confirmed\.load[\s\S]*?detach_engine_object_host_binding\(record\)/,
+    /engine_object_host->destroy\([\s\S]*?direct_native_release_confirmed\.load[\s\S]*?detach_engine_object_host_binding\(record,\s*&identity_revoked\)/,
     "destroy confirmation must be observed before detaching the host binding",
   );
   const deferredRetire = findFunctionBody(

@@ -9,6 +9,7 @@ const os = require("node:os");
 const path = require("node:path");
 const runtimeBackend = require("../mini-game-host/shared-sdk/runtime-backend.js");
 const {
+  createWindowsV8BuildDescriptor,
   windowsV8RuntimeBuildInputPaths,
   writeNativeRuntimeArtifactProvenance,
 } = require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
@@ -293,14 +294,7 @@ writeNativeRuntimeArtifactProvenance({
   root,
   artifactPath: windowsV8Artifact,
   artifactLabel: "windows-release-v8-fixture",
-  build: {
-    platform: "windows",
-    arch: "x86_64",
-    target: "template_release",
-    runtimeVariant: "v8",
-    lifetimeBackend: "engine-object-host-v1",
-    testProbes: false,
-  },
+  build: createWindowsV8BuildDescriptor(),
   buildInputPaths: windowsV8RuntimeBuildInputPaths(root, { target: "template_release" }),
 });
 const smokeOutputDir = path.join(tmpRoot, "staged-windows-v8-smoke");
@@ -322,7 +316,7 @@ const smokeSelectionManifest = JSON.parse(fs.readFileSync(
 assert.equal(smokeSelectionManifest.sourceArtifactProvenance.build.runtimeVariant, "v8");
 assert.equal(
   smokeSelectionManifest.sourceArtifactProvenance.build.lifetimeBackend,
-  "engine-object-host-v1",
+  "public-gdextension-v1",
 );
 assert.equal(smokeSelectionManifest.sourceArtifactProvenance.build.testProbes, false);
 assert.equal(smokeSelectionManifest.sourceArtifactProvenance.artifactSha256, sha256File(windowsV8Artifact));

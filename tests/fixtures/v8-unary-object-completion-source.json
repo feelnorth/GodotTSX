@@ -1,0 +1,450 @@
+{
+  "sourcePath": "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp",
+  "marker": "bool refresh_v8_typed_node_tokens_after_native_call(",
+  "beforeBody": "template <bool ValidatedReceiver = false, bool OwnedValueCompletion = false>\nbool refresh_v8_typed_node_tokens_after_native_call(\n    const V8TypedReceiverTokenSnapshot &receiver_token,\n    const V8TypedReceiverTokenSnapshot *argument_tokens,\n    int argument_count,\n    V8TypedObjectRecord *known_receiver = nullptr,\n    bool receiver_lease_held = false\n#if JSBRADGE_NATIVE_CALL_SPEED\n    , V8FusedPostCallContext *fused_context = nullptr,\n    bool receiver_turn_pinned = false,\n    V8TypedCallbackAddressProof *address_proof = nullptr\n#endif\n    ) {\n  if (argument_count < 0 || argument_count > JSBRADGE_TYPED_MAX_ARGS ||\n      (argument_count != 0 && argument_tokens == nullptr)) {\n    return false;\n  }\n  // A successful native call may retire its receiver. Only independent\n  // scalar/void results use this contract; session and argument duties remain.\n  bool require_receiver_completion = true;\n  if constexpr (OwnedValueCompletion) {\n    require_receiver_completion = false;\n    for (int index = 0; index < argument_count; ++index) {\n      if (argument_tokens[index].arena == receiver_token.arena &&\n          argument_tokens[index].candidate == receiver_token.candidate) {\n        // Preserve the original receiver-first role/de-duplication for aliases.\n        require_receiver_completion = true;\n        break;\n      }\n    }\n    if (!require_receiver_completion &&\n        (receiver_token.arena == nullptr ||\n         !receiver_token.arena->registered_method_callback_epoch_valid(\n             receiver_token.runtime_epoch))) return false;\n#if JSBRADGE_NATIVE_CALL_SPEED\n    if (!require_receiver_completion && argument_count == 0) return true;\n#endif\n  }\n#if JSBRADGE_NATIVE_CALL_SPEED\n  // A zero-Object call has no second record to de-duplicate. Keep the same\n  // lower-level token/generation/Node-state checks, but avoid the MAX_ARGS\n  // visited carrier and closure used by the general multi-object path.\n  if (argument_count == 0) {\n    // Ordinary method completion must retain receiver ABA/generation proof,\n    // but it is not an ownership transition. JS-owned Node binding state is\n    // reconciled at GC/free/safepoint boundaries, not after every call.\n    ValidatedV8TypedReceiver still_live;\n    if (receiver_token.arena == nullptr) return false;\n    receiver_token.arena->note_node_token_validation_after_callback();\n    return receiver_token.arena != nullptr &&\n        (receiver_turn_pinned\n            ? receiver_token.arena->receiver_turn_pin_valid(\n                receiver_token, receiver_token.candidate)\n            : receiver_lease_held\n            ? receiver_token.arena->invocation_lease_valid(\n                receiver_token.candidate,\n                receiver_token.runtime_epoch,\n                receiver_token.generation)\n            :\n        receiver_token.arena->resolve_record_pointer_after_callback_validation(\n            receiver_token.candidate,\n            receiver_token.runtime_epoch,\n            receiver_token.generation,\n            still_live, address_proof, 0));\n  }\n#endif\n  V8TypedObjectArena *visited_arenas[JSBRADGE_TYPED_MAX_ARGS + 1];\n  V8TypedObjectRecord *visited_records[JSBRADGE_TYPED_MAX_ARGS + 1];\n  int visited_count = 0;\n  const auto refresh_once = [&visited_arenas, &visited_records, &visited_count, known_receiver, receiver_lease_held\n#if JSBRADGE_NATIVE_CALL_SPEED\n      , fused_context, receiver_turn_pinned, address_proof\n#endif\n      ](\n      const V8TypedReceiverTokenSnapshot &token, bool receiver, uint32_t proof_index) -> bool {\n    if (token.arena == nullptr || token.candidate == nullptr) return false;\n    for (int index = 0; index < visited_count; index += 1) {\n      if (visited_arenas[index] == token.arena &&\n          visited_records[index] == token.candidate) {\n        return true;\n      }\n    }\n#if JSBRADGE_NATIVE_CALL_SPEED\n    if (receiver) {\n      // Receiver ownership state is not re-queried on ordinary completion;\n      // only the callback-local record/generation proof remains here.\n      ValidatedV8TypedReceiver still_live;\n      token.arena->note_node_token_validation_after_callback();\n      if ((receiver_turn_pinned\n          ? !token.arena->receiver_turn_pin_valid(token, token.candidate)\n          : receiver_lease_held\n          ? !token.arena->invocation_lease_valid(\n              token.candidate, token.runtime_epoch, token.generation)\n          : !token.arena->resolve_record_pointer_after_callback_validation(\n              token.candidate,\n              token.runtime_epoch,\n              token.generation,\n              still_live, address_proof, proof_index))) return false;\n    }\n    else if (\n        token.arena->js_turn_journal_active() &&\n        token.arena->mark_js_owned_node_state_dirty_after_validated_call(\n            token,\n            token.candidate, address_proof, proof_index)) {\n      // The wrapper is pinned for this turn; authoritative state is flushed\n      // at the existing owner-thread safepoint.\n    } else if (\n        fused_context != nullptr &&\n        refresh_v8_fused_post_call_target(token, fused_context)) {\n      // The fused Host already supplied the authoritative state observation.\n    } else if (address_proof != nullptr && address_proof->has(proof_index)) {\n      if (!token.arena->refresh_js_owned_node_state_after_validated_call(token, token.candidate)) return false;\n    } else if (!token.arena->refresh_js_owned_node_state(token)) return false;\n#else\n    if (!token.arena->refresh_js_owned_node_state(token)) return false;\n#endif\n    visited_arenas[visited_count] = token.arena;\n    visited_records[visited_count] = token.candidate;\n    visited_count += 1;\n    return true;\n  };\n  if (require_receiver_completion && !refresh_once(receiver_token, true, 0)) return false;\n#if !JSBRADGE_NATIVE_CALL_SPEED\n  // Compact still owns Node projection. Do not hide Host/projection errors\n  // on a live receiver: only loss of the old receiver tuple is irrelevant to\n  // this independent result. Keep the old canonical gate on this cold path.\n  if (!require_receiver_completion && !refresh_once(receiver_token, true, 0)) {\n    ValidatedV8TypedReceiver live_receiver;\n    if (!receiver_token.arena->registered_method_callback_epoch_valid(\n            receiver_token.runtime_epoch) ||\n        receiver_token.arena->resolve_record_pointer(\n            receiver_token.candidate, receiver_token.runtime_epoch,\n            receiver_token.generation, live_receiver,\n            V8TypedResolveRole::RECEIVER)) return false;\n  }\n#endif\n  for (int index = 0; index < argument_count; index += 1) {\n    if (!refresh_once(argument_tokens[index], false, uint32_t(index + 1))) return false;\n  }\n  return true;\n}",
+  "afterBody": "#if JSBRADGE_NATIVE_CALL_SPEED\n// Unary Object completion (BEGIN).\nstruct V8ObjectCompletionContext {\n  bool receiver_lease_held;\n  V8FusedPostCallContext *fused_context;\n  bool receiver_turn_pinned;\n  V8TypedCallbackAddressProof *address_proof;\n};\n\n_NO_INLINE_ bool complete_v8_object_token_after_native_call(\n    const V8TypedReceiverTokenSnapshot &token, bool receiver, uint32_t proof_index,\n    const V8ObjectCompletionContext &state) {\n  const bool receiver_lease_held = state.receiver_lease_held;\n  auto *const fused_context = state.fused_context;\n  const bool receiver_turn_pinned = state.receiver_turn_pinned;\n  auto *const address_proof = state.address_proof;\n    if (token.arena == nullptr || token.candidate == nullptr) return false;\n    if (receiver) {\n      // Receiver ownership state is not re-queried on ordinary completion;\n      // only the callback-local record/generation proof remains here.\n      ValidatedV8TypedReceiver still_live;\n      token.arena->note_node_token_validation_after_callback();\n      if ((receiver_turn_pinned\n          ? !token.arena->receiver_turn_pin_valid(token, token.candidate)\n          : receiver_lease_held\n          ? !token.arena->invocation_lease_valid(\n              token.candidate, token.runtime_epoch, token.generation)\n          : !token.arena->resolve_record_pointer_after_callback_validation(\n              token.candidate,\n              token.runtime_epoch,\n              token.generation,\n              still_live, address_proof, proof_index))) return false;\n    }\n    else if (\n        token.arena->js_turn_journal_active() &&\n        token.arena->mark_js_owned_node_state_dirty_after_validated_call(\n            token,\n            token.candidate, address_proof, proof_index)) {\n      // The wrapper is pinned for this turn; authoritative state is flushed\n      // at the existing owner-thread safepoint.\n    } else if (\n        fused_context != nullptr &&\n        refresh_v8_fused_post_call_target(token, fused_context)) {\n      // The fused Host already supplied the authoritative state observation.\n    } else if (address_proof != nullptr && address_proof->has(proof_index)) {\n      if (!token.arena->refresh_js_owned_node_state_after_validated_call(token, token.candidate)) return false;\n    } else if (!token.arena->refresh_js_owned_node_state(token)) return false;\n  return true;\n}\n\n_NO_INLINE_ bool complete_v8_multiple_object_tokens_after_native_call(\n    const V8TypedReceiverTokenSnapshot &receiver_token,\n    const V8TypedReceiverTokenSnapshot *argument_tokens, int argument_count,\n    bool require_receiver_completion, const V8ObjectCompletionContext &state) {\n  V8TypedObjectArena *visited_arenas[JSBRADGE_TYPED_MAX_ARGS + 1];\n  V8TypedObjectRecord *visited_records[JSBRADGE_TYPED_MAX_ARGS + 1];\n  int visited_count = 0;\n  const auto refresh_once = [&](const V8TypedReceiverTokenSnapshot &token,\n      bool receiver, uint32_t proof_index) -> bool {\n    if (token.arena == nullptr || token.candidate == nullptr) return false;\n    for (int index = 0; index < visited_count; index += 1) {\n      if (visited_arenas[index] == token.arena &&\n          visited_records[index] == token.candidate) {\n        return true;\n      }\n    }\n    if (!complete_v8_object_token_after_native_call(token, receiver, proof_index, state)) return false;\n    visited_arenas[visited_count] = token.arena;\n    visited_records[visited_count] = token.candidate;\n    visited_count += 1;\n    return true;\n  };\n  if (require_receiver_completion && !refresh_once(receiver_token, true, 0)) return false;\n  for (int index = 0; index < argument_count; ++index) {\n    if (!refresh_once(argument_tokens[index], false, uint32_t(index + 1))) return false;\n  }\n  return true;\n}\n\ntemplate <bool ValidatedReceiver = false, bool OwnedValueCompletion = false>\nbool refresh_v8_typed_node_tokens_after_native_call(\n    const V8TypedReceiverTokenSnapshot &receiver_token,\n    const V8TypedReceiverTokenSnapshot *argument_tokens,\n    int argument_count,\n    V8TypedObjectRecord *known_receiver = nullptr,\n    bool receiver_lease_held = false\n    , V8FusedPostCallContext *fused_context = nullptr,\n    bool receiver_turn_pinned = false,\n    V8TypedCallbackAddressProof *address_proof = nullptr\n    ) {\n  if (argument_count < 0 || argument_count > JSBRADGE_TYPED_MAX_ARGS ||\n      (argument_count != 0 && argument_tokens == nullptr)) {\n    return false;\n  }\n  // A successful native call may retire its receiver. Only independent\n  // scalar/void results use this contract; session and argument duties remain.\n  bool require_receiver_completion = true;\n  if constexpr (OwnedValueCompletion) {\n    require_receiver_completion = false;\n    for (int index = 0; index < argument_count; ++index) {\n      if (argument_tokens[index].arena == receiver_token.arena &&\n          argument_tokens[index].candidate == receiver_token.candidate) {\n        // Preserve the original receiver-first role/de-duplication for aliases.\n        require_receiver_completion = true;\n        break;\n      }\n    }\n    if (!require_receiver_completion &&\n        (receiver_token.arena == nullptr ||\n         !receiver_token.arena->registered_method_callback_epoch_valid(\n             receiver_token.runtime_epoch))) return false;\n    if (!require_receiver_completion && argument_count == 0) return true;\n  }\n  // A zero-Object call has no second record to de-duplicate. Keep the same\n  // lower-level token/generation/Node-state checks, but avoid the MAX_ARGS\n  // visited carrier and closure used by the general multi-object path.\n  if (argument_count == 0) {\n    // Ordinary method completion must retain receiver ABA/generation proof,\n    // but it is not an ownership transition. JS-owned Node binding state is\n    // reconciled at GC/free/safepoint boundaries, not after every call.\n    ValidatedV8TypedReceiver still_live;\n    if (receiver_token.arena == nullptr) return false;\n    receiver_token.arena->note_node_token_validation_after_callback();\n    return receiver_token.arena != nullptr &&\n        (receiver_turn_pinned\n            ? receiver_token.arena->receiver_turn_pin_valid(\n                receiver_token, receiver_token.candidate)\n            : receiver_lease_held\n            ? receiver_token.arena->invocation_lease_valid(\n                receiver_token.candidate,\n                receiver_token.runtime_epoch,\n                receiver_token.generation)\n            :\n        receiver_token.arena->resolve_record_pointer_after_callback_validation(\n            receiver_token.candidate,\n            receiver_token.runtime_epoch,\n            receiver_token.generation,\n            still_live, address_proof, 0));\n  }\n  const V8ObjectCompletionContext state{receiver_lease_held, fused_context,\n      receiver_turn_pinned, address_proof};\n  if (argument_count == 1) {\n    if (require_receiver_completion) {\n      if (!complete_v8_object_token_after_native_call(receiver_token, true, 0, state)) return false;\n      // The old visited ledger records the key AFTER successful completion.\n      // Preserve that order even when completion changes other input state.\n      auto *const completed_arena = receiver_token.arena;\n      auto *const completed_record = receiver_token.candidate;\n      const auto &argument = argument_tokens[0];\n      if (argument.arena == nullptr || argument.candidate == nullptr) return false;\n      if (argument.arena == completed_arena &&\n          argument.candidate == completed_record) return true;\n    }\n    return complete_v8_object_token_after_native_call(\n        argument_tokens[0], false, 1, state);\n  }\n  return complete_v8_multiple_object_tokens_after_native_call(receiver_token,\n      argument_tokens, argument_count, require_receiver_completion, state);\n}\n// Unary Object completion (END).\n#else\ntemplate <bool ValidatedReceiver = false, bool OwnedValueCompletion = false>\nbool refresh_v8_typed_node_tokens_after_native_call(\n    const V8TypedReceiverTokenSnapshot &receiver_token,\n    const V8TypedReceiverTokenSnapshot *argument_tokens,\n    int argument_count,\n    V8TypedObjectRecord *known_receiver = nullptr,\n    bool receiver_lease_held = false\n#if JSBRADGE_NATIVE_CALL_SPEED\n    , V8FusedPostCallContext *fused_context = nullptr,\n    bool receiver_turn_pinned = false,\n    V8TypedCallbackAddressProof *address_proof = nullptr\n#endif\n    ) {\n  if (argument_count < 0 || argument_count > JSBRADGE_TYPED_MAX_ARGS ||\n      (argument_count != 0 && argument_tokens == nullptr)) {\n    return false;\n  }\n  // A successful native call may retire its receiver. Only independent\n  // scalar/void results use this contract; session and argument duties remain.\n  bool require_receiver_completion = true;\n  if constexpr (OwnedValueCompletion) {\n    require_receiver_completion = false;\n    for (int index = 0; index < argument_count; ++index) {\n      if (argument_tokens[index].arena == receiver_token.arena &&\n          argument_tokens[index].candidate == receiver_token.candidate) {\n        // Preserve the original receiver-first role/de-duplication for aliases.\n        require_receiver_completion = true;\n        break;\n      }\n    }\n    if (!require_receiver_completion &&\n        (receiver_token.arena == nullptr ||\n         !receiver_token.arena->registered_method_callback_epoch_valid(\n             receiver_token.runtime_epoch))) return false;\n#if JSBRADGE_NATIVE_CALL_SPEED\n    if (!require_receiver_completion && argument_count == 0) return true;\n#endif\n  }\n#if JSBRADGE_NATIVE_CALL_SPEED\n  // A zero-Object call has no second record to de-duplicate. Keep the same\n  // lower-level token/generation/Node-state checks, but avoid the MAX_ARGS\n  // visited carrier and closure used by the general multi-object path.\n  if (argument_count == 0) {\n    // Ordinary method completion must retain receiver ABA/generation proof,\n    // but it is not an ownership transition. JS-owned Node binding state is\n    // reconciled at GC/free/safepoint boundaries, not after every call.\n    ValidatedV8TypedReceiver still_live;\n    if (receiver_token.arena == nullptr) return false;\n    receiver_token.arena->note_node_token_validation_after_callback();\n    return receiver_token.arena != nullptr &&\n        (receiver_turn_pinned\n            ? receiver_token.arena->receiver_turn_pin_valid(\n                receiver_token, receiver_token.candidate)\n            : receiver_lease_held\n            ? receiver_token.arena->invocation_lease_valid(\n                receiver_token.candidate,\n                receiver_token.runtime_epoch,\n                receiver_token.generation)\n            :\n        receiver_token.arena->resolve_record_pointer_after_callback_validation(\n            receiver_token.candidate,\n            receiver_token.runtime_epoch,\n            receiver_token.generation,\n            still_live, address_proof, 0));\n  }\n#endif\n  V8TypedObjectArena *visited_arenas[JSBRADGE_TYPED_MAX_ARGS + 1];\n  V8TypedObjectRecord *visited_records[JSBRADGE_TYPED_MAX_ARGS + 1];\n  int visited_count = 0;\n  const auto refresh_once = [&visited_arenas, &visited_records, &visited_count, known_receiver, receiver_lease_held\n#if JSBRADGE_NATIVE_CALL_SPEED\n      , fused_context, receiver_turn_pinned, address_proof\n#endif\n      ](\n      const V8TypedReceiverTokenSnapshot &token, bool receiver, uint32_t proof_index) -> bool {\n    if (token.arena == nullptr || token.candidate == nullptr) return false;\n    for (int index = 0; index < visited_count; index += 1) {\n      if (visited_arenas[index] == token.arena &&\n          visited_records[index] == token.candidate) {\n        return true;\n      }\n    }\n#if JSBRADGE_NATIVE_CALL_SPEED\n    if (receiver) {\n      // Receiver ownership state is not re-queried on ordinary completion;\n      // only the callback-local record/generation proof remains here.\n      ValidatedV8TypedReceiver still_live;\n      token.arena->note_node_token_validation_after_callback();\n      if ((receiver_turn_pinned\n          ? !token.arena->receiver_turn_pin_valid(token, token.candidate)\n          : receiver_lease_held\n          ? !token.arena->invocation_lease_valid(\n              token.candidate, token.runtime_epoch, token.generation)\n          : !token.arena->resolve_record_pointer_after_callback_validation(\n              token.candidate,\n              token.runtime_epoch,\n              token.generation,\n              still_live, address_proof, proof_index))) return false;\n    }\n    else if (\n        token.arena->js_turn_journal_active() &&\n        token.arena->mark_js_owned_node_state_dirty_after_validated_call(\n            token,\n            token.candidate, address_proof, proof_index)) {\n      // The wrapper is pinned for this turn; authoritative state is flushed\n      // at the existing owner-thread safepoint.\n    } else if (\n        fused_context != nullptr &&\n        refresh_v8_fused_post_call_target(token, fused_context)) {\n      // The fused Host already supplied the authoritative state observation.\n    } else if (address_proof != nullptr && address_proof->has(proof_index)) {\n      if (!token.arena->refresh_js_owned_node_state_after_validated_call(token, token.candidate)) return false;\n    } else if (!token.arena->refresh_js_owned_node_state(token)) return false;\n#else\n    if (!token.arena->refresh_js_owned_node_state(token)) return false;\n#endif\n    visited_arenas[visited_count] = token.arena;\n    visited_records[visited_count] = token.candidate;\n    visited_count += 1;\n    return true;\n  };\n  if (require_receiver_completion && !refresh_once(receiver_token, true, 0)) return false;\n#if !JSBRADGE_NATIVE_CALL_SPEED\n  // Compact still owns Node projection. Do not hide Host/projection errors\n  // on a live receiver: only loss of the old receiver tuple is irrelevant to\n  // this independent result. Keep the old canonical gate on this cold path.\n  if (!require_receiver_completion && !refresh_once(receiver_token, true, 0)) {\n    ValidatedV8TypedReceiver live_receiver;\n    if (!receiver_token.arena->registered_method_callback_epoch_valid(\n            receiver_token.runtime_epoch) ||\n        receiver_token.arena->resolve_record_pointer(\n            receiver_token.candidate, receiver_token.runtime_epoch,\n            receiver_token.generation, live_receiver,\n            V8TypedResolveRole::RECEIVER)) return false;\n  }\n#endif\n  for (int index = 0; index < argument_count; index += 1) {\n    if (!refresh_once(argument_tokens[index], false, uint32_t(index + 1))) return false;\n  }\n  return true;\n}\n#endif",
+  "speedBefore": "template <bool ValidatedReceiver = false, bool OwnedValueCompletion = false>\nbool refresh_v8_typed_node_tokens_after_native_call(\n    const V8TypedReceiverTokenSnapshot &receiver_token,\n    const V8TypedReceiverTokenSnapshot *argument_tokens,\n    int argument_count,\n    V8TypedObjectRecord *known_receiver = nullptr,\n    bool receiver_lease_held = false\n    , V8FusedPostCallContext *fused_context = nullptr,\n    bool receiver_turn_pinned = false,\n    V8TypedCallbackAddressProof *address_proof = nullptr\n    ) {\n  if (argument_count < 0 || argument_count > JSBRADGE_TYPED_MAX_ARGS ||\n      (argument_count != 0 && argument_tokens == nullptr)) {\n    return false;\n  }\n  // A successful native call may retire its receiver. Only independent\n  // scalar/void results use this contract; session and argument duties remain.\n  bool require_receiver_completion = true;\n  if constexpr (OwnedValueCompletion) {\n    require_receiver_completion = false;\n    for (int index = 0; index < argument_count; ++index) {\n      if (argument_tokens[index].arena == receiver_token.arena &&\n          argument_tokens[index].candidate == receiver_token.candidate) {\n        // Preserve the original receiver-first role/de-duplication for aliases.\n        require_receiver_completion = true;\n        break;\n      }\n    }\n    if (!require_receiver_completion &&\n        (receiver_token.arena == nullptr ||\n         !receiver_token.arena->registered_method_callback_epoch_valid(\n             receiver_token.runtime_epoch))) return false;\n    if (!require_receiver_completion && argument_count == 0) return true;\n  }\n  // A zero-Object call has no second record to de-duplicate. Keep the same\n  // lower-level token/generation/Node-state checks, but avoid the MAX_ARGS\n  // visited carrier and closure used by the general multi-object path.\n  if (argument_count == 0) {\n    // Ordinary method completion must retain receiver ABA/generation proof,\n    // but it is not an ownership transition. JS-owned Node binding state is\n    // reconciled at GC/free/safepoint boundaries, not after every call.\n    ValidatedV8TypedReceiver still_live;\n    if (receiver_token.arena == nullptr) return false;\n    receiver_token.arena->note_node_token_validation_after_callback();\n    return receiver_token.arena != nullptr &&\n        (receiver_turn_pinned\n            ? receiver_token.arena->receiver_turn_pin_valid(\n                receiver_token, receiver_token.candidate)\n            : receiver_lease_held\n            ? receiver_token.arena->invocation_lease_valid(\n                receiver_token.candidate,\n                receiver_token.runtime_epoch,\n                receiver_token.generation)\n            :\n        receiver_token.arena->resolve_record_pointer_after_callback_validation(\n            receiver_token.candidate,\n            receiver_token.runtime_epoch,\n            receiver_token.generation,\n            still_live, address_proof, 0));\n  }\n  V8TypedObjectArena *visited_arenas[JSBRADGE_TYPED_MAX_ARGS + 1];\n  V8TypedObjectRecord *visited_records[JSBRADGE_TYPED_MAX_ARGS + 1];\n  int visited_count = 0;\n  const auto refresh_once = [&visited_arenas, &visited_records, &visited_count, known_receiver, receiver_lease_held\n      , fused_context, receiver_turn_pinned, address_proof\n      ](\n      const V8TypedReceiverTokenSnapshot &token, bool receiver, uint32_t proof_index) -> bool {\n    if (token.arena == nullptr || token.candidate == nullptr) return false;\n    for (int index = 0; index < visited_count; index += 1) {\n      if (visited_arenas[index] == token.arena &&\n          visited_records[index] == token.candidate) {\n        return true;\n      }\n    }\n    if (receiver) {\n      // Receiver ownership state is not re-queried on ordinary completion;\n      // only the callback-local record/generation proof remains here.\n      ValidatedV8TypedReceiver still_live;\n      token.arena->note_node_token_validation_after_callback();\n      if ((receiver_turn_pinned\n          ? !token.arena->receiver_turn_pin_valid(token, token.candidate)\n          : receiver_lease_held\n          ? !token.arena->invocation_lease_valid(\n              token.candidate, token.runtime_epoch, token.generation)\n          : !token.arena->resolve_record_pointer_after_callback_validation(\n              token.candidate,\n              token.runtime_epoch,\n              token.generation,\n              still_live, address_proof, proof_index))) return false;\n    }\n    else if (\n        token.arena->js_turn_journal_active() &&\n        token.arena->mark_js_owned_node_state_dirty_after_validated_call(\n            token,\n            token.candidate, address_proof, proof_index)) {\n      // The wrapper is pinned for this turn; authoritative state is flushed\n      // at the existing owner-thread safepoint.\n    } else if (\n        fused_context != nullptr &&\n        refresh_v8_fused_post_call_target(token, fused_context)) {\n      // The fused Host already supplied the authoritative state observation.\n    } else if (address_proof != nullptr && address_proof->has(proof_index)) {\n      if (!token.arena->refresh_js_owned_node_state_after_validated_call(token, token.candidate)) return false;\n    } else if (!token.arena->refresh_js_owned_node_state(token)) return false;\n    visited_arenas[visited_count] = token.arena;\n    visited_records[visited_count] = token.candidate;\n    visited_count += 1;\n    return true;\n  };\n  if (require_receiver_completion && !refresh_once(receiver_token, true, 0)) return false;\n  for (int index = 0; index < argument_count; index += 1) {\n    if (!refresh_once(argument_tokens[index], false, uint32_t(index + 1))) return false;\n  }\n  return true;\n}",
+  "speedAfter": "struct V8ObjectCompletionContext {\n  bool receiver_lease_held;\n  V8FusedPostCallContext *fused_context;\n  bool receiver_turn_pinned;\n  V8TypedCallbackAddressProof *address_proof;\n};\n\n_NO_INLINE_ bool complete_v8_object_token_after_native_call(\n    const V8TypedReceiverTokenSnapshot &token, bool receiver, uint32_t proof_index,\n    const V8ObjectCompletionContext &state) {\n  const bool receiver_lease_held = state.receiver_lease_held;\n  auto *const fused_context = state.fused_context;\n  const bool receiver_turn_pinned = state.receiver_turn_pinned;\n  auto *const address_proof = state.address_proof;\n    if (token.arena == nullptr || token.candidate == nullptr) return false;\n    if (receiver) {\n      // Receiver ownership state is not re-queried on ordinary completion;\n      // only the callback-local record/generation proof remains here.\n      ValidatedV8TypedReceiver still_live;\n      token.arena->note_node_token_validation_after_callback();\n      if ((receiver_turn_pinned\n          ? !token.arena->receiver_turn_pin_valid(token, token.candidate)\n          : receiver_lease_held\n          ? !token.arena->invocation_lease_valid(\n              token.candidate, token.runtime_epoch, token.generation)\n          : !token.arena->resolve_record_pointer_after_callback_validation(\n              token.candidate,\n              token.runtime_epoch,\n              token.generation,\n              still_live, address_proof, proof_index))) return false;\n    }\n    else if (\n        token.arena->js_turn_journal_active() &&\n        token.arena->mark_js_owned_node_state_dirty_after_validated_call(\n            token,\n            token.candidate, address_proof, proof_index)) {\n      // The wrapper is pinned for this turn; authoritative state is flushed\n      // at the existing owner-thread safepoint.\n    } else if (\n        fused_context != nullptr &&\n        refresh_v8_fused_post_call_target(token, fused_context)) {\n      // The fused Host already supplied the authoritative state observation.\n    } else if (address_proof != nullptr && address_proof->has(proof_index)) {\n      if (!token.arena->refresh_js_owned_node_state_after_validated_call(token, token.candidate)) return false;\n    } else if (!token.arena->refresh_js_owned_node_state(token)) return false;\n  return true;\n}\n\n_NO_INLINE_ bool complete_v8_multiple_object_tokens_after_native_call(\n    const V8TypedReceiverTokenSnapshot &receiver_token,\n    const V8TypedReceiverTokenSnapshot *argument_tokens, int argument_count,\n    bool require_receiver_completion, const V8ObjectCompletionContext &state) {\n  V8TypedObjectArena *visited_arenas[JSBRADGE_TYPED_MAX_ARGS + 1];\n  V8TypedObjectRecord *visited_records[JSBRADGE_TYPED_MAX_ARGS + 1];\n  int visited_count = 0;\n  const auto refresh_once = [&](const V8TypedReceiverTokenSnapshot &token,\n      bool receiver, uint32_t proof_index) -> bool {\n    if (token.arena == nullptr || token.candidate == nullptr) return false;\n    for (int index = 0; index < visited_count; index += 1) {\n      if (visited_arenas[index] == token.arena &&\n          visited_records[index] == token.candidate) {\n        return true;\n      }\n    }\n    if (!complete_v8_object_token_after_native_call(token, receiver, proof_index, state)) return false;\n    visited_arenas[visited_count] = token.arena;\n    visited_records[visited_count] = token.candidate;\n    visited_count += 1;\n    return true;\n  };\n  if (require_receiver_completion && !refresh_once(receiver_token, true, 0)) return false;\n  for (int index = 0; index < argument_count; ++index) {\n    if (!refresh_once(argument_tokens[index], false, uint32_t(index + 1))) return false;\n  }\n  return true;\n}\n\ntemplate <bool ValidatedReceiver = false, bool OwnedValueCompletion = false>\nbool refresh_v8_typed_node_tokens_after_native_call(\n    const V8TypedReceiverTokenSnapshot &receiver_token,\n    const V8TypedReceiverTokenSnapshot *argument_tokens,\n    int argument_count,\n    V8TypedObjectRecord *known_receiver = nullptr,\n    bool receiver_lease_held = false\n    , V8FusedPostCallContext *fused_context = nullptr,\n    bool receiver_turn_pinned = false,\n    V8TypedCallbackAddressProof *address_proof = nullptr\n    ) {\n  if (argument_count < 0 || argument_count > JSBRADGE_TYPED_MAX_ARGS ||\n      (argument_count != 0 && argument_tokens == nullptr)) {\n    return false;\n  }\n  // A successful native call may retire its receiver. Only independent\n  // scalar/void results use this contract; session and argument duties remain.\n  bool require_receiver_completion = true;\n  if constexpr (OwnedValueCompletion) {\n    require_receiver_completion = false;\n    for (int index = 0; index < argument_count; ++index) {\n      if (argument_tokens[index].arena == receiver_token.arena &&\n          argument_tokens[index].candidate == receiver_token.candidate) {\n        // Preserve the original receiver-first role/de-duplication for aliases.\n        require_receiver_completion = true;\n        break;\n      }\n    }\n    if (!require_receiver_completion &&\n        (receiver_token.arena == nullptr ||\n         !receiver_token.arena->registered_method_callback_epoch_valid(\n             receiver_token.runtime_epoch))) return false;\n    if (!require_receiver_completion && argument_count == 0) return true;\n  }\n  // A zero-Object call has no second record to de-duplicate. Keep the same\n  // lower-level token/generation/Node-state checks, but avoid the MAX_ARGS\n  // visited carrier and closure used by the general multi-object path.\n  if (argument_count == 0) {\n    // Ordinary method completion must retain receiver ABA/generation proof,\n    // but it is not an ownership transition. JS-owned Node binding state is\n    // reconciled at GC/free/safepoint boundaries, not after every call.\n    ValidatedV8TypedReceiver still_live;\n    if (receiver_token.arena == nullptr) return false;\n    receiver_token.arena->note_node_token_validation_after_callback();\n    return receiver_token.arena != nullptr &&\n        (receiver_turn_pinned\n            ? receiver_token.arena->receiver_turn_pin_valid(\n                receiver_token, receiver_token.candidate)\n            : receiver_lease_held\n            ? receiver_token.arena->invocation_lease_valid(\n                receiver_token.candidate,\n                receiver_token.runtime_epoch,\n                receiver_token.generation)\n            :\n        receiver_token.arena->resolve_record_pointer_after_callback_validation(\n            receiver_token.candidate,\n            receiver_token.runtime_epoch,\n            receiver_token.generation,\n            still_live, address_proof, 0));\n  }\n  const V8ObjectCompletionContext state{receiver_lease_held, fused_context,\n      receiver_turn_pinned, address_proof};\n  if (argument_count == 1) {\n    if (require_receiver_completion) {\n      if (!complete_v8_object_token_after_native_call(receiver_token, true, 0, state)) return false;\n      // The old visited ledger records the key AFTER successful completion.\n      // Preserve that order even when completion changes other input state.\n      auto *const completed_arena = receiver_token.arena;\n      auto *const completed_record = receiver_token.candidate;\n      const auto &argument = argument_tokens[0];\n      if (argument.arena == nullptr || argument.candidate == nullptr) return false;\n      if (argument.arena == completed_arena &&\n          argument.candidate == completed_record) return true;\n    }\n    return complete_v8_object_token_after_native_call(\n        argument_tokens[0], false, 1, state);\n  }\n  return complete_v8_multiple_object_tokens_after_native_call(receiver_token,\n      argument_tokens, argument_count, require_receiver_completion, state);\n}",
+  "safetyBody": "    if (token.arena == nullptr || token.candidate == nullptr) return false;\n    if (receiver) {\n      // Receiver ownership state is not re-queried on ordinary completion;\n      // only the callback-local record/generation proof remains here.\n      ValidatedV8TypedReceiver still_live;\n      token.arena->note_node_token_validation_after_callback();\n      if ((receiver_turn_pinned\n          ? !token.arena->receiver_turn_pin_valid(token, token.candidate)\n          : receiver_lease_held\n          ? !token.arena->invocation_lease_valid(\n              token.candidate, token.runtime_epoch, token.generation)\n          : !token.arena->resolve_record_pointer_after_callback_validation(\n              token.candidate,\n              token.runtime_epoch,\n              token.generation,\n              still_live, address_proof, proof_index))) return false;\n    }\n    else if (\n        token.arena->js_turn_journal_active() &&\n        token.arena->mark_js_owned_node_state_dirty_after_validated_call(\n            token,\n            token.candidate, address_proof, proof_index)) {\n      // The wrapper is pinned for this turn; authoritative state is flushed\n      // at the existing owner-thread safepoint.\n    } else if (\n        fused_context != nullptr &&\n        refresh_v8_fused_post_call_target(token, fused_context)) {\n      // The fused Host already supplied the authoritative state observation.\n    } else if (address_proof != nullptr && address_proof->has(proof_index)) {\n      if (!token.arena->refresh_js_owned_node_state_after_validated_call(token, token.candidate)) return false;\n    } else if (!token.arena->refresh_js_owned_node_state(token)) return false;\n",
+  "beforeRawSha256": "933435de90410ad0869d16c1127fc4fb801068427522d3c316073ed55b1d6f4a",
+  "beforeNormalizedSha256": "853736d64482073aaf03983127152448c66cb69a85106e9a8629262f5d04593f",
+  "afterNormalizedSha256": "0db98b72bca601f3427fba77b901c37273fe845328b6df97d827fbc4918b6f0e",
+  "compactSha256": "26ad4a18f738ead5b350b10123ba6833585dd9bf82a6bc0a9bd5ffbe61153672",
+  "crLfBits": "/////////////////////////////////////////////////33w////////////////////////////////////////////////////////////////////////////////////////////H/z//////////////3/g/w/8////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////D/g/AACA/x/A////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////fwAAgP//////////////////////////////////////////////////////////////////////////////////////////////////////D4L///////8PAPD//////////////////////////////////////////////x/8f4D///////8fgP8P+P////////////////////////////////////////////////////////////////////////////j//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////wfz////4wMA/P/////////////////////////3/Q8I/P////////////////////////////////////////////////////////////8f+P///////////////////////////////////////////////wP//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////9//////w////////////////38AAAAAAADwh+D///////////////////////////8D//////////////////////////+f/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////38AgD8AAAAAAMD///8HAP7/////////////////////////////PwD+//////////8f+P//////////////////////////////////////////7wfw////////////////////////////////////////+f///////////////////////////////////////////////////////////////////////////////5////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////8/AAAAAP//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////AA==",
+  "lineCount": 17113,
+  "fixtureSha256": "65db5cb78eef36ff9a2083ac4f089ed736d60b5352d9f4612adeec72214e2b23",
+  "protectedFiles": [
+    {
+      "path": "native/jsbradge_runtime/SConstruct",
+      "sha256": "7967bf4c708e48f7a858e6049443d069242c4b67c5d0f2b9bf13206d178c6e0b"
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_native_method_entry.h",
+      "sha256": "6b19be76ae4b478f8ede667feecc63a1241e58737a38e7c39f99152f73bfd428"
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_native_variant_container_methods.cpp",
+      "sha256": "c6c9c93b7448252d85f71638cc66ff46036dd59a80ec724f67b139a3f5e99a01"
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_native_variant_container_methods.h",
+      "sha256": "a5352117be19bac0a179ea87a1b6a380be21a1a3e06e293248eae978e17df646"
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.cpp",
+      "sha256": "e7168e415a69db3fedd739c71820c6d302c8a4b06774e0808494f6bc6a6f6619"
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.h",
+      "sha256": "8135f8aefa9923d65e52af62f1ada3e3c09d4fe41d38e639c8b17adc34ad4b87"
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_runtime.cpp",
+      "sha256": "25d3d0aaad9c2e33fffa618db1ee3bf693800bda78b777c97045dbf9df504164"
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_runtime.h",
+      "sha256": "efe33b775947f56f07058182935a3e696572d6fde4ece45614d5676a0cb18192"
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_string_conversion.cpp",
+      "sha256": "440101ad6b481ebdf10cba133790938a8a10ce3f8065d963302f321a9f4e8e9e"
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_string_conversion.h",
+      "sha256": "97613218d461a75c77d18bcf7f651f14a6f178be206e4bb630fd8a299ca12843"
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_typed_bindings.h",
+      "sha256": "1c7c50a58ed6814fdf6636ba2f697259daa09b15a681519882295d560ce1e476"
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp",
+      "sha256": "174741e3361551b0a27ad64a1e0f1420669216a34b21b56fe220b89148dd22ce"
+    },
+    {
+      "path": "native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h",
+      "sha256": "a8c52c2e52e9542ada9a4dce53daf3622da9e6520e509196ddb537578a4a58cc"
+    },
+    {
+      "path": "native/jsbradge_runtime/build/scons/output_paths.py",
+      "sha256": "32ef741af20a8f2f390b7179af500f3dea6cd4091683379b6ed17292df100c47"
+    },
+    {
+      "path": "native/jsbradge_runtime/build/scons/runtime_sources.py",
+      "sha256": "f754342583f96c70101380722614e4d4a4e5469230246cf5b1637d297fc0e7a6"
+    },
+    {
+      "path": "native/jsbradge_runtime/build/scons/v8_backend.py",
+      "sha256": "0b8f0fab8c562ff7d023617c9084c6d658579b18b75c3e26baa070a7040af895"
+    },
+    {
+      "path": "native/jsbradge_runtime/build/scons/verify_godot_cpp_checkout.py",
+      "sha256": "35bb48b1cee591b394d1eac2a45c8ce7acd8701ca32056f4f4284e3a520b311d"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_build_config.h",
+      "sha256": "079918e1eefd7e1361162712907a4f51676625d57662a493bda3a93ff19a3848"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_builtin_tag.h",
+      "sha256": "3b40b3a935921b09b55584b7b74a6d0ff9699a896e090fe4737e8d8f6937d7a6"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_call_local_array.h",
+      "sha256": "e5b00a225997a10de5654c8602501e9918bfed4c3220306d8be4bc70502d96c9"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_complex_variant_codec.cpp",
+      "sha256": "14a6924a7030c67d13e89ebab4a1e9bcfe328806d5e5a120db4ae379fd6fe693"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_complex_variant_codec.h",
+      "sha256": "701541c2ccab382f5025c90e5262a8dd78642a92544220b812a4dc2424d5716f"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_engine_object_host_abi.h",
+      "sha256": "57005b0c86d06648f2ee9a4089fcbe7cce76b7249ef494b9f31ff3c3712e1ee1"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_engine_object_host_client.cpp",
+      "sha256": "17dc2cb479e6415bb178fbf56df04c02e17934e4e6df9f7e161464164098b237"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_engine_object_host_client.h",
+      "sha256": "f40fafff76974c250fd682d0e9e36843e3693965d394f3a821ca0870de2a7685"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_engine_typed_host_abi.h",
+      "sha256": "aa877b7e3fed3c604d8c6328beb0624c5fc068e4a92485e34b250c578802a02d"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_engine_typed_host_client.cpp",
+      "sha256": "a4f3e9c7b0b48bc47b515d77af8ce47ec67b34367ae91a98b384f25ef65f4696"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_engine_typed_host_client.h",
+      "sha256": "8de37ffb2bec58b40c000570f83769371c40569e1bf7d21a892f03407743649a"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_immutable_text_cache.h",
+      "sha256": "7416a8cad2797b67d0bd2c42b0414510a8ff0f0591cca847e3b739b2a6ac4619"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_native_container_return_frame.h",
+      "sha256": "14ff8efd762f75728f9bda162262cda9f87450e8cefc21a03a8fcedd907306fc"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_native_input_slot.h",
+      "sha256": "afc932dc130c6840b1ac79cd9576263fb310ee078ae4506f8df013c173362699"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_native_method_codec.h",
+      "sha256": "a51d3e7d813709a0495113c88ffd3106c453b6570661c7a4d194c757b6e56d92"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_native_method_kernel.cpp",
+      "sha256": "d07fcc38ee974266f5757538c851562f7b13d9e2b25e1082c2a7952a11bb9cd1"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_native_method_kernel.h",
+      "sha256": "6f62ae33efbd30d6ce22512195ec6f44883a81721b30e101b8d383cc7bd34558"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_native_method_plan.h",
+      "sha256": "677c57c277223ccd3ec91c8bfb7a655d2fa000cc16be4212a982498a601f4c56"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_native_method_specialization.h",
+      "sha256": "fb01ce14134a791b41c5befb0365dca6915d8dac06e618ed307e9f980cc82f38"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_native_value.h",
+      "sha256": "967ca56435dab03a73397ed6fbe1ac50c60a302ffafefa677dcd828dd53af280"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_native_variant_arena.cpp",
+      "sha256": "e044e5554a68dc994a303d1d7ae408f433301af8ceae7d517e1fe8a175a009cb"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_native_variant_arena.h",
+      "sha256": "bf9973638324899b33a06391b4490ce502f2daca3318e79e8178a138a85c4b56"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_packed_array_signature.h",
+      "sha256": "ebd429af5384aae773dfd8580a4cf47b717cedf92538dce9eeb6c57299fe902c"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_runtime.cpp",
+      "sha256": "a365171d9d62c0b54f9a8d19907339f0c148d533cc8ee7f07365a50689653476"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_runtime.h",
+      "sha256": "1593da0f6fdb10a7668d83869ffa66705c33a24fc46a36e9b11cb4e9d66d30b4"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_runtime_payload_store.cpp",
+      "sha256": "67754204268887562fe5c4d237cf3683d7d95469e00f1ca389e16331ebb02d3b"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_runtime_payload_store.h",
+      "sha256": "0763b49da669ba5b236635301a989fe1dafd651f843c36dffb5c35dd2fa5af8e"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp",
+      "sha256": "9e348003a90624070a7faf88b541fc985a38d6e65ad418b1ad717d3908827d4d"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h",
+      "sha256": "502323f630b2512c415426a060eea962e4085da814af14b8d49e9c207c7a9ca0"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_typed_call_frame.cpp",
+      "sha256": "d7ddc641a1690069e5a66531123526e0f713eff237829036924ddf1882529fdc"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_typed_call_frame.h",
+      "sha256": "ee6799e78aced217678acf7dba4c699dcd626f08abb189e347d41d1f124556a8"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_typed_class_id.cpp",
+      "sha256": "b966b594972b98f5844061f55df157ebdc2f2887d71f222d6b1961d109aa15e2"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_typed_class_id.h",
+      "sha256": "6d7b8c0818b7d5858de5b2cf3d438d3a81557267cb145878e44cb396b463b557"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_typed_handles.cpp",
+      "sha256": "0fe0205b15a8ed5cea60a05a2b378373a9594408b01b514cb60c620de0446d0a"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_typed_handles.h",
+      "sha256": "ce7c97807ac6c1123d76436361652a0e89cd2f7007deba332126b1b56489bf88"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_typed_return.cpp",
+      "sha256": "7f942bf3f08d5cd75f4a872687042fd1023c6bfa83496225eab2c2107c4c512f"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_typed_return.h",
+      "sha256": "e057a339574560c79aa35654da462bd0d5d31f786f2dc312f721cd0266b88326"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_typed_value_codec.cpp",
+      "sha256": "79a5d5b66f01052e9c0fc66ca4aa49fea81616f7ab14c28b0f4d802522a27616"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_typed_value_codec.h",
+      "sha256": "d50c29f3c8ab194de89ab69c0eee61fa71848f91c88121b814b307d465650c4b"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_variant_cell_store.cpp",
+      "sha256": "9c848a2140cd7add75cfba3ab0a443900935337d46fdef6bbfc0ce9a6b72d985"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/jsbradge_variant_cell_store.h",
+      "sha256": "686fbce3348eccb0a226c0a9cafe54c70e8fd5ed8513296b38face37ae8ae96a"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/native_godot_variant_codec.cpp",
+      "sha256": "c6cff4d9ca60332cc3eef35dd2dce9d9bcb7969352f4e7c10626f49fe899a2db"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/native_godot_variant_codec.h",
+      "sha256": "487a52f578be00ae1165324918655281bb2a1e57d4a8bf46218656cb29c47c0a"
+    },
+    {
+      "path": "native/jsbradge_runtime/core/unsupported_native_runtime_backend.h",
+      "sha256": "ed8e74e9fc1159a57b3a8666335389fa667e97529309abc54f716471ba8cc98b"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_builtin_method_bindings.cpp",
+      "sha256": "3311090f915e3a4ef94e43fc10d97810bd7475a73d2ad8168e66a1b5e29e1b98"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_builtin_method_bindings.h",
+      "sha256": "186b31413eae4caecf88794dab8f779af2f5c0a6942ef39f99ea37574a73c1e3"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_native_method_plans.cpp",
+      "sha256": "37041c0bb4db4f9b04d0745d2cc6d3678e99e8c3af419d7996995d3c4380660a"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_native_method_plans.h",
+      "sha256": "0e5cd6f4147e55d5aa9e39bb6146282d56344b27582ec2e6e01a5cefbc3eb441"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp",
+      "sha256": "78675de8f36322104a633e32c7889088f06930d5552abbda4b5cbf571120218e"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_ptrcall_bindings.h",
+      "sha256": "534a4e9fea36f6c200bd3d120df0083f7baebb4b3976058ee5a2e32cde1545ad"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_binding_ids.h",
+      "sha256": "6509eb5998a2d405adcfd2e15c7c82996c3d1e71bc9c17e42ba5e545cf4f1462"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings.cpp",
+      "sha256": "cdd6b77877797d41ab31eb16f078ddfc76ffe09fc7d95fe1cc236e6b11009995"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings.h",
+      "sha256": "9341ddea9b694aaa2edd13d785c6aba81514b762bc5ed90534fe4f55d6743ffe"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_000.cpp",
+      "sha256": "c6e30db73586acd560c765457d16ad808de2671ed571314bbab12478d79db62f"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_001.cpp",
+      "sha256": "82c1ea6c6ec6e1b15c577e5316b61cdd160b16673730d5b373dc07fdef315b8a"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_002.cpp",
+      "sha256": "b5998018d0afcdbe1a4aa88d40f4365eccd1cecbd3ca234bbb5acd3500e1d31c"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_003.cpp",
+      "sha256": "458e69e0ad16ef40fdf2e6a94f3a2be38a666da6ca74bc14140225551ab34e1f"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_004.cpp",
+      "sha256": "3b37625307ddbff87979ba0b19c41bb6e5177f9a6e0090ae0b2e1c3fa506b9ef"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_005.cpp",
+      "sha256": "09226b9a20c5fd7e96fdcd3fab1577e04353c66efbafc0cfc89597e7c7cf4c70"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_006.cpp",
+      "sha256": "c497630e2a6ae9e332fad2c232028d8fb9e8dabd1ec131921fe014d610e61ed3"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_007.cpp",
+      "sha256": "2235430783937d509dc9c1d412ec9a80ef9d7bf95cd6fc3d36ebc8c1486b25e1"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_008.cpp",
+      "sha256": "1ad4849f0b2be7427c603a9a051d0fa00cce6462f24fea1452f4e3fee92b7239"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_009.cpp",
+      "sha256": "10e47695c2a3e9e088bf7b6b63d42a1676cc93acb28a8006db6d1e896b6e109f"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_010.cpp",
+      "sha256": "f07cd0a0641254c072e8ef2edf5c2def54e1a9cf27c51cb7b6665771f2e8448f"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_011.cpp",
+      "sha256": "c0a4dead7efcc1be6b749d36e147ea1bcf7d0c93b6e34f9a1f1b6afca48bbde6"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_012.cpp",
+      "sha256": "561a8429bbe856cced40aac8a198d7696081e5aba7fa1871e9b4d58acbe23b4e"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_013.cpp",
+      "sha256": "f1f3d912261a367d15336e714249243f64a486e1fddf6ef7c13e5d00f4fde92d"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_014.cpp",
+      "sha256": "c282874a151373b764cb8408795a0820cf8c06abf2fd9d88cacb2157e39517e8"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_015.cpp",
+      "sha256": "d4ad28e39de11bf0534c64dd255ada498e0e1fb6e456ae43de645c820be8a123"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_016.cpp",
+      "sha256": "a04a8d7ac550b2d15f508ac8edb351fa062c85d1128b4c430ee174e988f13f5c"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_017.cpp",
+      "sha256": "2d2b4615c1bebac5f9a45bb06694ed5b6990b7052caeb6915768501ec21e6c47"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_018.cpp",
+      "sha256": "12bf6b4cb9e9652e21fd2ebc00023885b705ac289ee9034953812d6b32b03854"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_019.cpp",
+      "sha256": "109996a8e7402f9b2c8afe9898e2a50a0f4853a41cad69878df310daf78a5017"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_v8_fast_bindings.cpp",
+      "sha256": "06f541d08ffc7401b08ba867d7a637c678730f968b822b93dd0765fa86e15e92"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_v8_fast_bindings.h",
+      "sha256": "fd1b26b913c987c8c39d813ffb1f9f7e18d738eb313cf65f2734fba0dd0091e3"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_v8_native_method_entries.inc",
+      "sha256": "6515f41ddafd338cc1e456b0ea4403da4565958a9100dc0b38ee82cf48bfe712"
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/jsbradge_script.cpp",
+      "sha256": "aea1d94f9fc29699b41f0e2798f54cca7bcac523dae139ff4e5cdeafe7f95d06"
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/jsbradge_script.h",
+      "sha256": "34c5216a73a01bd7e182040cb958fbaf61892fe0deea0442f60ee76eb27a053d"
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/jsbradge_script_instance.cpp",
+      "sha256": "a949f20915d96191cf77e6d1e5874b0d7f721a2d521ebdd478cf11e2ed8cc659"
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/jsbradge_script_instance.h",
+      "sha256": "ffcf4f44e8ef7ebacce091493759eb5890f56cfe4ae41239b53e223ad73b38f3"
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/jsbradge_script_language.cpp",
+      "sha256": "acf2d9e49886ca78c18cb597524376b91438c1d87c0c9cf788213bbde08c8646"
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/jsbradge_script_language.h",
+      "sha256": "9cfb7a5e6ee0224cf9692bbd4bb7ad3822a8cf230a41866e8bd16c5bfd6393f4"
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/jsbradge_script_metadata.cpp",
+      "sha256": "1baad149afff1be4619c0798b18e10f78abc2492900fc189fbcf98526b1e35c5"
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/jsbradge_script_metadata.h",
+      "sha256": "8bcb00705505dc7670a2af9fe374be2840021728145a50c9061e9fe5fd2678f8"
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/jsbradge_script_resource_loader.cpp",
+      "sha256": "56e359b97c4bbfa87f8f8d3de2dab253e70a07ad09c397df18cb7fad19952918"
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/jsbradge_script_resource_loader.h",
+      "sha256": "8178848dc316aa66648dc631d2ebd70ce72893828231da7d7e85e56da4c0c729"
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/jsbradge_script_resource_saver.cpp",
+      "sha256": "93db93c4569c118a0f3d1310ef747e2020f8f10fb6431beb59872e299a645795"
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/jsbradge_script_resource_saver.h",
+      "sha256": "d8e362f3a81d690b8b8243997d3816a1609fe3f64cfe5ad08d2752538dd23ecd"
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/register_types.cpp",
+      "sha256": "50d303f8c362cabf9d501727c95f9bbfdb03d08e84a1d482d14f213c79bdc6d8"
+    },
+    {
+      "path": "native/jsbradge_runtime/godot/register_types.h",
+      "sha256": "42327cc7d7e22a7429536aff0d9ba773c2bb0f53a9dd313ed8f4b9a5caa60fd6"
+    },
+    {
+      "path": "native/jsbradge_runtime/include/jsbradge/native_js_runtime_backend.h",
+      "sha256": "0cac37e31c119ceedcf487688dfb1215745d795671412fbf98f8c5c00ebbe1c4"
+    }
+  ]
+}

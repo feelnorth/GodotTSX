@@ -67,6 +67,7 @@ JSBRADGE_ONLY_SCONS_ARGUMENTS = (
     "v8_libs",
     "v8_defines",
     "direct_engine_calls",
+    "value_fast",
 )
 
 
@@ -113,11 +114,88 @@ if requested_platform == "web" and "threads" not in ARGUMENTS:
     ARGUMENTS["threads"] = "no"
 jsbradge_scons_arguments = filter_godot_cpp_scons_arguments()
 godot_cpp_env = Environment(tools=["default"], PLATFORM="")
+
+
+def find_msvc_use_script():
+    explicit = ARGUMENTS.get("msvc_use_script") or os.environ.get("MSVC_USE_SCRIPT", "")
+    if explicit and os.path.isfile(explicit):
+        return explicit
+    vswhere = os.path.join(
+        os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"),
+        "Microsoft Visual Studio",
+        "Installer",
+        "vswhere.exe",
+    )
+    candidates = []
+    if os.path.isfile(vswhere):
+        try:
+            import subprocess
+
+            listed = subprocess.run(
+                [
+                    vswhere,
+                    "-latest",
+                    "-products",
+                    "*",
+                    "-requires",
+                    "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+                    "-property",
+                    "installationPath",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            for line in listed.stdout.splitlines():
+                root = line.strip()
+                if root:
+                    candidates.append(
+                        os.path.join(root, "VC", "Auxiliary", "Build", "vcvars64.bat")
+                    )
+        except OSError:
+            pass
+    for root in (
+        os.environ.get("VSINSTALLDIR", ""),
+        r"D:\VisualStudio2022",
+        r"D:\VisualStudio2026",
+        r"C:\Program Files\Microsoft Visual Studio\2022\BuildTools",
+        r"C:\Program Files\Microsoft Visual Studio\2022\Community",
+    ):
+        if root:
+            candidates.append(os.path.join(root, "VC", "Auxiliary", "Build", "vcvars64.bat"))
+    for candidate in candidates:
+        if candidate and os.path.isfile(candidate):
+            return candidate
+    return ""
+
+
+if requested_platform == "windows":
+    msvc_use_script = find_msvc_use_script()
+    if msvc_use_script:
+        godot_cpp_env["MSVC_USE_SCRIPT"] = msvc_use_script
+        godot_cpp_env["MSVC_USE_SETTINGS"] = {}
+        for _env_key in ("PATH", "INCLUDE", "LIB", "LIBPATH", "CL", "_CL_", "LINK", "_LINK_"):
+            if _env_key in os.environ:
+                godot_cpp_env["ENV"][_env_key] = os.environ[_env_key]
+        # SCons vswhere discovery is empty on this host; pin the VS 2022 / MSVC
+        # 14.44 labels so mslink's version parse does not see MSVS_VERSION=None.
+        if not godot_cpp_env.get("MSVC_VERSION"):
+            godot_cpp_env["MSVC_VERSION"] = "14.44"
+        if not godot_cpp_env.get("MSVS_VERSION"):
+            godot_cpp_env["MSVS_VERSION"] = "17.0"
+
 configure_android_sdk_environment(godot_cpp_env, requested_platform)
 configure_android_archive_response_file(godot_cpp_env, requested_platform)
 Export(env=godot_cpp_env)
 base_env = SConscript(os.path.join(godot_cpp_dir, "SConstruct"))
 env = base_env.Clone()
+if requested_platform == "windows":
+    # mslink's DLL emitter requires a parseable MSVS_VERSION. SCons vswhere
+    # discovery on this host leaves it as None even when MSVC_USE_SCRIPT worked.
+    if not env.get("MSVS_VERSION"):
+        env["MSVS_VERSION"] = "17.0"
+    if not env.get("MSVC_VERSION"):
+        env["MSVC_VERSION"] = "14.44"
 web_response_link_sources = []
 if requested_platform == "web" and os.name == "nt":
     web_response_link_sources = list(env.get("LIBS", []))
@@ -148,6 +226,17 @@ if direct_engine_calls and (
     binding_profile != "speed"
 ):
     raise ValueError("direct_engine_calls=yes is only supported for the Windows V8 speed profile.")
+value_fast_value = str(ARGUMENTS.get("value_fast", "no")).strip().lower()
+if value_fast_value not in ("no", "yes"):
+    raise ValueError("value_fast must be 'yes' or 'no'.")
+value_fast = value_fast_value == "yes"
+if value_fast and (
+    str(platform_name) != "windows" or
+    runtime_variant != "v8" or
+    binding_profile != "speed" or
+    str(target_name) != "template_release"
+):
+    raise ValueError("value_fast=yes is only supported for the Windows V8 speed release profile.")
 env.Append(CPPPATH=[
     os.path.abspath(os.path.join(godot_cpp_dir, "include")),
     os.path.abspath(os.path.join(godot_cpp_dir, "gen", "include")),
@@ -166,6 +255,7 @@ def replace_flags(env, key, old_flags, new_flags):
 
 
 if str(platform_name) == "web":
+    replace_flags(env, "CXXFLAGS", ["-std=gnu++17", "-std=c++17"], ["-std=c++20"])
     for flag_key in ("CCFLAGS", "LINKFLAGS"):
         replace_flags(env, flag_key, ["-sSIDE_MODULE=1"], ["-sSIDE_MODULE=2"])
         replace_flags(
@@ -223,32 +313,45 @@ runtime_output_variant = (
 if binding_profile == "speed":
     env.Append(CPPDEFINES=[("JSBRADGE_NATIVE_CALL_SPEED", 1)])
     runtime_output_variant = "v8-speed"
+    if value_fast:
+        runtime_output_variant += "-value-fast"
     if direct_engine_calls:
         runtime_output_variant += "-direct"
     if enable_test_probes:
         runtime_output_variant += "-test-probes"
 else:
     direct_engine_calls = False
+    value_fast = False
 env.Append(CPPDEFINES=[("JSBRADGE_DIRECT_GDEXTENSION_CALL", 1 if direct_engine_calls else 0)])
+env.Append(CPPDEFINES=[("JSBRADGE_NATIVE_VARIANT_VALUE_FAST", 1 if value_fast else 0)])
 if runtime_variant == "v8":
     configure_v8(env, ARGUMENTS, platform_name, arch_name)
 
-shared_objects = [
-    env.SharedObject(
-        target=runtime_shared_object_target(
-            platform_name,
-            target_name,
-            arch_name,
-            runtime_output_variant,
-            source,
-            runtime_object_root,
-            env.subst("$SHOBJSUFFIX") or env.subst("$OBJSUFFIX"),
-            env,
-        ),
-        source=source,
+shared_objects = []
+for source in sources:
+    object_env = env
+    if (
+        str(platform_name) == "android"
+        and runtime_variant == "v8"
+        and str(source).replace("\\", "/").endswith("v8_inspector_debug.cpp")
+    ):
+        object_env = env.Clone()
+        object_env.Append(CXXFLAGS=["-fno-rtti"])
+    shared_objects.append(
+        object_env.SharedObject(
+            target=runtime_shared_object_target(
+                platform_name,
+                target_name,
+                arch_name,
+                runtime_output_variant,
+                source,
+                runtime_object_root,
+                env.subst("$SHOBJSUFFIX") or env.subst("$OBJSUFFIX"),
+                env,
+            ),
+            source=source,
+        )
     )
-    for source in sources
-]
 
 if str(platform_name) == "ios":
     env.Append(FRAMEWORKS=["JavaScriptCore"])
@@ -273,6 +376,7 @@ else:
             enable_test_probes,
             binding_profile,
             direct_engine_calls,
+            value_fast,
         ),
         source=shared_objects,
     )

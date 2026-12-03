@@ -96,6 +96,30 @@ try {
   assert.equal(manifest.rawSampleCount, 0);
   assert.equal(manifest.performanceConclusionAvailable, false);
   assert.equal(manifest.retryPermittedForThisRun, false);
+  assert.equal(manifest.error.message, "fixture_common_host_stale");
+
+  const reportError = Object.assign(new Error("fixture report rejected", {
+    cause: Object.assign(new Error("fixture git allocation failed"), { code: "ENOMEM", stage: "worktree-git-capture" }),
+  }), {
+    code: "REPORT_ARTIFACT_REBUILD_MISMATCH", stage: "artifact-rebuild",
+    reportFailureDiagnostics: { status: "partial", diagnosticOnly: true, formalAcceptanceRestored: false, files: [{ kind: "failure.json", path: "fixture diagnostic" }] },
+  });
+  const reportManifestPath = retainCanonicalEntryFailure(reportError, { outputRoot: fixtureRoot, runId: "fixture-report-failure" });
+  const reportManifest = JSON.parse(fs.readFileSync(reportManifestPath, "utf8"));
+  assert.equal(reportManifest.error.code, "REPORT_ARTIFACT_REBUILD_MISMATCH");
+  assert.equal(reportManifest.error.stage, "artifact-rebuild");
+  assert.equal(reportManifest.error.cause.code, "ENOMEM");
+  assert.equal(reportManifest.error.cause.stage, "worktree-git-capture");
+  assert.equal(reportManifest.reportFailureDiagnostics.status, "partial");
+  assert.equal(reportManifest.reportFailureDiagnostics.formalAcceptanceRestored, false);
+  assert.equal(reportManifest.timingStarted, null, "unknown counts must not become false or zero");
+  assert.equal(reportManifest.formalProcessCount, null);
+  assert.equal(reportManifest.rawSampleCount, null);
+  assert.equal(reportManifest.performanceConclusionAvailable, false);
+  assert.equal(reportManifest.retryPermittedForThisRun, false);
+  const originalBytes = fs.readFileSync(reportManifestPath);
+  retainCanonicalEntryFailure(new Error("do not replace original failure"), { outputRoot: fixtureRoot, runId: "fixture-report-failure" });
+  assert.deepEqual(fs.readFileSync(reportManifestPath), originalBytes);
 } finally {
   assert.equal(fixtureRoot.startsWith(path.resolve(os.tmpdir())), true);
   fs.rmSync(fixtureRoot, { recursive: true, force: true });

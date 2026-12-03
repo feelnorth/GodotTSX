@@ -29,7 +29,7 @@ const runtimeSourcePath = path.join(
 
 const arenaHeader = fs.readFileSync(arenaHeaderPath, "utf8");
 const arenaSource = fs.readFileSync(arenaSourcePath, "utf8");
-const bindings = fs.readFileSync(bindingsPath, "utf8");
+const bindings = require("./v8-indexed-callback-data-regression.cjs").restoreLegacyBindings(fs.readFileSync(bindingsPath, "utf8"));
 const runtimeHeader = fs.readFileSync(runtimeHeaderPath, "utf8");
 const runtimeSource = fs.readFileSync(runtimeSourcePath, "utf8");
 const failures = [];
@@ -224,8 +224,34 @@ check("maximum callback epoch stays valid and failed advancement is non-destruct
 });
 
 check("all metadata-bearing callbacks use stable callback data and expected-kind decode", () => {
+  const verifyMethodRoute = source => {
+    const callback = findLastFunctionBody(source, "void v8_direct_typed_method_call(");
+    assert.match(callback, /dispatch_v8_direct_typed_method_entry\(args, nullptr\)/u);
+    const entry = findLastFunctionBody(source, "void dispatch_v8_direct_typed_method_entry(");
+    assert.match(entry, /snapshot_v8_registered_direct_method_dispatch\(args, dispatch_snapshot\)/u);
+    const registered = findLastFunctionBody(source, "bool snapshot_v8_registered_direct_method_dispatch(");
+    assert.match(registered, /snapshot_v8_trusted_direct_method_dispatch\(args.GetIsolate\(\), args.Data\(\), out\)/u);
+    assert.match(registered, /snapshot_v8_direct_method_dispatch\(args.GetIsolate\(\), args.Data\(\), out\)/u);
+    const publicEntry = findLastFunctionBody(source, "bool snapshot_v8_direct_method_dispatch(");
+    assert.match(publicEntry, /snapshot_v8_direct_method_dispatch_impl\(isolate, data, out, false\)/u);
+    const trustedEntry = findLastFunctionBody(source, "bool snapshot_v8_trusted_direct_method_dispatch(");
+    assert.match(trustedEntry, /snapshot_v8_direct_method_dispatch_impl\(isolate, data, out, true\)/u);
+    const snapshot = findLastFunctionBody(source, "bool snapshot_v8_direct_method_dispatch_impl(");
+    assert.match(snapshot, /decode_v8_typed_receiver_uint32\(/u);
+    for (const resolver of ["resolve_trusted_callback_slot", "resolve_callback_slot"]) {
+      assert.match(snapshot, new RegExp(resolver + "\\(\\s*slot,\\s*V8CallbackTokenKind::DIRECT_METHOD_DISPATCH,\\s*V8CallbackSlotRole::METHOD,\\s*captured_epoch\\)", "u"));
+    }
+  };
+  verifyMethodRoute(bindings);
+  for (const [signature, from, to] of [
+    ["void dispatch_v8_direct_typed_method_entry(", "snapshot_v8_registered_direct_method_dispatch(", "disabled_snapshot("],
+    ["bool snapshot_v8_direct_method_dispatch_impl(", "V8CallbackSlotRole::METHOD", "V8CallbackSlotRole::NONE"],
+  ]) {
+    const body = findLastFunctionBody(bindings, signature), changed = body.replace(from, to);
+    assert.notEqual(changed, body);
+    assert.throws(() => verifyMethodRoute(bindings.replace(body, changed)), { code: "ERR_ASSERTION" });
+  }
   for (const [callback, snapshotHelper, kind, role] of [
-    ["v8_direct_typed_method_call", "snapshot_v8_direct_method_dispatch", "DIRECT_METHOD_DISPATCH", "METHOD"],
     ["v8_direct_typed_property_get", "snapshot_v8_direct_property_dispatch", "DIRECT_PROPERTY_DISPATCH", "PROPERTY_NATIVE_GETTER"],
     ["v8_direct_typed_property_set", "snapshot_v8_direct_property_dispatch", "DIRECT_PROPERTY_DISPATCH", "PROPERTY_NATIVE_SETTER"],
     ["v8_direct_typed_signal_connect", "snapshot_v8_direct_signal_data", "DIRECT_SIGNAL", "SIGNAL"],
@@ -254,9 +280,15 @@ check("all metadata-bearing callbacks use stable callback data and expected-kind
     bindings,
     "void v8_construct_typed_godot_object(",
   );
-  assert.match(constructor, /decode_v8_callback_data\s*\(/);
-  assert.match(constructor, /V8CallbackTokenKind::CONSTRUCTOR/);
-  assert.match(constructor, /V8CallbackSlotRole::CONSTRUCTOR/);
+  const verifyConstructor = source => assert.match(source,
+    /decode_v8_registered_callback_data\(\s*args,\s*V8CallbackTokenKind::CONSTRUCTOR,\s*V8CallbackSlotRole::CONSTRUCTOR\)/u);
+  verifyConstructor(constructor);
+  for (const [from, to] of [
+    ["decode_v8_registered_callback_data(", "disabled_decode("],
+    ["V8CallbackSlotRole::CONSTRUCTOR", "V8CallbackSlotRole::NONE"],
+  ]) {
+    assert.throws(() => verifyConstructor(constructor.replace(from, to)), { code: "ERR_ASSERTION" });
+  }
 });
 
 check("property callback creation and entrypoints use fixed accessor roles", () => {

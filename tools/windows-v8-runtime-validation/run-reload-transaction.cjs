@@ -6,6 +6,8 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { copyProject: copyValidationProject } = require("./run.cjs");
+const { parseSelectionArgument, resolveValidationInputs } = require("./validation-inputs.cjs");
 const {
   assertNativeRuntimeArtifactFresh,
   createWindowsV8BuildDescriptor,
@@ -14,7 +16,6 @@ const {
 
 const root = path.resolve(__dirname, "..", "..");
 const cliArguments = process.argv.slice(2);
-assert.deepEqual(cliArguments, [], "正式 reload transaction runner 不接受路线切换参数。");
 const sourceProjectDir = path.join(root, "godot-js-bridge-demo");
 const sourceSampleGameDir = path.join(root, "sample-game");
 const releaseDll = path.join(
@@ -43,10 +44,28 @@ const fixturePath = path.join(
 );
 const probeMethod = "run_reload_transaction_failure_probe";
 
-main();
+function parseArgs(argv) {
+  const options = { bindingProfile: "compact", commonHost: false, outputRoot: null };
+  for (let i = 0; i < argv.length; i += 1) {
+    if (parseSelectionArgument(argv[i], options)) continue;
+    if (argv[i] === "--output-root") {
+      assert.ok(argv[i + 1], "--output-root不能为空。");
+      options.outputRoot = path.resolve(root, argv[++i]); continue;
+    }
+    throw new Error(`unknown_argument:${argv[i]}`);
+  }
+  return options;
+}
+
+if (require.main === module) main();
 
 function main() {
-  const runtimeUnderTest = probeDll;
+  const options = parseArgs(cliArguments);
+  const selection = resolveValidationInputs(root, options, { includeProbes: true });
+  const releaseDll = selection.releasePath;
+  const runtimeUnderTest = selection.probePath;
+  const editorPath = selection.hostPath;
+  const editorProvenancePath = selection.hostProvenancePath;
   const requiredInputs = [
     runtimeUnderTest,
     `${runtimeUnderTest}.provenance.json`,
@@ -59,25 +78,8 @@ function main() {
     assert.ok(fs.existsSync(required), `缺少 reload transaction 输入：${required}`);
   }
 
-  const buildInputs = windowsV8RuntimeBuildInputPaths(root, {
-    target: "template_release",
-  });
-  const releaseEvidence = assertNativeRuntimeArtifactFresh({
-    root,
-    artifactPath: releaseDll,
-    artifactLabel: "windows-v8-reload-transaction-release",
-    requireProvenance: true,
-    expectedBuild: windowsBuild(false),
-    buildInputPaths: buildInputs,
-  });
-  const runtimeEvidence = assertNativeRuntimeArtifactFresh({
-    root,
-    artifactPath: runtimeUnderTest,
-    artifactLabel: "windows-v8-reload-transaction-test-probes",
-    requireProvenance: true,
-    expectedBuild: windowsBuild(true),
-    buildInputPaths: buildInputs,
-  });
+  const releaseEvidence = { provenance: selection.releaseProvenance };
+  const runtimeEvidence = { provenance: selection.probeProvenance };
   const editorProvenance = JSON.parse(
     fs.readFileSync(editorProvenancePath, "utf8"),
   );
@@ -108,7 +110,7 @@ function main() {
 
   const runId = `${Date.now()}-${process.pid}`;
   const evidenceRootName = "windows-v8-runtime-reload-transaction";
-  const runRoot = path.join(root, ".generated-checks", evidenceRootName, runId);
+  const runRoot = path.join(options.outputRoot || path.join(root, ".generated-checks", evidenceRootName), runId);
   const purityProject = path.join(runRoot, "release-purity-project");
   const probeProject = path.join(
     runRoot,
@@ -116,7 +118,7 @@ function main() {
   );
   fs.mkdirSync(runRoot, { recursive: true });
 
-  prepareMinimalProject(purityProject, releaseDll);
+  prepareMinimalProject(purityProject, releaseDll, options.typedHostMode);
   const purityScript = path.join(
     purityProject,
     "tests", "headless_reload_transaction_release_purity.gd",
@@ -126,6 +128,8 @@ function main() {
     purityProject,
     "res://tests/headless_reload_transaction_release_purity.gd",
     180000,
+    editorPath,
+    options.typedHostMode,
   );
   writeText(path.join(runRoot, "release-purity.log"), purityRun.output);
   assert.equal(purityRun.status, 0, purityRun.output);
@@ -140,11 +144,13 @@ function main() {
     sourceSampleGameDir,
     path.join(runRoot, "probe-project", "sample-game"),
   );
-  const stagedProbeArtifacts = stageRuntime(probeProject, runtimeUnderTest);
+  const stagedProbeArtifacts = stageRuntime(probeProject, runtimeUnderTest, options.typedHostMode);
   const transactionRun = runGodot(
     probeProject,
     "res://tests/headless_windows_v8_reload_transaction_validation.gd",
     300000,
+    editorPath,
+    options.typedHostMode,
   );
   const transactionLog = path.join(runRoot, "transaction.log");
   writeText(transactionLog, transactionRun.output);
@@ -201,6 +207,7 @@ function main() {
   const report = {
     schema: "jsbradge-windows-v8-reload-transaction-validation-v1",
     validationMode: "engine-object-host-v1-release-and-test-probes",
+    bindingProfile: selection.bindingProfile,
     completedAt: new Date().toISOString(),
     sourceCommit: git(["rev-parse", "HEAD"]).trim(),
     worktreeDirty: worktreeStatus.length > 0,
@@ -218,6 +225,7 @@ function main() {
       path: path.relative(root, editorPath),
       sha256: editorProvenance.artifactSha256,
       inputFingerprint: editorProvenance.inputFingerprint,
+      commonHost: selection.commonHost,
     },
     releasePurity: purity,
     binaryForbiddenMarkersAbsent,
@@ -234,7 +242,7 @@ function main() {
   };
   const reportPath = path.join(runRoot, "report.json");
   writeJson(reportPath, report);
-  writeJson(
+  if (options.outputRoot === null) writeJson(
     path.join(
       root,
       ".generated-checks", evidenceRootName,
@@ -262,7 +270,7 @@ function artifactSummary(provenance, artifactPath) {
   };
 }
 
-function prepareMinimalProject(projectDir, runtimeDll) {
+function prepareMinimalProject(projectDir, runtimeDll, typedHostMode) {
   fs.mkdirSync(projectDir, { recursive: true });
   writeText(
     path.join(projectDir, "project.godot"),
@@ -277,22 +285,14 @@ function prepareMinimalProject(projectDir, runtimeDll) {
     ),
     path.join(addonDir, "jsbradge_runtime.gdextension"),
   );
-  stageRuntime(projectDir, runtimeDll);
+  stageRuntime(projectDir, runtimeDll, typedHostMode);
 }
 
 function copyProject(source, target) {
-  fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.cpSync(source, target, {
-    recursive: true,
-    filter(sourcePath) {
-      const relative = path.relative(source, sourcePath);
-      return relative !== ".godot" &&
-        !relative.startsWith(`.godot${path.sep}`);
-    },
-  });
+  copyValidationProject(source, target);
 }
 
-function stageRuntime(projectDir, runtimeDll) {
+function stageRuntime(projectDir, runtimeDll, typedHostMode) {
   const staged = [];
   for (const configuration of ["release", "debug"]) {
     const target = path.join(
@@ -323,7 +323,7 @@ function stageRuntime(projectDir, runtimeDll) {
       platform: "windows",
       commercialSelectable: true,
       dependencyStatus: "closed",
-      typedHostMode: "engine-typed-host-required",
+      typedHostMode: typedHostMode || "engine-typed-host-required",
       runtimeBackend: {
         engine: "v8",
         runtimeKind: "embedded-js",
@@ -338,14 +338,15 @@ function stageRuntime(projectDir, runtimeDll) {
     "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n",
   );
   writeText(path.join(godotDir, ".gdignore"), "");
+  writeText(path.join(godotDir, "global_script_class_cache.cfg"), "list=[]\n");
   return staged;
 }
 
-function runGodot(projectDir, script, timeout) {
+function runGodot(projectDir, script, timeout, editorPath, typedHostMode) {
   const args = ["--headless", "--path", projectDir, "--script", script];
   const env = {
     ...process.env,
-    JSBRADGE_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required",
+    JSBRADGE_ENGINE_TYPED_HOST_MODE: typedHostMode || "engine-typed-host-required",
     JSBRADGE_EXPECTED_RUNTIME_ENGINE: "v8",
   };
   delete env.JSBRADGE_NATIVE_TRACE;
@@ -426,3 +427,5 @@ function git(args) {
   assert.equal(result.status, 0, result.stderr || result.stdout);
   return result.stdout;
 }
+
+module.exports = { parseArgs };

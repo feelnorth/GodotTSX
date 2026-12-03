@@ -12,8 +12,12 @@
 #include <godot_cpp/variant/variant.hpp>
 
 #include <cstdint>
+#include <memory>
+#include <optional>
 
 namespace godot {
+
+class JsBradgeRuntime;
 
 enum class JsBradgeLifecycleMethodId : uint32_t {
   READY = 1,
@@ -21,11 +25,12 @@ enum class JsBradgeLifecycleMethodId : uint32_t {
   PHYSICS_PROCESS = 3,
   INPUT = 4,
   EXIT_TREE = 5,
+  ENTER_TREE = 6,
 };
 
 class JsBradgeScriptInstance {
 public:
-  JsBradgeScriptInstance(Object *owner, Ref<JsBradgeScript> script);
+  JsBradgeScriptInstance(Object *owner, Ref<JsBradgeScript> &&script);
   ~JsBradgeScriptInstance();
 
   static GDExtensionScriptInstanceInfo3 *get_script_instance_info();
@@ -34,18 +39,35 @@ public:
   void dispatch_typed_lifecycle(JsBradgeLifecycleMethodId method_id, const Variant **args, int arg_count);
   Node *resolve_runtime_node() const;
   Node *resolve_cached_runtime_node() const;
+  JsBradgeRuntime *resolve_cached_runtime_fast() const;
   bool set_exported_property(const String &name, const Variant &value);
   bool get_exported_property(const String &name, Variant *value) const;
+  const String &ensure_handle() const;
+  const String &optional_handle_or_empty() const;
 
   Object *owner = nullptr;
+  Node *owner_node = nullptr;
   Ref<JsBradgeScript> script;
-  JsBradgeScriptMetadata metadata;
-  String handle;
-  Dictionary exported_properties;
+  const JsBradgeScriptMetadata &metadata;
+  mutable std::optional<String> lazy_handle;
+  std::unique_ptr<Dictionary> exported_properties;
   mutable ObjectID runtime_object_id;
+  mutable JsBradgeRuntime *cached_runtime_ptr = nullptr;
+  void *cached_fast_record = nullptr;
+  void *cached_owner_record = nullptr;
+  uint64_t owner_instance_id = 0;
+  uint32_t owner_typed_class_id = 0;
+  double last_call_delta = 0.0;
+  bool has_last_call_delta = false;
+  bool dispatched_process_in_call = false;
+  bool dispatched_physics_process_in_call = false;
+  bool is_editor = false;
   bool active_in_tree = false;
+  bool registered_process_on_runtime = false;
   bool runtime_record_registered = false;
   mutable bool runtime_missing_reported = false;
+  uint8_t ascii_handle_len = 0;
+  char ascii_handle[120] = {};
 };
 
 } // namespace godot

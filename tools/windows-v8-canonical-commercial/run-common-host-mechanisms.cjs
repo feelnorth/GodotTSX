@@ -18,6 +18,7 @@ const {
   CORE_SCENARIOS,
   deriveBenchmarkArtifactPaths,
   validateBenchmarkProvenanceArtifact,
+  serializeBenchmarkFailure,
 } = require("../windows-v8-benchmark-core/report-writer.cjs");
 const {
   EVIDENCE_TOOL_IDS,
@@ -26,6 +27,8 @@ const {
 } = require("./report-writer.cjs");
 const {
   readCanonicalCommercialContract,
+  readCanonicalContractForMode,
+  PUBLIC_TYPED_HOST_MODE,
 } = require("./mechanism-family-contract.cjs");
 const {
   WORKLOAD_SCENARIO_NAMES,
@@ -87,7 +90,8 @@ assert.deepEqual(Object.keys(EVIDENCE_TOOL_PATHS).sort(), [...EVIDENCE_TOOL_IDS]
 
 function runCommonHostMechanisms(options = {}) {
   assert.equal(options.platform || process.platform, "win32", "canonical mechanism runner 只支持 Windows");
-  const contractEvidence = readCanonicalCommercialContract();
+  const contractEvidence = readCanonicalContractForMode(options.typedHostMode);
+  const typedHostMode = contractEvidence.contract.runtime.typedHostMode;
   assert.deepEqual(
     [...CORE_SCENARIOS].sort(),
     contractEvidence.contract.mechanismFamilies.flatMap(item => item.coreScenarios).sort(),
@@ -123,7 +127,7 @@ function runCommonHostMechanisms(options = {}) {
         ...attemptOptions,
         godotBin: commonHost.realPath,
         buildType: COMMON_HOST_BUILD_TYPE,
-        typedHostMode: TYPED_HOST_MODE,
+        typedHostMode,
         runtimeArtifactPath: runtime.realPath,
         expectedRuntimeArtifactSha256: runtime.sha256,
         expectedTestProbes: false,
@@ -131,7 +135,7 @@ function runCommonHostMechanisms(options = {}) {
         directEngineCalls,
         env: {
           ...(attemptOptions.env || {}),
-          JSBRADGE_ENGINE_TYPED_HOST_MODE: TYPED_HOST_MODE,
+          JSBRADGE_ENGINE_TYPED_HOST_MODE: typedHostMode,
         },
       });
       assertObservedV8Version(result.sample.jsEngineVersion, buildVersions.jsbradge.version, "jsbradge");
@@ -145,7 +149,7 @@ function runCommonHostMechanisms(options = {}) {
     "共同宿主在采样期间变化",
   );
   assert.deepEqual(
-    captureRuntime(runtime.realPath, commonHostProvenance, bindingProfile, directEngineCalls),
+    captureRuntime(runtime.realPath, commonHostProvenance, bindingProfile, directEngineCalls, typedHostMode),
     runtime,
     "Runtime DLL 在采样期间变化",
   );
@@ -208,6 +212,10 @@ function createCanonicalInput({
       assert.equal(provenance.details.executable?.sha256, commonHost.sha256);
       if (engine === "jsbradge") assert.equal(provenance.details.runtimeArtifact?.sha256, runtime.sha256);
       samples[engine] = readJson(record.absolutePath);
+      if (engine === "jsbradge") {
+        assert.equal(samples[engine].runtimeMetrics?.engineTypedHostMode, contractEvidence.contract.runtime.typedHostMode,
+          "Sample deployment mode differs from the selected contract");
+      }
       const artifacts = deriveBenchmarkArtifactPaths(record.absolutePath);
       sourceEvidence[engine] = Object.fromEntries([
         ["sample", artifacts.outputPath],
@@ -230,7 +238,7 @@ function createCanonicalInput({
       sourceProcessIndex,
       samples,
       baseReport,
-      contractEvidence.sha256,
+      contractEvidence.workloadContractSha256,
       true,
     ));
     return {
@@ -264,7 +272,7 @@ function createCanonicalInput({
         testProbes: false,
         ...(profiled ? { bindingProfile: runtime.provenance.build.bindingProfile, v8BuildVersion: buildVersions.jsbradge.version,
           v8VersionHeaderSha256: buildVersions.jsbradge.sha256 } : {}),
-        typedHostMode: TYPED_HOST_MODE,
+        typedHostMode: contractEvidence.contract.runtime.typedHostMode,
         provenanceVerified: true,
       },
       godotjs: {
@@ -400,8 +408,11 @@ function createSamplingProtocol({ commonHost, runtime, contractEvidence }) {
   };
 }
 
-function captureRuntime(value, commonHostProvenance, bindingProfile = "compact", directEngineCalls = false) {
-  const expectedBuild = createWindowsV8BuildDescriptor({ bindingProfile, directEngineCalls });
+function captureRuntime(value, commonHostProvenance, bindingProfile = "compact", directEngineCalls = false, typedHostMode = TYPED_HOST_MODE) {
+  const contract = readCanonicalContractForMode(typedHostMode).contract;
+  assert.ok(typedHostMode !== PUBLIC_TYPED_HOST_MODE || !directEngineCalls, "Public GDExtension cannot claim direct engine calls");
+  const expectedBuild = { ...createWindowsV8BuildDescriptor({ bindingProfile, directEngineCalls }),
+    lifetimeBackend: contract.runtime.lifetimeBackend };
   const artifact = regularFileEvidence(value, "Windows V8 release Runtime");
   const provenancePath = `${artifact.realPath}.provenance.json`;
   const provenance = readJson(provenancePath);
@@ -411,7 +422,7 @@ function captureRuntime(value, commonHostProvenance, bindingProfile = "compact",
   assert.equal(provenance.build?.arch, FORMAL_RUNTIME_BUILD.arch);
   assert.equal(provenance.build?.target, FORMAL_RUNTIME_BUILD.target);
   assert.equal(provenance.build?.runtimeVariant, FORMAL_RUNTIME_BUILD.runtimeVariant);
-  assert.equal(provenance.build?.lifetimeBackend, FORMAL_RUNTIME_BUILD.lifetimeBackend);
+  assert.equal(provenance.build?.lifetimeBackend, expectedBuild.lifetimeBackend);
   assert.equal(provenance.build?.testProbes, FORMAL_RUNTIME_BUILD.testProbes);
   assert.equal(provenance.build?.bindingProfile, expectedBuild.bindingProfile, "canonical Runtime binding profile mismatch");
   assert.equal(provenance.engineTypedHostAbiSha256, commonHostProvenance.engineTypedHostAbiSha256);
@@ -430,11 +441,15 @@ function captureRuntime(value, commonHostProvenance, bindingProfile = "compact",
 // Read-only prerequisite inspection. It never calls a benchmark runner.
 function inspectCanonicalAdmission(options = {}) {
   try {
+    const contractEvidence = readCanonicalContractForMode(options.typedHostMode);
+    const typedHostMode = contractEvidence.contract.runtime.typedHostMode;
     const bindingProfile = Object.hasOwn(options, "bindingProfile") ? options.bindingProfile : "compact";
     const directEngineCalls = options.directEngineCalls === true;
+    assert.ok(typedHostMode !== PUBLIC_TYPED_HOST_MODE || !directEngineCalls, "Public GDExtension cannot claim direct engine calls");
     createWindowsV8BuildDescriptor({ bindingProfile, directEngineCalls });
     const stageCommand = [path.join(root, "tools/engine-typed-host-build/validate-windows-stage.cjs"),
       `--binding-profile=${bindingProfile}`,
+      ...(typedHostMode === PUBLIC_TYPED_HOST_MODE ? ["--runtime-only"] : []),
       ...(directEngineCalls ? ["--direct-engine-calls"] : [])];
     const stage = childProcess.spawnSync(process.execPath, stageCommand,
       { cwd: root, encoding: "utf8", windowsHide: true, maxBuffer: 64 * 1024 * 1024 });
@@ -450,16 +465,16 @@ function inspectCanonicalAdmission(options = {}) {
     const commonHostProvenance = readJson(options.commonHostProvenance || DEFAULT_COMMON_HOST_PROVENANCE);
     validateCommonHostFreshness(options.skipHostFreshnessCheck === true, commonHostProvenance);
     const commonHost = regularFileEvidence(options.godotBin || DEFAULT_COMMON_HOST, "canonical 共同宿主");
-    validateCommonHostProvenance(commonHostProvenance, commonHost, readCanonicalCommercialContract().contract);
+    validateCommonHostProvenance(commonHostProvenance, commonHost, contractEvidence.contract);
     const selected = windowsV8RuntimeArtifactDefinition(root, { bindingProfile, directEngineCalls });
-    const runtime = captureRuntime(options.runtimeDll || selected.artifactPath, commonHostProvenance, bindingProfile, directEngineCalls);
+    const runtime = captureRuntime(options.runtimeDll || selected.artifactPath, commonHostProvenance, bindingProfile, directEngineCalls, typedHostMode);
     const probe = windowsV8RuntimeArtifactDefinition(root, { bindingProfile, testProbes: true, directEngineCalls });
     const probeProvenance = readJson(`${probe.artifactPath}.provenance.json`);
     assert.equal(runtime.provenance.sourceFingerprint, probeProvenance.sourceFingerprint,
       "Selected release override and selected probes must have the same source fingerprint");
     const buildVersions = captureV8BuildVersions(runtime.provenance, commonHostProvenance);
     const sameV8BuildVersion = buildVersions.jsbradge.version === buildVersions.godotjs.version;
-    return { bindingProfile, directEngineCalls, commonHost, commonHostProvenance, runtime, buildVersions,
+    return { bindingProfile, directEngineCalls, typedHostMode, commonHost, commonHostProvenance, runtime, buildVersions,
       sameV8BuildVersion, artifactsValid: true,
       preSamplingVersionQualified: sameV8BuildVersion,
       runtimeVersionsVerified: false,
@@ -576,6 +591,7 @@ function retainCanonicalEntryFailure(error, { outputRoot, runId }) {
   if (fs.existsSync(manifestPath)) return manifestPath;
   fs.mkdirSync(runRoot, { recursive: true });
   const beforeSampling = ["common-host-freshness", "canonical-admission", "comparison-qualification", "startup-preflight"].includes(error?.canonicalStage);
+  const errorDetails = serializeBenchmarkFailure(error);
   writeExclusive(manifestPath, {
     schemaVersion: 1,
     kind: "jsbradge-windows-v8-canonical-entry-failure-v1",
@@ -594,11 +610,8 @@ function retainCanonicalEntryFailure(error, { outputRoot, runId }) {
     childExitCode: Number.isInteger(error?.childExitCode) ? error.childExitCode : null,
     childStdout: typeof error?.childStdout === "string" ? error.childStdout : "",
     childStderr: typeof error?.childStderr === "string" ? error.childStderr : "",
-    error: {
-      name: error?.name || "Error",
-      message: error?.message || String(error),
-      stack: error?.stack || String(error),
-    },
+    error: errorDetails,
+    reportFailureDiagnostics: errorDetails.reportFailureDiagnostics || null,
   });
   return manifestPath;
 }
@@ -622,6 +635,11 @@ function parseArgs(argv) {
     if (argument.startsWith("--binding-profile=")) {
       options.bindingProfile = argument.slice("--binding-profile=".length);
       createWindowsV8BuildDescriptor({ bindingProfile: options.bindingProfile });
+      continue;
+    }
+    if (argument.startsWith("--typed-host-mode=")) {
+      options.typedHostMode = argument.slice("--typed-host-mode=".length);
+      readCanonicalContractForMode(options.typedHostMode);
       continue;
     }
     if (argument === "--direct-engine-calls") {

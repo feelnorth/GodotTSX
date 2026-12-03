@@ -274,6 +274,7 @@ export declare class Projection {
         readonly w: ReturnType<Vector4["toGodotVariant"]>;
     };
 }
+export declare function isNativeTypedGodotObject(value: unknown): value is NativeTypedGodotObject;
 export declare function isDirectNativeTypedGodotObject(value: unknown): value is NativeTypedGodotObject;
 export declare function normalizeTypedSignalVector2(value: GodotVariant): GodotVariant;
 export declare function normalizeTypedSignalVector3(value: GodotVariant): GodotVariant;
@@ -314,6 +315,18 @@ export interface GlobalTypedGodotNamespace {
     callStaticBuiltinMethod?(builtinClassId: number, methodId: number, args: readonly GodotTypedValue[]): GodotVariant;
     createCallableFromFunction?(fn: GodotCallableFunction): GodotVariant;
 }
+export declare function callSpeedSingleton0(classId: number, methodId: number): GodotVariant;
+export declare function tryFastSingletonBoolInt1(classId: number, methodId: number, a0: number): number;
+export declare function callSpeedSingleton1(classId: number, methodId: number, a0: GodotTypedValue): GodotVariant;
+export declare function callSpeedSingleton2(classId: number, methodId: number, a0: GodotTypedValue, a1: GodotTypedValue): GodotVariant;
+export declare function callSpeedSingleton3(classId: number, methodId: number, a0: GodotTypedValue, a1: GodotTypedValue, a2: GodotTypedValue): GodotVariant;
+export declare function callSpeedSingleton4(classId: number, methodId: number, a0: GodotTypedValue, a1: GodotTypedValue, a2: GodotTypedValue, a3: GodotTypedValue): GodotVariant;
+export declare function callSpeedSingletonOpt1(classId: number, methodId: number, argCount: number, a0: GodotTypedValue): GodotVariant;
+export declare function callSpeedSingletonOpt2(classId: number, methodId: number, argCount: number, a0: GodotTypedValue, a1: GodotTypedValue): GodotVariant;
+export declare function callSpeedSingletonOpt3(classId: number, methodId: number, argCount: number, a0: GodotTypedValue, a1: GodotTypedValue, a2: GodotTypedValue): GodotVariant;
+export declare function callSpeedSingletonOpt4(classId: number, methodId: number, argCount: number, a0: GodotTypedValue, a1: GodotTypedValue, a2: GodotTypedValue, a3: GodotTypedValue): GodotVariant;
+export declare function callSpeedSingleton(classId: number, methodId: number, a0?: GodotTypedValue, a1?: GodotTypedValue, a2?: GodotTypedValue, a3?: GodotTypedValue): GodotVariant;
+export declare function callSpeedSingletonVarargs(classId: number, methodId: number, argList: ArrayLike<GodotTypedValue>): GodotVariant;
 export declare function createGlobalTypedBindingBridge(globalScope?: {
     __jsbradgeTypedGodot?: GlobalTypedGodotNamespace;
 }): NativeTypedBindingBridge;
@@ -383,7 +396,9 @@ export declare class MemoryTypedBindingBridge implements NativeTypedBindingBridg
 export declare function createMemoryTypedBindingBridge(): MemoryTypedBindingBridge;
 export declare class GodotTypedApi {
     readonly bridge: NativeTypedBindingBridge;
+    private readonly isDirectNative;
     constructor(bridge?: NativeTypedBindingBridge);
     unwrapObject(value: TypedGodotObject | NativeTypedGodotObject): NativeTypedGodotObject;
+    private wrapObjectSlow;
     wrapObject<T extends TypedGodotObject>(ctor: TypedGodotObjectConstructor<T>, value: TypedGodotObject | NativeTypedGodotObject): T;
 }

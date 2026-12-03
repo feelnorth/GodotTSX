@@ -1,0 +1,5 @@
+{
+  "schema": "jsbradge-windows-v8-project-v1",
+  "platform": "windows-x86_64",
+  "bindingProfile": "speed"
+}

@@ -1,0 +1,87 @@
+{
+  "scope": "真实3432生产生成文件；只能正规化RawArgs全族形参类型，不改变任意函数正文或其它字节。",
+  "rawArgsCount": 466,
+  "files": [
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings.h",
+      "sha256": "8027eb58ff71048a99465a121e6b496b9df70e36cc55213dcdca4aea7f5e8008"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_000.cpp",
+      "sha256": "699782b64df2a13b4a95831567c895573e0797848477054b4d2fe1b733a459f0"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_001.cpp",
+      "sha256": "51072441f62e28dcb8e0f7d2fe63e42abd65321c817ef601c9807640a9dda4dc"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_002.cpp",
+      "sha256": "fda1928460750f1640f7b93f42fca58241955ba3624ca689d98145950439792a"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_003.cpp",
+      "sha256": "e1b77e4fdfe260ad22369e9941d303f0d49622de9e2f1768dc66f4b1ba53b848"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_005.cpp",
+      "sha256": "5b44c873380784e479a8bafaf4639809cb5c96f81e32495deb065d2f4c0e7bad"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_006.cpp",
+      "sha256": "6b4d2dab36bef6703aecacff6eb3082cd889b54baa0fc60cd4a6e063810de751"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_007.cpp",
+      "sha256": "5b053268a7ebdc3ad960a522ba2b5e4f0d540207f4b8382a859748701546b706"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_008.cpp",
+      "sha256": "a01d2cad2cdd97448aa308ba6f00f6046040bc3c28f728d3f32f2446952d4ca4"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_009.cpp",
+      "sha256": "f855c96813daa87e2bdfea6db887392d3a1a5ceb8e2058f336570a20d9ff21be"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_010.cpp",
+      "sha256": "2f01211366301b9c1084c25edb06a3efc823d81296aa9b9159cb16d7881b9f75"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_011.cpp",
+      "sha256": "8c258d34bb940ed0aa6c663e4af39ad23972583a5e46690f5ce2722b5aad8ccd"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_012.cpp",
+      "sha256": "51ce7ea932a376ab3c95807197550797505bc7646b88765182fe965084a916eb"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_013.cpp",
+      "sha256": "9fd8738e0f19a089933d49721ef85e992d3fa33474c53240ad1c46bb858deb39"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_014.cpp",
+      "sha256": "b325e65834d4d7840bb356f9369024a0d546c58df7e6ee644a19dbbc32c918d6"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_015.cpp",
+      "sha256": "130f5439730eb101fb36c4ebbdd666218b4d2d24f4db46eeceaa9a561dda1c4e"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_016.cpp",
+      "sha256": "915225ab6561f26229468286b4a8b392495a5c3d775fab2f36f2fe804c5e8579"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_017.cpp",
+      "sha256": "8181c812b7f6d91a0c5d544b4c5f0fb45834dc28ba41e43d9415e7b00cdb707b"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_018.cpp",
+      "sha256": "24655922a61e30d1b55e23477a0c7a353804f9e4568db89f1c497d980f5bebb8"
+    },
+    {
+      "path": "native/jsbradge_runtime/generated/godot_typed_bindings_shard_019.cpp",
+      "sha256": "9b561e4fbbfceb13c6b8c100afe92302b696111adfb1cedc72a066a24d2475a5"
+    }
+  ],
+  "bodyDigest": "f96ecfa80169241e66f4176bed4d88df5cacec79de94fed768a3b491e75949bf"
+}

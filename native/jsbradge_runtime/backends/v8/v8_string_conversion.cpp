@@ -2,7 +2,7 @@
 
 #if defined(JSBRADGE_WITH_V8)
 
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if JSBRADGE_ENABLE_TEST_PROBES || JSBRADGE_NATIVE_CALL_SPEED
 #include "v8_typed_object_arena.h"
 #endif
 
@@ -29,25 +29,43 @@ bool read_short_v8_primitive_string(
     return true;
   }
   std::array<uint16_t, JSBRADGE_STRING_INPUT_CAPACITY + 1> units;
-  std::array<char16_t, JSBRADGE_STRING_INPUT_CAPACITY + 1> characters;
   value->WriteV2(isolate, 0, uint32_t(length), units.data());
   // Keep BOM/embedded-NUL/invalid-surrogate behavior on the legacy decoder.
   if (units[0] == 0xFEFFU || units[0] == 0xFFFEU) return false;
+  int scalar_count = 0;
   for (int index = 0; index < length; ++index) {
     const uint16_t code = units[index];
     if (code == 0) return false;
-    characters[index] = static_cast<char16_t>(code);
     if (code >= 0xD800U && code <= 0xDBFFU) {
       if (index + 1 >= length) return false;
       const uint16_t trail = units[index + 1];
       if (trail < 0xDC00U || trail > 0xDFFFU) return false;
-      characters[++index] = static_cast<char16_t>(trail);
+      ++index;
     } else if (code >= 0xDC00U && code <= 0xDFFFU) {
       return false;
     }
+    ++scalar_count;
   }
-  characters[length] = 0;
-  out = String::utf16(characters.data(), length);
+  // String::resize uses the public SDK's uninitialized character-buffer API;
+  // its size includes the terminator. Publish only after filling every cell.
+  // The local String is not shared, and ptrw is acquired only after resizing.
+  String converted;
+  if (converted.resize(int64_t(scalar_count) + 1) != OK) return false;
+  char32_t *destination = converted.ptrw();
+  if (destination == nullptr) return false;
+  int written = 0;
+  for (int index = 0; index < length; ++index) {
+    const uint32_t code = units[index];
+    if (code >= 0xD800U && code <= 0xDBFFU) {
+      const uint32_t trail = units[++index];
+      destination[written++] = static_cast<char32_t>(
+          0x10000U + ((code - 0xD800U) << 10U) + (trail - 0xDC00U));
+    } else {
+      destination[written++] = static_cast<char32_t>(code);
+    }
+  }
+  destination[written] = U'\0';
+  out = converted;
   return true;
 }
 #endif
@@ -115,6 +133,18 @@ String read_v8_primitive_string(
     v8::Isolate *isolate,
     v8::Local<v8::String> value) {
 #if JSBRADGE_NATIVE_CALL_SPEED
+  auto *arena = V8TypedObjectArena::from_isolate(isolate);
+  const bool cacheable_length = value->Length() <= JSBRADGE_STRING_INPUT_CAPACITY;
+  const int hash = cacheable_length ? value->GetIdentityHash() : 0;
+  if (arena != nullptr && cacheable_length) {
+    if (const String *cached = arena->find_string_input(value, hash)) {
+#if JSBRADGE_ENABLE_TEST_PROBES
+      if (auto *registry = arena->binding_registry()) registry->note_v8_string_input(true);
+#endif
+      // Copy before a later parameter can reenter and evict the cache entry.
+      return *cached;
+    }
+  }
   String converted;
   if (read_short_v8_primitive_string(isolate, value, converted)) {
 #if JSBRADGE_ENABLE_TEST_PROBES
@@ -122,6 +152,17 @@ String read_v8_primitive_string(
       if (auto *registry = arena->binding_registry()) registry->note_v8_string_input(true);
     }
 #endif
+    if (arena != nullptr) {
+      const int length = value->Length();
+      std::array<uint16_t, JSBRADGE_STRING_INPUT_CAPACITY + 1> snapshot;
+      value->WriteV2(isolate, 0, uint32_t(length), snapshot.data());
+      v8::Local<v8::String> independent_key;
+      // NewFromTwoByte copies our buffer; no sliced/cons/external parent root.
+      if (v8::String::NewFromTwoByte(isolate, snapshot.data(),
+              v8::NewStringType::kNormal, length).ToLocal(&independent_key)) {
+        arena->store_string_input(independent_key, hash, converted);
+      }
+    }
     return converted;
   }
 #endif
@@ -141,6 +182,26 @@ v8::Local<v8::String> make_v8_string(
   if (source_length <= 0) return v8::String::Empty(isolate);
 
   const char32_t *source = value.ptr();
+  if (source_length <= static_cast<int64_t>(JSBRADGE_STACK_UTF16_CAPACITY)) {
+    std::array<uint8_t, JSBRADGE_STACK_UTF16_CAPACITY> latin1_buf;
+    bool all_latin1 = true;
+    for (int64_t index = 0; index < source_length; ++index) {
+      const uint32_t cp = static_cast<uint32_t>(source[index]);
+      if (cp > 0xFFU) {
+        all_latin1 = false;
+        break;
+      }
+      latin1_buf[static_cast<size_t>(index)] = static_cast<uint8_t>(cp);
+    }
+    if (all_latin1) {
+      return v8::String::NewFromOneByte(
+          isolate,
+          latin1_buf.data(),
+          v8::NewStringType::kNormal,
+          static_cast<int>(source_length)).ToLocalChecked();
+    }
+  }
+
   const V8StringEncodingShape shape = inspect_encoding_shape(
       source, source_length);
   const size_t target_length = shape.utf16_length;

@@ -5,10 +5,13 @@
 #include <godot_cpp/classes/script_extension.hpp>
 #include <godot_cpp/classes/script_language.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
+#include <godot_cpp/variant/node_path.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/string_name.hpp>
 #include <godot_cpp/variant/typed_array.hpp>
 #include <godot_cpp/variant/variant.hpp>
+
+#include <string>
 
 namespace godot {
 
@@ -54,10 +57,46 @@ public:
 
   void set_source_path(const String &path);
   String get_source_path() const;
+  const String &get_source_path_ref() const { return source_path; }
   void set_source_code(const String &code);
   JsBradgeScriptMetadata get_metadata() const;
+  const JsBradgeScriptMetadata &get_metadata_ref() const { return metadata; }
+  const std::string &get_ascii_handle_prefix() const { return ascii_handle_prefix; }
   bool has_exported_property(const StringName &property) const;
   Dictionary get_source_member_lines() const;
+  const Dictionary &get_source_member_lines_ref() const { return source_member_lines; }
+  const Dictionary &get_commercial_diagnostic_ref() const { return cached_commercial_diagnostic; }
+  const NodePath &get_cached_runtime_node_path() const { return cached_runtime_node_path; }
+  bool has_cached_runtime_path() const { return has_cached_runtime_node_path; }
+  void cache_runtime_node_path(const NodePath &path) const {
+    cached_runtime_node_path = path;
+    has_cached_runtime_node_path = true;
+  }
+  bool is_confirmed_canonical_runtime(uint64_t id) const {
+    return id != 0 && confirmed_canonical_runtime_id == id;
+  }
+  void confirm_canonical_runtime(uint64_t id) const {
+    confirmed_canonical_runtime_id = id;
+  }
+  uint32_t get_cached_owner_typed_class_id(uint64_t sn_key, int8_t *out_is_node = nullptr) const noexcept {
+    if (sn_key != 0 && cached_owner_sn_key == sn_key) {
+      if (out_is_node != nullptr) {
+        *out_is_node = cached_owner_is_node;
+      }
+      return cached_owner_typed_class_id;
+    }
+    if (out_is_node != nullptr) {
+      *out_is_node = -1;
+    }
+    return 0;
+  }
+  void cache_owner_typed_class_id(uint64_t sn_key, uint32_t class_id, int8_t is_node = -1) const noexcept {
+    if (sn_key != 0 && class_id != 0) {
+      cached_owner_sn_key = sn_key;
+      cached_owner_typed_class_id = class_id;
+      cached_owner_is_node = is_node;
+    }
+  }
 
 protected:
   static void _bind_methods();
@@ -66,9 +105,18 @@ private:
   String source_path;
   String source_code;
   JsBradgeScriptMetadata metadata;
+  std::string ascii_handle_prefix;
   Dictionary source_member_lines;
+  Dictionary cached_commercial_diagnostic;
+  mutable NodePath cached_runtime_node_path;
+  mutable bool has_cached_runtime_node_path = false;
+  mutable uint64_t confirmed_canonical_runtime_id = 0;
+  mutable uint64_t cached_owner_sn_key = 0;
+  mutable uint32_t cached_owner_typed_class_id = 0;
+  mutable int8_t cached_owner_is_node = -1;
 
   void collect_source_member_lines();
+  void refresh_cached_commercial_diagnostic();
 };
 
 } // namespace godot

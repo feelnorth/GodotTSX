@@ -36,7 +36,11 @@ function createMiniGameRuntimeBackendManifest(options) {
 
 function createNativeRuntimeBackendManifest(options) {
   const platform = String(options && options.platform ? options.platform : "");
-  const requestedEngine = String(options && options.engine ? options.engine : "quickjs-ng");
+  const requestedEngine = String(
+    options && options.engine
+      ? options.engine
+      : (platform === "windows" || platform === "android" ? "v8" : "quickjs-ng"),
+  );
   if (!/^(editor|windows|android|ios|macos)$/.test(platform)) {
     throw new Error(`unsupported_native_platform:${platform}`);
   }
@@ -84,24 +88,24 @@ function createNativeRuntimeCapabilityMatrix() {
   const targetEvidenceStatuses = readNativeRuntimeTargetEvidenceStatuses();
   return {
     editor: {
-      quickjsNg: nativeCapability("editor", "quickjs-ng", true, "gdextension-dynamic-library", "test:godot-editor-commercial-runtime", "", dependencyStatuses, targetEvidenceStatuses),
-      nodejs: nativeCapability("editor", "nodejs", false, "external-dev-process", "test:node-dev-backend-contract", "planned-dev-only", dependencyStatuses, targetEvidenceStatuses),
+      quickjsNg: nativeCapability("editor", "quickjs-ng", true, "gdextension-dynamic-library", "", "deferred", dependencyStatuses, targetEvidenceStatuses),
+      nodejs: nativeCapability("editor", "nodejs", false, "external-dev-process", "", "deferred", dependencyStatuses, targetEvidenceStatuses),
     },
     windows: {
-      quickjsNg: nativeCapability("windows", "quickjs-ng", true, "gdextension-dynamic-library", "test:godot-windows-embedded-export", "", dependencyStatuses, targetEvidenceStatuses),
-      v8: nativeCapability("windows", "v8", true, "gdextension-dynamic-library", "test:native-v8-runtime", "", dependencyStatuses, targetEvidenceStatuses),
+      quickjsNg: nativeCapability("windows", "quickjs-ng", true, "gdextension-dynamic-library", "", "deferred", dependencyStatuses, targetEvidenceStatuses),
+      v8: nativeCapability("windows", "v8", true, "gdextension-dynamic-library", "test:windows-v8-development-stage", "current", dependencyStatuses, targetEvidenceStatuses),
     },
     android: {
-      quickjsNg: nativeCapability("android", "quickjs-ng", true, "gdextension-shared-object", "test:godot-android-embedded-export", "", dependencyStatuses, targetEvidenceStatuses),
-      v8: nativeCapability("android", "v8", true, "gdextension-shared-object", "test:native-v8-runtime", "", dependencyStatuses, targetEvidenceStatuses),
+      quickjsNg: nativeCapability("android", "quickjs-ng", true, "gdextension-shared-object", "", "deferred", dependencyStatuses, targetEvidenceStatuses),
+      v8: nativeCapability("android", "v8", true, "gdextension-shared-object", "", "deferred", dependencyStatuses, targetEvidenceStatuses),
     },
     ios: {
-      quickjsNg: nativeCapability("ios", "quickjs-ng", true, "gdextension-static-or-framework-library", "test:godot-ios-embedded-export", "", dependencyStatuses, targetEvidenceStatuses),
-      javascriptCore: nativeCapability("ios", "javascriptcore", true, "system-framework", "test:native-javascriptcore-runtime", "", dependencyStatuses, targetEvidenceStatuses),
+      quickjsNg: nativeCapability("ios", "quickjs-ng", true, "gdextension-static-or-framework-library", "", "deferred", dependencyStatuses, targetEvidenceStatuses),
+      javascriptCore: nativeCapability("ios", "javascriptcore", true, "system-framework", "", "deferred", dependencyStatuses, targetEvidenceStatuses),
     },
     macos: {
-      quickjsNg: nativeCapability("macos", "quickjs-ng", true, "gdextension-dynamic-library", "test:godot-macos-embedded-export", "", dependencyStatuses, targetEvidenceStatuses),
-      javascriptCore: nativeCapability("macos", "javascriptcore", true, "system-framework", "test:native-javascriptcore-runtime", "", dependencyStatuses, targetEvidenceStatuses),
+      quickjsNg: nativeCapability("macos", "quickjs-ng", true, "gdextension-dynamic-library", "", "deferred", dependencyStatuses, targetEvidenceStatuses),
+      javascriptCore: nativeCapability("macos", "javascriptcore", true, "system-framework", "", "deferred", dependencyStatuses, targetEvidenceStatuses),
     },
   };
 }
@@ -114,11 +118,16 @@ function nativeCapability(platform, engine, implemented, artifactKind, buildGate
     engine,
     implemented,
     status: status || (implemented ? "implemented" : "not-implemented"),
-    commercialSelectable: implemented === true && dependencyStatus === "present" && targetEvidenceReady,
+    commercialSelectable:
+      platform === "windows" &&
+      engine === "v8" &&
+      implemented === true &&
+      dependencyStatus === "present" &&
+      targetEvidenceReady,
     artifactKind,
     buildGate,
     dependencyProbe: "native-runtime-backend-dependencies",
-    dependencyGate: "test:native-runtime-backend-dependencies",
+    dependencyGate: platform === "windows" && engine === "v8" ? "test:windows-v8-development-stage" : "",
     dependencyStatus,
     targetEvidenceRequired: targetEvidence.required,
     targetEvidenceClosed: targetEvidence.closed,
@@ -130,20 +139,14 @@ function nativeCapability(platform, engine, implemented, artifactKind, buildGate
 }
 
 function targetEvidenceFor(platform, engine, targetEvidenceStatuses) {
-  if ((platform === "windows" || platform === "android") && engine === "v8") {
-    return targetEvidenceStatus("test:native-v8-target-evidence", targetEvidenceStatuses.v8 && targetEvidenceStatuses.v8[platform]);
-  }
-  if ((platform === "ios" || platform === "macos") && engine === "javascriptcore") {
-    return targetEvidenceStatus("test:native-jsc-target-evidence", targetEvidenceStatuses.javascriptcore && targetEvidenceStatuses.javascriptcore[platform]);
-  }
-  if ((platform === "ios" || platform === "macos") && engine === "quickjs-ng") {
-    return targetEvidenceStatus("test:native-target-platform-evidence", targetEvidenceStatuses.nativeTarget && targetEvidenceStatuses.nativeTarget[platform]);
+  if (platform === "windows" && engine === "v8") {
+    return targetEvidenceStatus("benchmark:windows-v8-canonical-mechanisms", targetEvidenceStatuses.v8 && targetEvidenceStatuses.v8.windows);
   }
   return {
     required: false,
-    closed: true,
+    closed: false,
     gate: "",
-    status: "not-required",
+    status: "deferred",
   };
 }
 
@@ -159,7 +162,7 @@ function targetEvidenceStatus(gate, closed) {
 function readNativeRuntimeDependencyStatuses() {
   const fallback = {
     "quickjs-ng": "present",
-    v8: "missing",
+    v8: "present",
     javascriptcore: "missing",
     nodejs: "missing",
   };

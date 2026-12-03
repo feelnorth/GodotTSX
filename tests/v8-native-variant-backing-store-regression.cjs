@@ -32,19 +32,22 @@ check("direct V8 native Variant wrapper files exist", () => {
   wrapperSource = read(wrapperSourcePath);
 });
 
-check("wrapper template has a direct record and hidden weak lifetime token", () => {
+check("wrapper template has a direct record and shared hidden lifetime marker", () => {
   assert.match(wrapperSource, /SetInternalFieldCount\s*\(\s*2\s*\)/);
   assert.match(wrapperSource, /SetAlignedPointerInInternalField\s*\(\s*0\s*,\s*record\s*\)/);
   assert.match(
     wrapperSource,
-    /SetInternalField\s*\(\s*1\s*,\s*v8::External::New\s*\(\s*isolate\s*,\s*lifetime\s*\)\s*\)/,
+    /SetInternalField\s*\(\s*1\s*,\s*state->active_lifetime_marker\.Get\s*\(\s*isolate\s*\)\s*\)/,
   );
+  assert.match(wrapperSource, /v8::Global\s*<\s*v8::External\s*>\s+active_lifetime_marker/);
+  assert.match(wrapperSource, /record->lifetime_token\s*=\s*token/);
+  assert.doesNotMatch(wrapperSource, /SetInternalField\s*\(\s*1\s*,\s*v8::External::New\s*\(\s*isolate\s*,\s*lifetime\s*\)\s*\)/);
   assert.doesNotMatch(wrapperSource, /v8_native_variant_backend_type_tag/);
   assert.doesNotMatch(wrapperSource, /SetInternalField\s*\(\s*2\s*,/);
   assert.doesNotMatch(wrapperSource, /SetInternalFieldCount\s*\(\s*(?!2\s*\))\d+\s*\)/);
 });
 
-check("hidden V8 internal field owns one weak lifetime token", () => {
+check("hidden V8 internal field keeps the compatibility token and optional value-fast carrier", () => {
   assert.match(wrapperHeader, /V8NativeVariantWrapperState/);
   assert.match(wrapperSource, /struct\s+V8NativeVariantLifetimeToken\b/);
   assert.match(wrapperSource, /v8::Global\s*<\s*v8::Object\s*>\s+wrapper/);
@@ -53,9 +56,12 @@ check("hidden V8 internal field owns one weak lifetime token", () => {
   assert.match(watchBody, /token->wrapper\.Reset\s*\(\s*isolate\s*,\s*object\s*\)/);
   assert.match(watchBody, /token->wrapper\.SetWeak\s*\(/);
   assert.match(watchBody, /v8_native_variant_weak_callback/);
+  assert.match(watchBody, /record->lifetime_token\s*=\s*token/);
   assert.doesNotMatch(wrapperSource, /acquire_gc_release|JsBradgeNativeVariantGcRelease|GcReleaseToken/);
-  assert.doesNotMatch(wrapperSource, /\bNewBackingStore\s*\(|\bArrayBuffer\b/);
-  assert.doesNotMatch(wrapperSource, /v8::Private|SetPrivate\s*\(/);
+  assert.match(wrapperSource, /#if\s+JSBRADGE_NATIVE_VARIANT_VALUE_FAST/);
+  assert.match(wrapperSource, /NewBackingStore\s*\(/);
+  assert.match(wrapperSource, /v8::Private|SetPrivate\s*\(/);
+  assert.match(wrapperSource, /#else[\s\S]*watch_v8_native_variant_wrapper\s*\(/);
   assert.doesNotMatch(
     wrapperSource,
     /(?:DefineOwnProperty|->Set)\s*\([^;\n]*["'](?:handle|pointer)["']/i,
@@ -148,7 +154,10 @@ check("strict unwrap proves arena ownership before reading direct record state",
     wrapperSource,
     "JsBradgeNativeVariantRecord *require_v8_native_variant",
   );
-  const fieldCount = body.indexOf("InternalFieldCount");
+  const brand = findFunctionBody(wrapperSource, "bool is_v8_native_variant_wrapper");
+  assert.match(brand, /InternalFieldCount\(\)\s*==\s*2/);
+  assert.match(brand, /GetInternalField\(1\).*IsExternal\(\)/);
+  const fieldCount = body.indexOf("is_v8_native_variant_wrapper(object)");
   const recordPointer = body.indexOf("GetAlignedPointerFromInternalField(0)");
   const ownership = body.indexOf("owns_record(record)");
   const recordRegistry = body.indexOf("record->registry");
@@ -179,7 +188,7 @@ check("strict unwrap proves arena ownership before reading direct record state",
 
 check("lifetime installation failure recycles immediately and preserves a pending V8 exception", () => {
   const body = findLastFunctionBody(wrapperSource, "bool initialize_v8_native_variant_wrapper");
-  const lifetimeField = body.indexOf("SetInternalField(1, v8::External::New(isolate, lifetime))");
+  const lifetimeField = body.indexOf("state->active_lifetime_marker.Get(isolate)");
   const injectedFailure = body.indexOf("force_lifetime_install_failure");
   const dispose = body.indexOf("dispose_v8_native_variant_wrapper", injectedFailure);
   const pendingException = body.indexOf("HasPendingException", injectedFailure);
@@ -236,7 +245,7 @@ check("arena exposes ownership without dereferencing foreign pointers and counts
 check("typed bindings recognize direct wrappers without a V8 cell path", () => {
   const typedBindings = read(typedBindingsPath);
   assert.match(typedBindings, /#include\s+["']v8_native_variant_wrapper\.h["']/);
-  const conversion = findFunctionBody(typedBindings, "v8_value_to_typed");
+  const conversion = findLastFunctionBody(typedBindings, "v8_value_to_encoded_value(");
   const direct = conversion.indexOf("is_v8_native_variant_wrapper");
   assert.notEqual(direct, -1);
   assert.match(conversion, /require_v8_native_variant\s*\(/);
@@ -263,7 +272,9 @@ check("runtime owns wrapper state until isolate disposal and drains arena afterw
   assert.ok(stateDispose < isolateDispose, "wrapper globals must reset before isolate disposal");
 
   const runtimeDispose = findFunctionBody(runtime, "void JsBradgeRuntime::dispose_runtime()");
-  assert.match(runtimeDispose, /teardown_backend_session\s*\(/);
+  assert.match(runtimeDispose, /dispose_runtime_internal\(false\)/);
+  const internalDispose = findFunctionBody(runtime, "void JsBradgeRuntime::dispose_runtime_internal");
+  assert.match(internalDispose, /teardown_backend_session\s*\(/);
   assert.doesNotMatch(runtimeDispose, /runtime_backend\s*\(\)\.dispose\s*\(/);
 });
 
@@ -315,7 +326,7 @@ check("backend session switching destroys every native backend before stores and
 
   for (const signature of [
     "void JsBradgeRuntime::initialize_runtime",
-    "Dictionary JsBradgeRuntime::load_bundle_manifest",
+    "Dictionary JsBradgeRuntime::load_bundle_manifest_internal",
     "void JsBradgeRuntime::prepare_typed_abi_dispatcher",
   ]) {
     const body = findFunctionBody(runtime, signature);
@@ -328,7 +339,7 @@ check("backend session switching destroys every native backend before stores and
     assert.match(teardown, new RegExp(`&${backend}`));
   }
   const typedDispose = teardown.indexOf("dispose_typed_bindings_if_installed");
-  const callableClear = teardown.indexOf("clear_typed_callable_cache_for_runtime");
+  const callableClear = teardown.indexOf("clear_typed_signal_callable_cache_for_runtime");
   const backendDispose = teardown.indexOf("backend->dispose()");
   const cellTeardown = teardown.indexOf("variant_cells().teardown()");
   const nativeSafepoint = teardown.indexOf("native_variant_safepoint");

@@ -294,6 +294,7 @@ assert.equal(failureManifest.failure.processIndex, 1);
 assert.equal(failureManifest.failure.engine, "godotjs");
 assert.equal(failureManifest.failure.stage, "runner");
 assert.match(failureManifest.failure.error, /runner-crashed-before-sample/);
+assert.equal(failureManifest.failure.errorDetails.message, "runner-crashed-before-sample");
 assert.match(failureManifest.failure.time, /^\d{4}-\d{2}-\d{2}T/);
 assert.deepEqual(failureManifest.failure.diagnostics, runnerFailureError.failureDiagnostics);
 assert.deepEqual(
@@ -319,10 +320,12 @@ assert.throws(
   "runner-returned samples must enter the strict JSON domain before identity or retention",
 );
 
+let successfulReportRetentionCalls = 0;
 const productionWritten = runWindowsBenchmark({
   platform: "win32",
   outputRoot: tempRoot,
   runId: "20260717-120006-1234",
+  retainBenchmarkReportFailure() { successfulReportRetentionCalls += 1; throw new Error("successful reports must not capture failure diagnostics"); },
   runGodotJsBenchmark(options) {
     return runFixtureBenchmark("godotjs", options);
   },
@@ -341,6 +344,40 @@ assert.equal(
 );
 assert.equal(fs.existsSync(productionWritten.outputPath), true);
 assert.equal(fs.existsSync(productionWritten.markdownPath), true);
+assert.equal(successfulReportRetentionCalls, 0);
+
+for (const mode of ["write", "validate", "retention-failure", "frozen-error"]) {
+  let launches = 0, retentions = 0;
+  const primary = Object.assign(new Error(`fixture-${mode}-primary`), { code: "REPORT_ARTIFACT_REBUILD_MISMATCH", stage: "artifact-rebuild" });
+  if (mode === "frozen-error") Object.freeze(primary);
+  const runId = `fixture-report-failure-${mode}`;
+  assert.throws(() => runWindowsBenchmark({
+    platform: "win32", outputRoot: tempRoot, runId,
+    slotPlan: [["godotjs", "jsbradge"]],
+    runGodotJsBenchmark(options) { launches += 1; return runFixtureBenchmark("godotjs", options); },
+    runJsBradgeBenchmark(options) { launches += 1; return runFixtureBenchmark("jsbradge", options); },
+    writeGodotJsCoreComparison(options) {
+      if (mode === "write") throw primary;
+      fs.writeFileSync(options.output, "fixture persisted report, never rewritten");
+      return { report: {}, outputPath: options.output };
+    },
+    validateGodotJsCoreComparison() { throw primary; },
+    retainBenchmarkReportFailure(error, runRoot) {
+      retentions += 1; assert.equal(error, primary); assert.equal(launches, 2);
+      if (mode === "retention-failure") throw Object.assign(new Error("disk full during retention"), { code: "ENOSPC" });
+      return reportWriter.__testOnly.retainBenchmarkReportFailureWithHooks(error, runRoot, { platform: "linux" });
+    },
+  }), error => {
+    assert.equal(error, primary, "diagnostic failures must not replace the primary error");
+    if (mode === "retention-failure") assert.equal(error.reportFailureDiagnostics.error.code, "ENOSPC");
+    return true;
+  });
+  assert.equal(launches, 2, "a reporting failure cannot replay any mocked runner");
+  assert.equal(retentions, 1);
+  const runRoot = path.join(tempRoot, runId);
+  if (mode !== "write") assert.equal(fs.readFileSync(path.join(runRoot, "godotjs-core-comparison.json"), "utf8"), "fixture persisted report, never rewritten");
+  assert.equal(fs.existsSync(path.join(runRoot, "canonical-mechanism-report.json")), false);
+}
 
 const divergentHeadFixture = createPrepareEvidenceFixture();
 fs.writeFileSync(path.join(divergentHeadFixture.root, "different-head.txt"), "different formal process head\n", "utf8");

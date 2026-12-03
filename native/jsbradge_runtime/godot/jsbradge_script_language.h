@@ -6,6 +6,7 @@
 #include <godot_cpp/classes/script.hpp>
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
+#include <godot_cpp/variant/node_path.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/typed_array.hpp>
@@ -76,7 +77,7 @@ public:
   bool _handles_global_class_type(const String &type) const override;
   Dictionary _get_global_class_name(const String &path) const override;
 
-  static JsBradgeScriptLanguage *get_singleton();
+  static _FORCE_INLINE_ JsBradgeScriptLanguage *get_singleton() noexcept { return singleton; }
   static JsBradgeScriptLanguage *get_or_create_singleton();
   static void delete_singleton();
   Ref<Script> make_editor_template(const String &class_name, const String &base_class_name) const;
@@ -84,6 +85,16 @@ public:
   Dictionary get_script_language_status() const;
   void update_debug_snapshot(const Dictionary &snapshot);
   void clear_debug_snapshot();
+
+  StringName sn_ready;
+  StringName sn_process;
+  StringName sn_physics_process;
+  StringName sn_exit_tree;
+  StringName sn_input;
+  StringName sn_runtime_node_name;
+  NodePath np_runtime_child;
+  NodePath np_runtime_parent;
+  NodePath np_runtime_root;
 
 protected:
   static void _bind_methods();

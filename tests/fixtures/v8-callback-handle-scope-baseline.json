@@ -1,0 +1,249 @@
+{
+  "schema": "v8-private-function-callback-scope-baseline-v1",
+  "normalizedSourceSha256": "3f9ad79cb9d445fe345aef5a2cb29dcf6551267b73a045900970dfbf724ee00f",
+  "callbacks": [
+    {
+      "name": "v8_free_direct_typed_godot_object",
+      "compactName": "v8_free_direct_typed_godot_object",
+      "scopeExpression": "isolate",
+      "speedBodySha256": "edda2f0f9471e177215fc5619db18110af2650a052d36c6784c40ffdd7771829",
+      "compactBodySha256": "6f8543d45c8004f0c809e9f95f42df330a7439ce2189c7118f53385d324f7c4f"
+    },
+    {
+      "name": "v8_create_callable_from_function",
+      "compactName": "v8_create_callable_from_function",
+      "scopeExpression": "isolate",
+      "speedBodySha256": "c6db6554aa0c8631b8f7e308d7c6f1cb0dbe73b400057e11f72ffb5c7bc657a2",
+      "compactBodySha256": "c6db6554aa0c8631b8f7e308d7c6f1cb0dbe73b400057e11f72ffb5c7bc657a2"
+    },
+    {
+      "name": "v8_typed_method_call",
+      "compactName": "v8_typed_method_call",
+      "scopeExpression": "isolate",
+      "speedBodySha256": "77211d801a7dee121e32a011a6c2c6c21a9d40977fb277294680926716deed9d",
+      "compactBodySha256": "6d51dd042fedc52db930ba3b79009473137926c99f493eab1327c724f7b07450"
+    },
+    {
+      "name": "v8_typed_property_get",
+      "compactName": "v8_typed_property_get",
+      "scopeExpression": "isolate",
+      "speedBodySha256": "b15ab598be134298eb31b091d1b5fab279193c8a4f0aad97ac85dc72b661c272",
+      "compactBodySha256": "b15ab598be134298eb31b091d1b5fab279193c8a4f0aad97ac85dc72b661c272"
+    },
+    {
+      "name": "v8_typed_property_set",
+      "compactName": "v8_typed_property_set",
+      "scopeExpression": "isolate",
+      "speedBodySha256": "1c3bf7d46d712473d02624e4aa5b1a8bbc4e62e7d8a47db230bd5f57d38c21d5",
+      "compactBodySha256": "1c3bf7d46d712473d02624e4aa5b1a8bbc4e62e7d8a47db230bd5f57d38c21d5"
+    },
+    {
+      "name": "v8_typed_signal_connect",
+      "compactName": "v8_typed_signal_connect",
+      "scopeExpression": "isolate",
+      "speedBodySha256": "4f33cfa60e8e2a2d27732a3be75e038e18eceff0005c0f4f568a806d981ef20f",
+      "compactBodySha256": "4f33cfa60e8e2a2d27732a3be75e038e18eceff0005c0f4f568a806d981ef20f"
+    },
+    {
+      "name": "v8_typed_signal_is_connected",
+      "compactName": "v8_typed_signal_is_connected",
+      "scopeExpression": "isolate",
+      "speedBodySha256": "e57f339d51fda0959ae2eecd7d2386ce0ed6d9b3cd24c52a2985b233186af884",
+      "compactBodySha256": "e57f339d51fda0959ae2eecd7d2386ce0ed6d9b3cd24c52a2985b233186af884"
+    },
+    {
+      "name": "v8_direct_typed_zero_arg_scalar_method_call",
+      "compactName": "v8_direct_typed_zero_arg_scalar_method_call",
+      "scopeExpression": "isolate",
+      "speedBodySha256": "3bebd744094b77ca02a1f77e968d818f20dc95a4d67313cc5d91d8587e95e5ef",
+      "compactBodySha256": null
+    },
+    {
+      "name": "v8_direct_typed_single_scalar_arg_void_method_call",
+      "compactName": "v8_direct_typed_single_scalar_arg_void_method_call",
+      "scopeExpression": "isolate",
+      "speedBodySha256": "d877da2f48b3f0419eb8bd775ffa072b2bc5b133c6e0d1ecdd349f51e317d372",
+      "compactBodySha256": null
+    },
+    {
+      "name": "v8_signature_native_method_call_impl",
+      "compactName": "v8_signature_native_method_call_impl",
+      "scopeExpression": "isolate",
+      "speedBodySha256": "fd4857cde2631f6774de7ebd29757ff063aaa33d3fc37cf355e99f528f754f4b",
+      "compactBodySha256": null
+    },
+    {
+      "name": "v8_direct_typed_destructive_method_call",
+      "compactName": "v8_direct_typed_destructive_method_call",
+      "scopeExpression": "isolate",
+      "speedBodySha256": "5d0a81885285cf37a4f6091b5e85d75ef716764159c260819f4691b58cc60e78",
+      "compactBodySha256": "5d0a81885285cf37a4f6091b5e85d75ef716764159c260819f4691b58cc60e78"
+    },
+    {
+      "name": "dispatch_v8_direct_typed_method_entry",
+      "compactName": "v8_direct_typed_method_call",
+      "scopeExpression": "isolate",
+      "speedBodySha256": "d09112f3ed266bdb6ab82311f921bf9e20a4634bee17557c481ef99dc4634344",
+      "compactBodySha256": "1ea9af9bdb51b2276f27cb63c7dece4c4d4c6bf3dd9eda7e37597f64d7c14c60"
+    },
+    {
+      "name": "v8_direct_typed_property_get_function",
+      "compactName": "v8_direct_typed_property_get_function",
+      "scopeExpression": "isolate",
+      "speedBodySha256": "83534b2b9afc511a349aa6799d2f6d7e974670e14e1feaa3ca0674676c73b306",
+      "compactBodySha256": "7e7939246c7ab406da13799ff8c3d17d895bd00914465a535eb94259e6f84306"
+    },
+    {
+      "name": "v8_direct_typed_property_set_function",
+      "compactName": "v8_direct_typed_property_set_function",
+      "scopeExpression": "isolate",
+      "speedBodySha256": "ba4392c3d50f8be924f44aae49992a06305fa10f569aeebd534118ab439f2297",
+      "compactBodySha256": "ba4392c3d50f8be924f44aae49992a06305fa10f569aeebd534118ab439f2297"
+    },
+    {
+      "name": "v8_direct_typed_signal_connect",
+      "compactName": "v8_direct_typed_signal_connect",
+      "scopeExpression": "isolate",
+      "speedBodySha256": "41e0f993d9190e62298967716730d4571de3f50b6c349dcbd4ee10902d02a637",
+      "compactBodySha256": "41e0f993d9190e62298967716730d4571de3f50b6c349dcbd4ee10902d02a637"
+    },
+    {
+      "name": "v8_direct_typed_signal_is_connected",
+      "compactName": "v8_direct_typed_signal_is_connected",
+      "scopeExpression": "isolate",
+      "speedBodySha256": "2d85896c793a4c28bdfd98db3dfaea667a4cbd9b2f7d9391b2fba23944843583",
+      "compactBodySha256": "2d85896c793a4c28bdfd98db3dfaea667a4cbd9b2f7d9391b2fba23944843583"
+    },
+    {
+      "name": "v8_construct_typed_godot_object",
+      "compactName": "v8_construct_typed_godot_object",
+      "scopeExpression": "isolate",
+      "speedBodySha256": "d2d069ed7ed31c2ea058d5df56f5750a13ee07104345472362f705865a810b92",
+      "compactBodySha256": "d2d069ed7ed31c2ea058d5df56f5750a13ee07104345472362f705865a810b92"
+    },
+    {
+      "name": "v8_construct_typed_godot_object_from_namespace",
+      "compactName": "v8_construct_typed_godot_object_from_namespace",
+      "scopeExpression": "isolate",
+      "speedBodySha256": "6169dff5bfdc12939ba5764c2ad531c477a4201ba8aae2710e36e03e1cf298ba",
+      "compactBodySha256": "6169dff5bfdc12939ba5764c2ad531c477a4201ba8aae2710e36e03e1cf298ba"
+    },
+    {
+      "name": "v8_call_singleton_typed_method",
+      "compactName": "v8_call_singleton_typed_method",
+      "scopeExpression": "isolate",
+      "speedBodySha256": "d374ce5d5e703bf18af50a741c1cac66edc75d35a87697576b2a3e6e30e5fd9d",
+      "compactBodySha256": "d374ce5d5e703bf18af50a741c1cac66edc75d35a87697576b2a3e6e30e5fd9d"
+    },
+    {
+      "name": "v8_call_static_typed_method",
+      "compactName": "v8_call_static_typed_method",
+      "scopeExpression": "isolate",
+      "speedBodySha256": "1741f30248dc6264311e1c03ea47ed4bad92a6c96d218308a1dd47bdd37cb923",
+      "compactBodySha256": "1741f30248dc6264311e1c03ea47ed4bad92a6c96d218308a1dd47bdd37cb923"
+    },
+    {
+      "name": "v8_call_utility_function",
+      "compactName": "v8_call_utility_function",
+      "scopeExpression": "isolate",
+      "speedBodySha256": "47546f4dda6ef9ae713128c806e05f710ed93604593595a8e5bc4aad697c13f5",
+      "compactBodySha256": "47546f4dda6ef9ae713128c806e05f710ed93604593595a8e5bc4aad697c13f5"
+    },
+    {
+      "name": "v8_call_builtin_typed_method_internal",
+      "compactName": "v8_call_builtin_typed_method_internal",
+      "scopeExpression": "isolate",
+      "speedBodySha256": "59237576c79558f12be68f2b960c95eb4f3655d68fb4adcfe862830ffe6cc78e",
+      "compactBodySha256": "59237576c79558f12be68f2b960c95eb4f3655d68fb4adcfe862830ffe6cc78e"
+    }
+  ],
+  "remainingExplicitScopes": [
+    "v8::HandleScope handle_scope(isolate);",
+    "v8::HandleScope handle_scope(isolate);",
+    "v8::HandleScope handle_scope(args.GetIsolate());",
+    "v8::HandleScope handle_scope(args.GetIsolate());",
+    "v8::HandleScope handle_scope(args.GetIsolate());",
+    "v8::HandleScope handle_scope(isolate);",
+    "v8::HandleScope handle_scope(isolate);",
+    "v8::HandleScope handle_scope(probe_isolate);",
+    "v8::HandleScope handle_scope(probe_isolate);",
+    "v8::HandleScope handle_scope(probe_isolate);",
+    "v8::HandleScope rebound_handle_scope(probe_isolate);",
+    "v8::HandleScope handle_scope(source_v8);",
+    "v8::HandleScope handle_scope(target_v8);",
+    "v8::HandleScope handle_scope(source_v8);",
+    "v8::HandleScope local_handles(isolate);",
+    "v8::HandleScope local_handles(isolate);",
+    "v8::HandleScope handle_scope(target_v8);",
+    "v8::HandleScope handle_scope(target_v8);",
+    "v8::HandleScope handle_scope(other_v8);",
+    "v8::HandleScope handle_scope(target_v8);",
+    "v8::HandleScope handle_scope(target_v8);",
+    "v8::HandleScope handle_scope(target_v8);",
+    "v8::HandleScope handle_scope(target_v8);",
+    "v8::HandleScope handle_scope(target_v8);",
+    "v8::HandleScope wrapper_scope(target_v8);",
+    "v8::HandleScope handle_scope(target_v8);",
+    "v8::HandleScope wrapper_scope(target_v8);",
+    "v8::HandleScope replacement_scope(target_v8);",
+    "v8::HandleScope handle_scope(target_v8);",
+    "v8::HandleScope wrapper_scope(target_v8);",
+    "v8::HandleScope handle_scope(target_v8);",
+    "v8::HandleScope wrapper_scope(target_v8);",
+    "v8::HandleScope identity_scope(target_v8);",
+    "v8::HandleScope explicit_child_scope(target_v8);",
+    "v8::HandleScope remove_scope(target_v8);",
+    "v8::HandleScope external_wrapper_scope(target_v8);",
+    "v8::HandleScope handle_scope(target_v8);",
+    "v8::HandleScope wrapper_scope(target_v8);",
+    "v8::HandleScope check_scope(target_v8);",
+    "v8::HandleScope handle_scope(target_v8);",
+    "v8::HandleScope wrapper_scope(target_v8);",
+    "v8::HandleScope constructed_scope(target_v8);",
+    "v8::HandleScope handle_scope(v8_isolate);"
+  ],
+  "candidateCount": 25,
+  "privateScopeCount": 22,
+  "excludedPublicBridgeScopes": 3,
+  "nativeReferenceCounts": {
+    "v8_free_direct_typed_godot_object": 4,
+    "v8_create_callable_from_function": 3,
+    "v8_typed_method_call": 4,
+    "v8_typed_property_get": 4,
+    "v8_typed_property_set": 4,
+    "v8_typed_signal_connect": 4,
+    "v8_typed_signal_is_connected": 4,
+    "v8_direct_typed_zero_arg_scalar_method_call": 2,
+    "v8_direct_typed_single_scalar_arg_void_method_call": 3,
+    "v8_signature_native_method_call_impl": 3,
+    "v8_direct_typed_destructive_method_call": 3,
+    "dispatch_v8_direct_typed_method_entry": 4,
+    "v8_direct_typed_property_get_function": 3,
+    "v8_direct_typed_property_set_function": 3,
+    "v8_direct_typed_signal_connect": 4,
+    "v8_direct_typed_signal_is_connected": 4,
+    "v8_construct_typed_godot_object": 3,
+    "v8_construct_typed_godot_object_from_namespace": 3,
+    "v8_call_singleton_typed_method": 4,
+    "v8_call_static_typed_method": 3,
+    "v8_call_utility_function": 3,
+    "v8_call_builtin_typed_method_internal": 3
+  },
+  "referenceOwners": [
+    {"name":"configure_v8_typed_constructor_prototype","speedBodySha256":"908f034abc53205411c4406b3f17573a0c11d3bc2f2e7f08569b5cb6ad3a2b21"},
+    {"name":"configure_v8_typed_object_template","speedBodySha256":"ad5f0c3677435c6ff4e277edaebc927fdc71140687a1ac60264e59892515e335"},
+    {"name":"create_v8_typed_namespace_template","speedBodySha256":"00ecdb8d68d8538f75b8a04177503f7ae13393256816a6ee8e3928e519882869"},
+    {"name":"v8_callback_for_generated_method","speedBodySha256":"ff6161d13ab1f49fe0220d3de2099e286492565fe9254a99d3f4e89f5b37d75e"},
+    {"name":"v8_signature_native_method_call","speedBodySha256":"8f2c851fa711c4de552342bf2865f2184e5d1feae32ce0006f90d7760649ff1d"},
+    {"name":"v8_required_object_native_method_call","speedBodySha256":"610f45d0456097031e6ba97fbe8afece1917ce76ab31132ea4805c389ea84819"},
+    {"name":"v8_direct_typed_method_call","speedBodySha256":"0af17423a7acf0691076a8cbae0e5c6dd34f3226ab24ded36995a8ccf77c5a3e"},
+    {"name":"v8_direct_typed_property_get_accessor","speedBodySha256":"02d13c605e3bf1dee4a9cc715239429b464c2e94dbb65e0d3008d911d07df74a"},
+    {"name":"v8_direct_typed_property_get_method","speedBodySha256":"fd8ae350855ace76fca2e208246e91691e1ab7fa62839570dd91483b4eeefb2f"},
+    {"name":"v8_direct_typed_property_set_accessor","speedBodySha256":"807ae3e59d1898a504675745881b6bc2e84adb60183640401647b729cbe32e9b"},
+    {"name":"v8_direct_typed_property_set_method","speedBodySha256":"412c63a1ce79acd50afc74e16dd35626a4e4552eac03f8098e7b41788736c606"},
+    {"name":"register_v8_generated_class_constructor","speedBodySha256":"08f83bd690f0035a350147af0e55fb323790875233dacf33e03b634ffb8a0733"},
+    {"name":"run_v8_native_variant_cross_runtime_typed_call_probe","speedBodySha256":"d6f7a29b87c2695e9ac09332aba682e7c18c0fde6b694613c31668a485ea26d3"},
+    {"name":"v8_call_builtin_typed_method","speedBodySha256":"12bfba4a9c809924372294bee6c465012a50d0ab49d2573d4b2877a22e66c8d5"},
+    {"name":"v8_call_static_builtin_typed_method","speedBodySha256":"832ecfe530833c09461b47bb4cac1d15afe00e2b14cd9eaa88a89983d0686c9c"}
+  ]
+}

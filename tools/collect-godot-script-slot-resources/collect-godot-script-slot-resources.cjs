@@ -80,8 +80,10 @@ function installGodotScriptSlotResources(options) {
     const packagePath = packageResource.packagePath;
     const targetPath = path.join(outputDir, packagePath);
     assertInside(targetPath, outputDir);
-    fs.mkdirSync(path.dirname(targetPath), { recursive: true });
-    fs.copyFileSync(sourcePath, targetPath);
+    if (!(options.omitJavaScriptCopies === true && /\.(?:js|mjs|cjs)$/i.test(packagePath))) {
+      fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+      fs.copyFileSync(sourcePath, targetPath);
+    }
     const installed = {
       resource: packageResource.resource,
       packagePath: packagePath.replace(/\\/g, "/"),

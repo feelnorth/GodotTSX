@@ -1,51 +1,277 @@
-#include "v8_runtime.h"
-
-#include "v8_native_variant_container_methods.h"
-#include "v8_native_variant_wrapper.h"
-#include "v8_string_conversion.h"
-#include "v8_typed_bindings.h"
-#include "v8_typed_object_arena.h"
+#include "v8_runtime_internal.h"
 
 #include "../../core/jsbradge_engine_object_host_client.h"
+#include "../../core/jsbradge_fast_singleton_ptrcall.h"
+#include "../../core/jsbradge_typed_class_id.h"
 
-#include <godot_cpp/classes/json.hpp>
+#include <godot_cpp/classes/input.hpp>
+#include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/godot.hpp>
+#include <godot_cpp/variant/packed_byte_array.hpp>
 
 #if defined(JSBRADGE_WITH_V8)
 #include <libplatform/libplatform.h>
 #include <v8.h>
+#include <v8-fast-api-calls.h>
 #include <v8-inspector.h>
 #endif
 
-#include <cstring>
+#include <charconv>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
-#include <cstdlib>
-#include <memory>
+#include <limits>
 #include <mutex>
 #include <new>
-#include <vector>
+#include <unordered_map>
 
 namespace godot {
 
 #if defined(JSBRADGE_WITH_V8)
-namespace {
 
-#if JSBRADGE_NATIVE_CALL_SPEED
-class ScopedV8JsTurn final {
- public:
-  explicit ScopedV8JsTurn(V8TypedObjectArena *arena) : arena_(arena) {
-    if (arena_ != nullptr) arena_->begin_js_turn();
-  }
-  ScopedV8JsTurn(const ScopedV8JsTurn &) = delete;
-  ScopedV8JsTurn &operator=(const ScopedV8JsTurn &) = delete;
-  ~ScopedV8JsTurn() {
-    if (arena_ != nullptr) arena_->end_js_turn();
-  }
-
- private:
-  V8TypedObjectArena *arena_ = nullptr;
-};
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+// Preserve the old JSON input shape. Unsupported values use the original codec.
+v8::MaybeLocal<v8::Value> make_script_instance_data(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    const Variant &value,
+    bool for_literal,
+    size_t depth,
+    size_t &visited) {
+  if (depth > JSBRADGE_VARIANT_INPUT_MAX_DEPTH || ++visited > JSBRADGE_VARIANT_INPUT_MAX_NODES) return {};
+  switch (value.get_type()) {
+    case Variant::NIL:
+      return v8::Null(isolate);
+    case Variant::BOOL:
+      return v8::Boolean::New(isolate, bool(value));
+    case Variant::INT:
+      return v8::Number::New(isolate, static_cast<double>(int64_t(value)));
+    case Variant::FLOAT: {
+      const double number = double(value);
+      if (!std::isfinite(number)) return {};
+      if (number == 0.0) return v8::Number::New(isolate, 0.0);
+      // Godot's default stringify rounds finite reals to decimal before V8 parses them.
+      const int precision = std::max(1, 14 - int(std::floor(std::log10(std::abs(number)))));
+      const CharString text = String::num(number, precision).utf8();
+      const char *end = text.get_data() + text.length();
+      double rounded = 0.0;
+#if defined(_MSC_VER)
+      const auto parsed = std::from_chars(text.get_data(), end, rounded);
+      if (parsed.ec != std::errc{} || parsed.ptr != end) return {};
+#else
+      char *parsed_end = nullptr;
+      rounded = std::strtod(text.get_data(), &parsed_end);
+      if (!std::isfinite(rounded) || parsed_end != end) return {};
 #endif
+      return v8::Number::New(isolate, rounded);
+    }
+    case Variant::STRING:
+    case Variant::STRING_NAME:
+      return make_v8_string(isolate, String(value));
+    case Variant::ARRAY: {
+      const Array array = value;
+      if (size_t(array.size()) > JSBRADGE_VARIANT_INPUT_MAX_NODES - visited) return {};
+      auto output = v8::Array::New(isolate, int(array.size()));
+      for (int64_t index = 0; index < array.size(); ++index) {
+        v8::Local<v8::Value> item;
+        if (!make_script_instance_data(isolate, context, array[index], for_literal,
+                depth + 1, visited).ToLocal(&item) ||
+            !output->CreateDataProperty(context, uint32_t(index), item).FromMaybe(false)) return {};
+      }
+      return output;
+    }
+    case Variant::DICTIONARY: {
+      const Dictionary dictionary = value;
+      const Array keys = dictionary.keys();
+      if (size_t(keys.size()) > JSBRADGE_VARIANT_INPUT_MAX_NODES - visited) return {};
+      std::vector<std::pair<String, Variant>> properties;
+      properties.reserve(size_t(keys.size()));
+      for (int64_t index = 0; index < keys.size(); ++index) {
+        const Variant key = keys[index];
+        if (key.get_type() != Variant::STRING && key.get_type() != Variant::STRING_NAME) return {};
+        String name(key);
+        if (for_literal && name == "__proto__") return {};
+        properties.emplace_back(std::move(name), key);
+      }
+      std::sort(properties.begin(), properties.end(), [](const auto &left, const auto &right) {
+        return left.first < right.first;
+      });
+      auto output = v8::Object::New(isolate);
+      for (size_t index = 0; index < properties.size(); ++index) {
+        const auto &[name, key] = properties[index];
+        if (index > 0 && properties[index - 1].first == name) return {};
+        v8::Local<v8::Value> item;
+        if (!make_script_instance_data(isolate, context, dictionary[key], for_literal,
+                depth + 1, visited).ToLocal(&item) ||
+            !output->CreateDataProperty(context, make_v8_string(isolate, name), item).FromMaybe(false)) return {};
+      }
+      return output;
+    }
+    default:
+      return {};
+  }
+}
+
+// Only inspect own data properties. Falling back must not run a getter or toJSON twice.
+bool read_script_instance_result_string(
+    v8::Isolate *isolate,
+    v8::Local<v8::Value> value,
+    String &out) {
+  if (!value->IsString() || !value.As<v8::String>()->ContainsOnlyOneByte()) return false;
+  const v8::String::Utf8Value text(isolate, value);
+  // The original Godot JSON reader reports and replaces embedded NUL instead of truncating.
+  if (*text == nullptr || std::memchr(*text, '\0', size_t(text.length())) != nullptr) return false;
+  out = String(*text);
+  return true;
+}
+
+bool is_plain_script_instance_dictionary(
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Value> value,
+    v8::Local<v8::Object> object_prototype,
+    v8::Local<v8::String> to_json) {
+  if (!value->IsObject() || value->IsArray() || value->IsProxy() || value->IsFunction() ||
+      value->IsNumberObject() || value->IsStringObject() || value->IsBooleanObject() ||
+      value->IsBigIntObject()) return false;
+  const auto object = value.As<v8::Object>();
+  return !object->IsApiWrapper() && object->InternalFieldCount() == 0 &&
+      !object->HasNamedLookupInterceptor() && !object->HasIndexedLookupInterceptor() &&
+      object->GetPrototype()->StrictEquals(object_prototype) &&
+      !object->HasOwnProperty(context, to_json).FromMaybe(true);
+}
+
+#if JSBRADGE_RUNTIME_VARIANT_V8
+void v8_mutator_hook_callback(const v8::FunctionCallbackInfo<v8::Value> &info) {
+  auto *hook = static_cast<V8ContextGuardState::MutatorHook *>(
+      info.Data().As<v8::External>()->Value());
+  if (hook == nullptr || hook->owner == nullptr || hook->original.IsEmpty()) {
+    return;
+  }
+  hook->owner->bump_epoch();
+  v8::Isolate *iso = info.GetIsolate();
+  v8::Local<v8::Context> ctx = iso->GetCurrentContext();
+  const int argc = info.Length();
+  v8::Local<v8::Value> stack_argv[4];
+  std::vector<v8::Local<v8::Value>> heap_argv;
+  v8::Local<v8::Value> *argv = stack_argv;
+  if (argc > 4) {
+    heap_argv.resize(size_t(argc));
+    argv = heap_argv.data();
+  }
+  for (int i = 0; i < argc; ++i) {
+    argv[i] = info[i];
+  }
+  v8::Local<v8::Value> res;
+  if (hook->original.Get(iso)->Call(ctx, info.This(), argc, argv).ToLocal(&res)) {
+    info.GetReturnValue().Set(res);
+  }
+}
+
+bool read_script_instance_receipt(
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Value> value,
+    v8::Local<v8::Object> prototype,
+    v8::Local<v8::String> to_json,
+    V8Runtime::ScriptInstanceReceipt &receipt) {
+  if (!is_plain_script_instance_dictionary(context, value, prototype, to_json)) return false;
+  const auto object = value.As<v8::Object>();
+  const auto filter = static_cast<v8::PropertyFilter>(v8::ONLY_ENUMERABLE | v8::SKIP_SYMBOLS);
+  v8::Local<v8::Array> keys;
+  if (!object->GetOwnPropertyNames(context, filter, v8::KeyConversionMode::kConvertToString).ToLocal(&keys)) return false;
+  const uint32_t count = keys->Length();
+  if (count != 4 && count != 5) return false;
+
+  auto *isolate = context->GetIsolate();
+  const v8::Local<v8::String> fields[] = {
+      v8::String::NewFromUtf8Literal(isolate, "ok"),
+      v8::String::NewFromUtf8Literal(isolate, "registrationMode"),
+      v8::String::NewFromUtf8Literal(isolate, "existed"),
+      v8::String::NewFromUtf8Literal(isolate, "status"),
+      v8::String::NewFromUtf8Literal(isolate, "handle"),
+  };
+  const bool unregistering = count == 5;
+  v8::Local<v8::Value> values[5];
+  for (uint32_t index = 0; index < count; ++index) {
+    const uint32_t field = !unregistering && index >= 2 ? index + 1 : index;
+    v8::Local<v8::Value> key;
+    if (!keys->Get(context, index).ToLocal(&key) || !key->StrictEquals(fields[field]) ||
+        !own_lifecycle_data(context, object, fields[field]).ToLocal(&values[field])) return false;
+  }
+
+  if (!values[0]->IsTrue() || !values[1]->StrictEquals(
+          v8::String::NewFromUtf8Literal(isolate, "behaviour-host"))) return false;
+  using Status = V8Runtime::ScriptInstanceReceipt::Status;
+  Status status;
+  if (!unregistering && values[3]->StrictEquals(v8::String::NewFromUtf8Literal(isolate, "registered"))) {
+    status = Status::Registered;
+  } else if (unregistering && values[2]->IsTrue() &&
+      values[3]->StrictEquals(v8::String::NewFromUtf8Literal(isolate, "destroyed"))) {
+    status = Status::Destroyed;
+  } else if (unregistering && values[2]->IsFalse() &&
+      values[3]->StrictEquals(v8::String::NewFromUtf8Literal(isolate, "missing_instance"))) {
+    status = Status::Missing;
+  } else {
+    return false;
+  }
+  if (!read_script_instance_result_string(isolate, values[4], receipt.handle)) return false;
+  receipt.status = status;
+  return true;
+}
+#endif
+
+bool read_script_instance_result(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::Value> value,
+    v8::Local<v8::Object> object_prototype,
+    v8::Local<v8::String> to_json,
+    v8::Local<v8::String> value_key,
+    size_t depth,
+    size_t &visited,
+    Variant &out) {
+  if (depth > JSBRADGE_VARIANT_INPUT_MAX_DEPTH || ++visited > JSBRADGE_VARIANT_INPUT_MAX_NODES) return false;
+  if (value->IsNull()) {
+    out = Variant();
+  } else if (value->IsBoolean()) {
+    out = value->IsTrue();
+  } else if (value->IsInt32()) {
+    // Godot JSON parses numbers into a floating Variant, including integral text.
+    out = double(value.As<v8::Int32>()->Value());
+  } else if (value->IsString()) {
+    String string;
+    if (!read_script_instance_result_string(isolate, value, string)) return false;
+    out = string;
+  } else {
+    if (!is_plain_script_instance_dictionary(context, value, object_prototype, to_json)) return false;
+    const auto object = value.As<v8::Object>();
+    v8::Local<v8::Array> keys;
+    const auto filter = static_cast<v8::PropertyFilter>(v8::ONLY_ENUMERABLE | v8::SKIP_SYMBOLS);
+    if (!object->GetOwnPropertyNames(context, filter, v8::KeyConversionMode::kConvertToString).ToLocal(&keys) ||
+        keys->Length() > JSBRADGE_VARIANT_INPUT_MAX_NODES - visited) return false;
+    Dictionary dictionary;
+    for (uint32_t index = 0; index < keys->Length(); ++index) {
+      v8::Local<v8::Value> key;
+      v8::Local<v8::Value> descriptor;
+      v8::Local<v8::Value> item;
+      String name;
+      Variant converted;
+      if (!keys->Get(context, index).ToLocal(&key) ||
+          !read_script_instance_result_string(isolate, key, name) ||
+          !object->GetOwnPropertyDescriptor(context, key.As<v8::String>()).ToLocal(&descriptor) ||
+          !descriptor->IsObject() ||
+          !descriptor.As<v8::Object>()->HasOwnProperty(context, value_key).FromMaybe(false) ||
+          !descriptor.As<v8::Object>()->Get(context, value_key).ToLocal(&item) ||
+          !read_script_instance_result(isolate, context, item, object_prototype, to_json,
+              value_key, depth + 1, visited, converted)) return false;
+      dictionary[name] = converted;
+    }
+    out = dictionary;
+  }
+  return true;
+}
+#endif
+
+namespace {
 
 std::mutex g_v8_platform_mutex;
 std::unique_ptr<v8::Platform> g_v8_platform;
@@ -155,6 +381,16 @@ Dictionary v8_gc_probe_snapshot(const V8GcProbeState *state) {
 }
 #endif
 
+void v8_memory_cache_gc_epilogue(
+    v8::Isolate *,
+    v8::GCType,
+    v8::GCCallbackFlags,
+    void *data) {
+  if (data != nullptr) {
+    *static_cast<bool *>(data) = true;
+  }
+}
+
 void v8_native_trace(const char *message) {
   const char *enabled = std::getenv("JSBRADGE_NATIVE_TRACE");
   if (enabled == nullptr || enabled[0] == '\0') {
@@ -184,7 +420,17 @@ int configured_v8_max_old_space_mb() {
 }
 
 std::string make_v8_startup_flags() {
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+  return std::string(
+             "--stack_size=856 --min_semi_space_size=16 --max_semi_space_size=24 "
+             "--invocation_count_for_feedback_allocation=2 "
+             "--invocation_count_for_maglev=4 "
+             "--invocation_count_for_turbofan=80 "
+             "--maglev_inline_api_calls --turbo_fast_api_calls --max_old_space_size=") +
+      std::to_string(configured_v8_max_old_space_mb());
+#else
   return std::string("--stack_size=856 --max_old_space_size=") + std::to_string(configured_v8_max_old_space_mb());
+#endif
 }
 
 Dictionary v8_platform_lifecycle_status(bool ok, const char *error_code = "") {
@@ -245,86 +491,8 @@ bool ensure_v8_platform_initialized() {
   }
 }
 
-String v8_string_to_godot(v8::Isolate *isolate, v8::Local<v8::Value> value) {
-  v8::String::Utf8Value text(isolate, value);
-  return *text == nullptr ? String("") : String(*text);
-}
-
-String inspector_string_view_to_godot(const v8_inspector::StringView &view) {
-  if (view.length() == 0) {
-    return "";
-  }
-  if (view.is8Bit()) {
-    String result;
-    result.parse_utf8(reinterpret_cast<const char *>(view.characters8()), view.length());
-    return result;
-  }
-  String result;
-  for (size_t index = 0; index < view.length(); index += 1) {
-    result += String::chr(view.characters16()[index]);
-  }
-  return result;
-}
-
-class InspectorStringView {
-public:
-  explicit InspectorStringView(const String &value) : utf8(value.utf8()) {}
-
-  v8_inspector::StringView view() const {
-    return v8_inspector::StringView(reinterpret_cast<const uint8_t *>(utf8.get_data()), utf8.length());
-  }
-
-private:
-  CharString utf8;
-};
-
 } // namespace
-
-class V8InspectorClientBridge : public v8_inspector::V8InspectorClient {
-public:
-  explicit V8InspectorClientBridge(V8Runtime *runtime) : owner(runtime) {}
-
-  v8::Local<v8::Context> ensureDefaultContextInGroup(int contextGroupId) override {
-    if (owner == nullptr || contextGroupId != 1 || owner->isolate == nullptr || owner->context == nullptr) {
-      return v8::Local<v8::Context>();
-    }
-    return static_cast<v8::Global<v8::Context> *>(owner->context)->Get(static_cast<v8::Isolate *>(owner->isolate));
-  }
-
-  void runMessageLoopOnPause(int contextGroupId) override {
-    (void)contextGroupId;
-  }
-
-  void quitMessageLoopOnPause() override {}
-
-private:
-  V8Runtime *owner = nullptr;
-};
-
-class V8InspectorChannelBridge : public v8_inspector::V8Inspector::Channel {
-public:
-  explicit V8InspectorChannelBridge(V8Runtime *runtime) : owner(runtime) {}
-
-  void sendResponse(int callId, std::unique_ptr<v8_inspector::StringBuffer> message) override {
-    (void)callId;
-    if (owner != nullptr && message != nullptr) {
-      owner->record_debug_hook_protocol_message(inspector_string_view_to_godot(message->string()), true);
-    }
-  }
-
-  void sendNotification(std::unique_ptr<v8_inspector::StringBuffer> message) override {
-    if (owner != nullptr && message != nullptr) {
-      owner->record_debug_hook_protocol_message(inspector_string_view_to_godot(message->string()), false);
-    }
-  }
-
-  void flushProtocolNotifications() override {}
-
-private:
-  V8Runtime *owner = nullptr;
-};
-
-#endif
+#endif // defined(JSBRADGE_WITH_V8)
 
 V8Runtime::V8Runtime() = default;
 
@@ -396,6 +564,12 @@ bool V8Runtime::initialize() {
       }
       v8::Isolate::CreateParams create_params;
       create_params.array_buffer_allocator = static_cast<v8::ArrayBuffer::Allocator *>(allocator);
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+      create_params.constraints.set_initial_young_generation_size_in_bytes(32ULL * 1024ULL * 1024ULL);
+      create_params.constraints.set_max_young_generation_size_in_bytes(48ULL * 1024ULL * 1024ULL);
+      create_params.constraints.set_max_old_generation_size_in_bytes(
+          static_cast<size_t>(configured_v8_max_old_space_mb()) * 1024ULL * 1024ULL);
+#endif
       v8_native_trace("initialize:isolate-new-before");
       isolate = v8::Isolate::New(create_params);
       v8_native_trace("initialize:isolate-new-after");
@@ -406,6 +580,9 @@ bool V8Runtime::initialize() {
         last_error = make_error("v8_isolate_create_failed", "V8 isolate cannot be created.");
         return false;
       }
+      // 仅本isolate保留有界原始异常栈；错误结果无需执行用户stack getter。
+      static_cast<v8::Isolate *>(isolate)->SetCaptureStackTraceForUncaughtExceptions(
+          true, 16, v8::StackTrace::kDetailed);
 #if JSBRADGE_ENABLE_TEST_PROBES
       gc_probe_state = new (std::nothrow) V8GcProbeState();
       if (gc_probe_state == nullptr) {
@@ -426,6 +603,11 @@ bool V8Runtime::initialize() {
           v8_gc_probe_epilogue,
           gc_probe_state);
 #endif
+      memory_sample_dirty = true;
+      static_cast<v8::Isolate *>(isolate)->AddGCEpilogueCallback(
+          v8_memory_cache_gc_epilogue,
+          &memory_sample_dirty);
+      memory_gc_epilogue_installed = true;
     } catch (...) {
       if (allocator != nullptr) {
         delete static_cast<v8::ArrayBuffer::Allocator *>(allocator);
@@ -447,8 +629,145 @@ bool V8Runtime::initialize() {
       v8_native_trace("initialize:context-new-before");
       v8::Local<v8::Context> local_context = v8::Context::New(v8_isolate);
       if (!local_context.IsEmpty()) {
-        context = new v8::Global<v8::Context>(v8_isolate, local_context);
-        context_created = true;
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+        v8::Context::Scope context_scope(local_context);
+        v8::Local<v8::Function> wake_timers;
+        const bool wake_installed = v8::Function::New(local_context,
+            [](const v8::FunctionCallbackInfo<v8::Value> &args) {
+              auto *runtime = static_cast<V8Runtime *>(args.Data().As<v8::External>()->Value());
+              int64_t due_ms = 0;
+              if (args.Length() > 0 && args[0]->IsNumber()) {
+                const double raw = args[0].As<v8::Number>()->Value();
+                if (std::isfinite(raw) && raw > 0.0 && raw < double(INT64_MAX / 2)) {
+                  due_ms = int64_t(std::floor(raw));
+                }
+              }
+              const bool was_pending = runtime->session_timers_pending;
+              if (!was_pending || due_ms < runtime->next_session_timer_due_ms) {
+                runtime->next_session_timer_due_ms = due_ms;
+                runtime->safe_not_due_until_tsc = 0;
+              }
+              runtime->session_timers_pending = true;
+              if (!was_pending && runtime->session_timer_wake_cb != nullptr) {
+                runtime->session_timer_wake_cb(runtime->session_timer_wake_ctx);
+              }
+            }, v8::External::New(v8_isolate, this)).ToLocal(&wake_timers) &&
+            local_context->Global()->DefineOwnProperty(local_context,
+                v8::String::NewFromUtf8Literal(v8_isolate, "__jsbradgeNativeWakeSessionTimers"),
+                wake_timers, static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontDelete | v8::DontEnum))
+                .FromMaybe(false);
+
+        bool guard_installed = false;
+        if (wake_installed) {
+          auto guard = std::make_unique<V8ContextGuardState>();
+          guard->epoch_backing = v8::ArrayBuffer::NewBackingStore(v8_isolate, 40);
+          if (guard->epoch_backing && guard->epoch_backing->Data() != nullptr) {
+            guard->epoch_words = static_cast<uint32_t *>(guard->epoch_backing->Data());
+            std::memset(guard->epoch_words, 0, 40);
+            guard->delta_word = reinterpret_cast<double *>(
+                reinterpret_cast<uint8_t *>(guard->epoch_words) + 32);
+            guard->epoch_words[0] = 1;
+            v8::Local<v8::ArrayBuffer> ab = v8::ArrayBuffer::New(v8_isolate, guard->epoch_backing);
+            v8::Local<v8::Uint32Array> u32 = v8::Uint32Array::New(ab, 0, 8);
+            v8::Local<v8::Float64Array> f64 = v8::Float64Array::New(ab, 32, 1);
+            guard->epoch_array.Reset(v8_isolate, u32);
+            guard->delta_array.Reset(v8_isolate, f64);
+            v8::Local<v8::String> pump_key;
+            if (v8::String::NewFromUtf8(v8_isolate, "__jsbradgeNativePumpTimers", v8::NewStringType::kInternalized).ToLocal(&pump_key)) {
+              guard->key_pump_timers.Reset(v8_isolate, pump_key);
+            }
+
+            auto make_wrapped_fn = [&](v8::Local<v8::Function> orig_fn, v8::Local<v8::String> fn_name, int length, v8::Local<v8::Function> &out_fn) -> bool {
+              auto hook = std::make_unique<V8ContextGuardState::MutatorHook>();
+              hook->owner = guard.get();
+              hook->original.Reset(v8_isolate, orig_fn);
+              v8::Local<v8::FunctionTemplate> tmpl = v8::FunctionTemplate::New(
+                  v8_isolate,
+                  v8_mutator_hook_callback,
+                  v8::External::New(v8_isolate, hook.get()),
+                  v8::Local<v8::Signature>(),
+                  length,
+                  v8::ConstructorBehavior::kThrow);
+              if (!tmpl->GetFunction(local_context).ToLocal(&out_fn)) return false;
+              out_fn->SetName(fn_name);
+              guard->hooks.push_back(std::move(hook));
+              return true;
+            };
+
+            auto hook_method = [&](v8::Local<v8::Object> holder, const char *prop_name, int length) -> bool {
+              v8::Local<v8::String> key;
+              if (!v8::String::NewFromUtf8(v8_isolate, prop_name, v8::NewStringType::kInternalized).ToLocal(&key)) return false;
+              v8::Local<v8::Value> orig_val;
+              if (!holder->Get(local_context, key).ToLocal(&orig_val) || !orig_val->IsFunction()) return true;
+              v8::Local<v8::Function> wrapped;
+              if (!make_wrapped_fn(orig_val.As<v8::Function>(), key, length, wrapped)) return false;
+              return holder->DefineOwnProperty(local_context, key, wrapped, v8::DontEnum).FromMaybe(false);
+            };
+
+            const auto global_obj = local_context->Global();
+            v8::Local<v8::Value> obj_ctor_val, reflect_val;
+            bool hooks_ok = global_obj->Get(local_context, v8::String::NewFromUtf8Literal(v8_isolate, "Object")).ToLocal(&obj_ctor_val) &&
+                obj_ctor_val->IsObject() &&
+                global_obj->Get(local_context, v8::String::NewFromUtf8Literal(v8_isolate, "Reflect")).ToLocal(&reflect_val) &&
+                reflect_val->IsObject();
+            if (hooks_ok) {
+              const auto obj_ctor = obj_ctor_val.As<v8::Object>();
+              const auto reflect_obj = reflect_val.As<v8::Object>();
+              v8::Local<v8::Value> obj_proto_val;
+              hooks_ok = obj_ctor->Get(local_context, v8::String::NewFromUtf8Literal(v8_isolate, "prototype")).ToLocal(&obj_proto_val) &&
+                  obj_proto_val->IsObject();
+              if (hooks_ok) {
+                const auto obj_proto = obj_proto_val.As<v8::Object>();
+                const auto proto_key = v8::String::NewFromUtf8Literal(v8_isolate, "__proto__");
+                v8::Local<v8::Value> proto_desc_val;
+                if (obj_proto->GetOwnPropertyDescriptor(local_context, proto_key).ToLocal(&proto_desc_val) &&
+                    proto_desc_val->IsObject()) {
+                  const auto proto_desc = proto_desc_val.As<v8::Object>();
+                  v8::Local<v8::Value> proto_get, proto_set;
+                  if (proto_desc->Get(local_context, v8::String::NewFromUtf8Literal(v8_isolate, "get")).ToLocal(&proto_get) &&
+                      proto_desc->Get(local_context, v8::String::NewFromUtf8Literal(v8_isolate, "set")).ToLocal(&proto_set) &&
+                      proto_get->IsFunction() && proto_set->IsFunction()) {
+                    v8::Local<v8::Function> wrapped_proto_set;
+                    hooks_ok = make_wrapped_fn(
+                        proto_set.As<v8::Function>(),
+                        v8::String::NewFromUtf8Literal(v8_isolate, "set __proto__"),
+                        1,
+                        wrapped_proto_set);
+                    if (hooks_ok) {
+                      obj_proto->SetAccessorProperty(
+                          proto_key,
+                          proto_get.As<v8::Function>(),
+                          wrapped_proto_set,
+                          v8::DontEnum);
+                    }
+                  }
+                }
+                hooks_ok = hooks_ok &&
+                    hook_method(obj_ctor, "defineProperty", 3) &&
+                    hook_method(obj_ctor, "defineProperties", 2) &&
+                    hook_method(obj_ctor, "setPrototypeOf", 2) &&
+                    hook_method(obj_ctor, "freeze", 1) &&
+                    hook_method(obj_ctor, "seal", 1) &&
+                    hook_method(obj_ctor, "preventExtensions", 1) &&
+                    hook_method(reflect_obj, "defineProperty", 3) &&
+                    hook_method(reflect_obj, "setPrototypeOf", 2) &&
+                    hook_method(reflect_obj, "preventExtensions", 1) &&
+                    hook_method(obj_proto, "__defineGetter__", 2) &&
+                    hook_method(obj_proto, "__defineSetter__", 2);
+              }
+            }
+            if (hooks_ok) {
+              context_guard_state = guard.release();
+              guard_installed = true;
+            }
+          }
+        }
+        if (wake_installed && guard_installed)
+#endif
+        {
+          context = new v8::Global<v8::Context>(v8_isolate, local_context);
+          context_created = true;
+        }
       }
     }
   } catch (...) {
@@ -473,6 +792,13 @@ bool V8Runtime::initialize() {
   return false;
 #endif
 }
+
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+bool jsbradge_public_begin_transient_ref_return();
+void jsbradge_public_end_transient_ref_return();
+void jsbradge_public_begin_transient_ref_adopt_drop(JsBradgeEngineObjectV1 object);
+void jsbradge_public_end_transient_ref_adopt_drop();
+#endif
 
 bool V8Runtime::install_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
 #if defined(JSBRADGE_WITH_V8)
@@ -552,6 +878,802 @@ bool V8Runtime::install_typed_godot_bindings(JsBradgeTypedBindingRegistry *regis
     return false;
   }
   typed_binding_registry = registry;
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  {
+    delete static_cast<v8::Global<v8::Symbol> *>(fast_singleton_decline_symbol);
+    fast_singleton_decline_symbol = nullptr;
+    v8::Local<v8::Symbol> decline_sym = v8::Symbol::New(
+        v8_isolate,
+        v8::String::NewFromUtf8Literal(v8_isolate, "jsbradge.fastSingletonDecline"));
+    fast_singleton_decline_symbol = new v8::Global<v8::Symbol>(v8_isolate, decline_sym);
+
+    const auto fast_cb = [](const v8::FunctionCallbackInfo<v8::Value> &args) {
+      v8::Isolate *iso = args.GetIsolate();
+      auto *rt = static_cast<V8Runtime *>(args.Data().As<v8::External>()->Value());
+      auto *decline_global = static_cast<v8::Global<v8::Symbol> *>(rt->fast_singleton_decline_symbol);
+      const auto decline = [&]() {
+        if (decline_global != nullptr && !decline_global->IsEmpty()) {
+          args.GetReturnValue().Set(decline_global->Get(iso));
+        }
+      };
+      JsBradgeTypedBindingRegistry *reg = rt->typed_binding_registry;
+      V8TypedObjectArena *arena = rt->typed_object_arena;
+      const int argc = args.Length();
+      if (reg == nullptr || arena == nullptr || !arena->is_owner_thread() ||
+          argc < 2 || argc > 6 || !args[0]->IsUint32() || !args[1]->IsUint32()) {
+        decline();
+        return;
+      }
+      const uint32_t class_id = args[0].As<v8::Uint32>()->Value();
+      const uint32_t method_id = args[1].As<v8::Uint32>()->Value();
+      if (class_id == 0 || method_id == 0) {
+        if (class_id == 0 && method_id == 0x7ffffffeu) {
+          args.GetReturnValue().Set(0);
+          return;
+        }
+        decline();
+        return;
+      }
+      struct TlFastSingletonPlanSlot {
+        JsBradgeTypedBindingRegistry *reg = nullptr;
+        uint32_t arena_runtime_id = 0;
+        uint32_t class_id = 0;
+        uint32_t method_id = 0;
+        bool resolved = false;
+        JsBradgeFastSingletonPlan plan{};
+      };
+      thread_local std::array<TlFastSingletonPlanSlot, 16> tl_singleton_plans{};
+      const uint32_t cur_arena_rid = arena->runtime_id();
+      auto &plan_slot = tl_singleton_plans[((class_id * 2654435761u) ^ method_id) & 15u];
+      if (plan_slot.reg != reg || plan_slot.arena_runtime_id != cur_arena_rid ||
+          plan_slot.class_id != class_id || plan_slot.method_id != method_id) {
+        plan_slot.reg = reg;
+        plan_slot.arena_runtime_id = cur_arena_rid;
+        plan_slot.class_id = class_id;
+        plan_slot.method_id = method_id;
+        plan_slot.resolved = jsbradge_resolve_fast_singleton_ptrcall_plan(
+            reg, class_id, method_id, plan_slot.plan);
+      }
+      const JsBradgeFastSingletonPlan &fast_plan = plan_slot.plan;
+      const int call_args = argc - 2;
+      if (plan_slot.resolved &&
+          call_args >= int(fast_plan.min_arg_count) &&
+          call_args <= int(fast_plan.max_arg_count)) {
+        const auto decode_i64 = [](v8::Local<v8::Value> v, int64_t &out) -> bool {
+          if (v->IsInt32()) {
+            out = v.As<v8::Int32>()->Value();
+            return true;
+          }
+          if (v->IsNumber()) {
+            const double d = v.As<v8::Number>()->Value();
+            if (std::isfinite(d) && std::trunc(d) == d && std::abs(d) <= 9007199254740991.0) {
+              out = static_cast<int64_t>(d);
+              return true;
+            }
+          }
+          return false;
+        };
+        const auto decode_f64 = [](v8::Local<v8::Value> v, double &out) -> bool {
+          if (v->IsNumber()) {
+            const double d = v.As<v8::Number>()->Value();
+            if (std::isfinite(d)) {
+              out = d;
+              return true;
+            }
+          }
+          return false;
+        };
+        const auto set_i64_return = [&](int64_t iv) {
+          if (iv >= INT32_MIN && iv <= INT32_MAX) {
+            args.GetReturnValue().Set(static_cast<int32_t>(iv));
+            return;
+          }
+          v8::HandleScope hs(iso);
+          const JsBradgeTypedReturnValue rv{
+            JsBradgeTypedReturnKind::INT,
+            JsBradgeTypedValueCodec::encode_int(iv),
+            Variant()
+          };
+          v8::Local<v8::Value> wrapped;
+          if (godot_typed_return_to_v8_value(iso, iso->GetCurrentContext(), reg, rv).ToLocal(&wrapped)) {
+            args.GetReturnValue().Set(wrapped);
+          }
+        };
+        struct ScopedTransientRefGuard {
+          bool active = false;
+          ScopedTransientRefGuard() noexcept
+              : active(jsbradge_public_begin_transient_ref_return()) {}
+          void finish() noexcept {
+            if (active) {
+              active = false;
+              jsbradge_public_end_transient_ref_return();
+            }
+          }
+          ~ScopedTransientRefGuard() {
+            finish();
+          }
+        };
+        const auto set_ref_obj_return = [&](GDExtensionObjectPtr ret_owner, ScopedTransientRefGuard &transient_ref_guard) {
+          if (ret_owner == nullptr) {
+            transient_ref_guard.finish();
+            args.GetReturnValue().SetNull();
+            return;
+          }
+          auto *disp = static_cast<RegisteredLifecycleDispatch *>(rt->registered_lifecycle_dispatch);
+          const uint32_t cur_arena_rt_id = arena->runtime_id();
+          if (disp != nullptr) {
+            for (const auto &m : disp->ref_return_mru) {
+              if (m.ret_owner == ret_owner && m.ret_obj != nullptr && m.record != nullptr &&
+                  m.arena_runtime_id == cur_arena_rt_id &&
+                  m.record->opaque.arena == arena &&
+                  m.record->opaque.runtime_id == cur_arena_rt_id &&
+                  m.record->opaque.generation == m.generation &&
+                  m.record->active && !m.record->finalization_complete &&
+                  !m.record->native_destroyed.load(std::memory_order_acquire) &&
+                  !m.record->js_object.IsEmpty()) {
+                {
+                  {
+                    Ref<RefCounted> adopted_ref = Ref<RefCounted>::_gde_internal_constructor(
+                        static_cast<RefCounted *>(m.ret_obj));
+                    args.GetReturnValue().SetNonEmpty(m.record->js_object);
+                    jsbradge_public_begin_transient_ref_adopt_drop(ret_owner);
+                  }
+                  jsbradge_public_end_transient_ref_adopt_drop();
+                }
+                transient_ref_guard.finish();
+                return;
+              }
+            }
+          }
+          struct ScopedAdoptDropEnd {
+            bool active = false;
+            ~ScopedAdoptDropEnd() {
+              if (active) {
+                jsbradge_public_end_transient_ref_adopt_drop();
+              }
+            }
+          } adopt_drop_end;
+          Object *ret_obj = internal::get_object_instance_binding(
+              reinterpret_cast<GodotObject *>(ret_owner));
+          if (ret_obj == nullptr) {
+            transient_ref_guard.finish();
+            v8::HandleScope hs(iso);
+            v8::Local<v8::String> msg = v8::String::NewFromUtf8Literal(
+                iso, "JSB_HANDLE_ALLOCATION_FAILED: failed to bind returned Godot Object.");
+            iso->ThrowException(v8::Exception::Error(msg));
+            return;
+          }
+          Ref<RefCounted> adopted_ref = Ref<RefCounted>::_gde_internal_constructor(
+              static_cast<RefCounted *>(ret_obj));
+          if (V8TypedObjectRecord *existing = arena->find_identity_record(ret_obj)) {
+            if (existing->active && !existing->finalization_complete &&
+                !existing->native_destroyed.load(std::memory_order_acquire) &&
+                !existing->js_object.IsEmpty()) {
+              if (disp != nullptr) {
+                auto &m = disp->ref_return_mru[disp->next_ref_return_mru++ & 3u];
+                m = { ret_owner, ret_obj, existing, existing->opaque.generation, cur_arena_rt_id };
+              }
+              args.GetReturnValue().SetNonEmpty(existing->js_object);
+              adopt_drop_end.active = true;
+              jsbradge_public_begin_transient_ref_adopt_drop(ret_owner);
+              return;
+            }
+          }
+          transient_ref_guard.finish();
+          v8::HandleScope hs(iso);
+          const uint32_t ret_cid = jsbradge_typed_class_id_for_object(ret_obj);
+          JsBradgeTypedReturnValue rv;
+          rv.kind = JsBradgeTypedReturnKind::OBJECT_POINTER;
+          rv.typed = JsBradgeTypedValueCodec::encode_object_pointer(
+              ret_cid == 0 ? fast_plan.return_class_id : ret_cid, ret_obj);
+          rv.object_lifetime_guard = adopted_ref;
+          v8::Local<v8::Value> wrapped;
+          if (godot_typed_return_to_v8_value(iso, iso->GetCurrentContext(), reg, rv).ToLocal(&wrapped)) {
+            if (disp != nullptr) {
+              if (V8TypedObjectRecord *created_rec = arena->find_identity_record(ret_obj)) {
+                if (created_rec->active && !created_rec->finalization_complete &&
+                    !created_rec->native_destroyed.load(std::memory_order_acquire) &&
+                    !created_rec->js_object.IsEmpty()) {
+                  auto &m = disp->ref_return_mru[disp->next_ref_return_mru++ & 3u];
+                  m = { ret_owner, ret_obj, created_rec, created_rec->opaque.generation, cur_arena_rt_id };
+                }
+              }
+            }
+            args.GetReturnValue().Set(wrapped);
+          }
+        };
+
+        switch (fast_plan.sig) {
+          case JsBradgeFastSingletonSig::BOOL_INT1: {
+            int64_t a0 = 0;
+            if (decode_i64(args[2], a0)) {
+              const void *pargs[1] = { &a0 };
+              uint8_t ret = 0;
+              {
+                ScopedV8JsTurn turn_scope(arena);
+                gdextension_interface::object_method_bind_ptrcall(
+                    fast_plan.method_bind, fast_plan.singleton_owner, pargs, &ret);
+              }
+              reg->note_generated_method_dispatch();
+              args.GetReturnValue().Set(ret != 0);
+              return;
+            }
+            break;
+          }
+          case JsBradgeFastSingletonSig::VOID_0: {
+            {
+              ScopedV8JsTurn turn_scope(arena);
+              gdextension_interface::object_method_bind_ptrcall(
+                  fast_plan.method_bind, fast_plan.singleton_owner, nullptr, nullptr);
+            }
+            reg->note_generated_method_dispatch();
+            args.GetReturnValue().SetUndefined();
+            return;
+          }
+          case JsBradgeFastSingletonSig::BOOL_0: {
+            uint8_t ret = 0;
+            {
+              ScopedV8JsTurn turn_scope(arena);
+              gdextension_interface::object_method_bind_ptrcall(
+                  fast_plan.method_bind, fast_plan.singleton_owner, nullptr, &ret);
+            }
+            reg->note_generated_method_dispatch();
+            args.GetReturnValue().Set(ret != 0);
+            return;
+          }
+          case JsBradgeFastSingletonSig::INT_0: {
+            int64_t ret = 0;
+            {
+              ScopedV8JsTurn turn_scope(arena);
+              gdextension_interface::object_method_bind_ptrcall(
+                  fast_plan.method_bind, fast_plan.singleton_owner, nullptr, &ret);
+            }
+            reg->note_generated_method_dispatch();
+            set_i64_return(ret);
+            return;
+          }
+          case JsBradgeFastSingletonSig::FLOAT_0: {
+            double ret = 0.0;
+            {
+              ScopedV8JsTurn turn_scope(arena);
+              gdextension_interface::object_method_bind_ptrcall(
+                  fast_plan.method_bind, fast_plan.singleton_owner, nullptr, &ret);
+            }
+            reg->note_generated_method_dispatch();
+            args.GetReturnValue().Set(ret);
+            return;
+          }
+          case JsBradgeFastSingletonSig::STRING_0: {
+            String ret;
+            {
+              ScopedV8JsTurn turn_scope(arena);
+              gdextension_interface::object_method_bind_ptrcall(
+                  fast_plan.method_bind, fast_plan.singleton_owner, nullptr, ret._native_ptr());
+            }
+            reg->note_generated_method_dispatch();
+            v8::HandleScope hs(iso);
+            args.GetReturnValue().Set(make_v8_string(iso, ret));
+            return;
+          }
+          case JsBradgeFastSingletonSig::VOID_BOOL1: {
+            if (args[2]->IsBoolean()) {
+              uint8_t a0 = args[2]->BooleanValue(iso) ? 1u : 0u;
+              const void *pargs[1] = { &a0 };
+              {
+                ScopedV8JsTurn turn_scope(arena);
+                gdextension_interface::object_method_bind_ptrcall(
+                    fast_plan.method_bind, fast_plan.singleton_owner, pargs, nullptr);
+              }
+              reg->note_generated_method_dispatch();
+              args.GetReturnValue().SetUndefined();
+              return;
+            }
+            break;
+          }
+          case JsBradgeFastSingletonSig::VOID_INT1: {
+            int64_t a0 = 0;
+            if (decode_i64(args[2], a0)) {
+              const void *pargs[1] = { &a0 };
+              {
+                ScopedV8JsTurn turn_scope(arena);
+                gdextension_interface::object_method_bind_ptrcall(
+                    fast_plan.method_bind, fast_plan.singleton_owner, pargs, nullptr);
+              }
+              reg->note_generated_method_dispatch();
+              args.GetReturnValue().SetUndefined();
+              return;
+            }
+            break;
+          }
+          case JsBradgeFastSingletonSig::VOID_FLOAT1: {
+            double a0 = 0.0;
+            if (decode_f64(args[2], a0)) {
+              const void *pargs[1] = { &a0 };
+              {
+                ScopedV8JsTurn turn_scope(arena);
+                gdextension_interface::object_method_bind_ptrcall(
+                    fast_plan.method_bind, fast_plan.singleton_owner, pargs, nullptr);
+              }
+              reg->note_generated_method_dispatch();
+              args.GetReturnValue().SetUndefined();
+              return;
+            }
+            break;
+          }
+          case JsBradgeFastSingletonSig::INT_INT1: {
+            int64_t a0 = 0;
+            if (decode_i64(args[2], a0)) {
+              const void *pargs[1] = { &a0 };
+              int64_t ret = 0;
+              {
+                ScopedV8JsTurn turn_scope(arena);
+                gdextension_interface::object_method_bind_ptrcall(
+                    fast_plan.method_bind, fast_plan.singleton_owner, pargs, &ret);
+              }
+              reg->note_generated_method_dispatch();
+              set_i64_return(ret);
+              return;
+            }
+            break;
+          }
+          case JsBradgeFastSingletonSig::FLOAT_INT1: {
+            int64_t a0 = 0;
+            if (decode_i64(args[2], a0)) {
+              const void *pargs[1] = { &a0 };
+              double ret = 0.0;
+              {
+                ScopedV8JsTurn turn_scope(arena);
+                gdextension_interface::object_method_bind_ptrcall(
+                    fast_plan.method_bind, fast_plan.singleton_owner, pargs, &ret);
+              }
+              reg->note_generated_method_dispatch();
+              args.GetReturnValue().Set(ret);
+              return;
+            }
+            break;
+          }
+          case JsBradgeFastSingletonSig::BOOL_STRING1: {
+            if (args[2]->IsString()) {
+              String a0 = read_v8_primitive_string(iso, args[2].As<v8::String>());
+              const void *pargs[1] = { a0._native_ptr() };
+              uint8_t ret = 0;
+              {
+                ScopedV8JsTurn turn_scope(arena);
+                gdextension_interface::object_method_bind_ptrcall(
+                    fast_plan.method_bind, fast_plan.singleton_owner, pargs, &ret);
+              }
+              reg->note_generated_method_dispatch();
+              args.GetReturnValue().Set(ret != 0);
+              return;
+            }
+            break;
+          }
+          case JsBradgeFastSingletonSig::BOOL_STRINGNAME1: {
+            if (args[2]->IsString()) {
+              StringName a0;
+              if (!arena->string_name_from_v8(args[2].As<v8::String>(), a0)) {
+                a0 = StringName(read_v8_primitive_string(iso, args[2].As<v8::String>()));
+              }
+              const void *pargs[1] = { a0._native_ptr() };
+              uint8_t ret = 0;
+              {
+                ScopedV8JsTurn turn_scope(arena);
+                gdextension_interface::object_method_bind_ptrcall(
+                    fast_plan.method_bind, fast_plan.singleton_owner, pargs, &ret);
+              }
+              reg->note_generated_method_dispatch();
+              args.GetReturnValue().Set(ret != 0);
+              return;
+            }
+            break;
+          }
+          case JsBradgeFastSingletonSig::BOOL_INT2: {
+            int64_t a0 = 0, a1 = 0;
+            if (decode_i64(args[2], a0) && decode_i64(args[3], a1)) {
+              const void *pargs[2] = { &a0, &a1 };
+              uint8_t ret = 0;
+              {
+                ScopedV8JsTurn turn_scope(arena);
+                gdextension_interface::object_method_bind_ptrcall(
+                    fast_plan.method_bind, fast_plan.singleton_owner, pargs, &ret);
+              }
+              reg->note_generated_method_dispatch();
+              args.GetReturnValue().Set(ret != 0);
+              return;
+            }
+            break;
+          }
+          case JsBradgeFastSingletonSig::INT_INT2: {
+            int64_t a0 = 0, a1 = 0;
+            if (decode_i64(args[2], a0) && decode_i64(args[3], a1)) {
+              const void *pargs[2] = { &a0, &a1 };
+              int64_t ret = 0;
+              {
+                ScopedV8JsTurn turn_scope(arena);
+                gdextension_interface::object_method_bind_ptrcall(
+                    fast_plan.method_bind, fast_plan.singleton_owner, pargs, &ret);
+              }
+              reg->note_generated_method_dispatch();
+              set_i64_return(ret);
+              return;
+            }
+            break;
+          }
+          case JsBradgeFastSingletonSig::FLOAT_STRINGNAME2: {
+            if (args[2]->IsString() && args[3]->IsString()) {
+              StringName a0;
+              if (!arena->string_name_from_v8(args[2].As<v8::String>(), a0)) {
+                a0 = StringName(read_v8_primitive_string(iso, args[2].As<v8::String>()));
+              }
+              StringName a1;
+              if (!arena->string_name_from_v8(args[3].As<v8::String>(), a1)) {
+                a1 = StringName(read_v8_primitive_string(iso, args[3].As<v8::String>()));
+              }
+              const void *pargs[2] = { a0._native_ptr(), a1._native_ptr() };
+              double ret = 0.0;
+              {
+                ScopedV8JsTurn turn_scope(arena);
+                gdextension_interface::object_method_bind_ptrcall(
+                    fast_plan.method_bind, fast_plan.singleton_owner, pargs, &ret);
+              }
+              reg->note_generated_method_dispatch();
+              args.GetReturnValue().Set(ret);
+              return;
+            }
+            break;
+          }
+          case JsBradgeFastSingletonSig::REF_OBJ_STR1: {
+            if (args[2]->IsString()) {
+              std::optional<String> fallback_a0;
+              const String *a0_ptr = nullptr;
+              const auto str_v8 = args[2].As<v8::String>();
+              auto *disp = static_cast<RegisteredLifecycleDispatch *>(rt->registered_lifecycle_dispatch);
+              if (disp != nullptr) {
+                for (const auto &m : disp->singleton_str_mru) {
+                  if (!m.v8_key.IsEmpty() && m.v8_key == str_v8) {
+                    a0_ptr = &m.str;
+                    break;
+                  }
+                }
+              }
+              if (a0_ptr == nullptr) {
+                const int slen = str_v8->Length();
+                if (disp != nullptr && slen > 0 && slen <= 118) {
+                  char u8[120];
+                  int nchars = 0;
+                  const int w = str_v8->WriteUtf8(
+                      iso, u8, 119, &nchars,
+                      v8::String::NO_NULL_TERMINATION | v8::String::REPLACE_INVALID_UTF8);
+                  if (w >= 0 && w <= 119 && nchars == slen) {
+                    uint32_t h = 2166136261u;
+                    for (int i = 0; i < w; ++i) {
+                      h ^= static_cast<uint8_t>(u8[i]);
+                      h *= 16777619u;
+                    }
+                    auto &slot = disp->singleton_strings[(h ^ (h >> 12)) & 31u];
+                    if (!slot.valid || slot.len != uint32_t(w) || slot.hash != h ||
+                        std::memcmp(slot.utf8, u8, size_t(w)) != 0) {
+                      u8[w] = '\0';
+                      slot.str = String::utf8(u8, w);
+                      slot.len = uint32_t(w);
+                      slot.hash = h;
+                      std::memcpy(slot.utf8, u8, size_t(w));
+                      slot.valid = true;
+                    }
+                    if (w == slen) {
+                      v8::Local<v8::String> interned;
+                      if (v8::String::NewFromOneByte(
+                              iso, reinterpret_cast<const uint8_t *>(u8),
+                              v8::NewStringType::kInternalized, w).ToLocal(&interned)) {
+                        auto &m = disp->singleton_str_mru[disp->next_singleton_str_mru++ & 3u];
+                        m.v8_key.Reset(iso, interned);
+                        m.str = slot.str;
+                      }
+                    }
+                    a0_ptr = &slot.str;
+                  }
+                }
+              }
+              if (a0_ptr == nullptr) {
+                fallback_a0.emplace(read_v8_primitive_string(iso, str_v8));
+                a0_ptr = &(*fallback_a0);
+              }
+              const void *pargs[1] = { a0_ptr->_native_ptr() };
+              GDExtensionObjectPtr ret_owner = nullptr;
+              ScopedTransientRefGuard transient_ref_guard;
+              {
+                ScopedV8JsTurn turn_scope(arena);
+                gdextension_interface::object_method_bind_ptrcall(
+                    fast_plan.method_bind, fast_plan.singleton_owner, pargs, &ret_owner);
+              }
+              reg->note_generated_method_dispatch();
+              set_ref_obj_return(ret_owner, transient_ref_guard);
+              return;
+            }
+            break;
+          }
+          case JsBradgeFastSingletonSig::UNSUPPORTED:
+          default:
+            break;
+        }
+      }
+      if (!reg->can_fast_call_non_packed_singleton(class_id, method_id)) {
+        decline();
+        return;
+      }
+      std::unique_ptr<JsBradgeTypedCallFrame> fallback_frame;
+      JsBradgeTypedCallFrame *frame_ptr = nullptr;
+      bool borrowed_reusable = false;
+      if (!rt->singleton_frame_in_use) {
+        if (rt->reusable_singleton_frame == nullptr) {
+          rt->reusable_singleton_frame = new JsBradgeTypedCallFrame();
+        }
+        frame_ptr = static_cast<JsBradgeTypedCallFrame *>(rt->reusable_singleton_frame);
+        if (frame_ptr->size() > 0 || frame_ptr->mutation_size() > 0 || frame_ptr->overflowed()) {
+          frame_ptr->reset();
+        }
+        rt->singleton_frame_in_use = true;
+        borrowed_reusable = true;
+      } else {
+        fallback_frame = std::make_unique<JsBradgeTypedCallFrame>();
+        frame_ptr = fallback_frame.get();
+      }
+      struct FrameBorrowScope {
+        V8Runtime *runtime_self;
+        JsBradgeTypedCallFrame *borrowed_frame;
+        bool active;
+        ~FrameBorrowScope() {
+          if (active) {
+            if (borrowed_frame->size() > 0 || borrowed_frame->mutation_size() > 0 || borrowed_frame->overflowed()) {
+              borrowed_frame->reset();
+            }
+            runtime_self->singleton_frame_in_use = false;
+          }
+        }
+      } borrow_scope{ rt, frame_ptr, borrowed_reusable };
+      JsBradgeTypedCallFrame &frame = *frame_ptr;
+      for (int i = 2; i < argc; ++i) {
+        const v8::Local<v8::Value> v = args[i];
+        if (v->IsInt32()) {
+          if (!frame.push(JsBradgeTypedValueCodec::encode_int(v.As<v8::Int32>()->Value()))) {
+            decline();
+            return;
+          }
+        } else if (v->IsBoolean()) {
+          if (!frame.push(JsBradgeTypedValueCodec::encode_bool(v->BooleanValue(iso)))) {
+            decline();
+            return;
+          }
+        } else if (v->IsUndefined() || v->IsNull()) {
+          if (!frame.push(JsBradgeTypedValue())) {
+            decline();
+            return;
+          }
+        } else if (v->IsNumber()) {
+          const double d = v.As<v8::Number>()->Value();
+          if (!std::isfinite(d)) {
+            decline();
+            return;
+          }
+          if (std::trunc(d) == d) {
+            if (std::abs(d) > 9007199254740991.0 ||
+                !frame.push(JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(d)))) {
+              decline();
+              return;
+            }
+          } else {
+            if (!frame.push(JsBradgeTypedValueCodec::encode_float(d))) {
+              decline();
+              return;
+            }
+          }
+        } else if (v->IsString()) {
+          if (!frame.push(JsBradgeTypedValueCodec::encode_string(
+                  read_v8_primitive_string(iso, v.As<v8::String>())))) {
+            decline();
+            return;
+          }
+        } else {
+          decline();
+          return;
+        }
+      }
+      JsBradgeValidatedObjectCall validated;
+      validated.registry = reg;
+      validated.receiver = { nullptr, class_id, true };
+      validated.method_call_kind = JsBradgeTypedMethodCallKind::SINGLETON;
+      JsBradgeTypedCallResult res;
+      {
+        ScopedV8JsTurn turn_scope(arena);
+        res = reg->call_singleton_typed_method_v2_validated(class_id, method_id, validated, frame);
+      }
+      if (res.error != JsBradgeTypedError::OK) {
+        v8::HandleScope hs(iso);
+        const String code = JsBradgeTypedHandleStore::error_message(res.error);
+        const String msg = res.message.is_empty() ? code : res.message;
+        if (!iso->HasPendingException()) {
+          iso->ThrowException(v8::Exception::TypeError(make_v8_string(
+              iso,
+              String("JSB_TYPED_BINDING_CALLBACK_FAILED:") + code + String(":") + msg)));
+        }
+        return;
+      }
+      const JsBradgeTypedReturnValue &rv = res.value;
+      switch (rv.kind) {
+        case JsBradgeTypedReturnKind::NIL:
+          args.GetReturnValue().SetUndefined();
+          return;
+        case JsBradgeTypedReturnKind::BOOL:
+          args.GetReturnValue().Set(rv.typed.bool_value);
+          return;
+        case JsBradgeTypedReturnKind::INT: {
+          const int64_t iv = rv.typed.int_value;
+          if (iv >= INT32_MIN && iv <= INT32_MAX) {
+            args.GetReturnValue().Set(static_cast<int32_t>(iv));
+            return;
+          }
+          break;
+        }
+        case JsBradgeTypedReturnKind::FLOAT:
+          args.GetReturnValue().Set(rv.typed.float_value);
+          return;
+        case JsBradgeTypedReturnKind::STRING: {
+          v8::HandleScope hs(iso);
+          args.GetReturnValue().Set(make_v8_string(iso, rv.typed.string_value));
+          return;
+        }
+        default:
+          break;
+      }
+      v8::HandleScope hs(iso);
+      v8::Local<v8::Value> wrapped;
+      if (godot_typed_return_to_v8_value(iso, iso->GetCurrentContext(), reg, rv).ToLocal(&wrapped)) {
+        args.GetReturnValue().Set(wrapped);
+      }
+    };
+    v8::Local<v8::Function> fast_fn;
+    const auto ro_attrs = static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontDelete | v8::DontEnum);
+    const auto external_self = v8::External::New(v8_isolate, this);
+    v8::Local<v8::FunctionTemplate> fast_tmpl = v8::FunctionTemplate::New(
+        v8_isolate,
+        fast_cb,
+        external_self,
+        v8::Local<v8::Signature>(),
+        0,
+        v8::ConstructorBehavior::kThrow);
+
+    static const auto exec_bool_int1 = [](V8Runtime *rt, uint32_t cid, uint32_t mid, int32_t arg0) -> int32_t {
+      if (rt == nullptr) return -1;
+      JsBradgeTypedBindingRegistry *reg = rt->typed_binding_registry;
+      V8TypedObjectArena *arena = rt->typed_object_arena;
+      if (reg == nullptr || arena == nullptr || !arena->is_owner_thread() || cid == 0 || mid == 0) {
+        return -1;
+      }
+      static thread_local const JsBradgeTypedBindingRegistry *tl_last_reg = nullptr;
+      static thread_local uint32_t tl_last_cid = 0;
+      static thread_local uint32_t tl_last_mid = 0;
+      static thread_local JsBradgeFastSingletonPlan tl_last_plan{};
+      const JsBradgeFastSingletonPlan *plan_ptr = nullptr;
+      if (tl_last_reg == reg && tl_last_cid == cid && tl_last_mid == mid &&
+          tl_last_plan.method_bind != nullptr) {
+        plan_ptr = &tl_last_plan;
+      } else {
+        JsBradgeFastSingletonPlan resolved;
+        if (!jsbradge_resolve_fast_singleton_ptrcall_plan(reg, cid, mid, resolved) ||
+            resolved.sig != JsBradgeFastSingletonSig::BOOL_INT1 ||
+            1 < int(resolved.min_arg_count) || 1 > int(resolved.max_arg_count)) {
+          return -1;
+        }
+        tl_last_reg = reg;
+        tl_last_cid = cid;
+        tl_last_mid = mid;
+        tl_last_plan = resolved;
+        plan_ptr = &tl_last_plan;
+      }
+      const int64_t a0 = static_cast<int64_t>(arg0);
+      const void *pargs[1] = { &a0 };
+      uint8_t ret = 0;
+      gdextension_interface::object_method_bind_ptrcall(
+          plan_ptr->method_bind, plan_ptr->singleton_owner, pargs, &ret);
+      reg->note_generated_method_dispatch();
+      return ret != 0 ? 1 : 0;
+    };
+    int32_t (*const fast_c_bool_int1)(
+        v8::Local<v8::Object>,
+        uint32_t,
+        uint32_t,
+        int32_t,
+        v8::FastApiCallbackOptions &) =
+        [](v8::Local<v8::Object>,
+           uint32_t cid,
+           uint32_t mid,
+           int32_t arg0,
+           v8::FastApiCallbackOptions &opts) -> int32_t {
+      if (opts.data.IsEmpty() || !opts.data->IsExternal()) return -1;
+      auto *rt = static_cast<V8Runtime *>(opts.data.As<v8::External>()->Value());
+      return exec_bool_int1(rt, cid, mid, arg0);
+    };
+    static const v8::CFunction cfunc_bool_int1 = v8::CFunction::Make(fast_c_bool_int1);
+    const auto slow_bool_int1 = [](const v8::FunctionCallbackInfo<v8::Value> &args) {
+      if (args.Length() != 3 || !args[2]->IsInt32()) {
+        args.GetReturnValue().Set(-1);
+        return;
+      }
+      uint32_t cid = 0;
+      uint32_t mid = 0;
+      if (args[0]->IsInt32()) {
+        const int32_t v0 = args[0].As<v8::Int32>()->Value();
+        if (v0 <= 0) { args.GetReturnValue().Set(-1); return; }
+        cid = static_cast<uint32_t>(v0);
+      } else if (args[0]->IsUint32()) {
+        cid = args[0].As<v8::Uint32>()->Value();
+      } else {
+        args.GetReturnValue().Set(-1);
+        return;
+      }
+      if (args[1]->IsInt32()) {
+        const int32_t v1 = args[1].As<v8::Int32>()->Value();
+        if (v1 <= 0) { args.GetReturnValue().Set(-1); return; }
+        mid = static_cast<uint32_t>(v1);
+      } else if (args[1]->IsUint32()) {
+        mid = args[1].As<v8::Uint32>()->Value();
+      } else {
+        args.GetReturnValue().Set(-1);
+        return;
+      }
+      auto *rt = static_cast<V8Runtime *>(args.Data().As<v8::External>()->Value());
+      args.GetReturnValue().Set(exec_bool_int1(rt, cid, mid, args[2].As<v8::Int32>()->Value()));
+    };
+    v8::Local<v8::ObjectTemplate> fast_host_obj_tmpl = v8::ObjectTemplate::New(v8_isolate);
+    fast_host_obj_tmpl->Set(
+        v8::String::NewFromUtf8Literal(v8_isolate, "boolInt1"),
+        v8::FunctionTemplate::New(
+            v8_isolate,
+            slow_bool_int1,
+            external_self,
+            v8::Local<v8::Signature>(),
+            3,
+            v8::ConstructorBehavior::kThrow,
+            v8::SideEffectType::kHasSideEffect,
+            &cfunc_bool_int1),
+        ro_attrs);
+
+    if (fast_tmpl->GetFunction(local_context).ToLocal(&fast_fn)) {
+      (void)local_context->Global()->DefineOwnProperty(
+          local_context,
+          v8::String::NewFromUtf8Literal(v8_isolate, "__jsbradgeFastSingletonDecline"),
+          decline_sym,
+          ro_attrs);
+      (void)local_context->Global()->DefineOwnProperty(
+          local_context,
+          v8::String::NewFromUtf8Literal(v8_isolate, "__jsbradgeFastSingletonCall"),
+          fast_fn,
+          ro_attrs);
+      v8::Local<v8::Object> fast_host_inst;
+      if (fast_host_obj_tmpl->NewInstance(local_context).ToLocal(&fast_host_inst)) {
+        (void)local_context->Global()->DefineOwnProperty(
+            local_context,
+            v8::String::NewFromUtf8Literal(v8_isolate, "__jsbradgeFastSingletonHost"),
+            fast_host_inst,
+            ro_attrs);
+      }
+    }
+    {
+      v8::MicrotasksScope suppress_mt(
+          local_context, v8::MicrotasksScope::kDoNotRunMicrotasks);
+      v8::TryCatch fast_ns_tc(v8_isolate);
+      v8::Local<v8::Script> fast_ns_sc;
+      if (v8::Script::Compile(
+              local_context,
+              v8::String::NewFromUtf8Literal(
+                  v8_isolate,
+                  "(function(o){if(o&&typeof o==='object'){function F(){}F.prototype=o;new F();new F();}})(globalThis.__jsbradgeTypedGodot);"))
+              .ToLocal(&fast_ns_sc)) {
+        (void)fast_ns_sc->Run(local_context);
+      }
+    }
+  }
+#endif
   last_error.clear();
   return true;
 #else
@@ -562,11 +1684,21 @@ bool V8Runtime::install_typed_godot_bindings(JsBradgeTypedBindingRegistry *regis
 
 bool V8Runtime::dispose_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
   if (is_in_use()) {
+#if JSBRADGE_ENABLE_TEST_PROBES
+    last_dispose_failure_stage = "typed-bindings.in-use";
+#endif
     last_error = make_error("runtime_session_busy", "Cannot tear down bindings while V8 is entered.");
     return false;
   }
+#if JSBRADGE_ENABLE_TEST_PROBES
+  dispose_typed_bindings_call_count += 1;
+  last_dispose_failure_stage = "typed-bindings.begin";
+#endif
 #if defined(JSBRADGE_WITH_V8)
   if (typed_object_arena != nullptr && !typed_object_arena->is_owner_thread()) {
+#if JSBRADGE_ENABLE_TEST_PROBES
+    last_dispose_failure_stage = "typed-bindings.not-owner-thread";
+#endif
     last_error = make_error(
         "v8_typed_binding_teardown_failed",
         "V8 typed binding teardown must run on the Godot main owner thread.");
@@ -583,11 +1715,22 @@ bool V8Runtime::dispose_typed_godot_bindings(JsBradgeTypedBindingRegistry *regis
             native_variant_wrapper_state,
             v8_isolate,
             local_context)) {
+#if JSBRADGE_ENABLE_TEST_PROBES
+      last_dispose_failure_stage = "typed-bindings.uninstall-container-factory";
+#endif
       return false;
     }
   }
 #endif
+#if defined(JSBRADGE_WITH_V8) && JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  if (registered_lifecycle_dispatch != nullptr) {
+    static_cast<RegisteredLifecycleDispatch *>(registered_lifecycle_dispatch)->clear_engine_refs();
+  }
+#endif
   if (!dispose_v8_typed_godot_bindings(registry, typed_object_arena)) {
+#if JSBRADGE_ENABLE_TEST_PROBES
+    last_dispose_failure_stage = "typed-bindings.helper";
+#endif
     last_error = make_error(
         "v8_typed_binding_teardown_failed",
         "V8 typed binding teardown failed before the arena could be released.");
@@ -596,6 +1739,9 @@ bool V8Runtime::dispose_typed_godot_bindings(JsBradgeTypedBindingRegistry *regis
   if (typed_binding_registry == registry) {
     typed_binding_registry = nullptr;
   }
+#if JSBRADGE_ENABLE_TEST_PROBES
+  last_dispose_failure_stage = "typed-bindings.success";
+#endif
   return true;
 }
 
@@ -688,7 +1834,6 @@ Dictionary V8Runtime::run_typed_object_arena_probe(
       bool(Variant(callable_dispose.get("ok", false)));
   return report;
 }
-
 #endif
 
 #if defined(DEBUG_ENABLED) || JSBRADGE_ENABLE_TEST_PROBES
@@ -725,7 +1870,6 @@ Dictionary V8Runtime::run_native_variant_container_self_test(
   return report;
 #endif
 }
-
 #endif
 
 #ifdef DEBUG_ENABLED
@@ -849,6 +1993,13 @@ Dictionary V8Runtime::get_backend_descriptor() const {
 }
 
 String V8Runtime::evaluate(const String &source, const String &filename) {
+  return evaluate_internal(source, filename, false);
+}
+
+String V8Runtime::evaluate_internal(const String &source, const String &filename, bool console_drain) {
+#if !defined(JSBRADGE_WITH_V8) || !JSBRADGE_V8_PUBLIC_TARGET || !JSBRADGE_NATIVE_CALL_SPEED
+  (void)console_drain;
+#endif
 #if defined(JSBRADGE_WITH_V8)
   last_error.clear();
   if (isolate == nullptr || context == nullptr) {
@@ -865,30 +2016,74 @@ String V8Runtime::evaluate(const String &source, const String &filename) {
     return String(last_error.get("message", "v8_typed_object_safepoint_failed"));
   }
   v8::TryCatch try_catch(v8_isolate);
-  v8::ScriptOrigin origin(make_v8_string(v8_isolate, filename));
   v8::Local<v8::Script> script;
-  if (!v8::Script::Compile(local_context, make_v8_string(v8_isolate, source), &origin).ToLocal(&script)) {
-    last_error = make_error("v8_script_compile_failed", v8_string_to_godot(v8_isolate, try_catch.Exception()), filename);
-    return String(last_error.get("message", "v8_script_compile_failed"));
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+  // Keep the debugger's per-evaluation script publication when its hook is active.
+  const bool reuse_console_drain = console_drain && !debug_hook_enabled;
+#if JSBRADGE_ENABLE_TEST_PROBES
+  const bool cache_console_script = reuse_console_drain && !use_legacy_console_drain_for_probe();
+#else
+  const bool cache_console_script = reuse_console_drain;
+#endif
+  if (cache_console_script && console_drain_script != nullptr) {
+    script = static_cast<v8::Global<v8::Script> *>(console_drain_script)->Get(v8_isolate);
+#if JSBRADGE_ENABLE_TEST_PROBES
+    ++console_drain_cache_hits;
+#endif
+  }
+#endif
+  if (script.IsEmpty()) {
+    v8::ScriptOrigin origin(make_v8_string(v8_isolate, filename));
+    if (!v8::Script::Compile(local_context, make_v8_string(v8_isolate, source), &origin).ToLocal(&script)) {
+      last_error = make_exception_error("v8_script_compile_failed", try_catch, filename);
+      return String(last_error.get("message", "v8_script_compile_failed"));
+    }
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+    if (cache_console_script) {
+      console_drain_script = new v8::Global<v8::Script>(v8_isolate, script);
+    }
+#if JSBRADGE_ENABLE_TEST_PROBES
+    if (console_drain) ++console_drain_compiles;
+#endif
+#endif
   }
   v8::Local<v8::Value> value;
 #if JSBRADGE_NATIVE_CALL_SPEED
   bool script_ran = false;
   {
-    ScopedV8JsTurn turn_scope(typed_object_arena);
+    struct EvalJsTurnScope final {
+      V8TypedObjectArena *arena_;
+      explicit EvalJsTurnScope(V8TypedObjectArena *arena) : arena_(arena) {
+        if (arena_ != nullptr) arena_->begin_js_turn_fast();
+      }
+      ~EvalJsTurnScope() {
+        if (arena_ != nullptr) arena_->end_js_turn_fast();
+      }
+    } turn_scope(typed_object_arena);
     script_ran = script->Run(local_context).ToLocal(&value);
   }
 #else
   const bool script_ran = script->Run(local_context).ToLocal(&value);
 #endif
   if (!script_ran) {
-    last_error = make_error("v8_exception", v8_string_to_godot(v8_isolate, try_catch.Exception()), filename);
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+    if (!console_drain) {
+      bump_descriptor_mutation_epoch();
+    }
+#endif
+    last_error = make_exception_error("v8_exception", try_catch, filename);
     (void)drain_pending_jobs();
     return String(last_error.get("message", "v8_exception"));
   }
   if (!drain_pending_jobs()) {
     return String(last_error.get("message", "v8_typed_object_safepoint_failed"));
   }
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  if (!console_drain) {
+    bump_descriptor_mutation_epoch();
+  }
+#endif
+  memory_sample_dirty = true;
   evaluation_count += 1;
   return v8_string_to_godot(v8_isolate, value);
 #else
@@ -898,6 +2093,51 @@ String V8Runtime::evaluate(const String &source, const String &filename) {
 }
 
 Dictionary V8Runtime::call_function(const String &function_name, const Dictionary &payload) {
+  return call_function_internal(function_name, payload, false);
+}
+
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+Dictionary V8Runtime::ScriptInstanceReceipt::to_dictionary() const {
+  Dictionary result;
+  if (!succeeded()) return result;
+  result["ok"] = true;
+  result["registrationMode"] = "behaviour-host";
+  if (status == Status::Registered) {
+    result["status"] = "registered";
+  } else {
+    const bool destroyed = status == Status::Destroyed;
+    result["existed"] = destroyed;
+    result["status"] = destroyed ? "destroyed" : "missing_instance";
+  }
+  result["handle"] = handle;
+  return result;
+}
+
+Dictionary V8Runtime::call_script_instance_function(
+    const String &function_name,
+    const Dictionary &payload,
+    bool native_lifecycle,
+    ScriptInstanceReceipt *receipt) {
+  if (receipt != nullptr) *receipt = {};
+  return call_function_internal(function_name, payload, true, native_lifecycle, receipt);
+}
+#endif
+
+Dictionary V8Runtime::call_function_internal(
+    const String &function_name,
+    const Dictionary &payload,
+    bool script_instance_data,
+    bool native_lifecycle,
+    ScriptInstanceReceipt *receipt,
+    const String *native_destroy_handle) {
+#if !defined(JSBRADGE_WITH_V8) || !JSBRADGE_V8_PUBLIC_TARGET || !JSBRADGE_NATIVE_CALL_SPEED
+  (void)script_instance_data;
+#endif
+#if !defined(JSBRADGE_WITH_V8) || !JSBRADGE_V8_PUBLIC_TARGET || !JSBRADGE_NATIVE_CALL_SPEED || !JSBRADGE_RUNTIME_VARIANT_V8
+  (void)native_lifecycle;
+  (void)receipt;
+  (void)native_destroy_handle;
+#endif
 #if defined(JSBRADGE_WITH_V8)
   if (isolate == nullptr || context == nullptr) {
     if (!initialize()) {
@@ -909,59 +2149,167 @@ Dictionary V8Runtime::call_function(const String &function_name, const Dictionar
   v8::HandleScope handle_scope(v8_isolate);
   v8::Local<v8::Context> local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
   v8::Context::Scope context_scope(local_context);
-  if (!drain_pending_jobs()) {
+  const bool fast_turn_safepoint =
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+      native_destroy_handle != nullptr;
+#else
+      false;
+#endif
+  if (!(fast_turn_safepoint ? enter_js_turn_safepoint() : drain_pending_jobs())) {
     return last_error.duplicate(true);
   }
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  if (fast_turn_safepoint) {
+    flush_pending_hookless_state_in_scope(
+        v8_isolate,
+        local_context,
+        static_cast<RegisteredLifecycleDispatch *>(registered_lifecycle_dispatch),
+        static_cast<V8ContextGuardState *>(context_guard_state),
+        true);
+  }
+#endif
   v8::TryCatch try_catch(v8_isolate);
   v8::Local<v8::Value> raw_function;
-  if (!local_context->Global()->Get(local_context, make_v8_string(v8_isolate, function_name)).ToLocal(&raw_function) || !raw_function->IsFunction()) {
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  auto *dispatch_for_name = static_cast<RegisteredLifecycleDispatch *>(registered_lifecycle_dispatch);
+  const v8::Local<v8::String> fn_key =
+      (native_destroy_handle != nullptr && dispatch_for_name != nullptr &&
+          !dispatch_for_name->key_unregister_by_handle.IsEmpty())
+      ? dispatch_for_name->key_unregister_by_handle.Get(v8_isolate)
+      : make_v8_string(v8_isolate, function_name);
+#else
+  const v8::Local<v8::String> fn_key = make_v8_string(v8_isolate, function_name);
+#endif
+  if (!local_context->Global()->Get(local_context, fn_key).ToLocal(&raw_function) || !raw_function->IsFunction()) {
     return make_error("v8_function_missing", "V8 global function is missing.", function_name);
   }
-  v8::Local<v8::Value> argument;
-  if (!v8::JSON::Parse(local_context, make_v8_string(v8_isolate, dictionary_to_json(payload))).ToLocal(&argument)) {
-    return make_error("v8_payload_parse_failed", "Failed to parse payload JSON.", function_name);
-  }
-  v8::Local<v8::Value> materialized_argument;
-  if (typed_binding_registry != nullptr &&
-      !materialize_v8_backend_typed_object_payload(
-           v8_isolate,
-           local_context,
-           typed_binding_registry,
-           argument)
-           .ToLocal(&materialized_argument)) {
-    return make_error(
-        "v8_payload_typed_object_materialization_failed",
-        "Failed to materialize a backend-private typed object payload.",
-        function_name);
-  }
-  if (!materialized_argument.IsEmpty()) argument = materialized_argument;
-  v8::Local<v8::Value> argv[1] = { argument };
   v8::Local<v8::Value> call_result;
+  const auto invoke = [&](v8::Local<v8::Function> function, int argc, v8::Local<v8::Value> *argv) {
 #if JSBRADGE_NATIVE_CALL_SPEED
-  bool function_called = false;
-  {
     ScopedV8JsTurn turn_scope(typed_object_arena);
-    function_called = raw_function.As<v8::Function>()->Call(
-        local_context,
-        local_context->Global(),
-        1,
-        argv).ToLocal(&call_result);
-  }
-#else
-  const bool function_called = raw_function.As<v8::Function>()->Call(
-      local_context,
-      local_context->Global(),
-      1,
-      argv).ToLocal(&call_result);
 #endif
+    return function->Call(local_context, local_context->Global(), argc, argv).ToLocal(&call_result);
+  };
+  bool function_called = false;
+  bool use_full_payload = true;
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  if (native_destroy_handle != nullptr) {
+    auto *cached = static_cast<v8::Global<v8::Function> *>(native_destroy_adapter);
+    if (cached == nullptr || !raw_function->StrictEquals(cached->Get(v8_isolate))) {
+      Dictionary fallback;
+      fallback["nativeDestroyFallback"] = true;
+      return fallback;
+    }
+    auto *dispatch = static_cast<RegisteredLifecycleDispatch *>(registered_lifecycle_dispatch);
+    v8::Local<v8::Value> argument = get_cached_dispatch_string(v8_isolate, dispatch, *native_destroy_handle);
+    function_called = invoke(raw_function.As<v8::Function>(), 1, &argument);
+    use_full_payload = false;
+  }
+#endif
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  auto *dispatch = static_cast<RegisteredLifecycleDispatch *>(registered_lifecycle_dispatch);
+  if (native_lifecycle && dispatch != nullptr && (!dispatch->checked_sdk || dispatch->sdk_has_entry) &&
+      raw_function->StrictEquals(dispatch->canonical.Get(v8_isolate))) {
+    v8::Local<v8::Value> argv[4];
+    const bool has_entry = registered_lifecycle_entry(local_context).ToLocal(&argv[0]) && argv[0]->IsFunction();
+    if (!dispatch->checked_sdk) {
+      dispatch->checked_sdk = true;
+      dispatch->sdk_has_entry = has_entry;
+    }
+    v8::Local<v8::Object> owner_wrapper;
+    if (has_entry && prepare_registered_lifecycle_arguments(local_context, typed_binding_registry,
+            typed_object_arena, payload, argv, owner_wrapper)) {
+      function_called = invoke(dispatch->adapter.Get(v8_isolate), 4, argv);
+      // Undefined is the SDK's explicit pre-call decline. An exception must never replay a hook.
+      use_full_payload = function_called && call_result->IsUndefined();
+#if JSBRADGE_ENABLE_TEST_PROBES
+      if (use_full_payload) ++registered_lifecycle_declines;
+      else ++registered_lifecycle_calls;
+#endif
+    } else if (try_catch.HasCaught()) {
+      use_full_payload = false;
+    }
+  }
+#endif
+  if (use_full_payload) {
+    v8::Local<v8::Value> argument;
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+    if (script_instance_data) {
+      size_t visited = 0;
+      const bool direct = make_script_instance_data(v8_isolate, local_context, payload,
+          false, 0, visited).ToLocal(&argument);
+      if (!direct && try_catch.HasCaught()) {
+        return make_error("v8_payload_parse_failed", "Failed to prepare V8 script instance data.", function_name);
+      }
+#if JSBRADGE_ENABLE_TEST_PROBES
+      if (direct) script_instance_data_inputs += 1;
+#endif
+    }
+#endif
+    if (argument.IsEmpty() &&
+        !v8::JSON::Parse(local_context, make_v8_string(v8_isolate, dictionary_to_json(payload))).ToLocal(&argument)) {
+      return make_error("v8_payload_parse_failed", "Failed to parse payload JSON.", function_name);
+    }
+    v8::Local<v8::Value> materialized_argument;
+    if (typed_binding_registry != nullptr &&
+        !materialize_v8_backend_typed_object_payload(
+             v8_isolate, local_context, typed_binding_registry, argument).ToLocal(&materialized_argument)) {
+      return make_error(
+          "v8_payload_typed_object_materialization_failed",
+          "Failed to materialize a backend-private typed object payload.", function_name);
+    }
+    if (!materialized_argument.IsEmpty()) argument = materialized_argument;
+    function_called = invoke(raw_function.As<v8::Function>(), 1, &argument);
+  }
   if (!function_called) {
-    last_error = make_error("v8_exception", v8_string_to_godot(v8_isolate, try_catch.Exception()), function_name);
-    (void)drain_pending_jobs();
+    last_error = make_exception_error("v8_exception", try_catch, function_name);
+    (void)(fast_turn_safepoint ? exit_js_turn_safepoint() : drain_pending_jobs());
     return last_error.duplicate(true);
   }
-  if (!drain_pending_jobs()) {
+  if (!(fast_turn_safepoint ? exit_js_turn_safepoint() : drain_pending_jobs())) {
     return last_error.duplicate(true);
   }
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+  if (script_instance_data && call_result->IsObject()) {
+    const auto prototype = v8::Object::New(v8_isolate)->GetPrototype();
+    const auto to_json = v8::String::NewFromUtf8Literal(v8_isolate, "toJSON");
+    if (prototype->IsObject() && prototype.As<v8::Object>()->GetPrototype()->IsNull() &&
+        !prototype.As<v8::Object>()->HasOwnProperty(local_context, to_json).FromMaybe(true)) {
+#if JSBRADGE_RUNTIME_VARIANT_V8
+      if (receipt != nullptr && read_script_instance_receipt(local_context, call_result,
+              prototype.As<v8::Object>(), to_json, *receipt)) {
+#if JSBRADGE_ENABLE_TEST_PROBES
+        script_instance_data_results += 1;
+        if (receipt->status == ScriptInstanceReceipt::Status::Registered) {
+          native_registration_status_replies += 1;
+        } else {
+          native_unregistration_status_replies += 1;
+        }
+#endif
+        function_call_count += 1;
+        return {};
+      }
+#endif
+      Variant decoded;
+      size_t visited = 0;
+      if (!try_catch.HasCaught() && read_script_instance_result(v8_isolate, local_context, call_result,
+              prototype.As<v8::Object>(), to_json,
+              v8::String::NewFromUtf8Literal(v8_isolate, "value"), 0, visited, decoded)) {
+#if JSBRADGE_ENABLE_TEST_PROBES
+        script_instance_data_results += 1;
+#endif
+        function_call_count += 1;
+        Dictionary result;
+        result["ok"] = true;
+        result["value"] = decoded;
+        return result;
+      }
+    }
+    if (try_catch.HasCaught()) {
+      return make_error("v8_result_stringify_failed", "Failed to read V8 script instance result.", function_name);
+    }
+  }
+#endif
   v8::Local<v8::String> json_result;
   if (!v8::JSON::Stringify(local_context, call_result).ToLocal(&json_result)) {
     return make_error("v8_result_stringify_failed", "Failed to stringify V8 result.", function_name);
@@ -985,310 +2333,137 @@ Dictionary V8Runtime::set_global_json(const String &name, const Dictionary &valu
 #endif
 }
 
-Dictionary V8Runtime::get_last_error() const {
-  return last_error.duplicate(true);
-}
-
-void V8Runtime::register_source_map(const Dictionary &source_map) {
-  source_maps.push_back(source_map.duplicate(true));
-}
-
-void V8Runtime::clear_source_maps() {
-  source_maps.clear();
-}
-
-void V8Runtime::inject_console_capture() {
-  if (isolate == nullptr || context == nullptr) {
-    return;
-  }
-  evaluate(
-      "globalThis.__jsbradgeConsoleEntries = globalThis.__jsbradgeConsoleEntries || [];"
-      "globalThis.console = globalThis.console || {};"
-      "(function(){"
-      "  function capture(level, args) {"
-      "    const values = Array.prototype.slice.call(args).map(function(value) {"
-      "      if (typeof value === 'string') return value;"
-      "      try { return JSON.stringify(value); } catch (_) { return String(value); }"
-      "    });"
-      "    globalThis.__jsbradgeConsoleEntries.push({ level: level, message: values.join(' '), values: values, timestamp: Date.now ? Date.now() : 0 });"
-      "  }"
-      "  console.log = function(){ capture('log', arguments); };"
-      "  console.warn = function(){ capture('warn', arguments); };"
-      "  console.error = function(){ capture('error', arguments); };"
-      "})();",
-      "jsbradge-v8-console-capture.js");
-}
-
-Array V8Runtime::drain_console_entries() {
-  Array entries;
-  if (isolate == nullptr || context == nullptr) {
-    return entries;
-  }
-  Variant parsed = JSON::parse_string(evaluate(
-      "(function(){ const entries = globalThis.__jsbradgeConsoleEntries || []; globalThis.__jsbradgeConsoleEntries = []; return JSON.stringify(entries); })()",
-      "jsbradge-v8-console-drain.js"));
-  return parsed.get_type() == Variant::ARRAY ? Array(parsed) : entries;
-}
-
-Dictionary V8Runtime::enable_debug_hook() {
-#if defined(JSBRADGE_WITH_V8)
-  if (!ensure_debug_hook_session()) {
-    return make_error("v8_inspector_session_init_failed", "V8 inspector session cannot be initialized.");
-  }
-  debug_hook_enabled = true;
-  Dictionary runtime_enable;
-  runtime_enable["id"] = debug_hook_protocol_message_id++;
-  runtime_enable["method"] = "Runtime.enable";
-  dispatch_debug_protocol(runtime_enable);
-
-  Dictionary debugger_enable;
-  debugger_enable["id"] = debug_hook_protocol_message_id++;
-  debugger_enable["method"] = "Debugger.enable";
-  dispatch_debug_protocol(debugger_enable);
-  return make_debug_hook_result(true);
-#else
-  return make_error("v8_runtime_dependency_missing", "V8 SDK is not linked. Define JSBRADGE_WITH_V8 and provide V8 headers/libraries.");
-#endif
-}
-
-Dictionary V8Runtime::disable_debug_hook() {
-  Dictionary result;
-  result["ok"] = true;
-  debug_hook_enabled = false;
-  result["enabled"] = false;
-  result["eventCount"] = int64_t(debug_hook_event_count);
-  return result;
-}
-
-Array V8Runtime::drain_debug_hook_events() {
-  Array drained = debug_hook_events.duplicate(true);
-  debug_hook_events.clear();
-  return drained;
-}
-
-Dictionary V8Runtime::set_debug_hook_breakpoint(const Dictionary &breakpoint) {
-#if defined(JSBRADGE_WITH_V8)
-  Dictionary normalized = resolve_source_location_to_generated(breakpoint);
-  normalized["vmHookBreakpoint"] = true;
-  normalized["enabled"] = bool(Variant(normalized.get("enabled", true)));
-  if (!normalized.has("hitCount")) {
-    normalized["hitCount"] = int64_t(0);
-  }
-  const String key = make_debug_hook_breakpoint_key(normalized);
-  normalized["key"] = key;
-  debug_hook_breakpoints[key] = normalized;
-  Dictionary enabled = enable_debug_hook();
-  if (!bool(Variant(enabled.get("ok", false)))) {
-    return enabled;
-  }
-
-  const String source_path = String(normalized.get("generatedSourcePath", normalized.get("sourcePath", normalized.get("filename", ""))));
-  const int64_t line = int64_t(normalized.get("generatedLine", normalized.get("line", 0)));
-  const int64_t column = int64_t(normalized.get("generatedColumn", normalized.get("column", 0)));
-  Dictionary params;
-  params["url"] = source_path;
-  params["lineNumber"] = line > 0 ? line - 1 : int64_t(0);
-  params["columnNumber"] = column > 0 ? column : int64_t(0);
-  params["condition"] = "";
-  Dictionary request;
-  request["id"] = debug_hook_protocol_message_id++;
-  request["method"] = "Debugger.setBreakpointByUrl";
-  request["params"] = params;
-  dispatch_debug_protocol(request);
-
-  Dictionary result;
-  result["ok"] = true;
-  result["key"] = key;
-  result["breakpoint"] = normalized;
-  return result;
-#else
-  return make_error("v8_runtime_dependency_missing", "V8 SDK is not linked. Define JSBRADGE_WITH_V8 and provide V8 headers/libraries.");
-#endif
-}
-
-Dictionary V8Runtime::clear_debug_hook_breakpoint(const Dictionary &breakpoint) {
-  const String key = make_debug_hook_breakpoint_key(breakpoint);
-  const bool existed = debug_hook_breakpoints.has(key);
-  if (existed) {
-    debug_hook_breakpoints.erase(key);
-  }
-  last_debug_hook_pause.clear();
-  Dictionary result;
-  result["ok"] = true;
-  result["key"] = key;
-  result["existed"] = existed;
-  result["remainingBreakpointCount"] = int64_t(debug_hook_breakpoints.size());
-  result["breakpoint"] = breakpoint.duplicate(true);
-  return result;
-}
-
-void V8Runtime::clear_debug_hook_breakpoints() {
-  debug_hook_breakpoints.clear();
-  debug_hook_turn_counted_breakpoints.clear();
-  debug_hook_step_mode = false;
-  debug_hook_source_line_step_mode = false;
-  debug_hook_source_line_step_origin.clear();
-  last_debug_hook_pause.clear();
-}
-
-Dictionary V8Runtime::step_debug_hook() {
-#if defined(JSBRADGE_WITH_V8)
-  Dictionary enabled = enable_debug_hook();
-  if (!bool(Variant(enabled.get("ok", false)))) {
-    return enabled;
-  }
-  debug_hook_source_line_step_mode = false;
-  debug_hook_source_line_step_origin.clear();
-  debug_hook_step_mode = true;
-  Dictionary request;
-  request["id"] = debug_hook_protocol_message_id++;
-  request["method"] = "Debugger.stepOver";
-  dispatch_debug_protocol(request);
-  static_cast<v8_inspector::V8InspectorSession *>(inspector_session)->schedulePauseOnNextStatement(
-      InspectorStringView("jsbradge-v8-step").view(),
-      InspectorStringView("{\"reason\":\"jsbradge-v8-step\"}").view());
-
-  Dictionary result;
-  result["ok"] = true;
-  result["vmHookStep"] = true;
-  result["enabled"] = debug_hook_enabled;
-  return result;
-#else
-  return make_error("v8_runtime_dependency_missing", "V8 SDK is not linked. Define JSBRADGE_WITH_V8 and provide V8 headers/libraries.");
-#endif
-}
-
-Dictionary V8Runtime::step_debug_hook_source_line(const Dictionary &origin) {
-#if defined(JSBRADGE_WITH_V8)
-  Dictionary enabled = enable_debug_hook();
-  if (!bool(Variant(enabled.get("ok", false)))) {
-    return enabled;
-  }
-  debug_hook_step_mode = false;
-  debug_hook_source_line_step_mode = true;
-  debug_hook_source_line_step_origin = origin.duplicate(true);
-  Dictionary request;
-  request["id"] = debug_hook_protocol_message_id++;
-  request["method"] = "Debugger.stepOver";
-  dispatch_debug_protocol(request);
-  static_cast<v8_inspector::V8InspectorSession *>(inspector_session)->schedulePauseOnNextStatement(
-      InspectorStringView("jsbradge-v8-source-line-step").view(),
-      InspectorStringView("{\"reason\":\"jsbradge-v8-source-line-step\"}").view());
-
-  Dictionary result;
-  result["ok"] = true;
-  result["vmHookSourceLineStep"] = true;
-  result["enabled"] = debug_hook_enabled;
-  result["origin"] = debug_hook_source_line_step_origin.duplicate(true);
-  return result;
-#else
-  return make_error("v8_runtime_dependency_missing", "V8 SDK is not linked. Define JSBRADGE_WITH_V8 and provide V8 headers/libraries.");
-#endif
-}
-
-void V8Runtime::reset_debug_hook_turn_state() {
-  debug_hook_turn_counted_breakpoints.clear();
-}
-
-Dictionary V8Runtime::resolve_source_location_to_generated(const Dictionary &source_location) const {
-  Dictionary resolved = source_location.duplicate(true);
-  const String source_path = String(source_location.get("sourceMapIdentity", source_location.get("mappedSourcePath", source_location.get("sourcePath", ""))));
-  const int64_t source_line = int64_t(source_location.get("mappedLine", source_location.get("line", 0)));
-  const int64_t source_column = int64_t(source_location.get("mappedColumn", source_location.get("column", 0)));
-  resolved["ok"] = true;
-  resolved["sourceMapEngine"] = "v8";
-  if (source_path.is_empty() || source_line <= 0) {
-    resolved["resolved"] = false;
-    resolved["sourceMapReverseResolved"] = false;
-    return resolved;
-  }
-
-  for (int64_t map_index = 0; map_index < source_maps.size(); map_index += 1) {
-    if (Variant(source_maps[map_index]).get_type() != Variant::DICTIONARY) {
-      continue;
-    }
-    Dictionary mapping = find_generated_source_map_mapping(source_maps[map_index], source_path, source_line, source_column);
-    if (mapping.is_empty()) {
-      continue;
-    }
-    resolved["sourceMapIdentity"] = source_path;
-    resolved["mappedSourcePath"] = source_path;
-    resolved["mappedLine"] = source_line;
-    resolved["mappedColumn"] = source_column;
-    resolved["generatedSourcePath"] = String(mapping.get("generatedSourcePath", mapping.get("file", "")));
-    resolved["generatedLine"] = int64_t(mapping.get("generatedLine", source_line));
-    resolved["generatedColumn"] = int64_t(mapping.get("generatedColumn", source_column));
-    resolved["sourceMapReverseResolved"] = true;
-    resolved["resolved"] = true;
-    return resolved;
-  }
-
-  resolved["resolved"] = false;
-  resolved["sourceMapReverseResolved"] = false;
-  return resolved;
-}
-
-Dictionary V8Runtime::get_last_debug_hook_pause() const {
-  return last_debug_hook_pause.duplicate(true);
-}
-
-void V8Runtime::clear_last_debug_hook_pause() {
-  last_debug_hook_pause.clear();
-}
-
-void V8Runtime::clear_debug_hook_pause_state() {
-  debug_hook_step_mode = false;
-  debug_hook_source_line_step_mode = false;
-  debug_hook_source_line_step_origin.clear();
-  debug_hook_turn_counted_breakpoints.clear();
-  last_debug_hook_pause.clear();
-}
-
-bool V8Runtime::ensure_debug_hook_session() {
-#if defined(JSBRADGE_WITH_V8)
-  if (isolate == nullptr || context == nullptr) {
-    if (!initialize()) {
-      return false;
+Dictionary V8Runtime::set_module_sources(const String &name, const Dictionary &value) {
+#if defined(JSBRADGE_WITH_V8) && JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+  Array keys = value.keys();
+  // This internal channel is deliberately not a general Variant/JSON converter.
+  for (int64_t index = 0; index < keys.size(); ++index) {
+    const Variant source = value[keys[index]];
+    if (Variant(keys[index]).get_type() != Variant::STRING ||
+        (source.get_type() != Variant::STRING &&
+            source.get_type() != Variant::PACKED_BYTE_ARRAY)) {
+      return set_global_json(name, value);
     }
   }
-  if (inspector_session != nullptr) {
-    return true;
+  keys.sort(); // JSON::stringify sorts these String keys before literal creation.
+  const String filename = "jsbradge-v8-set-global-json.js";
+  last_error.clear();
+  if (isolate == nullptr || context == nullptr) {
+    if (!initialize()) return last_error.duplicate(true);
   }
-
   v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
   v8::Isolate::Scope isolate_scope(v8_isolate);
   v8::HandleScope handle_scope(v8_isolate);
   v8::Local<v8::Context> local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
   v8::Context::Scope context_scope(local_context);
-
-  inspector_client = new V8InspectorClientBridge(this);
-  inspector_channel = new V8InspectorChannelBridge(this);
-  inspector = v8_inspector::V8Inspector::create(
-      v8_isolate,
-      static_cast<V8InspectorClientBridge *>(inspector_client)).release();
-  if (inspector == nullptr) {
-    return false;
+  if (!drain_pending_jobs()) return last_error.duplicate(true);
+  v8::TryCatch try_catch(v8_isolate);
+  v8::ScriptOrigin origin(make_v8_string(v8_isolate, filename));
+  // Keep JS global lexical lookup and sloppy assignment; never compile source data.
+  v8::ScriptCompiler::Source control_source(
+      v8::String::NewFromUtf8Literal(v8_isolate,
+          "globalThis[name] = sources; return ({ ok: true });"), origin);
+  v8::Local<v8::String> parameters[] = {
+      v8::String::NewFromUtf8Literal(v8_isolate, "name"),
+      v8::String::NewFromUtf8Literal(v8_isolate, "sources") };
+  v8::Local<v8::Function> installer;
+  if (!v8::ScriptCompiler::CompileFunction(
+          local_context, &control_source, 2, parameters).ToLocal(&installer)) {
+    last_error = make_exception_error("v8_script_compile_failed", try_catch, filename);
+    return last_error.duplicate(true);
   }
+  v8::Local<v8::Value> installed;
+  bool installed_ok = false;
+  {
+    ScopedV8JsTurn turn_scope(typed_object_arena);
+    v8::Local<v8::Object> sources = v8::Object::New(v8_isolate);
+    bool properties_ok = true;
+    try {
+      // Conversion-local alias index, destroyed before executing any JS setter.
+      // The input dictionary owns all immutable buffers throughout this loop.
+      std::unordered_map<const uint8_t *, std::pair<int64_t, v8::Local<v8::String>>> texts;
+      for (int64_t index = 0; index < keys.size(); ++index) {
+        const String key = keys[index];
+        // A String-valued __proto__ in the previous object literal is not an own key.
+        if (key == "__proto__") continue;
+        const v8::Local<v8::String> property = make_v8_string(v8_isolate, key);
+        if (try_catch.HasCaught()) { properties_ok = false; break; }
+        const Variant source = value[keys[index]];
+        v8::Local<v8::String> text;
+        if (source.get_type() == Variant::PACKED_BYTE_ARRAY) {
+          const PackedByteArray bytes = source;
+          const int64_t length = bytes.size();
+          const uint8_t *data = bytes.ptr();
+          const auto previous = texts.find(data);
+          if (previous != texts.end() && previous->second.first == length) {
+            text = previous->second.second;
+          } else {
+            if (length > std::numeric_limits<int>::max()) {
+              v8_isolate->ThrowException(v8::Exception::RangeError(
+                  v8::String::NewFromUtf8Literal(v8_isolate,
+                      "JSB_MODULE_SOURCE_TOO_LONG: UTF-8 source exceeds the V8 input limit.")));
+              properties_ok = false;
+              break;
+            }
+            if (length == 0) {
+              text = v8::String::Empty(v8_isolate);
+            } else if (!v8::String::NewFromUtf8(v8_isolate,
+                           reinterpret_cast<const char *>(data), v8::NewStringType::kNormal,
+                           static_cast<int>(length)).ToLocal(&text)) {
+              properties_ok = false;
+              break;
+            }
+            texts.emplace(data, std::make_pair(length, text));
+          }
+        } else {
+          text = make_v8_string(v8_isolate, String(source));
+          if (try_catch.HasCaught()) { properties_ok = false; break; }
+        }
+        const v8::Maybe<bool> defined = sources->CreateDataProperty(local_context, property, text);
+        if (defined.IsNothing() || !defined.FromJust()) {
+          properties_ok = false;
+          break;
+        }
+      }
+    } catch (const std::bad_alloc &) {
+      v8_isolate->ThrowException(v8::Exception::Error(
+          v8::String::NewFromUtf8Literal(v8_isolate,
+              "JSB_MODULE_SOURCE_DATA_ALLOCATION_FAILED: source aliases were not installed.")));
+      properties_ok = false;
+    }
+    if (properties_ok) {
+      v8::Local<v8::Value> arguments[] = { make_v8_string(v8_isolate, name), sources };
+      installed_ok = installer->Call(local_context, local_context->Global(),
+          2, arguments).ToLocal(&installed);
+    }
+  }
+  if (!installed_ok) {
+    last_error = try_catch.HasCaught()
+        ? make_exception_error("v8_exception", try_catch, filename)
+        : make_error("v8_exception", String("V8 module source data property could not be created."), filename);
+    (void)drain_pending_jobs();
+    return last_error.duplicate(true);
+  }
+  if (!drain_pending_jobs()) return last_error.duplicate(true);
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  bump_descriptor_mutation_epoch();
+#endif
+  memory_sample_dirty = true;
+  evaluation_count += 1;
+  const String text = v8_string_to_godot(v8_isolate, installed);
+  if (!last_error.is_empty()) return last_error.duplicate(true);
+  Dictionary result;
+  result["ok"] = true;
+  result["value"] = text;
+  result["filename"] = filename;
+  return result;
+#else
+  return set_global_json(name, value);
+#endif
+}
 
-  InspectorStringView context_name("JsBradge V8 Runtime");
-  v8_inspector::V8ContextInfo context_info(local_context, 1, context_name.view());
-  InspectorStringView origin("jsbradge://v8");
-  context_info.origin = origin.view();
-  static_cast<v8_inspector::V8Inspector *>(inspector)->contextCreated(context_info);
-  v8_inspector::StringView state;
-#if V8_MAJOR_VERSION >= 10
-  inspector_session = static_cast<v8_inspector::V8Inspector *>(inspector)
-      ->connect(1, static_cast<V8InspectorChannelBridge *>(inspector_channel), state, v8_inspector::V8Inspector::kFullyTrusted)
-      .release();
-#else
-  inspector_session = static_cast<v8_inspector::V8Inspector *>(inspector)
-      ->connect(1, static_cast<V8InspectorChannelBridge *>(inspector_channel), state)
-      .release();
-#endif
-  return inspector_session != nullptr;
-#else
-  return false;
-#endif
+Dictionary V8Runtime::get_last_error() const {
+  return last_error.duplicate(true);
 }
 
 void V8Runtime::dispatch_debug_protocol(const Dictionary &message) {
@@ -1307,261 +2482,6 @@ void V8Runtime::dispatch_debug_protocol(const Dictionary &message) {
 #endif
 }
 
-void V8Runtime::record_debug_hook_protocol_message(const String &message, bool response) {
-  Variant parsed = JSON::parse_string(message);
-  if (parsed.get_type() != Variant::DICTIONARY) {
-    return;
-  }
-  Dictionary protocol_message = parsed;
-  const String method = String(protocol_message.get("method", ""));
-  if (method == "Debugger.scriptParsed" && Variant(protocol_message.get("params", Dictionary())).get_type() == Variant::DICTIONARY) {
-    Dictionary params = protocol_message["params"];
-    const String script_id = String(params.get("scriptId", ""));
-    const String url = String(params.get("url", ""));
-    if (!script_id.is_empty()) {
-      debug_hook_script_urls[script_id] = url;
-    }
-  }
-  if (method == "Debugger.paused") {
-    record_debug_hook_pause(protocol_message);
-  }
-
-  debug_hook_event_count += 1;
-  Dictionary event;
-  event["schemaVersion"] = "jsbradge-v8-inspector-protocol-event-v1";
-  event["engine"] = "v8";
-  event["eventIndex"] = int64_t(debug_hook_event_count);
-  event["response"] = response;
-  event["method"] = method;
-  event["protocolMessage"] = protocol_message;
-  debug_hook_events.push_back(event);
-  while (debug_hook_events.size() > 200) {
-    debug_hook_events.remove_at(0);
-  }
-}
-
-void V8Runtime::record_debug_hook_pause(const Dictionary &protocol_message) {
-  if (Variant(protocol_message.get("params", Dictionary())).get_type() != Variant::DICTIONARY) {
-    return;
-  }
-  Dictionary params = protocol_message["params"];
-  Array call_frames;
-  if (Variant(params.get("callFrames", Array())).get_type() == Variant::ARRAY) {
-    call_frames = params["callFrames"];
-  }
-
-  Dictionary pause;
-  pause["schemaVersion"] = "jsbradge-v8-inspector-debug-hook-event-v1";
-  pause["engine"] = "v8";
-  pause["reason"] = String(params.get("reason", ""));
-  pause["callFrames"] = call_frames.duplicate(true);
-  pause["scopeChainAvailable"] = !call_frames.is_empty();
-  pause["nativeLocalsAvailable"] = !call_frames.is_empty();
-  pause["nativeLocalsCompleteness"] = "inspector-scope-chain-remote-objects";
-  pause["vmHookStep"] = debug_hook_step_mode;
-  pause["vmHookSourceLineStep"] = debug_hook_source_line_step_mode;
-  pause["vmHookBreakpoint"] = false;
-
-  Array hit_breakpoints;
-  if (Variant(params.get("hitBreakpoints", Array())).get_type() == Variant::ARRAY) {
-    hit_breakpoints = params["hitBreakpoints"];
-  }
-  pause["hitBreakpoints"] = hit_breakpoints.duplicate(true);
-  if (!hit_breakpoints.is_empty()) {
-    pause["vmHookBreakpoint"] = true;
-  }
-
-  if (!call_frames.is_empty() && Variant(call_frames[0]).get_type() == Variant::DICTIONARY) {
-    Dictionary frame = call_frames[0];
-    Dictionary location;
-    if (Variant(frame.get("location", Dictionary())).get_type() == Variant::DICTIONARY) {
-      location = frame["location"];
-    }
-    const String script_id = String(location.get("scriptId", ""));
-    const String script_url = String(frame.get("url", debug_hook_script_urls.get(script_id, "")));
-    const int64_t generated_line = int64_t(location.get("lineNumber", 0)) + 1;
-    const int64_t generated_column = int64_t(location.get("columnNumber", 0));
-    Dictionary generated_location;
-    generated_location["sourcePath"] = script_url;
-    generated_location["sourceMapIdentity"] = script_url;
-    generated_location["line"] = generated_line;
-    generated_location["column"] = generated_column;
-    Dictionary mapped_location = apply_source_map(generated_location);
-    pause["filename"] = script_url;
-    pause["generatedSourcePath"] = script_url;
-    pause["generatedLine"] = generated_line;
-    pause["generatedColumn"] = generated_column;
-    pause["mappedSourcePath"] = String(mapped_location.get("sourcePath", script_url));
-    pause["mappedLine"] = int64_t(mapped_location.get("line", generated_line));
-    pause["mappedColumn"] = int64_t(mapped_location.get("column", generated_column));
-    pause["sourceMapIdentity"] = String(mapped_location.get("sourceMapIdentity", pause["mappedSourcePath"]));
-    pause["sourceMapResolved"] = bool(Variant(mapped_location.get("sourceMapResolved", false)));
-  }
-
-  if (bool(Variant(pause.get("vmHookBreakpoint", false)))) {
-    pause["code"] = "debugger_v8_inspector_breakpoint_pause";
-  } else if (debug_hook_source_line_step_mode) {
-    pause["code"] = "debugger_v8_inspector_source_line_step_pause";
-  } else if (debug_hook_step_mode) {
-    pause["code"] = "debugger_v8_inspector_step_pause";
-  } else {
-    pause["code"] = "debugger_v8_inspector_pause";
-  }
-
-  debug_hook_step_mode = false;
-  debug_hook_source_line_step_mode = false;
-  debug_hook_source_line_step_origin.clear();
-  last_debug_hook_pause = pause.duplicate(true);
-}
-
-Dictionary V8Runtime::make_debug_hook_result(bool enabled) const {
-  Dictionary result;
-  result["ok"] = true;
-  result["enabled"] = enabled;
-  result["eventCount"] = int64_t(debug_hook_event_count);
-  result["schemaVersion"] = "jsbradge-v8-inspector-debug-hook-v1";
-  return result;
-}
-
-String V8Runtime::make_debug_hook_breakpoint_key(const Dictionary &breakpoint) const {
-  const String source_path = String(breakpoint.get("generatedSourcePath", breakpoint.get("sourcePath", breakpoint.get("filename", ""))));
-  const int64_t line = int64_t(breakpoint.get("generatedLine", breakpoint.get("line", 0)));
-  const int64_t column = int64_t(breakpoint.get("generatedColumn", breakpoint.get("column", 0)));
-  return source_path + String(":") + String::num_int64(line) + String(":") + String::num_int64(column);
-}
-
-bool V8Runtime::source_path_matches(const String &event_source_path, const String &breakpoint_source_path) const {
-  if (breakpoint_source_path.is_empty()) {
-    return true;
-  }
-  if (event_source_path == breakpoint_source_path) {
-    return true;
-  }
-  return event_source_path.ends_with("/" + breakpoint_source_path) ||
-      event_source_path.ends_with("\\" + breakpoint_source_path) ||
-      breakpoint_source_path.ends_with("/" + event_source_path) ||
-      breakpoint_source_path.ends_with("\\" + event_source_path);
-}
-
-bool V8Runtime::is_debug_hook_internal_source(const String &source_path) const {
-  if (source_path.is_empty()) {
-    return false;
-  }
-  const String file_name = source_path.get_file();
-  return file_name.begins_with("jsbradge-v8-");
-}
-
-Dictionary V8Runtime::apply_source_map(const Dictionary &generated_location) const {
-  Dictionary location = generated_location.duplicate(true);
-  const String generated_source_path = String(location.get("sourcePath", ""));
-  const int64_t generated_line = int64_t(location.get("line", 0));
-  const int64_t generated_column = int64_t(location.get("column", 0));
-  if (generated_source_path.is_empty() || generated_line <= 0 || is_debug_hook_internal_source(generated_source_path)) {
-    location["sourceMapResolved"] = false;
-    return location;
-  }
-
-  for (int64_t map_index = 0; map_index < source_maps.size(); map_index += 1) {
-    if (Variant(source_maps[map_index]).get_type() != Variant::DICTIONARY) {
-      continue;
-    }
-    Dictionary source_map = source_maps[map_index];
-    const String generated_file = String(source_map.get("file", ""));
-    if (!generated_file.is_empty() && generated_source_path != generated_file &&
-        !generated_source_path.ends_with("/" + generated_file) &&
-        !generated_source_path.ends_with("\\" + generated_file)) {
-      continue;
-    }
-    Dictionary mapping = find_explicit_source_map_mapping(source_map, generated_line, generated_column);
-    if (!mapping.is_empty()) {
-      const String original_source = String(mapping.get("source", ""));
-      location["generatedSourcePath"] = generated_source_path;
-      location["generatedLine"] = generated_line;
-      location["generatedColumn"] = generated_column;
-      location["sourcePath"] = original_source;
-      location["sourceMapIdentity"] = String(mapping.get("sourceMapIdentity", original_source));
-      location["line"] = int64_t(mapping.get("sourceLine", generated_line));
-      location["column"] = int64_t(mapping.get("sourceColumn", generated_column));
-      location["sourceMapResolved"] = true;
-      return location;
-    }
-  }
-
-  location["sourceMapResolved"] = false;
-  return location;
-}
-
-Dictionary V8Runtime::find_explicit_source_map_mapping(
-    const Dictionary &source_map,
-    int64_t generated_line,
-    int64_t generated_column) const {
-  Dictionary best_mapping;
-  int64_t best_column = -1;
-  if (!source_map.has("x_jsbradgeLineMappings") ||
-      Variant(source_map["x_jsbradgeLineMappings"]).get_type() != Variant::ARRAY) {
-    return best_mapping;
-  }
-  Array mappings = source_map["x_jsbradgeLineMappings"];
-  for (int64_t mapping_index = 0; mapping_index < mappings.size(); mapping_index += 1) {
-    if (Variant(mappings[mapping_index]).get_type() != Variant::DICTIONARY) {
-      continue;
-    }
-    Dictionary mapping = mappings[mapping_index];
-    const int64_t mapping_line = int64_t(mapping.get("generatedLine", 0));
-    const int64_t mapping_column = int64_t(mapping.get("generatedColumn", 0));
-    const String original_source = String(mapping.get("source", ""));
-    if (mapping_line != generated_line ||
-        mapping_column > generated_column ||
-        mapping_column < best_column ||
-        original_source.is_empty()) {
-      continue;
-    }
-    best_column = mapping_column;
-    best_mapping = mapping;
-  }
-  return best_mapping;
-}
-
-Dictionary V8Runtime::find_generated_source_map_mapping(
-    const Dictionary &source_map,
-    const String &source_path,
-    int64_t source_line,
-    int64_t source_column) const {
-  Dictionary best_mapping;
-  int64_t best_source_column = -1;
-  if (!source_map.has("x_jsbradgeLineMappings") ||
-      Variant(source_map["x_jsbradgeLineMappings"]).get_type() != Variant::ARRAY) {
-    return best_mapping;
-  }
-  Array mappings = source_map["x_jsbradgeLineMappings"];
-  for (int64_t mapping_index = 0; mapping_index < mappings.size(); mapping_index += 1) {
-    if (Variant(mappings[mapping_index]).get_type() != Variant::DICTIONARY) {
-      continue;
-    }
-    Dictionary mapping = mappings[mapping_index];
-    const String mapping_source = String(mapping.get("source", ""));
-    const int64_t mapping_source_line = int64_t(mapping.get("sourceLine", 0));
-    const int64_t mapping_source_column = int64_t(mapping.get("sourceColumn", 0));
-    if (!source_path_matches(mapping_source, source_path) ||
-        mapping_source_line != source_line ||
-        (source_column > 0 && mapping_source_column > source_column) ||
-        mapping_source_column < best_source_column) {
-      continue;
-    }
-    Dictionary generated;
-    generated["file"] = String(source_map.get("file", ""));
-    generated["generatedSourcePath"] = String(source_map.get("file", ""));
-    generated["generatedLine"] = int64_t(mapping.get("generatedLine", 0));
-    generated["generatedColumn"] = int64_t(mapping.get("generatedColumn", 0));
-    generated["source"] = mapping_source;
-    generated["sourceLine"] = mapping_source_line;
-    generated["sourceColumn"] = mapping_source_column;
-    best_source_column = mapping_source_column;
-    best_mapping = generated;
-  }
-  return best_mapping;
-}
-
 void V8Runtime::run_gc() {
 #if defined(JSBRADGE_WITH_V8)
   if (isolate == nullptr) return;
@@ -1569,6 +2489,22 @@ void V8Runtime::run_gc() {
   v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
   v8::Isolate::Scope isolate_scope(v8_isolate);
   v8::HandleScope handle_scope(v8_isolate);
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  if (registered_lifecycle_dispatch != nullptr) {
+    auto *dispatch = static_cast<RegisteredLifecycleDispatch *>(registered_lifecycle_dispatch);
+    if (context != nullptr &&
+        (typed_object_arena == nullptr || typed_object_arena->is_owner_thread())) {
+      const auto local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
+      v8::Context::Scope context_scope(local_context);
+      flush_pending_hookless_state_in_scope(
+          v8_isolate,
+          local_context,
+          dispatch,
+          static_cast<V8ContextGuardState *>(context_guard_state),
+          true);
+    }
+  }
+#endif
 #endif
   if (typed_binding_registry != nullptr) {
     drain_v8_function_callable_cleanup(typed_binding_registry);
@@ -1584,6 +2520,7 @@ void V8Runtime::run_gc() {
 #if defined(JSBRADGE_WITH_V8)
   if (typed_object_arena != nullptr) typed_object_arena->drain_gc_queue_at_safepoint();
 #endif
+  memory_sample_dirty = true;
 }
 
 Dictionary V8Runtime::evaluate_checked(
@@ -1620,11 +2557,39 @@ Dictionary V8Runtime::get_runtime_stats() const {
 #endif
   stats["evaluationCount"] = int64_t(evaluation_count);
   stats["functionCallCount"] = int64_t(function_call_count);
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_ENABLE_TEST_PROBES
+  stats["scriptInstanceDataInputs"] = int64_t(script_instance_data_inputs);
+  stats["scriptInstanceDataResults"] = int64_t(script_instance_data_results);
+  stats["nativeRegistrationStatusReplies"] = int64_t(native_registration_status_replies);
+  stats["nativeUnregistrationStatusReplies"] = int64_t(native_unregistration_status_replies);
+  stats["scriptInstanceDebugStateInstalls"] = int64_t(script_instance_debug_state_installs);
+  stats["scriptInstanceDebugSetterCompiles"] = int64_t(script_instance_debug_setter_compiles);
+  stats["registeredLifecycleCalls"] = int64_t(registered_lifecycle_calls);
+  stats["registeredLifecycleDeclines"] = int64_t(registered_lifecycle_declines);
+  stats["consoleDrainCompiles"] = int64_t(console_drain_compiles);
+  stats["consoleDrainCacheHits"] = int64_t(console_drain_cache_hits);
+  stats["consoleDrainEmptyReplies"] = int64_t(console_drain_empty_replies);
+  stats["consoleDrainTimeNs"] = int64_t(console_drain_time_ns);
+#endif
 #if JSBRADGE_ENABLE_TEST_PROBES
+  Dictionary dispose_diagnostics;
+  dispose_diagnostics["lastFailureStage"] = last_dispose_failure_stage;
+  dispose_diagnostics["typedBindingsCallCount"] = int64_t(dispose_typed_bindings_call_count);
+  dispose_diagnostics["disposeCallCount"] = int64_t(dispose_call_count);
+  stats["disposeDiagnostics"] = dispose_diagnostics;
   stats["v8GcProbe"] = v8_gc_probe_snapshot(
       static_cast<const V8GcProbeState *>(gc_probe_state));
 #endif
 #if defined(JSBRADGE_WITH_V8)
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  if (typed_object_arena != nullptr && isolate != nullptr &&
+      typed_object_arena->is_owner_thread() && !is_in_use()) {
+    auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
+    v8::Isolate::Scope isolate_scope(v8_isolate);
+    v8::HandleScope handle_scope(v8_isolate);
+    (void)typed_object_arena->drain_gc_queue_at_safepoint_fast();
+  }
+#endif
   stats["typedObjectArena"] = typed_object_arena == nullptr
       ? last_typed_object_arena_teardown.duplicate(true)
       : typed_object_arena->snapshot();
@@ -1644,6 +2609,12 @@ Dictionary V8Runtime::get_runtime_stats() const {
   debug_hook["sourceLineStepMode"] = debug_hook_source_line_step_mode;
   debug_hook["sourceLineStepOrigin"] = debug_hook_source_line_step_origin.duplicate(true);
   debug_hook["lastPause"] = last_debug_hook_pause.duplicate(true);
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+  if (debug_hook_enabled) {
+    // 负载外经既有health快照取回；不扩容、不消费或另建通知队列。
+    debug_hook["protocolEvents"] = debug_hook_events.duplicate(true);
+  }
+#endif
   Dictionary local_variables;
   local_variables["nativeLocalsAvailable"] = true;
   local_variables["nativeLocalsCompleteness"] = "inspector-scope-chain-remote-objects";
@@ -1653,39 +2624,71 @@ Dictionary V8Runtime::get_runtime_stats() const {
   return stats;
 }
 
-Dictionary V8Runtime::get_memory_usage() const {
-  Dictionary memory;
-  memory["engine"] = "v8";
-  memory["available"] = isolate != nullptr;
+V8Runtime::MemorySample V8Runtime::sample_memory() const {
+  if (isolate == nullptr) {
+    cached_memory_sample = MemorySample{};
+    memory_sample_dirty = true;
+    return cached_memory_sample;
+  }
 #if defined(JSBRADGE_WITH_V8)
-  if (isolate != nullptr) {
+  if (memory_sample_dirty || !cached_memory_sample.available) {
+    MemorySample sample;
+    sample.available = true;
     v8::HeapStatistics statistics;
     static_cast<v8::Isolate *>(isolate)->GetHeapStatistics(&statistics);
-    const int64_t total_heap_size = int64_t(statistics.total_heap_size());
-    const int64_t total_physical_size = int64_t(statistics.total_physical_size());
-    const int64_t used_heap_size = int64_t(statistics.used_heap_size());
-    const int64_t malloced_memory = int64_t(statistics.malloced_memory());
-    const int64_t external_memory = int64_t(statistics.external_memory());
+    sample.total_heap_size = int64_t(statistics.total_heap_size());
+    sample.total_heap_size_executable = int64_t(statistics.total_heap_size_executable());
+    sample.total_physical_size = int64_t(statistics.total_physical_size());
+    sample.total_available_size = int64_t(statistics.total_available_size());
+    sample.used_heap_size = int64_t(statistics.used_heap_size());
+    sample.heap_size_limit = int64_t(statistics.heap_size_limit());
+    sample.malloced_memory = int64_t(statistics.malloced_memory());
+    sample.external_memory = int64_t(statistics.external_memory());
+    cached_memory_sample = sample;
+    memory_sample_dirty = false;
+    if (++cached_memory_sample_seq == 0) {
+      cached_memory_sample_seq = 1;
+    }
+  }
+  return cached_memory_sample;
+#else
+  MemorySample sample;
+  sample.available = true;
+  return sample;
+#endif
+}
+
+Dictionary V8Runtime::MemorySample::to_dictionary() const {
+  Dictionary memory;
+  memory["engine"] = "v8";
+  memory["available"] = available;
+  if (available) {
     memory["memorySchemaVersion"] = "jsbradge-runtime-memory-v1";
     memory["memoryUsedSize"] = used_heap_size;
     memory["mallocSize"] = total_physical_size + malloced_memory + external_memory;
     memory["memoryUsedMetric"] = "v8.used_heap_size";
     memory["mallocMetric"] = "v8.total_physical_size+malloced_memory+external_memory";
     memory["totalHeapSize"] = total_heap_size;
-    memory["totalHeapSizeExecutable"] = int64_t(statistics.total_heap_size_executable());
+    memory["totalHeapSizeExecutable"] = total_heap_size_executable;
     memory["totalPhysicalSize"] = total_physical_size;
-    memory["totalAvailableSize"] = int64_t(statistics.total_available_size());
+    memory["totalAvailableSize"] = total_available_size;
     memory["usedHeapSize"] = used_heap_size;
-    memory["heapSizeLimit"] = int64_t(statistics.heap_size_limit());
+    memory["heapSizeLimit"] = heap_size_limit;
     memory["mallocedMemory"] = malloced_memory;
     memory["externalMemory"] = external_memory;
   }
-#endif
   return memory;
 }
 
-bool V8Runtime::drain_pending_jobs() {
+Dictionary V8Runtime::get_memory_usage() const {
+  memory_sample_dirty = true;
+  return sample_memory().to_dictionary();
+}
+
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+bool V8Runtime::enter_fast_turn_safepoint() {
   if (typed_binding_registry != nullptr &&
+      has_pending_v8_function_callable_cleanup() &&
       !drain_v8_function_callable_cleanup(typed_binding_registry)) {
     last_error = make_error(
         "v8_function_callable_safepoint_failed",
@@ -1694,39 +2697,47 @@ bool V8Runtime::drain_pending_jobs() {
   }
 #if defined(JSBRADGE_WITH_V8)
   if (typed_object_arena != nullptr &&
-      !typed_object_arena->refresh_js_owned_node_states_at_safepoint()) {
+      !typed_object_arena->refresh_js_owned_node_states_at_safepoint_fast()) {
     last_error = make_error(
         "v8_typed_node_state_safepoint_failed",
         "V8 JS-owned Node states must converge before entering JavaScript.");
     return false;
   }
   if (typed_object_arena != nullptr &&
-      !typed_object_arena->drain_gc_queue_at_safepoint()) {
+      !typed_object_arena->drain_gc_queue_at_safepoint_deferred_native_destroy()) {
     last_error = make_error(
         "v8_typed_object_safepoint_failed",
         "V8 typed object safepoints must run on the Godot main owner thread.");
     return false;
   }
 #endif
-  if (typed_binding_registry != nullptr) {
-    typed_binding_registry->native_variant_safepoint();
-  }
+  return true;
+}
+
+bool V8Runtime::exit_fast_turn_safepoint(bool checkpoint_already_ran) {
 #if defined(JSBRADGE_WITH_V8)
-  if (isolate != nullptr) {
+  if (!checkpoint_already_ran && isolate != nullptr) {
     static_cast<v8::Isolate *>(isolate)->PerformMicrotaskCheckpoint();
   }
   if (typed_object_arena != nullptr &&
-      !typed_object_arena->drain_gc_queue_at_safepoint()) {
+      !typed_object_arena->drain_gc_queue_at_safepoint_deferred_native_destroy()) {
     last_error = make_error(
         "v8_typed_object_safepoint_failed",
         "V8 typed object safepoints must run on the Godot main owner thread.");
     return false;
   }
+#else
+  (void)checkpoint_already_ran;
 #endif
-  if (typed_binding_registry != nullptr) {
+  if (typed_binding_registry != nullptr
+#if defined(JSBRADGE_WITH_V8)
+      && has_allocated_v8_native_variant_wrappers(native_variant_wrapper_state)
+#endif
+      ) {
     typed_binding_registry->native_variant_safepoint();
   }
   if (typed_binding_registry != nullptr &&
+      has_pending_v8_function_callable_cleanup() &&
       !drain_v8_function_callable_cleanup(typed_binding_registry)) {
     last_error = make_error(
         "v8_function_callable_safepoint_failed",
@@ -1734,6 +2745,87 @@ bool V8Runtime::drain_pending_jobs() {
     return false;
   }
   return true;
+}
+#endif
+
+bool V8Runtime::enter_js_turn_safepoint() {
+  if (typed_binding_registry != nullptr &&
+      has_pending_v8_function_callable_cleanup() &&
+      !drain_v8_function_callable_cleanup(typed_binding_registry)) {
+    last_error = make_error(
+        "v8_function_callable_safepoint_failed",
+        "V8 function callable cleanup must run on the runtime owner thread.");
+    return false;
+  }
+#if defined(JSBRADGE_WITH_V8)
+  if (typed_object_arena != nullptr &&
+      !typed_object_arena->refresh_js_owned_node_states_at_safepoint_fast()) {
+    last_error = make_error(
+        "v8_typed_node_state_safepoint_failed",
+        "V8 JS-owned Node states must converge before entering JavaScript.");
+    return false;
+  }
+  if (typed_object_arena != nullptr &&
+      !typed_object_arena->drain_gc_queue_at_safepoint_fast()) {
+    last_error = make_error(
+        "v8_typed_object_safepoint_failed",
+        "V8 typed object safepoints must run on the Godot main owner thread.");
+    return false;
+  }
+#endif
+  if (typed_binding_registry != nullptr) {
+    typed_binding_registry->native_variant_safepoint();
+  }
+  return true;
+}
+
+bool V8Runtime::exit_js_turn_safepoint(bool checkpoint_already_ran) {
+#if defined(JSBRADGE_WITH_V8)
+  if (!checkpoint_already_ran && isolate != nullptr) {
+    static_cast<v8::Isolate *>(isolate)->PerformMicrotaskCheckpoint();
+  }
+  if (typed_object_arena != nullptr &&
+      !typed_object_arena->drain_gc_queue_at_safepoint_fast()) {
+    last_error = make_error(
+        "v8_typed_object_safepoint_failed",
+        "V8 typed object safepoints must run on the Godot main owner thread.");
+    return false;
+  }
+#else
+  (void)checkpoint_already_ran;
+#endif
+  if (typed_binding_registry != nullptr) {
+    typed_binding_registry->native_variant_safepoint();
+  }
+  if (typed_binding_registry != nullptr &&
+      has_pending_v8_function_callable_cleanup() &&
+      !drain_v8_function_callable_cleanup(typed_binding_registry)) {
+    last_error = make_error(
+        "v8_function_callable_safepoint_failed",
+        "V8 function callable cleanup must run on the runtime owner thread.");
+    return false;
+  }
+  return true;
+}
+
+bool V8Runtime::drain_pending_jobs() {
+  if (!enter_js_turn_safepoint()) {
+    return false;
+  }
+#if defined(JSBRADGE_WITH_V8) && JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  if (isolate != nullptr && context != nullptr) {
+    auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
+    if (v8_isolate->InContext()) {
+      flush_pending_hookless_state_in_scope(
+          v8_isolate,
+          v8_isolate->GetCurrentContext(),
+          static_cast<RegisteredLifecycleDispatch *>(registered_lifecycle_dispatch),
+          static_cast<V8ContextGuardState *>(context_guard_state),
+          true);
+    }
+  }
+#endif
+  return exit_js_turn_safepoint();
 }
 
 bool V8Runtime::is_in_use() const {
@@ -1747,18 +2839,33 @@ bool V8Runtime::is_in_use() const {
 
 void V8Runtime::dispose() {
   if (is_in_use()) {
+#if JSBRADGE_ENABLE_TEST_PROBES
+    last_dispose_failure_stage = "dispose.in-use";
+#endif
     last_error = make_error("runtime_session_busy", "Cannot dispose an entered V8 isolate.");
     return;
   }
+#if JSBRADGE_ENABLE_TEST_PROBES
+  dispose_call_count += 1;
+  last_dispose_failure_stage = "dispose.begin";
+#endif
 #if defined(JSBRADGE_WITH_V8)
   V8TypedObjectArena *arena_after_isolate_dispose = typed_object_arena;
 #if JSBRADGE_ENABLE_TEST_PROBES
   bool isolate_dispose_completed = false;
 #endif
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  if (registered_lifecycle_dispatch != nullptr) {
+    static_cast<RegisteredLifecycleDispatch *>(registered_lifecycle_dispatch)->clear_engine_refs();
+  }
+#endif
   if (typed_object_arena != nullptr || typed_binding_registry != nullptr) {
     if (!dispose_v8_typed_godot_bindings(
             typed_binding_registry,
             typed_object_arena)) {
+#if JSBRADGE_ENABLE_TEST_PROBES
+      last_dispose_failure_stage = "dispose.typed-bindings-helper";
+#endif
       last_error = make_error(
           "v8_typed_object_arena_teardown_failed",
           "V8 native signals, function callables, and typed object arena must tear down in order on the Godot main owner thread.");
@@ -1768,6 +2875,9 @@ void V8Runtime::dispose() {
   if (typed_object_arena != nullptr) {
     last_typed_object_arena_teardown = typed_object_arena->snapshot();
     if (!typed_object_arena->detach_for_isolate_dispose()) {
+#if JSBRADGE_ENABLE_TEST_PROBES
+      last_dispose_failure_stage = "dispose.arena-detach";
+#endif
       last_error = make_error(
           "v8_typed_object_arena_detach_failed",
           "V8 typed object arena detach must complete before isolate disposal.");
@@ -1812,11 +2922,43 @@ void V8Runtime::dispose() {
     dispose_v8_native_variant_wrapper_state(native_variant_wrapper_state);
     native_variant_wrapper_state = nullptr;
   }
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
+  delete static_cast<v8::Global<v8::Function> *>(script_instance_debug_setter);
+  script_instance_debug_setter = nullptr;
+  delete static_cast<v8::Global<v8::Script> *>(console_drain_script);
+  console_drain_script = nullptr;
+#if JSBRADGE_RUNTIME_VARIANT_V8
+  session_timers_pending = false;
+  next_session_timer_due_ms = 0;
+  safe_not_due_until_tsc = 0;
+  singleton_frame_in_use = false;
+  if (context_guard_state != nullptr) {
+    delete static_cast<V8ContextGuardState *>(context_guard_state);
+    context_guard_state = nullptr;
+  }
+  delete static_cast<JsBradgeTypedCallFrame *>(reusable_singleton_frame);
+  reusable_singleton_frame = nullptr;
+  delete static_cast<v8::Global<v8::Symbol> *>(fast_singleton_decline_symbol);
+  fast_singleton_decline_symbol = nullptr;
+  delete static_cast<v8::Global<v8::Function> *>(native_destroy_adapter);
+  native_destroy_adapter = nullptr;
+  delete static_cast<RegisteredLifecycleDispatch *>(registered_lifecycle_dispatch);
+  registered_lifecycle_dispatch = nullptr;
+#endif
+#endif
   if (context != nullptr && isolate != nullptr) {
     delete static_cast<v8::Global<v8::Context> *>(context);
   }
   if (isolate != nullptr) {
     v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
+    if (memory_gc_epilogue_installed) {
+      v8_isolate->RemoveGCEpilogueCallback(
+          v8_memory_cache_gc_epilogue,
+          &memory_sample_dirty);
+      memory_gc_epilogue_installed = false;
+    }
+    cached_memory_sample = MemorySample{};
+    memory_sample_dirty = true;
 #if JSBRADGE_ENABLE_TEST_PROBES
     if (gc_probe_state != nullptr) {
       v8_isolate->RemoveGCPrologueCallback(
@@ -1845,6 +2987,9 @@ void V8Runtime::dispose() {
         isolate_dispose_completed;
 #endif
     if (!destroy_v8_typed_object_arena(arena_after_isolate_dispose)) {
+#if JSBRADGE_ENABLE_TEST_PROBES
+      last_dispose_failure_stage = "dispose.arena-destroy";
+#endif
       last_error = make_error(
           "v8_typed_object_arena_destroy_failed",
           "Detached V8 typed object arena destruction failed after isolate disposal.");
@@ -1900,6 +3045,9 @@ void V8Runtime::dispose() {
   debug_hook_source_line_step_origin.clear();
   debug_hook_turn_counted_breakpoints.clear();
   last_debug_hook_pause.clear();
+#if JSBRADGE_ENABLE_TEST_PROBES
+  last_dispose_failure_stage = "dispose.success";
+#endif
 }
 
 Dictionary V8Runtime::make_error(const String &code, const String &message, const String &filename) const {
@@ -1911,6 +3059,64 @@ Dictionary V8Runtime::make_error(const String &code, const String &message, cons
   error["engine"] = "v8";
   return error;
 }
+
+#if defined(JSBRADGE_WITH_V8)
+Dictionary V8Runtime::make_exception_error(
+    const String &code, const v8::TryCatch &caught, const String &filename) const {
+  auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
+  const v8::Local<v8::Value> exception = caught.Exception();
+  Dictionary error = make_error(code, v8_string_to_godot(v8_isolate, exception), filename);
+  if (exception.IsEmpty()) return error;
+
+  // 只在既有失败分支、原HandleScope／Context Scope仍有效时读取保存的栈。
+  // GetStackTrace不访问error.stack或Error.prepareStackTrace，不执行用户JS。
+  Array frames;
+  String stack = String(error.get("message", ""));
+  const v8::Local<v8::StackTrace> trace = v8::Exception::GetStackTrace(exception);
+  const int count = trace.IsEmpty() ? 0 : std::min(trace->GetFrameCount(), 16);
+  for (int index = 0; index < count; index += 1) {
+    const v8::Local<v8::StackFrame> frame = trace->GetFrame(v8_isolate, index);
+    Dictionary location;
+    location["sourcePath"] = v8_string_to_godot(v8_isolate, frame->GetScriptNameOrSourceURL());
+    location["line"] = int64_t(frame->GetLineNumber());
+    location["column"] = int64_t(frame->GetColumn());
+    location["functionName"] = v8_string_to_godot(v8_isolate, frame->GetFunctionName());
+    location["function"] = location["functionName"];
+    frames.push_back(apply_source_map(location));
+    stack += String("\n    at ") + String(location["functionName"]) + String(" (") +
+        String(location["sourcePath"]) + String(":") + String::num_int64(int64_t(location["line"])) +
+        String(":") + String::num_int64(int64_t(location["column"])) + String(")");
+  }
+  // SyntaxError等无保存栈时，仅保留Message给出的真实生成位置。
+  if (frames.is_empty()) {
+    const v8::Local<v8::Message> message = caught.Message();
+    if (!message.IsEmpty()) {
+      const v8::Local<v8::Context> local_context = v8_isolate->GetCurrentContext();
+      const int line = message->GetLineNumber(local_context).FromMaybe(0);
+      const v8::Local<v8::Value> resource = message->GetScriptResourceName();
+      const String source = resource.IsEmpty() || resource->IsNullOrUndefined()
+          ? String() : v8_string_to_godot(v8_isolate, resource);
+      if (line > 0 && !source.is_empty()) {
+        Dictionary location;
+        location["sourcePath"] = source;
+        location["line"] = int64_t(line);
+        location["column"] = int64_t(message->GetStartColumn(local_context).FromMaybe(-1) + 1);
+        location["locationOnly"] = true;
+        frames.push_back(apply_source_map(location));
+      }
+    }
+  }
+  error["stack"] = stack;
+  error["stackFrames"] = frames;
+  if (!frames.is_empty()) {
+    const Dictionary first = frames[0];
+    for (const char *key : {"sourcePath", "sourceMapIdentity", "line", "column"}) {
+      if (first.has(key)) error[key] = first[key];
+    }
+  }
+  return error;
+}
+#endif
 
 String V8Runtime::dictionary_to_json(const Dictionary &value) const {
   return JSON::stringify(value);
