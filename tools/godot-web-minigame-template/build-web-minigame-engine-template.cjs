@@ -8,6 +8,7 @@ const os = require("node:os");
 const path = require("node:path");
 const zlib = require("node:zlib");
 const { generateWebCompactBindingsData } = require("../native-runtime-build-toolchain/generate-web-compact-bindings.cjs");
+const { trimConfigToSconsFlags } = require("../jsbradge-trim/trim-config-and-scanner.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const godotSrcDir = path.join(root, ".tools", "godot-4.6.2-src");
@@ -587,6 +588,11 @@ function main() {
   const lto = resolveLtoMode(argv, mode);
   const wasmOpt = resolveWasmOptMode(argv, mode);
   const repackOnly = argv.includes("--repack-only");
+  const trimConfigFlag = argv.find((a) => a.startsWith("--trim-config="));
+  const trimConfigPath = trimConfigFlag ? path.resolve(trimConfigFlag.slice("--trim-config=".length)) : "";
+  const customTrimFlags = trimConfigPath
+    ? trimConfigToSconsFlags(JSON.parse(fs.readFileSync(trimConfigPath, "utf8")))
+    : [];
   if (repackOnly && mode !== "static") {
     throw new Error("--repack-only 仅支持 --mode=static。");
   }
@@ -681,7 +687,7 @@ function main() {
 
     const baseSconsFlags = mode === "static" ? WEB_MINIGAME_STATIC_SCONS_FLAGS : WEB_MINIGAME_SCONS_FLAGS;
     const profileFlags = mode === "static" ? WEB_MINIGAME_PROFILE_FLAGS[profile] : [];
-    const sconsFlags = mergeSconsFlags(baseSconsFlags, profileFlags, [`lto=${lto}`]);
+    const sconsFlags = mergeSconsFlags(baseSconsFlags, profileFlags, customTrimFlags, [`lto=${lto}`]);
     const sconsArgs = ["-m", "SCons", "-C", godotSrcDir, `-j${jobs}`, ...sconsFlags];
     runCommandOrThrow(
       python,

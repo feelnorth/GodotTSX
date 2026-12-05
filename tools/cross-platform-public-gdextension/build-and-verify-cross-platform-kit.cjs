@@ -530,8 +530,9 @@ function build(project, rawArgs = []) {
   const scripts = [];
   for (const file of roots) {
     const text = fs.readFileSync(file, "utf8");
-    const match = text.match(/@jsbradge class ([A-Za-z_$][\\w$]*)/);
-    if (match) scripts.push({ className: match[1], source: "res://" + slash(path.relative(project, file)) });
+    const m = text.match(/@gdclass\\s*\\(\\s*\\{[^}]*\\bname\\s*:\\s*["']([A-Za-z_$][\\w$]*)["']/);
+    const cls = m?.[1] || text.match(/export\\s+(?:default\\s+)?class\\s+([A-Za-z_$][\\w$]*)/)?.[1];
+    if (cls) scripts.push({ className: cls, source: "res://" + slash(path.relative(project, file)) });
   }
   writeJson(path.join(stage, "jsbradge.bundle.json"), {
     name: path.basename(project),
@@ -1184,19 +1185,14 @@ function buildStarterFiles(releaseShortSha, iconSvgText) {
       "",
     ].join("\n"),
     "src/Player.ts": [
-      "// @jsbradge class Player",
-      "// @jsbradge manifest res://bundle/jsbradge.bundle.json",
-      "// @jsbradge runtime ../JsBradgeRuntime",
-      "// @jsbradge lifecycle start,update,dispose",
-      "// @jsbradge owner typescript",
-      "",
-      'import { Label, Node3D, Vector2 } from "jsbradge/godot";',
+      'import { Label, Node3D, Vector2, gdclass } from "jsbradge/godot";',
       "",
       "interface Context {",
       "  object: Node3D;",
       "  delta?: number;",
       "}",
       "",
+      '@gdclass({ name: "Player", base: "Node3D", runtime: "../JsBradgeRuntime" })',
       "export class Player {",
       "  private elapsed = 0;",
       `  private readonly message = "Hello TypeScript ${releaseShortSha}";`,

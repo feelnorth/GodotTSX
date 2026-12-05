@@ -122,8 +122,8 @@ function writeFixture() {
   fs.writeFileSync(
     path.join(project, "scripts", "game", "Controller.ts"),
     [
-      "// @jsbradge class FixtureController",
-      "// @jsbradge manifest res://native-js/project-runtime/jsbradge.bundle.json",
+      'import { gdclass } from "jsbradge/godot";',
+      '@gdclass({ name: "FixtureController", manifest: "res://native-js/project-runtime/jsbradge.bundle.json" })',
       "export class FixtureController {}",
       "",
     ].join("\n"),

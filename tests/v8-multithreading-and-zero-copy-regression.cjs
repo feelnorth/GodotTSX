@@ -1,0 +1,485 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const childProcess = require("node:child_process");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const {
+  resolveGodotEditorExecutable,
+  resolveWindowsReleaseTemplateExe,
+} = require("../tools/jsbradge-bundle-crypto/jsbradge-bundle-crypto.cjs");
+const {
+  runBundleOnce,
+  runExportWindows,
+  syncBinariesAndEditor,
+} = require("../tools/jsbradge-cli/jsbradge-cli.cjs");
+
+function createMultithreadFixtureProject(projDir, profile) {
+  fs.mkdirSync(path.join(projDir, "scenes"), { recursive: true });
+  fs.mkdirSync(path.join(projDir, "scripts/workers"), { recursive: true });
+  fs.mkdirSync(path.join(projDir, "scripts/compute"), { recursive: true });
+  fs.mkdirSync(path.join(projDir, ".godot"), { recursive: true });
+
+  const gdextSrc = path.join(root, "godot-js-bridge-demo/addons/jsbradge_runtime/jsbradge_runtime.gdextension");
+  const gdextDst = path.join(projDir, "addons/jsbradge_runtime/jsbradge_runtime.gdextension");
+  fs.mkdirSync(path.dirname(gdextDst), { recursive: true });
+  fs.copyFileSync(gdextSrc, gdextDst);
+
+  fs.writeFileSync(
+    path.join(projDir, "addons/jsbradge_runtime/native-runtime-selection.json"),
+    JSON.stringify({ engine: "v8", typedHostMode: "public-gdextension", bindingProfile: profile }, null, 2) + "\n",
+    "utf8",
+  );
+  fs.writeFileSync(
+    path.join(projDir, ".godot/extension_list.cfg"),
+    "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n",
+    "utf8",
+  );
+
+  fs.writeFileSync(
+    path.join(projDir, "project.godot"),
+    [
+      "; Engine configuration file.",
+      "config_version=5",
+      "",
+      "[application]",
+      'config/name="JsBradgeMultithreadSuite"',
+      'run/main_scene="res://scenes/main.tscn"',
+      'config/features=PackedStringArray("4.6")',
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+
+  fs.writeFileSync(
+    path.join(projDir, "tsconfig.json"),
+    JSON.stringify(
+      {
+        compilerOptions: {
+          target: "ES2022",
+          module: "CommonJS",
+          moduleResolution: "Node",
+          strict: true,
+          experimentalDecorators: true,
+          useDefineForClassFields: false,
+          skipLibCheck: true,
+          baseUrl: ".",
+          paths: {
+            jsbradge: ["./libs/jsbradge/index.d.ts"],
+            "jsbradge/godot": ["./libs/jsbradge/index.d.ts"],
+          },
+        },
+        include: ["scripts/**/*.ts", "libs/jsbradge/types/**/*.d.ts"],
+      },
+      null,
+      2,
+    ),
+    "utf8",
+  );
+
+  // Tier 1: 100% ordinary TypeScript worker module (classes, Map, JSON.parse, TextEncoder/TextDecoder, defineWorkerTask)
+  fs.writeFileSync(
+    path.join(projDir, "scripts/workers/patch_worker.ts"),
+    [
+      'import { currentOsThreadId, defineWorkerTask, isWorkerThread } from "jsbradge/godot";',
+      "",
+      "class PatchHeaderDecoder {",
+      "  private readonly table = new Map<string, number>();",
+      "  constructor(metaJson: string) {",
+      "    const parsed = JSON.parse(metaJson) as Record<string, number>;",
+      "    for (const [k, v] of Object.entries(parsed)) {",
+      "      this.table.set(k, Number(v));",
+      "    }",
+      "  }",
+      "  maskByte(index: number): number {",
+      '    const base = this.table.get("xorKey") ?? 0;',
+      '    const step = this.table.get("step") ?? 1;',
+      "    return (base + Math.imul(index, step)) & 0xff;",
+      "  }",
+      "}",
+      "",
+      "// Direct exported TS function (zero wrapper ceremony!)",
+      "export function unpackPatchData(",
+      "  rawBytes: Uint8Array,",
+      "  metaJson: string,",
+      "  sabView: Int32Array,",
+      "): Uint8Array {",
+      "  if (!isWorkerThread()) {",
+      '    throw new Error("Expected unpackPatchData to execute inside a background Worker Isolate");',
+      "  }",
+      "  const decoder = new PatchHeaderDecoder(metaJson);",
+      "  const headerTag = new TextEncoder().encode(\"JB_UNPACKED:\");",
+      "  const out = new Uint8Array(headerTag.length + rawBytes.length);",
+      "  out.set(headerTag, 0);",
+      "  let rolling = 0;",
+      "  for (let i = 0; i < rawBytes.length; i++) {",
+      "    const b = (rawBytes[i] ^ decoder.maskByte(i)) & 0xff;",
+      "    out[headerTag.length + i] = b;",
+      "    rolling = (rolling + b) | 0;",
+      "  }",
+      "  // Zero-copy SharedArrayBuffer atomic write visible on Main Isolate without copying!",
+      "  Atomics.add(sabView, 0, rolling);",
+      "  Atomics.store(sabView, 1, currentOsThreadId() | 0);",
+      "  return out;",
+      "}",
+      "",
+      "// Reusable registered task handle via defineWorkerTask",
+      'export const fanoutBatchCompute = defineWorkerTask("fanoutBatchCompute", (seed: number, iterations: number) => {',
+      "  let acc = seed >>> 0;",
+      "  for (let i = 0; i < iterations; i++) {",
+      "    acc = (Math.imul(acc ^ i, 2654435761) + 1013904223) >>> 0;",
+      "  }",
+      "  return {",
+      "    hash: acc >>> 0,",
+      "    workerThreadId: currentOsThreadId(),",
+      "    inWorker: isWorkerThread(),",
+      "  };",
+      "});",
+      "",
+      "// Module-level small constant (< 1 KB) must NEVER be detached when returned repeatedly across WorkerPool runs",
+      "const WORKER_MAGIC_CONST = new Uint8Array([0xde, 0xad, 0xbe, 0xef]);",
+      "export function readWorkerSmallConst(): Uint8Array {",
+      "  return WORKER_MAGIC_CONST;",
+      "}",
+      "",
+      "// Rogue infinite-loop worker task to prove deterministic TerminateExecution() on exit",
+      'export const infiniteSpinTask = defineWorkerTask("infiniteSpinTask", (sabFlag: Int32Array) => {',
+      "  Atomics.store(sabFlag, 0, 1);",
+      "  // eslint-disable-next-line no-constant-condition",
+      "  while (true) {",
+      "    // Intentionally spin forever until C++ V8Runtime::dispose() calls TerminateExecution()",
+      "  }",
+      "});",
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+
+  // Tier 2: *.aot.ts native x64 machine-code parallel & async compute kernels (exact screenshot signature!)
+  fs.writeFileSync(
+    path.join(projDir, "scripts/compute/particle_kernel.aot.ts"),
+    [
+      "export function updateParticles(buf: Float32Array, begin: number, end: number, dt: number): void {",
+      "  // Adversarial negative/fractional/NaN index writes must be no-ops (never corrupting buf[0]!)",
+      "  if (begin === 0) {",
+      "    buf[-0.5] = 99999.0;",
+      "    buf[0.0 / 0.0] = 99999.0;",
+      "  }",
+      "  for (let i = begin; i < end; i++) {",
+      "    const o = i * 4;",
+      "    buf[o] += buf[o + 2] * dt;",
+      "    buf[o + 1] += buf[o + 3] * dt;",
+      "  }",
+      "}",
+      "",
+      "export function checksumAndXorChunk(bytes: Uint8Array, xorMask: number): number {",
+      "  let hash = 2166136261;",
+      "  const n = bytes.length;",
+      "  for (let i = 0; i < n; i++) {",
+      "    bytes[i] ^= xorMask;",
+      "    hash = Math.imul(hash ^ bytes[i], 16777619);",
+      "  }",
+      "  return hash >>> 0;",
+      "}",
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+
+  // Main scene controller testing Tier 1 + Tier 2 + safety boundaries + deterministic teardown
+  fs.writeFileSync(
+    path.join(projDir, "scripts/MultithreadController.ts"),
+    [
+      'import { GodotBehaviour, Node, PackedByteArray, WorkerPool, currentOsThreadId, gdclass, isWorkerThread, parallelFor, runTaskAsync } from "jsbradge/godot";',
+      'import { fanoutBatchCompute, infiniteSpinTask, readWorkerSmallConst, unpackPatchData } from "./workers/patch_worker";',
+      'import { checksumAndXorChunk, updateParticles } from "./compute/particle_kernel.aot";',
+      "",
+      "// Adversarial top-level Godot native container allocation inside a @gdclass file:",
+      "// Succeeds on Main Isolate, and proves Worker Isolates lazily load ONLY worker modules instead of scene files!",
+      "const TOP_LEVEL_PACKED = new PackedByteArray([7, 8, 9]);",
+      "const TOP_LEVEL_PACKED_LEN = TOP_LEVEL_PACKED.length;",
+      "TOP_LEVEL_PACKED.dispose();",
+      "",
+      '@gdclass({ name: "MultithreadController", base: "Node" })',
+      "export class MultithreadController extends GodotBehaviour<Node> {",
+      "  Start(): void {",
+      "    void this.runAllVerificationPhases();",
+      "  }",
+      "",
+      "  private async runAllVerificationPhases(): Promise<void> {",
+      "    try {",
+      "      if (TOP_LEVEL_PACKED_LEN !== 3) throw new Error('Expected top-level PackedByteArray length 3');",
+      "      const mainTid = currentOsThreadId();",
+      "      if (isWorkerThread() || !WorkerPool.isMultiThreaded()) {",
+      '        throw new Error(`Invalid main thread state: isWorker=${isWorkerThread()} mt=${WorkerPool.isMultiThreaded()}`);',
+      "      }",
+      "      WorkerPool.configure({ maxWorkers: 3 });",
+      "",
+      "      // 1. Tier 1: Zero-copy input transfer + SharedArrayBuffer + zero-copy output Uint8Array",
+      "      const payloadLen = 65536;",
+      "      const rawInput = new Uint8Array(payloadLen);",
+      "      let expectedRolling = 0;",
+      "      for (let i = 0; i < payloadLen; i++) {",
+      "        const plain = (i * 13 + 7) & 0xff;",
+      "        const mask = (0x5a + Math.imul(i, 3)) & 0xff;",
+      "        rawInput[i] = plain ^ mask;",
+      "        expectedRolling = (expectedRolling + plain) | 0;",
+      "      }",
+      "      const sab = new SharedArrayBuffer(16);",
+      "      const sabView = new Int32Array(sab);",
+      '      const metaJson = JSON.stringify({ xorKey: 0x5a, step: 3 });',
+      "",
+      "      const unpacked = await WorkerPool.run(",
+      "        unpackPatchData,",
+      "        WorkerPool.transfer(rawInput),",
+      "        metaJson,",
+      "        sabView,",
+      "      );",
+      "",
+      "      // Verify sender ArrayBuffer was detached (0-copy transfer, NOT cloned!)",
+      "      const inputDetached = rawInput.byteLength === 0;",
+      '      const prefix = new TextDecoder().decode(unpacked.subarray(0, 12));',
+      "      const bodyOk =",
+      '        prefix === "JB_UNPACKED:" &&',
+      "        unpacked.length === payloadLen + 12 &&",
+      "        unpacked[12] === 7 &&",
+      "        unpacked[12 + 100] === ((100 * 13 + 7) & 0xff);",
+      "      const sabRollingMatches = Atomics.load(sabView, 0) === expectedRolling;",
+      "      const workerTid = Atomics.load(sabView, 1) >>> 0;",
+      "      const ranOffMainThread = workerTid !== 0 && workerTid !== (mainTid >>> 0);",
+      "",
+      "      // 2. Tier 1: Concurrent multi-worker fan-out via defineWorkerTask",
+      "      const fanoutResults = await Promise.all([",
+      "        WorkerPool.run(fanoutBatchCompute, 11, 150000),",
+      "        WorkerPool.run(fanoutBatchCompute, 22, 150000),",
+      "        WorkerPool.run(fanoutBatchCompute, 33, 150000),",
+      "      ]);",
+      "      const fanoutOk = fanoutResults.every(",
+      "        (r) => r.inWorker === true && r.workerThreadId !== mainTid && r.hash > 0,",
+      "      );",
+      "",
+      "      // 3. Safety boundary: passing live Godot Node handle must reject cleanly",
+      "      let godotHandleRejected = false;",
+      "      try {",
+      "        await WorkerPool.run(fanoutBatchCompute as unknown as (n: unknown) => unknown, this.owner);",
+      "      } catch (err) {",
+      '        godotHandleRejected = String(err).includes("JSB_WORKER_GODOT_HANDLE_FORBIDDEN");',
+      "      }",
+      "",
+      "      // 4. Tier 2: parallelFor zero-copy multi-core particle update (20,000 particles = 80,000 floats)",
+      "      const particleCount = 20000;",
+      "      const particles = new Float32Array(particleCount * 4);",
+      "      for (let i = 0; i < particleCount; i++) {",
+      "        const o = i * 4;",
+      "        particles[o] = i;",
+      "        particles[o + 1] = -i;",
+      "        particles[o + 2] = 2.0;",
+      "        particles[o + 3] = -4.0;",
+      "      }",
+      "      parallelFor(updateParticles, particles, particleCount, 0.5);",
+      "      const p0Ok = particles[0] === 1.0 && particles[1] === -2.0;",
+      "      const pLast = (particleCount - 1) * 4;",
+      "      const pLastOk =",
+      "        particles[pLast] === particleCount - 1 + 1.0 &&",
+      "        particles[pLast + 1] === -(particleCount - 1) - 2.0;",
+      "      const parallelForOk = p0Ok && pLastOk;",
+      "",
+      "      // 5. Tier 2: runTaskAsync zero-copy background binary XOR + FNV-1a checksum on WorkerThreadPool",
+      "      const chunkLen = 131072;",
+      "      const chunkBytes = new Uint8Array(chunkLen);",
+      "      let expectedFnv = 2166136261;",
+      "      for (let i = 0; i < chunkLen; i++) {",
+      "        const raw = (i * 31 + 19) & 0xff;",
+      "        chunkBytes[i] = raw ^ 0x3c;",
+      "        expectedFnv = Math.imul(expectedFnv ^ raw, 16777619);",
+      "      }",
+      "      const expectedChecksum = expectedFnv >>> 0;",
+      "      const actualChecksum = await runTaskAsync(checksumAndXorChunk, chunkBytes, 0x3c);",
+      "      // chunkBytes must NOT be detached and must be mutated in-place in 0 copies!",
+      "      const asyncAotOk =",
+      "        actualChecksum === expectedChecksum &&",
+      "        chunkBytes.byteLength === chunkLen &&",
+      "        chunkBytes[0] === 19 &&",
+      "        chunkBytes[1024] === ((1024 * 31 + 19) & 0xff);",
+      "",
+      "      // 5b. Small worker constant Uint8Array (< 1 KB) must stay intact across repeated WorkerPool calls!",
+      "      const smallConst1 = await WorkerPool.run(readWorkerSmallConst);",
+      "      const smallConst2 = await WorkerPool.run(readWorkerSmallConst);",
+      "      const smallConstOk =",
+      "        smallConst1.length === 4 &&",
+      "        smallConst2.length === 4 &&",
+      "        smallConst1[0] === 0xde &&",
+      "        smallConst2[3] === 0xef;",
+      "",
+      "      // 5c. Resizable ArrayBuffer must be rejected in shipping native async AOT (no race with main-thread resize!)",
+      "      let rabGuardOk = true;",
+      '      if (typeof (checksumAndXorChunk as unknown as { _s?: unknown })._s === "number") {',
+      "        rabGuardOk = false;",
+      "        const rab = new ArrayBuffer(64, { maxByteLength: 256 } as unknown as undefined);",
+      "        const rabView = new Uint8Array(rab);",
+      "        try {",
+      "          await runTaskAsync(checksumAndXorChunk, rabView, 0x11);",
+      "        } catch (err) {",
+      '          rabGuardOk = String(err).includes("JSB_AOT_RESIZABLE_ARRAYBUFFER_FORBIDDEN");',
+      "        }",
+      "      }",
+      "",
+      "      // Verify callback resumed safely on Godot's main thread so Node mutations are 100% legal",
+      "      const resumedOnMainThread = currentOsThreadId() === mainTid && !isWorkerThread();",
+      '      this.owner.setName("VerifiedMainThreadNode");',
+      '      const nodeUpdatedOk = String(this.owner.getName()) === "VerifiedMainThreadNode";',
+      "",
+      "      const g = globalThis as Record<string, unknown>;",
+      "      const facKey = ['__jsbradge', 'NativeModuleFactories'].join('');",
+      "      const cacKey = ['__jsbradge', 'NativeModuleCache'].join('');",
+      "      const isShippingClean = !(facKey in g) && !(cacKey in g);",
+      "",
+      "      const stats = WorkerPool.stats();",
+      "      console.log(",
+      "        `[MT_SUITE_RESULT] profile=" + profile + "` +",
+      "          ` detached=${inputDetached}` +",
+      "          ` bodyOk=${bodyOk}` +",
+      "          ` sabOk=${sabRollingMatches}` +",
+      "          ` offMain=${ranOffMainThread}` +",
+      "          ` fanoutOk=${fanoutOk}` +",
+      "          ` handleGuard=${godotHandleRejected}` +",
+      "          ` parallelForOk=${parallelForOk}` +",
+      "          ` asyncAotOk=${asyncAotOk && smallConstOk && rabGuardOk}` +",
+      "          ` mainResumeOk=${resumedOnMainThread && nodeUpdatedOk}` +",
+      "          ` activeWorkers=${stats.activeWorkers}` +",
+      "          ` shippingClean=${isShippingClean}`,",
+      "      );",
+      "",
+      "      // 6. Launch a rogue infinite-loop worker right before quitting to verify TerminateExecution() teardown!",
+      "      const spinSab = new Int32Array(new SharedArrayBuffer(4));",
+      "      void WorkerPool.run(infiniteSpinTask, spinSab);",
+      "      const spinStart = Date.now();",
+      "      while (Atomics.load(spinSab, 0) === 0 && Date.now() - spinStart < 2000) {",
+      "        // wait briefly until background isolate enters while(true) spin",
+      "      }",
+      "",
+      "      const tree = this.owner.getTree();",
+      "      if (tree) tree.quit(0);",
+      "    } catch (err) {",
+      '      console.error("[MT_SUITE_FATAL]", err instanceof Error ? err.stack || err.message : String(err));',
+      "      const tree = this.owner.getTree();",
+      "      if (tree) tree.quit(2);",
+      "    }",
+      "  }",
+      "}",
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+
+  fs.writeFileSync(
+    path.join(projDir, "scenes/main.tscn"),
+    [
+      '[gd_scene load_steps=2 format=3]',
+      "",
+      '[ext_resource type="Script" path="res://scripts/MultithreadController.ts" id="1_mt"]',
+      "",
+      '[node name="Main" type="Node"]',
+      'script = ExtResource("1_mt")',
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+}
+
+async function main() {
+  const godotEditorExe = resolveGodotEditorExecutable();
+  const templateExe = resolveWindowsReleaseTemplateExe();
+  assert.ok(godotEditorExe && fs.existsSync(godotEditorExe), `Missing Godot editor executable: ${godotEditorExe}`);
+  assert.ok(templateExe && fs.existsSync(templateExe), `Missing official Windows release template: ${templateExe}`);
+
+  const tempBase = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-mt-suite-"));
+  try {
+    for (const profile of ["compact", "speed"]) {
+      const projDir = path.join(tempBase, `proj-${profile}`);
+      createMultithreadFixtureProject(projDir, profile);
+
+      syncBinariesAndEditor(projDir, profile);
+      await runBundleOnce(projDir, {
+        profile,
+        release: false,
+        sourcemap: true,
+        silent: true,
+      });
+
+      // 1. Verify Dev Mode (plain TS CommonJS + dev fallback for .aot.ts + multi-Isolate WorkerPool)
+      const devRun = childProcess.spawnSync(
+        godotEditorExe,
+        ["--headless", "--path", projDir],
+        {
+          cwd: projDir,
+          encoding: "utf8",
+          windowsHide: true,
+          timeout: 30000,
+        },
+      );
+      const devOut = `${devRun.stdout || ""}\n${devRun.stderr || ""}`;
+      assert.equal(devRun.status, 0, `[${profile}][dev] Godot exited non-zero (${devRun.status}):\n${devOut}`);
+      assert.match(
+        devOut,
+        new RegExp(
+          `\\[MT_SUITE_RESULT\\] profile=${profile} detached=true bodyOk=true sabOk=true offMain=true fanoutOk=true handleGuard=true parallelForOk=true asyncAotOk=true mainResumeOk=true activeWorkers=([2-9]|\\d{2,}) `,
+        ),
+        `[${profile}][dev] Multithread assertions failed:\n${devOut}`,
+      );
+      console.log(`[PASS] [${profile}][dev] Multi-Isolate WorkerPool + zero-copy SAB/Transfer + TerminateExecution teardown`);
+
+      // 2. Verify Shipping Protected Mode (.jse sourceless bytecode + AST obfuscator + headless native x64 AOT on WorkerThreadPool)
+      const exportOutDir = path.join(tempBase, `dist-${profile}`);
+      const hexKey = crypto.randomBytes(32).toString("hex");
+      const exportSummary = await runExportWindows(projDir, {
+        out: exportOutDir,
+        name: "MtGame",
+        profile,
+        key: hexKey,
+        godot: godotEditorExe,
+        template: templateExe,
+      });
+      assert.equal(exportSummary.ok, true, `[${profile}][shipping] Export failed`);
+      assert.equal(exportSummary.protection.aotNativeMachineCode.enabled, true);
+
+      const shipRun = childProcess.spawnSync(
+        path.join(exportOutDir, "MtGame.exe"),
+        ["--headless"],
+        {
+          cwd: exportOutDir,
+          encoding: "utf8",
+          windowsHide: true,
+          timeout: 30000,
+        },
+      );
+      const shipOut = `${shipRun.stdout || ""}\n${shipRun.stderr || ""}`;
+      assert.equal(shipRun.status, 0, `[${profile}][shipping] MtGame.exe exited non-zero (${shipRun.status}):\n${shipOut}`);
+      assert.match(
+        shipOut,
+        new RegExp(
+          `\\[MT_SUITE_RESULT\\] profile=${profile} detached=true bodyOk=true sabOk=true offMain=true fanoutOk=true handleGuard=true parallelForOk=true asyncAotOk=true mainResumeOk=true activeWorkers=([2-9]|\\d{2,}) shippingClean=true`,
+        ),
+        `[${profile}][shipping] Protected .jse + native x64 WorkerThreadPool AOT assertions failed:\n${shipOut}`,
+      );
+      console.log(`[PASS] [${profile}][shipping] Protected .jse WorkerPool + native x64 AOT parallelFor & runTaskAsync on WorkerThreadPool`);
+    }
+    console.log("[PASS] All Two-Tier Zero-Copy Multithreading & Commercial Encryption Compatibility checks passed!");
+  } finally {
+    try {
+      fs.rmSync(tempBase, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 });
+    } catch {
+      // Windows AV/handle release lag on transient temp directory
+    }
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

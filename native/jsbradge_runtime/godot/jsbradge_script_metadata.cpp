@@ -5,175 +5,833 @@
 namespace godot {
 
 namespace {
-String value_after_prefix(const String &line, const String &prefix) {
-  return line.substr(prefix.length()).strip_edges();
-}
 
 bool is_allowed_lifecycle(const String &value) {
   return value == "start" || value == "update" || value == "physics_update" || value == "input" || value == "dispose";
 }
 
+bool is_ident_start(char32_t ch) {
+  return (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || ch == '_';
+}
+
+bool is_ident_char(char32_t ch) {
+  return is_ident_start(ch) || (ch >= '0' && ch <= '9');
+}
+
 bool is_valid_export_name(const String &value) {
-  if (value.is_empty()) {
+  if (value.is_empty() || !is_ident_start(value[0])) {
     return false;
   }
-
-  const char32_t first = value[0];
-  if (!((first >= 'A' && first <= 'Z') || (first >= 'a' && first <= 'z') || first == '_')) {
-    return false;
-  }
-
   for (int i = 1; i < value.length(); i += 1) {
-    const char32_t ch = value[i];
-    if (!((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '_')) {
+    if (!is_ident_char(value[i])) {
       return false;
     }
   }
   return true;
 }
 
-PackedStringArray parse_lifecycle(const String &value, String &error) {
-  PackedStringArray lifecycle;
-  if (value.is_empty()) {
-    return lifecycle;
-  }
+bool is_valid_class_name(const String &value) {
+  return is_valid_export_name(value);
+}
 
-  PackedStringArray parts = value.split(",");
-  for (int i = 0; i < parts.size(); i += 1) {
-    const String item = parts[i].strip_edges();
-    if (item.is_empty() || !is_allowed_lifecycle(item)) {
-      if (error.is_empty()) {
-        error = "jsbradge_lifecycle_invalid";
+String unquote_string(const String &raw) {
+  const String s = raw.strip_edges();
+  if (s.length() >= 2) {
+    const char32_t q = s[0];
+    if ((q == '"' || q == '\'' || q == '`') && s[s.length() - 1] == q) {
+      return s.substr(1, s.length() - 2);
+    }
+  }
+  return s;
+}
+
+PackedStringArray split_top_level_csv(const String &raw) {
+  PackedStringArray parts;
+  String current;
+  int paren_depth = 0;
+  int brace_depth = 0;
+  int bracket_depth = 0;
+  char32_t quote = 0;
+  for (int i = 0; i < raw.length(); i += 1) {
+    const char32_t ch = raw[i];
+    if (quote != 0) {
+      current += ch;
+      if (ch == '\\' && i + 1 < raw.length()) {
+        current += raw[++i];
+      } else if (ch == quote) {
+        quote = 0;
       }
       continue;
     }
-    lifecycle.append(item);
+    if (ch == '"' || ch == '\'' || ch == '`') {
+      quote = ch;
+      current += ch;
+      continue;
+    }
+    if (ch == '(') paren_depth += 1;
+    else if (ch == ')' && paren_depth > 0) paren_depth -= 1;
+    else if (ch == '{') brace_depth += 1;
+    else if (ch == '}' && brace_depth > 0) brace_depth -= 1;
+    else if (ch == '[') bracket_depth += 1;
+    else if (ch == ']' && bracket_depth > 0) bracket_depth -= 1;
+
+    if (ch == ',' && paren_depth == 0 && brace_depth == 0 && bracket_depth == 0) {
+      parts.append(current.strip_edges());
+      current = "";
+    } else {
+      current += ch;
+    }
   }
-  return lifecycle;
+  const String tail = current.strip_edges();
+  if (!tail.is_empty() || !parts.is_empty()) {
+    parts.append(tail);
+  }
+  return parts;
+}
+
+bool is_builtin_value_or_primitive_type(const String &type) {
+  return type == "number" || type == "float" || type == "int" ||
+      type == "boolean" || type == "bool" || type == "string" ||
+      type == "StringName" || type == "NodePath" ||
+      type == "Vector2" || type == "Vector2i" ||
+      type == "Vector3" || type == "Vector3i" ||
+      type == "Vector4" || type == "Color" ||
+      type == "Rect2" || type == "Rect2i" ||
+      type == "Array" || type == "Dictionary" ||
+      type == "variant" || type == "enum" ||
+      type == "range" || type == "multiline" || type == "file";
+}
+
+PackedFloat64Array parse_numeric_args(const String &expr) {
+  PackedFloat64Array nums;
+  const int open_idx = expr.find("(");
+  const int close_idx = expr.rfind(")");
+  const String inner = (open_idx >= 0 && close_idx > open_idx)
+      ? expr.substr(open_idx + 1, close_idx - open_idx - 1)
+      : expr;
+  PackedStringArray parts = inner.split(",", false);
+  for (int i = 0; i < parts.size(); i += 1) {
+    const String trimmed = parts[i].strip_edges();
+    if (!trimmed.is_empty()) {
+      nums.append(trimmed.to_float());
+    }
+  }
+  return nums;
 }
 
 Variant parse_export_default_value(const String &type, const String &value, bool has_default) {
-  if (!has_default) {
-    if (type == "number" || type == "float") {
-      return 0.0;
-    }
-    if (type == "int") {
-      return int64_t(0);
-    }
-    if (type == "boolean" || type == "bool") {
-      return false;
-    }
-    if (type == "string") {
-      return String();
-    }
+  const String trimmed = value.strip_edges();
+  if (!has_default || trimmed == "null" || trimmed == "undefined") {
+    if (type == "number" || type == "float" || type == "range") return 0.0;
+    if (type == "int" || type == "enum") return int64_t(0);
+    if (type == "boolean" || type == "bool") return false;
+    if (type == "string" || type == "multiline" || type == "file") return String();
+    if (type == "StringName") return StringName();
+    if (type == "NodePath") return NodePath();
+    if (type == "Vector2") return Vector2();
+    if (type == "Vector2i") return Vector2i();
+    if (type == "Vector3") return Vector3();
+    if (type == "Vector3i") return Vector3i();
+    if (type == "Vector4") return Vector4();
+    if (type == "Color") return Color(1.0f, 1.0f, 1.0f, 1.0f);
+    if (type == "Rect2") return Rect2();
+    if (type == "Rect2i") return Rect2i();
+    if (type == "Array") return Array();
+    if (type == "Dictionary") return Dictionary();
     return Variant();
   }
-  const String trimmed = value.strip_edges();
-  if (type == "number" || type == "float") {
-    return trimmed.to_float();
+  if (type == "number" || type == "float" || type == "range") return trimmed.to_float();
+  if (type == "int" || type == "enum") return int64_t(trimmed.to_int());
+  if (type == "boolean" || type == "bool") return trimmed == "true";
+  if (type == "string" || type == "multiline" || type == "file") return unquote_string(trimmed);
+  if (type == "StringName") return StringName(unquote_string(trimmed));
+  if (type == "NodePath") return NodePath(unquote_string(trimmed));
+  if (type == "Vector2") {
+    const PackedFloat64Array n = parse_numeric_args(trimmed);
+    return n.size() >= 2 ? Vector2(float(n[0]), float(n[1])) : Vector2();
   }
-  if (type == "int") {
-    return int64_t(trimmed.to_int());
+  if (type == "Vector2i") {
+    const PackedFloat64Array n = parse_numeric_args(trimmed);
+    return n.size() >= 2 ? Vector2i(int32_t(n[0]), int32_t(n[1])) : Vector2i();
   }
-  if (type == "boolean" || type == "bool") {
-    return trimmed == "true";
+  if (type == "Vector3") {
+    const PackedFloat64Array n = parse_numeric_args(trimmed);
+    return n.size() >= 3 ? Vector3(float(n[0]), float(n[1]), float(n[2])) : Vector3();
   }
-  if (type == "string") {
-    return trimmed;
+  if (type == "Vector3i") {
+    const PackedFloat64Array n = parse_numeric_args(trimmed);
+    return n.size() >= 3 ? Vector3i(int32_t(n[0]), int32_t(n[1]), int32_t(n[2])) : Vector3i();
   }
-  return trimmed;
+  if (type == "Vector4") {
+    const PackedFloat64Array n = parse_numeric_args(trimmed);
+    return n.size() >= 4 ? Vector4(float(n[0]), float(n[1]), float(n[2]), float(n[3])) : Vector4();
+  }
+  if (type == "Color") {
+    const String uq = unquote_string(trimmed);
+    if (uq.begins_with("#")) {
+      return Color::html(uq);
+    }
+    const PackedFloat64Array n = parse_numeric_args(trimmed);
+    if (n.size() >= 4) return Color(float(n[0]), float(n[1]), float(n[2]), float(n[3]));
+    if (n.size() >= 3) return Color(float(n[0]), float(n[1]), float(n[2]), 1.0f);
+    return Color(1.0f, 1.0f, 1.0f, 1.0f);
+  }
+  if (type == "Rect2") {
+    const PackedFloat64Array n = parse_numeric_args(trimmed);
+    return n.size() >= 4 ? Rect2(float(n[0]), float(n[1]), float(n[2]), float(n[3])) : Rect2();
+  }
+  if (type == "Rect2i") {
+    const PackedFloat64Array n = parse_numeric_args(trimmed);
+    return n.size() >= 4 ? Rect2i(int32_t(n[0]), int32_t(n[1]), int32_t(n[2]), int32_t(n[3])) : Rect2i();
+  }
+  return unquote_string(trimmed);
 }
 
-Vector<JsBradgeScriptExportMetadata> parse_exports(const String &value, String &error) {
-  // Parser fixture: speed:number=4.5,enabled:boolean=true,title:string=Player
-  Vector<JsBradgeScriptExportMetadata> exports;
-  if (value.is_empty()) {
-    return exports;
+void assign_type_and_hint(const String &raw_type, JsBradgeScriptExportMetadata &out) {
+  const String spec = raw_type.strip_edges();
+  const int lparen = spec.find("(");
+  const int rparen = spec.rfind(")");
+  if (lparen > 0 && rparen > lparen) {
+    const String fn = spec.substr(0, lparen).strip_edges();
+    const String args = spec.substr(lparen + 1, rparen - lparen - 1).strip_edges();
+    if (fn == "enum") {
+      out.type = "int";
+      out.property_hint = PROPERTY_HINT_ENUM;
+      out.hint_string = args;
+      return;
+    }
+    if (fn == "range") {
+      out.type = "float";
+      out.property_hint = PROPERTY_HINT_RANGE;
+      out.hint_string = args;
+      return;
+    }
+    if (fn == "file") {
+      out.type = "string";
+      out.property_hint = PROPERTY_HINT_FILE;
+      out.hint_string = unquote_string(args);
+      return;
+    }
+    if (fn == "nodePath") {
+      out.type = "NodePath";
+      out.property_hint = PROPERTY_HINT_NODE_PATH_VALID_TYPES;
+      out.hint_string = unquote_string(args);
+      return;
+    }
   }
+  if (spec == "multiline") {
+    out.type = "string";
+    out.property_hint = PROPERTY_HINT_MULTILINE_TEXT;
+    return;
+  }
+  if (!is_builtin_value_or_primitive_type(spec) && !spec.is_empty()) {
+    out.type = spec;
+    out.property_hint = PROPERTY_HINT_RESOURCE_TYPE;
+    out.hint_string = spec;
+    return;
+  }
+  out.type = spec;
+}
 
-  PackedStringArray parts = value.split(",");
-  for (int i = 0; i < parts.size(); i += 1) {
-    const String item = parts[i].strip_edges();
+String extract_first_identifier_after(const String &text, int start_idx) {
+  int i = start_idx;
+  while (i < text.length() && (text[i] == ' ' || text[i] == '\t' || text[i] == '\r' || text[i] == '\n')) {
+    i += 1;
+  }
+  if (i >= text.length() || !is_ident_start(text[i])) {
+    return "";
+  }
+  String id;
+  while (i < text.length() && is_ident_char(text[i])) {
+    id += text[i];
+    i += 1;
+  }
+  return id;
+}
 
-    PackedStringArray pair = item.split(":", false, 1);
-    const String name = pair.size() > 0 ? pair[0].strip_edges() : "";
-    String type_and_default = pair.size() > 1 && !pair[1].strip_edges().is_empty() ? pair[1].strip_edges() : "variant";
-    PackedStringArray typed_parts = type_and_default.split("=", false, 1);
-    const String type = typed_parts.size() > 0 && !typed_parts[0].strip_edges().is_empty() ? typed_parts[0].strip_edges() : "variant";
-    const bool has_default = typed_parts.size() > 1;
-    const String default_text = has_default ? typed_parts[1].strip_edges() : "";
-    if (!is_valid_export_name(name)) {
+String extract_object_field(const String &obj_body, const String &key) {
+  const String key_pat_1 = key + String(":");
+  int idx = obj_body.find(key_pat_1);
+  if (idx < 0) {
+    const String key_pat_2 = String("\"") + key + String("\":");
+    idx = obj_body.find(key_pat_2);
+    if (idx >= 0) idx += key_pat_2.length();
+  } else {
+    idx += key_pat_1.length();
+  }
+  if (idx < 0) {
+    return "";
+  }
+  PackedStringArray pieces = split_top_level_csv(obj_body.substr(idx));
+  return pieces.size() > 0 ? pieces[0].strip_edges() : "";
+}
+
+String extract_balanced_gdclass_args(const String &source) {
+  const int gdclass_idx = source.find("@gdclass");
+  if (gdclass_idx < 0) {
+    return "";
+  }
+  int lp = gdclass_idx + String("@gdclass").length();
+  while (lp < source.length() && (source[lp] == ' ' || source[lp] == '\t' || source[lp] == '\r' || source[lp] == '\n')) {
+    lp += 1;
+  }
+  if (lp >= source.length() || source[lp] != '(') {
+    return "";
+  }
+  int depth = 0;
+  char32_t quote = 0;
+  for (int c = lp; c < source.length(); c += 1) {
+    const char32_t ch = source[c];
+    if (quote != 0) {
+      if (ch == '\\') c += 1;
+      else if (ch == quote) quote = 0;
+      continue;
+    }
+    if (ch == '"' || ch == '\'' || ch == '`') {
+      quote = ch;
+    } else if (ch == '(') {
+      depth += 1;
+    } else if (ch == ')') {
+      depth -= 1;
+      if (depth == 0) {
+        return source.substr(lp + 1, c - lp - 1).strip_edges();
+      }
+    }
+  }
+  return "";
+}
+
+bool has_object_field(const String &obj_body, const String &key) {
+  return obj_body.find(key + String(":")) >= 0 || obj_body.find(String("\"") + key + String("\":")) >= 0;
+}
+
+String extract_export_class_name(const String &source) {
+  PackedStringArray lines = source.split("\n");
+  for (int i = 0; i < lines.size(); i += 1) {
+    const String trimmed = lines[i].strip_edges();
+    if (trimmed.begins_with("//") || trimmed.begins_with("/*") || trimmed.begins_with("*")) {
+      continue;
+    }
+    int cls_idx = trimmed.find("export default class ");
+    if (cls_idx >= 0) {
+      const String id = extract_first_identifier_after(trimmed, cls_idx + String("export default class ").length());
+      if (is_valid_class_name(id)) return id;
+    }
+    cls_idx = trimmed.find("export class ");
+    if (cls_idx >= 0) {
+      const String id = extract_first_identifier_after(trimmed, cls_idx + String("export class ").length());
+      if (is_valid_class_name(id)) return id;
+    }
+  }
+  return "";
+}
+
+bool source_has_gdtool_decorator(const PackedStringArray &lines) {
+  for (int i = 0; i < lines.size(); i += 1) {
+    const String trimmed = lines[i].strip_edges();
+    if (trimmed.begins_with("//") || trimmed.begins_with("/*") || trimmed.begins_with("*")) {
+      continue;
+    }
+    if (trimmed.begins_with("@gdtool")) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool source_contains_method(const PackedStringArray &lines, const String &method) {
+  for (int i = 0; i < lines.size(); i += 1) {
+    const String trimmed = lines[i].strip_edges();
+    if (trimmed.begins_with("//") || trimmed.begins_with("/*") || trimmed.begins_with("*")) {
+      continue;
+    }
+    if (trimmed.begins_with(method + String("(")) || trimmed.begins_with(method + String(" (")) ||
+        trimmed.begins_with(String("async ") + method + String("(")) || trimmed.begins_with(String("async ") + method + String(" (")) ||
+        trimmed.begins_with(String("public ") + method + String("(")) || trimmed.begins_with(String("override ") + method + String("("))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+void parse_ts_decorator_exports(const PackedStringArray &lines, Vector<JsBradgeScriptExportMetadata> &out_exports, String &error) {
+  for (int i = 0; i < lines.size(); i += 1) {
+    const String line = lines[i].strip_edges();
+    if (!line.begins_with("@gdexport")) {
+      continue;
+    }
+    String arg_body;
+    String rest_on_same_line;
+    const int lp = line.find("(");
+    if (lp >= 0) {
+      int depth = 0;
+      int rp = -1;
+      char32_t quote = 0;
+      for (int c = lp; c < line.length(); c += 1) {
+        const char32_t ch = line[c];
+        if (quote != 0) {
+          if (ch == '\\') c += 1;
+          else if (ch == quote) quote = 0;
+          continue;
+        }
+        if (ch == '"' || ch == '\'' || ch == '`') {
+          quote = ch;
+        } else if (ch == '(') {
+          depth += 1;
+        } else if (ch == ')') {
+          depth -= 1;
+          if (depth == 0) {
+            rp = c;
+            break;
+          }
+        }
+      }
+      if (rp > lp) {
+        arg_body = line.substr(lp + 1, rp - lp - 1).strip_edges();
+        rest_on_same_line = line.substr(rp + 1).strip_edges();
+      }
+    } else {
+      rest_on_same_line = line.substr(String("@gdexport").length()).strip_edges();
+    }
+
+    String decl = rest_on_same_line;
+    if (decl.is_empty() && i + 1 < lines.size()) {
+      decl = lines[i + 1].strip_edges();
+    }
+    if (decl.begins_with("public ")) decl = decl.substr(7).strip_edges();
+    else if (decl.begins_with("private ")) decl = decl.substr(8).strip_edges();
+    else if (decl.begins_with("protected ")) decl = decl.substr(10).strip_edges();
+    if (decl.begins_with("readonly ")) decl = decl.substr(9).strip_edges();
+
+    const String prop_name = extract_first_identifier_after(decl, 0);
+    if (!is_valid_export_name(prop_name)) {
       if (error.is_empty()) {
         error = "jsbradge_exports_invalid";
       }
       continue;
     }
-    JsBradgeScriptExportMetadata export_metadata;
-    export_metadata.name = name;
-    export_metadata.type = type;
-    export_metadata.default_value = parse_export_default_value(type, default_text, has_default);
-    exports.push_back(export_metadata);
+
+    // Parse optional "= default;" expression from declaration
+    String default_expr;
+    bool has_default = false;
+    const int eq_idx = decl.find("=");
+    if (eq_idx >= 0) {
+      default_expr = decl.substr(eq_idx + 1).strip_edges();
+      if (default_expr.ends_with(";")) {
+        default_expr = default_expr.substr(0, default_expr.length() - 1).strip_edges();
+      }
+      has_default = !default_expr.is_empty();
+    }
+
+    JsBradgeScriptExportMetadata meta;
+    meta.name = prop_name;
+    meta.type = "variant";
+    if (arg_body.begins_with("{") && arg_body.ends_with("}")) {
+      const String inner = arg_body.substr(1, arg_body.length() - 2);
+      const String t = unquote_string(extract_object_field(inner, "type"));
+      const String hint = unquote_string(extract_object_field(inner, "hint"));
+      const String hint_str = unquote_string(extract_object_field(inner, "hintString"));
+      const String min_s = extract_object_field(inner, "min");
+      const String max_s = extract_object_field(inner, "max");
+      const String step_s = extract_object_field(inner, "step");
+      const String node_path_t = unquote_string(extract_object_field(inner, "nodeTypes"));
+      if (!t.is_empty()) {
+        assign_type_and_hint(t, meta);
+      }
+      if (hint == "enum" && !hint_str.is_empty()) {
+        meta.type = "int";
+        meta.property_hint = PROPERTY_HINT_ENUM;
+        meta.hint_string = hint_str;
+      } else if ((hint == "range" || !min_s.is_empty() || !max_s.is_empty()) &&
+          (meta.type == "float" || meta.type == "int" || meta.type == "number" || meta.type == "variant")) {
+        if (meta.type == "variant" || meta.type == "number") meta.type = "float";
+        meta.property_hint = PROPERTY_HINT_RANGE;
+        const String rmin = min_s.is_empty() ? String("0") : min_s;
+        const String rmax = max_s.is_empty() ? String("100") : max_s;
+        meta.hint_string = step_s.is_empty()
+            ? (rmin + String(",") + rmax)
+            : (rmin + String(",") + rmax + String(",") + step_s);
+      } else if (hint == "multiline") {
+        meta.type = "string";
+        meta.property_hint = PROPERTY_HINT_MULTILINE_TEXT;
+      } else if (hint == "file") {
+        meta.type = "string";
+        meta.property_hint = PROPERTY_HINT_FILE;
+        meta.hint_string = hint_str;
+      } else if (!node_path_t.is_empty()) {
+        meta.type = "NodePath";
+        meta.property_hint = PROPERTY_HINT_NODE_PATH_VALID_TYPES;
+        meta.hint_string = node_path_t;
+      } else if (!hint_str.is_empty() && meta.hint_string.is_empty()) {
+        meta.hint_string = hint_str;
+      }
+    } else if (!arg_body.is_empty()) {
+      assign_type_and_hint(unquote_string(arg_body), meta);
+    } else if (decl.find(":") >= 0) {
+      const int colon_idx = decl.find(":");
+      const int end_type_idx = eq_idx > colon_idx ? eq_idx : decl.find(";", colon_idx);
+      const String ts_type = (end_type_idx > colon_idx)
+          ? decl.substr(colon_idx + 1, end_type_idx - colon_idx - 1).strip_edges()
+          : decl.substr(colon_idx + 1).strip_edges();
+      // Strip union "| null | undefined"
+      const int bar_idx = ts_type.find("|");
+      const String primary = (bar_idx >= 0 ? ts_type.substr(0, bar_idx) : ts_type).strip_edges();
+      if (!primary.is_empty()) {
+        assign_type_and_hint(primary, meta);
+      }
+    }
+    if (meta.type == "variant" && has_default) {
+      if (default_expr == "true" || default_expr == "false") meta.type = "bool";
+      else if (default_expr.begins_with("\"") || default_expr.begins_with("'") || default_expr.begins_with("`")) meta.type = "string";
+      else if (default_expr.begins_with("new Vector2i")) meta.type = "Vector2i";
+      else if (default_expr.begins_with("new Vector2")) meta.type = "Vector2";
+      else if (default_expr.begins_with("new Vector3i")) meta.type = "Vector3i";
+      else if (default_expr.begins_with("new Vector3")) meta.type = "Vector3";
+      else if (default_expr.begins_with("new Color")) meta.type = "Color";
+      else meta.type = "float";
+    }
+    meta.default_value = parse_export_default_value(meta.type, default_expr, has_default);
+    out_exports.push_back(meta);
   }
-  return exports;
 }
+
+void parse_ts_decorator_signals(const PackedStringArray &lines, Vector<JsBradgeScriptSignalMetadata> &out_signals) {
+  auto has_signal = [&](const String &sig_name) -> bool {
+    for (int64_t j = 0; j < out_signals.size(); j += 1) {
+      if (out_signals[j].name == sig_name) {
+        return true;
+      }
+    }
+    return false;
+  };
+  for (int i = 0; i < lines.size(); i += 1) {
+    const String line = lines[i].strip_edges();
+    if (!line.begins_with("@gdsignal")) {
+      continue;
+    }
+    String arg_body;
+    String rest_on_same_line;
+    const int lp = line.find("(");
+    if (lp >= 0) {
+      int depth = 0;
+      int rp = -1;
+      char32_t quote = 0;
+      for (int c = lp; c < line.length(); c += 1) {
+        const char32_t ch = line[c];
+        if (quote != 0) {
+          if (ch == '\\') c += 1;
+          else if (ch == quote) quote = 0;
+          continue;
+        }
+        if (ch == '"' || ch == '\'' || ch == '`') {
+          quote = ch;
+        } else if (ch == '(') {
+          depth += 1;
+        } else if (ch == ')') {
+          depth -= 1;
+          if (depth == 0) {
+            rp = c;
+            break;
+          }
+        }
+      }
+      if (rp > lp) {
+        arg_body = line.substr(lp + 1, rp - lp - 1).strip_edges();
+        rest_on_same_line = line.substr(rp + 1).strip_edges();
+      }
+    } else {
+      rest_on_same_line = line.substr(String("@gdsignal").length()).strip_edges();
+    }
+
+    String sig_name;
+    Vector<JsBradgeScriptSignalArg> sig_args;
+    if (!arg_body.is_empty()) {
+      PackedStringArray top_args = split_top_level_csv(arg_body);
+      if (top_args.size() >= 1) {
+        const String candidate = unquote_string(top_args[0]);
+        if (is_valid_export_name(candidate)) {
+          sig_name = candidate;
+        }
+      }
+      if (top_args.size() >= 2) {
+        const String arr_raw = top_args[1].strip_edges();
+        if (arr_raw.begins_with("[") && arr_raw.ends_with("]")) {
+          const String arr_inner = arr_raw.substr(1, arr_raw.length() - 2).strip_edges();
+          if (!arr_inner.is_empty()) {
+            PackedStringArray items = split_top_level_csv(arr_inner);
+            for (int a = 0; a < items.size(); a += 1) {
+              const String item = unquote_string(items[a]);
+              const int colon = item.find(":");
+              JsBradgeScriptSignalArg sarg;
+              if (colon > 0) {
+                sarg.name = item.substr(0, colon).strip_edges();
+                sarg.type = item.substr(colon + 1).strip_edges();
+              } else {
+                sarg.name = item.strip_edges();
+                sarg.type = "variant";
+              }
+              if (is_valid_export_name(sarg.name)) {
+                sig_args.push_back(sarg);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if (sig_name.is_empty()) {
+      String decl = rest_on_same_line;
+      if (decl.is_empty() && i + 1 < lines.size()) {
+        decl = lines[i + 1].strip_edges();
+      }
+      if (decl.begins_with("public ")) decl = decl.substr(7).strip_edges();
+      else if (decl.begins_with("private ")) decl = decl.substr(8).strip_edges();
+      else if (decl.begins_with("protected ")) decl = decl.substr(10).strip_edges();
+      if (decl.begins_with("readonly ")) decl = decl.substr(9).strip_edges();
+      const String prop_name = extract_first_identifier_after(decl, 0);
+      if (is_valid_export_name(prop_name)) {
+        sig_name = prop_name;
+      }
+    }
+
+    if (!is_valid_export_name(sig_name) || has_signal(sig_name)) {
+      continue;
+    }
+    JsBradgeScriptSignalMetadata sig_meta;
+    sig_meta.name = sig_name;
+    sig_meta.args = sig_args;
+    sig_meta.line = i + 1;
+    out_signals.push_back(sig_meta);
+  }
+}
+
+bool is_reserved_or_lifecycle_method_name(const String &name) {
+  return name.is_empty() || name[0] == '_' ||
+      name == "constructor" || name == "Start" || name == "Update" ||
+      name == "PhysicsUpdate" || name == "OnInput" || name == "OnDestroy" ||
+      name == "OnPropertyChanged" || name == "start" || name == "update" ||
+      name == "physicsUpdate" || name == "input" || name == "dispose" ||
+      name == "if" || name == "for" || name == "while" || name == "switch" ||
+      name == "catch" || name == "return" || name == "function" || name == "super";
+}
+
+void parse_ts_custom_methods(const PackedStringArray &lines, Vector<JsBradgeScriptMethodMetadata> &out_methods) {
+  auto has_method = [&](const String &mname) -> bool {
+    for (int64_t j = 0; j < out_methods.size(); j += 1) {
+      if (out_methods[j].name == mname) return true;
+    }
+    return false;
+  };
+  bool in_block_comment = false;
+  bool seen_class_open = false;
+  int brace_depth = 0;
+
+  for (int i = 0; i < lines.size(); i += 1) {
+    const String raw = lines[i];
+    const String trimmed = raw.strip_edges();
+    const int depth_at_line_start = brace_depth;
+
+    // Advance brace_depth & block comment state across this line
+    char32_t quote = 0;
+    for (int c = 0; c < raw.length(); c += 1) {
+      const char32_t ch = raw[c];
+      const char32_t next = (c + 1 < raw.length()) ? raw[c + 1] : 0;
+      if (in_block_comment) {
+        if (ch == '*' && next == '/') {
+          in_block_comment = false;
+          c += 1;
+        }
+        continue;
+      }
+      if (quote != 0) {
+        if (ch == '\\') c += 1;
+        else if (ch == quote) quote = 0;
+        continue;
+      }
+      if (ch == '/' && next == '/') break;
+      if (ch == '/' && next == '*') {
+        in_block_comment = true;
+        c += 1;
+        continue;
+      }
+      if (ch == '"' || ch == '\'' || ch == '`') {
+        quote = ch;
+        continue;
+      }
+      if (ch == '{') {
+        brace_depth += 1;
+        if (trimmed.contains("class ")) seen_class_open = true;
+      } else if (ch == '}' && brace_depth > 0) {
+        brace_depth -= 1;
+      }
+    }
+
+    if (!seen_class_open || depth_at_line_start != 1) {
+      continue;
+    }
+    if (trimmed.is_empty() || trimmed.begins_with("//") || trimmed.begins_with("/*") ||
+        trimmed.begins_with("*") || trimmed.begins_with("@") ||
+        trimmed.begins_with("private ") || trimmed.begins_with("protected ") ||
+        trimmed.begins_with("static ") || trimmed.begins_with("get ") || trimmed.begins_with("set ")) {
+      continue;
+    }
+    String rest = trimmed;
+    if (rest.begins_with("public ")) rest = rest.substr(7).strip_edges();
+    if (rest.begins_with("override ")) rest = rest.substr(9).strip_edges();
+    if (rest.begins_with("async ")) rest = rest.substr(6).strip_edges();
+
+    const String mname = extract_first_identifier_after(rest, 0);
+    if (!is_valid_export_name(mname) || is_reserved_or_lifecycle_method_name(mname) || has_method(mname)) {
+      continue;
+    }
+    int pos = mname.length();
+    while (pos < rest.length() && (rest[pos] == ' ' || rest[pos] == '\t')) pos += 1;
+    if (pos < rest.length() && rest[pos] == '<') {
+      int gdepth = 0;
+      while (pos < rest.length()) {
+        if (rest[pos] == '<') gdepth += 1;
+        else if (rest[pos] == '>') {
+          gdepth -= 1;
+          if (gdepth == 0) { pos += 1; break; }
+        }
+        pos += 1;
+      }
+      while (pos < rest.length() && (rest[pos] == ' ' || rest[pos] == '\t')) pos += 1;
+    }
+    if (pos >= rest.length() || rest[pos] != '(') {
+      continue;
+    }
+    int pdepth = 0;
+    int rp = -1;
+    char32_t pq = 0;
+    for (int c = pos; c < rest.length(); c += 1) {
+      const char32_t ch = rest[c];
+      if (pq != 0) {
+        if (ch == '\\') c += 1;
+        else if (ch == pq) pq = 0;
+        continue;
+      }
+      if (ch == '"' || ch == '\'' || ch == '`') pq = ch;
+      else if (ch == '(') pdepth += 1;
+      else if (ch == ')') {
+        pdepth -= 1;
+        if (pdepth == 0) { rp = c; break; }
+      }
+    }
+    if (rp < pos) {
+      continue;
+    }
+    const String after_paren = rest.substr(rp + 1).strip_edges();
+    if (!after_paren.begins_with(":") && !after_paren.begins_with("{")) {
+      continue;
+    }
+    const String params_inner = rest.substr(pos + 1, rp - pos - 1).strip_edges();
+    int32_t arg_count = 0;
+    if (!params_inner.is_empty()) {
+      arg_count = int32_t(split_top_level_csv(params_inner).size());
+    }
+    JsBradgeScriptMethodMetadata mmeta;
+    mmeta.name = mname;
+    mmeta.arg_count = arg_count;
+    mmeta.line = i + 1;
+    out_methods.push_back(mmeta);
+  }
+}
+
 } // namespace
 
 JsBradgeScriptMetadata parse_jsbradge_script_metadata(const String &source) {
   JsBradgeScriptMetadata metadata;
+  metadata.owner = "typescript";
+  metadata.bundle_manifest_path = "res://bundle/jsbradge.bundle.json";
   PackedStringArray lines = source.split("\n");
-  for (int i = 0; i < lines.size(); i += 1) {
-    const String line = lines[i].strip_edges();
-    if (!line.begins_with("// @jsbradge ")) {
-      continue;
-    }
 
-    const String directive = line.substr(String("// @jsbradge ").length()).strip_edges();
-    if (directive.begins_with("class ")) {
-      metadata.class_name = value_after_prefix(directive, "class ");
-      continue;
+  const String gdclass_args = extract_balanced_gdclass_args(source);
+  if (gdclass_args.begins_with("{") && gdclass_args.ends_with("}")) {
+    const String inner = gdclass_args.substr(1, gdclass_args.length() - 2);
+    if (has_object_field(inner, "name")) {
+      const String explicit_name = unquote_string(extract_object_field(inner, "name"));
+      if (is_valid_class_name(explicit_name)) {
+        metadata.class_name = explicit_name;
+      }
     }
-    if (directive.begins_with("manifest ")) {
-      metadata.bundle_manifest_path = value_after_prefix(directive, "manifest ");
-      continue;
+    if (has_object_field(inner, "base")) {
+      const String explicit_base = unquote_string(extract_object_field(inner, "base"));
+      if (is_valid_class_name(explicit_base)) {
+        metadata.base_type = explicit_base;
+      }
     }
-    if (directive.begins_with("runtime ")) {
-      metadata.runtime_path = value_after_prefix(directive, "runtime ");
-      continue;
+    if (has_object_field(inner, "tool")) {
+      const String tool_val = extract_object_field(inner, "tool").strip_edges();
+      metadata.is_tool = tool_val == "true";
     }
-    if (directive.begins_with("autoProcess ")) {
-      const String auto_process = value_after_prefix(directive, "autoProcess ");
-      if (auto_process == "true") {
+    if (has_object_field(inner, "manifest")) {
+      metadata.bundle_manifest_path = unquote_string(extract_object_field(inner, "manifest"));
+    }
+    if (has_object_field(inner, "runtime")) {
+      metadata.runtime_path = unquote_string(extract_object_field(inner, "runtime"));
+    }
+    if (has_object_field(inner, "autoProcess")) {
+      const String ap = extract_object_field(inner, "autoProcess").strip_edges();
+      if (ap == "true") {
         metadata.auto_process = true;
-      } else if (auto_process == "false") {
+      } else if (ap == "false") {
         metadata.auto_process = false;
       } else if (metadata.error.is_empty()) {
         metadata.error = "jsbradge_auto_process_invalid";
       }
-      continue;
     }
-    if (directive.begins_with("lifecycle ")) {
-      metadata.lifecycle = parse_lifecycle(value_after_prefix(directive, "lifecycle "), metadata.error);
-      continue;
-    }
-    if (directive.begins_with("owner ")) {
-      metadata.owner = value_after_prefix(directive, "owner ");
-      if (!metadata.owner.is_empty() && metadata.owner != "typescript" && metadata.error.is_empty()) {
-        metadata.error = "jsbradge_owner_invalid";
+    if (has_object_field(inner, "lifecycle")) {
+      const String lc_raw = extract_object_field(inner, "lifecycle").strip_edges();
+      if (!lc_raw.begins_with("[") || !lc_raw.ends_with("]")) {
+        if (metadata.error.is_empty()) {
+          metadata.error = "jsbradge_lifecycle_invalid";
+        }
+      } else {
+        const String lc_inner = lc_raw.substr(1, lc_raw.length() - 2).strip_edges();
+        if (!lc_inner.is_empty()) {
+          PackedStringArray items = split_top_level_csv(lc_inner);
+          for (int i = 0; i < items.size(); i += 1) {
+            const String item = unquote_string(items[i]);
+            if (item.is_empty() || !is_allowed_lifecycle(item)) {
+              if (metadata.error.is_empty()) {
+                metadata.error = "jsbradge_lifecycle_invalid";
+              }
+              continue;
+            }
+            metadata.lifecycle.append(item);
+          }
+        }
       }
-      continue;
     }
-    if (directive.begins_with("exports ")) {
-      metadata.exports = parse_exports(value_after_prefix(directive, "exports "), metadata.error);
+  } else if (!gdclass_args.is_empty()) {
+    const String candidate = unquote_string(gdclass_args);
+    if (is_valid_class_name(candidate)) {
+      metadata.class_name = candidate;
     }
   }
+
+  if (metadata.class_name.is_empty()) {
+    metadata.class_name = extract_export_class_name(source);
+  }
+  if (!metadata.is_tool && source_has_gdtool_decorator(lines)) {
+    metadata.is_tool = true;
+  }
+
+  parse_ts_decorator_exports(lines, metadata.exports, metadata.error);
+  parse_ts_decorator_signals(lines, metadata.signals);
+  parse_ts_custom_methods(lines, metadata.custom_methods);
 
   if (metadata.class_name.is_empty() && metadata.error.is_empty()) {
     metadata.error = "jsbradge_class_missing";
   }
   if (metadata.lifecycle.is_empty()) {
-    metadata.has_process_hook = metadata.auto_process;
-    metadata.has_physics_process_hook = metadata.auto_process;
-    metadata.has_input_hook = false;
+    const bool inf_update = source_contains_method(lines, "Update") || source_contains_method(lines, "update");
+    const bool inf_phys = source_contains_method(lines, "PhysicsUpdate") || source_contains_method(lines, "physicsUpdate");
+    const bool inf_input = source_contains_method(lines, "OnInput") || source_contains_method(lines, "input");
+    metadata.has_process_hook = metadata.auto_process && inf_update;
+    metadata.has_physics_process_hook = metadata.auto_process && inf_phys;
+    metadata.has_input_hook = inf_input;
   } else {
     bool saw_update = false;
     bool saw_physics_update = false;

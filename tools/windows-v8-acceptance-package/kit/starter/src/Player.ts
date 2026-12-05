@@ -1,13 +1,8 @@
-// @jsbradge class Player
-// @jsbradge manifest res://bundle/jsbradge.bundle.json
-// @jsbradge runtime ../JsBradgeRuntime
-// @jsbradge lifecycle start,update,dispose
-// @jsbradge owner typescript
-
-import { Label, Node3D, Vector2 } from "jsbradge/godot";
+import { Label, Node3D, Vector2, gdclass } from "jsbradge/godot";
 
 interface Context { object: Node3D; delta?: number; }
 
+@gdclass({ name: "Player", base: "Node3D", runtime: "../JsBradgeRuntime" })
 export class Player {
   private elapsed = 0;
   private readonly message = "Hello TypeScript 0390";

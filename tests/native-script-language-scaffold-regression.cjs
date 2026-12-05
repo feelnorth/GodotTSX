@@ -88,12 +88,9 @@ assert.doesNotMatch(scriptLanguage, /Ref<Script> JsBradgeScriptLanguage::_make_t
 assert.match(scriptLanguage, /Ref<JsBradgeScript>\s+script/);
 assert.match(scriptLanguage, /script\.instantiate\(\)/);
 assert.match(scriptLanguage, /script->set_source_code/);
-assert.match(scriptLanguage, /@jsbradge class/);
-assert.match(scriptLanguage, /@jsbradge manifest/);
-assert.match(scriptLanguage, /@jsbradge runtime/);
-assert.match(scriptLanguage, /@jsbradge owner typescript/);
-assert.match(scriptLanguage, /@jsbradge lifecycle start,update,input,dispose/);
-assert.match(scriptLanguage, /@jsbradge exports enabled:boolean=true/);
+assert.match(scriptLanguage, /@gdclass/);
+assert.match(scriptLanguage, /@gdexport/);
+assert.match(scriptLanguage, /@gdtool/);
 assert.match(scriptLanguage, /extensions\.push_back\("ts"\)/);
 assert.match(scriptLanguage, /extensions\.push_back\("js"\)/);
 assert.match(scriptLanguage, /bool JsBradgeScriptLanguage::_overrides_external_editor\(\)/);
@@ -102,7 +99,7 @@ assert.match(scriptLanguage, /result\["result"\]\s*=\s*OK/);
 assert.match(scriptLanguage, /result\["force"\]\s*=\s*false/);
 assert.match(scriptLanguage, /result\["call_hint"\]\s*=\s*""/);
 assert.match(scriptLanguage, /Array options;/);
-assert.match(scriptLanguage, /options\.push_back\(make_completion_option\("@jsbradge class"/);
+assert.match(scriptLanguage, /options\.push_back\(make_completion_option\("@gdclass"/);
 assert.match(scriptLanguage, /result\["options"\]\s*=\s*options/);
 assert.match(scriptLanguage, /Dictionary JsBradgeScriptLanguage::_lookup_code/);
 assert.match(scriptLanguage, /result\["result"\]\s*=\s*ERR_DOES_NOT_EXIST/);
@@ -119,7 +116,7 @@ for (const method of requiredMethodNames("ScriptExtension")) {
 }
 assert.match(scriptResource, /Ref<Script> JsBradgeScript::_get_base_script\(\) const/);
 assert.match(scriptResource, /StringName JsBradgeScript::_get_instance_base_type/);
-assert.match(scriptResource, /return "Node"/);
+assert.match(scriptResource, /metadata\.base_type\.is_empty\(\) \? StringName\("Node"\) : StringName\(metadata\.base_type\)/);
 assert.match(scriptResource, /parse_jsbradge_script_metadata/);
 assert.match(scriptResource, /_instance_create/);
 assert.match(scriptResource, /JsBradgeScriptInstance::create/);

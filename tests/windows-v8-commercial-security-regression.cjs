@@ -1,0 +1,1453 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("node:assert/strict");
+const childProcess = require("node:child_process");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const net = require("node:net");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const {
+  JSE_FLAG_NATIVE_AOT,
+  SHARD_LOCATOR_MAGICS,
+  SLOT_LOCATOR_MAGIC,
+  computePeTextSectionInfo,
+  resolveGodotEditorExecutable,
+  resolveWindowsReleaseTemplateExe,
+  resolveWindowsShippingDllPath,
+  stampShippingDllKey,
+} = require("../tools/jsbradge-bundle-crypto/jsbradge-bundle-crypto.cjs");
+const { compileProjectAotNativeDll } = require("../tools/jsbradge-aot/compile-ts-aot.cjs");
+const {
+  runBundleOnce,
+  runExportWindows,
+  syncBinariesAndEditor,
+} = require("../tools/jsbradge-cli/jsbradge-cli.cjs");
+
+const SECRET_LITERAL = "SUPER_SECRET_VAULT_SALT_99887766_DO_NOT_LEAK";
+const SECRET_METHOD_IDENTIFIER = "computeInternalSecretChecksumAlpha";
+const AOT_SECRET_PEPPER = "AOT_CROWN_JEWEL_PEPPER_2026_X99";
+const AOT_EXPORT_FN_DAMAGE = "computeArmorMitigatedDamage";
+const AOT_EXPORT_FN_SIG = "signAuthoritativeBattlePacket";
+
+function linkOrCopyFile(src, dst) {
+  try {
+    fs.linkSync(src, dst);
+  } catch {
+    fs.copyFileSync(src, dst);
+  }
+}
+
+function checkTcpPortRefused(port, host = "127.0.0.1", timeoutMs = 600) {
+  return new Promise((resolve) => {
+    const socket = new net.Socket();
+    let settled = false;
+    const done = (connected) => {
+      if (settled) return;
+      settled = true;
+      socket.destroy();
+      resolve(!connected);
+    };
+    socket.setTimeout(timeoutMs);
+    socket.once("connect", () => done(true));
+    socket.once("error", () => done(false));
+    socket.once("timeout", () => done(false));
+    socket.connect(port, host);
+  });
+}
+
+function extractPckEntries(pckBuf) {
+  assert.equal(pckBuf.subarray(0, 4).toString("ascii"), "GDPC", "Invalid PCK magic");
+  const packVersion = pckBuf.readUInt32LE(4);
+  const packFlags = pckBuf.readUInt32LE(20);
+  const fileBase = Number(pckBuf.readBigUInt64LE(24));
+  let cursor = 0;
+  if (packVersion >= 3) {
+    cursor = Number(pckBuf.readBigUInt64LE(32));
+  } else {
+    cursor = 24 + 8 + 64;
+  }
+  const relBase = (packFlags & 2) !== 0 ? fileBase : 0;
+  const effectiveBase = packVersion >= 3 ? fileBase : relBase;
+
+  const fileCount = pckBuf.readUInt32LE(cursor);
+  cursor += 4;
+  const entries = new Map();
+  for (let i = 0; i < fileCount; i += 1) {
+    const pathLen = pckBuf.readUInt32LE(cursor);
+    cursor += 4;
+    const rawPath = pckBuf
+      .subarray(cursor, cursor + pathLen)
+      .toString("utf8")
+      .replace(/\0+$/g, "")
+      .replace(/^res:\/\//, "");
+    cursor += pathLen;
+    const ofs = Number(pckBuf.readBigUInt64LE(cursor));
+    cursor += 8;
+    const size = Number(pckBuf.readBigUInt64LE(cursor));
+    cursor += 8;
+    cursor += 16; // md5
+    cursor += 4;  // flags
+    const absOffset = effectiveBase + ofs;
+    entries.set(rawPath, {
+      absOffset,
+      size,
+      bytes: Buffer.from(pckBuf.subarray(absOffset, absOffset + size)),
+    });
+  }
+  return entries;
+}
+
+function writeGodotPckV3(entriesMap) {
+  const fileBase = 128;
+  const sortedKeys = Array.from(entriesMap.keys()).sort();
+  const dataChunks = [];
+  const dirChunks = [];
+
+  const countBuf = Buffer.alloc(4);
+  countBuf.writeUInt32LE(sortedKeys.length >>> 0, 0);
+  dirChunks.push(countBuf);
+
+  let currentRelOffset = 0;
+  for (const relKey of sortedKeys) {
+    const cleanRel = String(relKey).replace(/^res:\/\//, "");
+    const item = entriesMap.get(relKey);
+    const fileBytes = Buffer.isBuffer(item) ? item : Buffer.from(item.bytes);
+
+    const padData = (32 - (fileBytes.length % 32)) % 32;
+    const relOffset = currentRelOffset;
+    dataChunks.push(fileBytes);
+    if (padData > 0) {
+      dataChunks.push(Buffer.alloc(padData, 0));
+    }
+    currentRelOffset += fileBytes.length + padData;
+
+    const rawPathBytes = Buffer.from(cleanRel, "utf8");
+    const padPath = 4 - (rawPathBytes.length % 4);
+    const paddedPathLen = rawPathBytes.length + padPath;
+
+    const entryMeta = Buffer.alloc(4 + paddedPathLen + 8 + 8 + 16 + 4, 0);
+    entryMeta.writeUInt32LE(paddedPathLen >>> 0, 0);
+    rawPathBytes.copy(entryMeta, 4);
+    entryMeta.writeBigUInt64LE(BigInt(relOffset), 4 + paddedPathLen);
+    entryMeta.writeBigUInt64LE(BigInt(fileBytes.length), 4 + paddedPathLen + 8);
+    const md5 = crypto.createHash("md5").update(fileBytes).digest();
+    md5.copy(entryMeta, 4 + paddedPathLen + 16);
+    entryMeta.writeUInt32LE(0, 4 + paddedPathLen + 32);
+    dirChunks.push(entryMeta);
+  }
+
+  const dirOffset = fileBase + currentRelOffset;
+  const header = Buffer.alloc(fileBase, 0);
+  header.write("GDPC", 0, 4, "ascii");
+  header.writeUInt32LE(3, 4); // pack_version = 3
+  header.writeUInt32LE(4, 8); // Godot 4.6.2
+  header.writeUInt32LE(6, 12);
+  header.writeUInt32LE(2, 16);
+  header.writeUInt32LE(2, 20); // PACK_REL_FILEBASE
+  header.writeBigUInt64LE(BigInt(fileBase), 24);
+  header.writeBigUInt64LE(BigInt(dirOffset), 32);
+
+  return Buffer.concat([header, ...dataChunks, ...dirChunks]);
+}
+
+function parsePeExportsAndDebugInfo(peBuf) {
+  assert.equal(peBuf.readUInt16LE(0), 0x5a4d, "Invalid MZ header");
+  const pe = peBuf.readUInt32LE(0x3c);
+  assert.equal(peBuf.readUInt32LE(pe), 0x00004550, "Invalid PE signature");
+  const nSec = peBuf.readUInt16LE(pe + 6);
+  const optSz = peBuf.readUInt16LE(pe + 20);
+  const optOff = pe + 24;
+  assert.equal(peBuf.readUInt16LE(optOff), 0x020b, "Expected PE32+ image");
+
+  const expRva = peBuf.readUInt32LE(optOff + 112);
+  const expSz = peBuf.readUInt32LE(optOff + 116);
+  const impRva = peBuf.readUInt32LE(optOff + 120);
+  const impSz = peBuf.readUInt32LE(optOff + 124);
+  const dbgRva = peBuf.readUInt32LE(optOff + 144);
+  const dbgSz = peBuf.readUInt32LE(optOff + 148);
+
+  const secs = [];
+  for (let i = 0; i < nSec; i += 1) {
+    const o = optOff + optSz + i * 40;
+    secs.push({
+      name: peBuf.subarray(o, o + 8).toString("ascii").replace(/\0+$/g, ""),
+      va: peBuf.readUInt32LE(o + 12),
+      vs: peBuf.readUInt32LE(o + 8),
+      raw: peBuf.readUInt32LE(o + 20),
+      rs: peBuf.readUInt32LE(o + 16),
+    });
+  }
+  const rvaToOff = (r) => {
+    const s = secs.find((x) => r >= x.va && r < x.va + Math.max(x.vs, x.rs));
+    return s ? s.raw + (r - s.va) : -1;
+  };
+
+  const exports = [];
+  if (expRva !== 0 && expSz >= 40) {
+    const eo = rvaToOff(expRva);
+    const nNames = peBuf.readUInt32LE(eo + 24);
+    const namesRva = peBuf.readUInt32LE(eo + 32);
+    const no = rvaToOff(namesRva);
+    for (let i = 0; i < nNames; i += 1) {
+      const sr = rvaToOff(peBuf.readUInt32LE(no + i * 4));
+      let end = sr;
+      while (end < peBuf.length && peBuf[end] !== 0) end += 1;
+      exports.push(peBuf.subarray(sr, end).toString("utf8"));
+    }
+  }
+  return {
+    exports,
+    impRva,
+    impSz,
+    dbgRva,
+    dbgSz,
+    sections: secs,
+    hasPdb: peBuf.includes(Buffer.from(".pdb", "ascii")),
+  };
+}
+
+function recomputePeChecksumForTest(peBuffer) {
+  const peOffset = peBuffer.readUInt32LE(0x3c);
+  const checksumOffset = peOffset + 24 + 64;
+  peBuffer.writeUInt32LE(0, checksumOffset);
+  let sum = 0;
+  const evenLen = peBuffer.length & ~1;
+  if ((peBuffer.byteOffset & 1) === 0) {
+    const words = new Uint16Array(peBuffer.buffer, peBuffer.byteOffset, evenLen >>> 1);
+    for (let i = 0; i < words.length; i += 1) {
+      sum += words[i];
+    }
+  } else {
+    for (let i = 0; i < evenLen; i += 2) {
+      sum += peBuffer.readUInt16LE(i);
+    }
+  }
+  if (peBuffer.length & 1) {
+    sum += peBuffer[peBuffer.length - 1];
+  }
+  while (sum > 0xffff) {
+    sum = (sum & 0xffff) + Math.floor(sum / 0x10000);
+  }
+  const checksum = ((sum + peBuffer.length) >>> 0);
+  peBuffer.writeUInt32LE(checksum, checksumOffset);
+}
+
+function computeShannonEntropy(buf) {
+  if (!buf || buf.length === 0) return 0;
+  const counts = new Uint32Array(256);
+  for (let i = 0; i < buf.length; i += 1) counts[buf[i]] += 1;
+  let entropy = 0;
+  const n = buf.length;
+  for (let i = 0; i < 256; i += 1) {
+    if (counts[i] === 0) continue;
+    const p = counts[i] / n;
+    entropy -= p * Math.log2(p);
+  }
+  return entropy;
+}
+
+function whiteboxDecryptAndParseJse(jseBuf, masterKey32) {
+  const bundleSalt = jseBuf.subarray(0, 16);
+  const nonce = jseBuf.subarray(16, 28);
+  const maskedMeta = jseBuf.subarray(28, 44);
+  const headerMac8 = jseBuf.subarray(44, 52);
+
+  const expectedHdrMac = crypto.createHmac("sha256", masterKey32).update(jseBuf.subarray(0, 44)).digest().subarray(0, 8);
+  assert.equal(headerMac8.equals(expectedHdrMac), true, "Whitebox header MAC mismatch");
+
+  const metaMask = crypto.createHash("sha256").update(masterKey32).update(bundleSalt).update(Buffer.from("jb-m2", "utf8")).digest();
+  const plainMeta = Buffer.alloc(16);
+  for (let i = 0; i < 16; i += 1) plainMeta[i] = maskedMeta[i] ^ metaMask[i];
+
+  const version = plainMeta.readUInt32LE(0);
+  const flags = plainMeta.readUInt32LE(4);
+  const ciphertextLen = plainMeta.readUInt32LE(12);
+  assert.equal(version, 2);
+
+  const contentKey = Buffer.from(crypto.hkdfSync("sha256", masterKey32, bundleSalt, Buffer.from("jb-c2", "utf8"), 32));
+  const decipher = crypto.createDecipheriv("chacha20-poly1305", contentKey, nonce, { authTagLength: 16 });
+  decipher.setAAD(jseBuf.subarray(0, 52), { plaintextLength: ciphertextLen });
+  decipher.setAuthTag(jseBuf.subarray(52 + ciphertextLen, 68 + ciphertextLen));
+  const plain = Buffer.concat([decipher.update(jseBuf.subarray(52, 52 + ciphertextLen)), decipher.final()]);
+
+  let cur = 4; // skip 4-byte inner tag
+  const readU32 = () => {
+    const v = plain.readUInt32LE(cur);
+    cur += 4;
+    return v;
+  };
+  const readStr = () => {
+    const len = readU32();
+    const s = plain.subarray(cur, cur + len).toString("utf8");
+    cur += len;
+    return s;
+  };
+
+  const manifest = JSON.parse(readStr());
+  const scriptMeta = JSON.parse(readStr());
+  const modCount = readU32();
+  const modules = [];
+  for (let i = 0; i < modCount; i += 1) {
+    const moduleId = readStr();
+    const utf16Length = readU32();
+    const bcLen = readU32();
+    const bytecode = Buffer.from(plain.subarray(cur, cur + bcLen));
+    cur += bcLen;
+    modules.push({ moduleId, utf16Length, bytecode });
+  }
+  let embeddedAot = null;
+  if ((flags & JSE_FLAG_NATIVE_AOT) !== 0) {
+    const aotInnerOffset = cur;
+    const entryRva = readU32();
+    const sessionSlotMask = readU32();
+    const constUnmaskKey = Buffer.from(plain.subarray(cur, cur + 8));
+    cur += 8;
+    const aotPeLen = readU32();
+    const aotPeBytes = Buffer.from(plain.subarray(cur, cur + aotPeLen));
+    cur += aotPeLen;
+    embeddedAot = {
+      aotInnerOffset,
+      entryRva,
+      sessionSlotMask,
+      constUnmaskKey,
+      aotPeBytes,
+    };
+  }
+  return { rawPlaintext: plain, flags, manifest, scriptMeta, modules, embeddedAot };
+}
+
+function resolveVcvars64() {
+  if (process.env.JSBRADGE_MSVC_VCVARS64 && fs.existsSync(process.env.JSBRADGE_MSVC_VCVARS64)) {
+    return process.env.JSBRADGE_MSVC_VCVARS64;
+  }
+  const pf86 = process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)";
+  const vswhere = path.join(pf86, "Microsoft Visual Studio/Installer/vswhere.exe");
+  if (fs.existsSync(vswhere)) {
+    const r = childProcess.spawnSync(
+      vswhere,
+      ["-latest", "-products", "*", "-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64", "-property", "installationPath"],
+      { encoding: "utf8", windowsHide: true },
+    );
+    if (r.status === 0 && r.stdout.trim()) {
+      for (const line of r.stdout.trim().split(/\r?\n/)) {
+        const cand = path.join(line.trim(), "VC/Auxiliary/Build/vcvars64.bat");
+        if (fs.existsSync(cand)) return cand;
+      }
+    }
+  }
+  const commonRoots = [
+    "D:/VisualStudio2022",
+    "D:/VisualStudio2026",
+    "C:/Program Files/Microsoft Visual Studio/2022/Community",
+    "C:/Program Files/Microsoft Visual Studio/2022/Professional",
+    "C:/Program Files/Microsoft Visual Studio/2022/Enterprise",
+    "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools",
+  ];
+  for (const r of commonRoots) {
+    const cand = path.join(r, "VC/Auxiliary/Build/vcvars64.bat");
+    if (fs.existsSync(cand)) return cand;
+  }
+  return null;
+}
+
+function buildNativeRedTeamHelpers(tempBase) {
+  const vcvars = resolveVcvars64();
+  if (!vcvars) return { dbgRunnerExe: null, memScannerExe: null };
+
+  const helperDir = path.join(tempBase, "redteam-helpers");
+  fs.mkdirSync(helperDir, { recursive: true });
+  const dbgCpp = path.join(helperDir, "dbg_runner.cpp");
+  const dbgExe = path.join(helperDir, "dbg_runner.exe");
+  const memCpp = path.join(helperDir, "mem_scanner.cpp");
+  const memExe = path.join(helperDir, "mem_scanner.exe");
+  const batPath = path.join(helperDir, "build.bat");
+
+  fs.writeFileSync(
+    dbgCpp,
+    [
+      "#define WIN32_LEAN_AND_MEAN",
+      "#include <windows.h>",
+      "#include <cstdio>",
+      "#include <cwchar>",
+      "int wmain(int argc, wchar_t **argv) {",
+      "  if (argc < 2) return 91;",
+      "  wchar_t cmd[2048];",
+      '  swprintf_s(cmd, 2048, L"\\"%s\\" --headless", argv[1]);',
+      "  STARTUPINFOW si{}; si.cb = sizeof(si);",
+      "  PROCESS_INFORMATION pi{};",
+      "  if (!CreateProcessW(argv[1], cmd, nullptr, nullptr, TRUE, DEBUG_ONLY_THIS_PROCESS, nullptr, argv[2], &si, &pi)) return 92;",
+      "  DEBUG_EVENT ev{};",
+      "  DWORD exit_code = 0;",
+      "  bool done = false;",
+      "  while (!done && WaitForDebugEvent(&ev, 20000)) {",
+      "    DWORD cont = DBG_CONTINUE;",
+      "    if (ev.dwDebugEventCode == EXCEPTION_DEBUG_EVENT) {",
+      "      if (ev.u.Exception.ExceptionRecord.ExceptionCode != EXCEPTION_BREAKPOINT &&",
+      "          ev.u.Exception.ExceptionRecord.ExceptionCode != EXCEPTION_SINGLE_STEP) {",
+      "        cont = DBG_EXCEPTION_NOT_HANDLED;",
+      "      }",
+      "    } else if (ev.dwDebugEventCode == EXIT_PROCESS_DEBUG_EVENT) {",
+      "      exit_code = ev.u.ExitProcess.dwExitCode;",
+      "      done = true;",
+      "    }",
+      "    ContinueDebugEvent(ev.dwProcessId, ev.dwThreadId, cont);",
+      "  }",
+      "  CloseHandle(pi.hThread);",
+      "  CloseHandle(pi.hProcess);",
+      "  return static_cast<int>(exit_code);",
+      "}",
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+
+  // Live Win32 VirtualQueryEx + ReadProcessMemory scanner to verify zero CoW plaintext bytecode residue in RAM
+  fs.writeFileSync(
+    memCpp,
+    [
+      "#define WIN32_LEAN_AND_MEAN",
+      "#include <windows.h>",
+      "#include <algorithm>",
+      "#include <cstdio>",
+      "#include <cstdlib>",
+      "#include <cstring>",
+      "#include <vector>",
+      "",
+      "static bool parse_hex(const char *s, std::vector<unsigned char> &out) {",
+      "  const size_t len = std::strlen(s);",
+      "  if (len == 0 || (len & 1) != 0) return false;",
+      "  out.resize(len / 2);",
+      "  for (size_t i = 0; i < len / 2; ++i) {",
+      "    char pair[3] = { s[i * 2], s[i * 2 + 1], 0 };",
+      "    char *end = nullptr;",
+      "    out[i] = static_cast<unsigned char>(std::strtoul(pair, &end, 16));",
+      "    if (end != pair + 2) return false;",
+      "  }",
+      "  return true;",
+      "}",
+      "",
+      "int main(int argc, char **argv) {",
+      "  if (argc < 5) return 2;",
+      "  const DWORD pid = static_cast<DWORD>(std::strtoul(argv[1], nullptr, 10));",
+      "  std::vector<unsigned char> needle_a, needle_b, needle_c;",
+      "  if (!parse_hex(argv[2], needle_a) || !parse_hex(argv[3], needle_b) || !parse_hex(argv[4], needle_c)) return 3;",
+      "",
+      "  HANDLE hp = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, FALSE, pid);",
+      "  if (!hp) { std::printf(\"OPEN_FAILED=%lu\\n\", GetLastError()); return 4; }",
+      "",
+      "  unsigned char *addr = nullptr;",
+      "  MEMORY_BASIC_INFORMATION mbi{};",
+      "  size_t total_scanned = 0;",
+      "  size_t hits_a = 0, hits_b = 0, hits_c = 0;",
+      "  std::vector<unsigned char> buf;",
+      "",
+      "  while (VirtualQueryEx(hp, addr, &mbi, sizeof(mbi)) == sizeof(mbi)) {",
+      "    unsigned char *next = static_cast<unsigned char *>(mbi.BaseAddress) + mbi.RegionSize;",
+      "    const bool readable =",
+      "        mbi.State == MEM_COMMIT &&",
+      "        (mbi.Protect & (PAGE_GUARD | PAGE_NOACCESS)) == 0 &&",
+      "        (mbi.Protect & (PAGE_READONLY | PAGE_READWRITE | PAGE_WRITECOPY | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY)) != 0;",
+      "    if (readable && mbi.RegionSize > 0 && mbi.RegionSize <= (256ull * 1024ull * 1024ull)) {",
+      "      buf.resize(mbi.RegionSize);",
+      "      SIZE_T got = 0;",
+      "      if (ReadProcessMemory(hp, mbi.BaseAddress, buf.data(), mbi.RegionSize, &got) && got >= needle_a.size()) {",
+      "        total_scanned += got;",
+      "        auto it_a = std::search(buf.begin(), buf.begin() + got, needle_a.begin(), needle_a.end());",
+      "        if (it_a != buf.begin() + got) ++hits_a;",
+      "        if (got >= needle_b.size()) {",
+      "          auto it_b = std::search(buf.begin(), buf.begin() + got, needle_b.begin(), needle_b.end());",
+      "          if (it_b != buf.begin() + got) ++hits_b;",
+      "        }",
+      "        if (got >= needle_c.size()) {",
+      "          auto it_c = std::search(buf.begin(), buf.begin() + got, needle_c.begin(), needle_c.end());",
+      "          if (it_c != buf.begin() + got) ++hits_c;",
+      "        }",
+      "      }",
+      "    }",
+      "    if (next <= addr) break;",
+      "    addr = next;",
+      "  }",
+      "  CloseHandle(hp);",
+      "  std::printf(\"MEMSCAN_OK SCANNED_BYTES=%llu HITS_A=%llu HITS_B=%llu HITS_C=%llu\\n\",",
+      "      static_cast<unsigned long long>(total_scanned),",
+      "      static_cast<unsigned long long>(hits_a),",
+      "      static_cast<unsigned long long>(hits_b),",
+      "      static_cast<unsigned long long>(hits_c));",
+      "  return 0;",
+      "}",
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+
+  fs.writeFileSync(
+    batPath,
+    [
+      "@echo off",
+      `call "${vcvars}" >nul`,
+      `cl.exe /nologo /O2 /EHsc "${dbgCpp}" /Fe"${dbgExe}"`,
+      "if errorlevel 1 exit /b %errorlevel%",
+      `cl.exe /nologo /O2 /EHsc "${memCpp}" /Fe"${memExe}"`,
+      "exit /b %errorlevel%",
+      "",
+    ].join("\r\n"),
+    "utf8",
+  );
+  const res = childProcess.spawnSync("cmd.exe", ["/d", "/s", "/c", batPath], {
+    cwd: helperDir,
+    encoding: "utf8",
+    windowsHide: true,
+  });
+  if (res.status !== 0) {
+    console.error("Helper build failed:", res.stdout, res.stderr);
+  }
+  return {
+    dbgRunnerExe: res.status === 0 && fs.existsSync(dbgExe) ? dbgExe : null,
+    memScannerExe: res.status === 0 && fs.existsSync(memExe) ? memExe : null,
+  };
+}
+
+function createFixtureProject(tempBase, profile) {
+  const projDir = path.join(tempBase, `proj-${profile}`);
+  fs.mkdirSync(path.join(projDir, "scripts/core"), { recursive: true });
+  fs.mkdirSync(path.join(projDir, "scenes"), { recursive: true });
+
+  const gdextSrc = path.join(root, "godot-js-bridge-demo/addons/jsbradge_runtime/jsbradge_runtime.gdextension");
+  const gdextDst = path.join(projDir, "addons/jsbradge_runtime/jsbradge_runtime.gdextension");
+  fs.mkdirSync(path.dirname(gdextDst), { recursive: true });
+  fs.copyFileSync(gdextSrc, gdextDst);
+
+  fs.writeFileSync(
+    path.join(projDir, "addons/jsbradge_runtime/native-runtime-selection.json"),
+    JSON.stringify({ engine: "v8", typedHostMode: "public-gdextension", bindingProfile: profile }, null, 2) + "\n",
+    "utf8",
+  );
+  syncBinariesAndEditor(projDir, profile);
+
+  // Zero-config Auto-AOT fixture: standard normal .ts module (no .aot.ts suffix!) automatically promoted to x86_64 machine code!
+  fs.writeFileSync(
+    path.join(projDir, "scripts/core/combat_kernel.ts"),
+    [
+      "function mix32(h: number, k: number): number {",
+      "  let v = (h ^ k) | 0;",
+      "  v = Math.imul(v ^ (v >>> 16), 0x85ebca6b);",
+      "  v = Math.imul(v ^ (v >>> 13), 0xc2b2ae35);",
+      "  return (v ^ (v >>> 16)) >>> 0;",
+      "}",
+      "",
+      `export function ${AOT_EXPORT_FN_DAMAGE}(rawAtk: number, armor: number, pen: number): number {`,
+      "  const effArmor = Math.max(0, armor - pen * 0.65);",
+      "  const ratio = 100 / (100 + effArmor);",
+      "  let dmg = rawAtk * ratio;",
+      "  if (dmg > 200) {",
+      "    dmg = 200 + (dmg - 200) * 0.8;",
+      "  }",
+      "  return Math.round(dmg * 100) / 100;",
+      "}",
+      "",
+      `export function ${AOT_EXPORT_FN_SIG}(round: number, dmgScaled: number): number {`,
+      `  const pepper = "${AOT_SECRET_PEPPER}";`,
+      "  let acc = mix32(round | 0, dmgScaled | 0);",
+      "  for (let i = 0; i < pepper.length; i += 1) {",
+      "    acc = mix32(acc, pepper.charCodeAt(i));",
+      "  }",
+      "  return acc >>> 0;",
+      "}",
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+
+  // Route 1 fixture: @gdclass script checking Function.toString, template-literal vault encryption, and globalThis scrubbing (incl. DebugState)
+  fs.writeFileSync(
+    path.join(projDir, "scripts/VaultController.ts"),
+    [
+      'import { GodotBehaviour, gdclass, gdexport, gdsignal } from "jsbradge/godot";',
+      `import { ${AOT_EXPORT_FN_DAMAGE}, ${AOT_EXPORT_FN_SIG} } from "./core/combat_kernel";`,
+      "",
+      `@gdclass({ name: "VaultController", base: "Node" })`,
+      "export class VaultController extends GodotBehaviour {",
+      '  @gdexport("int")',
+      "  seedMultiplier: number = 3;",
+      "",
+      '  @gdsignal("vaultComputed", ["digest:string", "aotSig:string", "leaked:bool", "globalsClean:bool"])',
+      "  declare vaultComputed: unknown;",
+      "",
+      `  private ${SECRET_METHOD_IDENTIFIER}(baseVal: number): string {`,
+      `    const secret = "${SECRET_LITERAL}";`,
+      "    const tplProbe = `x${baseVal}_TEMPLATE_BADGE_SECRET_8821`;",
+      "    void tplProbe;",
+      "    let acc = baseVal * this.seedMultiplier;",
+      "    if (acc > 100) {",
+      "      acc = (acc + 1337) >>> 0;",
+      "    } else {",
+      "      acc = (acc + 7) >>> 0;",
+      "    }",
+      "    for (let i = 0; i < secret.length; i += 1) {",
+      "      acc = ((acc * 31) + secret.charCodeAt(i)) >>> 0;",
+      "    }",
+      "    return `${acc.toString(16)}`;",
+      "  }",
+      "",
+      "  Start(): void {",
+      `    const digest = this.${SECRET_METHOD_IDENTIFIER}(42);`,
+      `    const dmg = ${AOT_EXPORT_FN_DAMAGE}(360, 80, 20);`,
+      `    const sig = ${AOT_EXPORT_FN_SIG}(5, Math.round(dmg * 100));`,
+      "    const startText = Function.prototype.toString.call(this.Start);",
+      `    const leakedInToString = startText.includes("${SECRET_LITERAL}") || startText.includes("seedMultiplier") || startText.includes("${AOT_EXPORT_FN_DAMAGE}");`,
+      "    const g = globalThis as Record<string, unknown>;",
+      "    const facKey = ['__jsbradge', 'NativeModuleFactories'].join('');",
+      "    const manKey = ['__jsbradge', 'NativeBundleManifest'].join('');",
+      "    const insKey = ['__jsbradge', 'NativeInstallCommonJsBundle'].join('');",
+      "    const cacKey = ['__jsbradge', 'NativeModuleCache'].join('');",
+      "    const hotKey = ['__jsbradge', 'NativeHotRequireModules'].join('');",
+      "    const dbgKey = ['__jsbradge', 'NativeDebugState'].join('');",
+      "    const globalsClean = !(facKey in g) && !(manKey in g) && !(insKey in g) && !(cacKey in g) && !(hotKey in g) && !(dbgKey in g);",
+      '    this.emitSignal("vaultComputed", digest, `${dmg}:${sig.toString(16)}`, leakedInToString, globalsClean);',
+      "  }",
+      "}",
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+
+  fs.writeFileSync(
+    path.join(projDir, "scripts/VaultReceiver.ts"),
+    [
+      'import { GodotBehaviour, gdclass } from "jsbradge/godot";',
+      "",
+      `@gdclass({ name: "VaultReceiver", base: "Node" })`,
+      "export class VaultReceiver extends GodotBehaviour {",
+      "  onVaultComputed(digest: string, aotSig: string, leaked: boolean, globalsClean: boolean): void {",
+      '    console.log(`[VAULT_RESULT] profile=' + profile + ' seed=7 digest=${digest} aot=${aotSig} leaked=${leaked} globalsClean=${globalsClean}`);',
+      "  }",
+      "}",
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+
+  // Authorized boot probe auditing JSBRADGE_SHIPPING ClassDB surface & supporting live RAM scan hold
+  fs.writeFileSync(
+    path.join(projDir, "scenes/boot_probe.gd"),
+    [
+      "extends Node",
+      "",
+      "var _frames := 0",
+      "var _hold_frames := 4",
+      "",
+      "func _ready() -> void:",
+      '\tif OS.get_environment("JSBRADGE_HOLD_FOR_MEMSCAN") == "1":',
+      "\t\t_hold_frames = 90",
+      "\tvar forbidden_checks := [",
+      '\t\tClassDB.class_has_method("JsBradgeScriptLanguage", "get_default_runtime"),',
+      '\t\tClassDB.class_has_method("JsBradgeScriptLanguage", "get_script_language_status"),',
+      '\t\tClassDB.class_has_method("JsBradgeScriptLanguage", "make_editor_template"),',
+      '\t\tClassDB.class_has_method("JsBradgeScript", "get_source_path"),',
+      '\t\tClassDB.class_has_method("JsBradgeScript", "export_protected_metadata_dictionary"),',
+      '\t\tClassDB.class_has_method("JsBradgeRuntime", "initialize_runtime"),',
+      '\t\tClassDB.class_has_method("JsBradgeRuntime", "load_bundle_manifest"),',
+      '\t\tClassDB.class_has_method("JsBradgeRuntime", "reload_bundle"),',
+      '\t\tClassDB.class_has_method("JsBradgeRuntime", "dispatch_behaviour_event"),',
+      '\t\tClassDB.class_has_method("JsBradgeRuntime", "call_ts_instance"),',
+      '\t\tClassDB.class_has_method("JsBradgeRuntime", "register_ts_instance"),',
+      '\t\tClassDB.class_has_method("JsBradgeRuntime", "get_recent_console_entries"),',
+      '\t\tClassDB.class_has_method("JsBradgeRuntime", "get_recent_diagnostics"),',
+      '\t\tClassDB.class_has_method("JsBradgeRuntime", "get_runtime_snapshot"),',
+      '\t\tClassDB.class_has_method("JsBradgeRuntime", "start_cdp_inspector"),',
+      '\t\tClassDB.class_has_method("JsBradgeRuntime", "evaluate_debug_expression"),',
+      '\t\tClassDB.class_has_method("JsBradgeRuntime", "compile_v8_module_bytecode"),',
+      "\t]",
+      "\tvar any_forbidden := false",
+      "\tfor v in forbidden_checks:",
+      "\t\tif v:",
+      "\t\t\tany_forbidden = true",
+      '\tvar own_methods := ClassDB.class_get_method_list("JsBradgeRuntime", true)',
+      "\tvar unexpected_own := 0",
+      "\tfor m in own_methods:",
+      '\t\tvar mname := String(m.get("name", ""))',
+      '\t\tif not mname.begins_with("_on_api_signal_") and mname != "_on_scene_tree_node_removed":',
+      "\t\t\tunexpected_own += 1",
+      '\tprint("[SHIPPING_API_AUDIT] anyForbidden=%s unexpectedOwn=%d" % [str(any_forbidden), unexpected_own])',
+      "",
+      "func _process(_delta: float) -> void:",
+      "\t_frames += 1",
+      "\tif _frames == 2 and _hold_frames > 10:",
+      '\t\tprint("[READY_FOR_MEMSCAN]")',
+      "\tif _frames >= _hold_frames:",
+      "\t\tget_tree().quit(0)",
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+
+  fs.writeFileSync(
+    path.join(projDir, "scenes/main.tscn"),
+    [
+      "[gd_scene load_steps=4 format=3]",
+      "",
+      '[ext_resource type="Script" path="res://scripts/VaultController.ts" id="1_vc"]',
+      '[ext_resource type="Script" path="res://scripts/VaultReceiver.ts" id="2_vr"]',
+      '[ext_resource type="Script" path="res://scenes/boot_probe.gd" id="3_bp"]',
+      "",
+      '[node name="Main" type="Node"]',
+      'script = ExtResource("3_bp")',
+      "",
+      '[node name="JsBradgeRuntime" type="JsBradgeRuntime" parent="."]',
+      "",
+      '[node name="Receiver" type="Node" parent="."]',
+      'script = ExtResource("2_vr")',
+      "",
+      '[node name="Controller" type="Node" parent="."]',
+      'script = ExtResource("1_vc")',
+      "seedMultiplier = 7",
+      "",
+      '[connection signal="vaultComputed" from="Controller" to="Receiver" method="onVaultComputed"]',
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+
+  fs.writeFileSync(
+    path.join(projDir, "project.godot"),
+    [
+      "; Engine configuration file.",
+      "config_version=5",
+      "",
+      "[application]",
+      `config/name="VaultGame_${profile}"`,
+      'run/main_scene="res://scenes/main.tscn"',
+      "",
+      "[editor_plugins]",
+      'enabled=PackedStringArray("res://addons/jsbradge_editor/plugin.cfg")',
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+
+  fs.mkdirSync(path.join(projDir, ".godot"), { recursive: true });
+  fs.writeFileSync(
+    path.join(projDir, ".godot/extension_list.cfg"),
+    "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n",
+    "utf8",
+  );
+
+  return projDir;
+}
+
+function computeExpectedOutputs(baseVal, multiplier) {
+  let acc = baseVal * multiplier;
+  if (acc > 100) acc = (acc + 1337) >>> 0;
+  else acc = (acc + 7) >>> 0;
+  for (let i = 0; i < SECRET_LITERAL.length; i += 1) {
+    acc = ((acc * 31) + SECRET_LITERAL.charCodeAt(i)) >>> 0;
+  }
+  const digest = acc.toString(16);
+
+  const mix32 = (h, k) => {
+    let v = (h ^ k) | 0;
+    v = Math.imul(v ^ (v >>> 16), 0x85ebca6b);
+    v = Math.imul(v ^ (v >>> 13), 0xc2b2ae35);
+    return (v ^ (v >>> 16)) >>> 0;
+  };
+  const effArmor = Math.max(0, 80 - 20 * 0.65);
+  let dmg = 360 * (100 / (100 + effArmor));
+  if (dmg > 200) dmg = 200 + (dmg - 200) * 0.8;
+  dmg = Math.round(dmg * 100) / 100;
+
+  let sig = mix32(5, Math.round(dmg * 100));
+  for (let i = 0; i < AOT_SECRET_PEPPER.length; i += 1) {
+    sig = mix32(sig, AOT_SECRET_PEPPER.charCodeAt(i));
+  }
+  return {
+    digest,
+    aotStr: `${dmg}:${(sig >>> 0).toString(16)}`,
+  };
+}
+
+async function main() {
+  const godotBin = resolveGodotEditorExecutable("", root);
+  const templateExe = resolveWindowsReleaseTemplateExe("", root);
+  assert.ok(fs.existsSync(templateExe), `Missing official Windows release template: ${templateExe}`);
+
+  const checksParent = path.join(root, ".generated-checks");
+  fs.mkdirSync(checksParent, { recursive: true });
+  const tempBase = fs.mkdtempSync(path.join(checksParent, "win-sec-v3-"));
+  const expected = computeExpectedOutputs(42, 7);
+  const { dbgRunnerExe, memScannerExe } = buildNativeRedTeamHelpers(tempBase);
+  assert.ok(memScannerExe, "MSVC native mem_scanner.exe helper must compile on Windows host");
+
+  try {
+    for (const profile of ["compact", "speed"]) {
+      const projDir = createFixtureProject(tempBase, profile);
+
+      // 0. Verify dev incremental bundle works seamlessly with *.aot.ts as normal TypeScript
+      await runBundleOnce(projDir, { profile, silent: true });
+      const devMapPath = path.join(projDir, "bundle/scripts/VaultController.js.map");
+      assert.equal(fs.existsSync(devMapPath), true, "Dev build should create .js.map before export");
+
+      const outDir = path.join(tempBase, `dist-cli-${profile}`);
+      const exportSummary = await runExportWindows(projDir, {
+        profile,
+        out: outDir,
+        name: "VaultGame",
+        godot: godotBin,
+        template: templateExe,
+      });
+      assert.equal(exportSummary.ok, true);
+      assert.equal(exportSummary.protection.astControlFlowFlattened, true);
+      assert.equal(exportSummary.protection.aotNativeMachineCode.enabled, true);
+      assert.equal(exportSummary.protection.aotNativeMachineCode.deliveryMode, "in-memory-encrypted-jse-wx");
+      assert.equal(exportSummary.protection.aotNativeMachineCode.externalDllCount, 0);
+      assert.equal(exportSummary.protection.aotNativeMachineCode.peExportsCount, 0);
+      assert.equal(exportSummary.protection.aotNativeMachineCode.peImportsCount, 0);
+      assert.equal(exportSummary.protection.whiteboxShardsAndTextDigestBound, true);
+      assert.equal(exportSummary.protection.pckResourceIntegritySealed, true);
+      assert.equal(exportSummary.protection.classDbShippingSurfaceMinimized, true);
+      assert.equal(fs.existsSync(devMapPath), true, "Windows release export must not delete local dev SourceMap");
+
+      // v4 Static Acceptance #1: Exported directory contains ONLY [VaultGame.exe, VaultGame.pck, jsbradge_runtime.dll]
+      // Zero standalone jsbradge_aot.dll on disk!
+      const exePath = path.join(outDir, "VaultGame.exe");
+      const pckPath = path.join(outDir, "VaultGame.pck");
+      const dllPath = path.join(outDir, "jsbradge_runtime.dll");
+      const aotDllPath = path.join(outDir, "jsbradge_aot.dll");
+      const keyFile = path.join(projDir, ".jsbradge/windows-release.key");
+      assert.equal(fs.existsSync(aotDllPath), false, `[${profile}] Standalone jsbradge_aot.dll MUST NOT exist on disk!`);
+      assert.deepEqual(
+        fs.readdirSync(outDir).sort(),
+        ["VaultGame.exe", "VaultGame.pck", "jsbradge_runtime.dll"],
+        `[${profile}] Exported directory must contain ONLY 3 files (EXE + PCK + runtime DLL)`,
+      );
+
+      // 1. Audit PCK & headerless .jse raw bytes
+      const pckBytes = fs.readFileSync(pckPath);
+      const pckEntries = extractPckEntries(pckBytes);
+      assert.equal(pckEntries.has("scripts/core/combat_kernel.ts"), false, `[${profile}] PCK must omit pure helper .ts modules!`);
+      assert.equal(pckEntries.has("bundle/jsbradge.bundle.jse"), true, `[${profile}] PCK must contain bundle/jsbradge.bundle.jse`);
+
+      const jseEntry = pckEntries.get("bundle/jsbradge.bundle.jse");
+      const jseEntropy = computeShannonEntropy(jseEntry.bytes);
+      assert.ok(jseEntropy > 7.9, `[${profile}] Headerless .jse must look like pure random noise (entropy=${jseEntropy})`);
+      assert.equal(pckBytes.includes(Buffer.from("JSBPK001", "ascii")), false);
+      assert.equal(pckBytes.includes(Buffer.from("JBP1", "ascii")), false);
+      assert.equal(pckBytes.includes(Buffer.from(SECRET_LITERAL, "utf8")), false);
+      assert.equal(pckBytes.includes(Buffer.from("TEMPLATE_BADGE_SECRET_8821", "utf8")), false);
+      assert.equal(pckBytes.includes(Buffer.from(SECRET_METHOD_IDENTIFIER, "utf8")), false);
+      assert.equal(pckBytes.includes(Buffer.from(AOT_SECRET_PEPPER, "utf8")), false);
+      assert.equal(pckBytes.includes(Buffer.from(AOT_EXPORT_FN_DAMAGE, "utf8")), false);
+      assert.equal(pckBytes.includes(Buffer.from("sourceMappingURL", "utf8")), false);
+      assert.equal(pckBytes.includes(Buffer.from("jb_k0", "ascii")), false);
+      assert.equal(pckBytes.includes(Buffer.from("jsbradge_aot", "ascii")), false);
+
+      // 2. Whitebox Red-Team Audit on decrypted .jse payload, V8 bytecode & embedded zero-export AOT PE!
+      const rawKeyBytes = Buffer.from(fs.readFileSync(keyFile, "utf8").trim(), "hex");
+      const parsedJse = whiteboxDecryptAndParseJse(jseEntry.bytes, rawKeyBytes);
+      const decryptedInner = parsedJse.rawPlaintext;
+      assert.equal(decryptedInner.includes(Buffer.from(SECRET_LITERAL, "utf8")), false);
+      assert.equal(
+        decryptedInner.includes(Buffer.from("TEMPLATE_BADGE_SECRET_8821", "utf8")),
+        false,
+        `[${profile}] Decrypted .jse leaked interpolated TemplateExpression string fragment!`,
+      );
+      assert.equal(decryptedInner.includes(Buffer.from(SECRET_METHOD_IDENTIFIER, "utf8")), false);
+      assert.equal(decryptedInner.includes(Buffer.from(AOT_SECRET_PEPPER, "utf8")), false);
+      assert.equal(decryptedInner.includes(Buffer.from(AOT_EXPORT_FN_DAMAGE, "utf8")), false);
+      assert.equal(decryptedInner.includes(Buffer.from(AOT_EXPORT_FN_SIG, "utf8")), false);
+      assert.equal(decryptedInner.includes(Buffer.from("scripts/VaultController.js", "utf8")), false);
+      assert.equal(decryptedInner.includes(Buffer.from("combat_kernel", "utf8")), false);
+      for (const sdkLeak of [
+        "jsbradge/worker-runtime",
+        "jsbradge/behaviour-runtime",
+        "jsbradge/godot-typed-api",
+        "jsbradge/godot-native-containers",
+        "jsbradge/godot",
+        "JSB_METHOD_NOT_BOUND",
+        "JSB_OBJECT_DISPOSED",
+        "__jb_s",
+        "__jb_m",
+        "__jb_r",
+      ]) {
+        assert.equal(
+          decryptedInner.includes(Buffer.from(sdkLeak, "utf8")),
+          false,
+          `[${profile}] Decrypted .jse leaked JsBradge framework SDK path/symbol: ${sdkLeak}`,
+        );
+      }
+      assert.equal(parsedJse.manifest._af, undefined, `[${profile}] .jse manifest must not reference external _af file`);
+      assert.equal(parsedJse.manifest._ah, undefined, `[${profile}] .jse manifest must not reference external _ah hmac`);
+
+      // Verify embedded raw AOT PE inside .jse has 0 exports, 0 imports, 0 PDB, 0 jb_k0 symbol, and 0 IEEE-754 constants!
+      assert.ok(parsedJse.embeddedAot && parsedJse.embeddedAot.aotPeBytes.length >= 1024, `[${profile}] Expected embedded AOT PE in .jse`);
+      const embeddedAotBytes = parsedJse.embeddedAot.aotPeBytes;
+      const aotPeInfo = parsePeExportsAndDebugInfo(embeddedAotBytes);
+      assert.deepEqual(aotPeInfo.exports, [], `[${profile}] Embedded AOT PE must have ZERO named exports`);
+      assert.equal(aotPeInfo.impRva, 0, `[${profile}] Embedded AOT PE must have ZERO OS imports (CRT-free /NODEFAULTLIB)`);
+      assert.equal(aotPeInfo.impSz, 0, `[${profile}] Embedded AOT PE import size must be 0`);
+      assert.equal(aotPeInfo.dbgRva, 0, `[${profile}] Embedded AOT PE must have /DEBUG:NONE`);
+      assert.equal(aotPeInfo.hasPdb, false, `[${profile}] Embedded AOT PE leaked .pdb string`);
+      assert.equal(embeddedAotBytes.includes(Buffer.from("jb_k0", "ascii")), false, `[${profile}] Embedded AOT PE leaked jb_k0`);
+      assert.equal(embeddedAotBytes.includes(Buffer.from(AOT_SECRET_PEPPER, "utf8")), false);
+
+      let embeddedCodeAndData = Buffer.alloc(0);
+      for (const s of aotPeInfo.sections) {
+        if (s.name === ".text" || s.name === ".rdata" || s.name === ".data") {
+          embeddedCodeAndData = Buffer.concat([
+            embeddedCodeAndData,
+            embeddedAotBytes.subarray(s.raw, s.raw + Math.min(s.vs || s.rs, s.rs)),
+          ]);
+        }
+      }
+      for (const numConst of [0.65, 100.0, 200.0, 0.8, 0.5]) {
+        const f64 = Buffer.alloc(8);
+        f64.writeDoubleLE(numConst, 0);
+        const f32 = Buffer.alloc(4);
+        f32.writeFloatLE(numConst, 0);
+        assert.equal(embeddedCodeAndData.includes(f64), false, `[${profile}] Embedded AOT leaked double constant ${numConst}`);
+        assert.equal(embeddedCodeAndData.includes(f32), false, `[${profile}] Embedded AOT leaked float constant ${numConst}`);
+      }
+
+      // Verify sealed PCK resource integrity manifest (_pi) inside AEAD .jse
+      assert.ok(parsedJse.manifest._pi && parsedJse.manifest._pi.strict === true, `[${profile}] .jse must seal strict _pi manifest`);
+      assert.equal(parsedJse.manifest._pi.ms, "res://scenes/main.tscn");
+      assert.ok(parsedJse.manifest._pi.fh["res://project.godot"]);
+      assert.ok(parsedJse.manifest._pi.fh["res://scenes/main.tscn"]);
+      assert.ok(parsedJse.manifest._pi.fh["res://scenes/boot_probe.gd"]);
+
+      const mergedMod = parsedJse.modules.find((m) => m.moduleId === "_0.js");
+      assert.ok(mergedMod && mergedMod.bytecode.length >= 128, `[${profile}] Expected _0.js V8 bytecode module`);
+      // Needle A: 32-byte V8 SerializedCodeData header of _0.js (proves entry.bytecode buffer has 0 CoW copies in RAM)
+      // Needle B: 28-byte decrypted .jse AOT header + MZ/NT header boundary (proves decrypted AOT PE buffer & header are wiped from RAM!)
+      const bcNeedleHeaderHex = mergedMod.bytecode.subarray(0, 32).toString("hex");
+      const aotHdrSliceOffset = parsedJse.embeddedAot.aotInnerOffset;
+      const bcNeedleMidHex = decryptedInner.subarray(aotHdrSliceOffset, aotHdrSliceOffset + 36).toString("hex");
+
+      // 3. Audit stamped shipping jsbradge_runtime.dll raw bytes: FindCrypt constants + PE Export Table + PDB
+      const dllBytes = fs.readFileSync(dllPath);
+      assert.equal(dllBytes.includes(SLOT_LOCATOR_MAGIC), false);
+      for (let s = 0; s < SHARD_LOCATOR_MAGICS.length; s += 1) {
+        assert.equal(dllBytes.includes(SHARD_LOCATOR_MAGICS[s]), false, `[${profile}] Stamped DLL leaked shard #${s} locator magic`);
+      }
+      assert.equal(dllBytes.includes(rawKeyBytes), false);
+
+      // Acceptance #3b: Zero plaintext SHA256_K & ChaCha20 "expand 32-byte k" FindCrypt constants in binary!
+      assert.equal(
+        dllBytes.includes(Buffer.from("982f8a4291443771b5c0fbcf", "hex")),
+        false,
+        `[${profile}] Shipping DLL leaked plaintext SHA256_K (LE) FindCrypt constant!`,
+      );
+      assert.equal(
+        dllBytes.includes(Buffer.from("428a2f9871374491b5c0fbcf", "hex")),
+        false,
+        `[${profile}] Shipping DLL leaked plaintext SHA256_K (BE) FindCrypt constant!`,
+      );
+      assert.equal(
+        dllBytes.includes(Buffer.from("expand 32-byte k", "ascii")),
+        false,
+        `[${profile}] Shipping DLL leaked plaintext ChaCha20 'expand 32-byte k' constant!`,
+      );
+
+      // Verify minimal PE Export Table & /DEBUG:NONE on shipping jsbradge_runtime.dll
+      const rtPeInfo = parsePeExportsAndDebugInfo(dllBytes);
+      assert.deepEqual(
+        rtPeInfo.exports,
+        ["jsbradge_runtime_library_init"],
+        `[${profile}] Shipping jsbradge_runtime.dll must ONLY export jsbradge_runtime_library_init (got ${rtPeInfo.exports.length} exports)`,
+      );
+      assert.equal(rtPeInfo.dbgRva, 0, `[${profile}] Shipping jsbradge_runtime.dll must have /DEBUG:NONE (dbgRva=0)`);
+      assert.equal(rtPeInfo.hasPdb, false, `[${profile}] Shipping jsbradge_runtime.dll leaked .pdb string`);
+
+      for (const landmark of [
+        "JSBPK001",
+        "jsbradge-jse-",
+        "jb-c2",
+        "jb-m2",
+        "jb-aot-v2",
+        "jb_k0",
+        "JSBRADGE_BUNDLE_HEX_KEY",
+        "JSBPSTUB1",
+        "override.cfg",
+        "NtQueryInformationProcess",
+        "__jsbradgeNativeModuleFactories",
+        "shipping_requires_protected_bundle",
+        "protected_bundle_auth_failed",
+        "devtools://devtools/bundled/js_app.html",
+        "start_cdp_inspector",
+        "evaluate_debug_expression",
+        "get_recent_console_entries",
+        "get_default_runtime",
+        "__jsbradgeNativeHotRequireModules",
+        "createV8FastSuite",
+        "jsbradge-v8-fast-suite.js",
+        "jsbradge-v8-console-capture.js",
+        "jsbradge-native-bootstrap.js",
+        "jsbradge-native-puerts-host-bootstrap.js",
+        "String.fromCharCode(95",
+        'from "jsbradge/godot"',
+      ]) {
+        assert.equal(
+          dllBytes.includes(Buffer.from(landmark, "ascii")),
+          false,
+          `[${profile}] Shipping jsbradge_runtime.dll leaked landmark string: ${landmark}`,
+        );
+      }
+
+      // 4. Acceptance #1 & #3a: Live Execution + Live Process RAM Scan (Zero CoW Bytecode & Zero Raw AOT PE Header in RAM) + Global Scrub + ClassDB Audit
+      const cdpProbePort = profile === "compact" ? 29341 : 29342;
+      const child = childProcess.spawn(exePath, ["--headless"], {
+        cwd: outDir,
+        env: {
+          ...process.env,
+          JSBRADGE_HOLD_FOR_MEMSCAN: "1",
+          JSBRADGE_INSPECTOR_PORT: String(cdpProbePort),
+          JSBRADGE_INSPECTOR_WAIT: "1",
+          JSBRADGE_HOT_RELOAD: "1",
+        },
+        windowsHide: true,
+      });
+
+      let stdout = "";
+      let stderr = "";
+      let memScanDone = false;
+      let memScanOutput = "";
+
+      const frameworkKernelNeedleHex = Buffer.from("String.fromCharCode(95", "ascii").toString("hex");
+
+      const runLiveMemScanIfReady = () => {
+        if (memScanDone || !stdout.includes("[READY_FOR_MEMSCAN]")) return;
+        memScanDone = true;
+        const scanRes = childProcess.spawnSync(
+          memScannerExe,
+          [String(child.pid), bcNeedleHeaderHex, bcNeedleMidHex, frameworkKernelNeedleHex],
+          { encoding: "utf8", windowsHide: true, timeout: 10000 },
+        );
+        memScanOutput = `${scanRes.stdout || ""}\n${scanRes.stderr || ""}`.trim();
+        try {
+          child.kill();
+        } catch {
+          // process may exit naturally right after
+        }
+      };
+
+      child.stdout.on("data", (d) => {
+        stdout += d.toString("utf8");
+        runLiveMemScanIfReady();
+      });
+      child.stderr.on("data", (d) => {
+        stderr += d.toString("utf8");
+      });
+
+      const exitWaitPromise = new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          child.kill();
+          reject(new Error(`[${profile}] Game.exe timed out\n${stdout}\n${stderr}`));
+        }, 45000);
+        child.once("exit", () => {
+          clearTimeout(timer);
+          resolve();
+        });
+      });
+
+      const portRefused = await checkTcpPortRefused(cdpProbePort);
+      assert.equal(portRefused, true, `[${profile}] Shipping Game.exe must refuse JSBRADGE_INSPECTOR_PORT`);
+
+      await exitWaitPromise;
+
+      const combinedOut = `${stdout}\n${stderr}`;
+      assert.equal(
+        combinedOut.includes(
+          `[VAULT_RESULT] profile=${profile} seed=7 digest=${expected.digest} aot=${expected.aotStr} leaked=false globalsClean=true`,
+        ),
+        true,
+        `[${profile}] Output or globalThis scrub check failed:\nExpected digest=${expected.digest} aot=${expected.aotStr} globalsClean=true\nActual:\n${combinedOut}`,
+      );
+      assert.match(
+        combinedOut,
+        /\[SHIPPING_API_AUDIT\] anyForbidden=false unexpectedOwn=0/,
+        `[${profile}] Shipping ClassDB exposed forbidden methods:\n${combinedOut}`,
+      );
+      assert.equal(memScanDone, true, `[${profile}] Live process memory scan did not trigger:\n${combinedOut}`);
+      const scanMatch = memScanOutput.match(/MEMSCAN_OK SCANNED_BYTES=(\d+) HITS_A=(\d+) HITS_B=(\d+) HITS_C=(\d+)/);
+      assert.ok(scanMatch, `[${profile}] Live RAM scanner failed: ${memScanOutput}`);
+      assert.ok(Number(scanMatch[1]) > 20 * 1024 * 1024, `[${profile}] Expected >20MB scanned RAM, got ${scanMatch[1]}`);
+      assert.equal(
+        Number(scanMatch[2]),
+        0,
+        `[${profile}] Plaintext V8 bytecode header still present in live process RAM (CoW leak)! ${memScanOutput}`,
+      );
+      assert.equal(
+        Number(scanMatch[3]),
+        0,
+        `[${profile}] Decrypted AOT PE header/container still present in live process RAM! ${memScanOutput}`,
+      );
+      assert.equal(
+        Number(scanMatch[4]),
+        0,
+        `[${profile}] Framework C++ embedded JS kernel source leaked in live process V8 heap / RAM! ${memScanOutput}`,
+      );
+
+      // 5. Acceptance #2: PCK Repack Positive Control + Tamper (.tscn) + Malicious .gd Injection + override.cfg Rejection!
+      const cloneEntries = () => {
+        const m = new Map();
+        for (const [k, v] of pckEntries.entries()) {
+          m.set(k, Buffer.from(v.bytes));
+        }
+        return m;
+      };
+
+      // 5a. Positive Control: Repacking identical untouched entries must run cleanly (3 files only!)
+      const repackCleanDir = path.join(tempBase, `repack-clean-${profile}`);
+      fs.mkdirSync(repackCleanDir, { recursive: true });
+      linkOrCopyFile(exePath, path.join(repackCleanDir, "VaultGame.exe"));
+      linkOrCopyFile(dllPath, path.join(repackCleanDir, "jsbradge_runtime.dll"));
+      fs.writeFileSync(path.join(repackCleanDir, "VaultGame.pck"), writeGodotPckV3(cloneEntries()));
+      const cleanRepackRun = childProcess.spawnSync(
+        path.join(repackCleanDir, "VaultGame.exe"),
+        ["--headless", "--quit-after", "12"],
+        {
+          cwd: repackCleanDir,
+          encoding: "utf8",
+          windowsHide: true,
+          timeout: 45000,
+        },
+      );
+      assert.match(
+        `${cleanRepackRun.stdout || ""}\n${cleanRepackRun.stderr || ""}`,
+        /\[VAULT_RESULT\]/,
+        `[${profile}] Untouched repacked PCK positive control must succeed (status=${cleanRepackRun.status}, signal=${cleanRepackRun.signal}, err=${cleanRepackRun.error && cleanRepackRun.error.message})`,
+      );
+
+      // 5b. Attack Vector: Modify scenes/main.tscn inside .pck (e.g. changing property or attaching script) -> MUST REJECT!
+      const badSceneEntries = cloneEntries();
+      const origMainTscn = badSceneEntries.get("scenes/main.tscn").toString("utf8");
+      badSceneEntries.set(
+        "scenes/main.tscn",
+        Buffer.from(origMainTscn.replace("seedMultiplier = 7", "seedMultiplier = 9"), "utf8"),
+      );
+      const badSceneDir = path.join(tempBase, `pck-tamper-tscn-${profile}`);
+      fs.mkdirSync(badSceneDir, { recursive: true });
+      linkOrCopyFile(exePath, path.join(badSceneDir, "VaultGame.exe"));
+      linkOrCopyFile(dllPath, path.join(badSceneDir, "jsbradge_runtime.dll"));
+      fs.writeFileSync(path.join(badSceneDir, "VaultGame.pck"), writeGodotPckV3(badSceneEntries));
+      const badSceneRun = childProcess.spawnSync(
+        path.join(badSceneDir, "VaultGame.exe"),
+        ["--headless", "--quit-after", "10"],
+        {
+          cwd: badSceneDir,
+          encoding: "utf8",
+          windowsHide: true,
+          timeout: 45000,
+        },
+      );
+      assert.doesNotMatch(
+        `${badSceneRun.stdout || ""}\n${badSceneRun.stderr || ""}`,
+        /\[VAULT_RESULT\]/,
+        `[${profile}] Modified .tscn inside .pck must be rejected by sealed SHA-256 verification!`,
+      );
+
+      // 5c. Attack Vector: Inject unauthorized malicious .gd script into .pck -> MUST REJECT!
+      const evilGdEntries = cloneEntries();
+      evilGdEntries.set(
+        "scenes/evil_backdoor.gd",
+        Buffer.from('extends Node\nfunc _ready() -> void:\n\tprint("[EVIL_GD_RAN]")\n', "utf8"),
+      );
+      const evilGdDir = path.join(tempBase, `pck-inject-gd-${profile}`);
+      fs.mkdirSync(evilGdDir, { recursive: true });
+      linkOrCopyFile(exePath, path.join(evilGdDir, "VaultGame.exe"));
+      linkOrCopyFile(dllPath, path.join(evilGdDir, "jsbradge_runtime.dll"));
+      fs.writeFileSync(path.join(evilGdDir, "VaultGame.pck"), writeGodotPckV3(evilGdEntries));
+      const evilGdRun = childProcess.spawnSync(
+        path.join(evilGdDir, "VaultGame.exe"),
+        ["--headless", "--quit-after", "10"],
+        {
+          cwd: evilGdDir,
+          encoding: "utf8",
+          windowsHide: true,
+          timeout: 45000,
+        },
+      );
+      assert.doesNotMatch(
+        `${evilGdRun.stdout || ""}\n${evilGdRun.stderr || ""}`,
+        /\[VAULT_RESULT\]/,
+        `[${profile}] Injected unauthorized .gd inside .pck must be blocked by res:// whitelist scan!`,
+      );
+
+      // 5d. Attack Vector: Drop external override.cfg beside Game.exe -> MUST REJECT!
+      const ovrDir = path.join(tempBase, `override-cfg-${profile}`);
+      fs.mkdirSync(ovrDir, { recursive: true });
+      linkOrCopyFile(exePath, path.join(ovrDir, "VaultGame.exe"));
+      linkOrCopyFile(pckPath, path.join(ovrDir, "VaultGame.pck"));
+      linkOrCopyFile(dllPath, path.join(ovrDir, "jsbradge_runtime.dll"));
+      fs.writeFileSync(path.join(ovrDir, "override.cfg"), '[application]\nconfig/name="Hijacked"\n', "utf8");
+      const ovrRun = childProcess.spawnSync(
+        path.join(ovrDir, "VaultGame.exe"),
+        ["--headless", "--quit-after", "10"],
+        {
+          cwd: ovrDir,
+          encoding: "utf8",
+          windowsHide: true,
+          timeout: 45000,
+        },
+      );
+      assert.doesNotMatch(
+        `${ovrRun.stdout || ""}\n${ovrRun.stderr || ""}`,
+        /\[VAULT_RESULT\]/,
+        `[${profile}] External override.cfg beside Game.exe must be rejected!`,
+      );
+
+      // 6. Attack Vector: Inline Patch / Software Breakpoint (0xCC) inside .text of jsbradge_runtime.dll -> poisons whitebox master_key!
+      const patchedTextDir = path.join(tempBase, `patched-text-${profile}`);
+      fs.mkdirSync(patchedTextDir, { recursive: true });
+      linkOrCopyFile(exePath, path.join(patchedTextDir, "VaultGame.exe"));
+      linkOrCopyFile(pckPath, path.join(patchedTextDir, "VaultGame.pck"));
+      const patchedDll = Buffer.from(dllBytes);
+      const textInfo = computePeTextSectionInfo(patchedDll);
+      patchedDll[textInfo.rawStart + textInfo.hashedLength - 4] ^= 0xcc;
+      recomputePeChecksumForTest(patchedDll);
+      fs.writeFileSync(path.join(patchedTextDir, "jsbradge_runtime.dll"), patchedDll);
+      const patchedTextRun = childProcess.spawnSync(
+        path.join(patchedTextDir, "VaultGame.exe"),
+        ["--headless", "--quit-after", "10"],
+        {
+          cwd: patchedTextDir,
+          encoding: "utf8",
+          windowsHide: true,
+          timeout: 45000,
+        },
+      );
+      assert.doesNotMatch(
+        `${patchedTextRun.stdout || ""}\n${patchedTextRun.stderr || ""}`,
+        /\[VAULT_RESULT\]/,
+        `[${profile}] Any byte modification inside .text must poison whitebox key derivation and fail decryption!`,
+      );
+
+      // 7. Attack Vector: Attach a real Windows Debugger (`DEBUG_ONLY_THIS_PROCESS`) -> Silent Key Poisoning must reject decryption!
+      if (dbgRunnerExe) {
+        const dbgRun = childProcess.spawnSync(dbgRunnerExe, [exePath, outDir], {
+          cwd: outDir,
+          encoding: "utf8",
+          windowsHide: true,
+          timeout: 45000,
+        });
+        const dbgOut = `${dbgRun.stdout || ""}\n${dbgRun.stderr || ""}`;
+        assert.equal(
+          dbgOut.includes("[VAULT_RESULT]"),
+          false,
+          `[${profile}] Debugger-attached process must silently poison key stream and NEVER decrypt bundle!\n${dbgOut}`,
+        );
+      }
+
+      // 8. Attack Vector: Flip 1 bit inside the encrypted AOT PE region of .jse -> Poly1305 AEAD must block!
+      const badAotDir = path.join(tempBase, `tampered-aot-jse-${profile}`);
+      fs.mkdirSync(badAotDir, { recursive: true });
+      linkOrCopyFile(exePath, path.join(badAotDir, "VaultGame.exe"));
+      linkOrCopyFile(dllPath, path.join(badAotDir, "jsbradge_runtime.dll"));
+      const tamperedAotPck = Buffer.from(pckBytes);
+      tamperedAotPck[jseEntry.absOffset + 52 + aotHdrSliceOffset + 128] ^= 0x01;
+      fs.writeFileSync(path.join(badAotDir, "VaultGame.pck"), tamperedAotPck);
+
+      const badAotRun = childProcess.spawnSync(
+        path.join(badAotDir, "VaultGame.exe"),
+        ["--headless", "--quit-after", "10"],
+        {
+          cwd: badAotDir,
+          encoding: "utf8",
+          windowsHide: true,
+          timeout: 45000,
+        },
+      );
+      assert.doesNotMatch(`${badAotRun.stdout || ""}\n${badAotRun.stderr || ""}`, /\[VAULT_RESULT\]/);
+
+      // 9. Attack Vector: Swap runtime DLL with wrong project key -> must fail whitebox/AEAD authentication!
+      const wrongKey = crypto.randomBytes(32);
+      const cleanShippingDll = fs.readFileSync(resolveWindowsShippingDllPath(root, projDir, profile));
+      const wrongStamped = stampShippingDllKey(cleanShippingDll, wrongKey);
+      const wrongDir = path.join(tempBase, `wrong-key-${profile}`);
+      fs.mkdirSync(wrongDir, { recursive: true });
+      linkOrCopyFile(exePath, path.join(wrongDir, "VaultGame.exe"));
+      linkOrCopyFile(pckPath, path.join(wrongDir, "VaultGame.pck"));
+      fs.writeFileSync(path.join(wrongDir, "jsbradge_runtime.dll"), wrongStamped.stampedDll);
+
+      const wrongRun = childProcess.spawnSync(
+        path.join(wrongDir, "VaultGame.exe"),
+        ["--headless", "--quit-after", "10"],
+        {
+          cwd: wrongDir,
+          encoding: "utf8",
+          windowsHide: true,
+          timeout: 45000,
+        },
+      );
+      assert.doesNotMatch(`${wrongRun.stdout || ""}\n${wrongRun.stderr || ""}`, /\[VAULT_RESULT\]/);
+
+      // 10. Attack Vector: Flip 1 bit in headerless .jse bytecode ciphertext inside PCK -> Poly1305 must reject!
+      const tamperedDir = path.join(tempBase, `tampered-pck-${profile}`);
+      fs.mkdirSync(tamperedDir, { recursive: true });
+      linkOrCopyFile(exePath, path.join(tamperedDir, "VaultGame.exe"));
+      linkOrCopyFile(dllPath, path.join(tamperedDir, "jsbradge_runtime.dll"));
+      const tamperedPck = Buffer.from(pckBytes);
+      tamperedPck[jseEntry.absOffset + 60] ^= 0x01;
+      fs.writeFileSync(path.join(tamperedDir, "VaultGame.pck"), tamperedPck);
+
+      const tamperedRun = childProcess.spawnSync(
+        path.join(tamperedDir, "VaultGame.exe"),
+        ["--headless", "--quit-after", "10"],
+        {
+          cwd: tamperedDir,
+          encoding: "utf8",
+          windowsHide: true,
+          timeout: 45000,
+        },
+      );
+      assert.doesNotMatch(`${tamperedRun.stdout || ""}\n${tamperedRun.stderr || ""}`, /\[VAULT_RESULT\]/);
+    }
+
+    // 11. v4 Static Acceptance #2, #3, #4: Direct Static Disassembly Resistance Audit on Unencrypted Raw AOT Binary!
+    // Directly compiles normal basketball_ballistics.ts (zero .aot.ts suffix!) and inspects the UNENCRYPTED raw AOT binary BEFORE .jse encryption!
+    {
+      const basketballAotPath = path.join(root, "godot-js-bridge-demo/scripts/ts/basketball_ballistics.ts");
+      const basketballAotSrc = fs.readFileSync(basketballAotPath, "utf8");
+      const rawAotAudit = compileProjectAotNativeDll({
+        repoRoot: root,
+        aotFiles: [{ relPath: "scripts/ts/basketball_ballistics.ts", sourceText: basketballAotSrc }],
+        masterKey32: crypto.randomBytes(32),
+        workParentDir: tempBase,
+      });
+      assert.equal(rawAotAudit.hasAotModules, true);
+      const rawPe = rawAotAudit.rawAotPeBuffer;
+      const peAudit = parsePeExportsAndDebugInfo(rawPe);
+      assert.deepEqual(peAudit.exports, [], "v4 Acceptance #3: Raw AOT binary must have 0 PE exports");
+      assert.equal(peAudit.impRva, 0, "v4 Acceptance #3: Raw AOT binary must have 0 PE imports");
+      assert.equal(rawPe.includes(Buffer.from("jb_k0", "ascii")), false, "Raw AOT binary must not contain jb_k0");
+
+      let secConcat = Buffer.alloc(0);
+      for (const s of peAudit.sections) {
+        if (s.name === ".text" || s.name === ".rdata" || s.name === ".data") {
+          secConcat = Buffer.concat([secConcat, rawPe.subarray(s.raw, s.raw + Math.min(s.vs || s.rs, s.rs))]);
+        }
+      }
+      // v4 Acceptance #2: Zero IEEE-754 double/float business constants & zero % 7 magic reciprocal in raw AOT binary!
+      for (const c of [0.78, 0.5692, 0.0725, 0.05, 10000, 0.5, 0.125, 3, 2, 6, 7]) {
+        const b8 = Buffer.alloc(8);
+        b8.writeDoubleLE(c, 0);
+        const b4 = Buffer.alloc(4);
+        b4.writeFloatLE(c, 0);
+        assert.equal(secConcat.includes(b8), false, `v4 Acceptance #2: Raw AOT leaked IEEE-754 double ${c}`);
+        assert.equal(secConcat.includes(b4), false, `v4 Acceptance #2: Raw AOT leaked IEEE-754 float ${c}`);
+      }
+      assert.equal(secConcat.includes(Buffer.from("25499224", "hex")), false, "Raw AOT leaked % 7 magic 0x24924925");
+      assert.equal(secConcat.includes(Buffer.from("93244992", "hex")), false, "Raw AOT leaked % 7 magic 0x92492493");
+
+      // v4 Acceptance #4: Every exported business function in raw AOT .text must have >= 12 CFG basic blocks!
+      assert.equal(rawAotAudit.functionCodeRanges.length, 6, "Expected 6 exported basketball AOT functions");
+      for (const fnRange of rawAotAudit.functionCodeRanges) {
+        const codeSlice = rawPe.subarray(fnRange.rawFileStart, fnRange.rawFileEnd);
+        let jccCount = 0;
+        for (let i = 0; i < codeSlice.length - 2; i += 1) {
+          if (codeSlice[i] === 0x0f && codeSlice[i + 1] >= 0x80 && codeSlice[i + 1] <= 0x8f) {
+            jccCount += 1;
+            i += 5;
+          } else if (codeSlice[i] >= 0x70 && codeSlice[i] <= 0x7f) {
+            jccCount += 1;
+            i += 1;
+          }
+        }
+        const basicBlocks = jccCount + 1;
+        assert.ok(
+          basicBlocks >= 12,
+          `v4 Acceptance #4: ${fnRange.exportName} must have >= 12 static CFG basic blocks (got ${basicBlocks})`,
+        );
+      }
+    }
+
+    // 12. Test Godot Editor native EditorExportPlugin (--headless --export-release) with full v4 hardening!
+    const editorProj = path.join(tempBase, "proj-compact");
+    const editorOutDir = path.join(tempBase, "dist-editor-plugin");
+    fs.mkdirSync(editorOutDir, { recursive: true });
+    const editorOutExe = path.join(editorOutDir, "EditorVaultGame.exe");
+
+    fs.writeFileSync(
+      path.join(editorProj, "export_presets.cfg"),
+      [
+        "[preset.0]",
+        'name="Windows Protected Release"',
+        'platform="Windows Desktop"',
+        "runnable=true",
+        "dedicated_server=false",
+        'custom_features=""',
+        'export_filter="all_resources"',
+        'include_filter="*.ts, *.js, *.json"',
+        'exclude_filter="addons/jsbradge_editor/**,addons/jsbradge_runtime/bin/windows/shipping/**,addons/jsbradge_runtime/bin/android/**,addons/jsbradge_runtime/bin/web/**,build/**,.jsbradge/**"',
+        `export_path=${JSON.stringify(editorOutExe.replace(/\\/g, "/"))}`,
+        'encryption_include_filters=""',
+        'encryption_exclude_filters=""',
+        "encrypt_pck=false",
+        "encrypt_directory=false",
+        "",
+        "[preset.0.options]",
+        'custom_template/debug=""',
+        `custom_template/release=${JSON.stringify(templateExe.replace(/\\/g, "/"))}`,
+        "binary_format/embed_pck=false",
+        'binary_format/architecture="x86_64"',
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+
+    const expRes = childProcess.spawnSync(
+      godotBin,
+      ["--headless", "--path", editorProj, "--export-release", "Windows Protected Release", editorOutExe],
+      {
+        cwd: editorProj,
+        encoding: "utf8",
+        windowsHide: true,
+        timeout: 90000,
+      },
+    );
+    assert.equal(expRes.status, 0, `EditorExportPlugin --export-release failed:\n${expRes.stdout}\n${expRes.stderr}`);
+
+    const editorOutPck = path.join(editorOutDir, "EditorVaultGame.pck");
+    const editorOutDll = path.join(editorOutDir, "jsbradge_runtime.dll");
+    const editorOutAotDll = path.join(editorOutDir, "jsbradge_aot.dll");
+    assert.equal(fs.existsSync(editorOutAotDll), false, "EditorExportPlugin must NOT output external jsbradge_aot.dll!");
+    assert.deepEqual(
+      fs.readdirSync(editorOutDir).sort(),
+      ["EditorVaultGame.exe", "EditorVaultGame.pck", "jsbradge_runtime.dll"],
+      "EditorExportPlugin output directory must contain ONLY 3 files",
+    );
+    assert.ok(fs.existsSync(editorOutExe) && fs.existsSync(editorOutPck) && fs.existsSync(editorOutDll));
+
+    const diskTs = fs.readFileSync(path.join(editorProj, "scripts/VaultController.ts"), "utf8");
+    assert.ok(diskTs.includes(SECRET_LITERAL), "EditorExportPlugin must never mutate developer's local .ts files!");
+
+    const editorGameRun = childProcess.spawnSync(editorOutExe, ["--headless"], {
+      cwd: editorOutDir,
+      encoding: "utf8",
+      windowsHide: true,
+      timeout: 20000,
+    });
+    const editorGameOut = `${editorGameRun.stdout || ""}\n${editorGameRun.stderr || ""}`;
+    assert.equal(editorGameRun.status, 0, `EditorExportPlugin exported game failed:\n${editorGameOut}`);
+    assert.equal(
+      editorGameOut.includes(
+        `[VAULT_RESULT] profile=compact seed=7 digest=${expected.digest} aot=${expected.aotStr} leaked=false globalsClean=true`,
+      ),
+      true,
+      `EditorExportPlugin game output mismatch:\n${editorGameOut}`,
+    );
+
+    console.log(
+      "Windows V8 v4 终极闭环（零外部AOT落盘+.jse密文无头W^X内存映射 + 零IEEE-754常量白盒/MBA/CFG平坦化>=12块 + 零CoW原地清零 + 4分片白盒+.text摘要绑定 + PCK防注入/ClassDB收口 + 全周期反调试）全量红蓝对抗验证通过。",
+    );
+  } finally {
+    fs.rmSync(tempBase, { recursive: true, force: true, maxRetries: 15, retryDelay: 250 });
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

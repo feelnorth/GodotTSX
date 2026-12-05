@@ -1,6 +1,7 @@
 #pragma once
 
 #include "jsbradge_build_config.h"
+#include "jsbradge_bundle_crypto.h"
 #include "jsbradge_typed_binding_registry.h"
 #include "jsbradge_runtime_payload_store.h"
 #include "v8_runtime.h"
@@ -22,12 +23,12 @@
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/variant.hpp>
 
+#include <vector>
 #if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
 #include <memory>
 #include <optional>
 #include <utility>
 #include <variant>
-#include <vector>
 #endif
 
 namespace godot {
@@ -151,7 +152,20 @@ public:
 #endif
   Dictionary run_native_binding_self_test();
   void run_runtime_gc();
+#if !JSBRADGE_SHIPPING
+  Dictionary compile_v8_module_bytecode(const String &module_source, const String &module_id);
+  int64_t get_v8_cached_data_version_tag() const;
+#endif
   Dictionary debug_snapshot() const;
+  void set_language_managed_runtime(bool enabled);
+  bool is_language_managed_runtime() const noexcept { return language_managed_runtime; }
+  void tick_language_frame();
+  Dictionary start_cdp_inspector(int32_t port = 9229, const String &host = "127.0.0.1", bool wait_for_debugger = false);
+  Dictionary stop_cdp_inspector();
+  Dictionary get_cdp_inspector_status() const;
+  Dictionary set_hot_reload_watch_enabled(bool enabled, int64_t poll_interval_ms = 500);
+  Dictionary get_hot_reload_status() const;
+  Dictionary poll_hot_reload();
   Dictionary set_debug_breakpoint(const Dictionary &breakpoint);
   Dictionary clear_debug_breakpoint(const Dictionary &breakpoint);
   void clear_debug_breakpoints();
@@ -218,6 +232,10 @@ private:
 #endif
 #endif
   bool reject_v8_session_mutation(const String &operation);
+  void maybe_auto_start_cdp_inspector();
+  void maybe_auto_enable_hot_reload();
+  Dictionary refresh_hot_reload_watch_mtimes();
+  String resolve_hot_reload_entry_path(const Dictionary &manifest, const String &manifest_path) const;
   void dispose_runtime_internal(bool preserve_reload_state);
   bool initialized = false;
   bool bundle_loaded = false;
@@ -598,6 +616,17 @@ private:
   void append_fast_console_entries(std::vector<V8Runtime::FastConsoleEntry> &entries);
 #endif
   Dictionary last_reload_result;
+  bool language_managed_runtime = false;
+  bool hot_reload_watch_enabled = false;
+  int64_t hot_reload_poll_interval_ms = 500;
+  uint64_t hot_reload_last_poll_msec = 0;
+  uint64_t hot_reload_watched_manifest_mtime = 0;
+  uint64_t hot_reload_watched_entry_mtime = 0;
+  String hot_reload_watched_manifest_path;
+  String hot_reload_watched_entry_path;
+  Dictionary hot_reload_watched_module_stamps;
+  uint64_t hot_reload_auto_trigger_count = 0;
+  Dictionary last_hot_reload_result;
   Dictionary debug_breakpoints;
   Array recent_debug_hits;
   Dictionary debug_pause_reason;
@@ -749,8 +778,8 @@ private:
   String default_dispatcher_backend() const;
   void set_dispatcher_backend(const String &backend);
   bool is_host_js_dispatcher() const noexcept { return cached_is_host_js_dispatcher; }
-#if JSBRADGE_ENABLE_TEST_PROBES
-#endif
+  void wipe_staged_protected_modules() noexcept;
+  std::vector<JsBradgeProtectedModuleEntry> staged_protected_modules;
 };
 
 } // namespace godot

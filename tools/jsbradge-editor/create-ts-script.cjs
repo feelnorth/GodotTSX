@@ -26,14 +26,16 @@ function main(argv) {
   const manifestPath = path.join(outDir, "jsbradge.bundle.json");
   const manifestForGodot = `res://../${manifestPath.replace(/\\/g, "/")}`;
 
-  writeFileStrict(scriptPath, `// @jsbradge class ${className}
-// @jsbradge manifest ${manifestForGodot}
-// @jsbradge runtime ../JsBradgeRuntime
-// @jsbradge lifecycle start,update,physics_update,input,dispose
-// @jsbradge owner typescript
-// @jsbradge exports speed:number=4.5,enabled:boolean=true
+  writeFileStrict(scriptPath, `import { gdclass, gdexport } from "jsbradge/godot";
 
+@gdclass({ name: "${className}", base: "Node", manifest: "${manifestForGodot}", runtime: "../JsBradgeRuntime", lifecycle: ["start", "update", "physics_update", "input", "dispose"] })
 export class ${className} {
+  @gdexport({ type: "float" })
+  speed = 4.5;
+
+  @gdexport("bool")
+  enabled = true;
+
   start(context) {}
   update(context) {}
   physicsUpdate(context) {}

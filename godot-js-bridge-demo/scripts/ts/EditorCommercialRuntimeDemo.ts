@@ -1,16 +1,24 @@
-// @jsbradge class EditorCommercialRuntimeDemo
-// @jsbradge manifest res://../sample-game/editor-commercial-flow/jsbradge.bundle.json
-// @jsbradge runtime ../JsBradgeRuntime
-// @jsbradge lifecycle start,update,physics_update,input,dispose
-// @jsbradge owner typescript
-// @jsbradge exports speed:number=4.5,enabled:boolean=true
+import { gdclass, gdexport } from "jsbradge/godot";
 
+@gdclass({
+  name: "EditorCommercialRuntimeDemo",
+  base: "Node",
+  manifest: "res://../sample-game/editor-commercial-flow/jsbradge.bundle.json",
+  runtime: "../JsBradgeRuntime",
+  lifecycle: ["start", "update", "physics_update", "input", "dispose"],
+})
 export class EditorCommercialRuntimeDemo {
-  stressHistory = [];
+  @gdexport("number")
+  speed = 4.5;
+
+  @gdexport("boolean")
+  enabled = true;
+
+  stressHistory: Array<{ frameChecksum: number; count: number }> = [];
   stressChecksum = 0;
 
-  start(context) {}
-  update(context) {
+  start(_context: Record<string, unknown>) {}
+  update(context: { stressItems?: Array<{ id?: number; value?: number }>; delta?: number }) {
     const stressItems = Array.isArray(context.stressItems) ? context.stressItems : [];
     let frameChecksum = 0;
     for (const item of stressItems) {
@@ -31,8 +39,8 @@ export class EditorCommercialRuntimeDemo {
       delta: context.delta || 0
     };
   }
-  physicsUpdate(context) {}
-  input(context) {}
-  throwDiagnosticsProbe(context) {}
-  dispose(context) {}
+  physicsUpdate(_context: Record<string, unknown>) {}
+  input(_context: Record<string, unknown>) {}
+  throwDiagnosticsProbe(_context: Record<string, unknown>) {}
+  dispose(_context: Record<string, unknown>) {}
 }

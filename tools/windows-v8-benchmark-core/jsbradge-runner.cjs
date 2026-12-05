@@ -868,13 +868,9 @@ function benchmarkSceneSource() {
 
 function benchmarkTsSource() {
   return [
-    "// @jsbradge class WindowsV8Benchmark",
-    "// @jsbradge manifest res://../sample-game/windows-v8-benchmark/jsbradge.bundle.json",
-    "// @jsbradge runtime ../JsBradgeRuntime",
-    "// @jsbradge owner typescript",
-    "// @jsbradge lifecycle start,update,dispose",
-    "// Godot base: Node3D",
+    'import { gdclass } from "jsbradge/godot";',
     "",
+    '@gdclass({ name: "WindowsV8Benchmark", base: "Node3D", manifest: "res://../sample-game/windows-v8-benchmark/jsbradge.bundle.json", runtime: "../JsBradgeRuntime", lifecycle: ["start", "update", "dispose"] })',
     "export class WindowsV8Benchmark {",
     "  start(_context: unknown): void {}",
     "  update(_context: unknown): void {}",

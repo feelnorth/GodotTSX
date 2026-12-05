@@ -36,34 +36,44 @@ export interface GodotPackedArrayRef<T, TSnapshot> extends Iterable<T> {
     dispose(): void;
     [Symbol.iterator](): IterableIterator<T>;
 }
-export interface PackedByteArray extends GodotPackedArrayRef<number, Uint8Array> {
+export interface GodotPackedBulkTypedArrayMethods<TTypedArray> {
+    /** 单次 C++ memcpy 导出为独立 ArrayBuffer 支撑的 TypedArray（零逐元素装箱） */
+    toTypedArray(): TTypedArray;
+    /** 单次 C++ memcpy 导出为 SharedArrayBuffer 支撑的 TypedArray，可直接零拷贝送入 WorkerPool / parallelFor / runTaskAsync */
+    toSharedTypedArray(): TTypedArray;
+    /** 零分配将底层连续内存拷贝至目标 TypedArray（支持 ArrayBuffer 与 SharedArrayBuffer），返回写入的 TypedArray 元素数 */
+    copyTo(target: TTypedArray, targetOffset?: number): number;
+    /** 单次 C++ memcpy 从源 TypedArray（支持 ArrayBuffer 与 SharedArrayBuffer）覆盖写入当前容器并复用原包装器句柄 */
+    copyFrom(source: TTypedArray): this;
+}
+export interface PackedByteArray extends GodotPackedArrayRef<number, Uint8Array>, GodotPackedBulkTypedArrayMethods<Uint8Array> {
     duplicate(): PackedByteArray;
 }
-export interface PackedInt32Array extends GodotPackedArrayRef<number, Int32Array> {
+export interface PackedInt32Array extends GodotPackedArrayRef<number, Int32Array>, GodotPackedBulkTypedArrayMethods<Int32Array> {
     duplicate(): PackedInt32Array;
 }
-export interface PackedInt64Array extends GodotPackedArrayRef<bigint, BigInt64Array> {
+export interface PackedInt64Array extends GodotPackedArrayRef<bigint, BigInt64Array>, GodotPackedBulkTypedArrayMethods<BigInt64Array> {
     duplicate(): PackedInt64Array;
 }
-export interface PackedFloat32Array extends GodotPackedArrayRef<number, Float32Array> {
+export interface PackedFloat32Array extends GodotPackedArrayRef<number, Float32Array>, GodotPackedBulkTypedArrayMethods<Float32Array> {
     duplicate(): PackedFloat32Array;
 }
-export interface PackedFloat64Array extends GodotPackedArrayRef<number, Float64Array> {
+export interface PackedFloat64Array extends GodotPackedArrayRef<number, Float64Array>, GodotPackedBulkTypedArrayMethods<Float64Array> {
     duplicate(): PackedFloat64Array;
 }
 export interface PackedStringArray extends GodotPackedArrayRef<string, readonly string[]> {
     duplicate(): PackedStringArray;
 }
-export interface PackedVector2Array extends GodotPackedArrayRef<Vector2, readonly Vector2[]> {
+export interface PackedVector2Array extends GodotPackedArrayRef<Vector2, readonly Vector2[]>, GodotPackedBulkTypedArrayMethods<Float32Array> {
     duplicate(): PackedVector2Array;
 }
-export interface PackedVector3Array extends GodotPackedArrayRef<Vector3, readonly Vector3[]> {
+export interface PackedVector3Array extends GodotPackedArrayRef<Vector3, readonly Vector3[]>, GodotPackedBulkTypedArrayMethods<Float32Array> {
     duplicate(): PackedVector3Array;
 }
-export interface PackedVector4Array extends GodotPackedArrayRef<Vector4, readonly Vector4[]> {
+export interface PackedVector4Array extends GodotPackedArrayRef<Vector4, readonly Vector4[]>, GodotPackedBulkTypedArrayMethods<Float32Array> {
     duplicate(): PackedVector4Array;
 }
-export interface PackedColorArray extends GodotPackedArrayRef<Color, readonly Color[]> {
+export interface PackedColorArray extends GodotPackedArrayRef<Color, readonly Color[]>, GodotPackedBulkTypedArrayMethods<Float32Array> {
     duplicate(): PackedColorArray;
 }
 export interface GodotArrayConstructor {
@@ -75,23 +85,23 @@ export interface GodotDictionaryConstructor {
     readonly prototype: GodotDictionary<GodotVariant, GodotVariant>;
 }
 export interface PackedByteArrayConstructor {
-    new (values?: PackedInitialValues<number>): PackedByteArray;
+    new (values?: PackedInitialValues<number> | Uint8Array): PackedByteArray;
     readonly prototype: PackedByteArray;
 }
 export interface PackedInt32ArrayConstructor {
-    new (values?: PackedInitialValues<number>): PackedInt32Array;
+    new (values?: PackedInitialValues<number> | Int32Array): PackedInt32Array;
     readonly prototype: PackedInt32Array;
 }
 export interface PackedInt64ArrayConstructor {
-    new (values?: PackedInitialValues<bigint>): PackedInt64Array;
+    new (values?: PackedInitialValues<bigint> | BigInt64Array): PackedInt64Array;
     readonly prototype: PackedInt64Array;
 }
 export interface PackedFloat32ArrayConstructor {
-    new (values?: PackedInitialValues<number>): PackedFloat32Array;
+    new (values?: PackedInitialValues<number> | Float32Array): PackedFloat32Array;
     readonly prototype: PackedFloat32Array;
 }
 export interface PackedFloat64ArrayConstructor {
-    new (values?: PackedInitialValues<number>): PackedFloat64Array;
+    new (values?: PackedInitialValues<number> | Float64Array): PackedFloat64Array;
     readonly prototype: PackedFloat64Array;
 }
 export interface PackedStringArrayConstructor {
@@ -99,19 +109,19 @@ export interface PackedStringArrayConstructor {
     readonly prototype: PackedStringArray;
 }
 export interface PackedVector2ArrayConstructor {
-    new (values?: PackedInitialValues<Vector2>): PackedVector2Array;
+    new (values?: PackedInitialValues<Vector2> | Float32Array): PackedVector2Array;
     readonly prototype: PackedVector2Array;
 }
 export interface PackedVector3ArrayConstructor {
-    new (values?: PackedInitialValues<Vector3>): PackedVector3Array;
+    new (values?: PackedInitialValues<Vector3> | Float32Array): PackedVector3Array;
     readonly prototype: PackedVector3Array;
 }
 export interface PackedVector4ArrayConstructor {
-    new (values?: PackedInitialValues<Vector4>): PackedVector4Array;
+    new (values?: PackedInitialValues<Vector4> | Float32Array): PackedVector4Array;
     readonly prototype: PackedVector4Array;
 }
 export interface PackedColorArrayConstructor {
-    new (values?: PackedInitialValues<Color>): PackedColorArray;
+    new (values?: PackedInitialValues<Color> | Float32Array): PackedColorArray;
     readonly prototype: PackedColorArray;
 }
 export declare const GodotArray: GodotArrayConstructor;

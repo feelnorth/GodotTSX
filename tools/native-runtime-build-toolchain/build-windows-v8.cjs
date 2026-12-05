@@ -16,12 +16,13 @@ const root = path.resolve(__dirname, "..", "..");
 const cliArguments = process.argv.slice(2);
 const debug = cliArguments.includes("--debug");
 const testProbes = cliArguments.includes("--test-probes");
+const shipping = cliArguments.includes("--shipping");
 const directEngineCalls = cliArguments.includes("--direct-engine-calls");
 const valueFast = cliArguments.includes("--value-fast");
 const profileArguments = cliArguments.filter(argument => argument.startsWith("--binding-profile="));
 if (profileArguments.length > 1) throw new Error("Windows V8 binding profile may only be selected once.");
 const bindingProfile = profileArguments.length === 0 ? "compact" : profileArguments[0].slice("--binding-profile=".length);
-createWindowsV8BuildDescriptor({ bindingProfile, directEngineCalls, valueFast });
+createWindowsV8BuildDescriptor({ bindingProfile, directEngineCalls, valueFast, shipping });
 const jobsArguments = cliArguments.filter(argument => argument.startsWith("--jobs="));
 if (jobsArguments.length > 1) {
   throw new Error("Windows V8 build jobs may only be selected once.");
@@ -35,6 +36,7 @@ if (!Number.isSafeInteger(jobs) || jobs < 1) {
 const unknownArguments = cliArguments.filter(argument =>
   argument !== "--debug" &&
   argument !== "--test-probes" &&
+  argument !== "--shipping" &&
   argument !== "--direct-engine-calls" &&
   argument !== "--value-fast" &&
   !argument.startsWith("--binding-profile=") &&
@@ -45,6 +47,9 @@ if (unknownArguments.length > 0) {
 }
 if (debug && testProbes) {
   throw new Error("Windows V8 --debug and --test-probes builds are separate artifact modes.");
+}
+if (shipping && (debug || testProbes)) {
+  throw new Error("Windows V8 --shipping cannot be combined with --debug or --test-probes.");
 }
 if (process.platform !== "win32") {
   throw new Error("The Windows V8 native runtime build must run on Windows.");
@@ -67,6 +72,7 @@ const target = debug ? "template_debug" : "template_release";
 const { artifactPath, artifactLabel, build } = windowsV8RuntimeArtifactDefinition(root, {
   target,
   testProbes,
+  shipping,
   bindingProfile,
   directEngineCalls,
   valueFast,
@@ -85,6 +91,7 @@ const sconsArguments = [
   "runtime_variant=v8",
   `v8_backend_root=${v8BackendRoot}`,
   `enable_test_probes=${testProbes ? "yes" : "no"}`,
+  `shipping=${shipping ? "yes" : "no"}`,
   `binding_profile=${bindingProfile}`,
   `direct_engine_calls=${directEngineCalls ? "yes" : "no"}`,
   `value_fast=${valueFast ? "yes" : "no"}`,

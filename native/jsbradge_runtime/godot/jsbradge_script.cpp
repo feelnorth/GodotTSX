@@ -1,5 +1,6 @@
 #include "jsbradge_script.h"
 
+#include "../core/jsbradge_build_config.h"
 #include "jsbradge_script_instance.h"
 #include "jsbradge_script_language.h"
 
@@ -11,20 +12,49 @@ namespace godot {
 
 namespace {
 
-Variant::Type variant_type_for_jsbradge_export(const String &type) {
-  if (type == "number" || type == "float") {
-    return Variant::FLOAT;
-  }
-  if (type == "int") {
-    return Variant::INT;
-  }
-  if (type == "boolean" || type == "bool") {
-    return Variant::BOOL;
-  }
-  if (type == "string") {
-    return Variant::STRING;
-  }
+Variant::Type variant_type_for_jsbradge_export(const JsBradgeScriptExportMetadata &export_metadata) {
+  const String &type = export_metadata.type;
+  if (type == "number" || type == "float" || type == "range") return Variant::FLOAT;
+  if (type == "int" || type == "enum") return Variant::INT;
+  if (type == "boolean" || type == "bool") return Variant::BOOL;
+  if (type == "string" || type == "multiline" || type == "file") return Variant::STRING;
+  if (type == "StringName") return Variant::STRING_NAME;
+  if (type == "NodePath") return Variant::NODE_PATH;
+  if (type == "Vector2") return Variant::VECTOR2;
+  if (type == "Vector2i") return Variant::VECTOR2I;
+  if (type == "Vector3") return Variant::VECTOR3;
+  if (type == "Vector3i") return Variant::VECTOR3I;
+  if (type == "Vector4") return Variant::VECTOR4;
+  if (type == "Color") return Variant::COLOR;
+  if (type == "Rect2") return Variant::RECT2;
+  if (type == "Rect2i") return Variant::RECT2I;
+  if (type == "Array") return Variant::ARRAY;
+  if (type == "Dictionary") return Variant::DICTIONARY;
+  if (export_metadata.property_hint == PROPERTY_HINT_RESOURCE_TYPE) return Variant::OBJECT;
   return Variant::NIL;
+}
+
+void assign_type_and_hint_for_signal(const String &raw_type, Variant::Type &out_vtype, PropertyHint &out_hint, String &out_hint_str) {
+  const String spec = raw_type.strip_edges();
+  out_hint = PROPERTY_HINT_NONE;
+  out_hint_str = "";
+  if (spec == "number" || spec == "float") { out_vtype = Variant::FLOAT; return; }
+  if (spec == "int") { out_vtype = Variant::INT; return; }
+  if (spec == "boolean" || spec == "bool") { out_vtype = Variant::BOOL; return; }
+  if (spec == "string") { out_vtype = Variant::STRING; return; }
+  if (spec == "StringName") { out_vtype = Variant::STRING_NAME; return; }
+  if (spec == "NodePath") { out_vtype = Variant::NODE_PATH; return; }
+  if (spec == "Vector2") { out_vtype = Variant::VECTOR2; return; }
+  if (spec == "Vector2i") { out_vtype = Variant::VECTOR2I; return; }
+  if (spec == "Vector3") { out_vtype = Variant::VECTOR3; return; }
+  if (spec == "Vector3i") { out_vtype = Variant::VECTOR3I; return; }
+  if (spec == "Vector4") { out_vtype = Variant::VECTOR4; return; }
+  if (spec == "Color") { out_vtype = Variant::COLOR; return; }
+  if (spec == "Rect2") { out_vtype = Variant::RECT2; return; }
+  if (spec == "Rect2i") { out_vtype = Variant::RECT2I; return; }
+  if (spec == "Array") { out_vtype = Variant::ARRAY; return; }
+  if (spec == "Dictionary") { out_vtype = Variant::DICTIONARY; return; }
+  out_vtype = Variant::NIL;
 }
 
 TypedArray<Dictionary> exports_to_property_list(const Vector<JsBradgeScriptExportMetadata> &exports) {
@@ -33,7 +63,7 @@ TypedArray<Dictionary> exports_to_property_list(const Vector<JsBradgeScriptExpor
     const JsBradgeScriptExportMetadata &export_metadata = exports[index];
     const uint32_t usage = export_metadata.usage == 0 ? PROPERTY_USAGE_DEFAULT : export_metadata.usage;
     PropertyInfo info(
-        variant_type_for_jsbradge_export(export_metadata.type),
+        variant_type_for_jsbradge_export(export_metadata),
         StringName(export_metadata.name),
         export_metadata.property_hint,
         export_metadata.hint_string,
@@ -62,9 +92,14 @@ Dictionary make_method_info(const StringName &name, int32_t line) {
 } // namespace
 
 void JsBradgeScript::_bind_methods() {
+#if !JSBRADGE_SHIPPING
   ClassDB::bind_method(D_METHOD("set_source_path", "path"), &JsBradgeScript::set_source_path);
   ClassDB::bind_method(D_METHOD("get_source_path"), &JsBradgeScript::get_source_path);
   ClassDB::bind_method(D_METHOD("get_source_member_lines"), &JsBradgeScript::get_source_member_lines);
+  ClassDB::bind_method(
+      D_METHOD("export_protected_metadata_dictionary"),
+      &JsBradgeScript::export_protected_metadata_dictionary);
+#endif
 }
 
 bool JsBradgeScript::_editor_can_reload_from_file() { return true; }
@@ -77,7 +112,9 @@ StringName JsBradgeScript::_get_global_name() const { return StringName(metadata
 
 bool JsBradgeScript::_inherits_script(const Ref<Script> &) const { return false; }
 
-StringName JsBradgeScript::_get_instance_base_type() const { return "Node"; }
+StringName JsBradgeScript::_get_instance_base_type() const {
+  return metadata.base_type.is_empty() ? StringName("Node") : StringName(metadata.base_type);
+}
 
 void *JsBradgeScript::_instance_create(Object *for_object) const {
   return JsBradgeScriptInstance::create(for_object, const_cast<JsBradgeScript *>(this));
@@ -92,6 +129,7 @@ bool JsBradgeScript::_has_source_code() const { return true; }
 String JsBradgeScript::_get_source_code() const { return source_code; }
 
 void JsBradgeScript::_set_source_code(const String &code) {
+  protected_stub = false;
   source_code = code;
   metadata = parse_jsbradge_script_metadata(source_code);
   has_cached_runtime_node_path = false;
@@ -100,7 +138,89 @@ void JsBradgeScript::_set_source_code(const String &code) {
   refresh_cached_commercial_diagnostic();
 }
 
+void JsBradgeScript::set_protected_metadata(const JsBradgeScriptMetadata &meta) {
+  protected_stub = true;
+  source_code = String();
+  metadata = meta;
+  has_cached_runtime_node_path = false;
+  confirmed_canonical_runtime_id = 0;
+  source_member_lines.clear();
+  refresh_cached_commercial_diagnostic();
+}
+
+#if !JSBRADGE_SHIPPING
+Dictionary JsBradgeScript::export_protected_metadata_dictionary() const {
+  Dictionary dict;
+  dict["owner"] = metadata.owner;
+  dict["className"] = metadata.class_name;
+  dict["baseType"] = metadata.base_type;
+  dict["bundleManifestPath"] = metadata.bundle_manifest_path;
+  dict["runtimePath"] = metadata.runtime_path;
+  dict["autoProcess"] = metadata.auto_process;
+  dict["isTool"] = metadata.is_tool;
+  dict["hasProcessHook"] = metadata.has_process_hook;
+  dict["hasPhysicsProcessHook"] = metadata.has_physics_process_hook;
+  dict["hasInputHook"] = metadata.has_input_hook;
+  dict["isCommercial"] = metadata.is_commercial;
+
+  Array lc;
+  for (int64_t i = 0; i < metadata.lifecycle.size(); ++i) {
+    lc.push_back(metadata.lifecycle[i]);
+  }
+  dict["lifecycle"] = lc;
+
+  Array exps;
+  for (int64_t i = 0; i < metadata.exports.size(); ++i) {
+    const JsBradgeScriptExportMetadata &em = metadata.exports[i];
+    Dictionary ed;
+    ed["name"] = em.name;
+    ed["type"] = em.type;
+    if (em.default_value.get_type() != Variant::NIL) {
+      ed["defaultValue"] = em.default_value;
+    }
+    ed["propertyHint"] = int64_t(em.property_hint);
+    ed["hintString"] = em.hint_string;
+    ed["usage"] = int64_t(em.usage);
+    exps.push_back(ed);
+  }
+  dict["exports"] = exps;
+
+  Array sigs;
+  for (int64_t i = 0; i < metadata.signals.size(); ++i) {
+    const JsBradgeScriptSignalMetadata &sm = metadata.signals[i];
+    Dictionary sd;
+    sd["name"] = sm.name;
+    sd["line"] = int64_t(sm.line);
+    Array sargs;
+    for (int64_t j = 0; j < sm.args.size(); ++j) {
+      Dictionary ad;
+      ad["name"] = sm.args[j].name;
+      ad["type"] = sm.args[j].type;
+      sargs.push_back(ad);
+    }
+    sd["args"] = sargs;
+    sigs.push_back(sd);
+  }
+  dict["signals"] = sigs;
+
+  Array methods;
+  for (int64_t i = 0; i < metadata.custom_methods.size(); ++i) {
+    const JsBradgeScriptMethodMetadata &mm = metadata.custom_methods[i];
+    Dictionary md;
+    md["name"] = mm.name;
+    md["argCount"] = int64_t(mm.arg_count);
+    md["line"] = int64_t(mm.line);
+    methods.push_back(md);
+  }
+  dict["customMethods"] = methods;
+  return dict;
+}
+#endif
+
 Error JsBradgeScript::_reload(bool) {
+  if (protected_stub) {
+    return metadata.error.is_empty() ? OK : ERR_PARSE_ERROR;
+  }
   metadata = parse_jsbradge_script_metadata(source_code);
   has_cached_runtime_node_path = false;
   confirmed_canonical_runtime_id = 0;
@@ -133,27 +253,37 @@ bool JsBradgeScript::_has_method(const StringName &method) const {
     return m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_ready._native_ptr()) ||
         m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_exit_tree._native_ptr());
 #else
-    return m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_ready._native_ptr()) ||
+    if (m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_ready._native_ptr()) ||
         m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_process._native_ptr()) ||
         m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_physics_process._native_ptr()) ||
-        m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_exit_tree._native_ptr());
+        m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_exit_tree._native_ptr())) {
+      return true;
+    }
 #endif
-  }
+  } else {
 #if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
-  if (method == StringName("_process")) {
-    return metadata.has_process_hook;
-  }
-  if (method == StringName("_physics_process")) {
-    return metadata.has_physics_process_hook;
-  }
-  if (method == StringName("_input")) {
-    return metadata.has_input_hook;
-  }
-  return method == StringName("_ready") || method == StringName("_exit_tree");
+    if (method == StringName("_process")) return metadata.has_process_hook;
+    if (method == StringName("_physics_process")) return metadata.has_physics_process_hook;
+    if (method == StringName("_input")) return metadata.has_input_hook;
+    if (method == StringName("_ready") || method == StringName("_exit_tree")) return true;
 #else
-  return method == StringName("_ready") || method == StringName("_process") ||
-      method == StringName("_physics_process") || method == StringName("_exit_tree");
+    if (method == StringName("_ready") || method == StringName("_process") ||
+        method == StringName("_physics_process") || method == StringName("_exit_tree")) {
+      return true;
+    }
 #endif
+  }
+  if (!metadata.custom_methods.is_empty()) {
+    const String target_name(method);
+    if (!target_name.is_empty() && target_name[0] != '_') {
+      for (int64_t i = 0; i < metadata.custom_methods.size(); i += 1) {
+        if (metadata.custom_methods[i].name == target_name) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
 }
 
 bool JsBradgeScript::_has_static_method(const StringName &) const { return false; }
@@ -166,6 +296,14 @@ Variant JsBradgeScript::_get_script_method_argument_count(const StringName &meth
   } else if (method == StringName("_process") || method == StringName("_physics_process")) {
     return 1;
   }
+  if (!metadata.custom_methods.is_empty()) {
+    const String target_name(method);
+    for (int64_t i = 0; i < metadata.custom_methods.size(); i += 1) {
+      if (metadata.custom_methods[i].name == target_name) {
+        return int64_t(metadata.custom_methods[i].arg_count);
+      }
+    }
+  }
   if (_has_method(method)) {
     return 0;
   }
@@ -174,21 +312,74 @@ Variant JsBradgeScript::_get_script_method_argument_count(const StringName &meth
 
 Dictionary JsBradgeScript::_get_method_info(const StringName &method) const {
   Dictionary info;
+  if (!metadata.custom_methods.is_empty()) {
+    const String target_name(method);
+    for (int64_t i = 0; i < metadata.custom_methods.size(); i += 1) {
+      if (metadata.custom_methods[i].name == target_name) {
+        Array args_arr;
+        for (int32_t a = 0; a < metadata.custom_methods[i].arg_count; a += 1) {
+          args_arr.push_back(Dictionary(PropertyInfo(Variant::NIL, StringName(String("arg") + String::num_int64(a)))));
+        }
+        info["name"] = method;
+        info["args"] = args_arr;
+        info["default_args"] = Array();
+        info["flags"] = int64_t(METHOD_FLAG_NORMAL);
+        info["return"] = Dictionary(PropertyInfo(Variant::NIL, ""));
+        return info;
+      }
+    }
+  }
   if (_has_method(method)) {
     info["name"] = method;
   }
   return info;
 }
 
-bool JsBradgeScript::_is_tool() const { return false; }
+bool JsBradgeScript::_is_tool() const { return metadata.is_tool; }
 
 bool JsBradgeScript::_is_valid() const { return metadata.error.is_empty(); }
 
 bool JsBradgeScript::_is_abstract() const { return false; }
 
-bool JsBradgeScript::_has_script_signal(const StringName &) const { return false; }
+bool JsBradgeScript::_has_script_signal(const StringName &signal) const {
+  const String target_name(signal);
+  for (int64_t index = 0; index < metadata.signals.size(); index += 1) {
+    if (metadata.signals[index].name == target_name) {
+      return true;
+    }
+  }
+  return false;
+}
 
-TypedArray<Dictionary> JsBradgeScript::_get_script_signal_list() const { return {}; }
+TypedArray<Dictionary> JsBradgeScript::_get_script_signal_list() const {
+  TypedArray<Dictionary> result;
+  for (int64_t index = 0; index < metadata.signals.size(); index += 1) {
+    const JsBradgeScriptSignalMetadata &sig = metadata.signals[index];
+    Array args_arr;
+    for (int64_t a = 0; a < sig.args.size(); a += 1) {
+      Variant::Type arg_vtype = Variant::NIL;
+      PropertyHint arg_hint = PROPERTY_HINT_NONE;
+      String arg_hint_str;
+      assign_type_and_hint_for_signal(sig.args[a].type, arg_vtype, arg_hint, arg_hint_str);
+      PropertyInfo pinfo(
+          arg_vtype,
+          StringName(sig.args[a].name),
+          arg_hint,
+          arg_hint_str,
+          PROPERTY_USAGE_DEFAULT);
+      args_arr.push_back(Dictionary(pinfo));
+    }
+    Dictionary info;
+    info["name"] = sig.name;
+    info["args"] = args_arr;
+    info["default_args"] = Array();
+    info["flags"] = int64_t(METHOD_FLAG_NORMAL);
+    info["id"] = int64_t(index);
+    info["return"] = Dictionary(PropertyInfo(Variant::NIL, ""));
+    result.push_back(info);
+  }
+  return result;
+}
 
 bool JsBradgeScript::_has_property_default_value(const StringName &property) const {
   return has_exported_property(property);
@@ -214,6 +405,19 @@ TypedArray<Dictionary> JsBradgeScript::_get_script_method_list() const {
     if (source_member_lines.has(method_name)) {
       methods.push_back(make_method_info(method_name, int32_t(int64_t(source_member_lines.get(method_name, -1)))));
     }
+  }
+  for (int64_t m = 0; m < metadata.custom_methods.size(); m += 1) {
+    const JsBradgeScriptMethodMetadata &cm = metadata.custom_methods[m];
+    Array args_arr;
+    for (int32_t a = 0; a < cm.arg_count; a += 1) {
+      args_arr.push_back(Dictionary(PropertyInfo(Variant::NIL, StringName(String("arg") + String::num_int64(a)))));
+    }
+    Dictionary info = make_method_info(StringName(cm.name), cm.line);
+    info["args"] = args_arr;
+    info["default_args"] = Array();
+    info["flags"] = int64_t(METHOD_FLAG_NORMAL);
+    info["return"] = Dictionary(PropertyInfo(Variant::NIL, ""));
+    methods.push_back(info);
   }
   return methods;
 }
@@ -274,28 +478,51 @@ void JsBradgeScript::collect_source_member_lines() {
   for (int64_t index = 0; index < lines.size(); index += 1) {
     const String line = lines[index].strip_edges();
     const int64_t editor_line = index + 1;
-    if (line.begins_with("// @jsbradge class ") && !metadata.class_name.is_empty()) {
+    if ((line.begins_with("@gdclass") || line.begins_with("export class ") || line.begins_with("export default class ")) &&
+        !metadata.class_name.is_empty() && !source_member_lines.has(StringName(metadata.class_name))) {
       source_member_lines[StringName(metadata.class_name)] = editor_line;
     }
-    if (line.begins_with("// @jsbradge exports ")) {
+    if (line.begins_with("@gdexport")) {
+      String decl_line = line;
+      if (index + 1 < lines.size()) {
+        const String next_trimmed = lines[index + 1].strip_edges();
+        if (!next_trimmed.begins_with("@") && !next_trimmed.is_empty()) {
+          decl_line = next_trimmed;
+        }
+      }
       for (int64_t export_index = 0; export_index < metadata.exports.size(); export_index += 1) {
-        source_member_lines[StringName(metadata.exports[export_index].name)] = editor_line;
+        const String &exp_name = metadata.exports[export_index].name;
+        if (!exp_name.is_empty() && (decl_line.contains(exp_name) || line.contains(exp_name))) {
+          source_member_lines[StringName(exp_name)] = editor_line;
+        }
       }
     }
-    if (line_contains_ts_method(line, "start")) {
+    if (line_contains_ts_method(line, "start") || line_contains_ts_method(line, "Start")) {
       source_member_lines[StringName("start")] = editor_line;
     }
-    if (line_contains_ts_method(line, "update")) {
+    if (line_contains_ts_method(line, "update") || line_contains_ts_method(line, "Update")) {
       source_member_lines[StringName("update")] = editor_line;
     }
-    if (line_contains_ts_method(line, "physicsUpdate")) {
+    if (line_contains_ts_method(line, "physicsUpdate") || line_contains_ts_method(line, "PhysicsUpdate")) {
       source_member_lines[StringName("physicsUpdate")] = editor_line;
     }
-    if (line_contains_ts_method(line, "input")) {
+    if (line_contains_ts_method(line, "input") || line_contains_ts_method(line, "OnInput")) {
       source_member_lines[StringName("input")] = editor_line;
     }
-    if (line_contains_ts_method(line, "dispose")) {
+    if (line_contains_ts_method(line, "dispose") || line_contains_ts_method(line, "OnDestroy")) {
       source_member_lines[StringName("dispose")] = editor_line;
+    }
+  }
+  for (int64_t s = 0; s < metadata.signals.size(); s += 1) {
+    const JsBradgeScriptSignalMetadata &sig = metadata.signals[s];
+    if (!sig.name.is_empty() && sig.line > 0) {
+      source_member_lines[StringName(sig.name)] = int64_t(sig.line);
+    }
+  }
+  for (int64_t m = 0; m < metadata.custom_methods.size(); m += 1) {
+    const JsBradgeScriptMethodMetadata &cm = metadata.custom_methods[m];
+    if (!cm.name.is_empty() && cm.line > 0) {
+      source_member_lines[StringName(cm.name)] = int64_t(cm.line);
     }
   }
 }

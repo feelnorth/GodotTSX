@@ -1,4 +1,8 @@
 #include "v8_runtime_internal.h"
+#include "v8_cdp_server.h"
+
+#include <godot_cpp/classes/os.hpp>
+#include <godot_cpp/classes/time.hpp>
 
 namespace godot {
 
@@ -11,7 +15,9 @@ void V8Runtime::clear_source_maps() {
 }
 
 Dictionary V8Runtime::enable_debug_hook() {
-#if defined(JSBRADGE_WITH_V8)
+#if JSBRADGE_SHIPPING
+  return make_error("disabled_in_shipping_build", "V8 inspector debug hook is physically stripped in shipping builds.");
+#elif defined(JSBRADGE_WITH_V8)
   if (!ensure_debug_hook_session()) {
     return make_error("v8_inspector_session_init_failed", "V8 inspector session cannot be initialized.");
   }
@@ -245,7 +251,7 @@ void V8Runtime::clear_debug_hook_pause_state() {
 }
 
 bool V8Runtime::ensure_debug_hook_session() {
-#if defined(JSBRADGE_WITH_V8)
+#if defined(JSBRADGE_WITH_V8) && !JSBRADGE_SHIPPING
   if (isolate == nullptr || context == nullptr) {
     if (!initialize()) {
       return false;
@@ -545,5 +551,169 @@ Dictionary V8Runtime::find_generated_source_map_mapping(
   }
   return best_mapping;
 }
+
+#if defined(JSBRADGE_WITH_V8) && !JSBRADGE_SHIPPING
+
+void V8Runtime::reconnect_inspector_session_for_cdp() {
+  if (inspector == nullptr || inspector_channel == nullptr || isolate == nullptr || context == nullptr) {
+    return;
+  }
+  if (cdp_paused_in_message_loop) {
+    return;
+  }
+  v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
+  v8::Isolate::Scope isolate_scope(v8_isolate);
+  v8::HandleScope handle_scope(v8_isolate);
+  v8::Local<v8::Context> local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
+  v8::Context::Scope context_scope(local_context);
+
+  if (inspector_session != nullptr) {
+    delete static_cast<v8_inspector::V8InspectorSession *>(inspector_session);
+    inspector_session = nullptr;
+  }
+  v8_inspector::StringView state;
+#if V8_MAJOR_VERSION >= 10
+  inspector_session = static_cast<v8_inspector::V8Inspector *>(inspector)
+      ->connect(1, static_cast<V8InspectorChannelBridge *>(inspector_channel), state, v8_inspector::V8Inspector::kFullyTrusted)
+      .release();
+#else
+  inspector_session = static_cast<v8_inspector::V8Inspector *>(inspector)
+      ->connect(1, static_cast<V8InspectorChannelBridge *>(inspector_channel), state)
+      .release();
+#endif
+}
+
+bool V8Runtime::start_cdp_server(int32_t port, const String &host, bool wait_for_debugger) {
+  if (!ensure_debug_hook_session()) {
+    return false;
+  }
+  stop_cdp_server();
+  cdp_server = new V8CdpServer();
+  const bool started = cdp_server->start(
+      port,
+      host,
+      [this](const std::string &utf8_json) {
+        this->dispatch_cdp_protocol_message(utf8_json);
+      },
+      [this]() {
+        this->reconnect_inspector_session_for_cdp();
+      });
+  if (!started) {
+    delete cdp_server;
+    cdp_server = nullptr;
+    cdp_server_active = false;
+    cdp_waiting_for_debugger = false;
+    return false;
+  }
+  cdp_server_active = true;
+  cdp_waiting_for_debugger = wait_for_debugger;
+  debug_hook_enabled = true;
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  bump_descriptor_mutation_epoch();
+  if (context != nullptr) {
+    inject_console_capture();
+  }
+#endif
+  return true;
+}
+
+void V8Runtime::stop_cdp_server() {
+  cdp_paused_in_message_loop = false;
+  cdp_waiting_for_debugger = false;
+  cdp_server_active = false;
+  if (cdp_server != nullptr) {
+    cdp_server->stop();
+    delete cdp_server;
+    cdp_server = nullptr;
+  }
+}
+
+void V8Runtime::poll_cdp_server() {
+  if (cdp_server_active && cdp_server != nullptr) {
+    cdp_server->poll();
+  }
+}
+
+bool V8Runtime::has_cdp_ws_client() const {
+  return cdp_server_active && cdp_server != nullptr && cdp_server->has_ws_client();
+}
+
+void V8Runtime::wait_for_cdp_debugger_attach(int32_t timeout_ms) {
+  if (!cdp_server_active || cdp_server == nullptr || !cdp_waiting_for_debugger) {
+    return;
+  }
+  Time *time = Time::get_singleton();
+  OS *os = OS::get_singleton();
+  const uint64_t start_ms = time != nullptr ? time->get_ticks_msec() : 0ULL;
+  const uint64_t limit_ms = timeout_ms > 0 ? static_cast<uint64_t>(timeout_ms) : 30000ULL;
+  while (cdp_waiting_for_debugger && cdp_server_active && cdp_server != nullptr) {
+    cdp_server->poll();
+    if (!cdp_waiting_for_debugger) {
+      break;
+    }
+    if (time != nullptr && (time->get_ticks_msec() - start_ms) >= limit_ms) {
+      cdp_waiting_for_debugger = false;
+      break;
+    }
+    if (os != nullptr) {
+      os->delay_msec(2);
+    }
+  }
+}
+
+Dictionary V8Runtime::get_cdp_server_status() const {
+  Dictionary status = cdp_server != nullptr ? cdp_server->get_status() : Dictionary();
+  status["active"] = cdp_server_active;
+  status["waitingForDebugger"] = cdp_waiting_for_debugger;
+  status["paused"] = cdp_paused_in_message_loop;
+  return status;
+}
+
+void V8Runtime::dispatch_cdp_protocol_message(const std::string &utf8_json) {
+  if (inspector_session == nullptr || isolate == nullptr || context == nullptr) {
+    return;
+  }
+  if (utf8_json.find("\"Runtime.runIfWaitingForDebugger\"") != std::string::npos) {
+    cdp_waiting_for_debugger = false;
+  }
+  v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
+  v8::Isolate::Scope isolate_scope(v8_isolate);
+  v8::HandleScope handle_scope(v8_isolate);
+  v8::Local<v8::Context> local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
+  v8::Context::Scope context_scope(local_context);
+  v8_inspector::StringView msg_view(
+      reinterpret_cast<const uint8_t *>(utf8_json.data()), utf8_json.size());
+  static_cast<v8_inspector::V8InspectorSession *>(inspector_session)->dispatchProtocolMessage(msg_view);
+}
+
+void V8Runtime::forward_inspector_protocol_to_cdp(const std::string &utf8_json) {
+  if (cdp_server_active && cdp_server != nullptr) {
+    cdp_server->send_text(utf8_json);
+  }
+}
+
+void V8Runtime::cdp_run_pause_loop() {
+  if (!cdp_server_active || cdp_server == nullptr || !cdp_server->has_ws_client()) {
+    return;
+  }
+  cdp_paused_in_message_loop = true;
+  OS *os = OS::get_singleton();
+  while (cdp_paused_in_message_loop && cdp_server_active && cdp_server != nullptr && cdp_server->has_ws_client()) {
+    cdp_server->poll();
+    if (!cdp_paused_in_message_loop) {
+      break;
+    }
+    if (os != nullptr) {
+      os->delay_msec(2);
+    }
+  }
+  cdp_paused_in_message_loop = false;
+}
+
+void V8Runtime::cdp_quit_pause_loop() {
+  cdp_paused_in_message_loop = false;
+}
+
+#endif // defined(JSBRADGE_WITH_V8)
 
 } // namespace godot

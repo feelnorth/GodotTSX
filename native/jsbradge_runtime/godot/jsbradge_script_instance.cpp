@@ -23,6 +23,117 @@
 
 namespace godot {
 
+static Variant serialize_exported_property_for_js(
+    JsBradgeRuntime *runtime,
+    const String &base_handle,
+    const String &prop_name,
+    const Variant &value) {
+  switch (value.get_type()) {
+    case Variant::NIL:
+    case Variant::BOOL:
+    case Variant::INT:
+    case Variant::FLOAT:
+    case Variant::STRING:
+    case Variant::ARRAY:
+    case Variant::DICTIONARY:
+      return value;
+    case Variant::STRING_NAME:
+    case Variant::NODE_PATH:
+      return String(value);
+    case Variant::VECTOR2: {
+      const Vector2 v = value;
+      Dictionary d;
+      d["__godotExportType"] = "Vector2";
+      d["x"] = v.x;
+      d["y"] = v.y;
+      return d;
+    }
+    case Variant::VECTOR2I: {
+      const Vector2i v = value;
+      Dictionary d;
+      d["__godotExportType"] = "Vector2i";
+      d["x"] = v.x;
+      d["y"] = v.y;
+      return d;
+    }
+    case Variant::VECTOR3: {
+      const Vector3 v = value;
+      Dictionary d;
+      d["__godotExportType"] = "Vector3";
+      d["x"] = v.x;
+      d["y"] = v.y;
+      d["z"] = v.z;
+      return d;
+    }
+    case Variant::VECTOR3I: {
+      const Vector3i v = value;
+      Dictionary d;
+      d["__godotExportType"] = "Vector3i";
+      d["x"] = v.x;
+      d["y"] = v.y;
+      d["z"] = v.z;
+      return d;
+    }
+    case Variant::VECTOR4: {
+      const Vector4 v = value;
+      Dictionary d;
+      d["__godotExportType"] = "Vector4";
+      d["x"] = v.x;
+      d["y"] = v.y;
+      d["z"] = v.z;
+      d["w"] = v.w;
+      return d;
+    }
+    case Variant::COLOR: {
+      const Color c = value;
+      Dictionary d;
+      d["__godotExportType"] = "Color";
+      d["r"] = c.r;
+      d["g"] = c.g;
+      d["b"] = c.b;
+      d["a"] = c.a;
+      return d;
+    }
+    case Variant::RECT2: {
+      const Rect2 r = value;
+      Dictionary d;
+      d["__godotExportType"] = "Rect2";
+      d["x"] = r.position.x;
+      d["y"] = r.position.y;
+      d["width"] = r.size.x;
+      d["height"] = r.size.y;
+      return d;
+    }
+    case Variant::RECT2I: {
+      const Rect2i r = value;
+      Dictionary d;
+      d["__godotExportType"] = "Rect2i";
+      d["x"] = r.position.x;
+      d["y"] = r.position.y;
+      d["width"] = r.size.x;
+      d["height"] = r.size.y;
+      return d;
+    }
+    case Variant::OBJECT: {
+      Object *obj = value;
+      if (obj == nullptr || runtime == nullptr) {
+        return Variant();
+      }
+      const String prop_handle = base_handle + String("__prop_") + prop_name;
+      Dictionary reg = runtime->register_external_object(prop_handle, obj, obj->get_class());
+      if (bool(Variant(reg.get("ok", false))) && reg.has("value")) {
+        Dictionary d;
+        d["__godotExportType"] = "Object";
+        d["objectRef"] = reg["value"];
+        return d;
+      }
+      return Variant();
+    }
+    default:
+      return String(value);
+  }
+}
+
 namespace {
 
 inline bool sn_raw_eq(const StringName &a, const StringName &b) noexcept {
@@ -60,19 +171,25 @@ const char *NATIVE_RUNTIME_SELECTION_FORWARD_KEYS[] = {
     "runtimeBackend",
 };
 
-Variant::Type variant_type_for_jsbradge_export(const String &type) {
-  if (type == "number" || type == "float") {
-    return Variant::FLOAT;
-  }
-  if (type == "int") {
-    return Variant::INT;
-  }
-  if (type == "boolean" || type == "bool") {
-    return Variant::BOOL;
-  }
-  if (type == "string") {
-    return Variant::STRING;
-  }
+Variant::Type variant_type_for_jsbradge_export(const JsBradgeScriptExportMetadata &export_metadata) {
+  const String &type = export_metadata.type;
+  if (type == "number" || type == "float" || type == "range") return Variant::FLOAT;
+  if (type == "int" || type == "enum") return Variant::INT;
+  if (type == "boolean" || type == "bool") return Variant::BOOL;
+  if (type == "string" || type == "multiline" || type == "file") return Variant::STRING;
+  if (type == "StringName") return Variant::STRING_NAME;
+  if (type == "NodePath") return Variant::NODE_PATH;
+  if (type == "Vector2") return Variant::VECTOR2;
+  if (type == "Vector2i") return Variant::VECTOR2I;
+  if (type == "Vector3") return Variant::VECTOR3;
+  if (type == "Vector3i") return Variant::VECTOR3I;
+  if (type == "Vector4") return Variant::VECTOR4;
+  if (type == "Color") return Variant::COLOR;
+  if (type == "Rect2") return Variant::RECT2;
+  if (type == "Rect2i") return Variant::RECT2I;
+  if (type == "Array") return Variant::ARRAY;
+  if (type == "Dictionary") return Variant::DICTIONARY;
+  if (export_metadata.property_hint == PROPERTY_HINT_RESOURCE_TYPE) return Variant::OBJECT;
   return Variant::NIL;
 }
 
@@ -96,7 +213,7 @@ const GDExtensionPropertyInfo *get_property_list_func(JsBradgeScriptInstance *in
     for (int64_t index = 0; index < instance->metadata.exports.size(); index += 1) {
       const JsBradgeScriptExportMetadata &export_metadata = instance->metadata.exports[index];
       properties->push_back(PropertyInfo(
-          variant_type_for_jsbradge_export(export_metadata.type),
+          variant_type_for_jsbradge_export(export_metadata),
           StringName(export_metadata.name),
           export_metadata.property_hint,
           export_metadata.hint_string,
@@ -112,11 +229,30 @@ void free_property_list_func(JsBradgeScriptInstance *, const GDExtensionProperty
   }
 }
 
-GDExtensionBool property_can_revert_func(JsBradgeScriptInstance *, const StringName *) {
+GDExtensionBool property_can_revert_func(JsBradgeScriptInstance *instance, const StringName *name) {
+  if (instance == nullptr || name == nullptr) {
+    return false;
+  }
+  const String prop_name(*name);
+  for (int64_t index = 0; index < instance->metadata.exports.size(); index += 1) {
+    if (instance->metadata.exports[index].name == prop_name) {
+      return true;
+    }
+  }
   return false;
 }
 
-GDExtensionBool property_get_revert_func(JsBradgeScriptInstance *, const StringName *, Variant *) {
+GDExtensionBool property_get_revert_func(JsBradgeScriptInstance *instance, const StringName *name, Variant *ret) {
+  if (instance == nullptr || name == nullptr || ret == nullptr) {
+    return false;
+  }
+  const String prop_name(*name);
+  for (int64_t index = 0; index < instance->metadata.exports.size(); index += 1) {
+    if (instance->metadata.exports[index].name == prop_name) {
+      *ret = instance->metadata.exports[index].default_value;
+      return true;
+    }
+  }
   return false;
 }
 
@@ -135,7 +271,19 @@ const GDExtensionMethodInfo *get_method_list_func(JsBradgeScriptInstance *, uint
 
 void free_method_list_func(JsBradgeScriptInstance *, const GDExtensionMethodInfo *, uint32_t) {}
 
-GDExtensionVariantType get_property_type_func(JsBradgeScriptInstance *, const StringName *, GDExtensionBool *valid) {
+GDExtensionVariantType get_property_type_func(JsBradgeScriptInstance *instance, const StringName *name, GDExtensionBool *valid) {
+  if (instance != nullptr && name != nullptr) {
+    const String prop_name(*name);
+    for (int64_t index = 0; index < instance->metadata.exports.size(); index += 1) {
+      if (instance->metadata.exports[index].name == prop_name) {
+        if (valid != nullptr) {
+          *valid = true;
+        }
+        return static_cast<GDExtensionVariantType>(
+            variant_type_for_jsbradge_export(instance->metadata.exports[index]));
+      }
+    }
+  }
   if (valid != nullptr) {
     *valid = false;
   }
@@ -240,6 +388,22 @@ Dictionary make_manifest_dictionary(const JsBradgeScriptInstance *instance) {
   return manifest;
 }
 
+int32_t find_custom_method_arg_count(const JsBradgeScriptInstance *instance, const StringName &name) {
+  if (instance == nullptr || instance->metadata.custom_methods.is_empty()) {
+    return -1;
+  }
+  const String target_name(name);
+  if (target_name.is_empty() || target_name[0] == '_') {
+    return -1;
+  }
+  for (int64_t i = 0; i < instance->metadata.custom_methods.size(); i += 1) {
+    if (instance->metadata.custom_methods[i].name == target_name) {
+      return instance->metadata.custom_methods[i].arg_count;
+    }
+  }
+  return -1;
+}
+
 GDExtensionBool has_method_func(JsBradgeScriptInstance *instance, const StringName *name) {
   if (name == nullptr) {
     return false;
@@ -255,27 +419,37 @@ GDExtensionBool has_method_func(JsBradgeScriptInstance *instance, const StringNa
     if (sn_raw_eq(*name, lang->sn_physics_process)) {
       return instance != nullptr && instance->metadata.has_physics_process_hook;
     }
-    return sn_raw_eq(*name, lang->sn_ready) || sn_raw_eq(*name, lang->sn_exit_tree);
+    if (sn_raw_eq(*name, lang->sn_ready) || sn_raw_eq(*name, lang->sn_exit_tree)) {
+      return true;
+    }
 #else
-    return sn_raw_eq(*name, lang->sn_ready) || sn_raw_eq(*name, lang->sn_process) ||
-        sn_raw_eq(*name, lang->sn_physics_process) || sn_raw_eq(*name, lang->sn_exit_tree);
+    if (sn_raw_eq(*name, lang->sn_ready) || sn_raw_eq(*name, lang->sn_process) ||
+        sn_raw_eq(*name, lang->sn_physics_process) || sn_raw_eq(*name, lang->sn_exit_tree)) {
+      return true;
+    }
 #endif
-  }
-  if (*name == StringName("_input")) {
-    return has_lifecycle_event(instance, "input");
-  }
+  } else {
+    if (*name == StringName("_input")) {
+      return has_lifecycle_event(instance, "input");
+    }
 #if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
-  if (*name == StringName("_process")) {
-    return instance != nullptr && instance->metadata.has_process_hook;
-  }
-  if (*name == StringName("_physics_process")) {
-    return instance != nullptr && instance->metadata.has_physics_process_hook;
-  }
-  return *name == StringName("_ready") || *name == StringName("_exit_tree");
+    if (*name == StringName("_process")) {
+      return instance != nullptr && instance->metadata.has_process_hook;
+    }
+    if (*name == StringName("_physics_process")) {
+      return instance != nullptr && instance->metadata.has_physics_process_hook;
+    }
+    if (*name == StringName("_ready") || *name == StringName("_exit_tree")) {
+      return true;
+    }
 #else
-  return *name == StringName("_ready") || *name == StringName("_process") ||
-      *name == StringName("_physics_process") || *name == StringName("_exit_tree");
+    if (*name == StringName("_ready") || *name == StringName("_process") ||
+        *name == StringName("_physics_process") || *name == StringName("_exit_tree")) {
+      return true;
+    }
 #endif
+  }
+  return find_custom_method_arg_count(instance, *name) >= 0;
 }
 
 GDExtensionInt get_method_argument_count_func(JsBradgeScriptInstance *instance, const StringName *name,
@@ -292,27 +466,40 @@ GDExtensionInt get_method_argument_count_func(JsBradgeScriptInstance *instance, 
       if (sn_raw_eq(*name, lang->sn_process) || sn_raw_eq(*name, lang->sn_physics_process) || sn_raw_eq(*name, lang->sn_input)) {
         return 1;
       }
-      return 0;
-    }
-    if (*name == StringName("_process") || *name == StringName("_physics_process") || *name == StringName("_input")) {
+    } else if (*name == StringName("_process") || *name == StringName("_physics_process") || *name == StringName("_input")) {
       return 1;
+    }
+    const int32_t custom_argc = find_custom_method_arg_count(instance, *name);
+    if (custom_argc >= 0) {
+      return custom_argc;
     }
   }
   return 0;
 }
 
-Dictionary make_payload(JsBradgeScriptInstance *instance) {
+Dictionary make_payload(JsBradgeScriptInstance *instance, JsBradgeRuntime *runtime = nullptr) {
   Dictionary payload;
   if (instance == nullptr) {
     return payload;
   }
 
+  const String &handle = instance->ensure_handle();
   payload["className"] = instance->metadata.class_name;
   payload["manifestPath"] = instance->metadata.bundle_manifest_path;
   payload["owner"] = instance->metadata.owner;
-  payload["handle"] = instance->ensure_handle();
+  payload["handle"] = handle;
   payload["sourcePath"] = instance->script.is_valid() ? instance->script->get_source_path() : "";
   payload["sourceMemberLines"] = instance->script.is_valid() ? instance->script->get_source_member_lines() : Dictionary();
+  if (instance->exported_properties && !instance->exported_properties->is_empty()) {
+    Dictionary serialized;
+    const Array keys = instance->exported_properties->keys();
+    for (int64_t i = 0; i < keys.size(); i += 1) {
+      const String key = String(keys[i]);
+      serialized[key] = serialize_exported_property_for_js(
+          runtime, handle, key, (*instance->exported_properties)[keys[i]]);
+    }
+    payload["exportedProperties"] = serialized;
+  }
   if (Node *node = Object::cast_to<Node>(instance->owner)) {
     if (node->is_inside_tree()) {
       payload["nodePath"] = String(node->get_path());
@@ -352,7 +539,7 @@ void call_func(JsBradgeScriptInstance *instance, const StringName *name, const V
           has_delta = true;
         }
         if (has_delta) {
-          if (!instance->is_editor && instance->runtime_record_registered && instance->owner_node != nullptr) {
+          if ((!instance->is_editor || instance->metadata.is_tool) && instance->runtime_record_registered && instance->owner_node != nullptr) {
             if (JsBradgeRuntime *runtime = instance->resolve_cached_runtime_fast()) {
               instance->dispatched_process_in_call = true;
               if (instance->cached_fast_record == nullptr ||
@@ -411,7 +598,7 @@ void call_func(JsBradgeScriptInstance *instance, const StringName *name, const V
           has_delta = true;
         }
         if (has_delta) {
-          if (!instance->is_editor && instance->runtime_record_registered && instance->owner_node != nullptr) {
+          if ((!instance->is_editor || instance->metadata.is_tool) && instance->runtime_record_registered && instance->owner_node != nullptr) {
             if (JsBradgeRuntime *runtime = instance->resolve_cached_runtime_fast()) {
               instance->dispatched_physics_process_in_call = true;
               if (instance->cached_fast_record == nullptr ||
@@ -476,6 +663,49 @@ void call_func(JsBradgeScriptInstance *instance, const StringName *name, const V
     return;
   }
 
+  if ((!instance->is_editor || instance->metadata.is_tool) &&
+      instance->runtime_record_registered &&
+      find_custom_method_arg_count(instance, *name) >= 0) {
+    if (JsBradgeRuntime *runtime = instance->resolve_cached_runtime_fast()) {
+      const String &handle = instance->ensure_handle();
+      const String method_str(*name);
+      Array js_args;
+      for (GDExtensionInt i = 0; i < argument_count; ++i) {
+        const Variant arg_val = (args != nullptr && args[i] != nullptr) ? *args[i] : Variant();
+        js_args.push_back(serialize_exported_property_for_js(
+            runtime,
+            handle,
+            method_str + String("_arg") + String::num_int64(i),
+            arg_val));
+      }
+      Dictionary payload;
+      payload["handle"] = handle;
+      payload["method"] = method_str;
+      payload["args"] = js_args;
+      Dictionary event;
+      event["type"] = "godot.behaviour.call_method";
+      event["payload"] = payload;
+      Dictionary call_res = runtime->dispatch_behaviour_event(event);
+      if (ret != nullptr) {
+        if (call_res.has("result") && Variant(call_res["result"]).get_type() == Variant::DICTIONARY) {
+          Dictionary inner = call_res["result"];
+          if (inner.has("value") && Variant(inner["value"]).get_type() == Variant::DICTIONARY) {
+            Dictionary js_ret = inner["value"];
+            *ret = js_ret.get("value", Variant());
+          } else {
+            *ret = Variant();
+          }
+        } else {
+          *ret = Variant();
+        }
+      }
+      if (error != nullptr) {
+        error->error = GDEXTENSION_CALL_OK;
+      }
+      return;
+    }
+  }
+
   if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) {
     *ret = Variant();
   }
@@ -494,7 +724,7 @@ void notification_func(JsBradgeScriptInstance *instance, int32_t what, GDExtensi
   static_assert(Node::NOTIFICATION_PROCESS == 17);
   if (static_cast<uint32_t>(what - Node::NOTIFICATION_ENTER_TREE) >
           static_cast<uint32_t>(Node::NOTIFICATION_PROCESS - Node::NOTIFICATION_ENTER_TREE) ||
-      instance == nullptr || instance->is_editor) {
+      instance == nullptr || (instance->is_editor && !instance->metadata.is_tool)) {
     return;
   }
 
@@ -596,7 +826,7 @@ void notification_func(JsBradgeScriptInstance *instance, int32_t what, GDExtensi
     case Node::NOTIFICATION_READY: {
       JsBradgeRuntime *runtime = instance->cached_runtime_ptr;
 #if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
-      if (runtime == nullptr && instance->owner_node != nullptr) {
+      if (!instance->is_editor && runtime == nullptr && instance->owner_node != nullptr) {
         uint64_t single_rt_id = 0;
         JsBradgeRuntime *single_rt = JsBradgeRuntime::try_resolve_single_canonical_runtime(&single_rt_id);
         if (single_rt != nullptr &&
@@ -662,7 +892,7 @@ void notification_func(JsBradgeScriptInstance *instance, int32_t what, GDExtensi
           }
         }
 #if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
-        {
+        if (!instance->exported_properties && (!instance->is_editor || !instance->metadata.is_tool)) {
           static const String empty_str;
           const String &source_path = instance->script.is_valid()
               ? instance->script->get_source_path_ref() : empty_str;
@@ -745,7 +975,7 @@ void notification_func(JsBradgeScriptInstance *instance, int32_t what, GDExtensi
         }
 #endif
         const String &materialized_handle = instance->ensure_handle();
-        Dictionary payload = make_payload(instance);
+        Dictionary payload = make_payload(instance, runtime);
         Dictionary object_ref_result = runtime->register_external_object(materialized_handle, instance->owner, instance->metadata.class_name);
         if (!bool(Variant(object_ref_result.get("ok", false))) ||
             Variant(object_ref_result.get("value", Dictionary())).get_type() !=
@@ -1014,7 +1244,7 @@ JsBradgeScriptInstance::JsBradgeScriptInstance(Object *owner, Ref<JsBradgeScript
     }
   }
   if (Node *node = owner_node) {
-    if (!is_editor) {
+    if (!is_editor || metadata.is_tool) {
 #if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
       if (metadata.has_process_hook) {
         node->set_process(true);
@@ -1176,10 +1406,17 @@ Node *resolve_runtime_node_impl(const JsBradgeScriptInstance *instance, bool kno
   }
 
   const JsBradgeScriptLanguage *lang = JsBradgeScriptLanguage::get_singleton();
+  if (instance->is_editor && instance->metadata.is_tool) {
+    const NodePath editor_np = lang != nullptr ? lang->np_editor_runtime_root : NodePath("/root/JsBradgeEditorRuntime");
+    if (Node *editor_rt = node_owner->get_node_or_null(editor_np)) {
+      return cache_found(editor_rt, false);
+    }
+  }
   if (lang != nullptr) {
     const NodePath *fallback_paths[] = {
         &lang->np_runtime_child,
         tried_parent_rel ? nullptr : &lang->np_runtime_parent,
+        &lang->np_runtime_autoload,
         &lang->np_runtime_root };
     for (const NodePath *np : fallback_paths) {
       if (np == nullptr) continue;
@@ -1213,6 +1450,21 @@ Node *resolve_runtime_node_impl(const JsBradgeScriptInstance *instance, bool kno
         lang != nullptr ? lang->np_runtime_child : NodePath("JsBradgeRuntime"));
     if (runtime != nullptr) {
       return cache_found(runtime);
+    }
+  }
+
+  // 语言层默认托管 V8 运行时（对标 GodotJS / Cocos Creator）：
+  // 当业务场景树中未放置显式 JsBradgeRuntime 节点时，直接复用 ScriptLanguageExtension 全局常驻实例，
+  // 支持任意新场景零节点直接运行与跨场景切换不掉状态。
+  if (!instance->is_editor &&
+      (instance->metadata.runtime_path.is_empty() ||
+       instance->metadata.runtime_path == "../JsBradgeRuntime" ||
+       instance->metadata.runtime_path == "JsBradgeRuntime" ||
+       instance->metadata.runtime_path == "/root/JsBradgeRuntime")) {
+    if (JsBradgeScriptLanguage *mut_lang = JsBradgeScriptLanguage::get_singleton()) {
+      if (JsBradgeRuntime *lang_rt = mut_lang->get_or_create_default_runtime()) {
+        return cache_found(lang_rt, true);
+      }
     }
   }
 
@@ -1316,6 +1568,19 @@ bool JsBradgeScriptInstance::set_exported_property(const String &name, const Var
         exported_properties = std::make_unique<Dictionary>();
       }
       (*exported_properties)[name] = value;
+      if (runtime_record_registered) {
+        if (JsBradgeRuntime *runtime = resolve_cached_runtime_fast()) {
+          const String &handle = ensure_handle();
+          Dictionary payload;
+          payload["handle"] = handle;
+          payload["name"] = name;
+          payload["value"] = serialize_exported_property_for_js(runtime, handle, name, value);
+          Dictionary event;
+          event["type"] = "godot.behaviour.property_changed";
+          event["payload"] = payload;
+          runtime->dispatch_behaviour_event(event);
+        }
+      }
       return true;
     }
   }

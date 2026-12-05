@@ -29,8 +29,8 @@ function validateManifest(manifest, manifestPath) {
 
 function validateScriptMetadata(source) {
   const errors = [];
-  for (const token of ["@jsbradge class", "@jsbradge manifest", "@jsbradge runtime", "@jsbradge owner typescript"]) {
-    if (!source.includes(token)) errors.push(`script metadata missing:${token}`);
+  if (!/@gdclass\b/.test(source) && !/^\s*export\s+(?:default\s+)?class\s+[A-Za-z_][A-Za-z0-9_]*/m.test(source)) {
+    errors.push("script metadata missing:@gdclass or export class");
   }
   return errors;
 }

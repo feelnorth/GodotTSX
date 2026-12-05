@@ -1,5 +1,6 @@
 #include "register_types.h"
 
+#include "../core/jsbradge_bundle_crypto.h"
 #include "jsbradge_runtime.h"
 #include "jsbradge_script.h"
 #include "jsbradge_script_language.h"
@@ -42,21 +43,30 @@ void public_deinitialize(void *userdata, GDExtensionInitializationLevel level) {
 }
 #endif
 void jsbradge_register_trace(const char *message) {
+#if JSBRADGE_SHIPPING
+  (void)message;
+#else
   const char *enabled = std::getenv("JSBRADGE_NATIVE_TRACE");
   if (enabled == nullptr || enabled[0] == '\0') {
     return;
   }
   std::fprintf(stderr, "[jsbradge-register-trace] %s\n", message);
   std::fflush(stderr);
+#endif
 }
 
 void jsbradge_register_trace_level(const char *message, ModuleInitializationLevel level) {
+#if JSBRADGE_SHIPPING
+  (void)message;
+  (void)level;
+#else
   const char *enabled = std::getenv("JSBRADGE_NATIVE_TRACE");
   if (enabled == nullptr || enabled[0] == '\0') {
     return;
   }
   std::fprintf(stderr, "[jsbradge-register-trace] %s level=%d scene=%d\n", message, int(level), int(MODULE_INITIALIZATION_LEVEL_SCENE));
   std::fflush(stderr);
+#endif
 }
 
 Dictionary get_script_language_debug_snapshot_bridge() {
@@ -151,6 +161,7 @@ void uninitialize_jsbradge_runtime_module(ModuleInitializationLevel level) {
   jsbradge_register_trace("uninitialize_module:script-language-delete-before");
   JsBradgeRuntime::set_script_language_debug_bridge(nullptr, nullptr, nullptr);
   JsBradgeScriptLanguage::delete_singleton();
+  jsbradge_clear_protected_bundle_cache();
   jsbradge_register_trace("uninitialize_module:v8-platform-dispose-before");
   shutdown_v8_runtime_platform();
   jsbradge_register_trace("uninitialize_module:done");

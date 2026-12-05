@@ -74,7 +74,9 @@ def runtime_build_key(runtime_variant):
     variant = validate_runtime_variant(runtime_variant)
     if variant in (
         "v8-test-probes",
+        "v8-shipping",
         "v8-speed",
+        "v8-speed-shipping",
         "v8-speed-value-fast",
         "v8-speed-test-probes",
         "v8-speed-direct",
@@ -265,8 +267,27 @@ def runtime_output_path(
     binding_profile="compact",
     direct_engine_calls=False,
     value_fast=False,
+    shipping=False,
 ):
     profile = validate_binding_profile({"binding_profile": binding_profile}, platform_name, runtime_variant)
+    if shipping:
+        if (
+            str(platform_name) != "windows" or
+            str(runtime_variant) != "v8" or
+            str(target_name) != "template_release" or
+            enable_test_probes
+        ):
+            raise ValueError("Shipping output is only valid for non-probe Windows V8 template_release builds.")
+        shipping_suffix = "v8-speed-shipping" if profile == "speed" else "v8-shipping"
+        return os.path.join(
+            "..",
+            "..",
+            ".generated-checks",
+            "native-runtime-shipping",
+            "windows",
+            configuration_dir(target_name, shipping_suffix),
+            "jsbradge_runtime",
+        )
     if profile == "speed":
         if direct_engine_calls and (
             str(platform_name) != "windows" or

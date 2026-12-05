@@ -20,7 +20,7 @@ const plugin = fs.readFileSync(pluginPath, "utf8");
 const panel = fs.readFileSync(panelPath, "utf8");
 const exportPresets = fs.readFileSync(path.join(root, "godot-js-bridge-demo/export_presets.cfg"), "utf8");
 
-assert.match(pluginCfg, /name="JsBradge TS Debugger"/);
+assert.match(pluginCfg, /name="JsBradge Studio"/);
 assert.match(pluginCfg, /script="plugin\.gd"/);
 assert.match(plugin, /extends EditorPlugin/);
 assert.match(plugin, /add_control_to_bottom_panel/);

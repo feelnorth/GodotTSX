@@ -7,6 +7,13 @@ type NativeContainerFactories = Readonly<Record<string, NativeContainerConstruct
 type NativeContainerInitializers = Record<string, NativeContainerInitializer | undefined>;
 type NativePush = (wrapper: object, ...values: unknown[]) => number;
 type NativeSet = (wrapper: object, key: unknown, value: unknown) => void;
+type NativeCopyFrom = (wrapper: object, source: ArrayBufferView) => object;
+type TypedArrayConstructor =
+  | Uint8ArrayConstructor
+  | Int32ArrayConstructor
+  | BigInt64ArrayConstructor
+  | Float32ArrayConstructor
+  | Float64ArrayConstructor;
 type NativeContainerConstructor<T extends object> = {
   new(initialValues?: unknown): T;
   readonly prototype: T;
@@ -62,34 +69,63 @@ export interface GodotPackedArrayRef<T, TSnapshot> extends Iterable<T> {
   [Symbol.iterator](): IterableIterator<T>;
 }
 
-export interface PackedByteArray extends GodotPackedArrayRef<number, Uint8Array> {
+export interface GodotPackedBulkTypedArrayMethods<TTypedArray> {
+  /** 单次 C++ memcpy 导出为独立 ArrayBuffer 支撑的 TypedArray（零逐元素装箱） */
+  toTypedArray(): TTypedArray;
+  /** 单次 C++ memcpy 导出为 SharedArrayBuffer 支撑的 TypedArray，可直接零拷贝送入 WorkerPool / parallelFor / runTaskAsync */
+  toSharedTypedArray(): TTypedArray;
+  /** 零分配将底层连续内存拷贝至目标 TypedArray（支持 ArrayBuffer 与 SharedArrayBuffer），返回写入的 TypedArray 元素数 */
+  copyTo(target: TTypedArray, targetOffset?: number): number;
+  /** 单次 C++ memcpy 从源 TypedArray（支持 ArrayBuffer 与 SharedArrayBuffer）覆盖写入当前容器并复用原包装器句柄 */
+  copyFrom(source: TTypedArray): this;
+}
+
+export interface PackedByteArray
+  extends GodotPackedArrayRef<number, Uint8Array>,
+    GodotPackedBulkTypedArrayMethods<Uint8Array> {
   duplicate(): PackedByteArray;
 }
-export interface PackedInt32Array extends GodotPackedArrayRef<number, Int32Array> {
+export interface PackedInt32Array
+  extends GodotPackedArrayRef<number, Int32Array>,
+    GodotPackedBulkTypedArrayMethods<Int32Array> {
   duplicate(): PackedInt32Array;
 }
-export interface PackedInt64Array extends GodotPackedArrayRef<bigint, BigInt64Array> {
+export interface PackedInt64Array
+  extends GodotPackedArrayRef<bigint, BigInt64Array>,
+    GodotPackedBulkTypedArrayMethods<BigInt64Array> {
   duplicate(): PackedInt64Array;
 }
-export interface PackedFloat32Array extends GodotPackedArrayRef<number, Float32Array> {
+export interface PackedFloat32Array
+  extends GodotPackedArrayRef<number, Float32Array>,
+    GodotPackedBulkTypedArrayMethods<Float32Array> {
   duplicate(): PackedFloat32Array;
 }
-export interface PackedFloat64Array extends GodotPackedArrayRef<number, Float64Array> {
+export interface PackedFloat64Array
+  extends GodotPackedArrayRef<number, Float64Array>,
+    GodotPackedBulkTypedArrayMethods<Float64Array> {
   duplicate(): PackedFloat64Array;
 }
 export interface PackedStringArray extends GodotPackedArrayRef<string, readonly string[]> {
   duplicate(): PackedStringArray;
 }
-export interface PackedVector2Array extends GodotPackedArrayRef<Vector2, readonly Vector2[]> {
+export interface PackedVector2Array
+  extends GodotPackedArrayRef<Vector2, readonly Vector2[]>,
+    GodotPackedBulkTypedArrayMethods<Float32Array> {
   duplicate(): PackedVector2Array;
 }
-export interface PackedVector3Array extends GodotPackedArrayRef<Vector3, readonly Vector3[]> {
+export interface PackedVector3Array
+  extends GodotPackedArrayRef<Vector3, readonly Vector3[]>,
+    GodotPackedBulkTypedArrayMethods<Float32Array> {
   duplicate(): PackedVector3Array;
 }
-export interface PackedVector4Array extends GodotPackedArrayRef<Vector4, readonly Vector4[]> {
+export interface PackedVector4Array
+  extends GodotPackedArrayRef<Vector4, readonly Vector4[]>,
+    GodotPackedBulkTypedArrayMethods<Float32Array> {
   duplicate(): PackedVector4Array;
 }
-export interface PackedColorArray extends GodotPackedArrayRef<Color, readonly Color[]> {
+export interface PackedColorArray
+  extends GodotPackedArrayRef<Color, readonly Color[]>,
+    GodotPackedBulkTypedArrayMethods<Float32Array> {
   duplicate(): PackedColorArray;
 }
 
@@ -102,23 +138,23 @@ export interface GodotDictionaryConstructor {
   readonly prototype: GodotDictionary<GodotVariant, GodotVariant>;
 }
 export interface PackedByteArrayConstructor {
-  new(values?: PackedInitialValues<number>): PackedByteArray;
+  new(values?: PackedInitialValues<number> | Uint8Array): PackedByteArray;
   readonly prototype: PackedByteArray;
 }
 export interface PackedInt32ArrayConstructor {
-  new(values?: PackedInitialValues<number>): PackedInt32Array;
+  new(values?: PackedInitialValues<number> | Int32Array): PackedInt32Array;
   readonly prototype: PackedInt32Array;
 }
 export interface PackedInt64ArrayConstructor {
-  new(values?: PackedInitialValues<bigint>): PackedInt64Array;
+  new(values?: PackedInitialValues<bigint> | BigInt64Array): PackedInt64Array;
   readonly prototype: PackedInt64Array;
 }
 export interface PackedFloat32ArrayConstructor {
-  new(values?: PackedInitialValues<number>): PackedFloat32Array;
+  new(values?: PackedInitialValues<number> | Float32Array): PackedFloat32Array;
   readonly prototype: PackedFloat32Array;
 }
 export interface PackedFloat64ArrayConstructor {
-  new(values?: PackedInitialValues<number>): PackedFloat64Array;
+  new(values?: PackedInitialValues<number> | Float64Array): PackedFloat64Array;
   readonly prototype: PackedFloat64Array;
 }
 export interface PackedStringArrayConstructor {
@@ -126,19 +162,19 @@ export interface PackedStringArrayConstructor {
   readonly prototype: PackedStringArray;
 }
 export interface PackedVector2ArrayConstructor {
-  new(values?: PackedInitialValues<Vector2>): PackedVector2Array;
+  new(values?: PackedInitialValues<Vector2> | Float32Array): PackedVector2Array;
   readonly prototype: PackedVector2Array;
 }
 export interface PackedVector3ArrayConstructor {
-  new(values?: PackedInitialValues<Vector3>): PackedVector3Array;
+  new(values?: PackedInitialValues<Vector3> | Float32Array): PackedVector3Array;
   readonly prototype: PackedVector3Array;
 }
 export interface PackedVector4ArrayConstructor {
-  new(values?: PackedInitialValues<Vector4>): PackedVector4Array;
+  new(values?: PackedInitialValues<Vector4> | Float32Array): PackedVector4Array;
   readonly prototype: PackedVector4Array;
 }
 export interface PackedColorArrayConstructor {
-  new(values?: PackedInitialValues<Color>): PackedColorArray;
+  new(values?: PackedInitialValues<Color> | Float32Array): PackedColorArray;
   readonly prototype: PackedColorArray;
 }
 
@@ -153,6 +189,12 @@ const dictionaryHelperPrototype = {
     return this.entries();
   },
 };
+
+const TrustedUint8Array = Uint8Array;
+const TrustedInt32Array = Int32Array;
+const TrustedBigInt64Array = BigInt64Array;
+const TrustedFloat32Array = Float32Array;
+const TrustedFloat64Array = Float64Array;
 
 const factoryRegistry = readFactoryRegistry();
 const arrayBinding = bindNativeConstructor("Array", sequenceHelperPrototype, "push");
@@ -171,16 +213,16 @@ const packedColorBinding = bindNativeConstructor("PackedColorArray", sequenceHel
 installInitializerRegistry({
   Array: initializeArray(arrayBinding.nativePush),
   Dictionary: initializeDictionary(dictionaryBinding.nativeSet),
-  PackedByteArray: packedInitializer("PackedByteArray", validateByte, packedByteBinding.nativePush),
-  PackedInt32Array: packedInitializer("PackedInt32Array", validateInt32, packedInt32Binding.nativePush),
-  PackedInt64Array: packedInitializer("PackedInt64Array", validateInt64, packedInt64Binding.nativePush),
-  PackedFloat32Array: packedInitializer("PackedFloat32Array", validateFloat, packedFloat32Binding.nativePush),
-  PackedFloat64Array: packedInitializer("PackedFloat64Array", validateFloat, packedFloat64Binding.nativePush),
+  PackedByteArray: packedInitializer("PackedByteArray", validateByte, packedByteBinding.nativePush, packedByteBinding.nativeCopyFrom, TrustedUint8Array),
+  PackedInt32Array: packedInitializer("PackedInt32Array", validateInt32, packedInt32Binding.nativePush, packedInt32Binding.nativeCopyFrom, TrustedInt32Array),
+  PackedInt64Array: packedInitializer("PackedInt64Array", validateInt64, packedInt64Binding.nativePush, packedInt64Binding.nativeCopyFrom, TrustedBigInt64Array),
+  PackedFloat32Array: packedInitializer("PackedFloat32Array", validateFloat, packedFloat32Binding.nativePush, packedFloat32Binding.nativeCopyFrom, TrustedFloat32Array),
+  PackedFloat64Array: packedInitializer("PackedFloat64Array", validateFloat, packedFloat64Binding.nativePush, packedFloat64Binding.nativeCopyFrom, TrustedFloat64Array),
   PackedStringArray: packedInitializer("PackedStringArray", validateString, packedStringBinding.nativePush),
-  PackedVector2Array: packedInitializer("PackedVector2Array", vectorValidator("Vector2", ["x", "y"]), packedVector2Binding.nativePush),
-  PackedVector3Array: packedInitializer("PackedVector3Array", vectorValidator("Vector3", ["x", "y", "z"]), packedVector3Binding.nativePush),
-  PackedVector4Array: packedInitializer("PackedVector4Array", vectorValidator("Vector4", ["x", "y", "z", "w"]), packedVector4Binding.nativePush),
-  PackedColorArray: packedInitializer("PackedColorArray", vectorValidator("Color", ["r", "g", "b", "a"]), packedColorBinding.nativePush),
+  PackedVector2Array: packedInitializer("PackedVector2Array", vectorValidator("Vector2", ["x", "y"]), packedVector2Binding.nativePush, packedVector2Binding.nativeCopyFrom, TrustedFloat32Array),
+  PackedVector3Array: packedInitializer("PackedVector3Array", vectorValidator("Vector3", ["x", "y", "z"]), packedVector3Binding.nativePush, packedVector3Binding.nativeCopyFrom, TrustedFloat32Array),
+  PackedVector4Array: packedInitializer("PackedVector4Array", vectorValidator("Vector4", ["x", "y", "z", "w"]), packedVector4Binding.nativePush, packedVector4Binding.nativeCopyFrom, TrustedFloat32Array),
+  PackedColorArray: packedInitializer("PackedColorArray", vectorValidator("Color", ["r", "g", "b", "a"]), packedColorBinding.nativePush, packedColorBinding.nativeCopyFrom, TrustedFloat32Array),
 });
 
 export const GodotArray = arrayBinding.factory as GodotArrayConstructor;
@@ -319,6 +361,7 @@ function bindNativeConstructor(typeName: string, helperPrototype: object, method
   factory: NativeContainerConstructor<object>;
   nativePush?: NativePush;
   nativeSet?: NativeSet;
+  nativeCopyFrom?: NativeCopyFrom;
 } {
   const factoryDescriptor = factoryRegistry === null
     ? undefined
@@ -335,9 +378,13 @@ function bindNativeConstructor(typeName: string, helperPrototype: object, method
     if (typeof method !== "function") {
       throw new Error(`JSB_NATIVE_CONTAINER_BACKEND_UNAVAILABLE: ${typeName} 缺少可信的原生 ${methodName} 方法。`);
     }
+    const copyFromDescriptor = Object.getOwnPropertyDescriptor(prototype, "copyFrom");
+    const nativeCopyFrom = isImmutableOwnDataPropertyDescriptor(copyFromDescriptor) && typeof copyFromDescriptor.value === "function"
+      ? (copyFromDescriptor.value as NativeCopyFrom)
+      : undefined;
     Object.setPrototypeOf(prototype, helperPrototype);
     return methodName === "push"
-      ? { factory, nativePush: method as NativePush }
+      ? { factory, nativePush: method as NativePush, nativeCopyFrom }
       : { factory, nativeSet: method as NativeSet };
   }
 
@@ -362,8 +409,18 @@ function initializeDictionary(nativeSet: NativeSet | undefined): NativeContainer
   };
 }
 
-function packedInitializer<T>(label: string, validate: PackedValidator<T>, nativePush: NativePush | undefined): NativeContainerInitializer {
+function packedInitializer<T>(
+  label: string,
+  validate: PackedValidator<T>,
+  nativePush: NativePush | undefined,
+  nativeCopyFrom?: NativeCopyFrom,
+  fastTypedArrayCtor?: TypedArrayConstructor,
+): NativeContainerInitializer {
   return (wrapper, values) => {
+    if (nativeCopyFrom !== undefined && fastTypedArrayCtor !== undefined && values instanceof fastTypedArrayCtor) {
+      nativeCopyFrom(wrapper, values);
+      return;
+    }
     initializeSequence(nativePush, wrapper, materializePackedValues(values, label, validate));
   };
 }

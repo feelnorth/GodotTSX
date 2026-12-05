@@ -73,7 +73,10 @@ export const createGlobalTypedBindingBridge = _createGlobalTypedBindingBridge;
 export const createMemoryTypedBindingBridge = _createMemoryTypedBindingBridge;
 
 export const GodotBehaviour = _GodotBehaviour;
-export type GodotBehaviour<TNode extends _GodotObjectRef = _GodotObjectRef> = _GodotBehaviour<TNode>;
+export type GodotBehaviour<
+  TNode = _GodotObjectRef,
+  TSignals extends Record<string, readonly unknown[]> = Record<string, readonly unknown[]>,
+> = _GodotBehaviour<TNode, TSignals>;
 export const GodotBehaviourRegistry = _GodotBehaviourRegistry;
 export type GodotBehaviourRegistry = _GodotBehaviourRegistry;
 export const GodotJsBehaviourHost = _GodotJsBehaviourHost;
@@ -96,12 +99,42 @@ export * from "./async-module-loader.js";
 export * from "./generated/godot.typed.ids.js";
 export * from "./generated/godot.typed.generated.js";
 export type {
+  BuiltinGodotInputAction,
+  GdClassMetadataEntry,
+  GdClassOptions,
+  GdExportOptions,
+  GdExportPrimitiveType,
+  GdExportType,
+  GdLifecycleName,
+  GdSignalArgSpec,
+  GdSignalArgType,
   GodotBehaviourClass,
   GodotBehaviourContext,
   GodotBehaviourContextOptions,
   GodotBehaviourEvent,
+  GodotClassName,
+  GodotComponentConstructor,
   GodotJsBehaviourFactory,
   GodotJsBehaviourFactoryMap,
   GodotJsBehaviourInstance,
+  GodotTsEditorHostBridge,
   GodotVariantInput,
+  JsBradgeProjectTypes,
+  ProjectInputAction,
+  ProjectNodePath,
+  ProjectResPath,
+} from "./behaviour-runtime.js";
+export {
+  GodotTsEditorPlugin,
+  GodotTsInspectorPlugin,
+  asScript,
+  gdclass,
+  gdcomp,
+  gdexport,
+  gdnode,
+  gdsignal,
+  gdtool,
+  getGdClassMetadata,
+  getRegisteredEditorPlugins,
+  registerEditorPlugin,
 } from "./behaviour-runtime.js";

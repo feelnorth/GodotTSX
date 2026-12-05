@@ -1,28 +1,30 @@
-// @jsbradge class native_ts_script_slot_demo
-// @jsbradge manifest res://../sample-game/editor-commercial-flow/jsbradge.bundle.json
-// @jsbradge runtime ../JsBradgeRuntime
-// @jsbradge owner typescript
-// @jsbradge lifecycle start,update,input,dispose
-// @jsbradge exports enabled:boolean=true
-// Godot base: Node3D
+import { gdclass, gdexport } from "jsbradge/godot";
 
+@gdclass({
+  name: "native_ts_script_slot_demo",
+  base: "Node3D",
+  manifest: "res://../sample-game/editor-commercial-flow/jsbradge.bundle.json",
+  runtime: "../JsBradgeRuntime",
+  lifecycle: ["start", "update", "input", "dispose"],
+})
 export class native_ts_script_slot_demo {
+  @gdexport("boolean")
   enabled = true;
 
-  start(context) {
+  start(context: Record<string, unknown>) {
 	console.log("[JsBradge] native_ts_script_slot_demo.start", context.nodePath);
   }
 
-  update(context) {
+  update(_context: Record<string, unknown>) {
 	
 	if (!this.enabled) {
 	  return;
 	}
   }
 
-  input(context) {
+  input(_context: Record<string, unknown>) {
   }
 
-  dispose(context) {
+  dispose(_context: Record<string, unknown>) {
   }
 }

@@ -42,13 +42,13 @@ assert.ok(sampleManifest.platforms.includes("wechat"));
 assert.ok(sampleManifest.platforms.includes("douyin"));
 
 const sampleSource = fs.readFileSync(sampleScriptPath, "utf8");
-assert.match(sampleSource, /@jsbradge class CommercialAuthoringDemo/);
+assert.match(sampleSource, /name:\s*"CommercialAuthoringDemo"/);
 assert.match(
   sampleSource,
-  /@jsbradge manifest res:\/\/\.\.\/sample-game\/commercial-ts-authoring\/jsbradge\.bundle\.json/,
+  /manifest:\s*"res:\/\/\.\.\/sample-game\/commercial-ts-authoring\/jsbradge\.bundle\.json"/,
 );
-assert.match(sampleSource, /@jsbradge owner typescript/);
-assert.match(sampleSource, /@jsbradge exports speed:number,enabled:boolean/);
+assert.match(sampleSource, /@gdexport\("number"\)\s+speed/);
+assert.match(sampleSource, /@gdexport\("boolean"\)\s+enabled/);
 
 assert.throws(
   () => validateJsBradgeBundleManifest({

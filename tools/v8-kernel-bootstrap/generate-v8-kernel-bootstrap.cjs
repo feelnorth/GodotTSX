@@ -115,6 +115,7 @@ function main() {
       fs.writeFileSync(outPath, rendered, "utf8");
     }
   }
+  require("./generate-v8-shipping-kernels.cjs");
   console.log(`v8_kernel_bootstrap:${checkOnly ? "verified" : "generated"}:${KERNELS.length}`);
 }
 

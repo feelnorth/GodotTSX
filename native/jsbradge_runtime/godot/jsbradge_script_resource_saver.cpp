@@ -3,6 +3,7 @@
 #include "jsbradge_script.h"
 
 #include <godot_cpp/classes/file_access.hpp>
+#include <godot_cpp/classes/resource_saver.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
 
@@ -15,7 +16,6 @@ bool JsBradgeScriptResourceSaver::is_jsbradge_script_path(const String &path) co
 }
 
 Error JsBradgeScriptResourceSaver::_save(const Ref<Resource> &resource, const String &path, uint32_t flags) {
-  (void)flags;
   if (!_recognize_path(resource, path)) {
     return ERR_FILE_UNRECOGNIZED;
   }
@@ -27,6 +27,9 @@ Error JsBradgeScriptResourceSaver::_save(const Ref<Resource> &resource, const St
   }
   file->store_string(script->get_source_code());
   script->set_source_path(path);
+  if (!path.is_empty() && ((flags & ResourceSaver::FLAG_CHANGE_PATH) != 0 || script->get_path().is_empty())) {
+    script->take_over_path(path);
+  }
   return OK;
 }
 

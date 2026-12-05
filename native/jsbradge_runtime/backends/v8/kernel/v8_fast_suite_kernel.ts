@@ -167,9 +167,11 @@ type ConsoleEntryFactoryFallback = (
   slotCtrl: Uint32Array | null,
   deltaArr: Float64Array | null,
   isPlainProto: ((obj: unknown) => boolean) | null,
+  shippingNoDebugState?: boolean,
 ) {
   "use strict";
 
+  const dbgEnabled = !shippingNoDebugState;
   const NO_SLOT = -1;
   const MAX_HOOKLESS_PROTOS = 64;
   const MAX_CLASSES = 256;
@@ -417,7 +419,7 @@ type ConsoleEntryFactoryFallback = (
   }
 
   function flushPendingDbg(dbgPacked: number): void {
-    if (dbgPacked === 0) return;
+    if (!dbgEnabled || dbgPacked === 0) return;
     const ds = (dbgPacked & 0xffff) - 1;
     const dm = dbgPacked >>> 16;
     const dh = slotHandles[ds];
@@ -514,7 +516,7 @@ type ConsoleEntryFactoryFallback = (
         isRootOwnDataOrMissing("__jsbradgeNativeRegisterInstance") &&
         isRootOwnDataOrMissing("__jsbradgeNativeUnregisterInstance") &&
         isRootOwnDataOrMissing("__jsbradgeNativeUnregisterInstanceByHandle") &&
-        isRootOwnDataOrMissing("__jsbradgeNativeDebugState") &&
+        (!dbgEnabled || isRootOwnDataOrMissing("__jsbradgeNativeDebugState")) &&
         typeof globalThis === "object" &&
         (globalThis as unknown) === root &&
         typeof JSON === "object" &&
@@ -534,9 +536,10 @@ type ConsoleEntryFactoryFallback = (
         (typeof __jsbradgeNativeUnregisterInstanceByHandle === "undefined"
           ? root.__jsbradgeNativeUnregisterInstanceByHandle === undefined
           : __jsbradgeNativeUnregisterInstanceByHandle === root.__jsbradgeNativeUnregisterInstanceByHandle) &&
-        (typeof __jsbradgeNativeDebugState === "undefined"
-          ? root.__jsbradgeNativeDebugState === undefined
-          : __jsbradgeNativeDebugState === root.__jsbradgeNativeDebugState)
+        (!dbgEnabled ||
+          (typeof __jsbradgeNativeDebugState === "undefined"
+            ? root.__jsbradgeNativeDebugState === undefined
+            : __jsbradgeNativeDebugState === root.__jsbradgeNativeDebugState))
       ) {
         lexCleanEpoch = cur;
         return true;
@@ -1877,6 +1880,7 @@ type ConsoleEntryFactoryFallback = (
   }
 
   function syncDebugStateSlow(): void {
+    if (!dbgEnabled) return;
     root.__jsbradgeNativeDebugState = pooledState;
     if (typeof __jsbradgeNativeDebugState !== "object" || __jsbradgeNativeDebugState !== pooledState) {
       lexCleanEpoch = 0;
@@ -1884,6 +1888,7 @@ type ConsoleEntryFactoryFallback = (
   }
 
   function setTurnDbgState(handle: string, sourcePath: string, evType: string): void {
+    if (!dbgEnabled) return;
     if (
       pooledState.handle !== handle ||
       pooledState.eventType !== evType ||
@@ -2065,22 +2070,24 @@ type ConsoleEntryFactoryFallback = (
         directBufferedInTurn = 0;
         if (eArr[4] !== 0) eArr[4] = 0;
         if (eArr[7] !== 0) eArr[7] = 0;
-        if (
-          pooledState.handle !== handle ||
-          pooledState.eventType !== EV_UPD ||
-          pooledState.sourcePath !== sourcePath
-        ) {
-          pooledState.eventType = EV_UPD;
-          pooledState.sourcePath = sourcePath;
-          pooledState.handle = handle;
-        }
-        if (pooledBp.length !== 0) pooledBp.length = 0;
-        if (
-          typeof __jsbradgeNativeDebugState !== "object" ||
-          __jsbradgeNativeDebugState !== pooledState ||
-          pProbe.__jsbradgeNativeDebugState !== undefined
-        ) {
-          syncDebugStateSlow();
+        if (dbgEnabled) {
+          if (
+            pooledState.handle !== handle ||
+            pooledState.eventType !== EV_UPD ||
+            pooledState.sourcePath !== sourcePath
+          ) {
+            pooledState.eventType = EV_UPD;
+            pooledState.sourcePath = sourcePath;
+            pooledState.handle = handle;
+          }
+          if (pooledBp.length !== 0) pooledBp.length = 0;
+          if (
+            typeof __jsbradgeNativeDebugState !== "object" ||
+            __jsbradgeNativeDebugState !== pooledState ||
+            pProbe.__jsbradgeNativeDebugState !== undefined
+          ) {
+            syncDebugStateSlow();
+          }
         }
         const r = inst.Update!(dArr[0]);
         const needArm = warmArmed === 0;
@@ -2185,22 +2192,24 @@ type ConsoleEntryFactoryFallback = (
         directBufferedInTurn = 0;
         if (eArr[4] !== 0) eArr[4] = 0;
         if (eArr[7] !== 0) eArr[7] = 0;
-        if (
-          pooledState.handle !== handle ||
-          pooledState.eventType !== EV_UPD ||
-          pooledState.sourcePath !== sourcePath
-        ) {
-          pooledState.eventType = EV_UPD;
-          pooledState.sourcePath = sourcePath;
-          pooledState.handle = handle;
-        }
-        if (pooledBp.length !== 0) pooledBp.length = 0;
-        if (
-          typeof __jsbradgeNativeDebugState !== "object" ||
-          __jsbradgeNativeDebugState !== pooledState ||
-          pProbe.__jsbradgeNativeDebugState !== undefined
-        ) {
-          syncDebugStateSlow();
+        if (dbgEnabled) {
+          if (
+            pooledState.handle !== handle ||
+            pooledState.eventType !== EV_UPD ||
+            pooledState.sourcePath !== sourcePath
+          ) {
+            pooledState.eventType = EV_UPD;
+            pooledState.sourcePath = sourcePath;
+            pooledState.handle = handle;
+          }
+          if (pooledBp.length !== 0) pooledBp.length = 0;
+          if (
+            typeof __jsbradgeNativeDebugState !== "object" ||
+            __jsbradgeNativeDebugState !== pooledState ||
+            pProbe.__jsbradgeNativeDebugState !== undefined
+          ) {
+            syncDebugStateSlow();
+          }
         }
         const r = inst.Update!(dArr[0]);
         const needArm = warmArmed === 0;
@@ -2298,22 +2307,24 @@ type ConsoleEntryFactoryFallback = (
       directBufferedInTurn = 0;
       if (eArr[4] !== 0) eArr[4] = 0;
       if (eArr[7] !== 0) eArr[7] = 0;
-      if (
-        pooledState.handle !== handle ||
-        pooledState.eventType !== EV_UPD ||
-        pooledState.sourcePath !== sourcePath
-      ) {
-        pooledState.eventType = EV_UPD;
-        pooledState.sourcePath = sourcePath;
-        pooledState.handle = handle;
-      }
-      if (pooledBp.length !== 0) pooledBp.length = 0;
-      if (
-        typeof __jsbradgeNativeDebugState !== "object" ||
-        __jsbradgeNativeDebugState !== pooledState ||
-        pProbe.__jsbradgeNativeDebugState !== undefined
-      ) {
-        syncDebugStateSlow();
+      if (dbgEnabled) {
+        if (
+          pooledState.handle !== handle ||
+          pooledState.eventType !== EV_UPD ||
+          pooledState.sourcePath !== sourcePath
+        ) {
+          pooledState.eventType = EV_UPD;
+          pooledState.sourcePath = sourcePath;
+          pooledState.handle = handle;
+        }
+        if (pooledBp.length !== 0) pooledBp.length = 0;
+        if (
+          typeof __jsbradgeNativeDebugState !== "object" ||
+          __jsbradgeNativeDebugState !== pooledState ||
+          pProbe.__jsbradgeNativeDebugState !== undefined
+        ) {
+          syncDebugStateSlow();
+        }
       }
       const r = inst._process!(dArr[0]);
       const needArm = warmArmed === 0;
@@ -2439,22 +2450,24 @@ type ConsoleEntryFactoryFallback = (
       directBufferedInTurn = 0;
       if (epochArr![4] !== 0) epochArr![4] = 0;
       if (epochArr![7] !== 0) epochArr![7] = 0;
-      if (
-        pooledState.handle !== handle ||
-        pooledState.eventType !== EV_EXIT ||
-        pooledState.sourcePath !== sourcePath
-      ) {
-        pooledState.eventType = EV_EXIT;
-        pooledState.sourcePath = sourcePath;
-        pooledState.handle = handle;
-      }
-      if (pooledBp.length !== 0) pooledBp.length = 0;
-      if (
-        typeof __jsbradgeNativeDebugState !== "object" ||
-        __jsbradgeNativeDebugState !== pooledState ||
-        protoProbe.__jsbradgeNativeDebugState !== undefined
-      ) {
-        syncDebugStateSlow();
+      if (dbgEnabled) {
+        if (
+          pooledState.handle !== handle ||
+          pooledState.eventType !== EV_EXIT ||
+          pooledState.sourcePath !== sourcePath
+        ) {
+          pooledState.eventType = EV_EXIT;
+          pooledState.sourcePath = sourcePath;
+          pooledState.handle = handle;
+        }
+        if (pooledBp.length !== 0) pooledBp.length = 0;
+        if (
+          typeof __jsbradgeNativeDebugState !== "object" ||
+          __jsbradgeNativeDebugState !== pooledState ||
+          protoProbe.__jsbradgeNativeDebugState !== undefined
+        ) {
+          syncDebugStateSlow();
+        }
       }
       const timers = srec.timers;
       if (timers._jsbPend !== undefined) {
@@ -2677,22 +2690,24 @@ type ConsoleEntryFactoryFallback = (
         srec.hooklessReady = true;
         srec.started = true;
         slotFlags![slotIdx] = (slotFlags![slotIdx] & 67) | 12;
-        if (
-          pooledState.handle !== handle ||
-          pooledState.eventType !== eventType ||
-          pooledState.sourcePath !== sourcePath
-        ) {
-          pooledState.eventType = eventType;
-          pooledState.sourcePath = sourcePath;
-          pooledState.handle = handle;
-        }
-        if (pooledBp.length !== 0) pooledBp.length = 0;
-        if (
-          typeof __jsbradgeNativeDebugState !== "object" ||
-          __jsbradgeNativeDebugState !== pooledState ||
-          protoProbe.__jsbradgeNativeDebugState !== undefined
-        ) {
-          syncDebugStateSlow();
+        if (dbgEnabled) {
+          if (
+            pooledState.handle !== handle ||
+            pooledState.eventType !== eventType ||
+            pooledState.sourcePath !== sourcePath
+          ) {
+            pooledState.eventType = eventType;
+            pooledState.sourcePath = sourcePath;
+            pooledState.handle = handle;
+          }
+          if (pooledBp.length !== 0) pooledBp.length = 0;
+          if (
+            typeof __jsbradgeNativeDebugState !== "object" ||
+            __jsbradgeNativeDebugState !== pooledState ||
+            protoProbe.__jsbradgeNativeDebugState !== undefined
+          ) {
+            syncDebugStateSlow();
+          }
         }
         if (
           hooklessProtos.length === 1 &&
@@ -3205,24 +3220,26 @@ type ConsoleEntryFactoryFallback = (
       return -2;
     }
     const evType = EV_TYPES[methodId];
-    if (
-      pooledState.handle !== handle ||
-      pooledState.eventType !== evType ||
-      pooledState.sourcePath !== sourcePath
-    ) {
-      pooledState.eventType = evType;
-      pooledState.sourcePath = sourcePath;
-      pooledState.handle = handle;
-    }
-    if (pooledBp.length !== 0) pooledBp.length = 0;
-    if (
-      epochClean
-        ? typeof __jsbradgeNativeDebugState !== "object" ||
-          __jsbradgeNativeDebugState !== pooledState ||
-          protoProbe!.__jsbradgeNativeDebugState !== undefined
-        : root.__jsbradgeNativeDebugState !== pooledState || !hasOwn(root, "__jsbradgeNativeDebugState")
-    ) {
-      root.__jsbradgeNativeDebugState = pooledState;
+    if (dbgEnabled) {
+      if (
+        pooledState.handle !== handle ||
+        pooledState.eventType !== evType ||
+        pooledState.sourcePath !== sourcePath
+      ) {
+        pooledState.eventType = evType;
+        pooledState.sourcePath = sourcePath;
+        pooledState.handle = handle;
+      }
+      if (pooledBp.length !== 0) pooledBp.length = 0;
+      if (
+        epochClean
+          ? typeof __jsbradgeNativeDebugState !== "object" ||
+            __jsbradgeNativeDebugState !== pooledState ||
+            protoProbe!.__jsbradgeNativeDebugState !== undefined
+          : root.__jsbradgeNativeDebugState !== pooledState || !hasOwn(root, "__jsbradgeNativeDebugState")
+      ) {
+        root.__jsbradgeNativeDebugState = pooledState;
+      }
     }
 
     let op: unknown;
@@ -3464,32 +3481,34 @@ type ConsoleEntryFactoryFallback = (
       if (epochArr !== null) epochArr[4] = 0;
       return -2;
     }
-    if (
-      pooledState.handle !== handle ||
-      pooledState.eventType !== eventType ||
-      pooledState.sourcePath !== sourcePath
-    ) {
-      pooledState.eventType = eventType;
-      pooledState.sourcePath = sourcePath;
-      pooledState.handle = handle;
-    }
-    if (pooledBp.length !== 0) pooledBp.length = 0;
-    if (
-      epochClean
-        ? lexCleanEpoch === curEpoch
-          ? typeof __jsbradgeNativeDebugState !== "object" ||
-            __jsbradgeNativeDebugState !== pooledState ||
-            protoProbe!.__jsbradgeNativeDebugState !== undefined
-          : root.__jsbradgeNativeDebugState !== pooledState ||
-            protoProbe!.__jsbradgeNativeDebugState !== undefined
-        : root.__jsbradgeNativeDebugState !== pooledState || !hasOwn(root, "__jsbradgeNativeDebugState")
-    ) {
-      root.__jsbradgeNativeDebugState = pooledState;
+    if (dbgEnabled) {
       if (
-        lexCleanEpoch === curEpoch &&
-        (typeof __jsbradgeNativeDebugState !== "object" || __jsbradgeNativeDebugState !== pooledState)
+        pooledState.handle !== handle ||
+        pooledState.eventType !== eventType ||
+        pooledState.sourcePath !== sourcePath
       ) {
-        lexCleanEpoch = 0;
+        pooledState.eventType = eventType;
+        pooledState.sourcePath = sourcePath;
+        pooledState.handle = handle;
+      }
+      if (pooledBp.length !== 0) pooledBp.length = 0;
+      if (
+        epochClean
+          ? lexCleanEpoch === curEpoch
+            ? typeof __jsbradgeNativeDebugState !== "object" ||
+              __jsbradgeNativeDebugState !== pooledState ||
+              protoProbe!.__jsbradgeNativeDebugState !== undefined
+            : root.__jsbradgeNativeDebugState !== pooledState ||
+              protoProbe!.__jsbradgeNativeDebugState !== undefined
+          : root.__jsbradgeNativeDebugState !== pooledState || !hasOwn(root, "__jsbradgeNativeDebugState")
+      ) {
+        root.__jsbradgeNativeDebugState = pooledState;
+        if (
+          lexCleanEpoch === curEpoch &&
+          (typeof __jsbradgeNativeDebugState !== "object" || __jsbradgeNativeDebugState !== pooledState)
+        ) {
+          lexCleanEpoch = 0;
+        }
       }
     }
     const op = dispVer!(handle, methodId, delta, slotIdx);
@@ -3751,24 +3770,26 @@ type ConsoleEntryFactoryFallback = (
       epochArr![4] = 0;
       return 256;
     }
-    pooledState.eventType = eventType;
-    pooledState.sourcePath = sourcePath;
-    pooledState.handle = handle;
-    if (pooledBp.length !== 0) pooledBp.length = 0;
-    if (
-      lexCleanEpoch === postEpoch
-        ? typeof __jsbradgeNativeDebugState !== "object" ||
-          __jsbradgeNativeDebugState !== pooledState ||
-          protoProbe!.__jsbradgeNativeDebugState !== undefined
-        : root.__jsbradgeNativeDebugState !== pooledState ||
-          protoProbe!.__jsbradgeNativeDebugState !== undefined
-    ) {
-      root.__jsbradgeNativeDebugState = pooledState;
+    if (dbgEnabled) {
+      pooledState.eventType = eventType;
+      pooledState.sourcePath = sourcePath;
+      pooledState.handle = handle;
+      if (pooledBp.length !== 0) pooledBp.length = 0;
       if (
-        lexCleanEpoch === postEpoch &&
-        (typeof __jsbradgeNativeDebugState !== "object" || __jsbradgeNativeDebugState !== pooledState)
+        lexCleanEpoch === postEpoch
+          ? typeof __jsbradgeNativeDebugState !== "object" ||
+            __jsbradgeNativeDebugState !== pooledState ||
+            protoProbe!.__jsbradgeNativeDebugState !== undefined
+          : root.__jsbradgeNativeDebugState !== pooledState ||
+            protoProbe!.__jsbradgeNativeDebugState !== undefined
       ) {
-        lexCleanEpoch = 0;
+        root.__jsbradgeNativeDebugState = pooledState;
+        if (
+          lexCleanEpoch === postEpoch &&
+          (typeof __jsbradgeNativeDebugState !== "object" || __jsbradgeNativeDebugState !== pooledState)
+        ) {
+          lexCleanEpoch = 0;
+        }
       }
     }
     srec.started = true;
@@ -4699,7 +4720,7 @@ type ConsoleEntryFactoryFallback = (
         const savedPH = pooledState.handle;
         const savedPS = pooledState.sourcePath;
         const savedPE = pooledState.eventType;
-        const hasInitDbg = hasOwn(root, "__jsbradgeNativeDebugState");
+        const hasInitDbg = dbgEnabled && hasOwn(root, "__jsbradgeNativeDebugState");
         const savedDbg = hasInitDbg ? root.__jsbradgeNativeDebugState : undefined;
         const savedLex = lexCleanEpoch;
 

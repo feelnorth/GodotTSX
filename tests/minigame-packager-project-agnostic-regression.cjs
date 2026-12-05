@@ -330,7 +330,7 @@ try {
   );
   fs.writeFileSync(
     path.join(packageFixtureRoot, "scripts", "fixture.ts"),
-    "// @jsbradge class FixtureController\n// @jsbradge owner typescript\nexport class FixtureController {}\n",
+    '@gdclass("FixtureController")\nexport class FixtureController {}\n',
     "utf8",
   );
   fs.writeFileSync(fixtureBusinessJs, expectedBusinessJs, "utf8");
@@ -572,7 +572,7 @@ function runSecondFixtureNormalPath(parentRoot) {
   );
   fs.writeFileSync(
     path.join(projectRoot, "scripts", "second.ts"),
-    "// @jsbradge class SecondFixtureController\n// @jsbradge owner typescript\nexport class SecondFixtureController {}\n",
+    '@gdclass("SecondFixtureController")\nexport class SecondFixtureController {}\n',
     "utf8",
   );
   fs.writeFileSync(

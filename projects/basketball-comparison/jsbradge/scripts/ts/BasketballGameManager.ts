@@ -1,8 +1,12 @@
-// @jsbradge class JSGameManager
-// @jsbradge manifest res://native-js/basketball/jsbradge.bundle.json
-// @jsbradge runtime ../JsBradgeRuntime
-// @jsbradge lifecycle start,update,dispose
-// @jsbradge autoProcess true
-// @jsbradge owner typescript
+import { gdclass } from "jsbradge/godot";
+import { JSGameManager as BaseManager } from "../../../sample-game/basketball/JSGameManager";
 
-export { JSGameManager } from "../../../sample-game/basketball/JSGameManager";
+@gdclass({
+  name: "JSGameManager",
+  base: "Node3D",
+  manifest: "res://native-js/basketball/jsbradge.bundle.json",
+  runtime: "../JsBradgeRuntime",
+  autoProcess: true,
+  lifecycle: ["start", "update", "dispose"],
+})
+export class JSGameManager extends BaseManager {}

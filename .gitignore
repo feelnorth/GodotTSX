@@ -11,6 +11,12 @@ log/
 __pycache__/
 *.pyc
 godot-js-bridge-demo/build/
+/build/
+**/.jsbradge/
+*.key
+godot-js-bridge-demo/bundle/
+godot-js-bridge-demo/libs/
+godot-js-bridge-demo/.vscode/
 extension_api.json
 godot-js-bridge-demo/extension_api.json
 native/jsbradge_runtime/godot-cpp/

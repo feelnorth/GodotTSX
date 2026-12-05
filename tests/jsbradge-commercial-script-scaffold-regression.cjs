@@ -38,10 +38,10 @@ if (result.stderr) process.stderr.write(result.stderr);
 assert.equal(result.status, 0);
 
 const source = fs.readFileSync(scriptPath, "utf8");
-assert.match(source, /@jsbradge class PlayerController/);
-assert.match(source, /@jsbradge manifest res:\/\/\.\.\/sample-game\/player\/jsbradge\.bundle\.json/);
-assert.match(source, /@jsbradge owner typescript/);
-assert.match(source, /@jsbradge lifecycle start,update,physics_update,input,dispose/);
+assert.match(source, /@gdclass\(/);
+assert.match(source, /name:\s*"PlayerController"/);
+assert.match(source, /manifest:\s*"res:\/\/\.\.\/sample-game\/player\/jsbradge\.bundle\.json"/);
+assert.match(source, /lifecycle:\s*\["start", "update", "physics_update", "input", "dispose"\]/);
 assert.match(source, /export class PlayerController/);
 assert.match(source, /physicsUpdate\(context\)/);
 

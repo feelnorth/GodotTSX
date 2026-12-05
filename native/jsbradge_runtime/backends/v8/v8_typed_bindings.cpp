@@ -1,6 +1,10 @@
 #include "v8_typed_bindings.h"
 #include "v8_native_variant_wrapper.h"
 #include "v8_string_conversion.h"
+#if JSBRADGE_SHIPPING
+#include "v8_runtime_internal.h"
+#include "v8_shipping_kernels_enc.inc"
+#endif
 #if JSBRADGE_ENABLE_TEST_PROBES
 #include "v8_runtime.h"
 #include "v8_native_variant_container_methods.h"
@@ -1339,7 +1343,13 @@ bool validate_v8_typed_array_bounds(
   v8::Local<v8::Function> values = arena == nullptr
       ? v8::Local<v8::Function>()
       : arena->typed_array_values();
-  if (values.IsEmpty()) return false;
+  if (values.IsEmpty()) {
+    if (!ensure_v8_typed_array_intrinsics(isolate, context)) return false;
+    values = arena == nullptr
+        ? v8::Local<v8::Function>()
+        : arena->typed_array_values();
+    if (values.IsEmpty()) return false;
+  }
 
   v8::TryCatch try_catch(isolate);
   v8::Local<v8::Value> iterator;
@@ -3622,8 +3632,8 @@ bool v8_typed_array_snapshot_to_typed_value(
     return false;
   }
   v8::Local<v8::TypedArray> view = value.As<v8::TypedArray>();
-  v8::Local<v8::ArrayBuffer> buffer = view->Buffer();
-  if (buffer->WasDetached() || !validate_v8_typed_array_bounds(isolate, context, view)) {
+  // 通过内置 %TypedArray%.prototype.values 统一校验 ArrayBuffer 与 SharedArrayBuffer 视图（含分离缓冲区与可变长越界检测），避免对 SharedArrayBuffer 调用 view->Buffer() 触发断言崩溃。
+  if (!validate_v8_typed_array_bounds(isolate, context, view)) {
     throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "TypedArray 快照输入的底层缓冲区已分离或越界。");
     return false;
   }
@@ -3632,66 +3642,70 @@ bool v8_typed_array_snapshot_to_typed_value(
       : (value->IsInt32Array() || value->IsFloat32Array() ? 4 : 8);
   const size_t length_value = view->Length();
   const size_t byte_length = view->ByteLength();
-  const size_t byte_offset = view->ByteOffset();
-  const size_t buffer_size = buffer->ByteLength();
   if (length_value > size_t(std::numeric_limits<uint32_t>::max()) ||
       length_value > std::numeric_limits<size_t>::max() / expected_bytes_per_element ||
-      byte_length != length_value * expected_bytes_per_element ||
-      byte_offset > buffer_size ||
-      byte_length > buffer_size - byte_offset) {
+      byte_length != length_value * expected_bytes_per_element) {
     throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "TypedArray 快照输入已分离或长度无效。");
     return false;
   }
-  const uint32_t length = uint32_t(length_value);
+  static_assert(sizeof(uint8_t) == 1 && sizeof(int32_t) == 4 && sizeof(int64_t) == 8 &&
+                sizeof(float) == 4 && sizeof(double) == 8);
+  const int64_t target_len = static_cast<int64_t>(length_value);
   if (value->IsUint8Array()) {
     PackedByteArray array;
-    for (uint32_t index = 0; index < length; index += 1) {
-      v8::Local<v8::Value> item;
-      if (!view->Get(context, index).ToLocal(&item) || !item->IsUint32()) return false;
-      array.push_back(uint8_t(item->Uint32Value(context).FromMaybe(0)));
+    if (length_value > 0) {
+      if (array.resize(target_len) != OK ||
+          view->CopyContents(array.ptrw(), byte_length) != byte_length) {
+        throw_typed_error(isolate, "JSB_NATIVE_VALUE_ALLOCATION_FAILED", "PackedByteArray 连续内存分配失败。");
+        return false;
+      }
     }
     out_value = Encoder::encode_packed_byte_array(array);
     return true;
   }
   if (value->IsInt32Array()) {
     PackedInt32Array array;
-    for (uint32_t index = 0; index < length; index += 1) {
-      v8::Local<v8::Value> item;
-      if (!view->Get(context, index).ToLocal(&item) || !item->IsInt32()) return false;
-      array.push_back(item->Int32Value(context).FromMaybe(0));
+    if (length_value > 0) {
+      if (array.resize(target_len) != OK ||
+          view->CopyContents(array.ptrw(), byte_length) != byte_length) {
+        throw_typed_error(isolate, "JSB_NATIVE_VALUE_ALLOCATION_FAILED", "PackedInt32Array 连续内存分配失败。");
+        return false;
+      }
     }
     out_value = Encoder::encode_packed_int32_array(array);
     return true;
   }
   if (value->IsBigInt64Array()) {
     PackedInt64Array array;
-    for (uint32_t index = 0; index < length; index += 1) {
-      v8::Local<v8::Value> item;
-      int64_t integer = 0;
-      if (!view->Get(context, index).ToLocal(&item) ||
-          !v8_bigint_to_int64(isolate, context, item, integer)) {
+    if (length_value > 0) {
+      if (array.resize(target_len) != OK ||
+          view->CopyContents(array.ptrw(), byte_length) != byte_length) {
+        throw_typed_error(isolate, "JSB_NATIVE_VALUE_ALLOCATION_FAILED", "PackedInt64Array 连续内存分配失败。");
         return false;
       }
-      array.push_back(integer);
     }
     out_value = Encoder::encode_packed_int64_array(array);
     return true;
   }
   if (value->IsFloat32Array()) {
     PackedFloat32Array array;
-    for (uint32_t index = 0; index < length; index += 1) {
-      v8::Local<v8::Value> item;
-      if (!view->Get(context, index).ToLocal(&item) || !item->IsNumber()) return false;
-      array.push_back(float(item->NumberValue(context).FromMaybe(0.0)));
+    if (length_value > 0) {
+      if (array.resize(target_len) != OK ||
+          view->CopyContents(array.ptrw(), byte_length) != byte_length) {
+        throw_typed_error(isolate, "JSB_NATIVE_VALUE_ALLOCATION_FAILED", "PackedFloat32Array 连续内存分配失败。");
+        return false;
+      }
     }
     out_value = Encoder::encode_packed_float32_array(array);
     return true;
   }
   PackedFloat64Array array;
-  for (uint32_t index = 0; index < length; index += 1) {
-    v8::Local<v8::Value> item;
-    if (!view->Get(context, index).ToLocal(&item) || !item->IsNumber()) return false;
-    array.push_back(item->NumberValue(context).FromMaybe(0.0));
+  if (length_value > 0) {
+    if (array.resize(target_len) != OK ||
+        view->CopyContents(array.ptrw(), byte_length) != byte_length) {
+      throw_typed_error(isolate, "JSB_NATIVE_VALUE_ALLOCATION_FAILED", "PackedFloat64Array 连续内存分配失败。");
+      return false;
+    }
   }
   out_value = Encoder::encode_packed_float64_array(array);
   return true;
@@ -6861,9 +6875,24 @@ bool ensure_v8_fast_f64_flat_helpers(
   std::shared_ptr<v8::BackingStore> bs = ab->GetBackingStore();
   double *ptr = bs ? static_cast<double *>(bs->Data()) : nullptr;
   v8::Local<v8::Float64Array> f64 = v8::Float64Array::New(ab, 0, 4);
-  v8::Local<v8::Script> sc;
   v8::Local<v8::Value> builder_val;
-  if (ptr != nullptr &&
+#if JSBRADGE_SHIPPING
+  const bool helper_ok =
+      ptr != nullptr &&
+      v8_compile_and_run_encrypted_kernel(
+          isolate,
+          context,
+          shipping_kernels::kTypedFlatHelperData,
+          shipping_kernels::kTypedFlatHelperLen,
+          shipping_kernels::kTypedFlatHelperSeedLo,
+          shipping_kernels::kTypedFlatHelperSeedHi,
+          &builder_val,
+          false) &&
+      builder_val->IsFunction();
+#else
+  v8::Local<v8::Script> sc;
+  const bool helper_ok =
+      ptr != nullptr &&
       v8::Script::Compile(
           context,
           v8::String::NewFromUtf8Literal(
@@ -6897,7 +6926,9 @@ bool ensure_v8_fast_f64_flat_helpers(
               "];})"))
           .ToLocal(&sc) &&
       sc->Run(context).ToLocal(&builder_val) &&
-      builder_val->IsFunction()) {
+      builder_val->IsFunction();
+#endif
+  if (helper_ok) {
     v8::Local<v8::Value> bind_argv[1] = { f64 };
     v8::Local<v8::Value> arr_val;
     if (builder_val.As<v8::Function>()

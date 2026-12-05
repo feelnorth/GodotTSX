@@ -10,6 +10,7 @@ GENERATED_TYPED_BINDING_SOURCES = [
 
 CORE_SOURCES = [
     "core/jsbradge_runtime.cpp",
+    "core/jsbradge_bundle_crypto.cpp",
     "core/jsbradge_engine_object_host_client.cpp",
     "core/jsbradge_engine_typed_host_client.cpp",
     "core/jsbradge_native_method_kernel.cpp",
@@ -43,9 +44,12 @@ GODOT_SOURCES = [
 
 V8_BACKEND_SOURCES = [
     "backends/v8/v8_runtime.cpp",
+    "backends/v8/v8_protected_bytecode.cpp",
+    "backends/v8/v8_worker_pool.cpp",
     "backends/v8/v8_lifecycle_dispatch.cpp",
     "backends/v8/v8_fast_console.cpp",
     "backends/v8/v8_inspector_debug.cpp",
+    "backends/v8/v8_cdp_server.cpp",
     "backends/v8/v8_native_variant_container_methods.cpp",
     "backends/v8/v8_native_variant_wrapper.cpp",
     "backends/v8/v8_string_conversion.cpp",

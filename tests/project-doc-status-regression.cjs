@@ -9,6 +9,7 @@ const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.
 const root = path.resolve(__dirname, "..");
 const expectedDocs = [
   "docs/SKILL.md",
+  "docs/project/editor-workflow-and-plugin-guide.md",
   "docs/project/jsbradge-all25-surpass-godotjs-architecture-2026-11-23.md",
   "docs/project/jsbradge-bounded-drain-formal-result-2026-11-12.md",
   "docs/project/jsbradge-closed-native-call-record-retention-2026-11-19.md",
@@ -56,6 +57,7 @@ const expectedDocs = [
   "docs/project/jsbradge-v8-native-variant-marker-cost-model-2026-10-02.md",
   "docs/project/jsbradge-v8-turn-admission-cost-model-2026-10-02.md",
   "docs/project/jsbradge-weak-node-construction-classification-2026-11-19.md",
+  "docs/project/jsbradge-windows-v8-commercial-security-architecture-2026-12-04.md",
   "docs/project/jsbradge-windows-v8-handoff-2026-09-22.md",
   "docs/project/jsbradge-windows-v8-script-instance-transport-2026-11-20.md",
   "docs/project/jsbradge-windows-v8-value-fast-profile-design-2026-10-02.md",

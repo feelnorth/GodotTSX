@@ -119,8 +119,9 @@ function build(project) {
   const scripts = [];
   for (const file of roots) {
     const text = fs.readFileSync(file, "utf8");
-    const match = text.match(/@jsbradge class ([A-Za-z_$][\w$]*)/);
-    if (match) scripts.push({ className: match[1], source: `res://${slash(path.relative(project, file))}` });
+    const m = text.match(/@gdclass\s*\(\s*\{[^}]*\bname\s*:\s*["']([A-Za-z_$][\w$]*)["']/);
+    const cls = m?.[1] || text.match(/export\s+(?:default\s+)?class\s+([A-Za-z_$][\w$]*)/)?.[1];
+    if (cls) scripts.push({ className: cls, source: `res://${slash(path.relative(project, file))}` });
   }
   writeJson(path.join(stage, "jsbradge.bundle.json"), { name: "windows-acceptance-project", entry: "entry.js",
     moduleFormat: "commonjs", modules, sourceMaps, scripts, runtimeContract: "jsbradge-jsenv-v1",

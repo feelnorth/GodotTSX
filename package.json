@@ -24,6 +24,7 @@
     "build:web-minigame-static-template": "node tools/godot-web-minigame-template/build-web-minigame-engine-template.cjs --mode=static",
     "build:native-runtime-windows-release-v8": "node tools/native-runtime-build-toolchain/build-windows-v8.cjs",
     "build:native-runtime-windows-release-v8-test-probes": "node tools/native-runtime-build-toolchain/build-windows-v8.cjs --test-probes",
+    "build:native-runtime-windows-shipping-v8": "node tools/native-runtime-build-toolchain/build-windows-v8.cjs --shipping && node tools/native-runtime-build-toolchain/build-windows-v8.cjs --shipping --binding-profile=speed",
     "package:wechat-minigame": "node tools/package-wechat-minigame/package-wechat-minigame.cjs",
     "package:douyin-minigame": "node tools/package-douyin-minigame/package-douyin-minigame.cjs",
     "package:sample-wechat-minigame": "node tools/package-sample-minigame/package-sample-minigame.cjs wechat",
@@ -44,6 +45,9 @@
     "test:windows-v8-active-route": "node tests/windows-v8-active-route-regression.cjs",
     "test:source-chinese-readability": "node tests/source-chinese-readability-regression.cjs",
     "test:release-resource-purity": "node tests/release-resource-purity-regression.cjs",
+    "test:windows-v8-commercial-security": "node tests/windows-v8-commercial-security-regression.cjs",
+    "test:v8-multithreading": "node tests/v8-multithreading-and-zero-copy-regression.cjs",
+    "test:v8-packed-typedarray-bridge": "node tests/v8-packed-typedarray-bridge-regression.cjs",
     "test:high-performance-path-gates": "node tests/high-performance-path-gates-regression.cjs && node tests/v8-kernel-bootstrap-regression.cjs",
     "test:v8-kernel-bootstrap": "node tests/v8-kernel-bootstrap-regression.cjs",
     "test:v8-multiclass-dynamic-slots": "node tests/run-v8-multiclass-dynamic-slots-validation.cjs --runtime=release && node tests/run-v8-multiclass-dynamic-slots-validation.cjs --runtime=test-probes",
@@ -86,7 +90,8 @@
     "validate:windows-v8-canonical-admission": "node tools/windows-v8-canonical-commercial/validate-admission.cjs",
     "benchmark:windows-v8-canonical-mechanisms": "node tools/windows-v8-canonical-commercial/run-common-host-mechanisms.cjs",
     "bootstrap:v8-backend": "node tools/native-runtime-backend-dependencies/bootstrap-puerts-v8-backend.cjs",
-    "create:jsbradge-script": "node tools/create-jsbradge-script/create-jsbradge-script.cjs"
+    "create:jsbradge-script": "node tools/create-jsbradge-script/create-jsbradge-script.cjs",
+    "jsbradge": "node tools/jsbradge-cli/jsbradge-cli.cjs"
   },
   "devDependencies": {
     "miniprogram-automator": "0.12.1",

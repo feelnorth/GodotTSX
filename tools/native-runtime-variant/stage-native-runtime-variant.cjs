@@ -382,11 +382,11 @@ function collectConfiguredBundleManifestPaths(projectRoot, sceneResourcePaths) {
         throw new Error(`native_runtime_typescript_script_missing:${scriptResourcePath}`);
       }
       const script = fs.readFileSync(scriptPath, "utf8");
-      const manifestMatch = script.match(/^\s*\/\/\s*@jsbradge\s+manifest\s+(res:\/\/\S+)\s*$/m);
-      if (!manifestMatch) {
-        throw new Error(`native_runtime_typescript_manifest_directive_missing:${scriptResourcePath}`);
+      const manifestMatch = script.match(/\bmanifest\s*:\s*["'](res:\/\/[^"']+)["']/);
+      const manifestResourcePath = manifestMatch ? manifestMatch[1] : "res://bundle/jsbradge.bundle.json";
+      if (!/@gdclass\b/.test(script) && !/^\s*export\s+(?:default\s+)?class\s+[A-Za-z_][A-Za-z0-9_]*/m.test(script)) {
+        throw new Error(`native_runtime_typescript_class_missing:${scriptResourcePath}`);
       }
-      const manifestResourcePath = manifestMatch[1];
       if (path.posix.basename(manifestResourcePath) !== "jsbradge.bundle.json") {
         throw new Error(`native_runtime_bundle_manifest_target_invalid:${manifestResourcePath}`);
       }

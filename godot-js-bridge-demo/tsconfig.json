@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "experimentalDecorators": true,
+    "useDefineForClassFields": false,
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "baseUrl": ".",
+    "paths": {
+      "jsbradge": [
+        "./libs/jsbradge/types/index.d.ts"
+      ],
+      "jsbradge/godot": [
+        "./libs/jsbradge/types/godot.d.ts"
+      ],
+      "jsbradge/*": [
+        "./libs/jsbradge/types/*"
+      ]
+    }
+  },
+  "include": [
+    "scripts/**/*.ts",
+    "scenes/**/*.ts",
+    "libs/jsbradge/types/project.env.d.ts"
+  ]
+}

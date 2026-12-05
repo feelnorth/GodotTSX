@@ -1,0 +1,5 @@
+{
+  "engine": "v8",
+  "typedHostMode": "public-gdextension",
+  "bindingProfile": "compact"
+}

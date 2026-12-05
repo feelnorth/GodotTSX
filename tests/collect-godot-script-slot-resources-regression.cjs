@@ -157,9 +157,9 @@ try {
   fs.writeFileSync(
     path.join(staleExportCacheProject, "scripts", "ts", "BasketballGame.ts"),
     [
-      "// @jsbradge class BasketballGame",
-      "// @jsbradge autoProcess true",
+      'import { gdclass } from "jsbradge/godot";',
       "",
+      '@gdclass({ name: "BasketballGame", manifest: "", autoProcess: true })',
       "export class BasketballGame {}",
       "",
     ].join("\n"),

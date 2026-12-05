@@ -58,6 +58,7 @@ def configure_web_link_response_file(env, platform_name):
 
 JSBRADGE_ONLY_SCONS_ARGUMENTS = (
     "enable_test_probes",
+    "shipping",
     "binding_profile",
     "runtime_variant",
     "runtime_object_root",
@@ -305,14 +306,35 @@ if enable_test_probes:
     env.Append(CPPDEFINES=[("JSBRADGE_ENABLE_TEST_PROBES", 1)])
 else:
     env.Append(CPPDEFINES=[("JSBRADGE_ENABLE_TEST_PROBES", 0)])
+shipping_value = str(ARGUMENTS.get("shipping", "no")).strip().lower()
+if shipping_value not in ("no", "yes"):
+    raise ValueError("shipping must be 'yes' or 'no'.")
+shipping = shipping_value == "yes"
+if shipping and (
+    str(platform_name) != "windows" or
+    runtime_variant != "v8" or
+    str(target_name) != "template_release" or
+    enable_test_probes
+):
+    raise ValueError("shipping=yes is only supported for non-probe Windows V8 template_release runtime.")
+env.Append(CPPDEFINES=[("JSBRADGE_SHIPPING", 1 if shipping else 0)])
+if shipping and str(platform_name) == "windows":
+    replace_flags(
+        env,
+        "LINKFLAGS",
+        ["/DEBUG", "/DEBUG:FULL", "/DEBUG:FASTLINK", "/debug", "/INCREMENTAL", "/INCREMENTAL:YES"],
+        ["/DEBUG:NONE", "/OPT:REF", "/OPT:ICF", "/NOCOFFGRPINFO", "/INCREMENTAL:NO"],
+    )
 runtime_output_variant = (
     "v8-test-probes"
     if enable_test_probes
-    else runtime_variant
+    else ("v8-shipping" if shipping else runtime_variant)
 )
 if binding_profile == "speed":
     env.Append(CPPDEFINES=[("JSBRADGE_NATIVE_CALL_SPEED", 1)])
     runtime_output_variant = "v8-speed"
+    if shipping:
+        runtime_output_variant += "-shipping"
     if value_fast:
         runtime_output_variant += "-value-fast"
     if direct_engine_calls:
@@ -377,6 +399,7 @@ else:
             binding_profile,
             direct_engine_calls,
             value_fast,
+            shipping,
         ),
         source=shared_objects,
     )
@@ -389,5 +412,14 @@ if str(platform_name) == "web":
         os.path.join("..", "..", "tools", "web-wasm-side-module-abi", "canonicalize-side-module-wasm.cjs")
     )
     env.AddPostAction(library, Action(f'node "{canonicalize_wasm_tool}" --file "$TARGET"'))
+
+if shipping and str(platform_name) == "windows":
+    strip_pe_exports_tool = os.path.abspath(
+        os.path.join("build", "scons", "strip_pe_exports.py")
+    )
+    env.AddPostAction(
+        library,
+        Action(f'"{sys.executable}" "{strip_pe_exports_tool}" "$TARGET" jsbradge_runtime_library_init'),
+    )
 
 Default(library)

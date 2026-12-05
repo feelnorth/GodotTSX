@@ -40,6 +40,12 @@ v8::MaybeLocal<v8::Object> materialize_v8_borrowed_known_node_owner(
 
 #if defined(JSBRADGE_WITH_V8)
 
+bool v8_acquire_worker_isolate_slot() noexcept;
+void v8_release_worker_isolate_slot() noexcept;
+void v8_install_utf8_text_codec_for_isolate(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context);
+
 inline String v8_string_to_godot(v8::Isolate *isolate, v8::Local<v8::Value> value) {
   v8::String::Utf8Value text(isolate, value);
   return *text == nullptr ? String("") : String(*text);
@@ -61,6 +67,12 @@ inline String inspector_string_view_to_godot(const v8_inspector::StringView &vie
   return result;
 }
 
+inline std::string inspector_string_view_to_utf8(const v8_inspector::StringView &view) {
+  const String s = inspector_string_view_to_godot(view);
+  const CharString utf8 = s.utf8();
+  return std::string(utf8.get_data(), static_cast<size_t>(utf8.length()));
+}
+
 class InspectorStringView {
 public:
   explicit InspectorStringView(const String &value) : utf8(value.utf8()) {}
@@ -74,6 +86,7 @@ private:
   CharString utf8;
 };
 
+#if !JSBRADGE_SHIPPING
 class V8InspectorClientBridge : public v8_inspector::V8InspectorClient {
 public:
   explicit V8InspectorClientBridge(V8Runtime *runtime) : owner(runtime) {}
@@ -88,9 +101,16 @@ public:
 
   void runMessageLoopOnPause(int contextGroupId) override {
     (void)contextGroupId;
+    if (owner != nullptr) {
+      owner->cdp_run_pause_loop();
+    }
   }
 
-  void quitMessageLoopOnPause() override {}
+  void quitMessageLoopOnPause() override {
+    if (owner != nullptr) {
+      owner->cdp_quit_pause_loop();
+    }
+  }
 
 private:
   V8Runtime *owner = nullptr;
@@ -103,6 +123,9 @@ public:
   void sendResponse(int callId, std::unique_ptr<v8_inspector::StringBuffer> message) override {
     (void)callId;
     if (owner != nullptr && message != nullptr) {
+      if (owner->is_cdp_server_active()) {
+        owner->forward_inspector_protocol_to_cdp(inspector_string_view_to_utf8(message->string()));
+      }
       owner->record_debug_hook_protocol_message(
           inspector_string_view_to_godot(message->string()), true);
     }
@@ -110,6 +133,9 @@ public:
 
   void sendNotification(std::unique_ptr<v8_inspector::StringBuffer> message) override {
     if (owner != nullptr && message != nullptr) {
+      if (owner->is_cdp_server_active()) {
+        owner->forward_inspector_protocol_to_cdp(inspector_string_view_to_utf8(message->string()));
+      }
       owner->record_debug_hook_protocol_message(
           inspector_string_view_to_godot(message->string()), false);
     }
@@ -120,6 +146,7 @@ public:
 private:
   V8Runtime *owner = nullptr;
 };
+#endif
 
 #if JSBRADGE_NATIVE_CALL_SPEED
 class ScopedV8JsTurn final {
@@ -679,6 +706,19 @@ FastConsoleDrainStatus try_drain_fast_console_in_scope(
 
 #endif // JSBRADGE_RUNTIME_VARIANT_V8
 #endif // defined(_WIN32) && JSBRADGE_NATIVE_CALL_SPEED
+
+#if JSBRADGE_SHIPPING
+bool v8_compile_and_run_encrypted_kernel(
+    v8::Isolate *v8_isolate,
+    v8::Local<v8::Context> local_context,
+    const uint8_t *enc_data,
+    size_t enc_len,
+    uint32_t seed_lo,
+    uint32_t seed_hi,
+    v8::Local<v8::Value> *out_result = nullptr,
+    bool scrub_heap_after = false);
+#endif
+
 #endif // defined(JSBRADGE_WITH_V8)
 
 } // namespace godot

@@ -1,5 +1,6 @@
 #include "jsbradge_runtime.h"
 
+#include "jsbradge_bundle_crypto.h"
 #include "jsbradge_engine_object_host_client.h"
 #include "jsbradge_engine_typed_host_client.h"
 #if JSBRADGE_PUBLIC_GDEXTENSION
@@ -15,6 +16,7 @@
 #include "../web/jsbradge_typed_abi_v2.h"
 #endif
 
+#include <godot_cpp/classes/dir_access.hpp>
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/classes/input.hpp>
@@ -24,11 +26,10 @@
 #include <godot_cpp/classes/json.hpp>
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/node3d.hpp>
-#ifdef DEBUG_ENABLED
 #include <godot_cpp/classes/os.hpp>
-#endif
 #include <godot_cpp/classes/packed_scene.hpp>
 #include <godot_cpp/classes/performance.hpp>
+#include <godot_cpp/classes/project_settings.hpp>
 #include <godot_cpp/classes/resource.hpp>
 #include <godot_cpp/classes/resource_loader.hpp>
 #include <godot_cpp/classes/rigid_body3d.hpp>
@@ -66,6 +67,7 @@
 #include <godot_cpp/variant/transform2d.hpp>
 #include <godot_cpp/variant/transform3d.hpp>
 #include <godot_cpp/variant/typed_array.hpp>
+#include <godot_cpp/variant/utility_functions.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector2i.hpp>
 #include <godot_cpp/variant/vector3.hpp>
@@ -231,12 +233,16 @@ bool parse_test_json_uint32_integer(const Variant &value, int64_t &out_value) {
 #endif
 
 void jsbradge_native_trace(const char *message) {
+#if JSBRADGE_SHIPPING
+  (void)message;
+#else
   const char *enabled = std::getenv("JSBRADGE_NATIVE_TRACE");
   if (enabled == nullptr || enabled[0] == '\0') {
     return;
   }
   std::fprintf(stderr, "[jsbradge-native-trace] %s\n", message);
   std::fflush(stderr);
+#endif
 }
 
 bool parse_json_dictionary_without_logging(
@@ -1379,6 +1385,7 @@ Dictionary JsBradgeRuntime::make_backend_selection_diagnostic() const {
 }
 
 void JsBradgeRuntime::_bind_methods() {
+#if !JSBRADGE_SHIPPING
   ClassDB::bind_method(D_METHOD("initialize_runtime", "options"), &JsBradgeRuntime::initialize_runtime);
   ClassDB::bind_method(D_METHOD("load_bundle_manifest", "manifest"), &JsBradgeRuntime::load_bundle_manifest);
   ClassDB::bind_method(D_METHOD("is_bundle_manifest_loaded", "manifest_path"), &JsBradgeRuntime::is_bundle_manifest_loaded);
@@ -1448,7 +1455,27 @@ void JsBradgeRuntime::_bind_methods() {
 #endif
   ClassDB::bind_method(D_METHOD("run_native_binding_self_test"), &JsBradgeRuntime::run_native_binding_self_test);
   ClassDB::bind_method(D_METHOD("run_runtime_gc"), &JsBradgeRuntime::run_runtime_gc);
+  ClassDB::bind_method(
+      D_METHOD("compile_v8_module_bytecode", "module_source", "module_id"),
+      &JsBradgeRuntime::compile_v8_module_bytecode);
+  ClassDB::bind_method(
+      D_METHOD("get_v8_cached_data_version_tag"),
+      &JsBradgeRuntime::get_v8_cached_data_version_tag);
   ClassDB::bind_method(D_METHOD("debug_snapshot"), &JsBradgeRuntime::debug_snapshot);
+  ClassDB::bind_method(
+      D_METHOD("start_cdp_inspector", "port", "host", "wait_for_debugger"),
+      &JsBradgeRuntime::start_cdp_inspector,
+      DEFVAL(9229),
+      DEFVAL(String("127.0.0.1")),
+      DEFVAL(false));
+  ClassDB::bind_method(D_METHOD("stop_cdp_inspector"), &JsBradgeRuntime::stop_cdp_inspector);
+  ClassDB::bind_method(D_METHOD("get_cdp_inspector_status"), &JsBradgeRuntime::get_cdp_inspector_status);
+  ClassDB::bind_method(
+      D_METHOD("set_hot_reload_watch_enabled", "enabled", "poll_interval_ms"),
+      &JsBradgeRuntime::set_hot_reload_watch_enabled,
+      DEFVAL(500));
+  ClassDB::bind_method(D_METHOD("get_hot_reload_status"), &JsBradgeRuntime::get_hot_reload_status);
+  ClassDB::bind_method(D_METHOD("poll_hot_reload"), &JsBradgeRuntime::poll_hot_reload);
   ClassDB::bind_method(D_METHOD("set_debug_breakpoint", "breakpoint"), &JsBradgeRuntime::set_debug_breakpoint);
   ClassDB::bind_method(D_METHOD("clear_debug_breakpoint", "breakpoint"), &JsBradgeRuntime::clear_debug_breakpoint);
   ClassDB::bind_method(D_METHOD("clear_debug_breakpoints"), &JsBradgeRuntime::clear_debug_breakpoints);
@@ -1471,17 +1498,18 @@ void JsBradgeRuntime::_bind_methods() {
   ClassDB::bind_method(D_METHOD("get_recent_console_entries"), &JsBradgeRuntime::get_recent_console_entries);
   ClassDB::bind_method(D_METHOD("prepare_typed_abi_dispatcher", "options"), &JsBradgeRuntime::prepare_typed_abi_dispatcher);
   ClassDB::bind_method(D_METHOD("register_external_object", "handle", "object", "type_hint"), &JsBradgeRuntime::register_external_object, DEFVAL(String()));
-  ClassDB::bind_method(D_METHOD("_on_api_signal_0", "callback_id", "signal_name"), &JsBradgeRuntime::_on_api_signal_0);
-  ClassDB::bind_method(D_METHOD("_on_api_signal_1", "arg0", "callback_id", "signal_name"), &JsBradgeRuntime::_on_api_signal_1);
-  ClassDB::bind_method(D_METHOD("_on_api_signal_2", "arg0", "arg1", "callback_id", "signal_name"), &JsBradgeRuntime::_on_api_signal_2);
-  ClassDB::bind_method(D_METHOD("_on_api_signal_3", "arg0", "arg1", "arg2", "callback_id", "signal_name"), &JsBradgeRuntime::_on_api_signal_3);
-  ClassDB::bind_method(D_METHOD("_on_api_signal_4", "arg0", "arg1", "arg2", "arg3", "callback_id", "signal_name"), &JsBradgeRuntime::_on_api_signal_4);
   ClassDB::bind_method(
       D_METHOD("record_commercial_script_diagnostic", "diagnostic"),
       &JsBradgeRuntime::record_commercial_script_diagnostic);
   ClassDB::bind_method(D_METHOD("register_script_instance"), &JsBradgeRuntime::register_script_instance);
   ClassDB::bind_method(D_METHOD("unregister_script_instance"), &JsBradgeRuntime::unregister_script_instance);
   ClassDB::bind_method(D_METHOD("dispose_runtime"), &JsBradgeRuntime::dispose_runtime);
+#endif
+  ClassDB::bind_method(D_METHOD("_on_api_signal_0", "callback_id", "signal_name"), &JsBradgeRuntime::_on_api_signal_0);
+  ClassDB::bind_method(D_METHOD("_on_api_signal_1", "arg0", "callback_id", "signal_name"), &JsBradgeRuntime::_on_api_signal_1);
+  ClassDB::bind_method(D_METHOD("_on_api_signal_2", "arg0", "arg1", "callback_id", "signal_name"), &JsBradgeRuntime::_on_api_signal_2);
+  ClassDB::bind_method(D_METHOD("_on_api_signal_3", "arg0", "arg1", "arg2", "callback_id", "signal_name"), &JsBradgeRuntime::_on_api_signal_3);
+  ClassDB::bind_method(D_METHOD("_on_api_signal_4", "arg0", "arg1", "arg2", "arg3", "callback_id", "signal_name"), &JsBradgeRuntime::_on_api_signal_4);
 #if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_PUBLIC_GDEXTENSION && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
   ClassDB::bind_method(D_METHOD("_on_scene_tree_node_removed"), &JsBradgeRuntime::_on_scene_tree_node_removed);
 #endif
@@ -1541,6 +1569,9 @@ void JsBradgeRuntime::initialize_runtime(const Dictionary &options) {
   if (initialized && bool(Variant(options.get("enableQuickJsVmDebugHook", false)))) {
     runtime_backend().enable_debug_hook();
   }
+  if (initialized) {
+    maybe_auto_start_cdp_inspector();
+  }
   if (options.has("bundleName")) {
     bundle_name = String(options["bundleName"]);
   }
@@ -1557,7 +1588,12 @@ bool JsBradgeRuntime::is_bundle_manifest_loaded(const String &manifest_path) con
       manifest_path.is_empty()) {
     return true;
   }
-  return loaded_bundle_manifest_path == manifest_path;
+  if (loaded_bundle_manifest_path == manifest_path) {
+    return true;
+  }
+  return !loaded_bundle_manifest_path.is_empty() &&
+      jsbradge_resolve_protected_bundle_path(loaded_bundle_manifest_path) ==
+          jsbradge_resolve_protected_bundle_path(manifest_path);
 }
 
 void JsBradgeRuntime::prepare_typed_abi_dispatcher(const Dictionary &options) {
@@ -1597,6 +1633,19 @@ void JsBradgeRuntime::_ready() {
 #if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
 void JsBradgeRuntime::on_process_notification() {
   if (!initialized) return;
+  if (active_runtime_backend == &v8_backend && v8_backend.is_cdp_server_active()) {
+    v8_backend.poll_cdp_server();
+    collect_console_entries();
+  }
+  if (active_runtime_backend == &v8_backend && v8_backend.has_pending_worker_completions()) {
+    if (v8_backend.drain_worker_completions()) {
+      flush_variant_cell_releases_at_safepoint();
+      collect_console_entries();
+    }
+  }
+  if (bundle_loaded && hot_reload_watch_enabled) {
+    (void)poll_hot_reload();
+  }
   if (bundle_loaded && uses_session_frame_timers()) {
     if (!v8_backend.has_pending_session_timers() ||
         !v8_backend.has_due_session_timers() ||
@@ -1639,6 +1688,27 @@ void JsBradgeRuntime::on_process_notification() {
 void JsBradgeRuntime::_process(double delta) {
   (void)delta;
   if (!initialized) return;
+#if JSBRADGE_SHIPPING
+  if (jsbradge_periodic_shipping_security_tick()) {
+    dispose_runtime();
+    return;
+  }
+#endif
+#if JSBRADGE_RUNTIME_VARIANT_V8
+  if (active_runtime_backend == &v8_backend && v8_backend.is_cdp_server_active()) {
+    v8_backend.poll_cdp_server();
+    collect_console_entries();
+  }
+  if (active_runtime_backend == &v8_backend && v8_backend.has_pending_worker_completions()) {
+    if (v8_backend.drain_worker_completions()) {
+      flush_variant_cell_releases_at_safepoint();
+      collect_console_entries();
+    }
+  }
+#endif
+  if (bundle_loaded && hot_reload_watch_enabled) {
+    (void)poll_hot_reload();
+  }
   (void)typed_binding_registry.native_variant_safepoint();
 }
 #endif
@@ -1659,7 +1729,7 @@ void JsBradgeRuntime::unregister_process_script_instance() {
 }
 
 void JsBradgeRuntime::refresh_runtime_process_mode() {
-  const bool want_process = initialized && typed_bindings_installed;
+  const bool want_process = initialized && typed_bindings_installed && !language_managed_runtime;
   if (runtime_process_enabled != want_process) {
     runtime_process_enabled = want_process;
     set_process(want_process);
@@ -1681,10 +1751,14 @@ bool JsBradgeRuntime::connect_watched_scene_tree_signal_thunk(void *raw) {
 
 bool JsBradgeRuntime::connect_watched_scene_tree_signal_now() {
   if (watched_scene_tree_signal_connected) return true;
-  if (!is_inside_tree() || watched_scene_tree_owner == nullptr || !watched_scene_tree_id.is_valid()) {
+  if (watched_scene_tree_owner == nullptr || !watched_scene_tree_id.is_valid()) {
     return false;
   }
-  SceneTree *tree = get_tree();
+  SceneTree *tree = is_inside_tree()
+      ? get_tree()
+      : (language_managed_runtime && Engine::get_singleton() != nullptr
+            ? Object::cast_to<SceneTree>(Engine::get_singleton()->get_main_loop())
+            : nullptr);
   if (tree == nullptr || tree->_owner != watched_scene_tree_owner) {
     return false;
   }
@@ -1700,8 +1774,11 @@ bool JsBradgeRuntime::connect_watched_scene_tree_signal_now() {
 }
 
 void JsBradgeRuntime::attach_watched_scene_tree() {
-  if (!is_inside_tree()) return;
-  SceneTree *tree = get_tree();
+  SceneTree *tree = is_inside_tree()
+      ? get_tree()
+      : (language_managed_runtime && Engine::get_singleton() != nullptr
+            ? Object::cast_to<SceneTree>(Engine::get_singleton()->get_main_loop())
+            : nullptr);
   if (tree == nullptr || tree->_owner == nullptr) return;
   const ObjectID tree_id(tree->get_instance_id());
   if (watched_scene_tree_owner == tree->_owner && watched_scene_tree_id == tree_id) {
@@ -1914,6 +1991,49 @@ Dictionary JsBradgeRuntime::prepare_bundle_source_image(
   };
 
   const String manifest_path = String(manifest.get("manifestPath", ""));
+  const String protected_archive_path = jsbradge_resolve_protected_bundle_path(manifest_path);
+#if JSBRADGE_SHIPPING
+  const bool should_load_protected = true;
+  if (manifest_path.is_empty()) {
+    return fail("E_760", "E_760", protected_archive_path);
+  }
+#else
+  JSB_SCOPED_OBF_STR(jse_ext_chk, ".jse", 0x18273645u);
+  const bool should_load_protected =
+      !manifest_path.is_empty() &&
+      (manifest_path.ends_with(String::utf8(jse_ext_chk.c_str())) ||
+          (!FileAccess::file_exists(manifest_path) && FileAccess::file_exists(protected_archive_path)));
+#endif
+  if (should_load_protected) {
+    wipe_staged_protected_modules();
+    const uint32_t expected_v8_tag =
+        (active_runtime_backend == &v8_backend) ? v8_backend.get_cached_data_version_tag() : 0u;
+    JsBradgeDecodedProtectedBundle decoded;
+    if (!jsbradge_load_protected_bundle(protected_archive_path, expected_v8_tag, decoded)) {
+      decoded.wipe_modules();
+      return fail(
+          decoded.error_code.is_empty() ? String(JSBRADGE_SHIPPING ? "E_761" : "protected_bundle_load_failed") : decoded.error_code,
+          decoded.error_message.is_empty() ? String(JSBRADGE_SHIPPING ? "E_761" : "Bundle decode failed.") : decoded.error_message,
+          protected_archive_path);
+    }
+    const int64_t mod_count = static_cast<int64_t>(decoded.modules.size());
+    staged_protected_modules = std::move(decoded.modules);
+
+    // 严禁将明文 V8 字节码放入 Godot Dictionary / PackedByteArray（规避 CoW 引用计数残留）
+    Dictionary image;
+    image["schema"] = "jsbradge-bundle-source-image-v1";
+    image["manifestPath"] = manifest_path;
+    image["archivePath"] = protected_archive_path;
+    image["parsedManifest"] = decoded.parsed_manifest;
+    image["sourceMapCount"] = int64_t(0);
+    image["mode"] = "protected-v8-bytecode";
+    image["sourceCount"] = mod_count;
+    Dictionary result;
+    result["ok"] = true;
+    result["image"] = image;
+    return result;
+  }
+
   Dictionary parsed_manifest = manifest.duplicate(true);
   if (!manifest_path.is_empty()) {
     Ref<FileAccess> manifest_file =
@@ -1939,6 +2059,18 @@ Dictionary JsBradgeRuntime::prepare_bundle_source_image(
 
   const String manifest_dir =
       manifest_path.is_empty() ? String() : manifest_path.get_base_dir();
+  if (!manifest_dir.is_empty() && !parsed_manifest.has("bundleBaseUrl")) {
+    ProjectSettings *ps = ProjectSettings::get_singleton();
+    if (ps != nullptr) {
+      String abs_dir = ps->globalize_path(manifest_dir).replace("\\", "/");
+      if (!abs_dir.is_empty() && !abs_dir.begins_with("res://") && DirAccess::dir_exists_absolute(abs_dir)) {
+        if (!abs_dir.ends_with("/")) {
+          abs_dir += "/";
+        }
+        parsed_manifest["bundleBaseUrl"] = (abs_dir.begins_with("/") ? String("file://") : String("file:///")) + abs_dir;
+      }
+    }
+  }
   if (parsed_manifest.has("sourceMaps") &&
       Variant(parsed_manifest["sourceMaps"]).get_type() == Variant::ARRAY) {
     Array normalized_source_maps;
@@ -2168,6 +2300,91 @@ Dictionary JsBradgeRuntime::execute_bundle_source_image(
           install_result);
     }
     jsbradge_native_trace("load_bundle_manifest:install-commonjs-after");
+    if (active_runtime_backend == &v8_backend) {
+      v8_backend.configure_worker_pool_dev_bundle(module_sources, parsed_manifest, false);
+    }
+    collect_console_entries();
+  } else if (mode == "protected-v8-bytecode") {
+    struct WipeProtectedStagedScope final {
+      JsBradgeRuntime *rt;
+      ~WipeProtectedStagedScope() {
+        rt->wipe_staged_protected_modules();
+        if (rt->active_runtime_backend == &rt->v8_backend) {
+          rt->v8_backend.scrub_protected_bootstrap_globals();
+        }
+      }
+    } wipe_scope{this};
+
+    if (active_runtime_backend != &v8_backend) {
+      return fail(
+          JSBRADGE_SHIPPING ? "E_762" : "protected_bundle_requires_v8",
+          JSBRADGE_SHIPPING ? "E_762" : "V8 backend required.",
+          manifest_path);
+    }
+    const String resolved_protected_archive_path = String(
+        source_image.get("archivePath", jsbradge_resolve_protected_bundle_path(manifest_path)));
+    if (staged_protected_modules.empty()) {
+      JsBradgeDecodedProtectedBundle reloaded;
+      if (!jsbradge_load_protected_bundle(
+              resolved_protected_archive_path,
+              v8_backend.get_cached_data_version_tag(),
+              reloaded)) {
+        reloaded.wipe_modules();
+        return fail(
+            reloaded.error_code.is_empty() ? String(JSBRADGE_SHIPPING ? "E_761" : "protected_bundle_load_failed") : reloaded.error_code,
+            reloaded.error_message.is_empty() ? String(JSBRADGE_SHIPPING ? "E_761" : "Bundle decode failed.") : reloaded.error_message,
+            resolved_protected_archive_path);
+      }
+      staged_protected_modules = std::move(reloaded.modules);
+    }
+    if (staged_protected_modules.empty()) {
+      return fail(
+          JSBRADGE_SHIPPING ? "E_763" : "protected_bundle_empty_modules",
+          JSBRADGE_SHIPPING ? "E_763" : "Bundle contains no modules.",
+          manifest_path);
+    }
+    JSB_SCOPED_OBF_STR(fac_global_name, "__jsb_mf", 0x1e70b38au);
+    Dictionary factories_result = v8_backend.install_bytecode_module_factories(
+        String::utf8(fac_global_name.c_str()),
+        staged_protected_modules);
+    wipe_staged_protected_modules();
+
+    if (!bool(Variant(factories_result.get("ok", false)))) {
+      return fail(
+          String(factories_result.get("errorCode", JSBRADGE_SHIPPING ? "E_764" : "v8_bytecode_install_failed")),
+          String(factories_result.get("message", JSBRADGE_SHIPPING ? "E_764" : "Module factories failed to install.")),
+          manifest_path,
+          factories_result);
+    }
+    JSB_SCOPED_OBF_STR(man_global_name, "__jsbradgeNativeBundleManifest", 0x3a92d50cu);
+    Dictionary manifest_global_result = set_runtime_global_json_at_safepoint(
+        String::utf8(man_global_name.c_str()),
+        parsed_manifest);
+    if (!bool(Variant(manifest_global_result.get("ok", false)))) {
+      return fail(
+          "bundle_manifest_global_install_failed",
+          "Bundle manifest could not be installed in the JavaScript runtime.",
+          manifest_path,
+          manifest_global_result);
+    }
+    const String entry = String(parsed_manifest.get("entry", "entry.js"));
+    JSB_SCOPED_OBF_STR(
+        install_call_src,
+        "__jsbradgeNativeInstallCommonJsBundle({}, __jsbradgeNativeBundleManifest);",
+        0x7c8192a3u);
+    JSB_SCOPED_OBF_STR(install_call_file, "jb-boot.js", 0x8d92a3b4u);
+    Dictionary install_result = evaluate_runtime_source_at_safepoint(
+        String::utf8(install_call_src.c_str()),
+        String::utf8(install_call_file.c_str()));
+    v8_backend.scrub_protected_bootstrap_globals();
+    if (!bool(Variant(install_result.get("ok", false)))) {
+      return fail(
+          "bundle_entry_execution_failed",
+          "Protected bundle CommonJS entry execution failed.",
+          entry,
+          install_result);
+    }
+    v8_backend.configure_worker_pool_protected_bundle(resolved_protected_archive_path, parsed_manifest);
     collect_console_entries();
   } else if (mode == "entry") {
     const String entry_path =
@@ -2423,10 +2640,19 @@ Dictionary JsBradgeRuntime::load_bundle_manifest_internal(
   if (initialized && bool(Variant(manifest.get("enableQuickJsVmDebugHook", false)))) {
     runtime_backend().enable_debug_hook();
   }
+  if (initialized) {
+    maybe_auto_start_cdp_inspector();
+  }
   runtime_backend().clear_source_maps();
   if (manifest.has("name")) {
     bundle_name = String(manifest["name"]);
   }
+#if JSBRADGE_SHIPPING && JSBRADGE_RUNTIME_VARIANT_V8
+  const Dictionary shipping_boot_res = v8_backend.install_shipping_runtime_bootstraps();
+  if (!bool(Variant(shipping_boot_res.get("ok", false)))) {
+    return fail_bundle_load("E_781", "E_781", "", shipping_boot_res);
+  }
+#else
   const String bootstrap =
       "globalThis.__jsbradgeNativeRuntimeReady = true;"
       "globalThis.__jsbradgeNativeBundleManifest = globalThis.__jsbradgeNativeBundleManifest || {};"
@@ -2495,6 +2721,7 @@ Dictionary JsBradgeRuntime::load_bundle_manifest_internal(
       "  if (host && typeof host.restoreTypedInstancesAfterReload === 'function') return host.restoreTypedInstancesAfterReload(payload.handles);"
       "  return { ok:true, skipped:true };"
       "};"
+#if !JSBRADGE_SHIPPING
       "globalThis.__jsbradgeNativeDebugState = globalThis.__jsbradgeNativeDebugState || { breakpoints: [] };"
       "globalThis.__jsbradgeNativeDebugInspect = function(payload) {"
       "  const instances = globalThis.__jsbradgeNativeInstances || {};"
@@ -2579,6 +2806,7 @@ Dictionary JsBradgeRuntime::load_bundle_manifest_internal(
       "  }"
       "  return { ok:true, skipped:true };"
       "};"
+#endif
       "globalThis.__jsbradgeNativeDispatch = function(event) {"
       "  const instances = globalThis.__jsbradgeNativeInstances || {};"
       "  const payload = event && event.payload || {};"
@@ -2834,28 +3062,133 @@ Dictionary JsBradgeRuntime::load_bundle_manifest_internal(
       "};"
       "globalThis.__jsbradgeNativeInstallCommonJsBundle = function(moduleSources, manifest) {"
       "  const sources = moduleSources || {};"
+      "  const _mfKey = String.fromCharCode(95,95,106,115,98,95,109,102);"
+      "  let factories = globalThis[_mfKey] || null;"
+      "  const isProtectedFactories = factories !== null;"
       "  const cache = {};"
+      "  const deps = {};"
+      "  const baseUrl = String((manifest && manifest.bundleBaseUrl) || '');"
       "  const normalize = globalThis.__jsbradgeNativeNormalizeModuleId;"
       "  function load(request, parent) {"
       "    const id = normalize(request, parent || '');"
+      "    if (parent && !isProtectedFactories) { (deps[parent] || (deps[parent] = new Set())).add(id); }"
       "    if (cache[id]) return cache[id].exports;"
-      "    const source = sources[id] || sources[id.replace(/\\.js$/, '')];"
+      "    const trimmedId = id.replace(/\\.js$/, '');"
+      "    const factory = factories && (factories[id] || factories[trimmedId]);"
+      "    if (typeof factory === 'function') {"
+      "      try { delete factories[id]; delete factories[trimmedId]; } catch (_) {}"
+      "      const module = { id: id, exports: {} };"
+      "      cache[id] = module;"
+      "      const localRequire = function(child) { return load(child, id); };"
+      "      factory(localRequire, module, module.exports);"
+      "      return module.exports;"
+      "    }"
+      "    const source = sources[id] || sources[trimmedId];"
       "    if (typeof source !== 'string') throw new Error('native_module_missing:' + id);"
       "    const module = { id: id, exports: {} };"
       "    cache[id] = module;"
       "    const localRequire = function(child) { return load(child, id); };"
-      "    const fn = Function('require', 'module', 'exports', source + '\\n//# sourceURL=' + id);"
+      "    const scriptUrl = (baseUrl && !id.startsWith('res://') && !id.startsWith('file://') && !id.startsWith('jsbradge/')) ? (baseUrl + id) : id;"
+      "    const smMatch = source.match(/\\/{2}[#@]\\s*sourceMappingURL=([^\\r\\n]+)/);"
+      "    const cleanSource = smMatch ? source.replace(/\\/{2}[#@]\\s*sourceMappingURL=[^\\r\\n]+/g, '') : source;"
+      "    let smUrl = smMatch ? smMatch[1].trim() : '';"
+      "    if (smUrl && !/^(?:file:|https?:|data:)/i.test(smUrl) && scriptUrl.indexOf('/') >= 0) {"
+      "      smUrl = scriptUrl.slice(0, scriptUrl.lastIndexOf('/') + 1) + smUrl.replace(/^\\.\\//, '');"
+      "    }"
+      "    const footer = '\\n});\\n//# sourceURL=' + scriptUrl + (smUrl ? '\\n//# sourceMappingURL=' + smUrl : '');"
+      "    const fn = (0, eval)('(function(require, module, exports) {' + cleanSource + footer);"
       "    fn(localRequire, module, module.exports);"
+      "    if (!isProtectedFactories && module.exports && (typeof module.exports === 'object' || typeof module.exports === 'function')) {"
+      "      for (const k of Object.keys(module.exports)) {"
+      "        const f = module.exports[k];"
+      "        if (typeof f === 'function' && f._w === undefined) {"
+      "          try { Object.defineProperty(f, '_w', { value: id + '::' + k, configurable: true }); } catch (_) {}"
+      "        }"
+      "      }"
+      "    }"
       "    return module.exports;"
       "  }"
       "  const entry = String((manifest && manifest.entry) || 'entry.js');"
       "  const entryModule = load(entry, '');"
-      "  globalThis.__jsbradgeNativeModuleCache = cache;"
-      "  globalThis.__jsbradgeNativeEntryModule = entryModule;"
+      "  if (isProtectedFactories) {"
+      "    if (factories) {"
+      "      for (const fk of Object.keys(factories)) { try { delete factories[fk]; } catch (_) {} }"
+      "      factories = null;"
+      "    }"
+      "    try { delete globalThis[_mfKey]; } catch (_) {}"
+      "    try { delete globalThis.__jsbradgeNativeBundleManifest; } catch (_) {}"
+      "    try { delete globalThis.__jsbradgeNativeInstallCommonJsBundle; } catch (_) {}"
+      "  } else {"
+      "    globalThis.__jsbradgeNativeModuleCache = cache;"
+      "    globalThis.__jsbradgeNativeEntryModule = entryModule;"
+      "  }"
       "  if (entryModule && typeof entryModule.createGodotJsBehaviourHost === 'function') {"
       "    globalThis.__jsbradgeNativeBehaviourHost = entryModule.createGodotJsBehaviourHost("
       "      globalThis.__jsbradgeNativeBehaviourContext"
       "    );"
+      "  }"
+      "  if (!isProtectedFactories) {"
+      "  globalThis.__jsbradgeNativeHotRequireModules = function(updatedModuleSources) {"
+      "    const updates = updatedModuleSources || {};"
+      "    const changedIds = Object.keys(updates).map(function(k) { return normalize(k, ''); });"
+      "    if (changedIds.length === 0) return { ok:true, mode:'hot-require', reloadedModules:[], patchedClasses:[] };"
+      "    const entryId = normalize(entry, '');"
+      "    const toReload = new Set(changedIds);"
+      "    let grew = true;"
+      "    while (grew) {"
+      "      grew = false;"
+      "      for (const parentId of Object.keys(deps)) {"
+      "        if (parentId === entryId || parentId.startsWith('jsbradge/') || toReload.has(parentId)) continue;"
+      "        const childSet = deps[parentId];"
+      "        if (childSet) {"
+      "          for (const childId of childSet) {"
+      "            if (toReload.has(childId)) { toReload.add(parentId); grew = true; break; }"
+      "          }"
+      "        }"
+      "      }"
+      "    }"
+      "    const backupSources = {};"
+      "    const backupCache = {};"
+      "    const backupDeps = {};"
+      "    for (const id of toReload) {"
+      "      backupSources[id] = sources[id];"
+      "      if (id.endsWith('.js')) backupSources[id.slice(0, -3)] = sources[id.slice(0, -3)];"
+      "      backupCache[id] = cache[id];"
+      "      backupDeps[id] = deps[id] ? new Set(deps[id]) : undefined;"
+      "    }"
+      "    try {"
+      "      for (const rawKey of Object.keys(updates)) {"
+      "        const normId = normalize(rawKey, '');"
+      "        sources[normId] = updates[rawKey];"
+      "        if (normId.endsWith('.js')) sources[normId.slice(0, -3)] = updates[rawKey];"
+      "      }"
+      "      for (const id of toReload) { delete cache[id]; delete deps[id]; }"
+      "      const host = globalThis.__jsbradgeNativeBehaviourHost;"
+      "      const patchedClasses = [];"
+      "      const reloadedList = Array.from(toReload);"
+      "      for (const id of reloadedList) {"
+      "        const freshExports = load(id, '');"
+      "        if (host && typeof host.hotPatchBehaviourClass === 'function' && freshExports && typeof freshExports === 'object') {"
+      "          for (const expKey of Object.keys(freshExports)) {"
+      "            const cand = freshExports[expKey];"
+      "            if (typeof cand === 'function' && cand.prototype) {"
+      "              const clsName = (expKey === 'default' && cand.name) ? cand.name : expKey;"
+      "              if (clsName && host.hotPatchBehaviourClass(clsName, cand)) patchedClasses.push(clsName);"
+      "            }"
+      "          }"
+      "        }"
+      "      }"
+      "      return { ok:true, mode:'hot-require', reloadedModules:reloadedList, patchedClasses:patchedClasses };"
+      "    } catch (err) {"
+      "      for (const id of toReload) {"
+      "        if (backupSources[id] !== undefined) sources[id] = backupSources[id];"
+      "        if (id.endsWith('.js') && backupSources[id.slice(0, -3)] !== undefined) sources[id.slice(0, -3)] = backupSources[id.slice(0, -3)];"
+      "        if (backupCache[id] !== undefined) cache[id] = backupCache[id]; else delete cache[id];"
+      "        if (backupDeps[id] !== undefined) deps[id] = backupDeps[id]; else delete deps[id];"
+      "      }"
+      "      return { ok:false, errorCode:'hot_require_failed', message:String(err && err.stack || err) };"
+      "    }"
+      "  };"
       "  }"
       "  return { ok:true, entry: entry, hasBehaviourHost: !!globalThis.__jsbradgeNativeBehaviourHost };"
       "};"
@@ -2915,6 +3248,7 @@ Dictionary JsBradgeRuntime::load_bundle_manifest_internal(
         host_bootstrap_result);
   }
   jsbradge_native_trace("load_bundle_manifest:evaluate-host-bootstrap-after");
+#endif
 #if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
   if (active_runtime_backend == &v8_backend) {
     v8_backend.capture_registered_lifecycle_dispatch();
@@ -2948,6 +3282,20 @@ Dictionary JsBradgeRuntime::load_bundle_manifest_internal(
     prepared_source_image = duplicate_bundle_source_image(source_image);
   }
 
+  if (active_runtime_backend == &v8_backend && v8_backend.is_cdp_server_active() &&
+      v8_backend.is_waiting_for_cdp_debugger()) {
+    int32_t wait_timeout_ms = 30000;
+    if (OS *os = OS::get_singleton()) {
+      const String env_timeout = os->get_environment("JSBRADGE_INSPECTOR_WAIT_TIMEOUT_MS");
+      if (!env_timeout.is_empty()) {
+        const int64_t parsed_timeout = env_timeout.to_int();
+        if (parsed_timeout > 0) {
+          wait_timeout_ms = static_cast<int32_t>(parsed_timeout);
+        }
+      }
+    }
+    v8_backend.wait_for_cdp_debugger_attach(wait_timeout_ms);
+  }
   Dictionary execute_result = execute_bundle_source_image(
       prepared_source_image,
       manifest,
@@ -2965,11 +3313,22 @@ Dictionary JsBradgeRuntime::load_bundle_manifest_internal(
             manifest.get("manifestPath", ""))),
         Dictionary(execute_result.get("backendError", Dictionary())));
   }
+  if (String(prepared_source_image.get("mode", "")) == "protected-v8-bytecode") {
+    prepared_source_image.erase("bytecodeModules");
+  }
   out_source_image = duplicate_bundle_source_image(prepared_source_image);
 
   bundle_loaded = true;
+  maybe_auto_enable_hot_reload();
+  if (hot_reload_watch_enabled) {
+    (void)refresh_hot_reload_watch_mtimes();
+  }
 #if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
   refresh_runtime_process_mode();
+#else
+  if (hot_reload_watch_enabled) {
+    set_process(true);
+  }
 #endif
   sample_runtime_memory();
   Dictionary result;
@@ -2996,6 +3355,36 @@ Dictionary JsBradgeRuntime::dispatch_behaviour_event(const Dictionary &event) {
     payload = event["payload"];
   }
   const String event_type = String(event.get("type", ""));
+
+  if (event_type == "godot.behaviour.property_changed") {
+    const String prop_handle = String(payload.get("handle", ""));
+    const String prop_name = String(payload.get("name", ""));
+    if (!prop_handle.is_empty() && !prop_name.is_empty()) {
+      const Variant prop_value = payload.get("value", Variant());
+      if (script_records.has(prop_handle) &&
+          Variant(script_records[prop_handle]).get_type() == Variant::DICTIONARY) {
+        Dictionary rec = script_records[prop_handle];
+        Dictionary exported_props = Variant(rec.get("exportedProperties", Variant())).get_type() == Variant::DICTIONARY
+            ? Dictionary(rec["exportedProperties"])
+            : Dictionary();
+        exported_props[prop_name] = prop_value;
+        rec["exportedProperties"] = exported_props;
+        script_records[prop_handle] = rec;
+      }
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+      if (FastRecordRef *fast_ptr = fast_script_records.getptr(prop_handle)) {
+        if (*fast_ptr && (*fast_ptr)->record_ref) {
+          Dictionary &frec = *(*fast_ptr)->record_ref;
+          Dictionary exported_props = Variant(frec.get("exportedProperties", Variant())).get_type() == Variant::DICTIONARY
+              ? Dictionary(frec["exportedProperties"])
+              : Dictionary();
+          exported_props[prop_name] = prop_value;
+          frec["exportedProperties"] = exported_props;
+        }
+      }
+#endif
+    }
+  }
 
   Dictionary debug_hit = check_debug_breakpoint_hit(event_type, payload);
   if (!debug_hit.is_empty()) {
@@ -3154,6 +3543,10 @@ Dictionary JsBradgeRuntime::register_ts_instance_internal(
   record["owner"] = String(payload.get("owner", ""));
   record["nodePath"] = String(payload.get("nodePath", ""));
   record["object"] = payload.get("object", Dictionary());
+  if (payload.has("exportedProperties") && Variant(payload["exportedProperties"]).get_type() == Variant::DICTIONARY) {
+    Dictionary exported_props = payload["exportedProperties"];
+    record["exportedProperties"] = exported_props.duplicate(true);
+  }
   if (payload.has("sourceMemberLines") && Variant(payload["sourceMemberLines"]).get_type() == Variant::DICTIONARY) {
     Dictionary source_member_lines = payload["sourceMemberLines"];
     record["sourceMemberLines"] = source_member_lines.duplicate(true);
@@ -4357,11 +4750,15 @@ Dictionary JsBradgeRuntime::call_ts_instance(const String &event_type, const Dic
   if (!bundle_loaded) {
     return make_dispatch_error("bundle_not_loaded", "Bundle manifest has not been loaded.", payload);
   }
+#if !JSBRADGE_SHIPPING
   set_runtime_global_json_at_safepoint("__jsbradgeNativeDebugState", make_debug_probe_state(event_type, payload));
+#endif
   Dictionary event;
   event["type"] = event_type;
   event["payload"] = payload.duplicate(true);
+#if !JSBRADGE_SHIPPING
   runtime_backend().reset_debug_hook_turn_state();
+#endif
   return call_runtime_function_at_safepoint("__jsbradgeNativeDispatch", event);
 }
 
@@ -5122,9 +5519,11 @@ void JsBradgeRuntime::call_typed_lifecycle_internal(const String &instance_handl
     return;
   }
 
+#if !JSBRADGE_SHIPPING
   set_runtime_global_json_at_safepoint("__jsbradgeNativeDebugState",
       make_debug_probe_state(event_type, payload), /*script_instance_data=*/true);
   runtime_backend().reset_debug_hook_turn_state();
+#endif
   Dictionary js_result = call_runtime_function_at_safepoint("__jsbradgeNativeDispatchTypedLifecycle",
       payload, /*script_instance_data=*/true, /*native_lifecycle=*/receipt == nullptr);
   collect_console_entries();
@@ -5165,14 +5564,21 @@ void JsBradgeRuntime::call_typed_lifecycle_internal(const String &instance_handl
 }
 
 Dictionary JsBradgeRuntime::reload_bundle() {
-  const Dictionary manifest = loaded_bundle_manifest.duplicate(true);
+  Dictionary manifest = loaded_bundle_manifest.duplicate(true);
   if (manifest.is_empty()) {
     return make_dispatch_error(
         "bundle_manifest_missing",
         "Cannot reload without a committed manifest.",
         Dictionary());
   }
-  return reload_bundle_transaction(manifest, "runtime.backend.reload");
+  if (!loaded_bundle_manifest_path.is_empty() && !manifest.has("manifestPath")) {
+    manifest["manifestPath"] = loaded_bundle_manifest_path;
+  }
+  Dictionary result = reload_bundle_transaction(manifest, "runtime.backend.reload");
+  if (hot_reload_watch_enabled) {
+    (void)refresh_hot_reload_watch_mtimes();
+  }
+  return result;
 }
 
 Dictionary JsBradgeRuntime::preflight_reload_records(
@@ -5764,8 +6170,665 @@ Dictionary JsBradgeRuntime::get_runtime_snapshot() const {
   return snapshot;
 }
 
+#if !JSBRADGE_SHIPPING
+Dictionary JsBradgeRuntime::compile_v8_module_bytecode(const String &module_source, const String &module_id) {
+  Dictionary result;
+  if (!initialized || active_runtime_backend != &v8_backend) {
+    result["ok"] = false;
+    result["errorCode"] = "bytecode_compiler_requires_initialized_v8_runtime";
+    result["message"] = "Initialize V8 runtime before compiling module bytecode.";
+    return result;
+  }
+  return v8_backend.compile_module_bytecode(module_source, module_id);
+}
+
+int64_t JsBradgeRuntime::get_v8_cached_data_version_tag() const {
+  return static_cast<int64_t>(v8_backend.get_cached_data_version_tag());
+}
+#endif
+
 Dictionary JsBradgeRuntime::debug_snapshot() const {
   return get_runtime_snapshot();
+}
+
+void JsBradgeRuntime::set_language_managed_runtime(bool enabled) {
+  language_managed_runtime = enabled;
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  if (enabled) {
+    note_confirmed_at_canonical_main_path(this);
+  }
+#endif
+}
+
+void JsBradgeRuntime::tick_language_frame() {
+  if (!initialized) return;
+#if JSBRADGE_SHIPPING
+  if (jsbradge_periodic_shipping_security_tick()) {
+    dispose_runtime();
+    return;
+  }
+#endif
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  if (bundle_loaded && active_runtime_backend == &v8_backend &&
+      !cached_is_host_js_dispatcher &&
+      !v8_backend.is_cdp_server_active() &&
+      !hot_reload_watch_enabled &&
+      !v8_backend.has_pending_worker_completions() &&
+      (!v8_backend.has_pending_session_timers() || !v8_backend.has_due_session_timers())) {
+    return;
+  }
+  on_process_notification();
+#else
+  _process(0.0);
+#endif
+}
+
+Dictionary JsBradgeRuntime::start_cdp_inspector(int32_t port, const String &host, bool wait_for_debugger) {
+  Dictionary result;
+#if JSBRADGE_SHIPPING
+  (void)port;
+  (void)host;
+  (void)wait_for_debugger;
+  result["ok"] = false;
+  result["errorCode"] = "disabled_in_shipping_build";
+  return result;
+#else
+  if (!initialized || active_runtime_backend != &v8_backend) {
+    result["ok"] = false;
+    result["errorCode"] = "cdp_inspector_requires_initialized_v8_runtime";
+    return result;
+  }
+  const bool started = v8_backend.start_cdp_server(port, host, wait_for_debugger);
+  Dictionary status = v8_backend.get_cdp_server_status();
+  status["ok"] = started;
+  if (!started) {
+    status["errorCode"] = "cdp_inspector_listen_failed";
+  } else {
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+    refresh_runtime_process_mode();
+#else
+    set_process(true);
+#endif
+  }
+  return status;
+#endif
+}
+
+Dictionary JsBradgeRuntime::stop_cdp_inspector() {
+  if (active_runtime_backend == &v8_backend) {
+    v8_backend.stop_cdp_server();
+  }
+  Dictionary result;
+  result["ok"] = true;
+  result["active"] = false;
+  return result;
+}
+
+Dictionary JsBradgeRuntime::get_cdp_inspector_status() const {
+  if (active_runtime_backend == &v8_backend) {
+    Dictionary status = v8_backend.get_cdp_server_status();
+    status["ok"] = true;
+    return status;
+  }
+  Dictionary status;
+  status["ok"] = true;
+  status["active"] = false;
+  return status;
+}
+
+String JsBradgeRuntime::resolve_hot_reload_entry_path(
+    const Dictionary &manifest,
+    const String &manifest_path) const {
+  const String entry = String(manifest.get("entry", "")).strip_edges();
+  if (entry.is_empty()) {
+    return String();
+  }
+  if (entry.begins_with("res://") ||
+      entry.begins_with("user://") ||
+      entry.begins_with("/") ||
+      (entry.length() >= 2 && entry[1] == ':')) {
+    return entry;
+  }
+  const String base_dir = manifest_path.get_base_dir();
+  return base_dir.is_empty() ? entry : base_dir.path_join(entry);
+}
+
+static String resolve_hot_reload_module_path(const String &mod, const String &base_dir) {
+  if (mod.is_empty()) {
+    return String();
+  }
+  if (mod.begins_with("res://") || mod.begins_with("user://") || mod.begins_with("/") ||
+      (mod.length() >= 2 && mod[1] == ':')) {
+    return mod;
+  }
+  return base_dir.is_empty() ? mod : base_dir.path_join(mod);
+}
+
+static Dictionary collect_hot_reload_module_stamps(
+    const Dictionary &manifest,
+    const String &manifest_path) {
+  Dictionary stamps;
+  if (!manifest.has("modules") || Variant(manifest["modules"]).get_type() != Variant::ARRAY) {
+    return stamps;
+  }
+  const String base_dir = manifest_path.get_base_dir();
+  const Array modules = manifest["modules"];
+  for (int64_t i = 0; i < modules.size(); i += 1) {
+    const String mod = String(modules[i]).strip_edges();
+    if (mod.is_empty()) {
+      continue;
+    }
+    const String resolved = resolve_hot_reload_module_path(mod, base_dir);
+    if (!resolved.is_empty() && FileAccess::file_exists(resolved)) {
+      const uint64_t mod_mtime = FileAccess::get_modified_time(resolved);
+      if (mod_mtime != 0) {
+        stamps[mod] = int64_t(mod_mtime);
+      }
+    }
+  }
+  return stamps;
+}
+
+static uint64_t compute_hot_reload_sources_stamp(
+    const Dictionary &manifest,
+    const String &manifest_path,
+    const String &entry_path) {
+  uint64_t stamp = 1469598103934665603ULL;
+  auto mix_u64 = [&stamp](uint64_t value) {
+    stamp ^= value;
+    stamp *= 1099511628211ULL;
+  };
+  if (!entry_path.is_empty() && FileAccess::file_exists(entry_path)) {
+    const uint64_t mtime = FileAccess::get_modified_time(entry_path);
+    if (mtime != 0) {
+      mix_u64(mtime);
+    }
+  }
+  if (manifest.has("modules") && Variant(manifest["modules"]).get_type() == Variant::ARRAY) {
+    const String base_dir = manifest_path.get_base_dir();
+    const Array modules = manifest["modules"];
+    for (int64_t i = 0; i < modules.size(); i += 1) {
+      const String mod = String(modules[i]).strip_edges();
+      if (mod.is_empty()) {
+        continue;
+      }
+      const String resolved = resolve_hot_reload_module_path(mod, base_dir);
+      if (!resolved.is_empty() && FileAccess::file_exists(resolved)) {
+        const uint64_t mod_mtime = FileAccess::get_modified_time(resolved);
+        if (mod_mtime != 0) {
+          mix_u64(uint64_t(i + 1) * 1315423911ULL ^ mod_mtime);
+        }
+      }
+    }
+  }
+  return stamp;
+}
+
+Dictionary JsBradgeRuntime::refresh_hot_reload_watch_mtimes() {
+  const String manifest_path = !loaded_bundle_manifest_path.is_empty()
+      ? loaded_bundle_manifest_path
+      : String(loaded_bundle_manifest.get("manifestPath", ""));
+  const String entry_path = resolve_hot_reload_entry_path(loaded_bundle_manifest, manifest_path);
+  hot_reload_watched_manifest_path = manifest_path;
+  hot_reload_watched_entry_path = entry_path;
+  hot_reload_watched_manifest_mtime = (!manifest_path.is_empty() && FileAccess::file_exists(manifest_path))
+      ? FileAccess::get_modified_time(manifest_path)
+      : 0;
+  hot_reload_watched_entry_mtime = compute_hot_reload_sources_stamp(loaded_bundle_manifest, manifest_path, entry_path);
+  hot_reload_watched_module_stamps = collect_hot_reload_module_stamps(loaded_bundle_manifest, manifest_path);
+  return get_hot_reload_status();
+}
+
+Dictionary JsBradgeRuntime::set_hot_reload_watch_enabled(bool enabled, int64_t poll_interval_ms) {
+  hot_reload_watch_enabled = enabled;
+  hot_reload_poll_interval_ms = poll_interval_ms < 0 ? 0 : poll_interval_ms;
+  hot_reload_last_poll_msec = 0;
+  if (enabled) {
+    (void)refresh_hot_reload_watch_mtimes();
+    if (initialized) {
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+      refresh_runtime_process_mode();
+#else
+      set_process(true);
+#endif
+    }
+  } else {
+    hot_reload_watched_manifest_mtime = 0;
+    hot_reload_watched_entry_mtime = 0;
+    hot_reload_watched_manifest_path = String();
+    hot_reload_watched_entry_path = String();
+    hot_reload_watched_module_stamps.clear();
+  }
+  return get_hot_reload_status();
+}
+
+Dictionary JsBradgeRuntime::get_hot_reload_status() const {
+  Dictionary status;
+  status["ok"] = true;
+  status["enabled"] = hot_reload_watch_enabled;
+  status["pollIntervalMs"] = hot_reload_poll_interval_ms;
+  status["manifestPath"] = hot_reload_watched_manifest_path;
+  status["entryPath"] = hot_reload_watched_entry_path;
+  status["manifestMtime"] = int64_t(hot_reload_watched_manifest_mtime);
+  status["entryMtime"] = int64_t(hot_reload_watched_entry_mtime);
+  status["autoTriggerCount"] = int64_t(hot_reload_auto_trigger_count);
+  status["reloadCount"] = int64_t(reload_count);
+  status["reloadRollbackCount"] = int64_t(reload_rollback_count);
+  if (!last_hot_reload_result.is_empty()) {
+    status["lastReloadResult"] = last_hot_reload_result.duplicate(true);
+  }
+  return status;
+}
+
+namespace {
+bool should_echo_js_console_to_godot() {
+  static const int8_t cached = []() -> int8_t {
+    OS *os = OS::get_singleton();
+    if (os == nullptr) {
+      return -1;
+    }
+    const String env = os->get_environment("JSBRADGE_ECHO_CONSOLE").strip_edges().to_lower();
+    if (env == "1" || env == "true") {
+      return 1;
+    }
+    if (env == "0" || env == "false") {
+      return 0;
+    }
+    const PackedStringArray args = os->get_cmdline_args();
+    for (int64_t i = 0; i < args.size(); ++i) {
+      if (args[i] == "--headless") {
+        return 0;
+      }
+    }
+    return 1;
+  }();
+  return cached > 0;
+}
+
+void echo_js_console_entry_to_godot(const String &level, const String &message) {
+  if (level == "error") {
+    UtilityFunctions::push_error(String("[TS] ") + message);
+  } else if (level == "warn") {
+    UtilityFunctions::push_warning(String("[TS] ") + message);
+  } else {
+    UtilityFunctions::print(String("[TS] ") + message);
+  }
+}
+} // namespace
+
+Dictionary JsBradgeRuntime::poll_hot_reload() {
+  Dictionary result;
+#if JSBRADGE_SHIPPING
+  return result;
+#else
+  if (!initialized || !bundle_loaded || !hot_reload_watch_enabled) {
+    result["ok"] = true;
+    result["checked"] = false;
+    result["reloaded"] = false;
+    result["enabled"] = hot_reload_watch_enabled;
+    return result;
+  }
+  if (reload_in_progress || reject_v8_session_mutation("poll_hot_reload")) {
+    result["ok"] = true;
+    result["checked"] = false;
+    result["reloaded"] = false;
+    result["busy"] = true;
+    return result;
+  }
+  const uint64_t now_msec = Time::get_singleton()->get_ticks_msec();
+  if (hot_reload_poll_interval_ms > 0 &&
+      hot_reload_last_poll_msec != 0 &&
+      now_msec >= hot_reload_last_poll_msec &&
+      (now_msec - hot_reload_last_poll_msec) < static_cast<uint64_t>(hot_reload_poll_interval_ms)) {
+    result["ok"] = true;
+    result["checked"] = false;
+    result["reloaded"] = false;
+    result["throttled"] = true;
+    return result;
+  }
+  hot_reload_last_poll_msec = now_msec;
+
+  const String manifest_path = !loaded_bundle_manifest_path.is_empty()
+      ? loaded_bundle_manifest_path
+      : String(loaded_bundle_manifest.get("manifestPath", ""));
+  const String entry_path = resolve_hot_reload_entry_path(loaded_bundle_manifest, manifest_path);
+  const uint64_t current_manifest_mtime = (!manifest_path.is_empty() && FileAccess::file_exists(manifest_path))
+      ? FileAccess::get_modified_time(manifest_path)
+      : 0;
+  const uint64_t current_entry_mtime = compute_hot_reload_sources_stamp(loaded_bundle_manifest, manifest_path, entry_path);
+
+  if (hot_reload_watched_manifest_path.is_empty() && hot_reload_watched_entry_path.is_empty()) {
+    hot_reload_watched_manifest_path = manifest_path;
+    hot_reload_watched_entry_path = entry_path;
+    hot_reload_watched_manifest_mtime = current_manifest_mtime;
+    hot_reload_watched_entry_mtime = current_entry_mtime;
+    hot_reload_watched_module_stamps = collect_hot_reload_module_stamps(loaded_bundle_manifest, manifest_path);
+    result["ok"] = true;
+    result["checked"] = true;
+    result["reloaded"] = false;
+    return result;
+  }
+
+  const bool manifest_changed = current_manifest_mtime != 0 && current_manifest_mtime != hot_reload_watched_manifest_mtime;
+  const bool entry_changed = current_entry_mtime != 0 && current_entry_mtime != hot_reload_watched_entry_mtime;
+  if (!manifest_changed && !entry_changed) {
+    result["ok"] = true;
+    result["checked"] = true;
+    result["reloaded"] = false;
+    return result;
+  }
+
+  const Dictionary current_mod_stamps = collect_hot_reload_module_stamps(loaded_bundle_manifest, manifest_path);
+  const String entry_rel = String(loaded_bundle_manifest.get("entry", "entry.js")).strip_edges();
+  bool can_hot_require =
+      !manifest_changed &&
+      !is_host_js_dispatcher() &&
+      String(committed_bundle_source_image.get("mode", "")) == "modules" &&
+      !current_mod_stamps.is_empty() &&
+      current_mod_stamps.size() == hot_reload_watched_module_stamps.size() &&
+      int64_t(current_mod_stamps.get(entry_rel, 0)) == int64_t(hot_reload_watched_module_stamps.get(entry_rel, 0));
+
+  Array changed_mods;
+  if (can_hot_require) {
+    const Array mod_keys = current_mod_stamps.keys();
+    for (int64_t i = 0; i < mod_keys.size(); i += 1) {
+      const String mod = String(mod_keys[i]);
+      if (int64_t(current_mod_stamps[mod]) != int64_t(hot_reload_watched_module_stamps.get(mod, 0))) {
+        if (mod == entry_rel || mod.begins_with("jsbradge/")) {
+          can_hot_require = false;
+          break;
+        }
+        changed_mods.push_back(mod);
+      }
+    }
+    if (changed_mods.is_empty()) {
+      can_hot_require = false;
+    }
+  }
+
+  if (can_hot_require) {
+    const String base_dir = manifest_path.get_base_dir();
+    Dictionary updated_sources;
+    Array updated_source_maps;
+    for (int64_t i = 0; i < changed_mods.size(); i += 1) {
+      const String mod = String(changed_mods[i]);
+      const String resolved = resolve_hot_reload_module_path(mod, base_dir);
+      Ref<FileAccess> mod_file = FileAccess::open(resolved, FileAccess::READ);
+      if (!mod_file.is_valid()) {
+        can_hot_require = false;
+        break;
+      }
+      updated_sources[mod] = mod_file->get_as_text();
+      const String map_path = resolved + String(".map");
+      if (FileAccess::file_exists(map_path)) {
+        Ref<FileAccess> map_file = FileAccess::open(map_path, FileAccess::READ);
+        if (map_file.is_valid()) {
+          Dictionary sm_dict;
+          Dictionary sm_err;
+          if (parse_json_dictionary_without_logging(map_file->get_as_text(), sm_dict, sm_err)) {
+            if (!sm_dict.has("sourceMapPath")) {
+              sm_dict["sourceMapPath"] = map_path;
+            }
+            updated_source_maps.push_back(sm_dict);
+          }
+        }
+      }
+    }
+
+    if (can_hot_require) {
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+      materialize_fast_script_records();
+#endif
+      const Dictionary hot_res = call_runtime_function_at_safepoint("__jsbradgeNativeHotRequireModules", updated_sources);
+      collect_console_entries();
+      const bool hot_ok = bool(Variant(hot_res.get("ok", false)));
+
+      hot_reload_watched_manifest_path = manifest_path;
+      hot_reload_watched_entry_path = entry_path;
+      if (current_manifest_mtime != 0) {
+        hot_reload_watched_manifest_mtime = current_manifest_mtime;
+      }
+      if (current_entry_mtime != 0) {
+        hot_reload_watched_entry_mtime = current_entry_mtime;
+      }
+      hot_reload_watched_module_stamps = current_mod_stamps;
+      hot_reload_auto_trigger_count += 1;
+
+      Dictionary reload_result;
+      if (hot_ok) {
+        if (active_runtime_backend == &v8_backend) {
+          v8_backend.configure_worker_pool_dev_bundle(updated_sources, Dictionary(), true);
+        }
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+        if (active_runtime_backend == &v8_backend) {
+          v8_backend.bump_descriptor_mutation_epoch();
+        }
+#endif
+        if (Variant(committed_bundle_source_image.get("moduleSources", Dictionary())).get_type() == Variant::DICTIONARY) {
+          Dictionary mod_sources = Dictionary(committed_bundle_source_image["moduleSources"]).duplicate(false);
+          for (int64_t i = 0; i < changed_mods.size(); i += 1) {
+            const String mod = String(changed_mods[i]);
+            const String text = String(updated_sources[mod]);
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+            const Variant stored = has_immutable_bundle_source_bytes(committed_bundle_source_image)
+                ? Variant(text.to_utf8_buffer())
+                : Variant(text);
+#else
+            const Variant stored = Variant(text);
+#endif
+            mod_sources[mod] = stored;
+            if (mod.ends_with(".js")) {
+              mod_sources[mod.trim_suffix(".js")] = stored;
+            }
+          }
+          committed_bundle_source_image["moduleSources"] = mod_sources;
+        }
+        for (int64_t i = 0; i < updated_source_maps.size(); i += 1) {
+          runtime_backend().register_source_map(Dictionary(updated_source_maps[i]));
+        }
+        reload_count += 1;
+        last_reload_unix_ms = Time::get_singleton()->get_ticks_msec();
+
+        reload_result["ok"] = true;
+        reload_result["code"] = "runtime.module.hot_require";
+        reload_result["mode"] = "hot-require";
+        reload_result["bundleName"] = bundle_name;
+        reload_result["reloadedModules"] = hot_res.get("reloadedModules", changed_mods);
+        reload_result["patchedClasses"] = hot_res.get("patchedClasses", Array());
+        reload_result["rolledBack"] = false;
+        reload_result["runtimeReady"] = true;
+        reload_result["reloadState"] = "ready";
+        reload_result["reloadInProgress"] = false;
+        reload_result["reloadCount"] = int64_t(reload_count);
+        reload_result["reloadFailureCount"] = int64_t(reload_failure_count);
+        reload_result["reloadRollbackCount"] = int64_t(reload_rollback_count);
+      } else {
+        reload_failure_count += 1;
+        reload_rollback_count += 1;
+        const String err_code = String(hot_res.get("errorCode", "hot_require_failed"));
+        const String err_msg = String(hot_res.get("message", "CommonJS module re-require failed; previous module cache preserved."));
+
+        reload_result["ok"] = false;
+        reload_result["error"] = err_code;
+        reload_result["errorCode"] = err_code;
+        reload_result["message"] = err_msg;
+        reload_result["mode"] = "hot-require";
+        reload_result["rolledBack"] = true;
+        reload_result["runtimeReady"] = true;
+        reload_result["reloadState"] = "ready";
+        reload_result["reloadInProgress"] = false;
+        reload_result["reloadCount"] = int64_t(reload_count);
+        reload_result["reloadFailureCount"] = int64_t(reload_failure_count);
+        reload_result["reloadRollbackCount"] = int64_t(reload_rollback_count);
+
+        Dictionary diagnostic;
+        diagnostic["code"] = "runtime.hot_require.failed";
+        diagnostic["severity"] = "warning";
+        diagnostic["phase"] = "hot_reload";
+        diagnostic["message"] = err_msg;
+        record_diagnostic(diagnostic);
+      }
+
+      last_reload_result = reload_result.duplicate(true);
+      last_hot_reload_result = reload_result.duplicate(true);
+
+      if (should_echo_js_console_to_godot()) {
+        if (hot_ok) {
+          PackedStringArray mod_list;
+          const Array reloaded_arr = reload_result.get("reloadedModules", changed_mods);
+          for (int64_t i = 0; i < reloaded_arr.size(); i += 1) {
+            mod_list.push_back(String(reloaded_arr[i]));
+          }
+          const String hmr_msg = String::utf8("[TS HMR] 已重新 require 模块: ") + String(", ").join(mod_list) + String::utf8(" (保留运行状态)");
+          UtilityFunctions::print(hmr_msg);
+#if JSBRADGE_RUNTIME_VARIANT_V8
+          if (active_runtime_backend == &v8_backend && v8_backend.is_cdp_server_active()) {
+            (void)v8_backend.evaluate(
+                String("(function(){const c=globalThis.__jsbradgeOriginalConsole;if(c&&typeof c.info==='function')c.info(") + JSON::stringify(hmr_msg) + String(");})();"),
+                "jsbradge-hmr-notify.js");
+          }
+#endif
+        } else {
+          UtilityFunctions::push_warning(String::utf8("[TS HMR] 新保存的 TS 模块语法或执行异常，已保留原模块缓存与当前运行状态。"));
+        }
+      }
+
+      result = reload_result.duplicate(true);
+      result["checked"] = true;
+      result["reloaded"] = hot_ok;
+      result["autoTriggerCount"] = int64_t(hot_reload_auto_trigger_count);
+      return result;
+    }
+  }
+
+  Dictionary reload_result = reload_bundle();
+  // Always advance the watched mtimes even when reload rolls back so broken code does not loop every poll interval.
+  hot_reload_watched_manifest_path = manifest_path;
+  hot_reload_watched_entry_path = entry_path;
+  if (current_manifest_mtime != 0) {
+    hot_reload_watched_manifest_mtime = current_manifest_mtime;
+  }
+  if (current_entry_mtime != 0) {
+    hot_reload_watched_entry_mtime = current_entry_mtime;
+  }
+  hot_reload_watched_module_stamps = current_mod_stamps;
+  hot_reload_auto_trigger_count += 1;
+  last_hot_reload_result = reload_result.duplicate(true);
+  if (should_echo_js_console_to_godot()) {
+    const bool reload_ok = bool(Variant(reload_result.get("ok", false)));
+    if (reload_ok) {
+      const String hmr_msg = String::utf8("[TS HMR] 热重载已生效 (#") + String::num_int64(hot_reload_auto_trigger_count) + String(")");
+      UtilityFunctions::print(hmr_msg);
+#if JSBRADGE_RUNTIME_VARIANT_V8
+      if (active_runtime_backend == &v8_backend && v8_backend.is_cdp_server_active()) {
+        (void)v8_backend.evaluate(
+            String("(function(){const c=globalThis.__jsbradgeOriginalConsole;if(c&&typeof c.info==='function')c.info(") + JSON::stringify(hmr_msg) + String(");})();"),
+            "jsbradge-hmr-notify.js");
+      }
+#endif
+    } else {
+      UtilityFunctions::push_warning(String::utf8("[TS HMR] 新保存的 TS 代码存在错误，已自动回滚并保留当前运行状态。"));
+    }
+  }
+
+  result = reload_result.duplicate(true);
+  result["checked"] = true;
+  result["reloaded"] = bool(Variant(reload_result.get("ok", false)));
+  result["autoTriggerCount"] = int64_t(hot_reload_auto_trigger_count);
+  return result;
+#endif
+}
+
+void JsBradgeRuntime::maybe_auto_enable_hot_reload() {
+#if JSBRADGE_SHIPPING
+  return;
+#else
+  if (hot_reload_watch_enabled) {
+    return;
+  }
+  bool should_enable = false;
+  if (OS *os = OS::get_singleton()) {
+    if (os->has_environment("JSBRADGE_HOT_RELOAD")) {
+      const String env_value = os->get_environment("JSBRADGE_HOT_RELOAD").strip_edges().to_lower();
+      should_enable = (env_value == "1" || env_value == "true" || env_value == "yes" || env_value == "on");
+    } else if (os->is_debug_build()) {
+      Engine *engine = Engine::get_singleton();
+      const bool in_editor = engine != nullptr && engine->is_editor_hint();
+      if (!in_editor) {
+        if (ProjectSettings *ps = ProjectSettings::get_singleton()) {
+          should_enable = bool(ps->get_setting("jsbradge/editor/hot_reload_on_save", false));
+        }
+      }
+    }
+  }
+  if (should_enable) {
+    set_hot_reload_watch_enabled(true, hot_reload_poll_interval_ms);
+  }
+#endif
+}
+
+void JsBradgeRuntime::maybe_auto_start_cdp_inspector() {
+#if JSBRADGE_SHIPPING
+  return;
+#else
+  if (!initialized || active_runtime_backend != &v8_backend || v8_backend.is_cdp_server_active()) {
+    return;
+  }
+  int32_t port = -1;
+  String host = "127.0.0.1";
+  bool wait_for_debugger = false;
+
+  if (OS *os = OS::get_singleton()) {
+    const String port_env = os->get_environment("JSBRADGE_INSPECTOR_PORT").strip_edges();
+    if (!port_env.is_empty()) {
+      port = static_cast<int32_t>(port_env.to_int());
+    }
+    const String host_env = os->get_environment("JSBRADGE_INSPECTOR_HOST").strip_edges();
+    if (!host_env.is_empty()) {
+      host = host_env;
+    }
+    const String wait_env = os->get_environment("JSBRADGE_INSPECTOR_WAIT").strip_edges();
+    if (wait_env == "1" || wait_env == "true") {
+      wait_for_debugger = true;
+    }
+  }
+
+  if (port < 0) {
+    Engine *engine = Engine::get_singleton();
+    const bool in_editor = engine != nullptr && engine->is_editor_hint();
+    if (!in_editor) {
+      ProjectSettings *ps = ProjectSettings::get_singleton();
+      bool auto_enable = false;
+      if (ps != nullptr && ps->has_setting("jsbradge/debugger/auto_start_cdp")) {
+        auto_enable = bool(ps->get_setting("jsbradge/debugger/auto_start_cdp"));
+      } else if (OS *os = OS::get_singleton()) {
+        if (os->is_debug_build() &&
+            !os->get_cmdline_args().has("--headless") &&
+            !os->has_environment("JSBRADGE_EXPECTED_RUNTIME_ENGINE")) {
+          auto_enable = true;
+        }
+      }
+      if (auto_enable) {
+        port = (ps != nullptr && ps->has_setting("jsbradge/debugger/cdp_port"))
+            ? int32_t(ps->get_setting("jsbradge/debugger/cdp_port"))
+            : 9229;
+        if (ps != nullptr && ps->has_setting("jsbradge/debugger/cdp_host")) {
+          const String ps_host = String(ps->get_setting("jsbradge/debugger/cdp_host")).strip_edges();
+          if (!ps_host.is_empty()) {
+            host = ps_host;
+          }
+        }
+        if (ps != nullptr && ps->has_setting("jsbradge/debugger/wait_for_debugger")) {
+          wait_for_debugger = bool(ps->get_setting("jsbradge/debugger/wait_for_debugger"));
+        }
+      }
+    }
+  }
+
+  if (port >= 0) {
+    (void)start_cdp_inspector(port, host, wait_for_debugger);
+  }
+#endif
 }
 
 Dictionary JsBradgeRuntime::set_debug_breakpoint(const Dictionary &breakpoint) {
@@ -7973,8 +9036,16 @@ bool JsBradgeRuntime::reject_v8_session_mutation(const String &operation) {
 void JsBradgeRuntime::_notification(int what) {
 #if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
   if (what == NOTIFICATION_PROCESS) {
+#if JSBRADGE_SHIPPING
+    if (initialized && jsbradge_periodic_shipping_security_tick()) {
+      dispose_runtime();
+      return;
+    }
+#endif
     if (initialized && bundle_loaded && active_runtime_backend == &v8_backend &&
         !cached_is_host_js_dispatcher &&
+        !v8_backend.is_cdp_server_active() &&
+        !hot_reload_watch_enabled &&
         (!v8_backend.has_pending_session_timers() || !v8_backend.has_due_session_timers())) {
       return;
     }
@@ -8009,7 +9080,16 @@ void JsBradgeRuntime::_notification(int what) {
   }
 }
 
+void JsBradgeRuntime::wipe_staged_protected_modules() noexcept {
+  for (auto &m : staged_protected_modules) {
+    m.wipe_in_place();
+  }
+  staged_protected_modules.clear();
+  staged_protected_modules.shrink_to_fit();
+}
+
 void JsBradgeRuntime::dispose_runtime_internal(bool preserve_reload_state) {
+  wipe_staged_protected_modules();
   if (reject_v8_session_mutation("dispose_runtime")) return;
   teardown_backend_session();
   release_backend_payload_handles();
@@ -8041,7 +9121,15 @@ void JsBradgeRuntime::dispose_runtime_internal(bool preserve_reload_state) {
   }
   loaded_bundle_manifest.clear();
   loaded_bundle_manifest_path = String();
+  hot_reload_last_poll_msec = 0;
+  hot_reload_watched_manifest_mtime = 0;
+  hot_reload_watched_entry_mtime = 0;
+  hot_reload_watched_manifest_path = String();
+  hot_reload_watched_entry_path = String();
   if (!preserve_reload_state) {
+    hot_reload_watch_enabled = false;
+    hot_reload_auto_trigger_count = 0;
+    last_hot_reload_result.clear();
     committed_bundle_source_image.clear();
     script_records.clear();
 #if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
@@ -8306,6 +9394,7 @@ void JsBradgeRuntime::switch_backend_session(
 }
 
 void JsBradgeRuntime::teardown_backend_session() {
+  wipe_staged_protected_modules();
   if (reject_v8_session_mutation("teardown_backend_session")) return;
   set_process(false);
 #if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
@@ -8734,12 +9823,34 @@ void JsBradgeRuntime::record_diagnostic(const Dictionary &diagnostic) {
 }
 
 void JsBradgeRuntime::collect_console_entries() {
+  const bool echo_to_godot = should_echo_js_console_to_godot();
 #if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
   if (active_runtime_backend == &v8_backend) {
-    flush_buffered_v8_console_entries();
+    if (v8_backend.get_buffered_fast_console_count() > 0) {
+      std::vector<V8Runtime::FastConsoleEntry> flushed;
+      if (v8_backend.flush_buffered_fast_console_entries(flushed) && !flushed.empty()) {
+        if (echo_to_godot) {
+          for (const auto &fe : flushed) {
+            echo_js_console_entry_to_godot(
+                String::utf8(fe.level.data(), static_cast<int64_t>(fe.level.size())),
+                String::utf8(fe.message.data(), static_cast<int64_t>(fe.message.size())));
+          }
+        }
+        for (auto &entry : flushed) {
+          recent_console_entries.push_fast(std::move(entry));
+        }
+      }
+    }
     std::vector<V8Runtime::FastConsoleEntry> fast_entries;
     if (v8_backend.try_drain_console_entries_fast(fast_entries)) {
       if (!fast_entries.empty()) {
+        if (echo_to_godot) {
+          for (const auto &fe : fast_entries) {
+            echo_js_console_entry_to_godot(
+                String::utf8(fe.level.data(), static_cast<int64_t>(fe.level.size())),
+                String::utf8(fe.message.data(), static_cast<int64_t>(fe.message.size())));
+          }
+        }
         append_fast_console_entries(fast_entries);
       }
       return;
@@ -8748,11 +9859,19 @@ void JsBradgeRuntime::collect_console_entries() {
   flush_buffered_v8_console_entries();
   Array drained = runtime_backend().drain_console_entries();
   for (int64_t index = 0; index < drained.size(); index += 1) {
+    if (echo_to_godot && Variant(drained[index]).get_type() == Variant::DICTIONARY) {
+      Dictionary entry = drained[index];
+      echo_js_console_entry_to_godot(String(entry.get("level", "log")), String(entry.get("message", "")));
+    }
     recent_console_entries.push_back(drained[index]);
   }
 #else
   Array drained = runtime_backend().drain_console_entries();
   for (int64_t index = 0; index < drained.size(); index += 1) {
+    if (echo_to_godot && Variant(drained[index]).get_type() == Variant::DICTIONARY) {
+      Dictionary entry = drained[index];
+      echo_js_console_entry_to_godot(String(entry.get("level", "log")), String(entry.get("message", "")));
+    }
     recent_console_entries.push_back(drained[index]);
   }
   while (recent_console_entries.size() > 200) {

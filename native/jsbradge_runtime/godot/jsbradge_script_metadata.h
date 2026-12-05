@@ -17,11 +17,30 @@ struct JsBradgeScriptExportMetadata {
   uint32_t usage = PROPERTY_USAGE_DEFAULT;
 };
 
+struct JsBradgeScriptSignalArg {
+  String name;
+  String type;
+};
+
+struct JsBradgeScriptSignalMetadata {
+  String name;
+  Vector<JsBradgeScriptSignalArg> args;
+  int32_t line = 0;
+};
+
+struct JsBradgeScriptMethodMetadata {
+  String name;
+  int32_t arg_count = 0;
+  int32_t line = 0;
+};
+
 struct JsBradgeScriptMetadata {
   String class_name;
+  String base_type;
   String bundle_manifest_path;
   String runtime_path;
   bool auto_process = true;
+  bool is_tool = false;
   bool has_process_hook = true;
   bool has_physics_process_hook = true;
   bool has_input_hook = false;
@@ -29,6 +48,8 @@ struct JsBradgeScriptMetadata {
   PackedStringArray lifecycle;
   String owner;
   Vector<JsBradgeScriptExportMetadata> exports;
+  Vector<JsBradgeScriptSignalMetadata> signals;
+  Vector<JsBradgeScriptMethodMetadata> custom_methods;
   String error;
 };
 

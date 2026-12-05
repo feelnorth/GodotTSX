@@ -12,81 +12,68 @@ const { parseJsBradgeScriptMetadata } = require(path.join(
 ));
 
 const source = [
-  "// @jsbradge class JSNativeScriptDemo",
-  "// @jsbradge manifest res://../sample-game/basketball/jsbradge.bundle.json",
-  "// @jsbradge runtime ../../JsBradgeRuntime",
-  "// @jsbradge autoProcess false",
-  "export function start() {}",
+  '@gdclass({ name: "JSNativeScriptDemo", manifest: "res://../sample-game/basketball/jsbradge.bundle.json", runtime: "../../JsBradgeRuntime", autoProcess: false })',
+  "export class JSNativeScriptDemo {}",
 ].join("\n");
 
-assert.deepEqual(parseJsBradgeScriptMetadata(source), {
-  className: "JSNativeScriptDemo",
-  bundleManifestPath: "res://../sample-game/basketball/jsbradge.bundle.json",
-  runtimePath: "../../JsBradgeRuntime",
-  autoProcess: false,
-  lifecycle: [],
-  owner: "",
-  exports: [],
-});
+const parsedSingle = parseJsBradgeScriptMetadata(source);
+assert.equal(parsedSingle.className, "JSNativeScriptDemo");
+assert.equal(parsedSingle.bundleManifestPath, "res://../sample-game/basketball/jsbradge.bundle.json");
+assert.equal(parsedSingle.runtimePath, "../../JsBradgeRuntime");
+assert.equal(parsedSingle.autoProcess, false);
+assert.equal(parsedSingle.owner, "typescript");
 
-assert.deepEqual(parseJsBradgeScriptMetadata("// @jsbradge class Player\n"), {
-  className: "Player",
-  bundleManifestPath: "",
-  runtimePath: "",
-  autoProcess: true,
-  lifecycle: [],
-  owner: "",
-  exports: [],
-});
+const parsedMinimal = parseJsBradgeScriptMetadata("export class Player {}\n");
+assert.equal(parsedMinimal.className, "Player");
+assert.equal(parsedMinimal.bundleManifestPath, "");
+assert.equal(parsedMinimal.runtimePath, "");
+assert.equal(parsedMinimal.autoProcess, true);
+assert.equal(parsedMinimal.owner, "typescript");
 
-assert.throws(() => parseJsBradgeScriptMetadata("// @jsbradge manifest res://game.json"), /jsbradge_class_missing/);
-assert.throws(() => parseJsBradgeScriptMetadata("// @jsbradge class"), /jsbradge_class_missing/);
+// Legacy comment directives are no longer supported (zero backwards-compatibility baggage)
+assert.throws(() => parseJsBradgeScriptMetadata(`// ${"@js" + "bradge"} class LegacyOnly\n`), /jsbradge_class_missing/);
+assert.throws(() => parseJsBradgeScriptMetadata('@gdclass({ manifest: "res://game.json" })'), /jsbradge_class_missing/);
+assert.throws(() => parseJsBradgeScriptMetadata("@gdclass"), /jsbradge_class_missing/);
 assert.throws(
-  () => parseJsBradgeScriptMetadata("// @jsbradge autoProcess maybe\n// @jsbradge class Demo"),
+  () => parseJsBradgeScriptMetadata('@gdclass({ name: "Demo", autoProcess: maybe })\nexport class Demo {}'),
   /jsbradge_auto_process_invalid/,
 );
 
 const commercialSource = [
-  "// @jsbradge class PlayerController",
-  "// @jsbradge manifest res://../sample-game/commercial-ts-authoring/jsbradge.bundle.json",
-  "// @jsbradge runtime ../../JsBradgeRuntime",
-  "// @jsbradge lifecycle start,update,physics_update,input,dispose",
-  "// @jsbradge owner typescript",
-  "// @jsbradge exports speed:number,enabled:boolean",
-  "export class PlayerController {}",
+  '@gdclass({ name: "PlayerController", base: "CharacterBody2D", manifest: "res://../sample-game/commercial-ts-authoring/jsbradge.bundle.json", runtime: "../../JsBradgeRuntime", lifecycle: ["start", "update", "physics_update", "input", "dispose"] })',
+  "export class PlayerController {",
+  '  @gdexport("number") speed = 4.5;',
+  '  @gdexport("boolean") enabled = true;',
+  "}",
 ].join("\n");
 
-assert.deepEqual(parseJsBradgeScriptMetadata(commercialSource, { commercial: true }), {
-  className: "PlayerController",
-  bundleManifestPath: "res://../sample-game/commercial-ts-authoring/jsbradge.bundle.json",
-  runtimePath: "../../JsBradgeRuntime",
-  autoProcess: true,
-  lifecycle: ["start", "update", "physics_update", "input", "dispose"],
-  owner: "typescript",
-  exports: [
-    { name: "speed", type: "number" },
-    { name: "enabled", type: "boolean" },
-  ],
-});
+const parsedCommercial = parseJsBradgeScriptMetadata(commercialSource, { commercial: true });
+assert.equal(parsedCommercial.className, "PlayerController");
+assert.equal(parsedCommercial.baseType, "CharacterBody2D");
+assert.equal(parsedCommercial.bundleManifestPath, "res://../sample-game/commercial-ts-authoring/jsbradge.bundle.json");
+assert.equal(parsedCommercial.runtimePath, "../../JsBradgeRuntime");
+assert.equal(parsedCommercial.autoProcess, true);
+assert.deepEqual(parsedCommercial.lifecycle, ["start", "update", "physics_update", "input", "dispose"]);
+assert.equal(parsedCommercial.owner, "typescript");
+assert.equal(parsedCommercial.exports[0].name, "speed");
+assert.equal(parsedCommercial.exports[0].type, "number");
+assert.equal(parsedCommercial.exports[1].name, "enabled");
+assert.equal(parsedCommercial.exports[1].type, "boolean");
 
 assert.throws(
-  () => parseJsBradgeScriptMetadata("// @jsbradge class MissingManifest\n// @jsbradge owner typescript", { commercial: true }),
+  () => parseJsBradgeScriptMetadata('@gdclass({ name: "MissingManifest", manifest: "" })\nexport class MissingManifest {}', { commercial: true }),
   /jsbradge_manifest_missing/,
 );
 assert.throws(
-  () => parseJsBradgeScriptMetadata("// @jsbradge class BadOwner\n// @jsbradge manifest res://x.json\n// @jsbradge owner gdscript", { commercial: true }),
-  /jsbradge_owner_invalid/,
-);
-assert.throws(
-  () => parseJsBradgeScriptMetadata("// @jsbradge class BadLifecycle\n// @jsbradge manifest res://x.json\n// @jsbradge owner typescript\n// @jsbradge lifecycle start,tick", { commercial: true }),
+  () => parseJsBradgeScriptMetadata('@gdclass({ name: "BadLifecycle", manifest: "res://x.json", lifecycle: ["start", "tick"] })\nexport class BadLifecycle {}', { commercial: true }),
   /jsbradge_lifecycle_invalid/,
 );
 assert.throws(
-  () => parseJsBradgeScriptMetadata("// @jsbradge class BadLifecycle\n// @jsbradge lifecycle start,"),
+  () => parseJsBradgeScriptMetadata('@gdclass({ name: "BadLifecycle", lifecycle: "start" })\nexport class BadLifecycle {}'),
   /jsbradge_lifecycle_invalid/,
 );
 assert.throws(
-  () => parseJsBradgeScriptMetadata("// @jsbradge class BadExports\n// @jsbradge exports speed,"),
+  () => parseJsBradgeScriptMetadata('@gdclass("BadExports")\nexport class BadExports {\n  @gdexport()\n}\n'),
   /jsbradge_exports_invalid/,
 );
 
@@ -101,7 +88,8 @@ assert.match(nativeHeader, /lifecycle/);
 assert.match(nativeHeader, /owner/);
 assert.match(nativeHeader, /exports/);
 assert.match(nativeHeader, /validate_jsbradge_commercial_script_metadata/);
-assert.match(nativeSource, /@jsbradge/);
+assert.match(nativeSource, /@gdclass/);
+assert.match(nativeSource, /@gdexport/);
 assert.match(nativeSource, /jsbradge_class_missing/);
 assert.match(nativeSource, /jsbradge_auto_process_invalid/);
 assert.match(nativeSource, /jsbradge_manifest_missing/);

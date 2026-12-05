@@ -30,6 +30,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <limits>
 #include <string>
 #include <utility>
@@ -1112,10 +1113,124 @@ const char *snapshot_constructor(Variant::Type type) {
   }
 }
 
+bool extract_numeric_packed_raw_bytes(
+    const Variant &value,
+    const void *&out_ptr,
+    size_t &out_elem_count,
+    size_t &out_elem_bytes) {
+  static_assert(sizeof(uint8_t) == 1 && sizeof(int32_t) == 4 && sizeof(int64_t) == 8 &&
+                sizeof(float) == 4 && sizeof(double) == 8);
+  switch (value.get_type()) {
+    case Variant::PACKED_BYTE_ARRAY: {
+      const PackedByteArray *arr = VariantInternal::get_byte_array(&value);
+      if (arr == nullptr) return false;
+      out_elem_count = static_cast<size_t>(std::max<int64_t>(0, arr->size()));
+      out_elem_bytes = sizeof(uint8_t);
+      out_ptr = out_elem_count > 0 ? arr->ptr() : nullptr;
+      return true;
+    }
+    case Variant::PACKED_INT32_ARRAY: {
+      const PackedInt32Array *arr = VariantInternal::get_int32_array(&value);
+      if (arr == nullptr) return false;
+      out_elem_count = static_cast<size_t>(std::max<int64_t>(0, arr->size()));
+      out_elem_bytes = sizeof(int32_t);
+      out_ptr = out_elem_count > 0 ? arr->ptr() : nullptr;
+      return true;
+    }
+    case Variant::PACKED_INT64_ARRAY: {
+      const PackedInt64Array *arr = VariantInternal::get_int64_array(&value);
+      if (arr == nullptr) return false;
+      out_elem_count = static_cast<size_t>(std::max<int64_t>(0, arr->size()));
+      out_elem_bytes = sizeof(int64_t);
+      out_ptr = out_elem_count > 0 ? arr->ptr() : nullptr;
+      return true;
+    }
+    case Variant::PACKED_FLOAT32_ARRAY: {
+      const PackedFloat32Array *arr = VariantInternal::get_float32_array(&value);
+      if (arr == nullptr) return false;
+      out_elem_count = static_cast<size_t>(std::max<int64_t>(0, arr->size()));
+      out_elem_bytes = sizeof(float);
+      out_ptr = out_elem_count > 0 ? arr->ptr() : nullptr;
+      return true;
+    }
+    case Variant::PACKED_FLOAT64_ARRAY: {
+      const PackedFloat64Array *arr = VariantInternal::get_float64_array(&value);
+      if (arr == nullptr) return false;
+      out_elem_count = static_cast<size_t>(std::max<int64_t>(0, arr->size()));
+      out_elem_bytes = sizeof(double);
+      out_ptr = out_elem_count > 0 ? arr->ptr() : nullptr;
+      return true;
+    }
+    default:
+      return false;
+  }
+}
+
 v8::MaybeLocal<v8::Value> packed_snapshot(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
     const Variant &value) {
+  const char *constructor_name = snapshot_constructor(value.get_type());
+  if (constructor_name != nullptr) {
+    v8::Local<v8::Value> constructor_value;
+    if (!context->Global()->Get(
+            context,
+            make_string(isolate, constructor_name)).ToLocal(&constructor_value) ||
+        !constructor_value->IsFunction()) {
+      throw_container_error(
+          isolate,
+          "JSB_NATIVE_VALUE_ALLOCATION_FAILED",
+          "PackedArray snapshot constructor is unavailable.");
+      return v8::MaybeLocal<v8::Value>();
+    }
+    const void *raw_ptr = nullptr;
+    size_t elem_count = 0;
+    size_t elem_bytes = 0;
+    if (!extract_numeric_packed_raw_bytes(value, raw_ptr, elem_count, elem_bytes) ||
+        elem_count > std::numeric_limits<size_t>::max() / elem_bytes) {
+      throw_container_error(
+          isolate,
+          "JSB_NATIVE_VALUE_ALLOCATION_FAILED",
+          "PackedArray snapshot size overflow.");
+      return v8::MaybeLocal<v8::Value>();
+    }
+    const size_t byte_len = elem_count * elem_bytes;
+    v8::Local<v8::ArrayBuffer> ab;
+    if (byte_len > 0) {
+      std::unique_ptr<v8::BackingStore> store = v8::ArrayBuffer::NewBackingStore(
+          isolate,
+          byte_len,
+          v8::BackingStoreInitializationMode::kUninitialized,
+          v8::BackingStoreOnFailureMode::kReturnNull);
+      if (!store || store->Data() == nullptr) {
+        throw_container_error(
+            isolate,
+            "JSB_NATIVE_VALUE_ALLOCATION_FAILED",
+            "PackedArray snapshot BackingStore allocation failed.");
+        return v8::MaybeLocal<v8::Value>();
+      }
+      if (raw_ptr != nullptr) {
+        std::memcpy(store->Data(), raw_ptr, byte_len);
+      }
+      ab = v8::ArrayBuffer::New(isolate, std::move(store));
+    } else {
+      ab = v8::ArrayBuffer::New(isolate, 0);
+    }
+    v8::Local<v8::Value> argv[] = {
+      ab,
+      v8::Integer::NewFromUnsigned(isolate, 0),
+      v8::Number::New(isolate, static_cast<double>(elem_count)),
+    };
+    v8::Local<v8::Object> snapshot;
+    if (!constructor_value.As<v8::Function>()->NewInstance(
+            context,
+            3,
+            argv).ToLocal(&snapshot)) {
+      return v8::MaybeLocal<v8::Value>();
+    }
+    return snapshot;
+  }
+
   const int64_t size = packed_size(value);
   v8::Local<v8::Array> values = v8::Array::New(isolate, int(size));
   for (int64_t index = 0; index < size; index += 1) {
@@ -1132,28 +1247,7 @@ v8::MaybeLocal<v8::Value> packed_snapshot(
       return v8::MaybeLocal<v8::Value>();
     }
   }
-  const char *constructor_name = snapshot_constructor(value.get_type());
-  if (constructor_name == nullptr) return values;
-  v8::Local<v8::Value> constructor_value;
-  if (!context->Global()->Get(
-          context,
-          make_string(isolate, constructor_name)).ToLocal(&constructor_value) ||
-      !constructor_value->IsFunction()) {
-    throw_container_error(
-        isolate,
-        "JSB_NATIVE_VALUE_ALLOCATION_FAILED",
-        "PackedArray snapshot constructor is unavailable.");
-    return v8::MaybeLocal<v8::Value>();
-  }
-  v8::Local<v8::Value> argv[] = {values};
-  v8::Local<v8::Object> snapshot;
-  if (!constructor_value.As<v8::Function>()->NewInstance(
-          context,
-          1,
-          argv).ToLocal(&snapshot)) {
-    return v8::MaybeLocal<v8::Value>();
-  }
-  return snapshot;
+  return values;
 }
 
 struct SnapshotContext {
@@ -1689,6 +1783,516 @@ void packed_clear_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   if (record == nullptr) return;
   packed_clear_typed<ExpectedType>(record);
   args.GetReturnValue().Set(v8::Undefined(isolate));
+}
+
+template <Variant::Type ExpectedType>
+struct PackedBulkTypedArrayTraits {
+  static constexpr bool kSupported = false;
+  static constexpr size_t kElementBytes = 0;
+  static constexpr size_t kComponentStride = 1;
+};
+
+template <>
+struct PackedBulkTypedArrayTraits<Variant::PACKED_BYTE_ARRAY> {
+  static constexpr bool kSupported = true;
+  static constexpr size_t kElementBytes = sizeof(uint8_t);
+  static constexpr size_t kComponentStride = 1;
+  static bool matches_view(v8::Local<v8::Value> val) { return !val.IsEmpty() && val->IsUint8Array(); }
+  template <typename BufferHandle>
+  static v8::Local<v8::TypedArray> new_view(BufferHandle buf, size_t len) {
+    return v8::Uint8Array::New(buf, 0, len);
+  }
+};
+
+template <>
+struct PackedBulkTypedArrayTraits<Variant::PACKED_INT32_ARRAY> {
+  static constexpr bool kSupported = true;
+  static constexpr size_t kElementBytes = sizeof(int32_t);
+  static constexpr size_t kComponentStride = 1;
+  static bool matches_view(v8::Local<v8::Value> val) { return !val.IsEmpty() && val->IsInt32Array(); }
+  template <typename BufferHandle>
+  static v8::Local<v8::TypedArray> new_view(BufferHandle buf, size_t len) {
+    return v8::Int32Array::New(buf, 0, len);
+  }
+};
+
+template <>
+struct PackedBulkTypedArrayTraits<Variant::PACKED_INT64_ARRAY> {
+  static constexpr bool kSupported = true;
+  static constexpr size_t kElementBytes = sizeof(int64_t);
+  static constexpr size_t kComponentStride = 1;
+  static bool matches_view(v8::Local<v8::Value> val) { return !val.IsEmpty() && val->IsBigInt64Array(); }
+  template <typename BufferHandle>
+  static v8::Local<v8::TypedArray> new_view(BufferHandle buf, size_t len) {
+    return v8::BigInt64Array::New(buf, 0, len);
+  }
+};
+
+template <>
+struct PackedBulkTypedArrayTraits<Variant::PACKED_FLOAT32_ARRAY> {
+  static constexpr bool kSupported = true;
+  static constexpr size_t kElementBytes = sizeof(float);
+  static constexpr size_t kComponentStride = 1;
+  static bool matches_view(v8::Local<v8::Value> val) { return !val.IsEmpty() && val->IsFloat32Array(); }
+  template <typename BufferHandle>
+  static v8::Local<v8::TypedArray> new_view(BufferHandle buf, size_t len) {
+    return v8::Float32Array::New(buf, 0, len);
+  }
+};
+
+template <>
+struct PackedBulkTypedArrayTraits<Variant::PACKED_FLOAT64_ARRAY> {
+  static constexpr bool kSupported = true;
+  static constexpr size_t kElementBytes = sizeof(double);
+  static constexpr size_t kComponentStride = 1;
+  static bool matches_view(v8::Local<v8::Value> val) { return !val.IsEmpty() && val->IsFloat64Array(); }
+  template <typename BufferHandle>
+  static v8::Local<v8::TypedArray> new_view(BufferHandle buf, size_t len) {
+    return v8::Float64Array::New(buf, 0, len);
+  }
+};
+
+template <>
+struct PackedBulkTypedArrayTraits<Variant::PACKED_VECTOR2_ARRAY> {
+  static constexpr bool kSupported = (sizeof(Vector2) == 2 * sizeof(float));
+  static constexpr size_t kElementBytes = sizeof(float);
+  static constexpr size_t kComponentStride = 2;
+  static bool matches_view(v8::Local<v8::Value> val) { return !val.IsEmpty() && val->IsFloat32Array(); }
+  template <typename BufferHandle>
+  static v8::Local<v8::TypedArray> new_view(BufferHandle buf, size_t len) {
+    return v8::Float32Array::New(buf, 0, len);
+  }
+};
+
+template <>
+struct PackedBulkTypedArrayTraits<Variant::PACKED_VECTOR3_ARRAY> {
+  static constexpr bool kSupported = (sizeof(Vector3) == 3 * sizeof(float));
+  static constexpr size_t kElementBytes = sizeof(float);
+  static constexpr size_t kComponentStride = 3;
+  static bool matches_view(v8::Local<v8::Value> val) { return !val.IsEmpty() && val->IsFloat32Array(); }
+  template <typename BufferHandle>
+  static v8::Local<v8::TypedArray> new_view(BufferHandle buf, size_t len) {
+    return v8::Float32Array::New(buf, 0, len);
+  }
+};
+
+template <>
+struct PackedBulkTypedArrayTraits<Variant::PACKED_VECTOR4_ARRAY> {
+  static constexpr bool kSupported = (sizeof(Vector4) == 4 * sizeof(float));
+  static constexpr size_t kElementBytes = sizeof(float);
+  static constexpr size_t kComponentStride = 4;
+  static bool matches_view(v8::Local<v8::Value> val) { return !val.IsEmpty() && val->IsFloat32Array(); }
+  template <typename BufferHandle>
+  static v8::Local<v8::TypedArray> new_view(BufferHandle buf, size_t len) {
+    return v8::Float32Array::New(buf, 0, len);
+  }
+};
+
+template <>
+struct PackedBulkTypedArrayTraits<Variant::PACKED_COLOR_ARRAY> {
+  static constexpr bool kSupported = (sizeof(Color) == 4 * sizeof(float));
+  static constexpr size_t kElementBytes = sizeof(float);
+  static constexpr size_t kComponentStride = 4;
+  static bool matches_view(v8::Local<v8::Value> val) { return !val.IsEmpty() && val->IsFloat32Array(); }
+  template <typename BufferHandle>
+  static v8::Local<v8::TypedArray> new_view(BufferHandle buf, size_t len) {
+    return v8::Float32Array::New(buf, 0, len);
+  }
+};
+
+v8::MaybeLocal<v8::Object> lookup_intrinsic_typed_array_prototype(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context) {
+  v8::TryCatch try_catch(isolate);
+  v8::Local<v8::ArrayBuffer> dummy_ab = v8::ArrayBuffer::New(isolate, 0);
+  v8::Local<v8::Uint8Array> dummy_u8 = v8::Uint8Array::New(dummy_ab, 0, 0);
+  v8::Local<v8::Value> u8_proto = dummy_u8->GetPrototype();
+  if (u8_proto.IsEmpty() || !u8_proto->IsObject()) {
+    try_catch.Reset();
+    return v8::MaybeLocal<v8::Object>();
+  }
+  v8::Local<v8::Value> ta_proto = u8_proto.As<v8::Object>()->GetPrototype();
+  if (ta_proto.IsEmpty() || !ta_proto->IsObject()) {
+    try_catch.Reset();
+    return v8::MaybeLocal<v8::Object>();
+  }
+  return ta_proto.As<v8::Object>();
+}
+
+bool validate_container_typed_array_view(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::TypedArray> view) {
+  V8TypedObjectArena *arena = V8TypedObjectArena::from_isolate(isolate);
+  v8::Local<v8::Function> values_fn =
+      arena != nullptr ? arena->typed_array_values() : v8::Local<v8::Function>();
+  if (values_fn.IsEmpty()) {
+    v8::TryCatch lookup_catch(isolate);
+    v8::Local<v8::Object> ta_proto;
+    v8::Local<v8::Value> raw_values;
+    if (!lookup_intrinsic_typed_array_prototype(isolate, context).ToLocal(&ta_proto) ||
+        !ta_proto->Get(context, make_string(isolate, "values")).ToLocal(&raw_values) ||
+        !raw_values->IsFunction()) {
+      lookup_catch.Reset();
+      return false;
+    }
+    values_fn = raw_values.As<v8::Function>();
+    if (arena != nullptr) {
+      arena->cache_typed_array_values(values_fn);
+    }
+  }
+  v8::TryCatch call_catch(isolate);
+  v8::Local<v8::Value> iter;
+  if (!values_fn->Call(context, view, 0, nullptr).ToLocal(&iter)) {
+    call_catch.Reset();
+    return false;
+  }
+  return true;
+}
+
+bool resolve_container_typed_array_writable_ptr(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context,
+    v8::Local<v8::TypedArray> view,
+    uint8_t *&out_ptr,
+    size_t &out_elem_len,
+    size_t &out_byte_len) {
+  out_ptr = nullptr;
+  out_elem_len = 0;
+  out_byte_len = 0;
+  if (!validate_container_typed_array_view(isolate, context, view)) {
+    return false;
+  }
+  v8::TryCatch try_catch(isolate);
+  v8::Local<v8::Object> ta_proto;
+  v8::Local<v8::Value> desc_val;
+  if (!lookup_intrinsic_typed_array_prototype(isolate, context).ToLocal(&ta_proto) ||
+      !ta_proto->GetOwnPropertyDescriptor(context, make_string(isolate, "buffer")).ToLocal(&desc_val) ||
+      !desc_val->IsObject()) {
+    try_catch.Reset();
+    return false;
+  }
+  v8::Local<v8::Value> getter_val;
+  if (!desc_val.As<v8::Object>()->Get(context, make_string(isolate, "get")).ToLocal(&getter_val) ||
+      !getter_val->IsFunction()) {
+    try_catch.Reset();
+    return false;
+  }
+  v8::Local<v8::Value> buf_val;
+  if (!getter_val.As<v8::Function>()->Call(context, view, 0, nullptr).ToLocal(&buf_val)) {
+    try_catch.Reset();
+    return false;
+  }
+  uint8_t *base_bytes = nullptr;
+  size_t buf_byte_len = 0;
+  if (buf_val->IsArrayBuffer()) {
+    v8::Local<v8::ArrayBuffer> ab = buf_val.As<v8::ArrayBuffer>();
+    if (ab->WasDetached()) return false;
+    base_bytes = static_cast<uint8_t *>(ab->Data());
+    buf_byte_len = ab->ByteLength();
+  } else if (buf_val->IsSharedArrayBuffer()) {
+    v8::Local<v8::SharedArrayBuffer> sab = buf_val.As<v8::SharedArrayBuffer>();
+    base_bytes = static_cast<uint8_t *>(sab->Data());
+    buf_byte_len = sab->ByteLength();
+  } else {
+    return false;
+  }
+  const size_t byte_offset = view->ByteOffset();
+  const size_t byte_len = view->ByteLength();
+  if (byte_offset > buf_byte_len || byte_len > buf_byte_len - byte_offset) {
+    return false;
+  }
+  out_elem_len = view->Length();
+  out_byte_len = byte_len;
+  out_ptr = base_bytes != nullptr ? (base_bytes + byte_offset) : nullptr;
+  return true;
+}
+
+v8::Local<v8::Object> resolve_packed_bulk_receiver(
+    const v8::FunctionCallbackInfo<v8::Value> &args,
+    int &out_arg_offset) {
+  out_arg_offset = 0;
+  if (is_v8_native_variant_wrapper(args.This())) {
+    return args.This();
+  }
+  if (args.Length() > 0 && args[0]->IsObject()) {
+    v8::Local<v8::Object> candidate = args[0].As<v8::Object>();
+    if (is_v8_native_variant_wrapper(candidate)) {
+      out_arg_offset = 1;
+      return candidate;
+    }
+  }
+  return args.This();
+}
+
+template <Variant::Type ExpectedType, bool SharedBacking>
+void packed_export_typed_array_impl(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  using Traits = PackedBulkTypedArrayTraits<ExpectedType>;
+  static_assert(Traits::kSupported);
+  v8::Isolate *isolate = args.GetIsolate();
+  int arg_offset = 0;
+  v8::Local<v8::Object> receiver = resolve_packed_bulk_receiver(args, arg_offset);
+  JsBradgeNativeVariantRecord *record = require_typed_receiver(
+      isolate, args.Data(), receiver, ExpectedType);
+  if (record == nullptr) return;
+
+  const auto *array = packed_array_typed<ExpectedType>(
+      static_cast<const Variant *>(&record->value));
+  if (array == nullptr) return;
+  const size_t godot_len = static_cast<size_t>(std::max<int64_t>(0, array->size()));
+  if (godot_len > std::numeric_limits<size_t>::max() / (Traits::kComponentStride * Traits::kElementBytes)) {
+    throw_container_error(
+        isolate,
+        "JSB_NATIVE_VALUE_ALLOCATION_FAILED",
+        "PackedArray TypedArray size overflow.");
+    return;
+  }
+  const size_t typed_len = godot_len * Traits::kComponentStride;
+  const size_t byte_len = typed_len * Traits::kElementBytes;
+  const void *src_ptr = godot_len > 0 ? static_cast<const void *>(array->ptr()) : nullptr;
+
+  if constexpr (SharedBacking) {
+    v8::Local<v8::SharedArrayBuffer> sab;
+    if (byte_len > 0) {
+      std::unique_ptr<v8::BackingStore> store = v8::SharedArrayBuffer::NewBackingStore(
+          isolate,
+          byte_len,
+          v8::BackingStoreInitializationMode::kUninitialized,
+          v8::BackingStoreOnFailureMode::kReturnNull);
+      if (!store || store->Data() == nullptr) {
+        throw_container_error(
+            isolate,
+            "JSB_NATIVE_VALUE_ALLOCATION_FAILED",
+            "PackedArray SharedArrayBuffer allocation failed.");
+        return;
+      }
+      if (src_ptr != nullptr) {
+        std::memcpy(store->Data(), src_ptr, byte_len);
+      }
+      sab = v8::SharedArrayBuffer::New(isolate, std::move(store));
+    } else {
+      sab = v8::SharedArrayBuffer::New(isolate, 0);
+    }
+    args.GetReturnValue().Set(Traits::new_view(sab, typed_len));
+  } else {
+    v8::Local<v8::ArrayBuffer> ab;
+    if (byte_len > 0) {
+      std::unique_ptr<v8::BackingStore> store = v8::ArrayBuffer::NewBackingStore(
+          isolate,
+          byte_len,
+          v8::BackingStoreInitializationMode::kUninitialized,
+          v8::BackingStoreOnFailureMode::kReturnNull);
+      if (!store || store->Data() == nullptr) {
+        throw_container_error(
+            isolate,
+            "JSB_NATIVE_VALUE_ALLOCATION_FAILED",
+            "PackedArray ArrayBuffer allocation failed.");
+        return;
+      }
+      if (src_ptr != nullptr) {
+        std::memcpy(store->Data(), src_ptr, byte_len);
+      }
+      ab = v8::ArrayBuffer::New(isolate, std::move(store));
+    } else {
+      ab = v8::ArrayBuffer::New(isolate, 0);
+    }
+    args.GetReturnValue().Set(Traits::new_view(ab, typed_len));
+  }
+}
+
+template <Variant::Type ExpectedType>
+void packed_to_typed_array_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  packed_export_typed_array_impl<ExpectedType, false>(args);
+}
+
+template <Variant::Type ExpectedType>
+void packed_to_shared_typed_array_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  packed_export_typed_array_impl<ExpectedType, true>(args);
+}
+
+template <Variant::Type ExpectedType>
+void packed_copy_to_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  using Traits = PackedBulkTypedArrayTraits<ExpectedType>;
+  static_assert(Traits::kSupported);
+  v8::Isolate *isolate = args.GetIsolate();
+  v8::Local<v8::Context> context = isolate->GetCurrentContext();
+  int arg_offset = 0;
+  v8::Local<v8::Object> receiver = resolve_packed_bulk_receiver(args, arg_offset);
+  JsBradgeTypedBindingRegistry *registry = nullptr;
+  JsBradgeNativeVariantRecord *record = require_typed_receiver(
+      isolate, args.Data(), receiver, ExpectedType, &registry);
+  if (record == nullptr) return;
+
+  if (args.Length() <= arg_offset || !Traits::matches_view(args[arg_offset])) {
+    throw_container_error(
+        isolate,
+        "JSB_TYPE_MISMATCH",
+        "PackedArray.copyTo requires a matching destination TypedArray.");
+    return;
+  }
+
+  size_t dst_elem_offset = 0;
+  if (args.Length() > arg_offset + 1 && !args[arg_offset + 1]->IsUndefined()) {
+    if (!args[arg_offset + 1]->IsNumber()) {
+      throw_container_error(
+          isolate,
+          "JSB_TYPE_MISMATCH",
+          "PackedArray.copyTo targetOffset must be an integer.");
+      return;
+    }
+    const double raw_offset = args[arg_offset + 1].As<v8::Number>()->Value();
+    if (!std::isfinite(raw_offset) || std::trunc(raw_offset) != raw_offset ||
+        raw_offset < 0.0 || raw_offset > static_cast<double>(JSBRADGE_MAX_SAFE_INTEGER)) {
+      throw_container_error(
+          isolate,
+          "JSB_OUT_OF_RANGE",
+          "PackedArray.copyTo targetOffset is out of range.");
+      return;
+    }
+    dst_elem_offset = static_cast<size_t>(raw_offset);
+  }
+
+  v8::Local<v8::TypedArray> dst_view = args[arg_offset].As<v8::TypedArray>();
+  uint8_t *dst_base_ptr = nullptr;
+  size_t dst_elem_len = 0;
+  size_t dst_byte_len = 0;
+  if (!resolve_container_typed_array_writable_ptr(
+          isolate, context, dst_view, dst_base_ptr, dst_elem_len, dst_byte_len)) {
+    throw_container_error(
+        isolate,
+        "JSB_TYPE_MISMATCH",
+        "PackedArray.copyTo destination TypedArray buffer is detached or out of bounds.");
+    return;
+  }
+
+  JsBradgeNativeVariantRecord *verified_record = require_v8_native_variant_callback(
+      isolate, registry, receiver, ExpectedType);
+  if (verified_record == nullptr) return;
+  if (verified_record != record) {
+    throw_container_error(
+        isolate,
+        "JSB_OBJECT_DISPOSED",
+        "Native container receiver changed during copyTo validation.");
+    return;
+  }
+
+  const auto *array = packed_array_typed<ExpectedType>(
+      static_cast<const Variant *>(&record->value));
+  if (array == nullptr) return;
+  const size_t godot_len = static_cast<size_t>(std::max<int64_t>(0, array->size()));
+  const size_t src_typed_len = godot_len * Traits::kComponentStride;
+  if (dst_elem_offset > dst_elem_len || src_typed_len > dst_elem_len - dst_elem_offset) {
+    throw_container_error(
+        isolate,
+        "JSB_OUT_OF_RANGE",
+        "PackedArray.copyTo destination TypedArray is too small.");
+    return;
+  }
+  const size_t copy_bytes = src_typed_len * Traits::kElementBytes;
+  if (copy_bytes > 0) {
+    const void *src_ptr = static_cast<const void *>(array->ptr());
+    if (src_ptr == nullptr || dst_base_ptr == nullptr) {
+      throw_container_error(
+          isolate,
+          "JSB_NATIVE_VALUE_ALLOCATION_FAILED",
+          "PackedArray.copyTo encountered an invalid buffer pointer.");
+      return;
+    }
+    std::memcpy(dst_base_ptr + dst_elem_offset * Traits::kElementBytes, src_ptr, copy_bytes);
+  }
+  args.GetReturnValue().Set(v8::Number::New(isolate, static_cast<double>(src_typed_len)));
+}
+
+template <Variant::Type ExpectedType>
+void packed_copy_from_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  using Traits = PackedBulkTypedArrayTraits<ExpectedType>;
+  static_assert(Traits::kSupported);
+  v8::Isolate *isolate = args.GetIsolate();
+  v8::Local<v8::Context> context = isolate->GetCurrentContext();
+  int arg_offset = 0;
+  v8::Local<v8::Object> receiver = resolve_packed_bulk_receiver(args, arg_offset);
+  JsBradgeTypedBindingRegistry *registry = nullptr;
+  JsBradgeNativeVariantRecord *record = require_typed_receiver(
+      isolate, args.Data(), receiver, ExpectedType, &registry);
+  if (record == nullptr) return;
+
+  if (args.Length() <= arg_offset || !Traits::matches_view(args[arg_offset])) {
+    throw_container_error(
+        isolate,
+        "JSB_TYPE_MISMATCH",
+        "PackedArray.copyFrom requires a matching source TypedArray.");
+    return;
+  }
+
+  v8::Local<v8::TypedArray> src_view = args[arg_offset].As<v8::TypedArray>();
+  if (!validate_container_typed_array_view(isolate, context, src_view)) {
+    throw_container_error(
+        isolate,
+        "JSB_TYPE_MISMATCH",
+        "PackedArray.copyFrom source TypedArray buffer is detached or out of bounds.");
+    return;
+  }
+
+  JsBradgeNativeVariantRecord *verified_record = require_v8_native_variant_callback(
+      isolate, registry, receiver, ExpectedType);
+  if (verified_record == nullptr) return;
+  if (verified_record != record) {
+    throw_container_error(
+        isolate,
+        "JSB_OBJECT_DISPOSED",
+        "Native container receiver changed during copyFrom validation.");
+    return;
+  }
+
+  const size_t src_elem_len = src_view->Length();
+  const size_t src_byte_len = src_view->ByteLength();
+  if (src_elem_len > std::numeric_limits<size_t>::max() / Traits::kElementBytes ||
+      src_byte_len != src_elem_len * Traits::kElementBytes) {
+    throw_container_error(
+        isolate,
+        "JSB_TYPE_MISMATCH",
+        "PackedArray.copyFrom source TypedArray length is invalid.");
+    return;
+  }
+  if (src_elem_len % Traits::kComponentStride != 0) {
+    throw_container_error(
+        isolate,
+        "JSB_OUT_OF_RANGE",
+        "PackedArray.copyFrom Float32Array length must be a multiple of component stride.");
+    return;
+  }
+  const size_t new_godot_count = src_elem_len / Traits::kComponentStride;
+  if (new_godot_count > static_cast<size_t>(std::numeric_limits<int32_t>::max())) {
+    throw_container_error(
+        isolate,
+        "JSB_OUT_OF_RANGE",
+        "PackedArray.copyFrom element count exceeds maximum PackedArray capacity.");
+    return;
+  }
+
+  auto *array = packed_array_typed<ExpectedType>(&record->value);
+  if (array == nullptr) return;
+  const int64_t target_size = static_cast<int64_t>(new_godot_count);
+  if (array->size() != target_size) {
+    if (array->resize(target_size) != OK) {
+      throw_container_error(
+          isolate,
+          "JSB_NATIVE_VALUE_ALLOCATION_FAILED",
+          "PackedArray.copyFrom failed to resize native buffer.");
+      return;
+    }
+  }
+  if (src_byte_len > 0) {
+    void *dst_ptr = static_cast<void *>(array->ptrw());
+    if (dst_ptr == nullptr || src_view->CopyContents(dst_ptr, src_byte_len) != src_byte_len) {
+      throw_container_error(
+          isolate,
+          "JSB_NATIVE_VALUE_ALLOCATION_FAILED",
+          "PackedArray.copyFrom failed to copy TypedArray contents.");
+      return;
+    }
+  }
+  args.GetReturnValue().Set(receiver);
 }
 
 void get_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
@@ -2306,6 +2910,16 @@ void install_packed_methods_for_type(
       state, isolate, object_template, "push", packed_push_callback<ExpectedType>);
   set_method(
       state, isolate, object_template, "clear", packed_clear_callback<ExpectedType>);
+  if constexpr (PackedBulkTypedArrayTraits<ExpectedType>::kSupported) {
+    set_method(
+        state, isolate, object_template, "toTypedArray", packed_to_typed_array_callback<ExpectedType>);
+    set_method(
+        state, isolate, object_template, "toSharedTypedArray", packed_to_shared_typed_array_callback<ExpectedType>);
+    set_method(
+        state, isolate, object_template, "copyTo", packed_copy_to_callback<ExpectedType>);
+    set_method(
+        state, isolate, object_template, "copyFrom", packed_copy_from_callback<ExpectedType>);
+  }
   object_template->SetNativeDataProperty(
       make_string(isolate, "length"),
       packed_length_callback<ExpectedType>,

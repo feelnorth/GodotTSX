@@ -161,13 +161,9 @@ try {
     writeProjectFile(
       `scripts/ts/${cls.name}.ts`,
       [
-        `// @jsbradge class ${cls.name}`,
-        "// @jsbradge manifest res://bundle/jsbradge.bundle.json",
-        "// @jsbradge runtime ../JsBradgeRuntime",
-        `// @jsbradge lifecycle ${cls.lifecycle}`,
-        `// @jsbradge autoProcess ${cls.autoProcess ? "true" : "false"}`,
-        "// @jsbradge owner typescript",
+        `import { gdclass } from "jsbradge/godot";`,
         "",
+        `@gdclass({ name: "${cls.name}", manifest: "res://bundle/jsbradge.bundle.json", runtime: "../JsBradgeRuntime", autoProcess: ${cls.autoProcess ? "true" : "false"}, lifecycle: ${JSON.stringify(cls.lifecycle.split(","))} })`,
         `export { ${cls.name} } from "../../bundle/behaviours";`,
         "",
       ].join("\n"),

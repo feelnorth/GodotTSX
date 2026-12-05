@@ -59,6 +59,11 @@ public:
   String get_source_path() const;
   const String &get_source_path_ref() const { return source_path; }
   void set_source_code(const String &code);
+  void set_protected_metadata(const JsBradgeScriptMetadata &meta);
+  bool is_protected_stub_script() const noexcept { return protected_stub; }
+#if !JSBRADGE_SHIPPING
+  Dictionary export_protected_metadata_dictionary() const;
+#endif
   JsBradgeScriptMetadata get_metadata() const;
   const JsBradgeScriptMetadata &get_metadata_ref() const { return metadata; }
   const std::string &get_ascii_handle_prefix() const { return ascii_handle_prefix; }
@@ -105,6 +110,7 @@ private:
   String source_path;
   String source_code;
   JsBradgeScriptMetadata metadata;
+  bool protected_stub = false;
   std::string ascii_handle_prefix;
   Dictionary source_member_lines;
   Dictionary cached_commercial_diagnostic;

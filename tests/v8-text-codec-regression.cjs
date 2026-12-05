@@ -277,13 +277,9 @@ function verifyNativeV8TextCodec(bindingProfile) {
     writeProjectFile(
       "scripts/ts/CodecProbeBehaviour.ts",
       [
-        "// @jsbradge class CodecProbeBehaviour",
-        "// @jsbradge manifest res://bundle/jsbradge.bundle.json",
-        "// @jsbradge runtime ../JsBradgeRuntime",
-        "// @jsbradge lifecycle start",
-        "// @jsbradge autoProcess false",
-        "// @jsbradge owner typescript",
+        'import { gdclass } from "jsbradge/godot";',
         "",
+        '@gdclass({ name: "CodecProbeBehaviour", manifest: "res://bundle/jsbradge.bundle.json", runtime: "../JsBradgeRuntime", autoProcess: false, lifecycle: ["start"] })',
         'export { CodecProbeBehaviour } from "../../bundle/entry";',
         "",
       ].join("\n"),

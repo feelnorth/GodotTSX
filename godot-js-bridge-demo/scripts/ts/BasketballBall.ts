@@ -1,8 +1,12 @@
-// @jsbradge class JSBallBehaviour
-// @jsbradge manifest res://native-js/basketball/jsbradge.bundle.json
-// @jsbradge runtime ../JsBradgeRuntime
-// @jsbradge lifecycle start,dispose
-// @jsbradge autoProcess false
-// @jsbradge owner typescript
+import { gdclass } from "jsbradge/godot";
+import { JSBallBehaviour as BaseBall } from "../../../sample-game/basketball/JSBallBehaviour";
 
-export { JSBallBehaviour } from "../../../sample-game/basketball/JSBallBehaviour";
+@gdclass({
+  name: "JSBallBehaviour",
+  base: "RigidBody3D",
+  manifest: "res://native-js/basketball/jsbradge.bundle.json",
+  runtime: "../JsBradgeRuntime",
+  autoProcess: false,
+  lifecycle: ["start", "dispose"],
+})
+export class JSBallBehaviour extends BaseBall {}

@@ -1,4 +1,7 @@
 #include "v8_runtime_internal.h"
+#if JSBRADGE_SHIPPING
+#include "v8_shipping_kernels_enc.inc"
+#endif
 
 #include <charconv>
 #include <chrono>
@@ -617,28 +620,69 @@ void V8Runtime::inject_console_capture() {
     return;
   }
 #if defined(JSBRADGE_WITH_V8) && JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
-  if (context_guard_state != nullptr && !debug_hook_enabled) {
+  if (context_guard_state != nullptr && !debug_hook_enabled && !is_cdp_server_active()) {
     auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
     v8::Isolate::Scope isolate_scope(v8_isolate);
     v8::HandleScope handle_scope(v8_isolate);
     const auto local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
     v8::Context::Scope context_scope(local_context);
+    {
+      v8::Local<v8::Value> c_val;
+      if (local_context->Global()->Get(local_context, v8::String::NewFromUtf8Literal(v8_isolate, "console")).ToLocal(&c_val) &&
+          c_val->IsObject()) {
+        v8::Local<v8::Object> c_obj = c_val.As<v8::Object>();
+        v8::Local<v8::String> orig_key = v8::String::NewFromUtf8Literal(v8_isolate, "__jsbradgeOrigConsole");
+        bool has_orig = false;
+        if (c_obj->HasOwnProperty(local_context, orig_key).To(&has_orig) && !has_orig) {
+          v8::Local<v8::Object> orig_obj = v8::Object::New(v8_isolate);
+          static constexpr const char *kMethods[] = {"log", "warn", "error", "info", "debug"};
+          for (const char *m : kMethods) {
+            v8::Local<v8::String> m_key = v8::String::NewFromUtf8(v8_isolate, m).ToLocalChecked();
+            v8::Local<v8::Value> fn_val;
+            if (c_obj->Get(local_context, m_key).ToLocal(&fn_val) && fn_val->IsFunction()) {
+              (void)orig_obj->Set(local_context, m_key, fn_val);
+            }
+          }
+          (void)c_obj->DefineOwnProperty(
+              local_context,
+              orig_key,
+              orig_obj,
+              static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontDelete | v8::DontEnum));
+        }
+      }
+    }
     auto *guard = static_cast<V8ContextGuardState *>(context_guard_state);
     if (drain_pending_jobs()) {
       v8::TryCatch try_catch(v8_isolate);
+      v8::Local<v8::Value> factory_val;
+#if JSBRADGE_SHIPPING
+      const bool cap_compiled_ok =
+          v8_compile_and_run_encrypted_kernel(
+              v8_isolate,
+              local_context,
+              shipping_kernels::kConsoleCaptureKernelData,
+              shipping_kernels::kConsoleCaptureKernelLen,
+              shipping_kernels::kConsoleCaptureKernelSeedLo,
+              shipping_kernels::kConsoleCaptureKernelSeedHi,
+              &factory_val,
+              false) &&
+          factory_val->IsFunction();
+#else
       v8::ScriptOrigin origin(v8::String::NewFromUtf8Literal(v8_isolate, "jsbradge-v8-console-capture.js"));
       v8::Local<v8::Script> script;
-      v8::Local<v8::Value> factory_val;
       static constexpr const char kConsoleCaptureKernelSource[] =
 #include "v8_console_capture_js.inc"
           ;
-      if (v8::Script::Compile(
+      const bool cap_compiled_ok =
+          v8::Script::Compile(
               local_context,
               v8::String::NewFromUtf8Literal(v8_isolate, kConsoleCaptureKernelSource),
               &origin)
               .ToLocal(&script) &&
           script->Run(local_context).ToLocal(&factory_val) &&
-          factory_val->IsFunction()) {
+          factory_val->IsFunction();
+#endif
+      if (cap_compiled_ok) {
         v8::Local<v8::Value> c_arg = !guard->console_entry_factory.IsEmpty()
             ? guard->console_entry_factory.Get(v8_isolate).As<v8::Value>()
             : v8::Null(v8_isolate).As<v8::Value>();
@@ -704,6 +748,24 @@ void V8Runtime::inject_console_capture() {
     }
   }
 #endif
+#if JSBRADGE_SHIPPING && defined(JSBRADGE_WITH_V8)
+  {
+    auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
+    v8::Isolate::Scope isolate_scope(v8_isolate);
+    v8::HandleScope handle_scope(v8_isolate);
+    const auto local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
+    v8::Context::Scope context_scope(local_context);
+    (void)v8_compile_and_run_encrypted_kernel(
+        v8_isolate,
+        local_context,
+        shipping_kernels::kConsoleCaptureFallbackData,
+        shipping_kernels::kConsoleCaptureFallbackLen,
+        shipping_kernels::kConsoleCaptureFallbackSeedLo,
+        shipping_kernels::kConsoleCaptureFallbackSeedHi,
+        nullptr,
+        false);
+  }
+#else
   evaluate(
       "globalThis.__jsbradgeConsoleEntries = globalThis.__jsbradgeConsoleEntries || [];"
       "globalThis.console = globalThis.console || {};"
@@ -732,11 +794,25 @@ void V8Runtime::inject_console_capture() {
       "    }"
       "    globalThis.__jsbradgeConsoleEntries.push({ level: level, message: values.join(' '), values: values, timestamp: ts });"
       "  }"
-      "  console.log = function(){ capture('log', arguments); };"
-      "  console.warn = function(){ capture('warn', arguments); };"
-      "  console.error = function(){ capture('error', arguments); };"
+      "  let orig = console.__jsbradgeOrigConsole;"
+      "  if (!orig) {"
+      "    orig = {"
+      "      log: typeof console.log === 'function' ? console.log : null,"
+      "      warn: typeof console.warn === 'function' ? console.warn : null,"
+      "      error: typeof console.error === 'function' ? console.error : null,"
+      "      info: typeof console.info === 'function' ? console.info : null,"
+      "      debug: typeof console.debug === 'function' ? console.debug : null"
+      "    };"
+      "    try { Object.defineProperty(console, '__jsbradgeOrigConsole', { value: orig, configurable: false, enumerable: false, writable: false }); } catch (_) { console.__jsbradgeOrigConsole = orig; }"
+      "  }"
+      "  console.log = function(){ capture('log', arguments); if (orig.log) orig.log.apply(console, arguments); };"
+      "  console.info = function(){ capture('log', arguments); if (orig.info) orig.info.apply(console, arguments); };"
+      "  console.debug = function(){ capture('log', arguments); if (orig.debug) orig.debug.apply(console, arguments); };"
+      "  console.warn = function(){ capture('warn', arguments); if (orig.warn) orig.warn.apply(console, arguments); };"
+      "  console.error = function(){ capture('error', arguments); if (orig.error) orig.error.apply(console, arguments); };"
       "})();",
       "jsbradge-v8-console-capture.js");
+#endif
 }
 
 Array V8Runtime::drain_console_entries() {

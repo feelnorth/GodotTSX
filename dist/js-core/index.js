@@ -39,3 +39,4 @@ export * from "./worker-runtime.js";
 export * from "./async-module-loader.js";
 export * from "./generated/godot.typed.ids.js";
 export * from "./generated/godot.typed.generated.js";
+export { GodotTsEditorPlugin, GodotTsInspectorPlugin, asScript, gdclass, gdcomp, gdexport, gdnode, gdsignal, gdtool, getGdClassMetadata, getRegisteredEditorPlugins, registerEditorPlugin, } from "./behaviour-runtime.js";

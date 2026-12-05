@@ -1,4 +1,7 @@
 #include "v8_runtime_internal.h"
+#if JSBRADGE_SHIPPING
+#include "v8_shipping_kernels_enc.inc"
+#endif
 
 #include <godot_cpp/classes/input.hpp>
 #include <godot_cpp/godot.hpp>
@@ -498,9 +501,13 @@ bool verify_dispatch_no_callbacks(
   }
   const auto host = dispatch->cached_host.Get(v8_isolate);
   const auto host_proto = dispatch->cached_host_proto.Get(v8_isolate);
+#if !JSBRADGE_SHIPPING
   const auto debug_key = dispatch->key_debug_state.Get(v8_isolate);
+#endif
   if (global->HasRealNamedCallbackProperty(local_context, dispatch->key_dispatch.Get(v8_isolate)).FromMaybe(true) ||
+#if !JSBRADGE_SHIPPING
       global->HasRealNamedCallbackProperty(local_context, debug_key).FromMaybe(true) ||
+#endif
       host->HasRealNamedCallbackProperty(local_context, dispatch->key_dispatch_typed.Get(v8_isolate)).FromMaybe(true) ||
       host->HasRealNamedCallbackProperty(local_context, dispatch->key_dispatch_native_typed.Get(v8_isolate)).FromMaybe(true) ||
       host->HasRealNamedCallbackProperty(local_context, dispatch->key_resume_typed.Get(v8_isolate)).FromMaybe(true) ||
@@ -510,6 +517,7 @@ bool verify_dispatch_no_callbacks(
     if (guard != nullptr && guard->epoch_words != nullptr) guard->epoch_words[1] = 0;
     return false;
   }
+#if !JSBRADGE_SHIPPING
   const bool has_own_debug = global->HasRealNamedProperty(local_context, debug_key).FromMaybe(false);
   if (!has_own_debug) {
     if (!global->GetRealNamedPropertyAttributesInPrototypeChain(local_context, debug_key).IsNothing()) {
@@ -517,6 +525,7 @@ bool verify_dispatch_no_callbacks(
       return false;
     }
   }
+#endif
   if (guard != nullptr && guard->epoch_words != nullptr &&
       guard->epoch_words[0] != 0 &&
       dispatch->verified_destroy_epoch != guard->epoch_words[0]) {
@@ -673,19 +682,25 @@ bool verify_destroy_no_callbacks(
   }
   const auto host = dispatch->cached_host.Get(v8_isolate);
   const auto host_proto = dispatch->cached_host_proto.Get(v8_isolate);
+#if !JSBRADGE_SHIPPING
   const auto debug_key = dispatch->key_debug_state.Get(v8_isolate);
+#endif
   bool ok = !global->HasRealNamedCallbackProperty(local_context, dispatch->key_unregister.Get(v8_isolate)).FromMaybe(true) &&
       !global->HasRealNamedCallbackProperty(local_context, dispatch->key_unregister_by_handle.Get(v8_isolate)).FromMaybe(true) &&
+#if !JSBRADGE_SHIPPING
       !global->HasRealNamedCallbackProperty(local_context, debug_key).FromMaybe(true) &&
+#endif
       !host->HasRealNamedCallbackProperty(local_context, dispatch->key_unregister_typed.Get(v8_isolate)).FromMaybe(true) &&
       !host->HasRealNamedCallbackProperty(local_context, dispatch->key_unregister_native_typed.Get(v8_isolate)).FromMaybe(true) &&
       !host_proto->HasRealNamedCallbackProperty(local_context, dispatch->key_unregister_typed.Get(v8_isolate)).FromMaybe(true) &&
       !host_proto->HasRealNamedCallbackProperty(local_context, dispatch->key_unregister_native_typed.Get(v8_isolate)).FromMaybe(true);
+#if !JSBRADGE_SHIPPING
   if (ok && !global->HasRealNamedProperty(local_context, debug_key).FromMaybe(false)) {
     if (!global->GetRealNamedPropertyAttributesInPrototypeChain(local_context, debug_key).IsNothing()) {
       ok = false;
     }
   }
+#endif
   if (ok) {
     if (dispatch != nullptr && guard != nullptr && guard->epoch_words != nullptr &&
         guard->epoch_words[0] != 0) {
@@ -759,11 +774,17 @@ void flush_pending_hookless_state_in_scope(
   const uint32_t dbg_method = dispatch->pending_debug_state_method;
   dispatch->pending_debug_state_slot = -1;
   dispatch->pending_debug_state_method = 0;
+#if JSBRADGE_SHIPPING
+  flush_debug_state = false;
+  (void)dbg_slot;
+  (void)dbg_method;
+#endif
   if (!has_deferred_slots && (!flush_debug_state || dbg_slot < 0)) {
     return;
   }
   v8::TryCatch flush_tc(v8_isolate);
   const auto global = local_context->Global();
+#if !JSBRADGE_SHIPPING
   if (flush_debug_state && dbg_slot >= 0 && uint32_t(dbg_slot) < dispatch->hot_slots.size() &&
       uint32_t(dbg_slot) < 65535u &&
       dispatch->hot_slots[size_t(dbg_slot)].has_js_slot_strings &&
@@ -775,6 +796,7 @@ void flush_pending_hookless_state_in_scope(
     dispatch->reclaim_flushed_hot_slots();
     return;
   }
+#endif
   if (has_deferred_slots) {
     (void)dispatch->flush_deferred.Get(v8_isolate)->Call(local_context, global, 0, nullptr);
     dispatch->reclaim_flushed_hot_slots();
@@ -1021,7 +1043,9 @@ void V8Runtime::capture_registered_lifecycle_dispatch() {
   init_key(bundle_dispatch->key_entry, "__jsbradgeDispatchRegisteredLifecycleV1");
   init_key(bundle_dispatch->key_fast_meta, "__jsbradgeFastHostMetaV1");
   init_key(bundle_dispatch->key_dispatch, "__jsbradgeNativeDispatchTypedLifecycle");
+#if !JSBRADGE_SHIPPING
   init_key(bundle_dispatch->key_debug_state, "__jsbradgeNativeDebugState");
+#endif
   init_key(bundle_dispatch->key_register, "__jsbradgeNativeRegisterInstance");
   init_key(bundle_dispatch->key_unregister_by_handle, "__jsbradgeNativeUnregisterInstanceByHandle");
   init_key(bundle_dispatch->key_unregister, "__jsbradgeNativeUnregisterInstance");
@@ -1074,19 +1098,35 @@ void V8Runtime::capture_registered_lifecycle_dispatch() {
 
   {
     auto *guard = static_cast<V8ContextGuardState *>(context_guard_state);
+    v8::Local<v8::Value> suite_factory_val;
+#if JSBRADGE_SHIPPING
+    const bool suite_compiled_ok =
+        v8_compile_and_run_encrypted_kernel(
+            v8_isolate,
+            local_context,
+            shipping_kernels::kFastSuiteKernelData,
+            shipping_kernels::kFastSuiteKernelLen,
+            shipping_kernels::kFastSuiteKernelSeedLo,
+            shipping_kernels::kFastSuiteKernelSeedHi,
+            &suite_factory_val,
+            true) &&
+        suite_factory_val->IsFunction();
+#else
     v8::ScriptOrigin origin(v8::String::NewFromUtf8Literal(v8_isolate, "jsbradge-v8-fast-suite.js"));
     v8::Local<v8::Script> compiled_suite;
-    v8::Local<v8::Value> suite_factory_val;
     static constexpr const char kFastSuiteKernelSource[] =
 #include "v8_fast_suite_js.inc"
         ;
-    if (v8::Script::Compile(
+    const bool suite_compiled_ok =
+        v8::Script::Compile(
             local_context,
             v8::String::NewFromUtf8Literal(v8_isolate, kFastSuiteKernelSource),
             &origin)
             .ToLocal(&compiled_suite) &&
         compiled_suite->Run(local_context).ToLocal(&suite_factory_val) &&
-        suite_factory_val->IsFunction()) {
+        suite_factory_val->IsFunction();
+#endif
+    if (suite_compiled_ok) {
       v8::Local<v8::Value> epoch_arg = (guard != nullptr && !guard->epoch_array.IsEmpty())
           ? guard->epoch_array.Get(v8_isolate).As<v8::Value>()
           : v8::Null(v8_isolate).As<v8::Value>();
@@ -1151,9 +1191,14 @@ void V8Runtime::capture_registered_lifecycle_dispatch() {
           slot_ctrl_arg,
           delta_arg,
           plain_proto_arg,
+#if JSBRADGE_SHIPPING
+          v8::Boolean::New(v8_isolate, true),
+#else
+          v8::Boolean::New(v8_isolate, false),
+#endif
       };
       v8::Local<v8::Value> suite_arr_val;
-      if (suite_factory_val.As<v8::Function>()->Call(local_context, global, 13, init_argv).ToLocal(&suite_arr_val) &&
+      if (suite_factory_val.As<v8::Function>()->Call(local_context, global, 14, init_argv).ToLocal(&suite_arr_val) &&
           suite_arr_val->IsArray()) {
         const auto suite_arr = suite_arr_val.As<v8::Array>();
         auto grab_fn = [&](uint32_t idx, v8::Global<v8::Function> &slot) {

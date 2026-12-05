@@ -26,12 +26,8 @@ func _init() -> void:
 		return
 
 	var source := script.get_source_code()
-	_require_contains(source, "@jsbradge class ManualCreatedController", "jsbradge_template_class_metadata_missing")
-	_require_contains(source, "@jsbradge manifest res://../sample-game/editor-commercial-flow/jsbradge.bundle.json", "jsbradge_template_manifest_missing")
-	_require_contains(source, "@jsbradge runtime ../JsBradgeRuntime", "jsbradge_template_runtime_missing")
-	_require_contains(source, "@jsbradge owner typescript", "jsbradge_template_owner_missing")
-	_require_contains(source, "@jsbradge lifecycle start,update,input,dispose", "jsbradge_template_lifecycle_missing")
-	_require_contains(source, "@jsbradge exports enabled:boolean=true", "jsbradge_template_exports_missing")
+	_require_contains(source, '@gdclass({ name: "ManualCreatedController", base: "Node" })', "jsbradge_template_class_metadata_missing")
+	_require_contains(source, "@gdexport({ type:", "jsbradge_template_exports_missing")
 	_require_contains(source, "export class ManualCreatedController", "jsbradge_template_class_body_missing")
 
 	if String(script.get_global_name()) != "ManualCreatedController":
@@ -42,7 +38,7 @@ func _init() -> void:
 		printerr("jsbradge_template_base_type_invalid")
 		quit(1)
 		return
-	if not _has_property(script.get_script_property_list(), "enabled"):
+	if not _has_property(script.get_script_property_list(), "speed"):
 		printerr("jsbradge_template_export_property_missing")
 		quit(1)
 		return
@@ -83,7 +79,7 @@ func _init() -> void:
 		printerr("jsbradge_template_reload_failed")
 		quit(1)
 		return
-	_require_contains(loaded_script.get_source_code(), "@jsbradge class ManualCreatedController", "jsbradge_template_reload_class_missing")
+	_require_contains(loaded_script.get_source_code(), '@gdclass({ name: "ManualCreatedController", base: "Node" })', "jsbradge_template_reload_class_missing")
 
 	loaded_script = null
 	script = null

@@ -58,15 +58,11 @@ function resolveManifestFilePath(manifestFileArg, manifestResourcePath) {
 
 function renderScript({ className, manifestResourcePath, runtimePath, lifecycle }) {
   const normalizedManifest = manifestResourcePath.replace(/\\/g, "/");
+  const lcList = lifecycle.split(",").map((s) => `"${s.trim()}"`).join(", ");
   return [
-    `// @jsbradge class ${className}`,
-    `// @jsbradge manifest ${normalizedManifest}`,
-    `// @jsbradge runtime ${runtimePath}`,
-    `// @jsbradge lifecycle ${lifecycle}`,
-    "// @jsbradge owner typescript",
+    'import { Node3D, gdclass } from "jsbradge/godot";',
     "",
-    'import { Node3D } from "jsbradge/godot";',
-    "",
+    `@gdclass({ name: "${className}", base: "Node3D", manifest: "${normalizedManifest}", runtime: "${runtimePath}", lifecycle: [${lcList}] })`,
     `export class ${className} {`,
     "  runtimeRoot;",
     "",

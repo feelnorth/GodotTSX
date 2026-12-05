@@ -13,6 +13,8 @@
 
 namespace godot {
 
+class JsBradgeRuntime;
+
 class JsBradgeScriptLanguage : public ScriptLanguageExtension {
   GDCLASS(JsBradgeScriptLanguage, ScriptLanguageExtension)
 
@@ -81,8 +83,13 @@ public:
   static JsBradgeScriptLanguage *get_or_create_singleton();
   static void delete_singleton();
   Ref<Script> make_editor_template(const String &class_name, const String &base_class_name) const;
+  Dictionary build_external_editor_launch_args(const String &script_path, int32_t line, int32_t column) const;
   int64_t get_reload_generation() const;
   Dictionary get_script_language_status() const;
+  JsBradgeRuntime *get_or_create_default_runtime();
+  JsBradgeRuntime *get_default_runtime() const noexcept { return default_runtime; }
+  Object *get_default_runtime_object() const;
+  void shutdown_default_runtime();
   void update_debug_snapshot(const Dictionary &snapshot);
   void clear_debug_snapshot();
 
@@ -95,12 +102,15 @@ public:
   NodePath np_runtime_child;
   NodePath np_runtime_parent;
   NodePath np_runtime_root;
+  NodePath np_runtime_autoload;
+  NodePath np_editor_runtime_root;
 
 protected:
   static void _bind_methods();
 
 private:
   static JsBradgeScriptLanguage *singleton;
+  JsBradgeRuntime *default_runtime = nullptr;
   Dictionary current_debug_snapshot;
   int64_t reload_generation = 0;
   int64_t reload_all_count = 0;

@@ -1,4 +1,6 @@
 #include "v8_runtime_internal.h"
+#include "v8_worker_pool.h"
+#include "../../core/jsbradge_bundle_crypto.h"
 
 #include "../../core/jsbradge_engine_object_host_client.h"
 #include "../../core/jsbradge_fast_singleton_ptrcall.h"
@@ -819,12 +821,16 @@ void v8_memory_cache_gc_epilogue(
 }
 
 void v8_native_trace(const char *message) {
+#if JSBRADGE_SHIPPING
+  (void)message;
+#else
   const char *enabled = std::getenv("JSBRADGE_NATIVE_TRACE");
   if (enabled == nullptr || enabled[0] == '\0') {
     return;
   }
   std::fprintf(stderr, "[jsbradge-v8-trace] %s\n", message);
   std::fflush(stderr);
+#endif
 }
 
 int default_v8_max_old_space_mb() {
@@ -832,6 +838,9 @@ int default_v8_max_old_space_mb() {
 }
 
 int configured_v8_max_old_space_mb() {
+#if JSBRADGE_SHIPPING
+  return default_v8_max_old_space_mb();
+#else
   const char *raw = std::getenv("JSBRADGE_V8_MAX_OLD_SPACE_MB");
   if (raw == nullptr || raw[0] == '\0') {
     return default_v8_max_old_space_mb();
@@ -844,9 +853,22 @@ int configured_v8_max_old_space_mb() {
     return 8192;
   }
   return parsed;
+#endif
+}
+
+bool is_v8_bytecode_startup_mode() noexcept {
+#if JSBRADGE_SHIPPING
+  return true;
+#else
+  const char *bc_env = std::getenv("JSBRADGE_V8_BYTECODE_MODE");
+  return bc_env != nullptr && (std::strcmp(bc_env, "1") == 0 || std::strcmp(bc_env, "true") == 0);
+#endif
 }
 
 std::string make_v8_startup_flags() {
+  const bool bytecode_mode = is_v8_bytecode_startup_mode();
+  const int max_old_mb = bytecode_mode ? default_v8_max_old_space_mb() : configured_v8_max_old_space_mb();
+  const char *bytecode_suffix = bytecode_mode ? " --no-lazy --no-flush-bytecode" : "";
 #if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
   return std::string(
              "--stack_size=856 --min_semi_space_size=16 --max_semi_space_size=24 "
@@ -854,9 +876,9 @@ std::string make_v8_startup_flags() {
              "--invocation_count_for_maglev=4 "
              "--invocation_count_for_turbofan=80 "
              "--maglev_inline_api_calls --turbo_fast_api_calls --max_old_space_size=") +
-      std::to_string(configured_v8_max_old_space_mb());
+      std::to_string(max_old_mb) + bytecode_suffix;
 #else
-  return std::string("--stack_size=856 --max_old_space_size=") + std::to_string(configured_v8_max_old_space_mb());
+  return std::string("--stack_size=856 --max_old_space_size=") + std::to_string(max_old_mb) + bytecode_suffix;
 #endif
 }
 
@@ -903,6 +925,15 @@ bool ensure_v8_platform_initialized() {
     }
     v8_initialized = true;
     g_v8_platform_initialized = true;
+    {
+      using CompileUnbound4Fn = v8::MaybeLocal<v8::UnboundScript> (*)(
+          v8::Isolate *,
+          v8::ScriptCompiler::Source *,
+          v8::ScriptCompiler::CompileOptions,
+          v8::ScriptCompiler::NoCacheReason);
+      const CompileUnbound4Fn fn_compile_unbound = &v8::ScriptCompiler::CompileUnboundScript;
+      jsbradge_register_prologue_watch(reinterpret_cast<const void *>(fn_compile_unbound));
+    }
     v8_native_trace("platform:initialized");
     return true;
   } catch (...) {
@@ -919,7 +950,65 @@ bool ensure_v8_platform_initialized() {
 }
 
 } // namespace
+
+bool v8_acquire_worker_isolate_slot() noexcept {
+  std::lock_guard<std::mutex> lock(g_v8_platform_mutex);
+  if (g_v8_platform_shutdown || !ensure_v8_platform_initialized()) {
+    return false;
+  }
+  g_v8_active_isolate_count += 1;
+  return true;
+}
+
+void v8_release_worker_isolate_slot() noexcept {
+  std::lock_guard<std::mutex> lock(g_v8_platform_mutex);
+  if (g_v8_active_isolate_count > 0) {
+    g_v8_active_isolate_count -= 1;
+  }
+}
+
+void v8_install_utf8_text_codec_for_isolate(
+    v8::Isolate *isolate,
+    v8::Local<v8::Context> context) {
+  install_v8_utf8_text_codec(isolate, context);
+}
+
 #endif // defined(JSBRADGE_WITH_V8)
+
+void V8Runtime::configure_worker_pool_dev_bundle(
+    const Dictionary &module_sources,
+    const Dictionary &parsed_manifest,
+    bool hot_update_only) {
+  configure_v8_worker_pool_dev_bundle(this, module_sources, parsed_manifest, hot_update_only);
+}
+
+void V8Runtime::configure_worker_pool_protected_bundle(
+    const String &archive_path,
+    const Dictionary &parsed_manifest) {
+  configure_v8_worker_pool_protected_bundle(this, archive_path, parsed_manifest);
+}
+
+bool V8Runtime::drain_worker_completions() {
+  return drain_v8_worker_pool_completions(this);
+}
+
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+void V8Runtime::flush_hookless_after_worker_turn() {
+#if defined(JSBRADGE_WITH_V8)
+  if (isolate != nullptr && context != nullptr) {
+    auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
+    if (v8_isolate->InContext()) {
+      flush_pending_hookless_state_in_scope(
+          v8_isolate,
+          v8_isolate->GetCurrentContext(),
+          static_cast<RegisteredLifecycleDispatch *>(registered_lifecycle_dispatch),
+          static_cast<V8ContextGuardState *>(context_guard_state),
+          true);
+    }
+  }
+#endif
+}
+#endif
 
 V8Runtime::V8Runtime() = default;
 
@@ -1213,6 +1302,7 @@ bool V8Runtime::initialize() {
           static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
       v8::Context::Scope context_scope(local_context);
       install_v8_utf8_text_codec(v8_isolate, local_context);
+      (void)ensure_v8_worker_and_parallel_aot_installed(this, v8_isolate, local_context);
     }
     v8_native_trace("initialize:console-capture-before");
     inject_console_capture();
@@ -2898,12 +2988,26 @@ Dictionary V8Runtime::set_module_sources(const String &name, const Dictionary &v
 #endif
 }
 
+uint32_t V8Runtime::get_cached_data_version_tag() const {
+#if defined(JSBRADGE_WITH_V8)
+  {
+    std::lock_guard<std::mutex> lock(g_v8_platform_mutex);
+    if (!ensure_v8_platform_initialized()) {
+      return 0u;
+    }
+  }
+  return v8::ScriptCompiler::CachedDataVersionTag();
+#else
+  return 0u;
+#endif
+}
+
 Dictionary V8Runtime::get_last_error() const {
   return last_error.duplicate(true);
 }
 
 void V8Runtime::dispatch_debug_protocol(const Dictionary &message) {
-#if defined(JSBRADGE_WITH_V8)
+#if defined(JSBRADGE_WITH_V8) && !JSBRADGE_SHIPPING
   if (inspector_session == nullptr || isolate == nullptr) {
     return;
   }
@@ -3281,6 +3385,10 @@ void V8Runtime::dispose() {
     last_error = make_error("runtime_session_busy", "Cannot dispose an entered V8 isolate.");
     return;
   }
+#if defined(JSBRADGE_WITH_V8)
+  stop_cdp_server();
+  shutdown_v8_worker_pool(this);
+#endif
 #if JSBRADGE_ENABLE_TEST_PROBES
   dispose_call_count += 1;
   last_dispose_failure_stage = "dispose.begin";
@@ -3323,6 +3431,7 @@ void V8Runtime::dispose() {
     slot_storage_detached_before_isolate_dispose = true;
 #endif
   }
+#if !JSBRADGE_SHIPPING
   if (inspector != nullptr && context != nullptr && isolate != nullptr) {
     v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
     v8::Isolate::Scope isolate_scope(v8_isolate);
@@ -3342,6 +3451,7 @@ void V8Runtime::dispose() {
   if (inspector_client != nullptr) {
     delete static_cast<V8InspectorClientBridge *>(inspector_client);
   }
+#endif
   if (native_variant_wrapper_state != nullptr && isolate != nullptr) {
     v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
     v8::Isolate::Scope isolate_scope(v8_isolate);

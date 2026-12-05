@@ -3,6 +3,7 @@
 #include "../../core/jsbradge_build_config.h"
 #include "jsbradge/native_js_runtime_backend.h"
 #include <godot_cpp/variant/variant.hpp>
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <memory>
@@ -10,13 +11,20 @@
 #include <vector>
 
 #if defined(JSBRADGE_WITH_V8)
-namespace v8 { class TryCatch; }
+namespace v8 {
+class Isolate;
+class Context;
+template <class T> class Global;
+class TryCatch;
+}
 #endif
 
 namespace godot {
 
+struct JsBradgeProtectedModuleEntry;
 class V8InspectorChannelBridge;
 class V8InspectorClientBridge;
+class V8CdpServer;
 struct V8NativeVariantWrapperState;
 class V8TypedObjectArena;
 
@@ -175,6 +183,49 @@ public:
 #endif
 #endif
   Dictionary set_module_sources(const String &name, const Dictionary &value) override;
+  uint32_t get_cached_data_version_tag() const;
+  Dictionary install_bytecode_module_factories(
+      const String &name,
+      std::vector<JsBradgeProtectedModuleEntry> &modules);
+  void scrub_protected_bootstrap_globals();
+#if JSBRADGE_SHIPPING
+  Dictionary install_shipping_runtime_bootstraps();
+#endif
+  bool has_pending_worker_completions() const noexcept {
+    return pending_worker_completions.load(std::memory_order_acquire) != 0u;
+  }
+  void clear_worker_completions_flag() noexcept {
+    pending_worker_completions.store(0u, std::memory_order_release);
+  }
+  void note_worker_completion_ready() noexcept {
+    pending_worker_completions.store(1u, std::memory_order_release);
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+    if (session_timer_wake_cb != nullptr) {
+      session_timer_wake_cb(session_timer_wake_ctx);
+    }
+#endif
+  }
+  void *get_worker_pool_state_raw() const noexcept { return worker_pool_state; }
+  void set_worker_pool_state_raw(void *ptr) noexcept { worker_pool_state = ptr; }
+  V8TypedObjectArena *get_typed_object_arena_internal() const noexcept { return typed_object_arena; }
+#if defined(JSBRADGE_WITH_V8)
+  v8::Isolate *get_v8_isolate_internal() const noexcept { return static_cast<v8::Isolate *>(isolate); }
+  v8::Global<v8::Context> *get_v8_context_internal() const noexcept { return static_cast<v8::Global<v8::Context> *>(context); }
+#endif
+#if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
+  void flush_hookless_after_worker_turn();
+#endif
+  void configure_worker_pool_dev_bundle(
+      const Dictionary &module_sources,
+      const Dictionary &parsed_manifest,
+      bool hot_update_only = false);
+  void configure_worker_pool_protected_bundle(
+      const String &archive_path,
+      const Dictionary &parsed_manifest);
+  bool drain_worker_completions();
+#if !JSBRADGE_SHIPPING
+  Dictionary compile_module_bytecode(const String &module_source, const String &module_id);
+#endif
   Dictionary get_last_error() const override;
   void register_source_map(const Dictionary &source_map) override;
   void clear_source_maps() override;
@@ -242,6 +293,26 @@ public:
       int wrapper_count);
 #endif
 
+#if defined(JSBRADGE_WITH_V8) && !JSBRADGE_SHIPPING
+  bool start_cdp_server(int32_t port, const String &host = "127.0.0.1", bool wait_for_debugger = false);
+  void stop_cdp_server();
+  void poll_cdp_server();
+  bool is_cdp_server_active() const noexcept { return cdp_server_active; }
+  bool has_cdp_ws_client() const;
+  bool is_waiting_for_cdp_debugger() const noexcept { return cdp_waiting_for_debugger; }
+  void wait_for_cdp_debugger_attach(int32_t timeout_ms);
+  Dictionary get_cdp_server_status() const;
+#else
+  bool start_cdp_server(int32_t, const String & = "127.0.0.1", bool = false) { return false; }
+  void stop_cdp_server() {}
+  void poll_cdp_server() {}
+  bool is_cdp_server_active() const noexcept { return false; }
+  bool has_cdp_ws_client() const { return false; }
+  bool is_waiting_for_cdp_debugger() const noexcept { return false; }
+  void wait_for_cdp_debugger_attach(int32_t) {}
+  Dictionary get_cdp_server_status() const { return Dictionary(); }
+#endif
+
 private:
   friend class V8InspectorChannelBridge;
   friend class V8InspectorClientBridge;
@@ -251,6 +322,11 @@ private:
 
   bool ensure_debug_hook_session();
   void dispatch_debug_protocol(const Dictionary &message);
+  void dispatch_cdp_protocol_message(const std::string &utf8_json);
+  void forward_inspector_protocol_to_cdp(const std::string &utf8_json);
+  void reconnect_inspector_session_for_cdp();
+  void cdp_run_pause_loop();
+  void cdp_quit_pause_loop();
   void record_debug_hook_protocol_message(const String &message, bool response);
   void record_debug_hook_pause(const Dictionary &protocol_message);
   Dictionary make_debug_hook_result(bool enabled) const;
@@ -280,6 +356,8 @@ private:
 
   void *isolate = nullptr;
   void *context = nullptr;
+  void *worker_pool_state = nullptr;
+  std::atomic<uint32_t> pending_worker_completions{0};
   V8TypedObjectArena *typed_object_arena = nullptr;
   JsBradgeTypedBindingRegistry *typed_binding_registry = nullptr;
 #if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
@@ -324,6 +402,10 @@ private:
   Array debug_hook_turn_counted_breakpoints;
   Dictionary last_debug_hook_pause;
   int64_t debug_hook_protocol_message_id = 1;
+  V8CdpServer *cdp_server = nullptr;
+  bool cdp_server_active = false;
+  bool cdp_waiting_for_debugger = false;
+  bool cdp_paused_in_message_loop = false;
 #if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
 #if JSBRADGE_RUNTIME_VARIANT_V8
   void (*session_timer_wake_cb)(void *) = nullptr;
