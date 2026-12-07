@@ -19,7 +19,8 @@ function resolveCnbRepoSlug() {
   return "godmud-2026/godmud/GodotTSX";
 }
 
-const TARGET_REPO = process.env.GITHUB_TARGET_REPO || "kakuulfox/GodotTSX";
+const TARGET_REPO = process.env.GITHUB_TARGET_REPO || "feelnorth/GodotTSX";
+const ALLOWED_GITHUB_USER_ID = String(process.env.GITHUB_ALLOWED_USER_ID || "347823584").trim();
 const TARGET_PUBLIC_URL = `https://github.com/${TARGET_REPO}.git`;
 const CNB_REPO_SLUG = resolveCnbRepoSlug();
 const BARE_MIRROR_DIR = path.resolve(process.cwd(), ".cnb-mirror-tmp.git");
@@ -347,8 +348,9 @@ function verifyBranchIdentityHygiene(branchRef, branchSha) {
   if (!ownerLogin) {
     return;
   }
-  const expectedSuffixA = `+${ownerLogin}@users.noreply.github.com`;
-  const expectedExactB = `${ownerLogin}@users.noreply.github.com`;
+  const expectedIdPrefix = ALLOWED_GITHUB_USER_ID ? `${ALLOWED_GITHUB_USER_ID}+` : "";
+  const expectedLoginSuffix = `+${ownerLogin}@users.noreply.github.com`;
+  const expectedLoginExact = `${ownerLogin}@users.noreply.github.com`;
   const logRes = runGitSafe(
     ["--git-dir", BARE_MIRROR_DIR, "log", "--format=%H|%ae|%ce", branchSha],
     [],
@@ -366,15 +368,19 @@ function verifyBranchIdentityHygiene(branchRef, branchSha) {
       ["committer", committerEmailRaw],
     ]) {
       const email = String(emailRaw || "").trim().toLowerCase();
-      const ok = email.endsWith(expectedSuffixA) || email === expectedExactB;
-      if (!ok) {
+      const matchesImmutableUserId =
+        Boolean(expectedIdPrefix) &&
+        email.startsWith(expectedIdPrefix) &&
+        email.endsWith("@users.noreply.github.com");
+      const matchesCurrentLogin = email.endsWith(expectedLoginSuffix) || email === expectedLoginExact;
+      if (!matchesImmutableUserId && !matchesCurrentLogin) {
         throw new Error(
-          `Identity guard blocked mirror push on ${branchRef}: commit ${String(commitSha).slice(0, 8)} ${role} email does not match ${ownerLogin}'s GitHub noreply address.`,
+          `Identity guard blocked mirror push on ${branchRef}: commit ${String(commitSha).slice(0, 8)} ${role} email does not match ${ownerLogin}'s GitHub noreply identity.`,
         );
       }
     }
   }
-  console.log(`[mirror] Verified commit identity hygiene on ${branchRef} (100% ${ownerLogin} noreply).`);
+  console.log(`[mirror] Verified commit identity hygiene on ${branchRef} (100% ${ownerLogin} uid=${ALLOWED_GITHUB_USER_ID} noreply).`);
 }
 
 async function pushBareToGitHub(token, mode) {

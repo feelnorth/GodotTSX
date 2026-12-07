@@ -19,7 +19,7 @@
 克隆仓库并安装依赖后，在 GodotTSX 仓库根目录下通过命令行工具 `godottsx-cli` 即可一键完成运行时插件、TypeScript 类型声明文件与调试配置的部署：
 
 ```bash
-git clone https://github.com/kakuulfox/GodotTSX.git
+git clone https://github.com/feelnorth/GodotTSX.git
 cd GodotTSX
 npm install
 

@@ -1,4 +1,4 @@
-# CNB (https://cnb.cool) 云原生持续集成门禁与 GitHub (https://github.com/kakuulfox/GodotTSX) 自动镜像同步流水线配置
+# CNB (https://cnb.cool) 云原生持续集成门禁与 GitHub (https://github.com/feelnorth/GodotTSX) 自动镜像同步流水线配置
 main:
   push:
     - name: ci verification gates
