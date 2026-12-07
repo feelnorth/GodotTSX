@@ -339,6 +339,41 @@ function selectTargetBranches(localHeads, mode) {
   return masterHead ? [masterHead] : [];
 }
 
+function verifyBranchIdentityHygiene(branchRef, branchSha) {
+  const ownerLogin = String(TARGET_REPO.split("/")[0] || "").trim().toLowerCase();
+  if (!ownerLogin) {
+    return;
+  }
+  const expectedSuffixA = `+${ownerLogin}@users.noreply.github.com`;
+  const expectedExactB = `${ownerLogin}@users.noreply.github.com`;
+  const logRes = runGitSafe(
+    ["--git-dir", BARE_MIRROR_DIR, "log", "--format=%H|%ae|%ce", branchSha],
+    [],
+    { quiet: true },
+  );
+  if (logRes.status !== 0) {
+    throw new Error(`Failed to inspect commit author emails for ${branchRef} (exit=${logRes.status}).`);
+  }
+  for (const rawLine of String(logRes.stdout || "").split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const [commitSha, authorEmailRaw, committerEmailRaw] = line.split("|");
+    for (const [role, emailRaw] of [
+      ["author", authorEmailRaw],
+      ["committer", committerEmailRaw],
+    ]) {
+      const email = String(emailRaw || "").trim().toLowerCase();
+      const ok = email.endsWith(expectedSuffixA) || email === expectedExactB;
+      if (!ok) {
+        throw new Error(
+          `Identity guard blocked mirror push on ${branchRef}: commit ${String(commitSha).slice(0, 8)} ${role} email does not match ${ownerLogin}'s GitHub noreply address.`,
+        );
+      }
+    }
+  }
+  console.log(`[mirror] Verified commit identity hygiene on ${branchRef} (100% ${ownerLogin} noreply).`);
+}
+
 async function pushBareToGitHub(token, mode) {
   if (!fs.existsSync(BARE_MIRROR_DIR)) {
     cloneCleanBareFromCnb();
@@ -358,6 +393,7 @@ async function pushBareToGitHub(token, mode) {
       }
 
       for (const branch of targetBranches) {
+        verifyBranchIdentityHygiene(branch.refName, branch.sha);
         const remoteSha = remoteHeads.get(branch.refName) || "";
         if (remoteSha === branch.sha) {
           console.log(`[mirror] ${branch.refName} is already up to date at ${branch.sha.slice(0, 8)}.`);
@@ -457,4 +493,5 @@ module.exports = {
   computeBranchCheckpoints,
   redactSecrets,
   selectTargetBranches,
+  verifyBranchIdentityHygiene,
 };
