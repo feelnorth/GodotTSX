@@ -1,5 +1,6 @@
 #include "v8_runtime_internal.h"
 #include "v8_cdp_server.h"
+#include "../../core/jsbradge_bundle_crypto.h"
 
 #include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/time.hpp>
@@ -86,7 +87,7 @@ Dictionary V8Runtime::set_debug_hook_breakpoint(const Dictionary &breakpoint) {
     return enabled;
   }
 
-  const String source_path = String(normalized.get("generatedSourcePath", normalized.get("sourcePath", normalized.get("filename", ""))));
+  const String source_path = String(normalized.get("generatedSourcePath", normalized.get(jsb_key_source_path(), normalized.get("filename", ""))));
   const int64_t line = int64_t(normalized.get("generatedLine", normalized.get("line", 0)));
   const int64_t column = int64_t(normalized.get("generatedColumn", normalized.get("column", 0)));
   Dictionary params;
@@ -136,7 +137,9 @@ void V8Runtime::clear_debug_hook_breakpoints() {
 }
 
 Dictionary V8Runtime::step_debug_hook() {
-#if defined(JSBRADGE_WITH_V8)
+#if JSBRADGE_SHIPPING
+  return make_error("E_DISABLED", "");
+#elif defined(JSBRADGE_WITH_V8)
   Dictionary enabled = enable_debug_hook();
   if (!bool(Variant(enabled.get("ok", false)))) {
     return enabled;
@@ -163,7 +166,10 @@ Dictionary V8Runtime::step_debug_hook() {
 }
 
 Dictionary V8Runtime::step_debug_hook_source_line(const Dictionary &origin) {
-#if defined(JSBRADGE_WITH_V8)
+#if JSBRADGE_SHIPPING
+  (void)origin;
+  return make_error("E_DISABLED", "");
+#elif defined(JSBRADGE_WITH_V8)
   Dictionary enabled = enable_debug_hook();
   if (!bool(Variant(enabled.get("ok", false)))) {
     return enabled;
@@ -198,7 +204,7 @@ void V8Runtime::reset_debug_hook_turn_state() {
 
 Dictionary V8Runtime::resolve_source_location_to_generated(const Dictionary &source_location) const {
   Dictionary resolved = source_location.duplicate(true);
-  const String source_path = String(source_location.get("sourceMapIdentity", source_location.get("mappedSourcePath", source_location.get("sourcePath", ""))));
+  const String source_path = String(source_location.get("sourceMapIdentity", source_location.get("mappedSourcePath", source_location.get(jsb_key_source_path(), ""))));
   const int64_t source_line = int64_t(source_location.get("mappedLine", source_location.get("line", 0)));
   const int64_t source_column = int64_t(source_location.get("mappedColumn", source_location.get("column", 0)));
   resolved["ok"] = true;
@@ -372,7 +378,7 @@ void V8Runtime::record_debug_hook_pause(const Dictionary &protocol_message) {
     const int64_t generated_line = int64_t(location.get("lineNumber", 0)) + 1;
     const int64_t generated_column = int64_t(location.get("columnNumber", 0));
     Dictionary generated_location;
-    generated_location["sourcePath"] = script_url;
+    generated_location[jsb_key_source_path()] = script_url;
     generated_location["sourceMapIdentity"] = script_url;
     generated_location["line"] = generated_line;
     generated_location["column"] = generated_column;
@@ -381,7 +387,7 @@ void V8Runtime::record_debug_hook_pause(const Dictionary &protocol_message) {
     pause["generatedSourcePath"] = script_url;
     pause["generatedLine"] = generated_line;
     pause["generatedColumn"] = generated_column;
-    pause["mappedSourcePath"] = String(mapped_location.get("sourcePath", script_url));
+    pause["mappedSourcePath"] = String(mapped_location.get(jsb_key_source_path(), script_url));
     pause["mappedLine"] = int64_t(mapped_location.get("line", generated_line));
     pause["mappedColumn"] = int64_t(mapped_location.get("column", generated_column));
     pause["sourceMapIdentity"] = String(mapped_location.get("sourceMapIdentity", pause["mappedSourcePath"]));
@@ -409,12 +415,14 @@ Dictionary V8Runtime::make_debug_hook_result(bool enabled) const {
   result["ok"] = true;
   result["enabled"] = enabled;
   result["eventCount"] = int64_t(debug_hook_event_count);
+#if !JSBRADGE_SHIPPING
   result["schemaVersion"] = "jsbradge-v8-inspector-debug-hook-v1";
+#endif
   return result;
 }
 
 String V8Runtime::make_debug_hook_breakpoint_key(const Dictionary &breakpoint) const {
-  const String source_path = String(breakpoint.get("generatedSourcePath", breakpoint.get("sourcePath", breakpoint.get("filename", ""))));
+  const String source_path = String(breakpoint.get("generatedSourcePath", breakpoint.get(jsb_key_source_path(), breakpoint.get("filename", ""))));
   const int64_t line = int64_t(breakpoint.get("generatedLine", breakpoint.get("line", 0)));
   const int64_t column = int64_t(breakpoint.get("generatedColumn", breakpoint.get("column", 0)));
   return source_path + String(":") + String::num_int64(line) + String(":") + String::num_int64(column);
@@ -434,16 +442,21 @@ bool V8Runtime::source_path_matches(const String &event_source_path, const Strin
 }
 
 bool V8Runtime::is_debug_hook_internal_source(const String &source_path) const {
+#if JSBRADGE_SHIPPING
+  (void)source_path;
+  return false;
+#else
   if (source_path.is_empty()) {
     return false;
   }
   const String file_name = source_path.get_file();
   return file_name.begins_with("jsbradge-v8-");
+#endif
 }
 
 Dictionary V8Runtime::apply_source_map(const Dictionary &generated_location) const {
   Dictionary location = generated_location.duplicate(true);
-  const String generated_source_path = String(location.get("sourcePath", ""));
+  const String generated_source_path = String(location.get(jsb_key_source_path(), ""));
   const int64_t generated_line = int64_t(location.get("line", 0));
   const int64_t generated_column = int64_t(location.get("column", 0));
   if (generated_source_path.is_empty() || generated_line <= 0 || is_debug_hook_internal_source(generated_source_path)) {
@@ -468,7 +481,7 @@ Dictionary V8Runtime::apply_source_map(const Dictionary &generated_location) con
       location["generatedSourcePath"] = generated_source_path;
       location["generatedLine"] = generated_line;
       location["generatedColumn"] = generated_column;
-      location["sourcePath"] = original_source;
+      location[jsb_key_source_path()] = original_source;
       location["sourceMapIdentity"] = String(mapping.get("sourceMapIdentity", original_source));
       location["line"] = int64_t(mapping.get("sourceLine", generated_line));
       location["column"] = int64_t(mapping.get("sourceColumn", generated_column));
@@ -486,6 +499,12 @@ Dictionary V8Runtime::find_explicit_source_map_mapping(
     int64_t generated_line,
     int64_t generated_column) const {
   Dictionary best_mapping;
+#if JSBRADGE_SHIPPING
+  (void)source_map;
+  (void)generated_line;
+  (void)generated_column;
+  return best_mapping;
+#else
   int64_t best_column = -1;
   if (!source_map.has("x_jsbradgeLineMappings") ||
       Variant(source_map["x_jsbradgeLineMappings"]).get_type() != Variant::ARRAY) {
@@ -510,6 +529,7 @@ Dictionary V8Runtime::find_explicit_source_map_mapping(
     best_mapping = mapping;
   }
   return best_mapping;
+#endif
 }
 
 Dictionary V8Runtime::find_generated_source_map_mapping(
@@ -518,6 +538,13 @@ Dictionary V8Runtime::find_generated_source_map_mapping(
     int64_t source_line,
     int64_t source_column) const {
   Dictionary best_mapping;
+#if JSBRADGE_SHIPPING
+  (void)source_map;
+  (void)source_path;
+  (void)source_line;
+  (void)source_column;
+  return best_mapping;
+#else
   int64_t best_source_column = -1;
   if (!source_map.has("x_jsbradgeLineMappings") ||
       Variant(source_map["x_jsbradgeLineMappings"]).get_type() != Variant::ARRAY) {
@@ -550,6 +577,7 @@ Dictionary V8Runtime::find_generated_source_map_mapping(
     best_mapping = generated;
   }
   return best_mapping;
+#endif
 }
 
 #if defined(JSBRADGE_WITH_V8) && !JSBRADGE_SHIPPING

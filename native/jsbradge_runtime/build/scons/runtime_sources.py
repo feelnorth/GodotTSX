@@ -1,11 +1,28 @@
+import os
+
 QUICKJS_DIR = "third_party/quickjs-ng"
+
+
+def _discover_generated_typed_binding_shards():
+    runtime_root = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    gen_dir = os.path.join(runtime_root, "generated")
+    if os.path.isdir(gen_dir):
+        shards = sorted(
+            f"generated/{name}"
+            for name in os.listdir(gen_dir)
+            if name.startswith("godot_typed_bindings_shard_") and name.endswith(".cpp")
+        )
+        if shards:
+            return shards
+    return [
+        f"generated/godot_typed_bindings_shard_{index:03d}.cpp"
+        for index in range(20)
+    ]
+
 
 GENERATED_TYPED_BINDING_SOURCES = [
     "generated/godot_typed_bindings.cpp",
-    *[
-        f"generated/godot_typed_bindings_shard_{index:03d}.cpp"
-        for index in range(20)
-    ],
+    *_discover_generated_typed_binding_shards(),
 ]
 
 CORE_SOURCES = [
@@ -44,6 +61,7 @@ GODOT_SOURCES = [
 
 V8_BACKEND_SOURCES = [
     "backends/v8/v8_runtime.cpp",
+    "backends/v8/v8_fast_vector_bridge.cpp",
     "backends/v8/v8_protected_bytecode.cpp",
     "backends/v8/v8_worker_pool.cpp",
     "backends/v8/v8_lifecycle_dispatch.cpp",
@@ -63,6 +81,7 @@ PORTABLE_BACKEND_SOURCES = [
     *V8_BACKEND_SOURCES,
     "backends/javascriptcore/javascriptcore_runtime.cpp",
     "backends/javascriptcore/javascriptcore_typed_bindings.cpp",
+    "backends/javascriptcore/javascriptcore_worker_pool.cpp",
 ]
 
 QUICKJS_THIRD_PARTY_SOURCES = [

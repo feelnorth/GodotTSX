@@ -1,6 +1,7 @@
 #include "jsbradge_script.h"
 
 #include "../core/jsbradge_build_config.h"
+#include "../core/jsbradge_bundle_crypto.h"
 #include "jsbradge_script_instance.h"
 #include "jsbradge_script_language.h"
 
@@ -474,6 +475,7 @@ bool JsBradgeScript::has_exported_property(const StringName &property) const {
 
 void JsBradgeScript::collect_source_member_lines() {
   source_member_lines.clear();
+#if !JSBRADGE_SHIPPING
   PackedStringArray lines = source_code.split("\n");
   for (int64_t index = 0; index < lines.size(); index += 1) {
     const String line = lines[index].strip_edges();
@@ -525,13 +527,14 @@ void JsBradgeScript::collect_source_member_lines() {
       source_member_lines[StringName(cm.name)] = int64_t(cm.line);
     }
   }
+#endif
 }
 
 void JsBradgeScript::refresh_cached_commercial_diagnostic() {
   cached_commercial_diagnostic.clear();
   cached_commercial_diagnostic["className"] = metadata.class_name;
-  cached_commercial_diagnostic["sourcePath"] = source_path;
-  cached_commercial_diagnostic["manifestPath"] = metadata.bundle_manifest_path;
+  cached_commercial_diagnostic[jsb_key_source_path()] = source_path;
+  cached_commercial_diagnostic[jsb_key_manifest_path()] = metadata.bundle_manifest_path;
   cached_commercial_diagnostic["owner"] = metadata.owner;
 
   ascii_handle_prefix.clear();

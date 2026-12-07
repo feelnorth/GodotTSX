@@ -272,13 +272,24 @@ def runtime_output_path(
     profile = validate_binding_profile({"binding_profile": binding_profile}, platform_name, runtime_variant)
     if shipping:
         if (
-            str(platform_name) != "windows" or
+            str(platform_name) not in ("windows", "android") or
             str(runtime_variant) != "v8" or
             str(target_name) != "template_release" or
             enable_test_probes
         ):
-            raise ValueError("Shipping output is only valid for non-probe Windows V8 template_release builds.")
+            raise ValueError("Shipping output is only valid for non-probe Windows/Android V8 template_release builds.")
         shipping_suffix = "v8-speed-shipping" if profile == "speed" else "v8-shipping"
+        if str(platform_name) == "android":
+            return os.path.join(
+                "..",
+                "..",
+                ".generated-checks",
+                "native-runtime-shipping",
+                "android",
+                configuration_dir(target_name, shipping_suffix),
+                str(arch_name),
+                "libjsbradge_runtime",
+            )
         return os.path.join(
             "..",
             "..",

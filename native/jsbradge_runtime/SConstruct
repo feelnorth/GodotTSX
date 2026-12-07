@@ -59,6 +59,8 @@ def configure_web_link_response_file(env, platform_name):
 JSBRADGE_ONLY_SCONS_ARGUMENTS = (
     "enable_test_probes",
     "shipping",
+    "strip_symbols",
+    "project_aot_cpp",
     "binding_profile",
     "runtime_variant",
     "runtime_object_root",
@@ -311,14 +313,38 @@ if shipping_value not in ("no", "yes"):
     raise ValueError("shipping must be 'yes' or 'no'.")
 shipping = shipping_value == "yes"
 if shipping and (
-    str(platform_name) != "windows" or
+    str(platform_name) not in ("windows", "android") or
     runtime_variant != "v8" or
     str(target_name) != "template_release" or
     enable_test_probes
 ):
-    raise ValueError("shipping=yes is only supported for non-probe Windows V8 template_release runtime.")
+    raise ValueError("shipping=yes is only supported for non-probe Windows/Android V8 template_release runtime.")
+strip_symbols_value = str(ARGUMENTS.get("strip_symbols", "no")).strip().lower()
+if strip_symbols_value not in ("no", "yes"):
+    raise ValueError("strip_symbols must be 'yes' or 'no'.")
+strip_symbols = strip_symbols_value == "yes"
 env.Append(CPPDEFINES=[("JSBRADGE_SHIPPING", 1 if shipping else 0)])
-if shipping and str(platform_name) == "windows":
+if shipping:
+    shipping_preinclude = os.path.abspath(
+        os.path.join("include", "jsbradge", "shipping_stealth_preinclude.h")
+    )
+    repo_root_trim = os.path.abspath(os.path.join("..", "..")) + os.sep
+    if str(platform_name) == "windows":
+        env.Append(
+            CXXFLAGS=[
+                f"/FI{shipping_preinclude}",
+                f"/d1trimfile:{repo_root_trim}",
+            ]
+        )
+    elif str(platform_name) == "android":
+        env.Append(
+            CXXFLAGS=[
+                "-include",
+                shipping_preinclude,
+                f"-ffile-prefix-map={os.path.abspath(os.path.join('..', '..'))}=.",
+            ]
+        )
+if (shipping or strip_symbols) and str(platform_name) == "windows":
     replace_flags(
         env,
         "LINKFLAGS",
@@ -372,6 +398,21 @@ for source in sources:
                 env,
             ),
             source=source,
+        )
+    )
+
+project_aot_cpp_arg = str(ARGUMENTS.get("project_aot_cpp", "")).strip()
+if project_aot_cpp_arg:
+    aot_cpp_abs = os.path.abspath(project_aot_cpp_arg)
+    if not os.path.isfile(aot_cpp_abs):
+        raise FileNotFoundError(aot_cpp_abs)
+    aot_env = env.Clone()
+    if str(platform_name) in ("ios", "macos", "android", "linux", "web"):
+        aot_env.Append(CXXFLAGS=["-O3"])
+    shared_objects.append(
+        aot_env.SharedObject(
+            target=os.path.splitext(aot_cpp_abs)[0] + (env.subst("$SHOBJSUFFIX") or ".o"),
+            source=aot_cpp_abs,
         )
     )
 

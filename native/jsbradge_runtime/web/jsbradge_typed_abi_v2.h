@@ -196,6 +196,7 @@ static_assert(sizeof(JsBradgeTypedAbiV2MutationRecord) == 72, "Typed ABI v2 muta
 
 uint32_t jsbradge_web_typed_abi_register_runtime(JsBradgeTypedBindingRegistry *registry);
 void jsbradge_web_typed_abi_unregister_runtime(uint32_t runtime_id, JsBradgeTypedBindingRegistry *registry);
+JsBradgeTypedBindingRegistry *jsbradge_web_typed_abi_resolve_registry(uint32_t runtime_id);
 
 } // namespace godot
 

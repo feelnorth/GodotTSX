@@ -1,0 +1,75 @@
+# 安装与项目初始化
+
+本文介绍如何将 JsBradge 接入到一个全新的或已有的 Godot 4.6 项目中。
+
+---
+
+## 1. 环境准备
+
+在开始之前，请确保开发机已安装以下软件：
+
+- **Godot Engine**：官方标准版 **Godot 4.6.2**（无需 `.NET` 版，也无需自行编译引擎源码）
+- **Node.js**：`v20.0.0` 或更高版本（用于运行 TypeScript 编译器与 `jsbradge-cli` 构建工具）
+- **代码编辑器**：推荐使用 **Visual Studio Code**（支持智能补全与一键 `F5` 断点调试）
+
+---
+
+## 2. 接入 Godot 项目
+
+在 JsBradge 仓库根目录下，通过命令行工具 `jsbradge-cli` 即可一键完成运行时插件、TypeScript 类型声明文件与调试配置的部署：
+
+```bash
+# 将 E:/my_godot_game 替换为你自己的 Godot 项目根目录（即包含 project.godot 的目录）
+npm run jsbradge -- init --project E:/my_godot_game
+```
+
+执行完成后，工具会自动在目标 Godot 项目中生成或更新以下目录结构（不会覆盖项目原有的场景和脚本）：
+
+```text
+my_godot_game/
+├── addons/
+│   ├── jsbradge_runtime/        # GDExtension 原生运行时动态库（Windows / Android / Web）
+│   └── jsbradge_editor/         # Godot 编辑器集成插件（JsBradge Studio 底部面板与导出插件）
+├── libs/
+│   └── jsbradge/                # TypeScript 运行时 SDK 与 Godot 全量 API .d.ts 类型声明
+├── scripts/                     # 你的 TypeScript 业务脚本源码目录
+├── bundle/                      # 编译输出的 JavaScript 与 SourceMap 目录（自动生成）
+├── .vscode/
+│   └── launch.json              # VS Code F5 一键启动与 Attach 断点调试配置
+├── tsconfig.json                # 已配置好路径映射（jsbradge/godot）的 TypeScript 配置
+└── project.godot
+```
+
+---
+
+## 3. 在 Godot 编辑器中启用插件
+
+1. 打开官方 **Godot 4.6.2** 编辑器并载入你的项目。
+2. 编辑器会自动识别 `addons/jsbradge_runtime/jsbradge_runtime.gdextension` 并完成 `JsBradgeTS` 脚本语言注册（无需在场景中手动创建管理节点或配置 Autoload）。
+3. 如需使用编辑器底部的构建监听、内置断点面板与裁剪工具，可在菜单栏打开 **项目 (Project) -> 项目设置 (Project Settings) -> 插件 (Plugins)**，勾选启用 **`JsBradge Studio`**。
+
+---
+
+## 4. 引入第三方 npm 模块（可选）
+
+如果项目中需要使用第三方纯 JavaScript / TypeScript 库（如状态机、配置解析、数学库、协议编解码等），直接在你的 Godot 项目根目录下初始化 `package.json` 并安装即可：
+
+```bash
+cd E:/my_godot_game
+npm init -y
+npm install <package-name>
+```
+
+---
+
+## 5. 升级已有项目的 JsBradge 版本
+
+当后续需要更新 JsBradge 运行时动态库或 `.d.ts` 声明文件时，运行 `upgrade` 命令即可安全更新底座（不会修改 `scripts/` 下的业务代码）：
+
+```bash
+npm run jsbradge -- upgrade --project E:/my_godot_game
+```
+
+---
+
+下一篇：[快速开始（Hello World）](./02_quickstart.md)

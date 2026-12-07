@@ -182,57 +182,98 @@ Dictionary V8Runtime::install_bytecode_module_factories(
 
   for (size_t i = 0; i < total_modules; ++i) {
     JsBradgeProtectedModuleEntry &entry = modules[i];
-    if (entry.module_id.is_empty() || entry.bytecode.empty() ||
-        entry.bytecode.size() > static_cast<size_t>(std::numeric_limits<int>::max()) ||
+    std::vector<uint8_t> transient_bc;
+    struct ScopedTransientWiper {
+      std::vector<uint8_t> &buf;
+      ~ScopedTransientWiper() {
+        if (!buf.empty()) {
+          jsbradge_secure_zero_memory(buf.data(), buf.size());
+          buf.clear();
+        }
+      }
+    } transient_wiper{transient_bc};
+
+    if (!jsbradge_decrypt_protected_module_entry(entry, transient_bc) ||
+        entry.module_id.is_empty() ||
+        transient_bc.empty() ||
+        transient_bc.size() > static_cast<size_t>(std::numeric_limits<int>::max()) ||
         entry.wrapped_utf16_length > static_cast<uint32_t>(std::numeric_limits<int>::max())) {
+      entry.wipe_in_place();
       last_error = make_error(JSB_BC_ERR("E_740", "v8_bytecode_entry_invalid", "Bytecode module entry is empty or exceeds size limit."), entry.module_id);
       return last_error.duplicate(true);
     }
 
-    if (blank_buffer.size() < entry.wrapped_utf16_length) {
-      blank_buffer.assign(entry.wrapped_utf16_length, static_cast<uint8_t>(' '));
-    }
-    v8::Local<v8::String> dummy_str;
-    if (!v8::String::NewFromOneByte(
-            v8_isolate,
-            blank_buffer.data(),
-            v8::NewStringType::kNormal,
-            static_cast<int>(entry.wrapped_utf16_length))
-            .ToLocal(&dummy_str)) {
-      last_error = make_error(JSB_BC_ERR("E_741", "v8_bytecode_dummy_alloc_failed", "Cannot allocate sourceless placeholder string."), entry.module_id);
-      return last_error.duplicate(true);
-    }
-
-    v8::ScriptOrigin origin(make_v8_string(v8_isolate, entry.module_id));
-    auto *cached_data = new v8::ScriptCompiler::CachedData(
-        entry.bytecode.data(),
-        static_cast<int>(entry.bytecode.size()),
-        v8::ScriptCompiler::CachedData::BufferNotOwned);
-    v8::ScriptCompiler::Source source(dummy_str, origin, cached_data);
     v8::Local<v8::UnboundScript> unbound;
-    const bool compiled_ok = v8::ScriptCompiler::CompileUnboundScript(
-            v8_isolate,
-            &source,
-            v8::ScriptCompiler::kConsumeCodeCache)
-            .ToLocal(&unbound);
-    const bool cache_rejected =
-        (source.GetCachedData() == nullptr || source.GetCachedData()->rejected);
+    if (entry.wrapped_utf16_length == 0u) {
+      v8::Local<v8::String> code_str;
+      const bool str_ok = v8::String::NewFromOneByte(
+              v8_isolate,
+              transient_bc.data(),
+              v8::NewStringType::kNormal,
+              static_cast<int>(transient_bc.size()))
+              .ToLocal(&code_str);
+      jsbradge_secure_zero_memory(transient_bc.data(), transient_bc.size());
+      transient_bc.clear();
+      if (!str_ok) {
+        last_error = make_error(JSB_BC_ERR("E_741", "v8_protected_source_alloc_failed", "Cannot allocate encrypted module buffer."), entry.module_id);
+        return last_error.duplicate(true);
+      }
+      v8::ScriptOrigin origin(make_v8_string(v8_isolate, entry.module_id));
+      v8::ScriptCompiler::Source source(code_str, origin);
+      if (!v8::ScriptCompiler::CompileUnboundScript(v8_isolate, &source).ToLocal(&unbound)) {
+        last_error = make_exception_error(
+            JSBRADGE_SHIPPING ? "E_742" : "v8_protected_source_compile_failed",
+            try_catch,
+            entry.module_id);
+        return last_error.duplicate(true);
+      }
+    } else {
+      if (blank_buffer.size() < entry.wrapped_utf16_length) {
+        blank_buffer.assign(entry.wrapped_utf16_length, static_cast<uint8_t>(' '));
+      }
+      v8::Local<v8::String> dummy_str;
+      if (!v8::String::NewFromOneByte(
+              v8_isolate,
+              blank_buffer.data(),
+              v8::NewStringType::kNormal,
+              static_cast<int>(entry.wrapped_utf16_length))
+              .ToLocal(&dummy_str)) {
+        last_error = make_error(JSB_BC_ERR("E_741", "v8_bytecode_dummy_alloc_failed", "Cannot allocate sourceless placeholder string."), entry.module_id);
+        return last_error.duplicate(true);
+      }
 
-    // 消费完序列化字节码后立即对唯一物理内存原地安全擦除，零 CoW 副本残留
-    entry.wipe_in_place();
+      v8::ScriptOrigin origin(make_v8_string(v8_isolate, entry.module_id));
+      auto *cached_data = new v8::ScriptCompiler::CachedData(
+          transient_bc.data(),
+          static_cast<int>(transient_bc.size()),
+          v8::ScriptCompiler::CachedData::BufferNotOwned);
+      v8::ScriptCompiler::Source source(dummy_str, origin, cached_data);
+      const bool compiled_ok = v8::ScriptCompiler::CompileUnboundScript(
+              v8_isolate,
+              &source,
+              v8::ScriptCompiler::kConsumeCodeCache)
+              .ToLocal(&unbound);
+      const bool cache_rejected =
+          (source.GetCachedData() == nullptr || source.GetCachedData()->rejected);
 
-    if (!compiled_ok) {
-      last_error = make_exception_error(
-          JSBRADGE_SHIPPING ? "E_742" : "v8_bytecode_deserialize_failed",
-          try_catch,
-          entry.module_id);
-      return last_error.duplicate(true);
-    }
-    if (cache_rejected) {
-      last_error = make_error(
-          JSB_BC_ERR("E_743", "v8_bytecode_cache_rejected", "V8 rejected protected bytecode cache (version or startup flag mismatch)."),
-          entry.module_id);
-      return last_error.duplicate(true);
+      // 单模块瞬时解密缓冲在 V8 消费后微秒级立即原地擦除，内存中永远不存在跨模块明文驻留
+      jsbradge_secure_zero_memory(transient_bc.data(), transient_bc.size());
+      transient_bc.clear();
+      transient_bc.shrink_to_fit();
+
+      if (!compiled_ok) {
+        last_error = make_exception_error(
+            JSBRADGE_SHIPPING ? "E_742" : "v8_bytecode_deserialize_failed",
+            try_catch,
+            entry.module_id);
+        return last_error.duplicate(true);
+      }
+      if (cache_rejected) {
+        last_error = make_error(
+            JSB_BC_ERR("E_743", "v8_bytecode_cache_rejected", "V8 rejected protected bytecode cache (version or startup flag mismatch)."),
+            entry.module_id);
+        return last_error.duplicate(true);
+      }
     }
 
     v8::Local<v8::Script> bound_script = unbound->BindToCurrentContext();

@@ -54,6 +54,8 @@ ARGUMENTS["platform"] = "web"
 if "threads" not in ARGUMENTS:
     ARGUMENTS["threads"] = "no"
 runtime_object_root = ARGUMENTS.pop("runtime_object_root", "")
+project_aot_cpp = ARGUMENTS.pop("project_aot_cpp", "")
+output_wasm_path = ARGUMENTS.pop("output_wasm_path", "")
 
 godot_cpp_env = Environment(tools=["default"], PLATFORM="")
 Export(env=godot_cpp_env)
@@ -109,21 +111,41 @@ for flag_key in ("CCFLAGS", "LINKFLAGS"):
         ["-sSUPPORT_LONGJMP='emscripten'"],
     )
 
+base_exported_functions = [
+    "_jsbradge_runtime_library_init",
+    "_jsbradge_typed_abi_version",
+    "_jsbradge_typed_abi_capabilities",
+    "_jsbradge_typed_abi_runtime_id",
+    "_jsbradge_typed_abi_alloc",
+    "_jsbradge_typed_abi_free",
+    "_jsbradge_typed_abi_dispatch_v2",
+    "_jsbradge_typed_abi_resume_v2",
+    "_jsbradge_typed_abi_discard_v2",
+    "_jsbradge_typed_container_batch_read",
+    "_jsbradge_typed_container_batch_write",
+    "_jsbradge_hotupdate_tvm_reset",
+    "_jsbradge_hotupdate_tvm_load_raw",
+    "_jsbradge_hotupdate_tvm_bind_instance",
+    "_jsbradge_hotupdate_tvm_fields_ptr",
+    "_jsbradge_hotupdate_tvm_call_f64",
+    "_jsbradge_hotupdate_tvm_call_buf",
+    "_jsbradge_hotupdate_tvm_tick_batch",
+    "_jsbradge_hotupdate_tvm_last_trap",
+]
+if project_aot_cpp:
+    base_exported_functions.extend([
+        "_jb_wasm_init",
+        "_jb_wasm_arena_reset",
+        "_jb_wasm_arena_alloc",
+        "_jb_wasm_dispatch",
+        "_jb_wasm_parallel_range",
+    ])
+
 env.Append(
     LINKFLAGS=[
         "-Wl,--strip-debug",
-        "-sEXPORTED_FUNCTIONS=['_jsbradge_runtime_library_init','_jsbradge_typed_abi_version','_jsbradge_typed_abi_capabilities','_jsbradge_typed_abi_runtime_id','_jsbradge_typed_abi_alloc','_jsbradge_typed_abi_free','_jsbradge_typed_abi_dispatch_v2','_jsbradge_typed_abi_resume_v2','_jsbradge_typed_abi_discard_v2','_jsbradge_typed_container_batch_read','_jsbradge_typed_container_batch_write']",
-        "-Wl,--export=jsbradge_runtime_library_init",
-        "-Wl,--export=jsbradge_typed_abi_version",
-        "-Wl,--export=jsbradge_typed_abi_capabilities",
-        "-Wl,--export=jsbradge_typed_abi_runtime_id",
-        "-Wl,--export=jsbradge_typed_abi_alloc",
-        "-Wl,--export=jsbradge_typed_abi_free",
-        "-Wl,--export=jsbradge_typed_abi_dispatch_v2",
-        "-Wl,--export=jsbradge_typed_abi_resume_v2",
-        "-Wl,--export=jsbradge_typed_abi_discard_v2",
-        "-Wl,--export=jsbradge_typed_container_batch_read",
-        "-Wl,--export=jsbradge_typed_container_batch_write",
+        "-sEXPORTED_FUNCTIONS=[" + ",".join(f"'{fn}'" for fn in base_exported_functions) + "]",
+        *[f"-Wl,--export={fn[1:]}" for fn in base_exported_functions],
     ]
 )
 
@@ -163,6 +185,7 @@ WEB_SLIM_SOURCES = [
     "backends/v8/v8_fast_console.cpp",
     "backends/v8/v8_inspector_debug.cpp",
     "backends/javascriptcore/javascriptcore_runtime.cpp",
+    "backends/javascriptcore/javascriptcore_worker_pool.cpp",
     "web/jsbradge_typed_abi_v2.cpp",
     "web/web_compact_bindings.cpp",
 ]
@@ -184,8 +207,36 @@ shared_objects = [
     for source in WEB_SLIM_SOURCES
 ]
 
-library = env.SharedLibrary(
-    target=runtime_output_path(
+tvm_simd_env = env.Clone()
+replace_flags(tvm_simd_env, "CXXFLAGS", ["-Oz"], ["-O3", "-msimd128"])
+shared_objects.append(
+    tvm_simd_env.SharedObject(
+        target=runtime_shared_object_target(
+            platform_name,
+            target_name,
+            arch_name,
+            "web-slim",
+            "web/web_hotupdate_tvm_bridge.cpp",
+            runtime_object_root,
+            tvm_simd_env.subst("$SHOBJSUFFIX") or tvm_simd_env.subst("$OBJSUFFIX"),
+            tvm_simd_env,
+        ),
+        source="web/web_hotupdate_tvm_bridge.cpp",
+    )
+)
+
+if project_aot_cpp:
+    aot_env = env.Clone()
+    replace_flags(aot_env, "CXXFLAGS", ["-Oz"], ["-O3", "-msimd128"])
+    aot_obj_path = os.path.splitext(os.path.abspath(project_aot_cpp))[0] + (
+        aot_env.subst("$SHOBJSUFFIX") or aot_env.subst("$OBJSUFFIX") or ".o"
+    )
+    shared_objects.append(aot_env.SharedObject(target=aot_obj_path, source=os.path.abspath(project_aot_cpp)))
+
+target_wasm = (
+    os.path.abspath(output_wasm_path)
+    if output_wasm_path
+    else runtime_output_path(
         platform_name,
         arch_name,
         target_name,
@@ -195,7 +246,11 @@ library = env.SharedLibrary(
         "compact",
         False,
         False,
-    ),
+    )
+)
+
+library = env.SharedLibrary(
+    target=target_wasm,
     source=shared_objects,
 )
 

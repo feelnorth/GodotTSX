@@ -12,7 +12,11 @@ namespace godot {
 void JsBradgeScriptResourceSaver::_bind_methods() {}
 
 bool JsBradgeScriptResourceSaver::is_jsbradge_script_path(const String &path) const {
+#if JSBRADGE_SHIPPING
+  return path.ends_with(".gdr") || path.ends_with(".ts") || path.ends_with(".js");
+#else
   return path.ends_with(".ts") || path.ends_with(".js");
+#endif
 }
 
 Error JsBradgeScriptResourceSaver::_save(const Ref<Resource> &resource, const String &path, uint32_t flags) {

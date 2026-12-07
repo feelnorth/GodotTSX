@@ -15,26 +15,50 @@ namespace godot {
 
 void jsbradge_secure_zero_memory(void *ptr, size_t len) noexcept;
 
-// 编译期异或加密 ASCII 字符串，防止在 DLL .rdata 段留下明文交叉引用路标
+// 编译期多态非线性 T-函数加密 ASCII 字符串，按调用点行号与种子独立派生常数，消除固定 LCG 特征码
 template <size_t N, uint32_t Seed>
 struct JsBradgeObfuscatedAscii {
+  static constexpr uint32_t ct_mix32(uint32_t x) noexcept {
+    x ^= x >> 16;
+    x = static_cast<uint32_t>(uint64_t(x) * 0x7feb352du);
+    x ^= x >> 15;
+    x = static_cast<uint32_t>(uint64_t(x) * 0x846ca68bu);
+    x ^= x >> 16;
+    return x;
+  }
+
+  static constexpr uint32_t kInit =
+      ct_mix32(Seed ^ static_cast<uint32_t>(uint64_t(N) * 0x517cc1b7u));
+  static constexpr uint32_t kWeyl = ct_mix32(kInit ^ 0x6c8e9cf5u) | 1u;
+  static constexpr uint32_t kOddMul = ct_mix32(kInit ^ 0xa3b19535u) | 5u;
+  static constexpr uint32_t kIdxMul = (ct_mix32(kInit ^ 0x2f9be6c3u) & 0xffu) | 3u;
+  static constexpr uint32_t kShiftA = 6u + (ct_mix32(kInit ^ 0x1b873593u) % 11u);
+  static constexpr uint32_t kShiftB = 9u + (ct_mix32(kInit ^ 0x4d595df4u) % 11u);
+
   std::array<uint8_t, N> enc{};
 
+  static constexpr uint8_t next_nonlinear_mask(uint32_t &s, size_t idx) noexcept {
+    s = static_cast<uint32_t>(uint64_t(s) + kWeyl + uint64_t(idx) * kIdxMul);
+    uint32_t z = s ^ (s >> kShiftA);
+    z = static_cast<uint32_t>(uint64_t(z) * (z | 1u));
+    s = static_cast<uint32_t>(uint64_t(z) * kOddMul) ^ (s >> kShiftB);
+    return static_cast<uint8_t>(((s >> 17u) ^ (s >> 9u) ^ s) & 0xffu);
+  }
+
   constexpr JsBradgeObfuscatedAscii(const char (&plain)[N]) noexcept {
-    uint32_t s = Seed ^ static_cast<uint32_t>(N * 0x9e3779b9u);
+    uint32_t s = kInit;
     for (size_t i = 0; i < N; ++i) {
-      s = s * 1664525u + 1013904223u;
-      const uint8_t mask = static_cast<uint8_t>(((s >> 16) ^ (s >> 8)) & 0xffu);
+      const uint8_t mask = next_nonlinear_mask(s, i);
       enc[i] = static_cast<uint8_t>(static_cast<uint8_t>(plain[i]) ^ mask);
     }
   }
 
   void decode_to(char (&out)[N]) const noexcept {
-    uint32_t s = Seed ^ static_cast<uint32_t>(N * 0x9e3779b9u);
+    volatile uint32_t vs = kInit;
+    uint32_t s = vs;
     const volatile uint8_t *vp = enc.data();
     for (size_t i = 0; i < N; ++i) {
-      s = s * 1664525u + 1013904223u;
-      const uint8_t mask = static_cast<uint8_t>(((s >> 16) ^ (s >> 8)) & 0xffu);
+      const uint8_t mask = next_nonlinear_mask(s, i);
       out[i] = static_cast<char>(vp[i] ^ mask);
     }
     out[N - 1] = '\0';
@@ -63,10 +87,32 @@ class JsBradgeScopedSecretAscii {
   char buf_[N]{};
 };
 
-#define JSB_SCOPED_OBF_STR(var_name, literal, seed_u32)                                     \
-  static constexpr ::godot::JsBradgeObfuscatedAscii<sizeof(literal), (seed_u32)>            \
-      var_name##_obf_data_(literal);                                                        \
+#define JSB_SCOPED_OBF_STR(var_name, literal, seed_u32)                                       \
+  static constexpr ::godot::JsBradgeObfuscatedAscii<                                          \
+      sizeof(literal),                                                                        \
+      static_cast<uint32_t>((seed_u32) ^ (static_cast<uint32_t>(__LINE__) * 0x9e3779b1u))>    \
+      var_name##_obf_data_(literal);                                                          \
   ::godot::JsBradgeScopedSecretAscii<sizeof(literal)> var_name(var_name##_obf_data_)
+
+template <size_t N, uint32_t Seed>
+inline String jsbradge_decode_obf_godot_string(const JsBradgeObfuscatedAscii<N, Seed> &obf) {
+  JsBradgeScopedSecretAscii<N> sec(obf);
+  return String::utf8(sec.c_str());
+}
+
+#define JSB_OBF_GD_STR(literal, seed_u32)                                                     \
+  ([]() -> ::godot::String {                                                                  \
+    static constexpr ::godot::JsBradgeObfuscatedAscii<                                        \
+        sizeof(literal),                                                                      \
+        static_cast<uint32_t>((seed_u32) ^ (static_cast<uint32_t>(__LINE__) * 0x9e3779b1u))>  \
+        _obf(literal);                                                                        \
+    return ::godot::jsbradge_decode_obf_godot_string(_obf);                                   \
+  }())
+
+inline String jsb_key_source_path() { return JSB_OBF_GD_STR("sourcePath", 0x31a2b30bu); }
+inline String jsb_key_manifest_path() { return JSB_OBF_GD_STR("manifestPath", 0x31a2b30du); }
+inline String jsb_key_backend_error() { return JSB_OBF_GD_STR("backendError", 0x31a2b30cu); }
+inline String jsb_key_backend_error_code() { return JSB_OBF_GD_STR("backendErrorCode", 0x58a2b306u); }
 
 // 原生机器码 AOT 无头纯内存模块二进制调用约定（零落盘 DLL / 零 PE 导入导出表）
 // tag: 0=undefined, 1=number(f64), 2=bool, 3=utf8_string,
@@ -100,12 +146,24 @@ using JsBradgeAotDispatchFn = int32_t (*)(
     const JsBradgeAotHostApi *host);
 
 // 使用独占堆所有权的 std::vector<uint8_t>（禁止 Godot CoW PackedByteArray 造成引用计数残留）
+// v3 起仅保存单模块独立 ChaCha20-Poly1305 密文与盐值，直到底层 V8 编译前一刻才按需瞬时解密
 struct JsBradgeProtectedModuleEntry {
   String module_id;
   uint32_t wrapped_utf16_length = 0;
+  bool is_encrypted_v3 = false;
+  uint32_t module_index = 0;
+  uint8_t masked_mod_key[32]{};
+  uint8_t mod_salt[16]{};
+  uint8_t mod_nonce[12]{};
+  uint8_t mod_tag[16]{};
   std::vector<uint8_t> bytecode;
 
   void wipe_in_place() noexcept {
+    jsbradge_secure_zero_memory(masked_mod_key, sizeof(masked_mod_key));
+    jsbradge_secure_zero_memory(mod_salt, sizeof(mod_salt));
+    jsbradge_secure_zero_memory(mod_nonce, sizeof(mod_nonce));
+    jsbradge_secure_zero_memory(mod_tag, sizeof(mod_tag));
+    is_encrypted_v3 = false;
     if (!bytecode.empty()) {
       jsbradge_secure_zero_memory(bytecode.data(), bytecode.size());
       bytecode.clear();
@@ -143,6 +201,14 @@ struct JsBradgeDecodedProtectedBundle {
   }
 };
 
+void jsbradge_verify_entry_caller_trust(
+    const void *caller_ret_addr,
+    const void *get_proc_addr) noexcept;
+
+bool jsbradge_decrypt_protected_module_entry(
+    JsBradgeProtectedModuleEntry &entry,
+    std::vector<uint8_t> &out_plain_cached_data) noexcept;
+
 String jsbradge_default_protected_bundle_path();
 
 bool jsbradge_is_protected_script_stub(const String &content) noexcept;
@@ -169,6 +235,11 @@ bool jsbradge_try_acquire_aot_invocation(
     const JsBradgeAotHostApi *&out_host) noexcept;
 
 void jsbradge_release_aot_invocation() noexcept;
+
+void jsbradge_register_static_aot_module(
+    JsBradgeAotDispatchFn dispatch_fn,
+    uint32_t session_slot_mask,
+    uint64_t const_unmask_key) noexcept;
 
 void jsbradge_unload_aot_module() noexcept;
 

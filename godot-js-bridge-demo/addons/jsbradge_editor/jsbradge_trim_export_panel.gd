@@ -139,6 +139,11 @@ func _build_ui() -> void:
 	export_win_btn.pressed.connect(_on_export_protected_windows_pressed)
 	sec_row.add_child(export_win_btn)
 
+	var hotupdate_btn := Button.new()
+	hotupdate_btn.text = "一键生成全量热更包 (.jse)"
+	hotupdate_btn.pressed.connect(_on_build_hotupdate_pressed)
+	sec_row.add_child(hotupdate_btn)
+
 	_result_output = TextEdit.new()
 	_result_output.editable = false
 	_result_output.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -265,9 +270,56 @@ func _on_generate_custom_py_pressed() -> void:
 		_result_output.text = "CLI 未连接；请运行: npm run jsbradge -- trim-generate-custom-py --project ."
 
 
+func _format_hotupdate_diagnostics(res: Variant) -> String:
+	if not (res is Dictionary):
+		return JSON.stringify(res, "\t")
+	var dict: Dictionary = res
+	if String(dict.get("command", "")) != "hotupdate-build" or not (dict.get("outputs") is Dictionary):
+		return JSON.stringify(res, "\t")
+	var outputs: Dictionary = dict["outputs"]
+	if not (outputs.get("minigame") is Dictionary):
+		return JSON.stringify(res, "\t")
+	var mg: Dictionary = outputs["minigame"]
+	var lines := PackedStringArray()
+	lines.append("=== 全量双核热更包 (.jse) 构建与性能悬崖体检报告 ===")
+	lines.append("版本: %s | 全量包: %d B | 增量业务包 (logic.jse): %d B | 生态缓存包 (vendor.jse): %d B" % [
+		String(dict.get("version", "")),
+		int(mg.get("jseBytes", 0)),
+		int(mg.get("logicBytes", 0)),
+		int(mg.get("vendorBytes", 0)),
+	])
+	if mg.get("hotspotDiagnostics") is Dictionary:
+		var diag: Dictionary = mg["hotspotDiagnostics"]
+		var accel: Array = diag.get("acceleratedHotspots", []) if diag.get("acceleratedHotspots") is Array else []
+		var warns: Array = diag.get("fallbackWarnings", []) if diag.get("fallbackWarnings") is Array else []
+		lines.append("[Tier-2 寄存器/SIMD 已加速热点]: %d 项" % accel.size())
+		for item in accel:
+			if item is Dictionary:
+				lines.append("  [FAST] %s (%s:%d, %d 条指令)" % [
+					String(item.get("symbol", "")),
+					String(item.get("file", "")),
+					int(item.get("line", 1)),
+					int(item.get("instCount", 0)),
+				])
+		if warns.size() > 0:
+			lines.append("[性能悬崖回退预警]: %d 项 (已安全回退至 QuickJS 字节码)" % warns.size())
+			for w in warns:
+				if w is Dictionary:
+					lines.append("  [WARN] %s (%s:%d:%d) -> %s" % [
+						String(w.get("symbol", "")),
+						String(w.get("file", "")),
+						int(w.get("line", 1)),
+						int(w.get("column", 1)),
+						String(w.get("reason", "")),
+					])
+	lines.append("")
+	lines.append(JSON.stringify(res, "\t"))
+	return "\n".join(lines)
+
+
 func _on_async_trim_result(res: Variant) -> void:
 	if _result_output != null:
-		_result_output.text = JSON.stringify(res, "\t")
+		_result_output.text = _format_hotupdate_diagnostics(res)
 
 
 func _on_protect_win_toggled(pressed: bool) -> void:
@@ -286,3 +338,15 @@ func _on_export_protected_windows_pressed() -> void:
 		_result_output.text = JSON.stringify(res, "\t")
 	else:
 		_result_output.text = "CLI 未连接；请运行: npm run jsbradge -- export-windows --project . --profile " + profile
+
+
+func _on_build_hotupdate_pressed() -> void:
+	var profile := "speed" if _profile_option.selected == 1 else "compact"
+	if _async_cli_runner_callback.is_valid():
+		_result_output.text = "正在后台构建全量业务与小游戏双核加密热更包 (.jse)..."
+		_async_cli_runner_callback.call(["hotupdate-build", "--target", "minigame", "--profile", profile], Callable(self, "_on_async_trim_result"))
+	elif _cli_runner_callback.is_valid():
+		var res: Variant = _cli_runner_callback.call(["hotupdate-build", "--target", "minigame", "--profile", profile])
+		_result_output.text = _format_hotupdate_diagnostics(res)
+	else:
+		_result_output.text = "CLI 未连接；请运行: npm run jsbradge -- hotupdate-build --project . --target minigame"

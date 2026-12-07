@@ -14,6 +14,9 @@ void JsBradgeScriptResourceLoader::_bind_methods() {}
 
 PackedStringArray JsBradgeScriptResourceLoader::_get_recognized_extensions() const {
   PackedStringArray extensions;
+#if JSBRADGE_SHIPPING
+  extensions.push_back("gdr");
+#endif
   extensions.push_back("ts");
   extensions.push_back("js");
   return extensions;
@@ -23,14 +26,25 @@ bool JsBradgeScriptResourceLoader::_handles_type(const StringName &type) const {
   if (type.is_empty()) {
     return true;
   }
+#if JSBRADGE_SHIPPING
+  const StringName k_script_cls("GdNativeScriptRes");
+#else
+  const StringName k_script_cls("JsBradgeScript");
+#endif
   return type == StringName("Resource") ||
       type == StringName("Script") ||
-      type == StringName("JsBradgeScript") ||
+      type == k_script_cls ||
       ClassDB::is_parent_class(type, StringName("Script")) ||
-      ClassDB::is_parent_class(StringName("JsBradgeScript"), type);
+      ClassDB::is_parent_class(k_script_cls, type);
 }
 
 String JsBradgeScriptResourceLoader::_get_resource_type(const String &path) const {
+#if JSBRADGE_SHIPPING
+  if (path.ends_with(".gdr") || path.ends_with(".ts") || path.ends_with(".js")) {
+    return "Script";
+  }
+  return "";
+#else
   if (path.ends_with(".ts") && !path.ends_with(".d.ts")) {
     return "Script";
   }
@@ -38,6 +52,7 @@ String JsBradgeScriptResourceLoader::_get_resource_type(const String &path) cons
     return "Script";
   }
   return "";
+#endif
 }
 
 Variant JsBradgeScriptResourceLoader::_load(const String &path, const String &original_path, bool, int32_t cache_mode) const {

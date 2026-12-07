@@ -11,12 +11,17 @@
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/typed_array.hpp>
 
+#ifndef JSB_GDCLASS
+#define JSB_GDCLASS_IMPL(m_class, m_inherits) GDCLASS(m_class, m_inherits)
+#define JSB_GDCLASS(m_class, m_inherits) JSB_GDCLASS_IMPL(m_class, m_inherits)
+#endif
+
 namespace godot {
 
 class JsBradgeRuntime;
 
 class JsBradgeScriptLanguage : public ScriptLanguageExtension {
-  GDCLASS(JsBradgeScriptLanguage, ScriptLanguageExtension)
+  JSB_GDCLASS(JsBradgeScriptLanguage, ScriptLanguageExtension)
 
 public:
   void _init() override;

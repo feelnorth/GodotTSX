@@ -1,10 +1,11 @@
 #include "javascriptcore_runtime.h"
 
 #include "javascriptcore_typed_bindings.h"
+#include "javascriptcore_worker_pool.h"
 
 #include <godot_cpp/classes/json.hpp>
 
-#if defined(__APPLE__)
+#if defined(__APPLE__) || defined(JSBRADGE_JSC_HOST_SYNTAX_CHECK)
 #include <JavaScriptCore/JavaScriptCore.h>
 #include <dlfcn.h>
 #endif
@@ -14,7 +15,7 @@
 
 namespace godot {
 
-#if defined(__APPLE__)
+#if defined(__APPLE__) || defined(JSBRADGE_JSC_HOST_SYNTAX_CHECK)
 namespace {
 
 JSStringRef make_js_string(const String &value) {
@@ -72,7 +73,7 @@ JavaScriptCoreRuntime::~JavaScriptCoreRuntime() {
 }
 
 bool JavaScriptCoreRuntime::initialize() {
-#if defined(__APPLE__)
+#if defined(__APPLE__) || defined(JSBRADGE_JSC_HOST_SYNTAX_CHECK)
   if (context != nullptr) {
     return true;
   }
@@ -85,6 +86,7 @@ bool JavaScriptCoreRuntime::initialize() {
     configure_external_inspector();
   }
   inject_console_capture();
+  (void)ensure_jsc_worker_and_parallel_aot_installed(this, context);
   return true;
 #else
   last_error = make_error(
@@ -95,7 +97,7 @@ bool JavaScriptCoreRuntime::initialize() {
 }
 
 bool JavaScriptCoreRuntime::install_typed_godot_bindings(JsBradgeTypedBindingRegistry *registry) {
-#if defined(__APPLE__)
+#if defined(__APPLE__) || defined(JSBRADGE_JSC_HOST_SYNTAX_CHECK)
   if (context == nullptr || registry == nullptr) {
     return false;
   }
@@ -121,7 +123,7 @@ Dictionary JavaScriptCoreRuntime::get_backend_descriptor() const {
   descriptor["active"] = context != nullptr;
   descriptor["selectionStatus"] = context != nullptr ? String("selected") : String("available");
   descriptor["selectionPolicy"] = "no-fallback";
-#if defined(__APPLE__)
+#if defined(__APPLE__) || defined(JSBRADGE_JSC_HOST_SYNTAX_CHECK)
   descriptor["commercialSelectable"] = false;
   descriptor["dependencyStatus"] = "present";
 #else
@@ -139,7 +141,7 @@ Dictionary JavaScriptCoreRuntime::get_backend_descriptor() const {
 }
 
 String JavaScriptCoreRuntime::evaluate(const String &source, const String &filename) {
-#if defined(__APPLE__)
+#if defined(__APPLE__) || defined(JSBRADGE_JSC_HOST_SYNTAX_CHECK)
   last_error.clear();
   if (context == nullptr && !initialize()) {
     return "javascriptcore_runtime_not_initialized";
@@ -184,7 +186,7 @@ Dictionary JavaScriptCoreRuntime::evaluate_checked(
 }
 
 Dictionary JavaScriptCoreRuntime::call_function(const String &function_name, const Dictionary &payload) {
-#if defined(__APPLE__)
+#if defined(__APPLE__) || defined(JSBRADGE_JSC_HOST_SYNTAX_CHECK)
   if (context == nullptr && !initialize()) {
     return make_error("javascriptcore_runtime_not_initialized", "JavaScriptCore runtime is not initialized.", function_name);
   }
@@ -240,7 +242,7 @@ Dictionary JavaScriptCoreRuntime::call_function(const String &function_name, con
 }
 
 Dictionary JavaScriptCoreRuntime::set_global_json(const String &name, const Dictionary &value) {
-#if defined(__APPLE__)
+#if defined(__APPLE__) || defined(JSBRADGE_JSC_HOST_SYNTAX_CHECK)
   if (context == nullptr && !initialize()) {
     return make_error("javascriptcore_runtime_not_initialized", "JavaScriptCore runtime is not initialized.", name);
   }
@@ -269,6 +271,67 @@ Dictionary JavaScriptCoreRuntime::set_global_json(const String &name, const Dict
       "javascriptcore_runtime_not_available_on_this_platform",
       "JavaScriptCore runtime is only available on Apple platforms.",
       name);
+#endif
+}
+
+Dictionary JavaScriptCoreRuntime::set_module_sources(const String &name, const Dictionary &value) {
+#if defined(__APPLE__) || defined(JSBRADGE_JSC_HOST_SYNTAX_CHECK)
+  if (context == nullptr && !initialize()) {
+    return make_error("javascriptcore_runtime_not_initialized", "JavaScriptCore runtime is not initialized.", name);
+  }
+  Array keys = value.keys();
+  for (int64_t i = 0; i < keys.size(); ++i) {
+    const Variant src = value[keys[i]];
+    if (Variant(keys[i]).get_type() != Variant::STRING ||
+        (src.get_type() != Variant::STRING && src.get_type() != Variant::PACKED_BYTE_ARRAY)) {
+      return set_global_json(name, value);
+    }
+  }
+  JSContextRef js_context = static_cast<JSContextRef>(context);
+  JSObjectRef map_obj = JSObjectMake(js_context, nullptr, nullptr);
+  for (int64_t i = 0; i < keys.size(); ++i) {
+    JSStringRef mod_key = make_js_string(String(keys[i]));
+    const Variant src = value[keys[i]];
+    JSStringRef mod_src = nullptr;
+    if (src.get_type() == Variant::PACKED_BYTE_ARRAY) {
+      const PackedByteArray bytes = src;
+      std::string utf8_text;
+      if (bytes.size() > 0) {
+        utf8_text.assign(reinterpret_cast<const char *>(bytes.ptr()), static_cast<size_t>(bytes.size()));
+      }
+      mod_src = JSStringCreateWithUTF8CString(utf8_text.c_str());
+    } else {
+      mod_src = make_js_string(String(src));
+    }
+    JSObjectSetProperty(
+        js_context,
+        map_obj,
+        mod_key,
+        JSValueMakeString(js_context, mod_src),
+        kJSPropertyAttributeNone,
+        nullptr);
+    JSStringRelease(mod_src);
+    JSStringRelease(mod_key);
+  }
+  JSStringRef prop_name = make_js_string(name);
+  JSValueRef exception = nullptr;
+  JSObjectSetProperty(
+      js_context,
+      JSContextGetGlobalObject(js_context),
+      prop_name,
+      map_obj,
+      kJSPropertyAttributeNone,
+      &exception);
+  JSStringRelease(prop_name);
+  if (exception != nullptr) {
+    last_error = normalize_exception(exception, name);
+    return last_error.duplicate(true);
+  }
+  Dictionary result;
+  result["ok"] = true;
+  return result;
+#else
+  return set_global_json(name, value);
 #endif
 }
 
@@ -326,7 +389,7 @@ Array JavaScriptCoreRuntime::drain_console_entries() {
 }
 
 Dictionary JavaScriptCoreRuntime::enable_debug_hook() {
-#if defined(__APPLE__)
+#if defined(__APPLE__) || defined(JSBRADGE_JSC_HOST_SYNTAX_CHECK)
   if (context == nullptr && !initialize()) {
     return make_error("javascriptcore_runtime_not_initialized", "JavaScriptCore runtime is not initialized.");
   }
@@ -361,7 +424,7 @@ Array JavaScriptCoreRuntime::drain_debug_hook_events() {
 }
 
 Dictionary JavaScriptCoreRuntime::set_debug_hook_breakpoint(const Dictionary &breakpoint) {
-#if defined(__APPLE__)
+#if defined(__APPLE__) || defined(JSBRADGE_JSC_HOST_SYNTAX_CHECK)
   Dictionary enabled = enable_debug_hook();
   if (!bool(Variant(enabled.get("ok", false)))) {
     return enabled;
@@ -419,7 +482,7 @@ void JavaScriptCoreRuntime::clear_debug_hook_breakpoints() {
 }
 
 Dictionary JavaScriptCoreRuntime::step_debug_hook() {
-#if defined(__APPLE__)
+#if defined(__APPLE__) || defined(JSBRADGE_JSC_HOST_SYNTAX_CHECK)
   Dictionary enabled = enable_debug_hook();
   if (!bool(Variant(enabled.get("ok", false)))) {
     return enabled;
@@ -446,7 +509,7 @@ Dictionary JavaScriptCoreRuntime::step_debug_hook() {
 }
 
 Dictionary JavaScriptCoreRuntime::step_debug_hook_source_line(const Dictionary &origin) {
-#if defined(__APPLE__)
+#if defined(__APPLE__) || defined(JSBRADGE_JSC_HOST_SYNTAX_CHECK)
   Dictionary enabled = enable_debug_hook();
   if (!bool(Variant(enabled.get("ok", false)))) {
     return enabled;
@@ -500,7 +563,7 @@ void JavaScriptCoreRuntime::clear_debug_hook_pause_state() {
 }
 
 bool JavaScriptCoreRuntime::configure_external_inspector() {
-#if defined(__APPLE__)
+#if defined(__APPLE__) || defined(JSBRADGE_JSC_HOST_SYNTAX_CHECK)
   if (context == nullptr) {
     return false;
   }
@@ -561,7 +624,7 @@ String JavaScriptCoreRuntime::make_debug_hook_breakpoint_key(const Dictionary &b
 }
 
 void JavaScriptCoreRuntime::run_gc() {
-#if defined(__APPLE__)
+#if defined(__APPLE__) || defined(JSBRADGE_JSC_HOST_SYNTAX_CHECK)
   if (context != nullptr) {
     JSGarbageCollect(static_cast<JSContextRef>(context));
   }
@@ -607,8 +670,24 @@ Dictionary JavaScriptCoreRuntime::get_memory_usage() const {
   return memory;
 }
 
+void JavaScriptCoreRuntime::configure_worker_pool_dev_bundle(
+    const Dictionary &module_sources,
+    const Dictionary &parsed_manifest,
+    bool hot_update_only) {
+  configure_jsc_worker_pool_dev_bundle(this, module_sources, parsed_manifest, hot_update_only);
+}
+
+bool JavaScriptCoreRuntime::has_pending_worker_completions() const noexcept {
+  return has_pending_jsc_worker_completions(this);
+}
+
+bool JavaScriptCoreRuntime::drain_worker_completions() {
+  return drain_jsc_worker_pool_completions(this);
+}
+
 void JavaScriptCoreRuntime::dispose() {
-#if defined(__APPLE__)
+  shutdown_jsc_worker_pool(this);
+#if defined(__APPLE__) || defined(JSBRADGE_JSC_HOST_SYNTAX_CHECK)
   if (context != nullptr) {
     JSGlobalContextRelease(static_cast<JSGlobalContextRef>(context));
   }
@@ -638,8 +717,8 @@ Dictionary JavaScriptCoreRuntime::make_error(const String &code, const String &m
   return error;
 }
 
-Dictionary JavaScriptCoreRuntime::normalize_exception(void *exception, const String &filename) const {
-#if defined(__APPLE__)
+Dictionary JavaScriptCoreRuntime::normalize_exception(const void *exception, const String &filename) const {
+#if defined(__APPLE__) || defined(JSBRADGE_JSC_HOST_SYNTAX_CHECK)
   JSContextRef js_context = static_cast<JSContextRef>(context);
   Dictionary error = make_error(
       "javascriptcore_exception",
@@ -647,6 +726,7 @@ Dictionary JavaScriptCoreRuntime::normalize_exception(void *exception, const Str
       filename);
   return error;
 #else
+  (void)exception;
   return make_error("javascriptcore_exception", "JavaScriptCore exception.", filename);
 #endif
 }

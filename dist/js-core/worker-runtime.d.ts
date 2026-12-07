@@ -55,6 +55,37 @@ export type UnwrapWorkerArg<T> = T extends WorkerTransferBox<infer U> ? U : T;
 export type WrapWorkerArgs<TArgs extends readonly unknown[]> = {
     [K in keyof TArgs]: TArgs[K] | (TArgs[K] extends WorkerTransferableBuffer ? WorkerTransferBox<TArgs[K]> : never);
 };
+export interface AbortSignalLike {
+    readonly aborted: boolean;
+    readonly reason?: unknown;
+    onabort?: ((ev?: unknown) => void) | null;
+    addEventListener?(type: "abort", listener: () => void, options?: {
+        readonly once?: boolean;
+    } | boolean): void;
+    removeEventListener?(type: "abort", listener: () => void): void;
+}
+export declare class WorkerAbortSignal implements AbortSignalLike {
+    private _aborted;
+    private _reason;
+    private readonly _listeners;
+    onabort: ((ev?: unknown) => void) | null;
+    get aborted(): boolean;
+    get reason(): unknown;
+    addEventListener(_type: "abort", listener: () => void): void;
+    removeEventListener(_type: "abort", listener: () => void): void;
+    throwIfAborted(): void;
+    /** @internal */
+    _triggerAbort(reason?: unknown): void;
+    static abort(reason?: unknown): WorkerAbortSignal;
+}
+export declare class WorkerAbortController {
+    readonly signal: WorkerAbortSignal;
+    abort(reason?: unknown): void;
+}
+export interface WorkerRunOptions {
+    readonly signal?: AbortSignalLike;
+    readonly timeoutMs?: number;
+}
 export interface WorkerTaskCallable<TArgs extends readonly unknown[] = unknown[], TResult = unknown> {
     (...args: TArgs): TResult;
     readonly __jbTaskId?: string;
@@ -70,6 +101,10 @@ export interface WorkerPoolStats {
     readonly completedTasks: number;
     readonly mainOsThreadId: number;
 }
+export interface JsBradgeWasmAotDispatcher {
+    callSync(slotId: number, ...args: unknown[]): unknown;
+    parallelRange(slotId: number, rangeOffset: number, totalCount: number, ...args: unknown[]): void;
+}
 /**
  * Registers a reusable pure-TypeScript background task callable by `WorkerPool.run(task, ...args)`.
  * Works identically in development HMR builds and AST-obfuscated `.jse` shipping builds.
@@ -83,43 +118,70 @@ export declare function isWorkerThread(): boolean;
  * Returns the native OS thread identifier of the calling Isolate (`0` if unavailable).
  */
 export declare function currentOsThreadId(): number;
-export declare const WorkerPool: {
-    /**
-     * Marks an `ArrayBuffer` or `TypedArray` input argument for zero-copy ownership transfer
-     * (`Transferable` detach) into the Worker Isolate instead of structured cloning.
-     * Note: `SharedArrayBuffer` views and Worker return buffers are already zero-copy automatically.
-     */
+export interface JsBradgeWorkerPoolApi {
     transfer<T extends WorkerTransferableBuffer>(bufferOrView: T): WorkerTransferBox<T>;
-    /**
-     * Returns `true` when backed by native multi-Isolate V8 background threads with zero-copy `BackingStore` support.
-     */
     isMultiThreaded(): boolean;
-    /**
-     * Configures WorkerPool limits (such as `maxWorkers`) and returns current pool telemetry.
-     */
     configure(options?: WorkerPoolConfigureOptions): WorkerPoolStats;
-    /**
-     * Returns current WorkerPool thread count and completed task metrics.
-     */
     stats(): WorkerPoolStats;
-    /**
-     * Executes a module-exported TypeScript function or `defineWorkerTask(...)` handle on a background
-     * V8 Worker Isolate and resolves the returned `Promise` on Godot's main thread at frame safepoint.
-     *
-     * - Inside the worker function, 100% standard TypeScript (`class`, `Map`, `JSON`, `TextDecoder`, etc.) is supported.
-     * - `SharedArrayBuffer` views, `WorkerPool.transfer(buf)` inputs, and returned `TypedArray`/`ArrayBuffer`s cross Isolates with **0 byte copies**.
-     * - On single-threaded or minigame hosts without zero-copy `BackingStore` support, runs asynchronously without incurring `postMessage` deep-copy overhead.
-     */
     run<TArgs extends readonly unknown[], TResult>(fn: (...args: TArgs) => TResult, ...args: WrapWorkerArgs<TArgs>): Promise<Awaited<TResult>>;
-};
+    run<TArgs extends readonly unknown[], TResult>(options: WorkerRunOptions, fn: (...args: TArgs) => TResult, ...args: WrapWorkerArgs<TArgs>): Promise<Awaited<TResult>>;
+    runWithOptions<TArgs extends readonly unknown[], TResult>(options: WorkerRunOptions, fn: (...args: TArgs) => TResult, ...args: WrapWorkerArgs<TArgs>): Promise<Awaited<TResult>>;
+}
+export declare const WorkerPool: JsBradgeWorkerPoolApi;
 export type AotTypedArray = Float32Array | Float64Array | Int32Array | Uint32Array | Uint8Array | Uint8ClampedArray;
 export type AotKernelArg = number | boolean | string | AotTypedArray;
+export interface WasmLinearMemoryLike {
+    readonly buffer: ArrayBufferLike;
+    grow(pages: number): number;
+}
+export interface WasmAotModuleExports {
+    readonly memory: WasmLinearMemoryLike;
+    jb_wasm_init?(slotMask: number, keyLo: number, keyHi: number): void;
+    jb_wasm_arena_reset(): void;
+    jb_wasm_arena_alloc(byteLength: number): number;
+    jb_wasm_dispatch(slotId: number, argc: number, argvPtr: number, outResPtr: number): number;
+    jb_wasm_parallel_range(slotId: number, rangeOffset: number, begin: number, end: number, baseArgc: number, baseArgvPtr: number): number;
+}
+export interface WasmSideModuleExportsLike {
+    jb_wasm_init?(slotMask: number, keyLo: number, keyHi: number): void;
+    _jb_wasm_init?(slotMask: number, keyLo: number, keyHi: number): void;
+    jb_wasm_arena_reset?(): void;
+    _jb_wasm_arena_reset?(): void;
+    jb_wasm_arena_alloc?(byteLength: number): number;
+    _jb_wasm_arena_alloc?(byteLength: number): number;
+    jb_wasm_dispatch?(slotId: number, argc: number, argvPtr: number, outResPtr: number): number;
+    _jb_wasm_dispatch?(slotId: number, argc: number, argvPtr: number, outResPtr: number): number;
+    jb_wasm_parallel_range?(slotId: number, rangeOffset: number, begin: number, end: number, baseArgc: number, baseArgvPtr: number): number;
+    _jb_wasm_parallel_range?(slotId: number, rangeOffset: number, begin: number, end: number, baseArgc: number, baseArgvPtr: number): number;
+    __wasm_apply_data_relocs?(): void;
+    __wasm_call_ctors?(): void;
+}
+export interface InstallWasmAotOptions {
+    readonly sessionSlotMask?: number;
+    readonly constKeyLo?: number;
+    readonly constKeyHi?: number;
+}
+/**
+ * Installs an instantiated `jsbradge_aot.wasm` module into JsBradge's AOT runtime bridge
+ * so `parallelFor`, `runTaskAsync`, and direct `*.aot.ts` calls execute native Wasm SIMD code
+ * on Web, WeChat Minigame (`WXWebAssembly`), and Douyin Minigame (`TTWebAssembly`).
+ */
+export declare function installWasmAotFromExports(wasmExports: WasmAotModuleExports, options?: InstallWasmAotOptions): JsBradgeWasmAotDispatcher;
+/**
+ * Installs Auto-AOT kernels compiled directly into Godot's `jsbradge_runtime.wasm`
+ * Emscripten `-sSIDE_MODULE=2` side module, sharing Godot's linear `WebAssembly.Memory`
+ * with zero extra `.wasm` downloads and zero-copy access to shared Wasm heap buffers.
+ */
+export declare function installWasmAotFromSideModule(sideExports: WasmSideModuleExportsLike, wasmMemory: WasmLinearMemoryLike | (() => ArrayBufferLike), options?: InstallWasmAotOptions): JsBradgeWasmAotDispatcher;
+/**
+ * Loads and installs a compiled `jsbradge_aot.wasm` module across Web (`WebAssembly`),
+ * WeChat Minigame (`WXWebAssembly`), and Douyin Minigame (`TTWebAssembly`).
+ */
+export declare function loadWasmAotModule(wasmSourceOrMiniGamePath: string | ArrayBuffer | Uint8Array, options?: InstallWasmAotOptions): Promise<JsBradgeWasmAotDispatcher>;
 /**
  * Executes a `*.aot.ts` data-parallel kernel synchronously across all CPU cores on Godot's native
- * `WorkerThreadPool` (`add_native_group_task`) with **zero memory copies** (`0` GC, sub-millisecond same-frame completion).
- *
- * In plain TypeScript development mode (before AOT machine-code compilation), seamlessly executes
- * `kernel(buf, 0, count, ...args)` directly so VS Code `F5` breakpoints and `Ctrl+S` HMR work identically.
+ * `WorkerThreadPool` (`add_native_group_task`) with **zero memory copies** (`0` GC, sub-millisecond same-frame completion),
+ * or dispatches to compiled `Wasm SIMD` on Web / WeChat / Douyin Minigame when installed.
  */
 export declare function parallelFor<TBuf extends AotTypedArray, TArgs extends readonly AotKernelArg[]>(kernel: (buf: TBuf, begin: number, end: number, ...args: TArgs) => void, buf: TBuf, count: number, ...args: TArgs): void;
 export declare function parallelFor<TArgs extends readonly AotKernelArg[]>(kernel: (begin: number, end: number, ...args: TArgs) => void, count: number, ...args: TArgs): void;
@@ -127,8 +189,7 @@ export declare function parallelFor<TArgs extends readonly AotKernelArg[]>(kerne
  * Executes a `*.aot.ts` compute function asynchronously on Godot's native `WorkerThreadPool` (`add_native_task`)
  * without blocking main-thread rendering, pinning any `TypedArray` `BackingStore`s in place with **zero memory copies**,
  * and resolving the `Promise` on Godot's main thread inside `_frame()`.
- *
- * Ideal for heavy post-download binary verification, hashing, decryption, or decompression.
  */
 export declare function runTaskAsync<TArgs extends readonly AotKernelArg[], TResult>(kernel: (...args: TArgs) => TResult, ...args: TArgs): Promise<Awaited<TResult>>;
+export declare function runTaskAsync<TArgs extends readonly AotKernelArg[], TResult>(options: WorkerRunOptions, kernel: (...args: TArgs) => TResult, ...args: TArgs): Promise<Awaited<TResult>>;
 export {};

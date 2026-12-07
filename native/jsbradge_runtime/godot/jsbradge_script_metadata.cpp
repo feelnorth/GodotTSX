@@ -742,6 +742,11 @@ void parse_ts_custom_methods(const PackedStringArray &lines, Vector<JsBradgeScri
 
 JsBradgeScriptMetadata parse_jsbradge_script_metadata(const String &source) {
   JsBradgeScriptMetadata metadata;
+#if JSBRADGE_SHIPPING
+  (void)source;
+  metadata.error = "E_STUB_ONLY";
+  return metadata;
+#else
   metadata.owner = "typescript";
   metadata.bundle_manifest_path = "res://bundle/jsbradge.bundle.json";
   PackedStringArray lines = source.split("\n");
@@ -848,9 +853,22 @@ JsBradgeScriptMetadata parse_jsbradge_script_metadata(const String &source) {
   }
   metadata.is_commercial = metadata.owner == "typescript" && !metadata.bundle_manifest_path.is_empty();
   return metadata;
+#endif
 }
 
 void validate_jsbradge_commercial_script_metadata(JsBradgeScriptMetadata &metadata) {
+#if JSBRADGE_SHIPPING
+  if (!metadata.error.is_empty()) {
+    return;
+  }
+  if (metadata.bundle_manifest_path.is_empty()) {
+    metadata.error = "E_META_MANIFEST";
+    return;
+  }
+  if (metadata.owner.is_empty()) {
+    metadata.error = "E_META_OWNER";
+  }
+#else
   if (!metadata.error.is_empty()) {
     return;
   }
@@ -861,6 +879,7 @@ void validate_jsbradge_commercial_script_metadata(JsBradgeScriptMetadata &metada
   if (metadata.owner != "typescript") {
     metadata.error = "jsbradge_owner_invalid";
   }
+#endif
 }
 
 } // namespace godot

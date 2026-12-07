@@ -9,7 +9,21 @@ const reportPath = path.join(root, ".generated/godot-typed-fast-path/godot-typed
 const registryPath = path.join(root, ".generated/godot-full-api-registry/godot-full-api-registry.json");
 const typedAbiManifestPath = path.join(root, ".generated/godot-typed-bindings/godot-typed-abi.manifest.json");
 const generationContractPath = path.join(root, "tools/godot-full-api-registry/full-api-generation-contract.json");
-const outDir = path.join(root, "native/jsbradge_runtime/generated");
+let outDir = path.join(root, "native/jsbradge_runtime/generated");
+let keepClassesFile = "";
+for (const arg of process.argv.slice(2)) {
+  if (arg.startsWith("--out-dir=")) {
+    outDir = path.resolve(arg.slice("--out-dir=".length));
+  } else if (arg.startsWith("--keep-classes-file=")) {
+    keepClassesFile = path.resolve(arg.slice("--keep-classes-file=".length));
+  }
+}
+let keptClassSet = null;
+if (keepClassesFile) {
+  const rawKeep = JSON.parse(fs.readFileSync(keepClassesFile, "utf8"));
+  const list = Array.isArray(rawKeep) ? rawKeep : rawKeep.classes;
+  keptClassSet = new Set((list || []).map(String));
+}
 
 const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
 const registry = JSON.parse(fs.readFileSync(registryPath, "utf8"));
@@ -50,7 +64,9 @@ const methodBindPtrcallMaxArgs = 14;
 const utilityCandidateFunctions = utilityCandidates
   .map((item) => utilityFunctionsByName.get(item.function))
   .filter((fn) => fn && Number.isFinite(utilityFunctionIds[fn.name]));
-const methodBindBindings = methodBindCandidates.map(methodBindBindingMetadata).filter(Boolean);
+const methodBindBindings = methodBindCandidates
+  .map(methodBindBindingMetadata)
+  .filter((binding) => Boolean(binding) && (!keptClassSet || keptClassSet.has(binding.className)));
 const packedArraySignatureKinds = new Map([
   ["PackedByteArray", 1n],
   ["PackedInt32Array", 2n],
@@ -845,17 +861,25 @@ const body = [
   ...utilityCandidateFunctions.map(emitUtilityVarargCallHelper).filter(Boolean),
   ...utilityCandidateFunctions.map(emitUtilityThunk).filter(Boolean),
   "",
-  "static constexpr JsBradgeMethodBindPtrcallBinding kGeneratedMethodBindPtrcallBindings[] = {",
-  ...methodBindBindings.map(emitMethodBindBindingInitializer),
-  "};",
+  ...(methodBindBindings.length > 0
+    ? [
+        "static constexpr JsBradgeMethodBindPtrcallBinding kGeneratedMethodBindPtrcallBindings[] = {",
+        ...methodBindBindings.map(emitMethodBindBindingInitializer),
+        "};",
+      ]
+    : []),
   "",
   "} // namespace",
   "",
   "void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &registry) {",
   "  // generated MethodBind::ptrcall metadata consumes validated receiver/Object batches",
-  "  for (const JsBradgeMethodBindPtrcallBinding &binding : kGeneratedMethodBindPtrcallBindings) {",
-  "    registry.register_methodbind_ptrcall_binding(binding);",
-  "  }",
+  ...(methodBindBindings.length > 0
+    ? [
+        "  for (const JsBradgeMethodBindPtrcallBinding &binding : kGeneratedMethodBindPtrcallBindings) {",
+        "    registry.register_methodbind_ptrcall_binding(binding);",
+        "  }",
+      ]
+    : []),
   "  // generated utility function native fast path registrations",
   ...utilityCandidateFunctions.map((fn) => `  registry.register_utility_function(${utilityFunctionIds[fn.name]}, ${utilityThunkName(fn)}, ${packedArrayArgumentSignature(fn.arguments)});`),
   "}",

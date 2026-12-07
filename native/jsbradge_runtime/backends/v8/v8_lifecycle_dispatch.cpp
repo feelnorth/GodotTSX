@@ -1,4 +1,5 @@
 #include "v8_runtime_internal.h"
+#include "../../core/jsbradge_bundle_crypto.h"
 #if JSBRADGE_SHIPPING
 #include "v8_shipping_kernels_enc.inc"
 #endif
@@ -820,14 +821,16 @@ v8::MaybeLocal<v8::Value> registered_lifecycle_entry(v8::Local<v8::Context> cont
   const auto global = context->Global();
   v8::Local<v8::Value> global_this;
   v8::Local<v8::Value> host;
+  JSB_SCOPED_OBF_STR(k_beh_host, "__jsbradgeNativeBehaviourHost", 0x57a2b301u);
+  JSB_SCOPED_OBF_STR(k_disp_reg_lc, "__jsbradgeDispatchRegisteredLifecycleV1", 0x57a2b302u);
   if (!own_lifecycle_data(context, global, v8::String::NewFromUtf8Literal(isolate, "globalThis")).ToLocal(&global_this) ||
       !global_this->StrictEquals(global) ||
-      !own_lifecycle_data(context, global, v8::String::NewFromUtf8Literal(isolate, "__jsbradgeNativeBehaviourHost")).ToLocal(&host) ||
+      !own_lifecycle_data(context, global, v8::String::NewFromUtf8(isolate, k_beh_host.c_str()).ToLocalChecked()).ToLocal(&host) ||
       !host->IsObject() || host->IsProxy()) return {};
   const auto receiver = host.As<v8::Object>();
   if (receiver->IsApiWrapper() || receiver->HasNamedLookupInterceptor() || receiver->HasIndexedLookupInterceptor()) return {};
   return own_lifecycle_data(context, receiver,
-      v8::String::NewFromUtf8Literal(isolate, "__jsbradgeDispatchRegisteredLifecycleV1"));
+      v8::String::NewFromUtf8(isolate, k_disp_reg_lc.c_str()).ToLocalChecked());
 }
 
 bool prepare_registered_lifecycle_arguments(
@@ -864,9 +867,9 @@ bool prepare_registered_lifecycle_arguments(
   const Variant owner_value = payload.get("object", Variant());
   if (owner_value.get_type() != Variant::DICTIONARY) return false;
   const Dictionary owner = owner_value;
-  const Variant marker = owner.get("__jsbradgeBackendTypedObjectRef", Variant());
-  const Variant class_id_value = owner.get("typedClassId", Variant());
-  const Variant handle_value = owner.get("typedObjectHandle", Variant());
+  const Variant marker = owner.get(JSB_OBF_GD_STR("__jsbradgeBackendTypedObjectRef", 0x31a2b306u), Variant());
+  const Variant class_id_value = owner.get(JSB_OBF_GD_STR("typedClassId", 0x31a2b304u), Variant());
+  const Variant handle_value = owner.get(JSB_OBF_GD_STR("typedObjectHandle", 0x31a2b305u), Variant());
   if (marker.get_type() != Variant::BOOL || !bool(marker) ||
       class_id_value.get_type() != Variant::INT || handle_value.get_type() != Variant::INT) return false;
   const int64_t class_id = int64_t(class_id_value);
@@ -875,7 +878,8 @@ bool prepare_registered_lifecycle_arguments(
 
   size_t visited = 0;
   if (!make_script_instance_data(isolate, context, args, false, 0, visited).ToLocal(&argv[3])) return false;
-  const auto marker_key = v8::String::NewFromUtf8Literal(isolate, "__jsbradgeBackendTypedObjectRef");
+  JSB_SCOPED_OBF_STR(mk_str, "__jsbradgeBackendTypedObjectRef", 0x31a2b306u);
+  const auto marker_key = v8::String::NewFromUtf8(isolate, mk_str.c_str()).ToLocalChecked();
   const auto object_prototype = v8::Object::New(isolate)->GetPrototype();
   const auto array_prototype = argv[3].As<v8::Object>()->GetPrototype();
   // The full scanner looks for an inherited marker even on plain data and arrays.
@@ -914,9 +918,9 @@ void V8Runtime::capture_native_destroy_dispatch() {
   const auto local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
   v8::Context::Scope context_scope(local_context);
   v8::Local<v8::Value> adapter;
+  JSB_SCOPED_OBF_STR(k_unreg_by_h, "__jsbradgeNativeUnregisterInstanceByHandle", 0x57a2b303u);
   if (own_lifecycle_data(local_context, local_context->Global(),
-          v8::String::NewFromUtf8Literal(v8_isolate,
-              "__jsbradgeNativeUnregisterInstanceByHandle")).ToLocal(&adapter) &&
+          v8::String::NewFromUtf8(v8_isolate, k_unreg_by_h.c_str()).ToLocalChecked()).ToLocal(&adapter) &&
       adapter->IsFunction()) {
     native_destroy_adapter = new v8::Global<v8::Function>(v8_isolate, adapter.As<v8::Function>());
   }
@@ -937,10 +941,12 @@ void V8Runtime::capture_registered_lifecycle_dispatch() {
   const auto global = local_context->Global();
   v8::Local<v8::Value> canonical;
   v8::Local<v8::Value> adapter;
-  if (!own_lifecycle_data(local_context, global, v8::String::NewFromUtf8Literal(v8_isolate,
-          "__jsbradgeNativeDispatchTypedLifecycle")).ToLocal(&canonical) || !canonical->IsFunction() ||
-      !own_lifecycle_data(local_context, global, v8::String::NewFromUtf8Literal(v8_isolate,
-          "__jsbradgeNativeInvokeRegisteredLifecycle")).ToLocal(&adapter) || !adapter->IsFunction()) return;
+  JSB_SCOPED_OBF_STR(k_disp_tl, "__jsbradgeNativeDispatchTypedLifecycle", 0x57a2b304u);
+  JSB_SCOPED_OBF_STR(k_inv_reg_lc, "__jsbradgeNativeInvokeRegisteredLifecycle", 0x57a2b305u);
+  if (!own_lifecycle_data(local_context, global, v8::String::NewFromUtf8(v8_isolate,
+          k_disp_tl.c_str()).ToLocalChecked()).ToLocal(&canonical) || !canonical->IsFunction() ||
+      !own_lifecycle_data(local_context, global, v8::String::NewFromUtf8(v8_isolate,
+          k_inv_reg_lc.c_str()).ToLocalChecked()).ToLocal(&adapter) || !adapter->IsFunction()) return;
   auto bundle_dispatch = std::make_unique<RegisteredLifecycleDispatch>();
   {
     uint32_t did = g_next_registered_dispatch_id.fetch_add(1, std::memory_order_relaxed);
@@ -977,8 +983,9 @@ void V8Runtime::capture_registered_lifecycle_dispatch() {
   v8::Local<v8::Value> canonical_register = v8::Null(v8_isolate);
   {
     v8::Local<v8::Value> val;
-    if (own_lifecycle_data(local_context, global, v8::String::NewFromUtf8Literal(v8_isolate,
-            "__jsbradgeNativeRegisterInstance")).ToLocal(&val) && val->IsFunction()) {
+    JSB_SCOPED_OBF_STR(k_reg_inst, "__jsbradgeNativeRegisterInstance", 0x57a2b306u);
+    if (own_lifecycle_data(local_context, global, v8::String::NewFromUtf8(v8_isolate,
+            k_reg_inst.c_str()).ToLocalChecked()).ToLocal(&val) && val->IsFunction()) {
       bundle_dispatch->canonical_register.Reset(v8_isolate, val.As<v8::Function>());
       canonical_register = val;
     }
@@ -986,8 +993,9 @@ void V8Runtime::capture_registered_lifecycle_dispatch() {
   v8::Local<v8::Value> canonical_unregister = v8::Null(v8_isolate);
   {
     v8::Local<v8::Value> val;
-    if (own_lifecycle_data(local_context, global, v8::String::NewFromUtf8Literal(v8_isolate,
-            "__jsbradgeNativeUnregisterInstance")).ToLocal(&val) && val->IsFunction()) {
+    JSB_SCOPED_OBF_STR(k_unreg_inst, "__jsbradgeNativeUnregisterInstance", 0x57a2b307u);
+    if (own_lifecycle_data(local_context, global, v8::String::NewFromUtf8(v8_isolate,
+            k_unreg_inst.c_str()).ToLocalChecked()).ToLocal(&val) && val->IsFunction()) {
       bundle_dispatch->canonical_unregister.Reset(v8_isolate, val.As<v8::Function>());
       canonical_unregister = val;
     }
@@ -995,8 +1003,9 @@ void V8Runtime::capture_registered_lifecycle_dispatch() {
   v8::Local<v8::Value> canonical_unregister_by_handle = v8::Null(v8_isolate);
   {
     v8::Local<v8::Value> val;
-    if (own_lifecycle_data(local_context, global, v8::String::NewFromUtf8Literal(v8_isolate,
-            "__jsbradgeNativeUnregisterInstanceByHandle")).ToLocal(&val) && val->IsFunction()) {
+    JSB_SCOPED_OBF_STR(k_unreg_h, "__jsbradgeNativeUnregisterInstanceByHandle", 0x57a2b308u);
+    if (own_lifecycle_data(local_context, global, v8::String::NewFromUtf8(v8_isolate,
+            k_unreg_h.c_str()).ToLocalChecked()).ToLocal(&val) && val->IsFunction()) {
       canonical_unregister_by_handle = val;
     }
   }
@@ -1039,21 +1048,34 @@ void V8Runtime::capture_registered_lifecycle_dispatch() {
   init_key(bundle_dispatch->ev_v8_dispose, "godot.behaviour.dispose");
   init_key(bundle_dispatch->ev_v8_enter_tree, "godot.behaviour.enter_tree");
   init_key(bundle_dispatch->key_global_this, "globalThis");
-  init_key(bundle_dispatch->key_host, "__jsbradgeNativeBehaviourHost");
-  init_key(bundle_dispatch->key_entry, "__jsbradgeDispatchRegisteredLifecycleV1");
-  init_key(bundle_dispatch->key_fast_meta, "__jsbradgeFastHostMetaV1");
-  init_key(bundle_dispatch->key_dispatch, "__jsbradgeNativeDispatchTypedLifecycle");
+  {
+    JSB_SCOPED_OBF_STR(k_host_k, "__jsbradgeNativeBehaviourHost", 0x57a2b309u);
+    JSB_SCOPED_OBF_STR(k_entry_k, "__jsbradgeDispatchRegisteredLifecycleV1", 0x57a2b30au);
+    JSB_SCOPED_OBF_STR(k_fmeta_k, "__jsbradgeFastHostMetaV1", 0x57a2b30bu);
+    JSB_SCOPED_OBF_STR(k_disp, "__jsbradgeNativeDispatchTypedLifecycle", 0x42b3c401u);
+    init_key(bundle_dispatch->key_host, k_host_k.c_str());
+    init_key(bundle_dispatch->key_entry, k_entry_k.c_str());
+    init_key(bundle_dispatch->key_fast_meta, k_fmeta_k.c_str());
+    init_key(bundle_dispatch->key_dispatch, k_disp.c_str());
+  }
 #if !JSBRADGE_SHIPPING
   init_key(bundle_dispatch->key_debug_state, "__jsbradgeNativeDebugState");
 #endif
-  init_key(bundle_dispatch->key_register, "__jsbradgeNativeRegisterInstance");
-  init_key(bundle_dispatch->key_unregister_by_handle, "__jsbradgeNativeUnregisterInstanceByHandle");
-  init_key(bundle_dispatch->key_unregister, "__jsbradgeNativeUnregisterInstance");
-  init_key(bundle_dispatch->key_marker, "__jsbradgeBackendTypedObjectRef");
+  {
+    JSB_SCOPED_OBF_STR(k_reg, "__jsbradgeNativeRegisterInstance", 0x42b3c402u);
+    JSB_SCOPED_OBF_STR(k_unrh, "__jsbradgeNativeUnregisterInstanceByHandle", 0x42b3c403u);
+    JSB_SCOPED_OBF_STR(k_unr, "__jsbradgeNativeUnregisterInstance", 0x42b3c404u);
+    JSB_SCOPED_OBF_STR(k_mrk, "__jsbradgeBackendTypedObjectRef", 0x31a2b306u);
+    JSB_SCOPED_OBF_STR(k_con, "__jsbradgeConsoleEntries", 0x42b3c405u);
+    init_key(bundle_dispatch->key_register, k_reg.c_str());
+    init_key(bundle_dispatch->key_unregister_by_handle, k_unrh.c_str());
+    init_key(bundle_dispatch->key_unregister, k_unr.c_str());
+    init_key(bundle_dispatch->key_marker, k_mrk.c_str());
+    init_key(bundle_dispatch->key_console_entries, k_con.c_str());
+  }
   init_key(bundle_dispatch->key_to_json, "toJSON");
   init_key(bundle_dispatch->key_then, "then");
   init_key(bundle_dispatch->key_message, "message");
-  init_key(bundle_dispatch->key_console_entries, "__jsbradgeConsoleEntries");
   init_key(bundle_dispatch->key_json, "JSON");
   init_key(bundle_dispatch->key_stringify, "stringify");
   init_key(bundle_dispatch->key_dispatch_typed, "dispatchTypedLifecycle");
@@ -1234,9 +1256,10 @@ void V8Runtime::capture_registered_lifecycle_dispatch() {
         grab_fn(21, bundle_dispatch->grow_slot_flags);
         grab_fn(22, bundle_dispatch->query_class_dispatch_spec);
         if (!bundle_dispatch->fast_log2_direct.IsEmpty()) {
+          JSB_SCOPED_OBF_STR(k_fl2d, "__jsbradgeFastLog2Direct", 0x57a2b30cu);
           (void)global->DefineOwnProperty(
               local_context,
-              v8::String::NewFromUtf8Literal(v8_isolate, "__jsbradgeFastLog2Direct"),
+              v8::String::NewFromUtf8(v8_isolate, k_fl2d.c_str()).ToLocalChecked(),
               bundle_dispatch->fast_log2_direct.Get(v8_isolate),
               static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontDelete | v8::DontEnum));
         }
@@ -1501,7 +1524,7 @@ bool V8Runtime::try_call_native_destroy_fast(
           if (dispatch->slot_ctrl_words != nullptr) dispatch->slot_ctrl_words[4] = 0;
           dispatch->reclaim_flushed_hot_slots();
           last_error = make_exception_error(
-              "v8_exception", try_catch, "__jsbradgeNativeUnregisterInstanceByHandle");
+              "v8_exception", try_catch, JSB_OBF_GD_STR("__jsbradgeNativeUnregisterInstanceByHandle", 0x57a2b30du));
           (void)exit_fast_turn_safepoint();
           out_error = std::make_unique<Dictionary>(last_error.duplicate(true));
           return true;
@@ -1588,7 +1611,7 @@ bool V8Runtime::try_call_native_destroy_fast(
             (*err)["error"] = "runtime_promise_pending";
             (*err)["errorCode"] = "runtime_promise_pending";
             (*err)["message"] = "JavaScript Runtime promise remained pending after the job checkpoint.";
-            (*err)["functionName"] = "__jsbradgeNativeUnregisterInstanceByHandle";
+            (*err)["functionName"] = JSB_OBF_GD_STR("__jsbradgeNativeUnregisterInstanceByHandle", 0x57a2b30du);
             out_error = std::move(err);
             return true;
           } else if (p_state == v8::Promise::kRejected) {
@@ -1626,7 +1649,7 @@ bool V8Runtime::try_call_native_destroy_fast(
               (*err)["error"] = "runtime_promise_pending";
               (*err)["errorCode"] = "runtime_promise_pending";
               (*err)["message"] = "JavaScript Runtime promise remained pending after the job checkpoint.";
-              (*err)["functionName"] = "__jsbradgeNativeUnregisterInstanceByHandle";
+              (*err)["functionName"] = JSB_OBF_GD_STR("__jsbradgeNativeUnregisterInstanceByHandle", 0x57a2b30du);
               out_error = std::move(err);
               return true;
             }
@@ -1676,7 +1699,7 @@ Dictionary V8Runtime::call_native_destroy_function(const String &handle, ScriptI
 #endif
   Dictionary payload;
   return call_function_internal(
-      "__jsbradgeNativeUnregisterInstanceByHandle", payload, true, false, receipt, &handle);
+      JSB_OBF_GD_STR("__jsbradgeNativeUnregisterInstanceByHandle", 0x57a2b30du), payload, true, false, receipt, &handle);
 }
 #endif
 
@@ -1841,7 +1864,7 @@ int V8Runtime::try_dispatch_outer_delta_slot_turn_fast(
 #if JSBRADGE_ENABLE_TEST_PROBES
     script_instance_debug_state_installs += 1;
 #endif
-    last_error = make_exception_error("v8_exception", try_catch, "__jsbradgeNativeDispatchTypedLifecycle");
+    last_error = make_exception_error("v8_exception", try_catch, JSB_OBF_GD_STR("__jsbradgeNativeDispatchTypedLifecycle", 0x57a2b30eu));
     (void)exit_fast_turn_safepoint();
     drain_into_outcome();
     outcome.handled = true;
@@ -2062,7 +2085,7 @@ int V8Runtime::try_dispatch_outer_delta_slot_turn_fast(
       err["error"] = "runtime_promise_pending";
       err["errorCode"] = "runtime_promise_pending";
       err["message"] = "JavaScript Runtime promise remained pending after the job checkpoint.";
-      err["functionName"] = "__jsbradgeNativeDispatchTypedLifecycle";
+      err["functionName"] = JSB_OBF_GD_STR("__jsbradgeNativeDispatchTypedLifecycle", 0x57a2b30eu);
       outcome.handled = true;
       outcome.ok = false;
       outcome.set_fallback_js_result(err);
@@ -2106,7 +2129,7 @@ int V8Runtime::try_dispatch_outer_delta_slot_turn_fast(
         err["error"] = "runtime_promise_pending";
         err["errorCode"] = "runtime_promise_pending";
         err["message"] = "JavaScript Runtime promise remained pending after the job checkpoint.";
-        err["functionName"] = "__jsbradgeNativeDispatchTypedLifecycle";
+        err["functionName"] = JSB_OBF_GD_STR("__jsbradgeNativeDispatchTypedLifecycle", 0x57a2b30eu);
         outcome.handled = true;
         outcome.ok = false;
         outcome.set_fallback_js_result(err);
@@ -2971,7 +2994,7 @@ bool V8Runtime::dispatch_native_typed_lifecycle_fast(
         if (!invoked) {
           if (stage_word == 0) {
             abandon_reg_hot_slot();
-            last_error = make_exception_error("v8_exception", try_catch, "__jsbradgeNativeRegisterInstance");
+            last_error = make_exception_error("v8_exception", try_catch, JSB_OBF_GD_STR("__jsbradgeNativeRegisterInstance", 0x57a2b30fu));
             (void)exit_fast_turn_safepoint();
             outcome.handled = true;
             outcome.ok = false;
@@ -3119,7 +3142,7 @@ bool V8Runtime::dispatch_native_typed_lifecycle_fast(
       dispatch->reclaim_flushed_hot_slots();
       if (!reg_called) {
         abandon_reg_hot_slot();
-        last_error = make_exception_error("v8_exception", try_catch, "__jsbradgeNativeRegisterInstance");
+        last_error = make_exception_error("v8_exception", try_catch, JSB_OBF_GD_STR("__jsbradgeNativeRegisterInstance", 0x57a2b30fu));
         (void)exit_fast_turn_safepoint();
         outcome.handled = true;
         outcome.ok = false;
@@ -3250,7 +3273,7 @@ bool V8Runtime::dispatch_native_typed_lifecycle_fast(
 #if JSBRADGE_ENABLE_TEST_PROBES
     script_instance_debug_state_installs += 1;
 #endif
-    last_error = make_exception_error("v8_exception", try_catch, "__jsbradgeNativeDispatchTypedLifecycle");
+    last_error = make_exception_error("v8_exception", try_catch, JSB_OBF_GD_STR("__jsbradgeNativeDispatchTypedLifecycle", 0x57a2b30eu));
     (void)exit_fast_turn_safepoint();
     drain_into_outcome();
     outcome.handled = true;
@@ -3462,7 +3485,7 @@ bool V8Runtime::dispatch_native_typed_lifecycle_fast(
       err["error"] = "runtime_promise_pending";
       err["errorCode"] = "runtime_promise_pending";
       err["message"] = "JavaScript Runtime promise remained pending after the job checkpoint.";
-      err["functionName"] = "__jsbradgeNativeDispatchTypedLifecycle";
+      err["functionName"] = JSB_OBF_GD_STR("__jsbradgeNativeDispatchTypedLifecycle", 0x57a2b30eu);
       outcome.handled = true;
       outcome.ok = false;
       outcome.set_fallback_js_result(err);
@@ -3506,7 +3529,7 @@ bool V8Runtime::dispatch_native_typed_lifecycle_fast(
         err["error"] = "runtime_promise_pending";
         err["errorCode"] = "runtime_promise_pending";
         err["message"] = "JavaScript Runtime promise remained pending after the job checkpoint.";
-        err["functionName"] = "__jsbradgeNativeDispatchTypedLifecycle";
+        err["functionName"] = JSB_OBF_GD_STR("__jsbradgeNativeDispatchTypedLifecycle", 0x57a2b30eu);
         outcome.handled = true;
         outcome.ok = false;
         outcome.set_fallback_js_result(err);
@@ -3562,7 +3585,7 @@ bool V8Runtime::advance_session_timers(
     std::vector<FastConsoleEntry> *out_fast_console,
     bool *out_console_drained) {
 #if defined(JSBRADGE_WITH_V8)
-  const String driver_name = "__jsbradgeNativePumpTimers";
+  const String driver_name = JSB_OBF_GD_STR("__jsbradgeNativePumpTimers", 0x57a2b310u);
   last_error.clear();
   auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
   v8::Isolate::Scope isolate_scope(v8_isolate);
@@ -3579,9 +3602,10 @@ bool V8Runtime::advance_session_timers(
       guard,
       true);
   v8::TryCatch try_catch(v8_isolate);
+  JSB_SCOPED_OBF_STR(pump_fallback_str, "__jsbradgeNativePumpTimers", 0x42b3c406u);
   const auto pump_key = (guard != nullptr && !guard->key_pump_timers.IsEmpty())
       ? guard->key_pump_timers.Get(v8_isolate)
-      : v8::String::NewFromUtf8Literal(v8_isolate, "__jsbradgeNativePumpTimers");
+      : v8::String::NewFromUtf8(v8_isolate, pump_fallback_str.c_str()).ToLocalChecked();
   v8::Local<v8::Value> driver;
   if (!local_context->Global()->Get(local_context, pump_key).ToLocal(&driver) ||
       !driver->IsFunction()) {
@@ -3698,7 +3722,12 @@ bool V8Runtime::has_due_session_timers() const noexcept {
 
 #if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
 Dictionary V8Runtime::set_script_instance_debug_state(const Dictionary &value) {
-#if defined(JSBRADGE_WITH_V8)
+#if JSBRADGE_SHIPPING
+  (void)value;
+  Dictionary result;
+  result["ok"] = false;
+  return result;
+#elif defined(JSBRADGE_WITH_V8)
   const String filename = "jsbradge-v8-set-global-json.js";
   last_error.clear();
   if ((isolate == nullptr || context == nullptr) && !initialize()) return last_error;

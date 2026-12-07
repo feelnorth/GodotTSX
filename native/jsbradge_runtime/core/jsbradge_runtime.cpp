@@ -409,7 +409,7 @@ JsBradgeTypedError connect_runtime_typed_signal(
     return JsBradgeTypedError::JSB_OBJECT_DISPOSED;
   }
   if (callback_id.is_empty()) {
-    out_message = "Typed signal callbackId is required.";
+    out_message = JSB_OBF_GD_STR("Typed signal callbackId is required.", 0x5aa2b301u);
     return JsBradgeTypedError::JSB_TYPE_MISMATCH;
   }
   if (argument_count < 0 && !target->has_signal(signal_name)) {
@@ -449,7 +449,7 @@ JsBradgeTypedError disconnect_runtime_typed_signal(
     return JsBradgeTypedError::JSB_OBJECT_DISPOSED;
   }
   if (callback_id.is_empty()) {
-    out_message = "Typed signal disconnect callbackId is required.";
+    out_message = JSB_OBF_GD_STR("Typed signal disconnect callbackId is required.", 0x5aa2b302u);
     return JsBradgeTypedError::JSB_TYPE_MISMATCH;
   }
   if (argument_count < 0 && !target->has_signal(signal_name)) {
@@ -496,7 +496,7 @@ JsBradgeTypedError query_runtime_typed_signal_connected(
     return JsBradgeTypedError::JSB_OBJECT_DISPOSED;
   }
   if (callback_id.is_empty()) {
-    out_message = "Typed signal query callbackId is required.";
+    out_message = JSB_OBF_GD_STR("Typed signal query callbackId is required.", 0x5aa2b303u);
     return JsBradgeTypedError::JSB_TYPE_MISMATCH;
   }
   if (argument_count < 0 && !target->has_signal(signal_name)) {
@@ -743,7 +743,11 @@ JsBradgeRuntime *JsBradgeRuntime::try_resolve_single_canonical_runtime(uint64_t 
   if (!single->is_at_canonical_main_path) {
     if (!single->canonical_main_path_checked && single->is_inside_tree()) {
       single->canonical_main_path_checked = true;
+#if JSBRADGE_SHIPPING
+      single->is_at_canonical_main_path = (String(single->get_path()) == "/root/Main/GdNativeCoreNode");
+#else
       single->is_at_canonical_main_path = (String(single->get_path()) == "/root/Main/JsBradgeRuntime");
+#endif
     }
     if (!single->is_at_canonical_main_path) {
       return nullptr;
@@ -1165,7 +1169,7 @@ bool JsBradgeRuntime::enforce_engine_typed_host_mode(const Dictionary &options) 
   // The legacy spelling is accepted as a configuration alias, never as a
   // request to load private engine interfaces or switch lifetime backends.
   if (engine_typed_host_mode.is_empty() ||
-      engine_typed_host_mode == "engine-typed-host-required") {
+      engine_typed_host_mode == JSB_OBF_GD_STR("engine-typed-host-required", 0x38a1b2c3u)) {
     engine_typed_host_mode = "public-gdextension";
   }
   if (engine_typed_host_mode != "public-gdextension") {
@@ -1356,15 +1360,17 @@ Dictionary JsBradgeRuntime::make_backend_selection_diagnostic() const {
   diagnostic["code"] = backend_selection_error;
   diagnostic["severity"] = "error";
   diagnostic["phase"] = "runtime.backend.select";
-  String message = "Requested native JS runtime engine is not implemented.";
+  String message = "Requested native runtime engine is not implemented.";
   if (backend_selection_error == "unsupported_native_engine") {
-    message = "Requested unsupported native JS runtime engine for platform.";
+    message = "Requested unsupported native runtime engine for platform.";
+#if !JSBRADGE_SHIPPING
   } else if (backend_selection_error == "JSB_ENGINE_TYPED_HOST_REQUIRED") {
     message = "The engine-typed-host-required deployment mode requires a JsBradge engine typed host.";
   } else if (backend_selection_error == "JSB_ENGINE_TYPED_HOST_ABI_INVALID") {
     message = "The JsBradge engine typed host is present but its ABI or required capabilities are invalid.";
   } else if (backend_selection_error == "JSB_ENGINE_TYPED_HOST_MODE_INVALID") {
     message = "The requested JsBradge engine typed host deployment mode is invalid.";
+#endif
   }
   diagnostic["message"] = message;
   diagnostic["requestedEngine"] = requested_runtime_engine;
@@ -1706,6 +1712,16 @@ void JsBradgeRuntime::_process(double delta) {
     }
   }
 #endif
+  if (active_runtime_backend != nullptr &&
+#if JSBRADGE_RUNTIME_VARIANT_V8
+      active_runtime_backend != &v8_backend &&
+#endif
+      active_runtime_backend->has_pending_worker_completions()) {
+    if (active_runtime_backend->drain_worker_completions()) {
+      flush_variant_cell_releases_at_safepoint();
+      collect_console_entries();
+    }
+  }
   if (bundle_loaded && hot_reload_watch_enabled) {
     (void)poll_hot_reload();
   }
@@ -1815,6 +1831,10 @@ void JsBradgeRuntime::detach_watched_scene_tree(bool allow_godot_disconnect) {
 #endif
 
 void JsBradgeRuntime::emit_web_ts_lifecycle_event(const String &event_type, const Dictionary &payload) {
+#if JSBRADGE_SHIPPING
+  (void)event_type;
+  (void)payload;
+#else
   Ref<JavaScriptObject> receiver_root = find_web_js_root_with_property("__jsbradgeReceiveGodotEvent");
   if (!receiver_root.is_valid()) {
     return;
@@ -1824,6 +1844,7 @@ void JsBradgeRuntime::emit_web_ts_lifecycle_event(const String &event_type, cons
   event["payload"] = payload.duplicate(true);
   event["timestamp"] = Time::get_singleton() != nullptr ? Time::get_singleton()->get_ticks_msec() : uint64_t(0);
   receiver_root->call("__jsbradgeReceiveGodotEvent", JSON::stringify(event));
+#endif
 }
 
 Dictionary JsBradgeRuntime::register_external_object(const String &handle, Object *object, const String &type_hint) {
@@ -1836,8 +1857,11 @@ Dictionary JsBradgeRuntime::register_external_object(const String &handle, Objec
   if (!bool(Variant(object_ref.get("ok", false)))) {
     Dictionary error;
     error["ok"] = false;
-    error["error"] = "external_object_register_failed";
-    error["errorCode"] = "external_object_register_failed";
+    const String err_code = JSBRADGE_SHIPPING
+        ? String("E_771")
+        : JSB_OBF_GD_STR("external_object_register_failed", 0x31a2b301u);
+    error["error"] = err_code;
+    error["errorCode"] = err_code;
     error["handle"] = handle;
     error["dispatcherBackend"] = dispatcher_backend;
     return error;
@@ -1846,7 +1870,7 @@ Dictionary JsBradgeRuntime::register_external_object(const String &handle, Objec
   Dictionary result;
   result["ok"] = true;
   result["dispatcherBackend"] = dispatcher_backend;
-  result["dispatcherContract"] = "native-typed-binding";
+  result["dispatcherContract"] = JSB_OBF_GD_STR("native-typed-binding", 0x31a2b302u);
   result["value"] = object_ref;
   return result;
 }
@@ -1860,25 +1884,28 @@ Dictionary JsBradgeRuntime::attach_typed_object_metadata(Dictionary ref, Object 
       typed_binding_registry.bind_object(object, class_id, false);
   if (object_handle == 0) {
     ref["ok"] = false;
-    ref["error"] = "typed_handle_allocation_exhausted";
-    ref["errorCode"] = "typed_handle_allocation_exhausted";
+    const String exh_code = JSBRADGE_SHIPPING
+        ? String("E_772")
+        : JSB_OBF_GD_STR("typed_handle_allocation_exhausted", 0x31a2b303u);
+    ref["error"] = exh_code;
+    ref["errorCode"] = exh_code;
     return ref;
   }
   backend_payload_handles.insert(object_handle);
-  ref["typedClassId"] = static_cast<int64_t>(class_id);
-  ref["typedObjectHandle"] = static_cast<int64_t>(object_handle);
-  ref["__jsbradgeBackendTypedObjectRef"] = true;
-  ref["dispatcherContract"] = "native-typed-binding";
+  ref[JSB_OBF_GD_STR("typedClassId", 0x31a2b304u)] = static_cast<int64_t>(class_id);
+  ref[JSB_OBF_GD_STR("typedObjectHandle", 0x31a2b305u)] = static_cast<int64_t>(object_handle);
+  ref[JSB_OBF_GD_STR("__jsbradgeBackendTypedObjectRef", 0x31a2b306u)] = true;
+  ref["dispatcherContract"] = JSB_OBF_GD_STR("native-typed-binding", 0x31a2b302u);
   return ref;
 }
 
 bool JsBradgeRuntime::release_backend_payload_object_ref(const Variant &value) {
   if (value.get_type() != Variant::DICTIONARY) return false;
   const Dictionary ref = value;
-  if (!bool(Variant(ref.get("__jsbradgeBackendTypedObjectRef", false)))) {
+  if (!bool(Variant(ref.get(JSB_OBF_GD_STR("__jsbradgeBackendTypedObjectRef", 0x31a2b306u), false)))) {
     return false;
   }
-  const int64_t encoded_handle = int64_t(ref.get("typedObjectHandle", 0));
+  const int64_t encoded_handle = int64_t(ref.get(JSB_OBF_GD_STR("typedObjectHandle", 0x31a2b305u), 0));
   if (encoded_handle <= 0) return false;
   const uint64_t handle = uint64_t(encoded_handle);
   if (!backend_payload_handles.has(handle)) return false;
@@ -1896,18 +1923,20 @@ void JsBradgeRuntime::release_backend_payload_handles() {
 
 void JsBradgeRuntime::record_api_signal(const String &callback_id, const String &signal_name, const Array &args) {
   Dictionary payload;
-  payload["callbackId"] = callback_id;
-  payload["signalName"] = signal_name;
+  payload[JSB_OBF_GD_STR("callbackId", 0x31a2b307u)] = callback_id;
+  payload[JSB_OBF_GD_STR("signalName", 0x31a2b308u)] = signal_name;
   payload["args"] = args.duplicate(true);
 
   Dictionary event;
-  event["type"] = "godot.signal";
+  event["type"] = JSB_OBF_GD_STR("godot.signal", 0x31a2b309u);
   event["payload"] = payload;
   event["timestampUnixMs"] = int64_t(Time::get_singleton() != nullptr ? Time::get_singleton()->get_ticks_msec() : 0);
   recent_events.push(event.duplicate(true));
 
   if (initialized && bundle_loaded) {
-    call_runtime_function_at_safepoint("__jsbradgeNativeReceiveGodotEvent", event);
+    call_runtime_function_at_safepoint(
+        JSB_OBF_GD_STR("__jsbradgeNativeReceiveGodotEvent", 0x31a2b30au),
+        event);
     collect_console_entries();
   }
 }
@@ -1983,14 +2012,15 @@ Dictionary JsBradgeRuntime::prepare_bundle_source_image(
     result["error"] = error_code;
     result["errorCode"] = error_code;
     result["message"] = message;
-    result["sourcePath"] = source_path;
+    result[JSB_OBF_GD_STR("sourcePath", 0x31a2b30bu)] = source_path;
     if (!backend_error.is_empty()) {
-      result["backendError"] = backend_error.duplicate(true);
+      result[JSB_OBF_GD_STR("backendError", 0x31a2b30cu)] = backend_error.duplicate(true);
     }
     return result;
   };
 
-  const String manifest_path = String(manifest.get("manifestPath", ""));
+  const String k_manifest_path = JSB_OBF_GD_STR("manifestPath", 0x31a2b30du);
+  const String manifest_path = String(manifest.get(k_manifest_path, ""));
   const String protected_archive_path = jsbradge_resolve_protected_bundle_path(manifest_path);
 #if JSBRADGE_SHIPPING
   const bool should_load_protected = true;
@@ -2021,18 +2051,22 @@ Dictionary JsBradgeRuntime::prepare_bundle_source_image(
 
     // 严禁将明文 V8 字节码放入 Godot Dictionary / PackedByteArray（规避 CoW 引用计数残留）
     Dictionary image;
-    image["schema"] = "jsbradge-bundle-source-image-v1";
-    image["manifestPath"] = manifest_path;
+    image["schema"] = JSB_OBF_GD_STR("jsbradge-bundle-source-image-v1", 0x31a2b30eu);
+    image[k_manifest_path] = manifest_path;
     image["archivePath"] = protected_archive_path;
     image["parsedManifest"] = decoded.parsed_manifest;
     image["sourceMapCount"] = int64_t(0);
-    image["mode"] = "protected-v8-bytecode";
+    image["mode"] = JSB_OBF_GD_STR("protected-v8-bytecode", 0x31a2b30fu);
     image["sourceCount"] = mod_count;
     Dictionary result;
     result["ok"] = true;
     result["image"] = image;
     return result;
   }
+
+#if JSBRADGE_SHIPPING
+  return fail("E_760", "E_760", protected_archive_path);
+#else
 
   Dictionary parsed_manifest = manifest.duplicate(true);
   if (!manifest_path.is_empty()) {
@@ -2096,7 +2130,7 @@ Dictionary JsBradgeRuntime::prepare_bundle_source_image(
         diagnostic["severity"] = "warning";
         diagnostic["phase"] = "bundle.prepare";
         diagnostic["message"] = "Source map file cannot be opened.";
-        diagnostic["sourcePath"] = map_path;
+        diagnostic[jsb_key_source_path()] = map_path;
         record_diagnostic(diagnostic);
         continue;
       }
@@ -2112,7 +2146,7 @@ Dictionary JsBradgeRuntime::prepare_bundle_source_image(
         diagnostic["phase"] = "bundle.prepare";
         diagnostic["message"] =
             "Source map file must parse to a Dictionary.";
-        diagnostic["sourcePath"] = map_path;
+        diagnostic[jsb_key_source_path()] = map_path;
         record_diagnostic(diagnostic);
         continue;
       }
@@ -2126,7 +2160,7 @@ Dictionary JsBradgeRuntime::prepare_bundle_source_image(
 
   Dictionary image;
   image["schema"] = "jsbradge-bundle-source-image-v1";
-  image["manifestPath"] = manifest_path;
+  image[jsb_key_manifest_path()] = manifest_path;
   image["parsedManifest"] = parsed_manifest.duplicate(true);
   image["sourceMapCount"] =
       parsed_manifest.has("sourceMaps") &&
@@ -2216,6 +2250,7 @@ Dictionary JsBradgeRuntime::prepare_bundle_source_image(
   result["ok"] = true;
   result["image"] = image;
   return result;
+#endif
 }
 
 Dictionary JsBradgeRuntime::execute_bundle_source_image(
@@ -2231,31 +2266,34 @@ Dictionary JsBradgeRuntime::execute_bundle_source_image(
     result["error"] = error_code;
     result["errorCode"] = error_code;
     result["message"] = message;
-    result["sourcePath"] = source_path;
+    result[JSB_OBF_GD_STR("sourcePath", 0x31a2b30bu)] = source_path;
     if (!backend_error.is_empty()) {
-      result["backendError"] = backend_error.duplicate(true);
+      result[JSB_OBF_GD_STR("backendError", 0x31a2b30cu)] = backend_error.duplicate(true);
     }
     return result;
   };
 
+  const String k_manifest_path = JSB_OBF_GD_STR("manifestPath", 0x31a2b30du);
   out_health_check.clear();
   if (String(source_image.get("schema", "")) !=
-          "jsbradge-bundle-source-image-v1" ||
+          JSB_OBF_GD_STR("jsbradge-bundle-source-image-v1", 0x31a2b30eu) ||
       Variant(source_image.get("parsedManifest", Dictionary())).get_type() !=
           Variant::DICTIONARY) {
     return fail(
-        "bundle_source_image_invalid",
-        "Bundle source image is missing or invalid.",
-        String(source_image.get("manifestPath", "")));
+        JSBRADGE_SHIPPING ? "E_765" : "bundle_source_image_invalid",
+        JSBRADGE_SHIPPING ? "E_765" : "Bundle source image is missing or invalid.",
+        String(source_image.get(k_manifest_path, "")));
   }
 
   Dictionary parsed_manifest =
       Dictionary(source_image["parsedManifest"]).duplicate(true);
   const String manifest_path =
-      String(source_image.get("manifestPath", ""));
+      String(source_image.get(k_manifest_path, ""));
   load_source_maps_from_manifest(parsed_manifest, "");
 
   const String mode = String(source_image.get("mode", ""));
+  const String k_prot_mode = JSB_OBF_GD_STR("protected-v8-bytecode", 0x31a2b30fu);
+#if !JSBRADGE_SHIPPING
   if (mode == "modules") {
     Dictionary module_sources =
         Dictionary(source_image.get("moduleSources", Dictionary()))
@@ -2300,11 +2338,11 @@ Dictionary JsBradgeRuntime::execute_bundle_source_image(
           install_result);
     }
     jsbradge_native_trace("load_bundle_manifest:install-commonjs-after");
-    if (active_runtime_backend == &v8_backend) {
-      v8_backend.configure_worker_pool_dev_bundle(module_sources, parsed_manifest, false);
-    }
+    runtime_backend().configure_worker_pool_dev_bundle(module_sources, parsed_manifest, false);
     collect_console_entries();
-  } else if (mode == "protected-v8-bytecode") {
+  } else
+#endif
+  if (mode == k_prot_mode) {
     struct WipeProtectedStagedScope final {
       JsBradgeRuntime *rt;
       ~WipeProtectedStagedScope() {
@@ -2386,6 +2424,7 @@ Dictionary JsBradgeRuntime::execute_bundle_source_image(
     }
     v8_backend.configure_worker_pool_protected_bundle(resolved_protected_archive_path, parsed_manifest);
     collect_console_entries();
+#if !JSBRADGE_SHIPPING
   } else if (mode == "entry") {
     const String entry_path =
         String(source_image.get("entryPath", ""));
@@ -2410,10 +2449,11 @@ Dictionary JsBradgeRuntime::execute_bundle_source_image(
     }
     jsbradge_native_trace("load_bundle_manifest:evaluate-entry-after");
     collect_console_entries();
+#endif
   } else if (mode != "metadata-only") {
     return fail(
-        "bundle_source_image_invalid",
-        "Bundle source image mode is unsupported.",
+        JSBRADGE_SHIPPING ? "E_765" : "bundle_source_image_invalid",
+        JSBRADGE_SHIPPING ? "E_765" : "Bundle source image mode is unsupported.",
         manifest_path);
   }
 
@@ -2461,7 +2501,7 @@ Dictionary JsBradgeRuntime::execute_bundle_source_image(
       loaded_bundle_manifest[key] = selection_manifest[key];
     }
   }
-  loaded_bundle_manifest["manifestPath"] = manifest_path;
+  loaded_bundle_manifest[jsb_key_manifest_path()] = manifest_path;
   loaded_bundle_manifest_path = manifest_path;
   if (parsed_manifest.has("name")) {
     bundle_name = String(parsed_manifest["name"]);
@@ -2509,7 +2549,7 @@ Dictionary JsBradgeRuntime::load_bundle_manifest_internal(
   }
   bundle_loaded = false;
   loaded_bundle_manifest = manifest.duplicate(true);
-  loaded_bundle_manifest_path = String(loaded_bundle_manifest.get("manifestPath", ""));
+  loaded_bundle_manifest_path = String(loaded_bundle_manifest.get(jsb_key_manifest_path(), ""));
   requested_runtime_engine = normalize_requested_runtime_engine(manifest);
   native_runtime_platform = normalize_native_runtime_platform(manifest);
   String selected_dispatcher = String(manifest.get("dispatcherBackend", default_dispatcher_backend()));
@@ -2557,7 +2597,7 @@ Dictionary JsBradgeRuntime::load_bundle_manifest_internal(
     }
     Dictionary result;
     result["ok"] = true;
-    result["manifestPath"] = String(manifest.get("manifestPath", ""));
+    result[jsb_key_manifest_path()] = String(manifest.get(jsb_key_manifest_path(), ""));
     result["backend"] = select_runtime_backend();
     result["dispatcherBackend"] = dispatcher_backend;
     result["runtimeKind"] = "minigame-host";
@@ -2597,9 +2637,9 @@ Dictionary JsBradgeRuntime::load_bundle_manifest_internal(
     diagnostic["severity"] = "error";
     diagnostic["phase"] = "bundle.load";
     diagnostic["message"] = message;
-    diagnostic["sourcePath"] = source_path;
+    diagnostic[jsb_key_source_path()] = source_path;
     if (!backend_error.is_empty()) {
-      diagnostic["backendError"] = backend_error.duplicate(true);
+      diagnostic[jsb_key_backend_error()] = backend_error.duplicate(true);
     }
     record_diagnostic(diagnostic);
 
@@ -2608,11 +2648,11 @@ Dictionary JsBradgeRuntime::load_bundle_manifest_internal(
     result["error"] = error_code;
     result["errorCode"] = error_code;
     result["message"] = message;
-    result["sourcePath"] = source_path;
+    result[jsb_key_source_path()] = source_path;
     result["backend"] = select_runtime_backend();
     if (!backend_error.is_empty()) {
-      result["backendError"] = backend_error.duplicate(true);
-      result["backendErrorCode"] = String(
+      result[jsb_key_backend_error()] = backend_error.duplicate(true);
+      result[jsb_key_backend_error_code()] = String(
           backend_error.get("errorCode", backend_error.get("error", "")));
     }
 
@@ -2634,7 +2674,7 @@ Dictionary JsBradgeRuntime::load_bundle_manifest_internal(
             ? String("bundle_runtime_initialize_failed")
             : backend_selection_error,
         "Bundle runtime or typed bindings could not be initialized.",
-        String(manifest.get("manifestPath", "")),
+        String(manifest.get(jsb_key_manifest_path(), "")),
         backend_error);
   }
   if (initialized && bool(Variant(manifest.get("enableQuickJsVmDebugHook", false)))) {
@@ -3272,9 +3312,9 @@ Dictionary JsBradgeRuntime::load_bundle_manifest_internal(
               "message",
               "Bundle source image could not be prepared.")),
           String(prepare_result.get(
-              "sourcePath",
-              manifest.get("manifestPath", ""))),
-          Dictionary(prepare_result.get("backendError", Dictionary())));
+              jsb_key_source_path(),
+              manifest.get(jsb_key_manifest_path(), ""))),
+          Dictionary(prepare_result.get(jsb_key_backend_error(), Dictionary())));
     }
     prepared_source_image =
         duplicate_bundle_source_image(Dictionary(prepare_result["image"]));
@@ -3309,12 +3349,13 @@ Dictionary JsBradgeRuntime::load_bundle_manifest_internal(
             "message",
             "Bundle source image execution failed.")),
         String(execute_result.get(
-            "sourcePath",
-            manifest.get("manifestPath", ""))),
-        Dictionary(execute_result.get("backendError", Dictionary())));
+            jsb_key_source_path(),
+            manifest.get(jsb_key_manifest_path(), ""))),
+        Dictionary(execute_result.get(jsb_key_backend_error(), Dictionary())));
   }
-  if (String(prepared_source_image.get("mode", "")) == "protected-v8-bytecode") {
-    prepared_source_image.erase("bytecodeModules");
+  if (String(prepared_source_image.get("mode", "")) ==
+      JSB_OBF_GD_STR("protected-v8-bytecode", 0x31a2b30fu)) {
+    prepared_source_image.erase(JSB_OBF_GD_STR("bytecodeModules", 0x31a2b310u));
   }
   out_source_image = duplicate_bundle_source_image(prepared_source_image);
 
@@ -3337,7 +3378,7 @@ Dictionary JsBradgeRuntime::load_bundle_manifest_internal(
   result["runtimeContract"] = String(
       loaded_bundle_manifest.get(
           "runtimeContract",
-          manifest.get("runtimeContract", "jsbradge-jsenv-v1")));
+          manifest.get("runtimeContract", JSB_OBF_GD_STR("jsbradge-jsenv-v1", 0x59a2b301u))));
   if (!bundle_health_check_result.is_empty()) {
     result["healthCheck"] = bundle_health_check_result.duplicate(true);
   }
@@ -3402,7 +3443,7 @@ Dictionary JsBradgeRuntime::dispatch_behaviour_event(const Dictionary &event) {
     Dictionary step_hit;
     step_hit["code"] = "debugger_step_boundary";
     step_hit["eventType"] = event_type;
-    step_hit["sourcePath"] = String(payload.get("sourcePath", ""));
+    step_hit[jsb_key_source_path()] = String(payload.get(jsb_key_source_path(), ""));
     step_hit["handle"] = String(payload.get("handle", ""));
     step_hit["pauseOnHit"] = true;
     recent_debug_hits.push_back(step_hit);
@@ -3439,7 +3480,7 @@ Dictionary JsBradgeRuntime::dispatch_behaviour_event(const Dictionary &event) {
       if (probe_hit.is_empty()) {
         probe_hit["code"] = "debugger_source_line_probe_pause";
         probe_hit["eventType"] = event_type;
-        probe_hit["sourcePath"] = String(payload.get("sourcePath", ""));
+        probe_hit[jsb_key_source_path()] = String(payload.get(jsb_key_source_path(), ""));
         probe_hit["handle"] = String(payload.get("handle", ""));
         probe_hit["pauseOnHit"] = true;
         probe_hit["sourceLineBreakpoint"] = true;
@@ -3463,7 +3504,7 @@ Dictionary JsBradgeRuntime::dispatch_behaviour_event(const Dictionary &event) {
     Dictionary vm_hit = vm_pause.duplicate(true);
     vm_hit["code"] = String(vm_hit.get("code", "debugger_quickjs_vm_pause"));
     vm_hit["eventType"] = event_type;
-    vm_hit["sourcePath"] = String(payload.get("sourcePath", ""));
+    vm_hit[jsb_key_source_path()] = String(payload.get(jsb_key_source_path(), ""));
     vm_hit["generatedSourcePath"] = String(vm_hit.get("filename", ""));
     vm_hit["handle"] = String(payload.get("handle", ""));
     vm_hit["pauseOnHit"] = true;
@@ -3496,9 +3537,9 @@ Dictionary JsBradgeRuntime::dispatch_behaviour_event(const Dictionary &event) {
     diagnostic["severity"] = "error";
     diagnostic["phase"] = "dispatch";
     diagnostic["message"] = String(js_result.get("message", js_result.get("errorCode", "dispatch_failed")));
-    const String exception_source_path = String(js_result.get("sourcePath", ""));
-    diagnostic["sourcePath"] = exception_source_path.is_empty()
-        ? String(payload.get("sourcePath", "")) : exception_source_path;
+    const String exception_source_path = String(js_result.get(jsb_key_source_path(), ""));
+    diagnostic[jsb_key_source_path()] = exception_source_path.is_empty()
+        ? String(payload.get(jsb_key_source_path(), "")) : exception_source_path;
     diagnostic["className"] = String(payload.get("className", ""));
     diagnostic["eventType"] = event_type;
     diagnostic["line"] = int64_t(js_result.get("line", 0));
@@ -3538,8 +3579,8 @@ Dictionary JsBradgeRuntime::register_ts_instance_internal(
   Dictionary record;
   record["handle"] = handle;
   record["className"] = class_name;
-  record["manifestPath"] = String(payload.get("manifestPath", ""));
-  record["sourcePath"] = String(payload.get("sourcePath", ""));
+  record[jsb_key_manifest_path()] = String(payload.get(jsb_key_manifest_path(), ""));
+  record[jsb_key_source_path()] = String(payload.get(jsb_key_source_path(), ""));
   record["owner"] = String(payload.get("owner", ""));
   record["nodePath"] = String(payload.get("nodePath", ""));
   record["object"] = payload.get("object", Dictionary());
@@ -3569,7 +3610,7 @@ Dictionary JsBradgeRuntime::register_ts_instance_internal(
   }
 
   Dictionary result = call_runtime_function_at_safepoint(
-      "__jsbradgeNativeRegisterInstance",
+      JSB_OBF_GD_STR("__jsbradgeNativeRegisterInstance", 0x58a2b301u),
       payload, /*script_instance_data=*/true, /*native_lifecycle=*/false, success_without_receipt);
   const bool registered = (success_without_receipt != nullptr && *success_without_receipt) ||
       !result.has("ok") || bool(Variant(result["ok"]));
@@ -3590,8 +3631,8 @@ Dictionary JsBradgeRuntime::register_ts_instance_internal(
     fast_rec->active_in_map = true;
     fast_rec->handle = handle;
     fast_rec->class_name = class_name;
-    fast_rec->manifest_path = String(record["manifestPath"]);
-    fast_rec->source_path = String(record["sourcePath"]);
+    fast_rec->manifest_path = String(record[jsb_key_manifest_path()]);
+    fast_rec->source_path = String(record[jsb_key_source_path()]);
     fast_rec->owner = String(record["owner"]);
     fast_rec->node_path = String(record["nodePath"]);
     fast_rec->dict_materialized = true;
@@ -3616,9 +3657,9 @@ Dictionary JsBradgeRuntime::register_ts_instance_internal(
     const Variant obj_v = record["object"];
     if (obj_v.get_type() == Variant::DICTIONARY) {
       const Dictionary obj_d = obj_v;
-      if (bool(Variant(obj_d.get("__jsbradgeBackendTypedObjectRef", false)))) {
-        const int64_t cid = int64_t(obj_d.get("typedClassId", 0));
-        const int64_t ohandle = int64_t(obj_d.get("typedObjectHandle", 0));
+      if (bool(Variant(obj_d.get(JSB_OBF_GD_STR("__jsbradgeBackendTypedObjectRef", 0x31a2b306u), false)))) {
+        const int64_t cid = int64_t(obj_d.get(JSB_OBF_GD_STR("typedClassId", 0x31a2b304u), 0));
+        const int64_t ohandle = int64_t(obj_d.get(JSB_OBF_GD_STR("typedObjectHandle", 0x31a2b305u), 0));
         if (cid > 0 && cid <= UINT32_MAX && ohandle > 0) {
           fast_rec->typed_class_id = uint32_t(cid);
           fast_rec->typed_object_handle = uint64_t(ohandle);
@@ -3665,18 +3706,18 @@ Dictionary JsBradgeRuntime::FastNativeScriptRecord::ensure_dictionary() const {
   if (owner_object_id.is_valid()) {
     object_ref["objectId"] = static_cast<int64_t>(static_cast<uint64_t>(owner_object_id));
   }
-  object_ref["typedClassId"] = static_cast<int64_t>(typed_class_id);
-  object_ref["typedObjectHandle"] = typed_object_handle != 0
+  object_ref[JSB_OBF_GD_STR("typedClassId", 0x31a2b304u)] = static_cast<int64_t>(typed_class_id);
+  object_ref[JSB_OBF_GD_STR("typedObjectHandle", 0x31a2b305u)] = typed_object_handle != 0
       ? static_cast<int64_t>(typed_object_handle)
       : static_cast<int64_t>((static_cast<uint64_t>(owner_object_id) & 0x7FFFFFFFull) | 1ull);
-  object_ref["__jsbradgeBackendTypedObjectRef"] = true;
-  object_ref["dispatcherContract"] = "native-typed-binding";
+  object_ref[JSB_OBF_GD_STR("__jsbradgeBackendTypedObjectRef", 0x31a2b306u)] = true;
+  object_ref["dispatcherContract"] = JSB_OBF_GD_STR("native-typed-binding", 0x31a2b302u);
 
   Dictionary rec;
   rec["handle"] = mat_handle;
   rec["className"] = class_name;
-  rec["manifestPath"] = manifest_path;
-  rec["sourcePath"] = source_path;
+  rec[JSB_OBF_GD_STR("manifestPath", 0x31a2b30du)] = manifest_path;
+  rec[JSB_OBF_GD_STR("sourcePath", 0x31a2b30bu)] = source_path;
   rec["owner"] = owner;
   rec["nodePath"] = node_path;
   rec["object"] = object_ref;
@@ -3790,8 +3831,8 @@ void JsBradgeRuntime::sync_fast_script_records_from_dictionary() {
     fast_rec->active_in_map = true;
     fast_rec->handle = handle;
     fast_rec->class_name = String(record.get("className", ""));
-    fast_rec->manifest_path = String(record.get("manifestPath", ""));
-    fast_rec->source_path = String(record.get("sourcePath", ""));
+    fast_rec->manifest_path = String(record.get(jsb_key_manifest_path(), ""));
+    fast_rec->source_path = String(record.get(jsb_key_source_path(), ""));
     fast_rec->owner = String(record.get("owner", ""));
     fast_rec->node_path = String(record.get("nodePath", ""));
     fast_rec->dict_materialized = true;
@@ -3820,9 +3861,9 @@ void JsBradgeRuntime::sync_fast_script_records_from_dictionary() {
     const Variant obj_v = record.get("object", Variant());
     if (obj_v.get_type() == Variant::DICTIONARY) {
       const Dictionary obj_d = obj_v;
-      if (bool(Variant(obj_d.get("__jsbradgeBackendTypedObjectRef", false)))) {
-        const int64_t cid = int64_t(obj_d.get("typedClassId", 0));
-        const int64_t ohandle = int64_t(obj_d.get("typedObjectHandle", 0));
+      if (bool(Variant(obj_d.get(JSB_OBF_GD_STR("__jsbradgeBackendTypedObjectRef", 0x31a2b306u), false)))) {
+        const int64_t cid = int64_t(obj_d.get(JSB_OBF_GD_STR("typedClassId", 0x31a2b304u), 0));
+        const int64_t ohandle = int64_t(obj_d.get(JSB_OBF_GD_STR("typedObjectHandle", 0x31a2b305u), 0));
         if (cid > 0 && cid <= UINT32_MAX && ohandle > 0) {
           fast_rec->typed_class_id = uint32_t(cid);
           fast_rec->typed_object_handle = uint64_t(ohandle);
@@ -4068,8 +4109,9 @@ JsBradgeRuntime::register_and_start_native_ts_instance_fast(
     if (!payload_store.register_object_fast(mat_handle, owner_object, raw_owner_id, class_name, is_node, *lazy_payload_handle)) {
       auto err = std::make_unique<Dictionary>();
       (*err)["ok"] = false;
-      (*err)["error"] = "external_object_register_failed";
-      (*err)["errorCode"] = "external_object_register_failed";
+      const String k_ext_reg_fail = JSB_OBF_GD_STR("external_object_register_failed", 0x31a2b301u);
+      (*err)["error"] = k_ext_reg_fail;
+      (*err)["errorCode"] = k_ext_reg_fail;
       (*err)["handle"] = mat_handle;
       (*err)["dispatcherBackend"] = dispatcher_backend;
       out_failure = std::move(err);
@@ -4406,7 +4448,7 @@ JsBradgeRuntime::register_and_start_native_ts_instance_fast(
     diagnostic["severity"] = "error";
     diagnostic["phase"] = "dispatch";
     diagnostic["message"] = String(js_result.get("message", js_result.get("errorCode", "typed_lifecycle_dispatch_failed")));
-    diagnostic["sourcePath"] = source_path;
+    diagnostic[jsb_key_source_path()] = source_path;
     diagnostic["className"] = class_name;
     diagnostic["eventType"] = ev_start;
     diagnostic["methodId"] = int64_t(1);
@@ -4667,21 +4709,21 @@ Dictionary JsBradgeRuntime::unregister_ts_instance_internal(const String &handle
         Dictionary payload;
         payload["handle"] = handle;
         js_result = call_runtime_function_at_safepoint(
-            "__jsbradgeNativeUnregisterInstance", payload, true, false, &success_without_receipt);
+            JSB_OBF_GD_STR("__jsbradgeNativeUnregisterInstance", 0x58a2b302u), payload, true, false, &success_without_receipt);
         js_cleanup_ok = success_without_receipt || !js_result.has("ok") || bool(Variant(js_result["ok"]));
       }
 #else
       Dictionary payload;
       payload["handle"] = handle;
       js_result = call_runtime_function_at_safepoint(
-          "__jsbradgeNativeUnregisterInstance", payload, true, false, &success_without_receipt);
+          JSB_OBF_GD_STR("__jsbradgeNativeUnregisterInstance", 0x58a2b302u), payload, true, false, &success_without_receipt);
       js_cleanup_ok = success_without_receipt || !js_result.has("ok") || bool(Variant(js_result["ok"]));
 #endif
     } else {
       Dictionary payload;
       payload["handle"] = handle;
       js_result = call_runtime_function_at_safepoint(
-          "__jsbradgeNativeUnregisterInstance", payload, true, false, nullptr);
+          JSB_OBF_GD_STR("__jsbradgeNativeUnregisterInstance", 0x58a2b302u), payload, true, false, nullptr);
       js_cleanup_ok = !js_result.has("ok") || bool(Variant(js_result["ok"]));
     }
   }
@@ -4759,7 +4801,7 @@ Dictionary JsBradgeRuntime::call_ts_instance(const String &event_type, const Dic
 #if !JSBRADGE_SHIPPING
   runtime_backend().reset_debug_hook_turn_state();
 #endif
-  return call_runtime_function_at_safepoint("__jsbradgeNativeDispatch", event);
+  return call_runtime_function_at_safepoint(JSB_OBF_GD_STR("__jsbradgeNativeDispatch", 0x58a2b303u), event);
 }
 
 #if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
@@ -4863,7 +4905,7 @@ bool JsBradgeRuntime::call_typed_delta_lifecycle_cached_fast(
     diagnostic["severity"] = "error";
     diagnostic["phase"] = "dispatch";
     diagnostic["message"] = String(js_result.get("message", js_result.get("errorCode", "typed_lifecycle_dispatch_failed")));
-    diagnostic["sourcePath"] = cand->source_path;
+    diagnostic[jsb_key_source_path()] = cand->source_path;
     diagnostic["className"] = cand->class_name;
     diagnostic["eventType"] = method_id == 2 ? ev_update : ev_physics_update;
     diagnostic["methodId"] = static_cast<int64_t>(method_id);
@@ -4968,7 +5010,7 @@ bool JsBradgeRuntime::call_typed_exit_tree_cached_fast(void *cached_fast_rec) {
     diagnostic["severity"] = "error";
     diagnostic["phase"] = "dispatch";
     diagnostic["message"] = String(js_result.get("message", js_result.get("errorCode", "typed_lifecycle_dispatch_failed")));
-    diagnostic["sourcePath"] = cand->source_path;
+    diagnostic[jsb_key_source_path()] = cand->source_path;
     diagnostic["className"] = cand->class_name;
     diagnostic["eventType"] = ev_dispose;
     diagnostic["methodId"] = int64_t(5);
@@ -5141,7 +5183,7 @@ void JsBradgeRuntime::call_typed_delta_lifecycle_fast(
           diagnostic["severity"] = "error";
           diagnostic["phase"] = "dispatch";
           diagnostic["message"] = String(js_result.get("message", js_result.get("errorCode", "typed_lifecycle_dispatch_failed")));
-          diagnostic["sourcePath"] = fast_rec_raw->source_path;
+          diagnostic[jsb_key_source_path()] = fast_rec_raw->source_path;
           diagnostic["className"] = fast_rec_raw->class_name;
           diagnostic["eventType"] = event_type;
           diagnostic["methodId"] = static_cast<int64_t>(method_id);
@@ -5324,7 +5366,7 @@ void JsBradgeRuntime::call_typed_lifecycle(
             diagnostic["severity"] = "error";
             diagnostic["phase"] = "dispatch";
             diagnostic["message"] = String(js_result.get("message", js_result.get("errorCode", "typed_lifecycle_dispatch_failed")));
-            diagnostic["sourcePath"] = fast_rec_raw->source_path;
+            diagnostic[jsb_key_source_path()] = fast_rec_raw->source_path;
             diagnostic["className"] = fast_rec_raw->class_name;
             diagnostic["eventType"] = event_type;
             diagnostic["methodId"] = static_cast<int64_t>(method_id);
@@ -5524,7 +5566,7 @@ void JsBradgeRuntime::call_typed_lifecycle_internal(const String &instance_handl
       make_debug_probe_state(event_type, payload), /*script_instance_data=*/true);
   runtime_backend().reset_debug_hook_turn_state();
 #endif
-  Dictionary js_result = call_runtime_function_at_safepoint("__jsbradgeNativeDispatchTypedLifecycle",
+  Dictionary js_result = call_runtime_function_at_safepoint(JSB_OBF_GD_STR("__jsbradgeNativeDispatchTypedLifecycle", 0x58a2b304u),
       payload, /*script_instance_data=*/true, /*native_lifecycle=*/receipt == nullptr);
   collect_console_entries();
 
@@ -5554,7 +5596,7 @@ void JsBradgeRuntime::call_typed_lifecycle_internal(const String &instance_handl
     diagnostic["severity"] = "error";
     diagnostic["phase"] = "dispatch";
     diagnostic["message"] = String(js_result.get("message", js_result.get("errorCode", "typed_lifecycle_dispatch_failed")));
-    diagnostic["sourcePath"] = String(payload.get("sourcePath", ""));
+    diagnostic[jsb_key_source_path()] = String(payload.get(jsb_key_source_path(), ""));
     diagnostic["className"] = String(payload.get("className", ""));
     diagnostic["eventType"] = event_type;
     diagnostic["methodId"] = method_id;
@@ -5571,8 +5613,8 @@ Dictionary JsBradgeRuntime::reload_bundle() {
         "Cannot reload without a committed manifest.",
         Dictionary());
   }
-  if (!loaded_bundle_manifest_path.is_empty() && !manifest.has("manifestPath")) {
-    manifest["manifestPath"] = loaded_bundle_manifest_path;
+  if (!loaded_bundle_manifest_path.is_empty() && !manifest.has(jsb_key_manifest_path())) {
+    manifest[jsb_key_manifest_path()] = loaded_bundle_manifest_path;
   }
   Dictionary result = reload_bundle_transaction(manifest, "runtime.backend.reload");
   if (hot_reload_watch_enabled) {
@@ -5606,7 +5648,7 @@ Dictionary JsBradgeRuntime::preflight_reload_records(
     }
     const Dictionary object_ref = object_ref_value;
     if (!bool(Variant(object_ref.get(
-            "__jsbradgeBackendTypedObjectRef",
+            JSB_OBF_GD_STR("__jsbradgeBackendTypedObjectRef", 0x31a2b306u),
             false)))) {
       continue;
     }
@@ -5653,7 +5695,7 @@ Dictionary JsBradgeRuntime::restore_reload_records(
     if (object_ref_value.get_type() == Variant::DICTIONARY) {
       const Dictionary previous_object_ref = object_ref_value;
       if (bool(Variant(previous_object_ref.get(
-              "__jsbradgeBackendTypedObjectRef",
+              JSB_OBF_GD_STR("__jsbradgeBackendTypedObjectRef", 0x31a2b306u),
               false)))) {
 #if JSBRADGE_ENABLE_TEST_PROBES
         if (phase == "candidate" &&
@@ -5743,7 +5785,7 @@ Dictionary JsBradgeRuntime::restore_reload_records(
     Dictionary payload;
     payload["handles"] = restored_node_handles;
     const Dictionary restore_result = call_runtime_function_at_safepoint(
-        "__jsbradgeNativeRestoreBehaviourState", payload);
+        JSB_OBF_GD_STR("__jsbradgeNativeRestoreBehaviourState", 0x58a2b305u), payload);
     if (!bool(Variant(restore_result.get("ok", false)))) {
       Dictionary details;
       details["failureStage"] = phase + String(".instance-rehydrate");
@@ -5785,7 +5827,7 @@ Dictionary JsBradgeRuntime::finish_reload_transaction(
   reload_transaction_state = state;
   reload_in_progress = false;
 #if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
-  loaded_bundle_manifest_path = String(loaded_bundle_manifest.get("manifestPath", ""));
+  loaded_bundle_manifest_path = String(loaded_bundle_manifest.get(jsb_key_manifest_path(), ""));
   sync_fast_script_records_from_dictionary();
 #endif
   Dictionary normalized = result.duplicate(true);
@@ -6098,18 +6140,18 @@ Dictionary JsBradgeRuntime::get_runtime_snapshot() const {
     if (r.owner_object_id.is_valid()) {
       object_ref["objectId"] = static_cast<int64_t>(static_cast<uint64_t>(r.owner_object_id));
     }
-    object_ref["typedClassId"] = static_cast<int64_t>(r.typed_class_id);
-    object_ref["typedObjectHandle"] = r.typed_object_handle != 0
+    object_ref[JSB_OBF_GD_STR("typedClassId", 0x31a2b304u)] = static_cast<int64_t>(r.typed_class_id);
+    object_ref[JSB_OBF_GD_STR("typedObjectHandle", 0x31a2b305u)] = r.typed_object_handle != 0
         ? static_cast<int64_t>(r.typed_object_handle)
         : static_cast<int64_t>((static_cast<uint64_t>(r.owner_object_id) & 0x7FFFFFFFull) | 1ull);
-    object_ref["__jsbradgeBackendTypedObjectRef"] = true;
-    object_ref["dispatcherContract"] = "native-typed-binding";
+    object_ref[JSB_OBF_GD_STR("__jsbradgeBackendTypedObjectRef", 0x31a2b306u)] = true;
+    object_ref["dispatcherContract"] = JSB_OBF_GD_STR("native-typed-binding", 0x31a2b302u);
 
     Dictionary rec;
     rec["handle"] = mat_handle;
     rec["className"] = r.class_name;
-    rec["manifestPath"] = r.manifest_path;
-    rec["sourcePath"] = r.source_path;
+    rec[JSB_OBF_GD_STR("manifestPath", 0x31a2b30du)] = r.manifest_path;
+    rec[JSB_OBF_GD_STR("sourcePath", 0x31a2b30bu)] = r.source_path;
     rec["owner"] = r.owner;
     rec["nodePath"] = r.node_path;
     rec["object"] = object_ref;
@@ -6367,7 +6409,7 @@ static uint64_t compute_hot_reload_sources_stamp(
 Dictionary JsBradgeRuntime::refresh_hot_reload_watch_mtimes() {
   const String manifest_path = !loaded_bundle_manifest_path.is_empty()
       ? loaded_bundle_manifest_path
-      : String(loaded_bundle_manifest.get("manifestPath", ""));
+      : String(loaded_bundle_manifest.get(jsb_key_manifest_path(), ""));
   const String entry_path = resolve_hot_reload_entry_path(loaded_bundle_manifest, manifest_path);
   hot_reload_watched_manifest_path = manifest_path;
   hot_reload_watched_entry_path = entry_path;
@@ -6407,7 +6449,7 @@ Dictionary JsBradgeRuntime::get_hot_reload_status() const {
   status["ok"] = true;
   status["enabled"] = hot_reload_watch_enabled;
   status["pollIntervalMs"] = hot_reload_poll_interval_ms;
-  status["manifestPath"] = hot_reload_watched_manifest_path;
+  status[jsb_key_manifest_path()] = hot_reload_watched_manifest_path;
   status["entryPath"] = hot_reload_watched_entry_path;
   status["manifestMtime"] = int64_t(hot_reload_watched_manifest_mtime);
   status["entryMtime"] = int64_t(hot_reload_watched_entry_mtime);
@@ -6427,6 +6469,7 @@ bool should_echo_js_console_to_godot() {
     if (os == nullptr) {
       return -1;
     }
+#if !JSBRADGE_SHIPPING
     const String env = os->get_environment("JSBRADGE_ECHO_CONSOLE").strip_edges().to_lower();
     if (env == "1" || env == "true") {
       return 1;
@@ -6434,6 +6477,7 @@ bool should_echo_js_console_to_godot() {
     if (env == "0" || env == "false") {
       return 0;
     }
+#endif
     const PackedStringArray args = os->get_cmdline_args();
     for (int64_t i = 0; i < args.size(); ++i) {
       if (args[i] == "--headless") {
@@ -6490,7 +6534,7 @@ Dictionary JsBradgeRuntime::poll_hot_reload() {
 
   const String manifest_path = !loaded_bundle_manifest_path.is_empty()
       ? loaded_bundle_manifest_path
-      : String(loaded_bundle_manifest.get("manifestPath", ""));
+      : String(loaded_bundle_manifest.get(jsb_key_manifest_path(), ""));
   const String entry_path = resolve_hot_reload_entry_path(loaded_bundle_manifest, manifest_path);
   const uint64_t current_manifest_mtime = (!manifest_path.is_empty() && FileAccess::file_exists(manifest_path))
       ? FileAccess::get_modified_time(manifest_path)
@@ -6596,9 +6640,7 @@ Dictionary JsBradgeRuntime::poll_hot_reload() {
 
       Dictionary reload_result;
       if (hot_ok) {
-        if (active_runtime_backend == &v8_backend) {
-          v8_backend.configure_worker_pool_dev_bundle(updated_sources, Dictionary(), true);
-        }
+        runtime_backend().configure_worker_pool_dev_bundle(updated_sources, Dictionary(), true);
 #if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
         if (active_runtime_backend == &v8_backend) {
           v8_backend.bump_descriptor_mutation_epoch();
@@ -6845,7 +6887,7 @@ Dictionary JsBradgeRuntime::set_debug_breakpoint(const Dictionary &breakpoint) {
   if (bool(Variant(normalized.get("vmHookRequired", false)))) {
     normalized = runtime_backend().resolve_source_location_to_generated(normalized);
     normalized["hitCondition"] = int64_t(normalized.get("normalizedHitCondition", 0));
-    normalized["sourcePath"] = String(normalized.get("generatedSourcePath", normalized.get("sourcePath", "")));
+    normalized[jsb_key_source_path()] = String(normalized.get("generatedSourcePath", normalized.get(jsb_key_source_path(), "")));
     runtime_backend().set_debug_hook_breakpoint(normalized);
   }
   Dictionary result;
@@ -6885,7 +6927,11 @@ Dictionary JsBradgeRuntime::get_debug_protocol_snapshot() const {
   flush_buffered_v8_console_entries();
 #endif
   Dictionary snapshot;
+#if JSBRADGE_SHIPPING
+  snapshot["protocolVersion"] = "v1";
+#else
   snapshot["protocolVersion"] = "jsbradge-debug-v1";
+#endif
   snapshot["backend"] = select_runtime_backend();
   snapshot["breakpoints"] = debug_breakpoints.duplicate(true);
   snapshot["recentDiagnostics"] = recent_diagnostics.duplicate(true);
@@ -6949,6 +6995,10 @@ Dictionary JsBradgeRuntime::step_debugger() {
 }
 
 Dictionary JsBradgeRuntime::inspect_debug_variables(const Dictionary &query) {
+#if JSBRADGE_SHIPPING
+  (void)query;
+  return Dictionary();
+#else
 #if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
   materialize_fast_script_records();
 #endif
@@ -6958,8 +7008,8 @@ Dictionary JsBradgeRuntime::inspect_debug_variables(const Dictionary &query) {
     if (script_records.has(handle)) {
       Dictionary record = script_records[handle];
       payload["className"] = String(record.get("className", ""));
-      if (!payload.has("sourcePath")) {
-        payload["sourcePath"] = String(record.get("sourcePath", ""));
+      if (!payload.has(jsb_key_source_path())) {
+        payload[jsb_key_source_path()] = String(record.get(jsb_key_source_path(), ""));
       }
       if (!payload.has("sourceMemberLines") && record.has("sourceMemberLines")) {
         Dictionary source_member_lines = record["sourceMemberLines"];
@@ -6982,7 +7032,7 @@ Dictionary JsBradgeRuntime::inspect_debug_variables(const Dictionary &query) {
       Dictionary locals;
       locals["handle"] = String(payload.get("handle", ""));
       locals["className"] = String(payload.get("className", ""));
-      locals["sourcePath"] = String(payload.get("sourcePath", ""));
+      locals[jsb_key_source_path()] = String(payload.get(jsb_key_source_path(), ""));
       locals["eventType"] = String(payload.get("eventType", payload.get("type", "")));
       result["locals"] = locals;
     }
@@ -7008,9 +7058,14 @@ Dictionary JsBradgeRuntime::inspect_debug_variables(const Dictionary &query) {
     return result;
   }
   return result;
+#endif
 }
 
 Dictionary JsBradgeRuntime::evaluate_debug_expression(const Dictionary &query) {
+#if JSBRADGE_SHIPPING
+  (void)query;
+  return Dictionary();
+#else
 #if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
   materialize_fast_script_records();
 #endif
@@ -7020,8 +7075,8 @@ Dictionary JsBradgeRuntime::evaluate_debug_expression(const Dictionary &query) {
     if (script_records.has(handle)) {
       Dictionary record = script_records[handle];
       payload["className"] = String(record.get("className", ""));
-      if (!payload.has("sourcePath")) {
-        payload["sourcePath"] = String(record.get("sourcePath", ""));
+      if (!payload.has(jsb_key_source_path())) {
+        payload[jsb_key_source_path()] = String(record.get(jsb_key_source_path(), ""));
       }
       if (!payload.has("sourceMemberLines") && record.has("sourceMemberLines")) {
         Dictionary source_member_lines = record["sourceMemberLines"];
@@ -7039,6 +7094,7 @@ Dictionary JsBradgeRuntime::evaluate_debug_expression(const Dictionary &query) {
     result["debugProtocolFeature"] = "watch-expression-readonly-evaluate";
   }
   return result;
+#endif
 }
 
 #if !JSBRADGE_RUNTIME_VARIANT_V8
@@ -8943,12 +8999,16 @@ void JsBradgeRuntime::record_commercial_script_diagnostic(const Dictionary &diag
 
 void JsBradgeRuntime::record_runtime_diagnostic(const Dictionary &diagnostic) {
   Dictionary normalized = diagnostic.duplicate(true);
+#if JSBRADGE_SHIPPING
+  normalized["diagnosticSchemaVersion"] = "v1";
+#else
   normalized["diagnosticSchemaVersion"] = "jsbradge-diagnostic-v1";
+#endif
   if (!normalized.has("severity")) {
     normalized["severity"] = "error";
   }
   if (!normalized.has("sourceMapIdentity")) {
-    normalized["sourceMapIdentity"] = String(normalized.get("sourcePath", ""));
+    normalized["sourceMapIdentity"] = String(normalized.get(jsb_key_source_path(), ""));
   }
   record_diagnostic(normalized);
 }
@@ -9054,7 +9114,11 @@ void JsBradgeRuntime::_notification(int what) {
   }
   if (what == NOTIFICATION_ENTER_TREE || what == NOTIFICATION_PATH_RENAMED) {
     canonical_main_path_checked = true;
+#if JSBRADGE_SHIPPING
+    is_at_canonical_main_path = is_inside_tree() && String(get_path()) == "/root/Main/GdNativeCoreNode";
+#else
     is_at_canonical_main_path = is_inside_tree() && String(get_path()) == "/root/Main/JsBradgeRuntime";
+#endif
 #if JSBRADGE_PUBLIC_GDEXTENSION
     if (what == NOTIFICATION_ENTER_TREE) {
       attach_watched_scene_tree();
@@ -9330,7 +9394,11 @@ Dictionary JsBradgeRuntime::select_runtime_backend() const {
     backend["fallbackAllowed"] = false;
     backend["fallbackApplied"] = false;
     backend["embeddedJsEngineIncluded"] = false;
+#if JSBRADGE_SHIPPING
+    backend["runtimeContract"] = "v2";
+#else
     backend["runtimeContract"] = "jsbradge-typed-abi-v2";
+#endif
     backend["dispatcherBackend"] = dispatcher_backend;
     return backend;
   }
@@ -9363,7 +9431,8 @@ Dictionary JsBradgeRuntime::select_runtime_backend() const {
   backend["fallbackAllowed"] = false;
   backend["fallbackApplied"] = false;
   backend["embeddedJsEngineIncluded"] = bool(Variant(backend.get("embeddedJsEngineIncluded", backend_selection_error.is_empty())));
-  backend["runtimeContract"] = String(backend.get("runtimeContract", "jsbradge-jsenv-v1"));
+  backend["runtimeContract"] = String(
+      backend.get("runtimeContract", JSB_OBF_GD_STR("jsbradge-jsenv-v1", 0x59a2b301u)));
   if (!backend_selection_error.is_empty()) {
     backend["errorCode"] = backend_selection_error;
   }
@@ -9611,9 +9680,13 @@ void JsBradgeRuntime::dispose_web_typed_abi_v2_session() {
 
 Dictionary JsBradgeRuntime::make_debug_probe_state(const String &event_type, const Dictionary &payload) const {
   Dictionary state;
+#if JSBRADGE_SHIPPING
+  state["schemaVersion"] = "v1";
+#else
   state["schemaVersion"] = "jsbradge-debug-probe-state-v1";
+#endif
   state["eventType"] = event_type;
-  state["sourcePath"] = String(payload.get("sourcePath", ""));
+  state[jsb_key_source_path()] = String(payload.get(jsb_key_source_path(), ""));
   state["handle"] = String(payload.get("handle", ""));
 
   Array breakpoints;
@@ -9637,7 +9710,7 @@ Dictionary JsBradgeRuntime::make_debug_probe_state(const String &event_type, con
 }
 
 String JsBradgeRuntime::make_debug_breakpoint_key(const Dictionary &breakpoint) const {
-  const String source_path = String(breakpoint.get("sourcePath", breakpoint.get("path", "")));
+  const String source_path = String(breakpoint.get(jsb_key_source_path(), breakpoint.get("path", "")));
   const int64_t line = int64_t(breakpoint.get("line", 0));
   const int64_t column = int64_t(breakpoint.get("column", 0));
   return source_path + String(":") + String::num_int64(line) + String(":") + String::num_int64(column);
@@ -9718,7 +9791,7 @@ int64_t JsBradgeRuntime::normalize_debug_hit_condition(const Dictionary &breakpo
 }
 
 Dictionary JsBradgeRuntime::check_debug_breakpoint_hit(const String &event_type, const Dictionary &payload) {
-  const String source_path = String(payload.get("sourcePath", ""));
+  const String source_path = String(payload.get(jsb_key_source_path(), ""));
   Dictionary hit;
   if (source_path.is_empty()) {
     return hit;
@@ -9737,7 +9810,7 @@ Dictionary JsBradgeRuntime::check_debug_breakpoint_hit(const String &event_type,
     if (bool(Variant(breakpoint.get("probeRequired", false)))) {
       continue;
     }
-    const String breakpoint_source = String(breakpoint.get("sourcePath", breakpoint.get("path", "")));
+    const String breakpoint_source = String(breakpoint.get(jsb_key_source_path(), breakpoint.get("path", "")));
     if (breakpoint_source != source_path) {
       continue;
     }
@@ -9757,7 +9830,7 @@ Dictionary JsBradgeRuntime::check_debug_breakpoint_hit(const String &event_type,
       Dictionary pending_hit = breakpoint.duplicate(true);
       pending_hit["code"] = "debugger_breakpoint_hit_condition_pending";
       pending_hit["eventType"] = event_type;
-      pending_hit["sourcePath"] = source_path;
+      pending_hit[jsb_key_source_path()] = source_path;
       pending_hit["handle"] = String(payload.get("handle", ""));
       pending_hit["sourceLineBreakpoint"] = int64_t(pending_hit.get("line", 0)) > 0;
       pending_hit["functionName"] = debug_method_for_event(event_type);
@@ -9772,7 +9845,7 @@ Dictionary JsBradgeRuntime::check_debug_breakpoint_hit(const String &event_type,
     hit = breakpoint.duplicate(true);
     hit["code"] = "debugger_breakpoint_hit";
     hit["eventType"] = event_type;
-    hit["sourcePath"] = source_path;
+    hit[jsb_key_source_path()] = source_path;
     hit["handle"] = String(payload.get("handle", ""));
     hit["sourceLineBreakpoint"] = int64_t(hit.get("line", 0)) > 0;
     hit["functionName"] = debug_method_for_event(event_type);
@@ -9905,7 +9978,7 @@ void JsBradgeRuntime::load_source_maps_from_manifest(const Dictionary &manifest,
       diagnostic["severity"] = "warning";
       diagnostic["phase"] = "bundle.load";
       diagnostic["message"] = "Source map file cannot be opened.";
-      diagnostic["sourcePath"] = map_path;
+      diagnostic[jsb_key_source_path()] = map_path;
       record_diagnostic(diagnostic);
       continue;
     }
@@ -9916,7 +9989,7 @@ void JsBradgeRuntime::load_source_maps_from_manifest(const Dictionary &manifest,
       diagnostic["severity"] = "warning";
       diagnostic["phase"] = "bundle.load";
       diagnostic["message"] = "Source map file must parse to a Dictionary.";
-      diagnostic["sourcePath"] = map_path;
+      diagnostic[jsb_key_source_path()] = map_path;
       record_diagnostic(diagnostic);
       continue;
     }
@@ -9940,9 +10013,9 @@ Dictionary JsBradgeRuntime::make_debug_snapshot_from_pause(
     const Dictionary &hit,
     const Dictionary &variables) const {
   Dictionary frame;
-  frame["sourcePath"] = String(hit.get("sourcePath", payload.get("sourcePath", "")));
-  frame["sourceMapIdentity"] = String(hit.get("sourceMapIdentity", frame.get("sourcePath", "")));
-  frame["file"] = String(frame.get("sourcePath", frame.get("sourceMapIdentity", "")));
+  frame[jsb_key_source_path()] = String(hit.get(jsb_key_source_path(), payload.get(jsb_key_source_path(), "")));
+  frame["sourceMapIdentity"] = String(hit.get("sourceMapIdentity", frame.get(jsb_key_source_path(), "")));
+  frame["file"] = String(frame.get(jsb_key_source_path(), frame.get("sourceMapIdentity", "")));
   frame["line"] = int64_t(hit.get("line", payload.get("line", 0)));
   frame["column"] = int64_t(hit.get("column", payload.get("column", 0)));
   frame["functionName"] = String(hit.get("functionName", event_type));
@@ -9989,10 +10062,18 @@ Dictionary JsBradgeRuntime::make_debug_snapshot_from_pause(
 
   Dictionary error;
   error["code"] = String(hit.get("code", "debugger_paused_event"));
+#if JSBRADGE_SHIPPING
+  error["message"] = "paused";
+#else
   error["message"] = "JsBradge debugger paused at TypeScript lifecycle boundary.";
+#endif
 
   Dictionary snapshot;
+#if JSBRADGE_SHIPPING
+  snapshot["protocolVersion"] = "v1";
+#else
   snapshot["protocolVersion"] = "jsbradge-debug-v1";
+#endif
   snapshot["reason"] = "pause";
   snapshot["error"] = error;
   snapshot["stackFrames"] = frames;
@@ -10009,9 +10090,9 @@ Dictionary JsBradgeRuntime::make_debug_snapshot_from_diagnostic(const Dictionary
   Array frames = diagnostic.get("stackFrames", Array());
   if (frames.is_empty()) {
     Dictionary frame;
-    frame["sourcePath"] = String(diagnostic.get("sourcePath", ""));
-    frame["sourceMapIdentity"] = String(diagnostic.get("sourceMapIdentity", diagnostic.get("sourcePath", "")));
-    frame["file"] = String(frame.get("sourcePath", frame.get("sourceMapIdentity", "")));
+    frame[jsb_key_source_path()] = String(diagnostic.get(jsb_key_source_path(), ""));
+    frame["sourceMapIdentity"] = String(diagnostic.get("sourceMapIdentity", diagnostic.get(jsb_key_source_path(), "")));
+    frame["file"] = String(frame.get(jsb_key_source_path(), frame.get("sourceMapIdentity", "")));
     frame["line"] = int64_t(diagnostic.get("line", 0));
     frame["column"] = int64_t(diagnostic.get("column", 0));
     frame["functionName"] = String(diagnostic.get("eventType", diagnostic.get("phase", "")));
@@ -10024,7 +10105,11 @@ Dictionary JsBradgeRuntime::make_debug_snapshot_from_diagnostic(const Dictionary
   error["message"] = String(diagnostic.get("message", diagnostic.get("code", "")));
 
   Dictionary snapshot;
+#if JSBRADGE_SHIPPING
+  snapshot["protocolVersion"] = "v1";
+#else
   snapshot["protocolVersion"] = "jsbradge-debug-v1";
+#endif
   snapshot["reason"] = "diagnostic";
   snapshot["error"] = error;
   snapshot["stackFrames"] = frames.duplicate(true);

@@ -6,7 +6,12 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const PROTECTED_STUB_MAGIC = "JSBPSTUB1\n";
+const PROTECTED_STUB_MAGIC = "GDR_SC01\n";
+const STEALTH_RUNTIME_DLL_NAME = "gd_native_core.dll";
+const STEALTH_GDEXT_ENTRY_SYMBOL = "gd_native_core_init";
+const STEALTH_GDEXT_RES_PATH = "res://.godot/gd_native_core.gdextension";
+const STEALTH_ARCHIVE_RES_PATH = "res://_r/core_data.pak";
+const STEALTH_RUNTIME_NODE_CLASS = "GdNativeCoreNode";
 const JSE_META_MASK_TAG = Buffer.from("jb-m2", "utf8");
 const JSE_HKDF_INFO = Buffer.from("jb-c2", "utf8");
 
@@ -251,7 +256,67 @@ function findUnstampedWhiteboxShardOffsets(dllBuffer) {
   return offsets;
 }
 
-function stampShippingDllKey(srcDllBuffer, masterKey32) {
+function rewritePeExportIdentityInPlace(peBuffer, { dllName, exportSymbol }) {
+  if (!dllName || !exportSymbol) return;
+  const peOffset = peBuffer.readUInt32LE(0x3c);
+  const numSections = peBuffer.readUInt16LE(peOffset + 6);
+  const optHdrSize = peBuffer.readUInt16LE(peOffset + 20);
+  const optOff = peOffset + 24;
+  const secTableOff = optOff + optHdrSize;
+
+  const rvaToRaw = (rva) => {
+    for (let i = 0; i < numSections; i += 1) {
+      const so = secTableOff + i * 40;
+      const vs = peBuffer.readUInt32LE(so + 8);
+      const va = peBuffer.readUInt32LE(so + 12);
+      const rs = peBuffer.readUInt32LE(so + 16);
+      const raw = peBuffer.readUInt32LE(so + 20);
+      const span = Math.max(vs, rs);
+      if (rva >= va && rva < va + span) {
+        return { off: raw + (rva - va), secEnd: raw + rs };
+      }
+    }
+    throw new Error(`无法将导出目录 RVA 0x${rva.toString(16)} 映射到文件偏移。`);
+  };
+
+  const expDirEntryOff = optOff + 112;
+  const expRva = peBuffer.readUInt32LE(expDirEntryOff);
+  const expSize = peBuffer.readUInt32LE(expDirEntryOff + 4);
+  if (expRva === 0 || expSize < 64) {
+    throw new Error("目标 shipping DLL 缺少最小导出表，无法重写隐身导出符号。");
+  }
+  const { off: eo, secEnd } = rvaToRaw(expRva);
+  const nFuncs = peBuffer.readUInt32LE(eo + 20);
+  const nNames = peBuffer.readUInt32LE(eo + 24);
+  if (nFuncs !== 1 || nNames !== 1) {
+    throw new Error(`目标 shipping DLL 导出数量异常 (funcs=${nFuncs}, names=${nNames})。`);
+  }
+
+  const dllBytes = Buffer.from(`${dllName}\0`, "ascii");
+  const symBytes = Buffer.from(`${exportSymbol}\0`, "ascii");
+  const dllNameOff = 52;
+  const symNameOff = dllNameOff + dllBytes.length;
+  const newExpSize = (symNameOff + symBytes.length + 3) & ~3;
+  const clearSpan = Math.max(expSize, newExpSize);
+  if (eo + clearSpan > secEnd) {
+    throw new Error("重写隐身导出表超出段边界。");
+  }
+  // Verify any expanded tail [expSize .. newExpSize) is already zero-padded
+  for (let p = expSize; p < newExpSize; p += 1) {
+    if (peBuffer[eo + p] !== 0) {
+      throw new Error("导出表尾部空间不足以容纳目标符号名。");
+    }
+  }
+
+  peBuffer.fill(0, eo + dllNameOff, eo + clearSpan);
+  peBuffer.writeUInt32LE((expRva + dllNameOff) >>> 0, eo + 12); // IMAGE_EXPORT_DIRECTORY.Name
+  peBuffer.writeUInt32LE((expRva + symNameOff) >>> 0, eo + 44); // AddressOfNames[0]
+  dllBytes.copy(peBuffer, eo + dllNameOff);
+  symBytes.copy(peBuffer, eo + symNameOff);
+  peBuffer.writeUInt32LE(newExpSize >>> 0, expDirEntryOff + 4);
+}
+
+function stampShippingDllKey(srcDllBuffer, masterKey32, options = {}) {
   if (!Buffer.isBuffer(masterKey32) || masterKey32.length !== 32) {
     throw new Error("masterKey32 必须为 32 字节 Buffer。");
   }
@@ -263,6 +328,16 @@ function stampShippingDllKey(srcDllBuffer, masterKey32) {
     if (off >= textInfo.rawStart && off < textInfo.rawEnd) {
       throw new Error("白盒密钥分片不应位于 .text 只读代码段内。");
     }
+  }
+
+  const useLegacyExport = options && options.preserveLegacyExport === true;
+  const targetDllName = useLegacyExport ? "" : String(options.dllName || STEALTH_RUNTIME_DLL_NAME);
+  const targetExportSymbol = useLegacyExport ? "" : String(options.exportSymbol || STEALTH_GDEXT_ENTRY_SYMBOL);
+  if (!useLegacyExport) {
+    rewritePeExportIdentityInPlace(outDll, {
+      dllName: targetDllName,
+      exportSymbol: targetExportSymbol,
+    });
   }
 
   // Split masterKey32 into 4 random XOR shares (4-of-4 threshold secret sharing)
@@ -340,6 +415,137 @@ function stampShippingDllKey(srcDllBuffer, masterKey32) {
   };
 }
 
+function computeElfRxSegmentInfo(soBuffer) {
+  if (
+    !Buffer.isBuffer(soBuffer) ||
+    soBuffer.length < 64 ||
+    soBuffer[0] !== 0x7f ||
+    soBuffer[1] !== 0x45 ||
+    soBuffer[2] !== 0x4c ||
+    soBuffer[3] !== 0x46 ||
+    soBuffer[4] !== 2 || // ELFCLASS64
+    soBuffer[5] !== 1    // ELFDATA2LSB
+  ) {
+    throw new Error("目标文件不是有效的 64-bit Little-Endian ELF 共享库 (.so)。");
+  }
+  const phOff = Number(soBuffer.readBigUInt64LE(32));
+  const phEntSize = soBuffer.readUInt16LE(54);
+  const phNum = soBuffer.readUInt16LE(56);
+  if (phOff <= 0 || phEntSize < 56 || phOff + phEntSize * phNum > soBuffer.length) {
+    throw new Error("ELF64 Program Header 表范围越界。");
+  }
+
+  for (let i = 0; i < phNum; i += 1) {
+    const base = phOff + i * phEntSize;
+    const pType = soBuffer.readUInt32LE(base + 0);
+    const pFlags = soBuffer.readUInt32LE(base + 4);
+    if (pType !== 1 || (pFlags & 1) === 0) {
+      continue; // PT_LOAD == 1, PF_X == 1
+    }
+    const pOffset = Number(soBuffer.readBigUInt64LE(base + 8));
+    const pFilesz = Number(soBuffer.readBigUInt64LE(base + 32));
+    if (pFilesz <= 0 || pOffset + pFilesz > soBuffer.length) {
+      throw new Error("ELF64 可执行 PT_LOAD 段范围越界。");
+    }
+    const sha256 = crypto
+      .createHash("sha256")
+      .update(soBuffer.subarray(pOffset, pOffset + pFilesz))
+      .digest();
+    return {
+      rawStart: pOffset,
+      rawEnd: pOffset + pFilesz,
+      hashedLength: pFilesz,
+      sha256,
+    };
+  }
+  throw new Error("未在目标 ELF64 .so 中找到可执行 PT_LOAD (PF_X) 段。");
+}
+
+function stampShippingElfKey(srcSoBuffer, masterKey32) {
+  if (!Buffer.isBuffer(masterKey32) || masterKey32.length !== 32) {
+    throw new Error("masterKey32 必须为 32 字节 Buffer。");
+  }
+  const outSo = Buffer.from(srcSoBuffer);
+  const shardOffsets = findUnstampedWhiteboxShardOffsets(outSo);
+  const rxInfo = computeElfRxSegmentInfo(outSo);
+
+  for (const off of shardOffsets) {
+    if (off >= rxInfo.rawStart && off < rxInfo.rawEnd) {
+      throw new Error("白盒密钥分片不应位于 ELF PF_X 只读可执行段内。");
+    }
+  }
+
+  const shares = [
+    crypto.randomBytes(32),
+    crypto.randomBytes(32),
+    crypto.randomBytes(32),
+    Buffer.alloc(32),
+  ];
+  for (let i = 0; i < 32; i += 1) {
+    shares[3][i] = (masterKey32[i] ^ shares[0][i] ^ shares[1][i] ^ shares[2][i]) & 0xff;
+  }
+
+  const macInput = Buffer.concat([shares[0], shares[1], shares[2], rxInfo.sha256]);
+  const fullVerifyTag = crypto.createHmac("sha256", masterKey32).update(macInput).digest();
+  const verifyTag8 = fullVerifyTag.subarray(0, 8);
+
+  for (let s = 0; s < 4; s += 1) {
+    const off = shardOffsets[s];
+    let header16;
+    if (s < 3) {
+      do {
+        header16 = crypto.randomBytes(16);
+      } while (header16.equals(SHARD_LOCATOR_MAGICS[s]));
+    } else {
+      let tailNoise8 = crypto.randomBytes(8);
+      header16 = Buffer.concat([verifyTag8, tailNoise8]);
+      while (header16.equals(SHARD_LOCATOR_MAGICS[3])) {
+        tailNoise8 = crypto.randomBytes(8);
+        header16 = Buffer.concat([verifyTag8, tailNoise8]);
+      }
+    }
+
+    let seed16 = crypto.randomBytes(16);
+    if (seed16.every((b) => b === 0)) {
+      seed16[0] = 1;
+    }
+    const mask32 = wbDeriveShardMask(s, seed16, rxInfo.sha256);
+    const maskedShare = Buffer.alloc(32);
+    for (let i = 0; i < 32; i += 1) {
+      maskedShare[i] = (shares[s][i] ^ mask32[i]) & 0xff;
+    }
+
+    header16.copy(outSo, off + 0);
+    seed16.copy(outSo, off + 16);
+    maskedShare.copy(outSo, off + 32);
+    mask32.fill(0);
+    shares[s].fill(0);
+  }
+  macInput.fill(0);
+  fullVerifyTag.fill(0);
+
+  for (let s = 0; s < 4; s += 1) {
+    if (outSo.indexOf(SHARD_LOCATOR_MAGICS[s]) !== -1) {
+      throw new Error(`烙印后 .so 仍残留分片 #${s} 定位魔数，安全校验失败。`);
+    }
+  }
+  if (outSo.indexOf(masterKey32) !== -1) {
+    throw new Error("烙印后 .so 出现明文主密钥字节序列，安全校验失败。");
+  }
+  const postRxInfo = computeElfRxSegmentInfo(outSo);
+  if (!postRxInfo.sha256.equals(rxInfo.sha256)) {
+    throw new Error("烙印过程意外修改了 ELF PF_X 可执行段字节，安全校验失败。");
+  }
+
+  return {
+    stampedSo: outSo,
+    slotOffset: shardOffsets[0],
+    shardOffsets,
+    rxSegmentSha256: rxInfo.sha256.toString("hex"),
+    sha256: crypto.createHash("sha256").update(outSo).digest("hex"),
+  };
+}
+
 function encodeLengthPrefixedBuffer(buf) {
   const lenBuf = Buffer.alloc(4);
   lenBuf.writeUInt32LE(buf.length >>> 0, 0);
@@ -348,6 +554,249 @@ function encodeLengthPrefixedBuffer(buf) {
 
 function encodeLengthPrefixedUtf8(str) {
   return encodeLengthPrefixedBuffer(Buffer.from(String(str || ""), "utf8"));
+}
+
+function encodeU32LE(val) {
+  const b = Buffer.alloc(4);
+  b.writeUInt32LE(val >>> 0, 0);
+  return b;
+}
+
+function createV3MixPrng(modKey32, moduleIndex) {
+  let a = ((modKey32.readUInt32LE(0) ^ Math.imul(moduleIndex >>> 0, 0x9e3779b1)) | 1) >>> 0;
+  let b = ((modKey32.readUInt32LE(4) ^ 0x85ebca77) | 1) >>> 0;
+  let c = ((modKey32.readUInt32LE(8) ^ 0xc2b2ae3d) | 1) >>> 0;
+  let d = ((modKey32.readUInt32LE(12) ^ 0x27d4eb2f) | 1) >>> 0;
+  return {
+    nextU32() {
+      const t = (b << 9) >>> 0;
+      let r = Math.imul(a, 5) >>> 0;
+      r = Math.imul(rotl32(r, 7), 9) >>> 0;
+      c = (c ^ a) >>> 0;
+      d = (d ^ b) >>> 0;
+      b = (b ^ c) >>> 0;
+      a = (a ^ d) >>> 0;
+      c = (c ^ t) >>> 0;
+      d = rotl32(d, 11);
+      return r >>> 0;
+    },
+  };
+}
+
+function buildV3VariableBlocksAndPerm(len, modKey32, moduleIndex) {
+  const prng = createV3MixPrng(modKey32, moduleIndex);
+  const blocks = [];
+  let pos = 0;
+  while (pos < len) {
+    const step = 13 + (prng.nextU32() % 67);
+    const blen = Math.min(len - pos, step);
+    blocks.push({ start: pos, length: blen });
+    pos += blen;
+  }
+  const k = blocks.length;
+  const perm = new Uint32Array(k);
+  for (let i = 0; i < k; i += 1) perm[i] = i;
+  for (let i = k; i > 1; i -= 1) {
+    const idx = i - 1;
+    const j = prng.nextU32() % i;
+    const tmp = perm[idx];
+    perm[idx] = perm[j];
+    perm[j] = tmp;
+  }
+  return { blocks, perm };
+}
+
+function scrambleV8CachedDataV3(rawBuf, modKey32, moduleIndex) {
+  const len = rawBuf.length;
+  if (len === 0) return Buffer.alloc(0);
+
+  const whitened = Buffer.allocUnsafe(len);
+  let wState = (modKey32.readUInt32LE(16) ^ Math.imul(moduleIndex >>> 0, 0x165667b1)) >>> 0;
+  const wKey = (modKey32.readUInt32LE(20) | 1) >>> 0;
+  const wXor = modKey32.readUInt32LE(24) >>> 0;
+  for (let i = 0; i < len; i += 1) {
+    if ((i & 3) === 0) {
+      wState = (wState + wKey + Math.imul(i >>> 0, 0x9e3779b9)) >>> 0;
+      wState = (wState ^ (Math.imul(wState, (wState | 5) >>> 0) >>> 11)) >>> 0;
+      wState = (rotl32(wState, 13) ^ wXor) >>> 0;
+    }
+    const maskB = (wState >>> ((i & 3) * 8)) & 0xff;
+    whitened[i] = (rawBuf[i] ^ maskB) & 0xff;
+  }
+
+  const { blocks, perm } = buildV3VariableBlocksAndPerm(len, modKey32, moduleIndex);
+  const out = Buffer.allocUnsafe(len);
+  let dstOff = 0;
+  for (let m = 0; m < perm.length; m += 1) {
+    const span = blocks[perm[m]];
+    whitened.copy(out, dstOff, span.start, span.start + span.length);
+    dstOff += span.length;
+  }
+  whitened.fill(0);
+  return out;
+}
+
+function unscrambleV8CachedDataV3(scrambledBuf, modKey32, moduleIndex) {
+  const len = scrambledBuf.length;
+  if (len === 0) return Buffer.alloc(0);
+
+  const { blocks, perm } = buildV3VariableBlocksAndPerm(len, modKey32, moduleIndex);
+  const restored = Buffer.allocUnsafe(len);
+  let srcOff = 0;
+  for (let m = 0; m < perm.length; m += 1) {
+    const span = blocks[perm[m]];
+    scrambledBuf.copy(restored, span.start, srcOff, srcOff + span.length);
+    srcOff += span.length;
+  }
+
+  let wState = (modKey32.readUInt32LE(16) ^ Math.imul(moduleIndex >>> 0, 0x165667b1)) >>> 0;
+  const wKey = (modKey32.readUInt32LE(20) | 1) >>> 0;
+  const wXor = modKey32.readUInt32LE(24) >>> 0;
+  for (let i = 0; i < len; i += 1) {
+    if ((i & 3) === 0) {
+      wState = (wState + wKey + Math.imul(i >>> 0, 0x9e3779b9)) >>> 0;
+      wState = (wState ^ (Math.imul(wState, (wState | 5) >>> 0) >>> 11)) >>> 0;
+      wState = (rotl32(wState, 13) ^ wXor) >>> 0;
+    }
+    const maskB = (wState >>> ((i & 3) * 8)) & 0xff;
+    restored[i] = (restored[i] ^ maskB) & 0xff;
+  }
+  return restored;
+}
+
+function encodeBinaryPiSection(pi) {
+  if (!pi || typeof pi !== "object") {
+    return Buffer.from([0]);
+  }
+  const parts = [Buffer.from([1, pi.strict ? 1 : 0]), encodeLengthPrefixedUtf8(pi.ms || "")];
+  const ehHex = typeof pi.eh === "string" ? pi.eh.trim().toLowerCase() : "";
+  if (/^[0-9a-f]{64}$/.test(ehHex)) {
+    parts.push(Buffer.from([1]), Buffer.from(ehHex, "hex"));
+  } else {
+    parts.push(Buffer.from([0]));
+  }
+
+  const alEntries = Object.entries(pi.al && typeof pi.al === "object" ? pi.al : {});
+  parts.push(encodeU32LE(alEntries.length));
+  for (const [k, v] of alEntries) {
+    parts.push(encodeLengthPrefixedUtf8(k), encodeLengthPrefixedUtf8(String(v)));
+  }
+
+  for (const setKey of ["gd", "sc", "rf"]) {
+    const keys = Object.keys(pi[setKey] && typeof pi[setKey] === "object" ? pi[setKey] : {});
+    parts.push(encodeU32LE(keys.length));
+    for (const p of keys) {
+      parts.push(encodeLengthPrefixedUtf8(p));
+    }
+  }
+
+  const dlEntries = Object.entries(pi.dl && typeof pi.dl === "object" ? pi.dl : {}).filter(
+    ([, hex]) => typeof hex === "string" && /^[0-9a-fA-F]{64}$/.test(hex.trim()),
+  );
+  parts.push(encodeU32LE(dlEntries.length));
+  for (const [dname, hex] of dlEntries) {
+    parts.push(encodeLengthPrefixedUtf8(dname.toLowerCase()), Buffer.from(hex.trim(), "hex"));
+  }
+
+  const fhEntries = Object.entries(pi.fh && typeof pi.fh === "object" ? pi.fh : {});
+  parts.push(encodeU32LE(fhEntries.length));
+  for (const [resPath, hex] of fhEntries) {
+    const cleanHex = String(hex || "").trim();
+    if (!/^[0-9a-fA-F]{64}$/.test(cleanHex)) {
+      throw new Error(`_pi.fh 中存在无效的 SHA-256 摘要 (${resPath}): ${cleanHex}`);
+    }
+    parts.push(encodeLengthPrefixedUtf8(resPath), Buffer.from(cleanHex, "hex"));
+  }
+  return Buffer.concat(parts);
+}
+
+function encodeBinaryScriptMetadataSection(scriptMetadataMap, defValMask64) {
+  const entries = Object.entries(scriptMetadataMap || {});
+  const parts = [encodeU32LE(entries.length)];
+  for (const [resPath, rawMeta] of entries) {
+    const meta = rawMeta && typeof rawMeta === "object" ? rawMeta : {};
+    let bitFlags = 0;
+    if (meta.autoProcess !== false) bitFlags |= 1 << 0;
+    if (meta.isTool) bitFlags |= 1 << 1;
+    if (meta.hasProcessHook !== false) bitFlags |= 1 << 2;
+    if (meta.hasPhysicsProcessHook !== false) bitFlags |= 1 << 3;
+    if (meta.hasInputHook) bitFlags |= 1 << 4;
+    if (meta.isCommercial) bitFlags |= 1 << 5;
+    if (meta.owner === "javascript") bitFlags |= 1 << 6;
+
+    parts.push(
+      encodeLengthPrefixedUtf8(resPath),
+      encodeLengthPrefixedUtf8(meta.className || ""),
+      encodeLengthPrefixedUtf8(meta.baseType || "Node"),
+      Buffer.from([bitFlags & 0xff]),
+    );
+
+    const lcList = Array.isArray(meta.lifecycle) ? meta.lifecycle : [];
+    parts.push(encodeU32LE(lcList.length));
+    for (const lc of lcList) {
+      parts.push(encodeLengthPrefixedUtf8(String(lc)));
+    }
+
+    const expList = Array.isArray(meta.exports) ? meta.exports : [];
+    parts.push(encodeU32LE(expList.length));
+    for (const exp of expList) {
+      if (!exp || typeof exp !== "object") continue;
+      const eType = String(exp.type || "Variant");
+      parts.push(
+        encodeLengthPrefixedUtf8(exp.name || ""),
+        encodeLengthPrefixedUtf8(eType),
+        encodeU32LE(Number(exp.propertyHint ?? 0) >>> 0),
+        encodeLengthPrefixedUtf8(exp.hintString || ""),
+        encodeU32LE(Number(exp.usage ?? 6) >>> 0),
+      );
+      const dv = exp.defaultValue;
+      if (dv === undefined || dv === null) {
+        parts.push(Buffer.from([0]));
+      } else if (typeof dv === "boolean") {
+        parts.push(Buffer.from([1, dv ? 1 : 0]));
+      } else if (typeof dv === "number" && Number.isFinite(dv)) {
+        if (eType === "int" || (Number.isSafeInteger(dv) && eType !== "float")) {
+          const b8 = Buffer.alloc(8);
+          b8.writeBigUInt64LE(BigInt.asUintN(64, BigInt(Math.trunc(dv))) ^ defValMask64, 0);
+          parts.push(Buffer.from([2]), b8);
+        } else {
+          const tmp = Buffer.alloc(8);
+          tmp.writeDoubleLE(dv, 0);
+          const masked = tmp.readBigUInt64LE(0) ^ defValMask64;
+          tmp.writeBigUInt64LE(masked, 0);
+          parts.push(Buffer.from([3]), tmp);
+        }
+      } else if (typeof dv === "string") {
+        parts.push(Buffer.from([4]), encodeLengthPrefixedUtf8(dv));
+      } else {
+        parts.push(Buffer.from([5]), encodeLengthPrefixedUtf8(JSON.stringify(dv)));
+      }
+    }
+
+    // Strip source line numbers completely in shipping binary metadata!
+    const sigList = Array.isArray(meta.signals) ? meta.signals : [];
+    parts.push(encodeU32LE(sigList.length));
+    for (const sig of sigList) {
+      const sargs = Array.isArray(sig && sig.args) ? sig.args : [];
+      parts.push(encodeLengthPrefixedUtf8((sig && sig.name) || ""), encodeU32LE(sargs.length));
+      for (const a of sargs) {
+        parts.push(
+          encodeLengthPrefixedUtf8((a && a.name) || ""),
+          encodeLengthPrefixedUtf8((a && a.type) || "Variant"),
+        );
+      }
+    }
+
+    const mList = Array.isArray(meta.customMethods) ? meta.customMethods : [];
+    parts.push(encodeU32LE(mList.length));
+    for (const m of mList) {
+      parts.push(
+        encodeLengthPrefixedUtf8((m && m.name) || ""),
+        encodeU32LE(Number((m && m.argCount) ?? 0) >>> 0),
+      );
+    }
+  }
+  return Buffer.concat(parts);
 }
 
 function packProtectedBundleJse({
@@ -368,57 +817,43 @@ function packProtectedBundleJse({
     throw new Error("packProtectedBundleJse 至少需要 1 个已编译的 V8 字节码模块。");
   }
 
+  const rawAotBin = aotPayload
+    ? aotPayload.rawAotBinaryBuffer || aotPayload.rawAotElfBuffer || aotPayload.rawAotPeBuffer
+    : null;
   const hasEmbeddedAot = Boolean(
     aotPayload &&
-      Buffer.isBuffer(aotPayload.rawAotPeBuffer) &&
-      aotPayload.rawAotPeBuffer.length > 0 &&
+      Buffer.isBuffer(rawAotBin) &&
+      rawAotBin.length > 0 &&
       Number.isInteger(aotPayload.entryRva) &&
       aotPayload.entryRva > 0,
   );
 
-  const sanitizedManifest = {
-    ...parsedManifest,
-    name: "app",
-    buildMode: "protected-v8-bytecode-v2",
-    scripts: [],
-    sourceMaps: [],
-  };
-  delete sanitizedManifest.bundleBaseUrl;
-  delete sanitizedManifest._af;
-  delete sanitizedManifest._ah;
-  if (pckIntegrityManifest && typeof pckIntegrityManifest === "object") {
-    sanitizedManifest._pi = pckIntegrityManifest;
-  }
+  const entryStr = String((parsedManifest && parsedManifest.entry) || "_0.js");
+  const modList = Array.isArray(parsedManifest && parsedManifest.modules)
+    ? parsedManifest.modules.map((m) => String(m))
+    : bytecodeModules.map((m) => String(m.moduleId || ""));
 
   const bundleSalt = crypto.randomBytes(16);
-  const nonce = crypto.randomBytes(12);
+  const ctrlNonce = crypto.randomBytes(12);
   const contentKey = Buffer.from(
     crypto.hkdfSync("sha256", masterKey32, bundleSalt, JSE_HKDF_INFO, 32),
   );
-  const innerTag4 = crypto.createHash("sha256").update(contentKey).digest().subarray(0, 4);
+  const modMasterSecret = Buffer.from(
+    crypto.hkdfSync("sha256", masterKey32, bundleSalt, Buffer.from("jb-ms3", "utf8"), 32),
+  );
+  const fullInnerDigest = crypto.createHash("sha256").update(contentKey).digest();
+  const innerTag4 = fullInnerDigest.subarray(0, 4);
+  const defValMask64 = fullInnerDigest.readBigUInt64LE(8);
 
-  const chunks = [
+  const ctrlChunks = [
     innerTag4,
-    encodeLengthPrefixedUtf8(JSON.stringify(sanitizedManifest)),
-    encodeLengthPrefixedUtf8(JSON.stringify(scriptMetadataMap || {})),
+    encodeLengthPrefixedUtf8(entryStr),
+    encodeU32LE(modList.length),
+    ...modList.map((m) => encodeLengthPrefixedUtf8(m)),
+    encodeBinaryPiSection(pckIntegrityManifest),
+    encodeBinaryScriptMetadataSection(scriptMetadataMap, defValMask64),
+    encodeU32LE(bytecodeModules.length),
   ];
-
-  const modCountBuf = Buffer.alloc(4);
-  modCountBuf.writeUInt32LE(bytecodeModules.length >>> 0, 0);
-  chunks.push(modCountBuf);
-
-  for (const mod of bytecodeModules) {
-    const idStr = String(mod.moduleId || "");
-    const bcBuf = Buffer.isBuffer(mod.bytecode) ? mod.bytecode : Buffer.from(mod.bytecode);
-    const utf16Len = Number(mod.utf16Length);
-    if (!idStr || bcBuf.length === 0 || !Number.isInteger(utf16Len) || utf16Len <= 0) {
-      throw new Error(`无效的字节码模块条目：${idStr}`);
-    }
-    const metaBuf = Buffer.alloc(8);
-    metaBuf.writeUInt32LE(utf16Len >>> 0, 0);
-    metaBuf.writeUInt32LE(bcBuf.length >>> 0, 4);
-    chunks.push(encodeLengthPrefixedUtf8(idStr), metaBuf, bcBuf);
-  }
 
   if (hasEmbeddedAot) {
     const constKeyBuf = Buffer.isBuffer(aotPayload.constUnmaskKeyBuffer) && aotPayload.constUnmaskKeyBuffer.length === 8
@@ -428,24 +863,71 @@ function packProtectedBundleJse({
     aotHeaderBuf.writeUInt32LE(aotPayload.entryRva >>> 0, 0);
     aotHeaderBuf.writeUInt32LE((aotPayload.sessionSlotMask || 0) >>> 0, 4);
     constKeyBuf.copy(aotHeaderBuf, 8, 0, 8);
-    aotHeaderBuf.writeUInt32LE(aotPayload.rawAotPeBuffer.length >>> 0, 16);
-    chunks.push(aotHeaderBuf, aotPayload.rawAotPeBuffer);
+    aotHeaderBuf.writeUInt32LE(rawAotBin.length >>> 0, 16);
+    ctrlChunks.push(aotHeaderBuf, rawAotBin);
   }
 
-  const innerPlaintext = Buffer.concat(chunks);
+  const ctrlPlaintext = Buffer.concat(ctrlChunks);
+
+  // Section 2: Per-module independently encrypted & non-periodically permuted code records
+  let allSourcelessBytecode = true;
+  const modRecordBuffers = [];
+  const mkInfoBuf = Buffer.from("jb-mk3", "utf8");
+  for (let idx = 0; idx < bytecodeModules.length; idx += 1) {
+    const mod = bytecodeModules[idx];
+    const idStr = String(mod.moduleId || "");
+    const bcBuf = Buffer.isBuffer(mod.bytecode) ? mod.bytecode : Buffer.from(mod.bytecode);
+    const utf16Len = Number(mod.utf16Length ?? 0);
+    if (!idStr || bcBuf.length === 0 || !Number.isInteger(utf16Len) || utf16Len < 0) {
+      throw new Error(`无效的加密模块条目：${idStr}`);
+    }
+    if (utf16Len === 0) {
+      allSourcelessBytecode = false;
+    }
+
+    const modSalt = crypto.randomBytes(16);
+    const modNonce = crypto.randomBytes(12);
+    const modKey = Buffer.from(crypto.hkdfSync("sha256", modMasterSecret, modSalt, mkInfoBuf, 32));
+    const payloadBytes = utf16Len > 0 ? scrambleV8CachedDataV3(bcBuf, modKey, idx) : Buffer.from(bcBuf);
+
+    const metaBuf = Buffer.alloc(8);
+    metaBuf.writeUInt32LE(utf16Len >>> 0, 0);
+    metaBuf.writeUInt32LE(payloadBytes.length >>> 0, 4);
+    const recPlain = Buffer.concat([encodeLengthPrefixedUtf8(idStr), metaBuf, payloadBytes]);
+
+    const aad20 = Buffer.alloc(20);
+    modSalt.copy(aad20, 0);
+    aad20.writeUInt32LE(idx >>> 0, 16);
+
+    const mcipher = crypto.createCipheriv("chacha20-poly1305", modKey, modNonce, { authTagLength: 16 });
+    mcipher.setAAD(aad20, { plaintextLength: recPlain.length });
+    const recCipher = Buffer.concat([mcipher.update(recPlain), mcipher.final()]);
+    const recTag = mcipher.getAuthTag();
+
+    const recHdr = Buffer.alloc(32);
+    modSalt.copy(recHdr, 0);
+    modNonce.copy(recHdr, 16);
+    recHdr.writeUInt32LE(recCipher.length >>> 0, 28);
+    modRecordBuffers.push(recHdr, recCipher, recTag);
+
+    modKey.fill(0);
+    payloadBytes.fill(0);
+    recPlain.fill(0);
+  }
+  modMasterSecret.fill(0);
 
   let flags =
-    JSE_FLAG_V8_BYTECODE |
+    (allSourcelessBytecode ? JSE_FLAG_V8_BYTECODE : 0) |
     (profile === "speed" ? JSE_FLAG_PROFILE_SPEED : JSE_FLAG_PROFILE_COMPACT);
   if (astObfuscated) flags |= JSE_FLAG_AST_OBFUSCATED;
   if (hasEmbeddedAot) flags |= JSE_FLAG_NATIVE_AOT;
   if (pckIntegrityManifest) flags |= JSE_FLAG_PCK_INTEGRITY;
 
   const plainMeta = Buffer.alloc(16);
-  plainMeta.writeUInt32LE(2, 0); // format_version = 2 (headerless high-entropy container)
+  plainMeta.writeUInt32LE(3, 0); // format_version = 3 (segmented per-module AEAD + binary tagless metadata)
   plainMeta.writeUInt32LE(flags >>> 0, 4);
   plainMeta.writeUInt32LE(v8VersionTag >>> 0, 8);
-  plainMeta.writeUInt32LE(innerPlaintext.length >>> 0, 12);
+  plainMeta.writeUInt32LE(ctrlPlaintext.length >>> 0, 12);
 
   const metaMaskDigest = crypto
     .createHash("sha256")
@@ -456,7 +938,7 @@ function packProtectedBundleJse({
 
   const header = Buffer.alloc(52);
   bundleSalt.copy(header, 0); // [0..15]
-  nonce.copy(header, 16);     // [16..27]
+  ctrlNonce.copy(header, 16);  // [16..27]
   for (let i = 0; i < 16; i += 1) {
     header[28 + i] = (plainMeta[i] ^ metaMaskDigest[i]) & 0xff; // [28..43]
   }
@@ -467,17 +949,18 @@ function packProtectedBundleJse({
     .subarray(0, 8);
   headerMac8.copy(header, 44); // [44..51]
 
-  const cipher = crypto.createCipheriv("chacha20-poly1305", contentKey, nonce, { authTagLength: 16 });
-  cipher.setAAD(header, { plaintextLength: innerPlaintext.length });
-  const ciphertext = Buffer.concat([cipher.update(innerPlaintext), cipher.final()]);
-  const authTag = cipher.getAuthTag();
+  const cipher = crypto.createCipheriv("chacha20-poly1305", contentKey, ctrlNonce, { authTagLength: 16 });
+  cipher.setAAD(header, { plaintextLength: ctrlPlaintext.length });
+  const ctrlCiphertext = Buffer.concat([cipher.update(ctrlPlaintext), cipher.final()]);
+  const ctrlAuthTag = cipher.getAuthTag();
 
   contentKey.fill(0);
   plainMeta.fill(0);
   metaMaskDigest.fill(0);
-  innerPlaintext.fill(0);
+  fullInnerDigest.fill(0);
+  ctrlPlaintext.fill(0);
 
-  return Buffer.concat([header, ciphertext, authTag]);
+  return Buffer.concat([header, ctrlCiphertext, ctrlAuthTag, ...modRecordBuffers]);
 }
 
 function escapeNonAsciiJsSource(jsSource) {
@@ -765,6 +1248,11 @@ function compileBytecodeAndMetadataViaGodot({
 
 module.exports = {
   PROTECTED_STUB_MAGIC,
+  STEALTH_RUNTIME_DLL_NAME,
+  STEALTH_GDEXT_ENTRY_SYMBOL,
+  STEALTH_GDEXT_RES_PATH,
+  STEALTH_ARCHIVE_RES_PATH,
+  STEALTH_RUNTIME_NODE_CLASS,
   SLOT_LOCATOR_MAGIC,
   SHARD_LOCATOR_MAGICS,
   JSE_FLAG_V8_BYTECODE,
@@ -775,10 +1263,14 @@ module.exports = {
   JSE_FLAG_PCK_INTEGRITY,
   wbDeriveShardMask,
   computePeTextSectionInfo,
+  computeElfRxSegmentInfo,
   getDefaultUnstampedMasterKey,
   ensureProjectReleaseKey,
   stampShippingDllKey,
+  stampShippingElfKey,
   packProtectedBundleJse,
+  scrambleV8CachedDataV3,
+  unscrambleV8CachedDataV3,
   escapeNonAsciiJsSource,
   resolveGodotEditorExecutable,
   resolveWindowsReleaseTemplateExe,

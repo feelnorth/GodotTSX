@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <condition_variable>
 #include <cstdint>
@@ -346,11 +347,40 @@ struct WorkerBundleSnapshot {
   std::unordered_map<std::string, std::string> dev_module_sources;
 };
 
+enum class WorkerCancelReason : uint8_t {
+  None = 0,
+  Aborted = 1,
+  Timeout = 2,
+};
+
+std::string format_worker_cancel_error(WorkerCancelReason reason, const std::string &detail) {
+  if (reason == WorkerCancelReason::Timeout) {
+    return detail.empty()
+        ? std::string("JSB_WORKER_TASK_TIMEOUT: Worker task exceeded timeoutMs.")
+        : (std::string("JSB_WORKER_TASK_TIMEOUT: ") + detail);
+  }
+  return detail.empty()
+      ? std::string("JSB_WORKER_TASK_ABORTED: Worker task was aborted.")
+      : (std::string("JSB_WORKER_TASK_ABORTED: ") + detail);
+}
+
 struct PendingWorkerIsolateJob {
   uint64_t callback_id = 0;
   std::string task_id;
   std::string export_spec;
   V8CrossIsolatePayload args_payload;
+  bool has_deadline = false;
+  std::chrono::steady_clock::time_point deadline{};
+};
+
+struct ActiveWorkerSlot {
+  uint32_t worker_index = 0;
+  v8::Isolate *isolate = nullptr;
+  uint64_t active_callback_id = 0;
+  WorkerCancelReason cancel_reason = WorkerCancelReason::None;
+  std::string cancel_detail;
+  bool has_deadline = false;
+  std::chrono::steady_clock::time_point deadline{};
 };
 
 enum class CompletionKind : uint8_t {
@@ -373,10 +403,19 @@ struct CallbackPair {
   v8::Global<v8::Function> reject_fn;
 };
 
+struct ActiveAsyncAotCancelEntry {
+  std::shared_ptr<std::atomic<uint8_t>> state_flag;
+  bool has_deadline = false;
+  std::chrono::steady_clock::time_point deadline{};
+};
+
 struct V8WorkerPoolSharedQueue {
   std::mutex mutex;
   std::condition_variable cv;
+  std::condition_variable watchdog_cv;
   bool shutting_down = false;
+  bool watchdog_spawned = false;
+  bool watchdog_poke = false;
   uint32_t configured_max_workers = default_worker_pool_thread_count();
   uint32_t spawned_workers = 0;
   uint64_t completed_task_count = 0;
@@ -387,6 +426,8 @@ struct V8WorkerPoolSharedQueue {
   std::deque<PendingWorkerIsolateJob> pending_jobs;
   std::deque<CompletedAsyncJob> completed_jobs;
   std::vector<v8::Isolate *> active_worker_isolates;
+  std::vector<std::shared_ptr<ActiveWorkerSlot>> active_worker_slots;
+  std::unordered_map<uint64_t, ActiveAsyncAotCancelEntry> active_aot_jobs;
   std::vector<WorkerThreadPool::TaskID> active_wtp_tasks;
 
   V8Runtime *owner_runtime = nullptr;
@@ -395,9 +436,135 @@ struct V8WorkerPoolSharedQueue {
 struct V8WorkerPoolState {
   std::shared_ptr<V8WorkerPoolSharedQueue> shared = std::make_shared<V8WorkerPoolSharedQueue>();
   std::vector<std::thread> worker_threads;
+  std::thread watchdog_thread;
   uint64_t next_callback_id = 1;
   std::unordered_map<uint64_t, CallbackPair> main_callbacks;
 };
+
+bool cancel_worker_or_aot_job_locked(
+    V8WorkerPoolSharedQueue &q,
+    uint64_t target_callback_id,
+    WorkerCancelReason reason,
+    const std::string &detail) {
+  if (q.shutting_down || target_callback_id == 0 || reason == WorkerCancelReason::None) {
+    return false;
+  }
+
+  for (auto it = q.pending_jobs.begin(); it != q.pending_jobs.end(); ++it) {
+    if (it->callback_id == target_callback_id) {
+      q.pending_jobs.erase(it);
+      CompletedAsyncJob comp;
+      comp.kind = CompletionKind::WorkerIsolateResult;
+      comp.callback_id = target_callback_id;
+      comp.ok = false;
+      comp.error_message = format_worker_cancel_error(reason, detail);
+      q.completed_task_count += 1;
+      q.completed_jobs.push_back(std::move(comp));
+      if (q.owner_runtime != nullptr) {
+        q.owner_runtime->note_worker_completion_ready();
+      }
+      return true;
+    }
+  }
+
+  for (const auto &slot : q.active_worker_slots) {
+    if (slot && slot->active_callback_id == target_callback_id) {
+      if (slot->cancel_reason == WorkerCancelReason::None) {
+        slot->cancel_reason = reason;
+        slot->cancel_detail = detail;
+        slot->has_deadline = false;
+        if (slot->isolate != nullptr) {
+          slot->isolate->TerminateExecution();
+        }
+      }
+      return true;
+    }
+  }
+
+  auto aot_it = q.active_aot_jobs.find(target_callback_id);
+  if (aot_it != q.active_aot_jobs.end()) {
+    std::shared_ptr<std::atomic<uint8_t>> flag = aot_it->second.state_flag;
+    q.active_aot_jobs.erase(aot_it);
+    uint8_t expected_zero = 0u;
+    if (flag && flag->compare_exchange_strong(expected_zero, 1u, std::memory_order_acq_rel)) {
+      CompletedAsyncJob comp;
+      comp.kind = CompletionKind::AsyncAotResult;
+      comp.callback_id = target_callback_id;
+      comp.ok = false;
+      comp.error_message = format_worker_cancel_error(reason, detail);
+      q.completed_task_count += 1;
+      q.completed_jobs.push_back(std::move(comp));
+      if (q.owner_runtime != nullptr) {
+        q.owner_runtime->note_worker_completion_ready();
+      }
+      return true;
+    }
+  }
+
+  return false;
+}
+
+void worker_deadline_watchdog_main(std::shared_ptr<V8WorkerPoolSharedQueue> shared) {
+  std::unique_lock<std::mutex> lock(shared->mutex);
+  while (!shared->shutting_down) {
+    const auto now = std::chrono::steady_clock::now();
+    bool has_any_deadline = false;
+    std::chrono::steady_clock::time_point earliest_deadline{};
+
+    std::vector<uint64_t> expired_ids;
+    for (const auto &job : shared->pending_jobs) {
+      if (!job.has_deadline) continue;
+      if (now >= job.deadline) {
+        expired_ids.push_back(job.callback_id);
+      } else if (!has_any_deadline || job.deadline < earliest_deadline) {
+        has_any_deadline = true;
+        earliest_deadline = job.deadline;
+      }
+    }
+
+    for (const auto &slot : shared->active_worker_slots) {
+      if (!slot || slot->active_callback_id == 0 || !slot->has_deadline ||
+          slot->cancel_reason != WorkerCancelReason::None) {
+        continue;
+      }
+      if (now >= slot->deadline) {
+        expired_ids.push_back(slot->active_callback_id);
+      } else if (!has_any_deadline || slot->deadline < earliest_deadline) {
+        has_any_deadline = true;
+        earliest_deadline = slot->deadline;
+      }
+    }
+
+    for (const auto &kv : shared->active_aot_jobs) {
+      if (!kv.second.has_deadline) continue;
+      if (now >= kv.second.deadline) {
+        expired_ids.push_back(kv.first);
+      } else if (!has_any_deadline || kv.second.deadline < earliest_deadline) {
+        has_any_deadline = true;
+        earliest_deadline = kv.second.deadline;
+      }
+    }
+
+    if (!expired_ids.empty()) {
+      for (uint64_t id : expired_ids) {
+        (void)cancel_worker_or_aot_job_locked(*shared, id, WorkerCancelReason::Timeout, "");
+      }
+      continue;
+    }
+
+    if (!has_any_deadline) {
+      shared->watchdog_cv.wait(lock, [&]() {
+        return shared->shutting_down || shared->watchdog_poke;
+      });
+      shared->watchdog_poke = false;
+    } else {
+      shared->watchdog_cv.wait_until(lock, earliest_deadline, [&]() {
+        return shared->shutting_down || shared->watchdog_poke;
+      });
+      shared->watchdog_poke = false;
+    }
+  }
+}
 
 struct ScopedAotInvocationLease {
   JsBradgeAotDispatchFn dispatch = nullptr;
@@ -566,14 +733,18 @@ bool load_bundle_into_worker_isolate(
   (void)ensure_v8_aot_bridge_installed(isolate, fresh_ctx);
 
   v8::Local<v8::Object> global = fresh_ctx->Global();
-  (void)global->Set(
-      fresh_ctx,
-      v8::String::NewFromUtf8Literal(isolate, "__jsbradgeWorkerIndex"),
-      v8::Integer::NewFromUnsigned(isolate, worker_index));
-  (void)global->Set(
-      fresh_ctx,
-      v8::String::NewFromUtf8Literal(isolate, "__jsbradgeOsThreadId"),
-      v8::Number::New(isolate, static_cast<double>(current_os_thread_id())));
+  {
+    JSB_SCOPED_OBF_STR(k_wi, "__jsbradgeWorkerIndex", 0x54a2b301u);
+    JSB_SCOPED_OBF_STR(k_tid, "__jsbradgeOsThreadId", 0x54a2b302u);
+    (void)global->Set(
+        fresh_ctx,
+        v8::String::NewFromUtf8(isolate, k_wi.c_str()).ToLocalChecked(),
+        v8::Integer::NewFromUnsigned(isolate, worker_index));
+    (void)global->Set(
+        fresh_ctx,
+        v8::String::NewFromUtf8(isolate, k_tid.c_str()).ToLocalChecked(),
+        v8::Number::New(isolate, static_cast<double>(current_os_thread_id())));
+  }
 
 #if JSBRADGE_SHIPPING
   if (!v8_compile_and_run_encrypted_kernel(
@@ -617,7 +788,11 @@ bool load_bundle_into_worker_isolate(
               v8::ScriptCompiler::CachedDataVersionTag(),
               decoded)) {
         decoded.wipe_modules();
+#if JSBRADGE_SHIPPING
+        out_error = "E_780";
+#else
         out_error = "worker_protected_bundle_load_failed";
+#endif
         return false;
       }
     }
@@ -630,47 +805,107 @@ bool load_bundle_into_worker_isolate(
     std::vector<uint8_t> blank_buffer;
     for (size_t i = 0; i < decoded.modules.size(); ++i) {
       JsBradgeProtectedModuleEntry &entry = decoded.modules[i];
-      if (entry.module_id.is_empty() || entry.bytecode.empty()) {
+      std::vector<uint8_t> transient_bc;
+      struct ScopedWorkerTransientWiper {
+        std::vector<uint8_t> &buf;
+        ~ScopedWorkerTransientWiper() {
+          if (!buf.empty()) {
+            jsbradge_secure_zero_memory(buf.data(), buf.size());
+            buf.clear();
+          }
+        }
+      } transient_wiper{transient_bc};
+
+      if (!jsbradge_decrypt_protected_module_entry(entry, transient_bc) ||
+          entry.module_id.is_empty() ||
+          transient_bc.empty()) {
         entry.wipe_in_place();
+#if JSBRADGE_SHIPPING
+        out_error = "E_781";
+#else
         out_error = "worker_bytecode_entry_invalid";
+#endif
         return false;
       }
-      if (blank_buffer.size() < entry.wrapped_utf16_length) {
-        blank_buffer.assign(entry.wrapped_utf16_length, static_cast<uint8_t>(' '));
-      }
-      v8::Local<v8::String> dummy_str;
-      if (!v8::String::NewFromOneByte(
-              isolate,
-              blank_buffer.data(),
-              v8::NewStringType::kNormal,
-              static_cast<int>(entry.wrapped_utf16_length))
-              .ToLocal(&dummy_str)) {
-        entry.wipe_in_place();
-        out_error = "worker_bytecode_dummy_alloc_failed";
-        return false;
-      }
-      v8::ScriptOrigin origin(make_v8_string(isolate, entry.module_id));
-      auto *cached_data = new v8::ScriptCompiler::CachedData(
-          entry.bytecode.data(),
-          static_cast<int>(entry.bytecode.size()),
-          v8::ScriptCompiler::CachedData::BufferNotOwned);
-      v8::ScriptCompiler::Source source(dummy_str, origin, cached_data);
       v8::Local<v8::UnboundScript> unbound;
-      const bool ok = v8::ScriptCompiler::CompileUnboundScript(
-              isolate,
-              &source,
-              v8::ScriptCompiler::kConsumeCodeCache)
-              .ToLocal(&unbound);
-      const bool rejected = (source.GetCachedData() == nullptr || source.GetCachedData()->rejected);
-      // 消费完序列化字节码立即原地清零，零内存残留
-      entry.wipe_in_place();
-      if (!ok || rejected) {
-        out_error = "worker_bytecode_consume_failed";
-        return false;
+      if (entry.wrapped_utf16_length == 0u) {
+        v8::Local<v8::String> code_str;
+        const bool str_ok = v8::String::NewFromOneByte(
+                isolate,
+                transient_bc.data(),
+                v8::NewStringType::kNormal,
+                static_cast<int>(transient_bc.size()))
+                .ToLocal(&code_str);
+        jsbradge_secure_zero_memory(transient_bc.data(), transient_bc.size());
+        transient_bc.clear();
+        if (!str_ok) {
+#if JSBRADGE_SHIPPING
+          out_error = "E_782";
+#else
+          out_error = "worker_protected_source_alloc_failed";
+#endif
+          return false;
+        }
+        v8::ScriptOrigin origin(make_v8_string(isolate, entry.module_id));
+        v8::ScriptCompiler::Source source(code_str, origin);
+        if (!v8::ScriptCompiler::CompileUnboundScript(isolate, &source).ToLocal(&unbound)) {
+#if JSBRADGE_SHIPPING
+          out_error = "E_783";
+#else
+          out_error = "worker_protected_source_compile_failed";
+#endif
+          return false;
+        }
+      } else {
+        if (blank_buffer.size() < entry.wrapped_utf16_length) {
+          blank_buffer.assign(entry.wrapped_utf16_length, static_cast<uint8_t>(' '));
+        }
+        v8::Local<v8::String> dummy_str;
+        if (!v8::String::NewFromOneByte(
+                isolate,
+                blank_buffer.data(),
+                v8::NewStringType::kNormal,
+                static_cast<int>(entry.wrapped_utf16_length))
+                .ToLocal(&dummy_str)) {
+#if JSBRADGE_SHIPPING
+          out_error = "E_784";
+#else
+          out_error = "worker_bytecode_dummy_alloc_failed";
+#endif
+          return false;
+        }
+        v8::ScriptOrigin origin(make_v8_string(isolate, entry.module_id));
+        auto *cached_data = new v8::ScriptCompiler::CachedData(
+            transient_bc.data(),
+            static_cast<int>(transient_bc.size()),
+            v8::ScriptCompiler::CachedData::BufferNotOwned);
+        v8::ScriptCompiler::Source source(dummy_str, origin, cached_data);
+        const bool ok = v8::ScriptCompiler::CompileUnboundScript(
+                isolate,
+                &source,
+                v8::ScriptCompiler::kConsumeCodeCache)
+                .ToLocal(&unbound);
+        const bool rejected = (source.GetCachedData() == nullptr || source.GetCachedData()->rejected);
+        // 单模块瞬时解密缓冲立即清零，零跨模块明文驻留
+        jsbradge_secure_zero_memory(transient_bc.data(), transient_bc.size());
+        transient_bc.clear();
+        transient_bc.shrink_to_fit();
+        if (!ok || rejected) {
+#if JSBRADGE_SHIPPING
+          out_error = "E_785";
+#else
+          out_error = "worker_bytecode_consume_failed";
+#endif
+          return false;
+        }
       }
       v8::Local<v8::Value> fac_val;
       if (!unbound->BindToCurrentContext()->Run(fresh_ctx).ToLocal(&fac_val) || !fac_val->IsFunction()) {
+#if JSBRADGE_SHIPPING
+        out_error = "E_786";
+#else
         out_error = "worker_bytecode_factory_failed";
+#endif
         return false;
       }
       (void)factories->CreateDataProperty(fresh_ctx, make_v8_string(isolate, entry.module_id), fac_val);
@@ -695,7 +930,7 @@ bool load_bundle_into_worker_isolate(
     };
     if (wboot_fn->Call(fresh_ctx, global, 2, boot_args).IsEmpty() || try_catch.HasCaught()) {
       v8::String::Utf8Value msg(isolate, try_catch.Exception());
-      out_error = *msg != nullptr ? *msg : "worker_protected_entry_failed";
+      out_error = *msg != nullptr ? *msg : (JSBRADGE_SHIPPING ? "E_787" : "worker_protected_entry_failed");
       return false;
     }
     (void)global->Delete(fresh_ctx, mf_key);
@@ -754,6 +989,10 @@ void worker_isolate_thread_main(
   }
   isolate->SetCaptureStackTraceForUncaughtExceptions(true, 12, v8::StackTrace::kDetailed);
 
+  auto my_slot = std::make_shared<ActiveWorkerSlot>();
+  my_slot->worker_index = worker_index;
+  my_slot->isolate = isolate;
+
   {
     std::lock_guard<std::mutex> lock(shared->mutex);
     if (shared->shutting_down) {
@@ -763,6 +1002,7 @@ void worker_isolate_thread_main(
       return;
     }
     shared->active_worker_isolates.push_back(isolate);
+    shared->active_worker_slots.push_back(my_slot);
   }
 
   uint64_t loaded_generation = 0;
@@ -772,6 +1012,7 @@ void worker_isolate_thread_main(
     PendingWorkerIsolateJob job;
     WorkerBundleSnapshot bundle_snapshot;
     bool need_reload_bundle = false;
+    bool notify_watchdog = false;
     {
       std::unique_lock<std::mutex> lock(shared->mutex);
       shared->cv.wait(lock, [&]() {
@@ -782,46 +1023,80 @@ void worker_isolate_thread_main(
       }
       job = std::move(shared->pending_jobs.front());
       shared->pending_jobs.pop_front();
+
+      if (job.has_deadline && std::chrono::steady_clock::now() >= job.deadline) {
+        CompletedAsyncJob expired_comp;
+        expired_comp.kind = CompletionKind::WorkerIsolateResult;
+        expired_comp.callback_id = job.callback_id;
+        expired_comp.ok = false;
+        expired_comp.error_message = format_worker_cancel_error(WorkerCancelReason::Timeout, "");
+        shared->completed_task_count += 1;
+        shared->completed_jobs.push_back(std::move(expired_comp));
+        if (shared->owner_runtime != nullptr) {
+          shared->owner_runtime->note_worker_completion_ready();
+        }
+        continue;
+      }
+
+      my_slot->active_callback_id = job.callback_id;
+      my_slot->cancel_reason = WorkerCancelReason::None;
+      my_slot->cancel_detail.clear();
+      my_slot->has_deadline = job.has_deadline;
+      my_slot->deadline = job.deadline;
+      notify_watchdog = job.has_deadline;
+
       if (!shared->bundle.valid || shared->bundle.generation != loaded_generation) {
         bundle_snapshot = shared->bundle;
         need_reload_bundle = true;
       }
+    }
+    if (notify_watchdog) {
+      {
+        std::lock_guard<std::mutex> wlock(shared->mutex);
+        shared->watchdog_poke = true;
+      }
+      shared->watchdog_cv.notify_one();
     }
 
     CompletedAsyncJob completion;
     completion.kind = CompletionKind::WorkerIsolateResult;
     completion.callback_id = job.callback_id;
 
+    bool should_exit_worker_loop = false;
     {
       v8::Isolate::Scope iso_scope(isolate);
-      v8::HandleScope handle_scope(isolate);
+      do {
+        v8::HandleScope handle_scope(isolate);
 
-      v8::Local<v8::Context> local_ctx;
-      if (need_reload_bundle || worker_context.IsEmpty()) {
-        if (!bundle_snapshot.valid) {
-          completion.ok = false;
-          completion.error_message = "worker_bundle_not_loaded";
-        } else {
-          std::string load_err;
-          if (load_bundle_into_worker_isolate(
-                  isolate,
-                  local_ctx,
-                  worker_context,
-                  worker_index,
-                  bundle_snapshot,
-                  shared->bundle_load_mutex,
-                  load_err)) {
-            loaded_generation = bundle_snapshot.generation;
-          } else {
+        v8::Local<v8::Context> local_ctx;
+        if (need_reload_bundle || worker_context.IsEmpty()) {
+          if (!bundle_snapshot.valid) {
             completion.ok = false;
-            completion.error_message = load_err;
+            completion.error_message = "worker_bundle_not_loaded";
+          } else {
+            std::string load_err;
+            if (load_bundle_into_worker_isolate(
+                    isolate,
+                    local_ctx,
+                    worker_context,
+                    worker_index,
+                    bundle_snapshot,
+                    shared->bundle_load_mutex,
+                    load_err)) {
+              loaded_generation = bundle_snapshot.generation;
+            } else {
+              completion.ok = false;
+              completion.error_message = load_err;
+            }
           }
+        } else {
+          local_ctx = worker_context.Get(isolate);
         }
-      } else {
-        local_ctx = worker_context.Get(isolate);
-      }
 
-      if (!local_ctx.IsEmpty()) {
+        if (local_ctx.IsEmpty()) {
+          break;
+        }
+
         v8::Context::Scope ctx_scope(local_ctx);
         v8::TryCatch try_catch(isolate);
 
@@ -830,133 +1105,174 @@ void worker_isolate_thread_main(
         if (!job.args_payload.deserialize(isolate, local_ctx, args_val, deser_err) || !args_val->IsArray()) {
           completion.ok = false;
           completion.error_message = deser_err.empty() ? "worker_args_deserialize_failed" : deser_err;
-        } else {
-          v8::Local<v8::Object> global = local_ctx->Global();
-          v8::Local<v8::Function> target_fn;
+          break;
+        }
 
-          if (!job.task_id.empty()) {
-            v8::Local<v8::String> task_id_str =
-                v8::String::NewFromUtf8(isolate, job.task_id.c_str()).ToLocalChecked();
-            auto lookup_task_map = [&]() -> bool {
-              v8::Local<v8::Value> wt_val;
-              if (global->Get(local_ctx, v8::String::NewFromUtf8Literal(isolate, "__jsb_wt")).ToLocal(&wt_val) &&
-                  wt_val->IsMap()) {
-                v8::Local<v8::Value> found;
-                if (wt_val.As<v8::Map>()->Get(local_ctx, task_id_str).ToLocal(&found) &&
-                    found->IsFunction()) {
-                  target_fn = found.As<v8::Function>();
-                  return true;
-                }
-              }
-              return false;
-            };
-            if (!lookup_task_map()) {
-              JSB_SCOPED_OBF_STR(ws_sym, "__jsb_ws", 0x6d72e83fu);
-              v8::Local<v8::Value> ws_val;
-              if (global->Get(local_ctx, v8::String::NewFromUtf8(isolate, ws_sym.c_str()).ToLocalChecked())
-                      .ToLocal(&ws_val) &&
-                  ws_val->IsFunction()) {
-                v8::TryCatch scan_catch(isolate);
-                v8::Local<v8::Value> scan_arg = task_id_str;
-                (void)ws_val.As<v8::Function>()->Call(local_ctx, global, 1, &scan_arg);
-                if (isolate->IsExecutionTerminating()) {
-                  isolate->CancelTerminateExecution();
-                  break;
-                }
-                scan_catch.Reset();
-              }
-              (void)lookup_task_map();
-            }
-          }
+        v8::Local<v8::Object> global = local_ctx->Global();
+        v8::Local<v8::Function> target_fn;
 
-          if (isolate->IsExecutionTerminating()) {
-            isolate->CancelTerminateExecution();
-            break;
-          }
-          {
-            std::lock_guard<std::mutex> lock(shared->mutex);
-            if (shared->shutting_down) {
-              break;
-            }
-          }
-
-          if (target_fn.IsEmpty() && !job.export_spec.empty()) {
-            JSB_SCOPED_OBF_STR(wr_sym, "__jsb_wr", 0x5c61d72eu);
-            v8::Local<v8::Value> wr_val;
-            if (global->Get(local_ctx, v8::String::NewFromUtf8(isolate, wr_sym.c_str()).ToLocalChecked())
-                    .ToLocal(&wr_val) &&
-                wr_val->IsFunction()) {
-              v8::Local<v8::Value> spec_arg =
-                  v8::String::NewFromUtf8(isolate, job.export_spec.c_str()).ToLocalChecked();
-              v8::Local<v8::Value> resolved;
-              if (wr_val.As<v8::Function>()->Call(local_ctx, global, 1, &spec_arg).ToLocal(&resolved) &&
-                  resolved->IsFunction()) {
-                target_fn = resolved.As<v8::Function>();
+        if (!job.task_id.empty()) {
+          v8::Local<v8::String> task_id_str =
+              v8::String::NewFromUtf8(isolate, job.task_id.c_str()).ToLocalChecked();
+          auto lookup_task_map = [&]() -> bool {
+            v8::Local<v8::Value> wt_val;
+            if (global->Get(local_ctx, v8::String::NewFromUtf8Literal(isolate, "__jsb_wt")).ToLocal(&wt_val) &&
+                wt_val->IsMap()) {
+              v8::Local<v8::Value> found;
+              if (wt_val.As<v8::Map>()->Get(local_ctx, task_id_str).ToLocal(&found) &&
+                  found->IsFunction()) {
+                target_fn = found.As<v8::Function>();
+                return true;
               }
             }
-          }
-
-          if (target_fn.IsEmpty()) {
-            completion.ok = false;
-            completion.error_message = try_catch.HasCaught()
-                ? std::string(*v8::String::Utf8Value(isolate, try_catch.Exception()))
-                : (std::string("worker_task_not_found:") +
-                   (!job.task_id.empty() ? job.task_id : job.export_spec));
-          } else {
-            v8::Local<v8::Array> js_args = args_val.As<v8::Array>();
-            const uint32_t argc = js_args->Length();
-            std::vector<v8::Local<v8::Value>> call_argv(argc);
-            for (uint32_t i = 0; i < argc; ++i) {
-              if (!js_args->Get(local_ctx, i).ToLocal(&call_argv[i])) {
-                call_argv[i] = v8::Undefined(isolate);
-              }
-            }
-
-            v8::Local<v8::Value> call_res;
-            if (!target_fn
-                     ->Call(local_ctx, v8::Undefined(isolate), static_cast<int>(argc), call_argv.data())
-                     .ToLocal(&call_res) ||
-                try_catch.HasCaught()) {
-              if (isolate->IsExecutionTerminating()) {
-                isolate->CancelTerminateExecution();
+            return false;
+          };
+          if (!lookup_task_map()) {
+            JSB_SCOPED_OBF_STR(ws_sym, "__jsb_ws", 0x6d72e83fu);
+            v8::Local<v8::Value> ws_val;
+            if (global->Get(local_ctx, v8::String::NewFromUtf8(isolate, ws_sym.c_str()).ToLocalChecked())
+                    .ToLocal(&ws_val) &&
+                ws_val->IsFunction()) {
+              v8::TryCatch scan_catch(isolate);
+              v8::Local<v8::Value> scan_arg = task_id_str;
+              (void)ws_val.As<v8::Function>()->Call(local_ctx, global, 1, &scan_arg);
+              if (isolate->IsExecutionTerminating() || scan_catch.HasTerminated()) {
                 break;
               }
-              v8::String::Utf8Value ex_str(isolate, try_catch.Exception());
-              completion.ok = false;
-              completion.error_message = *ex_str != nullptr ? *ex_str : "worker_execution_exception";
-            } else {
-              if (call_res->IsPromise()) {
-                v8::Local<v8::Promise> prom = call_res.As<v8::Promise>();
-                isolate->PerformMicrotaskCheckpoint();
-                if (prom->State() == v8::Promise::kFulfilled) {
-                  call_res = prom->Result();
-                  std::string ser_err;
-                  completion.ok = completion.worker_result_payload.serialize(
-                      isolate, local_ctx, call_res, v8::Local<v8::Value>(), true, ser_err);
-                  if (!completion.ok) {
-                    completion.error_message = ser_err;
-                  }
-                } else if (prom->State() == v8::Promise::kRejected) {
-                  v8::String::Utf8Value rej_str(isolate, prom->Result());
-                  completion.ok = false;
-                  completion.error_message = *rej_str != nullptr ? *rej_str : "worker_promise_rejected";
-                } else {
-                  completion.ok = false;
-                  completion.error_message = "worker_unresolved_async_promise";
-                }
-              } else {
-                isolate->PerformMicrotaskCheckpoint();
-                std::string ser_err;
-                completion.ok = completion.worker_result_payload.serialize(
-                    isolate, local_ctx, call_res, v8::Local<v8::Value>(), true, ser_err);
-                if (!completion.ok) {
-                  completion.error_message = ser_err;
-                }
-              }
+              scan_catch.Reset();
+            }
+            (void)lookup_task_map();
+          }
+        }
+
+        if (isolate->IsExecutionTerminating() || try_catch.HasTerminated()) {
+          break;
+        }
+        {
+          std::lock_guard<std::mutex> lock(shared->mutex);
+          if (shared->shutting_down || my_slot->cancel_reason != WorkerCancelReason::None) {
+            break;
+          }
+        }
+
+        if (target_fn.IsEmpty() && !job.export_spec.empty()) {
+          JSB_SCOPED_OBF_STR(wr_sym, "__jsb_wr", 0x5c61d72eu);
+          v8::Local<v8::Value> wr_val;
+          if (global->Get(local_ctx, v8::String::NewFromUtf8(isolate, wr_sym.c_str()).ToLocalChecked())
+                  .ToLocal(&wr_val) &&
+              wr_val->IsFunction()) {
+            v8::Local<v8::Value> spec_arg =
+                v8::String::NewFromUtf8(isolate, job.export_spec.c_str()).ToLocalChecked();
+            v8::Local<v8::Value> resolved;
+            if (wr_val.As<v8::Function>()->Call(local_ctx, global, 1, &spec_arg).ToLocal(&resolved) &&
+                resolved->IsFunction()) {
+              target_fn = resolved.As<v8::Function>();
             }
           }
         }
+
+        if (isolate->IsExecutionTerminating() || try_catch.HasTerminated()) {
+          break;
+        }
+
+        if (target_fn.IsEmpty()) {
+          completion.ok = false;
+          completion.error_message = try_catch.HasCaught()
+              ? std::string(*v8::String::Utf8Value(isolate, try_catch.Exception()))
+              : (std::string("worker_task_not_found:") +
+                 (!job.task_id.empty() ? job.task_id : job.export_spec));
+          break;
+        }
+
+        v8::Local<v8::Array> js_args = args_val.As<v8::Array>();
+        const uint32_t argc = js_args->Length();
+        std::vector<v8::Local<v8::Value>> call_argv(argc);
+        for (uint32_t i = 0; i < argc; ++i) {
+          if (!js_args->Get(local_ctx, i).ToLocal(&call_argv[i])) {
+            call_argv[i] = v8::Undefined(isolate);
+          }
+        }
+
+        v8::Local<v8::Value> call_res;
+        if (!target_fn
+                 ->Call(local_ctx, v8::Undefined(isolate), static_cast<int>(argc), call_argv.data())
+                 .ToLocal(&call_res) ||
+            try_catch.HasCaught()) {
+          if (isolate->IsExecutionTerminating() || try_catch.HasTerminated()) {
+            break;
+          }
+          v8::String::Utf8Value ex_str(isolate, try_catch.Exception());
+          completion.ok = false;
+          completion.error_message = *ex_str != nullptr ? *ex_str : "worker_execution_exception";
+          break;
+        }
+
+        if (call_res->IsPromise()) {
+          v8::Local<v8::Promise> prom = call_res.As<v8::Promise>();
+          isolate->PerformMicrotaskCheckpoint();
+          if (isolate->IsExecutionTerminating() || try_catch.HasTerminated()) {
+            break;
+          }
+          if (prom->State() == v8::Promise::kFulfilled) {
+            call_res = prom->Result();
+            std::string ser_err;
+            completion.ok = completion.worker_result_payload.serialize(
+                isolate, local_ctx, call_res, v8::Local<v8::Value>(), true, ser_err);
+            if (!completion.ok) {
+              completion.error_message = ser_err;
+            }
+          } else if (prom->State() == v8::Promise::kRejected) {
+            v8::String::Utf8Value rej_str(isolate, prom->Result());
+            completion.ok = false;
+            completion.error_message = *rej_str != nullptr ? *rej_str : "worker_promise_rejected";
+          } else {
+            completion.ok = false;
+            completion.error_message = "worker_unresolved_async_promise";
+          }
+        } else {
+          isolate->PerformMicrotaskCheckpoint();
+          if (isolate->IsExecutionTerminating() || try_catch.HasTerminated()) {
+            break;
+          }
+          std::string ser_err;
+          completion.ok = completion.worker_result_payload.serialize(
+              isolate, local_ctx, call_res, v8::Local<v8::Value>(), true, ser_err);
+          if (!completion.ok) {
+            completion.error_message = ser_err;
+          }
+        }
+      } while (false);
+
+      WorkerCancelReason final_cancel_reason = WorkerCancelReason::None;
+      std::string final_cancel_detail;
+      {
+        std::lock_guard<std::mutex> lock(shared->mutex);
+        should_exit_worker_loop = shared->shutting_down;
+        final_cancel_reason = my_slot->cancel_reason;
+        final_cancel_detail = std::move(my_slot->cancel_detail);
+        my_slot->active_callback_id = 0;
+        my_slot->cancel_reason = WorkerCancelReason::None;
+        my_slot->has_deadline = false;
       }
+
+      if (should_exit_worker_loop) {
+        if (isolate->IsExecutionTerminating()) {
+          isolate->CancelTerminateExecution();
+        }
+      } else if (isolate->IsExecutionTerminating() || final_cancel_reason != WorkerCancelReason::None) {
+        isolate->CancelTerminateExecution();
+        completion.ok = false;
+        completion.worker_result_payload.reset();
+        completion.error_message = format_worker_cancel_error(
+            final_cancel_reason != WorkerCancelReason::None
+                ? final_cancel_reason
+                : WorkerCancelReason::Aborted,
+            final_cancel_detail);
+      }
+    }
+
+    if (should_exit_worker_loop) {
+      break;
     }
 
     {
@@ -977,6 +1293,10 @@ void worker_isolate_thread_main(
     auto it = std::find(shared->active_worker_isolates.begin(), shared->active_worker_isolates.end(), isolate);
     if (it != shared->active_worker_isolates.end()) {
       shared->active_worker_isolates.erase(it);
+    }
+    auto sit = std::find(shared->active_worker_slots.begin(), shared->active_worker_slots.end(), my_slot);
+    if (sit != shared->active_worker_slots.end()) {
+      shared->active_worker_slots.erase(sit);
     }
   }
 
@@ -1125,6 +1445,7 @@ void v8_native_aot_parallel_for_callback(const v8::FunctionCallbackInfo<v8::Valu
 struct AsyncAotTaskJob {
   std::shared_ptr<V8WorkerPoolSharedQueue> shared;
   uint64_t callback_id = 0;
+  std::shared_ptr<std::atomic<uint8_t>> cancel_state = std::make_shared<std::atomic<uint8_t>>(0u);
   JsBradgeAotDispatchFn dispatch = nullptr;
   const JsBradgeAotHostApi *host_api = nullptr;
   bool holds_aot_lease = false;
@@ -1147,9 +1468,26 @@ struct AsyncAotTaskJob {
   }
 };
 
+void ensure_watchdog_thread_started_locked(V8WorkerPoolState *state) {
+  if (state == nullptr || state->shared->shutting_down) {
+    return;
+  }
+  if (!state->shared->watchdog_spawned) {
+    state->shared->watchdog_spawned = true;
+    state->watchdog_thread = std::thread(&worker_deadline_watchdog_main, state->shared);
+  }
+  state->shared->watchdog_poke = true;
+}
+
 void async_aot_task_thunk(void *userdata) {
   std::unique_ptr<AsyncAotTaskJob> job(static_cast<AsyncAotTaskJob *>(userdata));
   if (!job || !job->shared) {
+    return;
+  }
+
+  if (job->cancel_state && job->cancel_state->load(std::memory_order_acquire) != 0u) {
+    job->release_lease();
+    job->pinned_stores.clear();
     return;
   }
 
@@ -1182,7 +1520,11 @@ void async_aot_task_thunk(void *userdata) {
 
   {
     std::lock_guard<std::mutex> lock(job->shared->mutex);
-    if (!job->shared->shutting_down) {
+    job->shared->active_aot_jobs.erase(job->callback_id);
+    uint8_t expected_zero = 0u;
+    const bool claimed = !job->cancel_state ||
+        job->cancel_state->compare_exchange_strong(expected_zero, 2u, std::memory_order_acq_rel);
+    if (claimed && !job->shared->shutting_down) {
       job->shared->completed_task_count += 1;
       job->shared->completed_jobs.push_back(std::move(comp));
       if (job->shared->owner_runtime != nullptr) {
@@ -1223,6 +1565,17 @@ void v8_native_aot_run_async_callback(const v8::FunctionCallbackInfo<v8::Value> 
   job->shared = state->shared;
   job->slot_id = static_cast<uint32_t>(args[0].As<v8::Number>()->Value());
 
+  bool has_deadline = false;
+  std::chrono::steady_clock::time_point deadline{};
+  if (args.Length() >= 5 && args[4]->IsNumber()) {
+    const double raw_timeout = args[4].As<v8::Number>()->Value();
+    if (std::isfinite(raw_timeout) && raw_timeout > 0.0) {
+      const int64_t ms = static_cast<int64_t>(std::min<double>(raw_timeout, 86400000.0));
+      has_deadline = true;
+      deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(std::max<int64_t>(1, ms));
+    }
+  }
+
   v8::Local<v8::Array> js_args = args[1].As<v8::Array>();
   const uint32_t argc = js_args->Length();
   job->argv.resize(argc);
@@ -1260,24 +1613,41 @@ void v8_native_aot_run_async_callback(const v8::FunctionCallbackInfo<v8::Value> 
 
   WorkerThreadPool *wtp = WorkerThreadPool::get_singleton();
   if (wtp != nullptr) {
+    bool notify_wd = false;
+    {
+      std::lock_guard<std::mutex> lock(state->shared->mutex);
+      ActiveAsyncAotCancelEntry entry;
+      entry.state_flag = job->cancel_state;
+      entry.has_deadline = has_deadline;
+      entry.deadline = deadline;
+      state->shared->active_aot_jobs[cb_id] = std::move(entry);
+      if (has_deadline) {
+        ensure_watchdog_thread_started_locked(state);
+        notify_wd = true;
+      }
+    }
     const WorkerThreadPool::TaskID tid = wtp->add_native_task(&async_aot_task_thunk, job.release(), false);
-    std::lock_guard<std::mutex> lock(state->shared->mutex);
-    // Prune already completed tasks to keep vector tiny
-    state->shared->active_wtp_tasks.erase(
-        std::remove_if(
-            state->shared->active_wtp_tasks.begin(),
-            state->shared->active_wtp_tasks.end(),
-            [wtp](WorkerThreadPool::TaskID id) { return wtp->is_task_completed(id); }),
-        state->shared->active_wtp_tasks.end());
-    state->shared->active_wtp_tasks.push_back(tid);
+    {
+      std::lock_guard<std::mutex> lock(state->shared->mutex);
+      state->shared->active_wtp_tasks.erase(
+          std::remove_if(
+              state->shared->active_wtp_tasks.begin(),
+              state->shared->active_wtp_tasks.end(),
+              [wtp](WorkerThreadPool::TaskID id) { return wtp->is_task_completed(id); }),
+          state->shared->active_wtp_tasks.end());
+      state->shared->active_wtp_tasks.push_back(tid);
+    }
+    if (notify_wd) {
+      state->shared->watchdog_cv.notify_one();
+    }
   } else {
     async_aot_task_thunk(job.release());
   }
-  args.GetReturnValue().SetUndefined();
+  args.GetReturnValue().Set(static_cast<double>(cb_id));
 }
 
 // ---------------------------------------------------------------------------
-// Main Isolate WorkerPool Native Dispatch Callback (__jsb_wp & __jsb_wc)
+// Main Isolate WorkerPool Native Dispatch & Cancel Callbacks (__jsb_wp, __jsb_wx, __jsb_wc)
 // ---------------------------------------------------------------------------
 void v8_native_worker_pool_dispatch_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
@@ -1288,7 +1658,7 @@ void v8_native_worker_pool_dispatch_callback(const v8::FunctionCallbackInfo<v8::
     return;
   }
 
-  // Signature: __jsb_wp(taskId, exportSpec, argsArray, transferList, resolveFn, rejectFn)
+  // Signature: __jsb_wp(taskId, exportSpec, argsArray, transferList, resolveFn, rejectFn, timeoutMs?)
   if (args.Length() < 6 || !args[2]->IsArray() || !args[4]->IsFunction() || !args[5]->IsFunction()) {
     isolate->ThrowException(v8::Exception::TypeError(v8::String::NewFromUtf8Literal(isolate, "E_755")));
     return;
@@ -1304,13 +1674,21 @@ void v8_native_worker_pool_dispatch_callback(const v8::FunctionCallbackInfo<v8::
     v8::String::Utf8Value s(isolate, args[1]);
     if (*s != nullptr) job.export_spec.assign(*s, static_cast<size_t>(s.length()));
   }
+  if (args.Length() >= 7 && args[6]->IsNumber()) {
+    const double raw_timeout = args[6].As<v8::Number>()->Value();
+    if (std::isfinite(raw_timeout) && raw_timeout > 0.0) {
+      const int64_t ms = static_cast<int64_t>(std::min<double>(raw_timeout, 86400000.0));
+      job.has_deadline = true;
+      job.deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(std::max<int64_t>(1, ms));
+    }
+  }
 
   std::string ser_err;
   if (!job.args_payload.serialize(isolate, context, args[2], args[3], false, ser_err)) {
     v8::Local<v8::Value> err_obj = v8::Exception::TypeError(
         v8::String::NewFromUtf8(isolate, ser_err.c_str()).ToLocalChecked());
     (void)args[5].As<v8::Function>()->Call(context, v8::Undefined(isolate), 1, &err_obj);
-    args.GetReturnValue().SetUndefined();
+    args.GetReturnValue().Set(0.0);
     return;
   }
 
@@ -1323,8 +1701,12 @@ void v8_native_worker_pool_dispatch_callback(const v8::FunctionCallbackInfo<v8::
 
   uint32_t to_spawn_index = 0;
   bool should_spawn_worker = false;
+  const bool has_job_deadline = job.has_deadline;
   {
     std::lock_guard<std::mutex> lock(state->shared->mutex);
+    if (has_job_deadline) {
+      ensure_watchdog_thread_started_locked(state);
+    }
     state->shared->pending_jobs.push_back(std::move(job));
     const size_t q_depth = state->shared->pending_jobs.size();
     if (state->shared->spawned_workers < state->shared->configured_max_workers &&
@@ -1339,7 +1721,49 @@ void v8_native_worker_pool_dispatch_callback(const v8::FunctionCallbackInfo<v8::
     state->worker_threads.emplace_back(&worker_isolate_thread_main, state->shared, to_spawn_index);
   }
   state->shared->cv.notify_one();
-  args.GetReturnValue().SetUndefined();
+  if (has_job_deadline) {
+    state->shared->watchdog_cv.notify_one();
+  }
+  args.GetReturnValue().Set(static_cast<double>(cb_id));
+}
+
+void v8_native_worker_pool_cancel_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  v8::Isolate *isolate = args.GetIsolate();
+  auto *runtime = static_cast<V8Runtime *>(args.Data().As<v8::External>()->Value());
+  if (runtime == nullptr || args.Length() < 1 || !args[0]->IsNumber()) {
+    args.GetReturnValue().Set(false);
+    return;
+  }
+  auto *state = static_cast<V8WorkerPoolState *>(runtime->get_worker_pool_state_raw());
+  if (state == nullptr) {
+    args.GetReturnValue().Set(false);
+    return;
+  }
+  const double raw_id = args[0].As<v8::Number>()->Value();
+  if (!std::isfinite(raw_id) || raw_id <= 0.0) {
+    args.GetReturnValue().Set(false);
+    return;
+  }
+  const uint64_t target_id = static_cast<uint64_t>(raw_id);
+  std::string custom_detail;
+  if (args.Length() >= 2 && args[1]->IsString()) {
+    v8::String::Utf8Value s(isolate, args[1]);
+    if (*s != nullptr && s.length() > 0) {
+      custom_detail.assign(*s, static_cast<size_t>(s.length()));
+    }
+  }
+  WorkerCancelReason reason = WorkerCancelReason::Aborted;
+  if (args.Length() >= 3 && args[2]->IsNumber() &&
+      static_cast<int>(args[2].As<v8::Number>()->Value()) == 2) {
+    reason = WorkerCancelReason::Timeout;
+  }
+
+  bool cancelled = false;
+  {
+    std::lock_guard<std::mutex> lock(state->shared->mutex);
+    cancelled = cancel_worker_or_aot_job_locked(*state->shared, target_id, reason, custom_detail);
+  }
+  args.GetReturnValue().Set(cancelled);
 }
 
 void v8_native_worker_pool_ctl_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
@@ -1605,16 +2029,19 @@ bool ensure_v8_worker_and_parallel_aot_installed(
   JSB_SCOPED_OBF_STR(sym_ap, "__jsb_ap", 0x31a4b2c9u);
   JSB_SCOPED_OBF_STR(sym_aa, "__jsb_aa", 0x42b5c3dau);
   JSB_SCOPED_OBF_STR(sym_wp, "__jsb_wp", 0x53c6d4ebu);
+  JSB_SCOPED_OBF_STR(sym_wx, "__jsb_wx", 0x75e8f60du);
   JSB_SCOPED_OBF_STR(sym_wc, "__jsb_wc", 0x64d7e5fcu);
 
   const bool ok =
       install_fn(sym_ap.c_str(), v8_native_aot_parallel_for_callback, v8::Local<v8::Value>()) &&
       install_fn(sym_aa.c_str(), v8_native_aot_run_async_callback, ext_rt) &&
       install_fn(sym_wp.c_str(), v8_native_worker_pool_dispatch_callback, ext_rt) &&
+      install_fn(sym_wx.c_str(), v8_native_worker_pool_cancel_callback, ext_rt) &&
       install_fn(sym_wc.c_str(), v8_native_worker_pool_ctl_callback, ext_rt);
 
   bool has_tid = false;
-  v8::Local<v8::String> tid_key = v8::String::NewFromUtf8Literal(isolate, "__jsbradgeOsThreadId");
+  JSB_SCOPED_OBF_STR(k_tid_main, "__jsbradgeOsThreadId", 0x54a2b303u);
+  v8::Local<v8::String> tid_key = v8::String::NewFromUtf8(isolate, k_tid_main.c_str()).ToLocalChecked();
   if (!global->HasOwnProperty(context, tid_key).To(&has_tid) || !has_tid) {
     (void)global->DefineOwnProperty(
         context,
@@ -1823,9 +2250,16 @@ void shutdown_v8_worker_pool(V8Runtime *runtime) {
   {
     std::lock_guard<std::mutex> lock(state->shared->mutex);
     state->shared->shutting_down = true;
+    state->shared->watchdog_poke = true;
     state->shared->owner_runtime = nullptr;
     state->shared->pending_jobs.clear();
     state->shared->completed_jobs.clear();
+    for (auto &kv : state->shared->active_aot_jobs) {
+      if (kv.second.state_flag) {
+        kv.second.state_flag->store(1u, std::memory_order_release);
+      }
+    }
+    state->shared->active_aot_jobs.clear();
     for (v8::Isolate *worker_iso : state->shared->active_worker_isolates) {
       if (worker_iso != nullptr) {
         worker_iso->TerminateExecution();
@@ -1834,6 +2268,11 @@ void shutdown_v8_worker_pool(V8Runtime *runtime) {
     wtp_tasks_to_wait.swap(state->shared->active_wtp_tasks);
   }
   state->shared->cv.notify_all();
+  state->shared->watchdog_cv.notify_all();
+
+  if (state->watchdog_thread.joinable()) {
+    state->watchdog_thread.join();
+  }
 
   for (auto &t : state->worker_threads) {
     if (t.joinable()) {

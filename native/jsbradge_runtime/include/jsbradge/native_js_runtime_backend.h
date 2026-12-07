@@ -51,6 +51,16 @@ public:
   virtual void run_gc() = 0;
   virtual Dictionary get_runtime_stats() const = 0;
   virtual Dictionary get_memory_usage() const = 0;
+  virtual void configure_worker_pool_dev_bundle(
+      const Dictionary &module_sources,
+      const Dictionary &parsed_manifest,
+      bool hot_update_only = false) {
+    (void)module_sources;
+    (void)parsed_manifest;
+    (void)hot_update_only;
+  }
+  virtual bool has_pending_worker_completions() const noexcept { return false; }
+  virtual bool drain_worker_completions() { return false; }
   virtual void dispose() = 0;
 };
 

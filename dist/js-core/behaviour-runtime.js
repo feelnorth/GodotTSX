@@ -1937,6 +1937,67 @@ export function gdtool(targetOrUnused, _context) {
         apply(target);
     };
 }
+export function fast(targetOrOptsOrFn, propertyKey, descriptor) {
+    const recordFast = (owner, name) => {
+        const entry = ensureGdClassMetadata(owner);
+        const list = entry.fastMethods ?? (entry.fastMethods = []);
+        const key = String(name);
+        if (!list.includes(key))
+            list.push(key);
+    };
+    // Stage-3 method decorator `@fast` without parens: `(methodFn, context)`
+    if (typeof targetOrOptsOrFn === "function" &&
+        propertyKey &&
+        typeof propertyKey === "object" &&
+        propertyKey.name !== undefined) {
+        const methodName = propertyKey.name;
+        if (typeof propertyKey.addInitializer === "function") {
+            propertyKey.addInitializer(function () {
+                if (this && typeof this === "object") {
+                    const ctor = this.constructor;
+                    if (ctor && typeof ctor === "function")
+                        recordFast(ctor, methodName);
+                }
+            });
+        }
+        return targetOrOptsOrFn;
+    }
+    // Direct function wrapper `export const step = fast(function step(...) {})`
+    if (typeof targetOrOptsOrFn === "function" && propertyKey === undefined) {
+        return targetOrOptsOrFn;
+    }
+    // Legacy TS experimentalDecorators `@fast` without parens: `(proto, propKey, descriptor)`
+    if (targetOrOptsOrFn &&
+        typeof targetOrOptsOrFn === "object" &&
+        (typeof propertyKey === "string" || typeof propertyKey === "symbol")) {
+        const ctor = targetOrOptsOrFn.constructor ?? targetOrOptsOrFn;
+        recordFast(ctor, propertyKey);
+        return descriptor;
+    }
+    // Factory `@fast(...)`
+    return (target, keyOrCtx, desc) => {
+        if (target && typeof target === "object" && (typeof keyOrCtx === "string" || typeof keyOrCtx === "symbol")) {
+            const ctor = target.constructor ?? target;
+            recordFast(ctor, keyOrCtx);
+            return desc;
+        }
+        if (typeof target === "function" && keyOrCtx && typeof keyOrCtx === "object" && keyOrCtx.name !== undefined) {
+            const methodName = keyOrCtx.name;
+            if (typeof keyOrCtx.addInitializer === "function") {
+                keyOrCtx.addInitializer(function () {
+                    if (this && typeof this === "object") {
+                        const ctor = this.constructor;
+                        if (ctor && typeof ctor === "function")
+                            recordFast(ctor, methodName);
+                    }
+                });
+            }
+            return target;
+        }
+        return desc;
+    };
+}
+export const hotpath = fast;
 export function gdexport(typeOrOptions, propertyKey) {
     const recordProp = (owner, key, spec) => {
         if (typeof key !== "string" && typeof key !== "symbol")

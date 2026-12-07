@@ -16,6 +16,7 @@ const {
 const root = path.resolve(__dirname, "..", "..");
 const cliArguments = process.argv.slice(2);
 const debug = cliArguments.includes("--debug");
+const shipping = cliArguments.includes("--shipping");
 const archArguments = cliArguments.filter(argument => argument.startsWith("--arch="));
 if (archArguments.length > 1) {
   throw new Error("Android V8 arch may only be selected once.");
@@ -29,7 +30,7 @@ const bindingProfile = profileArguments.length === 0
   ? "compact"
   : profileArguments[0].slice("--binding-profile=".length);
 const target = debug ? "template_debug" : "template_release";
-createAndroidV8BuildDescriptor({ arch, target, bindingProfile });
+createAndroidV8BuildDescriptor({ arch, target, bindingProfile, shipping });
 
 const jobsArguments = cliArguments.filter(argument => argument.startsWith("--jobs="));
 if (jobsArguments.length > 1) {
@@ -48,6 +49,7 @@ if (!Number.isSafeInteger(jobs) || jobs < 1) {
 const unknownArguments = cliArguments.filter(
   argument =>
     argument !== "--debug" &&
+    argument !== "--shipping" &&
     !argument.startsWith("--arch=") &&
     !argument.startsWith("--binding-profile=") &&
     !argument.startsWith("--jobs="),
@@ -81,6 +83,7 @@ const { artifactPath, artifactLabel, build } = androidV8RuntimeArtifactDefinitio
   arch,
   target,
   bindingProfile,
+  shipping,
 });
 const preBuildInputs = androidV8RuntimeBuildInputPaths(root, {
   arch,
@@ -106,6 +109,7 @@ const sconsArguments = [
   "runtime_variant=v8",
   `v8_backend_root=${v8BackendRoot}`,
   `binding_profile=${bindingProfile}`,
+  ...(shipping ? ["shipping=yes"] : []),
 ];
 
 const result = childProcess.spawnSync(resolvePython(), sconsArguments, {

@@ -2,10 +2,15 @@
 
 #include <godot_cpp/classes/resource_format_loader.hpp>
 
+#ifndef JSB_GDCLASS
+#define JSB_GDCLASS_IMPL(m_class, m_inherits) GDCLASS(m_class, m_inherits)
+#define JSB_GDCLASS(m_class, m_inherits) JSB_GDCLASS_IMPL(m_class, m_inherits)
+#endif
+
 namespace godot {
 
 class JsBradgeScriptResourceLoader : public ResourceFormatLoader {
-  GDCLASS(JsBradgeScriptResourceLoader, ResourceFormatLoader)
+  JSB_GDCLASS(JsBradgeScriptResourceLoader, ResourceFormatLoader)
 
 public:
   PackedStringArray _get_recognized_extensions() const override;

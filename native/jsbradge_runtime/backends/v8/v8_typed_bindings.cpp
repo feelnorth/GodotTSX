@@ -2,6 +2,7 @@
 #include "v8_native_variant_wrapper.h"
 #include "v8_string_conversion.h"
 #if JSBRADGE_SHIPPING
+#include "../../core/jsbradge_bundle_crypto.h"
 #include "v8_runtime_internal.h"
 #include "v8_shipping_kernels_enc.inc"
 #endif
@@ -1882,7 +1883,11 @@ public:
   }
 
   String get_as_text() const override {
+#if JSBRADGE_SHIPPING
+    return "Callable";
+#else
     return "JsBradge V8 JS Function Callable";
+#endif
   }
 
   CompareEqualFunc get_compare_equal_func() const override {
@@ -3563,8 +3568,14 @@ bool v8_value_to_variant_with_context(
     v8::Local<v8::Value> target_value;
     v8::Local<v8::Value> signal_name_value;
     Variant target_variant;
+#if JSBRADGE_SHIPPING
+    JSB_SCOPED_OBF_STR(k_sig_name_key, "signalName", 0x61a2b304u);
+    const v8::Local<v8::String> sig_prop_key = make_v8_ascii_string(isolate, k_sig_name_key.c_str());
+#else
+    const v8::Local<v8::String> sig_prop_key = make_v8_ascii_string(isolate, "signalName");
+#endif
     if (object->Get(context, make_v8_ascii_string(isolate, "target")).ToLocal(&target_value) &&
-        object->Get(context, make_v8_ascii_string(isolate, "signalName")).ToLocal(&signal_name_value) &&
+        object->Get(context, sig_prop_key).ToLocal(&signal_name_value) &&
         signal_name_value->IsString() &&
         v8_value_to_variant_with_context(
             isolate,
@@ -6731,9 +6742,17 @@ v8::Local<v8::Object> native_value_prototype(
 
   v8::Local<v8::Value> registry_value;
   v8::Local<v8::Value> prototype_value;
+#if JSBRADGE_SHIPPING
+  JSB_SCOPED_OBF_STR(k_val_protos_key, "__jsbradgeNativeValuePrototypesV1", 0x61a2b301u);
+  const v8::Local<v8::String> val_protos_name =
+      make_v8_ascii_string(isolate, k_val_protos_key.c_str());
+#else
+  const v8::Local<v8::String> val_protos_name =
+      make_v8_ascii_string(isolate, "__jsbradgeNativeValuePrototypesV1");
+#endif
   if (!context->Global()->Get(
           context,
-          make_v8_ascii_string(isolate, "__jsbradgeNativeValuePrototypesV1")).ToLocal(&registry_value) ||
+          val_protos_name).ToLocal(&registry_value) ||
       !registry_value->IsObject() ||
       !registry_value.As<v8::Object>()->Get(
           context,
@@ -8917,10 +8936,18 @@ v8::Local<v8::Value> make_v8_call_outcome(
     return v8::Undefined(isolate);
   }
   v8::Local<v8::Object> outcome = v8::Object::New(isolate);
+#if JSBRADGE_SHIPPING
+  JSB_SCOPED_OBF_STR(k_jsb_type_key, "__jsbradgeType", 0x61a2b302u);
+  outcome->Set(
+      context,
+      make_v8_ascii_string(isolate, k_jsb_type_key.c_str()),
+      make_v8_ascii_string(isolate, "CallOutcome")).Check();
+#else
   outcome->Set(
       context,
       make_v8_ascii_string(isolate, "__jsbradgeType"),
       make_v8_ascii_string(isolate, "CallOutcome")).Check();
+#endif
   outcome->Set(
       context,
       make_v8_ascii_string(isolate, "mutationCount"),
@@ -9038,11 +9065,17 @@ bool configure_v8_typed_constructor_prototype(
     v8::Local<v8::Object> prototype,
     uint32_t class_id) {
   if (prototype.IsEmpty()) return false;
+#if JSBRADGE_SHIPPING
+  JSB_SCOPED_OBF_STR(k_tcid_ctor, "typedClassId", 0x61a2b305u);
+  const char *tcid_ctor_cstr = k_tcid_ctor.c_str();
+#else
+  const char *tcid_ctor_cstr = "typedClassId";
+#endif
   const v8::PropertyAttribute metadata_attributes =
       static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontDelete);
   if (!prototype->DefineOwnProperty(
           context,
-          make_v8_ascii_string(isolate, "typedClassId"),
+          make_v8_ascii_string(isolate, tcid_ctor_cstr),
           v8::Uint32::New(isolate, class_id),
           metadata_attributes).FromMaybe(false) ||
       !prototype->DefineOwnProperty(
@@ -9161,7 +9194,7 @@ bool configure_v8_typed_constructor_prototype(
       context,
       prototype,
       class_id,
-      {"typedClassId", "classId", "__godotType",
+      {tcid_ctor_cstr, "classId", "__godotType",
        "call", "getProperty", "setProperty", "connectSignal", "isSignalConnected", "free"},
       true};
   registration_context.install_method("call", v8_typed_method_call);
@@ -9361,10 +9394,16 @@ bool configure_v8_typed_prototype_template(
     v8::Local<v8::ObjectTemplate> prototype_template,
     uint32_t class_id) {
   if (prototype_template.IsEmpty()) return false;
+#if JSBRADGE_SHIPPING
+  JSB_SCOPED_OBF_STR(k_tcid_ptpl, "typedClassId", 0x61a2b305u);
+  const char *tcid_ptpl_cstr = k_tcid_ptpl.c_str();
+#else
+  const char *tcid_ptpl_cstr = "typedClassId";
+#endif
   const v8::PropertyAttribute metadata_attributes =
       static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontDelete);
   prototype_template->Set(
-      make_v8_ascii_string(isolate, "typedClassId"),
+      make_v8_ascii_string(isolate, tcid_ptpl_cstr),
       v8::Uint32::New(isolate, class_id),
       metadata_attributes);
   prototype_template->Set(
@@ -9467,7 +9506,7 @@ bool configure_v8_typed_prototype_template(
       isolate,
       prototype_template,
       class_id,
-      {"typedClassId", "classId", "__godotType",
+      {tcid_ptpl_cstr, "classId", "__godotType",
        "call", "getProperty", "setProperty", "connectSignal", "isSignalConnected", "free"},
       true};
 
@@ -9638,10 +9677,16 @@ bool configure_v8_typed_object_template(
     v8::Local<v8::ObjectTemplate> object_template,
     uint32_t class_id) {
   object_template->SetInternalFieldCount(JSBRADGE_TYPED_OBJECT_TOKEN_FIELD_COUNT);
+#if JSBRADGE_SHIPPING
+  JSB_SCOPED_OBF_STR(k_tcid_otpl, "typedClassId", 0x61a2b305u);
+  const char *tcid_otpl_cstr = k_tcid_otpl.c_str();
+#else
+  const char *tcid_otpl_cstr = "typedClassId";
+#endif
   const v8::PropertyAttribute metadata_attributes =
       static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontDelete);
   object_template->SetNativeDataProperty(
-      make_v8_ascii_string(isolate, "typedClassId"),
+      make_v8_ascii_string(isolate, tcid_otpl_cstr),
       v8_typed_object_class_id_metadata,
       nullptr,
       v8::Local<v8::Value>(),
@@ -9740,7 +9785,7 @@ bool configure_v8_typed_object_template(
       isolate,
       object_template,
       class_id,
-      {"typedClassId", "classId", "__godotType",
+      {tcid_otpl_cstr, "classId", "__godotType",
        "call", "getProperty", "setProperty", "connectSignal", "isSignalConnected", "free"},
       true};
   visit_v8_generated_typed_methods(
@@ -17867,20 +17912,37 @@ bool materialize_v8_backend_payload_value(
 
   v8::Local<v8::Object> object = value.As<v8::Object>();
   v8::Local<v8::Value> marker;
+#if JSBRADGE_SHIPPING
+  JSB_SCOPED_OBF_STR(k_backend_obj_ref_key, "__jsbradgeBackendTypedObjectRef", 0x31a2b306u);
+  const v8::Local<v8::String> backend_obj_ref_name =
+      make_v8_ascii_string(isolate, k_backend_obj_ref_key.c_str());
+#else
+  const v8::Local<v8::String> backend_obj_ref_name =
+      make_v8_ascii_string(isolate, "__jsbradgeBackendTypedObjectRef");
+#endif
   if (!object
            ->Get(
                context,
-               make_v8_ascii_string(isolate, "__jsbradgeBackendTypedObjectRef"))
+               backend_obj_ref_name)
            .ToLocal(&marker)) {
     return false;
   }
   if (marker->IsTrue()) {
     int64_t class_id = 0;
     int64_t object_handle = 0;
+#if JSBRADGE_SHIPPING
+    JSB_SCOPED_OBF_STR(k_tcid_mat, "typedClassId", 0x61a2b305u);
+    JSB_SCOPED_OBF_STR(k_toh_mat, "typedObjectHandle", 0x61a2b306u);
+    const char *tcid_mat_cstr = k_tcid_mat.c_str();
+    const char *toh_mat_cstr = k_toh_mat.c_str();
+#else
+    const char *tcid_mat_cstr = "typedClassId";
+    const char *toh_mat_cstr = "typedObjectHandle";
+#endif
     if (!read_v8_int_property(
-            isolate, context, object, "typedClassId", class_id) ||
+            isolate, context, object, tcid_mat_cstr, class_id) ||
         !read_v8_int_property(
-            isolate, context, object, "typedObjectHandle", object_handle) ||
+            isolate, context, object, toh_mat_cstr, object_handle) ||
         class_id <= 0 || object_handle <= 0) {
       return false;
     }
@@ -21057,10 +21119,18 @@ bool register_typed_godot_bindings(
     return fail_registration();
   }
   registration_stage = "define_typed_global";
+#if JSBRADGE_SHIPPING
+  JSB_SCOPED_OBF_STR(k_typed_godot_key, "__jsbradgeTypedGodot", 0x61a2b303u);
+  const v8::Local<v8::String> typed_godot_global_name =
+      make_v8_string(v8_isolate, k_typed_godot_key.c_str());
+#else
+  const v8::Local<v8::String> typed_godot_global_name =
+      make_v8_string(v8_isolate, "__jsbradgeTypedGodot");
+#endif
   if (!local_context->Global()
            ->DefineOwnProperty(
                local_context,
-               make_v8_string(v8_isolate, "__jsbradgeTypedGodot"),
+               typed_godot_global_name,
                typed_namespace,
                v8::DontEnum)
            .FromMaybe(false)) {

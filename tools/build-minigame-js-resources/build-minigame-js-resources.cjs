@@ -2,6 +2,12 @@ const childProcess = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const {
+  isAotTsFile,
+  canAutoCompileNormalTsModuleAsAot,
+  compileProjectAotWasm,
+} = require("../jsbradge-aot/compile-ts-aot.cjs");
+const { scalarizeTsVectorSource } = require("../jsbradge-vector-scalarizer/scalarize-ts-vectors.cjs");
 
 const NATIVE_CONTAINER_CONSTRUCTORS = Object.freeze([
   "GodotArray",
@@ -85,7 +91,8 @@ function buildMiniGameJsResources(options = {}) {
       mode = "tsc";
     }
 
-    const resources = copyJavaScriptResources(compiledDir, outputDir);
+    const resources = copyJavaScriptResources(root, compiledDir, outputDir, options);
+    const aotWasmSummary = maybeCompileMiniGameAotWasmModules(root, sourceDir, outputDir, options);
     installCommonJsPackageBoundary(outputDir);
     const slimContext = installJsBradgeGodotSdkModules(root, outputDir, resources, {
       bindingProfile,
@@ -114,10 +121,89 @@ function buildMiniGameJsResources(options = {}) {
       defaultResourceGenerated: mode.includes("default"),
       resources: resources.slice().sort(),
       referencedClasses: slimContext ? Array.from(slimContext.keptClasses).sort() : null,
+      ...(aotWasmSummary ? { aotWasm: aotWasmSummary } : {}),
     };
   } finally {
     fs.rmSync(buildDir, { recursive: true, force: true });
   }
+}
+
+function collectSourceAotTsFiles(root, sourceDir, options = {}) {
+  const autoAotEnabled = options.autoAot !== false;
+  const results = [];
+  const walk = (dir) => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (ent.name === "node_modules" || ent.name === "dist" || ent.name === "build" || ent.name.startsWith(".")) {
+        continue;
+      }
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) {
+        walk(full);
+      } else if (ent.isFile() && ent.name.endsWith(".ts") && !ent.name.endsWith(".d.ts")) {
+        const relPath = path.relative(sourceDir, full).replace(/\\/g, "/");
+        const sourceText = fs.readFileSync(full, "utf8");
+        const explicitAot = isAotTsFile(relPath, sourceText);
+        if (
+          explicitAot ||
+          (autoAotEnabled && canAutoCompileNormalTsModuleAsAot(root, { relPath, sourceText }))
+        ) {
+          results.push({
+            relPath,
+            sourceText,
+            autoDetected: !explicitAot,
+          });
+        }
+      }
+    }
+  };
+  walk(sourceDir);
+  return results;
+}
+
+function maybeCompileMiniGameAotWasmModules(root, sourceDir, outputDir, options) {
+  if (options && options.disableAotWasm === true) {
+    return null;
+  }
+  if (options && options.sideModuleHybridJsByRelJs && typeof options.sideModuleHybridJsByRelJs === "object") {
+    const entries = Object.entries(options.sideModuleHybridJsByRelJs);
+    for (const [relJs, hybridSource] of entries) {
+      const outJsPath = path.join(outputDir, relJs);
+      fs.mkdirSync(path.dirname(outJsPath), { recursive: true });
+      fs.writeFileSync(outJsPath, hybridSource, "utf8");
+    }
+    return {
+      mode: "side-module",
+      wasmFile: "jsbradge_runtime.wasm",
+      rewrittenModules: entries.map(([relJs]) => relJs),
+    };
+  }
+  const aotFiles = collectSourceAotTsFiles(root, sourceDir, options || {});
+  if (aotFiles.length === 0) {
+    return null;
+  }
+  const wasmRes = compileProjectAotWasm({
+    repoRoot: root,
+    aotFiles,
+    wasmBootstrapPath: options?.wasmBootstrapPath || "/jsbradge_minigame_js_resources/jsbradge_aot.wasm",
+  });
+  if (!wasmRes.hasAotModules) {
+    return null;
+  }
+  const outWasmPath = path.join(outputDir, "jsbradge_aot.wasm");
+  fs.writeFileSync(outWasmPath, wasmRes.wasmBuffer);
+  for (const [relJs, hybridSource] of Object.entries(wasmRes.minigameHybridJsByRelJs)) {
+    const outJsPath = path.join(outputDir, relJs);
+    fs.mkdirSync(path.dirname(outJsPath), { recursive: true });
+    fs.writeFileSync(outJsPath, hybridSource, "utf8");
+  }
+  return {
+    mode: "standalone-wasm",
+    wasmFile: "jsbradge_aot.wasm",
+    wasmBytes: wasmRes.wasmBytes,
+    wasmSha256: wasmRes.wasmSha256,
+    exportedFunctionCount: wasmRes.exportedFunctionCount,
+    autoDetectedModules: aotFiles.filter((f) => f.autoDetected).map((f) => f.relPath),
+  };
 }
 
 function installCommonJsPackageBoundary(outputDir) {
@@ -194,8 +280,11 @@ function pushExistingCommand(candidates, command) {
   }
 }
 
-function copyJavaScriptResources(sourceDir, outputDir) {
+function copyJavaScriptResources(root, sourceDir, outputDir, options = {}) {
   const resources = [];
+  const ts = options && options.scalarizeVectors === true
+    ? require(path.join(root, "node_modules", "typescript"))
+    : null;
   for (const filePath of walkFiles(sourceDir)) {
     const ext = path.extname(filePath).toLowerCase();
     if (![".js", ".mjs", ".cjs"].includes(ext)) {
@@ -206,7 +295,18 @@ function copyJavaScriptResources(sourceDir, outputDir) {
     const target = path.join(outputDir, targetRelative);
     assertInside(target, outputDir);
     fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.copyFileSync(filePath, target);
+    if (ts) {
+      const rawJs = fs.readFileSync(filePath, "utf8");
+      const lowered = scalarizeTsVectorSource({
+        ts,
+        sourceText: rawJs,
+        fileName: targetRelative,
+        isJavaScript: true,
+      });
+      fs.writeFileSync(target, lowered.transformed ? lowered.code : rawJs, "utf8");
+    } else {
+      fs.copyFileSync(filePath, target);
+    }
     resources.push(targetRelative);
   }
   return resources;

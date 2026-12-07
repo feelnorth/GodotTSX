@@ -50,6 +50,8 @@ const sdkModules = [
   "jsbradge/godot-typed-internal.js",
   "jsbradge/godot-variant-types.js",
   "jsbradge/index.js",
+  "jsbradge/struct-view.js",
+  "jsbradge/hot-update.js",
   "jsbradge/worker-runtime.js",
 ];
 

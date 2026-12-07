@@ -20,11 +20,35 @@ function constructTypedGodotObject(ctor, nativeObject, classId) {
     return materializeTypedObject(ctor, nativeObject, classId ?? ctor.typedClassId);
 }
 export class Vector3 {
-    constructor(x, y, z) {
+    constructor(x = 0, y = 0, z = 0) {
         this.x = x;
         this.y = y;
         this.z = z;
         this.__godotType = "Vector3";
+    }
+    add(other) {
+        return new Vector3(this.x + other.x, this.y + other.y, this.z + other.z);
+    }
+    sub(other) {
+        return new Vector3(this.x - other.x, this.y - other.y, this.z - other.z);
+    }
+    mul(other) {
+        if (typeof other === "number") {
+            return new Vector3(this.x * other, this.y * other, this.z * other);
+        }
+        return new Vector3(this.x * other.x, this.y * other.y, this.z * other.z);
+    }
+    scale(scalar) {
+        return new Vector3(this.x * scalar, this.y * scalar, this.z * scalar);
+    }
+    div(other) {
+        if (typeof other === "number") {
+            return new Vector3(this.x / other, this.y / other, this.z / other);
+        }
+        return new Vector3(this.x / other.x, this.y / other.y, this.z / other.z);
+    }
+    neg() {
+        return new Vector3(-this.x, -this.y, -this.z);
     }
     toTypedBuffer(target, offset) {
         target[offset] = this.x;
@@ -38,11 +62,43 @@ export class Vector3 {
         return { __godotType: "Vector3", x: this.x, y: this.y, z: this.z };
     }
 }
+Vector3.ZERO = Object.freeze(new Vector3(0, 0, 0));
+Vector3.ONE = Object.freeze(new Vector3(1, 1, 1));
+Vector3.UP = Object.freeze(new Vector3(0, 1, 0));
+Vector3.DOWN = Object.freeze(new Vector3(0, -1, 0));
+Vector3.FORWARD = Object.freeze(new Vector3(0, 0, -1));
+Vector3.BACK = Object.freeze(new Vector3(0, 0, 1));
+Vector3.LEFT = Object.freeze(new Vector3(-1, 0, 0));
+Vector3.RIGHT = Object.freeze(new Vector3(1, 0, 0));
 export class Vector2 {
-    constructor(x, y) {
+    constructor(x = 0, y = 0) {
         this.x = x;
         this.y = y;
         this.__godotType = "Vector2";
+    }
+    add(other) {
+        return new Vector2(this.x + other.x, this.y + other.y);
+    }
+    sub(other) {
+        return new Vector2(this.x - other.x, this.y - other.y);
+    }
+    mul(other) {
+        if (typeof other === "number") {
+            return new Vector2(this.x * other, this.y * other);
+        }
+        return new Vector2(this.x * other.x, this.y * other.y);
+    }
+    scale(scalar) {
+        return new Vector2(this.x * scalar, this.y * scalar);
+    }
+    div(other) {
+        if (typeof other === "number") {
+            return new Vector2(this.x / other, this.y / other);
+        }
+        return new Vector2(this.x / other.x, this.y / other.y);
+    }
+    neg() {
+        return new Vector2(-this.x, -this.y);
     }
     toTypedBuffer(target, offset) {
         target[offset] = this.x;
@@ -55,6 +111,12 @@ export class Vector2 {
         return { __godotType: "Vector2", x: this.x, y: this.y };
     }
 }
+Vector2.ZERO = Object.freeze(new Vector2(0, 0));
+Vector2.ONE = Object.freeze(new Vector2(1, 1));
+Vector2.UP = Object.freeze(new Vector2(0, -1));
+Vector2.DOWN = Object.freeze(new Vector2(0, 1));
+Vector2.LEFT = Object.freeze(new Vector2(-1, 0));
+Vector2.RIGHT = Object.freeze(new Vector2(1, 0));
 export class Color {
     constructor(r, g, b, a = 1) {
         this.r = r;

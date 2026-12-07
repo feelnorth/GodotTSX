@@ -1925,6 +1925,21 @@ void jsbradge_web_typed_abi_unregister_runtime(uint32_t runtime_id, JsBradgeType
   }
 }
 
+JsBradgeTypedBindingRegistry *jsbradge_web_typed_abi_resolve_registry(uint32_t runtime_id) {
+  if (runtime_id == 0) {
+    std::lock_guard<std::mutex> lock(session_map_mutex);
+    if (sessions.size() == 1) {
+      runtime_id = sessions.begin()->first;
+    }
+  }
+  const std::shared_ptr<TypedAbiRuntimeSession> session = resolve_session(runtime_id);
+  if (!session) {
+    return nullptr;
+  }
+  std::lock_guard<std::mutex> lock(session->mutex);
+  return session->runtime_id == runtime_id ? session->registry : nullptr;
+}
+
 } // namespace godot
 
 extern "C" {

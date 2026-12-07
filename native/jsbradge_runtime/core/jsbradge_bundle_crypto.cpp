@@ -17,6 +17,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
+#include <string>
+#include <unordered_map>
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
@@ -26,7 +28,17 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <winternl.h>
+#include <wintrust.h>
+#include <softpub.h>
 #include <intrin.h>
+#elif defined(__ANDROID__) || defined(__linux__)
+#include <cerrno>
+#include <elf.h>
+#include <fcntl.h>
+#include <link.h>
+#include <sys/mman.h>
+#include <unistd.h>
 #endif
 
 namespace godot {
@@ -548,7 +560,205 @@ struct ModuleTextIntegrityCache {
 
 std::mutex g_text_integrity_mutex;
 ModuleTextIntegrityCache *g_self_text_cache = nullptr;
+ModuleTextIntegrityCache *g_exe_text_cache = nullptr;
 ModuleTextIntegrityCache *g_aot_text_cache = nullptr;
+std::atomic<uint32_t> g_entry_caller_verified{0u};
+std::atomic<uint32_t> g_entry_caller_tamper_flags{0u};
+
+std::mutex g_allowed_sibling_dlls_mutex;
+std::vector<std::string> g_allowed_sibling_dlls;
+std::atomic<bool> g_allowed_sibling_dlls_sealed{false};
+std::atomic<uint32_t> g_pending_external_wintrust_audit{0u};
+
+#if defined(_WIN32) && JSBRADGE_SHIPPING
+std::mutex g_ldr_guard_mutex;
+void *g_ldr_notification_cookie = nullptr;
+std::mutex g_wintrust_cache_mutex;
+std::unordered_map<std::string, bool> g_wintrust_cache;
+#endif
+
+uint32_t query_watched_prologues_tamper_flags() noexcept {
+  uint32_t tamper = 0u;
+  for (size_t i = 0; i < 8u; ++i) {
+    const auto *p = static_cast<const uint8_t *>(g_watched_prologues[i].load(std::memory_order_acquire));
+    if (p == nullptr) continue;
+#if defined(_M_X64) || defined(__x86_64__)
+    const uint8_t b0 = p[0];
+    const uint8_t b1 = p[1];
+    if (b0 == 0xccu || (b0 == 0xcdu && b1 == 0x03u) ||
+        b0 == 0xe9u || b0 == 0xebu ||
+        (b0 == 0xffu && b1 == 0x25u) ||
+        (b0 == 0x68u && p[5] == 0xc3u) ||
+        ((b0 == 0x48u || b0 == 0x49u) && (b1 >= 0xb8u && b1 <= 0xbfu) &&
+         p[10] == 0xffu && (p[11] >= 0xe0u && p[11] <= 0xe7u))) {
+      tamper ^= (0x71a2b3c4u + static_cast<uint32_t>(i * 0x9e3779b9u));
+    }
+#elif defined(__aarch64__)
+    const uint32_t insn0 = load_le32(p);
+    // ARM64 BRK #imm16 (0xD4200000..0xD43FFFFF) or unconditional B imm26 inline trampoline (0x14000000..0x17FFFFFF)
+    if ((insn0 & 0xffe0001fu) == 0xd4200000u || (insn0 & 0xfc000000u) == 0x14000000u) {
+      tamper ^= (0x71a2b3c4u + static_cast<uint32_t>(i * 0x9e3779b9u));
+    }
+#endif
+  }
+  return tamper;
+}
+
+#if JSBRADGE_SHIPPING
+#if defined(_WIN32) && defined(_MSC_VER)
+#define JSB_INLINE_SHIPPING_FAST_FAIL_TERM()                            \
+  do {                                                                  \
+    (void)::TerminateProcess(::GetCurrentProcess(), 0xc0000409u);       \
+    ::__fastfail(7u);                                                   \
+  } while (true)
+#elif defined(_WIN32)
+#define JSB_INLINE_SHIPPING_FAST_FAIL_TERM()                            \
+  do {                                                                  \
+    (void)::TerminateProcess(::GetCurrentProcess(), 0xc0000409u);       \
+    __builtin_trap();                                                   \
+  } while (true)
+#elif defined(__ANDROID__) || defined(__linux__)
+#define JSB_INLINE_SHIPPING_FAST_FAIL_TERM()                            \
+  do {                                                                  \
+    ::_exit(137);                                                       \
+    __builtin_trap();                                                   \
+  } while (true)
+#else
+#define JSB_INLINE_SHIPPING_FAST_FAIL_TERM()                            \
+  do {                                                                  \
+    std::abort();                                                       \
+  } while (true)
+#endif
+
+#ifdef _WIN32
+void emit_shipping_abort_stderr_marker() noexcept {
+  JSB_SCOPED_OBF_STR(abort_line, "[E_ENV_799]\r\n", 0x69182736u);
+  HANDLE h_err = GetStdHandle(STD_ERROR_HANDLE);
+  if (h_err != nullptr && h_err != INVALID_HANDLE_VALUE) {
+    DWORD written = 0;
+    (void)WriteFile(h_err, abort_line.c_str(), static_cast<DWORD>(abort_line.length()), &written, nullptr);
+  }
+}
+#endif
+
+// 仅负责卸除内存模块与尝试输出诊断提示；真正的进程终止指令内联分散到各检测点，防止单点断点或 ret 补丁绕过
+void notify_shipping_env_abort_ui_best_effort() noexcept {
+  g_shipping_security_tripped.store(1u, std::memory_order_release);
+  jsbradge_unload_aot_module();
+
+#ifdef _WIN32
+  emit_shipping_abort_stderr_marker();
+
+  bool suppress_modal = IsDebuggerPresent() != FALSE;
+  if (!suppress_modal) {
+    const wchar_t *wcmd = GetCommandLineW();
+    if (wcmd != nullptr) {
+      JSB_SCOPED_OBF_STR(hl_flag, "--headless", 0x48192a3bu);
+      const size_t cmd_len = std::wcslen(wcmd);
+      const size_t flen = hl_flag.length();
+      for (size_t i = 0; cmd_len >= flen && i + flen <= cmd_len; ++i) {
+        bool match = true;
+        for (size_t j = 0; j < flen; ++j) {
+          wchar_t wc = wcmd[i + j];
+          if (wc >= L'A' && wc <= L'Z') wc = static_cast<wchar_t>(wc - L'A' + L'a');
+          if (wc != static_cast<wchar_t>(static_cast<uint8_t>(hl_flag.c_str()[j]))) {
+            match = false;
+            break;
+          }
+        }
+        if (match) {
+          suppress_modal = true;
+          break;
+        }
+      }
+    }
+  }
+  if (!suppress_modal) {
+    JSB_SCOPED_OBF_STR(env_no_alert, "GDC_SILENT_ENV_GUARD", 0x592a3b4cu);
+    char env_val[8] = {};
+    if (GetEnvironmentVariableA(env_no_alert.c_str(), env_val, sizeof(env_val)) > 0 && env_val[0] == '1') {
+      suppress_modal = true;
+    }
+  }
+
+  if (!suppress_modal) {
+    JSB_SCOPED_OBF_STR(u32_dll, "user32.dll", 0x7a3b4c5du);
+    JSB_SCOPED_OBF_STR(mbt_sym, "MessageBoxTimeoutW", 0x8b4c5d6eu);
+    HMODULE h_u32 = LoadLibraryA(u32_dll.c_str());
+    if (h_u32 != nullptr) {
+      using MsgBoxTimeoutWFn = int(WINAPI *)(HWND, LPCWSTR, LPCWSTR, UINT, WORD, DWORD);
+      auto fn_mbt = reinterpret_cast<MsgBoxTimeoutWFn>(GetProcAddress(h_u32, mbt_sym.c_str()));
+      if (fn_mbt != nullptr) {
+        static constexpr uint16_t kEncTitle[8] = {
+            uint16_t(0x8fd0u ^ 0xa55au), uint16_t(0x884cu ^ 0xa691u),
+            uint16_t(0x73afu ^ 0xa7c8u), uint16_t(0x5883u ^ 0xa8ffu),
+            uint16_t(0x5b89u ^ 0xaa36u), uint16_t(0x5168u ^ 0xab6du),
+            uint16_t(0x4fddu ^ 0xaca4u), uint16_t(0x62a4u ^ 0xaddbu),
+        };
+        static constexpr uint16_t kEncBody[36] = {
+            uint16_t(0x68c0u ^ 0x5a5au), uint16_t(0x6d4bu ^ 0x5b91u), uint16_t(0x5230u ^ 0x5cc8u),
+            uint16_t(0x5f02u ^ 0x5dffu), uint16_t(0x5e38u ^ 0x5f36u), uint16_t(0x8fd0u ^ 0x606du),
+            uint16_t(0x884cu ^ 0x61a4u), uint16_t(0x73afu ^ 0x62dbu), uint16_t(0x5883u ^ 0x6412u),
+            uint16_t(0x6216u ^ 0x6549u), uint16_t(0x52a8u ^ 0x6680u), uint16_t(0x6001u ^ 0x67b7u),
+            uint16_t(0x6a21u ^ 0x68eeu), uint16_t(0x5757u ^ 0x6a25u), uint16_t(0x6ce8u ^ 0x6b5cu),
+            uint16_t(0x5165u ^ 0x6c93u), uint16_t(0xff0cu ^ 0x6dcau), uint16_t(0x7a0bu ^ 0x6f01u),
+            uint16_t(0x5e8fu ^ 0x7038u), uint16_t(0x5df2u ^ 0x716fu), uint16_t(0x5b89u ^ 0x72a6u),
+            uint16_t(0x5168u ^ 0x73ddu), uint16_t(0x7ec8u ^ 0x7514u), uint16_t(0x6b62u ^ 0x764bu),
+            uint16_t(0x3002u ^ 0x7782u), uint16_t(0x0028u ^ 0x78b9u), uint16_t(0x0045u ^ 0x79f0u),
+            uint16_t(0x005fu ^ 0x7b27u), uint16_t(0x0045u ^ 0x7c5eu), uint16_t(0x004eu ^ 0x7d95u),
+            uint16_t(0x0056u ^ 0x7eccu), uint16_t(0x005fu ^ 0x8003u), uint16_t(0x0037u ^ 0x813au),
+            uint16_t(0x0039u ^ 0x8271u), uint16_t(0x0039u ^ 0x83a8u), uint16_t(0x0029u ^ 0x84dfu),
+        };
+        wchar_t w_title[9] = {};
+        wchar_t w_body[37] = {};
+        for (size_t i = 0; i < 8u; ++i) {
+          w_title[i] = static_cast<wchar_t>(kEncTitle[i] ^ uint16_t(0xa55au + i * 0x137u));
+        }
+        for (size_t i = 0; i < 36u; ++i) {
+          w_body[i] = static_cast<wchar_t>(kEncBody[i] ^ uint16_t(0x5a5au + i * 0x137u));
+        }
+        (void)fn_mbt(nullptr, w_body, w_title, 0x00050010u, 0, 2500u);
+        jsbradge_secure_zero_memory(w_title, sizeof(w_title));
+        jsbradge_secure_zero_memory(w_body, sizeof(w_body));
+      }
+    }
+  }
+#endif
+}
+
+#define JSB_INLINE_SHIPPING_FAST_FAIL(reason_code)                      \
+  do {                                                                  \
+    (void)(reason_code);                                                \
+    notify_shipping_env_abort_ui_best_effort();                         \
+    JSB_INLINE_SHIPPING_FAST_FAIL_TERM();                               \
+  } while (true)
+#endif
+
+const uint8_t *ram_ephemeral_key_mask() noexcept {
+  static uint8_t s_mask[32] = {};
+  static std::once_flag s_once;
+  std::call_once(s_once, []() {
+    uint8_t seed_material[64] = {};
+    const uintptr_t addr_a = reinterpret_cast<uintptr_t>(&s_mask);
+    const uintptr_t addr_b = reinterpret_cast<uintptr_t>(&ram_ephemeral_key_mask);
+    store_le64(seed_material + 0, static_cast<uint64_t>(addr_a));
+    store_le64(seed_material + 8, static_cast<uint64_t>(addr_b));
+#ifdef _WIN32
+    LARGE_INTEGER qpc{};
+    QueryPerformanceCounter(&qpc);
+    store_le64(seed_material + 16, static_cast<uint64_t>(qpc.QuadPart));
+    store_le64(seed_material + 24, static_cast<uint64_t>(GetCurrentProcessId()) ^ (static_cast<uint64_t>(GetTickCount64()) << 17u));
+#if defined(_M_X64) || defined(__x86_64__)
+    store_le64(seed_material + 32, static_cast<uint64_t>(__rdtsc()));
+#endif
+#else
+    store_le64(seed_material + 16, static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&g_text_integrity_mutex)));
+#endif
+    sha256_compute(seed_material, sizeof(seed_material), s_mask);
+    jsbradge_secure_zero_memory(seed_material, sizeof(seed_material));
+  });
+  return s_mask;
+}
 
 void register_watched_prologue_internal(const void *fn_ptr) noexcept {
   if (fn_ptr == nullptr) return;
@@ -789,7 +999,924 @@ uint32_t query_win32_debugger_flags() noexcept {
       }
     }
   }
+  tamper |= query_watched_prologues_tamper_flags();
   return tamper;
+}
+
+std::string normalize_win32_wide_path_lower(const wchar_t *raw_wpath, size_t raw_wlen) {
+  if (raw_wpath == nullptr || raw_wlen == 0) return std::string();
+  std::wstring winput(raw_wpath, raw_wlen);
+  wchar_t long_buf[2048] = {};
+  const DWORD long_len = (winput.find(L'~') != std::wstring::npos)
+      ? GetLongPathNameW(winput.c_str(), long_buf, 2047)
+      : 0u;
+  const wchar_t *src = (long_len > 0 && long_len < 2047) ? long_buf : winput.c_str();
+  const size_t src_len = (long_len > 0 && long_len < 2047) ? static_cast<size_t>(long_len) : winput.size();
+
+  int utf8_len = WideCharToMultiByte(CP_UTF8, 0, src, static_cast<int>(src_len), nullptr, 0, nullptr, nullptr);
+  if (utf8_len <= 0) return std::string();
+  std::string out(static_cast<size_t>(utf8_len), '\0');
+  WideCharToMultiByte(CP_UTF8, 0, src, static_cast<int>(src_len), out.data(), utf8_len, nullptr, nullptr);
+  for (char &ch : out) {
+    if (ch == '\\') ch = '/';
+    else if (ch >= 'A' && ch <= 'Z') ch = static_cast<char>(ch - 'A' + 'a');
+  }
+  if (out.rfind("//?/", 0) == 0 || out.rfind("/??/", 0) == 0) {
+    out.erase(0, 4);
+  }
+  while (out.size() > 1 && out.back() == '/') {
+    out.pop_back();
+  }
+  return out;
+}
+
+void split_dir_and_filename(const std::string &norm_path, std::string &out_dir, std::string &out_file) {
+  const size_t slash = norm_path.find_last_of('/');
+  if (slash == std::string::npos) {
+    out_dir.clear();
+    out_file = norm_path;
+  } else {
+    out_dir = norm_path.substr(0, slash);
+    out_file = norm_path.substr(slash + 1);
+  }
+}
+
+bool ascii_contains_ci(const char *hay, size_t hay_max_len, const char *needle_lower, size_t needle_len) noexcept {
+  if (hay == nullptr || needle_lower == nullptr || needle_len == 0) return false;
+  size_t actual_len = 0;
+  while (actual_len < hay_max_len && hay[actual_len] != '\0') {
+    ++actual_len;
+  }
+  if (actual_len < needle_len) return false;
+  for (size_t i = 0; i + needle_len <= actual_len; ++i) {
+    bool match = true;
+    for (size_t j = 0; j < needle_len; ++j) {
+      char c = hay[i + j];
+      if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+      if (c != needle_lower[j]) {
+        match = false;
+        break;
+      }
+    }
+    if (match) return true;
+  }
+  return false;
+}
+
+bool ascii_equals_ci(const char *s, size_t s_max_len, const char *target_lower, size_t target_len) noexcept {
+  if (s == nullptr || target_lower == nullptr) return false;
+  size_t actual_len = 0;
+  while (actual_len < s_max_len && s[actual_len] != '\0') {
+    ++actual_len;
+  }
+  if (actual_len != target_len) return false;
+  for (size_t i = 0; i < target_len; ++i) {
+    char c = s[i];
+    if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+    if (c != target_lower[i]) return false;
+  }
+  return true;
+}
+
+bool is_known_re_module_filename(const std::string &mod_file) noexcept {
+  if (mod_file.empty()) return false;
+  JSB_SCOPED_OBF_STR(inj_frida, "frida", 0x19283701u);
+  JSB_SCOPED_OBF_STR(inj_veh, "vehdebug", 0x19283702u);
+  JSB_SCOPED_OBF_STR(inj_shk, "speedhack", 0x19283703u);
+  JSB_SCOPED_OBF_STR(inj_mhk, "minhook", 0x19283704u);
+  JSB_SCOPED_OBF_STR(inj_det, "detours", 0x19283705u);
+  JSB_SCOPED_OBF_STR(inj_scy, "scylla", 0x19283706u);
+  JSB_SCOPED_OBF_STR(inj_x64, "x64dbg", 0x19283707u);
+  JSB_SCOPED_OBF_STR(inj_ce, "cheatengine", 0x19283708u);
+  JSB_SCOPED_OBF_STR(inj_lua, "luaclient-", 0x19283709u);
+  JSB_SCOPED_OBF_STR(inj_tit, "titanengine", 0x1928370au);
+  JSB_SCOPED_OBF_STR(inj_hyp, "hyperhide", 0x1928370bu);
+  return mod_file.find(inj_frida.c_str()) != std::string::npos ||
+      mod_file.find(inj_veh.c_str()) != std::string::npos ||
+      mod_file.find(inj_shk.c_str()) != std::string::npos ||
+      mod_file.find(inj_mhk.c_str()) != std::string::npos ||
+      mod_file.find(inj_det.c_str()) != std::string::npos ||
+      mod_file.find(inj_scy.c_str()) != std::string::npos ||
+      mod_file.find(inj_x64.c_str()) != std::string::npos ||
+      mod_file.find(inj_ce.c_str()) != std::string::npos ||
+      mod_file.find(inj_lua.c_str()) != std::string::npos ||
+      mod_file.find(inj_tit.c_str()) != std::string::npos ||
+      mod_file.find(inj_hyp.c_str()) != std::string::npos;
+}
+
+#if JSBRADGE_SHIPPING
+struct Win32TrustedRootsCache {
+  std::string win_dir_prefix;
+  std::string prog_files_prefix;
+  std::string prog_files_x86_prefix;
+  std::string exe_dir_lower;
+  std::string self_dir_lower;
+  std::string self_dll_lower;
+  HMODULE h_self = nullptr;
+  HMODULE h_exe = nullptr;
+  const void *fn_load_lib_a = nullptr;
+  const void *fn_load_lib_w = nullptr;
+  const void *fn_load_lib_ex_a = nullptr;
+  const void *fn_load_lib_ex_w = nullptr;
+  const void *fn_kb_load_lib_a = nullptr;
+  const void *fn_kb_load_lib_w = nullptr;
+  const void *fn_kb_load_lib_ex_a = nullptr;
+  const void *fn_kb_load_lib_ex_w = nullptr;
+  const void *fn_ldr_load_dll = nullptr;
+  using NtQueryInfoThreadFn = LONG(NTAPI *)(HANDLE, ULONG, PVOID, ULONG, PULONG);
+  NtQueryInfoThreadFn fn_nt_query_thread = nullptr;
+};
+
+const Win32TrustedRootsCache &get_win32_trusted_roots(const void *self_anchor_addr) noexcept {
+  static Win32TrustedRootsCache s_roots;
+  static std::once_flag s_once;
+  std::call_once(s_once, [self_anchor_addr]() {
+    wchar_t w_win[MAX_PATH + 8] = {};
+    const UINT wlen = GetSystemWindowsDirectoryW(w_win, MAX_PATH);
+    if (wlen > 0 && wlen < MAX_PATH) {
+      s_roots.win_dir_prefix = normalize_win32_wide_path_lower(w_win, wlen);
+      if (!s_roots.win_dir_prefix.empty() && s_roots.win_dir_prefix.back() != '/') {
+        s_roots.win_dir_prefix.push_back('/');
+      }
+      // 直接从内核只读 NtSystemRoot 所在系统盘推导 Program Files 根路径，阻断环境变量伪造绕过
+      if (s_roots.win_dir_prefix.size() >= 3u &&
+          s_roots.win_dir_prefix[1] == ':' &&
+          s_roots.win_dir_prefix[2] == '/') {
+        const std::string sys_drive = s_roots.win_dir_prefix.substr(0, 3u);
+        JSB_SCOPED_OBF_STR(pf_rel, "program files/", 0x3198a411u);
+        JSB_SCOPED_OBF_STR(pf86_rel, "program files (x86)/", 0x3198a412u);
+        s_roots.prog_files_prefix = sys_drive + pf_rel.c_str();
+        s_roots.prog_files_x86_prefix = sys_drive + pf86_rel.c_str();
+      }
+    }
+
+    s_roots.h_exe = GetModuleHandleW(nullptr);
+    if (self_anchor_addr != nullptr) {
+      (void)GetModuleHandleExW(
+          GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+          reinterpret_cast<LPCWSTR>(self_anchor_addr),
+          &s_roots.h_self);
+    }
+    wchar_t w_path[2048] = {};
+    if (s_roots.h_exe != nullptr) {
+      const DWORD elen = GetModuleFileNameW(s_roots.h_exe, w_path, 2047);
+      if (elen > 0) {
+        std::string exe_file;
+        split_dir_and_filename(normalize_win32_wide_path_lower(w_path, elen), s_roots.exe_dir_lower, exe_file);
+      }
+    }
+    if (s_roots.h_self != nullptr) {
+      const DWORD slen = GetModuleFileNameW(s_roots.h_self, w_path, 2047);
+      if (slen > 0) {
+        split_dir_and_filename(normalize_win32_wide_path_lower(w_path, slen), s_roots.self_dir_lower, s_roots.self_dll_lower);
+      }
+    }
+
+    JSB_SCOPED_OBF_STR(k32_name, "kernel32.dll", 0x4129b501u);
+    JSB_SCOPED_OBF_STR(kb_name, "kernelbase.dll", 0x4129b502u);
+    JSB_SCOPED_OBF_STR(nt_name, "ntdll.dll", 0x4129b503u);
+    JSB_SCOPED_OBF_STR(lla_sym, "LoadLibraryA", 0x4129b504u);
+    JSB_SCOPED_OBF_STR(llw_sym, "LoadLibraryW", 0x4129b505u);
+    JSB_SCOPED_OBF_STR(llexa_sym, "LoadLibraryExA", 0x4129b506u);
+    JSB_SCOPED_OBF_STR(llexw_sym, "LoadLibraryExW", 0x4129b507u);
+    JSB_SCOPED_OBF_STR(ldr_ll_sym, "LdrLoadDll", 0x4129b508u);
+    JSB_SCOPED_OBF_STR(ntq_thr_sym, "NtQueryInformationThread", 0x4129b509u);
+
+    if (HMODULE hk32 = GetModuleHandleA(k32_name.c_str())) {
+      s_roots.fn_load_lib_a = reinterpret_cast<const void *>(GetProcAddress(hk32, lla_sym.c_str()));
+      s_roots.fn_load_lib_w = reinterpret_cast<const void *>(GetProcAddress(hk32, llw_sym.c_str()));
+      s_roots.fn_load_lib_ex_a = reinterpret_cast<const void *>(GetProcAddress(hk32, llexa_sym.c_str()));
+      s_roots.fn_load_lib_ex_w = reinterpret_cast<const void *>(GetProcAddress(hk32, llexw_sym.c_str()));
+    }
+    if (HMODULE hkb = GetModuleHandleA(kb_name.c_str())) {
+      s_roots.fn_kb_load_lib_a = reinterpret_cast<const void *>(GetProcAddress(hkb, lla_sym.c_str()));
+      s_roots.fn_kb_load_lib_w = reinterpret_cast<const void *>(GetProcAddress(hkb, llw_sym.c_str()));
+      s_roots.fn_kb_load_lib_ex_a = reinterpret_cast<const void *>(GetProcAddress(hkb, llexa_sym.c_str()));
+      s_roots.fn_kb_load_lib_ex_w = reinterpret_cast<const void *>(GetProcAddress(hkb, llexw_sym.c_str()));
+    }
+    if (HMODULE hnt = GetModuleHandleA(nt_name.c_str())) {
+      s_roots.fn_ldr_load_dll = reinterpret_cast<const void *>(GetProcAddress(hnt, ldr_ll_sym.c_str()));
+      s_roots.fn_nt_query_thread =
+          reinterpret_cast<Win32TrustedRootsCache::NtQueryInfoThreadFn>(GetProcAddress(hnt, ntq_thr_sym.c_str()));
+    }
+  });
+  return s_roots;
+}
+
+bool is_in_trusted_win32_system_root(
+    const Win32TrustedRootsCache &roots,
+    const std::string &mod_norm) noexcept {
+  if (!roots.win_dir_prefix.empty() && mod_norm.rfind(roots.win_dir_prefix, 0) == 0) {
+    return true;
+  }
+  if (!roots.prog_files_prefix.empty() && mod_norm.rfind(roots.prog_files_prefix, 0) == 0) {
+    return true;
+  }
+  if (!roots.prog_files_x86_prefix.empty() && mod_norm.rfind(roots.prog_files_x86_prefix, 0) == 0) {
+    return true;
+  }
+  return false;
+}
+
+bool pe_image_has_embedded_security_dir(const void *dll_base) noexcept {
+  if (dll_base == nullptr) return false;
+  const auto *base = static_cast<const uint8_t *>(dll_base);
+  const auto *dos = reinterpret_cast<const IMAGE_DOS_HEADER *>(base);
+  if (dos->e_magic != IMAGE_DOS_SIGNATURE || dos->e_lfanew < 0x40 || dos->e_lfanew > 0x1000) {
+    return false;
+  }
+  const auto *nt = reinterpret_cast<const IMAGE_NT_HEADERS64 *>(base + dos->e_lfanew);
+  if (nt->Signature != IMAGE_NT_SIGNATURE ||
+      nt->OptionalHeader.Magic != IMAGE_NT_OPTIONAL_HDR64_MAGIC ||
+      nt->OptionalHeader.NumberOfRvaAndSizes <= IMAGE_DIRECTORY_ENTRY_SECURITY) {
+    return false;
+  }
+  const IMAGE_DATA_DIRECTORY &sdir = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_SECURITY];
+  return sdir.VirtualAddress != 0u && sdir.Size >= 0x80u;
+}
+
+bool verify_win32_authenticode_cached(const std::wstring &wpath, const std::string &mod_norm) {
+  if (wpath.empty() || mod_norm.empty()) return false;
+  {
+    std::lock_guard<std::mutex> wlock(g_wintrust_cache_mutex);
+    const auto it = g_wintrust_cache.find(mod_norm);
+    if (it != g_wintrust_cache.end()) {
+      return it->second;
+    }
+  }
+
+  using WinVerifyTrustFn = LONG(WINAPI *)(HWND, GUID *, LPVOID);
+  static WinVerifyTrustFn s_fn_wvt = nullptr;
+  static std::once_flag s_wvt_once;
+  std::call_once(s_wvt_once, []() {
+    JSB_SCOPED_OBF_STR(wt_dll, "wintrust.dll", 0x5219c811u);
+    JSB_SCOPED_OBF_STR(wvt_sym, "WinVerifyTrust", 0x5219c812u);
+    if (HMODULE h_wt = LoadLibraryA(wt_dll.c_str())) {
+      s_fn_wvt = reinterpret_cast<WinVerifyTrustFn>(GetProcAddress(h_wt, wvt_sym.c_str()));
+    }
+  });
+  if (s_fn_wvt == nullptr) {
+    return false;
+  }
+
+  // 动态还原 WINTRUST_ACTION_GENERIC_VERIFY_V2 GUID，避免静态常量特征
+  volatile uint32_t gmask = 0x5a3c9e17u;
+  const uint32_t gm = gmask;
+  GUID action_guid{};
+  action_guid.Data1 = (0x00aac56bu ^ 0x5a3c9e17u) ^ gm;
+  action_guid.Data2 = static_cast<uint16_t>((0xcd44u ^ 0x9e17u) ^ (gm & 0xffffu));
+  action_guid.Data3 = static_cast<uint16_t>((0x11d0u ^ 0x5a3cu) ^ ((gm >> 16u) & 0xffffu));
+  const uint8_t d4[8] = {0x8cu, 0xc2u, 0x00u, 0xc0u, 0x4fu, 0xc2u, 0x95u, 0xeeu};
+  std::memcpy(action_guid.Data4, d4, 8u);
+
+  WINTRUST_FILE_INFO fi{};
+  fi.cbStruct = sizeof(fi);
+  fi.pcwszFilePath = wpath.c_str();
+
+  WINTRUST_DATA wtd{};
+  wtd.cbStruct = sizeof(wtd);
+  wtd.dwUIChoice = WTD_UI_NONE;
+  wtd.fdwRevocationChecks = WTD_REVOKE_NONE;
+  wtd.dwUnionChoice = WTD_CHOICE_FILE;
+  wtd.pFile = &fi;
+  wtd.dwStateAction = WTD_STATEACTION_VERIFY;
+  wtd.dwProvFlags = WTD_CACHE_ONLY_URL_RETRIEVAL;
+
+  const LONG status = s_fn_wvt(static_cast<HWND>(INVALID_HANDLE_VALUE), &action_guid, &wtd);
+  wtd.dwStateAction = WTD_STATEACTION_CLOSE;
+  (void)s_fn_wvt(static_cast<HWND>(INVALID_HANDLE_VALUE), &action_guid, &wtd);
+
+  const bool trusted = (status == 0);
+  {
+    std::lock_guard<std::mutex> wlock(g_wintrust_cache_mutex);
+    g_wintrust_cache[mod_norm] = trusted;
+  }
+  return trusted;
+}
+
+struct JsbLdrUnicodeString {
+  USHORT Length;
+  USHORT MaximumLength;
+  PWSTR Buffer;
+};
+
+struct JsbLdrDllLoadedNotificationData {
+  ULONG Flags;
+  const JsbLdrUnicodeString *FullDllName;
+  const JsbLdrUnicodeString *BaseDllName;
+  PVOID DllBase;
+  ULONG SizeOfImage;
+};
+
+union JsbLdrDllNotificationData {
+  JsbLdrDllLoadedNotificationData Loaded;
+  JsbLdrDllLoadedNotificationData Unloaded;
+};
+
+using JsbLdrDllNotificationFn = VOID(CALLBACK *)(
+    ULONG NotificationReason,
+    const JsbLdrDllNotificationData *NotificationData,
+    PVOID Context);
+
+VOID CALLBACK win32_ldr_dll_notification_callback(
+    ULONG notification_reason,
+    const JsbLdrDllNotificationData *notification_data,
+    PVOID context) {
+  if (notification_reason != 1ul || notification_data == nullptr) {
+    return;
+  }
+  static thread_local bool t_in_ldr_cb = false;
+  if (t_in_ldr_cb) {
+    return;
+  }
+  struct ScopedLdrReentryGuard {
+    bool &flag;
+    explicit ScopedLdrReentryGuard(bool &f) noexcept : flag(f) { flag = true; }
+    ~ScopedLdrReentryGuard() { flag = false; }
+  } guard(t_in_ldr_cb);
+
+  const Win32TrustedRootsCache &roots = get_win32_trusted_roots(context);
+
+  // 1. 拦截 CreateRemoteThread(LoadLibrary*) 与反射式 MEM_PRIVATE Shellcode 线程注入（在 DllMain 执行前熔断）
+  if (roots.fn_nt_query_thread != nullptr) {
+    const void *win32_start_addr = nullptr;
+    if (roots.fn_nt_query_thread(
+            GetCurrentThread(),
+            9ul,
+            &win32_start_addr,
+            sizeof(win32_start_addr),
+            nullptr) >= 0 &&
+        win32_start_addr != nullptr) {
+      if (win32_start_addr == roots.fn_load_lib_a ||
+          win32_start_addr == roots.fn_load_lib_w ||
+          win32_start_addr == roots.fn_load_lib_ex_a ||
+          win32_start_addr == roots.fn_load_lib_ex_w ||
+          win32_start_addr == roots.fn_kb_load_lib_a ||
+          win32_start_addr == roots.fn_kb_load_lib_w ||
+          win32_start_addr == roots.fn_kb_load_lib_ex_a ||
+          win32_start_addr == roots.fn_kb_load_lib_ex_w ||
+          win32_start_addr == roots.fn_ldr_load_dll) {
+        g_shipping_security_tripped.store(1u, std::memory_order_release);
+        emit_shipping_abort_stderr_marker();
+        JSB_INLINE_SHIPPING_FAST_FAIL_TERM();
+      }
+      MEMORY_BASIC_INFORMATION mbi{};
+      if (VirtualQuery(win32_start_addr, &mbi, sizeof(mbi)) == sizeof(mbi) &&
+          mbi.State == MEM_COMMIT &&
+          mbi.Type == MEM_PRIVATE) {
+        g_shipping_security_tripped.store(1u, std::memory_order_release);
+        emit_shipping_abort_stderr_marker();
+        JSB_INLINE_SHIPPING_FAST_FAIL_TERM();
+      }
+    }
+  }
+
+  HMODULE h_mod = static_cast<HMODULE>(notification_data->Loaded.DllBase);
+  if (h_mod == nullptr || h_mod == roots.h_self || h_mod == roots.h_exe) {
+    return;
+  }
+  const JsbLdrUnicodeString *full_ustr = notification_data->Loaded.FullDllName;
+  if (full_ustr == nullptr || full_ustr->Buffer == nullptr || full_ustr->Length < 2u) {
+    g_shipping_security_tripped.store(1u, std::memory_order_release);
+    emit_shipping_abort_stderr_marker();
+    JSB_INLINE_SHIPPING_FAST_FAIL_TERM();
+  }
+
+  const std::string mod_norm = normalize_win32_wide_path_lower(
+      full_ustr->Buffer,
+      full_ustr->Length / sizeof(wchar_t));
+  std::string mod_dir, mod_file;
+  split_dir_and_filename(mod_norm, mod_dir, mod_file);
+
+  if (is_known_re_module_filename(mod_file)) {
+    g_shipping_security_tripped.store(1u, std::memory_order_release);
+    emit_shipping_abort_stderr_marker();
+    JSB_INLINE_SHIPPING_FAST_FAIL_TERM();
+  }
+
+  if (!roots.exe_dir_lower.empty() && mod_dir == roots.exe_dir_lower) {
+    JSB_SCOPED_OBF_STR(jb_pfx, "jsbradge", 0x61a2b301u);
+    JSB_SCOPED_OBF_STR(gdn_pfx, "gd_native_", 0x61a2b302u);
+    if (mod_file == roots.self_dll_lower ||
+        mod_file.rfind(jb_pfx.c_str(), 0) == 0 ||
+        mod_file.rfind(gdn_pfx.c_str(), 0) == 0) {
+      g_shipping_security_tripped.store(1u, std::memory_order_release);
+      emit_shipping_abort_stderr_marker();
+      JSB_INLINE_SHIPPING_FAST_FAIL_TERM();
+    }
+    if (g_allowed_sibling_dlls_sealed.load(std::memory_order_acquire)) {
+      if (std::find(g_allowed_sibling_dlls.begin(), g_allowed_sibling_dlls.end(), mod_file) ==
+          g_allowed_sibling_dlls.end()) {
+        g_shipping_security_tripped.store(1u, std::memory_order_release);
+        emit_shipping_abort_stderr_marker();
+        JSB_INLINE_SHIPPING_FAST_FAIL_TERM();
+      }
+    }
+    return;
+  }
+
+  if (!roots.self_dir_lower.empty() && mod_dir == roots.self_dir_lower) {
+    return;
+  }
+
+  if (is_in_trusted_win32_system_root(roots, mod_norm)) {
+    return;
+  }
+
+  // 非系统目录的外部动态库：一律拒绝临时目录，且必须具备嵌入式 Authenticode 证书表并在加载锁外通过 WinVerifyTrust 校验
+  JSB_SCOPED_OBF_STR(tmp_sub_a, "/appdata/local/temp/", 0x2a3b4c01u);
+  JSB_SCOPED_OBF_STR(tmp_sub_b, "/windows/temp/", 0x2a3b4c02u);
+  if (mod_norm.find(tmp_sub_a.c_str()) != std::string::npos ||
+      mod_norm.find(tmp_sub_b.c_str()) != std::string::npos ||
+      !pe_image_has_embedded_security_dir(h_mod)) {
+    g_shipping_security_tripped.store(1u, std::memory_order_release);
+    emit_shipping_abort_stderr_marker();
+    JSB_INLINE_SHIPPING_FAST_FAIL_TERM();
+  }
+  g_pending_external_wintrust_audit.store(1u, std::memory_order_release);
+}
+
+void install_win32_ldr_dll_whitelist_guard(const void *self_anchor_addr) noexcept {
+  (void)get_win32_trusted_roots(self_anchor_addr);
+  std::lock_guard<std::mutex> lock(g_ldr_guard_mutex);
+  if (g_ldr_notification_cookie != nullptr) {
+    return;
+  }
+  HMODULE h_pinned_self = nullptr;
+  (void)GetModuleHandleExW(
+      GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
+      reinterpret_cast<LPCWSTR>(self_anchor_addr),
+      &h_pinned_self);
+
+  JSB_SCOPED_OBF_STR(nt_name, "ntdll.dll", 0x71829301u);
+  JSB_SCOPED_OBF_STR(reg_sym, "LdrRegisterDllNotification", 0x71829302u);
+  if (HMODULE h_nt = GetModuleHandleA(nt_name.c_str())) {
+    using LdrRegisterDllNotificationFn = LONG(NTAPI *)(ULONG, JsbLdrDllNotificationFn, PVOID, PVOID *);
+    auto fn_reg = reinterpret_cast<LdrRegisterDllNotificationFn>(GetProcAddress(h_nt, reg_sym.c_str()));
+    if (fn_reg != nullptr) {
+      void *cookie = nullptr;
+      if (fn_reg(0ul, &win32_ldr_dll_notification_callback, const_cast<void *>(self_anchor_addr), &cookie) >= 0) {
+        g_ldr_notification_cookie = cookie;
+      }
+    }
+  }
+}
+
+void uninstall_win32_ldr_dll_whitelist_guard() noexcept {
+  std::lock_guard<std::mutex> lock(g_ldr_guard_mutex);
+  if (g_ldr_notification_cookie == nullptr) {
+    return;
+  }
+  JSB_SCOPED_OBF_STR(nt_name, "ntdll.dll", 0x71829303u);
+  JSB_SCOPED_OBF_STR(unreg_sym, "LdrUnregisterDllNotification", 0x71829304u);
+  if (HMODULE h_nt = GetModuleHandleA(nt_name.c_str())) {
+    using LdrUnregisterDllNotificationFn = LONG(NTAPI *)(PVOID);
+    auto fn_unreg = reinterpret_cast<LdrUnregisterDllNotificationFn>(GetProcAddress(h_nt, unreg_sym.c_str()));
+    if (fn_unreg != nullptr) {
+      (void)fn_unreg(g_ldr_notification_cookie);
+    }
+  }
+  g_ldr_notification_cookie = nullptr;
+}
+
+// 收紧当前进程内核对象 DACL：剥夺外部普通用户进程的 PROCESS_VM_READ / PROCESS_CREATE_THREAD / WRITE_DAC 权限
+void harden_win32_process_kernel_dacl() noexcept {
+  static std::once_flag s_dacl_once;
+  std::call_once(s_dacl_once, []() {
+    JSB_SCOPED_OBF_STR(adv_dll, "advapi32.dll", 0x8291a401u);
+    HMODULE h_adv = LoadLibraryA(adv_dll.c_str());
+    if (h_adv == nullptr) return;
+
+    JSB_SCOPED_OBF_STR(s_opt, "OpenProcessToken", 0x8291a402u);
+    JSB_SCOPED_OBF_STR(s_gti, "GetTokenInformation", 0x8291a403u);
+    JSB_SCOPED_OBF_STR(s_aais, "AllocateAndInitializeSid", 0x8291a404u);
+    JSB_SCOPED_OBF_STR(s_fsid, "FreeSid", 0x8291a405u);
+    JSB_SCOPED_OBF_STR(s_glsid, "GetLengthSid", 0x8291a406u);
+    JSB_SCOPED_OBF_STR(s_iacl, "InitializeAcl", 0x8291a407u);
+    JSB_SCOPED_OBF_STR(s_aaace, "AddAccessAllowedAce", 0x8291a408u);
+    JSB_SCOPED_OBF_STR(s_ssi, "SetSecurityInfo", 0x8291a409u);
+
+    using OpenProcTokFn = BOOL(WINAPI *)(HANDLE, DWORD, PHANDLE);
+    using GetTokInfoFn = BOOL(WINAPI *)(HANDLE, TOKEN_INFORMATION_CLASS, LPVOID, DWORD, PDWORD);
+    using AllocInitSidFn = BOOL(WINAPI *)(
+        PSID_IDENTIFIER_AUTHORITY, BYTE, DWORD, DWORD, DWORD, DWORD, DWORD, DWORD, DWORD, DWORD, PSID *);
+    using FreeSidFn = PVOID(WINAPI *)(PSID);
+    using GetLenSidFn = DWORD(WINAPI *)(PSID);
+    using InitAclFn = BOOL(WINAPI *)(PACL, DWORD, DWORD);
+    using AddAllowAceFn = BOOL(WINAPI *)(PACL, DWORD, DWORD, PSID);
+    using SetSecInfoFn = DWORD(WINAPI *)(HANDLE, int, SECURITY_INFORMATION, PSID, PSID, PACL, PACL);
+
+    auto fn_opt = reinterpret_cast<OpenProcTokFn>(GetProcAddress(h_adv, s_opt.c_str()));
+    auto fn_gti = reinterpret_cast<GetTokInfoFn>(GetProcAddress(h_adv, s_gti.c_str()));
+    auto fn_aais = reinterpret_cast<AllocInitSidFn>(GetProcAddress(h_adv, s_aais.c_str()));
+    auto fn_fsid = reinterpret_cast<FreeSidFn>(GetProcAddress(h_adv, s_fsid.c_str()));
+    auto fn_glsid = reinterpret_cast<GetLenSidFn>(GetProcAddress(h_adv, s_glsid.c_str()));
+    auto fn_iacl = reinterpret_cast<InitAclFn>(GetProcAddress(h_adv, s_iacl.c_str()));
+    auto fn_aaace = reinterpret_cast<AddAllowAceFn>(GetProcAddress(h_adv, s_aaace.c_str()));
+    auto fn_ssi = reinterpret_cast<SetSecInfoFn>(GetProcAddress(h_adv, s_ssi.c_str()));
+    if (!fn_opt || !fn_gti || !fn_aais || !fn_fsid || !fn_glsid || !fn_iacl || !fn_aaace || !fn_ssi) {
+      return;
+    }
+
+    HANDLE h_tok = nullptr;
+    if (!fn_opt(GetCurrentProcess(), TOKEN_QUERY, &h_tok) || h_tok == nullptr) {
+      return;
+    }
+    alignas(8) uint8_t tok_user_buf[256] = {};
+    DWORD ret_len = 0;
+    const BOOL got_user = fn_gti(h_tok, TokenUser, tok_user_buf, sizeof(tok_user_buf), &ret_len);
+    CloseHandle(h_tok);
+    if (!got_user) {
+      return;
+    }
+    PSID user_sid = reinterpret_cast<TOKEN_USER *>(tok_user_buf)->User.Sid;
+    if (user_sid == nullptr) {
+      return;
+    }
+
+    SID_IDENTIFIER_AUTHORITY nt_auth = SECURITY_NT_AUTHORITY;
+    SID_IDENTIFIER_AUTHORITY creator_auth = SECURITY_CREATOR_SID_AUTHORITY;
+    PSID sys_sid = nullptr;
+    PSID owner_rights_sid = nullptr;
+    if (!fn_aais(&nt_auth, 1, SECURITY_LOCAL_SYSTEM_RID, 0, 0, 0, 0, 0, 0, 0, &sys_sid)) {
+      return;
+    }
+    if (!fn_aais(&creator_auth, 1, 4u /*SECURITY_CREATOR_OWNER_RIGHTS_RID*/, 0, 0, 0, 0, 0, 0, 0, &owner_rights_sid)) {
+      fn_fsid(sys_sid);
+      return;
+    }
+
+    const DWORD acl_bytes =
+        sizeof(ACL) +
+        3u * (sizeof(ACCESS_ALLOWED_ACE) - sizeof(DWORD)) +
+        fn_glsid(sys_sid) +
+        fn_glsid(user_sid) +
+        fn_glsid(owner_rights_sid) +
+        32u;
+    std::vector<uint8_t> acl_buf(acl_bytes, 0u);
+    auto *pacl = reinterpret_cast<PACL>(acl_buf.data());
+
+    // 仅保留 SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE (0x00101001u)
+    // 并通过 OWNER_RIGHTS (S-1-3-4 = READ_CONTROL) 覆盖所有者隐式 WRITE_DAC 权限，防止外部恢复 DACL
+    constexpr DWORD kMinimalUserProcessAccess =
+        SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE;
+    if (fn_iacl(pacl, acl_bytes, ACL_REVISION) &&
+        fn_aaace(pacl, ACL_REVISION, PROCESS_ALL_ACCESS, sys_sid) &&
+        fn_aaace(pacl, ACL_REVISION, kMinimalUserProcessAccess, user_sid) &&
+        fn_aaace(pacl, ACL_REVISION, READ_CONTROL, owner_rights_sid)) {
+      constexpr int kSeKernelObject = 6;
+      constexpr SECURITY_INFORMATION kSecFlags =
+          DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION;
+      (void)fn_ssi(GetCurrentProcess(), kSeKernelObject, kSecFlags, nullptr, nullptr, pacl, nullptr);
+    }
+
+    fn_fsid(owner_rights_sid);
+    fn_fsid(sys_sid);
+  });
+}
+#endif
+
+uint32_t query_win32_module_and_proxy_tamper_flags(
+    const void *self_anchor_addr,
+    std::vector<std::string> *out_extra_local_dlls = nullptr) {
+  uint32_t tamper = 0u;
+  if (out_extra_local_dlls != nullptr) {
+    out_extra_local_dlls->clear();
+  }
+
+  if (g_entry_caller_verified.load(std::memory_order_acquire) != 1u ||
+      g_entry_caller_tamper_flags.load(std::memory_order_acquire) != 0u) {
+    tamper ^= (0x37c91e5bu ^ g_entry_caller_tamper_flags.load(std::memory_order_relaxed));
+  }
+
+  HMODULE h_self = nullptr;
+  if (!GetModuleHandleExW(
+          GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+          reinterpret_cast<LPCWSTR>(self_anchor_addr),
+          &h_self) ||
+      h_self == nullptr) {
+    return tamper ^ 0x41b2c3d4u;
+  }
+  HMODULE h_exe = GetModuleHandleW(nullptr);
+  if (h_exe == nullptr || h_exe == h_self) {
+    return tamper ^ 0x49c2d3e4u;
+  }
+
+  wchar_t w_self_path[2048] = {};
+  wchar_t w_exe_path[2048] = {};
+  const DWORD self_plen = GetModuleFileNameW(h_self, w_self_path, 2047);
+  const DWORD exe_plen = GetModuleFileNameW(h_exe, w_exe_path, 2047);
+  if (self_plen == 0 || exe_plen == 0) {
+    return tamper ^ 0x4fd2e3f4u;
+  }
+
+  const std::string self_norm = normalize_win32_wide_path_lower(w_self_path, self_plen);
+  const std::string exe_norm = normalize_win32_wide_path_lower(w_exe_path, exe_plen);
+  std::string self_dir, self_file, exe_dir, exe_file;
+  split_dir_and_filename(self_norm, self_dir, self_file);
+  split_dir_and_filename(exe_norm, exe_dir, exe_file);
+
+  // Extract expected DLL filename & single export symbol directly from h_self's own PE Export Directory
+  std::string self_exp_dll_lower;
+  std::string self_exp_sym_lower;
+  {
+    const auto *sbase = reinterpret_cast<const uint8_t *>(h_self);
+    const auto *sdos = reinterpret_cast<const IMAGE_DOS_HEADER *>(sbase);
+    if (sdos->e_magic == IMAGE_DOS_SIGNATURE && sdos->e_lfanew >= 0x40 && sdos->e_lfanew < 0x1000) {
+      const auto *snt = reinterpret_cast<const IMAGE_NT_HEADERS64 *>(sbase + sdos->e_lfanew);
+      if (snt->Signature == IMAGE_NT_SIGNATURE &&
+          snt->OptionalHeader.Magic == IMAGE_NT_OPTIONAL_HDR64_MAGIC &&
+          snt->OptionalHeader.NumberOfRvaAndSizes > IMAGE_DIRECTORY_ENTRY_EXPORT) {
+        const size_t simg = snt->OptionalHeader.SizeOfImage;
+        const IMAGE_DATA_DIRECTORY &sedir = snt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT];
+        if (sedir.VirtualAddress != 0 &&
+            sedir.Size >= sizeof(IMAGE_EXPORT_DIRECTORY) &&
+            uint64_t(sedir.VirtualAddress) + uint64_t(sedir.Size) <= uint64_t(simg)) {
+          const auto *sexp = reinterpret_cast<const IMAGE_EXPORT_DIRECTORY *>(sbase + sedir.VirtualAddress);
+          if (sexp->NumberOfFunctions != 1u || sexp->NumberOfNames != 1u) {
+            tamper ^= 0x50112233u;
+          }
+          if (sexp->Name != 0 && sexp->Name < simg) {
+            const char *dn = reinterpret_cast<const char *>(sbase + sexp->Name);
+            for (size_t k = 0; k < 64u && sexp->Name + k < simg && dn[k] != '\0'; ++k) {
+              char c = dn[k];
+              if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+              self_exp_dll_lower.push_back(c);
+            }
+          }
+          if (sexp->AddressOfNames != 0 && uint64_t(sexp->AddressOfNames) + 4ull <= uint64_t(simg) &&
+              sexp->NumberOfNames >= 1u) {
+            const uint32_t snrva = *reinterpret_cast<const uint32_t *>(sbase + sexp->AddressOfNames);
+            if (snrva != 0 && snrva < simg) {
+              const char *sn = reinterpret_cast<const char *>(sbase + snrva);
+              for (size_t k = 0; k < 96u && snrva + k < simg && sn[k] != '\0'; ++k) {
+                char c = sn[k];
+                if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+                self_exp_sym_lower.push_back(c);
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  if (self_exp_dll_lower.empty() || self_exp_sym_lower.empty()) {
+    tamper ^= 0x50998877u;
+  }
+
+  JSB_SCOPED_OBF_STR(exp_brand_sub, "jsbradge", 0x73a4b5c6u);
+  JSB_SCOPED_OBF_STR(exp_stealth_sub, "gd_native_", 0x8192a3b4u);
+  JSB_SCOPED_OBF_STR(exp_init_sub, "_library_init", 0x84b5c6d7u);
+  JSB_SCOPED_OBF_STR(exp_addon_sub, "/addons/jsbradge_runtime/bin/windows/release", 0x95c6d7e8u);
+
+  // 1. Exact filename check: renaming gd_native_core.dll / jsbradge_runtime.dll -> *_orig.dll immediately trips!
+  if (!self_exp_dll_lower.empty() && self_file != self_exp_dll_lower) {
+    tamper ^= 0x51a2b3c4u;
+  }
+
+  // 2. Named module handle identity check: detects proxy forwarder DLL loaded ahead of h_self
+  if (!self_exp_dll_lower.empty() && self_exp_dll_lower.size() < 63u) {
+    wchar_t w_dll_name[64] = {};
+    for (size_t i = 0; i < self_exp_dll_lower.size(); ++i) {
+      w_dll_name[i] = static_cast<wchar_t>(static_cast<uint8_t>(self_exp_dll_lower[i]));
+    }
+    HMODULE h_named = GetModuleHandleW(w_dll_name);
+    jsbradge_secure_zero_memory(w_dll_name, sizeof(w_dll_name));
+    if (h_named != h_self) {
+      tamper ^= 0x62b3c4d5u;
+    }
+  }
+
+  // 3. Directory check: h_self must sit beside Game.exe (or standard addon bin dir)
+  const bool in_exe_root = (!exe_dir.empty() && self_dir == exe_dir);
+  const bool in_addon_rel = (!exe_dir.empty() && self_dir == (exe_dir + exp_addon_sub.c_str()));
+  if (!in_exe_root && !in_addon_rel) {
+    tamper ^= 0x73c4d5e6u;
+  }
+
+  // 4. Walk PEB->Ldr->InMemoryOrderModuleList to catch PE Export Forwarders & local hijacker DLLs
+#if defined(_M_X64) || defined(__x86_64__)
+  const auto *peb = reinterpret_cast<const PEB *>(__readgsqword(0x60));
+  if (peb != nullptr && peb->Ldr != nullptr) {
+    const LIST_ENTRY *head = &peb->Ldr->InMemoryOrderModuleList;
+    const LIST_ENTRY *curr = head->Flink;
+    size_t guard_steps = 0;
+    while (curr != nullptr && curr != head && guard_steps++ < 2048u) {
+      const auto *ldr_entry = CONTAINING_RECORD(curr, LDR_DATA_TABLE_ENTRY, InMemoryOrderLinks);
+      curr = curr->Flink;
+      HMODULE h_mod = static_cast<HMODULE>(ldr_entry->DllBase);
+      if (h_mod == nullptr || h_mod == h_self) continue;
+
+      const auto *base = reinterpret_cast<const uint8_t *>(h_mod);
+      const auto *dos = reinterpret_cast<const IMAGE_DOS_HEADER *>(base);
+      if (dos->e_magic == IMAGE_DOS_SIGNATURE && dos->e_lfanew >= 0x40 && dos->e_lfanew < 0x1000) {
+        const auto *nt = reinterpret_cast<const IMAGE_NT_HEADERS64 *>(base + dos->e_lfanew);
+        if (nt->Signature == IMAGE_NT_SIGNATURE &&
+            nt->OptionalHeader.Magic == IMAGE_NT_OPTIONAL_HDR64_MAGIC) {
+          const size_t img_size = nt->OptionalHeader.SizeOfImage;
+          if (nt->OptionalHeader.NumberOfRvaAndSizes > IMAGE_DIRECTORY_ENTRY_EXPORT) {
+            const IMAGE_DATA_DIRECTORY &edir =
+                nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT];
+            if (edir.VirtualAddress != 0 &&
+                edir.Size >= sizeof(IMAGE_EXPORT_DIRECTORY) &&
+                uint64_t(edir.VirtualAddress) + uint64_t(edir.Size) <= uint64_t(img_size)) {
+              const auto *exp = reinterpret_cast<const IMAGE_EXPORT_DIRECTORY *>(base + edir.VirtualAddress);
+              if (exp->Name != 0 && exp->Name < img_size && !self_exp_dll_lower.empty()) {
+                if (ascii_equals_ci(
+                        reinterpret_cast<const char *>(base + exp->Name),
+                        img_size - exp->Name,
+                        self_exp_dll_lower.c_str(),
+                        self_exp_dll_lower.size())) {
+                  tamper ^= 0x84d5e6f7u;
+                }
+              }
+              const uint32_t n_names = exp->NumberOfNames < 8192u ? exp->NumberOfNames : 8192u;
+              if (exp->AddressOfNames != 0 && !self_exp_sym_lower.empty() &&
+                  uint64_t(exp->AddressOfNames) + uint64_t(n_names) * 4ull <= uint64_t(img_size)) {
+                const auto *name_rvas = reinterpret_cast<const uint32_t *>(base + exp->AddressOfNames);
+                for (uint32_t i = 0; i < n_names; ++i) {
+                  const uint32_t nrva = name_rvas[i];
+                  if (nrva != 0 && nrva < img_size) {
+                    if (ascii_equals_ci(
+                            reinterpret_cast<const char *>(base + nrva),
+                            img_size - nrva,
+                            self_exp_sym_lower.c_str(),
+                            self_exp_sym_lower.size())) {
+                      tamper ^= 0x95e6f708u;
+                      break;
+                    }
+                  }
+                }
+              }
+              const uint32_t n_funcs = exp->NumberOfFunctions < 8192u ? exp->NumberOfFunctions : 8192u;
+              if (exp->AddressOfFunctions != 0 &&
+                  uint64_t(exp->AddressOfFunctions) + uint64_t(n_funcs) * 4ull <= uint64_t(img_size)) {
+                const auto *func_rvas = reinterpret_cast<const uint32_t *>(base + exp->AddressOfFunctions);
+                for (uint32_t i = 0; i < n_funcs; ++i) {
+                  const uint32_t frva = func_rvas[i];
+                  // RVA inside export directory => PE Export Forwarder string!
+                  if (frva >= edir.VirtualAddress && frva < edir.VirtualAddress + edir.Size) {
+                    const size_t max_fwd = (edir.VirtualAddress + edir.Size) - frva;
+                    const char *fwd_str = reinterpret_cast<const char *>(base + frva);
+                    if ((!self_exp_sym_lower.empty() &&
+                         ascii_contains_ci(fwd_str, max_fwd, self_exp_sym_lower.c_str(), self_exp_sym_lower.size())) ||
+                        ascii_contains_ci(fwd_str, max_fwd, exp_brand_sub.c_str(), exp_brand_sub.length()) ||
+                        ascii_contains_ci(fwd_str, max_fwd, exp_stealth_sub.c_str(), exp_stealth_sub.length()) ||
+                        ascii_contains_ci(fwd_str, max_fwd, exp_init_sub.c_str(), exp_init_sub.length())) {
+                      tamper ^= 0xa6f70819u;
+                      break;
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      if (h_mod != h_exe && ldr_entry->FullDllName.Buffer != nullptr && ldr_entry->FullDllName.Length >= 2) {
+        const std::string mod_norm = normalize_win32_wide_path_lower(
+            ldr_entry->FullDllName.Buffer,
+            ldr_entry->FullDllName.Length / sizeof(wchar_t));
+        std::string mod_dir, mod_file;
+        split_dir_and_filename(mod_norm, mod_dir, mod_file);
+        if (is_known_re_module_filename(mod_file)) {
+          tamper ^= 0xe13579bdu;
+        }
+        if (!exe_dir.empty() && mod_dir == exe_dir && !mod_file.empty()) {
+          JSB_SCOPED_OBF_STR(gdn_pfx, "gd_native_", 0x3b4c5d01u);
+          if (mod_file.rfind(exp_brand_sub.c_str(), 0) == 0 ||
+              mod_file.rfind(gdn_pfx.c_str(), 0) == 0) {
+            tamper ^= 0xb708192au;
+          } else if (out_extra_local_dlls != nullptr) {
+            out_extra_local_dlls->push_back(mod_file);
+          }
+        } else if (!mod_dir.empty() && mod_dir != self_dir) {
+          JSB_SCOPED_OBF_STR(tmp_sub_a, "/appdata/local/temp/", 0x2a3b4c01u);
+          JSB_SCOPED_OBF_STR(tmp_sub_b, "/windows/temp/", 0x2a3b4c02u);
+          if (mod_norm.find(tmp_sub_a.c_str()) != std::string::npos ||
+              mod_norm.find(tmp_sub_b.c_str()) != std::string::npos) {
+            tamper ^= 0xd92a3b4cu;
+          } else {
+#if JSBRADGE_SHIPPING
+            const Win32TrustedRootsCache &roots = get_win32_trusted_roots(self_anchor_addr);
+            if (!is_in_trusted_win32_system_root(roots, mod_norm)) {
+              const std::wstring w_mod_full(
+                  ldr_entry->FullDllName.Buffer,
+                  ldr_entry->FullDllName.Length / sizeof(wchar_t));
+              if (!pe_image_has_embedded_security_dir(h_mod) ||
+                  !verify_win32_authenticode_cached(w_mod_full, mod_norm)) {
+                tamper ^= 0xd92a3b4cu;
+              }
+            }
+#endif
+          }
+        }
+      }
+    }
+  }
+#endif
+
+  // 5. Scan exe_dir on disk for renamed gd_native_*.dll / jsbradge*.dll or sideloaded hijacker DLLs
+  if (in_exe_root) {
+    std::wstring w_exe_str(w_exe_path, exe_plen);
+    const size_t last_sep = w_exe_str.find_last_of(L"\\/");
+    if (last_sep != std::wstring::npos) {
+      JSB_SCOPED_OBF_STR(dll_glob_ascii, "\\*.dll", 0xa1b2c3d4u);
+      JSB_SCOPED_OBF_STR(gdn_pfx2, "gd_native_", 0x3b4c5d01u);
+      std::wstring pattern = w_exe_str.substr(0, last_sep);
+      for (size_t i = 0; i < dll_glob_ascii.length(); ++i) {
+        pattern.push_back(static_cast<wchar_t>(static_cast<uint8_t>(dll_glob_ascii.c_str()[i])));
+      }
+      WIN32_FIND_DATAW ffd{};
+      HANDLE h_find = FindFirstFileW(pattern.c_str(), &ffd);
+      if (h_find != INVALID_HANDLE_VALUE) {
+        do {
+          if ((ffd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0) {
+            const std::string disk_file = normalize_win32_wide_path_lower(ffd.cFileName, std::wcslen(ffd.cFileName));
+            if (!disk_file.empty() && disk_file != self_exp_dll_lower) {
+              if (disk_file.rfind(exp_brand_sub.c_str(), 0) == 0 ||
+                  disk_file.rfind(gdn_pfx2.c_str(), 0) == 0) {
+                tamper ^= 0xc8192a3bu;
+              } else if (out_extra_local_dlls != nullptr) {
+                out_extra_local_dlls->push_back(disk_file);
+              }
+            }
+          }
+        } while (FindNextFileW(h_find, &ffd));
+        FindClose(h_find);
+      }
+    }
+  }
+
+  return tamper;
+}
+#elif defined(__ANDROID__) || defined(__linux__)
+
+struct ElfSelfRxProbeCtx {
+  uintptr_t anchor = 0;
+  bool found = false;
+  uint8_t sha256[32] = {};
+};
+
+static int locate_self_elf_rx_phdr_cb(struct dl_phdr_info *info, size_t, void *data) {
+  auto *ctx = static_cast<ElfSelfRxProbeCtx *>(data);
+  if (info == nullptr || info->dlpi_phdr == nullptr || ctx == nullptr) {
+    return 0;
+  }
+  const uintptr_t load_bias = static_cast<uintptr_t>(info->dlpi_addr);
+  for (uint16_t i = 0; i < info->dlpi_phnum; ++i) {
+    const auto &ph = info->dlpi_phdr[i];
+    if (ph.p_type != PT_LOAD || (ph.p_flags & PF_X) == 0u || ph.p_filesz == 0u) {
+      continue;
+    }
+    const uintptr_t seg_start = load_bias + static_cast<uintptr_t>(ph.p_vaddr);
+    const uintptr_t seg_end = seg_start + static_cast<uintptr_t>(ph.p_memsz);
+    if (ctx->anchor >= seg_start && ctx->anchor < seg_end) {
+      sha256_compute(
+          reinterpret_cast<const uint8_t *>(seg_start),
+          static_cast<size_t>(ph.p_filesz),
+          ctx->sha256);
+      ctx->found = true;
+      return 1;
+    }
+  }
+  return 0;
+}
+
+bool compute_elf_self_rx_sha256(const void *anchor_addr, uint8_t out_sha256[32]) noexcept {
+  ElfSelfRxProbeCtx ctx;
+  ctx.anchor = reinterpret_cast<uintptr_t>(anchor_addr);
+  (void)dl_iterate_phdr(&locate_self_elf_rx_phdr_cb, &ctx);
+  if (!ctx.found) {
+    return false;
+  }
+  std::memcpy(out_sha256, ctx.sha256, 32);
+  jsbradge_secure_zero_memory(ctx.sha256, sizeof(ctx.sha256));
+  return true;
+}
+
+uint32_t query_android_debugger_flags() noexcept {
+  JSB_SCOPED_OBF_STR(proc_status, "/proc/self/status", 0x57a913e2u);
+  JSB_SCOPED_OBF_STR(tracer_key, "TracerPid:", 0x2c48f19bu);
+  const int fd = ::open(proc_status.c_str(), O_RDONLY | O_CLOEXEC);
+  if (fd < 0) return 0u;
+  char buf[2048];
+  const ssize_t n = ::read(fd, buf, sizeof(buf) - 1);
+  ::close(fd);
+  if (n <= 0) return 0u;
+  buf[n] = '\0';
+  const char *hit = std::strstr(buf, tracer_key.c_str());
+  if (hit != nullptr) {
+    hit += tracer_key.length();
+    while (*hit == ' ' || *hit == '\t') ++hit;
+    if (*hit >= '1' && *hit <= '9') {
+      jsbradge_secure_zero_memory(buf, sizeof(buf));
+      return 0x73b9d15fu | query_watched_prologues_tamper_flags();
+    }
+  }
+  jsbradge_secure_zero_memory(buf, sizeof(buf));
+  return query_watched_prologues_tamper_flags();
 }
 #endif
 
@@ -942,11 +2069,51 @@ bool resolve_active_master_key(uint8_t out_master_key[32]) noexcept {
       return false;
     }
     std::memcpy(text_sha32, g_self_text_cache->full_sha256, 32);
+
+#if JSBRADGE_SHIPPING
+    if (HMODULE h_exe = GetModuleHandleW(nullptr)) {
+      if (g_exe_text_cache == nullptr) {
+        g_exe_text_cache = new ModuleTextIntegrityCache();
+      }
+      if (!g_exe_text_cache->initialized) {
+        if (!build_module_text_cache(reinterpret_cast<const void *>(h_exe), *g_exe_text_cache, &anti_tamper)) {
+          anti_tamper |= 0x29a1b3c5u;
+        }
+      }
+    }
+#endif
   }
 #if JSBRADGE_SHIPPING
   anti_tamper |= query_win32_debugger_flags();
+  anti_tamper |= query_win32_module_and_proxy_tamper_flags(
+      reinterpret_cast<const void *>(&jsbradge_load_protected_bundle),
+      nullptr);
+#endif
+#elif defined(__ANDROID__) || defined(__linux__)
+  if (!compute_elf_self_rx_sha256(
+          reinterpret_cast<const void *>(&jsbradge_load_protected_bundle),
+          text_sha32)) {
+    jsbradge_secure_zero_memory(snap, sizeof(snap));
+    return false;
+  }
+#if JSBRADGE_SHIPPING
+  anti_tamper |= query_android_debugger_flags();
 #endif
 #endif
+
+  // 无分支将 anti_tamper 混入全部 256 位代码段摘要：正常环境 anti_tamper==0 为恒等变换，
+  // 任何调试器、硬件断点、钩子或异常模块均使 4 分片白盒派生出完全错误的掩码，杜绝硬件断点跳分支提密钥
+  {
+    volatile uint32_t vt = anti_tamper;
+    const uint32_t t = vt;
+    for (uint32_t wi = 0; wi < 8u; ++wi) {
+      uint32_t pw = static_cast<uint32_t>(uint64_t(t) * (0x9e3779b1u + wi * 0x85ebca77u));
+      pw ^= rotl32(t, ((wi * 3u + 5u) & 31u) | 1u);
+      pw ^= static_cast<uint32_t>(uint64_t(pw >> 15u) * 0x2c1b3c6du);
+      const uint32_t cur = load_le32(text_sha32 + wi * 4u);
+      store_le32(text_sha32 + wi * 4u, cur ^ pw);
+    }
+  }
 
   uint8_t shares[4][32];
   uint8_t mask_buf[32];
@@ -981,15 +2148,9 @@ bool resolve_active_master_key(uint8_t out_master_key[32]) noexcept {
   jsbradge_secure_zero_memory(snap, sizeof(snap));
 
 #if JSBRADGE_SHIPPING
-  if (anti_tamper != 0u) {
-    g_shipping_security_tripped.store(1u, std::memory_order_release);
-    uint8_t poisoned[36];
-    std::memcpy(poisoned, out_master_key, 32);
-    store_le32(poisoned + 32, anti_tamper);
-    sha256_compute(poisoned, sizeof(poisoned), out_master_key);
-    jsbradge_secure_zero_memory(poisoned, sizeof(poisoned));
-    // Return true with poisoned key so failure occurs naturally inside AEAD Poly1305 verification
-    return true;
+  if (anti_tamper != 0u || tag_diff != 0u) {
+    jsbradge_secure_zero_memory(out_master_key, 32);
+    JSB_INLINE_SHIPPING_FAST_FAIL(anti_tamper != 0u ? anti_tamper : 0x704u);
   }
 #endif
 
@@ -1230,6 +2391,53 @@ bool verify_shipping_pck_and_environment(const Dictionary &manifest_dict) {
     }
   }
 
+#ifdef _WIN32
+  // 5. Block unauthorized sibling/sideloaded DLLs in exe_dir & verify host Game.exe .text SHA-256 if sealed
+  std::vector<std::string> extra_local_dlls;
+  const uint32_t mod_tamper = query_win32_module_and_proxy_tamper_flags(
+      reinterpret_cast<const void *>(&jsbradge_load_protected_bundle),
+      &extra_local_dlls);
+  if (mod_tamper != 0u) {
+    return false;
+  }
+  const Dictionary allowed_dlls =
+      (pi.has("dl") && Variant(pi["dl"]).get_type() == Variant::DICTIONARY)
+      ? Dictionary(pi["dl"])
+      : Dictionary();
+  for (const std::string &extra_dll : extra_local_dlls) {
+    const String dll_key = String::utf8(extra_dll.c_str());
+    if (!allowed_dlls.has(dll_key)) {
+      return false;
+    }
+  }
+  {
+    std::lock_guard<std::mutex> alock(g_allowed_sibling_dlls_mutex);
+    g_allowed_sibling_dlls.clear();
+    const Array dl_keys = allowed_dlls.keys();
+    for (int64_t i = 0; i < dl_keys.size(); ++i) {
+      const CharString ku8 = String(dl_keys[i]).to_lower().utf8();
+      if (ku8.length() > 0) {
+        g_allowed_sibling_dlls.emplace_back(ku8.get_data(), static_cast<size_t>(ku8.length()));
+      }
+    }
+    g_allowed_sibling_dlls_sealed.store(true, std::memory_order_release);
+  }
+
+  const String expected_exe_hex = String(pi.get("eh", "")).strip_edges().to_lower();
+  if (!expected_exe_hex.is_empty()) {
+    if (expected_exe_hex.length() != 64) return false;
+    uint8_t expected_exe_sha[32] = {};
+    if (!parse_hex_bytes(expected_exe_hex, expected_exe_sha, 32)) return false;
+    std::lock_guard<std::mutex> tlock(g_text_integrity_mutex);
+    if (g_exe_text_cache == nullptr || !g_exe_text_cache->initialized) {
+      return false;
+    }
+    if (std::memcmp(g_exe_text_cache->full_sha256, expected_exe_sha, 32) != 0) {
+      return false;
+    }
+  }
+#endif
+
   return true;
 }
 #endif
@@ -1249,7 +2457,8 @@ JsBradgeScriptMetadata metadata_from_dictionary(const Dictionary &dict) {
   meta.owner = String(dict.get("owner", "typescript"));
   meta.class_name = String(dict.get("className", ""));
   meta.base_type = String(dict.get("baseType", "Node"));
-  meta.bundle_manifest_path = String(dict.get("bundleManifestPath", "res://bundle/jsbradge.bundle.json"));
+  meta.bundle_manifest_path = String(
+      dict.get("bundleManifestPath", JSB_OBF_GD_STR("res://bundle/jsbradge.bundle.json", 0x41a2b3c4u)));
   meta.runtime_path = String(dict.get("runtimePath", ""));
   meta.auto_process = bool(Variant(dict.get("autoProcess", true)));
   meta.is_tool = bool(Variant(dict.get("isTool", false)));
@@ -1340,6 +2549,111 @@ void cache_script_metadata_dictionary(const String &archive_path, const Dictiona
   g_protected_metadata_cache->archive_path = archive_path;
 }
 
+void cache_script_metadata_direct_map(
+    const String &archive_path,
+    HashMap<String, JsBradgeScriptMetadata> &&direct_map) {
+  std::lock_guard<std::mutex> lock(g_protected_metadata_mutex);
+  if (g_protected_metadata_cache == nullptr) {
+    g_protected_metadata_cache = new ProtectedMetadataCache();
+  }
+  g_protected_metadata_cache->map = std::move(direct_map);
+  g_protected_metadata_cache->archive_path = archive_path;
+}
+
+struct V3MixPrng {
+  uint32_t a, b, c, d;
+
+  V3MixPrng(const uint8_t key32[32], uint32_t mod_idx) noexcept {
+    a = (load_le32(key32 + 0) ^ (mod_idx * 0x9e3779b1u)) | 1u;
+    b = (load_le32(key32 + 4) ^ 0x85ebca77u) | 1u;
+    c = (load_le32(key32 + 8) ^ 0xc2b2ae3du) | 1u;
+    d = (load_le32(key32 + 12) ^ 0x27d4eb2fu) | 1u;
+  }
+
+  uint32_t next_u32() noexcept {
+    const uint32_t t = (b << 9u);
+    uint32_t r = a * 5u;
+    r = rotl32(r, 7u) * 9u;
+    c ^= a;
+    d ^= b;
+    b ^= c;
+    a ^= d;
+    c ^= t;
+    d = rotl32(d, 11u);
+    return r;
+  }
+};
+
+void unscramble_v8_cached_data_v3(
+    std::vector<uint8_t> &data,
+    const uint8_t mod_key32[32],
+    uint32_t module_index) noexcept {
+  const size_t len = data.size();
+  if (len == 0) return;
+
+  V3MixPrng prng(mod_key32, module_index);
+  struct BlockSpan {
+    uint32_t start;
+    uint32_t length;
+  };
+  std::vector<BlockSpan> blocks;
+  blocks.reserve((len / 32u) + 8u);
+  size_t pos = 0;
+  while (pos < len) {
+    const size_t step = 13u + static_cast<size_t>(prng.next_u32() % 67u);
+    const size_t blen = (len - pos < step) ? (len - pos) : step;
+    blocks.push_back({static_cast<uint32_t>(pos), static_cast<uint32_t>(blen)});
+    pos += blen;
+  }
+
+  const size_t k = blocks.size();
+  std::vector<uint32_t> perm(k);
+  for (size_t i = 0; i < k; ++i) {
+    perm[i] = static_cast<uint32_t>(i);
+  }
+  for (size_t i = k; i > 1u; --i) {
+    const size_t idx = i - 1u;
+    const size_t j = static_cast<size_t>(prng.next_u32() % static_cast<uint32_t>(i));
+    const uint32_t tmp = perm[idx];
+    perm[idx] = perm[j];
+    perm[j] = tmp;
+  }
+
+  std::vector<uint8_t> restored(len);
+  size_t src_off = 0;
+  for (size_t m = 0; m < k; ++m) {
+    const BlockSpan &span = blocks[perm[m]];
+    std::memcpy(restored.data() + span.start, data.data() + src_off, span.length);
+    src_off += span.length;
+  }
+  jsbradge_secure_zero_memory(data.data(), data.size());
+
+  uint32_t w_state = load_le32(mod_key32 + 16) ^ (module_index * 0x165667b1u);
+  const uint32_t w_key = load_le32(mod_key32 + 20) | 1u;
+  const uint32_t w_xor = load_le32(mod_key32 + 24);
+  for (size_t i = 0; i < len; ++i) {
+    if ((i & 3u) == 0u) {
+      w_state = w_state + w_key + (static_cast<uint32_t>(i) * 0x9e3779b9u);
+      w_state ^= (w_state * (w_state | 5u)) >> 11u;
+      w_state = rotl32(w_state, 13u) ^ w_xor;
+    }
+    const uint8_t mask_b = static_cast<uint8_t>((w_state >> ((i & 3u) * 8u)) & 0xffu);
+    restored[i] ^= mask_b;
+  }
+
+  data = std::move(restored);
+}
+
+std::string bytes_to_lower_hex(const uint8_t *raw, size_t n) {
+  static constexpr char kHex[] = "0123456789abcdef";
+  std::string out(n * 2u, '0');
+  for (size_t i = 0; i < n; ++i) {
+    out[i * 2u] = kHex[(raw[i] >> 4) & 0xf];
+    out[i * 2u + 1u] = kHex[raw[i] & 0xf];
+  }
+  return out;
+}
+
 // ---------------- Headerless W^X In-Memory Native AOT Module State ----------------
 
 constexpr uint32_t JSE_FLAG_NATIVE_AOT = 1u << 4;
@@ -1411,6 +2725,9 @@ uint8_t *g_aot_mapped_base = nullptr;
 size_t g_aot_mapped_size = 0;
 uint8_t g_loaded_aot_sha256[32] = {};
 std::atomic<JsBradgeAotDispatchFn> g_active_aot_dispatcher{nullptr};
+JsBradgeAotDispatchFn g_static_aot_dispatcher = nullptr;
+uint32_t g_static_aot_slot_mask = 0u;
+uint64_t g_static_aot_const_key = 0ull;
 std::atomic<uint32_t> g_active_aot_invocations{0};
 std::mutex g_aot_unmap_wait_mutex;
 std::condition_variable g_aot_unmap_cv;
@@ -1480,7 +2797,24 @@ void unmap_aot_module_locked() noexcept {
     g_aot_mapped_base = nullptr;
     g_aot_mapped_size = 0;
   }
+#elif defined(__ANDROID__) || defined(__linux__)
+  if (g_aot_mapped_base != nullptr) {
+    if (g_aot_mapped_size > 0) {
+      if (mprotect(g_aot_mapped_base, g_aot_mapped_size, PROT_READ | PROT_WRITE) == 0) {
+        jsbradge_secure_zero_memory(g_aot_mapped_base, g_aot_mapped_size);
+      }
+      (void)munmap(g_aot_mapped_base, g_aot_mapped_size);
+    }
+    g_aot_mapped_base = nullptr;
+    g_aot_mapped_size = 0;
+  }
 #endif
+  if (g_static_aot_dispatcher != nullptr) {
+    g_aot_host_api.session_slot_mask = g_static_aot_slot_mask;
+    g_aot_host_api.rt_zero = 0u;
+    g_aot_host_api.const_unmask_key = g_static_aot_const_key;
+    g_active_aot_dispatcher.store(g_static_aot_dispatcher, std::memory_order_release);
+  }
 }
 
 bool map_encrypted_aot_pe_in_memory(
@@ -1490,12 +2824,275 @@ bool map_encrypted_aot_pe_in_memory(
     uint32_t session_slot_mask,
     uint64_t const_unmask_key,
     String &out_error_code) {
-#ifndef _WIN32
+#if !defined(_WIN32) && (defined(__ANDROID__) || defined(__linux__))
+  if (pe_bytes == nullptr || pe_len < sizeof(Elf64_Ehdr) || pe_len > (32u * 1024u * 1024u)) {
+    out_error_code = "E_721";
+    return false;
+  }
+
+  // If a cross-platform bundle carries a PE64 x64 image on Android/Linux and static AOT is registered, keep static AOT
+  if (pe_bytes[0] == 0x4du && pe_bytes[1] == 0x5au) {
+    std::lock_guard<std::mutex> lock(g_aot_module_mutex);
+    if (g_static_aot_dispatcher != nullptr) {
+      return true;
+    }
+    out_error_code = "E_722";
+    return false;
+  }
+
+  uint8_t incoming_sha[32];
+  sha256_compute(pe_bytes, pe_len, incoming_sha);
+
+  std::lock_guard<std::mutex> lock(g_aot_module_mutex);
+  if (g_active_aot_dispatcher.load(std::memory_order_acquire) != nullptr &&
+      g_aot_mapped_base != nullptr &&
+      std::memcmp(g_loaded_aot_sha256, incoming_sha, 32) == 0 &&
+      g_aot_host_api.session_slot_mask == session_slot_mask &&
+      g_aot_host_api.const_unmask_key == const_unmask_key) {
+    jsbradge_secure_zero_memory(incoming_sha, sizeof(incoming_sha));
+    return true;
+  }
+
+  unmap_aot_module_locked();
+
+  const auto *ehdr = reinterpret_cast<const Elf64_Ehdr *>(pe_bytes);
+  if (ehdr->e_ident[EI_MAG0] != ELFMAG0 ||
+      ehdr->e_ident[EI_MAG1] != ELFMAG1 ||
+      ehdr->e_ident[EI_MAG2] != ELFMAG2 ||
+      ehdr->e_ident[EI_MAG3] != ELFMAG3 ||
+      ehdr->e_ident[EI_CLASS] != ELFCLASS64 ||
+      ehdr->e_ident[EI_DATA] != ELFDATA2LSB ||
+      ehdr->e_type != ET_DYN) {
+    jsbradge_secure_zero_memory(incoming_sha, sizeof(incoming_sha));
+    out_error_code = "E_722";
+    return false;
+  }
+
+#if defined(__aarch64__)
+  constexpr uint16_t kExpectedMachine = EM_AARCH64;
+  constexpr uint32_t kExpectedRelRelative = 1027u; // R_AARCH64_RELATIVE
+#elif defined(__x86_64__)
+  constexpr uint16_t kExpectedMachine = EM_X86_64;
+  constexpr uint32_t kExpectedRelRelative = 8u; // R_X86_64_RELATIVE
+#else
+  constexpr uint16_t kExpectedMachine = 0u;
+  constexpr uint32_t kExpectedRelRelative = 0u;
+#endif
+
+  if (kExpectedMachine == 0u || ehdr->e_machine != kExpectedMachine) {
+    jsbradge_secure_zero_memory(incoming_sha, sizeof(incoming_sha));
+    out_error_code = "E_723";
+    return false;
+  }
+
+  if (ehdr->e_phnum == 0 || ehdr->e_phentsize != sizeof(Elf64_Phdr) ||
+      uint64_t(ehdr->e_phoff) + uint64_t(ehdr->e_phnum) * sizeof(Elf64_Phdr) > uint64_t(pe_len)) {
+    jsbradge_secure_zero_memory(incoming_sha, sizeof(incoming_sha));
+    out_error_code = "E_726";
+    return false;
+  }
+
+  const long sys_page = sysconf(_SC_PAGESIZE);
+  const size_t page_size = (sys_page > 0) ? static_cast<size_t>(sys_page) : 16384u;
+  const auto align_down = [page_size](uint64_t v) -> uint64_t {
+    return v & ~(static_cast<uint64_t>(page_size) - 1ull);
+  };
+  const auto align_up = [page_size](uint64_t v) -> uint64_t {
+    const uint64_t mask = static_cast<uint64_t>(page_size) - 1ull;
+    return (v + mask) & ~mask;
+  };
+
+  const auto *phdrs = reinterpret_cast<const Elf64_Phdr *>(pe_bytes + ehdr->e_phoff);
+  bool has_load = false;
+  uint64_t min_vaddr = UINT64_MAX;
+  uint64_t max_vaddr = 0;
+  const Elf64_Phdr *dyn_phdr = nullptr;
+
+  for (uint16_t i = 0; i < ehdr->e_phnum; ++i) {
+    const Elf64_Phdr &ph = phdrs[i];
+    if (ph.p_type == PT_DYNAMIC) {
+      dyn_phdr = &ph;
+      continue;
+    }
+    if (ph.p_type != PT_LOAD || ph.p_memsz == 0) {
+      continue;
+    }
+    if ((ph.p_flags & PF_X) != 0u && (ph.p_flags & PF_W) != 0u) {
+      jsbradge_secure_zero_memory(incoming_sha, sizeof(incoming_sha));
+      out_error_code = "E_730";
+      return false;
+    }
+    if (ph.p_filesz > ph.p_memsz || uint64_t(ph.p_offset) + uint64_t(ph.p_filesz) > uint64_t(pe_len)) {
+      jsbradge_secure_zero_memory(incoming_sha, sizeof(incoming_sha));
+      out_error_code = "E_728";
+      return false;
+    }
+    const uint64_t lo = align_down(ph.p_vaddr);
+    const uint64_t hi = align_up(ph.p_vaddr + ph.p_memsz);
+    if (!has_load || lo < min_vaddr) min_vaddr = lo;
+    if (!has_load || hi > max_vaddr) max_vaddr = hi;
+    has_load = true;
+  }
+
+  if (!has_load || max_vaddr <= min_vaddr || (max_vaddr - min_vaddr) > (32u * 1024u * 1024u)) {
+    jsbradge_secure_zero_memory(incoming_sha, sizeof(incoming_sha));
+    out_error_code = "E_726";
+    return false;
+  }
+
+  const size_t total_span = static_cast<size_t>(max_vaddr - min_vaddr);
+  if (uint64_t(entry_rva) < min_vaddr || uint64_t(entry_rva) >= max_vaddr) {
+    jsbradge_secure_zero_memory(incoming_sha, sizeof(incoming_sha));
+    out_error_code = "E_731";
+    return false;
+  }
+
+  void *raw_map = mmap(nullptr, total_span, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+  if (raw_map == MAP_FAILED || raw_map == nullptr) {
+    jsbradge_secure_zero_memory(incoming_sha, sizeof(incoming_sha));
+    out_error_code = "E_727";
+    return false;
+  }
+
+  auto *image_base = static_cast<uint8_t *>(raw_map);
+  const uintptr_t load_bias = reinterpret_cast<uintptr_t>(image_base) - static_cast<uintptr_t>(min_vaddr);
+
+  for (uint16_t i = 0; i < ehdr->e_phnum; ++i) {
+    const Elf64_Phdr &ph = phdrs[i];
+    if (ph.p_type != PT_LOAD || ph.p_filesz == 0) continue;
+    std::memcpy(image_base + (ph.p_vaddr - min_vaddr), pe_bytes + ph.p_offset, static_cast<size_t>(ph.p_filesz));
+  }
+
+  // Wipe ELF header signature bytes in mapped memory if PT_LOAD covered vaddr 0
+  if (min_vaddr == 0 && total_span >= sizeof(Elf64_Ehdr) && entry_rva >= sizeof(Elf64_Ehdr)) {
+    jsbradge_secure_zero_memory(image_base, sizeof(Elf64_Ehdr));
+  }
+
+  if (dyn_phdr != nullptr && dyn_phdr->p_memsz >= sizeof(Elf64_Dyn)) {
+    if (dyn_phdr->p_vaddr < min_vaddr || dyn_phdr->p_vaddr + dyn_phdr->p_memsz > max_vaddr) {
+      jsbradge_secure_zero_memory(image_base, total_span);
+      (void)munmap(image_base, total_span);
+      jsbradge_secure_zero_memory(incoming_sha, sizeof(incoming_sha));
+      out_error_code = "E_729";
+      return false;
+    }
+    const auto *dyn = reinterpret_cast<const Elf64_Dyn *>(image_base + (dyn_phdr->p_vaddr - min_vaddr));
+    const size_t max_dyn = static_cast<size_t>(dyn_phdr->p_memsz / sizeof(Elf64_Dyn));
+    uint64_t rela_vaddr = 0;
+    uint64_t rela_sz = 0;
+    uint64_t rela_ent = sizeof(Elf64_Rela);
+    bool has_rela = false;
+
+    for (size_t d = 0; d < max_dyn; ++d) {
+      if (dyn[d].d_tag == DT_NULL) break;
+      if (dyn[d].d_tag == DT_NEEDED) {
+        jsbradge_secure_zero_memory(image_base, total_span);
+        (void)munmap(image_base, total_span);
+        jsbradge_secure_zero_memory(incoming_sha, sizeof(incoming_sha));
+        out_error_code = "E_724";
+        return false;
+      }
+      if (dyn[d].d_tag == DT_RELA) {
+        rela_vaddr = dyn[d].d_un.d_ptr;
+        has_rela = true;
+      } else if (dyn[d].d_tag == DT_RELASZ) {
+        rela_sz = dyn[d].d_un.d_val;
+      } else if (dyn[d].d_tag == DT_RELAENT) {
+        rela_ent = dyn[d].d_un.d_val;
+      }
+    }
+
+    if (has_rela && rela_sz > 0) {
+      if (rela_ent != sizeof(Elf64_Rela) || rela_vaddr < min_vaddr || rela_vaddr + rela_sz > max_vaddr) {
+        jsbradge_secure_zero_memory(image_base, total_span);
+        (void)munmap(image_base, total_span);
+        jsbradge_secure_zero_memory(incoming_sha, sizeof(incoming_sha));
+        out_error_code = "E_729";
+        return false;
+      }
+      const auto *rela = reinterpret_cast<const Elf64_Rela *>(image_base + (rela_vaddr - min_vaddr));
+      const size_t rela_count = static_cast<size_t>(rela_sz / sizeof(Elf64_Rela));
+      for (size_t r = 0; r < rela_count; ++r) {
+        const uint32_t rtype = static_cast<uint32_t>(ELF64_R_TYPE(rela[r].r_info));
+        if (rtype == 0u) continue;
+        if (rtype != kExpectedRelRelative ||
+            rela[r].r_offset < min_vaddr ||
+            rela[r].r_offset + 8ull > max_vaddr) {
+          jsbradge_secure_zero_memory(image_base, total_span);
+          (void)munmap(image_base, total_span);
+          jsbradge_secure_zero_memory(incoming_sha, sizeof(incoming_sha));
+          out_error_code = "E_729";
+          return false;
+        }
+        const uint64_t patched = static_cast<uint64_t>(load_bias) + static_cast<uint64_t>(rela[r].r_addend);
+        store_le64(image_base + (rela[r].r_offset - min_vaddr), patched);
+      }
+    }
+  }
+
+  bool entry_in_exec = false;
+  for (uint16_t i = 0; i < ehdr->e_phnum; ++i) {
+    const Elf64_Phdr &ph = phdrs[i];
+    if (ph.p_type != PT_LOAD || ph.p_memsz == 0) continue;
+    const uint64_t seg_lo = align_down(ph.p_vaddr);
+    const uint64_t seg_hi = align_up(ph.p_vaddr + ph.p_memsz);
+    uint8_t *seg_ptr = image_base + (seg_lo - min_vaddr);
+    const size_t seg_len = static_cast<size_t>(seg_hi - seg_lo);
+    const bool is_exec = (ph.p_flags & PF_X) != 0u;
+    const bool is_write = (ph.p_flags & PF_W) != 0u;
+    const int prot = is_exec ? (PROT_READ | PROT_EXEC) : (is_write ? (PROT_READ | PROT_WRITE) : PROT_READ);
+
+    if (mprotect(seg_ptr, seg_len, prot) != 0) {
+      const int err = errno;
+      jsbradge_secure_zero_memory(image_base, total_span);
+      (void)munmap(image_base, total_span);
+      jsbradge_secure_zero_memory(incoming_sha, sizeof(incoming_sha));
+      // If SELinux strict W^X denies anonymous PROT_EXEC, keep static/JS fallback alive without failing bundle load
+      if (is_exec && (err == EACCES || err == EPERM)) {
+        return true;
+      }
+      out_error_code = "E_730";
+      return false;
+    }
+
+    if (is_exec) {
+      __builtin___clear_cache(reinterpret_cast<char *>(seg_ptr), reinterpret_cast<char *>(seg_ptr + seg_len));
+      if (uint64_t(entry_rva) >= ph.p_vaddr && uint64_t(entry_rva) < ph.p_vaddr + ph.p_memsz) {
+        entry_in_exec = true;
+      }
+    }
+  }
+
+  if (!entry_in_exec) {
+    (void)munmap(image_base, total_span);
+    jsbradge_secure_zero_memory(incoming_sha, sizeof(incoming_sha));
+    out_error_code = "E_731";
+    return false;
+  }
+
+  const uintptr_t entry_addr = load_bias + static_cast<uintptr_t>(entry_rva);
+  g_aot_mapped_base = image_base;
+  g_aot_mapped_size = total_span;
+  std::memcpy(g_loaded_aot_sha256, incoming_sha, 32);
+  jsbradge_secure_zero_memory(incoming_sha, sizeof(incoming_sha));
+
+  g_aot_host_api.session_slot_mask = session_slot_mask;
+  g_aot_host_api.rt_zero = 0u;
+  g_aot_host_api.const_unmask_key = const_unmask_key;
+
+  auto fn_dispatch = reinterpret_cast<JsBradgeAotDispatchFn>(entry_addr);
+  g_active_aot_dispatcher.store(fn_dispatch, std::memory_order_release);
+  return true;
+#elif !defined(_WIN32)
   (void)pe_bytes;
   (void)pe_len;
   (void)entry_rva;
   (void)session_slot_mask;
   (void)const_unmask_key;
+  std::lock_guard<std::mutex> lock(g_aot_module_mutex);
+  if (g_static_aot_dispatcher != nullptr) {
+    return true;
+  }
   out_error_code = "E_720";
   return false;
 #else
@@ -1671,9 +3268,14 @@ bool map_encrypted_aot_pe_in_memory(
     const size_t sec_span = vs != 0 ? vs : rs;
     if (sec_span == 0) continue;
 
-    // Wipe and unmap .reloc section so relocation metadata leaves zero footprint in RAM
-    if (sec[i].Name[0] == '.' && sec[i].Name[1] == 'r' && sec[i].Name[2] == 'e' &&
-        sec[i].Name[3] == 'l' && sec[i].Name[4] == 'o' && sec[i].Name[5] == 'c') {
+    // Wipe and unmap .reloc, .pdata, and .xdata sections so relocation & function-boundary unwind tables leave zero footprint in RAM
+    const bool is_reloc = (sec[i].Name[0] == '.' && sec[i].Name[1] == 'r' && sec[i].Name[2] == 'e' &&
+                           sec[i].Name[3] == 'l' && sec[i].Name[4] == 'o' && sec[i].Name[5] == 'c');
+    const bool is_pdata = (sec[i].Name[0] == '.' && sec[i].Name[1] == 'p' && sec[i].Name[2] == 'd' &&
+                           sec[i].Name[3] == 'a' && sec[i].Name[4] == 't' && sec[i].Name[5] == 'a');
+    const bool is_xdata = (sec[i].Name[0] == '.' && sec[i].Name[1] == 'x' && sec[i].Name[2] == 'd' &&
+                           sec[i].Name[3] == 'a' && sec[i].Name[4] == 't' && sec[i].Name[5] == 'a');
+    if (is_reloc || is_pdata || is_xdata) {
       jsbradge_secure_zero_memory(image_base + va, sec_span);
       (void)VirtualProtect(image_base + va, sec_span, PAGE_NOACCESS, &old_prot);
       continue;
@@ -1760,6 +3362,143 @@ void jsbradge_register_prologue_watch(const void *fn_ptr) noexcept {
   register_watched_prologue_internal(fn_ptr);
 }
 
+void jsbradge_verify_entry_caller_trust(
+    const void *caller_ret_addr,
+    const void *get_proc_addr) noexcept {
+#if defined(_WIN32) && JSBRADGE_SHIPPING
+  HMODULE h_exe = GetModuleHandleW(nullptr);
+  if (h_exe == nullptr || caller_ret_addr == nullptr || get_proc_addr == nullptr) {
+    g_entry_caller_tamper_flags.fetch_or(0x11a2b3c4u, std::memory_order_release);
+    JSB_INLINE_SHIPPING_FAST_FAIL(0x11a2b3c4u);
+  }
+  const auto *base = reinterpret_cast<const uint8_t *>(h_exe);
+  const auto *dos = reinterpret_cast<const IMAGE_DOS_HEADER *>(base);
+  if (dos->e_magic != IMAGE_DOS_SIGNATURE || dos->e_lfanew < 0x40 || dos->e_lfanew > 0x1000) {
+    g_entry_caller_tamper_flags.fetch_or(0x22b3c4d5u, std::memory_order_release);
+    JSB_INLINE_SHIPPING_FAST_FAIL(0x22b3c4d5u);
+  }
+  const auto *nt = reinterpret_cast<const IMAGE_NT_HEADERS64 *>(base + dos->e_lfanew);
+  if (nt->Signature != IMAGE_NT_SIGNATURE ||
+      nt->OptionalHeader.Magic != IMAGE_NT_OPTIONAL_HDR64_MAGIC) {
+    g_entry_caller_tamper_flags.fetch_or(0x33c4d5e6u, std::memory_order_release);
+    JSB_INLINE_SHIPPING_FAST_FAIL(0x33c4d5e6u);
+  }
+  const uintptr_t exe_start = reinterpret_cast<uintptr_t>(base);
+  const uintptr_t exe_end = exe_start + static_cast<uintptr_t>(nt->OptionalHeader.SizeOfImage);
+  const uintptr_t ret_u = reinterpret_cast<uintptr_t>(caller_ret_addr);
+  const uintptr_t gpa_u = reinterpret_cast<uintptr_t>(get_proc_addr);
+  if (ret_u < exe_start || ret_u >= exe_end || gpa_u < exe_start || gpa_u >= exe_end) {
+    g_entry_caller_tamper_flags.fetch_or(0x44d5e6f7u, std::memory_order_release);
+    JSB_INLINE_SHIPPING_FAST_FAIL(0x44d5e6f7u);
+  }
+  HMODULE h_ret_mod = nullptr;
+  HMODULE h_gpa_mod = nullptr;
+  if (!GetModuleHandleExW(
+          GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+          reinterpret_cast<LPCWSTR>(caller_ret_addr),
+          &h_ret_mod) ||
+      !GetModuleHandleExW(
+          GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+          reinterpret_cast<LPCWSTR>(get_proc_addr),
+          &h_gpa_mod) ||
+      h_ret_mod != h_exe ||
+      h_gpa_mod != h_exe) {
+    g_entry_caller_tamper_flags.fetch_or(0x55e6f708u, std::memory_order_release);
+    JSB_INLINE_SHIPPING_FAST_FAIL(0x55e6f708u);
+  }
+  g_entry_caller_verified.store(1u, std::memory_order_release);
+  const void *self_anchor = reinterpret_cast<const void *>(&jsbradge_load_protected_bundle);
+  harden_win32_process_kernel_dacl();
+  install_win32_ldr_dll_whitelist_guard(self_anchor);
+  const uint32_t early_tamper =
+      query_win32_debugger_flags() |
+      query_win32_module_and_proxy_tamper_flags(self_anchor, nullptr);
+  if (early_tamper != 0u || g_entry_caller_tamper_flags.load(std::memory_order_acquire) != 0u) {
+    JSB_INLINE_SHIPPING_FAST_FAIL(early_tamper != 0u ? early_tamper : 0x37c91e5bu);
+  }
+#else
+  (void)caller_ret_addr;
+  (void)get_proc_addr;
+#endif
+}
+
+bool jsbradge_decrypt_protected_module_entry(
+    JsBradgeProtectedModuleEntry &entry,
+    std::vector<uint8_t> &out_plain_cached_data) noexcept {
+  out_plain_cached_data.clear();
+  if (!entry.is_encrypted_v3) {
+    out_plain_cached_data = std::move(entry.bytecode);
+    entry.wipe_in_place();
+    return !out_plain_cached_data.empty();
+  }
+  if (jsbradge_is_shipping_security_tripped() || entry.bytecode.empty()) {
+    entry.wipe_in_place();
+    return false;
+  }
+
+  uint8_t mod_key[32];
+  const uint8_t *ram_mask = ram_ephemeral_key_mask();
+  for (size_t i = 0; i < 32u; ++i) {
+    mod_key[i] = static_cast<uint8_t>(entry.masked_mod_key[i] ^ ram_mask[i]);
+  }
+  uint8_t aad[20];
+  std::memcpy(aad + 0, entry.mod_salt, 16);
+  store_le32(aad + 16, entry.module_index);
+  const uint32_t mod_idx = entry.module_index;
+
+  std::vector<uint8_t> record_plain;
+  const bool auth_ok = chacha20_poly1305_decrypt(
+      mod_key,
+      entry.mod_nonce,
+      aad,
+      sizeof(aad),
+      entry.bytecode.data(),
+      entry.bytecode.size(),
+      entry.mod_tag,
+      record_plain);
+  jsbradge_secure_zero_memory(aad, sizeof(aad));
+  entry.wipe_in_place();
+
+  if (!auth_ok || record_plain.size() < 12u) {
+    jsbradge_secure_zero_memory(mod_key, sizeof(mod_key));
+    if (!record_plain.empty()) {
+      jsbradge_secure_zero_memory(record_plain.data(), record_plain.size());
+    }
+    return false;
+  }
+
+  const size_t total = record_plain.size();
+  const uint32_t id_len = load_le32(record_plain.data() + 0);
+  if (id_len == 0u || 4u + static_cast<size_t>(id_len) + 8u > total) {
+    jsbradge_secure_zero_memory(mod_key, sizeof(mod_key));
+    jsbradge_secure_zero_memory(record_plain.data(), record_plain.size());
+    return false;
+  }
+  entry.module_id = String::utf8(
+      reinterpret_cast<const char *>(record_plain.data() + 4),
+      static_cast<int64_t>(id_len));
+  const size_t meta_off = 4u + static_cast<size_t>(id_len);
+  entry.wrapped_utf16_length = load_le32(record_plain.data() + meta_off);
+  const uint32_t bc_len = load_le32(record_plain.data() + meta_off + 4u);
+  const size_t bc_off = meta_off + 8u;
+  if (bc_len == 0u || bc_off + static_cast<size_t>(bc_len) != total) {
+    jsbradge_secure_zero_memory(mod_key, sizeof(mod_key));
+    jsbradge_secure_zero_memory(record_plain.data(), record_plain.size());
+    return false;
+  }
+
+  out_plain_cached_data.resize(bc_len);
+  std::memcpy(out_plain_cached_data.data(), record_plain.data() + bc_off, bc_len);
+  jsbradge_secure_zero_memory(record_plain.data(), record_plain.size());
+  record_plain.clear();
+
+  if (entry.wrapped_utf16_length > 0u) {
+    unscramble_v8_cached_data_v3(out_plain_cached_data, mod_key, mod_idx);
+  }
+  jsbradge_secure_zero_memory(mod_key, sizeof(mod_key));
+  return true;
+}
+
 bool jsbradge_is_shipping_security_tripped() noexcept {
   return g_shipping_security_tripped.load(std::memory_order_acquire) != 0u;
 }
@@ -1769,30 +3508,45 @@ bool jsbradge_periodic_shipping_security_tick() noexcept {
   if (g_shipping_security_tripped.load(std::memory_order_relaxed) != 0u) {
     return true;
   }
+  const bool urgent_wintrust =
+      g_pending_external_wintrust_audit.exchange(0u, std::memory_order_acq_rel) != 0u;
   const uint32_t tick = g_periodic_tick_counter.fetch_add(1u, std::memory_order_relaxed);
-  if ((tick & 0xffu) != 0x80u) {
+  if (!urgent_wintrust && (tick & 0x3fu) != 0x20u) {
     return false;
   }
 
   uint32_t flags = query_win32_debugger_flags();
+  std::vector<std::string> runtime_extra_dlls;
+  flags |= query_win32_module_and_proxy_tamper_flags(
+      reinterpret_cast<const void *>(&jsbradge_load_protected_bundle),
+      &runtime_extra_dlls);
+  if (!runtime_extra_dlls.empty() && g_allowed_sibling_dlls_sealed.load(std::memory_order_acquire)) {
+    std::lock_guard<std::mutex> alock(g_allowed_sibling_dlls_mutex);
+    for (const std::string &ed : runtime_extra_dlls) {
+      if (std::find(g_allowed_sibling_dlls.begin(), g_allowed_sibling_dlls.end(), ed) ==
+          g_allowed_sibling_dlls.end()) {
+        flags |= 0xc4b3a291u;
+        break;
+      }
+    }
+  }
 
   {
     std::lock_guard<std::mutex> tlock(g_text_integrity_mutex);
-    if (g_self_text_cache != nullptr && g_self_text_cache->initialized &&
-        !g_self_text_cache->chunk_tags.empty()) {
-      const size_t total_chunks = g_self_text_cache->chunk_tags.size();
-      const size_t idx = g_rolling_chunk_cursor.fetch_add(1u, std::memory_order_relaxed) % total_chunks;
-      // Recompute exact chunk boundaries matching startup build_module_text_cache
+    const uint32_t roll_step = g_rolling_chunk_cursor.fetch_add(1u, std::memory_order_relaxed);
+    auto verify_one_rolling_chunk = [&](const ModuleTextIntegrityCache *cache, uint32_t fail_flag) {
+      if (cache == nullptr || !cache->initialized || cache->chunk_tags.empty()) return;
+      const size_t idx = roll_step % cache->chunk_tags.size();
       size_t offset = 0;
       size_t rel_idx = 0;
       size_t cur_chunk = 0;
-      while (offset < g_self_text_cache->text_len) {
-        size_t chunk_len = (g_self_text_cache->text_len - offset > TEXT_GUARD_CHUNK_SIZE)
+      while (offset < cache->text_len) {
+        size_t chunk_len = (cache->text_len - offset > TEXT_GUARD_CHUNK_SIZE)
             ? TEXT_GUARD_CHUNK_SIZE
-            : (g_self_text_cache->text_len - offset);
-        while (rel_idx < g_self_text_cache->dir64_reloc_offsets.size() &&
-               static_cast<size_t>(g_self_text_cache->dir64_reloc_offsets[rel_idx]) < offset + chunk_len) {
-          const size_t roff = static_cast<size_t>(g_self_text_cache->dir64_reloc_offsets[rel_idx]);
+            : (cache->text_len - offset);
+        while (rel_idx < cache->dir64_reloc_offsets.size() &&
+               static_cast<size_t>(cache->dir64_reloc_offsets[rel_idx]) < offset + chunk_len) {
+          const size_t roff = static_cast<size_t>(cache->dir64_reloc_offsets[rel_idx]);
           if (roff > offset && roff + 8u > offset + chunk_len) {
             chunk_len = roff - offset;
             break;
@@ -1801,21 +3555,23 @@ bool jsbradge_periodic_shipping_security_tick() noexcept {
         }
         if (cur_chunk == idx) {
           const uint32_t live_tag = hash_normalized_text_slice(
-              g_self_text_cache->text_addr,
+              cache->text_addr,
               offset,
               chunk_len,
-              g_self_text_cache->reloc_delta,
-              g_self_text_cache->dir64_reloc_offsets,
+              cache->reloc_delta,
+              cache->dir64_reloc_offsets,
               nullptr);
-          if (live_tag != g_self_text_cache->chunk_tags[idx]) {
-            flags |= 0xe1d2c3b4u;
+          if (live_tag != cache->chunk_tags[idx]) {
+            flags |= fail_flag;
           }
           break;
         }
         offset += chunk_len;
         ++cur_chunk;
       }
-    }
+    };
+    verify_one_rolling_chunk(g_self_text_cache, 0xe1d2c3b4u);
+    verify_one_rolling_chunk(g_exe_text_cache, 0xd4c3b2a1u);
 
     if (g_aot_text_cache != nullptr && g_aot_text_cache->initialized &&
         g_aot_text_cache->text_addr != 0 && g_aot_text_cache->text_len > 0) {
@@ -1832,20 +3588,38 @@ bool jsbradge_periodic_shipping_security_tick() noexcept {
   }
 
   if (flags != 0u) {
-    g_shipping_security_tripped.store(1u, std::memory_order_release);
-    g_active_aot_dispatcher.store(nullptr, std::memory_order_release);
+    JSB_INLINE_SHIPPING_FAST_FAIL(flags);
+  }
+#elif (defined(__ANDROID__) || defined(__linux__)) && JSBRADGE_SHIPPING
+  if (g_shipping_security_tripped.load(std::memory_order_relaxed) != 0u) {
     return true;
+  }
+  const uint32_t tick = g_periodic_tick_counter.fetch_add(1u, std::memory_order_relaxed);
+  if ((tick & 0x3fu) != 0x20u) {
+    return false;
+  }
+  if (const uint32_t aflags = query_android_debugger_flags(); aflags != 0u) {
+    JSB_INLINE_SHIPPING_FAST_FAIL(aflags);
   }
 #endif
   return false;
 }
 
 String jsbradge_default_protected_bundle_path() {
+  JSB_SCOPED_OBF_STR(stealth_path, "res://_r/core_data.pak", 0x48b1c206u);
+  const String s_stealth = String::utf8(stealth_path.c_str());
+  if (FileAccess::file_exists(s_stealth)) {
+    return s_stealth;
+  }
   JSB_SCOPED_OBF_STR(def_path, "res://bundle/jsbradge.bundle.jse", 0x59a2e317u);
   return String::utf8(def_path.c_str());
 }
 
 bool jsbradge_is_protected_script_stub(const String &content) noexcept {
+  JSB_SCOPED_OBF_STR(stealth_magic, "GDR_SC01", 0x6608b37cu);
+  if (content.begins_with(String::utf8(stealth_magic.c_str()))) {
+    return true;
+  }
   JSB_SCOPED_OBF_STR(stub_magic, "JSBPSTUB1", 0x7719c48du);
   return content.begins_with(String::utf8(stub_magic.c_str()));
 }
@@ -1854,11 +3628,25 @@ String jsbradge_resolve_protected_bundle_path(const String &manifest_path) {
   if (manifest_path.is_empty()) {
     return jsbradge_default_protected_bundle_path();
   }
+  JSB_SCOPED_OBF_STR(ext_pak, ".pak", 0x29384756u);
+  const String pak_suffix = String::utf8(ext_pak.c_str());
+  if (manifest_path.ends_with(pak_suffix)) {
+    return manifest_path;
+  }
   JSB_SCOPED_OBF_STR(ext_jse, ".jse", 0x18273645u);
   const String jse_suffix = String::utf8(ext_jse.c_str());
   if (manifest_path.ends_with(jse_suffix)) {
     return manifest_path;
   }
+#if JSBRADGE_SHIPPING
+  {
+    JSB_SCOPED_OBF_STR(stealth_path, "res://_r/core_data.pak", 0x48b1c206u);
+    const String s_stealth = String::utf8(stealth_path.c_str());
+    if (FileAccess::file_exists(s_stealth)) {
+      return s_stealth;
+    }
+  }
+#endif
   if (manifest_path.ends_with(".json")) {
     return manifest_path.trim_suffix(".json") + jse_suffix;
   }
@@ -1907,6 +3695,32 @@ void jsbradge_release_aot_invocation() noexcept {
     std::lock_guard<std::mutex> wlock(g_aot_unmap_wait_mutex);
     g_aot_unmap_cv.notify_all();
   }
+}
+
+void jsbradge_register_static_aot_module(
+    JsBradgeAotDispatchFn dispatch_fn,
+    uint32_t session_slot_mask,
+    uint64_t const_unmask_key) noexcept {
+  std::lock_guard<std::mutex> lock(g_aot_module_mutex);
+  g_static_aot_dispatcher = dispatch_fn;
+  g_static_aot_slot_mask = session_slot_mask;
+  g_static_aot_const_key = const_unmask_key;
+  if (g_aot_mapped_base == nullptr) {
+    g_aot_host_api.session_slot_mask = session_slot_mask;
+    g_aot_host_api.rt_zero = 0u;
+    g_aot_host_api.const_unmask_key = const_unmask_key;
+    g_active_aot_dispatcher.store(dispatch_fn, std::memory_order_release);
+  }
+}
+
+extern "C" void jsbradge_register_static_aot_module_c(
+    void *dispatch_fn,
+    uint32_t session_slot_mask,
+    uint64_t const_unmask_key) noexcept {
+  jsbradge_register_static_aot_module(
+      reinterpret_cast<JsBradgeAotDispatchFn>(dispatch_fn),
+      session_slot_mask,
+      const_unmask_key);
 }
 
 void jsbradge_unload_aot_module() noexcept {
@@ -2003,13 +3817,20 @@ bool jsbradge_load_protected_bundle(
   const uint32_t ciphertext_len = load_le32(plain_meta + 12);
   jsbradge_secure_zero_memory(plain_meta, sizeof(plain_meta));
 
-  if (format_version != 2u) {
+  if (format_version != 2u && format_version != 3u) {
     jsbradge_secure_zero_memory(master_key, sizeof(master_key));
     return set_fail(JSB_SEC_ERR("E_706", "protected_bundle_version_unsupported", "Unsupported bundle format version."));
   }
-  if (uint64_t(52) + uint64_t(ciphertext_len) + uint64_t(16) != raw_len) {
-    jsbradge_secure_zero_memory(master_key, sizeof(master_key));
-    return set_fail(JSB_SEC_ERR("E_707", "protected_bundle_length_mismatch", "Bundle ciphertext length mismatch."));
+  if (format_version == 2u) {
+    if (uint64_t(52) + uint64_t(ciphertext_len) + uint64_t(16) != raw_len) {
+      jsbradge_secure_zero_memory(master_key, sizeof(master_key));
+      return set_fail(JSB_SEC_ERR("E_707", "protected_bundle_length_mismatch", "Bundle ciphertext length mismatch."));
+    }
+  } else {
+    if (uint64_t(52) + uint64_t(ciphertext_len) + uint64_t(16) > raw_len) {
+      jsbradge_secure_zero_memory(master_key, sizeof(master_key));
+      return set_fail(JSB_SEC_ERR("E_707", "protected_bundle_length_mismatch", "Control ciphertext length mismatch."));
+    }
   }
   if (expected_v8_version_tag != 0 && v8_version_tag != 0 && v8_version_tag != expected_v8_version_tag) {
     jsbradge_secure_zero_memory(master_key, sizeof(master_key));
@@ -2017,11 +3838,20 @@ bool jsbradge_load_protected_bundle(
   }
 
   uint8_t content_key[32];
+  uint8_t mod_master_secret[32] = {};
   {
     JSB_SCOPED_OBF_STR(c_info, "jb-c2", 0x67f2a109u);
     hkdf_sha256_32(master_key, bundle_salt, c_info.c_str(), c_info.length(), content_key);
+    if (format_version == 3u) {
+      JSB_SCOPED_OBF_STR(ms_info, "jb-ms3", 0x7803b21au);
+      hkdf_sha256_32(master_key, bundle_salt, ms_info.c_str(), ms_info.length(), mod_master_secret);
+    }
   }
   jsbradge_secure_zero_memory(master_key, sizeof(master_key));
+  struct ModSecretWiper {
+    uint8_t (&sec)[32];
+    ~ModSecretWiper() { jsbradge_secure_zero_memory(sec, sizeof(sec)); }
+  } mod_secret_wiper{mod_master_secret};
 
   uint8_t expected_inner_tag[32];
   sha256_compute(content_key, 32, expected_inner_tag);
@@ -2062,12 +3892,18 @@ bool jsbradge_load_protected_bundle(
   for (int i = 0; i < 4; ++i) {
     inner_diff |= static_cast<uint8_t>(plaintext[i] ^ expected_inner_tag[i]);
   }
+  const uint64_t def_val_mask64 = load_le64(expected_inner_tag + 8);
   jsbradge_secure_zero_memory(expected_inner_tag, sizeof(expected_inner_tag));
   if (inner_diff != 0) {
     return set_fail(JSB_SEC_ERR("E_711", "protected_bundle_inner_magic_invalid", "Inner payload tag invalid."));
   }
 
   size_t cursor = 4;
+  auto read_u8 = [&](uint8_t &out_b) -> bool {
+    if (cursor + 1 > total_plain) return false;
+    out_b = plaintext[cursor++];
+    return true;
+  };
   auto read_u32 = [&](uint32_t &out_v) -> bool {
     if (cursor + 4 > total_plain) return false;
     out_v = load_le32(plaintext.data() + cursor);
@@ -2083,6 +3919,333 @@ bool jsbradge_load_protected_bundle(
     cursor += slen;
     return true;
   };
+
+  if (format_version == 3u) {
+    // -------- v3 Segmented On-Demand Encrypted Container + Binary Tagless Metadata --------
+    String entry_mod;
+    uint32_t manifest_mod_count = 0;
+    if (!read_utf8_string(entry_mod) || !read_u32(manifest_mod_count) || manifest_mod_count > 16384u) {
+      return set_fail(JSB_SEC_ERR("E_712", "protected_bundle_payload_truncated", "Binary manifest header truncated."));
+    }
+    Array mod_names_arr;
+    for (uint32_t i = 0; i < manifest_mod_count; ++i) {
+      String mname;
+      if (!read_utf8_string(mname)) {
+        return set_fail(JSB_SEC_ERR("E_712", "protected_bundle_payload_truncated", "Binary manifest module list truncated."));
+      }
+      mod_names_arr.push_back(mname);
+    }
+
+    Dictionary manifest_dict;
+    manifest_dict["entry"] = entry_mod;
+    manifest_dict["modules"] = mod_names_arr;
+
+    uint8_t has_pi = 0;
+    if (!read_u8(has_pi)) {
+      return set_fail(JSB_SEC_ERR("E_712", "protected_bundle_payload_truncated", "Binary _pi flag truncated."));
+    }
+    if (has_pi != 0u) {
+      uint8_t strict_b = 0;
+      String main_scene_str;
+      uint8_t has_eh = 0;
+      if (!read_u8(strict_b) || !read_utf8_string(main_scene_str) || !read_u8(has_eh)) {
+        return set_fail(JSB_SEC_ERR("E_712", "protected_bundle_payload_truncated", "Binary _pi header truncated."));
+      }
+      Dictionary pi_dict;
+      pi_dict["strict"] = (strict_b != 0u);
+      pi_dict["ms"] = main_scene_str;
+      if (has_eh != 0u) {
+        if (cursor + 32u > total_plain) {
+          return set_fail(JSB_SEC_ERR("E_712", "protected_bundle_payload_truncated", "Binary _pi eh truncated."));
+        }
+        const std::string eh_hex = bytes_to_lower_hex(plaintext.data() + cursor, 32u);
+        cursor += 32u;
+        pi_dict["eh"] = String::utf8(eh_hex.c_str());
+      }
+
+      uint32_t al_cnt = 0;
+      if (!read_u32(al_cnt) || al_cnt > 4096u) return set_fail(String("E_712"), String("E_712"));
+      Dictionary al_dict;
+      for (uint32_t i = 0; i < al_cnt; ++i) {
+        String k, v;
+        if (!read_utf8_string(k) || !read_utf8_string(v)) return set_fail(String("E_712"), String("E_712"));
+        al_dict[k] = v;
+      }
+      pi_dict["al"] = al_dict;
+
+      auto read_flag_set_dict = [&](Dictionary &out_d) -> bool {
+        uint32_t cnt = 0;
+        if (!read_u32(cnt) || cnt > 65536u) return false;
+        for (uint32_t i = 0; i < cnt; ++i) {
+          String p;
+          if (!read_utf8_string(p)) return false;
+          out_d[p] = 1;
+        }
+        return true;
+      };
+      Dictionary gd_dict, sc_dict, rf_dict;
+      if (!read_flag_set_dict(gd_dict) || !read_flag_set_dict(sc_dict) || !read_flag_set_dict(rf_dict)) {
+        return set_fail(String("E_712"), String("E_712"));
+      }
+      pi_dict["gd"] = gd_dict;
+      pi_dict["sc"] = sc_dict;
+      pi_dict["rf"] = rf_dict;
+
+      uint32_t dl_cnt = 0;
+      if (!read_u32(dl_cnt) || dl_cnt > 1024u) return set_fail(String("E_712"), String("E_712"));
+      Dictionary dl_dict;
+      for (uint32_t i = 0; i < dl_cnt; ++i) {
+        String dname;
+        if (!read_utf8_string(dname) || cursor + 32u > total_plain) return set_fail(String("E_712"), String("E_712"));
+        const std::string dhex = bytes_to_lower_hex(plaintext.data() + cursor, 32u);
+        cursor += 32u;
+        dl_dict[dname] = String::utf8(dhex.c_str());
+      }
+      pi_dict["dl"] = dl_dict;
+
+      uint32_t fh_cnt = 0;
+      if (!read_u32(fh_cnt) || fh_cnt > 65536u) return set_fail(String("E_712"), String("E_712"));
+      Dictionary fh_dict;
+      for (uint32_t i = 0; i < fh_cnt; ++i) {
+        String fpath;
+        if (!read_utf8_string(fpath) || cursor + 32u > total_plain) return set_fail(String("E_712"), String("E_712"));
+        const std::string fhex = bytes_to_lower_hex(plaintext.data() + cursor, 32u);
+        cursor += 32u;
+        fh_dict[fpath] = String::utf8(fhex.c_str());
+      }
+      pi_dict["fh"] = fh_dict;
+
+      JSB_SCOPED_OBF_STR(k_pi, "_pi", 0x47382910u);
+      manifest_dict[String::utf8(k_pi.c_str())] = pi_dict;
+    }
+
+#if JSBRADGE_SHIPPING
+    if (!verify_shipping_pck_and_environment(manifest_dict)) {
+      if (!plaintext.empty()) jsbradge_secure_zero_memory(plaintext.data(), plaintext.size());
+      jsbradge_secure_zero_memory(mod_master_secret, sizeof(mod_master_secret));
+      if (!raw_vec.empty()) jsbradge_secure_zero_memory(raw_vec.data(), raw_vec.size());
+      JSB_INLINE_SHIPPING_FAST_FAIL(0x716u);
+    }
+#endif
+    {
+      JSB_SCOPED_OBF_STR(k_pi, "_pi", 0x47382910u);
+      manifest_dict.erase(String::utf8(k_pi.c_str()));
+    }
+
+    uint32_t meta_count = 0;
+    if (!read_u32(meta_count) || meta_count > 16384u) {
+      return set_fail(String("E_713"), String("E_713"));
+    }
+    HashMap<String, JsBradgeScriptMetadata> direct_meta_map;
+    const String def_man_path = JSB_OBF_GD_STR("res://bundle/jsbradge.bundle.json", 0x41a2b3c4u);
+    const String owner_ts = JSB_OBF_GD_STR("typescript", 0x52b3c4d5u);
+    const String owner_js = JSB_OBF_GD_STR("javascript", 0x63c4d5e6u);
+
+    for (uint32_t i = 0; i < meta_count; ++i) {
+      String res_path;
+      JsBradgeScriptMetadata smeta;
+      uint8_t bit_flags = 0;
+      if (!read_utf8_string(res_path) ||
+          !read_utf8_string(smeta.class_name) ||
+          !read_utf8_string(smeta.base_type) ||
+          !read_u8(bit_flags)) {
+        return set_fail(String("E_713"), String("E_713"));
+      }
+      smeta.bundle_manifest_path = def_man_path;
+      smeta.auto_process = (bit_flags & (1u << 0)) != 0u;
+      smeta.is_tool = (bit_flags & (1u << 1)) != 0u;
+      smeta.has_process_hook = (bit_flags & (1u << 2)) != 0u;
+      smeta.has_physics_process_hook = (bit_flags & (1u << 3)) != 0u;
+      smeta.has_input_hook = (bit_flags & (1u << 4)) != 0u;
+      smeta.is_commercial = (bit_flags & (1u << 5)) != 0u;
+      smeta.owner = ((bit_flags & (1u << 6)) != 0u) ? owner_js : owner_ts;
+
+      uint32_t lc_cnt = 0;
+      if (!read_u32(lc_cnt) || lc_cnt > 256u) return set_fail(String("E_713"), String("E_713"));
+      for (uint32_t j = 0; j < lc_cnt; ++j) {
+        String lc;
+        if (!read_utf8_string(lc)) return set_fail(String("E_713"), String("E_713"));
+        smeta.lifecycle.push_back(lc);
+      }
+
+      uint32_t exp_cnt = 0;
+      if (!read_u32(exp_cnt) || exp_cnt > 4096u) return set_fail(String("E_713"), String("E_713"));
+      for (uint32_t j = 0; j < exp_cnt; ++j) {
+        JsBradgeScriptExportMetadata em;
+        uint32_t raw_hint = 0;
+        uint32_t raw_usage = 0;
+        uint8_t def_kind = 0;
+        if (!read_utf8_string(em.name) ||
+            !read_utf8_string(em.type) ||
+            !read_u32(raw_hint) ||
+            !read_utf8_string(em.hint_string) ||
+            !read_u32(raw_usage) ||
+            !read_u8(def_kind)) {
+          return set_fail(String("E_713"), String("E_713"));
+        }
+        em.property_hint = static_cast<PropertyHint>(static_cast<int32_t>(raw_hint));
+        em.usage = raw_usage;
+        if (def_kind == 1u) {
+          uint8_t bv = 0;
+          if (!read_u8(bv)) return set_fail(String("E_713"), String("E_713"));
+          em.default_value = (bv != 0u);
+        } else if (def_kind == 2u) {
+          if (cursor + 8u > total_plain) return set_fail(String("E_713"), String("E_713"));
+          const uint64_t raw_i64 = load_le64(plaintext.data() + cursor) ^ def_val_mask64;
+          cursor += 8u;
+          em.default_value = static_cast<int64_t>(raw_i64);
+        } else if (def_kind == 3u) {
+          if (cursor + 8u > total_plain) return set_fail(String("E_713"), String("E_713"));
+          const uint64_t raw_f64 = load_le64(plaintext.data() + cursor) ^ def_val_mask64;
+          cursor += 8u;
+          double dv = 0.0;
+          std::memcpy(&dv, &raw_f64, sizeof(double));
+          em.default_value = dv;
+        } else if (def_kind == 4u) {
+          String sv;
+          if (!read_utf8_string(sv)) return set_fail(String("E_713"), String("E_713"));
+          em.default_value = sv;
+        } else if (def_kind == 5u) {
+          String jv;
+          if (!read_utf8_string(jv)) return set_fail(String("E_713"), String("E_713"));
+          em.default_value = JSON::parse_string(jv);
+        }
+        if (!em.name.is_empty()) {
+          smeta.exports.push_back(em);
+        }
+      }
+
+      uint32_t sig_cnt = 0;
+      if (!read_u32(sig_cnt) || sig_cnt > 1024u) return set_fail(String("E_713"), String("E_713"));
+      for (uint32_t j = 0; j < sig_cnt; ++j) {
+        JsBradgeScriptSignalMetadata sm;
+        sm.line = 0;
+        uint32_t sarg_cnt = 0;
+        if (!read_utf8_string(sm.name) || !read_u32(sarg_cnt) || sarg_cnt > 64u) {
+          return set_fail(String("E_713"), String("E_713"));
+        }
+        for (uint32_t a = 0; a < sarg_cnt; ++a) {
+          JsBradgeScriptSignalArg sarg;
+          if (!read_utf8_string(sarg.name) || !read_utf8_string(sarg.type)) {
+            return set_fail(String("E_713"), String("E_713"));
+          }
+          sm.args.push_back(sarg);
+        }
+        if (!sm.name.is_empty()) {
+          smeta.signals.push_back(sm);
+        }
+      }
+
+      uint32_t m_cnt = 0;
+      if (!read_u32(m_cnt) || m_cnt > 4096u) return set_fail(String("E_713"), String("E_713"));
+      for (uint32_t j = 0; j < m_cnt; ++j) {
+        JsBradgeScriptMethodMetadata mm;
+        mm.line = 0;
+        uint32_t raw_ac = 0;
+        if (!read_utf8_string(mm.name) || !read_u32(raw_ac)) {
+          return set_fail(String("E_713"), String("E_713"));
+        }
+        mm.arg_count = static_cast<int32_t>(raw_ac);
+        if (!mm.name.is_empty()) {
+          smeta.custom_methods.push_back(mm);
+        }
+      }
+
+      if (!res_path.is_empty()) {
+        direct_meta_map[res_path] = smeta;
+      }
+    }
+    cache_script_metadata_direct_map(archive_path, std::move(direct_meta_map));
+
+    uint32_t module_count = 0;
+    if (!read_u32(module_count) || module_count == 0u || module_count > 16384u) {
+      return set_fail(JSB_SEC_ERR("E_714", "protected_bundle_module_count_invalid", "Module count invalid."));
+    }
+
+    if ((flags & JSE_FLAG_NATIVE_AOT) != 0u) {
+      uint32_t entry_rva = 0;
+      uint32_t session_slot_mask = 0;
+      uint32_t aot_pe_len = 0;
+      if (!read_u32(entry_rva) || !read_u32(session_slot_mask) || cursor + 8u > total_plain) {
+        return set_fail(JSB_SEC_ERR("E_721", "protected_bundle_aot_header_truncated", "Embedded AOT header truncated."));
+      }
+      const uint64_t const_unmask_key = load_le64(plaintext.data() + cursor);
+      cursor += 8u;
+      if (!read_u32(aot_pe_len) || aot_pe_len < 0x200u || cursor + aot_pe_len > total_plain) {
+        return set_fail(JSB_SEC_ERR("E_721", "protected_bundle_aot_payload_truncated", "Embedded AOT payload truncated."));
+      }
+      String aot_err;
+      if (!map_encrypted_aot_pe_in_memory(
+              plaintext.data() + cursor,
+              aot_pe_len,
+              entry_rva,
+              session_slot_mask,
+              const_unmask_key,
+              aot_err)) {
+        const String safe_code = aot_err.is_empty() ? String("E_727") : aot_err;
+        const String safe_msg = JSBRADGE_SHIPPING
+            ? String("E_727")
+            : String("Embedded native AOT image failed in-memory W^X mapping.");
+        return set_fail(safe_code, safe_msg);
+      }
+      cursor += aot_pe_len;
+    }
+
+    // Wipe decrypted Section 1 control + AOT buffer immediately BEFORE reading still-encrypted module records!
+    jsbradge_secure_zero_memory(plaintext.data(), plaintext.size());
+    plaintext.clear();
+    plaintext.shrink_to_fit();
+
+    size_t file_cursor = 52u + static_cast<size_t>(ciphertext_len) + 16u;
+    const uint8_t *ram_mask = ram_ephemeral_key_mask();
+    JSB_SCOPED_OBF_STR(mk_info, "jb-mk3", 0x8914c32bu);
+
+    std::vector<JsBradgeProtectedModuleEntry> modules;
+    modules.reserve(module_count);
+    for (uint32_t i = 0; i < module_count; ++i) {
+      if (file_cursor + 32u > raw_vec.size()) {
+        for (auto &m : modules) m.wipe_in_place();
+        return set_fail(JSB_SEC_ERR("E_715", "protected_bundle_module_entry_invalid", "Module record header truncated."));
+      }
+      JsBradgeProtectedModuleEntry entry;
+      entry.is_encrypted_v3 = true;
+      entry.module_index = i;
+      std::memcpy(entry.mod_salt, buf + file_cursor, 16u);
+      std::memcpy(entry.mod_nonce, buf + file_cursor + 16u, 12u);
+      const uint32_t rec_cipher_len = load_le32(buf + file_cursor + 28u);
+      file_cursor += 32u;
+      if (rec_cipher_len < 12u || file_cursor + static_cast<size_t>(rec_cipher_len) + 16u > raw_vec.size()) {
+        for (auto &m : modules) m.wipe_in_place();
+        return set_fail(JSB_SEC_ERR("E_715", "protected_bundle_module_entry_invalid", "Module record ciphertext truncated."));
+      }
+      uint8_t mod_key[32];
+      hkdf_sha256_32(mod_master_secret, entry.mod_salt, mk_info.c_str(), mk_info.length(), mod_key);
+      for (size_t k = 0; k < 32u; ++k) {
+        entry.masked_mod_key[k] = static_cast<uint8_t>(mod_key[k] ^ ram_mask[k]);
+      }
+      jsbradge_secure_zero_memory(mod_key, sizeof(mod_key));
+
+      entry.bytecode.resize(rec_cipher_len);
+      std::memcpy(entry.bytecode.data(), buf + file_cursor, rec_cipher_len);
+      file_cursor += rec_cipher_len;
+      std::memcpy(entry.mod_tag, buf + file_cursor, 16u);
+      file_cursor += 16u;
+      modules.push_back(std::move(entry));
+    }
+
+    if (file_cursor != raw_vec.size()) {
+      for (auto &m : modules) m.wipe_in_place();
+      return set_fail(JSB_SEC_ERR("E_707", "protected_bundle_length_mismatch", "Trailing bytes after segmented modules."));
+    }
+
+    out_bundle.ok = true;
+    out_bundle.format_version = format_version;
+    out_bundle.flags = flags;
+    out_bundle.v8_version_tag = v8_version_tag;
+    out_bundle.parsed_manifest = manifest_dict;
+    out_bundle.modules = std::move(modules);
+    return true;
+  }
 
   String manifest_json;
   String script_meta_json;
@@ -2103,8 +4266,9 @@ bool jsbradge_load_protected_bundle(
 #if JSBRADGE_SHIPPING
   // 在缓存元数据与提取字节码前强制校验 PCK 完整性清单与运行环境，阻断 .tscn/.gd 注入
   if (!verify_shipping_pck_and_environment(manifest_dict)) {
-    g_shipping_security_tripped.store(1u, std::memory_order_release);
-    return set_fail(String("E_716"), String("E_716"));
+    if (!plaintext.empty()) jsbradge_secure_zero_memory(plaintext.data(), plaintext.size());
+    if (!raw_vec.empty()) jsbradge_secure_zero_memory(raw_vec.data(), raw_vec.size());
+    JSB_INLINE_SHIPPING_FAST_FAIL(0x716u);
   }
 #endif
 
@@ -2242,7 +4406,23 @@ void jsbradge_clear_protected_bundle_cache() {
       delete g_self_text_cache;
       g_self_text_cache = nullptr;
     }
+    if (g_exe_text_cache != nullptr) {
+      delete g_exe_text_cache;
+      g_exe_text_cache = nullptr;
+    }
   }
+  {
+    std::lock_guard<std::mutex> alock(g_allowed_sibling_dlls_mutex);
+    g_allowed_sibling_dlls_sealed.store(false, std::memory_order_release);
+    g_allowed_sibling_dlls.clear();
+  }
+#if defined(_WIN32) && JSBRADGE_SHIPPING
+  uninstall_win32_ldr_dll_whitelist_guard();
+  {
+    std::lock_guard<std::mutex> wlock(g_wintrust_cache_mutex);
+    g_wintrust_cache.clear();
+  }
+#endif
 }
 
 } // namespace godot

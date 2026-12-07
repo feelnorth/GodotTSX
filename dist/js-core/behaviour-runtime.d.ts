@@ -268,6 +268,9 @@ export interface GdExportOptions {
     readonly step?: number;
     readonly nodeTypes?: GodotClassName | (string & {});
 }
+export interface FastMethodOptions {
+    readonly reason?: string;
+}
 export interface GdClassMetadataEntry {
     name?: string;
     base?: string;
@@ -279,6 +282,7 @@ export interface GdClassMetadataEntry {
     exports: Record<string, GdExportOptions | string>;
     signals: string[];
     nodes: Record<string, string>;
+    fastMethods?: string[];
 }
 export declare function getGdClassMetadata(target: object): GdClassMetadataEntry | undefined;
 export declare function gdclass(options?: GdClassOptions): any;
@@ -286,6 +290,16 @@ export declare function gdclass(className: string): any;
 export declare function gdclass(target: Function, context?: unknown): any;
 export declare function gdtool(): any;
 export declare function gdtool(target: Function, context?: unknown): any;
+/**
+ * 强契约零悬崖编译门禁（`@fast` / `@hotpath`）：
+ * 标记该方法必须 100% 编译进 Tier-2 强类型寄存器与 128 位 WASM SIMD 超指令核执行。
+ * 若方法内部误写了会导致回退至动态解释器的语法（如读写 `any` 字典、动态闭包等），
+ * 编译打包期将直接拦截报错并精确定位到违规源码行号。运行期零额外开销。
+ */
+export declare function fast<T extends (...args: any[]) => any>(fn: T): T;
+export declare function fast(options?: FastMethodOptions): any;
+export declare function fast(target: object, propertyKey: string | symbol, descriptor?: PropertyDescriptor): any;
+export declare const hotpath: typeof fast;
 export declare function gdexport(options?: GdExportOptions): any;
 export declare function gdexport(type: GdExportType): any;
 export declare function gdexport(target: object, propertyKey: string | symbol): void;

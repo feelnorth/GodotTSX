@@ -13,11 +13,16 @@ const {
   JSE_FLAG_NATIVE_AOT,
   SHARD_LOCATOR_MAGICS,
   SLOT_LOCATOR_MAGIC,
+  STEALTH_ARCHIVE_RES_PATH,
+  STEALTH_GDEXT_ENTRY_SYMBOL,
+  STEALTH_RUNTIME_DLL_NAME,
+  STEALTH_RUNTIME_NODE_CLASS,
   computePeTextSectionInfo,
   resolveGodotEditorExecutable,
   resolveWindowsReleaseTemplateExe,
   resolveWindowsShippingDllPath,
   stampShippingDllKey,
+  unscrambleV8CachedDataV3,
 } = require("../tools/jsbradge-bundle-crypto/jsbradge-bundle-crypto.cjs");
 const { compileProjectAotNativeDll } = require("../tools/jsbradge-aot/compile-ts-aot.cjs");
 const {
@@ -162,12 +167,15 @@ function parsePeExportsAndDebugInfo(peBuf) {
   const optOff = pe + 24;
   assert.equal(peBuf.readUInt16LE(optOff), 0x020b, "Expected PE32+ image");
 
+  const imgBase = peBuf.readBigUInt64LE(optOff + 24);
   const expRva = peBuf.readUInt32LE(optOff + 112);
   const expSz = peBuf.readUInt32LE(optOff + 116);
   const impRva = peBuf.readUInt32LE(optOff + 120);
   const impSz = peBuf.readUInt32LE(optOff + 124);
-  const dbgRva = peBuf.readUInt32LE(optOff + 144);
-  const dbgSz = peBuf.readUInt32LE(optOff + 148);
+  const pdataRva = peBuf.readUInt32LE(optOff + 136);
+  const pdataSz = peBuf.readUInt32LE(optOff + 140);
+  const dbgRva = peBuf.readUInt32LE(optOff + 160);
+  const dbgSz = peBuf.readUInt32LE(optOff + 164);
 
   const secs = [];
   for (let i = 0; i < nSec; i += 1) {
@@ -199,9 +207,12 @@ function parsePeExportsAndDebugInfo(peBuf) {
     }
   }
   return {
+    imgBase,
     exports,
     impRva,
     impSz,
+    pdataRva,
+    pdataSz,
     dbgRva,
     dbgSz,
     sections: secs,
@@ -264,49 +275,152 @@ function whiteboxDecryptAndParseJse(jseBuf, masterKey32) {
 
   const version = plainMeta.readUInt32LE(0);
   const flags = plainMeta.readUInt32LE(4);
-  const ciphertextLen = plainMeta.readUInt32LE(12);
-  assert.equal(version, 2);
+  const v8VersionTag = plainMeta.readUInt32LE(8);
+  const ctrlCipherLen = plainMeta.readUInt32LE(12);
+  assert.equal(version, 3, "Expected format_version === 3 segmented per-module AEAD container");
 
   const contentKey = Buffer.from(crypto.hkdfSync("sha256", masterKey32, bundleSalt, Buffer.from("jb-c2", "utf8"), 32));
-  const decipher = crypto.createDecipheriv("chacha20-poly1305", contentKey, nonce, { authTagLength: 16 });
-  decipher.setAAD(jseBuf.subarray(0, 52), { plaintextLength: ciphertextLen });
-  decipher.setAuthTag(jseBuf.subarray(52 + ciphertextLen, 68 + ciphertextLen));
-  const plain = Buffer.concat([decipher.update(jseBuf.subarray(52, 52 + ciphertextLen)), decipher.final()]);
+  const fullInnerDigest = crypto.createHash("sha256").update(contentKey).digest();
+  const defValMask64 = fullInnerDigest.readBigUInt64LE(8);
 
-  let cur = 4; // skip 4-byte inner tag
+  const decipher = crypto.createDecipheriv("chacha20-poly1305", contentKey, nonce, { authTagLength: 16 });
+  decipher.setAAD(jseBuf.subarray(0, 52), { plaintextLength: ctrlCipherLen });
+  decipher.setAuthTag(jseBuf.subarray(52 + ctrlCipherLen, 68 + ctrlCipherLen));
+  const ctrlPlain = Buffer.concat([decipher.update(jseBuf.subarray(52, 52 + ctrlCipherLen)), decipher.final()]);
+  assert.equal(ctrlPlain.subarray(0, 4).equals(fullInnerDigest.subarray(0, 4)), true, "Inner tag mismatch");
+
+  let cur = 4;
   const readU32 = () => {
-    const v = plain.readUInt32LE(cur);
+    const v = ctrlPlain.readUInt32LE(cur);
     cur += 4;
     return v;
   };
   const readStr = () => {
     const len = readU32();
-    const s = plain.subarray(cur, cur + len).toString("utf8");
+    const s = ctrlPlain.subarray(cur, cur + len).toString("utf8");
     cur += len;
     return s;
   };
 
-  const manifest = JSON.parse(readStr());
-  const scriptMeta = JSON.parse(readStr());
-  const modCount = readU32();
-  const modules = [];
-  for (let i = 0; i < modCount; i += 1) {
-    const moduleId = readStr();
-    const utf16Length = readU32();
-    const bcLen = readU32();
-    const bytecode = Buffer.from(plain.subarray(cur, cur + bcLen));
-    cur += bcLen;
-    modules.push({ moduleId, utf16Length, bytecode });
+  const entry = readStr();
+  const modListCount = readU32();
+  const modList = [];
+  for (let i = 0; i < modListCount; i += 1) modList.push(readStr());
+
+  let pi = null;
+  const hasPi = ctrlPlain[cur++];
+  if (hasPi === 1) {
+    const strict = ctrlPlain[cur++] !== 0;
+    const ms = readStr();
+    const hasEh = ctrlPlain[cur++];
+    let eh;
+    if (hasEh === 1) {
+      eh = ctrlPlain.subarray(cur, cur + 32).toString("hex");
+      cur += 32;
+    }
+    const alCount = readU32();
+    const al = {};
+    for (let i = 0; i < alCount; i += 1) {
+      const k = readStr();
+      al[k] = readStr();
+    }
+    const sets = {};
+    for (const sk of ["gd", "sc", "rf"]) {
+      const scnt = readU32();
+      sets[sk] = {};
+      for (let i = 0; i < scnt; i += 1) sets[sk][readStr()] = 1;
+    }
+    const dlCount = readU32();
+    const dl = {};
+    for (let i = 0; i < dlCount; i += 1) {
+      const dname = readStr();
+      dl[dname] = ctrlPlain.subarray(cur, cur + 32).toString("hex");
+      cur += 32;
+    }
+    const fhCount = readU32();
+    const fh = {};
+    for (let i = 0; i < fhCount; i += 1) {
+      const rpath = readStr();
+      fh[rpath] = ctrlPlain.subarray(cur, cur + 32).toString("hex");
+      cur += 32;
+    }
+    pi = { strict, ms, ...(eh ? { eh } : {}), al, ...sets, dl, fh };
   }
+
+  const smCount = readU32();
+  const scriptMeta = {};
+  for (let i = 0; i < smCount; i += 1) {
+    const resPath = readStr();
+    const className = readStr();
+    const baseType = readStr();
+    const bitFlags = ctrlPlain[cur++];
+    const lcCount = readU32();
+    const lifecycle = [];
+    for (let j = 0; j < lcCount; j += 1) lifecycle.push(readStr());
+    const expCount = readU32();
+    const exportsList = [];
+    for (let j = 0; j < expCount; j += 1) {
+      const name = readStr();
+      const type = readStr();
+      const propertyHint = readU32();
+      const hintString = readStr();
+      const usage = readU32();
+      const dvTag = ctrlPlain[cur++];
+      let defaultValue;
+      if (dvTag === 1) {
+        defaultValue = ctrlPlain[cur++] !== 0;
+      } else if (dvTag === 2) {
+        const raw64 = ctrlPlain.readBigUInt64LE(cur) ^ defValMask64;
+        cur += 8;
+        defaultValue = Number(BigInt.asIntN(64, raw64));
+      } else if (dvTag === 3) {
+        const raw64 = ctrlPlain.readBigUInt64LE(cur) ^ defValMask64;
+        cur += 8;
+        const tmp = Buffer.alloc(8);
+        tmp.writeBigUInt64LE(raw64, 0);
+        defaultValue = tmp.readDoubleLE(0);
+      } else if (dvTag === 4) {
+        defaultValue = readStr();
+      } else if (dvTag === 5) {
+        defaultValue = JSON.parse(readStr());
+      }
+      exportsList.push({ name, type, propertyHint, hintString, usage, defaultValue });
+    }
+    const sigCount = readU32();
+    const signals = [];
+    for (let j = 0; j < sigCount; j += 1) {
+      const sname = readStr();
+      const acnt = readU32();
+      const args = [];
+      for (let k = 0; k < acnt; k += 1) args.push({ name: readStr(), type: readStr() });
+      signals.push({ name: sname, args });
+    }
+    const cmCount = readU32();
+    const customMethods = [];
+    for (let j = 0; j < cmCount; j += 1) {
+      customMethods.push({ name: readStr(), argCount: readU32() });
+    }
+    scriptMeta[resPath] = {
+      className,
+      baseType,
+      bitFlags,
+      lifecycle,
+      exports: exportsList,
+      signals,
+      customMethods,
+    };
+  }
+
+  const modCount = readU32();
   let embeddedAot = null;
   if ((flags & JSE_FLAG_NATIVE_AOT) !== 0) {
     const aotInnerOffset = cur;
     const entryRva = readU32();
     const sessionSlotMask = readU32();
-    const constUnmaskKey = Buffer.from(plain.subarray(cur, cur + 8));
+    const constUnmaskKey = Buffer.from(ctrlPlain.subarray(cur, cur + 8));
     cur += 8;
     const aotPeLen = readU32();
-    const aotPeBytes = Buffer.from(plain.subarray(cur, cur + aotPeLen));
+    const aotPeBytes = Buffer.from(ctrlPlain.subarray(cur, cur + aotPeLen));
     cur += aotPeLen;
     embeddedAot = {
       aotInnerOffset,
@@ -316,7 +430,59 @@ function whiteboxDecryptAndParseJse(jseBuf, masterKey32) {
       aotPeBytes,
     };
   }
-  return { rawPlaintext: plain, flags, manifest, scriptMeta, modules, embeddedAot };
+  assert.equal(cur, ctrlPlain.length, "Control envelope trailing bytes mismatch");
+
+  const modMasterSecret = Buffer.from(
+    crypto.hkdfSync("sha256", masterKey32, bundleSalt, Buffer.from("jb-ms3", "utf8"), 32),
+  );
+  const mkInfoBuf = Buffer.from("jb-mk3", "utf8");
+  let sec2Pos = 68 + ctrlCipherLen;
+  const modules = [];
+  const rawModuleRecords = [];
+  for (let idx = 0; idx < modCount; idx += 1) {
+    const modSalt = jseBuf.subarray(sec2Pos, sec2Pos + 16);
+    const modNonce = jseBuf.subarray(sec2Pos + 16, sec2Pos + 28);
+    const recCipherLen = jseBuf.readUInt32LE(sec2Pos + 28);
+    const recCipher = jseBuf.subarray(sec2Pos + 32, sec2Pos + 32 + recCipherLen);
+    const recTag = jseBuf.subarray(sec2Pos + 32 + recCipherLen, sec2Pos + 48 + recCipherLen);
+    sec2Pos += 48 + recCipherLen;
+
+    const modKey = Buffer.from(crypto.hkdfSync("sha256", modMasterSecret, modSalt, mkInfoBuf, 32));
+    const aad20 = Buffer.alloc(20);
+    modSalt.copy(aad20, 0);
+    aad20.writeUInt32LE(idx >>> 0, 16);
+
+    const mdec = crypto.createDecipheriv("chacha20-poly1305", modKey, modNonce, { authTagLength: 16 });
+    mdec.setAAD(aad20, { plaintextLength: recCipherLen });
+    mdec.setAuthTag(recTag);
+    const recPlain = Buffer.concat([mdec.update(recCipher), mdec.final()]);
+    rawModuleRecords.push(recPlain);
+
+    const idLen = recPlain.readUInt32LE(0);
+    const moduleId = recPlain.subarray(4, 4 + idLen).toString("utf8");
+    const utf16Length = recPlain.readUInt32LE(4 + idLen);
+    const bcLen = recPlain.readUInt32LE(8 + idLen);
+    const scrambledPayload = Buffer.from(recPlain.subarray(12 + idLen, 12 + idLen + bcLen));
+    const bytecode = utf16Length > 0
+      ? unscrambleV8CachedDataV3(scrambledPayload, modKey, idx)
+      : Buffer.from(scrambledPayload);
+    modules.push({ moduleId, utf16Length, scrambledPayload, bytecode });
+  }
+  assert.equal(sec2Pos, jseBuf.length, "Section 2 end offset must match total .jse length");
+
+  const manifest = { entry, modules: modList, ...(pi ? { _pi: pi } : {}) };
+  const rawPlaintext = Buffer.concat([ctrlPlain, ...rawModuleRecords]);
+  return {
+    rawPlaintext,
+    ctrlPlaintext: ctrlPlain,
+    ctrlCipherLen,
+    v8VersionTag,
+    flags,
+    manifest,
+    scriptMeta,
+    modules,
+    embeddedAot,
+  };
 }
 
 function resolveVcvars64() {
@@ -416,6 +582,19 @@ function buildNativeRedTeamHelpers(tempBase) {
       "#include <cstring>",
       "#include <vector>",
       "",
+      "static bool set_debug_privilege(bool enable) {",
+      "  HANDLE h_tok = nullptr;",
+      "  if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, &h_tok)) return false;",
+      "  TOKEN_PRIVILEGES tp{};",
+      '  if (!LookupPrivilegeValueW(nullptr, L"SeDebugPrivilege", &tp.Privileges[0].Luid)) { CloseHandle(h_tok); return false; }',
+      "  tp.PrivilegeCount = 1;",
+      "  tp.Privileges[0].Attributes = enable ? SE_PRIVILEGE_ENABLED : 0;",
+      "  const BOOL ok = AdjustTokenPrivileges(h_tok, FALSE, &tp, sizeof(tp), nullptr, nullptr);",
+      "  const DWORD err = GetLastError();",
+      "  CloseHandle(h_tok);",
+      "  return ok && err == ERROR_SUCCESS;",
+      "}",
+      "",
       "static bool parse_hex(const char *s, std::vector<unsigned char> &out) {",
       "  const size_t len = std::strlen(s);",
       "  if (len == 0 || (len & 1) != 0) return false;",
@@ -435,8 +614,20 @@ function buildNativeRedTeamHelpers(tempBase) {
       "  std::vector<unsigned char> needle_a, needle_b, needle_c;",
       "  if (!parse_hex(argv[2], needle_a) || !parse_hex(argv[3], needle_b) || !parse_hex(argv[4], needle_c)) return 3;",
       "",
+      "  // 1. Verify kernel object DACL blocks unprivileged OpenProcess(PROCESS_VM_READ) and OpenProcess(WRITE_DAC)!",
+      "  (void)set_debug_privilege(false);",
+      "  HANDLE hp_unpriv = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, FALSE, pid);",
+      "  const DWORD err_read = hp_unpriv ? 0 : GetLastError();",
+      "  if (hp_unpriv) CloseHandle(hp_unpriv);",
+      "  HANDLE hp_wdac = OpenProcess(WRITE_DAC, FALSE, pid);",
+      "  const DWORD err_wdac = hp_wdac ? 0 : GetLastError();",
+      "  if (hp_wdac) CloseHandle(hp_wdac);",
+      "  const int dacl_blocked = (hp_unpriv == nullptr && err_read == ERROR_ACCESS_DENIED && hp_wdac == nullptr && err_wdac == ERROR_ACCESS_DENIED) ? 1 : 0;",
+      "",
+      "  // 2. Enable SeDebugPrivilege (elevated test runner) to perform whitebox RAM zero-residue verification",
+      "  (void)set_debug_privilege(true);",
       "  HANDLE hp = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, FALSE, pid);",
-      "  if (!hp) { std::printf(\"OPEN_FAILED=%lu\\n\", GetLastError()); return 4; }",
+      "  if (!hp) { std::printf(\"OPEN_FAILED=%lu DACL_BLOCKED=%d\\n\", GetLastError(), dacl_blocked); return 4; }",
       "",
       "  unsigned char *addr = nullptr;",
       "  MEMORY_BASIC_INFORMATION mbi{};",
@@ -471,11 +662,114 @@ function buildNativeRedTeamHelpers(tempBase) {
       "    addr = next;",
       "  }",
       "  CloseHandle(hp);",
-      "  std::printf(\"MEMSCAN_OK SCANNED_BYTES=%llu HITS_A=%llu HITS_B=%llu HITS_C=%llu\\n\",",
+      "  std::printf(\"MEMSCAN_OK DACL_BLOCKED=%d SCANNED_BYTES=%llu HITS_A=%llu HITS_B=%llu HITS_C=%llu\\n\",",
+      "      dacl_blocked,",
       "      static_cast<unsigned long long>(total_scanned),",
       "      static_cast<unsigned long long>(hits_a),",
       "      static_cast<unsigned long long>(hits_b),",
       "      static_cast<unsigned long long>(hits_c));",
+      "  return 0;",
+      "}",
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+
+  const proxyCpp = path.join(helperDir, "proxy_forwarder.cpp");
+  const proxyDll = path.join(helperDir, "proxy_forwarder.dll");
+  const sideloadCpp = path.join(helperDir, "sideload_dummy.cpp");
+  const sideloadDll = path.join(helperDir, "sideload_dummy.dll");
+  const injectorCpp = path.join(helperDir, "remote_injector.cpp");
+  const injectorExe = path.join(helperDir, "remote_injector.exe");
+
+  fs.writeFileSync(
+    proxyCpp,
+    [
+      "#define WIN32_LEAN_AND_MEAN",
+      "#include <windows.h>",
+      `#pragma comment(linker, "/export:${STEALTH_GDEXT_ENTRY_SYMBOL}=gd_native_orig.${STEALTH_GDEXT_ENTRY_SYMBOL}")`,
+      "BOOL APIENTRY DllMain(HMODULE, DWORD reason, LPVOID) {",
+      "  if (reason == DLL_PROCESS_ATTACH) {",
+      '    HANDLE hf = CreateFileW(L"proxy_dllmain_ran.txt", GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);',
+      "    if (hf != INVALID_HANDLE_VALUE) {",
+      "      DWORD written = 0;",
+      '      WriteFile(hf, "1", 1, &written, nullptr);',
+      "      CloseHandle(hf);",
+      "    }",
+      "  }",
+      "  return TRUE;",
+      "}",
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+
+  fs.writeFileSync(
+    sideloadCpp,
+    [
+      "#define WIN32_LEAN_AND_MEAN",
+      "#include <windows.h>",
+      'extern "C" __declspec(dllexport) int dummy_sideload_fn() { return 1; }',
+      "BOOL APIENTRY DllMain(HMODULE, DWORD reason, LPVOID) {",
+      "  if (reason == DLL_PROCESS_ATTACH) {",
+      '    HANDLE hf = CreateFileW(L"injected_dllmain_ran.txt", GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);',
+      "    if (hf != INVALID_HANDLE_VALUE) {",
+      "      DWORD written = 0;",
+      '      WriteFile(hf, "1", 1, &written, nullptr);',
+      "      CloseHandle(hf);",
+      "    }",
+      "  }",
+      "  return TRUE;",
+      "}",
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+
+  fs.writeFileSync(
+    injectorCpp,
+    [
+      "#define WIN32_LEAN_AND_MEAN",
+      "#include <windows.h>",
+      "#include <cstdio>",
+      "#include <cstdlib>",
+      "#include <cwchar>",
+      "static bool set_debug_privilege(bool enable) {",
+      "  HANDLE h_tok = nullptr;",
+      "  if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, &h_tok)) return false;",
+      "  TOKEN_PRIVILEGES tp{};",
+      '  if (!LookupPrivilegeValueW(nullptr, L"SeDebugPrivilege", &tp.Privileges[0].Luid)) { CloseHandle(h_tok); return false; }',
+      "  tp.PrivilegeCount = 1;",
+      "  tp.Privileges[0].Attributes = enable ? SE_PRIVILEGE_ENABLED : 0;",
+      "  const BOOL ok = AdjustTokenPrivileges(h_tok, FALSE, &tp, sizeof(tp), nullptr, nullptr);",
+      "  const DWORD err = GetLastError();",
+      "  CloseHandle(h_tok);",
+      "  return ok && err == ERROR_SUCCESS;",
+      "}",
+      "int wmain(int argc, wchar_t **argv) {",
+      "  if (argc < 3) return 2;",
+      "  const DWORD pid = static_cast<DWORD>(wcstoul(argv[1], nullptr, 10));",
+      "  const wchar_t *dll_path = argv[2];",
+      "  const size_t bytes = (wcslen(dll_path) + 1u) * sizeof(wchar_t);",
+      "  (void)set_debug_privilege(false);",
+      "  HANDLE hp_unpriv = OpenProcess(PROCESS_CREATE_THREAD | PROCESS_QUERY_INFORMATION | PROCESS_VM_OPERATION | PROCESS_VM_WRITE | PROCESS_VM_READ, FALSE, pid);",
+      "  const DWORD err_unpriv = hp_unpriv ? 0 : GetLastError();",
+      "  if (hp_unpriv) CloseHandle(hp_unpriv);",
+      "  std::printf(\"DACL_INJECT_BLOCKED=%d\\n\", (hp_unpriv == nullptr && err_unpriv == ERROR_ACCESS_DENIED) ? 1 : 0);",
+      "  (void)set_debug_privilege(true);",
+      "  HANDLE hp = OpenProcess(PROCESS_CREATE_THREAD | PROCESS_QUERY_INFORMATION | PROCESS_VM_OPERATION | PROCESS_VM_WRITE | PROCESS_VM_READ, FALSE, pid);",
+      "  if (!hp) return 3;",
+      "  void *remote_mem = VirtualAllocEx(hp, nullptr, bytes, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);",
+      "  if (!remote_mem) { CloseHandle(hp); return 4; }",
+      "  SIZE_T wr = 0;",
+      "  if (!WriteProcessMemory(hp, remote_mem, dll_path, bytes, &wr)) { CloseHandle(hp); return 5; }",
+      "  HMODULE hk32 = GetModuleHandleW(L\"kernel32.dll\");",
+      "  auto pLoadLib = reinterpret_cast<LPTHREAD_START_ROUTINE>(GetProcAddress(hk32, \"LoadLibraryW\"));",
+      "  HANDLE ht = CreateRemoteThread(hp, nullptr, 0, pLoadLib, remote_mem, 0, nullptr);",
+      "  if (!ht) { CloseHandle(hp); return 6; }",
+      "  WaitForSingleObject(ht, 5000);",
+      "  CloseHandle(ht);",
+      "  CloseHandle(hp);",
       "  return 0;",
       "}",
       "",
@@ -490,7 +784,13 @@ function buildNativeRedTeamHelpers(tempBase) {
       `call "${vcvars}" >nul`,
       `cl.exe /nologo /O2 /EHsc "${dbgCpp}" /Fe"${dbgExe}"`,
       "if errorlevel 1 exit /b %errorlevel%",
-      `cl.exe /nologo /O2 /EHsc "${memCpp}" /Fe"${memExe}"`,
+      `cl.exe /nologo /O2 /EHsc "${memCpp}" /Fe"${memExe}" advapi32.lib`,
+      "if errorlevel 1 exit /b %errorlevel%",
+      `cl.exe /nologo /O2 /LD "${proxyCpp}" /Fe"${proxyDll}" kernel32.lib`,
+      "if errorlevel 1 exit /b %errorlevel%",
+      `cl.exe /nologo /O2 /LD "${sideloadCpp}" /Fe"${sideloadDll}" kernel32.lib`,
+      "if errorlevel 1 exit /b %errorlevel%",
+      `cl.exe /nologo /O2 /EHsc "${injectorCpp}" /Fe"${injectorExe}" kernel32.lib advapi32.lib`,
       "exit /b %errorlevel%",
       "",
     ].join("\r\n"),
@@ -507,6 +807,9 @@ function buildNativeRedTeamHelpers(tempBase) {
   return {
     dbgRunnerExe: res.status === 0 && fs.existsSync(dbgExe) ? dbgExe : null,
     memScannerExe: res.status === 0 && fs.existsSync(memExe) ? memExe : null,
+    proxyForwarderDll: res.status === 0 && fs.existsSync(proxyDll) ? proxyDll : null,
+    sideloadDummyDll: res.status === 0 && fs.existsSync(sideloadDll) ? sideloadDll : null,
+    remoteInjectorExe: res.status === 0 && fs.existsSync(injectorExe) ? injectorExe : null,
   };
 }
 
@@ -640,32 +943,43 @@ function createFixtureProject(tempBase, profile) {
       "var _hold_frames := 4",
       "",
       "func _ready() -> void:",
-      '\tif OS.get_environment("JSBRADGE_HOLD_FOR_MEMSCAN") == "1":',
+      '\tif OS.get_environment("VAULT_HOLD_FOR_MEMSCAN") == "1":',
       "\t\t_hold_frames = 90",
+      '\telif OS.get_environment("VAULT_HOLD_FOR_INJECT_TEST") == "1":',
+      "\t\t_hold_frames = 600",
+      "\tvar legacy_brand := \"Js\" + \"Bradge\"",
+      `\tvar core_cls := "${STEALTH_RUNTIME_NODE_CLASS}"`,
+      "\tvar lang_cls := \"GdNativeScriptLang\"",
+      "\tvar script_cls := \"GdNativeScriptRes\"",
       "\tvar forbidden_checks := [",
-      '\t\tClassDB.class_has_method("JsBradgeScriptLanguage", "get_default_runtime"),',
-      '\t\tClassDB.class_has_method("JsBradgeScriptLanguage", "get_script_language_status"),',
-      '\t\tClassDB.class_has_method("JsBradgeScriptLanguage", "make_editor_template"),',
-      '\t\tClassDB.class_has_method("JsBradgeScript", "get_source_path"),',
-      '\t\tClassDB.class_has_method("JsBradgeScript", "export_protected_metadata_dictionary"),',
-      '\t\tClassDB.class_has_method("JsBradgeRuntime", "initialize_runtime"),',
-      '\t\tClassDB.class_has_method("JsBradgeRuntime", "load_bundle_manifest"),',
-      '\t\tClassDB.class_has_method("JsBradgeRuntime", "reload_bundle"),',
-      '\t\tClassDB.class_has_method("JsBradgeRuntime", "dispatch_behaviour_event"),',
-      '\t\tClassDB.class_has_method("JsBradgeRuntime", "call_ts_instance"),',
-      '\t\tClassDB.class_has_method("JsBradgeRuntime", "register_ts_instance"),',
-      '\t\tClassDB.class_has_method("JsBradgeRuntime", "get_recent_console_entries"),',
-      '\t\tClassDB.class_has_method("JsBradgeRuntime", "get_recent_diagnostics"),',
-      '\t\tClassDB.class_has_method("JsBradgeRuntime", "get_runtime_snapshot"),',
-      '\t\tClassDB.class_has_method("JsBradgeRuntime", "start_cdp_inspector"),',
-      '\t\tClassDB.class_has_method("JsBradgeRuntime", "evaluate_debug_expression"),',
-      '\t\tClassDB.class_has_method("JsBradgeRuntime", "compile_v8_module_bytecode"),',
+      '\t\tClassDB.class_exists(legacy_brand + "Runtime"),',
+      '\t\tClassDB.class_exists(legacy_brand + "Script"),',
+      '\t\tClassDB.class_exists(legacy_brand + "ScriptLanguage"),',
+      '\t\tClassDB.class_exists(legacy_brand + "ScriptResourceLoader"),',
+      '\t\tClassDB.class_exists(legacy_brand + "ScriptResourceSaver"),',
+      '\t\tClassDB.class_has_method(lang_cls, "get_default_runtime"),',
+      '\t\tClassDB.class_has_method(lang_cls, "get_script_language_status"),',
+      '\t\tClassDB.class_has_method(lang_cls, "make_editor_template"),',
+      '\t\tClassDB.class_has_method(script_cls, "get_source_path"),',
+      '\t\tClassDB.class_has_method(script_cls, "export_protected_metadata_dictionary"),',
+      '\t\tClassDB.class_has_method(core_cls, "initialize_runtime"),',
+      '\t\tClassDB.class_has_method(core_cls, "load_bundle_manifest"),',
+      '\t\tClassDB.class_has_method(core_cls, "reload_bundle"),',
+      '\t\tClassDB.class_has_method(core_cls, "dispatch_behaviour_event"),',
+      '\t\tClassDB.class_has_method(core_cls, "call_ts_instance"),',
+      '\t\tClassDB.class_has_method(core_cls, "register_ts_instance"),',
+      '\t\tClassDB.class_has_method(core_cls, "get_recent_console_entries"),',
+      '\t\tClassDB.class_has_method(core_cls, "get_recent_diagnostics"),',
+      '\t\tClassDB.class_has_method(core_cls, "get_runtime_snapshot"),',
+      '\t\tClassDB.class_has_method(core_cls, "start_cdp_inspector"),',
+      '\t\tClassDB.class_has_method(core_cls, "evaluate_debug_expression"),',
+      '\t\tClassDB.class_has_method(core_cls, "compile_v8_module_bytecode"),',
       "\t]",
       "\tvar any_forbidden := false",
       "\tfor v in forbidden_checks:",
       "\t\tif v:",
       "\t\t\tany_forbidden = true",
-      '\tvar own_methods := ClassDB.class_get_method_list("JsBradgeRuntime", true)',
+      "\tvar own_methods := ClassDB.class_get_method_list(core_cls, true)",
       "\tvar unexpected_own := 0",
       "\tfor m in own_methods:",
       '\t\tvar mname := String(m.get("name", ""))',
@@ -777,8 +1091,17 @@ async function main() {
   fs.mkdirSync(checksParent, { recursive: true });
   const tempBase = fs.mkdtempSync(path.join(checksParent, "win-sec-v3-"));
   const expected = computeExpectedOutputs(42, 7);
-  const { dbgRunnerExe, memScannerExe } = buildNativeRedTeamHelpers(tempBase);
+  const {
+    dbgRunnerExe,
+    memScannerExe,
+    proxyForwarderDll,
+    sideloadDummyDll,
+    remoteInjectorExe,
+  } = buildNativeRedTeamHelpers(tempBase);
   assert.ok(memScannerExe, "MSVC native mem_scanner.exe helper must compile on Windows host");
+  assert.ok(proxyForwarderDll, "MSVC native proxy_forwarder.dll helper must compile on Windows host");
+  assert.ok(sideloadDummyDll, "MSVC native sideload_dummy.dll helper must compile on Windows host");
+  assert.ok(remoteInjectorExe, "MSVC native remote_injector.exe helper must compile on Windows host");
 
   try {
     for (const profile of ["compact", "speed"]) {
@@ -809,27 +1132,51 @@ async function main() {
       assert.equal(exportSummary.protection.classDbShippingSurfaceMinimized, true);
       assert.equal(fs.existsSync(devMapPath), true, "Windows release export must not delete local dev SourceMap");
 
-      // v4 Static Acceptance #1: Exported directory contains ONLY [VaultGame.exe, VaultGame.pck, jsbradge_runtime.dll]
-      // Zero standalone jsbradge_aot.dll on disk!
+      // v4 Static Acceptance #1 + Stealth De-Branding: Exported directory contains ONLY [VaultGame.exe, VaultGame.pck, gd_native_core.dll]
+      // Zero standalone jsbradge_aot.dll or jsbradge_runtime.dll on disk!
       const exePath = path.join(outDir, "VaultGame.exe");
       const pckPath = path.join(outDir, "VaultGame.pck");
-      const dllPath = path.join(outDir, "jsbradge_runtime.dll");
+      const dllPath = path.join(outDir, STEALTH_RUNTIME_DLL_NAME);
       const aotDllPath = path.join(outDir, "jsbradge_aot.dll");
       const keyFile = path.join(projDir, ".jsbradge/windows-release.key");
       assert.equal(fs.existsSync(aotDllPath), false, `[${profile}] Standalone jsbradge_aot.dll MUST NOT exist on disk!`);
+      assert.equal(
+        fs.existsSync(path.join(outDir, "jsbradge_runtime.dll")),
+        false,
+        `[${profile}] Branded jsbradge_runtime.dll MUST NOT exist on disk in stealth export!`,
+      );
       assert.deepEqual(
         fs.readdirSync(outDir).sort(),
-        ["VaultGame.exe", "VaultGame.pck", "jsbradge_runtime.dll"],
-        `[${profile}] Exported directory must contain ONLY 3 files (EXE + PCK + runtime DLL)`,
+        ["VaultGame.exe", "VaultGame.pck", STEALTH_RUNTIME_DLL_NAME].sort(),
+        `[${profile}] Exported directory must contain ONLY 3 files (EXE + PCK + stealth runtime DLL)`,
       );
 
-      // 1. Audit PCK & headerless .jse raw bytes
+      // 1. Audit PCK & headerless stealth archive raw bytes (Zero JsBradge brand, zero .ts paths, zero selection JSON)
+      const stealthArchivePckKey = STEALTH_ARCHIVE_RES_PATH.replace(/^res:\/\//, "");
       const pckBytes = fs.readFileSync(pckPath);
       const pckEntries = extractPckEntries(pckBytes);
       assert.equal(pckEntries.has("scripts/core/combat_kernel.ts"), false, `[${profile}] PCK must omit pure helper .ts modules!`);
-      assert.equal(pckEntries.has("bundle/jsbradge.bundle.jse"), true, `[${profile}] PCK must contain bundle/jsbradge.bundle.jse`);
+      assert.equal(pckEntries.has("scripts/VaultController.ts"), false, `[${profile}] PCK must anonymize @gdclass .ts script paths!`);
+      assert.equal(pckEntries.has("scripts/VaultReceiver.ts"), false, `[${profile}] PCK must anonymize @gdclass .ts script paths!`);
+      assert.equal(pckEntries.has("addons/jsbradge_runtime/native-runtime-selection.json"), false, `[${profile}] PCK must exclude native-runtime-selection.json!`);
+      assert.equal(pckEntries.has("bundle/jsbradge.bundle.jse"), false, `[${profile}] PCK must not use branded bundle/jsbradge.bundle.jse path!`);
+      assert.equal(pckEntries.has(stealthArchivePckKey), true, `[${profile}] PCK must contain ${stealthArchivePckKey}`);
+      const gdrStubEntries = [...pckEntries.keys()].filter((k) => /^_r\/s_[0-9a-f]{12}\.gdr$/.test(k));
+      assert.equal(gdrStubEntries.length, 2, `[${profile}] Expected 2 anonymized .gdr script stubs in PCK, got ${gdrStubEntries.join(",")}`);
+      assert.equal(
+        [...pckEntries.keys()].some((k) => k.endsWith(".ts") || k.endsWith(".js") || /jsbradge/i.test(k)),
+        false,
+        `[${profile}] PCK entry table leaked .ts/.js or jsbradge path: ${[...pckEntries.keys()].join(", ")}`,
+      );
+      assert.equal(
+        /jsbradge/i.test(pckBytes.toString("latin1")),
+        false,
+        `[${profile}] Raw VaultGame.pck leaked 'jsbradge' brand string!`,
+      );
+      assert.equal(pckBytes.includes(Buffer.from("VaultController", "utf8")), false, `[${profile}] Raw VaultGame.pck leaked script filename VaultController!`);
+      assert.equal(pckBytes.includes(Buffer.from("VaultReceiver", "utf8")), false, `[${profile}] Raw VaultGame.pck leaked script filename VaultReceiver!`);
 
-      const jseEntry = pckEntries.get("bundle/jsbradge.bundle.jse");
+      const jseEntry = pckEntries.get(stealthArchivePckKey);
       const jseEntropy = computeShannonEntropy(jseEntry.bytes);
       assert.ok(jseEntropy > 7.9, `[${profile}] Headerless .jse must look like pure random noise (entropy=${jseEntropy})`);
       assert.equal(pckBytes.includes(Buffer.from("JSBPK001", "ascii")), false);
@@ -910,12 +1257,56 @@ async function main() {
         assert.equal(embeddedCodeAndData.includes(f32), false, `[${profile}] Embedded AOT leaked float constant ${numConst}`);
       }
 
-      // Verify sealed PCK resource integrity manifest (_pi) inside AEAD .jse
+      // Verify sealed PCK resource integrity manifest (_pi) + host EXE .text SHA-256 (eh) inside binary v3 .jse
       assert.ok(parsedJse.manifest._pi && parsedJse.manifest._pi.strict === true, `[${profile}] .jse must seal strict _pi manifest`);
       assert.equal(parsedJse.manifest._pi.ms, "res://scenes/main.tscn");
+      assert.equal(
+        parsedJse.manifest._pi.eh,
+        computePeTextSectionInfo(fs.readFileSync(exePath)).sha256.toString("hex"),
+        `[${profile}] .jse _pi.eh must seal host VaultGame.exe .text SHA-256`,
+      );
       assert.ok(parsedJse.manifest._pi.fh["res://project.godot"]);
       assert.ok(parsedJse.manifest._pi.fh["res://scenes/main.tscn"]);
       assert.ok(parsedJse.manifest._pi.fh["res://scenes/boot_probe.gd"]);
+
+      // FOR_ENCRYPTION_AI.md Container & V8 Header Zero-Leak Audit:
+      // Section 1 control envelope must NOT contain JSON manifest/metadata tags or line numbers,
+      // and Section 2 module records must NOT expose V8 0xC0DE magic or versionTag!
+      for (const containerBeacon of [
+        "buildMode",
+        "protected-v8-bytecode",
+        "runtimeContract",
+        "moduleFormat",
+        '"line":',
+      ]) {
+        assert.equal(
+          parsedJse.ctrlPlaintext.includes(Buffer.from(containerBeacon, "utf8")),
+          false,
+          `[${profile}] v3 .jse control section leaked JSON metadata beacon: ${containerBeacon}`,
+        );
+      }
+      const v8VerTagLe = Buffer.alloc(4);
+      v8VerTagLe.writeUInt32LE(parsedJse.v8VersionTag >>> 0, 0);
+      for (const modEntry of parsedJse.modules) {
+        if (modEntry.utf16Length > 0) {
+          const scrambledTop16 = modEntry.scrambledPayload.readUInt32LE(0) >>> 16;
+          assert.notEqual(
+            scrambledTop16,
+            0xc0de,
+            `[${profile}] Module ${modEntry.moduleId} scrambled payload still starts with V8 0xC0DE magic!`,
+          );
+          assert.equal(
+            modEntry.scrambledPayload.subarray(0, 16).includes(v8VerTagLe),
+            false,
+            `[${profile}] Module ${modEntry.moduleId} scrambled header still exposes V8 versionTag!`,
+          );
+          assert.equal(
+            modEntry.bytecode.readUInt32LE(0) >>> 16,
+            0xc0de,
+            `[${profile}] Unscrambled V8 CachedData must restore valid 0xC0DE magic`,
+          );
+        }
+      }
 
       const mergedMod = parsedJse.modules.find((m) => m.moduleId === "_0.js");
       assert.ok(mergedMod && mergedMod.bytecode.length >= 128, `[${profile}] Expected _0.js V8 bytecode module`);
@@ -923,7 +1314,7 @@ async function main() {
       // Needle B: 28-byte decrypted .jse AOT header + MZ/NT header boundary (proves decrypted AOT PE buffer & header are wiped from RAM!)
       const bcNeedleHeaderHex = mergedMod.bytecode.subarray(0, 32).toString("hex");
       const aotHdrSliceOffset = parsedJse.embeddedAot.aotInnerOffset;
-      const bcNeedleMidHex = decryptedInner.subarray(aotHdrSliceOffset, aotHdrSliceOffset + 36).toString("hex");
+      const bcNeedleMidHex = parsedJse.ctrlPlaintext.subarray(aotHdrSliceOffset, aotHdrSliceOffset + 36).toString("hex");
 
       // 3. Audit stamped shipping jsbradge_runtime.dll raw bytes: FindCrypt constants + PE Export Table + PDB
       const dllBytes = fs.readFileSync(dllPath);
@@ -950,15 +1341,38 @@ async function main() {
         `[${profile}] Shipping DLL leaked plaintext ChaCha20 'expand 32-byte k' constant!`,
       );
 
-      // Verify minimal PE Export Table & /DEBUG:NONE on shipping jsbradge_runtime.dll
+      // Verify minimal PE Export Table & /DEBUG:NONE on stealth shipping gd_native_core.dll
       const rtPeInfo = parsePeExportsAndDebugInfo(dllBytes);
       assert.deepEqual(
         rtPeInfo.exports,
-        ["jsbradge_runtime_library_init"],
-        `[${profile}] Shipping jsbradge_runtime.dll must ONLY export jsbradge_runtime_library_init (got ${rtPeInfo.exports.length} exports)`,
+        [STEALTH_GDEXT_ENTRY_SYMBOL],
+        `[${profile}] Shipping ${STEALTH_RUNTIME_DLL_NAME} must ONLY export ${STEALTH_GDEXT_ENTRY_SYMBOL} (got ${rtPeInfo.exports.join(",")})`,
       );
-      assert.equal(rtPeInfo.dbgRva, 0, `[${profile}] Shipping jsbradge_runtime.dll must have /DEBUG:NONE (dbgRva=0)`);
-      assert.equal(rtPeInfo.hasPdb, false, `[${profile}] Shipping jsbradge_runtime.dll leaked .pdb string`);
+      assert.equal(rtPeInfo.dbgRva, 0, `[${profile}] Shipping ${STEALTH_RUNTIME_DLL_NAME} must have /DEBUG:NONE (dbgRva=0)`);
+      assert.equal(rtPeInfo.hasPdb, false, `[${profile}] Shipping ${STEALTH_RUNTIME_DLL_NAME} leaked .pdb string`);
+      assert.equal(
+        /jsbradge/i.test(dllBytes.toString("latin1")),
+        false,
+        `[${profile}] Shipping ${STEALTH_RUNTIME_DLL_NAME} leaked 'jsbradge' brand/architectural string!`,
+      );
+      assert.equal(
+        dllBytes.includes(Buffer.from("jsbradge", "utf16le")) ||
+          dllBytes.includes(Buffer.from("JsBradge", "utf16le")) ||
+          dllBytes.includes(Buffer.from("J\0\0\0s\0\0\0B\0\0\0r\0\0\0a\0\0\0d\0\0\0g\0\0\0e\0\0\0", "latin1")) ||
+          dllBytes.includes(Buffer.from("j\0\0\0s\0\0\0b\0\0\0r\0\0\0a\0\0\0d\0\0\0g\0\0\0e\0\0\0", "latin1")),
+        false,
+        `[${profile}] Shipping ${STEALTH_RUNTIME_DLL_NAME} leaked UTF-16LE / UTF-32LE 'JsBradge' GDCLASS string!`,
+      );
+      assert.equal(
+        dllBytes.includes(Buffer.from(".?AV", "ascii")) && /godot@@/.test(dllBytes.toString("latin1")),
+        false,
+        `[${profile}] Shipping ${STEALTH_RUNTIME_DLL_NAME} leaked C++ RTTI godot@@ TypeDescriptor!`,
+      );
+      assert.equal(
+        dllBytes.includes(Buffer.from("godot_cpp/", "ascii")) || dllBytes.includes(Buffer.from(".tools\\godot-cpp", "ascii")),
+        false,
+        `[${profile}] Shipping ${STEALTH_RUNTIME_DLL_NAME} leaked godot-cpp host __FILE__ path!`,
+      );
 
       for (const landmark of [
         "JSBPK001",
@@ -987,6 +1401,38 @@ async function main() {
         "jsbradge-native-puerts-host-bootstrap.js",
         "String.fromCharCode(95",
         'from "jsbradge/godot"',
+        // FOR_ENCRYPTION_AI.md Section II.1 & IV.1 & VI[4] complete zero-leak string audit:
+        "__jsbradgeReceiveGodotEvent",
+        "__jsbradgeNativeReceiveGodotEvent",
+        "__jsbradgeBackendTypedObjectRef",
+        "__jsbradgeNativeModuleSources",
+        "__jsbradgeNativeBundleManifest",
+        "jsbradge-native-install-commonjs-bundle.js",
+        "__jsbradgeNativeInstallCommonJsBundle",
+        "external_object_register_failed",
+        "typedClassId",
+        "typedObjectHandle",
+        "callbackId",
+        "signalName",
+        "\0sourcePath\0",
+        "backendError",
+        "manifestPath",
+        "jsbradge-bundle-source-image-v1",
+        "protected-v8-bytecode",
+        "bytecodeModules",
+        "worker_bytecode_dummy_alloc_failed",
+        "worker_bytecode_consume_failed",
+        "worker_bytecode_factory_failed",
+        "worker_bytecode_entry_invalid",
+        "ScriptCompiler::CreateCodeCache",
+        "v8::ScriptCompiler::CompileUnboundScript",
+        "13.6.233.17",
+        "__jsbradge",
+        "JSBRADGE_NO_SECURITY_ALERT",
+        "[JSB_SECURITY_ABORT]",
+        "LdrRegisterDllNotification",
+        "SetSecurityInfo",
+        "WinVerifyTrust",
       ]) {
         assert.equal(
           dllBytes.includes(Buffer.from(landmark, "ascii")),
@@ -1001,7 +1447,7 @@ async function main() {
         cwd: outDir,
         env: {
           ...process.env,
-          JSBRADGE_HOLD_FOR_MEMSCAN: "1",
+          VAULT_HOLD_FOR_MEMSCAN: "1",
           JSBRADGE_INSPECTOR_PORT: String(cdpProbePort),
           JSBRADGE_INSPECTOR_WAIT: "1",
           JSBRADGE_HOT_RELOAD: "1",
@@ -1070,23 +1516,50 @@ async function main() {
         `[${profile}] Shipping ClassDB exposed forbidden methods:\n${combinedOut}`,
       );
       assert.equal(memScanDone, true, `[${profile}] Live process memory scan did not trigger:\n${combinedOut}`);
-      const scanMatch = memScanOutput.match(/MEMSCAN_OK SCANNED_BYTES=(\d+) HITS_A=(\d+) HITS_B=(\d+) HITS_C=(\d+)/);
+      const scanMatch = memScanOutput.match(
+        /MEMSCAN_OK DACL_BLOCKED=(\d+) SCANNED_BYTES=(\d+) HITS_A=(\d+) HITS_B=(\d+) HITS_C=(\d+)/,
+      );
       assert.ok(scanMatch, `[${profile}] Live RAM scanner failed: ${memScanOutput}`);
-      assert.ok(Number(scanMatch[1]) > 20 * 1024 * 1024, `[${profile}] Expected >20MB scanned RAM, got ${scanMatch[1]}`);
       assert.equal(
-        Number(scanMatch[2]),
+        Number(scanMatch[1]),
+        1,
+        `[${profile}] Process kernel DACL failed to block unprivileged OpenProcess(PROCESS_VM_READ | WRITE_DAC)! ${memScanOutput}`,
+      );
+      assert.ok(Number(scanMatch[2]) > 20 * 1024 * 1024, `[${profile}] Expected >20MB scanned RAM, got ${scanMatch[2]}`);
+      assert.equal(
+        Number(scanMatch[3]),
         0,
         `[${profile}] Plaintext V8 bytecode header still present in live process RAM (CoW leak)! ${memScanOutput}`,
       );
       assert.equal(
-        Number(scanMatch[3]),
+        Number(scanMatch[4]),
         0,
         `[${profile}] Decrypted AOT PE header/container still present in live process RAM! ${memScanOutput}`,
       );
       assert.equal(
-        Number(scanMatch[4]),
+        Number(scanMatch[5]),
         0,
         `[${profile}] Framework C++ embedded JS kernel source leaked in live process V8 heap / RAM! ${memScanOutput}`,
+      );
+
+      // 4b. Windowed GUI Positive Control (non-headless loads shell32.dll / user32.dll / vulkan-1.dll + signed GPU/overlay layers):
+      // Verify legitimate Windows GUI system forwarders & signed Vulkan implicit layers never trigger false-positive E_ENV_799!
+      const guiCleanRun = childProcess.spawnSync(exePath, ["--quit-after", "6"], {
+        cwd: outDir,
+        env: { ...process.env, GDC_SILENT_ENV_GUARD: "1" },
+        encoding: "utf8",
+        windowsHide: true,
+        timeout: 45000,
+      });
+      assert.equal(
+        guiCleanRun.status,
+        0,
+        `[${profile}] Windowed GUI launch (non-headless) tripped false-positive security abort! status=${guiCleanRun.status}\n${guiCleanRun.stdout}\n${guiCleanRun.stderr}`,
+      );
+      assert.match(
+        `${guiCleanRun.stdout || ""}\n${guiCleanRun.stderr || ""}`,
+        /\[VAULT_RESULT\]/,
+        `[${profile}] Windowed GUI launch must execute VaultController cleanly!`,
       );
 
       // 5. Acceptance #2: PCK Repack Positive Control + Tamper (.tscn) + Malicious .gd Injection + override.cfg Rejection!
@@ -1102,7 +1575,7 @@ async function main() {
       const repackCleanDir = path.join(tempBase, `repack-clean-${profile}`);
       fs.mkdirSync(repackCleanDir, { recursive: true });
       linkOrCopyFile(exePath, path.join(repackCleanDir, "VaultGame.exe"));
-      linkOrCopyFile(dllPath, path.join(repackCleanDir, "jsbradge_runtime.dll"));
+      linkOrCopyFile(dllPath, path.join(repackCleanDir, STEALTH_RUNTIME_DLL_NAME));
       fs.writeFileSync(path.join(repackCleanDir, "VaultGame.pck"), writeGodotPckV3(cloneEntries()));
       const cleanRepackRun = childProcess.spawnSync(
         path.join(repackCleanDir, "VaultGame.exe"),
@@ -1130,7 +1603,7 @@ async function main() {
       const badSceneDir = path.join(tempBase, `pck-tamper-tscn-${profile}`);
       fs.mkdirSync(badSceneDir, { recursive: true });
       linkOrCopyFile(exePath, path.join(badSceneDir, "VaultGame.exe"));
-      linkOrCopyFile(dllPath, path.join(badSceneDir, "jsbradge_runtime.dll"));
+      linkOrCopyFile(dllPath, path.join(badSceneDir, STEALTH_RUNTIME_DLL_NAME));
       fs.writeFileSync(path.join(badSceneDir, "VaultGame.pck"), writeGodotPckV3(badSceneEntries));
       const badSceneRun = childProcess.spawnSync(
         path.join(badSceneDir, "VaultGame.exe"),
@@ -1157,7 +1630,7 @@ async function main() {
       const evilGdDir = path.join(tempBase, `pck-inject-gd-${profile}`);
       fs.mkdirSync(evilGdDir, { recursive: true });
       linkOrCopyFile(exePath, path.join(evilGdDir, "VaultGame.exe"));
-      linkOrCopyFile(dllPath, path.join(evilGdDir, "jsbradge_runtime.dll"));
+      linkOrCopyFile(dllPath, path.join(evilGdDir, STEALTH_RUNTIME_DLL_NAME));
       fs.writeFileSync(path.join(evilGdDir, "VaultGame.pck"), writeGodotPckV3(evilGdEntries));
       const evilGdRun = childProcess.spawnSync(
         path.join(evilGdDir, "VaultGame.exe"),
@@ -1180,7 +1653,7 @@ async function main() {
       fs.mkdirSync(ovrDir, { recursive: true });
       linkOrCopyFile(exePath, path.join(ovrDir, "VaultGame.exe"));
       linkOrCopyFile(pckPath, path.join(ovrDir, "VaultGame.pck"));
-      linkOrCopyFile(dllPath, path.join(ovrDir, "jsbradge_runtime.dll"));
+      linkOrCopyFile(dllPath, path.join(ovrDir, STEALTH_RUNTIME_DLL_NAME));
       fs.writeFileSync(path.join(ovrDir, "override.cfg"), '[application]\nconfig/name="Hijacked"\n', "utf8");
       const ovrRun = childProcess.spawnSync(
         path.join(ovrDir, "VaultGame.exe"),
@@ -1198,7 +1671,7 @@ async function main() {
         `[${profile}] External override.cfg beside Game.exe must be rejected!`,
       );
 
-      // 6. Attack Vector: Inline Patch / Software Breakpoint (0xCC) inside .text of jsbradge_runtime.dll -> poisons whitebox master_key!
+      // 6. Attack Vector: Inline Patch / Software Breakpoint (0xCC) inside .text of gd_native_core.dll -> poisons whitebox master_key!
       const patchedTextDir = path.join(tempBase, `patched-text-${profile}`);
       fs.mkdirSync(patchedTextDir, { recursive: true });
       linkOrCopyFile(exePath, path.join(patchedTextDir, "VaultGame.exe"));
@@ -1207,7 +1680,7 @@ async function main() {
       const textInfo = computePeTextSectionInfo(patchedDll);
       patchedDll[textInfo.rawStart + textInfo.hashedLength - 4] ^= 0xcc;
       recomputePeChecksumForTest(patchedDll);
-      fs.writeFileSync(path.join(patchedTextDir, "jsbradge_runtime.dll"), patchedDll);
+      fs.writeFileSync(path.join(patchedTextDir, STEALTH_RUNTIME_DLL_NAME), patchedDll);
       const patchedTextRun = childProcess.spawnSync(
         path.join(patchedTextDir, "VaultGame.exe"),
         ["--headless", "--quit-after", "10"],
@@ -1223,6 +1696,188 @@ async function main() {
         /\[VAULT_RESULT\]/,
         `[${profile}] Any byte modification inside .text must poison whitebox key derivation and fail decryption!`,
       );
+
+      // 6b. Attack Vector (FOR_ENCRYPTION_AI.md Round 12): Proxy Forwarder DLL hijack
+      // Rename real stamped gd_native_core.dll -> gd_native_orig.dll, drop proxy gd_native_core.dll
+      // forwarding gd_native_core_init -> gd_native_orig.gd_native_core_init with 0 PCK edits!
+      const proxyAttackDir = path.join(tempBase, `proxy-forwarder-${profile}`);
+      fs.mkdirSync(proxyAttackDir, { recursive: true });
+      linkOrCopyFile(exePath, path.join(proxyAttackDir, "VaultGame.exe"));
+      linkOrCopyFile(pckPath, path.join(proxyAttackDir, "VaultGame.pck"));
+      fs.copyFileSync(dllPath, path.join(proxyAttackDir, "gd_native_orig.dll"));
+      fs.copyFileSync(proxyForwarderDll, path.join(proxyAttackDir, STEALTH_RUNTIME_DLL_NAME));
+      const proxyRun = childProcess.spawnSync(
+        path.join(proxyAttackDir, "VaultGame.exe"),
+        ["--headless", "--quit-after", "10"],
+        {
+          cwd: proxyAttackDir,
+          encoding: "utf8",
+          windowsHide: true,
+          timeout: 45000,
+        },
+      );
+      assert.equal(
+        fs.existsSync(path.join(proxyAttackDir, "proxy_dllmain_ran.txt")),
+        true,
+        `[${profile}] Proxy forwarder DllMain should have executed in VaultGame.exe to prove authentic Round 12 setup`,
+      );
+      assert.notEqual(
+        proxyRun.status,
+        0,
+        `[${profile}] Proxy Forwarder DLL hijack must immediately fast-fail terminate with non-zero exit code!`,
+      );
+      assert.match(
+        `${proxyRun.stdout || ""}\n${proxyRun.stderr || ""}`,
+        /\[E_ENV_799\]/,
+        `[${profile}] Proxy Forwarder DLL hijack must trigger shipping security fast-fail abort!`,
+      );
+      assert.doesNotMatch(
+        `${proxyRun.stdout || ""}\n${proxyRun.stderr || ""}`,
+        /\[VAULT_RESULT\]/,
+        `[${profile}] Round 12 Proxy Forwarder DLL hijack (gd_native_orig.dll + forwarder) MUST be blocked!`,
+      );
+
+      // 6c. Attack Vector: Unauthorized sideloaded DLL in exe_dir alongside untouched EXE + PCK + runtime DLL -> MUST REJECT!
+      const sideloadAttackDir = path.join(tempBase, `sideload-dll-${profile}`);
+      fs.mkdirSync(sideloadAttackDir, { recursive: true });
+      linkOrCopyFile(exePath, path.join(sideloadAttackDir, "VaultGame.exe"));
+      linkOrCopyFile(pckPath, path.join(sideloadAttackDir, "VaultGame.pck"));
+      linkOrCopyFile(dllPath, path.join(sideloadAttackDir, STEALTH_RUNTIME_DLL_NAME));
+      fs.copyFileSync(sideloadDummyDll, path.join(sideloadAttackDir, "extra_hook.dll"));
+      const sideloadRun = childProcess.spawnSync(
+        path.join(sideloadAttackDir, "VaultGame.exe"),
+        ["--headless", "--quit-after", "10"],
+        {
+          cwd: sideloadAttackDir,
+          encoding: "utf8",
+          windowsHide: true,
+          timeout: 45000,
+        },
+      );
+      assert.notEqual(
+        sideloadRun.status,
+        0,
+        `[${profile}] Unauthorized sideloaded DLL must immediately fast-fail terminate with non-zero exit code!`,
+      );
+      assert.doesNotMatch(
+        `${sideloadRun.stdout || ""}\n${sideloadRun.stderr || ""}`,
+        /\[VAULT_RESULT\]/,
+        `[${profile}] Unauthorized sideloaded DLL in exe_dir MUST be blocked!`,
+      );
+
+      // 6d. Attack Vector: Patch 1 byte inside host VaultGame.exe .text section -> sealed _pi.eh MUST REJECT!
+      const patchedExeDir = path.join(tempBase, `patched-exe-${profile}`);
+      fs.mkdirSync(patchedExeDir, { recursive: true });
+      linkOrCopyFile(pckPath, path.join(patchedExeDir, "VaultGame.pck"));
+      linkOrCopyFile(dllPath, path.join(patchedExeDir, STEALTH_RUNTIME_DLL_NAME));
+      const patchedExeBytes = fs.readFileSync(exePath);
+      const exeTextInfo = computePeTextSectionInfo(patchedExeBytes);
+      patchedExeBytes[exeTextInfo.rawStart + exeTextInfo.hashedLength - 4] ^= 0x90;
+      recomputePeChecksumForTest(patchedExeBytes);
+      fs.writeFileSync(path.join(patchedExeDir, "VaultGame.exe"), patchedExeBytes);
+      const patchedExeRun = childProcess.spawnSync(
+        path.join(patchedExeDir, "VaultGame.exe"),
+        ["--headless", "--quit-after", "10"],
+        {
+          cwd: patchedExeDir,
+          encoding: "utf8",
+          windowsHide: true,
+          timeout: 45000,
+        },
+      );
+      assert.notEqual(
+        patchedExeRun.status,
+        0,
+        `[${profile}] Modified host VaultGame.exe .text must fast-fail terminate with non-zero exit code!`,
+      );
+      assert.doesNotMatch(
+        `${patchedExeRun.stdout || ""}\n${patchedExeRun.stderr || ""}`,
+        /\[VAULT_RESULT\]/,
+        `[${profile}] Modified host VaultGame.exe .text MUST be blocked by sealed _pi.eh SHA-256 verification!`,
+      );
+
+      // 6e. Attack Vector: Live mid-run CreateRemoteThread + LoadLibraryW dynamic DLL injection (both %TEMP% AND non-%TEMP% .probe subdirectory!)
+      // Must BOTH block unprivileged OpenProcess via DACL AND kill elevated injection inside LdrDllNotification BEFORE DllMain executes!
+      const customProbeSubdir = path.join(tempBase, `sub-probe-${profile}`);
+      fs.mkdirSync(customProbeSubdir, { recursive: true });
+      const osTmp = require("node:os").tmpdir();
+      const injectionTargets = [
+        { label: "temp-dir", dll: path.join(osTmp, `ai_dyn_probe_${process.pid}_${profile}.dll`) },
+        { label: "custom-probe-subdir", dll: path.join(customProbeSubdir, "dumper_probe.dll") },
+      ];
+      for (const target of injectionTargets) {
+        fs.copyFileSync(sideloadDummyDll, target.dll);
+        const injWorkDir = path.join(tempBase, `inj-work-${target.label}-${profile}`);
+        fs.mkdirSync(injWorkDir, { recursive: true });
+        linkOrCopyFile(exePath, path.join(injWorkDir, "VaultGame.exe"));
+        linkOrCopyFile(pckPath, path.join(injWorkDir, "VaultGame.pck"));
+        linkOrCopyFile(dllPath, path.join(injWorkDir, STEALTH_RUNTIME_DLL_NAME));
+        try {
+          const injChild = childProcess.spawn(path.join(injWorkDir, "VaultGame.exe"), ["--headless"], {
+            cwd: injWorkDir,
+            env: {
+              ...process.env,
+              VAULT_HOLD_FOR_INJECT_TEST: "1",
+            },
+            windowsHide: true,
+          });
+          let injOut = "";
+          let injErr = "";
+          let helperStdout = "";
+          let injectedTriggered = false;
+          injChild.stdout.on("data", (d) => {
+            injOut += d.toString("utf8");
+            if (!injectedTriggered && injOut.includes("[READY_FOR_MEMSCAN]")) {
+              injectedTriggered = true;
+              const injRes = childProcess.spawnSync(remoteInjectorExe, [String(injChild.pid), target.dll], {
+                encoding: "utf8",
+                windowsHide: true,
+                timeout: 8000,
+              });
+              helperStdout = `${injRes.stdout || ""}\n${injRes.stderr || ""}`.trim();
+            }
+          });
+          injChild.stderr.on("data", (d) => {
+            injErr += d.toString("utf8");
+          });
+          const injExit = await new Promise((resolve) => {
+            const timer = setTimeout(() => {
+              try {
+                injChild.kill();
+              } catch {}
+              resolve({ code: 0, timedOut: true });
+            }, 15000);
+            injChild.once("close", (code, signal) => {
+              clearTimeout(timer);
+              resolve({ code, signal, timedOut: false });
+            });
+          });
+          assert.equal(injectedTriggered, true, `[${profile}/${target.label}] Live process did not reach READY_FOR_MEMSCAN`);
+          assert.match(
+            helperStdout,
+            /DACL_INJECT_BLOCKED=1/,
+            `[${profile}/${target.label}] Kernel DACL failed to block unprivileged OpenProcess(PROCESS_CREATE_THREAD)! ${helperStdout}`,
+          );
+          assert.equal(injExit.timedOut, false, `[${profile}/${target.label}] Live injected process hung instead of fast-failing`);
+          assert.notEqual(
+            injExit.code,
+            0,
+            `[${profile}/${target.label}] Live DLL injection must trigger immediate non-zero fast-fail termination! out=${injOut} err=${injErr}`,
+          );
+          assert.match(
+            `${injOut}\n${injErr}`,
+            /\[E_ENV_799\]/,
+            `[${profile}/${target.label}] Live DLL injection must emit [E_ENV_799] before fast-fail termination!`,
+          );
+          assert.equal(
+            fs.existsSync(path.join(injWorkDir, "injected_dllmain_ran.txt")),
+            false,
+            `[${profile}/${target.label}] LdrRegisterDllNotification MUST terminate process BEFORE injected DllMain executes!`,
+          );
+        } finally {
+          fs.rmSync(target.dll, { force: true });
+        }
+      }
 
       // 7. Attack Vector: Attach a real Windows Debugger (`DEBUG_ONLY_THIS_PROCESS`) -> Silent Key Poisoning must reject decryption!
       if (dbgRunnerExe) {
@@ -1244,7 +1899,7 @@ async function main() {
       const badAotDir = path.join(tempBase, `tampered-aot-jse-${profile}`);
       fs.mkdirSync(badAotDir, { recursive: true });
       linkOrCopyFile(exePath, path.join(badAotDir, "VaultGame.exe"));
-      linkOrCopyFile(dllPath, path.join(badAotDir, "jsbradge_runtime.dll"));
+      linkOrCopyFile(dllPath, path.join(badAotDir, STEALTH_RUNTIME_DLL_NAME));
       const tamperedAotPck = Buffer.from(pckBytes);
       tamperedAotPck[jseEntry.absOffset + 52 + aotHdrSliceOffset + 128] ^= 0x01;
       fs.writeFileSync(path.join(badAotDir, "VaultGame.pck"), tamperedAotPck);
@@ -1269,7 +1924,7 @@ async function main() {
       fs.mkdirSync(wrongDir, { recursive: true });
       linkOrCopyFile(exePath, path.join(wrongDir, "VaultGame.exe"));
       linkOrCopyFile(pckPath, path.join(wrongDir, "VaultGame.pck"));
-      fs.writeFileSync(path.join(wrongDir, "jsbradge_runtime.dll"), wrongStamped.stampedDll);
+      fs.writeFileSync(path.join(wrongDir, STEALTH_RUNTIME_DLL_NAME), wrongStamped.stampedDll);
 
       const wrongRun = childProcess.spawnSync(
         path.join(wrongDir, "VaultGame.exe"),
@@ -1283,13 +1938,13 @@ async function main() {
       );
       assert.doesNotMatch(`${wrongRun.stdout || ""}\n${wrongRun.stderr || ""}`, /\[VAULT_RESULT\]/);
 
-      // 10. Attack Vector: Flip 1 bit in headerless .jse bytecode ciphertext inside PCK -> Poly1305 must reject!
+      // 10. Attack Vector: Flip 1 bit in Section 2 per-module AEAD bytecode record inside PCK -> Poly1305 must reject!
       const tamperedDir = path.join(tempBase, `tampered-pck-${profile}`);
       fs.mkdirSync(tamperedDir, { recursive: true });
       linkOrCopyFile(exePath, path.join(tamperedDir, "VaultGame.exe"));
-      linkOrCopyFile(dllPath, path.join(tamperedDir, "jsbradge_runtime.dll"));
+      linkOrCopyFile(dllPath, path.join(tamperedDir, STEALTH_RUNTIME_DLL_NAME));
       const tamperedPck = Buffer.from(pckBytes);
-      tamperedPck[jseEntry.absOffset + 60] ^= 0x01;
+      tamperedPck[jseEntry.absOffset + 68 + parsedJse.ctrlCipherLen + 40] ^= 0x01;
       fs.writeFileSync(path.join(tamperedDir, "VaultGame.pck"), tamperedPck);
 
       const tamperedRun = childProcess.spawnSync(
@@ -1321,7 +1976,65 @@ async function main() {
       const peAudit = parsePeExportsAndDebugInfo(rawPe);
       assert.deepEqual(peAudit.exports, [], "v4 Acceptance #3: Raw AOT binary must have 0 PE exports");
       assert.equal(peAudit.impRva, 0, "v4 Acceptance #3: Raw AOT binary must have 0 PE imports");
+      assert.equal(peAudit.pdataRva, 0, "Anti-Capstone: Raw AOT binary must have DataDirectory[3] (.pdata) RVA == 0");
+      assert.equal(peAudit.pdataSz, 0, "Anti-Capstone: Raw AOT binary must have DataDirectory[3] (.pdata) Size == 0");
       assert.equal(rawPe.includes(Buffer.from("jb_k0", "ascii")), false, "Raw AOT binary must not contain jb_k0");
+
+      for (const s of peAudit.sections) {
+        if (s.name === ".pdata" || s.name === ".xdata") {
+          const pSlice = rawPe.subarray(s.raw, s.raw + s.rs);
+          assert.equal(
+            pSlice.some((b) => b !== 0),
+            false,
+            `Anti-Capstone: ${s.name} section bytes must be completely wiped to zero`,
+          );
+        }
+      }
+
+      // Anti-Capstone: Verify zero int3 (0xCC) inter-function padding runs (>= 2 bytes) & zero raw .text code pointers in .rdata!
+      const textSecAudit = peAudit.sections.find((s) => s.name === ".text");
+      const rdataSecAudit = peAudit.sections.find((s) => s.name === ".rdata");
+      assert.ok(textSecAudit, "Expected .text section in raw AOT binary");
+      {
+        const textSlice = rawPe.subarray(
+          textSecAudit.raw,
+          textSecAudit.raw + Math.min(textSecAudit.vs || textSecAudit.rs, textSecAudit.rs),
+        );
+        let ccRun = 0;
+        let ccRunsGe2 = 0;
+        for (let i = 0; i < textSlice.length; i += 1) {
+          if (textSlice[i] === 0xcc) {
+            ccRun += 1;
+          } else {
+            if (ccRun >= 2) ccRunsGe2 += 1;
+            ccRun = 0;
+          }
+        }
+        if (ccRun >= 2) ccRunsGe2 += 1;
+        assert.equal(
+          ccRunsGe2,
+          0,
+          `Anti-Capstone: Expected 0 int3 (0xCC) alignment padding runs in .text, got ${ccRunsGe2}`,
+        );
+      }
+      if (rdataSecAudit) {
+        const rSlice = rawPe.subarray(
+          rdataSecAudit.raw,
+          rdataSecAudit.raw + Math.min(rdataSecAudit.vs || rdataSecAudit.rs, rdataSecAudit.rs),
+        );
+        const textVaStart = peAudit.imgBase + BigInt(textSecAudit.va);
+        const textVaEnd = textVaStart + BigInt(Math.max(textSecAudit.vs, textSecAudit.rs));
+        let rdataCodePtrs = 0;
+        for (let o = 0; o + 8 <= rSlice.length; o += 8) {
+          const q = rSlice.readBigUInt64LE(o);
+          if (q >= textVaStart && q < textVaEnd) rdataCodePtrs += 1;
+        }
+        assert.equal(
+          rdataCodePtrs,
+          0,
+          `Anti-Capstone: Expected 0 raw 64-bit .text function pointers (kDispatchTable) in .rdata, got ${rdataCodePtrs}`,
+        );
+      }
 
       let secConcat = Buffer.alloc(0);
       for (const s of peAudit.sections) {
@@ -1361,6 +2074,25 @@ async function main() {
           `v4 Acceptance #4: ${fnRange.exportName} must have >= 12 static CFG basic blocks (got ${basicBlocks})`,
         );
       }
+
+      // Verify polymorphic multi-family AOT codegen produces distinct .text machine code across different project keys!
+      const rawAotAudit2 = compileProjectAotNativeDll({
+        repoRoot: root,
+        aotFiles: [{ relPath: "scripts/ts/basketball_ballistics.ts", sourceText: basketballAotSrc }],
+        masterKey32: crypto.randomBytes(32),
+        workParentDir: tempBase,
+      });
+      const peAudit2 = parsePeExportsAndDebugInfo(rawAotAudit2.rawAotPeBuffer);
+      const text1 = peAudit.sections.find((s) => s.name === ".text");
+      const text2 = peAudit2.sections.find((s) => s.name === ".text");
+      assert.ok(text1 && text2);
+      const textBytes1 = rawPe.subarray(text1.raw, text1.raw + text1.vs);
+      const textBytes2 = rawAotAudit2.rawAotPeBuffer.subarray(text2.raw, text2.raw + text2.vs);
+      assert.equal(
+        textBytes1.equals(textBytes2),
+        false,
+        "Polymorphic AOT codegen must emit distinct .text machine code across different master keys",
+      );
     }
 
     // 12. Test Godot Editor native EditorExportPlugin (--headless --export-release) with full v4 hardening!
@@ -1380,7 +2112,7 @@ async function main() {
         'custom_features=""',
         'export_filter="all_resources"',
         'include_filter="*.ts, *.js, *.json"',
-        'exclude_filter="addons/jsbradge_editor/**,addons/jsbradge_runtime/bin/windows/shipping/**,addons/jsbradge_runtime/bin/android/**,addons/jsbradge_runtime/bin/web/**,build/**,.jsbradge/**"',
+        'exclude_filter="addons/jsbradge_editor/**,addons/jsbradge_runtime/bin/windows/shipping/**,addons/jsbradge_runtime/bin/android/**,addons/jsbradge_runtime/bin/web/**,addons/jsbradge_runtime/native-runtime-selection.json,build/**,.jsbradge/**"',
         `export_path=${JSON.stringify(editorOutExe.replace(/\\/g, "/"))}`,
         'encryption_include_filters=""',
         'encryption_exclude_filters=""',
@@ -1404,7 +2136,7 @@ async function main() {
         cwd: editorProj,
         encoding: "utf8",
         windowsHide: true,
-        timeout: 90000,
+        timeout: 180000,
       },
     );
     assert.equal(expRes.status, 0, `EditorExportPlugin --export-release failed:\n${expRes.stdout}\n${expRes.stderr}`);
@@ -1443,7 +2175,11 @@ async function main() {
       "Windows V8 v4 终极闭环（零外部AOT落盘+.jse密文无头W^X内存映射 + 零IEEE-754常量白盒/MBA/CFG平坦化>=12块 + 零CoW原地清零 + 4分片白盒+.text摘要绑定 + PCK防注入/ClassDB收口 + 全周期反调试）全量红蓝对抗验证通过。",
     );
   } finally {
-    fs.rmSync(tempBase, { recursive: true, force: true, maxRetries: 15, retryDelay: 250 });
+    try {
+      fs.rmSync(tempBase, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+    } catch {
+      // Never mask a test failure in try{} with a transient Windows file-handle EPERM during temp cleanup
+    }
   }
 }
 

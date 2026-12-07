@@ -43,6 +43,7 @@ function main() {
         "--enable-sign-ext",
         "--enable-multivalue",
         "--enable-mutable-globals",
+        "--enable-simd",
         "-o",
         outputPath,
       ],

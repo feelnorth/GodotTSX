@@ -1,4 +1,5 @@
 #include "v8_runtime_internal.h"
+#include "../../core/jsbradge_bundle_crypto.h"
 #if JSBRADGE_SHIPPING
 #include "v8_shipping_kernels_enc.inc"
 #endif
@@ -631,7 +632,8 @@ void V8Runtime::inject_console_capture() {
       if (local_context->Global()->Get(local_context, v8::String::NewFromUtf8Literal(v8_isolate, "console")).ToLocal(&c_val) &&
           c_val->IsObject()) {
         v8::Local<v8::Object> c_obj = c_val.As<v8::Object>();
-        v8::Local<v8::String> orig_key = v8::String::NewFromUtf8Literal(v8_isolate, "__jsbradgeOrigConsole");
+        JSB_SCOPED_OBF_STR(k_orig_console, "__jsbradgeOrigConsole", 0x56a2b301u);
+        v8::Local<v8::String> orig_key = v8::String::NewFromUtf8(v8_isolate, k_orig_console.c_str()).ToLocalChecked();
         bool has_orig = false;
         if (c_obj->HasOwnProperty(local_context, orig_key).To(&has_orig) && !has_orig) {
           v8::Local<v8::Object> orig_obj = v8::Object::New(v8_isolate);
@@ -714,9 +716,10 @@ void V8Runtime::inject_console_capture() {
             guard->console_entry_prototype.Reset(v8_isolate, s2.As<v8::Object>());
             guard->bind_fast_console_push.Reset(v8_isolate, s3.As<v8::Function>());
             if (arr->Get(local_context, 4).ToLocal(&s4) && s4->IsFunction()) {
+              JSB_SCOPED_OBF_STR(k_fast_log2_ts, "__jsbradgeFastLog2WithTs", 0x56a2b302u);
               (void)local_context->Global()->DefineOwnProperty(
                   local_context,
-                  v8::String::NewFromUtf8Literal(v8_isolate, "__jsbradgeFastLog2WithTs"),
+                  v8::String::NewFromUtf8(v8_isolate, k_fast_log2_ts.c_str()).ToLocalChecked(),
                   s4,
                   static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontDelete | v8::DontEnum));
             }
@@ -868,8 +871,10 @@ Array V8Runtime::drain_console_entries() {
   }
 #endif
   String serialized = evaluate_internal(
-      "(function(){ const entries = globalThis.__jsbradgeConsoleEntries || []; globalThis.__jsbradgeConsoleEntries = []; return JSON.stringify(entries); })()",
-      "jsbradge-v8-console-drain.js", true);
+      JSB_OBF_GD_STR(
+          "(function(){ const entries = globalThis.__jsbradgeConsoleEntries || []; globalThis.__jsbradgeConsoleEntries = []; return JSON.stringify(entries); })()",
+          0x56a2b303u),
+      JSB_OBF_GD_STR("c_d.js", 0x56a2b304u), true);
   bool skip_parse = false;
 #if defined(JSBRADGE_WITH_V8) && JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED
   skip_parse = serialized == "[]";

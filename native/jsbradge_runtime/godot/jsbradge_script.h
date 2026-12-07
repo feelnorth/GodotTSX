@@ -13,10 +13,15 @@
 
 #include <string>
 
+#ifndef JSB_GDCLASS
+#define JSB_GDCLASS_IMPL(m_class, m_inherits) GDCLASS(m_class, m_inherits)
+#define JSB_GDCLASS(m_class, m_inherits) JSB_GDCLASS_IMPL(m_class, m_inherits)
+#endif
+
 namespace godot {
 
 class JsBradgeScript : public ScriptExtension {
-  GDCLASS(JsBradgeScript, ScriptExtension)
+  JSB_GDCLASS(JsBradgeScript, ScriptExtension)
 
 public:
   bool _editor_can_reload_from_file() override;

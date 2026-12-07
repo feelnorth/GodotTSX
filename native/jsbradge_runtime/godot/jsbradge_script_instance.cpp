@@ -1,5 +1,6 @@
 #include "jsbradge_script_instance.h"
 
+#include "../core/jsbradge_bundle_crypto.h"
 #include "jsbradge_public_gdextension.h"
 #include "jsbradge_runtime.h"
 #include "jsbradge_script_language.h"
@@ -159,7 +160,9 @@ bool query_cached_is_editor_hint() {
   return engine != nullptr && engine->is_editor_hint();
 }
 
+#if !JSBRADGE_SHIPPING
 const char *NATIVE_RUNTIME_SELECTION_PATH = "res://addons/jsbradge_runtime/native-runtime-selection.json";
+#endif
 const char *NATIVE_RUNTIME_SELECTION_FORWARD_KEYS[] = {
     "commercialSelectable",
     "dependencyStatus",
@@ -331,10 +334,10 @@ void record_script_instance_registration_failure(
   diagnostic["severity"] = "error";
   diagnostic["phase"] = phase;
   diagnostic["className"] = instance->metadata.class_name;
-  diagnostic["sourcePath"] = instance->script.is_valid()
+  diagnostic[jsb_key_source_path()] = instance->script.is_valid()
       ? instance->script->get_source_path()
       : String();
-  diagnostic["manifestPath"] = instance->metadata.bundle_manifest_path;
+  diagnostic[jsb_key_manifest_path()] = instance->metadata.bundle_manifest_path;
   diagnostic["handle"] = instance->ensure_handle();
   if (!cleanup.is_empty()) {
     diagnostic["cleanup"] = cleanup.duplicate(true);
@@ -361,6 +364,9 @@ void copy_native_runtime_selection_field(const Dictionary &source, Dictionary &t
 }
 
 Dictionary load_native_runtime_selection_options() {
+#if JSBRADGE_SHIPPING
+  return Dictionary();
+#else
   Dictionary selection = load_json_dictionary(NATIVE_RUNTIME_SELECTION_PATH);
   Dictionary options;
   if (selection.has("engine")) {
@@ -373,6 +379,7 @@ Dictionary load_native_runtime_selection_options() {
     copy_native_runtime_selection_field(selection, options, String(key));
   }
   return options;
+#endif
 }
 
 Dictionary make_manifest_dictionary(const JsBradgeScriptInstance *instance) {
@@ -382,8 +389,8 @@ Dictionary make_manifest_dictionary(const JsBradgeScriptInstance *instance) {
   }
   manifest["name"] = instance->metadata.class_name;
   manifest["entry"] = "entry.js";
-  manifest["manifestPath"] = instance->metadata.bundle_manifest_path;
-  manifest["runtimeContract"] = "jsbradge-jsenv-v1";
+  manifest[jsb_key_manifest_path()] = instance->metadata.bundle_manifest_path;
+  manifest["runtimeContract"] = JSB_OBF_GD_STR("jsbradge-jsenv-v1", 0x59a2b301u);
   manifest["businessLogicOwner"] = instance->metadata.owner;
   return manifest;
 }
@@ -485,10 +492,10 @@ Dictionary make_payload(JsBradgeScriptInstance *instance, JsBradgeRuntime *runti
 
   const String &handle = instance->ensure_handle();
   payload["className"] = instance->metadata.class_name;
-  payload["manifestPath"] = instance->metadata.bundle_manifest_path;
+  payload[jsb_key_manifest_path()] = instance->metadata.bundle_manifest_path;
   payload["owner"] = instance->metadata.owner;
   payload["handle"] = handle;
-  payload["sourcePath"] = instance->script.is_valid() ? instance->script->get_source_path() : "";
+  payload[jsb_key_source_path()] = instance->script.is_valid() ? instance->script->get_source_path() : "";
   payload["sourceMemberLines"] = instance->script.is_valid() ? instance->script->get_source_member_lines() : Dictionary();
   if (instance->exported_properties && !instance->exported_properties->is_empty()) {
     Dictionary serialized;
@@ -927,8 +934,8 @@ void notification_func(JsBradgeScriptInstance *instance, int32_t what, GDExtensi
               } else {
                 Dictionary diagnostic;
                 diagnostic["className"] = ctx->instance->metadata.class_name;
-                diagnostic["sourcePath"] = "";
-                diagnostic["manifestPath"] = ctx->instance->metadata.bundle_manifest_path;
+                diagnostic[jsb_key_source_path()] = "";
+                diagnostic[jsb_key_manifest_path()] = ctx->instance->metadata.bundle_manifest_path;
                 diagnostic["owner"] = ctx->instance->metadata.owner;
                 ctx->runtime->record_commercial_script_diagnostic(diagnostic);
               }
@@ -1014,8 +1021,8 @@ void notification_func(JsBradgeScriptInstance *instance, int32_t what, GDExtensi
           } else {
             Dictionary diagnostic;
             diagnostic["className"] = instance->metadata.class_name;
-            diagnostic["sourcePath"] = "";
-            diagnostic["manifestPath"] = instance->metadata.bundle_manifest_path;
+            diagnostic[jsb_key_source_path()] = "";
+            diagnostic[jsb_key_manifest_path()] = instance->metadata.bundle_manifest_path;
             diagnostic["owner"] = instance->metadata.owner;
             runtime->record_commercial_script_diagnostic(diagnostic);
           }
@@ -1390,7 +1397,11 @@ Node *resolve_runtime_node_impl(const JsBradgeScriptInstance *instance, bool kno
     }
   }
 
+#if JSBRADGE_SHIPPING
+  const bool tried_parent_rel = instance->metadata.runtime_path == "../GdNativeCoreNode";
+#else
   const bool tried_parent_rel = instance->metadata.runtime_path == "../JsBradgeRuntime";
+#endif
   if (!instance->metadata.runtime_path.is_empty()) {
     const JsBradgeScriptLanguage *lang_for_rel = JsBradgeScriptLanguage::get_singleton();
     const NodePath np = (tried_parent_rel && lang_for_rel != nullptr)
@@ -1407,7 +1418,11 @@ Node *resolve_runtime_node_impl(const JsBradgeScriptInstance *instance, bool kno
 
   const JsBradgeScriptLanguage *lang = JsBradgeScriptLanguage::get_singleton();
   if (instance->is_editor && instance->metadata.is_tool) {
+#if JSBRADGE_SHIPPING
+    const NodePath editor_np = lang != nullptr ? lang->np_editor_runtime_root : NodePath("/root/GdNativeEditorCore");
+#else
     const NodePath editor_np = lang != nullptr ? lang->np_editor_runtime_root : NodePath("/root/JsBradgeEditorRuntime");
+#endif
     if (Node *editor_rt = node_owner->get_node_or_null(editor_np)) {
       return cache_found(editor_rt, false);
     }
@@ -1430,6 +1445,15 @@ Node *resolve_runtime_node_impl(const JsBradgeScriptInstance *instance, bool kno
       }
     }
   } else {
+#if JSBRADGE_SHIPPING
+    const String paths[] = { "GdNativeCoreNode", "../GdNativeCoreNode", "/root/Main/GdNativeCoreNode" };
+    for (const String &path : paths) {
+      Node *runtime = node_owner->get_node_or_null(NodePath(path));
+      if (runtime != nullptr) {
+        return cache_found(runtime, path == "/root/Main/GdNativeCoreNode");
+      }
+    }
+#else
     const String paths[] = { "JsBradgeRuntime", "../JsBradgeRuntime", "/root/Main/JsBradgeRuntime" };
     for (const String &path : paths) {
       Node *runtime = node_owner->get_node_or_null(NodePath(path));
@@ -1437,17 +1461,26 @@ Node *resolve_runtime_node_impl(const JsBradgeScriptInstance *instance, bool kno
         return cache_found(runtime, path == "/root/Main/JsBradgeRuntime");
       }
     }
+#endif
   }
 
   for (Node *current = node_owner; current != nullptr; current = current->get_parent()) {
     const bool matches_name = lang != nullptr
         ? (current->get_name() == lang->sn_runtime_node_name)
+#if JSBRADGE_SHIPPING
+        : (current->get_name() == StringName("GdNativeCoreNode"));
+#else
         : (current->get_name() == StringName("JsBradgeRuntime"));
+#endif
     if (matches_name) {
       return cache_found(current);
     }
     Node *runtime = current->get_node_or_null(
+#if JSBRADGE_SHIPPING
+        lang != nullptr ? lang->np_runtime_child : NodePath("GdNativeCoreNode"));
+#else
         lang != nullptr ? lang->np_runtime_child : NodePath("JsBradgeRuntime"));
+#endif
     if (runtime != nullptr) {
       return cache_found(runtime);
     }
@@ -1458,9 +1491,16 @@ Node *resolve_runtime_node_impl(const JsBradgeScriptInstance *instance, bool kno
   // 支持任意新场景零节点直接运行与跨场景切换不掉状态。
   if (!instance->is_editor &&
       (instance->metadata.runtime_path.is_empty() ||
+#if JSBRADGE_SHIPPING
+       instance->metadata.runtime_path == "../GdNativeCoreNode" ||
+       instance->metadata.runtime_path == "GdNativeCoreNode" ||
+       instance->metadata.runtime_path == "/root/GdNativeCoreNode"
+#else
        instance->metadata.runtime_path == "../JsBradgeRuntime" ||
        instance->metadata.runtime_path == "JsBradgeRuntime" ||
-       instance->metadata.runtime_path == "/root/JsBradgeRuntime")) {
+       instance->metadata.runtime_path == "/root/JsBradgeRuntime"
+#endif
+      )) {
     if (JsBradgeScriptLanguage *mut_lang = JsBradgeScriptLanguage::get_singleton()) {
       if (JsBradgeRuntime *lang_rt = mut_lang->get_or_create_default_runtime()) {
         return cache_found(lang_rt, true);

@@ -1,0 +1,159 @@
+# 性能优化、`defineStruct` 与 `ts2cpp` 原生编译
+
+在绝大多数 UI、状态机与常规游戏逻辑中，直接按标准 TypeScript 编写即可获得充裕的帧率。针对密集数学运算、海量实体管理与重度算法场景，本文介绍 JsBradge 的自动优化机制、内存布局工具与静态编译规范。
+
+完整的可运行代码可参考示例目录 [`sample-game/high-performance-patterns/`](../../sample-game/high-performance-patterns/README.md)。
+
+---
+
+## 1. 编译器自动零分配优化（无需修改业务写法）
+
+在编写常规业务脚本时，构建管线会自动对局部向量运算执行静态逃逸分析与标量拆解，开发者**无需手动维护向量对象池**：
+
+```ts
+Update(dt: number): void {
+  // 局部读取与链式计算：未向函数外逃逸，编译后拆解为局部标量并走原生快速通道，全程 0 次堆分配
+  const current = this.owner.position;
+  const target = this.followNode.position;
+  const step = target.sub(current).normalized().scale(this.speed * dt);
+  this.owner.position = current.add(step);
+
+  // 将坐标存入数组或返回给外部长期持有：发生逃逸，编译器自动保留独立的真实 Vector3 实例，避免引用串改
+  this.pathHistory.push(this.owner.getPosition());
+}
+```
+
+---
+
+## 2. 紧凑连续内存结构体（`defineStruct`）
+
+当场景中存在数千至数万个同类数据实体（如弹幕、RTS 单位状态、ECS 组件、帧同步快照）时，若使用普通 JS 对象数组 `Array<{ x: number, y: number }>`，会产生较高的内存碎片与垃圾回收扫描开销。
+
+使用 `defineStruct` 可以在单块连续的 `ArrayBuffer` 或 `SharedArrayBuffer` 上定义类型安全的紧凑结构体数组：
+
+```ts
+import { defineStruct } from "jsbradge/godot";
+
+// 1. 声明结构体内存布局（自动按字段字节宽度自然对齐）
+export const ProjectileStruct = defineStruct({
+  x: "f32",
+  y: "f32",
+  vx: "f32",
+  vy: "f32",
+  hp: "i32",
+  team: "u8",
+});
+
+// 2. 一次性分配 10,000 个实体的连续内存（传入 { shared: true } 可供多线程直接共享）
+const projectiles = ProjectileStruct.allocate(10000, { shared: true });
+
+// 3. 使用游标遍历更新（局部不逃逸游标在编译期自动内联为底层 TypedArray 直接下标读写，0 GC）
+export function updateProjectiles(dt: number): number {
+  const c = projectiles.cursor(0);
+  let active = 0;
+  for (let i = 0; i < projectiles.length; i++) {
+    c.bind(i);
+    if (c.hp <= 0) continue;
+    c.x += c.vx * dt;
+    c.y += c.vy * dt;
+    active++;
+  }
+  return active;
+}
+```
+
+### `defineStruct` 核心接口速查
+
+| 接口 / 属性 | 说明 |
+| :--- | :--- |
+| `defineStruct(schema)` | 定义结构体类型，字段支持 `"f32" \| "f64" \| "i32" \| "u32" \| "i16" \| "u16" \| "i8" \| "u8"` |
+| `Struct.allocate(count, { shared? })` | 分配容纳 `count` 个元素的连续内存视图（`shared: true` 底层分配 `SharedArrayBuffer`） |
+| `Struct.over(source, count?, byteOffset?)` | 在已有的 `ArrayBuffer`、`SharedArrayBuffer` 或 `TypedArray` 上零拷贝创建结构体视图 |
+| `view.cursor(initialIndex?)` | 创建轻量级游标对象，配合 `c.bind(i)` 在循环中以对象属性语法读写元素 |
+| `view.getField(i, field)` / `setField(i, field, v)` | 按元素索引和字段名随机读取或修改单个字段 |
+| `view.copyElement(dstIdx, srcView, srcIdx)` | 按整块字节步长直接复制单个结构体元素 |
+| `packedArray.toSharedTypedArray()` | 获取 Godot 原生 `Packed*Array` 底层连续内存视图，避免跨语言数组拷贝 |
+
+---
+
+## 3. 纯数值模块静态编译（`ts2cpp` Auto-AOT）
+
+对于不依赖引擎节点的纯计算函数（如寻路核心、物理场迭代、伤害结算公式、校验哈希），JsBradge 支持在发布构建时将其直接转译为 **C++20** 并编译为目标平台的原生机器码（Windows / Android / iOS 原生二进制，Web / 小游戏编译为 WebAssembly SIMD）。
+
+### 3.1 支持的语法与类型范围
+
+| 维度 | 支持范围 | 不支持范围（应留在普通业务脚本中） |
+| :--- | :--- | :--- |
+| **文件顶层结构** | 顶层同步 `export function`、文件内私有辅助 `function`、`type` / `interface`、非导出常量 | `class` 声明（包括纯 `static` 方法的工具类）、`async / await`、导入外部业务模块（仅导入 `Vector2` / `Vector3` 做局部计算除外） |
+| **参数与返回值** | `number`、`boolean`、`string`、`void`、`Float32Array`、`Float64Array`、`Int32Array`、`Uint32Array`、`Uint8Array`、`number[]` | Godot 节点/资源引用、自定义类实例、普通对象字面量 `{ a: 1 }`、函数回调 |
+| **函数体内部** | 算术与位运算、`if/else`、`for/while/do-while`、`switch`、标准 `Math.*` 函数、局部 `Vector2`/`Vector3` 运算、同文件函数调用 | 调用引擎 API、闭包捕获、`Map` / `Set`、`try / catch`、`console.log` |
+
+### 3.2 模块组织方式（推荐写法对照）
+
+由于静态编译要求模块顶层直接导出纯函数，如果团队习惯以 `DamageFormula.calc(...)` 这样的静态类点号风格调用工具方法，只需使用标准 TypeScript 的 `import * as` 命名空间导入即可保持完全一致的调用体验：
+
+```ts
+// ❌ 不支持进入 ts2cpp AOT 的写法：外层包裹了 export class
+export class DamageFormula {
+  private static clampMin(v: number): number {
+    return v < 1 ? 1 : v;
+  }
+  public static calcHit(atk: number, armor: number, crit: number): number {
+    return DamageFormula.clampMin((atk - armor * 0.6) * crit);
+  }
+}
+```
+
+```ts
+// ✅ 推荐写法：文件内直接编写 function / export function
+// 文件：scripts/kernels/damage_formula.aot.ts
+function clampMin(v: number): number {
+  return v < 1 ? 1 : v;
+}
+
+export function calcHit(atk: number, armor: number, crit: number): number {
+  return clampMin((atk - armor * 0.6) * crit);
+}
+```
+
+```ts
+// 调用处：使用 import * as 聚合导入，调用代码与静态类写法完全相同
+import * as DamageFormula from "./kernels/damage_formula.aot";
+
+const dmg = DamageFormula.calcHit(300, 80, 1.5);
+```
+
+### 3.3 自动识别与显式强校验两种模式
+
+1. **普通 `.ts` 文件（自动识别模式）**
+   无需特殊后缀。打包时编译器会自动检测每个普通 `.ts` 文件：符合上述纯数值条件时自动编译为原生机器码；若包含动态对象或日志语句，则自动归入常规脚本管线，**不会产生编译报错**。
+2. **`*.aot.ts` 后缀或首行 `// @jsbradge-aot` 注释（显式强校验模式）**
+   对于核心性能模块，推荐使用 `.aot.ts` 后缀或在文件首行添加 `// @jsbradge-aot`。开发阶段它依然作为普通 TypeScript 运行并支持热重载；而在打包发布时，编译器会对其执行严格语法检查——一旦误引入了不支持的动态特性（如 `class` 或引擎对象），构建工具会立即输出明确的中文报错，避免核心算法在不知情的情况下回退到普通脚本模式。
+
+---
+
+## 4. 关键工作负载实测参考
+
+以下为同一台 Windows x64 设备上，基于官方 **Godot 4.6.2** 对等场景与官方 **Godot 4.6.2 `.NET`（C# RyuJIT）** 的代表性热路径耗时对照：
+
+| 测试场景 | JsBradge (TypeScript) | Godot 4.6.2 `.NET` (C#) | 说明 |
+| :--- | :--- | :--- | :--- |
+| **`Node3D` 坐标读写往返 × 200,000 次** | `~26.5 ms` | `~29.3 ms` | 局部 `Vector3` 逃逸消除 + V8 Fast API 原生快速通道 |
+| **连续结构体遍历更新（10k 实体 × 多步）** | `~13.3 ms`（`defineStruct`） | 与裸 `Float32Array`（`~13.4 ms`）同级 | 编译期游标静默内联，0 次对象分配 |
+| **密集纯数值核函数（物理场 / 弹幕步进）** | 原生 C++20 机器码级别 | RyuJIT 机器码级别 | `*.aot.ts` 经 `ts2cpp` 直接编译为原生二进制 |
+
+---
+
+## 5. 性能优化最佳实践小结
+
+- ✅ **推荐做法**：
+  - 高频循环内直接读写 `this.owner.position` 并串联 `.add()` / `.sub()` / `.scale()`，保持中间结果不逃逸；
+  - 大规模同构实体状态统一放入 `defineStruct` 连续缓冲区，使用函数内局部 `view.cursor(0)` 遍历；
+  - 核心数值算法独立拆分为 `*.aot.ts` 纯函数模块，重度数组迭代进一步结合[`parallelFor` 多核并行](./07_multithreading.md)。
+- ❌ **避免做法**：
+  - 不要在 `Update` 每帧循环内反复创建 `{ x, y }` 普通对象字面量或 `Array.prototype.map/filter` 临时闭包数组；
+  - 不要在 `*.aot.ts` 中外包 `export class` 或混入节点引用操作。
+
+---
+
+上一篇：[断点调试与热重载（HMR）](./05_debugging_and_hmr.md) ｜ 下一篇：[多线程与零拷贝并发](./07_multithreading.md)

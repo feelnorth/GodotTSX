@@ -1,5 +1,6 @@
 #include "v8_native_variant_wrapper.h"
 #include "v8_native_variant_container_methods.h"
+#include "../../core/jsbradge_bundle_crypto.h"
 
 #if defined(JSBRADGE_WITH_V8)
 
@@ -27,13 +28,6 @@ void *v8_native_variant_disposed_lifetime_tag() {
   return &v8_native_variant_disposed_lifetime_sentinel;
 }
 
-constexpr const char *JSBRADGE_NATIVE_CONTAINER_FACTORY_PROPERTY =
-    "__jsbradgeNativeContainerFactoriesV2";
-constexpr const char *JSBRADGE_NATIVE_CONTAINER_INITIALIZER_PROPERTY =
-    "__jsbradgeNativeContainerInitializersV2";
-constexpr const char *JSBRADGE_NATIVE_VARIANT_PROTOTYPE_MARKER =
-    "__jsbradgeNativeVariantPrototypeV2";
-
 v8::Local<v8::String> make_v8_native_variant_string(
     v8::Isolate *isolate,
     const char *value) {
@@ -41,6 +35,21 @@ v8::Local<v8::String> make_v8_native_variant_string(
       isolate,
       value,
       v8::NewStringType::kNormal).ToLocalChecked();
+}
+
+v8::Local<v8::String> make_v8_native_container_factory_prop_key(v8::Isolate *isolate) {
+  JSB_SCOPED_OBF_STR(k_key, "__jsbradgeNativeContainerFactoriesV2", 0x52a2b301u);
+  return make_v8_native_variant_string(isolate, k_key.c_str());
+}
+
+v8::Local<v8::String> make_v8_native_container_initializer_prop_key(v8::Isolate *isolate) {
+  JSB_SCOPED_OBF_STR(k_key, "__jsbradgeNativeContainerInitializersV2", 0x52a2b302u);
+  return make_v8_native_variant_string(isolate, k_key.c_str());
+}
+
+v8::Local<v8::String> make_v8_native_variant_prototype_marker_key(v8::Isolate *isolate) {
+  JSB_SCOPED_OBF_STR(k_key, "__jsbradgeNativeVariantPrototypeV2", 0x52a2b303u);
+  return make_v8_native_variant_string(isolate, k_key.c_str());
 }
 
 void throw_v8_native_variant_error(
@@ -662,9 +671,7 @@ void v8_native_container_factory_callback(
     v8::Local<v8::Value> initializer_value;
     if (!context->Global()->Get(
             context,
-            make_v8_native_variant_string(
-                isolate,
-                JSBRADGE_NATIVE_CONTAINER_INITIALIZER_PROPERTY)).ToLocal(
+            make_v8_native_container_initializer_prop_key(isolate)).ToLocal(
                     &registry_value) ||
         !registry_value->IsObject() ||
         !registry_value.As<v8::Object>()->Get(
@@ -847,9 +854,7 @@ bool install_v8_native_container_factory(
     if (!context->Global()
              ->Get(
                  context,
-                 make_v8_native_variant_string(
-                     isolate,
-                     JSBRADGE_NATIVE_CONTAINER_FACTORY_PROPERTY))
+                 make_v8_native_container_factory_prop_key(isolate))
              .ToLocal(&installed) ||
         !installed->StrictEquals(state->container_factory_registry.Get(isolate)) ||
         state->container_factory_active) {
@@ -893,8 +898,7 @@ bool install_v8_native_container_factory(
         static_cast<v8::PropertyAttribute>(
             v8::ReadOnly | v8::DontDelete | v8::DontEnum));
     constructor_template->PrototypeTemplate()->Set(
-        make_v8_native_variant_string(
-            isolate, JSBRADGE_NATIVE_VARIANT_PROTOTYPE_MARKER),
+        make_v8_native_variant_prototype_marker_key(isolate),
         v8::True(isolate),
         static_cast<v8::PropertyAttribute>(
             v8::ReadOnly | v8::DontDelete | v8::DontEnum));
@@ -952,9 +956,8 @@ bool install_v8_native_container_factory(
     clear_v8_native_container_factory_state(state);
     return false;
   }
-  const v8::Local<v8::String> property = make_v8_native_variant_string(
-      isolate,
-      JSBRADGE_NATIVE_CONTAINER_FACTORY_PROPERTY);
+  const v8::Local<v8::String> property =
+      make_v8_native_container_factory_prop_key(isolate);
   if (!context->Global()->DefineOwnProperty(
       context,
       property,
@@ -993,9 +996,8 @@ bool uninstall_v8_native_container_factory(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context) {
   if (state == nullptr || isolate == nullptr || context.IsEmpty()) return false;
-  const v8::Local<v8::String> property = make_v8_native_variant_string(
-      isolate,
-      JSBRADGE_NATIVE_CONTAINER_FACTORY_PROPERTY);
+  const v8::Local<v8::String> property =
+      make_v8_native_container_factory_prop_key(isolate);
   v8::Local<v8::Value> installed;
   if (!state->container_factory_registry.IsEmpty()) {
     if (!context->Global()->Get(context, property).ToLocal(&installed)) {
@@ -1367,9 +1369,7 @@ Dictionary run_v8_native_variant_lifetime_self_test(
   {
     v8::HandleScope probe_scope(isolate);
     const v8::Local<v8::String> factory_property =
-        make_v8_native_variant_string(
-            isolate,
-            JSBRADGE_NATIVE_CONTAINER_FACTORY_PROPERTY);
+        make_v8_native_container_factory_prop_key(isolate);
 
     V8NativeVariantWrapperState *locked_global_state =
         create_v8_native_variant_wrapper_state(isolate, registry);

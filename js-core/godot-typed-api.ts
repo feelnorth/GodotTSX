@@ -124,13 +124,52 @@ function constructTypedGodotObject<T extends TypedGodotObject>(
 }
 
 export class Vector3 {
+  static readonly ZERO: Vector3 = Object.freeze(new Vector3(0, 0, 0));
+  static readonly ONE: Vector3 = Object.freeze(new Vector3(1, 1, 1));
+  static readonly UP: Vector3 = Object.freeze(new Vector3(0, 1, 0));
+  static readonly DOWN: Vector3 = Object.freeze(new Vector3(0, -1, 0));
+  static readonly FORWARD: Vector3 = Object.freeze(new Vector3(0, 0, -1));
+  static readonly BACK: Vector3 = Object.freeze(new Vector3(0, 0, 1));
+  static readonly LEFT: Vector3 = Object.freeze(new Vector3(-1, 0, 0));
+  static readonly RIGHT: Vector3 = Object.freeze(new Vector3(1, 0, 0));
+
   readonly __godotType = "Vector3";
 
   constructor(
-    public readonly x: number,
-    public readonly y: number,
-    public readonly z: number,
+    public readonly x: number = 0,
+    public readonly y: number = 0,
+    public readonly z: number = 0,
   ) {}
+
+  add(other: Vector3): Vector3 {
+    return new Vector3(this.x + other.x, this.y + other.y, this.z + other.z);
+  }
+
+  sub(other: Vector3): Vector3 {
+    return new Vector3(this.x - other.x, this.y - other.y, this.z - other.z);
+  }
+
+  mul(other: Vector3 | number): Vector3 {
+    if (typeof other === "number") {
+      return new Vector3(this.x * other, this.y * other, this.z * other);
+    }
+    return new Vector3(this.x * other.x, this.y * other.y, this.z * other.z);
+  }
+
+  scale(scalar: number): Vector3 {
+    return new Vector3(this.x * scalar, this.y * scalar, this.z * scalar);
+  }
+
+  div(other: Vector3 | number): Vector3 {
+    if (typeof other === "number") {
+      return new Vector3(this.x / other, this.y / other, this.z / other);
+    }
+    return new Vector3(this.x / other.x, this.y / other.y, this.z / other.z);
+  }
+
+  neg(): Vector3 {
+    return new Vector3(-this.x, -this.y, -this.z);
+  }
 
   toTypedBuffer(target: Float64Array, offset: number): void {
     target[offset] = this.x;
@@ -148,12 +187,49 @@ export class Vector3 {
 }
 
 export class Vector2 {
+  static readonly ZERO: Vector2 = Object.freeze(new Vector2(0, 0));
+  static readonly ONE: Vector2 = Object.freeze(new Vector2(1, 1));
+  static readonly UP: Vector2 = Object.freeze(new Vector2(0, -1));
+  static readonly DOWN: Vector2 = Object.freeze(new Vector2(0, 1));
+  static readonly LEFT: Vector2 = Object.freeze(new Vector2(-1, 0));
+  static readonly RIGHT: Vector2 = Object.freeze(new Vector2(1, 0));
+
   readonly __godotType = "Vector2";
 
   constructor(
-    public readonly x: number,
-    public readonly y: number,
+    public readonly x: number = 0,
+    public readonly y: number = 0,
   ) {}
+
+  add(other: Vector2): Vector2 {
+    return new Vector2(this.x + other.x, this.y + other.y);
+  }
+
+  sub(other: Vector2): Vector2 {
+    return new Vector2(this.x - other.x, this.y - other.y);
+  }
+
+  mul(other: Vector2 | number): Vector2 {
+    if (typeof other === "number") {
+      return new Vector2(this.x * other, this.y * other);
+    }
+    return new Vector2(this.x * other.x, this.y * other.y);
+  }
+
+  scale(scalar: number): Vector2 {
+    return new Vector2(this.x * scalar, this.y * scalar);
+  }
+
+  div(other: Vector2 | number): Vector2 {
+    if (typeof other === "number") {
+      return new Vector2(this.x / other, this.y / other);
+    }
+    return new Vector2(this.x / other.x, this.y / other.y);
+  }
+
+  neg(): Vector2 {
+    return new Vector2(-this.x, -this.y);
+  }
 
   toTypedBuffer(target: Float64Array, offset: number): void {
     target[offset] = this.x;
@@ -167,6 +243,106 @@ export class Vector2 {
   toGodotVariant(): { readonly __godotType: "Vector2"; readonly x: number; readonly y: number } {
     return { __godotType: "Vector2", x: this.x, y: this.y };
   }
+}
+
+export interface Vector2 {
+  angle(): number;
+  angleTo(to: Vector2): number;
+  angleToPoint(to: Vector2): number;
+  directionTo(to: Vector2): Vector2;
+  distanceTo(to: Vector2): number;
+  distanceSquaredTo(to: Vector2): number;
+  length(): number;
+  lengthSquared(): number;
+  limitLength(length?: number): Vector2;
+  normalized(): Vector2;
+  isNormalized(): boolean;
+  isEqualApprox(to: Vector2): boolean;
+  isZeroApprox(): boolean;
+  isFinite(): boolean;
+  posmod(mod: number): Vector2;
+  posmodv(modv: Vector2): Vector2;
+  project(b: Vector2): Vector2;
+  lerp(to: Vector2, weight: number): Vector2;
+  slerp(to: Vector2, weight: number): Vector2;
+  cubicInterpolate(b: Vector2, preA: Vector2, postB: Vector2, weight: number): Vector2;
+  cubicInterpolateInTime(b: Vector2, preA: Vector2, postB: Vector2, weight: number, bT: number, preAT: number, postBT: number): Vector2;
+  bezierInterpolate(control1: Vector2, control2: Vector2, end: Vector2, t: number): Vector2;
+  bezierDerivative(control1: Vector2, control2: Vector2, end: Vector2, t: number): Vector2;
+  maxAxisIndex(): number;
+  minAxisIndex(): number;
+  moveToward(to: Vector2, delta: number): Vector2;
+  rotated(angle: number): Vector2;
+  orthogonal(): Vector2;
+  floor(): Vector2;
+  ceil(): Vector2;
+  round(): Vector2;
+  aspect(): number;
+  dot(with_: Vector2): number;
+  slide(n: Vector2): Vector2;
+  bounce(n: Vector2): Vector2;
+  reflect(line: Vector2): Vector2;
+  cross(with_: Vector2): number;
+  abs(): Vector2;
+  sign(): Vector2;
+  clamp(min: Vector2, max: Vector2): Vector2;
+  clampf(min: number, max: number): Vector2;
+  snapped(step: Vector2): Vector2;
+  snappedf(step: number): Vector2;
+  min(with_: Vector2): Vector2;
+  minf(with_: number): Vector2;
+  max(with_: Vector2): Vector2;
+  maxf(with_: number): Vector2;
+}
+
+export interface Vector3 {
+  minAxisIndex(): number;
+  maxAxisIndex(): number;
+  angleTo(to: Vector3): number;
+  signedAngleTo(to: Vector3, axis: Vector3): number;
+  directionTo(to: Vector3): Vector3;
+  distanceTo(to: Vector3): number;
+  distanceSquaredTo(to: Vector3): number;
+  length(): number;
+  lengthSquared(): number;
+  limitLength(length?: number): Vector3;
+  normalized(): Vector3;
+  isNormalized(): boolean;
+  isEqualApprox(to: Vector3): boolean;
+  isZeroApprox(): boolean;
+  isFinite(): boolean;
+  inverse(): Vector3;
+  clamp(min: Vector3, max: Vector3): Vector3;
+  clampf(min: number, max: number): Vector3;
+  snapped(step: Vector3): Vector3;
+  snappedf(step: number): Vector3;
+  rotated(axis: Vector3, angle: number): Vector3;
+  lerp(to: Vector3, weight: number): Vector3;
+  slerp(to: Vector3, weight: number): Vector3;
+  cubicInterpolate(b: Vector3, preA: Vector3, postB: Vector3, weight: number): Vector3;
+  cubicInterpolateInTime(b: Vector3, preA: Vector3, postB: Vector3, weight: number, bT: number, preAT: number, postBT: number): Vector3;
+  bezierInterpolate(control1: Vector3, control2: Vector3, end: Vector3, t: number): Vector3;
+  bezierDerivative(control1: Vector3, control2: Vector3, end: Vector3, t: number): Vector3;
+  moveToward(to: Vector3, delta: number): Vector3;
+  dot(with_: Vector3): number;
+  cross(with_: Vector3): Vector3;
+  outer(with_: Vector3): Basis;
+  abs(): Vector3;
+  floor(): Vector3;
+  ceil(): Vector3;
+  round(): Vector3;
+  posmod(mod: number): Vector3;
+  posmodv(modv: Vector3): Vector3;
+  project(b: Vector3): Vector3;
+  slide(n: Vector3): Vector3;
+  bounce(n: Vector3): Vector3;
+  reflect(n: Vector3): Vector3;
+  sign(): Vector3;
+  octahedronEncode(): Vector2;
+  min(with_: Vector3): Vector3;
+  minf(with_: number): Vector3;
+  max(with_: Vector3): Vector3;
+  maxf(with_: number): Vector3;
 }
 
 export class Color {

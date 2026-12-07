@@ -191,7 +191,7 @@ public:
 #if JSBRADGE_SHIPPING
   Dictionary install_shipping_runtime_bootstraps();
 #endif
-  bool has_pending_worker_completions() const noexcept {
+  bool has_pending_worker_completions() const noexcept override {
     return pending_worker_completions.load(std::memory_order_acquire) != 0u;
   }
   void clear_worker_completions_flag() noexcept {
@@ -218,11 +218,11 @@ public:
   void configure_worker_pool_dev_bundle(
       const Dictionary &module_sources,
       const Dictionary &parsed_manifest,
-      bool hot_update_only = false);
+      bool hot_update_only = false) override;
   void configure_worker_pool_protected_bundle(
       const String &archive_path,
       const Dictionary &parsed_manifest);
-  bool drain_worker_completions();
+  bool drain_worker_completions() override;
 #if !JSBRADGE_SHIPPING
   Dictionary compile_module_bytecode(const String &module_source, const String &module_id);
 #endif

@@ -2,7 +2,7 @@
 extends EditorExportPlugin
 
 
-const STUB_BYTES_UTF8 := "JSBPSTUB1\n"
+const STUB_BYTES_UTF8 := "GDR_SC01\n"
 
 var _cli_runner: Callable
 var _active := false
@@ -56,6 +56,7 @@ func _export_begin(features: PackedStringArray, is_debug: bool, path: String, _f
 		"protect-bundle",
 		"--out-jse", _temp_jse_path,
 		"--out-dll", _temp_dll_path,
+		"--legacy-gdext-export",
 		"--godot", OS.get_executable_path()
 	])
 	if not bool(res.get("ok", false)) or not FileAccess.file_exists(_temp_jse_path) or not FileAccess.file_exists(_temp_dll_path):
@@ -108,6 +109,7 @@ func _export_file(path: String, _type: String, _features: PackedStringArray) -> 
 		path.ends_with(".d.ts") or
 		path.ends_with(".key") or
 		path.ends_with(".js.uid") or
+		path.ends_with(".ts.uid") or
 		path.ends_with(".aot.ts.uid") or
 		path.ends_with(".provenance.json") or
 		path in [
@@ -119,7 +121,8 @@ func _export_file(path: String, _type: String, _features: PackedStringArray) -> 
 			"res://jsbradge.project.json",
 			"res://jsbradge.minigame.json",
 			"res://custom.py",
-			"res://extension_api.json"
+			"res://extension_api.json",
+			"res://addons/jsbradge_runtime/native-runtime-selection.json"
 		]
 	):
 		skip()
@@ -139,10 +142,14 @@ func _export_file(path: String, _type: String, _features: PackedStringArray) -> 
 		return
 
 	if path.ends_with(".tscn"):
-		var raw_bytes := FileAccess.get_file_as_bytes(path)
-		if not raw_bytes.is_empty():
+		var raw_text := FileAccess.get_file_as_string(path)
+		if not raw_text.is_empty():
+			raw_text = raw_text.replace('type="JsBradgeRuntime"', 'type="GdNativeCoreNode"')
+			raw_text = raw_text.replace('name="JsBradgeRuntime"', 'name="GdNativeCoreNode"')
+			raw_text = raw_text.replace('parent="JsBradgeRuntime"', 'parent="GdNativeCoreNode"')
+			raw_text = raw_text.replace('parent="JsBradgeRuntime/', 'parent="GdNativeCoreNode/')
 			skip()
-			add_file(path, raw_bytes, false)
+			add_file(path, raw_text.to_utf8_buffer(), false)
 			return
 
 

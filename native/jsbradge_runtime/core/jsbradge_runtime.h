@@ -31,10 +31,15 @@
 #include <variant>
 #endif
 
+#ifndef JSB_GDCLASS
+#define JSB_GDCLASS_IMPL(m_class, m_inherits) GDCLASS(m_class, m_inherits)
+#define JSB_GDCLASS(m_class, m_inherits) JSB_GDCLASS_IMPL(m_class, m_inherits)
+#endif
+
 namespace godot {
 
 class JsBradgeRuntime : public Node {
-  GDCLASS(JsBradgeRuntime, Node)
+  JSB_GDCLASS(JsBradgeRuntime, Node)
 
 public:
   using ScriptLanguageDebugSnapshotProvider = Dictionary (*)();

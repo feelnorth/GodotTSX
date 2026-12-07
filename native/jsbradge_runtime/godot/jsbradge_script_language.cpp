@@ -22,7 +22,11 @@ Dictionary make_completion_option(const String &display, const String &insert_te
   option["display"] = display;
   option["insert_text"] = insert_text;
   option["kind"] = category;
+#if JSBRADGE_SHIPPING
+  option["location"] = "GdScriptExt";
+#else
   option["location"] = "JsBradgeTS";
+#endif
   return option;
 }
 
@@ -58,13 +62,14 @@ Dictionary make_public_function(const String &name, const String &return_type) {
 
 Dictionary normalize_godot_stack_frame(const Dictionary &input) {
   Dictionary frame = input.duplicate(true);
-  const String file = String(frame.get("file", frame.get("sourcePath", frame.get("sourceMapIdentity", ""))));
+  const String k_sp = jsb_key_source_path();
+  const String file = String(frame.get("file", frame.get(k_sp, frame.get("sourceMapIdentity", ""))));
   const String function_name = String(frame.get("function", frame.get("functionName", frame.get("eventType", ""))));
   frame["file"] = file;
   frame["func"] = function_name;
   frame["function"] = function_name;
-  if (!frame.has("sourcePath")) {
-    frame["sourcePath"] = file;
+  if (!frame.has(k_sp)) {
+    frame[k_sp] = file;
   }
   if (!frame.has("sourceMapIdentity")) {
     frame["sourceMapIdentity"] = file;
@@ -104,11 +109,29 @@ void JsBradgeScriptLanguage::_bind_methods() {
 
 void JsBradgeScriptLanguage::_init() {}
 
-String JsBradgeScriptLanguage::_get_name() const { return "JsBradgeTS"; }
+String JsBradgeScriptLanguage::_get_name() const {
+#if JSBRADGE_SHIPPING
+  return "GdScriptExt";
+#else
+  return "JsBradgeTS";
+#endif
+}
 
-String JsBradgeScriptLanguage::_get_type() const { return "JsBradgeScript"; }
+String JsBradgeScriptLanguage::_get_type() const {
+#if JSBRADGE_SHIPPING
+  return "GdNativeScriptRes";
+#else
+  return "JsBradgeScript";
+#endif
+}
 
-String JsBradgeScriptLanguage::_get_extension() const { return "ts"; }
+String JsBradgeScriptLanguage::_get_extension() const {
+#if JSBRADGE_SHIPPING
+  return "gdr";
+#else
+  return "ts";
+#endif
+}
 
 void JsBradgeScriptLanguage::_finish() {
   shutdown_default_runtime();
@@ -116,6 +139,9 @@ void JsBradgeScriptLanguage::_finish() {
 
 PackedStringArray JsBradgeScriptLanguage::_get_recognized_extensions() const {
   PackedStringArray extensions;
+#if JSBRADGE_SHIPPING
+  extensions.push_back("gdr");
+#endif
   extensions.push_back("ts");
   extensions.push_back("js");
   return extensions;
@@ -197,6 +223,10 @@ Ref<Script> JsBradgeScriptLanguage::_make_template(const String &template_name, 
 }
 
 TypedArray<Dictionary> JsBradgeScriptLanguage::_get_built_in_templates(const StringName &object) const {
+#if JSBRADGE_SHIPPING
+  (void)object;
+  return TypedArray<Dictionary>();
+#else
   const String inherit = String(object).strip_edges().is_empty() ? String("Node") : String(object).strip_edges();
   auto make_tpl = [&](int64_t id, const String &name, const String &description, const String &content) {
     Dictionary tpl;
@@ -213,9 +243,16 @@ TypedArray<Dictionary> JsBradgeScriptLanguage::_get_built_in_templates(const Str
   templates.push_back(make_tpl(1, "Tool (@gdtool)", "Editor live @gdtool TypeScript behaviour", "tool"));
   templates.push_back(make_tpl(2, "Empty", "Minimal @gdclass TypeScript class", "empty"));
   return templates;
+#endif
 }
 
-bool JsBradgeScriptLanguage::_is_using_templates() { return true; }
+bool JsBradgeScriptLanguage::_is_using_templates() {
+#if JSBRADGE_SHIPPING
+  return false;
+#else
+  return true;
+#endif
+}
 
 Object *JsBradgeScriptLanguage::_create_script() const {
   return memnew(JsBradgeScript);
@@ -231,6 +268,10 @@ int64_t JsBradgeScriptLanguage::get_reload_generation() const {
 
 Dictionary JsBradgeScriptLanguage::get_script_language_status() const {
   Dictionary status;
+#if JSBRADGE_SHIPPING
+  status["name"] = "GdScriptExt";
+  status["extension"] = "gdr";
+#else
   status["name"] = "JsBradgeTS";
   status["extension"] = "ts";
   status["reloadGeneration"] = reload_generation;
@@ -242,6 +283,7 @@ Dictionary JsBradgeScriptLanguage::get_script_language_status() const {
   status["profilingFrameCount"] = profiling_frame_count;
   status["hasDefaultRuntime"] = default_runtime != nullptr;
   status["publicConstants"] = _get_public_constants();
+#endif
   return status;
 }
 
@@ -254,7 +296,11 @@ JsBradgeRuntime *JsBradgeScriptLanguage::get_or_create_default_runtime() {
     return nullptr;
   }
   default_runtime = memnew(JsBradgeRuntime);
+#if JSBRADGE_SHIPPING
+  default_runtime->set_name("GdNativeCoreRuntime");
+#else
   default_runtime->set_name("JsBradgeLanguageRuntime");
+#endif
   default_runtime->set_language_managed_runtime(true);
   return default_runtime;
 }
@@ -284,7 +330,11 @@ Dictionary JsBradgeScriptLanguage::_validate(const String &script, const String 
     err["path"] = path;
     err["line"] = int64_t(1);
     err["column"] = int64_t(1);
+#if JSBRADGE_SHIPPING
+    err["message"] = parsed.error.is_empty() ? String("script_class_missing") : parsed.error;
+#else
     err["message"] = parsed.error.is_empty() ? String("jsbradge_class_missing") : parsed.error;
+#endif
     errors.push_back(err);
     result["errors"] = errors;
   }
@@ -307,6 +357,12 @@ bool JsBradgeScriptLanguage::_can_make_function() const { return false; }
 
 Dictionary JsBradgeScriptLanguage::build_external_editor_launch_args(const String &script_path, int32_t line, int32_t column) const {
   Dictionary out;
+#if JSBRADGE_SHIPPING
+  (void)script_path;
+  (void)line;
+  (void)column;
+  return out;
+#else
   String abs_path = script_path.strip_edges();
   String project_dir;
   if (ProjectSettings *ps = ProjectSettings::get_singleton()) {
@@ -395,9 +451,16 @@ Dictionary JsBradgeScriptLanguage::build_external_editor_launch_args(const Strin
   out["line"] = int64_t(safe_line);
   out["column"] = int64_t(safe_col);
   return out;
+#endif
 }
 
 Error JsBradgeScriptLanguage::_open_in_external_editor(const Ref<Script> &script, int32_t line, int32_t column) {
+#if JSBRADGE_SHIPPING
+  (void)script;
+  (void)line;
+  (void)column;
+  return ERR_UNAVAILABLE;
+#else
   if (!_overrides_external_editor() || script.is_null()) {
     return ERR_UNAVAILABLE;
   }
@@ -420,9 +483,13 @@ Error JsBradgeScriptLanguage::_open_in_external_editor(const Ref<Script> &script
   }
   const int64_t pid = os->create_process(program, args, false);
   return pid >= 0 ? OK : ERR_CANT_FORK;
+#endif
 }
 
 bool JsBradgeScriptLanguage::_overrides_external_editor() {
+#if JSBRADGE_SHIPPING
+  return false;
+#else
   Engine *engine = Engine::get_singleton();
   if (engine == nullptr || !engine->is_editor_hint()) {
     return false;
@@ -438,9 +505,18 @@ bool JsBradgeScriptLanguage::_overrides_external_editor() {
     }
   }
   return true;
+#endif
 }
 
 Dictionary JsBradgeScriptLanguage::_complete_code(const String &, const String &, Object *) const {
+#if JSBRADGE_SHIPPING
+  Dictionary result;
+  result["result"] = OK;
+  result["options"] = Array();
+  result["force"] = false;
+  result["call_hint"] = "";
+  return result;
+#else
   Array options;
   options.push_back(make_completion_option("@gdclass", "@gdclass({ name: \"ClassName\", base: \"Node2D\" })", "annotation"));
   options.push_back(make_completion_option("@gdexport", "@gdexport({ type: \"float\", min: 0, max: 100, step: 1 })", "annotation"));
@@ -460,9 +536,18 @@ Dictionary JsBradgeScriptLanguage::_complete_code(const String &, const String &
   result["force"] = false;
   result["call_hint"] = "";
   return result;
+#endif
 }
 
 Dictionary JsBradgeScriptLanguage::_lookup_code(const String &, const String &symbol, const String &path, Object *) const {
+#if JSBRADGE_SHIPPING
+  (void)symbol;
+  (void)path;
+  Dictionary result;
+  result["result"] = ERR_DOES_NOT_EXIST;
+  result["type"] = LOOKUP_RESULT_MAX;
+  return result;
+#else
   if (symbol == "@gdclass" || symbol == "@gdexport" || symbol == "@gdtool" || symbol == "@gdsignal") {
     return make_lookup_result(
         symbol,
@@ -495,6 +580,7 @@ Dictionary JsBradgeScriptLanguage::_lookup_code(const String &, const String &sy
   result["result"] = ERR_DOES_NOT_EXIST;
   result["type"] = LOOKUP_RESULT_MAX;
   return result;
+#endif
 }
 
 String JsBradgeScriptLanguage::_auto_indent_code(const String &code, int32_t, int32_t) const { return code; }
@@ -533,7 +619,7 @@ String JsBradgeScriptLanguage::_debug_get_stack_level_function(int32_t level) co
 
 String JsBradgeScriptLanguage::_debug_get_stack_level_source(int32_t level) const {
   Dictionary frame = get_debug_frame(level);
-  return String(frame.get("sourcePath", frame.get("sourceMapIdentity", "")));
+  return String(frame.get(jsb_key_source_path(), frame.get("sourceMapIdentity", "")));
 }
 
 Dictionary JsBradgeScriptLanguage::_debug_get_stack_level_locals(int32_t, int32_t, int32_t) {
@@ -606,16 +692,19 @@ void JsBradgeScriptLanguage::_reload_tool_script(const Ref<Script> &script, bool
 
 TypedArray<Dictionary> JsBradgeScriptLanguage::_get_public_functions() const {
   TypedArray<Dictionary> functions;
+#if !JSBRADGE_SHIPPING
   functions.push_back(make_public_function("make_editor_template", "Script"));
   functions.push_back(make_public_function("update_debug_snapshot", "void"));
   functions.push_back(make_public_function("clear_debug_snapshot", "void"));
   functions.push_back(make_public_function("get_reload_generation", "int"));
   functions.push_back(make_public_function("get_script_language_status", "Dictionary"));
+#endif
   return functions;
 }
 
 Dictionary JsBradgeScriptLanguage::_get_public_constants() const {
   Dictionary constants;
+#if !JSBRADGE_SHIPPING
   int64_t constant_index = 0;
   const auto append_constant = [&](const String &name, const Variant &value) {
     Dictionary entry;
@@ -640,15 +729,18 @@ Dictionary JsBradgeScriptLanguage::_get_public_constants() const {
         String(named_keys[index]),
         named_global_constants[named_keys[index]]);
   }
+#endif
   return constants;
 }
 
 TypedArray<Dictionary> JsBradgeScriptLanguage::_get_public_annotations() const {
   TypedArray<Dictionary> annotations;
+#if !JSBRADGE_SHIPPING
   annotations.push_back(make_annotation("@gdclass", "Declares the exported TypeScript class name, base node type, and optional runtime/manifest/lifecycle metadata."));
   annotations.push_back(make_annotation("@gdexport", "Exposes a TypeScript class field to the Godot Inspector with typed hints, ranges, enums, or resources."));
   annotations.push_back(make_annotation("@gdtool", "Marks the TypeScript class to execute live in the Godot editor isolated runtime."));
   annotations.push_back(make_annotation("@gdsignal", "Declares a Godot signal emitted by the TypeScript behaviour class."));
+#endif
   return annotations;
 }
 
@@ -753,7 +845,11 @@ int32_t JsBradgeScriptLanguage::_profiling_get_accumulated_data(ScriptLanguageEx
   if (info_array == nullptr || info_max <= 0) {
     return 0;
   }
+#if JSBRADGE_SHIPPING
+  info_array[0].signature = StringName("GdScriptExt::_frame");
+#else
   info_array[0].signature = StringName("JsBradgeTS::_frame");
+#endif
   info_array[0].call_count = uint64_t(profiling_frame_count);
   info_array[0].total_time = uint64_t(profiling_frame_count);
   info_array[0].self_time = uint64_t(profiling_frame_count);
@@ -764,7 +860,11 @@ int32_t JsBradgeScriptLanguage::_profiling_get_frame_data(ScriptLanguageExtensio
   if (info_array == nullptr || info_max <= 0) {
     return 0;
   }
+#if JSBRADGE_SHIPPING
+  info_array[0].signature = StringName(profiling_save_native_calls ? "GdScriptExt::_frame:native" : "GdScriptExt::_frame");
+#else
   info_array[0].signature = StringName(profiling_save_native_calls ? "JsBradgeTS::_frame:native" : "JsBradgeTS::_frame");
+#endif
   info_array[0].call_count = uint64_t(profiling_frame_count);
   info_array[0].total_time = uint64_t(profiling_frame_count);
   info_array[0].self_time = uint64_t(profiling_frame_count);
@@ -789,11 +889,29 @@ void JsBradgeScriptLanguage::_frame() {
 }
 
 bool JsBradgeScriptLanguage::_handles_global_class_type(const String &type) const {
+#if JSBRADGE_SHIPPING
+  return type == "GdNativeScriptRes" || type == "GdScriptExt";
+#else
   return type == "JsBradgeScript" || type == "JsBradgeTS";
+#endif
 }
 
 Dictionary JsBradgeScriptLanguage::_get_global_class_name(const String &path) const {
   Dictionary result;
+#if JSBRADGE_SHIPPING
+  if (!path.ends_with(".gdr") && !path.ends_with(".ts") && !path.ends_with(".js")) {
+    return result;
+  }
+  JsBradgeScriptMetadata parsed;
+  if (!jsbradge_try_resolve_protected_script_metadata(path, parsed) || parsed.class_name.is_empty()) {
+    return result;
+  }
+  result["name"] = parsed.class_name;
+  result["base_type"] = parsed.base_type.is_empty() ? String("Node") : parsed.base_type;
+  result["language"] = "GdScriptExt";
+  result["path"] = path;
+  return result;
+#else
   if ((!path.ends_with(".ts") && !path.ends_with(".js")) ||
       path.ends_with(".d.ts") ||
       path.begins_with("res://bundle/") ||
@@ -833,6 +951,7 @@ Dictionary JsBradgeScriptLanguage::_get_global_class_name(const String &path) co
   result["language"] = "JsBradgeTS";
   result["path"] = path;
   return result;
+#endif
 }
 
 JsBradgeScriptLanguage *JsBradgeScriptLanguage::get_or_create_singleton() {
@@ -843,12 +962,21 @@ JsBradgeScriptLanguage *JsBradgeScriptLanguage::get_or_create_singleton() {
     singleton->sn_physics_process = StringName("_physics_process");
     singleton->sn_exit_tree = StringName("_exit_tree");
     singleton->sn_input = StringName("_input");
+#if JSBRADGE_SHIPPING
+    singleton->sn_runtime_node_name = StringName("GdNativeCoreNode");
+    singleton->np_runtime_child = NodePath("GdNativeCoreNode");
+    singleton->np_runtime_parent = NodePath("../GdNativeCoreNode");
+    singleton->np_runtime_root = NodePath("/root/Main/GdNativeCoreNode");
+    singleton->np_runtime_autoload = NodePath("/root/GdNativeCoreNode");
+    singleton->np_editor_runtime_root = NodePath("/root/GdNativeEditorCore");
+#else
     singleton->sn_runtime_node_name = StringName("JsBradgeRuntime");
     singleton->np_runtime_child = NodePath("JsBradgeRuntime");
     singleton->np_runtime_parent = NodePath("../JsBradgeRuntime");
     singleton->np_runtime_root = NodePath("/root/Main/JsBradgeRuntime");
     singleton->np_runtime_autoload = NodePath("/root/JsBradgeRuntime");
     singleton->np_editor_runtime_root = NodePath("/root/JsBradgeEditorRuntime");
+#endif
     Engine::get_singleton()->register_script_language(singleton);
   }
   return singleton;

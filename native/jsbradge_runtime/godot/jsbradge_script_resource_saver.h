@@ -2,10 +2,15 @@
 
 #include <godot_cpp/classes/resource_format_saver.hpp>
 
+#ifndef JSB_GDCLASS
+#define JSB_GDCLASS_IMPL(m_class, m_inherits) GDCLASS(m_class, m_inherits)
+#define JSB_GDCLASS(m_class, m_inherits) JSB_GDCLASS_IMPL(m_class, m_inherits)
+#endif
+
 namespace godot {
 
 class JsBradgeScriptResourceSaver : public ResourceFormatSaver {
-  GDCLASS(JsBradgeScriptResourceSaver, ResourceFormatSaver)
+  JSB_GDCLASS(JsBradgeScriptResourceSaver, ResourceFormatSaver)
 
 public:
   Error _save(const Ref<Resource> &resource, const String &path, uint32_t flags) override;

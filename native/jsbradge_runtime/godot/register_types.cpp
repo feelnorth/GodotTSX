@@ -22,6 +22,10 @@
 
 #include <cstdio>
 #include <cstdlib>
+#if defined(_WIN32) && defined(_MSC_VER)
+#include <intrin.h>
+#pragma intrinsic(_ReturnAddress)
+#endif
 
 using namespace godot;
 
@@ -172,6 +176,13 @@ GDExtensionBool GDE_EXPORT jsbradge_runtime_library_init(
     GDExtensionInterfaceGetProcAddress get_proc_address,
     const GDExtensionClassLibraryPtr library,
     GDExtensionInitialization *initialization) {
+#if defined(_WIN32) && defined(_MSC_VER) && JSBRADGE_SHIPPING
+  jsbradge_register_prologue_watch(reinterpret_cast<const void *>(&jsbradge_runtime_library_init));
+  jsbradge_register_prologue_watch(reinterpret_cast<const void *>(&jsbradge_load_protected_bundle));
+  jsbradge_verify_entry_caller_trust(
+      _ReturnAddress(),
+      reinterpret_cast<const void *>(get_proc_address));
+#endif
   jsbradge_register_trace("library_init:begin");
 #if JSBRADGE_PUBLIC_GDEXTENSION
   get_proc_address = jsbradge_public_initialize_binding_api(get_proc_address, library);

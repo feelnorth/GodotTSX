@@ -1,12 +1,17 @@
 #include "v8_runtime_internal.h"
+#include "v8_fast_vector_bridge.h"
 #include "v8_worker_pool.h"
 #include "../../core/jsbradge_bundle_crypto.h"
 
 #include "../../core/jsbradge_engine_object_host_client.h"
 #include "../../core/jsbradge_fast_singleton_ptrcall.h"
 #include "../../core/jsbradge_typed_class_id.h"
+#include "../../generated/godot_typed_binding_ids.h"
 
+#include <godot_cpp/classes/control.hpp>
 #include <godot_cpp/classes/input.hpp>
+#include <godot_cpp/classes/node2d.hpp>
+#include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/godot.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
@@ -1148,6 +1153,7 @@ bool V8Runtime::initialize() {
 #if JSBRADGE_V8_PUBLIC_TARGET && JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_RUNTIME_VARIANT_V8
         v8::Context::Scope context_scope(local_context);
         v8::Local<v8::Function> wake_timers;
+        JSB_SCOPED_OBF_STR(wake_sym, "__jsbradgeNativeWakeSessionTimers", 0x42b3c407u);
         const bool wake_installed = v8::Function::New(local_context,
             [](const v8::FunctionCallbackInfo<v8::Value> &args) {
               auto *runtime = static_cast<V8Runtime *>(args.Data().As<v8::External>()->Value());
@@ -1169,7 +1175,7 @@ bool V8Runtime::initialize() {
               }
             }, v8::External::New(v8_isolate, this)).ToLocal(&wake_timers) &&
             local_context->Global()->DefineOwnProperty(local_context,
-                v8::String::NewFromUtf8Literal(v8_isolate, "__jsbradgeNativeWakeSessionTimers"),
+                v8::String::NewFromUtf8(v8_isolate, wake_sym.c_str()).ToLocalChecked(),
                 wake_timers, static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontDelete | v8::DontEnum))
                 .FromMaybe(false);
 
@@ -1189,7 +1195,8 @@ bool V8Runtime::initialize() {
             guard->epoch_array.Reset(v8_isolate, u32);
             guard->delta_array.Reset(v8_isolate, f64);
             v8::Local<v8::String> pump_key;
-            if (v8::String::NewFromUtf8(v8_isolate, "__jsbradgeNativePumpTimers", v8::NewStringType::kInternalized).ToLocal(&pump_key)) {
+            JSB_SCOPED_OBF_STR(pump_sym, "__jsbradgeNativePumpTimers", 0x42b3c406u);
+            if (v8::String::NewFromUtf8(v8_isolate, pump_sym.c_str(), v8::NewStringType::kInternalized).ToLocal(&pump_key)) {
               guard->key_pump_timers.Reset(v8_isolate, pump_key);
             }
 
@@ -1408,9 +1415,13 @@ bool V8Runtime::install_typed_godot_bindings(JsBradgeTypedBindingRegistry *regis
   {
     delete static_cast<v8::Global<v8::Symbol> *>(fast_singleton_decline_symbol);
     fast_singleton_decline_symbol = nullptr;
+#if JSBRADGE_SHIPPING
+    v8::Local<v8::Symbol> decline_sym = v8::Symbol::New(v8_isolate);
+#else
     v8::Local<v8::Symbol> decline_sym = v8::Symbol::New(
         v8_isolate,
         v8::String::NewFromUtf8Literal(v8_isolate, "jsbradge.fastSingletonDecline"));
+#endif
     fast_singleton_decline_symbol = new v8::Global<v8::Symbol>(v8_isolate, decline_sym);
 
     const auto fast_cb = [](const v8::FunctionCallbackInfo<v8::Value> &args) {
@@ -2165,21 +2176,24 @@ bool V8Runtime::install_typed_godot_bindings(JsBradgeTypedBindingRegistry *regis
         ro_attrs);
 
     if (fast_tmpl->GetFunction(local_context).ToLocal(&fast_fn)) {
+      JSB_SCOPED_OBF_STR(k_fast_dec, "__jsbradgeFastSingletonDecline", 0x55a2b301u);
+      JSB_SCOPED_OBF_STR(k_fast_call, "__jsbradgeFastSingletonCall", 0x55a2b302u);
+      JSB_SCOPED_OBF_STR(k_fast_host, "__jsbradgeFastSingletonHost", 0x55a2b303u);
       (void)local_context->Global()->DefineOwnProperty(
           local_context,
-          v8::String::NewFromUtf8Literal(v8_isolate, "__jsbradgeFastSingletonDecline"),
+          v8::String::NewFromUtf8(v8_isolate, k_fast_dec.c_str()).ToLocalChecked(),
           decline_sym,
           ro_attrs);
       (void)local_context->Global()->DefineOwnProperty(
           local_context,
-          v8::String::NewFromUtf8Literal(v8_isolate, "__jsbradgeFastSingletonCall"),
+          v8::String::NewFromUtf8(v8_isolate, k_fast_call.c_str()).ToLocalChecked(),
           fast_fn,
           ro_attrs);
       v8::Local<v8::Object> fast_host_inst;
       if (fast_host_obj_tmpl->NewInstance(local_context).ToLocal(&fast_host_inst)) {
         (void)local_context->Global()->DefineOwnProperty(
             local_context,
-            v8::String::NewFromUtf8Literal(v8_isolate, "__jsbradgeFastSingletonHost"),
+            v8::String::NewFromUtf8(v8_isolate, k_fast_host.c_str()).ToLocalChecked(),
             fast_host_inst,
             ro_attrs);
       }
@@ -2189,17 +2203,20 @@ bool V8Runtime::install_typed_godot_bindings(JsBradgeTypedBindingRegistry *regis
           local_context, v8::MicrotasksScope::kDoNotRunMicrotasks);
       v8::TryCatch fast_ns_tc(v8_isolate);
       v8::Local<v8::Script> fast_ns_sc;
+      JSB_SCOPED_OBF_STR(
+          k_fast_ns_warm,
+          "(function(o){if(o&&typeof o==='object'){function F(){}F.prototype=o;new F();new F();}})(globalThis.__jsbradgeTypedGodot);",
+          0x55a2b304u);
       if (v8::Script::Compile(
               local_context,
-              v8::String::NewFromUtf8Literal(
-                  v8_isolate,
-                  "(function(o){if(o&&typeof o==='object'){function F(){}F.prototype=o;new F();new F();}})(globalThis.__jsbradgeTypedGodot);"))
+              v8::String::NewFromUtf8(v8_isolate, k_fast_ns_warm.c_str()).ToLocalChecked())
               .ToLocal(&fast_ns_sc)) {
         (void)fast_ns_sc->Run(local_context);
       }
     }
   }
 #endif
+  install_v8_fast_vector_transform_bridge(v8_isolate, local_context, typed_object_arena);
   last_error.clear();
   return true;
 #else
@@ -2252,6 +2269,9 @@ bool V8Runtime::dispose_typed_godot_bindings(JsBradgeTypedBindingRegistry *regis
   if (registered_lifecycle_dispatch != nullptr) {
     static_cast<RegisteredLifecycleDispatch *>(registered_lifecycle_dispatch)->clear_engine_refs();
   }
+#endif
+#if defined(JSBRADGE_WITH_V8)
+  dispose_v8_fast_vector_transform_bridge(typed_object_arena);
 #endif
   if (!dispose_v8_typed_godot_bindings(registry, typed_object_arena)) {
 #if JSBRADGE_ENABLE_TEST_PROBES
@@ -2495,25 +2515,33 @@ Dictionary V8Runtime::get_backend_descriptor() const {
   descriptor["selectionStatus"] = "v8_runtime_dependency_missing";
 #endif
   descriptor["artifactKind"] = "gdextension-dynamic-library";
+#if JSBRADGE_SHIPPING
+  descriptor["buildGate"] = "";
+#else
   descriptor["buildGate"] = "test:windows-v8-development-stage";
+#endif
   descriptor["fallbackAllowed"] = false;
   descriptor["fallbackApplied"] = false;
   descriptor["embeddedJsEngineIncluded"] = true;
-  descriptor["runtimeContract"] = "jsbradge-jsenv-v1";
+  descriptor["runtimeContract"] = JSB_OBF_GD_STR("jsbradge-jsenv-v1", 0x59a2b301u);
   Dictionary inspector;
-#if defined(JSBRADGE_WITH_V8)
+#if defined(JSBRADGE_WITH_V8) && !JSBRADGE_SHIPPING
   inspector["enabled"] = true;
-#else
-  inspector["enabled"] = false;
-#endif
   inspector["protocol"] = "v8-inspector";
   inspector["debugHookSchema"] = "jsbradge-v8-inspector-debug-hook-v1";
   inspector["targetEvidence"] = "native-v8-windows-target-evidence";
+#else
+  inspector["enabled"] = false;
+#endif
   descriptor["inspector"] = inspector;
   Dictionary source_map;
+#if JSBRADGE_SHIPPING
+  source_map["enabled"] = false;
+#else
   source_map["enabled"] = true;
   source_map["locationMapping"] = "x_jsbradgeLineMappings";
   source_map["runtimeResolution"] = "v8-inspector-generated-to-ts-source";
+#endif
   descriptor["sourceMap"] = source_map;
   return descriptor;
 }
@@ -2853,7 +2881,11 @@ Dictionary V8Runtime::call_function_internal(
 Dictionary V8Runtime::set_global_json(const String &name, const Dictionary &value) {
 #if defined(JSBRADGE_WITH_V8)
   const String source = "globalThis[" + JSON::stringify(name) + "] = " + dictionary_to_json(value) + "; ({ ok: true })";
+#if JSBRADGE_SHIPPING
+  return evaluate_checked(source, "<g>");
+#else
   return evaluate_checked(source, "jsbradge-v8-set-global-json.js");
+#endif
 #else
   return make_error("v8_runtime_dependency_missing", "V8 SDK is not linked. Define JSBRADGE_WITH_V8 and provide V8 headers/libraries.", name);
 #endif
@@ -2872,7 +2904,11 @@ Dictionary V8Runtime::set_module_sources(const String &name, const Dictionary &v
     }
   }
   keys.sort(); // JSON::stringify sorts these String keys before literal creation.
+#if JSBRADGE_SHIPPING
+  const String filename = "<g>";
+#else
   const String filename = "jsbradge-v8-set-global-json.js";
+#endif
   last_error.clear();
   if (isolate == nullptr || context == nullptr) {
     if (!initialize()) return last_error.duplicate(true);
@@ -3143,7 +3179,9 @@ Dictionary V8Runtime::get_runtime_stats() const {
   debug_hook["pendingEventCount"] = int64_t(debug_hook_events.size());
   debug_hook["capacity"] = int64_t(200);
   debug_hook["engine"] = "v8";
+#if !JSBRADGE_SHIPPING
   debug_hook["schemaVersion"] = "jsbradge-v8-inspector-debug-hook-v1";
+#endif
   debug_hook["breakpointCount"] = int64_t(debug_hook_breakpoints.size());
   debug_hook["stepMode"] = debug_hook_step_mode;
   debug_hook["sourceLineStepMode"] = debug_hook_source_line_step_mode;
@@ -3203,7 +3241,9 @@ Dictionary V8Runtime::MemorySample::to_dictionary() const {
   memory["engine"] = "v8";
   memory["available"] = available;
   if (available) {
+#if !JSBRADGE_SHIPPING
     memory["memorySchemaVersion"] = "jsbradge-runtime-memory-v1";
+#endif
     memory["memoryUsedSize"] = used_heap_size;
     memory["mallocSize"] = total_physical_size + malloced_memory + external_memory;
     memory["memoryUsedMetric"] = "v8.used_heap_size";
@@ -3404,6 +3444,9 @@ void V8Runtime::dispose() {
   }
 #endif
   if (typed_object_arena != nullptr || typed_binding_registry != nullptr) {
+#if defined(JSBRADGE_WITH_V8)
+    dispose_v8_fast_vector_transform_bridge(typed_object_arena);
+#endif
     if (!dispose_v8_typed_godot_bindings(
             typed_binding_registry,
             typed_object_arena)) {
@@ -3618,19 +3661,20 @@ Dictionary V8Runtime::make_exception_error(
   // GetStackTrace不访问error.stack或Error.prepareStackTrace，不执行用户JS。
   Array frames;
   String stack = String(error.get("message", ""));
+  const String k_source_path = JSB_OBF_GD_STR("sourcePath", 0x55a2b305u);
   const v8::Local<v8::StackTrace> trace = v8::Exception::GetStackTrace(exception);
   const int count = trace.IsEmpty() ? 0 : std::min(trace->GetFrameCount(), 16);
   for (int index = 0; index < count; index += 1) {
     const v8::Local<v8::StackFrame> frame = trace->GetFrame(v8_isolate, index);
     Dictionary location;
-    location["sourcePath"] = v8_string_to_godot(v8_isolate, frame->GetScriptNameOrSourceURL());
+    location[k_source_path] = v8_string_to_godot(v8_isolate, frame->GetScriptNameOrSourceURL());
     location["line"] = int64_t(frame->GetLineNumber());
     location["column"] = int64_t(frame->GetColumn());
     location["functionName"] = v8_string_to_godot(v8_isolate, frame->GetFunctionName());
     location["function"] = location["functionName"];
     frames.push_back(apply_source_map(location));
     stack += String("\n    at ") + String(location["functionName"]) + String(" (") +
-        String(location["sourcePath"]) + String(":") + String::num_int64(int64_t(location["line"])) +
+        String(location[k_source_path]) + String(":") + String::num_int64(int64_t(location["line"])) +
         String(":") + String::num_int64(int64_t(location["column"])) + String(")");
   }
   // SyntaxError等无保存栈时，仅保留Message给出的真实生成位置。
@@ -3644,7 +3688,7 @@ Dictionary V8Runtime::make_exception_error(
           ? String() : v8_string_to_godot(v8_isolate, resource);
       if (line > 0 && !source.is_empty()) {
         Dictionary location;
-        location["sourcePath"] = source;
+        location[k_source_path] = source;
         location["line"] = int64_t(line);
         location["column"] = int64_t(message->GetStartColumn(local_context).FromMaybe(-1) + 1);
         location["locationOnly"] = true;
@@ -3656,7 +3700,8 @@ Dictionary V8Runtime::make_exception_error(
   error["stackFrames"] = frames;
   if (!frames.is_empty()) {
     const Dictionary first = frames[0];
-    for (const char *key : {"sourcePath", "sourceMapIdentity", "line", "column"}) {
+    if (first.has(k_source_path)) error[k_source_path] = first[k_source_path];
+    for (const char *key : {"sourceMapIdentity", "line", "column"}) {
       if (first.has(key)) error[key] = first[key];
     }
   }

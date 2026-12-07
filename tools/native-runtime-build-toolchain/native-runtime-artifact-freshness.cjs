@@ -419,6 +419,7 @@ function createAndroidV8BuildDescriptor({
   arch = "arm64",
   target = "template_release",
   bindingProfile = "compact",
+  shipping = false,
   ...unsupported
 } = {}) {
   if (arch !== "arm64" && arch !== "x86_64") {
@@ -426,6 +427,12 @@ function createAndroidV8BuildDescriptor({
   }
   if (target !== "template_release" && target !== "template_debug") {
     throw new Error(`Unsupported Android V8 provenance target: ${target}`);
+  }
+  if (typeof shipping !== "boolean") {
+    throw new TypeError("Android V8 shipping provenance flag must be boolean.");
+  }
+  if (shipping && target !== "template_release") {
+    throw new Error("Android V8 shipping requires template_release.");
   }
   if (Object.keys(unsupported).length > 0) {
     throw new Error(
@@ -442,12 +449,29 @@ function createAndroidV8BuildDescriptor({
     runtimeVariant: "v8",
     lifetimeBackend: "public-gdextension-v1",
     bindingProfile,
+    ...(shipping ? { shipping: true } : {}),
   };
 }
 
 function androidV8RuntimeArtifactDefinition(root, options = {}) {
   const build = createAndroidV8BuildDescriptor(options);
   const configuration = build.target === "template_debug" ? "debug" : "release";
+  if (build.shipping) {
+    const shipSub = `${configuration}-v8${build.bindingProfile === "speed" ? "-speed" : ""}-shipping`;
+    return {
+      artifactPath: path.join(
+        root,
+        ".generated-checks",
+        "native-runtime-shipping",
+        "android",
+        shipSub,
+        build.arch,
+        "libjsbradge_runtime.so",
+      ),
+      artifactLabel: `android-${shipSub}-${build.arch}`,
+      build,
+    };
+  }
   if (build.bindingProfile === "speed") {
     return {
       artifactPath: path.join(

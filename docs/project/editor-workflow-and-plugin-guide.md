@@ -148,15 +148,15 @@ registerEditorPlugin("MyDesignToolsPlugin", MyDesignToolsPlugin);
 
 ---
 
-## 六、Windows 商业终极纵深防反编译加固导出（`v2`：AST 平坦化 + 原生机器码 AOT + 反调试毒化，无需重编 Godot 引擎）
+## 六、Windows 商业终极纵深防反编译加固导出（`v4`：AST 平坦化 + 内存 W^X 原生 AOT + 4 分片白盒反调试毒化，无需重编 Godot 引擎）
 
 在保持 100% 使用官方 Godot `4.6.2` 导出模板的前提下，Windows 正式导出内置六层纵深保护（兼顾对抗 `GDRE Tools`、IDA Pro / Ghidra、Frida 动态 Hook 与大语言模型字节码翻译）：
 1. **破坏性 AST 控制流平坦化 + 多态加密常量池（全量业务 TS 自动生效）**：打包期将全部业务模块合并为单一整数索引匿名包 `_0.js`（彻底抹除 `scripts/**/*.js` 文件名），将业务函数切碎为带数论恒假诱饵分支的 `while-switch` 状态机，并将全部业务字符串与魔数抽离至多态加密池，同时混淆局部变量与类 `private` 成员（自动保留 `@gdclass`、`@gdexport`、`@gdsignal` 与生命周期公开签名）。
-2. **核心模块真编译为 MSVC `-O2` x64 原生机器码（`*.aot.ts` -> `jsbradge_aot.dll`）**：对于核心战斗公式、掉落结算、协议签名等高机密代码，只需将文件命名为 `*.aot.ts`（或在文件首行添加 `// @jsbradge-aot`）。开发期与小游戏端直接作为标准 TypeScript 执行并支持 `0.8s` 保状态热更；Windows 正式导出时自动经 `TypeChecker` 静态编译为纯 C++20 并调用本机 MSVC `/O2 /Ob2 /GL /LTCG /DEBUG:NONE` 生成无符号导出名、随机整数槽位调度的原生机器码库 `jsbradge_aot.dll`（包内零 V8 字节码、零函数名、字符串编译期异或加密，且由主运行时在 `FILE_SHARE_READ` 锁下执行全文件 `HMAC-SHA256` 双向防替换验签）。
-3. **V8 无源码字节码（`V8 13.6.233.17` `CachedData`）**：构建期预编译为 Ignition 字节码（开启 `--no-lazy --no-flush-bytecode` 防冷函数 GC 回收），加载完成后立即销毁模块工厂表，包体与运行期内存均不含可读 JS/TS 源码文本。
-4. **无魔数高熵 `ChaCha20-Poly1305` + `HKDF-SHA256` 认证加密容器（`res://bundle/jsbradge.bundle.jse`）**：废除固定文件头魔数，整包从首字节至末尾呈现 `>7.95 bits/byte` 均匀随机熵，自动剥离全部 `.js`、`.js.map`、`*.aot.ts` 与明文 `jsbradge.bundle.json`。
-5. **`.ts` 零源码元数据桩（`JSBPSTUB1`）**：包内所有场景引用的 `res://**/*.ts` 自动替换为 10 字节零源码标识桩，脚本元数据从加密 `.jse` 内还原，**绝不改动本地开发目录源码与开发期 SourceMap**。
-6. **“一项目一密钥”二进制烙印 + 编译期路标隐匿 + 静默反调试/反 Hook 毒化 `shipping` DLL**：首次导出自动生成独立 256 位随机密钥存于 `.jsbradge/windows-release.key` 烙印进 `shipping` 版 `jsbradge_runtime.dll`（物理移除 CDP 调试服务与调试 API，编译期异或隐匿全部协议字符串）；运行期检测 `PEB`、`ProcessDebugPort`、硬件断点 `Dr0..Dr3` 及关键 V8/加载入口 `INT3`/Frida 跳板，检出异常时静默毒化密钥流使 AEAD 自然拒绝解密。
+2. **纯数值模块真编译为 MSVC `-O2` x64 原生机器码（零外部 AOT DLL 落盘，加密内嵌 W^X 内存映射）**：对于核心战斗公式、掉落结算、物理算子等纯数值 `.ts` 或 `*.aot.ts` 模块，开发期直接作为标准 TypeScript 执行并支持保状态热重载；Windows 正式导出时自动静态编译为纯 C++20（零外部导入、零符号导出、零 IEEE-754 明文常量、多态 MBA/CFG 平坦化）并加密嵌入容器内，运行期在内存中原地解密映射为只读可执行页后立即清零明文缓冲。
+3. **V8 无源码字节码（`V8 13.6.233.17` `CachedData`）**：构建期预编译为 Ignition 字节码（开启 `--no-lazy --no-flush-bytecode` 防冷函数 GC 回收），加载完成后立即清零销毁字节码缓冲，包体与运行期内存均不含可读 JS/TS 源码文本。
+4. **无魔数高熵 `ChaCha20-Poly1305` + `HKDF-SHA256` 认证加密容器（伪装资源路径 `res://_r/core_data.pak`）**：废除固定文件头魔数，整包从首字节至末尾呈现 `>7.95 bits/byte` 均匀随机熵，自动剥离全部 `.js`、`.js.map`、`*.aot.ts` 与明文配置。
+5. **`.ts` 零源码元数据桩（`GDR_SC01`）**：包内所有场景引用的 `res://**/*.ts` 自动替换为极短零源码标识桩，脚本元数据从加密容器内还原，**绝不改动本地开发目录源码与开发期 SourceMap**。
+6. **4 分片白盒密钥 + `.text` 代码段摘要强绑定 + 隐匿运行时（`gd_native_core.dll`）**：首次导出自动生成独立 256 位随机项目密钥拆分为 4 个白盒分片并与运行时自身 `.text` 机器码段摘要强绑定（物理移除 CDP 调试服务，隐匿 DLL 文件名与唯一导出符号）；运行期检测 `PEB`、硬件断点、导出转发劫持及关键入口 Inline Hook，检出异常时派生密钥自动错位使 AEAD 静默拒绝解密。
 
 ### 核心机密模块 `*.aot.ts` 编写示例
 ```ts

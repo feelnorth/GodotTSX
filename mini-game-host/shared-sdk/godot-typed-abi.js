@@ -839,7 +839,144 @@ function createTypedAbiBridge(options = {}) {
     },
   };
   installNativeContainerFactory(bridge, options.containerFactoryTarget || globalThis);
+  if (native.sideAotExports) {
+    installEmbeddedSideModuleAotDispatcher(native, options.containerFactoryTarget || globalThis);
+  }
   return bridge;
+}
+
+function installEmbeddedSideModuleAotDispatcher(native, targetGlobal) {
+  const s = native.sideAotExports;
+  if (!s || !targetGlobal || typeof targetGlobal !== "object") return;
+  if (typeof s.jb_wasm_init === "function") {
+    s.jb_wasm_init(0, 0, 0);
+  }
+  const ensureAlloc = (byteLen) => {
+    const aligned = (Math.max(8, byteLen) + 7) & ~7;
+    const ptr = Number(s.jb_wasm_arena_alloc(aligned)) >>> 0;
+    if (ptr === 0) {
+      throw new RangeError("JSB_WASM_AOT_OOM");
+    }
+    return ptr;
+  };
+  const encodeArgs = (args) => {
+    const argc = args.length;
+    const argvPtr = argc > 0 ? ensureAlloc(argc * 24) : 0;
+    const writeBacks = [];
+    for (let i = 0; i < argc; i += 1) {
+      const arg = args[i];
+      const cellOff = argvPtr + i * 24;
+      let tag = 0;
+      let lenField = 0;
+      let numField = 0;
+      let ptrField = 0;
+      if (typeof arg === "number") {
+        tag = 1;
+        numField = arg;
+      } else if (typeof arg === "boolean") {
+        tag = 2;
+        numField = arg ? 1 : 0;
+      } else if (typeof arg === "string") {
+        tag = 3;
+        const enc = new Uint8Array(arg.length * 3 + 4);
+        let pos = 0;
+        for (let k = 0; k < arg.length; k += 1) {
+          const c = arg.charCodeAt(k);
+          if (c < 0x80) enc[pos++] = c;
+          else if (c < 0x800) { enc[pos++] = 0xc0 | (c >> 6); enc[pos++] = 0x80 | (c & 0x3f); }
+          else { enc[pos++] = 0xe0 | (c >> 12); enc[pos++] = 0x80 | ((c >> 6) & 0x3f); enc[pos++] = 0x80 | (c & 0x3f); }
+        }
+        lenField = pos;
+        if (lenField > 0) {
+          ptrField = ensureAlloc(lenField + 1);
+          const u8 = native.u8();
+          u8.set(enc.subarray(0, lenField), ptrField);
+          u8[ptrField + lenField] = 0;
+        }
+      } else if (ArrayBuffer.isView(arg)) {
+        if (arg instanceof Float32Array) tag = 4;
+        else if (arg instanceof Float64Array) tag = 5;
+        else if (arg instanceof Int32Array) tag = 6;
+        else if (arg instanceof Uint32Array) tag = 7;
+        else if (arg instanceof Uint8Array || (typeof Uint8ClampedArray === "function" && arg instanceof Uint8ClampedArray)) tag = 8;
+        if (tag !== 0) {
+          lenField = arg.length;
+          const byteLen = arg.byteLength;
+          if (byteLen > 0) {
+            const liveBuf = native.buffer();
+            if (arg.buffer === liveBuf) {
+              ptrField = arg.byteOffset;
+            } else {
+              ptrField = ensureAlloc(byteLen);
+              const srcBytes = new Uint8Array(arg.buffer, arg.byteOffset, byteLen);
+              new Uint8Array(native.buffer(), ptrField, byteLen).set(srcBytes);
+              writeBacks.push({ targetBytes: srcBytes, wasmPtr: ptrField, byteLen });
+            }
+          }
+        }
+      }
+      const dv = new DataView(native.buffer(), cellOff, 24);
+      dv.setUint8(0, tag);
+      dv.setUint8(1, 0);
+      dv.setUint16(2, 0, true);
+      dv.setUint32(4, lenField >>> 0, true);
+      dv.setFloat64(8, numField, true);
+      dv.setUint32(16, ptrField >>> 0, true);
+      dv.setUint32(20, 0, true);
+    }
+    return { argvPtr, writeBacks };
+  };
+  const flushWriteBacks = (writeBacks) => {
+    const buf = native.buffer();
+    for (let i = 0; i < writeBacks.length; i += 1) {
+      const wb = writeBacks[i];
+      wb.targetBytes.set(new Uint8Array(buf, wb.wasmPtr, wb.byteLen));
+    }
+  };
+  const dispatcher = {
+    callSync(slotId, ...args) {
+      s.jb_wasm_arena_reset();
+      try {
+        const { argvPtr, writeBacks } = encodeArgs(args);
+        const outResPtr = ensureAlloc(24);
+        const rc = s.jb_wasm_dispatch(slotId >>> 0, args.length, argvPtr, outResPtr);
+        if (rc !== 0) throw new Error(`JSB_WASM_AOT_DISPATCH_FAILED:${rc}`);
+        flushWriteBacks(writeBacks);
+        const dv = new DataView(native.buffer(), outResPtr, 24);
+        const outTag = dv.getUint8(0);
+        if (outTag === 1) return dv.getFloat64(8, true);
+        if (outTag === 2) return dv.getFloat64(8, true) !== 0;
+        if (outTag === 3) {
+          const slen = dv.getUint32(4, true);
+          const sptr = dv.getUint32(16, true);
+          if (slen === 0 || sptr === 0) return "";
+          const bytes = new Uint8Array(native.buffer(), sptr, slen);
+          let out = "";
+          for (let j = 0; j < bytes.length; j += 1) out += String.fromCharCode(bytes[j]);
+          return out;
+        }
+        return undefined;
+      } finally {
+        s.jb_wasm_arena_reset();
+      }
+    },
+    parallelRange(slotId, rangeOffset, totalCount, ...args) {
+      if (!(totalCount > 0)) return;
+      s.jb_wasm_arena_reset();
+      try {
+        const { argvPtr, writeBacks } = encodeArgs(args);
+        const rc = s.jb_wasm_parallel_range(slotId >>> 0, rangeOffset | 0, 0, totalCount | 0, args.length, argvPtr);
+        if (rc !== 0) throw new Error(`JSB_WASM_AOT_PARALLEL_FAILED:${rc}`);
+        flushWriteBacks(writeBacks);
+      } finally {
+        s.jb_wasm_arena_reset();
+      }
+    },
+  };
+  targetGlobal.__jsb_wasm_aot = dispatcher;
+  if (typeof targetGlobal.__jsb_a !== "function") {
+    targetGlobal.__jsb_a = (slotId, ...args) => dispatcher.callSync(slotId, ...args);
+  }
 }
 
 const EMPTY_CALL_ARGS = Object.freeze([]);
@@ -1764,9 +1901,25 @@ function resolveNativeContract(module) {
       cachedF64 = live.byteLength % 8 === 0 ? new Float64Array(live) : null;
     }
   };
+  const aotDispatch = roots.map(root => root.jb_wasm_dispatch || root._jb_wasm_dispatch).find(v => typeof v === "function");
+  const aotReset = roots.map(root => root.jb_wasm_arena_reset || root._jb_wasm_arena_reset).find(v => typeof v === "function");
+  const aotAlloc = roots.map(root => root.jb_wasm_arena_alloc || root._jb_wasm_arena_alloc).find(v => typeof v === "function");
+  const aotParallel = roots.map(root => root.jb_wasm_parallel_range || root._jb_wasm_parallel_range).find(v => typeof v === "function");
+  const aotInit = roots.map(root => root.jb_wasm_init || root._jb_wasm_init).find(v => typeof v === "function");
+  const sideAotExports = aotDispatch && aotReset && aotAlloc && aotParallel
+    ? {
+        jb_wasm_init: aotInit || null,
+        jb_wasm_arena_reset: aotReset,
+        jb_wasm_arena_alloc: aotAlloc,
+        jb_wasm_dispatch: aotDispatch,
+        jb_wasm_parallel_range: aotParallel,
+      }
+    : null;
   return {
     exports,
     fastExports: hasAnyFastExport ? fastExports : null,
+    sideAotExports,
+    wasmMemory: wasmMemory || null,
     malloc,
     free,
     fastOutPtr: 0,

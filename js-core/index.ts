@@ -95,11 +95,14 @@ export * from "./godot-variant-types.js";
 export * from "./godot-native-containers.js";
 export * from "./godot-runtime-context.js";
 export * from "./worker-runtime.js";
+export * from "./struct-view.js";
+export * from "./hot-update.js";
 export * from "./async-module-loader.js";
 export * from "./generated/godot.typed.ids.js";
 export * from "./generated/godot.typed.generated.js";
 export type {
   BuiltinGodotInputAction,
+  FastMethodOptions,
   GdClassMetadataEntry,
   GdClassOptions,
   GdExportOptions,
@@ -128,6 +131,7 @@ export {
   GodotTsEditorPlugin,
   GodotTsInspectorPlugin,
   asScript,
+  fast,
   gdclass,
   gdcomp,
   gdexport,
@@ -136,5 +140,6 @@ export {
   gdtool,
   getGdClassMetadata,
   getRegisteredEditorPlugins,
+  hotpath,
   registerEditorPlugin,
 } from "./behaviour-runtime.js";

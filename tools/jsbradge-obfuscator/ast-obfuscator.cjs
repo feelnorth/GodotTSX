@@ -105,15 +105,23 @@ const JS_RESERVED_OR_GLOBAL = new Set([
   "setInterval",
   "clearInterval",
   "queueMicrotask",
+  "AbortController",
+  "AbortSignal",
+  "WebAssembly",
+  "WXWebAssembly",
+  "TTWebAssembly",
   "__jsb_a",
   "__jsb_ap",
   "__jsb_aa",
   "__jsb_wp",
+  "__jsb_wx",
   "__jsb_wc",
   "__jsb_wt",
   "__jsb_wr",
   "__jsb_ws",
   "__jsb_iw",
+  "__jsb_wasm_aot",
+  "__jsb_vf",
 ]);
 
 const GODOT_PROTECTED_MEMBER_NAMES = new Set([
@@ -156,6 +164,32 @@ const GODOT_PROTECTED_MEMBER_NAMES = new Set([
   "snapshot",
   "duplicate",
   "dispose",
+  "abort",
+  "aborted",
+  "reason",
+  "onabort",
+  "signal",
+  "timeoutMs",
+  "addEventListener",
+  "removeEventListener",
+  "runWithOptions",
+  "defineStruct",
+  "allocate",
+  "over",
+  "cursor",
+  "getField",
+  "setField",
+  "readInto",
+  "writeFrom",
+  "copyElement",
+  "byteStride",
+  "installWasmAotFromExports",
+  "installWasmAotFromSideModule",
+  "loadWasmAotModule",
+  "__jsb_wx",
+  "__jsb_wasm_aot",
+  "__jsb_vf",
+  "_jbv",
 ]);
 
 const HOT_FRAME_METHOD_NAMES = new Set([
@@ -443,7 +477,16 @@ function transformSingleModuleAst({
       ) {
         return;
       }
-      if (n.kind === ts.SyntaxKind.SuperKeyword || ts.isMetaProperty(n) || ts.isWithStatement(n)) {
+      if (
+        n.kind === ts.SyntaxKind.SuperKeyword ||
+        ts.isMetaProperty(n) ||
+        ts.isWithStatement(n) ||
+        ts.isForStatement(n) ||
+        ts.isWhileStatement(n) ||
+        ts.isDoStatement(n) ||
+        ts.isForOfStatement(n) ||
+        ts.isForInStatement(n)
+      ) {
         bad = true;
         return;
       }
@@ -755,6 +798,129 @@ function transformSingleModuleAst({
     return factory.createBlock(newStmts, true);
   }
 
+  const loopHoistByHost = new Map();
+  const injectedHoistHosts = new Set();
+
+  function isHoistableFnHost(n) {
+    return (
+      (ts.isFunctionDeclaration(n) ||
+        ts.isFunctionExpression(n) ||
+        ts.isArrowFunction(n) ||
+        ts.isMethodDeclaration(n) ||
+        ts.isGetAccessorDeclaration(n) ||
+        ts.isSetAccessorDeclaration(n)) &&
+      Boolean(n.body && ts.isBlock(n.body))
+    );
+  }
+
+  function findLoopHoistHost(numNode) {
+    let prev = numNode;
+    let cur = numNode.parent;
+    let sawLoop = false;
+    while (cur) {
+      if (
+        ts.isForStatement(cur) ||
+        ts.isWhileStatement(cur) ||
+        ts.isDoStatement(cur) ||
+        ts.isForOfStatement(cur) ||
+        ts.isForInStatement(cur)
+      ) {
+        sawLoop = true;
+      }
+      if (ts.isFunctionLike(cur) || (ts.isClassStaticBlockDeclaration && ts.isClassStaticBlockDeclaration(cur))) {
+        return sawLoop && isHoistableFnHost(cur) && prev === cur.body ? cur : null;
+      }
+      if (ts.isSourceFile(cur)) {
+        return sawLoop ? cur : null;
+      }
+      prev = cur;
+      cur = cur.parent;
+    }
+    return null;
+  }
+
+  function registerLoopHoistedNumber(factory, hostNode, slotIdx, val) {
+    let hostMap = loopHoistByHost.get(hostNode);
+    if (!hostMap) {
+      hostMap = new Map();
+      loopHoistByHost.set(hostNode, hostMap);
+    }
+    const rawAccess = factory.createElementAccessExpression(
+      factory.createIdentifier(numArrIdent),
+      factory.createNumericLiteral(slotIdx),
+    );
+    let kindKey;
+    let initExpr;
+    if (Number.isInteger(val) && val >= -2147483648 && val <= 2147483647 && !Object.is(val, -0)) {
+      kindKey = `i32:${slotIdx}`;
+      initExpr = factory.createBinaryExpression(rawAccess, ts.SyntaxKind.BarToken, factory.createNumericLiteral(0));
+    } else if (Number.isInteger(val) && val >= 0 && val <= 4294967295) {
+      kindKey = `u32:${slotIdx}`;
+      initExpr = factory.createBinaryExpression(
+        rawAccess,
+        ts.SyntaxKind.GreaterThanGreaterThanGreaterThanToken,
+        factory.createNumericLiteral(0),
+      );
+    } else {
+      kindKey = `f64:${slotIdx}`;
+      initExpr = factory.createPrefixUnaryExpression(ts.SyntaxKind.PlusToken, rawAccess);
+    }
+    let entry = hostMap.get(kindKey);
+    if (!entry) {
+      entry = { id: nextId(), initExpr };
+      hostMap.set(kindKey, entry);
+    }
+    return factory.createIdentifier(entry.id);
+  }
+
+  function insertHoistStmtAfterPrologue(factory, statements, hoistEntries) {
+    const hoistStmt = factory.createVariableStatement(
+      undefined,
+      factory.createVariableDeclarationList(
+        Array.from(hoistEntries.values()).map((item) =>
+          factory.createVariableDeclaration(
+            factory.createIdentifier(item.id),
+            undefined,
+            undefined,
+            item.initExpr,
+          ),
+        ),
+        ts.NodeFlags.Const,
+      ),
+    );
+    let insertIdx = 0;
+    while (
+      insertIdx < statements.length &&
+      ts.isExpressionStatement(statements[insertIdx]) &&
+      ts.isStringLiteral(statements[insertIdx].expression)
+    ) {
+      insertIdx += 1;
+    }
+    return [...statements.slice(0, insertIdx), hoistStmt, ...statements.slice(insertIdx)];
+  }
+
+  function injectHoistedConstsIntoBlock(factory, origHostNode, blockNode) {
+    if (!blockNode || !ts.isBlock(blockNode)) return blockNode;
+    const hoistEntries = loopHoistByHost.get(origHostNode);
+    if (!hoistEntries || hoistEntries.size === 0) return blockNode;
+    injectedHoistHosts.add(origHostNode);
+    return factory.updateBlock(
+      blockNode,
+      insertHoistStmtAfterPrologue(factory, blockNode.statements, hoistEntries),
+      true,
+    );
+  }
+
+  function injectHoistedConstsIntoSourceFile(factory, origSfNode, sfNode) {
+    const hoistEntries = loopHoistByHost.get(origSfNode);
+    if (!hoistEntries || hoistEntries.size === 0) return sfNode;
+    injectedHoistHosts.add(origSfNode);
+    return factory.updateSourceFile(
+      sfNode,
+      insertHoistStmtAfterPrologue(factory, sfNode.statements, hoistEntries),
+    );
+  }
+
   const transformer = (context) => {
     const { factory } = context;
 
@@ -871,9 +1037,10 @@ function transformSingleModuleAst({
         const newMemberName = factory.createIdentifier(privateMemberMap.get(node.name.text));
         const visitedChildren = ts.visitEachChild(node, visit, context);
         if (ts.isMethodDeclaration(visitedChildren)) {
-          const flattenedBody = canSafelyFlattenFunction(node, visitedChildren.body)
-            ? flattenFunctionBlock(factory, visitedChildren.body)
-            : visitedChildren.body;
+          const hoistedBody = injectHoistedConstsIntoBlock(factory, node, visitedChildren.body);
+          const flattenedBody = canSafelyFlattenFunction(node, hoistedBody)
+            ? flattenFunctionBlock(factory, hoistedBody)
+            : hoistedBody;
           return factory.updateMethodDeclaration(
             visitedChildren,
             visitedChildren.modifiers,
@@ -903,7 +1070,7 @@ function transformSingleModuleAst({
             newMemberName,
             visitedChildren.parameters,
             visitedChildren.type,
-            visitedChildren.body,
+            injectHoistedConstsIntoBlock(factory, node, visitedChildren.body),
           );
         }
         if (ts.isSetAccessorDeclaration(visitedChildren)) {
@@ -912,7 +1079,7 @@ function transformSingleModuleAst({
             visitedChildren.modifiers,
             newMemberName,
             visitedChildren.parameters,
-            visitedChildren.body,
+            injectHoistedConstsIntoBlock(factory, node, visitedChildren.body),
           );
         }
       }
@@ -1000,6 +1167,10 @@ function transformSingleModuleAst({
         const val = Number(node.text);
         if (!isPropKey && !isCaseClause && Number.isFinite(val) && Math.abs(val) >= 2) {
           const slotIdx = numberVault.registerNumber(val);
+          const loopHost = findLoopHoistHost(node);
+          if (loopHost) {
+            return registerLoopHoistedNumber(factory, loopHost, slotIdx, val);
+          }
           return factory.createElementAccessExpression(
             factory.createIdentifier(numArrIdent),
             factory.createNumericLiteral(slotIdx),
@@ -1019,66 +1190,92 @@ function transformSingleModuleAst({
         return node;
       }
 
-      // 8. Visit children first, then flatten eligible function/method bodies
+      // 8. Visit children first, inject loop-hoisted constants, then flatten eligible function/method bodies
       const visited = ts.visitEachChild(node, visit, context);
 
-      if (
-        (ts.isFunctionDeclaration(node) ||
-          ts.isFunctionExpression(node) ||
-          ts.isArrowFunction(node) ||
-          ts.isMethodDeclaration(node)) &&
-        visited.body &&
-        ts.isBlock(visited.body) &&
-        canSafelyFlattenFunction(node, visited.body)
-      ) {
-        const flatBody = flattenFunctionBlock(factory, visited.body);
-        if (ts.isFunctionDeclaration(visited)) {
-          return factory.updateFunctionDeclaration(
-            visited,
-            visited.modifiers,
-            visited.asteriskToken,
-            visited.name,
-            visited.typeParameters,
-            visited.parameters,
-            visited.type,
-            flatBody,
-          );
+      if (ts.isSourceFile(node) && ts.isSourceFile(visited)) {
+        return injectHoistedConstsIntoSourceFile(factory, node, visited);
+      }
+
+      if (isHoistableFnHost(node) && visited.body && ts.isBlock(visited.body)) {
+        let nextBody = injectHoistedConstsIntoBlock(factory, node, visited.body);
+        if (
+          (ts.isFunctionDeclaration(node) ||
+            ts.isFunctionExpression(node) ||
+            ts.isArrowFunction(node) ||
+            ts.isMethodDeclaration(node)) &&
+          canSafelyFlattenFunction(node, nextBody)
+        ) {
+          nextBody = flattenFunctionBlock(factory, nextBody);
         }
-        if (ts.isFunctionExpression(visited)) {
-          return factory.updateFunctionExpression(
-            visited,
-            visited.modifiers,
-            visited.asteriskToken,
-            visited.name,
-            visited.typeParameters,
-            visited.parameters,
-            visited.type,
-            flatBody,
-          );
-        }
-        if (ts.isArrowFunction(visited)) {
-          return factory.updateArrowFunction(
-            visited,
-            visited.modifiers,
-            visited.typeParameters,
-            visited.parameters,
-            visited.type,
-            visited.equalsGreaterThanToken,
-            flatBody,
-          );
-        }
-        if (ts.isMethodDeclaration(visited)) {
-          return factory.updateMethodDeclaration(
-            visited,
-            visited.modifiers,
-            visited.asteriskToken,
-            visited.name,
-            visited.questionToken,
-            visited.typeParameters,
-            visited.parameters,
-            visited.type,
-            flatBody,
-          );
+        if (nextBody !== visited.body) {
+          if (ts.isFunctionDeclaration(visited)) {
+            return factory.updateFunctionDeclaration(
+              visited,
+              visited.modifiers,
+              visited.asteriskToken,
+              visited.name,
+              visited.typeParameters,
+              visited.parameters,
+              visited.type,
+              nextBody,
+            );
+          }
+          if (ts.isFunctionExpression(visited)) {
+            return factory.updateFunctionExpression(
+              visited,
+              visited.modifiers,
+              visited.asteriskToken,
+              visited.name,
+              visited.typeParameters,
+              visited.parameters,
+              visited.type,
+              nextBody,
+            );
+          }
+          if (ts.isArrowFunction(visited)) {
+            return factory.updateArrowFunction(
+              visited,
+              visited.modifiers,
+              visited.typeParameters,
+              visited.parameters,
+              visited.type,
+              visited.equalsGreaterThanToken,
+              nextBody,
+            );
+          }
+          if (ts.isMethodDeclaration(visited)) {
+            return factory.updateMethodDeclaration(
+              visited,
+              visited.modifiers,
+              visited.asteriskToken,
+              visited.name,
+              visited.questionToken,
+              visited.typeParameters,
+              visited.parameters,
+              visited.type,
+              nextBody,
+            );
+          }
+          if (ts.isGetAccessorDeclaration(visited)) {
+            return factory.updateGetAccessorDeclaration(
+              visited,
+              visited.modifiers,
+              visited.name,
+              visited.parameters,
+              visited.type,
+              nextBody,
+            );
+          }
+          if (ts.isSetAccessorDeclaration(visited)) {
+            return factory.updateSetAccessorDeclaration(
+              visited,
+              visited.modifiers,
+              visited.name,
+              visited.parameters,
+              nextBody,
+            );
+          }
         }
       }
 
@@ -1089,6 +1286,10 @@ function transformSingleModuleAst({
   };
 
   const result = ts.transform(sf, [transformer]);
+  if (injectedHoistHosts.size !== loopHoistByHost.size) {
+    result.dispose();
+    throw new Error("AST 混淆器内部不变量校验失败：存在未注入的函数级循环外提常量。");
+  }
   const transformedSf = result.transformed[0];
   const printer = ts.createPrinter({
     removeComments: true,

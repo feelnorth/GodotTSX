@@ -4117,8 +4117,8 @@ function nativeDefaultInitializer(arg, description, context) {
   return { type, raw, kind: description.kind, expression };
 }
 
-function buildNativeMethodPlans(classes, singletonNames, exposedClassNames, slowPathMembers, typedPathMembers) {
-  const classesByName = new Map(classes.map((cls) => [cls.name, cls]));
+function buildNativeMethodPlans(classes, singletonNames, exposedClassNames, slowPathMembers, typedPathMembers, allClasses = classes) {
+  const classesByName = new Map(allClasses.map((cls) => [cls.name, cls]));
   const methods = [];
   const routes = [];
   const signatures = [];
@@ -9397,10 +9397,30 @@ function removeObsoleteGeneratedCppShards(nativeOutDir, expectedPaths) {
 function main() {
   const argv = process.argv.slice(2);
   const nativeOnly = argv.includes("--native-only");
-  const [apiPath, outDir, exposurePath] = argv.filter((arg) => arg !== "--native-only");
+  let keepClassesFile = "";
+  const positionalArgs = [];
+  for (const arg of argv) {
+    if (arg === "--native-only") continue;
+    if (arg.startsWith("--keep-classes-file=")) {
+      keepClassesFile = arg.slice("--keep-classes-file=".length);
+      continue;
+    }
+    positionalArgs.push(arg);
+  }
+  const [apiPath, outDir, exposurePath] = positionalArgs;
   if (!apiPath || !outDir || !exposurePath) {
     usage();
     process.exit(1);
+  }
+
+  let keptClassSet = null;
+  if (keepClassesFile) {
+    const parsedKeep = JSON.parse(fs.readFileSync(path.resolve(keepClassesFile), "utf8"));
+    const list = Array.isArray(parsedKeep) ? parsedKeep : parsedKeep.classes;
+    if (!Array.isArray(list) || list.length === 0) {
+      throw new Error(`Invalid --keep-classes-file JSON (expected non-empty array): ${keepClassesFile}`);
+    }
+    keptClassSet = new Set(list.map(String));
   }
 
   const { api, exposure, metadata } = loadGenerationInput(apiPath, exposurePath);
@@ -9415,15 +9435,21 @@ function main() {
     }),
   );
   const unsortedClasses = buildExposedClasses(api, exposure);
-  const classes = sortClassesByInheritance(unsortedClasses, inheritsByClassName);
-  const memberNamePlan = buildClassTsMemberNamePlan(classes, inheritsByClassName);
-  const exposedClassNames = new Set(classes.map((cls) => cls.name));
+  const fullClasses = sortClassesByInheritance(unsortedClasses, inheritsByClassName);
+  const memberNamePlan = buildClassTsMemberNamePlan(fullClasses, inheritsByClassName);
+  const exposedClassNames = new Set(fullClasses.map((cls) => cls.name));
+  const classes = keptClassSet
+    ? fullClasses.filter((cls) => keptClassSet.has(cls.name))
+    : fullClasses;
+  if (classes.length === 0) {
+    throw new Error("--keep-classes-file matched zero exposed Godot classes.");
+  }
   const singletonNames = singletonNameSet(exposure);
   const slowPathMembers = variantSlowPathMemberSet(exposure);
   const typedPathMembers = authoritativeTypedFastPathMemberSet(exposure);
   const nonConstructibleNames = nonConstructibleClassNameSet(exposure);
   const nativeMethodPlans = buildNativeMethodPlans(
-    classes, singletonNames, exposedClassNames, slowPathMembers, typedPathMembers,
+    classes, singletonNames, exposedClassNames, slowPathMembers, typedPathMembers, fullClasses,
   );
 
   const outputRoot = path.resolve(outDir);
@@ -9528,7 +9554,7 @@ function main() {
     [path.join(nativeOutDir, "godot_native_method_plans.cpp")]: emitNativeMethodPlansCpp(nativeMethodPlans),
     [path.join(nativeOutDir, "godot_v8_native_method_entries.inc")]: emitV8NativeMethodEntries(nativeMethodPlans),
     [path.join(nativeOutDir, "godot-native-method-routes.manifest.json")]: emitNativeMethodPlansManifest(nativeMethodPlans),
-    [path.join(nativeOutDir, "godot_typed_binding_ids.h")]: emitCppIds(classes, exposure),
+    [path.join(nativeOutDir, "godot_typed_binding_ids.h")]: emitCppIds(fullClasses, exposure),
     [path.join(nativeOutDir, "godot_typed_bindings.h")]: emitCppHeader(
       classes,
       singletonNames,

@@ -1,4 +1,5 @@
 #include "native_godot_variant_codec.h"
+#include "jsbradge_bundle_crypto.h"
 
 #include <godot_cpp/classes/object.hpp>
 #include <godot_cpp/variant/aabb.hpp>
@@ -284,7 +285,7 @@ Variant NativeGodotVariantCodec::encode_variant(const Variant &value) {
       const Signal signal = value;
       Dictionary encoded;
       encoded["__godotType"] = "Signal";
-      encoded["signalName"] = String(signal.get_name());
+      encoded[JSB_OBF_GD_STR("signalName", 0x53a2b301u)] = String(signal.get_name());
       encoded["objectId"] = signal.get_object_id();
       Object *signal_object = signal.get_object();
       if (signal_object != nullptr) {
@@ -417,7 +418,7 @@ Variant NativeGodotVariantCodec::decode_variant(const Variant &value) {
   if (godot_type == "Signal") {
     const Variant target_variant = decode_variant(dict.get("target", Variant()));
     Object *target = object_from_variant(target_variant);
-    const String signal_name = get_string(dict, "signalName");
+    const String signal_name = get_string(dict, JSB_OBF_GD_STR("signalName", 0x53a2b301u));
     if (target != nullptr && !signal_name.is_empty()) {
       return Signal(target, StringName(signal_name));
     }

@@ -14,6 +14,7 @@ assert.equal(
 );
 
 const checkedFiles = [
+  ...walk("doc").filter(file => /\.(?:json|md)$/i.test(file)),
   ...walk("docs").filter(file => /\.(?:json|md)$/i.test(file)),
   "README.md",
   "SKILL.md",

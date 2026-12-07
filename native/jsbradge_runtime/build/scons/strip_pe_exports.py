@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+import hashlib
 import struct
 import sys
 
@@ -45,11 +46,18 @@ def strip_pe_exports_keep_only(dll_path: str, keep_symbol: str) -> None:
     struct.pack_into("<I", buf, pe_off + 8, 0)
 
     sections = []
+    rdata_ranges = []
     sec_table_off = opt_off + opt_hdr_size
     for i in range(num_sections):
         so = sec_table_off + i * 40
+        sec_name = bytes(buf[so : so + 8]).rstrip(b"\x00")
         vsize, va, rsize, raw_ptr = struct.unpack_from("<IIII", buf, so + 8)
+        chars = struct.unpack_from("<I", buf, so + 36)[0]
         sections.append((va, vsize, raw_ptr, rsize))
+        # Scrub non-executable data sections (.rdata and .data) so both V8::version_string_ and snapshot_blob stay in sync
+        if sec_name in (b".rdata", b".data") and (chars & 0x20000000) == 0:
+            if raw_ptr > 0 and rsize > 0 and raw_ptr + rsize <= len(buf):
+                rdata_ranges.append((raw_ptr, raw_ptr + rsize))
 
     def rva_to_off(rva: int):
         for va, vsize, raw_ptr, rsize in sections:
@@ -106,9 +114,10 @@ def strip_pe_exports_keep_only(dll_path: str, keep_symbol: str) -> None:
     eot_off = 48
     dll_name_off = 52
     sym_name_off = dll_name_off + len(dll_internal_name)
-    # 4-byte align total size
-    new_exp_size = (sym_name_off + len(sym_bytes) + 3) & ~3
-    if new_exp_size > exp_size:
+    # 4-byte align total size; reserve up to 128 zeroed bytes if original export dir allowed it
+    raw_exp_size = (sym_name_off + len(sym_bytes) + 3) & ~3
+    new_exp_size = min(exp_size, max(raw_exp_size, 128))
+    if raw_exp_size > exp_size:
         raise RuntimeError("Rebuilt minimal export table exceeds original export directory size")
 
     # IMAGE_EXPORT_DIRECTORY (40 bytes)
@@ -140,6 +149,127 @@ def strip_pe_exports_keep_only(dll_path: str, keep_symbol: str) -> None:
     # Also zero Rich header / Debug directory if any RVA remained
     dbg_dir_off = opt_off + 144
     struct.pack_into("<II", buf, dbg_dir_off, 0, 0)
+
+    # Scrub static V8 version & compiler trace beacons inside .rdata
+    # Note: V8 Snapshot::CheckVersion compares Version::GetVersion() ("%d.%d.%d.%d%s%s")
+    # against the 64-byte version header in snapshot_blob ("13.6.233.17"). Rewriting both
+    # to "0.0.0.0" preserves Snapshot::CheckVersion AND Version::Hash() while erasing "13.6.233.17".
+    v8_rdata_replacements = [
+        (b"v8::ScriptCompiler::CompileUnboundScript", b"\x00" * 40),
+        (b"v8::ScriptCompiler::CompileFunction", b"\x00" * 35),
+        (b"v8::ScriptCompiler::CreateCodeCache", b"\x00" * 35),
+        (b"ScriptCompiler::CreateCodeCache", b"\x00" * 31),
+        (b"v8::ScriptCompiler::Compile", b"\x00" * 27),
+        (b"%d.%d.%d.%d%s%s\x00", b"0.0.0.0" + (b"\x00" * 9)),
+        (b"13.6.233.17", b"0.0.0.0\x00\x00\x00\x00"),
+    ]
+    for r_start, r_end in rdata_ranges:
+        for pat, repl in v8_rdata_replacements:
+            if len(pat) != len(repl):
+                raise RuntimeError(f"Replacement length mismatch for {pat!r}")
+            plen = len(pat)
+            pos = r_start
+            while True:
+                idx = buf.find(pat, pos, r_end)
+                if idx < 0:
+                    break
+                buf[idx : idx + plen] = repl
+                pos = idx + plen
+
+    # Scrub static-lib source file paths (libgodot-cpp __FILE__) and any residual C++ RTTI / template signatures
+    cstr_beacons = (
+        b".tools\\godot-cpp",
+        b".tools/godot-cpp",
+        b"godot_cpp/core/",
+        b"godot_cpp/classes/",
+        b"godot_cpp/templates/",
+        b"godot_cpp/variant/",
+        b"gdextension_interface_loader.cpp",
+        b"workspace\\godot\\JsBradge",
+        b"workspace/godot/JsBradge",
+        b"JsBradgeTyped",
+        b"JsBradgeMethodBind",
+        b"JsBradgeBoundNative",
+        b"JsBradgeValidatedObject",
+        b"JsBradgeRuntimePayload",
+        b"JsBradgeVariantCell",
+        b"JsBradgeScript",
+        b"JSBRADGE_TYPED_MAX_ARGS",
+        b"JSBRADGE_GENERATED_BUILTIN_METHOD_MAX_ARGS",
+        b"JSBRADGE_V8_STRONG_NON_REF_WRAPPERS",
+    )
+    rtti_prefixes = (
+        b".?AV",
+        b".?AU",
+    )
+    exp_raw_start = eo
+    exp_raw_end = eo + new_exp_size
+    rtti_map = {}
+    used_rtti_names = set()
+    rtti_sensitive_tokens = (
+        b"godot@@",
+        b"JsBradge",
+        b"jsbradge",
+        b"GdNative",
+        b"V8",
+    )
+
+    for r_start, r_end in rdata_ranges:
+        for rtti_pat in rtti_prefixes:
+            pos = r_start
+            while True:
+                idx = buf.find(rtti_pat, pos, r_end)
+                if idx < 0:
+                    break
+                s_end = idx + len(rtti_pat)
+                while s_end < r_end and 0x21 <= buf[s_end] <= 0x7E:
+                    s_end += 1
+                orig_len = s_end - idx
+                if s_end < r_end and buf[s_end] == 0 and 12 <= orig_len <= 1024:
+                    span_bytes = bytes(buf[idx:s_end])
+                    if span_bytes.endswith(b"@@") and any(
+                        tok in span_bytes for tok in rtti_sensitive_tokens
+                    ):
+                        anon = rtti_map.get(span_bytes)
+                        if anon is None:
+                            avail = min(16, orig_len - 6)
+                            nonce = 0
+                            while True:
+                                digest = (
+                                    hashlib.sha256(
+                                        f"jsb-rtti:{nonce}:".encode("ascii") + span_bytes
+                                    )
+                                    .hexdigest()
+                                    .encode("ascii")
+                                )
+                                candidate = rtti_pat + b"_" + digest[: avail - 1] + b"@@"
+                                if candidate not in used_rtti_names:
+                                    anon = candidate
+                                    used_rtti_names.add(anon)
+                                    rtti_map[span_bytes] = anon
+                                    break
+                                nonce += 1
+                        buf[idx:s_end] = anon.ljust(orig_len, b"\x00")
+                pos = s_end + 1
+
+        for beacon in cstr_beacons:
+            pos = r_start
+            while True:
+                idx = buf.find(beacon, pos, r_end)
+                if idx < 0:
+                    break
+                if exp_raw_start <= idx < exp_raw_end:
+                    pos = idx + len(beacon)
+                    continue
+                s_start = idx
+                while s_start > r_start and 0x20 <= buf[s_start - 1] <= 0x7E:
+                    s_start -= 1
+                s_end = idx + len(beacon)
+                while s_end < r_end and 0x20 <= buf[s_end] <= 0x7E:
+                    s_end += 1
+                if s_end < r_end and buf[s_end] == 0 and (s_end - s_start) <= 2048:
+                    buf[s_start:s_end] = b"\x00" * (s_end - s_start)
+                pos = s_end + 1
 
     checksum_off = opt_off + 64
     new_csum = recompute_pe_checksum(buf, checksum_off)

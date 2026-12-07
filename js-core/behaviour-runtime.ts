@@ -2355,6 +2355,10 @@ export interface GdExportOptions {
   readonly nodeTypes?: GodotClassName | (string & {});
 }
 
+export interface FastMethodOptions {
+  readonly reason?: string;
+}
+
 export interface GdClassMetadataEntry {
   name?: string;
   base?: string;
@@ -2366,6 +2370,7 @@ export interface GdClassMetadataEntry {
   exports: Record<string, GdExportOptions | string>;
   signals: string[];
   nodes: Record<string, string>;
+  fastMethods?: string[];
 }
 
 const gdClassMetadataStore = new WeakMap<object, GdClassMetadataEntry>();
@@ -2427,6 +2432,91 @@ export function gdtool(targetOrUnused?: Function, _context?: unknown): any {
     apply(target);
   };
 }
+
+/**
+ * 强契约零悬崖编译门禁（`@fast` / `@hotpath`）：
+ * 标记该方法必须 100% 编译进 Tier-2 强类型寄存器与 128 位 WASM SIMD 超指令核执行。
+ * 若方法内部误写了会导致回退至动态解释器的语法（如读写 `any` 字典、动态闭包等），
+ * 编译打包期将直接拦截报错并精确定位到违规源码行号。运行期零额外开销。
+ */
+export function fast<T extends (...args: any[]) => any>(fn: T): T;
+export function fast(options?: FastMethodOptions): any;
+export function fast(target: object, propertyKey: string | symbol, descriptor?: PropertyDescriptor): any;
+export function fast(
+  targetOrOptsOrFn?: object | FastMethodOptions | ((...args: any[]) => any),
+  propertyKey?: string | symbol | { readonly kind?: string; readonly name?: string | symbol; addInitializer?: (fn: (this: unknown) => void) => void },
+  descriptor?: PropertyDescriptor,
+): any {
+  const recordFast = (owner: object, name: string | symbol): void => {
+    const entry = ensureGdClassMetadata(owner);
+    const list = entry.fastMethods ?? (entry.fastMethods = []);
+    const key = String(name);
+    if (!list.includes(key)) list.push(key);
+  };
+
+  // Stage-3 method decorator `@fast` without parens: `(methodFn, context)`
+  if (
+    typeof targetOrOptsOrFn === "function" &&
+    propertyKey &&
+    typeof propertyKey === "object" &&
+    propertyKey.name !== undefined
+  ) {
+    const methodName = propertyKey.name;
+    if (typeof propertyKey.addInitializer === "function") {
+      propertyKey.addInitializer(function (this: unknown) {
+        if (this && typeof this === "object") {
+          const ctor = (this as { constructor?: object }).constructor;
+          if (ctor && typeof ctor === "function") recordFast(ctor, methodName);
+        }
+      });
+    }
+    return targetOrOptsOrFn;
+  }
+
+  // Direct function wrapper `export const step = fast(function step(...) {})`
+  if (typeof targetOrOptsOrFn === "function" && propertyKey === undefined) {
+    return targetOrOptsOrFn;
+  }
+
+  // Legacy TS experimentalDecorators `@fast` without parens: `(proto, propKey, descriptor)`
+  if (
+    targetOrOptsOrFn &&
+    typeof targetOrOptsOrFn === "object" &&
+    (typeof propertyKey === "string" || typeof propertyKey === "symbol")
+  ) {
+    const ctor = (targetOrOptsOrFn as { constructor?: object }).constructor ?? targetOrOptsOrFn;
+    recordFast(ctor, propertyKey);
+    return descriptor;
+  }
+
+  // Factory `@fast(...)`
+  return (
+    target: object | Function | undefined,
+    keyOrCtx?: string | symbol | { readonly name?: string | symbol; addInitializer?: (fn: (this: unknown) => void) => void },
+    desc?: PropertyDescriptor,
+  ) => {
+    if (target && typeof target === "object" && (typeof keyOrCtx === "string" || typeof keyOrCtx === "symbol")) {
+      const ctor = (target as { constructor?: object }).constructor ?? target;
+      recordFast(ctor, keyOrCtx);
+      return desc;
+    }
+    if (typeof target === "function" && keyOrCtx && typeof keyOrCtx === "object" && keyOrCtx.name !== undefined) {
+      const methodName = keyOrCtx.name;
+      if (typeof keyOrCtx.addInitializer === "function") {
+        keyOrCtx.addInitializer(function (this: unknown) {
+          if (this && typeof this === "object") {
+            const ctor = (this as { constructor?: object }).constructor;
+            if (ctor && typeof ctor === "function") recordFast(ctor, methodName);
+          }
+        });
+      }
+      return target;
+    }
+    return desc;
+  };
+}
+
+export const hotpath = fast;
 
 export function gdexport(options?: GdExportOptions): any;
 export function gdexport(type: GdExportType): any;
