@@ -276,11 +276,14 @@ function computeBranchCheckpoints(localSha, remoteSha) {
     return [localSha];
   }
   const checkpoints = [];
-  for (let index = COMMIT_CHUNK_SIZE - 1; index < commits.length; index += COMMIT_CHUNK_SIZE) {
+  const tailSingleStepStart = Math.max(0, commits.length - 6);
+  for (let index = COMMIT_CHUNK_SIZE - 1; index < tailSingleStepStart; index += COMMIT_CHUNK_SIZE) {
     checkpoints.push(commits[index]);
   }
-  if (checkpoints[checkpoints.length - 1] !== localSha) {
-    checkpoints.push(localSha);
+  for (let index = tailSingleStepStart; index < commits.length; index += 1) {
+    if (checkpoints[checkpoints.length - 1] !== commits[index]) {
+      checkpoints.push(commits[index]);
+    }
   }
   return checkpoints;
 }
