@@ -16,9 +16,13 @@
 
 ## 2. 接入 Godot 项目
 
-在 GodotTSX 仓库根目录下，通过命令行工具 `godottsx-cli` 即可一键完成运行时插件、TypeScript 类型声明文件与调试配置的部署：
+克隆仓库并安装依赖后，在 GodotTSX 仓库根目录下通过命令行工具 `godottsx-cli` 即可一键完成运行时插件、TypeScript 类型声明文件与调试配置的部署：
 
 ```bash
+git clone https://github.com/kakuulfox/GodotTSX.git
+cd GodotTSX
+npm install
+
 # 将 E:/my_godot_game 替换为你自己的 Godot 项目根目录（即包含 project.godot 的目录）
 npm run godottsx -- init --project E:/my_godot_game
 ```

@@ -9,6 +9,7 @@
 [![V8 Engine](https://img.shields.io/badge/V8-13.6-4B8BF5?logo=v8&logoColor=white)](https://v8.dev/)
 [![GDExtension](https://img.shields.io/badge/ABI-Standard%20GDExtension-2EA44F)](./doc/README.md)
 [![Documentation](https://img.shields.io/badge/文档-简体中文-brightgreen)](./doc/README.md)
+[![GitHub](https://img.shields.io/badge/GitHub-GodotTSX-181717?logo=github)](https://github.com/kakuulfox/GodotTSX)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
 [完整文档](./doc/README.md) · [快速开始](#-快速开始) · [核心架构](#️-核心架构) · [用法速览](#-核心用法速览) · [最佳实践](#-最佳实践) · [示例工程](./sample-game/high-performance-patterns/README.md)
