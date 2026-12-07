@@ -1,5 +1,6 @@
 .tools/
 .third_party_cache/
+.cnb-mirror-tmp.git/
 .godot/
 .godot-api-dumps/
 .generated/

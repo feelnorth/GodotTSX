@@ -1,0 +1,97 @@
+# CNB (https://cnb.cool) 云原生持续集成门禁与 GitHub (https://github.com/kakuulfox/GodotTSX) 自动镜像同步流水线配置
+main:
+  push:
+    - name: ci verification gates
+      docker:
+        image: node:20
+      stages:
+        - name: install dependencies
+          script: npm ci
+        - name: typescript check & sdk build
+          script: |
+            npm run check
+            npm run build
+        - name: cross-platform static & compiler gates
+          script: |
+            npm run test:source-chinese-readability
+            npm run test:release-resource-purity
+            npm run test:zero-constraint-optimizations
+            node tests/high-performance-path-gates-regression.cjs
+            node tests/godottsx-script-metadata-regression.cjs
+            node tests/godottsx-commercial-bundle-manifest-regression.cjs
+            node tests/godot-web-minigame-template-regression.cjs
+
+    - name: github mirror backup
+      docker:
+        image: node:20
+      imports:
+        - https://cnb.cool/godmud-2026/secrets/-/blob/main/github.yml
+      stages:
+        - name: check secret token injected
+          script: node tools/cnb-ci/push-github-mirror.cjs --step=check-env
+        - name: verify github api auth
+          script: node tools/cnb-ci/push-github-mirror.cjs --step=check-api
+        - name: verify token has git push write scope
+          script: node tools/cnb-ci/push-github-mirror.cjs --step=check-receive-pack
+        - name: clone clean bare repo from cnb
+          script: node tools/cnb-ci/push-github-mirror.cjs --step=clone-bare
+        - name: push main branch and tags to github
+          script: node tools/cnb-ci/push-github-mirror.cjs --step=push --mode=branch-and-tags
+
+  pull_request:
+    - name: pr verification gates
+      docker:
+        image: node:20
+      stages:
+        - name: install dependencies
+          script: npm ci
+        - name: typescript check & sdk build
+          script: |
+            npm run check
+            npm run build
+        - name: cross-platform static & compiler gates
+          script: |
+            npm run test:source-chinese-readability
+            npm run test:release-resource-purity
+            npm run test:zero-constraint-optimizations
+            node tests/high-performance-path-gates-regression.cjs
+            node tests/godottsx-script-metadata-regression.cjs
+            node tests/godottsx-commercial-bundle-manifest-regression.cjs
+            node tests/godot-web-minigame-template-regression.cjs
+
+v*:
+  tag_push:
+    - name: tag release verification
+      docker:
+        image: node:20
+      stages:
+        - name: install dependencies
+          script: npm ci
+        - name: full sdk build & static gates
+          script: |
+            npm run check
+            npm run build
+            npm run test:source-chinese-readability
+            npm run test:release-resource-purity
+            npm run test:zero-constraint-optimizations
+            node tests/high-performance-path-gates-regression.cjs
+            node tests/godottsx-script-metadata-regression.cjs
+            node tests/godottsx-commercial-bundle-manifest-regression.cjs
+            node tests/godot-web-minigame-template-regression.cjs
+
+    - name: github tag mirror backup
+      docker:
+        image: node:20
+      imports:
+        - https://cnb.cool/godmud-2026/secrets/-/blob/main/github.yml
+      stages:
+        - name: check secret token injected
+          script: node tools/cnb-ci/push-github-mirror.cjs --step=check-env
+        - name: verify github api auth
+          script: node tools/cnb-ci/push-github-mirror.cjs --step=check-api
+        - name: verify token has git push write scope
+          script: node tools/cnb-ci/push-github-mirror.cjs --step=check-receive-pack
+        - name: clone clean bare repo from cnb
+          script: node tools/cnb-ci/push-github-mirror.cjs --step=clone-bare
+        - name: push tags to github
+          script: node tools/cnb-ci/push-github-mirror.cjs --step=push --mode=tags-only
