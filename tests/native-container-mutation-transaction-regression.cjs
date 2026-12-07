@@ -7,26 +7,26 @@ const path = require("node:path");
 const { readRepositoryGeneratedTypedBindings } = require("./helpers/generated-typed-bindings-source.cjs");
 
 const root = path.resolve(__dirname, "..");
-const callFrameHeader = read("native/jsbradge_runtime/core/jsbradge_typed_call_frame.h");
-const callFrameSource = read("native/jsbradge_runtime/core/jsbradge_typed_call_frame.cpp");
-const registryHeader = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h");
-const registrySource = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
+const callFrameHeader = read("native/godottsx_runtime/core/godottsx_typed_call_frame.h");
+const callFrameSource = read("native/godottsx_runtime/core/godottsx_typed_call_frame.cpp");
+const registryHeader = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
+const registrySource = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp");
 const generator = read("tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs");
 const generated = readRepositoryGeneratedTypedBindings(root);
-const v8 = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-const quickjs = read("native/jsbradge_runtime/backends/quickjs/quickjs_typed_bindings.cpp");
+const v8 = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+const quickjs = read("native/godottsx_runtime/backends/quickjs/quickjs_typed_bindings.cpp");
 const types = read("js-core/godot-native-containers.ts");
-const runtimeHeader = read("native/jsbradge_runtime/core/jsbradge_runtime.h");
-const runtimeSource = read("native/jsbradge_runtime/core/jsbradge_runtime.cpp");
-const webTypedAbi = read("native/jsbradge_runtime/web/jsbradge_typed_abi_v2.cpp");
+const runtimeHeader = read("native/godottsx_runtime/core/godottsx_runtime.h");
+const runtimeSource = read("native/godottsx_runtime/core/godottsx_runtime.cpp");
+const webTypedAbi = read("native/godottsx_runtime/web/godottsx_typed_abi_v2.cpp");
 const headlessFixture = read("godot-js-bridge-demo/tests/headless_native_container_wrapper_validation.gd");
 const windowsV8Build = read("tools/native-runtime-build-toolchain/build-windows-v8.cjs");
 
 assert.match(callFrameHeader, /descriptor\(int argument_index\)/);
 assert.match(callFrameHeader, /stage_mutation\(/);
 assert.match(callFrameHeader, /clear_mutations\(/);
-assert.match(callFrameSource, /JSBRADGE_TYPED_ARG_OUTPUT/);
-assert.match(callFrameSource, /JSBRADGE_TYPED_ARG_HANDLE/);
+assert.match(callFrameSource, /GODOTTSX_TYPED_ARG_OUTPUT/);
+assert.match(callFrameSource, /GODOTTSX_TYPED_ARG_HANDLE/);
 
 assert.match(registryHeader, /call_typed_method_v2\(/);
 assert.match(registryHeader, /commit_mutations\(/);
@@ -46,7 +46,7 @@ assert.match(headlessFixture, /duplicateArgumentMutationRejected/);
 
 assert.match(
   webTypedAbi,
-  /encode_variant_descriptor\([\s\S]*?JsBradgeVariantCellMutationTransaction \*transaction/,
+  /encode_variant_descriptor\([\s\S]*?GodotTSXVariantCellMutationTransaction \*transaction/,
   "descriptor encoder 创建的返回 handle 必须可加入当前 mutation transaction。",
 );
 assert.match(
@@ -87,8 +87,8 @@ assert.match(
 
 assert.match(generator, /isObservableContainerArgument/);
 assert.match(generator, /stage_mutation/);
-assert.match(generator, /JsBradgeTypedCallFrame &call_frame/);
-assert.doesNotMatch(generator, /JsBradgeTypedCallFrame &frame/);
+assert.match(generator, /GodotTSXTypedCallFrame &call_frame/);
+assert.doesNotMatch(generator, /GodotTSXTypedCallFrame &frame/);
 assert.doesNotMatch(generator, /ResourceLoader\.load_threaded_get_status[\s\S]{0,300}stage_mutation/);
 assert.doesNotMatch(generator, /OS\.execute[\s\S]{0,300}stage_mutation/);
 
@@ -98,11 +98,11 @@ for (const method of ["jsb_typed_call_ResourceLoader_load_threaded_get_status", 
 }
 
 const frameCollisionBody = functionBody(generated, "jsb_typed_call_Sprite2D_set_frame");
-assert.match(frameCollisionBody, /JsBradgeTypedCallFrame &call_frame/);
+assert.match(frameCollisionBody, /GodotTSXTypedCallFrame &call_frame/);
 assert.match(frameCollisionBody, /int64_t frame;/);
 
 for (const [label, source] of [["V8", v8], ["QuickJS", quickjs]]) {
-  assert.match(source, /JSBRADGE_TYPED_ARG_INOUT/, `${label} 必须把 inout marker 编码为 v2 descriptor。`);
+  assert.match(source, /GODOTTSX_TYPED_ARG_INOUT/, `${label} 必须把 inout marker 编码为 v2 descriptor。`);
   assert.match(source, /push_v2\(/, `${label} 必须通过 CallFrame v2 调用。`);
   assert.match(source, /mutation_size\(\)/, `${label} 必须读取 mutation records。`);
   assert.match(source, /CallOutcome/, `${label} 必须仅在 marker 调用时返回 CallOutcome。`);
@@ -153,7 +153,7 @@ function read(relativePath) {
 function functionBody(source, name) {
   const start = source.indexOf(`${name}(`);
   assert.notEqual(start, -1, `缺少生成函数 ${name}`);
-  const next = source.indexOf("\nJsBradgeTypedCallResult ", start + name.length);
+  const next = source.indexOf("\nGodotTSXTypedCallResult ", start + name.length);
   return source.slice(start, next === -1 ? source.length : next);
 }
 

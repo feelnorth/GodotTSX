@@ -9,7 +9,7 @@ for(const parser of[long.parseArgs,reload.parseArgs]){
  const chosen=parser(["--binding-profile=speed","--common-host"]);assert.equal(chosen.bindingProfile,"speed");assert.equal(chosen.commonHost,true);
  assert.throws(()=>parser(["--binding-profile=unknown"]));assert.throws(()=>parser(["--skip-checks"]));
 }
-assert.match(long.parseArgs(["--binding-profile=speed","--common-host"]).runtimeArtifactPath,/release-v8-speed[\\/]jsbradge_runtime\.dll$/u);
+assert.match(long.parseArgs(["--binding-profile=speed","--common-host"]).runtimeArtifactPath,/release-v8-speed[\\/]godottsx_runtime\.dll$/u);
 assert.throws(()=>resolveValidationInputs(root,{bindingProfile:"speed"}),/共同Host/u);
 assert.throws(()=>resolveValidationInputs(root,{bindingProfile:"invalid"}));
 assert.equal(parseSelectionArgument("--unrecognized",{}),false);
@@ -21,7 +21,7 @@ const base={build:{bindingProfile:"speed",testProbes:false},sourceFingerprint:"s
 function evaluate(patch={}){
  checks=[];admission={artifactsValid:true,preSamplingVersionQualified:true,
   commonHost:{realPath:path.join(fakeRoot,"host.exe")},
-  commonHostProvenance:{artifactSha256:hash(hostBytes),v8Dependency:{kind:"shared-jsbradge-v8"}},runtime:{provenance:base},...patch};
+  commonHostProvenance:{artifactSha256:hash(hostBytes),v8Dependency:{kind:"shared-godottsx-v8"}},runtime:{provenance:base},...patch};
  const module={exports:{}};
  const deps={
   "node:assert/strict":assert,"node:path":path,"node:crypto":crypto,
@@ -39,7 +39,7 @@ function evaluate(patch={}){
 const selected=evaluate();assert.equal(selected.releasePath,release);assert.equal(selected.probePath,path.join(fakeRoot,"probes.dll"));
 assert.equal(checks.length,1);assert.equal(checks[0].requireProvenance,true);assert.equal(checks[0].expectedBuild.testProbes,true);
 for(const patch of[{artifactsValid:false},{preSamplingVersionQualified:false},
- {commonHostProvenance:{artifactSha256:"wrong",v8Dependency:{kind:"shared-jsbradge-v8"}}},
+ {commonHostProvenance:{artifactSha256:"wrong",v8Dependency:{kind:"shared-godottsx-v8"}}},
  {runtime:{provenance:{...base,build:{bindingProfile:"compact",testProbes:false}}}},
  {runtime:{provenance:{...base,build:{bindingProfile:"speed",testProbes:true}}}},
  {runtime:{provenance:{...base,sourceFingerprint:"other"}}}])assert.throws(()=>evaluate(patch));

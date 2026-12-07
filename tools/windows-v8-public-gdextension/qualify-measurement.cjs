@@ -18,7 +18,7 @@ module.exports = function qualifyMeasurement({ root, dir, expected, sha, git, pr
   assert.equal(git("branch", "--show-current"), "codex/full-commercial-framework");
   assert.equal(git("rev-parse", "HEAD"), "1d2f048ff467ba9083f463497573c0c7469a3657");
   assert.equal(git("rev-parse", "main"), "c17d284652206d48a49c8a8095776f5898c6d383");
-  assert.ok(!process.env.JSBRADGE_ENGINE_TYPED_HOST_MODE || process.env.JSBRADGE_ENGINE_TYPED_HOST_MODE === "public-gdextension",
+  assert.ok(!process.env.GODOTTSX_ENGINE_TYPED_HOST_MODE || process.env.GODOTTSX_ENGINE_TYPED_HOST_MODE === "public-gdextension",
     "Conflicting inherited deployment mode");
   // Sealer validates its in-memory manifest before publishing it. The formal
   // controller always omits this parameter and requires the sealed file.
@@ -77,7 +77,7 @@ module.exports = function qualifyMeasurement({ root, dir, expected, sha, git, pr
   // Retain the prior formal controller's local maintenance-drain check. This is
   // a read-only process inventory, not a Godot launch or CPU-utilization gate.
   const cp = require("node:child_process");
-  const script = String.raw`$ErrorActionPreference='Stop'; $rows=@(Get-CimInstance Win32_Process | Where-Object { $_.Name -match '^(node|godot.*|cl|link|python.*)\.exe$' -and $_.CommandLine -like '*JsBradge*' -and $_.CommandLine -match '(build-windows-v8|run-.*(validation|diagnostic)|run-common-host-mechanisms|[\\/]cl\.exe|[\\/]link\.exe|[\\/]scons)' } | ForEach-Object { [pscustomobject]@{pid=$_.ProcessId;name=$_.Name;created=$_.CreationDate.ToUniversalTime().ToString('o')} }); ConvertTo-Json -InputObject $rows -Compress`;
+  const script = String.raw`$ErrorActionPreference='Stop'; $rows=@(Get-CimInstance Win32_Process | Where-Object { $_.Name -match '^(node|godot.*|cl|link|python.*)\.exe$' -and $_.CommandLine -like '*GodotTSX*' -and $_.CommandLine -match '(build-windows-v8|run-.*(validation|diagnostic)|run-common-host-mechanisms|[\\/]cl\.exe|[\\/]link\.exe|[\\/]scons)' } | ForEach-Object { [pscustomobject]@{pid=$_.ProcessId;name=$_.Name;created=$_.CreationDate.ToUniversalTime().ToString('o')} }); ConvertTo-Json -InputObject $rows -Compress`;
   const inventory = cp.spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script],
     { windowsHide: true, encoding: "utf8", timeout: 30000, maxBuffer: 2 * 1048576 });
   assert.equal(inventory.status, 0, inventory.stderr);

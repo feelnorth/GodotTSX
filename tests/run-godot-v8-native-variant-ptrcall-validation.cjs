@@ -22,8 +22,8 @@ const testProjectDir = path.join(runRoot, "test-probe-project");
 const sourceDir = path.join(runRoot, "source");
 const bundleDir = path.join(testProjectDir, "bundle");
 const evidenceDir = path.join(generatedChecks, "v8-native-variant-ptrcall");
-const releaseDll = path.join(root, "godot-js-bridge-demo", "addons", "jsbradge_runtime", "bin", "windows", "release-v8", "jsbradge_runtime.dll");
-const testProbeDll = path.join(root, ".generated-checks", "native-runtime-test-probes", "windows", "release-v8-test-probes", "jsbradge_runtime.dll");
+const releaseDll = path.join(root, "godot-js-bridge-demo", "addons", "godottsx_runtime", "bin", "windows", "release-v8", "godottsx_runtime.dll");
+const testProbeDll = path.join(root, ".generated-checks", "native-runtime-test-probes", "windows", "release-v8-test-probes", "godottsx_runtime.dll");
 const headlessSource = path.join(root, "godot-js-bridge-demo", "tests", "headless_v8_native_variant_ptrcall_validation.gd");
 const buildInputPaths = windowsV8RuntimeBuildInputPaths(root);
 const releaseBuild = windowsV8Build(false);
@@ -49,10 +49,10 @@ const testProbeFreshness = assertNativeRuntimeArtifactFresh({
 assert.notEqual(path.resolve(releaseDll), path.resolve(testProbeDll));
 
 const buildConfigSource = fs.readFileSync(
-  path.join(root, "native", "jsbradge_runtime", "core", "jsbradge_build_config.h"),
+  path.join(root, "native", "godottsx_runtime", "core", "godottsx_build_config.h"),
   "utf8",
 );
-assert.match(buildConfigSource, /#ifndef\s+JSBRADGE_ENABLE_TEST_PROBES[\s\S]*#define\s+JSBRADGE_ENABLE_TEST_PROBES\s+0/);
+assert.match(buildConfigSource, /#ifndef\s+GODOTTSX_ENABLE_TEST_PROBES[\s\S]*#define\s+GODOTTSX_ENABLE_TEST_PROBES\s+0/);
 
 resetDirectory(runRoot, generatedChecks);
 fs.mkdirSync(sourceDir, { recursive: true });
@@ -81,8 +81,8 @@ try {
     "run_v8_native_variant_cross_runtime_typed_call_probe",
     "run_native_variant_cross_runtime_typed_call_probe",
     "JSB_V8_CROSS_RUNTIME_PROBE_",
-    ["JSBRADGE", "TASK6", "CROSS", "RUNTIME", "PROBE"].join("_"),
-    "__jsbradgeTask6WrongRuntimeWrapper",
+    ["GODOTTSX", "TASK6", "CROSS", "RUNTIME", "PROBE"].join("_"),
+    "__godottsxTask6WrongRuntimeWrapper",
     "V8NativeVariantRecordRestorationGuard",
   ];
   const releaseBinary = fs.readFileSync(releaseDll);
@@ -103,12 +103,12 @@ try {
 
   fs.writeFileSync(path.join(sourceDir, "entry.js"), entrySource(), "utf8");
   const resources = buildMiniGameJsResources({ root, sourceDir, outputDir: bundleDir }).resources;
-  const manifestPath = path.join(bundleDir, "jsbradge.bundle.json");
+  const manifestPath = path.join(bundleDir, "godottsx.bundle.json");
   fs.writeFileSync(manifestPath, `${JSON.stringify({
     name: "task6-v8-native-variant-ptrcall",
     entry: "entry.js",
     modules: resources,
-    runtimeContract: "jsbradge-jsenv-v1",
+    runtimeContract: "godottsx-jsenv-v1",
   }, null, 2)}\n`, "utf8");
 
   loadedTestProbeDll = prepareIsolatedProject(testProjectDir, testProbeDll);
@@ -119,7 +119,7 @@ try {
     godot,
     testProjectDir,
     "res://tests/headless_v8_native_variant_ptrcall_validation.gd",
-    ["res://bundle/jsbradge.bundle.json"],
+    ["res://bundle/godottsx.bundle.json"],
   );
   assert.equal(testRun.status, 0, testRun.output);
   assert.doesNotMatch(testRun.output, /ObjectDB instances leaked|Leaked instance:|Fatal error|Check failed:/);
@@ -167,7 +167,7 @@ try {
   assert.equal(fileEvidence(loadedReleaseDll).sha256, releaseDllEvidence.sha256);
   assert.equal(fileEvidence(loadedTestProbeDll).sha256, testProbeDllEvidence.sha256);
   const evidence = {
-    kind: "jsbradge-v8-native-variant-ptrcall-view-validation-v2",
+    kind: "godottsx-v8-native-variant-ptrcall-view-validation-v2",
     releaseProbePurity,
     report,
     releaseDll: releaseDllEvidence,
@@ -200,7 +200,7 @@ function windowsV8Build(testProbes) {
 function entrySource() {
   return [
     '"use strict";',
-    'const sdk = require("./jsbradge/index.js");',
+    'const sdk = require("./godottsx/index.js");',
     "new sdk.GodotTypedApi();",
     "const dictionaryPrototypeRegistration = new sdk.GodotDictionary();",
     "dictionaryPrototypeRegistration.dispose();",
@@ -209,10 +209,10 @@ function entrySource() {
     '  { __godotType: "Vector2", x: 2, y: 0 },',
     '  { __godotType: "Vector2", x: 0, y: 2 },',
     "]);",
-    'Object.defineProperty(globalThis, "__jsbradgeTask6WrongRuntimeWrapper", {',
+    'Object.defineProperty(globalThis, "__godottsxTask6WrongRuntimeWrapper", {',
     "  value: wrongRuntimeWrapper, writable: false, configurable: false, enumerable: false,",
     "});",
-    'Object.defineProperty(globalThis, "__jsbradgeTask6WrongRuntimeIdentity", {',
+    'Object.defineProperty(globalThis, "__godottsxTask6WrongRuntimeIdentity", {',
     "  value: wrongRuntimeWrapper, writable: false, configurable: false, enumerable: false,",
     "});",
     "class Task6NativeVariantPtrcall {",
@@ -229,7 +229,7 @@ function entrySource() {
     '    hostType: typeof host,',
     '    hostConstructor: host?.constructor?.name ?? "",',
     '    hostHasGetMeta: typeof host?.getMeta === "function",',
-    '    hostBackendMarker: host?.__jsbradgeBackendTypedObjectRef === true,',
+    '    hostBackendMarker: host?.__godottsxBackendTypedObjectRef === true,',
     '    pointsType: typeof points,',
     '    pointsNullish: points == null,',
     '    pointsConstructor: points?.constructor?.name ?? "",',
@@ -253,10 +253,10 @@ function entrySource() {
     "    aliasOutcome.mutationCount === 2 && aliasOutcome.args[0] === points && aliasOutcome.args[1] === points;",
     '  const output = new sdk.GodotArray(["task6-seed"]);',
     "  const outputBefore = output.snapshot();",
-    '  const executeOutcome = sdk.OS.execute("cmd.exe", ["/d", "/c", "echo JSBRADGE_TASK6_REAL_INOUT"], sdk.inout(output), true, false);',
+    '  const executeOutcome = sdk.OS.execute("cmd.exe", ["/d", "/c", "echo GODOTTSX_TASK6_REAL_INOUT"], sdk.inout(output), true, false);',
     "  const outputAfter = output.snapshot();",
     "  const realInoutIdentity = sdk.isCallOutcome(executeOutcome) && executeOutcome.args[2] === output;",
-    '  const realInoutMutation = outputAfter.length > outputBefore.length && outputAfter.some(value => String(value).includes("JSBRADGE_TASK6_REAL_INOUT"));',
+    '  const realInoutMutation = outputAfter.length > outputBefore.length && outputAfter.some(value => String(value).includes("GODOTTSX_TASK6_REAL_INOUT"));',
     '  const failedOutput = new sdk.GodotArray(["task6-failure-sentinel"]);',
     "  const failedIdentity = failedOutput;",
     "  const failedBefore = failedOutput.snapshot();",
@@ -298,10 +298,10 @@ func _init() -> void:
   call_deferred("_run")
 
 func _run() -> void:
-  var runtime := JsBradgeRuntime.new()
+  var runtime := GodotTSXRuntime.new()
   root.add_child(runtime)
   var method_name := &"run_v8_native_variant_cross_runtime_typed_call_probe"
-  var probe_method_visible := runtime.has_method(method_name) or ClassDB.class_has_method(&"JsBradgeRuntime", method_name)
+  var probe_method_visible := runtime.has_method(method_name) or ClassDB.class_has_method(&"GodotTSXRuntime", method_name)
   print("task6_release_probe_purity:%s" % JSON.stringify({"probeMethodVisible": probe_method_visible}))
   root.remove_child(runtime)
   runtime.free()
@@ -312,14 +312,14 @@ func _run() -> void:
 function prepareIsolatedProject(projectDir, sourceDll) {
   fs.mkdirSync(projectDir, { recursive: true });
   fs.writeFileSync(path.join(projectDir, "project.godot"), minimalProjectFile(), "utf8");
-  const extensionPath = path.join(projectDir, "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension");
-  const loadedDll = path.join(projectDir, "addons", "jsbradge_runtime", "bin", "windows", "release-v8", "jsbradge_runtime.dll");
+  const extensionPath = path.join(projectDir, "addons", "godottsx_runtime", "godottsx_runtime.gdextension");
+  const loadedDll = path.join(projectDir, "addons", "godottsx_runtime", "bin", "windows", "release-v8", "godottsx_runtime.dll");
   const extensionList = path.join(projectDir, ".godot", "extension_list.cfg");
   for (const file of [extensionPath, loadedDll, extensionList]) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
   }
   fs.writeFileSync(extensionPath, minimalGdextensionFile(), "utf8");
-  fs.writeFileSync(extensionList, "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n", "utf8");
+  fs.writeFileSync(extensionList, "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n", "utf8");
   fs.copyFileSync(sourceDll, loadedDll);
   return loadedDll;
 }
@@ -365,7 +365,7 @@ function minimalProjectFile() {
 }
 
 function minimalGdextensionFile() {
-  return `[configuration]\nentry_symbol = "jsbradge_runtime_library_init"\ncompatibility_minimum = "4.3"\nreloadable = false\n\n[libraries]\nwindows.debug.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"\nwindows.release.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"\n`;
+  return `[configuration]\nentry_symbol = "godottsx_runtime_library_init"\ncompatibility_minimum = "4.3"\nreloadable = false\n\n[libraries]\nwindows.debug.x86_64 = "res://addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"\nwindows.release.x86_64 = "res://addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"\n`;
 }
 
 function resolveGodotExecutable() {

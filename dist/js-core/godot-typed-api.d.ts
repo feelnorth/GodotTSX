@@ -452,7 +452,7 @@ export declare function callSpeedSingletonOpt4(classId: number, methodId: number
 export declare function callSpeedSingleton(classId: number, methodId: number, a0?: GodotTypedValue, a1?: GodotTypedValue, a2?: GodotTypedValue, a3?: GodotTypedValue): GodotVariant;
 export declare function callSpeedSingletonVarargs(classId: number, methodId: number, argList: ArrayLike<GodotTypedValue>): GodotVariant;
 export declare function createGlobalTypedBindingBridge(globalScope?: {
-    __jsbradgeTypedGodot?: GlobalTypedGodotNamespace;
+    __godottsxTypedGodot?: GlobalTypedGodotNamespace;
 }): NativeTypedBindingBridge;
 export declare class MemoryTypedBindingBridge implements NativeTypedBindingBridge {
     #private;

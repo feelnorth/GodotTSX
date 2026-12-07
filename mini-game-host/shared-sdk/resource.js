@@ -37,5 +37,5 @@
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = exportsObject;
   }
-  root.__jsbradgeMiniGameSharedResource = exportsObject;
+  root.__godottsxMiniGameSharedResource = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -38,19 +38,19 @@ const preflight = load("tools/windows-v8-canonical-commercial/startup-preflight.
     assert.equal(fs.readFileSync(path.join(project, ".godot/global_script_class_cache.cfg"), "utf8"), "list=[]\n",
       "最小预检项目也必须有可加载的空全局脚本类缓存。");
     const gdscript = fs.readFileSync(path.join(project, "startup.gd"), "utf8");
-    assert.doesNotMatch(gdscript, /load\(|preload\(|Time\.|benchmark\.js|gdextension|jsbradge_runtime\.dll/);
+    assert.doesNotMatch(gdscript, /load\(|preload\(|Time\.|benchmark\.js|gdextension|godottsx_runtime\.dll/);
     const config = fs.readFileSync(path.join(project, "project.godot"), "utf8");
     const appName = config.match(/config\/name="([^"]+)"/)[1];
     assert.ok(Object.values(APPLICATION_NAMES).includes(appName));
     const userDataDir = path.join(options.env.APPDATA, "Godot/app_userdata", appName);
-    const report = { schema: "jsbradge-startup-probe-v1", processId: 4321, userDataDir,
+    const report = { schema: "godottsx-startup-probe-v1", processId: 4321, userDataDir,
       writeSucceeded: true, godotVersion: "synthetic" };
     if (mode === "wrong-userdir") report.userDataDir = fixture;
     if (mode === "wrong-pid") report.processId = 4322;
-    fs.writeFileSync(options.env.JSBRADGE_STARTUP_REPORT, JSON.stringify(report), { flag: "wx" });
+    fs.writeFileSync(options.env.GODOTTSX_STARTUP_REPORT, JSON.stringify(report), { flag: "wx" });
     fs.writeFileSync(path.join(userDataDir, "logs/godot.log"), mode === "file-log-error" ? "ERROR: synthetic file-log failure\n" : "synthetic Godot log\n");
     return { pid: 4321, status: mode === "bad-exit" ? 73 : 0,
-      stdout: mode === "missing-marker" ? "no startup marker\n" : mode === "stdout-error" ? "JSBRADGE_STARTUP_OK\nERROR: synthetic stdout failure\n" : "JSBRADGE_STARTUP_OK\n",
+      stdout: mode === "missing-marker" ? "no startup marker\n" : mode === "stdout-error" ? "GODOTTSX_STARTUP_OK\nERROR: synthetic stdout failure\n" : "GODOTTSX_STARTUP_OK\n",
       stderr: mode === "stderr-error" ? "ERROR: synthetic stderr failure\n" :
         mode === "script-error" ? "SCRIPT ERROR: synthetic script failure\n" :
         mode === "leaked-objects" ? "WARNING: ObjectDB instances leaked at exit\n" :
@@ -101,7 +101,7 @@ try {
     assert.ok(failure.checks[0].godotLog, "Failure must retain the Godot file log as well as stdout/stderr");
     assert.equal(failure.checks[0].godotLog.sha256, hash(failure.checks[0].godotLog.path));
     assert.equal(processCalls - callsBefore, 1, "No retry or later startup after failure");
-    assert.deepEqual(failure.formalProcessCount, { godotjs: 0, jsbradge: 0 });
+    assert.deepEqual(failure.formalProcessCount, { godotjs: 0, godottsx: 0 });
     assert.equal(fs.existsSync(options.plan.runRoot), false);
   }
   const wrongHost = optionsFor("wrong-host");

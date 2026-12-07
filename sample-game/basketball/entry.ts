@@ -4,7 +4,7 @@ import {
   GodotBehaviourContextOptions,
   GodotBehaviourRegistry,
   GodotJsBehaviourHost,
-} from "jsbradge/godot";
+} from "godottsx/godot";
 
 const registry = new GodotBehaviourRegistry()
   .register("JSBallBehaviour", JSBallBehaviourClass)

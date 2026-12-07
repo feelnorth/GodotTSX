@@ -97,5 +97,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotVideoModule = exportsObject;
+  root.__godottsxGodotVideoModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -14,14 +14,14 @@ const typedManifest = JSON.parse(read("mini-game-host/shared-sdk/generated/godot
 const typedTs = read("js-core/generated/godot.typed.generated.ts");
 const fullTs = read("js-core/generated/godot.full.generated.ts");
 const typedDeclarations = read("js-core/generated/godot.typed.generated.d.ts");
-const generatedHeader = read("native/jsbradge_runtime/generated/godot_typed_bindings.h");
+const generatedHeader = read("native/godottsx_runtime/generated/godot_typed_bindings.h");
 const generatedCpp = readRepositoryGeneratedTypedBindings(root);
-const hostAbi = read("native/jsbradge_runtime/core/jsbradge_engine_typed_host_abi.h");
-const hostClient = read("native/jsbradge_runtime/core/jsbradge_engine_typed_host_client.cpp");
-const hostImplementation = read("native/jsbradge_engine_typed_host/engine_typed_host.cpp");
+const hostAbi = read("native/godottsx_runtime/core/godottsx_engine_typed_host_abi.h");
+const hostClient = read("native/godottsx_runtime/core/godottsx_engine_typed_host_client.cpp");
+const hostImplementation = read("native/godottsx_engine_typed_host/engine_typed_host.cpp");
 const typedApi = read("js-core/godot-typed-api.ts");
 const behaviourRuntime = read("js-core/behaviour-runtime.ts");
-const v8Bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
+const v8Bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
 
 const staticMethods = [];
 for (const cls of registry.classes || []) {
@@ -63,14 +63,14 @@ assert.match(v8Bindings, /void v8_call_static_typed_method/u);
 assert.match(v8Bindings, /if \(info\.is_static\) return;/u);
 assert.match(v8Bindings, /call_static_typed_method_v2_validated/u);
 
-assert.match(hostAbi, /JSBRADGE_ENGINE_TYPED_CAPABILITY_STATIC_METHOD = UINT64_C\(1\) << 14/u);
+assert.match(hostAbi, /GODOTTSX_ENGINE_TYPED_CAPABILITY_STATIC_METHOD = UINT64_C\(1\) << 14/u);
 assert.match(hostAbi, /uint8_t is_static;/u);
-assert.match(hostClient, /JSBRADGE_ENGINE_TYPED_CAPABILITY_STATIC_METHOD/u);
+assert.match(hostClient, /GODOTTSX_ENGINE_TYPED_CAPABILITY_STATIC_METHOD/u);
 assert.match(hostImplementation, /method->is_static\(\) != \(descriptor->is_static != 0\)/u);
 assert.match(hostImplementation, /method->ptrcall\(static_cast<Object \*>\(object\), arguments, return_value\)/u);
 
 function generatedFunction(symbol) {
-  const start = generatedCpp.indexOf(`JsBradgeTypedCallResult ${symbol}(`);
+  const start = generatedCpp.indexOf(`GodotTSXTypedCallResult ${symbol}(`);
   assert.notEqual(start, -1, `缺少生成函数 ${symbol}`);
   const end = generatedCpp.indexOf("\n}\n\n", start);
   assert.notEqual(end, -1, `生成函数未闭合 ${symbol}`);
@@ -79,7 +79,7 @@ function generatedFunction(symbol) {
 
 const resourceStatic = generatedFunction("jsb_typed_call_Resource_generate_scene_unique_id");
 assert.match(resourceStatic, /\.is_static = 1|\n      1,\s*\/\/ is_static/u);
-assert.match(resourceStatic, /jsbradge_call_engine_typed_raw_ptrcall\([\s\S]*?engine_host_method,[\s\S]*?nullptr,/u);
+assert.match(resourceStatic, /godottsx_call_engine_typed_raw_ptrcall\([\s\S]*?engine_host_method,[\s\S]*?nullptr,/u);
 assert.match(resourceStatic, /Resource::generate_scene_unique_id\(\)/u);
 assert.doesNotMatch(resourceStatic, /validated\.receiver\.native_ptr|Resource \*target/u);
 

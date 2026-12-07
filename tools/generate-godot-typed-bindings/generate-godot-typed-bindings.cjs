@@ -598,7 +598,7 @@ function packedArrayKindSymbol(value) {
     [9n, "VECTOR4"],
     [10n, "COLOR"],
   ]);
-  return `JsBradgePackedArrayKind::${symbols.get(kind)}`;
+  return `GodotTSXPackedArrayKind::${symbols.get(kind)}`;
 }
 
 function isPackedArrayType(value) {
@@ -1774,10 +1774,10 @@ function emitCppIds(classes, exposure) {
 
 function emitThunkSignature(cls, method) {
   return [
-    `JsBradgeTypedCallResult ${cppMethodSymbol(cls.name, method.name)}(`,
-    "    JsBradgeTypedHandleStore &store,",
-    "    const JsBradgeValidatedObjectCall &validated,",
-    "    JsBradgeTypedCallFrame &call_frame)",
+    `GodotTSXTypedCallResult ${cppMethodSymbol(cls.name, method.name)}(`,
+    "    GodotTSXTypedHandleStore &store,",
+    "    const GodotTSXValidatedObjectCall &validated,",
+    "    GodotTSXTypedCallFrame &call_frame)",
   ].join("\n");
 }
 
@@ -1853,7 +1853,7 @@ function emitMutationStaging(args, decodedArgs, valueExpression = (index) => dec
   for (let index = 0; index < args.length; index += 1) {
     if (!isObservableContainerArgument(args[index])) continue;
     lines.push(`  if (arg_count > ${index} && !call_frame.stage_mutation(${index}, Variant(${valueExpression(index)}))) {`);
-    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+    lines.push("    return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);");
     lines.push("  }");
   }
   return lines;
@@ -1879,10 +1879,10 @@ function emitPropertyThunkSignature(cls, property, operation) {
     ? cppPropertyGetSymbol(cls.name, property.name)
     : cppPropertySetSymbol(cls.name, property.name);
   return [
-    `JsBradgeTypedCallResult ${symbol}(`,
-    "    JsBradgeTypedHandleStore &store,",
-    "    const JsBradgeValidatedObjectCall &validated,",
-    "    const JsBradgeTypedValue *args,",
+    `GodotTSXTypedCallResult ${symbol}(`,
+    "    GodotTSXTypedHandleStore &store,",
+    "    const GodotTSXValidatedObjectCall &validated,",
+    "    const GodotTSXTypedValue *args,",
     "    int arg_count)",
   ].join("\n");
 }
@@ -1890,14 +1890,14 @@ function emitPropertyThunkSignature(cls, property, operation) {
 function emitSignalThunkSignature(frame = false) {
   const symbol = frame ? cppSignalFrameConnectSymbol() : cppSignalConnectSymbol();
   return [
-    `JsBradgeTypedCallResult ${symbol}(`,
-    "    JsBradgeTypedHandleStore &store,",
-    "    const JsBradgeValidatedObjectCall &validated,",
+    `GodotTSXTypedCallResult ${symbol}(`,
+    "    GodotTSXTypedHandleStore &store,",
+    "    const GodotTSXValidatedObjectCall &validated,",
     "    uint32_t signal_id,",
-    "    JsBradgeTypedSignalOperation operation,",
+    "    GodotTSXTypedSignalOperation operation,",
     ...(frame
-      ? ["    const JsBradgeTypedCallFrame &call_frame)"]
-      : ["    const JsBradgeTypedValue *args,", "    int arg_count)"]),
+      ? ["    const GodotTSXTypedCallFrame &call_frame)"]
+      : ["    const GodotTSXTypedValue *args,", "    int arg_count)"]),
   ].join("\n");
 }
 
@@ -1908,13 +1908,13 @@ function emitScalarPropertyThunkSignature(cls, property, operation) {
   return operation === "get"
     ? [
       `bool ${symbol}(`,
-      "    JsBradgeEngineObjectV1 engine_receiver,",
-      "    JsBradgeTypedScalarValue &out_value)",
+      "    GodotTSXEngineObjectV1 engine_receiver,",
+      "    GodotTSXTypedScalarValue &out_value)",
     ].join("\n")
     : [
       `bool ${symbol}(`,
-      "    JsBradgeEngineObjectV1 engine_receiver,",
-      "    const JsBradgeTypedScalarValue &value)",
+      "    GodotTSXEngineObjectV1 engine_receiver,",
+      "    const GodotTSXTypedScalarValue &value)",
     ].join("\n");
 }
 
@@ -1925,13 +1925,13 @@ function emitFlatPropertyThunkSignature(cls, property, operation) {
   return operation === "get"
     ? [
       `bool ${symbol}(`,
-      "    JsBradgeEngineObjectV1 engine_receiver,",
-      "    JsBradgeTypedFlatValue &out_value)",
+      "    GodotTSXEngineObjectV1 engine_receiver,",
+      "    GodotTSXTypedFlatValue &out_value)",
     ].join("\n")
     : [
       `bool ${symbol}(`,
-      "    JsBradgeEngineObjectV1 engine_receiver,",
-      "    const JsBradgeTypedFlatValue &value)",
+      "    GodotTSXEngineObjectV1 engine_receiver,",
+      "    const GodotTSXTypedFlatValue &value)",
     ].join("\n");
 }
 
@@ -1942,22 +1942,22 @@ function emitNativeVariantPropertyThunkSignature(cls, property, operation) {
   return operation === "get"
     ? [
       `bool ${symbol}(`,
-      "    JsBradgeEngineObjectV1 engine_receiver,",
+      "    GodotTSXEngineObjectV1 engine_receiver,",
       "    Variant &out_value",
-      "#if JSBRADGE_NATIVE_CALL_SPEED",
-      "    , const JsBradgeNativeContainerReturnSeeds &return_seeds",
+      "#if GODOTTSX_NATIVE_CALL_SPEED",
+      "    , const GodotTSXNativeContainerReturnSeeds &return_seeds",
       "#endif",
       "    )",
     ].join("\n")
     : [
       `bool ${symbol}(`,
-      "    JsBradgeEngineObjectV1 engine_receiver,",
+      "    GodotTSXEngineObjectV1 engine_receiver,",
       "    const Variant &value)",
     ].join("\n");
 }
 
 function emitConstructThunkSignature(cls) {
-  return `JsBradgeTypedCallResult ${cppConstructSymbol(cls.name)}(JsBradgeTypedHandleStore &store)`;
+  return `GodotTSXTypedCallResult ${cppConstructSymbol(cls.name)}(GodotTSXTypedHandleStore &store)`;
 }
 
 function emitDirectConstructThunkSignature(cls) {
@@ -1965,37 +1965,37 @@ function emitDirectConstructThunkSignature(cls) {
 }
 
 function emitDirectRequiredObjectMethodThunkSignature(cls, method) {
-  return `bool ${cppDirectRequiredObjectMethodSymbol(cls.name, method.name)}(const JsBradgeValidatedObjectCall &validated)`;
+  return `bool ${cppDirectRequiredObjectMethodSymbol(cls.name, method.name)}(const GodotTSXValidatedObjectCall &validated)`;
 }
 
 function emitDirectDestructiveMethodThunkSignature(cls, method) {
-  return `bool ${cppDirectDestructiveMethodSymbol(cls.name, method.name)}(const JsBradgeValidatedObjectCall &validated)`;
+  return `bool ${cppDirectDestructiveMethodSymbol(cls.name, method.name)}(const GodotTSXValidatedObjectCall &validated)`;
 }
 
 function emitDirectZeroArgScalarMethodThunkSignature(cls, method, kind) {
   const outType = kind === "bool" ? "bool" : kind === "int" ? "int64_t" : "double";
-  return `bool ${cppDirectZeroArgScalarMethodSymbol(cls.name, method.name, kind)}(const JsBradgeValidatedScalarCall &validated, ${outType} &out_value)`;
+  return `bool ${cppDirectZeroArgScalarMethodSymbol(cls.name, method.name, kind)}(const GodotTSXValidatedScalarCall &validated, ${outType} &out_value)`;
 }
 
 function emitDirectSingleScalarArgVoidMethodThunkSignature(cls, method, kind) {
   const argType = kind === "bool" ? "bool" : kind === "int" ? "int64_t" : "double";
-  return `bool ${cppDirectSingleScalarArgVoidMethodSymbol(cls.name, method.name, kind)}(const JsBradgeValidatedObjectCall &validated, ${argType} value)`;
+  return `bool ${cppDirectSingleScalarArgVoidMethodSymbol(cls.name, method.name, kind)}(const GodotTSXValidatedObjectCall &validated, ${argType} value)`;
 }
 
 function emitDirectTwoScalarArgVoidMethodThunkSignature(cls, method) {
-  return `bool ${cppDirectTwoScalarArgVoidMethodSymbol(cls.name, method.name)}(const JsBradgeValidatedScalarCall &validated, const void **arguments)`;
+  return `bool ${cppDirectTwoScalarArgVoidMethodSymbol(cls.name, method.name)}(const GodotTSXValidatedScalarCall &validated, const void **arguments)`;
 }
 
 function emitDirectTwoScalarArgScalarReturnMethodThunkSignature(cls, method) {
-  return `bool ${cppDirectTwoScalarArgScalarReturnMethodSymbol(cls.name, method.name)}(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value)`;
+  return `bool ${cppDirectTwoScalarArgScalarReturnMethodSymbol(cls.name, method.name)}(const GodotTSXValidatedScalarCall &validated, const void **arguments, void *return_value)`;
 }
 
 function emitDirectMultiScalarArgVoidMethodThunkSignature(cls, method) {
-  return `bool ${cppDirectMultiScalarArgVoidMethodSymbol(cls.name, method.name)}(const JsBradgeValidatedScalarCall &validated, const void **arguments)`;
+  return `bool ${cppDirectMultiScalarArgVoidMethodSymbol(cls.name, method.name)}(const GodotTSXValidatedScalarCall &validated, const void **arguments)`;
 }
 
 function emitDirectMultiScalarArgScalarReturnMethodThunkSignature(cls, method) {
-  return `bool ${cppDirectMultiScalarArgScalarReturnMethodSymbol(cls.name, method.name)}(const JsBradgeValidatedScalarCall &validated, const void **arguments, void *return_value)`;
+  return `bool ${cppDirectMultiScalarArgScalarReturnMethodSymbol(cls.name, method.name)}(const GodotTSXValidatedScalarCall &validated, const void **arguments, void *return_value)`;
 }
 
 function emitDirectFixedVarargStringNameMethodThunkSignature(cls, method, returnKind) {
@@ -2003,7 +2003,7 @@ function emitDirectFixedVarargStringNameMethodThunkSignature(cls, method, return
     ? cppDirectFixedVarargStringNameVoidMethodSymbol(cls.name, method.name)
     : cppDirectFixedVarargStringNameIntMethodSymbol(cls.name, method.name);
   const suffix = returnKind === "void" ? "" : ", void *return_value";
-  return `bool ${symbol}(const JsBradgeValidatedScalarCall &validated, const void **arguments${suffix})`;
+  return `bool ${symbol}(const GodotTSXValidatedScalarCall &validated, const void **arguments${suffix})`;
 }
 
 function emitCppHeader(
@@ -2019,20 +2019,20 @@ function emitCppHeader(
     "",
     '#include "godot_typed_binding_ids.h"',
     '#include "godot_native_method_plans.h"',
-    '#include "../core/jsbradge_typed_binding_registry.h"',
+    '#include "../core/godottsx_typed_binding_registry.h"',
     "",
     "namespace godot {",
     "",
-    "typedef Object *(*JsBradgeGeneratedDirectConstructor)();",
+    "typedef Object *(*GodotTSXGeneratedDirectConstructor)();",
     "",
-    "struct JsBradgeGeneratedTypedClassInfo {",
+    "struct GodotTSXGeneratedTypedClassInfo {",
     "  const char *name = nullptr;",
     "  uint32_t class_id = 0;",
     "  bool constructible = false;",
-    "  JsBradgeGeneratedDirectConstructor direct_constructor = nullptr;",
+    "  GodotTSXGeneratedDirectConstructor direct_constructor = nullptr;",
     "};",
     "",
-    "struct JsBradgeGeneratedTypedMethodInfo {",
+    "struct GodotTSXGeneratedTypedMethodInfo {",
     "  const char *js_name = nullptr;",
     "  const char *godot_name = nullptr;",
     "  uint32_t declaring_class_id = 0;",
@@ -2040,30 +2040,30 @@ function emitCppHeader(
     "  int required_argument_count = 0;",
     "  int argument_count = 0;",
     "  bool is_vararg = false;",
-    "  JsBradgeTypedDirectObjectMethodThunk direct_required_object_thunk = nullptr;",
-    "  JsBradgeTypedDirectObjectMethodThunk direct_destructive_thunk = nullptr;",
-    "  JsBradgeTypedDisposalMode disposal_mode = JsBradgeTypedDisposalMode::NONE;",
+    "  GodotTSXTypedDirectObjectMethodThunk direct_required_object_thunk = nullptr;",
+    "  GodotTSXTypedDirectObjectMethodThunk direct_destructive_thunk = nullptr;",
+    "  GodotTSXTypedDisposalMode disposal_mode = GodotTSXTypedDisposalMode::NONE;",
     "  bool is_static = false;",
-    "  const JsBradgeNativeMethodSpec *native_spec = nullptr;",
+    "  const GodotTSXNativeMethodSpec *native_spec = nullptr;",
     "  bool container_transaction = false;",
     "};",
     "",
-    "struct JsBradgeGeneratedTypedPropertyInfo {",
+    "struct GodotTSXGeneratedTypedPropertyInfo {",
     "  const char *js_name = nullptr;",
     "  const char *godot_name = nullptr;",
     "  uint32_t declaring_class_id = 0;",
     "  uint32_t property_id = 0;",
-    "  JsBradgeTypedScalarKind scalar_kind = JsBradgeTypedScalarKind::NONE;",
-    "  JsBradgeTypedScalarPropertyGetter scalar_getter = nullptr;",
-    "  JsBradgeTypedScalarPropertySetter scalar_setter = nullptr;",
-    "  JsBradgeTypedFlatValueKind flat_value_kind = JsBradgeTypedFlatValueKind::NONE;",
-    "  JsBradgeTypedFlatPropertyGetter flat_getter = nullptr;",
-    "  JsBradgeTypedFlatPropertySetter flat_setter = nullptr;",
-    "  JsBradgeTypedNativeVariantPropertyGetter native_variant_getter = nullptr;",
-    "  JsBradgeTypedNativeVariantPropertySetter native_variant_setter = nullptr;",
+    "  GodotTSXTypedScalarKind scalar_kind = GodotTSXTypedScalarKind::NONE;",
+    "  GodotTSXTypedScalarPropertyGetter scalar_getter = nullptr;",
+    "  GodotTSXTypedScalarPropertySetter scalar_setter = nullptr;",
+    "  GodotTSXTypedFlatValueKind flat_value_kind = GodotTSXTypedFlatValueKind::NONE;",
+    "  GodotTSXTypedFlatPropertyGetter flat_getter = nullptr;",
+    "  GodotTSXTypedFlatPropertySetter flat_setter = nullptr;",
+    "  GodotTSXTypedNativeVariantPropertyGetter native_variant_getter = nullptr;",
+    "  GodotTSXTypedNativeVariantPropertySetter native_variant_setter = nullptr;",
     "};",
     "",
-    "struct JsBradgeGeneratedTypedSignalInfo {",
+    "struct GodotTSXGeneratedTypedSignalInfo {",
     "  const char *js_name = nullptr;",
     "  const char *connected_js_name = nullptr;",
     "  const char *godot_name = nullptr;",
@@ -2072,19 +2072,19 @@ function emitCppHeader(
     "  int argument_count = 0;",
     "};",
     "",
-    "typedef void (*JsBradgeGeneratedTypedClassVisitor)(const JsBradgeGeneratedTypedClassInfo &info, void *user_data);",
-    "typedef void (*JsBradgeGeneratedTypedMethodVisitor)(const JsBradgeGeneratedTypedMethodInfo &info, void *user_data);",
-    "typedef void (*JsBradgeGeneratedTypedPropertyVisitor)(const JsBradgeGeneratedTypedPropertyInfo &info, void *user_data);",
-    "typedef void (*JsBradgeGeneratedTypedSignalVisitor)(const JsBradgeGeneratedTypedSignalInfo &info, void *user_data);",
+    "typedef void (*GodotTSXGeneratedTypedClassVisitor)(const GodotTSXGeneratedTypedClassInfo &info, void *user_data);",
+    "typedef void (*GodotTSXGeneratedTypedMethodVisitor)(const GodotTSXGeneratedTypedMethodInfo &info, void *user_data);",
+    "typedef void (*GodotTSXGeneratedTypedPropertyVisitor)(const GodotTSXGeneratedTypedPropertyInfo &info, void *user_data);",
+    "typedef void (*GodotTSXGeneratedTypedSignalVisitor)(const GodotTSXGeneratedTypedSignalInfo &info, void *user_data);",
     "",
-    "void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &registry);",
-    "void visit_generated_godot_typed_classes(JsBradgeGeneratedTypedClassVisitor visitor, void *user_data);",
-    "void visit_generated_godot_typed_methods(JsBradgeGeneratedTypedMethodVisitor visitor, void *user_data);",
-    "void visit_generated_godot_typed_methods_for_class(uint32_t declaring_class_id, JsBradgeGeneratedTypedMethodVisitor visitor, void *user_data);",
-    "void visit_generated_godot_typed_properties(JsBradgeGeneratedTypedPropertyVisitor visitor, void *user_data);",
-    "void visit_generated_godot_typed_properties_for_class(uint32_t declaring_class_id, JsBradgeGeneratedTypedPropertyVisitor visitor, void *user_data);",
-    "void visit_generated_godot_typed_signals(JsBradgeGeneratedTypedSignalVisitor visitor, void *user_data);",
-    "void visit_generated_godot_typed_signals_for_class(uint32_t declaring_class_id, JsBradgeGeneratedTypedSignalVisitor visitor, void *user_data);",
+    "void register_generated_godot_typed_bindings(GodotTSXTypedBindingRegistry &registry);",
+    "void visit_generated_godot_typed_classes(GodotTSXGeneratedTypedClassVisitor visitor, void *user_data);",
+    "void visit_generated_godot_typed_methods(GodotTSXGeneratedTypedMethodVisitor visitor, void *user_data);",
+    "void visit_generated_godot_typed_methods_for_class(uint32_t declaring_class_id, GodotTSXGeneratedTypedMethodVisitor visitor, void *user_data);",
+    "void visit_generated_godot_typed_properties(GodotTSXGeneratedTypedPropertyVisitor visitor, void *user_data);",
+    "void visit_generated_godot_typed_properties_for_class(uint32_t declaring_class_id, GodotTSXGeneratedTypedPropertyVisitor visitor, void *user_data);",
+    "void visit_generated_godot_typed_signals(GodotTSXGeneratedTypedSignalVisitor visitor, void *user_data);",
+    "void visit_generated_godot_typed_signals_for_class(uint32_t declaring_class_id, GodotTSXGeneratedTypedSignalVisitor visitor, void *user_data);",
     "uint32_t generated_godot_typed_parent_class_id(uint32_t class_id);",
     "int generated_godot_typed_class_compatibility(uint32_t class_id, uint32_t ancestor_class_id);",
     "uint32_t generated_godot_typed_signal_callback_identity(uint32_t signal_id);",
@@ -2166,7 +2166,7 @@ function emitCppHeader(
         lines.push("");
       }
       if (activeNativeMethodSpecs.has(nativeMethodKey(cls, method))) {
-        lines.push("#if !defined(JSBRADGE_WITH_V8)");
+        lines.push("#if !defined(GODOTTSX_WITH_V8)");
       }
       lines.push(`${emitThunkSignature(cls, method)};`);
       if (activeNativeMethodSpecs.has(nativeMethodKey(cls, method))) {
@@ -2196,7 +2196,7 @@ function emitCppHeader(
         slowPathMembers,
         typedPathMembers,
       );
-      if (scalarKind !== "JsBradgeTypedScalarKind::NONE") {
+      if (scalarKind !== "GodotTSXTypedScalarKind::NONE") {
         lines.push(`${emitScalarPropertyThunkSignature(cls, property, "get")};`);
         lines.push("");
         if (!isReadonlyProperty(property)) {
@@ -2204,7 +2204,7 @@ function emitCppHeader(
           lines.push("");
         }
       }
-      if (flatValueKind !== "JsBradgeTypedFlatValueKind::NONE") {
+      if (flatValueKind !== "GodotTSXTypedFlatValueKind::NONE") {
         lines.push(`${emitFlatPropertyThunkSignature(cls, property, "get")};`);
         lines.push("");
         if (!isReadonlyProperty(property)) {
@@ -2241,9 +2241,9 @@ function emitCppHeader(
 
 function generatedMethodDisposalMode(className, methodName) {
   const mode = methodDisposalModes.get(`${className}.${methodName}`);
-  if (mode === undefined) return "JsBradgeTypedDisposalMode::NONE";
+  if (mode === undefined) return "GodotTSXTypedDisposalMode::NONE";
   if (mode === "deferred-queue-free") {
-    return "JsBradgeTypedDisposalMode::DEFERRED_QUEUE_FREE";
+    return "GodotTSXTypedDisposalMode::DEFERRED_QUEUE_FREE";
   }
   throw new Error(`Unsupported method disposal mode '${mode}' for ${className}.${methodName}.`);
 }
@@ -2279,7 +2279,7 @@ function supportsGeneratedDirectRequiredObjectMethod(
   if (isSingletonClass(cls, singletonNames) ||
       !hasEngineTypedInstanceMethodSemantics(method) ||
       getReturnType(method) !== "void" ||
-      generatedMethodDisposalMode(cls.name, method.name) !== "JsBradgeTypedDisposalMode::NONE") {
+      generatedMethodDisposalMode(cls.name, method.name) !== "GodotTSXTypedDisposalMode::NONE") {
     return false;
   }
   const args = getArguments(method);
@@ -2300,7 +2300,7 @@ function supportsGeneratedDirectDestructiveMethod(cls, method, singletonNames) {
     requiredArgumentCount(method, `${cls.name}.${method.name}`) === 0 &&
     getArguments(method).length === 0 &&
     generatedMethodDisposalMode(cls.name, method.name) !==
-      "JsBradgeTypedDisposalMode::NONE";
+      "GodotTSXTypedDisposalMode::NONE";
 }
 
 function directZeroArgScalarMethodKind(cls, method, singletonNames) {
@@ -2309,7 +2309,7 @@ function directZeroArgScalarMethodKind(cls, method, singletonNames) {
       !hasEngineTypedInstanceMethodSemantics(method) ||
       requiredArgumentCount(method, `${cls.name}.${method.name}`) !== 0 ||
       !args.every((arg) => supportsDirectWrapperDefaultArgument(normalizeType(arg.type))) ||
-      generatedMethodDisposalMode(cls.name, method.name) !== "JsBradgeTypedDisposalMode::NONE" ||
+      generatedMethodDisposalMode(cls.name, method.name) !== "GodotTSXTypedDisposalMode::NONE" ||
       !Number.isInteger(method.hash) || method.hash <= 0) {
     return null;
   }
@@ -2323,7 +2323,7 @@ function directSingleScalarArgVoidMethodKind(cls, method, singletonNames) {
       getReturnType(method) !== "void" ||
       args.length !== 1 ||
       requiredArgumentCount(method, `${cls.name}.${method.name}`) !== 1 ||
-      generatedMethodDisposalMode(cls.name, method.name) !== "JsBradgeTypedDisposalMode::NONE" ||
+      generatedMethodDisposalMode(cls.name, method.name) !== "GodotTSXTypedDisposalMode::NONE" ||
       !Number.isInteger(method.hash) || method.hash <= 0) {
     return null;
   }
@@ -2343,7 +2343,7 @@ function directFixedVarargStringNameMethodReturnKind(cls, method, singletonNames
       args.length !== 1 ||
       requiredArgumentCount(method, `${cls.name}.${method.name}`) !== 1 ||
       normalizeType(args[0].type) !== "StringName" ||
-      generatedMethodDisposalMode(cls.name, method.name) !== "JsBradgeTypedDisposalMode::NONE" ||
+      generatedMethodDisposalMode(cls.name, method.name) !== "GodotTSXTypedDisposalMode::NONE" ||
       !Number.isInteger(method.hash) || method.hash <= 0) {
     return null;
   }
@@ -2491,7 +2491,7 @@ function engineTypedClosedMethodMetadata(
       : hasEngineTypedInstanceMethodSemantics(method)) ||
     returnValue === null ||
     generatedMethodDisposalMode(cls.name, method.name) !==
-      "JsBradgeTypedDisposalMode::NONE"
+      "GodotTSXTypedDisposalMode::NONE"
   ) {
     return null;
   }
@@ -2520,7 +2520,7 @@ function engineTypedObjectOrSingletonMethodMetadata(
     : engineTypedObjectOrScalarKind(returnType, exposedClassNames);
   if (method.isStatic || method.is_static || method.isVararg || method.is_vararg ||
       args.length > 14 || returnValue === null ||
-      generatedMethodDisposalMode(cls.name, method.name) !== "JsBradgeTypedDisposalMode::NONE" ||
+      generatedMethodDisposalMode(cls.name, method.name) !== "GodotTSXTypedDisposalMode::NONE" ||
       !Number.isInteger(method.hash) || method.hash <= 0) {
     return null;
   }
@@ -2564,7 +2564,7 @@ function engineTypedBasicValueMethodMetadata(
     : describe(returnType);
   if (method.isStatic || method.is_static || method.isVararg || method.is_vararg ||
       args.length > 14 || returnValue === null ||
-      generatedMethodDisposalMode(cls.name, method.name) !== "JsBradgeTypedDisposalMode::NONE" ||
+      generatedMethodDisposalMode(cls.name, method.name) !== "GodotTSXTypedDisposalMode::NONE" ||
       !Number.isInteger(method.hash) || method.hash <= 0) {
     return null;
   }
@@ -2626,7 +2626,7 @@ function engineTypedComplexContainerMethodMetadata(
     isVirtualMethod(method) || String(method.name || "").startsWith("_") ||
     args.length > 14 || returnValue === null ||
     generatedMethodDisposalMode(cls.name, method.name) !==
-      "JsBradgeTypedDisposalMode::NONE" ||
+      "GodotTSXTypedDisposalMode::NONE" ||
     !Number.isInteger(method.hash) || method.hash <= 0
   ) {
     return null;
@@ -2656,7 +2656,7 @@ function directTwoScalarArgVoidMethodKinds(cls, method, singletonNames) {
       getReturnType(method) !== "void" ||
       args.length !== 2 ||
       requiredArgumentCount(method, `${cls.name}.${method.name}`) !== 2 ||
-      generatedMethodDisposalMode(cls.name, method.name) !== "JsBradgeTypedDisposalMode::NONE" ||
+      generatedMethodDisposalMode(cls.name, method.name) !== "GodotTSXTypedDisposalMode::NONE" ||
       !Number.isInteger(method.hash) || method.hash <= 0) {
     return null;
   }
@@ -2672,7 +2672,7 @@ function directTwoScalarArgScalarReturnMethodKinds(cls, method, singletonNames) 
       returnKind === null ||
       args.length !== 2 ||
       requiredArgumentCount(method, `${cls.name}.${method.name}`) !== 2 ||
-      generatedMethodDisposalMode(cls.name, method.name) !== "JsBradgeTypedDisposalMode::NONE" ||
+      generatedMethodDisposalMode(cls.name, method.name) !== "GodotTSXTypedDisposalMode::NONE" ||
       !Number.isInteger(method.hash) || method.hash <= 0) {
     return null;
   }
@@ -2694,7 +2694,7 @@ function directMultiScalarMethodKinds(cls, method, singletonNames) {
       args.length < 3 ||
       args.length > 14 ||
       requiredArgumentCount(method, `${cls.name}.${method.name}`) !== args.length ||
-      generatedMethodDisposalMode(cls.name, method.name) !== "JsBradgeTypedDisposalMode::NONE" ||
+      generatedMethodDisposalMode(cls.name, method.name) !== "GodotTSXTypedDisposalMode::NONE" ||
       !Number.isInteger(method.hash) || method.hash <= 0) {
     return null;
   }
@@ -2705,48 +2705,48 @@ function directMultiScalarMethodKinds(cls, method, singletonNames) {
 }
 
 function engineTypedValueKindConstant(kind) {
-  if (kind === "void") return "JSBRADGE_ENGINE_TYPED_VALUE_VOID";
-  if (kind === "bool") return "JSBRADGE_ENGINE_TYPED_VALUE_BOOL";
-  if (kind === "int") return "JSBRADGE_ENGINE_TYPED_VALUE_INT";
-  if (kind === "float") return "JSBRADGE_ENGINE_TYPED_VALUE_FLOAT";
-  if (kind === "object") return "JSBRADGE_ENGINE_TYPED_VALUE_OBJECT";
+  if (kind === "void") return "GODOTTSX_ENGINE_TYPED_VALUE_VOID";
+  if (kind === "bool") return "GODOTTSX_ENGINE_TYPED_VALUE_BOOL";
+  if (kind === "int") return "GODOTTSX_ENGINE_TYPED_VALUE_INT";
+  if (kind === "float") return "GODOTTSX_ENGINE_TYPED_VALUE_FLOAT";
+  if (kind === "object") return "GODOTTSX_ENGINE_TYPED_VALUE_OBJECT";
   const basicValueConstant = {
-    string: "JSBRADGE_ENGINE_TYPED_VALUE_STRING",
-    string_name: "JSBRADGE_ENGINE_TYPED_VALUE_STRING_NAME",
-    node_path: "JSBRADGE_ENGINE_TYPED_VALUE_NODE_PATH",
-    rid: "JSBRADGE_ENGINE_TYPED_VALUE_RID",
-    callable: "JSBRADGE_ENGINE_TYPED_VALUE_CALLABLE",
-    vector2: "JSBRADGE_ENGINE_TYPED_VALUE_VECTOR2",
-    vector2i: "JSBRADGE_ENGINE_TYPED_VALUE_VECTOR2I",
-    vector3: "JSBRADGE_ENGINE_TYPED_VALUE_VECTOR3",
-    vector3i: "JSBRADGE_ENGINE_TYPED_VALUE_VECTOR3I",
-    vector4: "JSBRADGE_ENGINE_TYPED_VALUE_VECTOR4",
-    vector4i: "JSBRADGE_ENGINE_TYPED_VALUE_VECTOR4I",
-    quaternion: "JSBRADGE_ENGINE_TYPED_VALUE_QUATERNION",
-    plane: "JSBRADGE_ENGINE_TYPED_VALUE_PLANE",
-    basis: "JSBRADGE_ENGINE_TYPED_VALUE_BASIS",
-    transform2d: "JSBRADGE_ENGINE_TYPED_VALUE_TRANSFORM2D",
-    transform3d: "JSBRADGE_ENGINE_TYPED_VALUE_TRANSFORM3D",
-    rect2: "JSBRADGE_ENGINE_TYPED_VALUE_RECT2",
-    rect2i: "JSBRADGE_ENGINE_TYPED_VALUE_RECT2I",
-    aabb: "JSBRADGE_ENGINE_TYPED_VALUE_AABB",
-    color: "JSBRADGE_ENGINE_TYPED_VALUE_COLOR",
-    projection: "JSBRADGE_ENGINE_TYPED_VALUE_PROJECTION",
-    variant: "JSBRADGE_ENGINE_TYPED_VALUE_VARIANT",
-    array: "JSBRADGE_ENGINE_TYPED_VALUE_ARRAY",
-    dictionary: "JSBRADGE_ENGINE_TYPED_VALUE_DICTIONARY",
-    typed_array: "JSBRADGE_ENGINE_TYPED_VALUE_TYPED_ARRAY",
-    typed_dictionary: "JSBRADGE_ENGINE_TYPED_VALUE_TYPED_DICTIONARY",
-    packed_byte_array: "JSBRADGE_ENGINE_TYPED_VALUE_PACKED_BYTE_ARRAY",
-    packed_int32_array: "JSBRADGE_ENGINE_TYPED_VALUE_PACKED_INT32_ARRAY",
-    packed_int64_array: "JSBRADGE_ENGINE_TYPED_VALUE_PACKED_INT64_ARRAY",
-    packed_float32_array: "JSBRADGE_ENGINE_TYPED_VALUE_PACKED_FLOAT32_ARRAY",
-    packed_float64_array: "JSBRADGE_ENGINE_TYPED_VALUE_PACKED_FLOAT64_ARRAY",
-    packed_string_array: "JSBRADGE_ENGINE_TYPED_VALUE_PACKED_STRING_ARRAY",
-    packed_vector2_array: "JSBRADGE_ENGINE_TYPED_VALUE_PACKED_VECTOR2_ARRAY",
-    packed_vector3_array: "JSBRADGE_ENGINE_TYPED_VALUE_PACKED_VECTOR3_ARRAY",
-    packed_vector4_array: "JSBRADGE_ENGINE_TYPED_VALUE_PACKED_VECTOR4_ARRAY",
-    packed_color_array: "JSBRADGE_ENGINE_TYPED_VALUE_PACKED_COLOR_ARRAY",
+    string: "GODOTTSX_ENGINE_TYPED_VALUE_STRING",
+    string_name: "GODOTTSX_ENGINE_TYPED_VALUE_STRING_NAME",
+    node_path: "GODOTTSX_ENGINE_TYPED_VALUE_NODE_PATH",
+    rid: "GODOTTSX_ENGINE_TYPED_VALUE_RID",
+    callable: "GODOTTSX_ENGINE_TYPED_VALUE_CALLABLE",
+    vector2: "GODOTTSX_ENGINE_TYPED_VALUE_VECTOR2",
+    vector2i: "GODOTTSX_ENGINE_TYPED_VALUE_VECTOR2I",
+    vector3: "GODOTTSX_ENGINE_TYPED_VALUE_VECTOR3",
+    vector3i: "GODOTTSX_ENGINE_TYPED_VALUE_VECTOR3I",
+    vector4: "GODOTTSX_ENGINE_TYPED_VALUE_VECTOR4",
+    vector4i: "GODOTTSX_ENGINE_TYPED_VALUE_VECTOR4I",
+    quaternion: "GODOTTSX_ENGINE_TYPED_VALUE_QUATERNION",
+    plane: "GODOTTSX_ENGINE_TYPED_VALUE_PLANE",
+    basis: "GODOTTSX_ENGINE_TYPED_VALUE_BASIS",
+    transform2d: "GODOTTSX_ENGINE_TYPED_VALUE_TRANSFORM2D",
+    transform3d: "GODOTTSX_ENGINE_TYPED_VALUE_TRANSFORM3D",
+    rect2: "GODOTTSX_ENGINE_TYPED_VALUE_RECT2",
+    rect2i: "GODOTTSX_ENGINE_TYPED_VALUE_RECT2I",
+    aabb: "GODOTTSX_ENGINE_TYPED_VALUE_AABB",
+    color: "GODOTTSX_ENGINE_TYPED_VALUE_COLOR",
+    projection: "GODOTTSX_ENGINE_TYPED_VALUE_PROJECTION",
+    variant: "GODOTTSX_ENGINE_TYPED_VALUE_VARIANT",
+    array: "GODOTTSX_ENGINE_TYPED_VALUE_ARRAY",
+    dictionary: "GODOTTSX_ENGINE_TYPED_VALUE_DICTIONARY",
+    typed_array: "GODOTTSX_ENGINE_TYPED_VALUE_TYPED_ARRAY",
+    typed_dictionary: "GODOTTSX_ENGINE_TYPED_VALUE_TYPED_DICTIONARY",
+    packed_byte_array: "GODOTTSX_ENGINE_TYPED_VALUE_PACKED_BYTE_ARRAY",
+    packed_int32_array: "GODOTTSX_ENGINE_TYPED_VALUE_PACKED_INT32_ARRAY",
+    packed_int64_array: "GODOTTSX_ENGINE_TYPED_VALUE_PACKED_INT64_ARRAY",
+    packed_float32_array: "GODOTTSX_ENGINE_TYPED_VALUE_PACKED_FLOAT32_ARRAY",
+    packed_float64_array: "GODOTTSX_ENGINE_TYPED_VALUE_PACKED_FLOAT64_ARRAY",
+    packed_string_array: "GODOTTSX_ENGINE_TYPED_VALUE_PACKED_STRING_ARRAY",
+    packed_vector2_array: "GODOTTSX_ENGINE_TYPED_VALUE_PACKED_VECTOR2_ARRAY",
+    packed_vector3_array: "GODOTTSX_ENGINE_TYPED_VALUE_PACKED_VECTOR3_ARRAY",
+    packed_vector4_array: "GODOTTSX_ENGINE_TYPED_VALUE_PACKED_VECTOR4_ARRAY",
+    packed_color_array: "GODOTTSX_ENGINE_TYPED_VALUE_PACKED_COLOR_ARRAY",
   }[kind];
   if (basicValueConstant) return basicValueConstant;
   throw new Error(`Unsupported Engine Typed Host value kind: ${kind}`);
@@ -2815,8 +2815,8 @@ function emitEngineTypedMethodDescriptor(metadata) {
     }
     lines.push("  };");
   }
-  lines.push("  static const JsBradgeEngineTypedMethodDescriptorV1 engine_descriptor = {");
-  lines.push("      uint32_t(sizeof(JsBradgeEngineTypedMethodDescriptorV1)),");
+  lines.push("  static const GodotTSXEngineTypedMethodDescriptorV1 engine_descriptor = {");
+  lines.push("      uint32_t(sizeof(GodotTSXEngineTypedMethodDescriptorV1)),");
   lines.push(`      ${engineTypedValueKindConstant(metadata.returnValue.kind)},`);
   lines.push(`      ${metadata.arguments.length}u,`);
   lines.push(`      ${metadata.arguments.length > 0 ? "engine_argument_kinds" : "nullptr"},`);
@@ -2832,10 +2832,10 @@ function emitEngineTypedMethodDescriptor(metadata) {
 
 function emitEngineHostAvailabilityLines(indent = "  ") {
   return [
-    "#if JSBRADGE_DIRECT_GDEXTENSION_CALL",
+    "#if GODOTTSX_DIRECT_GDEXTENSION_CALL",
     `${indent}static const bool engine_host_available = false;`,
     "#else",
-    `${indent}static const bool engine_host_available = jsbradge_engine_typed_host() != nullptr;`,
+    `${indent}static const bool engine_host_available = godottsx_engine_typed_host() != nullptr;`,
     "#endif",
   ];
 }
@@ -2885,8 +2885,8 @@ function emitEngineTypedHostMethodCall(
   const lines = [
     ...emitEngineTypedMethodDescriptor(metadata),
     ...emitEngineHostAvailabilityLines(),
-    "  static const JsBradgeEngineMethodHandleV1 engine_host_method = engine_host_available",
-    "      ? jsbradge_resolve_engine_typed_method_descriptor(",
+    "  static const GodotTSXEngineMethodHandleV1 engine_host_method = engine_host_available",
+    "      ? godottsx_resolve_engine_typed_method_descriptor(",
     `            "${cls.name}",`,
     `            "${method.name}",`,
     `            uint32_t(${method.hash}u),`,
@@ -2894,7 +2894,7 @@ function emitEngineTypedHostMethodCall(
     "      : nullptr;",
     "  if (engine_host_available) {",
     "    if (engine_host_method == nullptr) {",
-    "      return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);",
+    "      return make_typed_error(GodotTSXTypedError::JSB_METHOD_NOT_BOUND);",
     "    }",
   ];
   lines.push(
@@ -2912,15 +2912,15 @@ function emitEngineTypedHostMethodCall(
   const returnKind = metadata.returnValue.kind;
   if (returnKind === "void") {
     lines.push(
-      "    if (!jsbradge_call_engine_typed_raw_ptrcall(",
+      "    if (!godottsx_call_engine_typed_raw_ptrcall(",
       "            engine_host_method,",
       `            ${receiverExpression},`,
       `            ${argumentsExpression},`,
       "            nullptr)) {",
-      "      return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);",
+      "      return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);",
       "    }",
       ...mutationLines.map((line) => `  ${line}`),
-      "    return JsBradgeTypedCallResult();",
+      "    return GodotTSXTypedCallResult();",
       "  }",
     );
     return lines;
@@ -2930,12 +2930,12 @@ function emitEngineTypedHostMethodCall(
     const cppType = godotCppClassName(metadata.returnValue.type);
     lines.push(
       "    void *engine_return = nullptr;",
-      "    if (!jsbradge_call_engine_typed_raw_ptrcall(",
+      "    if (!godottsx_call_engine_typed_raw_ptrcall(",
       "            engine_host_method,",
       `            ${receiverExpression},`,
       `            ${argumentsExpression},`,
       "            &engine_return)) {",
-      "      return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);",
+      "      return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);",
       "    }",
     );
     const engineObjectWrapperLines = [
@@ -2944,7 +2944,7 @@ function emitEngineTypedHostMethodCall(
       "        : internal::get_object_instance_binding(",
       "              reinterpret_cast<GodotObject *>(engine_return));",
       "    if (engine_return != nullptr && engine_return_object == nullptr) {",
-      "      return make_typed_error(JsBradgeTypedError::JSB_HANDLE_ALLOCATION_FAILED);",
+      "      return make_typed_error(GodotTSXTypedError::JSB_HANDLE_ALLOCATION_FAILED);",
       "    }",
     ];
     if (isRefCountedClass(metadata.returnValue.type)) {
@@ -2963,11 +2963,11 @@ function emitEngineTypedHostMethodCall(
       );
     } else {
       lines.push(
-        "#if defined(JSBRADGE_WITH_V8)",
-        "    JsBradgeTypedReturnValue typed_return;",
-        "    typed_return.kind = JsBradgeTypedReturnKind::OBJECT_POINTER;",
-        `    typed_return.typed = JsBradgeTypedValueCodec::encode_engine_object_pointer(JSB_CLASS_${cppSymbol(metadata.returnValue.type)}, engine_return);`,
-        "    JsBradgeTypedCallResult result;",
+        "#if defined(GODOTTSX_WITH_V8)",
+        "    GodotTSXTypedReturnValue typed_return;",
+        "    typed_return.kind = GodotTSXTypedReturnKind::OBJECT_POINTER;",
+        `    typed_return.typed = GodotTSXTypedValueCodec::encode_engine_object_pointer(JSB_CLASS_${cppSymbol(metadata.returnValue.type)}, engine_return);`,
+        "    GodotTSXTypedCallResult result;",
         "    result.value = typed_return;",
         ...mutationLines.map((line) => `  ${line}`),
         "    return result;",
@@ -2993,12 +2993,12 @@ function emitEngineTypedHostMethodCall(
       isEngineTypedComplexContainerType(metadata.returnValue.type)) {
     lines.push(
       `    ${engineTypedReturnCarrierCppType(metadata.returnValue, returnType)} engine_return{};`,
-      "    if (!jsbradge_call_engine_typed_raw_ptrcall(",
+      "    if (!godottsx_call_engine_typed_raw_ptrcall(",
       "            engine_host_method,",
       `            ${receiverExpression},`,
       `            ${argumentsExpression},`,
       "            &engine_return)) {",
-      "      return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);",
+      "      return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);",
       "    }",
       ...insertBeforeFinalReturn(
         emitReturnResult(
@@ -3015,12 +3015,12 @@ function emitEngineTypedHostMethodCall(
 
   lines.push(
     `    ${rawScalarCarrierCppType(returnKind)} engine_return{};`,
-    "    if (!jsbradge_call_engine_typed_raw_ptrcall(",
+    "    if (!godottsx_call_engine_typed_raw_ptrcall(",
     "            engine_host_method,",
     `            ${receiverExpression},`,
     `            ${argumentsExpression},`,
     "            &engine_return)) {",
-    "      return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);",
+    "      return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);",
     "    }",
     ...insertBeforeFinalReturn(
       emitReturnResult(
@@ -3081,8 +3081,8 @@ function emitEngineTypedPropertyRawCall(
   const lines = [
     ...emitEngineTypedMethodDescriptor(metadata),
     ...emitEngineHostAvailabilityLines(),
-    "  static const JsBradgeEngineMethodHandleV1 engine_host_accessor = engine_host_available",
-    "      ? jsbradge_resolve_engine_typed_method_descriptor(",
+    "  static const GodotTSXEngineMethodHandleV1 engine_host_accessor = engine_host_available",
+    "      ? godottsx_resolve_engine_typed_method_descriptor(",
     `            "${cls.name}",`,
     `            "${method.name}",`,
     `            uint32_t(${method.hash}u),`,
@@ -3102,7 +3102,7 @@ function emitEngineTypedPropertyRawCall(
     ...returnCarrier.lines,
   );
   lines.push(
-    "    if (!jsbradge_call_engine_typed_raw_ptrcall(",
+    "    if (!godottsx_call_engine_typed_raw_ptrcall(",
     "            engine_host_accessor,",
     `            ${receiverExpression},`,
     `            ${metadata.arguments.length > 0 ? "engine_arguments" : "nullptr"},`,
@@ -3217,12 +3217,12 @@ function isIntegerLikeGodotFlagType(type) {
 }
 
 function scalarPropertyKind(type) {
-  if (type === "bool") return "JsBradgeTypedScalarKind::BOOL";
+  if (type === "bool") return "GodotTSXTypedScalarKind::BOOL";
   if (type === "int" || isIntegerLikeGodotFlagType(type)) {
-    return "JsBradgeTypedScalarKind::INT";
+    return "GodotTSXTypedScalarKind::INT";
   }
-  if (type === "float") return "JsBradgeTypedScalarKind::FLOAT";
-  return "JsBradgeTypedScalarKind::NONE";
+  if (type === "float") return "GodotTSXTypedScalarKind::FLOAT";
+  return "GodotTSXTypedScalarKind::NONE";
 }
 
 function directScalarPropertyKind(
@@ -3243,28 +3243,28 @@ function directScalarPropertyKind(
     path === "variant-slow-path" ||
     propertyHasTypedArrayContainer(property)
   ) {
-    return "JsBradgeTypedScalarKind::NONE";
+    return "GodotTSXTypedScalarKind::NONE";
   }
   return scalarPropertyKind(effectivePropertyAccessorAbiType(cls, property));
 }
 
 const FLAT_VALUE_PROPERTY_KINDS = new Map([
-  ["Vector2", "JsBradgeTypedFlatValueKind::VECTOR2"],
-  ["Vector2i", "JsBradgeTypedFlatValueKind::VECTOR2I"],
-  ["Vector3", "JsBradgeTypedFlatValueKind::VECTOR3"],
-  ["Vector3i", "JsBradgeTypedFlatValueKind::VECTOR3I"],
-  ["Vector4", "JsBradgeTypedFlatValueKind::VECTOR4"],
-  ["Vector4i", "JsBradgeTypedFlatValueKind::VECTOR4I"],
-  ["Quaternion", "JsBradgeTypedFlatValueKind::QUATERNION"],
-  ["Plane", "JsBradgeTypedFlatValueKind::PLANE"],
-  ["Basis", "JsBradgeTypedFlatValueKind::BASIS"],
-  ["Transform2D", "JsBradgeTypedFlatValueKind::TRANSFORM2D"],
-  ["Transform3D", "JsBradgeTypedFlatValueKind::TRANSFORM3D"],
-  ["Rect2", "JsBradgeTypedFlatValueKind::RECT2"],
-  ["Rect2i", "JsBradgeTypedFlatValueKind::RECT2I"],
-  ["AABB", "JsBradgeTypedFlatValueKind::AABB"],
-  ["Color", "JsBradgeTypedFlatValueKind::COLOR"],
-  ["Projection", "JsBradgeTypedFlatValueKind::PROJECTION"],
+  ["Vector2", "GodotTSXTypedFlatValueKind::VECTOR2"],
+  ["Vector2i", "GodotTSXTypedFlatValueKind::VECTOR2I"],
+  ["Vector3", "GodotTSXTypedFlatValueKind::VECTOR3"],
+  ["Vector3i", "GodotTSXTypedFlatValueKind::VECTOR3I"],
+  ["Vector4", "GodotTSXTypedFlatValueKind::VECTOR4"],
+  ["Vector4i", "GodotTSXTypedFlatValueKind::VECTOR4I"],
+  ["Quaternion", "GodotTSXTypedFlatValueKind::QUATERNION"],
+  ["Plane", "GodotTSXTypedFlatValueKind::PLANE"],
+  ["Basis", "GodotTSXTypedFlatValueKind::BASIS"],
+  ["Transform2D", "GodotTSXTypedFlatValueKind::TRANSFORM2D"],
+  ["Transform3D", "GodotTSXTypedFlatValueKind::TRANSFORM3D"],
+  ["Rect2", "GodotTSXTypedFlatValueKind::RECT2"],
+  ["Rect2i", "GodotTSXTypedFlatValueKind::RECT2I"],
+  ["AABB", "GodotTSXTypedFlatValueKind::AABB"],
+  ["Color", "GodotTSXTypedFlatValueKind::COLOR"],
+  ["Projection", "GodotTSXTypedFlatValueKind::PROJECTION"],
 ]);
 
 function directFlatValuePropertyKind(
@@ -3285,10 +3285,10 @@ function directFlatValuePropertyKind(
     path === "variant-slow-path" ||
     propertyHasTypedArrayContainer(property)
   ) {
-    return "JsBradgeTypedFlatValueKind::NONE";
+    return "GodotTSXTypedFlatValueKind::NONE";
   }
   return FLAT_VALUE_PROPERTY_KINDS.get(effectivePropertyAccessorAbiType(cls, property)) ||
-    "JsBradgeTypedFlatValueKind::NONE";
+    "GodotTSXTypedFlatValueKind::NONE";
 }
 
 function supportsDirectNativeVariantPropertyAccessor(
@@ -3338,33 +3338,33 @@ function scalarPropertySetterExpression(type) {
 }
 
 function engineTypedScalarPropertyMetadata(scalarKind) {
-  if (scalarKind === "JsBradgeTypedScalarKind::BOOL") {
+  if (scalarKind === "GodotTSXTypedScalarKind::BOOL") {
     return {
       valueField: "bool_value",
-      getterSignature: "JSBRADGE_ENGINE_TYPED_SIGNATURE_BOOL_RETURN",
-      getterCall: "jsbradge_call_engine_typed_bool_return",
-      setterSignature: "JSBRADGE_ENGINE_TYPED_SIGNATURE_BOOL_ARG_DISCARD",
-      setterCall: "jsbradge_call_engine_typed_bool_arg_discard",
+      getterSignature: "GODOTTSX_ENGINE_TYPED_SIGNATURE_BOOL_RETURN",
+      getterCall: "godottsx_call_engine_typed_bool_return",
+      setterSignature: "GODOTTSX_ENGINE_TYPED_SIGNATURE_BOOL_ARG_DISCARD",
+      setterCall: "godottsx_call_engine_typed_bool_arg_discard",
       reportKind: "bool",
     };
   }
-  if (scalarKind === "JsBradgeTypedScalarKind::INT") {
+  if (scalarKind === "GodotTSXTypedScalarKind::INT") {
     return {
       valueField: "int_value",
-      getterSignature: "JSBRADGE_ENGINE_TYPED_SIGNATURE_INT_RETURN",
-      getterCall: "jsbradge_call_engine_typed_int_return",
-      setterSignature: "JSBRADGE_ENGINE_TYPED_SIGNATURE_INT_ARG_DISCARD",
-      setterCall: "jsbradge_call_engine_typed_int_arg_discard",
+      getterSignature: "GODOTTSX_ENGINE_TYPED_SIGNATURE_INT_RETURN",
+      getterCall: "godottsx_call_engine_typed_int_return",
+      setterSignature: "GODOTTSX_ENGINE_TYPED_SIGNATURE_INT_ARG_DISCARD",
+      setterCall: "godottsx_call_engine_typed_int_arg_discard",
       reportKind: "int",
     };
   }
-  if (scalarKind === "JsBradgeTypedScalarKind::FLOAT") {
+  if (scalarKind === "GodotTSXTypedScalarKind::FLOAT") {
     return {
       valueField: "float_value",
-      getterSignature: "JSBRADGE_ENGINE_TYPED_SIGNATURE_FLOAT_RETURN",
-      getterCall: "jsbradge_call_engine_typed_float_return",
-      setterSignature: "JSBRADGE_ENGINE_TYPED_SIGNATURE_FLOAT_ARG_DISCARD",
-      setterCall: "jsbradge_call_engine_typed_float_arg_discard",
+      getterSignature: "GODOTTSX_ENGINE_TYPED_SIGNATURE_FLOAT_RETURN",
+      getterCall: "godottsx_call_engine_typed_float_return",
+      setterSignature: "GODOTTSX_ENGINE_TYPED_SIGNATURE_FLOAT_ARG_DISCARD",
+      setterCall: "godottsx_call_engine_typed_float_arg_discard",
       reportKind: "float",
     };
   }
@@ -4140,7 +4140,7 @@ function buildNativeMethodPlans(classes, singletonNames, exposedClassNames, slow
       const path = methodPath(cls, method, exposedClassNames, slowPathMembers, typedPathMembers);
       const metadata = engineTypedClosedMethodMetadata(cls, method, singletonNames, exposedClassNames);
       const args = getArguments(method);
-      const disposal = generatedMethodDisposalMode(cls.name, method.name) !== "JsBradgeTypedDisposalMode::NONE";
+      const disposal = generatedMethodDisposalMode(cls.name, method.name) !== "GodotTSXTypedDisposalMode::NONE";
       const isStatic = isGodotStaticMethod(method);
       const singleton = isSingletonClass(cls, singletonNames);
       const vararg = Boolean(method.isVararg || method.is_vararg);
@@ -4223,16 +4223,16 @@ function buildNativeMethodPlans(classes, singletonNames, exposedClassNames, slow
 
 function emitNativeMethodPlansHeader() {
   return [
-    "#pragma once", "", '#include "../core/jsbradge_native_method_plan.h"', "",
-    "#if defined(JSBRADGE_WITH_V8)", "namespace godot {",
-    "extern const JsBradgeNativeMethodSpec generated_godot_native_method_specs[];",
-    "const JsBradgeNativeMethodSpec *find_generated_godot_native_method_spec(uint32_t declaring_class_id, uint32_t method_id);",
-    "#if JSBRADGE_ENABLE_TEST_PROBES",
+    "#pragma once", "", '#include "../core/godottsx_native_method_plan.h"', "",
+    "#if defined(GODOTTSX_WITH_V8)", "namespace godot {",
+    "extern const GodotTSXNativeMethodSpec generated_godot_native_method_specs[];",
+    "const GodotTSXNativeMethodSpec *find_generated_godot_native_method_spec(uint32_t declaring_class_id, uint32_t method_id);",
+    "#if GODOTTSX_ENABLE_TEST_PROBES",
     "bool validate_generated_godot_native_signature_executors(uint32_t &checked);", "#endif",
     "} // namespace godot", "",
     "// 生成索引只在 V8 分支引用；历史非 V8 源不链接新调用内核。",
-    "#define JSBRADGE_GENERATED_NATIVE_METHOD_SPEC(index) (&::godot::generated_godot_native_method_specs[index])",
-    "#else", "#define JSBRADGE_GENERATED_NATIVE_METHOD_SPEC(index) nullptr", "#endif", "",
+    "#define GODOTTSX_GENERATED_NATIVE_METHOD_SPEC(index) (&::godot::generated_godot_native_method_specs[index])",
+    "#else", "#define GODOTTSX_GENERATED_NATIVE_METHOD_SPEC(index) nullptr", "#endif", "",
   ].join("\n");
 }
 
@@ -4242,17 +4242,17 @@ function nativeTypeSpecInitializer(type) {
 
 function emitNativeMethodPlansCpp(plans) {
   const lines = [
-    '#include "godot_native_method_plans.h"', "", "#if defined(JSBRADGE_WITH_V8)",
-    '#include "../core/jsbradge_native_value.h"',
-    "#if JSBRADGE_NATIVE_CALL_SPEED", '#include "../core/jsbradge_native_method_specialization.h"', "#endif",
+    '#include "godot_native_method_plans.h"', "", "#if defined(GODOTTSX_WITH_V8)",
+    '#include "../core/godottsx_native_value.h"',
+    "#if GODOTTSX_NATIVE_CALL_SPEED", '#include "../core/godottsx_native_method_specialization.h"', "#endif",
     "", "namespace godot {", "namespace {", "",
     "// 以下全局表只含 POD/函数地址。Godot 值仅在缺席参数初始化器调用期构造。",
   ];
   for (const entry of plans.defaults) {
-    lines.push(`void initialize_native_default_${entry.defaultId}(JsBradgeNativeValue &value) {`);
+    lines.push(`void initialize_native_default_${entry.defaultId}(GodotTSXNativeValue &value) {`);
     lines.push(`  value.set_native(${engineTypedValueKindConstant(entry.kind)}, ${entry.expression});`);
     lines.push("}", "");
-    lines.push("#if JSBRADGE_NATIVE_CALL_SPEED",
+    lines.push("#if GODOTTSX_NATIVE_CALL_SPEED",
       `void initialize_native_storage_default_${entry.defaultId}(void *storage) {`,
       `  ::new (storage) decltype(${entry.expression})(${entry.expression});`,
       "}", "#endif", "");
@@ -4260,18 +4260,18 @@ function emitNativeMethodPlansCpp(plans) {
   for (const signature of plans.signatures) {
     const id = signature.signatureId;
     if (signature.arguments.length > 0) {
-      lines.push(`const JsBradgeNativeTypeSpec native_signature_${id}_arguments[] = {`);
+      lines.push(`const GodotTSXNativeTypeSpec native_signature_${id}_arguments[] = {`);
       for (const argument of signature.arguments) lines.push(`  ${nativeTypeSpecInitializer(argument)},`);
       lines.push("};");
     }
-    lines.push(`const JsBradgeNativeSignaturePlan native_signature_${id} = {`);
+    lines.push(`const GodotTSXNativeSignaturePlan native_signature_${id} = {`);
     lines.push(`  ${id}u, ${signature.arguments.length}u, ${signature.arguments.length > 0 ? `native_signature_${id}_arguments` : "nullptr"},`);
-    lines.push(`  ${nativeTypeSpecInitializer(signature.returnType)}, JsBradgeNativeReturnOwnership::${signature.returnOwnership},`);
+    lines.push(`  ${nativeTypeSpecInitializer(signature.returnType)}, GodotTSXNativeReturnOwnership::${signature.returnOwnership},`);
     const executorTypes = [engineTypedValueKindConstant(signature.returnType.kind),
-      `JsBradgeNativeReturnOwnership::${signature.returnOwnership}`,
+      `GodotTSXNativeReturnOwnership::${signature.returnOwnership}`,
       ...signature.arguments.map(argument => engineTypedValueKindConstant(argument.kind))];
-    lines.push("#if JSBRADGE_NATIVE_CALL_SPEED",
-      `  &JsBradgeNativeSpecializedSignature<${executorTypes.join(", ")}>::executor,`, "#endif");
+    lines.push("#if GODOTTSX_NATIVE_CALL_SPEED",
+      `  &GodotTSXNativeSpecializedSignature<${executorTypes.join(", ")}>::executor,`, "#endif");
     lines.push("};");
     // 与已有 Host 描述符生成器共用签名编码，不另造一份手工 ABI 名单。
     for (const line of emitEngineTypedMethodDescriptor(signature.metadata)) {
@@ -4282,12 +4282,12 @@ function emitNativeMethodPlansCpp(plans) {
   }
   for (const entry of plans.methods) {
     if (entry.defaults.length === 0) continue;
-    lines.push(`const JsBradgeNativeDefaultSpec native_method_${entry.index}_defaults[] = {`);
+    lines.push(`const GodotTSXNativeDefaultSpec native_method_${entry.index}_defaults[] = {`);
     for (const value of entry.defaults) lines.push(`  {${value.argumentIndex}u, initialize_native_default_${value.defaultId}`,
-      "#if JSBRADGE_NATIVE_CALL_SPEED", `   , initialize_native_storage_default_${value.defaultId}`, "#endif", "  },");
+      "#if GODOTTSX_NATIVE_CALL_SPEED", `   , initialize_native_storage_default_${value.defaultId}`, "#endif", "  },");
     lines.push("};");
   }
-  lines.push("", "} // namespace", "", "const JsBradgeNativeMethodSpec generated_godot_native_method_specs[] = {");
+  lines.push("", "} // namespace", "", "const GodotTSXNativeMethodSpec generated_godot_native_method_specs[] = {");
   for (const entry of plans.methods) {
     const { cls, method, signature, defaults } = entry;
     lines.push(`  {${cls.classId}u, ${method.methodId}u, ${method.hash}u, ${requiredArgumentCount(method, `${cls.name}.${method.name}`)}u,`);
@@ -4296,30 +4296,30 @@ function emitNativeMethodPlansCpp(plans) {
   }
   // 空暴露 fixture 仍产生合法 C++；哨兵不计入 lookup 上界或报告。
   if (plans.methods.length === 0) lines.push("  {},");
-  lines.push("};", "", "const JsBradgeNativeMethodSpec *find_generated_godot_native_method_spec(uint32_t declaring_class_id, uint32_t method_id) {",
+  lines.push("};", "", "const GodotTSXNativeMethodSpec *find_generated_godot_native_method_spec(uint32_t declaring_class_id, uint32_t method_id) {",
     "  const uint64_t key = (uint64_t(declaring_class_id) << 32) | method_id;",
     "  uint32_t begin = 0;", `  uint32_t end = ${plans.methods.length}u;`,
     "  while (begin < end) {", "    const uint32_t middle = begin + (end - begin) / 2;",
-    "    const JsBradgeNativeMethodSpec &spec = generated_godot_native_method_specs[middle];",
+    "    const GodotTSXNativeMethodSpec &spec = generated_godot_native_method_specs[middle];",
     "    const uint64_t candidate = (uint64_t(spec.declaring_class_id) << 32) | spec.method_id;",
     "    if (candidate < key) begin = middle + 1;", "    else if (candidate > key) end = middle;",
     "    else return &spec;", "  }", "  return nullptr;", "}", "");
-  lines.push("#if JSBRADGE_ENABLE_TEST_PROBES",
+  lines.push("#if GODOTTSX_ENABLE_TEST_PROBES",
     "bool validate_generated_godot_native_signature_executors(uint32_t &checked) {", "  checked = 0;",
-    "#if JSBRADGE_NATIVE_CALL_SPEED", "  const JsBradgeNativeSignaturePlan *signatures[] = {");
+    "#if GODOTTSX_NATIVE_CALL_SPEED", "  const GodotTSXNativeSignaturePlan *signatures[] = {");
   for (const signature of plans.signatures) lines.push(`    &native_signature_${signature.signatureId},`);
   if (plans.signatures.length === 0) lines.push("    nullptr,");
   lines.push("  };", `  for (uint32_t index = 0; index < ${plans.signatures.length}u; ++index) {`,
-    "    const JsBradgeNativeSignaturePlan &signature = *signatures[index];",
+    "    const GodotTSXNativeSignaturePlan &signature = *signatures[index];",
     "    const auto *executor = signature.executor;",
     "    if (executor == nullptr || executor->prepare == nullptr || executor->matches == nullptr || !executor->matches(signature)) return false;",
-    "    JsBradgeNativeSignaturePlan wrong = signature;", "    wrong.argument_count += 1;",
+    "    GodotTSXNativeSignaturePlan wrong = signature;", "    wrong.argument_count += 1;",
     "    if (executor->matches(wrong)) return false;", "    wrong = signature;", "    wrong.return_type.kind += 1;",
     "    if (executor->matches(wrong)) return false;", "    wrong = signature;",
-    "    wrong.return_ownership = signature.return_ownership == JsBradgeNativeReturnOwnership::VALUE ? JsBradgeNativeReturnOwnership::BORROWED_OBJECT : JsBradgeNativeReturnOwnership::VALUE;",
+    "    wrong.return_ownership = signature.return_ownership == GodotTSXNativeReturnOwnership::VALUE ? GodotTSXNativeReturnOwnership::BORROWED_OBJECT : GodotTSXNativeReturnOwnership::VALUE;",
     "    if (executor->matches(wrong)) return false;",
     "    if (signature.argument_count != 0) {", "      wrong = signature;", "      wrong.arguments = nullptr;",
-    "      if (executor->matches(wrong)) return false;", "      JsBradgeNativeTypeSpec arguments[JSBRADGE_TYPED_MAX_ARGS];",
+    "      if (executor->matches(wrong)) return false;", "      GodotTSXNativeTypeSpec arguments[GODOTTSX_TYPED_MAX_ARGS];",
     "      for (uint32_t argument = 0; argument < signature.argument_count; ++argument) arguments[argument] = signature.arguments[argument];",
     "      arguments[0].kind += 1;", "      wrong.arguments = arguments;",
     "      if (executor->matches(wrong)) return false;", "    }", "    ++checked;", "  }", "#endif",
@@ -4358,13 +4358,13 @@ function emitNativeMethodPlansManifest(plans) {
 }
 
 function emitV8NativeMethodEntries(plans) {
-  const lines = ["#if JSBRADGE_NATIVE_CALL_SPEED", "// Generated registration-only mapping. No invocation-time method lookup.",
+  const lines = ["#if GODOTTSX_NATIVE_CALL_SPEED", "// Generated registration-only mapping. No invocation-time method lookup.",
     "struct V8GeneratedNativeMethodEntry {", "  uint64_t key;", "  v8::FunctionCallback callback;",
-    "  bool (*matches)(const JsBradgeNativeSignaturePlan &);", "};",
+    "  bool (*matches)(const GodotTSXNativeSignaturePlan &);", "};",
     "const V8GeneratedNativeMethodEntry v8_generated_native_method_entries[] = {"];
   for (const { cls, method, signature, requiredObjectNativeTransfer } of plans.methods) {
     const shape = [engineTypedValueKindConstant(signature.returnType.kind),
-      `JsBradgeNativeReturnOwnership::${signature.returnOwnership}`,
+      `GodotTSXNativeReturnOwnership::${signature.returnOwnership}`,
       ...signature.arguments.map(arg => engineTypedValueKindConstant(arg.kind))].join(", ");
     const callback = requiredObjectNativeTransfer
       ? "v8_required_object_native_method_call" : "v8_signature_native_method_call";
@@ -4419,7 +4419,7 @@ function emitDecodeArgument(arg, index, exposedClassNames, options = {}) {
     const lines = [];
     lines.push(`  int64_t ${rawName};`);
     lines.push(`  if (!decode_int(args[${index}], ${rawName})) {`);
-    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+    lines.push("    return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);");
     lines.push("  }");
     lines.push(declare
       ? `  ${cppType} ${name}(${rawName});`
@@ -4435,7 +4435,7 @@ function emitDecodeArgument(arg, index, exposedClassNames, options = {}) {
         `  if (!${callFrame
           ? `decode_variant_argument(validated, call_frame, ${index}, Variant::VARIANT_MAX, ${name})`
           : `decode_variant_value(validated, ${index}, args[${index}], ${name})`}) {`,
-        "    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);",
+        "    return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);",
         "  }",
       ],
     };
@@ -4448,8 +4448,8 @@ function emitDecodeArgument(arg, index, exposedClassNames, options = {}) {
     lines.push(`  Variant ${variantName};`);
     lines.push(`  if (!${callFrame
       ? `decode_variant_argument(validated, call_frame, ${index}, Variant::ARRAY, ${variantName})`
-      : `((${variantName} = JsBradgeTypedValueCodec::to_variant(args[${index}])).get_type() == Variant::ARRAY)`}) {`);
-    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+      : `((${variantName} = GodotTSXTypedValueCodec::to_variant(args[${index}])).get_type() == Variant::ARRAY)`}) {`);
+    lines.push("    return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);");
     lines.push("  }");
     lines.push(`  ${name} = ${cppType}(Array(${variantName}));`);
     return { name, lines };
@@ -4460,8 +4460,8 @@ function emitDecodeArgument(arg, index, exposedClassNames, options = {}) {
     lines.push(`  Variant ${variantName};`);
     lines.push(`  if (!${callFrame
       ? `decode_variant_argument(validated, call_frame, ${index}, Variant::DICTIONARY, ${variantName})`
-      : `((${variantName} = JsBradgeTypedValueCodec::to_variant(args[${index}])).get_type() == Variant::DICTIONARY)`}) {`);
-    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+      : `((${variantName} = GodotTSXTypedValueCodec::to_variant(args[${index}])).get_type() == Variant::DICTIONARY)`}) {`);
+    lines.push("    return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);");
     lines.push("  }");
     lines.push(`  ${name} = ${cppType}(Dictionary(${variantName}));`);
     return { name, lines };
@@ -4473,8 +4473,8 @@ function emitDecodeArgument(arg, index, exposedClassNames, options = {}) {
     lines.push(`  Variant ${variantName};`);
     lines.push(`  if (!${callFrame
       ? `decode_variant_argument(validated, call_frame, ${index}, Variant::${variantType}, ${variantName})`
-      : `((${variantName} = JsBradgeTypedValueCodec::to_variant(args[${index}])).get_type() == Variant::${variantType})`}) {`);
-    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+      : `((${variantName} = GodotTSXTypedValueCodec::to_variant(args[${index}])).get_type() == Variant::${variantType})`}) {`);
+    lines.push("    return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);");
     lines.push("  }");
     lines.push(`  ${name} = ${type}(${variantName});`);
     return { name, lines };
@@ -4484,7 +4484,7 @@ function emitDecodeArgument(arg, index, exposedClassNames, options = {}) {
     const rawName = `${name}_raw`;
     lines.push(`  int64_t ${rawName};`);
     lines.push(`  if (!decode_int(args[${index}], ${rawName})) {`);
-    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+    lines.push("    return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);");
     lines.push("  }");
     lines.push(`  ${name} = static_cast<${cppType}>(${rawName});`);
     return { name, lines };
@@ -4494,16 +4494,16 @@ function emitDecodeArgument(arg, index, exposedClassNames, options = {}) {
     lines.push(`  if (!${callFrame
       ? `decode_packed_variant_argument(call_frame, ${index}, Variant::${packedArrayReturnKind(type)}, ${name})`
       : `decode_${packedArrayCodecSuffix(type)}(args[${index}], ${name})`}) {`);
-    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+    lines.push("    return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);");
     lines.push("  }");
     return { name, lines };
   }
 
   if (type === "Callable") {
     const variantName = `${name}_variant`;
-    lines.push(`  Variant ${variantName} = JsBradgeTypedValueCodec::to_variant(args[${index}]);`);
+    lines.push(`  Variant ${variantName} = GodotTSXTypedValueCodec::to_variant(args[${index}]);`);
     lines.push(`  if (${variantName}.get_type() != Variant::CALLABLE) {`);
-    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+    lines.push("    return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);");
     lines.push("  }");
     lines.push(`  ${name} = Callable(${variantName});`);
     return { name, lines };
@@ -4586,7 +4586,7 @@ function emitDecodeArgument(arg, index, exposedClassNames, options = {}) {
       if (isRefCountedClass(type)) {
         const refName = `${name}_ref`;
         lines.push(`  if (!decode_object_pointer<${godotCppClassName(type)}>(validated, ${index}, JSB_CLASS_${cppSymbol(type)}, args[${index}], ${name})) {`);
-        lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+        lines.push("    return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);");
         lines.push("  }");
         lines.push(`  Ref<${godotCppClassName(type)}> ${refName}(${name});`);
         return { name: refName, lines };
@@ -4595,7 +4595,7 @@ function emitDecodeArgument(arg, index, exposedClassNames, options = {}) {
       break;
   }
 
-  lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+  lines.push("    return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);");
   lines.push("  }");
   return { name, lines };
 }
@@ -4619,7 +4619,7 @@ function emitDecodeArgumentWithDefault(arg, index, exposedClassNames, context) {
         `  Ref<${cppClassName}> ${refName};`,
         `  if (arg_count > ${index}) {`,
         `    if (!decode_object_pointer<${cppClassName}>(validated, ${index}, JSB_CLASS_${cppSymbol(type)}, args[${index}], ${name})) {`,
-        "      return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);",
+        "      return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);",
         "    }",
         `    ${refName} = Ref<${cppClassName}>(${name});`,
         "  }",
@@ -4652,7 +4652,7 @@ function emitDecodeEngineObjectArgument(
     index,
   );
   const name = `${localName}_engine_object`;
-  const lines = [`  JsBradgeEngineObjectV1 ${name} = nullptr;`];
+  const lines = [`  GodotTSXEngineObjectV1 ${name} = nullptr;`];
   if (hasGodotDefaultValue(arg)) {
     const defaultExpression = cppDefaultArgumentExpression(arg, context);
     if (defaultExpression !== "nullptr") {
@@ -4665,7 +4665,7 @@ function emitDecodeEngineObjectArgument(
       `    if (!decode_validated_engine_object(validated, ${index}, JSB_CLASS_${cppSymbol(type)}, ${name})) {`,
     );
     lines.push(
-      "      return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);",
+      "      return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);",
     );
     lines.push("    }");
     lines.push("  }");
@@ -4675,7 +4675,7 @@ function emitDecodeEngineObjectArgument(
     `  if (!decode_validated_engine_object(validated, ${index}, JSB_CLASS_${cppSymbol(type)}, ${name})) {`,
   );
   lines.push(
-    "    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);",
+    "    return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);",
   );
   lines.push("  }");
   return { name, lines };
@@ -4695,45 +4695,45 @@ function emitReturnStorage(returnType) {
 
 function emitReturnResult(returnType, exposedClassNames, expression = "ret") {
   if (returnType === "void") {
-    return ["  return JsBradgeTypedCallResult();"];
+    return ["  return GodotTSXTypedCallResult();"];
   }
 
   const lines = [
-    "  JsBradgeTypedReturnValue typed_return;",
+    "  GodotTSXTypedReturnValue typed_return;",
   ];
 
   if (hasTypedArrayContainerType(returnType) ||
       typedDictionaryTypes(returnType) !== null) {
-    lines.push("  typed_return.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;");
+    lines.push("  typed_return.kind = GodotTSXTypedReturnKind::VARIANT_SLOW_PATH;");
     lines.push(`  typed_return.variant_slow_path = Variant(${expression});`);
-    lines.push("  JsBradgeTypedCallResult result;");
+    lines.push("  GodotTSXTypedCallResult result;");
     lines.push("  result.value = typed_return;");
     lines.push("  return result;");
     return lines;
   }
 
   if (variantContainerSlotTypes.has(returnType)) {
-    lines.push("  typed_return.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;");
+    lines.push("  typed_return.kind = GodotTSXTypedReturnKind::VARIANT_SLOW_PATH;");
     lines.push(`  typed_return.variant_slow_path = Variant(${expression});`);
-    lines.push("  JsBradgeTypedCallResult result;");
+    lines.push("  GodotTSXTypedCallResult result;");
     lines.push("  result.value = typed_return;");
     lines.push("  return result;");
     return lines;
   }
 
   if (isIntegerLikeGodotFlagType(returnType)) {
-    lines.push("  typed_return.kind = JsBradgeTypedReturnKind::INT;");
-    lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_int(static_cast<int64_t>(${expression}));`);
-    lines.push("  JsBradgeTypedCallResult result;");
+    lines.push("  typed_return.kind = GodotTSXTypedReturnKind::INT;");
+    lines.push(`  typed_return.typed = GodotTSXTypedValueCodec::encode_int(static_cast<int64_t>(${expression}));`);
+    lines.push("  GodotTSXTypedCallResult result;");
     lines.push("  result.value = typed_return;");
     lines.push("  return result;");
     return lines;
   }
 
   if (packedArrayTypes.has(returnType)) {
-    lines.push(`  typed_return.kind = JsBradgeTypedReturnKind::${packedArrayReturnKind(returnType)};`);
-    lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_${packedArrayCodecSuffix(returnType)}(${expression});`);
-    lines.push("  JsBradgeTypedCallResult result;");
+    lines.push(`  typed_return.kind = GodotTSXTypedReturnKind::${packedArrayReturnKind(returnType)};`);
+    lines.push(`  typed_return.typed = GodotTSXTypedValueCodec::encode_${packedArrayCodecSuffix(returnType)}(${expression});`);
+    lines.push("  GodotTSXTypedCallResult result;");
     lines.push("  result.value = typed_return;");
     lines.push("  return result;");
     return lines;
@@ -4741,128 +4741,128 @@ function emitReturnResult(returnType, exposedClassNames, expression = "ret") {
 
   switch (returnType) {
     case "bool":
-      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::BOOL;");
-      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_bool(${expression});`);
+      lines.push("  typed_return.kind = GodotTSXTypedReturnKind::BOOL;");
+      lines.push(`  typed_return.typed = GodotTSXTypedValueCodec::encode_bool(${expression});`);
       break;
     case "int":
-      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::INT;");
-      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_int(${expression});`);
+      lines.push("  typed_return.kind = GodotTSXTypedReturnKind::INT;");
+      lines.push(`  typed_return.typed = GodotTSXTypedValueCodec::encode_int(${expression});`);
       break;
     case "float":
-      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::FLOAT;");
-      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_float(${expression});`);
+      lines.push("  typed_return.kind = GodotTSXTypedReturnKind::FLOAT;");
+      lines.push(`  typed_return.typed = GodotTSXTypedValueCodec::encode_float(${expression});`);
       break;
     case "String":
-      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::STRING;");
-      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_string(${expression});`);
+      lines.push("  typed_return.kind = GodotTSXTypedReturnKind::STRING;");
+      lines.push(`  typed_return.typed = GodotTSXTypedValueCodec::encode_string(${expression});`);
       break;
     case "StringName":
     case "NodePath":
-      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::STRING;");
-      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_string(String(${expression}));`);
+      lines.push("  typed_return.kind = GodotTSXTypedReturnKind::STRING;");
+      lines.push(`  typed_return.typed = GodotTSXTypedValueCodec::encode_string(String(${expression}));`);
       break;
     case "Vector2":
-      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::VECTOR2;");
-      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_vector2(${expression});`);
+      lines.push("  typed_return.kind = GodotTSXTypedReturnKind::VECTOR2;");
+      lines.push(`  typed_return.typed = GodotTSXTypedValueCodec::encode_vector2(${expression});`);
       break;
     case "Vector2i":
-      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::VECTOR2I;");
-      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_vector2i(${expression});`);
+      lines.push("  typed_return.kind = GodotTSXTypedReturnKind::VECTOR2I;");
+      lines.push(`  typed_return.typed = GodotTSXTypedValueCodec::encode_vector2i(${expression});`);
       break;
     case "Vector3":
-      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::VECTOR3;");
-      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_vector3(${expression});`);
+      lines.push("  typed_return.kind = GodotTSXTypedReturnKind::VECTOR3;");
+      lines.push(`  typed_return.typed = GodotTSXTypedValueCodec::encode_vector3(${expression});`);
       break;
     case "Vector3i":
-      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::VECTOR3I;");
-      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_vector3i(${expression});`);
+      lines.push("  typed_return.kind = GodotTSXTypedReturnKind::VECTOR3I;");
+      lines.push(`  typed_return.typed = GodotTSXTypedValueCodec::encode_vector3i(${expression});`);
       break;
     case "Vector4":
-      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::VECTOR4;");
-      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_vector4(${expression});`);
+      lines.push("  typed_return.kind = GodotTSXTypedReturnKind::VECTOR4;");
+      lines.push(`  typed_return.typed = GodotTSXTypedValueCodec::encode_vector4(${expression});`);
       break;
     case "Vector4i":
-      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::VECTOR4I;");
-      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_vector4i(${expression});`);
+      lines.push("  typed_return.kind = GodotTSXTypedReturnKind::VECTOR4I;");
+      lines.push(`  typed_return.typed = GodotTSXTypedValueCodec::encode_vector4i(${expression});`);
       break;
     case "Quaternion":
-      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::QUATERNION;");
-      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_quaternion(${expression});`);
+      lines.push("  typed_return.kind = GodotTSXTypedReturnKind::QUATERNION;");
+      lines.push(`  typed_return.typed = GodotTSXTypedValueCodec::encode_quaternion(${expression});`);
       break;
     case "Plane":
-      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::PLANE;");
-      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_plane(${expression});`);
+      lines.push("  typed_return.kind = GodotTSXTypedReturnKind::PLANE;");
+      lines.push(`  typed_return.typed = GodotTSXTypedValueCodec::encode_plane(${expression});`);
       break;
     case "Basis":
-      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::BASIS;");
-      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_basis(${expression});`);
+      lines.push("  typed_return.kind = GodotTSXTypedReturnKind::BASIS;");
+      lines.push(`  typed_return.typed = GodotTSXTypedValueCodec::encode_basis(${expression});`);
       break;
     case "Transform2D":
-      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::TRANSFORM2D;");
-      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_transform2d(${expression});`);
+      lines.push("  typed_return.kind = GodotTSXTypedReturnKind::TRANSFORM2D;");
+      lines.push(`  typed_return.typed = GodotTSXTypedValueCodec::encode_transform2d(${expression});`);
       break;
     case "Transform3D":
-      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::TRANSFORM3D;");
-      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_transform3d(${expression});`);
+      lines.push("  typed_return.kind = GodotTSXTypedReturnKind::TRANSFORM3D;");
+      lines.push(`  typed_return.typed = GodotTSXTypedValueCodec::encode_transform3d(${expression});`);
       break;
     case "Rect2":
-      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::RECT2;");
-      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_rect2(${expression});`);
+      lines.push("  typed_return.kind = GodotTSXTypedReturnKind::RECT2;");
+      lines.push(`  typed_return.typed = GodotTSXTypedValueCodec::encode_rect2(${expression});`);
       break;
     case "Rect2i":
-      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::RECT2I;");
-      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_rect2i(${expression});`);
+      lines.push("  typed_return.kind = GodotTSXTypedReturnKind::RECT2I;");
+      lines.push(`  typed_return.typed = GodotTSXTypedValueCodec::encode_rect2i(${expression});`);
       break;
     case "AABB":
-      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::AABB;");
-      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_aabb(${expression});`);
+      lines.push("  typed_return.kind = GodotTSXTypedReturnKind::AABB;");
+      lines.push(`  typed_return.typed = GodotTSXTypedValueCodec::encode_aabb(${expression});`);
       break;
     case "Color":
-      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::COLOR;");
-      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_color(${expression});`);
+      lines.push("  typed_return.kind = GodotTSXTypedReturnKind::COLOR;");
+      lines.push(`  typed_return.typed = GodotTSXTypedValueCodec::encode_color(${expression});`);
       break;
     case "Projection":
-      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::PROJECTION;");
-      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_projection(${expression});`);
+      lines.push("  typed_return.kind = GodotTSXTypedReturnKind::PROJECTION;");
+      lines.push(`  typed_return.typed = GodotTSXTypedValueCodec::encode_projection(${expression});`);
       break;
     case "RID":
-      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::RID;");
-      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_rid(${expression});`);
+      lines.push("  typed_return.kind = GodotTSXTypedReturnKind::RID;");
+      lines.push(`  typed_return.typed = GodotTSXTypedValueCodec::encode_rid(${expression});`);
       break;
     case "Callable":
-      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;");
+      lines.push("  typed_return.kind = GodotTSXTypedReturnKind::VARIANT_SLOW_PATH;");
       lines.push(`  typed_return.variant_slow_path = Variant(${expression});`);
       break;
     default:
       if (exposedClassNames.has(returnType)) {
         const cppClassName = godotCppClassName(returnType);
-        lines.push("  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_POINTER;");
+        lines.push("  typed_return.kind = GodotTSXTypedReturnKind::OBJECT_POINTER;");
         if (isRefCountedClass(returnType)) {
           lines.push(`  Object *typed_ret = ${expression}.is_valid() ? ${expression}.ptr() : nullptr;`);
           lines.push(
-            `  const uint32_t typed_ret_class_id = typed_ret == nullptr ? JSB_CLASS_${cppSymbol(returnType)} : jsbradge_typed_class_id_for_object(typed_ret);`
+            `  const uint32_t typed_ret_class_id = typed_ret == nullptr ? JSB_CLASS_${cppSymbol(returnType)} : godottsx_typed_class_id_for_object(typed_ret);`
           );
           lines.push(
-            "  typed_return.typed = JsBradgeTypedValueCodec::encode_object_pointer(typed_ret_class_id, typed_ret);"
+            "  typed_return.typed = GodotTSXTypedValueCodec::encode_object_pointer(typed_ret_class_id, typed_ret);"
           );
           lines.push("  if (typed_ret != nullptr) typed_return.object_lifetime_guard = Ref<RefCounted>(static_cast<RefCounted *>(typed_ret));");
         } else {
           lines.push(`  ${cppClassName} *typed_ret = static_cast<${cppClassName} *>(${expression});`);
           lines.push(
-            `  const uint32_t typed_ret_class_id = typed_ret == nullptr ? JSB_CLASS_${cppSymbol(returnType)} : jsbradge_typed_class_id_for_object(typed_ret);`
+            `  const uint32_t typed_ret_class_id = typed_ret == nullptr ? JSB_CLASS_${cppSymbol(returnType)} : godottsx_typed_class_id_for_object(typed_ret);`
           );
           lines.push(
-            "  typed_return.typed = JsBradgeTypedValueCodec::encode_object_pointer(typed_ret_class_id, typed_ret);"
+            "  typed_return.typed = GodotTSXTypedValueCodec::encode_object_pointer(typed_ret_class_id, typed_ret);"
           );
         }
       } else {
-        lines.push("  typed_return.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;");
+        lines.push("  typed_return.kind = GodotTSXTypedReturnKind::VARIANT_SLOW_PATH;");
         lines.push(`  typed_return.variant_slow_path = Variant(${expression});`);
       }
       break;
   }
 
-  lines.push("  JsBradgeTypedCallResult result;");
+  lines.push("  GodotTSXTypedCallResult result;");
   lines.push("  result.value = typed_return;");
   lines.push("  return result;");
   return lines;
@@ -4885,12 +4885,12 @@ function directMethodCallLines(cls, method, returnType, decodedArgs, exposedClas
     return [
       `  Variant ret = ${callExpression};`,
       "  Object *typed_ret = ret;",
-      "  JsBradgeTypedReturnValue typed_return;",
-      "  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_POINTER;",
-      "  const uint32_t typed_ret_class_id = jsbradge_typed_class_id_for_object(typed_ret);",
-      "  typed_return.typed = JsBradgeTypedValueCodec::encode_object_pointer(typed_ret_class_id, typed_ret);",
+      "  GodotTSXTypedReturnValue typed_return;",
+      "  typed_return.kind = GodotTSXTypedReturnKind::OBJECT_POINTER;",
+      "  const uint32_t typed_ret_class_id = godottsx_typed_class_id_for_object(typed_ret);",
+      "  typed_return.typed = GodotTSXTypedValueCodec::encode_object_pointer(typed_ret_class_id, typed_ret);",
       "  if (typed_ret != nullptr && generated_godot_typed_class_compatibility(typed_ret_class_id, JSB_CLASS_REFCOUNTED) == 1) typed_return.object_lifetime_guard = Ref<RefCounted>(static_cast<RefCounted *>(typed_ret));",
-      "  JsBradgeTypedCallResult result;",
+      "  GodotTSXTypedCallResult result;",
       "  result.value = typed_return;",
       "  return result;",
     ];
@@ -5018,7 +5018,7 @@ function directPropertySetLines(cls, property, decodedValueName, exposedClassNam
   void exposedClassNames;
   return [
     `  ${directPropertySetterCallExpression(cls, property, decodedValueName)};`,
-    "  return JsBradgeTypedCallResult();",
+    "  return GodotTSXTypedCallResult();",
   ];
 }
 
@@ -5127,10 +5127,10 @@ function emitCpp(
   const lines = [
     '#include "godot_typed_bindings.h"',
     "",
-    '#include "../core/jsbradge_typed_return.h"',
-    '#include "../core/jsbradge_typed_value_codec.h"',
-    '#include "../core/jsbradge_typed_class_id.h"',
-    '#include "../core/jsbradge_engine_typed_host_client.h"',
+    '#include "../core/godottsx_typed_return.h"',
+    '#include "../core/godottsx_typed_value_codec.h"',
+    '#include "../core/godottsx_typed_class_id.h"',
+    '#include "../core/godottsx_engine_typed_host_client.h"',
     "",
     "#include <array>",
     "#include <cstdint>",
@@ -5144,30 +5144,30 @@ function emitCpp(
       : []),
     "",
     ...(emitHelpers ? [
-    "static JsBradgeTypedCallResult make_typed_error(JsBradgeTypedError error) {",
-    "  JsBradgeTypedCallResult result;",
+    "static GodotTSXTypedCallResult make_typed_error(GodotTSXTypedError error) {",
+    "  GodotTSXTypedCallResult result;",
     "  result.error = error;",
-    "  result.message = JsBradgeTypedHandleStore::error_message(error);",
+    "  result.message = GodotTSXTypedHandleStore::error_message(error);",
     "  return result;",
     "}",
     "",
-    "static bool decode_bool(const JsBradgeTypedValue &value, bool &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_bool(value, out_value);",
+    "static bool decode_bool(const GodotTSXTypedValue &value, bool &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_bool(value, out_value);",
     "}",
     "",
-    "static bool decode_int(const JsBradgeTypedValue &value, int64_t &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_int(value, out_value);",
+    "static bool decode_int(const GodotTSXTypedValue &value, int64_t &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_int(value, out_value);",
     "}",
     "",
-    "static bool decode_float(const JsBradgeTypedValue &value, double &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_float(value, out_value);",
+    "static bool decode_float(const GodotTSXTypedValue &value, double &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_float(value, out_value);",
     "}",
     "",
-    "static bool decode_string(const JsBradgeTypedValue &value, String &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_string(value, out_value);",
+    "static bool decode_string(const GodotTSXTypedValue &value, String &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_string(value, out_value);",
     "}",
     "",
-    "static bool decode_string_name(const JsBradgeTypedValue &value, StringName &out_value) {",
+    "static bool decode_string_name(const GodotTSXTypedValue &value, StringName &out_value) {",
     "  String text;",
     "  if (!decode_string(value, text)) {",
     "    return false;",
@@ -5176,7 +5176,7 @@ function emitCpp(
     "  return true;",
     "}",
     "",
-    "static bool decode_node_path(const JsBradgeTypedValue &value, NodePath &out_value) {",
+    "static bool decode_node_path(const GodotTSXTypedValue &value, NodePath &out_value) {",
     "  String text;",
     "  if (!decode_string(value, text)) {",
     "    return false;",
@@ -5185,209 +5185,209 @@ function emitCpp(
     "  return true;",
     "}",
     "",
-    "static bool decode_vector2(const JsBradgeTypedValue &value, Vector2 &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_vector2(value, out_value);",
+    "static bool decode_vector2(const GodotTSXTypedValue &value, Vector2 &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_vector2(value, out_value);",
     "}",
     "",
-    "static bool decode_vector2i(const JsBradgeTypedValue &value, Vector2i &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_vector2i(value, out_value);",
+    "static bool decode_vector2i(const GodotTSXTypedValue &value, Vector2i &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_vector2i(value, out_value);",
     "}",
     "",
-    "static bool decode_vector3(const JsBradgeTypedValue &value, Vector3 &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_vector3(value, out_value);",
+    "static bool decode_vector3(const GodotTSXTypedValue &value, Vector3 &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_vector3(value, out_value);",
     "}",
     "",
-    "static bool decode_vector3i(const JsBradgeTypedValue &value, Vector3i &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_vector3i(value, out_value);",
+    "static bool decode_vector3i(const GodotTSXTypedValue &value, Vector3i &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_vector3i(value, out_value);",
     "}",
     "",
-    "static bool decode_vector4(const JsBradgeTypedValue &value, Vector4 &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_vector4(value, out_value);",
+    "static bool decode_vector4(const GodotTSXTypedValue &value, Vector4 &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_vector4(value, out_value);",
     "}",
     "",
-    "static bool decode_vector4i(const JsBradgeTypedValue &value, Vector4i &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_vector4i(value, out_value);",
+    "static bool decode_vector4i(const GodotTSXTypedValue &value, Vector4i &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_vector4i(value, out_value);",
     "}",
     "",
-    "static bool decode_quaternion(const JsBradgeTypedValue &value, Quaternion &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_quaternion(value, out_value);",
+    "static bool decode_quaternion(const GodotTSXTypedValue &value, Quaternion &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_quaternion(value, out_value);",
     "}",
     "",
-    "static bool decode_plane(const JsBradgeTypedValue &value, Plane &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_plane(value, out_value);",
+    "static bool decode_plane(const GodotTSXTypedValue &value, Plane &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_plane(value, out_value);",
     "}",
     "",
-    "static bool decode_basis(const JsBradgeTypedValue &value, Basis &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_basis(value, out_value);",
+    "static bool decode_basis(const GodotTSXTypedValue &value, Basis &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_basis(value, out_value);",
     "}",
     "",
-    "static bool decode_transform2d(const JsBradgeTypedValue &value, Transform2D &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_transform2d(value, out_value);",
+    "static bool decode_transform2d(const GodotTSXTypedValue &value, Transform2D &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_transform2d(value, out_value);",
     "}",
     "",
-    "static bool decode_transform3d(const JsBradgeTypedValue &value, Transform3D &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_transform3d(value, out_value);",
+    "static bool decode_transform3d(const GodotTSXTypedValue &value, Transform3D &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_transform3d(value, out_value);",
     "}",
     "",
-    "static bool decode_rect2(const JsBradgeTypedValue &value, Rect2 &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_rect2(value, out_value);",
+    "static bool decode_rect2(const GodotTSXTypedValue &value, Rect2 &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_rect2(value, out_value);",
     "}",
     "",
-    "static bool decode_rect2i(const JsBradgeTypedValue &value, Rect2i &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_rect2i(value, out_value);",
+    "static bool decode_rect2i(const GodotTSXTypedValue &value, Rect2i &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_rect2i(value, out_value);",
     "}",
     "",
-    "static bool decode_aabb(const JsBradgeTypedValue &value, AABB &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_aabb(value, out_value);",
+    "static bool decode_aabb(const GodotTSXTypedValue &value, AABB &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_aabb(value, out_value);",
     "}",
     "",
-    "static bool decode_color(const JsBradgeTypedValue &value, Color &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_color(value, out_value);",
+    "static bool decode_color(const GodotTSXTypedValue &value, Color &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_color(value, out_value);",
     "}",
     "",
-    "static bool decode_projection(const JsBradgeTypedValue &value, Projection &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_projection(value, out_value);",
+    "static bool decode_projection(const GodotTSXTypedValue &value, Projection &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_projection(value, out_value);",
     "}",
     "",
-    "static bool decode_rid(const JsBradgeTypedValue &value, RID &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_rid(value, out_value);",
+    "static bool decode_rid(const GodotTSXTypedValue &value, RID &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_rid(value, out_value);",
     "}",
     "",
-    "static bool decode_packed_byte_array(const JsBradgeTypedValue &value, PackedByteArray &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_packed_byte_array(value, out_value);",
+    "static bool decode_packed_byte_array(const GodotTSXTypedValue &value, PackedByteArray &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_packed_byte_array(value, out_value);",
     "}",
     "",
-    "static bool decode_packed_int32_array(const JsBradgeTypedValue &value, PackedInt32Array &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_packed_int32_array(value, out_value);",
+    "static bool decode_packed_int32_array(const GodotTSXTypedValue &value, PackedInt32Array &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_packed_int32_array(value, out_value);",
     "}",
     "",
-    "static bool decode_packed_int64_array(const JsBradgeTypedValue &value, PackedInt64Array &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_packed_int64_array(value, out_value);",
+    "static bool decode_packed_int64_array(const GodotTSXTypedValue &value, PackedInt64Array &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_packed_int64_array(value, out_value);",
     "}",
     "",
-    "static bool decode_packed_float32_array(const JsBradgeTypedValue &value, PackedFloat32Array &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_packed_float32_array(value, out_value);",
+    "static bool decode_packed_float32_array(const GodotTSXTypedValue &value, PackedFloat32Array &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_packed_float32_array(value, out_value);",
     "}",
     "",
-    "static bool decode_packed_float64_array(const JsBradgeTypedValue &value, PackedFloat64Array &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_packed_float64_array(value, out_value);",
+    "static bool decode_packed_float64_array(const GodotTSXTypedValue &value, PackedFloat64Array &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_packed_float64_array(value, out_value);",
     "}",
     "",
-    "static bool decode_packed_string_array(const JsBradgeTypedValue &value, PackedStringArray &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_packed_string_array(value, out_value);",
+    "static bool decode_packed_string_array(const GodotTSXTypedValue &value, PackedStringArray &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_packed_string_array(value, out_value);",
     "}",
     "",
-    "static bool decode_packed_vector2_array(const JsBradgeTypedValue &value, PackedVector2Array &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_packed_vector2_array(value, out_value);",
+    "static bool decode_packed_vector2_array(const GodotTSXTypedValue &value, PackedVector2Array &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_packed_vector2_array(value, out_value);",
     "}",
     "",
-    "static bool decode_packed_vector3_array(const JsBradgeTypedValue &value, PackedVector3Array &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_packed_vector3_array(value, out_value);",
+    "static bool decode_packed_vector3_array(const GodotTSXTypedValue &value, PackedVector3Array &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_packed_vector3_array(value, out_value);",
     "}",
     "",
-    "static bool decode_packed_vector4_array(const JsBradgeTypedValue &value, PackedVector4Array &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_packed_vector4_array(value, out_value);",
+    "static bool decode_packed_vector4_array(const GodotTSXTypedValue &value, PackedVector4Array &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_packed_vector4_array(value, out_value);",
     "}",
     "",
-    "static bool decode_packed_color_array(const JsBradgeTypedValue &value, PackedColorArray &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_packed_color_array(value, out_value);",
+    "static bool decode_packed_color_array(const GodotTSXTypedValue &value, PackedColorArray &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_packed_color_array(value, out_value);",
     "}",
     "",
-    "static JsBradgeTypedReturnKind typed_return_kind_from_value(const JsBradgeTypedValue &value) {",
+    "static GodotTSXTypedReturnKind typed_return_kind_from_value(const GodotTSXTypedValue &value) {",
     "  switch (value.kind) {",
-    "    case JsBradgeTypedValueKind::BOOL:",
-    "      return JsBradgeTypedReturnKind::BOOL;",
-    "    case JsBradgeTypedValueKind::INT:",
-    "      return JsBradgeTypedReturnKind::INT;",
-    "    case JsBradgeTypedValueKind::FLOAT:",
-    "      return JsBradgeTypedReturnKind::FLOAT;",
-    "    case JsBradgeTypedValueKind::STRING:",
-    "      return JsBradgeTypedReturnKind::STRING;",
-    "    case JsBradgeTypedValueKind::VECTOR2:",
-    "      return JsBradgeTypedReturnKind::VECTOR2;",
-    "    case JsBradgeTypedValueKind::VECTOR2I:",
-    "      return JsBradgeTypedReturnKind::VECTOR2I;",
-    "    case JsBradgeTypedValueKind::VECTOR3:",
-    "      return JsBradgeTypedReturnKind::VECTOR3;",
-    "    case JsBradgeTypedValueKind::VECTOR3I:",
-    "      return JsBradgeTypedReturnKind::VECTOR3I;",
-    "    case JsBradgeTypedValueKind::VECTOR4:",
-    "      return JsBradgeTypedReturnKind::VECTOR4;",
-    "    case JsBradgeTypedValueKind::VECTOR4I:",
-    "      return JsBradgeTypedReturnKind::VECTOR4I;",
-    "    case JsBradgeTypedValueKind::QUATERNION:",
-    "      return JsBradgeTypedReturnKind::QUATERNION;",
-    "    case JsBradgeTypedValueKind::PLANE:",
-    "      return JsBradgeTypedReturnKind::PLANE;",
-    "    case JsBradgeTypedValueKind::BASIS:",
-    "      return JsBradgeTypedReturnKind::BASIS;",
-    "    case JsBradgeTypedValueKind::TRANSFORM2D:",
-    "      return JsBradgeTypedReturnKind::TRANSFORM2D;",
-    "    case JsBradgeTypedValueKind::TRANSFORM3D:",
-    "      return JsBradgeTypedReturnKind::TRANSFORM3D;",
-    "    case JsBradgeTypedValueKind::RECT2:",
-    "      return JsBradgeTypedReturnKind::RECT2;",
-    "    case JsBradgeTypedValueKind::RECT2I:",
-    "      return JsBradgeTypedReturnKind::RECT2I;",
-    "    case JsBradgeTypedValueKind::AABB:",
-    "      return JsBradgeTypedReturnKind::AABB;",
-    "    case JsBradgeTypedValueKind::COLOR:",
-    "      return JsBradgeTypedReturnKind::COLOR;",
-    "    case JsBradgeTypedValueKind::PROJECTION:",
-    "      return JsBradgeTypedReturnKind::PROJECTION;",
-    "    case JsBradgeTypedValueKind::RID:",
-    "      return JsBradgeTypedReturnKind::RID;",
-    "    case JsBradgeTypedValueKind::PACKED_BYTE_ARRAY:",
-    "      return JsBradgeTypedReturnKind::PACKED_BYTE_ARRAY;",
-    "    case JsBradgeTypedValueKind::PACKED_INT32_ARRAY:",
-    "      return JsBradgeTypedReturnKind::PACKED_INT32_ARRAY;",
-    "    case JsBradgeTypedValueKind::PACKED_INT64_ARRAY:",
-    "      return JsBradgeTypedReturnKind::PACKED_INT64_ARRAY;",
-    "    case JsBradgeTypedValueKind::PACKED_FLOAT32_ARRAY:",
-    "      return JsBradgeTypedReturnKind::PACKED_FLOAT32_ARRAY;",
-    "    case JsBradgeTypedValueKind::PACKED_FLOAT64_ARRAY:",
-    "      return JsBradgeTypedReturnKind::PACKED_FLOAT64_ARRAY;",
-    "    case JsBradgeTypedValueKind::PACKED_STRING_ARRAY:",
-    "      return JsBradgeTypedReturnKind::PACKED_STRING_ARRAY;",
-    "    case JsBradgeTypedValueKind::PACKED_VECTOR2_ARRAY:",
-    "      return JsBradgeTypedReturnKind::PACKED_VECTOR2_ARRAY;",
-    "    case JsBradgeTypedValueKind::PACKED_VECTOR3_ARRAY:",
-    "      return JsBradgeTypedReturnKind::PACKED_VECTOR3_ARRAY;",
-    "    case JsBradgeTypedValueKind::PACKED_VECTOR4_ARRAY:",
-    "      return JsBradgeTypedReturnKind::PACKED_VECTOR4_ARRAY;",
-    "    case JsBradgeTypedValueKind::PACKED_COLOR_ARRAY:",
-    "      return JsBradgeTypedReturnKind::PACKED_COLOR_ARRAY;",
-    "    case JsBradgeTypedValueKind::OBJECT:",
-    "      return JsBradgeTypedReturnKind::OBJECT_HANDLE;",
-    "    case JsBradgeTypedValueKind::NIL:",
+    "    case GodotTSXTypedValueKind::BOOL:",
+    "      return GodotTSXTypedReturnKind::BOOL;",
+    "    case GodotTSXTypedValueKind::INT:",
+    "      return GodotTSXTypedReturnKind::INT;",
+    "    case GodotTSXTypedValueKind::FLOAT:",
+    "      return GodotTSXTypedReturnKind::FLOAT;",
+    "    case GodotTSXTypedValueKind::STRING:",
+    "      return GodotTSXTypedReturnKind::STRING;",
+    "    case GodotTSXTypedValueKind::VECTOR2:",
+    "      return GodotTSXTypedReturnKind::VECTOR2;",
+    "    case GodotTSXTypedValueKind::VECTOR2I:",
+    "      return GodotTSXTypedReturnKind::VECTOR2I;",
+    "    case GodotTSXTypedValueKind::VECTOR3:",
+    "      return GodotTSXTypedReturnKind::VECTOR3;",
+    "    case GodotTSXTypedValueKind::VECTOR3I:",
+    "      return GodotTSXTypedReturnKind::VECTOR3I;",
+    "    case GodotTSXTypedValueKind::VECTOR4:",
+    "      return GodotTSXTypedReturnKind::VECTOR4;",
+    "    case GodotTSXTypedValueKind::VECTOR4I:",
+    "      return GodotTSXTypedReturnKind::VECTOR4I;",
+    "    case GodotTSXTypedValueKind::QUATERNION:",
+    "      return GodotTSXTypedReturnKind::QUATERNION;",
+    "    case GodotTSXTypedValueKind::PLANE:",
+    "      return GodotTSXTypedReturnKind::PLANE;",
+    "    case GodotTSXTypedValueKind::BASIS:",
+    "      return GodotTSXTypedReturnKind::BASIS;",
+    "    case GodotTSXTypedValueKind::TRANSFORM2D:",
+    "      return GodotTSXTypedReturnKind::TRANSFORM2D;",
+    "    case GodotTSXTypedValueKind::TRANSFORM3D:",
+    "      return GodotTSXTypedReturnKind::TRANSFORM3D;",
+    "    case GodotTSXTypedValueKind::RECT2:",
+    "      return GodotTSXTypedReturnKind::RECT2;",
+    "    case GodotTSXTypedValueKind::RECT2I:",
+    "      return GodotTSXTypedReturnKind::RECT2I;",
+    "    case GodotTSXTypedValueKind::AABB:",
+    "      return GodotTSXTypedReturnKind::AABB;",
+    "    case GodotTSXTypedValueKind::COLOR:",
+    "      return GodotTSXTypedReturnKind::COLOR;",
+    "    case GodotTSXTypedValueKind::PROJECTION:",
+    "      return GodotTSXTypedReturnKind::PROJECTION;",
+    "    case GodotTSXTypedValueKind::RID:",
+    "      return GodotTSXTypedReturnKind::RID;",
+    "    case GodotTSXTypedValueKind::PACKED_BYTE_ARRAY:",
+    "      return GodotTSXTypedReturnKind::PACKED_BYTE_ARRAY;",
+    "    case GodotTSXTypedValueKind::PACKED_INT32_ARRAY:",
+    "      return GodotTSXTypedReturnKind::PACKED_INT32_ARRAY;",
+    "    case GodotTSXTypedValueKind::PACKED_INT64_ARRAY:",
+    "      return GodotTSXTypedReturnKind::PACKED_INT64_ARRAY;",
+    "    case GodotTSXTypedValueKind::PACKED_FLOAT32_ARRAY:",
+    "      return GodotTSXTypedReturnKind::PACKED_FLOAT32_ARRAY;",
+    "    case GodotTSXTypedValueKind::PACKED_FLOAT64_ARRAY:",
+    "      return GodotTSXTypedReturnKind::PACKED_FLOAT64_ARRAY;",
+    "    case GodotTSXTypedValueKind::PACKED_STRING_ARRAY:",
+    "      return GodotTSXTypedReturnKind::PACKED_STRING_ARRAY;",
+    "    case GodotTSXTypedValueKind::PACKED_VECTOR2_ARRAY:",
+    "      return GodotTSXTypedReturnKind::PACKED_VECTOR2_ARRAY;",
+    "    case GodotTSXTypedValueKind::PACKED_VECTOR3_ARRAY:",
+    "      return GodotTSXTypedReturnKind::PACKED_VECTOR3_ARRAY;",
+    "    case GodotTSXTypedValueKind::PACKED_VECTOR4_ARRAY:",
+    "      return GodotTSXTypedReturnKind::PACKED_VECTOR4_ARRAY;",
+    "    case GodotTSXTypedValueKind::PACKED_COLOR_ARRAY:",
+    "      return GodotTSXTypedReturnKind::PACKED_COLOR_ARRAY;",
+    "    case GodotTSXTypedValueKind::OBJECT:",
+    "      return GodotTSXTypedReturnKind::OBJECT_HANDLE;",
+    "    case GodotTSXTypedValueKind::NIL:",
     "    default:",
-    "      return JsBradgeTypedReturnKind::NIL;",
+    "      return GodotTSXTypedReturnKind::NIL;",
     "  }",
     "}",
     "",
-    "static JsBradgeTypedCallResult make_variant_slow_path_result(const Variant &value) {",
-    "  JsBradgeTypedReturnValue typed_return;",
-    "  if (JsBradgeTypedValueCodec::from_variant(value, typed_return.typed)) {",
+    "static GodotTSXTypedCallResult make_variant_slow_path_result(const Variant &value) {",
+    "  GodotTSXTypedReturnValue typed_return;",
+    "  if (GodotTSXTypedValueCodec::from_variant(value, typed_return.typed)) {",
     "    typed_return.kind = typed_return_kind_from_value(typed_return.typed);",
     "  } else {",
-    "    typed_return.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH;",
+    "    typed_return.kind = GodotTSXTypedReturnKind::VARIANT_SLOW_PATH;",
     "    typed_return.variant_slow_path = value;",
     "  }",
-    "  JsBradgeTypedCallResult result;",
+    "  GodotTSXTypedCallResult result;",
     "  result.value = typed_return;",
     "  return result;",
     "}",
     "",
-    "static bool decode_variant_value(const JsBradgeValidatedObjectCall &validated, int argument_index, const JsBradgeTypedValue &value, Variant &out_value) {",
-    "  if (value.kind == JsBradgeTypedValueKind::OBJECT) {",
-    "    if (argument_index < 0 || argument_index >= JSBRADGE_TYPED_MAX_ARGS ||",
+    "static bool decode_variant_value(const GodotTSXValidatedObjectCall &validated, int argument_index, const GodotTSXTypedValue &value, Variant &out_value) {",
+    "  if (value.kind == GodotTSXTypedValueKind::OBJECT) {",
+    "    if (argument_index < 0 || argument_index >= GODOTTSX_TYPED_MAX_ARGS ||",
     "        !validated.arguments[argument_index].resolved) {",
     "      return false;",
     "    }",
-    "#if JSBRADGE_NATIVE_CALL_SPEED",
-    "    const JsBradgeValidatedObject &argument = validated.arguments[argument_index];",
-    "    Object *native_ptr = jsbradge_require_validated_native_ptr(argument);",
-    "    if (native_ptr == nullptr && jsbradge_validated_engine_object(argument) != nullptr) {",
+    "#if GODOTTSX_NATIVE_CALL_SPEED",
+    "    const GodotTSXValidatedObject &argument = validated.arguments[argument_index];",
+    "    Object *native_ptr = godottsx_require_validated_native_ptr(argument);",
+    "    if (native_ptr == nullptr && godottsx_validated_engine_object(argument) != nullptr) {",
     "      return false;",
     "    }",
     "    out_value = Variant(native_ptr);",
@@ -5396,12 +5396,12 @@ function emitCpp(
     "#endif",
     "    return true;",
     "  }",
-    "  out_value = JsBradgeTypedValueCodec::to_variant(value);",
+    "  out_value = GodotTSXTypedValueCodec::to_variant(value);",
     "  return true;",
     "}",
     "",
-    "static bool decode_variant_argument(const JsBradgeValidatedObjectCall &validated, const JsBradgeTypedCallFrame &call_frame, int argument_index, Variant::Type expected_type, Variant &out_value) {",
-    "  const JsBradgeNativeVariantView *native_view = call_frame.native_variant_view(argument_index);",
+    "static bool decode_variant_argument(const GodotTSXValidatedObjectCall &validated, const GodotTSXTypedCallFrame &call_frame, int argument_index, Variant::Type expected_type, Variant &out_value) {",
+    "  const GodotTSXNativeVariantView *native_view = call_frame.native_variant_view(argument_index);",
     "  if (native_view != nullptr) {",
     "    if (native_view->input == nullptr ||",
     "        native_view->type != native_view->input->get_type() ||",
@@ -5411,13 +5411,13 @@ function emitCpp(
     "    out_value = *native_view->input;",
     "    return true;",
     "  }",
-    "  const JsBradgeTypedArgDescriptorV2 *descriptor = call_frame.descriptor(argument_index);",
+    "  const GodotTSXTypedArgDescriptorV2 *descriptor = call_frame.descriptor(argument_index);",
     "  if (descriptor == nullptr ||",
-    "      (descriptor->flags & JSBRADGE_TYPED_ARG_NATIVE_VARIANT) != 0 ||",
+    "      (descriptor->flags & GODOTTSX_TYPED_ARG_NATIVE_VARIANT) != 0 ||",
     "      argument_index < 0 || argument_index >= call_frame.size()) {",
     "    return false;",
     "  }",
-    "  const JsBradgeTypedValue *args = call_frame.data();",
+    "  const GodotTSXTypedValue *args = call_frame.data();",
     "  if (args == nullptr || !decode_variant_value(validated, argument_index, args[argument_index], out_value)) {",
     "    return false;",
     "  }",
@@ -5425,16 +5425,16 @@ function emitCpp(
     "}",
     "",
     "template <typename T>",
-    "static bool decode_packed_variant_argument(const JsBradgeTypedCallFrame &call_frame, int argument_index, Variant::Type expected_type, T &out_value) {",
-    "  const JsBradgeNativeVariantView *native_view = call_frame.native_variant_view(argument_index);",
+    "static bool decode_packed_variant_argument(const GodotTSXTypedCallFrame &call_frame, int argument_index, Variant::Type expected_type, T &out_value) {",
+    "  const GodotTSXNativeVariantView *native_view = call_frame.native_variant_view(argument_index);",
     "  if (native_view == nullptr) {",
-    "    const JsBradgeTypedArgDescriptorV2 *descriptor = call_frame.descriptor(argument_index);",
-    "    if (descriptor == nullptr || (descriptor->flags & JSBRADGE_TYPED_ARG_NATIVE_VARIANT) != 0) {",
+    "    const GodotTSXTypedArgDescriptorV2 *descriptor = call_frame.descriptor(argument_index);",
+    "    if (descriptor == nullptr || (descriptor->flags & GODOTTSX_TYPED_ARG_NATIVE_VARIANT) != 0) {",
     "      return false;",
     "    }",
-    "    const JsBradgeTypedValue *args = call_frame.data();",
+    "    const GodotTSXTypedValue *args = call_frame.data();",
     "    if (args == nullptr) return false;",
-    "    const Variant decoded = JsBradgeTypedValueCodec::to_variant(args[argument_index]);",
+    "    const Variant decoded = GodotTSXTypedValueCodec::to_variant(args[argument_index]);",
     "    if (decoded.get_type() != expected_type) return false;",
     "    out_value = T(decoded);",
     "    return true;",
@@ -5448,7 +5448,7 @@ function emitCpp(
     "  return true;",
     "}",
     "",
-    "static bool make_variant_argument_array(const JsBradgeValidatedObjectCall &validated, const JsBradgeTypedCallFrame &call_frame, int arg_count, Array &variant_args) {",
+    "static bool make_variant_argument_array(const GodotTSXValidatedObjectCall &validated, const GodotTSXTypedCallFrame &call_frame, int arg_count, Array &variant_args) {",
     "  for (int index = 0; index < arg_count; index += 1) {",
     "    Variant decoded_arg;",
     "    if (!decode_variant_argument(validated, call_frame, index, Variant::VARIANT_MAX, decoded_arg)) {",
@@ -5459,42 +5459,42 @@ function emitCpp(
     "  return true;",
     "}",
     "",
-    "static Object *require_validated_receiver_native_ptr(const JsBradgeValidatedObjectCall &validated) {",
+    "static Object *require_validated_receiver_native_ptr(const GodotTSXValidatedObjectCall &validated) {",
     "  if (!validated.receiver.resolved || validated.registry == nullptr) return nullptr;",
-    "  return jsbradge_require_validated_native_ptr(validated.receiver);",
+    "  return godottsx_require_validated_native_ptr(validated.receiver);",
     "}",
     "",
-    "#if defined(JSBRADGE_WITH_V8) && JSBRADGE_NATIVE_CALL_SPEED",
-    "static Object *require_validated_receiver_native_ptr(const JsBradgeValidatedScalarCall &validated) {",
+    "#if defined(GODOTTSX_WITH_V8) && GODOTTSX_NATIVE_CALL_SPEED",
+    "static Object *require_validated_receiver_native_ptr(const GodotTSXValidatedScalarCall &validated) {",
     "  if (!validated.receiver.resolved || validated.registry == nullptr) return nullptr;",
-    "  return jsbradge_require_validated_native_ptr(validated.receiver);",
+    "  return godottsx_require_validated_native_ptr(validated.receiver);",
     "}",
     "#endif",
     "",
-    "static bool decode_validated_engine_object(const JsBradgeValidatedObjectCall &validated, int argument_index, uint32_t expected_class_id, JsBradgeEngineObjectV1 &out_value) {",
+    "static bool decode_validated_engine_object(const GodotTSXValidatedObjectCall &validated, int argument_index, uint32_t expected_class_id, GodotTSXEngineObjectV1 &out_value) {",
     "  out_value = nullptr;",
-    "  if (argument_index < 0 || argument_index >= JSBRADGE_TYPED_MAX_ARGS ||",
+    "  if (argument_index < 0 || argument_index >= GODOTTSX_TYPED_MAX_ARGS ||",
     "      validated.registry == nullptr) {",
     "    return false;",
     "  }",
-    "  const JsBradgeValidatedObject &argument = validated.arguments[argument_index];",
+    "  const GodotTSXValidatedObject &argument = validated.arguments[argument_index];",
     "  if (!argument.resolved ||",
     "      !validated.registry->is_typed_class_compatible(argument.class_id, expected_class_id)) {",
     "    return false;",
     "  }",
-    "  out_value = jsbradge_validated_engine_object(argument);",
+    "  out_value = godottsx_validated_engine_object(argument);",
     "  return out_value != nullptr;",
     "}",
     "",
     "template <typename T>",
-    "static bool decode_object_pointer(const JsBradgeValidatedObjectCall &validated, int argument_index, uint32_t expected_class_id, const JsBradgeTypedValue &value, T *&out_value) {",
-    "  if (value.kind != JsBradgeTypedValueKind::OBJECT ||",
-    "      argument_index < 0 || argument_index >= JSBRADGE_TYPED_MAX_ARGS ||",
+    "static bool decode_object_pointer(const GodotTSXValidatedObjectCall &validated, int argument_index, uint32_t expected_class_id, const GodotTSXTypedValue &value, T *&out_value) {",
+    "  if (value.kind != GodotTSXTypedValueKind::OBJECT ||",
+    "      argument_index < 0 || argument_index >= GODOTTSX_TYPED_MAX_ARGS ||",
     "      validated.registry == nullptr) {",
     "    return false;",
     "  }",
-    "  const JsBradgeValidatedObject &argument = validated.arguments[argument_index];",
-    "  Object *native_ptr = jsbradge_require_validated_native_ptr(argument);",
+    "  const GodotTSXValidatedObject &argument = validated.arguments[argument_index];",
+    "  Object *native_ptr = godottsx_require_validated_native_ptr(argument);",
     "  if (!argument.resolved || native_ptr == nullptr ||",
     "      !validated.registry->is_typed_object_compatible(native_ptr, argument.class_id, expected_class_id)) {",
     "    return false;",
@@ -5504,13 +5504,13 @@ function emitCpp(
     "}",
     "",
     "template <typename T>",
-    "static bool decode_validated_object_pointer(const JsBradgeValidatedObjectCall &validated, int argument_index, uint32_t expected_class_id, T *&out_value) {",
-    "  if (argument_index < 0 || argument_index >= JSBRADGE_TYPED_MAX_ARGS ||",
+    "static bool decode_validated_object_pointer(const GodotTSXValidatedObjectCall &validated, int argument_index, uint32_t expected_class_id, T *&out_value) {",
+    "  if (argument_index < 0 || argument_index >= GODOTTSX_TYPED_MAX_ARGS ||",
     "      validated.registry == nullptr) {",
     "    return false;",
     "  }",
-    "  const JsBradgeValidatedObject &argument = validated.arguments[argument_index];",
-    "  Object *native_ptr = jsbradge_require_validated_native_ptr(argument);",
+    "  const GodotTSXValidatedObject &argument = validated.arguments[argument_index];",
+    "  Object *native_ptr = godottsx_require_validated_native_ptr(argument);",
     "  if (!argument.resolved || native_ptr == nullptr ||",
     "      !validated.registry->is_typed_object_compatible(native_ptr, argument.class_id, expected_class_id)) {",
     "    return false;",
@@ -5534,12 +5534,12 @@ function emitCpp(
       lines.push(`  const uint64_t handle = store.bind_object(object, JSB_CLASS_${cppSymbol(cls.name)}, true);`);
       lines.push("  if (handle == 0) {");
       lines.push("    memdelete(object);");
-      lines.push("    return make_typed_error(JsBradgeTypedError::JSB_HANDLE_ALLOCATION_FAILED);");
+      lines.push("    return make_typed_error(GodotTSXTypedError::JSB_HANDLE_ALLOCATION_FAILED);");
       lines.push("  }");
-      lines.push("  JsBradgeTypedReturnValue typed_return;");
-      lines.push("  typed_return.kind = JsBradgeTypedReturnKind::OBJECT_HANDLE;");
-      lines.push(`  typed_return.typed = JsBradgeTypedValueCodec::encode_object(JSB_CLASS_${cppSymbol(cls.name)}, handle);`);
-      lines.push("  JsBradgeTypedCallResult result;");
+      lines.push("  GodotTSXTypedReturnValue typed_return;");
+      lines.push("  typed_return.kind = GodotTSXTypedReturnKind::OBJECT_HANDLE;");
+      lines.push(`  typed_return.typed = GodotTSXTypedValueCodec::encode_object(JSB_CLASS_${cppSymbol(cls.name)}, handle);`);
+      lines.push("  GodotTSXTypedCallResult result;");
       lines.push("  result.value = typed_return;");
       lines.push("  return result;");
       lines.push("}");
@@ -5563,20 +5563,20 @@ function emitCpp(
 
       if (fixedVarargStringNameReturnKind !== null) {
         lines.push(`${emitDirectFixedVarargStringNameMethodThunkSignature(cls, method, fixedVarargStringNameReturnKind)} {`);
-        lines.push("#if JSBRADGE_NATIVE_CALL_SPEED");
+        lines.push("#if GODOTTSX_NATIVE_CALL_SPEED");
         lines.push("  if (arguments == nullptr || arguments[0] == nullptr) return false;");
         if (fixedVarargStringNameReturnKind === "int") {
           lines.push("  if (return_value == nullptr) return false;");
         }
-        lines.push("  static const JsBradgeEngineMethodHandleV1 vararg_host_method =");
-        lines.push("      jsbradge_engine_typed_host_supports_fixed_vararg_string_name()");
-        lines.push("      ? jsbradge_resolve_engine_typed_vararg_method(");
+        lines.push("  static const GodotTSXEngineMethodHandleV1 vararg_host_method =");
+        lines.push("      godottsx_engine_typed_host_supports_fixed_vararg_string_name()");
+        lines.push("      ? godottsx_resolve_engine_typed_vararg_method(");
         lines.push(`            "${cls.name}", "${method.name}", uint32_t(${method.hash}u),`);
-        lines.push(`            JSBRADGE_ENGINE_TYPED_VARARG_STRING_NAME_${fixedVarargStringNameReturnKind.toUpperCase()})`);
+        lines.push(`            GODOTTSX_ENGINE_TYPED_VARARG_STRING_NAME_${fixedVarargStringNameReturnKind.toUpperCase()})`);
         lines.push("      : nullptr;");
         lines.push("  if (vararg_host_method != nullptr) {");
-        lines.push("    const JsBradgeEngineObjectV1 engine_receiver = jsbradge_validated_engine_object(validated.receiver);");
-        lines.push("    return engine_receiver != nullptr && jsbradge_call_engine_typed_fixed_vararg_string_name(");
+        lines.push("    const GodotTSXEngineObjectV1 engine_receiver = godottsx_validated_engine_object(validated.receiver);");
+        lines.push("    return engine_receiver != nullptr && godottsx_call_engine_typed_fixed_vararg_string_name(");
         lines.push("        vararg_host_method, engine_receiver, arguments[0],");
         lines.push(`        ${fixedVarargStringNameReturnKind === "int" ? "static_cast<int64_t *>(return_value)" : "nullptr"});`);
         lines.push("  }");
@@ -5605,7 +5605,7 @@ function emitCpp(
       )) {
         lines.push(`${emitDirectRequiredObjectMethodThunkSignature(cls, method)} {`);
         lines.push("  if (!validated.receiver.resolved || validated.registry == nullptr) return false;");
-        lines.push("  const JsBradgeEngineObjectV1 engine_receiver = jsbradge_validated_engine_object(validated.receiver);");
+        lines.push("  const GodotTSXEngineObjectV1 engine_receiver = godottsx_validated_engine_object(validated.receiver);");
         lines.push("  if (engine_receiver == nullptr) return false;");
         const directCallArgs = [];
         const engineCallArgs = [];
@@ -5617,7 +5617,7 @@ function emitCpp(
           const name = cppLocalName(arg.name ? camel(arg.name) : `arg${index}`, index);
           directCallArgs.push(name);
           const engineName = `${name}_engine_object`;
-          lines.push(`  JsBradgeEngineObjectV1 ${engineName} = nullptr;`);
+          lines.push(`  GodotTSXEngineObjectV1 ${engineName} = nullptr;`);
           lines.push(`  if (!decode_validated_engine_object(validated, ${index}, JSB_CLASS_${cppSymbol(type)}, ${engineName})) return false;`);
           engineCallArgs.push(engineName);
           requiredObjectArguments.push({ index, type, cppType, name });
@@ -5649,15 +5649,15 @@ function emitCpp(
             engineTypedHostMetadata,
           ));
           lines.push(...emitEngineHostAvailabilityLines());
-          lines.push("  static const JsBradgeEngineMethodHandleV1 engine_host_method = engine_host_available");
-          lines.push("      ? jsbradge_resolve_engine_typed_method_descriptor(");
+          lines.push("  static const GodotTSXEngineMethodHandleV1 engine_host_method = engine_host_available");
+          lines.push("      ? godottsx_resolve_engine_typed_method_descriptor(");
           lines.push(`            "${cls.name}",`);
           lines.push(`            "${method.name}",`);
           lines.push(`            uint32_t(${method.hash}u),`);
           lines.push("            engine_descriptor)");
           lines.push("      : nullptr;");
           lines.push("  if (engine_host_available) {");
-          lines.push("    return engine_host_method != nullptr && jsbradge_call_engine_typed_raw_ptrcall(");
+          lines.push("    return engine_host_method != nullptr && godottsx_call_engine_typed_raw_ptrcall(");
           lines.push("        engine_host_method,");
           lines.push("        engine_receiver,");
           lines.push(`        ${args.length > 0 ? "engine_arguments" : "nullptr"},`);
@@ -5696,7 +5696,7 @@ function emitCpp(
       if (zeroArgScalarKind !== null) {
         lines.push(`${emitDirectZeroArgScalarMethodThunkSignature(cls, method, zeroArgScalarKind)} {`);
         lines.push("  if (!validated.receiver.resolved) return false;");
-        lines.push("  const JsBradgeEngineObjectV1 engine_receiver = jsbradge_validated_engine_object(validated.receiver);");
+        lines.push("  const GodotTSXEngineObjectV1 engine_receiver = godottsx_validated_engine_object(validated.receiver);");
         lines.push("  if (engine_receiver == nullptr) return false;");
         const directCallArgs = [];
         for (let index = 0; index < args.length; index += 1) {
@@ -5713,18 +5713,18 @@ function emitCpp(
         }
         if (args.length === 0) {
           const engineSignature = zeroArgScalarKind === "bool"
-            ? "JSBRADGE_ENGINE_TYPED_SIGNATURE_BOOL_RETURN"
+            ? "GODOTTSX_ENGINE_TYPED_SIGNATURE_BOOL_RETURN"
             : zeroArgScalarKind === "int"
-              ? "JSBRADGE_ENGINE_TYPED_SIGNATURE_INT_RETURN"
-              : "JSBRADGE_ENGINE_TYPED_SIGNATURE_FLOAT_RETURN";
+              ? "GODOTTSX_ENGINE_TYPED_SIGNATURE_INT_RETURN"
+              : "GODOTTSX_ENGINE_TYPED_SIGNATURE_FLOAT_RETURN";
           const engineCall = zeroArgScalarKind === "bool"
-            ? "jsbradge_call_engine_typed_bool_return"
+            ? "godottsx_call_engine_typed_bool_return"
             : zeroArgScalarKind === "int"
-              ? "jsbradge_call_engine_typed_int_return"
-              : "jsbradge_call_engine_typed_float_return";
+              ? "godottsx_call_engine_typed_int_return"
+              : "godottsx_call_engine_typed_float_return";
           lines.push(...emitEngineHostAvailabilityLines());
-          lines.push("  static const JsBradgeEngineMethodHandleV1 engine_host_method = engine_host_available");
-          lines.push("      ? jsbradge_resolve_engine_typed_method(");
+          lines.push("  static const GodotTSXEngineMethodHandleV1 engine_host_method = engine_host_available");
+          lines.push("      ? godottsx_resolve_engine_typed_method(");
           lines.push(`            "${cls.name}",`);
           lines.push(`            "${method.name}",`);
           lines.push(`            uint32_t(${method.hash}u),`);
@@ -5746,8 +5746,8 @@ function emitCpp(
             engineTypedHostMetadata,
           ));
           lines.push(...emitEngineHostAvailabilityLines());
-          lines.push("  static const JsBradgeEngineMethodHandleV1 engine_host_method = engine_host_available");
-          lines.push("      ? jsbradge_resolve_engine_typed_method_descriptor(");
+          lines.push("  static const GodotTSXEngineMethodHandleV1 engine_host_method = engine_host_available");
+          lines.push("      ? godottsx_resolve_engine_typed_method_descriptor(");
           lines.push(`            "${cls.name}",`);
           lines.push(`            "${method.name}",`);
           lines.push(`            uint32_t(${method.hash}u),`);
@@ -5756,7 +5756,7 @@ function emitCpp(
           lines.push("  if (engine_host_available) {");
           lines.push("    if (engine_host_method == nullptr) return false;");
           lines.push(`    ${rawScalarCarrierCppType(zeroArgScalarKind)} engine_return{};`);
-          lines.push("    if (!jsbradge_call_engine_typed_raw_ptrcall_unfused(");
+          lines.push("    if (!godottsx_call_engine_typed_raw_ptrcall_unfused(");
           lines.push("            engine_host_method,");
           lines.push("            engine_receiver,");
           lines.push("            engine_arguments,");
@@ -5788,21 +5788,21 @@ function emitCpp(
       if (singleScalarArgVoidKind !== null) {
         lines.push(`${emitDirectSingleScalarArgVoidMethodThunkSignature(cls, method, singleScalarArgVoidKind)} {`);
         lines.push("  if (!validated.receiver.resolved) return false;");
-        lines.push("  const JsBradgeEngineObjectV1 engine_receiver = jsbradge_validated_engine_object(validated.receiver);");
+        lines.push("  const GodotTSXEngineObjectV1 engine_receiver = godottsx_validated_engine_object(validated.receiver);");
         lines.push("  if (engine_receiver == nullptr) return false;");
         const engineSignature = singleScalarArgVoidKind === "bool"
-          ? "JSBRADGE_ENGINE_TYPED_SIGNATURE_BOOL_ARG_VOID"
+          ? "GODOTTSX_ENGINE_TYPED_SIGNATURE_BOOL_ARG_VOID"
           : singleScalarArgVoidKind === "int"
-            ? "JSBRADGE_ENGINE_TYPED_SIGNATURE_INT_ARG_VOID"
-            : "JSBRADGE_ENGINE_TYPED_SIGNATURE_FLOAT_ARG_VOID";
+            ? "GODOTTSX_ENGINE_TYPED_SIGNATURE_INT_ARG_VOID"
+            : "GODOTTSX_ENGINE_TYPED_SIGNATURE_FLOAT_ARG_VOID";
         const engineCall = singleScalarArgVoidKind === "bool"
-          ? "jsbradge_call_engine_typed_bool_arg_void"
+          ? "godottsx_call_engine_typed_bool_arg_void"
           : singleScalarArgVoidKind === "int"
-            ? "jsbradge_call_engine_typed_int_arg_void"
-            : "jsbradge_call_engine_typed_float_arg_void";
+            ? "godottsx_call_engine_typed_int_arg_void"
+            : "godottsx_call_engine_typed_float_arg_void";
         lines.push(...emitEngineHostAvailabilityLines());
-        lines.push("  static const JsBradgeEngineMethodHandleV1 engine_host_method = engine_host_available");
-        lines.push("      ? jsbradge_resolve_engine_typed_method(");
+        lines.push("  static const GodotTSXEngineMethodHandleV1 engine_host_method = engine_host_available");
+        lines.push("      ? godottsx_resolve_engine_typed_method(");
         lines.push(`            "${cls.name}",`);
         lines.push(`            "${method.name}",`);
         lines.push(`            uint32_t(${method.hash}u),`);
@@ -5831,29 +5831,29 @@ function emitCpp(
       if (twoScalarArgVoidKinds !== null) {
         lines.push(`${emitDirectTwoScalarArgVoidMethodThunkSignature(cls, method)} {`);
         lines.push("  if (!validated.receiver.resolved || arguments == nullptr) return false;");
-        lines.push("  const JsBradgeEngineObjectV1 engine_receiver = jsbradge_validated_engine_object(validated.receiver);");
+        lines.push("  const GodotTSXEngineObjectV1 engine_receiver = godottsx_validated_engine_object(validated.receiver);");
         lines.push("  if (engine_receiver == nullptr) return false;");
         lines.push("  static const uint32_t engine_argument_kinds[] = {");
         for (const kind of twoScalarArgVoidKinds) {
           lines.push(`      ${engineTypedValueKindConstant(kind)},`);
         }
         lines.push("  };");
-        lines.push("  static const JsBradgeEngineTypedMethodDescriptorV1 engine_descriptor = {");
-        lines.push("      uint32_t(sizeof(JsBradgeEngineTypedMethodDescriptorV1)),");
-        lines.push("      JSBRADGE_ENGINE_TYPED_VALUE_VOID,");
+        lines.push("  static const GodotTSXEngineTypedMethodDescriptorV1 engine_descriptor = {");
+        lines.push("      uint32_t(sizeof(GodotTSXEngineTypedMethodDescriptorV1)),");
+        lines.push("      GODOTTSX_ENGINE_TYPED_VALUE_VOID,");
         lines.push("      2u,");
         lines.push("      engine_argument_kinds,");
         lines.push("  };");
         lines.push(...emitEngineHostAvailabilityLines());
-        lines.push("  static const JsBradgeEngineMethodHandleV1 engine_host_method = engine_host_available");
-        lines.push("      ? jsbradge_resolve_engine_typed_method_descriptor(");
+        lines.push("  static const GodotTSXEngineMethodHandleV1 engine_host_method = engine_host_available");
+        lines.push("      ? godottsx_resolve_engine_typed_method_descriptor(");
         lines.push(`            "${cls.name}",`);
         lines.push(`            "${method.name}",`);
         lines.push(`            uint32_t(${method.hash}u),`);
         lines.push("            engine_descriptor)");
         lines.push("      : nullptr;");
         lines.push("  if (engine_host_available) {");
-        lines.push("    return engine_host_method != nullptr && jsbradge_call_engine_typed_raw_ptrcall(");
+        lines.push("    return engine_host_method != nullptr && godottsx_call_engine_typed_raw_ptrcall(");
         lines.push("        engine_host_method,");
         lines.push("        engine_receiver,");
         lines.push("        arguments,");
@@ -5885,29 +5885,29 @@ function emitCpp(
         const { argumentKinds, returnKind } = twoScalarArgScalarReturnKinds;
         lines.push(`${emitDirectTwoScalarArgScalarReturnMethodThunkSignature(cls, method)} {`);
         lines.push("  if (!validated.receiver.resolved || arguments == nullptr || return_value == nullptr) return false;");
-        lines.push("  const JsBradgeEngineObjectV1 engine_receiver = jsbradge_validated_engine_object(validated.receiver);");
+        lines.push("  const GodotTSXEngineObjectV1 engine_receiver = godottsx_validated_engine_object(validated.receiver);");
         lines.push("  if (engine_receiver == nullptr) return false;");
         lines.push("  static const uint32_t engine_argument_kinds[] = {");
         for (const kind of argumentKinds) {
           lines.push(`      ${engineTypedValueKindConstant(kind)},`);
         }
         lines.push("  };");
-        lines.push("  static const JsBradgeEngineTypedMethodDescriptorV1 engine_descriptor = {");
-        lines.push("      uint32_t(sizeof(JsBradgeEngineTypedMethodDescriptorV1)),");
+        lines.push("  static const GodotTSXEngineTypedMethodDescriptorV1 engine_descriptor = {");
+        lines.push("      uint32_t(sizeof(GodotTSXEngineTypedMethodDescriptorV1)),");
         lines.push(`      ${engineTypedValueKindConstant(returnKind)},`);
         lines.push("      2u,");
         lines.push("      engine_argument_kinds,");
         lines.push("  };");
         lines.push(...emitEngineHostAvailabilityLines());
-        lines.push("  static const JsBradgeEngineMethodHandleV1 engine_host_method = engine_host_available");
-        lines.push("      ? jsbradge_resolve_engine_typed_method_descriptor(");
+        lines.push("  static const GodotTSXEngineMethodHandleV1 engine_host_method = engine_host_available");
+        lines.push("      ? godottsx_resolve_engine_typed_method_descriptor(");
         lines.push(`            "${cls.name}",`);
         lines.push(`            "${method.name}",`);
         lines.push(`            uint32_t(${method.hash}u),`);
         lines.push("            engine_descriptor)");
         lines.push("      : nullptr;");
         lines.push("  if (engine_host_available) {");
-        lines.push("    return engine_host_method != nullptr && jsbradge_call_engine_typed_raw_ptrcall(");
+        lines.push("    return engine_host_method != nullptr && godottsx_call_engine_typed_raw_ptrcall(");
         lines.push("        engine_host_method,");
         lines.push("        engine_receiver,");
         lines.push("        arguments,");
@@ -5942,29 +5942,29 @@ function emitCpp(
           ? emitDirectMultiScalarArgVoidMethodThunkSignature(cls, method)
           : emitDirectMultiScalarArgScalarReturnMethodThunkSignature(cls, method)} {`);
         lines.push(`  if (!validated.receiver.resolved || arguments == nullptr${isVoidReturn ? "" : " || return_value == nullptr"}) return false;`);
-        lines.push("  const JsBradgeEngineObjectV1 engine_receiver = jsbradge_validated_engine_object(validated.receiver);");
+        lines.push("  const GodotTSXEngineObjectV1 engine_receiver = godottsx_validated_engine_object(validated.receiver);");
         lines.push("  if (engine_receiver == nullptr) return false;");
         lines.push("  static const uint32_t engine_argument_kinds[] = {");
         for (const kind of argumentKinds) {
           lines.push(`      ${engineTypedValueKindConstant(kind)},`);
         }
         lines.push("  };");
-        lines.push("  static const JsBradgeEngineTypedMethodDescriptorV1 engine_descriptor = {");
-        lines.push("      uint32_t(sizeof(JsBradgeEngineTypedMethodDescriptorV1)),");
+        lines.push("  static const GodotTSXEngineTypedMethodDescriptorV1 engine_descriptor = {");
+        lines.push("      uint32_t(sizeof(GodotTSXEngineTypedMethodDescriptorV1)),");
         lines.push(`      ${engineTypedValueKindConstant(returnKind)},`);
         lines.push(`      ${argumentKinds.length}u,`);
         lines.push("      engine_argument_kinds,");
         lines.push("  };");
         lines.push(...emitEngineHostAvailabilityLines());
-        lines.push("  static const JsBradgeEngineMethodHandleV1 engine_host_method = engine_host_available");
-        lines.push("      ? jsbradge_resolve_engine_typed_method_descriptor(");
+        lines.push("  static const GodotTSXEngineMethodHandleV1 engine_host_method = engine_host_available");
+        lines.push("      ? godottsx_resolve_engine_typed_method_descriptor(");
         lines.push(`            "${cls.name}",`);
         lines.push(`            "${method.name}",`);
         lines.push(`            uint32_t(${method.hash}u),`);
         lines.push("            engine_descriptor)");
         lines.push("      : nullptr;");
         lines.push("  if (engine_host_available) {");
-        lines.push("    return engine_host_method != nullptr && jsbradge_call_engine_typed_raw_ptrcall(");
+        lines.push("    return engine_host_method != nullptr && godottsx_call_engine_typed_raw_ptrcall(");
         lines.push("        engine_host_method,");
         lines.push("        engine_receiver,");
         lines.push("        arguments,");
@@ -5992,17 +5992,17 @@ function emitCpp(
       }
 
       const nativeMethod = activeNativeMethodSpecs.has(nativeMethodKey(cls, method));
-      if (nativeMethod) lines.push("#if !defined(JSBRADGE_WITH_V8)");
+      if (nativeMethod) lines.push("#if !defined(GODOTTSX_WITH_V8)");
       lines.push(`${emitThunkSignature(cls, method)} {`);
       lines.push(`  // Typed ABI method id: ${method.methodId}`);
-      lines.push("  const JsBradgeTypedValue *args = call_frame.data();");
+      lines.push("  const GodotTSXTypedValue *args = call_frame.data();");
       lines.push("  const int arg_count = call_frame.size();");
 
       const varargMethod = method.isVararg || method.is_vararg;
       const argumentCountChecks = [];
       if (varargMethod) {
         if (requiredArgs > 0) argumentCountChecks.push(`arg_count < ${requiredArgs}`);
-        argumentCountChecks.push("arg_count > JSBRADGE_TYPED_MAX_ARGS");
+        argumentCountChecks.push("arg_count > GODOTTSX_TYPED_MAX_ARGS");
       } else if (requiredArgs === args.length) {
         argumentCountChecks.push(`arg_count != ${args.length}`);
       } else {
@@ -6011,7 +6011,7 @@ function emitCpp(
       }
       if (args.length > 0) argumentCountChecks.push("(arg_count > 0 && args == nullptr)");
       lines.push(`  if (${argumentCountChecks.join(" || ")}) {`);
-      lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+      lines.push("    return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);");
       lines.push("  }");
 
       const usesGeneratedEngineHost =
@@ -6026,18 +6026,18 @@ function emitCpp(
         lines.push("  (void)validated;");
         lines.push(`  ${cppClassName} *target = ${cppClassName}::get_singleton();`);
         lines.push("  if (target == nullptr) {");
-        lines.push("    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);");
+        lines.push("    return make_typed_error(GodotTSXTypedError::JSB_OBJECT_DISPOSED);");
         lines.push("  }");
       } else if (wrapperlessEngineReceiver) {
-        lines.push("  const JsBradgeEngineObjectV1 engine_receiver = jsbradge_validated_engine_object(validated.receiver);");
+        lines.push("  const GodotTSXEngineObjectV1 engine_receiver = godottsx_validated_engine_object(validated.receiver);");
         lines.push("  if (engine_receiver == nullptr) {");
-        lines.push("    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);");
+        lines.push("    return make_typed_error(GodotTSXTypedError::JSB_OBJECT_DISPOSED);");
         lines.push("  }");
       } else {
         const cppClassName = godotCppClassName(cls.name);
         lines.push("  Object *receiver_native = require_validated_receiver_native_ptr(validated);");
         lines.push("  if (receiver_native == nullptr) {");
-          lines.push("    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);");
+          lines.push("    return make_typed_error(GodotTSXTypedError::JSB_OBJECT_DISPOSED);");
         lines.push("  }");
         lines.push(`  ${cppClassName} *target = static_cast<${cppClassName} *>(receiver_native);`);
       }
@@ -6047,12 +6047,12 @@ function emitCpp(
         const indent = varargMethod ? "    " : "  ";
         lines.push(`${indent}Array variant_args;`);
         lines.push(`${indent}if (!make_variant_argument_array(validated, call_frame, arg_count, variant_args)) {`);
-        lines.push(`${indent}  return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);`);
+        lines.push(`${indent}  return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);`);
         lines.push(`${indent}}`);
         if (returnType === "void") {
           lines.push(`${indent}target->callv(StringName(${JSON.stringify(method.name)}), variant_args);`);
           lines.push(...emitMutationStaging(args, [], index => `variant_args[${index}]`).map(line => varargMethod ? `  ${line}` : line));
-          lines.push(`${indent}return JsBradgeTypedCallResult();`);
+          lines.push(`${indent}return GodotTSXTypedCallResult();`);
         } else {
           lines.push(`${indent}Variant ret = target->callv(StringName(${JSON.stringify(method.name)}), variant_args);`);
           lines.push(...emitMutationStaging(args, [], index => `variant_args[${index}]`).map(line => varargMethod ? `  ${line}` : line));
@@ -6104,9 +6104,9 @@ function emitCpp(
         lines.push(`  const void *engine_arguments[] = {${carrierNames.map((name) => `&${name}`).join(", ")}};`);
         lines.push("  (void)store;");
         lines.push(`  if (!${cppDirectTwoScalarArgVoidMethodSymbol(cls.name, method.name)}(validated, engine_arguments)) {`);
-        lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+        lines.push("    return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);");
         lines.push("  }");
-        lines.push("  return JsBradgeTypedCallResult();");
+        lines.push("  return GodotTSXTypedCallResult();");
         lines.push("}");
         if (nativeMethod) lines.push("#endif");
         lines.push("");
@@ -6125,7 +6125,7 @@ function emitCpp(
         lines.push(`  ${rawScalarCarrierCppType(returnKind)} engine_return{};`);
         lines.push("  (void)store;");
         lines.push(`  if (!${cppDirectTwoScalarArgScalarReturnMethodSymbol(cls.name, method.name)}(validated, engine_arguments, &engine_return)) {`);
-        lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+        lines.push("    return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);");
         lines.push("  }");
         lines.push(...emitReturnResult(
           returnType,
@@ -6150,13 +6150,13 @@ function emitCpp(
         lines.push("  (void)store;");
         if (returnKind === "void") {
           lines.push(`  if (!${cppDirectMultiScalarArgVoidMethodSymbol(cls.name, method.name)}(validated, engine_arguments)) {`);
-          lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+          lines.push("    return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);");
           lines.push("  }");
-          lines.push("  return JsBradgeTypedCallResult();");
+          lines.push("  return GodotTSXTypedCallResult();");
         } else {
           lines.push(`  ${rawScalarCarrierCppType(returnKind)} engine_return{};`);
           lines.push(`  if (!${cppDirectMultiScalarArgScalarReturnMethodSymbol(cls.name, method.name)}(validated, engine_arguments, &engine_return)) {`);
-          lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+          lines.push("    return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);");
           lines.push("  }");
           lines.push(...emitReturnResult(
             returnType,
@@ -6193,7 +6193,7 @@ function emitCpp(
           const cppClassName = godotCppClassName(cls.name);
           lines.push("  Object *receiver_native = require_validated_receiver_native_ptr(validated);");
           lines.push("  if (receiver_native == nullptr) {");
-          lines.push("    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);");
+          lines.push("    return make_typed_error(GodotTSXTypedError::JSB_OBJECT_DISPOSED);");
           lines.push("  }");
           lines.push(`  ${cppClassName} *target = static_cast<${cppClassName} *>(receiver_native);`);
         }
@@ -6286,7 +6286,7 @@ function emitCpp(
         );
       }
 
-      if (scalarKind !== "JsBradgeTypedScalarKind::NONE") {
+      if (scalarKind !== "GodotTSXTypedScalarKind::NONE") {
         const engineScalar = engineTypedScalarPropertyMetadata(scalarKind);
         lines.push(`${emitScalarPropertyThunkSignature(cls, property, "get")} {`);
         lines.push("  if (engine_receiver == nullptr) return false;");
@@ -6357,7 +6357,7 @@ function emitCpp(
         }
       }
 
-      if (flatValueKind !== "JsBradgeTypedFlatValueKind::NONE") {
+      if (flatValueKind !== "GodotTSXTypedFlatValueKind::NONE") {
         lines.push(`${emitFlatPropertyThunkSignature(cls, property, "get")} {`);
         lines.push("  if (engine_receiver == nullptr) return false;");
         if (ENGINE_TYPED_HOST_PROPERTY_DISPATCH && getterHostAccessor) {
@@ -6374,7 +6374,7 @@ function emitCpp(
               pointerName: "&engine_property_return",
             },
             [
-              "out_value = JsBradgeTypedFlatValueCodec::encode(engine_property_return);",
+              "out_value = GodotTSXTypedFlatValueCodec::encode(engine_property_return);",
               `return out_value.kind == ${flatValueKind};`,
             ],
             "return false;",
@@ -6384,7 +6384,7 @@ function emitCpp(
         lines.push("  Object *receiver = internal::get_object_instance_binding(static_cast<GodotObject *>(engine_receiver));");
         lines.push("  if (receiver == nullptr) return false;");
         lines.push(`  ${godotCppClassName(cls.name)} *target = static_cast<${godotCppClassName(cls.name)} *>(receiver);`);
-        lines.push(`  out_value = JsBradgeTypedFlatValueCodec::encode(${directPropertyGetterCallExpression(cls, property)});`);
+        lines.push(`  out_value = GodotTSXTypedFlatValueCodec::encode(${directPropertyGetterCallExpression(cls, property)});`);
         lines.push(`  return out_value.kind == ${flatValueKind};`);
         lines.push("}");
         lines.push("");
@@ -6392,7 +6392,7 @@ function emitCpp(
           lines.push(`${emitFlatPropertyThunkSignature(cls, property, "set")} {`);
           lines.push("  if (engine_receiver == nullptr) return false;");
           lines.push(`  ${godotCppClassName(propertyType)} decoded_value;`);
-          lines.push("  if (!JsBradgeTypedFlatValueCodec::decode(value, decoded_value)) return false;");
+          lines.push("  if (!GodotTSXTypedFlatValueCodec::decode(value, decoded_value)) return false;");
           if (ENGINE_TYPED_HOST_PROPERTY_DISPATCH && setterHostAccessor) {
             const { method, metadata } = setterHostAccessor;
             lines.push(...emitEngineTypedPropertyRawCall(
@@ -6437,8 +6437,8 @@ function emitCpp(
             {
               lines: [
                 ...(fixedContainerReturn ? [
-                  "#if JSBRADGE_NATIVE_CALL_SPEED",
-                  `    JsBradgeNativeContainerReturnFrame<Variant::${containerVariantKind}> engine_property_return(return_seeds);`,
+                  "#if GODOTTSX_NATIVE_CALL_SPEED",
+                  `    GodotTSXNativeContainerReturnFrame<Variant::${containerVariantKind}> engine_property_return(return_seeds);`,
                   "    void *engine_property_return_ptr = engine_property_return.native_ptr();",
                   "    if (engine_property_return_ptr == nullptr) return false;",
                   "#else",
@@ -6451,7 +6451,7 @@ function emitCpp(
             },
             [
               ...(fixedContainerReturn ? [
-                "#if JSBRADGE_NATIVE_CALL_SPEED",
+                "#if GODOTTSX_NATIVE_CALL_SPEED",
                 "out_value = engine_property_return.take_value();",
                 "#else",
                 "out_value = Variant(engine_property_return);",
@@ -6513,12 +6513,12 @@ function emitCpp(
       lines.push(`${emitPropertyThunkSignature(cls, property, "get")} {`);
       lines.push(`  // Typed ABI property id: ${property.propertyId}`);
       lines.push("  if (arg_count != 0) {");
-      lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+      lines.push("    return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);");
       lines.push("  }");
       if (usePropertyFallback) {
         lines.push("  Object *receiver_native = require_validated_receiver_native_ptr(validated);");
         lines.push("  if (receiver_native == nullptr) {");
-        lines.push("    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);");
+        lines.push("    return make_typed_error(GodotTSXTypedError::JSB_OBJECT_DISPOSED);");
         lines.push("  }");
         lines.push(`  ${godotCppClassName(cls.name)} *target = static_cast<${godotCppClassName(cls.name)} *>(receiver_native);`);
         lines.push(`  Variant ret = target->get(StringName(${JSON.stringify(property.name)}));`);
@@ -6526,9 +6526,9 @@ function emitCpp(
         lines.push("}");
         lines.push("");
       } else {
-        lines.push("  const JsBradgeEngineObjectV1 engine_receiver = jsbradge_validated_engine_object(validated.receiver);");
+        lines.push("  const GodotTSXEngineObjectV1 engine_receiver = godottsx_validated_engine_object(validated.receiver);");
         lines.push("  if (engine_receiver == nullptr) {");
-        lines.push("    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);");
+        lines.push("    return make_typed_error(GodotTSXTypedError::JSB_OBJECT_DISPOSED);");
         lines.push("  }");
         if (ENGINE_TYPED_HOST_PROPERTY_DISPATCH && getterHostAccessor) {
           lines.push(...emitEngineTypedHostMethodCall(
@@ -6546,7 +6546,7 @@ function emitCpp(
         }
         lines.push("  Object *receiver_native = require_validated_receiver_native_ptr(validated);");
         lines.push("  if (receiver_native == nullptr) {");
-        lines.push("    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);");
+        lines.push("    return make_typed_error(GodotTSXTypedError::JSB_OBJECT_DISPOSED);");
         lines.push("  }");
         lines.push(`  ${godotCppClassName(cls.name)} *target = static_cast<${godotCppClassName(cls.name)} *>(receiver_native);`);
         lines.push(...directPropertyGetLines(cls, property, propertyType, exposedClassNames));
@@ -6561,27 +6561,27 @@ function emitCpp(
       lines.push(`${emitPropertyThunkSignature(cls, property, "set")} {`);
       lines.push(`  // Typed ABI property id: ${property.propertyId}`);
       lines.push("  if (arg_count != 1 || args == nullptr) {");
-      lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+      lines.push("    return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);");
       lines.push("  }");
       if (usePropertyFallback) {
         lines.push("  Object *receiver_native = require_validated_receiver_native_ptr(validated);");
         lines.push("  if (receiver_native == nullptr) {");
-        lines.push("    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);");
+        lines.push("    return make_typed_error(GodotTSXTypedError::JSB_OBJECT_DISPOSED);");
         lines.push("  }");
         lines.push(`  ${godotCppClassName(cls.name)} *target = static_cast<${godotCppClassName(cls.name)} *>(receiver_native);`);
         lines.push("  Variant property_value;");
         lines.push("  if (!decode_variant_value(validated, 0, args[0], property_value)) {");
-        lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+        lines.push("    return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);");
         lines.push("  }");
         lines.push(`  target->set(StringName(${JSON.stringify(property.name)}), property_value);`);
-        lines.push("  return JsBradgeTypedCallResult();");
+        lines.push("  return GodotTSXTypedCallResult();");
         lines.push("}");
         lines.push("");
         continue;
       }
-      lines.push("  const JsBradgeEngineObjectV1 engine_receiver = jsbradge_validated_engine_object(validated.receiver);");
+      lines.push("  const GodotTSXEngineObjectV1 engine_receiver = godottsx_validated_engine_object(validated.receiver);");
       lines.push("  if (engine_receiver == nullptr) {");
-      lines.push("    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);");
+      lines.push("    return make_typed_error(GodotTSXTypedError::JSB_OBJECT_DISPOSED);");
       lines.push("  }");
       const propertyArgument = { name: "value", type: propertyType };
       const rawObjectValue = setterHostAccessor !== null &&
@@ -6615,8 +6615,8 @@ function emitCpp(
             decoded.name,
           ),
           engineTypedIgnoredReturnCarrier(method, metadata),
-          ["return JsBradgeTypedCallResult();"],
-          "return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);",
+          ["return GodotTSXTypedCallResult();"],
+          "return make_typed_error(GodotTSXTypedError::JSB_METHOD_NOT_BOUND);",
           {
             receiverExpression: "engine_receiver",
             rawObjectArguments: true,
@@ -6625,7 +6625,7 @@ function emitCpp(
       }
       lines.push("  Object *receiver_native = require_validated_receiver_native_ptr(validated);");
       lines.push("  if (receiver_native == nullptr) {");
-      lines.push("    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);");
+      lines.push("    return make_typed_error(GodotTSXTypedError::JSB_OBJECT_DISPOSED);");
       lines.push("  }");
       lines.push(`  ${godotCppClassName(cls.name)} *target = static_cast<${godotCppClassName(cls.name)} *>(receiver_native);`);
       let fallbackPropertyValue = decoded.name;
@@ -6654,11 +6654,11 @@ function emitCpp(
   if (emitSignalThunk && classes.some((cls) => cls.signals.length > 0)) {
     lines.push(`${emitSignalThunkSignature()} {`);
     lines.push("  if (arg_count != 1 || args == nullptr) {");
-    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+    lines.push("    return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);");
     lines.push("  }");
     lines.push("  Object *target = require_validated_receiver_native_ptr(validated);");
     lines.push("  if (target == nullptr) {");
-    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);");
+    lines.push("    return make_typed_error(GodotTSXTypedError::JSB_OBJECT_DISPOSED);");
     lines.push("  }");
     lines.push("  StringName signal_name;");
     lines.push("  int signal_argument_count = -1;");
@@ -6672,11 +6672,11 @@ function emitCpp(
       }
     }
     lines.push("    default:");
-    lines.push("      return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
+    lines.push("      return make_typed_error(GodotTSXTypedError::JSB_METHOD_NOT_BOUND);");
     lines.push("  }");
-    lines.push("  if (operation != JsBradgeTypedSignalOperation::CONNECT &&");
+    lines.push("  if (operation != GodotTSXTypedSignalOperation::CONNECT &&");
     lines.push("      !target->has_signal(signal_name)) {");
-    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
+    lines.push("    return make_typed_error(GodotTSXTypedError::JSB_METHOD_NOT_BOUND);");
     lines.push("  }");
     lines.push("  Variant callback_variant;");
     lines.push("  const bool has_native_callable =");
@@ -6685,65 +6685,65 @@ function emitCpp(
     lines.push("  if (has_native_callable) {");
     lines.push("    const Callable callable = callback_variant;");
     lines.push("    if (!callable.is_valid()) {");
-    lines.push("      return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+    lines.push("      return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);");
     lines.push("    }");
-    lines.push("    if (operation == JsBradgeTypedSignalOperation::CONNECT) {");
+    lines.push("    if (operation == GodotTSXTypedSignalOperation::CONNECT) {");
     lines.push("      const Error connect_error = target->connect(signal_name, callable);");
     lines.push("      if (connect_error == OK) {");
-    lines.push("        return JsBradgeTypedCallResult();");
+    lines.push("        return GodotTSXTypedCallResult();");
     lines.push("      }");
     lines.push("      // Preserve the old idempotent duplicate-connect behavior without");
     lines.push("      // paying for is_connected on the common successful path.");
     lines.push("      if (connect_error == ERR_INVALID_PARAMETER &&");
     lines.push("          target->is_connected(signal_name, callable)) {");
-    lines.push("        return JsBradgeTypedCallResult();");
+    lines.push("        return GodotTSXTypedCallResult();");
     lines.push("      }");
-    lines.push("      return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
+    lines.push("      return make_typed_error(GodotTSXTypedError::JSB_METHOD_NOT_BOUND);");
     lines.push("    }");
-    lines.push("    if (operation == JsBradgeTypedSignalOperation::IS_CONNECTED) {");
+    lines.push("    if (operation == GodotTSXTypedSignalOperation::IS_CONNECTED) {");
     lines.push("      return make_variant_slow_path_result(");
     lines.push("          Variant(target->is_connected(signal_name, callable)));");
     lines.push("    }");
-    lines.push("    if (operation == JsBradgeTypedSignalOperation::DISCONNECT) {");
+    lines.push("    if (operation == GodotTSXTypedSignalOperation::DISCONNECT) {");
     lines.push("      if (!target->is_connected(signal_name, callable)) {");
-    lines.push("        return JsBradgeTypedCallResult();");
+    lines.push("        return GodotTSXTypedCallResult();");
     lines.push("      }");
     lines.push("      target->disconnect(signal_name, callable);");
     lines.push("      return target->is_connected(signal_name, callable)");
-    lines.push("          ? make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND)");
-    lines.push("          : JsBradgeTypedCallResult();");
+    lines.push("          ? make_typed_error(GodotTSXTypedError::JSB_METHOD_NOT_BOUND)");
+    lines.push("          : GodotTSXTypedCallResult();");
     lines.push("    }");
-    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
+    lines.push("    return make_typed_error(GodotTSXTypedError::JSB_METHOD_NOT_BOUND);");
     lines.push("  }");
     lines.push("  String callback_id;");
     lines.push("  if (!decode_string(args[0], callback_id) || callback_id.is_empty()) {");
-    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+    lines.push("    return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);");
     lines.push("  }");
-    lines.push("  if (operation == JsBradgeTypedSignalOperation::CONNECT) {");
+    lines.push("  if (operation == GodotTSXTypedSignalOperation::CONNECT) {");
     lines.push("    return store.connect_signal(target, signal_name, callback_id, signal_argument_count);");
     lines.push("  }");
-    lines.push("  if (operation == JsBradgeTypedSignalOperation::IS_CONNECTED) {");
+    lines.push("  if (operation == GodotTSXTypedSignalOperation::IS_CONNECTED) {");
     lines.push("    return store.is_signal_connected(target, signal_name, callback_id, signal_argument_count);");
     lines.push("  }");
-    lines.push("  if (operation == JsBradgeTypedSignalOperation::DISCONNECT) {");
+    lines.push("  if (operation == GodotTSXTypedSignalOperation::DISCONNECT) {");
     lines.push("    return store.disconnect_signal(target, signal_name, callback_id, signal_argument_count);");
     lines.push("  }");
-    lines.push("  return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
+    lines.push("  return make_typed_error(GodotTSXTypedError::JSB_METHOD_NOT_BOUND);");
     lines.push("}");
     lines.push("");
 
     lines.push(`${emitSignalThunkSignature(true)} {`);
     lines.push("  if (call_frame.size() != 1) {");
-    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+    lines.push("    return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);");
     lines.push("  }");
-    lines.push("  const JsBradgeNativeVariantView *native_view = call_frame.native_variant_view(0);");
+    lines.push("  const GodotTSXNativeVariantView *native_view = call_frame.native_variant_view(0);");
     lines.push("  if (native_view == nullptr) {");
     lines.push(`    return ${cppSignalConnectSymbol()}(`);
     lines.push("        store, validated, signal_id, operation, call_frame.data(), call_frame.size());");
     lines.push("  }");
     lines.push("  if (native_view->input == nullptr ||");
     lines.push("      native_view->type != native_view->input->get_type()) {");
-    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+    lines.push("    return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);");
     lines.push("  }");
     lines.push("  if (native_view->type != Variant::CALLABLE) {");
     lines.push(`    return ${cppSignalConnectSymbol()}(`);
@@ -6751,7 +6751,7 @@ function emitCpp(
     lines.push("  }");
     lines.push("  Object *target = require_validated_receiver_native_ptr(validated);");
     lines.push("  if (target == nullptr) {");
-    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_OBJECT_DISPOSED);");
+    lines.push("    return make_typed_error(GodotTSXTypedError::JSB_OBJECT_DISPOSED);");
     lines.push("  }");
     lines.push("  StringName signal_name;");
     lines.push("  switch (signal_id) {");
@@ -6763,41 +6763,41 @@ function emitCpp(
       }
     }
     lines.push("    default:");
-    lines.push("      return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
+    lines.push("      return make_typed_error(GodotTSXTypedError::JSB_METHOD_NOT_BOUND);");
     lines.push("  }");
-    lines.push("  if (operation != JsBradgeTypedSignalOperation::CONNECT &&");
+    lines.push("  if (operation != GodotTSXTypedSignalOperation::CONNECT &&");
     lines.push("      !target->has_signal(signal_name)) {");
-    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
+    lines.push("    return make_typed_error(GodotTSXTypedError::JSB_METHOD_NOT_BOUND);");
     lines.push("  }");
     lines.push("  const Callable callable = *native_view->input;");
     lines.push("  if (!callable.is_valid()) {");
-    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_TYPE_MISMATCH);");
+    lines.push("    return make_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);");
     lines.push("  }");
-    lines.push("  if (operation == JsBradgeTypedSignalOperation::CONNECT) {");
+    lines.push("  if (operation == GodotTSXTypedSignalOperation::CONNECT) {");
     lines.push("    const Error connect_error = target->connect(signal_name, callable);");
     lines.push("    if (connect_error == OK) {");
-    lines.push("      return JsBradgeTypedCallResult();");
+    lines.push("      return GodotTSXTypedCallResult();");
     lines.push("    }");
     lines.push("    if (connect_error == ERR_INVALID_PARAMETER &&");
     lines.push("        target->is_connected(signal_name, callable)) {");
-    lines.push("      return JsBradgeTypedCallResult();");
+    lines.push("      return GodotTSXTypedCallResult();");
     lines.push("    }");
-    lines.push("    return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
+    lines.push("    return make_typed_error(GodotTSXTypedError::JSB_METHOD_NOT_BOUND);");
     lines.push("  }");
-    lines.push("  if (operation == JsBradgeTypedSignalOperation::IS_CONNECTED) {");
+    lines.push("  if (operation == GodotTSXTypedSignalOperation::IS_CONNECTED) {");
     lines.push("    return make_variant_slow_path_result(");
     lines.push("        Variant(target->is_connected(signal_name, callable)));");
     lines.push("  }");
-    lines.push("  if (operation == JsBradgeTypedSignalOperation::DISCONNECT) {");
+    lines.push("  if (operation == GodotTSXTypedSignalOperation::DISCONNECT) {");
     lines.push("    if (!target->is_connected(signal_name, callable)) {");
-    lines.push("      return JsBradgeTypedCallResult();");
+    lines.push("      return GodotTSXTypedCallResult();");
     lines.push("    }");
     lines.push("    target->disconnect(signal_name, callable);");
     lines.push("    return target->is_connected(signal_name, callable)");
-    lines.push("        ? make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND)");
-    lines.push("        : JsBradgeTypedCallResult();");
+    lines.push("        ? make_typed_error(GodotTSXTypedError::JSB_METHOD_NOT_BOUND)");
+    lines.push("        : GodotTSXTypedCallResult();");
     lines.push("  }");
-    lines.push("  return make_typed_error(JsBradgeTypedError::JSB_METHOD_NOT_BOUND);");
+    lines.push("  return make_typed_error(GodotTSXTypedError::JSB_METHOD_NOT_BOUND);");
     lines.push("}");
     lines.push("");
   }
@@ -6837,17 +6837,17 @@ function emitGeneratedCppAggregateCoordinator(classes, shardCount) {
   const lines = [];
   const shards = Array.from({ length: shardCount }, (_, index) => index);
   for (const shardIndex of shards) {
-    lines.push(`void ${generatedCppShardFunction("visit_generated_godot_typed_classes", shardIndex)}(JsBradgeGeneratedTypedClassVisitor visitor, void *user_data);`);
+    lines.push(`void ${generatedCppShardFunction("visit_generated_godot_typed_classes", shardIndex)}(GodotTSXGeneratedTypedClassVisitor visitor, void *user_data);`);
     lines.push(`bool ${generatedCppShardFunction("generated_godot_typed_parent_class_id", shardIndex)}(uint32_t class_id, uint32_t &parent_class_id);`);
-    lines.push(`bool ${generatedCppShardFunction("visit_generated_godot_typed_methods_for_class", shardIndex)}(uint32_t declaring_class_id, JsBradgeGeneratedTypedMethodVisitor visitor, void *user_data);`);
-    lines.push(`bool ${generatedCppShardFunction("visit_generated_godot_typed_properties_for_class", shardIndex)}(uint32_t declaring_class_id, JsBradgeGeneratedTypedPropertyVisitor visitor, void *user_data);`);
+    lines.push(`bool ${generatedCppShardFunction("visit_generated_godot_typed_methods_for_class", shardIndex)}(uint32_t declaring_class_id, GodotTSXGeneratedTypedMethodVisitor visitor, void *user_data);`);
+    lines.push(`bool ${generatedCppShardFunction("visit_generated_godot_typed_properties_for_class", shardIndex)}(uint32_t declaring_class_id, GodotTSXGeneratedTypedPropertyVisitor visitor, void *user_data);`);
     lines.push(`bool ${generatedCppShardFunction("generated_godot_typed_signal_callback_identity", shardIndex)}(uint32_t signal_id, uint32_t &callback_identity_id);`);
-    lines.push(`bool ${generatedCppShardFunction("visit_generated_godot_typed_signals_for_class", shardIndex)}(uint32_t declaring_class_id, JsBradgeGeneratedTypedSignalVisitor visitor, void *user_data);`);
-    lines.push(`void ${generatedCppShardFunction("register_generated_godot_typed_classes", shardIndex)}(JsBradgeTypedBindingRegistry &registry);`);
-    lines.push(`void ${generatedCppShardFunction("register_generated_godot_typed_members", shardIndex)}(JsBradgeTypedBindingRegistry &registry);`);
+    lines.push(`bool ${generatedCppShardFunction("visit_generated_godot_typed_signals_for_class", shardIndex)}(uint32_t declaring_class_id, GodotTSXGeneratedTypedSignalVisitor visitor, void *user_data);`);
+    lines.push(`void ${generatedCppShardFunction("register_generated_godot_typed_classes", shardIndex)}(GodotTSXTypedBindingRegistry &registry);`);
+    lines.push(`void ${generatedCppShardFunction("register_generated_godot_typed_members", shardIndex)}(GodotTSXTypedBindingRegistry &registry);`);
   }
   lines.push("");
-  lines.push("void visit_generated_godot_typed_classes(JsBradgeGeneratedTypedClassVisitor visitor, void *user_data) {");
+  lines.push("void visit_generated_godot_typed_classes(GodotTSXGeneratedTypedClassVisitor visitor, void *user_data) {");
   lines.push("  if (visitor == nullptr) return;");
   for (const shardIndex of shards) {
     lines.push(`  ${generatedCppShardFunction("visit_generated_godot_typed_classes", shardIndex)}(visitor, user_data);`);
@@ -6860,25 +6860,25 @@ function emitGeneratedCppAggregateCoordinator(classes, shardCount) {
   }
   lines.push("  return 0;");
   lines.push("}", "");
-  lines.push("void visit_generated_godot_typed_methods_for_class(uint32_t declaring_class_id, JsBradgeGeneratedTypedMethodVisitor visitor, void *user_data) {");
+  lines.push("void visit_generated_godot_typed_methods_for_class(uint32_t declaring_class_id, GodotTSXGeneratedTypedMethodVisitor visitor, void *user_data) {");
   lines.push("  if (visitor == nullptr) return;");
   for (const shardIndex of shards) {
     lines.push(`  if (${generatedCppShardFunction("visit_generated_godot_typed_methods_for_class", shardIndex)}(declaring_class_id, visitor, user_data)) return;`);
   }
   lines.push("}", "");
-  lines.push("void visit_generated_godot_typed_methods(JsBradgeGeneratedTypedMethodVisitor visitor, void *user_data) {");
+  lines.push("void visit_generated_godot_typed_methods(GodotTSXGeneratedTypedMethodVisitor visitor, void *user_data) {");
   lines.push("  if (visitor == nullptr) return;");
   for (const cls of classes) {
     lines.push(`  visit_generated_godot_typed_methods_for_class(JSB_CLASS_${cppSymbol(cls.name)}, visitor, user_data);`);
   }
   lines.push("}", "");
-  lines.push("void visit_generated_godot_typed_properties_for_class(uint32_t declaring_class_id, JsBradgeGeneratedTypedPropertyVisitor visitor, void *user_data) {");
+  lines.push("void visit_generated_godot_typed_properties_for_class(uint32_t declaring_class_id, GodotTSXGeneratedTypedPropertyVisitor visitor, void *user_data) {");
   lines.push("  if (visitor == nullptr) return;");
   for (const shardIndex of shards) {
     lines.push(`  if (${generatedCppShardFunction("visit_generated_godot_typed_properties_for_class", shardIndex)}(declaring_class_id, visitor, user_data)) return;`);
   }
   lines.push("}", "");
-  lines.push("void visit_generated_godot_typed_properties(JsBradgeGeneratedTypedPropertyVisitor visitor, void *user_data) {");
+  lines.push("void visit_generated_godot_typed_properties(GodotTSXGeneratedTypedPropertyVisitor visitor, void *user_data) {");
   lines.push("  if (visitor == nullptr) return;");
   for (const cls of classes) {
     lines.push(`  visit_generated_godot_typed_properties_for_class(JSB_CLASS_${cppSymbol(cls.name)}, visitor, user_data);`);
@@ -6891,19 +6891,19 @@ function emitGeneratedCppAggregateCoordinator(classes, shardCount) {
   }
   lines.push("  return signal_id;");
   lines.push("}", "");
-  lines.push("void visit_generated_godot_typed_signals_for_class(uint32_t declaring_class_id, JsBradgeGeneratedTypedSignalVisitor visitor, void *user_data) {");
+  lines.push("void visit_generated_godot_typed_signals_for_class(uint32_t declaring_class_id, GodotTSXGeneratedTypedSignalVisitor visitor, void *user_data) {");
   lines.push("  if (visitor == nullptr) return;");
   for (const shardIndex of shards) {
     lines.push(`  if (${generatedCppShardFunction("visit_generated_godot_typed_signals_for_class", shardIndex)}(declaring_class_id, visitor, user_data)) return;`);
   }
   lines.push("}", "");
-  lines.push("void visit_generated_godot_typed_signals(JsBradgeGeneratedTypedSignalVisitor visitor, void *user_data) {");
+  lines.push("void visit_generated_godot_typed_signals(GodotTSXGeneratedTypedSignalVisitor visitor, void *user_data) {");
   lines.push("  if (visitor == nullptr) return;");
   for (const cls of classes) {
     lines.push(`  visit_generated_godot_typed_signals_for_class(JSB_CLASS_${cppSymbol(cls.name)}, visitor, user_data);`);
   }
   lines.push("}", "");
-  lines.push("void register_generated_godot_typed_bindings(JsBradgeTypedBindingRegistry &registry) {");
+  lines.push("void register_generated_godot_typed_bindings(GodotTSXTypedBindingRegistry &registry) {");
   for (const shardIndex of shards) {
     lines.push(`  ${generatedCppShardFunction("register_generated_godot_typed_classes", shardIndex)}(registry);`);
   }
@@ -6945,11 +6945,11 @@ function emitGeneratedCppAggregateShard({
   const classRegistration = generatedCppShardFunction("register_generated_godot_typed_classes", shardIndex);
   const memberRegistration = generatedCppShardFunction("register_generated_godot_typed_members", shardIndex);
 
-  lines.push(`void ${classesVisitor}(JsBradgeGeneratedTypedClassVisitor visitor, void *user_data) {`);
+  lines.push(`void ${classesVisitor}(GodotTSXGeneratedTypedClassVisitor visitor, void *user_data) {`);
   for (const cls of emittedClasses) {
     const constructible = isConstructibleClass(cls, singletonNames, nonConstructibleNames);
     lines.push(
-      `  visitor(JsBradgeGeneratedTypedClassInfo{${JSON.stringify(cls.name)}, JSB_CLASS_${cppSymbol(cls.name)}, ${constructible ? "true" : "false"}, ${constructible ? cppDirectConstructSymbol(cls.name) : "nullptr"}}, user_data);`,
+      `  visitor(GodotTSXGeneratedTypedClassInfo{${JSON.stringify(cls.name)}, JSB_CLASS_${cppSymbol(cls.name)}, ${constructible ? "true" : "false"}, ${constructible ? cppDirectConstructSymbol(cls.name) : "nullptr"}}, user_data);`,
     );
   }
   lines.push("}", "");
@@ -6967,7 +6967,7 @@ function emitGeneratedCppAggregateShard({
   lines.push("  }");
   lines.push("}", "");
 
-  lines.push(`bool ${methodsVisitor}(uint32_t declaring_class_id, JsBradgeGeneratedTypedMethodVisitor visitor, void *user_data) {`);
+  lines.push(`bool ${methodsVisitor}(uint32_t declaring_class_id, GodotTSXGeneratedTypedMethodVisitor visitor, void *user_data) {`);
   lines.push("  switch (declaring_class_id) {");
   for (const cls of emittedClasses) {
     lines.push(`    case JSB_CLASS_${cppSymbol(cls.name)}:`);
@@ -6991,10 +6991,10 @@ function emitGeneratedCppAggregateShard({
       const nativeSpec = activeNativeMethodSpecs.get(nativeMethodKey(cls, method));
       const nativeSpecExpression = nativeSpec === undefined
         ? "nullptr"
-        : `JSBRADGE_GENERATED_NATIVE_METHOD_SPEC(${nativeSpec.index})`;
+        : `GODOTTSX_GENERATED_NATIVE_METHOD_SPEC(${nativeSpec.index})`;
       const containerTransaction = activeNativeMethodRoutes.get(nativeMethodKey(cls, method)) === "container-transaction";
       lines.push(
-        `      visitor(JsBradgeGeneratedTypedMethodInfo{${JSON.stringify(memberNames.methodNames.get(method))}, ${JSON.stringify(method.name)}, JSB_CLASS_${cppSymbol(cls.name)}, ${method.methodId}, ${requiredArgumentCount(method, `${cls.name}.${method.name}`)}, ${getArguments(method).length}, ${(method.isVararg || method.is_vararg) ? "true" : "false"}, ${directRequiredObjectThunk}, ${directDestructiveThunk}, ${generatedMethodDisposalMode(cls.name, method.name)}, ${isGodotStaticMethod(method) ? "true" : "false"}, ${nativeSpecExpression}, ${containerTransaction ? "true" : "false"}}, user_data);`,
+        `      visitor(GodotTSXGeneratedTypedMethodInfo{${JSON.stringify(memberNames.methodNames.get(method))}, ${JSON.stringify(method.name)}, JSB_CLASS_${cppSymbol(cls.name)}, ${method.methodId}, ${requiredArgumentCount(method, `${cls.name}.${method.name}`)}, ${getArguments(method).length}, ${(method.isVararg || method.is_vararg) ? "true" : "false"}, ${directRequiredObjectThunk}, ${directDestructiveThunk}, ${generatedMethodDisposalMode(cls.name, method.name)}, ${isGodotStaticMethod(method) ? "true" : "false"}, ${nativeSpecExpression}, ${containerTransaction ? "true" : "false"}}, user_data);`,
       );
     }
     lines.push("      return true;");
@@ -7003,7 +7003,7 @@ function emitGeneratedCppAggregateShard({
   lines.push("  }");
   lines.push("}", "");
 
-  lines.push(`bool ${propertiesVisitor}(uint32_t declaring_class_id, JsBradgeGeneratedTypedPropertyVisitor visitor, void *user_data) {`);
+  lines.push(`bool ${propertiesVisitor}(uint32_t declaring_class_id, GodotTSXGeneratedTypedPropertyVisitor visitor, void *user_data) {`);
   lines.push("  switch (declaring_class_id) {");
   for (const cls of emittedClasses) {
     lines.push(`    case JSB_CLASS_${cppSymbol(cls.name)}:`);
@@ -7016,10 +7016,10 @@ function emitGeneratedCppAggregateShard({
         slowPathMembers,
         typedPathMembers,
       );
-      const scalarGetter = scalarKind === "JsBradgeTypedScalarKind::NONE"
+      const scalarGetter = scalarKind === "GodotTSXTypedScalarKind::NONE"
         ? "nullptr"
         : cppScalarPropertyGetSymbol(cls.name, property.name);
-      const scalarSetter = scalarKind === "JsBradgeTypedScalarKind::NONE" || isReadonlyProperty(property)
+      const scalarSetter = scalarKind === "GodotTSXTypedScalarKind::NONE" || isReadonlyProperty(property)
         ? "nullptr"
         : cppScalarPropertySetSymbol(cls.name, property.name);
       const flatValueKind = directFlatValuePropertyKind(
@@ -7029,10 +7029,10 @@ function emitGeneratedCppAggregateShard({
         slowPathMembers,
         typedPathMembers,
       );
-      const flatGetter = flatValueKind === "JsBradgeTypedFlatValueKind::NONE"
+      const flatGetter = flatValueKind === "GodotTSXTypedFlatValueKind::NONE"
         ? "nullptr"
         : cppFlatPropertyGetSymbol(cls.name, property.name);
-      const flatSetter = flatValueKind === "JsBradgeTypedFlatValueKind::NONE" || isReadonlyProperty(property)
+      const flatSetter = flatValueKind === "GodotTSXTypedFlatValueKind::NONE" || isReadonlyProperty(property)
         ? "nullptr"
         : cppFlatPropertySetSymbol(cls.name, property.name);
       const nativeVariantAccessor = supportsDirectNativeVariantPropertyAccessor(
@@ -7049,7 +7049,7 @@ function emitGeneratedCppAggregateShard({
         ? cppNativeVariantPropertySetSymbol(cls.name, property.name)
         : "nullptr";
       lines.push(
-        `      visitor(JsBradgeGeneratedTypedPropertyInfo{${JSON.stringify(memberNames.propertyNames.get(property))}, ${JSON.stringify(property.name)}, JSB_CLASS_${cppSymbol(cls.name)}, ${property.propertyId}, ${scalarKind}, ${scalarGetter}, ${scalarSetter}, ${flatValueKind}, ${flatGetter}, ${flatSetter}, ${nativeVariantGetter}, ${nativeVariantSetter}}, user_data);`,
+        `      visitor(GodotTSXGeneratedTypedPropertyInfo{${JSON.stringify(memberNames.propertyNames.get(property))}, ${JSON.stringify(property.name)}, JSB_CLASS_${cppSymbol(cls.name)}, ${property.propertyId}, ${scalarKind}, ${scalarGetter}, ${scalarSetter}, ${flatValueKind}, ${flatGetter}, ${flatSetter}, ${nativeVariantGetter}, ${nativeVariantSetter}}, user_data);`,
       );
     }
     lines.push("      return true;");
@@ -7074,14 +7074,14 @@ function emitGeneratedCppAggregateShard({
   lines.push("  }");
   lines.push("}", "");
 
-  lines.push(`bool ${signalsVisitor}(uint32_t declaring_class_id, JsBradgeGeneratedTypedSignalVisitor visitor, void *user_data) {`);
+  lines.push(`bool ${signalsVisitor}(uint32_t declaring_class_id, GodotTSXGeneratedTypedSignalVisitor visitor, void *user_data) {`);
   lines.push("  switch (declaring_class_id) {");
   for (const cls of emittedClasses) {
     lines.push(`    case JSB_CLASS_${cppSymbol(cls.name)}:`);
     const memberNames = memberNamePlan.get(cls.name);
     for (const signal of cls.signals) {
       lines.push(
-        `      visitor(JsBradgeGeneratedTypedSignalInfo{${JSON.stringify(memberNames.signalNames.get(signal))}, ${JSON.stringify(memberNames.signalConnectedNames.get(signal))}, ${JSON.stringify(signal.name)}, JSB_CLASS_${cppSymbol(cls.name)}, ${signal.signalId}, ${getArguments(signal).length}}, user_data);`,
+        `      visitor(GodotTSXGeneratedTypedSignalInfo{${JSON.stringify(memberNames.signalNames.get(signal))}, ${JSON.stringify(memberNames.signalConnectedNames.get(signal))}, ${JSON.stringify(signal.name)}, JSB_CLASS_${cppSymbol(cls.name)}, ${signal.signalId}, ${getArguments(signal).length}}, user_data);`,
       );
     }
     lines.push("      return true;");
@@ -7090,10 +7090,10 @@ function emitGeneratedCppAggregateShard({
   lines.push("  }");
   lines.push("}", "");
 
-  lines.push(`void ${classRegistration}(JsBradgeTypedBindingRegistry &registry) {`);
+  lines.push(`void ${classRegistration}(GodotTSXTypedBindingRegistry &registry) {`);
   lines.push(...classRegistrationLines);
   lines.push("}", "");
-  lines.push(`void ${memberRegistration}(JsBradgeTypedBindingRegistry &registry) {`);
+  lines.push(`void ${memberRegistration}(GodotTSXTypedBindingRegistry &registry) {`);
   if (shardIndex === 0) {
     lines.push("  registry.register_typed_signal_frame_thunk(jsb_typed_signal_connect_frame);");
   }
@@ -7328,11 +7328,11 @@ function emitTsFacade(classes, exposedClassNames, inheritsByClassName, exposure,
           // as Node.get_child_count(). The branch is marked speed-only at the
           // generated-source boundary; compact resource builds strip it so
           // extra JS code never enters an unselected package profile.
-          lines.push("      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */");
+          lines.push("      /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */");
           lines.push("      if (arguments.length === 0) {");
           emitDirectNativeReturn("nativeMethod.call(nativeObject)", "        ");
           lines.push("      }");
-          lines.push("      /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */");
+          lines.push("      /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */");
         }
         emitDirectNativeReturn(directCallExpression, "      ");
         lines.push("    }");
@@ -7721,7 +7721,7 @@ function engineTypedClosedMethodCoverageExclusion(
   }
   if (
     generatedMethodDisposalMode(cls.name, method.name) !==
-    "JsBradgeTypedDisposalMode::NONE"
+    "GodotTSXTypedDisposalMode::NONE"
   ) {
     return "special-ownership-method";
   }
@@ -7951,10 +7951,10 @@ function emitV8FastBindingsHeader() {
     "#pragma once",
     "",
     "#include <cstdint>",
-    '#include "../core/jsbradge_build_config.h"',
-    '#include "../core/jsbradge_typed_binding_registry.h"',
+    '#include "../core/godottsx_build_config.h"',
+    '#include "../core/godottsx_typed_binding_registry.h"',
     "",
-    "#if defined(JSBRADGE_WITH_V8)",
+    "#if defined(GODOTTSX_WITH_V8)",
     "#include <v8.h>",
     "#include <v8-fast-api-calls.h>",
     "",
@@ -7966,15 +7966,15 @@ function emitV8FastBindingsHeader() {
     "v8::FunctionCallback generated_v8_specialized_method_callback(",
     "    uint32_t declaring_class_id,",
     "    uint32_t method_id);",
-    "#if JSBRADGE_NATIVE_CALL_SPEED",
+    "#if GODOTTSX_NATIVE_CALL_SPEED",
     "bool generated_v8_zero_arg_scalar_method(",
     "    uint32_t declaring_class_id,",
     "    uint32_t method_id,",
-    "    JsBradgeTypedZeroArgScalarMethod &out);",
+    "    GodotTSXTypedZeroArgScalarMethod &out);",
     "bool generated_v8_single_scalar_arg_void_method(",
     "    uint32_t declaring_class_id,",
     "    uint32_t method_id,",
-    "    JsBradgeTypedSingleScalarArgVoidMethod &out);",
+    "    GodotTSXTypedSingleScalarArgVoidMethod &out);",
     "v8::FunctionCallback generated_v8_zero_arg_scalar_callback(",
     "    uint32_t declaring_class_id,",
     "    uint32_t method_id);",
@@ -8018,7 +8018,7 @@ function emitV8FastBindingsCpp(
   const lines = [
     '#include "godot_v8_fast_bindings.h"',
     "",
-    "#if defined(JSBRADGE_WITH_V8)",
+    "#if defined(GODOTTSX_WITH_V8)",
     '#include "godot_typed_bindings.h"',
     '#include "../backends/v8/v8_typed_bindings.h"',
     "",
@@ -8067,7 +8067,7 @@ function emitV8FastBindingsCpp(
     lines.push("}");
     lines.push("");
   }
-  lines.push("#if JSBRADGE_NATIVE_CALL_SPEED");
+  lines.push("#if GODOTTSX_NATIVE_CALL_SPEED");
   for (const { cls, method, kind, callbackSymbol } of directZeroArgScalarCallbacks) {
     const dispatchName = kind === "bool"
       ? "dispatch_v8_generated_zero_arg_bool_callback"
@@ -8327,10 +8327,10 @@ function emitV8FastBindingsCpp(
       method,
       kind,
       kindExpression: kind === "bool"
-        ? "JsBradgeTypedZeroArgScalarKind::BOOL"
+        ? "GodotTSXTypedZeroArgScalarKind::BOOL"
         : kind === "int"
-          ? "JsBradgeTypedZeroArgScalarKind::INT"
-          : "JsBradgeTypedZeroArgScalarKind::FLOAT",
+          ? "GodotTSXTypedZeroArgScalarKind::INT"
+          : "GodotTSXTypedZeroArgScalarKind::FLOAT",
       boolThunk: kind === "bool"
         ? cppDirectZeroArgScalarMethodSymbol(cls.name, method.name, kind)
         : "nullptr",
@@ -8350,10 +8350,10 @@ function emitV8FastBindingsCpp(
       method,
       kind,
       kindExpression: kind === "bool"
-        ? "JsBradgeTypedSingleScalarArgVoidKind::BOOL"
+        ? "GodotTSXTypedSingleScalarArgVoidKind::BOOL"
         : kind === "int"
-          ? "JsBradgeTypedSingleScalarArgVoidKind::INT"
-          : "JsBradgeTypedSingleScalarArgVoidKind::FLOAT",
+          ? "GodotTSXTypedSingleScalarArgVoidKind::INT"
+          : "GodotTSXTypedSingleScalarArgVoidKind::FLOAT",
       boolThunk: kind === "bool"
         ? cppDirectSingleScalarArgVoidMethodSymbol(cls.name, method.name, kind)
         : "nullptr",
@@ -8394,13 +8394,13 @@ function emitV8FastBindingsCpp(
   }
   lines.push("};");
   lines.push("");
-  lines.push("#if JSBRADGE_NATIVE_CALL_SPEED");
+  lines.push("#if GODOTTSX_NATIVE_CALL_SPEED");
   lines.push("struct V8GeneratedZeroArgScalarMethodEntry {");
   lines.push("  uint64_t key;");
-  lines.push("  JsBradgeTypedZeroArgScalarKind kind;");
-  lines.push("  JsBradgeTypedDirectBoolScalarThunk bool_thunk;");
-  lines.push("  JsBradgeTypedDirectIntScalarThunk int_thunk;");
-  lines.push("  JsBradgeTypedDirectFloatScalarThunk float_thunk;");
+  lines.push("  GodotTSXTypedZeroArgScalarKind kind;");
+  lines.push("  GodotTSXTypedDirectBoolScalarThunk bool_thunk;");
+  lines.push("  GodotTSXTypedDirectIntScalarThunk int_thunk;");
+  lines.push("  GodotTSXTypedDirectFloatScalarThunk float_thunk;");
   lines.push("};");
   lines.push("");
   lines.push("const V8GeneratedZeroArgScalarMethodEntry kV8GeneratedZeroArgScalarMethodEntries[] = {");
@@ -8411,10 +8411,10 @@ function emitV8FastBindingsCpp(
   lines.push("");
   lines.push("struct V8GeneratedSingleScalarArgVoidMethodEntry {");
   lines.push("  uint64_t key;");
-  lines.push("  JsBradgeTypedSingleScalarArgVoidKind kind;");
-  lines.push("  JsBradgeTypedDirectBoolArgVoidMethodThunk bool_thunk;");
-  lines.push("  JsBradgeTypedDirectIntArgVoidMethodThunk int_thunk;");
-  lines.push("  JsBradgeTypedDirectFloatArgVoidMethodThunk float_thunk;");
+  lines.push("  GodotTSXTypedSingleScalarArgVoidKind kind;");
+  lines.push("  GodotTSXTypedDirectBoolArgVoidMethodThunk bool_thunk;");
+  lines.push("  GodotTSXTypedDirectIntArgVoidMethodThunk int_thunk;");
+  lines.push("  GodotTSXTypedDirectFloatArgVoidMethodThunk float_thunk;");
   lines.push("};");
   lines.push("");
   lines.push("const V8GeneratedSingleScalarArgVoidMethodEntry kV8GeneratedSingleScalarArgVoidMethodEntries[] = {");
@@ -8437,12 +8437,12 @@ function emitV8FastBindingsCpp(
   lines.push("");
   lines.push("} // namespace");
   lines.push("");
-  lines.push("#if JSBRADGE_NATIVE_CALL_SPEED");
+  lines.push("#if GODOTTSX_NATIVE_CALL_SPEED");
   lines.push("bool generated_v8_zero_arg_scalar_method(");
   lines.push("    uint32_t declaring_class_id,");
   lines.push("    uint32_t method_id,");
-  lines.push("    JsBradgeTypedZeroArgScalarMethod &out) {");
-  lines.push("  out = JsBradgeTypedZeroArgScalarMethod();");
+  lines.push("    GodotTSXTypedZeroArgScalarMethod &out) {");
+  lines.push("  out = GodotTSXTypedZeroArgScalarMethod();");
   lines.push("  const uint64_t key = (uint64_t(declaring_class_id) << 32) | uint64_t(method_id);");
   lines.push("  size_t low = 0;");
   lines.push("  size_t high = sizeof(kV8GeneratedZeroArgScalarMethodEntries) / sizeof(kV8GeneratedZeroArgScalarMethodEntries[0]);");
@@ -8481,8 +8481,8 @@ function emitV8FastBindingsCpp(
   lines.push("bool generated_v8_single_scalar_arg_void_method(");
   lines.push("    uint32_t declaring_class_id,");
   lines.push("    uint32_t method_id,");
-  lines.push("    JsBradgeTypedSingleScalarArgVoidMethod &out) {");
-  lines.push("  out = JsBradgeTypedSingleScalarArgVoidMethod();");
+  lines.push("    GodotTSXTypedSingleScalarArgVoidMethod &out) {");
+  lines.push("  out = GodotTSXTypedSingleScalarArgVoidMethod();");
   lines.push("  const uint64_t key = (uint64_t(declaring_class_id) << 32) | uint64_t(method_id);");
   lines.push("  size_t low = 0;");
   lines.push("  size_t high = sizeof(kV8GeneratedSingleScalarArgVoidMethodEntries) / sizeof(kV8GeneratedSingleScalarArgVoidMethodEntries[0]);");
@@ -8628,7 +8628,7 @@ function emitManifest(classes, exposure, exposedClassNames) {
       generatedFromFullApiRegistry: exposure.generatedFromFullApiRegistry === true,
       nativeContainerConstructors: PUBLIC_NATIVE_CONTAINER_CONSTRUCTORS,
       nativeContainerProtocol: {
-        contract: "jsbradge-typed-abi-v2",
+        contract: "godottsx-typed-abi-v2",
         createOperation: "CREATE_CONTAINER",
         createOperationCode: 13,
         clearOperation: "CLEAR",
@@ -8758,7 +8758,7 @@ function emitObjectModelManifest(classes, exposure, exposedClassNames) {
   ) + "\n";
 }
 
-function isJsBradgeRepoRoot(outputRoot) {
+function isGodotTSXRepoRoot(outputRoot) {
   const packagePath = path.join(outputRoot, "package.json");
   if (!fs.existsSync(packagePath)) {
     return false;
@@ -8766,9 +8766,9 @@ function isJsBradgeRepoRoot(outputRoot) {
   try {
     const packageJson = readJsonFile(packagePath, "output package");
     return (
-      packageJson.name === "jsbradge" &&
+      packageJson.name === "godottsx" &&
       fs.existsSync(path.join(outputRoot, "js-core")) &&
-      fs.existsSync(path.join(outputRoot, "native", "jsbradge_runtime")) &&
+      fs.existsSync(path.join(outputRoot, "native", "godottsx_runtime")) &&
       fs.existsSync(path.join(outputRoot, "mini-game-host", "shared-sdk"))
     );
   } catch {
@@ -8958,7 +8958,7 @@ function emitReport(classes, exposure, metadata, generatedCpp, generatedV8FastCp
         slowPathMembers,
         typedPathMembers,
       );
-      if (scalarKind === "JsBradgeTypedScalarKind::NONE") continue;
+      if (scalarKind === "GodotTSXTypedScalarKind::NONE") continue;
       const scalarMetadata = engineTypedScalarPropertyMetadata(scalarKind);
       const writable = !isReadonlyProperty(property);
       generatedScalarProperties.push({ kind: scalarMetadata.reportKind, writable });
@@ -9099,19 +9099,19 @@ function emitReport(classes, exposure, metadata, generatedCpp, generatedV8FastCp
       ),
       generatedEngineTypedHostMethodCacheSites: countGeneratedOccurrences(
         generatedCpp,
-        "static const JsBradgeEngineMethodHandleV1 engine_host_method =",
+        "static const GodotTSXEngineMethodHandleV1 engine_host_method =",
       ),
       generatedEngineTypedHostAccessorCacheSites: countGeneratedOccurrences(
         generatedCpp,
-        "static const JsBradgeEngineMethodHandleV1 engine_host_accessor =",
+        "static const GodotTSXEngineMethodHandleV1 engine_host_accessor =",
       ),
       generatedEngineTypedHostDescriptorResolverSites: countGeneratedOccurrences(
         generatedCpp,
-        "jsbradge_resolve_engine_typed_method_descriptor(",
+        "godottsx_resolve_engine_typed_method_descriptor(",
       ),
       generatedEngineTypedHostScalarResolverSites: countGeneratedOccurrences(
         generatedCpp,
-        "jsbradge_resolve_engine_typed_method(",
+        "godottsx_resolve_engine_typed_method(",
       ),
       generatedEngineTypedHostObjectAndSingletonEligibleMethods:
         generatedEngineTypedHostObjectAndSingletonMethods.length,
@@ -9317,9 +9317,9 @@ function collectGeneratedCppRegistrationLines(
       const methodLines = [];
       const containerTransaction = activeNativeMethodRoutes.get(nativeMethodKey(cls, method)) === "container-transaction";
       if (nativeSpec !== undefined) {
-        methodLines.push("#if defined(JSBRADGE_WITH_V8)");
+        methodLines.push("#if defined(GODOTTSX_WITH_V8)");
         for (const registrationClassName of registrationClassNames) {
-          methodLines.push(`  registry.register_native_method(JSB_CLASS_${cppSymbol(registrationClassName)}, *JSBRADGE_GENERATED_NATIVE_METHOD_SPEC(${nativeSpec.index}));`);
+          methodLines.push(`  registry.register_native_method(JSB_CLASS_${cppSymbol(registrationClassName)}, *GODOTTSX_GENERATED_NATIVE_METHOD_SPEC(${nativeSpec.index}));`);
         }
         methodLines.push("#else");
       }
@@ -9453,9 +9453,9 @@ function main() {
   );
 
   const outputRoot = path.resolve(outDir);
-  const isRepoRoot = isJsBradgeRepoRoot(outputRoot);
+  const isRepoRoot = isGodotTSXRepoRoot(outputRoot);
   const tsOutDir = isRepoRoot ? path.join(outputRoot, "js-core", "generated") : outputRoot;
-  const nativeOutDir = isRepoRoot ? path.join(outputRoot, "native", "jsbradge_runtime", "generated") : outputRoot;
+  const nativeOutDir = isRepoRoot ? path.join(outputRoot, "native", "godottsx_runtime", "generated") : outputRoot;
   const minigameOutDir = isRepoRoot ? path.join(outputRoot, "mini-game-host", "shared-sdk", "generated") : outputRoot;
   const reportOutDir = isRepoRoot ? path.join(outputRoot, ".generated", "godot-typed-bindings") : outputRoot;
   for (const dir of nativeOnly ? [nativeOutDir] : [tsOutDir, nativeOutDir, minigameOutDir, reportOutDir]) {

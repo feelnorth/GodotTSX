@@ -14,7 +14,7 @@ const DEFAULT_CONTRACT_PATH = path.join(__dirname, "workload-contract.json");
 const PUBLIC_CONTRACT_PATH = path.join(__dirname, "workload-contract-public-gdextension.json");
 const WORKLOAD_BASIS = Object.freeze({
   path: "tools/windows-v8-canonical-commercial/workload-contract.json",
-  sha256: "15360be44ce8c8ec741532a55138dab52b0169680a49b6b2cc1ae5f7746d3ecf",
+  sha256: "8aea0d2b196a02b16ce0b9ce5fed2c8161855c0248432641d9b45e050b7def45",
 });
 const LEGACY_TYPED_HOST_MODE = "engine-typed-host-required";
 const PUBLIC_TYPED_HOST_MODE = "public-gdextension";
@@ -64,7 +64,7 @@ function validateCanonicalCommercialContract(value) {
     assert.deepEqual(value, expected, "Public deployment must preserve every workload, sampling and budget field");
     return value;
   }
-  assert.equal(value.schema, "jsbradge-windows-v8-canonical-commercial-contract-v1");
+  assert.equal(value.schema, "godottsx-windows-v8-canonical-commercial-contract-v1");
   assert.equal(value.contractVersion, 2);
   assert.equal(value.platform, "windows-x86_64");
   assert.equal(value.stage, "windows-only-before-cross-platform-sync");

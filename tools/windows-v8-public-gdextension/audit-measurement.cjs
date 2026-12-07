@@ -18,7 +18,7 @@ const allowedChanges = new Set([
   "tools/windows-v8-canonical-commercial/run-common-host-mechanisms.cjs",
   "tools/windows-v8-canonical-commercial/mechanism-family-contract.cjs",
   "tools/windows-v8-canonical-commercial/report-writer.cjs",
-  "tools/windows-v8-benchmark-core/jsbradge-runner.cjs",
+  "tools/windows-v8-benchmark-core/godottsx-runner.cjs",
   "tools/windows-v8-benchmark-core/report-writer.cjs",
   "tools/engine-typed-host-build/validate-windows-stage.cjs",
   "tests/windows-v8-canonical-profile-admission-regression.cjs",
@@ -45,20 +45,20 @@ function generators(relativePath, frozen) {
   };
   const factory = vm.runInThisContext(Module.wrap(source.replace(/^#![^\r\n]*(?:\r?\n)/, "") +
     "\nmodule.exports.__sourceAudit = { " +
-    (relativePath.includes("jsbradge-runner") ? "benchmarkEntrySource, benchmarkValidationSource" : "benchmarkEntrySource: benchmarkRunnerSource") + " };"), { filename: file });
+    (relativePath.includes("godottsx-runner") ? "benchmarkEntrySource, benchmarkValidationSource" : "benchmarkEntrySource: benchmarkRunnerSource") + " };"), { filename: file });
   factory(loaded.exports, safeRequire, loaded, file, path.dirname(file));
   return loaded.exports.__sourceAudit;
 }
 
 const generated = [];
-for (const engine of ["jsbradge", "godotjs"]) {
+for (const engine of ["godottsx", "godotjs"]) {
   const file = "tools/windows-v8-benchmark-core/" + engine + "-runner.cjs";
   const prior = generators(file, true);
   const current = generators(file, false);
   const a = prior.benchmarkEntrySource(), b = current.benchmarkEntrySource();
   assert.equal(b, a, engine + " business JS must remain byte-for-byte identical");
   generated.push({ engine, bytes: Buffer.byteLength(b), sha256: hash(b), businessEntryIdentical: true });
-  if (engine === "jsbradge") {
+  if (engine === "godottsx") {
     const aGuard = prior.benchmarkValidationSource(), bGuard = current.benchmarkValidationSource();
     const start = "func _validate_benchmark_registration(", end = "func _find_sample(";
     const split = source => {
@@ -73,7 +73,7 @@ for (const engine of ["jsbradge", "godotjs"]) {
 
 const products = [];
 for (const [variant, expected] of [["release-v8-speed", before.releaseSha256], ["release-v8-speed-test-probes", before.probeSha256]]) {
-  const relative = ".generated-checks/native-runtime-speed/windows/" + variant + "/jsbradge_runtime.dll";
+  const relative = ".generated-checks/native-runtime-speed/windows/" + variant + "/godottsx_runtime.dll";
   assert.equal(sha(path.join(root, relative)), expected);
   const provenance = read(path.join(root, relative + ".provenance.json"));
   assert.equal(provenance.artifactSha256, expected);

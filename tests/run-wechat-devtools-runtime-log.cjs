@@ -29,7 +29,7 @@ const collectionEvidenceDir = path.join(outputDir, "minigame-runtime-evidence");
 const collectionPackageManifestPath = path.join(collectionEvidenceDir, "wechat-package-manifest.json");
 
 async function main() {
-  const miniGameCfg = JSON.parse(fs.readFileSync(path.join(demoRoot, "jsbradge.minigame.json"), "utf8"));
+  const miniGameCfg = JSON.parse(fs.readFileSync(path.join(demoRoot, "godottsx.minigame.json"), "utf8"));
   const appid = (process.env.WECHAT_MINIGAME_APPID || miniGameCfg?.platforms?.wechat?.appId || "").trim() || resolveRequiredEnv("WECHAT_MINIGAME_APPID");
   const logs = [];
   const seenLogs = new Set();
@@ -47,7 +47,7 @@ async function main() {
     : ((process.env.WECHAT_RUNTIME_LOCAL_SUBPACKAGES || "1").trim() !== "0" && !requestedRemoteAssetBaseUrl ? "" : server.assetBaseUrl);
   const env = {
     ...process.env,
-    JSBRADGE_GODOT_PROJECT_PATH: demoRoot,
+    GODOTTSX_GODOT_PROJECT_PATH: demoRoot,
     WECHAT_MINIGAME_APPID: appid,
     WECHAT_MINIGAME_PACKAGE_LEASE_TOKEN: packageLeaseToken,
   };
@@ -716,7 +716,7 @@ async function restoreStandaloneWechatPackage(result, appid, requestedRemoteAsse
 function createStandaloneWechatPackageEnv(appid, requestedRemoteAssetBaseUrl, packageLeaseToken = "") {
   const env = {
     ...process.env,
-    JSBRADGE_GODOT_PROJECT_PATH: demoRoot,
+    GODOTTSX_GODOT_PROJECT_PATH: demoRoot,
     WECHAT_MINIGAME_APPID: appid,
   };
   delete env.WECHAT_MINIGAME_RUNTIME_LOG_ENDPOINT;
@@ -750,12 +750,12 @@ function isGodotWebglDirectStrategy() {
 }
 
 function isBasketballProfile() {
-  const requested = (process.env.JSBRADGE_WECHAT_PROFILE || "").trim().toLowerCase();
+  const requested = (process.env.GODOTTSX_WECHAT_PROFILE || "").trim().toLowerCase();
   if (requested) {
     return requested === "basketball";
   }
   try {
-    const manifest = JSON.parse(fs.readFileSync(path.join(packageDir, "jsbradge.package.json"), "utf8"));
+    const manifest = JSON.parse(fs.readFileSync(path.join(packageDir, "godottsx.package.json"), "utf8"));
     return manifest && manifest.profile && manifest.profile.name === "basketball";
   } catch (error) {
     return false;
@@ -1349,15 +1349,15 @@ async function waitForAutomatorAppReady(miniProgram, options = {}) {
     };
     try {
       const state = await withTimeout(
-        miniProgram.evaluate(function readJsBradgeAutomatorBoundaryState() {
+        miniProgram.evaluate(function readGodotTSXAutomatorBoundaryState() {
           const root = typeof globalThis !== "undefined" ? globalThis : this;
           return {
-            runtimeLogSession: String(root.__jsbradgeRuntimeLogSession || ""),
-            runtimeLogEndpoint: String(root.__jsbradgeRuntimeLogEndpoint || ""),
-            runtimeLogsInitialized: Array.isArray(root.__jsbradgeRuntimeLogs),
-            runtimeEvidenceChannelInstalled: Array.isArray(root.__jsbradgeRuntimeEvidence),
+            runtimeLogSession: String(root.__godottsxRuntimeLogSession || ""),
+            runtimeLogEndpoint: String(root.__godottsxRuntimeLogEndpoint || ""),
+            runtimeLogsInitialized: Array.isArray(root.__godottsxRuntimeLogs),
+            runtimeEvidenceChannelInstalled: Array.isArray(root.__godottsxRuntimeEvidence),
             hasWechatHost: Boolean(root.wx),
-            hasGameProfile: Boolean(root.__jsbradgeMiniGameProfile),
+            hasGameProfile: Boolean(root.__godottsxMiniGameProfile),
           };
         }),
         rpcTimeoutMs,
@@ -1392,7 +1392,7 @@ async function waitForAutomatorAppReady(miniProgram, options = {}) {
         collectPersistentRuntimeLogs(options.appid, expectedSession, options.logs, options.seenLogs);
       }
       if (Array.isArray(options.logs) && options.logs.length > 0 && expectedSession) {
-        miniProgram.__jsbradgeEvaluateUnsupported = true;
+        miniProgram.__godottsxEvaluateUnsupported = true;
         attempt.status = "ready-via-session-log-channel";
         attempts.push(attempt);
         if (typeof options.onAttempt === "function") options.onAttempt(attempt);
@@ -1477,7 +1477,7 @@ function findPersistentRuntimeLogFiles(appid, session) {
   if (!localAppData || !session) {
     return [];
   }
-  const filename = `jsbradge-runtime-log-${session.replace(/[^a-zA-Z0-9_.-]/g, "_").slice(0, 80)}.json`;
+  const filename = `godottsx-runtime-log-${session.replace(/[^a-zA-Z0-9_.-]/g, "_").slice(0, 80)}.json`;
   const roots = [
     path.join(localAppData, "微信开发者工具", "User Data"),
     path.join(localAppData, "微信web开发者工具", "User Data"),
@@ -1528,35 +1528,35 @@ async function readRuntimeState(miniProgram) {
   if (!miniProgram) {
     return null;
   }
-  if (miniProgram.__jsbradgeEvaluateUnsupported === true) {
+  if (miniProgram.__godottsxEvaluateUnsupported === true) {
     return {
       evaluateSkipped: "automator-app-callfunction-unavailable-in-minigame",
     };
   }
   try {
     return await withTimeout(
-      miniProgram.evaluate(function readJsBradgeRuntimeState() {
+      miniProgram.evaluate(function readGodotTSXRuntimeState() {
         const root = typeof globalThis !== "undefined" ? globalThis : this;
-        const inputProbeState = findJsBradgeInputProbeState(root);
+        const inputProbeState = findGodotTSXInputProbeState(root);
         return {
-          runtimeLogSession: String(root.__jsbradgeRuntimeLogSession || ""),
-          logs: Array.isArray(root.__jsbradgeRuntimeLogs) ? root.__jsbradgeRuntimeLogs.slice(-200) : [],
-          evidence: Array.isArray(root.__jsbradgeRuntimeEvidence) ? root.__jsbradgeRuntimeEvidence.slice(-8) : [],
-          hasAdapter: Boolean(root.__jsbradgeWechatGodotAdapter),
-          hasCreateCanvas: typeof root.__jsbradgeCreateCanvas === "function",
+          runtimeLogSession: String(root.__godottsxRuntimeLogSession || ""),
+          logs: Array.isArray(root.__godottsxRuntimeLogs) ? root.__godottsxRuntimeLogs.slice(-200) : [],
+          evidence: Array.isArray(root.__godottsxRuntimeEvidence) ? root.__godottsxRuntimeEvidence.slice(-8) : [],
+          hasAdapter: Boolean(root.__godottsxWechatGodotAdapter),
+          hasCreateCanvas: typeof root.__godottsxCreateCanvas === "function",
           hasEngine: typeof root.Engine === "function",
-          hasGodotEngine: Boolean(root.__jsbradgeGodotEngine),
-          hasStartPromise: Boolean(root.__jsbradgeGodotStartPromise),
+          hasGodotEngine: Boolean(root.__godottsxGodotEngine),
+          hasStartPromise: Boolean(root.__godottsxGodotStartPromise),
           hasTypedAbiV2Module: Boolean(
-            root.__jsbradgeGodotWasmModule &&
-              typeof root.__jsbradgeGodotWasmModule.jsbradge_typed_abi_version === "function",
+            root.__godottsxGodotWasmModule &&
+              typeof root.__godottsxGodotWasmModule.godottsx_typed_abi_version === "function",
           ),
           inputProbe: typeof inputProbeState === "function" ? inputProbeState() : null,
-          typedAbiV2Contract: root.__jsbradgeTypedAbiV2Contract || null,
-          visualBridgeDemo: root.__jsbradgeVisualBridgeDemo || null,
+          typedAbiV2Contract: root.__godottsxTypedAbiV2Contract || null,
+          visualBridgeDemo: root.__godottsxVisualBridgeDemo || null,
         };
 
-        function findJsBradgeInputProbeState(root) {
+        function findGodotTSXInputProbeState(root) {
           const candidates = [];
           addCandidate(root);
           addCandidate(readValue(root, "globalThis"));
@@ -1584,11 +1584,11 @@ async function readRuntimeState(miniProgram) {
             addCandidate(console);
           }
           for (const candidate of candidates) {
-            const probe = readValue(candidate, "__jsbradgeInputProbeState");
+            const probe = readValue(candidate, "__godottsxInputProbeState");
             if (typeof probe === "function") {
               return probe;
             }
-            const adapter = readValue(candidate, "__jsbradgeWechatGodotAdapter");
+            const adapter = readValue(candidate, "__godottsxWechatGodotAdapter");
             const adapterProbe = readValue(adapter, "getInputProbeState");
             if (typeof adapterProbe === "function") {
               return adapterProbe;
@@ -1615,7 +1615,7 @@ async function readRuntimeState(miniProgram) {
         }
       }),
       Number(process.env.WECHAT_AUTOMATOR_RPC_TIMEOUT_MS || 15000),
-      "Timed out evaluating JsBradge runtime state through WeChat automator.",
+      "Timed out evaluating GodotTSX runtime state through WeChat automator.",
     );
   } catch (error) {
     return {
@@ -1698,7 +1698,7 @@ function collectDevToolsPortFileSnapshot(cliPath, appid) {
         value,
         port: readPortNumber(value),
         isCurrentAppid: Boolean(appid && entry.name.startsWith(`.ide-${appid}-`)),
-        isJsBradge: /jsbradge/i.test(entry.name),
+        isGodotTSX: /godottsx/i.test(entry.name),
         mtimeMs: stat ? stat.mtimeMs : null,
       });
     }
@@ -1846,7 +1846,7 @@ function isInterestingDevToolsProjectCacheRecord(value, normalizedProjectPath, a
   return Boolean(
     (appid && text.includes(String(appid).toLowerCase())) ||
       text.includes(normalizedProjectPath) ||
-      text.includes("jsbradge"),
+      text.includes("godottsx"),
   );
 }
 
@@ -2353,14 +2353,14 @@ function triggerDevToolsProjectCompile(result, reason) {
 function writeProjectConfigCompileNonce(filePath, nonce) {
   const config = JSON.parse(fs.readFileSync(filePath, "utf8"));
   config.condition = config.condition && typeof config.condition === "object" ? config.condition : {};
-  config.condition.__jsbradgeRuntimeSmokeCompileNonce = nonce;
+  config.condition.__godottsxRuntimeSmokeCompileNonce = nonce;
   fs.writeFileSync(filePath, `${JSON.stringify(config, null, 2)}\n`, "utf8");
 }
 
 function writeGameJsCompileNonce(filePath, nonce) {
-  const marker = `\n/* jsbradge-runtime-smoke-compile-nonce:${nonce} */\n`;
+  const marker = `\n/* godottsx-runtime-smoke-compile-nonce:${nonce} */\n`;
   const source = fs.readFileSync(filePath, "utf8").replace(
-    /\n\/\* jsbradge-runtime-smoke-compile-nonce:[\s\S]*?\*\/\s*$/m,
+    /\n\/\* godottsx-runtime-smoke-compile-nonce:[\s\S]*?\*\/\s*$/m,
     "",
   );
   fs.writeFileSync(filePath, `${source.trimEnd()}${marker}`, "utf8");
@@ -2453,7 +2453,7 @@ function resolveDevToolsProjectPortFilenames(defaultUserDataDir) {
       if (
         entry.isFile() &&
         entry.name.startsWith(".ide-") &&
-        (entry.name.startsWith(`.ide-${appid}-`) || /jsbradge/i.test(entry.name) || entry.name.endsWith(projectname))
+        (entry.name.startsWith(`.ide-${appid}-`) || /godottsx/i.test(entry.name) || entry.name.endsWith(projectname))
       ) {
         names.add(entry.name);
       }
@@ -2888,7 +2888,7 @@ function runNodeScript(relativePath, env) {
 }
 
 async function assertRemoteAssetsReachCurrentPackage(env, result) {
-  const manifestPath = path.join(packageDir, "jsbradge.package.json");
+  const manifestPath = path.join(packageDir, "godottsx.package.json");
   const manifest = readJson(manifestPath);
   const remoteAssets = Array.isArray(manifest.assets)
     ? manifest.assets.filter(asset => asset && asset.packaging === "remote")
@@ -3044,7 +3044,7 @@ function trimOutput(output, limit = 20) {
 function readPackageSnapshot() {
   const snapshot = {};
   try {
-    snapshot.manifest = JSON.parse(fs.readFileSync(path.join(packageDir, "jsbradge.package.json"), "utf8"));
+    snapshot.manifest = JSON.parse(fs.readFileSync(path.join(packageDir, "godottsx.package.json"), "utf8"));
     assert.ok(snapshot.manifest.releaseProfile, "Commercial package manifest must include releaseProfile.");
     assert.ok(snapshot.manifest.renderStrategy, "Commercial package manifest must include renderStrategy.");
     assert.doesNotMatch(JSON.stringify(snapshot.manifest), /wechat-canvas-visual-ready|marker-fallback/i);
@@ -3064,7 +3064,7 @@ function readPackageSnapshot() {
 }
 
 function archiveCollectionPackageManifest() {
-  const sourcePath = path.join(packageDir, "jsbradge.package.json");
+  const sourcePath = path.join(packageDir, "godottsx.package.json");
   const bytes = fs.readFileSync(sourcePath);
   fs.mkdirSync(collectionEvidenceDir, { recursive: true });
   const temporaryPath = `${collectionPackageManifestPath}.tmp-${process.pid}-${Date.now()}`;
@@ -3085,7 +3085,7 @@ function readRemoteAssetPublishSnapshot(outputDir) {
     outputDir,
   };
   try {
-    const manifestPath = path.join(outputDir, "jsbradge.remote-assets.json");
+    const manifestPath = path.join(outputDir, "godottsx.remote-assets.json");
     const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
     snapshot.manifestPath = manifestPath;
     snapshot.remoteAssetBaseUrl = manifest.remoteAssetBaseUrl || null;
@@ -3422,7 +3422,7 @@ function readInterestingTailLines(filePath, sinceMs = 0) {
       .filter(line => isWechatLogLineInWindow(line, sinceMs))
       .slice(-120);
     const interesting = lines.filter(line =>
-      /JsBradge|AbortError|MiniProgramError|aborted a request|TypeError|ReferenceError|SyntaxError|RangeError|Cannot set property|runtime-log|wechatgame|game\.js|error|exception|compile|start cli server|cli start|enableServicePort|service port|project window|openProject|notify cli port|init open arg/i.test(
+      /GodotTSX|AbortError|MiniProgramError|aborted a request|TypeError|ReferenceError|SyntaxError|RangeError|Cannot set property|runtime-log|wechatgame|game\.js|error|exception|compile|start cli server|cli start|enableServicePort|service port|project window|openProject|notify cli port|init open arg/i.test(
         line,
       ),
     );

@@ -29,7 +29,7 @@ const isolatedGodotJsModuleDir = path.join(
   "godotjs-reference-module",
   "GodotJS",
 );
-const typedHostModuleDir = path.join(root, "native", "jsbradge_engine_typed_host");
+const typedHostModuleDir = path.join(root, "native", "godottsx_engine_typed_host");
 const gdextensionMethodBindPatchPath = path.join(
   root,
   "third_party",
@@ -150,7 +150,7 @@ function retainBuildFailure(result, buildStartedAt) {
   fs.writeFileSync(stderrPath, stderr, "utf8");
   const manifestPath = path.join(failureDir, "failure.json");
   const manifest = {
-    schema: "jsbradge-windows-v8-canonical-common-host-build-failure-v1",
+    schema: "godottsx-windows-v8-canonical-common-host-build-failure-v1",
     generatedAt,
     exitCode: result.status,
     signal: result.signal || null,
@@ -198,20 +198,20 @@ function createEvidence() {
   const typedHostAbiPath = path.join(
     root,
     "native",
-    "jsbradge_runtime",
+    "godottsx_runtime",
     "core",
-    "jsbradge_engine_typed_host_abi.h",
+    "godottsx_engine_typed_host_abi.h",
   );
   const objectHostAbiPath = path.join(
     root,
     "native",
-    "jsbradge_runtime",
+    "godottsx_runtime",
     "core",
-    "jsbradge_engine_object_host_abi.h",
+    "godottsx_engine_object_host_abi.h",
   );
   return {
     schemaVersion: 1,
-    kind: "jsbradge-windows-v8-canonical-common-host-build",
+    kind: "godottsx-windows-v8-canonical-common-host-build",
     platform: "windows",
     target: COMMON_HOST_TARGET,
     arch: "x86_64",
@@ -271,8 +271,8 @@ function collectInputFiles() {
     __filename,
     ...typedHostFiles,
     ...godotJsFiles,
-    path.join(root, "native/jsbradge_runtime/core/jsbradge_engine_typed_host_abi.h"),
-    path.join(root, "native/jsbradge_runtime/core/jsbradge_engine_object_host_abi.h"),
+    path.join(root, "native/godottsx_runtime/core/godottsx_engine_typed_host_abi.h"),
+    path.join(root, "native/godottsx_runtime/core/godottsx_engine_object_host_abi.h"),
     path.join(godotSourceDir, "version.py"),
     path.join(godotSourceDir, "SConstruct"),
     path.join(godotSourceDir, "core/object/object.h"),
@@ -405,7 +405,7 @@ function ensureIsolatedGodotJsModule() {
   const manifestPath = path.join(parentDir, "source-manifest.json");
   const manifest = {
     schemaVersion: 1,
-    kind: "jsbradge-generated-isolated-godotjs-module-v1",
+    kind: "godottsx-generated-isolated-godotjs-module-v1",
     generatedAt: new Date().toISOString(),
     sourcePath: relative(godotJsSourceDir),
     sourceCommit: godotJsHead,
@@ -569,7 +569,7 @@ function git(worktree, args) {
 function parseArgs(argv) {
   const parsed = {
     checkOnly: false,
-    jobs: Number(process.env.JSBRADGE_WINDOWS_V8_COMMON_HOST_BUILD_JOBS || 1),
+    jobs: Number(process.env.GODOTTSX_WINDOWS_V8_COMMON_HOST_BUILD_JOBS || 1),
   };
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];

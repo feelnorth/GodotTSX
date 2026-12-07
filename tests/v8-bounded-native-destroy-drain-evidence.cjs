@@ -24,7 +24,7 @@ assert.ok(after.pageCount >= 1);
 assert.ok(after.recordReuseCount >= after.nativeDestroyDrainCount);
 
 console.log(JSON.stringify({
-  schema: 'jsbradge-v8-bounded-native-destroy-drain-evidence-v1',
+  schema: 'godottsx-v8-bounded-native-destroy-drain-evidence-v1',
   formalBenchmark: envelope.formalBenchmark,
   timingClaim: envelope.timingClaim,
   nativeDestroyDeferredDrainCount: after.nativeDestroyDeferredDrainCount,

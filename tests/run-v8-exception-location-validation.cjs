@@ -3,8 +3,8 @@ const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_pro
 const ts=require("typescript"),{explicitMappings}=require("../tools/windows-v8-acceptance-package/kit/cli.cjs");
 const root=path.resolve(__dirname,".."),base=path.join(root,"artifacts/windows-v8-acceptance-package/20261030-01");
 const runtime=process.argv.includes("--test-probes")?"test-probes":"release";
-const dll=path.join(root,".generated-checks/native-runtime-speed/windows",runtime==="release"?"release-v8-speed":"release-v8-speed-test-probes","jsbradge_runtime.dll");
-const kit=path.join(base,"JsBradge-0390-Windows-x64"),host=path.join(kit,"bin/GodotHost.exe");
+const dll=path.join(root,".generated-checks/native-runtime-speed/windows",runtime==="release"?"release-v8-speed":"release-v8-speed-test-probes","godottsx_runtime.dll");
+const kit=path.join(base,"GodotTSX-0390-Windows-x64"),host=path.join(kit,"bin/GodotHost.exe");
 const output=path.join(base,`native-errors-${runtime}-${Date.now()}-${process.pid}`),project=path.join(output,"project");
 const hash=file=>crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 const write=(file,data)=>{fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,typeof data==="string"?data:JSON.stringify(data,null,2)+"\n");};
@@ -13,11 +13,11 @@ assert.equal(hash(host),"b6c6efe7184816b6a11e3f036460f41567835f6477d160ad7f2434a
 fs.mkdirSync(output,{recursive:true});
 fs.cpSync(path.join(root,"tools/windows-v8-acceptance-package/kit/starter"),project,{recursive:true});
 fs.cpSync(path.join(kit,"sdk/runtime"),path.join(project,"bundle"),{recursive:true});
-write(path.join(project,".godot/extension_list.cfg"),"res://addons/jsbradge_runtime/runtime.gdextension\n");
+write(path.join(project,".godot/extension_list.cfg"),"res://addons/godottsx_runtime/runtime.gdextension\n");
 write(path.join(project,".godot/global_script_class_cache.cfg"),"list=[]\n");
-const target=path.join(project,"addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll");fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(dll,target);
+const target=path.join(project,"addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll");fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(dll,target);
 const metadata=fs.readFileSync(path.join(project,"src/Player.ts"),"utf8").split("\n").slice(0,6).join("\n")+"\n";
-const source=metadata+`import { Label } from "jsbradge/godot";
+const source=metadata+`import { Label } from "godottsx/godot";
 import { other, deep } from "./Fault";
 const state = globalThis as any;
 export class Player {
@@ -68,14 +68,14 @@ for(const[name,text]of Object.entries(sources)){
   write(path.join(project,`bundle/${name}.js.map`),explicitMappings(JSON.parse(built.sourceMapText),`${name}.js`,`src/${name}.ts`));
 }
 const {files}=require("../tools/windows-v8-acceptance-package/kit/cli.cjs");
-write(path.join(project,"bundle/jsbradge.bundle.json"),{name:"native-exception-diagnostics",entry:"entry.js",moduleFormat:"commonjs",modules:files(path.join(project,"bundle")).filter(file=>file.endsWith(".js")).map(file=>path.relative(path.join(project,"bundle"),file).replace(/\\/g,"/")),sourceMaps:Object.keys(sources).map(name=>`${name}.js.map`),scripts:[{className:"Player",source:"res://src/Player.ts"}],runtimeContract:"jsbradge-jsenv-v1",supportedBackends:["v8"]});
+write(path.join(project,"bundle/godottsx.bundle.json"),{name:"native-exception-diagnostics",entry:"entry.js",moduleFormat:"commonjs",modules:files(path.join(project,"bundle")).filter(file=>file.endsWith(".js")).map(file=>path.relative(path.join(project,"bundle"),file).replace(/\\/g,"/")),sourceMaps:Object.keys(sources).map(name=>`${name}.js.map`),scripts:[{className:"Player",source:"res://src/Player.ts"}],runtimeContract:"godottsx-jsenv-v1",supportedBackends:["v8"]});
 write(path.join(project,"run.gd"),`extends SceneTree
 func _init() -> void: call_deferred("_run")
 func _run() -> void:
   var scene: Node = load("res://main.tscn").instantiate()
   root.add_child(scene)
   for index in range(5): await process_frame
-  var runtime: Node = scene.get_node("JsBradgeRuntime")
+  var runtime: Node = scene.get_node("GodotTSXRuntime")
   var records: Dictionary = runtime.get_runtime_snapshot().get("scriptRecords", {})
   if records.size() != 1:
     printerr("diagnostic_instance_missing")

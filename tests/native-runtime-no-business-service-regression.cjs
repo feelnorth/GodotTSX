@@ -8,8 +8,8 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 
 const bannedBusinessTokens = [
-  "JsBradgeBasketballRuntimeService",
-  "jsbradge_basketball_runtime_service",
+  "GodotTSXBasketballRuntimeService",
+  "godottsx_basketball_runtime_service",
   "JSB_TYPED_METHOD_BASKETBALL",
   "spawn_ball",
   "get_shot_velocity",
@@ -21,16 +21,16 @@ const bannedBusinessTokens = [
 ];
 
 for (const relativePath of [
-  "native/jsbradge_runtime/gameplay/jsbradge_basketball_runtime_service.h",
-  "native/jsbradge_runtime/gameplay/jsbradge_basketball_runtime_service.cpp",
+  "native/godottsx_runtime/gameplay/godottsx_basketball_runtime_service.h",
+  "native/godottsx_runtime/gameplay/godottsx_basketball_runtime_service.cpp",
 ]) {
   assert.ok(!fs.existsSync(path.join(root, relativePath)), `${relativePath} must not exist in the generic native runtime.`);
 }
 
 for (const relativePath of [
-  "native/jsbradge_runtime/core/jsbradge_runtime.cpp",
-  "native/jsbradge_runtime/godot/register_types.cpp",
-  "native/jsbradge_runtime/build/scons/runtime_sources.py",
+  "native/godottsx_runtime/core/godottsx_runtime.cpp",
+  "native/godottsx_runtime/godot/register_types.cpp",
+  "native/godottsx_runtime/build/scons/runtime_sources.py",
 ]) {
   const source = fs.readFileSync(path.join(root, relativePath), "utf8");
   for (const token of bannedBusinessTokens) {
@@ -38,12 +38,12 @@ for (const relativePath of [
   }
 }
 
-const registerTypes = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/register_types.cpp"), "utf8");
-assert.match(registerTypes, /ClassDB::register_class<JsBradgeRuntime>/);
-assert.doesNotMatch(registerTypes, /register_class<JsBradgeBasketballRuntimeService>/);
+const registerTypes = fs.readFileSync(path.join(root, "native/godottsx_runtime/godot/register_types.cpp"), "utf8");
+assert.match(registerTypes, /ClassDB::register_class<GodotTSXRuntime>/);
+assert.doesNotMatch(registerTypes, /register_class<GodotTSXBasketballRuntimeService>/);
 
-const runtimeSources = fs.readFileSync(path.join(root, "native/jsbradge_runtime/build/scons/runtime_sources.py"), "utf8");
-assert.match(runtimeSources, /core\/jsbradge_runtime\.cpp/);
+const runtimeSources = fs.readFileSync(path.join(root, "native/godottsx_runtime/build/scons/runtime_sources.py"), "utf8");
+assert.match(runtimeSources, /core\/godottsx_runtime\.cpp/);
 assert.match(runtimeSources, /generated\/godot_typed_bindings\.cpp/);
 assert.doesNotMatch(runtimeSources, /gameplay\//);
 

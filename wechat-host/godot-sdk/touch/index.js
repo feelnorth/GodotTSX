@@ -75,5 +75,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotTouchModule = exportsObject;
+  root.__godottsxGodotTouchModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

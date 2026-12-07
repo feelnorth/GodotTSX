@@ -1,5 +1,5 @@
-import { GodotBehaviour } from "jsbradge/godot";
-import type { GodotObjectRef, GodotVariantInput } from "jsbradge/godot";
+import { GodotBehaviour } from "godottsx/godot";
+import type { GodotObjectRef, GodotVariantInput } from "godottsx/godot";
 import { JSGameManager } from "./JSGameManager";
 
 class JSBallBehaviour extends GodotBehaviour<GodotObjectRef> {

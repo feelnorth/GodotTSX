@@ -20,7 +20,7 @@ const wechatPackageSource = fs.readFileSync(
 );
 
 const forbiddenWechatCommercialPackagerTokens = [
-  "JsBradge bridge visual demo",
+  "GodotTSX bridge visual demo",
   "startBasketballCanvasValidationDemo",
   "drawWechatCanvasVisualDemo",
   "wechat-canvas-visual-ready",
@@ -44,7 +44,7 @@ const forbiddenMiniGameResourceBuilderTokens = [
   "createGodotBasketballVisualSpec",
   "godot-basketball-visual-demo",
   "basketball-style-godot-visual",
-  "JsBradge Godot WX visual bridge",
+  "GodotTSX Godot WX visual bridge",
   "writeDefaultResource",
   "defaultResourceGenerated: true",
 ];
@@ -136,8 +136,8 @@ try {
     ["tt-onTouchStart-behaviour.js", "tt.onTouchStart(event => dispatchGodotJsBehaviourTouchEvent(\"douyin.touch_start\", event));"],
     ["tt-onTouchMove-event.js", "tt.onTouchMove(event => dispatchGodotJsBehaviourEvent({ type: \"douyin.touch_move\", event }));"],
     ["tt-onTouchEnd-host.js", "tt.onTouchEnd(event => runtime.host.receiveEvent(createBridgeEvent(\"douyin.touch_end\", event)));"],
-    ["tt-onTouchCancel-context.js", "tt.onTouchCancel(event => { __jsbradgeGodotJsBehaviourContext.input = event; });"],
-    ["tt-onTouchCancel-context-property.js", "tt.onTouchCancel(event => { __jsbradgeGodotJsBehaviourContext.input.touchCount = event.touches.length; });"]
+    ["tt-onTouchCancel-context.js", "tt.onTouchCancel(event => { __godottsxGodotJsBehaviourContext.input = event; });"],
+    ["tt-onTouchCancel-context-property.js", "tt.onTouchCancel(event => { __godottsxGodotJsBehaviourContext.input.touchCount = event.touches.length; });"]
   ];
   for (const [file, source] of directInputCases) {
     fs.writeFileSync(
@@ -156,17 +156,17 @@ try {
   const nativeArtifactDir = path.join(tempRoot, "native-artifact");
   fs.mkdirSync(path.join(nativeArtifactDir, "runtime"), { recursive: true });
   fs.writeFileSync(path.join(nativeArtifactDir, "runtime", "quickjs.wasm"), Buffer.from([0x00, 0x61, 0x73, 0x6d]));
-  fs.writeFileSync(path.join(nativeArtifactDir, "runtime", "jsbradge_runtime.dll"), Buffer.from([0x4d, 0x5a]));
+  fs.writeFileSync(path.join(nativeArtifactDir, "runtime", "godottsx_runtime.dll"), Buffer.from([0x4d, 0x5a]));
 
   const nativeArtifact = scanCommercialBoundary({ rootDir: nativeArtifactDir, commercial: true });
   assert.equal(nativeArtifact.ok, false);
   assertViolation(nativeArtifact, "NATIVE_JS_ENGINE_IN_MINIGAME", "runtime/quickjs.wasm");
-  assertViolation(nativeArtifact, "NATIVE_JS_ENGINE_IN_MINIGAME", "runtime/jsbradge_runtime.dll");
+  assertViolation(nativeArtifact, "NATIVE_JS_ENGINE_IN_MINIGAME", "runtime/godottsx_runtime.dll");
 
   const webWasmDispatcherDir = path.join(tempRoot, "web-wasm-dispatcher");
   fs.mkdirSync(path.join(webWasmDispatcherDir, "godot"), { recursive: true });
-  fs.writeFileSync(path.join(webWasmDispatcherDir, "godot", "jsbradge_runtime.wasm"), Buffer.from([0x00, 0x61, 0x73, 0x6d]));
-  fs.writeFileSync(path.join(webWasmDispatcherDir, "godot", "jsbradge_runtime.wasm.br"), Buffer.from([0x1b, 0x00]));
+  fs.writeFileSync(path.join(webWasmDispatcherDir, "godot", "godottsx_runtime.wasm"), Buffer.from([0x00, 0x61, 0x73, 0x6d]));
+  fs.writeFileSync(path.join(webWasmDispatcherDir, "godot", "godottsx_runtime.wasm.br"), Buffer.from([0x1b, 0x00]));
 
   const webWasmDispatcher = scanCommercialBoundary({ rootDir: webWasmDispatcherDir, commercial: true });
   assert.equal(webWasmDispatcher.ok, true);
@@ -187,7 +187,7 @@ try {
     require("./adapter/wechat-godot-adapter.js");
     require("./godot/index.js");
   `, "utf8");
-  fs.writeFileSync(path.join(goodDir, "jsbradge.package.json"), JSON.stringify({
+  fs.writeFileSync(path.join(goodDir, "godottsx.package.json"), JSON.stringify({
     profile: {
       commercialPolicy: {
         directVisualOverlayAllowed: false

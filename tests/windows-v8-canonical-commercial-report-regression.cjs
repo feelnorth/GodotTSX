@@ -12,7 +12,7 @@ const {
 } = require("../tools/windows-v8-canonical-commercial/mechanism-family-contract.cjs");
 
 const contractEvidence = readCanonicalCommercialContract();
-// fixture 的 jsbradge/godotjs 比值必须按 family 门禁类型构造：持平带门禁只要求不劣，
+// fixture 的 godottsx/godotjs 比值必须按 family 门禁类型构造：持平带门禁只要求不劣，
 // 结构性优势门禁要求 95% 单侧下界达标。五个进程取相同比值，因此下界等于点估计。
 const scenarioRatioByName = new Map();
 for (const family of contractEvidence.contract.mechanismFamilies) {
@@ -47,7 +47,7 @@ assert.equal(report.runtimeModificationAllowed, false);
 assert.equal(report.finalCommercialClaimAllowed, false);
 assert.equal(report.crossPlatformSynchronizationAllowed, false);
 assert.equal(report.evidenceTooling.canonicalRunner.sha256, "1".repeat(64));
-assert.equal(report.scenarios[0].processRatios[0].jsbradge.p50Ns, 80);
+assert.equal(report.scenarios[0].processRatios[0].godottsx.p50Ns, 80);
 assert.equal(report.mechanismFamilies.find(item => item.id === "packed_array").processRatios[0].units.length, 3);
 assert.equal(report.mechanismFamilies.find(item => item.id === "object_lifecycle").statistics.speedupBootstrapLower, 1.25);
 assert.equal(report.commercialWorkloads.find(item => item.id === "frame_mixed").absolutePassed, true);
@@ -59,8 +59,8 @@ const publicEvidence = readCanonicalContractForMode("public-gdextension");
 const publicInput = structuredClone(input);
 publicInput.contractSha256 = publicEvidence.sha256;
 publicInput.samplingProtocol.contractSha256 = publicEvidence.sha256;
-publicInput.artifacts.jsbradgeRuntime.typedHostMode = "public-gdextension";
-publicInput.artifacts.jsbradgeRuntime.lifetimeBackend = "public-gdextension-v1";
+publicInput.artifacts.godottsxRuntime.typedHostMode = "public-gdextension";
+publicInput.artifacts.godottsxRuntime.lifetimeBackend = "public-gdextension-v1";
 publicInput.longSession = null;
 const publicReport = createCanonicalCommercialReport(publicInput);
 validateCanonicalCommercialReport(publicReport);
@@ -72,9 +72,9 @@ assert.deepEqual(publicReport.commercialWorkloads, report.commercialWorkloads);
 assert.equal(publicReport.longSessionAbsoluteMemoryClosed, false);
 assert.throws(() => createCanonicalCommercialReport(publicInput, { contractEvidence }), /contract/);
 const wrongPublic = structuredClone(publicInput);
-wrongPublic.artifacts.jsbradgeRuntime.lifetimeBackend = "engine-object-host-v1";
+wrongPublic.artifacts.godottsxRuntime.lifetimeBackend = "engine-object-host-v1";
 assert.throws(() => createCanonicalCommercialReport(wrongPublic));
-wrongPublic.artifacts.jsbradgeRuntime.typedHostMode = "disabled";
+wrongPublic.artifacts.godottsxRuntime.typedHostMode = "disabled";
 assert.throws(() => createCanonicalCommercialReport(wrongPublic), /Unknown canonical/);
 
 const missingPair = structuredClone(input);
@@ -114,9 +114,9 @@ for (const workload of contractEvidence.contract.commercialWorkloads) {
 const lifecycleParityBand = structuredClone(input);
 for (const scenario of lifecycleScenarioNames) {
   mutateAllMeasurements(lifecycleParityBand, "scenarios", scenario, item => {
-    item.jsbradge.avgNs = 110;
-    item.jsbradge.p50Ns = 110;
-    item.jsbradge.p95Ns = 110;
+    item.godottsx.avgNs = 110;
+    item.godottsx.p50Ns = 110;
+    item.godottsx.p95Ns = 110;
   });
 }
 const lifecycleParityBandReport = createCanonicalCommercialReport(
@@ -134,9 +134,9 @@ assert.equal(
 // 结构性优势门禁：direct 族只做到持平必须被拒绝。
 const structuralAdvantageAtParity = structuredClone(input);
 mutateAllMeasurements(structuralAdvantageAtParity, "scenarios", "builtin_vector_method", item => {
-  item.jsbradge.avgNs = 100;
-  item.jsbradge.p50Ns = 100;
-  item.jsbradge.p95Ns = 100;
+  item.godottsx.avgNs = 100;
+  item.godottsx.p50Ns = 100;
+  item.godottsx.p95Ns = 100;
 });
 const structuralAdvantageReport = createCanonicalCommercialReport(
   structuralAdvantageAtParity,
@@ -147,28 +147,28 @@ assert.ok(structuralAdvantageReport.blockers.includes("family:builtin_utility:sp
 
 const hotFamilyGate = structuredClone(input);
 mutateAllMeasurements(hotFamilyGate, "scenarios", "method_call", item => {
-  item.jsbradge.avgNs = 106;
+  item.godottsx.avgNs = 106;
 });
 const hotFamilyReport = createCanonicalCommercialReport(hotFamilyGate, { contractEvidence });
 assert.ok(hotFamilyReport.blockers.includes("family:receiver_method_signature:budget-exceeded"));
 
 const catastrophic = structuredClone(input);
 mutateAllMeasurements(catastrophic, "scenarios", "packed_byte_array_create_index_read_write", item => {
-  item.jsbradge.avgNs = 130;
+  item.godottsx.avgNs = 130;
 });
 const catastrophicReport = createCanonicalCommercialReport(catastrophic, { contractEvidence });
 assert.ok(catastrophicReport.blockers.includes("scenario:packed_byte_array_create_index_read_write:catastrophic-regression"));
 
 const workloadRelative = structuredClone(input);
 mutateAllMeasurements(workloadRelative, "workloads", "data_pipeline", item => {
-  item.jsbradge.avgNs = 106;
+  item.godottsx.avgNs = 106;
 });
 const workloadRelativeReport = createCanonicalCommercialReport(workloadRelative, { contractEvidence });
 assert.ok(workloadRelativeReport.blockers.includes("workload:data_pipeline:relative-budget-exceeded"));
 
 const frameAbsolute = structuredClone(input);
 mutateAllMeasurements(frameAbsolute, "workloads", "frame_mixed", item => {
-  item.jsbradge.p95Ns = 1600000;
+  item.godottsx.p95Ns = 1600000;
 });
 const frameAbsoluteReport = createCanonicalCommercialReport(frameAbsolute, { contractEvidence });
 assert.ok(frameAbsoluteReport.blockers.includes("workload:frame_mixed:absolute-frame-budget-exceeded"));
@@ -179,7 +179,7 @@ const longSessionMemoryReport = createCanonicalCommercialReport(longSessionMemor
 assert.ok(longSessionMemoryReport.blockers.includes("long-session:absolute-memory-or-teardown-budget-exceeded"));
 
 const invalidBackend = structuredClone(input);
-invalidBackend.artifacts.jsbradgeRuntime.lifetimeBackend = "direct";
+invalidBackend.artifacts.godottsxRuntime.lifetimeBackend = "direct";
 assert.throws(
   () => createCanonicalCommercialReport(invalidBackend, { contractEvidence }),
   /lifetimeBackend/u,
@@ -193,17 +193,17 @@ assert.throws(
 );
 
 const profiledInput = createInput();
-profiledInput.artifacts.jsbradgeRuntime.bindingProfile = "speed";
-profiledInput.artifacts.jsbradgeRuntime.v8BuildVersion = "13.6.233.17";
-profiledInput.artifacts.jsbradgeRuntime.v8VersionHeaderSha256 = "a".repeat(64);
+profiledInput.artifacts.godottsxRuntime.bindingProfile = "speed";
+profiledInput.artifacts.godottsxRuntime.v8BuildVersion = "13.6.233.17";
+profiledInput.artifacts.godottsxRuntime.v8VersionHeaderSha256 = "a".repeat(64);
 profiledInput.artifacts.godotjs.v8BuildVersion = "13.6.233.17";
 profiledInput.artifacts.godotjs.v8VersionHeaderSha256 = "b".repeat(64);
 profiledInput.samplingProtocol.bindingProfile = "speed";
 profiledInput.samplingProtocol.sameV8VersionRequired = true;
 for (const pair of profiledInput.processPairs) {
   pair.bindingProfile = "speed";
-  pair.runtimeArtifactSha256 = profiledInput.artifacts.jsbradgeRuntime.artifactSha256;
-  pair.jsEngineVersions = { godotjs: "v8-13.6.233.17", jsbradge: "v8 13.6.233.17" };
+  pair.runtimeArtifactSha256 = profiledInput.artifacts.godottsxRuntime.artifactSha256;
+  pair.jsEngineVersions = { godotjs: "v8-13.6.233.17", godottsx: "v8 13.6.233.17" };
 }
 const qualified = createCanonicalCommercialReport(profiledInput, { contractEvidence });
 assert.equal(qualified.comparisonQualification.passed, true);
@@ -230,10 +230,10 @@ for (const flag of ["canonicalMechanismMatrixClosed", "commercialWorkloadsClosed
   assert.equal(unqualified[flag], false, flag);
 }
 const actualMismatch = structuredClone(profiledInput);
-actualMismatch.processPairs[4].jsEngineVersions.jsbradge = "v8 12.4.254.21";
+actualMismatch.processPairs[4].jsEngineVersions.godottsx = "v8 12.4.254.21";
 const actualMismatchReport = createCanonicalCommercialReport(actualMismatch, { contractEvidence });
 assert.equal(actualMismatchReport.windowsCanonicalPerformanceClosed, false);
-assert.ok(actualMismatchReport.blockers.includes("comparison:v8-build-runtime-mismatch:jsbradge:process-5"));
+assert.ok(actualMismatchReport.blockers.includes("comparison:v8-build-runtime-mismatch:godottsx:process-5"));
 const forgedQualification = structuredClone(actualMismatchReport);
 forgedQualification.comparisonQualification.passed = true;
 assert.throws(() => validateCanonicalCommercialReport(forgedQualification, { contractEvidence }), /qualification/);
@@ -245,7 +245,7 @@ function createInput() {
   const scenarioNames = contract.mechanismFamilies.flatMap(item => item.coreScenarios);
   const workloadNames = contract.commercialWorkloads.map(item => item.id);
   return {
-    schema: "jsbradge-windows-v8-canonical-commercial-input-v1",
+    schema: "godottsx-windows-v8-canonical-commercial-input-v1",
     contractSha256: contractEvidence.sha256,
     evidenceTooling: {
       canonicalRunner: tool("1"),
@@ -256,11 +256,11 @@ function createInput() {
       benchmarkReportWriter: tool("6"),
       benchmarkScenarioContract: tool("7"),
       godotJsRunner: tool("8"),
-      jsbradgeRunner: tool("9"),
+      godottsxRunner: tool("9"),
       statistics: tool("a"),
     },
     samplingProtocol: {
-      schema: "jsbradge-windows-v8-canonical-independent-process-sampling-v1",
+      schema: "godottsx-windows-v8-canonical-independent-process-sampling-v1",
       contractSha256: contractEvidence.sha256,
       commonHostArtifactSha256: "d".repeat(64),
       runtimeArtifactSha256: "a".repeat(64),
@@ -272,7 +272,7 @@ function createInput() {
       rawTimingRequired: true,
     },
     artifacts: {
-      jsbradgeRuntime: {
+      godottsxRuntime: {
         artifactSha256: "a".repeat(64),
         sourceFingerprint: "b".repeat(64),
         platform: "windows",
@@ -309,7 +309,7 @@ function createInput() {
       workloads: workloadNames.map(name => measurement(name, true)),
     })),
     longSession: {
-      schema: "jsbradge-windows-v8-canonical-commercial-long-session-v1",
+      schema: "godottsx-windows-v8-canonical-commercial-long-session-v1",
       contractSha256: contractEvidence.sha256,
       runtimeArtifactSha256: "a".repeat(64),
       processCount: 3,
@@ -335,7 +335,7 @@ function createInput() {
 }
 
 function sourceEvidence(processIndex) {
-  return Object.fromEntries(["godotjs", "jsbradge"].map(engine => [engine, Object.fromEntries(
+  return Object.fromEntries(["godotjs", "godottsx"].map(engine => [engine, Object.fromEntries(
     ["sample", "rawSample", "log", "provenance"].map((kind, index) => [kind, {
       path: `C:/evidence/process-${processIndex}/${engine}/${kind}.json`,
       bytes: 100 + index,
@@ -353,16 +353,16 @@ function tool(seed) {
 
 function measurement(name, workload) {
   const base = workload && name === "frame_mixed" ? 500000 : 100;
-  const jsbradgeBase = workload ? base : base * (scenarioRatioByName.get(name) ?? 1);
+  const godottsxBase = workload ? base : base * (scenarioRatioByName.get(name) ?? 1);
   return {
     name,
     iterations: 1000,
     observableMatched: true,
     ...(workload ? { contractStaticConstantsVerified: true } : {}),
-    jsbradge: {
-      avgNs: jsbradgeBase,
-      p50Ns: jsbradgeBase,
-      p95Ns: workload && name === "frame_mixed" ? 750000 : jsbradgeBase,
+    godottsx: {
+      avgNs: godottsxBase,
+      p50Ns: godottsxBase,
+      p95Ns: workload && name === "frame_mixed" ? 750000 : godottsxBase,
     },
     godotjs: {
       avgNs: base,

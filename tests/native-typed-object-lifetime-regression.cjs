@@ -32,8 +32,8 @@ function extractFunctionBody(source, signature) {
   assert.fail(`${signature} body is not closed`);
 }
 
-const handlesHeader = read("native/jsbradge_runtime/core/jsbradge_typed_handles.h");
-const handlesSource = read("native/jsbradge_runtime/core/jsbradge_typed_handles.cpp");
+const handlesHeader = read("native/godottsx_runtime/core/godottsx_typed_handles.h");
+const handlesSource = read("native/godottsx_runtime/core/godottsx_typed_handles.cpp");
 const generatedBindings = readRepositoryGeneratedTypedBindings(root);
 
 assert.match(handlesHeader, /generation/);
@@ -50,13 +50,13 @@ assert.match(handlesSource, /ref_counted->reference\(\)/);
 assert.match(handlesSource, /ref_counted->unreference\(\)/);
 assert.match(generatedBindings, /encode_object_pointer\(typed_ret_class_id,\s*typed_ret\)/, "ResourceLoader.load must transfer the returned Ref<Resource> directly to backend materialization.");
 assert.match(generatedBindings, /object_lifetime_guard\s*=\s*Ref<RefCounted>/, "RefCounted returns must stay alive until backend materialization retains them.");
-assert.match(generatedBindings, /typed_ret_class_id = [^;]*jsbradge_typed_class_id_for_object\(typed_ret\)/, "Returned Godot objects must preserve their runtime class id.");
+assert.match(generatedBindings, /typed_ret_class_id = [^;]*godottsx_typed_class_id_for_object\(typed_ret\)/, "Returned Godot objects must preserve their runtime class id.");
 assert.doesNotMatch(generatedBindings, /typed_return\.typed\s*=.*store\.bind_(?:object|ref_counted_object)/, "Generated object returns must not create temporary typed handles.");
 
 for (const [label, file] of [
-  ["QuickJS", "native/jsbradge_runtime/backends/quickjs/quickjs_typed_bindings.cpp"],
-  ["V8", "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"],
-  ["JavaScriptCore", "native/jsbradge_runtime/backends/javascriptcore/javascriptcore_typed_bindings.cpp"],
+  ["QuickJS", "native/godottsx_runtime/backends/quickjs/quickjs_typed_bindings.cpp"],
+  ["V8", "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"],
+  ["JavaScriptCore", "native/godottsx_runtime/backends/javascriptcore/javascriptcore_typed_bindings.cpp"],
 ]) {
   const text = read(file);
   assert.match(text, /object_handle/, `${label} typed wrapper must carry object handle.`);
@@ -65,8 +65,8 @@ for (const [label, file] of [
   assert.match(text, /finalizer|dispose_/, `${label} must expose finalizer or runtime dispose cleanup.`);
 }
 
-const v8TypedBindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-const v8Arena = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp");
+const v8TypedBindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+const v8Arena = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp");
 const v8DisposeBody = extractFunctionBody(v8TypedBindings, "bool dispose_v8_typed_godot_bindings(");
 assert.match(
   v8DisposeBody,
@@ -94,7 +94,7 @@ assert.match(
   "V8 typed wrapper cleanup must return disposed records to the Runtime-private free list in O(1).",
 );
 assert.match(v8Arena, /finish_engine_object_host_close\(\)/);
-assert.match(v8TypedBindings, /case JsBradgeTypedReturnKind::OBJECT_POINTER:/);
+assert.match(v8TypedBindings, /case GodotTSXTypedReturnKind::OBJECT_POINTER:/);
 assert.match(v8TypedBindings, /typed\.object_ptr/);
 assert.doesNotMatch(
   extractFunctionBody(v8TypedBindings, "v8::Local<v8::Value> variant_to_v8_value("),

@@ -80,7 +80,7 @@ assert.match(dts, /declare class Node2D/);
 assert.match(dts, /position: Vector2/);
 assert.match(dts, /linearVelocity: Vector3/);
 
-const nativeHeader = read("native/jsbradge_runtime/generated/godot_typed_bindings.h");
+const nativeHeader = read("native/godottsx_runtime/generated/godot_typed_bindings.h");
 assert.match(nativeHeader, /jsb_typed_construct_Node3D/);
 assert.match(nativeHeader, /jsb_typed_construct_RigidBody3D/);
 

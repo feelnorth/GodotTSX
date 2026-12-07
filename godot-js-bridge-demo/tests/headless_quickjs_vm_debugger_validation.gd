@@ -8,7 +8,7 @@ func _init() -> void:
 	await process_frame
 	await process_frame
 
-	var runtime: Node = scene.get_node_or_null("JsBradgeRuntime")
+	var runtime: Node = scene.get_node_or_null("GodotTSXRuntime")
 	if runtime == null:
 		printerr("quickjs_vm_debugger_runtime_missing")
 		quit(1)
@@ -52,7 +52,7 @@ func _init() -> void:
 		quit(1)
 		return
 	var generated_source_path := String(debug_hit.get("generatedSourcePath", ""))
-	if generated_source_path.is_empty() or generated_source_path.begins_with("jsbradge-"):
+	if generated_source_path.is_empty() or generated_source_path.begins_with("godottsx-"):
 		printerr("quickjs_vm_debugger_generated_source_invalid:%s" % JSON.stringify(debug_hit))
 		quit(1)
 		return

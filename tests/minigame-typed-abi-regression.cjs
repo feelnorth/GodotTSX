@@ -10,30 +10,30 @@ const sharedSource = read("mini-game-host/shared-sdk/godot-typed-abi.js");
 const manifestSource = read("mini-game-host/shared-sdk/commercial-manifest.js");
 const wechatAdapter = read("wechat-host/godot-typed-abi-adapter.js");
 const douyinAdapter = read("douyin-host/godot-typed-abi-adapter.js");
-const nativeSource = read("native/jsbradge_runtime/web/jsbradge_typed_abi_v2.cpp");
+const nativeSource = read("native/godottsx_runtime/web/godottsx_typed_abi_v2.cpp");
 
 for (const token of [
-  "jsbradge_typed_abi_version",
-  "jsbradge_typed_abi_capabilities",
-  "jsbradge_typed_abi_dispatch_v2",
-  "jsbradge_typed_abi_resume_v2",
-  "jsbradge_typed_abi_discard_v2",
-  "jsbradge_typed_container_batch_read",
-  "jsbradge_typed_container_batch_write",
+  "godottsx_typed_abi_version",
+  "godottsx_typed_abi_capabilities",
+  "godottsx_typed_abi_dispatch_v2",
+  "godottsx_typed_abi_resume_v2",
+  "godottsx_typed_abi_discard_v2",
+  "godottsx_typed_container_batch_read",
+  "godottsx_typed_container_batch_write",
 ]) {
   assert.match(sharedSource, new RegExp(token));
   assert.match(nativeSource, new RegExp(token));
 }
 assert.match(sharedSource, /RELEASE:\s*12/);
 assert.match(nativeSource, /JSB_TYPED_CONTAINER_RELEASE/);
-assert.doesNotMatch(nativeSource, /int32_t\s+jsbradge_typed_container_release\s*\(/);
+assert.doesNotMatch(nativeSource, /int32_t\s+godottsx_typed_container_release\s*\(/);
 assert.match(sharedSource, /class GodotArrayRef/);
 assert.match(sharedSource, /class GodotDictionaryRef/);
 assert.match(sharedSource, /WebAssembly\.Memory/);
-assert.doesNotMatch(sharedSource, /\["object"\]|dispatchTypedSceneCommand|jsbradge_typed_dispatch\b/);
+assert.doesNotMatch(sharedSource, /\["object"\]|dispatchTypedSceneCommand|godottsx_typed_dispatch\b/);
 assert.doesNotMatch(sharedSource, /JSON\.stringify\([\s\S]{0,80}typed/i);
-assert.match(manifestSource, /jsbradge-typed-abi-v2/);
-assert.doesNotMatch(manifestSource, /jsbradge-typed-abi-v1|requiredSmoke/);
+assert.match(manifestSource, /godottsx-typed-abi-v2/);
+assert.doesNotMatch(manifestSource, /godottsx-typed-abi-v1|requiredSmoke/);
 assert.match(wechatAdapter, /createWechatTypedAbiBridge/);
 assert.match(douyinAdapter, /createDouyinTypedAbiBridge/);
 
@@ -50,7 +50,7 @@ assert.equal(TYPED_ABI_V2_REQUIRED_CAPABILITIES, 0xff);
 
 const wasmModule = createMockWasmModule();
 const bridge = createTypedAbiBridge({ module: wasmModule });
-assert.equal(bridge.abiContract, "jsbradge-typed-abi-v2");
+assert.equal(bridge.abiContract, "godottsx-typed-abi-v2");
 assert.equal(bridge.callTypedMethod(1026, 0, 213012, [1]), true);
 assert.deepEqual(
   registerCommercialSceneObject(bridge.registry, "scene_root", {
@@ -90,10 +90,10 @@ const sample = createCommercialManifest({
     mainPack: "godot/index.pck",
     dispatcher: {
       artifact: {
-        target: "godot/jsbradge_runtime.wasm",
+        target: "godot/godottsx_runtime.wasm",
         sha256: "b".repeat(64),
         size: 2557726,
-        compressedTarget: "godot/jsbradge_runtime.wasm.br",
+        compressedTarget: "godot/godottsx_runtime.wasm.br",
         compressedSha256: "c".repeat(64),
         compressedSize: 454261,
       },
@@ -101,11 +101,11 @@ const sample = createCommercialManifest({
         schemaVersion: 1,
         generatedBy: "tools/package-wechat-minigame/package-wechat-minigame.cjs",
         sourceCommit: "1".repeat(40),
-        artifactTarget: "godot/jsbradge_runtime.wasm",
+        artifactTarget: "godot/godottsx_runtime.wasm",
         artifactSha256: "b".repeat(64),
         artifactBytes: 2557726,
-        webExportMetadataSource: "godot-js-bridge-demo/build/web/jsbradge.web-export.json",
-        webExportMetadataTarget: "godot/jsbradge.web-export.json",
+        webExportMetadataSource: "godot-js-bridge-demo/build/web/godottsx.web-export.json",
+        webExportMetadataTarget: "godot/godottsx.web-export.json",
         webExportMetadataSha256: "d".repeat(64),
         mainPackTarget: "godot/index.pck",
         mainPackSha256: "e".repeat(64),
@@ -113,13 +113,13 @@ const sample = createCommercialManifest({
         mainPackPackaging: "remote",
         tsBundleDigest: "a".repeat(64),
         dispatcherBackend: "web-wasm-typed-abi",
-        dispatcherContract: "jsbradge-typed-abi-v2",
+        dispatcherContract: "godottsx-typed-abi-v2",
       },
     },
   },
   renderStrategy: { mode: "godot-webgl-direct" },
 });
-assert.equal(sample.godot.dispatcher.contract, "jsbradge-typed-abi-v2");
+assert.equal(sample.godot.dispatcher.contract, "godottsx-typed-abi-v2");
 assert.doesNotThrow(() => validateCommercialManifest(sample));
 
 Promise.all([
@@ -146,10 +146,10 @@ function createMockWasmModule() {
       return pointer;
     },
     _free() {},
-    jsbradge_typed_abi_version: () => 2,
-    jsbradge_typed_abi_capabilities: () => 0xff,
-    jsbradge_typed_abi_runtime_id: () => 7,
-    jsbradge_typed_abi_dispatch_v2(runtimeId, requestPointer, requestSize, responsePointer) {
+    godottsx_typed_abi_version: () => 2,
+    godottsx_typed_abi_capabilities: () => 0xff,
+    godottsx_typed_abi_runtime_id: () => 7,
+    godottsx_typed_abi_dispatch_v2(runtimeId, requestPointer, requestSize, responsePointer) {
       assert.equal(runtimeId, 7);
       const view = new DataView(memory.buffer);
       assert.equal(view.getUint32(requestPointer, true), 0x3242534a);
@@ -163,10 +163,10 @@ function createMockWasmModule() {
       view.setFloat64(responsePointer + 64, 1, true);
       return 0;
     },
-    jsbradge_typed_container_batch_read: () => 0,
-    jsbradge_typed_container_batch_write: () => 0,
-    jsbradge_typed_abi_resume_v2: () => 0,
-    jsbradge_typed_abi_discard_v2: () => 0,
+    godottsx_typed_container_batch_read: () => 0,
+    godottsx_typed_container_batch_write: () => 0,
+    godottsx_typed_abi_resume_v2: () => 0,
+    godottsx_typed_abi_discard_v2: () => 0,
   };
 }
 

@@ -11,9 +11,9 @@ const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "u
 const normalizer = read("tools/godot-full-api-registry/normalize-extension-api.cjs");
 const analyzer = read("tools/godot-typed-fast-path/analyze-typed-fast-path.cjs");
 const generator = read("tools/godot-ptrcall-bindings/generate-godot-ptrcall-bindings.cjs");
-const registryHeader = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h");
-const registryCpp = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
-const generatedPtrcall = read("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp");
+const registryHeader = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
+const registryCpp = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp");
+const generatedPtrcall = read("native/godottsx_runtime/generated/godot_ptrcall_bindings.cpp");
 const report = JSON.parse(read(".generated/godot-typed-fast-path/godot-typed-fast-path-report.json"));
 
 for (const member of [

@@ -43,10 +43,10 @@ function assertFamily(source) {
     /^\s*Typed(?:Array|Dictionary)<.+> engine_(?:property_return|ignored_return|return)\{\};$/mu,
     "Host 输出不得先构造逻辑 typed 容器再被 EncodeT 覆盖");
   const counts = { method: 0, legacyProperty: 0, property: 0, setter: 0 };
-  for (const match of source.matchAll(/^(?:JsBradgeTypedCallResult|bool) (jsb_typed_\w+)\([^]*?^\}/gmu)) {
+  for (const match of source.matchAll(/^(?:GodotTSXTypedCallResult|bool) (jsb_typed_\w+)\([^]*?^\}/gmu)) {
     const body = match[0];
-    const returnKind = /engine_descriptor = \{\s*uint32_t\(sizeof\(JsBradgeEngineTypedMethodDescriptorV1\)\),\s*JSBRADGE_ENGINE_TYPED_VALUE_(TYPED_ARRAY|TYPED_DICTIONARY),/u.exec(body)?.[1];
-    if (returnKind && body.includes("jsbradge_call_engine_typed_raw_ptrcall(")) {
+    const returnKind = /engine_descriptor = \{\s*uint32_t\(sizeof\(GodotTSXEngineTypedMethodDescriptorV1\)\),\s*GODOTTSX_ENGINE_TYPED_VALUE_(TYPED_ARRAY|TYPED_DICTIONARY),/u.exec(body)?.[1];
+    if (returnKind && body.includes("godottsx_call_engine_typed_raw_ptrcall(")) {
       const carrier = returnKind === "TYPED_ARRAY" ? "Array" : "Dictionary";
       assert.match(body, new RegExp(`\\b${carrier} engine_(?:property_return|ignored_return|return)\\{\\};`, "u"), match[1]);
       assert.match(body, /&engine_(?:property_return|ignored_return|return)/u, match[1]);
@@ -66,7 +66,7 @@ function assertFamily(source) {
     if (match[1].startsWith("jsb_typed_native_variant_set_") &&
         /Typed(?:Array|Dictionary)<.+> decoded_value[ =(]/u.test(body)) {
       counts.setter += 1;
-      assert.match(body, /jsbradge_call_engine_typed_raw_ptrcall/u);
+      assert.match(body, /godottsx_call_engine_typed_raw_ptrcall/u);
       assert.match(body, /target->/u, "输入及 fallback 转换不得随输出减法改动");
     }
   }

@@ -307,18 +307,18 @@ export declare function gdsignal(signalName: string, args?: readonly GdSignalArg
 export declare function gdsignal(): any;
 export declare function gdsignal(target: object, propertyKey: string | symbol): void;
 /**
- * 工程级自动生成类型扩展槽位（由 `jsbradge-cli` 扫描工程自动在 `libs/jsbradge/types/project.env.d.ts` 中合并注入）。
+ * 工程级自动生成类型扩展槽位（由 `godottsx-cli` 扫描工程自动在 `libs/godottsx/types/project.env.d.ts` 中合并注入）。
  */
-export interface JsBradgeProjectTypes {
+export interface GodotTSXProjectTypes {
 }
 export type BuiltinGodotInputAction = "ui_accept" | "ui_select" | "ui_cancel" | "ui_focus_next" | "ui_focus_prev" | "ui_left" | "ui_right" | "ui_up" | "ui_down" | "ui_page_up" | "ui_page_down" | "ui_home" | "ui_end";
-export type ProjectInputAction = JsBradgeProjectTypes extends {
+export type ProjectInputAction = GodotTSXProjectTypes extends {
     readonly inputActions: infer A extends string;
 } ? BuiltinGodotInputAction | A | (string & {}) : BuiltinGodotInputAction | (string & {});
-export type ProjectResPath = JsBradgeProjectTypes extends {
+export type ProjectResPath = GodotTSXProjectTypes extends {
     readonly resPaths: infer R extends string;
 } ? R | (string & {}) : string;
-export type ProjectNodePath = JsBradgeProjectTypes extends {
+export type ProjectNodePath = GodotTSXProjectTypes extends {
     readonly nodePaths: infer N extends string;
 } ? N | (string & {}) : string;
 /**

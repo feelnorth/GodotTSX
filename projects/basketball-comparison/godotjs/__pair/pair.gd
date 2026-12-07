@@ -10,7 +10,7 @@ func _runtime() -> Node:
 	return app_runtime
 
 func _business() -> Dictionary:
-	if role == "JsBradge-B":
+	if role == "GodotTSX-B":
 		return super._business()
 	var manager := _manager()
 	var ball := _ready_ball()
@@ -38,8 +38,8 @@ func _switch_with_session(packed: PackedScene) -> Dictionary:
 	return transition
 
 func _run() -> void:
-	output_dir = OS.get_environment("JSBRADGE_FIELD_OUTPUT")
-	role = OS.get_environment("JSBRADGE_COURT_COMPARE_ROLE")
+	output_dir = OS.get_environment("GODOTTSX_FIELD_OUTPUT")
+	role = OS.get_environment("GODOTTSX_COURT_COMPARE_ROLE")
 	Engine.max_fps = 60
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	process_frame.connect(_frame_tick)
@@ -51,9 +51,9 @@ func _run() -> void:
 	app_root = Node.new()
 	app_root.name = "Main"
 	root.add_child(app_root)
-	if role == "JsBradge-B":
-		app_runtime = ClassDB.instantiate("JsBradgeRuntime")
-		app_runtime.name = "JsBradgeRuntime"
+	if role == "GodotTSX-B":
+		app_runtime = ClassDB.instantiate("GodotTSXRuntime")
+		app_runtime.name = "GodotTSXRuntime"
 		app_root.add_child(app_runtime)
 	elif role != "GodotJS":
 		_abort("unexpected comparator role")

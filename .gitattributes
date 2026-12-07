@@ -3,5 +3,5 @@ third_party/godot-cpp-patches/*.json text eol=lf
 third_party/godot-engine-patches/*.patch text eol=lf
 third_party/godot-engine-patches/*.json text eol=lf
 js-core/generated/** text eol=lf
-native/jsbradge_runtime/generated/** text eol=lf
+native/godottsx_runtime/generated/** text eol=lf
 mini-game-host/shared-sdk/generated/** text eol=lf

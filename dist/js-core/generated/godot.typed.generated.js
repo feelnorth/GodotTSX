@@ -125,12 +125,12 @@ export class Object extends TypedGodotObject {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["notification"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [what, reversed].slice(0, arguments.length));
             return;
         }
@@ -191,11 +191,11 @@ export class Object extends TypedGodotObject {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getMeta"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [name, default_].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getMeta", GODOT_TYPED_METHOD_IDS["Object.get_meta"], [name, default_].slice(0, arguments.length));
@@ -220,11 +220,11 @@ export class Object extends TypedGodotObject {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addUserSignal"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [signal, arguments_].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("addUserSignal", GODOT_TYPED_METHOD_IDS["Object.add_user_signal"], [signal, arguments_].slice(0, arguments.length));
@@ -334,11 +334,11 @@ export class Object extends TypedGodotObject {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["connect"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [signal, callable, flags].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("connect", GODOT_TYPED_METHOD_IDS["Object.connect"], [signal, callable, flags].slice(0, arguments.length));
@@ -415,11 +415,11 @@ export class Object extends TypedGodotObject {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["tr"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [message, context].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("tr", GODOT_TYPED_METHOD_IDS["Object.tr"], [message, context].slice(0, arguments.length));
@@ -428,11 +428,11 @@ export class Object extends TypedGodotObject {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["trN"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [message, pluralMessage, n, context].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("trN", GODOT_TYPED_METHOD_IDS["Object.tr_n"], [message, pluralMessage, n, context].slice(0, arguments.length));
@@ -871,11 +871,11 @@ export class Resource extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["duplicate"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Resource, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Resource, nativeMethod.apply(nativeObject, [deep].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Resource, this.callDirectTypedMethod("duplicate", GODOT_TYPED_METHOD_IDS["Resource.duplicate"], [deep].slice(0, arguments.length)));
@@ -884,11 +884,11 @@ export class Resource extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["duplicateDeep"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Resource, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Resource, nativeMethod.apply(nativeObject, [deepSubresourcesMode].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Resource, this.callDirectTypedMethod("duplicateDeep", GODOT_TYPED_METHOD_IDS["Resource.duplicate_deep"], [deepSubresourcesMode].slice(0, arguments.length)));
@@ -1161,12 +1161,12 @@ export class AnimationNode extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["blendAnimation"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [animation, time, delta, seeked, isExternalSeeking, blend, loopedFlag].slice(0, arguments.length));
             return;
         }
@@ -1176,11 +1176,11 @@ export class AnimationNode extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["blendNode"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [name, node == null ? node : node.toNativeTypedObject(), time, seek, isExternalSeeking, blend, filter, sync, testOnly].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("blendNode", GODOT_TYPED_METHOD_IDS["AnimationNode.blend_node"], [name, node, time, seek, isExternalSeeking, blend, filter, sync, testOnly].slice(0, arguments.length));
@@ -1189,11 +1189,11 @@ export class AnimationNode extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["blendInput"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [inputIndex, time, seek, isExternalSeeking, blend, filter, sync, testOnly].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("blendInput", GODOT_TYPED_METHOD_IDS["AnimationNode.blend_input"], [inputIndex, time, seek, isExternalSeeking, blend, filter, sync, testOnly].slice(0, arguments.length));
@@ -1840,12 +1840,12 @@ export class Node extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addSibling"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [sibling == null ? sibling : sibling.toNativeTypedObject(), forceReadableName].slice(0, arguments.length));
             return;
         }
@@ -1872,12 +1872,12 @@ export class Node extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addChild"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [node == null ? node : node.toNativeTypedObject(), forceReadableName, internal].slice(0, arguments.length));
             return;
         }
@@ -1896,12 +1896,12 @@ export class Node extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["reparent"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [newParent == null ? newParent : newParent.toNativeTypedObject(), keepGlobalTransform].slice(0, arguments.length));
             return;
         }
@@ -1911,11 +1911,11 @@ export class Node extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getChildCount"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [includeInternal].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getChildCount", GODOT_TYPED_METHOD_IDS["Node.get_child_count"], [includeInternal].slice(0, arguments.length));
@@ -1924,11 +1924,11 @@ export class Node extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getChildren"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [includeInternal].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getChildren", GODOT_TYPED_METHOD_IDS["Node.get_children"], [includeInternal].slice(0, arguments.length));
@@ -1937,11 +1937,11 @@ export class Node extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getChild"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Node, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Node, nativeMethod.apply(nativeObject, [idx, includeInternal].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Node, this.callDirectTypedMethod("getChild", GODOT_TYPED_METHOD_IDS["Node.get_child"], [idx, includeInternal].slice(0, arguments.length)));
@@ -1982,11 +1982,11 @@ export class Node extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["findChild"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Node, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Node, nativeMethod.apply(nativeObject, [pattern, recursive, owned].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Node, this.callDirectTypedMethod("findChild", GODOT_TYPED_METHOD_IDS["Node.find_child"], [pattern, recursive, owned].slice(0, arguments.length)));
@@ -1995,11 +1995,11 @@ export class Node extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["findChildren"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [pattern, type, recursive, owned].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("findChildren", GODOT_TYPED_METHOD_IDS["Node.find_children"], [pattern, type, recursive, owned].slice(0, arguments.length));
@@ -2072,11 +2072,11 @@ export class Node extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getPathTo"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [node == null ? node : node.toNativeTypedObject(), useUniquePath].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getPathTo", GODOT_TYPED_METHOD_IDS["Node.get_path_to"], [node, useUniquePath].slice(0, arguments.length));
@@ -2085,12 +2085,12 @@ export class Node extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addToGroup"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [group, persistent].slice(0, arguments.length));
             return;
         }
@@ -2151,11 +2151,11 @@ export class Node extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getIndex"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [includeInternal].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getIndex", GODOT_TYPED_METHOD_IDS["Node.get_index"], [includeInternal].slice(0, arguments.length));
@@ -2224,11 +2224,11 @@ export class Node extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["propagateCall"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [method, args, parentFirst].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("propagateCall", GODOT_TYPED_METHOD_IDS["Node.propagate_call"], [method, args, parentFirst].slice(0, arguments.length));
@@ -2641,11 +2641,11 @@ export class Node extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["duplicate"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Node, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Node, nativeMethod.apply(nativeObject, [flags].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Node, this.callDirectTypedMethod("duplicate", GODOT_TYPED_METHOD_IDS["Node.duplicate"], [flags].slice(0, arguments.length)));
@@ -2654,12 +2654,12 @@ export class Node extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["replaceBy"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [node == null ? node : node.toNativeTypedObject(), keepGroups].slice(0, arguments.length));
             return;
         }
@@ -2737,12 +2737,12 @@ export class Node extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setMultiplayerAuthority"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [id, recursive].slice(0, arguments.length));
             return;
         }
@@ -2827,11 +2827,11 @@ export class Node extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["atr"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [message, context].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("atr", GODOT_TYPED_METHOD_IDS["Node.atr"], [message, context].slice(0, arguments.length));
@@ -2840,11 +2840,11 @@ export class Node extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["atrN"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [message, pluralMessage, n, context].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("atrN", GODOT_TYPED_METHOD_IDS["Node.atr_n"], [message, pluralMessage, n, context].slice(0, arguments.length));
@@ -3599,12 +3599,12 @@ export class AnimationMixer extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["capture"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [name, duration, transType, easeType].slice(0, arguments.length));
             return;
         }
@@ -4220,11 +4220,11 @@ export class Tween extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setIgnoreTimeScale"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Tween, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Tween, nativeMethod.apply(nativeObject, [ignore].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Tween, this.callDirectTypedMethod("setIgnoreTimeScale", GODOT_TYPED_METHOD_IDS["Tween.set_ignore_time_scale"], [ignore].slice(0, arguments.length)));
@@ -4233,11 +4233,11 @@ export class Tween extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setParallel"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Tween, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Tween, nativeMethod.apply(nativeObject, [parallel].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Tween, this.callDirectTypedMethod("setParallel", GODOT_TYPED_METHOD_IDS["Tween.set_parallel"], [parallel].slice(0, arguments.length)));
@@ -4246,11 +4246,11 @@ export class Tween extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setLoops"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Tween, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Tween, nativeMethod.apply(nativeObject, [loops].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Tween, this.callDirectTypedMethod("setLoops", GODOT_TYPED_METHOD_IDS["Tween.set_loops"], [loops].slice(0, arguments.length)));
@@ -5024,12 +5024,12 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawLine"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [from, to, color, width, antialiased].slice(0, arguments.length));
             return;
         }
@@ -5039,12 +5039,12 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawDashedLine"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [from, to, color, width, dash, aligned, antialiased].slice(0, arguments.length));
             return;
         }
@@ -5054,11 +5054,11 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawPolyline"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [points, color, width, antialiased].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("drawPolyline", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_polyline"], [points, color, width, antialiased].slice(0, arguments.length));
@@ -5067,11 +5067,11 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawPolylineColors"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [points, colors, width, antialiased].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("drawPolylineColors", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_polyline_colors"], [points, colors, width, antialiased].slice(0, arguments.length));
@@ -5080,12 +5080,12 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawEllipseArc"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [center, major, minor, startAngle, endAngle, pointCount, color, width, antialiased].slice(0, arguments.length));
             return;
         }
@@ -5095,12 +5095,12 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawArc"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [center, radius, startAngle, endAngle, pointCount, color, width, antialiased].slice(0, arguments.length));
             return;
         }
@@ -5110,11 +5110,11 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawMultiline"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [points, color, width, antialiased].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("drawMultiline", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_multiline"], [points, color, width, antialiased].slice(0, arguments.length));
@@ -5123,11 +5123,11 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawMultilineColors"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [points, colors, width, antialiased].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("drawMultilineColors", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_multiline_colors"], [points, colors, width, antialiased].slice(0, arguments.length));
@@ -5136,12 +5136,12 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawRect"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [rect, color, filled, width, antialiased].slice(0, arguments.length));
             return;
         }
@@ -5151,12 +5151,12 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawCircle"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [position, radius, color, filled, width, antialiased].slice(0, arguments.length));
             return;
         }
@@ -5166,12 +5166,12 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawEllipse"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [position, major, minor, color, filled, width, antialiased].slice(0, arguments.length));
             return;
         }
@@ -5181,12 +5181,12 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawTexture"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [texture == null ? texture : texture.toNativeTypedObject(), position, modulate].slice(0, arguments.length));
             return;
         }
@@ -5196,12 +5196,12 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawTextureRect"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [texture == null ? texture : texture.toNativeTypedObject(), rect, tile, modulate, transpose].slice(0, arguments.length));
             return;
         }
@@ -5211,12 +5211,12 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawTextureRectRegion"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [texture == null ? texture : texture.toNativeTypedObject(), rect, srcRect, modulate, transpose, clipUv].slice(0, arguments.length));
             return;
         }
@@ -5226,12 +5226,12 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawMsdfTextureRectRegion"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [texture == null ? texture : texture.toNativeTypedObject(), rect, srcRect, modulate, outline, pixelRange, scale].slice(0, arguments.length));
             return;
         }
@@ -5241,12 +5241,12 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawLcdTextureRectRegion"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [texture == null ? texture : texture.toNativeTypedObject(), rect, srcRect, modulate].slice(0, arguments.length));
             return;
         }
@@ -5265,11 +5265,11 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawPrimitive"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [points, colors, uvs, texture == null ? texture : texture.toNativeTypedObject()].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("drawPrimitive", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_primitive"], [points, colors, uvs, texture].slice(0, arguments.length));
@@ -5278,11 +5278,11 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawPolygon"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [points, colors, uvs, texture == null ? texture : texture.toNativeTypedObject()].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("drawPolygon", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_polygon"], [points, colors, uvs, texture].slice(0, arguments.length));
@@ -5291,11 +5291,11 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawColoredPolygon"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [points, color, uvs, texture == null ? texture : texture.toNativeTypedObject()].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("drawColoredPolygon", GODOT_TYPED_METHOD_IDS["CanvasItem.draw_colored_polygon"], [points, color, uvs, texture].slice(0, arguments.length));
@@ -5304,12 +5304,12 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawString"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [font == null ? font : font.toNativeTypedObject(), pos, text, alignment, width, fontSize, modulate, justificationFlags, direction, orientation, oversampling].slice(0, arguments.length));
             return;
         }
@@ -5319,12 +5319,12 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawMultilineString"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [font == null ? font : font.toNativeTypedObject(), pos, text, alignment, width, fontSize, maxLines, modulate, brkFlags, justificationFlags, direction, orientation, oversampling].slice(0, arguments.length));
             return;
         }
@@ -5334,12 +5334,12 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawStringOutline"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [font == null ? font : font.toNativeTypedObject(), pos, text, alignment, width, fontSize, size, modulate, justificationFlags, direction, orientation, oversampling].slice(0, arguments.length));
             return;
         }
@@ -5349,12 +5349,12 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawMultilineStringOutline"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [font == null ? font : font.toNativeTypedObject(), pos, text, alignment, width, fontSize, maxLines, size, modulate, brkFlags, justificationFlags, direction, orientation, oversampling].slice(0, arguments.length));
             return;
         }
@@ -5364,12 +5364,12 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawChar"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [font == null ? font : font.toNativeTypedObject(), pos, char, fontSize, modulate, oversampling].slice(0, arguments.length));
             return;
         }
@@ -5379,12 +5379,12 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawCharOutline"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [font == null ? font : font.toNativeTypedObject(), pos, char, fontSize, size, modulate, oversampling].slice(0, arguments.length));
             return;
         }
@@ -5394,12 +5394,12 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawMesh"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [mesh == null ? mesh : mesh.toNativeTypedObject(), texture == null ? texture : texture.toNativeTypedObject(), transform, modulate].slice(0, arguments.length));
             return;
         }
@@ -5418,12 +5418,12 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawSetTransform"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [position, rotation, scale].slice(0, arguments.length));
             return;
         }
@@ -5442,12 +5442,12 @@ export class CanvasItem extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawAnimationSlice"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [animationLength, sliceBegin, sliceEnd, offset].slice(0, arguments.length));
             return;
         }
@@ -7509,12 +7509,12 @@ export class Control extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setAnchorsPreset2"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [preset, keepOffsets].slice(0, arguments.length));
             return;
         }
@@ -7524,12 +7524,12 @@ export class Control extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setOffsetsPreset"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [preset, resizeMode, margin].slice(0, arguments.length));
             return;
         }
@@ -7539,12 +7539,12 @@ export class Control extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setAnchorsAndOffsetsPreset"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [preset, resizeMode, margin].slice(0, arguments.length));
             return;
         }
@@ -7554,12 +7554,12 @@ export class Control extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setAnchor"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [side, anchor, keepOffset, pushOppositeAnchor].slice(0, arguments.length));
             return;
         }
@@ -7594,12 +7594,12 @@ export class Control extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setAnchorAndOffset"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [side, anchor, offset, pushOppositeAnchor].slice(0, arguments.length));
             return;
         }
@@ -7627,12 +7627,12 @@ export class Control extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setPosition2"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [position, keepOffsets].slice(0, arguments.length));
             return;
         }
@@ -7642,12 +7642,12 @@ export class Control extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setSize2"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [size, keepOffsets].slice(0, arguments.length));
             return;
         }
@@ -7675,12 +7675,12 @@ export class Control extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setGlobalPosition2"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [position, keepOffsets].slice(0, arguments.length));
             return;
         }
@@ -7905,11 +7905,11 @@ export class Control extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["hasFocus"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [ignoreHiddenFocus].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("hasFocus", GODOT_TYPED_METHOD_IDS["Control.has_focus"], [ignoreHiddenFocus].slice(0, arguments.length));
@@ -7918,12 +7918,12 @@ export class Control extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["grabFocus"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [hideFocus].slice(0, arguments.length));
             return;
         }
@@ -8177,11 +8177,11 @@ export class Control extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getThemeIcon"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Texture2D, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Texture2D, nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Texture2D, this.callDirectTypedMethod("getThemeIcon", GODOT_TYPED_METHOD_IDS["Control.get_theme_icon"], [name, themeType].slice(0, arguments.length)));
@@ -8190,11 +8190,11 @@ export class Control extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getThemeStylebox"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(StyleBox, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(StyleBox, nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(StyleBox, this.callDirectTypedMethod("getThemeStylebox", GODOT_TYPED_METHOD_IDS["Control.get_theme_stylebox"], [name, themeType].slice(0, arguments.length)));
@@ -8203,11 +8203,11 @@ export class Control extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getThemeFont"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Font, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Font, nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Font, this.callDirectTypedMethod("getThemeFont", GODOT_TYPED_METHOD_IDS["Control.get_theme_font"], [name, themeType].slice(0, arguments.length)));
@@ -8216,11 +8216,11 @@ export class Control extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getThemeFontSize"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getThemeFontSize", GODOT_TYPED_METHOD_IDS["Control.get_theme_font_size"], [name, themeType].slice(0, arguments.length));
@@ -8229,11 +8229,11 @@ export class Control extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getThemeColor"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getThemeColor", GODOT_TYPED_METHOD_IDS["Control.get_theme_color"], [name, themeType].slice(0, arguments.length));
@@ -8242,11 +8242,11 @@ export class Control extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getThemeConstant"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getThemeConstant", GODOT_TYPED_METHOD_IDS["Control.get_theme_constant"], [name, themeType].slice(0, arguments.length));
@@ -8303,11 +8303,11 @@ export class Control extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["hasThemeIcon"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("hasThemeIcon", GODOT_TYPED_METHOD_IDS["Control.has_theme_icon"], [name, themeType].slice(0, arguments.length));
@@ -8316,11 +8316,11 @@ export class Control extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["hasThemeStylebox"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("hasThemeStylebox", GODOT_TYPED_METHOD_IDS["Control.has_theme_stylebox"], [name, themeType].slice(0, arguments.length));
@@ -8329,11 +8329,11 @@ export class Control extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["hasThemeFont"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("hasThemeFont", GODOT_TYPED_METHOD_IDS["Control.has_theme_font"], [name, themeType].slice(0, arguments.length));
@@ -8342,11 +8342,11 @@ export class Control extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["hasThemeFontSize"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("hasThemeFontSize", GODOT_TYPED_METHOD_IDS["Control.has_theme_font_size"], [name, themeType].slice(0, arguments.length));
@@ -8355,11 +8355,11 @@ export class Control extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["hasThemeColor"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("hasThemeColor", GODOT_TYPED_METHOD_IDS["Control.has_theme_color"], [name, themeType].slice(0, arguments.length));
@@ -8368,11 +8368,11 @@ export class Control extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["hasThemeConstant"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("hasThemeConstant", GODOT_TYPED_METHOD_IDS["Control.has_theme_constant"], [name, themeType].slice(0, arguments.length));
@@ -8481,11 +8481,11 @@ export class Control extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getTooltip2"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [atPosition].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getTooltip2", GODOT_TYPED_METHOD_IDS["Control.get_tooltip"], [atPosition].slice(0, arguments.length));
@@ -8511,11 +8511,11 @@ export class Control extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCursorShape"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [position].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getCursorShape", GODOT_TYPED_METHOD_IDS["Control.get_cursor_shape"], [position].slice(0, arguments.length));
@@ -10443,11 +10443,11 @@ export class GraphEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["connectNode"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [fromNode, fromPort, toNode, toPort, keepAlive].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("connectNode", GODOT_TYPED_METHOD_IDS["GraphEdit.connect_node"], [fromNode, fromPort, toNode, toPort, keepAlive].slice(0, arguments.length));
@@ -10506,11 +10506,11 @@ export class GraphEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getClosestConnectionAtPoint"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [point, maxDistance].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getClosestConnectionAtPoint", GODOT_TYPED_METHOD_IDS["GraphEdit.get_closest_connection_at_point"], [point, maxDistance].slice(0, arguments.length));
@@ -12149,12 +12149,12 @@ export class SplitContainer extends Container {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["clampSplitOffset"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [priorityIndex].slice(0, arguments.length));
             return;
         }
@@ -17315,12 +17315,12 @@ export class CodeHighlighter extends SyntaxHighlighter {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addColorRegion"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [startKey, endKey, color, lineOnly].slice(0, arguments.length));
             return;
         }
@@ -19348,12 +19348,12 @@ export class Viewport extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["pushInput"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [event == null ? event : event.toNativeTypedObject(), inLocalCoords].slice(0, arguments.length));
             return;
         }
@@ -19363,12 +19363,12 @@ export class Viewport extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["pushUnhandledInput"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [event == null ? event : event.toNativeTypedObject(), inLocalCoords].slice(0, arguments.length));
             return;
         }
@@ -22133,11 +22133,11 @@ export class Window extends Viewport {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getThemeIcon"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Texture2D, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Texture2D, nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Texture2D, this.callDirectTypedMethod("getThemeIcon", GODOT_TYPED_METHOD_IDS["Window.get_theme_icon"], [name, themeType].slice(0, arguments.length)));
@@ -22146,11 +22146,11 @@ export class Window extends Viewport {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getThemeStylebox"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(StyleBox, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(StyleBox, nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(StyleBox, this.callDirectTypedMethod("getThemeStylebox", GODOT_TYPED_METHOD_IDS["Window.get_theme_stylebox"], [name, themeType].slice(0, arguments.length)));
@@ -22159,11 +22159,11 @@ export class Window extends Viewport {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getThemeFont"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Font, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Font, nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Font, this.callDirectTypedMethod("getThemeFont", GODOT_TYPED_METHOD_IDS["Window.get_theme_font"], [name, themeType].slice(0, arguments.length)));
@@ -22172,11 +22172,11 @@ export class Window extends Viewport {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getThemeFontSize"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getThemeFontSize", GODOT_TYPED_METHOD_IDS["Window.get_theme_font_size"], [name, themeType].slice(0, arguments.length));
@@ -22185,11 +22185,11 @@ export class Window extends Viewport {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getThemeColor"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getThemeColor", GODOT_TYPED_METHOD_IDS["Window.get_theme_color"], [name, themeType].slice(0, arguments.length));
@@ -22198,11 +22198,11 @@ export class Window extends Viewport {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getThemeConstant"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getThemeConstant", GODOT_TYPED_METHOD_IDS["Window.get_theme_constant"], [name, themeType].slice(0, arguments.length));
@@ -22259,11 +22259,11 @@ export class Window extends Viewport {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["hasThemeIcon"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("hasThemeIcon", GODOT_TYPED_METHOD_IDS["Window.has_theme_icon"], [name, themeType].slice(0, arguments.length));
@@ -22272,11 +22272,11 @@ export class Window extends Viewport {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["hasThemeStylebox"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("hasThemeStylebox", GODOT_TYPED_METHOD_IDS["Window.has_theme_stylebox"], [name, themeType].slice(0, arguments.length));
@@ -22285,11 +22285,11 @@ export class Window extends Viewport {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["hasThemeFont"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("hasThemeFont", GODOT_TYPED_METHOD_IDS["Window.has_theme_font"], [name, themeType].slice(0, arguments.length));
@@ -22298,11 +22298,11 @@ export class Window extends Viewport {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["hasThemeFontSize"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("hasThemeFontSize", GODOT_TYPED_METHOD_IDS["Window.has_theme_font_size"], [name, themeType].slice(0, arguments.length));
@@ -22311,11 +22311,11 @@ export class Window extends Viewport {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["hasThemeColor"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("hasThemeColor", GODOT_TYPED_METHOD_IDS["Window.has_theme_color"], [name, themeType].slice(0, arguments.length));
@@ -22324,11 +22324,11 @@ export class Window extends Viewport {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["hasThemeConstant"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [name, themeType].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("hasThemeConstant", GODOT_TYPED_METHOD_IDS["Window.has_theme_constant"], [name, themeType].slice(0, arguments.length));
@@ -22465,12 +22465,12 @@ export class Window extends Viewport {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["popup"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [rect].slice(0, arguments.length));
             return;
         }
@@ -22489,12 +22489,12 @@ export class Window extends Viewport {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["popupCentered"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [minsize].slice(0, arguments.length));
             return;
         }
@@ -22504,12 +22504,12 @@ export class Window extends Viewport {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["popupCenteredRatio"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [ratio].slice(0, arguments.length));
             return;
         }
@@ -22519,12 +22519,12 @@ export class Window extends Viewport {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["popupCenteredClamped"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [minsize, fallbackRatio].slice(0, arguments.length));
             return;
         }
@@ -22534,12 +22534,12 @@ export class Window extends Viewport {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["popupExclusive"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [fromNode == null ? fromNode : fromNode.toNativeTypedObject(), rect].slice(0, arguments.length));
             return;
         }
@@ -22558,12 +22558,12 @@ export class Window extends Viewport {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["popupExclusiveCentered"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [fromNode == null ? fromNode : fromNode.toNativeTypedObject(), minsize].slice(0, arguments.length));
             return;
         }
@@ -22573,12 +22573,12 @@ export class Window extends Viewport {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["popupExclusiveCenteredRatio"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [fromNode == null ? fromNode : fromNode.toNativeTypedObject(), ratio].slice(0, arguments.length));
             return;
         }
@@ -22588,12 +22588,12 @@ export class Window extends Viewport {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["popupExclusiveCenteredClamped"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [fromNode == null ? fromNode : fromNode.toNativeTypedObject(), minsize, fallbackRatio].slice(0, arguments.length));
             return;
         }
@@ -22844,11 +22844,11 @@ export class AcceptDialog extends Window {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addButton"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Button, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Button, nativeMethod.apply(nativeObject, [text, right, action].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Button, this.callDirectTypedMethod("addButton", GODOT_TYPED_METHOD_IDS["AcceptDialog.add_button"], [text, right, action].slice(0, arguments.length)));
@@ -24891,12 +24891,12 @@ export class LineEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["edit"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [hideFocus].slice(0, arguments.length));
             return;
         }
@@ -24949,12 +24949,12 @@ export class LineEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["select"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [from, to].slice(0, arguments.length));
             return;
         }
@@ -28673,12 +28673,12 @@ export class TabBar extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addTab"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [title, icon == null ? icon : icon.toNativeTypedObject()].slice(0, arguments.length));
             return;
         }
@@ -32610,12 +32610,12 @@ export class LabelSettings extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addStackedOutline"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [index].slice(0, arguments.length));
             return;
         }
@@ -32694,12 +32694,12 @@ export class LabelSettings extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addStackedShadow"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [index].slice(0, arguments.length));
             return;
         }
@@ -33709,11 +33709,11 @@ export class Label extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getLineHeight"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [line].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getLineHeight", GODOT_TYPED_METHOD_IDS["Label.get_line_height"], [line].slice(0, arguments.length));
@@ -35737,12 +35737,12 @@ export class Timer extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["start"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [timeSec].slice(0, arguments.length));
             return;
         }
@@ -35971,11 +35971,11 @@ export class MultiplayerAPI extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["rpc"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [peer, object == null ? object : object.toNativeTypedObject(), method, arguments_].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("rpc", GODOT_TYPED_METHOD_IDS["MultiplayerAPI.rpc"], [peer, object, method, arguments_].slice(0, arguments.length));
@@ -36157,11 +36157,11 @@ export class PacketPeer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getVar"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [allowObjects].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getVar", GODOT_TYPED_METHOD_IDS["PacketPeer.get_var"], [allowObjects].slice(0, arguments.length));
@@ -36170,11 +36170,11 @@ export class PacketPeer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["putVar"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [var_, fullObjects].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("putVar", GODOT_TYPED_METHOD_IDS["PacketPeer.put_var"], [var_, fullObjects].slice(0, arguments.length));
@@ -36445,12 +36445,12 @@ export class MultiplayerPeer extends PacketPeer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["disconnectPeer"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [peer, force].slice(0, arguments.length));
             return;
         }
@@ -37197,12 +37197,12 @@ export class Texture2D extends Texture {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["draw2"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [canvasItem, position, modulate, transpose].slice(0, arguments.length));
             return;
         }
@@ -37212,12 +37212,12 @@ export class Texture2D extends Texture {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawRect2"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [canvasItem, rect, tile, modulate, transpose].slice(0, arguments.length));
             return;
         }
@@ -37227,12 +37227,12 @@ export class Texture2D extends Texture {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawRectRegion2"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [canvasItem, rect, srcRect, modulate, transpose, clipUv].slice(0, arguments.length));
             return;
         }
@@ -39505,12 +39505,12 @@ export class Node2D extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["moveLocalX"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [delta, scaled].slice(0, arguments.length));
             return;
         }
@@ -39520,12 +39520,12 @@ export class Node2D extends CanvasItem {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["moveLocalY"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [delta, scaled].slice(0, arguments.length));
             return;
         }
@@ -41450,11 +41450,11 @@ export class TileData extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getOccluderPolygon"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(OccluderPolygon2D, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(OccluderPolygon2D, nativeMethod.apply(nativeObject, [layerId, polygonIndex, flipH, flipV, transpose].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(OccluderPolygon2D, this.callDirectTypedMethod("getOccluderPolygon", GODOT_TYPED_METHOD_IDS["TileData.get_occluder_polygon"], [layerId, polygonIndex, flipH, flipV, transpose].slice(0, arguments.length)));
@@ -41472,11 +41472,11 @@ export class TileData extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getOccluder"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(OccluderPolygon2D, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(OccluderPolygon2D, nativeMethod.apply(nativeObject, [layerId, flipH, flipV, transpose].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(OccluderPolygon2D, this.callDirectTypedMethod("getOccluder", GODOT_TYPED_METHOD_IDS["TileData.get_occluder"], [layerId, flipH, flipV, transpose].slice(0, arguments.length)));
@@ -41672,11 +41672,11 @@ export class TileData extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getNavigationPolygon"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(NavigationPolygon, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(NavigationPolygon, nativeMethod.apply(nativeObject, [layerId, flipH, flipV, transpose].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(NavigationPolygon, this.callDirectTypedMethod("getNavigationPolygon", GODOT_TYPED_METHOD_IDS["TileData.get_navigation_polygon"], [layerId, flipH, flipV, transpose].slice(0, arguments.length)));
@@ -50218,11 +50218,11 @@ export class KinematicCollision2D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getAngle"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [upDirection].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getAngle", GODOT_TYPED_METHOD_IDS["KinematicCollision2D.get_angle"], [upDirection].slice(0, arguments.length));
@@ -50315,11 +50315,11 @@ export class PhysicsBody2D extends CollisionObject2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["moveAndCollide"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(KinematicCollision2D, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(KinematicCollision2D, nativeMethod.apply(nativeObject, [motion, testOnly, safeMargin, recoveryAsCollision].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(KinematicCollision2D, this.callDirectTypedMethod("moveAndCollide", GODOT_TYPED_METHOD_IDS["PhysicsBody2D.move_and_collide"], [motion, testOnly, safeMargin, recoveryAsCollision].slice(0, arguments.length)));
@@ -50328,11 +50328,11 @@ export class PhysicsBody2D extends CollisionObject2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["testMove"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [from, motion, collision == null ? collision : collision.toNativeTypedObject(), safeMargin, recoveryAsCollision].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("testMove", GODOT_TYPED_METHOD_IDS["PhysicsBody2D.test_move"], [from, motion, collision, safeMargin, recoveryAsCollision].slice(0, arguments.length));
@@ -51202,11 +51202,11 @@ export class CharacterBody2D extends PhysicsBody2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getFloorAngle"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [upDirection].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getFloorAngle", GODOT_TYPED_METHOD_IDS["CharacterBody2D.get_floor_angle"], [upDirection].slice(0, arguments.length));
@@ -53526,12 +53526,12 @@ export class GPUParticles2D extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["restart"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [keepSeed].slice(0, arguments.length));
             return;
         }
@@ -56075,12 +56075,12 @@ export class CPUParticles2D extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["restart"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [keepSeed].slice(0, arguments.length));
             return;
         }
@@ -57662,12 +57662,12 @@ export class VisualShaderNode extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setInputPortDefaultValue"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [port, value, prevValue].slice(0, arguments.length));
             return;
         }
@@ -65637,12 +65637,12 @@ export class Shader extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setDefaultTextureParameter"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [name, texture == null ? texture : texture.toNativeTypedObject(), index].slice(0, arguments.length));
             return;
         }
@@ -65652,11 +65652,11 @@ export class Shader extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getDefaultTextureParameter"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Texture, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Texture, nativeMethod.apply(nativeObject, [name, index].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Texture, this.callDirectTypedMethod("getDefaultTextureParameter", GODOT_TYPED_METHOD_IDS["Shader.get_default_texture_parameter"], [name, index].slice(0, arguments.length)));
@@ -65665,11 +65665,11 @@ export class Shader extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getShaderUniformList"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [getGroups].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getShaderUniformList", GODOT_TYPED_METHOD_IDS["Shader.get_shader_uniform_list"], [getGroups].slice(0, arguments.length));
@@ -67039,12 +67039,12 @@ export class Node3D extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["lookAt"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [target, up, useModelFront].slice(0, arguments.length));
             return;
         }
@@ -67054,12 +67054,12 @@ export class Node3D extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["lookAtFromPosition"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [position, target, up, useModelFront].slice(0, arguments.length));
             return;
         }
@@ -71419,12 +71419,12 @@ export class NavigationRegion3D extends Node3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["bakeNavigationMesh"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [onThread].slice(0, arguments.length));
             return;
         }
@@ -80081,11 +80081,11 @@ export class PhysicsBody3D extends CollisionObject3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["moveAndCollide"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(KinematicCollision3D, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(KinematicCollision3D, nativeMethod.apply(nativeObject, [motion, testOnly, safeMargin, recoveryAsCollision, maxCollisions].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(KinematicCollision3D, this.callDirectTypedMethod("moveAndCollide", GODOT_TYPED_METHOD_IDS["PhysicsBody3D.move_and_collide"], [motion, testOnly, safeMargin, recoveryAsCollision, maxCollisions].slice(0, arguments.length)));
@@ -80094,11 +80094,11 @@ export class PhysicsBody3D extends CollisionObject3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["testMove"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [from, motion, collision == null ? collision : collision.toNativeTypedObject(), safeMargin, recoveryAsCollision, maxCollisions].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("testMove", GODOT_TYPED_METHOD_IDS["PhysicsBody3D.test_move"], [from, motion, collision, safeMargin, recoveryAsCollision, maxCollisions].slice(0, arguments.length));
@@ -81216,12 +81216,12 @@ export class RigidBody3D extends PhysicsBody3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["applyImpulse"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [impulse, position].slice(0, arguments.length));
             return;
         }
@@ -81249,12 +81249,12 @@ export class RigidBody3D extends PhysicsBody3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["applyForce"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [force, position].slice(0, arguments.length));
             return;
         }
@@ -81282,12 +81282,12 @@ export class RigidBody3D extends PhysicsBody3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addConstantForce"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [force, position].slice(0, arguments.length));
             return;
         }
@@ -82244,12 +82244,12 @@ export class SkeletonIK3D extends SkeletonModifier3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["start"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [oneTime].slice(0, arguments.length));
             return;
         }
@@ -84213,12 +84213,12 @@ export class MeshInstance3D extends GeometryInstance3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createConvexCollision"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [clean, simplify].slice(0, arguments.length));
             return;
         }
@@ -84228,12 +84228,12 @@ export class MeshInstance3D extends GeometryInstance3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createMultipleConvexCollisions"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [settings == null ? settings : settings.toNativeTypedObject()].slice(0, arguments.length));
             return;
         }
@@ -84285,11 +84285,11 @@ export class MeshInstance3D extends GeometryInstance3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["bakeMeshFromCurrentBlendShapeMix"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(ArrayMesh, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(ArrayMesh, nativeMethod.apply(nativeObject, [existing == null ? existing : existing.toNativeTypedObject()].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(ArrayMesh, this.callDirectTypedMethod("bakeMeshFromCurrentBlendShapeMix", GODOT_TYPED_METHOD_IDS["MeshInstance3D.bake_mesh_from_current_blend_shape_mix"], [existing].slice(0, arguments.length)));
@@ -84298,11 +84298,11 @@ export class MeshInstance3D extends GeometryInstance3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["bakeMeshFromCurrentSkeletonPose"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(ArrayMesh, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(ArrayMesh, nativeMethod.apply(nativeObject, [existing == null ? existing : existing.toNativeTypedObject()].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(ArrayMesh, this.callDirectTypedMethod("bakeMeshFromCurrentSkeletonPose", GODOT_TYPED_METHOD_IDS["MeshInstance3D.bake_mesh_from_current_skeleton_pose"], [existing].slice(0, arguments.length)));
@@ -84987,12 +84987,12 @@ export class SoftBody3D extends MeshInstance3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setPointPinned"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [pointIndex, pinned, attachmentPath, insertAt].slice(0, arguments.length));
             return;
         }
@@ -85061,11 +85061,11 @@ export class PhysicalBoneSimulator3D extends SkeletonModifier3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["physicalBonesStartSimulation"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [bones].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("physicalBonesStartSimulation", GODOT_TYPED_METHOD_IDS["PhysicalBoneSimulator3D.physical_bones_start_simulation"], [bones].slice(0, arguments.length));
@@ -86158,11 +86158,11 @@ export class CharacterBody3D extends PhysicsBody3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getFloorAngle"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [upDirection].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getFloorAngle", GODOT_TYPED_METHOD_IDS["CharacterBody3D.get_floor_angle"], [upDirection].slice(0, arguments.length));
@@ -86260,11 +86260,11 @@ export class KinematicCollision3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getPosition"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getPosition", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_position"], [collisionIndex].slice(0, arguments.length));
@@ -86273,11 +86273,11 @@ export class KinematicCollision3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getNormal"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getNormal", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_normal"], [collisionIndex].slice(0, arguments.length));
@@ -86286,11 +86286,11 @@ export class KinematicCollision3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getAngle"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [collisionIndex, upDirection].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getAngle", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_angle"], [collisionIndex, upDirection].slice(0, arguments.length));
@@ -86299,11 +86299,11 @@ export class KinematicCollision3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getLocalShape"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Object, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Object, nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Object, this.callDirectTypedMethod("getLocalShape", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_local_shape"], [collisionIndex].slice(0, arguments.length)));
@@ -86312,11 +86312,11 @@ export class KinematicCollision3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCollider"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Object, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Object, nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Object, this.callDirectTypedMethod("getCollider", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_collider"], [collisionIndex].slice(0, arguments.length)));
@@ -86325,11 +86325,11 @@ export class KinematicCollision3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getColliderId"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getColliderId", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_collider_id"], [collisionIndex].slice(0, arguments.length));
@@ -86338,11 +86338,11 @@ export class KinematicCollision3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getColliderRid"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getColliderRid", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_collider_rid"], [collisionIndex].slice(0, arguments.length));
@@ -86351,11 +86351,11 @@ export class KinematicCollision3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getColliderShape"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Object, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Object, nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Object, this.callDirectTypedMethod("getColliderShape", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_collider_shape"], [collisionIndex].slice(0, arguments.length)));
@@ -86364,11 +86364,11 @@ export class KinematicCollision3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getColliderShapeIndex"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getColliderShapeIndex", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_collider_shape_index"], [collisionIndex].slice(0, arguments.length));
@@ -86377,11 +86377,11 @@ export class KinematicCollision3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getColliderVelocity"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getColliderVelocity", GODOT_TYPED_METHOD_IDS["KinematicCollision3D.get_collider_velocity"], [collisionIndex].slice(0, arguments.length));
@@ -88188,12 +88188,12 @@ export class Camera3D extends Node3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["clearCurrent"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [enableNext].slice(0, arguments.length));
             return;
         }
@@ -96320,12 +96320,12 @@ export class CPUParticles3D extends GeometryInstance3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["restart"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [keepSeed].slice(0, arguments.length));
             return;
         }
@@ -99404,12 +99404,12 @@ export class GPUParticles3D extends GeometryInstance3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["restart"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [keepSeed].slice(0, arguments.length));
             return;
         }
@@ -101848,12 +101848,12 @@ export class VoxelGI extends VisualInstance3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["bake"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [fromNode == null ? fromNode : fromNode.toNativeTypedObject(), createVisualDebug].slice(0, arguments.length));
             return;
         }
@@ -108557,11 +108557,11 @@ export class Mesh extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createConvexShape"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(ConvexPolygonShape3D, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(ConvexPolygonShape3D, nativeMethod.apply(nativeObject, [clean, simplify].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(ConvexPolygonShape3D, this.callDirectTypedMethod("createConvexShape", GODOT_TYPED_METHOD_IDS["Mesh.create_convex_shape"], [clean, simplify].slice(0, arguments.length)));
@@ -115905,11 +115905,11 @@ export class GLTFPhysicsShape extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["toNode"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(CollisionShape3D, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(CollisionShape3D, nativeMethod.apply(nativeObject, [cacheShapes].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(CollisionShape3D, this.callDirectTypedMethod("toNode", GODOT_TYPED_METHOD_IDS["GLTFPhysicsShape.to_node"], [cacheShapes].slice(0, arguments.length)));
@@ -115921,11 +115921,11 @@ export class GLTFPhysicsShape extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["toResource"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Shape3D, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Shape3D, nativeMethod.apply(nativeObject, [cacheShapes].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Shape3D, this.callDirectTypedMethod("toResource", GODOT_TYPED_METHOD_IDS["GLTFPhysicsShape.to_resource"], [cacheShapes].slice(0, arguments.length)));
@@ -119665,11 +119665,11 @@ export class GLTFNode extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSceneNodePath"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [gltfState == null ? gltfState : gltfState.toNativeTypedObject(), handleSkeletons].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getSceneNodePath", GODOT_TYPED_METHOD_IDS["GLTFNode.get_scene_node_path"], [gltfState, handleSkeletons].slice(0, arguments.length));
@@ -121795,11 +121795,11 @@ export class GLTFDocument extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["appendFromFile"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [path, state == null ? state : state.toNativeTypedObject(), flags, basePath].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("appendFromFile", GODOT_TYPED_METHOD_IDS["GLTFDocument.append_from_file"], [path, state, flags, basePath].slice(0, arguments.length));
@@ -121808,11 +121808,11 @@ export class GLTFDocument extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["appendFromBuffer"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [bytes, basePath, state == null ? state : state.toNativeTypedObject(), flags].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("appendFromBuffer", GODOT_TYPED_METHOD_IDS["GLTFDocument.append_from_buffer"], [bytes, basePath, state, flags].slice(0, arguments.length));
@@ -121821,11 +121821,11 @@ export class GLTFDocument extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["appendFromScene"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [node == null ? node : node.toNativeTypedObject(), state == null ? state : state.toNativeTypedObject(), flags].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("appendFromScene", GODOT_TYPED_METHOD_IDS["GLTFDocument.append_from_scene"], [node, state, flags].slice(0, arguments.length));
@@ -121834,11 +121834,11 @@ export class GLTFDocument extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["generateScene"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Node, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Node, nativeMethod.apply(nativeObject, [state == null ? state : state.toNativeTypedObject(), bakeFps, trimming, removeImmutableTracks].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Node, this.callDirectTypedMethod("generateScene", GODOT_TYPED_METHOD_IDS["GLTFDocument.generate_scene"], [state, bakeFps, trimming, removeImmutableTracks].slice(0, arguments.length)));
@@ -121915,12 +121915,12 @@ export class ENetPacketPeer extends PacketPeer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["peerDisconnect"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [data].slice(0, arguments.length));
             return;
         }
@@ -121930,12 +121930,12 @@ export class ENetPacketPeer extends PacketPeer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["peerDisconnectLater"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [data].slice(0, arguments.length));
             return;
         }
@@ -121945,12 +121945,12 @@ export class ENetPacketPeer extends PacketPeer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["peerDisconnectNow"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [data].slice(0, arguments.length));
             return;
         }
@@ -125162,11 +125162,11 @@ export class Noise extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getImage"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Image, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Image, nativeMethod.apply(nativeObject, [width, height, invert, in3dSpace, normalize].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Image, this.callDirectTypedMethod("getImage", GODOT_TYPED_METHOD_IDS["Noise.get_image"], [width, height, invert, in3dSpace, normalize].slice(0, arguments.length)));
@@ -125175,11 +125175,11 @@ export class Noise extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSeamlessImage"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Image, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Image, nativeMethod.apply(nativeObject, [width, height, invert, in3dSpace, skirt, normalize].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Image, this.callDirectTypedMethod("getSeamlessImage", GODOT_TYPED_METHOD_IDS["Noise.get_seamless_image"], [width, height, invert, in3dSpace, skirt, normalize].slice(0, arguments.length)));
@@ -125188,11 +125188,11 @@ export class Noise extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getImage3d"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [width, height, depth, invert, normalize].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getImage3d", GODOT_TYPED_METHOD_IDS["Noise.get_image_3d"], [width, height, depth, invert, normalize].slice(0, arguments.length));
@@ -125201,11 +125201,11 @@ export class Noise extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSeamlessImage3d"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [width, height, depth, invert, skirt, normalize].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getSeamlessImage3d", GODOT_TYPED_METHOD_IDS["Noise.get_seamless_image_3d"], [width, height, depth, invert, skirt, normalize].slice(0, arguments.length));
@@ -126322,11 +126322,11 @@ export class PackedScene extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["instantiate"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Node, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Node, nativeMethod.apply(nativeObject, [editState].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Node, this.callDirectTypedMethod("instantiate", GODOT_TYPED_METHOD_IDS["PackedScene.instantiate"], [editState].slice(0, arguments.length)));
@@ -126411,11 +126411,11 @@ export class SceneState extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getNodePath"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [idx, forParent].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getNodePath", GODOT_TYPED_METHOD_IDS["SceneState.get_node_path"], [idx, forParent].slice(0, arguments.length));
@@ -129482,12 +129482,12 @@ export class NavigationRegion2D extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["bakeNavigationPolygon"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [onThread].slice(0, arguments.length));
             return;
         }
@@ -132274,12 +132274,12 @@ export class AudioStreamPlayer2D extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["play"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [fromPosition].slice(0, arguments.length));
             return;
         }
@@ -133396,12 +133396,12 @@ export class AudioStreamPlayer extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["play"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [fromPosition].slice(0, arguments.length));
             return;
         }
@@ -135910,11 +135910,11 @@ export class Font extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["findVariation"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [variationCoordinates, faceIndex, strength, transform, spacingTop, spacingBottom, spacingSpace, spacingGlyph, baselineOffset].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("findVariation", GODOT_TYPED_METHOD_IDS["Font.find_variation"], [variationCoordinates, faceIndex, strength, transform, spacingTop, spacingBottom, spacingSpace, spacingGlyph, baselineOffset].slice(0, arguments.length));
@@ -135931,11 +135931,11 @@ export class Font extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getHeight"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [fontSize].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getHeight", GODOT_TYPED_METHOD_IDS["Font.get_height"], [fontSize].slice(0, arguments.length));
@@ -135944,11 +135944,11 @@ export class Font extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getAscent"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [fontSize].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getAscent", GODOT_TYPED_METHOD_IDS["Font.get_ascent"], [fontSize].slice(0, arguments.length));
@@ -135957,11 +135957,11 @@ export class Font extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getDescent"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [fontSize].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getDescent", GODOT_TYPED_METHOD_IDS["Font.get_descent"], [fontSize].slice(0, arguments.length));
@@ -135970,11 +135970,11 @@ export class Font extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getUnderlinePosition"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [fontSize].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getUnderlinePosition", GODOT_TYPED_METHOD_IDS["Font.get_underline_position"], [fontSize].slice(0, arguments.length));
@@ -135983,11 +135983,11 @@ export class Font extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getUnderlineThickness"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [fontSize].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getUnderlineThickness", GODOT_TYPED_METHOD_IDS["Font.get_underline_thickness"], [fontSize].slice(0, arguments.length));
@@ -136069,11 +136069,11 @@ export class Font extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getStringSize"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [text, alignment, width, fontSize, justificationFlags, direction, orientation].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getStringSize", GODOT_TYPED_METHOD_IDS["Font.get_string_size"], [text, alignment, width, fontSize, justificationFlags, direction, orientation].slice(0, arguments.length));
@@ -136082,11 +136082,11 @@ export class Font extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getMultilineStringSize"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [text, alignment, width, fontSize, maxLines, brkFlags, justificationFlags, direction, orientation].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getMultilineStringSize", GODOT_TYPED_METHOD_IDS["Font.get_multiline_string_size"], [text, alignment, width, fontSize, maxLines, brkFlags, justificationFlags, direction, orientation].slice(0, arguments.length));
@@ -136095,12 +136095,12 @@ export class Font extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawString"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [canvasItem, pos, text, alignment, width, fontSize, modulate, justificationFlags, direction, orientation, oversampling].slice(0, arguments.length));
             return;
         }
@@ -136110,12 +136110,12 @@ export class Font extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawMultilineString"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [canvasItem, pos, text, alignment, width, fontSize, maxLines, modulate, brkFlags, justificationFlags, direction, orientation, oversampling].slice(0, arguments.length));
             return;
         }
@@ -136125,12 +136125,12 @@ export class Font extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawStringOutline"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [canvasItem, pos, text, alignment, width, fontSize, size, modulate, justificationFlags, direction, orientation, oversampling].slice(0, arguments.length));
             return;
         }
@@ -136140,12 +136140,12 @@ export class Font extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawMultilineStringOutline"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [canvasItem, pos, text, alignment, width, fontSize, maxLines, size, modulate, brkFlags, justificationFlags, direction, orientation, oversampling].slice(0, arguments.length));
             return;
         }
@@ -136163,11 +136163,11 @@ export class Font extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawChar"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [canvasItem, pos, char, fontSize, modulate, oversampling].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("drawChar", GODOT_TYPED_METHOD_IDS["Font.draw_char"], [canvasItem, pos, char, fontSize, modulate, oversampling].slice(0, arguments.length));
@@ -136176,11 +136176,11 @@ export class Font extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawCharOutline"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [canvasItem, pos, char, fontSize, size, modulate, oversampling].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("drawCharOutline", GODOT_TYPED_METHOD_IDS["Font.draw_char_outline"], [canvasItem, pos, char, fontSize, size, modulate, oversampling].slice(0, arguments.length));
@@ -154946,12 +154946,12 @@ export class AudioStreamPlayer3D extends Node3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["play"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [fromPosition].slice(0, arguments.length));
             return;
         }
@@ -155309,11 +155309,11 @@ export class MeshDataTool extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["commitToSurface"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [mesh == null ? mesh : mesh.toNativeTypedObject(), compressionFlags].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("commitToSurface", GODOT_TYPED_METHOD_IDS["MeshDataTool.commit_to_surface"], [mesh, compressionFlags].slice(0, arguments.length));
@@ -160757,11 +160757,11 @@ export class SkeletonModification2DPhysicalBones extends SkeletonModification2D 
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["startSimulation"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [bones].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("startSimulation", GODOT_TYPED_METHOD_IDS["SkeletonModification2DPhysicalBones.start_simulation"], [bones].slice(0, arguments.length));
@@ -160770,11 +160770,11 @@ export class SkeletonModification2DPhysicalBones extends SkeletonModification2D 
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["stopSimulation"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [bones].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("stopSimulation", GODOT_TYPED_METHOD_IDS["SkeletonModification2DPhysicalBones.stop_simulation"], [bones].slice(0, arguments.length));
@@ -162340,12 +162340,12 @@ export class RigidBody2D extends PhysicsBody2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["applyCentralImpulse"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [impulse].slice(0, arguments.length));
             return;
         }
@@ -162355,12 +162355,12 @@ export class RigidBody2D extends PhysicsBody2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["applyImpulse"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [impulse, position].slice(0, arguments.length));
             return;
         }
@@ -162388,12 +162388,12 @@ export class RigidBody2D extends PhysicsBody2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["applyForce"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [force, position].slice(0, arguments.length));
             return;
         }
@@ -162421,12 +162421,12 @@ export class RigidBody2D extends PhysicsBody2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addConstantForce"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [force, position].slice(0, arguments.length));
             return;
         }
@@ -164468,11 +164468,11 @@ export class WebRTCPeerConnection extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["initialize"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [configuration].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("initialize", GODOT_TYPED_METHOD_IDS["WebRTCPeerConnection.initialize"], [configuration].slice(0, arguments.length));
@@ -164481,14 +164481,14 @@ export class WebRTCPeerConnection extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createDataChannel"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 const directResult = nativeMethod.call(nativeObject);
                 if (isCallOutcome(directResult))
                     return directResult;
                 return this.wrapTypedObject(WebRTCDataChannel, directResult);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             const directResult = nativeMethod.apply(nativeObject, [label, options].slice(0, arguments.length));
             if (isCallOutcome(directResult))
                 return directResult;
@@ -164815,12 +164815,12 @@ export class AudioStreamPlayback extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["start2"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [fromPos].slice(0, arguments.length));
             return;
         }
@@ -164830,12 +164830,12 @@ export class AudioStreamPlayback extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["seek2"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [time].slice(0, arguments.length));
             return;
         }
@@ -165045,11 +165045,11 @@ export class RegExMatch extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getString"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [name].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getString", GODOT_TYPED_METHOD_IDS["RegExMatch.get_string"], [name].slice(0, arguments.length));
@@ -165058,11 +165058,11 @@ export class RegExMatch extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getStart"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [name].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getStart", GODOT_TYPED_METHOD_IDS["RegExMatch.get_start"], [name].slice(0, arguments.length));
@@ -165071,11 +165071,11 @@ export class RegExMatch extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getEnd"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [name].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getEnd", GODOT_TYPED_METHOD_IDS["RegExMatch.get_end"], [name].slice(0, arguments.length));
@@ -165608,11 +165608,11 @@ export class OpenXRSpatialAnchorCapability extends OpenXRExtensionWrapper {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createPersistenceContext"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(OpenXRFutureResult, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(OpenXRFutureResult, nativeMethod.apply(nativeObject, [scope, userCallback].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(OpenXRFutureResult, this.callDirectTypedMethod("createPersistenceContext", GODOT_TYPED_METHOD_IDS["OpenXRSpatialAnchorCapability.create_persistence_context"], [scope, userCallback].slice(0, arguments.length)));
@@ -165638,11 +165638,11 @@ export class OpenXRSpatialAnchorCapability extends OpenXRExtensionWrapper {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createNewAnchor"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(OpenXRAnchorTracker, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(OpenXRAnchorTracker, nativeMethod.apply(nativeObject, [transform, spatialContext].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(OpenXRAnchorTracker, this.callDirectTypedMethod("createNewAnchor", GODOT_TYPED_METHOD_IDS["OpenXRSpatialAnchorCapability.create_new_anchor"], [transform, spatialContext].slice(0, arguments.length)));
@@ -165660,11 +165660,11 @@ export class OpenXRSpatialAnchorCapability extends OpenXRExtensionWrapper {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["persistAnchor"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(OpenXRFutureResult, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(OpenXRFutureResult, nativeMethod.apply(nativeObject, [anchorTracker == null ? anchorTracker : anchorTracker.toNativeTypedObject(), persistenceContext, userCallback].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(OpenXRFutureResult, this.callDirectTypedMethod("persistAnchor", GODOT_TYPED_METHOD_IDS["OpenXRSpatialAnchorCapability.persist_anchor"], [anchorTracker, persistenceContext, userCallback].slice(0, arguments.length)));
@@ -165673,11 +165673,11 @@ export class OpenXRSpatialAnchorCapability extends OpenXRExtensionWrapper {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["unpersistAnchor"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(OpenXRFutureResult, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(OpenXRFutureResult, nativeMethod.apply(nativeObject, [anchorTracker == null ? anchorTracker : anchorTracker.toNativeTypedObject(), persistenceContext, userCallback].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(OpenXRFutureResult, this.callDirectTypedMethod("unpersistAnchor", GODOT_TYPED_METHOD_IDS["OpenXRSpatialAnchorCapability.unpersist_anchor"], [anchorTracker, persistenceContext, userCallback].slice(0, arguments.length)));
@@ -167388,11 +167388,11 @@ export class OpenXRPlaneTracker extends OpenXRSpatialEntityTracker {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setMeshData"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [origin, vertices, indices].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("setMeshData", GODOT_TYPED_METHOD_IDS["OpenXRPlaneTracker.set_mesh_data"], [origin, vertices, indices].slice(0, arguments.length));
@@ -167426,11 +167426,11 @@ export class OpenXRPlaneTracker extends OpenXRSpatialEntityTracker {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getShape"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Shape3D, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Shape3D, nativeMethod.apply(nativeObject, [thickness].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Shape3D, this.callDirectTypedMethod("getShape", GODOT_TYPED_METHOD_IDS["OpenXRPlaneTracker.get_shape"], [thickness].slice(0, arguments.length)));
@@ -167568,14 +167568,14 @@ export class OpenXRSpatialEntityExtension extends OpenXRExtensionWrapper {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createSpatialContext"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 const directResult = nativeMethod.call(nativeObject);
                 if (isCallOutcome(directResult))
                     return directResult;
                 return this.wrapTypedObject(OpenXRFutureResult, directResult);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             const directResult = nativeMethod.apply(nativeObject, [capabilityConfigurations, next == null ? next : next.toNativeTypedObject(), userCallback].slice(0, arguments.length));
             if (isCallOutcome(directResult))
                 return directResult;
@@ -167615,14 +167615,14 @@ export class OpenXRSpatialEntityExtension extends OpenXRExtensionWrapper {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["discoverSpatialEntities"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 const directResult = nativeMethod.call(nativeObject);
                 if (isCallOutcome(directResult))
                     return directResult;
                 return this.wrapTypedObject(OpenXRFutureResult, directResult);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             const directResult = nativeMethod.apply(nativeObject, [spatialContext, componentTypes, next == null ? next : next.toNativeTypedObject(), userCallback].slice(0, arguments.length));
             if (isCallOutcome(directResult))
                 return directResult;
@@ -167637,11 +167637,11 @@ export class OpenXRSpatialEntityExtension extends OpenXRExtensionWrapper {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["updateSpatialEntities"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [spatialContext, entities, componentTypes, next == null ? next : next.toNativeTypedObject()].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("updateSpatialEntities", GODOT_TYPED_METHOD_IDS["OpenXRSpatialEntityExtension.update_spatial_entities"], [spatialContext, entities, componentTypes, next].slice(0, arguments.length));
@@ -167675,11 +167675,11 @@ export class OpenXRSpatialEntityExtension extends OpenXRExtensionWrapper {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["querySnapshot"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [spatialSnapshot, componentData, next == null ? next : next.toNativeTypedObject()].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("querySnapshot", GODOT_TYPED_METHOD_IDS["OpenXRSpatialEntityExtension.query_snapshot"], [spatialSnapshot, componentData, next].slice(0, arguments.length));
@@ -173445,12 +173445,12 @@ export class MultiplayerSynchronizer extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["updateVisibility"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [forPeer].slice(0, arguments.length));
             return;
         }
@@ -173671,11 +173671,11 @@ export class MultiplayerSpawner extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["spawn"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Node, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Node, nativeMethod.apply(nativeObject, [data].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Node, this.callDirectTypedMethod("spawn", GODOT_TYPED_METHOD_IDS["MultiplayerSpawner.spawn"], [data].slice(0, arguments.length)));
@@ -174551,11 +174551,11 @@ export class JSONRPC extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["processAction"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [action, recurse].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("processAction", GODOT_TYPED_METHOD_IDS["JSONRPC.process_action"], [action, recurse].slice(0, arguments.length));
@@ -174596,11 +174596,11 @@ export class JSONRPC extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["makeResponseError"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [code, message, id].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("makeResponseError", GODOT_TYPED_METHOD_IDS["JSONRPC.make_response_error"], [code, message, id].slice(0, arguments.length));
@@ -174952,12 +174952,12 @@ export class AudioStreamInteractive extends AudioStream {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addTransition"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [fromClip, toClip, fromTime, toTime, fadeMode, fadeBeats, useFillerClip, fillerClip, holdPrevious].slice(0, arguments.length));
             return;
         }
@@ -178417,11 +178417,11 @@ export class InstancePlaceholder extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getStoredValues"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [withOrder].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getStoredValues", GODOT_TYPED_METHOD_IDS["InstancePlaceholder.get_stored_values"], [withOrder].slice(0, arguments.length));
@@ -178430,11 +178430,11 @@ export class InstancePlaceholder extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createInstance"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Node, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Node, nativeMethod.apply(nativeObject, [replace, customScene == null ? customScene : customScene.toNativeTypedObject()].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Node, this.callDirectTypedMethod("createInstance", GODOT_TYPED_METHOD_IDS["InstancePlaceholder.create_instance"], [replace, customScene].slice(0, arguments.length)));
@@ -179911,12 +179911,12 @@ export class TextServer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["fontDrawGlyph"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [fontRid, canvas, size, pos, index, color, oversampling].slice(0, arguments.length));
             return;
         }
@@ -179926,12 +179926,12 @@ export class TextServer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["fontDrawGlyphOutline"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [fontRid, canvas, size, outlineSize, pos, index, color, oversampling].slice(0, arguments.length));
             return;
         }
@@ -180091,11 +180091,11 @@ export class TextServer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createShapedText"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [direction, orientation].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("createShapedText", GODOT_TYPED_METHOD_IDS["TextServer.create_shaped_text"], [direction, orientation].slice(0, arguments.length));
@@ -180121,12 +180121,12 @@ export class TextServer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapedTextSetDirection"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [shaped, direction].slice(0, arguments.length));
             return;
         }
@@ -180194,12 +180194,12 @@ export class TextServer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapedTextSetOrientation"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [shaped, orientation].slice(0, arguments.length));
             return;
         }
@@ -180268,11 +180268,11 @@ export class TextServer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapedTextAddString"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [shaped, text, fonts, size, opentypeFeatures, language, meta].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("shapedTextAddString", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_add_string"], [shaped, text, fonts, size, opentypeFeatures, language, meta].slice(0, arguments.length));
@@ -180281,11 +180281,11 @@ export class TextServer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapedTextAddObject"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [shaped, key, size, inlineAlign, length, baseline].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("shapedTextAddObject", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_add_object"], [shaped, key, size, inlineAlign, length, baseline].slice(0, arguments.length));
@@ -180294,11 +180294,11 @@ export class TextServer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapedTextResizeObject"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [shaped, key, size, inlineAlign, baseline].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("shapedTextResizeObject", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_resize_object"], [shaped, key, size, inlineAlign, baseline].slice(0, arguments.length));
@@ -180363,11 +180363,11 @@ export class TextServer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapedSetSpanUpdateFont"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [shaped, index, fonts, size, opentypeFeatures].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("shapedSetSpanUpdateFont", GODOT_TYPED_METHOD_IDS["TextServer.shaped_set_span_update_font"], [shaped, index, fonts, size, opentypeFeatures].slice(0, arguments.length));
@@ -180456,11 +180456,11 @@ export class TextServer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapedTextFitToWidth"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [shaped, width, justificationFlags].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("shapedTextFitToWidth", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_fit_to_width"], [shaped, width, justificationFlags].slice(0, arguments.length));
@@ -180533,11 +180533,11 @@ export class TextServer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapedTextGetLineBreaksAdv"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [shaped, width, start, once, breakFlags].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("shapedTextGetLineBreaksAdv", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_get_line_breaks_adv"], [shaped, width, start, once, breakFlags].slice(0, arguments.length));
@@ -180546,11 +180546,11 @@ export class TextServer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapedTextGetLineBreaks"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [shaped, width, start, breakFlags].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("shapedTextGetLineBreaks", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_get_line_breaks"], [shaped, width, start, breakFlags].slice(0, arguments.length));
@@ -180559,11 +180559,11 @@ export class TextServer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapedTextGetWordBreaks"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [shaped, graphemeFlags, skipGraphemeFlags].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("shapedTextGetWordBreaks", GODOT_TYPED_METHOD_IDS["TextServer.shaped_text_get_word_breaks"], [shaped, graphemeFlags, skipGraphemeFlags].slice(0, arguments.length));
@@ -180604,12 +180604,12 @@ export class TextServer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapedTextOverrunTrimToWidth"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [shaped, width, overrunTrimFlags].slice(0, arguments.length));
             return;
         }
@@ -180787,12 +180787,12 @@ export class TextServer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapedTextDraw"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [shaped, canvas, pos, clipL, clipR, color, oversampling].slice(0, arguments.length));
             return;
         }
@@ -180802,12 +180802,12 @@ export class TextServer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shapedTextDrawOutline"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [shaped, canvas, pos, clipL, clipR, outlineSize, color, oversampling].slice(0, arguments.length));
             return;
         }
@@ -180825,11 +180825,11 @@ export class TextServer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["formatNumber"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [number, language].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("formatNumber", GODOT_TYPED_METHOD_IDS["TextServer.format_number"], [number, language].slice(0, arguments.length));
@@ -180838,11 +180838,11 @@ export class TextServer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["parseNumber"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [number, language].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("parseNumber", GODOT_TYPED_METHOD_IDS["TextServer.parse_number"], [number, language].slice(0, arguments.length));
@@ -180851,11 +180851,11 @@ export class TextServer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["percentSign"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [language].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("percentSign", GODOT_TYPED_METHOD_IDS["TextServer.percent_sign"], [language].slice(0, arguments.length));
@@ -180864,11 +180864,11 @@ export class TextServer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["stringGetWordBreaks"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [string, language, charsPerLine].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("stringGetWordBreaks", GODOT_TYPED_METHOD_IDS["TextServer.string_get_word_breaks"], [string, language, charsPerLine].slice(0, arguments.length));
@@ -180877,11 +180877,11 @@ export class TextServer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["stringGetCharacterBreaks"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [string, language].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("stringGetCharacterBreaks", GODOT_TYPED_METHOD_IDS["TextServer.string_get_character_breaks"], [string, language].slice(0, arguments.length));
@@ -180930,11 +180930,11 @@ export class TextServer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["stringToUpper"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [string, language].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("stringToUpper", GODOT_TYPED_METHOD_IDS["TextServer.string_to_upper"], [string, language].slice(0, arguments.length));
@@ -180943,11 +180943,11 @@ export class TextServer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["stringToLower"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [string, language].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("stringToLower", GODOT_TYPED_METHOD_IDS["TextServer.string_to_lower"], [string, language].slice(0, arguments.length));
@@ -180956,11 +180956,11 @@ export class TextServer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["stringToTitle"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [string, language].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("stringToTitle", GODOT_TYPED_METHOD_IDS["TextServer.string_to_title"], [string, language].slice(0, arguments.length));
@@ -183103,11 +183103,11 @@ export class Script extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["reload"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [keepState].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("reload", GODOT_TYPED_METHOD_IDS["Script.reload"], [keepState].slice(0, arguments.length));
@@ -184774,11 +184774,11 @@ export class PhysicsTestMotionResult3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCollisionPoint"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getCollisionPoint", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collision_point"], [collisionIndex].slice(0, arguments.length));
@@ -184787,11 +184787,11 @@ export class PhysicsTestMotionResult3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCollisionNormal"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getCollisionNormal", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collision_normal"], [collisionIndex].slice(0, arguments.length));
@@ -184800,11 +184800,11 @@ export class PhysicsTestMotionResult3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getColliderVelocity"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getColliderVelocity", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collider_velocity"], [collisionIndex].slice(0, arguments.length));
@@ -184813,11 +184813,11 @@ export class PhysicsTestMotionResult3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getColliderId"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getColliderId", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collider_id"], [collisionIndex].slice(0, arguments.length));
@@ -184826,11 +184826,11 @@ export class PhysicsTestMotionResult3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getColliderRid"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getColliderRid", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collider_rid"], [collisionIndex].slice(0, arguments.length));
@@ -184839,11 +184839,11 @@ export class PhysicsTestMotionResult3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCollider"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(Object, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(Object, nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(Object, this.callDirectTypedMethod("getCollider", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collider"], [collisionIndex].slice(0, arguments.length)));
@@ -184852,11 +184852,11 @@ export class PhysicsTestMotionResult3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getColliderShape"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getColliderShape", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collider_shape"], [collisionIndex].slice(0, arguments.length));
@@ -184865,11 +184865,11 @@ export class PhysicsTestMotionResult3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCollisionLocalShape"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getCollisionLocalShape", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collision_local_shape"], [collisionIndex].slice(0, arguments.length));
@@ -184878,11 +184878,11 @@ export class PhysicsTestMotionResult3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCollisionDepth"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [collisionIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getCollisionDepth", GODOT_TYPED_METHOD_IDS["PhysicsTestMotionResult3D.get_collision_depth"], [collisionIndex].slice(0, arguments.length));
@@ -185992,11 +185992,11 @@ export class PhysicsDirectSpaceState3D extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["intersectPoint"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [parameters == null ? parameters : parameters.toNativeTypedObject(), maxResults].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("intersectPoint", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState3D.intersect_point"], [parameters, maxResults].slice(0, arguments.length));
@@ -186013,11 +186013,11 @@ export class PhysicsDirectSpaceState3D extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["intersectShape"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [parameters == null ? parameters : parameters.toNativeTypedObject(), maxResults].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("intersectShape", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState3D.intersect_shape"], [parameters, maxResults].slice(0, arguments.length));
@@ -186034,11 +186034,11 @@ export class PhysicsDirectSpaceState3D extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["collideShape"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [parameters == null ? parameters : parameters.toNativeTypedObject(), maxResults].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("collideShape", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState3D.collide_shape"], [parameters, maxResults].slice(0, arguments.length));
@@ -186607,12 +186607,12 @@ export class PhysicsDirectBodyState3D extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["applyCentralImpulse"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [impulse].slice(0, arguments.length));
             return;
         }
@@ -186622,12 +186622,12 @@ export class PhysicsDirectBodyState3D extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["applyImpulse"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [impulse, position].slice(0, arguments.length));
             return;
         }
@@ -186646,12 +186646,12 @@ export class PhysicsDirectBodyState3D extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["applyCentralForce"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [force].slice(0, arguments.length));
             return;
         }
@@ -186661,12 +186661,12 @@ export class PhysicsDirectBodyState3D extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["applyForce"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [force, position].slice(0, arguments.length));
             return;
         }
@@ -186685,12 +186685,12 @@ export class PhysicsDirectBodyState3D extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addConstantCentralForce"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [force].slice(0, arguments.length));
             return;
         }
@@ -186700,12 +186700,12 @@ export class PhysicsDirectBodyState3D extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addConstantForce"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [force, position].slice(0, arguments.length));
             return;
         }
@@ -191875,11 +191875,11 @@ export class PhysicsDirectSpaceState2D extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["intersectPoint"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [parameters == null ? parameters : parameters.toNativeTypedObject(), maxResults].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("intersectPoint", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState2D.intersect_point"], [parameters, maxResults].slice(0, arguments.length));
@@ -191896,11 +191896,11 @@ export class PhysicsDirectSpaceState2D extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["intersectShape"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [parameters == null ? parameters : parameters.toNativeTypedObject(), maxResults].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("intersectShape", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState2D.intersect_shape"], [parameters, maxResults].slice(0, arguments.length));
@@ -191917,11 +191917,11 @@ export class PhysicsDirectSpaceState2D extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["collideShape"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [parameters == null ? parameters : parameters.toNativeTypedObject(), maxResults].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("collideShape", GODOT_TYPED_METHOD_IDS["PhysicsDirectSpaceState2D.collide_shape"], [parameters, maxResults].slice(0, arguments.length));
@@ -192456,12 +192456,12 @@ export class PhysicsDirectBodyState2D extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["applyImpulse"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [impulse, position].slice(0, arguments.length));
             return;
         }
@@ -192471,12 +192471,12 @@ export class PhysicsDirectBodyState2D extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["applyCentralForce"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [force].slice(0, arguments.length));
             return;
         }
@@ -192486,12 +192486,12 @@ export class PhysicsDirectBodyState2D extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["applyForce"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [force, position].slice(0, arguments.length));
             return;
         }
@@ -192510,12 +192510,12 @@ export class PhysicsDirectBodyState2D extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addConstantCentralForce"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [force].slice(0, arguments.length));
             return;
         }
@@ -192525,12 +192525,12 @@ export class PhysicsDirectBodyState2D extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addConstantForce"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [force, position].slice(0, arguments.length));
             return;
         }
@@ -196248,11 +196248,11 @@ export class RenderSceneBuffersRD extends RenderSceneBuffers {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getColorTexture"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [msaa].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getColorTexture", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.get_color_texture"], [msaa].slice(0, arguments.length));
@@ -196261,11 +196261,11 @@ export class RenderSceneBuffersRD extends RenderSceneBuffers {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getColorLayer"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [layer, msaa].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getColorLayer", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.get_color_layer"], [layer, msaa].slice(0, arguments.length));
@@ -196274,11 +196274,11 @@ export class RenderSceneBuffersRD extends RenderSceneBuffers {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getDepthTexture"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [msaa].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getDepthTexture", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.get_depth_texture"], [msaa].slice(0, arguments.length));
@@ -196287,11 +196287,11 @@ export class RenderSceneBuffersRD extends RenderSceneBuffers {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getDepthLayer"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [layer, msaa].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getDepthLayer", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.get_depth_layer"], [layer, msaa].slice(0, arguments.length));
@@ -196300,11 +196300,11 @@ export class RenderSceneBuffersRD extends RenderSceneBuffers {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getVelocityTexture"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [msaa].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getVelocityTexture", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.get_velocity_texture"], [msaa].slice(0, arguments.length));
@@ -196313,11 +196313,11 @@ export class RenderSceneBuffersRD extends RenderSceneBuffers {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getVelocityLayer"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [layer, msaa].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getVelocityLayer", GODOT_TYPED_METHOD_IDS["RenderSceneBuffersRD.get_velocity_layer"], [layer, msaa].slice(0, arguments.length));
@@ -207319,11 +207319,11 @@ export class OpenXRAndroidThreadSettingsExtension extends OpenXRExtensionWrapper
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setApplicationThreadType"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [threadType, threadId].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("setApplicationThreadType", GODOT_TYPED_METHOD_IDS["OpenXRAndroidThreadSettingsExtension.set_application_thread_type"], [threadType, threadId].slice(0, arguments.length));
@@ -207503,11 +207503,11 @@ export class OpenXRFutureExtension extends OpenXRExtensionWrapper {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["registerFuture"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(OpenXRFutureResult, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(OpenXRFutureResult, nativeMethod.apply(nativeObject, [future, onSuccess].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(OpenXRFutureResult, this.callDirectTypedMethod("registerFuture", GODOT_TYPED_METHOD_IDS["OpenXRFutureExtension.register_future"], [future, onSuccess].slice(0, arguments.length)));
@@ -208286,11 +208286,11 @@ export class ZIPReader extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["readFile"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [path, caseSensitive].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("readFile", GODOT_TYPED_METHOD_IDS["ZIPReader.read_file"], [path, caseSensitive].slice(0, arguments.length));
@@ -208299,11 +208299,11 @@ export class ZIPReader extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["fileExists"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [path, caseSensitive].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("fileExists", GODOT_TYPED_METHOD_IDS["ZIPReader.file_exists"], [path, caseSensitive].slice(0, arguments.length));
@@ -208312,11 +208312,11 @@ export class ZIPReader extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCompressionLevel"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [path, caseSensitive].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getCompressionLevel", GODOT_TYPED_METHOD_IDS["ZIPReader.get_compression_level"], [path, caseSensitive].slice(0, arguments.length));
@@ -208372,11 +208372,11 @@ export class ZIPPacker extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["open"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [path, append].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("open", GODOT_TYPED_METHOD_IDS["ZIPPacker.open"], [path, append].slice(0, arguments.length));
@@ -208631,11 +208631,11 @@ export class WebSocketPeer extends PacketPeer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["connectToUrl"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [url, tlsClientOptions == null ? tlsClientOptions : tlsClientOptions.toNativeTypedObject()].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("connectToUrl", GODOT_TYPED_METHOD_IDS["WebSocketPeer.connect_to_url"], [url, tlsClientOptions].slice(0, arguments.length));
@@ -208652,11 +208652,11 @@ export class WebSocketPeer extends PacketPeer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["send"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [message, writeMode].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("send", GODOT_TYPED_METHOD_IDS["WebSocketPeer.send"], [message, writeMode].slice(0, arguments.length));
@@ -208690,12 +208690,12 @@ export class WebSocketPeer extends PacketPeer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["close"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [code, reason].slice(0, arguments.length));
             return;
         }
@@ -209075,11 +209075,11 @@ export class WebSocketMultiplayerPeer extends MultiplayerPeer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createClient"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [url, tlsClientOptions == null ? tlsClientOptions : tlsClientOptions.toNativeTypedObject()].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("createClient", GODOT_TYPED_METHOD_IDS["WebSocketMultiplayerPeer.create_client"], [url, tlsClientOptions].slice(0, arguments.length));
@@ -209088,11 +209088,11 @@ export class WebSocketMultiplayerPeer extends MultiplayerPeer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createServer"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [port, bindAddress, tlsServerOptions == null ? tlsServerOptions : tlsServerOptions.toNativeTypedObject()].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("createServer", GODOT_TYPED_METHOD_IDS["WebSocketMultiplayerPeer.create_server"], [port, bindAddress, tlsServerOptions].slice(0, arguments.length));
@@ -209242,11 +209242,11 @@ export class WebRTCMultiplayerPeer extends MultiplayerPeer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createServer"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [channelsConfig].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("createServer", GODOT_TYPED_METHOD_IDS["WebRTCMultiplayerPeer.create_server"], [channelsConfig].slice(0, arguments.length));
@@ -209255,11 +209255,11 @@ export class WebRTCMultiplayerPeer extends MultiplayerPeer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createClient"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [peerId, channelsConfig].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("createClient", GODOT_TYPED_METHOD_IDS["WebRTCMultiplayerPeer.create_client"], [peerId, channelsConfig].slice(0, arguments.length));
@@ -209268,11 +209268,11 @@ export class WebRTCMultiplayerPeer extends MultiplayerPeer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createMesh"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [peerId, channelsConfig].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("createMesh", GODOT_TYPED_METHOD_IDS["WebRTCMultiplayerPeer.create_mesh"], [peerId, channelsConfig].slice(0, arguments.length));
@@ -209281,11 +209281,11 @@ export class WebRTCMultiplayerPeer extends MultiplayerPeer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addPeer"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [peer == null ? peer : peer.toNativeTypedObject(), peerId, unreliableLifetime].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("addPeer", GODOT_TYPED_METHOD_IDS["WebRTCMultiplayerPeer.add_peer"], [peer, peerId, unreliableLifetime].slice(0, arguments.length));
@@ -209454,11 +209454,11 @@ export class VideoStreamPlayback extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["mixAudio"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [numFrames, buffer, offset].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("mixAudio", GODOT_TYPED_METHOD_IDS["VideoStreamPlayback.mix_audio"], [numFrames, buffer, offset].slice(0, arguments.length));
@@ -209680,11 +209680,11 @@ export class UPNPDevice extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addPortMapping"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [port, portInternal, desc, proto, duration].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("addPortMapping", GODOT_TYPED_METHOD_IDS["UPNPDevice.add_port_mapping"], [port, portInternal, desc, proto, duration].slice(0, arguments.length));
@@ -209693,11 +209693,11 @@ export class UPNPDevice extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["deletePortMapping"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [port, proto].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("deletePortMapping", GODOT_TYPED_METHOD_IDS["UPNPDevice.delete_port_mapping"], [port, proto].slice(0, arguments.length));
@@ -209975,11 +209975,11 @@ export class UPNP extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["discover"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [timeout, ttl, deviceFilter].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("discover", GODOT_TYPED_METHOD_IDS["UPNP.discover"], [timeout, ttl, deviceFilter].slice(0, arguments.length));
@@ -209996,11 +209996,11 @@ export class UPNP extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addPortMapping"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [port, portInternal, desc, proto, duration].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("addPortMapping", GODOT_TYPED_METHOD_IDS["UPNP.add_port_mapping"], [port, portInternal, desc, proto, duration].slice(0, arguments.length));
@@ -210009,11 +210009,11 @@ export class UPNP extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["deletePortMapping"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [port, proto].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("deletePortMapping", GODOT_TYPED_METHOD_IDS["UPNP.delete_port_mapping"], [port, proto].slice(0, arguments.length));
@@ -210298,12 +210298,12 @@ export class TreeItem extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["propagateCheck"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [column, emitSignal].slice(0, arguments.length));
             return;
         }
@@ -210567,12 +210567,12 @@ export class TreeItem extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setRangeConfig"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [column, min, max, step, expr].slice(0, arguments.length));
             return;
         }
@@ -210676,11 +210676,11 @@ export class TreeItem extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isAnyCollapsed"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [onlyVisible].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("isAnyCollapsed", GODOT_TYPED_METHOD_IDS["TreeItem.is_any_collapsed"], [onlyVisible].slice(0, arguments.length));
@@ -210860,12 +210860,12 @@ export class TreeItem extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setCustomBgColor"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [column, color, justOutline].slice(0, arguments.length));
             return;
         }
@@ -210918,12 +210918,12 @@ export class TreeItem extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addButton"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [column, button == null ? button : button.toNativeTypedObject(), id, disabled, tooltipText, description].slice(0, arguments.length));
             return;
         }
@@ -211111,11 +211111,11 @@ export class TreeItem extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createChild"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(TreeItem, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(TreeItem, nativeMethod.apply(nativeObject, [index].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(TreeItem, this.callDirectTypedMethod("createChild", GODOT_TYPED_METHOD_IDS["TreeItem.create_child"], [index].slice(0, arguments.length)));
@@ -211182,11 +211182,11 @@ export class TreeItem extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getNextInTree"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(TreeItem, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(TreeItem, nativeMethod.apply(nativeObject, [wrap].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(TreeItem, this.callDirectTypedMethod("getNextInTree", GODOT_TYPED_METHOD_IDS["TreeItem.get_next_in_tree"], [wrap].slice(0, arguments.length)));
@@ -211195,11 +211195,11 @@ export class TreeItem extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getPrevInTree"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(TreeItem, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(TreeItem, nativeMethod.apply(nativeObject, [wrap].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(TreeItem, this.callDirectTypedMethod("getPrevInTree", GODOT_TYPED_METHOD_IDS["TreeItem.get_prev_in_tree"], [wrap].slice(0, arguments.length)));
@@ -211208,11 +211208,11 @@ export class TreeItem extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getNextVisible"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(TreeItem, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(TreeItem, nativeMethod.apply(nativeObject, [wrap].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(TreeItem, this.callDirectTypedMethod("getNextVisible", GODOT_TYPED_METHOD_IDS["TreeItem.get_next_visible"], [wrap].slice(0, arguments.length)));
@@ -211221,11 +211221,11 @@ export class TreeItem extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getPrevVisible"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(TreeItem, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(TreeItem, nativeMethod.apply(nativeObject, [wrap].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(TreeItem, this.callDirectTypedMethod("getPrevVisible", GODOT_TYPED_METHOD_IDS["TreeItem.get_prev_visible"], [wrap].slice(0, arguments.length)));
@@ -211895,11 +211895,11 @@ export class Tree extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createItem"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(TreeItem, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(TreeItem, nativeMethod.apply(nativeObject, [parent == null ? parent : parent.toNativeTypedObject(), index].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(TreeItem, this.callDirectTypedMethod("createItem", GODOT_TYPED_METHOD_IDS["Tree.create_item"], [parent, index].slice(0, arguments.length)));
@@ -212101,11 +212101,11 @@ export class Tree extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["editSelected"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [forceEdit].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("editSelected", GODOT_TYPED_METHOD_IDS["Tree.edit_selected"], [forceEdit].slice(0, arguments.length));
@@ -212122,11 +212122,11 @@ export class Tree extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getItemAreaRect"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [item == null ? item : item.toNativeTypedObject(), column, buttonIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getItemAreaRect", GODOT_TYPED_METHOD_IDS["Tree.get_item_area_rect"], [item, column, buttonIndex].slice(0, arguments.length));
@@ -212286,12 +212286,12 @@ export class Tree extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["scrollToItem"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [item == null ? item : item.toNativeTypedObject(), centerOnItem].slice(0, arguments.length));
             return;
         }
@@ -212698,11 +212698,11 @@ export class TileSetScenesCollectionSource extends TileSetSource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createSceneTile"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [packedScene == null ? packedScene : packedScene.toNativeTypedObject(), idOverride].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("createSceneTile", GODOT_TYPED_METHOD_IDS["TileSetScenesCollectionSource.create_scene_tile"], [packedScene, idOverride].slice(0, arguments.length));
@@ -213023,12 +213023,12 @@ export class TileSetAtlasSource extends TileSetSource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createTile"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [atlasCoords, size].slice(0, arguments.length));
             return;
         }
@@ -213047,12 +213047,12 @@ export class TileSetAtlasSource extends TileSetSource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["moveTileInAtlas"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [atlasCoords, newAtlasCoords, newSize].slice(0, arguments.length));
             return;
         }
@@ -213070,11 +213070,11 @@ export class TileSetAtlasSource extends TileSetSource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["hasRoomForTile"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [atlasCoords, size, animationColumns, animationSeparation, framesCount, ignoredTile].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("hasRoomForTile", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.has_room_for_tile"], [atlasCoords, size, animationColumns, animationSeparation, framesCount, ignoredTile].slice(0, arguments.length));
@@ -213226,11 +213226,11 @@ export class TileSetAtlasSource extends TileSetSource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createAlternativeTile"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [atlasCoords, alternativeIdOverride].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("createAlternativeTile", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.create_alternative_tile"], [atlasCoords, alternativeIdOverride].slice(0, arguments.length));
@@ -213281,11 +213281,11 @@ export class TileSetAtlasSource extends TileSetSource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getTileTextureRegion"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [atlasCoords, frame].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getTileTextureRegion", GODOT_TYPED_METHOD_IDS["TileSetAtlasSource.get_tile_texture_region"], [atlasCoords, frame].slice(0, arguments.length));
@@ -213485,11 +213485,11 @@ export class TileSet extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addSource"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [source == null ? source : source.toNativeTypedObject(), atlasSourceIdOverride].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("addSource", GODOT_TYPED_METHOD_IDS["TileSet.add_source"], [source, atlasSourceIdOverride].slice(0, arguments.length));
@@ -213641,12 +213641,12 @@ export class TileSet extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addOcclusionLayer"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [toPosition].slice(0, arguments.length));
             return;
         }
@@ -213716,12 +213716,12 @@ export class TileSet extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addPhysicsLayer"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [toPosition].slice(0, arguments.length));
             return;
         }
@@ -213825,12 +213825,12 @@ export class TileSet extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addTerrainSet"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [toPosition].slice(0, arguments.length));
             return;
         }
@@ -213883,12 +213883,12 @@ export class TileSet extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addTerrain"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [terrainSet, toPosition].slice(0, arguments.length));
             return;
         }
@@ -213958,12 +213958,12 @@ export class TileSet extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addNavigationLayer"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [toPosition].slice(0, arguments.length));
             return;
         }
@@ -214033,12 +214033,12 @@ export class TileSet extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addCustomDataLayer"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [toPosition].slice(0, arguments.length));
             return;
         }
@@ -214244,11 +214244,11 @@ export class TileSet extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addPattern"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [pattern == null ? pattern : pattern.toNativeTypedObject(), index].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("addPattern", GODOT_TYPED_METHOD_IDS["TileSet.add_pattern"], [pattern, index].slice(0, arguments.length));
@@ -214257,11 +214257,11 @@ export class TileSet extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getPattern"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(TileMapPattern, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(TileMapPattern, nativeMethod.apply(nativeObject, [index].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(TileMapPattern, this.callDirectTypedMethod("getPattern", GODOT_TYPED_METHOD_IDS["TileSet.get_pattern"], [index].slice(0, arguments.length)));
@@ -214304,12 +214304,12 @@ export class TileMapPattern extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setCell"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [coords, sourceId, atlasCoords, alternativeTile].slice(0, arguments.length));
             return;
         }
@@ -214837,12 +214837,12 @@ export class TileMapLayer extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setCell"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [coords, sourceId, atlasCoords, alternativeTile].slice(0, arguments.length));
             return;
         }
@@ -214943,11 +214943,11 @@ export class TileMapLayer extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getUsedCellsById"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [sourceId, atlasCoords, alternativeTile].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getUsedCellsById", GODOT_TYPED_METHOD_IDS["TileMapLayer.get_used_cells_by_id"], [sourceId, atlasCoords, alternativeTile].slice(0, arguments.length));
@@ -214987,11 +214987,11 @@ export class TileMapLayer extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setCellsTerrainConnect"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [cells, terrainSet, terrain, ignoreEmptyTerrains].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("setCellsTerrainConnect", GODOT_TYPED_METHOD_IDS["TileMapLayer.set_cells_terrain_connect"], [cells, terrainSet, terrain, ignoreEmptyTerrains].slice(0, arguments.length));
@@ -215000,11 +215000,11 @@ export class TileMapLayer extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setCellsTerrainPath"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [path, terrainSet, terrain, ignoreEmptyTerrains].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("setCellsTerrainPath", GODOT_TYPED_METHOD_IDS["TileMapLayer.set_cells_terrain_path"], [path, terrainSet, terrain, ignoreEmptyTerrains].slice(0, arguments.length));
@@ -215537,12 +215537,12 @@ export class TileMap extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["forceUpdate"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [layer].slice(0, arguments.length));
             return;
         }
@@ -215808,12 +215808,12 @@ export class TileMap extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setCell"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [layer, coords, sourceId, atlasCoords, alternativeTile].slice(0, arguments.length));
             return;
         }
@@ -215832,11 +215832,11 @@ export class TileMap extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCellSourceId"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [layer, coords, useProxies].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getCellSourceId", GODOT_TYPED_METHOD_IDS["TileMap.get_cell_source_id"], [layer, coords, useProxies].slice(0, arguments.length));
@@ -215845,11 +215845,11 @@ export class TileMap extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCellAtlasCoords"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [layer, coords, useProxies].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getCellAtlasCoords", GODOT_TYPED_METHOD_IDS["TileMap.get_cell_atlas_coords"], [layer, coords, useProxies].slice(0, arguments.length));
@@ -215858,11 +215858,11 @@ export class TileMap extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCellAlternativeTile"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [layer, coords, useProxies].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getCellAlternativeTile", GODOT_TYPED_METHOD_IDS["TileMap.get_cell_alternative_tile"], [layer, coords, useProxies].slice(0, arguments.length));
@@ -215871,11 +215871,11 @@ export class TileMap extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCellTileData"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(TileData, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(TileData, nativeMethod.apply(nativeObject, [layer, coords, useProxies].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(TileData, this.callDirectTypedMethod("getCellTileData", GODOT_TYPED_METHOD_IDS["TileMap.get_cell_tile_data"], [layer, coords, useProxies].slice(0, arguments.length)));
@@ -215884,11 +215884,11 @@ export class TileMap extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isCellFlippedH"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [layer, coords, useProxies].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("isCellFlippedH", GODOT_TYPED_METHOD_IDS["TileMap.is_cell_flipped_h"], [layer, coords, useProxies].slice(0, arguments.length));
@@ -215897,11 +215897,11 @@ export class TileMap extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isCellFlippedV"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [layer, coords, useProxies].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("isCellFlippedV", GODOT_TYPED_METHOD_IDS["TileMap.is_cell_flipped_v"], [layer, coords, useProxies].slice(0, arguments.length));
@@ -215910,11 +215910,11 @@ export class TileMap extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isCellTransposed"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [layer, coords, useProxies].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("isCellTransposed", GODOT_TYPED_METHOD_IDS["TileMap.is_cell_transposed"], [layer, coords, useProxies].slice(0, arguments.length));
@@ -215970,11 +215970,11 @@ export class TileMap extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setCellsTerrainConnect"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [layer, cells, terrainSet, terrain, ignoreEmptyTerrains].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("setCellsTerrainConnect", GODOT_TYPED_METHOD_IDS["TileMap.set_cells_terrain_connect"], [layer, cells, terrainSet, terrain, ignoreEmptyTerrains].slice(0, arguments.length));
@@ -215983,11 +215983,11 @@ export class TileMap extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setCellsTerrainPath"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [layer, path, terrainSet, terrain, ignoreEmptyTerrains].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("setCellsTerrainPath", GODOT_TYPED_METHOD_IDS["TileMap.set_cells_terrain_path"], [layer, path, terrainSet, terrain, ignoreEmptyTerrains].slice(0, arguments.length));
@@ -216032,12 +216032,12 @@ export class TileMap extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["notifyRuntimeTileDataUpdate"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [layer].slice(0, arguments.length));
             return;
         }
@@ -216063,11 +216063,11 @@ export class TileMap extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getUsedCellsById"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [layer, sourceId, atlasCoords, alternativeTile].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getUsedCellsById", GODOT_TYPED_METHOD_IDS["TileMap.get_used_cells_by_id"], [layer, sourceId, atlasCoords, alternativeTile].slice(0, arguments.length));
@@ -216633,11 +216633,11 @@ export class TextParagraph extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setDropcap"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [text, font == null ? font : font.toNativeTypedObject(), fontSize, dropcapMargins, language].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("setDropcap", GODOT_TYPED_METHOD_IDS["TextParagraph.set_dropcap"], [text, font, fontSize, dropcapMargins, language].slice(0, arguments.length));
@@ -216655,11 +216655,11 @@ export class TextParagraph extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addString"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [text, font == null ? font : font.toNativeTypedObject(), fontSize, language, meta].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("addString", GODOT_TYPED_METHOD_IDS["TextParagraph.add_string"], [text, font, fontSize, language, meta].slice(0, arguments.length));
@@ -216668,11 +216668,11 @@ export class TextParagraph extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addObject"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [key, size, inlineAlign, length, baseline].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("addObject", GODOT_TYPED_METHOD_IDS["TextParagraph.add_object"], [key, size, inlineAlign, length, baseline].slice(0, arguments.length));
@@ -216681,11 +216681,11 @@ export class TextParagraph extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["resizeObject"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [key, size, inlineAlign, baseline].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("resizeObject", GODOT_TYPED_METHOD_IDS["TextParagraph.resize_object"], [key, size, inlineAlign, baseline].slice(0, arguments.length));
@@ -216990,12 +216990,12 @@ export class TextParagraph extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["draw"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [canvas, pos, color, dcColor, oversampling].slice(0, arguments.length));
             return;
         }
@@ -217005,12 +217005,12 @@ export class TextParagraph extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawOutline"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [canvas, pos, outlineSize, color, dcColor, oversampling].slice(0, arguments.length));
             return;
         }
@@ -217020,12 +217020,12 @@ export class TextParagraph extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawLine"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [canvas, pos, line, color, oversampling].slice(0, arguments.length));
             return;
         }
@@ -217035,12 +217035,12 @@ export class TextParagraph extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawLineOutline"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [canvas, pos, line, outlineSize, color, oversampling].slice(0, arguments.length));
             return;
         }
@@ -217050,12 +217050,12 @@ export class TextParagraph extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawDropcap"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [canvas, pos, color, oversampling].slice(0, arguments.length));
             return;
         }
@@ -217065,12 +217065,12 @@ export class TextParagraph extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawDropcapOutline"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [canvas, pos, outlineSize, color, oversampling].slice(0, arguments.length));
             return;
         }
@@ -217476,11 +217476,11 @@ export class TextLine extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addString"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [text, font == null ? font : font.toNativeTypedObject(), fontSize, language, meta].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("addString", GODOT_TYPED_METHOD_IDS["TextLine.add_string"], [text, font, fontSize, language, meta].slice(0, arguments.length));
@@ -217489,11 +217489,11 @@ export class TextLine extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addObject"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [key, size, inlineAlign, length, baseline].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("addObject", GODOT_TYPED_METHOD_IDS["TextLine.add_object"], [key, size, inlineAlign, length, baseline].slice(0, arguments.length));
@@ -217502,11 +217502,11 @@ export class TextLine extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["resizeObject"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [key, size, inlineAlign, baseline].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("resizeObject", GODOT_TYPED_METHOD_IDS["TextLine.resize_object"], [key, size, inlineAlign, baseline].slice(0, arguments.length));
@@ -217688,12 +217688,12 @@ export class TextLine extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["draw"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [canvas, pos, color, oversampling].slice(0, arguments.length));
             return;
         }
@@ -217703,12 +217703,12 @@ export class TextLine extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawOutline"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [canvas, pos, outlineSize, color, oversampling].slice(0, arguments.length));
             return;
         }
@@ -219645,11 +219645,11 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getLineWidth"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [line, wrapIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getLineWidth", GODOT_TYPED_METHOD_IDS["TextEdit.get_line_width"], [line, wrapIndex].slice(0, arguments.length));
@@ -219700,12 +219700,12 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["removeLineAt"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [line, moveCaretsDown].slice(0, arguments.length));
             return;
         }
@@ -219715,12 +219715,12 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["insertTextAtCaret"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [text, caretIndex].slice(0, arguments.length));
             return;
         }
@@ -219730,12 +219730,12 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["insertText"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [text, line, column, beforeSelectionBegin, beforeSelectionEnd].slice(0, arguments.length));
             return;
         }
@@ -219778,12 +219778,12 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["backspace2"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
             return;
         }
@@ -219793,12 +219793,12 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["cut2"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
             return;
         }
@@ -219808,12 +219808,12 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["copy2"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
             return;
         }
@@ -219823,12 +219823,12 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["paste2"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
             return;
         }
@@ -219838,12 +219838,12 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["pastePrimaryClipboard2"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
             return;
         }
@@ -220008,11 +220008,11 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getLineColumnAtPos"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [position, clampLine, clampColumn].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getLineColumnAtPos", GODOT_TYPED_METHOD_IDS["TextEdit.get_line_column_at_pos"], [position, clampLine, clampColumn].slice(0, arguments.length));
@@ -220053,11 +220053,11 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isMouseOverSelection"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [edges, caretIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("isMouseOverSelection", GODOT_TYPED_METHOD_IDS["TextEdit.is_mouse_over_selection"], [edges, caretIndex].slice(0, arguments.length));
@@ -220228,11 +220228,11 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSortedCarets"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [includeIgnoredCarets].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getSortedCarets", GODOT_TYPED_METHOD_IDS["TextEdit.get_sorted_carets"], [includeIgnoredCarets].slice(0, arguments.length));
@@ -220241,12 +220241,12 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["collapseCarets"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [fromLine, fromColumn, toLine, toColumn, inclusive].slice(0, arguments.length));
             return;
         }
@@ -220299,11 +220299,11 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isCaretVisible"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("isCaretVisible", GODOT_TYPED_METHOD_IDS["TextEdit.is_caret_visible"], [caretIndex].slice(0, arguments.length));
@@ -220312,11 +220312,11 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCaretDrawPos"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getCaretDrawPos", GODOT_TYPED_METHOD_IDS["TextEdit.get_caret_draw_pos"], [caretIndex].slice(0, arguments.length));
@@ -220325,12 +220325,12 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setCaretLine"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [line, adjustViewport, canBeHidden, wrapIndex, caretIndex].slice(0, arguments.length));
             return;
         }
@@ -220340,11 +220340,11 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCaretLine"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getCaretLine", GODOT_TYPED_METHOD_IDS["TextEdit.get_caret_line"], [caretIndex].slice(0, arguments.length));
@@ -220353,12 +220353,12 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setCaretColumn"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [column, adjustViewport, caretIndex].slice(0, arguments.length));
             return;
         }
@@ -220368,11 +220368,11 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCaretColumn"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getCaretColumn", GODOT_TYPED_METHOD_IDS["TextEdit.get_caret_column"], [caretIndex].slice(0, arguments.length));
@@ -220397,11 +220397,11 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCaretWrapIndex"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getCaretWrapIndex", GODOT_TYPED_METHOD_IDS["TextEdit.get_caret_wrap_index"], [caretIndex].slice(0, arguments.length));
@@ -220410,11 +220410,11 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getWordUnderCaret"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getWordUnderCaret", GODOT_TYPED_METHOD_IDS["TextEdit.get_word_under_caret"], [caretIndex].slice(0, arguments.length));
@@ -220551,12 +220551,12 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["selectWordUnderCaret"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
             return;
         }
@@ -220584,12 +220584,12 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["select"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [originLine, originColumn, caretLine, caretColumn, caretIndex].slice(0, arguments.length));
             return;
         }
@@ -220599,11 +220599,11 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["hasSelection"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("hasSelection", GODOT_TYPED_METHOD_IDS["TextEdit.has_selection"], [caretIndex].slice(0, arguments.length));
@@ -220612,11 +220612,11 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSelectedText"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getSelectedText", GODOT_TYPED_METHOD_IDS["TextEdit.get_selected_text"], [caretIndex].slice(0, arguments.length));
@@ -220625,11 +220625,11 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSelectionAtLineColumn"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [line, column, includeEdges, onlySelections].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getSelectionAtLineColumn", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_at_line_column"], [line, column, includeEdges, onlySelections].slice(0, arguments.length));
@@ -220638,11 +220638,11 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getLineRangesFromCarets"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [onlySelections, mergeAdjacent].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getLineRangesFromCarets", GODOT_TYPED_METHOD_IDS["TextEdit.get_line_ranges_from_carets"], [onlySelections, mergeAdjacent].slice(0, arguments.length));
@@ -220651,11 +220651,11 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSelectionOriginLine"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getSelectionOriginLine", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_origin_line"], [caretIndex].slice(0, arguments.length));
@@ -220664,11 +220664,11 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSelectionOriginColumn"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getSelectionOriginColumn", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_origin_column"], [caretIndex].slice(0, arguments.length));
@@ -220677,12 +220677,12 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setSelectionOriginLine"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [line, canBeHidden, wrapIndex, caretIndex].slice(0, arguments.length));
             return;
         }
@@ -220692,12 +220692,12 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setSelectionOriginColumn"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [column, caretIndex].slice(0, arguments.length));
             return;
         }
@@ -220707,11 +220707,11 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSelectionFromLine"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getSelectionFromLine", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_from_line"], [caretIndex].slice(0, arguments.length));
@@ -220720,11 +220720,11 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSelectionFromColumn"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getSelectionFromColumn", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_from_column"], [caretIndex].slice(0, arguments.length));
@@ -220733,11 +220733,11 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSelectionToLine"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getSelectionToLine", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_to_line"], [caretIndex].slice(0, arguments.length));
@@ -220746,11 +220746,11 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSelectionToColumn"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getSelectionToColumn", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_to_column"], [caretIndex].slice(0, arguments.length));
@@ -220759,11 +220759,11 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isCaretAfterSelectionOrigin"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("isCaretAfterSelectionOrigin", GODOT_TYPED_METHOD_IDS["TextEdit.is_caret_after_selection_origin"], [caretIndex].slice(0, arguments.length));
@@ -220772,12 +220772,12 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["deselect"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
             return;
         }
@@ -220787,12 +220787,12 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["deleteSelection"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
             return;
         }
@@ -221003,11 +221003,11 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getScrollPosForLine"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [line, wrapIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getScrollPosForLine", GODOT_TYPED_METHOD_IDS["TextEdit.get_scroll_pos_for_line"], [line, wrapIndex].slice(0, arguments.length));
@@ -221016,12 +221016,12 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setLineAsFirstVisible"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [line, wrapIndex].slice(0, arguments.length));
             return;
         }
@@ -221039,12 +221039,12 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setLineAsCenterVisible"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [line, wrapIndex].slice(0, arguments.length));
             return;
         }
@@ -221054,12 +221054,12 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setLineAsLastVisible"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [line, wrapIndex].slice(0, arguments.length));
             return;
         }
@@ -221109,12 +221109,12 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["adjustViewportToCaret"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
             return;
         }
@@ -221124,12 +221124,12 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["centerViewportToCaret"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
             return;
         }
@@ -221181,12 +221181,12 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addGutter"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [at].slice(0, arguments.length));
             return;
         }
@@ -221587,11 +221587,11 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSelectionLine"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getSelectionLine", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_line"], [caretIndex].slice(0, arguments.length));
@@ -221600,11 +221600,11 @@ export class TextEdit extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSelectionColumn"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [caretIndex].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getSelectionColumn", GODOT_TYPED_METHOD_IDS["TextEdit.get_selection_column"], [caretIndex].slice(0, arguments.length));
@@ -221761,11 +221761,11 @@ export class SurfaceTool extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addTriangleFan"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [vertices, uvs, colors, uv2s, normals, tangents].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("addTriangleFan", GODOT_TYPED_METHOD_IDS["SurfaceTool.add_triangle_fan"], [vertices, uvs, colors, uv2s, normals, tangents].slice(0, arguments.length));
@@ -221801,12 +221801,12 @@ export class SurfaceTool extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["generateNormals"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [flip].slice(0, arguments.length));
             return;
         }
@@ -221842,11 +221842,11 @@ export class SurfaceTool extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["generateLod"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [ndThreshold, targetIndexCount].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("generateLod", GODOT_TYPED_METHOD_IDS["SurfaceTool.generate_lod"], [ndThreshold, targetIndexCount].slice(0, arguments.length));
@@ -221890,11 +221890,11 @@ export class SurfaceTool extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createFromArrays"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [arrays, primitiveType].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("createFromArrays", GODOT_TYPED_METHOD_IDS["SurfaceTool.create_from_arrays"], [arrays, primitiveType].slice(0, arguments.length));
@@ -221921,11 +221921,11 @@ export class SurfaceTool extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["commit"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(ArrayMesh, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(ArrayMesh, nativeMethod.apply(nativeObject, [existing == null ? existing : existing.toNativeTypedObject(), flags].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(ArrayMesh, this.callDirectTypedMethod("commit", GODOT_TYPED_METHOD_IDS["SurfaceTool.commit"], [existing, flags].slice(0, arguments.length)));
@@ -222075,12 +222075,12 @@ export class SpriteFrames extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addFrame"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [anim, texture == null ? texture : texture.toNativeTypedObject(), duration, atPosition].slice(0, arguments.length));
             return;
         }
@@ -222090,12 +222090,12 @@ export class SpriteFrames extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setFrame"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [anim, idx, texture == null ? texture : texture.toNativeTypedObject(), duration].slice(0, arguments.length));
             return;
         }
@@ -222620,12 +222620,12 @@ export class Skeleton3D extends Node3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setBoneEnabled"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [boneIdx, enabled].slice(0, arguments.length));
             return;
         }
@@ -222739,12 +222739,12 @@ export class Skeleton3D extends Node3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setBoneGlobalPoseOverride"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [boneIdx, pose, amount, persistent].slice(0, arguments.length));
             return;
         }
@@ -222796,11 +222796,11 @@ export class Skeleton3D extends Node3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["physicalBonesStartSimulation"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [bones].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("physicalBonesStartSimulation", GODOT_TYPED_METHOD_IDS["Skeleton3D.physical_bones_start_simulation"], [bones].slice(0, arguments.length));
@@ -223432,11 +223432,11 @@ export class SceneTree extends MainLoop {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createTimer"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(SceneTreeTimer, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(SceneTreeTimer, nativeMethod.apply(nativeObject, [timeSec, processAlways, processInPhysics, ignoreTimeScale].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(SceneTreeTimer, this.callDirectTypedMethod("createTimer", GODOT_TYPED_METHOD_IDS["SceneTree.create_timer"], [timeSec, processAlways, processInPhysics, ignoreTimeScale].slice(0, arguments.length)));
@@ -223477,12 +223477,12 @@ export class SceneTree extends MainLoop {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["quit"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [exitCode].slice(0, arguments.length));
             return;
         }
@@ -223654,12 +223654,12 @@ export class SceneTree extends MainLoop {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setMultiplayer"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [multiplayer == null ? multiplayer : multiplayer.toNativeTypedObject(), rootPath].slice(0, arguments.length));
             return;
         }
@@ -223669,11 +223669,11 @@ export class SceneTree extends MainLoop {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getMultiplayer"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(MultiplayerAPI, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(MultiplayerAPI, nativeMethod.apply(nativeObject, [forPath].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(MultiplayerAPI, this.callDirectTypedMethod("getMultiplayer", GODOT_TYPED_METHOD_IDS["SceneTree.get_multiplayer"], [forPath].slice(0, arguments.length)));
@@ -223724,12 +223724,12 @@ export class SceneReplicationConfig extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addProperty"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [path, index].slice(0, arguments.length));
             return;
         }
@@ -224257,11 +224257,11 @@ export class SceneMultiplayer extends MultiplayerAPI {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["sendBytes"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [bytes, id, mode, channel].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("sendBytes", GODOT_TYPED_METHOD_IDS["SceneMultiplayer.send_bytes"], [bytes, id, mode, channel].slice(0, arguments.length));
@@ -225277,12 +225277,12 @@ export class RichTextLabel extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addHr"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [width, height, color, alignment, widthInPercent, heightInPercent].slice(0, arguments.length));
             return;
         }
@@ -225292,12 +225292,12 @@ export class RichTextLabel extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addImage"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [image == null ? image : image.toNativeTypedObject(), width, height, color, inlineAlign, region, key, pad, tooltip, widthInPercent, heightInPercent, altText].slice(0, arguments.length));
             return;
         }
@@ -225307,12 +225307,12 @@ export class RichTextLabel extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["updateImage"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [key, mask, image == null ? image : image.toNativeTypedObject(), width, height, color, inlineAlign, region, pad, tooltip, widthInPercent, heightInPercent].slice(0, arguments.length));
             return;
         }
@@ -225331,11 +225331,11 @@ export class RichTextLabel extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["removeParagraph"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [paragraph, noInvalidate].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("removeParagraph", GODOT_TYPED_METHOD_IDS["RichTextLabel.remove_paragraph"], [paragraph, noInvalidate].slice(0, arguments.length));
@@ -225352,12 +225352,12 @@ export class RichTextLabel extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["pushFont"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [font == null ? font : font.toNativeTypedObject(), fontSize].slice(0, arguments.length));
             return;
         }
@@ -225448,11 +225448,11 @@ export class RichTextLabel extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["pushParagraph"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [alignment, baseDirection, language, stParser, justificationFlags, tabStops].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("pushParagraph", GODOT_TYPED_METHOD_IDS["RichTextLabel.push_paragraph"], [alignment, baseDirection, language, stParser, justificationFlags, tabStops].slice(0, arguments.length));
@@ -225470,12 +225470,12 @@ export class RichTextLabel extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["pushList"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [level, type, capitalize, bullet].slice(0, arguments.length));
             return;
         }
@@ -225485,12 +225485,12 @@ export class RichTextLabel extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["pushMeta"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [data, underlineMode, tooltip].slice(0, arguments.length));
             return;
         }
@@ -225518,12 +225518,12 @@ export class RichTextLabel extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["pushUnderline"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [color].slice(0, arguments.length));
             return;
         }
@@ -225533,12 +225533,12 @@ export class RichTextLabel extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["pushStrikethrough"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [color].slice(0, arguments.length));
             return;
         }
@@ -225548,12 +225548,12 @@ export class RichTextLabel extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["pushTable"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [columns, inlineAlign, alignToRow, name].slice(0, arguments.length));
             return;
         }
@@ -225563,12 +225563,12 @@ export class RichTextLabel extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["pushDropcap"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [string, font == null ? font : font.toNativeTypedObject(), size, dropcapMargins, color, outlineSize, outlineColor].slice(0, arguments.length));
             return;
         }
@@ -225578,12 +225578,12 @@ export class RichTextLabel extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setTableColumnExpand"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [column, expand, ratio, shrink].slice(0, arguments.length));
             return;
         }
@@ -228272,11 +228272,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["textureCreate"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [format == null ? format : format.toNativeTypedObject(), view == null ? view : view.toNativeTypedObject(), data].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("textureCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.texture_create"], [format, view, data].slice(0, arguments.length));
@@ -228293,11 +228293,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["textureCreateSharedFromSlice"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [view == null ? view : view.toNativeTypedObject(), withTexture, layer, mipmap, mipmaps, sliceType].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("textureCreateSharedFromSlice", GODOT_TYPED_METHOD_IDS["RenderingDevice.texture_create_shared_from_slice"], [view, withTexture, layer, mipmap, mipmaps, sliceType].slice(0, arguments.length));
@@ -228306,11 +228306,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["textureCreateFromExtension"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [type, format, samples, usageFlags, image, width, height, depth, layers, mipmaps].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("textureCreateFromExtension", GODOT_TYPED_METHOD_IDS["RenderingDevice.texture_create_from_extension"], [type, format, samples, usageFlags, image, width, height, depth, layers, mipmaps].slice(0, arguments.length));
@@ -228424,11 +228424,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["framebufferFormatCreate"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [attachments, viewCount].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("framebufferFormatCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.framebuffer_format_create"], [attachments, viewCount].slice(0, arguments.length));
@@ -228437,11 +228437,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["framebufferFormatCreateMultipass"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [attachments, passes, viewCount].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("framebufferFormatCreateMultipass", GODOT_TYPED_METHOD_IDS["RenderingDevice.framebuffer_format_create_multipass"], [attachments, passes, viewCount].slice(0, arguments.length));
@@ -228450,11 +228450,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["framebufferFormatCreateEmpty"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [samples].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("framebufferFormatCreateEmpty", GODOT_TYPED_METHOD_IDS["RenderingDevice.framebuffer_format_create_empty"], [samples].slice(0, arguments.length));
@@ -228463,11 +228463,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["framebufferFormatGetTextureSamples"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [format, renderPass].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("framebufferFormatGetTextureSamples", GODOT_TYPED_METHOD_IDS["RenderingDevice.framebuffer_format_get_texture_samples"], [format, renderPass].slice(0, arguments.length));
@@ -228476,11 +228476,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["framebufferCreate"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [textures, validateWithFormat, viewCount].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("framebufferCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.framebuffer_create"], [textures, validateWithFormat, viewCount].slice(0, arguments.length));
@@ -228489,11 +228489,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["framebufferCreateMultipass"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [textures, passes, validateWithFormat, viewCount].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("framebufferCreateMultipass", GODOT_TYPED_METHOD_IDS["RenderingDevice.framebuffer_create_multipass"], [textures, passes, validateWithFormat, viewCount].slice(0, arguments.length));
@@ -228502,11 +228502,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["framebufferCreateEmpty"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [size, samples, validateWithFormat].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("framebufferCreateEmpty", GODOT_TYPED_METHOD_IDS["RenderingDevice.framebuffer_create_empty"], [size, samples, validateWithFormat].slice(0, arguments.length));
@@ -228547,11 +228547,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["vertexBufferCreate"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [sizeBytes, data, creationBits].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("vertexBufferCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.vertex_buffer_create"], [sizeBytes, data, creationBits].slice(0, arguments.length));
@@ -228568,11 +228568,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["vertexArrayCreate"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [vertexCount, vertexFormat, srcBuffers, offsets].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("vertexArrayCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.vertex_array_create"], [vertexCount, vertexFormat, srcBuffers, offsets].slice(0, arguments.length));
@@ -228581,11 +228581,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["indexBufferCreate"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [sizeIndices, format, data, useRestartIndices, creationBits].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("indexBufferCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.index_buffer_create"], [sizeIndices, format, data, useRestartIndices, creationBits].slice(0, arguments.length));
@@ -228602,11 +228602,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shaderCompileSpirvFromSource"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(RDShaderSPIRV, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(RDShaderSPIRV, nativeMethod.apply(nativeObject, [shaderSource == null ? shaderSource : shaderSource.toNativeTypedObject(), allowCache].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(RDShaderSPIRV, this.callDirectTypedMethod("shaderCompileSpirvFromSource", GODOT_TYPED_METHOD_IDS["RenderingDevice.shader_compile_spirv_from_source"], [shaderSource, allowCache].slice(0, arguments.length)));
@@ -228615,11 +228615,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shaderCompileBinaryFromSpirv"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [spirvData == null ? spirvData : spirvData.toNativeTypedObject(), name].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("shaderCompileBinaryFromSpirv", GODOT_TYPED_METHOD_IDS["RenderingDevice.shader_compile_binary_from_spirv"], [spirvData, name].slice(0, arguments.length));
@@ -228628,11 +228628,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shaderCreateFromSpirv"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [spirvData == null ? spirvData : spirvData.toNativeTypedObject(), name].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("shaderCreateFromSpirv", GODOT_TYPED_METHOD_IDS["RenderingDevice.shader_create_from_spirv"], [spirvData, name].slice(0, arguments.length));
@@ -228641,11 +228641,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["shaderCreateFromBytecode"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [binaryData, placeholderRid].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("shaderCreateFromBytecode", GODOT_TYPED_METHOD_IDS["RenderingDevice.shader_create_from_bytecode"], [binaryData, placeholderRid].slice(0, arguments.length));
@@ -228670,11 +228670,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["uniformBufferCreate"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [sizeBytes, data, creationBits].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("uniformBufferCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.uniform_buffer_create"], [sizeBytes, data, creationBits].slice(0, arguments.length));
@@ -228683,11 +228683,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["storageBufferCreate"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [sizeBytes, data, usage, creationBits].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("storageBufferCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.storage_buffer_create"], [sizeBytes, data, usage, creationBits].slice(0, arguments.length));
@@ -228696,11 +228696,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["textureBufferCreate"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [sizeBytes, format, data].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("textureBufferCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.texture_buffer_create"], [sizeBytes, format, data].slice(0, arguments.length));
@@ -228749,11 +228749,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["bufferGetData"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [buffer, offsetBytes, sizeBytes].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("bufferGetData", GODOT_TYPED_METHOD_IDS["RenderingDevice.buffer_get_data"], [buffer, offsetBytes, sizeBytes].slice(0, arguments.length));
@@ -228762,11 +228762,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["bufferGetDataAsync"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [buffer, callback, offsetBytes, sizeBytes].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("bufferGetDataAsync", GODOT_TYPED_METHOD_IDS["RenderingDevice.buffer_get_data_async"], [buffer, callback, offsetBytes, sizeBytes].slice(0, arguments.length));
@@ -228783,11 +228783,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["renderPipelineCreate"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [shader, framebufferFormat, vertexFormat, primitive, rasterizationState == null ? rasterizationState : rasterizationState.toNativeTypedObject(), multisampleState == null ? multisampleState : multisampleState.toNativeTypedObject(), stencilState == null ? stencilState : stencilState.toNativeTypedObject(), colorBlendState == null ? colorBlendState : colorBlendState.toNativeTypedObject(), dynamicStateFlags, forRenderPass, specializationConstants].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("renderPipelineCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.render_pipeline_create"], [shader, framebufferFormat, vertexFormat, primitive, rasterizationState, multisampleState, stencilState, colorBlendState, dynamicStateFlags, forRenderPass, specializationConstants].slice(0, arguments.length));
@@ -228804,11 +228804,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["computePipelineCreate"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [shader, specializationConstants].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("computePipelineCreate", GODOT_TYPED_METHOD_IDS["RenderingDevice.compute_pipeline_create"], [shader, specializationConstants].slice(0, arguments.length));
@@ -228825,11 +228825,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["screenGetWidth"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [screen].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("screenGetWidth", GODOT_TYPED_METHOD_IDS["RenderingDevice.screen_get_width"], [screen].slice(0, arguments.length));
@@ -228838,11 +228838,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["screenGetHeight"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [screen].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("screenGetHeight", GODOT_TYPED_METHOD_IDS["RenderingDevice.screen_get_height"], [screen].slice(0, arguments.length));
@@ -228851,11 +228851,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["screenGetFramebufferFormat"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [screen].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("screenGetFramebufferFormat", GODOT_TYPED_METHOD_IDS["RenderingDevice.screen_get_framebuffer_format"], [screen].slice(0, arguments.length));
@@ -228864,11 +228864,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawListBeginForScreen"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [screen, clearColor].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("drawListBeginForScreen", GODOT_TYPED_METHOD_IDS["RenderingDevice.draw_list_begin_for_screen"], [screen, clearColor].slice(0, arguments.length));
@@ -228877,11 +228877,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawListBegin"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [framebuffer, drawFlags, clearColorValues, clearDepthValue, clearStencilValue, region, breadcrumb].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("drawListBegin", GODOT_TYPED_METHOD_IDS["RenderingDevice.draw_list_begin"], [framebuffer, drawFlags, clearColorValues, clearDepthValue, clearStencilValue, region, breadcrumb].slice(0, arguments.length));
@@ -228890,11 +228890,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawListBeginSplit"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [framebuffer, splits, initialColorAction, finalColorAction, initialDepthAction, finalDepthAction, clearColorValues, clearDepth, clearStencil, region, storageTextures].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("drawListBeginSplit", GODOT_TYPED_METHOD_IDS["RenderingDevice.draw_list_begin_split"], [framebuffer, splits, initialColorAction, finalColorAction, initialDepthAction, finalDepthAction, clearColorValues, clearDepth, clearStencil, region, storageTextures].slice(0, arguments.length));
@@ -228939,11 +228939,11 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawListBindVertexBuffersFormat"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [drawList, vertexFormat, vertexCount, vertexBuffers, offsets].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("drawListBindVertexBuffersFormat", GODOT_TYPED_METHOD_IDS["RenderingDevice.draw_list_bind_vertex_buffers_format"], [drawList, vertexFormat, vertexCount, vertexBuffers, offsets].slice(0, arguments.length));
@@ -228969,12 +228969,12 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawListDraw"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [drawList, useIndices, instances, proceduralVertexCount].slice(0, arguments.length));
             return;
         }
@@ -228984,12 +228984,12 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawListDrawIndirect"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [drawList, useIndices, buffer, offset, drawCount, stride].slice(0, arguments.length));
             return;
         }
@@ -228999,12 +228999,12 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["drawListEnableScissor"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [drawList, rect].slice(0, arguments.length));
             return;
         }
@@ -229218,12 +229218,12 @@ export class RenderingDevice extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["barrier"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [from, to].slice(0, arguments.length));
             return;
         }
@@ -229451,11 +229451,11 @@ export class RegEx extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["compile"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [pattern, showError].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("compile", GODOT_TYPED_METHOD_IDS["RegEx.compile"], [pattern, showError].slice(0, arguments.length));
@@ -229464,11 +229464,11 @@ export class RegEx extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["search"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(RegExMatch, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(RegExMatch, nativeMethod.apply(nativeObject, [subject, offset, end].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(RegExMatch, this.callDirectTypedMethod("search", GODOT_TYPED_METHOD_IDS["RegEx.search"], [subject, offset, end].slice(0, arguments.length)));
@@ -229477,11 +229477,11 @@ export class RegEx extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["searchAll"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [subject, offset, end].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("searchAll", GODOT_TYPED_METHOD_IDS["RegEx.search_all"], [subject, offset, end].slice(0, arguments.length));
@@ -229490,11 +229490,11 @@ export class RegEx extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["sub"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [subject, replacement, all, offset, end].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("sub", GODOT_TYPED_METHOD_IDS["RegEx.sub"], [subject, replacement, all, offset, end].slice(0, arguments.length));
@@ -229582,12 +229582,12 @@ export class RDShaderFile extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setBytecode"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [bytecode == null ? bytecode : bytecode.toNativeTypedObject(), version].slice(0, arguments.length));
             return;
         }
@@ -229597,11 +229597,11 @@ export class RDShaderFile extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSpirv"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(RDShaderSPIRV, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(RDShaderSPIRV, nativeMethod.apply(nativeObject, [version].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(RDShaderSPIRV, this.callDirectTypedMethod("getSpirv", GODOT_TYPED_METHOD_IDS["RDShaderFile.get_spirv"], [version].slice(0, arguments.length)));
@@ -229807,12 +229807,12 @@ export class PortableCompressedTexture2D extends Texture2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createFromImage"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [image == null ? image : image.toNativeTypedObject(), compressionMode, normalMap, lossyQuality].slice(0, arguments.length));
             return;
         }
@@ -230234,11 +230234,11 @@ export class PopupMenu extends Popup {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["activateItemByEvent"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [event == null ? event : event.toNativeTypedObject(), forGlobalOnly].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("activateItemByEvent", GODOT_TYPED_METHOD_IDS["PopupMenu.activate_item_by_event"], [event, forGlobalOnly].slice(0, arguments.length));
@@ -230272,12 +230272,12 @@ export class PopupMenu extends Popup {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addItem"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [label, id, accel].slice(0, arguments.length));
             return;
         }
@@ -230287,12 +230287,12 @@ export class PopupMenu extends Popup {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addIconItem"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [texture == null ? texture : texture.toNativeTypedObject(), label, id, accel].slice(0, arguments.length));
             return;
         }
@@ -230302,12 +230302,12 @@ export class PopupMenu extends Popup {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addCheckItem"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [label, id, accel].slice(0, arguments.length));
             return;
         }
@@ -230317,12 +230317,12 @@ export class PopupMenu extends Popup {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addIconCheckItem"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [texture == null ? texture : texture.toNativeTypedObject(), label, id, accel].slice(0, arguments.length));
             return;
         }
@@ -230332,12 +230332,12 @@ export class PopupMenu extends Popup {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addRadioCheckItem"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [label, id, accel].slice(0, arguments.length));
             return;
         }
@@ -230347,12 +230347,12 @@ export class PopupMenu extends Popup {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addIconRadioCheckItem"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [texture == null ? texture : texture.toNativeTypedObject(), label, id, accel].slice(0, arguments.length));
             return;
         }
@@ -230362,12 +230362,12 @@ export class PopupMenu extends Popup {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addMultistateItem"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [label, maxStates, defaultState, id, accel].slice(0, arguments.length));
             return;
         }
@@ -230377,12 +230377,12 @@ export class PopupMenu extends Popup {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addShortcut"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [shortcut == null ? shortcut : shortcut.toNativeTypedObject(), id, global, allowEcho].slice(0, arguments.length));
             return;
         }
@@ -230392,12 +230392,12 @@ export class PopupMenu extends Popup {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addIconShortcut"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [texture == null ? texture : texture.toNativeTypedObject(), shortcut == null ? shortcut : shortcut.toNativeTypedObject(), id, global, allowEcho].slice(0, arguments.length));
             return;
         }
@@ -230407,12 +230407,12 @@ export class PopupMenu extends Popup {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addCheckShortcut"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [shortcut == null ? shortcut : shortcut.toNativeTypedObject(), id, global].slice(0, arguments.length));
             return;
         }
@@ -230422,12 +230422,12 @@ export class PopupMenu extends Popup {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addIconCheckShortcut"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [texture == null ? texture : texture.toNativeTypedObject(), shortcut == null ? shortcut : shortcut.toNativeTypedObject(), id, global].slice(0, arguments.length));
             return;
         }
@@ -230437,12 +230437,12 @@ export class PopupMenu extends Popup {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addRadioCheckShortcut"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [shortcut == null ? shortcut : shortcut.toNativeTypedObject(), id, global].slice(0, arguments.length));
             return;
         }
@@ -230452,12 +230452,12 @@ export class PopupMenu extends Popup {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addIconRadioCheckShortcut"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [texture == null ? texture : texture.toNativeTypedObject(), shortcut == null ? shortcut : shortcut.toNativeTypedObject(), id, global].slice(0, arguments.length));
             return;
         }
@@ -230467,12 +230467,12 @@ export class PopupMenu extends Popup {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addSubmenuItem"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [label, submenu, id].slice(0, arguments.length));
             return;
         }
@@ -230482,12 +230482,12 @@ export class PopupMenu extends Popup {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addSubmenuNodeItem"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [label, submenu == null ? submenu : submenu.toNativeTypedObject(), id].slice(0, arguments.length));
             return;
         }
@@ -230659,12 +230659,12 @@ export class PopupMenu extends Popup {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setItemShortcut"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [index, shortcut == null ? shortcut : shortcut.toNativeTypedObject(), global].slice(0, arguments.length));
             return;
         }
@@ -230972,12 +230972,12 @@ export class PopupMenu extends Popup {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addSeparator"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [label, id].slice(0, arguments.length));
             return;
         }
@@ -230987,12 +230987,12 @@ export class PopupMenu extends Popup {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["clear"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [freeSubmenus].slice(0, arguments.length));
             return;
         }
@@ -232410,12 +232410,12 @@ export class PhysicalBone3D extends PhysicsBody3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["applyImpulse"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [impulse, position].slice(0, arguments.length));
             return;
         }
@@ -232920,12 +232920,12 @@ export class OptionButton extends Button {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addItem"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [label, id].slice(0, arguments.length));
             return;
         }
@@ -232935,12 +232935,12 @@ export class OptionButton extends Button {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addIconItem"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [texture == null ? texture : texture.toNativeTypedObject(), label, id].slice(0, arguments.length));
             return;
         }
@@ -233085,12 +233085,12 @@ export class OptionButton extends Button {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addSeparator"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [text].slice(0, arguments.length));
             return;
         }
@@ -233193,11 +233193,11 @@ export class OptionButton extends Button {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getSelectableItem"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [fromLast].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getSelectableItem", GODOT_TYPED_METHOD_IDS["OptionButton.get_selectable_item"], [fromLast].slice(0, arguments.length));
@@ -235711,12 +235711,12 @@ export class Line2D extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addPoint"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [position, index].slice(0, arguments.length));
             return;
         }
@@ -236620,11 +236620,11 @@ export class ItemList extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addItem"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [text, icon == null ? icon : icon.toNativeTypedObject(), selectable].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("addItem", GODOT_TYPED_METHOD_IDS["ItemList.add_item"], [text, icon, selectable].slice(0, arguments.length));
@@ -236633,11 +236633,11 @@ export class ItemList extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addIconItem"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [icon == null ? icon : icon.toNativeTypedObject(), selectable].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("addIconItem", GODOT_TYPED_METHOD_IDS["ItemList.add_icon_item"], [icon, selectable].slice(0, arguments.length));
@@ -236867,11 +236867,11 @@ export class ItemList extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getItemRect"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [idx, expand].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getItemRect", GODOT_TYPED_METHOD_IDS["ItemList.get_item_rect"], [idx, expand].slice(0, arguments.length));
@@ -236914,12 +236914,12 @@ export class ItemList extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["select"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [idx, single].slice(0, arguments.length));
             return;
         }
@@ -237245,11 +237245,11 @@ export class ItemList extends Control {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getItemAtPosition"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [position, exact].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getItemAtPosition", GODOT_TYPED_METHOD_IDS["ItemList.get_item_at_position"], [position, exact].slice(0, arguments.length));
@@ -237807,11 +237807,11 @@ export class ImporterMesh extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addSurface"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [primitive, arrays, blendShapes, lods, material == null ? material : material.toNativeTypedObject(), name, flags].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("addSurface", GODOT_TYPED_METHOD_IDS["ImporterMesh.add_surface"], [primitive, arrays, blendShapes, lods, material, name, flags].slice(0, arguments.length));
@@ -237926,11 +237926,11 @@ export class ImporterMesh extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getMesh"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(ArrayMesh, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(ArrayMesh, nativeMethod.apply(nativeObject, [baseMesh == null ? baseMesh : baseMesh.toNativeTypedObject()].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(ArrayMesh, this.callDirectTypedMethod("getMesh", GODOT_TYPED_METHOD_IDS["ImporterMesh.get_mesh"], [baseMesh].slice(0, arguments.length)));
@@ -237985,12 +237985,12 @@ export class ImmediateMesh extends Mesh {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["surfaceBegin"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [primitive, material == null ? material : material.toNativeTypedObject()].slice(0, arguments.length));
             return;
         }
@@ -238370,11 +238370,11 @@ export class HTTPRequest extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["request"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [url, customHeaders, method, requestData].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("request", GODOT_TYPED_METHOD_IDS["HTTPRequest.request"], [url, customHeaders, method, requestData].slice(0, arguments.length));
@@ -238383,11 +238383,11 @@ export class HTTPRequest extends Node {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["requestRaw"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [url, customHeaders, method, requestDataRaw].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("requestRaw", GODOT_TYPED_METHOD_IDS["HTTPRequest.request_raw"], [url, customHeaders, method, requestDataRaw].slice(0, arguments.length));
@@ -239174,12 +239174,12 @@ export class GridMap extends Node3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setCellItem"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [position, item, orientation].slice(0, arguments.length));
             return;
         }
@@ -239363,12 +239363,12 @@ export class GridMap extends Node3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["makeBakedMeshes"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [genLightmapUv, lightmapUvTexelSize].slice(0, arguments.length));
             return;
         }
@@ -239537,12 +239537,12 @@ export class GraphNode extends GraphElement {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setSlot"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [slotIndex, enableLeftPort, typeLeft, colorLeft, enableRightPort, typeRight, colorRight, customIconLeft == null ? customIconLeft : customIconLeft.toNativeTypedObject(), customIconRight == null ? customIconRight : customIconRight.toNativeTypedObject(), drawStylebox].slice(0, arguments.length));
             return;
         }
@@ -240744,12 +240744,12 @@ export class FileDialog extends ConfirmationDialog {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addFilter"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [filter, description, mimeType].slice(0, arguments.length));
             return;
         }
@@ -241149,11 +241149,11 @@ export class Expression extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["parse"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [expression, inputNames].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("parse", GODOT_TYPED_METHOD_IDS["Expression.parse"], [expression, inputNames].slice(0, arguments.length));
@@ -241162,11 +241162,11 @@ export class Expression extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["execute"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [inputs, baseInstance == null ? baseInstance : baseInstance.toNativeTypedObject(), showError, constCallsOnly].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("execute", GODOT_TYPED_METHOD_IDS["Expression.execute"], [inputs, baseInstance, showError, constCallsOnly].slice(0, arguments.length));
@@ -241311,11 +241311,11 @@ export class ENetMultiplayerPeer extends MultiplayerPeer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createServer"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [port, maxClients, maxChannels, inBandwidth, outBandwidth].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("createServer", GODOT_TYPED_METHOD_IDS["ENetMultiplayerPeer.create_server"], [port, maxClients, maxChannels, inBandwidth, outBandwidth].slice(0, arguments.length));
@@ -241324,11 +241324,11 @@ export class ENetMultiplayerPeer extends MultiplayerPeer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createClient"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [address, port, channelCount, inBandwidth, outBandwidth, localPort].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("createClient", GODOT_TYPED_METHOD_IDS["ENetMultiplayerPeer.create_client"], [address, port, channelCount, inBandwidth, outBandwidth, localPort].slice(0, arguments.length));
@@ -241395,11 +241395,11 @@ export class ENetConnection extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createHostBound"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [bindAddress, bindPort, maxPeers, maxChannels, inBandwidth, outBandwidth].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("createHostBound", GODOT_TYPED_METHOD_IDS["ENetConnection.create_host_bound"], [bindAddress, bindPort, maxPeers, maxChannels, inBandwidth, outBandwidth].slice(0, arguments.length));
@@ -241408,11 +241408,11 @@ export class ENetConnection extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createHost"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [maxPeers, maxChannels, inBandwidth, outBandwidth].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("createHost", GODOT_TYPED_METHOD_IDS["ENetConnection.create_host"], [maxPeers, maxChannels, inBandwidth, outBandwidth].slice(0, arguments.length));
@@ -241430,11 +241430,11 @@ export class ENetConnection extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["connectToHost"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(ENetPacketPeer, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(ENetPacketPeer, nativeMethod.apply(nativeObject, [address, port, channels, data].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(ENetPacketPeer, this.callDirectTypedMethod("connectToHost", GODOT_TYPED_METHOD_IDS["ENetConnection.connect_to_host"], [address, port, channels, data].slice(0, arguments.length)));
@@ -241443,11 +241443,11 @@ export class ENetConnection extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["service"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [timeout].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("service", GODOT_TYPED_METHOD_IDS["ENetConnection.service"], [timeout].slice(0, arguments.length));
@@ -241465,12 +241465,12 @@ export class ENetConnection extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["bandwidthLimit"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [inBandwidth, outBandwidth].slice(0, arguments.length));
             return;
         }
@@ -241514,11 +241514,11 @@ export class ENetConnection extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["dtlsClientSetup"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [hostname, clientOptions == null ? clientOptions : clientOptions.toNativeTypedObject()].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("dtlsClientSetup", GODOT_TYPED_METHOD_IDS["ENetConnection.dtls_client_setup"], [hostname, clientOptions].slice(0, arguments.length));
@@ -242557,12 +242557,12 @@ export class Curve3D extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addPoint"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [position, in_, out, index].slice(0, arguments.length));
             return;
         }
@@ -242733,11 +242733,11 @@ export class Curve3D extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["sampleBaked"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [offset, cubic].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("sampleBaked", GODOT_TYPED_METHOD_IDS["Curve3D.sample_baked"], [offset, cubic].slice(0, arguments.length));
@@ -242746,11 +242746,11 @@ export class Curve3D extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["sampleBakedWithRotation"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [offset, cubic, applyTilt].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("sampleBakedWithRotation", GODOT_TYPED_METHOD_IDS["Curve3D.sample_baked_with_rotation"], [offset, cubic, applyTilt].slice(0, arguments.length));
@@ -242759,11 +242759,11 @@ export class Curve3D extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["sampleBakedUpVector"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [offset, applyTilt].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("sampleBakedUpVector", GODOT_TYPED_METHOD_IDS["Curve3D.sample_baked_up_vector"], [offset, applyTilt].slice(0, arguments.length));
@@ -242812,11 +242812,11 @@ export class Curve3D extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["tessellate"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [maxStages, toleranceDegrees].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("tessellate", GODOT_TYPED_METHOD_IDS["Curve3D.tessellate"], [maxStages, toleranceDegrees].slice(0, arguments.length));
@@ -242825,11 +242825,11 @@ export class Curve3D extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["tessellateEvenLength"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [maxStages, toleranceLength].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("tessellateEvenLength", GODOT_TYPED_METHOD_IDS["Curve3D.tessellate_even_length"], [maxStages, toleranceLength].slice(0, arguments.length));
@@ -242932,12 +242932,12 @@ export class Curve2D extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addPoint"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [position, in_, out, index].slice(0, arguments.length));
             return;
         }
@@ -243057,11 +243057,11 @@ export class Curve2D extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["sampleBaked"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [offset, cubic].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("sampleBaked", GODOT_TYPED_METHOD_IDS["Curve2D.sample_baked"], [offset, cubic].slice(0, arguments.length));
@@ -243070,11 +243070,11 @@ export class Curve2D extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["sampleBakedWithRotation"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [offset, cubic].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("sampleBakedWithRotation", GODOT_TYPED_METHOD_IDS["Curve2D.sample_baked_with_rotation"], [offset, cubic].slice(0, arguments.length));
@@ -243107,11 +243107,11 @@ export class Curve2D extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["tessellate"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [maxStages, toleranceDegrees].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("tessellate", GODOT_TYPED_METHOD_IDS["Curve2D.tessellate"], [maxStages, toleranceDegrees].slice(0, arguments.length));
@@ -243120,11 +243120,11 @@ export class Curve2D extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["tessellateEvenLength"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [maxStages, toleranceLength].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("tessellateEvenLength", GODOT_TYPED_METHOD_IDS["Curve2D.tessellate_even_length"], [maxStages, toleranceLength].slice(0, arguments.length));
@@ -243365,11 +243365,11 @@ export class Curve extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addPoint"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [position, leftTangent, rightTangent, leftMode, rightMode].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("addPoint", GODOT_TYPED_METHOD_IDS["Curve.add_point"], [position, leftTangent, rightTangent, leftMode, rightMode].slice(0, arguments.length));
@@ -244457,12 +244457,12 @@ export class CodeEdit extends TextEdit {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["convertIndent"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [fromLine, toLine].slice(0, arguments.length));
             return;
         }
@@ -244896,12 +244896,12 @@ export class CodeEdit extends TextEdit {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setCodeRegionTags"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [start, end].slice(0, arguments.length));
             return;
         }
@@ -244927,12 +244927,12 @@ export class CodeEdit extends TextEdit {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addStringDelimiter"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [startKey, endKey, lineOnly].slice(0, arguments.length));
             return;
         }
@@ -244984,11 +244984,11 @@ export class CodeEdit extends TextEdit {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isInString"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [line, column].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("isInString", GODOT_TYPED_METHOD_IDS["CodeEdit.is_in_string"], [line, column].slice(0, arguments.length));
@@ -244997,12 +244997,12 @@ export class CodeEdit extends TextEdit {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addCommentDelimiter"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [startKey, endKey, lineOnly].slice(0, arguments.length));
             return;
         }
@@ -245054,11 +245054,11 @@ export class CodeEdit extends TextEdit {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isInComment"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [line, column].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("isInComment", GODOT_TYPED_METHOD_IDS["CodeEdit.is_in_comment"], [line, column].slice(0, arguments.length));
@@ -245125,12 +245125,12 @@ export class CodeEdit extends TextEdit {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["requestCodeCompletion2"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [force].slice(0, arguments.length));
             return;
         }
@@ -245140,12 +245140,12 @@ export class CodeEdit extends TextEdit {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addCodeCompletionOption"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [type, displayText, insertText, textColor, icon == null ? icon : icon.toNativeTypedObject(), value, location].slice(0, arguments.length));
             return;
         }
@@ -245197,12 +245197,12 @@ export class CodeEdit extends TextEdit {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["confirmCodeCompletion2"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [replace].slice(0, arguments.length));
             return;
         }
@@ -245430,12 +245430,12 @@ export class BitMap extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createFromImageAlpha"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [image == null ? image : image.toNativeTypedObject(), threshold].slice(0, arguments.length));
             return;
         }
@@ -245530,11 +245530,11 @@ export class BitMap extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["opaqueToPolygons"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [rect, epsilon].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("opaqueToPolygons", GODOT_TYPED_METHOD_IDS["BitMap.opaque_to_polygons"], [rect, epsilon].slice(0, arguments.length));
@@ -245710,12 +245710,12 @@ export class AudioStreamRandomizer extends AudioStream {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addStream"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [index, stream == null ? stream : stream.toNativeTypedObject(), weight].slice(0, arguments.length));
             return;
         }
@@ -245882,11 +245882,11 @@ export class AudioStreamPlaybackPolyphonic extends AudioStreamPlayback {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["playStream"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [stream == null ? stream : stream.toNativeTypedObject(), fromOffset, volumeDb, pitchScale, playbackType, bus].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("playStream", GODOT_TYPED_METHOD_IDS["AudioStreamPlaybackPolyphonic.play_stream"], [stream, fromOffset, volumeDb, pitchScale, playbackType, bus].slice(0, arguments.length));
@@ -246279,11 +246279,11 @@ export class AudioEffectSpectrumAnalyzerInstance extends AudioEffectInstance {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getMagnitudeForFrequencyRange"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [fromHz, toHz, mode].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getMagnitudeForFrequencyRange", GODOT_TYPED_METHOD_IDS["AudioEffectSpectrumAnalyzerInstance.get_magnitude_for_frequency_range"], [fromHz, toHz, mode].slice(0, arguments.length));
@@ -246459,11 +246459,11 @@ export class ArrayMesh extends Mesh {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addSurfaceFromArrays"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [primitive, arrays, blendShapes, lods, flags].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("addSurfaceFromArrays", GODOT_TYPED_METHOD_IDS["ArrayMesh.add_surface_from_arrays"], [primitive, arrays, blendShapes, lods, flags].slice(0, arguments.length));
@@ -247110,12 +247110,12 @@ export class AnimationPlayer extends AnimationMixer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["play"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [name, customBlend, customSpeed, fromEnd].slice(0, arguments.length));
             return;
         }
@@ -247125,12 +247125,12 @@ export class AnimationPlayer extends AnimationMixer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["playSectionWithMarkers"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [name, startMarker, endMarker, customBlend, customSpeed, fromEnd].slice(0, arguments.length));
             return;
         }
@@ -247140,12 +247140,12 @@ export class AnimationPlayer extends AnimationMixer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["playSection"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [name, startTime, endTime, customBlend, customSpeed, fromEnd].slice(0, arguments.length));
             return;
         }
@@ -247155,12 +247155,12 @@ export class AnimationPlayer extends AnimationMixer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["playBackwards"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [name, customBlend].slice(0, arguments.length));
             return;
         }
@@ -247170,12 +247170,12 @@ export class AnimationPlayer extends AnimationMixer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["playSectionWithMarkersBackwards"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [name, startMarker, endMarker, customBlend].slice(0, arguments.length));
             return;
         }
@@ -247185,12 +247185,12 @@ export class AnimationPlayer extends AnimationMixer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["playSectionBackwards"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [name, startTime, endTime, customBlend].slice(0, arguments.length));
             return;
         }
@@ -247200,12 +247200,12 @@ export class AnimationPlayer extends AnimationMixer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["playWithCapture"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [name, duration, customBlend, customSpeed, fromEnd, transType, easeType].slice(0, arguments.length));
             return;
         }
@@ -247224,12 +247224,12 @@ export class AnimationPlayer extends AnimationMixer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["stop"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [keepState].slice(0, arguments.length));
             return;
         }
@@ -247390,12 +247390,12 @@ export class AnimationPlayer extends AnimationMixer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setSectionWithMarkers"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [startMarker, endMarker].slice(0, arguments.length));
             return;
         }
@@ -247405,12 +247405,12 @@ export class AnimationPlayer extends AnimationMixer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setSection"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [startTime, endTime].slice(0, arguments.length));
             return;
         }
@@ -247453,12 +247453,12 @@ export class AnimationPlayer extends AnimationMixer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["seek"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [seconds, update, updateOnly].slice(0, arguments.length));
             return;
         }
@@ -247554,12 +247554,12 @@ export class AnimationNodeStateMachinePlayback extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["travel"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [toNode, resetOnTeleport].slice(0, arguments.length));
             return;
         }
@@ -247569,12 +247569,12 @@ export class AnimationNodeStateMachinePlayback extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["start"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [node, reset].slice(0, arguments.length));
             return;
         }
@@ -247789,12 +247789,12 @@ export class AnimationNodeStateMachine extends AnimationRootNode {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addNode"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [name, node == null ? node : node.toNativeTypedObject(), position].slice(0, arguments.length));
             return;
         }
@@ -248074,12 +248074,12 @@ export class AnimationNodeBlendTree extends AnimationRootNode {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addNode"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [name, node == null ? node : node.toNativeTypedObject(), position].slice(0, arguments.length));
             return;
         }
@@ -248482,12 +248482,12 @@ export class AnimationNodeBlendSpace2D extends AnimationRootNode {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addBlendPoint"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [node == null ? node : node.toNativeTypedObject(), pos, atIndex].slice(0, arguments.length));
             return;
         }
@@ -248548,12 +248548,12 @@ export class AnimationNodeBlendSpace2D extends AnimationRootNode {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addTriangle"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [x, y, z, atIndex].slice(0, arguments.length));
             return;
         }
@@ -248921,12 +248921,12 @@ export class AnimationNodeBlendSpace1D extends AnimationRootNode {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addBlendPoint"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [node == null ? node : node.toNativeTypedObject(), pos, atIndex].slice(0, arguments.length));
             return;
         }
@@ -249210,11 +249210,11 @@ export class Animation extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addTrack"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [type, atPosition].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("addTrack", GODOT_TYPED_METHOD_IDS["Animation.add_track"], [type, atPosition].slice(0, arguments.length));
@@ -249375,11 +249375,11 @@ export class Animation extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["positionTrackInterpolate"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [trackIdx, timeSec, backward].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("positionTrackInterpolate", GODOT_TYPED_METHOD_IDS["Animation.position_track_interpolate"], [trackIdx, timeSec, backward].slice(0, arguments.length));
@@ -249388,11 +249388,11 @@ export class Animation extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["rotationTrackInterpolate"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [trackIdx, timeSec, backward].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("rotationTrackInterpolate", GODOT_TYPED_METHOD_IDS["Animation.rotation_track_interpolate"], [trackIdx, timeSec, backward].slice(0, arguments.length));
@@ -249401,11 +249401,11 @@ export class Animation extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["scaleTrackInterpolate"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [trackIdx, timeSec, backward].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("scaleTrackInterpolate", GODOT_TYPED_METHOD_IDS["Animation.scale_track_interpolate"], [trackIdx, timeSec, backward].slice(0, arguments.length));
@@ -249414,11 +249414,11 @@ export class Animation extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["blendShapeTrackInterpolate"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [trackIdx, timeSec, backward].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("blendShapeTrackInterpolate", GODOT_TYPED_METHOD_IDS["Animation.blend_shape_track_interpolate"], [trackIdx, timeSec, backward].slice(0, arguments.length));
@@ -249427,11 +249427,11 @@ export class Animation extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["trackInsertKey"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [trackIdx, time, key, transition].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("trackInsertKey", GODOT_TYPED_METHOD_IDS["Animation.track_insert_key"], [trackIdx, time, key, transition].slice(0, arguments.length));
@@ -249517,11 +249517,11 @@ export class Animation extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["trackFindKey"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [trackIdx, time, findMode, limit, backward].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("trackFindKey", GODOT_TYPED_METHOD_IDS["Animation.track_find_key"], [trackIdx, time, findMode, limit, backward].slice(0, arguments.length));
@@ -249589,11 +249589,11 @@ export class Animation extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["valueTrackInterpolate"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [trackIdx, timeSec, backward].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("valueTrackInterpolate", GODOT_TYPED_METHOD_IDS["Animation.value_track_interpolate"], [trackIdx, timeSec, backward].slice(0, arguments.length));
@@ -249618,11 +249618,11 @@ export class Animation extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["bezierTrackInsertKey"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [trackIdx, time, value, inHandle, outHandle].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("bezierTrackInsertKey", GODOT_TYPED_METHOD_IDS["Animation.bezier_track_insert_key"], [trackIdx, time, value, inHandle, outHandle].slice(0, arguments.length));
@@ -249640,12 +249640,12 @@ export class Animation extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["bezierTrackSetKeyInHandle"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [trackIdx, keyIdx, inHandle, balancedValueTimeRatio].slice(0, arguments.length));
             return;
         }
@@ -249655,12 +249655,12 @@ export class Animation extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["bezierTrackSetKeyOutHandle"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [trackIdx, keyIdx, outHandle, balancedValueTimeRatio].slice(0, arguments.length));
             return;
         }
@@ -249702,11 +249702,11 @@ export class Animation extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["audioTrackInsertKey"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [trackIdx, time, stream == null ? stream : stream.toNativeTypedObject(), startOffset, endOffset].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("audioTrackInsertKey", GODOT_TYPED_METHOD_IDS["Animation.audio_track_insert_key"], [trackIdx, time, stream, startOffset, endOffset].slice(0, arguments.length));
@@ -249960,12 +249960,12 @@ export class Animation extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["optimize"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [allowedVelocityErr, allowedAngularErr, precision].slice(0, arguments.length));
             return;
         }
@@ -249975,12 +249975,12 @@ export class Animation extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["compress"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [pageSize, fps, splitTolerance].slice(0, arguments.length));
             return;
         }
@@ -250290,12 +250290,12 @@ export class AnimatedSprite3D extends SpriteBase3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["play"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [name, customSpeed, fromEnd].slice(0, arguments.length));
             return;
         }
@@ -250305,12 +250305,12 @@ export class AnimatedSprite3D extends SpriteBase3D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["playBackwards"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [name].slice(0, arguments.length));
             return;
         }
@@ -250818,12 +250818,12 @@ export class AnimatedSprite2D extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["play"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [name, customSpeed, fromEnd].slice(0, arguments.length));
             return;
         }
@@ -250833,12 +250833,12 @@ export class AnimatedSprite2D extends Node2D {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["playBackwards"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [name].slice(0, arguments.length));
             return;
         }
@@ -251565,11 +251565,11 @@ export class RandomNumberGenerator extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["randfn"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [mean, deviation].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("randfn", GODOT_TYPED_METHOD_IDS["RandomNumberGenerator.randfn"], [mean, deviation].slice(0, arguments.length));
@@ -252164,12 +252164,12 @@ export class AStarGrid2D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setPointSolid"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [id, solid].slice(0, arguments.length));
             return;
         }
@@ -252204,12 +252204,12 @@ export class AStarGrid2D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["fillSolidRegion"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [region, solid].slice(0, arguments.length));
             return;
         }
@@ -252253,11 +252253,11 @@ export class AStarGrid2D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getPointPath"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [fromId, toId, allowPartialPath].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getPointPath", GODOT_TYPED_METHOD_IDS["AStarGrid2D.get_point_path"], [fromId, toId, allowPartialPath].slice(0, arguments.length));
@@ -252266,11 +252266,11 @@ export class AStarGrid2D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getIdPath"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [fromId, toId, allowPartialPath].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getIdPath", GODOT_TYPED_METHOD_IDS["AStarGrid2D.get_id_path"], [fromId, toId, allowPartialPath].slice(0, arguments.length));
@@ -252358,12 +252358,12 @@ export class AStar2D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addPoint"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [id, position, weightScale].slice(0, arguments.length));
             return;
         }
@@ -252457,12 +252457,12 @@ export class AStar2D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setPointDisabled"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [id, disabled].slice(0, arguments.length));
             return;
         }
@@ -252480,12 +252480,12 @@ export class AStar2D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["connectPoints"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [id, toId, bidirectional].slice(0, arguments.length));
             return;
         }
@@ -252495,12 +252495,12 @@ export class AStar2D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["disconnectPoints"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [id, toId, bidirectional].slice(0, arguments.length));
             return;
         }
@@ -252510,11 +252510,11 @@ export class AStar2D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["arePointsConnected"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [id, toId, bidirectional].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("arePointsConnected", GODOT_TYPED_METHOD_IDS["AStar2D.are_points_connected"], [id, toId, bidirectional].slice(0, arguments.length));
@@ -252557,11 +252557,11 @@ export class AStar2D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getClosestPoint"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [toPosition, includeDisabled].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getClosestPoint", GODOT_TYPED_METHOD_IDS["AStar2D.get_closest_point"], [toPosition, includeDisabled].slice(0, arguments.length));
@@ -252578,11 +252578,11 @@ export class AStar2D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getPointPath"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [fromId, toId, allowPartialPath].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getPointPath", GODOT_TYPED_METHOD_IDS["AStar2D.get_point_path"], [fromId, toId, allowPartialPath].slice(0, arguments.length));
@@ -252591,11 +252591,11 @@ export class AStar2D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getIdPath"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [fromId, toId, allowPartialPath].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getIdPath", GODOT_TYPED_METHOD_IDS["AStar2D.get_id_path"], [fromId, toId, allowPartialPath].slice(0, arguments.length));
@@ -252683,12 +252683,12 @@ export class AStar3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addPoint"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [id, position, weightScale].slice(0, arguments.length));
             return;
         }
@@ -252765,12 +252765,12 @@ export class AStar3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["setPointDisabled"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [id, disabled].slice(0, arguments.length));
             return;
         }
@@ -252805,12 +252805,12 @@ export class AStar3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["connectPoints"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [id, toId, bidirectional].slice(0, arguments.length));
             return;
         }
@@ -252820,12 +252820,12 @@ export class AStar3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["disconnectPoints"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [id, toId, bidirectional].slice(0, arguments.length));
             return;
         }
@@ -252835,11 +252835,11 @@ export class AStar3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["arePointsConnected"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [id, toId, bidirectional].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("arePointsConnected", GODOT_TYPED_METHOD_IDS["AStar3D.are_points_connected"], [id, toId, bidirectional].slice(0, arguments.length));
@@ -252882,11 +252882,11 @@ export class AStar3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getClosestPoint"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [toPosition, includeDisabled].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getClosestPoint", GODOT_TYPED_METHOD_IDS["AStar3D.get_closest_point"], [toPosition, includeDisabled].slice(0, arguments.length));
@@ -252903,11 +252903,11 @@ export class AStar3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getPointPath"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [fromId, toId, allowPartialPath].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getPointPath", GODOT_TYPED_METHOD_IDS["AStar3D.get_point_path"], [fromId, toId, allowPartialPath].slice(0, arguments.length));
@@ -252916,11 +252916,11 @@ export class AStar3D extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getIdPath"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [fromId, toId, allowPartialPath].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getIdPath", GODOT_TYPED_METHOD_IDS["AStar3D.get_id_path"], [fromId, toId, allowPartialPath].slice(0, arguments.length));
@@ -252946,11 +252946,11 @@ export class PCKPacker extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["pckStart"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [pckPath, alignment, key, encryptDirectory].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("pckStart", GODOT_TYPED_METHOD_IDS["PCKPacker.pck_start"], [pckPath, alignment, key, encryptDirectory].slice(0, arguments.length));
@@ -252959,11 +252959,11 @@ export class PCKPacker extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addFile"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [targetPath, sourcePath, encrypt].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("addFile", GODOT_TYPED_METHOD_IDS["PCKPacker.add_file"], [targetPath, sourcePath, encrypt].slice(0, arguments.length));
@@ -252980,11 +252980,11 @@ export class PCKPacker extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["flush"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [verbose].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("flush", GODOT_TYPED_METHOD_IDS["PCKPacker.flush"], [verbose].slice(0, arguments.length));
@@ -253019,11 +253019,11 @@ export class ConfigFile extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getValue"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [section, key, default_].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getValue", GODOT_TYPED_METHOD_IDS["ConfigFile.get_value"], [section, key, default_].slice(0, arguments.length));
@@ -253208,11 +253208,11 @@ export class JSON extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["parse"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [jsonText, keepText].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("parse", GODOT_TYPED_METHOD_IDS["JSON.parse"], [jsonText, keepText].slice(0, arguments.length));
@@ -253490,12 +253490,12 @@ export class Semaphore extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["post"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [count].slice(0, arguments.length));
             return;
         }
@@ -253565,11 +253565,11 @@ export class Thread extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["start"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [callable, priority].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("start", GODOT_TYPED_METHOD_IDS["Thread.start"], [callable, priority].slice(0, arguments.length));
@@ -253782,11 +253782,11 @@ export class DirAccess extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCurrentDir"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [includeDrive].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getCurrentDir", GODOT_TYPED_METHOD_IDS["DirAccess.get_current_dir"], [includeDrive].slice(0, arguments.length));
@@ -253844,11 +253844,11 @@ export class DirAccess extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["copy"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [from, to, chmodFlags].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("copy", GODOT_TYPED_METHOD_IDS["DirAccess.copy"], [from, to, chmodFlags].slice(0, arguments.length));
@@ -254099,12 +254099,12 @@ export class FileAccess extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["seekEnd"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [position].slice(0, arguments.length));
             return;
         }
@@ -254218,11 +254218,11 @@ export class FileAccess extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getCsvLine"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [delim].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getCsvLine", GODOT_TYPED_METHOD_IDS["FileAccess.get_csv_line"], [delim].slice(0, arguments.length));
@@ -254270,11 +254270,11 @@ export class FileAccess extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getVar"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [allowObjects].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getVar", GODOT_TYPED_METHOD_IDS["FileAccess.get_var"], [allowObjects].slice(0, arguments.length));
@@ -254363,11 +254363,11 @@ export class FileAccess extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["storeCsvLine"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [values, delim].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("storeCsvLine", GODOT_TYPED_METHOD_IDS["FileAccess.store_csv_line"], [values, delim].slice(0, arguments.length));
@@ -254384,11 +254384,11 @@ export class FileAccess extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["storeVar"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [value, fullObjects].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("storeVar", GODOT_TYPED_METHOD_IDS["FileAccess.store_var"], [value, fullObjects].slice(0, arguments.length));
@@ -254578,12 +254578,12 @@ export class UndoRedo extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["createAction"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [name, mergeMode, backwardUndoOps].slice(0, arguments.length));
             return;
         }
@@ -254593,12 +254593,12 @@ export class UndoRedo extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["commitAction"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [execute].slice(0, arguments.length));
             return;
         }
@@ -254712,12 +254712,12 @@ export class UndoRedo extends Object {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["clearHistory"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [increaseVersion].slice(0, arguments.length));
             return;
         }
@@ -254932,12 +254932,12 @@ export class Translation extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addMessage"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [srcMessage, xlatedMessage, context].slice(0, arguments.length));
             return;
         }
@@ -254947,11 +254947,11 @@ export class Translation extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["addPluralMessage"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [srcMessage, xlatedMessages, context].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("addPluralMessage", GODOT_TYPED_METHOD_IDS["Translation.add_plural_message"], [srcMessage, xlatedMessages, context].slice(0, arguments.length));
@@ -254960,11 +254960,11 @@ export class Translation extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getMessage2"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [srcMessage, context].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getMessage2", GODOT_TYPED_METHOD_IDS["Translation.get_message"], [srcMessage, context].slice(0, arguments.length));
@@ -254973,11 +254973,11 @@ export class Translation extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getPluralMessage2"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [srcMessage, srcPluralMessage, n, context].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getPluralMessage2", GODOT_TYPED_METHOD_IDS["Translation.get_plural_message"], [srcMessage, srcPluralMessage, n, context].slice(0, arguments.length));
@@ -254986,12 +254986,12 @@ export class Translation extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["eraseMessage"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [srcMessage, context].slice(0, arguments.length));
             return;
         }
@@ -255452,11 +255452,11 @@ export class TranslationDomain extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["translate"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [message, context].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("translate", GODOT_TYPED_METHOD_IDS["TranslationDomain.translate"], [message, context].slice(0, arguments.length));
@@ -255465,11 +255465,11 @@ export class TranslationDomain extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["translatePlural"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [message, messagePlural, n, context].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("translatePlural", GODOT_TYPED_METHOD_IDS["TranslationDomain.translate_plural"], [message, messagePlural, n, context].slice(0, arguments.length));
@@ -255732,11 +255732,11 @@ export class PacketPeerDTLS extends PacketPeer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["connectToPeer"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [packetPeer == null ? packetPeer : packetPeer.toNativeTypedObject(), hostname, clientOptions == null ? clientOptions : clientOptions.toNativeTypedObject()].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("connectToPeer", GODOT_TYPED_METHOD_IDS["PacketPeerDTLS.connect_to_peer"], [packetPeer, hostname, clientOptions].slice(0, arguments.length));
@@ -255986,12 +255986,12 @@ export class StreamPeer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["putVar"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [value, fullObjects].slice(0, arguments.length));
             return;
         }
@@ -256089,11 +256089,11 @@ export class StreamPeer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getString"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [bytes].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getString", GODOT_TYPED_METHOD_IDS["StreamPeer.get_string"], [bytes].slice(0, arguments.length));
@@ -256102,11 +256102,11 @@ export class StreamPeer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getUtf8String"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [bytes].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getUtf8String", GODOT_TYPED_METHOD_IDS["StreamPeer.get_utf8_string"], [bytes].slice(0, arguments.length));
@@ -256115,11 +256115,11 @@ export class StreamPeer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getVar"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [allowObjects].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getVar", GODOT_TYPED_METHOD_IDS["StreamPeer.get_var"], [allowObjects].slice(0, arguments.length));
@@ -256162,11 +256162,11 @@ export class StreamPeerTLS extends StreamPeer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["connectToStream"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [stream == null ? stream : stream.toNativeTypedObject(), commonName, clientOptions == null ? clientOptions : clientOptions.toNativeTypedObject()].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("connectToStream", GODOT_TYPED_METHOD_IDS["StreamPeerTLS.connect_to_stream"], [stream, commonName, clientOptions].slice(0, arguments.length));
@@ -256233,11 +256233,11 @@ export class Crypto extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["generateSelfSignedCertificate"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(X509Certificate, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(X509Certificate, nativeMethod.apply(nativeObject, [key == null ? key : key.toNativeTypedObject(), issuerName, notBefore, notAfter].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(X509Certificate, this.callDirectTypedMethod("generateSelfSignedCertificate", GODOT_TYPED_METHOD_IDS["Crypto.generate_self_signed_certificate"], [key, issuerName, notBefore, notAfter].slice(0, arguments.length)));
@@ -256429,11 +256429,11 @@ export class CryptoKey extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["save"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [path, publicOnly].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("save", GODOT_TYPED_METHOD_IDS["CryptoKey.save"], [path, publicOnly].slice(0, arguments.length));
@@ -256442,11 +256442,11 @@ export class CryptoKey extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["load"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [path, publicOnly].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("load", GODOT_TYPED_METHOD_IDS["CryptoKey.load"], [path, publicOnly].slice(0, arguments.length));
@@ -256463,11 +256463,11 @@ export class CryptoKey extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["saveToString"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [publicOnly].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("saveToString", GODOT_TYPED_METHOD_IDS["CryptoKey.save_to_string"], [publicOnly].slice(0, arguments.length));
@@ -256476,11 +256476,11 @@ export class CryptoKey extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["loadFromString"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [stringKey, publicOnly].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("loadFromString", GODOT_TYPED_METHOD_IDS["CryptoKey.load_from_string"], [stringKey, publicOnly].slice(0, arguments.length));
@@ -256555,11 +256555,11 @@ export class AESContext extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["start"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [mode, key, iv].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("start", GODOT_TYPED_METHOD_IDS["AESContext.start"], [mode, key, iv].slice(0, arguments.length));
@@ -256741,11 +256741,11 @@ export class HTTPClient extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["connectToHost"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [host, port, tlsOptions == null ? tlsOptions : tlsOptions.toNativeTypedObject()].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("connectToHost", GODOT_TYPED_METHOD_IDS["HTTPClient.connect_to_host"], [host, port, tlsOptions].slice(0, arguments.length));
@@ -256779,11 +256779,11 @@ export class HTTPClient extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["request"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [method, url, headers, body].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("request", GODOT_TYPED_METHOD_IDS["HTTPClient.request"], [method, url, headers, body].slice(0, arguments.length));
@@ -257027,11 +257027,11 @@ export class UDPServer extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["listen"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [port, bindAddress].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("listen", GODOT_TYPED_METHOD_IDS["UDPServer.listen"], [port, bindAddress].slice(0, arguments.length));
@@ -257123,11 +257123,11 @@ export class PacketPeerUDP extends PacketPeer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["bind"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [port, bindAddress, recvBufSize].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("bind", GODOT_TYPED_METHOD_IDS["PacketPeerUDP.bind"], [port, bindAddress, recvBufSize].slice(0, arguments.length));
@@ -257630,11 +257630,11 @@ export class TCPServer extends SocketServer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["listen"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [port, bindAddress].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("listen", GODOT_TYPED_METHOD_IDS["TCPServer.listen"], [port, bindAddress].slice(0, arguments.length));
@@ -257676,11 +257676,11 @@ export class StreamPeerTCP extends StreamPeerSocket {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["bind"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [port, host].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("bind", GODOT_TYPED_METHOD_IDS["StreamPeerTCP.bind"], [port, host].slice(0, arguments.length));
@@ -257747,11 +257747,11 @@ export class StreamPeerGZIP extends StreamPeer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["startCompression"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [useDeflate, bufferSize].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("startCompression", GODOT_TYPED_METHOD_IDS["StreamPeerGZIP.start_compression"], [useDeflate, bufferSize].slice(0, arguments.length));
@@ -257760,11 +257760,11 @@ export class StreamPeerGZIP extends StreamPeer {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["startDecompression"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [useDeflate, bufferSize].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("startDecompression", GODOT_TYPED_METHOD_IDS["StreamPeerGZIP.start_decompression"], [useDeflate, bufferSize].slice(0, arguments.length));
@@ -258028,11 +258028,11 @@ export class InputEvent extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isAction"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [action, exactMatch].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("isAction", GODOT_TYPED_METHOD_IDS["InputEvent.is_action"], [action, exactMatch].slice(0, arguments.length));
@@ -258041,11 +258041,11 @@ export class InputEvent extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isActionPressed"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [action, allowEcho, exactMatch].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("isActionPressed", GODOT_TYPED_METHOD_IDS["InputEvent.is_action_pressed"], [action, allowEcho, exactMatch].slice(0, arguments.length));
@@ -258054,11 +258054,11 @@ export class InputEvent extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isActionReleased"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [action, exactMatch].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("isActionReleased", GODOT_TYPED_METHOD_IDS["InputEvent.is_action_released"], [action, exactMatch].slice(0, arguments.length));
@@ -258067,11 +258067,11 @@ export class InputEvent extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["getActionStrength"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [action, exactMatch].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("getActionStrength", GODOT_TYPED_METHOD_IDS["InputEvent.get_action_strength"], [action, exactMatch].slice(0, arguments.length));
@@ -258120,11 +258120,11 @@ export class InputEvent extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["isMatch"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [event == null ? event : event.toNativeTypedObject(), exactMatch].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("isMatch", GODOT_TYPED_METHOD_IDS["InputEvent.is_match"], [event, exactMatch].slice(0, arguments.length));
@@ -258149,11 +258149,11 @@ export class InputEvent extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["xformedBy"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return this.wrapTypedObject(InputEvent, nativeMethod.call(nativeObject));
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return this.wrapTypedObject(InputEvent, nativeMethod.apply(nativeObject, [xform, localOfs].slice(0, arguments.length)));
         }
         return this.wrapTypedObject(InputEvent, this.callDirectTypedMethod("xformedBy", GODOT_TYPED_METHOD_IDS["InputEvent.xformed_by"], [xform, localOfs].slice(0, arguments.length)));
@@ -261630,12 +261630,12 @@ export class Image extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["resizeToPo2"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [square, interpolation].slice(0, arguments.length));
             return;
         }
@@ -261645,12 +261645,12 @@ export class Image extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["resize"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [width, height, interpolation].slice(0, arguments.length));
             return;
         }
@@ -261696,11 +261696,11 @@ export class Image extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["generateMipmaps"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [renormalize].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("generateMipmaps", GODOT_TYPED_METHOD_IDS["Image.generate_mipmaps"], [renormalize].slice(0, arguments.length));
@@ -261773,11 +261773,11 @@ export class Image extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["saveJpg"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [path, quality].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("saveJpg", GODOT_TYPED_METHOD_IDS["Image.save_jpg"], [path, quality].slice(0, arguments.length));
@@ -261786,11 +261786,11 @@ export class Image extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["saveJpgToBuffer"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [quality].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("saveJpgToBuffer", GODOT_TYPED_METHOD_IDS["Image.save_jpg_to_buffer"], [quality].slice(0, arguments.length));
@@ -261799,11 +261799,11 @@ export class Image extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["saveExr"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [path, grayscale].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("saveExr", GODOT_TYPED_METHOD_IDS["Image.save_exr"], [path, grayscale].slice(0, arguments.length));
@@ -261812,11 +261812,11 @@ export class Image extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["saveExrToBuffer"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [grayscale].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("saveExrToBuffer", GODOT_TYPED_METHOD_IDS["Image.save_exr_to_buffer"], [grayscale].slice(0, arguments.length));
@@ -261841,11 +261841,11 @@ export class Image extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["saveWebp"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [path, lossy, quality].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("saveWebp", GODOT_TYPED_METHOD_IDS["Image.save_webp"], [path, lossy, quality].slice(0, arguments.length));
@@ -261854,11 +261854,11 @@ export class Image extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["saveWebpToBuffer"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [lossy, quality].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("saveWebpToBuffer", GODOT_TYPED_METHOD_IDS["Image.save_webp_to_buffer"], [lossy, quality].slice(0, arguments.length));
@@ -261883,11 +261883,11 @@ export class Image extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["detectUsedChannels"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [source].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("detectUsedChannels", GODOT_TYPED_METHOD_IDS["Image.detect_used_channels"], [source].slice(0, arguments.length));
@@ -261896,11 +261896,11 @@ export class Image extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["compress"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [mode, source, astcFormat].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("compress", GODOT_TYPED_METHOD_IDS["Image.compress"], [mode, source, astcFormat].slice(0, arguments.length));
@@ -261909,11 +261909,11 @@ export class Image extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["compressFromChannels"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [mode, channels, astcFormat].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("compressFromChannels", GODOT_TYPED_METHOD_IDS["Image.compress_from_channels"], [mode, channels, astcFormat].slice(0, arguments.length));
@@ -262009,12 +262009,12 @@ export class Image extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["bumpMapToNormalMap"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 nativeMethod.call(nativeObject);
                 return;
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             nativeMethod.apply(nativeObject, [bumpScale].slice(0, arguments.length));
             return;
         }
@@ -262218,11 +262218,11 @@ export class Image extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["loadSvgFromBuffer"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [buffer, scale].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("loadSvgFromBuffer", GODOT_TYPED_METHOD_IDS["Image.load_svg_from_buffer"], [buffer, scale].slice(0, arguments.length));
@@ -262231,11 +262231,11 @@ export class Image extends Resource {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["loadSvgFromString"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [svgStr, scale].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("loadSvgFromString", GODOT_TYPED_METHOD_IDS["Image.load_svg_from_string"], [svgStr, scale].slice(0, arguments.length));
@@ -263338,11 +263338,11 @@ export class ScriptBacktrace extends RefCounted {
         const nativeObject = this.getDirectNativeObject();
         const nativeMethod = nativeObject ? nativeObject["format"] : undefined;
         if (typeof nativeMethod === "function") {
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */
             if (arguments.length === 0) {
                 return nativeMethod.call(nativeObject);
             }
-            /* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */
+            /* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */
             return nativeMethod.apply(nativeObject, [indentAll, indentFrames].slice(0, arguments.length));
         }
         return this.callDirectTypedMethod("format", GODOT_TYPED_METHOD_IDS["ScriptBacktrace.format"], [indentAll, indentFrames].slice(0, arguments.length));

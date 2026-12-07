@@ -2,7 +2,7 @@
 // 18.41共享准入源码义务；受控差分另由--compile执行，不读取业务时钟。
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
 const root=path.resolve(__dirname,".."),read=p=>fs.readFileSync(path.join(root,p),"utf8").replace(/\r/g,"");
-const files={b:"native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp",a:"native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp",h:"native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h"};
+const files={b:"native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp",a:"native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp",h:"native/godottsx_runtime/backends/v8/v8_typed_object_arena.h"};
 const old=read("tests/fixtures/v8-call-admission-baseline.cpp");
 function take(s,name){const m=s.match(new RegExp("^(?:_NO_INLINE_ )?(?:bool |void |V8DirectRequiredObjectDispatchResult )(?:V8TypedObjectArena::)?"+name+"\\([^]*?^\\}","mu"));assert.ok(m,name);return m[0];}
 function verify(b,a,h){

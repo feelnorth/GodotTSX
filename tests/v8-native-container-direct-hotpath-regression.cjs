@@ -6,12 +6,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const v8 = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-const v8Methods = read("native/jsbradge_runtime/backends/v8/v8_native_variant_container_methods.cpp");
-const v8Wrapper = read("native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.cpp");
-const storeHeader = read("native/jsbradge_runtime/core/jsbradge_variant_cell_store.h");
-const storeSource = read("native/jsbradge_runtime/core/jsbradge_variant_cell_store.cpp");
-const runner = read("tools/windows-v8-benchmark-core/jsbradge-runner.cjs");
+const v8 = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+const v8Methods = read("native/godottsx_runtime/backends/v8/v8_native_variant_container_methods.cpp");
+const v8Wrapper = read("native/godottsx_runtime/backends/v8/v8_native_variant_wrapper.cpp");
+const storeHeader = read("native/godottsx_runtime/core/godottsx_variant_cell_store.h");
+const storeSource = read("native/godottsx_runtime/core/godottsx_variant_cell_store.cpp");
+const runner = read("tools/windows-v8-benchmark-core/godottsx-runner.cjs");
 const types = read("js-core/godot-native-containers.ts");
 
 const directCallbacks = [
@@ -38,7 +38,7 @@ for (const callback of directCallbacks) {
 }
 assert.match(v8Wrapper, /SetAlignedPointerInInternalField\(0,\s*record\)/);
 
-assert.match(storeHeader, /JsBradgeVariantCellError dictionary_entries\s*\(/);
+assert.match(storeHeader, /GodotTSXVariantCellError dictionary_entries\s*\(/);
 assert.match(types, /export interface GodotArray[\s\S]*?clear\(\): void/);
 assert.match(types, /export interface GodotDictionary[\s\S]*?clear\(\): void/);
 assert.match(types, /export type GodotArrayRef<T = GodotVariant> = GodotArray<T>/);
@@ -47,8 +47,8 @@ assert.match(types, /export type GodotDictionaryRef<K = GodotVariant, V = GodotV
 for (const field of ["read_count", "write_count"]) {
   assert.match(storeHeader, new RegExp(`uint64_t ${field} = 0;`));
 }
-assert.match(functionBody(storeSource, "JsBradgeVariantCellStore::read"), /read_count \+= 1;/);
-assert.match(functionBody(storeSource, "JsBradgeVariantCellStore::write"), /write_count \+= 1;/);
+assert.match(functionBody(storeSource, "GodotTSXVariantCellStore::read"), /read_count \+= 1;/);
+assert.match(functionBody(storeSource, "GodotTSXVariantCellStore::write"), /write_count \+= 1;/);
 for (const field of ["directOperationCount", "readCount", "writeCount", "releaseQueueDrainCount"]) {
   assert.match(runner, new RegExp(`"${field}"`), `Canonical samples must expose ${field}.`);
 }
@@ -75,7 +75,7 @@ assert.match(packedPush, /packed_push_all\s*\(/);
 console.log("V8 Array/Dictionary direct-record hot-path regression passed.");
 
 function functionBody(source, name) {
-  const signature = new RegExp(`(?:bool|void|JsBradgeVariantCellError|v8::(?:Local|MaybeLocal)<[^>]+>)\\s+${name}\\s*\\([^;{]*\\)\\s*(?:const\\s*)?\\{`);
+  const signature = new RegExp(`(?:bool|void|GodotTSXVariantCellError|v8::(?:Local|MaybeLocal)<[^>]+>)\\s+${name}\\s*\\([^;{]*\\)\\s*(?:const\\s*)?\\{`);
   const match = signature.exec(source);
   assert.ok(match, `Missing function: ${name}`);
   const open = source.indexOf("{", match.index + match[0].lastIndexOf("{"));

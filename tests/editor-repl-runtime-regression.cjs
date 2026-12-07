@@ -34,18 +34,18 @@ assert.equal(report.repl.mode, "editor-panel-readonly-runtime-repl");
 assert.equal(report.repl.runtimeMethod, "evaluate_debug_expression");
 assert.equal(report.repl.sideEffectsAllowed, false);
 assert.equal(report.repl.panelProtocolFeature, "editor-repl-runtime-readonly-evaluate");
-assert.ok(report.evidence.panelSource.includes("godot-js-bridge-demo/addons/jsbradge_editor/jsbradge_debugger_panel.gd"));
-assert.ok(report.evidence.runtimeSource.includes("native/jsbradge_runtime/core/jsbradge_runtime.cpp"));
+assert.ok(report.evidence.panelSource.includes("godot-js-bridge-demo/addons/godottsx_editor/godottsx_debugger_panel.gd"));
+assert.ok(report.evidence.runtimeSource.includes("native/godottsx_runtime/core/godottsx_runtime.cpp"));
 assert.ok(report.requiredGates.includes("test:godot-ts-debugger-editor-panel"));
 
-const panel = readText("godot-js-bridge-demo/addons/jsbradge_editor/jsbradge_debugger_panel.gd");
+const panel = readText("godot-js-bridge-demo/addons/godottsx_editor/godottsx_debugger_panel.gd");
 assert.match(panel, /_on_repl_execute_pressed/);
 assert.match(panel, /_execute_editor_repl/);
 assert.match(panel, /editor-repl-runtime-readonly-evaluate/);
 assert.match(panel, /evaluate_debug_expression/);
 
-const runtimeSource = readText("native/jsbradge_runtime/core/jsbradge_runtime.cpp");
-assert.match(runtimeSource, /Dictionary JsBradgeRuntime::evaluate_debug_expression/);
+const runtimeSource = readText("native/godottsx_runtime/core/godottsx_runtime.cpp");
+assert.match(runtimeSource, /Dictionary GodotTSXRuntime::evaluate_debug_expression/);
 assert.match(runtimeSource, /sideEffectsAllowed/);
 assert.match(runtimeSource, /readOnly/);
 

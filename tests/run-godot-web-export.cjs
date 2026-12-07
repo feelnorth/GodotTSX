@@ -18,10 +18,10 @@ const buildDir = path.join(projectPath, "build", "web");
 const outputPath = path.join(buildDir, "index.html");
 const templatesDir = path.join(process.env.APPDATA ?? "", "Godot", "export_templates", "4.6.2.stable");
 const projectConfigPath = path.join(projectPath, "project.godot");
-const miniGameConfigPath = path.join(projectPath, "jsbradge.minigame.json");
-const webExportMetadataPath = path.join(buildDir, "jsbradge.web-export.json");
-const sourceWebRuntimePath = path.join(projectPath, "addons", "jsbradge_runtime", "bin", "web", "release", "jsbradge_runtime.wasm");
-const exportedWebRuntimePath = path.join(buildDir, "jsbradge_runtime.wasm");
+const miniGameConfigPath = path.join(projectPath, "godottsx.minigame.json");
+const webExportMetadataPath = path.join(buildDir, "godottsx.web-export.json");
+const sourceWebRuntimePath = path.join(projectPath, "addons", "godottsx_runtime", "bin", "web", "release", "godottsx_runtime.wasm");
+const exportedWebRuntimePath = path.join(buildDir, "godottsx_runtime.wasm");
 const exportedBasketballMaterialValidationScript = "res://tests/headless_exported_basketball_material_validation.gd";
 const exportProfiles = {
   default: {
@@ -134,7 +134,7 @@ withGodotProjectLock(projectPath, () => {
 
     const requiredFiles = expectStaticSingleWasm
       ? ["index.html", "index.js", "index.wasm", "index.pck"]
-      : ["index.html", "index.js", "index.wasm", "index.side.wasm", "index.pck", "jsbradge_runtime.wasm"];
+      : ["index.html", "index.js", "index.wasm", "index.side.wasm", "index.pck", "godottsx_runtime.wasm"];
     for (const filename of requiredFiles) {
       const filePath = path.join(buildDir, filename);
       if (!fs.existsSync(filePath)) {
@@ -150,7 +150,7 @@ withGodotProjectLock(projectPath, () => {
     }
 
     if (expectStaticSingleWasm) {
-      for (const forbidden of ["index.side.wasm", "jsbradge_runtime.wasm"]) {
+      for (const forbidden of ["index.side.wasm", "godottsx_runtime.wasm"]) {
         const forbiddenPath = path.join(buildDir, forbidden);
         if (fs.existsSync(forbiddenPath)) {
           throw new Error(`静态单 .wasm 模式不应导出侧模块文件：${forbiddenPath}`);
@@ -181,13 +181,13 @@ withGodotProjectLock(projectPath, () => {
 });
 
 function resolveExportProfile(env = process.env) {
-  const requested = (readCliOption("profile") || env.JSBRADGE_MINIGAME_PROFILE || env.JSBRADGE_WECHAT_PROFILE || "basketball").trim().toLowerCase();
+  const requested = (readCliOption("profile") || env.GODOTTSX_MINIGAME_PROFILE || env.GODOTTSX_WECHAT_PROFILE || "basketball").trim().toLowerCase();
   const baseProfile = exportProfiles[requested];
   if (!baseProfile) {
-    console.error(`无效的 JSBRADGE_WECHAT_PROFILE：${requested}。可选值：${Object.keys(exportProfiles).join(", ")}`);
+    console.error(`无效的 GODOTTSX_WECHAT_PROFILE：${requested}。可选值：${Object.keys(exportProfiles).join(", ")}`);
     process.exit(1);
   }
-  const explicitMainScene = (env.JSBRADGE_GODOT_MAIN_SCENE || "").trim();
+  const explicitMainScene = (env.GODOTTSX_GODOT_MAIN_SCENE || "").trim();
   const mainScene = explicitMainScene || baseProfile.mainScene;
   assertValidResourceScene(mainScene);
   return {
@@ -264,7 +264,7 @@ function runExportedBasketballMaterialValidation(godot, exportProfile) {
     cwd: root,
     env: {
       ...process.env,
-      JSBRADGE_EXPORTED_BASKETBALL_SCENE_BASENAME: "basketball_demo",
+      GODOTTSX_EXPORTED_BASKETBALL_SCENE_BASENAME: "basketball_demo",
     },
     encoding: "utf8",
     timeout: 60000,
@@ -297,39 +297,41 @@ function assertNoRunningGodotEditor() {
   if (process.platform !== "win32") {
     return;
   }
-  const result = spawnSync(
-    "powershell",
-    [
-      "-NoProfile",
-      "-Command",
-      "Get-Process | Where-Object { $_.ProcessName -like '*Godot*' } | Select-Object -ExpandProperty Id",
-    ],
-    { encoding: "utf8", stdio: "pipe" },
-  );
-  if (result.status !== 0) {
-    return;
+  const dllCandidates = [
+    path.join(projectPath, "addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"),
+    path.join(projectPath, "addons/godottsx_runtime/bin/windows/debug/godottsx_runtime.dll"),
+  ];
+  let dllLocked = false;
+  for (const dllPath of dllCandidates) {
+    if (!fs.existsSync(dllPath)) continue;
+    try {
+      const fd = fs.openSync(dllPath, "r+");
+      fs.closeSync(fd);
+    } catch {
+      dllLocked = true;
+      break;
+    }
   }
-  const processIds = result.stdout.trim().split(/\s+/).filter(Boolean);
-  if (processIds.length === 0) {
+  if (!dllLocked) {
     return;
   }
   console.error(
-    "检测到 Godot 编辑器仍在运行。请先关闭 Godot 编辑器，再重新执行微信/抖音小游戏包验收命令。Windows 会锁住 GDExtension DLL，编辑器打开时导出会触发 jsbradge_runtime.dll 热加载失败。",
+    "检测到 Godot 编辑器仍在运行。请先关闭 Godot 编辑器，再重新执行微信/抖音小游戏包验收命令。Windows 会锁住 GDExtension DLL，编辑器打开时导出会触发 godottsx_runtime.dll 热加载失败。",
   );
   process.exit(1);
 }
 
 function removeGodotHotReloadCopies() {
   for (const relativeDir of [
-    "addons/jsbradge_runtime/bin/windows/debug",
-    "addons/jsbradge_runtime/bin/windows/release",
+    "addons/godottsx_runtime/bin/windows/debug",
+    "addons/godottsx_runtime/bin/windows/release",
   ]) {
     const dir = path.join(projectPath, relativeDir);
     if (!fs.existsSync(dir)) {
       continue;
     }
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (entry.isFile() && entry.name.startsWith("~jsbradge_runtime.dll")) {
+      if (entry.isFile() && entry.name.startsWith("~godottsx_runtime.dll")) {
         fs.rmSync(path.join(dir, entry.name), { force: true });
       }
     }

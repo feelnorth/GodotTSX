@@ -69,14 +69,14 @@ const NODE_STARTUP_STACK_FORMATTER = Object.getOwnPropertyDescriptor(Error, "pre
 const NODE_DEFAULT_STACK_FORMATTER = typeof NODE_STARTUP_STACK_FORMATTER === "function"
   && /^function ErrorPrepareStackTrace\(error, trace\) \{\s+return internalPrepareStackTrace\(error, trace\);\s+\}$/u.test(Function.prototype.toString.call(NODE_STARTUP_STACK_FORMATTER))
   ? NODE_STARTUP_STACK_FORMATTER : undefined;
-const CORE_OBSERVATION_POSITIVE_TEXT = "基础样本未观察到 JsBradge 慢于 GodotJS；正式准入只由 canonical 报告判定。";
+const CORE_OBSERVATION_POSITIVE_TEXT = "基础样本未观察到 GodotTSX 慢于 GodotJS；正式准入只由 canonical 报告判定。";
 const CORE_OBSERVATION_INCOMPLETE_TEXT = "基础样本不完整或存在较慢场景；正式准入只由 canonical 报告判定。";
 const BENCHMARK_SLOT_PLAN = Object.freeze([
-  Object.freeze(["godotjs", "jsbradge"]),
-  Object.freeze(["jsbradge", "godotjs"]),
-  Object.freeze(["godotjs", "jsbradge"]),
-  Object.freeze(["jsbradge", "godotjs"]),
-  Object.freeze(["godotjs", "jsbradge"]),
+  Object.freeze(["godotjs", "godottsx"]),
+  Object.freeze(["godottsx", "godotjs"]),
+  Object.freeze(["godotjs", "godottsx"]),
+  Object.freeze(["godottsx", "godotjs"]),
+  Object.freeze(["godotjs", "godottsx"]),
 ]);
 
 function deriveBenchmarkArtifactPaths(outputPath) {
@@ -90,65 +90,65 @@ function deriveBenchmarkArtifactPaths(outputPath) {
 }
 
 function createGodotJsCoreComparison(options = {}) {
-  const jsbradgeSamples = resolveSampleSet(options, "jsbradge");
+  const godottsxSamples = resolveSampleSet(options, "godottsx");
   const godotjsSamples = resolveSampleSet(options, "godotjs");
   const blockers = [];
 
-  collectSampleSetBlockers(jsbradgeSamples, blockers);
+  collectSampleSetBlockers(godottsxSamples, blockers);
   collectSampleSetBlockers(godotjsSamples, blockers);
-  collectNativeContainerConstructorIdentityBlockers(jsbradgeSamples, blockers);
+  collectNativeContainerConstructorIdentityBlockers(godottsxSamples, blockers);
 
   const inputs = {
-    jsbradge: sampleSetInputSummary(jsbradgeSamples),
+    godottsx: sampleSetInputSummary(godottsxSamples),
     godotjs: sampleSetInputSummary(godotjsSamples),
   };
-  const jsbradgeValidRecords = validRecords(jsbradgeSamples);
+  const godottsxValidRecords = validRecords(godottsxSamples);
   const godotjsValidRecords = validRecords(godotjsSamples);
-  const processLineage = createProcessLineage(options.processLineage, jsbradgeSamples, godotjsSamples);
+  const processLineage = createProcessLineage(options.processLineage, godottsxSamples, godotjsSamples);
   blockers.push(...processLineage.blockers);
   const artifactMetadata = deriveArtifactReportMetadata(
-    jsbradgeSamples,
+    godottsxSamples,
     godotjsSamples,
     processLineage,
     options,
     blockers,
   );
-  const primaryJsBradge = jsbradgeValidRecords[0]?.sample || null;
+  const primaryGodotTSX = godottsxValidRecords[0]?.sample || null;
   const primaryGodotJs = godotjsValidRecords[0]?.sample || null;
-  const runtimeMetricsReliable = jsbradgeValidRecords.length > 0 && jsbradgeValidRecords.every(record => hasReliableRuntimeMetrics(record.sample));
-  const engineTypedHostEvidence = createEngineTypedHostEvidence(jsbradgeValidRecords);
-  if (primaryJsBradge && !runtimeMetricsReliable) blockers.push("jsbradge-runtime-counters-missing-or-unreliable");
+  const runtimeMetricsReliable = godottsxValidRecords.length > 0 && godottsxValidRecords.every(record => hasReliableRuntimeMetrics(record.sample));
+  const engineTypedHostEvidence = createEngineTypedHostEvidence(godottsxValidRecords);
+  if (primaryGodotTSX && !runtimeMetricsReliable) blockers.push("godottsx-runtime-counters-missing-or-unreliable");
   blockers.push(...engineTypedHostEvidence.blockers);
-  for (const record of jsbradgeValidRecords) {
+  for (const record of godottsxValidRecords) {
     const count = record.sample.runtimeMetrics?.nativeCellCreateCount;
     if (Number.isInteger(count) && count !== 0) {
-      blockers.push(`jsbradge-variant-cell-create-count-nonzero:process-${record.processIndex}:${count}`);
+      blockers.push(`godottsx-variant-cell-create-count-nonzero:process-${record.processIndex}:${count}`);
     }
   }
 
-  const environment = compareEnvironmentSets(jsbradgeSamples, godotjsSamples);
+  const environment = compareEnvironmentSets(godottsxSamples, godotjsSamples);
   blockers.push(...environment.blockers);
   const warnings = [...environment.warnings];
-  for (const record of jsbradgeValidRecords) {
+  for (const record of godottsxValidRecords) {
     for (const [name, reason] of Object.entries(record.sample.blockedScenarios || {})) {
-      if (CORE_SCENARIOS.includes(name)) blockers.push(`blocked-core-scenario:jsbradge:process-${record.processIndex}:${name}:${reason}`);
+      if (CORE_SCENARIOS.includes(name)) blockers.push(`blocked-core-scenario:godottsx:process-${record.processIndex}:${name}:${reason}`);
     }
   }
 
-  const missingCoreScenarios = collectMissingCoreScenariosForSets(jsbradgeSamples, godotjsSamples);
+  const missingCoreScenarios = collectMissingCoreScenariosForSets(godottsxSamples, godotjsSamples);
   blockers.push(...missingCoreScenarios.map(item => `missing-core-scenario:${item}`));
-  const nonEquivalentCoreScenarios = collectNonEquivalentCoreScenariosForSets(jsbradgeSamples, godotjsSamples);
+  const nonEquivalentCoreScenarios = collectNonEquivalentCoreScenariosForSets(godottsxSamples, godotjsSamples);
   blockers.push(...nonEquivalentCoreScenarios.map(item => `non-equivalent-core-scenario:${item}`));
-  const observableEvidence = createObservableComparisonEvidence(jsbradgeSamples, godotjsSamples, blockers);
+  const observableEvidence = createObservableComparisonEvidence(godottsxSamples, godotjsSamples, blockers);
 
   const scenarios = CORE_SCENARIOS.map(name =>
-    compareScenario(name, jsbradgeSamples, godotjsSamples),
+    compareScenario(name, godottsxSamples, godotjsSamples),
   );
   for (const scenario of scenarios) {
     if (scenario.processes.length > 1 && new Set(scenario.processes.map(item => item.iterations)).size !== 1) {
       blockers.push(`observable-iterations-inconsistent-across-processes:${scenario.name}`);
     }
-    if (scenario.comparable === true && scenario.jsbradgeNotSlower === false) {
+    if (scenario.comparable === true && scenario.godottsxNotSlower === false) {
       blockers.push(`slower-than-godotjs:${scenario.name}`);
       for (const processComparison of scenario.processes) {
         if (processComparison.averageRatioRaw > 1) {
@@ -179,21 +179,21 @@ function createGodotJsCoreComparison(options = {}) {
     comparisonBoundary: {
       comparator: "GodotJS",
       puertsExcluded: true,
-      reason: "GodotJS 与 JsBradge 同属 Godot 原生 JS 绑定问题域，Puerts/Unity 跨引擎变量不进入本报告性能判定。",
+      reason: "GodotJS 与 GodotTSX 同属 Godot 原生 JS 绑定问题域，Puerts/Unity 跨引擎变量不进入本报告性能判定。",
       measuredSameDeviceRequired: true,
       fixtureAcceptanceAllowed: false,
     },
     coreScenarios: [...CORE_SCENARIOS],
     inputs,
     processLineage,
-    runtimeMetrics: primaryJsBradge?.runtimeMetrics || { reliable: false },
-    runtimeMetricsByProcess: jsbradgeValidRecords.map(record => ({
+    runtimeMetrics: primaryGodotTSX?.runtimeMetrics || { reliable: false },
+    runtimeMetricsByProcess: godottsxValidRecords.map(record => ({
       processIndex: record.processIndex,
       processId: record.sample.processId ?? null,
       ...record.sample.runtimeMetrics,
     })),
     engineTypedHostEvidence,
-    nativeContainerConstructorIdentityByProcess: jsbradgeSamples.records.map(
+    nativeContainerConstructorIdentityByProcess: godottsxSamples.records.map(
       nativeContainerConstructorIdentityProcessSummary,
     ),
     environment,
@@ -203,9 +203,9 @@ function createGodotJsCoreComparison(options = {}) {
     summary: {
       totalCoreScenarios: CORE_SCENARIOS.length,
       comparableScenarios: scenarios.filter(item => item.comparable === true).length,
-      jsbradgeNotSlowerScenarios: scenarios.filter(item => item.jsbradgeNotSlower === true).length,
+      godottsxNotSlowerScenarios: scenarios.filter(item => item.godottsxNotSlower === true).length,
       slowerScenarios: scenarios
-        .filter(item => item.comparable === true && item.jsbradgeNotSlower === false)
+        .filter(item => item.comparable === true && item.godottsxNotSlower === false)
         .map(item => item.name),
     },
     warnings: Array.from(new Set(warnings)),
@@ -234,7 +234,7 @@ function writeGodotJsCoreComparison(options = {}) {
 
 function createStatisticalMethodMetadata() {
   return {
-    processRatios: "JsBradge process avgNs / GodotJS process avgNs; raw values gate",
+    processRatios: "GodotTSX process avgNs / GodotJS process avgNs; raw values gate",
     geometricMean: "log-domain geometric mean of five process ratios",
     bootstrap: {
       method: "fixed-seed-one-sided-bootstrap-geometric-mean-log-domain",
@@ -254,8 +254,8 @@ function createStatisticalMethodMetadata() {
   };
 }
 
-function deriveArtifactReportMetadata(jsbradgeSet, godotjsSet, processLineage, options, blockers) {
-  const artifactRecords = [...jsbradgeSet.records, ...godotjsSet.records]
+function deriveArtifactReportMetadata(godottsxSet, godotjsSet, processLineage, options, blockers) {
+  const artifactRecords = [...godottsxSet.records, ...godotjsSet.records]
     .filter(record => typeof record.absolutePath === "string" && record.absolutePath.length > 0);
   const artifactBacked = artifactRecords.length > 0;
   if (!artifactBacked) {
@@ -277,7 +277,7 @@ function deriveArtifactReportMetadata(jsbradgeSet, godotjsSet, processLineage, o
     }
   }
   for (const slot of processLineage.slots || []) {
-    for (const engine of ["godotjs", "jsbradge"]) {
+    for (const engine of ["godotjs", "godottsx"]) {
       const processEntry = slot?.[engine];
       if (processEntry?.provenanceVerification?.verified === true && processEntry.provenanceEvidence) {
         evidence.push({
@@ -364,7 +364,7 @@ function validateArtifactBackedReportRebuild(report) {
   let expected;
   try {
     const samplePaths = {};
-    for (const engine of ["jsbradge", "godotjs"]) {
+    for (const engine of ["godottsx", "godotjs"]) {
       const processes = report.inputs?.[engine]?.processes;
       assert.ok(Array.isArray(processes) && processes.length > 0, `${engine} input processes missing`);
       samplePaths[engine] = processes.map((item, index) => {
@@ -374,7 +374,7 @@ function validateArtifactBackedReportRebuild(report) {
       });
     }
     expected = createGodotJsCoreComparison({
-      jsbradgeSamplePaths: samplePaths.jsbradge,
+      godottsxSamplePaths: samplePaths.godottsx,
       godotjsSamplePaths: samplePaths.godotjs,
       processLineage: {
         schemaVersion: report.processLineage.schemaVersion,
@@ -556,7 +556,7 @@ function firstReportSemanticDifference(actual, expected) {
 
 function reportVerificationFailures(report) {
   const failures = [];
-  for (const engine of ["jsbradge", "godotjs"]) {
+  for (const engine of ["godottsx", "godotjs"]) {
     for (const record of (report.inputs?.[engine]?.processes || []).slice(0, PROCESS_SAMPLE_COUNT)) {
       if (record.provenanceVerified !== true) failures.push({ location: `inputs.${engine}`, processIndex: record.processIndex, error: record.provenanceFailure || record.error || "unverified" });
     }
@@ -679,13 +679,13 @@ function deriveScenarioObservationState(scenario) {
 }
 
 function deriveCoreComparisonState(report, options = {}) {
-  const inputsPresent = ["jsbradge", "godotjs"].every(engine =>
+  const inputsPresent = ["godottsx", "godotjs"].every(engine =>
     Array.isArray(report.inputs?.[engine]?.processes) &&
     report.inputs[engine].processes.some(item => item.present === true),
   );
   const scenarios = Array.isArray(report.scenarios) ? report.scenarios : [];
   const blockers = Array.isArray(report.blockers) ? report.blockers : [];
-  const artifactBackedInputs = ["jsbradge", "godotjs"].every(engine => {
+  const artifactBackedInputs = ["godottsx", "godotjs"].every(engine => {
     const processes = report.inputs?.[engine]?.processes;
     return Array.isArray(processes) && processes.length > 0 &&
       processes.every(item => typeof item.absolutePath === "string" && path.isAbsolute(item.absolutePath));
@@ -700,7 +700,7 @@ function deriveCoreComparisonState(report, options = {}) {
     scenarios.length === CORE_SCENARIOS.length &&
     scenarios.every(item => item.comparable === true) &&
     !blockers.some(item => item.startsWith("missing-core-scenario:") || item.startsWith("non-equivalent-core-scenario:"));
-  const formalInputsReady = ["jsbradge", "godotjs"].every(engine => {
+  const formalInputsReady = ["godottsx", "godotjs"].every(engine => {
     const processes = report.inputs?.[engine]?.processes;
     return Array.isArray(processes) && processes.length === PROCESS_SAMPLE_COUNT &&
       processes.every(item => item.present === true && item.provenanceVerified === true);
@@ -708,15 +708,15 @@ function deriveCoreComparisonState(report, options = {}) {
   const lineageReady = report.processLineage?.verified === true &&
     Array.isArray(report.processLineage.slots) &&
     report.processLineage.slots.length === PROCESS_SAMPLE_COUNT &&
-    report.processLineage.slots.every(slot => ["godotjs", "jsbradge"].every(engine =>
+    report.processLineage.slots.every(slot => ["godotjs", "godottsx"].every(engine =>
       slot?.[engine]?.provenanceVerification?.verified === true,
     ));
   const environmentReady = report.environment?.comparable === true &&
     report.environment.processPairs?.length === PROCESS_SAMPLE_COUNT &&
     report.environment.processPairs.every(pair => pair.comparable === true) &&
-    report.environment.withinEngine?.jsbradge?.length === PROCESS_SAMPLE_COUNT &&
+    report.environment.withinEngine?.godottsx?.length === PROCESS_SAMPLE_COUNT &&
     report.environment.withinEngine?.godotjs?.length === PROCESS_SAMPLE_COUNT &&
-    [...report.environment.withinEngine.jsbradge, ...report.environment.withinEngine.godotjs]
+    [...report.environment.withinEngine.godottsx, ...report.environment.withinEngine.godotjs]
       .every(item => Array.isArray(item.mismatches) && item.mismatches.length === 0);
   const runtimeReady = Array.isArray(report.runtimeMetricsByProcess) &&
     report.runtimeMetricsByProcess.length === PROCESS_SAMPLE_COUNT &&
@@ -732,10 +732,10 @@ function deriveCoreComparisonState(report, options = {}) {
   const scenarioObservationsReady = scenarios.length === CORE_SCENARIOS.length &&
     scenarios.every(item => {
       const derived = deriveScenarioObservationState(item);
-      return item.jsbradgeNotSlower === true && derived.validatedNotSlower === true;
+      return item.godottsxNotSlower === true && derived.validatedNotSlower === true;
     });
   const coreNoSlowerObserved = coreEvidenceValid && scenarioObservationsReady && blockers.length === 0;
-  const hasAttemptedInputArtifacts = ["jsbradge", "godotjs"].some(engine =>
+  const hasAttemptedInputArtifacts = ["godottsx", "godotjs"].some(engine =>
     Array.isArray(report.inputs?.[engine]?.processes) &&
     report.inputs[engine].processes.length > 0,
   );
@@ -766,24 +766,24 @@ function validateScenarioDerivedState(scenario) {
     `${scenario.name} comparabilityNote mismatch`,
   );
   const expectedProcessRatiosRaw = scenario.processes.map(process => {
-    validateMetricFromRoundSamples(process.jsbradge, `${scenario.name} JsBradge process-${process.processIndex}`);
+    validateMetricFromRoundSamples(process.godottsx, `${scenario.name} GodotTSX process-${process.processIndex}`);
     validateMetricFromRoundSamples(process.godotjs, `${scenario.name} GodotJS process-${process.processIndex}`);
-    const expectedRatio = process.jsbradge.avgNs / process.godotjs.avgNs;
+    const expectedRatio = process.godottsx.avgNs / process.godotjs.avgNs;
     assert.equal(process.averageRatioRaw, expectedRatio, `${scenario.name} process-${process.processIndex} raw ratio mismatch`);
     assert.equal(process.averageRatio, round(expectedRatio), `${scenario.name} process-${process.processIndex} displayed ratio mismatch`);
-    assert.equal(process.jsbradgeNotSlower, expectedRatio <= 1, `${scenario.name} process-${process.processIndex} gate mismatch`);
+    assert.equal(process.godottsxNotSlower, expectedRatio <= 1, `${scenario.name} process-${process.processIndex} gate mismatch`);
     return expectedRatio;
   });
   assert.deepEqual(scenario.processRatiosRaw, expectedProcessRatiosRaw, `${scenario.name} raw process ratios mismatch`);
   assert.deepEqual(scenario.processRatios, expectedProcessRatiosRaw.map(round), `${scenario.name} displayed process ratios mismatch`);
-  assert.deepEqual(scenario.jsbradge, aggregateProcessMetrics(scenario.processes.map(item => item.jsbradge)), `${scenario.name} JsBradge aggregate mismatch`);
+  assert.deepEqual(scenario.godottsx, aggregateProcessMetrics(scenario.processes.map(item => item.godottsx)), `${scenario.name} GodotTSX aggregate mismatch`);
   assert.deepEqual(scenario.godotjs, aggregateProcessMetrics(scenario.processes.map(item => item.godotjs)), `${scenario.name} GodotJS aggregate mismatch`);
   const expectedAggregateRatioRaw = expectedComparable
-    ? avg(scenario.processes.map(item => item.jsbradge.avgNs)) / avg(scenario.processes.map(item => item.godotjs.avgNs))
+    ? avg(scenario.processes.map(item => item.godottsx.avgNs)) / avg(scenario.processes.map(item => item.godotjs.avgNs))
     : null;
-  assert.equal(scenario.ratio.jsbradgeToGodotJsAvgRaw, expectedAggregateRatioRaw, `${scenario.name} aggregate raw ratio mismatch`);
+  assert.equal(scenario.ratio.godottsxToGodotJsAvgRaw, expectedAggregateRatioRaw, `${scenario.name} aggregate raw ratio mismatch`);
   assert.equal(
-    scenario.ratio.jsbradgeToGodotJsAvg,
+    scenario.ratio.godottsxToGodotJsAvg,
     expectedAggregateRatioRaw === null ? null : round(expectedAggregateRatioRaw),
     `${scenario.name} aggregate displayed ratio mismatch`,
   );
@@ -807,7 +807,7 @@ function validateScenarioDerivedState(scenario) {
     upperBound: round(gate.bootstrap.upperBound),
   } : null;
   assert.deepEqual(scenario.statistics.bootstrap, expectedBootstrap);
-  assert.equal(scenario.jsbradgeNotSlower, scenario.comparable === true && gate.allowed === true);
+  assert.equal(scenario.godottsxNotSlower, scenario.comparable === true && gate.allowed === true);
   const observation = deriveScenarioObservationState(scenario);
   assert.equal(
     scenario.validatedNotSlower,
@@ -862,13 +862,13 @@ function validateGodotJsCoreComparisonInternal(report, options) {
   assert.ok(report.environment && typeof report.environment === "object");
   assert.ok(Array.isArray(report.environment.processPairs));
   assert.ok(report.environment.withinEngine && typeof report.environment.withinEngine === "object");
-  assert.ok(Array.isArray(report.environment.withinEngine.jsbradge));
+  assert.ok(Array.isArray(report.environment.withinEngine.godottsx));
   assert.ok(Array.isArray(report.environment.withinEngine.godotjs));
   assert.equal(
     report.environment.comparable,
     report.environment.processPairs.length > 0 &&
       report.environment.processPairs.every(pair => pair.comparable === true) &&
-      report.environment.withinEngine.jsbradge.every(item => item.mismatches.length === 0) &&
+      report.environment.withinEngine.godottsx.every(item => item.mismatches.length === 0) &&
       report.environment.withinEngine.godotjs.every(item => item.mismatches.length === 0),
     "environment comparable mismatch",
   );
@@ -883,14 +883,14 @@ function validateGodotJsCoreComparisonInternal(report, options) {
     assert.equal(typeof pair.matched, "boolean");
     assert.ok(pair.scenarioOrder && typeof pair.scenarioOrder === "object");
     assert.equal(typeof pair.scenarioOrder.matched, "boolean");
-    assert.ok(Array.isArray(pair.scenarioOrder.jsbradge));
+    assert.ok(Array.isArray(pair.scenarioOrder.godottsx));
     assert.ok(Array.isArray(pair.scenarioOrder.godotjs));
-    assert.equal(pair.scenarioOrder.matched, arraysEqual(pair.scenarioOrder.jsbradge, pair.scenarioOrder.godotjs));
+    assert.equal(pair.scenarioOrder.matched, arraysEqual(pair.scenarioOrder.godottsx, pair.scenarioOrder.godotjs));
     assert.ok(pair.observableSink && typeof pair.observableSink === "object");
     assert.equal(typeof pair.observableSink.matched, "boolean");
     validateObservableSink(
-      pair.observableSink.jsbradge,
-      pair.scenarioOrder.jsbradge.length,
+      pair.observableSink.godottsx,
+      pair.scenarioOrder.godottsx.length,
       COMMERCIAL_MEASUREMENT_PROTOCOL,
     );
     validateObservableSink(
@@ -900,28 +900,28 @@ function validateGodotJsCoreComparisonInternal(report, options) {
     );
     assert.equal(
       pair.observableSink.matched,
-      observableSinksEqual(pair.observableSink.jsbradge, pair.observableSink.godotjs),
+      observableSinksEqual(pair.observableSink.godottsx, pair.observableSink.godotjs),
     );
     if (pair.observableSink.matched) {
       validateObservableSinkShape(pair.observableSink.agreed);
-      assert.deepEqual(pair.observableSink.agreed, pair.observableSink.jsbradge);
+      assert.deepEqual(pair.observableSink.agreed, pair.observableSink.godottsx);
       assert.deepEqual(pair.observableSink.agreed, pair.observableSink.godotjs);
     } else {
       assert.equal(pair.observableSink.agreed, null);
     }
     assert.ok(pair.sampleScenarioOrder && typeof pair.sampleScenarioOrder === "object");
-    assert.ok(Array.isArray(pair.sampleScenarioOrder.jsbradge));
+    assert.ok(Array.isArray(pair.sampleScenarioOrder.godottsx));
     assert.ok(Array.isArray(pair.sampleScenarioOrder.godotjs));
     assert.equal(
       pair.sampleScenarioOrder.matched,
-      arraysEqual(pair.sampleScenarioOrder.jsbradge, pair.sampleScenarioOrder.godotjs),
+      arraysEqual(pair.sampleScenarioOrder.godottsx, pair.sampleScenarioOrder.godotjs),
     );
     assert.ok(pair.sampleObservableSink && typeof pair.sampleObservableSink === "object");
     validateObservableSink(
-      pair.sampleObservableSink.jsbradge,
-      pair.sampleScenarioOrder.jsbradge.length,
+      pair.sampleObservableSink.godottsx,
+      pair.sampleScenarioOrder.godottsx.length,
       COMMERCIAL_MEASUREMENT_PROTOCOL,
-      "sampleObservableSink.jsbradge",
+      "sampleObservableSink.godottsx",
     );
     validateObservableSink(
       pair.sampleObservableSink.godotjs,
@@ -932,12 +932,12 @@ function validateGodotJsCoreComparisonInternal(report, options) {
     assert.equal(
       pair.sampleObservableSink.matched,
       observableSinksEqual(
-        pair.sampleObservableSink.jsbradge,
+        pair.sampleObservableSink.godottsx,
         pair.sampleObservableSink.godotjs,
       ),
     );
     if (pair.sampleObservableSink.matched) {
-      assert.deepEqual(pair.sampleObservableSink.agreed, pair.sampleObservableSink.jsbradge);
+      assert.deepEqual(pair.sampleObservableSink.agreed, pair.sampleObservableSink.godottsx);
       assert.deepEqual(pair.sampleObservableSink.agreed, pair.sampleObservableSink.godotjs);
     } else {
       assert.equal(pair.sampleObservableSink.agreed, null);
@@ -950,7 +950,7 @@ function validateGodotJsCoreComparisonInternal(report, options) {
       validatePairValueEvidence(scenarioEvidence.iterations, `${scenarioEvidence.name}.iterations`);
       validatePairValueEvidence(scenarioEvidence.observableResult, `${scenarioEvidence.name}.observableResult`);
       assert.ok(scenarioEvidence.invariants && typeof scenarioEvidence.invariants === "object");
-      assert.equal(typeof scenarioEvidence.invariants.jsbradge, "boolean");
+      assert.equal(typeof scenarioEvidence.invariants.godottsx, "boolean");
       assert.equal(typeof scenarioEvidence.invariants.godotjs, "boolean");
       let semanticMatch = scenarioEvidence.iterations.matched && scenarioEvidence.observableResult.matched;
       if (scenarioEvidence.name === "method_call") {
@@ -991,7 +991,7 @@ function validateGodotJsCoreComparisonInternal(report, options) {
         scenarioEvidence.matched,
         !scenarioEvidence.comparable || (
           semanticMatch &&
-          scenarioEvidence.invariants.jsbradge &&
+          scenarioEvidence.invariants.godottsx &&
           scenarioEvidence.invariants.godotjs
         ),
       );
@@ -1022,15 +1022,15 @@ function validateGodotJsCoreComparisonInternal(report, options) {
       assert.ok(Array.isArray(excluded.reasons) && excluded.reasons.length > 0);
     }
     if (scenario.comparable) {
-      assert.ok(Number.isFinite(scenario.jsbradge.avgNs), `${scenario.name} jsbradge avgNs missing`);
+      assert.ok(Number.isFinite(scenario.godottsx.avgNs), `${scenario.name} godottsx avgNs missing`);
       assert.ok(Number.isFinite(scenario.godotjs.avgNs), `${scenario.name} godotjs avgNs missing`);
-      assert.ok(Number.isFinite(scenario.ratio.jsbradgeToGodotJsAvg), `${scenario.name} ratio missing`);
+      assert.ok(Number.isFinite(scenario.ratio.godottsxToGodotJsAvg), `${scenario.name} ratio missing`);
       assert.ok(Array.isArray(scenario.processes) && scenario.processes.length > 0, `${scenario.name} process comparisons missing`);
       assert.ok(Array.isArray(scenario.processRatios), `${scenario.name} process ratios missing`);
       assert.ok(Number.isFinite(scenario.worstRatio), `${scenario.name} worst ratio missing`);
       assert.ok(Array.isArray(scenario.processRatiosRaw), `${scenario.name} raw process ratios missing`);
       assert.ok(Number.isFinite(scenario.worstRatioRaw), `${scenario.name} raw worst ratio missing`);
-      assert.ok(Number.isFinite(scenario.ratio.jsbradgeToGodotJsAvgRaw), `${scenario.name} raw aggregate ratio missing`);
+      assert.ok(Number.isFinite(scenario.ratio.godottsxToGodotJsAvgRaw), `${scenario.name} raw aggregate ratio missing`);
       for (const process of scenario.processes) {
         assert.ok(Number.isInteger(process.iterations), `${scenario.name} process iterations missing`);
         assert.ok(process.observableEvidence && typeof process.observableEvidence === "object", `${scenario.name} observable evidence missing`);
@@ -1074,9 +1074,9 @@ function validateGodotJsCoreComparisonInternal(report, options) {
   const expectedSummary = {
     totalCoreScenarios: CORE_SCENARIOS.length,
     comparableScenarios: report.scenarios.filter(item => item.comparable === true).length,
-    jsbradgeNotSlowerScenarios: report.scenarios.filter(item => item.jsbradgeNotSlower === true).length,
+    godottsxNotSlowerScenarios: report.scenarios.filter(item => item.godottsxNotSlower === true).length,
     slowerScenarios: report.scenarios
-      .filter(item => item.comparable === true && item.jsbradgeNotSlower === false)
+      .filter(item => item.comparable === true && item.godottsxNotSlower === false)
       .map(item => item.name),
   };
   assert.deepEqual(report.summary, expectedSummary, "report summary mismatch");
@@ -1106,24 +1106,24 @@ function validateGodotJsCoreComparisonInternal(report, options) {
     assert.deepEqual(report.blockers, [], "positive core observation must have no blockers");
     assert.equal(report.coreComparisonClosed, true);
     assert.equal(report.summary.slowerScenarios.length, 0);
-    assert.equal(report.summary.jsbradgeNotSlowerScenarios, CORE_SCENARIOS.length);
-    assert.equal(report.inputs.jsbradge.processes.length, PROCESS_SAMPLE_COUNT);
+    assert.equal(report.summary.godottsxNotSlowerScenarios, CORE_SCENARIOS.length);
+    assert.equal(report.inputs.godottsx.processes.length, PROCESS_SAMPLE_COUNT);
     assert.equal(report.inputs.godotjs.processes.length, PROCESS_SAMPLE_COUNT);
     assert.equal(report.processLineage.verified, true);
     assert.equal(report.processLineage.slots.length, PROCESS_SAMPLE_COUNT);
     assert.equal(
-      report.processLineage.slots.every(slot => ["godotjs", "jsbradge"].every(engine =>
+      report.processLineage.slots.every(slot => ["godotjs", "godottsx"].every(engine =>
         slot[engine].provenanceVerification?.verified === true,
       )),
       true,
     );
-    assert.equal(report.inputs.jsbradge.processes.every(item => item.provenanceVerified === true), true);
+    assert.equal(report.inputs.godottsx.processes.every(item => item.provenanceVerified === true), true);
     assert.equal(report.inputs.godotjs.processes.every(item => item.provenanceVerified === true), true);
     assert.equal(report.environment.processPairs.length, PROCESS_SAMPLE_COUNT);
     assert.equal(report.environment.processPairs.every(item => item.comparable === true), true);
-    assert.equal(report.environment.withinEngine.jsbradge.length, PROCESS_SAMPLE_COUNT);
+    assert.equal(report.environment.withinEngine.godottsx.length, PROCESS_SAMPLE_COUNT);
     assert.equal(report.environment.withinEngine.godotjs.length, PROCESS_SAMPLE_COUNT);
-    assert.equal(report.environment.withinEngine.jsbradge.every(item => item.mismatches.length === 0), true);
+    assert.equal(report.environment.withinEngine.godottsx.every(item => item.mismatches.length === 0), true);
     assert.equal(report.environment.withinEngine.godotjs.every(item => item.mismatches.length === 0), true);
     assert.equal(report.runtimeMetricsByProcess.length, PROCESS_SAMPLE_COUNT);
     assert.equal(report.runtimeMetricsByProcess.every(item => item.nativeCellCreateCount === 0), true);
@@ -1203,7 +1203,7 @@ function resolveSample(sample, samplePath, expectedEngine, processIndex, require
     parsed = sampleCapture.value;
     validateSample(parsed, expectedEngine, requireFormalSample);
     const provenance = verifyBenchmarkProvenance(resolved, expectedEngine, sampleCapture, processIndex, hooks);
-    if (expectedEngine === "jsbradge" && provenance.verified) {
+    if (expectedEngine === "godottsx" && provenance.verified) {
       const raw = provenance.rawSample;
       const normalizedRawIdentity = normalizeNativeContainerConstructors(raw.nativeContainerConstructors);
       assert.deepEqual(
@@ -1390,12 +1390,12 @@ function collectArtifactIdentityBlockers(sampleSet, blockers) {
       blockers.push(`inconsistent-artifact-sha:${sampleSet.engine}:${key}`);
     }
   }
-  if (sampleSet.engine === "jsbradge") {
+  if (sampleSet.engine === "godottsx") {
     const runtimeHashes = verified
       .map(record => record.provenance.runtimeArtifact?.sha256)
       .filter(Boolean);
     if (runtimeHashes.length !== PROCESS_SAMPLE_COUNT || new Set(runtimeHashes).size !== 1) {
-      blockers.push("inconsistent-artifact-sha:jsbradge:runtimeArtifact");
+      blockers.push("inconsistent-artifact-sha:godottsx:runtimeArtifact");
     }
   }
 }
@@ -1431,7 +1431,7 @@ function sampleSetInputSummary(sampleSet) {
   };
 }
 
-function createProcessLineage(provided, jsbradgeSet, godotjsSet, hooks = {}) {
+function createProcessLineage(provided, godottsxSet, godotjsSet, hooks = {}) {
   if (provided === undefined || provided === null) {
     return {
       schemaVersion: 1,
@@ -1439,7 +1439,7 @@ function createProcessLineage(provided, jsbradgeSet, godotjsSet, hooks = {}) {
       runRoot: "",
       verified: false,
       blockers: ["process-lineage-missing"],
-      slots: createSyntheticProcessSlots(jsbradgeSet, godotjsSet),
+      slots: createSyntheticProcessSlots(godottsxSet, godotjsSet),
     };
   }
   const blockers = [];
@@ -1497,12 +1497,12 @@ function createProcessLineage(provided, jsbradgeSet, godotjsSet, hooks = {}) {
     if (!expectedLaunchOrder || !Array.isArray(slot.launchOrder) || !arraysEqual(slot.launchOrder, expectedLaunchOrder)) {
       blockers.push(`process-lineage-launch-order:process-${expectedProcessIndex}`);
     }
-    for (const engine of ["godotjs", "jsbradge"]) {
+    for (const engine of ["godotjs", "godottsx"]) {
       validateProcessLineageEntry({
         engine,
         processIndex: expectedProcessIndex,
         entry: slot[engine],
-        sampleSet: engine === "godotjs" ? godotjsSet : jsbradgeSet,
+        sampleSet: engine === "godotjs" ? godotjsSet : godottsxSet,
         runRoot,
         artifactPaths,
         blockers,
@@ -1638,13 +1638,13 @@ function preflightProcessLineage(provided) {
       assertPlainLineageObject(slot, `processLineage.slots[${slotIndex}]`);
       assertExactLineageKeys(
         slot,
-        ["processIndex", "launchOrder", "godotjs", "jsbradge"],
+        ["processIndex", "launchOrder", "godotjs", "godottsx"],
         `processLineage.slots[${slotIndex}]`,
       );
     } catch (error) {
       return `process-lineage-schema:${error.message}`;
     }
-    for (const engine of ["godotjs", "jsbradge"]) {
+    for (const engine of ["godotjs", "godottsx"]) {
       const engineDescriptor = Object.getOwnPropertyDescriptor(slot, engine);
       const entry = engineDescriptor && Object.hasOwn(engineDescriptor, "value")
         ? engineDescriptor.value
@@ -1789,11 +1789,11 @@ function verifyProcessDiskEvidence(entry, engine, processIndex, blockers) {
   }
 }
 
-function createSyntheticProcessSlots(jsbradgeSet, godotjsSet) {
-  const count = Math.max(jsbradgeSet.records.length, godotjsSet.records.length);
+function createSyntheticProcessSlots(godottsxSet, godotjsSet) {
+  const count = Math.max(godottsxSet.records.length, godotjsSet.records.length);
   return Array.from({ length: count }, (_unused, index) => {
     const processIndex = index + 1;
-    const launchOrder = index % 2 === 0 ? ["godotjs", "jsbradge"] : ["jsbradge", "godotjs"];
+    const launchOrder = index % 2 === 0 ? ["godotjs", "godottsx"] : ["godottsx", "godotjs"];
     const processEntry = (engine, sampleSet) => {
       const record = sampleSet.records[index];
       if (!record) return null;
@@ -1815,7 +1815,7 @@ function createSyntheticProcessSlots(jsbradgeSet, godotjsSet) {
       processIndex,
       launchOrder,
       godotjs: processEntry("godotjs", godotjsSet),
-      jsbradge: processEntry("jsbradge", jsbradgeSet),
+      godottsx: processEntry("godottsx", godottsxSet),
     };
   });
 }
@@ -1923,11 +1923,11 @@ function validateSample(sample, expectedEngine, requireRawSamples = false) {
   assert.ok(typeof sample.godotVersion === "string" && sample.godotVersion.length > 0);
   assert.ok(typeof sample.jsEngine === "string" && sample.jsEngine.length > 0);
   assert.match(sample.jsEngineVersion, /v8/i, "jsEngineVersion must identify the measured V8 implementation");
-  if (expectedEngine === "jsbradge") {
+  if (expectedEngine === "godottsx") {
     assert.match(
       sample.jsEngineVersion,
       /^v8\s+\d+(?:\.\d+)+$/i,
-      "JsBradge jsEngineVersion must contain the full native V8 version",
+      "GodotTSX jsEngineVersion must contain the full native V8 version",
     );
   }
   assert.equal(sample.clockSource, "godot.Time.get_ticks_usec");
@@ -2053,8 +2053,8 @@ function validateObservableSinkShape(value, label = "observableSink") {
 function validatePairValueEvidence(value, label) {
   assert.ok(value && typeof value === "object", `${label} pair evidence missing`);
   assert.equal(typeof value.matched, "boolean", `${label}.matched missing`);
-  assert.equal(value.matched, value.jsbradge === value.godotjs, `${label}.matched mismatch`);
-  assert.equal(value.agreed, value.matched ? value.jsbradge : null, `${label}.agreed mismatch`);
+  assert.equal(value.matched, value.godottsx === value.godotjs, `${label}.matched mismatch`);
+  assert.equal(value.agreed, value.matched ? value.godottsx : null, `${label}.agreed mismatch`);
 }
 
 function hasReliableRuntimeMetrics(sample) {
@@ -2132,7 +2132,7 @@ function createEngineTypedHostEvidence(records) {
     return { ...processEvidence, satisfiedForEvidence: failures.length === 0, failures };
   });
   const blockers = processes.flatMap(process => process.failures.map(
-    failure => `jsbradge-engine-typed-host:${failure}:process-${process.processIndex}`,
+    failure => `godottsx-engine-typed-host:${failure}:process-${process.processIndex}`,
   ));
   return {
     requiredMode,
@@ -2192,10 +2192,10 @@ function sampleInputSummary(resolvedSample) {
   };
 }
 
-function compareEnvironment(jsbradge, godotjs) {
+function compareEnvironment(godottsx, godotjs) {
   const blockers = [];
   const warnings = [];
-  if (!jsbradge || !godotjs) {
+  if (!godottsx || !godotjs) {
     return {
       comparable: false,
       sameDevice: false,
@@ -2210,20 +2210,20 @@ function compareEnvironment(jsbradge, godotjs) {
     };
   }
   const sameDevice = ["os", "cpu", "gpu", "runtimeClass"]
-    .every(key => String(jsbradge.device?.[key] || "") === String(godotjs.device?.[key] || ""));
-  const samePlatform = jsbradge.platform === godotjs.platform;
-  const sameGodotVersion = jsbradge.godotVersion === godotjs.godotVersion;
-  const jsbradgeGodotMajorMinor = godotMajorMinor(jsbradge.godotVersion);
+    .every(key => String(godottsx.device?.[key] || "") === String(godotjs.device?.[key] || ""));
+  const samePlatform = godottsx.platform === godotjs.platform;
+  const sameGodotVersion = godottsx.godotVersion === godotjs.godotVersion;
+  const godottsxGodotMajorMinor = godotMajorMinor(godottsx.godotVersion);
   const godotjsGodotMajorMinor = godotMajorMinor(godotjs.godotVersion);
   const sameGodotMajorMinor =
-    jsbradgeGodotMajorMinor.length > 0 &&
+    godottsxGodotMajorMinor.length > 0 &&
     godotjsGodotMajorMinor.length > 0 &&
-    jsbradgeGodotMajorMinor === godotjsGodotMajorMinor;
-  const godotVersionCompatibility = !jsbradgeGodotMajorMinor || !godotjsGodotMajorMinor
+    godottsxGodotMajorMinor === godotjsGodotMajorMinor;
+  const godotVersionCompatibility = !godottsxGodotMajorMinor || !godotjsGodotMajorMinor
     ? "mismatch"
     : (sameGodotVersion ? "exact" : (sameGodotMajorMinor ? "same-major-minor" : "mismatch"));
-  const sameJsEngine = jsbradge.jsEngine === godotjs.jsEngine;
-  const sameBuildType = jsbradge.buildType === godotjs.buildType;
+  const sameJsEngine = godottsx.jsEngine === godotjs.jsEngine;
+  const sameBuildType = godottsx.buildType === godotjs.buildType;
   if (!sameDevice) blockers.push("device-mismatch");
   if (!samePlatform) blockers.push("platform-mismatch");
   if (godotVersionCompatibility === "mismatch") blockers.push("godot-version-mismatch");
@@ -2239,12 +2239,12 @@ function compareEnvironment(jsbradge, godotjs) {
     godotVersionCompatibility,
     sameJsEngine,
     sameBuildType,
-    jsbradge: {
-      platform: jsbradge.platform,
-      godotVersion: jsbradge.godotVersion,
-      jsEngine: jsbradge.jsEngine,
-      buildType: jsbradge.buildType,
-      device: jsbradge.device,
+    godottsx: {
+      platform: godottsx.platform,
+      godotVersion: godottsx.godotVersion,
+      jsEngine: godottsx.jsEngine,
+      buildType: godottsx.buildType,
+      device: godottsx.device,
     },
     godotjs: {
       platform: godotjs.platform,
@@ -2258,23 +2258,23 @@ function compareEnvironment(jsbradge, godotjs) {
   };
 }
 
-function compareEnvironmentSets(jsbradgeSet, godotjsSet) {
-  const jsbradgeRecords = validRecords(jsbradgeSet);
+function compareEnvironmentSets(godottsxSet, godotjsSet) {
+  const godottsxRecords = validRecords(godottsxSet);
   const godotjsRecords = validRecords(godotjsSet);
-  const jsbradgeByProcess = new Map(jsbradgeRecords.map(record => [record.processIndex, record]));
+  const godottsxByProcess = new Map(godottsxRecords.map(record => [record.processIndex, record]));
   const godotjsByProcess = new Map(godotjsRecords.map(record => [record.processIndex, record]));
-  const commonProcessIndexes = [...jsbradgeByProcess.keys()]
+  const commonProcessIndexes = [...godottsxByProcess.keys()]
     .filter(processIndex => godotjsByProcess.has(processIndex))
     .sort((left, right) => left - right);
   const processPairs = commonProcessIndexes.map(processIndex => {
     const comparison = compareEnvironment(
-      jsbradgeByProcess.get(processIndex).sample,
+      godottsxByProcess.get(processIndex).sample,
       godotjsByProcess.get(processIndex).sample,
     );
     return { processIndex, ...comparison };
   });
   const withinEngine = {
-    jsbradge: compareWithinEngineEnvironment("jsbradge", jsbradgeRecords),
+    godottsx: compareWithinEngineEnvironment("godottsx", godottsxRecords),
     godotjs: compareWithinEngineEnvironment("godotjs", godotjsRecords),
   };
   const blockers = [];
@@ -2283,11 +2283,11 @@ function compareEnvironmentSets(jsbradgeSet, godotjsSet) {
     blockers.push(...pair.blockers);
     for (const warning of pair.warnings) {
       warnings.push(warning === "godot-patch-version-mismatch"
-        ? `godot-patch-version-mismatch:jsbradge-vs-godotjs:process-${pair.processIndex}`
+        ? `godot-patch-version-mismatch:godottsx-vs-godotjs:process-${pair.processIndex}`
         : warning);
     }
     for (const field of environmentMismatchFields(pair)) {
-      blockers.push(`environment-pair-mismatch:jsbradge-vs-godotjs:process-${pair.processIndex}:${field}`);
+      blockers.push(`environment-pair-mismatch:godottsx-vs-godotjs:process-${pair.processIndex}:${field}`);
     }
   }
   for (const [engine, comparisons] of Object.entries(withinEngine)) {
@@ -2303,7 +2303,7 @@ function compareEnvironmentSets(jsbradgeSet, godotjsSet) {
   }
   const allComparisons = [
     ...processPairs,
-    ...withinEngine.jsbradge.map(item => item.comparison),
+    ...withinEngine.godottsx.map(item => item.comparison),
     ...withinEngine.godotjs.map(item => item.comparison),
   ];
   const primary = processPairs[0] || compareEnvironment(null, null);
@@ -2313,7 +2313,7 @@ function compareEnvironmentSets(jsbradgeSet, godotjsSet) {
     comparable:
       processPairs.length > 0 &&
       processPairs.every(item => item.comparable === true) &&
-      withinEngine.jsbradge.every(item => item.mismatches.length === 0) &&
+      withinEngine.godottsx.every(item => item.mismatches.length === 0) &&
       withinEngine.godotjs.every(item => item.mismatches.length === 0),
     sameDevice: all("sameDevice"),
     samePlatform: all("samePlatform"),
@@ -2361,11 +2361,11 @@ function godotMajorMinor(version) {
   return match ? `${match[1]}.${match[2]}` : "";
 }
 
-function collectMissingCoreScenarios(jsbradge, godotjs) {
+function collectMissingCoreScenarios(godottsx, godotjs) {
   const missing = [];
   for (const name of CORE_SCENARIOS) {
-    if (jsbradge && !findScenario(jsbradge, name)) {
-      missing.push(`jsbradge:${name}`);
+    if (godottsx && !findScenario(godottsx, name)) {
+      missing.push(`godottsx:${name}`);
     }
     if (godotjs && !findScenario(godotjs, name)) {
       missing.push(`godotjs:${name}`);
@@ -2374,27 +2374,27 @@ function collectMissingCoreScenarios(jsbradge, godotjs) {
   return missing;
 }
 
-function collectNonEquivalentCoreScenarios(jsbradge, godotjs) {
+function collectNonEquivalentCoreScenarios(godottsx, godotjs) {
   const nonEquivalent = [];
-  if (!jsbradge || !godotjs) {
+  if (!godottsx || !godotjs) {
     return nonEquivalent;
   }
   for (const name of CORE_SCENARIOS) {
-    const jsbradgeScenario = findScenario(jsbradge, name);
+    const godottsxScenario = findScenario(godottsx, name);
     const godotjsScenario = findScenario(godotjs, name);
-    if (!jsbradgeScenario || !godotjsScenario) {
+    if (!godottsxScenario || !godotjsScenario) {
       continue;
     }
-    if (jsbradgeScenario.comparableWithGodotJS === false || godotjsScenario.comparableWithJsBradge === false) {
+    if (godottsxScenario.comparableWithGodotJS === false || godotjsScenario.comparableWithGodotTSX === false) {
       nonEquivalent.push(name);
     }
   }
   return nonEquivalent;
 }
 
-function collectMissingCoreScenariosForSets(jsbradgeSet, godotjsSet) {
+function collectMissingCoreScenariosForSets(godottsxSet, godotjsSet) {
   const missing = [];
-  for (const [engine, sampleSet] of [["jsbradge", jsbradgeSet], ["godotjs", godotjsSet]]) {
+  for (const [engine, sampleSet] of [["godottsx", godottsxSet], ["godotjs", godotjsSet]]) {
     for (const record of validRecords(sampleSet)) {
       for (const name of CORE_SCENARIOS) {
         if (!findScenario(record.sample, name)) missing.push(`${engine}:process-${record.processIndex}:${name}`);
@@ -2404,93 +2404,93 @@ function collectMissingCoreScenariosForSets(jsbradgeSet, godotjsSet) {
   return missing;
 }
 
-function collectNonEquivalentCoreScenariosForSets(jsbradgeSet, godotjsSet) {
+function collectNonEquivalentCoreScenariosForSets(godottsxSet, godotjsSet) {
   const nonEquivalent = [];
-  const pairCount = Math.min(jsbradgeSet.records.length, godotjsSet.records.length);
+  const pairCount = Math.min(godottsxSet.records.length, godotjsSet.records.length);
   for (let index = 0; index < pairCount; index += 1) {
-    const jsbradgeRecord = jsbradgeSet.records[index];
+    const godottsxRecord = godottsxSet.records[index];
     const godotjsRecord = godotjsSet.records[index];
-    const jsbradge = jsbradgeRecord?.error ? null : jsbradgeRecord?.sample;
+    const godottsx = godottsxRecord?.error ? null : godottsxRecord?.sample;
     const godotjs = godotjsRecord?.error ? null : godotjsRecord?.sample;
-    if (!jsbradge || !godotjs) continue;
-    for (const name of collectNonEquivalentCoreScenarios(jsbradge, godotjs)) {
+    if (!godottsx || !godotjs) continue;
+    for (const name of collectNonEquivalentCoreScenarios(godottsx, godotjs)) {
       nonEquivalent.push(pairCount === 1 ? name : `process-${index + 1}:${name}`);
     }
   }
   return nonEquivalent;
 }
 
-function createObservableComparisonEvidence(jsbradgeSet, godotjsSet, blockers) {
+function createObservableComparisonEvidence(godottsxSet, godotjsSet, blockers) {
   const processPairs = [];
-  const pairCount = Math.min(jsbradgeSet.records.length, godotjsSet.records.length);
+  const pairCount = Math.min(godottsxSet.records.length, godotjsSet.records.length);
   for (let index = 0; index < pairCount; index += 1) {
-    const jsbradgeRecord = jsbradgeSet.records[index];
+    const godottsxRecord = godottsxSet.records[index];
     const godotjsRecord = godotjsSet.records[index];
-    const jsbradge = jsbradgeRecord?.error ? null : jsbradgeRecord?.sample;
+    const godottsx = godottsxRecord?.error ? null : godottsxRecord?.sample;
     const godotjs = godotjsRecord?.error ? null : godotjsRecord?.sample;
-    if (!jsbradge || !godotjs) continue;
+    if (!godottsx || !godotjs) continue;
     const processIndex = index + 1;
-    const jsbradgeFullOrder = jsbradge.scenarios.map(item => item.name);
+    const godottsxFullOrder = godottsx.scenarios.map(item => item.name);
     const godotjsFullOrder = godotjs.scenarios.map(item => item.name);
-    const jsbradgeOrder = coreScenarioOrder(jsbradge);
+    const godottsxOrder = coreScenarioOrder(godottsx);
     const godotjsOrder = coreScenarioOrder(godotjs);
-    const orderMatched = arraysEqual(jsbradgeOrder, godotjsOrder);
+    const orderMatched = arraysEqual(godottsxOrder, godotjsOrder);
     if (!orderMatched) blockers.push(`observable-scenario-order-mismatch:process-${processIndex}`);
 
     const sinkFields = ["type", "algorithm", "value", "foldCount"];
-    const sinkMismatches = sinkFields.filter(field => jsbradge.coreObservableSink[field] !== godotjs.coreObservableSink[field]);
+    const sinkMismatches = sinkFields.filter(field => godottsx.coreObservableSink[field] !== godotjs.coreObservableSink[field]);
     for (const field of sinkMismatches) {
       blockers.push(`core-observable-sink-mismatch:process-${processIndex}:${field}`);
     }
     const sinkMatched = sinkMismatches.length === 0;
-    const sampleOrderMatched = arraysEqual(jsbradgeFullOrder, godotjsFullOrder);
+    const sampleOrderMatched = arraysEqual(godottsxFullOrder, godotjsFullOrder);
     if (!sampleOrderMatched) blockers.push(`sample-scenario-order-mismatch:process-${processIndex}`);
-    const sampleSinkMismatches = sinkFields.filter(field => jsbradge.observableSink[field] !== godotjs.observableSink[field]);
+    const sampleSinkMismatches = sinkFields.filter(field => godottsx.observableSink[field] !== godotjs.observableSink[field]);
     for (const field of sampleSinkMismatches) {
       blockers.push(`sample-observable-sink-mismatch:process-${processIndex}:${field}`);
     }
     const sampleSinkMatched = sampleSinkMismatches.length === 0;
     const scenarioEvidence = [];
     for (const name of CORE_SCENARIOS) {
-      const jsbradgeScenario = findScenario(jsbradge, name);
+      const godottsxScenario = findScenario(godottsx, name);
       const godotjsScenario = findScenario(godotjs, name);
-      if (!jsbradgeScenario || !godotjsScenario) continue;
-      const comparable = jsbradgeScenario.comparableWithGodotJS !== false && godotjsScenario.comparableWithJsBradge !== false;
-      const iterationsMatched = jsbradgeScenario.iterations === godotjsScenario.iterations;
-      const resultMatched = jsbradgeScenario.observableResult === godotjsScenario.observableResult;
+      if (!godottsxScenario || !godotjsScenario) continue;
+      const comparable = godottsxScenario.comparableWithGodotJS !== false && godotjsScenario.comparableWithGodotTSX !== false;
+      const iterationsMatched = godottsxScenario.iterations === godotjsScenario.iterations;
+      const resultMatched = godottsxScenario.observableResult === godotjsScenario.observableResult;
       const evidence = {
         name,
         comparable,
-        iterations: pairValueEvidence(jsbradgeScenario.iterations, godotjsScenario.iterations),
-        observableResult: pairValueEvidence(jsbradgeScenario.observableResult, godotjsScenario.observableResult),
+        iterations: pairValueEvidence(godottsxScenario.iterations, godotjsScenario.iterations),
+        observableResult: pairValueEvidence(godottsxScenario.observableResult, godotjsScenario.observableResult),
         invariants: {
-          jsbradge: scenarioObservableInvariantValid(jsbradgeScenario),
+          godottsx: scenarioObservableInvariantValid(godottsxScenario),
           godotjs: scenarioObservableInvariantValid(godotjsScenario),
         },
       };
       if (name === "method_call") {
-        evidence.methodChildCount = pairValueEvidence(jsbradgeScenario.methodChildCount, godotjsScenario.methodChildCount);
+        evidence.methodChildCount = pairValueEvidence(godottsxScenario.methodChildCount, godotjsScenario.methodChildCount);
       } else if (name === "property_get_set") {
-        evidence.finalProcessMode = pairValueEvidence(jsbradgeScenario.finalProcessMode, godotjsScenario.finalProcessMode);
+        evidence.finalProcessMode = pairValueEvidence(godottsxScenario.finalProcessMode, godotjsScenario.finalProcessMode);
       } else if (name === "signal_callback") {
         evidence.signalCallbackInvocationCount = pairValueEvidence(
-          jsbradgeScenario.signalCallbackInvocationCount,
+          godottsxScenario.signalCallbackInvocationCount,
           godotjsScenario.signalCallbackInvocationCount,
         );
         evidence.nativeSignalConnectionCount = pairValueEvidence(
-          jsbradgeScenario.nativeSignalConnectionCount,
+          godottsxScenario.nativeSignalConnectionCount,
           godotjsScenario.nativeSignalConnectionCount,
         );
         evidence.signalConnectedQueryCount = pairValueEvidence(
-          jsbradgeScenario.signalConnectedQueryCount,
+          godottsxScenario.signalConnectedQueryCount,
           godotjsScenario.signalConnectedQueryCount,
         );
         evidence.signalConnectAttemptCount = pairValueEvidence(
-          jsbradgeScenario.signalConnectAttemptCount,
+          godottsxScenario.signalConnectAttemptCount,
           godotjsScenario.signalConnectAttemptCount,
         );
         evidence.nativeSignalConnectionCreateCount = pairValueEvidence(
-          jsbradgeScenario.nativeSignalConnectionCreateCount,
+          godottsxScenario.nativeSignalConnectionCreateCount,
           godotjsScenario.nativeSignalConnectionCreateCount,
         );
       }
@@ -2521,11 +2521,11 @@ function createObservableComparisonEvidence(jsbradgeSet, godotjsSet, blockers) {
         }
       }
 
-      collectObservableInvariantBlockers("jsbradge", processIndex, jsbradgeScenario, blockers);
+      collectObservableInvariantBlockers("godottsx", processIndex, godottsxScenario, blockers);
       collectObservableInvariantBlockers("godotjs", processIndex, godotjsScenario, blockers);
       evidence.matched = !comparable || (
-        scenarioObservableEvidenceMatches(jsbradgeScenario, godotjsScenario) &&
-        evidence.invariants.jsbradge &&
+        scenarioObservableEvidenceMatches(godottsxScenario, godotjsScenario) &&
+        evidence.invariants.godottsx &&
         evidence.invariants.godotjs
       );
       scenarioEvidence.push(evidence);
@@ -2542,24 +2542,24 @@ function createObservableComparisonEvidence(jsbradgeSet, godotjsSet, blockers) {
       matched,
       scenarioOrder: {
         matched: orderMatched,
-        jsbradge: jsbradgeOrder,
+        godottsx: godottsxOrder,
         godotjs: godotjsOrder,
       },
       observableSink: {
         matched: sinkMatched,
-        agreed: sinkMatched ? { ...jsbradge.coreObservableSink } : null,
-        jsbradge: { ...jsbradge.coreObservableSink },
+        agreed: sinkMatched ? { ...godottsx.coreObservableSink } : null,
+        godottsx: { ...godottsx.coreObservableSink },
         godotjs: { ...godotjs.coreObservableSink },
       },
       sampleScenarioOrder: {
         matched: sampleOrderMatched,
-        jsbradge: jsbradgeFullOrder,
+        godottsx: godottsxFullOrder,
         godotjs: godotjsFullOrder,
       },
       sampleObservableSink: {
         matched: sampleSinkMatched,
-        agreed: sampleSinkMatched ? { ...jsbradge.observableSink } : null,
-        jsbradge: { ...jsbradge.observableSink },
+        agreed: sampleSinkMatched ? { ...godottsx.observableSink } : null,
+        godottsx: { ...godottsx.observableSink },
         godotjs: { ...godotjs.observableSink },
       },
       scenarios: scenarioEvidence,
@@ -2627,31 +2627,31 @@ function scenarioObservableInvariantValid(scenario) {
   return true;
 }
 
-function pairValueEvidence(jsbradge, godotjs) {
+function pairValueEvidence(godottsx, godotjs) {
   return {
-    matched: jsbradge === godotjs,
-    agreed: jsbradge === godotjs ? jsbradge : null,
-    jsbradge,
+    matched: godottsx === godotjs,
+    agreed: godottsx === godotjs ? godottsx : null,
+    godottsx,
     godotjs,
   };
 }
 
-function scenarioObservableEvidenceMatches(jsbradge, godotjs) {
-  if (jsbradge.iterations !== godotjs.iterations || jsbradge.observableResult !== godotjs.observableResult) return false;
-  if (jsbradge.name === "method_call" && jsbradge.methodChildCount !== godotjs.methodChildCount) return false;
-  if (jsbradge.name === "property_get_set" && jsbradge.finalProcessMode !== godotjs.finalProcessMode) return false;
-  if (jsbradge.name === "signal_callback" &&
-      (jsbradge.signalCallbackInvocationCount !== godotjs.signalCallbackInvocationCount ||
-       jsbradge.nativeSignalConnectionCount !== godotjs.nativeSignalConnectionCount ||
-       jsbradge.signalConnectedQueryCount !== godotjs.signalConnectedQueryCount ||
-       jsbradge.signalConnectAttemptCount !== godotjs.signalConnectAttemptCount ||
-       jsbradge.nativeSignalConnectionCreateCount !== godotjs.nativeSignalConnectionCreateCount)) return false;
+function scenarioObservableEvidenceMatches(godottsx, godotjs) {
+  if (godottsx.iterations !== godotjs.iterations || godottsx.observableResult !== godotjs.observableResult) return false;
+  if (godottsx.name === "method_call" && godottsx.methodChildCount !== godotjs.methodChildCount) return false;
+  if (godottsx.name === "property_get_set" && godottsx.finalProcessMode !== godotjs.finalProcessMode) return false;
+  if (godottsx.name === "signal_callback" &&
+      (godottsx.signalCallbackInvocationCount !== godotjs.signalCallbackInvocationCount ||
+       godottsx.nativeSignalConnectionCount !== godotjs.nativeSignalConnectionCount ||
+       godottsx.signalConnectedQueryCount !== godotjs.signalConnectedQueryCount ||
+       godottsx.signalConnectAttemptCount !== godotjs.signalConnectAttemptCount ||
+       godottsx.nativeSignalConnectionCreateCount !== godotjs.nativeSignalConnectionCreateCount)) return false;
   return true;
 }
 
-function observableSinksEqual(jsbradge, godotjs) {
+function observableSinksEqual(godottsx, godotjs) {
   return ["type", "algorithm", "value", "foldCount"]
-    .every(field => jsbradge?.[field] === godotjs?.[field]);
+    .every(field => godottsx?.[field] === godotjs?.[field]);
 }
 
 function arraysEqual(left, right) {
@@ -2664,79 +2664,79 @@ function coreScenarioOrder(sample) {
     .map(scenario => scenario.name);
 }
 
-function compareScenario(name, jsbradgeSet, godotjsSet) {
+function compareScenario(name, godottsxSet, godotjsSet) {
   const processes = [];
   const excludedProcesses = [];
-  const pairCount = Math.max(jsbradgeSet.records.length, godotjsSet.records.length);
+  const pairCount = Math.max(godottsxSet.records.length, godotjsSet.records.length);
   for (let index = 0; index < pairCount; index += 1) {
-    const jsbradgeRecord = jsbradgeSet.records[index];
+    const godottsxRecord = godottsxSet.records[index];
     const godotjsRecord = godotjsSet.records[index];
-    const jsbradgeSample = jsbradgeRecord?.error ? null : jsbradgeRecord?.sample;
+    const godottsxSample = godottsxRecord?.error ? null : godottsxRecord?.sample;
     const godotjsSample = godotjsRecord?.error ? null : godotjsRecord?.sample;
     const exclusionReasons = [];
-    if (!jsbradgeSample) exclusionReasons.push(`invalid-or-missing-sample:jsbradge`);
+    if (!godottsxSample) exclusionReasons.push(`invalid-or-missing-sample:godottsx`);
     if (!godotjsSample) exclusionReasons.push(`invalid-or-missing-sample:godotjs`);
     if (exclusionReasons.length > 0) {
       excludedProcesses.push({ processIndex: index + 1, reasons: exclusionReasons });
       continue;
     }
-    const jsbradgeScenario = jsbradgeSample
-      ? findScenario(jsbradgeSample, name)
+    const godottsxScenario = godottsxSample
+      ? findScenario(godottsxSample, name)
       : null;
     const godotjsScenario = godotjsSample
       ? findScenario(godotjsSample, name)
       : null;
     const equivalent = Boolean(
-      jsbradgeScenario &&
+      godottsxScenario &&
       godotjsScenario &&
-      arraysEqual(coreScenarioOrder(jsbradgeSample), coreScenarioOrder(godotjsSample)) &&
-      observableSinksEqual(jsbradgeSample.coreObservableSink, godotjsSample.coreObservableSink) &&
-      jsbradgeScenario.comparableWithGodotJS !== false &&
-      godotjsScenario.comparableWithJsBradge !== false &&
-      scenarioObservableEvidenceMatches(jsbradgeScenario, godotjsScenario) &&
-      scenarioObservableInvariantValid(jsbradgeScenario) &&
+      arraysEqual(coreScenarioOrder(godottsxSample), coreScenarioOrder(godotjsSample)) &&
+      observableSinksEqual(godottsxSample.coreObservableSink, godotjsSample.coreObservableSink) &&
+      godottsxScenario.comparableWithGodotJS !== false &&
+      godotjsScenario.comparableWithGodotTSX !== false &&
+      scenarioObservableEvidenceMatches(godottsxScenario, godotjsScenario) &&
+      scenarioObservableInvariantValid(godottsxScenario) &&
       scenarioObservableInvariantValid(godotjsScenario),
     );
     if (!equivalent) {
       excludedProcesses.push({ processIndex: index + 1, reasons: ["non-equivalent-scenario-evidence"] });
       continue;
     }
-    const jsbradgeMetric = metric(jsbradgeScenario);
+    const godottsxMetric = metric(godottsxScenario);
     const godotjsMetric = metric(godotjsScenario);
-    const averageRatioRaw = jsbradgeMetric.avgNs / godotjsMetric.avgNs;
+    const averageRatioRaw = godottsxMetric.avgNs / godotjsMetric.avgNs;
     const averageRatio = round(averageRatioRaw);
     processes.push({
       processIndex: index + 1,
-      jsbradgeProcessId: jsbradgeSample.processId ?? null,
+      godottsxProcessId: godottsxSample.processId ?? null,
       godotjsProcessId: godotjsSample.processId ?? null,
-      iterations: Number(jsbradgeScenario.iterations),
+      iterations: Number(godottsxScenario.iterations),
       observableEvidence: {
-        observableResult: Number(jsbradgeScenario.observableResult),
-        observableSink: { ...jsbradgeSample.coreObservableSink },
-        ...(name === "method_call" ? { methodChildCount: Number(jsbradgeScenario.methodChildCount) } : {}),
-        ...(name === "property_get_set" ? { finalProcessMode: Number(jsbradgeScenario.finalProcessMode) } : {}),
+        observableResult: Number(godottsxScenario.observableResult),
+        observableSink: { ...godottsxSample.coreObservableSink },
+        ...(name === "method_call" ? { methodChildCount: Number(godottsxScenario.methodChildCount) } : {}),
+        ...(name === "property_get_set" ? { finalProcessMode: Number(godottsxScenario.finalProcessMode) } : {}),
         ...(name === "signal_callback" ? {
-          signalCallbackInvocationCount: Number(jsbradgeScenario.signalCallbackInvocationCount),
-          nativeSignalConnectionCount: Number(jsbradgeScenario.nativeSignalConnectionCount),
-          signalConnectedQueryCount: Number(jsbradgeScenario.signalConnectedQueryCount),
-          signalConnectAttemptCount: Number(jsbradgeScenario.signalConnectAttemptCount),
-          nativeSignalConnectionCreateCount: Number(jsbradgeScenario.nativeSignalConnectionCreateCount),
+          signalCallbackInvocationCount: Number(godottsxScenario.signalCallbackInvocationCount),
+          nativeSignalConnectionCount: Number(godottsxScenario.nativeSignalConnectionCount),
+          signalConnectedQueryCount: Number(godottsxScenario.signalConnectedQueryCount),
+          signalConnectAttemptCount: Number(godottsxScenario.signalConnectAttemptCount),
+          nativeSignalConnectionCreateCount: Number(godottsxScenario.nativeSignalConnectionCreateCount),
         } : {}),
       },
-      jsbradge: jsbradgeMetric,
+      godottsx: godottsxMetric,
       godotjs: godotjsMetric,
       averageRatioRaw,
       averageRatio,
-      jsbradgeNotSlower: averageRatioRaw <= 1,
+      godottsxNotSlower: averageRatioRaw <= 1,
     });
   }
   const comparable = processes.length > 0 && new Set(processes.map(item => item.iterations)).size === 1;
   const processRatiosRaw = processes.map(item => item.averageRatioRaw);
   const processRatioGate = evaluateProcessRatios(processRatiosRaw);
-  const jsbradgeMetric = aggregateProcessMetrics(processes.map(item => item.jsbradge));
+  const godottsxMetric = aggregateProcessMetrics(processes.map(item => item.godottsx));
   const godotjsMetric = aggregateProcessMetrics(processes.map(item => item.godotjs));
   const ratioRaw = comparable
-    ? avg(processes.map(item => item.jsbradge.avgNs)) / avg(processes.map(item => item.godotjs.avgNs))
+    ? avg(processes.map(item => item.godottsx.avgNs)) / avg(processes.map(item => item.godotjs.avgNs))
     : null;
   const ratio = comparable ? round(ratioRaw) : null;
   const allRatiosRaw = [
@@ -2749,7 +2749,7 @@ function compareScenario(name, jsbradgeSet, godotjsSet) {
     name,
     comparable,
     iterations: comparable ? processes[0].iterations : 0,
-    jsbradge: jsbradgeMetric,
+    godottsx: godottsxMetric,
     godotjs: godotjsMetric,
     processes,
     excludedProcesses,
@@ -2758,8 +2758,8 @@ function compareScenario(name, jsbradgeSet, godotjsSet) {
     worstRatioRaw,
     worstRatio,
     ratio: {
-      jsbradgeToGodotJsAvgRaw: ratioRaw,
-      jsbradgeToGodotJsAvg: ratio,
+      godottsxToGodotJsAvgRaw: ratioRaw,
+      godottsxToGodotJsAvg: ratio,
     },
     statistics: {
       processCountRequired: PROCESS_SAMPLE_COUNT,
@@ -2775,7 +2775,7 @@ function compareScenario(name, jsbradgeSet, godotjsSet) {
       } : null,
     },
     comparabilityNote: comparable ? "" : "missing-or-non-equivalent-process-sample",
-    jsbradgeNotSlower: comparable && processRatioGate.allowed,
+    godottsxNotSlower: comparable && processRatioGate.allowed,
   };
   Object.assign(scenario, deriveScenarioObservationState(scenario));
   return scenario;
@@ -2866,7 +2866,7 @@ function renderMarkdown(report) {
     `- sameJsEngine=${report.environment.sameJsEngine}`,
     `- sameBuildType=${report.environment.sameBuildType}`,
     "",
-    "## JsBradge native wrapper counters",
+    "## GodotTSX native wrapper counters",
     "",
     `- reliable=${report.runtimeMetrics.reliable === true}`,
     `- source=${report.runtimeMetrics.source || ""}`,
@@ -2880,13 +2880,13 @@ function renderMarkdown(report) {
     `- gcEnqueueCount=${displayMetric(report.runtimeMetrics.gcEnqueueCount)}`,
     `- drainedRecordCount=${displayMetric(report.runtimeMetrics.drainedRecordCount)}`,
     "",
-    "## JsBradge runtime metrics by process",
+    "## GodotTSX runtime metrics by process",
     "",
     "| process | wrapperAllocationCount | nativeCellCreateCount | releaseQueueDrainCount | reservedRecordCount | awaitingGcReleaseCount | recordAllocationCount | recordReuseCount | gcEnqueueCount | drainedRecordCount |",
     "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ...report.runtimeMetricsByProcess.map(item => `| process-${item.processIndex} | ${displayMetric(item.wrapperAllocationCount)} | ${displayMetric(item.nativeCellCreateCount)} | ${displayMetric(item.releaseQueueDrainCount)} | ${displayMetric(item.reservedRecordCount)} | ${displayMetric(item.awaitingGcReleaseCount)} | ${displayMetric(item.recordAllocationCount)} | ${displayMetric(item.recordReuseCount)} | ${displayMetric(item.gcEnqueueCount)} | ${displayMetric(item.drainedRecordCount)} |`),
     "",
-    "## JsBradge Engine Typed Host evidence",
+    "## GodotTSX Engine Typed Host evidence",
     "",
     `- requiredMode=${report.engineTypedHostEvidence.requiredMode}`,
     `- requiredCapabilityMask=${report.engineTypedHostEvidence.requiredCapabilityMask}`,
@@ -2905,7 +2905,7 @@ function renderMarkdown(report) {
     "",
     "| slot | launch order | engine | processId | output | raw | log | provenance | identity algorithm | identity canonicalization | identity sha256 | provenance verified | provenance sidecar | provenance SHA-256 | error |",
     "| ---: | --- | --- | ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
-    ...report.processLineage.slots.flatMap(slot => ["godotjs", "jsbradge"].map(engine => {
+    ...report.processLineage.slots.flatMap(slot => ["godotjs", "godottsx"].map(engine => {
       const entry = slot[engine] || {};
       return `| slot-${slot.processIndex} | ${(slot.launchOrder || []).join(" then ")} | ${engine} | ${displayMetric(entry.processId)} | ${entry.outputPath || ""} | ${entry.rawSamplePath || ""} | ${entry.logPath || ""} | ${entry.provenancePath || ""} | ${entry.sampleIdentity?.algorithm || ""} | ${entry.sampleIdentity?.canonicalization || ""} | ${entry.sampleIdentity?.sha256 || ""} | ${entry.provenanceVerification?.verified === true} | ${entry.provenanceVerification?.provenancePath || ""} | ${entry.provenanceVerification?.provenanceFile?.sha256 || ""} | ${entry.provenanceVerification?.error || ""} |`;
     })),
@@ -2914,15 +2914,15 @@ function renderMarkdown(report) {
     "",
     `- allMatched=${report.observableEvidence.allMatched}`,
     "",
-    "| process | matched | coreScenarioOrderMatched | coreObservableSinkMatched | sink type (JsBradge/GodotJS) | sink algorithm (JsBradge/GodotJS) | sink value (JsBradge/GodotJS) | sink foldCount (JsBradge/GodotJS) |",
+    "| process | matched | coreScenarioOrderMatched | coreObservableSinkMatched | sink type (GodotTSX/GodotJS) | sink algorithm (GodotTSX/GodotJS) | sink value (GodotTSX/GodotJS) | sink foldCount (GodotTSX/GodotJS) |",
     "| ---: | --- | --- | --- | --- | --- | --- | --- |",
     ...report.observableEvidence.processPairs.map(observableSinkMarkdownRow),
     "",
-    "| process | sampleScenarioOrderMatched | sampleObservableSinkMatched | sample sink value (JsBradge/GodotJS) | sample sink foldCount (JsBradge/GodotJS) |",
+    "| process | sampleScenarioOrderMatched | sampleObservableSinkMatched | sample sink value (GodotTSX/GodotJS) | sample sink foldCount (GodotTSX/GodotJS) |",
     "| ---: | --- | --- | --- | --- |",
     ...report.observableEvidence.processPairs.map(sampleObservableSinkMarkdownRow),
     "",
-    "| process | scenario | comparable | matched | iterations (JsBradge/GodotJS) | observableResult (JsBradge/GodotJS) | methodChildCount (JsBradge/GodotJS) | finalProcessMode (JsBradge/GodotJS) | signalCallbackInvocationCount (JsBradge/GodotJS) | nativeSignalConnectionCount (JsBradge/GodotJS) | signalConnectedQueryCount (JsBradge/GodotJS) | signalConnectAttemptCount (JsBradge/GodotJS) | nativeSignalConnectionCreateCount (JsBradge/GodotJS) |",
+    "| process | scenario | comparable | matched | iterations (GodotTSX/GodotJS) | observableResult (GodotTSX/GodotJS) | methodChildCount (GodotTSX/GodotJS) | finalProcessMode (GodotTSX/GodotJS) | signalCallbackInvocationCount (GodotTSX/GodotJS) | nativeSignalConnectionCount (GodotTSX/GodotJS) | signalConnectedQueryCount (GodotTSX/GodotJS) | signalConnectAttemptCount (GodotTSX/GodotJS) | nativeSignalConnectionCreateCount (GodotTSX/GodotJS) |",
     "| ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ...report.observableEvidence.processPairs.flatMap(pair =>
       pair.scenarios.map(scenario => observableScenarioMarkdownRow(pair.processIndex, scenario)),
@@ -2933,13 +2933,13 @@ function renderMarkdown(report) {
     "| case | engine | iterations | sampleRounds | avgNs | p50Ns | p95Ns | maxNs | allocBytesPerOp | peakMemoryBytes |",
     "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ...report.scenarios.flatMap(item => [
-      metricMarkdownRow(item.name, "JsBradge", item.iterations, item.jsbradge),
+      metricMarkdownRow(item.name, "GodotTSX", item.iterations, item.godottsx),
       metricMarkdownRow(item.name, "GodotJS", item.iterations, item.godotjs),
     ]),
     "",
-    "| case | comparable | process ratios (JsBradge/GodotJS avg) | worst process ratio | geometric mean | bootstrap upper | sign-test p | aggregate ratio (informational) | JsBradge 不慢于 GodotJS |",
+    "| case | comparable | process ratios (GodotTSX/GodotJS avg) | worst process ratio | geometric mean | bootstrap upper | sign-test p | aggregate ratio (informational) | GodotTSX 不慢于 GodotJS |",
     "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |",
-    ...report.scenarios.map(item => `| \`${item.name}\` | ${item.comparable} | ${(item.processRatios || []).map(displayMetric).join(", ")} | ${displayMetric(item.worstRatio)} | ${displayMetric(item.statistics.geometricMean)} | ${displayMetric(item.statistics.bootstrap?.upperBound)} | ${displayMetric(item.statistics.signTest?.pValue)} | ${displayMetric(item.ratio.jsbradgeToGodotJsAvg)} | ${item.jsbradgeNotSlower} |`),
+    ...report.scenarios.map(item => `| \`${item.name}\` | ${item.comparable} | ${(item.processRatios || []).map(displayMetric).join(", ")} | ${displayMetric(item.worstRatio)} | ${displayMetric(item.statistics.geometricMean)} | ${displayMetric(item.statistics.bootstrap?.upperBound)} | ${displayMetric(item.statistics.signTest?.pValue)} | ${displayMetric(item.ratio.godottsxToGodotJsAvg)} | ${item.godottsxNotSlower} |`),
     "",
     "## 基础报告边界",
     "",
@@ -2950,15 +2950,15 @@ function renderMarkdown(report) {
 }
 
 function observableSinkMarkdownRow(pair) {
-  const jsbradge = pair.observableSink.jsbradge;
+  const godottsx = pair.observableSink.godottsx;
   const godotjs = pair.observableSink.godotjs;
-  return `| ${pair.processIndex} | ${pair.matched} | ${pair.scenarioOrder.matched} | ${pair.observableSink.matched} | ${displayPair(jsbradge.type, godotjs.type)} | ${displayPair(jsbradge.algorithm, godotjs.algorithm)} | ${displayPair(jsbradge.value, godotjs.value)} | ${displayPair(jsbradge.foldCount, godotjs.foldCount)} |`;
+  return `| ${pair.processIndex} | ${pair.matched} | ${pair.scenarioOrder.matched} | ${pair.observableSink.matched} | ${displayPair(godottsx.type, godotjs.type)} | ${displayPair(godottsx.algorithm, godotjs.algorithm)} | ${displayPair(godottsx.value, godotjs.value)} | ${displayPair(godottsx.foldCount, godotjs.foldCount)} |`;
 }
 
 function sampleObservableSinkMarkdownRow(pair) {
-  const jsbradge = pair.sampleObservableSink.jsbradge;
+  const godottsx = pair.sampleObservableSink.godottsx;
   const godotjs = pair.sampleObservableSink.godotjs;
-  return `| ${pair.processIndex} | ${pair.sampleScenarioOrder.matched} | ${pair.sampleObservableSink.matched} | ${displayPair(jsbradge.value, godotjs.value)} | ${displayPair(jsbradge.foldCount, godotjs.foldCount)} |`;
+  return `| ${pair.processIndex} | ${pair.sampleScenarioOrder.matched} | ${pair.sampleObservableSink.matched} | ${displayPair(godottsx.value, godotjs.value)} | ${displayPair(godottsx.foldCount, godotjs.foldCount)} |`;
 }
 
 function observableScenarioMarkdownRow(processIndex, scenario) {
@@ -2966,11 +2966,11 @@ function observableScenarioMarkdownRow(processIndex, scenario) {
 }
 
 function displayPairEvidence(value) {
-  return value ? displayPair(value.jsbradge, value.godotjs) : "n/a";
+  return value ? displayPair(value.godottsx, value.godotjs) : "n/a";
 }
 
-function displayPair(jsbradge, godotjs) {
-  return `${displayMetric(jsbradge)} / ${displayMetric(godotjs)}`;
+function displayPair(godottsx, godotjs) {
+  return `${displayMetric(godottsx)} / ${displayMetric(godotjs)}`;
 }
 
 function readJson(filePath) {
@@ -2990,8 +2990,8 @@ function resolveBenchmarkEvidenceExtensionEvidence(generatedInputs) {
     generatedInputs && Array.isArray(generatedInputs.files),
     "Benchmark evidence extension generated-input manifest missing",
   );
-  const descriptorSuffix = "/addons/jsbradge_benchmark_evidence/jsbradge_benchmark_evidence.gdextension";
-  const librarySuffix = "/addons/jsbradge_benchmark_evidence/bin/windows/release/jsbradge_benchmark_evidence.dll";
+  const descriptorSuffix = "/addons/godottsx_benchmark_evidence/godottsx_benchmark_evidence.gdextension";
+  const librarySuffix = "/addons/godottsx_benchmark_evidence/bin/windows/release/godottsx_benchmark_evidence.dll";
   const normalizedFiles = generatedInputs.files.map(file => ({
     file,
     normalizedPath: `/${String(file?.path || "").replace(/\\/g, "/")}`,
@@ -3059,13 +3059,13 @@ function prepareBenchmarkRunEvidence(options) {
       file: trustedFileEvidence(
         binding.runtime.descriptorRealPath,
         binding.runtime.addonRootRealPath,
-        "JsBradge runtime descriptor",
+        "GodotTSX runtime descriptor",
       ),
     };
     evidence.runtimeArtifact = trustedFileEvidence(
       binding.runtime.runtimeRealPath,
       binding.runtime.addonRootRealPath,
-      "JsBradge staged runtime DLL",
+      "GodotTSX staged runtime DLL",
     );
   }
   return evidence;
@@ -3140,13 +3140,13 @@ function verifyCurrentBenchmarkInputEvidence(preEvidence, options = {}) {
       preEvidence.runtimeDescriptor.file,
       preEvidence.runtimeDescriptor.file.realPath,
       preEvidence.runtimeDescriptor.file.trustedRoot,
-      "JsBradge runtime descriptor",
+      "GodotTSX runtime descriptor",
     );
     verifyTrustedFileEvidence(
       preEvidence.runtimeArtifact,
       preEvidence.runtimeArtifact.realPath,
       preEvidence.runtimeArtifact.trustedRoot,
-      "JsBradge runtime artifact",
+      "GodotTSX runtime artifact",
     );
   }
 }
@@ -3225,9 +3225,9 @@ function resolveBenchmarkRunBinding(options) {
   assertCanonicalProvenanceSidecarSet(outputPath, false);
 
   const engine = String(options.engine || "");
-  assert.ok(engine === "jsbradge" || engine === "godotjs", `Unsupported benchmark engine: ${engine}`);
-  const runtime = engine === "jsbradge"
-    ? resolveJsBradgeRuntimeBinding(projectRealPath, String(options.runtimeLibraryKey || ""))
+  assert.ok(engine === "godottsx" || engine === "godotjs", `Unsupported benchmark engine: ${engine}`);
+  const runtime = engine === "godottsx"
+    ? resolveGodotTSXRuntimeBinding(projectRealPath, String(options.runtimeLibraryKey || ""))
     : null;
   return {
     engine,
@@ -3247,23 +3247,23 @@ function resolveBenchmarkRunBinding(options) {
   };
 }
 
-function resolveJsBradgeRuntimeBinding(projectRealPath, selectedLibraryKey) {
+function resolveGodotTSXRuntimeBinding(projectRealPath, selectedLibraryKey) {
   assert.match(selectedLibraryKey, /^windows\.(?:debug|release)\.x86_64$/, "Invalid Windows runtime library key");
-  const addonRoot = path.join(projectRealPath, "addons", "jsbradge_runtime");
-  const addonRootRealPath = trustedDirectoryRealPath(addonRoot, "JsBradge addon root");
+  const addonRoot = path.join(projectRealPath, "addons", "godottsx_runtime");
+  const addonRootRealPath = trustedDirectoryRealPath(addonRoot, "GodotTSX addon root");
   const descriptors = listFilesWithExtension(addonRootRealPath, ".gdextension", 1024);
-  assert.equal(descriptors.length, 1, `Multiple or missing JsBradge runtime descriptors: ${descriptors.length}`);
-  const descriptorRealPath = trustedFileRealPath(descriptors[0], addonRootRealPath, "JsBradge runtime descriptor");
+  assert.equal(descriptors.length, 1, `Multiple or missing GodotTSX runtime descriptors: ${descriptors.length}`);
+  const descriptorRealPath = trustedFileRealPath(descriptors[0], addonRootRealPath, "GodotTSX runtime descriptor");
   const source = fs.readFileSync(descriptorRealPath, "utf8").replace(/^\uFEFF/u, "");
   const matches = parseDescriptorLibraryValues(source, selectedLibraryKey);
   assert.equal(matches.length, 1, `Multiple or missing descriptor entries for ${selectedLibraryKey}`);
   const selectedResourcePath = matches[0];
-  assert.match(selectedResourcePath, /^res:\/\/addons\/jsbradge_runtime\//, "Runtime descriptor path escapes trusted addon root");
+  assert.match(selectedResourcePath, /^res:\/\/addons\/godottsx_runtime\//, "Runtime descriptor path escapes trusted addon root");
   const resourceRelativePath = selectedResourcePath.slice("res://".length);
   assert.equal(resourceRelativePath.split("/").includes(".."), false, "Runtime descriptor path traversal is forbidden");
   const runtimePath = path.join(projectRealPath, ...resourceRelativePath.split("/"));
-  const runtimeRealPath = trustedFileRealPath(runtimePath, addonRootRealPath, "JsBradge staged runtime DLL");
-  assert.equal(path.basename(runtimeRealPath).toLowerCase(), "jsbradge_runtime.dll", "Unexpected staged runtime DLL name");
+  const runtimeRealPath = trustedFileRealPath(runtimePath, addonRootRealPath, "GodotTSX staged runtime DLL");
+  assert.equal(path.basename(runtimeRealPath).toLowerCase(), "godottsx_runtime.dll", "Unexpected staged runtime DLL name");
   return {
     addonRootRealPath,
     descriptorRealPath,
@@ -3974,21 +3974,21 @@ function verifyBenchmarkProvenance(samplePath, expectedEngine, sampleCapture, ex
     assert.deepEqual(pathIndexes, [pre.command.args.indexOf("--path")]);
     assert.equal(pathIndexes.length, 1);
     assert.equal(pre.command.args[pathIndexes[0] + 1], pre.command.projectRealPath);
-    if (expectedEngine === "jsbradge") {
-      assert.ok(pre.runtimeDescriptor && pre.runtimeArtifact, "JsBradge runtime binding missing");
+    if (expectedEngine === "godottsx") {
+      assert.ok(pre.runtimeDescriptor && pre.runtimeArtifact, "GodotTSX runtime binding missing");
       verifyTrustedFileEvidence(
         pre.runtimeDescriptor.file,
         pre.runtimeDescriptor.file.realPath,
         pre.runtimeDescriptor.file.trustedRoot,
-        "JsBradge runtime descriptor",
+        "GodotTSX runtime descriptor",
       );
       verifyTrustedFileEvidence(
         pre.runtimeArtifact,
         pre.runtimeArtifact.realPath,
         pre.runtimeArtifact.trustedRoot,
-        "JsBradge runtime artifact",
+        "GodotTSX runtime artifact",
       );
-      assert.match(pre.runtimeDescriptor.selectedResourcePath, /^res:\/\/addons\/jsbradge_runtime\//);
+      assert.match(pre.runtimeDescriptor.selectedResourcePath, /^res:\/\/addons\/godottsx_runtime\//);
       const selectedRuntimePath = path.join(
         pre.command.projectRealPath,
         ...pre.runtimeDescriptor.selectedResourcePath.slice("res://".length).split("/"),
@@ -4307,10 +4307,10 @@ function benchmarkPatchSha256(
   untrackedFileCount,
 ) {
   const hash = crypto.createHash("sha256");
-  hash.update(Buffer.from("# jsbradge-tracked-files-v1\n", "utf8"));
+  hash.update(Buffer.from("# godottsx-tracked-files-v1\n", "utf8"));
   hash.update(Buffer.from(trackedManifest, "utf8"));
   if (untrackedFileCount > 0) {
-    hash.update(Buffer.from("\n# jsbradge-untracked-files-v1\n", "utf8"));
+    hash.update(Buffer.from("\n# godottsx-untracked-files-v1\n", "utf8"));
     hash.update(Buffer.from(untrackedManifest, "utf8"));
     hash.update(Buffer.from("\n", "utf8"));
   }
@@ -4638,7 +4638,7 @@ Object.defineProperty(module.exports, "__testOnly", {
           provenanceVerified: false,
         })),
       });
-      return createProcessLineage(processLineage, sampleSet("jsbradge"), sampleSet("godotjs"));
+      return createProcessLineage(processLineage, sampleSet("godottsx"), sampleSet("godotjs"));
     },
     verifyProcessLineageWithBindingsAndHooks(processLineage, bindings, hooks) {
       const sampleSet = engine => ({
@@ -4654,7 +4654,7 @@ Object.defineProperty(module.exports, "__testOnly", {
       });
       return createProcessLineage(
         processLineage,
-        sampleSet("jsbradge"),
+        sampleSet("godottsx"),
         sampleSet("godotjs"),
         hooks || {},
       );

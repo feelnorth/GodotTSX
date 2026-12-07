@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 
-namespace JsBradge.WindowsBenchmark
+namespace GodotTSX.WindowsBenchmark
 {
     public static class WindowsProcessorTopology
     {

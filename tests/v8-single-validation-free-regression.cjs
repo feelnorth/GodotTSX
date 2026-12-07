@@ -7,18 +7,18 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "utf8");
-const header = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
+const header = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
 const once = require("./v8-raw-destroy-once-regression.cjs");
 once.run();
 // 独立冻结18.53差分后，还原原完整函数以保留以下全部旧义务和负例。
-const arena = once.restoreArena(read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp"));
-const bindings = once.restoreBindings(read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"));
+const arena = once.restoreArena(read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp"));
+const bindings = once.restoreBindings(read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"));
 
 assert.match(header, /struct V8ValidatedDisposalTicket/);
 for (const field of [
   /V8TypedObjectArena \*arena/,
   /V8TypedObjectRecord \*record/,
-  /JsBradgeTypedBindingRegistry \*registry/,
+  /GodotTSXTypedBindingRegistry \*registry/,
   /uint32_t runtime_id/,
   /uint32_t generation/,
   /ObjectID object_id/,
@@ -127,7 +127,7 @@ assert.match(
 assert.match(finalizeRelease, /!disconnect_signal_connections_for_record\(record\)[\s\S]*?return false/);
 assert.match(
   restoreSignalConnection,
-  /connect_result\.error\s*==\s*JsBradgeTypedError::OK[\s\S]*?verify_result\.error\s*==\s*JsBradgeTypedError::OK[\s\S]*?connected_after/,
+  /connect_result\.error\s*==\s*GodotTSXTypedError::OK[\s\S]*?verify_result\.error\s*==\s*GodotTSXTypedError::OK[\s\S]*?connected_after/,
   "Rollback CONNECT errors must remain visible even when the native connection was committed",
 );
 assert.match(freeCallback, /V8TypedReceiverTokenSnapshot/);
@@ -144,8 +144,8 @@ assert.doesNotMatch(
   "wrapperless JS-owned free 热链不得物化 godot-cpp wrapper。",
 );
 assert.doesNotMatch(fusedDispose, /ObjectDB::get_instance|prepare_disposal_ticket|commit_validated_disposal/);
-assert.match(header, /const JsBradgeObjectHostV1\s+\*engine_object_host/);
-assert.match(header, /JsBradgeObjectHostSessionV1\s+engine_object_host_session/);
+assert.match(header, /const GodotTSXObjectHostV1\s+\*engine_object_host/);
+assert.match(header, /GodotTSXObjectHostSessionV1\s+engine_object_host_session/);
 assert.match(header, /std::atomic<bool>\s+direct_native_release_confirmed/);
 const rawDestroyConfirmationOrder =
   /record->opaque\.engine_object_ptr[\s\S]*?tombstone_host_binding_before_release\(record\)[\s\S]*?DirectNativeReleaseContext[\s\S]*?engine_object_host->destroy\([\s\S]*?direct_native_release_confirmed\.load[\s\S]*?detach_engine_object_host_binding\(record,\s*&identity_revoked\)/;
@@ -175,7 +175,7 @@ assert.doesNotMatch(rawDestroy, /internal::get_object_instance_binding/);
 assert.match(rawRelease, /destroy_validated_raw_engine_record_on_owner_thread\s*\([\s\S]*?false/);
 assert.match(explicitRelease, /destroy_validated_raw_engine_record_on_owner_thread\s*\([\s\S]*?true/);
 assert.match(rawDestroy, /explicit_destroy[\s\S]*?V8TypedObjectOwnership::ENGINE_OWNED_OBJECT/);
-assert.match(rawDestroy, /JSBRADGE_OBJECT_OWNERSHIP_EXPLICIT/);
+assert.match(rawDestroy, /GODOTTSX_OBJECT_OWNERSHIP_EXPLICIT/);
 assert.match(rawDestroy, /rollback_signal_disconnect_transaction/);
 assert.match(
   nativeFreeCallback,
@@ -227,7 +227,7 @@ for (const callback of [freeCallback, genericMethodCallback, directMethodCallbac
 }
 assert.doesNotMatch(
   fusedDispose,
-  /JSBRADGE_OBJECT_OWNERSHIP_JS|NODE_ATTACHED|query_and_apply_js_owned_node_state/,
+  /GODOTTSX_OBJECT_OWNERSHIP_JS|NODE_ATTACHED|query_and_apply_js_owned_node_state/,
   "显式 Object.free 不得复用自动 GC 的 JS ownership 或 Node attached 授权条件。",
 );
 assert.doesNotMatch(

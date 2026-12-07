@@ -10,61 +10,61 @@ const root = path.resolve(__dirname, "..");
 const expectedDocs = [
   "docs/SKILL.md",
   "docs/project/editor-workflow-and-plugin-guide.md",
-  "docs/project/jsbradge-all25-surpass-godotjs-architecture-2026-11-23.md",
-  "docs/project/jsbradge-bounded-drain-formal-result-2026-11-12.md",
-  "docs/project/jsbradge-closed-native-call-record-retention-2026-11-19.md",
-  "docs/project/jsbradge-constructor-publication-address-proof-2026-11-19.md",
-  "docs/project/jsbradge-cross-platform-sync-architecture-2026-11-30.md",
-  "docs/project/jsbradge-final-architecture-and-handoff-2026-09-04.md",
-  "docs/project/jsbradge-godotjs-route-audit-2026-09-21.md",
-  "docs/project/jsbradge-handoff-scene-churn-2026-11-23.md",
-  "docs/project/jsbradge-host-call-telemetry-cost-model-2026-09-15.md",
-  "docs/project/jsbradge-hybrid-lifecycle-architecture-cost-model-2026-11-12.md",
-  "docs/project/jsbradge-layer1-layer3-design-cost-model-2026-09-04.md",
-  "docs/project/jsbradge-lifecycle-source-audit-2026-09-17.md",
-  "docs/project/jsbradge-method-call-boundary-cost-model-2026-09-15.md",
-  "docs/project/jsbradge-native-free-node-journal-2026-11-17.md",
-  "docs/project/jsbradge-native-object-sidecar-stack-2026-11-19.md",
-  "docs/project/jsbradge-native-variant-view-signal-design-2026-11-16.md",
-  "docs/project/jsbradge-node-journal-admission-2026-11-17.md",
-  "docs/project/jsbradge-node-safepoint-registration-2026-11-17.md",
-  "docs/project/jsbradge-persistent-scene-lifecycle-design-2026-11-18.md",
-  "docs/project/jsbradge-platform-assumption-verification-2026-09-04.md",
-  "docs/project/jsbradge-product-route-go-no-go-2026-09-03.md",
-  "docs/project/jsbradge-public-binding-association-cost-model-2026-10-31.md",
-  "docs/project/jsbradge-public-binding-ownership-cost-model-2026-10-31.md",
-  "docs/project/jsbradge-public-bound-constructor-cost-model-2026-11-10.md",
-  "docs/project/jsbradge-public-fresh-node-attach-cost-model-2026-11-11.md",
-  "docs/project/jsbradge-public-gdextension-direct-construct-cost-model-2026-11-01.md",
-  "docs/project/jsbradge-public-gdextension-formal-speed-result-2026-11-13.md",
-  "docs/project/jsbradge-public-gdextension-implementation-2026-10-30.md",
-  "docs/project/jsbradge-public-newborn-node-ancestry-cost-model-2026-11-10.md",
-  "docs/project/jsbradge-public-node-destroy-admission-2026-11-10.md",
-  "docs/project/jsbradge-public-raw-ptrcall-transport-cost-model-2026-11-10.md",
-  "docs/project/jsbradge-public-turn-pin-churn-cost-model-2026-11-11.md",
-  "docs/project/jsbradge-release-probe-erasure-cost-model-2026-09-17.md",
-  "docs/project/jsbradge-runtime-final-handoff-2026-09-03.md",
-  "docs/project/jsbradge-scene-churn-controlled-ab-2026-11-12.md",
-  "docs/project/jsbradge-scene-churn-node-argument-projection-design-2026-11-13.md",
-  "docs/project/jsbradge-scene-churn-sub1-whole-layer-design-2026-11-23.md",
-  "docs/project/jsbradge-scene-churn-whole-layer-removal-2026-11-23.md",
-  "docs/project/jsbradge-scene-owner-boundary-review-2026-11-19.md",
-  "docs/project/jsbradge-scene-phases-call-chain-analysis-2026-11-12.md",
-  "docs/project/jsbradge-stock-gdextension-feasibility-audit-2026-10-30.md",
-  "docs/project/jsbradge-strong-nonref-wrapper-policy-design-2026-11-14.md",
-  "docs/project/jsbradge-typed-signal-api-cost-model-2026-11-12.md",
-  "docs/project/jsbradge-v8-callable-input-slot-2026-11-17.md",
-  "docs/project/jsbradge-v8-native-variant-marker-cost-model-2026-10-02.md",
-  "docs/project/jsbradge-v8-turn-admission-cost-model-2026-10-02.md",
-  "docs/project/jsbradge-weak-node-construction-classification-2026-11-19.md",
-  "docs/project/jsbradge-windows-v8-commercial-security-architecture-2026-12-04.md",
-  "docs/project/jsbradge-windows-v8-handoff-2026-09-22.md",
-  "docs/project/jsbradge-windows-v8-script-instance-transport-2026-11-20.md",
-  "docs/project/jsbradge-windows-v8-value-fast-profile-design-2026-10-02.md",
-  "docs/project/jsbradge-zero-arg-borrowed-object-route-design-2026-11-23.md",
-  "docs/project/jsbradge-zero-arg-scalar-callback-route-2026-09-15.md",
-  "docs/project/jsbradge-zero-arg-scalar-carrier-cost-model-2026-09-16.md",
-  "docs/project/jsbradge-zero-arg-trusted-callback-cost-model-2026-09-16.md",
+  "docs/project/godottsx-all25-surpass-godotjs-architecture-2026-11-23.md",
+  "docs/project/godottsx-bounded-drain-formal-result-2026-11-12.md",
+  "docs/project/godottsx-closed-native-call-record-retention-2026-11-19.md",
+  "docs/project/godottsx-constructor-publication-address-proof-2026-11-19.md",
+  "docs/project/godottsx-cross-platform-sync-architecture-2026-11-30.md",
+  "docs/project/godottsx-final-architecture-and-handoff-2026-09-04.md",
+  "docs/project/godottsx-godotjs-route-audit-2026-09-21.md",
+  "docs/project/godottsx-handoff-scene-churn-2026-11-23.md",
+  "docs/project/godottsx-host-call-telemetry-cost-model-2026-09-15.md",
+  "docs/project/godottsx-hybrid-lifecycle-architecture-cost-model-2026-11-12.md",
+  "docs/project/godottsx-layer1-layer3-design-cost-model-2026-09-04.md",
+  "docs/project/godottsx-lifecycle-source-audit-2026-09-17.md",
+  "docs/project/godottsx-method-call-boundary-cost-model-2026-09-15.md",
+  "docs/project/godottsx-native-free-node-journal-2026-11-17.md",
+  "docs/project/godottsx-native-object-sidecar-stack-2026-11-19.md",
+  "docs/project/godottsx-native-variant-view-signal-design-2026-11-16.md",
+  "docs/project/godottsx-node-journal-admission-2026-11-17.md",
+  "docs/project/godottsx-node-safepoint-registration-2026-11-17.md",
+  "docs/project/godottsx-persistent-scene-lifecycle-design-2026-11-18.md",
+  "docs/project/godottsx-platform-assumption-verification-2026-09-04.md",
+  "docs/project/godottsx-product-route-go-no-go-2026-09-03.md",
+  "docs/project/godottsx-public-binding-association-cost-model-2026-10-31.md",
+  "docs/project/godottsx-public-binding-ownership-cost-model-2026-10-31.md",
+  "docs/project/godottsx-public-bound-constructor-cost-model-2026-11-10.md",
+  "docs/project/godottsx-public-fresh-node-attach-cost-model-2026-11-11.md",
+  "docs/project/godottsx-public-gdextension-direct-construct-cost-model-2026-11-01.md",
+  "docs/project/godottsx-public-gdextension-formal-speed-result-2026-11-13.md",
+  "docs/project/godottsx-public-gdextension-implementation-2026-10-30.md",
+  "docs/project/godottsx-public-newborn-node-ancestry-cost-model-2026-11-10.md",
+  "docs/project/godottsx-public-node-destroy-admission-2026-11-10.md",
+  "docs/project/godottsx-public-raw-ptrcall-transport-cost-model-2026-11-10.md",
+  "docs/project/godottsx-public-turn-pin-churn-cost-model-2026-11-11.md",
+  "docs/project/godottsx-release-probe-erasure-cost-model-2026-09-17.md",
+  "docs/project/godottsx-runtime-final-handoff-2026-09-03.md",
+  "docs/project/godottsx-scene-churn-controlled-ab-2026-11-12.md",
+  "docs/project/godottsx-scene-churn-node-argument-projection-design-2026-11-13.md",
+  "docs/project/godottsx-scene-churn-sub1-whole-layer-design-2026-11-23.md",
+  "docs/project/godottsx-scene-churn-whole-layer-removal-2026-11-23.md",
+  "docs/project/godottsx-scene-owner-boundary-review-2026-11-19.md",
+  "docs/project/godottsx-scene-phases-call-chain-analysis-2026-11-12.md",
+  "docs/project/godottsx-stock-gdextension-feasibility-audit-2026-10-30.md",
+  "docs/project/godottsx-strong-nonref-wrapper-policy-design-2026-11-14.md",
+  "docs/project/godottsx-typed-signal-api-cost-model-2026-11-12.md",
+  "docs/project/godottsx-v8-callable-input-slot-2026-11-17.md",
+  "docs/project/godottsx-v8-native-variant-marker-cost-model-2026-10-02.md",
+  "docs/project/godottsx-v8-turn-admission-cost-model-2026-10-02.md",
+  "docs/project/godottsx-weak-node-construction-classification-2026-11-19.md",
+  "docs/project/godottsx-windows-v8-commercial-security-architecture-2026-12-04.md",
+  "docs/project/godottsx-windows-v8-handoff-2026-09-22.md",
+  "docs/project/godottsx-windows-v8-script-instance-transport-2026-11-20.md",
+  "docs/project/godottsx-windows-v8-value-fast-profile-design-2026-10-02.md",
+  "docs/project/godottsx-zero-arg-borrowed-object-route-design-2026-11-23.md",
+  "docs/project/godottsx-zero-arg-scalar-callback-route-2026-09-15.md",
+  "docs/project/godottsx-zero-arg-scalar-carrier-cost-model-2026-09-16.md",
+  "docs/project/godottsx-zero-arg-trusted-callback-cost-model-2026-09-16.md",
   "docs/project/windows-v8-object-lifecycle-architecture.md",
   "docs/project/windows-v8-performance-acceptance.md",
   "docs/project/windows-v8-runtime-status.md",
@@ -72,12 +72,12 @@ const expectedDocs = [
 // 交接文档正文有意记录了一个已被删除的历史文件名，因此它不进入"反引号 .md 引用必须存在"
 // 这一项内容检查；三份状态事实文档与路线裁决文档继续接受全部内容检查。
 const strictReferenceDocs = expectedDocs.filter(
-  item => item !== "docs/project/jsbradge-runtime-final-handoff-2026-09-03.md",
+  item => item !== "docs/project/godottsx-runtime-final-handoff-2026-09-03.md",
 );
 
 assert.deepEqual(listDocs(), expectedDocs);
 
-const finalArchitecture = read("docs/project/jsbradge-final-architecture-and-handoff-2026-09-04.md");
+const finalArchitecture = read("docs/project/godottsx-final-architecture-and-handoff-2026-09-04.md");
 for (const phrase of [
   "generated JS 本地 fast facade",
   "callBuiltinMethodCount=0",
@@ -88,7 +88,7 @@ for (const phrase of [
   "P1/P2/P3 证明门",
   "PropagateException",
   "fast-api-calls-throw.js",
-  "jsbradge-platform-assumption-verification-2026-09-04.md",
+  "godottsx-platform-assumption-verification-2026-09-04.md",
 ]) {
   assert.match(finalArchitecture, new RegExp(escapeRegExp(phrase)));
 }
@@ -101,7 +101,7 @@ for (const staleClaim of [
   assert.doesNotMatch(finalArchitecture, staleClaim, `最终架构仍含已被探针推翻的口径：${staleClaim}`);
 }
 
-const platformVerification = read("docs/project/jsbradge-platform-assumption-verification-2026-09-04.md");
+const platformVerification = read("docs/project/godottsx-platform-assumption-verification-2026-09-04.md");
 for (const phrase of [
   "iOS JavaScriptCore",
   "开发工具 NW.js",
@@ -113,7 +113,7 @@ for (const phrase of [
   assert.match(platformVerification, new RegExp(escapeRegExp(phrase)));
 }
 
-const layerDesign = read("docs/project/jsbradge-layer1-layer3-design-cost-model-2026-09-04.md");
+const layerDesign = read("docs/project/godottsx-layer1-layer3-design-cost-model-2026-09-04.md");
 assert.match(layerDesign, /callBuiltinMethodCount=0/u);
 assert.match(layerDesign, /当前阻塞点/u);
 for (const phrase of [
@@ -126,12 +126,12 @@ for (const phrase of [
 ]) {
   assert.match(layerDesign, new RegExp(escapeRegExp(phrase)));
 }
-assert.match(read("docs/project/jsbradge-product-route-go-no-go-2026-09-03.md"), /二次更正：所测 builtin 是 generated JS 本地 fast facade/u);
+assert.match(read("docs/project/godottsx-product-route-go-no-go-2026-09-03.md"), /二次更正：所测 builtin 是 generated JS 本地 fast facade/u);
 
 const status = read("docs/project/windows-v8-runtime-status.md");
 const runtimeProvenance = [
-  ".generated-checks/native-runtime-speed/windows/release-v8-speed/jsbradge_runtime.dll.provenance.json",
-  ".generated-checks/native-runtime-speed/windows/release-v8-speed-test-probes/jsbradge_runtime.dll.provenance.json",
+  ".generated-checks/native-runtime-speed/windows/release-v8-speed/godottsx_runtime.dll.provenance.json",
+  ".generated-checks/native-runtime-speed/windows/release-v8-speed-test-probes/godottsx_runtime.dll.provenance.json",
 ];
 const hostProvenance = [
   ".generated-checks/engine-typed-host-build/windows-editor.provenance.json",
@@ -175,7 +175,7 @@ for (const phrase of [
   "windows-v8-canonical-mechanisms-20260903T081206Z-39948",
   "windows-v8-canonical-mechanisms-20260903T091857Z-17784",
   "2aa0ffdcbe09694d7c35dc3c68610309a55f2f0e5a2974e4745301d015c2317c",
-  "没有任何 GodotJS 或 JsBradge 正式进程、raw sample、sample 或 provenance",
+  "没有任何 GodotJS 或 GodotTSX 正式进程、raw sample、sample 或 provenance",
   "Psapi.dll!GetPerformanceInfo",
   "下一次正式 run 仍须新的单次明确授权",
   "不能宣称 Windows 已冻结或框架已达到完整商业级",
@@ -215,8 +215,8 @@ if (formalSummaryLine.startsWith("当前正式结论：")) {
   assert.match(formalSummaryLine, /不转移到当前/u);
 }
 for (const relativePath of [
-  ".generated-checks/native-runtime-speed/windows/release-v8-speed/jsbradge_runtime.dll.provenance.json",
-  ".generated-checks/native-runtime-speed/windows/release-v8-speed-test-probes/jsbradge_runtime.dll.provenance.json",
+  ".generated-checks/native-runtime-speed/windows/release-v8-speed/godottsx_runtime.dll.provenance.json",
+  ".generated-checks/native-runtime-speed/windows/release-v8-speed-test-probes/godottsx_runtime.dll.provenance.json",
 ]) {
   const provenance = readJson(relativePath);
   const currentArtifactsLine = status.split(/\r?\n/u).find(line => line.startsWith("当前产物："));
@@ -233,7 +233,7 @@ for (const phrase of [
   "当前输入的 r3 clean-checkout 可重建与统一 admission 也已闭合",
   "Puerts 对象链路",
   "GodotJS 对象链路",
-  "JsBradge 当前对象链路",
+  "GodotTSX 当前对象链路",
   "internal::get_object_instance_binding",
   "不能预先证明端到端一定超过 GodotJS 20%",
   "类型暴露与宿主可构造性",
@@ -305,8 +305,8 @@ const stageDocuments = [
   "docs/project/windows-v8-object-lifecycle-architecture.md",
   "docs/project/windows-v8-performance-acceptance.md",
   "godot-js-bridge-demo/README.md",
-  "native/jsbradge_runtime/README.md",
-  "native/jsbradge_runtime/third_party/quickjs-ng/README.md",
+  "native/godottsx_runtime/README.md",
+  "native/godottsx_runtime/third_party/quickjs-ng/README.md",
   "tests/SKILL.md",
   "tools/godot-web-minigame-template/patches/README.md",
   "tools/wechat-wasm-template/README.md",
@@ -324,10 +324,10 @@ for (const staleClaim of [
   assert.doesNotMatch(stageDocumentSource, staleClaim, `活动说明仍含冲突阶段口径：${staleClaim}`);
 }
 assert.match(read("godot-js-bridge-demo/README.md"), /当前只用于 Windows V8/u);
-assert.match(read("native/jsbradge_runtime/README.md"), /当前唯一活动目标是 Windows V8/u);
+assert.match(read("native/godottsx_runtime/README.md"), /当前唯一活动目标是 Windows V8/u);
 assert.match(read("tests/SKILL.md"), /正确性通过不代表性能准入/u);
 for (const relativePath of [
-  "native/jsbradge_runtime/third_party/quickjs-ng/README.md",
+  "native/godottsx_runtime/third_party/quickjs-ng/README.md",
   "tools/godot-web-minigame-template/patches/README.md",
   "tools/wechat-wasm-template/README.md",
 ]) {

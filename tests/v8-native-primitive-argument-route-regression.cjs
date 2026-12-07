@@ -8,7 +8,7 @@ const assert = require("node:assert/strict");
 
 const root = path.resolve(__dirname, "..");
 const source = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),
+  path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"),
   "utf8"
 );
 

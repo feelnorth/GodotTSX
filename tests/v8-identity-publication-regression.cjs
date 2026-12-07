@@ -5,7 +5,7 @@ const root=path.resolve(__dirname,".."),read=p=>fs.readFileSync(path.join(root,p
 const baseline=JSON.parse(read("tests/fixtures/v8-receiver-transport-control.json"));
 function take(s,name){const at=s.indexOf(name);assert.ok(at>=0,name);const begin=s.lastIndexOf("\n",at)+1,open=s.indexOf("{",at);let depth=1,end=open+1;for(;end<s.length&&depth;end++){if(s[end]==="{")depth++;if(s[end]==="}")depth--;}assert.equal(depth,0);return s.slice(begin,end);}
 function preprocess(s,speed){const out=[],stack=[];let active=true;for(const line of s.split("\n")){
- if(line.startsWith("#if ")){const condition=line.slice(4);assert.ok(["JSBRADGE_NATIVE_CALL_SPEED","JSBRADGE_ENABLE_TEST_PROBES"].includes(condition),condition);const selected=condition==="JSBRADGE_NATIVE_CALL_SPEED"?speed:true;stack.push({active,selected});active=active&&selected;
+ if(line.startsWith("#if ")){const condition=line.slice(4);assert.ok(["GODOTTSX_NATIVE_CALL_SPEED","GODOTTSX_ENABLE_TEST_PROBES"].includes(condition),condition);const selected=condition==="GODOTTSX_NATIVE_CALL_SPEED"?speed:true;stack.push({active,selected});active=active&&selected;
  }else if(line==="#else"){const top=stack.at(-1);assert.ok(top);active=top.active&&!top.selected;
  }else if(line==="#endif"){assert.ok(stack.length);active=stack.pop().active;}else if(active)out.push(line);
  }assert.equal(stack.length,0);return out.join("\n");}
@@ -28,7 +28,7 @@ function verify(arena,header){
  return {publish,body};
 }
 require("./v8-identity-delete-regression.cjs").verify();
-const arena=require("./helpers/v8-identity-delete-source.cjs").restoreArena(read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp")),header=read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
+const arena=require("./helpers/v8-identity-delete-source.cjs").restoreArena(read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp")),header=read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
 verify(arena,header);
 const mutations=[
  ["publication.arena->owns_record_address(old_record)","true"],

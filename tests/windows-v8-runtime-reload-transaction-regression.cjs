@@ -7,19 +7,19 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const runtimeHeader = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.h"),
+  path.join(root, "native/godottsx_runtime/core/godottsx_runtime.h"),
   "utf8",
 );
 const runtimeSource = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.cpp"),
+  path.join(root, "native/godottsx_runtime/core/godottsx_runtime.cpp"),
   "utf8",
 );
 const scriptInstanceHeader = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/godot/jsbradge_script_instance.h"),
+  path.join(root, "native/godottsx_runtime/godot/godottsx_script_instance.h"),
   "utf8",
 );
 const scriptInstanceSource = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/godot/jsbradge_script_instance.cpp"),
+  path.join(root, "native/godottsx_runtime/godot/godottsx_script_instance.cpp"),
   "utf8",
 );
 const fixture = fs.readFileSync(
@@ -35,7 +35,7 @@ const packageJson = JSON.parse(
 );
 
 for (const marker of [
-  "jsbradge-bundle-source-image-v1",
+  "godottsx-bundle-source-image-v1",
   "candidate-loading",
   "candidate-restoring",
   "rolling-back",
@@ -54,7 +54,7 @@ assert.match(runtimeHeader, /uint64_t\s+reload_failure_count\s*=\s*0\s*;/u);
 assert.match(runtimeHeader, /uint64_t\s+reload_rollback_count\s*=\s*0\s*;/u);
 assert.match(runtimeSource, /register_ts_instance_internal\s*\([\s\S]*?bool\s+publish_record/u);
 assert.match(runtimeSource, /restore_reload_records[\s\S]*Dictionary\s*&\s*out_staged_records/u);
-assert.match(require("./v8-module-source-data-regression.cjs").verify().restored["core/jsbradge_runtime.cpp"], /committed_bundle_source_image\.duplicate\(true\)/u);
+assert.match(require("./v8-module-source-data-regression.cjs").verify().restored["core/godottsx_runtime.cpp"], /committed_bundle_source_image\.duplicate\(true\)/u);
 assert.match(runtimeSource, /script_records\s*=\s*staged_records\.duplicate\(true\)/u);
 assert.match(runtimeSource, /finish_reload_transaction\s*\([\s\S]*?"recovery-required"/u);
 assert.match(runtimeSource, /runtime_reload_reentrant/u);
@@ -62,24 +62,24 @@ assert.match(runtimeSource, /runtime_reload_object_disposed/u);
 
 const unregisterBody = functionBody(
   runtimeSource,
-  "Dictionary JsBradgeRuntime::unregister_ts_instance",
+  "Dictionary GodotTSXRuntime::unregister_ts_instance",
 );
-assert.match(unregisterBody, /__jsbradgeNativeUnregisterInstance/u);
+assert.match(unregisterBody, /__godottsxNativeUnregisterInstance/u);
 assert.match(unregisterBody, /script_records\.erase\s*\(\s*handle\s*\)/u);
 assert.match(unregisterBody, /payload_store\.release_handle\s*\(\s*handle\s*\)/u);
 assert.match(unregisterBody, /nativeCleanupCommitted/u);
 
 const runtimeFunctionBody = functionBody(
   runtimeSource,
-  "Dictionary JsBradgeRuntime::call_runtime_function_at_safepoint",
+  "Dictionary GodotTSXRuntime::call_runtime_function_at_safepoint",
 );
 assert.match(runtimeFunctionBody, /transport_result/u);
 assert.match(runtimeFunctionBody, /runtime_function_result_invalid/u);
 assert.match(runtimeFunctionBody, /Variant::DICTIONARY/u);
 assert.match(runtimeFunctionBody, /transport_result\["value"\]/u);
 for (const signature of [
-  "Dictionary JsBradgeRuntime::inspect_debug_variables",
-  "Dictionary JsBradgeRuntime::evaluate_debug_expression",
+  "Dictionary GodotTSXRuntime::inspect_debug_variables",
+  "Dictionary GodotTSXRuntime::evaluate_debug_expression",
 ]) {
   assert.doesNotMatch(
     functionBody(runtimeSource, signature),
@@ -97,7 +97,7 @@ assert.match(scriptInstanceSource, /register_external_object[\s\S]*?get\("ok",\s
 assert.match(scriptInstanceSource, /register_ts_instance[\s\S]*?unregister_ts_instance/u);
 const scriptInstanceDestructor = functionBody(
   scriptInstanceSource,
-  "JsBradgeScriptInstance::~JsBradgeScriptInstance",
+  "GodotTSXScriptInstance::~GodotTSXScriptInstance",
 );
 assert.match(scriptInstanceDestructor, /unregister_ts_instance\s*\(\s*handle\s*\)/u);
 const notificationBody = functionBody(
@@ -110,13 +110,13 @@ const exitTreeOffset = notificationBody.indexOf(
 assert.notEqual(exitTreeOffset, -1, "缺少 EXIT_TREE 活动状态处理");
 assert.doesNotMatch(notificationBody.slice(exitTreeOffset), /unregister_ts_instance/u);
 
-const reloadBody = functionBody(runtimeSource, "Dictionary JsBradgeRuntime::reload_bundle");
+const reloadBody = functionBody(runtimeSource, "Dictionary GodotTSXRuntime::reload_bundle");
 assert.match(reloadBody, /reload_bundle_transaction/u);
 assert.doesNotMatch(reloadBody, /dispose_runtime_internal\s*\(\s*true\s*\)/u);
 
 const transactionBody = functionBody(
   runtimeSource,
-  "Dictionary JsBradgeRuntime::reload_bundle_transaction",
+  "Dictionary GodotTSXRuntime::reload_bundle_transaction",
 );
 assert.match(transactionBody, /preflight_reload_records/u);
 assert.match(transactionBody, /committed_bundle_source_image/u);
@@ -126,7 +126,7 @@ assert.match(transactionBody, /reload_count\s*\+=\s*1/u);
 
 const restoreBody = functionBody(
   runtimeSource,
-  "Dictionary JsBradgeRuntime::restore_reload_records",
+  "Dictionary GodotTSXRuntime::restore_reload_records",
 );
 assert.match(restoreBody, /register_ts_instance_internal\s*\([\s\S]*false/u);
 assert.doesNotMatch(restoreBody, /register_ts_instance\s*\(/u);
@@ -134,7 +134,7 @@ assert.doesNotMatch(restoreBody, /script_records\s*\[/u);
 
 assert.match(
   runtimeSource,
-  /#if\s+JSBRADGE_ENABLE_TEST_PROBES[\s\S]*run_reload_transaction_failure_probe[\s\S]*#endif/u,
+  /#if\s+GODOTTSX_ENABLE_TEST_PROBES[\s\S]*run_reload_transaction_failure_probe[\s\S]*#endif/u,
 );
 for (const marker of [
   "candidate-bundle-load",

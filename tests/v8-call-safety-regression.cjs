@@ -17,7 +17,7 @@ for (const check of ["zeroArgFloatResult", "hotDisposedReceiver", "disposedBoolR
 assert.doesNotMatch(source, /performance\.now|Date\.now|hrtime|drain_gc|safepoint\(/u);
 const runner = fs.readFileSync(path.join(root, "tests/run-v8-fast-api-dispatch-diagnostic.cjs"), "utf8");
 for (const evidence of ["assertNativeRuntimeArtifactFresh", "runtimeSha256", "hostSha256",
-  "runtimeProvenance", "output.log", "evidence.json", 'JSBRADGE_V8_FAST_API: "1"']) {
+  "runtimeProvenance", "output.log", "evidence.json", 'GODOTTSX_V8_FAST_API: "1"']) {
   assert.ok(runner.includes(evidence), `missing safety provenance ${evidence}`);
 }
 for (const stage of ["fixture-entry", "runtime-constructed", "runtime-initialized", "bundle-loading",

@@ -10,7 +10,7 @@ const source = require("./helpers/v8-required-object-projection-source.cjs").res
   path.join(
     root,
     "native",
-    "jsbradge_runtime",
+    "godottsx_runtime",
     "backends",
     "v8",
     "v8_typed_bindings.cpp",
@@ -51,7 +51,7 @@ assert.match(
 );
 
 const registryHeader = fs.readFileSync(path.join(root,
-  "native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h"), "utf8");
+  "native/godottsx_runtime/core/godottsx_typed_binding_registry.h"), "utf8");
 function verifyInitializedOutputContract(text, header) {
   const take = name => {
     const found = text.match(new RegExp("^" + name + "\\([^]*?^\\}", "mu"));
@@ -62,12 +62,12 @@ function verifyInitializedOutputContract(text, header) {
   const generated = take("void dispatch_v8_generated_required_object_method");
   assert.equal((text.match(/\bresolve_v8_direct_object_tokens\s*\(/gu) || []).length, 3,
     "private resolver has exactly two audited callers");
-  assert.match(resolver, /#if !JSBRADGE_NATIVE_CALL_SPEED\s+out_validated = JsBradgeValidatedObjectCall\(\);\s+#else[^]*?#endif/u);
-  assert.equal((resolver.match(/out_validated = JsBradgeValidatedObjectCall\(\)/gu) || []).length, 1);
-  assert.match(ordinary, /std::conditional_t<NativeSingleObject, std::nullptr_t,\s+JsBradgeValidatedObjectCall> direct_validated_storage\{\};/u);
+  assert.match(resolver, /#if !GODOTTSX_NATIVE_CALL_SPEED\s+out_validated = GodotTSXValidatedObjectCall\(\);\s+#else[^]*?#endif/u);
+  assert.equal((resolver.match(/out_validated = GodotTSXValidatedObjectCall\(\)/gu) || []).length, 1);
+  assert.match(ordinary, /std::conditional_t<NativeSingleObject, std::nullptr_t,\s+GodotTSXValidatedObjectCall> direct_validated_storage\{\};/u);
   assert.match(ordinary, /if constexpr \(!NativeSingleObject\) \{\s+direct_validated = &direct_validated_storage;/u);
-  assert.match(ordinary, /#else\s+JsBradgeValidatedObjectCall direct_validated_storage;\s+JsBradgeValidatedObjectCall \*direct_validated = &direct_validated_storage;\s+#endif/u);
-  assert.match(generated, /^  JsBradgeValidatedObjectCall validated_call;$/mu);
+  assert.match(ordinary, /#else\s+GodotTSXValidatedObjectCall direct_validated_storage;\s+GodotTSXValidatedObjectCall \*direct_validated = &direct_validated_storage;\s+#endif/u);
+  assert.match(generated, /^  GodotTSXValidatedObjectCall validated_call;$/mu);
   assert.match(ordinary, /if \(!receiver_turn_pinned && !resolve_v8_direct_object_tokens\([^]*?throw_typed_error\([^]*?return V8DirectRequiredObjectDispatchResult::TERMINAL;/u);
   assert.match(generated, /if \(!receiver_turn_pinned &&[^]*?!resolve_v8_direct_object_tokens\([^]*?finish\(\);\s+return;/u);
   for (const caller of [ordinary, generated]) assert.doesNotMatch(caller, /(?:direct_validated|validated_call)(?:\.|->)method_call_kind\s*=/u);
@@ -75,18 +75,18 @@ function verifyInitializedOutputContract(text, header) {
   assert.match(resolver, /out_validated\.arguments\[index\] = make_validated_v8_object\(argument\);/u);
   assert.equal((resolver.match(/out_validated\.registry = out_receiver\.registry;/gu) || []).length, 2);
   assert.equal((resolver.match(/out_validated\.receiver = make_validated_v8_object\(out_receiver\);/gu) || []).length, 2);
-  assert.match(resolver, /argument_count <= 0 \|\| argument_count > JSBRADGE_TYPED_MAX_ARGS/u);
+  assert.match(resolver, /argument_count <= 0 \|\| argument_count > GODOTTSX_TYPED_MAX_ARGS/u);
   assert.match(resolver, /argument\.registry != out_receiver\.registry/u);
-  assert.match(header, /struct JsBradgeValidatedObjectCall \{[^]*?arguments\[JSBRADGE_TYPED_MAX_ARGS\];[^]*?method_call_kind =\s+JsBradgeTypedMethodCallKind::INSTANCE;/u);
-  assert.match(take("bool resolve_v8_typed_object_tokens"), /out_validated = JsBradgeValidatedObjectCall\(\);/u);
+  assert.match(header, /struct GodotTSXValidatedObjectCall \{[^]*?arguments\[GODOTTSX_TYPED_MAX_ARGS\];[^]*?method_call_kind =\s+GodotTSXTypedMethodCallKind::INSTANCE;/u);
+  assert.match(take("bool resolve_v8_typed_object_tokens"), /out_validated = GodotTSXValidatedObjectCall\(\);/u);
 }
 verifyInitializedOutputContract(source, registryHeader);
 const resolverStart = source.indexOf("bool resolve_v8_direct_object_tokens(");
 const prefix = source.slice(0, resolverStart), tail = source.slice(resolverStart);
 const mutations = [
-  tail.replace("#if !JSBRADGE_NATIVE_CALL_SPEED", "#if JSBRADGE_NATIVE_CALL_SPEED"),
-  tail.replace("JsBradgeValidatedObjectCall direct_validated_storage;", "static JsBradgeValidatedObjectCall direct_validated_storage;"),
-  tail.replace("JsBradgeValidatedObjectCall validated_call;", "static JsBradgeValidatedObjectCall validated_call;"),
+  tail.replace("#if !GODOTTSX_NATIVE_CALL_SPEED", "#if GODOTTSX_NATIVE_CALL_SPEED"),
+  tail.replace("GodotTSXValidatedObjectCall direct_validated_storage;", "static GodotTSXValidatedObjectCall direct_validated_storage;"),
+  tail.replace("GodotTSXValidatedObjectCall validated_call;", "static GodotTSXValidatedObjectCall validated_call;"),
   tail.replace("out_validated.arguments[0] = make_validated_v8_object(argument);", "// missing first argument"),
   tail.replace("out_validated.arguments[index] = make_validated_v8_object(argument);", "// missing later argument"),
   tail.replace("out_validated.registry = out_receiver.registry;", "// missing registry"),
@@ -96,7 +96,7 @@ const mutations = [
 ];
 for (const changed of mutations) { assert.notEqual(changed, tail); assert.throws(() => verifyInitializedOutputContract(prefix + changed, registryHeader)); }
 assert.throws(() => verifyInitializedOutputContract(source, registryHeader.replace(
-  "JsBradgeTypedMethodCallKind::INSTANCE;", "JsBradgeTypedMethodCallKind::STATIC;")));
+  "GodotTSXTypedMethodCallKind::INSTANCE;", "GodotTSXTypedMethodCallKind::STATIC;")));
 
 // This is callback-local attempt bookkeeping, not a cached liveness proof or
 // another root. Only a completed first attempt may suppress the duplicate at
@@ -117,11 +117,11 @@ function bracedBody(text, marker) {
 function verifyLocalArgumentPinAttemptContract(text) {
   const method = bracedBody(text,
     "V8DirectRequiredObjectDispatchResult try_v8_direct_required_object_method(").text;
-  const speedBegin = method.indexOf("#if JSBRADGE_NATIVE_CALL_SPEED", method.indexOf("bool receiver_turn_pinned = false;"));
+  const speedBegin = method.indexOf("#if GODOTTSX_NATIVE_CALL_SPEED", method.indexOf("bool receiver_turn_pinned = false;"));
   const speedEnd = method.indexOf("#endif", speedBegin);
   assert.ok(speedBegin >= 0 && speedEnd > speedBegin);
   const admission = method.slice(speedBegin, speedEnd);
-  assert.match(admission, /static_assert\(JSBRADGE_TYPED_MAX_ARGS\s*<=\s*32\s*[,)]/u,
+  assert.match(admission, /static_assert\(GODOTTSX_TYPED_MAX_ARGS\s*<=\s*32\s*[,)]/u,
     "the local unsigned mask must cover every legal argument index");
   assert.match(admission, /^\s*uint32_t argument_pin_attempt_mask = 0;$/mu,
     "attempt state must be a fresh callback-local zeroed mask");
@@ -162,7 +162,7 @@ const markedAttempt = attemptSource.match(/(receiver_token\.arena->pin_record_fo
 assert.ok(markedAttempt, "the production first attempt and mark must be adjacent");
 const localAttemptMutations = [
   ["persistent mask", attemptSource.replace("uint32_t argument_pin_attempt_mask = 0;", "static uint32_t argument_pin_attempt_mask = 0;")],
-  ["unchecked width", attemptSource.replace(/JSBRADGE_TYPED_MAX_ARGS\s*<=\s*32/u, "JSBRADGE_TYPED_MAX_ARGS <= 64")],
+  ["unchecked width", attemptSource.replace(/GODOTTSX_TYPED_MAX_ARGS\s*<=\s*32/u, "GODOTTSX_TYPED_MAX_ARGS <= 64")],
   ["missing first attempt", attemptSource.replace(markedAttempt[1], "// removed first argument pin")],
   ["missing attempt mark", attemptSource.replace(markedAttempt[2], "// removed attempt mark")],
   ["mark before first call", attemptSource.replace(markedAttempt[0], markedAttempt[2] + "\n" + markedAttempt[1])],

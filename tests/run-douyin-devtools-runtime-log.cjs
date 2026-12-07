@@ -128,7 +128,7 @@ function createEvidenceServer(logs, seenKeys, expectedSession) {
 
 function scanPersistentDouyinSessionFiles(expectedSession, logs, seenKeys) {
   const safeSession = expectedSession.replace(/[^a-zA-Z0-9_.-]/g, "_").slice(0, 80);
-  const targetName = `jsbradge-runtime-log-${safeSession}.json`;
+  const targetName = `godottsx-runtime-log-${safeSession}.json`;
   const roots = [
     path.join(process.env.APPDATA || "", "@byted", "vela"),
     path.join(process.env.APPDATA || "", "抖音开发者工具"),
@@ -208,7 +208,7 @@ function injectDouyinRuntimeSessionInPlace(endpoint, session) {
   projectCfg.setting = { ...(projectCfg.setting || {}), es6: true, urlCheck: false };
   fs.writeFileSync(projectCfgPath, `${JSON.stringify(projectCfg, null, 2)}\n`, "utf8");
 
-  const pkgManifestPath = path.join(packageDir, "jsbradge.package.json");
+  const pkgManifestPath = path.join(packageDir, "godottsx.package.json");
   const pkgManifest = JSON.parse(fs.readFileSync(pkgManifestPath, "utf8"));
   if (pkgManifest.runtimeEvidence && typeof pkgManifest.runtimeEvidence === "object") {
     pkgManifest.runtimeEvidence.session = session;
@@ -219,17 +219,17 @@ function injectDouyinRuntimeSessionInPlace(endpoint, session) {
   const gameJsPath = path.join(packageDir, "game.js");
   let gameJs = fs.readFileSync(gameJsPath, "utf8");
   gameJs = gameJs
-    .replace(/root\.__jsbradgeRuntimeLogEndpoint\s*=\s*".*?";/, `root.__jsbradgeRuntimeLogEndpoint = ${JSON.stringify(endpoint)};`)
-    .replace(/root\.__jsbradgeRuntimeLogSession\s*=\s*".*?";/, `root.__jsbradgeRuntimeLogSession = ${JSON.stringify(session)};`)
-    .replace(/\n\/\* jsbradge-douyin-compile-nonce:[\s\S]*?\*\/\s*$/m, "");
-  fs.writeFileSync(gameJsPath, `${gameJs.trimEnd()}\n/* jsbradge-douyin-compile-nonce:${session} */\n`, "utf8");
+    .replace(/root\.__godottsxRuntimeLogEndpoint\s*=\s*".*?";/, `root.__godottsxRuntimeLogEndpoint = ${JSON.stringify(endpoint)};`)
+    .replace(/root\.__godottsxRuntimeLogSession\s*=\s*".*?";/, `root.__godottsxRuntimeLogSession = ${JSON.stringify(session)};`)
+    .replace(/\n\/\* godottsx-douyin-compile-nonce:[\s\S]*?\*\/\s*$/m, "");
+  fs.writeFileSync(gameJsPath, `${gameJs.trimEnd()}\n/* godottsx-douyin-compile-nonce:${session} */\n`, "utf8");
 }
 
 async function main() {
   const resolved = resolveDouyinDevTools();
-  const miniGameCfg = JSON.parse(fs.readFileSync(path.join(demoRoot, "jsbradge.minigame.json"), "utf8"));
+  const miniGameCfg = JSON.parse(fs.readFileSync(path.join(demoRoot, "godottsx.minigame.json"), "utf8"));
   const appid = (process.env.DOUYIN_MINIGAME_APPID || miniGameCfg?.platforms?.douyin?.appId || "").trim();
-  assert.ok(appid, "缺少 DOUYIN_MINIGAME_APPID 或 jsbradge.minigame.json platforms.douyin.appId");
+  assert.ok(appid, "缺少 DOUYIN_MINIGAME_APPID 或 godottsx.minigame.json platforms.douyin.appId");
 
   const session = `douyin-runtime-${Date.now()}-${crypto.randomBytes(4).toString("hex")}`;
   const logs = [];
@@ -240,7 +240,7 @@ async function main() {
   let standaloneBackups = null;
 
   const result = {
-    schema: "jsbradge-douyin-devtools-runtime-validation-v1",
+    schema: "godottsx-douyin-devtools-runtime-validation-v1",
     status: "running",
     executablePath: resolved.executablePath,
     packageDir,
@@ -257,7 +257,7 @@ async function main() {
     result.reusedOpenIdeWindow = alreadyOpen;
     const standaloneEnv = {
       ...process.env,
-      JSBRADGE_GODOT_PROJECT_PATH: demoRoot,
+      GODOTTSX_GODOT_PROJECT_PATH: demoRoot,
       DOUYIN_MINIGAME_APPID: appid,
     };
     delete standaloneEnv.DOUYIN_MINIGAME_RUNTIME_LOG_ENDPOINT;
@@ -269,7 +269,7 @@ async function main() {
     }
     standaloneBackups = {
       projectConfig: fs.readFileSync(path.join(packageDir, "project.config.json"), "utf8"),
-      packageManifest: fs.readFileSync(path.join(packageDir, "jsbradge.package.json"), "utf8"),
+      packageManifest: fs.readFileSync(path.join(packageDir, "godottsx.package.json"), "utf8"),
       gameJs: fs.readFileSync(path.join(packageDir, "game.js"), "utf8"),
     };
 
@@ -309,7 +309,7 @@ async function main() {
 
     const errorLogs = logs.filter(e => e && e.level === "error");
     const contractLogs = logs.filter(isValidTypedAbiV2ContractLog);
-    const startupLogs = logs.filter(e => e && e.source === "jsbradge-startup-summary");
+    const startupLogs = logs.filter(e => e && e.source === "godottsx-startup-summary");
 
     result.received = logs.length;
     result.errorCount = errorLogs.length;
@@ -324,7 +324,7 @@ async function main() {
       );
     }
     assert.equal(errorLogs.length, 0, `抖音模拟器运行出现错误日志: ${JSON.stringify(errorLogs)}`);
-    assert.ok(startupLogs.length >= 1, "抖音模拟器未上报 jsbradge-startup-summary");
+    assert.ok(startupLogs.length >= 1, "抖音模拟器未上报 godottsx-startup-summary");
     assert.ok(contractLogs.length >= 1, "抖音模拟器未上报有效的 typed-abi-v2-contract-passed 握手结果");
 
     result.status = "passed";
@@ -348,7 +348,7 @@ async function main() {
     await server.close();
     const restoreEnv = {
       ...process.env,
-      JSBRADGE_GODOT_PROJECT_PATH: demoRoot,
+      GODOTTSX_GODOT_PROJECT_PATH: demoRoot,
       DOUYIN_MINIGAME_APPID: appid,
     };
     delete restoreEnv.DOUYIN_MINIGAME_RUNTIME_LOG_ENDPOINT;
@@ -356,7 +356,7 @@ async function main() {
     try {
       if (standaloneBackups && (process.env.DOUYIN_DEVTOOLS_KEEP_OPEN === "1" || isDouyinIdeRunning())) {
         fs.writeFileSync(path.join(packageDir, "project.config.json"), standaloneBackups.projectConfig, "utf8");
-        fs.writeFileSync(path.join(packageDir, "jsbradge.package.json"), standaloneBackups.packageManifest, "utf8");
+        fs.writeFileSync(path.join(packageDir, "godottsx.package.json"), standaloneBackups.packageManifest, "utf8");
         fs.writeFileSync(path.join(packageDir, "game.js"), standaloneBackups.gameJs, "utf8");
       } else {
         runNodeScript("tools/package-douyin-minigame/package-douyin-minigame.cjs", restoreEnv);

@@ -189,7 +189,7 @@ assert.doesNotMatch(stageGate, /build:|android|wechat|douyin|web|native-runtime-
 console.log("Engine Typed Host Windows V8 阶段聚合门禁契约通过。");
 
 function validateMsgfmtCompiler() {
-  const temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-msgfmt-"));
+  const temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-msgfmt-"));
   try {
     const poPath = path.join(temporaryDirectory, "fixture.po");
     const moPath = path.join(temporaryDirectory, "fixture.mo");
@@ -271,7 +271,7 @@ function validateGodotEditorTranslationPatchRegistry() {
 }
 
 function validateRegisteredGodotPatchFailClosed() {
-  const temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-godot-patch-"));
+  const temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-godot-patch-"));
   const fixtureRoot = path.join(temporaryDirectory, "project");
   const checkoutPath = path.join(temporaryDirectory, "godot");
   const sourceRelativePath = "editor/fixture.py";
@@ -286,8 +286,8 @@ function validateRegisteredGodotPatchFailClosed() {
     fs.mkdirSync(path.dirname(patchPath), { recursive: true });
     fs.writeFileSync(sourcePath, baseSource, "utf8");
     runGit(checkoutPath, ["init", "-q"]);
-    runGit(checkoutPath, ["config", "user.email", "fixture@jsbradge.invalid"]);
-    runGit(checkoutPath, ["config", "user.name", "JsBradge Fixture"]);
+    runGit(checkoutPath, ["config", "user.email", "fixture@godottsx.invalid"]);
+    runGit(checkoutPath, ["config", "user.name", "GodotTSX Fixture"]);
     runGit(checkoutPath, ["add", sourceRelativePath]);
     runGit(checkoutPath, ["commit", "-q", "-m", "fixture base"]);
     const baseCommit = runGit(checkoutPath, ["rev-parse", "HEAD"]).trim();

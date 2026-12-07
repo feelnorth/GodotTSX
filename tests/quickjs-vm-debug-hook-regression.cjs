@@ -6,8 +6,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const quickjsHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/third_party/quickjs-ng/quickjs.h"), "utf8");
-const quickjsSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/third_party/quickjs-ng/quickjs.c"), "utf8");
+const quickjsHeader = fs.readFileSync(path.join(root, "native/godottsx_runtime/third_party/quickjs-ng/quickjs.h"), "utf8");
+const quickjsSource = fs.readFileSync(path.join(root, "native/godottsx_runtime/third_party/quickjs-ng/quickjs.c"), "utf8");
 
 assert.match(quickjsHeader, /typedef struct JSDebugHookInfo/);
 assert.match(quickjsHeader, /int64_t\s+pc/);
@@ -30,7 +30,7 @@ assert.match(quickjsSource, /find_line_num\(ctx,\s*b,\s*pc_offset/);
 assert.match(quickjsSource, /build_debug_hook_local_variables/);
 assert.match(quickjsSource, /JSStackFrame \*sf = ctx->rt->current_stack_frame/);
 assert.match(quickjsSource, /sf->var_buf == NULL/);
-assert.match(quickjsSource, /JS_ThrowInternalError\(ctx,\s*"JsBradge QuickJS debug hook pause"/);
+assert.match(quickjsSource, /JS_ThrowInternalError\(ctx,\s*"GodotTSX QuickJS debug hook pause"/);
 assert.match(quickjsSource, /JS_SetDebugHook\(JSRuntime \*rt, JSDebugHook \*cb, void \*opaque\)/);
 
 console.log("QuickJS VM debug hook regression passed.");

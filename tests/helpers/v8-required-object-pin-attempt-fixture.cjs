@@ -9,18 +9,18 @@ module.exports = function runRequiredObjectPinAttemptFixture() {
   const root = path.resolve(__dirname, "../..");
   const read = name => fs.readFileSync(path.join(root, name), "utf8");
   const sha = value => crypto.createHash("sha256").update(value).digest("hex");
-  const bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-  const registryHeader = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h");
-  const arenaHeader = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
+  const bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+  const registryHeader = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
+  const arenaHeader = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
   const take = (text, pattern) => { const match = text.match(pattern); assert.ok(match, String(pattern)); return match[0]; };
   const method = take(bindings, /^V8DirectRequiredObjectDispatchResult try_v8_direct_required_object_method\([^]*?^\}/mu);
-  const firstBegin = method.indexOf("#if JSBRADGE_NATIVE_CALL_SPEED", method.indexOf("bool receiver_turn_pinned = false;"));
+  const firstBegin = method.indexOf("#if GODOTTSX_NATIVE_CALL_SPEED", method.indexOf("bool receiver_turn_pinned = false;"));
   const firstEnd = method.indexOf("#endif", firstBegin);
-  const tailBegin = method.lastIndexOf("#if JSBRADGE_NATIVE_CALL_SPEED",
+  const tailBegin = method.lastIndexOf("#if GODOTTSX_NATIVE_CALL_SPEED",
       method.indexOf("  ScopedV8FusedPostCallContext fused_scope("));
   const tailEnd = method.indexOf("  ScopedV8FusedPostCallContext fused_scope(", tailBegin);
   assert.ok(firstBegin >= 0 && firstEnd > firstBegin && tailBegin > firstEnd && tailEnd > tailBegin);
-  const completeFirst = method.slice(firstBegin + "#if JSBRADGE_NATIVE_CALL_SPEED".length, firstEnd).replace(/\r/g, "");
+  const completeFirst = method.slice(firstBegin + "#if GODOTTSX_NATIVE_CALL_SPEED".length, firstEnd).replace(/\r/g, "");
   // 18.41 routes the one-Object shape through canonical pair admission. This
   // historical fixture continues exercising the UNCHANGED multi-Object block
   // (including its original one-slot controlled cases); the new route has its
@@ -37,32 +37,32 @@ module.exports = function runRequiredObjectPinAttemptFixture() {
     assert.equal((first.match(/direct_validated->/gu) || []).length, 3);
     first = first.replace(/\bdirect_validated->(?=registry\b|receiver\b|arguments\b)/gu, "direct_validated.");
     const oracle = take(read("tests/fixtures/v8-call-admission-baseline.cpp"), /^V8DirectRequiredObjectDispatchResult try_v8_direct_required_object_method\([^]*?^\}/mu);
-    const begin = oracle.indexOf("#if JSBRADGE_NATIVE_CALL_SPEED");
-    assert.equal(first.replace(/\r/g, "").replace(/\bargument_count\b/g, "args.Length()"), oracle.slice(begin + "#if JSBRADGE_NATIVE_CALL_SPEED".length, oracle.indexOf("#endif", begin)).replace(/\r/g, ""),
+    const begin = oracle.indexOf("#if GODOTTSX_NATIVE_CALL_SPEED");
+    assert.equal(first.replace(/\r/g, "").replace(/\bargument_count\b/g, "args.Length()"), oracle.slice(begin + "#if GODOTTSX_NATIVE_CALL_SPEED".length, oracle.indexOf("#endif", begin)).replace(/\r/g, ""),
       "retained legacy phase must stay verbatim before historical mask differential");
   }
-  const tail = method.slice(tailBegin + "#if JSBRADGE_NATIVE_CALL_SPEED".length, tailEnd);
+  const tail = method.slice(tailBegin + "#if GODOTTSX_NATIVE_CALL_SPEED".length, tailEnd);
   assert.match(first, /uint32_t argument_pin_attempt_mask = 0;/u);
   assert.match(first, /if \(!receiver_turn_pinned\) argument_pin_attempt_mask = 0;/u);
   assert.match(tail, /argument_pin_attempt_mask & \(uint32_t\(1\) << index\)/u);
   assert.doesNotMatch(first + tail, /direct_required_object_thunk|refresh_v8_typed_node|ScopedV8FusedPostCallContext/u);
   // Reconstruct only the immediately preceding local control flow: the same
   // first admissions and the unconditionally attempted same-arena old tail.
-  const oldFirst = first.replace(/\s*static_assert\(JSBRADGE_TYPED_MAX_ARGS <= 32\);/u, "")
+  const oldFirst = first.replace(/\s*static_assert\(GODOTTSX_TYPED_MAX_ARGS <= 32\);/u, "")
     .replace(/\s*uint32_t argument_pin_attempt_mask = 0;/u, "")
     .replace(/\s*argument_pin_attempt_mask \|= uint32_t\(1\) << index;/u, "")
     .replace(/\s*if \(!receiver_turn_pinned\) argument_pin_attempt_mask = 0;/u, "");
   const oldTail = tail.replace(/ &&\s*\(argument_pin_attempt_mask & \(uint32_t\(1\) << index\)\) == 0/u, "");
   assert.notEqual(oldFirst, first); assert.notEqual(oldTail, tail);
   assert.doesNotMatch(oldFirst + oldTail, /argument_pin_attempt_mask/u);
-  const capacity = take(read("native/jsbradge_runtime/core/jsbradge_typed_call_frame.h"), /^static constexpr int JSBRADGE_TYPED_MAX_ARGS = \d+;/mu);
-  const kind = take(registryHeader, /^enum class JsBradgeTypedMethodCallKind[^]*?^\};/mu);
-  const object = take(registryHeader, /^struct JsBradgeValidatedObject \{[^]*?^\};/mu);
-  const carrier = take(registryHeader, /^struct JsBradgeValidatedObjectCall \{[^]*?^\};/mu);
+  const capacity = take(read("native/godottsx_runtime/core/godottsx_typed_call_frame.h"), /^static constexpr int GODOTTSX_TYPED_MAX_ARGS = \d+;/mu);
+  const kind = take(registryHeader, /^enum class GodotTSXTypedMethodCallKind[^]*?^\};/mu);
+  const object = take(registryHeader, /^struct GodotTSXValidatedObject \{[^]*?^\};/mu);
+  const carrier = take(registryHeader, /^struct GodotTSXValidatedObjectCall \{[^]*?^\};/mu);
   const receiver = take(arenaHeader, /^struct ValidatedV8TypedReceiver \{[^]*?^\};/mu);
   const token = take(arenaHeader, /^struct V8TypedReceiverTokenSnapshot \{[^]*?^\};/mu);
   const role = take(arenaHeader, /^enum class V8TypedResolveRole[^]*?^\};/mu);
-  const make = take(bindings, /^JsBradgeValidatedObject make_validated_v8_object\([^]*?^\}/mu);
+  const make = take(bindings, /^GodotTSXValidatedObject make_validated_v8_object\([^]*?^\}/mu);
   const resolver = take(bindings, /^bool resolve_v8_direct_object_tokens\([^]*?^\}/mu);
   const flow = (name, firstPart, tailPart, candidate) => String.raw`
 Outcome ${name}(World &world) {
@@ -72,7 +72,7 @@ Outcome ${name}(World &world) {
   auto *direct_argument_tokens = world.argument_tokens.data();
   struct { uint32_t class_id; } dispatch_snapshot{world.expected_class};
   ValidatedV8TypedReceiver direct_receiver;
-  JsBradgeValidatedObjectCall direct_validated;
+  GodotTSXValidatedObjectCall direct_validated;
   bool receiver_turn_pinned = false;
   Outcome output;
   world.arena.phase = 1;
@@ -108,7 +108,7 @@ ${tailPart}
 }
 `;
   const program = String.raw`
-#include "native/jsbradge_runtime/core/jsbradge_engine_object_host_abi.h"
+#include "native/godottsx_runtime/core/godottsx_engine_object_host_abi.h"
 #include <array>
 #include <cassert>
 #include <bit>
@@ -116,7 +116,7 @@ ${tailPart}
 #include <cstdio>
 #include <vector>
 namespace godot {
-class Object; class JsBradgeTypedBindingRegistry; class V8TypedObjectArena;
+class Object; class GodotTSXTypedBindingRegistry; class V8TypedObjectArena;
 class V8TypedCallbackAddressProof {};
 struct V8TypedObjectRecord;
 ${capacity}
@@ -128,7 +128,7 @@ ${token}
 ${role}
 struct V8TypedObjectRecord {
   int id = -1; V8TypedObjectArena *owner = nullptr;
-  JsBradgeTypedBindingRegistry *registry = nullptr;
+  GodotTSXTypedBindingRegistry *registry = nullptr;
   Object *native_ptr = nullptr;
   bool active = true, native_destroyed = false, pinned = false;
   uint32_t epoch = 3, generation = 7, class_id = 10;
@@ -197,7 +197,7 @@ struct Outcome {
   Error error = Error::NONE; uint32_t attempt_mask = 0;
   bool used_full_fallback = false, tail_entered = false, native_admitted = false;
   bool receiver_alive_observation = false;
-  JsBradgeValidatedObjectCall validated;
+  GodotTSXValidatedObjectCall validated;
 };
 struct Case {
   int argument_count = 1, initial_pins = 1;
@@ -210,14 +210,14 @@ struct Case {
 struct World {
   V8TypedObjectArena arena, foreign;
   std::array<V8TypedObjectRecord,128> records;
-  std::array<V8TypedReceiverTokenSnapshot,JSBRADGE_TYPED_MAX_ARGS> argument_tokens;
+  std::array<V8TypedReceiverTokenSnapshot,GODOTTSX_TYPED_MAX_ARGS> argument_tokens;
   V8TypedReceiverTokenSnapshot receiver_token;
   int argument_count; uint32_t expected_class;
   Case scenario;
   explicit World(const Case &input): argument_count(input.argument_count),
       expected_class(input.bad_metadata ? 11u : 10u), scenario(input) {
-    assert(argument_count >= 1 && argument_count <= JSBRADGE_TYPED_MAX_ARGS);
-    auto *registry = reinterpret_cast<JsBradgeTypedBindingRegistry *>(uintptr_t(0x1000));
+    assert(argument_count >= 1 && argument_count <= GODOTTSX_TYPED_MAX_ARGS);
+    auto *registry = reinterpret_cast<GodotTSXTypedBindingRegistry *>(uintptr_t(0x1000));
     for (int index = 0; index < int(records.size()); ++index) {
       auto &record = records[index]; record.id = index; record.owner = &arena;
       record.registry = registry;
@@ -236,10 +236,10 @@ struct World {
     if (input.foreign_index >= 0) {
       auto &token = argument_tokens[input.foreign_index]; token.arena = &foreign;
       token.candidate->owner = &foreign;
-      token.candidate->registry = reinterpret_cast<JsBradgeTypedBindingRegistry *>(uintptr_t(0x4000));
+      token.candidate->registry = reinterpret_cast<GodotTSXTypedBindingRegistry *>(uintptr_t(0x4000));
     }
     if (input.registry_index >= 0)
-      argument_tokens[input.registry_index].candidate->registry = reinterpret_cast<JsBradgeTypedBindingRegistry *>(uintptr_t(0x4000));
+      argument_tokens[input.registry_index].candidate->registry = reinterpret_cast<GodotTSXTypedBindingRegistry *>(uintptr_t(0x4000));
     if (input.reject_once_index >= 0)
       arena.reject_argument_once[argument_tokens[input.reject_once_index].candidate->id] = true;
     if (input.initially_destroyed_index >= 0)
@@ -256,7 +256,7 @@ ${flow("candidate", first, tail, true)}
 }
 using namespace godot;
 static int checks = 0, total_removed_attempts = 0;
-static bool same_value(const JsBradgeValidatedObject &left, const JsBradgeValidatedObject &right) {
+static bool same_value(const GodotTSXValidatedObject &left, const GodotTSXValidatedObject &right) {
   return left.native_ptr == right.native_ptr && left.class_id == right.class_id &&
       left.resolved == right.resolved && left.engine_object_ptr == right.engine_object_ptr &&
       (left.native_ptr_slot != nullptr) == (right.native_ptr_slot != nullptr) &&
@@ -276,7 +276,7 @@ static void exercise(const Case &scenario, bool expected_native, Error expected_
     assert(old.validated.registry == current.validated.registry);
     assert(old.validated.method_call_kind == current.validated.method_call_kind);
     assert(same_value(old.validated.receiver,current.validated.receiver));
-    for (int index = 0; index < JSBRADGE_TYPED_MAX_ARGS; ++index)
+    for (int index = 0; index < GODOTTSX_TYPED_MAX_ARGS; ++index)
       assert(same_value(old.validated.arguments[index], current.validated.arguments[index]));
   }
   int removed = current.tail_entered ? int(std::popcount(current.attempt_mask)) : 0;
@@ -301,7 +301,7 @@ static void exercise(const Case &scenario, bool expected_native, Error expected_
   total_removed_attempts += removed; ++checks;
 }
 int main() {
-  for (int count = 1; count <= JSBRADGE_TYPED_MAX_ARGS; ++count) {
+  for (int count = 1; count <= GODOTTSX_TYPED_MAX_ARGS; ++count) {
     Case room; room.argument_count = count; exercise(room,true,Error::NONE,false);
     Case full = room; full.initial_pins = 64; exercise(full,true,Error::NONE,false);
   }
@@ -325,12 +325,12 @@ int main() {
   Case wrong_metadata; wrong_metadata.bad_metadata = true; exercise(wrong_metadata,false,Error::METHOD,false);
   Case receiver_dead; receiver_dead.destroyed_other = 0; exercise(receiver_dead,true,Error::NONE,false);
   Case already_dead = already; already_dead.destroyed_between_index = 0; exercise(already_dead,true,Error::NONE,false,true);
-  assert(checks == 2 * JSBRADGE_TYPED_MAX_ARGS + 15);
+  assert(checks == 2 * GODOTTSX_TYPED_MAX_ARGS + 15);
   std::printf("required-object pin attempts: %d differential cases, %d duplicate attempts removed; no timing, controlled arena only\n",checks,total_removed_attempts);
 }
 `;
   const work = fs.mkdtempSync(path.join(root, ".generated-checks/v8-required-object-pin-attempt-"));
-  const settings = JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/jsbradge-v8-build-settings.json").replace(/^\uFEFF/u, ""));
+  const settings = JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json").replace(/^\uFEFF/u, ""));
   let install = path.dirname(settings.compilerExecutable); for (let index = 0; index < 7; ++index) install = path.dirname(install);
   const setup = cp.spawnSync(process.env.ComSpec || "cmd.exe", ["/d", "/c", `call "${path.join(install, "Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`],
     { encoding: "utf8", windowsHide: true, windowsVerbatimArguments: true, timeout: 60000 });
@@ -339,7 +339,7 @@ int main() {
   for (const line of setup.stdout.split(/\r?\n/u)) { const at = line.indexOf("="); if (at > 0) env[line.slice(0, at)] = line.slice(at + 1); }
   const file = path.join(work, "contract.cpp"), exe = path.join(work, "contract.exe");
   fs.writeFileSync(file, program, { flag: "wx" });
-  const args = ["/nologo", "/std:c++20", "/EHsc", "/utf-8", "/O2", "/MT", "/DJSBRADGE_NATIVE_CALL_SPEED=1", "/I" + root, file, "/Fo:" + path.join(work, "contract.obj"), "/Fe:" + exe];
+  const args = ["/nologo", "/std:c++20", "/EHsc", "/utf-8", "/O2", "/MT", "/DGODOTTSX_NATIVE_CALL_SPEED=1", "/I" + root, file, "/Fo:" + path.join(work, "contract.obj"), "/Fe:" + exe];
   const build = cp.spawnSync(settings.compilerExecutable, args, { cwd: work, env, windowsHide: true, encoding: "utf8", timeout: 60000 });
   fs.writeFileSync(path.join(work, "compile.json"), JSON.stringify({ args, status: build.status, stdout: build.stdout, stderr: build.stderr }, null, 2));
   assert.equal(build.status, 0, build.stdout + build.stderr);

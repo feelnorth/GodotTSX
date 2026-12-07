@@ -133,5 +133,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotShareModule = exportsObject;
+  root.__godottsxGodotShareModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

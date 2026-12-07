@@ -19,18 +19,18 @@ const {
   resolveWindowsReleaseTemplateExe,
   resolveWindowsShippingDllPath,
   stampShippingDllKey,
-} = require("../tools/jsbradge-bundle-crypto/jsbradge-bundle-crypto.cjs");
+} = require("../tools/godottsx-bundle-crypto/godottsx-bundle-crypto.cjs");
 const {
   obfuscateAndAnonymizeSdkModules,
   obfuscateAndMergeBusinessModules,
-} = require("../tools/jsbradge-obfuscator/ast-obfuscator.cjs");
-const { parseTsAuthoringScriptMetadata } = require("../tools/jsbradge-script-metadata/parse-jsbradge-script-metadata.cjs");
+} = require("../tools/godottsx-obfuscator/ast-obfuscator.cjs");
+const { parseTsAuthoringScriptMetadata } = require("../tools/godottsx-script-metadata/parse-godottsx-script-metadata.cjs");
 const {
   runExportAndroid,
   runExportWindows,
   runPrepareIos,
   syncBinariesAndEditor,
-} = require("../tools/jsbradge-cli/jsbradge-cli.cjs");
+} = require("../tools/godottsx-cli/godottsx-cli.cjs");
 
 const root = path.resolve(__dirname, "..");
 
@@ -41,7 +41,7 @@ function resolveNdkBinDir() {
     "D:\\soft\\androidSDK",
     path.join(process.env.LOCALAPPDATA || "", "Android", "Sdk"),
   ].filter(Boolean);
-  const ndkVer = process.env.JSBRADGE_ANDROID_NDK_VERSION || "28.1.13356709";
+  const ndkVer = process.env.GODOTTSX_ANDROID_NDK_VERSION || "28.1.13356709";
   for (const sdk of sdkCandidates) {
     const binDir = path.join(sdk, "ndk", ndkVer, "toolchains/llvm/prebuilt/windows-x86_64/bin");
     if (fs.existsSync(path.join(binDir, "clang++.exe"))) {
@@ -60,7 +60,7 @@ function inspectApkZip(apkPath, extractDir) {
     "  $entries = @();",
     "  foreach ($e in $zip.Entries) {",
     "    $entries += @{ name = $e.FullName; size = $e.Length };",
-    "    if ($e.FullName -eq 'lib/arm64-v8a/libjsbradge_runtime.so' -or $e.FullName -eq 'assets/bundle/jsbradge.bundle.jse' -or $e.FullName -like 'assets/scripts/*') {",
+    "    if ($e.FullName -eq 'lib/arm64-v8a/libgodottsx_runtime.so' -or $e.FullName -eq 'assets/bundle/godottsx.bundle.jse' -or $e.FullName -like 'assets/scripts/*') {",
     "      $dst = Join-Path $env:JSB_EXTRACT_DIR ($e.FullName -replace '/', [IO.Path]::DirectorySeparatorChar);",
     "      $parent = Split-Path -Parent $dst;",
     "      if (-not (Test-Path $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }",
@@ -95,7 +95,7 @@ async function verifyCrossArchEncryptedJseRuntime() {
     fs.writeFileSync(
       path.join(projDir, "scripts/worker_math.ts"),
       [
-        'import { currentOsThreadId, isWorkerThread } from "jsbradge/godot";',
+        'import { currentOsThreadId, isWorkerThread } from "godottsx/godot";',
         "",
         "export function computeTransferredSum(buf: Float32Array): { sum: number; tid: number; worker: boolean } {",
         "  let s = 0;",
@@ -110,7 +110,7 @@ async function verifyCrossArchEncryptedJseRuntime() {
     fs.writeFileSync(
       path.join(projDir, "scripts/CrossArchProbe.ts"),
       [
-        'import { GodotBehaviour, Node3D, SceneTree, Vector3, WorkerPool, currentOsThreadId, defineStruct, gdclass } from "jsbradge/godot";',
+        'import { GodotBehaviour, Node3D, SceneTree, Vector3, WorkerPool, currentOsThreadId, defineStruct, gdclass } from "godottsx/godot";',
         'import { computeTransferredSum } from "./worker_math";',
         "",
         'const BodyStruct = defineStruct({ mass: "f32", energy: "f32" });',
@@ -184,19 +184,19 @@ async function verifyCrossArchEncryptedJseRuntime() {
       "utf8",
     );
 
-    const gdextSrc = path.join(root, "godot-js-bridge-demo/addons/jsbradge_runtime/jsbradge_runtime.gdextension");
-    const gdextDst = path.join(projDir, "addons/jsbradge_runtime/jsbradge_runtime.gdextension");
+    const gdextSrc = path.join(root, "godot-js-bridge-demo/addons/godottsx_runtime/godottsx_runtime.gdextension");
+    const gdextDst = path.join(projDir, "addons/godottsx_runtime/godottsx_runtime.gdextension");
     fs.mkdirSync(path.dirname(gdextDst), { recursive: true });
     fs.copyFileSync(gdextSrc, gdextDst);
     fs.writeFileSync(
-      path.join(projDir, "addons/jsbradge_runtime/native-runtime-selection.json"),
+      path.join(projDir, "addons/godottsx_runtime/native-runtime-selection.json"),
       JSON.stringify({ engine: "v8", typedHostMode: "public-gdextension", bindingProfile: "compact" }, null, 2) + "\n",
       "utf8",
     );
     fs.mkdirSync(path.join(projDir, ".godot"), { recursive: true });
     fs.writeFileSync(
       path.join(projDir, ".godot/extension_list.cfg"),
-      "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n",
+      "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n",
       "utf8",
     );
     syncBinariesAndEditor(projDir, "compact");
@@ -276,7 +276,7 @@ async function verifyAndroidExportAndIosJscToolchain() {
     fs.writeFileSync(
       path.join(projDir, "scripts/MobileDirector.ts"),
       [
-        'import { GodotBehaviour, Node3D, Vector3, WorkerPool, defineStruct, gdclass, gdexport, parallelFor } from "jsbradge/godot";',
+        'import { GodotBehaviour, Node3D, Vector3, WorkerPool, defineStruct, gdclass, gdexport, parallelFor } from "godottsx/godot";',
         'import { computeEnergy, stepOrbits } from "./orbit_solver";',
         "",
         'const AgentHeader = defineStruct({ id: "u32", speed: "f32" });',
@@ -341,7 +341,7 @@ async function verifyAndroidExportAndIosJscToolchain() {
     const androidDist = await runExportAndroid(projDir, {
       out: apkOutDir,
       name: "MobileHero",
-      "package-name": "com.jsbradge.mobilehero",
+      "package-name": "com.godottsx.mobilehero",
       "trim-bindings": true,
       "write-report": true,
       silent: true,
@@ -360,8 +360,8 @@ async function verifyAndroidExportAndIosJscToolchain() {
 
     // 验证签名、原生 .so、加密 .jse 存在且零明文泄露
     assert.equal(entryNames.some((n) => n.startsWith("META-INF/")), true, "APK 必须已完成签名");
-    assert.equal(entryNames.includes("lib/arm64-v8a/libjsbradge_runtime.so"), true);
-    assert.equal(entryNames.includes("assets/bundle/jsbradge.bundle.jse"), true);
+    assert.equal(entryNames.includes("lib/arm64-v8a/libgodottsx_runtime.so"), true);
+    assert.equal(entryNames.includes("assets/bundle/godottsx.bundle.jse"), true);
     assert.equal(
       entryNames.some((n) => n.startsWith("assets/") && /\.(?:js|mjs|cjs|dll|wasm|pdb|map|key)$/i.test(n)),
       false,
@@ -373,7 +373,7 @@ async function verifyAndroidExportAndIosJscToolchain() {
     assert.equal(stubInApk, PROTECTED_STUB_MAGIC, "@gdclass .ts 在 APK 中必须仅为 9 字节 JSBPSTUB1 桩");
 
     // 验证裁剪体积（< 30 MiB，对比全量 63.72 MiB 缩减 > 50%）、白盒密钥烙印与 16KB ELF 对齐
-    const extractedSoPath = path.join(extractDir, "lib/arm64-v8a/libjsbradge_runtime.so");
+    const extractedSoPath = path.join(extractDir, "lib/arm64-v8a/libgodottsx_runtime.so");
     const soBuf = fs.readFileSync(extractedSoPath);
     const soMiB = soBuf.length / 1048576;
     assert.ok(soMiB < 30, `裁剪后 Android arm64 shipping .so 应 < 30 MiB，实际为 ${soMiB.toFixed(2)} MiB`);
@@ -388,7 +388,7 @@ async function verifyAndroidExportAndIosJscToolchain() {
     );
     assert.equal(readobjRes.status, 0);
     assert.match(readobjRes.stdout, /Machine:\s*EM_AARCH64/u);
-    assert.match(readobjRes.stdout, /Name:\s*jsbradge_runtime_library_init\b[\s\S]{0,260}Section:\s*(?!Undefined)/u);
+    assert.match(readobjRes.stdout, /Name:\s*godottsx_runtime_library_init\b[\s\S]{0,260}Section:\s*(?!Undefined)/u);
     const loadAligns = [...readobjRes.stdout.matchAll(/ProgramHeader\s*\{[\s\S]*?\n\s*\}/gu)]
       .map((m) => m[0])
       .filter((b) => /Type:\s*PT_LOAD/u.test(b))
@@ -406,8 +406,8 @@ async function verifyAndroidExportAndIosJscToolchain() {
     const orbitStubJs = fs.readFileSync(path.join(iosPrep.bundleDir, "scripts/orbit_solver.js"), "utf8");
     assert.match(orbitStubJs, /__jsb_a/u, "iOS 混合 Bundle 中的 AOT 模块必须替换为 __jsb_a 原生槽位转发桩");
 
-    // 3a: 使用 LLVM Clang 将生成的 jsbradge_ios_static_aot.cpp 真实交叉编译为 Apple iOS arm64 Mach-O 目标文件 (.o)
-    const iosMachOObj = path.join(workDir, "jsbradge_ios_static_aot.arm64.o");
+    // 3a: 使用 LLVM Clang 将生成的 godottsx_ios_static_aot.cpp 真实交叉编译为 Apple iOS arm64 Mach-O 目标文件 (.o)
+    const iosMachOObj = path.join(workDir, "godottsx_ios_static_aot.arm64.o");
     const machoCompile = cp.spawnSync(
       clangxx,
       [
@@ -440,7 +440,7 @@ async function verifyAndroidExportAndIosJscToolchain() {
     assert.equal(machoInspect.status, 0);
     assert.match(machoInspect.stdout, /Format:\s*Mach-O arm64/u);
     assert.match(machoInspect.stdout, /Magic:\s*Magic64 \(0xFEEDFACF\)/u);
-    assert.match(machoInspect.stdout, /Name:\s*_jsbradge_static_aot_entry\b/u);
+    assert.match(machoInspect.stdout, /Name:\s*_godottsx_static_aot_entry\b/u);
 
     // 3b: 构造精确匹配 Apple 公开 <JavaScriptCore/JavaScriptCore.h> 签名的 C API 桩头文件，在 -D__APPLE__ 下对
     // javascriptcore_worker_pool.cpp 与 javascriptcore_runtime.cpp 执行严格 C++20 类型检查编译
@@ -548,7 +548,7 @@ async function verifyAndroidExportAndIosJscToolchain() {
     );
 
     const ndkSysroot = path.join(ndkBin, "../sysroot");
-    const runtimeRoot = path.join(root, "native/jsbradge_runtime");
+    const runtimeRoot = path.join(root, "native/godottsx_runtime");
     const jscSources = [
       path.join(runtimeRoot, "backends/javascriptcore/javascriptcore_worker_pool.cpp"),
       path.join(runtimeRoot, "backends/javascriptcore/javascriptcore_runtime.cpp"),
@@ -565,7 +565,7 @@ async function verifyAndroidExportAndIosJscToolchain() {
           "-Wall",
           "-Wextra",
           "-Werror",
-          "-DJSBRADGE_JSC_HOST_SYNTAX_CHECK=1",
+          "-DGODOTTSX_JSC_HOST_SYNTAX_CHECK=1",
           `-I${appleMockInc}`,
           "-isystem",
           path.join(root, ".tools/godot-cpp/include"),

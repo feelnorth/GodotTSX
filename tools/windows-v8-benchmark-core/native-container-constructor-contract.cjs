@@ -2,7 +2,7 @@
 
 const assert = require("node:assert/strict");
 
-const NATIVE_CONTAINER_FACTORY_REGISTRY_PROPERTY = "__jsbradgeNativeContainerFactoriesV2";
+const NATIVE_CONTAINER_FACTORY_REGISTRY_PROPERTY = "__godottsxNativeContainerFactoriesV2";
 
 const NATIVE_CONTAINER_CONSTRUCTOR_NAMES = Object.freeze([
   "GodotArray",

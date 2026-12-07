@@ -1,9 +1,9 @@
 extends Node
 
-const EXPECTED_SMOKE_LINE := "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed"
-const EXPECTED_TYPED_BINDING_SMOKE_LINE := "[jsbradge-typed-binding-smoke] ok=true dispatcherContract=native-typed-binding objectStore=ok target=BasketballController result=ok"
+const EXPECTED_SMOKE_LINE := "[godottsx-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed"
+const EXPECTED_TYPED_BINDING_SMOKE_LINE := "[godottsx-typed-binding-smoke] ok=true dispatcherContract=native-typed-binding objectStore=ok target=BasketballController result=ok"
 
-@export var runtime_path: NodePath = NodePath("../JsBradgeRuntime")
+@export var runtime_path: NodePath = NodePath("../GodotTSXRuntime")
 @export var manager_path: NodePath = NodePath("..")
 @export var smoke_timeout_frames := 180
 
@@ -15,12 +15,12 @@ func _ready() -> void:
 
 
 func _smoke_enabled() -> bool:
-	if OS.get_environment("JSBRADGE_NATIVE_TARGET_SMOKE") == "1":
+	if OS.get_environment("GODOTTSX_NATIVE_TARGET_SMOKE") == "1":
 		return true
 	for argument in OS.get_cmdline_args():
-		if argument == "--jsbradge-native-target-smoke":
+		if argument == "--godottsx-native-target-smoke":
 			return true
-	return bool(ProjectSettings.get_setting("jsbradge/native_target_smoke", false))
+	return bool(ProjectSettings.get_setting("godottsx/native_target_smoke", false))
 
 
 func _run_smoke() -> void:
@@ -42,7 +42,7 @@ func _run_smoke() -> void:
 	var backend: Dictionary = snapshot.get("backend", {})
 	var engine := String(backend.get("engine", "unknown"))
 	var dispatcher_backend := String(snapshot.get("dispatcherBackend", ""))
-	var summary := "[jsbradge-startup-summary] runtimeBackend=%s runtimeKind=embedded-js dispatcherBackend=%s" % [engine, dispatcher_backend]
+	var summary := "[godottsx-startup-summary] runtimeBackend=%s runtimeKind=embedded-js dispatcherBackend=%s" % [engine, dispatcher_backend]
 	if engine == "v8":
 		summary += " v8=enabled"
 	print(summary)
@@ -97,9 +97,9 @@ func _print_startup_diagnostics(
 	code: String,
 ) -> void:
 	var diagnostics = runtime.get_recent_diagnostics() if runtime != null and runtime.has_method("get_recent_diagnostics") else []
-	print("[jsbradge-native-target-smoke-diagnostic] startup=%s snapshot=%s" % [code, JSON.stringify(snapshot)])
-	print("[jsbradge-native-target-smoke-diagnostic] startup=%s health=%s" % [code, JSON.stringify(health)])
-	print("[jsbradge-native-target-smoke-diagnostic] startup=%s recentDiagnostics=%s" % [code, JSON.stringify(diagnostics)])
+	print("[godottsx-native-target-smoke-diagnostic] startup=%s snapshot=%s" % [code, JSON.stringify(snapshot)])
+	print("[godottsx-native-target-smoke-diagnostic] startup=%s health=%s" % [code, JSON.stringify(health)])
+	print("[godottsx-native-target-smoke-diagnostic] startup=%s recentDiagnostics=%s" % [code, JSON.stringify(diagnostics)])
 
 
 func _resolve_manager_handle(runtime: Object, manager: Object) -> String:
@@ -171,13 +171,13 @@ func _print_dispatch_diagnostics(runtime: Object, manager: Object, press_result:
 	var snapshot: Dictionary = runtime.get_runtime_snapshot() if runtime != null and runtime.has_method("get_runtime_snapshot") else {}
 	var recent_dispatch = snapshot.get("recentDispatchResults", [])
 	var recent_console = runtime.get_recent_console_entries() if runtime != null and runtime.has_method("get_recent_console_entries") else []
-	print("[jsbradge-native-target-smoke-diagnostic] phase=press result=%s" % JSON.stringify(press_result))
-	print("[jsbradge-native-target-smoke-diagnostic] phase=release result=%s" % JSON.stringify(release_result))
-	print("[jsbradge-native-target-smoke-diagnostic] recentDispatchResults=%s" % JSON.stringify(recent_dispatch))
-	print("[jsbradge-native-target-smoke-diagnostic] recentConsoleEntries=%s" % JSON.stringify(recent_console))
+	print("[godottsx-native-target-smoke-diagnostic] phase=press result=%s" % JSON.stringify(press_result))
+	print("[godottsx-native-target-smoke-diagnostic] phase=release result=%s" % JSON.stringify(release_result))
+	print("[godottsx-native-target-smoke-diagnostic] recentDispatchResults=%s" % JSON.stringify(recent_dispatch))
+	print("[godottsx-native-target-smoke-diagnostic] recentConsoleEntries=%s" % JSON.stringify(recent_console))
 
 
 func _fail(code: String) -> void:
 	push_error(code)
-	print("[jsbradge-ts-dispatch-smoke] ok=false error=%s" % code)
+	print("[godottsx-ts-dispatch-smoke] ok=false error=%s" % code)
 	get_tree().quit(1)

@@ -14,7 +14,7 @@ const ts = read("js-core/generated/godot.full.generated.ts");
 const dts = read("js-core/generated/godot.full.generated.d.ts");
 const ids = read("js-core/generated/godot.full.ids.ts");
 const typedApiSource = read("js-core/godot-typed-api.ts");
-const nativeRuntimeSource = read("native/jsbradge_runtime/core/jsbradge_runtime.cpp");
+const nativeRuntimeSource = read("native/godottsx_runtime/core/godottsx_runtime.cpp");
 
 assert.match(ids, /GODOT_FULL_BUILTIN_METHOD_IDS/);
 assert.match(ts, /installGodotBuiltinMethodFacades\(\)/);

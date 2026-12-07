@@ -6,17 +6,17 @@ const fs = require("node:fs");
 const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const read = file => fs.readFileSync(path.join(root, file), "utf8").replace(/\r\n/gu, "\n");
-const backend = read("native/jsbradge_runtime/backends/v8/v8_runtime.cpp");
-const controller = read("native/jsbradge_runtime/core/jsbradge_runtime.cpp");
-const bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-const arena = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp");
+const backend = read("native/godottsx_runtime/backends/v8/v8_runtime.cpp");
+const controller = read("native/godottsx_runtime/core/godottsx_runtime.cpp");
+const bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+const arena = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp");
 assert.match(backend, /bool V8Runtime::is_in_use\(\) const[\s\S]*?->IsInUse\(\)/u);
 for (const operation of ["dispose", "dispose_typed_godot_bindings"]) {
   assert.match(backend, new RegExp(`(?:void|bool) V8Runtime::${operation}\\([^)]*\\) \\{\\s*if \\(is_in_use\\(\\)\\)`));
 }
 for (const operation of ["initialize_runtime", "prepare_typed_abi_dispatcher", "load_bundle_manifest",
   "reload_bundle_transaction", "dispose_runtime_internal", "switch_backend_session", "teardown_backend_session"]) {
-  assert.match(controller, new RegExp(`(?:void|Dictionary) JsBradgeRuntime::${operation}\\([^)]*\\) \\{\\s*if \\(reject_v8_session_mutation`));
+  assert.match(controller, new RegExp(`(?:void|Dictionary) GodotTSXRuntime::${operation}\\([^)]*\\) \\{\\s*if \\(reject_v8_session_mutation`));
 }
 assert.match(controller, /NOTIFICATION_PREDELETE && v8_backend\.is_in_use\(\)[\s\S]*?cancel_free\(\)/u);
 for (const operation of ["dispatch_debug_protocol", "run_gc"]) {

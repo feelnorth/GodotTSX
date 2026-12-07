@@ -4,7 +4,7 @@ const fs=require("node:fs"),path=require("node:path"),assert=require("node:asser
 module.exports=function run(){
  const root=path.resolve(__dirname,"../.."),full=p=>path.resolve(root,p),read=p=>require("./v8-method-callback-payload-source.cjs").restore(fs.readFileSync(full(p),"utf8"),path.basename(p)).replace(/\r/g,""),sha=s=>crypto.createHash("sha256").update(s).digest("hex");
  const gate=require("../v8-indexed-callback-data-regression.cjs"),verified=gate.verify(),{take}=gate;
- const bp="native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp",ap="native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp",hp="native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h";
+ const bp="native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp",ap="native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp",hp="native/godottsx_runtime/backends/v8/v8_typed_object_arena.h";
  const current={b:read(bp),a:read(ap),h:read(hp)},old={b:verified.restored[bp],a:verified.restored[ap],h:verified.restored[hp]};
  const sharedArena=["bool V8CallbackIdentity::operator==(","uint64_t hash_v8_callback_identity(","V8StableCallbackSlot::V8StableCallbackSlot(","bool encode_v8_typed_receiver_uint32(","bool decode_v8_typed_receiver_uint32(","V8StableCallbackSlot *V8TypedObjectArena::activate_callback_slot(","V8StableCallbackSlot *V8TypedObjectArena::activate_callback_slot_with_hash(","void V8TypedObjectArena::tombstone_callback_slot(","void *V8TypedObjectArena::resolve_callback_slot(","void *V8TypedObjectArena::resolve_trusted_callback_slot(","bool V8TypedObjectArena::callback_context_valid(","void *V8TypedObjectArena::resolve_callback_slot_fields(","v8::Local<v8::ObjectTemplate> V8TypedObjectArena::callback_data_template(","bool V8TypedObjectArena::consume_callback_data_object_failure_for_test(","bool V8TypedObjectArena::is_owner_thread() const"];
  const sharedBindings=["v8::MaybeLocal<v8::Value> make_v8_callback_data(","void *decode_v8_callback_data(","void *decode_v8_registered_callback_data(","bool snapshot_v8_direct_method_dispatch_impl(","bool snapshot_v8_native_method_entry(","bool snapshot_trusted_v8_direct_property("];
@@ -21,15 +21,15 @@ module.exports=function run(){
 class V8TypedObjectArena;
 ${structs}
 ${constants}
-constexpr int JSBRADGE_STABLE_CALLBACK_DATA_FIELD_COUNT=2;
+constexpr int GODOTTSX_STABLE_CALLBACK_DATA_FIELD_COUNT=2;
 struct String {std::string text;String(const char*s):text(s){}String(std::string s):text(std::move(s)){}friend String operator+(const String&a,const String&b){return String(a.text+b.text);}};
 void throw_typed_error(v8::Isolate*i,const char*code,const String&message){const auto s=std::string(code)+":"+message.text;i->ThrowException(v8::Exception::Error(v8::String::NewFromUtf8(i,s.c_str()).ToLocalChecked()));}
 struct V8DirectTypedMethodData {void*thunk=reinterpret_cast<void*>(1);void*native_plan=reinterpret_cast<void*>(2);};
 struct V8DirectTypedMethodDispatchData {uint32_t class_id=42;std::string js_name;const V8DirectTypedMethodData*method=nullptr;uint64_t callback_key=0;};
 ${take(s.b,"struct V8DirectMethodPlanView {")};
 ${take(s.b,"struct V8NativeMethodEntryView {")};
-enum class JsBradgeTypedScalarKind {NONE,BOOL};
-struct V8DirectTypedPropertyData {JsBradgeTypedScalarKind scalar_kind=JsBradgeTypedScalarKind::BOOL;void*scalar_getter=reinterpret_cast<void*>(1);void*scalar_setter=nullptr;void*native_variant_getter=nullptr;void*native_variant_setter=nullptr;};
+enum class GodotTSXTypedScalarKind {NONE,BOOL};
+struct V8DirectTypedPropertyData {GodotTSXTypedScalarKind scalar_kind=GodotTSXTypedScalarKind::BOOL;void*scalar_getter=reinterpret_cast<void*>(1);void*scalar_setter=nullptr;void*native_variant_getter=nullptr;void*native_variant_setter=nullptr;};
 struct V8DirectTypedPropertyDispatchData {uint32_t class_id=42;std::vector<V8DirectTypedPropertyData*>properties;};
 ${take(s.b,"struct V8DirectPropertyFastSnapshot {")};
 class V8TypedObjectArena {public:
@@ -161,7 +161,7 @@ int InvalidTokens(v8::Isolate*i){
 #include <unordered_set>
 #include <vector>
 #include <utility>
-#define JSBRADGE_ENABLE_TEST_PROBES 1
+#define GODOTTSX_ENABLE_TEST_PROBES 1
 #undef assert
 #define assert(test) do {if(!(test)){std::fprintf(stderr,"controlled assertion: %s at %d\n",#test,__LINE__);std::exit(41);}}while(false)
 `;
@@ -187,14 +187,14 @@ int main(int argc,char**argv){
 `;
  const program=head+version("old_flow",old,false)+version("new_flow",current,true)+main;
  const work=fs.mkdtempSync(full(".generated-checks/v8-indexed-callback-data-")),file=path.join(work,"contract.cpp"),exe=path.join(work,"contract.exe");fs.writeFileSync(file,program,{flag:"wx"});
- const settings=JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/jsbradge-v8-build-settings.json").replace(/^\uFEFF/u,""));
+ const settings=JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json").replace(/^\uFEFF/u,""));
  const sdk=full(".third_party_cache/puerts-backend-v8/v8_13.6.233.17"),lib=path.join(sdk,"Lib/Win64/wee8.lib");assert.equal(sha(fs.readFileSync(lib)),"6ace4ae8b09d5db79afab40f52a173e94a0018bd9b96283e73a5bb91d257b7ea");
  let install=path.dirname(settings.compilerExecutable);for(let n=0;n<7;++n)install=path.dirname(install);
  const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",'call "'+path.join(install,"Common7/Tools/VsDevCmd.bat")+'" -no_logo -arch=x64 -host_arch=x64 >nul && set'],{windowsHide:true,windowsVerbatimArguments:true,encoding:"utf8",timeout:60000,maxBuffer:4*1048576});assert.equal(setup.status,0,setup.stderr);
  const env={...process.env};for(const line of setup.stdout.split(/\r?\n/u)){const at=line.indexOf("=");if(at>0)env[line.slice(0,at)]=line.slice(at+1);}
  env.VSLANG="1033";
  const write=(p,v)=>fs.writeFileSync(path.join(work,p),JSON.stringify(v,null,2)+"\n",{flag:"wx"});
- const args=["/nologo","/MT","/EHsc","/O2","/std:c++20","/utf-8","/Zc:__cplusplus","/DBUILDING_V8_SHARED","/DPLATFORM_WINDOWS","/DNOMINMAX","/D_ITERATOR_DEBUG_LEVEL=0","/DJSBRADGE_NATIVE_CALL_SPEED=1","/I"+path.join(sdk,"Inc"),file,"/Fo:"+path.join(work,"contract.obj"),"/Fe:"+exe,"/link","/INCREMENTAL:NO",lib,"winmm.lib","dbghelp.lib","shlwapi.lib"];
+ const args=["/nologo","/MT","/EHsc","/O2","/std:c++20","/utf-8","/Zc:__cplusplus","/DBUILDING_V8_SHARED","/DPLATFORM_WINDOWS","/DNOMINMAX","/D_ITERATOR_DEBUG_LEVEL=0","/DGODOTTSX_NATIVE_CALL_SPEED=1","/I"+path.join(sdk,"Inc"),file,"/Fo:"+path.join(work,"contract.obj"),"/Fe:"+exe,"/link","/INCREMENTAL:NO",lib,"winmm.lib","dbghelp.lib","shlwapi.lib"];
  const built=cp.spawnSync(settings.compilerExecutable,args,{cwd:work,env,windowsHide:true,encoding:"utf8",timeout:90000,maxBuffer:4*1048576});write("compile.json",{command:[settings.compilerExecutable,...args],status:built.status,error:built.error?.message||null,stdout:built.stdout,stderr:built.stderr});assert.equal(built.status,0,built.stdout+built.stderr);
  const rows=[];for(const mode of ["default","jitless"]){const argv=mode==="jitless"?["--jitless"]:[],ran=cp.spawnSync(exe,argv,{cwd:work,env,windowsHide:true,encoding:"utf8",timeout:30000,maxBuffer:2*1048576});write("run-"+mode+".json",{command:[exe,...argv],status:ran.status,error:ran.error?.message||null,stdout:ran.stdout,stderr:ran.stderr});assert.equal(ran.error,undefined);assert.equal(ran.status,0,ran.stdout+ran.stderr);assert.equal(ran.stderr,"");const result=JSON.parse(ran.stdout.trim());assert.ok(result.v8.startsWith("13.6.233.17"));assert.equal(result.jitless,mode==="jitless");assert.equal(result.comparisons,204);rows.push(result);}
  for(const[p,source]of [[bp,current.b],[ap,current.a],[hp,current.h]])assert.equal(read(p),source);

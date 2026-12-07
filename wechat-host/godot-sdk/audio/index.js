@@ -277,5 +277,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotAudioModule = exportsObject;
+  root.__godottsxGodotAudioModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

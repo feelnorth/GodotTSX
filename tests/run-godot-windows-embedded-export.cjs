@@ -9,29 +9,29 @@ const { assertNativeRuntimeArtifactFresh } = require("../tools/native-runtime-bu
 const root = path.resolve(__dirname, "..");
 const projectPath = path.join(root, "godot-js-bridge-demo");
 const projectConfigPath = path.join(projectPath, "project.godot");
-const output = path.join(projectPath, "build", "windows-embedded-js", "JsBradge.exe");
+const output = path.join(projectPath, "build", "windows-embedded-js", "GodotTSX.exe");
 const outputDir = path.dirname(output);
-const outputPck = path.join(outputDir, "JsBradge.pck");
-const outputNativeDll = path.join(outputDir, "jsbradge_runtime.dll");
+const outputPck = path.join(outputDir, "GodotTSX.pck");
+const outputNativeDll = path.join(outputDir, "godottsx_runtime.dll");
 const outputNestedNativeDll = path.join(
   outputDir,
   "addons",
-  "jsbradge_runtime",
+  "godottsx_runtime",
   "bin",
   "windows",
   "release",
-  "jsbradge_runtime.dll",
+  "godottsx_runtime.dll",
 );
 const windowsMainScene = "res://scenes/basketball/basketball_demo.tscn";
 const exportedBasketballMaterialValidationScript = "res://tests/headless_exported_basketball_material_validation.gd";
 const sourceReleaseDll = path.join(
   projectPath,
   "addons",
-  "jsbradge_runtime",
+  "godottsx_runtime",
   "bin",
   "windows",
   "release",
-  "jsbradge_runtime.dll",
+  "godottsx_runtime.dll",
 );
 
 const candidates = [
@@ -98,7 +98,7 @@ withGodotProjectLock(projectPath, () => {
     const combinedOutput = result.stdout + result.stderr;
     assert.doesNotMatch(
       combinedOutput,
-      /GDExtension dynamic library not found|Failed to open[\s\S]*jsbradge_runtime\.dll|~jsbradge_runtime\.dll/,
+      /GDExtension dynamic library not found|Failed to open[\s\S]*godottsx_runtime\.dll|~godottsx_runtime\.dll/,
       "Godot Windows export emitted a native GDExtension load error.",
     );
     assert.doesNotMatch(
@@ -123,7 +123,7 @@ withGodotProjectLock(projectPath, () => {
 
     const pckEntries = listPckEntries(outputPck);
     assert.ok(
-      pckEntries.some(entry => entry.path === "addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"),
+      pckEntries.some(entry => entry.path === "addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"),
       "Expected release native runtime DLL inside exported PCK.",
     );
     assert.ok(
@@ -131,8 +131,8 @@ withGodotProjectLock(projectPath, () => {
       "Expected Windows export to include the basketball acceptance scene.",
     );
     for (const entry of pckEntries) {
-      assert.doesNotMatch(entry.path, /^addons\/jsbradge_runtime\/bin\/windows\/debug\//);
-      assert.doesNotMatch(entry.path, /^addons\/jsbradge_runtime\/bin\/.*\/~/);
+      assert.doesNotMatch(entry.path, /^addons\/godottsx_runtime\/bin\/windows\/debug\//);
+      assert.doesNotMatch(entry.path, /^addons\/godottsx_runtime\/bin\/.*\/~/);
       assert.doesNotMatch(entry.path, /\.lib$/);
       assert.doesNotMatch(entry.path, /\.exp$/);
       assert.notEqual(entry.path, "extension_api.json");
@@ -182,7 +182,7 @@ function runExportedExecutableSmoke() {
   const combinedOutput = result.stdout + result.stderr + smokeLog;
   assert.doesNotMatch(
     combinedOutput,
-    /GDExtension dynamic library not found|Error loading extension|Cannot get class 'JsBradgeRuntime'/,
+    /GDExtension dynamic library not found|Error loading extension|Cannot get class 'GodotTSXRuntime'/,
     "Exported Windows executable failed to load the native GDExtension runtime.",
   );
   assert.doesNotMatch(

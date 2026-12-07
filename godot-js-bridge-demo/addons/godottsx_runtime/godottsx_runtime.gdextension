@@ -1,0 +1,28 @@
+[configuration]
+entry_symbol = "godottsx_runtime_library_init"
+compatibility_minimum = "4.3"
+reloadable = false
+
+[libraries]
+windows.debug.x86_64 = "res://addons/godottsx_runtime/bin/windows/debug/godottsx_runtime.dll"
+windows.release.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"
+windows.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"
+linux.debug.x86_64 = "res://addons/godottsx_runtime/bin/linux/debug/libgodottsx_runtime.so"
+linux.release.x86_64 = "res://addons/godottsx_runtime/bin/linux/release/libgodottsx_runtime.so"
+macos.debug = "res://addons/godottsx_runtime/bin/macos/debug/libgodottsx_runtime.dylib"
+macos.release = "res://addons/godottsx_runtime/bin/macos/release/libgodottsx_runtime.dylib"
+android.debug.arm64 = "res://addons/godottsx_runtime/bin/android/release/arm64/libgodottsx_runtime.so"
+android.release.arm64 = "res://addons/godottsx_runtime/bin/android/release/arm64/libgodottsx_runtime.so"
+android.debug.x86_64 = "res://addons/godottsx_runtime/bin/android/release/x86_64/libgodottsx_runtime.so"
+android.release.x86_64 = "res://addons/godottsx_runtime/bin/android/release/x86_64/libgodottsx_runtime.so"
+web.release.wasm32.web_extensions = "res://addons/godottsx_runtime/bin/web/release/godottsx_runtime.wasm"
+ios.debug = "res://addons/godottsx_runtime/bin/ios/debug/libgodottsx_runtime.ios.template_debug.xcframework"
+ios.release = "res://addons/godottsx_runtime/bin/ios/release/libgodottsx_runtime.ios.template_release.xcframework"
+
+[dependencies]
+ios.debug = {
+    "res://addons/godottsx_runtime/bin/ios/debug/libgodot-cpp.ios.template_debug.xcframework": ""
+}
+ios.release = {
+    "res://addons/godottsx_runtime/bin/ios/release/libgodot-cpp.ios.template_release.xcframework": ""
+}

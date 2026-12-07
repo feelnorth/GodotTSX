@@ -6,8 +6,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const languageHeader = read("native/jsbradge_runtime/godot/jsbradge_script_language.h");
-const languageSource = read("native/jsbradge_runtime/godot/jsbradge_script_language.cpp");
+const languageHeader = read("native/godottsx_runtime/godot/godottsx_script_language.h");
+const languageSource = read("native/godottsx_runtime/godot/godottsx_script_language.cpp");
 
 for (const field of [
   "reload_generation",
@@ -20,23 +20,23 @@ for (const field of [
   "global_constants",
   "named_global_constants",
 ]) {
-  assert.match(languageHeader, new RegExp(`\\b${field}\\b`), `JsBradgeScriptLanguage must keep ${field} state.`);
+  assert.match(languageHeader, new RegExp(`\\b${field}\\b`), `GodotTSXScriptLanguage must keep ${field} state.`);
 }
 
 for (const forbidden of [
-  /void JsBradgeScriptLanguage::_reload_all_scripts\(\) \{\}/,
-  /void JsBradgeScriptLanguage::_reload_scripts\(const Array &, bool\) \{\}/,
-  /void JsBradgeScriptLanguage::_reload_tool_script\(const Ref<Script> &, bool\) \{\}/,
-  /TypedArray<Dictionary> JsBradgeScriptLanguage::_get_public_functions\(\) const \{ return \{\}; \}/,
-  /Dictionary JsBradgeScriptLanguage::_get_public_constants\(\) const \{ return \{\}; \}/,
-  /void JsBradgeScriptLanguage::_profiling_start\(\) \{\}/,
-  /void JsBradgeScriptLanguage::_profiling_stop\(\) \{\}/,
-  /void JsBradgeScriptLanguage::_profiling_set_save_native_calls\(bool\) \{\}/,
-  /int32_t JsBradgeScriptLanguage::_profiling_get_accumulated_data\([^)]*\) \{\s*return 0;\s*\}/s,
-  /int32_t JsBradgeScriptLanguage::_profiling_get_frame_data\([^)]*\) \{\s*return 0;\s*\}/s,
-  /void JsBradgeScriptLanguage::_frame\(\) \{\}/,
-  /bool JsBradgeScriptLanguage::_handles_global_class_type\(const String &\) const \{ return false; \}/,
-  /Dictionary JsBradgeScriptLanguage::_get_global_class_name\(const String &\) const \{ return \{\}; \}/,
+  /void GodotTSXScriptLanguage::_reload_all_scripts\(\) \{\}/,
+  /void GodotTSXScriptLanguage::_reload_scripts\(const Array &, bool\) \{\}/,
+  /void GodotTSXScriptLanguage::_reload_tool_script\(const Ref<Script> &, bool\) \{\}/,
+  /TypedArray<Dictionary> GodotTSXScriptLanguage::_get_public_functions\(\) const \{ return \{\}; \}/,
+  /Dictionary GodotTSXScriptLanguage::_get_public_constants\(\) const \{ return \{\}; \}/,
+  /void GodotTSXScriptLanguage::_profiling_start\(\) \{\}/,
+  /void GodotTSXScriptLanguage::_profiling_stop\(\) \{\}/,
+  /void GodotTSXScriptLanguage::_profiling_set_save_native_calls\(bool\) \{\}/,
+  /int32_t GodotTSXScriptLanguage::_profiling_get_accumulated_data\([^)]*\) \{\s*return 0;\s*\}/s,
+  /int32_t GodotTSXScriptLanguage::_profiling_get_frame_data\([^)]*\) \{\s*return 0;\s*\}/s,
+  /void GodotTSXScriptLanguage::_frame\(\) \{\}/,
+  /bool GodotTSXScriptLanguage::_handles_global_class_type\(const String &\) const \{ return false; \}/,
+  /Dictionary GodotTSXScriptLanguage::_get_global_class_name\(const String &\) const \{ return \{\}; \}/,
 ]) {
   assert.doesNotMatch(languageSource, forbidden);
 }
@@ -61,11 +61,11 @@ for (const publicFunction of [
 }
 
 for (const constantName of [
-  "JSBRADGE_SCRIPT_LANGUAGE_VERSION",
-  "JSBRADGE_SCRIPT_LANGUAGE_NAME",
-  "JSBRADGE_SCRIPT_LANGUAGE_EXTENSION",
-  "JSBRADGE_SCRIPT_LANGUAGE_SUPPORTS_TS",
-  "JSBRADGE_SCRIPT_LANGUAGE_SUPPORTS_JS",
+  "GODOTTSX_SCRIPT_LANGUAGE_VERSION",
+  "GODOTTSX_SCRIPT_LANGUAGE_NAME",
+  "GODOTTSX_SCRIPT_LANGUAGE_EXTENSION",
+  "GODOTTSX_SCRIPT_LANGUAGE_SUPPORTS_TS",
+  "GODOTTSX_SCRIPT_LANGUAGE_SUPPORTS_JS",
 ]) {
   assert.match(languageSource, new RegExp(`append_constant\\("${constantName}"`));
 }
@@ -83,11 +83,11 @@ assert.match(languageSource, /profiling_save_native_calls\s*=\s*enable/);
 assert.match(languageSource, /profiling_frame_count\s*\+=\s*1/);
 assert.match(languageSource, /ScriptLanguageExtensionProfilingInfo/);
 assert.match(languageSource, /_handles_global_class_type\(const String &type\) const/);
-assert.match(languageSource, /type\s*==\s*"JsBradgeScript"/);
-assert.match(languageSource, /type\s*==\s*"JsBradgeTS"/);
-assert.match(languageSource, /result\["name"\]\s*=\s*"JsBradgeScript"/);
+assert.match(languageSource, /type\s*==\s*"GodotTSXScript"/);
+assert.match(languageSource, /type\s*==\s*"GodotTSX"/);
+assert.match(languageSource, /result\["name"\]\s*=\s*"GodotTSXScript"/);
 assert.match(languageSource, /result\["base_type"\]\s*=\s*"Node"/);
-assert.match(languageSource, /result\["language"\]\s*=\s*"JsBradgeTS"/);
+assert.match(languageSource, /result\["language"\]\s*=\s*"GodotTSX"/);
 assert.match(languageSource, /result\["path"\]\s*=\s*path/);
 
 console.log("Native ScriptLanguage commercial depth regression passed.");

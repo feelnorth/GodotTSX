@@ -3,7 +3,7 @@
 
   var commonModule = typeof require === 'function'
     ? require('./common.js')
-    : root.__jsbradgeGodotCommonModule;
+    : root.__godottsxGodotCommonModule;
 
   function createKeyboard(options) {
     var settings = options || {};
@@ -124,5 +124,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotKeyboardModule = exportsObject;
+  root.__godottsxGodotKeyboardModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

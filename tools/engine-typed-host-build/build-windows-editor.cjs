@@ -23,7 +23,7 @@ if (process.platform !== "win32") {
 }
 
 const godotSourceDir = path.join(root, ".tools", "godot-4.6.2-src");
-const moduleDir = path.join(root, "native", "jsbradge_engine_typed_host");
+const moduleDir = path.join(root, "native", "godottsx_engine_typed_host");
 const artifactPath = path.join(
   godotSourceDir,
   "bin",
@@ -141,10 +141,10 @@ function buildEvidence() {
     .update(inputs.map((input) => `${input.path}\0${input.sha256}\n`).join(""))
     .digest("hex");
   const engineTypedHostAbi = inputs.find(
-    (input) => input.path === "native/jsbradge_runtime/core/jsbradge_engine_typed_host_abi.h",
+    (input) => input.path === "native/godottsx_runtime/core/godottsx_engine_typed_host_abi.h",
   );
   const engineObjectHostAbi = inputs.find(
-    (input) => input.path === "native/jsbradge_runtime/core/jsbradge_engine_object_host_abi.h",
+    (input) => input.path === "native/godottsx_runtime/core/godottsx_engine_object_host_abi.h",
   );
   if (!engineTypedHostAbi || !engineObjectHostAbi) {
     throw new Error("engine_host_windows_editor_abi_input_missing");
@@ -207,11 +207,11 @@ function collectInputFiles() {
     ...moduleFiles,
     path.join(
       root,
-      "native/jsbradge_runtime/core/jsbradge_engine_typed_host_abi.h",
+      "native/godottsx_runtime/core/godottsx_engine_typed_host_abi.h",
     ),
     path.join(
       root,
-      "native/jsbradge_runtime/core/jsbradge_engine_object_host_abi.h",
+      "native/godottsx_runtime/core/godottsx_engine_object_host_abi.h",
     ),
     path.join(godotSourceDir, "version.py"),
     path.join(godotSourceDir, "SConstruct"),

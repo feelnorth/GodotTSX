@@ -1,9 +1,9 @@
 "use strict";
-const ctx = require("./jsbradge/godot-runtime-context.js");
-const api = require("./jsbradge/godot-typed-api.js");
-const sdk = require("./jsbradge/generated/godot.typed.generated.js");
+const ctx = require("./godottsx/godot-runtime-context.js");
+const api = require("./godottsx/godot-typed-api.js");
+const sdk = require("./godottsx/generated/godot.typed.generated.js");
 ctx.setGodotRuntimeBridge(api.createGlobalTypedBindingBridge());
-require("./jsbradge/generated/godot.full.generated.js");
+require("./godottsx/generated/godot.full.generated.js");
 globalThis.__invocationLeaseHealth = () => ({ok: true});
 
 function check() {
@@ -48,5 +48,5 @@ function check() {
   return {ok: staleRejected === 1024 && retainedRejected === 1152 && freshWorks,
     cycles:128, childrenPerCycle:8, staleRejected, retainedRejected, freshWorks};
 }
-globalThis.__jsbradgeNativeDispatch = event =>
+globalThis.__godottsxNativeDispatch = event =>
   event.type === "lease.check" ? check() : {ok:false,error:"unexpected event"};

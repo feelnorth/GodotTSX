@@ -553,7 +553,7 @@ export class RidVariant {
 type NativeBuiltinFactoryRegistry = Readonly<Record<string, Function | undefined>>;
 
 function attachNativeBuiltinPrototype(typeName: string, facadePrototype: object): void {
-  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "__jsbradgeNativeContainerFactoriesV2");
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "__godottsxNativeContainerFactoriesV2");
   if (!descriptor || typeof descriptor.value !== "object" || descriptor.value === null) return;
   const registry = descriptor.value as NativeBuiltinFactoryRegistry;
   const factoryDescriptor = Object.getOwnPropertyDescriptor(registry, typeName);

@@ -93,5 +93,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotCameraModule = exportsObject;
+  root.__godottsxGodotCameraModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

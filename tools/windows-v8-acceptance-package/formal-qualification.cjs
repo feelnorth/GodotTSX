@@ -11,7 +11,7 @@ module.exports=({root,dir,expected,sha,git})=>{
   assert.equal(delivery.currentDllPerformanceVerified,false);assert.equal(delivery.currentDllLongSessionVerified,false);assert.equal(delivery.newFormalRuns,0);
   for(const item of [...delivery.records,...delivery.documents])checked({path:delivery.records.includes(item)?rel(path.join(dir,item.path)):item.path,sha256:item.sha256});
   assert.equal(git("branch","--show-current"),delivery.branch);assert.equal(git("rev-parse","HEAD"),delivery.head);assert.equal(git("rev-parse","main"),delivery.main);
-  const kit=path.join(dir,"JsBradge-c88a-Windows-x64"),manifest=read(checked({path:rel(path.join(kit,"kit-manifest.json")),sha256:delivery.kitManifestSha256}));
+  const kit=path.join(dir,"GodotTSX-c88a-Windows-x64"),manifest=read(checked({path:rel(path.join(kit,"kit-manifest.json")),sha256:delivery.kitManifestSha256}));
   assert.equal(manifest.runtimeSha256,expected.releaseSha256);assert.equal(manifest.sourceFingerprint,expected.sourceFingerprint);assert.equal(manifest.packageWorkflowVerified,true);
   for(const item of manifest.files)checked({path:rel(path.join(kit,item.path)),sha256:item.sha256});
   checked({path:rel(path.join(dir,delivery.zip.path)),sha256:delivery.zip.sha256});
@@ -33,10 +33,10 @@ module.exports=({root,dir,expected,sha,git})=>{
     assert.equal(audit.originalScenarioBodiesAndCleanupVerbatim.length,43);assert.equal(audit.sdkCopiesSha256Verified,17);assert.equal(audit.scenarioClockCallsRemaining,0);
     checked({path:rel(path.join(dir,folder+"execution.log")),sha256:execution.outputSha256});assert.equal(policy.applied.priorityClass,"High");assert.equal(policy.applied.processorAffinityMask,"0xfff");
   }
-  checked({path:"native/jsbradge_runtime/backends/v8/v8_runtime.cpp",sha256:expected.sourceSha256});
+  checked({path:"native/godottsx_runtime/backends/v8/v8_runtime.cpp",sha256:expected.sourceSha256});
   checked({path:".tools/godot-4.6.2-src/bin/godot.windows.template_release.x86_64.godotjs462typeddual.v8136shared.exe",sha256:expected.hostSha256});
   checked({path:".tools/godot-cpp/bin/libgodot-cpp.windows.template_release.x86_64.lib",sha256:"ec6f1b21cc840ce8a61750d680913adb1ea9151ac97e2d819cfb40f35c67ecdb"});
-  checked({path:"native/jsbradge_benchmark_evidence/bin/windows/release/jsbradge_benchmark_evidence.dll",sha256:"4e8a63ed223541af6a8707792c832c7f4199ea35bd010ac96ca72d291d307e66"});
+  checked({path:"native/godottsx_benchmark_evidence/bin/windows/release/godottsx_benchmark_evidence.dll",sha256:"4e8a63ed223541af6a8707792c832c7f4199ea35bd010ac96ca72d291d307e66"});
   const previous=read(checked({path:"artifacts/windows-v8-object-return-boundary/20261029-01/formal-before.json",sha256:"d7181c774d553e7dac8c8a4ee8cb903599597945ef0e4ee6bd11f8072e7f2a9e"}));
   const measurementTools=previous.files.filter(row=>row.path.startsWith("tools/windows-v8-benchmark-core/")||row.path.startsWith("tools/windows-v8-canonical-commercial/")||row.path==="tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
   assert.equal(measurementTools.length,28);for(const item of measurementTools)checked(item);

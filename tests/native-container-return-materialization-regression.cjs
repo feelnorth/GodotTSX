@@ -7,8 +7,8 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const analyzerSource = read("tools/godot-typed-fast-path/analyze-typed-fast-path.cjs");
-const v8Source = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-const quickjsSource = read("native/jsbradge_runtime/backends/quickjs/quickjs_typed_bindings.cpp");
+const v8Source = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+const quickjsSource = read("native/godottsx_runtime/backends/quickjs/quickjs_typed_bindings.cpp");
 const report = JSON.parse(read(".generated/godot-typed-fast-path/godot-typed-fast-path-report.json"));
 
 for (const [label, source] of [["V8", v8Source], ["QuickJS", quickjsSource]]) {

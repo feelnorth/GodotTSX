@@ -15,8 +15,8 @@ const typedAbi = readJson("mini-game-host/shared-sdk/generated/godot-typed-abi.m
 const fullAbi = readJson("mini-game-host/shared-sdk/generated/godot-full-api-abi.manifest.json");
 const generatedTyped = readRepositoryGeneratedTypedBindings(root);
 const generatedTs = read("js-core/generated/godot.typed.generated.ts");
-const registryHeader = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h");
-const registrySource = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
+const registryHeader = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
+const registrySource = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp");
 
 const required = [
   {
@@ -102,10 +102,10 @@ function memberKey(item) {
 }
 
 function generatedFunctionBlock(functionName) {
-  const marker = `JsBradgeTypedCallResult ${functionName}(`;
+  const marker = `GodotTSXTypedCallResult ${functionName}(`;
   const start = generatedTyped.indexOf(marker);
   assert.notEqual(start, -1, `missing generated function ${functionName}`);
-  const next = generatedTyped.indexOf("\nJsBradgeTypedCallResult ", start + marker.length);
+  const next = generatedTyped.indexOf("\nGodotTSXTypedCallResult ", start + marker.length);
   return generatedTyped.slice(start, next === -1 ? generatedTyped.length : next);
 }
 
@@ -198,7 +198,7 @@ for (const item of required) {
   }
   if (item.returnType) {
     assert.match(block, new RegExp(`\\b${item.returnType}\\s+ret\\b`), `${member} must preserve its real complex return type.`);
-    assert.match(block, /typed_return\.kind\s*=\s*JsBradgeTypedReturnKind::VARIANT_SLOW_PATH/, `${member} must return through a complex Variant slot.`);
+    assert.match(block, /typed_return\.kind\s*=\s*GodotTSXTypedReturnKind::VARIANT_SLOW_PATH/, `${member} must return through a complex Variant slot.`);
     assert.match(block, /typed_return\.variant_slow_path\s*=\s*Variant\(ret\)/, `${member} must wrap the complex return with Variant(ret).`);
   }
 }
@@ -236,12 +236,12 @@ assert.match(
 );
 assert.match(
   generatedTyped,
-  /static bool decode_variant_value\(const JsBradgeValidatedObjectCall &validated, int argument_index, const JsBradgeTypedValue &value, Variant &out_value\)[\s\S]*?validated\.arguments\[argument_index\]\.native_ptr/,
+  /static bool decode_variant_value\(const GodotTSXValidatedObjectCall &validated, int argument_index, const GodotTSXTypedValue &value, Variant &out_value\)[\s\S]*?validated\.arguments\[argument_index\]\.native_ptr/,
   "Generated bindings must resolve typed Godot object arguments through the validated call.",
 );
 assert.match(
   generatedTyped,
-  /static bool decode_variant_argument\(const JsBradgeValidatedObjectCall &validated, const JsBradgeTypedCallFrame &call_frame, int argument_index, Variant::Type expected_type, Variant &out_value\)[\s\S]*?call_frame\.native_variant_view\(argument_index\)[\s\S]*?decode_variant_value\(validated, argument_index, args\[argument_index\], out_value\)/,
+  /static bool decode_variant_argument\(const GodotTSXValidatedObjectCall &validated, const GodotTSXTypedCallFrame &call_frame, int argument_index, Variant::Type expected_type, Variant &out_value\)[\s\S]*?call_frame\.native_variant_view\(argument_index\)[\s\S]*?decode_variant_value\(validated, argument_index, args\[argument_index\], out_value\)/,
   "Generated bindings must share one call-frame decoder for live wrappers, snapshots, object handles, and type validation.",
 );
 

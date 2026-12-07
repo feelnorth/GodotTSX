@@ -1,0 +1,10 @@
+[configuration]
+
+entry_symbol = "godottsx_benchmark_evidence_library_init"
+compatibility_minimum = "4.6"
+reloadable = false
+
+[libraries]
+
+windows.debug.x86_64 = "res://addons/godottsx_benchmark_evidence/bin/windows/release/godottsx_benchmark_evidence.dll"
+windows.release.x86_64 = "res://addons/godottsx_benchmark_evidence/bin/windows/release/godottsx_benchmark_evidence.dll"

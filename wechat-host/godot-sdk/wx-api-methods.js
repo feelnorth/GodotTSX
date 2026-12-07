@@ -313,5 +313,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotWxApiMethodsModule = exportsObject;
+  root.__godottsxGodotWxApiMethodsModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

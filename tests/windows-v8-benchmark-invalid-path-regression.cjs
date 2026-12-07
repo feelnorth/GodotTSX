@@ -11,7 +11,7 @@ const {
 } = require("../tools/windows-v8-benchmark-core/report-writer.cjs");
 
 const root = path.resolve(__dirname, "..");
-const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-invalid-path-sample-"));
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-invalid-path-sample-"));
 const samplePath = path.join(tempRoot, "duplicate-scenario-sample.json");
 
 function scenario() {
@@ -38,7 +38,7 @@ const sink = {
 };
 const sample = {
   schemaVersion: 1,
-  engine: "jsbradge",
+  engine: "godottsx",
   sampleSource: "measured-same-device-benchmark",
   platform: "windows-x64",
   godotVersion: "4.6.2",
@@ -70,18 +70,18 @@ const sample = {
 try {
   fs.writeFileSync(samplePath, `${JSON.stringify(sample)}\n`, "utf8");
   const report = createGodotJsCoreComparison({
-    jsbradgeSamplePath: path.relative(root, samplePath),
+    godottsxSamplePath: path.relative(root, samplePath),
   });
   assert.ok(
     report.blockers.some(item =>
-      item.startsWith("invalid-sample:jsbradge:process-1:") &&
+      item.startsWith("invalid-sample:godottsx:process-1:") &&
       item.includes("duplicate scenario name")),
   );
-  assert.equal(report.inputs.jsbradge.processes[0].present, false);
+  assert.equal(report.inputs.godottsx.processes[0].present, false);
   assert.equal(report.scenarios.every(item => item.processes.length === 0), true);
   assert.equal(report.observableEvidence.processPairs.length, 0);
   for (const slot of report.processLineage.slots || []) {
-    assert.equal(slot.jsbradge?.sampleIdentity ?? null, null);
+    assert.equal(slot.godottsx?.sampleIdentity ?? null, null);
   }
 } finally {
   fs.rmSync(tempRoot, { recursive: true, force: true });

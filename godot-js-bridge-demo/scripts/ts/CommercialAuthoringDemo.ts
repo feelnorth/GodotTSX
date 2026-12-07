@@ -1,10 +1,10 @@
-import { gdclass, gdexport } from "jsbradge/godot";
+import { gdclass, gdexport } from "godottsx/godot";
 
 @gdclass({
   name: "CommercialAuthoringDemo",
   base: "Node",
-  manifest: "res://../sample-game/commercial-ts-authoring/jsbradge.bundle.json",
-  runtime: "../../JsBradgeRuntime",
+  manifest: "res://../sample-game/commercial-ts-authoring/godottsx.bundle.json",
+  runtime: "../../GodotTSXRuntime",
   lifecycle: ["start", "update", "physics_update", "input", "dispose"],
 })
 export class CommercialAuthoringDemo {

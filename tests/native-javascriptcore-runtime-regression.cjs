@@ -6,11 +6,11 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const runtimeDir = path.join(root, "native", "jsbradge_runtime");
+const runtimeDir = path.join(root, "native", "godottsx_runtime");
 const header = read("backends/javascriptcore/javascriptcore_runtime.h");
 const source = read("backends/javascriptcore/javascriptcore_runtime.cpp");
-const runtimeHeader = read("core/jsbradge_runtime.h");
-const runtimeSource = read("core/jsbradge_runtime.cpp");
+const runtimeHeader = read("core/godottsx_runtime.h");
+const runtimeSource = read("core/godottsx_runtime.cpp");
 const sconstruct = fs.readFileSync(path.join(runtimeDir, "SConstruct"), "utf8");
 
 assert.match(header, /class JavaScriptCoreRuntime : public NativeJsRuntimeBackend/);
@@ -24,7 +24,7 @@ assert.match(source, /#include <JavaScriptCore\/JavaScriptCore\.h>/);
 assert.match(source, /JSGlobalContextCreate/);
 assert.match(source, /JSGlobalContextSetInspectable/);
 assert.match(source, /JSGlobalContextSetName/);
-assert.match(source, /jsbradge-javascriptcore-inspector-debug-hook-v1/);
+assert.match(source, /godottsx-javascriptcore-inspector-debug-hook-v1/);
 assert.match(source, /externalInspectorRequired/);
 assert.match(source, /JSEvaluateScript/);
 assert.match(source, /JSObjectCallAsFunction/);

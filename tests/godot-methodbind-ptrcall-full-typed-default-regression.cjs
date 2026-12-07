@@ -7,17 +7,17 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const generator = fs.readFileSync(path.join(root, "tools/godot-ptrcall-bindings/generate-godot-ptrcall-bindings.cjs"), "utf8");
-const registryCpp = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp"), "utf8");
-const generatedPtrcall = fs.readFileSync(path.join(root, "native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp"), "utf8");
+const registryCpp = fs.readFileSync(path.join(root, "native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp"), "utf8");
+const generatedPtrcall = fs.readFileSync(path.join(root, "native/godottsx_runtime/generated/godot_ptrcall_bindings.cpp"), "utf8");
 
 assert.match(generator, /nativeDirectPropertyMembers/, "ptrcall generator must include full native direct property metadata, not profile-only properties.");
 assert.match(generatedPtrcall, /"Node"[\s\S]*"get_child_count"[\s\S]*"method"/, "non-profile Node.get_child_count must be registered as MethodBind ptrcall metadata.");
 assert.match(generatedPtrcall, /"Label"[\s\S]*"text"[\s\S]*"property"/, "non-Vector3 Label.text must be registered as MethodBind ptrcall metadata.");
 
-const methodDispatchStart = registryCpp.indexOf("bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_method");
-const propertyGetStart = registryCpp.indexOf("bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_property_get");
-const propertySetStart = registryCpp.indexOf("bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_property_set");
-const keyStart = registryCpp.indexOf("uint64_t JsBradgeTypedBindingRegistry::key", propertySetStart);
+const methodDispatchStart = registryCpp.indexOf("bool GodotTSXTypedBindingRegistry::try_call_methodbind_ptrcall_method");
+const propertyGetStart = registryCpp.indexOf("bool GodotTSXTypedBindingRegistry::try_call_methodbind_ptrcall_property_get");
+const propertySetStart = registryCpp.indexOf("bool GodotTSXTypedBindingRegistry::try_call_methodbind_ptrcall_property_set");
+const keyStart = registryCpp.indexOf("uint64_t GodotTSXTypedBindingRegistry::key", propertySetStart);
 const propertyGetterHelperStart = registryCpp.indexOf("bool dispatch_property_getter_methodbind_ptrcall");
 const propertySetterHelperStart = registryCpp.indexOf("bool dispatch_property_setter_methodbind_ptrcall");
 const variantCallHelperStart = registryCpp.indexOf("bool is_methodbind_variant_call_binding", propertySetterHelperStart);

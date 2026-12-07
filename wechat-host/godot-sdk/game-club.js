@@ -75,5 +75,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotGameClubModule = exportsObject;
+  root.__godottsxGodotGameClubModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -18,7 +18,7 @@ func _init() -> void:
 		_fail("packed_unknown_nibble_plan_invalid", plan_path)
 		return
 
-	var runtime := JsBradgeRuntime.new()
+	var runtime := GodotTSXRuntime.new()
 	runtime.name = "PackedArrayUnknownNibbleRuntime"
 	root.add_child(runtime)
 	if runtime.has_method("debug_inject_packed_array_signatures"):
@@ -102,7 +102,7 @@ func _init() -> void:
 	quit(0)
 
 
-func _register_handle(runtime: JsBradgeRuntime, key: String, value: Object, target_class_name: String) -> int:
+func _register_handle(runtime: GodotTSXRuntime, key: String, value: Object, target_class_name: String) -> int:
 	var object_ref: Dictionary = runtime.register_external_object(key, value, target_class_name)
 	var typed_value: Dictionary = object_ref.get("value", {})
 	var handle := int(typed_value.get("typedObjectHandle", object_ref.get("typedObjectHandle", 0)))

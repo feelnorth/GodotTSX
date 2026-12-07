@@ -26,7 +26,7 @@ function canonicalManifest(dir = canonicalRoot) {
   }
   return items;
 }
-const report = { schema: "jsbradge-value-lifetime-ab-v1", canonicalEvidence: false,
+const report = { schema: "godottsx-value-lifetime-ab-v1", canonicalEvidence: false,
   claim: "fixed ABBA single-process whole-pipeline diagnostic; no GodotJS parity or component ns claim",
   order: order.map(flag => flag ? "value-fast" : "speed"), iterations: 600,
   hostSha256: sha(path.join(root, host)), runnerSha256: sha(__filename),
@@ -36,15 +36,15 @@ function save() { fs.writeFileSync(path.join(evidenceRoot, "report.json"), JSON.
 save();
 try {
   for (const valueFast of order) {
-    const runtime = `.generated-checks/native-runtime-speed/windows/release-v8-speed${valueFast ? "-value-fast" : ""}/jsbradge_runtime.dll`;
+    const runtime = `.generated-checks/native-runtime-speed/windows/release-v8-speed${valueFast ? "-value-fast" : ""}/godottsx_runtime.dll`;
     const run = spawnSync(process.execPath, ["tests/run-windows-v8-native-cost-profile.cjs", "--case=pipeline", "--no-etw"], {
       cwd: root, windowsHide: true, encoding: "utf8", timeout: 240000,
-      env: { ...process.env, JSBRADGE_NATIVE_COST_RUNTIME: runtime,
-        JSBRADGE_NATIVE_COST_HOST: host, JSBRADGE_NATIVE_COST_BINDING_PROFILE: "speed",
-        JSBRADGE_NATIVE_COST_VALUE_FAST: valueFast ? "1" : "0",
-        JSBRADGE_NATIVE_COST_TEST_PROBES: "0", JSBRADGE_NATIVE_COST_DIRECT_ENGINE_CALLS: "0",
-        JSBRADGE_NATIVE_COST_TIMING: "1", JSBRADGE_NATIVE_COST_TIMED_ITERATIONS: "600",
-        JSBRADGE_NATIVE_COST_PIPELINE_PHASE: "full", JSBRADGE_NATIVE_COST_PIPELINE_DISPOSE: "1" },
+      env: { ...process.env, GODOTTSX_NATIVE_COST_RUNTIME: runtime,
+        GODOTTSX_NATIVE_COST_HOST: host, GODOTTSX_NATIVE_COST_BINDING_PROFILE: "speed",
+        GODOTTSX_NATIVE_COST_VALUE_FAST: valueFast ? "1" : "0",
+        GODOTTSX_NATIVE_COST_TEST_PROBES: "0", GODOTTSX_NATIVE_COST_DIRECT_ENGINE_CALLS: "0",
+        GODOTTSX_NATIVE_COST_TIMING: "1", GODOTTSX_NATIVE_COST_TIMED_ITERATIONS: "600",
+        GODOTTSX_NATIVE_COST_PIPELINE_PHASE: "full", GODOTTSX_NATIVE_COST_PIPELINE_DISPOSE: "1" },
     });
     const output = (run.stdout || "") + (run.stderr || "");
     fs.writeFileSync(path.join(evidenceRoot, `process-${report.samples.length + 1}.log`), output);

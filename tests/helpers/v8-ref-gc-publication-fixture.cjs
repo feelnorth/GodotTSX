@@ -2,24 +2,24 @@
 
 // A reproducer, not a benchmark: real SDK objects, bounded allocation, no clock.
 const sdkModules = [
-  "jsbradge/generated/godot.typed.generated.js",
-  "jsbradge/generated/godot.typed.ids.js",
-  "jsbradge/generated/godot.full.generated.js",
-  "jsbradge/generated/godot.full.ids.js",
-  "jsbradge/godot-typed-api.js", "jsbradge/godot-typed-internal.js",
-  "jsbradge/godot-runtime-context.js", "jsbradge/godot-native-containers.js",
-  "jsbradge/godot-variant-types.js",
+  "godottsx/generated/godot.typed.generated.js",
+  "godottsx/generated/godot.typed.ids.js",
+  "godottsx/generated/godot.full.generated.js",
+  "godottsx/generated/godot.full.ids.js",
+  "godottsx/godot-typed-api.js", "godottsx/godot-typed-internal.js",
+  "godottsx/godot-runtime-context.js", "godottsx/godot-native-containers.js",
+  "godottsx/godot-variant-types.js",
 ];
 
 function entrySource(keepJsReference) {
   return `"use strict";
-const ctx = require("./jsbradge/godot-runtime-context.js");
-const api = require("./jsbradge/godot-typed-api.js");
-const sdk = require("./jsbradge/generated/godot.typed.generated.js");
+const ctx = require("./godottsx/godot-runtime-context.js");
+const api = require("./godottsx/godot-typed-api.js");
+const sdk = require("./godottsx/generated/godot.typed.generated.js");
 ctx.setGodotRuntimeBridge(api.createGlobalTypedBindingBridge());
-require("./jsbradge/generated/godot.full.generated.js");
+require("./godottsx/generated/godot.full.generated.js");
 const KEEP_JS_REFERENCE = ${JSON.stringify(keepJsReference)};
-const SENTINEL = "jsbradge-ref-publication-original-wrapper";
+const SENTINEL = "godottsx-ref-publication-original-wrapper";
 let state = null;
 globalThis.__refGcDiagnosticHealth = function() {
   return {ok: typeof sdk.Shader === "function" && typeof sdk.ShaderMaterial === "function"};
@@ -44,7 +44,7 @@ function allocationPressure() {
   for (let i = 0; i < ring.length; i += 1) checksum += ring[i][0];
   return checksum;
 }
-globalThis.__jsbradgeNativeDispatch = function(event) {
+globalThis.__godottsxNativeDispatch = function(event) {
   try {
     if (event.type === "ref-gc.exercise") {
       if (state !== null) throw new Error("exercise may only run once");
@@ -91,7 +91,7 @@ const CONVERGENCE_KEYS := ["activeRecordCount", "identityMapEntryCount",
 func _init() -> void:
   call_deferred("_run")
 
-func _snapshot(runtime: JsBradgeRuntime) -> Dictionary:
+func _snapshot(runtime: GodotTSXRuntime) -> Dictionary:
   var health: Dictionary = runtime.get_runtime_health().get("quickjs", {})
   var gc: Dictionary = health.get("v8GcProbe", {}).duplicate(true)
   # The existing probes observer internally reads a clock; this diagnostic
@@ -101,7 +101,7 @@ func _snapshot(runtime: JsBradgeRuntime) -> Dictionary:
   return {"gc": gc, "arena": health.get("typedObjectArena", {})}
 
 func _run() -> void:
-  var runtime := JsBradgeRuntime.new()
+  var runtime := GodotTSXRuntime.new()
   runtime.name = "RefGcPublicationDiagnostic"
   root.add_child(runtime)
   runtime.initialize_runtime({"requestedEngine": "v8", "runtimePlatform": "windows",
@@ -112,7 +112,7 @@ func _run() -> void:
     quit(3)
     return
   var loaded: Dictionary = runtime.load_bundle_manifest({
-    "manifestPath": "res://bundle/jsbradge.bundle.json", "requestedEngine": "v8",
+    "manifestPath": "res://bundle/godottsx.bundle.json", "requestedEngine": "v8",
     "runtimePlatform": "windows", "dispatcherBackend": "native-typed-binding",
     "bundleName": "ref-gc-publication"})
   if not loaded.get("ok", false) or not loaded.get("healthCheck", {}).get("ok", false):

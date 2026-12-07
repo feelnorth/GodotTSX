@@ -6,8 +6,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const runtimeHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.h"), "utf8");
-const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.cpp"), "utf8");
+const runtimeHeader = fs.readFileSync(path.join(root, "native/godottsx_runtime/core/godottsx_runtime.h"), "utf8");
+const runtimeSource = fs.readFileSync(path.join(root, "native/godottsx_runtime/core/godottsx_runtime.cpp"), "utf8");
 
 assert.match(runtimeHeader, /pause_debugger/);
 assert.match(runtimeHeader, /resume_debugger/);
@@ -18,8 +18,8 @@ assert.match(runtimeHeader, /recent_debug_hits/);
 assert.match(runtimeHeader, /debugger_paused/);
 assert.match(runtimeHeader, /debug_step_mode/);
 assert.match(runtimeHeader, /debug_pause_reason/);
-assert.match(runtimeSource, /__jsbradgeNativeDebugInspect/);
-assert.match(runtimeSource, /__jsbradgeNativeDebugEvaluate/);
+assert.match(runtimeSource, /__godottsxNativeDebugInspect/);
+assert.match(runtimeSource, /__godottsxNativeDebugEvaluate/);
 assert.match(runtimeSource, /sideEffectsAllowed/);
 assert.match(runtimeSource, /debug_expression_side_effect_rejected/);
 assert.match(runtimeSource, /check_debug_breakpoint_hit/);

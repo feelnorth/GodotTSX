@@ -9,7 +9,7 @@ const { readRepositoryGeneratedTypedBindings } = require("./helpers/generated-ty
 const root = path.resolve(__dirname, "..");
 const ts = fs.readFileSync(path.join(root, "js-core/generated/godot.typed.generated.ts"), "utf8");
 const cpp = readRepositoryGeneratedTypedBindings(root);
-const v8 = fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"), "utf8");
+const v8 = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"), "utf8");
 
 assert.match(ts, /get position\(\): Vector3/);
 assert.match(ts, /set position\(value: Vector3\)/);
@@ -30,7 +30,7 @@ assert.match(cpp, /const Error connect_error = target->connect\(signal_name, cal
 assert.match(cpp, /connect_error == ERR_INVALID_PARAMETER &&[\s\S]*?target->is_connected\(signal_name, callable\)/);
 assert.match(
   cpp,
-  /if \(operation != JsBradgeTypedSignalOperation::CONNECT &&\s*!target->has_signal\(signal_name\)\) \{[\s\S]*?return make_typed_error\(JsBradgeTypedError::JSB_METHOD_NOT_BOUND\);\s*\}\s*Variant callback_variant;/,
+  /if \(operation != GodotTSXTypedSignalOperation::CONNECT &&\s*!target->has_signal\(signal_name\)\) \{[\s\S]*?return make_typed_error\(GodotTSXTypedError::JSB_METHOD_NOT_BOUND\);\s*\}\s*Variant callback_variant;/,
   "typed signal non-connect operations must retain the signal existence check while CONNECT delegates validation to Object::connect.",
 );
 assert.match(v8, /SetNativeDataProperty/);

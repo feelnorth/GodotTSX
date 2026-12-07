@@ -1,5 +1,5 @@
 {
-  "sourcePath": "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp",
+  "sourcePath": "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp",
   "beforePath": "artifacts/windows-v8-object-return-boundary/20261029-01/before-bindings.cpp",
   "beforeSha256": "536c5c1962f9ab37c7064e3413a1311c0c687f3cc1354c07f582168a476b9d32",
   "beforeNormalizedSha256": "c7ec4c97e4c31d30850894aa1512abce904d8eb559a07d1f2ae9452995a4e3b8",

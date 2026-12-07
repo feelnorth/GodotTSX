@@ -8,15 +8,15 @@ const path = require("path");
 const root = path.resolve(__dirname, "..");
 const remoteAssetOutputDir =
   process.env.WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR ||
-  "E:\\work\\hotupdate\\jsbradge\\godot-js-bridge-demo";
+  "E:\\work\\hotupdate\\godottsx\\godot-js-bridge-demo";
 const env = {
   ...process.env,
-  JSBRADGE_WECHAT_PROFILE: "basketball",
+  GODOTTSX_WECHAT_PROFILE: "basketball",
   WECHAT_MINIGAME_APPID: process.env.WECHAT_MINIGAME_APPID || "wxddc7f3a7f1c5a60e",
   WECHAT_MINIGAME_RENDER_STRATEGY: "godot-webgl-direct",
   WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL:
     process.env.WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL ||
-    "http://127.0.0.1:8999/hotupdate/jsbradge/godot-js-bridge-demo",
+    "http://127.0.0.1:8999/hotupdate/godottsx/godot-js-bridge-demo",
   WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR: remoteAssetOutputDir,
 };
 
@@ -43,7 +43,7 @@ function runNode(script, env) {
     env,
     encoding: "utf8",
     stdio: "pipe",
-    timeout: Number(process.env.JSBRADGE_WECHAT_PACKAGE_STEP_TIMEOUT_MS || 600000),
+    timeout: Number(process.env.GODOTTSX_WECHAT_PACKAGE_STEP_TIMEOUT_MS || 600000),
     windowsHide: true,
   });
   if (result.stdout) {
@@ -62,12 +62,12 @@ function runNode(script, env) {
 
 function assertRemoteAssetOutputDirWritable() {
   const resolvedDir = path.resolve(remoteAssetOutputDir);
-  const probePath = path.join(resolvedDir, `.jsbradge-write-probe-${process.pid}-${Date.now()}.tmp`);
+  const probePath = path.join(resolvedDir, `.godottsx-write-probe-${process.pid}-${Date.now()}.tmp`);
   try {
     fs.mkdirSync(resolvedDir, { recursive: true });
-    fs.writeFileSync(probePath, "jsbradge-wechat-remote-asset-write-probe\n", "utf8");
+    fs.writeFileSync(probePath, "godottsx-wechat-remote-asset-write-probe\n", "utf8");
     const probeContent = fs.readFileSync(probePath, "utf8");
-    if (!probeContent.includes("jsbradge-wechat-remote-asset-write-probe")) {
+    if (!probeContent.includes("godottsx-wechat-remote-asset-write-probe")) {
       throw new Error("写入探针内容读回不一致");
     }
   } catch (error) {
@@ -86,7 +86,7 @@ function assertRemoteAssetOutputDirWritable() {
 }
 
 async function assertDownloadedRemoteAssetsMatchPackage() {
-  const packageManifestPath = path.join(root, "godot-js-bridge-demo", "build", "wechatgame", "jsbradge.package.json");
+  const packageManifestPath = path.join(root, "godot-js-bridge-demo", "build", "wechatgame", "godottsx.package.json");
   const packageManifest = readJson(packageManifestPath);
   const remoteAssets = (packageManifest.assets || []).filter(asset => asset && asset.packaging === "remote");
   for (const asset of remoteAssets) {
@@ -135,8 +135,8 @@ function downloadAsset(url) {
 }
 
 function assertPublishedRemoteAssetsMatchPackage() {
-  const packageManifestPath = path.join(root, "godot-js-bridge-demo", "build", "wechatgame", "jsbradge.package.json");
-  const publishManifestPath = path.join(remoteAssetOutputDir, "jsbradge.remote-assets.json");
+  const packageManifestPath = path.join(root, "godot-js-bridge-demo", "build", "wechatgame", "godottsx.package.json");
+  const publishManifestPath = path.join(remoteAssetOutputDir, "godottsx.remote-assets.json");
   const packageManifest = readJson(packageManifestPath);
   const publishManifest = readJson(publishManifestPath);
   const remoteAssets = (packageManifest.assets || []).filter(asset => asset && asset.packaging === "remote");

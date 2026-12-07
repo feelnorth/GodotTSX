@@ -19,7 +19,7 @@ async function runToolAndEditorPluginTest() {
   const artifact = windowsV8RuntimeArtifactDefinition(root, { bindingProfile: "compact", testProbes: false });
   assertNativeRuntimeArtifactFresh({ root, ...artifact, artifactLabel: "windows-v8-compact-tool", requireProvenance: false });
   const defaultOfficialBin = [
-    process.env.JSBRADGE_OFFICIAL_GODOT_BIN,
+    process.env.GODOTTSX_OFFICIAL_GODOT_BIN,
     path.join(root, ".tools/godot-dotnet/Godot_v4.6.2-stable_mono_win64/Godot_v4.6.2-stable_mono_win64.exe"),
     path.join(root, ".tools/godot-standard-4.6.2/Godot_v4.6.2-stable_win64.exe"),
   ].find((c) => c && fs.existsSync(c));
@@ -38,52 +38,52 @@ async function runToolAndEditorPluginTest() {
     };
     write("project.godot", 'config_version=5\n\n[application]\nconfig/name="V8ToolPluginTest"\n');
     write(
-      "addons/jsbradge_runtime/runtime.gdextension",
+      "addons/godottsx_runtime/runtime.gdextension",
       [
         "[configuration]",
-        'entry_symbol = "jsbradge_runtime_library_init"',
+        'entry_symbol = "godottsx_runtime_library_init"',
         'compatibility_minimum = "4.4"',
         "reloadable = false",
         "[libraries]",
-        'windows.debug.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
-        'windows.release.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
-        'windows.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
+        'windows.debug.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+        'windows.release.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+        'windows.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
         "",
       ].join("\n"),
     );
     write(
-      "addons/jsbradge_runtime/native-runtime-selection.json",
+      "addons/godottsx_runtime/native-runtime-selection.json",
       JSON.stringify({ engine: "v8", platform: "windows", typedHostMode: "public-gdextension" }, null, 2) + "\n",
     );
-    write(".godot/extension_list.cfg", "res://addons/jsbradge_runtime/runtime.gdextension\n");
+    write(".godot/extension_list.cfg", "res://addons/godottsx_runtime/runtime.gdextension\n");
     write(".godot/global_script_class_cache.cfg", "list=[]\n");
-    const stagedDll = path.join(projectDir, "addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll");
+    const stagedDll = path.join(projectDir, "addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll");
     fs.mkdirSync(path.dirname(stagedDll), { recursive: true });
     fs.copyFileSync(artifact.artifactPath, stagedDll);
 
     const sdkModules = [
-      "jsbradge/index.js",
-      "jsbradge/behaviour-runtime.js",
-      "jsbradge/godot-typed-api.js",
-      "jsbradge/godot-typed-internal.js",
-      "jsbradge/godot-variant-types.js",
-      "jsbradge/godot-native-containers.js",
-      "jsbradge/godot-runtime-context.js",
-      "jsbradge/worker-runtime.js",
-      "jsbradge/async-module-loader.js",
-      "jsbradge/generated/godot.typed.generated.js",
-      "jsbradge/generated/godot.typed.ids.js",
-      "jsbradge/generated/godot.full.generated.js",
-      "jsbradge/generated/godot.full.ids.js",
-      "jsbradge/generated/godot.full.public.js",
+      "godottsx/index.js",
+      "godottsx/behaviour-runtime.js",
+      "godottsx/godot-typed-api.js",
+      "godottsx/godot-typed-internal.js",
+      "godottsx/godot-variant-types.js",
+      "godottsx/godot-native-containers.js",
+      "godottsx/godot-runtime-context.js",
+      "godottsx/worker-runtime.js",
+      "godottsx/async-module-loader.js",
+      "godottsx/generated/godot.typed.generated.js",
+      "godottsx/generated/godot.typed.ids.js",
+      "godottsx/generated/godot.full.generated.js",
+      "godottsx/generated/godot.full.ids.js",
+      "godottsx/generated/godot.full.public.js",
     ];
     writeCurrentV8Sdk(root, path.join(projectDir, "bundle"), sdkModules, "compact");
-    write("bundle/jsbradge/godot.js", '"use strict";\nmodule.exports = require("./index.js");\n');
+    write("bundle/godottsx/godot.js", '"use strict";\nmodule.exports = require("./index.js");\n');
 
     write(
       "scripts/ts/EditorGridTool.ts",
       [
-        'import { GodotBehaviour, GodotTsEditorPlugin, registerEditorPlugin, getRegisteredEditorPlugins, gdclass, gdexport, gdtool, type GodotTsEditorHostBridge } from "../../bundle/jsbradge/index.js";',
+        'import { GodotBehaviour, GodotTsEditorPlugin, registerEditorPlugin, getRegisteredEditorPlugins, gdclass, gdexport, gdtool, type GodotTsEditorHostBridge } from "../../bundle/godottsx/index.js";',
         "",
         "class SampleDesignPlugin extends GodotTsEditorPlugin {",
         "  override onEnterTree(host: GodotTsEditorHostBridge): void {",
@@ -117,7 +117,7 @@ async function runToolAndEditorPluginTest() {
     write(
       "scripts/ts/NormalGameplayScript.ts",
       [
-        'import { GodotBehaviour, gdclass } from "../../bundle/jsbradge/index.js";',
+        'import { GodotBehaviour, gdclass } from "../../bundle/godottsx/index.js";',
         '@gdclass("NormalGameplayScript")',
         "export class NormalGameplayScript extends GodotBehaviour {",
         "  Start(): void {}",
@@ -127,7 +127,7 @@ async function runToolAndEditorPluginTest() {
     );
 
     const compileMod = (relTs, relOutJs) => {
-      const rawTs = fs.readFileSync(path.join(projectDir, relTs), "utf8").replace("../../bundle/jsbradge/index.js", "jsbradge/godot");
+      const rawTs = fs.readFileSync(path.join(projectDir, relTs), "utf8").replace("../../bundle/godottsx/index.js", "godottsx/godot");
       const out = ts.transpileModule(rawTs, {
         compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, experimentalDecorators: true },
         fileName: path.join(projectDir, relTs),
@@ -139,7 +139,7 @@ async function runToolAndEditorPluginTest() {
     write(
       "bundle/entry.js",
       [
-        'const { GodotBehaviourRegistry, GodotJsBehaviourHost } = require("jsbradge/godot");',
+        'const { GodotBehaviourRegistry, GodotJsBehaviourHost } = require("godottsx/godot");',
         'const { EditorGridTool } = require("./EditorGridTool.js");',
         'const { NormalGameplayScript } = require("./NormalGameplayScript.js");',
         'const registry = new GodotBehaviourRegistry().register("EditorGridTool", EditorGridTool).register("NormalGameplayScript", NormalGameplayScript);',
@@ -151,12 +151,12 @@ async function runToolAndEditorPluginTest() {
     );
 
     write(
-      "bundle/jsbradge.bundle.json",
+      "bundle/godottsx.bundle.json",
       JSON.stringify({
         name: "v8-tool-plugin-test",
         entry: "entry.js",
-        modules: ["entry.js", "EditorGridTool.js", "NormalGameplayScript.js", ...sdkModules, "jsbradge/godot.js"],
-        runtimeContract: "jsbradge-jsenv-v1",
+        modules: ["entry.js", "EditorGridTool.js", "NormalGameplayScript.js", ...sdkModules, "godottsx/godot.js"],
+        runtimeContract: "godottsx-jsenv-v1",
         supportedBackends: ["v8"],
         businessLogicOwner: "typescript",
         moduleFormat: "commonjs",
@@ -170,8 +170,8 @@ async function runToolAndEditorPluginTest() {
         "func _init() -> void:",
         '\tcall_deferred("_run")',
         "func _run() -> void:",
-        '\tvar tool_rt: Node = ClassDB.instantiate("JsBradgeRuntime")',
-        '\ttool_rt.name = "JsBradgeRuntime"',
+        '\tvar tool_rt: Node = ClassDB.instantiate("GodotTSXRuntime")',
+        '\ttool_rt.name = "GodotTSXRuntime"',
         "\troot.add_child(tool_rt)",
         '\tvar tool_script: Script = ResourceLoader.load("res://scripts/ts/EditorGridTool.ts")',
         '\tvar normal_script: Script = ResourceLoader.load("res://scripts/ts/NormalGameplayScript.ts")',

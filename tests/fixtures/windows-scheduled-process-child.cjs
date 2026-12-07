@@ -15,9 +15,9 @@ const { captureWindowsProcessScheduling } = require(path.resolve(
   "windows-process-scheduling.cjs",
 ));
 
-const rawSamplePath = process.env.JSBRADGE_TEST_RAW_SAMPLE_PATH;
-if (!rawSamplePath) throw new Error("JSBRADGE_TEST_RAW_SAMPLE_PATH missing");
-const mode = process.env.JSBRADGE_TEST_SCHEDULING_MODE || "success";
+const rawSamplePath = process.env.GODOTTSX_TEST_RAW_SAMPLE_PATH;
+if (!rawSamplePath) throw new Error("GODOTTSX_TEST_RAW_SAMPLE_PATH missing");
+const mode = process.env.GODOTTSX_TEST_SCHEDULING_MODE || "success";
 if (mode === "early-exit-no-raw") {
   process.exit(17);
 } else if (mode === "nested-launcher" || mode === "nested-forged-pid") {
@@ -25,7 +25,7 @@ if (mode === "early-exit-no-raw") {
     cwd: process.cwd(),
     env: {
       ...process.env,
-      JSBRADGE_TEST_SCHEDULING_MODE:
+      GODOTTSX_TEST_SCHEDULING_MODE:
         mode === "nested-forged-pid" ? "forged-pid-with-marker" : "success",
     },
     encoding: "utf8",
@@ -36,13 +36,13 @@ if (mode === "early-exit-no-raw") {
   process.exit(nested.status ?? 1);
 }
 if (mode === "nested-timeout") {
-  const nestedPidPath = process.env.JSBRADGE_TEST_NESTED_PID_PATH;
-  if (!nestedPidPath) throw new Error("JSBRADGE_TEST_NESTED_PID_PATH missing");
+  const nestedPidPath = process.env.GODOTTSX_TEST_NESTED_PID_PATH;
+  if (!nestedPidPath) throw new Error("GODOTTSX_TEST_NESTED_PID_PATH missing");
   const nested = childProcess.spawn(process.execPath, [__filename], {
     cwd: process.cwd(),
     env: {
       ...process.env,
-      JSBRADGE_TEST_SCHEDULING_MODE: "nested-timeout-child",
+      GODOTTSX_TEST_SCHEDULING_MODE: "nested-timeout-child",
     },
     detached: true,
     stdio: "ignore",
@@ -58,7 +58,7 @@ if (mode === "nested-timeout") {
 } else if (mode === "idle-job-member") {
   setTimeout(() => process.exit(0), 5_000);
 } else if (mode === "nested-timeout-child") {
-  const delayedWriteMs = Number(process.env.JSBRADGE_TEST_NESTED_WRITE_DELAY_MS || 1_800);
+  const delayedWriteMs = Number(process.env.GODOTTSX_TEST_NESTED_WRITE_DELAY_MS || 1_800);
   setTimeout(() => {
     fs.writeFileSync(
       rawSamplePath,
@@ -73,15 +73,15 @@ if (mode === "nested-timeout") {
         cwd: process.cwd(),
         env: {
           ...process.env,
-          JSBRADGE_TEST_SCHEDULING_MODE: "idle-job-member",
+          GODOTTSX_TEST_SCHEDULING_MODE: "idle-job-member",
         },
         stdio: "ignore",
         windowsHide: true,
       })
     : null;
   const schedulingPre = captureWindowsProcessScheduling(process.pid, {
-    processorAffinityMask: process.env.JSBRADGE_BENCHMARK_AFFINITY_MASK,
-    priorityClass: process.env.JSBRADGE_BENCHMARK_PRIORITY_CLASS,
+    processorAffinityMask: process.env.GODOTTSX_BENCHMARK_AFFINITY_MASK,
+    priorityClass: process.env.GODOTTSX_BENCHMARK_PRIORITY_CLASS,
   }, { includeResources: true });
   const initialDelayMs = mode === "timeout" ? 10_000 : 150;
   setTimeout(() => {
@@ -112,7 +112,7 @@ if (mode === "nested-timeout") {
     }
     if (mode === "forged-pid-with-marker") {
       process.stderr.write(
-        `JSBRADGE_JOB_SUPERVISOR_MEMBER_PIDS:${process.pid},${reportedProcessId}\n`,
+        `GODOTTSX_JOB_SUPERVISOR_MEMBER_PIDS:${process.pid},${reportedProcessId}\n`,
       );
     }
     const rawSample = `${JSON.stringify({
@@ -135,8 +135,8 @@ if (mode === "nested-timeout") {
 }
 
 function publishRawSample(rawText) {
-  const pipeName = process.env.JSBRADGE_WINDOWS_RAW_STREAM_PIPE_NAME;
-  if (!pipeName) return Promise.reject(new Error("JSBRADGE_WINDOWS_RAW_STREAM_PIPE_NAME missing"));
+  const pipeName = process.env.GODOTTSX_WINDOWS_RAW_STREAM_PIPE_NAME;
+  if (!pipeName) return Promise.reject(new Error("GODOTTSX_WINDOWS_RAW_STREAM_PIPE_NAME missing"));
   const payload = Buffer.from(rawText, "utf8");
   return new Promise((resolve, reject) => {
     const socket = net.connect(`\\\\.\\pipe\\${pipeName}`);

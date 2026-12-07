@@ -57,7 +57,7 @@ export class WeChatMiniGamePlatform {
     constructor(wx) {
         this.wx = wx;
         this.name = "wechat";
-        this.godotSdk = wx.__jsbradgeGodotSDK ?? findGlobalGodotWechatSdk();
+        this.godotSdk = wx.__godottsxGodotSDK ?? findGlobalGodotWechatSdk();
     }
     getSystemInfo() {
         return this.wx.getSystemInfoSync?.() ?? { platform: "wechat" };
@@ -193,7 +193,7 @@ export function createMiniGamePlatform(wx) {
 }
 function findGlobalGodotWechatSdk() {
     const globalRoot = globalThis;
-    return globalRoot.__jsbradgeGodotSDK;
+    return globalRoot.__godottsxGodotSDK;
 }
 function isMiniGameAudioLike(value) {
     if (!value || typeof value !== "object") {

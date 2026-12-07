@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
 
-  var response = loadShared('response.js', '__jsbradgeMiniGameSharedResponse');
+  var response = loadShared('response.js', '__godottsxMiniGameSharedResponse');
 
   function loadShared(fileName, globalName) {
     if (root[globalName]) return root[globalName];
@@ -52,5 +52,5 @@
 
   var exportsObject = { createFont: createFont };
   if (typeof module !== 'undefined' && module.exports) module.exports = exportsObject;
-  root.__jsbradgeGodotDouyinFontModule = exportsObject;
+  root.__godottsxGodotDouyinFontModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

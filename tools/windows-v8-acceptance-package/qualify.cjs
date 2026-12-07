@@ -19,7 +19,7 @@ if(process.argv[3]!==undefined){
   for(const change of [{from:resumeFrom,to:resumeTo},{from:"for(let i=0;i<commands.length;i++)",to:"for(let i=7;i<commands.length;i++)"}]){assert.equal(code.split(change.from).length,2);code=code.replace(change.from,change.to);changes.push(change);}
 }
 fs.writeFileSync(path.join(output,"controller.json"),JSON.stringify({source,sourceSha256:sha(original),changes,derivativeSha256:sha(code),originalCommandCount:14,originalPerCommandTimeout:600000,assertionsChanged:false,sourceOnlyParentIndexes:[0,5,6],runtimeChildrenPreloaded:false,formalBenchmark:false},null,2)+"\n");
-process.env.JSBRADGE_EXCEPTION_READER_LOG=path.join(output,"source-read-projection.jsonl");
+process.env.GODOTTSX_EXCEPTION_READER_LOG=path.join(output,"source-read-projection.jsonl");
 const previous=process.argv;process.argv=previous.slice(0,2);
 const moduleInstance=new Module(path.join(output,"original-qa.cjs"),module);moduleInstance.filename=path.join(output,"original-qa.cjs");moduleInstance.paths=Module._nodeModulePaths(output);
 try{moduleInstance._compile(code,moduleInstance.filename);}finally{process.argv=previous;}

@@ -6,7 +6,7 @@ function verify(sources=s.load()){
  for(const r of s.baseline.rows){const raw=sources[r.name],normal=raw.replace(/\r/g,"");assert.equal(s.sha(normal),r.newNormalizedSha256,"完整生产源／所有动态安全正文："+r.name);assert.equal(s.sha(s.restore(raw,r.name,true)),r.oldFullSha256,"精确逆向ab51原字节："+r.name);assert.equal(s.sha(profile(normal,false).source),r.compactFullSha256,"compact完整投影不变："+r.name);}
  const b=sources["v8_typed_bindings.cpp"].replace(/\r/g,""),h=sources["v8_typed_object_arena.h"].replace(/\r/g,"");
  const factory=s.take(b,"v8::MaybeLocal<v8::Value> make_v8_registered_binding_callback_data(");
- order(factory,["identity.kind != V8CallbackTokenKind::DIRECT_METHOD_DISPATCH","identity.role != V8CallbackSlotRole::METHOD","!arena->is_owner_thread()","registered_method_callback_epoch_valid(arena->runtime_id())","dispatch->method->disposal_mode != JsBradgeTypedDisposalMode::NONE","identity.scope_id != dispatch->class_id","identity.member_id != dispatch->method->method_id","identity.member_name != dispatch->js_name","dispatch->method_callback_active = true;","dispatch->method_callback_active = false;","callback_data_template()","consume_callback_data_object_failure_for_test()","SetAlignedPointerInInternalField(0, dispatch)"]);
+ order(factory,["identity.kind != V8CallbackTokenKind::DIRECT_METHOD_DISPATCH","identity.role != V8CallbackSlotRole::METHOD","!arena->is_owner_thread()","registered_method_callback_epoch_valid(arena->runtime_id())","dispatch->method->disposal_mode != GodotTSXTypedDisposalMode::NONE","identity.scope_id != dispatch->class_id","identity.member_id != dispatch->method->method_id","identity.member_name != dispatch->js_name","dispatch->method_callback_active = true;","dispatch->method_callback_active = false;","callback_data_template()","consume_callback_data_object_failure_for_test()","SetAlignedPointerInInternalField(0, dispatch)"]);
  const decode=s.take(b,"V8DirectTypedMethodDispatchData *decode_v8_registered_direct_method_data(");
  order(decode,["V8TypedObjectArena *arena","*out_captured_epoch = 0","data->IsBigInt()","decode_v8_indexed_callback_data(","data->IsObject()","InternalFieldCount()","GetAlignedPointerFromInternalField(1)","!arena->registered_method_callback_epoch_valid(captured_epoch)","GetAlignedPointerFromInternalField(0)","!dispatch->method_callback_active","*out_captured_epoch = captured_epoch"]);
  const admission=s.take(h,"bool registered_method_callback_epoch_valid(");assert.match(admission,/return callback_context_valid\(captured_epoch\) && captured_epoch == arena_runtime_id;/);
@@ -15,7 +15,7 @@ function verify(sources=s.load()){
  const generic=s.take(b,"void *decode_v8_callback_data(");assert.doesNotMatch(generic,/decode_v8_registered_direct_method_data/);assert.match(generic,/resolve_callback_slot\(/);
  const snapshot=s.take(b,"bool snapshot_v8_direct_method_dispatch_impl(");assert.match(snapshot,/trusted_data\s*\? decode_v8_registered_direct_method_data/);
  const native=s.take(b,"bool snapshot_v8_native_method_entry(");assert.match(native,/decode_v8_registered_direct_method_data\(arena, args\.Data\(\), &captured_epoch\)/);assert.equal((native.match(/from_isolate\(/g)||[]).length,1);
- assert.match(h,/#if JSBRADGE_NATIVE_CALL_SPEED\n  \/\/ Callback publication validity, not Object liveness or an identity cache\.\n  bool method_callback_active = false;\n#endif/);
+ assert.match(h,/#if GODOTTSX_NATIVE_CALL_SPEED\n  \/\/ Callback publication validity, not Object liveness or an identity cache\.\n  bool method_callback_active = false;\n#endif/);
  return true;
 }
 function negativeControls(){const initial=s.load(),n="v8_typed_bindings.cpp",cases=[
@@ -25,7 +25,7 @@ function negativeControls(){const initial=s.load(),n="v8_typed_bindings.cpp",cas
  [n,"dispatch->method_callback_active = false;","dispatch->method_callback_active = true;"],
  [n,"identity.kind != V8CallbackTokenKind::DIRECT_METHOD_DISPATCH ||","false ||"],
  [n,"identity.role != V8CallbackSlotRole::METHOD || payload == nullptr","payload == nullptr"],
- [n,"dispatch->method->disposal_mode != JsBradgeTypedDisposalMode::NONE ||","false ||"],
+ [n,"dispatch->method->disposal_mode != GodotTSXTypedDisposalMode::NONE ||","false ||"],
  [n,"identity.scope_id != dispatch->class_id ||","false ||"],
  [n,"identity.member_id != dispatch->method->method_id ||","false ||"],
  [n,"identity.member_name != dispatch->js_name","false"],

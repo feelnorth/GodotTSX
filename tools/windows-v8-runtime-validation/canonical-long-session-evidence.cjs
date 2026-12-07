@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { median } = require("./run-long-session.cjs");
 
 function analyzeCanonicalWorker({ workerIndex, spec, memory, progress, runtimeReport }) {
-  assert.equal(memory.schema, "jsbradge-windows-process-memory-samples-v1");
+  assert.equal(memory.schema, "godottsx-windows-process-memory-samples-v1");
   assert.equal(memory.exitCode, 0); assert.equal(memory.timedOut, false); assert.equal(memory.limitReason, null);
   assert.ok(memory.processId > 0); assert.ok(memory.samples.length >= 20);
   const minimumMs = spec.minimumDurationMinutes * 60000;

@@ -8,7 +8,7 @@ func _init() -> void:
 	await process_frame
 	await process_frame
 
-	var runtime: Node = scene.get_node_or_null("JsBradgeRuntime")
+	var runtime: Node = scene.get_node_or_null("GodotTSXRuntime")
 	var node: Node = scene.get_node_or_null("CommercialScriptedNode")
 	if runtime == null or node == null:
 		printerr("editor_debug_scene_invalid")
@@ -46,7 +46,7 @@ func _init() -> void:
 	for diagnostic in diagnostics:
 		if String(diagnostic.get("message", "")).contains("editor_commercial_diagnostics_probe"):
 			found = true
-			if String(diagnostic.get("diagnosticSchemaVersion", "")) != "jsbradge-diagnostic-v1":
+			if String(diagnostic.get("diagnosticSchemaVersion", "")) != "godottsx-diagnostic-v1":
 				printerr("editor_debug_schema_missing")
 				quit(1)
 				return

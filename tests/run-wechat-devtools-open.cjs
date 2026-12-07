@@ -53,7 +53,7 @@ function main() {
 }
 
 function assertPackageReady() {
-  const manifest = readJson(path.join(packageDir, "jsbradge.package.json"));
+  const manifest = readJson(path.join(packageDir, "godottsx.package.json"));
   const pckAsset = Array.isArray(manifest.assets)
     ? manifest.assets.find(asset => asset.target === "godot/index.pck")
     : null;
@@ -83,7 +83,7 @@ function assertPackageReady() {
   }
   assert.ok(!fs.existsSync(path.join(packageDir, "godot/index.pck")), "Remote godot/index.pck must not be copied into the mini-game package.");
   const gameJs = fs.readFileSync(path.join(packageDir, "game.js"), "utf8");
-  assert.match(gameJs, /__jsbradgeRemoteGodotAssets/);
+  assert.match(gameJs, /__godottsxRemoteGodotAssets/);
   assert.ok(gameJs.includes(pckAsset.remoteUrl), "game.js does not include the remote godot/index.pck URL.");
 }
 

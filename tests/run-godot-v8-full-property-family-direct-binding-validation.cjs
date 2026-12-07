@@ -27,7 +27,7 @@ const probeDll = path.join(
   "native-runtime-test-probes",
   "windows",
   "release-v8-test-probes",
-  "jsbradge_runtime.dll",
+  "godottsx_runtime.dll",
 );
 const fixture = path.join(
   root,
@@ -54,8 +54,8 @@ const startedAt = new Date().toISOString();
 
 resetDirectory(runRoot, generatedChecks);
 try {
-  const extensionPath = path.join(projectPath, "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension");
-  const loadedDll = path.join(projectPath, "addons", "jsbradge_runtime", "bin", "windows", "release-v8", "jsbradge_runtime.dll");
+  const extensionPath = path.join(projectPath, "addons", "godottsx_runtime", "godottsx_runtime.gdextension");
+  const loadedDll = path.join(projectPath, "addons", "godottsx_runtime", "bin", "windows", "release-v8", "godottsx_runtime.dll");
   const extensionList = path.join(projectPath, ".godot", "extension_list.cfg");
   const fixtureTarget = path.join(projectPath, "tests", path.basename(fixture));
   for (const file of [extensionPath, loadedDll, extensionList, fixtureTarget]) {
@@ -63,7 +63,7 @@ try {
   }
   fs.writeFileSync(path.join(projectPath, "project.godot"), minimalProjectFile(), "utf8");
   fs.writeFileSync(extensionPath, minimalGdextensionFile(), "utf8");
-  fs.writeFileSync(extensionList, "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n", "utf8");
+  fs.writeFileSync(extensionList, "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n", "utf8");
   fs.copyFileSync(probeDll, loadedDll);
   fs.copyFileSync(fixture, fixtureTarget);
   buildPropertyBundle(projectPath);
@@ -182,7 +182,7 @@ function buildPropertyBundle(projectDir) {
   const outputDir = path.join(projectDir, "bundle");
   fs.mkdirSync(sourceDir, { recursive: true });
   fs.writeFileSync(path.join(sourceDir, "entry.js"), propertyBundleEntrySource(), "utf8");
-  fs.writeFileSync(path.join(sourceDir, "jsbradge.bundle.json"), JSON.stringify({
+  fs.writeFileSync(path.join(sourceDir, "godottsx.bundle.json"), JSON.stringify({
     name: "full-property-family-direct-binding",
     entry: "entry.js",
     modules: ["entry.js"],
@@ -193,7 +193,7 @@ function buildPropertyBundle(projectDir) {
     outputDir,
     commercial: true,
   });
-  fs.writeFileSync(path.join(outputDir, "jsbradge.bundle.json"), JSON.stringify({
+  fs.writeFileSync(path.join(outputDir, "godottsx.bundle.json"), JSON.stringify({
     name: "full-property-family-direct-binding",
     entry: "entry.js",
     modules: Array.from(new Set(buildResult.resources)).sort(),
@@ -229,7 +229,7 @@ function propertyBundleEntrySource() {
     Transform2D,
     Vector2,
     World3D,
-  } = require("jsbradge/godot");
+  } = require("godottsx/godot");
   setGodotRuntimeBridge(createGlobalTypedBindingBridge(root));
   const results = {};
 
@@ -295,7 +295,7 @@ function minimalProjectFile() {
 }
 
 function minimalGdextensionFile() {
-  return '[configuration]\nentry_symbol = "jsbradge_runtime_library_init"\ncompatibility_minimum = "4.3"\nreloadable = false\n\n[libraries]\nwindows.debug.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"\nwindows.release.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"\n';
+  return '[configuration]\nentry_symbol = "godottsx_runtime_library_init"\ncompatibility_minimum = "4.3"\nreloadable = false\n\n[libraries]\nwindows.debug.x86_64 = "res://addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"\nwindows.release.x86_64 = "res://addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"\n';
 }
 
 function resolveGodotExecutable() {
@@ -312,7 +312,7 @@ function resolveEngineTypedHostGodotExecutable() {
   assert.equal(provenance.platform, "windows");
   assert.equal(provenance.target, "editor");
   assert.equal(provenance.arch, "x86_64");
-  assert.equal(provenance.customModule, "native/jsbradge_engine_typed_host");
+  assert.equal(provenance.customModule, "native/godottsx_engine_typed_host");
   const editor = path.resolve(root, provenance.artifact || "");
   assert.ok(fs.existsSync(editor), `Windows Engine Typed Host editor 不存在：${editor}`);
   const actualSha256 = require("node:crypto")

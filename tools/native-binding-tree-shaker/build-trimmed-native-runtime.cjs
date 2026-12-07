@@ -72,7 +72,7 @@ function walkProjectFiles(projectDir, predicate) {
   const skipDirs = new Set([
     ".git",
     ".godot",
-    ".jsbradge",
+    ".godottsx",
     ".vscode",
     ".generated-checks",
     "node_modules",
@@ -287,8 +287,8 @@ function syncHandwrittenTree(srcDir, dstDir) {
 }
 
 function stageTrimmedRuntimeWorkspace(root, stageRoot, keptClasses) {
-  const canonicalRuntime = path.join(root, "native", "jsbradge_runtime");
-  const stagedRuntime = path.join(stageRoot, "work", "jsbradge_runtime");
+  const canonicalRuntime = path.join(root, "native", "godottsx_runtime");
+  const stagedRuntime = path.join(stageRoot, "work", "godottsx_runtime");
   fs.mkdirSync(stagedRuntime, { recursive: true });
 
   writeFileIfChanged(
@@ -412,12 +412,12 @@ function resolveStageOutputBinary(stageRoot, platform, arch, bindingProfile, shi
   if (platform === "windows") {
     if (shipping) {
       const sub = bindingProfile === "speed" ? "release-v8-speed-shipping" : "release-v8-shipping";
-      return path.join(stageRoot, ".generated-checks/native-runtime-shipping/windows", sub, "jsbradge_runtime.dll");
+      return path.join(stageRoot, ".generated-checks/native-runtime-shipping/windows", sub, "godottsx_runtime.dll");
     }
     if (bindingProfile === "speed") {
-      return path.join(stageRoot, ".generated-checks/native-runtime-speed/windows/release-v8-speed/jsbradge_runtime.dll");
+      return path.join(stageRoot, ".generated-checks/native-runtime-speed/windows/release-v8-speed/godottsx_runtime.dll");
     }
-    return path.join(stageRoot, "godot-js-bridge-demo/addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll");
+    return path.join(stageRoot, "godot-js-bridge-demo/addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll");
   }
   if (platform === "android") {
     if (shipping) {
@@ -427,7 +427,7 @@ function resolveStageOutputBinary(stageRoot, platform, arch, bindingProfile, shi
         ".generated-checks/native-runtime-shipping/android",
         sub,
         arch,
-        "libjsbradge_runtime.so",
+        "libgodottsx_runtime.so",
       );
     }
     if (bindingProfile === "speed") {
@@ -435,14 +435,14 @@ function resolveStageOutputBinary(stageRoot, platform, arch, bindingProfile, shi
         stageRoot,
         ".generated-checks/native-runtime-speed/android/release-v8-speed",
         arch,
-        "libjsbradge_runtime.so",
+        "libgodottsx_runtime.so",
       );
     }
     return path.join(
       stageRoot,
-      "godot-js-bridge-demo/addons/jsbradge_runtime/bin/android/release-v8",
+      "godot-js-bridge-demo/addons/godottsx_runtime/bin/android/release-v8",
       arch,
-      "libjsbradge_runtime.so",
+      "libgodottsx_runtime.so",
     );
   }
   throw new Error(`不支持的原生裁剪目标平台：${platform}`);
@@ -452,12 +452,12 @@ function resolveBaselineBinaryPath(root, platform, arch, bindingProfile, shippin
   if (platform === "windows") {
     if (shipping) {
       const sub = bindingProfile === "speed" ? "release-v8-speed-shipping" : "release-v8-shipping";
-      return path.join(root, ".generated-checks/native-runtime-shipping/windows", sub, "jsbradge_runtime.dll");
+      return path.join(root, ".generated-checks/native-runtime-shipping/windows", sub, "godottsx_runtime.dll");
     }
     if (bindingProfile === "speed") {
-      return path.join(root, ".generated-checks/native-runtime-speed/windows/release-v8-speed/jsbradge_runtime.dll");
+      return path.join(root, ".generated-checks/native-runtime-speed/windows/release-v8-speed/godottsx_runtime.dll");
     }
-    return path.join(root, "godot-js-bridge-demo/addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll");
+    return path.join(root, "godot-js-bridge-demo/addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll");
   }
   if (platform === "android") {
     if (shipping) {
@@ -467,7 +467,7 @@ function resolveBaselineBinaryPath(root, platform, arch, bindingProfile, shippin
         ".generated-checks/native-runtime-shipping/android",
         sub,
         arch,
-        "libjsbradge_runtime.so",
+        "libgodottsx_runtime.so",
       );
       if (fs.existsSync(shipCandidate)) return shipCandidate;
     }
@@ -476,14 +476,14 @@ function resolveBaselineBinaryPath(root, platform, arch, bindingProfile, shippin
         root,
         ".generated-checks/native-runtime-speed/android/release-v8-speed",
         arch,
-        "libjsbradge_runtime.so",
+        "libgodottsx_runtime.so",
       );
     }
     return path.join(
       root,
-      "godot-js-bridge-demo/addons/jsbradge_runtime/bin/android/release-v8",
+      "godot-js-bridge-demo/addons/godottsx_runtime/bin/android/release-v8",
       arch,
-      "libjsbradge_runtime.so",
+      "libgodottsx_runtime.so",
     );
   }
   return "";
@@ -560,7 +560,7 @@ function buildTrimmedNativeRuntime(options = {}) {
     );
   } else {
     const androidHome = resolveAndroidSdkRoot();
-    const ndkVersion = process.env.JSBRADGE_ANDROID_NDK_VERSION || "28.1.13356709";
+    const ndkVersion = process.env.GODOTTSX_ANDROID_NDK_VERSION || "28.1.13356709";
     sconsArgs.push(
       `shipping=${shipping ? "yes" : "no"}`,
       `ANDROID_HOME=${androidHome}`,

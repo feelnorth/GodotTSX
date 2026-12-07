@@ -8,11 +8,11 @@ const { readRepositoryGeneratedTypedBindings } = require("./helpers/generated-ty
 
 const root = path.resolve(__dirname, "..");
 const read = relativePath => fs.readFileSync(path.join(root, relativePath), "utf8");
-const registryHeader = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h");
-const valueCodecHeader = read("native/jsbradge_runtime/core/jsbradge_typed_value_codec.h");
-const arenaHeader = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
-const bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-const generatedHeader = read("native/jsbradge_runtime/generated/godot_typed_bindings.h");
+const registryHeader = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
+const valueCodecHeader = read("native/godottsx_runtime/core/godottsx_typed_value_codec.h");
+const arenaHeader = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
+const bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+const generatedHeader = read("native/godottsx_runtime/generated/godot_typed_bindings.h");
 const generatedSource = readRepositoryGeneratedTypedBindings(root);
 const generator = read("tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs");
 const packageJson = JSON.parse(read("package.json"));
@@ -22,7 +22,7 @@ assert.match(
   /node tests\/v8-direct-flat-value-property-regression\.cjs/u,
 );
 
-const kind = valueCodecHeader.match(/enum class JsBradgeTypedFlatValueKind\s*:\s*uint8_t\s*\{[\s\S]*?\n\};/u);
+const kind = valueCodecHeader.match(/enum class GodotTSXTypedFlatValueKind\s*:\s*uint8_t\s*\{[\s\S]*?\n\};/u);
 assert.ok(kind, "flat value kind enum missing");
 for (const name of [
   "VECTOR2", "VECTOR2I", "VECTOR3", "VECTOR3I", "VECTOR4", "VECTOR4I",
@@ -31,16 +31,16 @@ for (const name of [
 ]) {
   assert.match(kind[0], new RegExp(`\\b${name}\\b`, "u"), `flat value kind missing: ${name}`);
 }
-assert.match(valueCodecHeader, /struct JsBradgeTypedFlatValue\s*\{[\s\S]*?double\s+real_components\s*\[\s*16\s*\][\s\S]*?int64_t\s+integer_components\s*\[\s*4\s*\]/u);
-assert.match(registryHeader, /JsBradgeTypedFlatPropertyGetter/u);
-assert.match(registryHeader, /JsBradgeTypedFlatPropertySetter/u);
+assert.match(valueCodecHeader, /struct GodotTSXTypedFlatValue\s*\{[\s\S]*?double\s+real_components\s*\[\s*16\s*\][\s\S]*?int64_t\s+integer_components\s*\[\s*4\s*\]/u);
+assert.match(registryHeader, /GodotTSXTypedFlatPropertyGetter/u);
+assert.match(registryHeader, /GodotTSXTypedFlatPropertySetter/u);
 
-const generatedPropertyInfo = generatedHeader.match(/struct JsBradgeGeneratedTypedPropertyInfo\s*\{[\s\S]*?\n\};/u);
+const generatedPropertyInfo = generatedHeader.match(/struct GodotTSXGeneratedTypedPropertyInfo\s*\{[\s\S]*?\n\};/u);
 assert.ok(generatedPropertyInfo, "generated property metadata missing");
 for (const field of [
-  /JsBradgeTypedFlatValueKind\s+flat_value_kind/u,
-  /JsBradgeTypedFlatPropertyGetter\s+flat_getter/u,
-  /JsBradgeTypedFlatPropertySetter\s+flat_setter/u,
+  /GodotTSXTypedFlatValueKind\s+flat_value_kind/u,
+  /GodotTSXTypedFlatPropertyGetter\s+flat_getter/u,
+  /GodotTSXTypedFlatPropertySetter\s+flat_setter/u,
 ]) {
   assert.match(generatedPropertyInfo[0], field);
 }
@@ -63,9 +63,9 @@ assert.doesNotMatch(
 const directPropertyData = arenaHeader.match(/struct V8DirectTypedPropertyData\s*\{[\s\S]*?\n\};/u);
 assert.ok(directPropertyData, "V8 direct property data missing");
 for (const field of [
-  /JsBradgeTypedFlatValueKind\s+flat_value_kind/u,
-  /JsBradgeTypedFlatPropertyGetter\s+flat_getter/u,
-  /JsBradgeTypedFlatPropertySetter\s+flat_setter/u,
+  /GodotTSXTypedFlatValueKind\s+flat_value_kind/u,
+  /GodotTSXTypedFlatPropertyGetter\s+flat_getter/u,
+  /GodotTSXTypedFlatPropertySetter\s+flat_setter/u,
 ]) {
   assert.match(directPropertyData[0], field);
 }

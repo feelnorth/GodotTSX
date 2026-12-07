@@ -529,7 +529,7 @@
 
     function MiniResponse(body, init) {
       var initOptions = init || {};
-      this.__jsbradgeMiniResponse = true;
+      this.__godottsxMiniResponse = true;
       this.status = initOptions.status || 200;
       this.ok = this.status >= 200 && this.status < 300;
       this.url = initOptions.url || '';
@@ -616,9 +616,9 @@
   };
 
   if (root && typeof root === 'object') {
-    root.__jsbradgeSharedBinaryIo = exportsObject;
+    root.__godottsxSharedBinaryIo = exportsObject;
     if (root.GameGlobal && typeof root.GameGlobal === 'object') {
-      root.GameGlobal.__jsbradgeSharedBinaryIo = exportsObject;
+      root.GameGlobal.__godottsxSharedBinaryIo = exportsObject;
     }
   }
   if (typeof module !== 'undefined' && module.exports) {

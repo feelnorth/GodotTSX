@@ -3,7 +3,7 @@
 module.exports = function () { return String.raw`
 let varargHostRouteProbe = null;
 function prepareVarargHostRoute() {
-  const { CallableVariant } = require("./jsbradge/godot-variant-types.js");
+  const { CallableVariant } = require("./godottsx/godot-variant-types.js");
   const state = { owner: new sdk.Node3D(), tree: new sdk.Tree(), emits: 0, recursive: 0 };
   state.root = state.tree.createItem();
   state.emitCallback = CallableVariant.create(() => { ++state.emits; });
@@ -36,8 +36,8 @@ function cleanupVarargHostRoute() {
   return { ok: true };
 }
 function checkVarargHostInputs() {
-  const { CallableVariant } = require("./jsbradge/godot-variant-types.js");
-  const { GodotGlobalError } = require("./jsbradge/generated/godot.full.generated.js");
+  const { CallableVariant } = require("./godottsx/godot-variant-types.js");
+  const { GodotGlobalError } = require("./godottsx/generated/godot.full.generated.js");
   const nodes = new Set(), values = new Set(), cases = [];
   const node = () => { const value = new sdk.Node3D(); nodes.add(value); return value; };
   const callable = fn => { const value = CallableVariant.create(fn); values.add(value); return value; };

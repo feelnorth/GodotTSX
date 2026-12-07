@@ -46,7 +46,7 @@ function sourceForPhase(phase, signalMode, schedulingHelper) {
 const {
   Callable,
   GArray,
-  JsBradgeBenchmarkEvidence,
+  GodotTSXBenchmarkEvidence,
   Node,
   Node3D,
   OS,
@@ -133,9 +133,9 @@ class GodotJsScenePhaseRunner extends Node {
         godotVersion: String(Engine.get_version_info().get("string") || ""),
         jsEngine: "v8",
         jsEngineVersion: String(require("godot-jsb").impl),
-        buildType: OS.get_environment("JSBRADGE_GODOTJS_BENCHMARK_BUILD_TYPE") || "template-release-headless",
+        buildType: OS.get_environment("GODOTTSX_GODOTJS_BENCHMARK_BUILD_TYPE") || "template-release-headless",
       };
-      const evidence = new JsBradgeBenchmarkEvidence();
+      const evidence = new GodotTSXBenchmarkEvidence();
       if (!evidence.publish_raw_sample(JSON.stringify(sample, null, 2))) throw new Error("GodotJS phase sample publication failed");
       this.get_tree().quit(0);
     } catch (error) {
@@ -196,7 +196,7 @@ function executePhase(phase, signalMode) {
 }
 
 const report = {
-  schema: "jsbradge-windows-v8-scene-phase-godotjs-v1",
+  schema: "godottsx-windows-v8-scene-phase-godotjs-v1",
   hostSha256: sha256(host),
   v8: "13.6.233.17",
   policy,

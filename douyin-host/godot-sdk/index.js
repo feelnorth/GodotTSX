@@ -5,14 +5,14 @@
   var gameGlobal = root.GameGlobal || (typeof GameGlobal !== 'undefined' ? GameGlobal : undefined);
   var sdkModule = typeof require === 'function'
     ? require('./sdk.js')
-    : root.__jsbradgeGodotDouyinSdkModule;
-  var sdk = root.__jsbradgeGodotSDK || sdkModule.createGodotDouyinSdk({
+    : root.__godottsxGodotDouyinSdkModule;
+  var sdk = root.__godottsxGodotSDK || sdkModule.createGodotDouyinSdk({
     root: root,
     tt: tt,
     gameGlobal: gameGlobal,
   });
 
-  root.__jsbradgeGodotSDK = sdk;
+  root.__godottsxGodotSDK = sdk;
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = sdk;
   }

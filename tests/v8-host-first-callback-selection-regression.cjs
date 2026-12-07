@@ -6,14 +6,14 @@
 // generated zero-argument scalar and required-Object specializations remain
 // first because their executors already enter that same Host boundary without
 // the generic frame admission.  The explicitly selected direct profile keeps
-// its wrapper-thunk experiment isolated behind JSBRADGE_DIRECT_GDEXTENSION_CALL.
+// its wrapper-thunk experiment isolated behind GODOTTSX_DIRECT_GDEXTENSION_CALL.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const bindings = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),
+  path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"),
   "utf8",
 );
 
@@ -68,12 +68,12 @@ const selection = functionBody(
   bindings,
   "v8::FunctionCallback v8_callback_for_generated_method(",
 );
-assert.match(selection, /#if !JSBRADGE_DIRECT_GDEXTENSION_CALL/u,
+assert.match(selection, /#if !GODOTTSX_DIRECT_GDEXTENSION_CALL/u,
   "Host-first default must be isolated from the explicit direct profile");
 const hostFirst = selection.slice(
-  selection.indexOf("#if !JSBRADGE_DIRECT_GDEXTENSION_CALL"),
-  selection.indexOf("#if !JSBRADGE_DIRECT_GDEXTENSION_CALL") +
-    selection.slice(selection.indexOf("#if !JSBRADGE_DIRECT_GDEXTENSION_CALL")).indexOf("#endif") +
+  selection.indexOf("#if !GODOTTSX_DIRECT_GDEXTENSION_CALL"),
+  selection.indexOf("#if !GODOTTSX_DIRECT_GDEXTENSION_CALL") +
+    selection.slice(selection.indexOf("#if !GODOTTSX_DIRECT_GDEXTENSION_CALL")).indexOf("#endif") +
     "#endif".length,
 );
 assert.match(hostFirst, /generated_v8_native_method_callback/u);
@@ -94,11 +94,11 @@ assert.ok(
   "the required-Object specialization must stay ahead of the generic Host callback",
 );
 assert.match(
-  selection.slice(selection.indexOf("#if !JSBRADGE_DIRECT_GDEXTENSION_CALL")),
+  selection.slice(selection.indexOf("#if !GODOTTSX_DIRECT_GDEXTENSION_CALL")),
   /generated_v8_native_method_callback/u,
   "the non-direct speed profile must retain a generic Host callback for remaining signatures",
 );
-assert.match(selection, /#if JSBRADGE_DIRECT_GDEXTENSION_CALL/u,
+assert.match(selection, /#if GODOTTSX_DIRECT_GDEXTENSION_CALL/u,
   "the direct wrapper-thunk experiment must remain explicitly gated");
 
 console.log("V8 Host-first callback selection route regression passed.");

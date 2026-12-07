@@ -27,11 +27,11 @@ const releaseDll = path.join(
   root,
   "godot-js-bridge-demo",
   "addons",
-  "jsbradge_runtime",
+  "godottsx_runtime",
   "bin",
   "windows",
   "release-v8",
-  "jsbradge_runtime.dll",
+  "godottsx_runtime.dll",
 );
 const engineProvenancePath = path.join(
   generatedChecks,
@@ -54,7 +54,7 @@ const releaseProvenance = JSON.parse(
 );
 const godot = resolveCustomGodotExecutable();
 assert.equal(engineProvenance.godotSourceHead, "001aa128b1cd80dc4e47e823c360bccf45ed6bad");
-assert.equal(engineProvenance.customModule, "native/jsbradge_engine_typed_host");
+assert.equal(engineProvenance.customModule, "native/godottsx_engine_typed_host");
 assert.equal(engineProvenance.artifactSha256, sha256(godot));
 assert.equal(
   engineProvenance.engineObjectHostAbiSha256,
@@ -68,11 +68,11 @@ fs.mkdirSync(bundleDir, { recursive: true });
 try {
   fs.writeFileSync(path.join(sourceDir, "entry.js"), entrySource(), "utf8");
   const resources = buildMiniGameJsResources({ root, sourceDir, outputDir: bundleDir }).resources;
-  fs.writeFileSync(path.join(bundleDir, "jsbradge.bundle.json"), `${JSON.stringify({
+  fs.writeFileSync(path.join(bundleDir, "godottsx.bundle.json"), `${JSON.stringify({
     name: "task7-v8-backend-payload-singleton",
     entry: "entry.js",
     modules: resources,
-    runtimeContract: "jsbradge-jsenv-v1",
+    runtimeContract: "godottsx-jsenv-v1",
   }, null, 2)}\n`, "utf8");
 
   prepareProject(projectDir, releaseDll);
@@ -81,7 +81,7 @@ try {
   fs.writeFileSync(headlessPath, headlessSource(), "utf8");
 
   const run = runGodot(godot, projectDir, "res://tests/headless_v8_backend_payload_singleton_validation.gd", [
-    "res://bundle/jsbradge.bundle.json",
+    "res://bundle/godottsx.bundle.json",
   ]);
   assert.equal(run.status, 0, run.output);
   assert.doesNotMatch(run.output, /ObjectDB instances leaked|Leaked instance:|Fatal error|Check failed:/);
@@ -121,7 +121,7 @@ try {
 function entrySource() {
   return [
     '"use strict";',
-    'const sdk = require("./jsbradge/index.js");',
+    'const sdk = require("./godottsx/index.js");',
     "new sdk.GodotTypedApi();",
     "class Task7BackendPayloadSingleton {",
     " constructor() {",
@@ -169,7 +169,7 @@ func _run() -> void:
 		_finish({}, null, null)
 		return
 
-	var runtime := JsBradgeRuntime.new()
+	var runtime := GodotTSXRuntime.new()
 	root.add_child(runtime)
 	runtime.initialize_runtime({
 		"requestedEngine": "v8",
@@ -186,11 +186,11 @@ func _run() -> void:
 
 	var registration: Dictionary = runtime.register_external_object("task7_singleton_host", host, "Node")
 	var host_ref: Dictionary = registration.get("value", {})
-	if registration.get("ok", false) != true or host_ref.get("__jsbradgeBackendTypedObjectRef", false) != true:
+	if registration.get("ok", false) != true or host_ref.get("__godottsxBackendTypedObjectRef", false) != true:
 		_fail("external_object_registration", registration)
 	var resource_registration: Dictionary = runtime.register_external_object("task7_singleton_resource", retained_resource, "Resource")
 	var resource_ref: Dictionary = resource_registration.get("value", {})
-	if resource_registration.get("ok", false) != true or resource_ref.get("__jsbradgeBackendTypedObjectRef", false) != true:
+	if resource_registration.get("ok", false) != true or resource_ref.get("__godottsxBackendTypedObjectRef", false) != true:
 		_fail("resource_registration", resource_registration)
 	var repeated_resource_registration: Dictionary = runtime.register_external_object("task7_singleton_resource_again", retained_resource, "Resource")
 	var repeated_resource_ref: Dictionary = repeated_resource_registration.get("value", {})
@@ -266,7 +266,7 @@ func _run() -> void:
 	}, runtime, host)
 
 
-func _handle_stats(runtime: JsBradgeRuntime) -> Dictionary:
+func _handle_stats(runtime: GodotTSXRuntime) -> Dictionary:
 	var report: Dictionary = runtime.get_methodbind_ptrcall_report()
 	return {
 		"activeHandleCount": int(report.get("activeHandleCount", -1)),
@@ -279,7 +279,7 @@ func _fail(code: String, detail: Variant) -> void:
 	_failures.push_back("%s:%s" % [code, JSON.stringify(detail)])
 
 
-func _finish(report: Dictionary, runtime: JsBradgeRuntime, host: Node) -> void:
+func _finish(report: Dictionary, runtime: GodotTSXRuntime, host: Node) -> void:
 	print("task7_backend_payload_singleton_report:%s" % JSON.stringify(report))
 	if runtime != null:
 		root.remove_child(runtime)
@@ -298,18 +298,18 @@ function prepareProject(targetDir, sourceDll) {
     'config_version=5\n\n[application]\nconfig/name="Task 7 Backend Payload Singleton"\n\n[rendering]\nrenderer/rendering_method="gl_compatibility"\nrenderer/rendering_method.mobile="gl_compatibility"\n',
     "utf8",
   );
-  const extensionPath = path.join(targetDir, "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension");
-  const loadedDll = path.join(targetDir, "addons", "jsbradge_runtime", "bin", "windows", "release-v8", "jsbradge_runtime.dll");
+  const extensionPath = path.join(targetDir, "addons", "godottsx_runtime", "godottsx_runtime.gdextension");
+  const loadedDll = path.join(targetDir, "addons", "godottsx_runtime", "bin", "windows", "release-v8", "godottsx_runtime.dll");
   const extensionList = path.join(targetDir, ".godot", "extension_list.cfg");
   for (const filePath of [extensionPath, loadedDll, extensionList]) {
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
   }
   fs.writeFileSync(
     extensionPath,
-    '[configuration]\nentry_symbol = "jsbradge_runtime_library_init"\ncompatibility_minimum = "4.3"\nreloadable = false\n\n[libraries]\nwindows.debug.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"\nwindows.release.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"\n',
+    '[configuration]\nentry_symbol = "godottsx_runtime_library_init"\ncompatibility_minimum = "4.3"\nreloadable = false\n\n[libraries]\nwindows.debug.x86_64 = "res://addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"\nwindows.release.x86_64 = "res://addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"\n',
     "utf8",
   );
-  fs.writeFileSync(extensionList, "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n", "utf8");
+  fs.writeFileSync(extensionList, "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n", "utf8");
   fs.copyFileSync(sourceDll, loadedDll);
 }
 
@@ -333,7 +333,7 @@ function runGodot(executable, targetDir, scriptPath, userArgs) {
 
 function resolveCustomGodotExecutable() {
   const candidates = [
-    process.env.JSBRADGE_ENGINE_TYPED_HOST_GODOT_BIN,
+    process.env.GODOTTSX_ENGINE_TYPED_HOST_GODOT_BIN,
     path.join(root, ".tools", "godot-4.6.2-src", "bin", "godot.windows.editor.x86_64.exe"),
   ].filter(Boolean);
   const found = candidates.find(candidate => fs.existsSync(candidate));

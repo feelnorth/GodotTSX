@@ -13,7 +13,7 @@ V8DirectRequiredObjectDispatchResult try_v8_direct_required_object_method(
 
   v8::Isolate *isolate = args.GetIsolate();
   V8TypedReceiverTokenSnapshot
-      direct_argument_tokens[JSBRADGE_TYPED_MAX_ARGS];
+      direct_argument_tokens[GODOTTSX_TYPED_MAX_ARGS];
   for (int index = 0; index < args.Length(); index += 1) {
     if (!args[index]->IsObject() ||
         !snapshot_v8_typed_object_receiver(
@@ -25,21 +25,21 @@ V8DirectRequiredObjectDispatchResult try_v8_direct_required_object_method(
   }
 
   ValidatedV8TypedReceiver direct_receiver;
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
   const bool use_native_transport = raw_encoder != nullptr && args.Length() == 1;
-  std::optional<JsBradgeValidatedObjectCall> direct_validated_storage;
+  std::optional<GodotTSXValidatedObjectCall> direct_validated_storage;
   if (!use_native_transport) direct_validated_storage.emplace();
-  JsBradgeValidatedObjectCall *direct_validated = direct_validated_storage
+  GodotTSXValidatedObjectCall *direct_validated = direct_validated_storage
       ? &*direct_validated_storage : nullptr;
   ValidatedV8TypedReceiver raw_argument;
 #else
-  JsBradgeValidatedObjectCall direct_validated_storage;
-  JsBradgeValidatedObjectCall *direct_validated = &direct_validated_storage;
+  GodotTSXValidatedObjectCall direct_validated_storage;
+  GodotTSXValidatedObjectCall *direct_validated = &direct_validated_storage;
 #endif
   bool receiver_turn_pinned = false;
-#if JSBRADGE_NATIVE_CALL_SPEED
-  static_assert(JSBRADGE_TYPED_MAX_ARGS <= 32);
-  static_assert(JSBRADGE_TYPED_MAX_ARGS + 1 <= 32);
+#if GODOTTSX_NATIVE_CALL_SPEED
+  static_assert(GODOTTSX_TYPED_MAX_ARGS <= 32);
+  static_assert(GODOTTSX_TYPED_MAX_ARGS + 1 <= 32);
   V8TypedCallbackAddressProof address_proof;
   // Only records completed local attempts; never a liveness or pin proof.
   uint32_t argument_pin_attempt_mask = 0;
@@ -114,7 +114,7 @@ V8DirectRequiredObjectDispatchResult try_v8_direct_required_object_method(
   // attempts must remain: a local partial mask cannot cross that fallback.
   if (!receiver_turn_pinned) argument_pin_attempt_mask = 0;
 #endif
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
   if (!single_object_admitted) {
 #endif
   if (!receiver_turn_pinned && !resolve_v8_direct_object_tokens(
@@ -123,7 +123,7 @@ V8DirectRequiredObjectDispatchResult try_v8_direct_required_object_method(
           args.Length(),
           direct_receiver,
           *direct_validated
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
           , &address_proof
 #endif
           )) {
@@ -133,7 +133,7 @@ V8DirectRequiredObjectDispatchResult try_v8_direct_required_object_method(
         "Typed Godot receiver or Object argument was disposed before direct native dispatch.");
     return V8DirectRequiredObjectDispatchResult::TERMINAL;
   }
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
   }
 #endif
   if (dispatch_snapshot.class_id != direct_receiver.class_id) {
@@ -144,7 +144,7 @@ V8DirectRequiredObjectDispatchResult try_v8_direct_required_object_method(
     return V8DirectRequiredObjectDispatchResult::TERMINAL;
   }
 
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
   // A single JS turn commonly dispatches thousands of add/remove-style
   // Object methods.  Pin every record admitted by the pair resolver so later
   // calls can reuse the same generation/ABA proof.  The bounded pin is only a
@@ -170,7 +170,7 @@ V8DirectRequiredObjectDispatchResult try_v8_direct_required_object_method(
       args.Length());
 #endif
   bool native_dispatched;
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
   if (use_native_transport) {
     native_dispatched = raw_encoder(*method_data.native_plan,
         direct_receiver.registry, direct_receiver, raw_argument);
@@ -186,7 +186,7 @@ V8DirectRequiredObjectDispatchResult try_v8_direct_required_object_method(
           receiver_token,
           direct_argument_tokens,
           args.Length()
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
           , nullptr, false, fused_scope.context(), receiver_turn_pinned, &address_proof
 #endif
           )) {
@@ -196,7 +196,7 @@ V8DirectRequiredObjectDispatchResult try_v8_direct_required_object_method(
         "Typed Godot Node binding state did not converge after direct native dispatch.");
     return V8DirectRequiredObjectDispatchResult::TERMINAL;
   }
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
   direct_receiver.registry->note_v8_direct_required_object_dispatch();
 #endif
   direct_receiver.registry->note_generated_method_dispatch();
@@ -205,7 +205,7 @@ V8DirectRequiredObjectDispatchResult try_v8_direct_required_object_method(
   return V8DirectRequiredObjectDispatchResult::DISPATCHED;
 }
 
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
 _NO_INLINE_ void dispatch_v8_direct_typed_method_entry(
     const v8::FunctionCallbackInfo<v8::Value> &args,
     V8RawRequiredObjectInvoker raw_encoder)
@@ -226,14 +226,14 @@ void v8_direct_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args
     throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot direct method data is missing.");
     return;
   }
-  JsBradgeTypedBindingRegistry *registry = receiver_token.arena->binding_registry();
-  if (registry == nullptr || args.Length() > JSBRADGE_TYPED_MAX_ARGS) {
-    throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Typed method argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
+  GodotTSXTypedBindingRegistry *registry = receiver_token.arena->binding_registry();
+  if (registry == nullptr || args.Length() > GODOTTSX_TYPED_MAX_ARGS) {
+    throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Typed method argument count exceeds GODOTTSX_TYPED_MAX_ARGS.");
     return;
   }
 
   const V8DirectTypedMethodData &method_data = *dispatch_snapshot.method;
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
   if (method_data.native_plan != nullptr &&
       method_data.direct_required_object_thunk != nullptr) {
     const V8DirectRequiredObjectDispatchResult direct_result =

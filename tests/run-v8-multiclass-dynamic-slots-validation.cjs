@@ -41,7 +41,7 @@ assert.equal(fresh.fresh, true);
 assert.equal(fresh.provenanceValid, true);
 
 const defaultOfficialBin = [
-  process.env.JSBRADGE_OFFICIAL_GODOT_BIN,
+  process.env.GODOTTSX_OFFICIAL_GODOT_BIN,
   path.join(root, ".tools/godot-dotnet/Godot_v4.6.2-stable_mono_win64/Godot_v4.6.2-stable_mono_win64.exe"),
   path.join(root, ".tools/godot-standard-4.6.2/Godot_v4.6.2-stable_win64.exe"),
 ].find(candidate => candidate && fs.existsSync(candidate));
@@ -65,20 +65,20 @@ function writeProjectFile(relative, content) {
 }
 
 const sdkModules = [
-  "jsbradge/async-module-loader.js",
-  "jsbradge/behaviour-runtime.js",
-  "jsbradge/generated/godot.full.generated.js",
-  "jsbradge/generated/godot.full.ids.js",
-  "jsbradge/generated/godot.full.public.js",
-  "jsbradge/generated/godot.typed.generated.js",
-  "jsbradge/generated/godot.typed.ids.js",
-  "jsbradge/godot-native-containers.js",
-  "jsbradge/godot-runtime-context.js",
-  "jsbradge/godot-typed-api.js",
-  "jsbradge/godot-typed-internal.js",
-  "jsbradge/godot-variant-types.js",
-  "jsbradge/index.js",
-  "jsbradge/worker-runtime.js",
+  "godottsx/async-module-loader.js",
+  "godottsx/behaviour-runtime.js",
+  "godottsx/generated/godot.full.generated.js",
+  "godottsx/generated/godot.full.ids.js",
+  "godottsx/generated/godot.full.public.js",
+  "godottsx/generated/godot.typed.generated.js",
+  "godottsx/generated/godot.typed.ids.js",
+  "godottsx/godot-native-containers.js",
+  "godottsx/godot-runtime-context.js",
+  "godottsx/godot-typed-api.js",
+  "godottsx/godot-typed-internal.js",
+  "godottsx/godot-variant-types.js",
+  "godottsx/index.js",
+  "godottsx/worker-runtime.js",
 ];
 
 const classes = [
@@ -97,22 +97,22 @@ try {
     'config_version=5\n\n[application]\nconfig/name="v8-multiclass-dynamic-slots"\n',
   );
   writeProjectFile(
-    "addons/jsbradge_runtime/runtime.gdextension",
+    "addons/godottsx_runtime/runtime.gdextension",
     [
       "[configuration]",
-      'entry_symbol = "jsbradge_runtime_library_init"',
+      'entry_symbol = "godottsx_runtime_library_init"',
       'compatibility_minimum = "4.4"',
       "reloadable = false",
       "",
       "[libraries]",
-      'windows.debug.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
-      'windows.release.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
-      'windows.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
+      'windows.debug.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+      'windows.release.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+      'windows.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
       "",
     ].join("\n"),
   );
   writeProjectFile(
-    "addons/jsbradge_runtime/native-runtime-selection.json",
+    "addons/godottsx_runtime/native-runtime-selection.json",
     `${JSON.stringify({
       engine: "v8",
       platform: "windows",
@@ -124,22 +124,22 @@ try {
       },
     }, null, 2)}\n`,
   );
-  writeProjectFile(".godot/extension_list.cfg", "res://addons/jsbradge_runtime/runtime.gdextension\n");
+  writeProjectFile(".godot/extension_list.cfg", "res://addons/godottsx_runtime/runtime.gdextension\n");
   writeProjectFile(".godot/global_script_class_cache.cfg", "list=[]\n");
 
-  const stagedDll = path.join(projectDir, "addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll");
+  const stagedDll = path.join(projectDir, "addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll");
   fs.mkdirSync(path.dirname(stagedDll), { recursive: true });
   fs.copyFileSync(artifact.artifactPath, stagedDll);
   assert.equal(sha256(stagedDll), runtimeSha256);
 
   const bundleDir = path.join(projectDir, "bundle");
   const sdkSourceManifest = writeCurrentV8Sdk(root, bundleDir, sdkModules, "speed");
-  writeProjectFile("bundle/jsbradge/godot.js", '"use strict";\nmodule.exports = require("./index.js");\n');
-  writeProjectFile("bundle/node_modules/jsbradge/godot.js", '"use strict";\nmodule.exports = require("../../jsbradge/index.js");\n');
+  writeProjectFile("bundle/godottsx/godot.js", '"use strict";\nmodule.exports = require("./index.js");\n');
+  writeProjectFile("bundle/node_modules/godottsx/godot.js", '"use strict";\nmodule.exports = require("../../godottsx/index.js");\n');
   writeProjectFile("bundle/behaviours.js", buildBehavioursJsSource());
   writeProjectFile("bundle/entry.js", buildEntryJsSource());
   writeProjectFile(
-    "bundle/jsbradge.bundle.json",
+    "bundle/godottsx.bundle.json",
     `${JSON.stringify({
       name: "multiclass-dynamic-slots",
       entry: "entry.js",
@@ -147,10 +147,10 @@ try {
         "behaviours.js",
         "entry.js",
         ...sdkModules,
-        "jsbradge/godot.js",
-        "node_modules/jsbradge/godot.js",
+        "godottsx/godot.js",
+        "node_modules/godottsx/godot.js",
       ],
-      runtimeContract: "jsbradge-jsenv-v1",
+      runtimeContract: "godottsx-jsenv-v1",
       supportedBackends: ["v8"],
       businessLogicOwner: "typescript",
       moduleFormat: "commonjs",
@@ -161,9 +161,9 @@ try {
     writeProjectFile(
       `scripts/ts/${cls.name}.ts`,
       [
-        `import { gdclass } from "jsbradge/godot";`,
+        `import { gdclass } from "godottsx/godot";`,
         "",
-        `@gdclass({ name: "${cls.name}", manifest: "res://bundle/jsbradge.bundle.json", runtime: "../JsBradgeRuntime", autoProcess: ${cls.autoProcess ? "true" : "false"}, lifecycle: ${JSON.stringify(cls.lifecycle.split(","))} })`,
+        `@gdclass({ name: "${cls.name}", manifest: "res://bundle/godottsx.bundle.json", runtime: "../GodotTSXRuntime", autoProcess: ${cls.autoProcess ? "true" : "false"}, lifecycle: ${JSON.stringify(cls.lifecycle.split(","))} })`,
         `export { ${cls.name} } from "../../bundle/behaviours";`,
         "",
       ].join("\n"),
@@ -189,8 +189,8 @@ try {
       ...process.env,
       APPDATA: userHome,
       XDG_CONFIG_HOME: path.join(userHome, "xdg-config"),
-      JSBRADGE_ENGINE_TYPED_HOST_MODE: "public-gdextension",
-      JSBRADGE_EXPECTED_RUNTIME_ENGINE: "v8",
+      GODOTTSX_ENGINE_TYPED_HOST_MODE: "public-gdextension",
+      GODOTTSX_EXPECTED_RUNTIME_ENGINE: "v8",
     },
   });
 
@@ -200,7 +200,7 @@ try {
   const report = markerLine ? JSON.parse(markerLine.slice("v8_multiclass_dynamic_slots_report:".length)) : null;
 
   const evidence = {
-    schema: "jsbradge-v8-multiclass-dynamic-slots-validation-v1",
+    schema: "godottsx-v8-multiclass-dynamic-slots-validation-v1",
     generatedAt: new Date().toISOString(),
     formalBenchmark: false,
     timingCollected: false,
@@ -282,7 +282,7 @@ try {
 
 function buildBehavioursJsSource() {
   return `"use strict";
-const { GodotBehaviour } = require("jsbradge/godot");
+const { GodotBehaviour } = require("godottsx/godot");
 
 function makeBucket() {
   return { constructed: 0, awake: 0, start: 0, update: 0, exitTree: 0, destroy: 0, nodeRefValid: 0 };
@@ -413,7 +413,7 @@ module.exports = {
 
 function buildEntryJsSource() {
   return `"use strict";
-const { GodotBehaviourRegistry, GodotJsBehaviourHost } = require("jsbradge/godot");
+const { GodotBehaviourRegistry, GodotJsBehaviourHost } = require("godottsx/godot");
 const b = require("./behaviours");
 
 const registry = new GodotBehaviourRegistry()
@@ -499,8 +499,8 @@ func _run() -> void:
 	main_node.name = "Main"
 	root.add_child(main_node)
 
-	var runtime: Node = ClassDB.instantiate("JsBradgeRuntime")
-	runtime.name = "JsBradgeRuntime"
+	var runtime: Node = ClassDB.instantiate("GodotTSXRuntime")
+	runtime.name = "GodotTSXRuntime"
 	main_node.add_child(runtime)
 	await _frames(2)
 

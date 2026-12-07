@@ -68,7 +68,7 @@ function validateCommercialManifest(manifest) {
   assert(/^godot\/.+/.test(manifest.godot?.mainPack || ""), "commercialManifest Godot 主包路径无效。");
   assert(manifest.godot.dispatcher?.backend === "web-wasm-typed-abi", "commercialManifest Godot 调度器必须使用 web-wasm-typed-abi。");
   assert(
-    manifest.godot.dispatcher.contract === "jsbradge-typed-abi-v2",
+    manifest.godot.dispatcher.contract === "godottsx-typed-abi-v2",
     "commercialManifest Godot 调度器契约无效。",
   );
   assert(
@@ -115,7 +115,7 @@ function normalizeGodotDispatcher(dispatcher) {
   const source = dispatcher || {};
   return {
     backend: source.backend || "web-wasm-typed-abi",
-    contract: source.contract || "jsbradge-typed-abi-v2",
+    contract: source.contract || "godottsx-typed-abi-v2",
     owner: source.owner || "godot-web-wasm",
     artifact: normalizeDispatcherArtifact(source.artifact),
     sourceAudit: normalizeDispatcherSourceAudit(source.sourceAudit),
@@ -163,8 +163,8 @@ function normalizeDispatcherSourceAudit(sourceAudit) {
 function assertValidDispatcherArtifact(artifact) {
   assert(artifact && typeof artifact === "object", "commercialManifest Godot dispatcher artifact 是必需证据。");
   assert(
-    artifact.target === "godot/jsbradge_runtime.wasm" || artifact.target === "godot/index.wasm",
-    "commercialManifest Godot dispatcher artifact target 必须是 godot/jsbradge_runtime.wasm 或 godot/index.wasm。",
+    artifact.target === "godot/godottsx_runtime.wasm" || artifact.target === "godot/index.wasm",
+    "commercialManifest Godot dispatcher artifact target 必须是 godot/godottsx_runtime.wasm 或 godot/index.wasm。",
   );
   assert(/^[a-f0-9]{64}$/.test(artifact.sha256 || ""), "commercialManifest Godot dispatcher artifact sha256 无效。");
   assert(Number.isFinite(artifact.size) && artifact.size > 0, "commercialManifest Godot dispatcher artifact size 无效。");
@@ -216,7 +216,7 @@ function assertValidDispatcherSourceAudit(manifest) {
     "commercialManifest Godot 调度器 sourceAudit 的 Web 导出元数据来源无效。",
   );
   assert(
-    audit.webExportMetadataTarget === "godot/jsbradge.web-export.json",
+    audit.webExportMetadataTarget === "godot/godottsx.web-export.json",
     "commercialManifest Godot 调度器 sourceAudit 的 Web 导出元数据目标无效。",
   );
   assert(
@@ -241,7 +241,7 @@ function assertValidDispatcherSourceAudit(manifest) {
     audit.dispatcherBackend === "web-wasm-typed-abi",
     "commercialManifest Godot 调度器 sourceAudit 的 dispatcherBackend 必须为 web-wasm-typed-abi。",
   );
-  assert(audit.dispatcherContract === "jsbradge-typed-abi-v2", "commercialManifest Godot 调度器 sourceAudit 契约必须为 typed ABI v2。");
+  assert(audit.dispatcherContract === "godottsx-typed-abi-v2", "commercialManifest Godot 调度器 sourceAudit 契约必须为 typed ABI v2。");
 }
 
 function normalizeProject(project) {
@@ -289,7 +289,7 @@ function isPortableWebExportMetadataSource(value) {
   if (segments.length < 2 || segments.some(segment => !segment || segment === "." || segment === "..")) {
     return false;
   }
-  return segments[segments.length - 1] === "jsbradge.web-export.json";
+  return segments[segments.length - 1] === "godottsx.web-export.json";
 }
 
 function assert(condition, message) {

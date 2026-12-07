@@ -4,13 +4,13 @@
 const assert = require("node:assert/strict");
 const { readCanonicalCommercialContract, readCanonicalContractForMode, validateCanonicalCommercialContract } =
   require("../tools/windows-v8-canonical-commercial/mechanism-family-contract.cjs");
-const runner = require("../tools/windows-v8-benchmark-core/jsbradge-runner.cjs");
+const runner = require("../tools/windows-v8-benchmark-core/godottsx-runner.cjs");
 const canonical = require("../tools/windows-v8-canonical-commercial/run-common-host-mechanisms.cjs");
 const { createEngineTypedHostEvidence } = require("../tools/windows-v8-benchmark-core/report-writer.cjs").__testOnly;
 
 const legacy = readCanonicalCommercialContract();
 const current = readCanonicalContractForMode("public-gdextension");
-assert.equal(legacy.sha256, "15360be44ce8c8ec741532a55138dab52b0169680a49b6b2cc1ae5f7746d3ecf");
+assert.equal(legacy.sha256, "8aea0d2b196a02b16ce0b9ce5fed2c8161855c0248432641d9b45e050b7def45");
 assert.equal(current.workloadContractSha256, legacy.sha256);
 assert.notEqual(current.sha256, legacy.sha256);
 assert.equal(current.contract.runtime.lifetimeBackend, "public-gdextension-v1");
@@ -39,17 +39,17 @@ assert.deepEqual(canonical.parseArgs(["--typed-host-mode=public-gdextension", "-
   { typedHostMode: "public-gdextension", bindingProfile: "speed" });
 assert.throws(() => canonical.parseArgs(["--typed-host-mode=disabled"]), /Unknown canonical/);
 assert.throws(() => canonical.parseArgs(["--typed-host-mode=public-gdextension", "--typed-host-mode=public-gdextension"]), /duplicate/);
-const previousMode = process.env.JSBRADGE_ENGINE_TYPED_HOST_MODE;
+const previousMode = process.env.GODOTTSX_ENGINE_TYPED_HOST_MODE;
 try {
-  delete process.env.JSBRADGE_ENGINE_TYPED_HOST_MODE;
+  delete process.env.GODOTTSX_ENGINE_TYPED_HOST_MODE;
   assert.equal(runner.resolveTypedHostMode(), "engine-typed-host-required");
   assert.equal(runner.resolveTypedHostMode({ typedHostMode: "public-gdextension" }), "public-gdextension");
   assert.throws(() => runner.resolveTypedHostMode({ typedHostMode: "public-gdextension", env: {
-    JSBRADGE_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required" } }), /conflict/);
+    GODOTTSX_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required" } }), /conflict/);
   assert.throws(() => runner.resolveTypedHostMode({ typedHostMode: "disabled" }), /invalid/);
 } finally {
-  if (previousMode === undefined) delete process.env.JSBRADGE_ENGINE_TYPED_HOST_MODE;
-  else process.env.JSBRADGE_ENGINE_TYPED_HOST_MODE = previousMode;
+  if (previousMode === undefined) delete process.env.GODOTTSX_ENGINE_TYPED_HOST_MODE;
+  else process.env.GODOTTSX_ENGINE_TYPED_HOST_MODE = previousMode;
 }
 
 const metrics = {

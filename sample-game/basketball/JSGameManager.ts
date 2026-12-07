@@ -11,7 +11,7 @@ import {
   ResourceLoader,
   RigidBody3D,
   Vector3,
-} from "jsbradge/godot";
+} from "godottsx/godot";
 
 const godotMouseButtonLeft = 1;
 const basketballBallScenePath = "res://scenes/basketball/basketball_ball.tscn";

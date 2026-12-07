@@ -26,7 +26,7 @@ async function runHotReloadAndSignalsScenario(variant) {
   });
 
   const defaultOfficialBin = [
-    process.env.JSBRADGE_OFFICIAL_GODOT_BIN,
+    process.env.GODOTTSX_OFFICIAL_GODOT_BIN,
     path.join(root, ".tools/godot-dotnet/Godot_v4.6.2-stable_mono_win64/Godot_v4.6.2-stable_mono_win64.exe"),
     path.join(root, ".tools/godot-standard-4.6.2/Godot_v4.6.2-stable_win64.exe"),
   ].find((c) => c && fs.existsSync(c));
@@ -37,7 +37,7 @@ async function runHotReloadAndSignalsScenario(variant) {
   fs.mkdirSync(projectDir, { recursive: true });
 
   try {
-    const cli = path.join(root, "tools/jsbradge-cli/jsbradge-cli.cjs");
+    const cli = path.join(root, "tools/godottsx-cli/godottsx-cli.cjs");
     const initRun = spawnSync(process.execPath, [cli, "init", "--project", projectDir, "--profile", bindingProfile], {
       cwd: root,
       encoding: "utf8",
@@ -46,14 +46,14 @@ async function runHotReloadAndSignalsScenario(variant) {
     const generatedLaunch = JSON.parse(fs.readFileSync(path.join(projectDir, ".vscode/launch.json"), "utf8"));
     const cfgNames = (generatedLaunch.configurations || []).map((c) => c.name);
     assert.ok(cfgNames.includes("Launch Godot & Debug TS (F5)"), "launch.json must include 1-key Launch F5 config");
-    assert.ok(cfgNames.includes("Attach JsBradge V8 (9229)"), "launch.json must include Attach 9229 config");
+    assert.ok(cfgNames.includes("Attach GodotTSX V8 (9229)"), "launch.json must include Attach 9229 config");
 
     const scriptDir = path.join(projectDir, "scripts/ts");
     fs.mkdirSync(scriptDir, { recursive: true });
     fs.writeFileSync(
       path.join(scriptDir, "SignalAndHmrHero.ts"),
       [
-        'import { GodotBehaviour, gdclass, gdexport, gdsignal } from "../../libs/jsbradge/types/index.js";',
+        'import { GodotBehaviour, gdclass, gdexport, gdsignal } from "../../libs/godottsx/types/index.js";',
         "",
         '@gdclass({ name: "SignalAndHmrHero", base: "Node2D" })',
         '@gdsignal("onDamaged", ["amount:int", "source:string"])',
@@ -90,26 +90,26 @@ async function runHotReloadAndSignalsScenario(variant) {
     assert.ok(fs.existsSync(path.join(projectDir, "bundle/entry.js")), "bundle/entry.js must exist");
 
     const sourceDllPath = path.resolve(root, artifact.artifactPath);
-    const stagedDll = path.join(projectDir, "addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll");
+    const stagedDll = path.join(projectDir, "addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll");
     fs.mkdirSync(path.dirname(stagedDll), { recursive: true });
     fs.copyFileSync(sourceDllPath, stagedDll);
     fs.writeFileSync(
-      path.join(projectDir, "addons/jsbradge_runtime/runtime.gdextension"),
+      path.join(projectDir, "addons/godottsx_runtime/runtime.gdextension"),
       [
         "[configuration]",
-        'entry_symbol = "jsbradge_runtime_library_init"',
+        'entry_symbol = "godottsx_runtime_library_init"',
         'compatibility_minimum = "4.4"',
         "reloadable = false",
         "[libraries]",
-        'windows.debug.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
-        'windows.release.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
-        'windows.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
+        'windows.debug.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+        'windows.release.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+        'windows.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
         "",
       ].join("\n"),
       "utf8",
     );
     fs.mkdirSync(path.join(projectDir, ".godot"), { recursive: true });
-    fs.writeFileSync(path.join(projectDir, ".godot/extension_list.cfg"), "res://addons/jsbradge_runtime/runtime.gdextension\n", "utf8");
+    fs.writeFileSync(path.join(projectDir, ".godot/extension_list.cfg"), "res://addons/godottsx_runtime/runtime.gdextension\n", "utf8");
     fs.writeFileSync(path.join(projectDir, ".godot/global_script_class_cache.cfg"), "list=[]\n", "utf8");
     fs.writeFileSync(projectDir + "/project.godot", 'config_version=5\n\n[application]\nconfig/name="HmrSignalsRegression"\n', "utf8");
 
@@ -174,7 +174,7 @@ async function runHotReloadAndSignalsScenario(variant) {
         '\tcall_deferred("_run")',
         "",
         "func _run() -> void:",
-        "\t# Zero JsBradgeRuntime node in SceneTree: JsBradgeScriptLanguage hosts the global V8 VM automatically",
+        "\t# Zero GodotTSXRuntime node in SceneTree: GodotTSXScriptLanguage hosts the global V8 VM automatically",
         '\tvar s: Script = ResourceLoader.load("res://scripts/ts/SignalAndHmrHero.ts")',
         "\tassert(s != null)",
         "\tvar sigs: Array = s.get_script_signal_list()",
@@ -188,14 +188,14 @@ async function runHotReloadAndSignalsScenario(variant) {
         '\tassert(String(dmg_args[0].get("name", "")) == "amount" and int(dmg_args[0].get("type", 0)) == TYPE_INT)',
         '\tassert(String(dmg_args[1].get("name", "")) == "source" and int(dmg_args[1].get("type", 0)) == TYPE_STRING)',
         "",
-        "\t# Verify VS Code launch args helper on JsBradgeScriptLanguage",
+        "\t# Verify VS Code launch args helper on GodotTSXScriptLanguage",
         "\tvar ts_lang: ScriptLanguage = null",
         "\tfor li in range(Engine.get_script_language_count()):",
         "\t\tvar cand := Engine.get_script_language(li)",
         '\t\tif cand != null and cand.has_method("build_external_editor_launch_args"):',
         "\t\t\tts_lang = cand",
         "\t\t\tbreak",
-        '\tassert(ts_lang != null, "JsBradgeTS must expose build_external_editor_launch_args")',
+        '\tassert(ts_lang != null, "GodotTSX must expose build_external_editor_launch_args")',
         '\tvar launch_spec: Dictionary = ts_lang.call("build_external_editor_launch_args", "res://scripts/ts/SignalAndHmrHero.ts", 12, 3)',
         '\tassert(String(launch_spec.get("target", "")).ends_with(":12:3"))',
         '\tvar launch_args := PackedStringArray(launch_spec.get("args", PackedStringArray()))',
@@ -210,9 +210,9 @@ async function runHotReloadAndSignalsScenario(variant) {
         '\tnode.connect("onReadyOnce", Callable(self, "_on_ready_once"))',
         '\tnode.set("speed", 555.0)',
         "\troot.add_child(node)",
-        '\tassert(root.get_node_or_null("JsBradgeRuntime") == null, "SceneTree must not require a JsBradgeRuntime node")',
+        '\tassert(root.get_node_or_null("GodotTSXRuntime") == null, "SceneTree must not require a GodotTSXRuntime node")',
         '\tvar rt: Object = ts_lang.call("get_default_runtime")',
-        '\tassert(rt != null, "JsBradgeScriptLanguage must lazily create and host default V8 runtime")',
+        '\tassert(rt != null, "GodotTSXScriptLanguage must lazily create and host default V8 runtime")',
         "",
         "\tfor _i in range(3):",
         "\t\tawait process_frame",
@@ -222,7 +222,7 @@ async function runHotReloadAndSignalsScenario(variant) {
         '\tprint("SIGNAL_OK:" + JSON.stringify(damaged_events))',
         "",
         '\tvar hmr_init_status: Dictionary = rt.call("get_hot_reload_status")',
-        '\tassert(bool(hmr_init_status.get("enabled", false)), "JSBRADGE_HOT_RELOAD=1 must auto-enable runtime HMR watch")',
+        '\tassert(bool(hmr_init_status.get("enabled", false)), "GODOTTSX_HOT_RELOAD=1 must auto-enable runtime HMR watch")',
         '\trt.call("set_hot_reload_watch_enabled", true, 0)',
         "",
         "\t# HMR phase 1: update SignalAndHmrHero.js to v2 via CommonJS hot-require and ensure @gdexport + private state persist",
@@ -276,7 +276,7 @@ async function runHotReloadAndSignalsScenario(variant) {
         '\tprint("HMRSTATUS:" + JSON.stringify(rt.call("get_hot_reload_status")))',
         "",
         "\t# Verify clean modern debugger panel + VLQ sourcemap mapper + invalid script _validate()",
-        '\tvar dbg_panel_script: Script = ResourceLoader.load("res://addons/jsbradge_editor/jsbradge_debugger_panel.gd")',
+        '\tvar dbg_panel_script: Script = ResourceLoader.load("res://addons/godottsx_editor/godottsx_debugger_panel.gd")',
         "\tassert(dbg_panel_script != null)",
         "\tvar dbg_panel: Control = dbg_panel_script.new()",
         "\troot.add_child(dbg_panel)",
@@ -330,7 +330,7 @@ async function runHotReloadAndSignalsScenario(variant) {
         ...process.env,
         APPDATA: userHome,
         XDG_CONFIG_HOME: path.join(userHome, "xdg-config"),
-        JSBRADGE_HOT_RELOAD: "1",
+        GODOTTSX_HOT_RELOAD: "1",
       },
     });
     const output = `${run.stdout || ""}${run.stderr || ""}`;

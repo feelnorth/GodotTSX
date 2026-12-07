@@ -19,10 +19,10 @@ const root = path.resolve(__dirname, "..");
 const nativeContainersSource = read("js-core/godot-native-containers.ts");
 const nativeContainersDeclaration = read("dist/js-core/godot-native-containers.d.ts");
 const nativeContainersRuntime = read("dist/js-core/godot-native-containers.js");
-const v8WrapperSource = read("native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.cpp");
-const v8RuntimeSource = read("native/jsbradge_runtime/backends/v8/v8_runtime.cpp");
-const v8TypedBindingsHeader = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.h");
-const v8TypedBindingsSource = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
+const v8WrapperSource = read("native/godottsx_runtime/backends/v8/v8_native_variant_wrapper.cpp");
+const v8RuntimeSource = read("native/godottsx_runtime/backends/v8/v8_runtime.cpp");
+const v8TypedBindingsHeader = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.h");
+const v8TypedBindingsSource = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
 const generatorSource = read("tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs");
 const generatedTypedSource = read("js-core/generated/godot.typed.generated.ts");
 const publicDeclarations = [
@@ -32,8 +32,8 @@ const publicDeclarations = [
   read("dist/js-core/generated/godot.full.generated.d.ts"),
 ].join("\n");
 
-const FACTORY_PROPERTY = "__jsbradgeNativeContainerFactoriesV2";
-const INITIALIZER_PROPERTY = "__jsbradgeNativeContainerInitializersV2";
+const FACTORY_PROPERTY = "__godottsxNativeContainerFactoriesV2";
+const INITIALIZER_PROPERTY = "__godottsxNativeContainerInitializersV2";
 const FACTORY_KEYS = Object.freeze({
   GodotArray: "Array",
   GodotDictionary: "Dictionary",
@@ -55,13 +55,13 @@ assert.doesNotMatch(publicDeclarations, /\bVariantHandle\b/);
 assert.doesNotMatch(nativeContainersDeclaration, /readonly\s+handle\b|\bhandle\s*:/);
 assert.doesNotMatch(nativeContainersRuntime, /\.handle\b|["']handle["']\s*:/);
 assert.match(nativeContainersRuntime, /JSB_NATIVE_CONTAINER_BACKEND_UNAVAILABLE/);
-assert.match(nativeContainersSource, /__jsbradgeNativeContainerInitializersV2/);
+assert.match(nativeContainersSource, /__godottsxNativeContainerInitializersV2/);
 assert.match(nativeContainersSource, /Object\.defineProperty\s*\(/);
 assert.match(nativeContainersSource, /Object\.freeze\s*\(/);
 assert.match(nativeContainersSource, /nativePush/);
 assert.match(nativeContainersSource, /nativeSet/);
 assert.doesNotMatch(nativeContainersSource, /wrapper\s+as\s+\{\s*push|dictionary\.set\s*\(/);
-assert.match(v8WrapperSource, /__jsbradgeNativeContainerInitializersV2/);
+assert.match(v8WrapperSource, /__godottsxNativeContainerInitializersV2/);
 assert.match(v8WrapperSource, /args\.Length\(\)\s*==\s*0/);
 assert.match(v8WrapperSource, /initializer->Call\s*\(/);
 assert.match(v8WrapperSource, /try_catch\.ReThrow\s*\(\)/);
@@ -75,7 +75,7 @@ assert.match(v8WrapperSource, /v8::ReadOnly[\s\S]*?v8::DontDelete[\s\S]*?v8::Don
 assert.match(v8TypedBindingsHeader, /bool\s+register_typed_godot_bindings\s*\(/);
 assert.doesNotMatch(
   findFunctionBody(v8RuntimeSource, "V8Runtime::install_typed_godot_bindings"),
-  /__jsbradgeTypedGodot/,
+  /__godottsxTypedGodot/,
   "V8Runtime must consume typed registration readiness directly instead of guessing from a global.",
 );
 assert.doesNotMatch(
@@ -358,7 +358,7 @@ function defineImmutable(target, name, value) {
 }
 
 async function legacyMain() {
-  const factoryProperty = "__jsbradgeNativeContainerFactoryV1";
+  const factoryProperty = "__godottsxNativeContainerFactoryV1";
   delete globalThis[factoryProperty];
   const sdk = await import(`${pathToFileURL(path.join(root, "dist/js-core/index.js")).href}?task5=${Date.now()}`);
   for (const name of CONSTRUCTOR_NAMES) assert.equal(typeof sdk[name], "function", `${name} 运行时必须可 new。`);
@@ -380,12 +380,12 @@ async function legacyMain() {
 }
 
 function runWindowsV8Fixture() {
-  const sourceDll = path.join(root, "godot-js-bridge-demo", "addons", "jsbradge_runtime", "bin", "windows", "debug-v8", "jsbradge_runtime.dll");
+  const sourceDll = path.join(root, "godot-js-bridge-demo", "addons", "godottsx_runtime", "bin", "windows", "debug-v8", "godottsx_runtime.dll");
   const headlessSource = path.join(root, "godot-js-bridge-demo", "tests", "headless_v8_native_container_constructor_validation.gd");
   const scenarioSource = path.join(root, "tests", "fixtures", "godot-native-container-constructor-scenario.cjs");
   assert.ok(fs.existsSync(sourceDll), "缺少 Windows V8 debug runtime；请运行 npm.cmd run build:native-runtime-windows-debug-v8。");
   assert.ok(fs.existsSync(headlessSource), "缺少 Task 5 Windows V8 headless fixture。");
-  const nativeInputs = collectNativeBuildInputs(path.join(root, "native", "jsbradge_runtime"));
+  const nativeInputs = collectNativeBuildInputs(path.join(root, "native", "godottsx_runtime"));
   const newestInputMtime = Math.max(...nativeInputs.map((file) => fs.statSync(file).mtimeMs));
   assert.ok(
     fs.statSync(sourceDll).mtimeMs >= newestInputMtime,
@@ -420,7 +420,7 @@ function runWindowsV8Fixture() {
     fs.writeFileSync(path.join(sourceDir, `probe-${name}.js`), nativeSingleConstructorEntrySource(name), "utf8");
   }
   const resources = buildMiniGameJsResources({ root, sourceDir, outputDir: bundleDir }).resources;
-  const manifestPath = path.join(bundleDir, "jsbradge.bundle.json");
+  const manifestPath = path.join(bundleDir, "godottsx.bundle.json");
   writeBundleManifest(manifestPath, "task5-native-container-constructors", "entry.js", resources);
   const errorStressManifestPath = path.join(bundleDir, "error-stress.bundle.json");
   writeBundleManifest(errorStressManifestPath, "task5-native-container-error-stress", "error-stress.js", resources);
@@ -433,13 +433,13 @@ function runWindowsV8Fixture() {
   });
 
   fs.writeFileSync(path.join(projectDir, "project.godot"), minimalProjectFile(), "utf8");
-  const extensionPath = path.join(projectDir, "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension");
-  const loadedDll = path.join(projectDir, "addons", "jsbradge_runtime", "bin", "windows", "debug", "jsbradge_runtime.dll");
+  const extensionPath = path.join(projectDir, "addons", "godottsx_runtime", "godottsx_runtime.gdextension");
+  const loadedDll = path.join(projectDir, "addons", "godottsx_runtime", "bin", "windows", "debug", "godottsx_runtime.dll");
   const extensionList = path.join(projectDir, ".godot", "extension_list.cfg");
   const generatedHeadless = path.join(projectDir, "tests", "headless_v8_native_container_constructor_validation.gd");
   for (const file of [extensionPath, loadedDll, extensionList, generatedHeadless]) fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(extensionPath, minimalGdextensionFile(), "utf8");
-  fs.writeFileSync(extensionList, "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n", "utf8");
+  fs.writeFileSync(extensionList, "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n", "utf8");
   fs.copyFileSync(sourceDll, loadedDll);
   fs.copyFileSync(headlessSource, generatedHeadless);
 
@@ -451,7 +451,7 @@ function runWindowsV8Fixture() {
     "--path", projectDir,
     "--script", "res://tests/headless_v8_native_container_constructor_validation.gd",
     "--quit-after", "900",
-    "--", "res://bundle/jsbradge.bundle.json",
+    "--", "res://bundle/godottsx.bundle.json",
     `res://bundle/${path.basename(pollutionProbeManifestPath)}`,
     ...probeManifestPaths.map((probePath) => `res://bundle/${path.basename(probePath)}`),
     "res://bundle/probe-GodotArray.bundle.json",
@@ -480,7 +480,7 @@ function runWindowsV8Fixture() {
     const errorStress = parseMarker(output, "task5_constructor_error_stress:");
     const pollutionProbe = parseMarker(output, "task5_constructor_pollution_probe:");
     const evidence = {
-      kind: "jsbradge-task5-native-container-constructors-v2",
+      kind: "godottsx-task5-native-container-constructors-v2",
       result,
       arena,
       singleWrapperProbes,
@@ -541,16 +541,16 @@ function validateScenarioResult(result, stressCount) {
 }
 
 function nativeEntrySource() {
-  return `"use strict";\nconsole.log("task5_constructor_entry_started");\ntry {\n  const sdk = require("./jsbradge/index.js");\n  const scenario = require("./scenario.js");\n  const result = scenario.runNativeContainerConstructorScenario(sdk, { stressCount: 100000, requireOwnNativeMethods: false });\n  console.log("task5_constructor_result:" + JSON.stringify(result));\n  console.log("task5_constructor_entry_completed");\n} catch (error) {\n  const detail = String(error && error.stack ? error.stack : error);\n  console.error("task5_constructor_entry_failed", detail);\n  throw error;\n}\n`;
+  return `"use strict";\nconsole.log("task5_constructor_entry_started");\ntry {\n  const sdk = require("./godottsx/index.js");\n  const scenario = require("./scenario.js");\n  const result = scenario.runNativeContainerConstructorScenario(sdk, { stressCount: 100000, requireOwnNativeMethods: false });\n  console.log("task5_constructor_result:" + JSON.stringify(result));\n  console.log("task5_constructor_entry_completed");\n} catch (error) {\n  const detail = String(error && error.stack ? error.stack : error);\n  console.error("task5_constructor_entry_failed", detail);\n  throw error;\n}\n`;
 }
 
 function nativeSingleConstructorEntrySource(name) {
   const factoryName = FACTORY_KEYS[name];
-  return `"use strict";\nconst sdk = require("./jsbradge/index.js");\nconst factories = globalThis.${FACTORY_PROPERTY};\nconst Constructor = sdk.${name};\nconst value = new Constructor();\nglobalThis.__task5SingleConstructorValue = value;\nconsole.log("task5_single_constructor_result:" + JSON.stringify({ name: ${JSON.stringify(name)}, identity: Constructor === factories.${factoryName}, instanceOf: value instanceof Constructor }));\n`;
+  return `"use strict";\nconst sdk = require("./godottsx/index.js");\nconst factories = globalThis.${FACTORY_PROPERTY};\nconst Constructor = sdk.${name};\nconst value = new Constructor();\nglobalThis.__task5SingleConstructorValue = value;\nconsole.log("task5_single_constructor_result:" + JSON.stringify({ name: ${JSON.stringify(name)}, identity: Constructor === factories.${factoryName}, instanceOf: value instanceof Constructor }));\n`;
 }
 
 function nativeErrorStressEntrySource() {
-  return `"use strict";\nconst sdk = require("./jsbradge/index.js");\nconst errorCounts = { JSB_OUT_OF_RANGE: 0, JSB_TYPE_MISMATCH: 0 };\nfor (let index = 0; index < 100000; index += 1) {\n  try {\n    switch (index & 3) {\n      case 0: new sdk.PackedByteArray([1, -1]); break;\n      case 1: new sdk.PackedInt64Array([1]); break;\n      case 2: new sdk.GodotDictionary([["broken"]]); break;\n      default: new sdk.GodotArray([Symbol("unsupported")]); break;\n    }\n    throw new Error("error-constructor-unexpected-success");\n  } catch (error) {\n    const match = String(error && error.message ? error.message : error).match(/JSB_[A-Z0-9_]+/g);\n    const code = match && match[match.length - 1];\n    if (!(code in errorCounts)) throw error;\n    errorCounts[code] += 1;\n  }\n}\nconsole.log("task5_constructor_error_stress_result:" + JSON.stringify({ errorCounts, count: 100000 }));\n`;
+  return `"use strict";\nconst sdk = require("./godottsx/index.js");\nconst errorCounts = { JSB_OUT_OF_RANGE: 0, JSB_TYPE_MISMATCH: 0 };\nfor (let index = 0; index < 100000; index += 1) {\n  try {\n    switch (index & 3) {\n      case 0: new sdk.PackedByteArray([1, -1]); break;\n      case 1: new sdk.PackedInt64Array([1]); break;\n      case 2: new sdk.GodotDictionary([["broken"]]); break;\n      default: new sdk.GodotArray([Symbol("unsupported")]); break;\n    }\n    throw new Error("error-constructor-unexpected-success");\n  } catch (error) {\n    const match = String(error && error.message ? error.message : error).match(/JSB_[A-Z0-9_]+/g);\n    const code = match && match[match.length - 1];\n    if (!(code in errorCounts)) throw error;\n    errorCounts[code] += 1;\n  }\n}\nconsole.log("task5_constructor_error_stress_result:" + JSON.stringify({ errorCounts, count: 100000 }));\n`;
 }
 
 function nativePollutionProbeEntrySource() {
@@ -584,7 +584,7 @@ reject(() => { registry.Dictionary.prototype.set = () => {}; });
 reject(() => Object.defineProperty(registry.Dictionary.prototype, "set", { value: () => {} }));
 Object.defineProperty(registry.Array.prototype.push, "apply", { value() { throw new Error("polluted-apply"); } });
 Object.defineProperty(registry.Dictionary.prototype.set, "call", { value() { throw new Error("polluted-call"); } });
-const sdk = require("./jsbradge/index.js");
+const sdk = require("./godottsx/index.js");
 const array = new sdk.GodotArray([31, 32]);
 const dictionary = new sdk.GodotDictionary([["trusted", 33]]);
 console.log("task5_constructor_pollution_probe:" + JSON.stringify({
@@ -609,7 +609,7 @@ function writeBundleManifest(manifestPath, name, entry, resources) {
     name,
     entry,
     modules: resources,
-    runtimeContract: "jsbradge-jsenv-v1",
+    runtimeContract: "godottsx-jsenv-v1",
   }, null, 2)}\n`, "utf8");
 }
 
@@ -618,7 +618,7 @@ function minimalProjectFile() {
 }
 
 function minimalGdextensionFile() {
-  return `[configuration]\nentry_symbol = "jsbradge_runtime_library_init"\ncompatibility_minimum = "4.3"\nreloadable = false\n\n[libraries]\nwindows.debug.x86_64 = "res://addons/jsbradge_runtime/bin/windows/debug/jsbradge_runtime.dll"\n`;
+  return `[configuration]\nentry_symbol = "godottsx_runtime_library_init"\ncompatibility_minimum = "4.3"\nreloadable = false\n\n[libraries]\nwindows.debug.x86_64 = "res://addons/godottsx_runtime/bin/windows/debug/godottsx_runtime.dll"\n`;
 }
 
 function resolveGodotExecutable() {

@@ -15,7 +15,7 @@ function assertStaticMethodBindBinding(generatedCpp, className, memberName, mess
 }
 
 function countStaticMethodBindBindings(generatedCpp) {
-  const start = generatedCpp.indexOf("static constexpr JsBradgeMethodBindPtrcallBinding kGeneratedMethodBindPtrcallBindings[] = {");
+  const start = generatedCpp.indexOf("static constexpr GodotTSXMethodBindPtrcallBinding kGeneratedMethodBindPtrcallBindings[] = {");
   if (start < 0) {
     return 0;
   }

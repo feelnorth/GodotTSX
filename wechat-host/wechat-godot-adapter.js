@@ -1,4 +1,4 @@
-(function installJsBradgeWeChatGodotAdapter(root) {
+(function installGodotTSXWeChatGodotAdapter(root) {
   "use strict";
 
   const wx = root.wx || null;
@@ -15,7 +15,7 @@
     "webassembly-instantiate-passed": true,
     "webassembly-instantiate-failed": true,
     "godot-started": true,
-    "jsbradge-startup-summary": true,
+    "godottsx-startup-summary": true,
     "typed-abi-v2-contract-passed": true,
     "typed-abi-v2-contract-failed": true,
     "webgl-frame-pixel-probe": true,
@@ -31,11 +31,11 @@
       return require("../mini-game-host/shared-sdk/minigame-binary-io.js");
     }
     const gGlobal = typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal === "object" ? GameGlobal : null;
-    const fallback = root.__jsbradgeSharedBinaryIo || (gGlobal && gGlobal.__jsbradgeSharedBinaryIo) || null;
+    const fallback = root.__godottsxSharedBinaryIo || (gGlobal && gGlobal.__godottsxSharedBinaryIo) || null;
     if (fallback && typeof fallback.createMiniGameBinaryIo === "function") {
       return fallback;
     }
-    throw new Error("JsBradge shared minigame-binary-io module is unavailable.");
+    throw new Error("GodotTSX shared minigame-binary-io module is unavailable.");
   }
 
   const binaryIo = loadSharedBinaryIo().createMiniGameBinaryIo({
@@ -77,11 +77,11 @@
   installAudioContextFallback();
   disableStreamingForMiniGameResponses();
 
-  root.__jsbradgeCreateCanvas = createCanvas;
-  root.__jsbradgeInstantiateWasm = instantiateWasmResponse;
-  root.__jsbradgeResolveWasmBufferUrl = getWasmBufferUrl;
-  root.__jsbradgeRecordHostActivity = recordHostActivity;
-  root.__jsbradgeInputProbeState = createWechatInputProbeState;
+  root.__godottsxCreateCanvas = createCanvas;
+  root.__godottsxInstantiateWasm = instantiateWasmResponse;
+  root.__godottsxResolveWasmBufferUrl = getWasmBufferUrl;
+  root.__godottsxRecordHostActivity = recordHostActivity;
+  root.__godottsxInputProbeState = createWechatInputProbeState;
   const wechatGodotAdapter = {
     version: "0.1.0",
     createCanvas,
@@ -92,22 +92,22 @@
       return screenCanvas;
     },
     getInputLifecycle: function getInputLifecycle() {
-      return root.__jsbradgeWechatInputLifecycle || null;
+      return root.__godottsxWechatInputLifecycle || null;
     },
     instantiateWasm: instantiateWasmResponse,
     getInputProbeState: createWechatInputProbeState,
   };
-  root.__jsbradgeWechatGodotAdapter = wechatGodotAdapter;
+  root.__godottsxWechatGodotAdapter = wechatGodotAdapter;
   exposeWechatDebugGlobals(wechatGodotAdapter);
   emitAdapterLog("info", "wechat-adapter-started", {
     version: "0.1.0",
-    strategy: root.__jsbradgeRenderStrategy,
+    strategy: root.__godottsxRenderStrategy,
   });
   emitAdapterLog("info", "adapter-installed", { version: "0.1.0" });
 
   function shouldUseNativeFetch() {
     try {
-      if (wx && String(root.__jsbradgePreferNativeFetch || "").toLowerCase() !== "true") {
+      if (wx && String(root.__godottsxPreferNativeFetch || "").toLowerCase() !== "true") {
         return false;
       }
     } catch (error) {
@@ -168,8 +168,8 @@
       addUniqueDebugTarget(targets, console);
     }
     for (const target of targets) {
-      safeSetValue(target, "__jsbradgeInputProbeState", createWechatInputProbeState, { silent: true });
-      safeSetValue(target, "__jsbradgeWechatGodotAdapter", adapter, { silent: true });
+      safeSetValue(target, "__godottsxInputProbeState", createWechatInputProbeState, { silent: true });
+      safeSetValue(target, "__godottsxWechatGodotAdapter", adapter, { silent: true });
     }
   }
 
@@ -195,7 +195,7 @@
       return;
     }
 
-    const wasmInstantiateMode = String(safeGetValue(root, "__jsbradgeWasmInstantiateMode") || "").toLowerCase();
+    const wasmInstantiateMode = String(safeGetValue(root, "__godottsxWasmInstantiateMode") || "").toLowerCase();
     const forceArrayBufferInstantiate = wasmInstantiateMode === "arraybuffer";
     const forcePathBasedInstantiate = wasmInstantiateMode === "path";
     const bridgedWebAssembly = createWebAssemblyBridge(hostWebAssembly, {
@@ -232,9 +232,9 @@
     bindWebAssemblyMethod(hostWebAssembly, bridge, "compile");
     bindWebAssemblyInstantiate(hostWebAssembly, bridge, bridgeOptions);
     bindWebAssemblyMethod(hostWebAssembly, bridge, "validate");
-    safeSetValue(bridge, "__jsbradgePathBasedInstantiate", Boolean(bridgeOptions.pathBasedInstantiate));
-    safeSetValue(bridge, "__jsbradgeRawInstantiate", safeGetValue(hostWebAssembly, "instantiate"));
-    safeSetValue(bridge, "__jsbradgeRawHost", hostWebAssembly);
+    safeSetValue(bridge, "__godottsxPathBasedInstantiate", Boolean(bridgeOptions.pathBasedInstantiate));
+    safeSetValue(bridge, "__godottsxRawInstantiate", safeGetValue(hostWebAssembly, "instantiate"));
+    safeSetValue(bridge, "__godottsxRawHost", hostWebAssembly);
     bridge.instantiateStreaming = undefined;
     return bridge;
   }
@@ -323,10 +323,10 @@
     if (!webAssembly || typeof webAssembly.instantiate !== "function") {
       return Promise.reject(new Error("WebAssembly.instantiate is unavailable in WeChat runtime."));
     }
-    const rawInstantiate = safeGetValue(webAssembly, "__jsbradgeRawInstantiate");
+    const rawInstantiate = safeGetValue(webAssembly, "__godottsxRawInstantiate");
     const instantiateMethod = typeof rawInstantiate === "function" ? rawInstantiate : webAssembly.instantiate;
-    const instantiateReceiver = rawInstantiate && safeGetValue(webAssembly, "__jsbradgeRawHost")
-      ? safeGetValue(webAssembly, "__jsbradgeRawHost")
+    const instantiateReceiver = rawInstantiate && safeGetValue(webAssembly, "__godottsxRawHost")
+      ? safeGetValue(webAssembly, "__godottsxRawHost")
       : webAssembly;
     if (isPathBasedWebAssembly(webAssembly)) {
       const pathSource = resolvePathBasedWasmSource(null, wasmUrl);
@@ -431,7 +431,7 @@
       return;
     }
     try {
-      method.call(consoleObject, "[JsBradge]", source, detail);
+      method.call(consoleObject, "[GodotTSX]", source, detail);
     } catch (error) {
       // Console mirroring must not affect startup.
     }
@@ -515,7 +515,7 @@
       return "";
     }
     const baseWasmPath = String(packagePath).replace(/\.wasm\.br$/i, ".wasm");
-    const metadataAssets = root.__jsbradgeWasmMetadataAssets || {};
+    const metadataAssets = root.__godottsxWasmMetadataAssets || {};
     if (metadataAssets[baseWasmPath]) {
       return String(metadataAssets[baseWasmPath]);
     }
@@ -548,7 +548,7 @@
 
   function isPathBasedWebAssembly(webAssembly) {
     try {
-      return Boolean(webAssembly && webAssembly.__jsbradgePathBasedInstantiate);
+      return Boolean(webAssembly && webAssembly.__godottsxPathBasedInstantiate);
     } catch (error) {
       return false;
     }
@@ -596,7 +596,7 @@
   }
 
   function resolveCompressedPackageWasmPath(wasmUrl) {
-    const compressedAssets = root.__jsbradgeCompressedGodotWasmAssets || {};
+    const compressedAssets = root.__godottsxCompressedGodotWasmAssets || {};
     const normalized = normalizePackageWasmPath(wasmUrl);
     const candidates = [];
     if (normalized) {
@@ -630,7 +630,7 @@
   }
 
   function findRemoteAssetKeyForUrl(url) {
-    const remoteAssets = root.__jsbradgeRemoteGodotAssets || {};
+    const remoteAssets = root.__godottsxRemoteGodotAssets || {};
     const target = stripUrlNoise(url);
     if (!target) {
       return "";
@@ -658,7 +658,7 @@
       return "";
     }
 
-    const directory = userDataPath.replace(/\/+$/, "") + "/jsbradge-wasm";
+    const directory = userDataPath.replace(/\/+$/, "") + "/godottsx-wasm";
     const filePath = directory + "/" + createWasmFilename(wasmUrl);
     try {
       if (typeof fsManager.mkdirSync === "function") {
@@ -699,7 +699,7 @@
       // Keep URL tagging best-effort.
     }
     try {
-      Object.defineProperty(buffer, "__jsbradgeWasmUrl", {
+      Object.defineProperty(buffer, "__godottsxWasmUrl", {
         value: String(url),
         configurable: true,
       });
@@ -721,7 +721,7 @@
       // Keep URL lookup best-effort.
     }
     try {
-      const taggedUrl = String(buffer.__jsbradgeWasmUrl || "");
+      const taggedUrl = String(buffer.__godottsxWasmUrl || "");
       if (taggedUrl) {
         return taggedUrl;
       }
@@ -759,7 +759,7 @@
   }
 
   function installRuntimeLogForwarder() {
-    safeSetValue(root, "__jsbradgeEmitRuntimeLog", emitRuntimeLog);
+    safeSetValue(root, "__godottsxEmitRuntimeLog", emitRuntimeLog);
     wrapConsoleMethod("error");
     wrapConsoleMethod("warn");
 
@@ -816,7 +816,7 @@
     const entry = createRuntimeLogEntry(level, source, detail);
     rememberRuntimeLog(entry);
 
-    const endpoint = String(root.__jsbradgeRuntimeLogEndpoint || "");
+    const endpoint = String(root.__godottsxRuntimeLogEndpoint || "");
     if (!endpoint || !wx || typeof wx.request !== "function") {
       return;
     }
@@ -838,7 +838,7 @@
   }
 
   function getGodotSdk() {
-    const rootSdk = safeGetValue(root, "__jsbradgeGodotSDK");
+    const rootSdk = safeGetValue(root, "__godottsxGodotSDK");
     if (rootSdk && typeof rootSdk === "object") {
       return rootSdk;
     }
@@ -859,13 +859,13 @@
     const logger = sdk && safeGetValue(sdk, "logger");
     const emit = logger && safeGetValue(logger, "emit");
     if (typeof emit === "function") {
-      const originalForwarder = safeGetValue(root, "__jsbradgeEmitRuntimeLog");
+      const originalForwarder = safeGetValue(root, "__godottsxEmitRuntimeLog");
       let forwarded = false;
       try {
         if (emit.length >= 3) {
           emit.call(logger, level, source, payload);
         } else {
-          safeSetValue(root, "__jsbradgeEmitRuntimeLog", function emitAdapterSdkLog(sdkLevel) {
+          safeSetValue(root, "__godottsxEmitRuntimeLog", function emitAdapterSdkLog(sdkLevel) {
             forwarded = true;
             emitRuntimeLog(sdkLevel || level, source, payload);
           });
@@ -882,7 +882,7 @@
         // Fall through to the adapter's runtime logger.
       } finally {
         if (emit.length < 3) {
-          safeSetValue(root, "__jsbradgeEmitRuntimeLog", originalForwarder || emitRuntimeLog);
+          safeSetValue(root, "__godottsxEmitRuntimeLog", originalForwarder || emitRuntimeLog);
         }
       }
     }
@@ -894,19 +894,19 @@
       level,
       source,
       detail: normalizeRuntimeLogArg(detail),
-      session: String(root.__jsbradgeRuntimeLogSession || ""),
+      session: String(root.__godottsxRuntimeLogSession || ""),
       timestamp: Date.now(),
     };
   }
 
   function rememberRuntimeLog(entry) {
     try {
-      const logs = Array.isArray(root.__jsbradgeRuntimeLogs) ? root.__jsbradgeRuntimeLogs : [];
+      const logs = Array.isArray(root.__godottsxRuntimeLogs) ? root.__godottsxRuntimeLogs : [];
       logs.push(entry);
       if (logs.length > 200) {
         logs.splice(0, logs.length - 200);
       }
-      safeSetValue(root, "__jsbradgeRuntimeLogs", logs);
+      safeSetValue(root, "__godottsxRuntimeLogs", logs);
       persistRuntimeLogSnapshot(logs, entry);
     } catch (error) {
       // Keep diagnostics best-effort.
@@ -914,7 +914,7 @@
   }
 
   function persistRuntimeLogSnapshot(logs, entry) {
-    const session = String((entry && entry.session) || root.__jsbradgeRuntimeLogSession || "");
+    const session = String((entry && entry.session) || root.__godottsxRuntimeLogSession || "");
     if (!session || !wx || !wx.env || !wx.env.USER_DATA_PATH || typeof wx.getFileSystemManager !== "function") {
       return;
     }
@@ -924,7 +924,7 @@
         return;
       }
       const safeSession = session.replace(/[^a-zA-Z0-9_.-]/g, "_").slice(0, 80);
-      const filePath = String(wx.env.USER_DATA_PATH).replace(/\/+$/, "") + "/jsbradge-runtime-log-" + safeSession + ".json";
+      const filePath = String(wx.env.USER_DATA_PATH).replace(/\/+$/, "") + "/godottsx-runtime-log-" + safeSession + ".json";
       const hasAsyncWrite = typeof fsManager.writeFile === "function";
       const source = String(entry && entry.source || "");
       const immediate =
@@ -947,7 +947,7 @@
       runtimeLogPersistTimer = root.setTimeout(function flushPersistedRuntimeLogsAsync() {
         runtimeLogPersistTimer = null;
         try {
-          const latestLogs = Array.isArray(root.__jsbradgeRuntimeLogs) ? root.__jsbradgeRuntimeLogs.slice(-200) : [];
+          const latestLogs = Array.isArray(root.__godottsxRuntimeLogs) ? root.__godottsxRuntimeLogs.slice(-200) : [];
           fsManager.writeFile({
             filePath,
             data: JSON.stringify({ session, logs: latestLogs }),
@@ -1040,7 +1040,7 @@
 
   function wrapRequestAnimationFrame(performance) {
     const original = typeof root.requestAnimationFrame === "function" ? root.requestAnimationFrame : null;
-    if (!original || original.__jsbradgeRafWrapped) {
+    if (!original || original.__godottsxRafWrapped) {
       return;
     }
     const frameTimingStats = {
@@ -1053,24 +1053,24 @@
       avgFrameMs: 0,
       fps: 0,
     };
-    safeSetValue(root, "__jsbradgeFrameTimingStats", frameTimingStats, { silent: true });
-    const wrapped = function jsbradgeRequestAnimationFrame(callback) {
+    safeSetValue(root, "__godottsxFrameTimingStats", frameTimingStats, { silent: true });
+    const wrapped = function godottsxRequestAnimationFrame(callback) {
       if (
-        !root.__jsbradgeRuntimeLogEndpoint &&
-        !root.__jsbradgeRuntimeLogSession &&
-        (Number(root.__jsbradgeRafRequestCount) || 0) >= 2
+        !root.__godottsxRuntimeLogEndpoint &&
+        !root.__godottsxRuntimeLogSession &&
+        (Number(root.__godottsxRafRequestCount) || 0) >= 2
       ) {
         return original.call(this, callback);
       }
-      root.__jsbradgeRafRequestCount = (Number(root.__jsbradgeRafRequestCount) || 0) + 1;
-      const requestCount = root.__jsbradgeRafRequestCount;
+      root.__godottsxRafRequestCount = (Number(root.__godottsxRafRequestCount) || 0) + 1;
+      const requestCount = root.__godottsxRafRequestCount;
       if (requestCount === 1 || requestCount % 60 === 0) {
         emitRuntimeLog("info", "request-animation-frame-requested", { count: requestCount });
       }
-      return original.call(this, function jsbradgeAnimationFrame(time) {
+      return original.call(this, function godottsxAnimationFrame(time) {
         const frameNow = Date.now();
-        root.__jsbradgeRafCallbackCount = (Number(root.__jsbradgeRafCallbackCount) || 0) + 1;
-        const callbackCount = root.__jsbradgeRafCallbackCount;
+        root.__godottsxRafCallbackCount = (Number(root.__godottsxRafCallbackCount) || 0) + 1;
+        const callbackCount = root.__godottsxRafCallbackCount;
         frameTimingStats.count = callbackCount;
         if (frameTimingStats.lastFrameAt > 0 && callbackCount >= 5) {
           const gapMs = Math.max(0, frameNow - frameTimingStats.lastFrameAt);
@@ -1100,7 +1100,7 @@
         }
         const callbackResult = callback(time);
         if (
-          (root.__jsbradgeRuntimeLogEndpoint || root.__jsbradgeRuntimeLogSession) &&
+          (root.__godottsxRuntimeLogEndpoint || root.__godottsxRuntimeLogSession) &&
           (callbackCount === 3 || callbackCount === 10 || callbackCount === 30)
         ) {
           probeWebGLFramePixels(callbackCount);
@@ -1109,9 +1109,9 @@
       });
     };
     try {
-      Object.defineProperty(wrapped, "__jsbradgeRafWrapped", { value: true });
+      Object.defineProperty(wrapped, "__godottsxRafWrapped", { value: true });
     } catch (error) {
-      wrapped.__jsbradgeRafWrapped = true;
+      wrapped.__godottsxRafWrapped = true;
     }
     safeSetValue(root, "requestAnimationFrame", wrapped);
   }
@@ -1212,8 +1212,8 @@
     }
     const url = ensureObjectProperty("URL", {});
     let objectUrlSeed = 0;
-    if (!url.__jsbradgeCreateObjectURLPatched) {
-      safeSetValue(url, "__jsbradgeCreateObjectURLPatched", true);
+    if (!url.__godottsxCreateObjectURLPatched) {
+      safeSetValue(url, "__godottsxCreateObjectURLPatched", true);
       safeSetValue(url, "createObjectURL", function createObjectURL(value) {
         objectUrlSeed += 1;
         const dataUrl = createDataUrlFromBlob(value);
@@ -1225,7 +1225,7 @@
         if (dataUrl) {
           return dataUrl;
         }
-        return "blob:jsbradge/" + objectUrlSeed;
+        return "blob:godottsx/" + objectUrlSeed;
       });
     }
     if (typeof url.revokeObjectURL !== "function") {
@@ -1390,14 +1390,14 @@
     if (!nativeDispatchEvent) {
       return true;
     }
-    if (!isNativeDomEvent(event) && (typeof Event === "function" || target.__jsbradgeNativeDispatchRequiresDomEvent === true)) {
+    if (!isNativeDomEvent(event) && (typeof Event === "function" || target.__godottsxNativeDispatchRequiresDomEvent === true)) {
       return true;
     }
     try {
       return nativeDispatchEvent.call(target, event);
     } catch (error) {
       if (!isNativeDomEvent(event) && isDomEventTypeMismatchError(error)) {
-        safeSetValue(target, "__jsbradgeNativeDispatchRequiresDomEvent", true, { silent: true });
+        safeSetValue(target, "__godottsxNativeDispatchRequiresDomEvent", true, { silent: true });
         return true;
       }
       emitAdapterLog("warn", "event-target-native-dispatch-failed", {
@@ -1410,7 +1410,7 @@
   }
 
   function installEventTarget(target) {
-    if (!target || target.__jsbradgeEventTargetWrapped) {
+    if (!target || target.__godottsxEventTargetWrapped) {
       return;
     }
     const nativeAddEventListener = typeof target.addEventListener === "function" ? target.addEventListener : null;
@@ -1441,12 +1441,12 @@
       return invokeOptionalNativeDispatchEvent(target, nativeDispatchEvent, event);
     };
     try {
-      Object.defineProperty(dispatchEventWrapper, "__jsbradgeDispatchEventWrapper", { value: true });
+      Object.defineProperty(dispatchEventWrapper, "__godottsxDispatchEventWrapper", { value: true });
     } catch (error) {
-      dispatchEventWrapper.__jsbradgeDispatchEventWrapper = true;
+      dispatchEventWrapper.__godottsxDispatchEventWrapper = true;
     }
     safeSetValue(target, "dispatchEvent", dispatchEventWrapper, { silent: true });
-    safeSetValue(target, "__jsbradgeEventTargetWrapped", true);
+    safeSetValue(target, "__godottsxEventTargetWrapped", true);
   }
 
   function installTouchEnvironment() {
@@ -1488,12 +1488,12 @@
     registerWxEvent("onShow", "show", createLifecycleEvent);
     registerWxEvent("onHide", "hide", createLifecycleEvent);
     registerWxEvent("onWindowResize", "resize", createResizeEvent);
-    safeSetValue(root, "__jsbradgeWechatInputLifecycle", {
+    safeSetValue(root, "__godottsxWechatInputLifecycle", {
       version: "0.1.0",
       installed: installed.slice(),
       dispatchTargets: ["window", "document", "screen-canvas"],
     });
-    emitAdapterLog("info", "wechat-input-lifecycle-installed", root.__jsbradgeWechatInputLifecycle);
+    emitAdapterLog("info", "wechat-input-lifecycle-installed", root.__godottsxWechatInputLifecycle);
 
     function registerWxEvent(apiName, eventType, createEvent) {
       if (!wx || typeof wx[apiName] !== "function") {
@@ -1529,7 +1529,7 @@
       touches,
       changedTouches,
       targetTouches: touches,
-      wxEvent: (root.__jsbradgeRuntimeLogEndpoint || root.__jsbradgeRuntimeLogSession)
+      wxEvent: (root.__godottsxRuntimeLogEndpoint || root.__godottsxRuntimeLogSession)
         ? normalizeRuntimeLogArg(payload)
         : null,
     });
@@ -1678,7 +1678,7 @@
 
   function dispatchWechatHostEventToTarget(target, event, targetName) {
     const dispatchEvent = target && typeof target.dispatchEvent === "function" ? target.dispatchEvent : null;
-    if (dispatchEvent && dispatchEvent.__jsbradgeDispatchEventWrapper === true) {
+    if (dispatchEvent && dispatchEvent.__godottsxDispatchEventWrapper === true) {
       dispatchEvent.call(target, event);
     } else {
       dispatch(target, event);
@@ -1688,11 +1688,11 @@
   }
 
   function recordWechatInputLifecycleEvent(event) {
-    const counters = root.__jsbradgeWechatInputEventCounts || {};
+    const counters = root.__godottsxWechatInputEventCounts || {};
     const type = String(event.type || "unknown");
     const count = Number(counters[type] || 0) + 1;
     counters[type] = count;
-    safeSetValue(root, "__jsbradgeWechatInputEventCounts", counters);
+    safeSetValue(root, "__godottsxWechatInputEventCounts", counters);
     if (count !== 1 && count % 30 !== 0) {
       return;
     }
@@ -1710,8 +1710,8 @@
   function recordWechatInputProbeEvent(kind, event, extra) {
     const type = String(event && event.type ? event.type : "unknown");
     const target = String(extra && extra.target ? extra.target : "");
-    const probe = root.__jsbradgeWechatInputProbe || {
-      schemaVersion: "jsbradge-wechat-input-probe-v1",
+    const probe = root.__godottsxWechatInputProbe || {
+      schemaVersion: "godottsx-wechat-input-probe-v1",
       wxCallbackCounts: {},
       dispatchCounts: {},
       lastEvents: [],
@@ -1734,7 +1734,7 @@
     if (probe.lastEvents.length > 30) {
       probe.lastEvents.splice(0, probe.lastEvents.length - 30);
     }
-    safeSetValue(root, "__jsbradgeWechatInputProbe", probe);
+    safeSetValue(root, "__godottsxWechatInputProbe", probe);
     if (kind === "wx-callback" && probe.wxCallbackCounts[type] === 1) {
       emitAdapterLog("info", "wechat-input-wx-callback", {
         type,
@@ -1747,10 +1747,10 @@
   }
 
   function createWechatInputProbeState() {
-    const probe = root.__jsbradgeWechatInputProbe || {};
+    const probe = root.__godottsxWechatInputProbe || {};
     return {
-      schemaVersion: "jsbradge-wechat-input-probe-v1",
-      lifecycle: root.__jsbradgeWechatInputLifecycle || null,
+      schemaVersion: "godottsx-wechat-input-probe-v1",
+      lifecycle: root.__godottsxWechatInputLifecycle || null,
       touchEnvironment: getWechatTouchEnvironmentState(),
       listenerCounts: getWechatInputListenerCounts(),
       wxCallbackCounts: Object.assign({}, probe.wxCallbackCounts || {}),
@@ -1831,7 +1831,7 @@
       function MiniGameCanvasElement() {}
       Object.defineProperty(MiniGameCanvasElement, Symbol.hasInstance, {
         value: function hasInstance(value) {
-          return Boolean(value && value.__jsbradgeCanvasElement === true);
+          return Boolean(value && value.__godottsxCanvasElement === true);
         },
       });
       safeSetValue(root, "HTMLCanvasElement", MiniGameCanvasElement);
@@ -1947,7 +1947,7 @@
     }
     const element = {
       tagName: normalized.toUpperCase(),
-      __jsbradgeDomShimElement: true,
+      __godottsxDomShimElement: true,
       style: {},
       children: [],
       appendChild: function appendChild(child) {
@@ -1997,7 +1997,7 @@
     }
 
     canvasSeed += 1;
-    safeSetDefault(canvas, "id", id || "jsbradge-canvas-" + canvasSeed);
+    safeSetDefault(canvas, "id", id || "godottsx-canvas-" + canvasSeed);
     safeSetDefault(canvas, "type", "canvas");
     safeSetDefault(canvas, "width", width);
     safeSetDefault(canvas, "height", height);
@@ -2013,7 +2013,7 @@
     safeSetValue(canvas, "parentElement", canvasParent);
     safeSetValue(canvas, "parentNode", canvasParent);
     safeSetDefault(canvas, "tabIndex", 0);
-    safeSetValue(canvas, "__jsbradgeCanvasElement", true);
+    safeSetValue(canvas, "__godottsxCanvasElement", true);
     installTouchTargetProperties(canvas);
     wrapCanvasGetContext(canvas);
     safeSetDefault(canvas, "getBoundingClientRect", function getBoundingClientRect() {
@@ -2097,8 +2097,8 @@
     return {
       width,
       height,
-      __jsbradgeCanvasElement: true,
-      __jsbradgeFallbackCanvas: true,
+      __godottsxCanvasElement: true,
+      __godottsxFallbackCanvas: true,
       style: {},
       getContext: function getContext(type) {
         const contextType = String(type || "");
@@ -2118,7 +2118,7 @@
 
   function createProbeWebGLContext(type) {
     return {
-      __jsbradgeProbeWebGLContext: true,
+      __godottsxProbeWebGLContext: true,
       type,
       canvas: null,
       getExtension: function getExtension() {
@@ -2138,10 +2138,10 @@
 
   function wrapCanvasGetContext(canvas) {
     const original = canvas && typeof canvas.getContext === "function" ? canvas.getContext : null;
-    if (!original || original.__jsbradgeGetContextWrapped) {
+    if (!original || original.__godottsxGetContextWrapped) {
       return;
     }
-    const wrapped = function jsbradgeCanvasGetContext(type) {
+    const wrapped = function godottsxCanvasGetContext(type) {
       const contextType = String(type || "");
       recordHostActivity("canvas.getContext", { type: contextType });
       if (!isWebGLContextType(contextType)) {
@@ -2167,7 +2167,7 @@
       });
       if (contextType === "webgl" || contextType === "webgl2") {
         if (context) {
-          safeSetValue(root, "__jsbradgePrimaryWebGLContext", context, { silent: true });
+          safeSetValue(root, "__godottsxPrimaryWebGLContext", context, { silent: true });
           wrapWebGLContext(context, canvas, contextType);
         }
         emitRuntimeLog("info", "canvas-get-context-result", {
@@ -2182,21 +2182,21 @@
       return context;
     };
     try {
-      Object.defineProperty(wrapped, "__jsbradgeGetContextWrapped", {
+      Object.defineProperty(wrapped, "__godottsxGetContextWrapped", {
         value: true,
       });
     } catch (error) {
-      wrapped.__jsbradgeGetContextWrapped = true;
+      wrapped.__godottsxGetContextWrapped = true;
     }
     safeSetValue(canvas, "getContext", wrapped);
   }
 
   function wrapWebGLContext(context, canvas, contextType) {
-    if (!context || context.__jsbradgeWebGLWrapped) {
+    if (!context || context.__godottsxWebGLWrapped) {
       return;
     }
     const counters = {};
-    const runtimeLoggingActive = Boolean(root.__jsbradgeRuntimeLogEndpoint || root.__jsbradgeRuntimeLogSession);
+    const runtimeLoggingActive = Boolean(root.__godottsxRuntimeLogEndpoint || root.__godottsxRuntimeLogSession);
     if (runtimeLoggingActive) {
       const wrapMethod = function wrapMethod(name, sampleEvery) {
         const original = context[name];
@@ -2204,7 +2204,7 @@
           return;
         }
         try {
-          context[name] = function jsbradgeWebGLMethod() {
+          context[name] = function godottsxWebGLMethod() {
             counters[name] = (counters[name] || 0) + 1;
             const count = counters[name];
             if (count === 1 || (sampleEvery > 0 && count % sampleEvery === 0)) {
@@ -2246,7 +2246,7 @@
         typeof console !== "undefined" &&
         typeof console.warn === "function"
       ) {
-        console.warn("[JsBradge] 检测到微信开发者工具正以 --disable-gpu (SwiftShader) 软件渲染模式运行，3D PBR 光照可能偏暗/全黑；请完全退出微信开发者工具后不带 --disable-gpu 重新启动（开启硬件 GPU 加速）。");
+        console.warn("[GodotTSX] 检测到微信开发者工具正以 --disable-gpu (SwiftShader) 软件渲染模式运行，3D PBR 光照可能偏暗/全黑；请完全退出微信开发者工具后不带 --disable-gpu 重新启动（开启硬件 GPU 加速）。");
       }
       emitRuntimeLog("info", "webgl-context-capabilities", {
         contextType,
@@ -2270,17 +2270,17 @@
       // Capability probe must remain best-effort.
     }
     try {
-      Object.defineProperty(context, "__jsbradgeWebGLWrapped", { value: true });
-      Object.defineProperty(context, "__jsbradgeWebGLCounters", { value: counters });
+      Object.defineProperty(context, "__godottsxWebGLWrapped", { value: true });
+      Object.defineProperty(context, "__godottsxWebGLCounters", { value: counters });
     } catch (error) {
-      context.__jsbradgeWebGLWrapped = true;
-      context.__jsbradgeWebGLCounters = counters;
+      context.__godottsxWebGLWrapped = true;
+      context.__godottsxWebGLCounters = counters;
     }
   }
 
   function probeWebGLFramePixels(frameCount) {
     try {
-      const gl = safeGetValue(root, "__jsbradgePrimaryWebGLContext");
+      const gl = safeGetValue(root, "__godottsxPrimaryWebGLContext");
       if (!gl || typeof gl.readPixels !== "function" || typeof gl.getParameter !== "function") {
         return;
       }
@@ -2325,7 +2325,7 @@
           backgroundGray += 1;
         }
       }
-      const counters = gl.__jsbradgeWebGLCounters || {};
+      const counters = gl.__godottsxWebGLCounters || {};
       const sampleAt = function sampleAt(nx, ny) {
         const sx = Math.max(0, Math.min(w - 1, Math.floor(w * nx)));
         const sy = Math.max(0, Math.min(h - 1, Math.floor(h * ny)));
@@ -2451,7 +2451,7 @@
     if (/^https?:\/\//i.test(normalizedPath) || resolveRemoteAssetUrl(normalizedPath)) {
       return false;
     }
-    const wasmInstantiateMode = String(safeGetValue(root, "__jsbradgeWasmInstantiateMode") || "").toLowerCase();
+    const wasmInstantiateMode = String(safeGetValue(root, "__godottsxWasmInstantiateMode") || "").toLowerCase();
     if (wasmInstantiateMode === "arraybuffer") {
       return false;
     }
@@ -2464,7 +2464,7 @@
 
   function readEmbeddedAsset(filePath) {
     const normalized = String(filePath || "").replace(/\\/g, "/").replace(/^\/+/, "").replace(/^\.\//, "");
-    const embeddedAssets = root.__jsbradgeEmbeddedGodotAssets || {};
+    const embeddedAssets = root.__godottsxEmbeddedGodotAssets || {};
     const encoded = embeddedAssets[normalized] || embeddedAssets["./" + normalized];
     if (!encoded) {
       return null;
@@ -2485,7 +2485,7 @@
 
   function resolveRemoteAssetUrl(filePath) {
     const normalized = String(filePath || "").replace(/\\/g, "/").replace(/^\/+/, "").replace(/^\.\//, "");
-    const remoteAssets = root.__jsbradgeRemoteGodotAssets || {};
+    const remoteAssets = root.__godottsxRemoteGodotAssets || {};
     if (remoteAssets[normalized]) {
       return remoteAssets[normalized];
     }
@@ -2502,7 +2502,7 @@
     if (!fsManager || typeof fsManager.readFile !== "function") {
       return Promise.resolve(new MiniResponse(new ArrayBuffer(0), { status: 404, url: filePath }));
     }
-    const compressedPacks = root.__jsbradgeCompressedGodotPackAssets || {};
+    const compressedPacks = root.__godottsxCompressedGodotPackAssets || {};
     const compressedPack = compressedPacks[filePath] || compressedPacks["./" + filePath] || null;
     if (compressedPack && compressedPack.target) {
       return new Promise(function resolveCompressedPack(resolve) {
@@ -2807,7 +2807,7 @@
       if (typeof Proxy === "function") {
         return new Proxy(rawBuf, {
           get: function getBufProp(target, prop) {
-            if (prop === "__jsbradgeRawAudioBuffer") return target;
+            if (prop === "__godottsxRawAudioBuffer") return target;
             if (prop === "copyToChannel") return copyToChannel;
             const value = target[prop];
             return typeof value === "function" ? value.bind(target) : value;
@@ -2828,7 +2828,7 @@
       if (!rawNode || (typeof rawNode !== "object" && typeof rawNode !== "function")) {
         return createMiniAudioNode(fallbackProps);
       }
-      if (rawNode.__jsbradgeWrappedAudioNode) {
+      if (rawNode.__godottsxWrappedAudioNode) {
         return rawNode;
       }
       if (wrappedAudioNodes && wrappedAudioNodes.has(rawNode)) {
@@ -2836,7 +2836,7 @@
       }
       const endedListeners = [];
       const connect = function connect(dest) {
-        const target = dest && dest.__jsbradgeRawAudioNode ? dest.__jsbradgeRawAudioNode : dest;
+        const target = dest && dest.__godottsxRawAudioNode ? dest.__godottsxRawAudioNode : dest;
         if (typeof rawNode.connect === "function" && target) {
           const rest = Array.prototype.slice.call(arguments, 1);
           try {
@@ -2893,8 +2893,8 @@
       let wrapped;
       if (typeof Proxy === "function") {
         const extra = Object.assign({
-          __jsbradgeWrappedAudioNode: true,
-          __jsbradgeRawAudioNode: rawNode,
+          __godottsxWrappedAudioNode: true,
+          __godottsxRawAudioNode: rawNode,
           connect,
           disconnect,
           addEventListener,
@@ -2905,8 +2905,8 @@
             if (Object.prototype.hasOwnProperty.call(extra, prop)) {
               const targetVal = prop in target ? target[prop] : undefined;
               if (
-                prop !== "__jsbradgeWrappedAudioNode" &&
-                prop !== "__jsbradgeRawAudioNode" &&
+                prop !== "__godottsxWrappedAudioNode" &&
+                prop !== "__godottsxRawAudioNode" &&
                 prop !== "connect" &&
                 prop !== "disconnect" &&
                 prop !== "addEventListener" &&
@@ -2922,8 +2922,8 @@
             return typeof value === "function" ? value.bind(target) : value;
           },
           set: function setNodeProp(target, prop, value) {
-            const unwrapped = prop === "buffer" && value && value.__jsbradgeRawAudioBuffer
-              ? value.__jsbradgeRawAudioBuffer
+            const unwrapped = prop === "buffer" && value && value.__godottsxRawAudioBuffer
+              ? value.__godottsxRawAudioBuffer
               : value;
             target[prop] = unwrapped;
             return true;
@@ -2933,8 +2933,8 @@
         wrapped = Object.assign(
           createMiniAudioNode(fallbackProps),
           {
-            __jsbradgeWrappedAudioNode: true,
-            __jsbradgeRawAudioNode: rawNode,
+            __godottsxWrappedAudioNode: true,
+            __godottsxRawAudioNode: rawNode,
             connect,
             disconnect,
             addEventListener,
@@ -2967,7 +2967,7 @@
           : createMiniAudioNode({ gain: createMiniAudioParam(1) });
       };
       const wrapper = {
-        __jsbradgeRawAudioContext: rawCtx,
+        __godottsxRawAudioContext: rawCtx,
         destination: wrappedDest,
         listener: rawCtx.listener || {},
         get sampleRate() {
@@ -3280,7 +3280,7 @@
 
   function warn(message, error) {
     if (root.console && typeof root.console.warn === "function") {
-      root.console.warn("[JsBradge WeChat adapter] " + message, error || "");
+      root.console.warn("[GodotTSX WeChat adapter] " + message, error || "");
     }
   }
 })(typeof globalThis !== "undefined" ? globalThis : this);

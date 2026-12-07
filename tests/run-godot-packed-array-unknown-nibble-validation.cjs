@@ -9,9 +9,9 @@ const ts = require("typescript");
 const { buildMiniGameJsResources } = require("../tools/build-minigame-js-resources/build-minigame-js-resources.cjs");
 
 const UNKNOWN_NIBBLES = [11, 12, 13, 14];
-const TEST_OVERRIDE_AUTH_ENV = "JSBRADGE_TEST_PACKED_ARRAY_SIGNATURE_OVERRIDE_AUTH";
-const TEST_OVERRIDE_FILE_ENV = "JSBRADGE_TEST_PACKED_ARRAY_SIGNATURE_OVERRIDE_FILE";
-const TEST_OVERRIDE_AUTHORIZATION = "jsbradge-packed-array-unknown-nibble-v1";
+const TEST_OVERRIDE_AUTH_ENV = "GODOTTSX_TEST_PACKED_ARRAY_SIGNATURE_OVERRIDE_AUTH";
+const TEST_OVERRIDE_FILE_ENV = "GODOTTSX_TEST_PACKED_ARRAY_SIGNATURE_OVERRIDE_FILE";
+const TEST_OVERRIDE_AUTHORIZATION = "godottsx-packed-array-unknown-nibble-v1";
 const root = path.resolve(__dirname, "..");
 const projectPath = path.join(root, "godot-js-bridge-demo");
 const generatedRoot = path.join(root, ".generated-checks", "godot-packed-array-unknown-nibble");
@@ -45,17 +45,17 @@ const unauthorizedBundlePath = buildFixtureBundle(
 );
 const planPath = path.join(generatedRoot, "runtime-plan.json");
 fs.writeFileSync(planPath, `${JSON.stringify(plan, null, 2)}\n`, "utf8");
-const overridePath = path.join(generatedRoot, "jsbradge-packed-array-signature-overrides.json");
+const overridePath = path.join(generatedRoot, "godottsx-packed-array-signature-overrides.json");
 fs.writeFileSync(overridePath, `${JSON.stringify({
-  schemaVersion: "jsbradge-test-packed-array-signature-overrides-v1",
+  schemaVersion: "godottsx-test-packed-array-signature-overrides-v1",
   authorization: TEST_OVERRIDE_AUTHORIZATION,
   overrides: plan.injections,
 }, null, 2)}\n`, "utf8");
 
 const godot = resolveGodot();
-const debugDir = path.join(projectPath, "addons", "jsbradge_runtime", "bin", "windows", "debug");
-const quickjsDll = path.join(debugDir, "jsbradge_runtime.dll");
-const v8Dll = path.join(projectPath, "addons", "jsbradge_runtime", "bin", "windows", "debug-v8", "jsbradge_runtime.dll");
+const debugDir = path.join(projectPath, "addons", "godottsx_runtime", "bin", "windows", "debug");
+const quickjsDll = path.join(debugDir, "godottsx_runtime.dll");
+const v8Dll = path.join(projectPath, "addons", "godottsx_runtime", "bin", "windows", "debug-v8", "godottsx_runtime.dll");
 assert.ok(fs.existsSync(quickjsDll), "missing QuickJS debug runtime");
 assert.ok(fs.existsSync(v8Dll), "missing V8 debug runtime");
 const backupDll = path.join(generatedRoot, "quickjs-runtime-backup.dll");
@@ -181,9 +181,9 @@ function collectCandidates(apiRegistry, typedManifest, generatedSource, accepted
 function emitFixtureSource(runtimePlan) {
   const definitions = packedDefinitions();
   const lines = [
-    'import * as sdk from "jsbradge/godot";',
-    'declare global { var __jsbradgeNativeBundleManifest: { hostHandle: sdk.TypedObjectHandle; targetHandles: Record<string, sdk.TypedObjectHandle> }; }',
-    'const manifest = globalThis.__jsbradgeNativeBundleManifest;',
+    'import * as sdk from "godottsx/godot";',
+    'declare global { var __godottsxNativeBundleManifest: { hostHandle: sdk.TypedObjectHandle; targetHandles: Record<string, sdk.TypedObjectHandle> }; }',
+    'const manifest = globalThis.__godottsxNativeBundleManifest;',
     'new sdk.GodotTypedApi();',
     'const host = new sdk.Object(manifest.hostHandle);',
     'function assert(condition: unknown, code: string): asserts condition { if (!condition) throw new Error(code); }',
@@ -206,7 +206,7 @@ function emitFixtureSource(runtimePlan) {
     lines.push(`const numericBefore${suffix} = packedKey(numeric${suffix}.${numeric.getterPublicName}());`);
     lines.push(`const numericLive${suffix} = host.getMeta(${JSON.stringify(`live_${numeric.type}`)}) as sdk.${numeric.type};`);
     lines.push(`const numericSnapshot${suffix}: ${numericDefinition.type} = ${numericDefinition.value};`);
-    lines.push(`const rawNumeric${suffix} = (globalThis as unknown as { __jsbradgeTypedGodot: { wrap(classId: number, handle: sdk.TypedObjectHandle): { call(methodId: number, value: unknown): unknown } } }).__jsbradgeTypedGodot.wrap(${numeric.classId}, manifest.targetHandles[${JSON.stringify(numeric.handleKey)}]);`);
+    lines.push(`const rawNumeric${suffix} = (globalThis as unknown as { __godottsxTypedGodot: { wrap(classId: number, handle: sdk.TypedObjectHandle): { call(methodId: number, value: unknown): unknown } } }).__godottsxTypedGodot.wrap(${numeric.classId}, manifest.targetHandles[${JSON.stringify(numeric.handleKey)}]);`);
     lines.push(`expectTypeMismatch(() => rawNumeric${suffix}.call(${numeric.methodId}, numericLive${suffix}), "nibble-${suffix}:raw-method-live");`);
     lines.push(`expectTypeMismatch(() => numeric${suffix}.${numeric.setterPublicName}(numericLive${suffix}), "nibble-${suffix}:method-live");`);
     lines.push(`assert(packedKey(numeric${suffix}.${numeric.getterPublicName}()) === numericBefore${suffix}, "nibble-${suffix}:method-live-zero-side-effect");`);
@@ -230,9 +230,9 @@ function emitFixtureSource(runtimePlan) {
 function emitUnauthorizedFixtureSource(runtimePlan) {
   const target = runtimePlan.cases[0].numeric;
   return [
-    'import * as sdk from "jsbradge/godot";',
-    'declare global { var __jsbradgeNativeBundleManifest: { hostHandle: sdk.TypedObjectHandle; targetHandles: Record<string, sdk.TypedObjectHandle> }; }',
-    'const manifest = globalThis.__jsbradgeNativeBundleManifest;',
+    'import * as sdk from "godottsx/godot";',
+    'declare global { var __godottsxNativeBundleManifest: { hostHandle: sdk.TypedObjectHandle; targetHandles: Record<string, sdk.TypedObjectHandle> }; }',
+    'const manifest = globalThis.__godottsxNativeBundleManifest;',
     'new sdk.GodotTypedApi();',
     'const host = new sdk.Object(manifest.hostHandle);',
     'function assert(condition: unknown, code: string): asserts condition { if (!condition) throw new Error(code); }',
@@ -256,7 +256,7 @@ function buildFixtureBundle(fixtureSource, fixtureSourceDir, fixtureOutputDir, b
   assert.equal(transpileError, undefined, transpileError ? ts.flattenDiagnosticMessageText(transpileError.messageText, "\n") : "");
   const runtimeJavaScript = [
     '"use strict";',
-    `const __task5DiagnosticHost = globalThis.__jsbradgeTypedGodot.wrap(1000, globalThis.__jsbradgeNativeBundleManifest.hostHandle);`,
+    `const __task5DiagnosticHost = globalThis.__godottsxTypedGodot.wrap(1000, globalThis.__godottsxNativeBundleManifest.hostHandle);`,
     "try {",
     transpiled.outputText.replace(/^"use strict";\s*/, "").replace(/\bObject\.defineProperty\(exports,/, "globalThis.Object.defineProperty(exports,"),
     "} catch (__task5EntryError) {",
@@ -267,12 +267,12 @@ function buildFixtureBundle(fixtureSource, fixtureSourceDir, fixtureOutputDir, b
   ].join("\n");
   fs.writeFileSync(path.join(fixtureSourceDir, "entry.js"), runtimeJavaScript, "utf8");
   const resources = buildMiniGameJsResources({ root, sourceDir: fixtureSourceDir, outputDir: fixtureOutputDir }).resources;
-  const resultPath = path.join(fixtureOutputDir, "jsbradge.bundle.json");
+  const resultPath = path.join(fixtureOutputDir, "godottsx.bundle.json");
   fs.writeFileSync(resultPath, `${JSON.stringify({
     name: bundleName,
     entry: "entry.js",
     modules: resources,
-    runtimeContract: "jsbradge-jsenv-v1",
+    runtimeContract: "godottsx-jsenv-v1",
   }, null, 2)}\n`, "utf8");
   return resultPath;
 }

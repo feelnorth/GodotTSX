@@ -108,5 +108,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotResTypeModule = exportsObject;
+  root.__godottsxGodotResTypeModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const extensionRoot = path.join(root, "native", "jsbradge_benchmark_evidence");
+const extensionRoot = path.join(root, "native", "godottsx_benchmark_evidence");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const {
   resolveBenchmarkEvidenceExtensionEvidence,
@@ -14,11 +14,11 @@ const {
 
 for (const relativePath of [
   "SConstruct",
-  "src/jsbradge_benchmark_evidence.cpp",
-  "src/jsbradge_benchmark_evidence.h",
+  "src/godottsx_benchmark_evidence.cpp",
+  "src/godottsx_benchmark_evidence.h",
   "src/register_types.cpp",
   "src/register_types.h",
-  "jsbradge_benchmark_evidence.gdextension",
+  "godottsx_benchmark_evidence.gdextension",
 ]) {
   assert.ok(fs.existsSync(path.join(extensionRoot, relativePath)), `${relativePath} missing`);
 }
@@ -29,12 +29,12 @@ assert.equal(
 );
 
 const descriptorEvidence = {
-  path: "project/addons/jsbradge_benchmark_evidence/jsbradge_benchmark_evidence.gdextension",
+  path: "project/addons/godottsx_benchmark_evidence/godottsx_benchmark_evidence.gdextension",
   bytes: 376,
   sha256: "a".repeat(64),
 };
 const libraryEvidence = {
-  path: "project/addons/jsbradge_benchmark_evidence/bin/windows/release/jsbradge_benchmark_evidence.dll",
+  path: "project/addons/godottsx_benchmark_evidence/bin/windows/release/godottsx_benchmark_evidence.dll",
   bytes: 324608,
   sha256: "b".repeat(64),
 };
@@ -60,14 +60,14 @@ const reportWriterSource = fs.readFileSync(
 );
 assert.match(reportWriterSource, /evidenceExtension:\s*resolveBenchmarkEvidenceExtensionEvidence\(generatedInputs\)/u);
 const source = fs.readFileSync(
-  path.join(extensionRoot, "src", "jsbradge_benchmark_evidence.cpp"),
+  path.join(extensionRoot, "src", "godottsx_benchmark_evidence.cpp"),
   "utf8",
 );
 for (const required of [
   "CreateFileW",
   "GetNamedPipeServerProcessId",
-  "JSBRADGE_WINDOWS_RAW_STREAM_PIPE_NAME",
-  "JSBRADGE_WINDOWS_JOB_SUPERVISOR_PID",
+  "GODOTTSX_WINDOWS_RAW_STREAM_PIPE_NAME",
+  "GODOTTSX_WINDOWS_JOB_SUPERVISOR_PID",
   "named-pipe-raw-stream-v1",
   "JSB1",
   "OKAY",
@@ -84,7 +84,7 @@ assert.doesNotMatch(
   /powershell|FileAccess|rawSamplePath|fopen|ofstream|measure_native_node3d|native-godot-cpp-node3d/iu,
 );
 
-for (const runnerName of ["jsbradge-runner.cjs", "godotjs-runner.cjs"]) {
+for (const runnerName of ["godottsx-runner.cjs", "godotjs-runner.cjs"]) {
   const runnerSource = fs.readFileSync(
     path.join(root, "tools", "windows-v8-benchmark-core", runnerName),
     "utf8",
@@ -93,7 +93,7 @@ for (const runnerName of ["jsbradge-runner.cjs", "godotjs-runner.cjs"]) {
   assert.match(runnerSource, /publish_raw_sample/u);
   assert.doesNotMatch(
     runnerSource,
-    /JSBRADGE_WINDOWS_RAW_ATTESTATION_CLIENT|nativeObjectLifecycleControl|measure_native_node3d/u,
+    /GODOTTSX_WINDOWS_RAW_ATTESTATION_CLIENT|nativeObjectLifecycleControl|measure_native_node3d/u,
   );
 }
 

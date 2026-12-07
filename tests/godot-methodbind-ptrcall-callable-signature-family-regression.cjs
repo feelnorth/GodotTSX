@@ -26,8 +26,8 @@ function hasExactType(signatureKey, typeName) {
 }
 
 const report = JSON.parse(read(".generated/godot-typed-fast-path/godot-typed-fast-path-report.json"));
-const generatedCpp = read("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp");
-const registryCpp = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
+const generatedCpp = read("native/godottsx_runtime/generated/godot_ptrcall_bindings.cpp");
+const registryCpp = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp");
 const packageJson = JSON.parse(read("package.json"));
 
 assert.ok(

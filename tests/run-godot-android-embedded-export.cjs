@@ -7,26 +7,26 @@ const { assertNoRunningGodotEditor } = require("./helpers/godot-process-prefligh
 const { assertNativeRuntimeArtifactFresh } = require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 
 const root = path.resolve(__dirname, "..");
-const projectPath = path.resolve(process.env.JSBRADGE_GODOT_PROJECT_PATH || path.join(root, "godot-js-bridge-demo"));
+const projectPath = path.resolve(process.env.GODOTTSX_GODOT_PROJECT_PATH || path.join(root, "godot-js-bridge-demo"));
 const projectConfigPath = path.join(projectPath, "project.godot");
 const exportPresetPath = path.join(projectPath, "export_presets.cfg");
-const expectedRuntimeBackend = process.env.JSBRADGE_EXPECTED_NATIVE_RUNTIME_BACKEND || "quickjs-ng";
-const androidNativeRuntimeArch = process.env.JSBRADGE_ANDROID_RUNTIME_ARCH || "arm64";
+const expectedRuntimeBackend = process.env.GODOTTSX_EXPECTED_NATIVE_RUNTIME_BACKEND || "quickjs-ng";
+const androidNativeRuntimeArch = process.env.GODOTTSX_ANDROID_RUNTIME_ARCH || "arm64";
 const androidApkRuntimeEntryName = androidNativeRuntimeArch === "x86_64"
-  ? "lib/x86_64/libjsbradge_runtime.so"
-  : "lib/arm64-v8a/libjsbradge_runtime.so";
-const output = path.join(projectPath, "build", "android-embedded-js", "JsBradge.apk");
+  ? "lib/x86_64/libgodottsx_runtime.so"
+  : "lib/arm64-v8a/libgodottsx_runtime.so";
+const output = path.join(projectPath, "build", "android-embedded-js", "GodotTSX.apk");
 const outputDir = path.dirname(output);
 const androidMainScene = loadProjectMainScene(projectPath);
 const androidNativeLib = path.join(
   projectPath,
   "addons",
-  "jsbradge_runtime",
+  "godottsx_runtime",
   "bin",
   "android",
   "release",
   androidNativeRuntimeArch,
-  "libjsbradge_runtime.so",
+  "libgodottsx_runtime.so",
 );
 
 withGodotProjectLock(projectPath, () => {
@@ -95,7 +95,7 @@ withGodotProjectLock(projectPath, () => {
     const combinedOutput = result.stdout + result.stderr;
     assert.doesNotMatch(
       combinedOutput,
-      /GDExtension dynamic library not found|Failed to open[\s\S]*jsbradge_runtime\.dll|~jsbradge_runtime\.dll/,
+      /GDExtension dynamic library not found|Failed to open[\s\S]*godottsx_runtime\.dll|~godottsx_runtime\.dll/,
       "Godot Android export emitted a native GDExtension load error.",
     );
     assert.doesNotMatch(
@@ -111,12 +111,12 @@ withGodotProjectLock(projectPath, () => {
     assert.ok(nativeEntry, "android_native_runtime_not_packaged_in_apk_lib_dir");
     assert.equal(nativeEntry.uncompressedSize, fs.statSync(androidNativeLib).size);
     assert.equal(
-      apkEntries.some(entry => entry.name === `assets/addons/jsbradge_runtime/bin/android/release/${androidNativeRuntimeArch}/libjsbradge_runtime.so`),
+      apkEntries.some(entry => entry.name === `assets/addons/godottsx_runtime/bin/android/release/${androidNativeRuntimeArch}/libgodottsx_runtime.so`),
       false,
       "android_native_runtime_must_not_be_duplicated_as_asset",
     );
     assert.equal(
-      apkEntries.some(entry => /assets\/addons\/jsbradge_runtime\/bin\/(windows|ios)\//.test(entry.name)),
+      apkEntries.some(entry => /assets\/addons\/godottsx_runtime\/bin\/(windows|ios)\//.test(entry.name)),
       false,
       "foreign_native_runtime_assets_must_not_be_packaged",
     );
@@ -159,7 +159,7 @@ withGodotProjectLock(projectPath, () => {
   }
 });
 
-if (process.env.JSBRADGE_ANDROID_DEVICE_SMOKE === "1") {
+if (process.env.GODOTTSX_ANDROID_DEVICE_SMOKE === "1") {
   const adb = process.env.ADB_BIN || "adb";
   const androidSerial = String(process.env.ANDROID_SERIAL || "").trim();
   const adbPrefix = androidSerial ? ["-s", androidSerial] : [];
@@ -173,7 +173,7 @@ if (process.env.JSBRADGE_ANDROID_DEVICE_SMOKE === "1") {
   if (install.stderr) process.stderr.write(install.stderr);
   assert.equal(install.status, 0, install.stderr || install.stdout);
   waitForAndroidDeviceReady(adb, androidSerial);
-  const monkey = spawnSync(adb, [...adbPrefix, "shell", "monkey", "-p", "org.godotengine.jsbradge", "1"], {
+  const monkey = spawnSync(adb, [...adbPrefix, "shell", "monkey", "-p", "org.godotengine.godottsx", "1"], {
     encoding: "utf8",
     timeout: 30000,
     windowsHide: true,
@@ -185,8 +185,8 @@ if (process.env.JSBRADGE_ANDROID_DEVICE_SMOKE === "1") {
 }
 
 function waitForAndroidDeviceReady(adb, serial = "") {
-  const timeoutMs = Number(process.env.JSBRADGE_ANDROID_DEVICE_WAIT_TIMEOUT_MS || 60000);
-  const intervalMs = Number(process.env.JSBRADGE_ANDROID_DEVICE_WAIT_INTERVAL_MS || 1000);
+  const timeoutMs = Number(process.env.GODOTTSX_ANDROID_DEVICE_WAIT_TIMEOUT_MS || 60000);
+  const intervalMs = Number(process.env.GODOTTSX_ANDROID_DEVICE_WAIT_INTERVAL_MS || 1000);
   const startedAt = Date.now();
   let lastOutput = "";
 
@@ -229,7 +229,7 @@ function patchProjectMainScene(source, mainScene) {
 }
 
 function loadProjectMainScene(projectRoot) {
-  const configPath = path.join(projectRoot, "jsbradge.minigame.json");
+  const configPath = path.join(projectRoot, "godottsx.minigame.json");
   assert.ok(fs.existsSync(configPath), `android_project_config_missing:${configPath}`);
   const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
   const mainScene = String(config.mainScene || "").trim();

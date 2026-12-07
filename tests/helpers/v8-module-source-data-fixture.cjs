@@ -3,14 +3,14 @@
 const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_process"),assert=require("node:assert/strict"),crypto=require("node:crypto");
 module.exports=function(checked){
  const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8").replace(/\r/gu,""),sha=s=>crypto.createHash("sha256").update(s).digest("hex"),{take}=require("../v8-module-source-data-regression.cjs");
- const runtime=checked.sources["backends/v8/v8_runtime.cpp"],encoding=read("native/jsbradge_runtime/backends/v8/v8_string_conversion.cpp");
+ const runtime=checked.sources["backends/v8/v8_runtime.cpp"],encoding=read("native/godottsx_runtime/backends/v8/v8_string_conversion.cpp");
  const scopeStart=runtime.indexOf("class ScopedV8JsTurn final {"),scopeEnd=runtime.indexOf("\n#endif",scopeStart);
- const encodingStart=encoding.indexOf("constexpr size_t JSBRADGE_STACK_UTF16_CAPACITY"),encodingEnd=encoding.indexOf("} // namespace",encodingStart);
+ const encodingStart=encoding.indexOf("constexpr size_t GODOTTSX_STACK_UTF16_CAPACITY"),encodingEnd=encoding.indexOf("} // namespace",encodingStart);
  const oldFunctions=["V8Runtime::evaluate","V8Runtime::evaluate_checked","V8Runtime::set_global_json"].map(n=>take(checked.restored["backends/v8/v8_runtime.cpp"],n)).join("\n");
  const methods=oldFunctions+"\n"+checked.body;
  let program=read("tests/fixtures/v8-module-source-data.cpp").replace("/*PRODUCTION_SCOPE*/",runtime.slice(scopeStart,scopeEnd)).replace("/*PRODUCTION_ENCODING*/",encoding.slice(encodingStart,encodingEnd)+"\n"+take(encoding,"make_v8_string")).replace("/*PRODUCTION_STRING*/",take(runtime,"v8_string_to_godot")).replace("/*PRODUCTION_METHODS*/",methods);
  const out=fs.mkdtempSync(path.join(root,".generated-checks/v8-module-source-data-")),write=(p,v)=>fs.writeFileSync(path.join(out,p),JSON.stringify(v,null,2)+"\n",{flag:"wx"});
- const settings=JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/jsbradge-v8-build-settings.json").replace(/^\uFEFF/u,"")),sdk=path.join(root,".third_party_cache/puerts-backend-v8/v8_13.6.233.17"),lib=path.join(sdk,"Lib/Win64/wee8.lib");
+ const settings=JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json").replace(/^\uFEFF/u,"")),sdk=path.join(root,".third_party_cache/puerts-backend-v8/v8_13.6.233.17"),lib=path.join(sdk,"Lib/Win64/wee8.lib");
  assert.equal(sha(fs.readFileSync(lib)),"6ace4ae8b09d5db79afab40f52a173e94a0018bd9b96283e73a5bb91d257b7ea");
  let install=path.dirname(settings.compilerExecutable);for(let n=0;n<7;++n)install=path.dirname(install);
  const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",'call "'+path.join(install,"Common7/Tools/VsDevCmd.bat")+'" -no_logo -arch=x64 -host_arch=x64 >nul && set'],{windowsHide:true,windowsVerbatimArguments:true,encoding:"utf8",timeout:60000,maxBuffer:4*1048576});assert.equal(setup.status,0,setup.stderr);
@@ -27,7 +27,7 @@ module.exports=function(checked){
  const rows=[];
  for(const variant of variants){
   const cpp=path.join(out,variant.name+".cpp"),exe=path.join(out,variant.name+".exe");fs.writeFileSync(cpp,variant.body,{flag:"wx"});
-  const args=["/nologo","/MT","/EHsc","/O2","/std:c++20","/utf-8","/Zc:__cplusplus","/DBUILDING_V8_SHARED","/DPLATFORM_WINDOWS","/DNOMINMAX","/D_ITERATOR_DEBUG_LEVEL=0","/DJSBRADGE_WITH_V8=1","/DJSBRADGE_NATIVE_CALL_SPEED="+variant.speed,"/I"+path.join(sdk,"Inc"),cpp,"/Fo:"+path.join(out,variant.name+".obj"),"/Fe:"+exe,"/link","/INCREMENTAL:NO",lib,"winmm.lib","dbghelp.lib","shlwapi.lib"];
+  const args=["/nologo","/MT","/EHsc","/O2","/std:c++20","/utf-8","/Zc:__cplusplus","/DBUILDING_V8_SHARED","/DPLATFORM_WINDOWS","/DNOMINMAX","/D_ITERATOR_DEBUG_LEVEL=0","/DGODOTTSX_WITH_V8=1","/DGODOTTSX_NATIVE_CALL_SPEED="+variant.speed,"/I"+path.join(sdk,"Inc"),cpp,"/Fo:"+path.join(out,variant.name+".obj"),"/Fe:"+exe,"/link","/INCREMENTAL:NO",lib,"winmm.lib","dbghelp.lib","shlwapi.lib"];
   const build=cp.spawnSync(settings.compilerExecutable,args,{cwd:out,env,windowsHide:true,encoding:"utf8",timeout:90000,maxBuffer:4*1048576});write(variant.name+"-compile.json",{args,status:build.status,error:build.error?.message||null,stdout:build.stdout,stderr:build.stderr});assert.equal(build.status,0,build.stdout+build.stderr);
   for(const jitless of variant.expected===0?[false,true]:[false]){
    const args=jitless?["--jitless"]:[],r=cp.spawnSync(exe,args,{cwd:out,env,windowsHide:true,encoding:"utf8",timeout:30000,maxBuffer:2*1048576});write(variant.name+(jitless?"-jitless":"-default")+".json",{status:r.status,error:r.error?.message||null,stdout:r.stdout,stderr:r.stderr});assert.equal(r.error,undefined);assert.equal(r.status,variant.expected,variant.name+r.stdout+r.stderr);

@@ -4,7 +4,7 @@ const fs = require("node:fs"), path = require("node:path"), crypto = require("no
 const { files } = require("./kit/cli.cjs");
 const root = path.resolve(__dirname,"../..");
 const evidence = path.join(root,"artifacts/windows-v8-acceptance-package/20261030-01");
-const kit = path.resolve(process.argv[2] || path.join(evidence,"JsBradge-0390-Windows-x64"));
+const kit = path.resolve(process.argv[2] || path.join(evidence,"GodotTSX-0390-Windows-x64"));
 const hash = file => crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 const write = (file,data) => fs.writeFileSync(file,JSON.stringify(data,null,2)+"\n");
 const rel = file => path.relative(root,file).replace(/\\/g,"/");
@@ -43,9 +43,9 @@ const sourceManifest = {head:"1d2f048ff467ba9083f463497573c0c7469a3657",dirtySou
 const sourceManifestFile=path.join(revision,"new-source-manifest.json");write(sourceManifestFile,sourceManifest);
 updates.push({source:sourceManifestFile,name:"source-manifest.json"});
 const updateFile=path.join(revision,"updates.json");write(updateFile,updates);
-const script="$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.IO.Compression; Add-Type -AssemblyName System.IO.Compression.FileSystem; $zip=[IO.Compression.ZipFile]::Open($env:JSBRADGE_KIT_ZIP,[IO.Compression.ZipArchiveMode]::Update); try { $items=Get-Content -LiteralPath $env:JSBRADGE_KIT_UPDATES -Encoding UTF8 -Raw | ConvertFrom-Json; foreach($item in $items){ $old=$zip.GetEntry($item.name); if($null -ne $old){$old.Delete()}; [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,$item.source,$item.name,[IO.Compression.CompressionLevel]::Optimal) | Out-Null }} finally {$zip.Dispose()}";
+const script="$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.IO.Compression; Add-Type -AssemblyName System.IO.Compression.FileSystem; $zip=[IO.Compression.ZipFile]::Open($env:GODOTTSX_KIT_ZIP,[IO.Compression.ZipArchiveMode]::Update); try { $items=Get-Content -LiteralPath $env:GODOTTSX_KIT_UPDATES -Encoding UTF8 -Raw | ConvertFrom-Json; foreach($item in $items){ $old=$zip.GetEntry($item.name); if($null -ne $old){$old.Delete()}; [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,$item.source,$item.name,[IO.Compression.CompressionLevel]::Optimal) | Out-Null }} finally {$zip.Dispose()}";
 const updated=cp.spawnSync("powershell",["-NoProfile","-NonInteractive","-Command",script],{encoding:"utf8",windowsHide:true,timeout:180000,
-  env:{...process.env,JSBRADGE_KIT_ZIP:path.join(kit,"sources.zip"),JSBRADGE_KIT_UPDATES:updateFile}});
+  env:{...process.env,GODOTTSX_KIT_ZIP:path.join(kit,"sources.zip"),GODOTTSX_KIT_UPDATES:updateFile}});
 if(updated.error||updated.status)throw new Error(updated.stderr||String(updated.error));
 snapshot.sources=[...sources.values()];snapshot.archiveSha256=hash(path.join(kit,"sources.zip"));write(snapshotFile,snapshot);
 manifest.sourceFiles=sources.size;manifest.sourcesArchiveSha256=snapshot.archiveSha256;

@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const source = fs.readFileSync(
-  path.join(__dirname, "..", "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),
+  path.join(__dirname, "..", "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"),
   "utf8",
 );
 

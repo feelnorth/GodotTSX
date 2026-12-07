@@ -8,18 +8,18 @@ const { readRepositoryGeneratedTypedBindings } = require("./helpers/generated-ty
 
 const root = path.resolve(__dirname, "..");
 const read = relativePath => fs.readFileSync(path.join(root, relativePath), "utf8");
-const abi = read("native/jsbradge_runtime/core/jsbradge_engine_typed_host_abi.h");
-const client = read("native/jsbradge_runtime/core/jsbradge_engine_typed_host_client.cpp");
-const runtime = read("native/jsbradge_runtime/core/jsbradge_runtime.cpp");
-const runtimeHeader = read("native/jsbradge_runtime/core/jsbradge_runtime.h");
+const abi = read("native/godottsx_runtime/core/godottsx_engine_typed_host_abi.h");
+const client = read("native/godottsx_runtime/core/godottsx_engine_typed_host_client.cpp");
+const runtime = read("native/godottsx_runtime/core/godottsx_runtime.cpp");
+const runtimeHeader = read("native/godottsx_runtime/core/godottsx_runtime.h");
 require("./engine-typed-host-vararg-regression.cjs").run();
-const moduleSource = require("./helpers/engine-typed-host-vararg-source.cjs").restoreHost(read("native/jsbradge_engine_typed_host/engine_typed_host.cpp"));
-const moduleConfig = read("native/jsbradge_engine_typed_host/config.py");
-const moduleRegistration = read("native/jsbradge_engine_typed_host/register_types.cpp");
-const runtimeSources = read("native/jsbradge_runtime/build/scons/runtime_sources.py");
+const moduleSource = require("./helpers/engine-typed-host-vararg-source.cjs").restoreHost(read("native/godottsx_engine_typed_host/engine_typed_host.cpp"));
+const moduleConfig = read("native/godottsx_engine_typed_host/config.py");
+const moduleRegistration = read("native/godottsx_engine_typed_host/register_types.cpp");
+const runtimeSources = read("native/godottsx_runtime/build/scons/runtime_sources.py");
 const generator = read("tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs");
 const generated = readRepositoryGeneratedTypedBindings(root);
-const benchmarkRunner = read("tools/windows-v8-benchmark-core/jsbradge-runner.cjs");
+const benchmarkRunner = read("tools/windows-v8-benchmark-core/godottsx-runner.cjs");
 const report = JSON.parse(read(".generated/godot-typed-bindings/godot-typed-binding-report.json"));
 const packageJson = JSON.parse(read("package.json"));
 
@@ -52,8 +52,8 @@ function functionBodyAt(source, start) {
   assert.fail(`unterminated function at ${start}`);
 }
 
-assert.match(abi, /JSBRADGE_ENGINE_TYPED_HOST_ABI_VERSION\s+1u/u);
-assert.match(abi, /jsbradge_get_engine_typed_host_v1/u);
+assert.match(abi, /GODOTTSX_ENGINE_TYPED_HOST_ABI_VERSION\s+1u/u);
+assert.match(abi, /godottsx_get_engine_typed_host_v1/u);
 for (const capability of [
   "BOOL_ARG_VOID",
   "INT_ARG_VOID",
@@ -67,16 +67,16 @@ for (const capability of [
   "DESCRIPTOR_RESOLVE",
   "RAW_PTRCALL",
 ]) {
-  assert.match(abi, new RegExp(`JSBRADGE_ENGINE_TYPED_CAPABILITY_${capability}`, "u"));
+  assert.match(abi, new RegExp(`GODOTTSX_ENGINE_TYPED_CAPABILITY_${capability}`, "u"));
 }
 
 assert.match(client, /gdextension_interface::get_proc_address/u);
-assert.match(client, /host->abi_version\s*!=\s*JSBRADGE_ENGINE_TYPED_HOST_ABI_VERSION/u);
-assert.match(client, /host->struct_size\s*<\s*offsetof\(JsBradgeEngineTypedHostV1, resolve_vararg_method\)/u);
+assert.match(client, /host->abi_version\s*!=\s*GODOTTSX_ENGINE_TYPED_HOST_ABI_VERSION/u);
+assert.match(client, /host->struct_size\s*<\s*offsetof\(GodotTSXEngineTypedHostV1, resolve_vararg_method\)/u);
 assert.match(client, /required_capabilities/u);
 assert.match(client, /struct LoadedEngineTypedHost/u);
 assert.match(client, /g_probe_enabled/u);
-assert.match(client, /#if JSBRADGE_ENABLE_TEST_PROBES[\s\S]*g_call_success_count/u);
+assert.match(client, /#if GODOTTSX_ENABLE_TEST_PROBES[\s\S]*g_call_success_count/u);
 assert.match(client, /note_engine_typed_host_call_result\(bool ok\)/u);
 assert.match(client, /if\s*\(!ok\)\s*g_call_reject_count\.fetch_add/u);
 assert.match(client, /std::call_once/u);
@@ -105,7 +105,7 @@ assert.match(runtime, /health\["engineTypedHost"\]\s*=\s*engine_typed_host_healt
 assert.match(runtimeHeader, /engine_typed_host_mode\s*=\s*"engine-typed-host-required"/u);
 assert.match(runtime, /engine_typed_host_health\["required"\]\s*=\s*true/u);
 assert.doesNotMatch(`${runtimeHeader}\n${runtime}`, /stock-gdextension/u);
-assert.match(runtime, /bool JsBradgeRuntime::enforce_engine_typed_host_mode/u);
+assert.match(runtime, /bool GodotTSXRuntime::enforce_engine_typed_host_mode/u);
 assert.equal(
   (runtime.match(/enforce_engine_typed_host_mode\(/gu) || []).length,
   3,
@@ -114,7 +114,7 @@ assert.equal(
 assert.match(runtime, /backend_selection_error\s*=\s*"JSB_ENGINE_TYPED_HOST_REQUIRED"/u);
 assert.match(runtime, /backend_selection_error\s*=\s*"JSB_ENGINE_TYPED_HOST_ABI_INVALID"/u);
 assert.match(runtime, /backend_selection_error\s*=\s*"JSB_ENGINE_TYPED_HOST_MODE_INVALID"/u);
-assert.match(benchmarkRunner, /JSBRADGE_ENGINE_TYPED_HOST_MODE/u);
+assert.match(benchmarkRunner, /GODOTTSX_ENGINE_TYPED_HOST_MODE/u);
 assert.equal(
   packageJson.scripts["test:engine-typed-host-runtime"],
   "node tests/run-engine-typed-host-runtime-validation.cjs",
@@ -170,10 +170,10 @@ const rawPtrcallBody = functionBody(moduleSource, "uint8_t call_raw_ptrcall(");
 assert.match(rawPtrcallBody, /method->ptrcall/u);
 assert.doesNotMatch(rawPtrcallBody, /ClassDB|StringName|Variant|resolve_method/u);
 
-assert.match(runtimeSources, /core\/jsbradge_engine_typed_host_client\.cpp/u);
+assert.match(runtimeSources, /core\/godottsx_engine_typed_host_client\.cpp/u);
 assert.match(generator, /static const bool engine_host_available/u);
-assert.match(generator, /static const JsBradgeEngineMethodHandleV1 engine_host_method/u);
-assert.match(generator, /jsbradge_resolve_engine_typed_method/u);
+assert.match(generator, /static const GodotTSXEngineMethodHandleV1 engine_host_method/u);
+assert.match(generator, /godottsx_resolve_engine_typed_method/u);
 assert.match(generator, /target->_owner/u);
 const hostEmitterStart = generator.indexOf("const engineSignature = singleScalarArgVoidKind");
 const hostEmitterEnd = generator.indexOf("lines.push(`  target->${method.name}(value);`);", hostEmitterStart);
@@ -225,12 +225,12 @@ assert.ok(
   "Every generated Host method/property accessor must receive one cached engine-host decision.",
 );
 assert.equal(
-  (generated.match(/static const JsBradgeEngineMethodHandleV1 engine_host_method =/gu) || []).length,
+  (generated.match(/static const GodotTSXEngineMethodHandleV1 engine_host_method =/gu) || []).length,
   report.generatedEngineTypedHostMethodCacheSites,
   "Every generated Host method must receive one cached MethodBind handle.",
 );
 assert.equal(
-  (generated.match(/static const JsBradgeEngineMethodHandleV1 engine_host_accessor =/gu) || []).length,
+  (generated.match(/static const GodotTSXEngineMethodHandleV1 engine_host_accessor =/gu) || []).length,
   report.generatedEngineTypedHostAccessorCacheSites,
   "Every generated Host property accessor must cache one MethodBind handle.",
 );
@@ -257,22 +257,22 @@ assert.equal(
   "The report must account for every generated V8 CFunction entry.",
 );
 for (const call of [
-  "jsbradge_call_engine_typed_bool_arg_void",
-  "jsbradge_call_engine_typed_int_arg_void",
-  "jsbradge_call_engine_typed_float_arg_void",
+  "godottsx_call_engine_typed_bool_arg_void",
+  "godottsx_call_engine_typed_int_arg_void",
+  "godottsx_call_engine_typed_float_arg_void",
 ]) {
   assert.ok((generated.match(new RegExp(call, "gu")) || []).length > 1, `${call} must be generated broadly.`);
 }
 assert.doesNotMatch(generated, /engine_host_(?:getter|setter)/u);
 for (const signature of [
-  "bool jsbradge_call_engine_typed_bool_arg_void(",
-  "bool jsbradge_call_engine_typed_int_arg_void(",
-  "bool jsbradge_call_engine_typed_float_arg_void(",
+  "bool godottsx_call_engine_typed_bool_arg_void(",
+  "bool godottsx_call_engine_typed_int_arg_void(",
+  "bool godottsx_call_engine_typed_float_arg_void(",
 ]) {
   const body = functionBody(client, signature);
-  assert.match(body, /static const JsBradgeEngineTypedHostV1 \*host = jsbradge_engine_typed_host\(\)/u);
+  assert.match(body, /static const GodotTSXEngineTypedHostV1 \*host = godottsx_engine_typed_host\(\)/u);
   assert.equal(
-    (body.match(/jsbradge_engine_typed_host\(\)/gu) || []).length,
+    (body.match(/godottsx_engine_typed_host\(\)/gu) || []).length,
     1,
     `${signature} must resolve the process-level host only during local-static initialization.`,
   );
@@ -282,12 +282,12 @@ const rotateThunk = generated.match(
   /bool jsb_typed_direct_float_arg_void_call_Node3D_rotate_x[\s\S]*?\n\}/u,
 );
 assert.ok(rotateThunk, "Node3D.rotate_x generated thunk missing");
-assert.match(rotateThunk[0], /static const JsBradgeEngineMethodHandleV1/u);
-assert.match(rotateThunk[0], /jsbradge_call_engine_typed_float_arg_void/u);
+assert.match(rotateThunk[0], /static const GodotTSXEngineMethodHandleV1/u);
+assert.match(rotateThunk[0], /godottsx_call_engine_typed_float_arg_void/u);
 assert.match(rotateThunk[0], /target->rotate_x\(value\)/u);
-assert.match(rotateThunk[0], /jsbradge_validated_engine_object\(validated\.receiver\)/u);
+assert.match(rotateThunk[0], /godottsx_validated_engine_object\(validated\.receiver\)/u);
 assert.ok(
-  rotateThunk[0].indexOf("jsbradge_call_engine_typed_float_arg_void") <
+  rotateThunk[0].indexOf("godottsx_call_engine_typed_float_arg_void") <
     rotateThunk[0].indexOf("require_validated_receiver_native_ptr"),
   "标量 Host 热链必须先使用 raw Engine owner，godot-cpp wrapper 只能位于 fallback。",
 );
@@ -302,17 +302,17 @@ for (const [method, argumentName] of [
     generated,
     `bool jsb_typed_direct_required_object_call_Node_${method}`,
   );
-  assert.match(body, /const JsBradgeEngineObjectV1 engine_receiver\s*=\s*jsbradge_validated_engine_object/u);
-  assert.match(body, new RegExp(`JsBradgeEngineObjectV1 ${argumentName} = nullptr`, "u"));
+  assert.match(body, /const GodotTSXEngineObjectV1 engine_receiver\s*=\s*godottsx_validated_engine_object/u);
+  assert.match(body, new RegExp(`GodotTSXEngineObjectV1 ${argumentName} = nullptr`, "u"));
   assert.match(body, /decode_validated_engine_object\s*\(/u);
-  assert.match(body, /jsbradge_call_engine_typed_raw_ptrcall\s*\(/u);
+  assert.match(body, /godottsx_call_engine_typed_raw_ptrcall\s*\(/u);
   assert.ok(
-    body.indexOf("jsbradge_call_engine_typed_raw_ptrcall") <
+    body.indexOf("godottsx_call_engine_typed_raw_ptrcall") <
       body.indexOf("require_validated_receiver_native_ptr"),
     `Node.${method} 不得在 Host 热链前创建 receiver wrapper。`,
   );
   assert.ok(
-    body.indexOf("jsbradge_call_engine_typed_raw_ptrcall") <
+    body.indexOf("godottsx_call_engine_typed_raw_ptrcall") <
       body.indexOf("decode_validated_object_pointer"),
     `Node.${method} 不得在 Host 热链前创建 Object 参数 wrapper。`,
   );
@@ -326,23 +326,23 @@ for (const [method, argumentName] of [
 
 const genericAddChild = functionBody(
   generated,
-  "JsBradgeTypedCallResult jsb_typed_call_Node_add_child(",
+  "GodotTSXTypedCallResult jsb_typed_call_Node_add_child(",
 );
 assert.match(
   genericAddChild,
-  /const JsBradgeEngineObjectV1 engine_receiver\s*=\s*jsbradge_validated_engine_object/u,
+  /const GodotTSXEngineObjectV1 engine_receiver\s*=\s*godottsx_validated_engine_object/u,
 );
 assert.match(
   genericAddChild,
-  /JsBradgeEngineObjectV1 node_engine_object\s*=\s*nullptr/u,
+  /GodotTSXEngineObjectV1 node_engine_object\s*=\s*nullptr/u,
 );
 assert.ok(
-  genericAddChild.indexOf("jsbradge_call_engine_typed_raw_ptrcall") <
+  genericAddChild.indexOf("godottsx_call_engine_typed_raw_ptrcall") <
     genericAddChild.indexOf("require_validated_receiver_native_ptr"),
   "通用 generated method thunk 必须先进入 raw Engine Host，wrapper 只能位于 fallback。",
 );
 assert.ok(
-  genericAddChild.indexOf("jsbradge_call_engine_typed_raw_ptrcall") <
+  genericAddChild.indexOf("godottsx_call_engine_typed_raw_ptrcall") <
     genericAddChild.indexOf("decode_object_pointer"),
   "通用 generated method thunk 的 Object 参数不得在 Host 前物化 wrapper。",
 );
@@ -350,13 +350,13 @@ assert.ok(
 let generatedHostFunctionCount = 0;
 let rawPropertyAccessorCount = 0;
 const generatedDefinitionPattern =
-  /^(?:JsBradgeTypedCallResult|bool) jsb_typed_[A-Za-z0-9_]+\(/gmu;
+  /^(?:GodotTSXTypedCallResult|bool) jsb_typed_[A-Za-z0-9_]+\(/gmu;
 for (const match of generated.matchAll(generatedDefinitionPattern)) {
   const signature = match[0];
   const body = functionBodyAt(generated, match.index);
   if (body.includes("static const bool engine_host_available")) {
     generatedHostFunctionCount += 1;
-    const hostCallIndex = body.indexOf("jsbradge_call_engine_typed_");
+    const hostCallIndex = body.indexOf("godottsx_call_engine_typed_");
     assert.ok(hostCallIndex >= 0, `${signature} 缺少 Engine Host 调用。`);
     const receiverWrapperIndex = body.indexOf(
       "require_validated_receiver_native_ptr",
@@ -369,7 +369,7 @@ for (const match of generated.matchAll(generatedDefinitionPattern)) {
     }
     const objectWrapperIndex = body.indexOf("decode_object_pointer");
     if (
-      body.includes("JSBRADGE_ENGINE_TYPED_VALUE_OBJECT") &&
+      body.includes("GODOTTSX_ENGINE_TYPED_VALUE_OBJECT") &&
       objectWrapperIndex >= 0
     ) {
       assert.ok(
@@ -382,10 +382,10 @@ for (const match of generated.matchAll(generatedDefinitionPattern)) {
     rawPropertyAccessorCount += 1;
     assert.match(
       body,
-      /\(\s*JsBradgeEngineObjectV1 engine_receiver,/u,
+      /\(\s*GodotTSXEngineObjectV1 engine_receiver,/u,
       `${signature} 必须以 raw Engine owner 作为 receiver ABI。`,
     );
-    const hostCallIndex = body.indexOf("jsbradge_call_engine_typed_raw_ptrcall");
+    const hostCallIndex = body.indexOf("godottsx_call_engine_typed_raw_ptrcall");
     const wrapperIndex = body.indexOf("internal::get_object_instance_binding");
     assert.ok(hostCallIndex >= 0, `${signature} 缺少 required Engine Host 调用。`);
     if (wrapperIndex >= 0) {
@@ -414,7 +414,7 @@ const processModeSetter = generated.match(
 assert.ok(processModeGetter && processModeSetter, "Node.process_mode scalar property thunks are missing");
 for (const accessor of [processModeGetter[0], processModeSetter[0]]) {
   assert.match(accessor, /engine_host_accessor/u);
-  assert.match(accessor, /jsbradge_call_engine_typed_raw_ptrcall/u);
+  assert.match(accessor, /godottsx_call_engine_typed_raw_ptrcall/u);
 }
 
 console.log("Godot engine typed host architecture regression passed.");

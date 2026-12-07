@@ -181,14 +181,14 @@ func _run_scenario(manifest_path: String) -> Dictionary:
 	return {"result_json": JSON.stringify(result), "arena": arena}
 
 
-func _new_runtime(runtime_name: String) -> JsBradgeRuntime:
-	var runtime := JsBradgeRuntime.new()
+func _new_runtime(runtime_name: String) -> GodotTSXRuntime:
+	var runtime := GodotTSXRuntime.new()
 	runtime.name = runtime_name
 	root.add_child(runtime)
 	return runtime
 
 
-func _load_manifest(runtime: JsBradgeRuntime, manifest_path: String) -> Dictionary:
+func _load_manifest(runtime: GodotTSXRuntime, manifest_path: String) -> Dictionary:
 	return runtime.load_bundle_manifest({
 		"manifestPath": manifest_path,
 		"runtimePlatform": "windows",
@@ -197,7 +197,7 @@ func _load_manifest(runtime: JsBradgeRuntime, manifest_path: String) -> Dictiona
 	})
 
 
-func _console_json(runtime: JsBradgeRuntime, prefix: String) -> Dictionary:
+func _console_json(runtime: GodotTSXRuntime, prefix: String) -> Dictionary:
 	for raw_entry in runtime.get_recent_console_entries():
 		if raw_entry is Dictionary:
 			var message := String(raw_entry.get("message", ""))
@@ -207,7 +207,7 @@ func _console_json(runtime: JsBradgeRuntime, prefix: String) -> Dictionary:
 	return {}
 
 
-func _dispose_runtime(runtime: JsBradgeRuntime) -> void:
+func _dispose_runtime(runtime: GodotTSXRuntime) -> void:
 	runtime.dispose_runtime()
 	root.remove_child(runtime)
 	runtime.free()

@@ -202,5 +202,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotCommonModule = exportsObject;
+  root.__godottsxGodotCommonModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

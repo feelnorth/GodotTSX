@@ -3,7 +3,7 @@
 const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto"),assert=require("node:assert/strict");
 const {files}=require("./kit/cli.cjs");
 const root=path.resolve(__dirname,"../.."),base=path.join(root,"artifacts/windows-v8-acceptance-package/20261030-01");
-const kit=path.join(base,"JsBradge-c88a-Windows-x64"),destination=path.join(kit,"qualification/current");
+const kit=path.join(base,"GodotTSX-c88a-Windows-x64"),destination=path.join(kit,"qualification/current");
 const read=name=>JSON.parse(fs.readFileSync(path.join(base,name),"utf8"));
 const sha=file=>crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 const write=(file,data)=>fs.writeFileSync(file,JSON.stringify(data,null,2)+"\n");
@@ -35,7 +35,7 @@ for(const runtime of ["release","test-probes"]){
 }
 const manifestPath=path.join(kit,"kit-manifest.json"),manifest=JSON.parse(fs.readFileSync(manifestPath,"utf8"));
 assert.equal(manifest.runtimeSha256,release);assert.equal(manifest.hostSha256,host);
-assert.equal(sha(path.join(kit,"bin/jsbradge_runtime.dll")),release);assert.equal(sha(path.join(kit,"bin/GodotHost.exe")),host);
+assert.equal(sha(path.join(kit,"bin/godottsx_runtime.dll")),release);assert.equal(sha(path.join(kit,"bin/GodotHost.exe")),host);
 assert.ok(!fs.existsSync(destination),"不得覆盖既有封存");fs.mkdirSync(destination,{recursive:true});
 const evidence=[];
 function copy(name,target=name){
@@ -52,7 +52,7 @@ for(const runtime of ["release","test-probes"]){
   for(const name of ["execution.json","source-audit.json","report.json","captures.json","execution.log","preparation.json","scheduling-applied.json"])copy(runtime+"-full-nontiming-v2/"+name);
   for(const name of ["full-"+runtime+"-original-source.json","audit-"+runtime+"-original-source.json","prefix-"+runtime+".json"])copy(name);
 }
-const current={schema:"jsbradge-windows-kit-qualification-v1",release:"c88a",runtimeSha256:release,testProbesSha256:probes,hostSha256:host,
+const current={schema:"godottsx-windows-kit-qualification-v1",release:"c88a",runtimeSha256:release,testProbesSha256:probes,hostSha256:host,
   sourceFingerprint:manifest.sourceFingerprint,originalCorrectnessChecks:{passed:true,count:14,firstSevenReusedFromSameInputs:true,firstArenaTimeoutRetained:true},
   exceptionChecks:{passed:true,perDll:8,total:16,maximumStackFrames:16,userStackHooksInvoked:false},
   fullNonTiming:{passed:true,scenarios:25,roundsPerDll:40,capturesPerDll:642,originalBusinessAndBudgetsUnchanged:true,probeWindows:160,metricsCompared:2560,pinComparisons:960},

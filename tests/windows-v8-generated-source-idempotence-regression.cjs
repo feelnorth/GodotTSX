@@ -12,7 +12,7 @@ const generatedRoots = [
   ".generated/godot-full-api-registry",
   ".generated/godot-typed-fast-path",
   ".generated/godot-typed-bindings",
-  "native/jsbradge_runtime/generated",
+  "native/godottsx_runtime/generated",
   "js-core/generated",
 ];
 const generatorScripts = [
@@ -23,8 +23,8 @@ const generatorScripts = [
 ];
 const frozenRoots = [
   "mini-game-host", "wechat-host", "douyin-host",
-  "godot-js-bridge-demo/addons/jsbradge_runtime/bin/android",
-  "godot-js-bridge-demo/addons/jsbradge_runtime/bin/web",
+  "godot-js-bridge-demo/addons/godottsx_runtime/bin/android",
+  "godot-js-bridge-demo/addons/godottsx_runtime/bin/web",
 ];
 
 // 签名分析报告位于临时目录，不随源码 checkout；先按当前 typed 输入物化，

@@ -1,24 +1,24 @@
-export type JsBradgeWorkerPlatform = "editor" | "windows" | "android" | "wechat" | "douyin";
-export interface JsBradgeWorkerDiagnostic {
+export type GodotTSXWorkerPlatform = "editor" | "windows" | "android" | "wechat" | "douyin";
+export interface GodotTSXWorkerDiagnostic {
     readonly code: "JSB_WORKER_UNSUPPORTED" | "JSB_WORKER_GODOT_HANDLE_FORBIDDEN" | "JSB_WORKER_MESSAGE_INVALID";
     readonly message: string;
     readonly detail?: unknown;
 }
-export interface JsBradgeWorkerPayloadValidation {
+export interface GodotTSXWorkerPayloadValidation {
     readonly ok: boolean;
-    readonly diagnostic?: JsBradgeWorkerDiagnostic;
+    readonly diagnostic?: GodotTSXWorkerDiagnostic;
 }
-export interface JsBradgeWorkerMessage {
-    readonly contract: "jsbradge-worker-message-v1";
+export interface GodotTSXWorkerMessage {
+    readonly contract: "godottsx-worker-message-v1";
     readonly moduleId: string;
     readonly type: string;
     readonly payload?: unknown;
 }
-export interface JsBradgeWorkerOptions {
+export interface GodotTSXWorkerOptions {
     readonly moduleId: string;
     readonly scriptUrl: string;
 }
-export interface JsBradgeWorkerHandle {
+export interface GodotTSXWorkerHandle {
     readonly moduleId: string;
     post(message: {
         readonly type: string;
@@ -31,21 +31,21 @@ interface WorkerLike {
     terminate(): void;
 }
 type WorkerConstructorLike = new (scriptUrl: string) => WorkerLike;
-export interface JsBradgeWorkerRuntimeOptions {
-    readonly platform: JsBradgeWorkerPlatform;
+export interface GodotTSXWorkerRuntimeOptions {
+    readonly platform: GodotTSXWorkerPlatform;
     readonly globalScope?: {
         readonly Worker?: WorkerConstructorLike;
     };
 }
-export interface JsBradgeWorkerRuntime {
-    readonly contract: "jsbradge-worker-runtime-v1";
-    readonly platform: JsBradgeWorkerPlatform;
+export interface GodotTSXWorkerRuntime {
+    readonly contract: "godottsx-worker-runtime-v1";
+    readonly platform: GodotTSXWorkerPlatform;
     readonly workerSupported: boolean;
-    readonly diagnostics: readonly JsBradgeWorkerDiagnostic[];
-    createWorker(options: JsBradgeWorkerOptions): JsBradgeWorkerHandle;
+    readonly diagnostics: readonly GodotTSXWorkerDiagnostic[];
+    createWorker(options: GodotTSXWorkerOptions): GodotTSXWorkerHandle;
 }
-export declare function createJsBradgeWorkerRuntime(options: JsBradgeWorkerRuntimeOptions): JsBradgeWorkerRuntime;
-export declare function validateWorkerPayload(value: unknown): JsBradgeWorkerPayloadValidation;
+export declare function createGodotTSXWorkerRuntime(options: GodotTSXWorkerRuntimeOptions): GodotTSXWorkerRuntime;
+export declare function validateWorkerPayload(value: unknown): GodotTSXWorkerPayloadValidation;
 export type WorkerTransferableBuffer = ArrayBuffer | Uint8Array | Uint8ClampedArray | Int8Array | Uint16Array | Int16Array | Uint32Array | Int32Array | Float32Array | Float64Array | BigInt64Array | BigUint64Array | DataView;
 export interface WorkerTransferBox<T extends WorkerTransferableBuffer = WorkerTransferableBuffer> {
     readonly __jbTransferBox: true;
@@ -101,7 +101,7 @@ export interface WorkerPoolStats {
     readonly completedTasks: number;
     readonly mainOsThreadId: number;
 }
-export interface JsBradgeWasmAotDispatcher {
+export interface GodotTSXWasmAotDispatcher {
     callSync(slotId: number, ...args: unknown[]): unknown;
     parallelRange(slotId: number, rangeOffset: number, totalCount: number, ...args: unknown[]): void;
 }
@@ -118,7 +118,7 @@ export declare function isWorkerThread(): boolean;
  * Returns the native OS thread identifier of the calling Isolate (`0` if unavailable).
  */
 export declare function currentOsThreadId(): number;
-export interface JsBradgeWorkerPoolApi {
+export interface GodotTSXWorkerPoolApi {
     transfer<T extends WorkerTransferableBuffer>(bufferOrView: T): WorkerTransferBox<T>;
     isMultiThreaded(): boolean;
     configure(options?: WorkerPoolConfigureOptions): WorkerPoolStats;
@@ -127,7 +127,7 @@ export interface JsBradgeWorkerPoolApi {
     run<TArgs extends readonly unknown[], TResult>(options: WorkerRunOptions, fn: (...args: TArgs) => TResult, ...args: WrapWorkerArgs<TArgs>): Promise<Awaited<TResult>>;
     runWithOptions<TArgs extends readonly unknown[], TResult>(options: WorkerRunOptions, fn: (...args: TArgs) => TResult, ...args: WrapWorkerArgs<TArgs>): Promise<Awaited<TResult>>;
 }
-export declare const WorkerPool: JsBradgeWorkerPoolApi;
+export declare const WorkerPool: GodotTSXWorkerPoolApi;
 export type AotTypedArray = Float32Array | Float64Array | Int32Array | Uint32Array | Uint8Array | Uint8ClampedArray;
 export type AotKernelArg = number | boolean | string | AotTypedArray;
 export interface WasmLinearMemoryLike {
@@ -162,22 +162,22 @@ export interface InstallWasmAotOptions {
     readonly constKeyHi?: number;
 }
 /**
- * Installs an instantiated `jsbradge_aot.wasm` module into JsBradge's AOT runtime bridge
+ * Installs an instantiated `godottsx_aot.wasm` module into GodotTSX's AOT runtime bridge
  * so `parallelFor`, `runTaskAsync`, and direct `*.aot.ts` calls execute native Wasm SIMD code
  * on Web, WeChat Minigame (`WXWebAssembly`), and Douyin Minigame (`TTWebAssembly`).
  */
-export declare function installWasmAotFromExports(wasmExports: WasmAotModuleExports, options?: InstallWasmAotOptions): JsBradgeWasmAotDispatcher;
+export declare function installWasmAotFromExports(wasmExports: WasmAotModuleExports, options?: InstallWasmAotOptions): GodotTSXWasmAotDispatcher;
 /**
- * Installs Auto-AOT kernels compiled directly into Godot's `jsbradge_runtime.wasm`
+ * Installs Auto-AOT kernels compiled directly into Godot's `godottsx_runtime.wasm`
  * Emscripten `-sSIDE_MODULE=2` side module, sharing Godot's linear `WebAssembly.Memory`
  * with zero extra `.wasm` downloads and zero-copy access to shared Wasm heap buffers.
  */
-export declare function installWasmAotFromSideModule(sideExports: WasmSideModuleExportsLike, wasmMemory: WasmLinearMemoryLike | (() => ArrayBufferLike), options?: InstallWasmAotOptions): JsBradgeWasmAotDispatcher;
+export declare function installWasmAotFromSideModule(sideExports: WasmSideModuleExportsLike, wasmMemory: WasmLinearMemoryLike | (() => ArrayBufferLike), options?: InstallWasmAotOptions): GodotTSXWasmAotDispatcher;
 /**
- * Loads and installs a compiled `jsbradge_aot.wasm` module across Web (`WebAssembly`),
+ * Loads and installs a compiled `godottsx_aot.wasm` module across Web (`WebAssembly`),
  * WeChat Minigame (`WXWebAssembly`), and Douyin Minigame (`TTWebAssembly`).
  */
-export declare function loadWasmAotModule(wasmSourceOrMiniGamePath: string | ArrayBuffer | Uint8Array, options?: InstallWasmAotOptions): Promise<JsBradgeWasmAotDispatcher>;
+export declare function loadWasmAotModule(wasmSourceOrMiniGamePath: string | ArrayBuffer | Uint8Array, options?: InstallWasmAotOptions): Promise<GodotTSXWasmAotDispatcher>;
 /**
  * Executes a `*.aot.ts` data-parallel kernel synchronously across all CPU cores on Godot's native
  * `WorkerThreadPool` (`add_native_group_task`) with **zero memory copies** (`0` GC, sub-millisecond same-frame completion),

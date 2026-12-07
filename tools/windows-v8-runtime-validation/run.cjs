@@ -18,11 +18,11 @@ const sourceSampleGameDir = path.join(root, "sample-game");
 const runtimeArtifactPath = path.join(
   sourceProjectDir,
   "addons",
-  "jsbradge_runtime",
+  "godottsx_runtime",
   "bin",
   "windows",
   "release-v8",
-  "jsbradge_runtime.dll",
+  "godottsx_runtime.dll",
 );
 const runtimeProvenancePath = `${runtimeArtifactPath}.provenance.json`;
 const editorPath = path.join(
@@ -83,7 +83,7 @@ const PROJECT_COPY_EXCLUDED_DIRECTORIES = [
   ".generated-checks",
   "build",
   "export_templates",
-  "addons/jsbradge_runtime/bin",
+  "addons/godottsx_runtime/bin",
 ];
 
 function shouldExcludeProjectCopyPath(relativePath) {
@@ -114,13 +114,13 @@ function stageV8Runtime(projectDir, runtimeInput = {}) {
     const targetDir = path.join(
       projectDir,
       "addons",
-      "jsbradge_runtime",
+      "godottsx_runtime",
       "bin",
       "windows",
       configuration,
     );
     fs.mkdirSync(targetDir, { recursive: true });
-    const targetArtifact = path.join(targetDir, "jsbradge_runtime.dll");
+    const targetArtifact = path.join(targetDir, "godottsx_runtime.dll");
     fs.copyFileSync(sourceArtifactPath, targetArtifact);
     fs.copyFileSync(sourceProvenancePath, `${targetArtifact}.provenance.json`);
     const targetSha256 = sha256(targetArtifact);
@@ -129,7 +129,7 @@ function stageV8Runtime(projectDir, runtimeInput = {}) {
   }
 
   writeJson(
-    path.join(projectDir, "addons", "jsbradge_runtime", "native-runtime-selection.json"),
+    path.join(projectDir, "addons", "godottsx_runtime", "native-runtime-selection.json"),
     {
       engine: "v8",
       platform: "windows",
@@ -147,7 +147,7 @@ function stageV8Runtime(projectDir, runtimeInput = {}) {
   fs.mkdirSync(godotDir, { recursive: true });
   fs.writeFileSync(
     path.join(godotDir, "extension_list.cfg"),
-    "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n",
+    "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n",
     "utf8",
   );
   fs.writeFileSync(path.join(godotDir, ".gdignore"), "", "utf8");
@@ -222,30 +222,30 @@ function main() {
   const args = ["--headless", "--path", projectDir, "--script", script];
   const env = {
     ...process.env,
-    JSBRADGE_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required",
-    JSBRADGE_EXPECTED_RUNTIME_ENGINE: "v8",
+    GODOTTSX_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required",
+    GODOTTSX_EXPECTED_RUNTIME_ENGINE: "v8",
   };
-  delete env.JSBRADGE_NATIVE_TRACE;
-  if (process.env.JSBRADGE_V8_RUNTIME_TRACE === "1") {
-    env.JSBRADGE_NATIVE_TRACE = "1";
+  delete env.GODOTTSX_NATIVE_TRACE;
+  if (process.env.GODOTTSX_V8_RUNTIME_TRACE === "1") {
+    env.GODOTTSX_NATIVE_TRACE = "1";
   }
   if (options.mode === "soak") {
-    env.JSBRADGE_SOAK_DISPATCH_COUNT =
-      process.env.JSBRADGE_V8_SOAK_DISPATCH_COUNT || "50000";
-    env.JSBRADGE_SOAK_SAMPLE_INTERVAL =
-      process.env.JSBRADGE_V8_SOAK_SAMPLE_INTERVAL || "500";
-    env.JSBRADGE_SOAK_MIN_SAMPLES = String(
+    env.GODOTTSX_SOAK_DISPATCH_COUNT =
+      process.env.GODOTTSX_V8_SOAK_DISPATCH_COUNT || "50000";
+    env.GODOTTSX_SOAK_SAMPLE_INTERVAL =
+      process.env.GODOTTSX_V8_SOAK_SAMPLE_INTERVAL || "500";
+    env.GODOTTSX_SOAK_MIN_SAMPLES = String(
       Math.floor(
-        Number(env.JSBRADGE_SOAK_DISPATCH_COUNT) /
-        Number(env.JSBRADGE_SOAK_SAMPLE_INTERVAL),
+        Number(env.GODOTTSX_SOAK_DISPATCH_COUNT) /
+        Number(env.GODOTTSX_SOAK_SAMPLE_INTERVAL),
       ),
     );
-    env.JSBRADGE_SOAK_MAX_AVG_DISPATCH_MS =
-      process.env.JSBRADGE_V8_SOAK_MAX_AVG_DISPATCH_MS || "2";
-    env.JSBRADGE_SOAK_MAX_PEAK_MEMORY_BYTES =
-      process.env.JSBRADGE_V8_SOAK_MAX_PEAK_MEMORY_BYTES || "67108864";
-    env.JSBRADGE_SOAK_MAX_MEMORY_DELTA_BYTES =
-      process.env.JSBRADGE_V8_SOAK_MAX_MEMORY_DELTA_BYTES || "4194304";
+    env.GODOTTSX_SOAK_MAX_AVG_DISPATCH_MS =
+      process.env.GODOTTSX_V8_SOAK_MAX_AVG_DISPATCH_MS || "2";
+    env.GODOTTSX_SOAK_MAX_PEAK_MEMORY_BYTES =
+      process.env.GODOTTSX_V8_SOAK_MAX_PEAK_MEMORY_BYTES || "67108864";
+    env.GODOTTSX_SOAK_MAX_MEMORY_DELTA_BYTES =
+      process.env.GODOTTSX_V8_SOAK_MAX_MEMORY_DELTA_BYTES || "4194304";
   }
 
   const startedAt = new Date().toISOString();
@@ -268,7 +268,7 @@ function main() {
   const metrics = result.status === 0 ? parseMetrics(options.mode, output) : {};
   const worktreeStatus = git(["status", "--porcelain=v1", "-z"]);
   const report = {
-    schema: "jsbradge-windows-v8-runtime-validation-v1",
+    schema: "godottsx-windows-v8-runtime-validation-v1",
     mode: options.mode,
     startedAt,
     completedAt: new Date().toISOString(),
@@ -292,15 +292,15 @@ function main() {
     stagedArtifacts,
     command: { executable: editorPath, args, timeoutMs: options.mode === "soak" ? 600000 : 180000 },
     environment: {
-      JSBRADGE_ENGINE_TYPED_HOST_MODE: env.JSBRADGE_ENGINE_TYPED_HOST_MODE,
-      JSBRADGE_EXPECTED_RUNTIME_ENGINE: env.JSBRADGE_EXPECTED_RUNTIME_ENGINE,
-      JSBRADGE_NATIVE_TRACE: env.JSBRADGE_NATIVE_TRACE || null,
-      JSBRADGE_SOAK_DISPATCH_COUNT: env.JSBRADGE_SOAK_DISPATCH_COUNT || null,
-      JSBRADGE_SOAK_SAMPLE_INTERVAL: env.JSBRADGE_SOAK_SAMPLE_INTERVAL || null,
-      JSBRADGE_SOAK_MIN_SAMPLES: env.JSBRADGE_SOAK_MIN_SAMPLES || null,
-      JSBRADGE_SOAK_MAX_AVG_DISPATCH_MS: env.JSBRADGE_SOAK_MAX_AVG_DISPATCH_MS || null,
-      JSBRADGE_SOAK_MAX_PEAK_MEMORY_BYTES: env.JSBRADGE_SOAK_MAX_PEAK_MEMORY_BYTES || null,
-      JSBRADGE_SOAK_MAX_MEMORY_DELTA_BYTES: env.JSBRADGE_SOAK_MAX_MEMORY_DELTA_BYTES || null,
+      GODOTTSX_ENGINE_TYPED_HOST_MODE: env.GODOTTSX_ENGINE_TYPED_HOST_MODE,
+      GODOTTSX_EXPECTED_RUNTIME_ENGINE: env.GODOTTSX_EXPECTED_RUNTIME_ENGINE,
+      GODOTTSX_NATIVE_TRACE: env.GODOTTSX_NATIVE_TRACE || null,
+      GODOTTSX_SOAK_DISPATCH_COUNT: env.GODOTTSX_SOAK_DISPATCH_COUNT || null,
+      GODOTTSX_SOAK_SAMPLE_INTERVAL: env.GODOTTSX_SOAK_SAMPLE_INTERVAL || null,
+      GODOTTSX_SOAK_MIN_SAMPLES: env.GODOTTSX_SOAK_MIN_SAMPLES || null,
+      GODOTTSX_SOAK_MAX_AVG_DISPATCH_MS: env.GODOTTSX_SOAK_MAX_AVG_DISPATCH_MS || null,
+      GODOTTSX_SOAK_MAX_PEAK_MEMORY_BYTES: env.GODOTTSX_SOAK_MAX_PEAK_MEMORY_BYTES || null,
+      GODOTTSX_SOAK_MAX_MEMORY_DELTA_BYTES: env.GODOTTSX_SOAK_MAX_MEMORY_DELTA_BYTES || null,
     },
     exitCode: result.status,
     metrics,

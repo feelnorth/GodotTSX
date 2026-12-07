@@ -63,7 +63,7 @@ for (const marker of [
   "VirtualMemorySize64",
   "PeakWorkingSet64",
   "Stop-Process -Id $process.Id",
-  "jsbradge-windows-process-memory-samples-v1",
+  "godottsx-windows-process-memory-samples-v1",
 ]) {
   assert.match(sampler, new RegExp(escapeRegExp(marker), "u"), marker);
 }
@@ -104,7 +104,7 @@ for (const excludedPath of [
   ".generated-checks/old-report.json",
   "build/windows/old-output.bin",
   "export_templates/windows.pck",
-  "addons/jsbradge_runtime/bin/android/release/runtime.so",
+  "addons/godottsx_runtime/bin/android/release/runtime.so",
 ]) {
   assert.equal(
     shouldExcludeProjectCopyPath(excludedPath),
@@ -178,7 +178,7 @@ const runtimeReport = {
   dispatcherBackend: "native-typed-binding",
 };
 const memoryReport = {
-  schema: "jsbradge-windows-process-memory-samples-v1",
+  schema: "godottsx-windows-process-memory-samples-v1",
   timedOut: false,
   exitCode: 0,
   processId: 1234,

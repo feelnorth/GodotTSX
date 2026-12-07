@@ -6,12 +6,12 @@ const fs = require("fs");
 const path = require("path");
 const { analyzeScreenshot } = require("../../tests/check-wechat-devtools-console-screenshot.cjs");
 
-const evidenceDir = path.resolve(process.env.JSBRADGE_WECHAT_DEVICE_EVIDENCE_DIR || "");
-assert.ok(process.env.JSBRADGE_WECHAT_DEVICE_EVIDENCE_DIR, "JSBRADGE_WECHAT_DEVICE_EVIDENCE_DIR is required.");
+const evidenceDir = path.resolve(process.env.GODOTTSX_WECHAT_DEVICE_EVIDENCE_DIR || "");
+assert.ok(process.env.GODOTTSX_WECHAT_DEVICE_EVIDENCE_DIR, "GODOTTSX_WECHAT_DEVICE_EVIDENCE_DIR is required.");
 assert.ok(fs.existsSync(evidenceDir), `Evidence directory does not exist: ${evidenceDir}`);
 
 const requiredFiles = [
-  "jsbradge.package.json",
+  "godottsx.package.json",
   "wechat-devtools-runtime-log.json",
   "screenshot.png",
   "device.json",
@@ -28,7 +28,7 @@ assert.ok(device.model, "device.json must include model.");
 assert.ok(device.wechatVersion, "device.json must include wechatVersion.");
 assert.ok(device.baseLibraryVersion, "device.json must include baseLibraryVersion.");
 
-const manifest = JSON.parse(fs.readFileSync(path.join(evidenceDir, "jsbradge.package.json"), "utf8"));
+const manifest = JSON.parse(fs.readFileSync(path.join(evidenceDir, "godottsx.package.json"), "utf8"));
 assert.strictEqual(
   manifest.godot && manifest.godot.renderStrategy && manifest.godot.renderStrategy.mode,
   "godot-webgl-direct",

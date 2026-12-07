@@ -42,7 +42,7 @@ fs.writeFileSync(path.join(typecheckDir, "tsconfig.json"), `${JSON.stringify({
     noEmit: true,
     baseUrl: root,
     paths: {
-      "jsbradge/godot": ["js-core/index.ts"],
+      "godottsx/godot": ["js-core/index.ts"],
       "task5-full-sdk": ["js-core/generated/godot.full.generated.ts"],
     },
   },
@@ -74,19 +74,19 @@ fs.writeFileSync(path.join(sourceDir, "entry.js"), runtimeJavaScript, "utf8");
 
 const resources = buildMiniGameJsResources({ root, sourceDir, outputDir }).resources;
 const planPath = path.join(generatedRoot, "runtime-plan.json");
-const manifestPath = path.join(outputDir, "jsbradge.bundle.json");
+const manifestPath = path.join(outputDir, "godottsx.bundle.json");
 fs.writeFileSync(planPath, `${JSON.stringify(plan, null, 2)}\n`, "utf8");
 fs.writeFileSync(manifestPath, `${JSON.stringify({
   name: "godot-generated-packed-array-facade",
   entry: "entry.js",
   modules: resources,
-  runtimeContract: "jsbradge-jsenv-v1",
+  runtimeContract: "godottsx-jsenv-v1",
 }, null, 2)}\n`, "utf8");
 
 const godot = resolveGodot();
-const debugDir = path.join(projectPath, "addons", "jsbradge_runtime", "bin", "windows", "debug");
-const quickjsDll = path.join(debugDir, "jsbradge_runtime.dll");
-const v8Dll = path.join(projectPath, "addons", "jsbradge_runtime", "bin", "windows", "debug-v8", "jsbradge_runtime.dll");
+const debugDir = path.join(projectPath, "addons", "godottsx_runtime", "bin", "windows", "debug");
+const quickjsDll = path.join(debugDir, "godottsx_runtime.dll");
+const v8Dll = path.join(projectPath, "addons", "godottsx_runtime", "bin", "windows", "debug-v8", "godottsx_runtime.dll");
 assert.ok(fs.existsSync(quickjsDll), "missing QuickJS debug runtime");
 assert.ok(fs.existsSync(v8Dll), "missing V8 debug runtime");
 const backupDll = path.join(generatedRoot, "quickjs-runtime-backup.dll");
@@ -256,12 +256,12 @@ function emitFixtureSource(runtimePlan) {
     ["PackedColorArray", { type: "readonly sdk.Color[]", value: "[new sdk.Color(0.1, 0.2, 0.3, 0.4), new sdk.Color(0.5, 0.6, 0.7, 0.8)]", invalid: "[new sdk.Color(0.1, 0.2, 0.3, 0.4), 17] as unknown as readonly sdk.Color[]" }],
   ]);
   const lines = [
-    'import * as sdk from "jsbradge/godot";',
+    'import * as sdk from "godottsx/godot";',
     'import type * as FullSdkTypes from "task5-full-sdk";',
     'declare function require(id: string): unknown;',
     'declare const console: { log(message: string): void; error(message: string): void };',
-    'const full = require("./jsbradge/generated/godot.full.generated.js") as typeof FullSdkTypes;',
-    'const fullIds = require("./jsbradge/generated/godot.full.ids.js") as { GODOT_FULL_BUILTIN_CLASS_IDS: Record<string, string>; GODOT_FULL_BUILTIN_METHOD_IDS: Record<string, string> };',
+    'const full = require("./godottsx/generated/godot.full.generated.js") as typeof FullSdkTypes;',
+    'const fullIds = require("./godottsx/generated/godot.full.ids.js") as { GODOT_FULL_BUILTIN_CLASS_IDS: Record<string, string>; GODOT_FULL_BUILTIN_METHOD_IDS: Record<string, string> };',
     'new sdk.GodotTypedApi();',
     'function assert(condition: unknown, code: string): asserts condition { if (!condition) throw new Error(code); }',
     'function valueKey(value: unknown): string {',

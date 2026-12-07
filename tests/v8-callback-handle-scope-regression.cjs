@@ -4,11 +4,11 @@ const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypt
 const {profile}=require("./helpers/v8-native-callback-data-source.cjs");
 const {historicalScopeBody}=require("./helpers/v8-scalar-single-admission-source.cjs");
 const {execFileSync}=require("node:child_process");
-const root=path.resolve(__dirname,".."),file="native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp";
+const root=path.resolve(__dirname,".."),file="native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp";
 const read=p=>require("./helpers/v8-callback-scope-completion-source.cjs").restore(fs.readFileSync(path.join(root,p),"utf8"),path.basename(p)).replace(/\r/g,"");
 const baseline=JSON.parse(read("tests/fixtures/v8-callback-handle-scope-baseline.json")),hash=s=>crypto.createHash("sha256").update(s).digest("hex");
 const begin="// Registered FunctionCallback scope adapter (BEGIN).",end="// Registered FunctionCallback scope adapter (END).";
-const expected=String.raw`#if defined(_WIN32) && JSBRADGE_NATIVE_CALL_SPEED
+const expected=String.raw`#if defined(_WIN32) && GODOTTSX_NATIVE_CALL_SPEED
 class V8FunctionCallbackHandleScope final {
  public:
   explicit V8FunctionCallbackHandleScope(
@@ -42,7 +42,7 @@ function verify(source){
   // 先锁住18.53完整事务差分，再还原原free正文；原scope义务／变异不删。
   const once=require("./v8-raw-destroy-once-regression.cjs");
   const read=p=>fs.readFileSync(path.join(root,p),"utf8");
-  once.verify(source,read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp"),read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h"));
+  once.verify(source,read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp"),read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h"));
   source=once.restoreBindings(source);
   assert.equal(scopeDefinition(source),expected,"fixed Windows speed empty / other configurations original scope");
   const without=source.slice(0,source.indexOf(begin))+source.slice(source.indexOf(end)+end.length);
@@ -71,7 +71,7 @@ function verifyReferenceFiles(files){assert.deepEqual(files.map(p=>p.replaceAll(
 module.exports={body,scopeDefinition,expected,verify,baseline};
 const source=read(file);verify(source);
 const mutations=[
- ["defined(_WIN32) && JSBRADGE_NATIVE_CALL_SPEED","JSBRADGE_NATIVE_CALL_SPEED"],
+ ["defined(_WIN32) && GODOTTSX_NATIVE_CALL_SPEED","GODOTTSX_NATIVE_CALL_SPEED"],
  ["&args) { (void)args; }","&args) { v8::HandleScope extra(args.GetIsolate()); }"],
  ["&args) { (void)args; }","&args) { (void)args.GetIsolate(); }"],
  ["final : private v8::HandleScope","final"],

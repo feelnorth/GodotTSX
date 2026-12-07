@@ -19,10 +19,10 @@ function readJson(relativePath) {
 }
 
 const report = readJson(".generated/godot-typed-fast-path/godot-typed-fast-path-report.json");
-const generatedCpp = read("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp");
-const registryHeader = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h");
-const registryCpp = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
-const runtimeCpp = read("native/jsbradge_runtime/core/jsbradge_runtime.cpp");
+const generatedCpp = read("native/godottsx_runtime/generated/godot_ptrcall_bindings.cpp");
+const registryHeader = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
+const registryCpp = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp");
+const runtimeCpp = read("native/godottsx_runtime/core/godottsx_runtime.cpp");
 const packageJson = readJson("package.json");
 
 assert.equal(report.methodBindSignatureFamilyMaxArgs, 14, "MethodBind signature family max args must cover Godot's current 14-arg ceiling.");
@@ -60,8 +60,8 @@ const volumetricFog = candidates.find((item) => item.member === "RenderingServer
 assert.ok(volumetricFog, "RenderingServer.environment_set_volumetric_fog must prove the 14-arg boundary is covered.");
 assert.equal(volumetricFog.argumentCount, 14);
 
-assert.match(registryHeader, /JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS\s*=\s*14/);
-assert.match(registryHeader, /argument_class_ids\[JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS\]/);
+assert.match(registryHeader, /GODOTTSX_METHODBIND_PTRCALL_MAX_ARGS\s*=\s*14/);
+assert.match(registryHeader, /argument_class_ids\[GODOTTSX_METHODBIND_PTRCALL_MAX_ARGS\]/);
 assert.doesNotMatch(registryCpp, /GDExtensionConstTypePtr\s+active_args\[3\]/);
 assert.doesNotMatch(registryCpp, /GDExtensionConstTypePtr\s+active_args\[8\]/);
 assert.doesNotMatch(registryCpp, /\{\s*nullptr,\s*nullptr,\s*nullptr\s*\}/);
@@ -70,7 +70,7 @@ assertStaticMethodBindBinding(generatedCpp, "GraphNode", "set_slot");
 assert.match(generatedCpp, /method:Vector2i\(String,int,int,int\)/);
 assert.match(generatedCpp, /method:void\(int,bool,int,Color,bool,int,Color,Texture2D,Texture2D,bool\)/);
 assert.doesNotMatch(registryCpp, /TextEdit\.search|is_text_edit_search/);
-assert.match(registryCpp, /out_return\.kind\s*=\s*JsBradgeTypedReturnKind::VECTOR2I/);
+assert.match(registryCpp, /out_return\.kind\s*=\s*GodotTSXTypedReturnKind::VECTOR2I/);
 
 assert.match(
   packageJson.scripts["test:godot-methodbind-ptrcall-binding-generation"],

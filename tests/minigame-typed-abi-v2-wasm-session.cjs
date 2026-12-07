@@ -11,7 +11,7 @@ const { patchGodotRuntimeJs } = require("../tools/godot-web-minigame-template/go
 
 const root = path.resolve(__dirname, "..");
 const webRoot = path.join(root, "godot-js-bridge-demo", "build", "web");
-const sideModulePath = path.join(root, "godot-js-bridge-demo", "addons", "jsbradge_runtime", "bin", "web", "release", "jsbradge_runtime.wasm");
+const sideModulePath = path.join(root, "godot-js-bridge-demo", "addons", "godottsx_runtime", "bin", "web", "release", "godottsx_runtime.wasm");
 const chromePath = resolveChrome();
 const strToVarUtilityId = resolveRegisteredUtilityId("str_to_var");
 const isStaticSingleWasm = !fs.existsSync(path.join(webRoot, "index.side.wasm"));
@@ -42,7 +42,7 @@ async function main() {
     if (pathname === "/") return send(response, 200, "text/html; charset=utf-8", html);
     if (pathname === "/index.js") return send(response, 200, "text/javascript; charset=utf-8", runtimeSource);
     if (pathname === "/sdk.js") return send(response, 200, "text/javascript; charset=utf-8", sdkSource);
-    if (pathname === "/jsbradge_runtime.wasm") return sendFile(response, sideModulePath);
+    if (pathname === "/godottsx_runtime.wasm") return sendFile(response, sideModulePath);
     const target = path.resolve(webRoot, pathname.replace(/^\/+/, ""));
     if (target.startsWith(`${webRoot}${path.sep}`) && fs.existsSync(target) && fs.statSync(target).isFile()) return sendFile(response, target);
     return send(response, 404, "text/plain; charset=utf-8", "not found");
@@ -51,7 +51,7 @@ async function main() {
     server.once("error", reject);
     server.listen(0, "127.0.0.1", resolve);
   });
-  const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-task6-wasm-session-"));
+  const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-task6-wasm-session-"));
   try {
     const result = await runChromeSession([
       "--headless=new",
@@ -125,9 +125,9 @@ function createTestHtml(strToVarUtilityId) {
     executable: "index", mainPack: "index.pck",
     staticSingleWasm: ${JSON.stringify(isStaticSingleWasm)},
     hasSideWasm: ${JSON.stringify(!isStaticSingleWasm)},
-    dynamicLibraries: ${isStaticSingleWasm ? "[]" : '["index.side.wasm", "jsbradge_runtime.wasm"]'},
+    dynamicLibraries: ${isStaticSingleWasm ? "[]" : '["index.side.wasm", "godottsx_runtime.wasm"]'},
     fileSizes: { "index.pck": 27028320, "index.wasm": 1508661 },
-    gdextensionLibs: ${isStaticSingleWasm ? "[]" : '["jsbradge_runtime.wasm"]'}, focusCanvas: false,
+    gdextensionLibs: ${isStaticSingleWasm ? "[]" : '["godottsx_runtime.wasm"]'}, focusCanvas: false,
     onPrint: function (message) { (globalThis.__task6GodotLogs || (globalThis.__task6GodotLogs = [])).push("OUT " + message); },
     onPrintError: function (message) { (globalThis.__task6GodotLogs || (globalThis.__task6GodotLogs = [])).push("ERR " + message); }
   };
@@ -146,11 +146,11 @@ function createTestHtml(strToVarUtilityId) {
       var started = Date.now();
       (function poll() {
         try {
-          var mainModule = engine.module || globalThis.__jsbradgeGodotModule;
-          var registry = mainModule && mainModule.__jsbradgeDynamicLibraryExports;
-          var staticExports = mainModule && (mainModule.__jsbradgeStaticWasmExports || mainModule.wasmExports);
-          var side = (registry && (registry["jsbradge_runtime.wasm"] || registry["godot/jsbradge_runtime.wasm"])) || staticExports;
-          var runtimeId = side && typeof side.jsbradge_typed_abi_runtime_id === "function" ? Number(side.jsbradge_typed_abi_runtime_id()) >>> 0 : 0;
+          var mainModule = engine.module || globalThis.__godottsxGodotModule;
+          var registry = mainModule && mainModule.__godottsxDynamicLibraryExports;
+          var staticExports = mainModule && (mainModule.__godottsxStaticWasmExports || mainModule.wasmExports);
+          var side = (registry && (registry["godottsx_runtime.wasm"] || registry["godot/godottsx_runtime.wasm"])) || staticExports;
+          var runtimeId = side && typeof side.godottsx_typed_abi_runtime_id === "function" ? Number(side.godottsx_typed_abi_runtime_id()) >>> 0 : 0;
           if (mainModule && side && runtimeId > 0) {
             var module = Object.assign(Object.create(null), side);
             module.runtimeId = runtimeId;
@@ -166,8 +166,8 @@ function createTestHtml(strToVarUtilityId) {
                 return liveHeap ? new Uint8Array(liveHeap.buffer) : undefined;
               }
             });
-            module._malloc = side.jsbradge_typed_abi_alloc;
-            module._free = side.jsbradge_typed_abi_free;
+            module._malloc = side.godottsx_typed_abi_alloc;
+            module._free = side.godottsx_typed_abi_free;
             if (!module.wasmMemory) {
               reject(new Error("Godot main module 未暴露共享线性内存：" + JSON.stringify(Object.keys(mainModule).filter(function (key) { return /heap|memory|wasm/i.test(key); }))));
               return;
@@ -177,8 +177,8 @@ function createTestHtml(strToVarUtilityId) {
           }
         } catch (error) {}
         if (Date.now() - started > 45000) {
-          var main = engine.module || globalThis.__jsbradgeGodotModule;
-          var exportsByLibrary = main && main.__jsbradgeDynamicLibraryExports;
+          var main = engine.module || globalThis.__godottsxGodotModule;
+          var exportsByLibrary = main && main.__godottsxDynamicLibraryExports;
           return reject(new Error("真实 Godot Web session 未暴露已注册的 Typed ABI v2 runtime：" + JSON.stringify({
             hasMainModule: Boolean(main),
             dynamicLibraries: exportsByLibrary ? Object.keys(exportsByLibrary) : [],
@@ -281,7 +281,7 @@ function createTestHtml(strToVarUtilityId) {
     ], true);
     assertValue(queueFull.status !== 0 && queueFull.status !== -10, "响应队列满时批次必须失败。");
     pending.forEach(function (continuationId) {
-      assertValue(Number(native.side.jsbradge_typed_abi_discard_v2(native.runtimeId, continuationId)) === 0, "清理 continuation 失败。");
+      assertValue(Number(native.side.godottsx_typed_abi_discard_v2(native.runtimeId, continuationId)) === 0, "清理 continuation 失败。");
     });
     assertValue(queueContainer.get(0) === payload, "响应队列满后留下 mutation 副作用。");
 
@@ -339,7 +339,7 @@ function createTestHtml(strToVarUtilityId) {
     ], false);
     assertValue(encoderQueueFull.status !== 0 && encoderQueueFull.status !== -10, "返回容器 handle 后的响应预留必须因队列满失败。");
     encoderPending.forEach(function (continuationId) {
-      assertValue(Number(native.side.jsbradge_typed_abi_discard_v2(native.runtimeId, continuationId)) === 0, "清理 encoder continuation 失败。");
+      assertValue(Number(native.side.godottsx_typed_abi_discard_v2(native.runtimeId, continuationId)) === 0, "清理 encoder continuation 失败。");
     });
     var leakedEncoderHandle = {
       runtimeId: native.runtimeId,
@@ -495,7 +495,7 @@ function createTestHtml(strToVarUtilityId) {
       view.setUint32(requestPointer + 72, 128, true);
       view.setUint32(requestPointer + 76, bytes.length, true);
       new Uint8Array(memory, requestPointer + 128, bytes.length).set(bytes);
-      var status = Number(native.side.jsbradge_typed_abi_dispatch_v2(
+      var status = Number(native.side.godottsx_typed_abi_dispatch_v2(
         native.runtimeId, requestPointer, requestSize, responsePointer, 96
       ));
       assertValue(status === 0, "str_to_var descriptor 调用失败，status=" + status);
@@ -564,7 +564,7 @@ function createTestHtml(strToVarUtilityId) {
           payloadOffset += payloads[index].length;
         }
       });
-      var fn = write ? native.side.jsbradge_typed_container_batch_write : native.side.jsbradge_typed_container_batch_read;
+      var fn = write ? native.side.godottsx_typed_container_batch_write : native.side.godottsx_typed_container_batch_read;
       var status = Number(fn(native.runtimeId, requestPointer, requestSize, responsePointer, 32));
       view = new DataView(currentWasmBuffer(native));
       return { status: status, requiredBytes: view.getUint32(responsePointer + 16, true), continuationId: view.getUint32(responsePointer + 20, true) };
@@ -650,10 +650,10 @@ async function runChromeSession(args, profileDir) {
 function killScopedChromeProcesses(profileDir) {
   const env = {
     ...process.env,
-    JSBRADGE_TASK6_CHROME_PROFILE_NAME: path.basename(path.resolve(profileDir)),
+    GODOTTSX_TASK6_CHROME_PROFILE_NAME: path.basename(path.resolve(profileDir)),
   };
   const script = [
-    "$profileName = $env:JSBRADGE_TASK6_CHROME_PROFILE_NAME",
+    "$profileName = $env:GODOTTSX_TASK6_CHROME_PROFILE_NAME",
     "$targets = Get-CimInstance Win32_Process | Where-Object {",
     "  $_.Name -eq 'chrome.exe' -and $_.CommandLine -and $_.CommandLine.Contains($profileName)",
     "}",
@@ -703,7 +703,7 @@ function resolveChrome() {
 
 function resolveRegisteredUtilityId(name) {
   const source = fs.readFileSync(
-    path.join(root, "native", "jsbradge_runtime", "generated", "godot_ptrcall_bindings.cpp"),
+    path.join(root, "native", "godottsx_runtime", "generated", "godot_ptrcall_bindings.cpp"),
     "utf8",
   );
   const functionName = `jsb_utility_call_${name}`;

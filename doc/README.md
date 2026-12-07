@@ -1,6 +1,6 @@
-# JsBradge 开发者文档
+# GodotTSX 开发者文档
 
-**JsBradge** 是面向 **Godot 4.6+** 的商业级高性能 TypeScript 编程解决方案。基于 Godot 官方标准 `GDExtension` 接口构建，**无需修改或重新编译 Godot 编辑器与官方导出模板**，开箱即用。
+**GodotTSX** 是面向 **Godot 4.6+** 的商业级高性能 TypeScript 编程解决方案。基于 Godot 官方标准 `GDExtension` 接口构建，**无需修改或重新编译 Godot 编辑器与官方导出模板**，开箱即用。
 
 返回仓库主页：[`README.md`](../README.md)
 
@@ -10,7 +10,7 @@
 
 ```mermaid
 flowchart LR
-    A["TypeScript 源码\n(scripts/*.ts / *.aot.ts)"] --> B["jsbradge-cli 编译管线"]
+    A["TypeScript 源码\n(scripts/*.ts / *.aot.ts)"] --> B["godottsx-cli 编译管线"]
     B --> C["开发调试态 (--watch)\n毫秒级增量编译 + SourceMap + 保状态 HMR"]
     B --> D["生产发布态 (export-* / hotupdate-build)\nVector/游标内联 + ts2cpp 原生机器码 + 无源码字节码加密"]
     C --> E["Godot 4.6+ 标准引擎\n(V8 / JSC / Web & 小游戏)"]
@@ -27,17 +27,17 @@ flowchart LR
 | **入门** | [02. 快速开始（Hello World）](./zhcn/02_quickstart.md) | 创建第一个 `@gdclass` 组件、开启增量监听、挂载节点与 Inspector 可视化调参 |
 | **基础** | [03. 组件声明、属性导出与信号](./zhcn/03_component_and_lifecycle.md) | `GodotBehaviour<T>` 生命周期、`@gdexport` 全类型导出、`@gdsignal` 与 `@gdtool` 编辑器扩展 |
 | **基础** | [04. Godot API 互操作与生态](./zhcn/04_godot_interop.md) | 原生类与单例命名规则、数学值类型运算、`RefCounted` / `Node` 内存生命周期与 `npm` 库边界 |
-| **调试** | [05. 断点调试与热重载（HMR）](./zhcn/05_debugging_and_hmr.md) | VS Code `F5` 启动/附加断点、`JsBradge Studio` 编辑器面板、Android USB 联调与保状态 HMR |
+| **调试** | [05. 断点调试与热重载（HMR）](./zhcn/05_debugging_and_hmr.md) | VS Code `F5` 启动/附加断点、`GodotTSX Studio` 编辑器面板、Android USB 联调与保状态 HMR |
 | **进阶** | [06. 性能优化、`defineStruct` 与 `ts2cpp`](./zhcn/06_performance_and_aot.md) | 局部向量逃逸优化、`defineStruct` 连续内存 API、`ts2cpp` 纯数值编译边界与同场景 C# 基准对照 |
 | **进阶** | [07. 多线程与零拷贝并发](./zhcn/07_multithreading.md) | `parallelFor` 同帧并行、`runTaskAsync` 异步计算、`WorkerPool` 多虚拟机池与线程安全规范 |
 | **交付** | [08. 多平台打包、裁剪与热更新](./zhcn/08_build_and_hotupdate.md) | 各平台加固导出、C++ 绑定按需裁剪（Tree-Shaking）、`HotUpdate` 双槽防回滚热更与符号还原 |
-| **参考** | [09. 常见问题（FAQ）与 CLI 命令参考](./zhcn/09_faq_and_cli.md) | 高频疑难排障解答、常见错误码说明与 `jsbradge-cli` 全量参数速查表 |
+| **参考** | [09. 常见问题（FAQ）与 CLI 命令参考](./zhcn/09_faq_and_cli.md) | 高频疑难排障解答、常见错误码说明与 `godottsx-cli` 全量参数速查表 |
 
 ---
 
 ## 核心 SDK API 速查表
 
-所有公开装饰器、运行时工具与 Godot 引擎类型均统一从 `"jsbradge/godot"` 导入：
+所有公开装饰器、运行时工具与 Godot 引擎类型均统一从 `"godottsx/godot"` 导入：
 
 ### 1. 组件与装饰器
 - `GodotBehaviour<TNode>`：挂载脚本基类（提供强类型 `this.owner` 与 `emitSignal(name, ...args)`）

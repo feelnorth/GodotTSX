@@ -11,11 +11,11 @@ function read(relativePath) {
   return fs.readFileSync(path.join(root, relativePath), "utf8");
 }
 
-const registryHeader = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h");
-const registryCpp = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
-const generatedPtrcall = read("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp");
-const runtimeHeader = read("native/jsbradge_runtime/core/jsbradge_runtime.h");
-const runtimeCpp = read("native/jsbradge_runtime/core/jsbradge_runtime.cpp");
+const registryHeader = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
+const registryCpp = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp");
+const generatedPtrcall = read("native/godottsx_runtime/generated/godot_ptrcall_bindings.cpp");
+const runtimeHeader = read("native/godottsx_runtime/core/godottsx_runtime.h");
+const runtimeCpp = read("native/godottsx_runtime/core/godottsx_runtime.cpp");
 
 assert.match(registryHeader, /GDExtensionMethodBindPtr\s+method_bind/);
 assert.match(registryHeader, /resolve_methodbind_ptrcall_binding/);

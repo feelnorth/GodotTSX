@@ -3,14 +3,14 @@
 const assert=require("node:assert/strict");
 function evaluateRuntimeProfileCondition(line,{v8=false,speed=false,direct=false,probes=false}={}){
  switch(line.trim()){
-  case "#if defined(JSBRADGE_WITH_V8)": return v8;
-  case "#if !defined(JSBRADGE_WITH_V8)": return !v8;
-  case "#if defined(JSBRADGE_WITH_V8) && JSBRADGE_NATIVE_CALL_SPEED": return v8&&speed;
-  case "#if JSBRADGE_NATIVE_CALL_SPEED": return speed;
-  case "#if !JSBRADGE_NATIVE_CALL_SPEED": return !speed;
-  case "#if JSBRADGE_DIRECT_GDEXTENSION_CALL": return direct;
-  case "#if !JSBRADGE_DIRECT_GDEXTENSION_CALL": return !direct;
-  case "#if JSBRADGE_ENABLE_TEST_PROBES": return probes;
+  case "#if defined(GODOTTSX_WITH_V8)": return v8;
+  case "#if !defined(GODOTTSX_WITH_V8)": return !v8;
+  case "#if defined(GODOTTSX_WITH_V8) && GODOTTSX_NATIVE_CALL_SPEED": return v8&&speed;
+  case "#if GODOTTSX_NATIVE_CALL_SPEED": return speed;
+  case "#if !GODOTTSX_NATIVE_CALL_SPEED": return !speed;
+  case "#if GODOTTSX_DIRECT_GDEXTENSION_CALL": return direct;
+  case "#if !GODOTTSX_DIRECT_GDEXTENSION_CALL": return !direct;
+  case "#if GODOTTSX_ENABLE_TEST_PROBES": return probes;
   default: assert.fail("出现静态门未认识的预处理条件："+line);
  }
 }

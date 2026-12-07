@@ -96,8 +96,8 @@ func _init() -> void:
 	quit(0)
 
 
-func _create_runtime(engine: String, run_label: String) -> JsBradgeRuntime:
-	var runtime := JsBradgeRuntime.new()
+func _create_runtime(engine: String, run_label: String) -> GodotTSXRuntime:
+	var runtime := GodotTSXRuntime.new()
 	runtime.name = "WrapperRuntime_%s" % run_label
 	root.add_child(runtime)
 
@@ -116,7 +116,7 @@ func _create_runtime(engine: String, run_label: String) -> JsBradgeRuntime:
 	fixture_host.set_meta("array", [1, 2])
 	fixture_host.set_meta("progress", [0.0])
 	fixture_host.set_meta("output", [])
-	fixture_host.set_meta("execute_arguments", PackedStringArray(["/C", "echo", "jsbradge_mutation"]))
+	fixture_host.set_meta("execute_arguments", PackedStringArray(["/C", "echo", "godottsx_mutation"]))
 	fixture_host.set_meta("exit_arguments", PackedStringArray(["/C", "exit", "0"]))
 	fixture_host.set_meta("scale_source_container", [11, 12])
 	var dictionary := {}
@@ -151,13 +151,13 @@ func _create_runtime(engine: String, run_label: String) -> JsBradgeRuntime:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(fixture_dir))
 	var source := FileAccess.get_file_as_string("res://tests/native-container-wrapper-fixture/entry.js")
 	var entry_file := FileAccess.open(fixture_dir.path_join("entry.js"), FileAccess.WRITE)
-	entry_file.store_string("globalThis.__jsbradgeNativeBundleManifest = %s;\n%s" % [JSON.stringify({
+	entry_file.store_string("globalThis.__godottsxNativeBundleManifest = %s;\n%s" % [JSON.stringify({
 		"fixtureHandle": handle,
 		"fixtureTweenHandle": tween_handle,
 		"fixtureRun": run_label
 	}), source])
 	entry_file.close()
-	var manifest_path := fixture_dir.path_join("jsbradge.bundle.json")
+	var manifest_path := fixture_dir.path_join("godottsx.bundle.json")
 	var manifest_file := FileAccess.open(manifest_path, FileAccess.WRITE)
 	manifest_file.store_string(JSON.stringify({
 		"name": "native-container-wrapper-%s" % run_label,
@@ -165,7 +165,7 @@ func _create_runtime(engine: String, run_label: String) -> JsBradgeRuntime:
 		"fixtureHandle": handle,
 		"fixtureTweenHandle": tween_handle,
 		"fixtureRun": run_label,
-		"runtimeContract": "jsbradge-jsenv-v1"
+		"runtimeContract": "godottsx-jsenv-v1"
 	}))
 	manifest_file.close()
 
@@ -211,7 +211,7 @@ func _create_runtime(engine: String, run_label: String) -> JsBradgeRuntime:
 	return runtime
 
 
-func _validate_scale_probe(runtime: JsBradgeRuntime, fixture_host: Node) -> bool:
+func _validate_scale_probe(runtime: GodotTSXRuntime, fixture_host: Node) -> bool:
 	runtime.run_runtime_gc()
 	runtime.run_runtime_gc()
 	var baseline: Dictionary = runtime.get_variant_cell_store_report()
@@ -282,7 +282,7 @@ func _validate_scale_probe(runtime: JsBradgeRuntime, fixture_host: Node) -> bool
 	return true
 
 
-func _dispatch_scale_probe(runtime: JsBradgeRuntime) -> bool:
+func _dispatch_scale_probe(runtime: GodotTSXRuntime) -> bool:
 	var result: Dictionary = runtime.dispatch_behaviour_event({
 		"type": "godot.behaviour.start",
 		"payload": {

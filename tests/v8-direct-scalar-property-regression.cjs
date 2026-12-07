@@ -8,12 +8,12 @@ const { readRepositoryGeneratedTypedBindings } = require("./helpers/generated-ty
 
 const root = path.resolve(__dirname, "..");
 const read = relativePath => fs.readFileSync(path.join(root, relativePath), "utf8");
-const registryHeader = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h");
-const generatedHeader = read("native/jsbradge_runtime/generated/godot_typed_bindings.h");
+const registryHeader = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
+const generatedHeader = read("native/godottsx_runtime/generated/godot_typed_bindings.h");
 const generatedSource = readRepositoryGeneratedTypedBindings(root);
-const arenaHeader = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
-const arenaSource = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp");
-const bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
+const arenaHeader = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
+const arenaSource = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp");
+const bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
 const generator = read("tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs");
 const packageJson = JSON.parse(read("package.json"));
 
@@ -24,17 +24,17 @@ assert.match(
 
 assert.match(
   registryHeader,
-  /enum class JsBradgeTypedScalarKind\s*:\s*uint8_t\s*\{[\s\S]*?NONE[\s\S]*?BOOL[\s\S]*?INT[\s\S]*?FLOAT[\s\S]*?\};/u,
+  /enum class GodotTSXTypedScalarKind\s*:\s*uint8_t\s*\{[\s\S]*?NONE[\s\S]*?BOOL[\s\S]*?INT[\s\S]*?FLOAT[\s\S]*?\};/u,
 );
 assert.match(
   registryHeader,
-  /struct JsBradgeTypedScalarValue\s*\{[\s\S]*?bool_value[\s\S]*?int_value[\s\S]*?float_value[\s\S]*?\};/u,
+  /struct GodotTSXTypedScalarValue\s*\{[\s\S]*?bool_value[\s\S]*?int_value[\s\S]*?float_value[\s\S]*?\};/u,
 );
-assert.match(registryHeader, /JsBradgeTypedScalarPropertyGetter/u);
-assert.match(registryHeader, /JsBradgeTypedScalarPropertySetter/u);
+assert.match(registryHeader, /GodotTSXTypedScalarPropertyGetter/u);
+assert.match(registryHeader, /GodotTSXTypedScalarPropertySetter/u);
 assert.match(registryHeader, /note_generated_property_dispatch\s*\(/u);
 
-const propertyInfo = generatedHeader.match(/struct JsBradgeGeneratedTypedPropertyInfo\s*\{[\s\S]*?\n\};/u);
+const propertyInfo = generatedHeader.match(/struct GodotTSXGeneratedTypedPropertyInfo\s*\{[\s\S]*?\n\};/u);
 assert.ok(propertyInfo, "generated property metadata is missing");
 for (const field of [
   "scalar_kind",
@@ -49,20 +49,20 @@ assert.match(generatedSource, /bool\s+jsb_typed_scalar_get_Node_process_mode\s*\
 assert.match(generatedSource, /bool\s+jsb_typed_scalar_set_Node_process_mode\s*\([\s\S]*?value\.int_value/u);
 
 assert.match(generator, /function scalarPropertyKind\s*\(/u);
-assert.match(generator, /JsBradgeTypedScalarKind::BOOL/u);
-assert.match(generator, /JsBradgeTypedScalarKind::INT/u);
-assert.match(generator, /JsBradgeTypedScalarKind::FLOAT/u);
+assert.match(generator, /GodotTSXTypedScalarKind::BOOL/u);
+assert.match(generator, /GodotTSXTypedScalarKind::INT/u);
+assert.match(generator, /GodotTSXTypedScalarKind::FLOAT/u);
 
 const propertyData = arenaHeader.match(/struct V8DirectTypedPropertyData\s*\{[\s\S]*?\n\};/u);
 assert.ok(propertyData, "V8 direct property metadata is missing");
-assert.match(propertyData[0], /JsBradgeTypedScalarKind\s+scalar_kind/u);
-assert.match(propertyData[0], /JsBradgeTypedScalarPropertyGetter\s+scalar_getter/u);
-assert.match(propertyData[0], /JsBradgeTypedScalarPropertySetter\s+scalar_setter/u);
+assert.match(propertyData[0], /GodotTSXTypedScalarKind\s+scalar_kind/u);
+assert.match(propertyData[0], /GodotTSXTypedScalarPropertyGetter\s+scalar_getter/u);
+assert.match(propertyData[0], /GodotTSXTypedScalarPropertySetter\s+scalar_setter/u);
 
 const scalarConverter = functionBody(bindings, "v8_value_to_typed_scalar");
-assert.match(scalarConverter, /JsBradgeTypedScalarKind::BOOL/u);
-assert.match(scalarConverter, /JsBradgeTypedScalarKind::INT/u);
-assert.match(scalarConverter, /JsBradgeTypedScalarKind::FLOAT/u);
+assert.match(scalarConverter, /GodotTSXTypedScalarKind::BOOL/u);
+assert.match(scalarConverter, /GodotTSXTypedScalarKind::INT/u);
+assert.match(scalarConverter, /GodotTSXTypedScalarKind::FLOAT/u);
 assert.doesNotMatch(scalarConverter, /Get\s*\(|valueOf|toString/u);
 
 const nativeGet = functionBody(bindings, "direct_v8_typed_property_get_to_native");

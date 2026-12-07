@@ -9,18 +9,18 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const clientHeader = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/core/jsbradge_engine_typed_host_client.h"),
+  path.join(root, "native/godottsx_runtime/core/godottsx_engine_typed_host_client.h"),
   "utf8",
 );
 const client = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/core/jsbradge_engine_typed_host_client.cpp"),
+  path.join(root, "native/godottsx_runtime/core/godottsx_engine_typed_host_client.cpp"),
   "utf8",
 );
 const generator = fs.readFileSync(
   path.join(root, "tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs"),
   "utf8",
 );
-const generatedDir = path.join(root, "native/jsbradge_runtime/generated");
+const generatedDir = path.join(root, "native/godottsx_runtime/generated");
 
 function functionBody(source, marker) {
   const start = source.indexOf(marker);
@@ -36,10 +36,10 @@ function functionBody(source, marker) {
   assert.fail(`${marker} body`);
 }
 
-assert.match(clientHeader, /jsbradge_call_engine_typed_raw_ptrcall_unfused\s*\(/u);
+assert.match(clientHeader, /godottsx_call_engine_typed_raw_ptrcall_unfused\s*\(/u);
 const unfused = functionBody(
   client,
-  "bool jsbradge_call_engine_typed_raw_ptrcall_unfused(",
+  "bool godottsx_call_engine_typed_raw_ptrcall_unfused(",
 );
 assert.match(unfused, /host->call_raw_ptrcall\(/u);
 assert.match(unfused, /note_engine_typed_host_call_result\(ok\)/u);
@@ -55,8 +55,8 @@ const scalarBranch = generator.slice(
   scalarBranchStart,
   generator.indexOf("const singleScalarArgVoidKind = directSingleScalarArgVoidMethodKind(", scalarBranchStart),
 );
-assert.match(scalarBranch, /jsbradge_call_engine_typed_raw_ptrcall_unfused\(/u);
-assert.doesNotMatch(scalarBranch, /jsbradge_call_engine_typed_raw_ptrcall\(/u);
+assert.match(scalarBranch, /godottsx_call_engine_typed_raw_ptrcall_unfused\(/u);
+assert.doesNotMatch(scalarBranch, /godottsx_call_engine_typed_raw_ptrcall\(/u);
 
 let scalarCount = 0;
 let scalarUnfusedCount = 0;
@@ -72,14 +72,14 @@ for (const file of fs.readdirSync(generatedDir)) {
   while ((match = scalarPattern.exec(source)) !== null) {
     scalarCount += 1;
     const body = match[0];
-    const unfusedMatches = body.match(/jsbradge_call_engine_typed_raw_ptrcall_unfused\(/gu) || [];
-    const fusedMatches = body.match(/(?<!_unfused)jsbradge_call_engine_typed_raw_ptrcall\(/gu) || [];
+    const unfusedMatches = body.match(/godottsx_call_engine_typed_raw_ptrcall_unfused\(/gu) || [];
+    const fusedMatches = body.match(/(?<!_unfused)godottsx_call_engine_typed_raw_ptrcall\(/gu) || [];
     scalarUnfusedCount += unfusedMatches.length;
     scalarFusedCount += fusedMatches.length;
     assert.ok(unfusedMatches.length === 0 || fusedMatches.length === 0,
       `${file}:${match[1]} has an unexpected raw-ptrcall family`);
   }
-  genericFusedCount += (source.match(/jsbradge_call_engine_typed_raw_ptrcall\(/gu) || []).length;
+  genericFusedCount += (source.match(/godottsx_call_engine_typed_raw_ptrcall\(/gu) || []).length;
 }
 
 assert.ok(generatedShardCount > 0, "generated native shards");

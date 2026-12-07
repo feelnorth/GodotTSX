@@ -59,12 +59,12 @@ const InputSingleton = Input;
 const stockIsMouseButtonPressed = InputSingleton.isMouseButtonPressed;
 const INPUT_CLASS_ID = GODOT_TYPED_CLASS_IDS.Input;
 const INPUT_IS_MOUSE_BUTTON_PRESSED_METHOD_ID = GODOT_TYPED_METHOD_IDS["Input.is_mouse_button_pressed"];
-declare const __jsbradgeTypedGodot: Record<string, unknown> | undefined;
-declare const __jsbradgeFastSingletonHost: FastBoolInt1Host | undefined;
+declare const __godottsxTypedGodot: Record<string, unknown> | undefined;
+declare const __godottsxFastSingletonHost: FastBoolInt1Host | undefined;
 
 const globalInputScope = globalThis as {
-  __jsbradgeTypedGodot?: Record<string, unknown>;
-  __jsbradgeFastSingletonHost?: FastBoolInt1Host;
+  __godottsxTypedGodot?: Record<string, unknown>;
+  __godottsxFastSingletonHost?: FastBoolInt1Host;
 };
 const origPromiseProto = Promise.prototype;
 const origPromiseThen = origPromiseProto.then;
@@ -75,8 +75,8 @@ type FastBoolInt1Host = {
 };
 
 const EMPTY_EXPECTED_NAMESPACE: Record<string, unknown> = {};
-const initTypedNs = globalInputScope.__jsbradgeTypedGodot;
-const initFastHost = globalInputScope.__jsbradgeFastSingletonHost;
+const initTypedNs = globalInputScope.__godottsxTypedGodot;
+const initFastHost = globalInputScope.__godottsxFastSingletonHost;
 const hasInitFastInput =
   Boolean(initTypedNs) &&
   typeof initTypedNs === "object" &&
@@ -96,8 +96,8 @@ export class GodotInputFacade {
 
   /** @internal */
   bindFastHost(): void {
-    const ns = globalInputScope.__jsbradgeTypedGodot;
-    const fh = globalInputScope.__jsbradgeFastSingletonHost;
+    const ns = globalInputScope.__godottsxTypedGodot;
+    const fh = globalInputScope.__godottsxFastSingletonHost;
     if (
       ns &&
       typeof ns === "object" &&
@@ -118,8 +118,8 @@ export class GodotInputFacade {
     if (InputSingleton.isMouseButtonPressed === stockIsMouseButtonPressed) {
       if ((button | 0) === button) {
         if (
-          typeof __jsbradgeTypedGodot === "object" &&
-          __jsbradgeTypedGodot === boundExpectedNamespace &&
+          typeof __godottsxTypedGodot === "object" &&
+          __godottsxTypedGodot === boundExpectedNamespace &&
           boundExpectedNamespace.callSingletonTypedMethod === boundExpectedStockSingleton
         ) {
           if (boundFastHost !== undefined) {
@@ -1074,13 +1074,13 @@ export class GodotJsBehaviourHost {
     this.hostTimersCtor = createHostBehaviourTimersCtor(this.timerHostConfig);
     setGodotRuntimeBridge(this.runtimeContext.typedBridge);
     if (new.target === GodotJsBehaviourHost &&
-        typeof getLifecycleData(globalThis, "__jsbradgeNativeInvokeRegisteredLifecycle") === "function") {
+        typeof getLifecycleData(globalThis, "__godottsxNativeInvokeRegisteredLifecycle") === "function") {
       const instances = this.instances;
-      Object.defineProperty(this, "__jsbradgeDispatchRegisteredLifecycleV1", {
+      Object.defineProperty(this, "__godottsxDispatchRegisteredLifecycleV1", {
         value: (handle: string, methodId: number, args: readonly unknown[]) =>
           this.dispatchRegisteredNativeLifecycle(instances, handle, methodId, args),
       });
-      Object.defineProperty(this, "__jsbradgeFastHostMetaV1", {
+      Object.defineProperty(this, "__godottsxFastHostMetaV1", {
         value: Object.freeze({
           hostPrototype: GodotJsBehaviourHost.prototype,
           instances,
@@ -2673,9 +2673,9 @@ function installGdNodeAccessor(proto: object, propKey: string | symbol, nodePath
 }
 
 /**
- * 工程级自动生成类型扩展槽位（由 `jsbradge-cli` 扫描工程自动在 `libs/jsbradge/types/project.env.d.ts` 中合并注入）。
+ * 工程级自动生成类型扩展槽位（由 `godottsx-cli` 扫描工程自动在 `libs/godottsx/types/project.env.d.ts` 中合并注入）。
  */
-export interface JsBradgeProjectTypes {}
+export interface GodotTSXProjectTypes {}
 
 export type BuiltinGodotInputAction =
   | "ui_accept"
@@ -2692,15 +2692,15 @@ export type BuiltinGodotInputAction =
   | "ui_home"
   | "ui_end";
 
-export type ProjectInputAction = JsBradgeProjectTypes extends { readonly inputActions: infer A extends string }
+export type ProjectInputAction = GodotTSXProjectTypes extends { readonly inputActions: infer A extends string }
   ? BuiltinGodotInputAction | A | (string & {})
   : BuiltinGodotInputAction | (string & {});
 
-export type ProjectResPath = JsBradgeProjectTypes extends { readonly resPaths: infer R extends string }
+export type ProjectResPath = GodotTSXProjectTypes extends { readonly resPaths: infer R extends string }
   ? R | (string & {})
   : string;
 
-export type ProjectNodePath = JsBradgeProjectTypes extends { readonly nodePaths: infer N extends string }
+export type ProjectNodePath = GodotTSXProjectTypes extends { readonly nodePaths: infer N extends string }
   ? N | (string & {})
   : string;
 

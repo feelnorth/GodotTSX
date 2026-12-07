@@ -19,17 +19,17 @@ assert.equal(
 );
 
 const root = path.resolve(__dirname, "..");
-const header = path.join(root, "native/jsbradge_runtime/core/jsbradge_builtin_tag.h");
+const header = path.join(root, "native/godottsx_runtime/core/godottsx_builtin_tag.h");
 const fixture = path.join(__dirname, "fixtures/v8-builtin-tag/v8-builtin-tag.cpp");
 
 assert.equal(process.platform, "win32", "The builtin-tag classifier regression currently requires Windows/MSVC.");
 assert.ok(fs.existsSync(fixture), "Missing real C++ builtin-tag classifier fixture: " + fixture);
 assert.ok(fs.existsSync(header),
-  "Missing implementation: native/jsbradge_runtime/core/jsbradge_builtin_tag.h");
+  "Missing implementation: native/godottsx_runtime/core/godottsx_builtin_tag.h");
 
 const settingsPath = path.join(
   root,
-  ".generated-checks/godotjs-shared-v8-module/GodotJS/jsbradge-v8-build-settings.json",
+  ".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json",
 );
 assert.ok(fs.existsSync(settingsPath),
   "MSVC discovery unavailable: missing exported Windows compiler settings (this is an environment failure, not classifier RED).");
@@ -44,7 +44,7 @@ const vsDevCmd = path.join(installRoot, "Common7/Tools/VsDevCmd.bat");
 assert.ok(fs.existsSync(vsDevCmd),
   "MSVC environment unavailable: VsDevCmd.bat not found (this is an environment failure, not classifier RED).");
 
-const runDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-v8-builtin-tag-"));
+const runDir = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-v8-builtin-tag-"));
 const executable = path.join(runDir, "v8-builtin-tag.exe");
 const environmentCommand = renderVsDevCmdEnvironmentCommand(vsDevCmd);
 const environmentResult = cp.spawnSync(

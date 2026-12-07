@@ -43,8 +43,8 @@ require("./v8-native-call-transport-regression.cjs").negativeControls();
 const { createWindowsV8BuildDescriptor, windowsV8RuntimeArtifactDefinition } =
   require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 const read = name => require("./helpers/v8-native-call-transport-source.cjs").restore(fs.readFileSync(path.join(root, name), "utf8"),path.basename(name)).replace(/\r\n/g, "\n");
-const manifest = JSON.parse(read("native/jsbradge_runtime/generated/godot-native-method-routes.manifest.json"));
-const plans = read("native/jsbradge_runtime/generated/godot_native_method_plans.cpp");
+const manifest = JSON.parse(read("native/godottsx_runtime/generated/godot-native-method-routes.manifest.json"));
+const plans = read("native/godottsx_runtime/generated/godot_native_method_plans.cpp");
 const compact = preprocess(plans, false);
 const speed = preprocess(plans, true);
 assert.equal(createWindowsV8BuildDescriptor().bindingProfile, "compact");
@@ -64,14 +64,14 @@ for (const bindingProfile of ["compact", "speed"]) {
   }
 }
 assert.throws(() => windowsV8RuntimeArtifactDefinition(root, { target: "template_debug", testProbes: true, bindingProfile: "speed" }));
-assert.ok(!compact.includes("JsBradgeNativeSpecializedSignature"));
-assert.ok(!compact.includes("jsbradge_native_method_specialization.h"));
+assert.ok(!compact.includes("GodotTSXNativeSpecializedSignature"));
+assert.ok(!compact.includes("godottsx_native_method_specialization.h"));
 const shapes = new Set();
 for (const signature of manifest.signatures) {
-  const kinds = [kind(signature.returnType.kind), "JsBradgeNativeReturnOwnership::" + signature.returnOwnership,
+  const kinds = [kind(signature.returnType.kind), "GodotTSXNativeReturnOwnership::" + signature.returnOwnership,
     ...signature.arguments.map(argument => kind(argument.kind))];
-  const expression = "&JsBradgeNativeSpecializedSignature<" + kinds.join(", ") + ">::executor,";
-  const begin = speed.indexOf("const JsBradgeNativeSignaturePlan native_signature_" + signature.signatureId + " = {");
+  const expression = "&GodotTSXNativeSpecializedSignature<" + kinds.join(", ") + ">::executor,";
+  const begin = speed.indexOf("const GodotTSXNativeSignaturePlan native_signature_" + signature.signatureId + " = {");
   assert.ok(begin >= 0);
   const end = speed.indexOf("\n};", begin);
   assert.ok(speed.slice(begin, end).includes(expression), "signature/executor mismatch: " + signature.signatureId);
@@ -80,28 +80,28 @@ for (const signature of manifest.signatures) {
 assert.equal(shapes.size, manifest.bindingProfiles.specializedCodeShapeCount);
 assert.equal(manifest.bindingProfiles.default, "compact");
 assert.equal(manifest.bindingProfiles.runtimeFallback, false);
-const specialization = read("native/jsbradge_runtime/core/jsbradge_native_method_specialization.h");
+const specialization = read("native/godottsx_runtime/core/godottsx_native_method_specialization.h");
 for (const contract of [
   "signature.argument_count != argument_count", "signature.return_type.kind != ReturnKind",
   "signature.return_ownership != Ownership", "signature.arguments[index].kind != kinds[index]",
   "Index >= size_t(supplied_argument_count)", "default_index >= spec.default_count",
   "spec.defaults[default_index].argument_index != Index", "spec.defaults[default_index].initialize(arguments[Index])",
-  "jsbradge_prepare_native_argument<Kind>", "jsbradge_initialize_native_result<ReturnKind, Ownership>",
-  "jsbradge_native_result_pointer<ReturnKind>", "&& ...",
+  "godottsx_prepare_native_argument<Kind>", "godottsx_initialize_native_result<ReturnKind, Ownership>",
+  "godottsx_native_result_pointer<ReturnKind>", "&& ...",
 ]) assert.ok(specialization.includes(contract), "missing specialized contract: " + contract);
 assert.doesNotMatch(specialization, /std::visit|switch\s*\(/);
-const registry = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
-const resolver = registry.slice(registry.indexOf("const JsBradgeBoundNativeMethodPlan *JsBradgeTypedBindingRegistry::resolve_native_method_plan("),
-  registry.indexOf("void JsBradgeTypedBindingRegistry::register_typed_property_getter("));
+const registry = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp");
+const resolver = registry.slice(registry.indexOf("const GodotTSXBoundNativeMethodPlan *GodotTSXTypedBindingRegistry::resolve_native_method_plan("),
+  registry.indexOf("void GodotTSXTypedBindingRegistry::register_typed_property_getter("));
 assert.ok(resolver.indexOf("executor->matches(*spec.signature)") < resolver.indexOf("plan->engine_method ="));
 assert.match(resolver, /!spec\.signature->executor->matches\(\*spec\.signature\)\) return nullptr/);
-const kernel = read("native/jsbradge_runtime/core/jsbradge_native_method_kernel.cpp");
-assert.match(kernel, /#if JSBRADGE_NATIVE_CALL_SPEED[\s\S]*?signature\.executor->prepare\([\s\S]*?#else[\s\S]*?prepare_argument\(/);
-const codec = read("native/jsbradge_runtime/core/jsbradge_native_method_codec.h");
+const kernel = read("native/godottsx_runtime/core/godottsx_native_method_kernel.cpp");
+assert.match(kernel, /#if GODOTTSX_NATIVE_CALL_SPEED[\s\S]*?signature\.executor->prepare\([\s\S]*?#else[\s\S]*?prepare_argument\(/);
+const codec = read("native/godottsx_runtime/core/godottsx_native_method_codec.h");
 for (const guard of [
   "value.prepared_kind == Kind ? value.get_if<T>() : nullptr",
   "size_t(argument_index) >= validated.arguments.size()", "is_typed_class_compatible(object.class_id, class_id)",
-  "engine_object == nullptr", "result.owns_ptrcall_ref", "JsBradgeNativeReturnOwnership::PTRCALL_REF_TRANSFER",
+  "engine_object == nullptr", "result.owns_ptrcall_ref", "GodotTSXNativeReturnOwnership::PTRCALL_REF_TRANSFER",
 ]) assert.ok(codec.includes(guard), "missing shared safety guard: " + guard);
 for (const option of ["--binding-profile=other", "--binding-profile=", "--binding-profile=speed --binding-profile=compact"]) {
   const run = cp.spawnSync(process.execPath, ["tools/native-runtime-build-toolchain/build-windows-v8.cjs", ...option.split(" ")],
@@ -112,7 +112,7 @@ for (const option of ["--binding-profile=other", "--binding-profile=", "--bindin
 const python = process.env.PYTHON || path.join(root, ".tools/py-scons/Scripts/python.exe");
 const run = cp.spawnSync(python, ["-c", [
   "import sys, json",
-  "sys.path.insert(0, 'native/jsbradge_runtime/build/scons')",
+  "sys.path.insert(0, 'native/godottsx_runtime/build/scons')",
   "from output_paths import validate_binding_profile, runtime_output_path, runtime_object_root",
   "assert validate_binding_profile({}, 'windows', 'v8') == 'compact'",
   "for platform, variant in [('android', 'v8'), ('web', ''), ('windows', ''), ('ios', '')]:",
@@ -136,7 +136,7 @@ console.log("V8 native call profile static and build-path regression passed.");
 require("./v8-native-value-ownership-regression.cjs").run();
 require("./v8-native-name-input-regression.cjs").run();
 
-function kind(value) { return "JSBRADGE_ENGINE_TYPED_VALUE_" + value.toUpperCase(); }
+function kind(value) { return "GODOTTSX_ENGINE_TYPED_VALUE_" + value.toUpperCase(); }
 function preprocess(source, enabledSpeed) {
   const lines = [], stack = [];
   let enabled = true;
@@ -144,9 +144,9 @@ function preprocess(source, enabledSpeed) {
     if (line.startsWith("#if ")) {
       const expression = line.slice(4);
       let condition;
-      if (expression === "defined(JSBRADGE_WITH_V8)") condition = true;
-      else if (expression === "JSBRADGE_NATIVE_CALL_SPEED") condition = enabledSpeed;
-      else if (expression === "JSBRADGE_ENABLE_TEST_PROBES") condition = false;
+      if (expression === "defined(GODOTTSX_WITH_V8)") condition = true;
+      else if (expression === "GODOTTSX_NATIVE_CALL_SPEED") condition = enabledSpeed;
+      else if (expression === "GODOTTSX_ENABLE_TEST_PROBES") condition = false;
       else assert.fail("Unknown generated preprocessor condition: " + expression);
       stack.push({ enabled, condition });
       enabled = enabled && condition;

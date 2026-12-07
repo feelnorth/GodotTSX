@@ -179,7 +179,7 @@ function createSandbox() {
     Date,
     GameGlobal: {},
     wx,
-    __jsbradgeEmitRuntimeLog() {},
+    __godottsxEmitRuntimeLog() {},
   };
   root.globalThis = root;
 
@@ -226,7 +226,7 @@ function createSandbox() {
 async function main() {
   const { root, wx, loadModule, bytes, sha256 } = createSandbox();
   loadModule('index.js');
-  const sdk = root.__jsbradgeGodotSDK;
+  const sdk = root.__godottsxGodotSDK;
 
   assert.equal(sdk.getSnapshot().stageC.mediaResource, true);
   assert.ok(sdk.modules.includes('resType'));

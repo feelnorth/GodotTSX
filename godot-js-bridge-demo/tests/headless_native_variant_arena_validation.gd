@@ -12,7 +12,7 @@ func _run() -> void:
 	var engine := "v8" if user_args.is_empty() else String(user_args[0])
 	_require(engine == "v8", "windows_v8_only")
 
-	var runtime := JsBradgeRuntime.new()
+	var runtime := GodotTSXRuntime.new()
 	root.add_child(runtime)
 	runtime.initialize_runtime({
 		"requestedEngine": "v8",

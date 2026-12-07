@@ -57,7 +57,7 @@ assert.equal(parentDestroy.after.nodeStateQueryFailureCount, 0);
 assert.equal(parentDestroy.after.identityMapEntryCount, parentDestroy.before.identityMapEntryCount);
 
 console.log(JSON.stringify({
-  schema: "jsbradge-v8-turn-admission-pin-audit-v1",
+  schema: "godottsx-v8-turn-admission-pin-audit-v1",
   timing: false,
   lifecycle: {
     file: lifecycle.file,

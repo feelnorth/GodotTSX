@@ -1,0 +1,32 @@
+{
+  "name": "basketball",
+  "entry": "entry.js",
+  "modules": [
+    "JSBallBehaviour.js",
+    "JSGameManager.js",
+    "entry.js",
+    "entry.mjs.js",
+    "godottsx/async-module-loader.js",
+    "godottsx/behaviour-runtime.js",
+    "godottsx/generated/godot.full.generated.js",
+    "godottsx/generated/godot.full.ids.js",
+    "godottsx/generated/godot.full.public.js",
+    "godottsx/generated/godot.typed.generated.js",
+    "godottsx/generated/godot.typed.ids.js",
+    "godottsx/godot-native-containers.js",
+    "godottsx/godot-runtime-context.js",
+    "godottsx/godot-typed-api.js",
+    "godottsx/godot-typed-internal.js",
+    "godottsx/godot-variant-types.js",
+    "godottsx/godot.js",
+    "godottsx/index.js",
+    "godottsx/worker-runtime.js",
+    "node_modules/godottsx/godot.js"
+  ],
+  "runtimeContract": "godottsx-jsenv-v1",
+  "supportedBackends": [
+    "quickjs-ng",
+    "v8"
+  ],
+  "businessLogicOwner": "typescript"
+}

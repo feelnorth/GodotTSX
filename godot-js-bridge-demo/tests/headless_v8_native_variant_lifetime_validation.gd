@@ -12,7 +12,7 @@ func _run() -> void:
 	var engine := "v8" if user_args.is_empty() else String(user_args[0])
 	_require(engine == "v8", "windows_v8_only")
 
-	var runtime := JsBradgeRuntime.new()
+	var runtime := GodotTSXRuntime.new()
 	root.add_child(runtime)
 	_initialize_v8(runtime, "v8-native-variant-lifetime-validation")
 	_require_v8(runtime, "v8_runtime_initialized")
@@ -189,7 +189,7 @@ func _run() -> void:
 	quit(0)
 
 
-func _initialize_v8(runtime: JsBradgeRuntime, bundle_name: String) -> void:
+func _initialize_v8(runtime: GodotTSXRuntime, bundle_name: String) -> void:
 	runtime.initialize_runtime({
 		"requestedEngine": "v8",
 		"runtimePlatform": "windows",
@@ -198,7 +198,7 @@ func _initialize_v8(runtime: JsBradgeRuntime, bundle_name: String) -> void:
 	})
 
 
-func _initialize_quickjs(runtime: JsBradgeRuntime, bundle_name: String) -> void:
+func _initialize_quickjs(runtime: GodotTSXRuntime, bundle_name: String) -> void:
 	runtime.initialize_runtime({
 		"requestedEngine": "quickjs-ng",
 		"runtimePlatform": "windows",
@@ -212,7 +212,7 @@ func _is_v8_health(health: Dictionary) -> bool:
 	return bool(health.get("initialized", false)) and String(backend.get("engine", "")) == "v8"
 
 
-func _require_v8(runtime: JsBradgeRuntime, label: String) -> void:
+func _require_v8(runtime: GodotTSXRuntime, label: String) -> void:
 	_require(_is_v8_health(runtime.get_runtime_health()), label)
 
 

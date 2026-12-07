@@ -7,7 +7,7 @@ bool snapshot_v8_direct_method_dispatch_impl(
   out.reset();
   if (isolate == nullptr || data.IsEmpty() || !data->IsObject()) return false;
   v8::Local<v8::Object> callback_data = data.As<v8::Object>();
-  if (callback_data->InternalFieldCount() < JSBRADGE_STABLE_CALLBACK_DATA_FIELD_COUNT) return false;
+  if (callback_data->InternalFieldCount() < GODOTTSX_STABLE_CALLBACK_DATA_FIELD_COUNT) return false;
   auto *slot = static_cast<V8StableCallbackSlot *>(
       callback_data->GetAlignedPointerFromInternalField(0));
   uint32_t captured_epoch = 0;

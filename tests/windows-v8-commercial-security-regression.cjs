@@ -23,13 +23,13 @@ const {
   resolveWindowsShippingDllPath,
   stampShippingDllKey,
   unscrambleV8CachedDataV3,
-} = require("../tools/jsbradge-bundle-crypto/jsbradge-bundle-crypto.cjs");
-const { compileProjectAotNativeDll } = require("../tools/jsbradge-aot/compile-ts-aot.cjs");
+} = require("../tools/godottsx-bundle-crypto/godottsx-bundle-crypto.cjs");
+const { compileProjectAotNativeDll } = require("../tools/godottsx-aot/compile-ts-aot.cjs");
 const {
   runBundleOnce,
   runExportWindows,
   syncBinariesAndEditor,
-} = require("../tools/jsbradge-cli/jsbradge-cli.cjs");
+} = require("../tools/godottsx-cli/godottsx-cli.cjs");
 
 const SECRET_LITERAL = "SUPER_SECRET_VAULT_SALT_99887766_DO_NOT_LEAK";
 const SECRET_METHOD_IDENTIFIER = "computeInternalSecretChecksumAlpha";
@@ -486,8 +486,8 @@ function whiteboxDecryptAndParseJse(jseBuf, masterKey32) {
 }
 
 function resolveVcvars64() {
-  if (process.env.JSBRADGE_MSVC_VCVARS64 && fs.existsSync(process.env.JSBRADGE_MSVC_VCVARS64)) {
-    return process.env.JSBRADGE_MSVC_VCVARS64;
+  if (process.env.GODOTTSX_MSVC_VCVARS64 && fs.existsSync(process.env.GODOTTSX_MSVC_VCVARS64)) {
+    return process.env.GODOTTSX_MSVC_VCVARS64;
   }
   const pf86 = process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)";
   const vswhere = path.join(pf86, "Microsoft Visual Studio/Installer/vswhere.exe");
@@ -818,13 +818,13 @@ function createFixtureProject(tempBase, profile) {
   fs.mkdirSync(path.join(projDir, "scripts/core"), { recursive: true });
   fs.mkdirSync(path.join(projDir, "scenes"), { recursive: true });
 
-  const gdextSrc = path.join(root, "godot-js-bridge-demo/addons/jsbradge_runtime/jsbradge_runtime.gdextension");
-  const gdextDst = path.join(projDir, "addons/jsbradge_runtime/jsbradge_runtime.gdextension");
+  const gdextSrc = path.join(root, "godot-js-bridge-demo/addons/godottsx_runtime/godottsx_runtime.gdextension");
+  const gdextDst = path.join(projDir, "addons/godottsx_runtime/godottsx_runtime.gdextension");
   fs.mkdirSync(path.dirname(gdextDst), { recursive: true });
   fs.copyFileSync(gdextSrc, gdextDst);
 
   fs.writeFileSync(
-    path.join(projDir, "addons/jsbradge_runtime/native-runtime-selection.json"),
+    path.join(projDir, "addons/godottsx_runtime/native-runtime-selection.json"),
     JSON.stringify({ engine: "v8", typedHostMode: "public-gdextension", bindingProfile: profile }, null, 2) + "\n",
     "utf8",
   );
@@ -868,7 +868,7 @@ function createFixtureProject(tempBase, profile) {
   fs.writeFileSync(
     path.join(projDir, "scripts/VaultController.ts"),
     [
-      'import { GodotBehaviour, gdclass, gdexport, gdsignal } from "jsbradge/godot";',
+      'import { GodotBehaviour, gdclass, gdexport, gdsignal } from "godottsx/godot";',
       `import { ${AOT_EXPORT_FN_DAMAGE}, ${AOT_EXPORT_FN_SIG} } from "./core/combat_kernel";`,
       "",
       `@gdclass({ name: "VaultController", base: "Node" })`,
@@ -902,12 +902,12 @@ function createFixtureProject(tempBase, profile) {
       "    const startText = Function.prototype.toString.call(this.Start);",
       `    const leakedInToString = startText.includes("${SECRET_LITERAL}") || startText.includes("seedMultiplier") || startText.includes("${AOT_EXPORT_FN_DAMAGE}");`,
       "    const g = globalThis as Record<string, unknown>;",
-      "    const facKey = ['__jsbradge', 'NativeModuleFactories'].join('');",
-      "    const manKey = ['__jsbradge', 'NativeBundleManifest'].join('');",
-      "    const insKey = ['__jsbradge', 'NativeInstallCommonJsBundle'].join('');",
-      "    const cacKey = ['__jsbradge', 'NativeModuleCache'].join('');",
-      "    const hotKey = ['__jsbradge', 'NativeHotRequireModules'].join('');",
-      "    const dbgKey = ['__jsbradge', 'NativeDebugState'].join('');",
+      "    const facKey = ['__godottsx', 'NativeModuleFactories'].join('');",
+      "    const manKey = ['__godottsx', 'NativeBundleManifest'].join('');",
+      "    const insKey = ['__godottsx', 'NativeInstallCommonJsBundle'].join('');",
+      "    const cacKey = ['__godottsx', 'NativeModuleCache'].join('');",
+      "    const hotKey = ['__godottsx', 'NativeHotRequireModules'].join('');",
+      "    const dbgKey = ['__godottsx', 'NativeDebugState'].join('');",
       "    const globalsClean = !(facKey in g) && !(manKey in g) && !(insKey in g) && !(cacKey in g) && !(hotKey in g) && !(dbgKey in g);",
       '    this.emitSignal("vaultComputed", digest, `${dmg}:${sig.toString(16)}`, leakedInToString, globalsClean);',
       "  }",
@@ -920,7 +920,7 @@ function createFixtureProject(tempBase, profile) {
   fs.writeFileSync(
     path.join(projDir, "scripts/VaultReceiver.ts"),
     [
-      'import { GodotBehaviour, gdclass } from "jsbradge/godot";',
+      'import { GodotBehaviour, gdclass } from "godottsx/godot";',
       "",
       `@gdclass({ name: "VaultReceiver", base: "Node" })`,
       "export class VaultReceiver extends GodotBehaviour {",
@@ -933,7 +933,7 @@ function createFixtureProject(tempBase, profile) {
     "utf8",
   );
 
-  // Authorized boot probe auditing JSBRADGE_SHIPPING ClassDB surface & supporting live RAM scan hold
+  // Authorized boot probe auditing GODOTTSX_SHIPPING ClassDB surface & supporting live RAM scan hold
   fs.writeFileSync(
     path.join(projDir, "scenes/boot_probe.gd"),
     [
@@ -1010,7 +1010,7 @@ function createFixtureProject(tempBase, profile) {
       '[node name="Main" type="Node"]',
       'script = ExtResource("3_bp")',
       "",
-      '[node name="JsBradgeRuntime" type="JsBradgeRuntime" parent="."]',
+      '[node name="GodotTSXRuntime" type="GodotTSXRuntime" parent="."]',
       "",
       '[node name="Receiver" type="Node" parent="."]',
       'script = ExtResource("2_vr")',
@@ -1036,7 +1036,7 @@ function createFixtureProject(tempBase, profile) {
       'run/main_scene="res://scenes/main.tscn"',
       "",
       "[editor_plugins]",
-      'enabled=PackedStringArray("res://addons/jsbradge_editor/plugin.cfg")',
+      'enabled=PackedStringArray("res://addons/godottsx_editor/plugin.cfg")',
       "",
     ].join("\n"),
     "utf8",
@@ -1045,7 +1045,7 @@ function createFixtureProject(tempBase, profile) {
   fs.mkdirSync(path.join(projDir, ".godot"), { recursive: true });
   fs.writeFileSync(
     path.join(projDir, ".godot/extension_list.cfg"),
-    "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n",
+    "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n",
     "utf8",
   );
 
@@ -1133,17 +1133,17 @@ async function main() {
       assert.equal(fs.existsSync(devMapPath), true, "Windows release export must not delete local dev SourceMap");
 
       // v4 Static Acceptance #1 + Stealth De-Branding: Exported directory contains ONLY [VaultGame.exe, VaultGame.pck, gd_native_core.dll]
-      // Zero standalone jsbradge_aot.dll or jsbradge_runtime.dll on disk!
+      // Zero standalone godottsx_aot.dll or godottsx_runtime.dll on disk!
       const exePath = path.join(outDir, "VaultGame.exe");
       const pckPath = path.join(outDir, "VaultGame.pck");
       const dllPath = path.join(outDir, STEALTH_RUNTIME_DLL_NAME);
-      const aotDllPath = path.join(outDir, "jsbradge_aot.dll");
-      const keyFile = path.join(projDir, ".jsbradge/windows-release.key");
-      assert.equal(fs.existsSync(aotDllPath), false, `[${profile}] Standalone jsbradge_aot.dll MUST NOT exist on disk!`);
+      const aotDllPath = path.join(outDir, "godottsx_aot.dll");
+      const keyFile = path.join(projDir, ".godottsx/windows-release.key");
+      assert.equal(fs.existsSync(aotDllPath), false, `[${profile}] Standalone godottsx_aot.dll MUST NOT exist on disk!`);
       assert.equal(
-        fs.existsSync(path.join(outDir, "jsbradge_runtime.dll")),
+        fs.existsSync(path.join(outDir, "godottsx_runtime.dll")),
         false,
-        `[${profile}] Branded jsbradge_runtime.dll MUST NOT exist on disk in stealth export!`,
+        `[${profile}] Branded godottsx_runtime.dll MUST NOT exist on disk in stealth export!`,
       );
       assert.deepEqual(
         fs.readdirSync(outDir).sort(),
@@ -1151,27 +1151,27 @@ async function main() {
         `[${profile}] Exported directory must contain ONLY 3 files (EXE + PCK + stealth runtime DLL)`,
       );
 
-      // 1. Audit PCK & headerless stealth archive raw bytes (Zero JsBradge brand, zero .ts paths, zero selection JSON)
+      // 1. Audit PCK & headerless stealth archive raw bytes (Zero GodotTSX brand, zero .ts paths, zero selection JSON)
       const stealthArchivePckKey = STEALTH_ARCHIVE_RES_PATH.replace(/^res:\/\//, "");
       const pckBytes = fs.readFileSync(pckPath);
       const pckEntries = extractPckEntries(pckBytes);
       assert.equal(pckEntries.has("scripts/core/combat_kernel.ts"), false, `[${profile}] PCK must omit pure helper .ts modules!`);
       assert.equal(pckEntries.has("scripts/VaultController.ts"), false, `[${profile}] PCK must anonymize @gdclass .ts script paths!`);
       assert.equal(pckEntries.has("scripts/VaultReceiver.ts"), false, `[${profile}] PCK must anonymize @gdclass .ts script paths!`);
-      assert.equal(pckEntries.has("addons/jsbradge_runtime/native-runtime-selection.json"), false, `[${profile}] PCK must exclude native-runtime-selection.json!`);
-      assert.equal(pckEntries.has("bundle/jsbradge.bundle.jse"), false, `[${profile}] PCK must not use branded bundle/jsbradge.bundle.jse path!`);
+      assert.equal(pckEntries.has("addons/godottsx_runtime/native-runtime-selection.json"), false, `[${profile}] PCK must exclude native-runtime-selection.json!`);
+      assert.equal(pckEntries.has("bundle/godottsx.bundle.jse"), false, `[${profile}] PCK must not use branded bundle/godottsx.bundle.jse path!`);
       assert.equal(pckEntries.has(stealthArchivePckKey), true, `[${profile}] PCK must contain ${stealthArchivePckKey}`);
       const gdrStubEntries = [...pckEntries.keys()].filter((k) => /^_r\/s_[0-9a-f]{12}\.gdr$/.test(k));
       assert.equal(gdrStubEntries.length, 2, `[${profile}] Expected 2 anonymized .gdr script stubs in PCK, got ${gdrStubEntries.join(",")}`);
       assert.equal(
-        [...pckEntries.keys()].some((k) => k.endsWith(".ts") || k.endsWith(".js") || /jsbradge/i.test(k)),
+        [...pckEntries.keys()].some((k) => k.endsWith(".ts") || k.endsWith(".js") || /godottsx/i.test(k)),
         false,
-        `[${profile}] PCK entry table leaked .ts/.js or jsbradge path: ${[...pckEntries.keys()].join(", ")}`,
+        `[${profile}] PCK entry table leaked .ts/.js or godottsx path: ${[...pckEntries.keys()].join(", ")}`,
       );
       assert.equal(
-        /jsbradge/i.test(pckBytes.toString("latin1")),
+        /godottsx/i.test(pckBytes.toString("latin1")),
         false,
-        `[${profile}] Raw VaultGame.pck leaked 'jsbradge' brand string!`,
+        `[${profile}] Raw VaultGame.pck leaked 'godottsx' brand string!`,
       );
       assert.equal(pckBytes.includes(Buffer.from("VaultController", "utf8")), false, `[${profile}] Raw VaultGame.pck leaked script filename VaultController!`);
       assert.equal(pckBytes.includes(Buffer.from("VaultReceiver", "utf8")), false, `[${profile}] Raw VaultGame.pck leaked script filename VaultReceiver!`);
@@ -1188,7 +1188,7 @@ async function main() {
       assert.equal(pckBytes.includes(Buffer.from(AOT_EXPORT_FN_DAMAGE, "utf8")), false);
       assert.equal(pckBytes.includes(Buffer.from("sourceMappingURL", "utf8")), false);
       assert.equal(pckBytes.includes(Buffer.from("jb_k0", "ascii")), false);
-      assert.equal(pckBytes.includes(Buffer.from("jsbradge_aot", "ascii")), false);
+      assert.equal(pckBytes.includes(Buffer.from("godottsx_aot", "ascii")), false);
 
       // 2. Whitebox Red-Team Audit on decrypted .jse payload, V8 bytecode & embedded zero-export AOT PE!
       const rawKeyBytes = Buffer.from(fs.readFileSync(keyFile, "utf8").trim(), "hex");
@@ -1207,11 +1207,11 @@ async function main() {
       assert.equal(decryptedInner.includes(Buffer.from("scripts/VaultController.js", "utf8")), false);
       assert.equal(decryptedInner.includes(Buffer.from("combat_kernel", "utf8")), false);
       for (const sdkLeak of [
-        "jsbradge/worker-runtime",
-        "jsbradge/behaviour-runtime",
-        "jsbradge/godot-typed-api",
-        "jsbradge/godot-native-containers",
-        "jsbradge/godot",
+        "godottsx/worker-runtime",
+        "godottsx/behaviour-runtime",
+        "godottsx/godot-typed-api",
+        "godottsx/godot-native-containers",
+        "godottsx/godot",
         "JSB_METHOD_NOT_BOUND",
         "JSB_OBJECT_DISPOSED",
         "__jb_s",
@@ -1221,7 +1221,7 @@ async function main() {
         assert.equal(
           decryptedInner.includes(Buffer.from(sdkLeak, "utf8")),
           false,
-          `[${profile}] Decrypted .jse leaked JsBradge framework SDK path/symbol: ${sdkLeak}`,
+          `[${profile}] Decrypted .jse leaked GodotTSX framework SDK path/symbol: ${sdkLeak}`,
         );
       }
       assert.equal(parsedJse.manifest._af, undefined, `[${profile}] .jse manifest must not reference external _af file`);
@@ -1316,7 +1316,7 @@ async function main() {
       const aotHdrSliceOffset = parsedJse.embeddedAot.aotInnerOffset;
       const bcNeedleMidHex = parsedJse.ctrlPlaintext.subarray(aotHdrSliceOffset, aotHdrSliceOffset + 36).toString("hex");
 
-      // 3. Audit stamped shipping jsbradge_runtime.dll raw bytes: FindCrypt constants + PE Export Table + PDB
+      // 3. Audit stamped shipping godottsx_runtime.dll raw bytes: FindCrypt constants + PE Export Table + PDB
       const dllBytes = fs.readFileSync(dllPath);
       assert.equal(dllBytes.includes(SLOT_LOCATOR_MAGIC), false);
       for (let s = 0; s < SHARD_LOCATOR_MAGICS.length; s += 1) {
@@ -1351,17 +1351,17 @@ async function main() {
       assert.equal(rtPeInfo.dbgRva, 0, `[${profile}] Shipping ${STEALTH_RUNTIME_DLL_NAME} must have /DEBUG:NONE (dbgRva=0)`);
       assert.equal(rtPeInfo.hasPdb, false, `[${profile}] Shipping ${STEALTH_RUNTIME_DLL_NAME} leaked .pdb string`);
       assert.equal(
-        /jsbradge/i.test(dllBytes.toString("latin1")),
+        /godottsx/i.test(dllBytes.toString("latin1")),
         false,
-        `[${profile}] Shipping ${STEALTH_RUNTIME_DLL_NAME} leaked 'jsbradge' brand/architectural string!`,
+        `[${profile}] Shipping ${STEALTH_RUNTIME_DLL_NAME} leaked 'godottsx' brand/architectural string!`,
       );
       assert.equal(
-        dllBytes.includes(Buffer.from("jsbradge", "utf16le")) ||
-          dllBytes.includes(Buffer.from("JsBradge", "utf16le")) ||
+        dllBytes.includes(Buffer.from("godottsx", "utf16le")) ||
+          dllBytes.includes(Buffer.from("GodotTSX", "utf16le")) ||
           dllBytes.includes(Buffer.from("J\0\0\0s\0\0\0B\0\0\0r\0\0\0a\0\0\0d\0\0\0g\0\0\0e\0\0\0", "latin1")) ||
           dllBytes.includes(Buffer.from("j\0\0\0s\0\0\0b\0\0\0r\0\0\0a\0\0\0d\0\0\0g\0\0\0e\0\0\0", "latin1")),
         false,
-        `[${profile}] Shipping ${STEALTH_RUNTIME_DLL_NAME} leaked UTF-16LE / UTF-32LE 'JsBradge' GDCLASS string!`,
+        `[${profile}] Shipping ${STEALTH_RUNTIME_DLL_NAME} leaked UTF-16LE / UTF-32LE 'GodotTSX' GDCLASS string!`,
       );
       assert.equal(
         dllBytes.includes(Buffer.from(".?AV", "ascii")) && /godot@@/.test(dllBytes.toString("latin1")),
@@ -1376,16 +1376,16 @@ async function main() {
 
       for (const landmark of [
         "JSBPK001",
-        "jsbradge-jse-",
+        "godottsx-jse-",
         "jb-c2",
         "jb-m2",
         "jb-aot-v2",
         "jb_k0",
-        "JSBRADGE_BUNDLE_HEX_KEY",
+        "GODOTTSX_BUNDLE_HEX_KEY",
         "JSBPSTUB1",
         "override.cfg",
         "NtQueryInformationProcess",
-        "__jsbradgeNativeModuleFactories",
+        "__godottsxNativeModuleFactories",
         "shipping_requires_protected_bundle",
         "protected_bundle_auth_failed",
         "devtools://devtools/bundled/js_app.html",
@@ -1393,22 +1393,22 @@ async function main() {
         "evaluate_debug_expression",
         "get_recent_console_entries",
         "get_default_runtime",
-        "__jsbradgeNativeHotRequireModules",
+        "__godottsxNativeHotRequireModules",
         "createV8FastSuite",
-        "jsbradge-v8-fast-suite.js",
-        "jsbradge-v8-console-capture.js",
-        "jsbradge-native-bootstrap.js",
-        "jsbradge-native-puerts-host-bootstrap.js",
+        "godottsx-v8-fast-suite.js",
+        "godottsx-v8-console-capture.js",
+        "godottsx-native-bootstrap.js",
+        "godottsx-native-puerts-host-bootstrap.js",
         "String.fromCharCode(95",
-        'from "jsbradge/godot"',
+        'from "godottsx/godot"',
         // FOR_ENCRYPTION_AI.md Section II.1 & IV.1 & VI[4] complete zero-leak string audit:
-        "__jsbradgeReceiveGodotEvent",
-        "__jsbradgeNativeReceiveGodotEvent",
-        "__jsbradgeBackendTypedObjectRef",
-        "__jsbradgeNativeModuleSources",
-        "__jsbradgeNativeBundleManifest",
-        "jsbradge-native-install-commonjs-bundle.js",
-        "__jsbradgeNativeInstallCommonJsBundle",
+        "__godottsxReceiveGodotEvent",
+        "__godottsxNativeReceiveGodotEvent",
+        "__godottsxBackendTypedObjectRef",
+        "__godottsxNativeModuleSources",
+        "__godottsxNativeBundleManifest",
+        "godottsx-native-install-commonjs-bundle.js",
+        "__godottsxNativeInstallCommonJsBundle",
         "external_object_register_failed",
         "typedClassId",
         "typedObjectHandle",
@@ -1417,7 +1417,7 @@ async function main() {
         "\0sourcePath\0",
         "backendError",
         "manifestPath",
-        "jsbradge-bundle-source-image-v1",
+        "godottsx-bundle-source-image-v1",
         "protected-v8-bytecode",
         "bytecodeModules",
         "worker_bytecode_dummy_alloc_failed",
@@ -1427,8 +1427,8 @@ async function main() {
         "ScriptCompiler::CreateCodeCache",
         "v8::ScriptCompiler::CompileUnboundScript",
         "13.6.233.17",
-        "__jsbradge",
-        "JSBRADGE_NO_SECURITY_ALERT",
+        "__godottsx",
+        "GODOTTSX_NO_SECURITY_ALERT",
         "[JSB_SECURITY_ABORT]",
         "LdrRegisterDllNotification",
         "SetSecurityInfo",
@@ -1437,7 +1437,7 @@ async function main() {
         assert.equal(
           dllBytes.includes(Buffer.from(landmark, "ascii")),
           false,
-          `[${profile}] Shipping jsbradge_runtime.dll leaked landmark string: ${landmark}`,
+          `[${profile}] Shipping godottsx_runtime.dll leaked landmark string: ${landmark}`,
         );
       }
 
@@ -1448,9 +1448,9 @@ async function main() {
         env: {
           ...process.env,
           VAULT_HOLD_FOR_MEMSCAN: "1",
-          JSBRADGE_INSPECTOR_PORT: String(cdpProbePort),
-          JSBRADGE_INSPECTOR_WAIT: "1",
-          JSBRADGE_HOT_RELOAD: "1",
+          GODOTTSX_INSPECTOR_PORT: String(cdpProbePort),
+          GODOTTSX_INSPECTOR_WAIT: "1",
+          GODOTTSX_HOT_RELOAD: "1",
         },
         windowsHide: true,
       });
@@ -1498,7 +1498,7 @@ async function main() {
       });
 
       const portRefused = await checkTcpPortRefused(cdpProbePort);
-      assert.equal(portRefused, true, `[${profile}] Shipping Game.exe must refuse JSBRADGE_INSPECTOR_PORT`);
+      assert.equal(portRefused, true, `[${profile}] Shipping Game.exe must refuse GODOTTSX_INSPECTOR_PORT`);
 
       await exitWaitPromise;
 
@@ -2112,7 +2112,7 @@ async function main() {
         'custom_features=""',
         'export_filter="all_resources"',
         'include_filter="*.ts, *.js, *.json"',
-        'exclude_filter="addons/jsbradge_editor/**,addons/jsbradge_runtime/bin/windows/shipping/**,addons/jsbradge_runtime/bin/android/**,addons/jsbradge_runtime/bin/web/**,addons/jsbradge_runtime/native-runtime-selection.json,build/**,.jsbradge/**"',
+        'exclude_filter="addons/godottsx_editor/**,addons/godottsx_runtime/bin/windows/shipping/**,addons/godottsx_runtime/bin/android/**,addons/godottsx_runtime/bin/web/**,addons/godottsx_runtime/native-runtime-selection.json,build/**,.godottsx/**"',
         `export_path=${JSON.stringify(editorOutExe.replace(/\\/g, "/"))}`,
         'encryption_include_filters=""',
         'encryption_exclude_filters=""',
@@ -2142,12 +2142,12 @@ async function main() {
     assert.equal(expRes.status, 0, `EditorExportPlugin --export-release failed:\n${expRes.stdout}\n${expRes.stderr}`);
 
     const editorOutPck = path.join(editorOutDir, "EditorVaultGame.pck");
-    const editorOutDll = path.join(editorOutDir, "jsbradge_runtime.dll");
-    const editorOutAotDll = path.join(editorOutDir, "jsbradge_aot.dll");
-    assert.equal(fs.existsSync(editorOutAotDll), false, "EditorExportPlugin must NOT output external jsbradge_aot.dll!");
+    const editorOutDll = path.join(editorOutDir, "godottsx_runtime.dll");
+    const editorOutAotDll = path.join(editorOutDir, "godottsx_aot.dll");
+    assert.equal(fs.existsSync(editorOutAotDll), false, "EditorExportPlugin must NOT output external godottsx_aot.dll!");
     assert.deepEqual(
       fs.readdirSync(editorOutDir).sort(),
-      ["EditorVaultGame.exe", "EditorVaultGame.pck", "jsbradge_runtime.dll"],
+      ["EditorVaultGame.exe", "EditorVaultGame.pck", "godottsx_runtime.dll"],
       "EditorExportPlugin output directory must contain ONLY 3 files",
     );
     assert.ok(fs.existsSync(editorOutExe) && fs.existsSync(editorOutPck) && fs.existsSync(editorOutDll));

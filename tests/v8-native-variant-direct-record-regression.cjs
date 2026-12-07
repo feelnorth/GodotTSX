@@ -6,15 +6,15 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const arenaHeader = read("native/jsbradge_runtime/core/jsbradge_native_variant_arena.h");
-const arenaSource = read("native/jsbradge_runtime/core/jsbradge_native_variant_arena.cpp");
-const wrapperHeader = read("native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.h");
-const wrapperSource = read("native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.cpp");
+const arenaHeader = read("native/godottsx_runtime/core/godottsx_native_variant_arena.h");
+const arenaSource = read("native/godottsx_runtime/core/godottsx_native_variant_arena.cpp");
+const wrapperHeader = read("native/godottsx_runtime/backends/v8/v8_native_variant_wrapper.h");
+const wrapperSource = read("native/godottsx_runtime/backends/v8/v8_native_variant_wrapper.cpp");
 const productionSources = `${arenaHeader}\n${arenaSource}\n${wrapperHeader}\n${wrapperSource}`;
 
 assert.doesNotMatch(
   productionSources,
-  /JsBradgeNativeVariantLease|allocate_lease|lease_free_list|lease_pages|JsBradgeNativeVariantGcRelease|GcReleaseToken|acquire_gc_release/,
+  /GodotTSXNativeVariantLease|allocate_lease|lease_free_list|lease_pages|GodotTSXNativeVariantGcRelease|GcReleaseToken|acquire_gc_release/,
   "V8 Variant wrapper must not allocate a second native lease or GC token beside its record.",
 );
 assert.doesNotMatch(
@@ -60,7 +60,7 @@ assert.doesNotMatch(
   "Trusted template callbacks must not pay lifetime synchronization costs per API call.",
 );
 
-const dispose = functionBody(arenaSource, "JsBradgeNativeVariantArena::dispose");
+const dispose = functionBody(arenaSource, "GodotTSXNativeVariantArena::dispose");
 assert.match(dispose, /std::swap\s*\(\s*record->value\s*,\s*released_value\s*\)/);
 assert.match(dispose, /released_value\s*=\s*Variant\s*\(\s*\)/);
 assert.doesNotMatch(dispose, /record->value\s*=\s*Variant\s*\(\s*\)/);
@@ -72,7 +72,7 @@ assert.doesNotMatch(
 );
 const immediateDispose = functionBody(
   arenaSource,
-  "JsBradgeNativeVariantArena::dispose_and_recycle",
+  "GodotTSXNativeVariantArena::dispose_and_recycle",
 );
 assert.match(immediateDispose, /captured_release_id\s*!=\s*record->release_id/);
 assert.match(immediateDispose, /release_callback_pending\.compare_exchange_strong/);
@@ -81,31 +81,31 @@ assert.match(immediateDispose, /free_list\.push_back/);
 
 const guardedRelease = functionBody(
   arenaSource,
-  "JsBradgeNativeVariantArena::release_from_gc_thread",
+  "GodotTSXNativeVariantArena::release_from_gc_thread",
 );
 assert.match(
   arenaHeader,
-  /void\s+release_from_gc_thread\s*\(\s*JsBradgeNativeVariantRecord\s*\*record\s*,\s*uint64_t\s+captured_release_id\s*\)\s*noexcept/,
+  /void\s+release_from_gc_thread\s*\(\s*GodotTSXNativeVariantRecord\s*\*record\s*,\s*uint64_t\s+captured_release_id\s*\)\s*noexcept/,
 );
-assert.match(arenaHeader, /std::atomic\s*<\s*JsBradgeNativeVariantRecord\s*\*>\s+next_pending_gc_release/);
-assert.match(arenaHeader, /std::atomic\s*<\s*JsBradgeNativeVariantRecord\s*\*>\s+pending_gc_release_head/);
+assert.match(arenaHeader, /std::atomic\s*<\s*GodotTSXNativeVariantRecord\s*\*>\s+next_pending_gc_release/);
+assert.match(arenaHeader, /std::atomic\s*<\s*GodotTSXNativeVariantRecord\s*\*>\s+pending_gc_release_head/);
 assert.doesNotMatch(arenaHeader, /pending_gc_release_tail/);
 assert.match(arenaHeader, /std::atomic\s*<\s*uint64_t\s*>\s+pending_gc_release_count/);
 assert.doesNotMatch(
   `${arenaHeader}\n${arenaSource}`,
-  /pending_gc_releases|std::vector\s*<\s*JsBradgeNativeVariantRecord\s*\s*\*>/,
+  /pending_gc_releases|std::vector\s*<\s*GodotTSXNativeVariantRecord\s*\s*\*>/,
   "Owner-thread releases must use the record-intrusive MPSC queue.",
 );
 assert.match(guardedRelease, /owns_record_locked\s*\(\s*record\s*\)/);
 assert.match(guardedRelease, /release_from_v8_backing_store\s*\(\s*record\s*,\s*captured_release_id\s*\)/);
 
-const claim = functionBody(arenaSource, "JsBradgeNativeVariantArena::claim_backing_store_release");
+const claim = functionBody(arenaSource, "GodotTSXNativeVariantArena::claim_backing_store_release");
 assert.match(claim, /captured_release_id\s*!=\s*record->release_id/);
 assert.match(claim, /release_callback_pending\.compare_exchange_strong/);
 
 const enqueue = functionBody(
   arenaSource,
-  "JsBradgeNativeVariantArena::enqueue_claimed_owner_thread_release",
+  "GodotTSXNativeVariantArena::enqueue_claimed_owner_thread_release",
 );
 assert.match(enqueue, /record->queued_for_owner_thread_release\.store\s*\(\s*true/);
 assert.match(enqueue, /record->next_pending_gc_release\.store\s*\(\s*head/);
@@ -120,7 +120,7 @@ assert.doesNotMatch(
 
 const drain = functionBody(
   arenaSource,
-  "JsBradgeNativeVariantArena::drain_gc_queue_at_safepoint",
+  "GodotTSXNativeVariantArena::drain_gc_queue_at_safepoint",
 );
 assert.match(drain, /pending_gc_release_head\.exchange\s*\(\s*nullptr/);
 assert.match(drain, /record->next_pending_gc_release\.exchange\s*\(/);

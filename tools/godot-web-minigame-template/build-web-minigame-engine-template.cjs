@@ -8,11 +8,11 @@ const os = require("node:os");
 const path = require("node:path");
 const zlib = require("node:zlib");
 const { generateWebCompactBindingsData } = require("../native-runtime-build-toolchain/generate-web-compact-bindings.cjs");
-const { trimConfigToSconsFlags } = require("../jsbradge-trim/trim-config-and-scanner.cjs");
+const { trimConfigToSconsFlags } = require("../godottsx-trim/trim-config-and-scanner.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const godotSrcDir = path.join(root, ".tools", "godot-4.6.2-src");
-const runtimeDir = path.join(root, "native", "jsbradge_runtime");
+const runtimeDir = path.join(root, "native", "godottsx_runtime");
 const webStaticSconstructRelativePath = path.join("web", "web_static_sconstruct.py");
 const staticOutDir = path.join(root, ".generated-checks", "web-static-runtime");
 const customModulesDir = path.join(root, "tools", "godot-web-minigame-template", "custom_modules");
@@ -31,41 +31,41 @@ const backupDir = path.join(root, ".generated-checks", "web-template-backup");
 const jobs = Math.max(1, Math.min(os.cpus().length, 16));
 
 const REQUIRED_TYPED_ABI_EXPORTS = Object.freeze([
-  "jsbradge_typed_abi_version",
-  "jsbradge_typed_abi_capabilities",
-  "jsbradge_typed_abi_runtime_id",
-  "jsbradge_typed_abi_alloc",
-  "jsbradge_typed_abi_free",
-  "jsbradge_typed_abi_dispatch_v2",
-  "jsbradge_typed_abi_resume_v2",
-  "jsbradge_typed_abi_discard_v2",
-  "jsbradge_typed_container_batch_read",
-  "jsbradge_typed_container_batch_write",
+  "godottsx_typed_abi_version",
+  "godottsx_typed_abi_capabilities",
+  "godottsx_typed_abi_runtime_id",
+  "godottsx_typed_abi_alloc",
+  "godottsx_typed_abi_free",
+  "godottsx_typed_abi_dispatch_v2",
+  "godottsx_typed_abi_resume_v2",
+  "godottsx_typed_abi_discard_v2",
+  "godottsx_typed_container_batch_read",
+  "godottsx_typed_container_batch_write",
 ]);
 
 const REQUIRED_FAST_TYPED_ABI_EXPORTS = Object.freeze([
-  "jsbradge_web_fast_call_0",
-  "jsbradge_web_fast_call_bool1",
-  "jsbradge_web_fast_call_num1",
-  "jsbradge_web_fast_call_str1",
-  "jsbradge_web_fast_call_obj1",
-  "jsbradge_web_fast_call_vec2",
-  "jsbradge_web_fast_call_vec3",
-  "jsbradge_web_fast_call_num2",
-  "jsbradge_web_fast_call_vec3_2",
-  "jsbradge_web_fast_get_prop",
-  "jsbradge_web_fast_set_bool",
-  "jsbradge_web_fast_set_number",
-  "jsbradge_web_fast_set_str",
-  "jsbradge_web_fast_set_vec2",
-  "jsbradge_web_fast_set_vec3",
-  "jsbradge_web_fast_set_vec4",
-  "jsbradge_web_fast_set_obj",
-  "jsbradge_web_fast_construct",
-  "jsbradge_web_fast_singleton_0",
-  "jsbradge_web_fast_singleton_int1",
-  "jsbradge_web_fast_singleton_str1",
-  "jsbradge_web_fast_free_object",
+  "godottsx_web_fast_call_0",
+  "godottsx_web_fast_call_bool1",
+  "godottsx_web_fast_call_num1",
+  "godottsx_web_fast_call_str1",
+  "godottsx_web_fast_call_obj1",
+  "godottsx_web_fast_call_vec2",
+  "godottsx_web_fast_call_vec3",
+  "godottsx_web_fast_call_num2",
+  "godottsx_web_fast_call_vec3_2",
+  "godottsx_web_fast_get_prop",
+  "godottsx_web_fast_set_bool",
+  "godottsx_web_fast_set_number",
+  "godottsx_web_fast_set_str",
+  "godottsx_web_fast_set_vec2",
+  "godottsx_web_fast_set_vec3",
+  "godottsx_web_fast_set_vec4",
+  "godottsx_web_fast_set_obj",
+  "godottsx_web_fast_construct",
+  "godottsx_web_fast_singleton_0",
+  "godottsx_web_fast_singleton_int1",
+  "godottsx_web_fast_singleton_str1",
+  "godottsx_web_fast_free_object",
 ]);
 
 // 小游戏真机（尤其抖音安卓 Krypton / 较旧 V8）只稳定兼容 MVP + bulk-memory/mutable-globals/nontrapping/sign-ext/simd/multivalue；
@@ -306,8 +306,8 @@ function ensureWebEmscriptenClockPatch(srcRoot) {
     throw new Error(`缺少 Unix OS 源码文件：${osUnixPath}`);
   }
   const original = fs.readFileSync(osUnixPath, "utf8");
-  const sentinel = "/* JSBRADGE_WEB_EMSCRIPTEN_CLOCK_PATCH */";
-  if (original.includes(sentinel)) {
+  const sentinel = "/* GODOTTSX_WEB_EMSCRIPTEN_CLOCK_PATCH */";
+  if (original.includes(sentinel) || original.includes("_web_clock_start_ms")) {
     return false;
   }
 
@@ -673,16 +673,16 @@ function main() {
         python,
         staticSconsArgs,
         sconsEnv,
-        "JsBradge 静态 Web 运行时归档构建失败",
+        "GodotTSX 静态 Web 运行时归档构建失败",
       );
 
-      const staticRuntimeLibPath = path.join(staticOutDir, "libjsbradge_web_static.a").replace(/\\/g, "/");
+      const staticRuntimeLibPath = path.join(staticOutDir, "libgodottsx_web_static.a").replace(/\\/g, "/");
       const staticGodotCppLibPath = path.join(staticOutDir, "libgodot_cpp_web_static.a").replace(/\\/g, "/");
       if (!fs.existsSync(staticRuntimeLibPath) || !fs.existsSync(staticGodotCppLibPath)) {
-        throw new Error("未能生成静态链接所需的 libjsbradge_web_static.a 或 libgodot_cpp_web_static.a。");
+        throw new Error("未能生成静态链接所需的 libgodottsx_web_static.a 或 libgodot_cpp_web_static.a。");
       }
-      sconsEnv.JSBRADGE_STATIC_RUNTIME_LIB = staticRuntimeLibPath;
-      sconsEnv.JSBRADGE_STATIC_GODOT_CPP_LIB = staticGodotCppLibPath;
+      sconsEnv.GODOTTSX_STATIC_RUNTIME_LIB = staticRuntimeLibPath;
+      sconsEnv.GODOTTSX_STATIC_GODOT_CPP_LIB = staticGodotCppLibPath;
     }
 
     const baseSconsFlags = mode === "static" ? WEB_MINIGAME_STATIC_SCONS_FLAGS : WEB_MINIGAME_SCONS_FLAGS;

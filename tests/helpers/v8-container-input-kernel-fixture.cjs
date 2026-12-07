@@ -4,13 +4,13 @@
 const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_process"),assert=require("node:assert/strict"),crypto=require("node:crypto");
 module.exports=function(){
 const root=path.resolve(__dirname,"../.."),work=fs.mkdtempSync(path.join(root,".generated-checks/v8-container-input-kernel-"));
-const settings=JSON.parse(fs.readFileSync(path.join(root,".generated-checks/godotjs-shared-v8-module/GodotJS/jsbradge-v8-build-settings.json"),"utf8").replace(/^\uFEFF/,""));
+const settings=JSON.parse(fs.readFileSync(path.join(root,".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json"),"utf8").replace(/^\uFEFF/,""));
 let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;i++)install=path.dirname(install);
 const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",`call "${path.join(install,"Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`],{encoding:"utf8",windowsHide:true,windowsVerbatimArguments:true});assert.equal(setup.status,0);
 const env={...process.env};for(const line of setup.stdout.split(/\r?\n/)){const at=line.indexOf("=");if(at>0)env[line.slice(0,at)]=line.slice(at+1);}
 const program=String.raw`
-#include "native/jsbradge_runtime/core/jsbradge_native_input_slot.h"
-#include "native/jsbradge_runtime/core/jsbradge_immutable_text_cache.h"
+#include "native/godottsx_runtime/core/godottsx_native_input_slot.h"
+#include "native/godottsx_runtime/core/godottsx_immutable_text_cache.h"
 #include <cassert>
 #include <cstdio>
 #include <memory>
@@ -36,13 +36,13 @@ struct Key {
  void Reset(){if(owned){owned=false;--live;}}
  ~Key(){Reset();}
 };
-using Slot=godot::JsBradgeNativeInputSlot<Value>;
+using Slot=godot::GodotTSXNativeInputSlot<Value>;
 using Text=std::shared_ptr<const std::string>;
-using Cache=godot::JsBradgeImmutableTextCache<Key,Text,4>;
+using Cache=godot::GodotTSXImmutableTextCache<Key,Text,4>;
 int main(){int checks=0;
  count={};{Slot input;input.construct(17);assert(input.value().n==17);++checks;}
- assert(count.live==0);assert(count.typed==1);assert(count.nil==(JSBRADGE_NATIVE_CALL_SPEED?0:1));assert(count.destroy==(JSBRADGE_NATIVE_CALL_SPEED?1:2));++checks;
- count={};{Slot input;input.construct();assert(input.value().n==0);++checks;}assert(count.live==0);assert(count.nil==(JSBRADGE_NATIVE_CALL_SPEED?1:2));++checks;
+ assert(count.live==0);assert(count.typed==1);assert(count.nil==(GODOTTSX_NATIVE_CALL_SPEED?0:1));assert(count.destroy==(GODOTTSX_NATIVE_CALL_SPEED?1:2));++checks;
+ count={};{Slot input;input.construct();assert(input.value().n==0);++checks;}assert(count.live==0);assert(count.nil==(GODOTTSX_NATIVE_CALL_SPEED?1:2));++checks;
  count={};{Slot outer;outer.construct(3);{Slot inner;inner.construct(8);assert(inner.value().n==8);}assert(outer.value().n==3);++checks;}assert(count.live==0);++checks;
  count={};try{Slot first;first.construct(2);Slot fail;fail.construct(-999);assert(false);}catch(const std::runtime_error&){++checks;}assert(count.live==0);++checks;
  count={};{Slot complex;assert(complex.prepare_fallback().n==0);complex.value().n=7;assert(complex.value().n==7);++checks;}assert(count.nil==1&&count.destroy==1&&count.live==0);++checks;
@@ -56,15 +56,15 @@ int main(){int checks=0;
  for(int i=0;i<1000;i++)store(i,"key"+std::to_string(i));assert(cache.size()==4&&Key::live==4);assert(*retained=="a");++checks;
  cache.clear();assert(cache.size()==0&&Key::live==0);assert(*retained=="a");++checks;
  assert(cache.hits>0&&cache.misses>0&&cache.collisions>0&&cache.evictions>0);++checks;
- std::printf("input-kernel: %d checks, speed=%d, slot=%zu cache-entry=%zu; no timing\n",checks,JSBRADGE_NATIVE_CALL_SPEED,sizeof(Slot),Cache::entry_bytes);
+ std::printf("input-kernel: %d checks, speed=%d, slot=%zu cache-entry=%zu; no timing\n",checks,GODOTTSX_NATIVE_CALL_SPEED,sizeof(Slot),Cache::entry_bytes);
 }
 `;
 const source=path.join(work,"contract.cpp");fs.writeFileSync(source,program,{flag:"wx"});const runs=[];
 for(const speed of [0,1]){
- const exe=path.join(work,"contract-"+speed+".exe"),args=["/nologo","/std:c++20","/EHsc","/utf-8","/O2","/MT","/DJSBRADGE_NATIVE_CALL_SPEED="+speed,"/DJSBRADGE_ENABLE_TEST_PROBES=1","/I"+root,source,"/Fo:"+path.join(work,"contract-"+speed+".obj"),"/Fe:"+exe];
+ const exe=path.join(work,"contract-"+speed+".exe"),args=["/nologo","/std:c++20","/EHsc","/utf-8","/O2","/MT","/DGODOTTSX_NATIVE_CALL_SPEED="+speed,"/DGODOTTSX_ENABLE_TEST_PROBES=1","/I"+root,source,"/Fo:"+path.join(work,"contract-"+speed+".obj"),"/Fe:"+exe];
  const build=cp.spawnSync(settings.compilerExecutable,args,{cwd:work,env,windowsHide:true,encoding:"utf8",timeout:60000});fs.writeFileSync(path.join(work,"compile-"+speed+".json"),JSON.stringify({args,status:build.status,stdout:build.stdout,stderr:build.stderr},null,2));assert.equal(build.status,0,build.stdout+build.stderr);
  const run=cp.spawnSync(exe,[],{cwd:work,windowsHide:true,encoding:"utf8",timeout:10000});fs.writeFileSync(path.join(work,"run-"+speed+".json"),JSON.stringify({status:run.status,stdout:run.stdout,stderr:run.stderr},null,2));assert.equal(run.status,0,run.stdout+run.stderr);runs.push({speed,status:run.status,stdout:run.stdout});process.stdout.write(run.stdout);
 }
 const sha=p=>crypto.createHash("sha256").update(fs.readFileSync(path.join(root,p))).digest("hex");
-fs.writeFileSync(path.join(work,"report.json"),JSON.stringify({work,formalBenchmark:false,timingCollected:false,runtimeLaunched:false,runs,sourceSha256:{slot:sha("native/jsbradge_runtime/core/jsbradge_native_input_slot.h"),cache:sha("native/jsbradge_runtime/core/jsbradge_immutable_text_cache.h")},limitation:"生产模板，受控 Value/Key。不是 Engine/V8/GC；不报告独占时间。"},null,2)+"\n");console.log("Input-kernel fixture retained: "+work);
+fs.writeFileSync(path.join(work,"report.json"),JSON.stringify({work,formalBenchmark:false,timingCollected:false,runtimeLaunched:false,runs,sourceSha256:{slot:sha("native/godottsx_runtime/core/godottsx_native_input_slot.h"),cache:sha("native/godottsx_runtime/core/godottsx_immutable_text_cache.h")},limitation:"生产模板，受控 Value/Key。不是 Engine/V8/GC；不报告独占时间。"},null,2)+"\n");console.log("Input-kernel fixture retained: "+work);
 };

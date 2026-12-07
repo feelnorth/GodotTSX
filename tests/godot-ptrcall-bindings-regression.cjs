@@ -8,20 +8,20 @@ const path = require("node:path");
 const { readRepositoryGeneratedTypedBindings } = require("./helpers/generated-typed-bindings-source.cjs");
 
 const root = path.resolve(__dirname, "..");
-const headerPath = path.join(root, "native/jsbradge_runtime/generated/godot_ptrcall_bindings.h");
-const cppPath = path.join(root, "native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp");
+const headerPath = path.join(root, "native/godottsx_runtime/generated/godot_ptrcall_bindings.h");
+const cppPath = path.join(root, "native/godottsx_runtime/generated/godot_ptrcall_bindings.cpp");
 const header = fs.readFileSync(headerPath, "utf8");
 const cpp = fs.readFileSync(cppPath, "utf8");
-const runtimeSources = fs.readFileSync(path.join(root, "native/jsbradge_runtime/build/scons/runtime_sources.py"), "utf8");
-const registryHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h"), "utf8");
-const registryCpp = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp"), "utf8");
-const v8Bindings = fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"), "utf8");
+const runtimeSources = fs.readFileSync(path.join(root, "native/godottsx_runtime/build/scons/runtime_sources.py"), "utf8");
+const registryHeader = fs.readFileSync(path.join(root, "native/godottsx_runtime/core/godottsx_typed_binding_registry.h"), "utf8");
+const registryCpp = fs.readFileSync(path.join(root, "native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp"), "utf8");
+const v8Bindings = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"), "utf8");
 const ptrcallGenerator = fs.readFileSync(
   path.join(root, "tools/godot-ptrcall-bindings/generate-godot-ptrcall-bindings.cjs"),
   "utf8",
 );
 const typedCpp = readRepositoryGeneratedTypedBindings(root);
-const runtimeCpp = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.cpp"), "utf8");
+const runtimeCpp = fs.readFileSync(path.join(root, "native/godottsx_runtime/core/godottsx_runtime.cpp"), "utf8");
 const report = JSON.parse(fs.readFileSync(path.join(root, ".generated/godot-typed-fast-path/godot-typed-fast-path-report.json"), "utf8"));
 
 assert.match(header, /register_generated_godot_ptrcall_bindings/);
@@ -32,11 +32,11 @@ assert.match(cpp, /jsb_utility_call_sin/);
 assert.match(cpp, /UtilityFunctions::sin/);
 assert.match(cpp, /registry\.register_utility_function\(\d+, jsb_utility_call_sin, 0ull\)/);
 assert.match(cpp, /decode_float\(args\[0\], angle_rad\)/);
-assert.match(cpp, /JsBradgeTypedValueCodec::encode_float\(ret\)/);
+assert.match(cpp, /GodotTSXTypedValueCodec::encode_float\(ret\)/);
 assert.match(cpp, /jsb_utility_call_lerp/);
 assert.match(cpp, /UtilityFunctions::lerp\(/);
 assert.match(cpp, /decode_variant\(args\[0\], from\)/);
-assert.match(cpp, /result\.value\.kind = JsBradgeTypedReturnKind::VARIANT_SLOW_PATH/);
+assert.match(cpp, /result\.value\.kind = GodotTSXTypedReturnKind::VARIANT_SLOW_PATH/);
 assert.match(cpp, /result\.value\.variant_slow_path = ret/);
 assert.match(cpp, /registry\.register_utility_function\(\d+, jsb_utility_call_lerp, 0ull\)/);
 assert.match(cpp, /jsb_utility_call_typeof_/);
@@ -71,7 +71,7 @@ assert.match(cpp, /jsb_utility_call_weakref/);
 assert.match(cpp, /jsb_utility_call_instance_from_id/);
 for (const utilityName of ["weakref", "instance_from_id", "is_instance_valid", "is_same"]) {
   const thunk = cpp.match(new RegExp(
-    `static JsBradgeTypedCallResult jsb_utility_call_${utilityName}[\\s\\S]*?\\n}`,
+    `static GodotTSXTypedCallResult jsb_utility_call_${utilityName}[\\s\\S]*?\\n}`,
   ));
   assert.ok(thunk, `generated ${utilityName} thunk missing`);
   assert.match(thunk[0], new RegExp(`StringName\\("${utilityName}"\\)`));
@@ -80,7 +80,7 @@ for (const utilityName of ["weakref", "instance_from_id", "is_instance_valid", "
 }
 assert.match(cpp, /jsb_utility_call_is_instance_valid/);
 const isInstanceValidThunk = cpp.match(
-  /static JsBradgeTypedCallResult jsb_utility_call_is_instance_valid[\s\S]*?static JsBradgeTypedCallResult jsb_utility_call_rid_from_int64/,
+  /static GodotTSXTypedCallResult jsb_utility_call_is_instance_valid[\s\S]*?static GodotTSXTypedCallResult jsb_utility_call_rid_from_int64/,
 );
 assert.ok(isInstanceValidThunk, "generated is_instance_valid thunk missing");
 assert.match(isInstanceValidThunk[0], /StringName\("is_instance_valid"\)/);
@@ -91,7 +91,7 @@ assert.doesNotMatch(ptrcallGenerator, /fn\.name\s*===\s*["']is_instance_valid["'
 assert.match(cpp, /jsb_utility_call_is_same/);
 assert.match(cpp, /decode_variant_with_objects\(validated, 0, args\[0\], instance\)/);
 assert.doesNotMatch(cpp, /store\.resolve_object\s*\(/);
-assert.match(cpp, /store\.bind_object\(ret, jsbradge_typed_class_id_for_object\(ret\), false\)/);
+assert.match(cpp, /store\.bind_object\(ret, godottsx_typed_class_id_for_object\(ret\), false\)/);
 for (const utilityName of ["max", "min", "str", "print", "print_rich", "printerr", "printt", "prints", "printraw", "print_verbose", "push_error", "push_warning"]) {
   assert.match(cpp, new RegExp(`jsb_utility_call_${utilityName}`));
   assert.match(cpp, new RegExp(`call_utility_${utilityName}_vararg`));
@@ -99,7 +99,7 @@ for (const utilityName of ["max", "min", "str", "print", "print_rich", "printerr
 }
 assert.match(cpp, /decode_vararg_variants_with_objects\(validated, args, arg_count, variant_args\)/);
 assert.match(cpp, /kGeneratedMethodBindPtrcallBindings\[\]/);
-assert.match(cpp, /for \(const JsBradgeMethodBindPtrcallBinding &binding : kGeneratedMethodBindPtrcallBindings\)/);
+assert.match(cpp, /for \(const GodotTSXMethodBindPtrcallBinding &binding : kGeneratedMethodBindPtrcallBindings\)/);
 assert.doesNotMatch(
   cpp,
   /"WeakRef",[\s\S]{0,120}"get_ref",[\s\S]{0,120}"method:Variant\(\)"/,
@@ -107,7 +107,7 @@ assert.doesNotMatch(
 );
 assert.doesNotMatch(
   cpp,
-  /\n\s+const JsBradgeMethodBindPtrcallBinding jsb_methodbind_binding_/,
+  /\n\s+const GodotTSXMethodBindPtrcallBinding jsb_methodbind_binding_/,
   "ptrcall binding metadata must live in static storage, not thousands of automatic locals on Android GLThread stack.",
 );
 assert.match(runtimeSources, /generated\/godot_ptrcall_bindings\.cpp/);
@@ -116,7 +116,7 @@ assert.match(runtimeCpp, /register_generated_godot_ptrcall_bindings\(typed_bindi
 assert.ok(report.methodBindSignatureFamilyCandidates.length > 1000);
 assert.equal("ptrcallCandidates" in report, false);
 assert.doesNotMatch(cpp, /Basketball/);
-assert.match(registryHeader, /struct\s+JsBradgeValidatedObjectCall/);
+assert.match(registryHeader, /struct\s+GodotTSXValidatedObjectCall/);
 assert.match(registryHeader, /call_typed_method_v2_validated\s*\(/);
 assert.match(registryHeader, /call_typed_property_get_validated\s*\(/);
 assert.match(registryHeader, /call_typed_property_set_validated\s*\(/);

@@ -11,25 +11,25 @@ const generator = fs.readFileSync(
   "utf8",
 );
 const generatedHeader = fs.readFileSync(
-  path.join(root, "native", "jsbradge_runtime", "generated", "godot_v8_fast_bindings.h"),
+  path.join(root, "native", "godottsx_runtime", "generated", "godot_v8_fast_bindings.h"),
   "utf8",
 );
 const generatedCpp = fs.readFileSync(
-  path.join(root, "native", "jsbradge_runtime", "generated", "godot_v8_fast_bindings.cpp"),
+  path.join(root, "native", "godottsx_runtime", "generated", "godot_v8_fast_bindings.cpp"),
   "utf8",
 );
 const bindingsHeader = fs.readFileSync(
-  path.join(root, "native", "jsbradge_runtime", "backends", "v8", "v8_typed_bindings.h"),
+  path.join(root, "native", "godottsx_runtime", "backends", "v8", "v8_typed_bindings.h"),
   "utf8",
 );
 const bindingsCpp = fs.readFileSync(
-  path.join(root, "native", "jsbradge_runtime", "backends", "v8", "v8_typed_bindings.cpp"),
+  path.join(root, "native", "godottsx_runtime", "backends", "v8", "v8_typed_bindings.cpp"),
   "utf8",
 );
 
 assert.match(generator, /collectV8DirectZeroArgScalarCallbacks/u);
 assert.match(generator, /zeroArgScalarCallbackConflict/u);
-assert.match(generator, /JSBRADGE_NATIVE_CALL_SPEED/u);
+assert.match(generator, /GODOTTSX_NATIVE_CALL_SPEED/u);
 assert.match(generator, /generated_v8_zero_arg_scalar_callback/u);
 
 assert.match(
@@ -41,7 +41,7 @@ assert.match(
   /void jsb_v8_callback_zero_arg_int_Node_get_child_count\([\s\S]*?dispatch_v8_generated_zero_arg_int_callback/u,
 );
 assert.match(generatedCpp, /kV8GeneratedZeroArgScalarCallbackEntries/u);
-assert.match(generatedCpp, /#if JSBRADGE_NATIVE_CALL_SPEED[\s\S]*?jsb_v8_callback_zero_arg_int_Node_get_child_count/u);
+assert.match(generatedCpp, /#if GODOTTSX_NATIVE_CALL_SPEED[\s\S]*?jsb_v8_callback_zero_arg_int_Node_get_child_count/u);
 
 for (const kind of ["bool", "int", "float"]) {
   assert.match(

@@ -24,11 +24,11 @@ const probeProject = path.join(runRoot, "test-probe-project");
 const evidenceDir = path.join(generatedChecks, "engine-object-host");
 const releaseDll = path.join(
   root,
-  "godot-js-bridge-demo", "addons", "jsbradge_runtime", "bin", "windows", "release-v8", "jsbradge_runtime.dll",
+  "godot-js-bridge-demo", "addons", "godottsx_runtime", "bin", "windows", "release-v8", "godottsx_runtime.dll",
 );
 const testProbeDll = path.join(
   root,
-  ".generated-checks", "native-runtime-test-probes", "windows", "release-v8-test-probes", "jsbradge_runtime.dll",
+  ".generated-checks", "native-runtime-test-probes", "windows", "release-v8-test-probes", "godottsx_runtime.dll",
 );
 const headlessSource = path.join(
   root,
@@ -151,7 +151,7 @@ try {
   assert.equal(fileEvidence(loadedReleaseDll).sha256, releaseDllEvidence.sha256);
   assert.equal(fileEvidence(loadedProbeDll).sha256, testProbeDllEvidence.sha256);
   const evidence = {
-    kind: "jsbradge-engine-object-host-validation-v1",
+    kind: "godottsx-engine-object-host-validation-v1",
     status: "isolated-vertical-slice-correctness",
     formalRuntimePathSwitched: false,
     report,
@@ -193,10 +193,10 @@ func _init() -> void:
   call_deferred("_run")
 
 func _run() -> void:
-  var runtime := JsBradgeRuntime.new()
+  var runtime := GodotTSXRuntime.new()
   root.add_child(runtime)
   var method_name := &"${probeMethod}"
-  var probe_method_visible := runtime.has_method(method_name) or ClassDB.class_has_method(&"JsBradgeRuntime", method_name)
+  var probe_method_visible := runtime.has_method(method_name) or ClassDB.class_has_method(&"GodotTSXRuntime", method_name)
   print("engine_object_host_release_purity:%s" % JSON.stringify({"probeMethodVisible": probe_method_visible}))
   root.remove_child(runtime)
   runtime.free()
@@ -209,11 +209,11 @@ function prepareProject(projectDir, sourceDll) {
   fs.writeFileSync(path.join(projectDir, "project.godot"), minimalProjectFile(), "utf8");
   const extensionPath = path.join(
     projectDir,
-    "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension",
+    "addons", "godottsx_runtime", "godottsx_runtime.gdextension",
   );
   const loadedDll = path.join(
     projectDir,
-    "addons", "jsbradge_runtime", "bin", "windows", "release-v8", "jsbradge_runtime.dll",
+    "addons", "godottsx_runtime", "bin", "windows", "release-v8", "godottsx_runtime.dll",
   );
   const extensionList = path.join(projectDir, ".godot", "extension_list.cfg");
   for (const filePath of [extensionPath, loadedDll, extensionList]) {
@@ -222,7 +222,7 @@ function prepareProject(projectDir, sourceDll) {
   fs.writeFileSync(extensionPath, minimalGdextensionFile(), "utf8");
   fs.writeFileSync(
     extensionList,
-    "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n",
+    "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n",
     "utf8",
   );
   fs.copyFileSync(sourceDll, loadedDll);
@@ -268,12 +268,12 @@ function minimalProjectFile() {
 }
 
 function minimalGdextensionFile() {
-  return '[configuration]\nentry_symbol = "jsbradge_runtime_library_init"\ncompatibility_minimum = "4.3"\nreloadable = false\n\n[libraries]\nwindows.debug.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"\nwindows.release.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"\n';
+  return '[configuration]\nentry_symbol = "godottsx_runtime_library_init"\ncompatibility_minimum = "4.3"\nreloadable = false\n\n[libraries]\nwindows.debug.x86_64 = "res://addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"\nwindows.release.x86_64 = "res://addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"\n';
 }
 
 function resolveCustomGodotExecutable() {
   const candidates = [
-    process.env.JSBRADGE_ENGINE_TYPED_HOST_GODOT_BIN,
+    process.env.GODOTTSX_ENGINE_TYPED_HOST_GODOT_BIN,
     path.join(root, ".tools", "godot-4.6.2-src", "bin", "godot.windows.editor.x86_64.exe"),
   ].filter(Boolean);
   const found = candidates.find(candidate => fs.existsSync(candidate));

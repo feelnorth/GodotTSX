@@ -6,10 +6,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const runtimeHeader = read("native/jsbradge_runtime/core/jsbradge_runtime.h");
-const runtimeCpp = read("native/jsbradge_runtime/core/jsbradge_runtime.cpp");
-const registryHeader = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h");
-const registryCpp = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
+const runtimeHeader = read("native/godottsx_runtime/core/godottsx_runtime.h");
+const runtimeCpp = read("native/godottsx_runtime/core/godottsx_runtime.cpp");
+const registryHeader = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
+const registryCpp = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp");
 const runner = read("tests/run-godot-packed-array-unknown-nibble-validation.cjs");
 const fixture = read("godot-js-bridge-demo/tests/headless_packed_array_unknown_nibble_validation.gd");
 
@@ -44,8 +44,8 @@ assert.match(
 );
 
 for (const variable of [
-  "JSBRADGE_TEST_PACKED_ARRAY_SIGNATURE_OVERRIDE_AUTH",
-  "JSBRADGE_TEST_PACKED_ARRAY_SIGNATURE_OVERRIDE_FILE",
+  "GODOTTSX_TEST_PACKED_ARRAY_SIGNATURE_OVERRIDE_AUTH",
+  "GODOTTSX_TEST_PACKED_ARRAY_SIGNATURE_OVERRIDE_FILE",
 ]) {
   assert.match(runtimeCpp, new RegExp(variable));
   assert.match(runtimeCpp, new RegExp(`unset_environment\\(${JSON.stringify(variable)}\\)`), `${variable} must be consumed once`);
@@ -55,19 +55,19 @@ assert.match(runtimeCpp, /value < 11 \|\| value > 14/, "the test seam must only 
 assert.match(runtimeCpp, /class_id > int64_t\(std::numeric_limits<uint32_t>::max\(\)\)/);
 assert.match(runtimeCpp, /member_id > int64_t\(std::numeric_limits<uint32_t>::max\(\)\)/);
 assert.match(runtimeCpp, /is_absolute_path\(\)/);
-assert.match(runtimeCpp, /jsbradge-packed-array-signature-overrides\.json/);
+assert.match(runtimeCpp, /godottsx-packed-array-signature-overrides\.json/);
 assert.match(runner, /packed_array_test_seam_unauthorized_passed/,
   "debug runtime must prove that an override file without authorization is ignored");
 
 const releaseDllPath = path.join(
   root,
-  "godot-js-bridge-demo/addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll",
+  "godot-js-bridge-demo/addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll",
 );
 assert.ok(fs.existsSync(releaseDllPath), "release runtime DLL must exist for the production seam gate");
 const releaseDll = fs.readFileSync(releaseDllPath);
 for (const forbidden of [
   oldPublicEntry,
-  "JSBRADGE_TEST_PACKED_ARRAY_SIGNATURE_OVERRIDE",
+  "GODOTTSX_TEST_PACKED_ARRAY_SIGNATURE_OVERRIDE",
   "test_override_typed_method_packed_array_signature",
   "test_override_typed_property_packed_array_kind",
 ]) {

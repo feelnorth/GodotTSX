@@ -16,7 +16,7 @@ const webExportMetadataPath = path.join(
   "build",
   "wechatgame",
   "godot",
-  "jsbradge.web-export.json",
+  "godottsx.web-export.json",
 );
 const outputPath = path.join(root, ".generated-checks", "godot-web-minigame-template.json");
 const metadata = fs.existsSync(webExportMetadataPath)
@@ -24,9 +24,9 @@ const metadata = fs.existsSync(webExportMetadataPath)
   : null;
 
 const report = validateGodotWebMiniGameTemplate({
-  runtimeJsPath: process.env.JSBRADGE_GODOT_RUNTIME_JS || defaultRuntimeJsPath,
+  runtimeJsPath: process.env.GODOTTSX_GODOT_RUNTIME_JS || defaultRuntimeJsPath,
   expectedGodotVersion:
-    process.env.JSBRADGE_GODOT_TEMPLATE_VERSION ||
+    process.env.GODOTTSX_GODOT_TEMPLATE_VERSION ||
     (metadata && metadata.template && metadata.template.godotVersion) ||
     EXPECTED_GODOT_VERSION,
 });

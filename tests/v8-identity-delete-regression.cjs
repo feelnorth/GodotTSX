@@ -1,12 +1,12 @@
 "use strict";
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
 const root=path.resolve(__dirname,".."),s=require("./helpers/v8-identity-delete-source.cjs"),select=require("./helpers/v8-native-callback-data-source.cjs").profile;
-const file="native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp";
+const file="native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp";
 function verify(source=fs.readFileSync(path.join(root,file),"utf8")){
  source=require("./helpers/v8-object-token-index-source.cjs").restore(source,"v8_typed_object_arena.cpp");
  assert.equal(s.sha(s.restoreArena(source)),s.baseline.oldFullSha256,"五函数之外的完整原TU及原始换行必须保持");
  assert.equal(s.sha(select(source,false).source),s.baseline.compactFullSha256,"compact整TU原算法保持");
- assert.equal(s.sha(require("./helpers/v8-object-token-index-source.cjs").restore(fs.readFileSync(path.join(root,"native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h"),"utf8"),"v8_typed_object_arena.h")),s.baseline.headerSha256,"原record、slot、锁及预算不变");
+ assert.equal(s.sha(require("./helpers/v8-object-token-index-source.cjs").restore(fs.readFileSync(path.join(root,"native/godottsx_runtime/backends/v8/v8_typed_object_arena.h"),"utf8"),"v8_typed_object_arena.h")),s.baseline.headerSha256,"原record、slot、锁及预算不变");
  const code=select(source,true).source;
  for(const c of s.baseline.chunks)assert.equal(code.split(select(c.after,true).source).length,2,c.name);
  const erase=select(s.baseline.chunks.at(-1).after,true).source;

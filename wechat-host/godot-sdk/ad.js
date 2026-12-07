@@ -92,5 +92,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotAdModule = exportsObject;
+  root.__godottsxGodotAdModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

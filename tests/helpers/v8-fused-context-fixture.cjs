@@ -4,14 +4,14 @@
 const assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path"), cp = require("node:child_process"), crypto = require("node:crypto");
 module.exports = function runFusedContextFixture() {
   const root = path.resolve(__dirname, "../.."), work = fs.mkdtempSync(path.join(root, ".generated-checks/v8-fused-context-"));
-  const settings = JSON.parse(fs.readFileSync(path.join(root, ".generated-checks/godotjs-shared-v8-module/GodotJS/jsbradge-v8-build-settings.json"), "utf8").replace(/^\uFEFF/, ""));
+  const settings = JSON.parse(fs.readFileSync(path.join(root, ".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json"), "utf8").replace(/^\uFEFF/, ""));
   let install = path.dirname(settings.compilerExecutable); for (let i = 0; i < 7; i++) install = path.dirname(install);
   const setup = cp.spawnSync(process.env.ComSpec || "cmd.exe", ["/d", "/c", `call "${path.join(install, "Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`],
     { encoding: "utf8", windowsHide: true, windowsVerbatimArguments: true });
   assert.equal(setup.status, 0, setup.stdout + setup.stderr);
   const env = { ...process.env }; for (const line of setup.stdout.split(/\r?\n/u)) { const at = line.indexOf("="); if (at > 0) env[line.slice(0, at)] = line.slice(at + 1); }
-  const bindings = fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"), "utf8");
-  const header = fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h"), "utf8");
+  const bindings = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"), "utf8");
+  const header = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_object_arena.h"), "utf8");
   const take = (s, re) => { const m = re.exec(s); assert.ok(m); return m[0]; };
   const payload = take(bindings, /^struct V8FusedPostCallContext \{[^]*?^\};/mu);
   const production = [payload.replace("host_context = {};", "++payload_constructions; host_context = {};"),
@@ -20,9 +20,9 @@ module.exports = function runFusedContextFixture() {
     take(bindings, /^class ScopedV8FusedPostCallContext final \{[^]*?^\};/mu)].join("\n");
   const token = take(header, /^struct V8TypedReceiverTokenSnapshot \{[^]*?^\};/mu);
   const ownership = take(header, /^enum class V8TypedObjectOwnership[^]*?^\};/mu);
-  const capacity = take(fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_typed_call_frame.h"), "utf8"), /^static constexpr int JSBRADGE_TYPED_MAX_ARGS = \d+;/mu);
+  const capacity = take(fs.readFileSync(path.join(root, "native/godottsx_runtime/core/godottsx_typed_call_frame.h"), "utf8"), /^static constexpr int GODOTTSX_TYPED_MAX_ARGS = \d+;/mu);
   const program = `
-#include "native/jsbradge_runtime/core/jsbradge_engine_typed_host_client.h"
+#include "native/godottsx_runtime/core/godottsx_engine_typed_host_client.h"
 #include <array>
 #include <optional>
 #include <atomic>
@@ -43,30 +43,30 @@ struct V8TypedObjectRecord {
 };
 struct V8TypedObjectArena {
  bool journal=false, owner=true, owned=true;
- const JsBradgeObjectHostV1 *host=nullptr;
- JsBradgeObjectHostSessionV1 session=reinterpret_cast<void *>(uintptr_t(1));
+ const GodotTSXObjectHostV1 *host=nullptr;
+ GodotTSXObjectHostSessionV1 session=reinterpret_cast<void *>(uintptr_t(1));
  bool is_owner_thread() const { return owner; }
  bool owns_record(V8TypedObjectRecord *) const { return owned; }
  bool js_turn_journal_active() const { return journal; }
- const JsBradgeObjectHostV1 *engine_object_host_for_fused_call() const { return host; }
- JsBradgeObjectHostSessionV1 engine_object_host_session_for_fused_call() const { return session; }
+ const GodotTSXObjectHostV1 *engine_object_host_for_fused_call() const { return host; }
+ GodotTSXObjectHostSessionV1 engine_object_host_session_for_fused_call() const { return session; }
 };
 static bool capability=true;
 static int payload_constructions=0, pushes=0, pops=0, checks=0;
-static JsBradgeEngineTypedPostCallContextV1 *tls=nullptr;
-bool jsbradge_engine_typed_host_supports_fused_post_call() { return capability; }
-void jsbradge_push_engine_typed_post_call_context(JsBradgeEngineTypedPostCallContextV1 *c) {
+static GodotTSXEngineTypedPostCallContextV1 *tls=nullptr;
+bool godottsx_engine_typed_host_supports_fused_post_call() { return capability; }
+void godottsx_push_engine_typed_post_call_context(GodotTSXEngineTypedPostCallContextV1 *c) {
  assert(c && c->enabled && !c->consumed && !c->fused_completed); c->previous=tls; tls=c; ++pushes;
 }
-void jsbradge_pop_engine_typed_post_call_context(JsBradgeEngineTypedPostCallContextV1 *c) {
+void godottsx_pop_engine_typed_post_call_context(GodotTSXEngineTypedPostCallContextV1 *c) {
  assert(tls==c); tls=c->previous; ++pops;
 }
 ${production}
 }
 using namespace godot;
-static uint32_t query(JsBradgeObjectHostSessionV1, JsBradgeEngineObjectV1, JsBradgeObjectRecordV1, JsBradgeObjectBindingStateV1 *) { return 0; }
+static uint32_t query(GodotTSXObjectHostSessionV1, GodotTSXEngineObjectV1, GodotTSXObjectRecordV1, GodotTSXObjectBindingStateV1 *) { return 0; }
 int main() {
- JsBradgeObjectHostV1 host{}; host.query_binding_state=query;
+ GodotTSXObjectHostV1 host{}; host.query_binding_state=query;
  auto run=[&](const char *name, auto configure, int count, int expectedConstruct, int expectedTargets) {
   V8TypedObjectArena arena; arena.host=&host; V8TypedObjectRecord record;
   std::array<V8TypedReceiverTokenSnapshot,16> tokens{};
@@ -81,7 +81,7 @@ int main() {
     for(unsigned i=0;i<tls->target_count;i++) {
      const auto &t=tls->targets[i]; assert(t.struct_size==sizeof(t) && t.object_host==&host && t.object_host_session==arena.session);
      assert(t.out_state && t.out_state->struct_size==sizeof(*t.out_state));
-     assert(t.out_status && *t.out_status==JSBRADGE_ENGINE_TYPED_POST_CALL_TARGET_NOT_QUERIED);
+     assert(t.out_status && *t.out_status==GODOTTSX_ENGINE_TYPED_POST_CALL_TARGET_NOT_QUERIED);
      assert(t.is_alive(t.alive_context,t.expected_binding)==1);
      record.native_destroyed.store(true); assert(t.is_alive(t.alive_context,t.expected_binding)==0); record.native_destroyed.store(false);
     }
@@ -96,7 +96,7 @@ int main() {
  run("no capability",[](auto&,auto&,auto&,auto&){capability=false;},1,0,0);
  run("no Host",[](auto&a,auto&,auto&,auto&){a.host=nullptr;},1,0,0);
  run("no session",[](auto&a,auto&,auto&,auto&){a.session=nullptr;},1,0,0);
- run("no query",[&](auto&a,auto&,auto&,auto&){static JsBradgeObjectHostV1 noquery{};a.host=&noquery;},1,0,0);
+ run("no query",[&](auto&a,auto&,auto&,auto&){static GodotTSXObjectHostV1 noquery{};a.host=&noquery;},1,0,0);
  run("journal active",[](auto&a,auto&,auto&,auto&){a.journal=true;},1,0,0);
  run("one eligible",noop,1,1,1); run("deduplicate 16",noop,16,1,1);
  run("foreign token",[](auto&,auto&,auto&t,auto&){t[0].arena=nullptr;},1,1,0);

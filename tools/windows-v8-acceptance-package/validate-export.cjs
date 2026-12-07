@@ -12,8 +12,8 @@ fs.mkdirSync(env.APPDATA,{recursive:true});
 const run=cp.spawnSync(path.join(distribution,"Game.exe"),["--headless","--","--smoke"],{cwd:env.APPDATA,env,windowsHide:true,encoding:"utf8",timeout:120000,maxBuffer:8*1024*1024});
 const text=(run.stdout||"")+(run.stderr||"");
 fs.writeFileSync(path.join(distribution,"validation.log"),text);
-const record=text.split(/\r?\n/).find(line=>line.startsWith("jsbradge_smoke:"));
-const actual=record?JSON.parse(record.slice("jsbradge_smoke:".length)):null;
+const record=text.split(/\r?\n/).find(line=>line.startsWith("godottsx_smoke:"));
+const actual=record?JSON.parse(record.slice("godottsx_smoke:".length)):null;
 const report={passed:!run.error&&run.status===0&&actual?.label==="Reloaded TypeScript 0390"&&actual.scriptCount===1&&actual.diagnostics.length===0&&!/\b(?:ERROR|SCRIPT ERROR):/.test(text),
   process:{status:run.status,signal:run.signal,error:run.error?String(run.error):null},distribution:manifest,actual,
   cwdOutsideDistribution:true,nodeAndRepositoryRemovedFromPath:true,benchmark:false};

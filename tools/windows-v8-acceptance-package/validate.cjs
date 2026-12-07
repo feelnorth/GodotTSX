@@ -5,7 +5,7 @@ const crypto = require("node:crypto");
 const cp = require("node:child_process");
 const assert = require("node:assert/strict");
 const root = path.resolve(__dirname, "../..");
-const kit = path.resolve(process.argv[2] || path.join(root, "artifacts/windows-v8-acceptance-package/20261030-01/JsBradge-0390-Windows-x64"));
+const kit = path.resolve(process.argv[2] || path.join(root, "artifacts/windows-v8-acceptance-package/20261030-01/GodotTSX-0390-Windows-x64"));
 const evidence = path.join(root, "artifacts/windows-v8-acceptance-package/20261030-01", `workflow-${Date.now()}-${process.pid}`);
 const project = path.join(evidence, "独立 空格工程", "Game");
 const output = path.join(evidence, "可分发 空格目录");
@@ -15,7 +15,7 @@ const write = (file, data) => { fs.mkdirSync(path.dirname(file),{recursive:true}
 fs.mkdirSync(evidence, { recursive: true });
 const env = { ...process.env, NODE_PATH: "", APPDATA: path.join(evidence,"user-home"), XDG_CONFIG_HOME: path.join(evidence,"user-home/config") };
 fs.mkdirSync(env.APPDATA,{recursive:true});
-const result = { schema: "jsbradge-windows-kit-workflow-v1", passed: false, kit, project, output, checks: [],
+const result = { schema: "godottsx-windows-kit-workflow-v1", passed: false, kit, project, output, checks: [],
   nativeRuntimeChanged: false, formalBenchmarkRuns: 0, profiles: 0, longRuns: 0 };
 let live;
 function check(name, detail) { result.checks.push({name,passed:true,detail}); write(path.join(evidence,"progress.json"), result); }
@@ -39,7 +39,7 @@ func _init() -> void:
   call_deferred("_run")
 func _state() -> Dictionary:
   var player: Node = scene.get_node("Player")
-  var runtime: Node = scene.get_node("JsBradgeRuntime")
+  var runtime: Node = scene.get_node("GodotTSXRuntime")
   return {"id": player.get_instance_id(), "children": player.get_child_count(), "label": String(player.get_child(0).text) if player.get_child_count() else "", "scriptCount": runtime.get_runtime_snapshot().get("scriptRecords", {}).size()}
 func _run() -> void:
   scene = load("res://main.tscn").instantiate()
@@ -48,8 +48,8 @@ func _run() -> void:
   print("workflow_ready:" + JSON.stringify(_state()))
   while true:
     await process_frame
-    if not FileAccess.file_exists("res://.jsbradge/control.json"): continue
-    var text := FileAccess.get_file_as_string("res://.jsbradge/control.json")
+    if not FileAccess.file_exists("res://.godottsx/control.json"): continue
+    var text := FileAccess.get_file_as_string("res://.godottsx/control.json")
     if text == previous: continue
     previous = text
     var command: Dictionary = JSON.parse_string(text)
@@ -58,7 +58,7 @@ func _run() -> void:
       state["nonce"] = command.nonce
       print("workflow_state:" + JSON.stringify(state))
     elif command.type == "diagnostic":
-      var runtime: Node = scene.get_node("JsBradgeRuntime")
+      var runtime: Node = scene.get_node("GodotTSXRuntime")
       var records: Dictionary = runtime.get_runtime_snapshot().get("scriptRecords", {})
       var handle: String = String(records.keys()[0])
       var dispatched: Dictionary = runtime.dispatch_behaviour_event({"type": "godot.behaviour.debug_probe", "payload": {"handle": handle, "className": "Player", "sourcePath": "res://src/Player.ts"}})
@@ -82,7 +82,7 @@ async function main() {
   const throwLine = probeSource.split("\n").findIndex(line=>line.includes('throw new Error("windows-kit-real-diagnostic")'))+1;
   fs.writeFileSync(sourceFile,probeSource);
   cli("03-build",["build",project]); check("包内编译器及SDK构建",{typescript:manifest.typescriptVersion});
-  const markerFile = path.join(project,".jsbradge/built.json");
+  const markerFile = path.join(project,".godottsx/built.json");
   const entryFile = path.join(project,"bundle/Player.js");
   const previousMarker = hash(markerFile), previousEntry = hash(entryFile);
   fs.appendFileSync(sourceFile,'\nconst invalidType: number = "must fail";\n');
@@ -91,7 +91,7 @@ async function main() {
   fs.writeFileSync(sourceFile,probeSource); check("真实类型错误阻止发布且保留旧bundle",true);
   const createFailure = cli("05-no-overwrite",["create",project],1);
   assert.match(createFailure,/拒绝覆盖/); assert.equal(fs.readFileSync(sourceFile,"utf8"),probeSource); check("已存在工程拒绝覆盖",true);
-  const smoke = marked(cli("06-run",["run",project,"--headless","--","--smoke"]),"jsbradge_smoke:");
+  const smoke = marked(cli("06-run",["run",project,"--headless","--","--smoke"]),"godottsx_smoke:");
   assert.equal(smoke.label,"Hello TypeScript 0390"); assert.equal(smoke.scriptCount,1); assert.deepEqual(smoke.diagnostics,[]);
   check("TS脚本槽真实生命周期和原生Label",smoke);
   fs.mkdirSync(path.join(project,"tests")); fs.writeFileSync(path.join(project,"tests/session.gd"),sessionSource());
@@ -110,7 +110,7 @@ async function main() {
     }
     throw new Error(`等待${marker}超时：${outputText.slice(-3000)}`);
   };
-  const control=type=>{const nonce=crypto.randomUUID();write(path.join(project,".jsbradge/control.json"),{type,nonce});return nonce;};
+  const control=type=>{const nonce=crypto.randomUUID();write(path.join(project,".godottsx/control.json"),{type,nonce});return nonce;};
   const initial=await wait("workflow_ready:"); assert.equal(initial.children,1); assert.equal(initial.scriptCount,1);
   control("diagnostic"); const diagnostic=await wait("workflow_diagnostic:");
   assert.equal(diagnostic.result.ok,false);
@@ -125,7 +125,7 @@ async function main() {
   let offset=records.length;
   const changed=probeSource.replace("Hello TypeScript 0390","Reloaded TypeScript 0390");
   fs.writeFileSync(sourceFile,changed); cli("08-hot-build",["build",project]);
-  const reload=await wait("jsbradge_reload:",value=>value.ok===true,offset);
+  const reload=await wait("godottsx_reload:",value=>value.ok===true,offset);
   assert.equal(reload.restoredInstanceCount,1);
   await new Promise(resolve=>setTimeout(resolve,400));
   let nonce=control("state"); const updated=await wait("workflow_state:",value=>value.nonce===nonce);
@@ -134,13 +134,13 @@ async function main() {
   offset=records.length;
   fs.appendFileSync(path.join(project,"bundle/entry.js"),"\n(function (\n");
   write(markerFile,{buildId:crypto.randomUUID(),intentionalBrokenCandidate:true});
-  const rollback=await wait("jsbradge_reload:",value=>value.ok===false,offset);
+  const rollback=await wait("godottsx_reload:",value=>value.ok===false,offset);
   assert.equal(rollback.rolledBack,true); assert.equal(rollback.runtimeReady,true);
   nonce=control("state"); const afterBad=await wait("workflow_state:",value=>value.nonce===nonce);
   assert.equal(afterBad.id,initial.id); assert.equal(afterBad.label,updated.label); assert.equal(afterBad.scriptCount,1);
   check("坏候选实际回滚并继续工作",{rollback,state:afterBad});
   offset=records.length; cli("09-restore-bundle",["build",project]);
-  await wait("jsbradge_reload:",value=>value.ok===true,offset); control("stop");
+  await wait("godottsx_reload:",value=>value.ok===true,offset); control("stop");
   const stopEnd=Date.now()+15000;while(!exited&&Date.now()<stopEnd)await new Promise(resolve=>setTimeout(resolve,100));
   assert.equal(exited,true); assert.equal(exitCode,0); live=null; check("会话正常结束",exitCode);
   // 分发恢复纯用户模板，只保留已验的文字修改，不含故意抛错的方法。
@@ -162,17 +162,17 @@ func _init() -> void:
     quit(1)
     return
   node.free()
-  print("jsbradge_export_resources_passed")
+  print("godottsx_export_resources_passed")
   quit(0)
 `);
   cli("10-export",["export",project,"--out",output]);
   const distribution=json(path.join(output,"distribution.json"));
   assert.equal(distribution.runtimeSha256,manifest.runtimeSha256); assert.equal(distribution.hostSha256,manifest.hostSha256);
-  const exported=marked(run("11-distribution",path.join(output,"Game.exe"),["--headless","--","--smoke"]),"jsbradge_smoke:");
+  const exported=marked(run("11-distribution",path.join(output,"Game.exe"),["--headless","--","--smoke"]),"godottsx_smoke:");
   assert.equal(exported.label,"Reloaded TypeScript 0390"); assert.equal(exported.scriptCount,1); assert.deepEqual(exported.diagnostics,[]);
   check("独立分发exe及PCK真实运行",{distribution,smoke:exported});
   const resources=run("11b-distribution-resources",path.join(output,"Game.exe"),["--headless","--script","res://validation/resources.gd"]);
-  assert.match(resources,/jsbradge_export_resources_passed/);assert.doesNotMatch(resources,/\b(?:ERROR|SCRIPT ERROR):/);
+  assert.match(resources,/godottsx_export_resources_passed/);assert.doesNotMatch(resources,/\b(?:ERROR|SCRIPT ERROR):/);
   check("用户额外场景与数据资源随PCK真实加载",true);
   assert.equal(hash(path.join(kit,"kit-manifest.json")),result.kitManifestBefore);
   cli("12-verify-after",["verify"]); check("验收包及原二进制前后一致",true);

@@ -2,7 +2,7 @@
 "use strict";
 
 // 从 extension_api.json 与 Typed Object Model 清单生成 Web 专用紧凑静态元数据表与 114 个内置工具函数绑定。
-// 输出严格限制在 native/jsbradge_runtime/web/web_compact_bindings_data.inc，不触碰 Windows/Android V8 provenance 输入。
+// 输出严格限制在 native/godottsx_runtime/web/web_compact_bindings_data.inc，不触碰 Windows/Android V8 provenance 输入。
 
 const fs = require("node:fs");
 const path = require("node:path");
@@ -25,7 +25,7 @@ const generationContractPath = path.join(
 const outFilePath = path.join(
   root,
   "native",
-  "jsbradge_runtime",
+  "godottsx_runtime",
   "web",
   "web_compact_bindings_data.inc",
 );
@@ -451,17 +451,17 @@ function generateWebCompactBindingsData() {
   }
 
   function utilityReturnKind(fn) {
-    if (fn.name === "weakref") return "JsBradgeTypedReturnKind::OBJECT_HANDLE";
+    if (fn.name === "weakref") return "GodotTSXTypedReturnKind::OBJECT_HANDLE";
     const t = fn.returnType;
-    if (t === "void" || t === "Nil") return "JsBradgeTypedReturnKind::NIL";
-    if (t === "bool") return "JsBradgeTypedReturnKind::BOOL";
-    if (t === "int") return "JsBradgeTypedReturnKind::INT";
-    if (t === "float") return "JsBradgeTypedReturnKind::FLOAT";
-    if (t === "String" || t === "StringName" || t === "NodePath") return "JsBradgeTypedReturnKind::STRING";
+    if (t === "void" || t === "Nil") return "GodotTSXTypedReturnKind::NIL";
+    if (t === "bool") return "GodotTSXTypedReturnKind::BOOL";
+    if (t === "int") return "GodotTSXTypedReturnKind::INT";
+    if (t === "float") return "GodotTSXTypedReturnKind::FLOAT";
+    if (t === "String" || t === "StringName" || t === "NodePath") return "GodotTSXTypedReturnKind::STRING";
     if (t === "Variant" || t === "PackedByteArray" || t === "PackedInt64Array" || t === "RID") {
-      return "JsBradgeTypedReturnKind::VARIANT_SLOW_PATH";
+      return "GodotTSXTypedReturnKind::VARIANT_SLOW_PATH";
     }
-    if (t === "Object") return "JsBradgeTypedReturnKind::OBJECT_HANDLE";
+    if (t === "Object") return "GodotTSXTypedReturnKind::OBJECT_HANDLE";
     throw new Error(`Unsupported utility return type '${t}' for ${fn.name}.`);
   }
 
@@ -509,22 +509,22 @@ function generateWebCompactBindingsData() {
     if (fn.name === "weakref") {
       return [
         "  Object *ret_object = ret;",
-        "  result.value.typed = JsBradgeTypedValueCodec::encode_object(jsbradge_typed_class_id_for_object(ret_object), ret_object == nullptr ? 0 : store.bind_object(ret_object, jsbradge_typed_class_id_for_object(ret_object), false));",
+        "  result.value.typed = GodotTSXTypedValueCodec::encode_object(godottsx_typed_class_id_for_object(ret_object), ret_object == nullptr ? 0 : store.bind_object(ret_object, godottsx_typed_class_id_for_object(ret_object), false));",
       ];
     }
-    if (t === "bool") return [`  result.value.typed = JsBradgeTypedValueCodec::encode_bool(${expr});`];
-    if (t === "int") return [`  result.value.typed = JsBradgeTypedValueCodec::encode_int(${expr});`];
-    if (t === "float") return [`  result.value.typed = JsBradgeTypedValueCodec::encode_float(${expr});`];
-    if (t === "String") return [`  result.value.typed = JsBradgeTypedValueCodec::encode_string(${expr});`];
+    if (t === "bool") return [`  result.value.typed = GodotTSXTypedValueCodec::encode_bool(${expr});`];
+    if (t === "int") return [`  result.value.typed = GodotTSXTypedValueCodec::encode_int(${expr});`];
+    if (t === "float") return [`  result.value.typed = GodotTSXTypedValueCodec::encode_float(${expr});`];
+    if (t === "String") return [`  result.value.typed = GodotTSXTypedValueCodec::encode_string(${expr});`];
     if (t === "StringName" || t === "NodePath") {
-      return [`  result.value.typed = JsBradgeTypedValueCodec::encode_string(String(${expr}));`];
+      return [`  result.value.typed = GodotTSXTypedValueCodec::encode_string(String(${expr}));`];
     }
     if (t === "Variant" || t === "PackedByteArray" || t === "PackedInt64Array" || t === "RID") {
       return [`  result.value.variant_slow_path = ${expr};`];
     }
     if (t === "Object") {
       return [
-        `  result.value.typed = JsBradgeTypedValueCodec::encode_object(jsbradge_typed_class_id_for_object(${expr}), ${expr} == nullptr ? 0 : store.bind_object(${expr}, jsbradge_typed_class_id_for_object(${expr}), false));`,
+        `  result.value.typed = GodotTSXTypedValueCodec::encode_object(godottsx_typed_class_id_for_object(${expr}), ${expr} == nullptr ? 0 : store.bind_object(${expr}, godottsx_typed_class_id_for_object(${expr}), false));`,
       ];
     }
     return [];
@@ -560,8 +560,8 @@ function generateWebCompactBindingsData() {
       const isVararg = nativeVarargUtilitySemantics.has(fn.name) && fn.isVararg;
       const isVoid = fn.returnType === "void" || fn.returnType === "Nil";
       const objectAware = objectAwareUtilitySemantics.has(fn.name);
-      lines.push(`static JsBradgeTypedCallResult ${utilityThunkName(fn)}(JsBradgeTypedHandleStore &store, const JsBradgeValidatedObjectCall &validated, const JsBradgeTypedValue *args, int arg_count) {`);
-      lines.push("  JsBradgeTypedCallResult result;");
+      lines.push(`static GodotTSXTypedCallResult ${utilityThunkName(fn)}(GodotTSXTypedHandleStore &store, const GodotTSXValidatedObjectCall &validated, const GodotTSXTypedValue *args, int arg_count) {`);
+      lines.push("  GodotTSXTypedCallResult result;");
       if (fn.returnType !== "Object" && fn.name !== "weakref") lines.push("  (void)store;");
       if (isVararg) {
         lines.push(`  if (arg_count < ${fn.arguments.length} || arg_count > ${utilityVarargMaxArgs}) return make_web_utility_type_mismatch();`);
@@ -632,7 +632,7 @@ function generateWebCompactBindingsData() {
       lines.push("}");
     }
 
-    lines.push("static void register_web_compact_utility_functions(JsBradgeTypedBindingRegistry &registry) {");
+    lines.push("static void register_web_compact_utility_functions(GodotTSXTypedBindingRegistry &registry) {");
     for (const fn of utilityFunctions) {
       lines.push(`  registry.register_utility_function(${fn.id}u, ${utilityThunkName(fn)}, ${packedArrayArgumentSignature(fn.arguments)});`);
     }

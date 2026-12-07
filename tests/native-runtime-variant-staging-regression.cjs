@@ -17,7 +17,7 @@ const {
 const root = path.resolve(__dirname, "..");
 const tool = path.join(root, "tools", "native-runtime-variant", "stage-native-runtime-variant.cjs");
 assert.doesNotMatch(fs.readFileSync(tool, "utf8"), /localeCompare\(/, "source project fingerprint sorting must use locale-independent code-point ordering.");
-const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-runtime-variant-"));
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-runtime-variant-"));
 const project = path.join(tmpRoot, "project");
 const outputDir = path.join(tmpRoot, "staged-android-v8");
 const x86OutputDir = path.join(tmpRoot, "staged-android-v8-x86");
@@ -27,46 +27,46 @@ const ignoredChangesOutputDir = path.join(tmpRoot, "staged-android-v8-ignored-ch
 const quickjsArtifact = path.join(
   project,
   "addons",
-  "jsbradge_runtime",
+  "godottsx_runtime",
   "bin",
   "android",
   "release",
   "arm64",
-  "libjsbradge_runtime.so",
+  "libgodottsx_runtime.so",
 );
 const v8Artifact = path.join(
   project,
   "addons",
-  "jsbradge_runtime",
+  "godottsx_runtime",
   "bin",
   "android",
   "release-v8",
   "arm64",
-  "libjsbradge_runtime.so",
+  "libgodottsx_runtime.so",
 );
 const x86QuickjsArtifact = path.join(
   project,
   "addons",
-  "jsbradge_runtime",
+  "godottsx_runtime",
   "bin",
   "android",
   "release",
   "x86_64",
-  "libjsbradge_runtime.so",
+  "libgodottsx_runtime.so",
 );
 const x86V8Artifact = path.join(
   project,
   "addons",
-  "jsbradge_runtime",
+  "godottsx_runtime",
   "bin",
   "android",
   "release-v8",
   "x86_64",
-  "libjsbradge_runtime.so",
+  "libgodottsx_runtime.so",
 );
-const gdextension = path.join(project, "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension");
+const gdextension = path.join(project, "addons", "godottsx_runtime", "godottsx_runtime.gdextension");
 const projectConfig = path.join(project, "project.godot");
-const jsbradgeProjectConfig = path.join(project, "jsbradge.minigame.json");
+const godottsxProjectConfig = path.join(project, "godottsx.minigame.json");
 const exportPresets = path.join(project, "export_presets.cfg");
 const nativeSceneFile = path.join(project, "scenes", "basketball", "basketball_demo.tscn");
 const nativeSmokeScript = path.join(project, "scripts", "bridge", "native_target_smoke.gd");
@@ -84,7 +84,7 @@ fs.writeFileSync(v8Artifact, "v8 android artifact\n");
 fs.writeFileSync(x86QuickjsArtifact, "quickjs x86 artifact must remain untouched\n");
 fs.writeFileSync(x86V8Artifact, "v8 android x86 artifact\n");
 fs.writeFileSync(projectConfig, "[application]\nconfig/name=\"Fixture\"\n");
-fs.writeFileSync(jsbradgeProjectConfig, `${JSON.stringify({
+fs.writeFileSync(godottsxProjectConfig, `${JSON.stringify({
   schemaVersion: 1,
   projectName: "runtime-staging-fixture",
   mainScene: "res://scenes/basketball/basketball_demo.tscn",
@@ -95,12 +95,12 @@ fs.writeFileSync(jsbradgeProjectConfig, `${JSON.stringify({
     script: "res://scripts/bridge/native_target_smoke.gd",
     nodeName: "NativeTargetSmoke",
     parent: "BasketballRuntimeService",
-    runtimePath: "../../JsBradgeRuntime",
+    runtimePath: "../../GodotTSXRuntime",
     managerPath: "..",
   },
 }, null, 2)}\n`);
 fs.writeFileSync(path.join(runtimeSourceDir, "entry.js"), "module.exports = {};\n");
-fs.writeFileSync(path.join(runtimeSourceDir, "jsbradge.bundle.json"), `${JSON.stringify({
+fs.writeFileSync(path.join(runtimeSourceDir, "godottsx.bundle.json"), `${JSON.stringify({
   schemaVersion: 1,
   name: "runtime-staging-fixture",
   entry: "entry.js",
@@ -126,7 +126,7 @@ fs.writeFileSync(nativeSceneFile, [
   "",
   "[node name=\"BasketballDemo\" type=\"Node3D\"]",
   "",
-  "[node name=\"JsBradgeRuntime\" type=\"Node\" parent=\".\"]",
+  "[node name=\"GodotTSXRuntime\" type=\"Node\" parent=\".\"]",
   "",
   "[node name=\"BasketballRuntimeService\" type=\"Node\" parent=\".\"]",
   "",
@@ -136,10 +136,10 @@ fs.writeFileSync(
   gdextension,
   [
     "[configuration]",
-    "entry_symbol = \"jsbradge_runtime_library_init\"",
+    "entry_symbol = \"godottsx_runtime_library_init\"",
     "",
     "[libraries]",
-    "android.release.arm64 = \"res://addons/jsbradge_runtime/bin/android/release/arm64/libjsbradge_runtime.so\"",
+    "android.release.arm64 = \"res://addons/godottsx_runtime/bin/android/release/arm64/libgodottsx_runtime.so\"",
     "",
   ].join("\n"),
 );
@@ -159,21 +159,21 @@ assert.equal(result.status, 0, result.stderr || result.stdout);
 const stagedArtifact = path.join(
   outputDir,
   "addons",
-  "jsbradge_runtime",
+  "godottsx_runtime",
   "bin",
   "android",
   "release",
   "arm64",
-  "libjsbradge_runtime.so",
+  "libgodottsx_runtime.so",
 );
-const manifestPath = path.join(outputDir, "addons", "jsbradge_runtime", "native-runtime-selection.json");
+const manifestPath = path.join(outputDir, "addons", "godottsx_runtime", "native-runtime-selection.json");
 
 assert.equal(fs.readFileSync(quickjsArtifact, "utf8"), "quickjs artifact must remain untouched\n");
 assert.equal(fs.readFileSync(stagedArtifact, "utf8"), "v8 android artifact\n");
 assert.equal(fs.readFileSync(path.join(outputDir, "project.godot"), "utf8"), "[application]\nconfig/name=\"Fixture\"\n");
 assert.equal(fs.existsSync(path.join(outputDir, "scenes", "basketball", "basketball_demo_web.tscn")), false);
 assert.match(fs.readFileSync(path.join(outputDir, "scenes", "basketball", "basketball_demo.tscn"), "utf8"), /\[node name="BasketballDemo" type="Node3D"\]/);
-assert.equal(fs.readFileSync(path.join(outputDir, "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension"), "utf8"), fs.readFileSync(gdextension, "utf8"));
+assert.equal(fs.readFileSync(path.join(outputDir, "addons", "godottsx_runtime", "godottsx_runtime.gdextension"), "utf8"), fs.readFileSync(gdextension, "utf8"));
 
 const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
 const expectedRuntimeBackend = runtimeBackend.createNativeRuntimeBackendManifest({ platform: "android", engine: "v8" });
@@ -193,9 +193,9 @@ assert.equal(manifest.runtimeBackend.platform, "android");
 assert.equal(manifest.runtimeBackend.commercialSelectable, expectedRuntimeBackend.commercialSelectable);
 assert.equal(manifest.runtimeBackend.targetEvidenceGate, expectedRuntimeBackend.targetEvidenceGate);
 assert.equal(manifest.runtimeBackend.targetEvidenceStatus, expectedRuntimeBackend.targetEvidenceStatus);
-assert.equal(manifest.sourceArtifact.endsWith("release-v8/arm64/libjsbradge_runtime.so"), true);
+assert.equal(manifest.sourceArtifact.endsWith("release-v8/arm64/libgodottsx_runtime.so"), true);
 assert.equal(manifest.sourceArtifactSha256, sha256File(v8Artifact));
-assert.equal(manifest.activeArtifact.endsWith("release/arm64/libjsbradge_runtime.so"), true);
+assert.equal(manifest.activeArtifact.endsWith("release/arm64/libgodottsx_runtime.so"), true);
 assert.equal(manifest.sha256, sha256File(v8Artifact));
 assert.equal(manifest.sourceProject.path, project.replace(/\\/g, "/"));
 assert.equal(manifest.sourceProject.fingerprint.algorithm, "sha256");
@@ -203,7 +203,7 @@ assert.match(manifest.sourceProject.fingerprint.value, /^[a-f0-9]{64}$/);
 assert.ok(manifest.sourceProject.fingerprint.fileCount > 0);
 assert.ok(manifest.sourceProject.fingerprint.excludedDirectories.includes("build"));
 assert.ok(manifest.sourceProject.fingerprint.excludedDirectories.includes(".godot"));
-assert.ok(manifest.sourceProject.fingerprint.excludedDirectories.includes("addons/jsbradge_runtime/bin"));
+assert.ok(manifest.sourceProject.fingerprint.excludedDirectories.includes("addons/godottsx_runtime/bin"));
 
 fs.appendFileSync(nativeSmokeScript, "# source fingerprint change\n", "utf8");
 const changedSourceResult = childProcess.spawnSync(process.execPath, [
@@ -217,7 +217,7 @@ const changedSourceResult = childProcess.spawnSync(process.execPath, [
 ], { cwd: root, encoding: "utf8" });
 assert.equal(changedSourceResult.status, 0, changedSourceResult.stderr || changedSourceResult.stdout);
 const changedSourceManifest = JSON.parse(fs.readFileSync(
-  path.join(changedSourceOutputDir, "addons", "jsbradge_runtime", "native-runtime-selection.json"),
+  path.join(changedSourceOutputDir, "addons", "godottsx_runtime", "native-runtime-selection.json"),
   "utf8",
 ));
 assert.notEqual(
@@ -242,13 +242,13 @@ const ignoredChangesResult = childProcess.spawnSync(process.execPath, [
 ], { cwd: root, encoding: "utf8" });
 assert.equal(ignoredChangesResult.status, 0, ignoredChangesResult.stderr || ignoredChangesResult.stdout);
 const ignoredChangesManifest = JSON.parse(fs.readFileSync(
-  path.join(ignoredChangesOutputDir, "addons", "jsbradge_runtime", "native-runtime-selection.json"),
+  path.join(ignoredChangesOutputDir, "addons", "godottsx_runtime", "native-runtime-selection.json"),
   "utf8",
 ));
 assert.equal(fs.existsSync(path.join(ignoredChangesOutputDir, "build")), false);
 assert.equal(fs.existsSync(path.join(ignoredChangesOutputDir, ".godot")), false);
 assert.equal(
-  fs.existsSync(path.join(ignoredChangesOutputDir, "addons", "jsbradge_runtime", "bin", "android", "release-v8")),
+  fs.existsSync(path.join(ignoredChangesOutputDir, "addons", "godottsx_runtime", "bin", "android", "release-v8")),
   false,
   "staging must contain only the active runtime path, not every source runtime variant.",
 );
@@ -281,13 +281,13 @@ const positional = childProcess.spawnSync(process.execPath, [
 ], { cwd: root, encoding: "utf8" });
 assert.equal(positional.status, 0, positional.stderr || positional.stdout);
 assert.equal(
-  fs.readFileSync(path.join(positionalOutputDir, "addons", "jsbradge_runtime", "bin", "android", "release", "arm64", "libjsbradge_runtime.so"), "utf8"),
+  fs.readFileSync(path.join(positionalOutputDir, "addons", "godottsx_runtime", "bin", "android", "release", "arm64", "libgodottsx_runtime.so"), "utf8"),
   "v8 android artifact\n",
 );
 
 console.log("原生运行时变体装配回归门禁通过。");
 
-const windowsV8Artifact = path.join(project, "addons", "jsbradge_runtime", "bin", "windows", "release-v8", "jsbradge_runtime.dll");
+const windowsV8Artifact = path.join(project, "addons", "godottsx_runtime", "bin", "windows", "release-v8", "godottsx_runtime.dll");
 fs.mkdirSync(path.dirname(windowsV8Artifact), { recursive: true });
 fs.writeFileSync(windowsV8Artifact, "windows v8 artifact\n");
 writeNativeRuntimeArtifactProvenance({
@@ -310,7 +310,7 @@ const smokeResult = childProcess.spawnSync(process.execPath, [
 ], { cwd: root, encoding: "utf8" });
 assert.equal(smokeResult.status, 0, smokeResult.stderr || smokeResult.stdout);
 const smokeSelectionManifest = JSON.parse(fs.readFileSync(
-  path.join(smokeOutputDir, "addons", "jsbradge_runtime", "native-runtime-selection.json"),
+  path.join(smokeOutputDir, "addons", "godottsx_runtime", "native-runtime-selection.json"),
   "utf8",
 ));
 assert.equal(smokeSelectionManifest.sourceArtifactProvenance.build.runtimeVariant, "v8");
@@ -328,24 +328,24 @@ assert.ok(
   "native target smoke ext_resource must be inserted before sub_resource blocks.",
 );
 assert.match(stagedNativeScene, /\[node name="NativeTargetSmoke" type="Node" parent="BasketballRuntimeService"\]/);
-assert.match(stagedNativeScene, /script = ExtResource\("jsbradge_native_target_smoke"\)/);
-assert.match(stagedNativeScene, /runtime_path = NodePath\("\.\.\/\.\.\/JsBradgeRuntime"\)/);
+assert.match(stagedNativeScene, /script = ExtResource\("godottsx_native_target_smoke"\)/);
+assert.match(stagedNativeScene, /runtime_path = NodePath\("\.\.\/\.\.\/GodotTSXRuntime"\)/);
 assert.match(stagedNativeScene, /manager_path = NodePath\("\.\."\)/);
 assert.doesNotMatch(fs.readFileSync(nativeSceneFile, "utf8"), /NativeTargetSmoke/);
 assert.match(fs.readFileSync(path.join(smokeOutputDir, "project.godot"), "utf8"), /native_target_smoke=true/);
 const smokeExportPresets = fs.readFileSync(path.join(smokeOutputDir, "export_presets.cfg"), "utf8");
 const smokeGdextension = fs.readFileSync(
-  path.join(smokeOutputDir, "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension"),
+  path.join(smokeOutputDir, "addons", "godottsx_runtime", "godottsx_runtime.gdextension"),
   "utf8",
 );
 assert.match(
   smokeGdextension,
-  /windows\.debug\.x86_64\s*=\s*"res:\/\/addons\/jsbradge_runtime\/bin\/windows\/release\/jsbradge_runtime\.dll"/,
+  /windows\.debug\.x86_64\s*=\s*"res:\/\/addons\/godottsx_runtime\/bin\/windows\/release\/godottsx_runtime\.dll"/,
   "Windows staging editor and release export must load the same selected no-fallback runtime artifact.",
 );
 assert.match(
   smokeGdextension,
-  /windows\.release\.x86_64\s*=\s*"res:\/\/addons\/jsbradge_runtime\/bin\/windows\/release\/jsbradge_runtime\.dll"/,
+  /windows\.release\.x86_64\s*=\s*"res:\/\/addons\/godottsx_runtime\/bin\/windows\/release\/godottsx_runtime\.dll"/,
 );
 assert.doesNotMatch(
   smokeExportPresets,
@@ -369,20 +369,20 @@ const x86Result = childProcess.spawnSync(process.execPath, [
 ], { cwd: root, encoding: "utf8" });
 assert.equal(x86Result.status, 0, x86Result.stderr || x86Result.stdout);
 assert.equal(
-  fs.readFileSync(path.join(x86OutputDir, "addons", "jsbradge_runtime", "bin", "android", "release", "x86_64", "libjsbradge_runtime.so"), "utf8"),
+  fs.readFileSync(path.join(x86OutputDir, "addons", "godottsx_runtime", "bin", "android", "release", "x86_64", "libgodottsx_runtime.so"), "utf8"),
   "v8 android x86 artifact\n",
 );
-const x86Manifest = JSON.parse(fs.readFileSync(path.join(x86OutputDir, "addons", "jsbradge_runtime", "native-runtime-selection.json"), "utf8"));
+const x86Manifest = JSON.parse(fs.readFileSync(path.join(x86OutputDir, "addons", "godottsx_runtime", "native-runtime-selection.json"), "utf8"));
 assert.equal(x86Manifest.arch, "x86_64");
-assert.equal(x86Manifest.sourceArtifact.endsWith("release-v8/x86_64/libjsbradge_runtime.so"), true);
-assert.equal(x86Manifest.activeArtifact.endsWith("release/x86_64/libjsbradge_runtime.so"), true);
+assert.equal(x86Manifest.sourceArtifact.endsWith("release-v8/x86_64/libgodottsx_runtime.so"), true);
+assert.equal(x86Manifest.activeArtifact.endsWith("release/x86_64/libgodottsx_runtime.so"), true);
 const x86ExportPresets = fs.readFileSync(path.join(x86OutputDir, "export_presets.cfg"), "utf8");
 assert.match(x86ExportPresets, /architectures\/arm64-v8a=false/);
 assert.match(x86ExportPresets, /architectures\/x86_64=true/);
-const x86Gdextension = fs.readFileSync(path.join(x86OutputDir, "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension"), "utf8");
+const x86Gdextension = fs.readFileSync(path.join(x86OutputDir, "addons", "godottsx_runtime", "godottsx_runtime.gdextension"), "utf8");
 assert.match(
   x86Gdextension,
-  /android\.release\.x86_64\s*=\s*"res:\/\/addons\/jsbradge_runtime\/bin\/android\/release\/x86_64\/libjsbradge_runtime\.so"/,
+  /android\.release\.x86_64\s*=\s*"res:\/\/addons\/godottsx_runtime\/bin\/android\/release\/x86_64\/libgodottsx_runtime\.so"/,
   "staged Android x86_64 runtime must be declared in the GDExtension library table so Godot packages it into lib/x86_64.",
 );
 

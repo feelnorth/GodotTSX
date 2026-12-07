@@ -14,7 +14,7 @@ func _init() -> void:
 		_fail("generated_facade_plan_invalid", plan_path)
 		return
 
-	var runtime := JsBradgeRuntime.new()
+	var runtime := GodotTSXRuntime.new()
 	runtime.name = "GeneratedPackedArrayFacadeRuntime"
 	root.add_child(runtime)
 

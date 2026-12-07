@@ -16,7 +16,7 @@
   },
   "include": [
     "js-core/**/*.ts",
-    "libs/jsbradge/types/project.env.d.ts"
+    "libs/godottsx/types/project.env.d.ts"
   ],
   "exclude": [
     "js-core/godot-api.ts",

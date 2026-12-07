@@ -10,17 +10,17 @@
 
 ### 方式 A：在 Godot 编辑器内右键新建
 1. 在编辑器左下角 **文件系统 (FileSystem)** 面板右键点击 `scripts` 目录，选择 **新建 -> 脚本 (New Script)**。
-2. 在弹窗中将 **语言 (Language)** 选择为 **`JsBradgeTS`**，路径填写 `res://scripts/HelloSpinner.ts`，点击 **创建**。
+2. 在弹窗中将 **语言 (Language)** 选择为 **`GodotTSX`**，路径填写 `res://scripts/HelloSpinner.ts`，点击 **创建**。
 
 ### 方式 B：使用命令行脚手架生成
 ```bash
-npm run jsbradge -- new-script --project E:/my_godot_game --name HelloSpinner --base Node3D --dir scripts
+npm run godottsx -- new-script --project E:/my_godot_game --name HelloSpinner --base Node3D --dir scripts
 ```
 
 打开生成的 `scripts/HelloSpinner.ts`，编写如下代码：
 
 ```ts
-import { GodotBehaviour, Node3D, Vector3, gdclass, gdexport } from "jsbradge/godot";
+import { GodotBehaviour, Node3D, Vector3, gdclass, gdexport } from "godottsx/godot";
 
 @gdclass({ name: "HelloSpinner", base: "Node3D" })
 export class HelloSpinner extends GodotBehaviour<Node3D> {
@@ -29,7 +29,7 @@ export class HelloSpinner extends GodotBehaviour<Node3D> {
   rotateSpeed = 1.5;
 
   @gdexport("string")
-  greeting = "Hello from JsBradge TypeScript!";
+  greeting = "Hello from GodotTSX TypeScript!";
 
   // 节点进入场景树就绪时调用一次（对应 GDScript 的 _ready）
   Start(): void {
@@ -48,10 +48,10 @@ export class HelloSpinner extends GodotBehaviour<Node3D> {
 
 ## 第二步：编译脚本并开启自动监听
 
-在开发阶段，开启 `bundle --watch` 增量监听（如果在编辑器启用了 `JsBradge Studio` 面板的“保存自动增量打包”，也可以直接在面板勾选开启）：
+在开发阶段，开启 `bundle --watch` 增量监听（如果在编辑器启用了 `GodotTSX Studio` 面板的“保存自动增量打包”，也可以直接在面板勾选开启）：
 
 ```bash
-npm run jsbradge -- bundle --project E:/my_godot_game --sourcemap --watch
+npm run godottsx -- bundle --project E:/my_godot_game --sourcemap --watch
 ```
 
 每次在 VS Code 中修改并保存 `.ts` 文件，编译器只会在数毫秒内重编发生变更的单个文件。
@@ -65,7 +65,7 @@ npm run jsbradge -- bundle --project E:/my_godot_game --sourcemap --watch
 3. 此时 Inspector 面板上会立即显示出 `rotateSpeed` 滑条与 `greeting` 输入框，可直接修改数值。
 4. 按 **`F5`**（或运行当前场景 **`F6`**），即可看到方块平滑旋转，同时在底部输出面板打印：
    ```text
-   Hello from JsBradge TypeScript!
+   Hello from GodotTSX TypeScript!
    ```
 
 ---

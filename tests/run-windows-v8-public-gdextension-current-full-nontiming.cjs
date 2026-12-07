@@ -15,9 +15,9 @@ assert.ok(["release", "test-probes"].includes(runtime));
 const hostPath = path.join(root, ".tools/godot-4.6.2-src/bin/godot.windows.template_release.x86_64.godotjs462typeddual.v8136shared.exe");
 const hostSha256 = "b6c6efe7184816b6a11e3f036460f41567835f6477d160ad7f2434a77e5945b9";
 const defaultRuntimePath = path.join(root, ".generated-checks/native-runtime-speed/windows",
-  runtime === "release" ? "release-v8-speed" : "release-v8-speed-test-probes", "jsbradge_runtime.dll");
-const runtimePath = process.env.JSBRADGE_PUBLIC_NONTIMING_RUNTIME_PATH
-  ? path.resolve(process.env.JSBRADGE_PUBLIC_NONTIMING_RUNTIME_PATH)
+  runtime === "release" ? "release-v8-speed" : "release-v8-speed-test-probes", "godottsx_runtime.dll");
+const runtimePath = process.env.GODOTTSX_PUBLIC_NONTIMING_RUNTIME_PATH
+  ? path.resolve(process.env.GODOTTSX_PUBLIC_NONTIMING_RUNTIME_PATH)
   : defaultRuntimePath;
 const runtimeSha256 = crypto.createHash("sha256").update(fs.readFileSync(runtimePath)).digest("hex");
 const sourcePath = path.join(root, "artifacts/windows-v8-native-destroy-boundary/20261012-9354/run-canonical-routes-watchdog.cjs");
@@ -45,7 +45,7 @@ code = replaceOnce(code, '"ed2bc57c7fab4f15dc148e91c36c1224f57cca60c746bdf2fa1bd
 code = replaceOnce(code, '"968918a8db75a88a28793ca8083420124358bf3b9b8b457f7894c7325f1d84e7"', JSON.stringify(runtime === "test-probes" ? runtimeSha256 : "__probe_hash__"));
 code = replaceOnce(code, 'const dir = path.join(__dirname, runtime + "-scalar-snapshot-watchdog-300s"); assert.equal(fs.existsSync(dir), false); fs.mkdirSync(dir);',
   `const dir = path.join(${JSON.stringify(outputRoot)}, runtime + "-full-nontiming-v2"); fs.mkdirSync(dir, {recursive: true});`);
-code = replaceOnce(code, 'JSBRADGE_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required"', 'JSBRADGE_ENGINE_TYPED_HOST_MODE: "public-gdextension"');
+code = replaceOnce(code, 'GODOTTSX_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required"', 'GODOTTSX_ENGINE_TYPED_HOST_MODE: "public-gdextension"');
 code = replaceOnce(code,
   'const crypto = require("node:crypto"), {spawn, execFileSync} = require("node:child_process");',
   'const crypto = require("node:crypto"), {spawn, execFile} = require("node:child_process");');
@@ -104,7 +104,7 @@ try {
 }
 
 console.log(JSON.stringify({
-  schema: "jsbradge-windows-v8-public-gdextension-full-nontiming-launch-v1",
+  schema: "godottsx-windows-v8-public-gdextension-full-nontiming-launch-v1",
   formalBenchmark: false,
   timingCollected: false,
   runtime,

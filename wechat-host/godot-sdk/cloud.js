@@ -70,5 +70,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotCloudModule = exportsObject;
+  root.__godottsxGodotCloudModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

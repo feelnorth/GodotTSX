@@ -1,7 +1,7 @@
 "use strict";
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
 const root=path.resolve(__dirname,"../..");
-const dll=fs.readFileSync(path.join(root,".generated-checks/engine-object-host-arena-runs/168656-1793365171239/project/addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"));
+const dll=fs.readFileSync(path.join(root,".generated-checks/engine-object-host-arena-runs/168656-1793365171239/project/addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"));
 const pe=dll.readUInt32LE(0x3c),optional=pe+24,sec=optional+dll.readUInt16LE(pe+20),sections=[];
 for(let i=0;i<dll.readUInt16LE(pe+6);i++){const o=sec+i*40;sections.push({va:dll.readUInt32LE(o+12),raw:dll.readUInt32LE(o+20),size:dll.readUInt32LE(o+16)});}
 function raw(rva){const s=sections.find(s=>rva>=s.va&&rva<s.va+s.size);assert.ok(s,rva.toString(16));return s.raw+rva-s.va;}

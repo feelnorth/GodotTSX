@@ -2,9 +2,9 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.resolve(__dirname, '..');
-const arenaHeader = fs.readFileSync(path.join(root, 'native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h'), 'utf8');
-const arenaSource = fs.readFileSync(path.join(root, 'native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp'), 'utf8');
-const bindings = fs.readFileSync(path.join(root, 'native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp'), 'utf8');
+const arenaHeader = fs.readFileSync(path.join(root, 'native/godottsx_runtime/backends/v8/v8_typed_object_arena.h'), 'utf8');
+const arenaSource = fs.readFileSync(path.join(root, 'native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp'), 'utf8');
+const bindings = fs.readFileSync(path.join(root, 'native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp'), 'utf8');
 
 function assertIncludes(source, needle, message) {
   if (!source.includes(needle)) throw new Error(`${message}: missing ${needle}`);
@@ -18,7 +18,7 @@ assertIncludes(arenaHeader, 'resolve_pinned_receiver_after_callback_validation',
 assertIncludes(arenaHeader, 'resolve_pinned_record_after_callback_validation', 'arena must expose validated object turn-pin reuse');
 assertIncludes(arenaHeader, 'release_receiver_turn_pins_at_outermost_turn', 'arena must release pins at the outermost turn');
 assertIncludes(arenaSource, 'receiver_turn_pin_count', 'arena must bound turn-pin storage');
-assertIncludes(arenaHeader, 'JSBRADGE_RECEIVER_TURN_PIN_MAX = 64', 'turn-pin capacity must be explicit and bounded');
+assertIncludes(arenaHeader, 'GODOTTSX_RECEIVER_TURN_PIN_MAX = 64', 'turn-pin capacity must be explicit and bounded');
 assertIncludes(arenaSource, 'record->receiver_turn_pin_queued', 'recycle must observe the independent turn pin');
 assertIncludes(arenaSource, 'receiver_turn_pin_acquire_count', 'turn-pin admission must be observable in test probes');
 assertIncludes(arenaSource, 'receiver_turn_pin_fallback_count', 'capacity overflow must retain an observable fallback');
@@ -55,7 +55,7 @@ const diagnosticSource = fs.readFileSync(
   'utf8',
 );
 const lifecycleTurn1Call = diagnosticSource.indexOf(
-  'lifecycle_turn1 = runtime.call_ts_instance("jsbradge.diagnostic.receiverTurnPinLifecycleTurn1", {})',
+  'lifecycle_turn1 = runtime.call_ts_instance("godottsx.diagnostic.receiverTurnPinLifecycleTurn1", {})',
 );
 const healthMarker = diagnosticSource.indexOf('var health: Dictionary =', lifecycleTurn1Call);
 if (lifecycleTurn1Call < 0 || healthMarker < 0 || lifecycleTurn1Call > healthMarker) {

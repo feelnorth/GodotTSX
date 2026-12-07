@@ -1,6 +1,6 @@
-export type JsBradgeWorkerPlatform = "editor" | "windows" | "android" | "wechat" | "douyin";
+export type GodotTSXWorkerPlatform = "editor" | "windows" | "android" | "wechat" | "douyin";
 
-export interface JsBradgeWorkerDiagnostic {
+export interface GodotTSXWorkerDiagnostic {
   readonly code:
     | "JSB_WORKER_UNSUPPORTED"
     | "JSB_WORKER_GODOT_HANDLE_FORBIDDEN"
@@ -9,24 +9,24 @@ export interface JsBradgeWorkerDiagnostic {
   readonly detail?: unknown;
 }
 
-export interface JsBradgeWorkerPayloadValidation {
+export interface GodotTSXWorkerPayloadValidation {
   readonly ok: boolean;
-  readonly diagnostic?: JsBradgeWorkerDiagnostic;
+  readonly diagnostic?: GodotTSXWorkerDiagnostic;
 }
 
-export interface JsBradgeWorkerMessage {
-  readonly contract: "jsbradge-worker-message-v1";
+export interface GodotTSXWorkerMessage {
+  readonly contract: "godottsx-worker-message-v1";
   readonly moduleId: string;
   readonly type: string;
   readonly payload?: unknown;
 }
 
-export interface JsBradgeWorkerOptions {
+export interface GodotTSXWorkerOptions {
   readonly moduleId: string;
   readonly scriptUrl: string;
 }
 
-export interface JsBradgeWorkerHandle {
+export interface GodotTSXWorkerHandle {
   readonly moduleId: string;
   post(message: { readonly type: string; readonly payload?: unknown }): void;
   terminate(): void;
@@ -39,21 +39,21 @@ interface WorkerLike {
 
 type WorkerConstructorLike = new (scriptUrl: string) => WorkerLike;
 
-export interface JsBradgeWorkerRuntimeOptions {
-  readonly platform: JsBradgeWorkerPlatform;
+export interface GodotTSXWorkerRuntimeOptions {
+  readonly platform: GodotTSXWorkerPlatform;
   readonly globalScope?: { readonly Worker?: WorkerConstructorLike };
 }
 
-export interface JsBradgeWorkerRuntime {
-  readonly contract: "jsbradge-worker-runtime-v1";
-  readonly platform: JsBradgeWorkerPlatform;
+export interface GodotTSXWorkerRuntime {
+  readonly contract: "godottsx-worker-runtime-v1";
+  readonly platform: GodotTSXWorkerPlatform;
   readonly workerSupported: boolean;
-  readonly diagnostics: readonly JsBradgeWorkerDiagnostic[];
-  createWorker(options: JsBradgeWorkerOptions): JsBradgeWorkerHandle;
+  readonly diagnostics: readonly GodotTSXWorkerDiagnostic[];
+  createWorker(options: GodotTSXWorkerOptions): GodotTSXWorkerHandle;
 }
 
-export function createJsBradgeWorkerRuntime(options: JsBradgeWorkerRuntimeOptions): JsBradgeWorkerRuntime {
-  const diagnostics: JsBradgeWorkerDiagnostic[] = [];
+export function createGodotTSXWorkerRuntime(options: GodotTSXWorkerRuntimeOptions): GodotTSXWorkerRuntime {
+  const diagnostics: GodotTSXWorkerDiagnostic[] = [];
   const globalScope = options.globalScope ?? (globalThis as { readonly Worker?: WorkerConstructorLike });
   const WorkerCtor = globalScope.Worker;
   const minigameUnsupported = options.platform === "wechat" || options.platform === "douyin";
@@ -71,7 +71,7 @@ export function createJsBradgeWorkerRuntime(options: JsBradgeWorkerRuntimeOption
   }
 
   return {
-    contract: "jsbradge-worker-runtime-v1",
+    contract: "godottsx-worker-runtime-v1",
     platform: options.platform,
     workerSupported,
     diagnostics,
@@ -88,8 +88,8 @@ export function createJsBradgeWorkerRuntime(options: JsBradgeWorkerRuntimeOption
             const diagnostic = payloadValidation.diagnostic;
             throw new Error(`${diagnostic?.code ?? "JSB_WORKER_MESSAGE_INVALID"}: ${diagnostic?.message ?? "invalid worker message"}`);
           }
-          const envelope: JsBradgeWorkerMessage = {
-            contract: "jsbradge-worker-message-v1",
+          const envelope: GodotTSXWorkerMessage = {
+            contract: "godottsx-worker-message-v1",
             moduleId: workerOptions.moduleId,
             type: message.type,
             payload: message.payload,
@@ -104,7 +104,7 @@ export function createJsBradgeWorkerRuntime(options: JsBradgeWorkerRuntimeOption
   };
 }
 
-export function validateWorkerPayload(value: unknown): JsBradgeWorkerPayloadValidation {
+export function validateWorkerPayload(value: unknown): GodotTSXWorkerPayloadValidation {
   const forbiddenPath = findForbiddenGodotHandlePath(value);
   if (forbiddenPath) {
     return {
@@ -319,7 +319,7 @@ export interface WorkerPoolStats {
   readonly mainOsThreadId: number;
 }
 
-export interface JsBradgeWasmAotDispatcher {
+export interface GodotTSXWasmAotDispatcher {
   callSync(slotId: number, ...args: unknown[]): unknown;
   parallelRange(slotId: number, rangeOffset: number, totalCount: number, ...args: unknown[]): void;
 }
@@ -357,10 +357,10 @@ interface NativeMultithreadGlobalScope {
     reject: (reason: unknown) => void,
     timeoutMs?: number,
   ) => number | void;
-  __jsb_wasm_aot?: JsBradgeWasmAotDispatcher;
-  __jsbradgeIsWorkerThread?: boolean;
-  __jsbradgeOsThreadId?: number;
-  __jsbradgeNativeModuleCache?: Record<string, { id: string; exports: Record<string, unknown> }>;
+  __jsb_wasm_aot?: GodotTSXWasmAotDispatcher;
+  __godottsxIsWorkerThread?: boolean;
+  __godottsxOsThreadId?: number;
+  __godottsxNativeModuleCache?: Record<string, { id: string; exports: Record<string, unknown> }>;
   setTimeout?: (cb: () => void, ms?: number) => unknown;
   clearTimeout?: (handle: unknown) => void;
   TextEncoder?: new () => { encode(input: string): Uint8Array };
@@ -454,7 +454,7 @@ function resolveFunctionWorkerTarget(fn: WorkerTaskCallable<never[], unknown>): 
     return { taskId: "", exportSpec: cached };
   }
   const g = getNativeMtScope();
-  const modCache = g.__jsbradgeNativeModuleCache;
+  const modCache = g.__godottsxNativeModuleCache;
   if (modCache && typeof modCache === "object") {
     for (const modId of Object.keys(modCache)) {
       const mod = modCache[modId];
@@ -521,14 +521,14 @@ export function defineWorkerTask<TArgs extends readonly unknown[], TResult>(
  * Returns `true` when executing inside a background Worker Isolate rather than Godot's main thread.
  */
 export function isWorkerThread(): boolean {
-  return Boolean(getNativeMtScope().__jsbradgeIsWorkerThread);
+  return Boolean(getNativeMtScope().__godottsxIsWorkerThread);
 }
 
 /**
  * Returns the native OS thread identifier of the calling Isolate (`0` if unavailable).
  */
 export function currentOsThreadId(): number {
-  const id = getNativeMtScope().__jsbradgeOsThreadId;
+  const id = getNativeMtScope().__godottsxOsThreadId;
   return typeof id === "number" ? id : 0;
 }
 
@@ -562,7 +562,7 @@ function executeWorkerPoolRunInternal<TArgs extends readonly unknown[], TResult>
 
   const g = getNativeMtScope();
   const dispatch = g.__jsb_wp;
-  if (typeof dispatch === "function" && !g.__jsbradgeIsWorkerThread) {
+  if (typeof dispatch === "function" && !g.__godottsxIsWorkerThread) {
     const target = resolveFunctionWorkerTarget(fn as unknown as WorkerTaskCallable<never[], unknown>);
     if (!target.taskId && !target.exportSpec) {
       return Promise.reject(
@@ -677,7 +677,7 @@ function executeWorkerPoolRunInternal<TArgs extends readonly unknown[], TResult>
   });
 }
 
-export interface JsBradgeWorkerPoolApi {
+export interface GodotTSXWorkerPoolApi {
   transfer<T extends WorkerTransferableBuffer>(bufferOrView: T): WorkerTransferBox<T>;
   isMultiThreaded(): boolean;
   configure(options?: WorkerPoolConfigureOptions): WorkerPoolStats;
@@ -698,7 +698,7 @@ export interface JsBradgeWorkerPoolApi {
   ): Promise<Awaited<TResult>>;
 }
 
-export const WorkerPool: JsBradgeWorkerPoolApi = {
+export const WorkerPool: GodotTSXWorkerPoolApi = {
   transfer<T extends WorkerTransferableBuffer>(bufferOrView: T): WorkerTransferBox<T> {
     return {
       __jbTransferBox: true,
@@ -921,14 +921,14 @@ function createWasmAotHostImports(getMemoryBuffer: () => ArrayBufferLike) {
 }
 
 /**
- * Installs an instantiated `jsbradge_aot.wasm` module into JsBradge's AOT runtime bridge
+ * Installs an instantiated `godottsx_aot.wasm` module into GodotTSX's AOT runtime bridge
  * so `parallelFor`, `runTaskAsync`, and direct `*.aot.ts` calls execute native Wasm SIMD code
  * on Web, WeChat Minigame (`WXWebAssembly`), and Douyin Minigame (`TTWebAssembly`).
  */
 export function installWasmAotFromExports(
   wasmExports: WasmAotModuleExports,
   options?: InstallWasmAotOptions,
-): JsBradgeWasmAotDispatcher {
+): GodotTSXWasmAotDispatcher {
   if (typeof wasmExports.jb_wasm_init === "function") {
     wasmExports.jb_wasm_init(
       (options?.sessionSlotMask ?? 0) >>> 0,
@@ -1035,7 +1035,7 @@ export function installWasmAotFromExports(
     }
   };
 
-  const dispatcher: JsBradgeWasmAotDispatcher = {
+  const dispatcher: GodotTSXWasmAotDispatcher = {
     callSync(slotId: number, ...args: unknown[]): unknown {
       wasmExports.jb_wasm_arena_reset();
       try {
@@ -1094,7 +1094,7 @@ export function installWasmAotFromExports(
 }
 
 /**
- * Installs Auto-AOT kernels compiled directly into Godot's `jsbradge_runtime.wasm`
+ * Installs Auto-AOT kernels compiled directly into Godot's `godottsx_runtime.wasm`
  * Emscripten `-sSIDE_MODULE=2` side module, sharing Godot's linear `WebAssembly.Memory`
  * with zero extra `.wasm` downloads and zero-copy access to shared Wasm heap buffers.
  */
@@ -1102,7 +1102,7 @@ export function installWasmAotFromSideModule(
   sideExports: WasmSideModuleExportsLike,
   wasmMemory: WasmLinearMemoryLike | (() => ArrayBufferLike),
   options?: InstallWasmAotOptions,
-): JsBradgeWasmAotDispatcher {
+): GodotTSXWasmAotDispatcher {
   if (typeof sideExports.__wasm_apply_data_relocs === "function") {
     try {
       sideExports.__wasm_apply_data_relocs();
@@ -1159,13 +1159,13 @@ export function installWasmAotFromSideModule(
 }
 
 /**
- * Loads and installs a compiled `jsbradge_aot.wasm` module across Web (`WebAssembly`),
+ * Loads and installs a compiled `godottsx_aot.wasm` module across Web (`WebAssembly`),
  * WeChat Minigame (`WXWebAssembly`), and Douyin Minigame (`TTWebAssembly`).
  */
 export async function loadWasmAotModule(
   wasmSourceOrMiniGamePath: string | ArrayBuffer | Uint8Array,
   options?: InstallWasmAotOptions,
-): Promise<JsBradgeWasmAotDispatcher> {
+): Promise<GodotTSXWasmAotDispatcher> {
   let boundExports: WasmAotModuleExports | null = null;
   const imports = createWasmAotHostImports(() => boundExports!.memory.buffer);
   const g = globalThis as Record<string, unknown>;

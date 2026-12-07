@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const crypto = require("node:crypto");
 const path = require("node:path");
 const { runGodotJsBenchmark } = require("./godotjs-runner.cjs");
-const { runJsBradgeBenchmark } = require("./jsbradge-runner.cjs");
+const { runGodotTSXBenchmark } = require("./godottsx-runner.cjs");
 const {
   createBenchmarkSampleIdentity,
   assertStrictJsonDomain,
@@ -29,11 +29,11 @@ const DEFAULT_ENGINE_TYPED_HOST_GODOT_BIN = path.join(
 );
 const PROCESS_SAMPLE_COUNT = 5;
 const BENCHMARK_SLOT_PLAN = Object.freeze([
-  Object.freeze(["godotjs", "jsbradge"]),
-  Object.freeze(["jsbradge", "godotjs"]),
-  Object.freeze(["godotjs", "jsbradge"]),
-  Object.freeze(["jsbradge", "godotjs"]),
-  Object.freeze(["godotjs", "jsbradge"]),
+  Object.freeze(["godotjs", "godottsx"]),
+  Object.freeze(["godottsx", "godotjs"]),
+  Object.freeze(["godotjs", "godottsx"]),
+  Object.freeze(["godottsx", "godotjs"]),
+  Object.freeze(["godotjs", "godottsx"]),
 ]);
 const DEFAULT_OUTPUT_ROOT = path.join(root, ".generated-checks", "windows-v8-benchmark-core", "runs");
 const FAILURE_MANIFEST_NAME = "failure-manifest.json";
@@ -50,7 +50,7 @@ function createBenchmarkRunPlan(options = {}) {
   const slots = slotPlan.map((launchOrder, slotIndex) => {
     const processIndex = slotIndex + 1;
     const engineProcesses = {};
-    for (const engine of ["godotjs", "jsbradge"]) {
+    for (const engine of ["godotjs", "godottsx"]) {
       const processDir = path.join(runRoot, `slot-${processIndex}`, engine);
       const artifacts = deriveBenchmarkArtifactPaths(path.join(processDir, "sample.json"));
       engineProcesses[engine] = {
@@ -80,7 +80,7 @@ function createBenchmarkRunPlan(options = {}) {
     processSampleCount: slots.length,
     slots,
     godotjs: slots.map(slot => slot.engineProcesses.godotjs),
-    jsbradge: slots.map(slot => slot.engineProcesses.jsbradge),
+    godottsx: slots.map(slot => slot.engineProcesses.godottsx),
   };
 }
 
@@ -97,7 +97,7 @@ function runWindowsBenchmark(options = {}) {
   verifyCreatedRunRoot(plan);
   const runners = {
     godotjs: options.runGodotJsBenchmark || runGodotJsBenchmark,
-    jsbradge: options.runJsBradgeBenchmark || runJsBradgeBenchmark,
+    godottsx: options.runGodotTSXBenchmark || runGodotTSXBenchmark,
   };
   const writeComparison = options.writeGodotJsCoreComparison || writeGodotJsCoreComparison;
   const validateComparison = options.validateGodotJsCoreComparison || validateGodotJsCoreComparison;
@@ -105,9 +105,9 @@ function runWindowsBenchmark(options = {}) {
     processIndex: slot.processIndex,
     launchOrder: [...slot.launchOrder],
     godotjs: null,
-    jsbradge: null,
+    godottsx: null,
   }));
-  const results = { godotjs: [], jsbradge: [] };
+  const results = { godotjs: [], godottsx: [] };
 
   for (const slot of plan.slots) {
     const lineage = processLineage[slot.processIndex - 1];
@@ -116,11 +116,11 @@ function runWindowsBenchmark(options = {}) {
       fs.mkdirSync(processPlan.processDir, { recursive: true });
       let failureStage = "runner";
       try {
-        const runnerOptions = engine === "jsbradge"
+        const runnerOptions = engine === "godottsx"
           ? {
               ...processPlan,
               godotBin: path.resolve(
-                options.jsbradgeEngineTypedHostGodotBin || DEFAULT_ENGINE_TYPED_HOST_GODOT_BIN,
+                options.godottsxEngineTypedHostGodotBin || DEFAULT_ENGINE_TYPED_HOST_GODOT_BIN,
               ),
               typedHostMode: ENGINE_TYPED_HOST_REQUIRED_MODE,
             }
@@ -181,7 +181,7 @@ function runWindowsBenchmark(options = {}) {
   try {
     written = writeComparison({
       godotjsSamplePaths: results.godotjs.map(item => item.outputPath),
-      jsbradgeSamplePaths: results.jsbradge.map(item => item.outputPath),
+      godottsxSamplePaths: results.godottsx.map(item => item.outputPath),
       processLineage: createProcessLineageEnvelope(processLineage, plan.runRoot),
       output: plan.reportPath,
     });
@@ -213,7 +213,7 @@ function resolveProvenanceEngine(mapping, arm) {
     throw new TypeError("provenanceEngineByArm must be an object");
   }
   const engine = mapping[arm];
-  if (!["godotjs", "jsbradge"].includes(engine)) {
+  if (!["godotjs", "godottsx"].includes(engine)) {
     throw new Error(`invalid provenance engine mapping for ${arm}: ${engine}`);
   }
   return engine;
@@ -233,7 +233,7 @@ function resolveBenchmarkSlotPlan(value) {
   assert.ok(Array.isArray(value) && value.length >= 1 && value.length <= 16, "benchmark slotPlan length");
   return value.map((order, index) => {
     assert.ok(Array.isArray(order), `benchmark slotPlan ${index + 1}`);
-    assert.deepEqual(new Set(order), new Set(["godotjs", "jsbradge"]), `benchmark slotPlan ${index + 1} arms`);
+    assert.deepEqual(new Set(order), new Set(["godotjs", "godottsx"]), `benchmark slotPlan ${index + 1} arms`);
     assert.equal(order.length, 2, `benchmark slotPlan ${index + 1} length`);
     return [...order];
   });

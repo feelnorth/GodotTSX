@@ -14,7 +14,7 @@ const paths=[
  "tools/windows-v8-canonical-commercial/workload-runtime-source.cjs",
  "tools/windows-v8-canonical-commercial/startup-preflight.cjs",
  "tools/windows-v8-canonical-commercial/startup-preflight.gd",
- "tools/windows-v8-benchmark-core/jsbradge-runner.cjs",
+ "tools/windows-v8-benchmark-core/godottsx-runner.cjs",
  "tools/windows-v8-benchmark-core/godotjs-runner.cjs",
  "tools/windows-v8-benchmark-core/run-windows-benchmark.cjs",
  "tools/windows-v8-benchmark-core/report-writer.cjs",
@@ -33,7 +33,7 @@ const entries=paths.map(relative=>{
 });
 const seal=read(path.join(root,"artifacts/windows-v8-public-gdextension/20261030-02/final-seal.json"));
 for(const [profile,expected] of [["release-v8-speed",seal.releaseSha256],["release-v8-speed-test-probes",seal.probeSha256]])
- assert.equal(sha(path.join(root,".generated-checks/native-runtime-speed/windows",profile,"jsbradge_runtime.dll")),expected);
+ assert.equal(sha(path.join(root,".generated-checks/native-runtime-speed/windows",profile,"godottsx_runtime.dll")),expected);
 write(path.join(base,"before.json"),{files:entries,releaseSha256:seal.releaseSha256,probeSha256:seal.probeSha256,
  priorSealSha256:sha(path.join(root,"artifacts/windows-v8-public-gdextension/20261030-02/final-seal.json")),formalRunsStarted:0,engineProcessesStarted:0});
 console.log(JSON.stringify({captured:true,files:entries.length,base}));

@@ -4,21 +4,21 @@ const fs = require("node:fs"), path = require("node:path"), cp = require("node:c
 const assert = require("node:assert/strict");
 const { body } = require("./v8-native-plan-admission-regression.cjs");
 const root = path.resolve(__dirname, "..");
-const source = fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp"), "utf8");
-const header = fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h"), "utf8");
+const source = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp"), "utf8");
+const header = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_object_arena.h"), "utf8");
 const signature = "void V8TypedObjectArena::retire_attached_node_journal_entries_on_pressure()";
 const pressure = body(source, signature);
 function verify(value) {
   for (const pattern of [/js_turn_journal_active\(\)/, /!node_state_journal_pressure_retry_allowed/,
-    /visited < JSBRADGE_NODE_STATE_JOURNAL_MAX/, /owns_record_address\(record\)/,
+    /visited < GODOTTSX_NODE_STATE_JOURNAL_MAX/, /owns_record_address\(record\)/,
     /record->opaque\.generation == generation/, /epoch == arena_runtime_id/,
     /host_binding_runtime_id\.load\(std::memory_order_acquire\) == epoch/,
     /host_binding_generation\.load\(std::memory_order_acquire\) == generation/,
     /!record->native_destroyed\.load\(std::memory_order_acquire\)/,
     /!record->js_object\.IsEmpty\(\) && !record->js_object\.IsWeak\(\)/,
-    /state\.flags & JSBRADGE_OBJECT_BINDING_NODE_ATTACHED/,
+    /state\.flags & GODOTTSX_OBJECT_BINDING_NODE_ATTACHED/,
     /set_js_owned_node_attached_on_owner_thread\(record, true\)/,
-    /record->node_attached && eligible\(\)/, /retired >= JSBRADGE_NODE_STATE_JOURNAL_MAX \/ 2/]) assert.match(value, pattern);
+    /record->node_attached && eligible\(\)/, /retired >= GODOTTSX_NODE_STATE_JOURNAL_MAX \/ 2/]) assert.match(value, pattern);
   assert.doesNotMatch(value, /SetWeak|\.Reset\(|flush_js_owned|drain_|try_recycle|new |memnew|receiver_turn_pin/);
   assert.ok(value.indexOf("query_binding_state(") < value.indexOf("set_js_owned_node_attached"));
   assert.ok(value.indexOf("record->node_attached && eligible()") < value.indexOf("cancel_js_owned_node_state_journal"));
@@ -26,7 +26,7 @@ function verify(value) {
 verify(pressure);
 const mutations = [
   ["!node_state_journal_pressure_retry_allowed", "false"],
-  ["visited < JSBRADGE_NODE_STATE_JOURNAL_MAX", "true"],
+  ["visited < GODOTTSX_NODE_STATE_JOURNAL_MAX", "true"],
   ["owns_record_address(record)", "true"],
   ["record->opaque.generation == generation", "true"],
   ["epoch == arena_runtime_id", "true"],
@@ -34,10 +34,10 @@ const mutations = [
   ["host_binding_generation.load(std::memory_order_acquire) == generation", "true"],
   ["!record->native_destroyed.load(std::memory_order_acquire)", "true"],
   ["!record->js_object.IsEmpty() && !record->js_object.IsWeak()", "true"],
-  ["state.flags & JSBRADGE_OBJECT_BINDING_NODE_ATTACHED", "state.flags & JSBRADGE_OBJECT_BINDING_NODE"],
+  ["state.flags & GODOTTSX_OBJECT_BINDING_NODE_ATTACHED", "state.flags & GODOTTSX_OBJECT_BINDING_NODE"],
   ["set_js_owned_node_attached_on_owner_thread(record, true)", "set_js_owned_node_attached_on_owner_thread(record, false)"],
   ["record->node_attached && eligible()", "record->node_attached"],
-  ["retired >= JSBRADGE_NODE_STATE_JOURNAL_MAX / 2", "true"],
+  ["retired >= GODOTTSX_NODE_STATE_JOURNAL_MAX / 2", "true"],
 ];
 for (const [from, to] of mutations) {
   const changed = pressure.replace(from, to); assert.notEqual(changed, pressure, from);
@@ -45,21 +45,21 @@ for (const [from, to] of mutations) {
 }
 for (const name of ["enqueue_node_state_for_admitted_record", "retain_new_js_owned_node_for_js_turn"]) {
   const fn = body(source, "bool V8TypedObjectArena::" + name + "(");
-  assert.match(fn, /if \(node_state_journal_count >= JSBRADGE_NODE_STATE_JOURNAL_MAX\) \{\s*retire_attached_node_journal_entries_on_pressure\(\);\s*\}\s*if \(node_state_journal_count >= JSBRADGE_NODE_STATE_JOURNAL_MAX\)/);
+  assert.match(fn, /if \(node_state_journal_count >= GODOTTSX_NODE_STATE_JOURNAL_MAX\) \{\s*retire_attached_node_journal_entries_on_pressure\(\);\s*\}\s*if \(node_state_journal_count >= GODOTTSX_NODE_STATE_JOURNAL_MAX\)/);
 }
 const admission = body(source, "bool V8TypedObjectArena::mark_js_owned_node_state_dirty_after_validated_call(");
 assert.match(admission, /return enqueue_node_state_for_admitted_record\(\s*record, token.runtime_epoch, token.generation\)/);
 const projection = body(source, "bool V8TypedObjectArena::project_js_owned_node_state_from_native_after_validated_call(");
-const publicProjection = projection.match(/#if defined\(_WIN32\) && JSBRADGE_PUBLIC_GDEXTENSION\r?\n([\s\S]*?)#else/u)?.[1];
+const publicProjection = projection.match(/#if defined\(_WIN32\) && GODOTTSX_PUBLIC_GDEXTENSION\r?\n([\s\S]*?)#else/u)?.[1];
 assert.ok(publicProjection, "missing public GDExtension journal completion");
 assert.match(publicProjection, /!record->native_destroyed\.load\(std::memory_order_acquire\) &&\s+record->engine_object_host_binding_active\.load\(std::memory_order_acquire\) &&\s+record->host_object_key > 1 &&\s+enqueue_node_state_for_admitted_record\(/);
 assert.doesNotMatch(publicProjection, /mark_js_owned_node_state_dirty_after_validated_call\(|prove_callback_record_address\(/);
 assert.match(body(source, "void V8TypedObjectArena::begin_js_turn()"), /if \(js_turn_depth == 0\) \{\s*node_state_journal_pressure_retry_allowed = true/);
-assert.match(body(source, "void V8TypedObjectArena::cancel_js_owned_node_state_journal("), /node_state_journal_count <= JSBRADGE_NODE_STATE_JOURNAL_MAX \/ 2/);
+assert.match(body(source, "void V8TypedObjectArena::cancel_js_owned_node_state_journal("), /node_state_journal_count <= GODOTTSX_NODE_STATE_JOURNAL_MAX \/ 2/);
 console.log("Node journal pressure source contract: 13/13 mutations rejected (non-timing).");
 if (!process.argv.includes("--compile")) return;
 const work = fs.mkdtempSync(path.join(root, ".generated-checks/v8-journal-pressure-fixture-"));
-const settings = JSON.parse(fs.readFileSync(path.join(root, ".generated-checks/godotjs-shared-v8-module/GodotJS/jsbradge-v8-build-settings.json"), "utf8").replace(/^\uFEFF/u, ""));
+const settings = JSON.parse(fs.readFileSync(path.join(root, ".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json"), "utf8").replace(/^\uFEFF/u, ""));
 let install = path.dirname(settings.compilerExecutable); for (let i = 0; i < 7; i++) install = path.dirname(install);
 const setup = cp.spawnSync(process.env.ComSpec || "cmd.exe", ["/d", "/c", `call "${path.join(install, "Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`],
   { encoding: "utf8", windowsHide: true, windowsVerbatimArguments: true });
@@ -79,7 +79,7 @@ const production = [signature + pressure,
   take("bool V8TypedObjectArena::enqueue_node_state_for_admitted_record("),
   take("bool V8TypedObjectArena::retain_new_js_owned_node_for_js_turn(")].join("\n");
 const program = `
-#include "native/jsbradge_runtime/core/jsbradge_engine_object_host_abi.h"
+#include "native/godottsx_runtime/core/godottsx_engine_object_host_abi.h"
 #include <atomic>
 #include <array>
 #include <cstdint>
@@ -103,15 +103,15 @@ struct V8TypedObjectRecord {
  uint64_t engine_object_host_binding_flags=0; uint32_t engine_object_host_reference_count=0;
  Global js_object;
  bool owned=true,physical_attached=true,setter_ok=true;
- int query_mutation=0; uint32_t query_result=JSBRADGE_OBJECT_HOST_OK;
- uint64_t query_flags=JSBRADGE_OBJECT_BINDING_NODE;
+ int query_mutation=0; uint32_t query_result=GODOTTSX_OBJECT_HOST_OK;
+ uint64_t query_flags=GODOTTSX_OBJECT_BINDING_NODE;
 };
 struct V8TypedReceiverTokenSnapshot { V8TypedObjectArena *arena; V8TypedObjectRecord *candidate; uint32_t runtime_epoch,generation; };
 struct V8TypedCallbackAddressProof {};
 static int checks=0,query_calls=0,weakening_calls=0;
 static void check(bool good,const char *name){++checks;if(!good){std::fprintf(stderr,"FAIL %s\\n",name);std::exit(1);}}
-static uint32_t query(JsBradgeObjectHostSessionV1,JsBradgeEngineObjectV1,JsBradgeObjectRecordV1 pointer,JsBradgeObjectBindingStateV1 *s){
- ++query_calls;auto*r=static_cast<V8TypedObjectRecord*>(pointer);s->flags=r->query_flags|(r->physical_attached?JSBRADGE_OBJECT_BINDING_NODE_ATTACHED:0);
+static uint32_t query(GodotTSXObjectHostSessionV1,GodotTSXEngineObjectV1,GodotTSXObjectRecordV1 pointer,GodotTSXObjectBindingStateV1 *s){
+ ++query_calls;auto*r=static_cast<V8TypedObjectRecord*>(pointer);s->flags=r->query_flags|(r->physical_attached?GODOTTSX_OBJECT_BINDING_NODE_ATTACHED:0);
  if(r->query_mutation==1)r->native_destroyed.store(true);
  if(r->query_mutation==2)++r->opaque.generation;
  if(r->query_mutation==3)r->host_binding_generation.store(2);
@@ -120,7 +120,7 @@ static uint32_t query(JsBradgeObjectHostSessionV1,JsBradgeEngineObjectV1,JsBradg
  return r->query_result;
 }
 struct V8TypedObjectArena {
- static constexpr size_t JSBRADGE_NODE_STATE_JOURNAL_MAX=64;
+ static constexpr size_t GODOTTSX_NODE_STATE_JOURNAL_MAX=64;
  V8TypedObjectRecord *node_state_journal_head=nullptr;
  size_t node_state_journal_count=64;
  uint64_t node_state_journal_flush_serial=0;
@@ -128,8 +128,8 @@ struct V8TypedObjectArena {
  uint64_t js_turn_serial=0;
  bool owner=true,disposed=false,node_state_journal_pressure_retry_allowed=true;
  bool strong_non_ref_wrapper_policy=false;
- const JsBradgeObjectHostV1 *engine_object_host=nullptr;
- JsBradgeObjectHostSessionV1 engine_object_host_session=reinterpret_cast<void*>(uintptr_t(1));
+ const GodotTSXObjectHostV1 *engine_object_host=nullptr;
+ GodotTSXObjectHostSessionV1 engine_object_host_session=reinterpret_cast<void*>(uintptr_t(1));
  uint64_t node_state_query_count=0,node_state_query_failure_count=0;
  uint64_t node_state_journal_pressure_scan_count=0,node_state_journal_pressure_visited_count=0,node_state_journal_pressure_retired_count=0;
  uint64_t node_state_journal_cancel_count=0,node_state_journal_fallback_count=0,node_state_journal_enqueue_count=0,node_state_journal_newborn_enqueue_count=0;
@@ -155,7 +155,7 @@ struct V8TypedObjectArena {
  }
  bool query_and_apply_js_owned_node_state_in_valid_context(V8TypedObjectRecord *record) {
   ++query_calls;
-  if (record->query_result != JSBRADGE_OBJECT_HOST_OK) return false;
+  if (record->query_result != GODOTTSX_OBJECT_HOST_OK) return false;
   record->node_attached=record->physical_attached;
   return true;
  }
@@ -170,7 +170,7 @@ struct V8TypedObjectArena {
 };
 ${production}
 int main(){
- JsBradgeObjectHostV1 host{};host.query_binding_state=query;
+ GodotTSXObjectHostV1 host{};host.query_binding_state=query;
  auto run=[&](const char*name,auto configure,size_t retired,int queries){
   V8TypedObjectArena a;a.engine_object_host=&host;std::array<V8TypedObjectRecord,64> r;
   for(size_t i=0;i<r.size();++i){r[i].opaque.arena=&a;r[i].node_state_journal_previous=i?&r[i-1]:nullptr;r[i].node_state_journal_next=i+1<r.size()?&r[i+1]:nullptr;}
@@ -192,7 +192,7 @@ int main(){
  run("no Host",[](auto&a,auto&){a.engine_object_host=nullptr;},0,0);
  run("no session",[](auto&a,auto&){a.engine_object_host_session=nullptr;},0,0);
  for(int mutation=1;mutation<=5;++mutation)run("post-query mutation",[&](auto&,auto&r){for(auto&v:r)v.query_mutation=mutation;},0,64);
- run("query failure",[](auto&,auto&r){for(auto&v:r)v.query_result=JSBRADGE_OBJECT_HOST_ERROR_INVALID_ARGUMENT;},0,64);
+ run("query failure",[](auto&,auto&r){for(auto&v:r)v.query_result=GODOTTSX_OBJECT_HOST_ERROR_INVALID_ARGUMENT;},0,64);
  run("not Node state",[](auto&,auto&r){for(auto&v:r)v.query_flags=0;},0,64);
  run("setter rejected",[](auto&,auto&r){for(auto&v:r)v.setter_ok=false;},0,64);
  run("weak input",[](auto&,auto&r){for(auto&v:r)v.js_object.weak=true;},0,0);
@@ -215,11 +215,11 @@ int main(){
   check(a.node_state_journal_head==&newborn&&newborn.node_state_journal_pinned&&query_calls==0,
         "failed generation handoff keeps the same journal");
   --newborn.opaque.generation;
-  newborn.query_result=JSBRADGE_OBJECT_HOST_ERROR_INVALID_ARGUMENT;
+  newborn.query_result=GODOTTSX_OBJECT_HOST_ERROR_INVALID_ARGUMENT;
   check(!a.flush_js_owned_node_state_journal_at_safepoint(),"failed state query keeps pending newborn");
   check(a.node_state_journal_count==1&&!newborn.js_owned_node_listed&&!newborn.js_object.weak,
         "failed query preserves strong root and sole registration");
-  newborn.query_result=JSBRADGE_OBJECT_HOST_OK;
+  newborn.query_result=GODOTTSX_OBJECT_HOST_OK;
   newborn.physical_attached=false;
   check(a.flush_js_owned_node_state_journal_at_safepoint(),"newborn survives successful flush");
   check(a.node_state_journal_count==0&&a.list_enrollments==1&&newborn.js_owned_node_listed&&
@@ -258,12 +258,12 @@ int main(){
   check(a.node_state_journal_count==0&&weakening_calls==0,"destroy removes pin without weakening live entries");
   for(size_t i=0;i<64;++i)check(!r[i].node_state_journal_queued&&r[i].node_attached&&!r[i].js_object.weak,"retired attached roots retained");
  }
- std::printf("pressure production control flow: %d checks, probes=%d, no timing\\n",checks,JSBRADGE_ENABLE_TEST_PROBES);
+ std::printf("pressure production control flow: %d checks, probes=%d, no timing\\n",checks,GODOTTSX_ENABLE_TEST_PROBES);
 }
 `;
 const unit = path.join(work, "pressure.cpp"); fs.writeFileSync(unit, program, { flag: "wx" });
 for (const probes of [0, 1]) {
-  const args = ["/nologo", "/std:c++20", "/EHsc", "/utf-8", "/O2", "/MT", "/DJSBRADGE_NATIVE_CALL_SPEED=1", "/DJSBRADGE_PUBLIC_GDEXTENSION=1", "/DJSBRADGE_ENABLE_TEST_PROBES=" + probes,
+  const args = ["/nologo", "/std:c++20", "/EHsc", "/utf-8", "/O2", "/MT", "/DGODOTTSX_NATIVE_CALL_SPEED=1", "/DGODOTTSX_PUBLIC_GDEXTENSION=1", "/DGODOTTSX_ENABLE_TEST_PROBES=" + probes,
     "/I" + root, unit, "/Fo:" + path.join(work, "pressure-" + probes + ".obj"), "/Fe:" + path.join(work, "pressure-" + probes + ".exe")];
   const built = cp.spawnSync(settings.compilerExecutable, args, { cwd: work, env, encoding: "utf8", windowsHide: true, timeout: 60000 });
   fs.writeFileSync(path.join(work, "compile-" + probes + ".json"), JSON.stringify({ args, status: built.status, stdout: built.stdout, stderr: built.stderr }, null, 2));

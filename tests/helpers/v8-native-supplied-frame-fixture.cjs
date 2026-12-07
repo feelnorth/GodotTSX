@@ -7,7 +7,7 @@ const fs = require("node:fs"), path = require("node:path"), cp = require("node:c
 const assert = require("node:assert/strict");
 
 module.exports = function runSuppliedFrameFixture({root, work, env, compiler}) {
-  const bindings = fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"), "utf8");
+  const bindings = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"), "utf8");
   const declaration = name => {
     const start = bindings.indexOf(name), end = bindings.indexOf("\n};", start);
     assert.ok(start >= 0 && end > start, name);
@@ -27,9 +27,9 @@ module.exports = function runSuppliedFrameFixture({root, work, env, compiler}) {
   const declarations = [declaration("enum class V8TypedObjectArgumentKind {"),
     declaration("struct V8NativeCallArgumentDescriptor {"), declaration("struct V8NativeSuppliedArgument {")].join("\n");
   const program = frame => `
-#include "native/jsbradge_runtime/core/jsbradge_call_local_array.h"
-#include "native/jsbradge_runtime/core/jsbradge_native_value.h"
-#include "native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h"
+#include "native/godottsx_runtime/core/godottsx_call_local_array.h"
+#include "native/godottsx_runtime/core/godottsx_native_value.h"
+#include "native/godottsx_runtime/backends/v8/v8_typed_object_arena.h"
 #include <optional>
 #include <cassert>
 #include <cstdio>
@@ -42,7 +42,7 @@ ${frame}
 using Frame = godot::V8NativeSuppliedFrame<>;
 // Kept externally visible so the compiler must implement emplace on caller-owned
 // storage; zero-initialization cannot be optimized away by a local dead object.
-extern "C" __declspec(noinline) void jsbradge_frame_emplace(std::optional<Frame> &value) { value.emplace(); }
+extern "C" __declspec(noinline) void godottsx_frame_emplace(std::optional<Frame> &value) { value.emplace(); }
 struct LifetimeEvent {
   static inline int attempts = 0, live = 0, destroyed = 0, fail_at = -1;
   static inline int destruction_order[16]{};
@@ -55,7 +55,7 @@ int main() {
   for (int count : {0, 1, 16}) {
     std::optional<Frame> frame;
     assert(!frame);
-    jsbradge_frame_emplace(frame);
+    godottsx_frame_emplace(frame);
     assert(frame && frame->refresh_count == 0 && !frame->reentered);
     assert(frame->arguments.size() == 0 && frame->arguments.data() == nullptr);
     assert(frame->validated_objects.size() == 0 && frame->validated_objects.data() == nullptr);
@@ -74,7 +74,7 @@ int main() {
       assert(arg.object_kind == godot::V8TypedObjectArgumentKind::NON_TYPED_OBJECT);
       assert(arg.object_token.arena == nullptr && arg.object_token.candidate == nullptr);
       assert(arg.object_token.generation == 0 && arg.object_token.runtime_epoch == 0);
-      assert(arg.descriptor.native_variant_record == nullptr && arg.descriptor.flags == godot::JSBRADGE_TYPED_ARG_INPUT);
+      assert(arg.descriptor.native_variant_record == nullptr && arg.descriptor.flags == godot::GODOTTSX_TYPED_ARG_INPUT);
       const auto &object = frame->validated_objects[i];
       assert(object.native_ptr == nullptr && object.engine_object_ptr == nullptr && object.native_ptr_slot == nullptr);
       assert(object.class_id == 0 && !object.resolved);
@@ -83,7 +83,7 @@ int main() {
     }
     // Re-emplace a used frame exercises reset/destruction and fresh metadata.
     frame->refresh_count = count; frame->reentered = true;
-    jsbradge_frame_emplace(frame);
+    godottsx_frame_emplace(frame);
     assert(frame->refresh_count == 0 && !frame->reentered);
     assert(frame->arguments.data() == nullptr && frame->arguments.size() == 0);
     assert(frame->validated_objects.data() == nullptr && frame->refresh_tokens.data() == nullptr);
@@ -91,7 +91,7 @@ int main() {
 
     LifetimeEvent::reset();
     {
-      godot::JsBradgeCallLocalArray<LifetimeEvent, 16> items;
+      godot::GodotTSXCallLocalArray<LifetimeEvent, 16> items;
       assert(LifetimeEvent::attempts == 0);
       assert(items.initialize(count));
       assert(items.size() == count && LifetimeEvent::live == count && LifetimeEvent::attempts == count);
@@ -103,7 +103,7 @@ int main() {
   }
   LifetimeEvent::reset(2);
   {
-    godot::JsBradgeCallLocalArray<LifetimeEvent, 16> items;
+    godot::GodotTSXCallLocalArray<LifetimeEvent, 16> items;
     bool caught = false;
     try { items.initialize(16); } catch (const std::runtime_error &) { caught = true; }
     assert(caught && items.size() == 0 && items.data() == nullptr);
@@ -115,7 +115,7 @@ int main() {
 }
 `;
   const flags = ["/nologo", "/std:c++20", "/Zc:__cplusplus", "/EHsc", "/utf-8", "/O2", "/MT", "/bigobj",
-    "/DJSBRADGE_NATIVE_CALL_SPEED=1", "/DJSBRADGE_ENABLE_TEST_PROBES=0", "/DJSBRADGE_WITH_V8", "/DNOMINMAX",
+    "/DGODOTTSX_NATIVE_CALL_SPEED=1", "/DGODOTTSX_ENABLE_TEST_PROBES=0", "/DGODOTTSX_WITH_V8", "/DNOMINMAX",
     "/I" + root, "/I" + path.join(root, ".tools/godot-cpp/include"),
     "/I" + path.join(root, ".tools/godot-cpp/gen/include"), "/I" + path.join(root, ".tools/godot-cpp/gdextension"),
     "/I" + path.join(root, ".third_party_cache/puerts-backend-v8/v8_13.6.233.17/Inc")];
@@ -128,7 +128,7 @@ int main() {
     fs.writeFileSync(path.join(work, label + "-compile.json"), JSON.stringify({command, status: built.status, stdout: built.stdout, stderr: built.stderr}, null, 2));
     assert.equal(built.status, 0, built.stdout + built.stderr);
     const text = fs.readFileSync(asm, "utf8");
-    const start = text.indexOf("jsbradge_frame_emplace PROC"), end = text.indexOf("jsbradge_frame_emplace ENDP", start);
+    const start = text.indexOf("godottsx_frame_emplace PROC"), end = text.indexOf("godottsx_frame_emplace ENDP", start);
     assert.ok(start >= 0 && end > start, "Missing actual frame-emplace assembly");
     const body = text.slice(start, end);
     const bulkClear = /\bcall\s+memset\b|\brep\s+stos/i.test(body);

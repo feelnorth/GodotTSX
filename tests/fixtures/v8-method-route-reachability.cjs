@@ -1,6 +1,6 @@
 "use strict";
 // Non-timing route proof. Runtime and SDK are copied from a sealed formal run.
-const sdk = require("jsbradge/godot");
+const sdk = require("godottsx/godot");
 const bridge = sdk.createGlobalTypedBindingBridge(globalThis);
 sdk.setGodotRuntimeBridge(bridge);
 globalThis.__methodRouteHealth = () => ({ok: true});
@@ -30,7 +30,7 @@ function inspectRoute() {
     const control = instrumentedFacade.call({getDirectNativeObject: () => node});
     const result = {
       directNativeObjectInstances: bridge.directNativeObjectInstances,
-      nativeConstructorPrototype: Object.getPrototypeOf(node) === globalThis.__jsbradgeTypedGodot.Node3D.prototype,
+      nativeConstructorPrototype: Object.getPrototypeOf(node) === globalThis.__godottsxTypedGodot.Node3D.prototype,
       facadeInPrototypeChain: sdk.Node.prototype.isPrototypeOf(node),
       actualMethodIsFacade: actualMethod === original || actualMethod === instrumentedFacade,
       iterations: 8,
@@ -49,5 +49,5 @@ function inspectRoute() {
     finally { try { if (child) child.free(); } finally { if (node) node.free(); } }
   }
 }
-globalThis.__jsbradgeNativeDispatch = event =>
+globalThis.__godottsxNativeDispatch = event =>
   event.type === "route.inspect" ? inspectRoute() : {ok: false, error: "unexpected event"};

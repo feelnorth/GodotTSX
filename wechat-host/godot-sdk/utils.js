@@ -2,8 +2,8 @@
   'use strict';
 
   function loadShared() {
-    if (root.__jsbradgeMiniGameSharedUtils) {
-      return root.__jsbradgeMiniGameSharedUtils;
+    if (root.__godottsxMiniGameSharedUtils) {
+      return root.__godottsxMiniGameSharedUtils;
     }
     if (typeof require === 'function') {
       var candidates = [
@@ -30,5 +30,5 @@
     module.exports = shared;
   }
 
-  root.__jsbradgeGodotUtilsModule = shared;
+  root.__godottsxGodotUtilsModule = shared;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

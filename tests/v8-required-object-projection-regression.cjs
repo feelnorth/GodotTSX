@@ -11,7 +11,7 @@ function verify(sources=load()){
   const tokens=s=>profile(s,false).source.replace(/\/\*[^]*?\*\//gu,"").replace(/\/\/[^\n]*/gu,"").replace(/\s+/gu,"");assert.equal(tokens(s),tokens(old[row.name]),"compact完整三文件不变");}
  const a=profile(sources["v8_typed_object_arena.cpp"],true).source,b=profile(sources["v8_typed_bindings.cpp"],true).source,oa=profile(old["v8_typed_object_arena.cpp"],true).source;
  const before=take(oa,"resolve_record_pointer_fields"),after=take(a,"resolve_record_pointer_fields_to");
- const guard=s=>s.slice(s.indexOf("#if JSBRADGE_ENABLE_TEST_PROBES"),s.indexOf("  out.record = record;")).replace(/  if \(out_destination == nullptr\) return true;\n  ValidatedV8TypedReceiver &out = \*out_destination;\n/u,"");
+ const guard=s=>s.slice(s.indexOf("#if GODOTTSX_ENABLE_TEST_PROBES"),s.indexOf("  out.record = record;")).replace(/  if \(out_destination == nullptr\) return true;\n  ValidatedV8TypedReceiver &out = \*out_destination;\n/u,"");
  assert.equal(guard(after),guard(before),"canonical全部角色／阶段／动态字段／namespace谓词逐字相同");
  const oldPair=take(oa,"resolve_record_pointer_pair"),newPair=take(a,"resolve_record_pointer_pair_impl"),address=s=>s.slice(s.indexOf("  // Private callback Data"),s.indexOf("  ValidatedV8TypedReceiver first;"));
  const newAddress=address(newPair);assert.equal(newAddress.slice(0,newAddress.indexOf("  if constexpr (!ProjectOutput)")),address(oldPair),"完整context／两地址／页槽和proof顺序不变");
@@ -22,7 +22,7 @@ function verify(sources=load()){
  assert.ok(!required.includes("ValidatedV8TypedReceiver raw_argument"));
  assert.ok(required.indexOf("auto *const dispatch_registry")<required.indexOf("raw_encoder(*method_data.native_plan"),"registry调用前捕获");
  assert.ok(!required.slice(required.indexOf("if (!native_dispatched)")).includes("candidate->opaque"),"native后不得从可能复用record补读");
- assert.match(native,/return jsbradge_call_engine_typed_raw_ptrcall\(\s*plan.engine_method, receiver->opaque.engine_object_ptr, native_arguments.data\(\), nullptr\);\n\}$/u,"原生调用后没有record读取／资源重排");
+ assert.match(native,/return godottsx_call_engine_typed_raw_ptrcall\(\s*plan.engine_method, receiver->opaque.engine_object_ptr, native_arguments.data\(\), nullptr\);\n\}$/u,"原生调用后没有record读取／资源重排");
  assert.equal((b.match(/->admit_record_pointer_pair\(/gu)||[]).length,1,"只有已审查single-required-Object消费者");
  assert.equal((b.match(/V8TypedPairContext::CALLBACK_VALIDATED/gu)||[]).length,1,"没有扩大callback环境特权");
  return true;

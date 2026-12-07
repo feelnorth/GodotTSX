@@ -110,5 +110,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotCanvasModule = exportsObject;
+  root.__godottsxGodotCanvasModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

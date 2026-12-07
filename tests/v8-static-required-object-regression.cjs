@@ -4,7 +4,7 @@ const fs=require("node:fs"),path=require("node:path"),assert=require("node:asser
 function verify(source=s.load()){
  assert.equal(s.sha(source.replace(/\r/g,"")),s.baseline.afterNormalizedSha256);
  const old=s.restore(source,"v8_typed_bindings.cpp",true);assert.equal(s.sha(old),"59445421b615c5d040222f2ce5ad32c02772eebfdbbcf776623b6e30929e1ede");
- const matches=[...fs.readFileSync(path.join(s.root,"native/jsbradge_runtime/generated/godot_v8_native_method_entries.inc"),"utf8").matchAll(/&v8_required_object_native_method_call<([^>]+)>/gu)];assert.equal(matches.length,57);assert.equal(new Set(matches.map(m=>m[1])).size,7);
+ const matches=[...fs.readFileSync(path.join(s.root,"native/godottsx_runtime/generated/godot_v8_native_method_entries.inc"),"utf8").matchAll(/&v8_required_object_native_method_call<([^>]+)>/gu)];assert.equal(matches.length,57);assert.equal(new Set(matches.map(m=>m[1])).size,7);
  assert.ok(source.includes("try_v8_direct_required_object_method<true, StaticRawEncoder>"));assert.ok(source.includes("native_dispatched = StaticRawEncoder(*method_data.native_plan,"));
  // 最新完成门继续针对原95ed的完整安全/多Object算法；新适配不能改它。
  require("./v8-unary-object-completion-regression.cjs").verify(old);return old;

@@ -74,10 +74,10 @@ function createTypedObjectAbiV2Fixture() {
       return pointer;
     },
     _free() {},
-    jsbradge_typed_abi_version: () => 2,
-    jsbradge_typed_abi_capabilities: () => 0xff,
-    jsbradge_typed_abi_runtime_id: () => runtimeId,
-    jsbradge_typed_abi_dispatch_v2(callRuntimeId, requestPointer, requestSize, responsePointer, responseSize) {
+    godottsx_typed_abi_version: () => 2,
+    godottsx_typed_abi_capabilities: () => 0xff,
+    godottsx_typed_abi_runtime_id: () => runtimeId,
+    godottsx_typed_abi_dispatch_v2(callRuntimeId, requestPointer, requestSize, responsePointer, responseSize) {
       assert.equal(callRuntimeId, runtimeId);
       assert.ok(requestSize >= 64);
       assert.ok(responseSize >= 96);
@@ -106,10 +106,10 @@ function createTypedObjectAbiV2Fixture() {
       else writeResponse(view, responsePointer, { kind: 1, scalar: [1] });
       return 0;
     },
-    jsbradge_typed_abi_resume_v2: () => 0,
-    jsbradge_typed_abi_discard_v2: () => 0,
-    jsbradge_typed_container_batch_read: () => 0,
-    jsbradge_typed_container_batch_write: () => 0,
+    godottsx_typed_abi_resume_v2: () => 0,
+    godottsx_typed_abi_discard_v2: () => 0,
+    godottsx_typed_container_batch_read: () => 0,
+    godottsx_typed_container_batch_write: () => 0,
   };
   return { module, calls };
 }

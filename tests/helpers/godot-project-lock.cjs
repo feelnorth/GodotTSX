@@ -4,8 +4,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 function withGodotProjectLock(projectPath, action) {
-  const lockPath = path.join(projectPath, ".jsbradge-godot-export.lock");
-  const timeoutMs = Number(process.env.JSBRADGE_GODOT_PROJECT_LOCK_TIMEOUT_MS || 120000);
+  const lockPath = path.join(projectPath, ".godottsx-godot-export.lock");
+  const timeoutMs = Number(process.env.GODOTTSX_GODOT_PROJECT_LOCK_TIMEOUT_MS || 120000);
   const startedAt = Date.now();
   let acquired = false;
   while (!acquired) {
@@ -70,7 +70,7 @@ function removeInvalidGodotProjectLockIfStale(lockPath) {
 }
 
 function isInvalidGodotProjectLockStaleEnough(lockPath) {
-  const staleMs = Number(process.env.JSBRADGE_GODOT_PROJECT_INVALID_LOCK_STALE_MS || 5000);
+  const staleMs = Number(process.env.GODOTTSX_GODOT_PROJECT_INVALID_LOCK_STALE_MS || 5000);
   if (!Number.isFinite(staleMs) || staleMs < 0) {
     return false;
   }

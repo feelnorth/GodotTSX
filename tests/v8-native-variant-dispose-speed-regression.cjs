@@ -10,7 +10,7 @@ const source = fs.readFileSync(
   path.join(
     root,
     "native",
-    "jsbradge_runtime",
+    "godottsx_runtime",
     "backends",
     "v8",
     "v8_native_variant_wrapper.cpp",
@@ -23,7 +23,7 @@ const end = source.indexOf("\n}\n", start);
 assert.ok(start >= 0 && end > start, "dispose callback body must exist");
 const body = source.slice(start, end + 3);
 
-assert.match(body, /#if JSBRADGE_NATIVE_CALL_SPEED/u);
+assert.match(body, /#if GODOTTSX_NATIVE_CALL_SPEED/u);
 assert.match(body, /is_v8_native_variant_wrapper\(args\.This\(\)\)/u);
 assert.match(body, /require_trusted_v8_native_variant_callback\(/u);
 assert.match(body, /#else/u);

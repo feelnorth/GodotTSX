@@ -4,7 +4,7 @@ exports.JSGameManager = exports.JSBallBehaviour = exports.factories = void 0;
 exports.createGodotJsBehaviourHost = createGodotJsBehaviourHost;
 const JSBallBehaviour_1 = require("./JSBallBehaviour");
 const JSGameManager_1 = require("./JSGameManager");
-const godot_1 = require("jsbradge/godot");
+const godot_1 = require("godottsx/godot");
 const registry = new godot_1.GodotBehaviourRegistry()
     .register("JSBallBehaviour", JSBallBehaviour_1.JSBallBehaviour)
     .register("JSGameManager", JSGameManager_1.JSGameManager);

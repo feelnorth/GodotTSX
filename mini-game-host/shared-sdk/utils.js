@@ -110,5 +110,5 @@
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = exportsObject;
   }
-  root.__jsbradgeMiniGameSharedUtils = exportsObject;
+  root.__godottsxMiniGameSharedUtils = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

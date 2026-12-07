@@ -20,13 +20,13 @@ const sourceProjectDir = path.join(root, "godot-js-bridge-demo");
 const sourceSampleGameDir = path.join(root, "sample-game");
 const releaseDll = path.join(
   sourceProjectDir,
-  "addons", "jsbradge_runtime", "bin", "windows", "release-v8",
-  "jsbradge_runtime.dll",
+  "addons", "godottsx_runtime", "bin", "windows", "release-v8",
+  "godottsx_runtime.dll",
 );
 const probeDll = path.join(
   root,
   ".generated-checks", "native-runtime-test-probes", "windows",
-  "release-v8-test-probes", "jsbradge_runtime.dll",
+  "release-v8-test-probes", "godottsx_runtime.dll",
 );
 const editorPath = path.join(
   root,
@@ -205,7 +205,7 @@ function main() {
 
   const worktreeStatus = git(["status", "--porcelain=v1", "-z"]);
   const report = {
-    schema: "jsbradge-windows-v8-reload-transaction-validation-v1",
+    schema: "godottsx-windows-v8-reload-transaction-validation-v1",
     validationMode: "engine-object-host-v1-release-and-test-probes",
     bindingProfile: selection.bindingProfile,
     completedAt: new Date().toISOString(),
@@ -274,16 +274,16 @@ function prepareMinimalProject(projectDir, runtimeDll, typedHostMode) {
   fs.mkdirSync(projectDir, { recursive: true });
   writeText(
     path.join(projectDir, "project.godot"),
-    "[application]\nconfig/name=\"JsBradge reload transaction release purity\"\n",
+    "[application]\nconfig/name=\"GodotTSX reload transaction release purity\"\n",
   );
-  const addonDir = path.join(projectDir, "addons", "jsbradge_runtime");
+  const addonDir = path.join(projectDir, "addons", "godottsx_runtime");
   fs.mkdirSync(addonDir, { recursive: true });
   fs.copyFileSync(
     path.join(
       sourceProjectDir,
-      "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension",
+      "addons", "godottsx_runtime", "godottsx_runtime.gdextension",
     ),
-    path.join(addonDir, "jsbradge_runtime.gdextension"),
+    path.join(addonDir, "godottsx_runtime.gdextension"),
   );
   stageRuntime(projectDir, runtimeDll, typedHostMode);
 }
@@ -297,8 +297,8 @@ function stageRuntime(projectDir, runtimeDll, typedHostMode) {
   for (const configuration of ["release", "debug"]) {
     const target = path.join(
       projectDir,
-      "addons", "jsbradge_runtime", "bin", "windows", configuration,
-      "jsbradge_runtime.dll",
+      "addons", "godottsx_runtime", "bin", "windows", configuration,
+      "godottsx_runtime.dll",
     );
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.copyFileSync(runtimeDll, target);
@@ -316,7 +316,7 @@ function stageRuntime(projectDir, runtimeDll, typedHostMode) {
   writeJson(
     path.join(
       projectDir,
-      "addons", "jsbradge_runtime", "native-runtime-selection.json",
+      "addons", "godottsx_runtime", "native-runtime-selection.json",
     ),
     {
       engine: "v8",
@@ -335,7 +335,7 @@ function stageRuntime(projectDir, runtimeDll, typedHostMode) {
   fs.mkdirSync(godotDir, { recursive: true });
   writeText(
     path.join(godotDir, "extension_list.cfg"),
-    "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n",
+    "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n",
   );
   writeText(path.join(godotDir, ".gdignore"), "");
   writeText(path.join(godotDir, "global_script_class_cache.cfg"), "list=[]\n");
@@ -346,10 +346,10 @@ function runGodot(projectDir, script, timeout, editorPath, typedHostMode) {
   const args = ["--headless", "--path", projectDir, "--script", script];
   const env = {
     ...process.env,
-    JSBRADGE_ENGINE_TYPED_HOST_MODE: typedHostMode || "engine-typed-host-required",
-    JSBRADGE_EXPECTED_RUNTIME_ENGINE: "v8",
+    GODOTTSX_ENGINE_TYPED_HOST_MODE: typedHostMode || "engine-typed-host-required",
+    GODOTTSX_EXPECTED_RUNTIME_ENGINE: "v8",
   };
-  delete env.JSBRADGE_NATIVE_TRACE;
+  delete env.GODOTTSX_NATIVE_TRACE;
   const result = spawnSync(editorPath, args, {
     cwd: root,
     encoding: "utf8",
@@ -372,10 +372,10 @@ function releasePuritySource() {
   return `extends SceneTree
 
 func _init() -> void:
-  var runtime := JsBradgeRuntime.new()
+  var runtime := GodotTSXRuntime.new()
   root.add_child(runtime)
   var method_name := &"${probeMethod}"
-  var visible := runtime.has_method(method_name) or ClassDB.class_has_method(&"JsBradgeRuntime", method_name)
+  var visible := runtime.has_method(method_name) or ClassDB.class_has_method(&"GodotTSXRuntime", method_name)
   print("windows_v8_reload_transaction_release_purity:%s" % JSON.stringify({"probeMethodVisible": visible}))
   root.remove_child(runtime)
   runtime.free()

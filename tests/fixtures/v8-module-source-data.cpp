@@ -77,11 +77,11 @@ static Result exercise(v8::Isolate*i,const Case&t,bool current,bool packed=false
  check(c->Global()->CreateDataProperty(c,v8::String::NewFromUtf8Literal(i,"turnDepth"),probe).FromJust(),"probe");
  eval(i,c,"var real=this,events=[],captured=null;"+t.setup);
  Dictionary input=t.data;
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
  if(current&&packed){if(!t.encoded.is_empty())input=t.encoded;else for(auto&[k,v]:input.items)if(v.type==Variant::STRING)v=String(v).to_utf8_buffer();}
 #endif
  const auto d=current?runtime.set_module_sources(t.name,input):runtime.set_global_json(t.name,input);
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
  if(current&&packed&&t.checkAlias){auto o=c->Global()->Get(c,v8::String::NewFromUtf8Literal(i,"payload")).ToLocalChecked().As<v8::Object>();auto a=o->Get(c,v8::String::NewFromUtf8Literal(i,"x")).ToLocalChecked(),b=o->Get(c,v8::String::NewFromUtf8Literal(i,"x.js")).ToLocalChecked();check(a==b,"same native byte block converted once");}
 #endif
  const std::string snapshot="JSON.stringify({events:events,data:(()=>{const d=captured||real.payload;return d&&typeof d==='object'?{keys:Reflect.ownKeys(d),values:Reflect.ownKeys(d).map(k=>d[k]),descriptors:Reflect.ownKeys(d).map(k=>{const x=Object.getOwnPropertyDescriptor(d,k);return [x.writable,x.enumerable,x.configurable]}),proto:Object.getPrototypeOf(d)===Object.prototype}:d})()})";
@@ -115,7 +115,7 @@ int main(int argc,char**argv){try{
  Dictionary control;control[String(std::u32string{U'k',0,U'x'})]=String(std::u32string{0xFEFF,U'\r',U'\t',1,0x2028,0x2029});cases.push_back({"",control});
  auto compare=[&](const Case&t,bool packed,size_t n){auto old=exercise(i,t,false),now=exercise(i,t,true,packed);if(old.dictionary!=now.dictionary||old.snapshot!=now.snapshot||old.events!=now.events||old.count!=now.count){std::cerr<<"case="<<n<<" packed="<<packed<<"\nold="<<old.dictionary<<"\nnew="<<now.dictionary<<"\nold-state="<<old.snapshot<<"\nnew-state="<<now.snapshot<<"\n";check(false,"old/new complete function difference");}};
  for(size_t n=0;n<cases.size();++n){compare(cases[n],false,n);++comparisons;}
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
  for(size_t n=0;n<cases.size();++n){compare(cases[n],true,n);++byteComparisons;}
  Case alias;const std::string longText(8192,'q');alias.data["x"]=longText.c_str();alias.data["x.js"]=longText.c_str();auto blob=PackedByteArray(longText);alias.encoded["x"]=blob;alias.encoded["x.js"]=blob;alias.checkAlias=true;compare(alias,true,100);++byteComparisons;
  Case sizes;auto large=PackedByteArray(std::string(1024,'s')),small=large;small.logicalSize=512;sizes.data["x"]=std::string(512,'s').c_str();sizes.data["y"]=std::string(1024,'s').c_str();sizes.encoded["x"]=small;sizes.encoded["y"]=large;compare(sizes,true,101);++byteComparisons;

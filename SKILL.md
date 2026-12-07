@@ -1,14 +1,14 @@
 ---
-name: JsBradge
-title: "JsBradge 项目"
+name: GodotTSX
+title: "GodotTSX 项目"
 tags: ["project", "godot", "typescript", "v8", "binding"]
 ---
 
-# JsBradge
+# GodotTSX
 
 ## 长期目标
 
-把 JsBradge 的高性能 Runtime 做成可正式用于大型商业项目的完整框架。Windows V8（`d6662409`）已完成 API、语义、生命周期、正式性能与 30 分钟长稳闭合；当前阶段按 `docs/project/jsbradge-cross-platform-sync-architecture-2026-11-30.md` 同步推进 Android V8（`arm64-v8a` + `x86_64`，`speed` + `compact` 双模式）与 Web / 微信小游戏 / 抖音小游戏（`wasm32` `Typed ABI v2`）。iOS、macOS、JavaScriptCore、Node.js 暂不纳入本阶段。
+把 GodotTSX 的高性能 Runtime 做成可正式用于大型商业项目的完整框架。Windows V8（`d6662409`）已完成 API、语义、生命周期、正式性能与 30 分钟长稳闭合；当前阶段按 `docs/project/godottsx-cross-platform-sync-architecture-2026-11-30.md` 同步推进 Android V8（`arm64-v8a` + `x86_64`，`speed` + `compact` 双模式）与 Web / 微信小游戏 / 抖音小游戏（`wasm32` `Typed ABI v2`）。iOS、macOS、JavaScriptCore、Node.js 暂不纳入本阶段。
 
 ## 当前唯一主线
 

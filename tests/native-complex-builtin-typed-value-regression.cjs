@@ -9,9 +9,9 @@ const { readRepositoryGeneratedTypedBindings } = require("./helpers/generated-ty
 const root = path.resolve(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
-const valueHeader = read("native/jsbradge_runtime/core/jsbradge_typed_value_codec.h");
-const valueImpl = read("native/jsbradge_runtime/core/jsbradge_typed_value_codec.cpp");
-const returnHeader = read("native/jsbradge_runtime/core/jsbradge_typed_return.h");
+const valueHeader = read("native/godottsx_runtime/core/godottsx_typed_value_codec.h");
+const valueImpl = read("native/godottsx_runtime/core/godottsx_typed_value_codec.cpp");
+const returnHeader = read("native/godottsx_runtime/core/godottsx_typed_return.h");
 const generatedCpp = readRepositoryGeneratedTypedBindings(root);
 const generator = read("tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs");
 const fastPathAnalyzer = read("tools/godot-typed-fast-path/analyze-typed-fast-path.cjs");
@@ -34,7 +34,7 @@ for (const fn of [
   "decode_rect2",
 ]) {
   assert.match(valueHeader, new RegExp(`\\b${fn}\\b`), `typed codec header must declare ${fn}`);
-  assert.match(valueImpl, new RegExp(`JsBradgeTypedValueCodec::${fn}\\b`), `typed codec implementation must define ${fn}`);
+  assert.match(valueImpl, new RegExp(`GodotTSXTypedValueCodec::${fn}\\b`), `typed codec implementation must define ${fn}`);
 }
 
 for (const variantType of ["VECTOR4", "QUATERNION", "BASIS", "TRANSFORM3D", "RECT2"]) {
@@ -59,15 +59,15 @@ for (const [type, encoder] of [
 ]) {
   assert.match(
     generator,
-    new RegExp(`case "${type}"[\\s\\S]*JsBradgeTypedReturnKind::${type.toUpperCase()}[\\s\\S]*${encoder}`),
+    new RegExp(`case "${type}"[\\s\\S]*GodotTSXTypedReturnKind::${type.toUpperCase()}[\\s\\S]*${encoder}`),
     `generator must emit typed return for ${type}`,
   );
 }
 
 for (const file of [
-  "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp",
-  "native/jsbradge_runtime/backends/quickjs/quickjs_typed_bindings.cpp",
-  "native/jsbradge_runtime/backends/javascriptcore/javascriptcore_typed_bindings.cpp",
+  "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp",
+  "native/godottsx_runtime/backends/quickjs/quickjs_typed_bindings.cpp",
+  "native/godottsx_runtime/backends/javascriptcore/javascriptcore_typed_bindings.cpp",
 ]) {
   const text = read(file);
   for (const [kind, encoder] of [
@@ -80,7 +80,7 @@ for (const file of [
     assert.match(text, new RegExp(`${kind}[\\s\\S]*${encoder}`), `${file} must fast-encode ${kind}`);
   }
   for (const kind of ["VECTOR4", "QUATERNION", "BASIS", "TRANSFORM3D", "RECT2"]) {
-    assert.match(text, new RegExp(`JsBradgeTypedReturnKind::${kind}`), `${file} must decode typed return ${kind}`);
+    assert.match(text, new RegExp(`GodotTSXTypedReturnKind::${kind}`), `${file} must decode typed return ${kind}`);
   }
 }
 
@@ -92,7 +92,7 @@ for (const [method, encoder, returnKind] of [
   assert.match(generatedCpp, new RegExp(method), `generated binding must expose ${method}`);
   assert.match(
     generatedCpp,
-    new RegExp(`${method}[\\s\\S]*JsBradgeTypedReturnKind::${returnKind}[\\s\\S]*${encoder}`),
+    new RegExp(`${method}[\\s\\S]*GodotTSXTypedReturnKind::${returnKind}[\\s\\S]*${encoder}`),
     `${method} must return through complex typed ABI instead of Variant slow path`,
   );
 }

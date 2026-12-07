@@ -6,13 +6,13 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const metadataHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/jsbradge_script_metadata.h"), "utf8");
-const metadataSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/jsbradge_script_metadata.cpp"), "utf8");
-const scriptSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/jsbradge_script.cpp"), "utf8");
-const instanceHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/jsbradge_script_instance.h"), "utf8");
-const instanceSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/jsbradge_script_instance.cpp"), "utf8");
+const metadataHeader = fs.readFileSync(path.join(root, "native/godottsx_runtime/godot/godottsx_script_metadata.h"), "utf8");
+const metadataSource = fs.readFileSync(path.join(root, "native/godottsx_runtime/godot/godottsx_script_metadata.cpp"), "utf8");
+const scriptSource = fs.readFileSync(path.join(root, "native/godottsx_runtime/godot/godottsx_script.cpp"), "utf8");
+const instanceHeader = fs.readFileSync(path.join(root, "native/godottsx_runtime/godot/godottsx_script_instance.h"), "utf8");
+const instanceSource = fs.readFileSync(path.join(root, "native/godottsx_runtime/godot/godottsx_script_instance.cpp"), "utf8");
 
-assert.match(metadataHeader, /JsBradgeScriptExportMetadata/);
+assert.match(metadataHeader, /GodotTSXScriptExportMetadata/);
 assert.match(metadataHeader, /default_value/);
 assert.match(metadataHeader, /property_hint/);
 assert.match(metadataSource, /parse_export_default_value/);

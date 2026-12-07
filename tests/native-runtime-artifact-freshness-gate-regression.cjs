@@ -48,14 +48,14 @@ const windowsV8Sources = collectNativeRuntimeSourceFilesForBuild(root, {
   runtimeVariant: "v8",
 }).map(filePath => path.relative(root, filePath).replace(/\\/g, "/"));
 for (let index = 0; index < 20; index += 1) {
-  const shard = `native/jsbradge_runtime/generated/godot_typed_bindings_shard_${String(index).padStart(3, "0")}.cpp`;
+  const shard = `native/godottsx_runtime/generated/godot_typed_bindings_shard_${String(index).padStart(3, "0")}.cpp`;
   assert.ok(windowsV8Sources.includes(shard), `Windows V8 provenance 缺少 generated shard：${shard}`);
 }
 for (const required of [
-  "native/jsbradge_runtime/core/jsbradge_engine_typed_host_abi.h",
-  "native/jsbradge_runtime/core/jsbradge_engine_object_host_abi.h",
-  "native/jsbradge_runtime/generated/godot_v8_native_method_entries.inc",
-  "native/jsbradge_runtime/build/scons/runtime_sources.py",
+  "native/godottsx_runtime/core/godottsx_engine_typed_host_abi.h",
+  "native/godottsx_runtime/core/godottsx_engine_object_host_abi.h",
+  "native/godottsx_runtime/generated/godot_v8_native_method_entries.inc",
+  "native/godottsx_runtime/build/scons/runtime_sources.py",
 ]) {
   assert.ok(windowsV8Sources.includes(required), `Windows V8 provenance 缺少构建输入：${required}`);
 }
@@ -110,19 +110,19 @@ assert.equal(
   "clean checkout provenance 不得依赖被忽略的 .generated 派生中间产物。",
 );
 
-const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-native-freshness-"));
+const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-native-freshness-"));
 try {
-  const sourceDir = path.join(fixtureRoot, "native", "jsbradge_runtime", "core");
-  const artifactDir = path.join(fixtureRoot, "godot-js-bridge-demo", "addons", "jsbradge_runtime", "bin", "android", "release", "arm64");
+  const sourceDir = path.join(fixtureRoot, "native", "godottsx_runtime", "core");
+  const artifactDir = path.join(fixtureRoot, "godot-js-bridge-demo", "addons", "godottsx_runtime", "bin", "android", "release", "arm64");
   const sourcePath = path.join(sourceDir, "runtime.cpp");
-  const callbackPath = path.join(fixtureRoot, "native/jsbradge_runtime/generated/godot_v8_native_method_entries.inc");
-  const buildPath = path.join(fixtureRoot, "native", "jsbradge_runtime", "SConstruct");
-  const artifactPath = path.join(artifactDir, "libjsbradge_runtime.so");
+  const callbackPath = path.join(fixtureRoot, "native/godottsx_runtime/generated/godot_v8_native_method_entries.inc");
+  const buildPath = path.join(fixtureRoot, "native", "godottsx_runtime", "SConstruct");
+  const artifactPath = path.join(artifactDir, "libgodottsx_runtime.so");
   fs.mkdirSync(sourceDir, { recursive: true });
   fs.mkdirSync(artifactDir, { recursive: true });
   fs.writeFileSync(sourcePath, "int main() { return 0; }\n", "utf8");
   fs.mkdirSync(path.dirname(callbackPath), { recursive: true });
-  fs.copyFileSync(path.join(root, "native/jsbradge_runtime/generated/godot_v8_native_method_entries.inc"), callbackPath);
+  fs.copyFileSync(path.join(root, "native/godottsx_runtime/generated/godot_v8_native_method_entries.inc"), callbackPath);
   fs.writeFileSync(buildPath, "env = {}\n", "utf8");
   fs.writeFileSync(artifactPath, "old artifact\n", "utf8");
 
@@ -188,8 +188,8 @@ try {
   assert.ok(result.artifactNewestMtimeMs >= result.sourceNewestMtimeMs);
 
   const sources = collectNativeRuntimeSourceFiles(fixtureRoot).map(file => path.relative(fixtureRoot, file).replace(/\\/g, "/"));
-  assert.ok(sources.includes("native/jsbradge_runtime/core/runtime.cpp"));
-  assert.ok(sources.includes("native/jsbradge_runtime/SConstruct"));
+  assert.ok(sources.includes("native/godottsx_runtime/core/runtime.cpp"));
+  assert.ok(sources.includes("native/godottsx_runtime/SConstruct"));
   // Mutate actual generated callback contents while preserving timestamps:
   // old provenance must stop authorizing the DLL even when mtime appears fresh.
   fs.appendFileSync(callbackPath, "\n// callback mapping changed after build\n");

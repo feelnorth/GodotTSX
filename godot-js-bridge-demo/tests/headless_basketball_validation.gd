@@ -28,7 +28,7 @@ func _run() -> void:
 		_finish()
 		return
 
-	_reference_manifest_required = OS.get_environment("JSBRADGE_BASKETBALL_REFERENCE_MANIFEST").strip_edges() != ""
+	_reference_manifest_required = OS.get_environment("GODOTTSX_BASKETBALL_REFERENCE_MANIFEST").strip_edges() != ""
 	_reference_manifest = _load_reference_manifest()
 	if _reference_manifest_required:
 		_check(not _reference_manifest.is_empty(), "basketball_reference_manifest_loaded")
@@ -37,7 +37,7 @@ func _run() -> void:
 	root.add_child(scene)
 	await process_frame
 
-	var runtime := scene.get_node_or_null("JsBradgeRuntime")
+	var runtime := scene.get_node_or_null("GodotTSXRuntime")
 	var manager := scene.get_node_or_null("BasketballRuntimeService")
 	var court_asset := scene.get_node_or_null("BasketballCourtAsset")
 	var stand_asset := scene.get_node_or_null("BasketballStandAsset")
@@ -235,7 +235,7 @@ func _vector3_close(actual: Variant, expected: Vector3, tolerance: float) -> boo
 
 
 func _load_reference_manifest() -> Dictionary:
-	var manifest_path := OS.get_environment("JSBRADGE_BASKETBALL_REFERENCE_MANIFEST")
+	var manifest_path := OS.get_environment("GODOTTSX_BASKETBALL_REFERENCE_MANIFEST")
 	if manifest_path.strip_edges() == "":
 		return {}
 	if not FileAccess.file_exists(manifest_path):

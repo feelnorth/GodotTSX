@@ -8,13 +8,13 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const read = relative => require("./helpers/v8-native-call-transport-source.cjs").restore(fs.readFileSync(path.join(root, relative), "utf8"),path.basename(relative)).replace(/^\uFEFF/u, "");
-const bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-const builtinTagHeader = read("native/jsbradge_runtime/core/jsbradge_builtin_tag.h");
-const valueHeader = read("native/jsbradge_runtime/core/jsbradge_native_value.h");
-const kernel = read("native/jsbradge_runtime/core/jsbradge_native_method_kernel.cpp");
-const codec = read("native/jsbradge_runtime/core/jsbradge_native_method_codec.h");
-const generated = read("native/jsbradge_runtime/generated/godot_native_method_plans.cpp");
-const manifest = JSON.parse(read("native/jsbradge_runtime/generated/godot-native-method-routes.manifest.json"));
+const bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+const builtinTagHeader = read("native/godottsx_runtime/core/godottsx_builtin_tag.h");
+const valueHeader = read("native/godottsx_runtime/core/godottsx_native_value.h");
+const kernel = read("native/godottsx_runtime/core/godottsx_native_method_kernel.cpp");
+const codec = read("native/godottsx_runtime/core/godottsx_native_method_codec.h");
+const generated = read("native/godottsx_runtime/generated/godot_native_method_plans.cpp");
+const manifest = JSON.parse(read("native/godottsx_runtime/generated/godot-native-method-routes.manifest.json"));
 const checks = [];
 
 function check(name, run) {
@@ -72,10 +72,10 @@ function macroRows(source, name, columns) {
 }
 
 function caseBody(source, kind) {
-  const start = source.indexOf(`case JSBRADGE_ENGINE_TYPED_VALUE_${kind.toUpperCase()}:`);
+  const start = source.indexOf(`case GODOTTSX_ENGINE_TYPED_VALUE_${kind.toUpperCase()}:`);
   assert.notEqual(start, -1, `缺少 TypeOps 分支：${kind}`);
   const tail = source.slice(start);
-  const next = tail.slice(5).search(/\bcase\s+JSBRADGE_ENGINE_TYPED_VALUE_|\bdefault\s*:/u);
+  const next = tail.slice(5).search(/\bcase\s+GODOTTSX_ENGINE_TYPED_VALUE_|\bdefault\s*:/u);
   return next < 0 ? tail : tail.slice(0, next + 5);
 }
 
@@ -95,12 +95,12 @@ check("四组分类确实由同一个 Encoder 模板执行，旧入口也不复�
   ]) {
     const start = bindings.indexOf(signature);
     assert.match(bindings.slice(Math.max(0, start - 50), start), /template\s*<typename Encoder>\s*$/u);
-    assert.doesNotMatch(block(bindings, signature), /\bJsBradgeTypedValue\s*(?:\(|[&*]?\s*\w+)|JsBradgeTypedValueCodec::/u);
+    assert.doesNotMatch(block(bindings, signature), /\bGodotTSXTypedValue\s*(?:\(|[&*]?\s*\w+)|GodotTSXTypedValueCodec::/u);
   }
   assert.match(classify, /v8_builtin_object_to_typed_value<Encoder>\(/u);
   assert.match(classify, /v8_typed_array_snapshot_to_typed_value<Encoder>\(/u);
   assert.match(checked, /out_value\s*=\s*v8_value_to_encoded_value<Encoder>\(isolate, context, registry, value\)/u);
-  const legacyValue = block(bindings, "JsBradgeTypedValue v8_value_to_typed_value(");
+  const legacyValue = block(bindings, "GodotTSXTypedValue v8_value_to_typed_value(");
   const legacyChecked = block(bindings, "bool v8_value_to_typed_value_checked(");
   assert.match(legacyValue, /return v8_value_to_encoded_value<V8LegacyTypedValueEncoder>\(\s*isolate, context, registry, value\)/u);
   assert.match(legacyChecked, /return v8_value_to_encoded_value_checked<V8LegacyTypedValueEncoder>\(\s*isolate, context, registry, value, out_value\)/u);
@@ -109,8 +109,8 @@ check("四组分类确实由同一个 Encoder 模板执行，旧入口也不复�
 });
 
 check("native Object token 先于 JS 属性读取，handle 物化只在 legacy 编译期分支", () => {
-  assert.match(block(bindings, "struct V8LegacyTypedValueEncoder"), /using Value = JsBradgeTypedValue;[\s\S]*materialize_typed_object_handles = true;/u);
-  assert.match(bindings, /struct V8NativeCallValueEncoder\s*:\s*JsBradgeNativeValueEncoder/u);
+  assert.match(block(bindings, "struct V8LegacyTypedValueEncoder"), /using Value = GodotTSXTypedValue;[\s\S]*materialize_typed_object_handles = true;/u);
+  assert.match(bindings, /struct V8NativeCallValueEncoder\s*:\s*GodotTSXNativeValueEncoder/u);
   assert.match(block(bindings, "struct V8NativeCallValueEncoder"), /materialize_typed_object_handles = false;/u);
   const legacyObject = block(classify, "if constexpr (Encoder::materialize_typed_object_handles)");
   assert.match(legacyObject, /ensure_v8_typed_object_handle\(typed_object\)/u);
@@ -119,21 +119,21 @@ check("native Object token 先于 JS 属性读取，handle 物化只在 legacy �
   assert.doesNotMatch(classify.replace(legacyObject, ""), /ensure_v8_typed_object_handle|Encoder::encode_object/u);
   ordered(nativeSnapshot, [
     "classify_v8_typed_object_argument(", "V8TypedObjectArgumentKind::LIVE_TYPED_OBJECT",
-    "has_object_token = true", "set_source<void *>(JsBradgeTypedValueKind::OBJECT, nullptr)",
+    "has_object_token = true", "set_source<void *>(GodotTSXTypedValueKind::OBJECT, nullptr)",
     "return true", "V8TypedObjectArgumentKind::DISPOSED_TYPED_OBJECT", '"JSB_OBJECT_DISPOSED"',
     "read_v8_typed_argument_envelope(", "v8_value_to_encoded_value_checked<V8NativeCallValueEncoder>(",
   ], "native Object 快照顺序");
-  assert.doesNotMatch(nativeSnapshot, /ensure_handle|ensure_v8_typed_object_handle|decode_v8_typed_object_receiver|JsBradgeTypedValueCodec::|\bJsBradgeTypedValue\b/u);
+  assert.doesNotMatch(nativeSnapshot, /ensure_handle|ensure_v8_typed_object_handle|decode_v8_typed_object_receiver|GodotTSXTypedValueCodec::|\bGodotTSXTypedValue\b/u);
   const live = block(nativeSnapshot, "if (argument_kind == V8TypedObjectArgumentKind::LIVE_TYPED_OBJECT)");
   assert.match(live, /conversion_may_have_reentered = false;/u);
-  assert.match(live, /JSBRADGE_TYPED_ARG_INPUT\s*\|\s*JSBRADGE_TYPED_ARG_SNAPSHOT/u);
+  assert.match(live, /GODOTTSX_TYPED_ARG_INPUT\s*\|\s*GODOTTSX_TYPED_ARG_SNAPSHOT/u);
   assert.doesNotMatch(live, /->Get\(|ensure_|validate_|get_instance|Variant\(/u);
 });
 
 check("数值分类与鸭子类型 getter 的观察次序保持固定", () => {
   ordered(classify, ["IsUndefined()", "IsBoolean()", "snapshot_v8_checked_native_number", "IsString()", "IsArrayBufferView()", "IsObject()"], "JS 分类次序");
   const number = block(bindings, "bool snapshot_v8_checked_native_number(");
-  ordered(number, ["IsInt32()", "IsBigInt()", "NumberValue(context)", "std::isfinite(number)", "std::trunc(number) == number", "std::abs(number) > double(JSBRADGE_MAX_SAFE_INTEGER)", "throw_typed_error", "static_cast<int64_t>(number)", "out.floating = number"], "unsafe integer 拒绝不能让位于 float 转换");
+  ordered(number, ["IsInt32()", "IsBigInt()", "NumberValue(context)", "std::isfinite(number)", "std::trunc(number) == number", "std::abs(number) > double(GODOTTSX_MAX_SAFE_INTEGER)", "throw_typed_error", "static_cast<int64_t>(number)", "out.floating = number"], "unsafe integer 拒绝不能让位于 float 转换");
   assert.match(number, /v8_bigint_to_int64\(isolate, context, value, out.integer\)/u);
   for (const entry of [classify, checked, block(bindings, "bool snapshot_v8_signature_argument(")])
     assert.match(entry, /snapshot_v8_checked_native_number\(/u, "两种入口必须共享数值分类策略");
@@ -163,11 +163,11 @@ check("builtin 与 TypedArray 使用实际 native 种类，保留边界及元素
     ["PackedVector4Array", "packed_vector4_array", "PACKED_VECTOR4_ARRAY"],
     ["PackedColorArray", "packed_color_array", "PACKED_COLOR_ARRAY"],
   ];
-  assert.equal((builtin.match(/godot_tag == JsBradgeBuiltinTag::/gu) || []).length, tagged.length);
+  assert.equal((builtin.match(/godot_tag == GodotTSXBuiltinTag::/gu) || []).length, tagged.length);
   for (const [type, suffix, tag] of tagged) {
-    assert.ok(builtinTagHeader.includes(`{U"${type}", JsBradgeBuiltinTag::${tag}}`),
+    assert.ok(builtinTagHeader.includes(`{U"${type}", GodotTSXBuiltinTag::${tag}}`),
       `builtin classifier table lost ${type} -> ${tag}`);
-    const body = block(builtin, `if (godot_tag == JsBradgeBuiltinTag::${tag})`);
+    const body = block(builtin, `if (godot_tag == GodotTSXBuiltinTag::${tag})`);
     ordered(body, [`${type} value;`, `read_v8_${suffix}_object(`, `Encoder::encode_${suffix}(value)`, "return true"], `builtin ${type}`);
   }
   ordered(typedArray, ["!value->IsTypedArray()", "buffer->WasDetached()", "validate_v8_typed_array_bounds", "std::numeric_limits<uint32_t>::max()", "byte_length != length_value * expected_bytes_per_element", "buffer_size - byte_offset", "PackedByteArray array;"], "TypedArray 先验证边界再读取");
@@ -187,20 +187,20 @@ check("builtin 与 TypedArray 使用实际 native 种类，保留边界及元素
 check("legacy 与 compact 共用 envelope；generic descriptor 携带 snapshot，native direct 仍保留 view", () => {
   const descriptor = block(bindings, "bool v8_value_to_typed_descriptor(");
   assert.match(descriptor, /read_v8_typed_argument_envelope\(\s*isolate, context, registry, value, expected_kind,/u);
-  assert.match(nativeSnapshot, /read_v8_typed_argument_envelope\(\s*isolate, context, registry, value, JsBradgePackedArrayKind::NONE,/u);
+  assert.match(nativeSnapshot, /read_v8_typed_argument_envelope\(\s*isolate, context, registry, value, GodotTSXPackedArrayKind::NONE,/u);
   ordered(envelope, ['"mode"', '== "inout"', '"value"', "inout = true", "is_v8_native_variant_wrapper", "require_v8_native_variant(", "if (record == nullptr) return false", "native_variant_record = record", "native_variant_view.input = &record->value", "native_variant_supplied = true"], "envelope getter/所有权/视图次序");
   assert.match(envelope, /native_variant_view\.inout = inout \? &record->value : nullptr;/u);
   assert.match(envelope, /native_variant_view\.type = record->value\.get_type\(\);/u);
-  assert.match(envelope, /JSBRADGE_TYPED_ARG_INPUT\s*\|\s*JSBRADGE_TYPED_ARG_NATIVE_VARIANT/u);
-  assert.match(envelope, /JSBRADGE_TYPED_ARG_INOUT\s*\|\s*JSBRADGE_TYPED_ARG_NATIVE_VARIANT/u);
+  assert.match(envelope, /GODOTTSX_TYPED_ARG_INPUT\s*\|\s*GODOTTSX_TYPED_ARG_NATIVE_VARIANT/u);
+  assert.match(envelope, /GODOTTSX_TYPED_ARG_INOUT\s*\|\s*GODOTTSX_TYPED_ARG_NATIVE_VARIANT/u);
   assert.match(envelope, /inout\(\) requires a live native Variant container wrapper\./u);
-  assert.doesNotMatch(envelope, /encode_variant|from_variant|to_variant|\.handle\s*=|JSBRADGE_TYPED_ARG_HANDLE|\.value\s*=/u);
-  assert.match(descriptor, /out_descriptor\.value\s*=\s*JsBradgeTypedValueCodec::encode_variant\(\s*\*out_descriptor\.native_variant_view\.input\s*\)/u);
+  assert.doesNotMatch(envelope, /encode_variant|from_variant|to_variant|\.handle\s*=|GODOTTSX_TYPED_ARG_HANDLE|\.value\s*=/u);
+  assert.match(descriptor, /out_descriptor\.value\s*=\s*GodotTSXTypedValueCodec::encode_variant\(\s*\*out_descriptor\.native_variant_view\.input\s*\)/u);
   const metadata = block(bindings, "struct V8NativeCallArgumentDescriptor");
-  assert.match(metadata, /JsBradgeNativeVariantRecord \*native_variant_record = nullptr;/u);
-  assert.match(metadata, /JsBradgeNativeVariantView native_variant_view;/u);
-  assert.doesNotMatch(metadata, /JsBradgeTypedValue|JsBradgeTypedArgDescriptorV2|\bVariant\s+[\w*]/u);
-  assert.match(nativeSnapshot, /out_value = JsBradgeNativeValue\(\);/u);
+  assert.match(metadata, /GodotTSXNativeVariantRecord \*native_variant_record = nullptr;/u);
+  assert.match(metadata, /GodotTSXNativeVariantView native_variant_view;/u);
+  assert.doesNotMatch(metadata, /GodotTSXTypedValue|GodotTSXTypedArgDescriptorV2|\bVariant\s+[\w*]/u);
+  assert.match(nativeSnapshot, /out_value = GodotTSXNativeValue\(\);/u);
   const liveView = block(nativeSnapshot, "if (native_variant_supplied)");
   assert.match(liveView, /out_value\.set_source<Variant>\(/u);
   assert.match(liveView, /native_variant_view\.input/u);
@@ -237,11 +237,11 @@ check("NativeValue 只构造实际 alternative，Encoder 的源种类和 C++ 类
     encoderTypes.set(match[1], match[2]);
   }
   for (const suffix of ["bool", "int", "float"]) {
-    const body = block(kernel, `JsBradgeNativeValue JsBradgeNativeValueEncoder::encode_${suffix}(`);
-    assert.ok(body.includes(`set_source<${cppType[suffix]}>(JsBradgeTypedValueKind::${suffix.toUpperCase()}, value)`));
-    assert.doesNotMatch(body, /JsBradgeTypedValueCodec|\bJsBradgeTypedValue\b/u);
+    const body = block(kernel, `GodotTSXNativeValue GodotTSXNativeValueEncoder::encode_${suffix}(`);
+    assert.ok(body.includes(`set_source<${cppType[suffix]}>(GodotTSXTypedValueKind::${suffix.toUpperCase()}, value)`));
+    assert.doesNotMatch(body, /GodotTSXTypedValueCodec|\bGodotTSXTypedValue\b/u);
   }
-  assert.match(kernel, /encoded\.set_source<type>\(JsBradgeTypedValueKind::source_kind, value\)/u);
+  assert.match(kernel, /encoded\.set_source<type>\(GodotTSXTypedValueKind::source_kind, value\)/u);
   const declared = [...valueHeader.matchAll(/static Value encode_(\w+)\(/gu)].map(match => match[1]).sort();
   assert.deepEqual(declared, [...encoderTypes.keys()].sort());
   const nativeClassify = classify.replace(block(classify, "if constexpr (Encoder::materialize_typed_object_handles)"), "");
@@ -252,11 +252,11 @@ check("NativeValue 只构造实际 alternative，Encoder 的源种类和 C++ 类
 });
 
 const prepare = block(kernel, "bool prepare_argument(");
-const initializeReturn = block(kernel, "bool JsBradgeNativeCallResult::initialize(");
+const initializeReturn = block(kernel, "bool GodotTSXNativeCallResult::initialize(");
 const specialInputs = new Set(["float", "string_name", "node_path", "rid", "callable", "object"]);
-const sharedPrepare = block(codec, "void *jsbradge_prepare_native_argument(");
-const sharedInitialize = block(codec, "bool jsbradge_initialize_native_result(");
-const codecTypes = [...codec.matchAll(/template <> struct JsBradgeNativeCodecType<JSBRADGE_ENGINE_TYPED_VALUE_([A-Z0-9_]+)>\s*\{\s*using Type = ([^;]+);\s*static constexpr bool input = (true|false);(?:\s*static constexpr JsBradgeTypedValueKind source_kind = JsBradgeTypedValueKind::([A-Z0-9_]+);)?\s*\};/gu)];
+const sharedPrepare = block(codec, "void *godottsx_prepare_native_argument(");
+const sharedInitialize = block(codec, "bool godottsx_initialize_native_result(");
+const codecTypes = [...codec.matchAll(/template <> struct GodotTSXNativeCodecType<GODOTTSX_ENGINE_TYPED_VALUE_([A-Z0-9_]+)>\s*\{\s*using Type = ([^;]+);\s*static constexpr bool input = (true|false);(?:\s*static constexpr GodotTSXTypedValueKind source_kind = GodotTSXTypedValueKind::([A-Z0-9_]+);)?\s*\};/gu)];
 const exactInputs = new Map(codecTypes.filter(row => row[3] === "true" && !specialInputs.has(row[1].toLowerCase())).map(row => [row[1].toLowerCase(), [row[1], row[4], row[2]]]));
 const returnSlots = new Map(codecTypes.filter(row => !["VOID", "OBJECT"].includes(row[1])).map(row => [row[1].toLowerCase(), row[2]]));
 const inputKinds = new Set();
@@ -280,25 +280,25 @@ check("全部 manifest 输入／返回 codec 都有实际 TypeOps 与存储，�
   }
   for (const [kind, type] of returnSlots) {
     assert.equal(type, cppType[kind], `返回槽映射不符：${kind}`);
-    assert.ok(caseBody(initializeReturn, kind).includes(`jsbradge_initialize_native_result<JSBRADGE_ENGINE_TYPED_VALUE_${kind.toUpperCase()}>`));
+    assert.ok(caseBody(initializeReturn, kind).includes(`godottsx_initialize_native_result<GODOTTSX_ENGINE_TYPED_VALUE_${kind.toUpperCase()}>`));
   }
   for (const kind of [...exactInputs.keys(), ...specialInputs]) {
-    assert.ok(caseBody(prepare, kind).includes(`jsbradge_prepare_native_argument<JSBRADGE_ENGINE_TYPED_VALUE_${kind.toUpperCase()}>`));
+    assert.ok(caseBody(prepare, kind).includes(`godottsx_prepare_native_argument<GODOTTSX_ENGINE_TYPED_VALUE_${kind.toUpperCase()}>`));
   }
   for (const kind of ["string_name", "node_path"]) {
-    const body = block(sharedPrepare, "Kind == JSBRADGE_ENGINE_TYPED_VALUE_STRING_NAME");
-    assert.match(body, /value\.kind != JsBradgeTypedValueKind::STRING[\s\S]*value\.get_if<String>\(\)/u);
+    const body = block(sharedPrepare, "Kind == GODOTTSX_ENGINE_TYPED_VALUE_STRING_NAME");
+    assert.match(body, /value\.kind != GodotTSXTypedValueKind::STRING[\s\S]*value\.get_if<String>\(\)/u);
     assert.ok(body.includes("set_native<T>(Kind, T(*value.get_if<String>()))"));
     assert.equal(returnSlots.get(kind), cppType[kind]);
   }
-  assert.match(block(sharedPrepare, "Kind == JSBRADGE_ENGINE_TYPED_VALUE_FLOAT"), /JsBradgeTypedValueKind::INT[\s\S]*set_native<double>[\s\S]*JsBradgeTypedValueKind::FLOAT/u);
+  assert.match(block(sharedPrepare, "Kind == GODOTTSX_ENGINE_TYPED_VALUE_FLOAT"), /GodotTSXTypedValueKind::INT[\s\S]*set_native<double>[\s\S]*GodotTSXTypedValueKind::FLOAT/u);
   for (const kind of ["rid", "callable"]) {
-    const body = block(sharedPrepare, `Kind == JSBRADGE_ENGINE_TYPED_VALUE_${kind.toUpperCase()}`);
-    assert.ok(body.includes("JsBradgeTypedValueKind::VARIANT"));
+    const body = block(sharedPrepare, `Kind == GODOTTSX_ENGINE_TYPED_VALUE_${kind.toUpperCase()}`);
+    assert.ok(body.includes("GodotTSXTypedValueKind::VARIANT"));
     assert.ok(body.includes(`get_type() != Variant::${kind.toUpperCase()}`));
     assert.ok(body.includes(`set_native<${cppType[kind]}>`));
   }
-  assert.match(block(sharedPrepare, "Kind == JSBRADGE_ENGINE_TYPED_VALUE_OBJECT"), /JsBradgeTypedValueKind::OBJECT[\s\S]*object\.resolved[\s\S]*is_typed_class_compatible[\s\S]*jsbradge_validated_engine_object[\s\S]*set_native<void \*>/u);
+  assert.match(block(sharedPrepare, "Kind == GODOTTSX_ENGINE_TYPED_VALUE_OBJECT"), /GodotTSXTypedValueKind::OBJECT[\s\S]*object\.resolved[\s\S]*is_typed_class_compatible[\s\S]*godottsx_validated_engine_object[\s\S]*set_native<void \*>/u);
   for (const signature of manifest.signatures) {
     for (const argument of signature.arguments) {
       const kind = argument.kind;
@@ -324,10 +324,10 @@ check("全部 manifest 输入／返回 codec 都有实际 TypeOps 与存储，�
 });
 
 check("编译生成的 signature 与 method 数据逐项对应 manifest，覆盖数不靠手写常量", () => {
-  const compactSignatures = generated.replace(/#if JSBRADGE_NATIVE_CALL_SPEED\r?\n  &JsBradgeNativeSpecializedSignature<[^\r\n]+>::executor,\r?\n#endif\r?\n/gu, "");
-  const signatures = [...compactSignatures.matchAll(/const JsBradgeNativeSignaturePlan native_signature_(\d+) = \{\s*(\d+)u,\s*(\d+)u,\s*(nullptr|native_signature_\d+_arguments),\s*\{JSBRADGE_ENGINE_TYPED_VALUE_([A-Z0-9_]+),\s*(\d+)u\},\s*JsBradgeNativeReturnOwnership::([A-Z_]+),\s*\};/gu)];
+  const compactSignatures = generated.replace(/#if GODOTTSX_NATIVE_CALL_SPEED\r?\n  &GodotTSXNativeSpecializedSignature<[^\r\n]+>::executor,\r?\n#endif\r?\n/gu, "");
+  const signatures = [...compactSignatures.matchAll(/const GodotTSXNativeSignaturePlan native_signature_(\d+) = \{\s*(\d+)u,\s*(\d+)u,\s*(nullptr|native_signature_\d+_arguments),\s*\{GODOTTSX_ENGINE_TYPED_VALUE_([A-Z0-9_]+),\s*(\d+)u\},\s*GodotTSXNativeReturnOwnership::([A-Z_]+),\s*\};/gu)];
   assert.equal(signatures.length, manifest.signatureCount);
-  assert.equal(signatures.length, (generated.match(/const JsBradgeNativeSignaturePlan native_signature_\d+ =/gu) || []).length);
+  assert.equal(signatures.length, (generated.match(/const GodotTSXNativeSignaturePlan native_signature_\d+ =/gu) || []).length);
   const byId = new Map(manifest.signatures.map(signature => [signature.signatureId, signature]));
   assert.equal(byId.size, manifest.signatureCount);
   for (const match of signatures) {
@@ -342,12 +342,12 @@ check("编译生成的 signature 与 method 数据逐项对应 manifest，覆盖
     if (signature.arguments.length === 0) assert.equal(match[4], "nullptr");
     else {
       assert.equal(match[4], `native_signature_${id}_arguments`);
-      const argumentsBody = block(generated, `const JsBradgeNativeTypeSpec native_signature_${id}_arguments[] =`);
-      const argumentsFound = [...argumentsBody.matchAll(/\{JSBRADGE_ENGINE_TYPED_VALUE_([A-Z0-9_]+),\s*(\d+)u\}/gu)].map(item => ({ kind: item[1].toLowerCase(), classId: Number(item[2]) }));
+      const argumentsBody = block(generated, `const GodotTSXNativeTypeSpec native_signature_${id}_arguments[] =`);
+      const argumentsFound = [...argumentsBody.matchAll(/\{GODOTTSX_ENGINE_TYPED_VALUE_([A-Z0-9_]+),\s*(\d+)u\}/gu)].map(item => ({ kind: item[1].toLowerCase(), classId: Number(item[2]) }));
       assert.deepEqual(argumentsFound, signature.arguments.map(({ kind, classId }) => ({ kind, classId })));
     }
   }
-  const methodsBody = block(generated, "const JsBradgeNativeMethodSpec generated_godot_native_method_specs[] =");
+  const methodsBody = block(generated, "const GodotTSXNativeMethodSpec generated_godot_native_method_specs[] =");
   const methods = [...methodsBody.matchAll(/\{(\d+)u,\s*(\d+)u,\s*(\d+)u,\s*(\d+)u,\s*"([^"]+)",\s*"([^"]+)",\s*(?:true|false),\s*&native_signature_(\d+),\s*&native_signature_(\d+)_engine_descriptor,\s*(\d+)u,\s*(?:nullptr|native_method_\d+_defaults)\}/gu)];
   assert.equal(methods.length, manifest.nativeMethodCount);
   assert.equal(methods.length, (methodsBody.match(/&native_signature_\d+_engine_descriptor/gu) || []).length);

@@ -47,7 +47,7 @@ const releaseWithoutDispatchEvidence = createEngineTypedHostEvidence(records({
   generatedPropertyDispatchCount: 0,
 }, 1));
 assert.ok(releaseWithoutDispatchEvidence.blockers.includes(
-  "jsbradge-engine-typed-host:generated-dispatch-evidence:process-1",
+  "godottsx-engine-typed-host:generated-dispatch-evidence:process-1",
 ));
 
 const unavailable = createEngineTypedHostEvidence(records({
@@ -72,7 +72,7 @@ for (const failure of [
   "capabilities",
   "call-success",
 ]) {
-  assert.ok(unavailable.blockers.includes(`jsbradge-engine-typed-host:${failure}:process-1`), failure);
+  assert.ok(unavailable.blockers.includes(`godottsx-engine-typed-host:${failure}:process-1`), failure);
 }
 
 for (const [field, value, blocker] of [
@@ -84,7 +84,7 @@ for (const [field, value, blocker] of [
 ]) {
   const rejected = createEngineTypedHostEvidence(records({ ...requiredMetrics, [field]: value }, 1));
   assert.equal(rejected.allSatisfied, false, field);
-  assert.ok(rejected.blockers.includes(`jsbradge-engine-typed-host:${blocker}:process-1`), field);
+  assert.ok(rejected.blockers.includes(`godottsx-engine-typed-host:${blocker}:process-1`), field);
 }
 
 console.log("Windows V8 benchmark core Engine Typed Host gate regression passed.");

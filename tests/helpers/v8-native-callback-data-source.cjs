@@ -5,7 +5,7 @@ function profile(source, speed) {
   const stack = [], out = []; let enabled = true, speedRegions = 0, speedElseRegions = 0;
   for (const line of source.replace(/\r/g, "").split("\n")) {
     if (/^\s*#\s*(if|ifdef|ifndef)\b/u.test(line)) {
-      const selected = /^#if JSBRADGE_NATIVE_CALL_SPEED$/u.test(line);
+      const selected = /^#if GODOTTSX_NATIVE_CALL_SPEED$/u.test(line);
       stack.push({ selected, parent: enabled, branch: selected ? speed : true, hasElse: false });
       if (selected) { ++speedRegions; enabled = enabled && speed; } else if (enabled) out.push(line);
     } else if (/^\s*#\s*else\b/u.test(line)) {
@@ -24,7 +24,7 @@ function take(source, name) {
 function prefix(source, name, oracle = false) {
   const f = take(source, name);
   const anchor = name === "v8_native_container_factory_callback" ? "  V8NativeVariantWrapperState *state =" :
-    name === "v8_native_variant_dispose_callback" ? "  JsBradgeTypedBindingRegistry *registry =" : "  if (record == nullptr) return;";
+    name === "v8_native_variant_dispose_callback" ? "  GodotTSXTypedBindingRegistry *registry =" : "  if (record == nullptr) return;";
   let end = f.indexOf(anchor);
   if (end < 0 && oracle) end = f.lastIndexOf("\n}") + 1;
   assert.ok(end > 0, name); return f.slice(0, end);

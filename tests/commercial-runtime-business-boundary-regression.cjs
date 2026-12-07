@@ -8,7 +8,7 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 
 const scannedRoots = [
-  "native/jsbradge_runtime",
+  "native/godottsx_runtime",
   "wechat-host",
   "douyin-host",
   "mini-game-host/shared-sdk",
@@ -17,8 +17,8 @@ const scannedRoots = [
 ];
 
 const forbiddenBusinessTokens = [
-  "JsBradgeBasketballRuntimeService",
-  "jsbradge_basketball_runtime_service",
+  "GodotTSXBasketballRuntimeService",
+  "godottsx_basketball_runtime_service",
   "JSB_TYPED_METHOD_BASKETBALL",
   "spawn_ball",
   "get_shot_velocity",

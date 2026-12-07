@@ -6,10 +6,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const {
-  buildJsBradgeRunnerCommand,
-  createJsBradgeBenchmarkProject,
-  resolveJsBradgeGodotExecutable,
-} = require("../tools/windows-v8-benchmark-core/jsbradge-runner.cjs");
+  buildGodotTSXRunnerCommand,
+  createGodotTSXBenchmarkProject,
+  resolveGodotTSXGodotExecutable,
+} = require("../tools/windows-v8-benchmark-core/godottsx-runner.cjs");
 const {
   buildGodotJsRunnerCommand,
   createGodotJsBenchmarkProject,
@@ -29,24 +29,24 @@ assert.equal(process.platform, "win32", "Windows engine affinity regression requ
 resetDirectory(runRoot, generatedChecks);
 
 try {
-  const jsbradgeProject = createJsBradgeBenchmarkProject({
-    projectDir: path.join(runRoot, "jsbradge-project"),
+  const godottsxProject = createGodotTSXBenchmarkProject({
+    projectDir: path.join(runRoot, "godottsx-project"),
   });
   const godotJsProject = createGodotJsBenchmarkProject({
     projectDir: path.join(runRoot, "godotjs-project"),
   });
-  const jsbradgeGodot = resolveJsBradgeGodotExecutable();
+  const godottsxGodot = resolveGodotTSXGodotExecutable();
   const godotJsGodot = resolveGodotJsExecutable();
 
   for (const affinityMask of invalidAffinityMasks) {
     assertEngineRejectsAffinity({
-      label: "JsBradge",
+      label: "GodotTSX",
       affinityMask,
-      errorMarker: "jsbradge_benchmark_affinity_policy_invalid",
-      command: buildJsBradgeRunnerCommand({
-        godotBin: jsbradgeGodot,
-        projectDir: jsbradgeProject.projectDir,
-        outputPath: outputPath("jsbradge", affinityMask),
+      errorMarker: "godottsx_benchmark_affinity_policy_invalid",
+      command: buildGodotTSXRunnerCommand({
+        godotBin: godottsxGodot,
+        projectDir: godottsxProject.projectDir,
+        outputPath: outputPath("godottsx", affinityMask),
         env: benchmarkEnvironment(affinityMask),
       }),
     });
@@ -70,15 +70,15 @@ console.log("Windows benchmark engine affinity regression passed.");
 
 function benchmarkEnvironment(affinityMask) {
   return {
-    JSBRADGE_BENCHMARK_AFFINITY_MASK: affinityMask,
-    JSBRADGE_BENCHMARK_PRIORITY_CLASS: "High",
+    GODOTTSX_BENCHMARK_AFFINITY_MASK: affinityMask,
+    GODOTTSX_BENCHMARK_PRIORITY_CLASS: "High",
   };
 }
 
 function assertEngineRejectsAffinity({ label, affinityMask, errorMarker, command }) {
-  const outputFile = label === "JsBradge"
-    ? command.env.JSBRADGE_JS_SAMPLE_OUTPUT
-    : command.env.JSBRADGE_GODOTJS_BENCHMARK_OUTPUT;
+  const outputFile = label === "GodotTSX"
+    ? command.env.GODOTTSX_JS_SAMPLE_OUTPUT
+    : command.env.GODOTTSX_GODOTJS_BENCHMARK_OUTPUT;
   const result = spawnSync(command.command, command.args, {
     cwd: root,
     env: command.env,

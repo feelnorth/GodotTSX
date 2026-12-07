@@ -9,8 +9,8 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 
 const root = path.resolve(__dirname, "..");
-const { scalarizeTsVectorSource } = require("../tools/jsbradge-vector-scalarizer/scalarize-ts-vectors.cjs");
-const { canAutoCompileNormalTsModuleAsAot } = require("../tools/jsbradge-aot/compile-ts-aot.cjs");
+const { scalarizeTsVectorSource } = require("../tools/godottsx-vector-scalarizer/scalarize-ts-vectors.cjs");
+const { canAutoCompileNormalTsModuleAsAot } = require("../tools/godottsx-aot/compile-ts-aot.cjs");
 const { buildProjectWebSideModuleWasm } = require("../tools/native-runtime-build-toolchain/build-web-release.cjs");
 const { buildMiniGameJsResources } = require("../tools/build-minigame-js-resources/build-minigame-js-resources.cjs");
 const { auditSideModuleAbi } = require("../tools/web-wasm-side-module-abi/audit-side-module-abi.cjs");
@@ -21,7 +21,7 @@ const {
 const {
   runExportWindows,
   syncBinariesAndEditor,
-} = require("../tools/jsbradge-cli/jsbradge-cli.cjs");
+} = require("../tools/godottsx-cli/godottsx-cli.cjs");
 
 function instantiateEmscriptenSideModuleForTest(wasmBytes, sharedMemory) {
   const table = new WebAssembly.Table({ initial: 2048, element: "anyfunc" });
@@ -121,7 +121,7 @@ async function testZeroGcVectorScalarizerAndStructView() {
 
   // Test AST Vector SROA lowering on a chained spring/steering hot loop
   const hotTsSource = [
-    'import { Vector3 } from "jsbradge/godot";',
+    'import { Vector3 } from "godottsx/godot";',
     "export function simulateSpringChain(steps: number, dt: number, sink: { setPosition(v: Vector3): void }): number {",
     "  let pos = new Vector3(0, 10, 0);",
     "  let vel = Vector3.ZERO;",
@@ -170,7 +170,7 @@ async function testZeroGcVectorScalarizerAndStructView() {
     }).outputText;
     const mod = { exports: {} };
     const req = (id) => {
-      if (id === "jsbradge/godot") return { Vector3: CountingVector3 };
+      if (id === "godottsx/godot") return { Vector3: CountingVector3 };
       throw new Error(`Unexpected require: ${id}`);
     };
     new Function("exports", "require", "module", cjs)(mod.exports, req, mod);
@@ -251,12 +251,12 @@ async function testAutoAotWebSideModuleAndMiniGame() {
   const sdk = await import(sdkUrl);
   const { installWasmAotFromSideModule, parallelFor, runTaskAsync } = sdk;
 
-  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-auto-aot-side-"));
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-auto-aot-side-"));
   try {
     const srcDir = path.join(tempRoot, "game-src");
     const outResDir = path.join(tempRoot, "minigame-res-side");
     const outStandaloneDir = path.join(tempRoot, "minigame-res-standalone");
-    const outSideWasm = path.join(tempRoot, "bin", "jsbradge_runtime.wasm");
+    const outSideWasm = path.join(tempRoot, "bin", "godottsx_runtime.wasm");
     fs.mkdirSync(srcDir, { recursive: true });
 
     fs.writeFileSync(
@@ -270,7 +270,7 @@ async function testAutoAotWebSideModuleAndMiniGame() {
             skipLibCheck: true,
             baseUrl: ".",
             paths: {
-              "jsbradge/godot": [path.join(root, "dist/js-core/index.d.ts").replace(/\\/g, "/")],
+              "godottsx/godot": [path.join(root, "dist/js-core/index.d.ts").replace(/\\/g, "/")],
             },
           },
           include: ["./**/*.ts"],
@@ -283,7 +283,7 @@ async function testAutoAotWebSideModuleAndMiniGame() {
 
     // 90% UI/state-machine module: uses Godot object classes -> stays lightweight host JS!
     const uiSource = [
-      'import { Node3D } from "jsbradge/godot";',
+      'import { Node3D } from "godottsx/godot";',
       "export class HudStateMachine {",
       "  label = 'ready';",
       "  bindNode(n: Node3D): boolean { return Boolean(n); }",
@@ -294,7 +294,7 @@ async function testAutoAotWebSideModuleAndMiniGame() {
 
     // 10% Heavy physics/bullet module: plain .ts file (NO .aot.ts suffix!), uses Vector3 math + Float32Array!
     const physicsSource = [
-      'import { Vector3 } from "jsbradge/godot";',
+      'import { Vector3 } from "godottsx/godot";',
       "",
       "export function stepBulletSwarm(buf: Float32Array, begin: number, end: number, dt: number): void {",
       "  const gravity = new Vector3(0, -9.8, 0);",
@@ -339,7 +339,7 @@ async function testAutoAotWebSideModuleAndMiniGame() {
       "Plain .ts module with Vector3 math must be zero-config Auto-AOT eligible!",
     );
 
-    // Build Emscripten -sSIDE_MODULE=2 jsbradge_runtime.wasm with Auto-AOT linked inside!
+    // Build Emscripten -sSIDE_MODULE=2 godottsx_runtime.wasm with Auto-AOT linked inside!
     const sideBuild = buildProjectWebSideModuleWasm({
       root,
       projectSourceDir: srcDir,
@@ -351,11 +351,11 @@ async function testAutoAotWebSideModuleAndMiniGame() {
     assert.deepEqual(sideBuild.autoDetectedModules, ["bullet_physics.ts"]);
 
     const wasmBytes = fs.readFileSync(outSideWasm);
-    const abiReport = auditSideModuleAbi(wasmBytes, "godot/jsbradge_runtime.wasm");
+    const abiReport = auditSideModuleAbi(wasmBytes, "godot/godottsx_runtime.wasm");
     assert.equal(abiReport.hasDylinkFirst, true, "Side module must preserve dylink.0 first section");
     assert.equal(abiReport.typedAbiMemory.wasmMemoryImport, true, "Side module must import shared Wasm memory");
     for (const expectedExport of [
-      "jsbradge_typed_abi_dispatch_v2",
+      "godottsx_typed_abi_dispatch_v2",
       "jb_wasm_init",
       "jb_wasm_arena_reset",
       "jb_wasm_arena_alloc",
@@ -378,7 +378,7 @@ async function testAutoAotWebSideModuleAndMiniGame() {
       sideModuleHybridJsByRelJs: sideBuild.sideModuleHybridJsByRelJs,
     });
     assert.equal(mgSideSummary.aotWasm.mode, "side-module");
-    assert.equal(fs.existsSync(path.join(outResDir, "jsbradge_aot.wasm")), false);
+    assert.equal(fs.existsSync(path.join(outResDir, "godottsx_aot.wasm")), false);
 
     const compiledBulletMod = require(path.join(outResDir, "bullet_physics.js"));
     assert.equal(typeof compiledBulletMod.stepBulletSwarm._s, "number", "Wrapper must carry integer AOT slot ID");
@@ -426,10 +426,10 @@ async function testAutoAotWebSideModuleAndMiniGame() {
     });
     assert.equal(mgStandalone.aotWasm.mode, "standalone-wasm");
     assert.deepEqual(mgStandalone.aotWasm.autoDetectedModules, ["bullet_physics.ts"]);
-    assert.equal(fs.existsSync(path.join(outStandaloneDir, "jsbradge_aot.wasm")), true);
+    assert.equal(fs.existsSync(path.join(outStandaloneDir, "godottsx_aot.wasm")), true);
 
     console.log(
-      `  -> Side module jsbradge_runtime.wasm (${(sideBuild.wasmBytes / 1024).toFixed(1)} KiB) built & executed zero-config plain .ts Auto-AOT + Vector3 SIMD.`,
+      `  -> Side module godottsx_runtime.wasm (${(sideBuild.wasmBytes / 1024).toFixed(1)} KiB) built & executed zero-config plain .ts Auto-AOT + Vector3 SIMD.`,
     );
   } finally {
     delete globalThis.__jsb_wasm_aot;
@@ -440,27 +440,27 @@ async function testAutoAotWebSideModuleAndMiniGame() {
 
 async function testNativeBindingTreeShakingWindowsAndAndroid() {
   console.log("[3/3] Testing Windows (.dll) & Android (.so) C++ Godot Binding Tree-Shaking + Godot 4.6.2 Runtime...");
-  const canonicalShard19 = path.join(root, "native/jsbradge_runtime/generated/godot_typed_bindings_shard_019.cpp");
+  const canonicalShard19 = path.join(root, "native/godottsx_runtime/generated/godot_typed_bindings_shard_019.cpp");
   const canonicalShard19Before = fs.readFileSync(canonicalShard19, "utf8");
 
-  const tempProj = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-trim-native-proj-"));
+  const tempProj = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-trim-native-proj-"));
   try {
     fs.mkdirSync(path.join(tempProj, "scenes"), { recursive: true });
     fs.mkdirSync(path.join(tempProj, "scripts"), { recursive: true });
     fs.mkdirSync(path.join(tempProj, ".godot"), { recursive: true });
 
-    const gdextSrc = path.join(root, "godot-js-bridge-demo/addons/jsbradge_runtime/jsbradge_runtime.gdextension");
-    const gdextDst = path.join(tempProj, "addons/jsbradge_runtime/jsbradge_runtime.gdextension");
+    const gdextSrc = path.join(root, "godot-js-bridge-demo/addons/godottsx_runtime/godottsx_runtime.gdextension");
+    const gdextDst = path.join(tempProj, "addons/godottsx_runtime/godottsx_runtime.gdextension");
     fs.mkdirSync(path.dirname(gdextDst), { recursive: true });
     fs.copyFileSync(gdextSrc, gdextDst);
     fs.writeFileSync(
-      path.join(tempProj, "addons/jsbradge_runtime/native-runtime-selection.json"),
+      path.join(tempProj, "addons/godottsx_runtime/native-runtime-selection.json"),
       JSON.stringify({ engine: "v8", typedHostMode: "public-gdextension", bindingProfile: "compact" }, null, 2) + "\n",
       "utf8",
     );
     fs.writeFileSync(
       path.join(tempProj, ".godot/extension_list.cfg"),
-      "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n",
+      "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n",
       "utf8",
     );
     fs.writeFileSync(
@@ -470,7 +470,7 @@ async function testNativeBindingTreeShakingWindowsAndAndroid() {
         "config_version=5",
         "",
         "[application]",
-        'config/name="JsBradgeTrimmedRuntimeTest"',
+        'config/name="GodotTSXTrimmedRuntimeTest"',
         'run/main_scene="res://scenes/main.tscn"',
         'config/features=PackedStringArray("4.6")',
         "",
@@ -482,7 +482,7 @@ async function testNativeBindingTreeShakingWindowsAndAndroid() {
     fs.writeFileSync(
       path.join(tempProj, "scripts/orbit_math.ts"),
       [
-        'import { Vector3 } from "jsbradge/godot";',
+        'import { Vector3 } from "godottsx/godot";',
         "export function integrateOrbits(buf: Float32Array, begin: number, end: number, dt: number): void {",
         "  for (let i = begin; i < end; i++) {",
         "    const o = i * 3;",
@@ -502,7 +502,7 @@ async function testNativeBindingTreeShakingWindowsAndAndroid() {
     fs.writeFileSync(
       path.join(tempProj, "scripts/TrimmedSuiteMain.ts"),
       [
-        'import { GodotBehaviour, Node3D, Vector3, defineStruct, parallelFor, gdclass } from "jsbradge/godot";',
+        'import { GodotBehaviour, Node3D, Vector3, defineStruct, parallelFor, gdclass } from "godottsx/godot";',
         'import { integrateOrbits } from "./orbit_math.js";',
         "",
         'const AgentStruct = defineStruct({ x: "f32", y: "f32", z: "f32", score: "i32" });',
@@ -569,14 +569,14 @@ async function testNativeBindingTreeShakingWindowsAndAndroid() {
     );
     assert.ok(closure.prunedRatio >= 0.92, `Expected >=92% class pruning ratio, got ${closure.prunedRatio}`);
 
-    // 1) Build trimmed Android arm64 libjsbradge_runtime.so
+    // 1) Build trimmed Android arm64 libgodottsx_runtime.so
     const androidTrimmed = buildTrimmedNativeRuntime({
       root,
       projectDir: tempProj,
       platform: "android",
       arch: "arm64",
       bindingProfile: "compact",
-      outBinaryPath: path.join(tempProj, "build/trimmed-android/libjsbradge_runtime.so"),
+      outBinaryPath: path.join(tempProj, "build/trimmed-android/libgodottsx_runtime.so"),
       quiet: true,
     });
     assert.ok(
@@ -599,7 +599,7 @@ async function testNativeBindingTreeShakingWindowsAndAndroid() {
     });
     const winTrimmedMiB = Number((exportSummary.runtimeDllBytes / (1024 * 1024)).toFixed(2));
     const fullWinShippingBytes = fs.statSync(
-      path.join(root, ".generated-checks/native-runtime-shipping/windows/release-v8-shipping/jsbradge_runtime.dll"),
+      path.join(root, ".generated-checks/native-runtime-shipping/windows/release-v8-shipping/godottsx_runtime.dll"),
     ).size;
     const fullWinShippingMiB = Number((fullWinShippingBytes / (1024 * 1024)).toFixed(2));
     const winSavedPct = Number(

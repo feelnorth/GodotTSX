@@ -2,7 +2,7 @@
 // 原始StringName和复杂输入回退的非计时实际语义，沿用原session／GC／reload。
 module.exports=function(){return String.raw`
 function checkNativeNameInputs() {
-  const { CallableVariant } = require("./jsbradge/godot-variant-types.js");
+  const { CallableVariant } = require("./godottsx/godot-variant-types.js");
   const nodes = new Set(), variants = new Set(), cases = [];
   const node = () => { const value = new sdk.Node3D(); nodes.add(value); return value; };
   const callable = fn => { const value = CallableVariant.create(fn); variants.add(value); return value; };

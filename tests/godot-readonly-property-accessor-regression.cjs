@@ -14,7 +14,7 @@ const report = readJson(".generated/godot-typed-fast-path/godot-typed-fast-path-
 const typedAbi = readJson("mini-game-host/shared-sdk/generated/godot-typed-abi.manifest.json");
 const objectModel = readJson("mini-game-host/shared-sdk/generated/godot-typed-object-model.manifest.json");
 const generatedTyped = readRepositoryGeneratedTypedBindings(root);
-const generatedPtrcall = read("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp");
+const generatedPtrcall = read("native/godottsx_runtime/generated/godot_ptrcall_bindings.cpp");
 const generatedTs = read("js-core/generated/godot.typed.generated.ts");
 const generatedDts = read("js-core/generated/godot.typed.generated.d.ts");
 
@@ -70,13 +70,13 @@ const required = [
 ];
 
 function generatedFunctionBlock(functionName, { required: requiredFunction = true } = {}) {
-  const marker = `JsBradgeTypedCallResult ${functionName}(`;
+  const marker = `GodotTSXTypedCallResult ${functionName}(`;
   const start = generatedTyped.indexOf(marker);
   if (start === -1) {
     assert.equal(requiredFunction, false, `missing generated function ${functionName}`);
     return "";
   }
-  const next = generatedTyped.indexOf("\nJsBradgeTypedCallResult ", start + marker.length);
+  const next = generatedTyped.indexOf("\nGodotTSXTypedCallResult ", start + marker.length);
   return generatedTyped.slice(start, next === -1 ? generatedTyped.length : next);
 }
 

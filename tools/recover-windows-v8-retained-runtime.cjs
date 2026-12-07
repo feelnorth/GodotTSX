@@ -72,7 +72,7 @@ for (const [mode, testProbes, id, fixture] of [
   const sourceSnapshot = createNativeRuntimeSourceSnapshot(root, definition.build);
   assert.equal(sourceSnapshot.fingerprint, provenance.sourceFingerprint);
   assert.equal(buildInputs.fingerprint, provenance.buildInputFingerprint);
-  const dllPath = `.generated-checks/v8-typed-return-carrier/${fixture}/project/addons/jsbradge_runtime/jsbradge_runtime.dll`;
+  const dllPath = `.generated-checks/v8-typed-return-carrier/${fixture}/project/addons/godottsx_runtime/godottsx_runtime.dll`;
   const dll = read(dllPath);
   const provenanceBytes = Buffer.from(JSON.stringify(provenance, null, 2) + "\n");
   assert.equal(hash(dll), preceding.artifacts[mode].sha256);
@@ -87,7 +87,7 @@ for (const plan of plans) {
   const dllSha = hash(plan.dll), provenanceSha = hash(plan.provenanceBytes);
   const outputState = writeExact(output, plan.dll, dllSha);
   const provenanceState = writeExact(output + ".provenance.json", plan.provenanceBytes, provenanceSha);
-  const savedDll = `${retained}/${plan.mode}/jsbradge_runtime.dll`;
+  const savedDll = `${retained}/${plan.mode}/godottsx_runtime.dll`;
   writeExact(savedDll, plan.dll, dllSha);
   writeExact(savedDll + ".provenance.json", plan.provenanceBytes, provenanceSha);
   const fresh = assertNativeRuntimeArtifactFresh({ root, ...plan.definition,
@@ -141,7 +141,7 @@ const hostMetadata = ["common-host.provenance.json", "common-host-shared-v8.prov
   return { path: file, present: fs.existsSync(resolveSafe(file)) };
 });
 assert.equal(git(["status", "--porcelain=v1", "--untracked-files=all"]), statusBefore);
-const report = { schema: "jsbradge-exact-runtime-recovery-v1", generatedAt: new Date().toISOString(),
+const report = { schema: "godottsx-exact-runtime-recovery-v1", generatedAt: new Date().toISOString(),
   artifacts, kept, missing, formalDirectoriesPresent, hostMetadata,
   runtimeSourcesOrBuildInputsChanged: false, compiled: false, runtimeExecuted: false,
   additionalFormalRuns: 0, oldFormalRawEvidenceFullyRetained: false,

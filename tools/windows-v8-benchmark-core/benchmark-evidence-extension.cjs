@@ -6,17 +6,17 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..", "..");
-const sourceRoot = path.join(root, "native", "jsbradge_benchmark_evidence");
-const sourceDescriptor = path.join(sourceRoot, "jsbradge_benchmark_evidence.gdextension");
+const sourceRoot = path.join(root, "native", "godottsx_benchmark_evidence");
+const sourceDescriptor = path.join(sourceRoot, "godottsx_benchmark_evidence.gdextension");
 const sourceLibrary = path.join(
   sourceRoot,
   "bin",
   "windows",
   "release",
-  "jsbradge_benchmark_evidence.dll",
+  "godottsx_benchmark_evidence.dll",
 );
 const resourcePath =
-  "res://addons/jsbradge_benchmark_evidence/jsbradge_benchmark_evidence.gdextension";
+  "res://addons/godottsx_benchmark_evidence/godottsx_benchmark_evidence.gdextension";
 
 function stageBenchmarkEvidenceExtension(projectDir) {
   const resolvedProjectDir = path.resolve(projectDir);
@@ -29,18 +29,18 @@ function stageBenchmarkEvidenceExtension(projectDir) {
   const addonRoot = path.join(
     resolvedProjectDir,
     "addons",
-    "jsbradge_benchmark_evidence",
+    "godottsx_benchmark_evidence",
   );
   const targetDescriptor = path.join(
     addonRoot,
-    "jsbradge_benchmark_evidence.gdextension",
+    "godottsx_benchmark_evidence.gdextension",
   );
   const targetLibrary = path.join(
     addonRoot,
     "bin",
     "windows",
     "release",
-    "jsbradge_benchmark_evidence.dll",
+    "godottsx_benchmark_evidence.dll",
   );
   fs.mkdirSync(path.dirname(targetLibrary), { recursive: true });
   fs.copyFileSync(sourceDescriptor, targetDescriptor);

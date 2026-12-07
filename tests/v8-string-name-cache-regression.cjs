@@ -7,10 +7,10 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const read = relativePath => fs.readFileSync(path.join(root, relativePath), "utf8");
-const header = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
-const arena = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp");
-const bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-const generated = read("native/jsbradge_runtime/generated/godot_v8_fast_bindings.cpp");
+const header = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
+const arena = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp");
+const bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+const generated = read("native/godottsx_runtime/generated/godot_v8_fast_bindings.cpp");
 const runner = read("tests/run-v8-fast-api-dispatch-diagnostic.cjs");
 
 assert.match(header, /static constexpr size_t kStringNameCacheCapacity = 512;/u);
@@ -99,7 +99,7 @@ for (const counter of [
   assert.match(header, new RegExp(counter, "u"));
   assert.match(arena, new RegExp(counter, "u"));
 }
-assert.match(header, /#if JSBRADGE_ENABLE_TEST_PROBES[\s\S]*?string_name_cache_hit_count/u);
+assert.match(header, /#if GODOTTSX_ENABLE_TEST_PROBES[\s\S]*?string_name_cache_hit_count/u);
 assert.match(runner, /string-name/u);
 assert.match(runner, /stringNameCacheHitCount/u);
 assert.match(runner, /stringNameCacheEntryCount/u);

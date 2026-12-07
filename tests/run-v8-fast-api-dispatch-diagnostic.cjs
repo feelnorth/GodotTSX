@@ -46,12 +46,12 @@ const bindingProfile = args.find(value => value.startsWith("--binding-profile=")
 const directEngineCalls = args.includes("--direct-engine-calls");
 assert.ok(!directEngineCalls || bindingProfile === "speed",
   "--direct-engine-calls 只允许与 --binding-profile=speed 一起使用。");
-const ITERATIONS = Number(process.env.JSBRADGE_FAST_API_DIAGNOSTIC_ITERATIONS || "200000");
+const ITERATIONS = Number(process.env.GODOTTSX_FAST_API_DIAGNOSTIC_ITERATIONS || "200000");
 // node        = 引擎对象标量方法（getChildCount / isInsideTree）
 // vector3     = 值类型方法（normalized 返回对象、dot 返回 double）
 // string-name = 任意用户 signal 名的有界 StringName 缓存
 // binding-plan = 固定签名族与对象命中的结构/语义验收；使用独立前后快照
-const MODE = String(modeArgument || process.env.JSBRADGE_FAST_API_DIAGNOSTIC_MODE || "node");
+const MODE = String(modeArgument || process.env.GODOTTSX_FAST_API_DIAGNOSTIC_MODE || "node");
 const RUNTIME = args.find(value => value.startsWith("--runtime="))?.slice("--runtime=".length) ||
   (["safety", "session", "binding-plan"].includes(MODE) ? "release" : "test-probes");
 assert.ok(
@@ -79,15 +79,15 @@ const runtimeArtifact = windowsV8RuntimeArtifactDefinition(root, {
 const runtimeDll = runtimeArtifact.artifactPath;
 let sdkSourceManifest = null;
 const sdkModules = [
-  "jsbradge/generated/godot.typed.generated.js",
-  "jsbradge/generated/godot.typed.ids.js",
-  "jsbradge/generated/godot.full.generated.js",
-  "jsbradge/generated/godot.full.ids.js",
-  "jsbradge/godot-typed-api.js",
-  "jsbradge/godot-typed-internal.js",
-  "jsbradge/godot-runtime-context.js",
-  "jsbradge/godot-native-containers.js",
-  "jsbradge/godot-variant-types.js",
+  "godottsx/generated/godot.typed.generated.js",
+  "godottsx/generated/godot.typed.ids.js",
+  "godottsx/generated/godot.full.generated.js",
+  "godottsx/generated/godot.full.ids.js",
+  "godottsx/godot-typed-api.js",
+  "godottsx/godot-typed-internal.js",
+  "godottsx/godot-runtime-context.js",
+  "godottsx/godot-native-containers.js",
+  "godottsx/godot-variant-types.js",
 ];
 assert.ok(fs.existsSync(runtimeDll), "所选 Windows Runtime DLL 不存在。");
 assert.ok(["node", "vector3", "string-name", "safety", "session", "binding-plan", "node-state-journal", "receiver-turn-pin"].includes(MODE));
@@ -112,8 +112,8 @@ fs.mkdirSync(evidenceDir, { recursive: true });
 const evidencePath = path.join(evidenceDir, ["safety", "session", "binding-plan", "node-state-journal", "receiver-turn-pin"].includes(MODE) ? `${RUNTIME}.json` : "latest.json");
 fs.writeFileSync(path.join(runRoot, "output.log"), run.output, "utf8");
 const evidence = {
-  schema: MODE === "binding-plan" ? "jsbradge-v8-binding-plan-diagnostic-v1" : MODE === "session" ? "jsbradge-v8-session-lifetime-v1" : MODE === "safety" ? "jsbradge-v8-call-safety-v1" : MODE === "node-state-journal" ? "jsbradge-v8-node-state-journal-v1" : MODE === "receiver-turn-pin" ? "jsbradge-v8-receiver-turn-pin-v1" : MODE === "string-name"
-      ? "jsbradge-v8-string-name-cache-diagnostic-v1" : "jsbradge-v8-fast-api-dispatch-diagnostic-v2",
+  schema: MODE === "binding-plan" ? "godottsx-v8-binding-plan-diagnostic-v1" : MODE === "session" ? "godottsx-v8-session-lifetime-v1" : MODE === "safety" ? "godottsx-v8-call-safety-v1" : MODE === "node-state-journal" ? "godottsx-v8-node-state-journal-v1" : MODE === "receiver-turn-pin" ? "godottsx-v8-receiver-turn-pin-v1" : MODE === "string-name"
+      ? "godottsx-v8-string-name-cache-diagnostic-v1" : "godottsx-v8-fast-api-dispatch-diagnostic-v2",
   generatedAt: new Date().toISOString(),
   formalBenchmark: false,
   timingClaim: null,
@@ -445,9 +445,9 @@ console.log("本诊断只统计分发次数，不产生性能结论，也不消�
 function prepareProject(target) {
   fs.mkdirSync(target, { recursive: true });
   fs.writeFileSync(path.join(target, "project.godot"), minimalProjectFile(), "utf8");
-  const extensionPath = path.join(target, "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension");
+  const extensionPath = path.join(target, "addons", "godottsx_runtime", "godottsx_runtime.gdextension");
   const loadedDll = path.join(
-    target, "addons", "jsbradge_runtime", "bin", "windows", "release-v8", "jsbradge_runtime.dll",
+    target, "addons", "godottsx_runtime", "bin", "windows", "release-v8", "godottsx_runtime.dll",
   );
   const extensionList = path.join(target, ".godot", "extension_list.cfg");
   const fixturePath = path.join(target, "tests", "headless_v8_fast_api_dispatch.gd");
@@ -455,7 +455,7 @@ function prepareProject(target) {
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
   }
   fs.writeFileSync(extensionPath, minimalGdextensionFile(), "utf8");
-  fs.writeFileSync(extensionList, "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n", "utf8");
+  fs.writeFileSync(extensionList, "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n", "utf8");
   // 隔离项目没有 editor import；显式空缓存避免把仪器准备错误掩成语义通过。
   fs.writeFileSync(path.join(target, ".godot", "global_script_class_cache.cfg"), "list=[]\n", "utf8");
   fs.writeFileSync(fixturePath, fixtureSource(), "utf8");
@@ -474,13 +474,13 @@ function prepareBundle(target) {
   fs.mkdirSync(bundleDir, { recursive: true });
   fs.writeFileSync(path.join(bundleDir, "entry.js"), entrySource(), "utf8");
   fs.writeFileSync(
-    path.join(bundleDir, "jsbradge.bundle.json"),
+    path.join(bundleDir, "godottsx.bundle.json"),
     `${JSON.stringify({
       name: "v8-fast-api-dispatch",
       entry: "entry.js",
-      healthCheckFunction: "__jsbradgeFastApiDiagnostic",
+      healthCheckFunction: "__godottsxFastApiDiagnostic",
       modules: ["entry.js", ...sdkModules],
-      runtimeContract: "jsbradge-jsenv-v1",
+      runtimeContract: "godottsx-jsenv-v1",
       supportedBackends: ["v8"],
     }, null, 2)}\n`,
     "utf8",
@@ -490,20 +490,20 @@ function prepareBundle(target) {
 function entrySource() {
   return [
     '"use strict";',
-    'const ctx = require("./jsbradge/godot-runtime-context.js");',
-    'const api = require("./jsbradge/godot-typed-api.js");',
-    'const sdk = require("./jsbradge/generated/godot.typed.generated.js");',
+    'const ctx = require("./godottsx/godot-runtime-context.js");',
+    'const api = require("./godottsx/godot-typed-api.js");',
+    'const sdk = require("./godottsx/generated/godot.typed.generated.js");',
     '// SDK 的 index 通常负责这一步；本诊断只装最小模块图，所以自己装 bridge。',
     'ctx.setGodotRuntimeBridge(api.createGlobalTypedBindingBridge());',
     '// full facade 在加载期安装 Vector2/Vector3 等 builtin prototype 方法。',
-    'require("./jsbradge/generated/godot.full.generated.js");',
+    'require("./godottsx/generated/godot.full.generated.js");',
     `const ITERATIONS = ${ITERATIONS};`,
     `const MODE = ${JSON.stringify(MODE)};`,
     MODE === "safety" ? createV8CallSafetySource() : "",
     MODE === "session" ? createV8SessionLifetimeSource() : "",
     MODE === "binding-plan" ? createV8BindingPlanSource() : "",
     '// bundle health check 只做模块与 full facade 安装检查。',
-    'globalThis.__jsbradgeFastApiDiagnostic = function() {',
+    'globalThis.__godottsxFastApiDiagnostic = function() {',
     '  return {',
     '    ok: typeof sdk.Node3D === "function" &&',
     '      typeof api.Vector3.prototype.normalized === "function" &&',
@@ -741,47 +741,47 @@ function entrySource() {
       '}',
     ].join("\n") : "",
     '// 热循环走 call_ts_instance 的正式入口，此时 bundle 已加载、bridge 已就绪。',
-    'globalThis.__jsbradgeNativeDispatch = function(event) {',
+    'globalThis.__godottsxNativeDispatch = function(event) {',
     '  if (MODE === "session") return runSessionLifetime(event);',
     '  if (MODE === "binding-plan") return runBindingPlan(event);',
     '  const type = event && event.type;',
-    '  if (MODE === "node-state-journal" && type === "jsbradge.diagnostic.nodeStateJournal") {',
+    '  if (MODE === "node-state-journal" && type === "godottsx.diagnostic.nodeStateJournal") {',
     '    try { return runNodeStateJournal(); } catch (error) { return { ok: false, error: String(error && error.message ? error.message : error) }; }',
     '  }',
-    '  if (MODE === "node-state-journal" && type === "jsbradge.diagnostic.nodeStateJournalCleanup") {',
+    '  if (MODE === "node-state-journal" && type === "godottsx.diagnostic.nodeStateJournalCleanup") {',
     '    try { return runNodeStateJournalCleanup(); } catch (error) { return { ok: false, error: String(error && error.message ? error.message : error) }; }',
     '  }',
-    '  if (MODE === "node-state-journal" && type === "jsbradge.diagnostic.nodeStateJournalOrphans") {',
+    '  if (MODE === "node-state-journal" && type === "godottsx.diagnostic.nodeStateJournalOrphans") {',
     '    try { return runNodeStateJournalOrphans(); } catch (error) { return { ok: false, error: String(error && error.message ? error.message : error) }; }',
     '  }',
-    '  if (MODE === "node-state-journal" && type === "jsbradge.diagnostic.nodeStateJournalOrphansCleanup") {',
+    '  if (MODE === "node-state-journal" && type === "godottsx.diagnostic.nodeStateJournalOrphansCleanup") {',
     '    try { return runNodeStateJournalOrphansCleanup(); } catch (error) { return { ok: false, error: String(error && error.message ? error.message : error) }; }',
     '  }',
-    '  if (MODE === "receiver-turn-pin" && type === "jsbradge.diagnostic.receiverTurnPinLifecycleTurn1") {',
+    '  if (MODE === "receiver-turn-pin" && type === "godottsx.diagnostic.receiverTurnPinLifecycleTurn1") {',
     '    try { return runReceiverTurnPinLifecycleTurn1(); } catch (error) { return { ok: false, error: String(error && error.message ? error.message : error) }; }',
     '  }',
-    '  if (MODE === "receiver-turn-pin" && type === "jsbradge.diagnostic.receiverTurnPinLifecycleTurn2") {',
+    '  if (MODE === "receiver-turn-pin" && type === "godottsx.diagnostic.receiverTurnPinLifecycleTurn2") {',
     '    try { return runReceiverTurnPinLifecycleTurn2(); } catch (error) { return { ok: false, error: String(error && error.message ? error.message : error) }; }',
     '  }',
-    '  if (MODE === "receiver-turn-pin" && type === "jsbradge.diagnostic.receiverTurnPinListTurn1") {',
+    '  if (MODE === "receiver-turn-pin" && type === "godottsx.diagnostic.receiverTurnPinListTurn1") {',
     '    try { return runReceiverTurnPinListTurn1(); } catch (error) { return { ok: false, error: String(error && error.message ? error.message : error) }; }',
     '  }',
-    '  if (MODE === "receiver-turn-pin" && type === "jsbradge.diagnostic.receiverTurnPinListTurn2") {',
+    '  if (MODE === "receiver-turn-pin" && type === "godottsx.diagnostic.receiverTurnPinListTurn2") {',
     '    try { return runReceiverTurnPinListTurn2(); } catch (error) { return { ok: false, error: String(error && error.message ? error.message : error) }; }',
     '  }',
-    '  if (MODE === "receiver-turn-pin" && type === "jsbradge.diagnostic.receiverTurnPinNestedOuter") {',
+    '  if (MODE === "receiver-turn-pin" && type === "godottsx.diagnostic.receiverTurnPinNestedOuter") {',
     '    try { return runReceiverTurnPinNestedOuter(); } catch (error) { return { ok: false, error: String(error && error.message ? error.message : error) }; }',
     '  }',
-    '  if (MODE === "receiver-turn-pin" && type === "jsbradge.diagnostic.receiverTurnPinNestedInner") {',
+    '  if (MODE === "receiver-turn-pin" && type === "godottsx.diagnostic.receiverTurnPinNestedInner") {',
     '    try { return runReceiverTurnPinNestedInner(); } catch (error) { return { ok: false, error: String(error && error.message ? error.message : error) }; }',
     '  }',
-    '  if (MODE === "receiver-turn-pin" && type === "jsbradge.diagnostic.receiverTurnPinNestedFinal") {',
+    '  if (MODE === "receiver-turn-pin" && type === "godottsx.diagnostic.receiverTurnPinNestedFinal") {',
     '    try { return runReceiverTurnPinNestedFinal(); } catch (error) { return { ok: false, error: String(error && error.message ? error.message : error) }; }',
     '  }',
-    '  if (MODE === "receiver-turn-pin" && type === "jsbradge.diagnostic.receiverTurnPin") {',
+    '  if (MODE === "receiver-turn-pin" && type === "godottsx.diagnostic.receiverTurnPin") {',
     '    try { return runReceiverTurnPin(); } catch (error) { return { ok: false, error: String(error && error.message ? error.message : error) }; }',
     '  }',
-    '  if (type !== "jsbradge.diagnostic.fastApiHotLoop") {',
+    '  if (type !== "godottsx.diagnostic.fastApiHotLoop") {',
     '    return { ok: false, error: "unhandled_event", type: String(type) };',
     '  }',
     '  try {',
@@ -792,7 +792,7 @@ function entrySource() {
     '      const node = new sdk.Node();',
     '      const names = [];',
     '      for (let index = 0; index <= 512; index += 1) {',
-    '        const name = `jsbradge_cache_signal_${index}`;',
+    '        const name = `godottsx_cache_signal_${index}`;',
     '        names.push(name);',
     '        node.addUserSignal(name);',
     '      }',
@@ -824,7 +824,7 @@ function entrySource() {
     '    node.free();',
     '    return { ok: true, intSink: intSink, boolSink: boolSink, jsCallCount: ITERATIONS * 2 };',
     '  } catch (error) {',
-    '    return { ok: false, error: String(error && error.message ? error.message : error), partialChecks: globalThis.__jsbradgeCallSafetyProgress || [] };',
+    '    return { ok: false, error: String(error && error.message ? error.message : error), partialChecks: globalThis.__godottsxCallSafetyProgress || [] };',
     '  }',
     '};',
     "",
@@ -833,7 +833,7 @@ function entrySource() {
 
 function createReceiverTurnPinFixture() {
   return [
-    'func _pin_setup(runtime: JsBradgeRuntime) -> void:',
+    'func _pin_setup(runtime: GodotTSXRuntime) -> void:',
     '  pin_runtime = runtime',
     '  pin_control = Node.new()',
     '  pin_control.name = "PinControl"',
@@ -843,7 +843,7 @@ function createReceiverTurnPinFixture() {
     '',
     'func _pin_reenter() -> void:',
     '  var before := _arena_snapshot(pin_runtime)',
-    '  var result: Dictionary = pin_runtime.call_ts_instance("jsbradge.diagnostic.receiverTurnPinNestedInner", {})',
+    '  var result: Dictionary = pin_runtime.call_ts_instance("godottsx.diagnostic.receiverTurnPinNestedInner", {})',
     '  var after := _arena_snapshot(pin_runtime)',
     '  pin_control.set_meta("pin_reenter_ok", result.get("ok", false) == true)',
     '  pin_control.set_meta("pin_reenter_pin_count", int(after.get("receiverTurnPinCount", -1)))',
@@ -868,8 +868,8 @@ var nested_outer_snapshot: Dictionary = {}
 var nested_final_snapshot: Dictionary = {}
 var journal_orphans: Dictionary = {}
 var pin_control: Node = null
-var pin_runtime: JsBradgeRuntime = null
-const MANIFEST := "res://bundle/jsbradge.bundle.json"
+var pin_runtime: GodotTSXRuntime = null
+const MANIFEST := "res://bundle/godottsx.bundle.json"
 const DIAGNOSTIC_MODE := ${JSON.stringify(MODE)}
 
 func _init() -> void:
@@ -877,7 +877,7 @@ func _init() -> void:
 
 func _run() -> void:
   print("fast_api_diagnostic_stage:fixture-entry")
-  var runtime := JsBradgeRuntime.new()
+  var runtime := GodotTSXRuntime.new()
   runtime.name = "V8FastApiDispatch"
   root.add_child(runtime)
   print("fast_api_diagnostic_stage:runtime-constructed")
@@ -916,49 +916,49 @@ func _run() -> void:
   # workload.  Otherwise fallback records from the capacity workload can mask
   # a missing recycle retry for the pinned records.
   if DIAGNOSTIC_MODE == "receiver-turn-pin":
-    lifecycle_turn1 = runtime.call_ts_instance("jsbradge.diagnostic.receiverTurnPinLifecycleTurn1", {})
+    lifecycle_turn1 = runtime.call_ts_instance("godottsx.diagnostic.receiverTurnPinLifecycleTurn1", {})
     if lifecycle_turn1.get("ok", false) != true:
       failures.append("lifecycleTurn1")
     lifecycle_turn1_snapshot = _arena_snapshot(runtime)
-    lifecycle_turn2 = runtime.call_ts_instance("jsbradge.diagnostic.receiverTurnPinLifecycleTurn2", {})
+    lifecycle_turn2 = runtime.call_ts_instance("godottsx.diagnostic.receiverTurnPinLifecycleTurn2", {})
     if lifecycle_turn2.get("ok", false) != true:
       failures.append("lifecycleTurn2")
     lifecycle_turn2_snapshot = _arena_snapshot(runtime)
 
   print("fast_api_diagnostic_stage:hot-loop-enter")
-  var health: Dictionary = ${MODE === "binding-plan" ? "_run_binding_plan(runtime)" : MODE === "node-state-journal" ? 'runtime.call_ts_instance("jsbradge.diagnostic.nodeStateJournal", {})' : MODE === "receiver-turn-pin" ? 'runtime.call_ts_instance("jsbradge.diagnostic.receiverTurnPin", {})' : 'runtime.call_ts_instance("jsbradge.diagnostic.fastApiHotLoop", {})'}
+  var health: Dictionary = ${MODE === "binding-plan" ? "_run_binding_plan(runtime)" : MODE === "node-state-journal" ? 'runtime.call_ts_instance("godottsx.diagnostic.nodeStateJournal", {})' : MODE === "receiver-turn-pin" ? 'runtime.call_ts_instance("godottsx.diagnostic.receiverTurnPin", {})' : 'runtime.call_ts_instance("godottsx.diagnostic.fastApiHotLoop", {})'}
   print("fast_api_diagnostic_stage:hot-loop-returned")
   if health.get("ok", false) != true:
     failures.append("hotLoop")
   var after: Dictionary = _arena_snapshot(runtime)
   if DIAGNOSTIC_MODE == "receiver-turn-pin":
-    list_turn1 = runtime.call_ts_instance("jsbradge.diagnostic.receiverTurnPinListTurn1", {})
+    list_turn1 = runtime.call_ts_instance("godottsx.diagnostic.receiverTurnPinListTurn1", {})
     if list_turn1.get("ok", false) != true:
       failures.append("listTurn1")
     list_turn1_snapshot = _arena_snapshot(runtime)
-    list_turn2 = runtime.call_ts_instance("jsbradge.diagnostic.receiverTurnPinListTurn2", {})
+    list_turn2 = runtime.call_ts_instance("godottsx.diagnostic.receiverTurnPinListTurn2", {})
     if list_turn2.get("ok", false) != true:
       failures.append("listTurn2")
     list_turn2_snapshot = _arena_snapshot(runtime)
-    nested_outer = runtime.call_ts_instance("jsbradge.diagnostic.receiverTurnPinNestedOuter", {})
+    nested_outer = runtime.call_ts_instance("godottsx.diagnostic.receiverTurnPinNestedOuter", {})
     if nested_outer.get("ok", false) != true:
       failures.append("nestedOuter")
     nested_outer_snapshot = _arena_snapshot(runtime)
-    nested_final = runtime.call_ts_instance("jsbradge.diagnostic.receiverTurnPinNestedFinal", {})
+    nested_final = runtime.call_ts_instance("godottsx.diagnostic.receiverTurnPinNestedFinal", {})
     if nested_final.get("ok", false) != true:
       failures.append("nestedFinal")
     nested_final_snapshot = _arena_snapshot(runtime)
   var cleanup: Dictionary = {}
   var after_cleanup: Dictionary = {}
   if DIAGNOSTIC_MODE == "node-state-journal":
-    cleanup = runtime.call_ts_instance("jsbradge.diagnostic.nodeStateJournalCleanup", {})
+    cleanup = runtime.call_ts_instance("godottsx.diagnostic.nodeStateJournalCleanup", {})
     if cleanup.get("ok", false) != true:
       failures.append("journalCleanup")
     after_cleanup = _arena_snapshot(runtime)
     journal_orphans["before"] = _arena_snapshot(runtime)
-    journal_orphans["result"] = runtime.call_ts_instance("jsbradge.diagnostic.nodeStateJournalOrphans", {})
+    journal_orphans["result"] = runtime.call_ts_instance("godottsx.diagnostic.nodeStateJournalOrphans", {})
     journal_orphans["after"] = _arena_snapshot(runtime)
-    journal_orphans["cleanup"] = runtime.call_ts_instance("jsbradge.diagnostic.nodeStateJournalOrphansCleanup", {})
+    journal_orphans["cleanup"] = runtime.call_ts_instance("godottsx.diagnostic.nodeStateJournalOrphansCleanup", {})
     journal_orphans["afterCleanup"] = _arena_snapshot(runtime)
     if journal_orphans["result"].get("ok", false) != true or journal_orphans["cleanup"].get("ok", false) != true:
       failures.append("journalOrphans")
@@ -966,11 +966,11 @@ func _run() -> void:
   print("fast_api_diagnostic_stage:cleanup-finish-enter")
   _finish(runtime, before, after, health, loaded, cleanup, after_cleanup)
 
-func _arena_snapshot(runtime: JsBradgeRuntime) -> Dictionary:
+func _arena_snapshot(runtime: GodotTSXRuntime) -> Dictionary:
   var stats: Dictionary = runtime.get_runtime_health().get("quickjs", {})
   return stats.get("typedObjectArena", {})
 
-func _finish(runtime: JsBradgeRuntime, before: Dictionary, after: Dictionary, health: Dictionary, loaded: Dictionary, cleanup: Dictionary, after_cleanup: Dictionary) -> void:
+func _finish(runtime: GodotTSXRuntime, before: Dictionary, after: Dictionary, health: Dictionary, loaded: Dictionary, cleanup: Dictionary, after_cleanup: Dictionary) -> void:
   var teardown: Dictionary = {}
   var restart: Dictionary = {}
   var restart_initialized := false
@@ -1024,7 +1024,7 @@ func _finish(runtime: JsBradgeRuntime, before: Dictionary, after: Dictionary, he
   quit(0 if failures.is_empty() else 1)
 ${MODE === "session" ? createV8SessionLifetimeFixture() : ""}
 ${MODE === "binding-plan" ? createV8BindingPlanFixture() : ""}
-${MODE === "receiver-turn-pin" ? createReceiverTurnPinFixture() : "func _pin_setup(runtime: JsBradgeRuntime) -> void:\n  pass\n"}
+${MODE === "receiver-turn-pin" ? createReceiverTurnPinFixture() : "func _pin_setup(runtime: GodotTSXRuntime) -> void:\n  pass\n"}
 `;
 }
 
@@ -1044,7 +1044,7 @@ function minimalProjectFile() {
     "",
     "[application]",
     "",
-    'config/name="jsbradge-v8-fast-api-dispatch"',
+    'config/name="godottsx-v8-fast-api-dispatch"',
     'config/features=PackedStringArray("4.6")',
     "",
   ].join("\n");
@@ -1054,13 +1054,13 @@ function minimalGdextensionFile() {
   return [
     "[configuration]",
     "",
-    'entry_symbol="jsbradge_runtime_library_init"',
+    'entry_symbol="godottsx_runtime_library_init"',
     "compatibility_minimum = 4.4",
     "",
     "[libraries]",
     "",
-    'windows.debug.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"',
-    'windows.release.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"',
+    'windows.debug.x86_64 = "res://addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"',
+    'windows.release.x86_64 = "res://addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"',
     "",
   ].join("\n");
 }
@@ -1078,9 +1078,9 @@ function runGodot(executable, target, scriptPath) {
       ...process.env,
       APPDATA: userHome,
       XDG_CONFIG_HOME: path.join(userHome, "xdg-config"),
-      JSBRADGE_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required",
-      JSBRADGE_EXPECTED_RUNTIME_ENGINE: "v8",
-      ...(MODE === "safety" ? { JSBRADGE_V8_FAST_API: "1" } : {}),
+      GODOTTSX_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required",
+      GODOTTSX_EXPECTED_RUNTIME_ENGINE: "v8",
+      ...(MODE === "safety" ? { GODOTTSX_V8_FAST_API: "1" } : {}),
     },
     encoding: "utf8",
     timeout: 600000,
@@ -1107,11 +1107,11 @@ function fileSha256(file) {
 }
 
 function resolveCustomGodotExecutable() {
-  if (process.env.JSBRADGE_OFFICIAL_GODOT_BIN) {
+  if (process.env.GODOTTSX_OFFICIAL_GODOT_BIN) {
     return require("./helpers/v8-validation-host.cjs").inspectCurrentValidationHost().commonHost.realPath;
   }
   const candidates = [
-    process.env.JSBRADGE_ENGINE_TYPED_HOST_GODOT_BIN,
+    process.env.GODOTTSX_ENGINE_TYPED_HOST_GODOT_BIN,
     path.join(root, ".tools", "godot-4.6.2-src", "bin", "godot.windows.editor.x86_64.exe"),
   ].filter(Boolean);
   const found = candidates.find(candidate => fs.existsSync(candidate));

@@ -1,10 +1,10 @@
-import { gdclass, gdexport } from "jsbradge/godot";
+import { gdclass, gdexport } from "godottsx/godot";
 
 @gdclass({
   name: "native_ts_script_slot_demo",
   base: "Node3D",
-  manifest: "res://../sample-game/editor-commercial-flow/jsbradge.bundle.json",
-  runtime: "../JsBradgeRuntime",
+  manifest: "res://../sample-game/editor-commercial-flow/godottsx.bundle.json",
+  runtime: "../GodotTSXRuntime",
   lifecycle: ["start", "update", "input", "dispose"],
 })
 export class native_ts_script_slot_demo {
@@ -12,7 +12,7 @@ export class native_ts_script_slot_demo {
   enabled = true;
 
   start(context: Record<string, unknown>) {
-	console.log("[JsBradge] native_ts_script_slot_demo.start", context.nodePath);
+	console.log("[GodotTSX] native_ts_script_slot_demo.start", context.nodePath);
   }
 
   update(_context: Record<string, unknown>) {

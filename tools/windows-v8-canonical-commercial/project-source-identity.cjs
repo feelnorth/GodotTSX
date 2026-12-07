@@ -7,7 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const MINIGAME_RESOURCES_MANIFEST_PATH =
-  "sample-game/windows-v8-benchmark/jsbradge.minigame-resources.json";
+  "sample-game/windows-v8-benchmark/godottsx.minigame-resources.json";
 const MINIGAME_RESOURCES_NORMALIZATION = "omit-generatedAt-and-sourceDir-v1";
 const MINIGAME_RESOURCES_KEYS = Object.freeze([
   "commercial",
@@ -52,7 +52,7 @@ function createProjectSourceIdentity(generatedInputs, options = {}) {
   return {
     projectSourceSha256,
     evidence: {
-      schema: "jsbradge-benchmark-project-source-identity-v1",
+      schema: "godottsx-benchmark-project-source-identity-v1",
       algorithm: "all-files-byte-exact-with-one-frozen-volatile-manifest-v1",
       fileCount: canonicalFiles.length,
       projectSourceSha256,
@@ -73,7 +73,7 @@ function readAndValidateMinigameResourcesManifest(rootRealPath, file) {
   const value = JSON.parse(fs.readFileSync(absolutePath, "utf8").replace(/^\uFEFF/u, ""));
   assertPlainObject(value, "minigame resources manifest");
   assert.deepEqual(Object.keys(value).sort(), [...MINIGAME_RESOURCES_KEYS], "minigame resources manifest keys");
-  assert.equal(value.generatedBy, "JsBradge build-minigame-js-resources");
+  assert.equal(value.generatedBy, "GodotTSX build-minigame-js-resources");
   assert.equal(value.mode, "copy");
   assert.equal(value.commercial, true);
   assert.equal(value.defaultResourceGenerated, false);
@@ -109,7 +109,7 @@ function readAndValidateMinigameResourcesManifest(rootRealPath, file) {
 
 function validateProjectSourceIdentityEvidence(value, expectedSha256, label = "project source identity") {
   assertPlainObject(value, label);
-  assert.equal(value.schema, "jsbradge-benchmark-project-source-identity-v1", `${label}.schema`);
+  assert.equal(value.schema, "godottsx-benchmark-project-source-identity-v1", `${label}.schema`);
   assert.equal(value.algorithm, "all-files-byte-exact-with-one-frozen-volatile-manifest-v1", `${label}.algorithm`);
   assert.ok(Number.isSafeInteger(value.fileCount) && value.fileCount > 0, `${label}.fileCount`);
   assertSha(value.projectSourceSha256, `${label}.projectSourceSha256`);

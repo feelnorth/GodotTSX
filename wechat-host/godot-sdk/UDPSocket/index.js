@@ -64,5 +64,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotUDPSocketModule = exportsObject;
+  root.__godottsxGodotUDPSocketModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

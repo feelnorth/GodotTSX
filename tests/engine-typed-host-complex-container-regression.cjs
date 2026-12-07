@@ -14,11 +14,11 @@ const read = (relativePath) =>
 const readJson = (relativePath) => JSON.parse(read(relativePath));
 
 const abi = read(
-  "native/jsbradge_runtime/core/jsbradge_engine_typed_host_abi.h",
+  "native/godottsx_runtime/core/godottsx_engine_typed_host_abi.h",
 );
-const host = read("native/jsbradge_engine_typed_host/engine_typed_host.cpp");
+const host = read("native/godottsx_engine_typed_host/engine_typed_host.cpp");
 const client = read(
-  "native/jsbradge_runtime/core/jsbradge_engine_typed_host_client.cpp",
+  "native/godottsx_runtime/core/godottsx_engine_typed_host_client.cpp",
 );
 const generator = read(
   "tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs",
@@ -37,31 +37,31 @@ const packageJson = readJson("package.json");
 
 assert.match(
   abi,
-  /JSBRADGE_ENGINE_TYPED_CAPABILITY_COMPLEX_CONTAINER_KINDS\s*=\s*UINT64_C\(1\)\s*<<\s*13/u,
+  /GODOTTSX_ENGINE_TYPED_CAPABILITY_COMPLEX_CONTAINER_KINDS\s*=\s*UINT64_C\(1\)\s*<<\s*13/u,
 );
 for (const marker of [
-  "JSBRADGE_ENGINE_TYPED_VALUE_VARIANT",
-  "JSBRADGE_ENGINE_TYPED_VALUE_ARRAY",
-  "JSBRADGE_ENGINE_TYPED_VALUE_DICTIONARY",
-  "JSBRADGE_ENGINE_TYPED_VALUE_TYPED_ARRAY",
-  "JSBRADGE_ENGINE_TYPED_VALUE_TYPED_DICTIONARY",
-  "JSBRADGE_ENGINE_TYPED_VALUE_PACKED_BYTE_ARRAY",
-  "JSBRADGE_ENGINE_TYPED_VALUE_PACKED_INT32_ARRAY",
-  "JSBRADGE_ENGINE_TYPED_VALUE_PACKED_INT64_ARRAY",
-  "JSBRADGE_ENGINE_TYPED_VALUE_PACKED_FLOAT32_ARRAY",
-  "JSBRADGE_ENGINE_TYPED_VALUE_PACKED_FLOAT64_ARRAY",
-  "JSBRADGE_ENGINE_TYPED_VALUE_PACKED_STRING_ARRAY",
-  "JSBRADGE_ENGINE_TYPED_VALUE_PACKED_VECTOR2_ARRAY",
-  "JSBRADGE_ENGINE_TYPED_VALUE_PACKED_VECTOR3_ARRAY",
-  "JSBRADGE_ENGINE_TYPED_VALUE_PACKED_VECTOR4_ARRAY",
-  "JSBRADGE_ENGINE_TYPED_VALUE_PACKED_COLOR_ARRAY",
+  "GODOTTSX_ENGINE_TYPED_VALUE_VARIANT",
+  "GODOTTSX_ENGINE_TYPED_VALUE_ARRAY",
+  "GODOTTSX_ENGINE_TYPED_VALUE_DICTIONARY",
+  "GODOTTSX_ENGINE_TYPED_VALUE_TYPED_ARRAY",
+  "GODOTTSX_ENGINE_TYPED_VALUE_TYPED_DICTIONARY",
+  "GODOTTSX_ENGINE_TYPED_VALUE_PACKED_BYTE_ARRAY",
+  "GODOTTSX_ENGINE_TYPED_VALUE_PACKED_INT32_ARRAY",
+  "GODOTTSX_ENGINE_TYPED_VALUE_PACKED_INT64_ARRAY",
+  "GODOTTSX_ENGINE_TYPED_VALUE_PACKED_FLOAT32_ARRAY",
+  "GODOTTSX_ENGINE_TYPED_VALUE_PACKED_FLOAT64_ARRAY",
+  "GODOTTSX_ENGINE_TYPED_VALUE_PACKED_STRING_ARRAY",
+  "GODOTTSX_ENGINE_TYPED_VALUE_PACKED_VECTOR2_ARRAY",
+  "GODOTTSX_ENGINE_TYPED_VALUE_PACKED_VECTOR3_ARRAY",
+  "GODOTTSX_ENGINE_TYPED_VALUE_PACKED_VECTOR4_ARRAY",
+  "GODOTTSX_ENGINE_TYPED_VALUE_PACKED_COLOR_ARRAY",
 ]) {
   assert.match(abi, new RegExp(marker, "u"), `ABI 缺少 ${marker}`);
   assert.match(host, new RegExp(marker, "u"), `Host 缺少 ${marker}`);
 }
 assert.match(abi, /return_type_constraint/u);
 assert.match(abi, /argument_type_constraints/u);
-assert.match(client, /JSBRADGE_ENGINE_TYPED_CAPABILITY_COMPLEX_CONTAINER_KINDS/u);
+assert.match(client, /GODOTTSX_ENGINE_TYPED_CAPABILITY_COMPLEX_CONTAINER_KINDS/u);
 assert.match(host, /PROPERTY_USAGE_NIL_IS_VARIANT/u);
 assert.match(host, /PROPERTY_HINT_ARRAY_TYPE/u);
 assert.match(host, /PROPERTY_HINT_DICTIONARY_TYPE/u);
@@ -99,7 +99,7 @@ for (const member of [
 
 function generatedFunction(symbol) {
   const start = generated.indexOf(
-    `JsBradgeTypedCallResult ${symbol}(`,
+    `GodotTSXTypedCallResult ${symbol}(`,
   );
   assert.notEqual(start, -1, `缺少生成函数 ${symbol}`);
   const end = generated.indexOf("\n}\n\n", start);
@@ -110,7 +110,7 @@ function generatedFunction(symbol) {
 const typedArraySetter = generatedFunction(
   "jsb_typed_call_GraphEdit_set_connections",
 );
-assert.match(typedArraySetter, /JSBRADGE_ENGINE_TYPED_VALUE_TYPED_ARRAY/u);
+assert.match(typedArraySetter, /GODOTTSX_ENGINE_TYPED_VALUE_TYPED_ARRAY/u);
 assert.match(typedArraySetter, /"Dictionary"/u);
 assert.match(typedArraySetter, /engine_arguments\[\]\s*=\s*\{&connections\}/u);
 assert.match(typedArraySetter, /call_frame\.stage_mutation\(0, Variant\(connections\)\)/u);
@@ -121,19 +121,19 @@ const nestedTypedArraySetter = generatedFunction(
 );
 assert.match(nestedTypedArraySetter, /TypedArray<Array>/u);
 assert.match(nestedTypedArraySetter, /"Array"/u);
-assert.match(nestedTypedArraySetter, /jsbradge_call_engine_typed_raw_ptrcall/u);
+assert.match(nestedTypedArraySetter, /godottsx_call_engine_typed_raw_ptrcall/u);
 assert.doesNotMatch(nestedTypedArraySetter, /target->callv/u);
 
 const variantSetter = generatedFunction(
   "jsb_typed_call_TabBar_set_tab_metadata",
 );
-assert.match(variantSetter, /JSBRADGE_ENGINE_TYPED_VALUE_VARIANT/u);
-assert.match(variantSetter, /jsbradge_call_engine_typed_raw_ptrcall/u);
+assert.match(variantSetter, /GODOTTSX_ENGINE_TYPED_VALUE_VARIANT/u);
+assert.match(variantSetter, /godottsx_call_engine_typed_raw_ptrcall/u);
 
 const packedSetter = generatedFunction(
   "jsb_typed_call_AudioStreamWAV_set_data",
 );
-assert.match(packedSetter, /JSBRADGE_ENGINE_TYPED_VALUE_PACKED_BYTE_ARRAY/u);
+assert.match(packedSetter, /GODOTTSX_ENGINE_TYPED_VALUE_PACKED_BYTE_ARRAY/u);
 assert.match(packedSetter, /engine_arguments\[\]\s*=\s*\{&data\}/u);
 
 assert.match(

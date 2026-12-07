@@ -9,7 +9,7 @@ const net = require("node:net");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const writeCurrentV8Sdk = require("./helpers/v8-current-sdk.cjs");
-const { runBundleOnce } = require("../tools/jsbradge-cli/jsbradge-cli.cjs");
+const { runBundleOnce } = require("../tools/godottsx-cli/godottsx-cli.cjs");
 const { inspectCurrentValidationHost } = require("./helpers/v8-validation-host.cjs");
 const { prepareValidationLaunch } = require("./helpers/v8-validation-launch.cjs");
 const {
@@ -186,7 +186,7 @@ async function runCdpBreakpointTest() {
   const artifact = windowsV8RuntimeArtifactDefinition(root, { bindingProfile: "compact", testProbes: false });
   assertNativeRuntimeArtifactFresh({ root, ...artifact, artifactLabel: "windows-v8-compact-cdp", requireProvenance: false });
   const defaultOfficialBin = [
-    process.env.JSBRADGE_OFFICIAL_GODOT_BIN,
+    process.env.GODOTTSX_OFFICIAL_GODOT_BIN,
     path.join(root, ".tools/godot-dotnet/Godot_v4.6.2-stable_mono_win64/Godot_v4.6.2-stable_mono_win64.exe"),
     path.join(root, ".tools/godot-standard-4.6.2/Godot_v4.6.2-stable_win64.exe"),
   ].find((c) => c && fs.existsSync(c));
@@ -207,28 +207,28 @@ async function runCdpBreakpointTest() {
     };
     write("project.godot", 'config_version=5\n\n[application]\nconfig/name="V8CdpDebuggerTest"\n');
     write(
-      "addons/jsbradge_runtime/runtime.gdextension",
+      "addons/godottsx_runtime/runtime.gdextension",
       [
         "[configuration]",
-        'entry_symbol = "jsbradge_runtime_library_init"',
+        'entry_symbol = "godottsx_runtime_library_init"',
         'compatibility_minimum = "4.4"',
         "reloadable = false",
         "",
         "[libraries]",
-        'windows.debug.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
-        'windows.release.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
-        'windows.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
+        'windows.debug.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+        'windows.release.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+        'windows.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
         "",
       ].join("\n"),
     );
     write(
-      "addons/jsbradge_runtime/native-runtime-selection.json",
+      "addons/godottsx_runtime/native-runtime-selection.json",
       JSON.stringify({ engine: "v8", platform: "windows", typedHostMode: "public-gdextension" }, null, 2) + "\n",
     );
-    write(".godot/extension_list.cfg", "res://addons/jsbradge_runtime/runtime.gdextension\n");
+    write(".godot/extension_list.cfg", "res://addons/godottsx_runtime/runtime.gdextension\n");
     write(".godot/global_script_class_cache.cfg", "list=[]\n");
 
-    const stagedDll = path.join(projectDir, "addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll");
+    const stagedDll = path.join(projectDir, "addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll");
     fs.mkdirSync(path.dirname(stagedDll), { recursive: true });
     fs.copyFileSync(artifact.artifactPath, stagedDll);
 
@@ -244,7 +244,7 @@ async function runCdpBreakpointTest() {
     write(
       "scripts/ts/CdpProbeBehaviour.ts",
       [
-        'import { GodotBehaviour, gdclass } from "jsbradge/godot";',
+        'import { GodotBehaviour, gdclass } from "godottsx/godot";',
         'import { computeBonus } from "./HelperMath.js";',
         "",
         '@gdclass("CdpProbeBehaviour")',
@@ -297,8 +297,8 @@ async function runCdpBreakpointTest() {
         "\tvar main := Node.new()",
         '\tmain.name = "Main"',
         "\troot.add_child(main)",
-        '\tvar rt: Node = ClassDB.instantiate("JsBradgeRuntime")',
-        '\trt.name = "JsBradgeRuntime"',
+        '\tvar rt: Node = ClassDB.instantiate("GodotTSXRuntime")',
+        '\trt.name = "GodotTSXRuntime"',
         "\tmain.add_child(rt)",
         '\tvar res_as_resource: Resource = ResourceLoader.load("res://scripts/ts/CdpProbeBehaviour.ts", "Resource")',
         '\tassert(res_as_resource != null, "ResourceLoader.load with Resource hint must succeed for .ts")',
@@ -338,11 +338,11 @@ async function runCdpBreakpointTest() {
         ...process.env,
         APPDATA: userHome,
         XDG_CONFIG_HOME: path.join(userHome, "xdg-config"),
-        JSBRADGE_INSPECTOR_PORT: String(port),
-        JSBRADGE_INSPECTOR_HOST: "127.0.0.1",
-        JSBRADGE_INSPECTOR_WAIT: "1",
-        JSBRADGE_INSPECTOR_WAIT_TIMEOUT_MS: "15000",
-        JSBRADGE_ECHO_CONSOLE: "1",
+        GODOTTSX_INSPECTOR_PORT: String(port),
+        GODOTTSX_INSPECTOR_HOST: "127.0.0.1",
+        GODOTTSX_INSPECTOR_WAIT: "1",
+        GODOTTSX_INSPECTOR_WAIT_TIMEOUT_MS: "15000",
+        GODOTTSX_ECHO_CONSOLE: "1",
       },
     });
 
@@ -368,7 +368,7 @@ async function runCdpBreakpointTest() {
     const versionRes = await httpGetJson(`http://127.0.0.1:${port}/json/version`);
     assert.equal(versionRes.json["Protocol-Version"], "1.3");
     const wsUrl = targets[0].webSocketDebuggerUrl;
-    assert.match(wsUrl, new RegExp(`ws://127\\.0\\.0\\.1:${port}/jsbradge`));
+    assert.match(wsUrl, new RegExp(`ws://127\\.0\\.0\\.1:${port}/godottsx`));
 
     const ws = new MinimalCdpWsClient();
     await ws.connect(wsUrl);

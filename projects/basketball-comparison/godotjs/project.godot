@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="JsBradge Bridge Demo"
+config/name="GodotTSX Bridge Demo"
 run/main_scene="res://scenes/basketball/basketball_demo.tscn"
 config/features=PackedStringArray("4.6")
 config/icon="res://icon.svg"

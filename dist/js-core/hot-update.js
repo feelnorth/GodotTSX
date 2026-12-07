@@ -13,7 +13,7 @@ function createMiniGameOrMemoryStorageAdapter() {
     if (wxObj && typeof wxObj.getFileSystemManager === "function" && wxObj.env) {
         const fsMgr = wxObj.getFileSystemManager();
         const userDir = String(wxObj.env.USER_DATA_PATH || "").replace(/\/+$/, "");
-        const baseDir = `${userDir}/jsbradge_hotupdate`;
+        const baseDir = `${userDir}/godottsx_hotupdate`;
         const ensureDir = (dirPath) => {
             try {
                 fsMgr.accessSync(dirPath);
@@ -275,7 +275,7 @@ export class HotUpdateManager {
                 throw new Error("Downloaded logic.jse payload is truncated or invalid.");
             }
             emit("verifying", 90, downloadedPayloadBytes + logicBytes.byteLength, downloadedPayloadBytes + logicBytes.byteLength, remote.version);
-            this.storage.writeBytes(`${nextSlot}/jsbradge.bundle.jse`, logicBytes);
+            this.storage.writeBytes(`${nextSlot}/godottsx.bundle.jse`, logicBytes);
             downloadedPayloadBytes += logicBytes.byteLength;
         }
         else if (remote.jseUrl) {
@@ -288,7 +288,7 @@ export class HotUpdateManager {
                 throw new Error("Downloaded .jse payload is truncated or invalid.");
             }
             emit("verifying", 90, downloadedPayloadBytes + jseBytes.byteLength, downloadedPayloadBytes + jseBytes.byteLength, remote.version);
-            this.storage.writeBytes(`${nextSlot}/jsbradge.bundle.jse`, jseBytes);
+            this.storage.writeBytes(`${nextSlot}/godottsx.bundle.jse`, jseBytes);
             downloadedPayloadBytes += jseBytes.byteLength;
         }
         else {

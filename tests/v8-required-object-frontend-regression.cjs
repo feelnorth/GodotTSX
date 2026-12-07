@@ -15,9 +15,9 @@ function once(s,from,to){assert.equal(s.split(from).length,2,from);return s.repl
 function expectedRequired(){
  let s=body(oracle,"try_v8_direct_required_object_method").replaceAll("args.Length()","argument_count");
  s=once(s,"  const V8DirectTypedMethodData &method_data = *dispatch_snapshot.method;","  const V8DirectTypedMethodData &method_data = *dispatch_snapshot.method;\n  const int argument_count = args.Length();");
- s=once(s,"  v8::Isolate *isolate = args.GetIsolate();","#if JSBRADGE_NATIVE_CALL_SPEED\n  if constexpr (NativeSingleObject) {\n    if (raw_encoder == nullptr || argument_count != 1) {\n      return V8DirectRequiredObjectDispatchResult::NOT_APPLICABLE;\n    }\n  }\n#endif\n  v8::Isolate *isolate = args.GetIsolate();");
- s=once(s,"  V8TypedReceiverTokenSnapshot\n      direct_argument_tokens[JSBRADGE_TYPED_MAX_ARGS];","#if JSBRADGE_NATIVE_CALL_SPEED\n  constexpr int direct_token_capacity =\n      NativeSingleObject ? 1 : JSBRADGE_TYPED_MAX_ARGS;\n  V8TypedReceiverTokenSnapshot direct_argument_tokens[direct_token_capacity];\n#else\n  V8TypedReceiverTokenSnapshot\n      direct_argument_tokens[JSBRADGE_TYPED_MAX_ARGS];\n#endif");
- s=once(s,"  const bool use_native_transport = raw_encoder != nullptr && argument_count == 1;\n  std::optional<JsBradgeValidatedObjectCall> direct_validated_storage;\n  if (!use_native_transport) direct_validated_storage.emplace();\n  JsBradgeValidatedObjectCall *direct_validated = direct_validated_storage\n      ? &*direct_validated_storage : nullptr;","  constexpr bool use_native_transport = NativeSingleObject;\n  std::conditional_t<NativeSingleObject, std::nullptr_t,\n      JsBradgeValidatedObjectCall> direct_validated_storage{};\n  JsBradgeValidatedObjectCall *direct_validated = nullptr;\n  if constexpr (!NativeSingleObject) {\n    direct_validated = &direct_validated_storage;\n  }");
+ s=once(s,"  v8::Isolate *isolate = args.GetIsolate();","#if GODOTTSX_NATIVE_CALL_SPEED\n  if constexpr (NativeSingleObject) {\n    if (raw_encoder == nullptr || argument_count != 1) {\n      return V8DirectRequiredObjectDispatchResult::NOT_APPLICABLE;\n    }\n  }\n#endif\n  v8::Isolate *isolate = args.GetIsolate();");
+ s=once(s,"  V8TypedReceiverTokenSnapshot\n      direct_argument_tokens[GODOTTSX_TYPED_MAX_ARGS];","#if GODOTTSX_NATIVE_CALL_SPEED\n  constexpr int direct_token_capacity =\n      NativeSingleObject ? 1 : GODOTTSX_TYPED_MAX_ARGS;\n  V8TypedReceiverTokenSnapshot direct_argument_tokens[direct_token_capacity];\n#else\n  V8TypedReceiverTokenSnapshot\n      direct_argument_tokens[GODOTTSX_TYPED_MAX_ARGS];\n#endif");
+ s=once(s,"  const bool use_native_transport = raw_encoder != nullptr && argument_count == 1;\n  std::optional<GodotTSXValidatedObjectCall> direct_validated_storage;\n  if (!use_native_transport) direct_validated_storage.emplace();\n  GodotTSXValidatedObjectCall *direct_validated = direct_validated_storage\n      ? &*direct_validated_storage : nullptr;","  constexpr bool use_native_transport = NativeSingleObject;\n  std::conditional_t<NativeSingleObject, std::nullptr_t,\n      GodotTSXValidatedObjectCall> direct_validated_storage{};\n  GodotTSXValidatedObjectCall *direct_validated = nullptr;\n  if constexpr (!NativeSingleObject) {\n    direct_validated = &direct_validated_storage;\n  }");
  return s;
 }
 function expectedEntry(){const entry=once(body(oracle,"dispatch_v8_direct_typed_method_entry"),
@@ -27,7 +27,7 @@ function expectedEntry(){const entry=once(body(oracle,"dispatch_v8_direct_typed_
 const norm=s=>s.replace(/\/\/[^\n]*/g,"").replace(/\s+/g,"");
 function verify(s){
  s=require("./helpers/v8-journal-strategy-source.cjs").restore(s);
- assert.match(s,/#if JSBRADGE_NATIVE_CALL_SPEED\ntemplate <bool NativeSingleObject = false>\n#endif\nV8DirectRequiredObjectDispatchResult try_v8_direct_required_object_method\(/u);
+ assert.match(s,/#if GODOTTSX_NATIVE_CALL_SPEED\ntemplate <bool NativeSingleObject = false>\n#endif\nV8DirectRequiredObjectDispatchResult try_v8_direct_required_object_method\(/u);
  assert.equal(norm(body(s,"try_v8_direct_required_object_method")),norm(expectedRequired()),"only workspace/count representation changes; the complete original algorithm remains");
  assert.equal(norm(body(s,"dispatch_v8_direct_typed_method_entry")),norm(expectedEntry()),"original receiver/Data/registry/error/fallback order with exact Boolean partition");
  const compact=body(profile(s,false).source,"try_v8_direct_required_object_method");
@@ -40,11 +40,11 @@ function verify(s){
  const tail="  bool receiver_turn_pinned = false;",required=body(s,"try_v8_direct_required_object_method"),old=body(oracle,"try_v8_direct_required_object_method");
  assert.equal(required.slice(required.indexOf(tail)),old.slice(old.indexOf(tail)).replaceAll("args.Length()","argument_count"),"full admission/pin/class/raw/fallback/post/counter/return suffix");
 }
-const source=read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");verify(source);
+const source=read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");verify(source);
 assert.throws(()=>verify(oracle),{code:"ERR_ASSERTION"},"frozen old production fails the new workspace gate");
 const mutations=[
- ["NativeSingleObject ? 1 : JSBRADGE_TYPED_MAX_ARGS","NativeSingleObject ? 2 : JSBRADGE_TYPED_MAX_ARGS"],
- ["NativeSingleObject ? 1 : JSBRADGE_TYPED_MAX_ARGS","1"],
+ ["NativeSingleObject ? 1 : GODOTTSX_TYPED_MAX_ARGS","NativeSingleObject ? 2 : GODOTTSX_TYPED_MAX_ARGS"],
+ ["NativeSingleObject ? 1 : GODOTTSX_TYPED_MAX_ARGS","1"],
  ["raw_encoder == nullptr || argument_count != 1","argument_count != 1"],
  ["raw_encoder == nullptr || argument_count != 1","raw_encoder == nullptr"],
  ["const int argument_count = args.Length();","const int argument_count = 1;"],

@@ -15,16 +15,16 @@ function read(relativePath) {
 }
 
 function extractMethodDispatchBody(registryCpp) {
-  const start = registryCpp.indexOf("bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_method");
-  const end = registryCpp.indexOf("bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_property_get");
+  const start = registryCpp.indexOf("bool GodotTSXTypedBindingRegistry::try_call_methodbind_ptrcall_method");
+  const end = registryCpp.indexOf("bool GodotTSXTypedBindingRegistry::try_call_methodbind_ptrcall_property_get");
   assert.ok(start >= 0 && end > start, "method ptrcall dispatch body must be present.");
   return registryCpp.slice(start, end);
 }
 
 const report = JSON.parse(read(".generated/godot-typed-fast-path/godot-typed-fast-path-report.json"));
-const generatedCpp = read("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp");
-const registryHeader = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h");
-const registryCpp = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
+const generatedCpp = read("native/godottsx_runtime/generated/godot_ptrcall_bindings.cpp");
+const registryHeader = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
+const registryCpp = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp");
 const packageJson = JSON.parse(read("package.json"));
 const methodDispatchBody = extractMethodDispatchBody(registryCpp);
 const objectReturnBody = registryCpp.slice(
@@ -57,7 +57,7 @@ for (const signatureKey of [
   assert.ok(candidateSignatures.has(signatureKey), `${signatureKey} must be generated.`);
 }
 
-assert.match(registryHeader, /JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS\s*=\s*14/);
+assert.match(registryHeader, /GODOTTSX_METHODBIND_PTRCALL_MAX_ARGS\s*=\s*14/);
 assert.match(registryHeader, /return_class_id/);
 assert.match(registryHeader, /argument_class_ids/);
 assertStaticMethodBindBinding(generatedCpp, "Node", "add_child");
@@ -68,13 +68,13 @@ assert.match(generatedCpp, /argumentClassIds|argument_class_ids|\{\s*JSB_CLASS_N
 
 assert.match(registryCpp, /decode_ptrcall_object_arg/);
 assert.match(registryCpp, /encode_ptrcall_object_return/);
-assert.match(registryCpp, /JsBradgeTypedReturnKind::OBJECT_POINTER/);
+assert.match(registryCpp, /GodotTSXTypedReturnKind::OBJECT_POINTER/);
 assert.match(registryCpp, /encode_object_pointer/);
 assert.match(registryCpp, /object_lifetime_guard/);
 assert.doesNotMatch(objectReturnBody, /handle_store\.bind_object/);
 assert.match(registryCpp, /is_ptrcall_enum_type/);
 assert.match(registryCpp, /is_ptrcall_object_type/);
-assert.match(registryCpp, /jsbradge_typed_class_id_for_object/);
+assert.match(registryCpp, /godottsx_typed_class_id_for_object/);
 assert.doesNotMatch(registryCpp, /is_void_node_bool_int_method_binding/);
 assert.doesNotMatch(registryCpp, /is_object_nodepath_method_binding/);
 assert.match(methodDispatchBody, /dispatch_signature_family_methodbind_ptrcall/);

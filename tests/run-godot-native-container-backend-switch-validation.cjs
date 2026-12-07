@@ -19,9 +19,9 @@ const candidates = [
 const godot = candidates.find((candidate) => fs.existsSync(candidate));
 assert.ok(godot, "缺少 Godot 4 可执行文件，无法运行 backend 切换生命周期验证。");
 
-const debugDir = path.join(projectPath, "addons", "jsbradge_runtime", "bin", "windows", "debug");
-const debugDll = path.join(debugDir, "jsbradge_runtime.dll");
-const v8Dll = path.join(projectPath, "addons", "jsbradge_runtime", "bin", "windows", "debug-v8", "jsbradge_runtime.dll");
+const debugDir = path.join(projectPath, "addons", "godottsx_runtime", "bin", "windows", "debug");
+const debugDll = path.join(debugDir, "godottsx_runtime.dll");
+const v8Dll = path.join(projectPath, "addons", "godottsx_runtime", "bin", "windows", "debug-v8", "godottsx_runtime.dll");
 assert.ok(fs.existsSync(debugDll), "缺少 QuickJS debug runtime。");
 assert.ok(fs.existsSync(v8Dll), "缺少 V8 debug runtime。");
 const backupDll = path.join(root, ".generated-checks", "native-container-backend-switch-quickjs-backup.dll");

@@ -10,20 +10,20 @@
     "skipLibCheck": true,
     "baseUrl": ".",
     "paths": {
-      "jsbradge": [
-        "./libs/jsbradge/types/index.d.ts"
+      "godottsx": [
+        "./libs/godottsx/types/index.d.ts"
       ],
-      "jsbradge/godot": [
-        "./libs/jsbradge/types/godot.d.ts"
+      "godottsx/godot": [
+        "./libs/godottsx/types/godot.d.ts"
       ],
-      "jsbradge/*": [
-        "./libs/jsbradge/types/*"
+      "godottsx/*": [
+        "./libs/godottsx/types/*"
       ]
     }
   },
   "include": [
     "scripts/**/*.ts",
     "scenes/**/*.ts",
-    "libs/jsbradge/types/project.env.d.ts"
+    "libs/godottsx/types/project.env.d.ts"
   ]
 }

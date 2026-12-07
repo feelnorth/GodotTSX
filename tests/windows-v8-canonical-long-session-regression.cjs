@@ -43,7 +43,7 @@ for (let cycle = 1; cycle <= 60; cycle++) {
   { phase: "memory-sampled", cycle, timestampUnixMs: stamp + 125 });
 }
 progress.push({ phase: "disposed", cycle: 60, timestampUnixMs: base + 1800200 });
-const input = { workerIndex: 1, spec, runtimeReport, progress, memory: { schema: "jsbradge-windows-process-memory-samples-v1",
+const input = { workerIndex: 1, spec, runtimeReport, progress, memory: { schema: "godottsx-windows-process-memory-samples-v1",
   exitCode: 0, timedOut: false, limitReason: null, processId: 12345, durationMs: 1800300, cycleBoundaryCount: 60, samples } };
 const result = analyzeCanonicalWorker(input); assert.equal(result.durationMinutes, 30); assert.equal(result.cycleSeries.length, 60);
 assert.equal(result.workingSetMedianDeltaBytes, 0); assert.equal(result.privateBytesMedianDeltaBytes, 0);

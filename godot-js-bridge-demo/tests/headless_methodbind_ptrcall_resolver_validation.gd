@@ -2,7 +2,7 @@ extends SceneTree
 
 
 func _init() -> void:
-	var runtime := JsBradgeRuntime.new()
+	var runtime := GodotTSXRuntime.new()
 	root.add_child(runtime)
 	await process_frame
 
@@ -12,7 +12,7 @@ func _init() -> void:
 		return
 
 	var report: Dictionary = runtime.call("get_methodbind_ptrcall_report")
-	if String(report.get("schemaVersion", "")) != "jsbradge-methodbind-ptrcall-bindings-v2":
+	if String(report.get("schemaVersion", "")) != "godottsx-methodbind-ptrcall-bindings-v2":
 		printerr("methodbind_ptrcall_schema_invalid:schema=%s binding_count=%d" % [
 			String(report.get("schemaVersion", "")),
 			int(report.get("bindingCount", report.get("hotspotCount", 0))),

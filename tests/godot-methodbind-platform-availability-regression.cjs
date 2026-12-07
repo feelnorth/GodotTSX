@@ -6,7 +6,7 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const source = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp"),
+  path.join(root, "native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp"),
   "utf8",
 );
 

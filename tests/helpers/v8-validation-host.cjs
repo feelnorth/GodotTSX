@@ -19,7 +19,7 @@ const officialReleases = new Map([
 ]);
 const sha = file => crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 
-function inspectCurrentValidationHost(selected = process.env.JSBRADGE_OFFICIAL_GODOT_BIN) {
+function inspectCurrentValidationHost(selected = process.env.GODOTTSX_OFFICIAL_GODOT_BIN) {
   if (!selected) return require("./v8-current-shared-host.cjs").inspectCurrentSpeedSharedHost();
   const binary = fs.realpathSync(selected);
   const binarySha256 = sha(binary);

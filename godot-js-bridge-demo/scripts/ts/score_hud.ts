@@ -1,4 +1,4 @@
-﻿import { GodotBehaviour, Label, gdclass, gdexport } from "jsbradge/godot";
+﻿import { GodotBehaviour, Label, gdclass, gdexport } from "godottsx/godot";
 
 @gdclass({ name: "score_hud", base: "Label" })
 export class score_hud extends GodotBehaviour {

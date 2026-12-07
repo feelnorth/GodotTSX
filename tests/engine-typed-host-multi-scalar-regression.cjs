@@ -14,7 +14,7 @@ const generator = read(
 );
 const generated = readRepositoryGeneratedTypedBindings(root);
 const generatedFast = read(
-  "native/jsbradge_runtime/generated/godot_v8_fast_bindings.cpp",
+  "native/godottsx_runtime/generated/godot_v8_fast_bindings.cpp",
 );
 const report = JSON.parse(
   read(".generated/godot-typed-bindings/godot-typed-binding-report.json"),

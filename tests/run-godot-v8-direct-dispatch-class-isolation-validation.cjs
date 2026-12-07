@@ -43,7 +43,7 @@ fs.writeFileSync(path.join(typecheckDir, "tsconfig.json"), `${JSON.stringify({
     skipLibCheck: true,
     noEmit: true,
     baseUrl: root,
-    paths: { "jsbradge/godot": ["js-core/index.ts"] },
+    paths: { "godottsx/godot": ["js-core/index.ts"] },
   },
   files: ["entry.ts"],
 }, null, 2)}\n`, "utf8");
@@ -72,19 +72,19 @@ fs.writeFileSync(path.join(sourceDir, "entry.js"), runtimeJavaScript, "utf8");
 
 const resources = buildMiniGameJsResources({ root, sourceDir, outputDir }).resources;
 const planPath = path.join(generatedRoot, "runtime-plan.json");
-const manifestPath = path.join(outputDir, "jsbradge.bundle.json");
+const manifestPath = path.join(outputDir, "godottsx.bundle.json");
 fs.writeFileSync(planPath, `${JSON.stringify(plan, null, 2)}\n`, "utf8");
 fs.writeFileSync(manifestPath, `${JSON.stringify({
   name: "godot-v8-direct-dispatch-class-isolation",
   entry: "entry.js",
   modules: resources,
-  runtimeContract: "jsbradge-jsenv-v1",
+  runtimeContract: "godottsx-jsenv-v1",
 }, null, 2)}\n`, "utf8");
 
 const godot = resolveGodot();
-const debugDir = path.join(projectPath, "addons", "jsbradge_runtime", "bin", "windows", "debug");
-const quickjsDll = path.join(debugDir, "jsbradge_runtime.dll");
-const v8Dll = path.join(projectPath, "addons", "jsbradge_runtime", "bin", "windows", "debug-v8", "jsbradge_runtime.dll");
+const debugDir = path.join(projectPath, "addons", "godottsx_runtime", "bin", "windows", "debug");
+const quickjsDll = path.join(debugDir, "godottsx_runtime.dll");
+const v8Dll = path.join(projectPath, "addons", "godottsx_runtime", "bin", "windows", "debug-v8", "godottsx_runtime.dll");
 assert.ok(fs.existsSync(quickjsDll), "missing QuickJS debug runtime");
 assert.ok(fs.existsSync(v8Dll), "missing V8 debug runtime");
 const backupDll = path.join(generatedRoot, "quickjs-runtime-backup.dll");
@@ -196,7 +196,7 @@ function buildConflictPlan(apiRegistry, generatedSource) {
 function emitFixtureSource(runtimePlan) {
   const definitions = packedDefinitions();
   const lines = [
-    'import * as sdk from "jsbradge/godot";',
+    'import * as sdk from "godottsx/godot";',
     'declare const console: { error(message: string): void };',
     'new sdk.GodotTypedApi();',
     'function assert(condition: unknown, code: string): asserts condition { if (!condition) throw new Error(code); }',

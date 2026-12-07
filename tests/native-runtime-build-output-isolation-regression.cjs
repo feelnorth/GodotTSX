@@ -7,7 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const runtimeDir = path.join(root, "native", "jsbradge_runtime");
+const runtimeDir = path.join(root, "native", "godottsx_runtime");
 const outputPathsPath = path.join(runtimeDir, "build", "scons", "output_paths.py");
 const runtimeSourcesPath = path.join(runtimeDir, "build", "scons", "runtime_sources.py");
 const sconstructPath = path.join(runtimeDir, "SConstruct");
@@ -24,7 +24,7 @@ const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), 
 assert.deepEqual(
   listInTreeObjectFiles(runtimeDir),
   [],
-  "native/jsbradge_runtime 源码树不得残留旧 SCons .o/.os/.obj；所有中间产物必须写入隔离输出目录。",
+  "native/godottsx_runtime 源码树不得残留旧 SCons .o/.os/.obj；所有中间产物必须写入隔离输出目录。",
 );
 
 assert.equal(
@@ -77,17 +77,17 @@ import sys
 sys.path.insert(0, r'''${toPythonPath(path.dirname(outputPathsPath))}''')
 from output_paths import runtime_build_key, runtime_object_root, runtime_shared_object_target, runtime_output_path
 
-quickjs_target = runtime_shared_object_target("windows", "template_debug", "arm64", "", "core/jsbradge_runtime.cpp")
-v8_target = runtime_shared_object_target("windows", "template_debug", "arm64", "v8", "core/jsbradge_runtime.cpp")
+quickjs_target = runtime_shared_object_target("windows", "template_debug", "arm64", "", "core/godottsx_runtime.cpp")
+v8_target = runtime_shared_object_target("windows", "template_debug", "arm64", "v8", "core/godottsx_runtime.cpp")
 quickjs_c_target = runtime_shared_object_target("windows", "template_debug", "arm64", "", "third_party/quickjs-ng/quickjs.c")
-web_target = runtime_shared_object_target("web", "template_release", "wasm32", "", "core/jsbradge_runtime.cpp")
-android_target = runtime_shared_object_target("android", "template_release", "arm64", "", "core/jsbradge_runtime.cpp")
+web_target = runtime_shared_object_target("web", "template_release", "wasm32", "", "core/godottsx_runtime.cpp")
+android_target = runtime_shared_object_target("android", "template_release", "arm64", "", "core/godottsx_runtime.cpp")
 windows_decorated_target = runtime_shared_object_target(
     "windows",
     "template_debug",
     "arm64",
     "",
-    "core/jsbradge_runtime.cpp",
+    "core/godottsx_runtime.cpp",
     shared_object_suffix=".windows.template_debug.x86_64.obj",
 )
 long_decorated_target = runtime_shared_object_target(
@@ -136,9 +136,9 @@ assert.notEqual(paths.quickjsTarget, paths.v8Target, "QuickJS and V8 SharedObjec
 assert.notEqual(paths.quickjsTarget, paths.quickjsCTarget, "Same-basename C and C++ sources must not collide.");
 assert.doesNotMatch(paths.quickjsTarget, /\.cpp$/i, "SharedObject targets must not retain a C++ source suffix.");
 assert.doesNotMatch(paths.quickjsCTarget, /\.c$/i, "SharedObject targets must not retain a C source suffix.");
-assert.equal(paths.quickjsArtifact, "../../godot-js-bridge-demo/addons/jsbradge_runtime/bin/windows/debug/jsbradge_runtime");
-assert.equal(paths.v8Artifact, "../../godot-js-bridge-demo/addons/jsbradge_runtime/bin/windows/debug-v8/jsbradge_runtime");
-assert.equal(paths.legacyProbeArtifact, "../../.generated-checks/native-runtime-test-probes/windows/release-v8-test-probes/jsbradge_runtime");
+assert.equal(paths.quickjsArtifact, "../../godot-js-bridge-demo/addons/godottsx_runtime/bin/windows/debug/godottsx_runtime");
+assert.equal(paths.v8Artifact, "../../godot-js-bridge-demo/addons/godottsx_runtime/bin/windows/debug-v8/godottsx_runtime");
+assert.equal(paths.legacyProbeArtifact, "../../.generated-checks/native-runtime-test-probes/windows/release-v8-test-probes/godottsx_runtime");
 
 assert.throws(
   () => readPythonJson(`
@@ -226,7 +226,7 @@ print(validate_runtime_variant_v8_configuration({"runtime_variant": "v8", "v8_ba
 const sconstruct = fs.readFileSync(sconstructPath, "utf8");
 const windowsV8BuildSource = fs.readFileSync(windowsV8BuildPath, "utf8");
 const nativeRuntimeArtifactFreshnessSource = fs.readFileSync(nativeRuntimeArtifactFreshnessPath, "utf8");
-assert.match(windowsV8BuildSource, /JSBRADGE_WINDOWS_V8_BUILD_JOBS/u);
+assert.match(windowsV8BuildSource, /GODOTTSX_WINDOWS_V8_BUILD_JOBS/u);
 assert.match(windowsV8BuildSource, /`-j\$\{jobs\}`/u);
 assert.match(windowsV8BuildSource, /jobs must be a positive integer/u);
 assert.match(
@@ -240,7 +240,7 @@ assert.doesNotMatch(
   /base_env\.(?:Append|SharedObject|StaticLibrary|SharedLibrary|AddPostAction)\(/,
   "runtime includes, flags, V8 setup, objects and libraries must not be applied to the godot-cpp base Environment.",
 );
-assert.match(sconstruct, /"runtime_object_root"/, "runtime_object_root must be a JsBradge-only SCons argument.");
+assert.match(sconstruct, /"runtime_object_root"/, "runtime_object_root must be a GodotTSX-only SCons argument.");
 assert.match(sconstruct, /validate_runtime_variant_v8_configuration/, "SConstruct must validate variant/V8 configuration before setup.");
 assert.match(
   sconstruct,
@@ -249,7 +249,7 @@ assert.match(
 );
 assert.match(
   sconstruct,
-  /JSBRADGE_RUNTIME_VARIANT_V8/u,
+  /GODOTTSX_RUNTIME_VARIANT_V8/u,
   "Windows V8 编译必须发布独立的变体宏。",
 );
 assert.match(sconstruct, /if runtime_variant == "v8":\s*\r?\n\s*configure_v8\(/, "V8 setup must run only for the v8 variant.");
@@ -399,7 +399,7 @@ function getRuntimeObjectRoot(dryRunOutput, objectRoot) {
 }
 
 function runStandaloneSharedObjectDryRun(suffix) {
-  const tempDir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "jsbradge-shobj-"));
+  const tempDir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "godottsx-shobj-"));
   try {
     fs.writeFileSync(path.join(tempDir, "same.cpp"), "int cpp_source() { return 0; }\n");
     fs.writeFileSync(path.join(tempDir, "same.c"), "int c_source(void) { return 0; }\n");

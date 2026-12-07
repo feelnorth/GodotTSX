@@ -2,8 +2,8 @@
 // 共享值所有权：冻结原生产控制流，只允许同类型标记及最终槽move。
 const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto"),assert=require("node:assert/strict");
 const root=path.resolve(__dirname,".."),read=p=>require("./helpers/v8-native-call-transport-source.cjs").restore(fs.readFileSync(path.join(root,p),"utf8"),path.basename(p)).replace(/\r/g,""),hash=s=>crypto.createHash("sha256").update(s).digest("hex");
-const files={bindings:"native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp",codec:"native/jsbradge_runtime/core/jsbradge_native_method_codec.h",value:"native/jsbradge_runtime/core/jsbradge_native_value.h",storage:"native/jsbradge_runtime/backends/v8/v8_native_method_entry.h"};
-const marks={prepare:"template <size_t Index, uint32_t Kind, typename Storage>\nbool prepare_v8_signature_argument(",codec:"template <uint32_t Kind>\nvoid *jsbradge_prepare_native_argument(",value:"struct JsBradgeNativeValue {",storage:"template <typename T> class V8NativeActualStorage {"};
+const files={bindings:"native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp",codec:"native/godottsx_runtime/core/godottsx_native_method_codec.h",value:"native/godottsx_runtime/core/godottsx_native_value.h",storage:"native/godottsx_runtime/backends/v8/v8_native_method_entry.h"};
+const marks={prepare:"template <size_t Index, uint32_t Kind, typename Storage>\nbool prepare_v8_signature_argument(",codec:"template <uint32_t Kind>\nvoid *godottsx_prepare_native_argument(",value:"struct GodotTSXNativeValue {",storage:"template <typename T> class V8NativeActualStorage {"};
 const expected={prepare:"5f7ab11a3ebdc7305a840ae7249129aa60e0f26328ecbf708e28f7a7cc53f295",codec:"f47d700222cb0c882e6e86f695ad3a748bee2cf77507fcb34dd937ff61f2ca25",value:"c34868d6798d35b3399a5a8505ddc273d34eb32483bb3006b5009eb16ab1eece",storage:"bf1ad011680bf3978824705687d8a5c2c7fdd4ee04e72884fa6a824de5b2525b"};
 const oldBranch=String.raw`    } else if (value.get_if<Callable>() != nullptr) {
       // V8 native Variant wrappers can provide the already-typed Callable
@@ -34,7 +34,7 @@ function run(){const input=sources();project(input);const mutations=[
  ["bindings","if (prepared == nullptr)","if (false)"],
  ["bindings","Index >= size_t(supplied_count)","false"],
  ["bindings","!frame->arguments[Index].direct","true"],
- ["codec","if (value.kind != JsBradgeTypedValueKind::VARIANT) return nullptr;","if (false) return nullptr;"],
+ ["codec","if (value.kind != GodotTSXTypedValueKind::VARIANT) return nullptr;","if (false) return nullptr;"],
  ["codec","variant->get_type() != Variant::CALLABLE","false"],
  ["codec","value.get_if<Callable>() == nullptr","false"],
  ["codec","value.prepared_kind == Kind ? value.get_if<T>() : nullptr","value.get_if<T>()"],

@@ -7,8 +7,8 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const read = (relativePath) =>
   fs.readFileSync(path.join(root, relativePath), "utf8");
-const header = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
-const arena = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp");
+const header = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
+const arena = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp");
 
 assert.match(
   header,

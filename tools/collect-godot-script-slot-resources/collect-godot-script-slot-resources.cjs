@@ -2,7 +2,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-const { parseJsBradgeScriptMetadata } = require("../jsbradge-script-metadata/parse-jsbradge-script-metadata.cjs");
+const { parseGodotTSXScriptMetadata } = require("../godottsx-script-metadata/parse-godottsx-script-metadata.cjs");
 
 function collectGodotScriptSlotResources(options) {
   const projectPath = path.resolve(options.projectPath);
@@ -27,7 +27,7 @@ function collectGodotScriptSlotResources(options) {
         throw new Error(`godot_script_slot_resource_missing:${resourcePath}`);
       }
       const projectRelativePath = toProjectRelativePath(projectPath, scriptFile);
-      const metadata = parseJsBradgeScriptMetadata(fs.readFileSync(scriptFile, "utf8"), {
+      const metadata = parseGodotTSXScriptMetadata(fs.readFileSync(scriptFile, "utf8"), {
         commercial: shouldRequireCommercialMetadata(commercialRequiredScripts, resourcePath, projectRelativePath),
       });
       resources.add(projectRelativePath);
@@ -100,7 +100,7 @@ function installGodotScriptSlotResources(options) {
   }
 
   const manifest = {
-    generatedBy: "JsBradge collect-godot-script-slot-resources",
+    generatedBy: "GodotTSX collect-godot-script-slot-resources",
     generatedAt: new Date().toISOString(),
     embeddedJsEngineIncluded: false,
     scenePaths: collected.scenePaths,

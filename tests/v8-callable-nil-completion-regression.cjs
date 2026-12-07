@@ -1,7 +1,7 @@
 "use strict";
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
 const helper=require("./helpers/v8-callable-nil-completion-source.cjs");
-function run(){const s=fs.readFileSync(path.resolve(__dirname,"../native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),"utf8").replace(/\r/g,"");helper.verify(s);
+function run(){const s=fs.readFileSync(path.resolve(__dirname,"../native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"),"utf8").replace(/\r/g,"");helper.verify(s);
  const mutations=[
   [helper.entry,"    r_return_value = Variant();"],
   ["if (r_return_value.get_type() != Variant::NIL)","if (r_return_value.get_type() == Variant::NIL)"],

@@ -47,11 +47,11 @@ const generated = spawnSync(
 assert.equal(generated.status, 0, `${generated.stdout}\n${generated.stderr}`);
 
 const bindings = readGeneratedTypedBindingsFromDirectory(outputDir);
-const constructor = functionBody(bindings, "JsBradgeTypedCallResult jsb_typed_construct_Node");
+const constructor = functionBody(bindings, "GodotTSXTypedCallResult jsb_typed_construct_Node");
 assert.match(constructor, /const uint64_t handle = store\.bind_object\(object,[^;]+true\);/);
 assert.match(constructor, /if \(handle == 0\) \{/);
 assert.match(constructor, /memdelete\(object\);/);
-assert.match(constructor, /make_typed_error\(JsBradgeTypedError::JSB_HANDLE_ALLOCATION_FAILED\)/);
+assert.match(constructor, /make_typed_error\(GodotTSXTypedError::JSB_HANDLE_ALLOCATION_FAILED\)/);
 assert.ok(
   constructor.indexOf("memdelete(object)") < constructor.indexOf("JSB_HANDLE_ALLOCATION_FAILED"),
   "the native object must be destroyed before the constructor reports handle allocation failure",

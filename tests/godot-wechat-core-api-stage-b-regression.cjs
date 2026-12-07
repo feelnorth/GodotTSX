@@ -398,7 +398,7 @@ function createSandbox() {
     clearTimeout,
     GameGlobal: {},
     wx,
-    __jsbradgeEmitRuntimeLog() {},
+    __godottsxEmitRuntimeLog() {},
   };
   root.globalThis = root;
 
@@ -440,7 +440,7 @@ function createSandbox() {
 async function main() {
   const { root, wx, loadModule } = createSandbox();
   loadModule('index.js');
-  const sdk = root.__jsbradgeGodotSDK;
+  const sdk = root.__godottsxGodotSDK;
 
   assert.ok(sdk.lifecycle, 'sdk.lifecycle should exist');
   assert.ok(sdk.update, 'sdk.update should exist');

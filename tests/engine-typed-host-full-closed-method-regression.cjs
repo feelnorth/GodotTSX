@@ -19,7 +19,7 @@ const report = JSON.parse(
 const packageJson = JSON.parse(read("package.json"));
 
 function generatedFunction(symbol) {
-  const start = generated.indexOf(`JsBradgeTypedCallResult ${symbol}(`);
+  const start = generated.indexOf(`GodotTSXTypedCallResult ${symbol}(`);
   assert.notEqual(start, -1, `缺少生成函数 ${symbol}`);
   const end = generated.indexOf("\n}\n\n", start);
   assert.notEqual(end, -1, `生成函数未闭合 ${symbol}`);
@@ -75,8 +75,8 @@ for (const symbol of [
   "jsb_typed_call_Curve_sample",
 ]) {
   const body = generatedFunction(symbol);
-  assert.match(body, /JsBradgeEngineTypedMethodDescriptorV1/u, `${symbol} 缺少 descriptor`);
-  assert.match(body, /jsbradge_call_engine_typed_raw_ptrcall/u, `${symbol} 未进入 Host`);
+  assert.match(body, /GodotTSXEngineTypedMethodDescriptorV1/u, `${symbol} 缺少 descriptor`);
+  assert.match(body, /godottsx_call_engine_typed_raw_ptrcall/u, `${symbol} 未进入 Host`);
 }
 
 const defaultArgumentMethod = generatedFunction(
@@ -91,14 +91,14 @@ assert.match(
 const zeroBoolFast = generatedBoolThunk(
   "jsb_typed_direct_zero_arg_bool_call_Object_is_blocking_signals",
 );
-assert.match(zeroBoolFast, /JSBRADGE_ENGINE_TYPED_SIGNATURE_BOOL_RETURN/u);
-assert.match(zeroBoolFast, /jsbradge_call_engine_typed_bool_return/u);
+assert.match(zeroBoolFast, /GODOTTSX_ENGINE_TYPED_SIGNATURE_BOOL_RETURN/u);
+assert.match(zeroBoolFast, /godottsx_call_engine_typed_bool_return/u);
 
 const zeroFloatFast = generatedBoolThunk(
   "jsb_typed_direct_zero_arg_float_call_Node_get_process_delta_time",
 );
-assert.match(zeroFloatFast, /JSBRADGE_ENGINE_TYPED_SIGNATURE_FLOAT_RETURN/u);
-assert.match(zeroFloatFast, /jsbradge_call_engine_typed_float_return/u);
+assert.match(zeroFloatFast, /GODOTTSX_ENGINE_TYPED_SIGNATURE_FLOAT_RETURN/u);
+assert.match(zeroFloatFast, /godottsx_call_engine_typed_float_return/u);
 
 assert.doesNotMatch(
   generated,

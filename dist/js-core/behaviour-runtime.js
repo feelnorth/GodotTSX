@@ -14,8 +14,8 @@ const origPromiseProto = Promise.prototype;
 const origPromiseThen = origPromiseProto.then;
 const kTrustedNativeRef = Symbol();
 const EMPTY_EXPECTED_NAMESPACE = {};
-const initTypedNs = globalInputScope.__jsbradgeTypedGodot;
-const initFastHost = globalInputScope.__jsbradgeFastSingletonHost;
+const initTypedNs = globalInputScope.__godottsxTypedGodot;
+const initFastHost = globalInputScope.__godottsxFastSingletonHost;
 const hasInitFastInput = Boolean(initTypedNs) &&
     typeof initTypedNs === "object" &&
     typeof initTypedNs.callSingletonTypedMethod === "function" &&
@@ -32,8 +32,8 @@ export class GodotInputFacade {
     }
     /** @internal */
     bindFastHost() {
-        const ns = globalInputScope.__jsbradgeTypedGodot;
-        const fh = globalInputScope.__jsbradgeFastSingletonHost;
+        const ns = globalInputScope.__godottsxTypedGodot;
+        const fh = globalInputScope.__godottsxFastSingletonHost;
         if (ns &&
             typeof ns === "object" &&
             typeof ns.callSingletonTypedMethod === "function" &&
@@ -52,8 +52,8 @@ export class GodotInputFacade {
     sampleButtonPressed(button) {
         if (InputSingleton.isMouseButtonPressed === stockIsMouseButtonPressed) {
             if ((button | 0) === button) {
-                if (typeof __jsbradgeTypedGodot === "object" &&
-                    __jsbradgeTypedGodot === boundExpectedNamespace &&
+                if (typeof __godottsxTypedGodot === "object" &&
+                    __godottsxTypedGodot === boundExpectedNamespace &&
                     boundExpectedNamespace.callSingletonTypedMethod === boundExpectedStockSingleton) {
                     if (boundFastHost !== undefined) {
                         const fastRes = boundFastHost.boolInt1(INPUT_CLASS_ID, INPUT_IS_MOUSE_BUTTON_PRESSED_METHOD_ID, button);
@@ -806,12 +806,12 @@ export class GodotJsBehaviourHost {
         this.hostTimersCtor = createHostBehaviourTimersCtor(this.timerHostConfig);
         setGodotRuntimeBridge(this.runtimeContext.typedBridge);
         if (new.target === GodotJsBehaviourHost &&
-            typeof getLifecycleData(globalThis, "__jsbradgeNativeInvokeRegisteredLifecycle") === "function") {
+            typeof getLifecycleData(globalThis, "__godottsxNativeInvokeRegisteredLifecycle") === "function") {
             const instances = this.instances;
-            Object.defineProperty(this, "__jsbradgeDispatchRegisteredLifecycleV1", {
+            Object.defineProperty(this, "__godottsxDispatchRegisteredLifecycleV1", {
                 value: (handle, methodId, args) => this.dispatchRegisteredNativeLifecycle(instances, handle, methodId, args),
             });
-            Object.defineProperty(this, "__jsbradgeFastHostMetaV1", {
+            Object.defineProperty(this, "__godottsxFastHostMetaV1", {
                 value: Object.freeze({
                     hostPrototype: GodotJsBehaviourHost.prototype,
                     instances,

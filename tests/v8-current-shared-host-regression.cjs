@@ -6,8 +6,8 @@ const fs = require("node:fs"), path = require("node:path"), vm = require("node:v
 const source = fs.readFileSync(path.join(__dirname, "helpers/v8-current-shared-host.cjs"), "utf8");
 const qualified = () => ({ artifactsValid: true, preSamplingVersionQualified: true,
   commonHost: { sha256: "new-verified-host" }, commonHostProvenance: {
-    artifactSha256: "new-verified-host", v8Dependency: { kind: "shared-jsbradge-v8" } },
-  buildVersions: { jsbradge: { version: "13.6.233.17" }, godotjs: { version: "13.6.233.17" } } });
+    artifactSha256: "new-verified-host", v8Dependency: { kind: "shared-godottsx-v8" } },
+  buildVersions: { godottsx: { version: "13.6.233.17" }, godotjs: { version: "13.6.233.17" } } });
 function invoke(admission, error) {
   let called = 0;
   const sandbox = { module: { exports: {} }, require(name) {
@@ -31,7 +31,7 @@ for (const alter of [
   a => { a.artifactsValid = false; },
   a => { a.preSamplingVersionQualified = false; },
   a => { a.commonHostProvenance.v8Dependency.kind = "legacy"; },
-  a => { a.buildVersions.jsbradge.version = "old"; },
+  a => { a.buildVersions.godottsx.version = "old"; },
   a => { a.buildVersions.godotjs.version = "old"; },
   a => { a.commonHost.sha256 = "changed-bytes"; },
 ]) {

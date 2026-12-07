@@ -37,21 +37,21 @@ const write = (relative, text) => {
   fs.writeFileSync(file, text, { flag: "wx" });
 };
 write("project.godot", 'config_version=5\n[application]\nconfig/name="typed-return-carrier-non-timing"\n');
-write("addons/jsbradge_runtime/jsbradge_runtime.gdextension",
-  '[configuration]\nentry_symbol="jsbradge_runtime_library_init"\ncompatibility_minimum=4.4\n[libraries]\nwindows.debug.x86_64="res://addons/jsbradge_runtime/jsbradge_runtime.dll"\nwindows.release.x86_64="res://addons/jsbradge_runtime/jsbradge_runtime.dll"\n');
-write(".godot/extension_list.cfg", "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n");
+write("addons/godottsx_runtime/godottsx_runtime.gdextension",
+  '[configuration]\nentry_symbol="godottsx_runtime_library_init"\ncompatibility_minimum=4.4\n[libraries]\nwindows.debug.x86_64="res://addons/godottsx_runtime/godottsx_runtime.dll"\nwindows.release.x86_64="res://addons/godottsx_runtime/godottsx_runtime.dll"\n');
+write(".godot/extension_list.cfg", "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n");
 // Fresh headless projects need the same empty class cache as the other fixtures.
 write(".godot/global_script_class_cache.cfg", "list=[]\n");
-fs.copyFileSync(artifact.artifactPath, path.join(project, "addons/jsbradge_runtime/jsbradge_runtime.dll"));
-assert.equal(sha(path.join(project, "addons/jsbradge_runtime/jsbradge_runtime.dll")), runtimeSha256);
-const modules = ["jsbradge/generated/godot.typed.generated.js", "jsbradge/generated/godot.typed.ids.js",
-  "jsbradge/generated/godot.full.generated.js", "jsbradge/generated/godot.full.ids.js", "jsbradge/godot-typed-api.js",
-  "jsbradge/godot-typed-internal.js", "jsbradge/godot-runtime-context.js", "jsbradge/godot-native-containers.js", "jsbradge/godot-variant-types.js"];
+fs.copyFileSync(artifact.artifactPath, path.join(project, "addons/godottsx_runtime/godottsx_runtime.dll"));
+assert.equal(sha(path.join(project, "addons/godottsx_runtime/godottsx_runtime.dll")), runtimeSha256);
+const modules = ["godottsx/generated/godot.typed.generated.js", "godottsx/generated/godot.typed.ids.js",
+  "godottsx/generated/godot.full.generated.js", "godottsx/generated/godot.full.ids.js", "godottsx/godot-typed-api.js",
+  "godottsx/godot-typed-internal.js", "godottsx/godot-runtime-context.js", "godottsx/godot-native-containers.js", "godottsx/godot-variant-types.js"];
 const sdkSourceManifest = writeCurrentV8Sdk(root, path.join(project, "bundle"), modules, "speed");
 write("bundle/entry.js", entrySource());
-write("bundle/jsbradge.bundle.json", JSON.stringify({ name: "typed-return-carrier", entry: "entry.js",
+write("bundle/godottsx.bundle.json", JSON.stringify({ name: "typed-return-carrier", entry: "entry.js",
   healthCheckFunction: "__typedReturnHealth", modules: ["entry.js", ...modules],
-  runtimeContract: "jsbradge-jsenv-v1", supportedBackends: ["v8"] }));
+  runtimeContract: "godottsx-jsenv-v1", supportedBackends: ["v8"] }));
 write("run.gd", fixtureSource());
 const userHome = path.join(project, "user-home");
 fs.mkdirSync(path.join(userHome, "xdg-config"), { recursive: true });
@@ -59,13 +59,13 @@ const command = require("./helpers/v8-validation-launch.cjs").prepareValidationL
   executable: host, args: ["--headless", "--path", project, "--script", "res://run.gd", "--quit-after", "600"], cwd: root});
 const run = spawnSync(command.executable, command.args, { cwd: command.cwd, windowsHide: true, encoding: "utf8",
   timeout: 60000, maxBuffer: 16 * 1024 * 1024, env: { ...process.env, APPDATA: userHome,
-    XDG_CONFIG_HOME: path.join(userHome, "xdg-config"), JSBRADGE_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required",
-    JSBRADGE_EXPECTED_RUNTIME_ENGINE: "v8" } });
+    XDG_CONFIG_HOME: path.join(userHome, "xdg-config"), GODOTTSX_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required",
+    GODOTTSX_EXPECTED_RUNTIME_ENGINE: "v8" } });
 const output = (run.stdout || "") + (run.stderr || "");
 fs.writeFileSync(path.join(runRoot, "output.log"), output, { flag: "wx" });
 const line = output.split(/\r?\n/u).find(s => s.startsWith("typed_return_report:"));
 const report = line ? JSON.parse(line.slice("typed_return_report:".length)) : null;
-const evidence = { schema: "jsbradge-v8-typed-return-carrier-validation-v1", generatedAt: new Date().toISOString(),
+const evidence = { schema: "godottsx-v8-typed-return-carrier-validation-v1", generatedAt: new Date().toISOString(),
   formalBenchmark: false, timingCollected: false, runtimeMode, bindingProfile: "speed", valueFast: false,
   directEngineCalls: false, runtimeSha256, hostSha256: sha(host), runtimeProvenance: fresh.provenance,
   hostProvenanceSha256: sha(hostAdmission.provenancePath || path.join(root, ".generated-checks/windows-v8-canonical-commercial/common-host-shared-v8.provenance.json")),
@@ -131,11 +131,11 @@ console.log(`Windows V8 ${runtimeMode} typed 返回、metadata、GC/reload/teard
 
 function entrySource() {
   return String.raw`"use strict";
-const ctx = require("./jsbradge/godot-runtime-context.js");
-const api = require("./jsbradge/godot-typed-api.js");
-const sdk = require("./jsbradge/generated/godot.typed.generated.js");
+const ctx = require("./godottsx/godot-runtime-context.js");
+const api = require("./godottsx/godot-typed-api.js");
+const sdk = require("./godottsx/generated/godot.typed.generated.js");
 ctx.setGodotRuntimeBridge(api.createGlobalTypedBindingBridge());
-require("./jsbradge/generated/godot.full.generated.js");
+require("./godottsx/generated/godot.full.generated.js");
 globalThis.__typedReturnHealth = () => ({ ok: typeof sdk.GraphEdit === "function" });
 let held = null;
 const ensure = (value, label) => { if (!value) throw new Error(label); };
@@ -296,7 +296,7 @@ function verify() {
   const nodeNamesAfterGc = held.nodeNameRecords.verifyAfterGc();
   return { ok: true, retainedTypedArrays: 6, fixedCallableInputs, nodeNamesAfterGc };
 }
-globalThis.__jsbradgeNativeDispatch = event => {
+globalThis.__godottsxNativeDispatch = event => {
   try {
     if (event.type === "carrier.vararg.prepare") return prepareVarargHostRoute();
     if (event.type === "carrier.vararg.emit") return invokeVarargHostRoute("emit");
@@ -314,14 +314,14 @@ function fixtureSource() {
 func _initialize() -> void:
   call_deferred("_run")
 func _run() -> void:
-  var runtime := JsBradgeRuntime.new()
+  var runtime := GodotTSXRuntime.new()
   root.add_child(runtime)
   runtime.initialize_runtime({"requestedEngine": "v8", "runtimePlatform": "windows", "dispatcherBackend": "native-typed-binding"})
   var sessions: Array = []
   var reloads: Array = []
   var ok := true
   for cycle in range(3):
-    var loaded: Dictionary = runtime.load_bundle_manifest({"manifestPath": "res://bundle/jsbradge.bundle.json", "requestedEngine": "v8", "runtimePlatform": "windows", "dispatcherBackend": "native-typed-binding"})
+    var loaded: Dictionary = runtime.load_bundle_manifest({"manifestPath": "res://bundle/godottsx.bundle.json", "requestedEngine": "v8", "runtimePlatform": "windows", "dispatcherBackend": "native-typed-binding"})
     if not loaded.get("ok", false):
       ok = false
       sessions.append({"load": loaded})

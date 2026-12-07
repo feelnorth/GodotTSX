@@ -37,22 +37,22 @@ function listFiles(dir) {
 }
 
 const sdkModules = [
-  "jsbradge/async-module-loader.js",
-  "jsbradge/behaviour-runtime.js",
-  "jsbradge/generated/godot.full.generated.js",
-  "jsbradge/generated/godot.full.ids.js",
-  "jsbradge/generated/godot.full.public.js",
-  "jsbradge/generated/godot.typed.generated.js",
-  "jsbradge/generated/godot.typed.ids.js",
-  "jsbradge/godot-native-containers.js",
-  "jsbradge/godot-runtime-context.js",
-  "jsbradge/godot-typed-api.js",
-  "jsbradge/godot-typed-internal.js",
-  "jsbradge/godot-variant-types.js",
-  "jsbradge/index.js",
-  "jsbradge/struct-view.js",
-  "jsbradge/hot-update.js",
-  "jsbradge/worker-runtime.js",
+  "godottsx/async-module-loader.js",
+  "godottsx/behaviour-runtime.js",
+  "godottsx/generated/godot.full.generated.js",
+  "godottsx/generated/godot.full.ids.js",
+  "godottsx/generated/godot.full.public.js",
+  "godottsx/generated/godot.typed.generated.js",
+  "godottsx/generated/godot.typed.ids.js",
+  "godottsx/godot-native-containers.js",
+  "godottsx/godot-runtime-context.js",
+  "godottsx/godot-typed-api.js",
+  "godottsx/godot-typed-internal.js",
+  "godottsx/godot-variant-types.js",
+  "godottsx/index.js",
+  "godottsx/struct-view.js",
+  "godottsx/hot-update.js",
+  "godottsx/worker-runtime.js",
 ];
 
 function buildKitLocalFreshnessShimSource() {
@@ -117,7 +117,7 @@ function buildCrossPlatformCliSource() {
   return `#!/usr/bin/env node
 "use strict";
 
-// JsBradge 官方原版 Godot 4.6.2 公开 GDExtension 全平台独立开发与一键多端导出 CLI
+// GodotTSX 官方原版 Godot 4.6.2 公开 GDExtension 全平台独立开发与一键多端导出 CLI
 // 支持目标：windows | android | web | wechat | douyin | all
 const fs = require("node:fs");
 const path = require("node:path");
@@ -164,12 +164,12 @@ function verify(all = false) {
 }
 
 function requireProject(project) {
-  const marker = path.join(project, "jsbradge.project.json");
+  const marker = path.join(project, "godottsx.project.json");
   if (!fs.existsSync(marker)) {
-    throw new Error("不是有效的 JsBradge 工程目录（缺少 jsbradge.project.json）：" + project);
+    throw new Error("不是有效的 GodotTSX 工程目录（缺少 godottsx.project.json）：" + project);
   }
   const meta = readJson(marker);
-  if (meta.schema !== "jsbradge-cross-platform-project-v1" && meta.schema !== "jsbradge-windows-v8-project-v1") {
+  if (meta.schema !== "godottsx-cross-platform-project-v1" && meta.schema !== "godottsx-windows-v8-project-v1") {
     throw new Error("不支持的工程配置 schema：" + meta.schema);
   }
   return meta;
@@ -206,7 +206,7 @@ function resolveGodotBinary(explicitPath) {
   const candidates = [
     explicitPath,
     process.env.GODOT_BIN,
-    process.env.JSBRADGE_OFFICIAL_GODOT_BIN,
+    process.env.GODOTTSX_OFFICIAL_GODOT_BIN,
     "D:\\\\soft\\\\Godot_v4.6.2\\\\Godot_v4.6.2-stable_win64.exe",
   ].filter(Boolean);
   for (const candidate of candidates) {
@@ -281,20 +281,20 @@ function resolveDebugKeystore(explicitKeystore) {
 }
 
 function stageProjectBinaries(project, profile) {
-  const winDst = path.join(project, "addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll");
-  const arm64Dst = path.join(project, "addons/jsbradge_runtime/bin/android/release/arm64/libjsbradge_runtime.so");
-  const x64Dst = path.join(project, "addons/jsbradge_runtime/bin/android/release/x86_64/libjsbradge_runtime.so");
-  const webDst = path.join(project, "addons/jsbradge_runtime/bin/web/release/jsbradge_runtime.wasm");
+  const winDst = path.join(project, "addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll");
+  const arm64Dst = path.join(project, "addons/godottsx_runtime/bin/android/release/arm64/libgodottsx_runtime.so");
+  const x64Dst = path.join(project, "addons/godottsx_runtime/bin/android/release/x86_64/libgodottsx_runtime.so");
+  const webDst = path.join(project, "addons/godottsx_runtime/bin/web/release/godottsx_runtime.wasm");
   for (const dst of [winDst, arm64Dst, x64Dst, webDst]) {
     fs.mkdirSync(path.dirname(dst), { recursive: true });
   }
-  fs.copyFileSync(path.join(kit, "bin/windows", profile, "jsbradge_runtime.dll"), winDst);
+  fs.copyFileSync(path.join(kit, "bin/windows", profile, "godottsx_runtime.dll"), winDst);
   fs.copyFileSync(path.join(kit, "provenance/windows-" + profile + ".json"), winDst + ".provenance.json");
-  fs.copyFileSync(path.join(kit, "bin/android", profile, "arm64/libjsbradge_runtime.so"), arm64Dst);
+  fs.copyFileSync(path.join(kit, "bin/android", profile, "arm64/libgodottsx_runtime.so"), arm64Dst);
   fs.copyFileSync(path.join(kit, "provenance/android-" + profile + "-arm64.json"), arm64Dst + ".provenance.json");
-  fs.copyFileSync(path.join(kit, "bin/android", profile, "x86_64/libjsbradge_runtime.so"), x64Dst);
+  fs.copyFileSync(path.join(kit, "bin/android", profile, "x86_64/libgodottsx_runtime.so"), x64Dst);
   fs.copyFileSync(path.join(kit, "provenance/android-" + profile + "-x86_64.json"), x64Dst + ".provenance.json");
-  fs.copyFileSync(path.join(kit, "bin/web/release/jsbradge_runtime.wasm"), webDst);
+  fs.copyFileSync(path.join(kit, "bin/web/release/godottsx_runtime.wasm"), webDst);
   fs.copyFileSync(path.join(kit, "provenance/web-release.json"), webDst + ".provenance.json");
 
   const webTplDst = path.join(project, "export_templates/web_dlink_nothreads_release.zip");
@@ -343,7 +343,7 @@ function explicitMappings(map, moduleName, sourceRelative) {
       });
     }
   }
-  return { ...map, file: moduleName, x_jsbradgeLineMappings: result };
+  return { ...map, file: moduleName, x_godottsxLineMappings: result };
 }
 
 function create(project, rawArgs = []) {
@@ -355,16 +355,16 @@ function create(project, rawArgs = []) {
   fs.cpSync(path.join(kit, "starter"), project, { recursive: true });
   stageProjectBinaries(project, profile);
 
-  const projectSlug = path.basename(project).replace(/[^A-Za-z0-9._-]/g, "-").replace(/^[^A-Za-z0-9]+/, "") || "jsbradge-game";
+  const projectSlug = path.basename(project).replace(/[^A-Za-z0-9._-]/g, "-").replace(/^[^A-Za-z0-9]+/, "") || "godottsx-game";
   const projectId = projectSlug.length >= 3 ? projectSlug : (projectSlug + "-app");
-  writeJson(path.join(project, "jsbradge.project.json"), {
-    schema: "jsbradge-cross-platform-project-v1",
+  writeJson(path.join(project, "godottsx.project.json"), {
+    schema: "godottsx-cross-platform-project-v1",
     projectId,
     bindingProfile: profile,
     typedHostMode: "public-gdextension",
     targets: ["windows", "android", "web", "wechat", "douyin"],
   });
-  writeJson(path.join(project, "jsbradge.minigame.json"), {
+  writeJson(path.join(project, "godottsx.minigame.json"), {
     schemaVersion: 1,
     projectId,
     projectName: projectId,
@@ -411,7 +411,7 @@ function create(project, rawArgs = []) {
       outDir: "./bundle",
       baseUrl: ".",
       paths: {
-        "jsbradge/godot": [relTypes],
+        "godottsx/godot": [relTypes],
       },
     },
     include: ["src/**/*.ts"],
@@ -421,7 +421,7 @@ function create(project, rawArgs = []) {
     version: "2.0.0",
     tasks: [
       {
-        label: "JsBradge: Build TypeScript Bundle",
+        label: "GodotTSX: Build TypeScript Bundle",
         type: "shell",
         command: "node",
         args: [relCli, "build", "."],
@@ -429,7 +429,7 @@ function create(project, rawArgs = []) {
         problemMatcher: "$tsc",
       },
       {
-        label: "JsBradge: Watch & Auto Hot-Reload (Dev)",
+        label: "GodotTSX: Watch & Auto Hot-Reload (Dev)",
         type: "shell",
         command: "node",
         args: [relCli, "dev", "."],
@@ -437,7 +437,7 @@ function create(project, rawArgs = []) {
         problemMatcher: [],
       },
       {
-        label: "JsBradge: Export All Platforms (Win/Android/Web/WeChat/Douyin)",
+        label: "GodotTSX: Export All Platforms (Win/Android/Web/WeChat/Douyin)",
         type: "shell",
         command: "node",
         args: [relCli, "export", ".", "--target", "all", "--out", "./dist"],
@@ -450,7 +450,7 @@ function create(project, rawArgs = []) {
     version: "0.2.0",
     configurations: [
       {
-        name: "Attach JsBradge V8 Inspector",
+        name: "Attach GodotTSX V8 Inspector",
         type: "node",
         request: "attach",
         port: 9229,
@@ -463,7 +463,7 @@ function create(project, rawArgs = []) {
   });
 
   fs.mkdirSync(path.join(project, ".godot"), { recursive: true });
-  writeText(path.join(project, ".godot/extension_list.cfg"), "res://addons/jsbradge_runtime/runtime.gdextension\\n");
+  writeText(path.join(project, ".godot/extension_list.cfg"), "res://addons/godottsx_runtime/runtime.gdextension\\n");
   writeText(path.join(project, ".godot/.gdignore"), "");
   writeText(path.join(project, ".godot/global_script_class_cache.cfg"), "list=[]\\n");
   build(project, ["--profile", profile]);
@@ -491,7 +491,7 @@ function build(project, rawArgs = []) {
     outDir: path.join(project, "bundle"),
     lib: ["lib.es2020.d.ts"],
     baseUrl: kit,
-    paths: { "jsbradge/godot": ["sdk/types/index.d.ts"] },
+    paths: { "godottsx/godot": ["sdk/types/index.d.ts"] },
   };
   const program = ts.createProgram(roots, options);
   const diagnostics = ts.getPreEmitDiagnostics(program);
@@ -503,7 +503,7 @@ function build(project, rawArgs = []) {
   const emit = program.emit(undefined, (file, content) => emitted.set(file, content));
   if (emit.emitSkipped) throw new Error("TS 编译被拒绝，已保留原 bundle");
 
-  const stage = path.join(project, ".jsbradge", "stage-" + process.pid + "-" + crypto.randomUUID());
+  const stage = path.join(project, ".godottsx", "stage-" + process.pid + "-" + crypto.randomUUID());
   fs.mkdirSync(stage, { recursive: true });
   fs.cpSync(path.join(kit, "sdk/runtime", profile), stage, { recursive: true });
 
@@ -536,21 +536,21 @@ function build(project, rawArgs = []) {
     const cls = m?.[1] || text.match(/export\\s+(?:default\\s+)?class\\s+([A-Za-z_$][\\w$]*)/)?.[1];
     if (cls) scripts.push({ className: cls, source: "res://" + slash(path.relative(project, file)) });
   }
-  writeJson(path.join(stage, "jsbradge.bundle.json"), {
+  writeJson(path.join(stage, "godottsx.bundle.json"), {
     name: path.basename(project),
     entry: "entry.js",
     moduleFormat: "commonjs",
     modules,
     sourceMaps: sourceMaps.sort(),
     scripts,
-    runtimeContract: "jsbradge-jsenv-v1",
+    runtimeContract: "godottsx-jsenv-v1",
     supportedBackends: ["v8"],
     businessLogicOwner: "typescript",
     platforms: ["windows", "android", "web", "wechat", "douyin"],
   });
 
   const bundle = path.join(project, "bundle");
-  const old = path.join(project, ".jsbradge", "previous-" + crypto.randomUUID());
+  const old = path.join(project, ".godottsx", "previous-" + crypto.randomUUID());
   if (fs.existsSync(bundle)) fs.renameSync(bundle, old);
   try {
     fs.renameSync(stage, bundle);
@@ -559,10 +559,10 @@ function build(project, rawArgs = []) {
     throw error;
   }
   if (fs.existsSync(old)) {
-    inside(path.join(project, ".jsbradge"), old);
+    inside(path.join(project, ".godottsx"), old);
     fs.rmSync(old, { recursive: true, force: true });
   }
-  writeJson(path.join(project, ".jsbradge/built.json"), {
+  writeJson(path.join(project, ".godottsx/built.json"), {
     buildId: crypto.randomUUID(),
     builtAt: new Date().toISOString(),
     bindingProfile: profile,
@@ -608,7 +608,7 @@ function dev(project, rawArgs) {
     try {
       build(project);
     } catch (error) {
-      console.error("[JsBradge Watch] TS 编译错误（已拦截提交，运行中游戏不受影响）：\\n" + String(error.message || error));
+      console.error("[GodotTSX Watch] TS 编译错误（已拦截提交，运行中游戏不受影响）：\\n" + String(error.message || error));
     } finally {
       building = false;
     }
@@ -622,7 +622,7 @@ function dev(project, rawArgs) {
 }
 
 function projectResources(project) {
-  const excluded = new Set([".git", ".jsbradge", "node_modules", "build", "dist", ".vscode", "export_templates"]);
+  const excluded = new Set([".git", ".godottsx", "node_modules", "build", "dist", ".vscode", "export_templates"]);
   const result = [];
   const visit = directory => {
     for (const item of fs.readdirSync(directory, { withFileTypes: true })) {
@@ -639,7 +639,7 @@ function projectResources(project) {
       if (item.isDirectory()) { visit(file); continue; }
       if (/\\.(?:dll|lib|pdb|obj|exp|so|dylib|wasm)$/i.test(item.name)) continue;
       if (item.name.endsWith(".provenance.json")) continue;
-      if (["jsbradge.project.json", "jsbradge.minigame.json", "package.json", "package-lock.json", "tsconfig.json", "export_presets.cfg"].includes(relative)) continue;
+      if (["godottsx.project.json", "godottsx.minigame.json", "package.json", "package-lock.json", "tsconfig.json", "export_presets.cfg"].includes(relative)) continue;
       result.push(file);
     }
   };
@@ -648,7 +648,7 @@ function projectResources(project) {
 }
 
 function ensureIsolatedGodotUserHome(project, options = {}) {
-  const appDataRoot = path.join(project, ".jsbradge", "godot-export-appdata");
+  const appDataRoot = path.join(project, ".godottsx", "godot-export-appdata");
   const godotDir = path.join(appDataRoot, "Godot");
   fs.rmSync(appDataRoot, { recursive: true, force: true });
   fs.mkdirSync(godotDir, { recursive: true });
@@ -682,20 +682,20 @@ function exportWindowsTarget({ project, output, profile, godotBin, templateExe }
     source: file,
     resource: "res://" + slash(path.relative(project, file)),
   }));
-  const metadata = path.join(project, ".jsbradge/export-files.json");
+  const metadata = path.join(project, ".godottsx/export-files.json");
   writeJson(metadata, { output: path.join(output, "Game.pck"), files: included });
   launchGodot(project, godotBin, ["--headless", "--script", path.join(kit, "pack.gd"), "--", metadata], true);
 
   fs.copyFileSync(templateExe, path.join(output, "Game.exe"));
-  const dll = path.join(output, "jsbradge_runtime.dll");
-  fs.copyFileSync(path.join(kit, "bin/windows", profile, "jsbradge_runtime.dll"), dll);
+  const dll = path.join(output, "godottsx_runtime.dll");
+  fs.copyFileSync(path.join(kit, "bin/windows", profile, "godottsx_runtime.dll"), dll);
   fs.cpSync(path.join(kit, "notices"), path.join(output, "notices"), { recursive: true });
   writeJson(path.join(output, "distribution.json"), {
-    schema: "jsbradge-public-gdextension-distribution-v2",
+    schema: "godottsx-public-gdextension-distribution-v2",
     platform: "windows-x86_64",
     bindingProfile: profile,
     templateSha256: sha(path.join(output, "Game.exe")),
-    runtimePath: "jsbradge_runtime.dll",
+    runtimePath: "godottsx_runtime.dll",
     runtimeSha256: sha(dll),
     pckSha256: sha(path.join(output, "Game.pck")),
     nodeRequiredAtRuntime: false,
@@ -706,8 +706,8 @@ function exportWindowsTarget({ project, output, profile, godotBin, templateExe }
 
 function exportAndroidTarget({ project, output, profile, godotBin, androidSdk, javaHome, keystore, packageName }) {
   fs.mkdirSync(output, { recursive: true });
-  const appName = path.basename(project).replace(/[^A-Za-z0-9_-]/g, "") || "JsBradgeGame";
-  const pkgId = packageName || ("org.godotengine.jsbradge." + appName.toLowerCase().replace(/[^a-z0-9]/g, ""));
+  const appName = path.basename(project).replace(/[^A-Za-z0-9_-]/g, "") || "GodotTSXGame";
+  const pkgId = packageName || ("org.godotengine.godottsx." + appName.toLowerCase().replace(/[^a-z0-9]/g, ""));
   const apkPath = path.join(output, appName + ".apk");
   const appDataRoot = ensureIsolatedGodotUserHome(project, { androidSdk, javaHome, keystore });
   const presetPath = path.join(project, "export_presets.cfg");
@@ -723,7 +723,7 @@ function exportAndroidTarget({ project, output, profile, godotBin, androidSdk, j
       'custom_features=""',
       'export_filter="all_resources"',
       'include_filter="*.js, *.json, *.mjs, *.ts, *.gd"',
-      'exclude_filter="addons/jsbradge_runtime/bin/**,build/**,.jsbradge/**,.vscode/**,export_templates/**"',
+      'exclude_filter="addons/godottsx_runtime/bin/**,build/**,.godottsx/**,.vscode/**,export_templates/**"',
       'export_path="out.apk"',
       'encryption_include_filters=""',
       'encryption_exclude_filters=""',
@@ -772,7 +772,7 @@ function exportAndroidTarget({ project, output, profile, godotBin, androidSdk, j
     fs.rmSync(apkPath + ".idsig", { force: true });
     fs.cpSync(path.join(kit, "notices"), path.join(output, "notices"), { recursive: true });
     writeJson(path.join(output, "distribution.json"), {
-      schema: "jsbradge-public-gdextension-distribution-v2",
+      schema: "godottsx-public-gdextension-distribution-v2",
       platform: "android-universal",
       architectures: ["arm64-v8a", "x86_64"],
       bindingProfile: profile,
@@ -780,8 +780,8 @@ function exportAndroidTarget({ project, output, profile, godotBin, androidSdk, j
       apkFile: path.basename(apkPath),
       apkBytes: fs.statSync(apkPath).size,
       apkSha256: sha(apkPath),
-      arm64RuntimeSha256: sha(path.join(kit, "bin/android", profile, "arm64/libjsbradge_runtime.so")),
-      x86_64RuntimeSha256: sha(path.join(kit, "bin/android", profile, "x86_64/libjsbradge_runtime.so")),
+      arm64RuntimeSha256: sha(path.join(kit, "bin/android", profile, "arm64/libgodottsx_runtime.so")),
+      x86_64RuntimeSha256: sha(path.join(kit, "bin/android", profile, "x86_64/libgodottsx_runtime.so")),
       pageAlignmentMinimumBytes: 16384,
       engineRebuilt: false,
     });
@@ -804,7 +804,7 @@ function buildProjectWebStage({ project, godotBin }) {
   const appDataRoot = ensureIsolatedGodotUserHome(project, {});
   const presetPath = path.join(project, "export_presets.cfg");
   const originalPresets = fs.existsSync(presetPath) ? fs.readFileSync(presetPath, "utf8") : null;
-  const miniGameConfigPath = path.join(project, "jsbradge.minigame.json");
+  const miniGameConfigPath = path.join(project, "godottsx.minigame.json");
   const miniGameConfig = readJson(miniGameConfigPath);
 
   try {
@@ -817,7 +817,7 @@ function buildProjectWebStage({ project, godotBin }) {
       'custom_features=""',
       'export_filter="all_resources"',
       'include_filter=""',
-      'exclude_filter="build/**,.jsbradge/**,.vscode/**,export_templates/**,addons/jsbradge_runtime/bin/**,bundle/**/*.js,bundle/**/*.map"',
+      'exclude_filter="build/**,.godottsx/**,.vscode/**,export_templates/**,addons/godottsx_runtime/bin/**,bundle/**/*.js,bundle/**/*.map"',
       'export_path="build/web/index.html"',
       'encryption_include_filters=""',
       'encryption_exclude_filters=""',
@@ -855,8 +855,8 @@ function buildProjectWebStage({ project, godotBin }) {
         throw new Error("Godot Web 导出缺少必需文件：" + full);
       }
     }
-    writeJson(path.join(webBuildDir, "jsbradge.web-export.json"), {
-      generatedBy: "jsbradge-cross-platform-kit/cli.cjs",
+    writeJson(path.join(webBuildDir, "godottsx.web-export.json"), {
+      generatedBy: "godottsx-cross-platform-kit/cli.cjs",
       exportedAt: new Date().toISOString(),
       projectId: miniGameConfig.projectId,
       projectConfigSha256: sha(miniGameConfigPath),
@@ -883,13 +883,13 @@ function exportWebTarget({ project, output, godotBin }) {
   fs.mkdirSync(output, { recursive: true });
   fs.cpSync(webBuildDir, output, { recursive: true });
   fs.cpSync(path.join(kit, "notices"), path.join(output, "notices"), { recursive: true });
-  const isStaticSingleWasm = !fs.existsSync(path.join(output, "jsbradge_runtime.wasm"));
+  const isStaticSingleWasm = !fs.existsSync(path.join(output, "godottsx_runtime.wasm"));
   writeJson(path.join(output, "distribution.json"), {
-    schema: "jsbradge-public-gdextension-distribution-v2",
+    schema: "godottsx-public-gdextension-distribution-v2",
     platform: "web-wasm32",
     wasmMode: isStaticSingleWasm ? "static-single-wasm" : "dlink-side-module",
-    runtimePath: isStaticSingleWasm ? "index.wasm" : "jsbradge_runtime.wasm",
-    runtimeSha256: sha(path.join(output, isStaticSingleWasm ? "index.wasm" : "jsbradge_runtime.wasm")),
+    runtimePath: isStaticSingleWasm ? "index.wasm" : "godottsx_runtime.wasm",
+    runtimeSha256: sha(path.join(output, isStaticSingleWasm ? "index.wasm" : "godottsx_runtime.wasm")),
     pckSha256: sha(path.join(output, "index.pck")),
     engineRebuilt: isStaticSingleWasm,
   });
@@ -899,10 +899,10 @@ function exportWebTarget({ project, output, godotBin }) {
 function exportMiniGameTarget({ project, platform, output, godotBin, appIdOverride, remoteAssetBaseUrl }) {
   const kitManifest = readJson(path.join(kit, "kit-manifest.json"));
   const webBuildDir = path.join(project, "build/web");
-  const miniGameConfigPath = path.join(project, "jsbradge.minigame.json");
+  const miniGameConfigPath = path.join(project, "godottsx.minigame.json");
   const needWebStage =
-    !fs.existsSync(path.join(webBuildDir, "jsbradge.web-export.json")) ||
-    readJson(path.join(webBuildDir, "jsbradge.web-export.json")).projectConfigSha256 !== sha(miniGameConfigPath);
+    !fs.existsSync(path.join(webBuildDir, "godottsx.web-export.json")) ||
+    readJson(path.join(webBuildDir, "godottsx.web-export.json")).projectConfigSha256 !== sha(miniGameConfigPath);
   if (needWebStage) {
     buildProjectWebStage({ project, godotBin });
   }
@@ -916,10 +916,10 @@ function exportMiniGameTarget({ project, platform, output, godotBin, appIdOverri
     : "tools/package-douyin-minigame/package-douyin-minigame.cjs";
   const env = {
     ...process.env,
-    JSBRADGE_SOURCE_COMMIT: kitManifest.sourceCommit,
-    JSBRADGE_GODOT_PROJECT_PATH: project,
-    JSBRADGE_MINIGAME_CONFIG: miniGameConfigPath,
-    JSBRADGE_MINIGAME_OUTPUT_DIR: stageOutRel,
+    GODOTTSX_SOURCE_COMMIT: kitManifest.sourceCommit,
+    GODOTTSX_GODOT_PROJECT_PATH: project,
+    GODOTTSX_MINIGAME_CONFIG: miniGameConfigPath,
+    GODOTTSX_MINIGAME_OUTPUT_DIR: stageOutRel,
   };
   if (platform === "wechat") {
     if (appIdOverride) env.WECHAT_MINIGAME_APPID = appIdOverride;
@@ -1108,7 +1108,7 @@ function buildStarterFiles(releaseShortSha, iconSvgText) {
       "config_version=5",
       "",
       "[application]",
-      'config/name="JsBradge Cross-Platform Game"',
+      'config/name="GodotTSX Cross-Platform Game"',
       'run/main_scene="res://main.tscn"',
       "run/flush_stdout_on_print=true",
       'config/features=PackedStringArray("4.6")',
@@ -1136,25 +1136,25 @@ function buildStarterFiles(releaseShortSha, iconSvgText) {
       "environment/defaults/default_clear_color=Color(0.06, 0.08, 0.11, 1)",
       "",
     ].join("\n"),
-    "addons/jsbradge_runtime/runtime.gdextension": [
+    "addons/godottsx_runtime/runtime.gdextension": [
       "[configuration]",
-      'entry_symbol = "jsbradge_runtime_library_init"',
+      'entry_symbol = "godottsx_runtime_library_init"',
       'compatibility_minimum = "4.4"',
       "reloadable = false",
       "",
       "[libraries]",
-      'windows.debug.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
-      'windows.release.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
-      'windows.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
-      'android.debug.arm64 = "res://addons/jsbradge_runtime/bin/android/release/arm64/libjsbradge_runtime.so"',
-      'android.release.arm64 = "res://addons/jsbradge_runtime/bin/android/release/arm64/libjsbradge_runtime.so"',
-      'android.debug.x86_64 = "res://addons/jsbradge_runtime/bin/android/release/x86_64/libjsbradge_runtime.so"',
-      'android.release.x86_64 = "res://addons/jsbradge_runtime/bin/android/release/x86_64/libjsbradge_runtime.so"',
-      'web.debug.wasm32.web_extensions = "res://addons/jsbradge_runtime/bin/web/release/jsbradge_runtime.wasm"',
-      'web.release.wasm32.web_extensions = "res://addons/jsbradge_runtime/bin/web/release/jsbradge_runtime.wasm"',
+      'windows.debug.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+      'windows.release.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+      'windows.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+      'android.debug.arm64 = "res://addons/godottsx_runtime/bin/android/release/arm64/libgodottsx_runtime.so"',
+      'android.release.arm64 = "res://addons/godottsx_runtime/bin/android/release/arm64/libgodottsx_runtime.so"',
+      'android.debug.x86_64 = "res://addons/godottsx_runtime/bin/android/release/x86_64/libgodottsx_runtime.so"',
+      'android.release.x86_64 = "res://addons/godottsx_runtime/bin/android/release/x86_64/libgodottsx_runtime.so"',
+      'web.debug.wasm32.web_extensions = "res://addons/godottsx_runtime/bin/web/release/godottsx_runtime.wasm"',
+      'web.release.wasm32.web_extensions = "res://addons/godottsx_runtime/bin/web/release/godottsx_runtime.wasm"',
       "",
     ].join("\n"),
-    "addons/jsbradge_runtime/native-runtime-selection.json": `${JSON.stringify({
+    "addons/godottsx_runtime/native-runtime-selection.json": `${JSON.stringify({
       engine: "v8",
       typedHostMode: "public-gdextension",
       runtimeBackend: {
@@ -1172,29 +1172,29 @@ function buildStarterFiles(releaseShortSha, iconSvgText) {
       '[node name="Main" type="Node"]',
       'script = ExtResource("2")',
       "",
-      '[node name="JsBradgeRuntime" type="JsBradgeRuntime" parent="."]',
+      '[node name="GodotTSXRuntime" type="GodotTSXRuntime" parent="."]',
       "",
       '[node name="Player" type="Node3D" parent="."]',
       'script = ExtResource("1")',
       "",
     ].join("\n"),
     "src/bootstrap.ts": [
-      'import { createGlobalTypedBindingBridge, setGodotRuntimeBridge } from "jsbradge/godot";',
+      'import { createGlobalTypedBindingBridge, setGodotRuntimeBridge } from "godottsx/godot";',
       "",
-      'if (typeof (globalThis as { __jsbradgeTypedGodot?: unknown }).__jsbradgeTypedGodot === "object") {',
+      'if (typeof (globalThis as { __godottsxTypedGodot?: unknown }).__godottsxTypedGodot === "object") {',
       "  setGodotRuntimeBridge(createGlobalTypedBindingBridge());",
       "}",
       "",
     ].join("\n"),
     "src/Player.ts": [
-      'import { Label, Node3D, Vector2, gdclass } from "jsbradge/godot";',
+      'import { Label, Node3D, Vector2, gdclass } from "godottsx/godot";',
       "",
       "interface Context {",
       "  object: Node3D;",
       "  delta?: number;",
       "}",
       "",
-      '@gdclass({ name: "Player", base: "Node3D", runtime: "../JsBradgeRuntime" })',
+      '@gdclass({ name: "Player", base: "Node3D", runtime: "../GodotTSXRuntime" })',
       "export class Player {",
       "  private elapsed = 0;",
       `  private readonly message = "Hello TypeScript ${releaseShortSha}";`,
@@ -1241,21 +1241,21 @@ function buildStarterFiles(releaseShortSha, iconSvgText) {
       "",
       "func _ready() -> void:",
       "\t_last_build = _build_record()",
-      "\tvar health: Dictionary = $JsBradgeRuntime.get_runtime_health()",
-      '\tprint("jsbradge_ready:" + JSON.stringify({"initialized": health.get("initialized", false), "mode": health.get("engineTypedHost", {}).get("mode", "")}))',
+      "\tvar health: Dictionary = $GodotTSXRuntime.get_runtime_health()",
+      '\tprint("godottsx_ready:" + JSON.stringify({"initialized": health.get("initialized", false), "mode": health.get("engineTypedHost", {}).get("mode", "")}))',
       '\tif not health.get("initialized", false):',
       "\t\tget_tree().quit(1)",
       "\t\treturn",
       '\tif "--workflow-test" in OS.get_cmdline_user_args():',
       '\t\tvar bp_req := {"sourcePath": "res://src/Player.ts", "line": 27, "vmHookRequired": true}',
-      "\t\tvar bp_set: Dictionary = $JsBradgeRuntime.set_debug_breakpoint(bp_req)",
-      "\t\tvar bp_clear: Dictionary = $JsBradgeRuntime.clear_debug_breakpoint(bp_req)",
-      "\t\t$JsBradgeRuntime.clear_debug_breakpoints()",
+      "\t\tvar bp_set: Dictionary = $GodotTSXRuntime.set_debug_breakpoint(bp_req)",
+      "\t\tvar bp_clear: Dictionary = $GodotTSXRuntime.clear_debug_breakpoint(bp_req)",
+      "\t\t$GodotTSXRuntime.clear_debug_breakpoints()",
       '\t\t_debug_result = {"breakpointSetOk": bp_set.get("ok", false), "sourceMapReverseResolved": bp_set.get("breakpoint", {}).get("sourceMapReverseResolved", false), "generatedSourcePath": bp_set.get("breakpoint", {}).get("generatedSourcePath", ""), "generatedLine": bp_set.get("breakpoint", {}).get("generatedLine", 0), "breakpointCleared": bp_clear.get("existed", false)}',
       "",
       "func _build_record() -> String:",
-      '\tif FileAccess.file_exists("res://.jsbradge/built.json"):',
-      '\t\treturn FileAccess.get_file_as_string("res://.jsbradge/built.json")',
+      '\tif FileAccess.file_exists("res://.godottsx/built.json"):',
+      '\t\treturn FileAccess.get_file_as_string("res://.godottsx/built.json")',
       '\treturn ""',
       "",
       "func _current_label_text() -> String:",
@@ -1271,22 +1271,22 @@ function buildStarterFiles(releaseShortSha, iconSvgText) {
       "\t\tvar next := _build_record()",
       '\t\tif next != "" and next != _last_build:',
       "\t\t\t_last_build = next",
-      "\t\t\tvar result: Dictionary = $JsBradgeRuntime.reload_bundle()",
+      "\t\t\tvar result: Dictionary = $GodotTSXRuntime.reload_bundle()",
       '\t\t\tif result.get("ok", false):',
       "\t\t\t\t_reload_count += 1",
-      '\t\t\tprint("jsbradge_reload:" + JSON.stringify({"ok": result.get("ok", false), "reloadCount": _reload_count}))',
+      '\t\t\tprint("godottsx_reload:" + JSON.stringify({"ok": result.get("ok", false), "reloadCount": _reload_count}))',
       "",
       "\tvar user_args := OS.get_cmdline_user_args()",
       '\tif "--smoke" in user_args and _frames >= 10:',
-      "\t\tvar snapshot: Dictionary = $JsBradgeRuntime.get_runtime_snapshot()",
-      '\t\tprint("jsbradge_smoke:" + JSON.stringify({"label": _current_label_text(), "scriptCount": snapshot.get("scriptRecords", {}).size(), "instanceCount": snapshot.get("instanceCount", 0), "diagnostics": $JsBradgeRuntime.get_recent_diagnostics()}))',
+      "\t\tvar snapshot: Dictionary = $GodotTSXRuntime.get_runtime_snapshot()",
+      '\t\tprint("godottsx_smoke:" + JSON.stringify({"label": _current_label_text(), "scriptCount": snapshot.get("scriptRecords", {}).size(), "instanceCount": snapshot.get("instanceCount", 0), "diagnostics": $GodotTSXRuntime.get_recent_diagnostics()}))',
       "\t\tget_tree().quit(0)",
       "\t\treturn",
       "",
       '\tif "--workflow-test" in user_args:',
       "\t\tif _frames == 6 and not _workflow_ready_written:",
       "\t\t\t_workflow_ready_written = true",
-      '\t\t\tvar ready_file := OS.get_environment("JSBRADGE_WORKFLOW_READY_FILE")',
+      '\t\t\tvar ready_file := OS.get_environment("GODOTTSX_WORKFLOW_READY_FILE")',
       '\t\t\tif ready_file != "":',
       "\t\t\t\tvar f := FileAccess.open(ready_file, FileAccess.WRITE)",
       '\t\t\t\tf.store_string(JSON.stringify({"initialLabel": _current_label_text(), "playerInstanceId": $Player.get_instance_id()}))',
@@ -1294,8 +1294,8 @@ function buildStarterFiles(releaseShortSha, iconSvgText) {
       "\t\tif _reload_count >= 1 and _frames >= 12:",
       "\t\t\tawait get_tree().process_frame",
       "\t\t\tawait get_tree().process_frame",
-      "\t\t\tvar snap: Dictionary = $JsBradgeRuntime.get_runtime_snapshot()",
-      '\t\t\tprint("jsbradge_workflow_done:" + JSON.stringify({"reloadedLabel": _current_label_text(), "reloadCount": _reload_count, "playerInstanceId": $Player.get_instance_id(), "childCount": $Player.get_child_count(), "scriptCount": snap.get("scriptRecords", {}).size(), "diagnostics": $JsBradgeRuntime.get_recent_diagnostics(), "debug": _debug_result}))',
+      "\t\t\tvar snap: Dictionary = $GodotTSXRuntime.get_runtime_snapshot()",
+      '\t\t\tprint("godottsx_workflow_done:" + JSON.stringify({"reloadedLabel": _current_label_text(), "reloadCount": _reload_count, "playerInstanceId": $Player.get_instance_id(), "childCount": $Player.get_child_count(), "scriptCount": snap.get("scriptRecords", {}).size(), "diagnostics": $GodotTSXRuntime.get_recent_diagnostics(), "debug": _debug_result}))',
       "\t\t\tget_tree().quit(0)",
       "",
     ].join("\n"),
@@ -1304,13 +1304,13 @@ function buildStarterFiles(releaseShortSha, iconSvgText) {
 
 function buildQuickstartMarkdown({ releaseSha256, sourceFingerprint }) {
   const shortSha = releaseSha256.slice(0, 8);
-  return `# JsBradge 全平台公开 GDExtension 独立开发套件 (${shortSha})
+  return `# GodotTSX 全平台公开 GDExtension 独立开发套件 (${shortSha})
 
 本套件基于**官方原版 Godot 4.6.2 编辑器与官方导出模板**（公开 \`GDExtension\` 接口，无需自行编译引擎），同源内置：
 
 - **Windows x64 V8 \`13.6.233.17\`**（\`speed\` 与 \`compact\` 双模式 \`.dll\`）
 - **Android V8 \`13.6.233.17\`**（\`arm64-v8a\` + \`x86_64\` 双架构 × \`speed\` / \`compact\` 双模式，16KB 页对齐 \`.so\`）
-- **Web \`wasm32\` 侧模块**（\`jsbradge_runtime.wasm\` \`SIDE_MODULE=2\` 及其 Web 小游戏导出模板）
+- **Web \`wasm32\` 侧模块**（\`godottsx_runtime.wasm\` \`SIDE_MODULE=2\` 及其 Web 小游戏导出模板）
 - **微信小游戏 / 抖音小游戏项目无关打包工具链**（宿主 JSVM + Typed ABI v2）
 - **离线 TypeScript \`5.6.3\` 编译器、完整 \`.d.ts\` 类型声明与热重载 CLI**
 
@@ -1399,7 +1399,7 @@ function assembleCrossPlatformKit(outRoot) {
     }
   }
 
-  const webWasmPath = path.join(root, "godot-js-bridge-demo/addons/jsbradge_runtime/bin/web/release/jsbradge_runtime.wasm");
+  const webWasmPath = path.join(root, "godot-js-bridge-demo/addons/godottsx_runtime/bin/web/release/godottsx_runtime.wasm");
   const webFresh = assertNativeRuntimeArtifactFresh({
     root,
     artifactPath: webWasmPath,
@@ -1410,7 +1410,7 @@ function assembleCrossPlatformKit(outRoot) {
   const sourceCommit = cp.execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
   const releaseSha = winSpeedFresh.provenance.artifactSha256;
   const shortSha = releaseSha.slice(0, 8);
-  const kitDir = path.join(outRoot, `JsBradge-${shortSha}-GDExtension-CrossPlatform`);
+  const kitDir = path.join(outRoot, `GodotTSX-${shortSha}-GDExtension-CrossPlatform`);
   assert.equal(fs.existsSync(kitDir), false, `拒绝覆盖已有套件目录：${kitDir}`);
   fs.mkdirSync(kitDir, { recursive: true });
 
@@ -1423,13 +1423,13 @@ function assembleCrossPlatformKit(outRoot) {
     fs.mkdirSync(path.dirname(pDst), { recursive: true });
     fs.copyFileSync(`${src}.provenance.json`, pDst);
   };
-  copyBin(winSpeed.artifactPath, "bin/windows/speed/jsbradge_runtime.dll", "provenance/windows-speed.json");
-  copyBin(winCompact.artifactPath, "bin/windows/compact/jsbradge_runtime.dll", "provenance/windows-compact.json");
-  copyBin(androidArtifacts.speed.arm64.artifactPath, "bin/android/speed/arm64/libjsbradge_runtime.so", "provenance/android-speed-arm64.json");
-  copyBin(androidArtifacts.speed.x86_64.artifactPath, "bin/android/speed/x86_64/libjsbradge_runtime.so", "provenance/android-speed-x86_64.json");
-  copyBin(androidArtifacts.compact.arm64.artifactPath, "bin/android/compact/arm64/libjsbradge_runtime.so", "provenance/android-compact-arm64.json");
-  copyBin(androidArtifacts.compact.x86_64.artifactPath, "bin/android/compact/x86_64/libjsbradge_runtime.so", "provenance/android-compact-x86_64.json");
-  copyBin(webWasmPath, "bin/web/release/jsbradge_runtime.wasm", "provenance/web-release.json");
+  copyBin(winSpeed.artifactPath, "bin/windows/speed/godottsx_runtime.dll", "provenance/windows-speed.json");
+  copyBin(winCompact.artifactPath, "bin/windows/compact/godottsx_runtime.dll", "provenance/windows-compact.json");
+  copyBin(androidArtifacts.speed.arm64.artifactPath, "bin/android/speed/arm64/libgodottsx_runtime.so", "provenance/android-speed-arm64.json");
+  copyBin(androidArtifacts.speed.x86_64.artifactPath, "bin/android/speed/x86_64/libgodottsx_runtime.so", "provenance/android-speed-x86_64.json");
+  copyBin(androidArtifacts.compact.arm64.artifactPath, "bin/android/compact/arm64/libgodottsx_runtime.so", "provenance/android-compact-arm64.json");
+  copyBin(androidArtifacts.compact.x86_64.artifactPath, "bin/android/compact/x86_64/libgodottsx_runtime.so", "provenance/android-compact-x86_64.json");
+  copyBin(webWasmPath, "bin/web/release/godottsx_runtime.wasm", "provenance/web-release.json");
 
   const webTplSrc = path.join(root, "godot-js-bridge-demo/export_templates/web_dlink_nothreads_release.zip");
   const webTplDst = path.join(kitDir, "bin/templates/web_dlink_nothreads_release.zip");
@@ -1450,7 +1450,7 @@ function assembleCrossPlatformKit(outRoot) {
     "tools/build-minigame-js-resources",
     "tools/collect-godot-script-slot-resources",
     "tools/godot-web-minigame-template",
-    "tools/jsbradge-script-metadata",
+    "tools/godottsx-script-metadata",
     "tools/minigame-project-config",
     "tools/minigame-ts-bundle",
     "tools/package-douyin-minigame",
@@ -1471,10 +1471,10 @@ function assembleCrossPlatformKit(outRoot) {
   for (const profile of ["speed", "compact"]) {
     const runtimeSdkDir = path.join(kitDir, "sdk/runtime", profile);
     writeCurrentV8Sdk(root, runtimeSdkDir, sdkModules, profile);
-    writeText(path.join(runtimeSdkDir, "jsbradge/godot.js"), '"use strict";\nmodule.exports = require("./index.js");\n');
+    writeText(path.join(runtimeSdkDir, "godottsx/godot.js"), '"use strict";\nmodule.exports = require("./index.js");\n');
     writeText(
-      path.join(runtimeSdkDir, "node_modules/jsbradge/godot.js"),
-      '"use strict";\nmodule.exports = require("../../jsbradge/index.js");\n',
+      path.join(runtimeSdkDir, "node_modules/godottsx/godot.js"),
+      '"use strict";\nmodule.exports = require("../../godottsx/index.js");\n',
     );
   }
 
@@ -1570,7 +1570,7 @@ function assembleCrossPlatformKit(outRoot) {
     .sort((a, b) => a.path.localeCompare(b.path));
 
   const manifest = {
-    schema: "jsbradge-cross-platform-public-gdextension-kit-v1",
+    schema: "godottsx-cross-platform-public-gdextension-kit-v1",
     release: shortSha,
     sourceCommit,
     supportedExportTargets: ["windows", "android", "web", "wechat", "douyin"],
@@ -1602,8 +1602,8 @@ function verifyApkNativeEntriesWithPython(apkPath, expectedArm64Sha, expectedX64
     "apk, exp_arm, exp_x64 = sys.argv[1], sys.argv[2], sys.argv[3]",
     "with zipfile.ZipFile(apk, 'r') as zf:",
     "    names = set(zf.namelist())",
-    "    arm_key = 'lib/arm64-v8a/libjsbradge_runtime.so'",
-    "    x64_key = 'lib/x86_64/libjsbradge_runtime.so'",
+    "    arm_key = 'lib/arm64-v8a/libgodottsx_runtime.so'",
+    "    x64_key = 'lib/x86_64/libgodottsx_runtime.so'",
     "    assert arm_key in names, f'missing {arm_key}'",
     "    assert x64_key in names, f'missing {x64_key}'",
     "    arm_sha = hashlib.sha256(zf.read(arm_key)).hexdigest()",
@@ -1694,21 +1694,21 @@ async function verifyCrossPlatformWorkflow(kitDir, outRoot) {
   // 2. Create cross-platform blank project + verify config & SourceMap artifacts
   runSyncCheck("02-cli-create", process.execPath, [cliPath, "create", blankProject], kitDir);
   assert.equal(fs.existsSync(path.join(blankProject, "tsconfig.json")), true);
-  assert.equal(fs.existsSync(path.join(blankProject, "jsbradge.minigame.json")), true);
+  assert.equal(fs.existsSync(path.join(blankProject, "godottsx.minigame.json")), true);
   assert.equal(fs.existsSync(path.join(blankProject, ".vscode/tasks.json")), true);
   assert.equal(fs.existsSync(path.join(blankProject, ".vscode/launch.json")), true);
   const playerMap = readJson(path.join(blankProject, "bundle/Player.js.map"));
   assert.equal(playerMap.file, "Player.js");
-  assert.ok(Array.isArray(playerMap.x_jsbradgeLineMappings) && playerMap.x_jsbradgeLineMappings.length >= 5);
-  assert.ok(playerMap.x_jsbradgeLineMappings.every(m => m.source === "res://src/Player.ts"));
+  assert.ok(Array.isArray(playerMap.x_godottsxLineMappings) && playerMap.x_godottsxLineMappings.length >= 5);
+  assert.ok(playerMap.x_godottsxLineMappings.every(m => m.source === "res://src/Player.ts"));
 
   // 3. Type-error guard
   const playerTsPath = path.join(blankProject, "src/Player.ts");
   const originalPlayerTs = fs.readFileSync(playerTsPath, "utf8");
-  const beforeBuiltJson = fs.readFileSync(path.join(blankProject, ".jsbradge/built.json"), "utf8");
+  const beforeBuiltJson = fs.readFileSync(path.join(blankProject, ".godottsx/built.json"), "utf8");
   fs.writeFileSync(playerTsPath, `${originalPlayerTs}\nconst brokenTypeCheck: number = "not_a_number";\n`, "utf8");
   runSyncCheck("03-type-error-guard", process.execPath, [cliPath, "build", blankProject], kitDir, {}, false);
-  assert.equal(fs.readFileSync(path.join(blankProject, ".jsbradge/built.json"), "utf8"), beforeBuiltJson);
+  assert.equal(fs.readFileSync(path.join(blankProject, ".godottsx/built.json"), "utf8"), beforeBuiltJson);
   fs.writeFileSync(playerTsPath, originalPlayerTs, "utf8");
 
   // 4. Official Godot 4.6.2 --editor --import + --smoke
@@ -1727,7 +1727,7 @@ async function verifyCrossPlatformWorkflow(kitDir, outRoot) {
     blankProject,
   );
   assert.doesNotMatch(smokeOut, /(?:^|\n)(?:ERROR:|SCRIPT ERROR:)|ObjectDB instances leaked|Resources still in use/u);
-  const smokeData = JSON.parse(smokeOut.match(/^jsbradge_smoke:([^\r\n]+)/m)?.[1] || "null");
+  const smokeData = JSON.parse(smokeOut.match(/^godottsx_smoke:([^\r\n]+)/m)?.[1] || "null");
   assert.equal(smokeData?.label, `Hello TypeScript ${shortSha}`);
   assert.equal(smokeData?.scriptCount, 1);
   assert.deepEqual(smokeData?.diagnostics, []);
@@ -1744,7 +1744,7 @@ async function verifyCrossPlatformWorkflow(kitDir, outRoot) {
       env: {
         ...process.env,
         APPDATA: userHome,
-        JSBRADGE_WORKFLOW_READY_FILE: readyFile,
+        GODOTTSX_WORKFLOW_READY_FILE: readyFile,
       },
     },
   );
@@ -1783,7 +1783,7 @@ async function verifyCrossPlatformWorkflow(kitDir, outRoot) {
   writeText(path.join(workDir, "06-live-hot-reload-and-debug.log"), fullLiveLog);
   assert.equal(liveExitCode, 0, `运行期热重载退出码 ${liveExitCode}:\n${fullLiveLog}`);
   assert.doesNotMatch(fullLiveLog, /(?:^|\n)(?:ERROR:|SCRIPT ERROR:)|ObjectDB instances leaked|Resources still in use/u);
-  const wfData = JSON.parse(fullLiveLog.match(/^jsbradge_workflow_done:([^\r\n]+)/m)?.[1] || "null");
+  const wfData = JSON.parse(fullLiveLog.match(/^godottsx_workflow_done:([^\r\n]+)/m)?.[1] || "null");
   assert.equal(wfData?.reloadedLabel, `Hot Reloaded TypeScript ${shortSha}`);
   assert.equal(wfData?.reloadCount, 1);
   assert.equal(wfData?.playerInstanceId, initialLive.playerInstanceId);
@@ -1805,7 +1805,7 @@ async function verifyCrossPlatformWorkflow(kitDir, outRoot) {
   const winDist = path.join(allDistDir, "windows");
   const winManifest = readJson(path.join(winDist, "distribution.json"));
   assert.equal(winManifest.runtimeSha256, releaseSha);
-  assert.equal(sha256(path.join(winDist, "jsbradge_runtime.dll")), releaseSha);
+  assert.equal(sha256(path.join(winDist, "godottsx_runtime.dll")), releaseSha);
   const cleanRoomCwd = path.join(workDir, "clean-room-cwd");
   const cleanRoomAppData = path.join(workDir, "clean-room-appdata");
   fs.mkdirSync(cleanRoomCwd, { recursive: true });
@@ -1833,7 +1833,7 @@ async function verifyCrossPlatformWorkflow(kitDir, outRoot) {
   writeText(path.join(workDir, "08-standalone-cleanroom-windows-exe.log"), standaloneLog);
   assert.ifError(standaloneRun.error);
   assert.equal(standaloneRun.status, 0, standaloneLog);
-  const standaloneSmoke = JSON.parse(standaloneLog.match(/^jsbradge_smoke:([^\r\n]+)/m)?.[1] || "null");
+  const standaloneSmoke = JSON.parse(standaloneLog.match(/^godottsx_smoke:([^\r\n]+)/m)?.[1] || "null");
   assert.equal(standaloneSmoke?.label, `Hot Reloaded TypeScript ${shortSha}`);
   checks.push({ name: "08-cleanroom-windows-exe", status: 0, passed: true, smoke: standaloneSmoke });
 
@@ -1858,14 +1858,14 @@ async function verifyCrossPlatformWorkflow(kitDir, outRoot) {
   assert.equal(fs.existsSync(path.join(webDist, "index.html")), true);
   assert.equal(fs.existsSync(path.join(webDist, "index.wasm")), true);
   assert.equal(fs.existsSync(path.join(webDist, "index.side.wasm")), false);
-  assert.equal(fs.existsSync(path.join(webDist, "jsbradge_runtime.wasm")), false);
+  assert.equal(fs.existsSync(path.join(webDist, "godottsx_runtime.wasm")), false);
   assert.equal(fs.existsSync(path.join(webDist, "index.pck")), true);
   checks.push({ name: "10-standalone-web-wasm-distribution", status: 0, passed: true, wasmMode: webDistManifest.wasmMode, runtimeSha256: webDistManifest.runtimeSha256 });
 
   // 7D. Verify WeChat & Douyin Mini-Game standalone distributions
   for (const [idx, platform] of [[11, "wechat"], [12, "douyin"]]) {
     const mgDist = path.join(allDistDir, platform);
-    const pkgManifest = readJson(path.join(mgDist, "jsbradge.package.json"));
+    const pkgManifest = readJson(path.join(mgDist, "godottsx.package.json"));
     assert.equal(pkgManifest.profile.projectId, "MyCrossPlatformGame");
     assert.equal(pkgManifest.profile.godotMainScene, "res://main.tscn");
     assert.equal(pkgManifest.runtimeBackend.embeddedJsEngineIncluded, false);
@@ -1876,7 +1876,7 @@ async function verifyCrossPlatformWorkflow(kitDir, outRoot) {
       [
         "-e",
         "const m = require(process.argv[1]); if (typeof m.Player !== 'function') process.exit(3);",
-        path.join(mgDist, "jsbradge_minigame_js_resources/entry.js"),
+        path.join(mgDist, "godottsx_minigame_js_resources/entry.js"),
       ],
       { cwd: workDir, windowsHide: true, encoding: "utf8" },
     );

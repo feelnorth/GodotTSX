@@ -12,7 +12,7 @@ const {
   validateProjectSourceIdentityEvidence,
 } = require("../tools/windows-v8-canonical-commercial/project-source-identity.cjs");
 
-const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-project-source-identity-"));
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-project-source-identity-"));
 try {
   const first = fixture(path.join(tempRoot, "first"), "2026-08-21T00:00:00.000Z", path.join(tempRoot, "source-a"));
   const second = fixture(path.join(tempRoot, "second"), "2026-08-21T00:01:00.000Z", path.join(tempRoot, "source-b"));
@@ -42,10 +42,10 @@ try {
   assert.notEqual(first.identity.projectSourceSha256, changedOrdinaryIdentity.projectSourceSha256);
 
   const armA = prefixedFixture(path.join(tempRoot, "arm-a"), "godotjs");
-  const armB = prefixedFixture(path.join(tempRoot, "arm-b"), "jsbradge");
+  const armB = prefixedFixture(path.join(tempRoot, "arm-b"), "godottsx");
   assert.equal(armA.identity.projectSourceSha256, armB.identity.projectSourceSha256);
   assert.equal(armA.identity.evidence.projectPathNormalization.originalProjectPrefix, "godotjs");
-  assert.equal(armB.identity.evidence.projectPathNormalization.originalProjectPrefix, "jsbradge");
+  assert.equal(armB.identity.evidence.projectPathNormalization.originalProjectPrefix, "godottsx");
 } finally {
   fs.rmSync(tempRoot, { recursive: true, force: true });
 }
@@ -56,7 +56,7 @@ function fixture(root, generatedAt, sourceDir, resources = null, extra = null) {
   fs.mkdirSync(path.join(root, path.dirname(MINIGAME_RESOURCES_MANIFEST_PATH)), { recursive: true });
   fs.writeFileSync(path.join(root, "entry.js"), "stable\n", "utf8");
   const value = {
-    generatedBy: "JsBradge build-minigame-js-resources",
+    generatedBy: "GodotTSX build-minigame-js-resources",
     generatedAt,
     sourceDir,
     mode: "copy",
@@ -80,7 +80,7 @@ function prefixedFixture(root, projectPrefix) {
   fs.mkdirSync(path.join(root, path.dirname(MINIGAME_RESOURCES_MANIFEST_PATH)), { recursive: true });
   const manifestPath = path.join(root, ...MINIGAME_RESOURCES_MANIFEST_PATH.split("/"));
   fs.writeFileSync(manifestPath, `${JSON.stringify({
-    generatedBy: "JsBradge build-minigame-js-resources",
+    generatedBy: "GodotTSX build-minigame-js-resources",
     generatedAt: "2026-08-21T00:00:00.000Z",
     sourceDir: path.join(root, "source"),
     mode: "copy",

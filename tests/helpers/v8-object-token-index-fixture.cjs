@@ -23,21 +23,21 @@ const common=String.raw`
 #include <thread>
 #include <utility>
 #include <vector>
-#define JSBRADGE_ENABLE_TEST_PROBES 0
-#define JSBRADGE_NATIVE_CALL_SPEED 1
+#define GODOTTSX_ENABLE_TEST_PROBES 0
+#define GODOTTSX_NATIVE_CALL_SPEED 1
 static uint64_t checks=0;
 static void check(bool ok){++checks;if(!ok){std::fprintf(stderr,"controlled assertion: %llu\n",checks);std::exit(41);}}
 static thread_local int allocations_left=-1;
 void*operator new(size_t n){if(allocations_left==0)throw std::bad_alloc();if(allocations_left>0)--allocations_left;void*p=std::malloc(n?n:1);if(!p)throw std::bad_alloc();return p;}
 void operator delete(void*p)noexcept{std::free(p);}void operator delete(void*p,size_t)noexcept{std::free(p);}
-struct Object{};struct JsBradgeTypedBindingRegistry{};using JsBradgeEngineObjectV1=void*;
+struct Object{};struct GodotTSXTypedBindingRegistry{};using GodotTSXEngineObjectV1=void*;
 struct ObjectID{uint64_t value=0;};
 `;
 const production=[];
 function world(ns,s,newer){
  const typeMarkers=["enum class V8TypedObjectOwnership :","enum class V8TypedResolveRole :","struct V8TypedReceiverTokenSnapshot {","class V8TypedCallbackAddressProof {","enum class V8TypedPairContext :","struct V8TypedCallPinDisposition {","struct V8TypedGodotObjectOpaque {","struct V8TypedObjectRecord {","struct ValidatedV8TypedReceiver {"];
  const types=typeMarkers.map(m=>take(s.h,m)+";").join("\n");
- const constants=s.h.slice(s.h.indexOf("inline constexpr int JSBRADGE_TYPED_OBJECT_TOKEN_FIELD_COUNT ="),s.h.indexOf("\nbool encode_v8_typed_receiver_uint32("));
+ const constants=s.h.slice(s.h.indexOf("inline constexpr int GODOTTSX_TYPED_OBJECT_TOKEN_FIELD_COUNT ="),s.h.indexOf("\nbool encode_v8_typed_receiver_uint32("));
  const stage=take(s.h,"enum class RecordValidationStage :")+";";
  const pageTypes=newer?select(page,true).source:"using RecordPage=std::unique_ptr<V8TypedObjectRecord[]>;";
  const methods=["bool V8TypedObjectArena::allocate_page()","bool V8TypedObjectArena::owns_record_address(","bool V8TypedObjectArena::prove_callback_record_address(","bool V8TypedObjectArena::record_context_valid(","bool V8TypedObjectArena::resolve_record_pointer(","bool V8TypedObjectArena::resolve_record_pointer_fields_to(","bool V8TypedObjectArena::is_owner_thread() const"].map(m=>take(s.a,m));
@@ -54,7 +54,7 @@ class V8TypedObjectArena {public:
  ${stage}
  std::vector<RecordPage>pages;std::vector<RecordAddressRange>record_address_ranges;std::vector<V8TypedObjectRecord*>free_list;
  bool disposed=false,runtime_epoch_exhausted=false,generation_exhausted=false,owner_thread_is_godot_main_thread=true;
- std::thread::id owner_thread=std::this_thread::get_id();JsBradgeTypedBindingRegistry backing_registry,*registry=&backing_registry;uint32_t arena_runtime_id=7;
+ std::thread::id owner_thread=std::this_thread::get_id();GodotTSXTypedBindingRegistry backing_registry,*registry=&backing_registry;uint32_t arena_runtime_id=7;
  uint32_t runtime_id()const{return arena_runtime_id;}
  static V8TypedObjectArena*from_isolate(v8::Isolate*i){return i?static_cast<V8TypedObjectArena*>(i->GetData(0)):nullptr;}
  bool allocate_page();bool owns_record_address(const V8TypedObjectRecord*)const;
@@ -190,7 +190,7 @@ int main(int argc,char**argv){
 const program=common+world("old_flow",versions.before,false)+world("new_flow",versions.after,true)+main;
 const work=fs.mkdtempSync(path.join(root,".generated-checks/v8-object-token-index-")),file=path.join(work,"contract.cpp"),exe=path.join(work,"contract.exe");
 fs.writeFileSync(file,program,{flag:"wx"});
-const settings=JSON.parse(fs.readFileSync(path.join(root,".generated-checks/godotjs-shared-v8-module/GodotJS/jsbradge-v8-build-settings.json"),"utf8").replace(/^\uFEFF/u,""));
+const settings=JSON.parse(fs.readFileSync(path.join(root,".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json"),"utf8").replace(/^\uFEFF/u,""));
 const sdk=path.join(root,".third_party_cache/puerts-backend-v8/v8_13.6.233.17"),lib=path.join(sdk,"Lib/Win64/wee8.lib");
 assert.equal(sha(fs.readFileSync(lib)),"6ace4ae8b09d5db79afab40f52a173e94a0018bd9b96283e73a5bb91d257b7ea");
 let install=path.dirname(settings.compilerExecutable);for(let n=0;n<7;n++)install=path.dirname(install);

@@ -14,7 +14,7 @@ func _run() -> void:
 		return
 	var scene: Node = packed_scene.instantiate()
 	root.add_child(scene)
-	var runtime: Node = scene.get_node_or_null("JsBradgeRuntime")
+	var runtime: Node = scene.get_node_or_null("GodotTSXRuntime")
 	var manager: Node = scene.get_node_or_null("BasketballRuntimeService")
 	if not _require(runtime != null and manager != null, "commonjs_lifecycle_nodes_missing"):
 		return

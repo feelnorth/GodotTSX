@@ -97,5 +97,5 @@
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = exportsObject;
   }
-  root.__jsbradgeMiniGameSharedResponse = exportsObject;
+  root.__godottsxMiniGameSharedResponse = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

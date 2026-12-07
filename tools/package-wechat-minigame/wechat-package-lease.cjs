@@ -89,7 +89,7 @@ function inspectWechatCollectionPackage(options) {
   const expectedSession = String(options && options.expectedSession || "");
   const expectedEndpoint = String(options && options.expectedEndpoint || "");
   const stage = String(options && options.stage || "unknown");
-  const manifestPath = path.join(packageDir, "jsbradge.package.json");
+  const manifestPath = path.join(packageDir, "godottsx.package.json");
   const gameJsPath = path.join(packageDir, "game.js");
   const manifestBytes = fs.readFileSync(manifestPath);
   const manifestSha256 = sha256Buffer(manifestBytes);
@@ -111,10 +111,10 @@ function inspectWechatCollectionPackage(options) {
 
   const gameJs = fs.readFileSync(gameJsPath, "utf8");
   const gameJsSessionInjected = gameJs.includes(
-    `root.__jsbradgeRuntimeLogSession = ${JSON.stringify(expectedSession)};`,
+    `root.__godottsxRuntimeLogSession = ${JSON.stringify(expectedSession)};`,
   );
   const gameJsEndpointInjected = gameJs.includes(
-    `root.__jsbradgeRuntimeLogEndpoint = ${JSON.stringify(expectedEndpoint)};`,
+    `root.__godottsxRuntimeLogEndpoint = ${JSON.stringify(expectedEndpoint)};`,
   );
   if (!gameJsSessionInjected) {
     throw new Error(`微信采集包 ${stage} 的 game.js 未注入当前 session：${expectedSession || "<empty>"}。`);

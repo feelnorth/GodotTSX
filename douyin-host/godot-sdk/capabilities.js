@@ -45,5 +45,5 @@
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = exportsObject;
   }
-  root.__jsbradgeGodotDouyinCapabilitiesModule = exportsObject;
+  root.__godottsxGodotDouyinCapabilitiesModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

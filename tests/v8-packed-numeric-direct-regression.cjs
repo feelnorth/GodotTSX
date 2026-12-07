@@ -6,9 +6,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.join(__dirname, "..");
-const methods = read("native/jsbradge_runtime/backends/v8/v8_native_variant_container_methods.cpp");
-const wrapper = read("native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.cpp");
-const typed = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
+const methods = read("native/godottsx_runtime/backends/v8/v8_native_variant_container_methods.cpp");
+const wrapper = read("native/godottsx_runtime/backends/v8/v8_native_variant_wrapper.cpp");
+const typed = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
 
 assert.match(methods, /#include <godot_cpp\/variant\/variant_internal\.hpp>/);
 
@@ -62,8 +62,8 @@ for (const symbol of ["packed_size", "packed_get", "packed_set", "packed_push_al
 assert.match(methods, /numeric_limits\s*<\s*uint8_t\s*>/);
 assert.match(methods, /numeric_limits\s*<\s*int32_t\s*>/);
 assert.match(methods, /IsBigInt\s*\(/);
-assert.match(methods, /JSBRADGE_MAX_SAFE_INTEGER/);
-assert.match(wrapper, /JsBradgeNativeVariantRecord/);
+assert.match(methods, /GODOTTSX_MAX_SAFE_INTEGER/);
+assert.match(wrapper, /GodotTSXNativeVariantRecord/);
 assert.match(typed, /make_v8_native_variant_wrapper\s*\(/);
 assert.doesNotMatch(`${methods}\n${wrapper}\n${typed}`, /V8OwnedVariantCell|variant_cells\s*\(|release_queue/);
 

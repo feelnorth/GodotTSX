@@ -299,5 +299,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotFileInfoModule = exportsObject;
+  root.__godottsxGodotFileInfoModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

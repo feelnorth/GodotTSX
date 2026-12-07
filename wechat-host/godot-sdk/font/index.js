@@ -77,5 +77,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotFontModule = exportsObject;
+  root.__godottsxGodotFontModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

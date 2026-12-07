@@ -54,10 +54,10 @@ for (const [member, expectation] of Object.entries(expectedMembers)) {
   assert.equal(candidate.reason, "methodbind-signature-family");
 }
 
-const valueHeader = read("native/jsbradge_runtime/core/jsbradge_typed_value_codec.h");
-const valueImpl = read("native/jsbradge_runtime/core/jsbradge_typed_value_codec.cpp");
-const returnHeader = read("native/jsbradge_runtime/core/jsbradge_typed_return.h");
-const registryCpp = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
+const valueHeader = read("native/godottsx_runtime/core/godottsx_typed_value_codec.h");
+const valueImpl = read("native/godottsx_runtime/core/godottsx_typed_value_codec.cpp");
+const returnHeader = read("native/godottsx_runtime/core/godottsx_typed_return.h");
+const registryCpp = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp");
 const generator = read("tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs");
 const jsFacade = read("js-core/godot-typed-api.ts");
 
@@ -77,8 +77,8 @@ for (const [type, expectation] of Object.entries(typedValueExpectations)) {
   assert.match(returnHeader, new RegExp(`\\b${expectation.kind}\\b`), `typed return kind must include ${expectation.kind}.`);
   assert.match(valueHeader, new RegExp(`encode_${expectation.codec}\\b`), `${type} encoder must be declared.`);
   assert.match(valueHeader, new RegExp(`decode_${expectation.codec}\\b`), `${type} decoder must be declared.`);
-  assert.match(valueImpl, new RegExp(`JsBradgeTypedValueCodec::encode_${expectation.codec}\\b`), `${type} encoder must be implemented.`);
-  assert.match(valueImpl, new RegExp(`JsBradgeTypedValueCodec::decode_${expectation.codec}\\b`), `${type} decoder must be implemented.`);
+  assert.match(valueImpl, new RegExp(`GodotTSXTypedValueCodec::encode_${expectation.codec}\\b`), `${type} encoder must be implemented.`);
+  assert.match(valueImpl, new RegExp(`GodotTSXTypedValueCodec::decode_${expectation.codec}\\b`), `${type} decoder must be implemented.`);
   assert.match(valueImpl, new RegExp(`Variant::${expectation.variant}`), `${type} must round-trip through Variant conversion.`);
   assert.match(registryCpp, new RegExp(`\\b${type}\\s+${expectation.slot}\\b`), `${type} must have a typed ptrcall slot.`);
   assert.match(registryCpp, new RegExp(`type == "${type}"`), `${type} must be accepted by ptrcall type checks.`);

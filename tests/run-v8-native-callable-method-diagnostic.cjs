@@ -42,15 +42,15 @@ assert.equal(freshness.provenanceValid, true);
 
 const sdkRoot = path.join(root, "godot-js-bridge-demo", "native-js", "basketball");
 const sdkModules = [
-  "jsbradge/generated/godot.typed.generated.js",
-  "jsbradge/generated/godot.typed.ids.js",
-  "jsbradge/generated/godot.full.generated.js",
-  "jsbradge/generated/godot.full.ids.js",
-  "jsbradge/godot-typed-api.js",
-  "jsbradge/godot-typed-internal.js",
-  "jsbradge/godot-runtime-context.js",
-  "jsbradge/godot-native-containers.js",
-  "jsbradge/godot-variant-types.js",
+  "godottsx/generated/godot.typed.generated.js",
+  "godottsx/generated/godot.typed.ids.js",
+  "godottsx/generated/godot.full.generated.js",
+  "godottsx/generated/godot.full.ids.js",
+  "godottsx/godot-typed-api.js",
+  "godottsx/godot-typed-internal.js",
+  "godottsx/godot-runtime-context.js",
+  "godottsx/godot-native-containers.js",
+  "godottsx/godot-variant-types.js",
 ];
 for (const modulePath of sdkModules) {
   assert.ok(fs.existsSync(path.join(sdkRoot, modulePath)), `SDK module is missing: ${modulePath}`);
@@ -73,21 +73,21 @@ fs.writeFileSync(path.join(project, "project.godot"), [
   'config/features=PackedStringArray("4.6")',
   "",
 ].join("\n"));
-fs.mkdirSync(path.join(project, "addons/jsbradge_runtime/bin/windows/release-v8"), { recursive: true });
-fs.writeFileSync(path.join(project, "addons/jsbradge_runtime/jsbradge_runtime.gdextension"), [
+fs.mkdirSync(path.join(project, "addons/godottsx_runtime/bin/windows/release-v8"), { recursive: true });
+fs.writeFileSync(path.join(project, "addons/godottsx_runtime/godottsx_runtime.gdextension"), [
   "[configuration]",
-  'entry_symbol="jsbradge_runtime_library_init"',
+  'entry_symbol="godottsx_runtime_library_init"',
   "compatibility_minimum = 4.4",
   "",
   "[libraries]",
-  'windows.debug.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"',
-  'windows.release.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"',
+  'windows.debug.x86_64 = "res://addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"',
+  'windows.release.x86_64 = "res://addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"',
   "",
 ].join("\n"));
 fs.mkdirSync(path.join(project, ".godot"), { recursive: true });
 fs.writeFileSync(
   path.join(project, ".godot/extension_list.cfg"),
-  "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n",
+  "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n",
 );
 fs.writeFileSync(
   path.join(project, ".godot/global_script_class_cache.cfg"),
@@ -95,24 +95,24 @@ fs.writeFileSync(
 );
 fs.copyFileSync(
   artifact.artifactPath,
-  path.join(project, "addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"),
+  path.join(project, "addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"),
 );
 
 const writeCurrentV8Sdk = require("./helpers/v8-current-sdk.cjs");
 writeCurrentV8Sdk(root, bundle, sdkModules, bindingProfile);
 fs.writeFileSync(path.join(bundle, "entry.js"), [
   '"use strict";',
-  'const ctx = require("./jsbradge/godot-runtime-context.js");',
-  'const api = require("./jsbradge/godot-typed-api.js");',
-  'const sdk = require("./jsbradge/generated/godot.full.generated.js");',
-  'const containers = require("./jsbradge/godot-native-containers.js");',
-  'const { CallableVariant } = require("./jsbradge/godot-variant-types.js");',
+  'const ctx = require("./godottsx/godot-runtime-context.js");',
+  'const api = require("./godottsx/godot-typed-api.js");',
+  'const sdk = require("./godottsx/generated/godot.full.generated.js");',
+  'const containers = require("./godottsx/godot-native-containers.js");',
+  'const { CallableVariant } = require("./godottsx/godot-variant-types.js");',
   'ctx.setGodotRuntimeBridge(api.createGlobalTypedBindingBridge());',
-  'globalThis.__jsbradgeCallableMethodHealth = function() {',
+  'globalThis.__godottsxCallableMethodHealth = function() {',
   '  return { ok: typeof sdk.Node3D === "function" && typeof CallableVariant.create === "function" };',
   '};',
-  'globalThis.__jsbradgeNativeDispatch = function(event) {',
-  '  if (!event || event.type !== "jsbradge.nativeCallableMethodDiagnostic") {',
+  'globalThis.__godottsxNativeDispatch = function(event) {',
+  '  if (!event || event.type !== "godottsx.nativeCallableMethodDiagnostic") {',
   '    return { ok: false, error: "unexpected_event" };',
   '  }',
   '  let parent = null;',
@@ -258,29 +258,29 @@ fs.writeFileSync(path.join(bundle, "entry.js"), [
   '};',
   "",
 ].join("\n"));
-fs.writeFileSync(path.join(bundle, "jsbradge.bundle.json"), `${JSON.stringify({
+fs.writeFileSync(path.join(bundle, "godottsx.bundle.json"), `${JSON.stringify({
   name: "v8-native-callable-method-diagnostic",
   entry: "entry.js",
-  healthCheckFunction: "__jsbradgeCallableMethodHealth",
+  healthCheckFunction: "__godottsxCallableMethodHealth",
   modules: ["entry.js", ...sdkModules],
-  runtimeContract: "jsbradge-jsenv-v1",
+  runtimeContract: "godottsx-jsenv-v1",
   supportedBackends: ["v8"],
 }, null, 2)}\n`);
 fs.mkdirSync(path.join(project, "tests"), { recursive: true });
 fs.writeFileSync(path.join(project, "tests/headless_v8_native_callable_method.gd"), [
   "extends SceneTree",
   "",
-  "const MANIFEST := \"res://bundle/jsbradge.bundle.json\"",
+  "const MANIFEST := \"res://bundle/godottsx.bundle.json\"",
   "",
   "func _init() -> void:",
   "  call_deferred(\"_run\")",
   "",
   "func _run() -> void:",
-  "  var runtime := JsBradgeRuntime.new()",
+  "  var runtime := GodotTSXRuntime.new()",
   "  root.add_child(runtime)",
   "  runtime.initialize_runtime({\"requestedEngine\": \"v8\", \"runtimePlatform\": \"windows\", \"dispatcherBackend\": \"native-typed-binding\", \"bundleName\": \"v8-native-callable-method-diagnostic\"})",
   "  var loaded: Dictionary = runtime.load_bundle_manifest({\"manifestPath\": MANIFEST, \"runtimePlatform\": \"windows\", \"requestedEngine\": \"v8\", \"dispatcherBackend\": \"native-typed-binding\", \"bundleName\": \"v8-native-callable-method-diagnostic\"})",
-  "  var result: Dictionary = runtime.call_ts_instance(\"jsbradge.nativeCallableMethodDiagnostic\", {}) if loaded.get(\"ok\", false) else {\"ok\": false, \"error\": \"bundle_load_failed\"}",
+  "  var result: Dictionary = runtime.call_ts_instance(\"godottsx.nativeCallableMethodDiagnostic\", {}) if loaded.get(\"ok\", false) else {\"ok\": false, \"error\": \"bundle_load_failed\"}",
   "  var report := {\"ok\": loaded.get(\"ok\", false) and result.get(\"ok\", false), \"loaded\": loaded, \"result\": result}",
   "  print(\"native_callable_method_diagnostic_report:%s\" % JSON.stringify(report))",
   "  runtime.dispose_runtime()",
@@ -293,15 +293,15 @@ fs.writeFileSync(path.join(project, "tests/headless_v8_native_callable_method.gd
 const godot = resolveCustomGodotExecutable();
 const userHome = path.join(project, "user-home");
 fs.mkdirSync(path.join(userHome, "xdg-config"), { recursive: true });
-const usePublicMode = Boolean(process.env.JSBRADGE_OFFICIAL_GODOT_BIN);
+const usePublicMode = Boolean(process.env.GODOTTSX_OFFICIAL_GODOT_BIN);
 const run = spawnSync(godot, ["--headless", "--path", project, "--script", "res://tests/headless_v8_native_callable_method.gd", "--quit-after", "60"], {
   cwd: root,
   env: {
     ...process.env,
     APPDATA: userHome,
     XDG_CONFIG_HOME: path.join(userHome, "xdg-config"),
-    JSBRADGE_ENGINE_TYPED_HOST_MODE: usePublicMode ? "public-gdextension" : "engine-typed-host-required",
-    JSBRADGE_EXPECTED_RUNTIME_ENGINE: "v8",
+    GODOTTSX_ENGINE_TYPED_HOST_MODE: usePublicMode ? "public-gdextension" : "engine-typed-host-required",
+    GODOTTSX_EXPECTED_RUNTIME_ENGINE: "v8",
   },
   encoding: "utf8",
   timeout: 60000,
@@ -313,7 +313,7 @@ fs.writeFileSync(path.join(runRoot, "output.log"), output, "utf8");
 const marker = /native_callable_method_diagnostic_report:(\{[^\r\n]+\})/u.exec(output);
 const report = marker ? JSON.parse(marker[1]) : null;
 const evidence = {
-  schema: "jsbradge-v8-native-callable-method-diagnostic-v1",
+  schema: "godottsx-v8-native-callable-method-diagnostic-v1",
   timingCollected: false,
   bindingProfile,
   runtimeArtifact: artifact.artifactPath,
@@ -337,8 +337,8 @@ console.log(JSON.stringify({ ...evidence, runRoot }));
 
 function resolveCustomGodotExecutable() {
   const candidates = [
-    process.env.JSBRADGE_OFFICIAL_GODOT_BIN,
-    process.env.JSBRADGE_ENGINE_TYPED_HOST_GODOT_BIN,
+    process.env.GODOTTSX_OFFICIAL_GODOT_BIN,
+    process.env.GODOTTSX_ENGINE_TYPED_HOST_GODOT_BIN,
     path.join(root, ".tools", "godot-4.6.2-src", "bin", "godot.windows.editor.x86_64.exe"),
   ].filter(Boolean);
   const found = candidates.find(candidate => fs.existsSync(candidate));

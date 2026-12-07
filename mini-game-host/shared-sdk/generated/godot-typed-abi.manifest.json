@@ -27,7 +27,7 @@
     "GodotPackedColorArray"
   ],
   "nativeContainerProtocol": {
-    "contract": "jsbradge-typed-abi-v2",
+    "contract": "godottsx-typed-abi-v2",
     "createOperation": "CREATE_CONTAINER",
     "createOperationCode": 13,
     "clearOperation": "CLEAR",

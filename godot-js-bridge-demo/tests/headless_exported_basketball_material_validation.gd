@@ -53,11 +53,11 @@ func _run() -> void:
 
 
 func _resolve_exported_scene_path() -> String:
-	var explicit_path := OS.get_environment("JSBRADGE_EXPORTED_BASKETBALL_SCENE_PATH").strip_edges()
+	var explicit_path := OS.get_environment("GODOTTSX_EXPORTED_BASKETBALL_SCENE_PATH").strip_edges()
 	if explicit_path != "":
 		return explicit_path
 
-	var basename := OS.get_environment("JSBRADGE_EXPORTED_BASKETBALL_SCENE_BASENAME").strip_edges()
+	var basename := OS.get_environment("GODOTTSX_EXPORTED_BASKETBALL_SCENE_BASENAME").strip_edges()
 	if basename == "":
 		basename = DEFAULT_EXPORTED_SCENE_BASENAME
 	return _find_exported_scene(EXPORTED_ROOT, "-%s.scn" % basename)

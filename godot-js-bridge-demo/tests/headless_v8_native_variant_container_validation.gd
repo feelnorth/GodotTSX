@@ -1,14 +1,14 @@
 extends SceneTree
 
 var _failures: Array[String] = []
-const TYPED_SDK_MANIFEST := "res://bundle/jsbradge.bundle.json"
+const TYPED_SDK_MANIFEST := "res://bundle/godottsx.bundle.json"
 
 func _init() -> void:
 	call_deferred("_run")
 
 
 func _run() -> void:
-	var runtime := JsBradgeRuntime.new()
+	var runtime := GodotTSXRuntime.new()
 	root.add_child(runtime)
 	runtime.initialize_runtime({
 		"requestedEngine": "v8",
@@ -167,7 +167,7 @@ func _run() -> void:
 	runtime.queue_free()
 	_finish()
 
-func _load_typed_sdk(runtime: JsBradgeRuntime) -> bool:
+func _load_typed_sdk(runtime: GodotTSXRuntime) -> bool:
 	var load_result: Dictionary = runtime.load_bundle_manifest({
 		"manifestPath": TYPED_SDK_MANIFEST,
 		"runtimePlatform": "windows",

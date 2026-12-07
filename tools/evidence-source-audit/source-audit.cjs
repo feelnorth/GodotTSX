@@ -133,11 +133,11 @@ function requireString(value, label) {
 }
 
 function resolveSourceCommit(rootDir, explicitSourceCommit) {
-  return String(explicitSourceCommit || process.env.JSBRADGE_SOURCE_COMMIT || currentGitCommit(rootDir)).trim();
+  return String(explicitSourceCommit || process.env.GODOTTSX_SOURCE_COMMIT || currentGitCommit(rootDir)).trim();
 }
 
 function resolveExpectedSourceCommit(rootDir, explicitExpectedSourceCommit) {
-  return String(explicitExpectedSourceCommit || process.env.JSBRADGE_SOURCE_COMMIT || currentGitCommit(rootDir)).trim();
+  return String(explicitExpectedSourceCommit || process.env.GODOTTSX_SOURCE_COMMIT || currentGitCommit(rootDir)).trim();
 }
 
 function currentGitCommit(rootDir) {

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 
-// 验证 JsBradge 开源文档体系（README.md + doc/ + sample-game/high-performance-patterns）链接完整性、
+// 验证 GodotTSX 开源文档体系（README.md + doc/ + sample-game/high-performance-patterns）链接完整性、
 // Auto-AOT 准入边界，以及配套范例在严格 tsc 类型检查、开发增量模式与商业加固 .exe 模式下的端到端可运行性。
 const assert = require("node:assert/strict");
 const childProcess = require("node:child_process");
@@ -15,11 +15,11 @@ const ts = require(path.join(root, "node_modules/typescript"));
 const {
   canAutoCompileNormalTsModuleAsAot,
   compileProjectAotNativeDll,
-} = require("../tools/jsbradge-aot/compile-ts-aot.cjs");
+} = require("../tools/godottsx-aot/compile-ts-aot.cjs");
 const {
   runBundleOnce,
   runExportWindows,
-} = require("../tools/jsbradge-cli/jsbradge-cli.cjs");
+} = require("../tools/godottsx-cli/godottsx-cli.cjs");
 
 function copyDirRecursive(srcDir, dstDir) {
   fs.mkdirSync(dstDir, { recursive: true });
@@ -83,14 +83,14 @@ async function main() {
   for (const requiredKeyword of [
     "Vector2",
     "defineStruct",
-    "// @jsbradge-aot",
+    "// @godottsx-aot",
     "import * as",
     "parallelFor",
     "runTaskAsync",
     "WorkerPool.run",
     "HotUpdate",
     "--trim-bindings",
-    "JsBradge Studio",
+    "GodotTSX Studio",
   ]) {
     assert.ok(
       combinedDocCorpus.includes(requiredKeyword),
@@ -151,7 +151,7 @@ export class DamageFormula {
     );
     fs.writeFileSync(
       path.join(projDir, ".godot/extension_list.cfg"),
-      "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n",
+      "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n",
       "utf8",
     );
     fs.writeFileSync(
@@ -166,13 +166,13 @@ export class DamageFormula {
       "utf8",
     );
 
-    // 使用真实 CLI `init` 命令初始化工程（自动部署 addons/、libs/jsbradge/*.d.ts 与 tsconfig.json）
+    // 使用真实 CLI `init` 命令初始化工程（自动部署 addons/、libs/godottsx/*.d.ts 与 tsconfig.json）
     const initRes = childProcess.spawnSync(
       process.execPath,
-      [path.join(root, "tools/jsbradge-cli/jsbradge-cli.cjs"), "init", "--project", projDir, "--profile", "speed"],
+      [path.join(root, "tools/godottsx-cli/godottsx-cli.cjs"), "init", "--project", projDir, "--profile", "speed"],
       { cwd: root, encoding: "utf8", windowsHide: true },
     );
-    assert.equal(initRes.status, 0, `jsbradge init 失败:\n${initRes.stdout}\n${initRes.stderr}`);
+    assert.equal(initRes.status, 0, `godottsx init 失败:\n${initRes.stdout}\n${initRes.stderr}`);
     copyDirRecursive(path.join(sampleRoot, "scripts"), path.join(projDir, "scripts"));
 
     const tsconfigPath = path.join(projDir, "tsconfig.json");

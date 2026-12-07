@@ -3,12 +3,12 @@
 // 只生成独立Windows验收项目；GDScript只调度、GC、reload和读取真实状态。
 function entrySource(spec) {
   return `"use strict";
-const ctx = require("./jsbradge/godot-runtime-context.js");
-const api = require("./jsbradge/godot-typed-api.js");
-const sdk = require("./jsbradge/generated/godot.typed.generated.js");
+const ctx = require("./godottsx/godot-runtime-context.js");
+const api = require("./godottsx/godot-typed-api.js");
+const sdk = require("./godottsx/generated/godot.typed.generated.js");
 ctx.setGodotRuntimeBridge(api.createGlobalTypedBindingBridge());
-require("./jsbradge/generated/godot.full.generated.js");
-const { CallableVariant } = require("./jsbradge/godot-variant-types.js");
+require("./godottsx/generated/godot.full.generated.js");
+const { CallableVariant } = require("./godottsx/godot-variant-types.js");
 const SPEC = ${JSON.stringify(spec)};
 const ensure = (value, name) => { if (!value) throw new Error(name); };
 let owner = null, nodes = [], array = null, dictionary = null, callable = null;
@@ -83,7 +83,7 @@ function cleanup() {
   ensure(rejected && owner.getChildCount() === 0, "retired wrapper rejection");
   suspend(); return { ok: true, retiredWrapperRejected: true };
 }
-globalThis.__jsbradgeNativeDispatch = event => {
+globalThis.__godottsxNativeDispatch = event => {
   try {
     switch (event.type) {
       case "long.prepare": return prepare(event.payload);
@@ -150,16 +150,16 @@ func _prepare(create: bool) -> bool:
   sessions.append(prepared)
   return true
 func _run() -> void:
-  progress = FileAccess.open(OS.get_environment("JSBRADGE_CANONICAL_LONG_PROGRESS"), FileAccess.WRITE)
+  progress = FileAccess.open(OS.get_environment("GODOTTSX_CANONICAL_LONG_PROGRESS"), FileAccess.WRITE)
   if not _require(progress != null, "progress_open"): return
-  var boundary_dir := OS.get_environment("JSBRADGE_CANONICAL_LONG_MEMORY_BOUNDARY")
+  var boundary_dir := OS.get_environment("GODOTTSX_CANONICAL_LONG_MEMORY_BOUNDARY")
   if not _require(not boundary_dir.is_empty() and DirAccess.dir_exists_absolute(boundary_dir), "memory_boundary_directory"): return
-  runtime = JsBradgeRuntime.new()
+  runtime = GodotTSXRuntime.new()
   root.add_child(runtime)
   runtime.call("initialize_runtime", {"requestedEngine": "v8", "runtimePlatform": "windows", "dispatcherBackend": "native-typed-binding"})
   var initialized: Dictionary = runtime.call("get_runtime_health")
   if not _require(initialized.get("initialized", false), "initialize", initialized): return
-  var loaded: Dictionary = runtime.call("load_bundle_manifest", {"manifestPath": "res://bundle/jsbradge.bundle.json", "requestedEngine": "v8", "runtimePlatform": "windows", "dispatcherBackend": "native-typed-binding"})
+  var loaded: Dictionary = runtime.call("load_bundle_manifest", {"manifestPath": "res://bundle/godottsx.bundle.json", "requestedEngine": "v8", "runtimePlatform": "windows", "dispatcherBackend": "native-typed-binding"})
   if not _require(loaded.get("ok", false), "bundle_load", loaded): return
   owner = Node3D.new()
   root.add_child(owner)

@@ -6,7 +6,7 @@
 bool V8TypedObjectArena::record_context_valid(
     uint32_t captured_epoch, uint32_t captured_generation) const {
   const bool owner = is_owner_thread();
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
   if (owner) record_context_validation_count += 1;
 #endif
   return owner && !disposed && registry != nullptr &&
@@ -42,7 +42,7 @@ bool V8TypedObjectArena::resolve_record_pointer_fields(
     V8TypedResolveRole role,
     RecordValidationStage stage) const {
   out = ValidatedV8TypedReceiver();
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
   switch (role) {
     case V8TypedResolveRole::RECEIVER:
       receiver_resolve_count += 1;
@@ -109,7 +109,7 @@ bool V8TypedObjectArena::resolve_record_pointer(
     uint32_t captured_generation,
     ValidatedV8TypedReceiver &out,
     V8TypedResolveRole role
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
     , V8TypedCallbackAddressProof *address_proof,
     uint32_t proof_index
 #endif
@@ -121,7 +121,7 @@ bool V8TypedObjectArena::resolve_record_pointer(
   if (!record_context_valid(captured_epoch, captured_generation)) {
     return false;
   }
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
   if (address_proof != nullptr) {
     if (!prove_callback_record_address(candidate, address_proof, proof_index)) return false;
   } else {
@@ -143,7 +143,7 @@ bool V8TypedObjectArena::resolve_record_pointer(
   if (delta % sizeof(V8TypedObjectRecord) != 0) return false;
   const size_t slot_index = size_t(delta / sizeof(V8TypedObjectRecord));
   if (slot_index >= range.slot_count) return false;
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
   }
 #endif
 
@@ -163,7 +163,7 @@ bool V8TypedObjectArena::resolve_record_pointer_pair(
     uint32_t second_captured_generation,
     V8TypedResolveRole second_role,
     ValidatedV8TypedReceiver &out_second
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
     , V8TypedCallbackAddressProof *address_proof
 #endif
     ) const {
@@ -186,7 +186,7 @@ bool V8TypedObjectArena::resolve_record_pointer_pair(
         delta / sizeof(V8TypedObjectRecord) < range.slot_count;
   };
   const auto find_range = [&](uintptr_t address) -> const RecordAddressRange * {
-#if JSBRADGE_NATIVE_CALL_SPEED && JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_ENABLE_TEST_PROBES
     if (address_proof != nullptr) callback_address_first_lookup_count += 1;
 #endif
     const auto upper = std::upper_bound(
@@ -206,20 +206,20 @@ bool V8TypedObjectArena::resolve_record_pointer_pair(
   const uintptr_t second_address =
       reinterpret_cast<uintptr_t>(second_candidate);
   const RecordAddressRange *first_range;
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
   RecordAddressRange saved_range;
   if (address_proof != nullptr && address_proof->has(0)) {
     saved_range = {address_proof->receiver_page_start,
         address_proof->receiver_page_end, address_proof->receiver_page_slots};
     first_range = &saved_range;
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
     callback_address_reuse_count += 1;
 #endif
   } else
 #endif
   first_range = find_range(first_address);
   if (first_range == nullptr) return false;
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
   if (address_proof != nullptr) {
     address_proof->receiver_page_start = first_range->start;
     address_proof->receiver_page_end = first_range->end;
@@ -233,10 +233,10 @@ bool V8TypedObjectArena::resolve_record_pointer_pair(
       ? first_range
       : find_range(second_address);
   if (second_range == nullptr) return false;
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
   if (address_proof != nullptr) address_proof->mask |= uint32_t(1) << 1;
   }
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
   else callback_address_reuse_count += 1;
 #endif
 #endif
@@ -330,7 +330,7 @@ bool V8TypedObjectArena::resolve_pinned_record_after_callback_validation(
   out.native_ptr_slot = &record->opaque.native_ptr;
   out.registry = record->opaque.registry;
   out.class_id = record->opaque.class_id;
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
   receiver_turn_pin_reuse_count += 1;
   receiver_turn_pin_admission_reuse_count += 1;
 #endif
@@ -378,7 +378,7 @@ bool V8TypedObjectArena::pin_record_for_js_turn(
     return false;
   }
   if (record->receiver_turn_pin_queued) {
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
     receiver_turn_pin_reuse_count += 1;
 #endif
     return record->receiver_turn_pin_runtime_id == token.runtime_epoch &&
@@ -389,16 +389,16 @@ bool V8TypedObjectArena::pin_record_for_js_turn(
   // budget until turn end: native_destroyed/finalized records cannot be
   // dereferenced again, and removing their pin only re-enters the existing
   // recycle gate.  Live records remain bounded by the same hard maximum.
-  if (receiver_turn_pin_count >= JSBRADGE_RECEIVER_TURN_PIN_MAX &&
+  if (receiver_turn_pin_count >= GODOTTSX_RECEIVER_TURN_PIN_MAX &&
       receiver_turn_pin_cleanup_needed) {
     receiver_turn_pin_cleanup_needed = false;
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
     receiver_turn_pin_cleanup_scan_count += 1;
 #endif
     V8TypedObjectRecord *cursor = receiver_turn_pin_head;
     while (cursor != nullptr &&
-        receiver_turn_pin_count >= JSBRADGE_RECEIVER_TURN_PIN_MAX) {
-#if JSBRADGE_ENABLE_TEST_PROBES
+        receiver_turn_pin_count >= GODOTTSX_RECEIVER_TURN_PIN_MAX) {
+#if GODOTTSX_ENABLE_TEST_PROBES
       receiver_turn_pin_cleanup_visited_count += 1;
 #endif
       V8TypedObjectRecord *next = cursor->receiver_turn_pin_next;
@@ -428,7 +428,7 @@ bool V8TypedObjectArena::pin_record_for_js_turn(
         // We stop once a slot is available; other invalid pins may remain.
         // Keep a cleanup opportunity until a full scan proves otherwise.
         receiver_turn_pin_cleanup_needed = true;
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
         receiver_turn_pin_release_count += 1;
 #endif
         try_recycle_record_on_owner_thread(cursor);
@@ -436,13 +436,13 @@ bool V8TypedObjectArena::pin_record_for_js_turn(
       cursor = next;
     }
   }
-#if JSBRADGE_ENABLE_TEST_PROBES
-  else if (receiver_turn_pin_count >= JSBRADGE_RECEIVER_TURN_PIN_MAX) {
+#if GODOTTSX_ENABLE_TEST_PROBES
+  else if (receiver_turn_pin_count >= GODOTTSX_RECEIVER_TURN_PIN_MAX) {
     receiver_turn_pin_cleanup_skipped_count += 1;
   }
 #endif
-  if (receiver_turn_pin_count >= JSBRADGE_RECEIVER_TURN_PIN_MAX) {
-#if JSBRADGE_ENABLE_TEST_PROBES
+  if (receiver_turn_pin_count >= GODOTTSX_RECEIVER_TURN_PIN_MAX) {
+#if GODOTTSX_ENABLE_TEST_PROBES
     receiver_turn_pin_fallback_count += 1;
 #endif
     return false;
@@ -457,7 +457,7 @@ bool V8TypedObjectArena::pin_record_for_js_turn(
   receiver_turn_pin_head = record;
   record->receiver_turn_pin_queued = true;
   receiver_turn_pin_count += 1;
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
   receiver_turn_pin_acquire_count += 1;
   receiver_turn_pin_peak_count = std::max<uint64_t>(
       receiver_turn_pin_peak_count, receiver_turn_pin_count);
@@ -471,12 +471,12 @@ bool V8TypedObjectArena::prove_callback_record_address(
     uint32_t proof_index) const {
   if (address_proof == nullptr || proof_index >= 32 || candidate == nullptr) return false;
   if (address_proof->has(proof_index)) {
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
     callback_address_reuse_count += 1;
 #endif
     return true;
   }
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
   callback_address_first_lookup_count += 1;
 #endif
   const uintptr_t address = reinterpret_cast<uintptr_t>(candidate);
@@ -512,7 +512,7 @@ V8DirectRequiredObjectDispatchResult try_v8_direct_required_object_method(
 
   v8::Isolate *isolate = args.GetIsolate();
   V8TypedReceiverTokenSnapshot
-      direct_argument_tokens[JSBRADGE_TYPED_MAX_ARGS];
+      direct_argument_tokens[GODOTTSX_TYPED_MAX_ARGS];
   for (int index = 0; index < args.Length(); index += 1) {
     if (!args[index]->IsObject() ||
         !snapshot_v8_typed_object_receiver(
@@ -524,11 +524,11 @@ V8DirectRequiredObjectDispatchResult try_v8_direct_required_object_method(
   }
 
   ValidatedV8TypedReceiver direct_receiver;
-  JsBradgeValidatedObjectCall direct_validated;
+  GodotTSXValidatedObjectCall direct_validated;
   bool receiver_turn_pinned = false;
-#if JSBRADGE_NATIVE_CALL_SPEED
-  static_assert(JSBRADGE_TYPED_MAX_ARGS <= 32);
-  static_assert(JSBRADGE_TYPED_MAX_ARGS + 1 <= 32);
+#if GODOTTSX_NATIVE_CALL_SPEED
+  static_assert(GODOTTSX_TYPED_MAX_ARGS <= 32);
+  static_assert(GODOTTSX_TYPED_MAX_ARGS + 1 <= 32);
   V8TypedCallbackAddressProof address_proof;
   // Only records completed local attempts; never a liveness or pin proof.
   uint32_t argument_pin_attempt_mask = 0;
@@ -591,7 +591,7 @@ V8DirectRequiredObjectDispatchResult try_v8_direct_required_object_method(
           args.Length(),
           direct_receiver,
           direct_validated
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
           , &address_proof
 #endif
           )) {
@@ -609,7 +609,7 @@ V8DirectRequiredObjectDispatchResult try_v8_direct_required_object_method(
     return V8DirectRequiredObjectDispatchResult::TERMINAL;
   }
 
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
   // A single JS turn commonly dispatches thousands of add/remove-style
   // Object methods.  Pin every record admitted by the pair resolver so later
   // calls can reuse the same generation/ABA proof.  The bounded pin is only a
@@ -641,7 +641,7 @@ V8DirectRequiredObjectDispatchResult try_v8_direct_required_object_method(
           receiver_token,
           direct_argument_tokens,
           args.Length()
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
           , nullptr, false, fused_scope.context(), receiver_turn_pinned, &address_proof
 #endif
           )) {
@@ -651,7 +651,7 @@ V8DirectRequiredObjectDispatchResult try_v8_direct_required_object_method(
         "Typed Godot Node binding state did not converge after direct native dispatch.");
     return V8DirectRequiredObjectDispatchResult::TERMINAL;
   }
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
   direct_receiver.registry->note_v8_direct_required_object_dispatch();
 #endif
   direct_receiver.registry->note_generated_method_dispatch();
@@ -680,11 +680,11 @@ _NO_INLINE_ void v8_signature_native_method_call_impl(const v8::FunctionCallback
   }
   const V8DirectMethodPlanView &dispatch_snapshot = method_entry.dispatch;
   auto *registry = receiver_token.arena->binding_registry();
-  if (registry == nullptr || args.Length() > JSBRADGE_TYPED_MAX_ARGS) {
-    throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Typed method argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
+  if (registry == nullptr || args.Length() > GODOTTSX_TYPED_MAX_ARGS) {
+    throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Typed method argument count exceeds GODOTTSX_TYPED_MAX_ARGS.");
     return;
   }
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
   registry->note_v8_native_full_callback();
 #endif
   const auto &native_plan = *dispatch_snapshot.method->native_plan;
@@ -707,7 +707,7 @@ _NO_INLINE_ void v8_signature_native_method_call_impl(const v8::FunctionCallback
             receiver_token.candidate,
             receiver, &address_proof);
   }
-  std::tuple<V8NativeActualStorage<typename JsBradgeNativeCodecType<ArgumentKinds>::Type>...> storage;
+  std::tuple<V8NativeActualStorage<typename GodotTSXNativeCodecType<ArgumentKinds>::Type>...> storage;
   using SuppliedFrameStorage = std::conditional_t<FrameMayBeSupplied, V8NativeSuppliedFrame, uint8_t>;
   std::optional<SuppliedFrameStorage> frame_storage;
   V8NativeSuppliedFrame *frame = nullptr;
@@ -715,7 +715,7 @@ _NO_INLINE_ void v8_signature_native_method_call_impl(const v8::FunctionCallback
     if (args.Length() != 0) {
       frame = &frame_storage.emplace();
       if (!frame->initialize(args) || !snapshot_v8_signature_arguments<ArgumentKinds...>(args, registry,
-              *frame, storage, std::index_sequence_for<typename JsBradgeNativeCodecType<ArgumentKinds>::Type...>{})) return;
+              *frame, storage, std::index_sequence_for<typename GodotTSXNativeCodecType<ArgumentKinds>::Type...>{})) return;
     }
   }
   if (frame && frame->reentered) {
@@ -767,7 +767,7 @@ _NO_INLINE_ void v8_signature_native_method_call_impl(const v8::FunctionCallback
       return;
     }
   }
-  JsBradgeNativeValidatedCall validated;
+  GodotTSXNativeValidatedCall validated;
   validated.registry = receiver.registry;
   validated.receiver = make_validated_v8_object(receiver);
   if (frame) {
@@ -800,25 +800,25 @@ _NO_INLINE_ void v8_signature_native_method_call_impl(const v8::FunctionCallback
   if (frame) for (int index = 0; index < args.Length(); ++index) {
     const uint32_t flags = frame->arguments[index].descriptor.flags;
     const bool native_variant =
-        (flags & JSBRADGE_TYPED_ARG_NATIVE_VARIANT) != 0;
+        (flags & GODOTTSX_TYPED_ARG_NATIVE_VARIANT) != 0;
     const bool callable_slot =
         size_t(index) < signature_kinds.size() &&
-        signature_kinds[size_t(index)] == JSBRADGE_ENGINE_TYPED_VALUE_CALLABLE;
-    if ((flags & JSBRADGE_TYPED_ARG_OUTPUT) != 0 ||
+        signature_kinds[size_t(index)] == GODOTTSX_ENGINE_TYPED_VALUE_CALLABLE;
+    if ((flags & GODOTTSX_TYPED_ARG_OUTPUT) != 0 ||
         (native_variant && !callable_slot)) {
       throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Native container descriptors do not match this generated method signature.");
       return;
     }
   }
-  JsBradgeTypedError error = JsBradgeTypedError::OK;
+  GodotTSXTypedError error = GodotTSXTypedError::OK;
   std::array<const void *, sizeof...(ArgumentKinds)> native_arguments;
   // Cold metadata admission + generated signature matching prove fixed arity,
   // storage shape and the bound handle. Dynamic receiver/class/argc checks above
   // remain mandatory; numeric and compact entries keep the generic validator.
   if (!prepare_v8_signature_arguments<ArgumentKinds...>(*spec, validated, args.Length(),
           frame ? &*frame : nullptr, storage, native_arguments.data(), error,
-          std::index_sequence_for<typename JsBradgeNativeCodecType<ArgumentKinds>::Type...>{})) {
-    const String code = JsBradgeTypedHandleStore::error_message(error);
+          std::index_sequence_for<typename GodotTSXNativeCodecType<ArgumentKinds>::Type...>{})) {
+    const String code = GodotTSXTypedHandleStore::error_message(error);
     throw_typed_error(isolate, code, code);
     return;
   }
@@ -848,9 +848,9 @@ _NO_INLINE_ void v8_signature_native_method_call_impl(const v8::FunctionCallback
       frame ? frame->refresh_tokens.data() : nullptr,
       frame ? frame->refresh_count : 0);
   V8NativeActualReturn<ReturnKind, ReturnOwnership> result;
-  if (!jsbradge_invoke_prepared_native_method(native_plan, validated, native_arguments.data(),
+  if (!godottsx_invoke_prepared_native_method(native_plan, validated, native_arguments.data(),
           result.pointer(), uint32_t(sizeof...(ArgumentKinds)), false, error)) {
-    const String code = JsBradgeTypedHandleStore::error_message(error);
+    const String code = GodotTSXTypedHandleStore::error_message(error);
     throw_typed_error(isolate, code, code);
     return;
   }
@@ -863,7 +863,7 @@ _NO_INLINE_ void v8_signature_native_method_call_impl(const v8::FunctionCallback
     throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot Node binding state did not converge after native dispatch.");
     return;
   }
-  if constexpr (ReturnKind == JSBRADGE_ENGINE_TYPED_VALUE_OBJECT) {
+  if constexpr (ReturnKind == GODOTTSX_ENGINE_TYPED_VALUE_OBJECT) {
     args.GetReturnValue().Set(materialize_v8_engine_object(isolate, context, registry,
         spec->signature->return_type.class_id, result.engine_object()));
   } else {
@@ -877,13 +877,13 @@ bool resolve_v8_direct_object_tokens(
     const V8TypedReceiverTokenSnapshot *argument_tokens,
     int argument_count,
     ValidatedV8TypedReceiver &out_receiver,
-    JsBradgeValidatedObjectCall &out_validated
-#if JSBRADGE_NATIVE_CALL_SPEED
+    GodotTSXValidatedObjectCall &out_validated
+#if GODOTTSX_NATIVE_CALL_SPEED
     , V8TypedCallbackAddressProof *address_proof = nullptr
 #endif
     ) {
-#if !JSBRADGE_NATIVE_CALL_SPEED
-  out_validated = JsBradgeValidatedObjectCall();
+#if !GODOTTSX_NATIVE_CALL_SPEED
+  out_validated = GodotTSXValidatedObjectCall();
 #else
   // Both private callers provide a fresh, default-initialized local carrier.
   // Pin attempts only write receiver/registry and slots below argument_count.
@@ -891,7 +891,7 @@ bool resolve_v8_direct_object_tokens(
   // Keep the first initialization (including unused slots and INSTANCE kind),
   // without constructing and copying a second complete carrier on fallback.
 #endif
-  if (argument_count <= 0 || argument_count > JSBRADGE_TYPED_MAX_ARGS ||
+  if (argument_count <= 0 || argument_count > GODOTTSX_TYPED_MAX_ARGS ||
       argument_tokens == nullptr) {
     return false;
   }
@@ -912,7 +912,7 @@ bool resolve_v8_direct_object_tokens(
             argument_tokens[0].generation,
             V8TypedResolveRole::OBJECT_ARGUMENT,
             argument
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
             , address_proof
 #endif
             )) {
@@ -924,7 +924,7 @@ bool resolve_v8_direct_object_tokens(
     return true;
   }
   if (
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
       address_proof != nullptr
       ? receiver_token.arena == nullptr || !receiver_token.arena->resolve_record_pointer(
           receiver_token.candidate, receiver_token.runtime_epoch, receiver_token.generation,
@@ -939,7 +939,7 @@ bool resolve_v8_direct_object_tokens(
   for (int index = 0; index < argument_count; index += 1) {
     ValidatedV8TypedReceiver argument;
     if ((
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
         address_proof != nullptr && argument_tokens[index].arena == receiver_token.arena
         ? !receiver_token.arena->resolve_record_pointer(
             argument_tokens[index].candidate, argument_tokens[index].runtime_epoch,
@@ -959,9 +959,9 @@ bool resolve_v8_direct_object_tokens(
   return true;
 }
 
-JsBradgeValidatedObject make_validated_v8_object(
+GodotTSXValidatedObject make_validated_v8_object(
     const ValidatedV8TypedReceiver &receiver) {
-  JsBradgeValidatedObject validated;
+  GodotTSXValidatedObject validated;
   validated.native_ptr = receiver.native_ptr;
   validated.class_id = receiver.class_id;
   validated.resolved = true;
@@ -989,9 +989,9 @@ struct V8TypedReceiverTokenSnapshot {
 struct ValidatedV8TypedReceiver {
   V8TypedObjectRecord *record = nullptr;
   Object *native_ptr = nullptr;
-  JsBradgeEngineObjectV1 engine_object_ptr = nullptr;
+  GodotTSXEngineObjectV1 engine_object_ptr = nullptr;
   Object **native_ptr_slot = nullptr;
-  JsBradgeTypedBindingRegistry *registry = nullptr;
+  GodotTSXTypedBindingRegistry *registry = nullptr;
   uint32_t class_id = 0;
 };
 
@@ -1004,7 +1004,7 @@ struct V8TypedObjectRecord {
   std::atomic<bool> queued_for_gc_release{false};
   std::atomic<bool> queued_for_native_destroy{false};
   std::atomic<bool> native_destroyed{false};
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
   std::atomic<uint32_t> invocation_lease_count{0};
   V8TypedObjectRecord *node_state_journal_previous = nullptr;
   V8TypedObjectRecord *node_state_journal_next = nullptr;

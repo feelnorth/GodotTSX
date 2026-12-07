@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const runtimeDir = path.join(root, "native", "jsbradge_runtime", "backends", "v8");
+const runtimeDir = path.join(root, "native", "godottsx_runtime", "backends", "v8");
 const header = fs.readFileSync(path.join(runtimeDir, "v8_runtime.h"), "utf8");
 const source = fs.readFileSync(path.join(runtimeDir, "v8_runtime.cpp"), "utf8");
 const headlessFixture = fs.readFileSync(

@@ -10,7 +10,7 @@ const root = path.resolve(__dirname, "..");
 const helperPath = path.join(root, "tests", "helpers", "godot-project-lock.cjs");
 assert.ok(fs.existsSync(helperPath), "shared Godot project lock helper must exist.");
 const { withGodotProjectLock } = require(helperPath);
-process.env.JSBRADGE_GODOT_PROJECT_LOCK_TIMEOUT_MS = "1000";
+process.env.GODOTTSX_GODOT_PROJECT_LOCK_TIMEOUT_MS = "1000";
 
 for (const relativePath of [
   "tests/run-godot-windows-embedded-export.cjs",
@@ -25,26 +25,26 @@ for (const relativePath of [
 }
 
 for (const relativePath of [
-  "tests/run-godot-jsbradge-script-template-validation.cjs",
+  "tests/run-godot-godottsx-script-template-validation.cjs",
 ]) {
   const source = fs.readFileSync(path.join(root, relativePath), "utf8");
   assert.match(source, /--log-file/, `${relativePath} must use an explicit Godot log file instead of shared user://logs.`);
   assert.match(source, /\.generated-checks/, `${relativePath} must keep Godot logs inside repo-local generated checks.`);
-  assert.match(source, /JSBRADGE_SCRIPT_TEMPLATE_OUTPUT_PATH/, `${relativePath} must pass a repo-local script template output path.`);
+  assert.match(source, /GODOTTSX_SCRIPT_TEMPLATE_OUTPUT_PATH/, `${relativePath} must pass a repo-local script template output path.`);
 }
 
 const scriptTemplateValidation = fs.readFileSync(
-  path.join(root, "godot-js-bridge-demo", "tests", "headless_jsbradge_script_template_validation.gd"),
+  path.join(root, "godot-js-bridge-demo", "tests", "headless_godottsx_script_template_validation.gd"),
   "utf8",
 );
 assert.doesNotMatch(
   scriptTemplateValidation,
-  /user:\/\/jsbradge_template_validation\.ts/,
+  /user:\/\/godottsx_template_validation\.ts/,
   "script template validation must not write a fixed shared user:// file.",
 );
 assert.match(
   scriptTemplateValidation,
-  /JSBRADGE_SCRIPT_TEMPLATE_OUTPUT_PATH/,
+  /GODOTTSX_SCRIPT_TEMPLATE_OUTPUT_PATH/,
   "script template validation must read its output path from the runner environment.",
 );
 
@@ -52,14 +52,14 @@ const helper = fs.readFileSync(helperPath, "utf8");
 assert.match(helper, /fs\.mkdirSync\(lockPath/);
 assert.match(helper, /fs\.rmSync\(lockPath/);
 assert.match(helper, /Date\.now\(\) - startedAt/);
-assert.match(helper, /JSBRADGE_GODOT_PROJECT_LOCK_TIMEOUT_MS/);
+assert.match(helper, /GODOTTSX_GODOT_PROJECT_LOCK_TIMEOUT_MS/);
 assert.match(helper, /removeStaleGodotProjectLock/);
 assert.match(helper, /isInvalidGodotProjectLockStaleEnough/);
 assert.match(helper, /processExists/);
 
-const staleProjectPath = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-stale-godot-lock-"));
+const staleProjectPath = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-stale-godot-lock-"));
 try {
-  const lockPath = path.join(staleProjectPath, ".jsbradge-godot-export.lock");
+  const lockPath = path.join(staleProjectPath, ".godottsx-godot-export.lock");
   fs.mkdirSync(lockPath);
   fs.writeFileSync(path.join(lockPath, "owner.json"), JSON.stringify({
     pid: 99999999,
@@ -104,9 +104,9 @@ for (const scenario of [
     },
   },
 ]) {
-  const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), `jsbradge-${scenario.name}-`));
+  const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), `godottsx-${scenario.name}-`));
   try {
-    const lockPath = path.join(projectPath, ".jsbradge-godot-export.lock");
+    const lockPath = path.join(projectPath, ".godottsx-godot-export.lock");
     scenario.setup(lockPath);
     markLockDirAsOld(lockPath);
     let called = false;

@@ -1,0 +1,51 @@
+#pragma once
+
+#ifndef GODOTTSX_RUNTIME_VARIANT_V8
+#define GODOTTSX_RUNTIME_VARIANT_V8 0
+#endif
+
+#if GODOTTSX_RUNTIME_VARIANT_V8 != 0 && GODOTTSX_RUNTIME_VARIANT_V8 != 1
+#error "GODOTTSX_RUNTIME_VARIANT_V8 must be 0 or 1."
+#endif
+
+#if (defined(_WIN32) || defined(__ANDROID__)) && GODOTTSX_RUNTIME_VARIANT_V8
+#define GODOTTSX_V8_PUBLIC_TARGET 1
+#define GODOTTSX_LIFETIME_BACKEND_NAME "public-gdextension-v1"
+#define GODOTTSX_TYPED_HOST_MODE_NAME "public-gdextension"
+#else
+#define GODOTTSX_V8_PUBLIC_TARGET 0
+#define GODOTTSX_LIFETIME_BACKEND_NAME "engine-object-host-v1"
+#define GODOTTSX_TYPED_HOST_MODE_NAME "engine-typed-host-required"
+#endif
+
+#if (defined(_WIN32) && defined(_M_X64)) || (defined(__ANDROID__) && defined(__LP64__))
+#define GODOTTSX_HAS_FAST_OS_THREAD_ID 1
+#else
+#define GODOTTSX_HAS_FAST_OS_THREAD_ID 0
+#endif
+
+#ifndef GODOTTSX_ENABLE_TEST_PROBES
+#define GODOTTSX_ENABLE_TEST_PROBES 0
+#endif
+
+#if GODOTTSX_ENABLE_TEST_PROBES != 0 && GODOTTSX_ENABLE_TEST_PROBES != 1
+#error "GODOTTSX_ENABLE_TEST_PROBES must be 0 or 1."
+#endif
+
+#ifndef GODOTTSX_SHIPPING
+#define GODOTTSX_SHIPPING 0
+#endif
+
+#if GODOTTSX_SHIPPING != 0 && GODOTTSX_SHIPPING != 1
+#error "GODOTTSX_SHIPPING must be 0 or 1."
+#endif
+
+#if GODOTTSX_SHIPPING && GODOTTSX_ENABLE_TEST_PROBES
+#error "GODOTTSX_SHIPPING cannot be combined with GODOTTSX_ENABLE_TEST_PROBES."
+#endif
+
+#if (defined(DEBUG_ENABLED) || GODOTTSX_ENABLE_TEST_PROBES) && !GODOTTSX_SHIPPING
+#define GODOTTSX_ENABLE_NATIVE_VARIANT_TESTS 1
+#else
+#define GODOTTSX_ENABLE_NATIVE_VARIANT_TESTS 0
+#endif

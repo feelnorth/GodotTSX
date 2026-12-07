@@ -26,7 +26,7 @@ const {
   validateWindowsResourceEvidence,
 } = require(schedulingModulePath);
 const fixturePath = path.join(__dirname, "fixtures", "windows-scheduled-process-child.cjs");
-const outputRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-scheduling-regression-"));
+const outputRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-scheduling-regression-"));
 const rawSamplePath = path.join(outputRoot, "raw-sample.json");
 
 try {
@@ -249,13 +249,13 @@ function runFixture(mode, targetRawSamplePath, timeoutMs = 30_000, fixtureOption
     cwd: root,
     env: {
       ...process.env,
-      JSBRADGE_TEST_RAW_SAMPLE_PATH: targetRawSamplePath,
-      JSBRADGE_TEST_SCHEDULING_MODE: mode,
+      GODOTTSX_TEST_RAW_SAMPLE_PATH: targetRawSamplePath,
+      GODOTTSX_TEST_SCHEDULING_MODE: mode,
       ...(fixtureOptions.nestedPidPath
-        ? { JSBRADGE_TEST_NESTED_PID_PATH: fixtureOptions.nestedPidPath }
+        ? { GODOTTSX_TEST_NESTED_PID_PATH: fixtureOptions.nestedPidPath }
         : {}),
       ...(fixtureOptions.nestedWriteDelayMs
-        ? { JSBRADGE_TEST_NESTED_WRITE_DELAY_MS: String(fixtureOptions.nestedWriteDelayMs) }
+        ? { GODOTTSX_TEST_NESTED_WRITE_DELAY_MS: String(fixtureOptions.nestedWriteDelayMs) }
         : {}),
     },
     rawSamplePath: targetRawSamplePath,
@@ -264,14 +264,14 @@ function runFixture(mode, targetRawSamplePath, timeoutMs = 30_000, fixtureOption
   });
 }
 
-for (const runnerName of ["jsbradge-runner.cjs", "godotjs-runner.cjs"]) {
+for (const runnerName of ["godottsx-runner.cjs", "godotjs-runner.cjs"]) {
   const source = fs.readFileSync(
     path.join(root, "tools", "windows-v8-benchmark-core", runnerName),
     "utf8",
   );
   assert.match(source, /runWindowsScheduledProcessSync/u, `${runnerName} must use the Windows scheduled process runner`);
   assert.match(source, /scheduling:\s*result\.scheduling/u, `${runnerName} must persist observed scheduling evidence`);
-  if (runnerName === "jsbradge-runner.cjs") {
+  if (runnerName === "godottsx-runner.cjs") {
     assert.match(source, /func _is_lower_hex\(value: String\) -> bool:/u);
     assert.match(source, /not _is_lower_hex\(affinity_hex\)/u);
     assert.match(source, /affinity_hex\.begins_with\("0"\)/u);
@@ -449,8 +449,8 @@ function assertStrictPolicyInputPresence() {
 
 function withSchedulingEnvironment(affinity, priority, callback) {
   const namesAndValues = [
-    ["JSBRADGE_BENCHMARK_AFFINITY_MASK", affinity],
-    ["JSBRADGE_BENCHMARK_PRIORITY_CLASS", priority],
+    ["GODOTTSX_BENCHMARK_AFFINITY_MASK", affinity],
+    ["GODOTTSX_BENCHMARK_PRIORITY_CLASS", priority],
   ];
   const previous = namesAndValues.map(([name]) => ({
     name,
@@ -511,7 +511,7 @@ function captureScheduledCommandLineSpec(tempRoot, args) {
   let captureCallCount = 0;
   childProcess.spawnSync = (command, childArgs, spawnOptions) => {
     if (isWindowsJobSupervisorSpawn(command, childArgs)) {
-      encodedSpec = String(spawnOptions?.env?.JSBRADGE_WINDOWS_JOB_SPEC_BASE64 || "");
+      encodedSpec = String(spawnOptions?.env?.GODOTTSX_WINDOWS_JOB_SPEC_BASE64 || "");
       return { error: spawnError, status: null, pid: undefined, stdout: "", stderr: "" };
     }
     assert.equal(command, "powershell.exe");
@@ -555,7 +555,7 @@ function assertPrimaryFailureSurvivesMalformedJobEvidence(tempRoot) {
   childProcess.spawnSync = (command, args, spawnOptions) => {
     if (isWindowsJobSupervisorSpawn(command, args)) {
       fs.writeFileSync(
-        spawnOptions.env.JSBRADGE_WINDOWS_JOB_EVIDENCE_PATH,
+        spawnOptions.env.GODOTTSX_WINDOWS_JOB_EVIDENCE_PATH,
         "{malformed-json\n",
         { encoding: "utf8", flag: "wx" },
       );
@@ -605,7 +605,7 @@ function assertPrimaryFailureSurvivesEvidenceDirectoryCleanupFailure(tempRoot) {
   let captureCallCount = 0;
   childProcess.spawnSync = (command, args, spawnOptions) => {
     if (isWindowsJobSupervisorSpawn(command, args)) {
-      evidenceDirectory = path.dirname(spawnOptions.env.JSBRADGE_WINDOWS_JOB_EVIDENCE_PATH);
+      evidenceDirectory = path.dirname(spawnOptions.env.GODOTTSX_WINDOWS_JOB_EVIDENCE_PATH);
       return { error: spawnError, status: null, pid: undefined, stdout: "", stderr: "" };
     }
     assert.equal(command, "powershell.exe");
@@ -1051,7 +1051,7 @@ function assertControllerScriptsAreLightweight(scripts, label) {
 
 function syntheticResourceEvidence(processId) {
   return {
-    schema: "jsbradge-windows-benchmark-resource-snapshot-v2",
+    schema: "godottsx-windows-benchmark-resource-snapshot-v2",
     captureAttemptCount: 1,
     process: {
       processId,
@@ -1078,7 +1078,7 @@ function syntheticResourceEvidence(processId) {
 function syntheticLegacyResourceEvidence(processId) {
   return {
     ...syntheticResourceEvidence(processId),
-    schema: "jsbradge-windows-benchmark-resource-snapshot-v1",
+    schema: "godottsx-windows-benchmark-resource-snapshot-v1",
     sources: {
       availablePhysicalBytes: "Win32_PerfRawData_PerfOS_Memory.AvailableBytes",
       totalVisiblePhysicalBytes: "Win32_OperatingSystem.TotalVisibleMemorySize*1024",
@@ -1111,12 +1111,12 @@ function isWindowsJobSupervisorSpawn(command, args) {
 }
 
 function writeSyntheticSignedJobEvidence(spawnOptions, rootProcessId) {
-  const evidencePath = spawnOptions?.env?.JSBRADGE_WINDOWS_JOB_EVIDENCE_PATH;
-  const evidenceKey = spawnOptions?.env?.JSBRADGE_WINDOWS_JOB_EVIDENCE_KEY;
+  const evidencePath = spawnOptions?.env?.GODOTTSX_WINDOWS_JOB_EVIDENCE_PATH;
+  const evidenceKey = spawnOptions?.env?.GODOTTSX_WINDOWS_JOB_EVIDENCE_KEY;
   assert.ok(evidencePath, "Synthetic Job evidence path is missing");
   assert.ok(evidenceKey, "Synthetic Job evidence key is missing");
   const spec = JSON.parse(
-    Buffer.from(spawnOptions.env.JSBRADGE_WINDOWS_JOB_SPEC_BASE64, "base64").toString("utf8"),
+    Buffer.from(spawnOptions.env.GODOTTSX_WINDOWS_JOB_SPEC_BASE64, "base64").toString("utf8"),
   );
   const rawSampleSha256 = sha256File(spec.rawSamplePath);
   const rawStat = fs.statSync(spec.rawSamplePath, { bigint: true });

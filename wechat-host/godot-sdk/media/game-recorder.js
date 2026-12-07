@@ -110,5 +110,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotGameRecorderModule = exportsObject;
+  root.__godottsxGodotGameRecorderModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

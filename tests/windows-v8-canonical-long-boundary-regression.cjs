@@ -35,7 +35,7 @@ function checkedSpawn(executable, args, env, log, status, timeout) {
 }
 
 write(path.join(project, "project.godot"), 'config_version=5\n[application]\nconfig/name="Cycle boundary regression"\nrun/flush_stdout_on_print=true\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n');
-write(path.join(project, "syntax.gd"), fixture + "\nclass JsBradgeRuntime extends Node:\n  pass\n");
+write(path.join(project, "syntax.gd"), fixture + "\nclass GodotTSXRuntime extends Node:\n  pass\n");
 checkedSpawn(editor, [...gdArgs("syntax.gd"), "--check-only"], isolated(setupHome), path.join(output, "syntax.log"), 0, 20000);
 const start = fixture.indexOf("func _init()"), end = fixture.indexOf("func _prepare(");
 assert.ok(start >= 0 && end > start);
@@ -55,9 +55,9 @@ func _old_order(boundary_dir: String, record: Dictionary) -> bool:
   _emit({"phase": "memory-sampled", "cycle": record["cycle"]})
   return true
 func _run() -> void:
-  test_case = OS.get_environment("JSBRADGE_BOUNDARY_TEST_CASE")
-  var boundary_dir := OS.get_environment("JSBRADGE_CANONICAL_LONG_MEMORY_BOUNDARY")
-  progress = FileAccess.open(OS.get_environment("JSBRADGE_CANONICAL_LONG_PROGRESS"), FileAccess.WRITE)
+  test_case = OS.get_environment("GODOTTSX_BOUNDARY_TEST_CASE")
+  var boundary_dir := OS.get_environment("GODOTTSX_CANONICAL_LONG_MEMORY_BOUNDARY")
+  progress = FileAccess.open(OS.get_environment("GODOTTSX_CANONICAL_LONG_PROGRESS"), FileAccess.WRITE)
   if not _require(progress != null, "progress_open"): return
   _emit({"phase": "ready", "cycle": 0, "processId": OS.get_process_id()})
   var count := 1 if test_case == "missing" else 2
@@ -89,8 +89,8 @@ for (const testCase of ["old-order", "slow-log", "late-sample", "missing"]) {
   for (const folder of [boundary, home]) fs.mkdirSync(folder);
   const progressPath = path.join(dir, "progress.jsonl"), samplesPath = path.join(dir, "memory.json");
   const stdout = path.join(dir, "godot.stdout.log"), stderr = path.join(dir, "godot.stderr.log");
-  const env = { ...isolated(home), JSBRADGE_BOUNDARY_TEST_CASE: testCase,
-    JSBRADGE_CANONICAL_LONG_PROGRESS: progressPath, JSBRADGE_CANONICAL_LONG_MEMORY_BOUNDARY: boundary };
+  const env = { ...isolated(home), GODOTTSX_BOUNDARY_TEST_CASE: testCase,
+    GODOTTSX_CANONICAL_LONG_PROGRESS: progressPath, GODOTTSX_CANONICAL_LONG_MEMORY_BOUNDARY: boundary };
   const missing = testCase === "missing";
   checkedSpawn(powershell, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", testCase === "late-sample" ? lateSampler : sampler,
     "-Executable", launch.executable, "-WorkingDirectory", launch.cwd, "-ArgumentsBase64", Buffer.from(JSON.stringify(launch.args)).toString("base64"),

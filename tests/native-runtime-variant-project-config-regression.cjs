@@ -9,18 +9,18 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const tool = path.join(root, "tools", "native-runtime-variant", "stage-native-runtime-variant.cjs");
-const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-native-staging-config-"));
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-native-staging-config-"));
 const project = path.join(tmpRoot, "project");
 const sourceDir = path.join(tmpRoot, "game-runtime");
 const outputDir = path.join(tmpRoot, "staged");
 const runtimeArtifact = path.join(
   project,
   "addons",
-  "jsbradge_runtime",
+  "godottsx_runtime",
   "bin",
   "windows",
   "release",
-  "jsbradge_runtime.dll",
+  "godottsx_runtime.dll",
 );
 
 try {
@@ -40,12 +40,12 @@ try {
   assert.equal(result.status, 0, result.stderr || result.stdout);
   const stagedBundleDir = path.join(outputDir, "native-js", "project-runtime");
   assert.equal(fs.readFileSync(path.join(stagedBundleDir, "entry.js"), "utf8"), "module.exports = { ready: true };\n");
-  const stagedManifest = JSON.parse(fs.readFileSync(path.join(stagedBundleDir, "jsbradge.bundle.json"), "utf8"));
+  const stagedManifest = JSON.parse(fs.readFileSync(path.join(stagedBundleDir, "godottsx.bundle.json"), "utf8"));
   assert.equal(stagedManifest.name, "fixture-runtime");
   assert.equal(stagedManifest.businessLogicOwner, "typescript");
   assert.deepEqual(stagedManifest.supportedBackends, ["quickjs-ng", "v8", "javascriptcore"]);
   assert.ok(stagedManifest.modules.includes("entry.js"));
-  assert.ok(stagedManifest.modules.includes("jsbradge/index.js"));
+  assert.ok(stagedManifest.modules.includes("godottsx/index.js"));
   const stagedScene = fs.readFileSync(path.join(outputDir, "scenes", "main.tscn"), "utf8");
   assert.match(stagedScene, /path="res:\/\/scripts\/smoke\/runtime_smoke\.gd"/);
   assert.match(stagedScene, /\[node name="RuntimeSmoke" type="Node" parent="RuntimeService"\]/);
@@ -61,7 +61,7 @@ try {
 
 function writeFixture() {
   fs.mkdirSync(path.dirname(runtimeArtifact), { recursive: true });
-  fs.mkdirSync(path.join(project, "addons", "jsbradge_runtime"), { recursive: true });
+  fs.mkdirSync(path.join(project, "addons", "godottsx_runtime"), { recursive: true });
   fs.mkdirSync(path.join(project, "scenes"), { recursive: true });
   fs.mkdirSync(path.join(project, "scripts", "game"), { recursive: true });
   fs.mkdirSync(path.join(project, "scripts", "smoke"), { recursive: true });
@@ -69,19 +69,19 @@ function writeFixture() {
 
   fs.writeFileSync(runtimeArtifact, "quickjs runtime\n");
   fs.writeFileSync(
-    path.join(project, "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension"),
+    path.join(project, "addons", "godottsx_runtime", "godottsx_runtime.gdextension"),
     [
       "[configuration]",
-      "entry_symbol = \"jsbradge_runtime_library_init\"",
+      "entry_symbol = \"godottsx_runtime_library_init\"",
       "",
       "[libraries]",
-      "windows.release.x86_64 = \"res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll\"",
+      "windows.release.x86_64 = \"res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll\"",
       "",
     ].join("\n"),
   );
   fs.writeFileSync(path.join(project, "project.godot"), "[application]\nconfig/name=\"Fixture\"\n");
   fs.writeFileSync(
-    path.join(project, "jsbradge.minigame.json"),
+    path.join(project, "godottsx.minigame.json"),
     `${JSON.stringify({
       schemaVersion: 1,
       projectName: "fixture-game",
@@ -122,15 +122,15 @@ function writeFixture() {
   fs.writeFileSync(
     path.join(project, "scripts", "game", "Controller.ts"),
     [
-      'import { gdclass } from "jsbradge/godot";',
-      '@gdclass({ name: "FixtureController", manifest: "res://native-js/project-runtime/jsbradge.bundle.json" })',
+      'import { gdclass } from "godottsx/godot";',
+      '@gdclass({ name: "FixtureController", manifest: "res://native-js/project-runtime/godottsx.bundle.json" })',
       "export class FixtureController {}",
       "",
     ].join("\n"),
   );
   fs.writeFileSync(path.join(sourceDir, "entry.js"), "module.exports = { ready: true };\n");
   fs.writeFileSync(
-    path.join(sourceDir, "jsbradge.bundle.json"),
+    path.join(sourceDir, "godottsx.bundle.json"),
     `${JSON.stringify({
       schemaVersion: 1,
       name: "fixture-runtime",

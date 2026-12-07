@@ -1,6 +1,6 @@
 # 组件声明、属性导出与信号
 
-JsBradge 提供了一套贴合 Godot 原生工作流的 TypeScript 装饰器，用于将脚本类与场景节点绑定、暴露编辑器属性、声明自定义信号以及扩展编辑器工具。
+GodotTSX 提供了一套贴合 Godot 原生工作流的 TypeScript 装饰器，用于将脚本类与场景节点绑定、暴露编辑器属性、声明自定义信号以及扩展编辑器工具。
 
 ---
 
@@ -9,7 +9,7 @@ JsBradge 提供了一套贴合 Godot 原生工作流的 TypeScript 装饰器，�
 所有需要直接挂载到 Godot 节点上的脚本类，均继承自泛型基类 `GodotBehaviour<TNode>` 并标注 `@gdclass`：
 
 ```ts
-import { CharacterBody2D, GodotBehaviour, InputEvent, gdclass } from "jsbradge/godot";
+import { CharacterBody2D, GodotBehaviour, InputEvent, gdclass } from "godottsx/godot";
 
 @gdclass({ name: "PlayerActor", base: "CharacterBody2D" })
 export class PlayerActor extends GodotBehaviour<CharacterBody2D> {
@@ -57,7 +57,7 @@ export class PlayerActor extends GodotBehaviour<CharacterBody2D> {
 使用 `@gdexport` 可将类成员属性直接暴露到 Godot 编辑器的 **Inspector** 面板中，策划或美术在编辑器中调整的数值会在 `Start()` 执行前自动注入实例。
 
 ```ts
-import { Color, GodotBehaviour, Node2D, NodePath, Vector2, gdclass, gdexport } from "jsbradge/godot";
+import { Color, GodotBehaviour, Node2D, NodePath, Vector2, gdclass, gdexport } from "godottsx/godot";
 
 @gdclass({ name: "WeaponConfigDemo", base: "Node2D" })
 export class WeaponConfigDemo extends GodotBehaviour<Node2D> {
@@ -109,7 +109,7 @@ export class WeaponConfigDemo extends GodotBehaviour<Node2D> {
 通过 `@gdsignal` 声明的信号会出现在 Godot 编辑器的 **节点 (Node) -> 信号 (Signals)** 面板中，既支持编辑器可视化连线，也支持在代码中发射与监听：
 
 ```ts
-import { Area3D, GodotBehaviour, Node3D, gdclass, gdsignal } from "jsbradge/godot";
+import { Area3D, GodotBehaviour, Node3D, gdclass, gdsignal } from "godottsx/godot";
 
 @gdclass({ name: "HealthComponent", base: "Node3D" })
 @gdsignal("healthChanged", ["current:int", "max:int"])
@@ -146,7 +146,7 @@ export class HealthComponent extends GodotBehaviour<Node3D> {
 与 GDScript 的 `@tool` 类似，在组件类上添加 `@gdtool` 后，该脚本可在 Godot 编辑器视口内直接运行，并可通过 `OnPropertyChanged` 实时响应 Inspector 参数修改：
 
 ```ts
-import { GodotBehaviour, Node2D, gdclass, gdexport, gdtool } from "jsbradge/godot";
+import { GodotBehaviour, Node2D, gdclass, gdexport, gdtool } from "godottsx/godot";
 
 @gdtool
 @gdclass({ name: "CircleGizmoPreview", base: "Node2D" })
@@ -165,7 +165,7 @@ export class CircleGizmoPreview extends GodotBehaviour<Node2D> {
 继承 `GodotTsEditorPlugin` 并调用 `registerEditorPlugin` 即可用 TypeScript 编写编辑器辅助工具：
 
 ```ts
-import { GodotTsEditorPlugin, registerEditorPlugin, type GodotTsEditorHostBridge } from "jsbradge/godot";
+import { GodotTsEditorPlugin, registerEditorPlugin, type GodotTsEditorHostBridge } from "godottsx/godot";
 
 class SceneCheckPlugin extends GodotTsEditorPlugin {
   onEnterTree(host: GodotTsEditorHostBridge): void {

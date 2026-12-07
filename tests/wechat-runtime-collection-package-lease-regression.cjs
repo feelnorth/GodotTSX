@@ -15,18 +15,18 @@ const {
   resolveWechatPackageLeasePath,
 } = require("../tools/package-wechat-minigame/wechat-package-lease.cjs");
 
-const root = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-wechat-lease-"));
+const root = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-wechat-lease-"));
 process.on("exit", () => fs.rmSync(root, { recursive: true, force: true }));
 
 const packageDir = path.join(root, "wechatgame");
 fs.mkdirSync(packageDir, { recursive: true });
 const session = "runtime-test-session";
 const endpoint = "http://127.0.0.1:32100/runtime-log";
-const manifestPath = path.join(packageDir, "jsbradge.package.json");
+const manifestPath = path.join(packageDir, "godottsx.package.json");
 const gameJsPath = path.join(packageDir, "game.js");
 const manifestBytes = Buffer.from(`${JSON.stringify({
   runtimeEvidence: {
-    channel: "jsbradge-runtime-evidence",
+    channel: "godottsx-runtime-evidence",
     schemaVersion: 1,
     session,
     endpointConfigured: true,
@@ -40,9 +40,9 @@ fs.writeFileSync(manifestPath, manifestBytes);
 fs.writeFileSync(
   gameJsPath,
   [
-    `root.__jsbradgeRuntimeLogEndpoint = ${JSON.stringify(endpoint)};`,
-    `root.__jsbradgeRuntimeLogSession = ${JSON.stringify(session)};`,
-    "root.__jsbradgeRuntimeLogs = [];",
+    `root.__godottsxRuntimeLogEndpoint = ${JSON.stringify(endpoint)};`,
+    `root.__godottsxRuntimeLogSession = ${JSON.stringify(session)};`,
+    "root.__godottsxRuntimeLogs = [];",
   ].join("\n"),
   "utf8",
 );
@@ -61,7 +61,7 @@ assert.equal(identity.endpoint, endpoint);
 assert.equal(identity.gameJsSessionInjected, true);
 assert.equal(identity.gameJsEndpointInjected, true);
 
-fs.writeFileSync(gameJsPath, "root.__jsbradgeRuntimeLogs = [];\n", "utf8");
+fs.writeFileSync(gameJsPath, "root.__godottsxRuntimeLogs = [];\n", "utf8");
 assert.throws(
   () => inspectWechatCollectionPackage({
     packageDir,

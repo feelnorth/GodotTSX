@@ -29,20 +29,20 @@ function createTypedAbiV2ContainerFixture(sdk, options = {}) {
     },
     _malloc: allocator.allocate,
     _free: allocator.release,
-    jsbradge_typed_abi_version: () => 2,
-    jsbradge_typed_abi_capabilities: () => 0xff,
-    jsbradge_typed_abi_runtime_id: () => runtimeId,
-    jsbradge_typed_abi_dispatch_v2(_runtimeId, _requestPointer, _requestSize, responsePointer) {
+    godottsx_typed_abi_version: () => 2,
+    godottsx_typed_abi_capabilities: () => 0xff,
+    godottsx_typed_abi_runtime_id: () => runtimeId,
+    godottsx_typed_abi_dispatch_v2(_runtimeId, _requestPointer, _requestSize, responsePointer) {
       const view = new DataView(memory.buffer);
       writeResponse(view, responsePointer, [null]);
       return 0;
     },
-    jsbradge_typed_abi_resume_v2: () => 0,
-    jsbradge_typed_abi_discard_v2: () => 0,
-    jsbradge_typed_container_batch_read(callRuntimeId, requestPointer, requestSize, responsePointer) {
+    godottsx_typed_abi_resume_v2: () => 0,
+    godottsx_typed_abi_discard_v2: () => 0,
+    godottsx_typed_container_batch_read(callRuntimeId, requestPointer, requestSize, responsePointer) {
       return processContainerBatch(false, callRuntimeId, requestPointer, requestSize, responsePointer);
     },
-    jsbradge_typed_container_batch_write(callRuntimeId, requestPointer, requestSize, responsePointer) {
+    godottsx_typed_container_batch_write(callRuntimeId, requestPointer, requestSize, responsePointer) {
       return processContainerBatch(true, callRuntimeId, requestPointer, requestSize, responsePointer);
     },
   };

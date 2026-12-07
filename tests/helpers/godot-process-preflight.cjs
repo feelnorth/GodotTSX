@@ -14,7 +14,7 @@ function assertNoRunningGodotEditor({ projectPath, taskLabel = "Godot 导出验�
   console.error([
     `检测到 Godot 编辑器仍在运行，已停止 ${taskLabel}。`,
     "请先关闭 Godot 编辑器窗口，再重新执行验收命令。",
-    "原因：Windows 会锁住已加载的 GDExtension DLL；编辑器打开时导出可能触发 jsbradge_runtime.dll 热加载失败。",
+    "原因：Windows 会锁住已加载的 GDExtension DLL；编辑器打开时导出可能触发 godottsx_runtime.dll 热加载失败。",
     projectHint,
     "检测到的 Godot 进程：",
     ...editors.map(editor => `- pid=${editor.pid} name=${editor.name} command=${editor.commandLine || "-"}`),

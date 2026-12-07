@@ -7,7 +7,7 @@ const path = require("node:path");
 const RULES = [
   {
     code: "DIRECT_PLATFORM_INPUT_TO_TS",
-    pattern: /dispatchGodotJsBehaviourTouchEvent|dispatchGodotJsBehaviourEvent\s*\(\s*\{[\s\S]*?type\s*:\s*["'](?:wechat|douyin)\.touch_|runtime\.host\.receiveEvent\s*\(\s*createBridgeEvent\s*\(\s*["'](?:wechat|douyin)\.touch_|(?:(?:this\.)?context|__jsbradgeGodotJsBehaviourContext)\.input(?:\.[A-Za-z_$][\w$]*)*\s*=|(?:BehaviourHost|TS[-_]?host|dispatch)[\s\S]{0,160}(?:wechat|douyin)\.touch_|(?:wechat|douyin)\.touch_[\s\S]{0,160}(?:BehaviourHost|TS[-_]?host|dispatch)/i,
+    pattern: /dispatchGodotJsBehaviourTouchEvent|dispatchGodotJsBehaviourEvent\s*\(\s*\{[\s\S]*?type\s*:\s*["'](?:wechat|douyin)\.touch_|runtime\.host\.receiveEvent\s*\(\s*createBridgeEvent\s*\(\s*["'](?:wechat|douyin)\.touch_|(?:(?:this\.)?context|__godottsxGodotJsBehaviourContext)\.input(?:\.[A-Za-z_$][\w$]*)*\s*=|(?:BehaviourHost|TS[-_]?host|dispatch)[\s\S]{0,160}(?:wechat|douyin)\.touch_|(?:wechat|douyin)\.touch_[\s\S]{0,160}(?:BehaviourHost|TS[-_]?host|dispatch)/i,
     message: "Commercial packages must not route direct platform input into TS."
   },
   {
@@ -22,7 +22,7 @@ const RULES = [
   },
   {
     code: "NATIVE_JS_ENGINE_IN_MINIGAME",
-    pattern: /quickjs|quickjs-ng|v8_context|javascriptcore|jsbradge_runtime\.(dll|so|dylib|framework)/i,
+    pattern: /quickjs|quickjs-ng|v8_context|javascriptcore|godottsx_runtime\.(dll|so|dylib|framework)/i,
     message: "Commercial mini-game packages must not include native JS engine artifacts."
   },
   {
@@ -40,11 +40,11 @@ const BUSINESS_REDRAW_POLICY_FILES = new Set([
 ]);
 const NATIVE_ARTIFACT_EXTENSIONS = new Set([".dll", ".so", ".dylib", ".framework", ".wasm"]);
 const WEB_WASM_CPP_DISPATCHER_ARTIFACTS = new Set([
-  "godot/jsbradge_runtime.wasm",
-  "godot/jsbradge_runtime.wasm.br",
+  "godot/godottsx_runtime.wasm",
+  "godot/godottsx_runtime.wasm.br",
 ]);
-const NATIVE_JS_ENGINE_ARTIFACT_BASENAME_PATTERN = /^jsbradge_runtime\.(?:dll|so|dylib|framework)$/i;
-const NATIVE_JS_ENGINE_ARTIFACT_KEYWORD_PATTERN = /quickjs|quickjs-ng|v8_context|javascriptcore|jsbradge_runtime|native-runtime/i;
+const NATIVE_JS_ENGINE_ARTIFACT_BASENAME_PATTERN = /^godottsx_runtime\.(?:dll|so|dylib|framework)$/i;
+const NATIVE_JS_ENGINE_ARTIFACT_KEYWORD_PATTERN = /quickjs|quickjs-ng|v8_context|javascriptcore|godottsx_runtime|native-runtime/i;
 
 function walkFiles(rootDir) {
   const entries = fs.readdirSync(rootDir, { withFileTypes: true });
@@ -105,7 +105,7 @@ function createRuleScanText(relativeFile, text, code) {
       .replace(/(["'])drawBasketball\1/g, "$1commercialCanvasPolicyKey$1");
   }
 
-  if (relativeFile === "jsbradge.package.json") {
+  if (relativeFile === "godottsx.package.json") {
     return text
       .replace(/"noCanvasBusinessRedraw"\s*:\s*true/g, '"commercialCanvasPolicyClean": true')
       .replace(/"directVisualOverlayAllowed"\s*:\s*false/g, '"commercialVisualOverlayDisabled": true');

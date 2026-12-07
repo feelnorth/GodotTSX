@@ -6,9 +6,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const read = (p) => require("./helpers/v8-owned-value-completion-source.cjs").restore(fs.readFileSync(path.join(root, p), "utf8"), path.basename(p));
-const header = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h");
-const bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-const generated = "native/jsbradge_runtime/generated/";
+const header = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
+const bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+const generated = "native/godottsx_runtime/generated/";
 
 // Exclude declarations: the opening brace must follow the parameter list.
 function definition(source, name) {
@@ -26,23 +26,23 @@ function definition(source, name) {
 }
 
 function checkLayout(source) {
-  assert.match(source, /#if defined\(JSBRADGE_WITH_V8\) && JSBRADGE_NATIVE_CALL_SPEED\s+struct JsBradgeValidatedScalarCall\s*\{[^}]*\};\s*#else[\s\S]*?using JsBradgeValidatedScalarCall = JsBradgeValidatedObjectCall;\s*#endif/u);
-  const small = /struct JsBradgeValidatedScalarCall\s*\{([^}]*)\}/u.exec(source)[1];
-  assert.match(small, /JsBradgeTypedBindingRegistry \*registry = nullptr;/u);
-  assert.match(small, /JsBradgeValidatedObject receiver;/u);
+  assert.match(source, /#if defined\(GODOTTSX_WITH_V8\) && GODOTTSX_NATIVE_CALL_SPEED\s+struct GodotTSXValidatedScalarCall\s*\{[^}]*\};\s*#else[\s\S]*?using GodotTSXValidatedScalarCall = GodotTSXValidatedObjectCall;\s*#endif/u);
+  const small = /struct GodotTSXValidatedScalarCall\s*\{([^}]*)\}/u.exec(source)[1];
+  assert.match(small, /GodotTSXTypedBindingRegistry \*registry = nullptr;/u);
+  assert.match(small, /GodotTSXValidatedObject receiver;/u);
   assert.doesNotMatch(small, /arguments|\[|method_call_kind/u);
-  assert.match(source, /struct JsBradgeValidatedObjectCall\s*\{[^}]*arguments\[JSBRADGE_TYPED_MAX_ARGS\]/u);
+  assert.match(source, /struct GodotTSXValidatedObjectCall\s*\{[^}]*arguments\[GODOTTSX_TYPED_MAX_ARGS\]/u);
 }
 checkLayout(header);
-assert.throws(() => checkLayout(header.replace(" && JSBRADGE_NATIVE_CALL_SPEED", "")));
-assert.throws(() => checkLayout(header.replace("struct JsBradgeValidatedScalarCall {", "struct JsBradgeValidatedScalarCall { int arguments[16];")));
+assert.throws(() => checkLayout(header.replace(" && GODOTTSX_NATIVE_CALL_SPEED", "")));
+assert.throws(() => checkLayout(header.replace("struct GodotTSXValidatedScalarCall {", "struct GodotTSXValidatedScalarCall { int arguments[16];")));
 
 function checkCallback(source) {
   const body = definition(source, "v8_direct_typed_zero_arg_scalar_method_call");
   const admission = definition(source, "snapshot_v8_direct_scalar_call_admission");
   assert.match(body, /if \(args.Length\(\) != 0\)\s*\{[\s\S]*?v8_direct_typed_method_call\(args\);\s*return;/u);
-  assert.match(body, /JsBradgeValidatedScalarCall validated;/u);
-  assert.doesNotMatch(body, /JsBradgeValidatedObjectCall|validated\.arguments/u);
+  assert.match(body, /GodotTSXValidatedScalarCall validated;/u);
+  assert.doesNotMatch(body, /GodotTSXValidatedObjectCall|validated\.arguments/u);
   assert.match(body, /snapshot_v8_direct_scalar_call_admission\(/u);
   for (const step of ["snapshot_v8_typed_object_receiver", "snapshot_v8_trusted_direct_method_dispatch", "resolve_record_pointer_after_callback_validation", "direct_zero_arg_scalar", "class_id"]) {
     assert.ok(admission.includes(step), `missing admission safety step: ${step}`);
@@ -64,18 +64,18 @@ function checkCallback(source) {
   );
 }
 checkCallback(bindings);
-assert.throws(() => checkCallback(bindings.replace("JsBradgeValidatedScalarCall validated;", "JsBradgeValidatedObjectCall validated;")));
+assert.throws(() => checkCallback(bindings.replace("GodotTSXValidatedScalarCall validated;", "GodotTSXValidatedObjectCall validated;")));
 assert.throws(() => checkCallback(bindings.replace("if (args.Length() != 0)", "if (false)")));
 
 for (const [kind, type] of [["bool", "Bool"], ["int", "Int"], ["float", "Float"]]) {
   const body = definition(bindings, `dispatch_v8_generated_zero_arg_${kind}_method`);
-  assert.ok(body.includes(`JsBradgeTypedDirect${type}ScalarThunk`));
-  assert.match(body, /JsBradgeValidatedScalarCall validated_call;/u);
-  assert.doesNotMatch(body, /JsBradgeValidatedObjectCall/u);
+  assert.ok(body.includes(`GodotTSXTypedDirect${type}ScalarThunk`));
+  assert.match(body, /GodotTSXValidatedScalarCall validated_call;/u);
+  assert.doesNotMatch(body, /GodotTSXValidatedObjectCall/u);
 }
-assert.match(definition(bindings, "dispatch_v8_generated_required_object_method"), /JsBradgeValidatedObjectCall validated_call;/u);
+assert.match(definition(bindings, "dispatch_v8_generated_required_object_method"), /GodotTSXValidatedObjectCall validated_call;/u);
 
-const signature = /bool (jsb_typed_direct_zero_arg_(?:bool|int|float)_call_\w+)\(const JsBradgeValidatedScalarCall &validated, (?:bool|int64_t|double) &out_value\)/gu;
+const signature = /bool (jsb_typed_direct_zero_arg_(?:bool|int|float)_call_\w+)\(const GodotTSXValidatedScalarCall &validated, (?:bool|int64_t|double) &out_value\)/gu;
 const declarations = [...read(generated + "godot_typed_bindings.h").matchAll(signature)].map((m) => m[1]);
 const definitions = [];
 for (const file of fs.readdirSync(path.join(root, generated)).filter((p) => /^godot_typed_bindings_shard_\d+\.cpp$/u.test(p))) {
@@ -83,7 +83,7 @@ for (const file of fs.readdirSync(path.join(root, generated)).filter((p) => /^go
   for (const match of source.matchAll(signature)) {
     definitions.push(match[1]);
     const body = definition(source, match[1]);
-    assert.doesNotMatch(body, /validated\.arguments|JsBradgeValidatedObjectCall|reinterpret_cast/u);
+    assert.doesNotMatch(body, /validated\.arguments|GodotTSXValidatedObjectCall|reinterpret_cast/u);
   }
 }
 const tableSource = read(generated + "godot_v8_fast_bindings.cpp");

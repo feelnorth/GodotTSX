@@ -8,16 +8,16 @@ const { selectRuntimeProfileSource } = require("./helpers/runtime-profile-condit
 
 const root = path.resolve(__dirname, "..");
 const read = relativePath => fs.readFileSync(path.join(root, relativePath), "utf8").replace(/\r\n/g, "\n");
-const abi = read("native/jsbradge_runtime/core/jsbradge_engine_object_host_abi.h");
-const client = read("native/jsbradge_runtime/core/jsbradge_engine_object_host_client.cpp");
-const host = read("native/jsbradge_engine_typed_host/engine_object_host.cpp");
-const arenaHeader = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
-const arena = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp");
-const bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-const generatedHeader = read("native/jsbradge_runtime/generated/godot_typed_bindings.h");
+const abi = read("native/godottsx_runtime/core/godottsx_engine_object_host_abi.h");
+const client = read("native/godottsx_runtime/core/godottsx_engine_object_host_client.cpp");
+const host = read("native/godottsx_engine_typed_host/engine_object_host.cpp");
+const arenaHeader = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
+const arena = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp");
+const bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+const generatedHeader = read("native/godottsx_runtime/generated/godot_typed_bindings.h");
 const packageJson = JSON.parse(read("package.json"));
 
-assert.match(generatedHeader, /JsBradgeGeneratedDirectConstructor direct_constructor = nullptr/);
+assert.match(generatedHeader, /GodotTSXGeneratedDirectConstructor direct_constructor = nullptr/);
 // 字段/可选profile的历史源码不等于当前required-Host活动路线。以下检查
 // 对真实构造函数按当前direct=false配置取分支，仍拒绝任何活动绕行。
 function validateRequiredHostConstructor(raw) {
@@ -29,15 +29,15 @@ function validateRequiredHostConstructor(raw) {
   return active;
 }
 
-assert.match(abi, /JSBRADGE_OBJECT_HOST_CAPABILITY_CONSTRUCTION_ABORT/);
+assert.match(abi, /GODOTTSX_OBJECT_HOST_CAPABILITY_CONSTRUCTION_ABORT/);
 assert.match(abi, /uint32_t \(\*abort_constructed\)\s*\(/);
-assert.match(client, /JSBRADGE_OBJECT_HOST_CAPABILITY_CONSTRUCTION_ABORT/);
+assert.match(client, /GODOTTSX_OBJECT_HOST_CAPABILITY_CONSTRUCTION_ABORT/);
 assert.match(client, /host->abort_constructed\s*==\s*nullptr/);
 
-const hostConstruct = functionBody(host, "JsBradgeEngineObjectV1 construct(");
+const hostConstruct = functionBody(host, "GodotTSXEngineObjectV1 construct(");
 assert.match(hostConstruct, /ClassDB::instantiate\s*\(/);
 assert.doesNotMatch(hostConstruct, /memnew|Object::cast_to<RefCounted>|memdelete/);
-const hostResolveClass = functionBody(host, "JsBradgeEngineClassV1 resolve_class(");
+const hostResolveClass = functionBody(host, "GodotTSXEngineClassV1 resolve_class(");
 assertInOrder(hostResolveClass, [
   "ClassDB::class_exists(name)",
   "ClassDB::can_instantiate(name)",
@@ -52,9 +52,9 @@ assertInOrder(hostAbort, [
   "memdelete(ref_counted)",
 ]);
 assert.match(hostAbort, /expected_or_null\s*==\s*nullptr/);
-assert.match(hostAbort, /JSBRADGE_OBJECT_HOST_ERROR_REFCOUNTED_EXTERNAL_REFERENCES/);
+assert.match(hostAbort, /GODOTTSX_OBJECT_HOST_ERROR_REFCOUNTED_EXTERNAL_REFERENCES/);
 
-assert.match(arenaHeader, /JsBradgeEngineClassV1 engine_class = nullptr/);
+assert.match(arenaHeader, /GodotTSXEngineClassV1 engine_class = nullptr/);
 const ownConstructor = functionBody(arena, "V8TypedObjectArena::own_constructor_data");
 assert.match(ownConstructor, /engine_object_host->resolve_class\s*\(\s*class_name\s*\)/);
 assert.match(ownConstructor, /data->engine_class\s*=\s*engine_class/);
@@ -80,7 +80,7 @@ assert.match(construct, /V8TypedObjectAllocationSource::ENGINE_ATTACHED_CONSTRUC
 assert.match(construct, /record->ownership\s*=/);
 const abort = functionBody(
   arena,
-  "V8TypedObjectArena::abort_constructed_object(\n    JsBradgeEngineObjectV1 object",
+  "V8TypedObjectArena::abort_constructed_object(\n    GodotTSXEngineObjectV1 object",
 );
 assert.match(abort, /engine_object_host->abort_constructed\s*\(/);
 assert.match(abort, /expected_or_null->engine_object_host_binding_active\.store\s*\(/);
@@ -90,7 +90,7 @@ assert.match(bindReceiver, /write_v8_typed_object_token\s*\(\s*isolate\s*,\s*rec
 assert.match(bindReceiver, /record->opaque\.engine_object_ptr\s*==\s*nullptr/);
 assert.doesNotMatch(
   bindReceiver,
-  /arena->allocate|internal::get_object_instance_binding|jsbradge_require_validated_native_ptr/,
+  /arena->allocate|internal::get_object_instance_binding|godottsx_require_validated_native_ptr/,
   "预留 stable record 必须直接绑定 receiver，不能二次分配或物化 wrapper。",
 );
 const constructForClass = functionBody(bindings, "bool v8_construct_typed_godot_object_for_class");
@@ -158,7 +158,7 @@ for (const mutated of [
   assert.notEqual(mutated, rawConstruct);
   assert.throws(() => validateRequiredHostConstructor(mutated));
 }
-for (const invalid of ["#if UNKNOWN_PROFILE\n#endif", "#else", "#endif", "#if JSBRADGE_DIRECT_GDEXTENSION_CALL", "#if JSBRADGE_DIRECT_GDEXTENSION_CALL\n#else\n#else\n#endif", "#elif JSBRADGE_DIRECT_GDEXTENSION_CALL"])
+for (const invalid of ["#if UNKNOWN_PROFILE\n#endif", "#else", "#endif", "#if GODOTTSX_DIRECT_GDEXTENSION_CALL", "#if GODOTTSX_DIRECT_GDEXTENSION_CALL\n#else\n#else\n#endif", "#elif GODOTTSX_DIRECT_GDEXTENSION_CALL"])
   assert.throws(() => selectRuntimeProfileSource(invalid, { direct: false }));
 
 console.log("Windows V8 Engine Object Host constructor 回归通过；4/4活动绕行、6/6条件破坏拒绝；不执行Runtime。");

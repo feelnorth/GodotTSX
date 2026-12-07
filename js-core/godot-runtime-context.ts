@@ -19,7 +19,7 @@ export function setGodotRuntimeBridge(bridge: NativeTypedBindingBridge): void {
 
 export function getGodotRuntimeBridge(): NativeTypedBindingBridge {
   if (!activeGodotRuntimeBridge) {
-    throw new Error("jsbradge_runtime_bridge_not_initialized");
+    throw new Error("godottsx_runtime_bridge_not_initialized");
   }
   return activeGodotRuntimeBridge;
 }

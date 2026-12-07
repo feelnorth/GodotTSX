@@ -8,23 +8,23 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const arenaHeaderPath = path.join(
   root,
-  "native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h",
+  "native/godottsx_runtime/backends/v8/v8_typed_object_arena.h",
 );
 const arenaSourcePath = path.join(
   root,
-  "native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp",
+  "native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp",
 );
 const bindingsPath = path.join(
   root,
-  "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp",
+  "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp",
 );
 const runtimeHeaderPath = path.join(
   root,
-  "native/jsbradge_runtime/backends/v8/v8_runtime.h",
+  "native/godottsx_runtime/backends/v8/v8_runtime.h",
 );
 const runtimeSourcePath = path.join(
   root,
-  "native/jsbradge_runtime/backends/v8/v8_runtime.cpp",
+  "native/godottsx_runtime/backends/v8/v8_runtime.cpp",
 );
 
 const arenaHeader = fs.readFileSync(arenaHeaderPath, "utf8");
@@ -37,7 +37,7 @@ const failures = [];
 check("callback data is a dedicated two-field V8 object, never a JS array", () => {
   const make = findFunctionBody(bindings, "make_v8_callback_data");
   const decode = findFunctionBody(bindings, "decode_v8_callback_data");
-  assert.match(bindings, /JSBRADGE_STABLE_CALLBACK_DATA_FIELD_COUNT\s*=\s*2/);
+  assert.match(bindings, /GODOTTSX_STABLE_CALLBACK_DATA_FIELD_COUNT\s*=\s*2/);
   assert.match(make, /SetAlignedPointerInInternalField\s*\(\s*0\s*,\s*slot\s*\)/);
   assert.match(make, /SetAlignedPointerInInternalField\s*\(\s*1\s*,\s*encoded_epoch\s*\)/);
   assert.match(decode, /GetAlignedPointerFromInternalField\s*\(\s*0\s*\)/);

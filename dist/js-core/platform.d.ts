@@ -48,7 +48,7 @@ type GodotWechatSdkLike = {
     };
 };
 type WxLike = {
-    __jsbradgeGodotSDK?: GodotWechatSdkLike;
+    __godottsxGodotSDK?: GodotWechatSdkLike;
     getSystemInfoSync?: () => MiniGameSystemInfo;
     setStorageSync?: (key: string, value: unknown) => void;
     getStorageSync?: (key: string) => unknown;

@@ -33,7 +33,7 @@ func _init() -> void:
   call_deferred("_run")
 func _mark(stage: String) -> void:
   stages.append(stage)
-  var out := FileAccess.open(OS.get_environment("JSBRADGE_STAGE_LOG"), FileAccess.WRITE)
+  var out := FileAccess.open(OS.get_environment("GODOTTSX_STAGE_LOG"), FileAccess.WRITE)
   if out == null:
     push_error("stage checkpoint open failed")
     quit(2)
@@ -68,7 +68,7 @@ func _run() -> void:
     return
   _mark("post_capture_end")
   var sample := {"schema": "godotjs-startup-no-business-v2", "processId": OS.get_process_id(), "processScheduling": {"pre": pre, "post": post}, "timingCollected": false, "businessRounds": 0}
-  var evidence = ClassDB.instantiate("JsBradgeBenchmarkEvidence")
+  var evidence = ClassDB.instantiate("GodotTSXBenchmarkEvidence")
   _mark("raw_publish_begin")
   if not evidence.publish_raw_sample(JSON.stringify(sample)):
     quit(7)
@@ -98,7 +98,7 @@ func _run() -> void:
   const project=path.join(output,"project");fs.cpSync(fixture,project,{recursive:true});
   const raw=path.join(output,"raw.json"),stageLog=path.join(output,"stages.json");
   const {buildStartupEnvironment,prepareStartupEnvironment}=require("../windows-v8-benchmark-core/startup-environment.cjs");
-  const env=buildStartupEnvironment("godotjs",raw,process.env,{JSBRADGE_STAGE_LOG:stageLog});prepareStartupEnvironment(env,"godotjs");
+  const env=buildStartupEnvironment("godotjs",raw,process.env,{GODOTTSX_STAGE_LOG:stageLog});prepareStartupEnvironment(env,"godotjs");
   const {runWindowsScheduledProcessSync,captureWindowsProcessScheduling}=require("../windows-v8-benchmark-core/windows-process-scheduling.cjs");
   const system=captureWindowsProcessScheduling(process.pid,null,{includeResources:true,includeAncestry:false}).resourceEvidence.system;
   const resourcePassed=BigInt(system.availablePhysicalBytes)>=BigInt(plan.minimumPhysicalAndCommitBytes)&&BigInt(system.commitLimitBytes)-BigInt(system.committedBytes)>=BigInt(plan.minimumPhysicalAndCommitBytes);

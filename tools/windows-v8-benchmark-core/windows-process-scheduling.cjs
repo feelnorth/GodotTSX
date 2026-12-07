@@ -16,7 +16,7 @@ const PRIORITY_CLASSES = new Set([
   "High",
   "RealTime",
 ]);
-const LEGACY_WINDOWS_RESOURCE_EVIDENCE_SCHEMA = "jsbradge-windows-benchmark-resource-snapshot-v1";
+const LEGACY_WINDOWS_RESOURCE_EVIDENCE_SCHEMA = "godottsx-windows-benchmark-resource-snapshot-v1";
 const LEGACY_WINDOWS_RESOURCE_EVIDENCE_SOURCES = Object.freeze({
   availablePhysicalBytes: "Win32_PerfRawData_PerfOS_Memory.AvailableBytes",
   totalVisiblePhysicalBytes: "Win32_OperatingSystem.TotalVisibleMemorySize*1024",
@@ -25,7 +25,7 @@ const LEGACY_WINDOWS_RESOURCE_EVIDENCE_SOURCES = Object.freeze({
   workingSetBytes: "System.Diagnostics.Process.WorkingSet64",
   privateBytes: "System.Diagnostics.Process.PrivateMemorySize64",
 });
-const WINDOWS_RESOURCE_EVIDENCE_SCHEMA = "jsbradge-windows-benchmark-resource-snapshot-v2";
+const WINDOWS_RESOURCE_EVIDENCE_SCHEMA = "godottsx-windows-benchmark-resource-snapshot-v2";
 const WINDOWS_RESOURCE_EVIDENCE_SOURCES = Object.freeze({
   availablePhysicalBytes: "Psapi.dll.GetPerformanceInfo.PERFORMANCE_INFORMATION.PhysicalAvailable*PageSize",
   totalVisiblePhysicalBytes: "Psapi.dll.GetPerformanceInfo.PERFORMANCE_INFORMATION.PhysicalTotal*PageSize",
@@ -42,7 +42,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 
 [StructLayout(LayoutKind.Sequential)]
-public sealed class JsbradgeWindowsPerformanceInformation {
+public sealed class GodotTSXWindowsPerformanceInformation {
   public uint cb;
   public UIntPtr CommitTotal;
   public UIntPtr CommitLimit;
@@ -60,7 +60,7 @@ public sealed class JsbradgeWindowsPerformanceInformation {
 }
 
 [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
-public struct JsbradgeWindowsProcessEntry32 {
+public struct GodotTSXWindowsProcessEntry32 {
   public uint dwSize;
   public uint cntUsage;
   public uint th32ProcessID;
@@ -73,12 +73,12 @@ public struct JsbradgeWindowsProcessEntry32 {
   [MarshalAs(UnmanagedType.ByValTStr, SizeConst=260)] public string szExeFile;
 }
 
-public static class JsbradgeWindowsNativeEvidence {
+public static class GodotTSXWindowsNativeEvidence {
   private const uint SnapshotProcesses = 0x00000002;
 
   [DllImport("psapi.dll", SetLastError=true)]
   public static extern bool GetPerformanceInfo(
-    [In, Out] JsbradgeWindowsPerformanceInformation information,
+    [In, Out] GodotTSXWindowsPerformanceInformation information,
     uint size
   );
 
@@ -88,13 +88,13 @@ public static class JsbradgeWindowsNativeEvidence {
   [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
   private static extern bool Process32FirstW(
     IntPtr snapshot,
-    ref JsbradgeWindowsProcessEntry32 entry
+    ref GodotTSXWindowsProcessEntry32 entry
   );
 
   [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
   private static extern bool Process32NextW(
     IntPtr snapshot,
-    ref JsbradgeWindowsProcessEntry32 entry
+    ref GodotTSXWindowsProcessEntry32 entry
   );
 
   [DllImport("kernel32.dll", SetLastError=true)]
@@ -107,7 +107,7 @@ public static class JsbradgeWindowsNativeEvidence {
     }
     var parents = new Dictionary<uint, uint>();
     try {
-      var entry = new JsbradgeWindowsProcessEntry32();
+      var entry = new GodotTSXWindowsProcessEntry32();
       entry.dwSize = (uint)Marshal.SizeOf(entry);
       if (!Process32FirstW(snapshot, ref entry)) {
         throw new Win32Exception(Marshal.GetLastWin32Error());
@@ -148,14 +148,14 @@ function resolveWindowsSchedulingPolicy(input = {}) {
     resolvePolicyInput(
       input,
       "processorAffinityMask",
-      "JSBRADGE_BENCHMARK_AFFINITY_MASK",
+      "GODOTTSX_BENCHMARK_AFFINITY_MASK",
       defaultWindowsBenchmarkAffinityMask(),
     ),
   );
   const priorityClass = resolvePolicyInput(
     input,
     "priorityClass",
-    "JSBRADGE_BENCHMARK_PRIORITY_CLASS",
+    "GODOTTSX_BENCHMARK_PRIORITY_CLASS",
     "High",
   );
   assert.equal(typeof priorityClass, "string", "Windows priority class must be a string");
@@ -258,7 +258,7 @@ function windowsNativeProcessEvidencePowerShellSource(options = {}) {
   );
   if (includeAncestry) {
     source.push(
-      "$ancestorIds=@([JsbradgeWindowsNativeEvidence]::GetAncestorProcessIds([UInt32]$p.Id,32))",
+      "$ancestorIds=@([GodotTSXWindowsNativeEvidence]::GetAncestorProcessIds([UInt32]$p.Id,32))",
     );
   }
   if (includeResources) {
@@ -274,9 +274,9 @@ function windowsResourceEvidencePowerShellSource() {
   return [
     "$p.Refresh()",
     "$resourceAttemptCount=1",
-    "$performanceInformation=New-Object JsbradgeWindowsPerformanceInformation",
+    "$performanceInformation=New-Object GodotTSXWindowsPerformanceInformation",
     "$performanceInformation.cb=[UInt32][Runtime.InteropServices.Marshal]::SizeOf($performanceInformation)",
-    "if(-not [JsbradgeWindowsNativeEvidence]::GetPerformanceInfo($performanceInformation,$performanceInformation.cb)){throw [ComponentModel.Win32Exception]::new([Runtime.InteropServices.Marshal]::GetLastWin32Error())}",
+    "if(-not [GodotTSXWindowsNativeEvidence]::GetPerformanceInfo($performanceInformation,$performanceInformation.cb)){throw [ComponentModel.Win32Exception]::new([Runtime.InteropServices.Marshal]::GetLastWin32Error())}",
     "$nativePageSize=[UInt64]$performanceInformation.PageSize.ToUInt64()",
     `$resourceSources=[ordered]@{${sourceEntries}}`,
     `$resourceEvidence=[ordered]@{schema='${WINDOWS_RESOURCE_EVIDENCE_SCHEMA}';captureAttemptCount=[int]$resourceAttemptCount;process=[ordered]@{processId=[int]$p.Id;workingSetBytes=[string]$p.WorkingSet64;privateBytes=[string]$p.PrivateMemorySize64};system=[ordered]@{availablePhysicalBytes=[string]([UInt64]$performanceInformation.PhysicalAvailable.ToUInt64()*$nativePageSize);totalVisiblePhysicalBytes=[string]([UInt64]$performanceInformation.PhysicalTotal.ToUInt64()*$nativePageSize);committedBytes=[string]([UInt64]$performanceInformation.CommitTotal.ToUInt64()*$nativePageSize);commitLimitBytes=[string]([UInt64]$performanceInformation.CommitLimit.ToUInt64()*$nativePageSize)};sources=$resourceSources}`,
@@ -546,7 +546,7 @@ function runWindowsJobContainedProcessSync(options, policy) {
     Number.isSafeInteger(supervisorProcessTimeoutMs),
     "Windows supervisor process timeout exceeds safe integer range",
   );
-  const rawPipeName = `jsbradge-benchmark-${process.pid}-${crypto.randomBytes(16).toString("hex")}`;
+  const rawPipeName = `godottsx-benchmark-${process.pid}-${crypto.randomBytes(16).toString("hex")}`;
   const spec = Buffer.from(JSON.stringify({
     commandLine,
     workingDirectory: path.resolve(options.cwd || process.cwd()),
@@ -554,7 +554,7 @@ function runWindowsJobContainedProcessSync(options, policy) {
     attestationTimeoutMilliseconds: timeoutMs,
   }), "utf8").toString("base64");
   const evidenceDirectory = fs.mkdtempSync(
-    path.join(os.tmpdir(), "jsbradge-windows-job-evidence-"),
+    path.join(os.tmpdir(), "godottsx-windows-job-evidence-"),
   );
   const evidencePath = path.join(evidenceDirectory, "job-evidence.json");
   const evidenceKey = crypto.randomBytes(32);
@@ -575,12 +575,12 @@ function runWindowsJobContainedProcessSync(options, policy) {
         cwd: options.cwd,
         env: {
           ...(options.env || process.env),
-          JSBRADGE_BENCHMARK_AFFINITY_MASK: policy.processorAffinityMask,
-          JSBRADGE_BENCHMARK_PRIORITY_CLASS: policy.priorityClass,
-          JSBRADGE_WINDOWS_JOB_SPEC_BASE64: spec,
-          JSBRADGE_WINDOWS_JOB_EVIDENCE_PATH: evidencePath,
-          JSBRADGE_WINDOWS_JOB_EVIDENCE_KEY: evidenceKey.toString("base64"),
-          JSBRADGE_WINDOWS_RAW_STREAM_PIPE_NAME: rawPipeName,
+          GODOTTSX_BENCHMARK_AFFINITY_MASK: policy.processorAffinityMask,
+          GODOTTSX_BENCHMARK_PRIORITY_CLASS: policy.priorityClass,
+          GODOTTSX_WINDOWS_JOB_SPEC_BASE64: spec,
+          GODOTTSX_WINDOWS_JOB_EVIDENCE_PATH: evidencePath,
+          GODOTTSX_WINDOWS_JOB_EVIDENCE_KEY: evidenceKey.toString("base64"),
+          GODOTTSX_WINDOWS_RAW_STREAM_PIPE_NAME: rawPipeName,
         },
         encoding: options.encoding || "utf8",
         timeout: supervisorProcessTimeoutMs,
@@ -607,7 +607,7 @@ function runWindowsJobContainedProcessSync(options, policy) {
     if (!result.error && result.status === 0 && evidence?.complete !== true) {
       result.error = Object.assign(
         new Error("Windows Job Object supervisor did not publish complete signed evidence"),
-        { code: "JSBRADGE_JOB_EVIDENCE_INCOMPLETE" },
+        { code: "GODOTTSX_JOB_EVIDENCE_INCOMPLETE" },
       );
     }
     if (!result.error && result.status === 253 && evidence?.complete !== true) {
@@ -815,12 +815,12 @@ function quoteWindowsCommandLineArgument(value) {
 
 function decodeWindowsJobSupervisorError(stderr) {
   const match = String(stderr || "").match(
-    /JSBRADGE_JOB_SUPERVISOR_ERROR:([A-Za-z0-9+/=]+)/u,
+    /GODOTTSX_JOB_SUPERVISOR_ERROR:([A-Za-z0-9+/=]+)/u,
   );
   if (!match) {
     return Object.assign(
       new Error("Windows Job Object supervisor failed without structured diagnostics"),
-      { code: "JSBRADGE_JOB_SUPERVISOR_FAILED" },
+      { code: "GODOTTSX_JOB_SUPERVISOR_FAILED" },
     );
   }
   let payload;
@@ -829,13 +829,13 @@ function decodeWindowsJobSupervisorError(stderr) {
   } catch (cause) {
     return Object.assign(
       new Error("Windows Job Object supervisor output is malformed", { cause }),
-      { code: "JSBRADGE_JOB_SUPERVISOR_OUTPUT_INVALID" },
+      { code: "GODOTTSX_JOB_SUPERVISOR_OUTPUT_INVALID" },
     );
   }
   return Object.assign(
     new Error(String(payload.message || "Windows Job Object supervisor failed")),
     {
-      code: "JSBRADGE_JOB_SUPERVISOR_FAILED",
+      code: "GODOTTSX_JOB_SUPERVISOR_FAILED",
       supervisorType: String(payload.type || ""),
       supervisorHresult: Number(payload.hresult || 0),
     },

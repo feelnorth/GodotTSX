@@ -4,12 +4,12 @@ const fs=require("node:fs"),path=require("node:path"),Module=require("node:modul
 const root=path.resolve(__dirname,"../.."),base=path.join(root,"artifacts/windows-v8-acceptance-package/20261030-01");
 require(path.join(root,"tests/v8-exception-location-regression.cjs"));
 const hash=value=>crypto.createHash("sha256").update(value).digest("hex");
-const current=JSON.parse(fs.readFileSync(path.join(root,".generated-checks/native-runtime-speed/windows/release-v8-speed/jsbradge_runtime.dll.provenance.json"),"utf8"));
+const current=JSON.parse(fs.readFileSync(path.join(root,".generated-checks/native-runtime-speed/windows/release-v8-speed/godottsx_runtime.dll.provenance.json"),"utf8"));
 const before=JSON.parse(fs.readFileSync(path.join(base,"before-native/release.provenance.json"),"utf8"));
 const targets=new Map([
- ["native/jsbradge_runtime/backends/v8/v8_runtime.cpp","v8_runtime.cpp"],
- ["native/jsbradge_runtime/backends/v8/v8_runtime.h","v8_runtime.h"],
- ["native/jsbradge_runtime/core/jsbradge_runtime.cpp","jsbradge_runtime.cpp"],
+ ["native/godottsx_runtime/backends/v8/v8_runtime.cpp","v8_runtime.cpp"],
+ ["native/godottsx_runtime/backends/v8/v8_runtime.h","v8_runtime.h"],
+ ["native/godottsx_runtime/core/godottsx_runtime.cpp","godottsx_runtime.cpp"],
 ].map(([file,backup])=>[file,{backup:path.join(base,"before-native",backup),current:current.sources.find(row=>row.path===file).sha256,before:before.sources.find(row=>row.path===file).sha256}]));
 function read(file,options){
   if(typeof file!=="string"&& !Buffer.isBuffer(file))return fs.readFileSync(file,options);
@@ -36,7 +36,7 @@ Module.prototype._compile=function(content,filename){
       const first=parsed.statements[0];
       const insertion=first&&ts.isExpressionStatement(first)&&ts.isStringLiteral(first.expression)&&first.expression.text==="use strict"?first.end:content.startsWith("#!")?content.indexOf("\n")+1:0;
       content=content.slice(0,insertion)+prefix+content.slice(insertion);
-      const log=process.env.JSBRADGE_EXCEPTION_READER_LOG;
+      const log=process.env.GODOTTSX_EXCEPTION_READER_LOG;
       if(log)fs.appendFileSync(log,JSON.stringify({path:relative,fileSha256:hash(fs.readFileSync(filename)),inputSha256:hash(original),outputSha256:hash(content),calleeOffsetsUtf16:spans,strictDirectivePreserved:true,projectedNativePaths:[...targets.keys()]})+"\n");
     }
   }

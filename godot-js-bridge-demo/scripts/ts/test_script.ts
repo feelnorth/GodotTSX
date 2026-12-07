@@ -14,7 +14,7 @@ import {
   gdclass,
   gdexport,
   gdsignal,
-} from "jsbradge/godot";
+} from "godottsx/godot";
 import {
   computeShotAwardPoints,
   signScoreboardState,

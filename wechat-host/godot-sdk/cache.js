@@ -108,5 +108,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotCacheModule = exportsObject;
+  root.__godottsxGodotCacheModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -7,13 +7,13 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..", "..");
-const extensionRoot = path.join(root, "native", "jsbradge_benchmark_evidence");
+const extensionRoot = path.join(root, "native", "godottsx_benchmark_evidence");
 const outputPath = path.join(
   extensionRoot,
   "bin",
   "windows",
   "release",
-  "jsbradge_benchmark_evidence.dll",
+  "godottsx_benchmark_evidence.dll",
 );
 
 assert.equal(process.platform, "win32", "Benchmark evidence extension build requires Windows");

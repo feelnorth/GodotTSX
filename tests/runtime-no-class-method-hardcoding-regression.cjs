@@ -27,16 +27,16 @@ const NUMERIC_ID_COMPARISON_PATTERN =
   /\b(?:class_id|classId|declaring_class_id|method_id|methodId)\s*(?:===?|!==?)\s*(?:[1-9]\d{2,})\b/g;
 
 const PARALLEL_HACK_PATTERN =
-  /0x20000000|sample_mouse_button_mask|active_input_turn_word|__jsbradgeWebInputState|\binputState\b|REF_OBJ_RESOURCE_LOAD/g;
+  /0x20000000|sample_mouse_button_mask|active_input_turn_word|__godottsxWebInputState|\binputState\b|REF_OBJ_RESOURCE_LOAD/g;
 
 const DEMO_LEAKAGE_PATTERN =
   /\b(?:JSGameManager|JSBallBehaviour|BallSpawnPoint|ScoredTrigger|basketball-ts-shot)\b/g;
 
 const TARGET_DIRECTORIES = [
-  { relDir: "native/jsbradge_runtime/core", exts: new Set([".h", ".cpp"]), isCpp: true },
-  { relDir: "native/jsbradge_runtime/godot", exts: new Set([".h", ".cpp"]), isCpp: true },
-  { relDir: "native/jsbradge_runtime/web", exts: new Set([".h", ".cpp"]), isCpp: true },
-  { relDir: "native/jsbradge_runtime/backends/v8", exts: new Set([".h", ".cpp"]), isCpp: true },
+  { relDir: "native/godottsx_runtime/core", exts: new Set([".h", ".cpp"]), isCpp: true },
+  { relDir: "native/godottsx_runtime/godot", exts: new Set([".h", ".cpp"]), isCpp: true },
+  { relDir: "native/godottsx_runtime/web", exts: new Set([".h", ".cpp"]), isCpp: true },
+  { relDir: "native/godottsx_runtime/backends/v8", exts: new Set([".h", ".cpp"]), isCpp: true },
   { relDir: "js-core", exts: new Set([".ts"]), isCpp: false },
   { relDir: "wechat-host", exts: new Set([".js"]), isCpp: false },
   { relDir: "douyin-host", exts: new Set([".js"]), isCpp: false },
@@ -143,8 +143,8 @@ function stripCppTestProbeBlocks(source) {
 
     if (/^#\s*(?:if|ifdef|ifndef)\b/u.test(trimmed)) {
       const hasProbeCondition =
-        /\bJSBRADGE_ENABLE_TEST_PROBES\b/u.test(trimmed) &&
-        !/!\s*JSBRADGE_ENABLE_TEST_PROBES\b/u.test(trimmed);
+        /\bGODOTTSX_ENABLE_TEST_PROBES\b/u.test(trimmed) &&
+        !/!\s*GODOTTSX_ENABLE_TEST_PROBES\b/u.test(trimmed);
       stack.push({
         exclude: parentExcluded || hasProbeCondition,
         isProbe: !parentExcluded && hasProbeCondition,
@@ -163,7 +163,7 @@ function stripCppTestProbeBlocks(source) {
     if (/^#\s*elif\b/u.test(trimmed)) {
       if (stack.length > 0 && stack[stack.length - 1].isProbe) {
         const outerExcluded = stack.length > 1 ? stack[stack.length - 2].exclude : false;
-        const hasProbeCondition = /\bJSBRADGE_ENABLE_TEST_PROBES\b/u.test(trimmed);
+        const hasProbeCondition = /\bGODOTTSX_ENABLE_TEST_PROBES\b/u.test(trimmed);
         stack[stack.length - 1].exclude = outerExcluded || hasProbeCondition;
       }
       keptLines[idx] = line;

@@ -53,7 +53,7 @@ export interface JsBundleManifest {
   readonly moduleFormat: JsBundleModuleFormat;
   readonly resources: readonly string[];
   readonly sourceMap: boolean;
-  readonly runtimeContract: "jsbradge-jsenv-v1";
+  readonly runtimeContract: "godottsx-jsenv-v1";
   readonly supportedBackends: readonly JsRuntimeEngine[];
   readonly businessLogicOwner: "typescript";
 }
@@ -98,7 +98,7 @@ export function createJsBundleManifest(input: CreateJsBundleManifestInput): JsBu
     moduleFormat: input.moduleFormat,
     resources: [...input.resources],
     sourceMap: input.sourceMap,
-    runtimeContract: input.runtimeContract as "jsbradge-jsenv-v1",
+    runtimeContract: input.runtimeContract as "godottsx-jsenv-v1",
     supportedBackends: [...input.supportedBackends],
     businessLogicOwner: input.businessLogicOwner as "typescript",
   };
@@ -116,7 +116,7 @@ export function validateJsBundleManifest(value: unknown): string[] {
     errors.push("resources must be a string array");
   }
   if (typeof manifest.sourceMap !== "boolean") errors.push("sourceMap must be boolean");
-  if (manifest.runtimeContract !== "jsbradge-jsenv-v1") errors.push("runtimeContract must be jsbradge-jsenv-v1");
+  if (manifest.runtimeContract !== "godottsx-jsenv-v1") errors.push("runtimeContract must be godottsx-jsenv-v1");
   if (!Array.isArray(manifest.supportedBackends) || manifest.supportedBackends.length === 0) {
     errors.push("supportedBackends must be a non-empty array");
   } else {

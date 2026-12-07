@@ -22,7 +22,7 @@ assert.ok(profileArguments.length <= 2 && new Set(profileArguments).size === pro
 assert.ok(profileArguments.filter(value => value.startsWith("--binding-profile=")).length <= 1);
 const bindingProfile = profileArguments.find(value => value.startsWith("--binding-profile="))?.slice("--binding-profile=".length) || "compact";
 const commonHostRequested = profileArguments.includes("--common-host");
-const officialHostRequested = Boolean(process.env.JSBRADGE_OFFICIAL_GODOT_BIN);
+const officialHostRequested = Boolean(process.env.GODOTTSX_OFFICIAL_GODOT_BIN);
 const expectedLifetimeBackend = officialHostRequested ? "public-gdextension-v1" : "engine-object-host-v1";
 assert.ok(!commonHostRequested || bindingProfile === "speed", "共同 Host arena 验证当前只接受活动 speed 产物。");
 const testProbeArtifact = windowsV8RuntimeArtifactDefinition(root, { testProbes: true, bindingProfile });
@@ -43,10 +43,10 @@ const engineProvenancePath = path.join(
 );
 const sdkRoot = path.join(root, "godot-js-bridge-demo", "native-js", "basketball");
 const sdkModules = [
-  "jsbradge/godot-typed-api.js",
-  "jsbradge/godot-runtime-context.js",
-  "jsbradge/godot-typed-internal.js",
-  "jsbradge/generated/godot.typed.ids.js",
+  "godottsx/godot-typed-api.js",
+  "godottsx/godot-runtime-context.js",
+  "godottsx/godot-typed-internal.js",
+  "godottsx/generated/godot.typed.ids.js",
 ];
 
 assert.ok(fs.existsSync(testProbeDll), "Object Host test-probes DLL 不存在，请先构建 Windows test-probes。");
@@ -235,7 +235,7 @@ try {
     const storage = value.nativeKernelSelfTest.nativeCallStorageSelfTest;
     assert.equal(value.nativeKernelSelfTest.nativeCallProfile, bindingProfile, phase + ".nativeCallProfile");
     assert.equal(value.nativeKernelSelfTest.nativeSpeedMappingValid, true, phase + ".nativeSpeedMappingValid");
-    const nativeManifest = JSON.parse(fs.readFileSync(path.join(root, "native/jsbradge_runtime/generated/godot-native-method-routes.manifest.json"), "utf8"));
+    const nativeManifest = JSON.parse(fs.readFileSync(path.join(root, "native/godottsx_runtime/generated/godot-native-method-routes.manifest.json"), "utf8"));
     assert.equal(value.nativeKernelSelfTest.nativeSpeedSignatureCount,
       bindingProfile === "speed" ? nativeManifest.signatureCount : 0, phase + ".nativeSpeedSignatureCount");
     assert.ok(storage, phase + ".nativeCallStorageSelfTest 必须由真实 DLL 返回。");
@@ -272,7 +272,7 @@ console.log("Godot Windows Engine Object Host arena validation completed.");
 function persistRunEvidence(validationStatus, error = null) {
   fs.mkdirSync(runRoot, { recursive: true });
   const evidence = {
-    kind: "jsbradge-engine-object-host-arena-validation-v1",
+    kind: "godottsx-engine-object-host-arena-validation-v1",
     status: "raw-object-refcounted-node-state-machine-correctness",
     validationStatus,
     timingClaim: null,
@@ -310,15 +310,15 @@ function persistRunEvidence(validationStatus, error = null) {
 function prepareProject(target, sourceDll) {
   fs.mkdirSync(target, { recursive: true });
   fs.writeFileSync(path.join(target, "project.godot"), minimalProjectFile(), "utf8");
-  const extensionPath = path.join(target, "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension");
+  const extensionPath = path.join(target, "addons", "godottsx_runtime", "godottsx_runtime.gdextension");
   const loadedDll = path.join(
     target,
     "addons",
-    "jsbradge_runtime",
+    "godottsx_runtime",
     "bin",
     "windows",
     "release-v8",
-    "jsbradge_runtime.dll",
+    "godottsx_runtime.dll",
   );
   const extensionList = path.join(target, ".godot", "extension_list.cfg");
   const fixturePath = path.join(target, "tests", "headless_engine_object_host_arena.gd");
@@ -326,7 +326,7 @@ function prepareProject(target, sourceDll) {
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
   }
   fs.writeFileSync(extensionPath, minimalGdextensionFile(), "utf8");
-  fs.writeFileSync(extensionList, "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n", "utf8");
+  fs.writeFileSync(extensionList, "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n", "utf8");
   // A template Host cannot regenerate editor cache. This minimal fixture has
   // no global script classes; prepare its required empty cache, as canonical
   // projects do, rather than weakening the existing ERROR/leak gate.
@@ -346,9 +346,9 @@ function prepareTypedSdkBundle(target) {
   }
   const entry = [
     '"use strict";',
-    'require("./jsbradge/godot-typed-api.js");',
-    'globalThis.__jsbradgeObjectHostHealth = function() {',
-    '  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "__jsbradgeNativeValuePrototypesV1");',
+    'require("./godottsx/godot-typed-api.js");',
+    'globalThis.__godottsxObjectHostHealth = function() {',
+    '  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "__godottsxNativeValuePrototypesV1");',
     '  return { ok: !!descriptor && !!descriptor.value && typeof descriptor.value.Vector3 === "object" };',
     '};',
     "",
@@ -356,13 +356,13 @@ function prepareTypedSdkBundle(target) {
   fs.mkdirSync(bundleDir, { recursive: true });
   fs.writeFileSync(path.join(bundleDir, "entry.js"), entry, "utf8");
   fs.writeFileSync(
-    path.join(bundleDir, "jsbradge.bundle.json"),
+    path.join(bundleDir, "godottsx.bundle.json"),
     `${JSON.stringify({
       name: "engine-object-host-arena",
       entry: "entry.js",
-      healthCheckFunction: "__jsbradgeObjectHostHealth",
+      healthCheckFunction: "__godottsxObjectHostHealth",
       modules: ["entry.js", ...sdkModules],
-      runtimeContract: "jsbradge-jsenv-v1",
+      runtimeContract: "godottsx-jsenv-v1",
       supportedBackends: ["v8"],
     }, null, 2)}\n`,
     "utf8",
@@ -373,7 +373,7 @@ function objectHostFixtureSource() {
   return `extends SceneTree
 
 var failures: Array[String] = []
-const MANIFEST := "res://bundle/jsbradge.bundle.json"
+const MANIFEST := "res://bundle/godottsx.bundle.json"
 
 func _init() -> void:
   call_deferred("_run")
@@ -390,8 +390,8 @@ func _run() -> void:
   _validate_report(second_report, "second")
   _finish(first, second, first_report, second_report)
 
-func _start_runtime(label: String) -> JsBradgeRuntime:
-  var runtime := JsBradgeRuntime.new()
+func _start_runtime(label: String) -> GodotTSXRuntime:
+  var runtime := GodotTSXRuntime.new()
   runtime.name = "EngineObjectHostArena_%s" % label
   root.add_child(runtime)
   runtime.initialize_runtime({
@@ -466,7 +466,7 @@ func _validate_report(report: Dictionary, label: String) -> void:
     if report.get(key, false) != true:
       failures.append("%s.%s" % [label, key])
 
-func _finish(first: JsBradgeRuntime, second: JsBradgeRuntime, first_report: Dictionary, second_report: Dictionary) -> void:
+func _finish(first: GodotTSXRuntime, second: GodotTSXRuntime, first_report: Dictionary, second_report: Dictionary) -> void:
   var result := {
     "ok": failures.is_empty(),
     "failures": failures,
@@ -523,7 +523,7 @@ function runGodot(executable, target, scriptPath) {
 
 function resolveCustomGodotExecutable() {
   const candidates = [
-    process.env.JSBRADGE_ENGINE_TYPED_HOST_GODOT_BIN,
+    process.env.GODOTTSX_ENGINE_TYPED_HOST_GODOT_BIN,
     path.join(root, ".tools", "godot-4.6.2-src", "bin", "godot.windows.editor.x86_64.exe"),
   ].filter(Boolean);
   const found = candidates.find(candidate => fs.existsSync(candidate));
@@ -536,7 +536,7 @@ function minimalProjectFile() {
 }
 
 function minimalGdextensionFile() {
-  return '[configuration]\nentry_symbol = "jsbradge_runtime_library_init"\ncompatibility_minimum = "4.3"\nreloadable = false\n\n[libraries]\nwindows.debug.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"\nwindows.release.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"\n';
+  return '[configuration]\nentry_symbol = "godottsx_runtime_library_init"\ncompatibility_minimum = "4.3"\nreloadable = false\n\n[libraries]\nwindows.debug.x86_64 = "res://addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"\nwindows.release.x86_64 = "res://addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"\n';
 }
 
 function parseMarker(output, marker) {

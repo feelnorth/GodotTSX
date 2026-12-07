@@ -56,7 +56,7 @@ assert.equal(churn.delta("nativeDestroyCount"), 1024);
 assert.equal(live.e.runtimeSha256, churn.e.runtimeSha256);
 assert.equal(live.e.sourceFingerprint, churn.e.sourceFingerprint);
 const output = path.resolve(".generated-checks/v8-pin-saturation", `audit-${Date.now()}-${process.pid}.json`);
-const report = { schema: "jsbradge-v8-pin-saturation-nontiming-audit-v1", generatedAt: new Date().toISOString(),
+const report = { schema: "godottsx-v8-pin-saturation-nontiming-audit-v1", generatedAt: new Date().toISOString(),
   runtimeSha256: live.e.runtimeSha256, sourceFingerprint: live.e.sourceFingerprint, hostSha256: live.e.hostSha256,
   runtimeLaunchedByAudit: false, timingCollected: false, formalBenchmarkRepeated: false, nsImprovementVerified: false,
   baselineVisitClassification: "derived from non-timing fallback count and the sealed pre-fix full-live-list source path, not timed", results };

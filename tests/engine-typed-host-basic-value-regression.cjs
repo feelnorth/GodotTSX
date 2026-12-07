@@ -12,18 +12,18 @@ const read = (relativePath) =>
 const readJson = (relativePath) => JSON.parse(read(relativePath));
 
 const abi = read(
-  "native/jsbradge_runtime/core/jsbradge_engine_typed_host_abi.h",
+  "native/godottsx_runtime/core/godottsx_engine_typed_host_abi.h",
 );
-const host = read("native/jsbradge_engine_typed_host/engine_typed_host.cpp");
+const host = read("native/godottsx_engine_typed_host/engine_typed_host.cpp");
 const client = read(
-  "native/jsbradge_runtime/core/jsbradge_engine_typed_host_client.cpp",
+  "native/godottsx_runtime/core/godottsx_engine_typed_host_client.cpp",
 );
 const generator = read(
   "tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs",
 );
 const generated = readRepositoryGeneratedTypedBindings(root);
 const v8Bindings = read(
-  "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp",
+  "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp",
 );
 const generatedTypedTs = read(
   "js-core/generated/godot.typed.generated.ts",
@@ -41,30 +41,30 @@ const packageJson = readJson("package.json");
 
 assert.match(
   abi,
-  /JSBRADGE_ENGINE_TYPED_CAPABILITY_BASIC_VALUE_KINDS\s*=\s*UINT64_C\(1\)\s*<<\s*12/u,
+  /GODOTTSX_ENGINE_TYPED_CAPABILITY_BASIC_VALUE_KINDS\s*=\s*UINT64_C\(1\)\s*<<\s*12/u,
 );
 for (const marker of [
-  "JSBRADGE_ENGINE_TYPED_VALUE_STRING",
-  "JSBRADGE_ENGINE_TYPED_VALUE_STRING_NAME",
-  "JSBRADGE_ENGINE_TYPED_VALUE_NODE_PATH",
-  "JSBRADGE_ENGINE_TYPED_VALUE_RID",
-  "JSBRADGE_ENGINE_TYPED_VALUE_CALLABLE",
-  "JSBRADGE_ENGINE_TYPED_VALUE_VECTOR2",
-  "JSBRADGE_ENGINE_TYPED_VALUE_VECTOR2I",
-  "JSBRADGE_ENGINE_TYPED_VALUE_VECTOR3",
-  "JSBRADGE_ENGINE_TYPED_VALUE_VECTOR3I",
-  "JSBRADGE_ENGINE_TYPED_VALUE_VECTOR4",
-  "JSBRADGE_ENGINE_TYPED_VALUE_VECTOR4I",
-  "JSBRADGE_ENGINE_TYPED_VALUE_QUATERNION",
-  "JSBRADGE_ENGINE_TYPED_VALUE_PLANE",
-  "JSBRADGE_ENGINE_TYPED_VALUE_BASIS",
-  "JSBRADGE_ENGINE_TYPED_VALUE_TRANSFORM2D",
-  "JSBRADGE_ENGINE_TYPED_VALUE_TRANSFORM3D",
-  "JSBRADGE_ENGINE_TYPED_VALUE_RECT2",
-  "JSBRADGE_ENGINE_TYPED_VALUE_RECT2I",
-  "JSBRADGE_ENGINE_TYPED_VALUE_AABB",
-  "JSBRADGE_ENGINE_TYPED_VALUE_COLOR",
-  "JSBRADGE_ENGINE_TYPED_VALUE_PROJECTION",
+  "GODOTTSX_ENGINE_TYPED_VALUE_STRING",
+  "GODOTTSX_ENGINE_TYPED_VALUE_STRING_NAME",
+  "GODOTTSX_ENGINE_TYPED_VALUE_NODE_PATH",
+  "GODOTTSX_ENGINE_TYPED_VALUE_RID",
+  "GODOTTSX_ENGINE_TYPED_VALUE_CALLABLE",
+  "GODOTTSX_ENGINE_TYPED_VALUE_VECTOR2",
+  "GODOTTSX_ENGINE_TYPED_VALUE_VECTOR2I",
+  "GODOTTSX_ENGINE_TYPED_VALUE_VECTOR3",
+  "GODOTTSX_ENGINE_TYPED_VALUE_VECTOR3I",
+  "GODOTTSX_ENGINE_TYPED_VALUE_VECTOR4",
+  "GODOTTSX_ENGINE_TYPED_VALUE_VECTOR4I",
+  "GODOTTSX_ENGINE_TYPED_VALUE_QUATERNION",
+  "GODOTTSX_ENGINE_TYPED_VALUE_PLANE",
+  "GODOTTSX_ENGINE_TYPED_VALUE_BASIS",
+  "GODOTTSX_ENGINE_TYPED_VALUE_TRANSFORM2D",
+  "GODOTTSX_ENGINE_TYPED_VALUE_TRANSFORM3D",
+  "GODOTTSX_ENGINE_TYPED_VALUE_RECT2",
+  "GODOTTSX_ENGINE_TYPED_VALUE_RECT2I",
+  "GODOTTSX_ENGINE_TYPED_VALUE_AABB",
+  "GODOTTSX_ENGINE_TYPED_VALUE_COLOR",
+  "GODOTTSX_ENGINE_TYPED_VALUE_PROJECTION",
 ]) {
   assert.match(abi, new RegExp(marker, "u"), `ABI 缺少 ${marker}`);
   assert.match(host, new RegExp(marker, "u"), `Host 缺少 ${marker}`);
@@ -73,7 +73,7 @@ assert.match(host, /Variant::STRING_NAME/u);
 assert.match(host, /Variant::NODE_PATH/u);
 assert.match(host, /Variant::RID/u);
 assert.match(host, /Variant::CALLABLE/u);
-assert.match(client, /JSBRADGE_ENGINE_TYPED_CAPABILITY_BASIC_VALUE_KINDS/u);
+assert.match(client, /GODOTTSX_ENGINE_TYPED_CAPABILITY_BASIC_VALUE_KINDS/u);
 
 assert.match(generator, /engineTypedBasicValueMethodMetadata/u);
 assert.match(generator, /engineTypedBasicValueCarrier/u);
@@ -100,7 +100,7 @@ assert.match(
 );
 assert.match(
   v8Bindings,
-  /case JsBradgeTypedReturnKind::RID:\s*return make_v8_typed_rid_object\(isolate, context, typed\.rid_value\);/u,
+  /case GodotTSXTypedReturnKind::RID:\s*return make_v8_typed_rid_object\(isolate, context, typed\.rid_value\);/u,
 );
 assert.match(
   v8Bindings,
@@ -117,11 +117,11 @@ assert.match(
 );
 
 for (const evidence of [
-  "JSBRADGE_ENGINE_TYPED_VALUE_VECTOR3",
-  "JSBRADGE_ENGINE_TYPED_VALUE_STRING_NAME",
-  "JSBRADGE_ENGINE_TYPED_VALUE_NODE_PATH",
-  "JSBRADGE_ENGINE_TYPED_VALUE_RID",
-  "JSBRADGE_ENGINE_TYPED_VALUE_CALLABLE",
+  "GODOTTSX_ENGINE_TYPED_VALUE_VECTOR3",
+  "GODOTTSX_ENGINE_TYPED_VALUE_STRING_NAME",
+  "GODOTTSX_ENGINE_TYPED_VALUE_NODE_PATH",
+  "GODOTTSX_ENGINE_TYPED_VALUE_RID",
+  "GODOTTSX_ENGINE_TYPED_VALUE_CALLABLE",
   '"set_position"',
   '"set_name"',
   '"has_node"',

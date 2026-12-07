@@ -12,7 +12,7 @@ const generated = readRepositoryGeneratedTypedBindings(root);
 
 assert.match(
   generator,
-  /typed_ret_class_id = jsbradge_typed_class_id_for_object\(typed_ret\)/,
+  /typed_ret_class_id = godottsx_typed_class_id_for_object\(typed_ret\)/,
   "对象返回值生成器必须使用 Godot 实例的动态 classId。",
 );
 assert.doesNotMatch(
@@ -25,7 +25,7 @@ assert.doesNotMatch(
   /typed_return\.typed\s*=.*store\.bind_ref_counted_object/,
   "RefCounted 返回值不得先创建临时 handle。",
 );
-assert.match(generator, /JsBradgeTypedReturnKind::OBJECT_POINTER/);
+assert.match(generator, /GodotTSXTypedReturnKind::OBJECT_POINTER/);
 assert.match(generator, /object_lifetime_guard/);
 
 for (const [label, signature, callExpression] of [
@@ -37,7 +37,7 @@ for (const [label, signature, callExpression] of [
   assert.match(body, new RegExp(callExpression.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), `${label} 必须调用真实 Godot API。`);
   assert.match(
     body,
-    /typed_ret_class_id = [^;]*jsbradge_typed_class_id_for_object\(typed_ret\)/,
+    /typed_ret_class_id = [^;]*godottsx_typed_class_id_for_object\(typed_ret\)/,
     `${label} 必须按实际返回对象生成 classId。`,
   );
   assert.match(

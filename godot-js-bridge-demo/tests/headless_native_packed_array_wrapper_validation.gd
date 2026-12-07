@@ -12,7 +12,7 @@ func _init() -> void:
 	if user_args.size() > 0:
 		engine = String(user_args[0])
 
-	var runtime := JsBradgeRuntime.new()
+	var runtime := GodotTSXRuntime.new()
 	runtime.name = "PackedArrayRuntime"
 	root.add_child(runtime)
 	var host := Node.new()
@@ -30,17 +30,17 @@ func _init() -> void:
 	var fixture_dir := "user://native-packed-array-wrapper-%s" % engine
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(fixture_dir))
 	var source_file := FileAccess.open(fixture_dir.path_join("entry.js"), FileAccess.WRITE)
-	source_file.store_string("globalThis.__jsbradgeNativeBundleManifest = %s;\n%s" % [JSON.stringify({
+	source_file.store_string("globalThis.__godottsxNativeBundleManifest = %s;\n%s" % [JSON.stringify({
 		"hostHandle": host_handle,
 	}), _fixture_source()])
 	source_file.close()
-	var manifest_path := fixture_dir.path_join("jsbradge.bundle.json")
+	var manifest_path := fixture_dir.path_join("godottsx.bundle.json")
 	var manifest_file := FileAccess.open(manifest_path, FileAccess.WRITE)
 	manifest_file.store_string(JSON.stringify({
 		"name": "native-packed-array-wrapper-validation",
 		"entry": "entry.js",
 		"hostHandle": host_handle,
-		"runtimeContract": "jsbradge-jsenv-v1",
+		"runtimeContract": "godottsx-jsenv-v1",
 	}))
 	manifest_file.close()
 
@@ -170,7 +170,7 @@ func _seed_packed_arrays(host: Node) -> void:
 	})
 
 
-func _dispatch_scale_probe(runtime: JsBradgeRuntime) -> bool:
+func _dispatch_scale_probe(runtime: GodotTSXRuntime) -> bool:
 	var result: Dictionary = runtime.dispatch_behaviour_event({
 		"type": "godot.behaviour.start",
 		"payload": {
@@ -204,8 +204,8 @@ func _fixture_source() -> String:
 "use strict";
 try {
 (function runPackedArrayFixture() {
-  const typed = globalThis.__jsbradgeTypedGodot;
-  const manifest = globalThis.__jsbradgeNativeBundleManifest || {};
+  const typed = globalThis.__godottsxTypedGodot;
+  const manifest = globalThis.__godottsxNativeBundleManifest || {};
   const host = typed.wrap(1000, manifest.hostHandle);
   const GET_META = 215611;
   const SET_META = 215609;
@@ -558,8 +558,8 @@ try {
   };
 })();
 } catch (error) {
-  const typed = globalThis.__jsbradgeTypedGodot;
-  const manifest = globalThis.__jsbradgeNativeBundleManifest || {};
+  const typed = globalThis.__godottsxTypedGodot;
+  const manifest = globalThis.__godottsxNativeBundleManifest || {};
   const host = typed.wrap(1000, manifest.hostHandle);
   host.call(215609, "packed_fixture_stage", "error:" + String(error) + "\\n" + String(error && error.stack ? error.stack : ""));
   throw error;

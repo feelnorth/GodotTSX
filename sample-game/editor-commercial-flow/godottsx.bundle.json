@@ -1,0 +1,31 @@
+{
+  "name": "editor-commercial-flow",
+  "entry": "entry.js",
+  "factory": "createGodotJsBehaviourHost",
+  "moduleFormat": "global",
+  "resources": ["entry.js", "entry.js.map"],
+  "sourceMap": true,
+  "sourceMaps": ["entry.js.map"],
+  "debugInstrumentation": {
+    "schemaVersion": "godottsx-debug-instrumentation-v1",
+    "mode": "source-line-probe",
+    "entry": "entry.js",
+    "instrumented": true,
+    "probeCount": 1,
+    "probes": [
+      {
+        "source": "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
+        "line": 21
+      }
+    ]
+  },
+  "runtimeContract": "godottsx-jsenv-v1",
+  "supportedBackends": ["quickjs-ng", "wechat-jsvm", "douyin-jsvm", "nodejs"],
+  "businessLogicOwner": "typescript",
+  "scripts": [
+    {
+      "className": "EditorCommercialRuntimeDemo",
+      "source": "res://scripts/ts/EditorCommercialRuntimeDemo.ts"
+    }
+  ]
+}

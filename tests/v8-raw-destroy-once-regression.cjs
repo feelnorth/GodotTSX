@@ -3,7 +3,7 @@ const fs=require("node:fs"),path=require("node:path"),assert=require("node:asser
 const source=require("./helpers/v8-raw-destroy-once-source.cjs"),root=path.resolve(__dirname,"..");
 const read=p=>require("./helpers/v8-object-token-index-source.cjs").restore(fs.readFileSync(path.join(root,p),"utf8"),path.basename(p)).replace(/\r/g,"");
 function run(){
- const binding=read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),arena=read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp"),header=read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
+ const binding=read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"),arena=read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp"),header=read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
  source.verify(binding,arena,header);
  const mutations=[
   ["arena",source.outer,""],

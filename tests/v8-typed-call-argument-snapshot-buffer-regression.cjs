@@ -7,7 +7,7 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const bindings = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),
+  path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"),
   "utf8",
 );
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
@@ -49,7 +49,7 @@ assert.match(
 );
 assert.doesNotMatch(
   bindings,
-  /V8TypedCallArgumentSnapshot\s+argument_snapshots\s*\[\s*JSBRADGE_TYPED_MAX_ARGS\s*\]/u,
+  /V8TypedCallArgumentSnapshot\s+argument_snapshots\s*\[\s*GODOTTSX_TYPED_MAX_ARGS\s*\]/u,
   "public callbacks must not default-construct the full snapshot capacity",
 );
 assert.match(

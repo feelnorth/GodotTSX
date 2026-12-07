@@ -35,7 +35,7 @@ function readGeneratedTypedBindingsFromDirectory(generatedDirectory) {
 }
 
 function repositoryGeneratedTypedBindingsDirectory(repoRoot) {
-  return path.join(repoRoot, "native", "jsbradge_runtime", "generated");
+  return path.join(repoRoot, "native", "godottsx_runtime", "generated");
 }
 
 function readRepositoryGeneratedTypedBindings(repoRoot) {

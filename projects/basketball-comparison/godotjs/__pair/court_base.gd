@@ -26,7 +26,7 @@ func _frames(count: int) -> void:
 		await process_frame
 
 func _runtime() -> Node:
-	return current_scene.get_node_or_null("JsBradgeRuntime") if current_scene else null
+	return current_scene.get_node_or_null("GodotTSXRuntime") if current_scene else null
 
 func _manager() -> Node:
 	return current_scene.get_node_or_null("BasketballRuntimeService") if current_scene else null
@@ -199,7 +199,7 @@ func _abort(reason: String) -> void:
 	_report(false)
 
 func _run() -> void:
-	output_dir = OS.get_environment("JSBRADGE_FIELD_OUTPUT")
+	output_dir = OS.get_environment("GODOTTSX_FIELD_OUTPUT")
 	Engine.max_fps = 60
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)

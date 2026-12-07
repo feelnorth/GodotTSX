@@ -9,7 +9,7 @@ const source = fs.readFileSync(
   path.join(
     path.resolve(__dirname, ".."),
     "native",
-    "jsbradge_runtime",
+    "godottsx_runtime",
     "backends",
     "v8",
     "v8_native_variant_container_methods.cpp",

@@ -8,7 +8,7 @@ func _init() -> void:
 
 
 func _run() -> void:
-	var runtime := JsBradgeRuntime.new()
+	var runtime := GodotTSXRuntime.new()
 	root.add_child(runtime)
 	var external := Node.new()
 	var external_ref := RefCounted.new()

@@ -31,10 +31,10 @@ function inspectStartupPreflight({ godotBin, expectedHostSha256, bindingProfile,
   ensureWorkspaceDirectory(evidenceRoot);
   const evidenceDir = fs.mkdtempSync(path.join(evidenceRoot, "check-"));
   const receiptPath = path.join(evidenceDir, "receipt.json");
-  const receipt = { schema: "jsbradge-windows-v8-startup-preflight-v1", generatedAt: new Date().toISOString(),
+  const receipt = { schema: "godottsx-windows-v8-startup-preflight-v1", generatedAt: new Date().toISOString(),
     qualified: false, runId: plan.runId, plannedRunRoot: plan.runRoot, bindingProfile, selectedRuntimeSha256: runtimeSha256,
     commonHost: { path: godotBin, sha256: expectedHostSha256 }, runtimeLoaded: false,
-    timingStarted: false, formalProcessCount: { godotjs: 0, jsbradge: 0 }, rawSampleCount: 0,
+    timingStarted: false, formalProcessCount: { godotjs: 0, godottsx: 0 }, rawSampleCount: 0,
     performanceConclusionAvailable: false, checks: [] };
   let failure;
   try {
@@ -71,7 +71,7 @@ function inspectStartupPreflight({ godotBin, expectedHostSha256, bindingProfile,
         const args = ["--headless", "--path", checkDir, "--script", "res://startup.gd"];
         check.command = [godotBin, ...args];
         const result = childProcess.spawnSync(godotBin, args, { cwd: root,
-          env: { ...env, JSBRADGE_STARTUP_REPORT: reportPath },
+          env: { ...env, GODOTTSX_STARTUP_REPORT: reportPath },
           windowsHide: true, encoding: "utf8", timeout: 30000, maxBuffer: 4 * 1024 * 1024 });
         check.processId = result.pid ?? null;
         check.exitCode = result.status ?? null;
@@ -100,9 +100,9 @@ function inspectStartupPreflight({ godotBin, expectedHostSha256, bindingProfile,
         assert.doesNotMatch(check.stdout + "\n" + check.stderr + "\n" + retainedGodotLog,
           /ERROR:|SCRIPT ERROR:|FATAL|ObjectDB instances leaked|Leaked instance|Resources still in use/u,
           "退出 0 或成功 marker 不能代替无 ERROR/leak 的启动资格。");
-        assert.match(check.stdout, /(?:^|\r?\n)JSBRADGE_STARTUP_OK(?:\r?\n|$)/);
+        assert.match(check.stdout, /(?:^|\r?\n)GODOTTSX_STARTUP_OK(?:\r?\n|$)/);
         const probe = JSON.parse(fs.readFileSync(reportPath, "utf8").replace(/^\uFEFF/, ""));
-        assert.equal(probe.schema, "jsbradge-startup-probe-v1");
+        assert.equal(probe.schema, "godottsx-startup-probe-v1");
         assert.equal(probe.processId, result.pid, "Startup report must belong to the launched process");
         assert.equal(probe.writeSucceeded, true);
         assert.equal(normalizedPath(probe.userDataDir), normalizedPath(prepared.userDataDir), "Godot user directory differs");

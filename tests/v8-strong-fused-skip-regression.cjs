@@ -6,9 +6,9 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const read = relativePath => fs.readFileSync(path.join(root, relativePath), "utf8");
-const bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-const arenaHeader = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
-const arenaSource = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp");
+const bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+const arenaHeader = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
+const arenaSource = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp");
 
 assert.match(
   arenaHeader,

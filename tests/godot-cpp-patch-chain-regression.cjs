@@ -28,7 +28,7 @@ const nodeVerifier = path.join(
 const pythonVerifier = path.join(
   repoRoot,
   "native",
-  "jsbradge_runtime",
+  "godottsx_runtime",
   "build",
   "scons",
   "verify_godot_cpp_checkout.py",
@@ -146,8 +146,8 @@ function removeCreatedLink(linkPath, type) {
 }
 
 function configureGit(checkoutPath) {
-  git(checkoutPath, ["config", "user.name", "JsBradge 回归测试"]);
-  git(checkoutPath, ["config", "user.email", "jsbradge-regression@example.invalid"]);
+  git(checkoutPath, ["config", "user.name", "GodotTSX 回归测试"]);
+  git(checkoutPath, ["config", "user.email", "godottsx-regression@example.invalid"]);
   git(checkoutPath, ["config", "core.autocrlf", "false"]);
 }
 
@@ -180,8 +180,8 @@ function cloneCrlfFixture(baseCheckout, targetPath, upstreamUrl) {
     ],
     { cwd: path.dirname(targetPath) },
   );
-  git(targetPath, ["config", "--local", "user.name", "JsBradge CRLF 回归测试"]);
-  git(targetPath, ["config", "--local", "user.email", "jsbradge-crlf@example.invalid"]);
+  git(targetPath, ["config", "--local", "user.name", "GodotTSX CRLF 回归测试"]);
+  git(targetPath, ["config", "--local", "user.email", "godottsx-crlf@example.invalid"]);
   git(targetPath, ["config", "--local", "core.autocrlf", "true"]);
   git(targetPath, ["config", "--local", "core.eol", "crlf"]);
   git(targetPath, ["remote", "set-url", "origin", upstreamUrl]);
@@ -329,7 +329,7 @@ function assertRepositoryContract() {
     "package.json 缺少 patch 应用脚本。",
   );
 
-  const sconstructPath = path.join(repoRoot, "native", "jsbradge_runtime", "SConstruct");
+  const sconstructPath = path.join(repoRoot, "native", "godottsx_runtime", "SConstruct");
   const sconstruct = fs.readFileSync(sconstructPath, "utf8");
   const verifyCall = sconstruct.indexOf("verify_godot_cpp_checkout(");
   const loadGodotCpp = sconstruct.indexOf('SConscript(os.path.join(godot_cpp_dir, "SConstruct"))');
@@ -354,7 +354,7 @@ function assertRepositoryPatchChainAppliesToCleanIndex() {
 }
 
 function assertSConstructSamefileContract() {
-  const sconstructPath = path.join(repoRoot, "native", "jsbradge_runtime", "SConstruct");
+  const sconstructPath = path.join(repoRoot, "native", "godottsx_runtime", "SConstruct");
   const sconstructSource = fs.readFileSync(sconstructPath, "utf8");
   assert.match(sconstructSource, /os\.path\.samefile\(/u, "SConstruct 必须用 samefile 识别 repo-local alias。");
   assert.match(sconstructSource, /except OSError/u, "SConstruct 必须显式处理 samefile 的 OSError。");
@@ -384,7 +384,7 @@ function assertSConstructSamefileContract() {
     "    }",
     "    exec(compile(ast.Module(body=[helper, gate], type_ignores=[]), str(source_path), 'exec'), gate_namespace)",
     "    assert len(calls) == 1 and calls[0][0] == str(candidate), 'repo-local alias 必须执行 verifier'",
-    "with tempfile.TemporaryDirectory(prefix='jsbradge-samefile-') as root:",
+    "with tempfile.TemporaryDirectory(prefix='godottsx-samefile-') as root:",
     "    original = pathlib.Path(root, 'original')",
     "    alias = pathlib.Path(root, 'hardlink-alias')",
     "    original.write_text('same inode', encoding='utf-8')",
@@ -463,22 +463,22 @@ function assertTransactionalApplyContract() {
   assert.match(applySource, /人工处理/u, "apply fail-closed 必须给出中文人工处理诊断。");
   assert.match(
     applySource,
-    /JSBRADGE_TEST_FAIL_AFTER_APPLY/u,
+    /GODOTTSX_TEST_FAIL_AFTER_APPLY/u,
     "apply 必须提供仅测试使用的最终 verify 前故障点。",
   );
   assert.match(
     applySource,
-    /JSBRADGE_TEST_HOLD_LOCK_MS/u,
+    /GODOTTSX_TEST_HOLD_LOCK_MS/u,
     "apply 必须提供仅测试使用的持锁并发故障点。",
   );
   assert.match(
     applySource,
-    /JSBRADGE_TEST_FAIL_LOCK_WRITE/u,
+    /GODOTTSX_TEST_FAIL_LOCK_WRITE/u,
     "apply 必须提供仅测试使用的锁内容写入故障点。",
   );
   assert.match(
     applySource,
-    /JSBRADGE_TEST_FAIL_LOCK_CLOSE/u,
+    /GODOTTSX_TEST_FAIL_LOCK_CLOSE/u,
     "apply 必须提供仅测试使用的锁描述符关闭故障点。",
   );
   assert.match(
@@ -489,7 +489,7 @@ function assertTransactionalApplyContract() {
   assert.match(applySource, /snapshot|快照/u, "apply 必须冻结 lock/patch 输入快照。");
   assert.match(
     applySource,
-    /JSBRADGE_TEST_PREFLIGHT_READY_FILE/u,
+    /GODOTTSX_TEST_PREFLIGHT_READY_FILE/u,
     "apply 必须提供仅测试使用的预演完成信号。",
   );
   assert.match(applySource, /原始[\s\S]*digest/u, "apply 必须复核原始输入 digest。");
@@ -523,8 +523,8 @@ function createCrlfFixtureSuite(tempRoot) {
   const baseCheckout = path.join(tempRoot, "crlf-base");
   fs.mkdirSync(baseCheckout, { recursive: true });
   expectSuccess("初始化 CRLF base 仓库", "git", ["init", "--quiet", baseCheckout], { cwd: tempRoot });
-  git(baseCheckout, ["config", "--local", "user.name", "JsBradge CRLF 回归测试"]);
-  git(baseCheckout, ["config", "--local", "user.email", "jsbradge-crlf@example.invalid"]);
+  git(baseCheckout, ["config", "--local", "user.name", "GodotTSX CRLF 回归测试"]);
+  git(baseCheckout, ["config", "--local", "user.email", "godottsx-crlf@example.invalid"]);
   git(baseCheckout, ["config", "--local", "core.autocrlf", "true"]);
   git(baseCheckout, ["config", "--local", "core.eol", "crlf"]);
   writeFile(path.join(baseCheckout, "crlf.txt"), "alpha\r\nbeta\r\n");
@@ -724,7 +724,7 @@ function createFixtureSuite(tempRoot) {
 }
 
 async function runFixtureRegressions() {
-  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-godot-cpp-patch-"));
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-godot-cpp-patch-"));
   try {
     const fixture = createFixtureSuite(tempRoot);
 
@@ -763,7 +763,7 @@ async function runFixtureRegressions() {
     applyFixture(linkedCheckout, fixture.fixtureLockPath);
     expectBothVerifiersPass(linkedCheckout, fixture.fixtureLockPath);
     assert.equal(
-      fs.existsSync(path.join(linkedCheckout, ".git", "jsbradge-godot-cpp-patch.lock")),
+      fs.existsSync(path.join(linkedCheckout, ".git", "godottsx-godot-cpp-patch.lock")),
       false,
       "linked worktree 的 .git 指针文件不得被当成锁目录。",
     );
@@ -1043,7 +1043,7 @@ async function runFixtureRegressions() {
       rollbackCheckout,
       fixture.fixtureLockPath,
       "最终 verify 前测试故障",
-      { NODE_ENV: "test", JSBRADGE_TEST_FAIL_AFTER_APPLY: "1" },
+      { NODE_ENV: "test", GODOTTSX_TEST_FAIL_AFTER_APPLY: "1" },
       /测试故障点|安全反向撤销|最终校验/u,
     );
     assert.equal(
@@ -1054,7 +1054,7 @@ async function runFixtureRegressions() {
     assert.equal(fs.readFileSync(rollbackAndroidPath, "utf8"), rollbackBaseAndroid);
     assert.equal(fs.readFileSync(rollbackReadmePath, "utf8"), rollbackBaseReadme);
     assert.equal(
-      fs.existsSync(path.join(rollbackCheckout, ".git", "jsbradge-godot-cpp-patch.lock")),
+      fs.existsSync(path.join(rollbackCheckout, ".git", "godottsx-godot-cpp-patch.lock")),
       false,
       "最终 verify 故障回滚后不得残留 checkout lock。",
     );
@@ -1063,7 +1063,7 @@ async function runFixtureRegressions() {
     const checkoutLockPath = path.join(
       lockedCheckout,
       ".git",
-      "jsbradge-godot-cpp-patch.lock",
+      "godottsx-godot-cpp-patch.lock",
     );
     writeFile(checkoutLockPath, "held by concurrent process\n");
     try {
@@ -1087,7 +1087,7 @@ async function runFixtureRegressions() {
     const concurrentLockPath = path.join(
       concurrentCheckout,
       ".git",
-      "jsbradge-godot-cpp-patch.lock",
+      "godottsx-godot-cpp-patch.lock",
     );
     const firstApplyProcess = spawn(
       process.execPath,
@@ -1097,7 +1097,7 @@ async function runFixtureRegressions() {
         env: {
           ...process.env,
           NODE_ENV: "test",
-          JSBRADGE_TEST_HOLD_LOCK_MS: "2000",
+          GODOTTSX_TEST_HOLD_LOCK_MS: "2000",
         },
         stdio: ["ignore", "pipe", "pipe"],
       },
@@ -1159,8 +1159,8 @@ async function runFixtureRegressions() {
         env: {
           ...process.env,
           NODE_ENV: "test",
-          JSBRADGE_TEST_PREFLIGHT_READY_FILE: frozenInputMarker,
-          JSBRADGE_TEST_HOLD_AFTER_PREFLIGHT_MS: "2000",
+          GODOTTSX_TEST_PREFLIGHT_READY_FILE: frozenInputMarker,
+          GODOTTSX_TEST_HOLD_AFTER_PREFLIGHT_MS: "2000",
         },
         stdio: ["ignore", "pipe", "pipe"],
       },
@@ -1210,13 +1210,13 @@ async function runFixtureRegressions() {
     const lockWriteFailurePath = path.join(
       lockWriteFailureCheckout,
       ".git",
-      "jsbradge-godot-cpp-patch.lock",
+      "godottsx-godot-cpp-patch.lock",
     );
     expectApplyFails(
       lockWriteFailureCheckout,
       fixture.fixtureLockPath,
       "独占锁内容写入故障",
-      { NODE_ENV: "test", JSBRADGE_TEST_FAIL_LOCK_WRITE: "1" },
+      { NODE_ENV: "test", GODOTTSX_TEST_FAIL_LOCK_WRITE: "1" },
       /锁|写入|创建失败/u,
     );
     assert.equal(fs.existsSync(lockWriteFailurePath), false, "锁内容写入故障后不得残留锁文件。");
@@ -1229,7 +1229,7 @@ async function runFixtureRegressions() {
     const acquireCloseFailurePath = path.join(
       acquireCloseFailureCheckout,
       ".git",
-      "jsbradge-godot-cpp-patch.lock",
+      "godottsx-godot-cpp-patch.lock",
     );
     expectApplyFails(
       acquireCloseFailureCheckout,
@@ -1237,8 +1237,8 @@ async function runFixtureRegressions() {
       "独占锁获取清理时 closeSync 故障",
       {
         NODE_ENV: "test",
-        JSBRADGE_TEST_FAIL_LOCK_WRITE: "1",
-        JSBRADGE_TEST_FAIL_LOCK_CLOSE: "1",
+        GODOTTSX_TEST_FAIL_LOCK_WRITE: "1",
+        GODOTTSX_TEST_FAIL_LOCK_CLOSE: "1",
       },
       /锁|关闭|close/u,
     );
@@ -1252,13 +1252,13 @@ async function runFixtureRegressions() {
     const releaseCloseFailurePath = path.join(
       releaseCloseFailureCheckout,
       ".git",
-      "jsbradge-godot-cpp-patch.lock",
+      "godottsx-godot-cpp-patch.lock",
     );
     expectApplyFails(
       releaseCloseFailureCheckout,
       fixture.fixtureLockPath,
       "独占锁释放时 closeSync 故障",
-      { NODE_ENV: "test", JSBRADGE_TEST_FAIL_LOCK_CLOSE: "1" },
+      { NODE_ENV: "test", GODOTTSX_TEST_FAIL_LOCK_CLOSE: "1" },
       /锁|关闭|close/u,
     );
     assert.equal(

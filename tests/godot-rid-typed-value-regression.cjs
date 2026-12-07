@@ -13,7 +13,7 @@ function read(file) {
 }
 
 function extractFunctionBody(source, functionName) {
-  const marker = `JsBradgeTypedCallResult ${functionName}(`;
+  const marker = `GodotTSXTypedCallResult ${functionName}(`;
   const start = source.indexOf(marker);
   assert.notEqual(start, -1, `${functionName} must be generated`);
   const open = source.indexOf("{", start);
@@ -50,34 +50,34 @@ for (const member of [
   );
 }
 
-const valueHeader = read("native/jsbradge_runtime/core/jsbradge_typed_value_codec.h");
-const valueSource = read("native/jsbradge_runtime/core/jsbradge_typed_value_codec.cpp");
-const returnHeader = read("native/jsbradge_runtime/core/jsbradge_typed_return.h");
-assert.match(valueHeader, /JsBradgeTypedValueKind[\s\S]*\bRID\b/);
+const valueHeader = read("native/godottsx_runtime/core/godottsx_typed_value_codec.h");
+const valueSource = read("native/godottsx_runtime/core/godottsx_typed_value_codec.cpp");
+const returnHeader = read("native/godottsx_runtime/core/godottsx_typed_return.h");
+assert.match(valueHeader, /GodotTSXTypedValueKind[\s\S]*\bRID\b/);
 assert.match(valueHeader, /RID\s+rid_value/);
 assert.match(valueHeader, /encode_rid\(const RID &value\)/);
-assert.match(valueHeader, /decode_rid\(const JsBradgeTypedValue &value, RID &out_value\)/);
-assert.match(valueSource, /JsBradgeTypedValueCodec::encode_rid/);
-assert.match(valueSource, /JsBradgeTypedValueCodec::decode_rid/);
-assert.match(valueSource, /case JsBradgeTypedValueKind::RID:[\s\S]*Variant\(value\.rid_value\)/);
+assert.match(valueHeader, /decode_rid\(const GodotTSXTypedValue &value, RID &out_value\)/);
+assert.match(valueSource, /GodotTSXTypedValueCodec::encode_rid/);
+assert.match(valueSource, /GodotTSXTypedValueCodec::decode_rid/);
+assert.match(valueSource, /case GodotTSXTypedValueKind::RID:[\s\S]*Variant\(value\.rid_value\)/);
 assert.match(valueSource, /case Variant::RID:[\s\S]*encode_rid\(RID\(value\)\)/);
-assert.match(returnHeader, /JsBradgeTypedReturnKind[\s\S]*\bRID\b/);
+assert.match(returnHeader, /GodotTSXTypedReturnKind[\s\S]*\bRID\b/);
 
-const registry = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
-assert.match(registry, /case JsBradgeTypedValueKind::RID:[\s\S]*JsBradgeTypedReturnKind::RID/);
+const registry = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp");
+assert.match(registry, /case GodotTSXTypedValueKind::RID:[\s\S]*GodotTSXTypedReturnKind::RID/);
 assert.match(registry, /decode_ptrcall_rid_arg[\s\S]*decode_rid\(value, slot\.rid_value\)/);
-assert.match(registry, /encode_ptrcall_rid_return[\s\S]*JsBradgeTypedReturnKind::RID/);
+assert.match(registry, /encode_ptrcall_rid_return[\s\S]*GodotTSXTypedReturnKind::RID/);
 assert.doesNotMatch(
   registry,
-  /encode_ptrcall_rid_return[\s\S]{0,240}JsBradgeTypedReturnKind::VARIANT_SLOW_PATH/,
+  /encode_ptrcall_rid_return[\s\S]{0,240}GodotTSXTypedReturnKind::VARIANT_SLOW_PATH/,
   "RID ptrcall return must not use Variant slow path",
 );
 
 const generated = readRepositoryGeneratedTypedBindings(root);
 const canvasLayerGetCanvas = extractFunctionBody(generated, "jsb_typed_call_CanvasLayer_get_canvas");
 assert.match(canvasLayerGetCanvas, /RID ret = target->get_canvas\(\)/);
-assert.match(canvasLayerGetCanvas, /JsBradgeTypedReturnKind::RID/);
-assert.match(canvasLayerGetCanvas, /JsBradgeTypedValueCodec::encode_rid\(ret\)/);
+assert.match(canvasLayerGetCanvas, /GodotTSXTypedReturnKind::RID/);
+assert.match(canvasLayerGetCanvas, /GodotTSXTypedValueCodec::encode_rid\(ret\)/);
 assert.doesNotMatch(canvasLayerGetCanvas, /make_variant_slow_path_result|callv/);
 
 const rayCastAddExceptionRid = extractFunctionBody(generated, "jsb_typed_call_RayCast3D_add_exception_rid");
@@ -86,21 +86,21 @@ assert.match(rayCastAddExceptionRid, /decode_rid\(args\[0\]/);
 assert.match(rayCastAddExceptionRid, /target->add_exception_rid\(/);
 assert.doesNotMatch(rayCastAddExceptionRid, /make_variant_argument_array|callv/);
 
-const quickjs = read("native/jsbradge_runtime/backends/quickjs/quickjs_typed_bindings.cpp");
-const v8 = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-const jsc = read("native/jsbradge_runtime/backends/javascriptcore/javascriptcore_typed_bindings.cpp");
+const quickjs = read("native/godottsx_runtime/backends/quickjs/quickjs_typed_bindings.cpp");
+const v8 = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+const jsc = read("native/godottsx_runtime/backends/javascriptcore/javascriptcore_typed_bindings.cpp");
 for (const [name, text] of [
   ["QuickJS", quickjs],
   ["V8", v8],
   ["JSC", jsc],
 ]) {
   assert.match(text, /make_.*rid_object|typed_rid/i, `${name} must expose typed RID objects`);
-  assert.match(text, /JsBradgeTypedReturnKind::RID/, `${name} must encode typed RID returns`);
-  assert.match(text, /JsBradgeTypedValueCodec::encode_rid/, `${name} must accept typed RID arguments`);
+  assert.match(text, /GodotTSXTypedReturnKind::RID/, `${name} must encode typed RID returns`);
+  assert.match(text, /GodotTSXTypedValueCodec::encode_rid/, `${name} must accept typed RID arguments`);
 }
 assert.match(
   v8,
-  /case JsBradgeTypedReturnKind::RID:\s*return make_v8_typed_rid_object\(isolate, context, typed\.rid_value\);/u,
+  /case GodotTSXTypedReturnKind::RID:\s*return make_v8_typed_rid_object\(isolate, context, typed\.rid_value\);/u,
   "V8 typed RID returns must use the branded RID wrapper instead of the generic native Variant wrapper",
 );
 assert.match(

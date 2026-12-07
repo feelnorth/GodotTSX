@@ -7,40 +7,40 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const read = relativePath => fs.readFileSync(path.join(root, relativePath), "utf8");
-const header = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h");
-const registry = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
-const v8Bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
+const header = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
+const registry = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp");
+const v8Bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
 
-assert.match(header, /enum class\s+JsBradgeTypedMethodCallKind[\s\S]*?INSTANCE[\s\S]*?SINGLETON[\s\S]*?STATIC/);
+assert.match(header, /enum class\s+GodotTSXTypedMethodCallKind[\s\S]*?INSTANCE[\s\S]*?SINGLETON[\s\S]*?STATIC/);
 assert.match(header, /call_singleton_typed_method_v2\s*\(/);
 assert.match(header, /call_singleton_typed_method_v2_validated\s*\(/);
 
 const instanceValidation = functionBody(
   registry,
-  "JsBradgeTypedBindingRegistry::validate_receiver(",
+  "GodotTSXTypedBindingRegistry::validate_receiver(",
 );
-assert.match(instanceValidation, /JsBradgeTypedMethodCallKind::INSTANCE/);
-assert.match(instanceValidation, /jsbradge_validated_engine_object/);
+assert.match(instanceValidation, /GodotTSXTypedMethodCallKind::INSTANCE/);
+assert.match(instanceValidation, /godottsx_validated_engine_object/);
 
 const singletonValidation = functionBody(
   registry,
-  "JsBradgeTypedBindingRegistry::validate_singleton_receiver(",
+  "GodotTSXTypedBindingRegistry::validate_singleton_receiver(",
 );
-assert.match(singletonValidation, /JsBradgeTypedMethodCallKind::SINGLETON/);
+assert.match(singletonValidation, /GodotTSXTypedMethodCallKind::SINGLETON/);
 assert.match(singletonValidation, /is_typed_class_compatible/);
 assert.match(singletonValidation, /native_ptr\s*==\s*nullptr/);
 assert.match(singletonValidation, /native_ptr_slot\s*==\s*nullptr/);
-assert.match(singletonValidation, /jsbradge_validated_engine_object[^;]*==\s*nullptr/su);
+assert.match(singletonValidation, /godottsx_validated_engine_object[^;]*==\s*nullptr/su);
 
 const dispatch = functionBody(
   registry,
-  "JsBradgeTypedBindingRegistry::call_typed_method_v2_validated_internal(",
+  "GodotTSXTypedBindingRegistry::call_typed_method_v2_validated_internal(",
 );
 assert.match(dispatch, /validated\.method_call_kind\s*!=\s*call_kind/);
 assert.match(dispatch, /switch\s*\(call_kind\)/);
 assert.match(
   dispatch,
-  /call_kind\s*==\s*JsBradgeTypedMethodCallKind::INSTANCE[\s\S]*?try_call_methodbind_ptrcall_method/u,
+  /call_kind\s*==\s*GodotTSXTypedMethodCallKind::INSTANCE[\s\S]*?try_call_methodbind_ptrcall_method/u,
 );
 assert.match(dispatch, /validate_singleton_receiver\s*\(/);
 
@@ -50,7 +50,7 @@ const singletonCallback = functionBody(
 );
 assert.match(
   singletonCallback,
-  /method_call_kind\s*=\s*JsBradgeTypedMethodCallKind::SINGLETON/,
+  /method_call_kind\s*=\s*GodotTSXTypedMethodCallKind::SINGLETON/,
 );
 assert.match(singletonCallback, /call_singleton_typed_method_v2_validated\s*\(/);
 assert.doesNotMatch(singletonCallback, /call_typed_method_v2_validated\s*\(/);
@@ -61,7 +61,7 @@ const staticCallback = functionBody(
 );
 assert.match(
   staticCallback,
-  /method_call_kind\s*=\s*JsBradgeTypedMethodCallKind::STATIC/,
+  /method_call_kind\s*=\s*GodotTSXTypedMethodCallKind::STATIC/,
 );
 
 console.log("Typed singleton call-kind regression passed.");

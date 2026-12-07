@@ -3,7 +3,7 @@
 const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_process"),assert=require("node:assert/strict"),crypto=require("node:crypto");
 module.exports=function runFixture(){
  const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8"),sha=b=>crypto.createHash("sha256").update(b).digest("hex");
- const header=read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h"),current=read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp"),old=read("tests/fixtures/v8-wrapper-publication-baseline.cpp");
+ const header=read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h"),current=read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp"),old=read("tests/fixtures/v8-wrapper-publication-baseline.cpp");
  assert.equal(sha(old),"2e5bb0715c1672bc7d40b595456506cf5fa59a00831f27ebdb85d1763b92d2bf");
  function take(s,n){const m=s.match(new RegExp("^bool V8TypedObjectArena::"+n+"\\([^]*?^\\}","mu"));assert.ok(m,n);return m[0];}
  const proof=header.match(/^class V8TypedCallbackAddressProof \{[^]*?^\};/mu)[0];
@@ -31,7 +31,7 @@ struct V8TypedObjectRecord {
  V8TypedObjectRecord *node_state_journal_previous=nullptr,*node_state_journal_next=nullptr;
  uint32_t node_state_journal_runtime_id=0,node_state_journal_generation=0;
 };
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
 ${proof}
 #endif
 class V8TypedObjectArena {
@@ -39,7 +39,7 @@ public:
  struct RecordAddressRange { uintptr_t start=0,end=0;size_t slot_count=0; };
  std::vector<RecordAddressRange> record_address_ranges;
  bool owner=true,disposed=false,turn=true,retire_reclaims=false;v8::Isolate storage,*isolate=&storage;
- static constexpr size_t JSBRADGE_NODE_STATE_JOURNAL_MAX=64;
+ static constexpr size_t GODOTTSX_NODE_STATE_JOURNAL_MAX=64;
  V8TypedObjectRecord *node_state_journal_head=nullptr;size_t node_state_journal_count=0;
  uint64_t wrapper_bind_count=0,node_state_journal_fallback_count=0,node_state_journal_enqueue_count=0,node_state_journal_newborn_enqueue_count=0;
  mutable uint64_t callback_address_first_lookup_count=0,callback_address_reuse_count=0;
@@ -49,12 +49,12 @@ public:
  static uint64_t ref_transition_count(uint64_t v){return v>>1;}
  void retire_attached_node_journal_entries_on_pressure(){++pressure_calls;if(retire_reclaims)node_state_journal_count=0;}
  ${common.map(declarations).join("\n")}
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
  ${speed.map(declarations).join("\n")}
 #endif
 };
 ${common.join("\n")}
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
 ${speed.join("\n")}
 #endif
 struct Result {
@@ -91,15 +91,15 @@ Result exercise(int kind,bool qualified){
  if(kind==22)records[0].ownership=V8TypedObjectOwnership::ENGINE_OWNED_OBJECT;
  if(kind>=23&&kind<=25){records[0].ownership=V8TypedObjectOwnership::REF_COUNTED_OBJECT;if(kind==24)records[0].ref_external_reference=true;if(kind==25)records[0].ref_transition_published=2;}
  if(kind==26)records[0].ownership=V8TypedObjectOwnership::NAMESPACE_OBJECT;
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
  V8TypedCallbackAddressProof proof;
 #endif
- Result out;out.member=arena.owns_record(record${isNew?"\n#if JSBRADGE_NATIVE_CALL_SPEED\n,qualified?&proof:nullptr\n#endif\n":""});
+ Result out;out.member=arena.owns_record(record${isNew?"\n#if GODOTTSX_NATIVE_CALL_SPEED\n,qualified?&proof:nullptr\n#endif\n":""});
  if(out.member){
   if(kind==27){for(int i=0;i<600;i++)arena.record_address_ranges.reserve(arena.record_address_ranges.capacity()+1);}
   if(kind==28)records[0].opaque.generation++;
   if(kind==29)records[0].native_destroyed=true;
-  out.bound=arena.bind_wrapper(record,wrapper${isNew?"\n#if JSBRADGE_NATIVE_CALL_SPEED\n,qualified?&proof:nullptr\n#endif\n":""});
+  out.bound=arena.bind_wrapper(record,wrapper${isNew?"\n#if GODOTTSX_NATIVE_CALL_SPEED\n,qualified?&proof:nullptr\n#endif\n":""});
   if(out.bound){
    if(kind==30)records[0].active=false;
    if(kind==31)records[0].native_destroyed=true;
@@ -110,9 +110,9 @@ Result exercise(int kind,bool qualified){
    if(kind==36)arena.owner=false;
    if(kind==37)records[0].js_object.weak=true;
    if(kind==38)records[0].js_object.empty=true;
-   out.strong=arena.keep_wrapper_strong(record${isNew?"\n#if JSBRADGE_NATIVE_CALL_SPEED\n,qualified?&proof:nullptr\n#endif\n":""});
+   out.strong=arena.keep_wrapper_strong(record${isNew?"\n#if GODOTTSX_NATIVE_CALL_SPEED\n,qualified?&proof:nullptr\n#endif\n":""});
    if(!out.strong){
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
     out.retained=arena.retain_new_js_owned_node_for_js_turn(record${isNew?",qualified?&proof:nullptr":""});
 #endif
     // Controlled wrapper weak-state continuation; actual V8 SetWeak is tested by the real DLL suite.
@@ -130,7 +130,7 @@ Result exercise(int kind,bool qualified){
  const code="#include <algorithm>\n#include <array>\n#include <atomic>\n#include <cassert>\n#include <cstdint>\n#include <cstdio>\n#include <tuple>\n#include <vector>\n"+version(old,"old_flow",false)+version(current,"new_flow",true)+String.raw`
 int main(){int checks=0;for(int kind=0;kind<39;kind++){for(bool qualified:{false,true}){const auto a=old_flow::exercise(kind,qualified);const auto b=new_flow::exercise(kind,qualified);
  assert(std::tie(a.member,a.bound,a.strong,a.retained,a.weak,a.empty,a.awaiting,a.queued,a.pinned,a.resets,a.clears,a.pressure,a.journal_epoch,a.journal_generation,a.journal_count,a.binds,a.enqueues,a.fallbacks)==std::tie(b.member,b.bound,b.strong,b.retained,b.weak,b.empty,b.awaiting,b.queued,b.pinned,b.resets,b.clears,b.pressure,b.journal_epoch,b.journal_generation,b.journal_count,b.binds,b.enqueues,b.fallbacks));++checks;
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
  if(kind==0&&qualified){assert(b.first==1&&b.reuses==3);++checks;}
  if(kind==0&&!qualified){assert(b.first==0&&b.reuses==0);++checks;}
 #else
@@ -138,12 +138,12 @@ int main(){int checks=0;for(int kind=0;kind<39;kind++){for(bool qualified:{false
 #endif
 }}std::printf("wrapper publication: %d controlled comparisons/checks; no timing\n",checks);}
 `;
- const work=fs.mkdtempSync(path.join(root,".generated-checks/v8-wrapper-publication-")),settings=JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/jsbradge-v8-build-settings.json").replace(/^\uFEFF/u,""));
+ const work=fs.mkdtempSync(path.join(root,".generated-checks/v8-wrapper-publication-")),settings=JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json").replace(/^\uFEFF/u,""));
  let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;i++)install=path.dirname(install);
  const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",`call "${path.join(install,"Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`],{encoding:"utf8",windowsHide:true,windowsVerbatimArguments:true,timeout:60000});assert.equal(setup.status,0,setup.stderr);
  const env={...process.env};for(const line of setup.stdout.split(/\r?\n/u)){const at=line.indexOf("=");if(at>0)env[line.slice(0,at)]=line.slice(at+1);}
  const file=path.join(work,"contract.cpp");fs.writeFileSync(file,code,{flag:"wx"});const results=[];
- for(const speed of [0,1]){const exe=path.join(work,"contract-"+speed+".exe"),args=["/nologo","/std:c++20","/EHsc","/utf-8","/O2","/MT","/DJSBRADGE_NATIVE_CALL_SPEED="+speed,"/DJSBRADGE_ENABLE_TEST_PROBES=1",file,"/Fo:"+path.join(work,"contract-"+speed+".obj"),"/Fe:"+exe];
+ for(const speed of [0,1]){const exe=path.join(work,"contract-"+speed+".exe"),args=["/nologo","/std:c++20","/EHsc","/utf-8","/O2","/MT","/DGODOTTSX_NATIVE_CALL_SPEED="+speed,"/DGODOTTSX_ENABLE_TEST_PROBES=1",file,"/Fo:"+path.join(work,"contract-"+speed+".obj"),"/Fe:"+exe];
   const build=cp.spawnSync(settings.compilerExecutable,args,{cwd:work,env,encoding:"utf8",windowsHide:true,timeout:60000});fs.writeFileSync(path.join(work,"compile-"+speed+".json"),JSON.stringify(build,null,2));assert.equal(build.status,0,build.stdout+build.stderr);
   const run=cp.spawnSync(exe,[],{cwd:work,encoding:"utf8",windowsHide:true,timeout:10000});fs.writeFileSync(path.join(work,"run-"+speed+".json"),JSON.stringify(run,null,2));assert.equal(run.status,0,run.stdout+run.stderr);results.push({speed,status:run.status,stdout:run.stdout});
  }

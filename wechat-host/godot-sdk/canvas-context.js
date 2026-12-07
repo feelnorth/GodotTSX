@@ -2,8 +2,8 @@
   'use strict';
 
   function loadShared() {
-    if (root.__jsbradgeMiniGameSharedCanvasContext) {
-      return root.__jsbradgeMiniGameSharedCanvasContext;
+    if (root.__godottsxMiniGameSharedCanvasContext) {
+      return root.__godottsxMiniGameSharedCanvasContext;
     }
     if (typeof require === 'function') {
       var candidates = [
@@ -30,5 +30,5 @@
     module.exports = shared;
   }
 
-  root.__jsbradgeGodotCanvasContextModule = shared;
+  root.__godottsxGodotCanvasContextModule = shared;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

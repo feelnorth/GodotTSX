@@ -73,10 +73,10 @@ function memberKey(item) {
 }
 
 function generatedFunctionBlock(functionName) {
-  const marker = `JsBradgeTypedCallResult ${functionName}(`;
+  const marker = `GodotTSXTypedCallResult ${functionName}(`;
   const start = generatedTyped.indexOf(marker);
   assert.notEqual(start, -1, `missing generated function ${functionName}`);
-  const next = generatedTyped.indexOf("\nJsBradgeTypedCallResult ", start + marker.length);
+  const next = generatedTyped.indexOf("\nGodotTSXTypedCallResult ", start + marker.length);
   return generatedTyped.slice(start, next === -1 ? generatedTyped.length : next);
 }
 
@@ -122,13 +122,13 @@ for (const item of required) {
   assert.doesNotMatch(block, /target->callv\(StringName/, `${member} must not use target->callv generic dispatch.`);
   if (item.argumentTags.includes("callable")) {
     assert.match(block, /\bCallable\s+[A-Za-z0-9_]+;/, `${member} must declare a real Callable local.`);
-    assert.match(block, /JsBradgeTypedValueCodec::to_variant\(args\[\d+\]\)/, `${member} must decode Callable from typed value to Variant.`);
+    assert.match(block, /GodotTSXTypedValueCodec::to_variant\(args\[\d+\]\)/, `${member} must decode Callable from typed value to Variant.`);
     assert.match(block, /get_type\(\)\s*!=\s*Variant::CALLABLE/, `${member} must validate Variant::CALLABLE.`);
     assert.match(block, /=\s*Callable\([A-Za-z0-9_]+_variant\);/, `${member} must materialize a Godot Callable.`);
   }
   if (item.returnTag === "callable") {
     assert.match(block, /\bCallable\s+ret\b/, `${member} must store Callable return as a real Callable.`);
-    assert.match(block, /typed_return\.kind\s*=\s*JsBradgeTypedReturnKind::VARIANT_SLOW_PATH/, `${member} must return Callable through complex Variant slot.`);
+    assert.match(block, /typed_return\.kind\s*=\s*GodotTSXTypedReturnKind::VARIANT_SLOW_PATH/, `${member} must return Callable through complex Variant slot.`);
     assert.match(block, /typed_return\.variant_slow_path\s*=\s*Variant\(ret\)/, `${member} must wrap Callable return with Variant(ret).`);
   }
 }

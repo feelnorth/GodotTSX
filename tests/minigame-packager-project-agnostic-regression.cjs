@@ -72,8 +72,8 @@ const diagnosticSources = [
     source: commercialManifestSource,
   },
   {
-    relativePath: "wechat-host/jsbradge-minigame-compat.js",
-    source: fs.readFileSync(path.join(root, "wechat-host", "jsbradge-minigame-compat.js"), "utf8"),
+    relativePath: "wechat-host/godottsx-minigame-compat.js",
+    source: fs.readFileSync(path.join(root, "wechat-host", "godottsx-minigame-compat.js"), "utf8"),
   },
 ];
 
@@ -101,13 +101,13 @@ for (const { relativePath, source } of diagnosticSources) {
 
 assert.doesNotMatch(
   resourceBuilderSource,
-  /rewriteJsBradgeGodotRequires|relativeRequirePath/,
+  /rewriteGodotTSXGodotRequires|relativeRequirePath/,
   "小游戏资源构建器不得以正则或路径替换方式改写业务 require。",
 );
 assert.match(
   resourceBuilderSource,
-  /node_modules["']?\s*,\s*["']jsbradge|node_modules\/jsbradge/,
-  "小游戏资源构建器必须提供标准 jsbradge 模块解析布局。",
+  /node_modules["']?\s*,\s*["']godottsx|node_modules\/godottsx/,
+  "小游戏资源构建器必须提供标准 godottsx 模块解析布局。",
 );
 
 const webExportGeneratorSource = fs.readFileSync(path.join(root, "tests", "run-godot-web-export.cjs"), "utf8");
@@ -116,11 +116,11 @@ assert.match(webExportGeneratorSource, /projectConfigSha256:\s*crypto\.createHas
 
 assert.throws(
   () => loadMiniGameProjectConfig({ frameworkRoot: root, platform: "wechat", env: {} }),
-  /JSBRADGE_GODOT_PROJECT_PATH|JSBRADGE_MINIGAME_CONFIG/,
+  /GODOTTSX_GODOT_PROJECT_PATH|GODOTTSX_MINIGAME_CONFIG/,
   "通用打包入口缺少显式项目上下文时必须 fail-closed，不能隐式选择 demo。",
 );
 
-const splitIdentityRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-split-project-identity-"));
+const splitIdentityRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-split-project-identity-"));
 try {
   const projectARoot = path.join(splitIdentityRoot, "project-a");
   const projectBRoot = path.join(splitIdentityRoot, "project-b");
@@ -128,7 +128,7 @@ try {
     fs.mkdirSync(path.join(projectRoot, "game-ts"), { recursive: true });
     fs.writeFileSync(path.join(projectRoot, "game-ts", "entry.js"), "module.exports = {};\n", "utf8");
   }
-  const projectAConfigPath = path.join(projectARoot, "jsbradge.minigame.json");
+  const projectAConfigPath = path.join(projectARoot, "godottsx.minigame.json");
   fs.writeFileSync(projectAConfigPath, `${JSON.stringify({
     schemaVersion: 1,
     projectId: "split-project-a",
@@ -148,8 +148,8 @@ try {
       frameworkRoot: root,
       platform: "wechat",
       env: {
-        JSBRADGE_GODOT_PROJECT_PATH: projectBRoot,
-        JSBRADGE_MINIGAME_CONFIG: projectAConfigPath,
+        GODOTTSX_GODOT_PROJECT_PATH: projectBRoot,
+        GODOTTSX_MINIGAME_CONFIG: projectAConfigPath,
       },
     }),
     /必须指向同一项目|不能同时指向不同项目/,
@@ -160,8 +160,8 @@ try {
     frameworkRoot: root,
     platform: "wechat",
     env: {
-      JSBRADGE_GODOT_PROJECT_PATH: projectARoot,
-      JSBRADGE_MINIGAME_CONFIG: projectAConfigPath,
+      GODOTTSX_GODOT_PROJECT_PATH: projectARoot,
+      GODOTTSX_MINIGAME_CONFIG: projectAConfigPath,
     },
   });
   assert.equal(sameProject.projectId, "split-project-a", "两个显式入口指向同一项目时必须允许加载。");
@@ -169,7 +169,7 @@ try {
   fs.rmSync(splitIdentityRoot, { recursive: true, force: true });
 }
 
-const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-generic-minigame-project-"));
+const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-generic-minigame-project-"));
 try {
   const resourcesDir = path.join(fixtureRoot, "game-ts");
   const configuredOutput = path.join(fixtureRoot, "build", "custom-wechat-output");
@@ -177,7 +177,7 @@ try {
   fs.writeFileSync(path.join(resourcesDir, "entry.js"), "globalThis.GenericGame = class GenericGame {};\n", "utf8");
   fs.writeFileSync(path.join(fixtureRoot, "project.godot"), "[application]\nconfig/name=\"GenericFixture\"\n", "utf8");
   fs.writeFileSync(path.join(fixtureRoot, "main.tscn"), "[gd_scene format=3]\n\n[node name=\"GenericMain\" type=\"Node\"]\n", "utf8");
-  fs.writeFileSync(path.join(fixtureRoot, "jsbradge.minigame.json"), `${JSON.stringify({
+  fs.writeFileSync(path.join(fixtureRoot, "godottsx.minigame.json"), `${JSON.stringify({
       schemaVersion: 1,
       projectId: "generic-fixture-project",
       projectName: "generic-fixture",
@@ -196,8 +196,8 @@ try {
     frameworkRoot: root,
     platform: "wechat",
     env: {
-      JSBRADGE_MINIGAME_CONFIG: path.join(fixtureRoot, "jsbradge.minigame.json"),
-      JSBRADGE_MINIGAME_OUTPUT_DIR: configuredOutput,
+      GODOTTSX_MINIGAME_CONFIG: path.join(fixtureRoot, "godottsx.minigame.json"),
+      GODOTTSX_MINIGAME_OUTPUT_DIR: configuredOutput,
     },
   });
   assert.equal(loaded.projectRoot, fixtureRoot);
@@ -211,15 +211,15 @@ try {
       frameworkRoot: root,
       platform: "wechat",
       env: {
-        JSBRADGE_MINIGAME_CONFIG: path.join(fixtureRoot, "jsbradge.minigame.json"),
-        JSBRADGE_MINIGAME_OUTPUT_DIR: path.join(fixtureRoot, "..", "outside-project"),
+        GODOTTSX_MINIGAME_CONFIG: path.join(fixtureRoot, "godottsx.minigame.json"),
+        GODOTTSX_MINIGAME_OUTPUT_DIR: path.join(fixtureRoot, "..", "outside-project"),
       },
     }),
     /build/,
     "小游戏输出目录必须限制在当前项目 build 目录内。",
   );
 
-  const overlapConfigPath = path.join(fixtureRoot, "jsbradge.overlap.minigame.json");
+  const overlapConfigPath = path.join(fixtureRoot, "godottsx.overlap.minigame.json");
   const overlapCases = [
     {
       name: "输出目录等于 Web 导出目录",
@@ -283,7 +283,7 @@ try {
       () => loadMiniGameProjectConfig({
         frameworkRoot: root,
         platform: "wechat",
-        env: { JSBRADGE_MINIGAME_CONFIG: overlapConfigPath },
+        env: { GODOTTSX_MINIGAME_CONFIG: overlapConfigPath },
       }),
       /重叠|祖先|后代|Web 导出|业务资源/,
       `${overlapCase.name}时必须 fail-closed。`,
@@ -303,7 +303,7 @@ try {
   fs.rmSync(fixtureRoot, { recursive: true, force: true });
 }
 
-const packageFixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-package-project-external-"));
+const packageFixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-package-project-external-"));
 try {
   const fixtureProjectId = "fixture-project-alpha";
   const fixtureProjectName = "non-basketball-fixture";
@@ -311,10 +311,10 @@ try {
   const fixtureMainScene = "res://scenes/fixture_main.tscn";
   const fixtureResourceDir = path.join(packageFixtureRoot, "game-ts");
   const fixtureWebBuildDir = path.join(packageFixtureRoot, "build", "web");
-  const fixtureConfigPath = path.join(packageFixtureRoot, "jsbradge.minigame.json");
+  const fixtureConfigPath = path.join(packageFixtureRoot, "godottsx.minigame.json");
   const fixtureBusinessJs = path.join(fixtureResourceDir, "entry.js");
   const expectedBusinessJs = [
-    "const godot = require('jsbradge/godot');",
+    "const godot = require('godottsx/godot');",
     "module.exports = { project: 'fixture', godotExportCount: Object.keys(godot).length };",
     "",
   ].join("\n");
@@ -335,28 +335,28 @@ try {
   );
   fs.writeFileSync(fixtureBusinessJs, expectedBusinessJs, "utf8");
   fs.cpSync(path.join(root, "godot-js-bridge-demo", "build", "web"), fixtureWebBuildDir, { recursive: true });
-  const fixtureRuntimeDir = path.join(packageFixtureRoot, "addons", "jsbradge_runtime", "bin", "web", "release");
+  const fixtureRuntimeDir = path.join(packageFixtureRoot, "addons", "godottsx_runtime", "bin", "web", "release");
   fs.mkdirSync(fixtureRuntimeDir, { recursive: true });
   const fixtureRuntimeSourcePath = path.join(
     root,
     "godot-js-bridge-demo",
     "addons",
-    "jsbradge_runtime",
+    "godottsx_runtime",
     "bin",
     "web",
     "release",
-    "jsbradge_runtime.wasm",
+    "godottsx_runtime.wasm",
   );
-  for (const filename of ["jsbradge_runtime.wasm", "jsbradge_runtime.wasm.provenance.json"]) {
+  for (const filename of ["godottsx_runtime.wasm", "godottsx_runtime.wasm.provenance.json"]) {
     fs.copyFileSync(
-      path.join(root, "godot-js-bridge-demo", "addons", "jsbradge_runtime", "bin", "web", "release", filename),
+      path.join(root, "godot-js-bridge-demo", "addons", "godottsx_runtime", "bin", "web", "release", filename),
       path.join(fixtureRuntimeDir, filename),
     );
   }
-  const webExportMetadataPath = path.join(fixtureWebBuildDir, "jsbradge.web-export.json");
+  const webExportMetadataPath = path.join(fixtureWebBuildDir, "godottsx.web-export.json");
   const webExportMetadata = JSON.parse(fs.readFileSync(webExportMetadataPath, "utf8"));
   if (webExportMetadata.wasmMode !== "static-single-wasm") {
-    fs.copyFileSync(fixtureRuntimeSourcePath, path.join(fixtureWebBuildDir, "jsbradge_runtime.wasm"));
+    fs.copyFileSync(fixtureRuntimeSourcePath, path.join(fixtureWebBuildDir, "godottsx_runtime.wasm"));
   }
   fs.writeFileSync(fixtureConfigPath, `${JSON.stringify({
     schemaVersion: 1,
@@ -427,7 +427,7 @@ try {
     const outputDir = path.join(packageFixtureRoot, "build", outputDirName);
     const result = runPackager(packagerRelativePath, fixtureConfigPath, outputDir);
     assert.equal(result.status, 0, `${platform} 非篮球项目打包失败：\n${result.stdout}\n${result.stderr}`);
-    const packageManifest = readJson(path.join(outputDir, "jsbradge.package.json"));
+    const packageManifest = readJson(path.join(outputDir, "godottsx.package.json"));
     const projectConfig = readJson(path.join(outputDir, "project.config.json"));
     assert.equal(projectConfig.projectname, fixtureProjectName, `${platform} 产物必须保留当前项目身份。`);
     assert.equal(packageManifest.profile.projectName, fixtureProjectName, `${platform} 主清单必须保留当前项目身份。`);
@@ -441,15 +441,15 @@ try {
     }
     assert.equal(
       packageManifest.godot.dispatcher.sourceAudit.webExportMetadataSource,
-      "build/web/jsbradge.web-export.json",
+      "build/web/godottsx.web-export.json",
       `${platform} Web metadataSource 不能由 projectName 拼接。`,
     );
     assert.equal(
-      sha256File(path.join(outputDir, "jsbradge_minigame_js_resources", "entry.js")),
+      sha256File(path.join(outputDir, "godottsx_minigame_js_resources", "entry.js")),
       sourceBusinessSha256,
       `${platform} 打包不得改写业务 JavaScript。`,
     );
-    const packagedBusinessJs = path.join(outputDir, "jsbradge_minigame_js_resources", "entry.js");
+    const packagedBusinessJs = path.join(outputDir, "godottsx_minigame_js_resources", "entry.js");
     const moduleProbe = spawnSync(process.execPath, ["-e", "const entry = require(process.argv[1]); if (!entry.godotExportCount) process.exit(3);", packagedBusinessJs], {
       cwd: root,
       encoding: "utf8",
@@ -457,7 +457,7 @@ try {
     assert.equal(
       moduleProbe.status,
       0,
-      `${platform} 包必须能从原始业务 require('jsbradge/godot') 解析共享模块：\n${moduleProbe.stdout}\n${moduleProbe.stderr}`,
+      `${platform} 包必须能从原始业务 require('godottsx/godot') 解析共享模块：\n${moduleProbe.stdout}\n${moduleProbe.stderr}`,
     );
     assert.match(fs.readFileSync(path.join(outputDir, "game.js"), "utf8"), new RegExp(fixtureProjectName), `${platform} 启动诊断必须使用当前项目身份。`);
   }
@@ -473,8 +473,8 @@ assert.ok(
   "篮球样例必须通过显式 sample 命令选择，通用打包命令不能隐式回退到 demo。",
 );
 
-const configPath = path.join(root, "godot-js-bridge-demo", "jsbradge.minigame.json");
-assert.ok(fs.existsSync(configPath), "示例项目必须使用可复制的 jsbradge.minigame.json，而不是打包器业务特调。");
+const configPath = path.join(root, "godot-js-bridge-demo", "godottsx.minigame.json");
+assert.ok(fs.existsSync(configPath), "示例项目必须使用可复制的 godottsx.minigame.json，而不是打包器业务特调。");
 const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
 assert.equal(config.schemaVersion, 1);
 assert.equal(typeof config.projectId, "string");
@@ -486,7 +486,7 @@ assert.equal(typeof config.platforms?.douyin?.appId, "string");
 const sampleLoadedConfig = loadMiniGameProjectConfig({
   frameworkRoot: root,
   platform: "wechat",
-  env: { JSBRADGE_MINIGAME_CONFIG: configPath },
+  env: { GODOTTSX_MINIGAME_CONFIG: configPath },
 });
 assert.equal(
   sampleLoadedConfig.webBuildLabel,
@@ -534,9 +534,9 @@ function runPackager(packagerRelativePath, configPath, outputDir) {
     maxBuffer: 16 * 1024 * 1024,
     env: {
       ...process.env,
-      JSBRADGE_MINIGAME_CONFIG: configPath,
-      JSBRADGE_MINIGAME_OUTPUT_DIR: outputDir,
-      WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL: "https://example.invalid/jsbradge-fixture-assets",
+      GODOTTSX_MINIGAME_CONFIG: configPath,
+      GODOTTSX_MINIGAME_OUTPUT_DIR: outputDir,
+      WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL: "https://example.invalid/godottsx-fixture-assets",
       WECHAT_MINIGAME_REMOTE_WASM: "1",
     },
   });
@@ -554,7 +554,7 @@ function createFixtureCommercialProbe(prefix) {
 
 function runSecondFixtureNormalPath(parentRoot) {
   const projectRoot = path.join(parentRoot, "second-fixture-project");
-  const configPath = path.join(projectRoot, "jsbradge.minigame.json");
+  const configPath = path.join(projectRoot, "godottsx.minigame.json");
   const webBuildDir = path.join(projectRoot, "build", "web");
   const resourceDir = path.join(projectRoot, "game-js");
   const projectId = "fixture-project-beta";
@@ -577,29 +577,29 @@ function runSecondFixtureNormalPath(parentRoot) {
   );
   fs.writeFileSync(
     path.join(resourceDir, "entry.js"),
-    "const godot = require('jsbradge/godot');\nmodule.exports = { project: 'second', godotExportCount: Object.keys(godot).length };\n",
+    "const godot = require('godottsx/godot');\nmodule.exports = { project: 'second', godotExportCount: Object.keys(godot).length };\n",
     "utf8",
   );
   fs.cpSync(path.join(root, "godot-js-bridge-demo", "build", "web"), webBuildDir, { recursive: true });
-  const runtimeDir = path.join(projectRoot, "addons", "jsbradge_runtime", "bin", "web", "release");
+  const runtimeDir = path.join(projectRoot, "addons", "godottsx_runtime", "bin", "web", "release");
   fs.mkdirSync(runtimeDir, { recursive: true });
   const runtimeSourcePath = path.join(
     root,
     "godot-js-bridge-demo",
     "addons",
-    "jsbradge_runtime",
+    "godottsx_runtime",
     "bin",
     "web",
     "release",
-    "jsbradge_runtime.wasm",
+    "godottsx_runtime.wasm",
   );
-  for (const filename of ["jsbradge_runtime.wasm", "jsbradge_runtime.wasm.provenance.json"]) {
+  for (const filename of ["godottsx_runtime.wasm", "godottsx_runtime.wasm.provenance.json"]) {
     fs.copyFileSync(
-      path.join(root, "godot-js-bridge-demo", "addons", "jsbradge_runtime", "bin", "web", "release", filename),
+      path.join(root, "godot-js-bridge-demo", "addons", "godottsx_runtime", "bin", "web", "release", filename),
       path.join(runtimeDir, filename),
     );
   }
-  fs.copyFileSync(runtimeSourcePath, path.join(webBuildDir, "jsbradge_runtime.wasm"));
+  fs.copyFileSync(runtimeSourcePath, path.join(webBuildDir, "godottsx_runtime.wasm"));
   fs.writeFileSync(configPath, `${JSON.stringify({
     schemaVersion: 1,
     projectId,
@@ -614,7 +614,7 @@ function runSecondFixtureNormalPath(parentRoot) {
       douyin: { appId: "ttfixtureproject002", outputDir: "build/douyin" },
     },
   }, null, 2)}\n`, "utf8");
-  const metadataPath = path.join(webBuildDir, "jsbradge.web-export.json");
+  const metadataPath = path.join(webBuildDir, "godottsx.web-export.json");
   const metadata = readJson(metadataPath);
   fs.writeFileSync(metadataPath, `${JSON.stringify({
     ...metadata,
@@ -631,7 +631,7 @@ function runSecondFixtureNormalPath(parentRoot) {
     const outputDir = path.join(projectRoot, "build", `normal-${platform}`);
     const result = runPackager(packagerRelativePath, configPath, outputDir);
     assert.equal(result.status, 0, `${platform} 第二个独立 fixture 打包失败：\n${result.stdout}\n${result.stderr}`);
-    const manifest = readJson(path.join(outputDir, "jsbradge.package.json"));
+    const manifest = readJson(path.join(outputDir, "godottsx.package.json"));
     assert.equal(manifest.profile.projectId, projectId, `${platform} 第二个 fixture 的 projectId 不得串包。`);
     assert.equal(manifest.profile.projectName, projectName, `${platform} 第二个 fixture 的项目名不得串包。`);
     assert.equal(manifest.profile.name, profileName, `${platform} 第二个 fixture 的 profile 不得串包。`);
@@ -641,7 +641,7 @@ function runSecondFixtureNormalPath(parentRoot) {
     }
     assert.equal(
       manifest.godot.dispatcher.sourceAudit.webExportMetadataSource,
-      "build/web/jsbradge.web-export.json",
+      "build/web/godottsx.web-export.json",
       `${platform} 第二个 fixture 的 metadataSource 不得包含 projectName。`,
     );
   }

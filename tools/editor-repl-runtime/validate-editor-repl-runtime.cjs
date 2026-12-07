@@ -24,9 +24,9 @@ function main() {
 }
 
 function createReport() {
-  const panelPath = "godot-js-bridge-demo/addons/jsbradge_editor/jsbradge_debugger_panel.gd";
-  const runtimePath = "native/jsbradge_runtime/core/jsbradge_runtime.cpp";
-  const headerPath = "native/jsbradge_runtime/core/jsbradge_runtime.h";
+  const panelPath = "godot-js-bridge-demo/addons/godottsx_editor/godottsx_debugger_panel.gd";
+  const runtimePath = "native/godottsx_runtime/core/godottsx_runtime.cpp";
+  const headerPath = "native/godottsx_runtime/core/godottsx_runtime.h";
   const panel = read(panelPath);
   const runtime = read(runtimePath);
   const header = read(headerPath);
@@ -38,7 +38,7 @@ function createReport() {
   requireContains(panel, "editor-repl-runtime-readonly-evaluate", blockers, "panel-repl-protocol-feature");
   requireContains(panel, "evaluate_debug_expression", blockers, "panel-runtime-evaluate-call");
   requireContains(panel, "sideEffectsAllowed", blockers, "panel-side-effect-policy");
-  requireContains(runtime, "Dictionary JsBradgeRuntime::evaluate_debug_expression", blockers, "runtime-evaluate-method");
+  requireContains(runtime, "Dictionary GodotTSXRuntime::evaluate_debug_expression", blockers, "runtime-evaluate-method");
   requireContains(runtime, "readOnly", blockers, "runtime-readonly-result");
   requireContains(runtime, "sideEffectsAllowed", blockers, "runtime-side-effect-policy");
   requireContains(header, "Dictionary evaluate_debug_expression", blockers, "runtime-header-binding");

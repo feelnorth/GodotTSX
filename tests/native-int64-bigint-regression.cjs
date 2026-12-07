@@ -6,8 +6,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const v8 = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-const quickjs = read("native/jsbradge_runtime/backends/quickjs/quickjs_typed_bindings.cpp");
+const v8 = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+const quickjs = read("native/godottsx_runtime/backends/quickjs/quickjs_typed_bindings.cpp");
 const typedApi = read("js-core/godot-typed-api.ts");
 const runtimeFixture = read("godot-js-bridge-demo/tests/headless_native_packed_array_wrapper_validation.gd");
 const runtimeRunner = read("tests/run-godot-native-packed-array-wrapper-validation.cjs");
@@ -25,7 +25,7 @@ assert.match(v8, /unsafe integer Number input must be passed as bigint/);
 assert.match(v8, /BigInt 输入超出有符号 int64 范围/);
 assert.match(
   v8,
-  /case JsBradgeTypedReturnKind::INT:[\s\S]{0,160}make_v8_int64_value/,
+  /case GodotTSXTypedReturnKind::INT:[\s\S]{0,160}make_v8_int64_value/,
   "V8 typed int64 返回值必须按安全范围选择 Number 或 BigInt。",
 );
 assert.match(
@@ -43,7 +43,7 @@ assert.match(quickjs, /unsafe integer Number input must be passed as bigint/);
 assert.match(quickjs, /BigInt 输入超出有符号 int64 范围/);
 assert.match(
   quickjs,
-  /case JsBradgeTypedReturnKind::INT:[\s\S]{0,160}make_quickjs_int64_value/,
+  /case GodotTSXTypedReturnKind::INT:[\s\S]{0,160}make_quickjs_int64_value/,
   "QuickJS typed int64 返回值必须按安全范围选择 Number 或 BigInt。",
 );
 assert.match(

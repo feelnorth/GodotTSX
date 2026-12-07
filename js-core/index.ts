@@ -122,7 +122,7 @@ export type {
   GodotJsBehaviourInstance,
   GodotTsEditorHostBridge,
   GodotVariantInput,
-  JsBradgeProjectTypes,
+  GodotTSXProjectTypes,
   ProjectInputAction,
   ProjectNodePath,
   ProjectResPath,

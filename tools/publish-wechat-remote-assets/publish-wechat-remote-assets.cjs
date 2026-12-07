@@ -4,7 +4,7 @@ const path = require("path");
 const { loadMiniGameProjectConfig } = require("../minigame-project-config/minigame-project-config.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
-const publishManifestName = "jsbradge.remote-assets.json";
+const publishManifestName = "godottsx.remote-assets.json";
 
 function main() {
   const projectConfig = loadMiniGameProjectConfig({ frameworkRoot: root, platform: "wechat" });
@@ -26,7 +26,7 @@ function main() {
   );
 
   const publishManifest = {
-    generatedBy: "JsBradge publish-wechat-remote-assets",
+    generatedBy: "GodotTSX publish-wechat-remote-assets",
     generatedAt: new Date().toISOString(),
     releaseProfile: packageManifest.releaseProfile || process.env.WECHAT_MINIGAME_RELEASE_PROFILE || "development",
     renderStrategy: packageManifest.renderStrategy || null,
@@ -52,7 +52,7 @@ function main() {
 
 function resolvePackageManifestPath(projectConfig, env = process.env) {
   const value = (env.WECHAT_MINIGAME_PACKAGE_MANIFEST || "").trim();
-  const manifestPath = value ? path.resolve(value) : path.join(projectConfig.outputDir, "jsbradge.package.json");
+  const manifestPath = value ? path.resolve(value) : path.join(projectConfig.outputDir, "godottsx.package.json");
   assertFile(manifestPath, `缺少微信小游戏包清单：${manifestPath}`);
   return manifestPath;
 }

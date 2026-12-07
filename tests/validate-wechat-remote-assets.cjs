@@ -9,7 +9,7 @@ const path = require("path");
 const root = path.resolve(__dirname, "..");
 const outputDir = path.join(root, ".generated-checks");
 const resultOutputPath = path.join(outputDir, "wechat-remote-assets.json");
-const publishManifestName = "jsbradge.remote-assets.json";
+const publishManifestName = "godottsx.remote-assets.json";
 
 async function main() {
   const remoteAssetBaseUrl = resolveRemoteAssetBaseUrl();
@@ -68,7 +68,7 @@ function resolveRemoteAssetBaseUrl(env = process.env) {
   if (value) {
     return value.replace(/\/+$/, "");
   }
-  return "http://127.0.0.1:8999/hotupdate/jsbradge/godot-js-bridge-demo";
+  return "http://127.0.0.1:8999/hotupdate/godottsx/godot-js-bridge-demo";
 }
 
 function resolveRemoteAssetOutputDir(env = process.env) {
@@ -76,7 +76,7 @@ function resolveRemoteAssetOutputDir(env = process.env) {
   if (value) {
     return path.resolve(value);
   }
-  return path.resolve("E:\\work\\hotupdate\\jsbradge\\godot-js-bridge-demo");
+  return path.resolve("E:\\work\\hotupdate\\godottsx\\godot-js-bridge-demo");
 }
 
 function assertPublishedFile(asset, remoteAssetOutputDir) {

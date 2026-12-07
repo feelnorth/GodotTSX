@@ -15,7 +15,7 @@ const out = path.join(root, "artifacts/windows-v8-public-gdextension/20261030-01
 const project = path.join(out, "project");
 const write = (relative, text) => {const file = path.join(project, relative); fs.mkdirSync(path.dirname(file), {recursive: true}); fs.writeFileSync(file, text, {flag: "wx"});};
 write("project.godot", 'config_version=5\n[application]\nconfig/name="Public GDExtension Object API"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n');
-write("addons/runtime/runtime.gdextension", '[configuration]\nentry_symbol="jsbradge_runtime_library_init"\ncompatibility_minimum="4.6"\nreloadable=false\n[libraries]\nwindows.x86_64="res://addons/runtime/runtime.dll"\n');
+write("addons/runtime/runtime.gdextension", '[configuration]\nentry_symbol="godottsx_runtime_library_init"\ncompatibility_minimum="4.6"\nreloadable=false\n[libraries]\nwindows.x86_64="res://addons/runtime/runtime.dll"\n');
 write(".godot/extension_list.cfg", "res://addons/runtime/runtime.gdextension\n");
 write(".godot/global_script_class_cache.cfg", "list=[]\n");
 write("addons/runtime/runtime.dll", fs.readFileSync(artifact.artifactPath));

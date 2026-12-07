@@ -1,5 +1,5 @@
 {
-  "schema": "jsbradge-windows-v8-canonical-commercial-contract-v1",
+  "schema": "godottsx-windows-v8-canonical-commercial-contract-v1",
   "contractVersion": 2,
   "platform": "windows-x86_64",
   "stage": "windows-only-before-cross-platform-sync",

@@ -54,7 +54,7 @@ export class RidVariant {
     }
 }
 function attachNativeBuiltinPrototype(typeName, facadePrototype) {
-    const descriptor = Object.getOwnPropertyDescriptor(globalThis, "__jsbradgeNativeContainerFactoriesV2");
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, "__godottsxNativeContainerFactoriesV2");
     if (!descriptor || typeof descriptor.value !== "object" || descriptor.value === null)
         return;
     const registry = descriptor.value;

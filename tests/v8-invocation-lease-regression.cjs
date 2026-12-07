@@ -4,9 +4,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 const root = path.resolve(__dirname, "..");
-const bindings = require("./helpers/v8-journal-strategy-source.cjs").restore(fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"), "utf8"));
-const arena = fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp"), "utf8");
-const header = fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h"), "utf8");
+const bindings = require("./helpers/v8-journal-strategy-source.cjs").restore(fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"), "utf8"));
+const arena = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp"), "utf8");
+const header = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_object_arena.h"), "utf8");
 function body(source, marker) {
   const start = source.indexOf(marker); assert.ok(start >= 0, marker);
   const open = source.indexOf("{", start); let depth = 0;
@@ -16,7 +16,7 @@ function body(source, marker) {
   }
   assert.fail(marker + " body");
 }
-assert.match(header, /#if JSBRADGE_NATIVE_CALL_SPEED[\s\S]*?invocation_lease_count/);
+assert.match(header, /#if GODOTTSX_NATIVE_CALL_SPEED[\s\S]*?invocation_lease_count/);
 assert.match(arena, /acquire_invocation_lease[\s\S]*?UINT32_MAX/);
 assert.match(arena, /release_invocation_lease[\s\S]*?compare_exchange_weak/);
 assert.match(arena, /try_recycle_record_on_owner_thread[\s\S]*?invocation_lease_count\.load/);
@@ -35,7 +35,7 @@ function validateCallback(text) {
   for (const marker of ["if (!receiver_turn_pinned)", "if (!receiver_turn_pinned && !invocation_lease.has_value())"]) {
     assert.match(body(text, marker), /invocation_lease.emplace\([\s\S]*?if \(!invocation_lease->held\(\)\)[\s\S]*?return;/);
   }
-  assert.match(text, /jsbradge_invoke_prepared_native_method[\s\S]*?refresh_v8_typed_node_tokens_after_native_call<true>/);
+  assert.match(text, /godottsx_invoke_prepared_native_method[\s\S]*?refresh_v8_typed_node_tokens_after_native_call<true>/);
   assert.match(text, /refresh_v8_typed_node_tokens_after_native_call<true>[\s\S]*?\btrue,\s*fused_scope.context\(\),\s*receiver_turn_pinned,\s*&address_proof\)\)/);
 }
 validateCallback(callback);
@@ -102,7 +102,7 @@ function validateFixedCallableSnapshotContract(text) {
     "undeclared or excess compatibility inputs keep the original default");
   assert.match(compatibility, /snapshot_v8_native_call_argument\([\s\S]*?argument\.reentered,\s*argument\.descriptor,\s*callable_slot\);/u);
   const single = body(text, "bool snapshot_v8_signature_argument(");
-  assert.match(single, /snapshot_v8_native_compatibility_argument\(args, index, registry, argument,\s*Kind == JSBRADGE_ENGINE_TYPED_VALUE_CALLABLE\);/u,
+  assert.match(single, /snapshot_v8_native_compatibility_argument\(args, index, registry, argument,\s*Kind == GODOTTSX_ENGINE_TYPED_VALUE_CALLABLE\);/u,
     "only the immutable generated CALLABLE kind selects the hint");
   const all = body(text, "bool snapshot_v8_signature_arguments(");
   assert.match(all, /for \(int index = int\(sizeof\.\.\.\(Kinds\)\); index < args\.Length\(\); \+\+index\)\s*\{\s*if \(!snapshot_v8_native_compatibility_argument\(args, index, registry, frame\.arguments\[index\]\)\) return false;/u,
@@ -113,9 +113,9 @@ function validateFixedCallableSnapshotContract(text) {
   const envelope = snapshot.indexOf("read_v8_typed_argument_envelope(");
   const callable = snapshot.indexOf("if (callable_slot &&");
   assert.ok(envelope >= 0 && callable > envelope);
-  assert.match(snapshot, /if \(callable_slot &&\s*out_descriptor\.native_variant_view\.input->get_type\(\) == Variant::CALLABLE\)\s*\{[\s\S]*?out_value\.set_source<Callable>\(\s*JsBradgeTypedValueKind::VARIANT,\s*Callable\(\*out_descriptor\.native_variant_view\.input\)\);/u,
+  assert.match(snapshot, /if \(callable_slot &&\s*out_descriptor\.native_variant_view\.input->get_type\(\) == Variant::CALLABLE\)\s*\{[\s\S]*?out_value\.set_source<Callable>\(\s*GodotTSXTypedValueKind::VARIANT,\s*Callable\(\*out_descriptor\.native_variant_view\.input\)\);/u,
     "declared and actual type checks precede the exact owned Callable copy");
-  assert.match(snapshot, /else \{\s*out_value\.set_source<Variant>\(\s*JsBradgeTypedValueKind::VARIANT,\s*\*out_descriptor\.native_variant_view\.input\);/u);
+  assert.match(snapshot, /else \{\s*out_value\.set_source<Variant>\(\s*GodotTSXTypedValueKind::VARIANT,\s*\*out_descriptor\.native_variant_view\.input\);/u);
   const native = body(snapshot, "if (native_variant_supplied)");
   assert.doesNotMatch(native, /out_descriptor\.(?:flags|native_variant_record|native_variant_view)\s*=/u,
     "the hint does not replace native descriptor lifetime authority");
@@ -131,10 +131,10 @@ function validateFixedCallableSnapshotContract(text) {
   assert.ok(envelopeBody.indexOf('"mode"') < envelopeBody.indexOf('"value"') &&
     envelopeBody.indexOf('"value"') < envelopeBody.indexOf("require_v8_native_variant("));
   assert.match(envelopeBody, /native_variant_record = record;/u);
-  assert.match(envelopeBody, /JSBRADGE_TYPED_ARG_INPUT \| JSBRADGE_TYPED_ARG_NATIVE_VARIANT/u);
-  assert.match(envelopeBody, /JSBRADGE_TYPED_ARG_INOUT \| JSBRADGE_TYPED_ARG_NATIVE_VARIANT/u);
+  assert.match(envelopeBody, /GODOTTSX_TYPED_ARG_INPUT \| GODOTTSX_TYPED_ARG_NATIVE_VARIANT/u);
+  assert.match(envelopeBody, /GODOTTSX_TYPED_ARG_INOUT \| GODOTTSX_TYPED_ARG_NATIVE_VARIANT/u);
   const fixed = body(text, "void v8_signature_native_method_call_impl(");
-  assert.match(fixed, /\(flags & JSBRADGE_TYPED_ARG_OUTPUT\) != 0 \|\|\s*\(native_variant && !callable_slot\)/u);
+  assert.match(fixed, /\(flags & GODOTTSX_TYPED_ARG_OUTPUT\) != 0 \|\|\s*\(native_variant && !callable_slot\)/u);
 }
 validateFixedCallableSnapshotContract(bindings);
 const compatibilityBody = body(bindings, "bool snapshot_v8_native_compatibility_argument(");
@@ -146,14 +146,14 @@ const compatibilityStart = bindings.indexOf("bool snapshot_v8_native_compatibili
 const callableMutations = [
   ["hint defaults true", bindings.slice(0, compatibilityStart) + bindings.slice(compatibilityStart).replace("bool callable_slot = false) {", "bool callable_slot = true) {")],
   ["hint not forwarded", bindings.replace(compatibilityBody, compatibilityBody.replace(/argument\.descriptor,\s*callable_slot\);/u, "argument.descriptor);"))],
-  ["fixed hint discarded", bindings.replace(signatureBody, signatureBody.replace("Kind == JSBRADGE_ENGINE_TYPED_VALUE_CALLABLE", "false"))],
-  ["every kind hinted", bindings.replace(signatureBody, signatureBody.replace("Kind == JSBRADGE_ENGINE_TYPED_VALUE_CALLABLE", "true"))],
+  ["fixed hint discarded", bindings.replace(signatureBody, signatureBody.replace("Kind == GODOTTSX_ENGINE_TYPED_VALUE_CALLABLE", "false"))],
+  ["every kind hinted", bindings.replace(signatureBody, signatureBody.replace("Kind == GODOTTSX_ENGINE_TYPED_VALUE_CALLABLE", "true"))],
   ["extra argc hinted", bindings.replace(signatureAllBody, signatureAllBody.replace("registry, frame.arguments[index]))", "registry, frame.arguments[index], true))"))],
   ["lost reentry ledger", bindings.replace(signatureAllBody, signatureAllBody.replace("frame.reentered |= frame.arguments[index].reentered", "frame.reentered = false"))],
   ["lost actual type check", bindings.replace(scalarSnapshotBody, scalarSnapshotBody.replace("out_descriptor.native_variant_view.input->get_type() == Variant::CALLABLE", "true"))],
   ["lost Callable representation", bindings.replace(scalarSnapshotBody, scalarSnapshotBody.replace("out_value.set_source<Callable>(", "out_value.set_source<Variant>("))],
-  ["native flags suppressed", bindings.replace(scalarSnapshotBody, scalarSnapshotBody.replace("if (native_variant_supplied) {", "if (native_variant_supplied) {\n    out_descriptor.flags = JSBRADGE_TYPED_ARG_INPUT;"))],
-  ["output admitted", bindings.replace(callback, callback.replace("(flags & JSBRADGE_TYPED_ARG_OUTPUT) != 0", "false"))],
+  ["native flags suppressed", bindings.replace(scalarSnapshotBody, scalarSnapshotBody.replace("if (native_variant_supplied) {", "if (native_variant_supplied) {\n    out_descriptor.flags = GODOTTSX_TYPED_ARG_INPUT;"))],
+  ["output admitted", bindings.replace(callback, callback.replace("(flags & GODOTTSX_TYPED_ARG_OUTPUT) != 0", "false"))],
   ["mode failure return removed", bindings.replace(argumentEnvelopeBody,
     argumentEnvelopeBody.replace(failedModeGetGuard, guard => guard.replace("return false;", "// removed mode exception propagation")))],
   ["mode failure treated as ordinary condition", bindings.replace(argumentEnvelopeBody,

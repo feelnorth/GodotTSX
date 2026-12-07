@@ -4,10 +4,10 @@ const assert = require('node:assert/strict');
 
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
-const arenaH = read('native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h');
-const arenaCpp = read('native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp');
-const bindingsCpp = read('native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp');
-const runtimeCpp = read('native/jsbradge_runtime/backends/v8/v8_runtime.cpp');
+const arenaH = read('native/godottsx_runtime/backends/v8/v8_typed_object_arena.h');
+const arenaCpp = read('native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp');
+const bindingsCpp = read('native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp');
+const runtimeCpp = read('native/godottsx_runtime/backends/v8/v8_runtime.cpp');
 const diagnostic = read('tests/run-v8-fast-api-dispatch-diagnostic.cjs');
 
 function requireText(text, needle, label) {
@@ -29,7 +29,7 @@ requireText(
   'flush API',
 );
 requireText(arenaCpp, 'node_state_journal_generation', 'generation capture');
-requireText(arenaCpp, 'JSBRADGE_NODE_STATE_JOURNAL_MAX', 'bounded journal');
+requireText(arenaCpp, 'GODOTTSX_NODE_STATE_JOURNAL_MAX', 'bounded journal');
 requireText(arenaCpp, 'cancel_js_owned_node_state_journal', 'explicit-free cancellation path');
 requireText(arenaCpp, 'cancel_js_owned_node_state_journal(record);', 'finalization cancellation wiring');
 requireText(arenaCpp, 'captured_runtime_id', 'flush runtime epoch proof');

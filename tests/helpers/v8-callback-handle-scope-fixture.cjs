@@ -3,13 +3,13 @@
 const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_process"),assert=require("node:assert/strict"),crypto=require("node:crypto");
 module.exports=function runScopeFixture(){
   const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8").replace(/\r/g,""),sha=b=>crypto.createHash("sha256").update(b).digest("hex");
-  const {scopeDefinition,verify}=require("../v8-callback-handle-scope-regression.cjs"),production=read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");verify(production);
+  const {scopeDefinition,verify}=require("../v8-callback-handle-scope-regression.cjs"),production=read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");verify(production);
   const adapter=scopeDefinition(production),fixture=read("tests/fixtures/v8-callback-handle-scope.cpp");
   assert.equal(fixture.split("// V8_SCOPE_PRODUCTION_ADAPTER").length,2);
   const work=fs.mkdtempSync(path.join(root,".generated-checks/v8-callback-handle-scope-"));
   const sdk=path.join(root,".third_party_cache/puerts-backend-v8/v8_13.6.233.17"),lib=path.join(sdk,"Lib/Win64/wee8.lib");
   assert.equal(sha(fs.readFileSync(lib)),"6ace4ae8b09d5db79afab40f52a173e94a0018bd9b96283e73a5bb91d257b7ea");
-  const settingsPath=".generated-checks/godotjs-shared-v8-module/GodotJS/jsbradge-v8-build-settings.json",settings=JSON.parse(read(settingsPath).replace(/^\uFEFF/u,""));
+  const settingsPath=".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json",settings=JSON.parse(read(settingsPath).replace(/^\uFEFF/u,""));
   const inputs=[settingsPath,...["v8-version.h","v8-local-handle.h","v8-function-callback.h","v8config.h"].map(p=>path.relative(root,path.join(sdk,"Inc",p)).replaceAll("\\","/")),path.relative(root,lib).replaceAll("\\","/")].map(p=>({path:p,sha256:sha(fs.readFileSync(path.join(root,p)))}));
   const write=(p,v)=>fs.writeFileSync(path.join(work,p),typeof v==="string"?v:JSON.stringify(v,null,2)+"\n",{flag:"wx"});
   let install=path.dirname(settings.compilerExecutable);for(let n=0;n<7;++n)install=path.dirname(install);
@@ -27,7 +27,7 @@ module.exports=function runScopeFixture(){
       "static_assert(std::is_empty_v<V8FunctionCallbackHandleScope> == "+(expectedEmpty?"true":"false")+");\n"+
       (expectedEmpty?"":"static_assert(sizeof(V8FunctionCallbackHandleScope)==sizeof(v8::HandleScope));\n");
     const program=fixture.replace("// V8_SCOPE_PRODUCTION_ADAPTER",definition);write(name+".cpp",program);
-    const args=["/nologo","/MT","/EHsc","/O2","/std:c++20","/utf-8","/Zc:__cplusplus","/DBUILDING_V8_SHARED","/DPLATFORM_WINDOWS","/DNOMINMAX","/D_ITERATOR_DEBUG_LEVEL=0","/DJSBRADGE_NATIVE_CALL_SPEED="+configuration.speed,"/I"+path.join(sdk,"Inc"),source,"/Fo:"+path.join(work,name+".obj"),"/Fe:"+exe,"/link","/INCREMENTAL:NO","/PDB:"+path.join(work,name+".pdb"),lib,"winmm.lib","dbghelp.lib","shlwapi.lib"];
+    const args=["/nologo","/MT","/EHsc","/O2","/std:c++20","/utf-8","/Zc:__cplusplus","/DBUILDING_V8_SHARED","/DPLATFORM_WINDOWS","/DNOMINMAX","/D_ITERATOR_DEBUG_LEVEL=0","/DGODOTTSX_NATIVE_CALL_SPEED="+configuration.speed,"/I"+path.join(sdk,"Inc"),source,"/Fo:"+path.join(work,name+".obj"),"/Fe:"+exe,"/link","/INCREMENTAL:NO","/PDB:"+path.join(work,name+".pdb"),lib,"winmm.lib","dbghelp.lib","shlwapi.lib"];
     const build=cp.spawnSync(settings.compilerExecutable,args,{cwd:work,env,windowsHide:true,encoding:"utf8",timeout:90000,maxBuffer:4*1048576});
     write(name+"-compile.json",{command:[settings.compilerExecutable,...args],status:build.status,signal:build.signal,error:build.error?.message||null,stdout:build.stdout,stderr:build.stderr});assert.equal(build.status,0,build.stdout+build.stderr);
     for(const mode of["default","jitless"]){const argv=mode==="jitless"?["--jitless"]:[],run=cp.spawnSync(exe,argv,{cwd:work,env,windowsHide:true,encoding:"utf8",timeout:30000,maxBuffer:2*1048576});

@@ -7,7 +7,7 @@ const {
   analyzeScreenshot,
 } = require("./check-wechat-devtools-console-screenshot.cjs");
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-shot-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-shot-"));
 const markerPath = path.join(tmpDir, "markers.png");
 const directPath = path.join(tmpDir, "direct.png");
 const phoneDirectPath = path.join(tmpDir, "phone-direct.png");

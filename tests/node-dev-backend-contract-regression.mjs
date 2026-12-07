@@ -23,7 +23,7 @@ const manifest = {
   moduleFormat: "commonjs",
   resources: ["entry.js"],
   sourceMap: false,
-  runtimeContract: "jsbradge-jsenv-v1",
+  runtimeContract: "godottsx-jsenv-v1",
   supportedBackends: ["nodejs"],
   businessLogicOwner: "typescript",
 };

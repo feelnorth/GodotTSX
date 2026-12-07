@@ -94,7 +94,7 @@ Add-Type -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
 
-public static class JsBradgeProcessMemoryFastSampler
+public static class GodotTSXProcessMemoryFastSampler
 {
     [StructLayout(LayoutKind.Sequential)]
     public struct VM_COUNTERS_EX
@@ -217,7 +217,7 @@ try {
 
       [long]$ws = 0; [long]$priv = 0; [long]$paged = 0; [long]$virt = 0
       [long]$peakWs = 0; [long]$peakPaged = 0; [int]$hCount = 0; [double]$cpuMs = 0
-      $okSample = [JsBradgeProcessMemoryFastSampler]::TrySample(
+      $okSample = [GodotTSXProcessMemoryFastSampler]::TrySample(
         $procHandle,
         [ref]$ws, [ref]$priv, [ref]$paged, [ref]$virt,
         [ref]$peakWs, [ref]$peakPaged, [ref]$hCount, [ref]$cpuMs
@@ -309,7 +309,7 @@ catch {
 finally {
   $stopwatch.Stop()
   $report = [ordered]@{
-    schema = "jsbradge-windows-process-memory-samples-v1"
+    schema = "godottsx-windows-process-memory-samples-v1"
     startedAt = $startedAt.ToString("o")
     completedAt = [DateTimeOffset]::UtcNow.ToString("o")
     durationMs = [int64]$stopwatch.ElapsedMilliseconds

@@ -3,7 +3,7 @@
 const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_process"),assert=require("node:assert/strict"),crypto=require("node:crypto");
 module.exports=function({take,preprocess,baseline,arena,header}){
  const root=path.resolve(__dirname,"../.."),work=fs.mkdtempSync(path.join(root,".generated-checks/v8-identity-publication-"));
- const settings=JSON.parse(fs.readFileSync(path.join(root,".generated-checks/godotjs-shared-v8-module/GodotJS/jsbradge-v8-build-settings.json"),"utf8").replace(/^\uFEFF/,""));
+ const settings=JSON.parse(fs.readFileSync(path.join(root,".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json"),"utf8").replace(/^\uFEFF/,""));
  let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;i++)install=path.dirname(install);
  const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",`call "${path.join(install,"Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`],{encoding:"utf8",windowsHide:true,windowsVerbatimArguments:true});
  assert.equal(setup.status,0,setup.stdout+setup.stderr);const env={...process.env};for(const line of setup.stdout.split(/\r?\n/u)){const at=line.indexOf("=");if(at>0)env[line.slice(0,at)]=line.slice(at+1);}
@@ -41,7 +41,7 @@ ${pub}
 }
 `;}
  const common=String.raw`
-#include "native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h"
+#include "native/godottsx_runtime/core/godottsx_typed_binding_registry.h"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -78,7 +78,7 @@ int main(){
  // Ordinary missing key: count actual production hash-key invocations, not time.
  old_code::hash_calls=current_code::hash_calls=0;check(a.publish_engine_identity_record(&a.records[2])&&b.publish_engine_identity_record(&b.records[2]),"normal insert");
  const auto old_hash=old_code::hash_calls,new_hash=current_code::hash_calls;
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
  check(old_hash==3&&new_hash==1,"three publication probes become one without rehash");
 #else
  check(old_hash==3&&new_hash==3,"compact preserves original probes");
@@ -101,13 +101,13 @@ int main(){
  for(int i=0;i<7;i++){check(c.engine_identity_records.erase_if_matches((i+1)*256,&c.records[i],3,7)==d.engine_identity_records.erase_if_matches((i+1)*256,&d.records[i],3,7),"tombstone build");}same(c,d);
  for(int i=8;i<128;i++){check(c.publish_engine_identity_record(&c.records[i])==d.publish_engine_identity_record(&d.records[i]),"grow/rebuild churn");same(c,d);}
  using namespace godot;
- static_assert(std::is_same_v<JsBradgeTypedDirectRawArgsVoidMethodThunk,bool(*)(const JsBradgeValidatedScalarCall&,const void**)>);
-#if JSBRADGE_NATIVE_CALL_SPEED
- static_assert(sizeof(JsBradgeValidatedScalarCall)<sizeof(JsBradgeValidatedObjectCall));
+ static_assert(std::is_same_v<GodotTSXTypedDirectRawArgsVoidMethodThunk,bool(*)(const GodotTSXValidatedScalarCall&,const void**)>);
+#if GODOTTSX_NATIVE_CALL_SPEED
+ static_assert(sizeof(GodotTSXValidatedScalarCall)<sizeof(GodotTSXValidatedObjectCall));
 #else
- static_assert(std::is_same_v<JsBradgeValidatedScalarCall,JsBradgeValidatedObjectCall>);
+ static_assert(std::is_same_v<GodotTSXValidatedScalarCall,GodotTSXValidatedObjectCall>);
 #endif
- std::printf("checks=%d profile=%d normalPublicationHashes=%llu/%llu receiverCarrierBytes=%zu/%zu; no timing\n",checks,JSBRADGE_NATIVE_CALL_SPEED,old_hash,new_hash,sizeof(JsBradgeValidatedScalarCall),sizeof(JsBradgeValidatedObjectCall));
+ std::printf("checks=%d profile=%d normalPublicationHashes=%llu/%llu receiverCarrierBytes=%zu/%zu; no timing\n",checks,GODOTTSX_NATIVE_CALL_SPEED,old_hash,new_hash,sizeof(GodotTSXValidatedScalarCall),sizeof(GodotTSXValidatedObjectCall));
 }
 `;
  const results=[];
@@ -118,7 +118,7 @@ int main(){
   if(mutation!=="none")assert.notEqual(currentMethods,methods);
   const source=common+world("old_code",baseline.mapClass,baseline.mapMethods,baseline.publish)+world("current_code",mapClass,currentMethods,publish)+tests;
   const stem=`profile-${profile}-${mutation}`,unit=path.join(work,stem+".cpp"),exe=path.join(work,stem+".exe");fs.writeFileSync(unit,source,{flag:"wx"});
-  const compiled=cp.spawnSync(settings.compilerExecutable,["/nologo","/std:c++20","/Zc:__cplusplus","/EHsc","/utf-8","/O2","/MT","/DJSBRADGE_WITH_V8=1",`/DJSBRADGE_NATIVE_CALL_SPEED=${profile}`,"/DJSBRADGE_ENABLE_TEST_PROBES=1","/I"+root,"/I"+path.join(root,".tools/godot-cpp/include"),"/I"+path.join(root,".tools/godot-cpp/gen/include"),"/I"+path.join(root,".tools/godot-cpp/gdextension"),unit,"/Fe:"+exe,"/Fo:"+path.join(work,stem+".obj"),path.join(root,".tools/godot-cpp/bin/libgodot-cpp.windows.template_release.x86_64.lib")],{cwd:work,env,encoding:"utf8",windowsHide:true,timeout:120000});
+  const compiled=cp.spawnSync(settings.compilerExecutable,["/nologo","/std:c++20","/Zc:__cplusplus","/EHsc","/utf-8","/O2","/MT","/DGODOTTSX_WITH_V8=1",`/DGODOTTSX_NATIVE_CALL_SPEED=${profile}`,"/DGODOTTSX_ENABLE_TEST_PROBES=1","/I"+root,"/I"+path.join(root,".tools/godot-cpp/include"),"/I"+path.join(root,".tools/godot-cpp/gen/include"),"/I"+path.join(root,".tools/godot-cpp/gdextension"),unit,"/Fe:"+exe,"/Fo:"+path.join(work,stem+".obj"),path.join(root,".tools/godot-cpp/bin/libgodot-cpp.windows.template_release.x86_64.lib")],{cwd:work,env,encoding:"utf8",windowsHide:true,timeout:120000});
   fs.writeFileSync(path.join(work,stem+"-compile.log"),compiled.stdout+compiled.stderr);assert.equal(compiled.status,0,compiled.stdout+compiled.stderr);
   const run=cp.spawnSync(exe,[],{cwd:work,encoding:"utf8",windowsHide:true,timeout:20000});assert.equal(run.status,mutation==="none"?0:1,run.stdout+run.stderr);
   results.push({profile,mutation,status:run.status,stdout:run.stdout,stderr:run.stderr,sourceSha256:crypto.createHash("sha256").update(source).digest("hex")});

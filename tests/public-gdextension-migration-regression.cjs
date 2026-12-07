@@ -18,7 +18,7 @@ for (const item of manifest) assert.equal(hash(Buffer.from(files[item.path], "ba
 const before = name => Buffer.from(files[name], "base64").toString("utf8").replace(/\r/g, "");
 const replaceOne = (text, from, to) => {assert.equal(text.split(from).length, 2, from); return text.replace(from, to);};
 const baselineRead = cp.spawnSync(python, ["-c",
-  "import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); print(z.read('.generated-checks/native-runtime-speed/windows/release-v8-speed/jsbradge_runtime.dll.provenance.json').decode())",
+  "import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); print(z.read('.generated-checks/native-runtime-speed/windows/release-v8-speed/godottsx_runtime.dll.provenance.json').decode())",
   path.join(base, "c88a-baseline.zip")], {cwd: root, encoding: "utf8", windowsHide: true, timeout: 30000, maxBuffer: 2 * 1024 * 1024});
 assert.equal(baselineRead.status, 0, baselineRead.stderr);
 const qualified = JSON.parse(baselineRead.stdout);
@@ -34,8 +34,8 @@ for (const item of qualified.sources) {
   }
 }
 
-const arena = "native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp";
-const bindings = "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp";
+const arena = "native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp";
+const bindings = "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp";
 for (const file of [arena, bindings]) {
   let current = read(file);
   if (file === bindings) {
@@ -50,7 +50,7 @@ for (const file of [arena, bindings]) {
     assert.ok(current.includes(fixtureFix + '    runtime.dispose();'), '自检持久句柄必须早于 Isolate 销毁释放');
     current = replaceOne(current, fixtureFix, '');
   }
-  assert.equal(replaceOne(current, "JSBRADGE_LIFETIME_BACKEND_NAME", '"engine-object-host-v1"'), before(file),
+  assert.equal(replaceOne(current, "GODOTTSX_LIFETIME_BACKEND_NAME", '"engine-object-host-v1"'), before(file),
     "仅允许部署标签和已定位的自检生命周期修复，原生产算法必须保持：" + file);
 }
 
@@ -63,8 +63,8 @@ function functionBody(text, name) {
   }
   assert.equal(depth, 0); return text.slice(begin, end);
 }
-const oldTyped = read("native/jsbradge_engine_typed_host/engine_typed_host.cpp");
-const typed = read("native/jsbradge_runtime/core/jsbradge_public_typed_api.cpp");
+const oldTyped = read("native/godottsx_engine_typed_host/engine_typed_host.cpp");
+const typed = read("native/godottsx_runtime/core/godottsx_public_typed_api.cpp");
 const unchangedGuards = ["method_matches_signature", "type_constraint_is_empty",
   "typed_value_kind_matches_property", "typed_object_class_matches", "method_matches_descriptor"];
 for (const name of unchangedGuards) assert.equal(functionBody(typed, name), functionBody(oldTyped, name), name);
@@ -72,7 +72,7 @@ assert.equal(functionBody(typed, "call_raw_ptrcall_with_binding_state"), functio
 assert.match(typed, /public_method_hash\(info\) != expected_hash\) return nullptr/);
 assert.match(typed, /object_method_bind_ptrcall\(binding, object, arguments, result\)/);
 assert.doesNotMatch(typed, /#include "core\//);
-const object = read("native/jsbradge_runtime/core/jsbradge_public_object_api.cpp");
+const object = read("native/godottsx_runtime/core/godottsx_public_object_api.cpp");
 assert.doesNotMatch(object, /#include "core\/|ObjectDB::|GDExtension::register_interface_function/);
 assert.match(object, /object, binding_library, create \? &binding_callbacks : nullptr/);
 assert.match(object, /binding->records\.erase\(it\);[\s\S]*?notify_free\(session, object, expected\)/);
@@ -84,14 +84,14 @@ for (const field of ["major", "minor", "patch"])
   assert.ok(object.includes("gdextension_interface::godot_version." + field), "版本准入必须读取实际官方引擎版本");
 assert.doesNotMatch(functionBody(object, "construct_attached"), /init_ref/);
 
-for (const [file, local] of [["object", "jsbradge_public_object_api"], ["typed", "jsbradge_public_typed_api"]]) {
-  const client = read(`native/jsbradge_runtime/core/jsbradge_engine_${file}_host_client.cpp`);
-  const start = client.indexOf("#if JSBRADGE_PUBLIC_GDEXTENSION");
+for (const [file, local] of [["object", "godottsx_public_object_api"], ["typed", "godottsx_public_typed_api"]]) {
+  const client = read(`native/godottsx_runtime/core/godottsx_engine_${file}_host_client.cpp`);
+  const start = client.indexOf("#if GODOTTSX_PUBLIC_GDEXTENSION");
   assert.ok(start >= 0);
   const selected = client.slice(start, client.indexOf("#else", start));
   assert.ok(selected.includes(local + "()")); assert.ok(!selected.includes("get_proc_address"));
 }
-const source = read("native/jsbradge_runtime/build/scons/runtime_sources.py");
+const source = read("native/godottsx_runtime/build/scons/runtime_sources.py");
 assert.match(source, /if str\(platform_name\) == "windows" else \[\]/);
 const receipt = {passed: true, baseline: "c88a", productionArenaAndCallBodiesUnchangedExceptDeploymentLabel: true,
   callableProbeGlobalsReleasedBeforeIsolate: true, callableProbeCallbackDataLifetimeFixed: true,

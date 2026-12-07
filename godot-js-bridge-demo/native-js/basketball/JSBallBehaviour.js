@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.JSBallBehaviour = void 0;
-const godot_1 = require("jsbradge/godot");
+const godot_1 = require("godottsx/godot");
 const JSGameManager_1 = require("./JSGameManager");
 class JSBallBehaviour extends godot_1.GodotBehaviour {
     constructor() {

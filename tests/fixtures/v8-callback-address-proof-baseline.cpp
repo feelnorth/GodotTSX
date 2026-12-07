@@ -21,7 +21,7 @@ bool V8TypedObjectArena::pin_record_for_js_turn(
     return false;
   }
   if (record->receiver_turn_pin_queued) {
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
     receiver_turn_pin_reuse_count += 1;
 #endif
     return record->receiver_turn_pin_runtime_id == token.runtime_epoch &&
@@ -32,16 +32,16 @@ bool V8TypedObjectArena::pin_record_for_js_turn(
   // budget until turn end: native_destroyed/finalized records cannot be
   // dereferenced again, and removing their pin only re-enters the existing
   // recycle gate.  Live records remain bounded by the same hard maximum.
-  if (receiver_turn_pin_count >= JSBRADGE_RECEIVER_TURN_PIN_MAX &&
+  if (receiver_turn_pin_count >= GODOTTSX_RECEIVER_TURN_PIN_MAX &&
       receiver_turn_pin_cleanup_needed) {
     receiver_turn_pin_cleanup_needed = false;
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
     receiver_turn_pin_cleanup_scan_count += 1;
 #endif
     V8TypedObjectRecord *cursor = receiver_turn_pin_head;
     while (cursor != nullptr &&
-        receiver_turn_pin_count >= JSBRADGE_RECEIVER_TURN_PIN_MAX) {
-#if JSBRADGE_ENABLE_TEST_PROBES
+        receiver_turn_pin_count >= GODOTTSX_RECEIVER_TURN_PIN_MAX) {
+#if GODOTTSX_ENABLE_TEST_PROBES
       receiver_turn_pin_cleanup_visited_count += 1;
 #endif
       V8TypedObjectRecord *next = cursor->receiver_turn_pin_next;
@@ -71,7 +71,7 @@ bool V8TypedObjectArena::pin_record_for_js_turn(
         // We stop once a slot is available; other invalid pins may remain.
         // Keep a cleanup opportunity until a full scan proves otherwise.
         receiver_turn_pin_cleanup_needed = true;
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
         receiver_turn_pin_release_count += 1;
 #endif
         try_recycle_record_on_owner_thread(cursor);
@@ -79,13 +79,13 @@ bool V8TypedObjectArena::pin_record_for_js_turn(
       cursor = next;
     }
   }
-#if JSBRADGE_ENABLE_TEST_PROBES
-  else if (receiver_turn_pin_count >= JSBRADGE_RECEIVER_TURN_PIN_MAX) {
+#if GODOTTSX_ENABLE_TEST_PROBES
+  else if (receiver_turn_pin_count >= GODOTTSX_RECEIVER_TURN_PIN_MAX) {
     receiver_turn_pin_cleanup_skipped_count += 1;
   }
 #endif
-  if (receiver_turn_pin_count >= JSBRADGE_RECEIVER_TURN_PIN_MAX) {
-#if JSBRADGE_ENABLE_TEST_PROBES
+  if (receiver_turn_pin_count >= GODOTTSX_RECEIVER_TURN_PIN_MAX) {
+#if GODOTTSX_ENABLE_TEST_PROBES
     receiver_turn_pin_fallback_count += 1;
 #endif
     return false;
@@ -100,7 +100,7 @@ bool V8TypedObjectArena::pin_record_for_js_turn(
   receiver_turn_pin_head = record;
   record->receiver_turn_pin_queued = true;
   receiver_turn_pin_count += 1;
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
   receiver_turn_pin_acquire_count += 1;
   receiver_turn_pin_peak_count = std::max<uint64_t>(
       receiver_turn_pin_peak_count, receiver_turn_pin_count);
@@ -133,11 +133,11 @@ bool V8TypedObjectArena::mark_js_owned_node_state_dirty_after_validated_call(
     return record->node_state_journal_runtime_id == token.runtime_epoch &&
         record->node_state_journal_generation == token.generation;
   }
-  if (node_state_journal_count >= JSBRADGE_NODE_STATE_JOURNAL_MAX) {
+  if (node_state_journal_count >= GODOTTSX_NODE_STATE_JOURNAL_MAX) {
     retire_attached_node_journal_entries_on_pressure();
   }
-  if (node_state_journal_count >= JSBRADGE_NODE_STATE_JOURNAL_MAX) {
-#if JSBRADGE_ENABLE_TEST_PROBES
+  if (node_state_journal_count >= GODOTTSX_NODE_STATE_JOURNAL_MAX) {
+#if GODOTTSX_ENABLE_TEST_PROBES
     node_state_journal_fallback_count += 1;
 #endif
     return false;
@@ -157,7 +157,7 @@ bool V8TypedObjectArena::mark_js_owned_node_state_dirty_after_validated_call(
   node_state_journal_head = record;
   record->node_state_journal_queued = true;
   node_state_journal_count += 1;
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
   node_state_journal_enqueue_count += 1;
 #endif
   return true;
@@ -167,7 +167,7 @@ bool V8TypedObjectArena::mark_js_owned_node_state_dirty_after_validated_call(
 bool V8TypedObjectArena::record_context_valid(
     uint32_t captured_epoch, uint32_t captured_generation) const {
   const bool owner = is_owner_thread();
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
   if (owner) record_context_validation_count += 1;
 #endif
   return owner && !disposed && registry != nullptr &&
@@ -203,7 +203,7 @@ bool V8TypedObjectArena::resolve_record_pointer_fields(
     V8TypedResolveRole role,
     RecordValidationStage stage) const {
   out = ValidatedV8TypedReceiver();
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
   switch (role) {
     case V8TypedResolveRole::RECEIVER:
       receiver_resolve_count += 1;
@@ -435,7 +435,7 @@ bool V8TypedObjectArena::resolve_pinned_record_after_callback_validation(
   out.native_ptr_slot = &record->opaque.native_ptr;
   out.registry = record->opaque.registry;
   out.class_id = record->opaque.class_id;
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
   receiver_turn_pin_reuse_count += 1;
   receiver_turn_pin_admission_reuse_count += 1;
 #endif

@@ -14,8 +14,8 @@ module.exports = function writeCurrentV8Sdk(root, bundle, modules, bindingProfil
   } = require(path.join(root, "tools/build-minigame-js-resources/build-minigame-js-resources.cjs"));
   const hash = bytes => crypto.createHash("sha256").update(bytes).digest("hex"), records = [];
   for (const module of modules) {
-    assert.match(module, /^jsbradge\/[a-zA-Z0-9_./-]+\.js$/u); assert.ok(!module.split("/").includes(".."));
-    const sourceRelative = "js-core/" + module.slice("jsbradge/".length, -3) + ".ts";
+    assert.match(module, /^godottsx\/[a-zA-Z0-9_./-]+\.js$/u); assert.ok(!module.split("/").includes(".."));
+    const sourceRelative = "js-core/" + module.slice("godottsx/".length, -3) + ".ts";
     const source = path.join(root, sourceRelative), bytes = fs.readFileSync(source);
     const input = sourceRelative === "js-core/generated/godot.typed.generated.ts"
       ? materializeSpeedOnlyGeneratedSource(bytes.toString("utf8"), bindingProfile) : bytes.toString("utf8");
@@ -28,7 +28,7 @@ module.exports = function writeCurrentV8Sdk(root, bundle, modules, bindingProfil
     } else if (sourceRelative === "js-core/index.ts" && bindingProfile === "speed" && typeof speedFlattenIndexReexports === "function") {
       output = speedFlattenIndexReexports(output);
     }
-    if (module === "jsbradge/godot-typed-api.js" || module === "jsbradge/generated/godot.full.generated.js") assert.ok(output.includes("createCallableFromFunction"), "current native Function factory must be wired: " + module);
+    if (module === "godottsx/godot-typed-api.js" || module === "godottsx/generated/godot.full.generated.js") assert.ok(output.includes("createCallableFromFunction"), "current native Function factory must be wired: " + module);
     const dest = path.join(bundle, module); fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.writeFileSync(dest, output, { flag: "wx" });
     assert.equal(hash(fs.readFileSync(source)), hash(bytes), "SDK source unchanged during transpile");
     records.push({ module, source: sourceRelative, sourceSha256: hash(bytes), outputSha256: hash(Buffer.from(output)) });

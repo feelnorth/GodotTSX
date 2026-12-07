@@ -5,74 +5,74 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 
 const adapterFiles = [
-  "native/jsbradge_runtime/backends/quickjs/quickjs_typed_bindings.cpp",
-  "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp",
-  "native/jsbradge_runtime/backends/javascriptcore/javascriptcore_typed_bindings.cpp",
+  "native/godottsx_runtime/backends/quickjs/quickjs_typed_bindings.cpp",
+  "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp",
+  "native/godottsx_runtime/backends/javascriptcore/javascriptcore_typed_bindings.cpp",
 ];
 
-const backendHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/include/jsbradge/native_js_runtime_backend.h"), "utf8");
-assert.match(backendHeader, /class\s+JsBradgeTypedBindingRegistry\s*;/, "NativeJsRuntimeBackend must forward declare the typed binding registry");
+const backendHeader = fs.readFileSync(path.join(root, "native/godottsx_runtime/include/godottsx/native_js_runtime_backend.h"), "utf8");
+assert.match(backendHeader, /class\s+GodotTSXTypedBindingRegistry\s*;/, "NativeJsRuntimeBackend must forward declare the typed binding registry");
 assert.match(
   backendHeader,
-  /install_typed_godot_bindings\s*\(\s*JsBradgeTypedBindingRegistry\s*\*\s*registry\s*\)/,
+  /install_typed_godot_bindings\s*\(\s*GodotTSXTypedBindingRegistry\s*\*\s*registry\s*\)/,
   "NativeJsRuntimeBackend must expose install_typed_godot_bindings",
 );
 assert.match(
   backendHeader,
-  /dispose_typed_godot_bindings\s*\(\s*JsBradgeTypedBindingRegistry\s*\*\s*registry\s*\)/,
+  /dispose_typed_godot_bindings\s*\(\s*GodotTSXTypedBindingRegistry\s*\*\s*registry\s*\)/,
   "NativeJsRuntimeBackend must expose dispose_typed_godot_bindings",
 );
 
-const runtimeHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.h"), "utf8");
+const runtimeHeader = fs.readFileSync(path.join(root, "native/godottsx_runtime/core/godottsx_runtime.h"), "utf8");
 assert.match(
   runtimeHeader,
-  /JsBradgeTypedBindingRegistry\s+typed_binding_registry\s*;/,
-  "JsBradgeRuntime must own a typed binding registry",
+  /GodotTSXTypedBindingRegistry\s+typed_binding_registry\s*;/,
+  "GodotTSXRuntime must own a typed binding registry",
 );
 
-const runtimeCpp = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.cpp"), "utf8");
+const runtimeCpp = fs.readFileSync(path.join(root, "native/godottsx_runtime/core/godottsx_runtime.cpp"), "utf8");
 assert.doesNotMatch(
   runtimeCpp,
-  /JsBradgeRuntime::~JsBradgeRuntime\(\)\s*=\s*default\s*;/,
-  "JsBradgeRuntime destructor must not be defaulted because typed cleanup must run on Godot node destruction",
+  /GodotTSXRuntime::~GodotTSXRuntime\(\)\s*=\s*default\s*;/,
+  "GodotTSXRuntime destructor must not be defaulted because typed cleanup must run on Godot node destruction",
 );
 assert.match(
   runtimeCpp,
-  /JsBradgeRuntime::~JsBradgeRuntime\(\)\s*\{[\s\S]*?(dispose_runtime|dispose_typed_bindings_if_installed)\s*\(/,
-  "JsBradgeRuntime destructor must dispose typed bindings when dispose_runtime was not called explicitly",
+  /GodotTSXRuntime::~GodotTSXRuntime\(\)\s*\{[\s\S]*?(dispose_runtime|dispose_typed_bindings_if_installed)\s*\(/,
+  "GodotTSXRuntime destructor must dispose typed bindings when dispose_runtime was not called explicitly",
 );
 assert.match(
   runtimeCpp,
   /if\s*\(\s*!runtime_backend\(\)\.install_typed_godot_bindings\(\s*&typed_binding_registry\s*\)\s*\)[\s\S]*?JSB_TYPED_GODOT_BINDINGS_INSTALL_FAILED/,
-  "JsBradgeRuntime must install typed bindings after backend initialize succeeds",
+  "GodotTSXRuntime must install typed bindings after backend initialize succeeds",
 );
 assert.match(
   runtimeCpp,
   /runtime_backend\(\)\.dispose_typed_godot_bindings\(&typed_binding_registry\)/,
-  "JsBradgeRuntime must dispose typed bindings before backend dispose",
+  "GodotTSXRuntime must dispose typed bindings before backend dispose",
 );
 
 const runtimeFiles = [
   {
     label: "QuickJS runtime",
-    path: "native/jsbradge_runtime/backends/quickjs/quickjs_runtime.cpp",
-    header: "native/jsbradge_runtime/backends/quickjs/quickjs_runtime.h",
+    path: "native/godottsx_runtime/backends/quickjs/quickjs_runtime.cpp",
+    header: "native/godottsx_runtime/backends/quickjs/quickjs_runtime.h",
     className: "QuickJsRuntime",
     registerPattern: /register_typed_godot_bindings\s*\(\s*context\s*,\s*registry\s*\)/,
     disposePattern: /dispose_quickjs_typed_godot_bindings\s*\(\s*runtime\s*,\s*registry\s*\)/,
   },
   {
     label: "V8 runtime",
-    path: "native/jsbradge_runtime/backends/v8/v8_runtime.cpp",
-    header: "native/jsbradge_runtime/backends/v8/v8_runtime.h",
+    path: "native/godottsx_runtime/backends/v8/v8_runtime.cpp",
+    header: "native/godottsx_runtime/backends/v8/v8_runtime.h",
     className: "V8Runtime",
     registerPattern: /register_typed_godot_bindings\s*\(\s*isolate\s*,\s*&local_context\s*,\s*registry\s*,\s*native_variant_wrapper_state\s*,\s*typed_object_arena\s*,\s*&registration_diagnostic\s*\)/,
     disposePattern: /dispose_v8_typed_godot_bindings\s*\(\s*registry\s*,\s*typed_object_arena\s*\)/,
   },
   {
     label: "JavaScriptCore runtime",
-    path: "native/jsbradge_runtime/backends/javascriptcore/javascriptcore_runtime.cpp",
-    header: "native/jsbradge_runtime/backends/javascriptcore/javascriptcore_runtime.h",
+    path: "native/godottsx_runtime/backends/javascriptcore/javascriptcore_runtime.cpp",
+    header: "native/godottsx_runtime/backends/javascriptcore/javascriptcore_runtime.h",
     className: "JavaScriptCoreRuntime",
     registerPattern: /register_typed_godot_bindings\s*\(\s*static_cast<JSContextRef>\(context\)\s*,\s*registry\s*\)/,
     disposePattern: /dispose_javascriptcore_typed_godot_bindings\s*\(\s*registry\s*\)/,
@@ -84,23 +84,23 @@ for (const runtimeFile of runtimeFiles) {
   const source = fs.readFileSync(path.join(root, runtimeFile.path), "utf8");
   assert.match(
     header,
-    /install_typed_godot_bindings\s*\(\s*JsBradgeTypedBindingRegistry\s*\*\s*registry\s*\)\s+override/,
+    /install_typed_godot_bindings\s*\(\s*GodotTSXTypedBindingRegistry\s*\*\s*registry\s*\)\s+override/,
     `${runtimeFile.label} header must override install_typed_godot_bindings`,
   );
   assert.match(
     header,
-    /dispose_typed_godot_bindings\s*\(\s*JsBradgeTypedBindingRegistry\s*\*\s*registry\s*\)\s+override/,
+    /dispose_typed_godot_bindings\s*\(\s*GodotTSXTypedBindingRegistry\s*\*\s*registry\s*\)\s+override/,
     `${runtimeFile.label} header must override dispose_typed_godot_bindings`,
   );
   assert.match(
     source,
-    new RegExp(`bool\\s+${runtimeFile.className}::install_typed_godot_bindings\\s*\\(\\s*JsBradgeTypedBindingRegistry\\s*\\*\\s*registry\\s*\\)`),
+    new RegExp(`bool\\s+${runtimeFile.className}::install_typed_godot_bindings\\s*\\(\\s*GodotTSXTypedBindingRegistry\\s*\\*\\s*registry\\s*\\)`),
     `${runtimeFile.label} must implement install_typed_godot_bindings`,
   );
   assert.match(source, runtimeFile.registerPattern, `${runtimeFile.label} install must register adapter typed bindings`);
   assert.match(
     source,
-    new RegExp(`bool\\s+${runtimeFile.className}::dispose_typed_godot_bindings\\s*\\(\\s*JsBradgeTypedBindingRegistry\\s*\\*\\s*registry\\s*\\)`),
+    new RegExp(`bool\\s+${runtimeFile.className}::dispose_typed_godot_bindings\\s*\\(\\s*GodotTSXTypedBindingRegistry\\s*\\*\\s*registry\\s*\\)`),
     `${runtimeFile.label} must implement dispose_typed_godot_bindings`,
   );
   assert.match(source, runtimeFile.disposePattern, `${runtimeFile.label} dispose must call adapter typed binding cleanup`);
@@ -108,7 +108,7 @@ for (const runtimeFile of runtimeFiles) {
 
 for (const file of adapterFiles) {
   const text = fs.readFileSync(path.join(root, file), "utf8");
-  assert.match(text, /JsBradgeTypedBindingRegistry/, `${file} must use the typed binding registry`);
+  assert.match(text, /GodotTSXTypedBindingRegistry/, `${file} must use the typed binding registry`);
   assert.match(text, /register_typed_godot_bindings/, `${file} must expose a typed binding registration entry`);
   assert.match(text, /dispose_.*typed_godot_bindings/, `${file} must expose a typed binding cleanup entry`);
   assert.match(text, /register_generated_godot_typed_bindings/, `${file} must bootstrap generated typed bindings`);
@@ -132,15 +132,15 @@ assert.match(quickjs, /JS_GetOpaque/, "QuickJS adapter must read typed object da
 assert.match(quickjs, /JS_NewCFunction/, "QuickJS adapter must register native C callbacks");
 assert.match(
   quickjs,
-  /variant_to_quickjs_value\s*\(\s*JSContext\s*\*\s*ctx\s*,\s*JsBradgeTypedBindingRegistry\s*\*\s*registry\s*,\s*const\s+Variant\s*&\s*value\s*,\s*QuickJsVariantMaterializationScope\s*\*\s*materialization_scope\s*=\s*nullptr\s*\)/,
+  /variant_to_quickjs_value\s*\(\s*JSContext\s*\*\s*ctx\s*,\s*GodotTSXTypedBindingRegistry\s*\*\s*registry\s*,\s*const\s+Variant\s*&\s*value\s*,\s*QuickJsVariantMaterializationScope\s*\*\s*materialization_scope\s*=\s*nullptr\s*\)/,
   "QuickJS adapter must pass registry and an optional live-wrapper materialization scope into Variant conversion",
 );
 assert.match(quickjs, /typed_method_packed_array_kind\s*\([\s\S]*?quickjs_value_to_typed_descriptor\s*\([^;]*expected_kind\)/, "QuickJS method conversion must be driven by generated PackedArray target signatures.");
-assert.match(quickjs, /expected_kind != JsBradgePackedArrayKind::NONE && JS_IsArray\(payload\)[\s\S]*?quickjs_array_to_packed_snapshot\(ctx, payload, expected_kind/, "QuickJS must only reinterpret ordinary arrays when the generated target kind is known.");
+assert.match(quickjs, /expected_kind != GodotTSXPackedArrayKind::NONE && JS_IsArray\(payload\)[\s\S]*?quickjs_array_to_packed_snapshot\(ctx, payload, expected_kind/, "QuickJS must only reinterpret ordinary arrays when the generated target kind is known.");
 assert.match(quickjs, /typed_property_packed_array_kind\s*\([\s\S]*?quickjs_value_to_live_packed_property\([^;]*expected_kind/, "QuickJS PackedArray property setters must use the generated live-only converter.");
 assert.match(
   quickjs,
-  /dispose_quickjs_typed_godot_bindings\s*\(\s*JSRuntime\s*\*\s*runtime\s*,\s*JsBradgeTypedBindingRegistry\s*\*\s*registry\s*\)/,
+  /dispose_quickjs_typed_godot_bindings\s*\(\s*JSRuntime\s*\*\s*runtime\s*,\s*GodotTSXTypedBindingRegistry\s*\*\s*registry\s*\)/,
   "QuickJS adapter must expose runtime-aware cleanup",
 );
 assert.match(quickjs, /g_quickjs_registered_runtimes\.erase/, "QuickJS cleanup must remove registered runtime cache entries");
@@ -152,15 +152,15 @@ assert.match(v8, /FunctionTemplate/, "V8 adapter must register native callbacks 
 assert.match(v8, /SetAlignedPointerInInternalField/, "V8 adapter must store typed object data in internal fields");
 assert.match(
   v8,
-  /variant_to_v8_value\s*\(\s*v8::Isolate\s*\*\s*isolate\s*,\s*v8::Local<v8::Context>\s+context\s*,\s*JsBradgeTypedBindingRegistry\s*\*\s*registry\s*,\s*const\s+Variant\s*&\s*value\s*,\s*V8VariantMaterializationScope\s*\*\s*materialization_scope\s*=\s*nullptr\s*\)/,
+  /variant_to_v8_value\s*\(\s*v8::Isolate\s*\*\s*isolate\s*,\s*v8::Local<v8::Context>\s+context\s*,\s*GodotTSXTypedBindingRegistry\s*\*\s*registry\s*,\s*const\s+Variant\s*&\s*value\s*,\s*V8VariantMaterializationScope\s*\*\s*materialization_scope\s*=\s*nullptr\s*\)/,
   "V8 adapter must pass registry and an optional live-wrapper materialization scope into Variant conversion",
 );
 assert.match(
   v8,
-  /jsbradge_packed_array_kind_at\s*\(\s*method_data\.packed_array_signature\s*,[\s\S]*?snapshot_v8_typed_call_argument\s*\([\s\S]*?expected_kind/,
+  /godottsx_packed_array_kind_at\s*\(\s*method_data\.packed_array_signature\s*,[\s\S]*?snapshot_v8_typed_call_argument\s*\([\s\S]*?expected_kind/,
   "V8 method conversion must consume the generated PackedArray signature from stable callback metadata.",
 );
-assert.match(v8, /expected_kind != JsBradgePackedArrayKind::NONE && payload->IsArray\(\)[\s\S]*?v8_array_to_packed_snapshot\([\s\S]*?expected_kind/, "V8 must only reinterpret ordinary arrays when the generated target kind is known.");
+assert.match(v8, /expected_kind != GodotTSXPackedArrayKind::NONE && payload->IsArray\(\)[\s\S]*?v8_array_to_packed_snapshot\([\s\S]*?expected_kind/, "V8 must only reinterpret ordinary arrays when the generated target kind is known.");
 assert.match(
   v8,
   /dispatch_snapshot\.properties\[index\]\.packed_array_kind[\s\S]*?v8_value_to_live_packed_property\([^;]*expected_kind/,
@@ -168,7 +168,7 @@ assert.match(
 );
 assert.match(
   v8,
-  /dispose_v8_typed_godot_bindings\s*\(\s*JsBradgeTypedBindingRegistry\s*\*\s*registry\s*,\s*V8TypedObjectArena\s*\*\s*typed_object_arena\s*\)/,
+  /dispose_v8_typed_godot_bindings\s*\(\s*GodotTSXTypedBindingRegistry\s*\*\s*registry\s*,\s*V8TypedObjectArena\s*\*\s*typed_object_arena\s*\)/,
   "V8 adapter must expose arena-aware cleanup",
 );
 assert.doesNotMatch(v8, /g_v8_owned_opaques\.erase/, "V8 cleanup must not free opaques still referenced by V8 JS objects");
@@ -182,7 +182,7 @@ assert.match(jsc, /JSObjectGetPrivate/, "JavaScriptCore adapter must read typed 
 assert.match(jsc, /JSClassDefinition/, "JavaScriptCore adapter must define JS classes for typed objects");
 assert.match(
   jsc,
-  /variant_to_jsc_value\s*\(\s*JSContextRef\s+context\s*,\s*JsBradgeTypedBindingRegistry\s*\*\s*registry\s*,\s*const\s+Variant\s*&\s*value\s*\)/,
+  /variant_to_jsc_value\s*\(\s*JSContextRef\s+context\s*,\s*GodotTSXTypedBindingRegistry\s*\*\s*registry\s*,\s*const\s+Variant\s*&\s*value\s*\)/,
   "JavaScriptCore adapter must pass registry into Variant conversion",
 );
 assert.match(
@@ -192,14 +192,14 @@ assert.match(
 );
 assert.match(
   jsc,
-  /dispose_javascriptcore_typed_godot_bindings\s*\(\s*JsBradgeTypedBindingRegistry\s*\*\s*registry\s*\)/,
+  /dispose_javascriptcore_typed_godot_bindings\s*\(\s*GodotTSXTypedBindingRegistry\s*\*\s*registry\s*\)/,
   "JavaScriptCore adapter must expose cleanup",
 );
 assert.match(jsc, /g_jsc_bootstrapped_registries\.erase/, "JavaScriptCore cleanup must remove bootstrapped registry cache entries");
 
-const runtimeSources = fs.readFileSync(path.join(root, "native/jsbradge_runtime/build/scons/runtime_sources.py"), "utf8");
+const runtimeSources = fs.readFileSync(path.join(root, "native/godottsx_runtime/build/scons/runtime_sources.py"), "utf8");
 for (const file of adapterFiles) {
-  const source = file.replace("native/jsbradge_runtime/", "");
+  const source = file.replace("native/godottsx_runtime/", "");
   assert.match(runtimeSources, new RegExp(source.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), `runtime_sources.py must include ${source}`);
 }
 

@@ -5,7 +5,7 @@ const root=path.resolve(__dirname,".."),sha=s=>crypto.createHash("sha256").updat
 const baselineFile=fs.readFileSync(path.join(__dirname,"fixtures/v8-native-name-input-baseline.json"));
 assert.equal(sha(baselineFile),"e5bcd590528818f8ac7385c84e3b537c4d2204a1458c9ad33aec2a2110ab5fd0");
 const baseline=Object.fromEntries(JSON.parse(baselineFile).records.map(record=>[record.id,record]));
-const nameBranch=` else if constexpr (Kind == JSBRADGE_ENGINE_TYPED_VALUE_STRING_NAME) {
+const nameBranch=` else if constexpr (Kind == GODOTTSX_ENGINE_TYPED_VALUE_STRING_NAME) {
     if (value->IsString()) {
       // Own the immutable name before any later getter can evict the LRU.
       // Non-primitive envelopes retain the original compatibility path.
@@ -30,7 +30,7 @@ function restoreBindings(source){
  return once(source,probe,baseline.probe.raw);
 }
 function compact(source){const lines=[],stack=[];let enabled=true;for(const line of normalized(source).split("\n")){
- if(line==="#if JSBRADGE_NATIVE_CALL_SPEED"||line==="#if JSBRADGE_ENABLE_TEST_PROBES"){stack.push({enabled,condition:line.includes("TEST_PROBES")});enabled=enabled&&stack.at(-1).condition;}
+ if(line==="#if GODOTTSX_NATIVE_CALL_SPEED"||line==="#if GODOTTSX_ENABLE_TEST_PROBES"){stack.push({enabled,condition:line.includes("TEST_PROBES")});enabled=enabled&&stack.at(-1).condition;}
  else if(line==="#else"){const top=stack.at(-1);assert.ok(top);enabled=top.enabled&&!top.condition;}
  else if(line==="#endif"){assert.ok(stack.length);enabled=stack.pop().enabled;}
  else if(enabled)lines.push(line);
@@ -38,11 +38,11 @@ function compact(source){const lines=[],stack=[];let enabled=true;for(const line
 function validateCache(arena,header){
  const body=take(arena,baseline.cache.signature);
  assert.equal(sha(normalized(body)),"cb59c9b5a504fc6318aa12d662bf1c3a056926d0f593351f1861418f6d114322");
- assert.equal(compact(body).replace(/\s+/g,""),normalized(baseline.cache.raw).split("\n").filter(line=>line.trim()&&!line.startsWith("#if JSBRADGE_ENABLE_TEST_PROBES")&&!line.startsWith("#endif")).join("\n").replace(/\s+/g,""),"compact retains complete original cache control flow, excluding whitespace");
+ assert.equal(compact(body).replace(/\s+/g,""),normalized(baseline.cache.raw).split("\n").filter(line=>line.trim()&&!line.startsWith("#if GODOTTSX_ENABLE_TEST_PROBES")&&!line.startsWith("#endif")).join("\n").replace(/\s+/g,""),"compact retains complete original cache control flow, excluding whitespace");
  assert.match(header,/static constexpr int kStringNameCacheMaximumKeyLength = 256;/u);
  assert.match(header,/static constexpr size_t kStringNameCacheCapacity = 512;/u);
 }
-function run(){const bindings=fs.readFileSync(path.join(root,baseline.snapshot.file),"utf8"),arena=fs.readFileSync(path.join(root,baseline.cache.file),"utf8"),header=fs.readFileSync(path.join(root,"native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h"),"utf8");
+function run(){const bindings=fs.readFileSync(path.join(root,baseline.snapshot.file),"utf8"),arena=fs.readFileSync(path.join(root,baseline.cache.file),"utf8"),header=fs.readFileSync(path.join(root,"native/godottsx_runtime/backends/v8/v8_typed_object_arena.h"),"utf8");
  restoreBindings(bindings);validateCache(arena,header);let mutations=0;
  for(const [before,after]of [[nameBranch,nameBranch.replace("value->IsString()","value->IsObject()")],[nameBranch,nameBranch.replace("argument.direct = true;","argument.direct = false;")],[nameBranch,nameBranch.replace("if (!v8_value_to_string_name(isolate, value, name)) return false;","v8_value_to_string_name(isolate, value, name);")],[nameBranch,nameBranch.replace("storage.emplace(std::move(name));","storage.emplace(name);")]]){assert.throws(()=>restoreBindings(once(bindings,before,after)));mutations++;}
  for(const [before,after]of [["cached->StrictEquals(value)","true"],["if (!cacheable_length)","if (false)"],["kStringNameCacheMaximumKeyLength;","65536;"],["inserted->key.Reset(isolate, cache_key);","inserted->key.Reset(isolate, value);"],["v8::String::NewFromTwoByte(isolate, snapshot.data(),","v8::String::NewFromTwoByte(isolate, nullptr,"]]){assert.throws(()=>validateCache(once(arena,before,after),header));mutations++;}

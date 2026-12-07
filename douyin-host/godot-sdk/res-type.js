@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
 
-  var sharedResource = loadShared('resource.js', '__jsbradgeMiniGameSharedResource');
+  var sharedResource = loadShared('resource.js', '__godottsxMiniGameSharedResource');
 
   function loadShared(fileName, globalName) {
     if (root[globalName]) return root[globalName];
@@ -24,5 +24,5 @@
 
   var exportsObject = { createResType: createResType };
   if (typeof module !== 'undefined' && module.exports) module.exports = exportsObject;
-  root.__jsbradgeGodotDouyinResTypeModule = exportsObject;
+  root.__godottsxGodotDouyinResTypeModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -69,7 +69,7 @@ bool dispatch_v8_generated_zero_arg_scalar_callback_common(
     }
   }
 
-  JsBradgeValidatedScalarCall generated_validated;
+  GodotTSXValidatedScalarCall generated_validated;
   generated_validated.registry = generated_receiver.registry;
   generated_validated.receiver = make_validated_v8_object(generated_receiver);
   if (!direct_thunk(generated_validated, out_value)) {
@@ -87,7 +87,7 @@ bool dispatch_v8_generated_zero_arg_scalar_callback_common(
     return false;
   }
 
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
   generated_receiver.registry->note_v8_direct_zero_arg_scalar_dispatch();
 #endif
   generated_receiver.registry->note_generated_method_dispatch();
@@ -124,9 +124,9 @@ inline bool snapshot_v8_direct_scalar_call_admission(
     out.error = V8DirectScalarCallAdmissionError::METHOD_NOT_BOUND;
     return false;
   }
-  const JsBradgeTypedZeroArgScalarMethod &scalar =
+  const GodotTSXTypedZeroArgScalarMethod &scalar =
       out.dispatch_snapshot.method->direct_zero_arg_scalar;
-  if (scalar.kind == JsBradgeTypedZeroArgScalarKind::NONE) {
+  if (scalar.kind == GodotTSXTypedZeroArgScalarKind::NONE) {
     out.error = V8DirectScalarCallAdmissionError::SCALAR_METADATA_STALE;
     return false;
   }
@@ -190,7 +190,7 @@ void v8_direct_typed_zero_arg_scalar_method_call(
   const V8TypedReceiverTokenSnapshot &receiver_token = admission.receiver_token;
   const V8DirectMethodPlanView &dispatch_snapshot = admission.dispatch_snapshot;
   ValidatedV8TypedReceiver &receiver = admission.receiver;
-  const JsBradgeTypedZeroArgScalarMethod &scalar = *admission.scalar;
+  const GodotTSXTypedZeroArgScalarMethod &scalar = *admission.scalar;
 
   bool receiver_turn_pinned = admission.receiver_turn_pinned;
   if (!receiver_turn_pinned) {
@@ -211,7 +211,7 @@ void v8_direct_typed_zero_arg_scalar_method_call(
     }
   }
 
-  JsBradgeValidatedScalarCall validated;
+  GodotTSXValidatedScalarCall validated;
   validated.registry = receiver.registry;
   validated.receiver = make_validated_v8_object(receiver);
   bool dispatched = false;
@@ -219,13 +219,13 @@ void v8_direct_typed_zero_arg_scalar_method_call(
   int64_t int_value = 0;
   double float_value = 0.0;
   switch (scalar.kind) {
-    case JsBradgeTypedZeroArgScalarKind::BOOL:
+    case GodotTSXTypedZeroArgScalarKind::BOOL:
       dispatched = scalar.bool_thunk != nullptr && scalar.bool_thunk(validated, bool_value);
       break;
-    case JsBradgeTypedZeroArgScalarKind::INT:
+    case GodotTSXTypedZeroArgScalarKind::INT:
       dispatched = scalar.int_thunk != nullptr && scalar.int_thunk(validated, int_value);
       break;
-    case JsBradgeTypedZeroArgScalarKind::FLOAT:
+    case GodotTSXTypedZeroArgScalarKind::FLOAT:
       dispatched = scalar.float_thunk != nullptr && scalar.float_thunk(validated, float_value);
       break;
     default:
@@ -246,7 +246,7 @@ void v8_direct_typed_zero_arg_scalar_method_call(
     return;
   }
 
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
   receiver.registry->note_v8_direct_zero_arg_scalar_dispatch();
 #endif
   receiver.registry->note_generated_method_dispatch();
@@ -263,13 +263,13 @@ void v8_direct_typed_zero_arg_scalar_method_call(
     return;
   }
   switch (scalar.kind) {
-    case JsBradgeTypedZeroArgScalarKind::BOOL:
+    case GodotTSXTypedZeroArgScalarKind::BOOL:
       args.GetReturnValue().Set(v8::Boolean::New(isolate, bool_value));
       break;
-    case JsBradgeTypedZeroArgScalarKind::INT:
+    case GodotTSXTypedZeroArgScalarKind::INT:
       args.GetReturnValue().Set(make_v8_int64_value(isolate, int_value));
       break;
-    case JsBradgeTypedZeroArgScalarKind::FLOAT:
+    case GodotTSXTypedZeroArgScalarKind::FLOAT:
       args.GetReturnValue().Set(v8::Number::New(isolate, float_value));
       break;
     default:

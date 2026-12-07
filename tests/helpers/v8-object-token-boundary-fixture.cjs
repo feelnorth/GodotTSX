@@ -11,7 +11,7 @@ let body=original.slice(original.indexOf("// 固定真实V8"),original.lastIndex
 function swap(a,b){assert.equal(body.split(a).length,2,a.slice(0,100));body=body.replace(a,b);}
 swap('const root=path.resolve(__dirname,"../.."),dir=__dirname,source=require("./v8-object-token-index-source.cjs"),take=source.take,page=source.baseline.pageTypes,proposal={before:source.baseline.oracle,after:source.loadNormalized()};',
  'const root=process.cwd(),dir=__dirname,source=require(path.join(root,"tests/helpers/v8-object-token-boundary-source.cjs")),take=source.take,page=source.baseline.pageTypes,proposal={before:source.baseline.oracle,after:source.loadNormalized()};');
-swap('#include <memory>','#include <memory>\n#include <optional>\n#include <span>\n#include <type_traits>\n#include "'+path.join(root,'native/jsbradge_runtime/core/jsbradge_call_local_array.h').replace(/\\/g,'/')+'"');
+swap('#include <memory>','#include <memory>\n#include <optional>\n#include <span>\n#include <type_traits>\n#include "'+path.join(root,'native/godottsx_runtime/core/godottsx_call_local_array.h').replace(/\\/g,'/')+'"');
 swap('const types=typeMarkers.map(m=>take(s.h,m)+";").join("\\n");','const types=typeMarkers.map(m=>take(s.h,m==="struct V8TypedReceiverTokenSnapshot {"&&s.h.includes("struct V8TypedReceiverTokenSnapshot final {")?"struct V8TypedReceiverTokenSnapshot final {":m)+";").join("\\n");');
 swap(' const pair=take(s.a,"bool V8TypedObjectArena::resolve_record_pointer_pair_impl(");',` methods.push(take(s.a,"bool V8TypedObjectArena::owns_record("));
  if(s.h.includes("struct V8TypedReceiverTokenSnapshot final {"))methods.push(take(s.h,"inline V8TypedReceiverTokenSnapshot::V8TypedReceiverTokenSnapshot("));
@@ -103,8 +103,8 @@ static void value_semantics(v8::Isolate*i){
  std::array<V8TypedReceiverTokenSnapshot,16> values;for(auto&v:values)v=t;std::span<V8TypedReceiverTokenSnapshot> span(values);for(auto&v:span){v=v;check(v.candidate==t.candidate);}
  std::optional<V8TypedReceiverTokenSnapshot> optional;optional=t;optional=t;check(optional->candidate==t.candidate);optional.reset();
  std::vector<V8TypedReceiverTokenSnapshot> vector;for(size_t n=0;n<512;n++)vector.push_back(t);for(auto&v:vector){v=V8TypedReceiverTokenSnapshot();v=t;check(v.candidate==t.candidate);}
- {godot::JsBradgeCallLocalArray<V8TypedReceiverTokenSnapshot,16> local;check(local.initialize(16));for(auto&v:local.span()){v=t;check(v.candidate==t.candidate);}}
- {godot::JsBradgeCallLocalArray<V8TypedReceiverTokenSnapshot,16> local;check(local.initialize(1));local[0]=t;check(local[0].candidate==t.candidate);}
+ {godot::GodotTSXCallLocalArray<V8TypedReceiverTokenSnapshot,16> local;check(local.initialize(16));for(auto&v:local.span()){v=t;check(v.candidate==t.candidate);}}
+ {godot::GodotTSXCallLocalArray<V8TypedReceiverTokenSnapshot,16> local;check(local.initialize(1));local[0]=t;check(local[0].candidate==t.candidate);}
  V8TypedReceiverTokenSnapshot invalid(&a,b.at(0),a.runtime_id(),1);check(invalid.candidate==nullptr);
  invalid=V8TypedReceiverTokenSnapshot(&a,reinterpret_cast<V8TypedObjectRecord*>(uintptr_t(8)),a.runtime_id(),1);check(invalid.candidate==nullptr);
  V8TypedCallbackAddressProof proof;check(!a.prove_wrapper_token_address(t,&proof,32)&&!proof.has(0));check(a.prove_wrapper_token_address(t,&proof,0)&&proof.has(0));

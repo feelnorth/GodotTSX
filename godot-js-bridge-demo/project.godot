@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="JsBradge Bridge Demo"
+config/name="GodotTSX Bridge Demo"
 run/main_scene="res://scenes/basketball/basketball_demo.tscn"
 config/features=PackedStringArray("4.6")
 config/icon="res://icon.svg"
@@ -24,13 +24,14 @@ window/stretch/aspect="expand"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/jsbradge_editor/plugin.cfg")
+enabled=PackedStringArray("res://addons/godottsx_editor/plugin.cfg")
 
-[jsbradge]
+[godottsx]
 
 debugger/auto_start_cdp=true
 debugger/cdp_port=9229
 editor/hot_reload_on_save=true
+security/protect_windows_release=true
 
 [physics]
 

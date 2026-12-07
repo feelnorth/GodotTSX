@@ -12,8 +12,8 @@ const {
   isAotTsFile,
   canAutoCompileNormalTsModuleAsAot,
   compileProjectAotWebSideCpp,
-} = require("../jsbradge-aot/compile-ts-aot.cjs");
-const { scalarizeTsVectorSource } = require("../jsbradge-vector-scalarizer/scalarize-ts-vectors.cjs");
+} = require("../godottsx-aot/compile-ts-aot.cjs");
+const { scalarizeTsVectorSource } = require("../godottsx-vector-scalarizer/scalarize-ts-vectors.cjs");
 
 const defaultRoot = path.resolve(__dirname, "..", "..");
 
@@ -97,7 +97,7 @@ function buildSideModuleHybridJsMap(aotFiles, exportedManifestEntries, root) {
 
 function buildProjectWebSideModuleWasm(options = {}) {
   const root = path.resolve(options.root || defaultRoot);
-  const runtimeDir = path.join(root, "native", "jsbradge_runtime");
+  const runtimeDir = path.join(root, "native", "godottsx_runtime");
   const webSconstructRelativePath = path.join("web", "web_sconstruct.py");
   const python = resolvePython(root);
   const emsdkRoot = path.join(root, ".tools", "emsdk");
@@ -105,11 +105,11 @@ function buildProjectWebSideModuleWasm(options = {}) {
     root,
     "godot-js-bridge-demo",
     "addons",
-    "jsbradge_runtime",
+    "godottsx_runtime",
     "bin",
     "web",
     "release",
-    "jsbradge_runtime.wasm",
+    "godottsx_runtime.wasm",
   );
   const artifactPath = options.outWasmPath ? path.resolve(options.outWasmPath) : defaultArtifactPath;
   const projectSourceDir = options.projectSourceDir ? path.resolve(options.projectSourceDir) : "";
@@ -127,7 +127,7 @@ function buildProjectWebSideModuleWasm(options = {}) {
       if (aotFiles.length > 0) {
         aotSideRes = compileProjectAotWebSideCpp({ repoRoot: root, aotFiles });
         if (aotSideRes.hasAotModules) {
-          tempAotDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-web-side-aot-"));
+          tempAotDir = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-web-side-aot-"));
           const cppPath = path.join(tempAotDir, "project_auto_aot_side.cpp");
           fs.writeFileSync(cppPath, aotSideRes.cppSource, "utf8");
           extraSconsArgs.push(`project_aot_cpp=${cppPath}`);

@@ -9,7 +9,7 @@ const reportPath = path.join(root, ".generated/godot-typed-fast-path/godot-typed
 const registryPath = path.join(root, ".generated/godot-full-api-registry/godot-full-api-registry.json");
 const typedAbiManifestPath = path.join(root, ".generated/godot-typed-bindings/godot-typed-abi.manifest.json");
 const generationContractPath = path.join(root, "tools/godot-full-api-registry/full-api-generation-contract.json");
-let outDir = path.join(root, "native/jsbradge_runtime/generated");
+let outDir = path.join(root, "native/godottsx_runtime/generated");
 let keepClassesFile = "";
 for (const arg of process.argv.slice(2)) {
   if (arg.startsWith("--out-dir=")) {
@@ -428,21 +428,21 @@ function utilityMinimumArgCount(fn) {
 
 function utilityReturnKind(type) {
   const normalized = String(type || "void");
-  if (normalized === "void" || normalized === "Nil") return "JsBradgeTypedReturnKind::NIL";
-  if (normalized === "bool") return "JsBradgeTypedReturnKind::BOOL";
-  if (normalized === "int") return "JsBradgeTypedReturnKind::INT";
-  if (normalized === "float") return "JsBradgeTypedReturnKind::FLOAT";
-  if (normalized === "String" || normalized === "StringName" || normalized === "NodePath") return "JsBradgeTypedReturnKind::STRING";
-  if (normalized === "Variant") return "JsBradgeTypedReturnKind::VARIANT_SLOW_PATH";
+  if (normalized === "void" || normalized === "Nil") return "GodotTSXTypedReturnKind::NIL";
+  if (normalized === "bool") return "GodotTSXTypedReturnKind::BOOL";
+  if (normalized === "int") return "GodotTSXTypedReturnKind::INT";
+  if (normalized === "float") return "GodotTSXTypedReturnKind::FLOAT";
+  if (normalized === "String" || normalized === "StringName" || normalized === "NodePath") return "GodotTSXTypedReturnKind::STRING";
+  if (normalized === "Variant") return "GodotTSXTypedReturnKind::VARIANT_SLOW_PATH";
   if (normalized === "PackedByteArray" || normalized === "PackedInt64Array" || normalized === "RID") {
-    return "JsBradgeTypedReturnKind::VARIANT_SLOW_PATH";
+    return "GodotTSXTypedReturnKind::VARIANT_SLOW_PATH";
   }
-  if (normalized === "Object") return "JsBradgeTypedReturnKind::OBJECT_HANDLE";
+  if (normalized === "Object") return "GodotTSXTypedReturnKind::OBJECT_HANDLE";
   return "";
 }
 
 function utilityReturnKindForFunction(fn) {
-  if (fn.name === "weakref") return "JsBradgeTypedReturnKind::OBJECT_HANDLE";
+  if (fn.name === "weakref") return "GodotTSXTypedReturnKind::OBJECT_HANDLE";
   return utilityReturnKind(fn.returnType);
 }
 
@@ -495,15 +495,15 @@ function utilityEncodeReturn(fn, expression) {
   if (fn.name === "weakref") {
     return [
       "  Object *ret_object = ret;",
-      "  result.value.typed = JsBradgeTypedValueCodec::encode_object(jsbradge_typed_class_id_for_object(ret_object), ret_object == nullptr ? 0 : store.bind_object(ret_object, jsbradge_typed_class_id_for_object(ret_object), false));",
+      "  result.value.typed = GodotTSXTypedValueCodec::encode_object(godottsx_typed_class_id_for_object(ret_object), ret_object == nullptr ? 0 : store.bind_object(ret_object, godottsx_typed_class_id_for_object(ret_object), false));",
     ];
   }
-  if (normalized === "bool") return [`  result.value.typed = JsBradgeTypedValueCodec::encode_bool(${expression});`];
-  if (normalized === "int") return [`  result.value.typed = JsBradgeTypedValueCodec::encode_int(${expression});`];
-  if (normalized === "float") return [`  result.value.typed = JsBradgeTypedValueCodec::encode_float(${expression});`];
-  if (normalized === "String") return [`  result.value.typed = JsBradgeTypedValueCodec::encode_string(${expression});`];
+  if (normalized === "bool") return [`  result.value.typed = GodotTSXTypedValueCodec::encode_bool(${expression});`];
+  if (normalized === "int") return [`  result.value.typed = GodotTSXTypedValueCodec::encode_int(${expression});`];
+  if (normalized === "float") return [`  result.value.typed = GodotTSXTypedValueCodec::encode_float(${expression});`];
+  if (normalized === "String") return [`  result.value.typed = GodotTSXTypedValueCodec::encode_string(${expression});`];
   if (normalized === "StringName" || normalized === "NodePath") {
-    return [`  result.value.typed = JsBradgeTypedValueCodec::encode_string(String(${expression}));`];
+    return [`  result.value.typed = GodotTSXTypedValueCodec::encode_string(String(${expression}));`];
   }
   if (normalized === "Variant") return [`  result.value.variant_slow_path = ${expression};`];
   if (normalized === "PackedByteArray" || normalized === "PackedInt64Array" || normalized === "RID") {
@@ -511,7 +511,7 @@ function utilityEncodeReturn(fn, expression) {
   }
   if (normalized === "Object") {
     return [
-      `  result.value.typed = JsBradgeTypedValueCodec::encode_object(jsbradge_typed_class_id_for_object(${expression}), ${expression} == nullptr ? 0 : store.bind_object(${expression}, jsbradge_typed_class_id_for_object(${expression}), false));`,
+      `  result.value.typed = GodotTSXTypedValueCodec::encode_object(godottsx_typed_class_id_for_object(${expression}), ${expression} == nullptr ? 0 : store.bind_object(${expression}, godottsx_typed_class_id_for_object(${expression}), false));`,
     ];
   }
   return [];
@@ -566,23 +566,23 @@ function emitUtilityVarargCallHelper(fn) {
 
 function emitUtilityDecodeHelpers() {
   return [
-    "static bool decode_bool(const JsBradgeTypedValue &value, bool &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_bool(value, out_value);",
+    "static bool decode_bool(const GodotTSXTypedValue &value, bool &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_bool(value, out_value);",
     "}",
     "",
-    "static bool decode_int(const JsBradgeTypedValue &value, int64_t &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_int(value, out_value);",
+    "static bool decode_int(const GodotTSXTypedValue &value, int64_t &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_int(value, out_value);",
     "}",
     "",
-    "static bool decode_float(const JsBradgeTypedValue &value, double &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_float(value, out_value);",
+    "static bool decode_float(const GodotTSXTypedValue &value, double &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_float(value, out_value);",
     "}",
     "",
-    "static bool decode_string(const JsBradgeTypedValue &value, String &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_string(value, out_value);",
+    "static bool decode_string(const GodotTSXTypedValue &value, String &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_string(value, out_value);",
     "}",
     "",
-    "static bool decode_string_name(const JsBradgeTypedValue &value, StringName &out_value) {",
+    "static bool decode_string_name(const GodotTSXTypedValue &value, StringName &out_value) {",
     "  String text;",
     "  if (!decode_string(value, text)) {",
     "    return false;",
@@ -591,7 +591,7 @@ function emitUtilityDecodeHelpers() {
     "  return true;",
     "}",
     "",
-    "static bool decode_node_path(const JsBradgeTypedValue &value, NodePath &out_value) {",
+    "static bool decode_node_path(const GodotTSXTypedValue &value, NodePath &out_value) {",
     "  String text;",
     "  if (!decode_string(value, text)) {",
     "    return false;",
@@ -600,23 +600,23 @@ function emitUtilityDecodeHelpers() {
     "  return true;",
     "}",
     "",
-    "static bool decode_variant(const JsBradgeTypedValue &value, Variant &out_value) {",
-    "  if (value.kind == JsBradgeTypedValueKind::OBJECT) {",
+    "static bool decode_variant(const GodotTSXTypedValue &value, Variant &out_value) {",
+    "  if (value.kind == GodotTSXTypedValueKind::OBJECT) {",
     "    return false;",
     "  }",
-    "  out_value = JsBradgeTypedValueCodec::to_variant(value);",
+    "  out_value = GodotTSXTypedValueCodec::to_variant(value);",
     "  return true;",
     "}",
     "",
-    "static bool decode_object(const JsBradgeValidatedObjectCall &validated, int argument_index, const JsBradgeTypedValue &value, Object *&out_value) {",
-    "  if (value.kind == JsBradgeTypedValueKind::NIL) {",
+    "static bool decode_object(const GodotTSXValidatedObjectCall &validated, int argument_index, const GodotTSXTypedValue &value, Object *&out_value) {",
+    "  if (value.kind == GodotTSXTypedValueKind::NIL) {",
     "    out_value = nullptr;",
     "    return true;",
     "  }",
-    "  if (value.kind != JsBradgeTypedValueKind::OBJECT || argument_index < 0 || argument_index >= JSBRADGE_TYPED_MAX_ARGS) {",
+    "  if (value.kind != GodotTSXTypedValueKind::OBJECT || argument_index < 0 || argument_index >= GODOTTSX_TYPED_MAX_ARGS) {",
     "    return false;",
     "  }",
-    "  const JsBradgeValidatedObject &argument = validated.arguments[argument_index];",
+    "  const GodotTSXValidatedObject &argument = validated.arguments[argument_index];",
     "  if (!argument.resolved) {",
     "    return false;",
     "  }",
@@ -624,8 +624,8 @@ function emitUtilityDecodeHelpers() {
     "  return out_value != nullptr;",
     "}",
     "",
-    "static bool decode_variant_with_objects(const JsBradgeValidatedObjectCall &validated, int argument_index, const JsBradgeTypedValue &value, Variant &out_value) {",
-    "  if (value.kind != JsBradgeTypedValueKind::OBJECT) {",
+    "static bool decode_variant_with_objects(const GodotTSXValidatedObjectCall &validated, int argument_index, const GodotTSXTypedValue &value, Variant &out_value) {",
+    "  if (value.kind != GodotTSXTypedValueKind::OBJECT) {",
     "    return decode_variant(value, out_value);",
     "  }",
     "  Object *object = nullptr;",
@@ -636,10 +636,10 @@ function emitUtilityDecodeHelpers() {
     "  return true;",
     "}",
     "",
-    `static constexpr int JSBRADGE_UTILITY_VARARG_MAX_ARGS = ${utilityVarargMaxArgs};`,
+    `static constexpr int GODOTTSX_UTILITY_VARARG_MAX_ARGS = ${utilityVarargMaxArgs};`,
     "",
-    "static bool decode_vararg_variants_with_objects(const JsBradgeValidatedObjectCall &validated, const JsBradgeTypedValue *args, int arg_count, Variant *out_values) {",
-    "  if (arg_count < 0 || arg_count > JSBRADGE_UTILITY_VARARG_MAX_ARGS) {",
+    "static bool decode_vararg_variants_with_objects(const GodotTSXValidatedObjectCall &validated, const GodotTSXTypedValue *args, int arg_count, Variant *out_values) {",
+    "  if (arg_count < 0 || arg_count > GODOTTSX_UTILITY_VARARG_MAX_ARGS) {",
     "    return false;",
     "  }",
     "  for (int index = 0; index < arg_count; index += 1) {",
@@ -650,13 +650,13 @@ function emitUtilityDecodeHelpers() {
     "  return true;",
     "}",
     "",
-    "static bool decode_packed_byte_array(const JsBradgeTypedValue &value, PackedByteArray &out_value) {",
-    "  return JsBradgeTypedValueCodec::decode_packed_byte_array(value, out_value);",
+    "static bool decode_packed_byte_array(const GodotTSXTypedValue &value, PackedByteArray &out_value) {",
+    "  return GodotTSXTypedValueCodec::decode_packed_byte_array(value, out_value);",
     "}",
     "",
-    "static JsBradgeTypedCallResult make_utility_type_mismatch() {",
-    "  JsBradgeTypedCallResult result;",
-    "  result.error = JsBradgeTypedError::JSB_TYPE_MISMATCH;",
+    "static GodotTSXTypedCallResult make_utility_type_mismatch() {",
+    "  GodotTSXTypedCallResult result;",
+    "  result.error = GodotTSXTypedError::JSB_TYPE_MISMATCH;",
     "  result.message = \"Utility function argument type mismatch.\";",
     "  return result;",
     "}",
@@ -672,13 +672,13 @@ function emitUtilityVarargThunk(fn) {
   if (!returnKind || (!isVoid && !utilityCppType(fn.returnType))) {
     return "";
   }
-  lines.push(`static JsBradgeTypedCallResult ${utilityThunkName(fn)}(JsBradgeTypedHandleStore &store, const JsBradgeValidatedObjectCall &validated, const JsBradgeTypedValue *args, int arg_count) {`);
-  lines.push("  JsBradgeTypedCallResult result;");
+  lines.push(`static GodotTSXTypedCallResult ${utilityThunkName(fn)}(GodotTSXTypedHandleStore &store, const GodotTSXValidatedObjectCall &validated, const GodotTSXTypedValue *args, int arg_count) {`);
+  lines.push("  GodotTSXTypedCallResult result;");
   lines.push("  (void)store;");
-  lines.push(`  if (arg_count < ${minArgs} || arg_count > JSBRADGE_UTILITY_VARARG_MAX_ARGS) {`);
+  lines.push(`  if (arg_count < ${minArgs} || arg_count > GODOTTSX_UTILITY_VARARG_MAX_ARGS) {`);
   lines.push("    return make_utility_type_mismatch();");
   lines.push("  }");
-  lines.push("  Variant variant_args[JSBRADGE_UTILITY_VARARG_MAX_ARGS];");
+  lines.push("  Variant variant_args[GODOTTSX_UTILITY_VARARG_MAX_ARGS];");
   lines.push("  if (!decode_vararg_variants_with_objects(validated, args, arg_count, variant_args)) {");
   lines.push("    return make_utility_type_mismatch();");
   lines.push("  }");
@@ -746,8 +746,8 @@ function emitUtilityThunk(fn) {
   if (isNativeVarargUtility(fn)) {
     return emitUtilityVarargThunk(fn);
   }
-  lines.push(`static JsBradgeTypedCallResult ${utilityThunkName(fn)}(JsBradgeTypedHandleStore &store, const JsBradgeValidatedObjectCall &validated, const JsBradgeTypedValue *args, int arg_count) {`);
-  lines.push("  JsBradgeTypedCallResult result;");
+  lines.push(`static GodotTSXTypedCallResult ${utilityThunkName(fn)}(GodotTSXTypedHandleStore &store, const GodotTSXValidatedObjectCall &validated, const GodotTSXTypedValue *args, int arg_count) {`);
+  lines.push("  GodotTSXTypedCallResult result;");
   if (fn.returnType !== "Object") {
     lines.push("  (void)store;");
   }
@@ -829,11 +829,11 @@ function emitMethodBindBindingInitializer(binding) {
 const header = [
   "#pragma once",
   "",
-  "#include \"../core/jsbradge_typed_binding_registry.h\"",
+  "#include \"../core/godottsx_typed_binding_registry.h\"",
   "",
   "namespace godot {",
   "",
-  "void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &registry);",
+  "void register_generated_godot_ptrcall_bindings(GodotTSXTypedBindingRegistry &registry);",
   "",
   "} // namespace godot",
   "",
@@ -842,7 +842,7 @@ const header = [
 const body = [
   "#include \"godot_ptrcall_bindings.h\"",
   "#include \"godot_typed_binding_ids.h\"",
-  "#include \"../core/jsbradge_typed_class_id.h\"",
+  "#include \"../core/godottsx_typed_class_id.h\"",
   "",
   "#include <godot_cpp/core/engine_ptrcall.hpp>",
   "#include <godot_cpp/classes/object.hpp>",
@@ -863,7 +863,7 @@ const body = [
   "",
   ...(methodBindBindings.length > 0
     ? [
-        "static constexpr JsBradgeMethodBindPtrcallBinding kGeneratedMethodBindPtrcallBindings[] = {",
+        "static constexpr GodotTSXMethodBindPtrcallBinding kGeneratedMethodBindPtrcallBindings[] = {",
         ...methodBindBindings.map(emitMethodBindBindingInitializer),
         "};",
       ]
@@ -871,11 +871,11 @@ const body = [
   "",
   "} // namespace",
   "",
-  "void register_generated_godot_ptrcall_bindings(JsBradgeTypedBindingRegistry &registry) {",
+  "void register_generated_godot_ptrcall_bindings(GodotTSXTypedBindingRegistry &registry) {",
   "  // generated MethodBind::ptrcall metadata consumes validated receiver/Object batches",
   ...(methodBindBindings.length > 0
     ? [
-        "  for (const JsBradgeMethodBindPtrcallBinding &binding : kGeneratedMethodBindPtrcallBindings) {",
+        "  for (const GodotTSXMethodBindPtrcallBinding &binding : kGeneratedMethodBindPtrcallBindings) {",
         "    registry.register_methodbind_ptrcall_binding(binding);",
         "  }",
       ]

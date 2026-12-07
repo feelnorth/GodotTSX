@@ -7,7 +7,7 @@ const { createTsDispatchSmokeContract } = require("../../tools/runtime-evidence-
 const { createTypedBindingSmokeContract } = require("../../tools/runtime-evidence-contract/typed-binding-smoke-contract.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
-const sampleConfigPath = path.join(root, "godot-js-bridge-demo", "jsbradge.minigame.json");
+const sampleConfigPath = path.join(root, "godot-js-bridge-demo", "godottsx.minigame.json");
 const sampleProjectConfig = Object.freeze(JSON.parse(fs.readFileSync(sampleConfigPath, "utf8")));
 const sampleCommercialProbe = Object.freeze(sampleProjectConfig.commercialProbe);
 const sampleProject = Object.freeze({
@@ -21,12 +21,12 @@ const sampleTypedSmokeContract = createTypedBindingSmokeContract(sampleCommercia
 function explicitSampleProjectEnv(baseEnv = process.env) {
   return {
     ...baseEnv,
-    JSBRADGE_MINIGAME_CONFIG: sampleConfigPath,
+    GODOTTSX_MINIGAME_CONFIG: sampleConfigPath,
   };
 }
 
 function writeExplicitProjectConfig(projectRoot, overrides = {}) {
-  const configPath = path.join(projectRoot, "jsbradge.minigame.json");
+  const configPath = path.join(projectRoot, "godottsx.minigame.json");
   fs.mkdirSync(projectRoot, { recursive: true });
   const config = {
     ...sampleProjectConfig,
@@ -45,14 +45,14 @@ function writeExplicitProjectConfig(projectRoot, overrides = {}) {
 
 function explicitProjectEnv(projectRoot, baseEnv = process.env, overrides = {}) {
   const env = explicitSampleProjectEnv(baseEnv);
-  env.JSBRADGE_MINIGAME_CONFIG = writeExplicitProjectConfig(projectRoot, overrides);
-  delete env.JSBRADGE_GODOT_PROJECT_PATH;
+  env.GODOTTSX_MINIGAME_CONFIG = writeExplicitProjectConfig(projectRoot, overrides);
+  delete env.GODOTTSX_GODOT_PROJECT_PATH;
   return env;
 }
 
 function createExplicitProjectFixture(projectRoot, baseEnv = process.env, overrides = {}) {
   const env = explicitProjectEnv(projectRoot, baseEnv, overrides);
-  const configPath = env.JSBRADGE_MINIGAME_CONFIG;
+  const configPath = env.GODOTTSX_MINIGAME_CONFIG;
   const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
   return Object.freeze({
     env,

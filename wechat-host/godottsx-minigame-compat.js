@@ -1,0 +1,966 @@
+(function installGodotTSXPuertsMiniGameCompat(root) {
+  "use strict";
+
+  const compatVersion = "0.1.0";
+  const resourceRoot = "godottsx_minigame_js_resources";
+  const wx = root.wx || null;
+  const localRequire = typeof require === "function" ? require : null;
+
+  safeSetDefault(root, "global", root);
+  safeSetDefault(root, "__tgjsEvalScript", typeof eval === "undefined" ? function noopEval() {} : eval);
+
+  if (typeof root.require === "function") {
+    safeSetDefault(root, "wxRequire", root.require.bind(root));
+  } else if (localRequire) {
+    safeSetDefault(root, "wxRequire", function adapterScopedRequire(modulePath) {
+      const normalized = String(modulePath || "").replace(/\\/g, "/").replace(/^\.\//, "");
+      return localRequire("../" + normalized);
+    });
+  }
+
+  safeSetDefault(root, "__tgjsSetPromiseRejectCallback", function setPromiseRejectCallback(callback) {
+    if (typeof callback !== "function") {
+      return;
+    }
+    if (wx && typeof wx.onUnhandledRejection === "function") {
+      wx.onUnhandledRejection(callback);
+      return;
+    }
+    if (typeof root.addEventListener === "function") {
+      root.addEventListener("unhandledrejection", callback);
+    }
+  });
+
+  safeSetDefault(root, "__godottsxLoadPuertsMiniGameModule", function loadPuertsMiniGameModule(fileName) {
+    if (typeof root.wxRequire !== "function" && !localRequire) {
+      throw new Error("Puerts 风格小游戏模块加载缺少 wxRequire。");
+    }
+    const normalizedFileName = String(fileName || "").replace(/^\/+/, "");
+    const resourcePath = resourceRoot + "/" + (normalizedFileName.endsWith(".js") ? normalizedFileName : normalizedFileName + ".js");
+    const modulePath = root.tt && !root.wx ? "./" + resourcePath : resourcePath;
+    let primaryError = null;
+    if (typeof root.wxRequire === "function") {
+      try {
+        return root.wxRequire(modulePath);
+      } catch (error) {
+        primaryError = error;
+      }
+    }
+    if (localRequire) {
+      try {
+        return localRequire("../" + resourcePath);
+      } catch (fallbackError) {
+        if (!primaryError) {
+          primaryError = fallbackError;
+        }
+      }
+    }
+    emitRuntimeLog("warn", "puerts-minigame-module-load-failed", {
+      requested: normalizedFileName,
+      modulePath,
+      message: primaryError && primaryError.message ? String(primaryError.message) : String(primaryError || ""),
+    });
+    throw new Error(
+      "无法加载 Puerts 风格小游戏模块：" + normalizedFileName + "；路径：" + modulePath +
+        "；原因：" + (primaryError && primaryError.message ? String(primaryError.message) : String(primaryError || "未知错误")),
+    );
+  });
+
+  let activeBehaviourHost = null;
+  let activeBehaviourRuntimeId = 0;
+  let activeBehaviourBridge = null;
+  let hasAnyPhysicsUpdateBehaviour = false;
+  let fastZeroArgUpdateHandle = "";
+  let fastZeroArgUpdateHandleToken = "";
+  let fastZeroArgUpdatePayload = null;
+  const EMPTY_FAST_ARGS = Object.freeze([]);
+  const directSlotHandles = [];
+  const directSlotEntries = [];
+  let pendingGodotEvents = [];
+  let retryTimerScheduled = false;
+
+  function mirrorGlobal(name, value) {
+    safeSetDefault(root, name, value);
+    if (root && root.window && typeof root.window === "object") {
+      safeSetDefault(root.window, name, value);
+    }
+    if (root && root.GameGlobal && typeof root.GameGlobal === "object") {
+      safeSetDefault(root.GameGlobal, name, value);
+    }
+    if (typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal === "object") {
+      safeSetDefault(GameGlobal, name, value);
+    }
+  }
+
+  function isUtf8LabelSupported(label) {
+    const normalized = String(label || "utf-8").trim().toLowerCase();
+    return (
+      normalized === "utf-8" ||
+      normalized === "utf8" ||
+      normalized === "unicode-1-1-utf-8" ||
+      normalized === "unicode11utf8" ||
+      normalized === "unicode20utf8" ||
+      normalized === "x-unicode20utf8"
+    );
+  }
+
+  function readCodePointAt(str, index) {
+    const hi = str.charCodeAt(index);
+    if (hi >= 0xd800 && hi <= 0xdbff && index + 1 < str.length) {
+      const lo = str.charCodeAt(index + 1);
+      if (lo >= 0xdc00 && lo <= 0xdfff) {
+        return { cp: 0x10000 + ((hi - 0xd800) << 10) + (lo - 0xdc00), step: 2 };
+      }
+      return { cp: 0xfffd, step: 1 };
+    }
+    if (hi >= 0xdc00 && hi <= 0xdfff) {
+      return { cp: 0xfffd, step: 1 };
+    }
+    return { cp: hi, step: 1 };
+  }
+
+  function encodeUtf8Bytes(input) {
+    const str = input === undefined ? "" : String(input);
+    const out = new Uint8Array(str.length * 3);
+    let written = 0;
+    for (let i = 0; i < str.length;) {
+      const next = readCodePointAt(str, i);
+      const cp = next.cp;
+      i += next.step;
+      if (cp <= 0x7f) {
+        out[written++] = cp;
+      } else if (cp <= 0x7ff) {
+        out[written++] = 0xc0 | (cp >> 6);
+        out[written++] = 0x80 | (cp & 0x3f);
+      } else if (cp <= 0xffff) {
+        out[written++] = 0xe0 | (cp >> 12);
+        out[written++] = 0x80 | ((cp >> 6) & 0x3f);
+        out[written++] = 0x80 | (cp & 0x3f);
+      } else {
+        out[written++] = 0xf0 | (cp >> 18);
+        out[written++] = 0x80 | ((cp >> 12) & 0x3f);
+        out[written++] = 0x80 | ((cp >> 6) & 0x3f);
+        out[written++] = 0x80 | (cp & 0x3f);
+      }
+    }
+    return out.subarray(0, written);
+  }
+
+  function toReadableUint8View(input) {
+    if (input instanceof Uint8Array) {
+      return input;
+    }
+    if (input && typeof input === "object" && ArrayBuffer.isView(input)) {
+      return new Uint8Array(input.buffer, input.byteOffset, input.byteLength);
+    }
+    const tag = Object.prototype.toString.call(input);
+    if (
+      input instanceof ArrayBuffer ||
+      tag === "[object ArrayBuffer]" ||
+      (typeof SharedArrayBuffer === "function" && input instanceof SharedArrayBuffer) ||
+      tag === "[object SharedArrayBuffer]"
+    ) {
+      return new Uint8Array(input);
+    }
+    throw new TypeError("Failed to execute 'decode' on 'TextDecoder': The provided value is not of type '(ArrayBuffer or ArrayBufferView)'.");
+  }
+
+  function decodeUtf8Buffer(bytes, fatal, ignoreBom) {
+    let start = 0;
+    const len = bytes.length;
+    if (!ignoreBom && len >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+      start = 3;
+    }
+    let out = "";
+    let i = start;
+    while (i < len) {
+      const b0 = bytes[i];
+      if (b0 < 0x80) {
+        out += String.fromCharCode(b0);
+        i += 1;
+        continue;
+      }
+      if (b0 >= 0xc2 && b0 <= 0xdf) {
+        if (i + 1 < len && (bytes[i + 1] & 0xc0) === 0x80) {
+          out += String.fromCharCode(((b0 & 0x1f) << 6) | (bytes[i + 1] & 0x3f));
+          i += 2;
+          continue;
+        }
+        if (fatal) throw new TypeError("The encoded data was not valid for encoding utf-8.");
+        out += "\ufffd";
+        i += 1;
+        continue;
+      }
+      if (b0 >= 0xe0 && b0 <= 0xef) {
+        if (i + 2 < len) {
+          const b1 = bytes[i + 1];
+          const b2 = bytes[i + 2];
+          const validB1 = b0 === 0xe0
+            ? (b1 >= 0xa0 && b1 <= 0xbf)
+            : b0 === 0xed
+              ? (b1 >= 0x80 && b1 <= 0x9f)
+              : ((b1 & 0xc0) === 0x80);
+          if (validB1 && (b2 & 0xc0) === 0x80) {
+            out += String.fromCharCode(((b0 & 0x0f) << 12) | ((b1 & 0x3f) << 6) | (b2 & 0x3f));
+            i += 3;
+            continue;
+          }
+        }
+        if (fatal) throw new TypeError("The encoded data was not valid for encoding utf-8.");
+        out += "\ufffd";
+        i += 1;
+        continue;
+      }
+      if (b0 >= 0xf0 && b0 <= 0xf4) {
+        if (i + 3 < len) {
+          const b1 = bytes[i + 1];
+          const b2 = bytes[i + 2];
+          const b3 = bytes[i + 3];
+          const validB1 = b0 === 0xf0
+            ? (b1 >= 0x90 && b1 <= 0xbf)
+            : b0 === 0xf4
+              ? (b1 >= 0x80 && b1 <= 0x8f)
+              : ((b1 & 0xc0) === 0x80);
+          if (validB1 && (b2 & 0xc0) === 0x80 && (b3 & 0xc0) === 0x80) {
+            const cp = (((b0 & 0x07) << 18) | ((b1 & 0x3f) << 12) | ((b2 & 0x3f) << 6) | (b3 & 0x3f)) - 0x10000;
+            out += String.fromCharCode(0xd800 + (cp >> 10), 0xdc00 + (cp & 0x3ff));
+            i += 4;
+            continue;
+          }
+        }
+        if (fatal) throw new TypeError("The encoded data was not valid for encoding utf-8.");
+        out += "\ufffd";
+        i += 1;
+        continue;
+      }
+      if (fatal) throw new TypeError("The encoded data was not valid for encoding utf-8.");
+      out += "\ufffd";
+      i += 1;
+    }
+    return out;
+  }
+
+  function installMiniGameTextCodecCompat() {
+    if (typeof root.TextEncoder !== "function") {
+      const MiniTextEncoder = function TextEncoder() {
+        if (!(this instanceof MiniTextEncoder)) {
+          throw new TypeError("Failed to construct 'TextEncoder': Please use the 'new' operator.");
+        }
+        this.encoding = "utf-8";
+      };
+      MiniTextEncoder.prototype.encode = function encode(input) {
+        return new Uint8Array(encodeUtf8Bytes(input));
+      };
+      MiniTextEncoder.prototype.encodeInto = function encodeInto(source, destination) {
+        if (!(destination instanceof Uint8Array)) {
+          throw new TypeError("Failed to execute 'encodeInto' on 'TextEncoder': parameter 2 is not of type 'Uint8Array'.");
+        }
+        const str = source === undefined ? "" : String(source);
+        let read = 0;
+        let written = 0;
+        const limit = destination.length;
+        for (let i = 0; i < str.length;) {
+          const next = readCodePointAt(str, i);
+          const cp = next.cp;
+          const need = cp <= 0x7f ? 1 : cp <= 0x7ff ? 2 : cp <= 0xffff ? 3 : 4;
+          if (written + need > limit) {
+            break;
+          }
+          if (need === 1) {
+            destination[written++] = cp;
+          } else if (need === 2) {
+            destination[written++] = 0xc0 | (cp >> 6);
+            destination[written++] = 0x80 | (cp & 0x3f);
+          } else if (need === 3) {
+            destination[written++] = 0xe0 | (cp >> 12);
+            destination[written++] = 0x80 | ((cp >> 6) & 0x3f);
+            destination[written++] = 0x80 | (cp & 0x3f);
+          } else {
+            destination[written++] = 0xf0 | (cp >> 18);
+            destination[written++] = 0x80 | ((cp >> 12) & 0x3f);
+            destination[written++] = 0x80 | ((cp >> 6) & 0x3f);
+            destination[written++] = 0x80 | (cp & 0x3f);
+          }
+          i += next.step;
+          read += next.step;
+        }
+        return { read: read, written: written };
+      };
+      mirrorGlobal("TextEncoder", MiniTextEncoder);
+    }
+
+    if (typeof root.TextDecoder !== "function") {
+      const MiniTextDecoder = function TextDecoder(label, options) {
+        if (!(this instanceof MiniTextDecoder)) {
+          throw new TypeError("Failed to construct 'TextDecoder': Please use the 'new' operator.");
+        }
+        if (label !== undefined && !isUtf8LabelSupported(label)) {
+          throw new RangeError("Failed to construct 'TextDecoder': The encoding label provided is not supported.");
+        }
+        const opts = options && typeof options === "object" ? options : {};
+        this.encoding = "utf-8";
+        this.fatal = Boolean(opts.fatal);
+        this.ignoreBOM = Boolean(opts.ignoreBOM);
+      };
+      MiniTextDecoder.prototype.decode = function decode(input, options) {
+        if (options !== undefined && options !== null && typeof options !== "object") {
+          throw new TypeError("Failed to execute 'decode' on 'TextDecoder': parameter 2 is not of type 'TextDecodeOptions'.");
+        }
+        if (input === undefined || input === null) {
+          return "";
+        }
+        return decodeUtf8Buffer(toReadableUint8View(input), this.fatal, this.ignoreBOM);
+      };
+      mirrorGlobal("TextDecoder", MiniTextDecoder);
+    }
+  }
+
+  installMiniGameTextCodecCompat();
+  const sharedUtf8Decoder = typeof root.TextDecoder === "function"
+    ? new root.TextDecoder("utf-8")
+    : typeof TextDecoder === "function"
+      ? new TextDecoder("utf-8")
+      : null;
+
+  function decodeUtf8View(heapU8, ptr, len) {
+    if (!heapU8 || len <= 0) {
+      return "";
+    }
+    const start = ptr >>> 0;
+    const end = start + (len | 0);
+    if (sharedUtf8Decoder) {
+      return sharedUtf8Decoder.decode(heapU8.subarray(start, end));
+    }
+    let asciiOnly = true;
+    for (let i = start; i < end; i += 1) {
+      if (heapU8[i] >= 0x80) {
+        asciiOnly = false;
+        break;
+      }
+    }
+    if (asciiOnly) {
+      let out = "";
+      for (let i = start; i < end; i += 4096) {
+        const sliceEnd = i + 4096 < end ? i + 4096 : end;
+        out += String.fromCharCode.apply(null, heapU8.subarray(i, sliceEnd));
+      }
+      return out;
+    }
+    let text = "";
+    let i = start;
+    while (i < end) {
+      const b0 = heapU8[i++];
+      if (b0 < 0x80) {
+        text += String.fromCharCode(b0);
+      } else if ((b0 & 0xe0) === 0xc0 && i < end) {
+        text += String.fromCharCode(((b0 & 0x1f) << 6) | (heapU8[i++] & 0x3f));
+      } else if ((b0 & 0xf0) === 0xe0 && i + 1 < end) {
+        const b1 = heapU8[i++] & 0x3f;
+        const b2 = heapU8[i++] & 0x3f;
+        text += String.fromCharCode(((b0 & 0x0f) << 12) | (b1 << 6) | b2);
+      } else if ((b0 & 0xf8) === 0xf0 && i + 2 < end) {
+        const b1 = heapU8[i++] & 0x3f;
+        const b2 = heapU8[i++] & 0x3f;
+        const b3 = heapU8[i++] & 0x3f;
+        const cp = (((b0 & 0x07) << 18) | (b1 << 12) | (b2 << 6) | b3) - 0x10000;
+        text += String.fromCharCode(0xd800 + (cp >> 10), 0xdc00 + (cp & 0x3ff));
+      }
+    }
+    return text;
+  }
+
+  function onAsyncBehaviourError(error) {
+    emitRuntimeLog("error", "minigame-ts-behaviour-error", {
+      message: error && error.message ? String(error.message) : String(error || ""),
+      stack: error && error.stack ? String(error.stack) : "",
+    });
+  }
+
+  function encodeAsciiBytes(text) {
+    const str = String(text || "");
+    const bytes = new Uint8Array(str.length);
+    for (let i = 0; i < str.length; i += 1) {
+      bytes[i] = str.charCodeAt(i) & 0xff;
+    }
+    return bytes;
+  }
+
+  function dispatchFastUpdateZeroAlloc() {
+    if (
+      !activeBehaviourHost ||
+      !activeBehaviourBridge ||
+      pendingGodotEvents.length !== 0 ||
+      !fastZeroArgUpdateHandle
+    ) {
+      return false;
+    }
+    const operation = activeBehaviourHost.dispatchNativeTypedLifecycle(
+      fastZeroArgUpdateHandle,
+      2,
+      EMPTY_FAST_ARGS,
+      fastZeroArgUpdatePayload,
+    );
+    if (operation && typeof operation.then === "function") {
+      operation.catch(onAsyncBehaviourError);
+    }
+    return true;
+  }
+
+  function installWebFastInputHost(bridge) {
+    if (!bridge) {
+      return;
+    }
+    try {
+      const fastSingletonHost = {
+        boolInt1: typeof bridge.callSingletonTypedMethodInt1 === "function"
+          ? function boolInt1(classId, methodId, arg0) {
+              return bridge.callSingletonTypedMethodInt1(classId, methodId, arg0) ? 1 : 0;
+            }
+          : function boolInt1(classId, methodId, arg0) {
+              return bridge.callSingletonTypedMethod(classId, methodId, [arg0]) ? 1 : 0;
+            },
+      };
+      mirrorGlobal("__godottsxTypedGodot", bridge);
+      mirrorGlobal("__godottsxFastSingletonHost", fastSingletonHost);
+    } catch (error) {
+      // Fast input host installation must stay best-effort.
+    }
+  }
+
+  function refreshLifecycleFastPaths(host) {
+    directSlotEntries.length = 0;
+    if (!host || !host.instances || typeof host.instances.entries !== "function") {
+      hasAnyPhysicsUpdateBehaviour = true;
+      fastZeroArgUpdateHandle = "";
+      fastZeroArgUpdateHandleToken = "";
+      fastZeroArgUpdatePayload = null;
+      root.__godottsxFastUpdateMeta = null;
+      return;
+    }
+    if (typeof host.syncSlotsToInstances === "function") {
+      try {
+        host.syncSlotsToInstances();
+      } catch (error) {
+        // Ignore slot sync failure on custom mock hosts.
+      }
+    }
+    let foundPhysics = false;
+    let updateInstanceCount = 0;
+    let soloUpdateHandle = "";
+    let soloUpdateInstance = null;
+    for (const entry of host.instances.entries()) {
+      const handle = entry[0];
+      const record = entry[1];
+      const instance = record && record.instance;
+      if (instance) {
+        if (typeof instance.Update === "function") {
+          updateInstanceCount += 1;
+          soloUpdateHandle = String(handle || "");
+          soloUpdateInstance = instance;
+        }
+        if (typeof instance.PhysicsUpdate === "function" || typeof instance.FixedUpdate === "function") {
+          foundPhysics = true;
+        }
+      }
+    }
+    hasAnyPhysicsUpdateBehaviour = foundPhysics;
+    if (
+      updateInstanceCount === 1 &&
+      soloUpdateHandle &&
+      soloUpdateInstance &&
+      soloUpdateInstance.Update.length === 0 &&
+      typeof host.dispatchNativeTypedLifecycle === "function"
+    ) {
+      fastZeroArgUpdateHandle = soloUpdateHandle;
+      fastZeroArgUpdateHandleToken = '"handle":"' + soloUpdateHandle + '"';
+      fastZeroArgUpdatePayload = Object.freeze({
+        methodId: 2,
+        handle: soloUpdateHandle,
+      });
+      root.__godottsxFastUpdateMeta = {
+        handleBytes: encodeAsciiBytes(fastZeroArgUpdateHandleToken),
+        dispatch: dispatchFastUpdateZeroAlloc,
+      };
+    } else {
+      fastZeroArgUpdateHandle = "";
+      fastZeroArgUpdateHandleToken = "";
+      fastZeroArgUpdatePayload = null;
+      root.__godottsxFastUpdateMeta = null;
+    }
+  }
+
+  safeSetDefault(root, "__godottsxCanSkipPhysicsUpdate", function canSkipPhysicsUpdate() {
+    return Boolean(activeBehaviourHost && !hasAnyPhysicsUpdateBehaviour && pendingGodotEvents.length === 0);
+  });
+
+  safeSetDefault(root, "__godottsxTryFastUpdateTick", function tryFastUpdateTick(rawEvent) {
+    if (
+      !activeBehaviourHost ||
+      !activeBehaviourBridge ||
+      pendingGodotEvents.length !== 0 ||
+      !fastZeroArgUpdateHandle ||
+      typeof rawEvent !== "string" ||
+      rawEvent.indexOf('"type":"godot.behaviour.update"') < 0 ||
+      rawEvent.indexOf(fastZeroArgUpdateHandleToken) < 0
+    ) {
+      return false;
+    }
+    const operation = activeBehaviourHost.dispatchNativeTypedLifecycle(
+      fastZeroArgUpdateHandle,
+      2,
+      EMPTY_FAST_ARGS,
+      fastZeroArgUpdatePayload,
+    );
+    if (operation && typeof operation.then === "function") {
+      operation.catch(onAsyncBehaviourError);
+    }
+    return true;
+  });
+
+  function resolveDirectSlotEntry(slotId) {
+    const existing = directSlotEntries[slotId];
+    if (existing) {
+      return existing;
+    }
+    const handle = directSlotHandles[slotId];
+    if (!handle || !activeBehaviourHost || !activeBehaviourHost.instances) {
+      return null;
+    }
+    const record = activeBehaviourHost.instances.get(handle);
+    const instance = record && record.instance;
+    if (!instance || record.destroying) {
+      return null;
+    }
+    const updateFn = typeof instance._process === "function"
+      ? instance._process
+      : (instance._process === undefined && typeof instance.Update === "function" ? instance.Update : null);
+    const physicsFn = typeof instance._physics_process === "function" ? instance._physics_process : null;
+    const entry = {
+      handle,
+      instance,
+      updateFn,
+      updateZeroArg: Boolean(updateFn && updateFn.length === 0),
+      physicsFn,
+      physicsZeroArg: Boolean(physicsFn && physicsFn.length === 0),
+    };
+    directSlotEntries[slotId] = entry;
+    return entry;
+  }
+
+  mirrorGlobal("__godottsxReceiveGodotEventUtf8", function receiveGodotEventUtf8(heapU8, ptr, len) {
+    const raw = decodeUtf8View(heapU8, ptr, len);
+    if (raw && typeof root.__godottsxReceiveGodotEvent === "function") {
+      root.__godottsxReceiveGodotEvent(raw);
+    }
+  });
+
+  mirrorGlobal("__godottsxWebDirectBindSlotUtf8", function webDirectBindSlotUtf8(slotId, heapU8, ptr, len) {
+    const idx = slotId | 0;
+    if (idx <= 0) {
+      return;
+    }
+    directSlotHandles[idx] = decodeUtf8View(heapU8, ptr, len);
+    directSlotEntries[idx] = null;
+  });
+
+  mirrorGlobal("__godottsxWebDirectUnbindSlot", function webDirectUnbindSlot(slotId) {
+    const idx = slotId | 0;
+    if (idx <= 0) {
+      return;
+    }
+    directSlotHandles[idx] = null;
+    directSlotEntries[idx] = null;
+  });
+
+  mirrorGlobal("__godottsxWebDirectTick", function webDirectTick(slotId, methodId, delta) {
+    if (!activeBehaviourHost || !activeBehaviourBridge || pendingGodotEvents.length !== 0) {
+      return 0;
+    }
+    const entry = resolveDirectSlotEntry(slotId | 0);
+    if (!entry) {
+      return 0;
+    }
+    let op = null;
+    if (methodId === 2) {
+      if (!entry.updateFn) {
+        return 1;
+      }
+      op = entry.updateZeroArg ? entry.updateFn.call(entry.instance) : entry.updateFn.call(entry.instance, delta);
+    } else if (methodId === 3) {
+      if (!entry.physicsFn) {
+        return 1;
+      }
+      op = entry.physicsZeroArg ? entry.physicsFn.call(entry.instance) : entry.physicsFn.call(entry.instance, delta);
+    } else {
+      return 0;
+    }
+    if (op && typeof op.then === "function") {
+      op.catch(onAsyncBehaviourError);
+    }
+    return 1;
+  });
+
+  function buildDirectSlotEntry(handle, instance) {
+    const updateFn = typeof instance._process === "function"
+      ? instance._process
+      : (instance._process === undefined && typeof instance.Update === "function" ? instance.Update : null);
+    const physicsFn = typeof instance._physics_process === "function" ? instance._physics_process : null;
+    if (typeof instance.PhysicsUpdate === "function" || typeof instance.FixedUpdate === "function" || physicsFn) {
+      hasAnyPhysicsUpdateBehaviour = true;
+    }
+    return {
+      handle,
+      instance,
+      updateFn,
+      updateZeroArg: Boolean(updateFn && updateFn.length === 0),
+      physicsFn,
+      physicsZeroArg: Boolean(physicsFn && physicsFn.length === 0),
+    };
+  }
+
+  mirrorGlobal(
+    "__godottsxWebDirectStart",
+    function webDirectStart(slotId, heapU8, hPtr, hLen, cPtr, cLen, objClassId, objLo, objHi) {
+      const idx = slotId | 0;
+      if (idx <= 0 || !activeBehaviourHost || !activeBehaviourBridge || pendingGodotEvents.length !== 0) {
+        return 0;
+      }
+      const handle = decodeUtf8View(heapU8, hPtr, hLen);
+      const className = decodeUtf8View(heapU8, cPtr, cLen);
+      if (!handle || !className) {
+        return 0;
+      }
+      const lo = objLo >>> 0;
+      const hi = objHi >>> 0;
+      const objectHandle = hi <= 0x1fffff ? (hi * 4294967296 + lo) : ((BigInt(hi) << 32n) | BigInt(lo));
+      const nativeObj = activeBehaviourBridge.wrapTypedObject(objClassId >>> 0, objectHandle);
+      if (
+        typeof activeBehaviourHost.registerVerifiedNativeInstance === "function" &&
+        typeof activeBehaviourHost.dispatchVerifiedNativeLifecycle === "function"
+      ) {
+        const regStatus = activeBehaviourHost.registerVerifiedNativeInstance(
+          activeBehaviourHost.instances,
+          handle,
+          className,
+          nativeObj,
+        );
+        if (regStatus !== 1 && regStatus !== 11 && regStatus !== 3) {
+          return 0;
+        }
+        const record = activeBehaviourHost.instances && activeBehaviourHost.instances.get(handle);
+        directSlotHandles[idx] = handle;
+        directSlotEntries[idx] = record && record.instance ? buildDirectSlotEntry(handle, record.instance) : null;
+        const startOp = activeBehaviourHost.dispatchVerifiedNativeLifecycle(activeBehaviourHost.instances, handle, 1, 0);
+        if (startOp && typeof startOp.then === "function") {
+          startOp.catch(onAsyncBehaviourError);
+        }
+        return 1;
+      }
+      if (typeof activeBehaviourHost.startBehaviour === "function") {
+        const res = activeBehaviourHost.startBehaviour({
+          handle,
+          className,
+          object: nativeObj,
+        });
+        if (res && typeof res.then === "function") {
+          res.catch(onAsyncBehaviourError);
+        }
+        const record = activeBehaviourHost.instances && activeBehaviourHost.instances.get(handle);
+        directSlotHandles[idx] = handle;
+        directSlotEntries[idx] = record && record.instance ? buildDirectSlotEntry(handle, record.instance) : null;
+        return 1;
+      }
+      return 0;
+    },
+  );
+
+  mirrorGlobal("__godottsxWebDirectEnterTree", function webDirectEnterTree(slotId) {
+    const idx = slotId | 0;
+    if (idx <= 0 || !activeBehaviourHost || pendingGodotEvents.length !== 0) {
+      return 0;
+    }
+    const handle = directSlotHandles[idx];
+    if (!handle) {
+      return 0;
+    }
+    if (typeof activeBehaviourHost.dispatchVerifiedNativeLifecycle === "function") {
+      const op = activeBehaviourHost.dispatchVerifiedNativeLifecycle(activeBehaviourHost.instances, handle, 6, 0);
+      if (op && typeof op.then === "function") {
+        op.catch(onAsyncBehaviourError);
+      }
+      return 1;
+    }
+    if (typeof activeBehaviourHost.resumeTypedInstance === "function") {
+      activeBehaviourHost.resumeTypedInstance(handle);
+      return 1;
+    }
+    return 0;
+  });
+
+  mirrorGlobal("__godottsxWebDirectExitTree", function webDirectExitTree(slotId) {
+    const idx = slotId | 0;
+    if (idx <= 0 || !activeBehaviourHost || pendingGodotEvents.length !== 0) {
+      return 0;
+    }
+    const handle = directSlotHandles[idx];
+    if (!handle) {
+      return 0;
+    }
+    if (typeof activeBehaviourHost.dispatchVerifiedNativeLifecycle === "function") {
+      const op = activeBehaviourHost.dispatchVerifiedNativeLifecycle(activeBehaviourHost.instances, handle, 5, 0);
+      if (op && typeof op.then === "function") {
+        op.catch(onAsyncBehaviourError);
+      }
+      return 1;
+    }
+    if (typeof activeBehaviourHost.dispatchNativeTypedLifecycle === "function") {
+      const op = activeBehaviourHost.dispatchNativeTypedLifecycle(handle, 5, EMPTY_FAST_ARGS);
+      if (op && typeof op.then === "function") {
+        op.catch(onAsyncBehaviourError);
+      }
+      return 1;
+    }
+    return 0;
+  });
+
+  mirrorGlobal("__godottsxWebDirectDestroy", function webDirectDestroy(slotId) {
+    const idx = slotId | 0;
+    if (idx <= 0) {
+      return 0;
+    }
+    const handle = directSlotHandles[idx];
+    directSlotHandles[idx] = null;
+    directSlotEntries[idx] = null;
+    if (!handle || !activeBehaviourHost) {
+      return 0;
+    }
+    if (typeof activeBehaviourHost.unregisterVerifiedNativeInstance === "function") {
+      const op = activeBehaviourHost.unregisterVerifiedNativeInstance(activeBehaviourHost.instances, handle);
+      if (op && typeof op.then === "function") {
+        op.catch(onAsyncBehaviourError);
+      }
+      return 1;
+    }
+    if (typeof activeBehaviourHost.unregisterNativeTypedInstance === "function") {
+      const op = activeBehaviourHost.unregisterNativeTypedInstance(handle);
+      if (op && typeof op.then === "function") {
+        op.catch(onAsyncBehaviourError);
+      }
+      return 1;
+    }
+    return 0;
+  });
+
+  function ensureMiniGameBehaviourHost(bridge) {
+    if (!bridge || Number(bridge.runtimeId) <= 0) {
+      return null;
+    }
+    const runtimeId = Number(bridge.runtimeId) >>> 0;
+    if (activeBehaviourHost && activeBehaviourRuntimeId === runtimeId) {
+      return activeBehaviourHost;
+    }
+    installWebFastInputHost(bridge);
+    const entryModule = root.__godottsxLoadPuertsMiniGameModule("entry");
+    if (!entryModule || typeof entryModule.createGodotJsBehaviourHost !== "function") {
+      throw new Error("小游戏业务入口模块缺少 createGodotJsBehaviourHost 导出。");
+    }
+    activeBehaviourHost = entryModule.createGodotJsBehaviourHost({
+      typedBridge: bridge,
+      recordEvent: function recordMiniGameBehaviourEvent(type, detail) {
+        emitRuntimeLog("info", String(type || "ts-event"), detail);
+      },
+    });
+    const previousRuntimeId = activeBehaviourRuntimeId;
+    activeBehaviourRuntimeId = runtimeId;
+    activeBehaviourBridge = bridge;
+    hasAnyPhysicsUpdateBehaviour = false;
+    fastZeroArgUpdateHandle = "";
+    fastZeroArgUpdateHandleToken = "";
+    fastZeroArgUpdatePayload = null;
+    if (previousRuntimeId !== 0 && previousRuntimeId !== runtimeId) {
+      directSlotHandles.length = 0;
+    }
+    directSlotEntries.length = 0;
+    root.__godottsxFastUpdateMeta = null;
+    mirrorGlobal("__godottsxMiniGameBehaviourHost", activeBehaviourHost);
+    try {
+      root.__godottsxMiniGameBehaviourHost = activeBehaviourHost;
+    } catch (error) {
+      // Ignore non-writable root assignment.
+    }
+    emitRuntimeLog("info", "minigame-ts-behaviour-host-ready", {
+      runtimeId,
+    });
+    return activeBehaviourHost;
+  }
+
+  function hydrateGodotPayloadValue(value, bridge, depth) {
+    if (depth > 6 || !value || typeof value !== "object") {
+      return value;
+    }
+    if (Array.isArray(value)) {
+      const mapped = new Array(value.length);
+      for (let i = 0; i < value.length; i += 1) {
+        mapped[i] = hydrateGodotPayloadValue(value[i], bridge, depth + 1);
+      }
+      return mapped;
+    }
+    const typedObjectHandle = value.typedObjectHandle;
+    const typedClassId = value.typedClassId;
+    if (
+      (value.__godottsxBackendTypedObjectRef === true || value.__godotType === "ObjectRef") &&
+      (typeof typedObjectHandle === "number" || typeof typedObjectHandle === "bigint") &&
+      Number(typedObjectHandle) > 0 &&
+      typeof bridge.wrapTypedObject === "function"
+    ) {
+      return bridge.wrapTypedObject(Number(typedClassId || 0) >>> 0, typedObjectHandle);
+    }
+    const hydrated = {};
+    const keys = Object.keys(value);
+    for (let i = 0; i < keys.length; i += 1) {
+      const key = keys[i];
+      hydrated[key] = hydrateGodotPayloadValue(value[key], bridge, depth + 1);
+    }
+    return hydrated;
+  }
+
+  function dispatchSingleGodotEvent(event, bridge) {
+    const host = ensureMiniGameBehaviourHost(bridge);
+    if (!host) {
+      return;
+    }
+    const eventType = String(event && event.type || "");
+    const rawPayload = event && event.payload && typeof event.payload === "object" ? event.payload : {};
+    if (
+      eventType === "godot.behaviour.physics_update" &&
+      !hasAnyPhysicsUpdateBehaviour
+    ) {
+      return;
+    }
+    let operation = null;
+    if (
+      (eventType === "godot.behaviour.update" || eventType === "godot.behaviour.physics_update") &&
+      typeof rawPayload.methodId === "number" &&
+      typeof host.dispatchNativeTypedLifecycle === "function"
+    ) {
+      operation = host.dispatchNativeTypedLifecycle(
+        String(rawPayload.handle || ""),
+        Number(rawPayload.methodId),
+        Array.isArray(rawPayload.args) ? rawPayload.args : [],
+        rawPayload,
+      );
+    } else {
+      const hydratedPayload = hydrateGodotPayloadValue(rawPayload, bridge, 0);
+      const hydratedEvent = Object.assign({}, event, { payload: hydratedPayload });
+      if (eventType === "godot.signal") {
+        if (typeof host.receiveEvent === "function") {
+          operation = host.receiveEvent(hydratedEvent);
+        }
+      } else if (typeof hydratedPayload.methodId === "number" && typeof host.dispatchNativeTypedLifecycle === "function") {
+        const handle = String(hydratedPayload.handle || "");
+        const args = Array.isArray(hydratedPayload.args) ? hydratedPayload.args : [];
+        operation = host.dispatchNativeTypedLifecycle(handle, Number(hydratedPayload.methodId), args, hydratedPayload);
+      } else if (eventType.indexOf("godot.behaviour.") === 0 && typeof host.dispatchEvent === "function") {
+        operation = host.dispatchEvent(hydratedEvent);
+      }
+      refreshLifecycleFastPaths(host);
+    }
+    if (operation && typeof operation.then === "function") {
+      operation.catch(onAsyncBehaviourError);
+    }
+  }
+
+  function flushPendingGodotEvents(resolveBridge) {
+    if (typeof resolveBridge !== "function") {
+      return;
+    }
+    let bridge = null;
+    try {
+      bridge = resolveBridge();
+    } catch (error) {
+      bridge = null;
+    }
+    if (!bridge) {
+      if (pendingGodotEvents.length > 0 && !retryTimerScheduled && typeof setTimeout === "function") {
+        retryTimerScheduled = true;
+        setTimeout(function retryPendingGodotEvents() {
+          retryTimerScheduled = false;
+          flushPendingGodotEvents(resolveBridge);
+        }, 16);
+      }
+      return;
+    }
+    const queued = pendingGodotEvents;
+    pendingGodotEvents = [];
+    for (let i = 0; i < queued.length; i += 1) {
+      try {
+        dispatchSingleGodotEvent(queued[i], bridge);
+      } catch (error) {
+        emitRuntimeLog("error", "minigame-ts-behaviour-error", {
+          eventType: queued[i] && queued[i].type,
+          message: error && error.message ? String(error.message) : String(error || ""),
+          stack: error && error.stack ? String(error.stack) : "",
+        });
+      }
+    }
+  }
+
+  safeSetDefault(root, "__godottsxForwardMiniGameGodotEvent", function forwardMiniGameGodotEvent(event, resolveBridge) {
+    if (!event || typeof event !== "object" || typeof event.type !== "string") {
+      return;
+    }
+    const eventType = event.type;
+    if (eventType !== "godot.signal" && eventType.indexOf("godot.behaviour.") !== 0) {
+      return;
+    }
+    if (activeBehaviourHost && activeBehaviourBridge && pendingGodotEvents.length === 0) {
+      try {
+        dispatchSingleGodotEvent(event, activeBehaviourBridge);
+      } catch (error) {
+        emitRuntimeLog("error", "minigame-ts-behaviour-error", {
+          eventType,
+          message: error && error.message ? String(error.message) : String(error || ""),
+          stack: error && error.stack ? String(error.stack) : "",
+        });
+      }
+      return;
+    }
+    pendingGodotEvents.push(event);
+    if (pendingGodotEvents.length > 128) {
+      pendingGodotEvents.splice(0, pendingGodotEvents.length - 128);
+    }
+    flushPendingGodotEvents(resolveBridge);
+  });
+
+  safeSetDefault(root, "__godottsxMiniGameCompat", {
+    version: compatVersion,
+    resourceRoot,
+    hasWxRequire: typeof root.wxRequire === "function",
+    hasPromiseRejectCallback: typeof root.__tgjsSetPromiseRejectCallback === "function",
+  });
+
+  emitRuntimeLog("info", "godottsx-minigame-compat-installed", root.__godottsxMiniGameCompat);
+
+  function safeSetDefault(target, name, value) {
+    try {
+      if (target[name] === undefined) {
+        Object.defineProperty(target, name, {
+          value,
+          configurable: true,
+          writable: true,
+        });
+      }
+    } catch (error) {
+      if (target[name] === undefined) {
+        target[name] = value;
+      }
+    }
+  }
+
+  function emitRuntimeLog(level, source, detail) {
+    const logger = root.__godottsxEmitRuntimeLog || root.__godottsxRecordRuntimeLog;
+    if (typeof logger === "function") {
+      logger(level, source, detail);
+    }
+  }
+})(typeof globalThis !== "undefined" ? globalThis : this);

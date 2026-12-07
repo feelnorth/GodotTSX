@@ -8,22 +8,22 @@ const { readRepositoryGeneratedTypedBindings } = require("./helpers/generated-ty
 
 const root = path.resolve(__dirname, "..");
 const read = relativePath => require("./helpers/v8-native-call-transport-source.cjs").restore(fs.readFileSync(path.join(root, relativePath), "utf8"),path.basename(relativePath));
-const arenaHeader = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
+const arenaHeader = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
 const indexedData = require("./v8-indexed-callback-data-regression.cjs");
-const arenaSource = indexedData.restoreLegacyArena(read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp"));
-const bindings = indexedData.restoreLegacyBindings(read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"));
-const classIdSource = read("native/jsbradge_runtime/core/jsbradge_typed_class_id.cpp");
-const registryHeader = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h");
-const registrySource = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
-const nativeKernel = read("native/jsbradge_runtime/core/jsbradge_native_method_kernel.cpp");
-const nativeCodec = read("native/jsbradge_runtime/core/jsbradge_native_method_codec.h");
-const handlesHeader = read("native/jsbradge_runtime/core/jsbradge_typed_handles.h");
-const handlesSource = read("native/jsbradge_runtime/core/jsbradge_typed_handles.cpp");
+const arenaSource = indexedData.restoreLegacyArena(read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp"));
+const bindings = indexedData.restoreLegacyBindings(read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"));
+const classIdSource = read("native/godottsx_runtime/core/godottsx_typed_class_id.cpp");
+const registryHeader = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
+const registrySource = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp");
+const nativeKernel = read("native/godottsx_runtime/core/godottsx_native_method_kernel.cpp");
+const nativeCodec = read("native/godottsx_runtime/core/godottsx_native_method_codec.h");
+const handlesHeader = read("native/godottsx_runtime/core/godottsx_typed_handles.h");
+const handlesSource = read("native/godottsx_runtime/core/godottsx_typed_handles.cpp");
 const typedGenerator = read("tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs");
 const ptrcallGenerator = read("tools/godot-ptrcall-bindings/generate-godot-ptrcall-bindings.cjs");
 const generatedTyped = readRepositoryGeneratedTypedBindings(root);
-const generatedTypedHeader = read("native/jsbradge_runtime/generated/godot_typed_bindings.h");
-const generatedPtrcall = read("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp");
+const generatedTypedHeader = read("native/godottsx_runtime/generated/godot_typed_bindings.h");
+const generatedPtrcall = read("native/godottsx_runtime/generated/godot_ptrcall_bindings.cpp");
 const objectHostRunner = read("tests/run-engine-object-host-arena-validation.cjs");
 const packageJson = JSON.parse(read("package.json"));
 const failures = [];
@@ -37,10 +37,10 @@ check("standard gate executes the source checks and real Godot fixture", () => {
 
 check("generated signal query names are validated only by signal visitors", () => {
   const propertyVisitors = Array.from(bindings.matchAll(
-    /visit_v8_generated_typed_properties\(\s*class_id,\s*\[\]\(const JsBradgeGeneratedTypedPropertyInfo &info, void \*user_data\) \{([\s\S]*?)\r?\n\s*\},\r?\n\s*&registration_context\);/gu,
+    /visit_v8_generated_typed_properties\(\s*class_id,\s*\[\]\(const GodotTSXGeneratedTypedPropertyInfo &info, void \*user_data\) \{([\s\S]*?)\r?\n\s*\},\r?\n\s*&registration_context\);/gu,
   ));
   const signalVisitors = Array.from(bindings.matchAll(
-    /visit_v8_generated_typed_signals\(\s*class_id,\s*\[\]\(const JsBradgeGeneratedTypedSignalInfo &info, void \*user_data\) \{([\s\S]*?)\r?\n\s*\},\r?\n\s*&registration_context\);/gu,
+    /visit_v8_generated_typed_signals\(\s*class_id,\s*\[\]\(const GodotTSXGeneratedTypedSignalInfo &info, void \*user_data\) \{([\s\S]*?)\r?\n\s*\},\r?\n\s*&registration_context\);/gu,
   ));
 
   assert.equal(propertyVisitors.length, 2, "prototype and object-template property visitors must be present");
@@ -71,30 +71,30 @@ check("receiver tokens are snapshotted before reentrant conversion and resolved 
 });
 
 check("registry ABI carries validated receiver and positional Object arguments", () => {
-  assert.match(registryHeader, /struct\s+JsBradgeValidatedObject/);
-  assert.match(registryHeader, /struct\s+JsBradgeValidatedObjectCall/);
+  assert.match(registryHeader, /struct\s+GodotTSXValidatedObject/);
+  assert.match(registryHeader, /struct\s+GodotTSXValidatedObjectCall/);
   for (const field of [
     /Object\s*\*\s*native_ptr/,
     /uint32_t\s+class_id/,
-    /JsBradgeValidatedObject\s+receiver/,
-    /JsBradgeValidatedObject\s+arguments\s*\[\s*JSBRADGE_TYPED_MAX_ARGS\s*\]/,
+    /GodotTSXValidatedObject\s+receiver/,
+    /GodotTSXValidatedObject\s+arguments\s*\[\s*GODOTTSX_TYPED_MAX_ARGS\s*\]/,
   ]) {
     assert.match(registryHeader, field);
   }
   for (const thunk of [
-    "JsBradgeTypedMethodThunk",
-    "JsBradgeTypedPropertyThunk",
-    "JsBradgeTypedSignalThunk",
-    "JsBradgeTypedUtilityThunk",
+    "GodotTSXTypedMethodThunk",
+    "GodotTSXTypedPropertyThunk",
+    "GodotTSXTypedSignalThunk",
+    "GodotTSXTypedUtilityThunk",
   ]) {
-    const declaration = sliceDeclaration(registryHeader, `typedef JsBradgeTypedCallResult (*${thunk})`);
-    assert.match(declaration, /const JsBradgeValidatedObjectCall\s*&/);
+    const declaration = sliceDeclaration(registryHeader, `typedef GodotTSXTypedCallResult (*${thunk})`);
+    assert.match(declaration, /const GodotTSXValidatedObjectCall\s*&/);
     assert.doesNotMatch(declaration, /uint64_t\s+object_handle/);
   }
   assert.match(registryHeader, /call_typed_method_v2_validated\s*\(/);
-  assert.match(registryHeader, /enum class\s+JsBradgeTypedMethodCallKind/);
+  assert.match(registryHeader, /enum class\s+GodotTSXTypedMethodCallKind/);
   for (const kind of ["INSTANCE", "SINGLETON", "STATIC"]) {
-    assert.match(registryHeader, new RegExp(`JsBradgeTypedMethodCallKind[\\s\\S]*${kind}`));
+    assert.match(registryHeader, new RegExp(`GodotTSXTypedMethodCallKind[\\s\\S]*${kind}`));
   }
   assert.match(registryHeader, /call_singleton_typed_method_v2\s*\(/);
   assert.match(registryHeader, /call_singleton_typed_method_v2_validated\s*\(/);
@@ -108,36 +108,36 @@ check("registry ABI carries validated receiver and positional Object arguments",
 check("singleton receiver is a dedicated call kind and cannot weaken instance validation", () => {
   const instanceValidation = findFunctionBody(
     registrySource,
-    "JsBradgeTypedBindingRegistry::validate_receiver(",
+    "GodotTSXTypedBindingRegistry::validate_receiver(",
   );
-  assert.match(instanceValidation, /JsBradgeTypedMethodCallKind::INSTANCE/);
-  assert.match(instanceValidation, /jsbradge_validated_engine_object/);
+  assert.match(instanceValidation, /GodotTSXTypedMethodCallKind::INSTANCE/);
+  assert.match(instanceValidation, /godottsx_validated_engine_object/);
 
   const singletonValidation = findFunctionBody(
     registrySource,
-    "JsBradgeTypedBindingRegistry::validate_singleton_receiver(",
+    "GodotTSXTypedBindingRegistry::validate_singleton_receiver(",
   );
-  assert.match(singletonValidation, /JsBradgeTypedMethodCallKind::SINGLETON/);
+  assert.match(singletonValidation, /GodotTSXTypedMethodCallKind::SINGLETON/);
   assert.match(singletonValidation, /is_typed_class_compatible/);
   assert.match(singletonValidation, /native_ptr\s*==\s*nullptr/);
   assert.match(singletonValidation, /native_ptr_slot\s*==\s*nullptr/);
-  assert.match(singletonValidation, /jsbradge_validated_engine_object[^;]*==\s*nullptr/su);
+  assert.match(singletonValidation, /godottsx_validated_engine_object[^;]*==\s*nullptr/su);
 
   const dispatch = findFunctionBody(
     registrySource,
-    "JsBradgeTypedBindingRegistry::call_typed_method_v2_validated_internal(",
+    "GodotTSXTypedBindingRegistry::call_typed_method_v2_validated_internal(",
   );
   assert.match(dispatch, /validated\.method_call_kind\s*!=\s*call_kind/);
   assert.match(dispatch, /switch\s*\(call_kind\)/);
   assert.match(
     dispatch,
-    /call_kind\s*==\s*JsBradgeTypedMethodCallKind::INSTANCE[\s\S]*?try_call_methodbind_ptrcall_method/u,
+    /call_kind\s*==\s*GodotTSXTypedMethodCallKind::INSTANCE[\s\S]*?try_call_methodbind_ptrcall_method/u,
     "singleton must bypass the ordinary instance MethodBind fast path",
   );
   assert.match(dispatch, /validate_singleton_receiver\s*\(/);
 
   const callback = findFunctionBody(bindings, "void v8_call_singleton_typed_method(");
-  assert.match(callback, /method_call_kind\s*=\s*JsBradgeTypedMethodCallKind::SINGLETON/);
+  assert.match(callback, /method_call_kind\s*=\s*GodotTSXTypedMethodCallKind::SINGLETON/);
   assert.match(callback, /call_singleton_typed_method_v2_validated\s*\(/);
   assert.doesNotMatch(callback, /call_typed_method_v2_validated\s*\(/);
 });
@@ -267,7 +267,7 @@ check("direct dispatch is generated and the handcrafted benchmark switch is gone
   const propertySet = findFunctionBody(bindings, "bool direct_v8_typed_property_set_to_native(");
   for (const body of [method, propertyGet, propertySet]) {
     assert.match(body, /const ValidatedV8TypedReceiver\s*&/);
-    assert.match(body, /const JsBradgeValidatedObjectCall\s*&/);
+    assert.match(body, /const GodotTSXValidatedObjectCall\s*&/);
     assert.doesNotMatch(body, /switch\s*\(|JSB_METHOD_|JSB_PROPERTY_|Object::cast_to|dynamic_cast|validate_v8_typed_object/);
   }
   assert.match(generatedPtrcall, /"apply_central_impulse"/);
@@ -278,8 +278,8 @@ check("direct dispatch is generated and the handcrafted benchmark switch is gone
 check("direct generated methods bind one target and bypass the cached registry adapter", () => {
   const methodData = arenaHeader.match(/struct V8DirectTypedMethodData \{[\s\S]*?\n\};/u);
   assert.ok(methodData, "V8DirectTypedMethodData missing");
-  assert.match(methodData[0], /JsBradgeTypedMethodThunk\s+thunk\s*=\s*nullptr/);
-  assert.match(methodData[0], /const JsBradgeBoundNativeMethodPlan\s*\*\s*native_plan\s*=\s*nullptr/);
+  assert.match(methodData[0], /GodotTSXTypedMethodThunk\s+thunk\s*=\s*nullptr/);
+  assert.match(methodData[0], /const GodotTSXBoundNativeMethodPlan\s*\*\s*native_plan\s*=\s*nullptr/);
   const dispatchData = arenaHeader.match(/struct V8DirectTypedMethodDispatchData \{[\s\S]*?\n\};/u);
   assert.ok(dispatchData, "V8DirectTypedMethodDispatchData missing");
   assert.match(dispatchData[0], /const V8DirectTypedMethodData\s*\*\s*method\s*=\s*nullptr/);
@@ -288,11 +288,11 @@ check("direct generated methods bind one target and bypass the cached registry a
   assert.match(registryHeader, /call_cached_typed_method_v2_validated\s*\(/);
 
   // 兼容入口仍须遵守原验证合同；普通 callback 不再经这个 forwarding adapter。
-  const resolver = findFunctionBody(registrySource, "JsBradgeTypedBindingRegistry::resolve_typed_method_thunk(");
+  const resolver = findFunctionBody(registrySource, "GodotTSXTypedBindingRegistry::resolve_typed_method_thunk(");
   assert.match(resolver, /methods\.getptr\s*\(/);
   assert.match(resolver, /entry->thunk/);
   assert.match(resolver, /entry->native_slot\s*\|\|\s*entry->thunk\s*==\s*nullptr/);
-  const cachedCall = findFunctionBody(registrySource, "JsBradgeTypedBindingRegistry::call_cached_typed_method_v2_validated(");
+  const cachedCall = findFunctionBody(registrySource, "GodotTSXTypedBindingRegistry::call_cached_typed_method_v2_validated(");
   assert.match(cachedCall, /thunk\s*\(\s*handle_store\s*,\s*validated\s*,\s*frame\s*\)/u);
   assert.doesNotMatch(cachedCall, /methods\.getptr|try_call_methodbind_ptrcall_method|validate_receiver/);
 
@@ -305,7 +305,7 @@ check("direct generated methods bind one target and bypass the cached registry a
   assert.match(arenaLookup, /registry->resolve_native_method_plan\s*\(/);
   assert.match(arenaLookup, /data->native_plan\s*==\s*nullptr\s*\|\|\s*data->native_plan->spec\s*!=\s*native_spec\)\s*return nullptr/u);
   const methodVisitors = Array.from(bindings.matchAll(
-    /visit_v8_generated_typed_methods\(\s*class_id,\s*\[\]\(const JsBradgeGeneratedTypedMethodInfo &info, void \*user_data\) \{([\s\S]*?)\r?\n\s*\},\r?\n\s*&registration_context\);/gu,
+    /visit_v8_generated_typed_methods\(\s*class_id,\s*\[\]\(const GodotTSXGeneratedTypedMethodInfo &info, void \*user_data\) \{([\s\S]*?)\r?\n\s*\},\r?\n\s*&registration_context\);/gu,
   ));
   assert.equal(methodVisitors.length, 2, "prototype and object-template method visitors must be present");
   for (const visitor of methodVisitors) {
@@ -329,11 +329,11 @@ check("direct generated methods bind one target and bypass the cached registry a
     /method_data\.thunk\s*==\s*nullptr/,
     /receiver\.class_id\s*==\s*0/,
     /method_data\.declaring_class_id\s*==\s*0/,
-    /validated\.method_call_kind\s*!=\s*JsBradgeTypedMethodCallKind::INSTANCE/,
+    /validated\.method_call_kind\s*!=\s*GodotTSXTypedMethodCallKind::INSTANCE/,
     /validated\.registry\s*!=\s*receiver\.registry/,
     /!validated\.receiver\.resolved/,
     /validated\.receiver\.class_id\s*!=\s*receiver\.class_id/,
-    /jsbradge_validated_engine_object\(validated\.receiver\)\s*==\s*nullptr/,
+    /godottsx_validated_engine_object\(validated\.receiver\)\s*==\s*nullptr/,
   ]) assert.match(directCall, guard, "direct bound thunk must retain the removed adapter's local safety guards");
   assert.match(directCall, /has_output_descriptors\s*\(\)/);
   assert.match(directCall, /use_full_registry_dispatch\s*=\s*method_data\.container_transaction\s*\|\|/);
@@ -365,14 +365,14 @@ check("native plans preserve one-pass receiver validation, callback freshness, O
   const snapshotEntry = findFunctionBody(bindings, "bool snapshot_v8_direct_method_dispatch(");
   assert.match(snapshotEntry, /return snapshot_v8_direct_method_dispatch_impl\(isolate, data, out, false\);/u);
   const snapshot = findFunctionBody(bindings, "bool snapshot_v8_direct_method_dispatch_impl(");
-  assert.match(snapshot, /InternalFieldCount\(\) < JSBRADGE_STABLE_CALLBACK_DATA_FIELD_COUNT/u);
+  assert.match(snapshot, /InternalFieldCount\(\) < GODOTTSX_STABLE_CALLBACK_DATA_FIELD_COUNT/u);
   assert.match(snapshot, /decode_v8_typed_receiver_uint32\([\s\S]*?captured_epoch\)\) return false/u);
   for (const resolverName of ["resolve_trusted_callback_slot", "resolve_callback_slot"]) {
     assert.match(snapshot, new RegExp(resolverName + "\\(\\s*slot, V8CallbackTokenKind::DIRECT_METHOD_DISPATCH,\\s*V8CallbackSlotRole::METHOD, captured_epoch\\)", "u"));
   }
   assert.match(snapshot, /dispatch->method->thunk\s*==\s*nullptr\s*&&\s*dispatch->method->native_plan\s*==\s*nullptr/u);
   const nativeCall = findFunctionBody(bindings, "void dispatch_v8_native_method_plan(");
-  assert.doesNotMatch(nativeCall, /JsBradgeTypedCallFrame\b|call_cached_typed_method|resolve_typed_method_thunk|Object::cast_to|dynamic_cast|ensure_v8_typed_object_handle/);
+  assert.doesNotMatch(nativeCall, /GodotTSXTypedCallFrame\b|call_cached_typed_method|resolve_typed_method_thunk|Object::cast_to|dynamic_cast|ensure_v8_typed_object_handle/);
   assert.equal(countMatches(nativeCall, /decode_v8_typed_object_receiver\s*\(\s*receiver_token/g), 1);
   assert.match(nativeCall, /decode_v8_typed_object_receiver\(object_tokens\[index\], argument, V8TypedResolveRole::OBJECT_ARGUMENT\)/u);
   assert.match(nativeCall, /argument\.registry\s*!=\s*receiver\.registry/u);
@@ -388,37 +388,37 @@ check("native plans preserve one-pass receiver validation, callback freshness, O
     "V8TypedResolveRole::OBJECT_ARGUMENT",
     "dispatch_snapshot.class_id != receiver.class_id",
     "!v8_direct_method_accepts_argument_count",
-    "jsbradge_invoke_native_method_plan(",
+    "godottsx_invoke_native_method_plan(",
     "refresh_v8_typed_node_tokens_after_native_call(",
     "native_slot_return_to_v8(",
   ]);
-  const invoke = findFunctionBody(nativeKernel, "bool jsbradge_invoke_native_method_plan(");
-  const validateNative = findFunctionBody(nativeKernel, "bool jsbradge_validate_native_method_call(");
-  const invokePrepared = findFunctionBody(nativeKernel, "bool jsbradge_invoke_prepared_native_method(");
-  assert.match(invoke, /if \(!jsbradge_validate_native_method_call\(plan, validated, supplied_argument_count,\s*arguments\.size\(\), arguments\.data\(\) != nullptr, result\.error\)\) return false;/u);
-  assertInOrder(invoke, ["jsbradge_validate_native_method_call(", "return jsbradge_invoke_prepared_native_method("]);
+  const invoke = findFunctionBody(nativeKernel, "bool godottsx_invoke_native_method_plan(");
+  const validateNative = findFunctionBody(nativeKernel, "bool godottsx_validate_native_method_call(");
+  const invokePrepared = findFunctionBody(nativeKernel, "bool godottsx_invoke_prepared_native_method(");
+  assert.match(invoke, /if \(!godottsx_validate_native_method_call\(plan, validated, supplied_argument_count,\s*arguments\.size\(\), arguments\.data\(\) != nullptr, result\.error\)\) return false;/u);
+  assertInOrder(invoke, ["godottsx_validate_native_method_call(", "return godottsx_invoke_prepared_native_method("]);
   for (const guard of [
     /plan\.engine_method\s*==\s*nullptr/,
     /validated\.registry\s*==\s*nullptr/,
     /!validated\.receiver\.resolved/,
-    /validated\.method_call_kind\s*!=\s*JsBradgeTypedMethodCallKind::INSTANCE/,
-    /jsbradge_validated_engine_object\(validated\.receiver\)\s*==\s*nullptr/,
+    /validated\.method_call_kind\s*!=\s*GodotTSXTypedMethodCallKind::INSTANCE/,
+    /godottsx_validated_engine_object\(validated\.receiver\)\s*==\s*nullptr/,
     /!validated\.registry->is_typed_class_compatible\(validated\.receiver\.class_id, spec->declaring_class_id\)/,
   ]) assert.match(validateNative, guard);
-  assert.equal(countMatches(invokePrepared, /jsbradge_call_engine_typed_raw_ptrcall\s*\(/g), 1);
+  assert.equal(countMatches(invokePrepared, /godottsx_call_engine_typed_raw_ptrcall\s*\(/g), 1);
   assert.doesNotMatch(invoke + validateNative + invokePrepared, /resolve_typed_method_thunk|call_cached_typed_method|ObjectDB|Object::cast_to|dynamic_cast/);
   const prepare = findFunctionBody(nativeKernel, "bool prepare_argument(");
-  assert.match(prepare, /case JSBRADGE_ENGINE_TYPED_VALUE_OBJECT:\s*return jsbradge_prepare_native_argument<JSBRADGE_ENGINE_TYPED_VALUE_OBJECT>\(\s*type\.class_id, argument_index, validated, value\) != nullptr;/u);
-  const prepareCodec = findFunctionBody(nativeCodec, "void *jsbradge_prepare_native_argument(");
+  assert.match(prepare, /case GODOTTSX_ENGINE_TYPED_VALUE_OBJECT:\s*return godottsx_prepare_native_argument<GODOTTSX_ENGINE_TYPED_VALUE_OBJECT>\(\s*type\.class_id, argument_index, validated, value\) != nullptr;/u);
+  const prepareCodec = findFunctionBody(nativeCodec, "void *godottsx_prepare_native_argument(");
   assert.match(prepareCodec, /!object\.resolved\s*\|\|\s*!validated\.registry->is_typed_class_compatible\(object\.class_id, class_id\)/u);
-  assert.match(prepareCodec, /jsbradge_validated_engine_object\(object\)[\s\S]*?engine_object\s*==\s*nullptr\)\s*return nullptr/u);
+  assert.match(prepareCodec, /godottsx_validated_engine_object\(object\)[\s\S]*?engine_object\s*==\s*nullptr\)\s*return nullptr/u);
   const nativeReturn = findFunctionBody(bindings, "v8::Local<v8::Value> native_slot_return_to_v8(");
   assert.match(nativeReturn, /materialize_v8_engine_object\s*\([\s\S]*?result\.engine_object\(\)/u);
-  const initializeReturn = findFunctionBody(nativeKernel, "bool JsBradgeNativeCallResult::initialize(");
-  const releaseReturn = findFunctionBody(nativeKernel, "JsBradgeNativeCallResult::~JsBradgeNativeCallResult(");
-  assert.match(initializeReturn, /if \(signature\.return_ownership == JsBradgeNativeReturnOwnership::PTRCALL_REF_TRANSFER\)\s*\{\s*return jsbradge_initialize_native_result<JSBRADGE_ENGINE_TYPED_VALUE_OBJECT,\s*JsBradgeNativeReturnOwnership::PTRCALL_REF_TRANSFER>\(\*this\);\s*\}\s*return jsbradge_initialize_native_result<JSBRADGE_ENGINE_TYPED_VALUE_OBJECT,\s*JsBradgeNativeReturnOwnership::BORROWED_OBJECT>\(\*this\);/u);
-  const initializeCodec = findFunctionBody(nativeCodec, "bool jsbradge_initialize_native_result(");
-  assert.match(initializeCodec, /result\.owns_ptrcall_ref\s*=\s*Ownership\s*==\s*JsBradgeNativeReturnOwnership::PTRCALL_REF_TRANSFER/u);
+  const initializeReturn = findFunctionBody(nativeKernel, "bool GodotTSXNativeCallResult::initialize(");
+  const releaseReturn = findFunctionBody(nativeKernel, "GodotTSXNativeCallResult::~GodotTSXNativeCallResult(");
+  assert.match(initializeReturn, /if \(signature\.return_ownership == GodotTSXNativeReturnOwnership::PTRCALL_REF_TRANSFER\)\s*\{\s*return godottsx_initialize_native_result<GODOTTSX_ENGINE_TYPED_VALUE_OBJECT,\s*GodotTSXNativeReturnOwnership::PTRCALL_REF_TRANSFER>\(\*this\);\s*\}\s*return godottsx_initialize_native_result<GODOTTSX_ENGINE_TYPED_VALUE_OBJECT,\s*GodotTSXNativeReturnOwnership::BORROWED_OBJECT>\(\*this\);/u);
+  const initializeCodec = findFunctionBody(nativeCodec, "bool godottsx_initialize_native_result(");
+  assert.match(initializeCodec, /result\.owns_ptrcall_ref\s*=\s*Ownership\s*==\s*GodotTSXNativeReturnOwnership::PTRCALL_REF_TRANSFER/u);
   assert.match(releaseReturn, /if\s*\(owns_ptrcall_ref\)\s*\{[\s\S]*?gdextension_interface::ref_set_object\(&object_value, nullptr\)/u);
   assert.equal(countMatches(releaseReturn, /ref_set_object\s*\(/g), 1, "returned Ref slot must release exactly its transferred reference; borrowed Object must not release");
 });
@@ -427,15 +427,15 @@ check("generated typed thunks use validated static pointers with no release RTTI
   assert.doesNotMatch(generatedTyped, /Object::cast_to|dynamic_cast/);
   assert.doesNotMatch(generatedTyped, /store\.resolve\s*\(\s*object_handle/);
   assert.doesNotMatch(generatedPtrcall, /store\.resolve_object\s*\(/);
-  assert.match(generatedTyped, /const JsBradgeValidatedObjectCall\s*&\s*validated/);
+  assert.match(generatedTyped, /const GodotTSXValidatedObjectCall\s*&\s*validated/);
   assert.match(
     generatedTyped,
-    /validated\.receiver\.native_ptr|jsbradge_require_validated_native_ptr\(validated\.receiver\)/u,
+    /validated\.receiver\.native_ptr|godottsx_require_validated_native_ptr\(validated\.receiver\)/u,
     "生成 thunk 必须从已验证 receiver 读取 native 指针，不得重新按 handle 查询",
   );
   assert.match(generatedTyped, /validated\.arguments\s*\[/);
   assert.doesNotMatch(typedGenerator, /Object::cast_to/);
-  assert.match(typedGenerator, /JsBradgeValidatedObjectCall/);
+  assert.match(typedGenerator, /GodotTSXValidatedObjectCall/);
   assert.match(ptrcallGenerator, /validated/);
   assert.match(generatedPtrcall, /validated\.arguments\s*\[/);
   assert.doesNotMatch(classIdSource, /Object::cast_to|dynamic_cast/);
@@ -460,15 +460,15 @@ check("generated typed thunks use validated static pointers with no release RTTI
 check("generated Object handles capture native ownership once and release without ObjectDB or RTTI", () => {
   const bindObject = findFunctionBody(
     handlesSource,
-    "uint64_t JsBradgeTypedHandleStore::bind_object(",
+    "uint64_t GodotTSXTypedHandleStore::bind_object(",
   );
   const retainRef = findFunctionBody(
     handlesSource,
-    "void JsBradgeTypedHandleStore::retain_ref_counted_object(",
+    "void GodotTSXTypedHandleStore::retain_ref_counted_object(",
   );
   const releaseRef = findFunctionBody(
     handlesSource,
-    "bool JsBradgeTypedHandleStore::release_ref_counted_object(",
+    "bool GodotTSXTypedHandleStore::release_ref_counted_object(",
   );
   const finalization = findFunctionBody(
     arenaSource,
@@ -501,9 +501,9 @@ check("generated Object handles capture native ownership once and release withou
 });
 
 check("generated destructive lifecycle metadata keeps queue_free on its disposal ticket path", () => {
-  assert.match(registryHeader, /enum class\s+JsBradgeTypedDisposalMode/);
+  assert.match(registryHeader, /enum class\s+GodotTSXTypedDisposalMode/);
   for (const mode of ["NONE", "IMMEDIATE_FREE", "DEFERRED_QUEUE_FREE"]) {
-    assert.match(registryHeader, new RegExp(`JsBradgeTypedDisposalMode[\\s\\S]*${mode}`));
+    assert.match(registryHeader, new RegExp(`GodotTSXTypedDisposalMode[\\s\\S]*${mode}`));
   }
   assert.match(registryHeader, /typed_method_disposal_mode\s*\(/);
   assert.match(registryHeader, /call_typed_destructive_method_validated\s*\(/);
@@ -513,16 +513,16 @@ check("generated destructive lifecycle metadata keeps queue_free on its disposal
   assert.match(typedGenerator, /supportsGeneratedDirectDestructiveMethod\s*\(/);
   assert.match(
     generatedTypedHeader,
-    /JsBradgeTypedDirectObjectMethodThunk\s+direct_destructive_thunk\s*=\s*nullptr/,
+    /GodotTSXTypedDirectObjectMethodThunk\s+direct_destructive_thunk\s*=\s*nullptr/,
   );
   const destructiveThunk = findFunctionBody(
     generatedTyped,
     "bool jsb_typed_direct_destructive_call_Node_queue_free(",
   );
-  assert.match(destructiveThunk, /JsBradgeValidatedObjectCall/);
+  assert.match(destructiveThunk, /GodotTSXValidatedObjectCall/);
   assert.match(
     destructiveThunk,
-    /(?:require_validated_receiver_native_ptr\(validated\)|jsbradge_require_validated_native_ptr\(validated\.receiver\)|validated\.receiver\.native_ptr)/u,
+    /(?:require_validated_receiver_native_ptr\(validated\)|godottsx_require_validated_native_ptr\(validated\.receiver\)|validated\.receiver\.native_ptr)/u,
   );
   assert.match(destructiveThunk, /target->queue_free\(\)/);
   assert.match(generatedTyped, /"queue_free"[^\n]*DEFERRED_QUEUE_FREE/);
@@ -530,7 +530,7 @@ check("generated destructive lifecycle metadata keeps queue_free on its disposal
     generatedTyped,
     /"queue_free"[^\n]*jsb_typed_direct_destructive_call_Node_queue_free[^\n]*DEFERRED_QUEUE_FREE/u,
   );
-  assert.match(generatedTypedHeader, /JsBradgeTypedDisposalMode/);
+  assert.match(generatedTypedHeader, /GodotTSXTypedDisposalMode/);
   const directCallback = findFunctionBody(bindings, "void dispatch_v8_legacy_method_plan(");
   assert.match(directCallback, /dispatch_v8_generated_destructive_method\s*\(/);
   assert.doesNotMatch(directCallback, /switch\s*\(/);
@@ -550,7 +550,7 @@ check("generated destructive lifecycle metadata keeps queue_free on its disposal
   );
   assert.doesNotMatch(
     dedicatedDestructiveCallback,
-    /resolve_typed_method_thunk|call_cached_typed_method|call_typed_destructive_method_validated|JsBradgeTypedCallFrame/,
+    /resolve_typed_method_thunk|call_cached_typed_method|call_typed_destructive_method_validated|GodotTSXTypedCallFrame/,
   );
   const immediateFree = findFunctionBody(bindings, "void v8_free_direct_typed_godot_object(");
   assert.match(immediateFree, /snapshot_v8_typed_object_receiver\s*\(/);
@@ -621,11 +621,11 @@ check("generated inheritance registration guards declaring class and bind-time d
   assert.match(registrySource, /declaring_class_id/);
   const objectCompatibility = findFunctionBody(
     registrySource,
-    "bool JsBradgeTypedBindingRegistry::is_typed_object_compatible(",
+    "bool GodotTSXTypedBindingRegistry::is_typed_object_compatible(",
   );
   assert.match(
     objectCompatibility,
-    /#if\s+defined\(DEBUG_ENABLED\)\s*\|\|\s*JSBRADGE_ENABLE_TEST_PROBES[\s\S]*object->is_class\s*\(/,
+    /#if\s+defined\(DEBUG_ENABLED\)\s*\|\|\s*GODOTTSX_ENABLE_TEST_PROBES[\s\S]*object->is_class\s*\(/,
   );
   assert.match(objectCompatibility, /is_typed_class_compatible\s*\(/);
   assert.match(generatedTyped, /registry\.register_typed_class\s*\(/);

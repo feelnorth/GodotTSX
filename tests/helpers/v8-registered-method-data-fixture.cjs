@@ -5,9 +5,9 @@ const {profile,take}=require("./v8-native-callback-data-source.cjs");
 module.exports=function run(){
  const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8").replace(/\r/g,""),sha=s=>crypto.createHash("sha256").update(s).digest("hex");
  // 新Data由真实V8生产片段夹具另证；这里继续执行旧表示的原全部负例。
- const old=read("tests/fixtures/v8-registered-method-data-baseline.cpp"),current=require("../v8-indexed-callback-data-regression.cjs").restoreLegacyBindings(read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"));
+ const old=read("tests/fixtures/v8-registered-method-data-baseline.cpp"),current=require("../v8-indexed-callback-data-regression.cjs").restoreLegacyBindings(read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"));
  assert.equal(sha(old),"439565b0e3b8170a4f920045c955c8d1af5b2f41ecf11f323f2f7cbfa133fdfc");
- const arena=read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp"),header=read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
+ const arena=read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp"),header=read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
  const begin=header.indexOf("inline constexpr uintptr_t kV8TypedReceiverTokenAlignment ="),end=header.indexOf("\nbool encode_v8_typed_receiver_uint32(",begin);
  assert.ok(begin>=0&&end>begin);const constants=header.slice(begin,end);
  const functions=["encode_v8_typed_receiver_uint32","decode_v8_typed_receiver_uint32","V8TypedObjectArena::callback_context_valid","V8TypedObjectArena::resolve_callback_slot_fields","V8TypedObjectArena::resolve_callback_slot","V8TypedObjectArena::resolve_trusted_callback_slot"].map(n=>take(arena,n)).join("\n");
@@ -36,7 +36,7 @@ struct V8TypedObjectArena {
  void *resolve_callback_slot(V8StableCallbackSlot*,V8CallbackTokenKind,V8CallbackSlotRole,uint32_t)const;
  void *resolve_trusted_callback_slot(V8StableCallbackSlot*,V8CallbackTokenKind,V8CallbackSlotRole,uint32_t)const;
 };
-constexpr int JSBRADGE_STABLE_CALLBACK_DATA_FIELD_COUNT=2;
+constexpr int GODOTTSX_STABLE_CALLBACK_DATA_FIELD_COUNT=2;
 `+constants+"\n"+functions+"\n"+body+String.raw`
 struct Result {bool ok;uint32_t class_id;bool plan,method;Counts counts;};
 Result exercise(bool trusted,int kind){
@@ -72,7 +72,7 @@ int main(){int cases=0;for(bool trusted:{false,true})for(int kind=0;kind<32;kind
  const auto b=new_flow::exercise(trusted,kind);
  assert(std::tie(a.ok,a.class_id,a.plan,a.method,a.counts.reads)==std::tie(b.ok,b.class_id,b.plan,b.method,b.counts.reads));
  if(!b.ok){assert(b.class_id==0&&!b.plan&&!b.method);}
- #if JSBRADGE_NATIVE_CALL_SPEED
+ #if GODOTTSX_NATIVE_CALL_SPEED
  if(trusted){assert(b.counts.object==0&&b.counts.fields==0);}
  else {assert(a.counts.object==b.counts.object&&a.counts.fields==b.counts.fields);}
  #else
@@ -82,7 +82,7 @@ int main(){int cases=0;for(bool trusted:{false,true})for(int kind=0;kind<32;kind
 }std::printf("registered method Data: %d controlled comparisons; no timing\n",cases);}
 `;
  const work=fs.mkdtempSync(path.join(root,".generated-checks/v8-registered-method-data-"));
- const settings=JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/jsbradge-v8-build-settings.json").replace(/^\uFEFF/,""));
+ const settings=JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json").replace(/^\uFEFF/,""));
  let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;i++)install=path.dirname(install);
  const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",'call "'+path.join(install,"Common7/Tools/VsDevCmd.bat")+'" -no_logo -arch=x64 -host_arch=x64 >nul && set'],
   {windowsHide:true,windowsVerbatimArguments:true,encoding:"utf8",timeout:60000});assert.equal(setup.status,0,setup.stderr);
@@ -90,12 +90,12 @@ int main(){int cases=0;for(bool trusted:{false,true})for(int kind=0;kind<32;kind
  env.VSLANG="1033";
  const results=[];
  for(const speed of [0,1]){
-  const code="#include <cassert>\n#include <cstdio>\n#include <cstdint>\n#include <tuple>\n#include <unordered_set>\n#define JSBRADGE_ENABLE_TEST_PROBES 0\n"+
+  const code="#include <cassert>\n#include <cstdio>\n#include <cstdint>\n#include <tuple>\n#include <unordered_set>\n#define GODOTTSX_ENABLE_TEST_PROBES 0\n"+
     version("old_flow",take(old,"snapshot_v8_direct_method_dispatch_impl"))+
     version("new_flow",take(profile(current,!!speed).source,"snapshot_v8_direct_method_dispatch_impl"))+main;
   const file=path.join(work,"contract-"+speed+".cpp"),exe=path.join(work,"contract-"+speed+".exe");
   fs.writeFileSync(file,code,{flag:"wx"});
-  const args=["/nologo","/std:c++20","/EHsc","/utf-8","/O2","/MT","/DJSBRADGE_NATIVE_CALL_SPEED="+speed,file,"/Fo:"+path.join(work,"contract-"+speed+".obj"),"/Fe:"+exe];
+  const args=["/nologo","/std:c++20","/EHsc","/utf-8","/O2","/MT","/DGODOTTSX_NATIVE_CALL_SPEED="+speed,file,"/Fo:"+path.join(work,"contract-"+speed+".obj"),"/Fe:"+exe];
   const built=cp.spawnSync(settings.compilerExecutable,args,{cwd:work,env,encoding:"utf8",windowsHide:true,timeout:60000});
   fs.writeFileSync(path.join(work,"compile-"+speed+".json"),JSON.stringify(built,null,2)+"\n");assert.equal(built.status,0,built.stdout+built.stderr);
   const ran=cp.spawnSync(exe,[],{cwd:work,encoding:"utf8",windowsHide:true,timeout:10000});

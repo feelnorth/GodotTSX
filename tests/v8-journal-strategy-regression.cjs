@@ -22,7 +22,7 @@ function verify(s){
 }
 function run(){
  require("./v8-method-post-call-capture-regression.cjs").run();
- const s=require("./helpers/v8-zero-argument-completion-source.cjs").restore(fs.readFileSync(path.join(root,"native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),"utf8"),"v8_typed_bindings.cpp",true);verify(s);
+ const s=require("./helpers/v8-zero-argument-completion-source.cjs").restore(fs.readFileSync(path.join(root,"native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"),"utf8"),"v8_typed_bindings.cpp",true);verify(s);
  const mutations=[
  ["arena != nullptr && arena->js_turn_journal_active()","arena != nullptr"],
  ["return body(nullptr);","return body(reinterpret_cast<ScopedV8FusedPostCallContext *>(1));"],

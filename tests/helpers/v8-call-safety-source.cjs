@@ -5,7 +5,7 @@ function createV8CallSafetySource() {
   return String.raw`
 function runCallSafety() {
   const checks = [];
-  globalThis.__jsbradgeCallSafetyProgress = checks;
+  globalThis.__godottsxCallSafetyProgress = checks;
   function ensure(condition, label) {
     if (!condition) throw new Error("call-safety: " + label);
   }

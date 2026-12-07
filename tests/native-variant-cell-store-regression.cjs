@@ -6,14 +6,14 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const header = read("native/jsbradge_runtime/core/jsbradge_variant_cell_store.h");
-const source = read("native/jsbradge_runtime/core/jsbradge_variant_cell_store.cpp");
-const callFrameHeader = read("native/jsbradge_runtime/core/jsbradge_typed_call_frame.h");
-const callFrameSource = read("native/jsbradge_runtime/core/jsbradge_typed_call_frame.cpp");
-const runtimeSources = read("native/jsbradge_runtime/build/scons/runtime_sources.py");
-const registryHeader = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h");
-const runtimeHeader = read("native/jsbradge_runtime/core/jsbradge_runtime.h");
-const runtimeSource = read("native/jsbradge_runtime/core/jsbradge_runtime.cpp");
+const header = read("native/godottsx_runtime/core/godottsx_variant_cell_store.h");
+const source = read("native/godottsx_runtime/core/godottsx_variant_cell_store.cpp");
+const callFrameHeader = read("native/godottsx_runtime/core/godottsx_typed_call_frame.h");
+const callFrameSource = read("native/godottsx_runtime/core/godottsx_typed_call_frame.cpp");
+const runtimeSources = read("native/godottsx_runtime/build/scons/runtime_sources.py");
+const registryHeader = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
+const runtimeHeader = read("native/godottsx_runtime/core/godottsx_runtime.h");
+const runtimeSource = read("native/godottsx_runtime/core/godottsx_runtime.cpp");
 const headlessValidation = read("godot-js-bridge-demo/tests/headless_variant_cell_store_validation.gd");
 
 for (const field of ["runtime_id", "slot", "generation", "kind"]) {
@@ -43,8 +43,8 @@ for (const method of [
   assert.match(header, new RegExp(`\\b${method}\\(`), `VariantCellStore 缺少 ${method}。`);
 }
 assert.match(header, /JSB_VARIANT_CELL_KIND_PACKED_ARRAY\s*=\s*4/);
-assert.match(header, /class JsBradgeVariantCellReleaseQueue/);
-assert.match(header, /std::shared_ptr<JsBradgeVariantCellReleaseQueue>/);
+assert.match(header, /class GodotTSXVariantCellReleaseQueue/);
+assert.match(header, /std::shared_ptr<GodotTSXVariantCellReleaseQueue>/);
 for (const error of [
   "WRONG_RUNTIME",
   "STALE_HANDLE",
@@ -104,13 +104,13 @@ for (const type of [
 }
 
 for (const method of ["size", "get_indexed", "set_indexed", "push_back", "clear", "has_key", "erase_key", "duplicate"]) {
-  const body = findMethodBody(source, `JsBradgeVariantCellStore::${method}`);
+  const body = findMethodBody(source, `GodotTSXVariantCellStore::${method}`);
   assert.doesNotMatch(body, /\b(read|write)\s*\(/, `${method} 不得经过 public read/write 复制整份 Variant。`);
   assert.doesNotMatch(body, /flush_release_queue|release_queue/, `${method} 不得 drain release queue 或获取其 mutex。`);
   assert.match(body, /validate_handle\s*\(/, `${method} 必须直接验证 runtime/generation/kind。`);
 }
 for (const method of ["size", "get_indexed", "set_indexed", "push_back", "clear", "duplicate"]) {
-  const body = findMethodBody(source, `JsBradgeVariantCellStore::${method}`);
+  const body = findMethodBody(source, `GodotTSXVariantCellStore::${method}`);
   for (const type of [
     "PACKED_BYTE_ARRAY",
     "PACKED_INT32_ARRAY",
@@ -140,19 +140,19 @@ assert.doesNotMatch(
   "PackedArray duplicate 应使用 Godot COW 值拷贝，避免在尚未写入时 eager 深拷贝 native storage。",
 );
 assert.match(packedDuplicateBody, /return PackedArray\(storage\)/);
-const compatibilityFlushBody = findMethodBody(source, "JsBradgeVariantCellStore::flush_release_queue");
+const compatibilityFlushBody = findMethodBody(source, "GodotTSXVariantCellStore::flush_release_queue");
 assert.doesNotMatch(
   compatibilityFlushBody,
   /drain_release_queue_on_owner_thread|->drain\s*\(/,
   "兼容 flush 仍被普通 wrapper 调用，不得获取 release queue mutex。",
 );
-const releaseBody = findMethodBody(source, "JsBradgeVariantCellStore::release");
+const releaseBody = findMethodBody(source, "GodotTSXVariantCellStore::release");
 assert.doesNotMatch(
   releaseBody,
   /drain_release_queue_on_owner_thread|release_queue/,
   "显式 owner-thread release 已精确释放 handle，不得为无关 GC queue 获取 mutex；queue 只在 safepoint/teardown 排空。",
 );
-const safepointBody = findMethodBody(source, "JsBradgeVariantCellStore::flush_release_queue_at_safepoint");
+const safepointBody = findMethodBody(source, "GodotTSXVariantCellStore::flush_release_queue_at_safepoint");
 assert.match(safepointBody, /drain_release_queue_on_owner_thread\s*\(/);
 assert.match(source, /release_queue_drain_count\s*\+=\s*1/);
 assert.match(source, /release_queue_drained_handle_count\s*\+=\s*releases\.size\(\)/);
@@ -179,7 +179,7 @@ assert.match(
   "每个原生到 JS 的 job 边界必须排空 VariantCell release queue。",
 );
 assert.doesNotMatch(
-  runtimeSource.replace(/Dictionary JsBradgeRuntime::call_runtime_function_at_safepoint[\s\S]*?\n\}/, ""),
+  runtimeSource.replace(/Dictionary GodotTSXRuntime::call_runtime_function_at_safepoint[\s\S]*?\n\}/, ""),
   /runtime_backend\(\)\.call_function/,
   "原生到 JS 的调用不得绕过统一 safepoint。",
 );
@@ -189,16 +189,16 @@ assert.match(runtimeSource, /run_runtime_gc[\s\S]*flush_release_queue_at_safepoi
 assert.match(runtimeSource, /variant_cells\(\)\.teardown\(\)/);
 
 for (const flag of ["INPUT", "OUTPUT", "INOUT", "HANDLE", "SNAPSHOT"]) {
-  assert.match(callFrameHeader, new RegExp(`JSBRADGE_TYPED_ARG_${flag}`));
+  assert.match(callFrameHeader, new RegExp(`GODOTTSX_TYPED_ARG_${flag}`));
 }
-assert.match(callFrameHeader, /struct JsBradgeTypedArgDescriptorV2/);
-assert.match(callFrameHeader, /struct JsBradgeTypedMutationRecordV2/);
+assert.match(callFrameHeader, /struct GodotTSXTypedArgDescriptorV2/);
+assert.match(callFrameHeader, /struct GodotTSXTypedMutationRecordV2/);
 assert.match(callFrameHeader, /push_v2\(/);
 assert.match(callFrameHeader, /push_mutation\(/);
 assert.match(callFrameSource, /mutation_count/);
-assert.match(runtimeSources, /core\/jsbradge_variant_cell_store\.cpp/);
-assert.match(registryHeader, /JsBradgeVariantCellStore\s*&variant_cells\(\)/);
-assert.match(registryHeader, /JsBradgeVariantCellStore\s+variant_cell_store/);
+assert.match(runtimeSources, /core\/godottsx_variant_cell_store\.cpp/);
+assert.match(registryHeader, /GodotTSXVariantCellStore\s*&variant_cells\(\)/);
+assert.match(registryHeader, /GodotTSXVariantCellStore\s+variant_cell_store/);
 assert.match(runtimeHeader, /Dictionary get_variant_cell_store_report\(\) const/);
 assert.match(runtimeSource, /D_METHOD\("get_variant_cell_store_report"\)/);
 for (const evidence of [

@@ -1,4 +1,4 @@
-// @jsbradge-aot
+// @godottsx-aot
 // ============================================================================
 // 标准范例 1：纯数值原生 Auto-AOT 核心模块（physics_kernels.aot.ts）
 // ----------------------------------------------------------------------------
@@ -6,7 +6,7 @@
 // 1. 顶层只写同步 function / export function，不要在外面套 export class！
 // 2. 调用端通过 `import * as PhysicsKernels from "./kernels/physics_kernels.aot"`
 //    即可使用 `PhysicsKernels.calcMitigatedDamage(...)` 静态点号风格调用。
-// 3. 文件后缀 `.aot.ts` 或首行 `// @jsbradge-aot` 会开启编译期强校验：
+// 3. 文件后缀 `.aot.ts` 或首行 `// @godottsx-aot` 会开启编译期强校验：
 //    若不慎引入引擎节点或动态对象，打包期将立即报错阻断，防止静默退化。
 // ============================================================================
 

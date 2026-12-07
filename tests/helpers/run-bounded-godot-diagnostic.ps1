@@ -14,7 +14,7 @@ try {
   # Arguments are fixed except the validated absolute project directory.
   $diagnosticArguments = @('--headless', '--path', ('"' + $ProjectDirectory + '"'),
     '--script', 'res://tests/ref_gc.gd', '--quit-after', '600')
-  if ($PackedValidation) { $diagnosticArguments = @('--headless', '--main-loop', 'JsBradgeValidationMainLoop', '--quit-after', '600') }
+  if ($PackedValidation) { $diagnosticArguments = @('--headless', '--main-loop', 'GodotTSXValidationMainLoop', '--quit-after', '600') }
   $diagnosticProcess = Start-Process -FilePath $GodotExecutable -ArgumentList $diagnosticArguments `
     -WorkingDirectory $ProjectDirectory -WindowStyle Hidden -PassThru `
     -RedirectStandardOutput (Join-Path $OutputDirectory 'stdout.log') `

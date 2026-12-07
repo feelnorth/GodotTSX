@@ -6,21 +6,21 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const bindings = require("./helpers/v8-owned-value-completion-source.cjs").historicalBytes(path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp")).toString("utf8");
+const bindings = require("./helpers/v8-owned-value-completion-source.cjs").historicalBytes(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp")).toString("utf8");
 const arenaHeader = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h"),
+  path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_object_arena.h"),
   "utf8",
 );
 const arenaSource = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp"),
+  path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp"),
   "utf8",
 );
 const generatedHeader = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/generated/godot_v8_fast_bindings.h"),
+  path.join(root, "native/godottsx_runtime/generated/godot_v8_fast_bindings.h"),
   "utf8",
 );
 const generatedSource = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/generated/godot_v8_fast_bindings.cpp"),
+  path.join(root, "native/godottsx_runtime/generated/godot_v8_fast_bindings.cpp"),
   "utf8",
 );
 const generator = fs.readFileSync(
@@ -28,7 +28,7 @@ const generator = fs.readFileSync(
   "utf8",
 );
 const runtimeSources = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/build/scons/runtime_sources.py"),
+  path.join(root, "native/godottsx_runtime/build/scons/runtime_sources.py"),
   "utf8",
 );
 const dispatchDiagnostic = fs.readFileSync(
@@ -134,7 +134,7 @@ assert.match(enabled, /return false;/u,
   "Fast API 在无重入/分配/错误等价性证明前必须统一隔离。");
 assert.doesNotMatch(enabled, /getenv|return true|configured/u,
   "环境变量不得绕过 Fast API 安全隔离。");
-assert.doesNotMatch(fastMethod, /getenv|JSBRADGE_V8_FAST_API/u);
+assert.doesNotMatch(fastMethod, /getenv|GODOTTSX_V8_FAST_API/u);
 
 const collectSignature = "function collectV8FastRequiredObjectMethods(";
 const collect = functionBody(generator, collectSignature);
@@ -325,18 +325,18 @@ for (const counter of [
   assert.match(arenaHeader, new RegExp(counter, "u"));
   assert.match(arenaSource, new RegExp(counter, "u"));
 }
-assert.match(arenaHeader, /#if JSBRADGE_ENABLE_TEST_PROBES[\s\S]*?note_builtin_method_call/u);
-assert.match(arenaSource, /#if JSBRADGE_ENABLE_TEST_PROBES[\s\S]*?callBuiltinMethodCount/u);
+assert.match(arenaHeader, /#if GODOTTSX_ENABLE_TEST_PROBES[\s\S]*?note_builtin_method_call/u);
+assert.match(arenaSource, /#if GODOTTSX_ENABLE_TEST_PROBES[\s\S]*?callBuiltinMethodCount/u);
 const builtinCallback = functionBody(bindings, "void v8_call_builtin_typed_method_internal(");
 assert.match(
   builtinCallback,
-  /#if JSBRADGE_ENABLE_TEST_PROBES[\s\S]*?note_builtin_method_call/u,
+  /#if GODOTTSX_ENABLE_TEST_PROBES[\s\S]*?note_builtin_method_call/u,
   "callBuiltinMethod counter must be compiled out of release builds.",
 );
-assert.match(arenaHeader, /#if JSBRADGE_ENABLE_TEST_PROBES[\s\S]*?note_fast_api_method_result/u);
-assert.match(arenaSource, /#if JSBRADGE_ENABLE_TEST_PROBES[\s\S]*?fastApiMethodCallCount/u);
-assert.match(dispatchDiagnostic, /jsbradge\/generated\/godot\.full\.generated\.js/u);
-assert.match(dispatchDiagnostic, /jsbradge\/generated\/godot\.full\.ids\.js/u);
+assert.match(arenaHeader, /#if GODOTTSX_ENABLE_TEST_PROBES[\s\S]*?note_fast_api_method_result/u);
+assert.match(arenaSource, /#if GODOTTSX_ENABLE_TEST_PROBES[\s\S]*?fastApiMethodCallCount/u);
+assert.match(dispatchDiagnostic, /godottsx\/generated\/godot\.full\.generated\.js/u);
+assert.match(dispatchDiagnostic, /godottsx\/generated\/godot\.full\.ids\.js/u);
 assert.match(dispatchDiagnostic, /callBuiltinMethodCount/u);
 
 require("./v8-scalar-carrier-regression.cjs");

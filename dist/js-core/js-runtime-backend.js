@@ -48,8 +48,8 @@ export function validateJsBundleManifest(value) {
     }
     if (typeof manifest.sourceMap !== "boolean")
         errors.push("sourceMap must be boolean");
-    if (manifest.runtimeContract !== "jsbradge-jsenv-v1")
-        errors.push("runtimeContract must be jsbradge-jsenv-v1");
+    if (manifest.runtimeContract !== "godottsx-jsenv-v1")
+        errors.push("runtimeContract must be godottsx-jsenv-v1");
     if (!Array.isArray(manifest.supportedBackends) || manifest.supportedBackends.length === 0) {
         errors.push("supportedBackends must be a non-empty array");
     }

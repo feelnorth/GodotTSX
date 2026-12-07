@@ -16,7 +16,7 @@ const fresh = api.assertNativeRuntimeArtifactFresh({root, artifactPath: artifact
   buildInputPaths: api.windowsV8RuntimeBuildInputPaths(root)});
 assert.equal(fresh.fresh, true);
 const sha = file => crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
-const dll = path.join(project, "addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll");
+const dll = path.join(project, "addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll");
 fs.copyFileSync(artifact.artifactPath, dll);
 assert.equal(sha(dll), fresh.provenance.artifactSha256);
 fs.copyFileSync(artifact.artifactPath + ".provenance.json", path.join(base, "demo-runtime.provenance.json"));
@@ -41,7 +41,7 @@ const run = cp.spawnSync(host.commonHost.realPath, args, {cwd: project, windowsH
   env: {...process.env, APPDATA: path.join(base, "demo-user-home")}});
 const output = (run.stdout || "") + (run.stderr || "");
 fs.writeFileSync(log, output, {flag: "wx"});
-const smoke = output.match(/^jsbradge_smoke:([^\r\n]+)/m)?.[1];
+const smoke = output.match(/^godottsx_smoke:([^\r\n]+)/m)?.[1];
 const report = smoke ? JSON.parse(smoke) : null;
 const evidence = {status: run.status, error: run.error?.message || null, host: host.commonHostProvenance,
   dllSha256: sha(dll), report, sourceScript: "src/Player.ts", scene: "main.tscn",

@@ -1,6 +1,6 @@
 "use strict";
 
-const RUNTIME_EVIDENCE_CHANNEL = "jsbradge-runtime-evidence";
+const RUNTIME_EVIDENCE_CHANNEL = "godottsx-runtime-evidence";
 const RUNTIME_EVIDENCE_SCHEMA_VERSION = 1;
 const RUNTIME_EVIDENCE_KIND = "runtime-evidence-envelope";
 const MAX_RUNTIME_EVIDENCE_ENTRIES = 8;
@@ -150,13 +150,13 @@ function createRuntimeEvidenceChannelSource() {
   ${equalRuntimeEvidenceRecord.toString()}
   ${normalizeRuntimeEvidenceEnvelope.toString()}
 
-  root.__jsbradgeRuntimeEvidence = Array.isArray(root.__jsbradgeRuntimeEvidence)
-    ? root.__jsbradgeRuntimeEvidence.slice(-MAX_RUNTIME_EVIDENCE_ENTRIES)
+  root.__godottsxRuntimeEvidence = Array.isArray(root.__godottsxRuntimeEvidence)
+    ? root.__godottsxRuntimeEvidence.slice(-MAX_RUNTIME_EVIDENCE_ENTRIES)
     : [];
-  root.__jsbradgeRecordRuntimeEvidence = recordRuntimeEvidence;
+  root.__godottsxRecordRuntimeEvidence = recordRuntimeEvidence;
 
   function recordRuntimeEvidence(source, detail) {
-    const profile = root.__jsbradgeMiniGameProfile || {};
+    const profile = root.__godottsxMiniGameProfile || {};
     const envelope = normalizeRuntimeEvidenceEnvelope({
       channel: RUNTIME_EVIDENCE_CHANNEL,
       schemaVersion: RUNTIME_EVIDENCE_SCHEMA_VERSION,
@@ -170,19 +170,19 @@ function createRuntimeEvidenceChannelSource() {
       timestamp: Date.now(),
       detail: detail
     });
-    const evidence = Array.isArray(root.__jsbradgeRuntimeEvidence)
-      ? root.__jsbradgeRuntimeEvidence
+    const evidence = Array.isArray(root.__godottsxRuntimeEvidence)
+      ? root.__godottsxRuntimeEvidence
       : [];
     evidence.push(envelope);
     if (evidence.length > MAX_RUNTIME_EVIDENCE_ENTRIES) {
       evidence.splice(0, evidence.length - MAX_RUNTIME_EVIDENCE_ENTRIES);
     }
-    root.__jsbradgeRuntimeEvidence = evidence;
+    root.__godottsxRuntimeEvidence = evidence;
     if (typeof persistRuntimeLogSnapshot === "function") {
       persistRuntimeLogSnapshot();
     }
 
-    const endpoint = String(root.__jsbradgeRuntimeLogEndpoint || "");
+    const endpoint = String(root.__godottsxRuntimeLogEndpoint || "");
     const hostRequest = root.wx && typeof root.wx.request === "function"
       ? root.wx.request.bind(root.wx)
       : root.tt && typeof root.tt.request === "function"
@@ -190,8 +190,8 @@ function createRuntimeEvidenceChannelSource() {
         : null;
     if (endpoint && hostRequest) {
       try {
-        if (typeof root.__jsbradgeRecordHostActivity === "function") {
-          root.__jsbradgeRecordHostActivity("game-runtime-evidence.request", {
+        if (typeof root.__godottsxRecordHostActivity === "function") {
+          root.__godottsxRecordHostActivity("game-runtime-evidence.request", {
             endpoint: endpoint,
             source: envelope.source,
             schemaVersion: envelope.schemaVersion
@@ -205,7 +205,7 @@ function createRuntimeEvidenceChannelSource() {
             level: "evidence",
             source: "runtime-evidence-envelope",
             runtimeEvidence: envelope,
-            session: String(root.__jsbradgeRuntimeLogSession || ""),
+            session: String(root.__godottsxRuntimeLogSession || ""),
             timestamp: envelope.timestamp
           },
           fail: function ignoreRuntimeEvidenceRequestFailure() {},

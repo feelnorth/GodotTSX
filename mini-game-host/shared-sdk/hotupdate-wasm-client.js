@@ -75,7 +75,7 @@ class MiniGameDualHotUpdateVm {
     this.disposed = false;
   }
 
-  static async instantiate({ wasmSource, wasmPathInPackage = "wasm/jsbradge_hotupdate_vm.wasm.br", nodeCapacity = 16384 } = {}) {
+  static async instantiate({ wasmSource, wasmPathInPackage = "wasm/godottsx_hotupdate_vm.wasm.br", nodeCapacity = 16384 } = {}) {
     let instRef = null;
     const imports = createStandaloneWasmImports(() => (instRef ? instRef.exports.memory : null));
 
@@ -260,7 +260,7 @@ class MiniGameDualHotUpdateVm {
 
 /**
  * Co-Linear Memory Hot-Update Tier-2 Kernel Client:
- * Operates directly inside `jsbradge_runtime.wasm` sharing Godot's single `WebAssembly.Memory`
+ * Operates directly inside `godottsx_runtime.wasm` sharing Godot's single `WebAssembly.Memory`
  * (0 extra WASM heap overhead on iOS low-end minigames + direct C++ GDExtension `ptrcall`!).
  */
 class MiniGameCoLinearHotUpdateKernel {
@@ -270,11 +270,11 @@ class MiniGameCoLinearHotUpdateKernel {
   }
 
   alloc(byteLen) {
-    return this.exports.jsbradge_typed_abi_alloc(byteLen >>> 0) >>> 0;
+    return this.exports.godottsx_typed_abi_alloc(byteLen >>> 0) >>> 0;
   }
 
   free(ptr) {
-    if (ptr) this.exports.jsbradge_typed_abi_free(ptr >>> 0);
+    if (ptr) this.exports.godottsx_typed_abi_free(ptr >>> 0);
   }
 
   loadRawTvmBytecode(tvmBytes) {
@@ -285,7 +285,7 @@ class MiniGameCoLinearHotUpdateKernel {
     if (!ptr) throw new Error("共享线性内存分配 TVM 字节码失败");
     try {
       new Uint8Array(this.memory.buffer).set(u8, ptr);
-      const count = this.exports.jsbradge_hotupdate_tvm_load_raw(ptr, u8.length);
+      const count = this.exports.godottsx_hotupdate_tvm_load_raw(ptr, u8.length);
       if (count < 0) throw new Error(`挂载同址 TVM 超指令核失败: rc=${count}`);
       return count;
     } finally {
@@ -295,7 +295,7 @@ class MiniGameCoLinearHotUpdateKernel {
 
   bindInstance(instId, fieldCount, runtimeId = 0, handleLo = 0, handleHi = 0) {
     const ptr =
-      this.exports.jsbradge_hotupdate_tvm_bind_instance(
+      this.exports.godottsx_hotupdate_tvm_bind_instance(
         instId | 0,
         runtimeId >>> 0,
         handleLo >>> 0,
@@ -310,7 +310,7 @@ class MiniGameCoLinearHotUpdateKernel {
   }
 
   callF64(funcId, selfInstId = -1, a0 = 0, a1 = 0, a2 = 0, a3 = 0, argc = 0) {
-    return this.exports.jsbradge_hotupdate_tvm_call_f64(
+    return this.exports.godottsx_hotupdate_tvm_call_f64(
       funcId >>> 0,
       selfInstId | 0,
       +a0,
@@ -324,7 +324,7 @@ class MiniGameCoLinearHotUpdateKernel {
   callLinearBuffer(funcId, bufPtr, bufByteLen, iArg = 0, fArg0 = 0, fArg1 = 0, selfInstId = -1) {
     const outPtr = this.alloc(8);
     try {
-      const rc = this.exports.jsbradge_hotupdate_tvm_call_buf(
+      const rc = this.exports.godottsx_hotupdate_tvm_call_buf(
         funcId >>> 0,
         selfInstId | 0,
         bufPtr >>> 0,
@@ -352,7 +352,7 @@ class MiniGameCoLinearHotUpdateKernel {
       if (count > 0) {
         new Int32Array(this.memory.buffer, ptr, count).set(instIdsInt32);
       }
-      const rc = this.exports.jsbradge_hotupdate_tvm_tick_batch(ptr, count, funcId >>> 0, +delta);
+      const rc = this.exports.godottsx_hotupdate_tvm_tick_batch(ptr, count, funcId >>> 0, +delta);
       if (rc !== 0) {
         const trap = this.getLastTrap();
         throw new Error(trap ? trap.token : `同址批量实体 Tick 失败: rc=${rc}`);
@@ -365,7 +365,7 @@ class MiniGameCoLinearHotUpdateKernel {
   getLastTrap() {
     const ptr = this.alloc(16);
     try {
-      const trapped = this.exports.jsbradge_hotupdate_tvm_last_trap(ptr);
+      const trapped = this.exports.godottsx_hotupdate_tvm_last_trap(ptr);
       if (!trapped) return null;
       const u32 = new Uint32Array(this.memory.buffer, ptr, 4);
       const trapCode = u32[3] | 0;

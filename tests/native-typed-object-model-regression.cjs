@@ -6,23 +6,23 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const runtimeRoot = path.join(root, "native", "jsbradge_runtime");
+const runtimeRoot = path.join(root, "native", "godottsx_runtime");
 
-const handlesHeader = read("core/jsbradge_typed_handles.h");
-const handlesImpl = read("core/jsbradge_typed_handles.cpp");
-const codecImpl = read("core/jsbradge_typed_value_codec.cpp");
+const handlesHeader = read("core/godottsx_typed_handles.h");
+const handlesImpl = read("core/godottsx_typed_handles.cpp");
+const codecImpl = read("core/godottsx_typed_value_codec.cpp");
 const runtimeSources = read("build/scons/runtime_sources.py");
 
-assertContains(handlesHeader, "struct JsBradgeTypedObjectHandle", "typed handle struct");
+assertContains(handlesHeader, "struct GodotTSXTypedObjectHandle", "typed handle struct");
 assertContains(handlesHeader, "ObjectID object_id", "typed handle ObjectID");
 assertContains(handlesHeader, "uint32_t class_id", "typed handle class id");
 assertContains(handlesHeader, "uint32_t generation", "typed handle generation");
-assertContains(handlesHeader, "enum class JsBradgeTypedError", "typed error enum");
-assertContains(handlesHeader, "JsBradgeTypedObjectHandle *resolve", "typed handle resolve metadata signature");
+assertContains(handlesHeader, "enum class GodotTSXTypedError", "typed error enum");
+assertContains(handlesHeader, "GodotTSXTypedObjectHandle *resolve", "typed handle resolve metadata signature");
 
 assertContains(handlesImpl, "JSB_OBJECT_DISPOSED", "object disposed error mapping");
 assertContains(handlesImpl, "JSB_TYPE_MISMATCH", "type mismatch error mapping");
-assertContains(handlesImpl, "JsBradgeTypedObjectHandle *JsBradgeTypedHandleStore::resolve", "typed handle resolve implementation signature");
+assertContains(handlesImpl, "GodotTSXTypedObjectHandle *GodotTSXTypedHandleStore::resolve", "typed handle resolve implementation signature");
 assertContains(handlesImpl, "expected_class_id != 0", "class id wildcard handling");
 assertContains(handlesImpl, "handle->native_ptr = object", "native pointer refresh");
 
@@ -36,13 +36,13 @@ assertContains(codecImpl, "Color", "Color typed value support");
 assertContains(codecImpl, "encode_color", "Color encoder");
 assertContains(codecImpl, "decode_color", "Color decoder");
 
-assertContains(runtimeSources, "core/jsbradge_typed_handles.cpp", "typed handle source entry");
-assertContains(runtimeSources, "core/jsbradge_typed_value_codec.cpp", "typed value codec source entry");
+assertContains(runtimeSources, "core/godottsx_typed_handles.cpp", "typed handle source entry");
+assertContains(runtimeSources, "core/godottsx_typed_value_codec.cpp", "typed value codec source entry");
 
 for (const [label, source] of [
   ["typed handle header", handlesHeader],
   ["typed handle implementation", handlesImpl],
-  ["typed value codec header", read("core/jsbradge_typed_value_codec.h")],
+  ["typed value codec header", read("core/godottsx_typed_value_codec.h")],
   ["typed value codec implementation", codecImpl],
 ]) {
   assert.doesNotMatch(source, /Dictionary/, `${label} must not use Dictionary string protocol traces.`);

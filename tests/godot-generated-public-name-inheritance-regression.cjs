@@ -54,7 +54,7 @@ console.log("Godot generated public-name inheritance regression passed.");
 
 function parseGeneratedClassSymbols(source) {
   const result = new Map();
-  const pattern = /visitor\(JsBradgeGeneratedTypedClassInfo\{"([^"]+)",\s*(JSB_CLASS_[A-Z0-9_]+),\s*(?:true|false),\s*(?:[A-Za-z0-9_]+|nullptr)\}, user_data\);/g;
+  const pattern = /visitor\(GodotTSXGeneratedTypedClassInfo\{"([^"]+)",\s*(JSB_CLASS_[A-Z0-9_]+),\s*(?:true|false),\s*(?:[A-Za-z0-9_]+|nullptr)\}, user_data\);/g;
   for (const match of source.matchAll(pattern)) result.set(match[2], match[1]);
   assert.ok(result.size > 100, "generated class visitor must expose the real full class surface");
   return result;
@@ -62,17 +62,17 @@ function parseGeneratedClassSymbols(source) {
 
 function parseGeneratedMembers(source, classNameBySymbol) {
   const result = [];
-  const methodPattern = /visitor\(JsBradgeGeneratedTypedMethodInfo\{"([^"]+)",\s*"([^"]+)",\s*(JSB_CLASS_[A-Z0-9_]+),\s*(\d+),\s*\d+,\s*\d+,\s*JsBradgeTypedDisposalMode::[A-Z_]+\}, user_data\);/g;
+  const methodPattern = /visitor\(GodotTSXGeneratedTypedMethodInfo\{"([^"]+)",\s*"([^"]+)",\s*(JSB_CLASS_[A-Z0-9_]+),\s*(\d+),\s*\d+,\s*\d+,\s*GodotTSXTypedDisposalMode::[A-Z_]+\}, user_data\);/g;
   for (const match of source.matchAll(methodPattern)) {
     result.push(member("method", match[1], match[2], classNameBySymbol.get(match[3]), Number(match[4])));
   }
-  const propertyPattern = /visitor\(JsBradgeGeneratedTypedPropertyInfo\{"([^"]+)",\s*"([^"]+)",\s*(JSB_CLASS_[A-Z0-9_]+),\s*(\d+)\}, user_data\);/g;
+  const propertyPattern = /visitor\(GodotTSXGeneratedTypedPropertyInfo\{"([^"]+)",\s*"([^"]+)",\s*(JSB_CLASS_[A-Z0-9_]+),\s*(\d+)\}, user_data\);/g;
   for (const match of source.matchAll(propertyPattern)) {
     const className = classNameBySymbol.get(match[3]);
     const propertyId = Number(match[4]);
     result.push(member("property", match[1], match[2], className, propertyId));
   }
-  const signalPattern = /visitor\(JsBradgeGeneratedTypedSignalInfo\{"([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*(JSB_CLASS_[A-Z0-9_]+),\s*(\d+),\s*\d+\}, user_data\);/g;
+  const signalPattern = /visitor\(GodotTSXGeneratedTypedSignalInfo\{"([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*(JSB_CLASS_[A-Z0-9_]+),\s*(\d+),\s*\d+\}, user_data\);/g;
   for (const match of source.matchAll(signalPattern)) {
     const className = classNameBySymbol.get(match[4]);
     const signalId = Number(match[5]);

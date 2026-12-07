@@ -2,8 +2,8 @@ extends SceneTree
 
 
 func _init() -> void:
-	var plugin_script: Script = load("res://addons/jsbradge_editor/plugin.gd")
-	var panel_script: Script = load("res://addons/jsbradge_editor/jsbradge_debugger_panel.gd")
+	var plugin_script: Script = load("res://addons/godottsx_editor/plugin.gd")
+	var panel_script: Script = load("res://addons/godottsx_editor/godottsx_debugger_panel.gd")
 	if plugin_script == null or panel_script == null:
 		printerr("editor_debugger_panel_script_load_failed")
 		quit(1)
@@ -62,13 +62,13 @@ func _init() -> void:
 			quit(1)
 			return
 
-	if String(panel.name) != "JsBradgeDebuggerPanel":
+	if String(panel.name) != "GodotTSXDebuggerPanel":
 		printerr("editor_debugger_panel_name_invalid")
 		quit(1)
 		return
 
 	panel.call("_render_snapshot", {
-		"protocolVersion": "jsbradge-debug-v1",
+		"protocolVersion": "godottsx-debug-v1",
 		"backend": {"kind": "native-embedded", "engine": "quickjs-ng"},
 		"runtimeHealth": {"dispatchCount": 0, "failedDispatchCount": 0},
 		"scriptRecords": {
@@ -123,7 +123,7 @@ func _init() -> void:
 		quit(1)
 		return
 	var debug_config: Dictionary = panel.call("_build_debug_config_snapshot")
-	if debug_config.get("schemaVersion", "") != "jsbradge-debug-config-v1":
+	if debug_config.get("schemaVersion", "") != "godottsx-debug-config-v1":
 		printerr("editor_debugger_panel_debug_config_schema_invalid:%s" % JSON.stringify(debug_config))
 		quit(1)
 		return
@@ -161,7 +161,7 @@ func _init() -> void:
 		]
 	})
 	var protocol_snapshot: Dictionary = panel.call("_build_debug_protocol_snapshot")
-	if protocol_snapshot.get("protocolVersion", "") != "jsbradge-debug-v1":
+	if protocol_snapshot.get("protocolVersion", "") != "godottsx-debug-v1":
 		printerr("editor_debugger_panel_protocol_snapshot_version_invalid:%s" % JSON.stringify(protocol_snapshot))
 		quit(1)
 		return
@@ -221,7 +221,7 @@ func _init() -> void:
 		printerr("editor_debugger_panel_apply_debug_config_watch_expression_invalid:%s" % expression_edit.text)
 		quit(1)
 		return
-	var profile_path := "user://jsbradge-debugger-panel-validation-profiles.json"
+	var profile_path := "user://godottsx-debugger-panel-validation-profiles.json"
 	panel.set("_debug_profile_store_path", profile_path)
 	var profile_file_path_edit: LineEdit = panel.get("_profile_file_path_edit")
 	if profile_file_path_edit == null:
@@ -293,7 +293,7 @@ func _init() -> void:
 		printerr("editor_debugger_panel_save_portable_profile_failed:%s" % JSON.stringify(save_result))
 		quit(1)
 		return
-	var export_path := "user://jsbradge-debugger-panel-portable-profile.json"
+	var export_path := "user://godottsx-debugger-panel-portable-profile.json"
 	var profile_name_edit: LineEdit = panel.get("_profile_name_edit")
 	profile_name_edit.text = "portable-profile"
 	profile_file_path_edit.text = export_path
@@ -303,7 +303,7 @@ func _init() -> void:
 		printerr("editor_debugger_panel_export_profile_failed:%s" % JSON.stringify(export_result))
 		quit(1)
 		return
-	if export_result.get("schemaVersion", "") != "jsbradge-debug-profile-file-v1":
+	if export_result.get("schemaVersion", "") != "godottsx-debug-profile-file-v1":
 		printerr("editor_debugger_panel_export_profile_schema_invalid:%s" % JSON.stringify(export_result))
 		quit(1)
 		return
@@ -323,7 +323,7 @@ func _init() -> void:
 		printerr("editor_debugger_panel_imported_profile_load_failed:%s" % JSON.stringify(load_result))
 		quit(1)
 		return
-	var corrupt_path := "user://jsbradge-debugger-panel-corrupt-profile.json"
+	var corrupt_path := "user://godottsx-debugger-panel-corrupt-profile.json"
 	var corrupt_file := FileAccess.open(corrupt_path, FileAccess.WRITE)
 	corrupt_file.store_string("{not-json")
 	corrupt_file.close()
@@ -334,7 +334,7 @@ func _init() -> void:
 		printerr("editor_debugger_panel_corrupt_profile_import_invalid:%s" % JSON.stringify(corrupt_import_result))
 		quit(1)
 		return
-	var session_path := "user://jsbradge-debugger-panel-session.json"
+	var session_path := "user://godottsx-debugger-panel-session.json"
 	session_file_path_edit.text = session_path
 	panel.call("_on_export_debug_session_file_pressed")
 	var session_export_result: Dictionary = JSON.parse_string(panel.get("_summary_output").text.split("\n", false, 1)[1])
@@ -342,7 +342,7 @@ func _init() -> void:
 		printerr("editor_debugger_panel_export_session_failed:%s" % JSON.stringify(session_export_result))
 		quit(1)
 		return
-	if session_export_result.get("schemaVersion", "") != "jsbradge-debug-session-file-v1":
+	if session_export_result.get("schemaVersion", "") != "godottsx-debug-session-file-v1":
 		printerr("editor_debugger_panel_export_session_schema_invalid:%s" % JSON.stringify(session_export_result))
 		quit(1)
 		return
@@ -352,15 +352,15 @@ func _init() -> void:
 		quit(1)
 		return
 	var session_payload: Dictionary = JSON.parse_string(session_file.get_as_text())
-	if session_payload.get("schemaVersion", "") != "jsbradge-debug-session-file-v1":
+	if session_payload.get("schemaVersion", "") != "godottsx-debug-session-file-v1":
 		printerr("editor_debugger_panel_session_file_schema_invalid:%s" % JSON.stringify(session_payload))
 		quit(1)
 		return
-	if session_payload.get("debugConfig", {}).get("schemaVersion", "") != "jsbradge-debug-config-v1":
+	if session_payload.get("debugConfig", {}).get("schemaVersion", "") != "godottsx-debug-config-v1":
 		printerr("editor_debugger_panel_session_debug_config_missing:%s" % JSON.stringify(session_payload))
 		quit(1)
 		return
-	if session_payload.get("debugProtocolSnapshot", {}).get("protocolVersion", "") != "jsbradge-debug-v1":
+	if session_payload.get("debugProtocolSnapshot", {}).get("protocolVersion", "") != "godottsx-debug-v1":
 		printerr("editor_debugger_panel_session_protocol_snapshot_missing:%s" % JSON.stringify(session_payload))
 		quit(1)
 		return
@@ -397,7 +397,7 @@ func _init() -> void:
 		printerr("editor_debugger_panel_import_session_watch_results_not_restored:%s" % JSON.stringify(protocol_snapshot))
 		quit(1)
 		return
-	var invalid_session_path := "user://jsbradge-debugger-panel-invalid-session.json"
+	var invalid_session_path := "user://godottsx-debugger-panel-invalid-session.json"
 	var invalid_session_file := FileAccess.open(invalid_session_path, FileAccess.WRITE)
 	invalid_session_file.store_string("{\"schemaVersion\":\"wrong\"}")
 	invalid_session_file.close()

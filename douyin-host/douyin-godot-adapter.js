@@ -23,11 +23,11 @@
     if (typeof require === 'function') {
       return require('../mini-game-host/shared-sdk/minigame-binary-io.js');
     }
-    var fallback = root.__jsbradgeSharedBinaryIo || (gameGlobal && gameGlobal.__jsbradgeSharedBinaryIo) || null;
+    var fallback = root.__godottsxSharedBinaryIo || (gameGlobal && gameGlobal.__godottsxSharedBinaryIo) || null;
     if (fallback && typeof fallback.createMiniGameBinaryIo === 'function') {
       return fallback;
     }
-    throw new Error('JsBradge shared minigame-binary-io module is unavailable.');
+    throw new Error('GodotTSX shared minigame-binary-io module is unavailable.');
   }
 
   var binaryIo = loadSharedBinaryIo().createMiniGameBinaryIo({ root: root });
@@ -45,7 +45,7 @@
   gameGlobal.GameGlobal = gameGlobal;
   root.window = root.window || root;
   root.self = root.self || root.window;
-  root.navigator = root.navigator || { userAgent: 'JsBradge Douyin MiniGame' };
+  root.navigator = root.navigator || { userAgent: 'GodotTSX Douyin MiniGame' };
   root.devicePixelRatio = root.devicePixelRatio || (systemInfo.pixelRatio || 1);
   var defaultWidth = Number(systemInfo.windowWidth || systemInfo.screenWidth) || 960;
   var defaultHeight = Number(systemInfo.windowHeight || systemInfo.screenHeight) || 600;
@@ -75,13 +75,13 @@
   }
   installDocumentCompat(root.document);
   installTouchEnvironment();
-  root.__jsbradgeCreateCanvas = root.__jsbradgeCreateCanvas || createCanvas;
-  gameGlobal.__jsbradgeCreateCanvas = root.__jsbradgeCreateCanvas;
+  root.__godottsxCreateCanvas = root.__godottsxCreateCanvas || createCanvas;
+  gameGlobal.__godottsxCreateCanvas = root.__godottsxCreateCanvas;
   installFetch();
   installWebAssemblyCompat();
   installAudioContextCompat();
   installTouchLifecycle();
-  root.__jsbradgeDouyinAdapterSnapshot = {
+  root.__godottsxDouyinAdapterSnapshot = {
     platform: 'douyin',
     apiNamespace: 'tt',
     hasTt: !!tt,
@@ -93,10 +93,10 @@
     hasWebAssembly: hasNativeWebAssemblyGlobal,
     hasTTWebAssembly: hasTtWebAssemblyGlobal,
     wasmInstantiateMode: isPathBasedWasmInstantiate ? 'path' : 'arraybuffer',
-    hasInstantiateWasm: typeof root.__jsbradgeInstantiateWasm === 'function',
+    hasInstantiateWasm: typeof root.__godottsxInstantiateWasm === 'function',
     hasTouchLifecycle: !!(tt && tt.onTouchStart && tt.onTouchEnd),
   };
-  gameGlobal.__jsbradgeDouyinAdapterSnapshot = root.__jsbradgeDouyinAdapterSnapshot;
+  gameGlobal.__godottsxDouyinAdapterSnapshot = root.__godottsxDouyinAdapterSnapshot;
 
   function resolveSystemInfo() {
     if (tt && typeof tt.getSystemInfoSync === 'function') {
@@ -159,10 +159,10 @@
       }
       return mapped;
     }
-    if (!target.__jsbradgeEventListeners) {
-      safeSetProp(target, '__jsbradgeEventListeners', Object.create(null));
+    if (!target.__godottsxEventListeners) {
+      safeSetProp(target, '__godottsxEventListeners', Object.create(null));
     }
-    return target.__jsbradgeEventListeners || listeners;
+    return target.__godottsxEventListeners || listeners;
   }
 
   function addTargetListener(target, type, listener) {
@@ -284,7 +284,7 @@
     if (!target || (typeof target !== 'object' && typeof target !== 'function')) {
       return;
     }
-    if (target.__jsbradgeEventTargetWrapped) {
+    if (target.__godottsxEventTargetWrapped) {
       return;
     }
     var nativeAddEventListener = typeof target.addEventListener === 'function' ? target.addEventListener : null;
@@ -314,8 +314,8 @@
     safeSetProp(target, 'dispatchEvent', function dispatchTargetEvent(event) {
       return dispatchTargetListeners(target, event);
     });
-    safeSetProp(target, '__jsbradgeEventListeners', targetListeners);
-    safeSetProp(target, '__jsbradgeEventTargetWrapped', true);
+    safeSetProp(target, '__godottsxEventListeners', targetListeners);
+    safeSetProp(target, '__godottsxEventTargetWrapped', true);
   }
 
   function installTouchTargetProperties(target) {
@@ -406,7 +406,7 @@
   }
 
   function installDocumentCompat(document) {
-    if (!document || document.__jsbradgeDocumentCompatWrapped) {
+    if (!document || document.__godottsxDocumentCompatWrapped) {
       return;
     }
     var nativeQuerySelector = document.querySelector;
@@ -450,7 +450,7 @@
       }
     });
     installEventTarget(document);
-    safeSetProp(document, '__jsbradgeDocumentCompatWrapped', true);
+    safeSetProp(document, '__godottsxDocumentCompatWrapped', true);
   }
 
   function queryCanvasElement(selector) {
@@ -494,8 +494,8 @@
     root.Headers = root.Headers || MiniHeaders;
     root.ReadableStream = root.ReadableStream || MiniReadableStream;
     root.Response = root.Response || MiniResponse;
-    if (!root.__jsbradgeNativeFetch && typeof root.fetch === 'function') {
-      root.__jsbradgeNativeFetch = root.fetch;
+    if (!root.__godottsxNativeFetch && typeof root.fetch === 'function') {
+      root.__godottsxNativeFetch = root.fetch;
     }
     root.fetch = fetchMiniGameFile;
   }
@@ -618,8 +618,8 @@
   function fetchMiniGameFile(input, init) {
     var url = normalizeFetchUrl(input);
     if (/^https?:\/\//i.test(url)) {
-      if (typeof root.__jsbradgeNativeFetch === 'function') {
-        return root.__jsbradgeNativeFetch.call(root, input, init);
+      if (typeof root.__godottsxNativeFetch === 'function') {
+        return root.__godottsxNativeFetch.call(root, input, init);
       }
       return requestRemote(url);
     }
@@ -681,7 +681,7 @@
   }
 
   function resolveCompressedGodotPackAsset(filePath) {
-    var map = root.__jsbradgeCompressedGodotPackAssets || (gameGlobal && gameGlobal.__jsbradgeCompressedGodotPackAssets);
+    var map = root.__godottsxCompressedGodotPackAssets || (gameGlobal && gameGlobal.__godottsxCompressedGodotPackAssets);
     if (!map || typeof map !== 'object') {
       return null;
     }
@@ -919,7 +919,7 @@
   }
 
   function resolveCompressedPackageWasmPath(wasmUrl) {
-    var compressedAssets = root.__jsbradgeCompressedGodotWasmAssets || (gameGlobal && gameGlobal.__jsbradgeCompressedGodotWasmAssets) || {};
+    var compressedAssets = root.__godottsxCompressedGodotWasmAssets || (gameGlobal && gameGlobal.__godottsxCompressedGodotWasmAssets) || {};
     var normalized = normalizePackageWasmPath(wasmUrl);
     if (normalized && compressedAssets[normalized]) {
       return normalizePackageWasmPath(compressedAssets[normalized]) || normalized;
@@ -1168,7 +1168,7 @@
       null;
     hasNativeWebAssemblyGlobal = !!nativeWebAssembly;
     hasTtWebAssemblyGlobal = !!ttWebAssembly;
-    var mode = String(root.__jsbradgeWasmInstantiateMode || '').toLowerCase();
+    var mode = String(root.__godottsxWasmInstantiateMode || '').toLowerCase();
     var hasTtInstantiate = Boolean(ttWebAssembly && typeof ttWebAssembly.instantiate === 'function');
     var preferTtPathInstantiate = mode !== 'arraybuffer' && hasTtInstantiate;
     var hostWebAssembly = preferTtPathInstantiate ? ttWebAssembly : (nativeWebAssembly || ttWebAssembly);
@@ -1272,12 +1272,12 @@
           });
         });
     };
-    root.__jsbradgeInstantiateWasm = instantiateDouyinWasmFn;
+    root.__godottsxInstantiateWasm = instantiateDouyinWasmFn;
     if (gameGlobal && typeof gameGlobal === 'object') {
-      gameGlobal.__jsbradgeInstantiateWasm = instantiateDouyinWasmFn;
+      gameGlobal.__godottsxInstantiateWasm = instantiateDouyinWasmFn;
     }
     if (root.window && root.window !== root && typeof root.window === 'object') {
-      root.window.__jsbradgeInstantiateWasm = instantiateDouyinWasmFn;
+      root.window.__godottsxInstantiateWasm = instantiateDouyinWasmFn;
     }
   }
 
@@ -1389,8 +1389,8 @@
 
   function emitRuntimeLog(level, source, detail) {
     try {
-      if (typeof root.__jsbradgeEmitRuntimeLog === 'function') {
-        root.__jsbradgeEmitRuntimeLog(level, source, detail || {});
+      if (typeof root.__godottsxEmitRuntimeLog === 'function') {
+        root.__godottsxEmitRuntimeLog(level, source, detail || {});
       }
     } catch (error) {
       // Runtime diagnostics must not affect Godot startup.
@@ -1398,6 +1398,6 @@
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = root.__jsbradgeDouyinAdapterSnapshot;
+    module.exports = root.__godottsxDouyinAdapterSnapshot;
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this);

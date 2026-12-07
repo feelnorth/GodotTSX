@@ -49,5 +49,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotCapabilitiesModule = exportsObject;
+  root.__godottsxGodotCapabilitiesModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -17,7 +17,7 @@ assert.equal(build.implementationSourcesUnchanged, true);
 assert.equal(build.existingRuntimeArtifactsUnchanged, true);
 assert.equal(build.additionalFormalRuns, 0);
 const admission = inspectCurrentSpeedSharedHost();
-assert.equal(admission.runtime.sha256, build.preserved.find(item => /release-v8-speed\/jsbradge_runtime\.dll$/u.test(item.path)).sha256);
+assert.equal(admission.runtime.sha256, build.preserved.find(item => /release-v8-speed\/godottsx_runtime\.dll$/u.test(item.path)).sha256);
 assert.equal(admission.commonHost.sha256, build.outputs.find(item => item.path.endsWith("common-host-shared-v8.provenance.json")).artifactSha256);
 const resultRoot = path.join(root, "artifacts/windows-v8-host-validation", Date.now() + "-" + process.pid);
 fs.mkdirSync(resultRoot, { recursive: true });
@@ -46,7 +46,7 @@ const formalInventory = () => fs.existsSync(formalDir) ? fs.readdirSync(formalDi
 const formalBefore = formalInventory();
 const sourceSnapshot = () => require("./native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs")
   .createNativeRuntimeSourceSnapshot(root, { platform: "windows", runtimeVariant: "v8" }).fingerprint;
-const report = { schema: "jsbradge-windows-rebuilt-host-non-timing-validation-v1", generatedAt: new Date().toISOString(),
+const report = { schema: "godottsx-windows-rebuilt-host-non-timing-validation-v1", generatedAt: new Date().toISOString(),
   buildReport: relative(buildFile), buildReportSha256: sha(buildFile), hostSha256: admission.commonHost.sha256,
   sourceFingerprint: sourceSnapshot(), releaseSha256: admission.runtime.sha256, steps: [], retainedEvidence: [],
   status: "running", formalBenchmark: false, timingCollected: false, additionalFormalRuns: 0,
@@ -56,8 +56,8 @@ save(); console.log("host-validation-report:" + relative(reportPath));
 async function step(label, args, sharedHost = true) {
   const log = path.join(resultRoot, label + ".log"), fd = fs.openSync(log, "wx");
   const env = { ...process.env };
-  if (sharedHost) env.JSBRADGE_ENGINE_TYPED_HOST_GODOT_BIN = admission.commonHost.realPath;
-  else delete env.JSBRADGE_ENGINE_TYPED_HOST_GODOT_BIN; // 原 arena 夹具绑定已核验 editor provenance。
+  if (sharedHost) env.GODOTTSX_ENGINE_TYPED_HOST_GODOT_BIN = admission.commonHost.realPath;
+  else delete env.GODOTTSX_ENGINE_TYPED_HOST_GODOT_BIN; // 原 arena 夹具绑定已核验 editor provenance。
   const entry = { label, executable: process.execPath, args, startedAt: new Date().toISOString(), log: relative(log),
     hostScope: sharedHost ? "rebuilt-shared-common-host" : "unchanged-editor-host" };
   report.steps.push(entry); save(); console.log("host-validation-step:" + label);

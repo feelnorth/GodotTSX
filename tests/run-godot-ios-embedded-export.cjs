@@ -6,22 +6,22 @@ const { withGodotProjectLock } = require("./helpers/godot-project-lock.cjs");
 
 const root = path.resolve(__dirname, "..");
 const projectPath = path.join(root, "godot-js-bridge-demo");
-const output = path.join(projectPath, "build", "ios-embedded-js", "JsBradge.ipa");
+const output = path.join(projectPath, "build", "ios-embedded-js", "GodotTSX.ipa");
 const outputDir = path.dirname(output);
-const nativeRuntimeDir = path.join(root, "native", "jsbradge_runtime");
+const nativeRuntimeDir = path.join(root, "native", "godottsx_runtime");
 const extensionApiPath = path.join(root, "extension_api.json");
 const GODOT_CPP_REF = process.env.GODOT_CPP_REF || "6c9ee5d7ea2d94051968c4c048309eb6b3b04b5d";
 const iosReleaseDir = path.join(
   projectPath,
   "addons",
-  "jsbradge_runtime",
+  "godottsx_runtime",
   "bin",
   "ios",
   "release",
 );
-const iosNativeDeviceLib = path.join(iosReleaseDir, "libjsbradge_runtime.ios.template_release.a");
-const iosNativeSimulatorLib = path.join(iosReleaseDir, "libjsbradge_runtime.ios.template_release.simulator.a");
-const iosNativeXcframework = path.join(iosReleaseDir, "libjsbradge_runtime.ios.template_release.xcframework");
+const iosNativeDeviceLib = path.join(iosReleaseDir, "libgodottsx_runtime.ios.template_release.a");
+const iosNativeSimulatorLib = path.join(iosReleaseDir, "libgodottsx_runtime.ios.template_release.simulator.a");
+const iosNativeXcframework = path.join(iosReleaseDir, "libgodottsx_runtime.ios.template_release.xcframework");
 const iosGodotCppXcframework = path.join(iosReleaseDir, "libgodot-cpp.ios.template_release.xcframework");
 
 if (process.platform !== "darwin") {
@@ -178,12 +178,12 @@ function validateIpa(filePath, exportLog) {
   const entries = listZipEntries(filePath);
   assert.ok(entries.some(entry => /^Payload\/[^/]+\.app\//.test(entry.name)), "ios_payload_app_missing");
   assert.equal(
-    entries.some(entry => /assets\/addons\/jsbradge_runtime\/bin\/ios\/.*\.a$/.test(entry.name)),
+    entries.some(entry => /assets\/addons\/godottsx_runtime\/bin\/ios\/.*\.a$/.test(entry.name)),
     false,
     "ios_static_library_must_not_be_duplicated_as_asset",
   );
   assert.equal(
-    entries.some(entry => /assets\/addons\/jsbradge_runtime\/bin\/(android|windows)\//.test(entry.name)),
+    entries.some(entry => /assets\/addons\/godottsx_runtime\/bin\/(android|windows)\//.test(entry.name)),
     false,
     "foreign_native_runtime_assets_must_not_be_packaged",
   );
@@ -199,7 +199,7 @@ function validateIpa(filePath, exportLog) {
   assert.ok(appDir, "ios_payload_app_directory_missing");
   const executable = resolveIosExecutable(appDir);
   const strings = runChecked("strings", [executable], root, 120000, { echo: false });
-  assert.match(strings.stdout, /jsbradge_runtime_library_init|JsBradgeRuntime/);
+  assert.match(strings.stdout, /godottsx_runtime_library_init|GodotTSXRuntime/);
 }
 
 function resolveIosExecutable(appDir) {

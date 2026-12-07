@@ -7,13 +7,13 @@ const fs = require("node:fs");
 const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const read = name => require("./helpers/v8-native-call-transport-source.cjs").restore(fs.readFileSync(path.join(root, name), "utf8"),path.basename(name)).replace(/^\uFEFF/, "");
-const kernel = read("native/jsbradge_runtime/core/jsbradge_native_method_kernel.cpp");
-const kernelHeader = read("native/jsbradge_runtime/core/jsbradge_native_method_kernel.h");
-const codec = read("native/jsbradge_runtime/core/jsbradge_native_method_codec.h");
-const registry = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
-const registryHeader = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h");
-const bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-const arena = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp");
+const kernel = read("native/godottsx_runtime/core/godottsx_native_method_kernel.cpp");
+const kernelHeader = read("native/godottsx_runtime/core/godottsx_native_method_kernel.h");
+const codec = read("native/godottsx_runtime/core/godottsx_native_method_codec.h");
+const registry = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp");
+const registryHeader = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
+const bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+const arena = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp");
 
 function body(source, signature) {
   const start = source.lastIndexOf(signature);
@@ -44,52 +44,52 @@ function inOrder(source, fragments) {
   }
 }
 
-const registration = body(registry, "void JsBradgeTypedBindingRegistry::register_native_method(");
-const resolve = body(registry, "const JsBradgeBoundNativeMethodPlan *JsBradgeTypedBindingRegistry::resolve_native_method_plan(");
+const registration = body(registry, "void GodotTSXTypedBindingRegistry::register_native_method(");
+const resolve = body(registry, "const GodotTSXBoundNativeMethodPlan *GodotTSXTypedBindingRegistry::resolve_native_method_plan(");
 const ordinary = body(bindings, "_NO_INLINE_ void dispatch_v8_direct_typed_method_entry(");
 const nativeCall = body(bindings, "void dispatch_v8_native_method_plan(");
 const nativeReturn = body(bindings, "v8::Local<v8::Value> native_slot_return_to_v8(");
-const invoke = body(kernel, "bool jsbradge_invoke_native_method_plan(");
-const validateCall = body(kernel, "bool jsbradge_validate_native_method_call(");
-const hostCall = body(kernel, "bool jsbradge_invoke_prepared_native_method(");
+const invoke = body(kernel, "bool godottsx_invoke_native_method_plan(");
+const validateCall = body(kernel, "bool godottsx_validate_native_method_call(");
+const hostCall = body(kernel, "bool godottsx_invoke_prepared_native_method(");
 const fullCallback = body(bindings, "void v8_signature_native_method_call_impl(");
 const prepare = body(kernel, "bool prepare_argument(");
-const numeric = body(kernel, "JsBradgeTypedCallResult jsbradge_invoke_native_method_frame(");
-const registryCall = body(registry, "JsBradgeTypedCallResult JsBradgeTypedBindingRegistry::call_typed_method_v2_validated_internal(");
+const numeric = body(kernel, "GodotTSXTypedCallResult godottsx_invoke_native_method_frame(");
+const registryCall = body(registry, "GodotTSXTypedCallResult GodotTSXTypedBindingRegistry::call_typed_method_v2_validated_internal(");
 
 assert.match(registration, /owned->spec = &spec/);
-assert.doesNotMatch(registration, /jsbradge_resolve_engine_typed_method_descriptor\(/);
+assert.doesNotMatch(registration, /godottsx_resolve_engine_typed_method_descriptor\(/);
 assert.match(registration, /entry\.native_plan = plan;[\s\S]*?entry\.native_slot = true/);
-assert.match(registryHeader, /union\s*\{\s*JsBradgeTypedMethodThunk thunk = nullptr;\s*JsBradgeBoundNativeMethodPlan \*native_plan;/);
+assert.match(registryHeader, /union\s*\{\s*GodotTSXTypedMethodThunk thunk = nullptr;\s*GodotTSXBoundNativeMethodPlan \*native_plan;/);
 assert.match(resolve, /!entry->native_slot/);
-inOrder(resolve, ["!plan->resolution_attempted", "jsbradge_engine_typed_host() == nullptr", "plan->resolution_attempted = true", "jsbradge_resolve_engine_typed_method_descriptor"]);
+inOrder(resolve, ["!plan->resolution_attempted", "godottsx_engine_typed_host() == nullptr", "plan->resolution_attempted = true", "godottsx_resolve_engine_typed_method_descriptor"]);
 assert.match(body(arena, "V8DirectTypedMethodData *V8TypedObjectArena::get_direct_method_data("), /resolve_native_method_plan\([\s\S]*?data->native_plan->spec != native_spec/);
 inOrder(ordinary, ["method_data.native_plan != nullptr", "try_v8_direct_required_object_method<true>(", "try_v8_direct_required_object_method<false>(", "dispatch_v8_native_method_plan(", "return;", "dispatch_v8_legacy_method_plan("]);
 assert.match(body(bindings, "void dispatch_v8_legacy_method_plan("), /V8TypedCallArgumentSnapshotBuffer argument_snapshots/);
-assert.doesNotMatch(nativeCall, /JsBradgeTypedValue\b|JsBradgeTypedCallFrame\b|JsBradgeTypedCallResult\b|call_cached_typed_method|direct_required_object_thunk\(/);
-assert.doesNotMatch(nativeReturn, /JsBradgeTypedValue\s+|JsBradgeTypedCallResult\s+|JsBradgeTypedReturnValue\s+|JsBradgeTypedValueCodec::/);
-assert.doesNotMatch(body(bindings, "v8::Local<v8::Value> variant_to_v8_value("), /JsBradgeTypedValue\s+typed|JsBradgeTypedValueCodec::encode_/);
+assert.doesNotMatch(nativeCall, /GodotTSXTypedValue\b|GodotTSXTypedCallFrame\b|GodotTSXTypedCallResult\b|call_cached_typed_method|direct_required_object_thunk\(/);
+assert.doesNotMatch(nativeReturn, /GodotTSXTypedValue\s+|GodotTSXTypedCallResult\s+|GodotTSXTypedReturnValue\s+|GodotTSXTypedValueCodec::/);
+assert.doesNotMatch(body(bindings, "v8::Local<v8::Value> variant_to_v8_value("), /GodotTSXTypedValue\s+typed|GodotTSXTypedValueCodec::encode_/);
 
-inOrder(nativeCall, ["snapshot_v8_native_call_argument(", "if (conversion_may_have_reentered)", "snapshot_v8_direct_method_dispatch(", "decode_v8_typed_object_receiver(receiver_token", "V8TypedResolveRole::OBJECT_ARGUMENT", "dispatch_snapshot.class_id != receiver.class_id", "!v8_direct_method_accepts_argument_count", "jsbradge_invoke_native_method_plan(", "refresh_v8_typed_node_tokens_after_native_call(", "native_slot_return_to_v8("]);
+inOrder(nativeCall, ["snapshot_v8_native_call_argument(", "if (conversion_may_have_reentered)", "snapshot_v8_direct_method_dispatch(", "decode_v8_typed_object_receiver(receiver_token", "V8TypedResolveRole::OBJECT_ARGUMENT", "dispatch_snapshot.class_id != receiver.class_id", "!v8_direct_method_accepts_argument_count", "godottsx_invoke_native_method_plan(", "refresh_v8_typed_node_tokens_after_native_call(", "native_slot_return_to_v8("]);
 for (const field of ["plan", "method", "class_id"]) assert.ok(nativeCall.includes(`revalidated_plan.${field} != dispatch_snapshot.${field}`));
-assert.match(prepare, /jsbradge_prepare_native_argument<JSBRADGE_ENGINE_TYPED_VALUE_OBJECT>/);
+assert.match(prepare, /godottsx_prepare_native_argument<GODOTTSX_ENGINE_TYPED_VALUE_OBJECT>/);
 assert.match(codec, /value\.prepared_kind == Kind \? value\.get_if<T>\(\) : nullptr/);
-assert.match(codec, /value\.kind != JsBradgeTypedValueKind::OBJECT[\s\S]*?is_typed_class_compatible\(object\.class_id, class_id\)/);
+assert.match(codec, /value\.kind != GodotTSXTypedValueKind::OBJECT[\s\S]*?is_typed_class_compatible\(object\.class_id, class_id\)/);
 assert.match(codec, /engine_object == nullptr\) return nullptr/);
-inOrder(invoke, ["jsbradge_validate_native_method_call(", "index < supplied_argument_count", "prepare_argument(", "uint32_t(supplied_argument_count)", "default_index = index - spec->required_argument_count", ".initialize(arguments[index])", "result.initialize(signature)", "jsbradge_invoke_prepared_native_method("]);
-inOrder(hostCall, ["note_native_slot_dispatch", "jsbradge_call_engine_typed_raw_ptrcall("]);
-assert.equal((hostCall.match(/jsbradge_call_engine_typed_raw_ptrcall\(/g) || []).length, 1);
-assert.equal((kernel.match(/jsbradge_call_engine_typed_raw_ptrcall\(/g) || []).length, 1);
+inOrder(invoke, ["godottsx_validate_native_method_call(", "index < supplied_argument_count", "prepare_argument(", "uint32_t(supplied_argument_count)", "default_index = index - spec->required_argument_count", ".initialize(arguments[index])", "result.initialize(signature)", "godottsx_invoke_prepared_native_method("]);
+inOrder(hostCall, ["note_native_slot_dispatch", "godottsx_call_engine_typed_raw_ptrcall("]);
+assert.equal((hostCall.match(/godottsx_call_engine_typed_raw_ptrcall\(/g) || []).length, 1);
+assert.equal((kernel.match(/godottsx_call_engine_typed_raw_ptrcall\(/g) || []).length, 1);
 for (const guard of ["spec == nullptr", "plan.engine_method == nullptr", "validated.registry == nullptr",
-  "!validated.receiver.resolved", "JsBradgeTypedMethodCallKind::INSTANCE", "jsbradge_validated_engine_object",
-  "is_typed_class_compatible", "spec->required_argument_count", "signature.argument_count > JSBRADGE_TYPED_MAX_ARGS",
+  "!validated.receiver.resolved", "GodotTSXTypedMethodCallKind::INSTANCE", "godottsx_validated_engine_object",
+  "is_typed_class_compatible", "spec->required_argument_count", "signature.argument_count > GODOTTSX_TYPED_MAX_ARGS",
   "argument_capacity < signature.argument_count", "!has_argument_storage", "signature.arguments == nullptr"])
   assert.ok(validateCall.includes(guard), "shared boundary lost guard: " + guard);
 inOrder(fullCallback, ["snapshot_v8_signature_arguments", "frame->reentered", "snapshot_v8_native_method_entry(args, revalidated_entry)",
   "resolve_record_pointer_after_callback_validation(", "V8TypedResolveRole::OBJECT_ARGUMENT", "dispatch_snapshot.class_id != receiver.class_id",
   "!v8_direct_method_accepts_argument_count", "prepare_v8_signature_arguments",
-  "V8NativeActualReturn", "jsbradge_invoke_prepared_native_method(", "refresh_v8_typed_node_tokens_after_native_call<true>(", "native_actual_value_to_v8"]);
-assert.doesNotMatch(fullCallback, /dispatch_v8_native_method_plan\(|jsbradge_invoke_native_method_plan\(|JsBradgeNativeCallResult|std::visit/);
+  "V8NativeActualReturn", "godottsx_invoke_prepared_native_method(", "refresh_v8_typed_node_tokens_after_native_call<true>(", "native_actual_value_to_v8"]);
+assert.doesNotMatch(fullCallback, /dispatch_v8_native_method_plan\(|godottsx_invoke_native_method_plan\(|GodotTSXNativeCallResult|std::visit/);
 require("./v8-native-plan-admission-regression.cjs").run();
 require("./v8-post-call-fast-path-regression.cjs");
 require("./v8-node-state-projection-regression.cjs");
@@ -97,21 +97,21 @@ assert.doesNotMatch(invoke, /call_cached|thunk\(|try_call_methodbind|resolve_met
 
 assert.match(kernel, /static_assert\(sizeof\(Ref<RefCounted>\) == sizeof\(void \*\)/);
 assert.match(kernel, /static_assert\(alignof\(Ref<RefCounted>\) == alignof\(void \*\)/);
-assert.match(kernelHeader, /~JsBradgeNativeCallResult\(\)/);
-const destruction = body(kernel, "JsBradgeNativeCallResult::~JsBradgeNativeCallResult()");
+assert.match(kernelHeader, /~GodotTSXNativeCallResult\(\)/);
+const destruction = body(kernel, "GodotTSXNativeCallResult::~GodotTSXNativeCallResult()");
 assert.match(destruction, /if \(owns_ptrcall_ref\)[\s\S]*?gdextension_interface::ref_set_object\(&object_value, nullptr\)/);
 assert.equal((destruction.match(/ref_set_object/g) || []).length, 1);
-const initialize = body(kernel, "bool JsBradgeNativeCallResult::initialize(");
-assert.match(initialize, /signature\.return_ownership == JsBradgeNativeReturnOwnership::PTRCALL_REF_TRANSFER/);
+const initialize = body(kernel, "bool GodotTSXNativeCallResult::initialize(");
+assert.match(initialize, /signature\.return_ownership == GodotTSXNativeReturnOwnership::PTRCALL_REF_TRANSFER/);
 assert.doesNotMatch(initialize + destruction, /is_typed_object_ref_counted|Object::cast_to|dynamic_class|generated_godot_typed_class_compatibility/);
-assert.match(body(kernel, "void *JsBradgeNativeCallResult::engine_object() const"), /owns_ptrcall_ref \? gdextension_interface::ref_get_object\(&object_value\) : object_value/);
+assert.match(body(kernel, "void *GodotTSXNativeCallResult::engine_object() const"), /owns_ptrcall_ref \? gdextension_interface::ref_get_object\(&object_value\) : object_value/);
 assert.match(nativeReturn, /result\.engine_object\(\)/);
 
-inOrder(registryCall, ["if (entry->native_slot)", "resolve_native_method_plan(", "jsbradge_invoke_native_method_frame(", "!entry->container_transaction", "try_call_methodbind_ptrcall_method("]);
+inOrder(registryCall, ["if (entry->native_slot)", "resolve_native_method_plan(", "godottsx_invoke_native_method_frame(", "!entry->container_transaction", "try_call_methodbind_ptrcall_method("]);
 assert.match(numeric, /compact_from_typed_value\(frame\.data\(\)\[index\]/);
-assert.match(numeric, /jsbradge_invoke_native_method_plan\(plan, validated, arguments, frame\.size\(\), native_result, true\)/);
-assert.doesNotMatch(numeric, /descriptor->flags[^\n]*JSBRADGE_TYPED_ARG_NATIVE_VARIANT/);
-assert.match(body(registry, "JsBradgeTypedMethodThunk JsBradgeTypedBindingRegistry::resolve_typed_method_thunk("), /entry->native_slot \|\| entry->thunk == nullptr/);
+assert.match(numeric, /godottsx_invoke_native_method_plan\(plan, validated, arguments, frame\.size\(\), native_result, true\)/);
+assert.doesNotMatch(numeric, /descriptor->flags[^\n]*GODOTTSX_TYPED_ARG_NATIVE_VARIANT/);
+assert.match(body(registry, "GodotTSXTypedMethodThunk GodotTSXTypedBindingRegistry::resolve_typed_method_thunk("), /entry->native_slot \|\| entry->thunk == nullptr/);
 assert.match(body(bindings, "bool direct_v8_typed_method_to_native("), /use_full_registry_dispatch = method_data\.container_transaction \|\|/);
 for (const field of ["nativeSlotPlanCount", "nativeSlotResolvedPlanCount", "nativeSlotRejectedPlanCount", "nativeSlotDispatchCount", "nativeSlotNumericFrameDispatchCount", "nativeSlotSignatureDispatchCounts", "nativeSlotValueBytes", "nativeSlotReturnBytes", "nativeSlotBoundPlanLogicalBytes"]) {
   assert.ok(registry.includes(`report["${field}"]`), `缺少验收计数／布局：${field}`);

@@ -80,5 +80,5 @@
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = exportsObject;
   }
-  root.__jsbradgeMiniGamePlatformContract = exportsObject;
+  root.__godottsxMiniGamePlatformContract = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

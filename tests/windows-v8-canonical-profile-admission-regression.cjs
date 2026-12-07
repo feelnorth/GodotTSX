@@ -10,7 +10,7 @@ const entryPath = path.join(root, "tools/windows-v8-canonical-commercial/run-com
 const realRequire = Module.createRequire(entryPath);
 const helpers = realRequire("../native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 const contract = realRequire("./mechanism-family-contract.cjs").readCanonicalCommercialContract().contract;
-const coreRunner = realRequire("../windows-v8-benchmark-core/jsbradge-runner.cjs");
+const coreRunner = realRequire("../windows-v8-benchmark-core/godottsx-runner.cjs");
 const fixture = fs.mkdtempSync(path.join(root, ".generated-checks/canonical-profile-fixture-"));
 const sha = value => crypto.createHash("sha256").update(value).digest("hex");
 const relative = value => path.relative(root, value).replaceAll("\\", "/");
@@ -30,7 +30,7 @@ write(hostHeader, header("13.6.233.17"));
 write(runtimeHeader, header("13.6.233.17"));
 const hostProvenancePath = path.join(fixture, "host.provenance.json");
 const hostProvenance = {
-  schemaVersion: 1, kind: "jsbradge-windows-v8-canonical-common-host-build",
+  schemaVersion: 1, kind: "godottsx-windows-v8-canonical-common-host-build",
   platform: "windows", target: "template_release", arch: "x86_64",
   godotJsSourceCommit: contract.comparator.sourceCommit, godotJsModuleEnabled: true,
   godotJsUseTypescript: false, engineTypedHostModuleEnabled: true,
@@ -58,8 +58,8 @@ for (const profile of ["compact", "speed"]) {
   artifacts[profile] = [artifact(profile, false), artifact(profile, true)];
 }
 const alternate = artifact("speed", false, "-alternate");
-const observed = { jsbradge: "v8 13.6.233.17", godotjs: "v8-13.6.233.17" };
-const trace = { orchestrators: 0, preflights: 0, preflightFailure: false, childCommands: [], jsbradgeOptions: null, realBenchmarkProcesses: 0 };
+const observed = { godottsx: "v8 13.6.233.17", godotjs: "v8-13.6.233.17" };
+const trace = { orchestrators: 0, preflights: 0, preflightFailure: false, childCommands: [], godottsxOptions: null, realBenchmarkProcesses: 0 };
 const fakeHelpers = {
   ...helpers,
   windowsV8RuntimeArtifactDefinition(_root, options = {}) {
@@ -104,15 +104,15 @@ const fakeRequire = id => {
     PROCESS_SAMPLE_COUNT: 5, runWindowsBenchmark(options) {
     ++trace.orchestrators;
     options.runGodotJsBenchmark({ processIndex: 1 });
-    options.runJsBradgeBenchmark({ processIndex: 1 });
+    options.runGodotTSXBenchmark({ processIndex: 1 });
     throw new Error("fixture-stop-before-real-sampling");
   } };
   if (id.endsWith("/godotjs-runner.cjs")) return { runGodotJsBenchmark() {
     return { sample: { jsEngineVersion: observed.godotjs } };
   } };
-  if (id.endsWith("/jsbradge-runner.cjs")) return { runJsBradgeBenchmark(options) {
-    trace.jsbradgeOptions = options;
-    return { sample: { jsEngineVersion: observed.jsbradge } };
+  if (id.endsWith("/godottsx-runner.cjs")) return { runGodotTSXBenchmark(options) {
+    trace.godottsxOptions = options;
+    return { sample: { jsEngineVersion: observed.godottsx } };
   } };
   return realRequire(id);
 };
@@ -125,7 +125,7 @@ try {
   const options = { platform: "win32", godotBin: hostFile, commonHostProvenance: hostProvenancePath, runId: "fixture-only", outputRoot: fixture };
   assert.equal(api.inspectCanonicalAdmission(options).bindingProfile, "compact");
   assert.ok(trace.childCommands.at(-1)[1].endsWith("build-common-host.cjs"), "Legacy host must keep its legacy checker");
-  hostProvenance.v8Dependency = { kind: "shared-jsbradge-v8" };
+  hostProvenance.v8Dependency = { kind: "shared-godottsx-v8" };
   writeJson(hostProvenancePath, hostProvenance);
   assert.equal(api.inspectCanonicalAdmission(options).preSamplingVersionQualified, true);
   assert.ok(trace.childCommands.at(-1)[1].endsWith("build-common-host-shared-v8.cjs"), "Shared host must be checked by its own builder");
@@ -145,17 +145,17 @@ try {
   trace.preflightFailure = false;
   assert.throws(() => api.runCommonHostMechanisms({ ...options, bindingProfile: "speed", runtimeDll: alternate.artifactPath }),
     /fixture-stop-before-real-sampling/);
-  assert.equal(trace.jsbradgeOptions.runtimeArtifactPath, alternate.artifactPath.replaceAll("\\", "/"));
-  assert.equal(trace.jsbradgeOptions.expectedRuntimeArtifactSha256, alternate.provenance.artifactSha256);
-  assert.equal(trace.jsbradgeOptions.bindingProfile, "speed");
-  assert.equal(trace.jsbradgeOptions.expectedTestProbes, false);
-  assert.equal(trace.jsbradgeOptions.typedHostMode, "engine-typed-host-required");
+  assert.equal(trace.godottsxOptions.runtimeArtifactPath, alternate.artifactPath.replaceAll("\\", "/"));
+  assert.equal(trace.godottsxOptions.expectedRuntimeArtifactSha256, alternate.provenance.artifactSha256);
+  assert.equal(trace.godottsxOptions.bindingProfile, "speed");
+  assert.equal(trace.godottsxOptions.expectedTestProbes, false);
+  assert.equal(trace.godottsxOptions.typedHostMode, "engine-typed-host-required");
   assert.ok(trace.childCommands.some(command => command.includes("--binding-profile=speed")));
   assert.throws(() => api.captureRuntime(artifacts.speed[1].artifactPath, hostProvenance, "speed"), /Expected values/);
   assert.throws(() => api.captureRuntime(artifacts.compact[0].artifactPath, hostProvenance, "speed"), /profile mismatch/);
-  observed.jsbradge = "v8 12.4.254.21";
+  observed.godottsx = "v8 12.4.254.21";
   assert.throws(() => api.runCommonHostMechanisms({ ...options, bindingProfile: "speed" }), /actual V8 version differs/);
-  observed.jsbradge = "v8 13.6.233.17";
+  observed.godottsx = "v8 13.6.233.17";
   write(hostHeader, header("12.4.254.21"));
   assert.throws(() => api.inspectCanonicalAdmission({ ...options, bindingProfile: "speed" }), /header SHA/);
   hostProvenance.inputs[0].sha256 = sha(fs.readFileSync(hostHeader));
@@ -170,7 +170,7 @@ try {
   failure.canonicalStage = "comparison-qualification";
   const failurePath = api.retainCanonicalEntryFailure(failure, { outputRoot: fixture, runId: "fixture-failure" });
   const failed = JSON.parse(fs.readFileSync(failurePath, "utf8"));
-  assert.deepEqual(failed.formalProcessCount, { godotjs: 0, jsbradge: 0 });
+  assert.deepEqual(failed.formalProcessCount, { godotjs: 0, godottsx: 0 });
   assert.equal(failed.timingStarted, false);
 
   // Switch the same fixtures to public deployment. Only explicit mode selects it.
@@ -192,11 +192,11 @@ try {
   assert.throws(() => api.inspectCanonicalAdmission({ ...publicOptions, directEngineCalls: true }), /cannot claim direct engine/);
   assert.throws(() => api.captureRuntime(artifacts.speed[1].artifactPath, hostProvenance, "speed", false, "public-gdextension"), /Expected values/);
   assert.throws(() => api.runCommonHostMechanisms(publicOptions), /fixture-stop-before-real-sampling/);
-  assert.equal(trace.jsbradgeOptions.typedHostMode, "public-gdextension");
-  assert.equal(trace.jsbradgeOptions.env.JSBRADGE_ENGINE_TYPED_HOST_MODE, "public-gdextension");
-  observed.jsbradge = "v8 12.4.254.21";
+  assert.equal(trace.godottsxOptions.typedHostMode, "public-gdextension");
+  assert.equal(trace.godottsxOptions.env.GODOTTSX_ENGINE_TYPED_HOST_MODE, "public-gdextension");
+  observed.godottsx = "v8 12.4.254.21";
   assert.throws(() => api.runCommonHostMechanisms(publicOptions), /actual V8 version differs/);
-  observed.jsbradge = "v8 13.6.233.17";
+  observed.godottsx = "v8 13.6.233.17";
   const originalHostHash = hostProvenance.artifactSha256;
   hostProvenance.artifactSha256 = "f".repeat(64);
   writeJson(hostProvenancePath, hostProvenance);
@@ -213,8 +213,8 @@ try {
     runtimeArtifactEvidence: verified, expectedTestProbes: false, bindingProfile: "speed",
     expectedRuntimeArtifactSha256: alternate.provenance.artifactSha256,
   });
-  assert.match(coreRunner.createJsBradgeBenchmarkProject.toString(), /copyRequiredProjectFiles\([\s\S]*?bindingProfile: options\.bindingProfile/);
-  const staged = path.join(projectDir, "addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll");
+  assert.match(coreRunner.createGodotTSXBenchmarkProject.toString(), /copyRequiredProjectFiles\([\s\S]*?bindingProfile: options\.bindingProfile/);
+  const staged = path.join(projectDir, "addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll");
   assert.equal(sha(fs.readFileSync(staged)), alternate.provenance.artifactSha256);
   assert.throws(() => coreRunner.copyRequiredProjectFiles(path.join(fixture, "mismatched-admitted-sha"), {
     runtimeArtifactPath: alternate.artifactPath, runtimeArtifactValidation: "provenance-snapshot",

@@ -87,5 +87,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotStorageModule = exportsObject;
+  root.__godottsxGodotStorageModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

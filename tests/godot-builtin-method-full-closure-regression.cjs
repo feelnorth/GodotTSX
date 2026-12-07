@@ -11,11 +11,11 @@ const registry = JSON.parse(fs.readFileSync(
   "utf8",
 ));
 const nativeHeader = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/generated/godot_builtin_method_bindings.h"),
+  path.join(root, "native/godottsx_runtime/generated/godot_builtin_method_bindings.h"),
   "utf8",
 );
 const nativeSource = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/generated/godot_builtin_method_bindings.cpp"),
+  path.join(root, "native/godottsx_runtime/generated/godot_builtin_method_bindings.cpp"),
   "utf8",
 );
 const generatedTs = fs.readFileSync(
@@ -33,15 +33,15 @@ const generatedPublicBarrel = fs.readFileSync(
 const sdkIndex = fs.readFileSync(path.join(root, "js-core/index.ts"), "utf8");
 const typedApiSource = fs.readFileSync(path.join(root, "js-core/godot-typed-api.ts"), "utf8");
 const v8TypedBindings = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),
+  path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"),
   "utf8",
 );
 const v8ArenaHeader = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h"),
+  path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_object_arena.h"),
   "utf8",
 );
 const v8NativeVariantWrapper = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.cpp"),
+  path.join(root, "native/godottsx_runtime/backends/v8/v8_native_variant_wrapper.cpp"),
   "utf8",
 );
 
@@ -119,14 +119,14 @@ for (const name of [
   assert.ok(publicBarrelNames.includes(name), `default SDK public barrel is missing ${name}`);
 }
 assert.match(sdkIndex, /export \* from "\.\/generated\/godot\.full\.public\.js"/);
-assert.match(typedApiSource, /__jsbradgeNativeValuePrototypesV1/);
+assert.match(typedApiSource, /__godottsxNativeValuePrototypesV1/);
 assert.match(typedApiSource, /Object\.freeze\(Object\.fromEntries/);
 assert.match(v8ArenaHeader, /enum class V8NativeValuePrototype/);
 assert.match(v8ArenaHeader, /native_value_prototypes\[size_t\(V8NativeValuePrototype::COUNT\)\]/);
 assert.match(v8TypedBindings, /JSB_NATIVE_VALUE_PROTOTYPE_UNAVAILABLE/);
 assert.match(v8TypedBindings, /native_value_prototype\(isolate, context, prototype_slot, type\)/);
 assert.doesNotMatch(v8TypedBindings, /standard_v8_object_prototype/);
-assert.match(v8NativeVariantWrapper, /__jsbradgeNativeVariantPrototypeV2/);
+assert.match(v8NativeVariantWrapper, /__godottsxNativeVariantPrototypeV2/);
 assert.match(typedApiSource, /function isNativeVariantWrapper\(/);
 assert.match(typedApiSource, /if \(isNativeVariantWrapper\(value\)\)/);
 assert.match(typedApiSource, /if \(typeof value === "function"\) \{\s*return value;/);

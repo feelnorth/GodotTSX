@@ -4,7 +4,7 @@ const root=path.resolve(__dirname,"../..");
 const output=path.join(root,"artifacts/windows-v8-acceptance-package/20261030-01",`stack-api-probe-${Date.now()}`);fs.mkdirSync(output);
 const hash=file=>crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 const write=(name,data)=>fs.writeFileSync(path.join(output,name),typeof data==="string"?data:JSON.stringify(data,null,2)+"\n");
-const settings=JSON.parse(fs.readFileSync(path.join(root,".generated-checks/godotjs-shared-v8-module/GodotJS/jsbradge-v8-build-settings.json"),"utf8").replace(/^\uFEFF/,""));
+const settings=JSON.parse(fs.readFileSync(path.join(root,".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json"),"utf8").replace(/^\uFEFF/,""));
 let install=path.dirname(settings.compilerExecutable);for(let n=0;n<7;n++)install=path.dirname(install);
 const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",'call "'+path.join(install,"Common7/Tools/VsDevCmd.bat")+'" -no_logo -arch=x64 -host_arch=x64 >nul && set'],{windowsHide:true,windowsVerbatimArguments:true,encoding:"utf8",timeout:60000});assert.equal(setup.status,0,setup.stderr);
 const env={...process.env};for(const line of setup.stdout.split(/\r?\n/)){const index=line.indexOf("=");if(index>0)env[line.slice(0,index)]=line.slice(index+1);}

@@ -2,7 +2,7 @@
 // 零参共享框架接线门。机器码、实际 V8 与性能分别验证，不由正则代替。
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
 const {body}=require("./v8-native-plan-admission-regression.cjs");
-const source=require("./helpers/v8-closed-value-inputs-source.cjs").restore(fs.readFileSync(path.join(__dirname,"../native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),"utf8"),"v8_typed_bindings.cpp");
+const source=require("./helpers/v8-closed-value-inputs-source.cjs").restore(fs.readFileSync(path.join(__dirname,"../native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"),"utf8"),"v8_typed_bindings.cpp");
 function validate(text){
   const entry=body(text,"void v8_signature_native_method_call(");
   assert.match(entry,/if constexpr \(sizeof\.\.\.\(ArgumentKinds\) == 0\)/u);
@@ -18,7 +18,7 @@ function validate(text){
   assert.match(impl,/if constexpr \(FrameMayBeSupplied\)\s*\{\s*if \(args\.Length\(\) != 0\)\s*\{\s*frame = &frame_storage.emplace\(\);\s*if \(!frame->initialize\(args\) \|\| !snapshot_v8_signature_arguments<ArgumentKinds\.\.\.>/u);
   for(const guard of ["if (frame && frame->reentered)","receiver_token.runtime_epoch != method_entry.runtime_epoch",
     "std::optional<V8InvocationLease>","if (!invocation_lease->held())","!v8_direct_method_accepts_argument_count",
-    "jsbradge_invoke_prepared_native_method(","refresh_v8_typed_node_tokens_after_native_call<true>(",
+    "godottsx_invoke_prepared_native_method(","refresh_v8_typed_node_tokens_after_native_call<true>(",
     "materialize_v8_engine_object(","native_actual_value_to_v8("])
     assert.ok(impl.includes(guard),guard);
 }

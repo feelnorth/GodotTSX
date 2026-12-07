@@ -21,7 +21,7 @@ assert.equal(
 );
 assert.ok(fs.existsSync(bootstrapTool), "Puerts V8 backend bootstrap tool must exist.");
 
-const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-puerts-v8-bootstrap-"));
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-puerts-v8-bootstrap-"));
 const sourceRoot = path.join(tmpRoot, "source", "v8_13.6.233.17");
 const cacheRoot = path.join(tmpRoot, "cache", "puerts-backend-v8");
 const reportDir = path.join(tmpRoot, "reports");
@@ -69,14 +69,14 @@ assert.equal(report.version, "13.6.233.17");
 assert.equal(report.ready, true);
 assert.equal(report.noManualIncludeLibRequired, true);
 assert.equal(report.backendRoot, normalize(installedRoot));
-assert.equal(report.environment.JSBRADGE_V8_BACKEND_ROOT, normalize(installedRoot));
-assert.equal(report.environment.JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS, normalize(installedRoot));
+assert.equal(report.environment.GODOTTSX_V8_BACKEND_ROOT, normalize(installedRoot));
+assert.equal(report.environment.GODOTTSX_NATIVE_RUNTIME_DEPENDENCY_ROOTS, normalize(installedRoot));
 assert.equal(report.requiredFilesMissing.length, 0);
 assert.match(report.sourceUrl, /puerts\/backend-v8\/releases\/download\/V8_13\.6\.233\.17__260113/);
 assert.deepEqual(report.sconsCommands, {
-  windows: `python -m SCons -C native/jsbradge_runtime platform=windows target=template_release runtime_variant=v8 v8_backend_root="${normalize(installedRoot)}"`,
-  androidArm64: `python -m SCons -C native/jsbradge_runtime platform=android arch=arm64 target=template_release runtime_variant=v8 v8_backend_root="${normalize(installedRoot)}"`,
-  androidX64: `python -m SCons -C native/jsbradge_runtime platform=android arch=x86_64 target=template_release runtime_variant=v8 v8_backend_root="${normalize(installedRoot)}"`,
+  windows: `python -m SCons -C native/godottsx_runtime platform=windows target=template_release runtime_variant=v8 v8_backend_root="${normalize(installedRoot)}"`,
+  androidArm64: `python -m SCons -C native/godottsx_runtime platform=android arch=arm64 target=template_release runtime_variant=v8 v8_backend_root="${normalize(installedRoot)}"`,
+  androidX64: `python -m SCons -C native/godottsx_runtime platform=android arch=x86_64 target=template_release runtime_variant=v8 v8_backend_root="${normalize(installedRoot)}"`,
 });
 assert.ok(report.evidence.headers.some(item => /Inc\/v8\.h$/.test(item.path)));
 assert.ok(report.evidence.headers.some(item => /Inc\/v8-inspector\.h$/.test(item.path)));
@@ -88,8 +88,8 @@ assert.ok(report.evidence.libraries.some(item => /Lib\/Android\/x64\/libwee8\.a$
 assert.match(markdown, /# Puerts backend-v8 引导报告/);
 assert.match(markdown, /不是要求业务项目手工传 `v8_include_dir`/);
 assert.match(markdown, /v8_backend_root/);
-assert.match(powershell, /\$env:JSBRADGE_V8_BACKEND_ROOT/);
-assert.match(powershell, /\$env:JSBRADGE_NATIVE_RUNTIME_DEPENDENCY_ROOTS/);
+assert.match(powershell, /\$env:GODOTTSX_V8_BACKEND_ROOT/);
+assert.match(powershell, /\$env:GODOTTSX_NATIVE_RUNTIME_DEPENDENCY_ROOTS/);
 assert.match(powershell, /bootstrap:v8-backend/);
 assert.match(powershell, /build:native-runtime-windows-release-v8/);
 

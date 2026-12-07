@@ -3,7 +3,7 @@
 
   var resTypeModule = typeof require === 'function'
     ? require('./res-type.js')
-    : root.__jsbradgeGodotResTypeModule;
+    : root.__godottsxGodotResTypeModule;
 
   function ok(value) {
     return { ok: true, value: value };
@@ -67,5 +67,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotResourceModule = exportsObject;
+  root.__godottsxGodotResourceModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

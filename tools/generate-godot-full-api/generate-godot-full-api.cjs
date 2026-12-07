@@ -8,7 +8,7 @@ const { loadStructuredDictionarySchema } = require("../godot-structured-dictiona
 const root = path.resolve(__dirname, "..", "..");
 const registryPath = path.join(root, ".generated/godot-full-api-registry/godot-full-api-registry.json");
 const outDir = path.join(root, "js-core/generated");
-const nativeGeneratedDir = path.join(root, "native/jsbradge_runtime/generated");
+const nativeGeneratedDir = path.join(root, "native/godottsx_runtime/generated");
 const structuredDictionarySchema = loadStructuredDictionarySchema(root);
 
 const reservedWords = new Set([
@@ -366,19 +366,19 @@ function cppBuiltinDefaultArgument(argument, argumentIndex) {
   if (value === null) return null;
   const prefix = `    { ${argumentIndex}, `;
   if (type === "Variant" && value === "null") {
-    return `${prefix}JsBradgeGeneratedBuiltinDefaultKind::NIL, false, 0, { 0.0, 0.0, 0.0, 0.0 }, nullptr },`;
+    return `${prefix}GodotTSXGeneratedBuiltinDefaultKind::NIL, false, 0, { 0.0, 0.0, 0.0, 0.0 }, nullptr },`;
   }
   if (type === "bool" && (value === "true" || value === "false")) {
-    return `${prefix}JsBradgeGeneratedBuiltinDefaultKind::BOOL, ${value}, 0, { 0.0, 0.0, 0.0, 0.0 }, nullptr },`;
+    return `${prefix}GodotTSXGeneratedBuiltinDefaultKind::BOOL, ${value}, 0, { 0.0, 0.0, 0.0, 0.0 }, nullptr },`;
   }
   if (type === "int" && /^-?\d+$/.test(value)) {
-    return `${prefix}JsBradgeGeneratedBuiltinDefaultKind::INT, false, ${value}, { 0.0, 0.0, 0.0, 0.0 }, nullptr },`;
+    return `${prefix}GodotTSXGeneratedBuiltinDefaultKind::INT, false, ${value}, { 0.0, 0.0, 0.0, 0.0 }, nullptr },`;
   }
   if (type === "float" && Number.isFinite(Number(value))) {
-    return `${prefix}JsBradgeGeneratedBuiltinDefaultKind::FLOAT, false, 0, { ${value}, 0.0, 0.0, 0.0 }, nullptr },`;
+    return `${prefix}GodotTSXGeneratedBuiltinDefaultKind::FLOAT, false, 0, { ${value}, 0.0, 0.0, 0.0 }, nullptr },`;
   }
   if (type === "String") {
-    return `${prefix}JsBradgeGeneratedBuiltinDefaultKind::STRING, false, 0, { 0.0, 0.0, 0.0, 0.0 }, ${cppStringLiteral(JSON.parse(value))} },`;
+    return `${prefix}GodotTSXGeneratedBuiltinDefaultKind::STRING, false, 0, { 0.0, 0.0, 0.0, 0.0 }, ${cppStringLiteral(JSON.parse(value))} },`;
   }
   const componentCount = type === "Vector2" ? 2 : type === "Vector3" ? 3 : type === "Color" ? 4 : 0;
   const match = componentCount > 0 ? new RegExp(`^${type}\\(([^)]*)\\)$`).exec(value) : null;
@@ -388,7 +388,7 @@ function cppBuiltinDefaultArgument(argument, argumentIndex) {
       throw new Error(`Invalid builtin default argument '${type} ${value}'.`);
     }
     while (components.length < 4) components.push("0.0");
-    return `${prefix}JsBradgeGeneratedBuiltinDefaultKind::${type.toUpperCase()}, false, 0, { ${components.join(", ")} }, nullptr },`;
+    return `${prefix}GodotTSXGeneratedBuiltinDefaultKind::${type.toUpperCase()}, false, 0, { ${components.join(", ")} }, nullptr },`;
   }
   throw new Error(`Unsupported native builtin default argument '${type} ${value}'.`);
 }
@@ -1365,7 +1365,7 @@ function emitNativeBuiltinMethodBindings(registry, ids) {
       const defaultTableName = `DEFAULTS_${builtinClassId}_${methodId}`;
       if (defaults.length > 0) {
         defaultTables.push([
-          `static constexpr JsBradgeGeneratedBuiltinDefaultArgument ${defaultTableName}[] = {`,
+          `static constexpr GodotTSXGeneratedBuiltinDefaultArgument ${defaultTableName}[] = {`,
           ...defaults,
           "};",
         ].join("\n"));
@@ -1401,9 +1401,9 @@ function emitNativeBuiltinMethodBindings(registry, ids) {
       "",
       "namespace godot {",
       "",
-      "static constexpr int JSBRADGE_GENERATED_BUILTIN_METHOD_MAX_ARGS = 16;",
+      "static constexpr int GODOTTSX_GENERATED_BUILTIN_METHOD_MAX_ARGS = 16;",
       "",
-      "enum class JsBradgeGeneratedBuiltinDefaultKind : uint8_t {",
+      "enum class GodotTSXGeneratedBuiltinDefaultKind : uint8_t {",
       "  NIL = 0,",
       "  BOOL,",
       "  INT,",
@@ -1414,34 +1414,34 @@ function emitNativeBuiltinMethodBindings(registry, ids) {
       "  COLOR,",
       "};",
       "",
-      "struct JsBradgeGeneratedBuiltinDefaultArgument {",
+      "struct GodotTSXGeneratedBuiltinDefaultArgument {",
       "  int argument_index;",
-      "  JsBradgeGeneratedBuiltinDefaultKind kind;",
+      "  GodotTSXGeneratedBuiltinDefaultKind kind;",
       "  bool bool_value;",
       "  int64_t int_value;",
       "  double components[4];",
       "  const char *string_value;",
       "};",
       "",
-      "struct JsBradgeGeneratedBuiltinMethodBinding {",
+      "struct GodotTSXGeneratedBuiltinMethodBinding {",
       "  uint32_t builtin_class_id;",
       "  uint32_t method_id;",
       "  const char *builtin_class;",
       "  const char *method_name;",
       "  uint32_t method_hash;",
       "  const char *return_type;",
-      "  const char *argument_types[JSBRADGE_GENERATED_BUILTIN_METHOD_MAX_ARGS];",
+      "  const char *argument_types[GODOTTSX_GENERATED_BUILTIN_METHOD_MAX_ARGS];",
       "  int argument_count;",
       "  int minimum_argument_count;",
       "  bool is_static;",
       "  bool is_vararg;",
       "  bool is_const;",
       "  uint64_t packed_array_signature;",
-      "  const JsBradgeGeneratedBuiltinDefaultArgument *default_arguments;",
+      "  const GodotTSXGeneratedBuiltinDefaultArgument *default_arguments;",
       "  int default_argument_count;",
       "};",
       "",
-      "const JsBradgeGeneratedBuiltinMethodBinding *find_generated_godot_builtin_method_binding(",
+      "const GodotTSXGeneratedBuiltinMethodBinding *find_generated_godot_builtin_method_binding(",
       "    uint32_t builtin_class_id,",
       "    uint32_t method_id);",
       "",
@@ -1461,16 +1461,16 @@ function emitNativeBuiltinMethodBindings(registry, ids) {
       "",
       ...defaultTables,
       ...(defaultTables.length > 0 ? [""] : []),
-      "static constexpr JsBradgeGeneratedBuiltinMethodBinding GENERATED_GODOT_BUILTIN_METHOD_BINDINGS[] = {",
+      "static constexpr GodotTSXGeneratedBuiltinMethodBinding GENERATED_GODOT_BUILTIN_METHOD_BINDINGS[] = {",
       ...entries,
       "};",
       "",
       "} // namespace",
       "",
-      "const JsBradgeGeneratedBuiltinMethodBinding *find_generated_godot_builtin_method_binding(",
+      "const GodotTSXGeneratedBuiltinMethodBinding *find_generated_godot_builtin_method_binding(",
       "    uint32_t builtin_class_id,",
       "    uint32_t method_id) {",
-      "  for (const JsBradgeGeneratedBuiltinMethodBinding &binding : GENERATED_GODOT_BUILTIN_METHOD_BINDINGS) {",
+      "  for (const GodotTSXGeneratedBuiltinMethodBinding &binding : GENERATED_GODOT_BUILTIN_METHOD_BINDINGS) {",
       "    if (binding.builtin_class_id == builtin_class_id && binding.method_id == method_id) {",
       "      return &binding;",
       "    }",

@@ -5,8 +5,8 @@ const dir="artifacts/windows-v8-closed-value-inputs/20261028-01",read=file=>fs.r
 function verifyLegacyFixtureReader(){
  const reader=require("./helpers/v8-closed-value-inputs-legacy-fixture-reader.cjs");
  assert.equal(reader.fixtureSha256,"c1f4aedd9eb3116a94b7fbd50176f25bdafb904e073f53c580f37c0c90c8ab2d");
- assert.equal(reader.before,'const binding=read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),arena=');
- assert.equal(reader.after,'const binding=require("./v8-closed-value-inputs-source.cjs").restore(read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),"v8_typed_bindings.cpp"),arena=');
+ assert.equal(reader.before,'const binding=read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"),arena=');
+ assert.equal(reader.after,'const binding=require("./v8-closed-value-inputs-source.cjs").restore(read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"),"v8_typed_bindings.cpp"),arena=');
  const observation=reader.inspectExport();assert.equal(observation.inverseSha256,reader.fixtureSha256);assert.equal(observation.exportType,"function");assert.equal(observation.onlyBindingReadChanged,true);assert.equal(observation.cppInvoked,false);
  assert.throws(()=>reader.adapt(reader.before+reader.before),{name:"AssertionError"});assert.throws(()=>reader.adapt(reader.after),{name:"AssertionError"});
  const filter=reader.install();try{assert.equal(path.resolve(filter.fixturePath),path.resolve(reader.fixturePath));assert.equal(filter.reads,0);const m=new (require("node:module"))(reader.fixturePath,module);m.filename=reader.fixturePath;m.paths=module.paths;m._compile(fs.readFileSync(reader.fixturePath,"utf8"),reader.fixturePath);assert.equal(filter.reads,1);assert.equal(typeof m.exports,"function");}finally{filter.restore();}
@@ -15,14 +15,14 @@ function verifyLegacyFixtureReader(){
 function order(text,parts){let at=-1;for(const part of parts){at=text.indexOf(part,at+1);assert.ok(at>=0,"保留阶段顺序："+part);}}
 function verifyStructure(source){
  const signature=s.take(source,"constexpr bool v8_closed_value_input_signature(");
- for(const part of ["sizeof...(ArgumentKinds) > 0","v8_owned_native_value_completion(ReturnKind, ReturnOwnership)","ArgumentKinds != JSBRADGE_ENGINE_TYPED_VALUE_OBJECT","!((ArgumentKinds == JSBRADGE_ENGINE_TYPED_VALUE_BOOL","ArgumentKinds == JSBRADGE_ENGINE_TYPED_VALUE_INT","ArgumentKinds == JSBRADGE_ENGINE_TYPED_VALUE_FLOAT) && ...)"])assert.ok(signature.includes(part),part);
+ for(const part of ["sizeof...(ArgumentKinds) > 0","v8_owned_native_value_completion(ReturnKind, ReturnOwnership)","ArgumentKinds != GODOTTSX_ENGINE_TYPED_VALUE_OBJECT","!((ArgumentKinds == GODOTTSX_ENGINE_TYPED_VALUE_BOOL","ArgumentKinds == GODOTTSX_ENGINE_TYPED_VALUE_INT","ArgumentKinds == GODOTTSX_ENGINE_TYPED_VALUE_FLOAT) && ...)"])assert.ok(signature.includes(part),part);
  const shape=s.take(source,"bool v8_closed_value_inputs_shape(");
  assert.ok(shape.includes("args.Length() <= 0 || size_t(args.Length()) > Capacity"));
  assert.ok(shape.includes("value->IsObject() && !is_v8_native_variant_wrapper(value.As<v8::Object>())"));
  assert.doesNotMatch(shape,/->Get\(|require_|record->|native_ptr|Set|New\(/u);
  const frame=s.take(source,"struct V8NativeSharedArgumentsFrame"),sidecars=s.take(source,"struct V8NativeObjectSidecars");
  assert.ok(frame.includes("  V8NativeSharedArgumentsFrame() {}"));assert.ok(sidecars.includes("  V8NativeObjectSidecars() {}"));
- assert.ok(frame.includes("JsBradgeCallLocalArray<V8NativeSuppliedArgument, JSBRADGE_TYPED_MAX_ARGS> arguments;"));
+ assert.ok(frame.includes("GodotTSXCallLocalArray<V8NativeSuppliedArgument, GODOTTSX_TYPED_MAX_ARGS> arguments;"));
  assert.ok(frame.includes("std::optional<V8NativeObjectSidecars> object_sidecars;"));
  assert.ok(frame.includes("if (!arguments.initialize(args.Length())) return false;"));
  assert.ok(frame.includes("if (!closed_value_inputs) {\n      if (!object_sidecars.emplace().initialize(args.Length())) return false;"));
@@ -36,7 +36,7 @@ function verifyStructure(source){
  assert.doesNotMatch(wrapper,/method_id|class_id|\.Data\(|GetCurrentContext|throw_typed_error/u);
  const callback=s.take(source,"_NO_INLINE_ void v8_signature_native_method_call_impl(");
  assert.equal(source.includes("ClosedValueInputs"),false);assert.equal((source.match(/_NO_INLINE_ void v8_signature_native_method_call_impl\(/gu)||[]).length,1);
- assert.ok(source.includes("template <bool FrameMayBeSupplied, uint32_t ReturnKind, JsBradgeNativeReturnOwnership ReturnOwnership, uint32_t... ArgumentKinds>\n_NO_INLINE_ void v8_signature_native_method_call_impl("));
+ assert.ok(source.includes("template <bool FrameMayBeSupplied, uint32_t ReturnKind, GodotTSXNativeReturnOwnership ReturnOwnership, uint32_t... ArgumentKinds>\n_NO_INLINE_ void v8_signature_native_method_call_impl("));
  assert.ok(callback.includes("bool closed_value_inputs = false"));
  assert.ok(callback.includes("#if defined(_WIN32)\n  constexpr bool adaptive_frame = v8_closed_value_input_signature<ReturnKind, ReturnOwnership, ArgumentKinds...>();\n#else\n  constexpr bool adaptive_frame = false;\n#endif"));
  assert.ok(callback.includes("using ArrayFrame = std::conditional_t<adaptive_frame, V8NativeSharedArgumentsFrame, V8NativeSuppliedFrame>"));
@@ -45,7 +45,7 @@ function verifyStructure(source){
  order(callback,["if constexpr (adaptive_frame)","frame->initialize(args, closed_value_inputs)","object_sidecars = frame->object_sidecars ? &*frame->object_sidecars : nullptr;","frame->initialize(args)","object_sidecars = frame;","snapshot_v8_signature_arguments<"]);
  assert.equal((callback.match(/if \(object_sidecars != nullptr\)/gu)||[]).length,2);
  assert.ok(callback.includes("receiver.record->invocation_lease_count.load(std::memory_order_relaxed) == UINT32_MAX"));
- order(callback,["try_v8_native_direct_primitive_method_call<","snapshot_v8_typed_object_receiver(","snapshot_v8_native_method_entry(","frame->initialize(args)","snapshot_v8_signature_arguments<","if (frame && frame->reentered)","resolve_record_pointer_after_callback_validation(","receiver.record->invocation_lease_count.load(std::memory_order_relaxed) == UINT32_MAX","JsBradgeNativeArgumentObjects validated;","validated.arguments = object_sidecars->validated_objects.span();","!v8_direct_method_accepts_argument_count","JSBRADGE_TYPED_ARG_OUTPUT","prepare_v8_signature_arguments<","pin_receiver_for_js_turn(","object_sidecars ? object_sidecars->refresh_tokens.data() : nullptr","jsbradge_invoke_prepared_native_method(","refresh_v8_typed_node_tokens_after_native_call<true, true>("]);
+ order(callback,["try_v8_native_direct_primitive_method_call<","snapshot_v8_typed_object_receiver(","snapshot_v8_native_method_entry(","frame->initialize(args)","snapshot_v8_signature_arguments<","if (frame && frame->reentered)","resolve_record_pointer_after_callback_validation(","receiver.record->invocation_lease_count.load(std::memory_order_relaxed) == UINT32_MAX","GodotTSXNativeArgumentObjects validated;","validated.arguments = object_sidecars->validated_objects.span();","!v8_direct_method_accepts_argument_count","GODOTTSX_TYPED_ARG_OUTPUT","prepare_v8_signature_arguments<","pin_receiver_for_js_turn(","object_sidecars ? object_sidecars->refresh_tokens.data() : nullptr","godottsx_invoke_prepared_native_method(","refresh_v8_typed_node_tokens_after_native_call<true, true>("]);
  return{sameCallbackAlgorithm:true,singleImplementationTemplate:true,win32SelectionOnly:true,allPrimitiveExcluded:true,ineligibleUsesOriginalFrame:true,closedObjectSidecarsNotConstructed:true,userProvidedEmptyConstructors:true};
 }
 function verify(source=s.load()){
@@ -83,8 +83,8 @@ function verify(source=s.load()){
  assert.equal(reused.identicalShapeBody,true);assert.equal(reused.identicalBrandBody,true);assert.equal(reused.shapeFunctionSha256,shape.shapeFunctionSha256);assert.equal(reused.brandFunctionSha256,shape.brandFunctionSha256);
  assert.equal(shape.realFunctionCallbackInfo,true);assert.equal(shape.exactCandidateShapeCompiled,true);assert.equal(shape.exactExistingBrandCompiled,true);assert.equal(shape.zeroAllocationClaim,false);
  assert.equal(s.sha(s.take(text,"template <size_t Capacity>\nbool v8_closed_value_inputs_shape(")),shape.shapeFunctionSha256);
- assert.equal(s.sha(read("native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.cpp")),shape.brandFileSha256);
- assert.equal(s.sha(s.take(read("native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.cpp").toString("utf8"),"bool is_v8_native_variant_wrapper(")),shape.brandFunctionSha256);
+ assert.equal(s.sha(read("native/godottsx_runtime/backends/v8/v8_native_variant_wrapper.cpp")),shape.brandFileSha256);
+ assert.equal(s.sha(s.take(read("native/godottsx_runtime/backends/v8/v8_native_variant_wrapper.cpp").toString("utf8"),"bool is_v8_native_variant_wrapper(")),shape.brandFunctionSha256);
  assert.equal(s.sha(read(dir+"/shape-v8-r1-production.cpp")),shape.programSha256);assert.deepEqual(shape.modes.map(x=>x.mode),["default","jitless"]);
  for(const mode of shape.modes){const file=dir+"/shape-v8-r1-"+mode.mode+".json";assert.equal(s.sha(read(file)),mode.receiptSha256);const receipt=json(file);assert.equal(receipt.status,0);const rows=receipt.stdout.trim().split(/\r?\n/u).map(line=>JSON.parse(line)),summary=rows.find(row=>row.summary);assert.equal(summary.checks,20);assert.equal(summary.failures,0);assert.equal(rows.filter(row=>row.ok===true).length,20);assert.equal(mode.handles.callbacks,8192);assert.equal(mode.handles.zeroAllocationClaim,false);}
  for(const flag of ["runtimeLaunched","godotLaunched","timingCollected"])assert.equal(shape[flag],false);
@@ -92,8 +92,8 @@ function verify(source=s.load()){
  return{...structure,legacyFixtureReadBoundary:verifyLegacyFixtureReader(),actualRawSha256:s.sha(source),actualNormalizedSha256:s.sha(text),otherProductionSources:108,compactUnchanged:true,canonicalBodies:canonical.length,differentialCases:good.cases,differentialChecks:good.checks,badAlgorithmsRejected:qualification.negativeAlgorithms.length,reusedRealV8ShapeChecks:40,reusedShapeEvidenceCandidateSha256:shape.candidateSha256,newCandidateSha256:s.sha(text),evidenceFiles:Object.keys(s.baseline.evidence).length,newRuntimeBuilds:0,newFormalRuns:0,newCaptures:0};
 }
 function negativeControls(){const source=s.load().replace(/\r/g,"");const changes=[
- ["ArgumentKinds != JSBRADGE_ENGINE_TYPED_VALUE_OBJECT","true"],
- ["!((ArgumentKinds == JSBRADGE_ENGINE_TYPED_VALUE_BOOL","((ArgumentKinds == JSBRADGE_ENGINE_TYPED_VALUE_BOOL"],
+ ["ArgumentKinds != GODOTTSX_ENGINE_TYPED_VALUE_OBJECT","true"],
+ ["!((ArgumentKinds == GODOTTSX_ENGINE_TYPED_VALUE_BOOL","((ArgumentKinds == GODOTTSX_ENGINE_TYPED_VALUE_BOOL"],
  ["args.Length() <= 0 || size_t(args.Length()) > Capacity","false"],
  ["#if defined(_WIN32)\n  if constexpr (v8_closed_value_input_signature","#if 1\n  if constexpr (v8_closed_value_input_signature"],
  ["if (frame && frame->reentered)","if (false)"],

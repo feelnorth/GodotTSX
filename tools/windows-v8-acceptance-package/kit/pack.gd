@@ -24,5 +24,5 @@ func _init() -> void:
 		printerr("pck_flush_failed:%d" % status)
 		quit(1)
 		return
-	print("jsbradge_pck_export_passed:%d" % metadata.files.size())
+	print("godottsx_pck_export_passed:%d" % metadata.files.size())
 	quit(0)

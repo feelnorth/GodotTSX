@@ -42,7 +42,7 @@ func _run() -> void:
 
 
 func _start_runtime(manifest_path: String, label: String) -> Dictionary:
-	var runtime := JsBradgeRuntime.new()
+	var runtime := GodotTSXRuntime.new()
 	runtime.name = "Task6NativeVariantPtrcall_%s" % label
 	root.add_child(runtime)
 	runtime.initialize_runtime({
@@ -171,8 +171,8 @@ func _start_runtime(manifest_path: String, label: String) -> Dictionary:
 
 
 func _run_wrong_runtime_probe(source_case: Dictionary, target_case: Dictionary) -> Dictionary:
-	var source_runtime: JsBradgeRuntime = source_case.get("runtime")
-	var target_runtime: JsBradgeRuntime = target_case.get("runtime")
+	var source_runtime: GodotTSXRuntime = source_case.get("runtime")
+	var target_runtime: GodotTSXRuntime = target_case.get("runtime")
 	if source_runtime == null or target_runtime == null:
 		return {
 			"ok": false,
@@ -246,22 +246,22 @@ func _snapshots_equal(left: Dictionary, right: Dictionary) -> bool:
 
 
 func _dispose_runtime_case(runtime_case: Dictionary) -> void:
-	var runtime: JsBradgeRuntime = runtime_case.get("runtime")
+	var runtime: GodotTSXRuntime = runtime_case.get("runtime")
 	var host: Node = runtime_case.get("host")
 	if runtime != null and host != null:
 		_dispose_runtime(runtime, host)
 
 
-func _register_object_ref(runtime: JsBradgeRuntime, key: String, value: Object) -> Dictionary:
+func _register_object_ref(runtime: GodotTSXRuntime, key: String, value: Object) -> Dictionary:
 	var registration: Dictionary = runtime.register_external_object(key, value, "Object")
 	var object_ref: Dictionary = registration.get("value", {})
-	if registration.get("ok", false) != true or object_ref.get("__jsbradgeBackendTypedObjectRef", false) != true:
+	if registration.get("ok", false) != true or object_ref.get("__godottsxBackendTypedObjectRef", false) != true:
 		_fail("task6_host_private_ref_missing", registration)
 		return {}
 	return object_ref
 
 
-func _dispose_runtime(runtime: JsBradgeRuntime, host: Node) -> void:
+func _dispose_runtime(runtime: GodotTSXRuntime, host: Node) -> void:
 	runtime.run_runtime_gc()
 	runtime.run_runtime_gc()
 	runtime.dispose_runtime()

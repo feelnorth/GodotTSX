@@ -15,7 +15,7 @@ const generator = fs.readFileSync(
 );
 const generated = readRepositoryGeneratedTypedBindings(root);
 const routes = JSON.parse(fs.readFileSync(path.join(root,
-  "native/jsbradge_runtime/generated/godot-native-method-routes.manifest.json"), "utf8"));
+  "native/godottsx_runtime/generated/godot-native-method-routes.manifest.json"), "utf8"));
 const migrated = new Set(routes.routes.filter(item => item.route === "native-slots")
   .map(item => `jsb_typed_call_${item.className}_${item.methodName}`));
 assert.equal(migrated.size, routes.nativeMethodCount);
@@ -25,7 +25,7 @@ require("./v8-native-slot-generation-regression.cjs");
 // The Engine Typed Host branch must consume the stable raw owner first. Any
 // wrapper materialization before that branch turns the generic path back into
 // the old wrapper-first architecture and silently erodes the whole API.
-const functionPattern = /^[ \t]*(?:JsBradgeTypedCallResult|bool|void|static\s+bool|static\s+JsBradgeTypedCallResult)\s+(jsb_typed_[A-Za-z0-9_]+)\s*\([^;{]*\)\s*\{/gmu;
+const functionPattern = /^[ \t]*(?:GodotTSXTypedCallResult|bool|void|static\s+bool|static\s+GodotTSXTypedCallResult)\s+(jsb_typed_[A-Za-z0-9_]+)\s*\([^;{]*\)\s*\{/gmu;
 const functions = [];
 let match;
 while ((match = functionPattern.exec(generated)) !== null) {
@@ -39,7 +39,7 @@ while ((match = functionPattern.exec(generated)) !== null) {
 }
 
 const allSourceHostFunctions = functions.filter((item) =>
-  item.body.includes("jsbradge_engine_typed_host()"),
+  item.body.includes("godottsx_engine_typed_host()"),
 );
 const migratedHostFunctions = allSourceHostFunctions.filter(item => migrated.has(item.name));
 assert.equal(functions.filter(item => migrated.has(item.name)).length, migrated.size,
@@ -51,7 +51,7 @@ assert.ok(hostFunctions.length > 0, "属性/静态/事务等保留 Host 路线�
 
 const wrapperBeforeHost = /(?:require_validated_receiver_native_ptr\s*\(|decode_object_pointer\s*<|decode_validated_object_pointer\s*<|internal::get_object_instance_binding\s*\(|ObjectDB::|dynamic_cast\s*<|_gde_internal_constructor\s*\()/u;
 const objectArgumentDecoder = /(?:decode_object_pointer|decode_validated_object_pointer)\s*</u;
-const rawObjectDecoder = /(?:decode_validated_engine_object\s*\(|const\s+JsBradgeEngineObjectV1\s+engine_receiver)/u;
+const rawObjectDecoder = /(?:decode_validated_engine_object\s*\(|const\s+GodotTSXEngineObjectV1\s+engine_receiver)/u;
 const wrapperFirst = [];
 const objectArgumentWrapperFirst = [];
 

@@ -27,16 +27,16 @@ const checkRun = childProcess.spawnSync(
 assert.equal(checkRun.status, 0, checkRun.stderr || checkRun.stdout);
 assert.match(checkRun.stdout, /v8_kernel_bootstrap:verified:2/u);
 
-const kernelTsconfig = JSON.parse(read("native/jsbradge_runtime/backends/v8/kernel/tsconfig.json"));
+const kernelTsconfig = JSON.parse(read("native/godottsx_runtime/backends/v8/kernel/tsconfig.json"));
 assert.equal(kernelTsconfig.compilerOptions.strict, true);
 assert.equal(kernelTsconfig.compilerOptions.noUnusedLocals, true);
 assert.equal(kernelTsconfig.compilerOptions.noUnusedParameters, true);
 
 // 2. 验证废弃单原型缓存与未接线死代码已彻底清除，且多类分发表 + 动态槽位扩容契约就位
-const fastKernelTs = read("native/jsbradge_runtime/backends/v8/kernel/v8_fast_suite_kernel.ts");
-const consoleKernelTs = read("native/jsbradge_runtime/backends/v8/kernel/v8_console_capture_kernel.ts");
-const fastKernelInc = read("native/jsbradge_runtime/backends/v8/v8_fast_suite_js.inc");
-const consoleKernelInc = read("native/jsbradge_runtime/backends/v8/v8_console_capture_js.inc");
+const fastKernelTs = read("native/godottsx_runtime/backends/v8/kernel/v8_fast_suite_kernel.ts");
+const consoleKernelTs = read("native/godottsx_runtime/backends/v8/kernel/v8_console_capture_kernel.ts");
+const fastKernelInc = read("native/godottsx_runtime/backends/v8/v8_fast_suite_js.inc");
+const consoleKernelInc = read("native/godottsx_runtime/backends/v8/v8_console_capture_js.inc");
 const behaviourRuntimeTs = read("js-core/behaviour-runtime.ts");
 
 for (const deadSymbol of [
@@ -65,14 +65,14 @@ for (const requiredKernelContract of [
 }
 
 // 3. 验证 P1 C++ 动态扩容槽位表与多类直通分发表结构，以及 P2 模块化编译单元拆分与分层隔离
-const internalHeader = read("native/jsbradge_runtime/backends/v8/v8_runtime_internal.h");
-const v8RuntimeCpp = read("native/jsbradge_runtime/backends/v8/v8_runtime.cpp");
-const v8LifecycleCpp = read("native/jsbradge_runtime/backends/v8/v8_lifecycle_dispatch.cpp");
-const v8FastConsoleCpp = read("native/jsbradge_runtime/backends/v8/v8_fast_console.cpp");
-const v8InspectorCpp = read("native/jsbradge_runtime/backends/v8/v8_inspector_debug.cpp");
-const coreRuntimeCpp = read("native/jsbradge_runtime/core/jsbradge_runtime.cpp");
-const registerTypesCpp = read("native/jsbradge_runtime/godot/register_types.cpp");
-const runtimeSourcesPy = read("native/jsbradge_runtime/build/scons/runtime_sources.py");
+const internalHeader = read("native/godottsx_runtime/backends/v8/v8_runtime_internal.h");
+const v8RuntimeCpp = read("native/godottsx_runtime/backends/v8/v8_runtime.cpp");
+const v8LifecycleCpp = read("native/godottsx_runtime/backends/v8/v8_lifecycle_dispatch.cpp");
+const v8FastConsoleCpp = read("native/godottsx_runtime/backends/v8/v8_fast_console.cpp");
+const v8InspectorCpp = read("native/godottsx_runtime/backends/v8/v8_inspector_debug.cpp");
+const coreRuntimeCpp = read("native/godottsx_runtime/core/godottsx_runtime.cpp");
+const registerTypesCpp = read("native/godottsx_runtime/godot/register_types.cpp");
+const runtimeSourcesPy = read("native/godottsx_runtime/build/scons/runtime_sources.py");
 const buildWindowsV8 = read("tools/native-runtime-build-toolchain/build-windows-v8.cjs");
 const artifactFreshness = read("tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 

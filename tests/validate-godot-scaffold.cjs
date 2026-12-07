@@ -38,9 +38,9 @@ assertFile("godot-js-bridge-demo/scenes/basketball/basketball_ball.tscn");
 assertFile("godot-js-bridge-demo/scripts/ts/BasketballGameManager.ts");
 assertFile("godot-js-bridge-demo/scripts/ts/BasketballBall.ts");
 assertFile("godot-js-bridge-demo/README.md");
-assertFile("sample-game/basketball/jsbradge.bundle.json");
+assertFile("sample-game/basketball/godottsx.bundle.json");
 assertFile("sample-game/basketball/JSGameManager.ts");
-assertFile("godot-js-bridge-demo/native-js/basketball/jsbradge.bundle.json");
+assertFile("godot-js-bridge-demo/native-js/basketball/godottsx.bundle.json");
 assertFile("godot-js-bridge-demo/native-js/basketball/entry.js");
 assertFile("godot-js-bridge-demo/native-js/basketball/JSGameManager.js");
 assertFile("godot-js-bridge-demo/native-js/basketball/JSBallBehaviour.js");
@@ -52,10 +52,10 @@ assert.match(projectConfig, /renderer\/rendering_method="gl_compatibility"/);
 const basketballScene = read("godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn");
 assert.match(basketballScene, /res:\/\/scripts\/ts\/BasketballGameManager\.ts/);
 assert.match(basketballScene, /\[node name="BasketballRuntimeService" type="Node3D" parent="\."\][\s\S]*script = ExtResource\("1_ts_game"\)/);
-assert.doesNotMatch(basketballScene, /JsBradgeBasketballRuntimeService|ball_spawn_point_path|prescore_trigger_path|scored_trigger_path/);
+assert.doesNotMatch(basketballScene, /GodotTSXBasketballRuntimeService|ball_spawn_point_path|prescore_trigger_path|scored_trigger_path/);
 assert.match(basketballScene, /script = ExtResource\("1_ts_game"\)/);
 assert.doesNotMatch(basketballScene, /\.gd"/);
-assert.doesNotMatch(basketballScene, /metadata\/jsbradge_/);
+assert.doesNotMatch(basketballScene, /metadata\/godottsx_/);
 assert.equal(
   fs.existsSync(path.join(root, "godot-js-bridge-demo/scenes/basketball/basketball_demo_web.tscn")),
   false,
@@ -68,7 +68,7 @@ assert.match(basketballBallScene, /\[node name="BasketballBall" type="RigidBody3
 assert.match(basketballBallScene, /mass = 1\.0/);
 assert.match(basketballBallScene, /freeze = true/);
 assert.match(basketballBallScene, /contact_monitor = true/);
-assert.doesNotMatch(basketballBallScene, /\.gd"|JsBradgeBasketballRuntimeService/);
+assert.doesNotMatch(basketballBallScene, /\.gd"|GodotTSXBasketballRuntimeService/);
 assert.equal(
   fs.existsSync(path.join(root, "godot-js-bridge-demo/scenes/basketball/basketball_ball_web.tscn")),
   false,

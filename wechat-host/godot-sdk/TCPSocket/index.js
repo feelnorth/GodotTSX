@@ -64,5 +64,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotTCPSocketModule = exportsObject;
+  root.__godottsxGodotTCPSocketModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

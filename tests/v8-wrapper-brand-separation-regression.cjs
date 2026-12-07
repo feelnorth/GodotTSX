@@ -7,11 +7,11 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const typedBindings = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),
+  path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"),
   "utf8",
 );
 const nativeVariant = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.cpp"),
+  path.join(root, "native/godottsx_runtime/backends/v8/v8_native_variant_wrapper.cpp"),
   "utf8",
 );
 
@@ -34,10 +34,10 @@ const nativeVariantDispose = functionBody(
 );
 const nativeVariantRequire = functionBody(
   nativeVariant,
-  "JsBradgeNativeVariantRecord *require_v8_native_variant(",
+  "GodotTSXNativeVariantRecord *require_v8_native_variant(",
 );
 
-assert.match(typedBindings, /JSBRADGE_TYPED_OBJECT_TOKEN_FIELD_COUNT\s*=\s*2/u);
+assert.match(typedBindings, /GODOTTSX_TYPED_OBJECT_TOKEN_FIELD_COUNT\s*=\s*2/u);
 assert.match(typedWriter, /SetAlignedPointerInInternalField\s*\(\s*0\s*,\s*record\s*\)/u);
 assert.match(typedWriter, /SetInternalField\s*\([\s\S]*?v8::Integer::NewFromUnsigned/u);
 assert.doesNotMatch(typedWriter, /SetAlignedPointerInInternalField\s*\(\s*1\s*,/u);

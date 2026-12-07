@@ -109,7 +109,7 @@ function resolveRequiredMiniGameAppId() {
 }
 
 function assertPackageReady(appid) {
-  const manifest = readJson(path.join(packageDir, "jsbradge.package.json"));
+  const manifest = readJson(path.join(packageDir, "godottsx.package.json"));
   assert.ok(manifest.releaseProfile, "Commercial package manifest must include releaseProfile before preview.");
   assert.ok(manifest.renderStrategy, "Commercial package manifest must include renderStrategy before preview.");
   assert.doesNotMatch(JSON.stringify(manifest), /wechat-canvas-visual-ready|marker-fallback/i);

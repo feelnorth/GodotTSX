@@ -430,5 +430,5 @@
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = exportsObject;
   }
-  root.__jsbradgeDouyinTtMock = exportsObject;
+  root.__godottsxDouyinTtMock = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

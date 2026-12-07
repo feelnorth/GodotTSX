@@ -6,20 +6,20 @@ const { withGodotProjectLock } = require("./helpers/godot-project-lock.cjs");
 
 const root = path.resolve(__dirname, "..");
 const projectPath = path.join(root, "godot-js-bridge-demo");
-const output = path.join(projectPath, "build", "macos-embedded-js", "JsBradge.zip");
+const output = path.join(projectPath, "build", "macos-embedded-js", "GodotTSX.zip");
 const outputDir = path.dirname(output);
-const nativeRuntimeDir = path.join(root, "native", "jsbradge_runtime");
+const nativeRuntimeDir = path.join(root, "native", "godottsx_runtime");
 const extensionApiPath = path.join(root, "extension_api.json");
 const GODOT_CPP_REF = process.env.GODOT_CPP_REF || "6c9ee5d7ea2d94051968c4c048309eb6b3b04b5d";
 const macosReleaseDir = path.join(
   projectPath,
   "addons",
-  "jsbradge_runtime",
+  "godottsx_runtime",
   "bin",
   "macos",
   "release",
 );
-const macosNativeDylib = path.join(macosReleaseDir, "libjsbradge_runtime.dylib");
+const macosNativeDylib = path.join(macosReleaseDir, "libgodottsx_runtime.dylib");
 
 if (process.platform !== "darwin") {
   throw new Error("macos_embedded_export_requires_macos_runner");
@@ -141,10 +141,10 @@ function validateMacosExport(filePath, exportLog) {
   runChecked("unzip", ["-q", filePath, "-d", inspectDir], root, 120000);
   const appDir = findFile(inspectDir, filePath => filePath.endsWith(".app"));
   assert.ok(appDir, "macos_app_bundle_missing");
-  const dylib = findFile(appDir, filePath => path.basename(filePath) === "libjsbradge_runtime.dylib");
-  assert.ok(dylib, "macos_jsbradge_runtime_dylib_missing");
+  const dylib = findFile(appDir, filePath => path.basename(filePath) === "libgodottsx_runtime.dylib");
+  assert.ok(dylib, "macos_godottsx_runtime_dylib_missing");
   const strings = runChecked("strings", [dylib], root, 120000, { echo: false });
-  assert.match(strings.stdout, /jsbradge_runtime_library_init|JsBradgeRuntime/);
+  assert.match(strings.stdout, /godottsx_runtime_library_init|GodotTSXRuntime/);
   assert.match(exportLog, /macOS|export/i);
 }
 

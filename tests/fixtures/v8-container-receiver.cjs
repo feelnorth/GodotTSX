@@ -1,13 +1,13 @@
 "use strict";
 // This source is loaded inside the real V8 Runtime, not Node mocks. No timers.
-const ctx=require("./jsbradge/godot-runtime-context.js");
-const api=require("./jsbradge/godot-typed-api.js");
+const ctx=require("./godottsx/godot-runtime-context.js");
+const api=require("./godottsx/godot-typed-api.js");
 ctx.setGodotRuntimeBridge(api.createGlobalTypedBindingBridge());
-require("./jsbradge/generated/godot.full.generated.js");
-const containers=require("./jsbradge/godot-native-containers.js");
+require("./godottsx/generated/godot.full.generated.js");
+const containers=require("./godottsx/godot-native-containers.js");
 const {Vector2,Vector3,Vector4,Color}=api;
 globalThis.__containerReceiverHealth=()=>({ok:true});
-globalThis.__jsbradgeNativeDispatch=function(){
+globalThis.__godottsxNativeDispatch=function(){
   const checks=[],owned=[];
   const check=(ok,name)=>{if(!ok)throw new Error(name);checks.push(name);};
   const expect=(fn,code,name)=>{let matched=false;try{fn();}catch(e){matched=String(e).includes(code);}check(matched,name);};

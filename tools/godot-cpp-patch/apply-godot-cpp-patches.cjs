@@ -25,7 +25,7 @@ function display(value) {
   return JSON.stringify(value, null, 2);
 }
 
-const CHECKOUT_LOCK_NAME = "jsbradge-godot-cpp-patch.lock";
+const CHECKOUT_LOCK_NAME = "godottsx-godot-cpp-patch.lock";
 
 function runGitApply(checkoutPath, patchPaths, options = {}) {
   const action = options.reverse ? "反向撤销" : options.checkOnly ? "预检" : "应用";
@@ -58,7 +58,7 @@ function checkoutLockPath(checkoutPath) {
 function closeCheckoutLockDescriptor(descriptor) {
   if (
     process.env.NODE_ENV === "test" &&
-    process.env.JSBRADGE_TEST_FAIL_LOCK_CLOSE === "1"
+    process.env.GODOTTSX_TEST_FAIL_LOCK_CLOSE === "1"
   ) {
     throw new Error("仅测试使用的独占锁描述符 closeSync 故障点已触发。");
   }
@@ -95,7 +95,7 @@ function acquireCheckoutLock(checkoutPath) {
     createdLockFile = true;
     if (
       process.env.NODE_ENV === "test" &&
-      process.env.JSBRADGE_TEST_FAIL_LOCK_WRITE === "1"
+      process.env.GODOTTSX_TEST_FAIL_LOCK_WRITE === "1"
     ) {
       throw new Error("仅测试使用的独占锁内容写入故障点已触发。");
     }
@@ -158,7 +158,7 @@ function createFrozenInputSnapshot(lockPath) {
   const originalLock = readAndValidateLock(absoluteLockPath, lockBytes);
   const capturedPatches = readAndVerifyPatchFiles(originalLock);
   const snapshotRoot = fs.mkdtempSync(
-    path.join(os.tmpdir(), "jsbradge-godot-cpp-input-snapshot-"),
+    path.join(os.tmpdir(), "godottsx-godot-cpp-input-snapshot-"),
   );
   const snapshotLockPath = path.join(snapshotRoot, "inputs", path.basename(absoluteLockPath));
   try {
@@ -213,7 +213,7 @@ function assertOriginalInputsUnchanged(snapshot, phase) {
 }
 
 function rehearsePatchChain(checkoutPath, lockPath, lock, lineEndingConfig) {
-  const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-godot-cpp-preflight-"));
+  const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-godot-cpp-preflight-"));
   const temporaryCheckout = path.join(temporaryRoot, "checkout");
   try {
     runGitCommand(
@@ -258,15 +258,15 @@ function rollbackAppliedPatchIfExact(checkoutPath, lock, patchPaths, finalError)
 }
 
 function signalPreflightCompleteForTest() {
-  if (process.env.NODE_ENV !== "test" || !process.env.JSBRADGE_TEST_PREFLIGHT_READY_FILE) {
+  if (process.env.NODE_ENV !== "test" || !process.env.GODOTTSX_TEST_PREFLIGHT_READY_FILE) {
     return;
   }
-  const markerPath = path.resolve(process.env.JSBRADGE_TEST_PREFLIGHT_READY_FILE);
+  const markerPath = path.resolve(process.env.GODOTTSX_TEST_PREFLIGHT_READY_FILE);
   fs.writeFileSync(markerPath, `${process.pid}\n`, "utf8");
-  const milliseconds = Number(process.env.JSBRADGE_TEST_HOLD_AFTER_PREFLIGHT_MS || "0");
+  const milliseconds = Number(process.env.GODOTTSX_TEST_HOLD_AFTER_PREFLIGHT_MS || "0");
   if (!Number.isInteger(milliseconds) || milliseconds < 0 || milliseconds > 10000) {
     throw new Error(
-      `仅测试使用的预演后等待时长无效。期望: 0..10000 毫秒整数；实际: ${process.env.JSBRADGE_TEST_HOLD_AFTER_PREFLIGHT_MS}`,
+      `仅测试使用的预演后等待时长无效。期望: 0..10000 毫秒整数；实际: ${process.env.GODOTTSX_TEST_HOLD_AFTER_PREFLIGHT_MS}`,
     );
   }
   if (milliseconds > 0) {
@@ -277,20 +277,20 @@ function signalPreflightCompleteForTest() {
 function triggerTestFailureAfterApply() {
   if (
     process.env.NODE_ENV === "test" &&
-    process.env.JSBRADGE_TEST_FAIL_AFTER_APPLY === "1"
+    process.env.GODOTTSX_TEST_FAIL_AFTER_APPLY === "1"
   ) {
     throw new Error("仅测试使用的最终 verify 前故障点已触发。");
   }
 }
 
 function holdCheckoutLockForTest() {
-  if (process.env.NODE_ENV !== "test" || !process.env.JSBRADGE_TEST_HOLD_LOCK_MS) {
+  if (process.env.NODE_ENV !== "test" || !process.env.GODOTTSX_TEST_HOLD_LOCK_MS) {
     return;
   }
-  const milliseconds = Number(process.env.JSBRADGE_TEST_HOLD_LOCK_MS);
+  const milliseconds = Number(process.env.GODOTTSX_TEST_HOLD_LOCK_MS);
   if (!Number.isInteger(milliseconds) || milliseconds < 1 || milliseconds > 10000) {
     throw new Error(
-      `仅测试使用的持锁时长无效。期望: 1..10000 毫秒整数；实际: ${process.env.JSBRADGE_TEST_HOLD_LOCK_MS}`,
+      `仅测试使用的持锁时长无效。期望: 1..10000 毫秒整数；实际: ${process.env.GODOTTSX_TEST_HOLD_LOCK_MS}`,
     );
   }
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);

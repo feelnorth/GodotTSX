@@ -1,6 +1,6 @@
 {
   "private": true,
   "dependencies": {
-    "jsbradge": "file:./libs/jsbradge"
+    "godottsx": "file:./libs/godottsx"
   }
 }

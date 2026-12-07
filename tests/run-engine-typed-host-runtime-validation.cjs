@@ -7,25 +7,25 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-process.env.JSBRADGE_WINDOWS_V8_BENCHMARK_TEST_PROBES = "1";
-process.env.JSBRADGE_ENGINE_TYPED_HOST_MODE = "engine-typed-host-required";
-const { createJsBradgeBenchmarkProject } = require(
-  "../tools/windows-v8-benchmark-core/jsbradge-runner.cjs"
+process.env.GODOTTSX_WINDOWS_V8_BENCHMARK_TEST_PROBES = "1";
+process.env.GODOTTSX_ENGINE_TYPED_HOST_MODE = "engine-typed-host-required";
+const { createGodotTSXBenchmarkProject } = require(
+  "../tools/windows-v8-benchmark-core/godottsx-runner.cjs"
 );
 
 const generatedRoot = path.join(root, ".generated-checks", "engine-typed-host-runtime");
 const projectDir = path.join(generatedRoot, "project");
 const validationPath = path.join(projectDir, "tests", "headless_engine_typed_host_runtime_validation.gd");
 fs.rmSync(validationPath, { force: true });
-const project = createJsBradgeBenchmarkProject({ projectDir });
+const project = createGodotTSXBenchmarkProject({ projectDir });
 fs.writeFileSync(validationPath, validationSource(), "utf8");
 
 const officialGodot = resolveExisting([
-  process.env.JSBRADGE_STOCK_GODOT_BIN,
+  process.env.GODOTTSX_STOCK_GODOT_BIN,
   "D:\\soft\\Godot_v4.6.2\\Godot_v4.6.2-stable_win64.exe",
 ]);
 const hostGodot = resolveExisting([
-  process.env.JSBRADGE_ENGINE_TYPED_HOST_GODOT_BIN,
+  process.env.GODOTTSX_ENGINE_TYPED_HOST_GODOT_BIN,
   path.join(root, ".tools", "godot-4.6.2-src", "bin", "godot.windows.editor.x86_64.exe"),
 ]);
 
@@ -85,7 +85,7 @@ func _run() -> void:
 \t\t_fail("expectation_missing", args)
 \t\treturn
 \tvar expectation := String(args[0])
-\tvar runtime := JsBradgeRuntime.new()
+\tvar runtime := GodotTSXRuntime.new()
 \truntime.name = "EngineTypedHostRuntimeValidation"
 \troot.add_child(runtime)
 \truntime.initialize_runtime({

@@ -170,7 +170,7 @@ export interface InOut<T> {
     readonly value: T;
 }
 export interface CallOutcome<R, A> {
-    readonly __jsbradgeType: "CallOutcome";
+    readonly __godottsxType: "CallOutcome";
     readonly value: R;
     readonly args: A;
     readonly mutationCount: number;

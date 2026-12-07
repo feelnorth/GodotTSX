@@ -4,7 +4,7 @@ const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_pro
 const source=require("./v8-name-immediate-copy-source.cjs");
 module.exports=function(){
   const root=path.resolve(__dirname,"../.."),out=fs.mkdtempSync(path.join(root,".generated-checks/v8-name-immediate-copy-"));
-  const arena=fs.readFileSync(path.join(root,"native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp"),"utf8");
+  const arena=fs.readFileSync(path.join(root,"native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp"),"utf8");
   const body=source.take(arena,"V8TypedObjectArena::borrow_cached_string_name_for_immediate_copy");
   const prefix=String.raw`
 #include <list>
@@ -14,7 +14,7 @@ module.exports=function(){
 #include <thread>
 #include <iostream>
 #include <cstdint>
-#define JSBRADGE_ENABLE_TEST_PROBES 1
+#define GODOTTSX_ENABLE_TEST_PROBES 1
 namespace v8 {
 template<class T> struct Local { std::shared_ptr<T> value; bool IsEmpty() const{return !value;} T* operator->() const{return value.get();} };
 struct String { std::string text; int hash; int Length() const{return int(text.size());} int GetIdentityHash() const{return hash;}
@@ -71,7 +71,7 @@ int main(){try{
  std::cout<<"{\"passed\":true,\"checks\":"<<checks<<"}\n";return 0;
  }catch(...){std::cerr<<"check="<<checks<<"\n";return 41;}}
 `;
-  const settings=JSON.parse(fs.readFileSync(path.join(root,".generated-checks/godotjs-shared-v8-module/GodotJS/jsbradge-v8-build-settings.json"),"utf8").replace(/^\uFEFF/u,""));
+  const settings=JSON.parse(fs.readFileSync(path.join(root,".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json"),"utf8").replace(/^\uFEFF/u,""));
   let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;i++)install=path.dirname(install);
   const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",'call "'+path.join(install,"Common7/Tools/VsDevCmd.bat")+'" -no_logo -arch=x64 -host_arch=x64 >nul && set'],{windowsHide:true,windowsVerbatimArguments:true,encoding:"utf8",timeout:60000});
   assert.equal(setup.status,0,setup.stderr);const env={...process.env};for(const line of setup.stdout.split(/\r?\n/u)){const i=line.indexOf("=");if(i>0)env[line.slice(0,i)]=line.slice(i+1);}

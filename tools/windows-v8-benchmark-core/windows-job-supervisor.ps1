@@ -16,27 +16,27 @@ function Write-SupervisorError {
     [Text.Encoding]::UTF8.GetBytes($payload)
   )
   [Console]::Error.WriteLine(
-    "JSBRADGE_JOB_SUPERVISOR_ERROR:" + $encodedPayload
+    "GODOTTSX_JOB_SUPERVISOR_ERROR:" + $encodedPayload
   )
 }
 
 try {
-  $encodedSpec = $env:JSBRADGE_WINDOWS_JOB_SPEC_BASE64
-  $evidencePath = $env:JSBRADGE_WINDOWS_JOB_EVIDENCE_PATH
-  $evidenceKey = $env:JSBRADGE_WINDOWS_JOB_EVIDENCE_KEY
-  $rawPipeName = $env:JSBRADGE_WINDOWS_RAW_STREAM_PIPE_NAME
+  $encodedSpec = $env:GODOTTSX_WINDOWS_JOB_SPEC_BASE64
+  $evidencePath = $env:GODOTTSX_WINDOWS_JOB_EVIDENCE_PATH
+  $evidenceKey = $env:GODOTTSX_WINDOWS_JOB_EVIDENCE_KEY
+  $rawPipeName = $env:GODOTTSX_WINDOWS_RAW_STREAM_PIPE_NAME
 
   if ([string]::IsNullOrWhiteSpace($encodedSpec)) {
-    throw "JSBRADGE_WINDOWS_JOB_SPEC_BASE64 is missing"
+    throw "GODOTTSX_WINDOWS_JOB_SPEC_BASE64 is missing"
   }
   if ([string]::IsNullOrWhiteSpace($evidencePath)) {
-    throw "JSBRADGE_WINDOWS_JOB_EVIDENCE_PATH is missing"
+    throw "GODOTTSX_WINDOWS_JOB_EVIDENCE_PATH is missing"
   }
   if ([string]::IsNullOrWhiteSpace($evidenceKey)) {
-    throw "JSBRADGE_WINDOWS_JOB_EVIDENCE_KEY is missing"
+    throw "GODOTTSX_WINDOWS_JOB_EVIDENCE_KEY is missing"
   }
   if ([string]::IsNullOrWhiteSpace($rawPipeName)) {
-    throw "JSBRADGE_WINDOWS_RAW_STREAM_PIPE_NAME is missing"
+    throw "GODOTTSX_WINDOWS_RAW_STREAM_PIPE_NAME is missing"
   }
 
   $specJson = [Text.Encoding]::UTF8.GetString(
@@ -44,10 +44,10 @@ try {
   )
   $spec = ConvertFrom-Json $specJson
 
-  Remove-Item Env:JSBRADGE_WINDOWS_JOB_SPEC_BASE64 -ErrorAction SilentlyContinue
-  Remove-Item Env:JSBRADGE_WINDOWS_JOB_EVIDENCE_PATH -ErrorAction SilentlyContinue
-  Remove-Item Env:JSBRADGE_WINDOWS_JOB_EVIDENCE_KEY -ErrorAction SilentlyContinue
-  $env:JSBRADGE_WINDOWS_JOB_SUPERVISOR_PID = [string]$PID
+  Remove-Item Env:GODOTTSX_WINDOWS_JOB_SPEC_BASE64 -ErrorAction SilentlyContinue
+  Remove-Item Env:GODOTTSX_WINDOWS_JOB_EVIDENCE_PATH -ErrorAction SilentlyContinue
+  Remove-Item Env:GODOTTSX_WINDOWS_JOB_EVIDENCE_KEY -ErrorAction SilentlyContinue
+  $env:GODOTTSX_WINDOWS_JOB_SUPERVISOR_PID = [string]$PID
 
   $sourcePath = Join-Path $PSScriptRoot "windows-job-supervisor.cs"
   if (-not (Test-Path -LiteralPath $sourcePath -PathType Leaf)) {
@@ -58,7 +58,7 @@ try {
     -Path $sourcePath `
     -ReferencedAssemblies @("System.Web.Extensions")
 
-  $exitCode = [JsBradge.WindowsBenchmark.WindowsJobSupervisor]::Run(
+  $exitCode = [GodotTSX.WindowsBenchmark.WindowsJobSupervisor]::Run(
     [string]$spec.commandLine,
     [string]$spec.workingDirectory,
     [string]$evidencePath,

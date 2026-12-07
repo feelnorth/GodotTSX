@@ -61,7 +61,7 @@ assert.equal(directApi.unwrapObject(directBall), nativeBall);
 
 let capturedBuiltinBase;
 const globalBridge = createGlobalTypedBindingBridge({
-  __jsbradgeTypedGodot: {
+  __godottsxTypedGodot: {
     callBuiltinMethod(_builtinClassId, _methodId, base) {
       capturedBuiltinBase = base;
       return undefined;
@@ -77,7 +77,7 @@ assert.deepEqual(capturedBuiltinBase, {
 });
 
 const nativeCallablePrototype = Object.create(CallableVariant.prototype);
-Object.defineProperty(nativeCallablePrototype, "__jsbradgeNativeVariantPrototypeV2", {
+Object.defineProperty(nativeCallablePrototype, "__godottsxNativeVariantPrototypeV2", {
   value: true,
   writable: false,
   configurable: false,

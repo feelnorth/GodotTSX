@@ -9,7 +9,7 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const source = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),
+  path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"),
   "utf8",
 ).replace(/\r/g, "");
 
@@ -46,7 +46,7 @@ for (const safetyStep of [
 
 const entry = section(
   "dispatch_v8_direct_typed_method_entry_impl(\n    const v8::FunctionCallbackInfo",
-  "\n#if JSBRADGE_NATIVE_CALL_SPEED\n_NO_INLINE_ void dispatch_v8_direct_typed_method_entry(",
+  "\n#if GODOTTSX_NATIVE_CALL_SPEED\n_NO_INLINE_ void dispatch_v8_direct_typed_method_entry(",
 );
 assert.match(
   entry,

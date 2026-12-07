@@ -14,7 +14,7 @@ func _init() -> void:
 
 
 func _run() -> void:
-	var runtime := JsBradgeRuntime.new()
+	var runtime := GodotTSXRuntime.new()
 	runtime.name = "FullPropertyFamilyRuntime"
 	root.add_child(runtime)
 	runtime.initialize_runtime({
@@ -41,7 +41,7 @@ func _run() -> void:
 
 	var before: Dictionary = runtime.get_methodbind_ptrcall_report()
 	var load_result: Dictionary = runtime.load_bundle_manifest({
-		"manifestPath": "res://bundle/jsbradge.bundle.json",
+		"manifestPath": "res://bundle/godottsx.bundle.json",
 		"runtimePlatform": "windows",
 		"requestedEngine": "v8",
 		"dispatcherBackend": "native-typed-binding",

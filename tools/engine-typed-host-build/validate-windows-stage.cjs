@@ -24,10 +24,10 @@ assert.ok(!directEngineCalls || bindingProfile === "speed",
   "--direct-engine-calls requires --binding-profile=speed.");
 const buildInputPaths = windowsV8RuntimeBuildInputPaths(root);
 const expectedEngineTypedHostAbiSha256 = sha256(
-  path.join(root, "native/jsbradge_runtime/core/jsbradge_engine_typed_host_abi.h"),
+  path.join(root, "native/godottsx_runtime/core/godottsx_engine_typed_host_abi.h"),
 );
 const expectedEngineObjectHostAbiSha256 = sha256(
-  path.join(root, "native/jsbradge_runtime/core/jsbradge_engine_object_host_abi.h"),
+  path.join(root, "native/godottsx_runtime/core/godottsx_engine_object_host_abi.h"),
 );
 const artifacts = [false, true].map(testProbes => {
   const artifact = windowsV8RuntimeArtifactDefinition(root, { bindingProfile, testProbes, directEngineCalls });

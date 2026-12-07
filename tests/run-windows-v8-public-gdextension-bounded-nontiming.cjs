@@ -16,7 +16,7 @@ assert.ok(["release", "test-probes"].includes(runtime));
 const hostPath = path.join(root, ".tools/godot-4.6.2-src/bin/godot.windows.template_release.x86_64.godotjs462typeddual.v8136shared.exe");
 const hostSha256 = "b6c6efe7184816b6a11e3f036460f41567835f6477d160ad7f2434a77e5945b9";
 const runtimePath = path.join(root, ".generated-checks/native-runtime-speed/windows",
-  runtime === "release" ? "release-v8-speed" : "release-v8-speed-test-probes", "jsbradge_runtime.dll");
+  runtime === "release" ? "release-v8-speed" : "release-v8-speed-test-probes", "godottsx_runtime.dll");
 const sha256 = file => crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 const runtimeSha256 = sha256(runtimePath);
 const sourcePath = path.join(root, "artifacts/windows-v8-native-destroy-boundary/20261012-9354/run-canonical-routes-watchdog.cjs");
@@ -48,8 +48,8 @@ replaceOnce(
   'const dir = path.join(__dirname, runtime + "-scalar-snapshot-watchdog-300s"); assert.equal(fs.existsSync(dir), false); fs.mkdirSync(dir);',
   `const dir = ${JSON.stringify(outputRoot)}; fs.mkdirSync(dir, {recursive: true});`,
 );
-replaceOnce('JSBRADGE_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required"',
-  'JSBRADGE_ENGINE_TYPED_HOST_MODE: "public-gdextension"');
+replaceOnce('GODOTTSX_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required"',
+  'GODOTTSX_ENGINE_TYPED_HOST_MODE: "public-gdextension"');
 replaceOnce('for (let epoch = 0; epoch < 2; epoch += 1)',
   'for (let epoch = 0; epoch < 1; epoch += 1)');
 replaceOnce('for (let round = 0; round < 20; round += 1)',
@@ -74,13 +74,13 @@ const controller = new Module(controllerPath, module);
 controller.filename = sourcePath;
 controller.paths = Module._nodeModulePaths(path.dirname(sourcePath));
 process.argv = [process.execPath, controllerPath, runtime];
-const previousStrong = process.env.JSBRADGE_V8_STRONG_NON_REF_WRAPPERS;
-if (strong) process.env.JSBRADGE_V8_STRONG_NON_REF_WRAPPERS = "1";
-else delete process.env.JSBRADGE_V8_STRONG_NON_REF_WRAPPERS;
+const previousStrong = process.env.GODOTTSX_V8_STRONG_NON_REF_WRAPPERS;
+if (strong) process.env.GODOTTSX_V8_STRONG_NON_REF_WRAPPERS = "1";
+else delete process.env.GODOTTSX_V8_STRONG_NON_REF_WRAPPERS;
 try {
   controller._compile(source, sourcePath);
 } finally {
   process.argv = process.argv.slice(0, 2);
-  if (previousStrong === undefined) delete process.env.JSBRADGE_V8_STRONG_NON_REF_WRAPPERS;
-  else process.env.JSBRADGE_V8_STRONG_NON_REF_WRAPPERS = previousStrong;
+  if (previousStrong === undefined) delete process.env.GODOTTSX_V8_STRONG_NON_REF_WRAPPERS;
+  else process.env.GODOTTSX_V8_STRONG_NON_REF_WRAPPERS = previousStrong;
 }

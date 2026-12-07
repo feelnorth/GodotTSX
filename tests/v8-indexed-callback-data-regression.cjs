@@ -6,7 +6,7 @@ const {profile}=require("./helpers/v8-native-callback-data-source.cjs");
 const root=path.resolve(__dirname,".."),read=p=>fs.readFileSync(path.join(root,p),"utf8").replace(/\r/g,""),sha=s=>crypto.createHash("sha256").update(s).digest("hex");
 const fixtureBytes=fs.readFileSync(path.join(__dirname,"fixtures/v8-indexed-callback-data-baseline.json"));
 assert.equal(sha(fixtureBytes),"cd34af19e3d9cb6738212205d8cfbc7401c7095bfe564a0068c30429a2bf4491");
-const baseline=JSON.parse(fixtureBytes),bp="native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp",ap="native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp",hp="native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h";
+const baseline=JSON.parse(fixtureBytes),bp="native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp",ap="native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp",hp="native/godottsx_runtime/backends/v8/v8_typed_object_arena.h";
 const sources=()=>Object.fromEntries(Object.keys(baseline.files).map(p=>[p,require("./helpers/v8-method-callback-payload-source.cjs").restore(read(p),path.basename(p))]));
 function order(s,parts){let at=-1;for(const part of parts){at=s.indexOf(part,at+1);assert.ok(at>=0,part);}}
 function legacyFile(p,s,fullFileCheck=true){
@@ -21,7 +21,7 @@ function legacyFile(p,s,fullFileCheck=true){
  }else{
   for(const [m,h]of Object.entries(info.newFunctionSha256)){const current=take(s,m);assert.equal(sha(current),h,m+" new complete body");s=s.replace(current,info.oldFunctions[m]);}
   const extra=Object.entries(info.addedFunctionSha256).map(([m,h])=>{const current=take(s,m);assert.equal(sha(current),h,m+" added complete body");return current;});
-  const block="#if JSBRADGE_NATIVE_CALL_SPEED\n"+extra.join("\n\n")+"\n#endif";
+  const block="#if GODOTTSX_NATIVE_CALL_SPEED\n"+extra.join("\n\n")+"\n#endif";
   assert.ok(s.includes(block+"\n\n"),"bounded added block including its two newlines");s=s.replace(block+"\n\n","");
  }
  if(fullFileCheck)assert.equal(sha(normalize(s)),info.normalizedOldSha256,p+" only this package, all other source unchanged");return s;

@@ -368,7 +368,7 @@ function assertUnknownPackedArrayFailsClosed() {
   assert.ok(selectedArgument, "PackedArray fail-closed fixture requires one exposed real argument");
   selectedArgument.type = "PackedUnknownArray";
 
-  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-packed-fail-closed-"));
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-packed-fail-closed-"));
   try {
     const apiPath = path.join(tempRoot, "api.json");
     const outputPath = path.join(tempRoot, "out");

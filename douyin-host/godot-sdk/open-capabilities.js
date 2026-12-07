@@ -1,19 +1,19 @@
 (function (root) {
   'use strict';
 
-  var response = loadShared('response.js', '__jsbradgeMiniGameSharedResponse');
+  var response = loadShared('response.js', '__godottsxMiniGameSharedResponse');
   var authModule = typeof require === 'function'
     ? require('./auth.js')
-    : root.__jsbradgeGodotDouyinAuthModule;
+    : root.__godottsxGodotDouyinAuthModule;
   var userModule = typeof require === 'function'
     ? require('./user.js')
-    : root.__jsbradgeGodotDouyinUserModule;
+    : root.__godottsxGodotDouyinUserModule;
   var shareModule = typeof require === 'function'
     ? require('./share.js')
-    : root.__jsbradgeGodotDouyinShareModule;
+    : root.__godottsxGodotDouyinShareModule;
   var openDataModule = typeof require === 'function'
     ? require('./open-data.js')
-    : root.__jsbradgeGodotDouyinOpenDataModule;
+    : root.__godottsxGodotDouyinOpenDataModule;
 
   function loadShared(fileName, globalName) {
     if (root[globalName]) {
@@ -68,5 +68,5 @@
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = exportsObject;
   }
-  root.__jsbradgeGodotDouyinOpenCapabilitiesModule = exportsObject;
+  root.__godottsxGodotDouyinOpenCapabilitiesModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

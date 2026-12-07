@@ -70,12 +70,12 @@ function createExpectedNativeBundle({ sourceDir, outputDir }) {
   if (!fs.existsSync(sourceDir) || !fs.statSync(sourceDir).isDirectory()) {
     throw new Error(`native_js_source_dir_missing:${relative(sourceDir)}`);
   }
-  const sourceManifestPath = path.join(sourceDir, "jsbradge.bundle.json");
+  const sourceManifestPath = path.join(sourceDir, "godottsx.bundle.json");
   if (!fs.existsSync(sourceManifestPath) || !fs.statSync(sourceManifestPath).isFile()) {
     throw new Error(`native_js_source_manifest_missing:${relative(sourceManifestPath)}`);
   }
 
-  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-native-js-"));
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-native-js-"));
   try {
     const buildResult = buildMiniGameJsResources({
       root,
@@ -98,7 +98,7 @@ function createExpectedNativeBundle({ sourceDir, outputDir }) {
     const manifest = {
       ...sourceManifest,
       modules: generatedModules,
-      runtimeContract: sourceManifest.runtimeContract || "jsbradge-jsenv-v1",
+      runtimeContract: sourceManifest.runtimeContract || "godottsx-jsenv-v1",
       supportedBackends: Array.from(new Set([...(sourceManifest.supportedBackends || []), "quickjs-ng", "v8"])),
       businessLogicOwner: "typescript",
     };
@@ -118,11 +118,11 @@ function createExpectedNativeBundle({ sourceDir, outputDir }) {
       files: [
         ...files,
         {
-          relativePath: "jsbradge.bundle.json",
+          relativePath: "godottsx.bundle.json",
           content: Buffer.from(manifestText, "utf8"),
         },
         {
-          relativePath: "jsbradge.native-js-resources.json",
+          relativePath: "godottsx.native-js-resources.json",
           content: Buffer.from(`${JSON.stringify(buildManifest, null, 2)}\n`, "utf8"),
         },
       ].sort((left, right) => left.relativePath.localeCompare(right.relativePath)),

@@ -7,7 +7,7 @@ const FORBIDDEN_NATIVE_ENGINE_PATTERNS = [
   /v8_context_snapshot/i,
   /libv8/i,
   /javascriptcore/i,
-  /jsbradge_runtime\.(dll|so|dylib|a)$/i,
+  /godottsx_runtime\.(dll|so|dylib|a)$/i,
 ];
 
 function createMiniGameRuntimeBackendManifest(options) {
@@ -30,7 +30,7 @@ function createMiniGameRuntimeBackendManifest(options) {
     },
     bundleName,
     embeddedJsEngineIncluded: false,
-    runtimeContract: "jsbradge-jsenv-v1",
+    runtimeContract: "godottsx-jsenv-v1",
   };
 }
 
@@ -68,7 +68,7 @@ function createNativeRuntimeBackendManifest(options) {
     requestedEngine,
     availableEngines,
     embeddedJsEngineIncluded: requestedEngine !== "nodejs",
-    runtimeContract: "jsbradge-jsenv-v1",
+    runtimeContract: "godottsx-jsenv-v1",
     commercialSelectable: capability.commercialSelectable,
     artifactKind: capability.artifactKind,
     buildGate: capability.buildGate,

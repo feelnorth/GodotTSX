@@ -6,7 +6,7 @@
 [node name="NativeTsScriptSlotDemo" type="Node3D" unique_id=842862445]
 script = ExtResource("1_frpcq")
 
-[node name="JsBradgeRuntime" type="JsBradgeRuntime" parent="." unique_id=1473945133]
+[node name="GodotTSXRuntime" type="GodotTSXRuntime" parent="." unique_id=1473945133]
 
 [node name="ScriptedNode" type="Node3D" parent="." unique_id=352568726]
 script = ExtResource("1_native_ts")

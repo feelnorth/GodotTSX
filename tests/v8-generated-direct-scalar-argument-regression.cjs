@@ -11,11 +11,11 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const read = relative => require("./helpers/v8-owned-value-completion-source.cjs").restore(fs.readFileSync(path.join(root, relative), "utf8"), path.basename(relative));
-const bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-const arena = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
-const registry = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h");
-const generatedHeader = read("native/jsbradge_runtime/generated/godot_v8_fast_bindings.h");
-const generatedSource = read("native/jsbradge_runtime/generated/godot_v8_fast_bindings.cpp");
+const bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+const arena = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
+const registry = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
+const generatedHeader = read("native/godottsx_runtime/generated/godot_v8_fast_bindings.h");
+const generatedSource = read("native/godottsx_runtime/generated/godot_v8_fast_bindings.cpp");
 const generator = read("tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs");
 const fixture = read("tests/helpers/v8-binding-plan-source.cjs");
 
@@ -66,7 +66,7 @@ function body(source, marker) {
   assert.fail(`unterminated function: ${marker}`);
 }
 
-assert.match(registry, /JsBradgeTypedSingleScalarArgVoidMethod/u);
+assert.match(registry, /GodotTSXTypedSingleScalarArgVoidMethod/u);
 assert.match(generatedHeader, /generated_v8_single_scalar_arg_void_method/u);
 assert.match(generator, /collectV8FastSingleScalarArgVoidMethods/u);
 assert.match(generator, /V8GeneratedSingleScalarArgVoidMethodEntry/u);
@@ -82,7 +82,7 @@ assert.match(selection, /generated_v8_single_scalar_arg_void_method/u);
 assert.match(selection, /v8_direct_typed_single_scalar_arg_void_method_call/u);
 const directSelection = selection.slice(
   selection.lastIndexOf(
-    "#if JSBRADGE_DIRECT_GDEXTENSION_CALL",
+    "#if GODOTTSX_DIRECT_GDEXTENSION_CALL",
     selection.indexOf("generated_v8_single_scalar_arg_void_method"),
   ),
 );
@@ -91,7 +91,7 @@ assert.ok(
     directSelection.indexOf("generated_v8_native_method_callback"),
   "generated scalar direct selection must precede the generic native callback",
 );
-assert.match(selection, /#if JSBRADGE_DIRECT_GDEXTENSION_CALL/u);
+assert.match(selection, /#if GODOTTSX_DIRECT_GDEXTENSION_CALL/u);
 
 const callbackMarker = "void v8_direct_typed_single_scalar_arg_void_method_call(";
 const callback = body(

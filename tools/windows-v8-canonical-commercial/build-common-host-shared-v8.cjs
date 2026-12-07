@@ -17,14 +17,14 @@ const backend = path.join(root, ".third_party_cache/puerts-backend-v8/v8_" + VER
 const oldProvenancePath = path.join(root, ".generated-checks/windows-v8-canonical-commercial/common-host.provenance.json");
 const provenancePath = path.join(root, ".generated-checks/windows-v8-canonical-commercial/common-host-shared-v8.provenance.json");
 const manifestPath = path.join(stageRoot, "source-manifest.json");
-const settingsPath = path.join(moduleDir, "jsbradge-v8-build-settings.json");
+const settingsPath = path.join(moduleDir, "godottsx-v8-build-settings.json");
 const artifactPath = path.join(godot, "bin/godot.windows.template_release.x86_64." + OLD_SUFFIX + "." + MARKER + ".exe");
 const consolePath = path.join(godot, "bin/godot.windows.template_release.x86_64." + OLD_SUFFIX + "." + MARKER + ".console.exe");
 const runtimeArtifacts = [
-  "godot-js-bridge-demo/addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll",
-  ".generated-checks/native-runtime-test-probes/windows/release-v8-test-probes/jsbradge_runtime.dll",
-  ".generated-checks/native-runtime-speed/windows/release-v8-speed/jsbradge_runtime.dll",
-  ".generated-checks/native-runtime-speed/windows/release-v8-speed-test-probes/jsbradge_runtime.dll",
+  "godot-js-bridge-demo/addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll",
+  ".generated-checks/native-runtime-test-probes/windows/release-v8-test-probes/godottsx_runtime.dll",
+  ".generated-checks/native-runtime-speed/windows/release-v8-speed/godottsx_runtime.dll",
+  ".generated-checks/native-runtime-speed/windows/release-v8-speed-test-probes/godottsx_runtime.dll",
 ].map(file => path.join(root, file));
 // Dependency libraries and host executables are large. Keep the wrapper's own
 // committed memory bounded while the compiler/linker runs in another process.
@@ -159,7 +159,7 @@ function assertSharedV8Dependencies(provenances, currentInputs) {
 }
 function assertModuleInventory(directory, expectedPaths) {
   const actual = listFiles(directory).map(file => norm(path.relative(directory, file)))
-    .filter(file => file !== "jsbradge-v8-build-settings.json").sort();
+    .filter(file => file !== "godottsx-v8-build-settings.json").sort();
   assert.deepEqual(actual, [...expectedPaths].sort(), "Shared module inventory mismatch (extra or missing sealed source)");
 }
 function prepare(oldEvidence, checkOnly) {
@@ -265,7 +265,7 @@ function createEvidence(oldEvidence, buildArguments, python) {
     consoleArtifact: relative(consolePath), consoleArtifactBytes: fs.statSync(consolePath).size, consoleArtifactSha256: sha(consolePath),
     inputFingerprint: digest(inputs.map(item => item.path + "\0" + item.sha256 + "\n").join("")), inputs,
     command: [relative(python), ...buildArguments.map(norm)], jobs: 1,
-    v8Dependency: { kind: "shared-jsbradge-v8", version: VERSION, backendRoot: relative(backend),
+    v8Dependency: { kind: "shared-godottsx-v8", version: VERSION, backendRoot: relative(backend),
       librarySha256: sha(lib), headerSha256: sha(path.join(backend, "Inc/v8-version.h")),
       pointerCompression: false, sandbox: false, privateCompilerSettings: settings, sourceManifestSha256: sha(manifestPath) },
   };
@@ -294,7 +294,7 @@ function main(options) {
     const args = ["-m", "SCons", "-C", godot, "platform=windows", "target=template_release", "arch=x86_64",
       "d3d12=no", "disable_path_overrides=no", "extra_suffix=" + OLD_SUFFIX, "module_GodotJS_enabled=yes",
       "skip_js_runtime=yes", "use_typescript=no", "tests=no",
-      "custom_modules=" + norm(path.join(root, "native/jsbradge_engine_typed_host")) + "," + norm(moduleDir), "-j1"];
+      "custom_modules=" + norm(path.join(root, "native/godottsx_engine_typed_host")) + "," + norm(moduleDir), "-j1"];
     if (!options.check) {
       run(python, options.dryRun ? [...args, "-n"] : args, options.dryRun ? "aligned-host-dry-run" : "aligned-host-build");
       recordGeneratedOutputs();

@@ -14,9 +14,9 @@ const { loadMiniGameProjectConfig } = require("../tools/minigame-project-config/
 const sampleMiniGameConfig = loadMiniGameProjectConfig({
   frameworkRoot: root,
   platform: "wechat",
-  env: { JSBRADGE_GODOT_PROJECT_PATH: path.join(root, "godot-js-bridge-demo") },
+  env: { GODOTTSX_GODOT_PROJECT_PATH: path.join(root, "godot-js-bridge-demo") },
 });
-const expectedWebExportMetadataSource = `${sampleMiniGameConfig.webBuildLabel}/jsbradge.web-export.json`;
+const expectedWebExportMetadataSource = `${sampleMiniGameConfig.webBuildLabel}/godottsx.web-export.json`;
 const {
   createCommercialManifest,
   FINAL_COMMERCIAL_BLOCKERS,
@@ -33,8 +33,8 @@ assert.deepEqual(
 
 function validatePackagedManifests() {
 for (const [id, manifestPath, expectedEngine] of [
-  ["wechat", "godot-js-bridge-demo/build/wechatgame/jsbradge.package.json", "wechat-jsvm"],
-  ["douyin", "godot-js-bridge-demo/build/douyingame/jsbradge.package.json", "douyin-jsvm"],
+  ["wechat", "godot-js-bridge-demo/build/wechatgame/godottsx.package.json", "wechat-jsvm"],
+  ["douyin", "godot-js-bridge-demo/build/douyingame/godottsx.package.json", "douyin-jsvm"],
 ]) {
   const manifest = readJson(manifestPath);
   assert.ok(manifest.commercialManifest, `${id} package must include commercialManifest.`);
@@ -48,12 +48,12 @@ for (const [id, manifestPath, expectedEngine] of [
   assert.match(manifest.commercialManifest.typescript.tsBundleDigest, /^[a-f0-9]{64}$/);
   assert.equal(manifest.commercialManifest.typescript.scriptSlotsIncluded, true);
   assert.equal(manifest.commercialManifest.godot.dispatcher.backend, "web-wasm-typed-abi");
-  assert.equal(manifest.commercialManifest.godot.dispatcher.contract, "jsbradge-typed-abi-v2");
+  assert.equal(manifest.commercialManifest.godot.dispatcher.contract, "godottsx-typed-abi-v2");
   assert.equal(manifest.commercialManifest.godot.dispatcher.owner, "godot-web-wasm");
   const isStaticSingleWasm = manifest.wasmPackagingMode === "static-single-wasm";
   const pkgSubdir = id === "wechat" ? "wechatgame" : "douyingame";
-  const expectedArtifactTarget = isStaticSingleWasm ? "godot/index.wasm" : "godot/jsbradge_runtime.wasm";
-  const expectedArtifactRel = isStaticSingleWasm ? "index.wasm" : "jsbradge_runtime.wasm";
+  const expectedArtifactTarget = isStaticSingleWasm ? "godot/index.wasm" : "godot/godottsx_runtime.wasm";
+  const expectedArtifactRel = isStaticSingleWasm ? "index.wasm" : "godottsx_runtime.wasm";
   const expectedCompressedTarget = `${expectedArtifactTarget}.br`;
   const expectedCompressedRel = `${expectedArtifactRel}.br`;
   assert.deepEqual(manifest.commercialManifest.godot.dispatcher.artifact, {
@@ -76,12 +76,12 @@ for (const [id, manifestPath, expectedEngine] of [
     artifactSha256: fileSha256(path.join(root, "godot-js-bridge-demo", "build", pkgSubdir, "godot", expectedArtifactRel)),
     artifactBytes: fs.statSync(path.join(root, "godot-js-bridge-demo", "build", pkgSubdir, "godot", expectedArtifactRel)).size,
     webExportMetadataSource: expectedWebExportMetadataSource,
-    webExportMetadataTarget: "godot/jsbradge.web-export.json",
-    webExportMetadataSha256: fileSha256(path.join(root, "godot-js-bridge-demo", "build", pkgSubdir, "godot", "jsbradge.web-export.json")),
+    webExportMetadataTarget: "godot/godottsx.web-export.json",
+    webExportMetadataSha256: fileSha256(path.join(root, "godot-js-bridge-demo", "build", pkgSubdir, "godot", "godottsx.web-export.json")),
     ...expectedMainPackAudit(manifest, id),
     tsBundleDigest: manifest.commercialManifest.typescript.tsBundleDigest,
     dispatcherBackend: "web-wasm-typed-abi",
-    dispatcherContract: "jsbradge-typed-abi-v2",
+    dispatcherContract: "godottsx-typed-abi-v2",
   });
   assert.equal("requiredSmoke" in manifest.commercialManifest.godot.dispatcher, false);
   assert.equal(manifest.commercialManifest.renderStrategy.mode, "godot-webgl-direct");
@@ -121,13 +121,13 @@ const sampleOptions = {
     mainPack: "godot/index.pck",
     dispatcher: {
       backend: "web-wasm-typed-abi",
-      contract: "jsbradge-typed-abi-v2",
+      contract: "godottsx-typed-abi-v2",
       owner: "godot-web-wasm",
       artifact: {
-        target: "godot/jsbradge_runtime.wasm",
+        target: "godot/godottsx_runtime.wasm",
         sha256: "b".repeat(64),
         size: 2557726,
-        compressedTarget: "godot/jsbradge_runtime.wasm.br",
+        compressedTarget: "godot/godottsx_runtime.wasm.br",
         compressedSha256: "c".repeat(64),
         compressedSize: 454261,
       },
@@ -135,11 +135,11 @@ const sampleOptions = {
         schemaVersion: 1,
         generatedBy: "tools/package-wechat-minigame/package-wechat-minigame.cjs",
         sourceCommit: "1".repeat(40),
-        artifactTarget: "godot/jsbradge_runtime.wasm",
+        artifactTarget: "godot/godottsx_runtime.wasm",
         artifactSha256: "b".repeat(64),
         artifactBytes: 2557726,
-        webExportMetadataSource: "generic-project/build/web/jsbradge.web-export.json",
-        webExportMetadataTarget: "godot/jsbradge.web-export.json",
+        webExportMetadataSource: "generic-project/build/web/godottsx.web-export.json",
+        webExportMetadataTarget: "godot/godottsx.web-export.json",
         webExportMetadataSha256: "d".repeat(64),
         mainPackTarget: "godot/index.pck",
         mainPackSha256: "e".repeat(64),
@@ -147,7 +147,7 @@ const sampleOptions = {
         mainPackPackaging: "remote",
         tsBundleDigest: "a".repeat(64),
         dispatcherBackend: "web-wasm-typed-abi",
-        dispatcherContract: "jsbradge-typed-abi-v2",
+        dispatcherContract: "godottsx-typed-abi-v2",
       },
     },
   },
@@ -193,7 +193,7 @@ assert.throws(
 );
 
 const wrongDispatcherContract = JSON.parse(JSON.stringify(sample));
-wrongDispatcherContract.godot.dispatcher.contract = "jsbradge-typed-abi-v1";
+wrongDispatcherContract.godot.dispatcher.contract = "godottsx-typed-abi-v1";
 assert.throws(
   () => validateCommercialManifest(wrongDispatcherContract),
   /调度器契约/,
@@ -228,7 +228,7 @@ assert.throws(
 );
 
 const mismatchedDispatcherSourceAuditContract = JSON.parse(JSON.stringify(sample));
-mismatchedDispatcherSourceAuditContract.godot.dispatcher.sourceAudit.dispatcherContract = "jsbradge-typed-abi-v1";
+mismatchedDispatcherSourceAuditContract.godot.dispatcher.sourceAudit.dispatcherContract = "godottsx-typed-abi-v1";
 assert.throws(
   () => validateCommercialManifest(mismatchedDispatcherSourceAuditContract),
   /typed ABI v2/,
@@ -287,7 +287,7 @@ function isPackageClosureClaimKey(key) {
 }
 
 function validateProjectAgnosticFixtures() {
-  const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-task-2-"));
+  const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-task-2-"));
   try {
     const fixtures = [
       {
@@ -320,7 +320,7 @@ function validateProjectAgnosticFixtures() {
       const projectRoot = path.join(fixtureRoot, `project-${index}`);
       const resourceDir = path.join(projectRoot, "scripts");
       fs.mkdirSync(resourceDir, { recursive: true });
-      const configPath = path.join(projectRoot, "jsbradge.minigame.json");
+      const configPath = path.join(projectRoot, "godottsx.minigame.json");
       fs.writeFileSync(configPath, JSON.stringify({
         schemaVersion: 1,
         ...fixture,
@@ -334,7 +334,7 @@ function validateProjectAgnosticFixtures() {
       const config = loadMiniGameProjectConfig({
         frameworkRoot: root,
         platform: "wechat",
-        env: { JSBRADGE_MINIGAME_CONFIG: configPath },
+        env: { GODOTTSX_MINIGAME_CONFIG: configPath },
       });
       assert.deepEqual(config.commercialProbe, fixture.commercialProbe);
 
@@ -371,7 +371,7 @@ function validateProjectAgnosticFixtures() {
       }
     }
 
-    const invalidConfigPath = path.join(fixtureRoot, "invalid", "jsbradge.minigame.json");
+    const invalidConfigPath = path.join(fixtureRoot, "invalid", "godottsx.minigame.json");
     fs.mkdirSync(path.dirname(invalidConfigPath), { recursive: true });
     fs.writeFileSync(invalidConfigPath, JSON.stringify({
       schemaVersion: 1,
@@ -386,7 +386,7 @@ function validateProjectAgnosticFixtures() {
       () => loadMiniGameProjectConfig({
         frameworkRoot: root,
         platform: "wechat",
-        env: { JSBRADGE_MINIGAME_CONFIG: invalidConfigPath },
+        env: { GODOTTSX_MINIGAME_CONFIG: invalidConfigPath },
       }),
       /commercialProbe\.(?:event|handler|targetType|expectedResult)/,
     );

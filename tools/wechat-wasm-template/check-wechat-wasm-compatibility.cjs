@@ -71,9 +71,9 @@ function main() {
       blockingIncompatible.length > 0
         ? "Build or install a Godot Web export template without Wasm EH. For Godot 4.6.2, inspect platform/web/detect.py and replace SUPPORT_LONGJMP='wasm' with a WeChat-compatible longjmp mode before compiling custom web_nothreads_release.zip."
         : blockingOverlongCallIndirectArtifacts.length > 0
-          ? "Canonicalize Web side modules after linking so call_indirect immediates use canonical LEB encoding. For jsbradge_runtime.wasm, run tools/web-wasm-side-module-abi/canonicalize-side-module-wasm.cjs or rebuild via native/jsbradge_runtime/SConstruct."
+          ? "Canonicalize Web side modules after linking so call_indirect immediates use canonical LEB encoding. For godottsx_runtime.wasm, run tools/web-wasm-side-module-abi/canonicalize-side-module-wasm.cjs or rebuild via native/godottsx_runtime/SConstruct."
         : blockingForbiddenFeatureArtifacts.length > 0
-          ? "Rebuild custom Web side modules without forbidden target_features. For jsbradge_runtime.wasm, keep godot-cpp Web side-module flags aligned with the patched Godot Web template and avoid SUPPORT_LONGJMP='wasm'."
+          ? "Rebuild custom Web side modules without forbidden target_features. For godottsx_runtime.wasm, keep godot-cpp Web side-module flags aligned with the patched Godot Web template and avoid SUPPORT_LONGJMP='wasm'."
         : "No Wasm EH section was detected in inspected files.",
   };
 
@@ -146,7 +146,7 @@ function collectWasmFiles() {
       blocking: true,
     },
     {
-      filePath: path.join(root, "godot-js-bridge-demo", "build", "wechatgame", "godot", "jsbradge_runtime.wasm"),
+      filePath: path.join(root, "godot-js-bridge-demo", "build", "wechatgame", "godot", "godottsx_runtime.wasm"),
       role: "exported-wechat-dispatcher-wasm",
       blocking: true,
     },
@@ -160,11 +160,11 @@ function collectWasmFiles() {
         root,
         "godot-js-bridge-demo",
         "addons",
-        "jsbradge_runtime",
+        "godottsx_runtime",
         "bin",
         "web",
         "release",
-        "jsbradge_runtime.wasm",
+        "godottsx_runtime.wasm",
       ),
       role: "source-web-dispatcher-wasm",
       blocking: true,

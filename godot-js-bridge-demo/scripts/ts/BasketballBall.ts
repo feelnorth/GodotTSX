@@ -1,11 +1,11 @@
-import { gdclass } from "jsbradge/godot";
+import { gdclass } from "godottsx/godot";
 import { JSBallBehaviour as BaseBall } from "../../../sample-game/basketball/JSBallBehaviour";
 
 @gdclass({
   name: "JSBallBehaviour",
   base: "RigidBody3D",
-  manifest: "res://native-js/basketball/jsbradge.bundle.json",
-  runtime: "../JsBradgeRuntime",
+  manifest: "res://native-js/basketball/godottsx.bundle.json",
+  runtime: "../GodotTSXRuntime",
   autoProcess: false,
   lifecycle: ["start", "dispose"],
 })

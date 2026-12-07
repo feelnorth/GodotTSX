@@ -2,12 +2,12 @@
 const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto"),assert=require("node:assert/strict");
 const root=path.resolve(__dirname,"..");
 const baseline=path.join(root,"artifacts/windows-v8-acceptance-package/20261030-01/before-native");
-const cppPath="native/jsbradge_runtime/backends/v8/v8_runtime.cpp",headerPath="native/jsbradge_runtime/backends/v8/v8_runtime.h",corePath="native/jsbradge_runtime/core/jsbradge_runtime.cpp";
+const cppPath="native/godottsx_runtime/backends/v8/v8_runtime.cpp",headerPath="native/godottsx_runtime/backends/v8/v8_runtime.h",corePath="native/godottsx_runtime/core/godottsx_runtime.cpp";
 const text=file=>fs.readFileSync(file,"utf8").replace(/\r/g,"");
 const sha=file=>crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 function verify(cpp=text(path.join(root,cppPath)),header=text(path.join(root,headerPath))) {
   assert.match(cpp,/SetCaptureStackTraceForUncaughtExceptions\(\s*true, 16, v8::StackTrace::kDetailed\)/);
-  const begin=cpp.indexOf("#if defined(JSBRADGE_WITH_V8)\nDictionary V8Runtime::make_exception_error(");
+  const begin=cpp.indexOf("#if defined(GODOTTSX_WITH_V8)\nDictionary V8Runtime::make_exception_error(");
   const end=cpp.indexOf("String V8Runtime::dictionary_to_json",begin);
   assert.ok(begin>0&&end>begin);
   const helper=cpp.slice(begin,end);
@@ -25,8 +25,8 @@ function verify(cpp=text(path.join(root,cppPath)),header=text(path.join(root,hea
   cpp=cpp.replace('last_error = try_catch.HasCaught()\n        ? make_exception_error("v8_exception", try_catch, filename)\n        : make_error("v8_exception", String("V8 module source data property could not be created."), filename);',
     'last_error = make_error("v8_exception",\n        try_catch.HasCaught()\n            ? v8_string_to_godot(v8_isolate, try_catch.Exception())\n            : String("V8 module source data property could not be created."), filename);');
   assert.equal(cpp,text(path.join(baseline,"v8_runtime.cpp")),"除有界捕获与五个原失败分支外，完整Runtime TU必须保持");
-  header=header.replace("#if defined(JSBRADGE_WITH_V8)\nnamespace v8 { class TryCatch; }\n#endif\n\n","");
-  header=header.replace("#if defined(JSBRADGE_WITH_V8)\n  Dictionary make_exception_error(const String &code, const v8::TryCatch &caught, const String &filename) const;\n#endif\n","");
+  header=header.replace("#if defined(GODOTTSX_WITH_V8)\nnamespace v8 { class TryCatch; }\n#endif\n\n","");
+  header=header.replace("#if defined(GODOTTSX_WITH_V8)\n  Dictionary make_exception_error(const String &code, const v8::TryCatch &caught, const String &filename) const;\n#endif\n","");
   assert.equal(header,text(path.join(baseline,"v8_runtime.h")),"不增加数据成员或改变既有接口");
 }
 verify();
@@ -34,7 +34,7 @@ const core=text(path.join(root,corePath));
 const coreBefore='    diagnostic["sourcePath"] = String(payload.get("sourcePath", ""));';
 const coreAfter='    const String exception_source_path = String(js_result.get("sourcePath", ""));\n    diagnostic["sourcePath"] = exception_source_path.is_empty()\n        ? String(payload.get("sourcePath", "")) : exception_source_path;';
 assert.equal(core.split(coreAfter).length,2);
-assert.equal(core.replace(coreAfter,coreBefore),text(path.join(baseline,"jsbradge_runtime.cpp")),"完整上层Runtime只改既有异常导航分支");
+assert.equal(core.replace(coreAfter,coreBefore),text(path.join(baseline,"godottsx_runtime.cpp")),"完整上层Runtime只改既有异常导航分支");
 const current=text(path.join(root,cppPath));
 assert.throws(()=>verify(current.replace("true, 16, v8::StackTrace::kDetailed","true, 1024, v8::StackTrace::kDetailed")));
 assert.throws(()=>verify(current.replace("v8::Exception::GetStackTrace(exception)","caught.StackTrace(v8_isolate->GetCurrentContext()).ToLocalChecked()")));

@@ -17,7 +17,7 @@ function take(s,name){
  let a=s.indexOf(qualified+"("),b;while(a>=0){b=s.indexOf("{",a);const e=s.indexOf(";",a);if(b>=0&&(e<0||e>b))break;a=s.indexOf(qualified+"(",a+1);}assert.ok(a>=0,name);
  const start=s.lastIndexOf("\n",a)+1;let depth=0;for(let i=b;i<s.length;i++){if(s[i]==="{")depth++;else if(s[i]==="}"&&--depth===0)return s.slice(start,i+1);}assert.fail(name);
 }
-const outer=String.raw`#if JSBRADGE_NATIVE_CALL_SPEED
+const outer=String.raw`#if GODOTTSX_NATIVE_CALL_SPEED
   // Complete the raw-destroy admission before its private no-reentry handoff.
   // Keep this after the original ownership errors, especially RefCounted.
   if (record->finalization_complete ||
@@ -28,20 +28,20 @@ const outer=String.raw`#if JSBRADGE_NATIVE_CALL_SPEED
 #endif
 `;
 const explicitStage=String.raw`      true
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
       , RawDestroyAdmission::EXPLICIT_RECEIVER
 #endif
       );`;
 const signature=String.raw`    bool explicit_destroy
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
     , RawDestroyAdmission admission
 #endif
     ) {`;
-const preflightOpen=String.raw`#if JSBRADGE_NATIVE_CALL_SPEED
+const preflightOpen=String.raw`#if GODOTTSX_NATIVE_CALL_SPEED
   if (admission != RawDestroyAdmission::EXPLICIT_RECEIVER) {
 #endif
 `;
-const preflightClose=String.raw`#if JSBRADGE_NATIVE_CALL_SPEED
+const preflightClose=String.raw`#if GODOTTSX_NATIVE_CALL_SPEED
   } else if (!explicit_destroy ||
       record->native_destroyed.load(std::memory_order_acquire)) {
     // Owner fields were admitted by dispose_validated_receiver, without JS,
@@ -50,13 +50,13 @@ const preflightClose=String.raw`#if JSBRADGE_NATIVE_CALL_SPEED
   }
 #endif
 `;
-const rawClear=String.raw`#if JSBRADGE_NATIVE_CALL_SPEED
+const rawClear=String.raw`#if GODOTTSX_NATIVE_CALL_SPEED
   // The Host-before tombstone already revoked this exact wrapper. The only
   // restoring branch (cancel_free) returns false above, never this suffix.
 #else
   clear_published_receiver_token(record);
 #endif`;
-const freeClear=String.raw`#if JSBRADGE_NATIVE_CALL_SPEED
+const freeClear=String.raw`#if GODOTTSX_NATIVE_CALL_SPEED
   // COMMITTED includes the raw transaction's Host-before token tombstone.
   // Do not repeat wrapper invalidation after its Global has been reset.
 #else

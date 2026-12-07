@@ -5,7 +5,7 @@
   var wx = root.wx || (typeof wx !== 'undefined' ? wx : undefined);
   var sdkModule = typeof require === 'function'
     ? require('./sdk.js')
-    : root.__jsbradgeGodotSdkModule;
+    : root.__godottsxGodotSdkModule;
 
   function ensureNamespace(target) {
     if (!target) {
@@ -20,7 +20,7 @@
   }
 
   function mountSdk(sdk) {
-    root.__jsbradgeGodotSDK = sdk;
+    root.__godottsxGodotSDK = sdk;
 
     var namespace = ensureNamespace(gameGlobal);
     if (namespace) {
@@ -36,7 +36,7 @@
     }
   }
 
-  var existingSdk = root.__jsbradgeGodotSDK
+  var existingSdk = root.__godottsxGodotSDK
     || (gameGlobal && gameGlobal.godotNamespace && gameGlobal.godotNamespace.sdk);
 
   if (existingSdk) {

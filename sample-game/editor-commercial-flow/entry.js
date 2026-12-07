@@ -23,8 +23,8 @@
         const value = Number(item && item.value) || 0;
         frameChecksum += id + Math.floor(value * 1000);
       }
-      if (typeof root.__jsbradgeNativeDebugProbe === "function") {
-        root.__jsbradgeNativeDebugProbe({
+      if (typeof root.__godottsxNativeDebugProbe === "function") {
+        root.__godottsxNativeDebugProbe({
           instrumentation: "source-line-probe",
           sourcePath: "res://scripts/ts/EditorCommercialRuntimeDemo.ts",
           sourceMapIdentity: "res://scripts/ts/EditorCommercialRuntimeDemo.ts",

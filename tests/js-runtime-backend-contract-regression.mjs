@@ -15,7 +15,7 @@ const manifest = createJsBundleManifest({
   moduleFormat: "commonjs",
   resources: ["entry.js", "JSGameManager.js", "JSBallBehaviour.js"],
   sourceMap: false,
-  runtimeContract: "jsbradge-jsenv-v1",
+  runtimeContract: "godottsx-jsenv-v1",
   supportedBackends: ["quickjs-ng", "wechat-jsvm", "douyin-jsvm", "nodejs"],
   businessLogicOwner: "typescript",
 });

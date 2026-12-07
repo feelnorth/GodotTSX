@@ -52,7 +52,7 @@ for (const plan of plans) {
   restored.push({ mode: plan.mode, source: plan.source, target: file, retained: path.relative(root, retained).replaceAll("\\", "/"),
     state, sha256: hash(plan.bytes), artifactSha256: plan.record.artifactSha256, inputFingerprint: plan.record.inputFingerprint });
 }
-const report = { schema: "jsbradge-stage-host-record-recovery-v1", generatedAt: new Date().toISOString(), restored,
+const report = { schema: "godottsx-stage-host-record-recovery-v1", generatedAt: new Date().toISOString(), restored,
   allRecordedInputsAndArtifactsMatched: true, compiled: false, runtimeExecuted: false, timingCollected: false,
   formalAdmissionPassed: false, currentDllPerformanceVerified: false };
 const reportFile = safe(`${dir}/report.json`);

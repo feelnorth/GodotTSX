@@ -19,7 +19,7 @@ if(mode==="audit"){
   const a=api.windowsV8RuntimeArtifactDefinition(root,{bindingProfile:"speed",testProbes:name==="test-probes"});
   const f=api.assertNativeRuntimeArtifactFresh({root,artifactPath:a.artifactPath,artifactLabel:a.artifactLabel,expectedBuild:a.build,requireProvenance:true,buildInputPaths:api.windowsV8RuntimeBuildInputPaths(root)});
   assert.equal(f.fresh,true);assert.equal(sha(a.artifactPath),hash);assert.equal(fs.statSync(a.artifactPath).nlink,1);
-  const target=path.join(products,name);fs.mkdirSync(target);fs.copyFileSync(a.artifactPath,path.join(target,"jsbradge_runtime.dll"));fs.copyFileSync(a.artifactPath+".provenance.json",path.join(target,"jsbradge_runtime.dll.provenance.json"));
+  const target=path.join(products,name);fs.mkdirSync(target);fs.copyFileSync(a.artifactPath,path.join(target,"godottsx_runtime.dll"));fs.copyFileSync(a.artifactPath+".provenance.json",path.join(target,"godottsx_runtime.dll.provenance.json"));
   runtime.push({name,path:relative(a.artifactPath),sha256:hash,bytes:fs.statSync(a.artifactPath).size,inputFingerprint:f.provenance.inputFingerprint});
  }
  const qa=[],closedDirectories=new Set();const raw=path.join(base,"correctness-raw");fs.mkdirSync(raw);
@@ -49,7 +49,7 @@ if(mode==="audit"){
   full.push({name,executionSha256:sha(path.join(dir,"execution.json")),reportSha256:sha(path.join(dir,"report.json")),sourceAuditSha256:sha(path.join(dir,"source-audit.json")),rounds:40,scenarios:25,captures:642,peakObservedWorkingSetBytes:e.peakObservedWorkingSetBytes,teardownZero:true});
  }
  assert.equal(read(path.join(previous,"export-acceptance.json")).passed,true);assert.equal(read(path.join(base,"package-validation.json")).passed,true);
- const nativePaths=[...new Set([...read(path.join(previous,"before-source.json")).map(row=>row.path),"native/jsbradge_runtime/core/jsbradge_public_gdextension.h","native/jsbradge_runtime/core/jsbradge_public_object_api.cpp","native/jsbradge_runtime/core/jsbradge_public_typed_api.cpp"])];
+ const nativePaths=[...new Set([...read(path.join(previous,"before-source.json")).map(row=>row.path),"native/godottsx_runtime/core/godottsx_public_gdextension.h","native/godottsx_runtime/core/godottsx_public_object_api.cpp","native/godottsx_runtime/core/godottsx_public_typed_api.cpp"])];
  const sourceManifest=nativePaths.map(p=>({path:p,sha256:sha(path.join(root,p))}));
  write(path.join(base,"migration-sources.json"),sourceManifest);
  const zipped=cp.spawnSync(path.join(root,".tools/py-scons/Scripts/python.exe"),["-c","import zipfile,json,sys,os,hashlib; rows=json.load(open(sys.argv[1],encoding='utf8')); z=zipfile.ZipFile(sys.argv[2],'x',zipfile.ZIP_DEFLATED); [z.write(os.path.join(sys.argv[3],r['path']),r['path']) for r in rows]; z.close(); z=zipfile.ZipFile(sys.argv[2]); assert all(hashlib.sha256(z.read(r['path'])).hexdigest()==r['sha256'] for r in rows)",path.join(base,"migration-sources.json"),path.join(base,"migration-sources.zip"),root],{windowsHide:true,encoding:"utf8",timeout:30000});assert.equal(zipped.status,0,zipped.stderr);
@@ -63,7 +63,7 @@ if(mode==="audit"){
  for(const dir of roots)for(const file of files(dir)){
   if(!/\.(dll|exe)$/i.test(file))continue;
   // User-facing editable products and the final delivery package keep their own copies.
-  if(file.includes(path.sep+"acceptance-project"+path.sep)||file.includes(path.sep+"acceptance-export"+path.sep)||file.includes(path.sep+"JsBradge-b947-GDExtension-Windows-x64"+path.sep)||file.startsWith(blobs+path.sep))continue;
+  if(file.includes(path.sep+"acceptance-project"+path.sep)||file.includes(path.sep+"acceptance-export"+path.sep)||file.includes(path.sep+"GodotTSX-b947-GDExtension-Windows-x64"+path.sep)||file.startsWith(blobs+path.sep))continue;
   const stat=fs.statSync(file);if(stat.nlink>1)continue;
   inside(dir,file);const hash=sha(file),master=path.join(blobs,hash+path.extname(file).toLowerCase());
   if(!fs.existsSync(master))fs.copyFileSync(file,master,fs.constants.COPYFILE_EXCL);
@@ -79,7 +79,7 @@ if(mode==="audit"){
  const validation=read(path.join(base,"acceptance-validation.json")),archive=read(path.join(base,"package-seal.json"));assert.equal(validation.passed,true);assert.equal(archive.passed,true);assert.equal(sha(archive.archive),archive.sha256);assert.equal(read(path.join(base,"storage-final.json")).passed,true);
  const git=cp.spawnSync("git",["rev-parse","HEAD","main"],{cwd:root,encoding:"utf8",windowsHide:true});assert.equal(git.status,0);assert.deepEqual(git.stdout.trim().split(/\r?\n/),["1d2f048ff467ba9083f463497573c0c7469a3657","c17d284652206d48a49c8a8095776f5898c6d383"]);
  const bound=["acceptance-validation.json","package-validation.json","package-seal.json","migration-sources.zip","storage-final.json","验收结果.md"].map(name=>path.join(base,name));
- bound.push(path.join(root,"docs/project/windows-v8-runtime-status.md"),path.join(root,"docs/project/jsbradge-public-gdextension-implementation-2026-10-30.md"),path.join(root,"docs/project/jsbradge-final-architecture-and-handoff-2026-09-04.md"),path.join(root,"docs/SKILL.md"));
+ bound.push(path.join(root,"docs/project/windows-v8-runtime-status.md"),path.join(root,"docs/project/godottsx-public-gdextension-implementation-2026-10-30.md"),path.join(root,"docs/project/godottsx-final-architecture-and-handoff-2026-09-04.md"),path.join(root,"docs/SKILL.md"));
  write(path.join(base,"final-seal.json"),{passed:true,sealedAt:new Date().toISOString(),scope:"Windows x64 speed / public GDExtension functional migration",releaseSha256:runtimeHashes.release,probeSha256:runtimeHashes["test-probes"],officialReleaseTemplateSha256:templateSha256,package:archive,runtimeFunctionalValidationPassed:true,currentDllPerformanceVerified:false,currentDllLongSessionVerified:false,engineBuilt:false,mainUnchanged:true,frozenPlatformsTouched:false,files:bound.map(file=>({path:relative(file),sha256:sha(file)}))});
  console.log(JSON.stringify({passed:true,finalSeal:relative(path.join(base,"final-seal.json"))}));
 }

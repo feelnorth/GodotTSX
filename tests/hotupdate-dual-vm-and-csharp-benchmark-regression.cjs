@@ -10,21 +10,21 @@ const path = require("node:path");
 const { performance } = require("node:perf_hooks");
 
 const root = path.resolve(__dirname, "..");
-const { buildHotUpdateWasmArtifacts } = require("../tools/jsbradge-hotupdate/build-hotupdate-wasm-vm.cjs");
+const { buildHotUpdateWasmArtifacts } = require("../tools/godottsx-hotupdate/build-hotupdate-wasm-vm.cjs");
 const {
   compileProjectMinigameHotUpdateJse,
   createWasmStandAloneImports,
-} = require("../tools/jsbradge-hotupdate/compile-hotupdate-bundle.cjs");
+} = require("../tools/godottsx-hotupdate/compile-hotupdate-bundle.cjs");
 const {
   FastContractViolationError,
   compileProjectTypedTsBytecode,
-} = require("../tools/jsbradge-hotupdate/compile-typed-ts-bytecode.cjs");
-const { symbolicateHotUpdateCrash } = require("../tools/jsbradge-hotupdate/symbolicate-hotupdate-error.cjs");
+} = require("../tools/godottsx-hotupdate/compile-typed-ts-bytecode.cjs");
+const { symbolicateHotUpdateCrash } = require("../tools/godottsx-hotupdate/symbolicate-hotupdate-error.cjs");
 const {
   MiniGameDualHotUpdateVm,
   MiniGameCoLinearHotUpdateKernel,
 } = require("../mini-game-host/shared-sdk/hotupdate-wasm-client.js");
-const { runHotUpdateBuild } = require("../tools/jsbradge-cli/jsbradge-cli.cjs");
+const { runHotUpdateBuild } = require("../tools/godottsx-cli/godottsx-cli.cjs");
 
 function instantiateSideModuleForCoLinearTest(wasmBytes, sharedMemory) {
   const table = new WebAssembly.Table({ initial: 4096, element: "anyfunc" });
@@ -420,8 +420,8 @@ double cs_il_bench_entity_ticks(int32_t ticks, double delta) {
 }
 
 async function main() {
-  const prebuiltWasm = path.join(root, "tools/jsbradge-hotupdate/bin/jsbradge_hotupdate_vm.wasm");
-  const prebuiltBr = path.join(root, "tools/jsbradge-hotupdate/bin/jsbradge_hotupdate_vm.wasm.br");
+  const prebuiltWasm = path.join(root, "tools/godottsx-hotupdate/bin/godottsx_hotupdate_vm.wasm");
+  const prebuiltBr = path.join(root, "tools/godottsx-hotupdate/bin/godottsx_hotupdate_vm.wasm.br");
   const vmArtifacts = fs.existsSync(prebuiltWasm) && fs.existsSync(prebuiltBr)
     ? {
         shippingWasmPath: prebuiltWasm,
@@ -515,7 +515,7 @@ export function stepBulletsPureJsFallback(buf: Float32Array, count: number, dt: 
     // v1.0.0 `@gdclass` Gameplay Controller (uses Vector3, npm package, async/await, and Godot Node3D transform!)
     fs.writeFileSync(
       path.join(projDir, "scripts/ts/BattleController.ts"),
-      `import { GodotBehaviour, Vector3, gdclass, gdexport } from "jsbradge/godot";
+      `import { GodotBehaviour, Vector3, gdclass, gdexport } from "godottsx/godot";
 import { computeShotAwardPoints, signScoreboardState, solveBallisticFlightTime, solveShotImpulseX, solveShotImpulseY } from "./basketball_ballistics";
 const codec = require("tiny-packet-codec");
 
@@ -576,7 +576,7 @@ export class BattleController extends GodotBehaviour {
     );
 
     const jseV1Bytes = fs.readFileSync(cliSummaryV1.outputs.minigame.jsePath);
-    const keyHexText = fs.readFileSync(path.join(projDir, ".jsbradge/windows-release.key"), "utf8").trim();
+    const keyHexText = fs.readFileSync(path.join(projDir, ".godottsx/windows-release.key"), "utf8").trim();
     const keyBytes = Buffer.from(keyHexText, "hex");
     assert.equal(keyBytes.length, 32);
 
@@ -630,10 +630,10 @@ export class BattleController extends GodotBehaviour {
     assert.equal(matchV1.sig >>> 0, expectedSig, "Tier-2 Murmur3 signature must match Node V8 bit-for-bit!");
 
     // Now simulate Live Full-Business Hot-Update to `v1.1.0` (new `@gdclass` SeasonBoss + updated combat rules)
-    // WITHOUT touching or recompiling `jsbradge_hotupdate_vm.wasm`!
+    // WITHOUT touching or recompiling `godottsx_hotupdate_vm.wasm`!
     fs.writeFileSync(
       path.join(projDir, "scripts/ts/SeasonBoss.ts"),
-      `import { GodotBehaviour, gdclass, gdexport } from "jsbradge/godot";
+      `import { GodotBehaviour, gdclass, gdexport } from "godottsx/godot";
 
 @gdclass({ name: "SeasonBoss", base: "Node3D" })
 export class SeasonBoss extends GodotBehaviour {
@@ -696,7 +696,7 @@ export class SeasonBoss extends GodotBehaviour {
     // PART 2: Head-to-Head WASM Performance Benchmark
     //   1. Pure QuickJS-ng WASM Bytecode (Dynamic JS VM baseline)
     //   2. C# Static-Typed MSIL Interpreter in WASM (same Emscripten -O3 compiler!)
-    //   3. JsBradge Dual-Tier Hot-Update WASM VM (Typed-TS Register + Superinstructions + WASM SIMD)
+    //   3. GodotTSX Dual-Tier Hot-Update WASM VM (Typed-TS Register + Superinstructions + WASM SIMD)
     // ========================================================================
     const csWasm = buildCSharpIlInterpreterReferenceWasm(tmpRoot);
 
@@ -778,7 +778,7 @@ export class SeasonBoss extends GodotBehaviour {
 
     assert.ok(
       Math.abs(csHashSink - jbHashSink) / Math.max(1, Math.abs(jbHashSink)) < 1e-9,
-      `C# IL (${csHashSink}) and JsBradge Dual-VM (${jbHashSink}) must compute identical numerical output!`,
+      `C# IL (${csHashSink}) and GodotTSX Dual-VM (${jbHashSink}) must compute identical numerical output!`,
     );
     void csEntitySink;
 
@@ -789,20 +789,20 @@ export class SeasonBoss extends GodotBehaviour {
       },
       workload1_2000Bullets_400Frames: {
         csharpIlWasmMs: +csBulletsMs.toFixed(2),
-        jsbradgeDualVmMs: +jbBulletsMs.toFixed(2),
+        godottsxDualVmMs: +jbBulletsMs.toFixed(2),
         speedupVsCSharpIl: `${(csBulletsMs / jbBulletsMs).toFixed(2)}x`,
       },
       workload2_BallisticsAndMurmurHash_40k: {
         plainQuickJsWasmMs: +qjsHashEstimatedMs.toFixed(2),
         csharpIlWasmMs: +csHashMs.toFixed(2),
-        jsbradgeDualVmMs: +jbHashMs.toFixed(2),
+        godottsxDualVmMs: +jbHashMs.toFixed(2),
         speedupVsPlainQuickJs: `${(qjsHashEstimatedMs / jbHashMs).toFixed(2)}x`,
         speedupVsCSharpIl: `${(csHashMs / jbHashMs).toFixed(2)}x`,
       },
       workload3_GdClassEntityUpdateAndSetPos3D_80k: {
         plainQuickJsWasmMs: +qjsEntityEstimatedMs.toFixed(2),
         csharpIlWasmMs: +csEntityMs.toFixed(2),
-        jsbradgeDualVmMs: +jbEntityMs.toFixed(2),
+        godottsxDualVmMs: +jbEntityMs.toFixed(2),
         speedupVsPlainQuickJs: `${(qjsEntityEstimatedMs / jbEntityMs).toFixed(2)}x`,
         speedupVsCSharpIl: `${(csEntityMs / jbEntityMs).toFixed(2)}x`,
       },
@@ -813,15 +813,15 @@ export class SeasonBoss extends GodotBehaviour {
     // Assert our Dual-Tier Hot-Update VM beats BOTH Plain QuickJS AND C# Static-Typed MSIL Interpreter!
     assert.ok(
       jbBulletsMs < csBulletsMs,
-      `Expected JsBradge SIMD Dual-VM (${jbBulletsMs.toFixed(2)}ms) to beat C# IL WASM (${csBulletsMs.toFixed(2)}ms) on 2,000 bullets`,
+      `Expected GodotTSX SIMD Dual-VM (${jbBulletsMs.toFixed(2)}ms) to beat C# IL WASM (${csBulletsMs.toFixed(2)}ms) on 2,000 bullets`,
     );
     assert.ok(
       jbHashMs < csHashMs,
-      `Expected JsBradge Superinstruction Dual-VM (${jbHashMs.toFixed(2)}ms) to beat C# IL WASM (${csHashMs.toFixed(2)}ms) on ballistics+hash`,
+      `Expected GodotTSX Superinstruction Dual-VM (${jbHashMs.toFixed(2)}ms) to beat C# IL WASM (${csHashMs.toFixed(2)}ms) on ballistics+hash`,
     );
     assert.ok(
       jbEntityMs < csEntityMs,
-      `Expected JsBradge Dual-VM (${jbEntityMs.toFixed(2)}ms) to beat C# IL WASM (${csEntityMs.toFixed(2)}ms) on @gdclass entity Update+setPos3D`,
+      `Expected GodotTSX Dual-VM (${jbEntityMs.toFixed(2)}ms) to beat C# IL WASM (${csEntityMs.toFixed(2)}ms) on @gdclass entity Update+setPos3D`,
     );
 
     // ========================================================================
@@ -836,7 +836,7 @@ export class SeasonBoss extends GodotBehaviour {
           tsFiles: [
             {
               relPath: "scripts/ts/BadFastUnit.ts",
-              sourceText: `import { GodotBehaviour, gdclass, fast } from "jsbradge/godot";
+              sourceText: `import { GodotBehaviour, gdclass, fast } from "godottsx/godot";
 @gdclass("BadFastUnit")
 export class BadFastUnit extends GodotBehaviour {
   @fast
@@ -864,7 +864,7 @@ export class BadFastUnit extends GodotBehaviour {
       tsFiles: [
         {
           relPath: "scripts/ts/MixedRadar.ts",
-          sourceText: `import { GodotBehaviour, gdclass } from "jsbradge/godot";
+          sourceText: `import { GodotBehaviour, gdclass } from "godottsx/godot";
 @gdclass("SlowFallbackUnit")
 export class SlowFallbackUnit extends GodotBehaviour {
   Update(dt: number): void {
@@ -891,7 +891,7 @@ export class CleanFastUnit extends GodotBehaviour {
     // --- [P1] StructView Zero-Copy + Cross-Object `Monster[]` + `enum`/`switch` + Multi-Level Inheritance ---
     fs.writeFileSync(
       path.join(projDir, "scripts/ts/RaidHierarchy.ts"),
-      `import { GodotBehaviour, gdclass, gdexport, fast, defineStruct, assertFast } from "jsbradge/godot";
+      `import { GodotBehaviour, gdclass, gdexport, fast, defineStruct, assertFast } from "godottsx/godot";
 
 export enum CombatPhase {
   Warmup = 1,
@@ -1177,10 +1177,10 @@ export class RaidBoss extends BaseCombatUnit {
     assert.equal(symResult.frames[0].trapCode, 9527);
     assert.match(symResult.frames[0].snippet, /assertFast/);
 
-    // --- [P0-1] Verify Co-Linear Memory Unification inside `jsbradge_runtime.wasm` (Single Shared Heap!) ---
+    // --- [P0-1] Verify Co-Linear Memory Unification inside `godottsx_runtime.wasm` (Single Shared Heap!) ---
     const sideWasmPath = path.join(
       root,
-      "godot-js-bridge-demo/addons/jsbradge_runtime/bin/web/release/jsbradge_runtime.wasm",
+      "godot-js-bridge-demo/addons/godottsx_runtime/bin/web/release/godottsx_runtime.wasm",
     );
     const sideWasmBytes = fs.readFileSync(sideWasmPath);
     const godotSharedMemory = new WebAssembly.Memory({ initial: 128 }); // Single unified Godot WASM heap!
@@ -1194,7 +1194,7 @@ export class RaidBoss extends BaseCombatUnit {
       version: "1.2.0",
     });
     const loadedFnCount = coKernel.loadRawTvmBytecode(coCompiled.tvmBinary);
-    assert.ok(loadedFnCount >= 9, `Expected >=9 TVM functions loaded into jsbradge_runtime.wasm, got ${loadedFnCount}`);
+    assert.ok(loadedFnCount >= 9, `Expected >=9 TVM functions loaded into godottsx_runtime.wasm, got ${loadedFnCount}`);
 
     // Bind 50 entities directly inside Godot's single `WebAssembly.Memory` (0 extra WASM heap!)
     const entityUpdateSlot = coCompiled.tvmStats.acceleratedDetails.find(
@@ -1216,7 +1216,7 @@ export class RaidBoss extends BaseCombatUnit {
     assert.ok(
       Math.abs(boundViews[0].fv[boundViews[0].posXIdx] - (10.0 + 180.0 * 0.5)) < 1e-6 &&
         Math.abs(boundViews[0].fv[boundViews[0].posZIdx] - (3.0 - 9.81 * 0.5)) < 1e-6,
-      "Co-linear batch tick inside jsbradge_runtime.wasm must mutate shared Float64Array in-place with 0 copies!",
+      "Co-linear batch tick inside godottsx_runtime.wasm must mutate shared Float64Array in-place with 0 copies!",
     );
     assert.ok(
       Math.abs(boundViews[49].fv[boundViews[49].posXIdx] - (59.0 + 180.0 * 0.5)) < 1e-6,

@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const source = fs.readFileSync(
-  path.join(__dirname, "..", "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),
+  path.join(__dirname, "..", "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"),
   "utf8",
 );
 
@@ -18,7 +18,7 @@ assert.match(
 );
 assert.match(
   source,
-  /#if JSBRADGE_NATIVE_CALL_SPEED\s+bool snapshot_v8_trusted_direct_method_dispatch[\s\S]*?#endif/u,
+  /#if GODOTTSX_NATIVE_CALL_SPEED\s+bool snapshot_v8_trusted_direct_method_dispatch[\s\S]*?#endif/u,
   "trusted direct snapshot must remain speed-only",
 );
 assert.match(

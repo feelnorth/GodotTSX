@@ -1,4 +1,4 @@
-export function createJsBradgeWorkerRuntime(options) {
+export function createGodotTSXWorkerRuntime(options) {
     const diagnostics = [];
     const globalScope = options.globalScope ?? globalThis;
     const WorkerCtor = globalScope.Worker;
@@ -14,7 +14,7 @@ export function createJsBradgeWorkerRuntime(options) {
         });
     }
     return {
-        contract: "jsbradge-worker-runtime-v1",
+        contract: "godottsx-worker-runtime-v1",
         platform: options.platform,
         workerSupported,
         diagnostics,
@@ -32,7 +32,7 @@ export function createJsBradgeWorkerRuntime(options) {
                         throw new Error(`${diagnostic?.code ?? "JSB_WORKER_MESSAGE_INVALID"}: ${diagnostic?.message ?? "invalid worker message"}`);
                     }
                     const envelope = {
-                        contract: "jsbradge-worker-message-v1",
+                        contract: "godottsx-worker-message-v1",
                         moduleId: workerOptions.moduleId,
                         type: message.type,
                         payload: message.payload,
@@ -266,7 +266,7 @@ function resolveFunctionWorkerTarget(fn) {
         return { taskId: "", exportSpec: cached };
     }
     const g = getNativeMtScope();
-    const modCache = g.__jsbradgeNativeModuleCache;
+    const modCache = g.__godottsxNativeModuleCache;
     if (modCache && typeof modCache === "object") {
         for (const modId of Object.keys(modCache)) {
             const mod = modCache[modId];
@@ -325,13 +325,13 @@ export function defineWorkerTask(taskId, fn) {
  * Returns `true` when executing inside a background Worker Isolate rather than Godot's main thread.
  */
 export function isWorkerThread() {
-    return Boolean(getNativeMtScope().__jsbradgeIsWorkerThread);
+    return Boolean(getNativeMtScope().__godottsxIsWorkerThread);
 }
 /**
  * Returns the native OS thread identifier of the calling Isolate (`0` if unavailable).
  */
 export function currentOsThreadId() {
-    const id = getNativeMtScope().__jsbradgeOsThreadId;
+    const id = getNativeMtScope().__godottsxOsThreadId;
     return typeof id === "number" ? id : 0;
 }
 function executeWorkerPoolRunInternal(options, fn, args) {
@@ -357,7 +357,7 @@ function executeWorkerPoolRunInternal(options, fn, args) {
     }
     const g = getNativeMtScope();
     const dispatch = g.__jsb_wp;
-    if (typeof dispatch === "function" && !g.__jsbradgeIsWorkerThread) {
+    if (typeof dispatch === "function" && !g.__godottsxIsWorkerThread) {
         const target = resolveFunctionWorkerTarget(fn);
         if (!target.taskId && !target.exportSpec) {
             return Promise.reject(new Error("JSB_WORKER_TASK_UNRESOLVED: Pass an `export function` from a module or wrap inline functions with `defineWorkerTask(name, fn)`."));
@@ -590,7 +590,7 @@ function createWasmAotHostImports(getMemoryBuffer) {
     };
 }
 /**
- * Installs an instantiated `jsbradge_aot.wasm` module into JsBradge's AOT runtime bridge
+ * Installs an instantiated `godottsx_aot.wasm` module into GodotTSX's AOT runtime bridge
  * so `parallelFor`, `runTaskAsync`, and direct `*.aot.ts` calls execute native Wasm SIMD code
  * on Web, WeChat Minigame (`WXWebAssembly`), and Douyin Minigame (`TTWebAssembly`).
  */
@@ -746,7 +746,7 @@ export function installWasmAotFromExports(wasmExports, options) {
     return dispatcher;
 }
 /**
- * Installs Auto-AOT kernels compiled directly into Godot's `jsbradge_runtime.wasm`
+ * Installs Auto-AOT kernels compiled directly into Godot's `godottsx_runtime.wasm`
  * Emscripten `-sSIDE_MODULE=2` side module, sharing Godot's linear `WebAssembly.Memory`
  * with zero extra `.wasm` downloads and zero-copy access to shared Wasm heap buffers.
  */
@@ -798,7 +798,7 @@ export function installWasmAotFromSideModule(sideExports, wasmMemory, options) {
     }, options);
 }
 /**
- * Loads and installs a compiled `jsbradge_aot.wasm` module across Web (`WebAssembly`),
+ * Loads and installs a compiled `godottsx_aot.wasm` module across Web (`WebAssembly`),
  * WeChat Minigame (`WXWebAssembly`), and Douyin Minigame (`TTWebAssembly`).
  */
 export async function loadWasmAotModule(wasmSourceOrMiniGamePath, options) {

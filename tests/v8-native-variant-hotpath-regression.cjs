@@ -6,11 +6,11 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const wrapperSource = read("native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.cpp");
-const wrapperHeader = read("native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.h");
-const methodsSource = read("native/jsbradge_runtime/backends/v8/v8_native_variant_container_methods.cpp");
-const typedSource = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-const typedHeader = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.h");
+const wrapperSource = read("native/godottsx_runtime/backends/v8/v8_native_variant_wrapper.cpp");
+const wrapperHeader = read("native/godottsx_runtime/backends/v8/v8_native_variant_wrapper.h");
+const methodsSource = read("native/godottsx_runtime/backends/v8/v8_native_variant_container_methods.cpp");
+const typedSource = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+const typedHeader = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.h");
 const publicContainersSource = read("js-core/godot-native-containers.ts");
 
 assert.match(wrapperSource, /SetInternalFieldCount\s*\(\s*2\s*\)/);
@@ -28,7 +28,7 @@ assert.doesNotMatch(wrapperCreation, /SetPrivate\s*\(/);
 assert.doesNotMatch(wrapperCreation, /v8::Integer::NewFromUnsigned/);
 
 const unwrap = functionBody(wrapperSource, "require_v8_native_variant");
-assert.match(unwrap, /JsBradgeNativeVariantRecord\s*\*\s*record/);
+assert.match(unwrap, /GodotTSXNativeVariantRecord\s*\*\s*record/);
 assert.match(unwrap, /native_variants\s*\(\s*\)\.owns_record\s*\(\s*record\s*\)/);
 assert.doesNotMatch(unwrap, /lease|memory_order|generation/);
 
@@ -71,11 +71,11 @@ assert.ok(
   "单值 PackedArray.push 必须在临时 vector 分配前进入直接路径",
 );
 
-assert.match(wrapperSource, /__jsbradgeNativeContainerFactoriesV2/);
+assert.match(wrapperSource, /__godottsxNativeContainerFactoriesV2/);
 const factoryCallback = functionBody(wrapperSource, "v8_native_container_factory_callback");
 assert.match(factoryCallback, /V8NativeContainerFactoryBinding/);
 assert.doesNotMatch(factoryCallback, /Utf8Value|native_container_type_from_name/);
-assert.match(publicContainersSource, /NATIVE_CONTAINER_FACTORIES_PROPERTY\s*=\s*"__jsbradgeNativeContainerFactoriesV2"/);
+assert.match(publicContainersSource, /NATIVE_CONTAINER_FACTORIES_PROPERTY\s*=\s*"__godottsxNativeContainerFactoriesV2"/);
 assert.match(publicContainersSource, /const factoryRegistry = readFactoryRegistry\(\)/);
 assert.match(
   publicContainersSource,

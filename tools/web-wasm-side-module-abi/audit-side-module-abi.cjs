@@ -35,7 +35,7 @@ function auditSideModuleAbi(input, sourcePath = "side-module.wasm") {
   const importGroups = groupImports(imports);
   const gotFunc = importGroups["GOT.func"] || [];
   const gotMem = importGroups["GOT.mem"] || [];
-  const typedAbiExports = exports.filter(name => /jsbradge_typed|typed_abi/i.test(name));
+  const typedAbiExports = exports.filter(name => /godottsx_typed|typed_abi/i.test(name));
   return {
     path: normalizeManifestPath(sourcePath),
     hasDylinkFirst: isDylinkFirstSection(sections[0], bytes),

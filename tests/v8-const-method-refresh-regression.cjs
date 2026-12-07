@@ -4,16 +4,16 @@ const fs = require("fs");
 const path = require("path");
 
 const root = path.resolve(__dirname, "..");
-const planHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_native_method_plan.h"), "utf8");
+const planHeader = fs.readFileSync(path.join(root, "native/godottsx_runtime/core/godottsx_native_method_plan.h"), "utf8");
 const generator = fs.readFileSync(path.join(root, "tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs"), "utf8");
-const bindings = require("./helpers/v8-owned-value-completion-source.cjs").historicalBytes(path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp")).toString("utf8");
-const arena = fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp"), "utf8");
+const bindings = require("./helpers/v8-owned-value-completion-source.cjs").historicalBytes(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp")).toString("utf8");
+const arena = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp"), "utf8");
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-assert(/struct JsBradgeNativeMethodSpec[\s\S]*?bool is_const\s*=\s*false/.test(planHeader),
+assert(/struct GodotTSXNativeMethodSpec[\s\S]*?bool is_const\s*=\s*false/.test(planHeader),
   "native method spec must carry an explicit const-method bit");
 assert(/method\.isConst\s*===\s*true/.test(generator),
   "typed binding generator must emit MethodBind isConst metadata");
@@ -33,7 +33,7 @@ assert(!/query_and_apply_js_owned_node_state/.test(helper),
 assert(/refresh_js_owned_node_state\(token\)/.test(bindings),
   "argument and non-const refresh path must remain available");
 
-const plans = fs.readFileSync(path.join(root, "native/jsbradge_runtime/generated/godot_native_method_plans.cpp"), "utf8");
+const plans = fs.readFileSync(path.join(root, "native/godottsx_runtime/generated/godot_native_method_plans.cpp"), "utf8");
 assert(/"Node", "duplicate", true,/.test(plans),
   "generated const metadata includes a callback-capable method; it is not an effect proof");
 

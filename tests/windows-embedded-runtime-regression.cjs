@@ -6,17 +6,17 @@ const root = path.resolve(__dirname, "..");
 const projectPath = path.join(root, "godot-js-bridge-demo");
 const exportPresets = fs.readFileSync(path.join(projectPath, "export_presets.cfg"), "utf8");
 const gdextension = fs.readFileSync(
-  path.join(projectPath, "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension"),
+  path.join(projectPath, "addons", "godottsx_runtime", "godottsx_runtime.gdextension"),
   "utf8",
 );
-const nativeRuntimeReadme = fs.readFileSync(path.join(root, "native", "jsbradge_runtime", "README.md"), "utf8");
-const nativeRuntimeBuild = fs.readFileSync(path.join(root, "native", "jsbradge_runtime", "SConstruct"), "utf8");
+const nativeRuntimeReadme = fs.readFileSync(path.join(root, "native", "godottsx_runtime", "README.md"), "utf8");
+const nativeRuntimeBuild = fs.readFileSync(path.join(root, "native", "godottsx_runtime", "SConstruct"), "utf8");
 const nativeRuntimeSources = fs.readFileSync(
-  path.join(root, "native", "jsbradge_runtime", "build", "scons", "runtime_sources.py"),
+  path.join(root, "native", "godottsx_runtime", "build", "scons", "runtime_sources.py"),
   "utf8",
 );
 const nativeRuntimeSource = fs.readFileSync(
-  path.join(root, "native", "jsbradge_runtime", "core", "jsbradge_runtime.cpp"),
+  path.join(root, "native", "godottsx_runtime", "core", "godottsx_runtime.cpp"),
   "utf8",
 );
 const nativeRuntimeSourceBundle = [nativeRuntimeReadme, nativeRuntimeBuild, nativeRuntimeSources, nativeRuntimeSource].join("\n");
@@ -24,22 +24,22 @@ const nativeRuntimeSourceBundle = [nativeRuntimeReadme, nativeRuntimeBuild, nati
 const windowsPreset = findPresetByName(exportPresets, "Windows Embedded JS");
 assert.ok(windowsPreset, "Windows Embedded JS preset not found.");
 assert.equal(windowsPreset.platform, "\"Windows Desktop\"");
-assert.match(windowsPreset.include_filter, /addons\/jsbradge_runtime\/bin\/windows\/release\/jsbradge_runtime\.dll/);
-assert.match(windowsPreset.exclude_filter, /addons\/jsbradge_runtime\/bin\/windows\/debug\/\*\*/);
-assert.match(windowsPreset.exclude_filter, /addons\/jsbradge_editor\/\*\*/);
-assert.match(windowsPreset.exclude_filter, /addons\/jsbradge_runtime\/bin\/\*\*\/\*\.lib/);
-assert.match(windowsPreset.exclude_filter, /addons\/jsbradge_runtime\/bin\/\*\*\/\*\.exp/);
+assert.match(windowsPreset.include_filter, /addons\/godottsx_runtime\/bin\/windows\/release\/godottsx_runtime\.dll/);
+assert.match(windowsPreset.exclude_filter, /addons\/godottsx_runtime\/bin\/windows\/debug\/\*\*/);
+assert.match(windowsPreset.exclude_filter, /addons\/godottsx_editor\/\*\*/);
+assert.match(windowsPreset.exclude_filter, /addons\/godottsx_runtime\/bin\/\*\*\/\*\.lib/);
+assert.match(windowsPreset.exclude_filter, /addons\/godottsx_runtime\/bin\/\*\*\/\*\.exp/);
 assert.match(windowsPreset.exclude_filter, /extension_api\.json/);
-assert.equal(windowsPreset.export_path, "\"build/windows-embedded-js/JsBradge.exe\"");
+assert.equal(windowsPreset.export_path, "\"build/windows-embedded-js/GodotTSX.exe\"");
 
-assert.match(gdextension, /windows\.debug\.x86_64\s*=\s*"res:\/\/addons\/jsbradge_runtime\/bin\/windows\/debug\/jsbradge_runtime\.dll"/);
-assert.match(gdextension, /windows\.release\.x86_64\s*=\s*"res:\/\/addons\/jsbradge_runtime\/bin\/windows\/release\/jsbradge_runtime\.dll"/);
+assert.match(gdextension, /windows\.debug\.x86_64\s*=\s*"res:\/\/addons\/godottsx_runtime\/bin\/windows\/debug\/godottsx_runtime\.dll"/);
+assert.match(gdextension, /windows\.release\.x86_64\s*=\s*"res:\/\/addons\/godottsx_runtime\/bin\/windows\/release\/godottsx_runtime\.dll"/);
 assert.ok(
-  fs.existsSync(path.join(projectPath, "addons", "jsbradge_runtime", "bin", "windows", "debug", "jsbradge_runtime.dll")),
+  fs.existsSync(path.join(projectPath, "addons", "godottsx_runtime", "bin", "windows", "debug", "godottsx_runtime.dll")),
   "Expected Windows debug native runtime DLL.",
 );
 assert.ok(
-  fs.existsSync(path.join(projectPath, "addons", "jsbradge_runtime", "bin", "windows", "release", "jsbradge_runtime.dll")),
+  fs.existsSync(path.join(projectPath, "addons", "godottsx_runtime", "bin", "windows", "release", "godottsx_runtime.dll")),
   "Expected Windows release native runtime DLL.",
 );
 assert.match(nativeRuntimeSourceBundle, /quickjs-ng/i);

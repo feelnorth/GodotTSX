@@ -1,0 +1,51 @@
+#!/usr/bin/env python
+import os
+
+Import("env")
+Import("env_modules")
+
+runtime_lib = env.get("GODOTTSX_STATIC_RUNTIME_LIB") or os.environ.get("GODOTTSX_STATIC_RUNTIME_LIB", "")
+godot_cpp_lib = env.get("GODOTTSX_STATIC_GODOT_CPP_LIB") or os.environ.get("GODOTTSX_STATIC_GODOT_CPP_LIB", "")
+if not runtime_lib or not os.path.isfile(runtime_lib):
+    raise RuntimeError(f"Missing GODOTTSX_STATIC_RUNTIME_LIB archive: {runtime_lib!r}")
+if not godot_cpp_lib or not os.path.isfile(godot_cpp_lib):
+    raise RuntimeError(f"Missing GODOTTSX_STATIC_GODOT_CPP_LIB archive: {godot_cpp_lib!r}")
+
+env_module = env_modules.Clone()
+env_module.add_source_files(env.modules_sources, "register_types.cpp")
+
+env.Append(LIBS=[env.File(runtime_lib), env.File(godot_cpp_lib)])
+env["EXPORTED_FUNCTIONS"] += [
+    "_godottsx_typed_abi_version",
+    "_godottsx_typed_abi_capabilities",
+    "_godottsx_typed_abi_runtime_id",
+    "_godottsx_typed_abi_alloc",
+    "_godottsx_typed_abi_free",
+    "_godottsx_typed_abi_dispatch_v2",
+    "_godottsx_typed_abi_resume_v2",
+    "_godottsx_typed_abi_discard_v2",
+    "_godottsx_typed_container_batch_read",
+    "_godottsx_typed_container_batch_write",
+    "_godottsx_web_fast_call_0",
+    "_godottsx_web_fast_call_obj1",
+    "_godottsx_web_fast_call_vec3",
+    "_godottsx_web_fast_get_prop",
+    "_godottsx_web_fast_set_bool",
+    "_godottsx_web_fast_set_number",
+    "_godottsx_web_fast_set_vec3",
+    "_godottsx_web_fast_singleton_int1",
+    "_godottsx_web_fast_free_object",
+    "_godottsx_web_fast_call_bool1",
+    "_godottsx_web_fast_call_num1",
+    "_godottsx_web_fast_call_str1",
+    "_godottsx_web_fast_call_vec2",
+    "_godottsx_web_fast_call_num2",
+    "_godottsx_web_fast_call_vec3_2",
+    "_godottsx_web_fast_set_str",
+    "_godottsx_web_fast_set_vec2",
+    "_godottsx_web_fast_set_vec4",
+    "_godottsx_web_fast_set_obj",
+    "_godottsx_web_fast_construct",
+    "_godottsx_web_fast_singleton_0",
+    "_godottsx_web_fast_singleton_str1",
+]

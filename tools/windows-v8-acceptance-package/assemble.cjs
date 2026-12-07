@@ -7,7 +7,7 @@ const { buildMiniGameJsResources } = require("../build-minigame-js-resources/bui
 const { files } = require("./kit/cli.cjs");
 const root = path.resolve(__dirname, "../..");
 const evidence = path.join(root, "artifacts/windows-v8-acceptance-package/20261030-01");
-const output = path.resolve(process.argv[2] || path.join(evidence, "JsBradge-0390-Windows-x64"));
+const output = path.resolve(process.argv[2] || path.join(evidence, "GodotTSX-0390-Windows-x64"));
 const prior = path.join(root, "artifacts/windows-v8-object-return-boundary/20261029-01");
 const long = path.join(root, "artifacts/windows-v8-long-session-report/20261030-01");
 const hash = file => crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
@@ -19,16 +19,16 @@ function fixed(file, expected) { if (hash(file) !== expected) throw new Error(`�
 function archive(source, target) {
   if (fs.existsSync(target)) throw new Error(`归档不得覆盖：${target}`);
   const result = cp.spawnSync("powershell", ["-NoProfile", "-NonInteractive", "-Command",
-    "Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::CreateFromDirectory($env:JSBRADGE_ZIP_SOURCE,$env:JSBRADGE_ZIP_TARGET,[IO.Compression.CompressionLevel]::Optimal,$false)"],
+    "Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::CreateFromDirectory($env:GODOTTSX_ZIP_SOURCE,$env:GODOTTSX_ZIP_TARGET,[IO.Compression.CompressionLevel]::Optimal,$false)"],
     { encoding: "utf8", windowsHide: true, timeout: 300000,
-      env: { ...process.env, JSBRADGE_ZIP_SOURCE: source, JSBRADGE_ZIP_TARGET: target } });
+      env: { ...process.env, GODOTTSX_ZIP_SOURCE: source, GODOTTSX_ZIP_TARGET: target } });
   if (result.error || result.status) throw new Error(result.stderr || String(result.error));
 }
 function assemble() {
   if (fs.existsSync(output)) throw new Error(`拒绝覆盖现有验收包：${output}`);
   const accepted = json(path.join(long, "long-v2-delivery.json"));
   if (!accepted.passed || !accepted.windowsCanonicalContractAccepted) throw new Error("0390原合同未通过");
-  const provenanceFile = path.join(root, ".generated-checks/native-runtime-speed/windows/release-v8-speed/jsbradge_runtime.dll.provenance.json");
+  const provenanceFile = path.join(root, ".generated-checks/native-runtime-speed/windows/release-v8-speed/godottsx_runtime.dll.provenance.json");
   const provenance = json(provenanceFile);
   const dll = path.join(prior, "qualified-products", provenance.artifactPath);
   const hostProvenanceFile = path.join(root, ".generated-checks/windows-v8-canonical-commercial/common-host-shared-v8.provenance.json");
@@ -40,7 +40,7 @@ function assemble() {
       provenance.engineObjectHostAbiSha256 !== hostProvenance.engineObjectHostAbiSha256) throw new Error("Host／Runtime身份或ABI不符");
   for (const item of provenance.sources) fixed(path.join(root, item.path), item.sha256);
   fs.cpSync(path.join(__dirname, "kit"), output, { recursive: true });
-  copy(dll, path.join(output, "bin/jsbradge_runtime.dll"));
+  copy(dll, path.join(output, "bin/godottsx_runtime.dll"));
   copy(host, path.join(output, "bin/GodotHost.exe"));
   copy(provenanceFile, path.join(output, "provenance/runtime.json"));
   copy(hostProvenanceFile, path.join(output, "provenance/host.json"));
@@ -53,7 +53,7 @@ function assemble() {
   fs.mkdirSync(sdkInput, { recursive: true }); fs.writeFileSync(path.join(sdkInput, "entry.js"), '"use strict";\n');
   buildMiniGameJsResources({ root, sourceDir: sdkInput, outputDir: path.join(output, "sdk/runtime"), bindingProfile: "speed", commercial: true });
   // 构建器产生的占位entry不是SDK的一部分。
-  for (const name of ["entry.js", "entry.mjs.js", "jsbradge.minigame-resources.json"]) fs.unlinkSync(path.join(output, "sdk/runtime", name));
+  for (const name of ["entry.js", "entry.mjs.js", "godottsx.minigame-resources.json"]) fs.unlinkSync(path.join(output, "sdk/runtime", name));
   const ts = require(path.join(root, "node_modules/typescript"));
   const program = ts.createProgram([path.join(root, "js-core/index.ts")], {
     target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ES2020, moduleResolution: ts.ModuleResolutionKind.NodeJs,
@@ -67,7 +67,7 @@ function assemble() {
   fs.mkdirSync(snapshot, { recursive: false });
   const sources = new Map();
   for (const item of provenance.sources) sources.set(item.path, item.sha256);
-  for (const directory of ["js-core", "native/jsbradge_engine_typed_host", "tools/windows-v8-acceptance-package", "tools/godot-cpp-patch", "third_party/godot-engine-patches"]) {
+  for (const directory of ["js-core", "native/godottsx_engine_typed_host", "tools/windows-v8-acceptance-package", "tools/godot-cpp-patch", "third_party/godot-engine-patches"]) {
     for (const file of files(path.join(root, directory))) if (!/\.(?:obj|exe|dll|lib|exp|pdb)$/.test(file)) sources.set(rel(file), hash(file));
   }
   for (const [file, sha256] of sources) { fixed(path.join(root, file), sha256); copy(path.join(root, file), path.join(snapshot, file)); }
@@ -89,7 +89,7 @@ function assemble() {
     ["artifacts/windows-v8-acceptance-package/20261030-01/external/V8-LICENSE.txt", "V8-LICENSE.txt"],
   ];
   for (const [source, name] of notices) copy(path.join(root, source), path.join(output, "notices", name));
-  const manifest = { schema: "jsbradge-windows-v8-kit-v1", release: "0390", platform: "windows-x86_64",
+  const manifest = { schema: "godottsx-windows-v8-kit-v1", release: "0390", platform: "windows-x86_64",
     runtimeSha256: accepted.currentReleaseSha256, hostSha256: accepted.hostSha256, sourceFingerprint: provenance.sourceFingerprint,
     typescriptVersion: ts.version, sourceFiles: sourceManifest.length, sourcesArchiveSha256: hash(path.join(output, "sources.zip")),
     existingWindowsContractPassed: true, packageWorkflowVerified: false, frozenPlatformsIncluded: false,

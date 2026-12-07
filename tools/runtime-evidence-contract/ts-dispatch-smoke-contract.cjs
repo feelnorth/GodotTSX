@@ -1,6 +1,6 @@
 "use strict";
 
-const EXPECTED_TS_SMOKE_LOG_PREFIX = "[jsbradge-ts-dispatch-smoke]";
+const EXPECTED_TS_SMOKE_LOG_PREFIX = "[godottsx-ts-dispatch-smoke]";
 
 function createTsDispatchSmokeContract(commercialProbe) {
   const probe = normalizeCommercialProbe(commercialProbe);

@@ -8,8 +8,8 @@ const path = require("node:path");
 const workspace = path.resolve(__dirname, "../..");
 const USER_DATA_ROOT = path.join(workspace, ".generated-checks/windows-v8-userdata");
 const APPLICATION_NAMES = Object.freeze({
-  godotjs: "JsBradge GodotJS Benchmark Core",
-  jsbradge: "JsBradge Benchmark Core",
+  godotjs: "GodotTSX GodotJS Benchmark Core",
+  godottsx: "GodotTSX Benchmark Core",
 });
 
 // Keep mutable logs outside staged-project input manifests and keep paths short
@@ -59,8 +59,8 @@ function startupEnvironmentEvidence(env) {
     LOCALAPPDATA: env.LOCALAPPDATA,
   };
   for (const key of [
-    "JSBRADGE_ENGINE_TYPED_HOST_MODE",
-    "JSBRADGE_V8_STRONG_NON_REF_WRAPPERS",
+    "GODOTTSX_ENGINE_TYPED_HOST_MODE",
+    "GODOTTSX_V8_STRONG_NON_REF_WRAPPERS",
   ]) {
     if (Object.hasOwn(env, key)) evidence[key] = env[key];
   }

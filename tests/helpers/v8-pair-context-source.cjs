@@ -13,7 +13,7 @@ const guard=String.raw`  // Private callback Data admitted owner/session immedia
   // no-JS interval. Only that environment gate may be reused; every Object
   // address, tuple, shape and native-free check below remains mandatory.
   if (
-#if JSBRADGE_NATIVE_CALL_SPEED
+#if GODOTTSX_NATIVE_CALL_SPEED
       (callback_context == V8TypedPairContext::CALLBACK_VALIDATED
           ? generation_exhausted || first_captured_epoch != arena_runtime_id ||
               first_captured_generation == 0 ||

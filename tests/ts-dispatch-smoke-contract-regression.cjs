@@ -19,8 +19,8 @@ const {
   parseTypedBindingSmokeLine,
 } = require("../tools/runtime-evidence-contract/typed-binding-smoke-contract.cjs");
 
-assert.equal(EXPECTED_TS_SMOKE_LOG_PREFIX, "[jsbradge-ts-dispatch-smoke]");
-assert.equal(EXPECTED_TYPED_BINDING_SMOKE_LOG_PREFIX, "[jsbradge-typed-binding-smoke]");
+assert.equal(EXPECTED_TS_SMOKE_LOG_PREFIX, "[godottsx-ts-dispatch-smoke]");
+assert.equal(EXPECTED_TYPED_BINDING_SMOKE_LOG_PREFIX, "[godottsx-typed-binding-smoke]");
 assert.equal(EXPECTED_TYPED_BINDING_SMOKE_CONTRACT, "native-typed-binding");
 assert.equal(EXPECTED_TYPED_BINDING_SMOKE_OBJECT_STORE, "ok");
 
@@ -92,8 +92,8 @@ for (const probe of [
   });
 }
 
-assert.equal(parseTsDispatchSmokeLine("[jsbradge-startup-summary] runtimeBackend=v8"), null);
-assert.equal(parseTypedBindingSmokeLine("[jsbradge-startup-summary] runtimeBackend=v8"), null);
+assert.equal(parseTsDispatchSmokeLine("[godottsx-startup-summary] runtimeBackend=v8"), null);
+assert.equal(parseTypedBindingSmokeLine("[godottsx-startup-summary] runtimeBackend=v8"), null);
 
 const noArgumentCall = /\b(?:findExpectedTsDispatchSmokeLine|renderTsDispatchSmokeRequirement|validateTsDispatchSmoke|findExpectedTypedBindingSmokeLine|renderTypedBindingSmokeRequirement|validateTypedBindingSmoke)\s*\(\s*\)/g;
 const staleContractConstant = /\b(?:EXPECTED_TS_SMOKE_EVENT|EXPECTED_TS_SMOKE_HANDLER|EXPECTED_TS_SMOKE_LOG_LINE|EXPECTED_TYPED_BINDING_SMOKE_LOG_LINE|EXPECTED_TYPED_BINDING_SMOKE_TARGET|EXPECTED_TYPED_BINDING_SMOKE_RESULT)\b/g;

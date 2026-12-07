@@ -1,8 +1,8 @@
 (function (root) {
   'use strict';
 
-  var response = loadShared('response.js', '__jsbradgeMiniGameSharedResponse');
-  var taskModule = loadShared('task.js', '__jsbradgeMiniGameSharedTask');
+  var response = loadShared('response.js', '__godottsxMiniGameSharedResponse');
+  var taskModule = loadShared('task.js', '__godottsxMiniGameSharedTask');
 
   function loadShared(fileName, globalName) {
     if (root[globalName]) {
@@ -124,5 +124,5 @@
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = exportsObject;
   }
-  root.__jsbradgeGodotDouyinNetworkModule = exportsObject;
+  root.__godottsxGodotDouyinNetworkModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

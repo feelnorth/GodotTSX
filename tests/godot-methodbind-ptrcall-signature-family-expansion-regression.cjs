@@ -16,15 +16,15 @@ function read(relativePath) {
 }
 
 function extractMethodDispatchBody(registryCpp) {
-  const start = registryCpp.indexOf("bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_method");
-  const end = registryCpp.indexOf("bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_property_get");
+  const start = registryCpp.indexOf("bool GodotTSXTypedBindingRegistry::try_call_methodbind_ptrcall_method");
+  const end = registryCpp.indexOf("bool GodotTSXTypedBindingRegistry::try_call_methodbind_ptrcall_property_get");
   assert.ok(start >= 0 && end > start, "method ptrcall dispatch body must be present.");
   return registryCpp.slice(start, end);
 }
 
 const report = JSON.parse(read(".generated/godot-typed-fast-path/godot-typed-fast-path-report.json"));
-const generatedCpp = read("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp");
-const registryCpp = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
+const generatedCpp = read("native/godottsx_runtime/generated/godot_ptrcall_bindings.cpp");
+const registryCpp = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp");
 const packageJson = JSON.parse(read("package.json"));
 
 assert.ok(

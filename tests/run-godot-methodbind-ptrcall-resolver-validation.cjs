@@ -16,8 +16,8 @@ const root = path.resolve(__dirname, "..");
 const sourceProject = path.join(root, "godot-js-bridge-demo");
 const runtimeDll = path.join(
   sourceProject,
-  "addons", "jsbradge_runtime", "bin", "windows", "release-v8",
-  "jsbradge_runtime.dll",
+  "addons", "godottsx_runtime", "bin", "windows", "release-v8",
+  "godottsx_runtime.dll",
 );
 const validationScript = path.join(
   sourceProject,
@@ -31,8 +31,8 @@ const runRoot = path.join(
 const projectPath = path.join(runRoot, "project");
 const stagedDll = path.join(
   projectPath,
-  "addons", "jsbradge_runtime", "bin", "windows", "release-v8",
-  "jsbradge_runtime.dll",
+  "addons", "godottsx_runtime", "bin", "windows", "release-v8",
+  "godottsx_runtime.dll",
 );
 const stagedScript = path.join(
   projectPath,
@@ -104,17 +104,17 @@ function stageProject() {
   fs.mkdirSync(path.join(runRoot, "user-home", "xdg-config"), { recursive: true });
   fs.writeFileSync(
     path.join(projectPath, "project.godot"),
-    'config_version=5\n\n[application]\nconfig/name="JsBradge MethodBind resolver validation"\n',
+    'config_version=5\n\n[application]\nconfig/name="GodotTSX MethodBind resolver validation"\n',
     "utf8",
   );
   fs.writeFileSync(
-    path.join(projectPath, "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension"),
-    '[configuration]\nentry_symbol="jsbradge_runtime_library_init"\ncompatibility_minimum="4.3"\nreloadable=false\n\n[libraries]\nwindows.debug.x86_64="res://addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"\nwindows.release.x86_64="res://addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"\n',
+    path.join(projectPath, "addons", "godottsx_runtime", "godottsx_runtime.gdextension"),
+    '[configuration]\nentry_symbol="godottsx_runtime_library_init"\ncompatibility_minimum="4.3"\nreloadable=false\n\n[libraries]\nwindows.debug.x86_64="res://addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"\nwindows.release.x86_64="res://addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"\n',
     "utf8",
   );
   fs.writeFileSync(
     path.join(projectPath, ".godot", "extension_list.cfg"),
-    "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n",
+    "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n",
     "utf8",
   );
   fs.writeFileSync(path.join(projectPath, ".godot", ".gdignore"), "", "utf8");
@@ -125,7 +125,7 @@ function stageProject() {
 
 function resolveGodotExecutable() {
   const candidates = [
-    process.env.JSBRADGE_ENGINE_TYPED_HOST_EDITOR,
+    process.env.GODOTTSX_ENGINE_TYPED_HOST_EDITOR,
     path.join(root, ".tools", "godot-4.6.2-src", "bin", "godot.windows.editor.x86_64.exe"),
     process.env.GODOT_BIN,
     process.env.GODOT4_BIN,

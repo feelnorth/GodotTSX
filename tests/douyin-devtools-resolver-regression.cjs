@@ -10,7 +10,7 @@ const {
   createDouyinDevToolsOpenCommand,
 } = require("../tools/douyin-devtools/resolve-douyin-devtools.cjs");
 
-const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-douyin-devtools-"));
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-douyin-devtools-"));
 const ideRoot = path.join(tempRoot, "@bytedminiprogram-ide");
 const exePath = path.join(ideRoot, "抖音开发者工具.exe");
 fs.mkdirSync(ideRoot, { recursive: true });

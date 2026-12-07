@@ -38,7 +38,7 @@ function fixtureSource() {
   signal publish_ref
   signal release_ref
   var held_shader: Shader
-  var observed_runtime: JsBradgeRuntime
+  var observed_runtime: GodotTSXRuntime
 
   func _init() -> void:
     acquire_ref.connect(_acquire)
@@ -74,7 +74,7 @@ function fixtureSource() {
 
 var worker_control: RefWorkerControl
 var failures: Array[String] = []`);
-  source = replaceOnce(source, "func _run() -> void:\n  var runtime := JsBradgeRuntime.new()", 'func _run() -> void:\n  worker_control = RefWorkerControl.new()\n  worker_control.name = "RefWorkerControl"\n  root.add_child(worker_control)\n  var runtime := JsBradgeRuntime.new()\n  worker_control.observed_runtime = runtime');
+  source = replaceOnce(source, "func _run() -> void:\n  var runtime := GodotTSXRuntime.new()", 'func _run() -> void:\n  worker_control = RefWorkerControl.new()\n  worker_control.name = "RefWorkerControl"\n  root.add_child(worker_control)\n  var runtime := GodotTSXRuntime.new()\n  worker_control.observed_runtime = runtime');
   source = replaceOnce(source, "runtime.free()\n  quit(", "runtime.free()\n  root.remove_child(worker_control)\n  worker_control.free()\n  quit(");
   return source;
 }

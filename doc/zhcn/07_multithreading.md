@@ -1,6 +1,6 @@
 # 多线程与零拷贝并发
 
-JsBradge 提供两套针对不同工作负载设计的多线程 API，在 Windows / Android（V8）与 iOS / macOS（JavaScriptCore）原生端均可充分利用多核 CPU（在单线程受限宿主环境下会自动平滑回退至主线程执行，无需编写两套业务代码）。
+GodotTSX 提供两套针对不同工作负载设计的多线程 API，在 Windows / Android（V8）与 iOS / macOS（JavaScriptCore）原生端均可充分利用多核 CPU（在单线程受限宿主环境下会自动平滑回退至主线程执行，无需编写两套业务代码）。
 
 ---
 
@@ -29,7 +29,7 @@ JsBradge 提供两套针对不同工作负载设计的多线程 API，在 Window
 区间核函数的标准签名为 `(buffer, begin, end, ...额外只读参数)`，每个线程仅负责更新 `[begin, end)` 范围内的元素：
 
 ```ts
-// @jsbradge-aot
+// @godottsx-aot
 
 // 1. 供 parallelFor 调用的区间更新核函数
 export function stepParticlesRange(
@@ -64,7 +64,7 @@ export function computeTotalEnergy(buf: Float32Array, count: number): number {
 ### 2.2 在主线程组件中调度
 
 ```ts
-import { GodotBehaviour, Node3D, gdclass, parallelFor, runTaskAsync } from "jsbradge/godot";
+import { GodotBehaviour, Node3D, gdclass, parallelFor, runTaskAsync } from "godottsx/godot";
 import * as ParticleKernels from "./kernels/particle_kernels.aot";
 
 @gdclass({ name: "SwarmController", base: "Node3D" })
@@ -120,7 +120,7 @@ export function buildChunkData(
 
 ```ts
 // 主线程调用处（支持超时控制与 AbortController 取消）
-import { WorkerPool } from "jsbradge/godot";
+import { WorkerPool } from "godottsx/godot";
 import { buildChunkData } from "./workers/chunk_builder";
 
 async function generateMapChunk(): Promise<void> {

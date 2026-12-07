@@ -15,20 +15,20 @@ function verifyHost(host) {
 function verifyClient(client) {
   source.restoreClient(client);
   const load = source.take(client, "load_engine_typed_host");
-  assert.ok(load.includes("host->struct_size < offsetof(JsBradgeEngineTypedHostV1, resolve_vararg_method)"));
+  assert.ok(load.includes("host->struct_size < offsetof(GodotTSXEngineTypedHostV1, resolve_vararg_method)"));
   const a = load.indexOf("result.fixed_vararg_string_name_available ="), block = load.slice(a);
   assert.ok(a > 0);
-  for (const token of ["JSBRADGE_ENGINE_TYPED_CAPABILITY_FIXED_VARARG_STRING_NAME", "host->struct_size >=", "offsetof(JsBradgeEngineTypedHostV1, call_fixed_vararg_string_name)", "sizeof(host->call_fixed_vararg_string_name)", "host->resolve_vararg_method != nullptr", "host->call_fixed_vararg_string_name != nullptr"]) assert.ok(block.includes(token), token);
+  for (const token of ["GODOTTSX_ENGINE_TYPED_CAPABILITY_FIXED_VARARG_STRING_NAME", "host->struct_size >=", "offsetof(GodotTSXEngineTypedHostV1, call_fixed_vararg_string_name)", "sizeof(host->call_fixed_vararg_string_name)", "host->resolve_vararg_method != nullptr", "host->call_fixed_vararg_string_name != nullptr"]) assert.ok(block.includes(token), token);
   assert.ok(block.indexOf("host->struct_size >=") < block.indexOf("host->resolve_vararg_method != nullptr"));
-  const call = source.take(client, "jsbradge_call_engine_typed_fixed_vararg_string_name");
+  const call = source.take(client, "godottsx_call_engine_typed_fixed_vararg_string_name");
   assert.match(call, /fixed_vararg_string_name_available &&/u);
   assert.doesNotMatch(call, /g_post_call_context|push|pop|arguments\[/u);
 }
 function run() {
   require("./generated-object-variant-regression.cjs").run();
-  const host = read("native/jsbradge_engine_typed_host/engine_typed_host.cpp"), client = read("native/jsbradge_runtime/core/jsbradge_engine_typed_host_client.cpp");
+  const host = read("native/godottsx_engine_typed_host/engine_typed_host.cpp"), client = read("native/godottsx_runtime/core/godottsx_engine_typed_host_client.cpp");
   verifyHost(host); verifyClient(client);
-  const abi = read("native/jsbradge_runtime/core/jsbradge_engine_typed_host_abi.h");
+  const abi = read("native/godottsx_runtime/core/godottsx_engine_typed_host_abi.h");
   source.restoreAbi(abi);
   assert.match(abi, /HOST_ABI_VERSION 1u/u);
   assert.match(abi, /FIXED_VARARG_STRING_NAME = UINT64_C\(1\) << 16/u);
@@ -37,7 +37,7 @@ function run() {
   source.restoreGenerator(generator);
   const generated = require("./helpers/generated-typed-bindings-source.cjs").readRepositoryGeneratedTypedBindings(root);
   source.restoreGenerated(generated);
-  assert.equal((generated.match(/static const JsBradgeEngineMethodHandleV1 vararg_host_method =/gu) || []).length, 3);
+  assert.equal((generated.match(/static const GodotTSXEngineMethodHandleV1 vararg_host_method =/gu) || []).length, 3);
   let negatives = 0;
   for (const [text, from, to, verify] of [
     [host, "!method->is_vararg()", "method->is_vararg()", verifyHost],
@@ -47,15 +47,15 @@ function run() {
     [host, "method->get_argument_type(0) != Variant::STRING_NAME", "false", verifyHost],
     [host, "if (int_return != nullptr) *int_return = int64_t(result);", "", verifyHost],
     [host, "  return 1;\n}\n\nuint8_t call_raw_ptrcall_with_binding_state", "  return error.error == 0;\n}\n\nuint8_t call_raw_ptrcall_with_binding_state", verifyHost],
-    [client, "host->struct_size < offsetof(JsBradgeEngineTypedHostV1, resolve_vararg_method)", "host->struct_size < sizeof(JsBradgeEngineTypedHostV1)", verifyClient],
-    [client, "host->struct_size >=\n          offsetof(JsBradgeEngineTypedHostV1, call_fixed_vararg_string_name) +\n              sizeof(host->call_fixed_vararg_string_name) &&", "true &&", verifyClient],
+    [client, "host->struct_size < offsetof(GodotTSXEngineTypedHostV1, resolve_vararg_method)", "host->struct_size < sizeof(GodotTSXEngineTypedHostV1)", verifyClient],
+    [client, "host->struct_size >=\n          offsetof(GodotTSXEngineTypedHostV1, call_fixed_vararg_string_name) +\n              sizeof(host->call_fixed_vararg_string_name) &&", "true &&", verifyClient],
   ]) {
     assert.ok(text.includes(from), from); const bad = text.replace(from, to); assert.notEqual(text, bad);
     assert.throws(() => verify(bad)); ++negatives;
   }
   for (const name of Object.keys(source.specs)) {
     const body = source.take(generated, name);
-    for (const from of ["JSBRADGE_NATIVE_CALL_SPEED", "engine_receiver != nullptr &&", "arguments[0],"]) {
+    for (const from of ["GODOTTSX_NATIVE_CALL_SPEED", "engine_receiver != nullptr &&", "arguments[0],"]) {
       assert.ok(body.includes(from)); assert.throws(() => source.restoreGenerated(generated.replace(body, body.replace(from, "/* removed */")))); ++negatives;
     }
   }

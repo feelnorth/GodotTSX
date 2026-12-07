@@ -30,16 +30,16 @@ assert.match(source, /resolveWindowsEngineTypedHostTemplateContract/);
 assert.match(source, /windows_engine_typed_host_template_provenance_mismatch/);
 assert.match(source, /engineTypedHostAbiSha256/);
 
-const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-windows-runtime-export-"));
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-windows-runtime-export-"));
 const outputDir = path.join(tempRoot, "build", "windows-embedded-js");
 const staleLoadedRuntime = path.join(
   outputDir,
   "addons",
-  "jsbradge_runtime",
+  "godottsx_runtime",
   "bin",
   "windows",
   "release",
-  "jsbradge_runtime.dll",
+  "godottsx_runtime.dll",
 );
 fs.mkdirSync(path.dirname(staleLoadedRuntime), { recursive: true });
 fs.writeFileSync(staleLoadedRuntime, "stale non-v8 runtime\n", "utf8");
@@ -62,9 +62,9 @@ assert.throws(
 );
 
 const contractProject = path.join(tempRoot, "contract-project");
-const runtimePath = path.join(contractProject, "addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll");
+const runtimePath = path.join(contractProject, "addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll");
 const templatePath = path.join(contractProject, "export_templates/windows_engine_typed_host_release.exe");
-const manifestPath = path.join(contractProject, "addons/jsbradge_runtime/native-runtime-selection.json");
+const manifestPath = path.join(contractProject, "addons/godottsx_runtime/native-runtime-selection.json");
 const abiSha256 = "a".repeat(64);
 fs.mkdirSync(path.dirname(runtimePath), { recursive: true });
 fs.mkdirSync(path.dirname(templatePath), { recursive: true });
@@ -89,7 +89,7 @@ fs.writeFileSync(`${templatePath}.provenance.json`, `${JSON.stringify({
   d3d12: false,
   godotJsModule: false,
   godotSourceHead: "001aa128b1cd80dc4e47e823c360bccf45ed6bad",
-  customModule: "native/jsbradge_engine_typed_host",
+  customModule: "native/godottsx_engine_typed_host",
   artifactSha256: templateSha256,
   projectArtifact: "export_templates/windows_engine_typed_host_release.exe",
   stagedArtifactSha256: templateSha256,
@@ -101,7 +101,7 @@ fs.writeFileSync(manifestPath, `${JSON.stringify({
   configuration: "release",
   selectionPolicy: "no-fallback",
   fallbackAllowed: false,
-  activeArtifact: "addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll",
+  activeArtifact: "addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll",
   sourceArtifactSha256: runtimeSha256,
   sha256: runtimeSha256,
   sourceArtifactProvenance: {
@@ -118,7 +118,7 @@ fs.writeFileSync(manifestPath, `${JSON.stringify({
 }, null, 2)}\n`, "utf8");
 const contract = exporter.resolveWindowsRuntimeExportContract(
   contractProject,
-  path.join(contractProject, "build/windows-embedded-js/JsBradge.exe"),
+  path.join(contractProject, "build/windows-embedded-js/GodotTSX.exe"),
 );
 assert.equal(contract.engineTypedHostTemplate.sha256, templateSha256);
 assert.equal(contract.engineTypedHostTemplate.engineTypedHostAbiSha256, abiSha256);
@@ -128,17 +128,17 @@ fs.writeFileSync(`${templatePath}.provenance.json`, `${JSON.stringify(badTemplat
 assert.throws(
   () => exporter.resolveWindowsRuntimeExportContract(
     contractProject,
-    path.join(contractProject, "build/windows-embedded-js/JsBradge.exe"),
+    path.join(contractProject, "build/windows-embedded-js/GodotTSX.exe"),
   ),
   /windows_engine_typed_host_template_provenance_mismatch/,
 );
 assert.doesNotThrow(() => exporter.validateWindowsRuntimePackagePurity([
   { path: "scripts/bridge/native_target_smoke.gdc" },
-  { path: "addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll" },
+  { path: "addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll" },
 ], true));
 assert.throws(
   () => exporter.validateWindowsRuntimePackagePurity([
-    { path: "addons/jsbradge_runtime/bin/windows/debug/jsbradge_runtime.dll" },
+    { path: "addons/godottsx_runtime/bin/windows/debug/godottsx_runtime.dll" },
   ], true),
   /windows_runtime_variant_package_impure/,
 );

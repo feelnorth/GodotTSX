@@ -4,10 +4,10 @@ const assert = require("node:assert/strict"), crypto = require("node:crypto");
 const sha = text => crypto.createHash("sha256").update(text).digest("hex");
 const OLD_LINE = "    out_value = Variant(validated.arguments[argument_index].native_ptr);";
 const SPEED_BLOCK = [
-  "#if JSBRADGE_NATIVE_CALL_SPEED",
-  "    const JsBradgeValidatedObject &argument = validated.arguments[argument_index];",
-  "    Object *native_ptr = jsbradge_require_validated_native_ptr(argument);",
-  "    if (native_ptr == nullptr && jsbradge_validated_engine_object(argument) != nullptr) {",
+  "#if GODOTTSX_NATIVE_CALL_SPEED",
+  "    const GodotTSXValidatedObject &argument = validated.arguments[argument_index];",
+  "    Object *native_ptr = godottsx_require_validated_native_ptr(argument);",
+  "    if (native_ptr == nullptr && godottsx_validated_engine_object(argument) != nullptr) {",
   "      return false;",
   "    }",
   "    out_value = Variant(native_ptr);",

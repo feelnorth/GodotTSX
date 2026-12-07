@@ -12,7 +12,7 @@ const tempRoot = path.join(root, ".generated-checks", "real-godot-api");
 const tempJsCore = path.join(tempRoot, "js-core");
 const generatedDir = path.join(tempJsCore, "generated");
 const generatedPath = path.join(generatedDir, "godot.typed.generated.ts");
-const typedApiPath = path.join(tempRoot, "extension_api.with-jsbradge-extensions.json");
+const typedApiPath = path.join(tempRoot, "extension_api.with-godottsx-extensions.json");
 const generatorPath = path.join(root, "tools", "generate-godot-typed-bindings", "generate-godot-typed-bindings.cjs");
 const exposurePath = path.join(root, "api-fixtures", "godot-typed-binding-exposure.sample.json");
 const apiFixturePath = path.join(root, "api-fixtures", "godot-extension-api.sample.json");
@@ -93,14 +93,14 @@ function prepareTempTree() {
   );
 }
 
-function addJsBradgeExtensionMembers(api) {
+function addGodotTSXExtensionMembers(api) {
   const extendedApi = JSON.parse(JSON.stringify(api));
   const exposure = JSON.parse(fs.readFileSync(exposurePath, "utf8"));
   const sampleApi = JSON.parse(fs.readFileSync(apiFixturePath, "utf8"));
   const realInputClass = (extendedApi.classes || []).find((cls) => cls.name === "Input");
   const sampleInputClass = (sampleApi.classes || []).find((cls) => cls.name === "Input");
   if (!realInputClass || !sampleInputClass) {
-    throw new Error("Input class must exist in both real API dump and JsBradge sample API fixture.");
+    throw new Error("Input class must exist in both real API dump and GodotTSX sample API fixture.");
   }
 
   const exposedInputMethods = new Set(exposure.classes?.Input?.methods || []);
@@ -112,13 +112,13 @@ function addJsBradgeExtensionMembers(api) {
     }
     const extensionMethod = sampleInputMethods.get(methodName);
     if (!extensionMethod) {
-      throw new Error(`JsBradge Input extension method is missing from sample API fixture: ${methodName}`);
+      throw new Error(`GodotTSX Input extension method is missing from sample API fixture: ${methodName}`);
     }
     realInputClass.methods = realInputClass.methods || [];
     realInputClass.methods.push({
       ...extensionMethod,
-      jsbradgeExtension: true,
-      extensionOwner: "JsBradgeRuntime.typed.input",
+      godottsxExtension: true,
+      extensionOwner: "GodotTSXRuntime.typed.input",
     });
     realInputMethodNames.add(methodName);
   }
@@ -135,7 +135,7 @@ console.log(
 );
 
 prepareTempTree();
-fs.writeFileSync(typedApiPath, `${JSON.stringify(addJsBradgeExtensionMembers(api), null, 2)}\n`, "utf8");
+fs.writeFileSync(typedApiPath, `${JSON.stringify(addGodotTSXExtensionMembers(api), null, 2)}\n`, "utf8");
 run(process.execPath, [generatorPath, typedApiPath, generatedDir, exposurePath]);
 
 for (const fileName of [

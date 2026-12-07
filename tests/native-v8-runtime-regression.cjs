@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const runtimeDir = path.join(root, "native", "jsbradge_runtime");
+const runtimeDir = path.join(root, "native", "godottsx_runtime");
 const header = read("backends/v8/v8_runtime.h");
 const source = [
   read("backends/v8/v8_runtime_internal.h"),
@@ -17,8 +17,8 @@ const source = [
 ].join("\n");
 const typedBindingsSource = read("backends/v8/v8_typed_bindings.cpp");
 const typedObjectArenaSource = read("backends/v8/v8_typed_object_arena.cpp");
-const runtimeHeader = read("core/jsbradge_runtime.h");
-const runtimeSource = read("core/jsbradge_runtime.cpp");
+const runtimeHeader = read("core/godottsx_runtime.h");
+const runtimeSource = read("core/godottsx_runtime.cpp");
 const sconstruct = fs.readFileSync(path.join(runtimeDir, "SConstruct"), "utf8");
 const v8Backend = fs.readFileSync(path.join(runtimeDir, "build", "scons", "v8_backend.py"), "utf8");
 const outputPaths = fs.readFileSync(path.join(runtimeDir, "build", "scons", "output_paths.py"), "utf8");
@@ -33,14 +33,14 @@ assert.match(header, /String evaluate\(const String &source, const String &filen
 assert.match(header, /Dictionary call_function\(const String &function_name, const Dictionary &payload\) override/);
 assert.match(header, /Dictionary set_global_json\(const String &name, const Dictionary &value\) override/);
 
-assert.match(source, /#if defined\(JSBRADGE_WITH_V8\)/);
+assert.match(source, /#if defined\(GODOTTSX_WITH_V8\)/);
 assert.match(source, /#include <v8\.h>/);
 assert.match(source, /#include <libplatform\/libplatform\.h>/);
 assert.match(source, /#include <v8-inspector\.h>/);
 assert.match(source, /v8::platform::NewDefaultPlatform/);
 assert.match(source, /v8::V8::InitializePlatform/);
 assert.match(source, /v8::V8::Initialize\(\)/);
-assert.match(source, /JSBRADGE_V8_MAX_OLD_SPACE_MB/);
+assert.match(source, /GODOTTSX_V8_MAX_OLD_SPACE_MB/);
 assert.match(source, /default_v8_max_old_space_mb/);
 assert.match(source, /--max_old_space_size=/);
 assert.match(source, /ensure_v8_platform_initialized\(\)/);
@@ -64,7 +64,7 @@ assert.match(source, /descriptor\["dependencyStatus"\] = "missing"/);
 assert.match(source, /test:windows-v8-development-stage/);
 assert.match(source, /v8_runtime_dependency_missing/);
 assert.doesNotMatch(source, /QuickJsRuntime|quickjs-ng|UnsupportedNativeRuntimeBackend/);
-assert.match(source, /jsbradge_engine_object_host_client_snapshot\s*\(\s*\)/);
+assert.match(source, /godottsx_engine_object_host_client_snapshot\s*\(\s*\)/);
 assert.match(source, /v8_engine_object_host_unavailable/);
 assert.match(source, /v8_engine_object_host_abi_invalid/);
 assert.match(source, /v8_native_container_factory_install_failed/);
@@ -88,7 +88,7 @@ assert.match(
 );
 assert.match(
   typedBindingsSource,
-  /#if defined\(JSBRADGE_WITH_V8\)\s+bool rebind_v8_typed_session_for_probe\([\s\S]*?\n\}\s+#endif\s+\nDictionary run_v8_typed_binding_registration_failure_probe/u,
+  /#if defined\(GODOTTSX_WITH_V8\)\s+bool rebind_v8_typed_session_for_probe\([\s\S]*?\n\}\s+#endif\s+\nDictionary run_v8_typed_binding_registration_failure_probe/u,
   "V8-only probe helpers must not expose V8 C++ types to QuickJS or JSC debug builds.",
 );
 for (const arenaCall of [
@@ -97,11 +97,11 @@ for (const arenaCall of [
 ]) {
   const firstCall = source.indexOf(arenaCall);
   assert.ok(firstCall >= 0, `missing V8 arena call: ${arenaCall}`);
-  const guardStart = source.lastIndexOf("#if defined(JSBRADGE_WITH_V8)", firstCall);
+  const guardStart = source.lastIndexOf("#if defined(GODOTTSX_WITH_V8)", firstCall);
   const guardEnd = source.indexOf("#endif", guardStart);
   assert.ok(
     guardStart >= 0 && guardEnd > firstCall,
-    `${arenaCall} must stay inside a JSBRADGE_WITH_V8 guard`,
+    `${arenaCall} must stay inside a GODOTTSX_WITH_V8 guard`,
   );
 }
 
@@ -117,14 +117,14 @@ assert.match(v8Backend, /v8_include_dir/);
 assert.match(v8Backend, /v8_lib_dir/);
 assert.match(v8Backend, /v8_libs/);
 assert.match(v8Backend, /v8_backend_root/);
-assert.match(v8Backend, /JSBRADGE_V8_BACKEND_ROOT/);
+assert.match(v8Backend, /GODOTTSX_V8_BACKEND_ROOT/);
 assert.match(v8Backend, /Inc/);
 assert.match(v8Backend, /Lib/);
 assert.match(v8Backend, /Win64/);
 assert.match(v8Backend, /arm64-v8a/);
 assert.match(v8Backend, /wee8/);
 assert.match(v8Backend, /V8_136_OR_NEWER/);
-assert.match(v8Backend, /JSBRADGE_WITH_V8/);
+assert.match(v8Backend, /GODOTTSX_WITH_V8/);
 assert.match(v8Backend, /CPPDEFINES/);
 assert.match(v8Backend, /LIBPATH/);
 assert.match(v8Backend, /LIBS/);

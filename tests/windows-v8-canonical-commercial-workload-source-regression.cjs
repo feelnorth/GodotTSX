@@ -15,18 +15,18 @@ const {
   GODOTJS_COMMERCIAL_WORKLOAD_SCENARIOS,
 } = require("../tools/windows-v8-benchmark-core/godotjs-runner.cjs");
 const {
-  JSBRADGE_COMMERCIAL_WORKLOAD_SCENARIOS,
-} = require("../tools/windows-v8-benchmark-core/jsbradge-runner.cjs");
+  GODOTTSX_COMMERCIAL_WORKLOAD_SCENARIOS,
+} = require("../tools/windows-v8-benchmark-core/godottsx-runner.cjs");
 
 const evidence = readCanonicalCommercialContract();
 const constants = createWorkloadRuntimeConstantsSource();
 const definitions = createWorkloadScenarioDefinitionsSource();
 const godotjs = createWorkloadFunctionsSource("godotjs");
-const jsbradge = createWorkloadFunctionsSource("jsbradge");
+const godottsx = createWorkloadFunctionsSource("godottsx");
 
 assert.deepEqual([...WORKLOAD_SCENARIO_NAMES], ["frame_mixed", "scene_churn", "data_pipeline"]);
 assert.deepEqual([...GODOTJS_COMMERCIAL_WORKLOAD_SCENARIOS], [...WORKLOAD_SCENARIO_NAMES]);
-assert.deepEqual([...JSBRADGE_COMMERCIAL_WORKLOAD_SCENARIOS], [...WORKLOAD_SCENARIO_NAMES]);
+assert.deepEqual([...GODOTTSX_COMMERCIAL_WORKLOAD_SCENARIOS], [...WORKLOAD_SCENARIO_NAMES]);
 assert.match(constants, new RegExp(evidence.sha256, "u"));
 assert.match(constants, /Object\.freeze/u);
 assert.doesNotMatch(constants, /JSON\.parse/u);
@@ -34,7 +34,7 @@ for (const name of WORKLOAD_SCENARIO_NAMES) {
   assert.match(definitions, new RegExp(name, "u"));
 }
 assert.match(definitions, /commercialWorkload: true/u);
-for (const source of [godotjs, jsbradge]) {
+for (const source of [godotjs, godottsx]) {
   assert.match(source, /prepareCommercialFrameMixed/u);
   assert.match(source, /runCommercialSceneChurn/u);
   assert.match(source, /prepareCommercialSceneChurn/u);
@@ -57,29 +57,29 @@ for (const source of [godotjs, jsbradge]) {
 assert.match(godotjs, /add_child/u);
 assert.match(godotjs, /get_parent/u);
 assert.match(godotjs, /push_back/u);
-assert.match(jsbradge, /addChild/u);
-assert.match(jsbradge, /getParent/u);
-assert.match(jsbradge, /\.dispose\(\)/u);
-assert.match(jsbradge, /commercialChurnCallable/u);
-assert.match(jsbradge, /node\.connect\("tree_exited", state\.commercialChurnCallable\)/u);
+assert.match(godottsx, /addChild/u);
+assert.match(godottsx, /getParent/u);
+assert.match(godottsx, /\.dispose\(\)/u);
+assert.match(godottsx, /commercialChurnCallable/u);
+assert.match(godottsx, /node\.connect\("tree_exited", state\.commercialChurnCallable\)/u);
 assert.doesNotMatch(
-  jsbradge,
+  godottsx,
   /node\.connect\("tree_exited", state\.signalCallback\)/u,
-  "JsBradge scene_churn must use the pre-created Callable wrapper.",
+  "GodotTSX scene_churn must use the pre-created Callable wrapper.",
 );
 for (const runnerSource of [
   require("node:fs").readFileSync(require("node:path").join(__dirname, "../tools/windows-v8-benchmark-core/godotjs-runner.cjs"), "utf8"),
-  require("node:fs").readFileSync(require("node:path").join(__dirname, "../tools/windows-v8-benchmark-core/jsbradge-runner.cjs"), "utf8"),
+  require("node:fs").readFileSync(require("node:path").join(__dirname, "../tools/windows-v8-benchmark-core/godottsx-runner.cjs"), "utf8"),
 ]) {
   assert.match(runnerSource, /commercialTypedPropertyOwner: null/u);
 }
-const jsbradgeRunnerSource = require("node:fs").readFileSync(
-  require("node:path").join(__dirname, "../tools/windows-v8-benchmark-core/jsbradge-runner.cjs"),
+const godottsxRunnerSource = require("node:fs").readFileSync(
+  require("node:path").join(__dirname, "../tools/windows-v8-benchmark-core/godottsx-runner.cjs"),
   "utf8",
 );
-assert.match(jsbradgeRunnerSource, /commercialChurnCallable: null/u);
-assert.match(jsbradgeRunnerSource, /CallableVariant\.create\(state\.signalCallback\)/u);
-assert.match(jsbradgeRunnerSource, /commercialChurnCallable\.dispose\(\)/u);
+assert.match(godottsxRunnerSource, /commercialChurnCallable: null/u);
+assert.match(godottsxRunnerSource, /CallableVariant\.create\(state\.signalCallback\)/u);
+assert.match(godottsxRunnerSource, /commercialChurnCallable\.dispose\(\)/u);
 
 const frame = evidence.contract.commercialWorkloads.find(item => item.id === "frame_mixed");
 assert.equal(frame.persistentNativeWrappers, 512);

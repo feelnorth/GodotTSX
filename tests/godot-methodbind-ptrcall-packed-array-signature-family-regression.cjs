@@ -58,9 +58,9 @@ function hasPackedArrayType(signatureKey) {
 }
 
 const report = JSON.parse(read(".generated/godot-typed-fast-path/godot-typed-fast-path-report.json"));
-const generatedCpp = read("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp");
-const registryCpp = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
-const runtimeCpp = read("native/jsbradge_runtime/core/jsbradge_runtime.cpp");
+const generatedCpp = read("native/godottsx_runtime/generated/godot_ptrcall_bindings.cpp");
+const registryCpp = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp");
+const runtimeCpp = read("native/godottsx_runtime/core/godottsx_runtime.cpp");
 const packageJson = JSON.parse(read("package.json"));
 
 assert.ok(
@@ -158,8 +158,8 @@ for (const token of [
 assert.match(registryCpp, /is_ptrcall_packed_array_type/);
 assert.match(registryCpp, /decode_ptrcall_packed_array_arg/);
 assert.match(registryCpp, /encode_ptrcall_packed_array_return/);
-assert.match(functionBody(registryCpp, "decode_ptrcall_packed_array_arg"), /JsBradgeTypedValueCodec::decode_packed_float32_array/);
-assert.match(functionBody(registryCpp, "encode_ptrcall_packed_array_return"), /JsBradgeTypedReturnKind::PACKED_FLOAT32_ARRAY/);
+assert.match(functionBody(registryCpp, "decode_ptrcall_packed_array_arg"), /GodotTSXTypedValueCodec::decode_packed_float32_array/);
+assert.match(functionBody(registryCpp, "encode_ptrcall_packed_array_return"), /GodotTSXTypedReturnKind::PACKED_FLOAT32_ARRAY/);
 assert.match(registryCpp, /Variant::PACKED_FLOAT32_ARRAY/);
 assert.match(registryCpp, /PackedVector3Array/);
 assert.match(registryCpp, /PackedVector4Array/);

@@ -21,20 +21,20 @@ const writeCurrentV8Sdk = require("./helpers/v8-current-sdk.cjs");
 const root = path.resolve(__dirname, "..");
 
 const SDK_MODULES = [
-  "jsbradge/async-module-loader.js",
-  "jsbradge/behaviour-runtime.js",
-  "jsbradge/generated/godot.full.generated.js",
-  "jsbradge/generated/godot.full.ids.js",
-  "jsbradge/generated/godot.full.public.js",
-  "jsbradge/generated/godot.typed.generated.js",
-  "jsbradge/generated/godot.typed.ids.js",
-  "jsbradge/godot-native-containers.js",
-  "jsbradge/godot-runtime-context.js",
-  "jsbradge/godot-typed-api.js",
-  "jsbradge/godot-typed-internal.js",
-  "jsbradge/godot-variant-types.js",
-  "jsbradge/index.js",
-  "jsbradge/worker-runtime.js",
+  "godottsx/async-module-loader.js",
+  "godottsx/behaviour-runtime.js",
+  "godottsx/generated/godot.full.generated.js",
+  "godottsx/generated/godot.full.ids.js",
+  "godottsx/generated/godot.full.public.js",
+  "godottsx/generated/godot.typed.generated.js",
+  "godottsx/generated/godot.typed.ids.js",
+  "godottsx/godot-native-containers.js",
+  "godottsx/godot-runtime-context.js",
+  "godottsx/godot-typed-api.js",
+  "godottsx/godot-typed-internal.js",
+  "godottsx/godot-variant-types.js",
+  "godottsx/index.js",
+  "godottsx/worker-runtime.js",
 ];
 
 function sha256Buffer(buf) {
@@ -126,7 +126,7 @@ function runAdb(adbPath, serial, args, options = {}) {
 }
 
 function ensureEmulatorConnected(adbPath) {
-  const preferredSerial = (process.env.JSBRADGE_ANDROID_ADB_SERIAL || "127.0.0.1:16384").trim();
+  const preferredSerial = (process.env.GODOTTSX_ANDROID_ADB_SERIAL || "127.0.0.1:16384").trim();
   const candidateSerials = Array.from(new Set([preferredSerial, "127.0.0.1:16384", "127.0.0.1:7555"]));
   for (const tcpSerial of candidateSerials) {
     if (/^\d+\.\d+\.\d+\.\d+:\d+$/u.test(tcpSerial)) {
@@ -191,10 +191,10 @@ function writeIsolatedEditorSettings({ appDataRoot, keystore, javaHome, androidS
 }
 
 function stageGdExtensionBinaries(projDir, arm64Artifact, x64Artifact) {
-  const winSrc = path.join(root, ".generated-checks/native-runtime-speed/windows/release-v8-speed/jsbradge_runtime.dll");
-  const winDst = path.join(projDir, "addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll");
-  const arm64Dst = path.join(projDir, "addons/jsbradge_runtime/bin/android/release/arm64/libjsbradge_runtime.so");
-  const x64Dst = path.join(projDir, "addons/jsbradge_runtime/bin/android/release/x86_64/libjsbradge_runtime.so");
+  const winSrc = path.join(root, ".generated-checks/native-runtime-speed/windows/release-v8-speed/godottsx_runtime.dll");
+  const winDst = path.join(projDir, "addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll");
+  const arm64Dst = path.join(projDir, "addons/godottsx_runtime/bin/android/release/arm64/libgodottsx_runtime.so");
+  const x64Dst = path.join(projDir, "addons/godottsx_runtime/bin/android/release/x86_64/libgodottsx_runtime.so");
   fs.mkdirSync(path.dirname(winDst), { recursive: true });
   fs.mkdirSync(path.dirname(arm64Dst), { recursive: true });
   fs.mkdirSync(path.dirname(x64Dst), { recursive: true });
@@ -203,25 +203,25 @@ function stageGdExtensionBinaries(projDir, arm64Artifact, x64Artifact) {
   fs.copyFileSync(x64Artifact.artifactPath, x64Dst);
 
   fs.writeFileSync(
-    path.join(projDir, "addons/jsbradge_runtime/jsbradge_runtime.gdextension"),
+    path.join(projDir, "addons/godottsx_runtime/godottsx_runtime.gdextension"),
     [
       "[configuration]",
-      'entry_symbol = "jsbradge_runtime_library_init"',
+      'entry_symbol = "godottsx_runtime_library_init"',
       'compatibility_minimum = "4.6"',
       "reloadable = false",
       "",
       "[libraries]",
-      'windows.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
-      'windows.release.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
-      'android.release.arm64 = "res://addons/jsbradge_runtime/bin/android/release/arm64/libjsbradge_runtime.so"',
-      'android.release.x86_64 = "res://addons/jsbradge_runtime/bin/android/release/x86_64/libjsbradge_runtime.so"',
+      'windows.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+      'windows.release.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+      'android.release.arm64 = "res://addons/godottsx_runtime/bin/android/release/arm64/libgodottsx_runtime.so"',
+      'android.release.x86_64 = "res://addons/godottsx_runtime/bin/android/release/x86_64/libgodottsx_runtime.so"',
       "",
     ].join("\n"),
     "utf8",
   );
 
   fs.writeFileSync(
-    path.join(projDir, "addons/jsbradge_runtime/native-runtime-selection.json"),
+    path.join(projDir, "addons/godottsx_runtime/native-runtime-selection.json"),
     `${JSON.stringify({
       engine: "v8",
       platform: "android",
@@ -238,7 +238,7 @@ function stageGdExtensionBinaries(projDir, arm64Artifact, x64Artifact) {
   fs.mkdirSync(path.join(projDir, ".godot"), { recursive: true });
   fs.writeFileSync(
     path.join(projDir, ".godot/extension_list.cfg"),
-    "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n",
+    "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n",
     "utf8",
   );
 }
@@ -256,7 +256,7 @@ function writeUniversalAndroidExportPreset(projDir, keystore, packageName, appNa
       'custom_features=""',
       'export_filter="all_resources"',
       'include_filter="*.js, *.json, *.mjs, *.ts, *.gd"',
-      'exclude_filter="addons/jsbradge_runtime/bin/**"',
+      'exclude_filter="addons/godottsx_runtime/bin/**"',
       'export_path="out.apk"',
       'encryption_include_filters=""',
       'encryption_exclude_filters=""',
@@ -320,7 +320,7 @@ function exportAndroidApk({ godotBin, projDir, appDataRoot, javaHome, androidSdk
 
 function buildMulticlassBehavioursJs() {
   return `"use strict";
-const { GodotBehaviour } = require("jsbradge/godot");
+const { GodotBehaviour } = require("godottsx/godot");
 
 function makeBucket() {
   return { constructed: 0, awake: 0, start: 0, update: 0, exitTree: 0, destroy: 0, nodeRefValid: 0 };
@@ -451,7 +451,7 @@ module.exports = {
 
 function buildMulticlassEntryJs() {
   return `"use strict";
-const { GodotBehaviourRegistry, GodotJsBehaviourHost } = require("jsbradge/godot");
+const { GodotBehaviourRegistry, GodotJsBehaviourHost } = require("godottsx/godot");
 const b = require("./behaviours");
 
 const registry = new GodotBehaviourRegistry()
@@ -547,8 +547,8 @@ func _run() -> void:
 	stage_root.name = "StageRoot"
 	add_child(stage_root)
 
-	var runtime: Node = ClassDB.instantiate("JsBradgeRuntime")
-	runtime.name = "JsBradgeRuntime"
+	var runtime: Node = ClassDB.instantiate("GodotTSXRuntime")
+	runtime.name = "GodotTSXRuntime"
 	stage_root.add_child(runtime)
 	await _frames(2)
 
@@ -676,17 +676,17 @@ function createMulticlassSmokeProject({
 
   const bundleDir = path.join(projDir, "bundle");
   writeCurrentV8Sdk(root, bundleDir, SDK_MODULES, bindingProfile);
-  fs.writeFileSync(path.join(bundleDir, "jsbradge/godot.js"), '"use strict";\nmodule.exports = require("./index.js");\n', "utf8");
-  fs.mkdirSync(path.join(bundleDir, "node_modules/jsbradge"), { recursive: true });
+  fs.writeFileSync(path.join(bundleDir, "godottsx/godot.js"), '"use strict";\nmodule.exports = require("./index.js");\n', "utf8");
+  fs.mkdirSync(path.join(bundleDir, "node_modules/godottsx"), { recursive: true });
   fs.writeFileSync(
-    path.join(bundleDir, "node_modules/jsbradge/godot.js"),
-    '"use strict";\nmodule.exports = require("../../jsbradge/index.js");\n',
+    path.join(bundleDir, "node_modules/godottsx/godot.js"),
+    '"use strict";\nmodule.exports = require("../../godottsx/index.js");\n',
     "utf8",
   );
   fs.writeFileSync(path.join(bundleDir, "behaviours.js"), buildMulticlassBehavioursJs(), "utf8");
   fs.writeFileSync(path.join(bundleDir, "entry.js"), buildMulticlassEntryJs(), "utf8");
   fs.writeFileSync(
-    path.join(bundleDir, "jsbradge.bundle.json"),
+    path.join(bundleDir, "godottsx.bundle.json"),
     `${JSON.stringify({
       name: `android-multiclass-${bindingProfile}`,
       entry: "entry.js",
@@ -694,10 +694,10 @@ function createMulticlassSmokeProject({
         "behaviours.js",
         "entry.js",
         ...SDK_MODULES,
-        "jsbradge/godot.js",
-        "node_modules/jsbradge/godot.js",
+        "godottsx/godot.js",
+        "node_modules/godottsx/godot.js",
       ],
-      runtimeContract: "jsbradge-jsenv-v1",
+      runtimeContract: "godottsx-jsenv-v1",
       supportedBackends: ["v8"],
       businessLogicOwner: "typescript",
       moduleFormat: "commonjs",
@@ -720,9 +720,9 @@ function createMulticlassSmokeProject({
     fs.writeFileSync(
       path.join(projDir, `scripts/ts/${cls.name}.ts`),
       [
-        `import { gdclass } from "jsbradge/godot";`,
+        `import { gdclass } from "godottsx/godot";`,
         "",
-        `@gdclass({ name: "${cls.name}", manifest: "res://bundle/jsbradge.bundle.json", runtime: "../JsBradgeRuntime", autoProcess: ${cls.autoProcess ? "true" : "false"}, lifecycle: ${JSON.stringify(cls.lifecycle.split(","))} })`,
+        `@gdclass({ name: "${cls.name}", manifest: "res://bundle/godottsx.bundle.json", runtime: "../GodotTSXRuntime", autoProcess: ${cls.autoProcess ? "true" : "false"}, lifecycle: ${JSON.stringify(cls.lifecycle.split(","))} })`,
         `export { ${cls.name} } from "../../bundle/behaviours";`,
         "",
       ].join("\n"),
@@ -750,7 +750,7 @@ function createMulticlassSmokeProject({
       "config_version=5",
       "",
       "[application]",
-      `config/name="JsBradgeAndroidSmoke_${bindingProfile}"`,
+      `config/name="GodotTSXAndroidSmoke_${bindingProfile}"`,
       'run/main_scene="res://main.tscn"',
       'config/features=PackedStringArray("4.6")',
       "",
@@ -764,7 +764,7 @@ function createMulticlassSmokeProject({
   );
   fs.writeFileSync(path.join(projDir, ".godot/global_script_class_cache.cfg"), "list=[]\n", "utf8");
 
-  writeUniversalAndroidExportPreset(projDir, keystore, packageName, `JsBradge_${bindingProfile}`);
+  writeUniversalAndroidExportPreset(projDir, keystore, packageName, `GodotTSX_${bindingProfile}`);
 }
 
 function buildBasketballDriverGd() {
@@ -807,7 +807,7 @@ func _run() -> void:
 	var demo: Node3D = demo_packed.instantiate()
 	add_child(demo)
 
-	var runtime: Node = demo.get_node_or_null("JsBradgeRuntime")
+	var runtime: Node = demo.get_node_or_null("GodotTSXRuntime")
 	var service: Node = demo.get_node_or_null("BasketballRuntimeService")
 	var court: Node = demo.get_node_or_null("BasketballCourtAsset")
 	var stand: Node = demo.get_node_or_null("BasketballStandAsset")
@@ -987,21 +987,21 @@ function createBasketballProject({
 
   // Sync speed V8 SDK into staged native-js/basketball and declare moduleFormat=commonjs
   const stagedBundleDir = path.join(projDir, "native-js/basketball");
-  fs.rmSync(path.join(stagedBundleDir, "jsbradge"), { recursive: true, force: true });
+  fs.rmSync(path.join(stagedBundleDir, "godottsx"), { recursive: true, force: true });
   fs.rmSync(path.join(stagedBundleDir, "node_modules"), { recursive: true, force: true });
   writeCurrentV8Sdk(root, stagedBundleDir, SDK_MODULES, "speed");
   fs.writeFileSync(
-    path.join(stagedBundleDir, "jsbradge/godot.js"),
+    path.join(stagedBundleDir, "godottsx/godot.js"),
     '"use strict";\nmodule.exports = require("./index.js");\n',
     "utf8",
   );
-  fs.mkdirSync(path.join(stagedBundleDir, "node_modules/jsbradge"), { recursive: true });
+  fs.mkdirSync(path.join(stagedBundleDir, "node_modules/godottsx"), { recursive: true });
   fs.writeFileSync(
-    path.join(stagedBundleDir, "node_modules/jsbradge/godot.js"),
-    '"use strict";\nmodule.exports = require("../../jsbradge/index.js");\n',
+    path.join(stagedBundleDir, "node_modules/godottsx/godot.js"),
+    '"use strict";\nmodule.exports = require("../../godottsx/index.js");\n',
     "utf8",
   );
-  const bundleManifestPath = path.join(stagedBundleDir, "jsbradge.bundle.json");
+  const bundleManifestPath = path.join(stagedBundleDir, "godottsx.bundle.json");
   const bundleManifest = JSON.parse(fs.readFileSync(bundleManifestPath, "utf8"));
   bundleManifest.moduleFormat = "commonjs";
   bundleManifest.supportedBackends = ["v8"];
@@ -1029,7 +1029,7 @@ function createBasketballProject({
       "config_version=5",
       "",
       "[application]",
-      'config/name="JsBradgeAndroidBasketball"',
+      'config/name="GodotTSXAndroidBasketball"',
       'run/main_scene="res://android_basketball_driver.tscn"',
       'config/features=PackedStringArray("4.6")',
       'config/icon="res://icon.svg"',
@@ -1058,7 +1058,7 @@ function createBasketballProject({
     "utf8",
   );
 
-  writeUniversalAndroidExportPreset(projDir, keystore, packageName, "JsBradgeBasketball");
+  writeUniversalAndroidExportPreset(projDir, keystore, packageName, "GodotTSXBasketball");
 }
 
 function installLaunchAndCollectReport({
@@ -1293,9 +1293,9 @@ function main() {
 
   try {
     for (const bindingProfile of onlyBasketball ? [] : ["compact", "speed"]) {
-      const packageName = `org.godotengine.jsbradge.v8${bindingProfile}`;
+      const packageName = `org.godotengine.godottsx.v8${bindingProfile}`;
       const projDir = path.join(runRoot, `proj-${bindingProfile}`);
-      const apkPath = path.join(runRoot, `JsBradge-${bindingProfile}.apk`);
+      const apkPath = path.join(runRoot, `GodotTSX-${bindingProfile}.apk`);
       try {
         createMulticlassSmokeProject({
           bindingProfile,
@@ -1390,9 +1390,9 @@ function main() {
     }
 
     // Stage 2: 3D 篮球场景（basketball_demo.tscn）实机渲染、触控投篮、热重载与销毁零泄漏校验
-    const bballPackage = "org.godotengine.jsbradge.basketball";
+    const bballPackage = "org.godotengine.godottsx.basketball";
     const bballProjDir = path.join(runRoot, "proj-basketball");
-    const bballApkPath = path.join(runRoot, "JsBradge-Basketball-speed.apk");
+    const bballApkPath = path.join(runRoot, "GodotTSX-Basketball-speed.apk");
     const screenshotPath = path.join(runRoot, "basketball-screen.png");
     try {
       createBasketballProject({
@@ -1467,7 +1467,7 @@ function main() {
   }
 
   const summary = {
-    schema: "jsbradge-android-v8-emulator-validation-v1",
+    schema: "godottsx-android-v8-emulator-validation-v1",
     generatedAt: new Date().toISOString(),
     passed: true,
     officialGodotEditor: path.relative(root, godotBin).replace(/\\/g, "/"),

@@ -25,7 +25,7 @@ export interface JsBundleManifest {
     readonly moduleFormat: JsBundleModuleFormat;
     readonly resources: readonly string[];
     readonly sourceMap: boolean;
-    readonly runtimeContract: "jsbradge-jsenv-v1";
+    readonly runtimeContract: "godottsx-jsenv-v1";
     readonly supportedBackends: readonly JsRuntimeEngine[];
     readonly businessLogicOwner: "typescript";
 }

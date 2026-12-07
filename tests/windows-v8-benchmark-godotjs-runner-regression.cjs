@@ -26,7 +26,7 @@ assert.deepEqual(GODOTJS_RUNNER_SCENARIOS, CORE_SCENARIOS);
 assert.deepEqual(GODOTJS_COMMERCIAL_WORKLOAD_SCENARIOS, WORKLOAD_SCENARIO_NAMES);
 assert.equal(new Set(GODOTJS_RUNNER_SCENARIOS).size, GODOTJS_RUNNER_SCENARIOS.length);
 assert.match(source, /createWorkloadScenarioDefinitionsSource/u);
-assert.doesNotMatch(source, /JSBRADGE_GODOTJS_BENCHMARK_SCENARIOS|scenarioFilter|selectedScenarioNames/u);
+assert.doesNotMatch(source, /GODOTTSX_GODOTJS_BENCHMARK_SCENARIOS|scenarioFilter|selectedScenarioNames/u);
 assert.match(source, /round-robin-rotating-start-v1/u);
 assert.match(source, /writeBenchmarkProvenance/u);
 assert.doesNotMatch(source, /nativeObjectLifecycleControl|measure_native_node3d/u);

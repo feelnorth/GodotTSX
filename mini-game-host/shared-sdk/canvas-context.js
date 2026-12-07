@@ -116,5 +116,5 @@
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = exportsObject;
   }
-  root.__jsbradgeMiniGameSharedCanvasContext = exportsObject;
+  root.__godottsxMiniGameSharedCanvasContext = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

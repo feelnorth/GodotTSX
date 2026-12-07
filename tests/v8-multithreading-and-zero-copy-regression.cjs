@@ -12,12 +12,12 @@ const root = path.resolve(__dirname, "..");
 const {
   resolveGodotEditorExecutable,
   resolveWindowsReleaseTemplateExe,
-} = require("../tools/jsbradge-bundle-crypto/jsbradge-bundle-crypto.cjs");
+} = require("../tools/godottsx-bundle-crypto/godottsx-bundle-crypto.cjs");
 const {
   runBundleOnce,
   runExportWindows,
   syncBinariesAndEditor,
-} = require("../tools/jsbradge-cli/jsbradge-cli.cjs");
+} = require("../tools/godottsx-cli/godottsx-cli.cjs");
 
 function createMultithreadFixtureProject(projDir, profile) {
   fs.mkdirSync(path.join(projDir, "scenes"), { recursive: true });
@@ -25,19 +25,19 @@ function createMultithreadFixtureProject(projDir, profile) {
   fs.mkdirSync(path.join(projDir, "scripts/compute"), { recursive: true });
   fs.mkdirSync(path.join(projDir, ".godot"), { recursive: true });
 
-  const gdextSrc = path.join(root, "godot-js-bridge-demo/addons/jsbradge_runtime/jsbradge_runtime.gdextension");
-  const gdextDst = path.join(projDir, "addons/jsbradge_runtime/jsbradge_runtime.gdextension");
+  const gdextSrc = path.join(root, "godot-js-bridge-demo/addons/godottsx_runtime/godottsx_runtime.gdextension");
+  const gdextDst = path.join(projDir, "addons/godottsx_runtime/godottsx_runtime.gdextension");
   fs.mkdirSync(path.dirname(gdextDst), { recursive: true });
   fs.copyFileSync(gdextSrc, gdextDst);
 
   fs.writeFileSync(
-    path.join(projDir, "addons/jsbradge_runtime/native-runtime-selection.json"),
+    path.join(projDir, "addons/godottsx_runtime/native-runtime-selection.json"),
     JSON.stringify({ engine: "v8", typedHostMode: "public-gdextension", bindingProfile: profile }, null, 2) + "\n",
     "utf8",
   );
   fs.writeFileSync(
     path.join(projDir, ".godot/extension_list.cfg"),
-    "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n",
+    "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n",
     "utf8",
   );
 
@@ -48,7 +48,7 @@ function createMultithreadFixtureProject(projDir, profile) {
       "config_version=5",
       "",
       "[application]",
-      'config/name="JsBradgeMultithreadSuite"',
+      'config/name="GodotTSXMultithreadSuite"',
       'run/main_scene="res://scenes/main.tscn"',
       'config/features=PackedStringArray("4.6")',
       "",
@@ -70,11 +70,11 @@ function createMultithreadFixtureProject(projDir, profile) {
           skipLibCheck: true,
           baseUrl: ".",
           paths: {
-            jsbradge: ["./libs/jsbradge/index.d.ts"],
-            "jsbradge/godot": ["./libs/jsbradge/index.d.ts"],
+            godottsx: ["./libs/godottsx/index.d.ts"],
+            "godottsx/godot": ["./libs/godottsx/index.d.ts"],
           },
         },
-        include: ["scripts/**/*.ts", "libs/jsbradge/types/**/*.d.ts"],
+        include: ["scripts/**/*.ts", "libs/godottsx/types/**/*.d.ts"],
       },
       null,
       2,
@@ -86,7 +86,7 @@ function createMultithreadFixtureProject(projDir, profile) {
   fs.writeFileSync(
     path.join(projDir, "scripts/workers/patch_worker.ts"),
     [
-      'import { currentOsThreadId, defineWorkerTask, isWorkerThread } from "jsbradge/godot";',
+      'import { currentOsThreadId, defineWorkerTask, isWorkerThread } from "godottsx/godot";',
       "",
       "class PatchHeaderDecoder {",
       "  private readonly table = new Map<string, number>();",
@@ -195,7 +195,7 @@ function createMultithreadFixtureProject(projDir, profile) {
   fs.writeFileSync(
     path.join(projDir, "scripts/MultithreadController.ts"),
     [
-      'import { GodotBehaviour, Node, PackedByteArray, WorkerAbortController, WorkerPool, currentOsThreadId, gdclass, isWorkerThread, parallelFor, runTaskAsync } from "jsbradge/godot";',
+      'import { GodotBehaviour, Node, PackedByteArray, WorkerAbortController, WorkerPool, currentOsThreadId, gdclass, isWorkerThread, parallelFor, runTaskAsync } from "godottsx/godot";',
       'import { fanoutBatchCompute, infiniteSpinTask, readWorkerSmallConst, unpackPatchData } from "./workers/patch_worker";',
       'import { checksumAndXorChunk, updateParticles } from "./compute/particle_kernel.aot";',
       "",
@@ -380,8 +380,8 @@ function createMultithreadFixtureProject(projDir, profile) {
       '      const nodeUpdatedOk = String(this.owner.getName()) === "VerifiedMainThreadNode";',
       "",
       "      const g = globalThis as Record<string, unknown>;",
-      "      const facKey = ['__jsbradge', 'NativeModuleFactories'].join('');",
-      "      const cacKey = ['__jsbradge', 'NativeModuleCache'].join('');",
+      "      const facKey = ['__godottsx', 'NativeModuleFactories'].join('');",
+      "      const cacKey = ['__godottsx', 'NativeModuleCache'].join('');",
       "      const isShippingClean = !(facKey in g) && !(cacKey in g);",
       "",
       "      const stats = WorkerPool.stats();",
@@ -443,7 +443,7 @@ async function main() {
   assert.ok(godotEditorExe && fs.existsSync(godotEditorExe), `Missing Godot editor executable: ${godotEditorExe}`);
   assert.ok(templateExe && fs.existsSync(templateExe), `Missing official Windows release template: ${templateExe}`);
 
-  const tempBase = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-mt-suite-"));
+  const tempBase = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-mt-suite-"));
   try {
     for (const profile of ["compact", "speed"]) {
       const projDir = path.join(tempBase, `proj-${profile}`);

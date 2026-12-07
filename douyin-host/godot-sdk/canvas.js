@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
 
-  var response = loadShared('response.js', '__jsbradgeMiniGameSharedResponse');
+  var response = loadShared('response.js', '__godottsxMiniGameSharedResponse');
 
   function loadShared(fileName, globalName) {
     if (root[globalName]) {
@@ -51,5 +51,5 @@
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = exportsObject;
   }
-  root.__jsbradgeGodotDouyinCanvasModule = exportsObject;
+  root.__godottsxGodotDouyinCanvasModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

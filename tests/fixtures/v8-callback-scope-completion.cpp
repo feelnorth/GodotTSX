@@ -18,9 +18,9 @@ v8::Local<v8::String> S(v8::Isolate* i,const char* s){return v8::String::NewFrom
 struct Config{int calls=0,low=INT_MAX,high=0;};Config config;
 void Observe(v8::Isolate* i){const int n=v8::HandleScope::NumberOfHandles(i);++config.calls;config.low=std::min(config.low,n);config.high=std::max(config.high,n);}
 void v8_direct_typed_method_call(const v8::FunctionCallbackInfo<v8::Value>& a){a.GetReturnValue().Set(-1);}
-using JsBradgeTypedDirectBoolScalarThunk=bool(*)();
-using JsBradgeTypedDirectIntScalarThunk=int64_t(*)();
-using JsBradgeTypedDirectFloatScalarThunk=double(*)();
+using GodotTSXTypedDirectBoolScalarThunk=bool(*)();
+using GodotTSXTypedDirectIntScalarThunk=int64_t(*)();
+using GodotTSXTypedDirectFloatScalarThunk=double(*)();
 bool B(){return true;}int64_t I(){return 77;}double F(){return 9.5;}
 v8::Local<v8::Value> make_v8_int64_value(v8::Isolate* i,int64_t n){return v8::Number::New(i,double(n));}
 template<class T,class Thunk>bool dispatch_v8_generated_zero_arg_scalar_callback_common(const v8::FunctionCallbackInfo<v8::Value>& a,uint32_t,uint32_t,Thunk thunk,T& out){
@@ -41,7 +41,7 @@ template<class T,class Thunk>bool dispatch_v8_generated_zero_arg_scalar_callback
 // SCALAR_AFTER
 
 struct V8TypedObjectRecord{v8::Global<v8::Object> js_object;};
-constexpr int JSBRADGE_TYPED_OBJECT_TOKEN_FIELD_COUNT=2;
+constexpr int GODOTTSX_TYPED_OBJECT_TOKEN_FIELD_COUNT=2;
 namespace before{
 class V8TypedObjectArena{public:v8::Isolate* isolate;uint64_t receiver_token_clear_count=0;void clear_published_receiver_token(V8TypedObjectRecord*);};
 // CLEAR_BEFORE

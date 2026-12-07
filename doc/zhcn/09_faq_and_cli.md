@@ -4,13 +4,13 @@
 
 ## 常见问题（FAQ）
 
-### Q1：使用 JsBradge 需要下载 Godot C++ 源码自己编译编辑器或导出模板吗？
-**不需要。** JsBradge 基于 Godot 4.6 官方标准 `GDExtension` 接口开发，直接去 Godot 官网下载标准版编辑器（Standard Version）与官方导出模板即可直接使用。
+### Q1：使用 GodotTSX 需要下载 Godot C++ 源码自己编译编辑器或导出模板吗？
+**不需要。** GodotTSX 基于 Godot 4.6 官方标准 `GDExtension` 接口开发，直接去 Godot 官网下载标准版编辑器（Standard Version）与官方导出模板即可直接使用。
 
 ---
 
 ### Q2：正式打包导出的代码会被轻易还原成原始 JS 源码吗？
-**不会。** 传统部分引擎的 `.jsc` 只是对明文 `.js` 源码做固定密钥对称加密，提取密钥即可无损还原。而在 JsBradge 的正式发布流程中：
+**不会。** 传统部分引擎的 `.jsc` 只是对明文 `.js` 源码做固定密钥对称加密，提取密钥即可无损还原。而在 GodotTSX 的正式发布流程中：
 1. 纯数值模块已直接转译为 C++ 并编译成了目标平台的二进制机器码；
 2. 常规脚本在编译为无源码二进制字节码之前，会先经过语法树控制流打散与常量抽离，原始源码在构建机上即已丢弃，包体与运行内存中均不存在源码文本；
 3. 归档容器采用每项目独立随机密钥与二进制完整性绑定校验。
@@ -47,11 +47,11 @@ MathUtil.calc(10, 20);
 
 ## CLI 命令行参数参考
 
-语法：`npm run jsbradge -- <command> [options]`（或 `node tools/jsbradge-cli/jsbradge-cli.cjs <command> [options]`）
+语法：`npm run godottsx -- <command> [options]`（或 `node tools/godottsx-cli/godottsx-cli.cjs <command> [options]`）
 
 | 子命令 | 常用参数 | 功能说明 |
 | :--- | :--- | :--- |
-| **`init`** | `--project <dir>` `[--profile compact\|speed]` | 初始化 Godot 项目，部署 `addons/`、`libs/jsbradge/`、`tsconfig.json` 与 VS Code 调试配置 |
+| **`init`** | `--project <dir>` `[--profile compact\|speed]` | 初始化 Godot 项目，部署 `addons/`、`libs/godottsx/`、`tsconfig.json` 与 VS Code 调试配置 |
 | **`upgrade`** | `--project <dir>` `[--profile compact\|speed]` | 安全更新已有项目的运行时动态库、编辑器插件与 SDK 类型声明（保留业务脚本不变） |
 | **`new-script`** | `--project <dir> --name <ClassName>` `[--base Node3D]` `[--dir scripts]` | 生成带标准 `@gdclass` 装饰器模板的 TypeScript 组件脚本 |
 | **`bundle`** | `--project <dir>` `[--sourcemap]` `[--watch]` `[--release]` `[--minify]` | 编译项目 TypeScript 脚本；开发期配合 `--sourcemap --watch` 开启毫秒级单文件增量编译与 HMR |
@@ -62,7 +62,7 @@ MathUtil.calc(10, 20);
 | **`hotupdate-build`** | `--project <dir>` `[--version <ver>]` `[--target minigame\|windows\|all]` | 构建双核加密热更新包（自动拆分 `vendor.jse` 与 `logic.jse` 并归档离线符号表） |
 | **`symbolicate`** | `--sym <sym.json>` `--error <trapString>` | 将线上热更包异常码离线还原为原始 `.ts` 文件名与行号 |
 | **`trim-native`** | `--project <dir>` `[--platform windows\|android]` `[--arch x86_64\|arm64]` `[--shipping]` | 单独扫描工程依赖并按需编译裁剪后的精简版原生运行时动态库 |
-| **`trim-scan`** | `--project <dir>` `[--trim-config <path>]` `[--fail-on-error]` | 校验 `jsbradge.trim.json` 引擎模块裁剪配置是否与现有场景或脚本引用冲突 |
+| **`trim-scan`** | `--project <dir>` `[--trim-config <path>]` `[--fail-on-error]` | 校验 `godottsx.trim.json` 引擎模块裁剪配置是否与现有场景或脚本引用冲突 |
 
 ---
 

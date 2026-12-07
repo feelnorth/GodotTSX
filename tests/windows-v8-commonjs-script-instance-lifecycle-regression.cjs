@@ -10,8 +10,8 @@ require("./v8-module-source-data-regression.cjs").run({ compile: false });
 const root = path.resolve(__dirname, "..");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const behaviour = read("js-core/behaviour-runtime.ts");
-const runtime = read("native/jsbradge_runtime/core/jsbradge_runtime.cpp");
-const language = read("native/jsbradge_runtime/godot/jsbradge_script_language.cpp");
+const runtime = read("native/godottsx_runtime/core/godottsx_runtime.cpp");
+const language = read("native/godottsx_runtime/godot/godottsx_script_language.cpp");
 const fixture = read("godot-js-bridge-demo/tests/headless_windows_v8_commonjs_script_instance_lifecycle_validation.gd");
 const runner = read("tools/windows-v8-runtime-validation/run-commonjs-script-instance-lifecycle.cjs");
 
@@ -29,7 +29,7 @@ assert.match(runtime, /typeof instance\.OnDestroy === 'function'/u);
 assert.match(runtime, /typeof instance\.dispose === 'function'/u);
 assert.match(language, /entry\["name"\]\s*=\s*name/u);
 assert.match(language, /entry\["value"\]\s*=\s*value/u);
-assert.doesNotMatch(language, /constants\["JSBRADGE_SCRIPT_LANGUAGE_VERSION"\]/u);
+assert.doesNotMatch(language, /constants\["GODOTTSX_SCRIPT_LANGUAGE_VERSION"\]/u);
 
 for (const marker of [
   "engine-typed-host-required",
@@ -58,7 +58,7 @@ for (const marker of [
   "inputFingerprint",
   "worktreeStatusSha256",
   "buildMiniGameJsResources",
-  "node_modules/jsbradge/godot.js",
+  "node_modules/godottsx/godot.js",
   "stagedNativeJsResources",
   "--recovery-mode",
   "--import",

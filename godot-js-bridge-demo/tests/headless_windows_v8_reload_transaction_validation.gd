@@ -23,7 +23,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 
-	var runtime: Node = scene.get_node_or_null("JsBradgeRuntime")
+	var runtime: Node = scene.get_node_or_null("GodotTSXRuntime")
 	if not _require(runtime != null, "reload_transaction_runtime_missing"):
 		return
 	if not _require(
@@ -95,7 +95,7 @@ func _run() -> void:
 	if not _dispatch_all(runtime, handles, "normal"):
 		return
 
-	var manifest_path := "res://../sample-game/editor-commercial-flow/jsbradge.bundle.json"
+	var manifest_path := "res://../sample-game/editor-commercial-flow/godottsx.bundle.json"
 	var manifest_source := FileAccess.get_file_as_string(manifest_path)
 	if not _require(not manifest_source.is_empty(), "reload_transaction_manifest_source_missing"):
 		return

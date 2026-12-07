@@ -7,11 +7,11 @@ const path = require("node:path");
 const { readRepositoryGeneratedTypedBindings } = require("./helpers/generated-typed-bindings-source.cjs");
 
 const root = path.resolve(__dirname, "..");
-const frameHeader = read("native/jsbradge_runtime/core/jsbradge_typed_call_frame.h");
-const frameSource = read("native/jsbradge_runtime/core/jsbradge_typed_call_frame.cpp");
-const registryHeader = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h");
-const registrySource = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
-const v8Source = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
+const frameHeader = read("native/godottsx_runtime/core/godottsx_typed_call_frame.h");
+const frameSource = read("native/godottsx_runtime/core/godottsx_typed_call_frame.cpp");
+const registryHeader = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
+const registrySource = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp");
+const v8Source = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
 const generator = read("tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs");
 const generated = readRepositoryGeneratedTypedBindings(root);
 const headless = read("godot-js-bridge-demo/tests/headless_v8_native_variant_ptrcall_validation.gd");
@@ -20,10 +20,10 @@ const minigameAbi = read("mini-game-host/shared-sdk/godot-typed-abi.js");
 const failures = [];
 
 check("call frame exposes the fixed native Variant view", () => {
-  assert.match(frameHeader, /struct\s+JsBradgeNativeVariantView\s*\{[\s\S]*?const Variant \*input\s*=\s*nullptr;[\s\S]*?Variant \*inout\s*=\s*nullptr;[\s\S]*?Variant::Type type\s*=\s*Variant::NIL;[\s\S]*?\};/);
-  assert.match(frameHeader, /JsBradgeNativeVariantView\s+native_variant_view\s*;/);
-  assert.match(frameHeader, /const JsBradgeNativeVariantView \*native_variant_view\s*\(\s*int argument_index\s*\)\s*const\s*;/);
-  assert.match(frameSource, /JsBradgeTypedCallFrame::native_variant_view\s*\(/);
+  assert.match(frameHeader, /struct\s+GodotTSXNativeVariantView\s*\{[\s\S]*?const Variant \*input\s*=\s*nullptr;[\s\S]*?Variant \*inout\s*=\s*nullptr;[\s\S]*?Variant::Type type\s*=\s*Variant::NIL;[\s\S]*?\};/);
+  assert.match(frameHeader, /GodotTSXNativeVariantView\s+native_variant_view\s*;/);
+  assert.match(frameHeader, /const GodotTSXNativeVariantView \*native_variant_view\s*\(\s*int argument_index\s*\)\s*const\s*;/);
+  assert.match(frameSource, /GodotTSXTypedCallFrame::native_variant_view\s*\(/);
 });
 
 check("V8 direct records install a view without a handle or typed-value container snapshot", () => {
@@ -37,8 +37,8 @@ check("V8 direct records install a view without a handle or typed-value containe
   assert.match(direct, /native_variant_view\.input\s*=\s*&record->value/);
   assert.match(direct, /native_variant_view\.inout\s*=\s*inout\s*\?\s*&record->value\s*:\s*nullptr/);
   assert.match(direct, /native_variant_view\.type\s*=\s*record->value\.get_type\s*\(\s*\)/);
-  assert.doesNotMatch(direct, /JSBRADGE_TYPED_ARG_HANDLE/);
-  assert.doesNotMatch(direct, /JsBradgeTypedValueCodec::(?:encode_variant|from_variant|to_variant)/);
+  assert.doesNotMatch(direct, /GODOTTSX_TYPED_ARG_HANDLE/);
+  assert.doesNotMatch(direct, /GodotTSXTypedValueCodec::(?:encode_variant|from_variant|to_variant)/);
   assert.doesNotMatch(direct, /variant_cells?\s*\(|VariantCell|\.handle\s*=/);
 });
 
@@ -48,9 +48,9 @@ check("generated decode consumes native views first and fails closed instead of 
     assert.match(source, /native_variant_view\s*\(/);
     assert.match(source, /native_view->input/);
     assert.match(source, /native_view->type/);
-    assert.match(source, /JSBRADGE_TYPED_ARG_NATIVE_VARIANT/);
+    assert.match(source, /GODOTTSX_TYPED_ARG_NATIVE_VARIANT/);
     const nativeView = source.indexOf("native_variant_view");
-    const codec = source.indexOf("JsBradgeTypedValueCodec::to_variant", nativeView);
+    const codec = source.indexOf("GodotTSXTypedValueCodec::to_variant", nativeView);
     assert.notEqual(nativeView, -1);
     assert.notEqual(codec, -1);
     assert.ok(nativeView < codec, "native view must be checked before the wire codec");
@@ -61,8 +61,8 @@ check("generated decode consumes native views first and fails closed instead of 
 });
 
 check("MethodBind ptrcall receives the call frame and decodes container views directly", () => {
-  assert.match(registryHeader, /try_call_methodbind_ptrcall_method\([\s\S]*?const JsBradgeTypedCallFrame &frame/);
-  const legacyCallV2 = functionBody(registrySource, "JsBradgeTypedBindingRegistry::call_typed_method_v2");
+  assert.match(registryHeader, /try_call_methodbind_ptrcall_method\([\s\S]*?const GodotTSXTypedCallFrame &frame/);
+  const legacyCallV2 = functionBody(registrySource, "GodotTSXTypedBindingRegistry::call_typed_method_v2");
   assert.match(
     legacyCallV2,
     /call_typed_method_v2_validated\(class_id,\s*method_id,\s*validated,\s*frame\)/,
@@ -70,31 +70,31 @@ check("MethodBind ptrcall receives the call frame and decodes container views di
   );
   const validatedCallV2 = functionBody(
     registrySource,
-    "JsBradgeTypedBindingRegistry::call_typed_method_v2_validated",
+    "GodotTSXTypedBindingRegistry::call_typed_method_v2_validated",
   );
   assert.match(validatedCallV2, /call_typed_method_v2_validated_internal\([\s\S]*?frame/);
   const validatedCallV2Internal = functionBody(
     registrySource,
-    "JsBradgeTypedBindingRegistry::call_typed_method_v2_validated_internal",
+    "GodotTSXTypedBindingRegistry::call_typed_method_v2_validated_internal",
   );
   assert.match(validatedCallV2Internal, /try_call_methodbind_ptrcall_method\([\s\S]*?frame/);
   const dispatch = functionBody(registrySource, "dispatch_signature_family_methodbind_ptrcall");
   assert.match(dispatch, /native_variant_view\s*\(/);
   assert.match(dispatch, /decode_ptrcall_arg\([\s\S]*?native_view/);
-  assert.match(registrySource, /decode_ptrcall_variant_container_arg\([\s\S]*?const JsBradgeNativeVariantView \*native_view/);
+  assert.match(registrySource, /decode_ptrcall_variant_container_arg\([\s\S]*?const GodotTSXNativeVariantView \*native_view/);
   const containerDecode = functionBody(registrySource, "decode_ptrcall_variant_container_arg");
   assert.match(containerDecode, /native_view->input/);
-  assert.doesNotMatch(ifBranch(containerDecode, "if (native_view != nullptr)"), /JsBradgeTypedValueCodec::to_variant/);
-  assert.match(registrySource, /decode_ptrcall_packed_array_arg\([\s\S]*?const JsBradgeNativeVariantView \*native_view/);
+  assert.doesNotMatch(ifBranch(containerDecode, "if (native_view != nullptr)"), /GodotTSXTypedValueCodec::to_variant/);
+  assert.match(registrySource, /decode_ptrcall_packed_array_arg\([\s\S]*?const GodotTSXNativeVariantView \*native_view/);
   const packedDecode = functionBody(registrySource, "decode_ptrcall_packed_array_arg");
   assert.match(packedDecode, /native_view->input/);
 });
 
 check("native inout mutation staging stays on Variant views", () => {
-  const stage = functionBody(frameSource, "JsBradgeTypedCallFrame::stage_mutation");
+  const stage = functionBody(frameSource, "GodotTSXTypedCallFrame::stage_mutation");
   assert.match(stage, /source->native_variant_view\.inout/);
   assert.match(stage, /native_variant_value\s*=\s*value/);
-  assert.doesNotMatch(ifBranch(stage, "if (has_native_variant)"), /JsBradgeTypedValueCodec::from_variant/);
+  assert.doesNotMatch(ifBranch(stage, "if (has_native_variant)"), /GodotTSXTypedValueCodec::from_variant/);
   assert.match(frameHeader, /Variant\s+native_variant_value\s*;/);
 });
 
@@ -119,7 +119,7 @@ check("wrong-runtime validation happens before a view is installed", () => {
   assert.notEqual(requireIndex, -1);
   assert.notEqual(viewIndex, -1);
   assert.ok(requireIndex < viewIndex);
-  assert.match(read("native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.cpp"), /JSB_RUNTIME_MISMATCH/);
+  assert.match(read("native/godottsx_runtime/backends/v8/v8_native_variant_wrapper.cpp"), /JSB_RUNTIME_MISMATCH/);
 });
 
 check("the Windows V8 fixture proves cross-runtime ownership rejection", () => {
@@ -155,7 +155,7 @@ check("scalar and object descriptors plus mini-game Typed ABI v2 remain intact",
   const descriptorBody = functionBody(v8Source, "v8_value_to_typed_descriptor");
   assert.match(descriptorBody, /v8_value_to_typed_value_checked/);
   assert.match(registrySource, /decode_ptrcall_object_arg/);
-  assert.match(registrySource, /JsBradgeTypedValueCodec::decode_(?:bool|int|float|vector3)/);
+  assert.match(registrySource, /GodotTSXTypedValueCodec::decode_(?:bool|int|float|vector3)/);
   assert.match(minigameAbi, /TYPED_ABI_VERSION\s*=\s*2|typed-abi-v2/i);
 });
 
@@ -176,7 +176,7 @@ check("the release V8 fixture covers behavior and isolation without other-platfo
   ]) {
     assert.match(`${headless}\n${runner}`, new RegExp(marker));
   }
-  assert.match(runner, /windows["',\s]+release-v8["',\s]+jsbradge_runtime\.dll/);
+  assert.match(runner, /windows["',\s]+release-v8["',\s]+godottsx_runtime\.dll/);
   assert.match(runner, /createHash\s*\(\s*["']sha256["']\s*\)/);
   assert.match(runner, /headless_v8_native_variant_ptrcall_validation\.gd/);
   assert.match(runner, /task6_v8_native_variant_ptrcall_validation_passed/);

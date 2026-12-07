@@ -5,8 +5,8 @@ const assert = require("node:assert/strict"), crypto = require("node:crypto");
 const root = path.resolve(__dirname, "../..");
 const evidence = path.join(root, "artifacts/windows-v8-public-gdextension/20261030-01");
 const base = path.join(root, "artifacts/windows-v8-public-gdextension/20261030-02");
-const out = path.join(base, "JsBradge-b947-GDExtension-Windows-x64");
-const prior = path.join(root, "artifacts/windows-v8-acceptance-package/20261030-01/JsBradge-c88a-Windows-x64");
+const out = path.join(base, "GodotTSX-b947-GDExtension-Windows-x64");
+const prior = path.join(root, "artifacts/windows-v8-acceptance-package/20261030-01/GodotTSX-c88a-Windows-x64");
 const releaseSha256 = "b94768dd058567001fb62759573d7d4f4fbdf22d425d375d292fe6f38089520e";
 const hash = data => crypto.createHash("sha256").update(data).digest("hex");
 const sha = file => hash(fs.readFileSync(file));
@@ -27,13 +27,13 @@ if (stage === "prepare") {
   const project = path.join(out, "project"); fs.mkdirSync(project);
   const sourceProject = path.join(evidence, "acceptance-project");
   for (const entry of fs.readdirSync(sourceProject)) {
-    if ([".godot", ".jsbradge", "使用说明.md"].includes(entry)) continue;
+    if ([".godot", ".godottsx", "使用说明.md"].includes(entry)) continue;
     fs.cpSync(path.join(sourceProject, entry), path.join(project, entry), {recursive: true, errorOnExist: true});
   }
   fs.mkdirSync(path.join(project, ".godot"));
   for (const entry of [".gdignore", "extension_list.cfg", "global_script_class_cache.cfg"])
     fs.copyFileSync(path.join(sourceProject, ".godot", entry), path.join(project, ".godot", entry));
-  assert.equal(sha(path.join(project, "addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll")), releaseSha256);
+  assert.equal(sha(path.join(project, "addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll")), releaseSha256);
   fs.cpSync(path.join(evidence, "acceptance-export"), path.join(out, "export"), {recursive: true, errorOnExist: true});
 
   // Reuse the qualified compiler, SDK, source-map conversion and transactional
@@ -60,12 +60,12 @@ if (stage === "prepare") {
     assert.equal(sha(sourcePath), item.sha256, item.path);
     fs.mkdirSync(path.dirname(target), {recursive: true}); fs.copyFileSync(sourcePath, target);
   }
-  write(path.join(tool, "kit-manifest.json"), {schema: "jsbradge-build-tools-v1",
+  write(path.join(tool, "kit-manifest.json"), {schema: "godottsx-build-tools-v1",
     compilerVersion: manifest.typescriptVersion, reusedQualifiedBuildBody: true,
     sourceCliSha256: sha(sourceFile), retainedBuildBodySha256: hash(source.slice(mapsAt, hostAt)),
     engineIncluded: false, files: files(tool).map(file => ({path: path.relative(tool, file).replace(/\\/g, "/"), sha256: sha(file)}))});
   fs.cpSync(path.join(tool, "notices"), path.join(out, "notices"), {recursive: true});
-  write(path.join(out, "开始验收.md"), `# JsBradge 官方 Godot GDExtension 验收包
+  write(path.join(out, "开始验收.md"), `# GodotTSX 官方 Godot GDExtension 验收包
 
 Windows x64 / Godot 4.6.2 / Windows V8 speed（b947）。本包不包含定制引擎。
 
@@ -109,7 +109,7 @@ Windows x64 / Godot 4.6.2 / Windows V8 speed（b947）。本包不包含定制�
   run(process.execPath, ["build-tools/cli.cjs", "verify"], "verify");
   run(process.execPath, ["build-tools/cli.cjs", "build", "project"], "build");
   const output = run(editor, ["--headless", "--path", path.join(out, "project"), "--", "--smoke"], "run");
-  const report = JSON.parse(output.match(/^jsbradge_smoke:([^\r\n]+)/m)?.[1] || "null");
+  const report = JSON.parse(output.match(/^godottsx_smoke:([^\r\n]+)/m)?.[1] || "null");
   assert.equal(report?.label, "TypeScript on official Godot / GDExtension");
   assert.equal(report.scriptCount, 1); assert.deepEqual(report.diagnostics, []);
   write(path.join(base, "package-validation.json"), {passed: true, results, report, formalBenchmark: false});
@@ -124,7 +124,7 @@ Windows x64 / Godot 4.6.2 / Windows V8 speed（b947）。本包不包含定制�
     assert.equal(report.ok, true); assert.equal(report.captures.length, 642);
     assert.equal(report.result.rounds.length, 40);
   }
-  write(path.join(out, "qualification.json"), {schema: "jsbradge-public-gdextension-acceptance-v1",
+  write(path.join(out, "qualification.json"), {schema: "godottsx-public-gdextension-acceptance-v1",
     releaseSha256, publicGdextensionFunctionalValidationPassed: true,
     originalCorrectnessCommands: 13, fullNonTimingScenarios: 25, fullNonTimingRoundsPerDll: 40,
     currentDllFormalPerformanceVerified: false, currentDllLongSessionVerified: false,

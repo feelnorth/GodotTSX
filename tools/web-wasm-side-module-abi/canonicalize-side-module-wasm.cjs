@@ -25,7 +25,7 @@ function main() {
 
   const wasmDis = resolveTool("wasm-dis");
   const wasmAs = resolveTool("wasm-as");
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-wasm-canonical-"));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-wasm-canonical-"));
   const watPath = path.join(tmpDir, "module.wat");
   const outputPath = path.join(tmpDir, "module.wasm");
 
@@ -85,7 +85,7 @@ function resolveTool(toolName) {
       return candidate;
     }
   }
-  throw new Error(`Unable to locate ${exeName}. Run inside the JsBradge workspace or activate emsdk first.`);
+  throw new Error(`Unable to locate ${exeName}. Run inside the GodotTSX workspace or activate emsdk first.`);
 }
 
 function extractDylinkSection(bytes) {

@@ -70,11 +70,11 @@ bool V8TypedObjectArena::retain_new_js_owned_node_for_js_turn(
   if (record->node_state_journal_queued) {
     return record->node_state_journal_pinned;
   }
-  if (node_state_journal_count >= JSBRADGE_NODE_STATE_JOURNAL_MAX) {
+  if (node_state_journal_count >= GODOTTSX_NODE_STATE_JOURNAL_MAX) {
     retire_attached_node_journal_entries_on_pressure();
   }
-  if (node_state_journal_count >= JSBRADGE_NODE_STATE_JOURNAL_MAX) {
-#if JSBRADGE_ENABLE_TEST_PROBES
+  if (node_state_journal_count >= GODOTTSX_NODE_STATE_JOURNAL_MAX) {
+#if GODOTTSX_ENABLE_TEST_PROBES
     node_state_journal_fallback_count += 1;
 #endif
     return false;
@@ -95,7 +95,7 @@ bool V8TypedObjectArena::retain_new_js_owned_node_for_js_turn(
   record->node_state_journal_queued = true;
   record->node_state_journal_pinned = true;
   node_state_journal_count += 1;
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
   node_state_journal_enqueue_count += 1;
   node_state_journal_newborn_enqueue_count += 1;
 #endif

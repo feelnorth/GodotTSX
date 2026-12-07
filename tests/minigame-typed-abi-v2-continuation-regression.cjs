@@ -66,14 +66,14 @@ function createBaseModule() {
       return pointer;
     },
     _free() {},
-    jsbradge_typed_abi_version: () => 2,
-    jsbradge_typed_abi_capabilities: () => 0xff,
-    jsbradge_typed_abi_runtime_id: () => runtimeId,
-    jsbradge_typed_container_batch_read: () => 0,
-    jsbradge_typed_container_batch_write: () => 0,
-    jsbradge_typed_abi_dispatch_v2: () => 0,
-    jsbradge_typed_abi_resume_v2: () => 0,
-    jsbradge_typed_abi_discard_v2: () => 0,
+    godottsx_typed_abi_version: () => 2,
+    godottsx_typed_abi_capabilities: () => 0xff,
+    godottsx_typed_abi_runtime_id: () => runtimeId,
+    godottsx_typed_container_batch_read: () => 0,
+    godottsx_typed_container_batch_write: () => 0,
+    godottsx_typed_abi_dispatch_v2: () => 0,
+    godottsx_typed_abi_resume_v2: () => 0,
+    godottsx_typed_abi_discard_v2: () => 0,
   };
   module._malloc = module._malloc.bind(module);
   return module;
@@ -95,7 +95,7 @@ function createMethodContinuationModule(options) {
     }
     return baseMalloc.call(this, size);
   };
-  module.jsbradge_typed_abi_dispatch_v2 = function dispatch(
+  module.godottsx_typed_abi_dispatch_v2 = function dispatch(
     receivedRuntimeId,
     requestPointer,
     requestSize,
@@ -107,7 +107,7 @@ function createMethodContinuationModule(options) {
     writeResizeHeader(this.wasmMemory, responsePointer, requiredBytes);
     return -10;
   };
-  module.jsbradge_typed_abi_resume_v2 = function resume(
+  module.godottsx_typed_abi_resume_v2 = function resume(
     receivedRuntimeId,
     receivedContinuationId,
     responsePointer,
@@ -120,15 +120,15 @@ function createMethodContinuationModule(options) {
     writeStringResponse(this.wasmMemory, responsePointer, requiredBytes, encoded);
     return 0;
   };
-  module.jsbradge_typed_abi_discard_v2 = function discard(receivedRuntimeId, receivedContinuationId) {
+  module.godottsx_typed_abi_discard_v2 = function discard(receivedRuntimeId, receivedContinuationId) {
     assert.deepEqual([receivedRuntimeId, receivedContinuationId], [runtimeId, continuationId]);
     this.discardCount += 1;
     return 0;
   };
   module._malloc = module._malloc.bind(module);
-  module.jsbradge_typed_abi_dispatch_v2 = module.jsbradge_typed_abi_dispatch_v2.bind(module);
-  module.jsbradge_typed_abi_resume_v2 = module.jsbradge_typed_abi_resume_v2.bind(module);
-  module.jsbradge_typed_abi_discard_v2 = module.jsbradge_typed_abi_discard_v2.bind(module);
+  module.godottsx_typed_abi_dispatch_v2 = module.godottsx_typed_abi_dispatch_v2.bind(module);
+  module.godottsx_typed_abi_resume_v2 = module.godottsx_typed_abi_resume_v2.bind(module);
+  module.godottsx_typed_abi_discard_v2 = module.godottsx_typed_abi_discard_v2.bind(module);
   return module;
 }
 
@@ -141,7 +141,7 @@ function createLargeBatchModule(value) {
     resumeCount: 0,
     discardCount: 0,
   });
-  module.jsbradge_typed_container_batch_write = function batchWrite(
+  module.godottsx_typed_container_batch_write = function batchWrite(
     receivedRuntimeId,
     requestPointer,
     requestSize,
@@ -156,7 +156,7 @@ function createLargeBatchModule(value) {
     writeResizeHeader(this.wasmMemory, responsePointer, requiredBytes);
     return -10;
   };
-  module.jsbradge_typed_abi_resume_v2 = function resume(
+  module.godottsx_typed_abi_resume_v2 = function resume(
     receivedRuntimeId,
     receivedContinuationId,
     responsePointer,
@@ -175,13 +175,13 @@ function createLargeBatchModule(value) {
     new Uint8Array(this.wasmMemory.buffer, responsePointer + 160, encoded.length).set(encoded);
     return 0;
   };
-  module.jsbradge_typed_abi_discard_v2 = function discard() {
+  module.godottsx_typed_abi_discard_v2 = function discard() {
     this.discardCount += 1;
     return 0;
   };
-  module.jsbradge_typed_container_batch_write = module.jsbradge_typed_container_batch_write.bind(module);
-  module.jsbradge_typed_abi_resume_v2 = module.jsbradge_typed_abi_resume_v2.bind(module);
-  module.jsbradge_typed_abi_discard_v2 = module.jsbradge_typed_abi_discard_v2.bind(module);
+  module.godottsx_typed_container_batch_write = module.godottsx_typed_container_batch_write.bind(module);
+  module.godottsx_typed_abi_resume_v2 = module.godottsx_typed_abi_resume_v2.bind(module);
+  module.godottsx_typed_abi_discard_v2 = module.godottsx_typed_abi_discard_v2.bind(module);
   return module;
 }
 

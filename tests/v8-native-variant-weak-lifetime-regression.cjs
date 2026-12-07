@@ -8,15 +8,15 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const wrapperPath = path.join(
   root,
-  "native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.cpp",
+  "native/godottsx_runtime/backends/v8/v8_native_variant_wrapper.cpp",
 );
 const arenaHeaderPath = path.join(
   root,
-  "native/jsbradge_runtime/core/jsbradge_native_variant_arena.h",
+  "native/godottsx_runtime/core/godottsx_native_variant_arena.h",
 );
 const arenaSourcePath = path.join(
   root,
-  "native/jsbradge_runtime/core/jsbradge_native_variant_arena.cpp",
+  "native/godottsx_runtime/core/godottsx_native_variant_arena.cpp",
 );
 const wrapper = fs.readFileSync(wrapperPath, "utf8");
 const arenaHeader = fs.readFileSync(arenaHeaderPath, "utf8");
@@ -26,7 +26,7 @@ assert.match(wrapper, /struct\s+V8NativeVariantLifetimeToken/);
 assert.match(wrapper, /v8::Global\s*<\s*v8::Object\s*>\s+wrapper/);
 assert.match(wrapper, /\.SetWeak\s*\([^;]*v8_native_variant_weak_callback[^;]*v8::WeakCallbackType::kParameter/s);
 assert.match(wrapper, /void\s+v8_native_variant_weak_callback\s*\(/);
-assert.match(wrapper, /#if\s+JSBRADGE_NATIVE_VARIANT_VALUE_FAST/);
+assert.match(wrapper, /#if\s+GODOTTSX_NATIVE_VARIANT_VALUE_FAST/);
 assert.match(wrapper, /#else[\s\S]*watch_v8_native_variant_wrapper\s*\(/);
 
 const initialize = lastFunctionBody(wrapper, "bool initialize_v8_native_variant_wrapper");
@@ -51,7 +51,7 @@ assert.ok(
   "the active record must be released before the wrapper tombstone writes",
 );
 const fastDispose = disposeHelper.slice(
-  disposeHelper.indexOf("#if JSBRADGE_NATIVE_VARIANT_VALUE_FAST"),
+  disposeHelper.indexOf("#if GODOTTSX_NATIVE_VARIANT_VALUE_FAST"),
   disposeHelper.lastIndexOf("#endif"),
 );
 assert.ok(fastDispose.indexOf("native_variants().dispose(record)") <
@@ -61,10 +61,10 @@ assert.ok(fastDispose.indexOf("SetAlignedPointerInInternalField") <
   "the optional wrapper must be tombstoned before its BackingStore can recycle a record");
 assert.match(fastDispose, /Detach\(v8::Local<v8::Value>\(\)\)\.FromMaybe\(false\)/);
 
-assert.match(arenaHeader, /JsBradgeNativeVariantError\s+dispose_and_recycle\s*\(/);
+assert.match(arenaHeader, /GodotTSXNativeVariantError\s+dispose_and_recycle\s*\(/);
 const immediateDispose = functionBody(
   arenaSource,
-  "JsBradgeNativeVariantArena::dispose_and_recycle",
+  "GodotTSXNativeVariantArena::dispose_and_recycle",
 );
 assert.match(immediateDispose, /captured_release_id\s*!=\s*record->release_id/);
 assert.match(immediateDispose, /release_callback_pending\.compare_exchange_strong/);

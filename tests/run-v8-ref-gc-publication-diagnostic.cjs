@@ -59,11 +59,11 @@ function write(file, contents) {
 function writeJson(file, value) { write(file, JSON.stringify(value, null, 2) + "\n"); }
 function prepareProject(caseRoot, runtimeDll, keepJsReference, producer) {
   const project = path.join(caseRoot, "project");
-  write(path.join(project, "project.godot"), 'config_version=5\n[application]\nconfig/name="JsBradge Ref GC Diagnostic"\nconfig/features=PackedStringArray("4.6")\n');
-  write(path.join(project, ".godot/extension_list.cfg"), "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n");
-  write(path.join(project, "addons/jsbradge_runtime/jsbradge_runtime.gdextension"),
-    '[configuration]\nentry_symbol="jsbradge_runtime_library_init"\ncompatibility_minimum="4.4"\n[libraries]\nwindows.debug.x86_64="res://addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"\nwindows.release.x86_64="res://addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"\n');
-  const stagedDll = path.join(project, "addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll");
+  write(path.join(project, "project.godot"), 'config_version=5\n[application]\nconfig/name="GodotTSX Ref GC Diagnostic"\nconfig/features=PackedStringArray("4.6")\n');
+  write(path.join(project, ".godot/extension_list.cfg"), "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n");
+  write(path.join(project, "addons/godottsx_runtime/godottsx_runtime.gdextension"),
+    '[configuration]\nentry_symbol="godottsx_runtime_library_init"\ncompatibility_minimum="4.4"\n[libraries]\nwindows.debug.x86_64="res://addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"\nwindows.release.x86_64="res://addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"\n');
+  const stagedDll = path.join(project, "addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll");
   fs.mkdirSync(path.dirname(stagedDll), {recursive: true});
   fs.copyFileSync(runtimeDll, stagedDll, fs.constants.COPYFILE_EXCL);
   assert.equal(hash(stagedDll), hash(runtimeDll));
@@ -75,9 +75,9 @@ function prepareProject(caseRoot, runtimeDll, keepJsReference, producer) {
     fs.copyFileSync(path.join(sdkRoot, modulePath), destination, fs.constants.COPYFILE_EXCL);
     assert.equal(hash(destination), hash(path.join(sdkRoot, modulePath)));
   }
-  writeJson(path.join(project, "bundle/jsbradge.bundle.json"), {
+  writeJson(path.join(project, "bundle/godottsx.bundle.json"), {
     name: "ref-gc-publication", entry: "entry.js", healthCheckFunction: "__refGcDiagnosticHealth",
-    modules: ["entry.js", ...sdkModules], runtimeContract: "jsbradge-jsenv-v1", supportedBackends: ["v8"],
+    modules: ["entry.js", ...sdkModules], runtimeContract: "godottsx-jsenv-v1", supportedBackends: ["v8"],
   });
   return {project, stagedDll};
 }
@@ -153,13 +153,13 @@ function main() {
         assert.equal(hash(stagedDll), artifacts[runtime].sha256, "Artifact changed after admission.");
         const env = {...process.env};
         for (const key of Object.keys(env)) {
-          if (["APPDATA", "LOCALAPPDATA", "JSBRADGE_V8_MAX_OLD_SPACE_MB", "JSBRADGE_NATIVE_TRACE",
-            "JSBRADGE_ENGINE_TYPED_HOST_MODE", "JSBRADGE_EXPECTED_RUNTIME_ENGINE"].includes(key.toUpperCase())) delete env[key];
+          if (["APPDATA", "LOCALAPPDATA", "GODOTTSX_V8_MAX_OLD_SPACE_MB", "GODOTTSX_NATIVE_TRACE",
+            "GODOTTSX_ENGINE_TYPED_HOST_MODE", "GODOTTSX_EXPECTED_RUNTIME_ENGINE"].includes(key.toUpperCase())) delete env[key];
         }
         Object.assign(env, {APPDATA: path.join(caseRoot, "userdata/roaming"),
           LOCALAPPDATA: path.join(caseRoot, "userdata/local"),
-          JSBRADGE_V8_MAX_OLD_SPACE_MB: "256", JSBRADGE_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required",
-          JSBRADGE_EXPECTED_RUNTIME_ENGINE: "v8"});
+          GODOTTSX_V8_MAX_OLD_SPACE_MB: "256", GODOTTSX_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required",
+          GODOTTSX_EXPECTED_RUNTIME_ENGINE: "v8"});
         fs.mkdirSync(env.APPDATA, {recursive: true});
         fs.mkdirSync(env.LOCALAPPDATA, {recursive: true});
         const invocation = {caseName, runtime, keepJsReference, host: rel(host), hostSha256: hash(host),
@@ -168,7 +168,7 @@ function main() {
           entrySha256: hash(path.join(project, "bundle/entry.js")),
           fixtureSha256: hash(path.join(project, "tests/ref_gc.gd")),
           environment: {APPDATA: env.APPDATA, LOCALAPPDATA: env.LOCALAPPDATA,
-            JSBRADGE_V8_MAX_OLD_SPACE_MB: "256", JSBRADGE_ENGINE_TYPED_HOST_MODE: env.JSBRADGE_ENGINE_TYPED_HOST_MODE},
+            GODOTTSX_V8_MAX_OLD_SPACE_MB: "256", GODOTTSX_ENGINE_TYPED_HOST_MODE: env.GODOTTSX_ENGINE_TYPED_HOST_MODE},
           controlsOnly, candidate, bindingProfile, producer, formalBenchmark: false, timingClaim: null, rawSampleCount: 0};
         writeJson(path.join(caseRoot, "invocation.json"), invocation);
         console.log("Starting bounded diagnostic: " + caseName);
@@ -207,7 +207,7 @@ function main() {
     const after = boundaries();
     const changed = Object.keys(before.entries).filter(p => before.entries[p] !== after.entries[p]);
     writeJson(path.join(runRoot, "boundary-after.json"), {...after, changed});
-    const summary = {schema: "jsbradge-v8-ref-gc-publication-diagnostic-v1", generatedAt: new Date().toISOString(),
+    const summary = {schema: "godottsx-v8-ref-gc-publication-diagnostic-v1", generatedAt: new Date().toISOString(),
       formalBenchmark: false, rawSampleCount: 0, timingClaim: null, runtimeModified: false,
       note: "Existing probes internally collect pause telemetry; this diagnostic exports counts only. GC counts span one host-to-JS call including its return safepoint, not an in-JS phase marker.",
       controlsOnly, candidate, bindingProfile, producer, results, boundaryEntryCount: Object.keys(before.entries).length, changed,

@@ -15,11 +15,11 @@ function world(ns,s,newer){
  provenance.push({ns,arena:af.map(sha),bindings:bf.map(sha)});
  return `namespace ${ns} {\n`+String.raw`
 class V8TypedObjectArena;
-enum class JsBradgeTypedDisposalMode {NONE,DEFERRED_QUEUE_FREE};
-struct V8DirectTypedMethodData {uint32_t declaring_class_id=42,method_id=7;void*thunk=reinterpret_cast<void*>(1);void*native_plan=reinterpret_cast<void*>(2);void*direct_required_object_thunk=nullptr;void*direct_destructive_thunk=nullptr;JsBradgeTypedDisposalMode disposal_mode=JsBradgeTypedDisposalMode::NONE;uint64_t packed_array_signature=0;int required_argument_count=0,argument_count=0;bool is_vararg=false,container_transaction=false;};
+enum class GodotTSXTypedDisposalMode {NONE,DEFERRED_QUEUE_FREE};
+struct V8DirectTypedMethodData {uint32_t declaring_class_id=42,method_id=7;void*thunk=reinterpret_cast<void*>(1);void*native_plan=reinterpret_cast<void*>(2);void*direct_required_object_thunk=nullptr;void*direct_destructive_thunk=nullptr;GodotTSXTypedDisposalMode disposal_mode=GodotTSXTypedDisposalMode::NONE;uint64_t packed_array_signature=0;int required_argument_count=0,argument_count=0;bool is_vararg=false,container_transaction=false;};
 ${types}
 ${constants}
-constexpr int JSBRADGE_STABLE_CALLBACK_DATA_FIELD_COUNT=2;
+constexpr int GODOTTSX_STABLE_CALLBACK_DATA_FIELD_COUNT=2;
 struct String {std::string text;String(const char*s):text(s){}String(std::string s):text(std::move(s)){}friend String operator+(const String&a,const String&b){return String(a.text+b.text);}};
 void throw_typed_error(v8::Isolate*i,const char*code,const String&message){const auto s=std::string(code)+":"+message.text;i->ThrowException(v8::Exception::Error(v8::String::NewFromUtf8(i,s.c_str()).ToLocalChecked()));}
 ${take(s.b,"struct V8DirectMethodPlanView {")};
@@ -112,7 +112,7 @@ int BoundaryCases(v8::Isolate*i,v8::Local<v8::Context>c){
  // .call/.bind只能改变receiver/arguments，不能替换V8的registered Data。
  auto f=v8::Function::New(c,Method,data).ToLocalChecked();check(Invoke(c,f)==7);
  // 不同kind/role、销毁及identity不匹配仍是原slot表示。
- for(int n=0;n<4;n++){auto other=id;if(n==0)other.kind=V8CallbackTokenKind::DIRECT_SIGNAL;if(n==1)other.role=V8CallbackSlotRole::SIGNAL;if(n==2)m.disposal_mode=JsBradgeTypedDisposalMode::DEFERRED_QUEUE_FREE;if(n==3)other.member_id=99;auto v=Publish(i,other,&d).ToLocalChecked();check(v->IsBigInt());check(decode_v8_callback_data(i,v,other.kind,other.role)==&d);m.disposal_mode=JsBradgeTypedDisposalMode::NONE;}
+ for(int n=0;n<4;n++){auto other=id;if(n==0)other.kind=V8CallbackTokenKind::DIRECT_SIGNAL;if(n==1)other.role=V8CallbackSlotRole::SIGNAL;if(n==2)m.disposal_mode=GodotTSXTypedDisposalMode::DEFERRED_QUEUE_FREE;if(n==3)other.member_id=99;auto v=Publish(i,other,&d).ToLocalChecked();check(v->IsBigInt());check(decode_v8_callback_data(i,v,other.kind,other.role)==&d);m.disposal_mode=GodotTSXTypedDisposalMode::NONE;}
  // 真实不同arena epoch拒绝旧Data；此处不伪造全局epoch重号。
  {V8TypedObjectArena other(i);other.arena_runtime_id=8;ga=&other;check(Invoke(c,f)==0);}i->SetData(0,&arena);ga=&arena;
  // 移除的slot分配不再被模拟；原slot failure依旧在保留的消费者触发。
@@ -137,7 +137,7 @@ const common=String.raw`#include <v8.h>
 #include <unordered_set>
 #include <vector>
 #include <utility>
-#define JSBRADGE_ENABLE_TEST_PROBES 1
+#define GODOTTSX_ENABLE_TEST_PROBES 1
 static uint64_t checks=0;
 #define check(test) do{++checks;if(!(test)){std::fprintf(stderr,"controlled assertion: %s at %d\n",#test,__LINE__);std::exit(41);}}while(false)
 `;
@@ -156,13 +156,13 @@ int main(int argc,char**argv){
 const program=common+world("old_flow",p.before,false)+world("new_flow",p.after,true)+main;
 const work=fs.mkdtempSync(path.join(root,".generated-checks/v8-method-callback-payload-")),file=path.join(work,"contract.cpp"),exe=path.join(work,"contract.exe");fs.writeFileSync(file,program,{flag:"wx"});
 const write=(name,v)=>fs.writeFileSync(path.join(work,name),JSON.stringify(v,null,2)+"\n",{flag:"wx"});
-const settings=JSON.parse(fs.readFileSync(path.join(root,".generated-checks/godotjs-shared-v8-module/GodotJS/jsbradge-v8-build-settings.json"),"utf8").replace(/^\uFEFF/u,""));
+const settings=JSON.parse(fs.readFileSync(path.join(root,".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json"),"utf8").replace(/^\uFEFF/u,""));
 const sdk=path.join(root,".third_party_cache/puerts-backend-v8/v8_13.6.233.17"),lib=path.join(sdk,"Lib/Win64/wee8.lib");checkLibrary();
 function checkLibrary(){assert.equal(sha(fs.readFileSync(lib)),"6ace4ae8b09d5db79afab40f52a173e94a0018bd9b96283e73a5bb91d257b7ea");}
 let install=path.dirname(settings.compilerExecutable);for(let n=0;n<7;n++)install=path.dirname(install);
 const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",'call "'+path.join(install,"Common7/Tools/VsDevCmd.bat")+'" -no_logo -arch=x64 -host_arch=x64 >nul && set'],{windowsHide:true,windowsVerbatimArguments:true,encoding:"utf8",timeout:60000,maxBuffer:4*1048576});assert.equal(setup.status,0,setup.stderr);
 const env={...process.env,VSLANG:"1033"};for(const line of setup.stdout.split(/\r?\n/u)){const at=line.indexOf("=");if(at>0)env[line.slice(0,at)]=line.slice(at+1);}
-const args=["/nologo","/MT","/EHsc","/O2","/std:c++20","/utf-8","/Zc:__cplusplus","/DBUILDING_V8_SHARED","/DPLATFORM_WINDOWS","/DNOMINMAX","/D_ITERATOR_DEBUG_LEVEL=0","/DJSBRADGE_NATIVE_CALL_SPEED=1","/I"+path.join(sdk,"Inc"),file,"/Fo:"+path.join(work,"contract.obj"),"/Fe:"+exe,"/link","/INCREMENTAL:NO",lib,"winmm.lib","dbghelp.lib","shlwapi.lib"];
+const args=["/nologo","/MT","/EHsc","/O2","/std:c++20","/utf-8","/Zc:__cplusplus","/DBUILDING_V8_SHARED","/DPLATFORM_WINDOWS","/DNOMINMAX","/D_ITERATOR_DEBUG_LEVEL=0","/DGODOTTSX_NATIVE_CALL_SPEED=1","/I"+path.join(sdk,"Inc"),file,"/Fo:"+path.join(work,"contract.obj"),"/Fe:"+exe,"/link","/INCREMENTAL:NO",lib,"winmm.lib","dbghelp.lib","shlwapi.lib"];
 function compile(args,name){const r=cp.spawnSync(settings.compilerExecutable,args,{cwd:work,env,windowsHide:true,encoding:"utf8",timeout:90000,maxBuffer:4*1048576});write(name,{args,status:r.status,error:r.error?.message||null,stdout:r.stdout,stderr:r.stderr});assert.equal(r.status,0,r.stdout+r.stderr);}
 compile(args,"compile.json");const rows=[];
 for(const mode of ["default","jitless"]){const r=cp.spawnSync(exe,mode==="jitless"?["--jitless"]:[],{cwd:work,env,windowsHide:true,encoding:"utf8",timeout:30000,maxBuffer:2*1048576});write("run-"+mode+".json",{status:r.status,error:r.error?.message||null,stdout:r.stdout,stderr:r.stderr});assert.equal(r.error,undefined);assert.equal(r.status,0,r.stdout+r.stderr);assert.equal(r.stderr,"");const row=JSON.parse(r.stdout.trim());assert.ok(row.v8.startsWith("13.6.233.17"));assert.equal(row.scenarios,31);rows.push(row);console.log(JSON.stringify({mode,...row}));}

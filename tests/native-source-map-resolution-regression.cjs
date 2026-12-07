@@ -6,12 +6,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const quickjsHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/quickjs/quickjs_runtime.h"), "utf8");
-const quickjsSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/quickjs/quickjs_runtime.cpp"), "utf8");
-const runtimeHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.h"), "utf8");
-const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.cpp"), "utf8");
+const quickjsHeader = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/quickjs/quickjs_runtime.h"), "utf8");
+const quickjsSource = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/quickjs/quickjs_runtime.cpp"), "utf8");
+const runtimeHeader = fs.readFileSync(path.join(root, "native/godottsx_runtime/core/godottsx_runtime.h"), "utf8");
+const runtimeSource = fs.readFileSync(path.join(root, "native/godottsx_runtime/core/godottsx_runtime.cpp"), "utf8");
 const editorManifest = JSON.parse(
-  fs.readFileSync(path.join(root, "sample-game/editor-commercial-flow/jsbradge.bundle.json"), "utf8")
+  fs.readFileSync(path.join(root, "sample-game/editor-commercial-flow/godottsx.bundle.json"), "utf8")
 );
 const editorSourceMap = JSON.parse(
   fs.readFileSync(path.join(root, "sample-game/editor-commercial-flow/entry.js.map"), "utf8")
@@ -26,7 +26,7 @@ assert.match(quickjsHeader, /clear_source_maps/);
 assert.match(quickjsHeader, /apply_source_map/);
 assert.match(quickjsHeader, /source_maps/);
 
-assert.match(quickjsSource, /x_jsbradgeLineMappings/);
+assert.match(quickjsSource, /x_godottsxLineMappings/);
 assert.match(quickjsSource, /decode_base64_vlq_value/);
 assert.match(quickjsSource, /find_standard_source_map_mapping/);
 assert.match(quickjsSource, /skip_source_map_segment_tail/);
@@ -51,8 +51,8 @@ assert.ok(editorManifest.resources.includes("entry.js.map"));
 assert.equal(editorSourceMap.file, "entry.js");
 assert.equal(editorSourceMap.sources[0], "res://scripts/ts/EditorCommercialRuntimeDemo.ts");
 assert.match(editorSourceMap.mappings, /[A-Za-z0-9+/]/);
-assert.ok(Array.isArray(editorSourceMap.x_jsbradgeLineMappings));
-assert.ok(editorSourceMap.x_jsbradgeLineMappings.length >= 5);
+assert.ok(Array.isArray(editorSourceMap.x_godottsxLineMappings));
+assert.ok(editorSourceMap.x_godottsxLineMappings.length >= 5);
 assert.match(editorTsSource, /throwDiagnosticsProbe\(context\)/);
 
 console.log("Native source map resolution regression passed.");

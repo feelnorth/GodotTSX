@@ -7,7 +7,7 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const reportPath = path.join(root, ".generated/godot-typed-fast-path/godot-typed-fast-path-report.json");
-const registryCppPath = path.join(root, "native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
+const registryCppPath = path.join(root, "native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp");
 
 assert.ok(fs.existsSync(reportPath), "typed fast path report must be generated.");
 assert.ok(fs.existsSync(registryCppPath), "typed binding registry source must exist.");
@@ -67,7 +67,7 @@ for (const codec of ["vector4", "quaternion", "basis", "transform3d", "rect2"]) 
 }
 
 for (const kind of ["VECTOR4", "QUATERNION", "BASIS", "TRANSFORM3D", "RECT2"]) {
-  assert.match(registryCpp, new RegExp(`JsBradgeTypedReturnKind::${kind}`), `${kind} return kind must be used by ptrcall return encoding.`);
+  assert.match(registryCpp, new RegExp(`GodotTSXTypedReturnKind::${kind}`), `${kind} return kind must be used by ptrcall return encoding.`);
 }
 
 console.log("Godot MethodBind ptrcall complex builtin signature-family regression passed.");

@@ -37,7 +37,7 @@ assert.deepEqual(pickManifestContractFields(windows), {
   requestedEngine: "v8",
   availableEngines: ["quickjs-ng", "v8"],
   embeddedJsEngineIncluded: true,
-  runtimeContract: "jsbradge-jsenv-v1",
+  runtimeContract: "godottsx-jsenv-v1",
 });
 assert.equal(windows.commercialSelectable, false);
 assert.equal(windows.artifactKind, "gdextension-dynamic-library");
@@ -55,7 +55,7 @@ assert.throws(
   /embedded_js_engine_artifact_forbidden/,
 );
 assert.doesNotThrow(
-  () => runtimeBackend.assertNoEmbeddedJsEngineArtifacts(["godot/index.wasm", "jsbradge_minigame_js_resources/entry.js"]),
+  () => runtimeBackend.assertNoEmbeddedJsEngineArtifacts(["godot/index.wasm", "godottsx_minigame_js_resources/entry.js"]),
 );
 
 function pickManifestContractFields(manifest) {

@@ -1,4 +1,4 @@
-// 独立GDExtension所有权回归：不链接JsBradge，不改变引擎或生产Host。
+// 独立GDExtension所有权回归：不链接GodotTSX，不改变引擎或生产Host。
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
@@ -11,7 +11,7 @@
 #include <cstdint>
 #include <utility>
 namespace {
-constexpr char marker[] = "JsBradge-Dictionary-Move-Ownership-20261021";
+constexpr char marker[] = "GodotTSX-Dictionary-Move-Ownership-20261021";
 struct Count { int blocks = 0; bool complete = false; };
 bool matches(const void *p, size_t bytes) {
   __try {
@@ -70,10 +70,10 @@ bool exercise(int mode, int64_t bytes) {
 }
 }
 namespace godot {
-class JsBradgeDictionaryMoveProbe : public RefCounted {
-  GDCLASS(JsBradgeDictionaryMoveProbe, RefCounted)
+class GodotTSXDictionaryMoveProbe : public RefCounted {
+  GDCLASS(GodotTSXDictionaryMoveProbe, RefCounted)
  protected:
-  static void _bind_methods() { ClassDB::bind_method(D_METHOD("run"), &JsBradgeDictionaryMoveProbe::run); }
+  static void _bind_methods() { ClassDB::bind_method(D_METHOD("run"), &GodotTSXDictionaryMoveProbe::run); }
  public:
   Dictionary run() const {
     Dictionary result; Array rows; bool passed = true;
@@ -91,10 +91,10 @@ class JsBradgeDictionaryMoveProbe : public RefCounted {
 };
 }
 void initialize_move_probe(godot::ModuleInitializationLevel level) {
-  if (level == godot::MODULE_INITIALIZATION_LEVEL_SCENE) godot::ClassDB::register_class<godot::JsBradgeDictionaryMoveProbe>();
+  if (level == godot::MODULE_INITIALIZATION_LEVEL_SCENE) godot::ClassDB::register_class<godot::GodotTSXDictionaryMoveProbe>();
 }
 void terminate_move_probe(godot::ModuleInitializationLevel) {}
-extern "C" GDExtensionBool GDE_EXPORT jsbradge_dictionary_move_probe_library_init(
+extern "C" GDExtensionBool GDE_EXPORT godottsx_dictionary_move_probe_library_init(
     GDExtensionInterfaceGetProcAddress proc, GDExtensionClassLibraryPtr library, GDExtensionInitialization *initialization) {
   godot::GDExtensionBinding::InitObject init(proc, library, initialization);
   init.register_initializer(initialize_move_probe); init.register_terminator(terminate_move_probe);

@@ -6,17 +6,17 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const moduleHeaderPath = "native/jsbradge_runtime/backends/v8/v8_native_variant_container_methods.h";
-const moduleSourcePath = "native/jsbradge_runtime/backends/v8/v8_native_variant_container_methods.cpp";
-const wrapperSourcePath = "native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.cpp";
-const stringConversionSourcePath = "native/jsbradge_runtime/backends/v8/v8_string_conversion.cpp";
-const typedHeaderPath = "native/jsbradge_runtime/backends/v8/v8_typed_bindings.h";
-const typedSourcePath = "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp";
-const runtimeSourcesPath = "native/jsbradge_runtime/build/scons/runtime_sources.py";
+const moduleHeaderPath = "native/godottsx_runtime/backends/v8/v8_native_variant_container_methods.h";
+const moduleSourcePath = "native/godottsx_runtime/backends/v8/v8_native_variant_container_methods.cpp";
+const wrapperSourcePath = "native/godottsx_runtime/backends/v8/v8_native_variant_wrapper.cpp";
+const stringConversionSourcePath = "native/godottsx_runtime/backends/v8/v8_string_conversion.cpp";
+const typedHeaderPath = "native/godottsx_runtime/backends/v8/v8_typed_bindings.h";
+const typedSourcePath = "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp";
+const runtimeSourcesPath = "native/godottsx_runtime/build/scons/runtime_sources.py";
 const contractPath = "js-core/godot-native-containers.ts";
 const fixturePath = "godot-js-bridge-demo/tests/headless_v8_native_variant_container_validation.gd";
 const runnerPath = "tests/run-godot-v8-native-variant-container-validation.cjs";
-const v8BackendPath = "native/jsbradge_runtime/backends/v8";
+const v8BackendPath = "native/godottsx_runtime/backends/v8";
 const failures = [];
 
 let moduleHeader = "";
@@ -47,10 +47,10 @@ check("Godot String output uses the shared Latin-1/UTF-16 conversion", () => {
   assert.match(conversion, /NewFromTwoByte\s*\(/);
   assert.match(conversion, /0xD800U/);
   assert.match(conversion, /0xDC00U/);
-  assert.match(conversion, /JSBRADGE_STACK_UTF16_CAPACITY/);
+  assert.match(conversion, /GODOTTSX_STACK_UTF16_CAPACITY/);
   assert.match(typedSource, /VariantInternal::get_string\s*\(\s*&value\s*\)/);
   assert.doesNotMatch(typedSource, /make_v8_string\s*\(\s*isolate\s*,\s*String\s*\(\s*value\s*\)\s*\)/);
-  assert.match(moduleHeader, /defined\s*\(\s*DEBUG_ENABLED\s*\)\s*\|\|\s*JSBRADGE_ENABLE_TEST_PROBES/);
+  assert.match(moduleHeader, /defined\s*\(\s*DEBUG_ENABLED\s*\)\s*\|\|\s*GODOTTSX_ENABLE_TEST_PROBES/);
 });
 
 check("constructor initialization uses an explicit native receiver protocol", () => {
@@ -132,7 +132,7 @@ check("all twelve native container types have production templates", () => {
 check("packed conversions enforce range and typed object contracts", () => {
   assert.match(moduleSource, /numeric_limits\s*<\s*uint8_t\s*>/);
   assert.match(moduleSource, /numeric_limits\s*<\s*int32_t\s*>/);
-  assert.match(moduleSource, /JSBRADGE_MAX_SAFE_INTEGER/);
+  assert.match(moduleSource, /GODOTTSX_MAX_SAFE_INTEGER/);
   assert.match(moduleSource, /IsBigInt\s*\(/);
   assert.match(moduleSource, /IsString\s*\(/);
   for (const type of ["VECTOR2", "VECTOR3", "VECTOR4", "COLOR"]) {
@@ -171,11 +171,11 @@ check("packed vector and color conversion uses strict type-specific codecs", () 
   }
   assert.doesNotMatch(
     inputConversion,
-    /v8_value_to_godot_variant|convert_variant_argument|JsBradgeTypedValueCodec/,
+    /v8_value_to_godot_variant|convert_variant_argument|GodotTSXTypedValueCodec/,
   );
   assert.doesNotMatch(
     outputConversion,
-    /godot_variant_to_v8_value|JsBradgeTypedValueCodec/,
+    /godot_variant_to_v8_value|GodotTSXTypedValueCodec/,
   );
 });
 
@@ -187,7 +187,7 @@ check("real V8 container validation loads the commercial native-value prototypes
   assert.match(fixture, /registryImmutable/);
   assert.match(fixture, /vector2PrototypeVisible/);
   assert.match(fixture, /colorPrototypeVisible/);
-  assert.match(runner, /__jsbradgeNativeValuePrototypesV1/);
+  assert.match(runner, /__godottsxNativeValuePrototypesV1/);
   assert.match(runner, /prepareTypedSdkBundle\s*\(/);
   assert.match(runner, /businessLogicOwner:\s*["']typescript["']/);
 });
@@ -196,8 +196,8 @@ check("nested containers use structural identity and bounded snapshots", () => {
   assert.match(moduleSource, /make_v8_native_variant_wrapper\s*\(/);
   assert.match(moduleSource, /JSB_CYCLIC_VARIANT_SNAPSHOT/);
   assert.match(moduleSource, /JSB_VARIANT_SNAPSHOT_LIMIT_EXCEEDED/);
-  assert.match(moduleSource, /JSBRADGE_VARIANT_SNAPSHOT_MAX_DEPTH/);
-  assert.match(moduleSource, /JSBRADGE_VARIANT_SNAPSHOT_MAX_NODES/);
+  assert.match(moduleSource, /GODOTTSX_VARIANT_SNAPSHOT_MAX_DEPTH/);
+  assert.match(moduleSource, /GODOTTSX_VARIANT_SNAPSHOT_MAX_NODES/);
   assert.match(moduleSource, /UtilityFunctions::is_same\s*\(/);
   assert.doesNotMatch(moduleSource, /_native_ptr\s*\(\s*\)/);
   assert.match(moduleSource, /SnapshotPathGuard/);
@@ -224,8 +224,8 @@ check("generic V8 input conversion is cycle-safe, bounded, and integer-lossless"
   typedSource = read(typedSourcePath);
   assert.match(typedSource, /V8VariantInputConversionContext/);
   assert.match(typedSource, /V8VariantInputPathGuard/);
-  assert.match(typedSource, /JSBRADGE_VARIANT_INPUT_MAX_DEPTH/);
-  assert.match(typedSource, /JSBRADGE_VARIANT_INPUT_MAX_NODES/);
+  assert.match(typedSource, /GODOTTSX_VARIANT_INPUT_MAX_DEPTH/);
+  assert.match(typedSource, /GODOTTSX_VARIANT_INPUT_MAX_NODES/);
   assert.match(typedSource, /JSB_CYCLIC_VARIANT_INPUT/);
   assert.match(typedSource, /JSB_VARIANT_INPUT_LIMIT_EXCEEDED/);
   assert.match(typedSource, /StrictEquals\s*\(/);
@@ -238,7 +238,7 @@ check("generic V8 input conversion is cycle-safe, bounded, and integer-lossless"
   assert.match(scalarConversion, /v8_bigint_to_int64\s*\(/);
   assert.match(scalarConversion, /std::isfinite\s*\(/);
   assert.match(scalarConversion, /std::trunc\s*\(/);
-  assert.match(scalarConversion, /JSBRADGE_MAX_SAFE_INTEGER/);
+  assert.match(scalarConversion, /GODOTTSX_MAX_SAFE_INTEGER/);
   assert.doesNotMatch(
     scalarConversion,
     /const\s+int64_t\s+integer\s*=\s*int64_t\s*\(\s*number\s*\)/,
@@ -451,7 +451,7 @@ check("real fixture names every packed type and concrete numeric boundary", () =
   assert.match(selfTest, /numeric_limits\s*<\s*int32_t\s*>\s*::\s*min\s*\(\s*\)/);
   assert.match(selfTest, /numeric_limits\s*<\s*int32_t\s*>\s*::\s*max\s*\(\s*\)/);
   assert.match(selfTest, /positive_two_to_63/);
-  assert.match(selfTest, /JSBRADGE_MAX_SAFE_INTEGER/);
+  assert.match(selfTest, /GODOTTSX_MAX_SAFE_INTEGER/);
 
   const float32 = functionBody(moduleSource, "run_float32_boundary_fixture");
   const float64 = functionBody(moduleSource, "run_float64_boundary_fixture");

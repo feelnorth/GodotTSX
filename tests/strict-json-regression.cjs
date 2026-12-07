@@ -10,11 +10,11 @@ assert.deepEqual(
 );
 assert.doesNotThrow(() => parseStrictJson('{"left":{"id":1},"right":{"id":2}}'));
 assert.throws(
-  () => parseStrictJson('{"engine":"jsbradge","engine":"godotjs"}', "duplicate fixture"),
+  () => parseStrictJson('{"engine":"godottsx","engine":"godotjs"}', "duplicate fixture"),
   /duplicate JSON object key.*engine/i,
 );
 assert.throws(
-  () => parseStrictJson('{"engine":"jsbradge","\\u0065ngine":"godotjs"}', "escaped duplicate fixture"),
+  () => parseStrictJson('{"engine":"godottsx","\\u0065ngine":"godotjs"}', "escaped duplicate fixture"),
   /duplicate JSON object key.*engine/i,
 );
 assert.throws(() => parseStrictJson('{"value":01}'), /JSON|number|object/i);

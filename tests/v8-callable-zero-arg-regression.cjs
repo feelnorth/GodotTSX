@@ -7,7 +7,7 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const source = fs.readFileSync(
-  path.join(root, "native", "jsbradge_runtime", "backends", "v8", "v8_typed_bindings.cpp"),
+  path.join(root, "native", "godottsx_runtime", "backends", "v8", "v8_typed_bindings.cpp"),
   "utf8",
 );
 
@@ -23,7 +23,7 @@ assert.match(
 );
 assert.doesNotMatch(
   invoke.slice(0, invoke.indexOf("if (argument_count == 0)")),
-  /std::array<v8::Local<v8::Value>\s*,\s*JSBRADGE_TYPED_MAX_ARGS>/u,
+  /std::array<v8::Local<v8::Value>\s*,\s*GODOTTSX_TYPED_MAX_ARGS>/u,
   "zero-argument path must not construct the fixed argument array first",
 );
 

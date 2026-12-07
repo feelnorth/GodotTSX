@@ -19,7 +19,7 @@ async function runDirectBindingAndCliTests() {
   const artifact = windowsV8RuntimeArtifactDefinition(root, { bindingProfile: "compact", testProbes: false });
   assertNativeRuntimeArtifactFresh({ root, ...artifact, artifactLabel: "windows-v8-compact-exports", requireProvenance: false });
   const defaultOfficialBin = [
-    process.env.JSBRADGE_OFFICIAL_GODOT_BIN,
+    process.env.GODOTTSX_OFFICIAL_GODOT_BIN,
     path.join(root, ".tools/godot-dotnet/Godot_v4.6.2-stable_mono_win64/Godot_v4.6.2-stable_mono_win64.exe"),
     path.join(root, ".tools/godot-standard-4.6.2/Godot_v4.6.2-stable_win64.exe"),
   ].find((c) => c && fs.existsSync(c));
@@ -30,14 +30,14 @@ async function runDirectBindingAndCliTests() {
   fs.mkdirSync(projectDir, { recursive: true });
 
   try {
-    const cli = path.join(root, "tools/jsbradge-cli/jsbradge-cli.cjs");
+    const cli = path.join(root, "tools/godottsx-cli/godottsx-cli.cjs");
     const initRun = spawnSync(process.execPath, [cli, "init", "--project", projectDir, "--profile", "compact"], {
       cwd: root,
       encoding: "utf8",
     });
     assert.equal(initRun.status, 0, initRun.stderr || initRun.stdout);
     assert.ok(fs.existsSync(path.join(projectDir, ".vscode/launch.json")), "CLI init must write .vscode/launch.json");
-    assert.ok(fs.existsSync(path.join(projectDir, "libs/jsbradge/package.json")), "CLI init must sync libs/jsbradge");
+    assert.ok(fs.existsSync(path.join(projectDir, "libs/godottsx/package.json")), "CLI init must sync libs/godottsx");
 
     // Zero-boilerplate TS script (pure @gdclass / @gdexport decorators)
     const scriptDir = path.join(projectDir, "scripts/ts");
@@ -45,7 +45,7 @@ async function runDirectBindingAndCliTests() {
     fs.writeFileSync(
       path.join(scriptDir, "ZeroBoilerplateHero.ts"),
       [
-        'import { GodotBehaviour, gdclass, gdexport, Vector2, Color, Rect2 } from "../../libs/jsbradge/types/index.js";',
+        'import { GodotBehaviour, gdclass, gdexport, Vector2, Color, Rect2 } from "../../libs/godottsx/types/index.js";',
         "",
         '@gdclass({ name: "ZeroBoilerplateHero", base: "Node2D" })',
         "export class ZeroBoilerplateHero extends GodotBehaviour {",
@@ -97,32 +97,32 @@ async function runDirectBindingAndCliTests() {
     });
     assert.equal(bundleRun.status, 0, bundleRun.stderr || bundleRun.stdout);
     assert.ok(fs.existsSync(path.join(projectDir, "bundle/entry.js.map")), "CLI bundle --sourcemap must produce entry.js.map");
-    assert.ok(fs.existsSync(path.join(projectDir, "bundle/jsbradge.bundle.json")));
+    assert.ok(fs.existsSync(path.join(projectDir, "bundle/godottsx.bundle.json")));
 
-    // Stage runtime DLL & project.godot (with Autoload-like root JsBradgeRuntime test)
-    const stagedDll = path.join(projectDir, "addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll");
+    // Stage runtime DLL & project.godot (with Autoload-like root GodotTSXRuntime test)
+    const stagedDll = path.join(projectDir, "addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll");
     fs.mkdirSync(path.dirname(stagedDll), { recursive: true });
     fs.copyFileSync(
-      path.join(projectDir, "addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"),
+      path.join(projectDir, "addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"),
       stagedDll,
     );
     fs.writeFileSync(
-      path.join(projectDir, "addons/jsbradge_runtime/runtime.gdextension"),
+      path.join(projectDir, "addons/godottsx_runtime/runtime.gdextension"),
       [
         "[configuration]",
-        'entry_symbol = "jsbradge_runtime_library_init"',
+        'entry_symbol = "godottsx_runtime_library_init"',
         'compatibility_minimum = "4.4"',
         "reloadable = false",
         "[libraries]",
-        'windows.debug.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
-        'windows.release.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
-        'windows.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
+        'windows.debug.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+        'windows.release.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+        'windows.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
         "",
       ].join("\n"),
       "utf8",
     );
     fs.mkdirSync(path.join(projectDir, ".godot"), { recursive: true });
-    fs.writeFileSync(path.join(projectDir, ".godot/extension_list.cfg"), "res://addons/jsbradge_runtime/runtime.gdextension\n", "utf8");
+    fs.writeFileSync(path.join(projectDir, ".godot/extension_list.cfg"), "res://addons/godottsx_runtime/runtime.gdextension\n", "utf8");
     fs.writeFileSync(path.join(projectDir, ".godot/global_script_class_cache.cfg"), "list=[]\n", "utf8");
     fs.writeFileSync(path.join(projectDir, "project.godot"), 'config_version=5\n\n[application]\nconfig/name="ZbDirectBinding"\n', "utf8");
 
@@ -133,8 +133,8 @@ async function runDirectBindingAndCliTests() {
         "func _init() -> void:",
         '\tcall_deferred("_run")',
         "func _run() -> void:",
-        '\tvar rt: Node = ClassDB.instantiate("JsBradgeRuntime")',
-        '\trt.name = "JsBradgeRuntime"',
+        '\tvar rt: Node = ClassDB.instantiate("GodotTSXRuntime")',
+        '\trt.name = "GodotTSXRuntime"',
         "\troot.add_child(rt)",
         '\tvar s: Script = ResourceLoader.load("res://scripts/ts/ZeroBoilerplateHero.ts")',
         "\tassert(s != null)",
@@ -175,9 +175,9 @@ async function runDirectBindingAndCliTests() {
         '\t\tif candidate != null and candidate.has_method("make_editor_template"):',
         "\t\t\tts_lang = candidate",
         "\t\t\tbreak",
-        '\tassert(ts_lang != null, "JsBradgeTS language must be registered")',
+        '\tassert(ts_lang != null, "GodotTSX language must be registered")',
         '\tvar tpl_script: Script = ts_lang.call("make_editor_template", "Hero", "Node2D")',
-        '\tassert(tpl_script != null, "make_editor_template must return JsBradgeScript")',
+        '\tassert(tpl_script != null, "make_editor_template must return GodotTSXScript")',
         "\tvar tpl_src := tpl_script.source_code",
         '\tassert(tpl_src.contains("@gdclass({ name: \\"Hero\\", base: \\"Node2D\\" })"), "Template must emit @gdclass")',
         '\tassert(tpl_src.contains("@gdexport("), "Default template must emit @gdexport")',

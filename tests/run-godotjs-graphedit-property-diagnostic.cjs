@@ -28,7 +28,7 @@ fs.writeFileSync(path.join(projectDir, ".godot", "global_script_class_cache.cfg"
 stageBenchmarkEvidenceExtension(projectDir);
 fs.writeFileSync(projectPath, [
   "config_version=5", "", "[application]", "",
-  'config/name="JsBradge GodotJS GraphEdit Diagnostic"',
+  'config/name="GodotTSX GodotJS GraphEdit Diagnostic"',
   'run/main_scene="res://main.tscn"',
   'config/features=PackedStringArray("4.6")', "", "[rendering]",
   'renderer/rendering_method="gl_compatibility"', "",

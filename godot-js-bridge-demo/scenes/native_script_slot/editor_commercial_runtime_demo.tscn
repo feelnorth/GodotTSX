@@ -4,7 +4,7 @@
 
 [node name="EditorCommercialRuntimeDemo" type="Node3D"]
 
-[node name="JsBradgeRuntime" type="JsBradgeRuntime" parent="."]
+[node name="GodotTSXRuntime" type="GodotTSXRuntime" parent="."]
 
 [node name="CommercialScriptedNode" type="Node3D" parent="."]
 script = ExtResource("1_editor_commercial_ts")

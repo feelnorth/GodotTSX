@@ -6,12 +6,12 @@ const { createVisibleMojibakePattern } = require("./helpers/chinese-readability.
 const root = path.resolve(__dirname, "..");
 const runner = fs.readFileSync(path.join(root, "tests", "run-godot-android-embedded-export.cjs"), "utf8");
 
-assert.match(runner, /JSBRADGE_GODOT_PROJECT_PATH/);
-assert.match(runner, /JSBRADGE_EXPECTED_NATIVE_RUNTIME_BACKEND/);
-assert.match(runner, /JSBRADGE_ANDROID_RUNTIME_ARCH/);
+assert.match(runner, /GODOTTSX_GODOT_PROJECT_PATH/);
+assert.match(runner, /GODOTTSX_EXPECTED_NATIVE_RUNTIME_BACKEND/);
+assert.match(runner, /GODOTTSX_ANDROID_RUNTIME_ARCH/);
 assert.match(runner, /androidNativeRuntimeArch/);
 assert.match(runner, /androidApkRuntimeEntryName/);
-assert.match(runner, /lib\/x86_64\/libjsbradge_runtime\.so/);
+assert.match(runner, /lib\/x86_64\/libgodottsx_runtime\.so/);
 assert.match(runner, /expectedRuntimeBackend/);
 assert.match(runner, /runtimeBackend: expectedRuntimeBackend/);
 assert.match(runner, /patchAndroidExportArchitectures/);

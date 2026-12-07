@@ -3,127 +3,127 @@
 
   var capabilitiesModule = typeof require === 'function'
     ? require('./capabilities.js')
-    : root.__jsbradgeGodotCapabilitiesModule;
+    : root.__godottsxGodotCapabilitiesModule;
   var diagnosticsModule = typeof require === 'function'
     ? require('./diagnostics.js')
-    : root.__jsbradgeGodotDiagnosticsModule;
+    : root.__godottsxGodotDiagnosticsModule;
   var loggerModule = typeof require === 'function'
     ? require('./logger.js')
-    : root.__jsbradgeGodotLoggerModule;
+    : root.__godottsxGodotLoggerModule;
   var commonModule = typeof require === 'function'
     ? require('./common.js')
-    : root.__jsbradgeGodotCommonModule;
+    : root.__godottsxGodotCommonModule;
   var responseModule = typeof require === 'function'
     ? require('./response.js')
-    : root.__jsbradgeGodotResponseModule;
+    : root.__godottsxGodotResponseModule;
   var utilModule = typeof require === 'function'
     ? require('./util.js')
-    : root.__jsbradgeGodotUtilModule;
+    : root.__godottsxGodotUtilModule;
   var utilsModule = typeof require === 'function'
     ? require('./utils.js')
-    : root.__jsbradgeGodotUtilsModule;
+    : root.__godottsxGodotUtilsModule;
   var lifecycleModule = typeof require === 'function'
     ? require('./lifecycle.js')
-    : root.__jsbradgeGodotLifecycleModule;
+    : root.__godottsxGodotLifecycleModule;
   var updateModule = typeof require === 'function'
     ? require('./update.js')
-    : root.__jsbradgeGodotUpdateModule;
+    : root.__godottsxGodotUpdateModule;
   var fsModule = typeof require === 'function'
     ? require('./fs.js')
-    : root.__jsbradgeGodotFileSystemModule;
+    : root.__godottsxGodotFileSystemModule;
   var resTypeModule = typeof require === 'function'
     ? require('./res-type.js')
-    : root.__jsbradgeGodotResTypeModule;
+    : root.__godottsxGodotResTypeModule;
   var fileInfoModule = typeof require === 'function'
     ? require('./file-info.js')
-    : root.__jsbradgeGodotFileInfoModule;
+    : root.__godottsxGodotFileInfoModule;
   var resourceModule = typeof require === 'function'
     ? require('./resource.js')
-    : root.__jsbradgeGodotResourceModule;
+    : root.__godottsxGodotResourceModule;
   var cacheModule = typeof require === 'function'
     ? require('./cache.js')
-    : root.__jsbradgeGodotCacheModule;
+    : root.__godottsxGodotCacheModule;
   var storageModule = typeof require === 'function'
     ? require('./storage.js')
-    : root.__jsbradgeGodotStorageModule;
+    : root.__godottsxGodotStorageModule;
   var networkModule = typeof require === 'function'
     ? require('./network.js')
-    : root.__jsbradgeGodotNetworkModule;
+    : root.__godottsxGodotNetworkModule;
   var canvasModule = typeof require === 'function'
     ? require('./canvas.js')
-    : root.__jsbradgeGodotCanvasModule;
+    : root.__godottsxGodotCanvasModule;
   var canvasContextModule = typeof require === 'function'
     ? require('./canvas-context.js')
-    : root.__jsbradgeGodotCanvasContextModule;
+    : root.__godottsxGodotCanvasContextModule;
   var wxApiModule = typeof require === 'function'
     ? require('./wx-api.js')
-    : root.__jsbradgeGodotWxApiModule;
+    : root.__godottsxGodotWxApiModule;
   var touchModule = typeof require === 'function'
     ? require('./touch/index.js')
-    : root.__jsbradgeGodotTouchModule;
+    : root.__godottsxGodotTouchModule;
   var keyboardModule = typeof require === 'function'
     ? require('./keyboard.js')
-    : root.__jsbradgeGodotKeyboardModule;
+    : root.__godottsxGodotKeyboardModule;
   var openDataModule = typeof require === 'function'
     ? require('./open-data.js')
-    : root.__jsbradgeGodotOpenDataModule;
+    : root.__godottsxGodotOpenDataModule;
   var audioModule = typeof require === 'function'
     ? require('./audio/index.js')
-    : root.__jsbradgeGodotAudioModule;
+    : root.__godottsxGodotAudioModule;
   var fontModule = typeof require === 'function'
     ? require('./font/index.js')
-    : root.__jsbradgeGodotFontModule;
+    : root.__godottsxGodotFontModule;
   var textureModule = typeof require === 'function'
     ? require('./texture.js')
-    : root.__jsbradgeGodotTextureModule;
+    : root.__godottsxGodotTextureModule;
   var authModule = typeof require === 'function'
     ? require('./auth.js')
-    : root.__jsbradgeGodotAuthModule;
+    : root.__godottsxGodotAuthModule;
   var userModule = typeof require === 'function'
     ? require('./user.js')
-    : root.__jsbradgeGodotUserModule;
+    : root.__godottsxGodotUserModule;
   var shareModule = typeof require === 'function'
     ? require('./share.js')
-    : root.__jsbradgeGodotShareModule;
+    : root.__godottsxGodotShareModule;
   var videoModule = typeof require === 'function'
     ? require('./media/video.js')
-    : root.__jsbradgeGodotVideoModule;
+    : root.__godottsxGodotVideoModule;
   var recorderModule = typeof require === 'function'
     ? require('./media/recorder.js')
-    : root.__jsbradgeGodotRecorderModule;
+    : root.__godottsxGodotRecorderModule;
   var gameRecorderModule = typeof require === 'function'
     ? require('./media/game-recorder.js')
-    : root.__jsbradgeGodotGameRecorderModule;
+    : root.__godottsxGodotGameRecorderModule;
   var videoDecoderModule = typeof require === 'function'
     ? require('./media/video-decoder.js')
-    : root.__jsbradgeGodotVideoDecoderModule;
+    : root.__godottsxGodotVideoDecoderModule;
   var cameraModule = typeof require === 'function'
     ? require('./media/camera.js')
-    : root.__jsbradgeGodotCameraModule;
+    : root.__godottsxGodotCameraModule;
   var adModule = typeof require === 'function'
     ? require('./ad.js')
-    : root.__jsbradgeGodotAdModule;
+    : root.__godottsxGodotAdModule;
   var cloudModule = typeof require === 'function'
     ? require('./cloud.js')
-    : root.__jsbradgeGodotCloudModule;
+    : root.__godottsxGodotCloudModule;
   var gameClubModule = typeof require === 'function'
     ? require('./game-club.js')
-    : root.__jsbradgeGodotGameClubModule;
+    : root.__godottsxGodotGameClubModule;
   var chatModule = typeof require === 'function'
     ? require('./chat.js')
-    : root.__jsbradgeGodotChatModule;
+    : root.__godottsxGodotChatModule;
   var bluetoothModule = typeof require === 'function'
     ? require('./bluetooth/index.js')
-    : root.__jsbradgeGodotBluetoothModule;
+    : root.__godottsxGodotBluetoothModule;
   var tcpSocketModule = typeof require === 'function'
     ? require('./TCPSocket/index.js')
-    : root.__jsbradgeGodotTCPSocketModule;
+    : root.__godottsxGodotTCPSocketModule;
   var udpSocketModule = typeof require === 'function'
     ? require('./UDPSocket/index.js')
-    : root.__jsbradgeGodotUDPSocketModule;
+    : root.__godottsxGodotUDPSocketModule;
   var sensorsModule = typeof require === 'function'
     ? require('./gyroscope/index.js')
-    : root.__jsbradgeGodotSensorsModule;
+    : root.__godottsxGodotSensorsModule;
 
   var VERSION = '0.1.0';
   var STAGE_B = Object.freeze({
@@ -389,5 +389,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotSdkModule = exportsObject;
+  root.__godottsxGodotSdkModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

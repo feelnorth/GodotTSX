@@ -23,17 +23,17 @@ const generator = read(
   "tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs",
 );
 const registryHeader = read(
-  "native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h",
+  "native/godottsx_runtime/core/godottsx_typed_binding_registry.h",
 );
 const v8Header = read(
-  "native/jsbradge_runtime/backends/v8/v8_typed_bindings.h",
+  "native/godottsx_runtime/backends/v8/v8_typed_bindings.h",
 );
 const v8Source = read(
-  "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp",
+  "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp",
 );
 const generated = readRepositoryGeneratedTypedBindings(root);
 const generatedFast = read(
-  "native/jsbradge_runtime/generated/godot_v8_fast_bindings.cpp",
+  "native/godottsx_runtime/generated/godot_v8_fast_bindings.cpp",
 );
 const packageJson = JSON.parse(read("package.json"));
 
@@ -42,7 +42,7 @@ assert.match(normalizer, /returnMeta/u, "全量注册表必须保留 Godot 返�
 for (const marker of [
   "directTwoScalarArgScalarReturnMethodKinds",
   "collectV8FastTwoScalarArgScalarReturnMethods",
-  "JsBradgeTypedDirectRawArgsScalarMethodThunk",
+  "GodotTSXTypedDirectRawArgsScalarMethodThunk",
   "dispatch_v8_generated_raw_args_bool_method",
   "dispatch_v8_generated_raw_args_int_method",
   "dispatch_v8_generated_raw_args_float_method",
@@ -123,9 +123,9 @@ assert.match(
   /jsb_v8_fast_int_int_arg_int_FontFile_get_extra_spacing/u,
   "int64 返回值不得通过 double 或 32 位 Fast API 偷换语义",
 );
-assert.match(generated, /JsBradgeTypedReturnKind::BOOL/u);
-assert.match(generated, /JsBradgeTypedReturnKind::INT/u);
-assert.match(generated, /JsBradgeTypedReturnKind::FLOAT/u);
+assert.match(generated, /GodotTSXTypedReturnKind::BOOL/u);
+assert.match(generated, /GodotTSXTypedReturnKind::INT/u);
+assert.match(generated, /GodotTSXTypedReturnKind::FLOAT/u);
 
 assert.match(
   packageJson.scripts["test:engine-typed-host-windows-stage"],

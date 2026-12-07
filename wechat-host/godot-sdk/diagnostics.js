@@ -77,5 +77,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotDiagnosticsModule = exportsObject;
+  root.__godottsxGodotDiagnosticsModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

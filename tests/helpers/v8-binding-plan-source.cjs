@@ -25,7 +25,7 @@ function createV8BindingPlanSource() {
 ${createV8StringInputSource()}
 const BINDING_PLAN_ITERATIONS = ${BINDING_PLAN_ITERATIONS};
 const BINDING_PLAN_WARM_ITERATIONS = ${BINDING_PLAN_WARM_ITERATIONS};
-const bindingPlanMethodIds = require("./jsbradge/generated/godot.typed.ids.js").GODOT_TYPED_METHOD_IDS;
+const bindingPlanMethodIds = require("./godottsx/generated/godot.typed.ids.js").GODOT_TYPED_METHOD_IDS;
 let bindingPlanState = null;
 function runBindingPlan(event) {
   const checks = [];
@@ -329,7 +329,7 @@ function createV8BindingPlanFixture() {
   return String.raw`
 var binding_plan_phases: Dictionary = {}
 
-func _binding_plan_snapshot(runtime: JsBradgeRuntime) -> Dictionary:
+func _binding_plan_snapshot(runtime: GodotTSXRuntime) -> Dictionary:
   var health: Dictionary = runtime.get_runtime_health()
   var source: Dictionary = runtime.get_methodbind_ptrcall_report()
   var registry: Dictionary = {}
@@ -345,13 +345,13 @@ func _binding_plan_snapshot(runtime: JsBradgeRuntime) -> Dictionary:
     "engineTypedHost": health.get("engineTypedHost", {}),
   }
 
-func _binding_plan_call(runtime: JsBradgeRuntime, phase: String) -> Dictionary:
+func _binding_plan_call(runtime: GodotTSXRuntime, phase: String) -> Dictionary:
   var result: Dictionary = runtime.call_ts_instance("binding-plan.%s" % phase, {})
   if result.get("ok", false) != true:
     failures.append("binding-plan.%s" % phase)
   return result
 
-func _run_binding_plan(runtime: JsBradgeRuntime) -> Dictionary:
+func _run_binding_plan(runtime: GodotTSXRuntime) -> Dictionary:
   binding_plan_phases["setup"] = _binding_plan_call(runtime, "setup")
   if binding_plan_phases["setup"].get("ok", false) == true:
     binding_plan_phases["warm"] = _binding_plan_call(runtime, "warm")

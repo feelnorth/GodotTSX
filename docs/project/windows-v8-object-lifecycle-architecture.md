@@ -1,10 +1,10 @@
 # Windows V8 对象生命周期架构
 
-**2026-10-30 用户最新部署约束：** 生命周期能力优先通过公开 GDExtension 在 DLL 内实现；不到万不得已不自行编译 Godot，任何引擎例外须先证明公开接口缺口并取得针对性批准。下文 Engine-resident Object Host/session-token 描述保留为当前 c88a 与历史实现事实，不再是必须保留定制引擎的产品限制。外部 pointer map＋弱引用、现有 generation/epoch、安全回收及孤儿 Node GC 义务保持。library binding 与 godot-cpp／多 Runtime 共存、构造／Ref释放和卸载事务尚未完成迁移设计，不能直接换token或删除安全检查。详见[源码审查](jsbradge-stock-gdextension-feasibility-audit-2026-10-30.md)及唯一状态93.220。
+**2026-10-30 用户最新部署约束：** 生命周期能力优先通过公开 GDExtension 在 DLL 内实现；不到万不得已不自行编译 Godot，任何引擎例外须先证明公开接口缺口并取得针对性批准。下文 Engine-resident Object Host/session-token 描述保留为当前 c88a 与历史实现事实，不再是必须保留定制引擎的产品限制。外部 pointer map＋弱引用、现有 generation/epoch、安全回收及孤儿 Node GC 义务保持。library binding 与 godot-cpp／多 Runtime 共存、构造／Ref释放和卸载事务尚未完成迁移设计，不能直接换token或删除安全检查。详见[源码审查](godottsx-stock-gdextension-feasibility-audit-2026-10-30.md)及唯一状态93.220。
 
 最新补正（2026-09-10，18.16 Runtime-only 批）：后文按日期保留的“Ref 回调只发布／入队”及“通知严格交替／最后 bool 即当前状态”均不是当前完整合同。owner-thread true 在入队后单向提升现有根，worker 只发布；GC prologue 和首次 wrapper 绑定对未核对通知保守保活，GC 内不查 Host。正常安全点通过既有 Host V1 query_binding_state 查询实际计数；失败或出现新通知不消费旧快照，保留 queue pin、native retain 和强根，待后续核对。attach／constructor 不吞掉已到达通知；weak first-pass 只 Reset，不复活；已真正回收后的迟到 Ref 按原 4.2／12.2 冷重建许可处理。18.15 的确切一份 retain 归还、detach 后退休收尾和失败重试不变。实际产物及有限交错测试仅由 Windows 状态第三十八节维护，不称全部 GC 并发证明；18.14 的 Godot 核心改造已撤回，Host／Godot 核心、外部 identity map 与孤儿 Node GC 均未改。
 
-本文保留当前实现与历史专项证明；目标架构以 [2026-09-07 独立审查稿及第十二节实施合同](jsbradge-final-architecture-and-handoff-2026-09-04.md) 为准。当前确认业务销毁与桥接回收的职责分离，现有孤儿 GC 兜底保留；旧 D1 删减提案不是当前实施前提，GC 所有权语义未切换。
+本文保留当前实现与历史专项证明；目标架构以 [2026-09-07 独立审查稿及第十二节实施合同](godottsx-final-architecture-and-handoff-2026-09-04.md) 为准。当前确认业务销毁与桥接回收的职责分离，现有孤儿 GC 兜底保留；旧 D1 删减提案不是当前实施前提，GC 所有权语义未切换。
 
 状态（2026-09-08）：第十七节安全修正优先于此前 I3 的充分性证明。release 存活/session/generation 校验及 Fast API 隔离继续保留，Host ABI 未改。普通实例 native-slot 与外部 identity map 的结构／功能验收事实见 `windows-v8-runtime-status.md` 第二十节，对当前完整候选的最新单次正式性能失败见第二十一节。实施合同在唯一目标架构第十二节；保留必要安全检查，当前不默认追加局部优化或新的生命周期改造。本次性能验收没有修改 Runtime。
 
@@ -22,7 +22,7 @@
 | GodotJS | `b1d8b3f4d4688d216657364ddc53db0813444411` |
 | Godot 4.6.2 | `001aa128b1cd80dc4e47e823c360bccf45ed6bad` |
 | godot-cpp | `6c9ee5d7ea2d94051968c4c048309eb6b3b04b5d` |
-| JsBradge | `codex/full-commercial-framework@c43b5967` 当前工作树 |
+| GodotTSX | `codex/full-commercial-framework@c43b5967` 当前工作树 |
 
 历史 benchmark 不参与本次架构判断。判断依据是源码调用链、共同成本和可消除成本。
 
@@ -108,15 +108,15 @@ Godot instance-binding free callback
 
 GodotJS 的优势是身份、RefCounted、native free、V8 两阶段 GC、线程转交和 teardown 位于同一个模型。其通用成本也很清楚：ObjectDB 同时维护 slot array、pointer index 和锁；receiver、native free 与 GC 会重复进入对象表。源码中的 raw pointer index 标记和 free path TODO 也说明它不是无条件最优实现。
 
-## 四、JsBradge 当前对象链路
+## 四、GodotTSX 当前对象链路
 
 主要源码：
 
-- `native/jsbradge_engine_typed_host/engine_object_host.cpp`
-- `native/jsbradge_runtime/core/jsbradge_engine_object_host_abi.h`
-- `native/jsbradge_runtime/core/jsbradge_engine_object_host_client.cpp`
-- `native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp`
-- `native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp`
+- `native/godottsx_engine_typed_host/engine_object_host.cpp`
+- `native/godottsx_runtime/core/godottsx_engine_object_host_abi.h`
+- `native/godottsx_runtime/core/godottsx_engine_object_host_client.cpp`
+- `native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp`
+- `native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp`
 
 JS 构造：
 
@@ -168,7 +168,7 @@ Runtime 不维护全局 pointer-to-record 对象数据库。Godot Object 的 ins
 
 ## 五、成本判断与当前缺口
 
-| 事件 | Puerts | GodotJS | JsBradge 当前实现 |
+| 事件 | Puerts | GodotJS | GodotTSX 当前实现 |
 | --- | --- | --- | --- |
 | identity 命中 | pointer map + TypeId 链 | ObjectDB lock + pointer map + slot | Object 本地 binding mutex + token 短数组 |
 | receiver 参数 | raw pointer | internal field + ObjectDB verify | arena + epoch + generation |
@@ -263,8 +263,8 @@ Runtime wrapper 精确持有一次引用。外部引用变化由 Host callback �
 | --- | --- |
 | Puerts | raw pointer hash lookup、TypeId 节点 lookup |
 | GodotJS | ObjectDB 读锁、pointer hash lookup、slot lookup、Global 读取 |
-| JsBradge 旧实现 | godot-cpp instance binding、Object Host session binding lookup、stable record 校验、Global 读取 |
-| JsBradge 当前 direct V8 主链 | raw Engine Object、Object Host session binding lookup、stable record 校验、Global 读取 |
+| GodotTSX 旧实现 | godot-cpp instance binding、Object Host session binding lookup、stable record 校验、Global 读取 |
+| GodotTSX 当前 direct V8 主链 | raw Engine Object、Object Host session binding lookup、stable record 校验、Global 读取 |
 
 这一步证明推荐路线可以在不复制 GodotJS ObjectDB 的前提下删除 Runtime 自己引入的 wrapper-first 成本，但它还没有覆盖所有 generated thunk。
 
@@ -279,7 +279,7 @@ Runtime wrapper 精确持有一次引用。外部引用变化由 Host callback �
 
 下一步只做一个系统性改动：把 generated method/property thunk 的 Engine Typed Host 分支统一前移到 wrapper 物化之前。
 
-1. receiver ABI 使用 `JsBradgeValidatedObject`/raw Engine owner，不以 `Object *` 作为 Host 热链入口。
+1. receiver ABI 使用 `GodotTSXValidatedObject`/raw Engine owner，不以 `Object *` 作为 Host 热链入口。
 2. Object 参数在 Host 分支解码为 raw Engine owner；只有 Host 不可用的冷路径才解码为 godot-cpp wrapper。
 3. scalar、flat value、native Variant 与普通 property thunk 使用同一 raw receiver 原则，不允许 property accessor 在 Host 前调用 `internal::get_object_instance_binding`。
 4. 生成器必须覆盖全族、重复生成 SHA 幂等，并由静态门禁证明没有具体类名或方法名特调。
@@ -293,13 +293,13 @@ Runtime wrapper 精确持有一次引用。外部引用变化由 Host callback �
 - weak callback 后重新物化必须复用原 record，不能让同一 session、同一 native Object 同时存在两个 active record。
 - 动态派生类型在首次 miss 时仍由 godot-cpp wrapper/registry 确认；identity hit 直接采用 record 已冻结的动态 class id。
 
-该方案在理论上严格少于 GodotJS 的 ObjectDB lock + pointer map + slot 成本，也少于 JsBradge 当前的 wrapper-first 成本；这是值得实施并进入后续正式性能准入的结构性优势。源码成本减少不等同于已证明超过 20%，正式结论仍只能来自既定 canonical 门禁。
+该方案在理论上严格少于 GodotJS 的 ObjectDB lock + pointer map + slot 成本，也少于 GodotTSX 当前的 wrapper-first 成本；这是值得实施并进入后续正式性能准入的结构性优势。源码成本减少不等同于已证明超过 20%，正式结论仍只能来自既定 canonical 门禁。
 
 ## 十三、源码设计评审：显式 Object.free 与自动 GC 所有权分离
 
 ### 13.1 正式失败与精确调用链
 
-2026-09-03 的单次正式 run 在 GodotJS slot 1 发布有效样本后，于 JsBradge slot 1 的 raw publication 前失败。非计时、同 DLL 的场景隔离确认：`object_create_free` 按正式 10,000 次、20 轮预热、20 轮测量完整通过；失败精确发生在紧随其后的 `object_return_first_materialization` 第 1 次预热：
+2026-09-03 的单次正式 run 在 GodotJS slot 1 发布有效样本后，于 GodotTSX slot 1 的 raw publication 前失败。非计时、同 DLL 的场景隔离确认：`object_create_free` 按正式 10,000 次、20 轮预热、20 轮测量完整通过；失败精确发生在紧随其后的 `object_return_first_materialization` 第 1 次预热：
 
 ```text
 Node::duplicate()
@@ -313,9 +313,9 @@ Node::duplicate()
   -> 以 ENGINE_OWNED_OBJECT 拒绝
 ```
 
-返回对象被标为 Engine-owned 本身不是根因。GodotJS 也只把 JS constructor 创建的非 Ref 对象标为 `js_owned_non_ref`，普通方法返回对象默认不获得自动 GC 销毁权。根因是 JsBradge 把这项 **自动 GC 策略** 错误地复用于用户明确调用的 **显式 Godot API**。
+返回对象被标为 Engine-owned 本身不是根因。GodotJS 也只把 JS constructor 创建的非 Ref 对象标为 `js_owned_non_ref`，普通方法返回对象默认不获得自动 GC 销毁权。根因是 GodotTSX 把这项 **自动 GC 策略** 错误地复用于用户明确调用的 **显式 Godot API**。
 
-Godot 4.6.2 的 `Object::callp("free")` 对任意有效非 RefCounted Object 直接 `memdelete(this)`；GodotJS 的 `_godot_object_free` 同样直接调用 `free`，不检查 `js_owned_non_ref`。`js_owned_non_ref` 只在 weak GC finalization 中决定是否自动释放 native Object。因此当前 JsBradge 的 Engine-owned 拒绝和 Node attached 拒绝都不是 Godot/GodotJS 兼容语义。
+Godot 4.6.2 的 `Object::callp("free")` 对任意有效非 RefCounted Object 直接 `memdelete(this)`；GodotJS 的 `_godot_object_free` 同样直接调用 `free`，不检查 `js_owned_non_ref`。`js_owned_non_ref` 只在 weak GC finalization 中决定是否自动释放 native Object。因此当前 GodotTSX 的 Engine-owned 拒绝和 Node attached 拒绝都不是 Godot/GodotJS 兼容语义。
 
 ### 13.2 否决方案
 
@@ -364,7 +364,7 @@ JS Object.free()
 
 ### 14.1 最新失败边界
 
-正式 run `windows-v8-canonical-mechanisms-20260903T081206Z-39948` 的失败发生在 `runWindowsJobContainedProcessSync` 之前：controller pre 调用 `captureWindowsProcessScheduling` 应用 affinity/priority 并采集系统资源时，固定 10 秒的 PowerShell 子进程返回 `ETIMEDOUT`。manifest SHA-256 为 `2aa0ffdcbe09694d7c35dc3c68610309a55f2f0e5a2974e4745301d015c2317c`，双方所有 process lineage 均为 `null`，无 raw sample、sample 或 provenance。因此它只能证明旧调度证据基础设施存在启动前阻断，不能支持任何 GodotJS/JsBradge 性能判断。
+正式 run `windows-v8-canonical-mechanisms-20260903T081206Z-39948` 的失败发生在 `runWindowsJobContainedProcessSync` 之前：controller pre 调用 `captureWindowsProcessScheduling` 应用 affinity/priority 并采集系统资源时，固定 10 秒的 PowerShell 子进程返回 `ETIMEDOUT`。manifest SHA-256 为 `2aa0ffdcbe09694d7c35dc3c68610309a55f2f0e5a2974e4745301d015c2317c`，双方所有 process lineage 均为 `null`，无 raw sample、sample 或 provenance。因此它只能证明旧调度证据基础设施存在启动前阻断，不能支持任何 GodotJS/GodotTSX 性能判断。
 
 ### 14.2 方案判断
 
@@ -375,12 +375,12 @@ JS Object.free()
 ### 14.3 证据版本与失败不变量
 
 - 不放宽固定 10 秒上限；超时和启动失败继续硬失败。
-- 新资源来源使用 `jsbradge-windows-benchmark-resource-snapshot-v2`，新调度 envelope 使用 schema 5；历史 schema 4/v1 只能按旧 WMI source map 验证，不能混用。
+- 新资源来源使用 `godottsx-windows-benchmark-resource-snapshot-v2`，新调度 envelope 使用 schema 5；历史 schema 4/v1 只能按旧 WMI source map 验证，不能混用。
 - controller 的 lightweight capture 不加载 native provider；pre/post 资源采集加载 PSAPI 但不执行祖先链；Godot 子进程同时采集 Toolhelp32 祖先链和 PSAPI 资源。
 - 失败必须写入 code、timeout、policy mode、ancestry/resources 开关和 provider 列表；不得只留下无法定位的 `spawnSync powershell.exe ETIMEDOUT`。
 - 该修复只恢复正式采样基础设施资格。最新授权已消耗且本轮不得重试；下一次正式 run 仍需用户新的单次明确授权。
 
-原生祖先与资源联合采集的非计时实测约 0.62 秒。真实 Windows Job 调度回归、engine affinity、benchmark core、编排、GodotJS/JsBradge runner、处理器拓扑、证据扩展以及 canonical contract/runner/report 回归全部以退出码 0 通过。它们不属于正式性能样本，正式性能仍无结论。
+原生祖先与资源联合采集的非计时实测约 0.62 秒。真实 Windows Job 调度回归、engine affinity、benchmark core、编排、GodotJS/GodotTSX runner、处理器拓扑、证据扩展以及 canonical contract/runner/report 回归全部以退出码 0 通过。它们不属于正式性能样本，正式性能仍无结论。
 
 修复后的项目文档、唯一活动路线、中文可读性门禁与 `validate:windows-v8-canonical-admission` 也已以退出码 0 通过；这仍不构成新的正式 run 授权。
 
@@ -454,7 +454,7 @@ GetAlignedPointerFromInternalField(0)
 非空测试
 ```
 
-field 1 的 generation 读取与 `IsUint32` 检查从热路径消失。18 项校验整体降级到 `JSBRADGE_ENABLE_TEST_PROBES` 构建，并继续在 test-probes 回归中作为 I3 的守卫断言运行；release 与 test-probes 仍编译同一实现，差异只限探针，符合第十节约束。
+field 1 的 generation 读取与 `IsUint32` 检查从热路径消失。18 项校验整体降级到 `GODOTTSX_ENABLE_TEST_PROBES` 构建，并继续在 test-probes 回归中作为 I3 的守卫断言运行；release 与 test-probes 仍编译同一实现，差异只限探针，符合第十节约束。
 
 ### 15.7 残余风险与必须新增的负向回归
 
@@ -487,7 +487,7 @@ I3 是唯一新增的人工不变量，它的失效方式是"新增了一条失�
 1. receiver snapshot 从 wrapper 的 field 1 读取 generation，不提前解引用尚未验证的 record。保留 field 0 单次读取。
 2. `resolve_record_pointer` 恢复 arena 地址区间验证；`resolve_record_pointer_fields` 恢复 owner thread、session/epoch、generation、active、native-destroyed、registry 与 owner-record 一致性验证。参数转换可进入 JS，转换后必须使用此前捕获的 generation 再验证，不能从已复用 record 读取“新 generation”冒充旧 token。
 3. 继续在回收前清空 token、Reset Global，并保留现有 MPSC 与回收顺序。通知已经发生、但清理尚未 drain 的窗口由 native-destroyed 检查拒绝；不在每次调用前偷偷 drain 队列。
-4. 暂时隔离 generated Fast API 的注册资格：所有无安全契约证明的签名统一使用已有普通 callback；`JSBRADGE_V8_FAST_API=1` 不能绕过隔离。生成表与实现保留，不含方法名白名单，不修改普通 typed/ptrcall 语义或 StringName LRU。
+4. 暂时隔离 generated Fast API 的注册资格：所有无安全契约证明的签名统一使用已有普通 callback；`GODOTTSX_V8_FAST_API=1` 不能绕过隔离。生成表与实现保留，不含方法名白名单，不修改普通 typed/ptrcall 语义或 StringName LRU。
 5. Fast API 恢复前必须独立证明无 JS 重入/JS 堆分配及完整错误等价性。当前 V8 13.6 的 `FastApiCallbackOptions` 实际结构不含 `fallback` 字段，不能照抄头部旧示例实现不存在的回退接口。
 
 ### 17.3 非计时验证与安全证明边界
@@ -511,7 +511,7 @@ I3 是唯一新增的人工不变量，它的失效方式是"新增了一条失�
 
 **实测（权威源码核验）：** V8 13.6.233.17 的 FastApiCallbackOptions 确实没有 fallback 字段，但 compiler lowering 已包含 PropagateException，官方 d8/test/mjsunit 用例验证 fast callback 抛错且不进入 slow callback。因此“没有旧 fallback 接口”不能推出“Fast API 无法正确报错”。当前隔离不自动解除；JS 重入、成功路径行为与本项目错误/数值集成仍需独立资格证明。
 
-**实测（参照源码）：** 固定 GodotJS 快照对非 RefCounted 通常以 external_rc=1 保持 strong Global；receiver 转换也并非只读裸指针，还调用 ObjectDB 验证。JsBradge 自动孤儿 Node GC/挂树强弱切换不是与参照完全相同的免费语义。当前调用帧用 raw storage 按需 placement-new，不能把 MAX_ARGS 容量算成零实参时的构造次数。
+**实测（参照源码）：** 固定 GodotJS 快照对非 RefCounted 通常以 external_rc=1 保持 strong Global；receiver 转换也并非只读裸指针，还调用 ObjectDB 验证。GodotTSX 自动孤儿 Node GC/挂树强弱切换不是与参照完全相同的免费语义。当前调用帧用 raw storage 按需 placement-new，不能把 MAX_ARGS 容量算成零实参时的构造次数。
 
 **由实测推导（设计选择，未实施）：** 新主案建议以显式非 Ref 生命周期换取职责层面的状态轮询减法，配合不可变 BindingPlan 与共享 codec；这涉及 D1 产品契约，未确认前不删除旧 GC 用例或实现。完整路径、条件证明、五维成本和 P1/P2/P3 门只维护于目标设计稿。本轮未修改 Runtime、生成器、Host 或二进制，也未运行 benchmark。
 

@@ -8,7 +8,7 @@ function assertOwnedValueBindingPlanReport(report,runtimeVariant,bindingProfile=
  // private-Host whole-file gate necessarily rejects its deployment label.
  // Use the migration equivalence proof here; the runtime report oracle below
  // and every exact counter/negative assertion remain unchanged.
- if(process.env.JSBRADGE_OFFICIAL_GODOT_BIN) require("../public-gdextension-migration-regression.cjs");
+ if(process.env.GODOTTSX_OFFICIAL_GODOT_BIN) require("../public-gdextension-migration-regression.cjs");
  else require("../v8-owned-value-completion-regression.cjs").verify();
  const view=structuredClone(report),changes=[];
  if(runtimeVariant==="test-probes"){

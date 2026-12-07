@@ -19,7 +19,7 @@ function main() {
     const project = requireDirectory(options.project, "--project");
     const godot = resolveGodotExecutable(options.godotBin);
     const preset = options.preset || "Windows Embedded JS";
-    const output = path.resolve(options.output || path.join(project, "build", "windows-embedded-js", "JsBradge.exe"));
+    const output = path.resolve(options.output || path.join(project, "build", "windows-embedded-js", "GodotTSX.exe"));
     const result = exportWindowsRuntimeVariant({
       project,
       godot,
@@ -73,7 +73,7 @@ function exportWindowsRuntimeVariant({ project, godot, preset, output, timeoutMs
 }
 
 function resolveWindowsRuntimeExportContract(project, output, preset = "Windows Embedded JS") {
-  const manifestPath = path.join(project, "addons", "jsbradge_runtime", "native-runtime-selection.json");
+  const manifestPath = path.join(project, "addons", "godottsx_runtime", "native-runtime-selection.json");
   if (!isFile(manifestPath)) {
     throw new Error("windows_runtime_variant_selection_manifest_missing");
   }
@@ -154,7 +154,7 @@ function resolveWindowsEngineTypedHostTemplateContract({ project, preset, runtim
     provenance.arch !== "x86_64" ||
     provenance.d3d12 !== false ||
     provenance.godotJsModule !== false ||
-    provenance.customModule !== "native/jsbradge_engine_typed_host" ||
+    provenance.customModule !== "native/godottsx_engine_typed_host" ||
     provenance.projectArtifact !== "export_templates/windows_engine_typed_host_release.exe" ||
     String(provenance.artifactSha256 || "").toLowerCase() !== artifactSha256 ||
     String(provenance.stagedArtifactSha256 || "").toLowerCase() !== artifactSha256 ||
@@ -268,7 +268,7 @@ function validateWindowsRuntimeExport(contract) {
     },
   };
   fs.writeFileSync(
-    path.join(contract.outputDir, "jsbradge-windows-runtime-export.json"),
+    path.join(contract.outputDir, "godottsx-windows-runtime-export.json"),
     `${JSON.stringify(evidence, null, 2)}\n`,
     "utf8",
   );
@@ -280,14 +280,14 @@ function validateWindowsRuntimePackagePurity(entries, nativeTargetSmoke) {
     /^tests\//,
     /^tools\//,
     /^scenes\/native_script_slot\//,
-    /^addons\/jsbradge_editor\//,
+    /^addons\/godottsx_editor\//,
     /^export_templates\//,
-    /^addons\/jsbradge_runtime\/bin\/windows\/debug(?:-v8)?\//,
+    /^addons\/godottsx_runtime\/bin\/windows\/debug(?:-v8)?\//,
     /(?:^|\/)extension_api\.json$/,
     /\.(?:lib|exp)$/,
     /(?:^|\/)~[^/]*$/,
     /(?:^|\/)scripts\/bridge\/(?!native_target_smoke\.gd(?:c|\.remap)?$)[^/]+\.gd(?:c|\.remap)?$/,
-    /(?:^|\/)addons\/jsbradge_runtime\/[^/]+\.gd(?:c|\.remap)?$/,
+    /(?:^|\/)addons\/godottsx_runtime\/[^/]+\.gd(?:c|\.remap)?$/,
   ];
   if (!nativeTargetSmoke) {
     forbiddenPatterns.push(/(?:^|\/)native_target_smoke\.gd(?:c|\.remap)?$/);
@@ -302,7 +302,7 @@ function validateWindowsRuntimePackagePurity(entries, nativeTargetSmoke) {
 }
 
 function runWindowsRuntimeExportSmoke(contract) {
-  const logPath = path.join(contract.outputDir, "jsbradge-windows-runtime-smoke.log");
+  const logPath = path.join(contract.outputDir, "godottsx-windows-runtime-smoke.log");
   fs.rmSync(logPath, { force: true });
   const result = childProcess.spawnSync(contract.output, [
     "--headless",
@@ -322,14 +322,14 @@ function runWindowsRuntimeExportSmoke(contract) {
   if (result.status !== 0) {
     throw new Error(`windows_runtime_variant_startup_smoke_failed:${result.status}`);
   }
-  if (/GDExtension dynamic library not found|Error loading extension|Cannot get class 'JsBradgeRuntime'|No loader found for resource|Failed loading (?:resource|scene)|v8_runtime_dependency_missing|SCRIPT ERROR|\bERROR:/.test(output)) {
+  if (/GDExtension dynamic library not found|Error loading extension|Cannot get class 'GodotTSXRuntime'|No loader found for resource|Failed loading (?:resource|scene)|v8_runtime_dependency_missing|SCRIPT ERROR|\bERROR:/.test(output)) {
     throw new Error("windows_runtime_variant_startup_smoke_runtime_error");
   }
   if (contract.nativeTargetSmoke) {
     for (const requiredLine of [
-      "[jsbradge-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-typed-binding v8=enabled",
-      "[jsbradge-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed",
-      "[jsbradge-typed-binding-smoke] ok=true dispatcherContract=native-typed-binding objectStore=ok target=BasketballController result=ok",
+      "[godottsx-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-typed-binding v8=enabled",
+      "[godottsx-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed",
+      "[godottsx-typed-binding-smoke] ok=true dispatcherContract=native-typed-binding objectStore=ok target=BasketballController result=ok",
     ]) {
       if (!output.includes(requiredLine)) {
         throw new Error(`windows_runtime_variant_startup_smoke_evidence_missing:${requiredLine}`);

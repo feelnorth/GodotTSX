@@ -1,8 +1,8 @@
 (function (root) {
   'use strict';
 
-  var response = loadShared('response.js', '__jsbradgeMiniGameSharedResponse');
-  var sharedResource = loadShared('resource.js', '__jsbradgeMiniGameSharedResource');
+  var response = loadShared('response.js', '__godottsxMiniGameSharedResponse');
+  var sharedResource = loadShared('resource.js', '__godottsxMiniGameSharedResource');
 
   function loadShared(fileName, globalName) {
     if (root[globalName]) return root[globalName];
@@ -50,5 +50,5 @@
 
   var exportsObject = { createCache: createCache };
   if (typeof module !== 'undefined' && module.exports) module.exports = exportsObject;
-  root.__jsbradgeGodotDouyinCacheModule = exportsObject;
+  root.__godottsxGodotDouyinCacheModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

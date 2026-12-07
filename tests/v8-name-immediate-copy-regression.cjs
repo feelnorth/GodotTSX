@@ -4,12 +4,12 @@ const fs = require("node:fs"),path = require("node:path"),assert = require("node
 const source = require("./helpers/v8-name-immediate-copy-source.cjs");
 function run() {
   const root = path.resolve(__dirname,".."), read = p => fs.readFileSync(path.join(root,p),"utf8");
-  const bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-  const arena = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp");
-  const header = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
+  const bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+  const arena = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp");
+  const header = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
   source.validateBindings(bindings); source.validateArena(arena,header);
   assert.equal((bindings.match(/->borrow_cached_string_name_for_immediate_copy\(/gu)||[]).length,1,"只允许已审计的固定前缀prepare消费者");
-  const host = source.take(read("native/jsbradge_engine_typed_host/engine_typed_host.cpp"),"call_fixed_vararg_string_name");
+  const host = source.take(read("native/godottsx_engine_typed_host/engine_typed_host.cpp"),"call_fixed_vararg_string_name");
   assert.ok(host.indexOf("const Variant value(") < host.indexOf("method->call("));
   assert.doesNotMatch(host.slice(host.indexOf("method->call(")),/static_cast<const StringName|\bargument\b/u,"Host重入后不读名称源");
   let negatives = 0;

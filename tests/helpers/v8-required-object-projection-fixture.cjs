@@ -8,7 +8,7 @@ function take(s,n){const re=new RegExp("^(?:_NO_INLINE_ )?(?:bool |void |V8Direc
 const type=(s,n,k="struct")=>{const m=s.match(new RegExp("^"+k+" "+n+"[^]*?^\\};","mu"));assert.ok(m,n);return m[0];};
 const inputs=[];
 function section(ns,isNew){
- const source=name=>{const s=read(path.join(root,"native/jsbradge_runtime/backends/v8",name));return isNew?s:require("./v8-required-object-projection-source.cjs").restore(s,name);};
+ const source=name=>{const s=read(path.join(root,"native/godottsx_runtime/backends/v8",name));return isNew?s:require("./v8-required-object-projection-source.cjs").restore(s,name);};
  const a=profile(source("v8_typed_object_arena.cpp"),true).source,h=profile(source("v8_typed_object_arena.h"),true).source,b=profile(source("v8_typed_bindings.cpp"),true).source;
  const names=["record_context_valid","owns_record_address","prove_callback_record_address","turn_pin_matches_admitted_record",...(isNew?["resolve_record_pointer_fields_to","resolve_record_pointer_pair_impl","resolve_record_pointer_pair","admit_record_pointer_pair"]:["resolve_record_pointer_fields","resolve_record_pointer_pair"]),"pin_record_for_js_turn"];
  const functions=names.map(n=>(n==="resolve_record_pointer_pair_impl"?"template <bool ProjectOutput>\n":"")+take(a,n).replaceAll("V8TypedObjectArena::",""));
@@ -18,9 +18,9 @@ function section(ns,isNew){
  return String.raw`
 namespace ${ns}{
 class Object;class V8TypedObjectArena;struct V8TypedObjectRecord;
-using JsBradgeTypedBindingRegistry=Registry;using JsBradgeEngineObjectV1=void*;
+using GodotTSXTypedBindingRegistry=Registry;using GodotTSXEngineObjectV1=void*;
 constexpr uint32_t kV8TypedReceiverTokenMaxValue=UINT32_MAX;
-constexpr size_t JSBRADGE_RECEIVER_TURN_PIN_MAX=64;
+constexpr size_t GODOTTSX_RECEIVER_TURN_PIN_MAX=64;
 ${type(h,"V8TypedReceiverTokenSnapshot")}
 ${type(h,"V8TypedPairContext","enum class")}
 ${type(h,"V8TypedResolveRole","enum class")}
@@ -49,7 +49,7 @@ class V8TypedObjectArena{public:
  void try_recycle_record_on_owner_thread(V8TypedObjectRecord*r){if(!r->active&&r->finalization_complete){++r->opaque.generation;recycled.push_back(r->id);}}
  ${functions.join("\n")}
 };
-struct JsBradgeValidatedObjectCall{Registry*registry=nullptr;ValidatedV8TypedReceiver receiver;ValidatedV8TypedReceiver arguments[16];};
+struct GodotTSXValidatedObjectCall{Registry*registry=nullptr;ValidatedV8TypedReceiver receiver;ValidatedV8TypedReceiver arguments[16];};
 ValidatedV8TypedReceiver make_validated_v8_object(const ValidatedV8TypedReceiver&v){return v;}
 ${helpers}
 struct World{
@@ -111,8 +111,8 @@ const program=String.raw`
 #include <cstdio>
 #include <type_traits>
 #include <vector>
-#define JSBRADGE_NATIVE_CALL_SPEED 1
-#define JSBRADGE_ENABLE_TEST_PROBES 1
+#define GODOTTSX_NATIVE_CALL_SPEED 1
+#define GODOTTSX_ENABLE_TEST_PROBES 1
 struct Registry{};Registry globalRegistry;
 ${section("before",false)}
 ${section("after",true)}
@@ -128,7 +128,7 @@ int main(){int full=0,raw=0,admission=0;
 }
 `;
 const work=fs.mkdtempSync(path.join(root,".generated-checks/v8-required-object-projection-admission-")),file=path.join(work,"contract.cpp"),exe=path.join(work,"contract.exe");fs.writeFileSync(file,program,{flag:"wx"});
-const settings=JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/jsbradge-v8-build-settings.json").replace(/^\uFEFF/,""));let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;i++)install=path.dirname(install);
+const settings=JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json").replace(/^\uFEFF/,""));let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;i++)install=path.dirname(install);
 const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",`call "${path.join(install,"Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`],{windowsHide:true,windowsVerbatimArguments:true,encoding:"utf8",timeout:60000,maxBuffer:4*1048576});assert.equal(setup.status,0,setup.stderr);const env={...process.env,VSLANG:"1033"};for(const line of setup.stdout.split(/\r?\n/)){const at=line.indexOf("=");if(at>0)env[line.slice(0,at)]=line.slice(at+1);}
 const args=["/nologo","/std:c++20","/EHsc","/utf-8","/O2","/MT",file,"/Fo:"+path.join(work,"contract.obj"),"/Fe:"+exe];
 const compile=cp.spawnSync(settings.compilerExecutable,args,{cwd:work,env,windowsHide:true,encoding:"utf8",timeout:60000,maxBuffer:8*1048576});fs.writeFileSync(path.join(work,"compile.json"),JSON.stringify({status:compile.status,stdout:compile.stdout,stderr:compile.stderr,args},null,2)+"\n",{flag:"wx"});assert.equal(compile.status,0,compile.stdout+compile.stderr);

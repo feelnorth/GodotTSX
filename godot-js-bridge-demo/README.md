@@ -1,10 +1,10 @@
-# JsBradge Windows V8 验证工程
+# GodotTSX Windows V8 验证工程
 
 本 Godot 工程当前只用于 Windows V8 的 TypeScript ScriptLanguage、通用 Godot API、对象生命周期、稳定性和正式性能宿主验证。阶段状态与完成边界只以 `../docs/project/windows-v8-runtime-status.md` 为准。
 
 ## 当前活动范围
 
-- `addons/jsbradge_runtime/`：Windows V8 Runtime 与编辑器插件入口。
+- `addons/godottsx_runtime/`：Windows V8 Runtime 与编辑器插件入口。
 - `scenes/native_script_slot/`：TypeScript Script 资源直接挂载节点的验证场景。
 - `scripts/ts/`：ScriptLanguage 使用的 TypeScript 脚本资源。
 - `tests/`：Windows V8 正确性、生命周期、reload、长会话与共同宿主 fixture。

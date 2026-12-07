@@ -67,5 +67,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotChatModule = exportsObject;
+  root.__godottsxGodotChatModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

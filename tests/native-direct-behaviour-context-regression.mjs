@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createDefaultGodotBehaviourContext } from "../dist/js-core/index.js";
 
-const previousNamespace = globalThis.__jsbradgeTypedGodot;
+const previousNamespace = globalThis.__godottsxTypedGodot;
 
 try {
   const nativeCalls = [];
@@ -16,7 +16,7 @@ try {
     free() {},
   };
 
-  globalThis.__jsbradgeTypedGodot = {
+  globalThis.__godottsxTypedGodot = {
     directNativeObjectInstances: true,
     Node3D: class Node3D {
       constructor() {
@@ -40,15 +40,15 @@ try {
   assert.equal(node.call(3000), 91);
   assert.deepEqual(nativeCalls, [{ methodId: 3000, args: [] }]);
 
-  globalThis.__jsbradgeTypedGodot = { directNativeObjectInstances: true };
+  globalThis.__godottsxTypedGodot = { directNativeObjectInstances: true };
   const malformed = createDefaultGodotBehaviourContext();
   assert.throws(
     () => malformed.typedBridge.constructObject(1002, "Node3D"),
     /JSB_METHOD_NOT_BOUND/,
   );
 } finally {
-  if (previousNamespace === undefined) delete globalThis.__jsbradgeTypedGodot;
-  else globalThis.__jsbradgeTypedGodot = previousNamespace;
+  if (previousNamespace === undefined) delete globalThis.__godottsxTypedGodot;
+  else globalThis.__godottsxTypedGodot = previousNamespace;
 }
 
 console.log("Native BehaviourContext direct bridge regression passed.");

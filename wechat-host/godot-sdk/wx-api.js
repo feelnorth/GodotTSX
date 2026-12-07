@@ -3,7 +3,7 @@
 
   var methodsModule = typeof require === 'function'
     ? require('./wx-api-methods.js')
-    : root.__jsbradgeGodotWxApiMethodsModule;
+    : root.__godottsxGodotWxApiMethodsModule;
 
   function ok(value) {
     return { ok: true, value: value };
@@ -364,5 +364,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotWxApiModule = exportsObject;
+  root.__godottsxGodotWxApiModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -8,8 +8,8 @@ function inspectCurrentSpeedSharedHost() {
   const admission = inspectCanonicalAdmission({ bindingProfile: "speed" });
   assert.equal(admission.artifactsValid, true);
   assert.equal(admission.preSamplingVersionQualified, true);
-  assert.equal(admission.commonHostProvenance.v8Dependency?.kind, "shared-jsbradge-v8");
-  assert.equal(admission.buildVersions.jsbradge.version, "13.6.233.17");
+  assert.equal(admission.commonHostProvenance.v8Dependency?.kind, "shared-godottsx-v8");
+  assert.equal(admission.buildVersions.godottsx.version, "13.6.233.17");
   assert.equal(admission.buildVersions.godotjs.version, "13.6.233.17");
   assert.equal(admission.commonHost.sha256, admission.commonHostProvenance.artifactSha256);
   return admission;

@@ -20,7 +20,7 @@ import {
   gdexport,
   parallelFor,
   runTaskAsync,
-} from "jsbradge/godot";
+} from "godottsx/godot";
 import * as PhysicsKernels from "./kernels/physics_kernels.aot";
 import { buildTerrainChunkSummary } from "./workers/worker_tasks";
 

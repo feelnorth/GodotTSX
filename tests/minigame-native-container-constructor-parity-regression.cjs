@@ -14,8 +14,8 @@ const { createTypedAbiV2ContainerFixture } = require("./helpers/typed-abi-v2-con
 
 const root = path.resolve(__dirname, "..");
 const sharedSource = read("mini-game-host/shared-sdk/godot-typed-abi.js");
-const nativeHeader = read("native/jsbradge_runtime/web/jsbradge_typed_abi_v2.h");
-const nativeSource = read("native/jsbradge_runtime/web/jsbradge_typed_abi_v2.cpp");
+const nativeHeader = read("native/godottsx_runtime/web/godottsx_typed_abi_v2.h");
+const nativeSource = read("native/godottsx_runtime/web/godottsx_typed_abi_v2.cpp");
 const publicDeclarations = [
   read("dist/js-core/godot-native-containers.d.ts"),
   read("dist/js-core/index.d.ts"),
@@ -47,7 +47,7 @@ async function main() {
   const bridge = typedAbi.createTypedAbiBridge({ module: fixture.module });
   assert.equal(bridge.abiVersion, 2);
 
-  const factoryDescriptor = Object.getOwnPropertyDescriptor(globalThis, "__jsbradgeNativeContainerFactoryV1");
+  const factoryDescriptor = Object.getOwnPropertyDescriptor(globalThis, "__godottsxNativeContainerFactoryV1");
   assert.ok(factoryDescriptor && typeof factoryDescriptor.value === "function", "小游戏 backend 必须安装统一内部 factory。");
   assert.equal(factoryDescriptor.enumerable, false, "内部 factory 不得枚举。");
 
@@ -86,7 +86,7 @@ async function main() {
   assert.deepEqual(result, nativeEvidence.result, "Windows V8 与小游戏 Typed ABI v2 构造器结果必须逐项一致。");
 
   bridge.disposeNativeContainerBackend();
-  assert.equal(Object.getOwnPropertyDescriptor(globalThis, "__jsbradgeNativeContainerFactoryV1"), undefined);
+  assert.equal(Object.getOwnPropertyDescriptor(globalThis, "__godottsxNativeContainerFactoryV1"), undefined);
   assert.throws(() => new publicSdk.GodotArray(), /JSB_NATIVE_CONTAINER_BACKEND_UNAVAILABLE/);
 
   console.log("小游戏原生容器构造器 Typed ABI v2 parity 回归通过。");

@@ -54,7 +54,7 @@ for (const name of ["godotjs462typeddual", "godotjs462typeddual.v8136shared"]) {
 const probe = freshness.windowsV8RuntimeArtifactDefinition(root, { bindingProfile: "compact", testProbes: true });
 const needProbe = !fs.existsSync(probe.artifactPath) && !fs.existsSync(probe.artifactPath + ".provenance.json");
 assert.ok(needProbe || (fs.existsSync(probe.artifactPath) && fs.existsSync(probe.artifactPath + ".provenance.json")), "Refuse to overwrite partial compact probe artifact");
-const report = { schema: "jsbradge-windows-existing-common-host-rebuild-v1", generatedAt: new Date().toISOString(),
+const report = { schema: "godottsx-windows-existing-common-host-rebuild-v1", generatedAt: new Date().toISOString(),
   authorization: "用户授权重建现有共同 Host；允许补建缺失构建依赖，不修改实现或正式采样", initial,
   runtimeSourceFingerprint: sources.fingerprint, preserved, compactProbeDependencyMissing: needProbe,
   steps: [], status: "running", runtimeExecuted: false, timingCollected: false, additionalFormalRuns: 0,

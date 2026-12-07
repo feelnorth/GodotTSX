@@ -12,13 +12,13 @@ func _initialize() -> void:
 	var write_succeeded := probe.get_as_text() == "startup-write-check"
 	probe.close()
 	var report := {
-		"schema": "jsbradge-startup-probe-v1",
+		"schema": "godottsx-startup-probe-v1",
 		"processId": OS.get_process_id(),
 		"userDataDir": OS.get_user_data_dir(),
 		"writeSucceeded": write_succeeded,
 		"godotVersion": Engine.get_version_info().get("string", "unknown"),
 	}
-	var output := FileAccess.open(OS.get_environment("JSBRADGE_STARTUP_REPORT"), FileAccess.WRITE)
+	var output := FileAccess.open(OS.get_environment("GODOTTSX_STARTUP_REPORT"), FileAccess.WRITE)
 	if output == null:
 		push_error("STARTUP_PREFLIGHT_REPORT_WRITE_FAILED")
 		quit(3)
@@ -28,5 +28,5 @@ func _initialize() -> void:
 	if not write_succeeded:
 		quit(4)
 		return
-	print("JSBRADGE_STARTUP_OK")
+	print("GODOTTSX_STARTUP_OK")
 	quit(0)

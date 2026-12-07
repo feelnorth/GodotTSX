@@ -8,7 +8,7 @@ func _init() -> void:
 	await process_frame
 	await process_frame
 
-	var runtime: Node = scene.get_node_or_null("JsBradgeRuntime")
+	var runtime: Node = scene.get_node_or_null("GodotTSXRuntime")
 	if runtime == null:
 		printerr("editor_commercial_runtime_missing")
 		quit(1)

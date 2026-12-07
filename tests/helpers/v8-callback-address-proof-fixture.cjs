@@ -3,7 +3,7 @@
 const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_process"),assert=require("node:assert/strict"),crypto=require("node:crypto");
 module.exports=function runAddressProofFixture(){
  const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8"),sha=s=>crypto.createHash("sha256").update(s).digest("hex");
- const current="native/jsbradge_runtime/backends/v8/",header=read(current+"v8_typed_object_arena.h");
+ const current="native/godottsx_runtime/backends/v8/",header=read(current+"v8_typed_object_arena.h");
  function take(s,name){const m=s.match(new RegExp("^(?:bool|void \\*) V8TypedObjectArena::"+name+"\\([^]*?^\\}","mu"));assert.ok(m,name);return m[0];}
  const names=["record_context_valid","owns_record_address","resolve_record_pointer_fields","resolve_record_pointer","resolve_record_pointer_pair","resolve_record_pointer_after_callback_validation","resolve_pinned_record_after_callback_validation","receiver_turn_pin_valid"];
  const versions=[read("tests/fixtures/v8-callback-address-proof-baseline.cpp"),read(current+"v8_typed_object_arena.cpp")];
@@ -14,14 +14,14 @@ module.exports=function runAddressProofFixture(){
   if(s.includes("V8TypedObjectArena::turn_pin_matches_admitted_record("))functions.push(take(s,"turn_pin_matches_admitted_record"));
   const declarations=functions.map(f=>f.slice(0,f.indexOf("{")).replace("V8TypedObjectArena::","").trim().replace(/V8TypedCallPinDisposition \*pin_disposition\b/u,"V8TypedCallPinDisposition *pin_disposition = nullptr").replace(/bool \*out_turn_pinned\b/u,"bool *out_turn_pinned = nullptr")+";").join("\n");
   return `namespace ${ns} {\n`+String.raw`
-class Object; class JsBradgeTypedBindingRegistry; class V8TypedObjectArena; struct V8TypedObjectRecord;
-using JsBradgeEngineObjectV1=void *;
+class Object; class GodotTSXTypedBindingRegistry; class V8TypedObjectArena; struct V8TypedObjectRecord;
+using GodotTSXEngineObjectV1=void *;
 constexpr uint32_t kV8TypedReceiverTokenMaxValue=UINT32_MAX;
 ${token}
 ${receiver}
 ${role}
 enum class V8TypedObjectOwnership { NAMESPACE_OBJECT, ENGINE_OWNED_OBJECT };
-struct V8TypedObjectRecord { struct { V8TypedObjectArena *arena=nullptr; JsBradgeTypedBindingRegistry *registry=nullptr; uint32_t runtime_id=3,generation=7,class_id=10; V8TypedObjectRecord *owner_record=nullptr; Object *native_ptr=nullptr; void *engine_object_ptr=nullptr; } opaque;
+struct V8TypedObjectRecord { struct { V8TypedObjectArena *arena=nullptr; GodotTSXTypedBindingRegistry *registry=nullptr; uint32_t runtime_id=3,generation=7,class_id=10; V8TypedObjectRecord *owner_record=nullptr; Object *native_ptr=nullptr; void *engine_object_ptr=nullptr; } opaque;
  bool active=true,finalization_complete=false,receiver_turn_pin_queued=false; std::atomic<bool> native_destroyed{false}; uint32_t receiver_turn_pin_runtime_id=3,receiver_turn_pin_generation=7;
  V8TypedObjectOwnership ownership=V8TypedObjectOwnership::ENGINE_OWNED_OBJECT;
 };
@@ -31,7 +31,7 @@ class V8TypedObjectArena {
 public:
  bool owner=true,disposed=false,runtime_epoch_exhausted=false,generation_exhausted=false; uint32_t arena_runtime_id=3;
  uint32_t js_turn_depth=1;
- JsBradgeTypedBindingRegistry *registry=reinterpret_cast<JsBradgeTypedBindingRegistry *>(uintptr_t(0x1000));
+ GodotTSXTypedBindingRegistry *registry=reinterpret_cast<GodotTSXTypedBindingRegistry *>(uintptr_t(0x1000));
  enum class RecordValidationStage { FULL,CALLBACK_VALIDATED,TOKEN_VALIDATED };
  struct RecordAddressRange { uintptr_t start=0,end=0; size_t slot_count=0; };
  std::vector<RecordAddressRange> record_address_ranges;
@@ -96,10 +96,10 @@ int main(){for(int kind=0;kind<24;kind++){auto a=old_flow::exercise(kind);auto b
 }std::printf("callback address proof: 24 old-production differential cases; no timing, controlled arena\n");}
 `;
  const work=fs.mkdtempSync(path.join(root,".generated-checks/v8-callback-address-proof-"));
- const settings=JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/jsbradge-v8-build-settings.json").replace(/^\uFEFF/u,""));let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;i++)install=path.dirname(install);
+ const settings=JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json").replace(/^\uFEFF/u,""));let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;i++)install=path.dirname(install);
  const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",`call "${path.join(install,"Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`],{encoding:"utf8",windowsHide:true,windowsVerbatimArguments:true,timeout:60000});assert.equal(setup.status,0,setup.stderr);const env={...process.env};for(const line of setup.stdout.split(/\r?\n/u)){const at=line.indexOf("=");if(at>0)env[line.slice(0,at)]=line.slice(at+1);}
  const file=path.join(work,"contract.cpp"),exe=path.join(work,"contract.exe");fs.writeFileSync(file,program,{flag:"wx"});
- const args=["/nologo","/std:c++20","/EHsc","/utf-8","/O2","/MT","/DJSBRADGE_NATIVE_CALL_SPEED=1","/DJSBRADGE_ENABLE_TEST_PROBES=0",file,"/Fo:"+path.join(work,"contract.obj"),"/Fe:"+exe];
+ const args=["/nologo","/std:c++20","/EHsc","/utf-8","/O2","/MT","/DGODOTTSX_NATIVE_CALL_SPEED=1","/DGODOTTSX_ENABLE_TEST_PROBES=0",file,"/Fo:"+path.join(work,"contract.obj"),"/Fe:"+exe];
  const build=cp.spawnSync(settings.compilerExecutable,args,{cwd:work,env,encoding:"utf8",windowsHide:true,timeout:60000});fs.writeFileSync(path.join(work,"compile.json"),JSON.stringify({status:build.status,stdout:build.stdout,stderr:build.stderr},null,2));assert.equal(build.status,0,build.stdout+build.stderr);
  const run=cp.spawnSync(exe,[],{cwd:work,encoding:"utf8",windowsHide:true,timeout:10000});fs.writeFileSync(path.join(work,"run.json"),JSON.stringify(run,null,2));assert.equal(run.status,0,run.stdout+run.stderr);
  const report={work,sourceSha256:sha(versions[1]),baselineSha256:sha(versions[0]),programSha256:sha(program),cases:24,runtimeLaunched:false,timingCollected:false,run:{status:run.status,stdout:run.stdout},limitations:"Actual production address/context/full/pair/pin-admission/final-check bodies; controlled records and context. No live V8/GC/Host/native free/thread. Pin publication and cleanup are NOT modeled."};fs.writeFileSync(path.join(work,"report.json"),JSON.stringify(report,null,2)+"\n");console.log(JSON.stringify(report));return report;

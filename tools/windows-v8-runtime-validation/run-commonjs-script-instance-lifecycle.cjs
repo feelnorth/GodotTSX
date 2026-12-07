@@ -19,8 +19,8 @@ const root = path.resolve(__dirname, "..", "..");
 const sourceProject = path.join(root, "godot-js-bridge-demo");
 const runtimeDll = path.join(
   sourceProject,
-  "addons", "jsbradge_runtime", "bin", "windows", "release-v8",
-  "jsbradge_runtime.dll",
+  "addons", "godottsx_runtime", "bin", "windows", "release-v8",
+  "godottsx_runtime.dll",
 );
 const editorPath = path.join(
   root,
@@ -125,7 +125,7 @@ function main() {
 
   const worktreeStatus = git(["status", "--porcelain=v1", "-z"]);
   const report = {
-    schema: "jsbradge-windows-v8-commonjs-script-instance-lifecycle-v1",
+    schema: "godottsx-windows-v8-commonjs-script-instance-lifecycle-v1",
     completedAt: new Date().toISOString(),
     sourceCommit: git(["rev-parse", "HEAD"]).trim(),
     worktreeDirty: worktreeStatus.length > 0,
@@ -183,15 +183,15 @@ function stageNativeJsResources(projectDir) {
   });
   const packageGodotModule = path.join(
     outputDir,
-    "node_modules", "jsbradge", "godot.js",
+    "node_modules", "godottsx", "godot.js",
   );
   assert.ok(
-    result.resources.includes("node_modules/jsbradge/godot.js"),
-    "CommonJS ScriptInstance fixture 缺少 JsBradge package Godot 模块声明。",
+    result.resources.includes("node_modules/godottsx/godot.js"),
+    "CommonJS ScriptInstance fixture 缺少 GodotTSX package Godot 模块声明。",
   );
   assert.ok(
     fs.existsSync(packageGodotModule),
-    "CommonJS ScriptInstance fixture 缺少 JsBradge package Godot 模块文件。",
+    "CommonJS ScriptInstance fixture 缺少 GodotTSX package Godot 模块文件。",
   );
   return {
     mode: result.mode,
@@ -223,8 +223,8 @@ function stageRuntime(projectDir) {
   for (const configuration of ["release-v8", "release", "debug"]) {
     const target = path.join(
       projectDir,
-      "addons", "jsbradge_runtime", "bin", "windows", configuration,
-      "jsbradge_runtime.dll",
+      "addons", "godottsx_runtime", "bin", "windows", configuration,
+      "godottsx_runtime.dll",
     );
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.copyFileSync(runtimeDll, target);
@@ -239,7 +239,7 @@ function stageRuntime(projectDir) {
   writeJson(
     path.join(
       projectDir,
-      "addons", "jsbradge_runtime", "native-runtime-selection.json",
+      "addons", "godottsx_runtime", "native-runtime-selection.json",
     ),
     {
       schemaVersion: 2,
@@ -261,7 +261,7 @@ function stageRuntime(projectDir) {
   fs.mkdirSync(godotDir, { recursive: true });
   fs.writeFileSync(
     path.join(godotDir, "extension_list.cfg"),
-    "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n",
+    "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n",
     "utf8",
   );
   fs.writeFileSync(path.join(godotDir, ".gdignore"), "", "utf8");
@@ -293,10 +293,10 @@ function runGodotProcess(projectDir, args) {
     ...process.env,
     APPDATA: userHome,
     XDG_CONFIG_HOME: path.join(userHome, "xdg-config"),
-    JSBRADGE_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required",
-    JSBRADGE_EXPECTED_RUNTIME_ENGINE: "v8",
+    GODOTTSX_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required",
+    GODOTTSX_EXPECTED_RUNTIME_ENGINE: "v8",
   };
-  delete env.JSBRADGE_NATIVE_TRACE;
+  delete env.GODOTTSX_NATIVE_TRACE;
   fs.mkdirSync(env.XDG_CONFIG_HOME, { recursive: true });
   const result = spawnSync(editorPath, args, {
     cwd: root,

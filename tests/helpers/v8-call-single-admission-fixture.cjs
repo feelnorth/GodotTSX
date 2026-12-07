@@ -4,12 +4,12 @@
 const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_process"),assert=require("node:assert/strict"),crypto=require("node:crypto");
 module.exports=function runSingleAdmissionFixture({scalar=false,pairContext=false}={}){
  const root=path.resolve(__dirname,"../.."),read=p=>{const s=fs.readFileSync(path.join(root,p),"utf8").replace(/\r/g,"");return /\/v8_typed_(?:object_arena\.(?:cpp|h)|bindings\.cpp)$/u.test(p)?require("./v8-required-object-projection-source.cjs").restore(s,path.basename(p)):s;},sha=s=>crypto.createHash("sha256").update(s).digest("hex");
- const old=read("tests/fixtures/v8-call-admission-baseline.cpp"),arena=read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp"),bindings=require("./v8-journal-strategy-source.cjs").restore(read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp")),header=read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h"),registry=read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h");
+ const old=read("tests/fixtures/v8-call-admission-baseline.cpp"),arena=read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp"),bindings=require("./v8-journal-strategy-source.cjs").restore(read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp")),header=read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h"),registry=read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
  const pairAdapter=require("./v8-pair-context-source.cjs");
  const currentBindings=bindings.replace("          argument, &address_proof, &pins)) return false;",pairAdapter.call);
- const take=(s,name)=>{const m=s.match(new RegExp("^(?:_NO_INLINE_ )?(?:bool |void |JsBradgeValidatedObject |V8DirectRequiredObjectDispatchResult )(?:V8TypedObjectArena::)?"+name+"\\([^]*?^\\}","mu"));assert.ok(m,name);return m[0];};
+ const take=(s,name)=>{const m=s.match(new RegExp("^(?:_NO_INLINE_ )?(?:bool |void |GodotTSXValidatedObject |V8DirectRequiredObjectDispatchResult )(?:V8TypedObjectArena::)?"+name+"\\([^]*?^\\}","mu"));assert.ok(m,name);return m[0];};
  const type=(s,name,kind="struct")=>{const m=s.match(new RegExp("^"+kind+" "+name+"[^]*?^\\};","mu"));assert.ok(m,name);return m[0];};
- const capacity=read("native/jsbradge_runtime/core/jsbradge_typed_call_frame.h").match(/^static constexpr int JSBRADGE_TYPED_MAX_ARGS = \d+;/mu)[0];
+ const capacity=read("native/godottsx_runtime/core/godottsx_typed_call_frame.h").match(/^static constexpr int GODOTTSX_TYPED_MAX_ARGS = \d+;/mu)[0];
  const names=["record_context_valid","owns_record_address","resolve_record_pointer_fields","resolve_record_pointer","resolve_record_pointer_pair","resolve_record_pointer_after_callback_validation","resolve_pinned_record_after_callback_validation","receiver_turn_pin_valid","pin_record_for_js_turn","prove_callback_record_address","resolve_pinned_receiver_after_callback_validation","pin_receiver_for_js_turn"];
  if(scalar)names.push("acquire_invocation_lease","acquire_invocation_lease_after_callback_validation","invocation_lease_valid","release_invocation_lease");
  const proof=type(header,"V8TypedCallbackAddressProof","class"),pinDisposition=type(header,"V8TypedCallPinDisposition");
@@ -43,24 +43,24 @@ module.exports=function runSingleAdmissionFixture({scalar=false,pairContext=fals
       take(b,"resolve_v8_single_required_object_raw_inputs"):"";
   return String.raw`
 namespace ${ns} {
-class Object; class JsBradgeTypedBindingRegistry {public: static bool is_typed_class_compatible(uint32_t a,uint32_t b){return a==b;}}; class V8TypedObjectArena; struct V8TypedObjectRecord;
-using JsBradgeEngineObjectV1=void*;
+class Object; class GodotTSXTypedBindingRegistry {public: static bool is_typed_class_compatible(uint32_t a,uint32_t b){return a==b;}}; class V8TypedObjectArena; struct V8TypedObjectRecord;
+using GodotTSXEngineObjectV1=void*;
 static_assert(sizeof(void*)==8);
 constexpr uint32_t kV8TypedReceiverTokenMaxValue=UINT32_MAX;
 ${capacity}
-constexpr size_t JSBRADGE_RECEIVER_TURN_PIN_MAX=64;
+constexpr size_t GODOTTSX_RECEIVER_TURN_PIN_MAX=64;
 ${type(header,"V8TypedReceiverTokenSnapshot")}
 ${type(header,"V8TypedPairContext","enum class")}
 ${type(header,"ValidatedV8TypedReceiver")}
 ${type(header,"V8TypedResolveRole","enum class")}
-${type(registry,"JsBradgeTypedMethodCallKind","enum class")}
-${type(registry,"JsBradgeValidatedObject")}
-${type(registry,"JsBradgeValidatedObjectCall")}
+${type(registry,"GodotTSXTypedMethodCallKind","enum class")}
+${type(registry,"GodotTSXValidatedObject")}
+${type(registry,"GodotTSXValidatedObjectCall")}
 ${proof}
 ${pinDisposition}
 enum class V8TypedObjectOwnership { NAMESPACE_OBJECT,ENGINE_OWNED_OBJECT };
 struct V8TypedObjectRecord {
- struct { V8TypedObjectArena *arena=nullptr; JsBradgeTypedBindingRegistry *registry=nullptr;
+ struct { V8TypedObjectArena *arena=nullptr; GodotTSXTypedBindingRegistry *registry=nullptr;
   uint32_t runtime_id=3,generation=7,class_id=10; V8TypedObjectRecord *owner_record=nullptr;
   Object *native_ptr=nullptr; void *engine_object_ptr=nullptr; } opaque;
  bool active=true,finalization_complete=false,receiver_turn_pin_queued=false;
@@ -76,7 +76,7 @@ class V8TypedObjectArena {
 public:
  bool owner=true,disposed=false,runtime_epoch_exhausted=false,generation_exhausted=false;
  uint32_t arena_runtime_id=3,js_turn_depth=1;
- JsBradgeTypedBindingRegistry *registry=reinterpret_cast<JsBradgeTypedBindingRegistry*>(uintptr_t(0x1000));
+ GodotTSXTypedBindingRegistry *registry=reinterpret_cast<GodotTSXTypedBindingRegistry*>(uintptr_t(0x1000));
  enum class RecordValidationStage { FULL,CALLBACK_VALIDATED,TOKEN_VALIDATED };
  struct RecordAddressRange { uintptr_t start=0,end=0; size_t slot_count=0; };
  std::vector<RecordAddressRange> record_address_ranges;
@@ -86,7 +86,7 @@ public:
  ${pairContext?"mutable int environment_admissions=0,pair_calls=0;":""}
  std::vector<PinEvent> pin_events; std::vector<int> recycled;
  bool is_owner_thread() const { return owner; }
- JsBradgeTypedBindingRegistry *binding_registry() const { return registry; }
+ GodotTSXTypedBindingRegistry *binding_registry() const { return registry; }
  void note_node_token_validation_after_callback() const {}
  bool js_turn_journal_active() const { return owner&&!disposed&&js_turn_depth!=0; }
  void try_recycle_record_on_owner_thread(V8TypedObjectRecord *record) {
@@ -122,7 +122,7 @@ struct World {
  std::array<V8TypedObjectRecord,128> records;
  V8TypedReceiverTokenSnapshot receiver_token;
  std::array<V8TypedReceiverTokenSnapshot,16> argument_tokens;
- JsBradgeValidatedObjectCall output;
+ GodotTSXValidatedObjectCall output;
  int argument_count=1; uint32_t expected_class=10; std::string error;
  uint32_t generation_inside_native=0;bool replacement_observed=false;
  bool admitted=false,receiver_pinned=false,lease_needed=false;
@@ -152,7 +152,7 @@ struct World {
   if(s.dead_argument)argument_tokens[s.count-1].candidate->native_destroyed=true;
   if(s.foreign_argument)argument_tokens[s.count-1].arena=&foreign;
   if(s.foreign_record)argument_tokens[s.count-1].candidate->opaque.arena=&foreign;
-  if(s.other_registry)argument_tokens[s.count-1].candidate->opaque.registry=reinterpret_cast<JsBradgeTypedBindingRegistry*>(uintptr_t(0x4000));
+  if(s.other_registry)argument_tokens[s.count-1].candidate->opaque.registry=reinterpret_cast<GodotTSXTypedBindingRegistry*>(uintptr_t(0x4000));
   if(s.namespace_receiver){records[0].ownership=V8TypedObjectOwnership::NAMESPACE_OBJECT;records[0].opaque.class_id=0;records[0].opaque.native_ptr=nullptr;records[0].opaque.engine_object_ptr=nullptr;}
   if(s.finalized_receiver)records[0].finalization_complete=true;
   if(s.null_argument)argument_tokens[0].candidate=nullptr;
@@ -220,7 +220,7 @@ ${scalar?scalarPhases(isNew):""}
   const gp=g.slice(g.indexOf("  ValidatedV8TypedReceiver generated_receiver;"),g.indexOf("  std::optional<V8InvocationLease> invocation_lease;"));
   const sp=shared.slice(shared.indexOf("  if (out.receiver_token.arena == nullptr ||"),shared.indexOf("  out.scalar = &scalar;"));
   const primitiveSource=isNew?bindings:read("tests/fixtures/v8-primitive-retention-baseline.cpp"),primitive=primitiveSource.match(/^V8NativePrimitiveFastCallResult try_v8_native_direct_primitive_method_call\([^]*?^\}/mu)[0];
-  const pp=primitive.slice(primitive.indexOf("  ValidatedV8TypedReceiver receiver;"),primitive.indexOf("  JsBradgeNativeValidatedCall validated;"));
+  const pp=primitive.slice(primitive.indexOf("  ValidatedV8TypedReceiver receiver;"),primitive.indexOf("  GodotTSXNativeValidatedCall validated;"));
   const leaseClass=read("tests/fixtures/v8-primitive-lease-baseline.cpp").match(/^class V8InvocationLease final \{[^]*?^\};/mu)[0];
   const refresh=bindings.slice(bindings.indexOf("bool refresh_v8_typed_node_tokens_after_native_call("));
   const postBegin=refresh.indexOf("  if (argument_count == 0) {"),postEnd=refresh.indexOf("  V8TypedObjectArena *visited_arenas",postBegin);assert.ok(postBegin>=0&&postEnd>postBegin);
@@ -383,11 +383,11 @@ int main(){
  }
  const program="#include <algorithm>\n#include <array>\n#include <atomic>\n#include <cassert>\n#include <cstdint>\n#include <cstdio>\n#include <optional>\n#include <string>\n#include <type_traits>\n#include <vector>\n"+scenario+code("old_flow",old,old,false)+code("new_flow_legacy",arena,currentBindings,true,false)+code("new_flow_raw",arena,currentBindings,true,true)+referenceCode+mainCode;
  const work=fs.mkdtempSync(path.join(root,".generated-checks/v8-call-single-admission-"));
- const settings=JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/jsbradge-v8-build-settings.json").replace(/^\uFEFF/u,""));let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;i++)install=path.dirname(install);
+ const settings=JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json").replace(/^\uFEFF/u,""));let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;i++)install=path.dirname(install);
  const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",`call "${path.join(install,"Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`],{encoding:"utf8",windowsHide:true,windowsVerbatimArguments:true,timeout:60000});assert.equal(setup.status,0,setup.stderr);
  const env={...process.env};for(const line of setup.stdout.split(/\r?\n/u)){const at=line.indexOf("=");if(at>0)env[line.slice(0,at)]=line.slice(at+1);}
  const file=path.join(work,"contract.cpp"),exe=path.join(work,"contract.exe");fs.writeFileSync(file,program,{flag:"wx"});
- const args=["/nologo","/std:c++20","/EHsc","/utf-8","/O2","/MT","/DJSBRADGE_NATIVE_CALL_SPEED=1","/DJSBRADGE_ENABLE_TEST_PROBES=0",file,"/Fo:"+path.join(work,"contract.obj"),"/Fe:"+exe];
+ const args=["/nologo","/std:c++20","/EHsc","/utf-8","/O2","/MT","/DGODOTTSX_NATIVE_CALL_SPEED=1","/DGODOTTSX_ENABLE_TEST_PROBES=0",file,"/Fo:"+path.join(work,"contract.obj"),"/Fe:"+exe];
  const build=cp.spawnSync(settings.compilerExecutable,args,{cwd:work,env,encoding:"utf8",windowsHide:true,timeout:60000});fs.writeFileSync(path.join(work,"compile.json"),JSON.stringify({args,status:build.status,stdout:build.stdout,stderr:build.stderr},null,2));assert.equal(build.status,0,build.stdout+build.stderr);
  const run=cp.spawnSync(exe,[],{cwd:work,encoding:"utf8",windowsHide:true,timeout:10000});fs.writeFileSync(path.join(work,"run.json"),JSON.stringify({status:run.status,stdout:run.stdout,stderr:run.stderr},null,2));assert.equal(run.status,0,run.stdout+run.stderr);
  const report={work,baselineSha256:sha(old),arenaSha256:sha(arena),bindingsSha256:sha(bindings),fragments,programSha256:sha(program),runtimeLaunched:false,timingCollected:false,run:{status:run.status,stdout:run.stdout},limitation:"Actual old/new required-object admission blocks, fixed receiver phase, canonical context/address/fields/pair and pin publication/cleanup bodies. Record world, callback birth gate, conversion and recycle effects are controlled substitutes; not live V8/Host/GC/reload/thread/native free or a throughput result. Full fixed callback suffix is source-locked separately."};

@@ -30,7 +30,7 @@ function createWorkloadScenarioDefinitionsSource() {
 }
 
 function createWorkloadFunctionsSource(style) {
-  assert.ok(style === "godotjs" || style === "jsbradge", `unsupported workload API style: ${style}`);
+  assert.ok(style === "godotjs" || style === "godottsx", `unsupported workload API style: ${style}`);
   const api = style === "godotjs"
     ? {
         addChild: "add_child",

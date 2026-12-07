@@ -3,7 +3,7 @@
 const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto"),assert=require("node:assert/strict");
 const {profile,take,prefix}=require("./helpers/v8-native-callback-data-source.cjs");
 const root=path.resolve(__dirname,".."),read=p=>fs.readFileSync(path.join(root,p),"utf8").replace(/\r/g,""),sha=s=>crypto.createHash("sha256").update(s).digest("hex");
-const c=read("native/jsbradge_runtime/backends/v8/v8_native_variant_container_methods.cpp"),w=read("native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.cpp"),old=read("tests/fixtures/v8-native-callback-data-baseline.cpp");
+const c=read("native/godottsx_runtime/backends/v8/v8_native_variant_container_methods.cpp"),w=read("native/godottsx_runtime/backends/v8/v8_native_variant_wrapper.cpp"),old=read("tests/fixtures/v8-native-callback-data-baseline.cpp");
 assert.equal(sha(old),"f41fb431e23d073e3c5acade0df8a2052a42a5aad5bfc9f96d4711e184fed503");
 const callbacks=["array_get_callback","get_callback","entries_callback","duplicate_callback","snapshot_callback"],wrapperCallbacks=["v8_native_container_factory_callback","v8_native_variant_dispose_callback"],normalize=s=>s.replace(/\s+/gu,"");
 function verify(container,wrapper){
@@ -17,7 +17,7 @@ function verify(container,wrapper){
  assert.match(registry,/if \(registry == nullptr\) \{\s*throw_container_error\(\s*isolate,\s*"JSB_RUNTIME_MISMATCH"/u);
  for(const n of ["require_receiver","require_typed_receiver"]){
   const f=take(speed,n);assert.match(f,/callback_registry\(isolate, data\s*, out_state\s*\)/u);
-  assert.match(f,/if \(registry == nullptr\) return nullptr;\s*if \(out_registry != nullptr\) \*out_registry = registry;\s*(?:JsBradgeNativeVariantRecord \*record = |return )require_v8_native_variant_callback\(/u);
+  assert.match(f,/if \(registry == nullptr\) return nullptr;\s*if \(out_registry != nullptr\) \*out_registry = registry;\s*(?:GodotTSXNativeVariantRecord \*record = |return )require_v8_native_variant_callback\(/u);
   const begin="  if (registry == nullptr) return nullptr;";assert.equal(f.slice(f.indexOf(begin)),take(old,n).slice(take(old,n).indexOf(begin)),n+" all public checks unchanged");
  }
  for(const n of callbacks){

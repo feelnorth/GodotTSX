@@ -66,5 +66,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotSensorsModule = exportsObject;
+  root.__godottsxGodotSensorsModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

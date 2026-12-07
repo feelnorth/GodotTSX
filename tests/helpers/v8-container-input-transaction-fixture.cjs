@@ -31,12 +31,12 @@ function checkContainerInputTransactions() {
   {
     const old=new sdk.GodotArray();old.push(vector());let next=null;
     const input={__godotType:"Vector3",get x(){old.dispose();next=new sdk.GodotArray();next.push(vector(29));return 73;},y:74,z:75};
-    const error=rejected(()=>globalThis.__jsbradgeNativeContainerInitializersV2.Array(old,[input]),"JSB_OBJECT_DISPOSED","Array/explicit receiver");ensure(next.length===1&&Number(next.get(0).x)===29,"explicit Array receiver unchanged");next.dispose();cases.push({family:"Array",operation:"explicit-receiver",error});
+    const error=rejected(()=>globalThis.__godottsxNativeContainerInitializersV2.Array(old,[input]),"JSB_OBJECT_DISPOSED","Array/explicit receiver");ensure(next.length===1&&Number(next.get(0).x)===29,"explicit Array receiver unchanged");next.dispose();cases.push({family:"Array",operation:"explicit-receiver",error});
   }
   {
     const old=new sdk.GodotDictionary();let next=null;
     const key={__godotType:"StringName",get value(){old.dispose();next=new sdk.GodotDictionary();next.set("key",29);return "key";}};
-    const error=rejected(()=>globalThis.__jsbradgeNativeContainerInitializersV2.Dictionary(old,[[key,73]]),"JSB_OBJECT_DISPOSED","Dictionary/explicit receiver");ensure(next.get("key")===29,"explicit Dictionary receiver unchanged");next.dispose();cases.push({family:"Dictionary",operation:"explicit-receiver",error});
+    const error=rejected(()=>globalThis.__godottsxNativeContainerInitializersV2.Dictionary(old,[[key,73]]),"JSB_OBJECT_DISPOSED","Dictionary/explicit receiver");ensure(next.get("key")===29,"explicit Dictionary receiver unchanged");next.dispose();cases.push({family:"Dictionary",operation:"explicit-receiver",error});
   }
   for(const family of ["Array","PackedVector3Array"]){const C=family==="Array"?sdk.GodotArray:sdk.PackedVector3Array,old=new C();old.push(vector());let calls=0;
     const input={__godotType:"Vector3",get x(){calls++;old.clear();return 73;},y:74,z:75};

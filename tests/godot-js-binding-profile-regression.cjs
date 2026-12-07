@@ -13,8 +13,8 @@ const source = fs.readFileSync(
   path.join(__dirname, "..", "js-core", "generated", "godot.typed.generated.ts"),
   "utf8",
 );
-const begin = "/* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */";
-const end = "/* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */";
+const begin = "/* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */";
+const end = "/* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */";
 const countLiteral = (value, literal) => (value.split(literal).length - 1);
 const beginCount = countLiteral(source, begin);
 const endCount = countLiteral(source, end);

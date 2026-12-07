@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const source = require("./helpers/v8-owned-value-completion-source.cjs").historicalBytes(path.join(__dirname, "..", "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp")).toString("utf8");
+const source = require("./helpers/v8-owned-value-completion-source.cjs").historicalBytes(path.join(__dirname, "..", "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp")).toString("utf8");
 
 function definition(name) {
   const match = new RegExp(`\\b${name}\\s*\\([^;{}]*\\)\\s*\\{`, "u").exec(source);

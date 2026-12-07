@@ -18,7 +18,7 @@ const analyzer = read("tools/godot-typed-fast-path/analyze-typed-fast-path.cjs")
 const generator = read("tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs");
 const generated = readRepositoryGeneratedTypedBindings(root);
 const generatedFacade = read("js-core/generated/godot.typed.generated.ts");
-const v8Bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
+const v8Bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
 const runtimeFixture = read(
   "godot-js-bridge-demo/tests/headless_full_property_family_direct_binding_validation.gd",
 );
@@ -64,7 +64,7 @@ assert.doesNotMatch(
 );
 
 function generatedFunction(symbol) {
-  const marker = `JsBradgeTypedCallResult ${symbol}(`;
+  const marker = `GodotTSXTypedCallResult ${symbol}(`;
   const start = generated.indexOf(marker);
   assert.notEqual(start, -1, `缺少生成函数 ${symbol}`);
   const end = generated.indexOf("\n}\n\n", start);
@@ -114,15 +114,15 @@ const flatValueGetter = generatedBoolFunction(
 );
 assert.match(indexedScalarGetter, /"get_offset",[\s\S]*?uint32_t\(2869120046u\)/u);
 assert.match(indexedScalarGetter, /static_cast<Side>\(0\)/u);
-assert.match(indexedScalarGetter, /jsbradge_call_engine_typed_raw_ptrcall/u);
+assert.match(indexedScalarGetter, /godottsx_call_engine_typed_raw_ptrcall/u);
 assert.match(flatValueGetter, /"get_transform"/u);
-assert.match(flatValueGetter, /JSBRADGE_ENGINE_TYPED_VALUE_TRANSFORM2D/u);
-assert.match(flatValueGetter, /jsbradge_call_engine_typed_raw_ptrcall/u);
+assert.match(flatValueGetter, /GODOTTSX_ENGINE_TYPED_VALUE_TRANSFORM2D/u);
+assert.match(flatValueGetter, /godottsx_call_engine_typed_raw_ptrcall/u);
 assert.match(nativeVariantGetter, /out_value = Variant\(target->get_connection_list\(\)\)/u);
 assert.match(nativeVariantGetter, /"get_connection_list"/u);
-assert.match(nativeVariantGetter, /JSBRADGE_ENGINE_TYPED_VALUE_TYPED_ARRAY/u);
+assert.match(nativeVariantGetter, /GODOTTSX_ENGINE_TYPED_VALUE_TYPED_ARRAY/u);
 assert.match(nativeVariantGetter, /"Dictionary"/u);
-assert.match(nativeVariantGetter, /jsbradge_call_engine_typed_raw_ptrcall/u);
+assert.match(nativeVariantGetter, /godottsx_call_engine_typed_raw_ptrcall/u);
 assert.match(nativeVariantSetter, /value\.get_type\(\) != Variant::ARRAY/u);
 assert.match(
   nativeVariantSetter,
@@ -131,16 +131,16 @@ assert.match(
 assert.match(nativeVariantSetter, /Array engine_property_argument\(value\);/u);
 assert.match(nativeVariantSetter, /target->set_connections\(decoded_value\)/u);
 assert.match(nativeVariantSetter, /"set_connections"/u);
-assert.match(nativeVariantSetter, /jsbradge_call_engine_typed_raw_ptrcall/u);
+assert.match(nativeVariantSetter, /godottsx_call_engine_typed_raw_ptrcall/u);
 
 const objectGetter = generatedFunction("jsb_typed_get_World3D_camera_attributes");
 const objectSetter = generatedFunction("jsb_typed_set_World3D_camera_attributes");
 assert.match(objectGetter, /"get_camera_attributes"/u);
-assert.match(objectGetter, /JSBRADGE_ENGINE_TYPED_VALUE_OBJECT/u);
+assert.match(objectGetter, /GODOTTSX_ENGINE_TYPED_VALUE_OBJECT/u);
 assert.match(objectGetter, /"CameraAttributes"/u);
-assert.match(objectGetter, /jsbradge_call_engine_typed_raw_ptrcall/u);
+assert.match(objectGetter, /godottsx_call_engine_typed_raw_ptrcall/u);
 assert.match(objectSetter, /"set_camera_attributes"/u);
-assert.match(objectSetter, /jsbradge_call_engine_typed_raw_ptrcall/u);
+assert.match(objectSetter, /godottsx_call_engine_typed_raw_ptrcall/u);
 
 for (const symbol of [
   "jsb_typed_set_Control_anchor_left",
@@ -155,7 +155,7 @@ for (const symbol of [
 
 assert.match(runtimeRunner, /return resolveEngineTypedHostGodotExecutable\(\)/u);
 assert.match(runtimeRunner, /windows-editor\.provenance\.json/u);
-assert.match(runtimeRunner, /native\/jsbradge_engine_typed_host/u);
+assert.match(runtimeRunner, /native\/godottsx_engine_typed_host/u);
 assert.doesNotMatch(runtimeRunner, /resolveLegacyStockGodotExecutable/u);
 assert.doesNotMatch(runtimeRunner, /process\.env\.(?:GODOT_BIN|GODOT4_BIN)/u);
 assert.match(runtimeRunner, /full-property-failure-manifest\.json/u);

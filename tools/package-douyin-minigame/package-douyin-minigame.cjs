@@ -39,29 +39,29 @@ const miniGameProjectConfig = loadMiniGameProjectConfig({ frameworkRoot: root, p
 const godotProjectRoot = miniGameProjectConfig.projectRoot;
 const buildRoot = path.join(godotProjectRoot, "build");
 const webBuildDir = miniGameProjectConfig.webBuildDir;
-const webExportMetadataPath = path.join(webBuildDir, "jsbradge.web-export.json");
+const webExportMetadataPath = path.join(webBuildDir, "godottsx.web-export.json");
 const webBuildLabel = miniGameProjectConfig.webBuildLabel;
 const outputDir = miniGameProjectConfig.outputDir;
 const douyinHostDir = path.join(root, "douyin-host");
 const douyinSdkDir = path.join(douyinHostDir, "godot-sdk");
-const minigameCompatSource = path.join(root, "wechat-host", "jsbradge-minigame-compat.js");
+const minigameCompatSource = path.join(root, "wechat-host", "godottsx-minigame-compat.js");
 const sharedSdkDir = path.join(root, "mini-game-host", "shared-sdk");
 const resourceSourceDir = miniGameProjectConfig.resourceSourceDir;
 const douyinAppId = miniGameProjectConfig.appId;
 const douyinGodotPackFileName = "index.bin";
-const sourceWebRuntimePath = path.join(godotProjectRoot, "addons", "jsbradge_runtime", "bin", "web", "release", "jsbradge_runtime.wasm");
-const exportedWebRuntimePath = path.join(webBuildDir, "jsbradge_runtime.wasm");
+const sourceWebRuntimePath = path.join(godotProjectRoot, "addons", "godottsx_runtime", "bin", "web", "release", "godottsx_runtime.wasm");
+const exportedWebRuntimePath = path.join(webBuildDir, "godottsx_runtime.wasm");
 const REQUIRED_STATIC_TYPED_ABI_EXPORTS = Object.freeze([
-  "jsbradge_typed_abi_version",
-  "jsbradge_typed_abi_capabilities",
-  "jsbradge_typed_abi_runtime_id",
-  "jsbradge_typed_abi_alloc",
-  "jsbradge_typed_abi_free",
-  "jsbradge_typed_abi_dispatch_v2",
-  "jsbradge_typed_abi_resume_v2",
-  "jsbradge_typed_abi_discard_v2",
-  "jsbradge_typed_container_batch_read",
-  "jsbradge_typed_container_batch_write",
+  "godottsx_typed_abi_version",
+  "godottsx_typed_abi_capabilities",
+  "godottsx_typed_abi_runtime_id",
+  "godottsx_typed_abi_alloc",
+  "godottsx_typed_abi_free",
+  "godottsx_typed_abi_dispatch_v2",
+  "godottsx_typed_abi_resume_v2",
+  "godottsx_typed_abi_discard_v2",
+  "godottsx_typed_container_batch_read",
+  "godottsx_typed_container_batch_write",
 ]);
 
 main();
@@ -130,7 +130,7 @@ function main() {
       throw error;
     }
     console.warn(`抖音包目录被占用，将在原目录内覆盖更新：${outputDir}`);
-    for (const rel of ["game.js", "game.json", "project.config.json", "jsbradge.package.json", "godot/index.bin"]) {
+    for (const rel of ["game.js", "game.json", "project.config.json", "godottsx.package.json", "godot/index.bin"]) {
       fs.rmSync(path.join(outputDir, rel), { force: true });
     }
   }
@@ -141,7 +141,7 @@ function main() {
     path.join(douyinHostDir, "douyin-godot-adapter.js"),
     path.join(outputDir, "adapter", "douyin-godot-adapter.js"),
   );
-  fs.copyFileSync(minigameCompatSource, path.join(outputDir, "adapter", "jsbradge-minigame-compat.js"));
+  fs.copyFileSync(minigameCompatSource, path.join(outputDir, "adapter", "godottsx-minigame-compat.js"));
   copyDir(webBuildDir, path.join(outputDir, "godot"), filePath => {
     const baseLower = path.basename(filePath).toLowerCase();
     if (
@@ -154,7 +154,7 @@ function main() {
     ) {
       return false;
     }
-    if (isStaticSingleWasm && (baseLower === "index.side.wasm" || baseLower === "jsbradge_runtime.wasm")) {
+    if (isStaticSingleWasm && (baseLower === "index.side.wasm" || baseLower === "godottsx_runtime.wasm")) {
       return false;
     }
     return true;
@@ -166,22 +166,22 @@ function main() {
   writeText(path.join(outputDir, "godot", "game.js"), '"use strict";\nmodule.exports = { name: "godot" };\n');
   writeText(path.join(outputDir, "godot-pack", "game.js"), '"use strict";\nmodule.exports = { name: "godot-pack" };\n');
   patchGeneratedGodotRuntime();
-  const jsbradgeResourceDir = path.join(outputDir, "jsbradge_minigame_js_resources");
+  const godottsxResourceDir = path.join(outputDir, "godottsx_minigame_js_resources");
   const minigameResources = buildMiniGameJsResources({
     root,
     sourceDir: resourceSourceDir,
-    outputDir: jsbradgeResourceDir,
+    outputDir: godottsxResourceDir,
     commercial: true,
     slimMiniGameGeneratedSdk: true,
   });
-  writeText(path.join(jsbradgeResourceDir, "game.js"), '"use strict";\nmodule.exports = { name: "jsbradge-resources" };\n');
+  writeText(path.join(godottsxResourceDir, "game.js"), '"use strict";\nmodule.exports = { name: "godottsx-resources" };\n');
   installJsonModuleWrappers(path.join(outputDir, "mini-game-host", "shared-sdk"), {
     allowedClasses: minigameResources.referencedClasses,
     omitManifestJsonJsWrappers: true,
   });
   const scriptSlotResources = installGodotScriptSlotResources({
     projectPath: godotProjectRoot,
-    outputDir: jsbradgeResourceDir,
+    outputDir: godottsxResourceDir,
     scenePaths: miniGameProjectConfig.scriptSlotScenes,
     commercial: true,
     commercialRequiredScripts: miniGameProjectConfig.commercialRequiredScripts,
@@ -189,7 +189,7 @@ function main() {
   const subpackages = [
     { name: "godot", root: "godot/" },
     { name: "godot-pack", root: "godot-pack/" },
-    { name: "jsbradge-resources", root: "jsbradge_minigame_js_resources/" },
+    { name: "godottsx-resources", root: "godottsx_minigame_js_resources/" },
   ];
   writeJson(path.join(outputDir, "game.json"), {
     deviceOrientation: miniGameProjectConfig.orientation,
@@ -216,7 +216,7 @@ function main() {
   const packageFiles = collectRelativeFiles(outputDir);
   assertNoEmbeddedJsEngineArtifacts(packageFiles);
   writeJson(
-    path.join(outputDir, "jsbradge.package.json"),
+    path.join(outputDir, "godottsx.package.json"),
     createManifest(
       minigameResources,
       scriptSlotResources,
@@ -245,7 +245,7 @@ function compressDouyinGodotAssets(packageDir, rawPckBytes, isStaticSingleWasm) 
   const wasmMap = {};
   const wasmFiles = isStaticSingleWasm
     ? ["godot/index.wasm"]
-    : ["godot/index.wasm", "godot/index.side.wasm", "godot/jsbradge_runtime.wasm"];
+    : ["godot/index.wasm", "godot/index.side.wasm", "godot/godottsx_runtime.wasm"];
   for (const rel of wasmFiles) {
     const absPath = path.join(packageDir, rel);
     if (!fs.existsSync(absPath)) continue;
@@ -269,7 +269,7 @@ function compressDouyinGodotAssets(packageDir, rawPckBytes, isStaticSingleWasm) 
 
 function compressWasmBrotliCached(rawWasmBytes) {
   const rawSha256 = sha256Buffer(rawWasmBytes);
-  const cacheDir = path.join(os.tmpdir(), "jsbradge-wasm-brotli-q11-cache");
+  const cacheDir = path.join(os.tmpdir(), "godottsx-wasm-brotli-q11-cache");
   const cacheFile = path.join(cacheDir, `${rawSha256}.br`);
   if (fs.existsSync(cacheFile)) {
     try {
@@ -300,16 +300,16 @@ function sha256Buffer(buffer) {
 
 function createDouyinPackOptions(isStaticSingleWasm) {
   const ignore = [
-    { type: "file", value: "jsbradge.package.json" },
-    { type: "file", value: "godot/jsbradge.web-export.json" },
+    { type: "file", value: "godottsx.package.json" },
+    { type: "file", value: "godot/godottsx.web-export.json" },
     { type: "file", value: "mini-game-host/shared-sdk/package.json" },
     { type: "file", value: "mini-game-host/shared-sdk/generated/godot-full-api-abi.manifest.json" },
     { type: "file", value: "mini-game-host/shared-sdk/generated/godot-typed-abi.manifest.json" },
     { type: "file", value: "mini-game-host/shared-sdk/generated/godot-typed-object-model.manifest.json" },
-    { type: "folder", value: "jsbradge_minigame_js_resources/godot-script-slots" },
-    { type: "file", value: "jsbradge_minigame_js_resources/godot-script-slots.json" },
-    { type: "file", value: "jsbradge_minigame_js_resources/jsbradge.minigame-resources.json" },
-    { type: "file", value: "jsbradge_minigame_js_resources/package.json" },
+    { type: "folder", value: "godottsx_minigame_js_resources/godot-script-slots" },
+    { type: "file", value: "godottsx_minigame_js_resources/godot-script-slots.json" },
+    { type: "file", value: "godottsx_minigame_js_resources/godottsx.minigame-resources.json" },
+    { type: "file", value: "godottsx_minigame_js_resources/package.json" },
     { type: "file", value: `godot/${douyinGodotPackFileName}` },
     { type: "file", value: "godot/index.wasm" },
   ];
@@ -319,9 +319,9 @@ function createDouyinPackOptions(isStaticSingleWasm) {
   ];
   if (!isStaticSingleWasm) {
     ignore.push({ type: "file", value: "godot/index.side.wasm" });
-    ignore.push({ type: "file", value: "godot/jsbradge_runtime.wasm" });
+    ignore.push({ type: "file", value: "godot/godottsx_runtime.wasm" });
     include.push({ type: "file", value: "godot/index.side.wasm.br" });
-    include.push({ type: "file", value: "godot/jsbradge_runtime.wasm.br" });
+    include.push({ type: "file", value: "godot/godottsx_runtime.wasm.br" });
   }
   return { ignore, include };
 }
@@ -388,7 +388,7 @@ function createDouyinGameJsSource(
   const runtimeLogEndpointJson = JSON.stringify(runtimeLogEndpoint);
   const runtimeLogSessionJson = JSON.stringify(runtimeLogSession);
   const runtimeEvidenceChannelSource = createRuntimeEvidenceChannelSource();
-  return `(function bootJsBradgeDouyinGodotMiniGame() {
+  return `(function bootGodotTSXDouyinGodotMiniGame() {
   "use strict";
 
   const root = typeof globalThis !== "undefined" ? globalThis : this;
@@ -399,16 +399,16 @@ function createDouyinGameJsSource(
   const gameGlobal =
     platformGlobal ||
     (root.GameGlobal && typeof root.GameGlobal === "object" ? root.GameGlobal : {});
-  root.__jsbradgeRuntimeLogEndpoint = ${runtimeLogEndpointJson};
-  root.__jsbradgeRuntimeLogSession = ${runtimeLogSessionJson};
-  root.__jsbradgeDebugRuntimeLogs = root.__jsbradgeDebugRuntimeLogs === true;
-  const runtimeLogs = Array.isArray(root.__jsbradgeRuntimeLogs) ? root.__jsbradgeRuntimeLogs : [];
-  root.__jsbradgeRuntimeLogs = runtimeLogs;
-  root.__jsbradgeRecordRuntimeLog = recordRuntimeLog;
-  root.__jsbradgeEmitRuntimeLog = recordRuntimeLog;
+  root.__godottsxRuntimeLogEndpoint = ${runtimeLogEndpointJson};
+  root.__godottsxRuntimeLogSession = ${runtimeLogSessionJson};
+  root.__godottsxDebugRuntimeLogs = root.__godottsxDebugRuntimeLogs === true;
+  const runtimeLogs = Array.isArray(root.__godottsxRuntimeLogs) ? root.__godottsxRuntimeLogs : [];
+  root.__godottsxRuntimeLogs = runtimeLogs;
+  root.__godottsxRecordRuntimeLog = recordRuntimeLog;
+  root.__godottsxEmitRuntimeLog = recordRuntimeLog;
   root.GameGlobal = gameGlobal;
   exposeRuntimeDiagnostics(runtimeLogs);
-  root.__jsbradgeMiniGameProfile = {
+  root.__godottsxMiniGameProfile = {
     name: ${profileName},
     platform: "douyin",
     godotMainScene: ${mainScene},
@@ -422,23 +422,23 @@ ${runtimeEvidenceChannelSource}
   function receiveGodotEvent(event) {
     if (
       typeof event === "string" &&
-      typeof root.__jsbradgeCanSkipPhysicsUpdate === "function" &&
-      root.__jsbradgeCanSkipPhysicsUpdate() &&
+      typeof root.__godottsxCanSkipPhysicsUpdate === "function" &&
+      root.__godottsxCanSkipPhysicsUpdate() &&
       event.indexOf('"type":"godot.behaviour.physics_update"') >= 0
     ) {
-      const diagnosticsActive = Boolean(root.__jsbradgeRuntimeLogEndpoint || root.__jsbradgeRuntimeLogSession);
+      const diagnosticsActive = Boolean(root.__godottsxRuntimeLogEndpoint || root.__godottsxRuntimeLogSession);
       if (!diagnosticsActive || seenHighFrequencyGodotEvents["godot.behaviour.physics_update"]) {
         return null;
       }
     }
     if (
       typeof event === "string" &&
-      typeof root.__jsbradgeTryFastUpdateTick === "function"
+      typeof root.__godottsxTryFastUpdateTick === "function"
     ) {
-      const diagnosticsActive = Boolean(root.__jsbradgeRuntimeLogEndpoint || root.__jsbradgeRuntimeLogSession);
+      const diagnosticsActive = Boolean(root.__godottsxRuntimeLogEndpoint || root.__godottsxRuntimeLogSession);
       if (
         (!diagnosticsActive || seenHighFrequencyGodotEvents["godot.behaviour.update"]) &&
-        root.__jsbradgeTryFastUpdateTick(event)
+        root.__godottsxTryFastUpdateTick(event)
       ) {
         return null;
       }
@@ -461,40 +461,40 @@ ${runtimeEvidenceChannelSource}
     if (!isHighFrequencyTick) {
       recordRuntimeLog("info", "godot-event", normalized);
     } else if (
-      (root.__jsbradgeRuntimeLogEndpoint || root.__jsbradgeRuntimeLogSession) &&
+      (root.__godottsxRuntimeLogEndpoint || root.__godottsxRuntimeLogSession) &&
       !seenHighFrequencyGodotEvents[innerEventType]
     ) {
       seenHighFrequencyGodotEvents[innerEventType] = true;
       recordRuntimeLog("info", "godot-event", normalized);
     }
-    if (typeof root.__jsbradgeForwardMiniGameGodotEvent === "function") {
-      root.__jsbradgeForwardMiniGameGodotEvent(normalized, resolveGodotTypedAbiBridge);
+    if (typeof root.__godottsxForwardMiniGameGodotEvent === "function") {
+      root.__godottsxForwardMiniGameGodotEvent(normalized, resolveGodotTypedAbiBridge);
     }
     return normalized;
   }
-  root.__jsbradgeTypedAbiV2Contract = { status: "pending" };
+  root.__godottsxTypedAbiV2Contract = { status: "pending" };
 
   try {
     recordRuntimeLog("info", "douyin-godot-boot-started", {
-      mainScene: root.__jsbradgeMiniGameProfile.godotMainScene
+      mainScene: root.__godottsxMiniGameProfile.godotMainScene
     });
 
-    require("./adapter/jsbradge-minigame-compat.js");
-    recordRuntimeLog("info", "jsbradge-minigame-compat-required", {});
+    require("./adapter/godottsx-minigame-compat.js");
+    recordRuntimeLog("info", "godottsx-minigame-compat-required", {});
 
     require("./godot-sdk/index.js");
     recordRuntimeLog("info", "godot-sdk-required", {});
 
-    root.__jsbradgeCompressedGodotWasmAssets = ${compressedWasmJson};
-    root.__jsbradgeCompressedGodotPackAssets = ${compressedPackJson};
+    root.__godottsxCompressedGodotWasmAssets = ${compressedWasmJson};
+    root.__godottsxCompressedGodotPackAssets = ${compressedPackJson};
     if (gameGlobal && typeof gameGlobal === "object") {
-      gameGlobal.__jsbradgeCompressedGodotWasmAssets = root.__jsbradgeCompressedGodotWasmAssets;
-      gameGlobal.__jsbradgeCompressedGodotPackAssets = root.__jsbradgeCompressedGodotPackAssets;
+      gameGlobal.__godottsxCompressedGodotWasmAssets = root.__godottsxCompressedGodotWasmAssets;
+      gameGlobal.__godottsxCompressedGodotPackAssets = root.__godottsxCompressedGodotPackAssets;
     }
 
     require("./adapter/douyin-godot-adapter.js");
     exposeRuntimeDiagnostics(runtimeLogs);
-    recordRuntimeLog("info", "adapter-required", root.__jsbradgeDouyinAdapterSnapshot || {});
+    recordRuntimeLog("info", "adapter-required", root.__godottsxDouyinAdapterSnapshot || {});
 
     function loadSingleDouyinSubpackage(subpackageName) {
       return new Promise(function loadSubpackagePromise(resolve, reject) {
@@ -520,28 +520,28 @@ ${runtimeEvidenceChannelSource}
       if (!root.tt || typeof root.tt.loadSubpackage !== "function") {
         return Promise.resolve();
       }
-      const subpackageNames = ["godot", "godot-pack", "jsbradge-resources"];
+      const subpackageNames = ["godot", "godot-pack", "godottsx-resources"];
       recordRuntimeLog("info", "godot-subpackage-load-started", { names: subpackageNames });
       return Promise.all(subpackageNames.map(loadSingleDouyinSubpackage));
     }
 
     const canvasFactory =
-      typeof root.__jsbradgeCreateCanvas === "function"
-        ? root.__jsbradgeCreateCanvas
-        : gameGlobal && typeof gameGlobal.__jsbradgeCreateCanvas === "function"
-          ? gameGlobal.__jsbradgeCreateCanvas
+      typeof root.__godottsxCreateCanvas === "function"
+        ? root.__godottsxCreateCanvas
+        : gameGlobal && typeof gameGlobal.__godottsxCreateCanvas === "function"
+          ? gameGlobal.__godottsxCreateCanvas
           : typeof tt !== "undefined" && tt && typeof tt.createCanvas === "function"
             ? createDouyinPlatformCanvas
           : null;
     const canvas = canvasFactory ? canvasFactory("godot-canvas") : null;
-    root.__jsbradgeGodotCanvas = canvas;
+    root.__godottsxGodotCanvas = canvas;
     if (gameGlobal && typeof gameGlobal === "object") {
-      gameGlobal.__jsbradgeGodotCanvas = canvas;
+      gameGlobal.__godottsxGodotCanvas = canvas;
     }
     if (!canvas) {
       recordRuntimeLog("warn", "godot-canvas-unavailable", {
-        rootCanvasFactory: typeof root.__jsbradgeCreateCanvas,
-        gameGlobalCanvasFactory: gameGlobal ? typeof gameGlobal.__jsbradgeCreateCanvas : "missing",
+        rootCanvasFactory: typeof root.__godottsxCreateCanvas,
+        gameGlobalCanvasFactory: gameGlobal ? typeof gameGlobal.__godottsxCreateCanvas : "missing",
         ttType: typeof tt,
         ttCreateCanvas: typeof tt !== "undefined" && tt ? typeof tt.createCanvas : "missing"
       });
@@ -553,26 +553,26 @@ ${runtimeEvidenceChannelSource}
       }
       startupDiagnosticsRecorded = true;
       recordRuntimeLog("info", "godot-started", { reason: reason || "engine-start" });
-      recordRuntimeLog("info", "jsbradge-startup-summary", {
-        event: "jsbradge-startup-summary",
+      recordRuntimeLog("info", "godottsx-startup-summary", {
+        event: "godottsx-startup-summary",
         schemaVersion: 1,
         status: "ok",
         platform: { id: "douyin", kind: "minigame" },
         runtimeBackend: { id: "douyin-minigame", kind: "minigame-host", engine: "douyin-jsvm" },
         godot: {
           project: ${JSON.stringify(miniGameProjectConfig.projectName)},
-          mainScene: root.__jsbradgeMiniGameProfile && root.__jsbradgeMiniGameProfile.godotMainScene || ""
+          mainScene: root.__godottsxMiniGameProfile && root.__godottsxMiniGameProfile.godotMainScene || ""
         },
         typescript: { scriptSlots: true, businessOwner: "typescript" },
         render: { strategy: "godot-webgl-direct", canvas: describeCanvas(canvas) },
         package: {
-          profile: root.__jsbradgeMiniGameProfile && root.__jsbradgeMiniGameProfile.name || "default",
+          profile: root.__godottsxMiniGameProfile && root.__godottsxMiniGameProfile.name || "default",
           resources: "expanded"
         },
         diagnostics: { errorCount: countRuntimeLogsByLevel("error"), warningCount: countRuntimeLogsByLevel("warn") }
       });
     }
-    root.__jsbradgeGodotStartPromise = loadDouyinSubpackagesIfNeeded().then(function bootGodotAfterSubpackages() {
+    root.__godottsxGodotStartPromise = loadDouyinSubpackagesIfNeeded().then(function bootGodotAfterSubpackages() {
       require("./godot/index.js");
       recordRuntimeLog("info", "godot-runtime-required", { engineType: typeof root.Engine });
 
@@ -587,8 +587,8 @@ ${runtimeEvidenceChannelSource}
         mainPack: "godot/index.pck",
         staticSingleWasm: ${JSON.stringify(isStaticSingleWasm)},
         hasSideWasm: ${JSON.stringify(!isStaticSingleWasm)},
-        dynamicLibraries: ${isStaticSingleWasm ? "[]" : '["godot/index.side.wasm", "godot/jsbradge_runtime.wasm"]'},
-        gdextensionLibs: ${isStaticSingleWasm ? "[]" : '["godot/jsbradge_runtime.wasm"]'},
+        dynamicLibraries: ${isStaticSingleWasm ? "[]" : '["godot/index.side.wasm", "godot/godottsx_runtime.wasm"]'},
+        gdextensionLibs: ${isStaticSingleWasm ? "[]" : '["godot/godottsx_runtime.wasm"]'},
         args: [],
         canvasResizePolicy: 2,
         focusCanvas: true,
@@ -597,7 +597,7 @@ ${runtimeEvidenceChannelSource}
         fileSizes: ${fileSizesJson},
         onPrint: function onPrint(message) {
           recordRuntimeLog("info", "godot-print", { message: String(message || "") });
-          if (root.__jsbradgeDebugRuntimeLogs) {
+          if (root.__godottsxDebugRuntimeLogs) {
             console.log("[Godot]", message);
           }
         },
@@ -607,17 +607,17 @@ ${runtimeEvidenceChannelSource}
         }
       });
 
-      root.__jsbradgeGodotEngine = engine;
+      root.__godottsxGodotEngine = engine;
       recordRuntimeLog("info", "engine-created", { hasCanvas: Boolean(canvas) });
       return engine.startGame().then(function onStarted() {
         recordStartupDiagnosticsOnce("engine-start-promise");
         recordRuntimeLog("info", "typed-abi-v2-contract-started", { reason: "engine-start-promise" });
-        root.__jsbradgeGodotTypedAbiV2ContractPromise = validateTypedAbiV2Contract();
-        return root.__jsbradgeGodotTypedAbiV2ContractPromise;
+        root.__godottsxGodotTypedAbiV2ContractPromise = validateTypedAbiV2Contract();
+        return root.__godottsxGodotTypedAbiV2ContractPromise;
       });
     }).catch(function onStartError(error) {
       recordRuntimeLog("error", "godot-start-failed", error);
-      console.error("[JsBradge] Godot 启动失败", error);
+      console.error("[GodotTSX] Godot 启动失败", error);
       throw error;
     });
   } catch (error) {
@@ -663,7 +663,7 @@ ${runtimeEvidenceChannelSource}
   }
 
   function installGodotEventReceiverRoots() {
-    root.__jsbradgeReceiveGodotEvent = receiveGodotEvent;
+    root.__godottsxReceiveGodotEvent = receiveGodotEvent;
     const douyinWindow =
       typeof window !== "undefined" && window && typeof window === "object"
         ? window
@@ -671,18 +671,18 @@ ${runtimeEvidenceChannelSource}
           ? root.window
           : null;
     if (douyinWindow && douyinWindow !== root) {
-      douyinWindow["__jsbradgeReceiveGodotEvent"] = receiveGodotEvent;
+      douyinWindow["__godottsxReceiveGodotEvent"] = receiveGodotEvent;
     }
     if (gameGlobal && gameGlobal !== root && gameGlobal !== douyinWindow) {
-      gameGlobal["__jsbradgeReceiveGodotEvent"] = receiveGodotEvent;
+      gameGlobal["__godottsxReceiveGodotEvent"] = receiveGodotEvent;
     }
   }
 
   function validateTypedAbiV2Contract() {
     const validationStartedAt = Date.now();
-    root.__jsbradgeTypedAbiV2Contract = {
+    root.__godottsxTypedAbiV2Contract = {
       status: "running",
-      profile: String(root.__jsbradgeMiniGameProfile && root.__jsbradgeMiniGameProfile.name || "default"),
+      profile: String(root.__godottsxMiniGameProfile && root.__godottsxMiniGameProfile.name || "default"),
       startedAt: validationStartedAt
     };
     return waitForGodotTypedAbiDispatcher().then(function verifyTypedAbiV2Contract() {
@@ -738,9 +738,9 @@ ${runtimeEvidenceChannelSource}
       recordRuntimeLog("info", "typed-abi-v2-continuation-probe-passed", continuationProbeDetail);
 
       const validationCompletedAt = Date.now();
-      root.__jsbradgeTypedAbiV2Contract = {
+      root.__godottsxTypedAbiV2Contract = {
         status: "passed",
-        profile: String(root.__jsbradgeMiniGameProfile && root.__jsbradgeMiniGameProfile.name || "default"),
+        profile: String(root.__godottsxMiniGameProfile && root.__godottsxMiniGameProfile.name || "default"),
         startedAt: validationStartedAt,
         completedAt: validationCompletedAt,
         elapsedMs: validationCompletedAt - validationStartedAt,
@@ -752,23 +752,23 @@ ${runtimeEvidenceChannelSource}
         continuationProbePayloadBytes: continuationProbePayloadBytes,
         continuationProbeSideEffectCount: 1
       };
-      recordRuntimeLog("info", "typed-abi-v2-contract-passed", root.__jsbradgeTypedAbiV2Contract);
-      return root.__jsbradgeTypedAbiV2Contract;
+      recordRuntimeLog("info", "typed-abi-v2-contract-passed", root.__godottsxTypedAbiV2Contract);
+      return root.__godottsxTypedAbiV2Contract;
     }).catch(function onTypedAbiV2ContractError(error) {
-      root.__jsbradgeTypedAbiV2Contract = {
+      root.__godottsxTypedAbiV2Contract = {
         status: "failed",
-        profile: String(root.__jsbradgeMiniGameProfile && root.__jsbradgeMiniGameProfile.name || "default"),
+        profile: String(root.__godottsxMiniGameProfile && root.__godottsxMiniGameProfile.name || "default"),
         startedAt: validationStartedAt,
         completedAt: Date.now(),
         error: normalizeLogDetail(error)
       };
-      recordRuntimeLog("error", "typed-abi-v2-contract-failed", root.__jsbradgeTypedAbiV2Contract);
+      recordRuntimeLog("error", "typed-abi-v2-contract-failed", root.__godottsxTypedAbiV2Contract);
       throw error;
     });
   }
 
   function waitForGodotTypedAbiDispatcher() {
-    const timeoutMs = Number(root.__jsbradgeTypedAbiV2ContractTimeoutMs || 15000);
+    const timeoutMs = Number(root.__godottsxTypedAbiV2ContractTimeoutMs || 15000);
     const startedAt = Date.now();
     return new Promise(function waitForDispatcher(resolve, reject) {
       function pollDispatcher() {
@@ -789,59 +789,59 @@ ${runtimeEvidenceChannelSource}
   }
 
   function resolveGodotTypedAbiBridge() {
-    const mainModule = gameGlobal.__jsbradgeGodotModule;
-    const dynamicExports = mainModule && mainModule.__jsbradgeDynamicLibraryExports;
-    const staticExports = mainModule && (mainModule.__jsbradgeStaticWasmExports || mainModule.wasmExports);
+    const mainModule = gameGlobal.__godottsxGodotModule;
+    const dynamicExports = mainModule && mainModule.__godottsxDynamicLibraryExports;
+    const staticExports = mainModule && (mainModule.__godottsxStaticWasmExports || mainModule.wasmExports);
     const sideExports = (dynamicExports && (
-      dynamicExports["godot/jsbradge_runtime.wasm"] || dynamicExports["jsbradge_runtime.wasm"]
+      dynamicExports["godot/godottsx_runtime.wasm"] || dynamicExports["godottsx_runtime.wasm"]
     )) || staticExports;
     if (!mainModule || !sideExports ||
-        typeof sideExports.jsbradge_typed_abi_version !== "function" ||
-        typeof sideExports.jsbradge_typed_abi_capabilities !== "function" ||
-        typeof sideExports.jsbradge_typed_abi_runtime_id !== "function") {
+        typeof sideExports.godottsx_typed_abi_version !== "function" ||
+        typeof sideExports.godottsx_typed_abi_capabilities !== "function" ||
+        typeof sideExports.godottsx_typed_abi_runtime_id !== "function") {
       return null;
     }
-    const runtimeId = Number(sideExports.jsbradge_typed_abi_runtime_id()) >>> 0;
+    const runtimeId = Number(sideExports.godottsx_typed_abi_runtime_id()) >>> 0;
     if (runtimeId === 0) {
       return null;
     }
-    if (root.__jsbradgeTypedAbiV2Bridge && root.__jsbradgeTypedAbiV2Bridge.runtimeId === runtimeId) {
-      return root.__jsbradgeTypedAbiV2Bridge;
+    if (root.__godottsxTypedAbiV2Bridge && root.__godottsxTypedAbiV2Bridge.runtimeId === runtimeId) {
+      return root.__godottsxTypedAbiV2Bridge;
     }
     const module = Object.assign(Object.create(null), sideExports);
     module.runtimeId = runtimeId;
     module.mainModule = mainModule;
     module.wasmMemory = mainModule.wasmMemory || mainModule.HEAPU8 && mainModule.HEAPU8.buffer;
     module.HEAPU8 = mainModule.HEAPU8;
-    module._malloc = sideExports.jsbradge_typed_abi_alloc;
-    module._free = sideExports.jsbradge_typed_abi_free;
-    root.__jsbradgeGodotWasmModule = module;
-    root.__jsbradgeGodotTypedDispatcher = module;
+    module._malloc = sideExports.godottsx_typed_abi_alloc;
+    module._free = sideExports.godottsx_typed_abi_free;
+    root.__godottsxGodotWasmModule = module;
+    root.__godottsxGodotTypedDispatcher = module;
     const sdk = require("./mini-game-host/shared-sdk/godot-typed-abi.js");
-    root.__jsbradgeTypedAbiV2Bridge = sdk.createTypedAbiBridge({ module: module });
-    return root.__jsbradgeTypedAbiV2Bridge;
+    root.__godottsxTypedAbiV2Bridge = sdk.createTypedAbiBridge({ module: module });
+    return root.__godottsxTypedAbiV2Bridge;
   }
 
   function describeGodotTypedAbiBridgeState() {
-    const mainModule = gameGlobal.__jsbradgeGodotModule;
-    const dynamicExports = mainModule && mainModule.__jsbradgeDynamicLibraryExports;
+    const mainModule = gameGlobal.__godottsxGodotModule;
+    const dynamicExports = mainModule && mainModule.__godottsxDynamicLibraryExports;
     const dynamicLibraryExportKeys = dynamicExports && typeof dynamicExports === "object"
       ? Object.keys(dynamicExports)
       : [];
-    const staticExports = mainModule && (mainModule.__jsbradgeStaticWasmExports || mainModule.wasmExports);
+    const staticExports = mainModule && (mainModule.__godottsxStaticWasmExports || mainModule.wasmExports);
     const sideExports = (dynamicExports && (
-      dynamicExports["godot/jsbradge_runtime.wasm"] || dynamicExports["jsbradge_runtime.wasm"]
+      dynamicExports["godot/godottsx_runtime.wasm"] || dynamicExports["godottsx_runtime.wasm"]
     )) || staticExports;
     const sideModuleExportKeys = sideExports && typeof sideExports === "object"
-      ? Object.keys(sideExports).filter(function keepJsBradgeExport(name) {
-          return String(name).indexOf("jsbradge_") === 0;
+      ? Object.keys(sideExports).filter(function keepGodotTSXExport(name) {
+          return String(name).indexOf("godottsx_") === 0;
         }).sort()
       : [];
     let runtimeId = null;
     let runtimeIdError = "";
-    if (sideExports && typeof sideExports.jsbradge_typed_abi_runtime_id === "function") {
+    if (sideExports && typeof sideExports.godottsx_typed_abi_runtime_id === "function") {
       try {
-        runtimeId = Number(sideExports.jsbradge_typed_abi_runtime_id()) >>> 0;
+        runtimeId = Number(sideExports.godottsx_typed_abi_runtime_id()) >>> 0;
       } catch (error) {
         runtimeIdError = error && error.message ? String(error.message) : String(error || "");
       }
@@ -852,9 +852,9 @@ ${runtimeEvidenceChannelSource}
       staticWasmExportsAvailable: Boolean(staticExports),
       sideModuleAvailable: Boolean(sideExports),
       sideModuleExportKeys,
-      abiVersionExportType: typeof (sideExports && sideExports.jsbradge_typed_abi_version),
-      capabilitiesExportType: typeof (sideExports && sideExports.jsbradge_typed_abi_capabilities),
-      runtimeIdExportType: typeof (sideExports && sideExports.jsbradge_typed_abi_runtime_id),
+      abiVersionExportType: typeof (sideExports && sideExports.godottsx_typed_abi_version),
+      capabilitiesExportType: typeof (sideExports && sideExports.godottsx_typed_abi_capabilities),
+      runtimeIdExportType: typeof (sideExports && sideExports.godottsx_typed_abi_runtime_id),
       runtimeId,
       runtimeIdError
     };
@@ -866,14 +866,14 @@ ${runtimeEvidenceChannelSource}
       level: String(level || "info"),
       source: String(source || "unknown"),
       detail: normalizeLogDetail(detail),
-      session: String(root.__jsbradgeRuntimeLogSession || ""),
+      session: String(root.__godottsxRuntimeLogSession || ""),
       timestamp: Date.now()
     };
     runtimeLogs.push(entry);
     if (runtimeLogs.length > 200) {
       runtimeLogs.shift();
     }
-    const text = "[JsBradge][" + entry.level + "][" + entry.source + "] " + JSON.stringify(entry.detail);
+    const text = "[GodotTSX][" + entry.level + "][" + entry.source + "] " + JSON.stringify(entry.detail);
     if (entry.level === "error") {
       console.error(text);
     } else if (entry.level === "warn") {
@@ -889,7 +889,7 @@ ${runtimeEvidenceChannelSource}
   }
 
   function forwardCommercialRuntimeLog(entry) {
-    const endpoint = String(root.__jsbradgeRuntimeLogEndpoint || "");
+    const endpoint = String(root.__godottsxRuntimeLogEndpoint || "");
     if (!endpoint || !root.tt || typeof root.tt.request !== "function") {
       return;
     }
@@ -908,7 +908,7 @@ ${runtimeEvidenceChannelSource}
   }
 
   function persistRuntimeLogSnapshot() {
-    const session = String(root.__jsbradgeRuntimeLogSession || "");
+    const session = String(root.__godottsxRuntimeLogSession || "");
     const userDataPath = root.tt && root.tt.env && root.tt.env.USER_DATA_PATH;
     if (!session || !userDataPath || !root.tt || typeof root.tt.getFileSystemManager !== "function") {
       return;
@@ -916,9 +916,9 @@ ${runtimeEvidenceChannelSource}
     try {
       const fsManager = root.tt.getFileSystemManager();
       const safeSession = session.replace(/[^a-zA-Z0-9_.-]/g, "_").slice(0, 80);
-      const filePath = String(userDataPath).replace(/\\/+$/, "") + "/jsbradge-runtime-log-" + safeSession + ".json";
-      const logs = Array.isArray(root.__jsbradgeRuntimeLogs) ? root.__jsbradgeRuntimeLogs.slice(-200) : [];
-      const evidence = Array.isArray(root.__jsbradgeRuntimeEvidence) ? root.__jsbradgeRuntimeEvidence.slice(-8) : [];
+      const filePath = String(userDataPath).replace(/\\/+$/, "") + "/godottsx-runtime-log-" + safeSession + ".json";
+      const logs = Array.isArray(root.__godottsxRuntimeLogs) ? root.__godottsxRuntimeLogs.slice(-200) : [];
+      const evidence = Array.isArray(root.__godottsxRuntimeEvidence) ? root.__godottsxRuntimeEvidence.slice(-8) : [];
       fsManager.writeFileSync(filePath, JSON.stringify({ session: session, logs: logs, evidence: evidence }), "utf8");
     } catch (error) {
       // HTTP channel remains authoritative when persistent DevTools storage is unavailable.
@@ -935,8 +935,8 @@ ${runtimeEvidenceChannelSource}
     }
     for (const target of targets) {
       try {
-        target.__jsbradgeRuntimeLogs = logs;
-        target.__jsbradgeGetRuntimeLogs = function getRuntimeLogs(source) {
+        target.__godottsxRuntimeLogs = logs;
+        target.__godottsxGetRuntimeLogs = function getRuntimeLogs(source) {
           if (!source) {
             return logs.slice();
           }
@@ -944,8 +944,8 @@ ${runtimeEvidenceChannelSource}
             return entry && entry.source === String(source);
           });
         };
-        target.__jsbradgeLatestRuntimeLog = function latestRuntimeLog(source) {
-          const filtered = target.__jsbradgeGetRuntimeLogs(source);
+        target.__godottsxLatestRuntimeLog = function latestRuntimeLog(source) {
+          const filtered = target.__godottsxGetRuntimeLogs(source);
           return filtered.length > 0 ? filtered[filtered.length - 1] : null;
         };
       } catch (error) {
@@ -955,7 +955,7 @@ ${runtimeEvidenceChannelSource}
   }
 
   function shouldPrintRuntimeLog(entry) {
-    if (root.__jsbradgeDebugRuntimeLogs) {
+    if (root.__godottsxDebugRuntimeLogs) {
       return true;
     }
     return isCommercialEvidenceRuntimeLog(entry);
@@ -963,7 +963,7 @@ ${runtimeEvidenceChannelSource}
 
   function isCommercialEvidenceRuntimeLog(entry) {
     return Boolean(entry && (
-      entry.source === "jsbradge-startup-summary" ||
+      entry.source === "godottsx-startup-summary" ||
       entry.source === "godot-started" ||
       entry.source === "typed-abi-v2-contract-started" ||
       entry.source === "typed-abi-v2-contract-passed" ||
@@ -972,7 +972,7 @@ ${runtimeEvidenceChannelSource}
   }
 
   function countRuntimeLogsByLevel(level) {
-    return root.__jsbradgeRuntimeLogs.filter(function byLevel(entry) {
+    return root.__godottsxRuntimeLogs.filter(function byLevel(entry) {
       return entry && entry.level === level;
     }).length;
   }
@@ -1104,7 +1104,7 @@ function createManifest(
     },
     dispatcher: {
       backend: "web-wasm-typed-abi",
-      contract: "jsbradge-typed-abi-v2",
+      contract: "godottsx-typed-abi-v2",
       owner: "godot-web-wasm",
       artifact: dispatcherArtifact,
       sourceAudit: dispatcherSourceAudit,
@@ -1163,7 +1163,7 @@ function createManifest(
       total: assets.length,
       webWasmTypedAbiDispatcherIncluded: isStaticSingleWasm
         ? assets.some(asset => asset.target === "godot/index.wasm")
-        : assets.some(asset => asset.target === "godot/jsbradge_runtime.wasm"),
+        : assets.some(asset => asset.target === "godot/godottsx_runtime.wasm"),
     },
     assets,
     commercialBoundary: {
@@ -1175,7 +1175,7 @@ function createManifest(
 }
 
 function createDispatcherArtifactManifest(assets, isStaticSingleWasm = false) {
-  const target = isStaticSingleWasm ? "godot/index.wasm" : "godot/jsbradge_runtime.wasm";
+  const target = isStaticSingleWasm ? "godot/index.wasm" : "godot/godottsx_runtime.wasm";
   const asset = requireManifestAsset(assets, target);
   const compressedTarget = `${target}.br`;
   const compressedAsset = requireManifestAsset(assets, compressedTarget);
@@ -1198,16 +1198,16 @@ function createDispatcherSourceAuditManifest(options) {
     artifactTarget: options.dispatcherArtifact.target,
     artifactSha256: options.dispatcherArtifact.sha256,
     artifactBytes: options.dispatcherArtifact.size,
-    webExportMetadataSource: `${webBuildLabel}/jsbradge.web-export.json`,
-    webExportMetadataTarget: "godot/jsbradge.web-export.json",
-    webExportMetadataSha256: sha256File(path.join(outputDir, "godot", "jsbradge.web-export.json")),
+    webExportMetadataSource: `${webBuildLabel}/godottsx.web-export.json`,
+    webExportMetadataTarget: "godot/godottsx.web-export.json",
+    webExportMetadataSha256: sha256File(path.join(outputDir, "godot", "godottsx.web-export.json")),
     mainPackTarget: mainPackAsset.target,
     mainPackSha256: mainPackAsset.sha256,
     mainPackBytes: mainPackAsset.size,
     mainPackPackaging: mainPackAsset.packaging,
     tsBundleDigest: options.tsBundle.digest,
     dispatcherBackend: "web-wasm-typed-abi",
-    dispatcherContract: "jsbradge-typed-abi-v2",
+    dispatcherContract: "godottsx-typed-abi-v2",
   };
 }
 
@@ -1223,7 +1223,7 @@ function requireManifestAsset(assets, target) {
 }
 
 function resolveCurrentGitCommit() {
-  const explicitCommit = String(process.env.JSBRADGE_SOURCE_COMMIT || "").trim();
+  const explicitCommit = String(process.env.GODOTTSX_SOURCE_COMMIT || "").trim();
   if (/^[0-9a-f]{40}$/i.test(explicitCommit)) {
     return explicitCommit.toLowerCase();
   }
@@ -1239,9 +1239,9 @@ function createAssetManifest(packageFiles) {
     "godot/index.side.wasm.br",
     `godot/${douyinGodotPackFileName}`,
     "godot-pack/index.pck.deflate.bin.txt",
-    "godot/jsbradge_runtime.wasm",
-    "godot/jsbradge_runtime.wasm.br",
-    "godot/jsbradge.web-export.json",
+    "godot/godottsx_runtime.wasm",
+    "godot/godottsx_runtime.wasm.br",
+    "godot/godottsx.web-export.json",
   ]);
   return packageFiles
     .filter(relativePath => auditedTargets.has(relativePath))
@@ -1270,7 +1270,7 @@ function createTsBundleManifest(packageRoot) {
   return createTsBundleDescriptor({
     packageRoot,
     source: miniGameProjectConfig.resourceSourceLabel,
-    manifest: "jsbradge_minigame_js_resources/jsbradge.minigame-resources.json",
+    manifest: "godottsx_minigame_js_resources/godottsx.minigame-resources.json",
   });
 }
 
@@ -1295,7 +1295,7 @@ function readWebExportMetadata() {
   if (projectId !== miniGameProjectConfig.projectId) {
     throw new Error(
       `Godot Web 导出项目 ID 不匹配：导出为 ${projectId || "未提供"}，配置为 ${miniGameProjectConfig.projectId}。` +
-        "请使用当前 jsbradge.minigame.json 重新导出，禁止混用其他项目的 Web 产物。",
+        "请使用当前 godottsx.minigame.json 重新导出，禁止混用其他项目的 Web 产物。",
     );
   }
   if (projectConfigSha256 !== miniGameProjectConfig.projectConfigSha256) {

@@ -6,8 +6,8 @@ const {
   isAotTsFile,
   canAutoCompileNormalTsModuleAsAot,
   compileProjectAotWasm,
-} = require("../jsbradge-aot/compile-ts-aot.cjs");
-const { scalarizeTsVectorSource } = require("../jsbradge-vector-scalarizer/scalarize-ts-vectors.cjs");
+} = require("../godottsx-aot/compile-ts-aot.cjs");
+const { scalarizeTsVectorSource } = require("../godottsx-vector-scalarizer/scalarize-ts-vectors.cjs");
 
 const NATIVE_CONTAINER_CONSTRUCTORS = Object.freeze([
   "GodotArray",
@@ -35,8 +35,8 @@ const NATIVE_CONTAINER_CONSTRUCTORS = Object.freeze([
 ]);
 
 const VALID_BINDING_PROFILES = new Set(["compact", "speed"]);
-const SPEED_ZERO_ARG_DEFAULT_BEGIN = "/* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN */";
-const SPEED_ZERO_ARG_DEFAULT_END = "/* JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END */";
+const SPEED_ZERO_ARG_DEFAULT_BEGIN = "/* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN */";
+const SPEED_ZERO_ARG_DEFAULT_END = "/* GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END */";
 const SHADOWED_JS_GLOBAL_CLASS_NAMES = Object.freeze([
   "Object",
   "Array",
@@ -68,8 +68,8 @@ const SHADOWED_JS_GLOBAL_CLASS_SET = new Set(SHADOWED_JS_GLOBAL_CLASS_NAMES);
 
 function buildMiniGameJsResources(options = {}) {
   const root = options.root || path.resolve(__dirname, "..", "..");
-  const sourceDir = path.resolve(root, options.sourceDir || process.env.JSBRADGE_MINIGAME_RESOURCE_SOURCE_DIR || "sample-game/basketball");
-  const outputDir = path.resolve(root, options.outputDir || process.env.JSBRADGE_MINIGAME_RESOURCE_OUTPUT_DIR || "godot-js-bridge-demo/build/wechatgame/jsbradge_minigame_js_resources");
+  const sourceDir = path.resolve(root, options.sourceDir || process.env.GODOTTSX_MINIGAME_RESOURCE_SOURCE_DIR || "sample-game/basketball");
+  const outputDir = path.resolve(root, options.outputDir || process.env.GODOTTSX_MINIGAME_RESOURCE_OUTPUT_DIR || "godot-js-bridge-demo/build/wechatgame/godottsx_minigame_js_resources");
   const logger = typeof options.logger === "function" ? options.logger : () => {};
   const commercial = options.commercial === true;
   const bindingProfile = resolveBindingProfile(options.bindingProfile);
@@ -80,7 +80,7 @@ function buildMiniGameJsResources(options = {}) {
   }
   fs.mkdirSync(outputDir, { recursive: true });
 
-  const buildDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-minigame-resources-"));
+  const buildDir = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-minigame-resources-"));
   try {
     const tsconfigPath = path.join(sourceDir, "tsconfig.json");
     let compiledDir = sourceDir;
@@ -94,7 +94,7 @@ function buildMiniGameJsResources(options = {}) {
     const resources = copyJavaScriptResources(root, compiledDir, outputDir, options);
     const aotWasmSummary = maybeCompileMiniGameAotWasmModules(root, sourceDir, outputDir, options);
     installCommonJsPackageBoundary(outputDir);
-    const slimContext = installJsBradgeGodotSdkModules(root, outputDir, resources, {
+    const slimContext = installGodotTSXGodotSdkModules(root, outputDir, resources, {
       bindingProfile,
       slimMiniGameGeneratedSdk: options.slimMiniGameGeneratedSdk === true,
     });
@@ -173,7 +173,7 @@ function maybeCompileMiniGameAotWasmModules(root, sourceDir, outputDir, options)
     }
     return {
       mode: "side-module",
-      wasmFile: "jsbradge_runtime.wasm",
+      wasmFile: "godottsx_runtime.wasm",
       rewrittenModules: entries.map(([relJs]) => relJs),
     };
   }
@@ -184,12 +184,12 @@ function maybeCompileMiniGameAotWasmModules(root, sourceDir, outputDir, options)
   const wasmRes = compileProjectAotWasm({
     repoRoot: root,
     aotFiles,
-    wasmBootstrapPath: options?.wasmBootstrapPath || "/jsbradge_minigame_js_resources/jsbradge_aot.wasm",
+    wasmBootstrapPath: options?.wasmBootstrapPath || "/godottsx_minigame_js_resources/godottsx_aot.wasm",
   });
   if (!wasmRes.hasAotModules) {
     return null;
   }
-  const outWasmPath = path.join(outputDir, "jsbradge_aot.wasm");
+  const outWasmPath = path.join(outputDir, "godottsx_aot.wasm");
   fs.writeFileSync(outWasmPath, wasmRes.wasmBuffer);
   for (const [relJs, hybridSource] of Object.entries(wasmRes.minigameHybridJsByRelJs)) {
     const outJsPath = path.join(outputDir, relJs);
@@ -198,7 +198,7 @@ function maybeCompileMiniGameAotWasmModules(root, sourceDir, outputDir, options)
   }
   return {
     mode: "standalone-wasm",
-    wasmFile: "jsbradge_aot.wasm",
+    wasmFile: "godottsx_aot.wasm",
     wasmBytes: wasmRes.wasmBytes,
     wasmSha256: wasmRes.wasmSha256,
     exportedFunctionCount: wasmRes.exportedFunctionCount,
@@ -312,7 +312,7 @@ function copyJavaScriptResources(root, sourceDir, outputDir, options = {}) {
   return resources;
 }
 
-function installJsBradgeGodotSdkModules(root, outputDir, resources, options = {}) {
+function installGodotTSXGodotSdkModules(root, outputDir, resources, options = {}) {
   const bindingProfile = resolveBindingProfile(options.bindingProfile);
   const slimContext = options.slimMiniGameGeneratedSdk === true
     ? createMiniGameGeneratedSdkSlimContext(root, outputDir, resources)
@@ -320,7 +320,7 @@ function installJsBradgeGodotSdkModules(root, outputDir, resources, options = {}
   const ts = require(path.join(root, "node_modules", "typescript"));
   const runtimeModules = discoverSdkRuntimeModules(root, ts, "index");
   if (!runtimeModules.includes("godot-native-containers")) {
-    throw new Error("小游戏 JsBradge SDK 模块图缺少 godot-native-containers 源模块。");
+    throw new Error("小游戏 GodotTSX SDK 模块图缺少 godot-native-containers 源模块。");
   }
   for (const relativePath of runtimeModules) {
     transpileSdkResource(root, outputDir, resources, ts, `js-core/${relativePath}.ts`, `${relativePath}.js`, {
@@ -330,31 +330,31 @@ function installJsBradgeGodotSdkModules(root, outputDir, resources, options = {}
   }
   assertNativeContainerConstructorsGenerated(outputDir);
 
-  const godotEntry = path.join(outputDir, "jsbradge", "godot.js");
+  const godotEntry = path.join(outputDir, "godottsx", "godot.js");
   fs.mkdirSync(path.dirname(godotEntry), { recursive: true });
   fs.writeFileSync(godotEntry, `"use strict";\nmodule.exports = require("./index.js");\n`, "utf8");
-  pushUniqueResource(resources, "jsbradge/godot.js");
+  pushUniqueResource(resources, "godottsx/godot.js");
 
-  const packageGodotEntry = path.join(outputDir, "node_modules", "jsbradge", "godot.js");
+  const packageGodotEntry = path.join(outputDir, "node_modules", "godottsx", "godot.js");
   fs.mkdirSync(path.dirname(packageGodotEntry), { recursive: true });
-  fs.writeFileSync(packageGodotEntry, `"use strict";\nmodule.exports = require("../../jsbradge/godot.js");\n`, "utf8");
-  pushUniqueResource(resources, "node_modules/jsbradge/godot.js");
+  fs.writeFileSync(packageGodotEntry, `"use strict";\nmodule.exports = require("../../godottsx/godot.js");\n`, "utf8");
+  pushUniqueResource(resources, "node_modules/godottsx/godot.js");
   return slimContext;
 }
 
 function assertNativeContainerConstructorsGenerated(outputDir) {
   for (const relativePath of [
-    "jsbradge/godot-native-containers.js",
-    "jsbradge/generated/godot.typed.generated.js",
+    "godottsx/godot-native-containers.js",
+    "godottsx/generated/godot.typed.generated.js",
   ]) {
     const filePath = path.join(outputDir, relativePath);
     if (!fs.existsSync(filePath)) {
-      throw new Error(`小游戏 JsBradge SDK 缺少构造器生成产物：${relativePath}`);
+      throw new Error(`小游戏 GodotTSX SDK 缺少构造器生成产物：${relativePath}`);
     }
     const source = fs.readFileSync(filePath, "utf8");
     for (const constructorName of NATIVE_CONTAINER_CONSTRUCTORS) {
       if (!source.includes(constructorName)) {
-        throw new Error(`小游戏 JsBradge SDK 产物 ${relativePath} 缺少构造器 ${constructorName}。`);
+        throw new Error(`小游戏 GodotTSX SDK 产物 ${relativePath} 缺少构造器 ${constructorName}。`);
       }
     }
   }
@@ -374,7 +374,7 @@ function discoverSdkRuntimeModules(root, ts, entryModule) {
     const sourceRelative = `js-core/${normalizedModule}.ts`;
     const sourcePath = path.join(root, sourceRelative);
     if (!fs.existsSync(sourcePath) || !fs.statSync(sourcePath).isFile()) {
-      throw new Error(`缺少 JsBradge Godot SDK 源模块：${sourceRelative}`);
+      throw new Error(`缺少 GodotTSX Godot SDK 源模块：${sourceRelative}`);
     }
 
     discovered.push(normalizedModule);
@@ -435,7 +435,7 @@ function resolveSdkModuleSpecifier(sourceDir, specifier) {
 function transpileSdkResource(root, outputDir, resources, ts, sourceRelative, outputRelative, options = {}) {
   const source = path.join(root, sourceRelative);
   if (!fs.existsSync(source) || !fs.statSync(source).isFile()) {
-    throw new Error(`缺少 JsBradge Godot SDK 源模块：${sourceRelative}`);
+    throw new Error(`缺少 GodotTSX Godot SDK 源模块：${sourceRelative}`);
   }
   const bindingProfile = resolveBindingProfile(options.bindingProfile);
   let sourceText = fs.readFileSync(source, "utf8");
@@ -466,9 +466,9 @@ function transpileSdkResource(root, outputDir, resources, ts, sourceRelative, ou
   const blockingDiagnostic = (output.diagnostics || []).find((diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error);
   if (blockingDiagnostic) {
     const message = ts.flattenDiagnosticMessageText(blockingDiagnostic.messageText, "\n");
-    throw new Error(`JsBradge Godot SDK 模块转译失败：${sourceRelative}：${message}`);
+    throw new Error(`GodotTSX Godot SDK 模块转译失败：${sourceRelative}：${message}`);
   }
-  const targetRelative = normalizePath(path.posix.join("jsbradge", outputRelative));
+  const targetRelative = normalizePath(path.posix.join("godottsx", outputRelative));
   const target = path.join(outputDir, targetRelative);
   assertInside(target, outputDir);
   fs.mkdirSync(path.dirname(target), { recursive: true });
@@ -584,7 +584,7 @@ function speedDirectNativeConstructorExportsSource(transpiledSource) {
   }
   const lines = [
     "(function bindSpeedDirectNativeTypedConstructors(moduleExports) {",
-    "  const ns = globalThis.__jsbradgeTypedGodot;",
+    "  const ns = globalThis.__godottsxTypedGodot;",
     "  if (!ns || ns.directNativeObjectInstances !== true) {",
     "    globalThis.Object.freeze(moduleExports);",
     "    return;",
@@ -764,9 +764,9 @@ function ensurePuertsMjsEntryAlias(outputDir, resources) {
 
 function writeManifest(outputDir, manifest) {
   fs.writeFileSync(
-    path.join(outputDir, "jsbradge.minigame-resources.json"),
+    path.join(outputDir, "godottsx.minigame-resources.json"),
     `${JSON.stringify({
-      generatedBy: "JsBradge build-minigame-js-resources",
+      generatedBy: "GodotTSX build-minigame-js-resources",
       generatedAt: new Date().toISOString(),
       ...manifest,
     }, null, 2)}\n`,

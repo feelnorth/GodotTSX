@@ -4,8 +4,8 @@ const fs=require("node:fs"),path=require("node:path"),assert=require("node:asser
 const root=path.resolve(__dirname,"..");
 const read=p=>fs.readFileSync(path.join(root,p),"utf8");
 const indexedData=require("./v8-indexed-callback-data-regression.cjs");
-const bindingSource=indexedData.restoreLegacyBindings(read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"));
-const arenaSource=indexedData.restoreLegacyArena(read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp"));
+const bindingSource=indexedData.restoreLegacyBindings(read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"));
+const arenaSource=indexedData.restoreLegacyArena(read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp"));
 function body(source,marker){
  const start=source.indexOf(marker);assert.ok(start>=0,"缺少 method-boundary 函数："+marker);
  const open=source.indexOf("{",start);let depth=0,quote="",comment="";
@@ -23,7 +23,7 @@ function body(source,marker){
 function ordered(source,parts){let at=-1;for(const p of parts){at=source.indexOf(p,at+1);assert.ok(at>=0,"缺少／错序："+p);}}
 function validate(bindings,arena){
  const native=body(bindings,"void v8_signature_native_method_call_impl(");
- ordered(native,["snapshot_v8_typed_object_receiver(","V8NativeMethodEntryView method_entry", "snapshot_v8_native_method_entry(","frame_storage.emplace()", "if (frame && frame->reentered)","snapshot_v8_native_method_entry(","resolve_record_pointer_after_callback_validation(","jsbradge_invoke_prepared_native_method(","refresh_v8_typed_node_tokens_after_native_call<true>("]);
+ ordered(native,["snapshot_v8_typed_object_receiver(","V8NativeMethodEntryView method_entry", "snapshot_v8_native_method_entry(","frame_storage.emplace()", "if (frame && frame->reentered)","snapshot_v8_native_method_entry(","resolve_record_pointer_after_callback_validation(","godottsx_invoke_prepared_native_method(","refresh_v8_typed_node_tokens_after_native_call<true>("]);
  for(const p of ["revalidated_entry.dispatch.plan != dispatch_snapshot.plan","revalidated_entry.dispatch.method != dispatch_snapshot.method","revalidated_entry.dispatch.class_id != dispatch_snapshot.class_id","revalidated_entry.arena != method_entry.arena","revalidated_entry.runtime_epoch != method_entry.runtime_epoch","receiver_token.arena != method_entry.arena","receiver_token.runtime_epoch != method_entry.runtime_epoch"])assert.ok(native.includes(p),p);
  assert.doesNotMatch(native,/snapshot_v8_direct_method_dispatch\(/);
  assert.match(native,/decode_v8_typed_object_receiver\(snapshot\.object_token/);
@@ -33,16 +33,16 @@ function validate(bindings,arena){
  assert.doesNotMatch(snapshot,/resolve_callback_slot\(|callback_slot_membership/);
  const region=bindings.slice(bindings.indexOf("struct V8NativeMethodEntryView"),bindings.indexOf("#include \"../../generated/godot_v8_native_method_entries.inc\""));
  assert.ok(region.includes("bool snapshot_v8_native_method_entry("));
- assert.ok(bindings.lastIndexOf("#if JSBRADGE_NATIVE_CALL_SPEED",bindings.indexOf("struct V8NativeMethodEntryView"))>=0);
+ assert.ok(bindings.lastIndexOf("#if GODOTTSX_NATIVE_CALL_SPEED",bindings.indexOf("struct V8NativeMethodEntryView"))>=0);
  const receiver=body(arena,"V8TypedObjectArena::resolve_record_pointer_after_callback_validation(");
  ordered(receiver,["generation_exhausted","captured_epoch != arena_runtime_id","captured_generation == 0","captured_generation > kV8TypedReceiverTokenMaxValue","owns_record_address(candidate)","resolve_record_pointer_fields(","RecordValidationStage::TOKEN_VALIDATED"]);
  assert.doesNotMatch(receiver,/candidate->|is_owner_thread\(|record_context_valid\(/);
  ordered(body(arena,"V8TypedObjectArena::resolve_record_pointer("),["record_context_valid(","std::upper_bound(","resolve_record_pointer_fields("]);
  ordered(body(arena,"V8TypedObjectArena::resolve_callback_slot("),["callback_context_valid(","callback_slot_membership.find(","resolve_callback_slot_fields("]);
  const setter=body(bindings,"V8TypedObjectArena::set_js_owned_node_attached_on_owner_thread(");
- ordered(setter,["#if !JSBRADGE_NATIVE_CALL_SPEED","is_owner_thread()","owns_record(record)","#endif","!record->active","record->finalization_complete","V8TypedObjectOwnership::JS_OWNED_OBJECT","!record->node_compatible","record->native_destroyed.load(","record->node_attached == attached"]);
+ ordered(setter,["#if !GODOTTSX_NATIVE_CALL_SPEED","is_owner_thread()","owns_record(record)","#endif","!record->active","record->finalization_complete","V8TypedObjectOwnership::JS_OWNED_OBJECT","!record->node_compatible","record->native_destroyed.load(","record->node_attached == attached"]);
  const query=body(arena,"V8TypedObjectArena::query_and_apply_js_owned_node_state_in_valid_context(");
- ordered(query,["native_destroyed.load(","engine_object_host->query_binding_state(","result != JSBRADGE_OBJECT_HOST_OK","set_js_owned_node_attached_on_owner_thread("]);
+ ordered(query,["native_destroyed.load(","engine_object_host->query_binding_state(","result != GODOTTSX_OBJECT_HOST_OK","set_js_owned_node_attached_on_owner_thread("]);
  // 当前已实现的三条生产路径：普通 query、满容量 pressure、fused query。
  // 逐函数计数及总数同时锁住，不能只提高旧常量来允许任意新增调用点。
  for(const marker of ["V8TypedObjectArena::query_and_apply_js_owned_node_state_in_valid_context(",
@@ -53,7 +53,7 @@ function validate(bindings,arena){
  assert.equal((arena.match(/set_js_owned_node_attached_on_owner_thread\s*\(/g)||[]).length,9,"只允许三个既有生产调用点与六个 probes guard 单测。");
  const nonProbePrefix=arena.slice(0,arena.indexOf("Dictionary V8TypedObjectArena::validation_phase_self_test"));
  assert.doesNotMatch(nonProbePrefix,/set_js_owned_node_attached_on_owner_thread\s*\(/);
- const host=read("native/jsbradge_engine_typed_host/engine_object_host.cpp");
+ const host=read("native/godottsx_engine_typed_host/engine_object_host.cpp");
  const hostQuery=body(host,"uint32_t query_binding_state(");
  assert.match(hostQuery,/object->get_instance_binding\(session, nullptr\)/);
  assert.match(hostQuery,/return write_binding_state\(object, binding_state\)/);

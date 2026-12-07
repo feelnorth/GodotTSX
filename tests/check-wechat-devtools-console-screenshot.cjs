@@ -103,7 +103,7 @@ function removeStaleArtifact(filePath) {
 function captureVisibleDevToolsWindow(outputPath) {
   const script = String.raw`
 $ErrorActionPreference = 'Stop'
-$outputPath = [Environment]::GetEnvironmentVariable('JSBRADGE_CAPTURE_OUTPUT')
+$outputPath = [Environment]::GetEnvironmentVariable('GODOTTSX_CAPTURE_OUTPUT')
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type @'
@@ -111,7 +111,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
-public static class JsBradgeWinCapture {
+public static class GodotTSXWinCapture {
   public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
   [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
@@ -148,14 +148,14 @@ public static class JsBradgeWinCapture {
 $pids = New-Object 'System.Collections.Generic.HashSet[uint32]'
 Get-Process | Where-Object { $_.ProcessName -match 'wechatdevtools' } | ForEach-Object { [void]$pids.Add([uint32]$_.Id) }
 if ($pids.Count -eq 0) { throw 'No wechatdevtools process found.' }
-$candidates = [JsBradgeWinCapture]::FindProcessWindows($pids) |
+$candidates = [GodotTSXWinCapture]::FindProcessWindows($pids) |
   ForEach-Object {
     $h = $_
-    $title = [JsBradgeWinCapture]::ReadTitle($h)
-    $vis = [JsBradgeWinCapture]::IsWindowVisible($h)
-    $iconic = [JsBradgeWinCapture]::IsIconic($h)
-    $r = New-Object JsBradgeWinCapture+RECT
-    [JsBradgeWinCapture]::GetWindowRect($h, [ref]$r) | Out-Null
+    $title = [GodotTSXWinCapture]::ReadTitle($h)
+    $vis = [GodotTSXWinCapture]::IsWindowVisible($h)
+    $iconic = [GodotTSXWinCapture]::IsIconic($h)
+    $r = New-Object GodotTSXWinCapture+RECT
+    [GodotTSXWinCapture]::GetWindowRect($h, [ref]$r) | Out-Null
     $w = $r.Right - $r.Left
     $ht = $r.Bottom - $r.Top
     $area = [Math]::Max(0, $w) * [Math]::Max(0, $ht)
@@ -167,22 +167,22 @@ $candidates = [JsBradgeWinCapture]::FindProcessWindows($pids) |
       Width = $w
       Height = $ht
       Area = $area
-      IsProject = ($title -like '*jsbradge*' -or $title -like '*微信开发者工具*')
+      IsProject = ($title -like '*godottsx*' -or $title -like '*微信开发者工具*')
     }
   } |
   Where-Object { $_.Visible -or $_.Iconic -or $_.IsProject } |
-  Sort-Object @{ Expression = { if ($_.Width -ge 600 -and $_.Height -ge 400) { 0 } elseif ($_.Iconic -and $_.IsProject) { 1 } else { 2 } } }, @{ Expression = { if ($_.Title -like '*jsbradge*') { 0 } elseif ($_.IsProject) { 1 } else { 2 } } }, @{ Expression = 'Area'; Descending = $true }
+  Sort-Object @{ Expression = { if ($_.Width -ge 600 -and $_.Height -ge 400) { 0 } elseif ($_.Iconic -and $_.IsProject) { 1 } else { 2 } } }, @{ Expression = { if ($_.Title -like '*godottsx*') { 0 } elseif ($_.IsProject) { 1 } else { 2 } } }, @{ Expression = 'Area'; Descending = $true }
 $picked = $candidates | Select-Object -First 1
 if (-not $picked) { throw 'No visible wechatdevtools window found.' }
 $hwnd = $picked.Hwnd
-[JsBradgeWinCapture]::ShowWindow($hwnd, 9) | Out-Null
-[JsBradgeWinCapture]::SetWindowPos($hwnd, [IntPtr](-1), 0, 0, 0, 0, 0x0001 -bor 0x0002 -bor 0x0040) | Out-Null
-[JsBradgeWinCapture]::BringWindowToTop($hwnd) | Out-Null
-[JsBradgeWinCapture]::SetForegroundWindow($hwnd) | Out-Null
+[GodotTSXWinCapture]::ShowWindow($hwnd, 9) | Out-Null
+[GodotTSXWinCapture]::SetWindowPos($hwnd, [IntPtr](-1), 0, 0, 0, 0, 0x0001 -bor 0x0002 -bor 0x0040) | Out-Null
+[GodotTSXWinCapture]::BringWindowToTop($hwnd) | Out-Null
+[GodotTSXWinCapture]::SetForegroundWindow($hwnd) | Out-Null
 Start-Sleep -Milliseconds 1200
-[JsBradgeWinCapture]::SetWindowPos($hwnd, [IntPtr](-2), 0, 0, 0, 0, 0x0001 -bor 0x0002 -bor 0x0040) | Out-Null
-$rect = New-Object JsBradgeWinCapture+RECT
-[JsBradgeWinCapture]::GetWindowRect($hwnd, [ref]$rect) | Out-Null
+[GodotTSXWinCapture]::SetWindowPos($hwnd, [IntPtr](-2), 0, 0, 0, 0, 0x0001 -bor 0x0002 -bor 0x0040) | Out-Null
+$rect = New-Object GodotTSXWinCapture+RECT
+[GodotTSXWinCapture]::GetWindowRect($hwnd, [ref]$rect) | Out-Null
 $screen = [System.Windows.Forms.SystemInformation]::VirtualScreen
 $left = [Math]::Max($rect.Left, $screen.Left)
 $top = [Math]::Max($rect.Top, $screen.Top)
@@ -191,10 +191,10 @@ $bottom = [Math]::Min($rect.Bottom, $screen.Bottom)
 if (($right -le $left) -or ($bottom -le $top)) {
   $targetWidth = [Math]::Min(1480, [Math]::Max(800, $screen.Width - 40))
   $targetHeight = [Math]::Min(1000, [Math]::Max(600, $screen.Height - 40))
-  [JsBradgeWinCapture]::SetWindowPos($hwnd, [IntPtr](-1), $screen.Left + 20, $screen.Top + 20, $targetWidth, $targetHeight, 0x0040) | Out-Null
+  [GodotTSXWinCapture]::SetWindowPos($hwnd, [IntPtr](-1), $screen.Left + 20, $screen.Top + 20, $targetWidth, $targetHeight, 0x0040) | Out-Null
   Start-Sleep -Milliseconds 800
-  [JsBradgeWinCapture]::SetWindowPos($hwnd, [IntPtr](-2), 0, 0, 0, 0, 0x0001 -bor 0x0002 -bor 0x0040) | Out-Null
-  [JsBradgeWinCapture]::GetWindowRect($hwnd, [ref]$rect) | Out-Null
+  [GodotTSXWinCapture]::SetWindowPos($hwnd, [IntPtr](-2), 0, 0, 0, 0, 0x0001 -bor 0x0002 -bor 0x0040) | Out-Null
+  [GodotTSXWinCapture]::GetWindowRect($hwnd, [ref]$rect) | Out-Null
   $left = [Math]::Max($rect.Left, $screen.Left)
   $top = [Math]::Max($rect.Top, $screen.Top)
   $right = [Math]::Min($rect.Right, $screen.Right)
@@ -212,7 +212,7 @@ try {
     $graphics.Clear([System.Drawing.Color]::Black)
     $hdc = $graphics.GetHdc()
     try {
-      $printed = [JsBradgeWinCapture]::PrintWindow($hwnd, $hdc, 2)
+      $printed = [GodotTSXWinCapture]::PrintWindow($hwnd, $hdc, 2)
       if (-not $printed) {
         throw
       }
@@ -235,7 +235,7 @@ Write-Output $outputPath
       cwd: root,
       env: {
         ...process.env,
-        JSBRADGE_CAPTURE_OUTPUT: outputPath,
+        GODOTTSX_CAPTURE_OUTPUT: outputPath,
       },
       encoding: "utf8",
       stdio: "pipe",

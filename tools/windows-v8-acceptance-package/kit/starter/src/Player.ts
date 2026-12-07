@@ -1,8 +1,8 @@
-import { Label, Node3D, Vector2, gdclass } from "jsbradge/godot";
+import { Label, Node3D, Vector2, gdclass } from "godottsx/godot";
 
 interface Context { object: Node3D; delta?: number; }
 
-@gdclass({ name: "Player", base: "Node3D", runtime: "../JsBradgeRuntime" })
+@gdclass({ name: "Player", base: "Node3D", runtime: "../GodotTSXRuntime" })
 export class Player {
   private elapsed = 0;
   private readonly message = "Hello TypeScript 0390";

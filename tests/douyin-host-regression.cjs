@@ -66,16 +66,16 @@ assert.equal(audioCtx.destination.channelCount, 2);
 assert.equal(audioCtx.createGain().connect(audioCtx.destination), audioCtx.destination);
 assert.equal(typeof sandbox.Response, "function");
 assert.equal(typeof sandbox.ReadableStream, "function");
-assert.equal(typeof sandbox.__jsbradgeDouyinAdapterSnapshot, "object");
-assert.equal(sandbox.__jsbradgeDouyinAdapterSnapshot.platform, "douyin");
-assert.equal(sandbox.__jsbradgeDouyinAdapterSnapshot.hasFetch, true);
-assert.equal(sandbox.__jsbradgeDouyinAdapterSnapshot.hasAudioContext, true);
-assert.equal(typeof sandbox.GameGlobal.__jsbradgeCreateCanvas, "function");
-assert.deepEqual(sandbox.GameGlobal.__jsbradgeDouyinAdapterSnapshot, sandbox.__jsbradgeDouyinAdapterSnapshot);
+assert.equal(typeof sandbox.__godottsxDouyinAdapterSnapshot, "object");
+assert.equal(sandbox.__godottsxDouyinAdapterSnapshot.platform, "douyin");
+assert.equal(sandbox.__godottsxDouyinAdapterSnapshot.hasFetch, true);
+assert.equal(sandbox.__godottsxDouyinAdapterSnapshot.hasAudioContext, true);
+assert.equal(typeof sandbox.GameGlobal.__godottsxCreateCanvas, "function");
+assert.deepEqual(sandbox.GameGlobal.__godottsxDouyinAdapterSnapshot, sandbox.__godottsxDouyinAdapterSnapshot);
 assert.equal(sandbox.document.querySelector("#"), null);
 assert.deepEqual(Array.from(sandbox.document.querySelectorAll("#")), []);
 assert.equal(sandbox.document.getElementById(""), null);
-const canvas = sandbox.__jsbradgeCreateCanvas("godot-canvas");
+const canvas = sandbox.__godottsxCreateCanvas("godot-canvas");
 assert.equal(sandbox.document.querySelector("#godot-canvas"), canvas);
 assert.deepEqual(Array.from(sandbox.document.querySelectorAll("#godot-canvas")), [canvas]);
 assert.equal(sandbox.document.getElementById("godot-canvas"), canvas);
@@ -92,7 +92,7 @@ const fsManager = sandbox.tt.getFileSystemManager();
 const packageBytes = new Uint8Array([1, 2, 3, 4]);
 fsManager.writeFileSync("godot/index.bin", packageBytes.buffer);
 const response = await sandbox.fetch("godot/index.pck");
-assert.equal(response.__jsbradgeMiniResponse, true);
+assert.equal(response.__godottsxMiniResponse, true);
 assert.equal(response.status, 200);
 assert.deepEqual(Array.from(new Uint8Array(await response.arrayBuffer())), Array.from(packageBytes));
 
@@ -105,7 +105,7 @@ fsManager.writeFileSync(
     compressedPackDeflated.byteOffset + compressedPackDeflated.byteLength,
   ),
 );
-sandbox.__jsbradgeCompressedGodotPackAssets = {
+sandbox.__godottsxCompressedGodotPackAssets = {
   "godot/index.pck": {
     target: "godot-pack/index.pck.deflate.bin.txt",
     encoding: "deflate-raw",
@@ -147,7 +147,7 @@ try {
 } finally {
   ArrayBuffer.prototype.slice = origSlice;
 }
-delete sandbox.__jsbradgeCompressedGodotPackAssets;
+delete sandbox.__godottsxCompressedGodotPackAssets;
 
 const wasmInstantiateCalls = [];
 const ttWasmSandbox = {
@@ -164,15 +164,15 @@ const ttWasmSandbox = {
       return Promise.resolve({ instance: { ok: true }, module: {} });
     },
   },
-  __jsbradgeCompressedGodotWasmAssets: {
+  __godottsxCompressedGodotWasmAssets: {
     "godot/index.wasm": "godot/index.wasm.br",
   },
 };
 ttWasmSandbox.globalThis = ttWasmSandbox;
 vm.runInNewContext(fs.readFileSync(path.join(hostDir, "douyin-godot-adapter.js"), "utf8"), ttWasmSandbox);
-assert.equal(typeof ttWasmSandbox.__jsbradgeInstantiateWasm, "function");
-assert.equal(ttWasmSandbox.__jsbradgeDouyinAdapterSnapshot.hasInstantiateWasm, true);
-await ttWasmSandbox.__jsbradgeInstantiateWasm(null, { env: {} }, () => {}, "godot/index.wasm");
+assert.equal(typeof ttWasmSandbox.__godottsxInstantiateWasm, "function");
+assert.equal(ttWasmSandbox.__godottsxDouyinAdapterSnapshot.hasInstantiateWasm, true);
+await ttWasmSandbox.__godottsxInstantiateWasm(null, { env: {} }, () => {}, "godot/index.wasm");
 assert.equal(wasmInstantiateCalls.length, 1);
 assert.equal(wasmInstantiateCalls[0].pathSource, "godot/index.wasm.br");
 
@@ -210,23 +210,23 @@ const heliumSandbox = {
   },
   tt: heliumTtMock,
   GameGlobal: {},
-  __jsbradgeCompressedGodotWasmAssets: {
+  __godottsxCompressedGodotWasmAssets: {
     "godot/index.wasm": "godot/index.wasm.br",
   },
 };
 heliumSandbox.globalThis = heliumSandbox;
 vm.runInNewContext(fs.readFileSync(path.join(hostDir, "douyin-godot-adapter.js"), "utf8"), heliumSandbox);
-assert.equal(heliumSandbox.__jsbradgeDouyinAdapterSnapshot.hasWebAssembly, true);
-assert.equal(heliumSandbox.__jsbradgeDouyinAdapterSnapshot.hasTTWebAssembly, true);
-assert.equal(heliumSandbox.__jsbradgeDouyinAdapterSnapshot.wasmInstantiateMode, "path");
-assert.equal(heliumSandbox.GameGlobal.__jsbradgeInstantiateWasm, heliumSandbox.__jsbradgeInstantiateWasm);
+assert.equal(heliumSandbox.__godottsxDouyinAdapterSnapshot.hasWebAssembly, true);
+assert.equal(heliumSandbox.__godottsxDouyinAdapterSnapshot.hasTTWebAssembly, true);
+assert.equal(heliumSandbox.__godottsxDouyinAdapterSnapshot.wasmInstantiateMode, "path");
+assert.equal(heliumSandbox.GameGlobal.__godottsxInstantiateWasm, heliumSandbox.__godottsxInstantiateWasm);
 assert.equal(heliumSandbox.WebAssembly, heliumNativeWasm);
 assert.equal(heliumSandbox.WebAssembly.Memory, heliumNativeWasm.Memory);
 const heliumFetchRes = await heliumSandbox.fetch("godot/index.wasm");
 assert.equal(heliumFetchRes.status, 200);
 assert.equal(heliumReadFileCalls.length, 0, "Path-only wasm fetch must not invoke fsManager.readFile.");
 let arrayBufferCalled = false;
-await heliumSandbox.__jsbradgeInstantiateWasm(
+await heliumSandbox.__godottsxInstantiateWasm(
   {
     url: "godot/index.wasm",
     arrayBuffer() {
@@ -250,7 +250,7 @@ const dotSlashRetrySandbox = {
   require: requireWithSharedBinaryIo,
   setTimeout,
   clearTimeout,
-  __jsbradgeEmitRuntimeLog(level, source, detail) {
+  __godottsxEmitRuntimeLog(level, source, detail) {
     dotSlashLogs.push({ level, source, detail });
   },
   WebAssembly: { instantiate() { throw new Error("Must use TTWebAssembly."); } },
@@ -269,13 +269,13 @@ const dotSlashRetrySandbox = {
   },
   tt: ttMock.createTtMock(),
   GameGlobal: {},
-  __jsbradgeCompressedGodotWasmAssets: {
+  __godottsxCompressedGodotWasmAssets: {
     "godot/index.wasm": "godot/index.wasm.br",
   },
 };
 dotSlashRetrySandbox.globalThis = dotSlashRetrySandbox;
 vm.runInNewContext(fs.readFileSync(path.join(hostDir, "douyin-godot-adapter.js"), "utf8"), dotSlashRetrySandbox);
-await dotSlashRetrySandbox.__jsbradgeInstantiateWasm(null, { env: {} }, null, "godot/index.wasm");
+await dotSlashRetrySandbox.__godottsxInstantiateWasm(null, { env: {} }, null, "godot/index.wasm");
 assert.deepEqual(dotSlashRetryCalls, ["godot/index.wasm.br", "./godot/index.wasm.br"]);
 const dotSlashPassedLog = dotSlashLogs.find(entry => entry.source === "webassembly-instantiate-passed");
 assert.ok(dotSlashPassedLog);
@@ -304,13 +304,13 @@ const retrySandbox = {
   },
   tt: ttMock.createTtMock(),
   GameGlobal: {},
-  __jsbradgeCompressedGodotWasmAssets: {
+  __godottsxCompressedGodotWasmAssets: {
     "godot/index.wasm": "godot/index.wasm.br",
   },
 };
 retrySandbox.globalThis = retrySandbox;
 vm.runInNewContext(fs.readFileSync(path.join(hostDir, "douyin-godot-adapter.js"), "utf8"), retrySandbox);
-await retrySandbox.__jsbradgeInstantiateWasm(null, { env: {} }, null, "godot/index.wasm");
+await retrySandbox.__godottsxInstantiateWasm(null, { env: {} }, null, "godot/index.wasm");
 assert.deepEqual(retryCalls, ["godot/index.wasm.br", "./godot/index.wasm.br", "/godot/index.wasm.br"]);
 
 // Case 2c: When all candidates reject, preserve primary candidate error, include diagnostics, and omit '/godot/index.wasm'.
@@ -336,7 +336,7 @@ const allFailSandbox = {
   require: requireWithSharedBinaryIo,
   setTimeout,
   clearTimeout,
-  __jsbradgeEmitRuntimeLog(level, source, detail) {
+  __godottsxEmitRuntimeLog(level, source, detail) {
     allFailLogs.push({ level, source, detail });
   },
   WebAssembly: { instantiate() { throw new Error("Must use TTWebAssembly."); } },
@@ -351,7 +351,7 @@ const allFailSandbox = {
   },
   tt: allFailTt,
   GameGlobal: {},
-  __jsbradgeCompressedGodotWasmAssets: {
+  __godottsxCompressedGodotWasmAssets: {
     "godot/index.wasm": "godot/index.wasm.br",
   },
 };
@@ -359,7 +359,7 @@ allFailSandbox.globalThis = allFailSandbox;
 vm.runInNewContext(fs.readFileSync(path.join(hostDir, "douyin-godot-adapter.js"), "utf8"), allFailSandbox);
 let allFailThrown = null;
 try {
-  await allFailSandbox.__jsbradgeInstantiateWasm(null, { env: {} }, null, "godot/index.wasm");
+  await allFailSandbox.__godottsxInstantiateWasm(null, { env: {} }, null, "godot/index.wasm");
 } catch (err) {
   allFailThrown = err;
 }
@@ -399,7 +399,7 @@ const linkErrSandbox = {
   },
   tt: ttMock.createTtMock(),
   GameGlobal: {},
-  __jsbradgeCompressedGodotWasmAssets: {
+  __godottsxCompressedGodotWasmAssets: {
     "godot/index.wasm": "godot/index.wasm.br",
   },
 };
@@ -407,7 +407,7 @@ linkErrSandbox.globalThis = linkErrSandbox;
 vm.runInNewContext(fs.readFileSync(path.join(hostDir, "douyin-godot-adapter.js"), "utf8"), linkErrSandbox);
 let caughtLinkErr = null;
 try {
-  await linkErrSandbox.__jsbradgeInstantiateWasm(null, { env: {} }, null, "godot/index.wasm");
+  await linkErrSandbox.__godottsxInstantiateWasm(null, { env: {} }, null, "godot/index.wasm");
 } catch (err) {
   caughtLinkErr = err;
 }
@@ -421,7 +421,7 @@ const abSandbox = {
   require: requireWithSharedBinaryIo,
   setTimeout,
   clearTimeout,
-  __jsbradgeWasmInstantiateMode: "arraybuffer",
+  __godottsxWasmInstantiateMode: "arraybuffer",
   WebAssembly: {
     instantiate(buf, imports) {
       abCalls.push({ isBuffer: buf instanceof ArrayBuffer, byteLength: buf.byteLength, imports });
@@ -435,14 +435,14 @@ const abSandbox = {
   },
   tt: ttMock.createTtMock(),
   GameGlobal: {},
-  __jsbradgeCompressedGodotWasmAssets: {
+  __godottsxCompressedGodotWasmAssets: {
     "godot/index.wasm": "godot/index.wasm.br",
   },
 };
 abSandbox.globalThis = abSandbox;
 vm.runInNewContext(fs.readFileSync(path.join(hostDir, "douyin-godot-adapter.js"), "utf8"), abSandbox);
-assert.equal(abSandbox.__jsbradgeDouyinAdapterSnapshot.wasmInstantiateMode, "arraybuffer");
-await abSandbox.__jsbradgeInstantiateWasm(
+assert.equal(abSandbox.__godottsxDouyinAdapterSnapshot.wasmInstantiateMode, "arraybuffer");
+await abSandbox.__godottsxInstantiateWasm(
   {
     url: "godot/index.wasm",
     arrayBuffer() {
@@ -481,7 +481,7 @@ const devtoolsFsManager = devtoolsSandbox.tt.getFileSystemManager();
 const sideModuleBytes = new Uint8Array([5, 6, 7, 8]);
 devtoolsFsManager.writeFileSync("godot/index.side.wasm", sideModuleBytes.buffer);
 const sideModuleResponse = await devtoolsSandbox.fetch("godot/index.side.wasm");
-assert.equal(sideModuleResponse.__jsbradgeMiniResponse, true);
+assert.equal(sideModuleResponse.__godottsxMiniResponse, true);
 assert.equal(sideModuleResponse.status, 200);
 assert.deepEqual(Array.from(new Uint8Array(await sideModuleResponse.arrayBuffer())), Array.from(sideModuleBytes));
 assert.deepEqual(nativeFetchCalls, []);
@@ -540,7 +540,7 @@ for (const freezeCanvasDispatch of [false, true]) {
   assert.equal(typeof kryptonSandbox.TouchEvent, "function");
   assert.equal(kryptonSandbox.navigator.maxTouchPoints >= 1, true);
 
-  const kCanvas = kryptonSandbox.__jsbradgeCreateCanvas("godot-canvas");
+  const kCanvas = kryptonSandbox.__godottsxCreateCanvas("godot-canvas");
   const receivedCanvasTouches = [];
   let nestedTriggered = false;
   kCanvas.addEventListener("touchstart", function onKryptonTouchStart(ev) {
@@ -572,14 +572,14 @@ for (const freezeCanvasDispatch of [false, true]) {
 }
 
 vm.runInNewContext(fs.readFileSync(path.join(hostDir, "game.js"), "utf8"), sandbox);
-assert.equal(sandbox.__jsbradgeDouyinBooted, true);
-assert.deepEqual(Object.keys(sandbox.__jsbradgeDouyinRuntimeRegistry), []);
-assert.equal("basketball_manager" in sandbox.__jsbradgeDouyinRuntimeRegistry, false);
+assert.equal(sandbox.__godottsxDouyinBooted, true);
+assert.deepEqual(Object.keys(sandbox.__godottsxDouyinRuntimeRegistry), []);
+assert.equal("basketball_manager" in sandbox.__godottsxDouyinRuntimeRegistry, false);
 
 const source = fs.readFileSync(path.join(hostDir, "game.js"), "utf8");
-assert.doesNotMatch(source, /JsBradgeBasketballRuntimeService|basketball_manager|shoot_ball|record_prescore|drawBasketball|wechat-canvas-visual-ready|marker fallback|direct visual overlay/);
+assert.doesNotMatch(source, /GodotTSXBasketballRuntimeService|basketball_manager|shoot_ball|record_prescore|drawBasketball|wechat-canvas-visual-ready|marker fallback|direct visual overlay/);
 const adapterSource = fs.readFileSync(path.join(hostDir, "douyin-godot-adapter.js"), "utf8");
-assert.doesNotMatch(adapterSource, /minigame_input|__jsbradgeMiniGameInputDispatch/);
+assert.doesNotMatch(adapterSource, /minigame_input|__godottsxMiniGameInputDispatch/);
 assert.doesNotMatch(adapterSource, /dispatchGodotJsBehaviourTouchEvent|shootBall|spawnBall|basketball-ts-shot/);
 
 console.log("Douyin host regression passed.");

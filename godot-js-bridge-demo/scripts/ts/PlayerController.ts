@@ -1,4 +1,4 @@
-import { GodotBehaviour, gdclass, gdexport, gdtool, Vector2, Color } from "jsbradge/godot";
+import { GodotBehaviour, gdclass, gdexport, gdtool, Vector2, Color } from "godottsx/godot";
 
 @gdclass({ name: "PlayerController", base: "Node2D" })
 export class PlayerController extends GodotBehaviour {

@@ -16,7 +16,7 @@ const sourceProjectFingerprintExcludedDirectories = [
   ".godot",
   ".generated-checks",
   "build",
-  "addons/jsbradge_runtime/bin",
+  "addons/godottsx_runtime/bin",
 ];
 
 main();
@@ -126,7 +126,7 @@ function createSourceArtifactProvenanceSummary(sourceArtifact, validatedProvenan
   );
   const engineTypedHostAbiSha256 = findProvenanceInputSha256(
     raw,
-    "native/jsbradge_runtime/core/jsbradge_engine_typed_host_abi.h",
+    "native/godottsx_runtime/core/godottsx_engine_typed_host_abi.h",
   );
   if (
     raw.build?.platform === "windows" &&
@@ -288,10 +288,10 @@ function parseArgs(args) {
 }
 
 function createArtifactContract({ project, outputDir, platform, engine, configuration, arch }) {
-  const addonRoot = path.join(project, "addons", "jsbradge_runtime");
-  const sourceGdextension = path.join(addonRoot, "jsbradge_runtime.gdextension");
+  const addonRoot = path.join(project, "addons", "godottsx_runtime");
+  const sourceGdextension = path.join(addonRoot, "godottsx_runtime.gdextension");
   if (!fs.existsSync(sourceGdextension) || !fs.statSync(sourceGdextension).isFile()) {
-    throw new Error("native_runtime_gdextension_missing:addons/jsbradge_runtime/jsbradge_runtime.gdextension");
+    throw new Error("native_runtime_gdextension_missing:addons/godottsx_runtime/godottsx_runtime.gdextension");
   }
 
   const variantConfiguration = engine === "quickjs-ng" ? configuration : `${configuration}-${engine}`;
@@ -300,8 +300,8 @@ function createArtifactContract({ project, outputDir, platform, engine, configur
 
   return {
     sourceGdextension,
-    stagedGdextension: path.join(outputDir, "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension"),
-    manifestPath: path.join(outputDir, "addons", "jsbradge_runtime", "native-runtime-selection.json"),
+    stagedGdextension: path.join(outputDir, "addons", "godottsx_runtime", "godottsx_runtime.gdextension"),
+    manifestPath: path.join(outputDir, "addons", "godottsx_runtime", "native-runtime-selection.json"),
     sourceArtifact: path.join(project, sourceRelative),
     activeArtifact: path.join(outputDir, activeRelative),
   };
@@ -309,28 +309,28 @@ function createArtifactContract({ project, outputDir, platform, engine, configur
 
 function runtimeArtifactRelativePath({ platform, configuration, arch }) {
   if (platform === "windows") {
-    return path.join("addons", "jsbradge_runtime", "bin", "windows", configuration, "jsbradge_runtime.dll");
+    return path.join("addons", "godottsx_runtime", "bin", "windows", configuration, "godottsx_runtime.dll");
   }
   if (platform === "android") {
-    return path.join("addons", "jsbradge_runtime", "bin", "android", configuration, arch, "libjsbradge_runtime.so");
+    return path.join("addons", "godottsx_runtime", "bin", "android", configuration, arch, "libgodottsx_runtime.so");
   }
   if (platform === "ios") {
-    return path.join("addons", "jsbradge_runtime", "bin", "ios", configuration, "libjsbradge_runtime.ios.template_release.xcframework");
+    return path.join("addons", "godottsx_runtime", "bin", "ios", configuration, "libgodottsx_runtime.ios.template_release.xcframework");
   }
   if (platform === "macos") {
-    return path.join("addons", "jsbradge_runtime", "bin", "macos", configuration, "libjsbradge_runtime.dylib");
+    return path.join("addons", "godottsx_runtime", "bin", "macos", configuration, "libgodottsx_runtime.dylib");
   }
   throw new Error(`unsupported_native_runtime_variant_platform:${platform}`);
 }
 
 function stageConfiguredProjectBundles({ frameworkRoot, projectRoot, outputDir }) {
-  const configPath = path.join(projectRoot, "jsbradge.minigame.json");
+  const configPath = path.join(projectRoot, "godottsx.minigame.json");
   if (!isFile(configPath)) {
     return [];
   }
   const config = readJson(configPath, "native_runtime_project_config_invalid");
   const sourceDir = resolveConfiguredDirectory(projectRoot, config.resourceSourceDir, "native_runtime_resource_source");
-  const sourceManifestPath = path.join(sourceDir, "jsbradge.bundle.json");
+  const sourceManifestPath = path.join(sourceDir, "godottsx.bundle.json");
   if (!isFile(sourceManifestPath)) {
     throw new Error(`native_runtime_bundle_manifest_missing:${normalize(relative(frameworkRoot, sourceManifestPath))}`);
   }
@@ -348,7 +348,7 @@ function stageConfiguredProjectBundles({ frameworkRoot, projectRoot, outputDir }
     });
     const manifest = {
       ...sourceManifest,
-      runtimeContract: sourceManifest.runtimeContract || "jsbradge-jsenv-v1",
+      runtimeContract: sourceManifest.runtimeContract || "godottsx-jsenv-v1",
       modules: Array.from(new Set([
         ...(Array.isArray(sourceManifest.modules) ? sourceManifest.modules : []),
         ...buildResult.resources,
@@ -361,7 +361,7 @@ function stageConfiguredProjectBundles({ frameworkRoot, projectRoot, outputDir }
       ])),
       businessLogicOwner: "typescript",
     };
-    fs.writeFileSync(path.join(bundleDir, "jsbradge.bundle.json"), `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+    fs.writeFileSync(path.join(bundleDir, "godottsx.bundle.json"), `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
   }
   return manifestPaths;
 }
@@ -383,11 +383,11 @@ function collectConfiguredBundleManifestPaths(projectRoot, sceneResourcePaths) {
       }
       const script = fs.readFileSync(scriptPath, "utf8");
       const manifestMatch = script.match(/\bmanifest\s*:\s*["'](res:\/\/[^"']+)["']/);
-      const manifestResourcePath = manifestMatch ? manifestMatch[1] : "res://bundle/jsbradge.bundle.json";
+      const manifestResourcePath = manifestMatch ? manifestMatch[1] : "res://bundle/godottsx.bundle.json";
       if (!/@gdclass\b/.test(script) && !/^\s*export\s+(?:default\s+)?class\s+[A-Za-z_][A-Za-z0-9_]*/m.test(script)) {
         throw new Error(`native_runtime_typescript_class_missing:${scriptResourcePath}`);
       }
-      if (path.posix.basename(manifestResourcePath) !== "jsbradge.bundle.json") {
+      if (path.posix.basename(manifestResourcePath) !== "godottsx.bundle.json") {
         throw new Error(`native_runtime_bundle_manifest_target_invalid:${manifestResourcePath}`);
       }
       manifestPaths.add(manifestResourcePath);
@@ -449,10 +449,10 @@ function isFile(filePath) {
 function enableNativeTargetSmoke({ projectRoot, outputDir }) {
   const projectFile = path.join(outputDir, "project.godot");
   let source = fs.readFileSync(projectFile, "utf8");
-  if (!/\[jsbradge\]/.test(source)) {
-    source += "\n[jsbradge]\n\nnative_target_smoke=true\n";
+  if (!/\[godottsx\]/.test(source)) {
+    source += "\n[godottsx]\n\nnative_target_smoke=true\n";
   } else if (!/^native_target_smoke=/m.test(source)) {
-    source = source.replace(/\[jsbradge\]\r?\n/, "[jsbradge]\n\nnative_target_smoke=true\n");
+    source = source.replace(/\[godottsx\]\r?\n/, "[godottsx]\n\nnative_target_smoke=true\n");
   } else {
     source = source.replace(/^native_target_smoke=.*$/m, "native_target_smoke=true");
   }
@@ -461,9 +461,9 @@ function enableNativeTargetSmoke({ projectRoot, outputDir }) {
 }
 
 function injectNativeTargetSmokeNode({ projectRoot, outputDir }) {
-  const configPath = path.join(projectRoot, "jsbradge.minigame.json");
+  const configPath = path.join(projectRoot, "godottsx.minigame.json");
   if (!isFile(configPath)) {
-    throw new Error("native_target_smoke_project_config_missing:jsbradge.minigame.json");
+    throw new Error("native_target_smoke_project_config_missing:godottsx.minigame.json");
   }
   const config = readJson(configPath, "native_target_smoke_project_config_invalid");
   const smoke = config.nativeTargetSmoke;
@@ -492,13 +492,13 @@ function injectNativeTargetSmokeNode({ projectRoot, outputDir }) {
   if (!parentName || !scene.includes(`name=${JSON.stringify(parentName)}`)) {
     throw new Error(`native_target_smoke_parent_missing:${parent}`);
   }
-  const resourceLine = `[ext_resource type="Script" path=${JSON.stringify(scriptResourcePath)} id="jsbradge_native_target_smoke"]`;
+  const resourceLine = `[ext_resource type="Script" path=${JSON.stringify(scriptResourcePath)} id="godottsx_native_target_smoke"]`;
   scene = incrementGodotSceneLoadSteps(scene);
   scene = insertGodotSceneExtResource(scene, resourceLine);
   scene = `${scene.replace(/\s*$/, "")}
 
 [node name=${JSON.stringify(nodeName)} type="Node" parent=${JSON.stringify(parent)}]
-script = ExtResource("jsbradge_native_target_smoke")
+script = ExtResource("godottsx_native_target_smoke")
 runtime_path = NodePath(${JSON.stringify(runtimePath)})
 manager_path = NodePath(${JSON.stringify(managerPath)})
 `;

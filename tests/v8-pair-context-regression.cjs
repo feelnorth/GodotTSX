@@ -2,7 +2,7 @@
 // 连续callback区间的完整旧/新source证明；不计时，不采样。
 const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto"),assert=require("node:assert/strict"),adapter=require("./helpers/v8-pair-context-source.cjs");
 const root=path.resolve(__dirname,".."),read=p=>fs.readFileSync(path.join(root,p),"utf8").replace(/\r/g,""),sha=s=>crypto.createHash("sha256").update(s).digest("hex");
-const files={a:"native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp",h:"native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h",b:"native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"};
+const files={a:"native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp",h:"native/godottsx_runtime/backends/v8/v8_typed_object_arena.h",b:"native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"};
 const hashes={a:"41f07e79cacd78ef9e031a48176c7204455699c372fa63dc3f1fef7cdc97d09b",h:"a5fb5a14dacc6cf4057638e30b4f445fcb8db0370530729780255bad73df8b40",b:"324ea2cd2fcb911f575119fb48b8e5ef37c634987b455c3e6e336bdd3a81e55e"};
 const source=()=>Object.fromEntries(Object.entries(files).map(([k,p])=>[k,require("./helpers/v8-required-object-projection-source.cjs").restore(read(p),path.basename(p))]));
 function verify({a,h,b}=source()){

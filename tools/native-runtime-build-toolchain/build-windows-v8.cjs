@@ -28,7 +28,7 @@ if (jobsArguments.length > 1) {
   throw new Error("Windows V8 build jobs may only be selected once.");
 }
 const jobs = Number(jobsArguments.length === 0
-  ? process.env.JSBRADGE_WINDOWS_V8_BUILD_JOBS || "1"
+  ? process.env.GODOTTSX_WINDOWS_V8_BUILD_JOBS || "1"
   : jobsArguments[0].slice("--jobs=".length));
 if (!Number.isSafeInteger(jobs) || jobs < 1) {
   throw new Error("Windows V8 build jobs must be a positive integer.");
@@ -55,7 +55,7 @@ if (process.platform !== "win32") {
   throw new Error("The Windows V8 native runtime build must run on Windows.");
 }
 
-const runtimeDir = path.join(root, "native", "jsbradge_runtime");
+const runtimeDir = path.join(root, "native", "godottsx_runtime");
 const v8BackendRoot = path.join(root, ".third_party_cache", "puerts-backend-v8", "v8_13.6.233.17");
 const kernelBootstrapScript = path.join(root, "tools", "v8-kernel-bootstrap", "generate-v8-kernel-bootstrap.cjs");
 const kernelCheckResult = childProcess.spawnSync(process.execPath, [kernelBootstrapScript, "--check"], {
@@ -121,16 +121,16 @@ const written = writeNativeRuntimeArtifactProvenance({
   engineTypedHostAbiPath: path.join(
     root,
     "native",
-    "jsbradge_runtime",
+    "godottsx_runtime",
     "core",
-    "jsbradge_engine_typed_host_abi.h",
+    "godottsx_engine_typed_host_abi.h",
   ),
   engineObjectHostAbiPath: path.join(
     root,
     "native",
-    "jsbradge_runtime",
+    "godottsx_runtime",
     "core",
-    "jsbradge_engine_object_host_abi.h",
+    "godottsx_engine_object_host_abi.h",
   ),
 });
 console.log(`native_runtime_artifact:${normalizePath(path.relative(root, artifactPath))}`);

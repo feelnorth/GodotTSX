@@ -9,9 +9,9 @@ const root = path.resolve(__dirname, "..");
 // 新页定位由独立门验证；继承门严格恢复18.68之前的表示，原断言不删。
 const read = (relativePath) => require("./helpers/v8-object-token-index-source.cjs").restore(
   fs.readFileSync(path.join(root, relativePath), "utf8"), path.basename(relativePath));
-const header = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
-const arena = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp");
-const bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
+const header = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
+const arena = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp");
+const bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
 const build = read("tools/native-runtime-build-toolchain/build-windows-v8.cjs");
 const descriptor = read(
   "tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs",
@@ -36,8 +36,8 @@ for (const [candidateHeader, candidateArena] of [
   assert.throws(() => rejectUnusedNodeNameCache(candidateHeader, candidateArena));
 }
 
-assert.match(header, /const JsBradgeObjectHostV1 \*engine_object_host = nullptr/);
-assert.match(header, /JsBradgeObjectHostSessionV1 engine_object_host_session = nullptr/);
+assert.match(header, /const GodotTSXObjectHostV1 \*engine_object_host = nullptr/);
+assert.match(header, /GodotTSXObjectHostSessionV1 engine_object_host_session = nullptr/);
 for (const member of [
   "host_binding_runtime_id",
   "host_binding_generation",
@@ -50,21 +50,21 @@ for (const member of [
 }
 
 const open = functionBody(arena, "V8TypedObjectArena::open_engine_object_host_session");
-assert.match(open, /jsbradge_engine_object_host\(\)/);
+assert.match(open, /godottsx_engine_object_host\(\)/);
 assert.match(open, /engine_object_host->open_session\(this, &callbacks\)/);
 assert.match(open, /engine_object_host_enqueue_native_free/);
 assert.match(open, /engine_object_host_enqueue_ref_transition/);
 
 const attach = functionBody(arena, "V8TypedObjectArena::attach_engine_object_host_binding");
 assert.match(attach, /engine_object_host->attach\s*\(/);
-assert.match(attach, /JSBRADGE_OBJECT_HOST_ATTACH_CREATED/);
+assert.match(attach, /GODOTTSX_OBJECT_HOST_ATTACH_CREATED/);
 assert.match(attach, /actual != record/);
 assert.match(attach, /engine_object_host_binding_active\.store\s*\(/);
 
 const detach = functionBody(arena, "V8TypedObjectArena::detach_engine_object_host_binding");
 assert.match(detach, /engine_object_host->detach\s*\(/);
 assert.match(detach, /record->host_object_key/);
-assert.match(detach, /JSBRADGE_OBJECT_HOST_OK/);
+assert.match(detach, /GODOTTSX_OBJECT_HOST_OK/);
 // Successful detach owns identity revocation; recycling must not repeat it.
 assert.ok((detach.match(/return true;/g) || []).length >= 2);
 assert.equal((detach.match(/erase_engine_identity_record\s*\(/g) || []).length, 2);
@@ -73,7 +73,7 @@ assert.match(header, /detach_engine_object_host_binding\([\s\S]*bool \*identity_
 const recycle = functionBody(arena, "V8TypedObjectArena::recycle_record_on_owner_thread");
 assert.match(recycle, /bool identity_revoked/);
 assert.match(recycle, /detach_engine_object_host_binding\(record, &identity_revoked\)/);
-assert.match(detach, /if \(result != JSBRADGE_OBJECT_HOST_OK\) return false;/);
+assert.match(detach, /if \(result != GODOTTSX_OBJECT_HOST_OK\) return false;/);
 const recycleIdentity = functionBody(arena, "V8TypedObjectArena::recycle_record_on_owner_thread");
 assert.match(recycleIdentity, /if \(!detach_engine_object_host_binding\(record, &identity_revoked\)\) return;[\s\S]*?host_binding_runtime_id\.store\(0[\s\S]*?advance_generation[\s\S]*?free_list\.push_back\(record\)/);
 assert.doesNotMatch(recycleIdentity, /erase_engine_identity_record\s*\(/,
@@ -291,7 +291,7 @@ assert.match(runner, /expectedBuild: testProbeArtifact\.build/);
 assert.match(runner, /expectedBuild: releaseArtifact\.build/);
 const { windowsV8RuntimeArtifactDefinition } = require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 assert.equal(windowsV8RuntimeArtifactDefinition(root, { testProbes: true }).artifactPath,
-  path.join(root, ".generated-checks/native-runtime-test-probes/windows/release-v8-test-probes/jsbradge_runtime.dll"));
+  path.join(root, ".generated-checks/native-runtime-test-probes/windows/release-v8-test-probes/godottsx_runtime.dll"));
 assert.equal(windowsV8RuntimeArtifactDefinition(root).artifactLabel, "windows-release-v8");
 assert.match(runner, /formalRuntimePathSwitched: true/);
 assert.equal(
@@ -377,7 +377,7 @@ function stripTestProbeBlocks(text) {
   const stack = [];
   for (const line of text.split(/\r?\n/)) {
     const trimmed = line.trim();
-    if (/^#if\s+JSBRADGE_ENABLE_TEST_PROBES\b/u.test(trimmed)) {
+    if (/^#if\s+GODOTTSX_ENABLE_TEST_PROBES\b/u.test(trimmed)) {
       stack.push({ probe: true, inElse: false });
       continue;
     }

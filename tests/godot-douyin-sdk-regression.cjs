@@ -79,7 +79,7 @@ function loadSdk(tt) {
   context.globalThis = context;
   const cache = new Map();
   loadInContext(path.join(sdkDir, "index.js"), cache, context);
-  return context.__jsbradgeGodotSDK;
+  return context.__godottsxGodotSDK;
 }
 
 function loadModule(filePath) {

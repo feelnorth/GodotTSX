@@ -5,11 +5,11 @@ const fs = require("node:fs"), path = require("node:path"), cp = require("node:c
 const source = require("./engine-typed-host-vararg-source.cjs");
 module.exports = function run() {
   const root = path.resolve(__dirname, "../.."), read = file => fs.readFileSync(path.join(root, file), "utf8");
-  const host = read("native/jsbradge_engine_typed_host/engine_typed_host.cpp"), client = read("native/jsbradge_runtime/core/jsbradge_engine_typed_host_client.cpp");
+  const host = read("native/godottsx_engine_typed_host/engine_typed_host.cpp"), client = read("native/godottsx_runtime/core/godottsx_engine_typed_host_client.cpp");
   const resolve = source.take(host, "resolve_vararg_method"), call = source.take(host, "call_fixed_vararg_string_name");
   const load = source.take(client, "load_engine_typed_host"), loadedStruct = /^struct LoadedEngineTypedHost \{[^]*?^\};/mu.exec(client)?.[0];
   assert.ok(loadedStruct);
-  const clientResolve = source.take(client, "jsbradge_resolve_engine_typed_vararg_method"), clientCall = source.take(client, "jsbradge_call_engine_typed_fixed_vararg_string_name");
+  const clientResolve = source.take(client, "godottsx_resolve_engine_typed_vararg_method"), clientCall = source.take(client, "godottsx_call_engine_typed_fixed_vararg_string_name");
   const prelude = String.raw`
 #define NOMINMAX
 #include <windows.h>
@@ -19,7 +19,7 @@ module.exports = function run() {
 #include <cstdlib>
 #include <cstring>
 #include <functional>
-#include "native/jsbradge_runtime/core/jsbradge_engine_typed_host_abi.h"
+#include "native/godottsx_runtime/core/godottsx_engine_typed_host_abi.h"
 static int checks=0;
 static void ensure(bool b,int line){if(!b){std::printf("rejected line=%d checks=%d\n",line,checks);std::exit(41);}++checks;}
 #define ENSURE(x) ensure(bool(x),__LINE__)
@@ -54,11 +54,11 @@ namespace ClassDB { static MethodBind *selected=nullptr; static int lookups=0;
 `;
   const loaderWorld = String.raw`
 namespace godot {
-static const JsBradgeEngineTypedHostV1 *table=nullptr;
-static const JsBradgeEngineTypedHostV1 *getter(){return table;}
+static const GodotTSXEngineTypedHostV1 *table=nullptr;
+static const GodotTSXEngineTypedHostV1 *getter(){return table;}
 namespace gdextension_interface {
  using Proc=void(*)();
- static Proc lookup(const char*s){ENSURE(std::strcmp(s,JSBRADGE_ENGINE_TYPED_HOST_INTERFACE_NAME)==0);return reinterpret_cast<Proc>(&getter);}
+ static Proc lookup(const char*s){ENSURE(std::strcmp(s,GODOTTSX_ENGINE_TYPED_HOST_INTERFACE_NAME)==0);return reinterpret_cast<Proc>(&getter);}
  static Proc (*get_proc_address)(const char*)=&lookup;
 }
 ` + loadedStruct + "\n" + load + String.raw`
@@ -95,7 +95,7 @@ int main(){
  m.nested=[&](){int64_t nested=-1;ENSURE(call_fixed_vararg_string_name(&inner,&object,&innerName,&nested)==1);ENSURE(nested==37);object.alive=false;};
  ENSURE(call_fixed_vararg_string_name(&m,&object,&name,&result)==1);ENSURE(m.calls==1&&inner.calls==1&&result==37&&Variant::live==0);
  ENSURE(Variant::created==Variant::destroyed);
- JsBradgeEngineTypedHostV1 h{};h.abi_version=1;h.struct_size=sizeof(h);h.capabilities=(UINT64_C(1)<<17)-1;
+ GodotTSXEngineTypedHostV1 h{};h.abi_version=1;h.struct_size=sizeof(h);h.capabilities=(UINT64_C(1)<<17)-1;
 #define INIT(field) h.field=reinterpret_cast<decltype(h.field)>(&dummy)
  INIT(resolve_method);INIT(call_bool_arg_void);INIT(call_int_arg_void);INIT(call_float_arg_void);
  INIT(call_bool_return);INIT(call_int_return);INIT(call_float_return);INIT(call_bool_arg_discard);
@@ -103,7 +103,7 @@ int main(){
  INIT(call_raw_ptrcall_with_binding_state);
 #undef INIT
  h.resolve_vararg_method=&resolve_vararg_method;h.call_fixed_vararg_string_name=&call_fixed_vararg_string_name;
- const uint32_t base=uint32_t(offsetof(JsBradgeEngineTypedHostV1,resolve_vararg_method));
+ const uint32_t base=uint32_t(offsetof(GodotTSXEngineTypedHostV1,resolve_vararg_method));
  const auto original=h;
  for(uint32_t size:{15u,base-1,base,base+8,uint32_t(sizeof(h)-1),uint32_t(sizeof(h)),uint32_t(sizeof(h)+32)})
  for(uint64_t cap:{UINT64_C(0),UINT64_C(32767),UINT64_C(131071)})for(int missing=0;missing<3;missing++){
@@ -123,21 +123,21 @@ int main(){
  auto *pages=static_cast<unsigned char*>(VirtualAlloc(nullptr,page*2,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE));ENSURE(pages);
  DWORD oldProtect=0;ENSURE(VirtualProtect(pages+page,page,PAGE_NOACCESS,&oldProtect));
  h=original;h.struct_size=base;std::memcpy(pages+page-base,&h,base);
- godot::table=reinterpret_cast<const JsBradgeEngineTypedHostV1*>(pages+page-base);
+ godot::table=reinterpret_cast<const GodotTSXEngineTypedHostV1*>(pages+page-base);
  auto oldTable=godot::load_engine_typed_host();ENSURE(oldTable.abi_valid&&!oldTable.fixed_vararg_string_name_available);ENSURE(VirtualFree(pages,0,MEM_RELEASE));
  h=original;h.struct_size=sizeof(h);godot::table=&h;godot::current=godot::load_engine_typed_host();
  object.alive=true;m=MethodBind{};ClassDB::selected=&m;
- auto handle=godot::jsbradge_resolve_engine_typed_vararg_method("Any","method",123,JSBRADGE_ENGINE_TYPED_VARARG_STRING_NAME_INT);ENSURE(handle==&m);
- ENSURE(godot::jsbradge_call_engine_typed_fixed_vararg_string_name(handle,&object,&name,&result));ENSURE(godot::invokedCount==1&&result==37);
+ auto handle=godot::godottsx_resolve_engine_typed_vararg_method("Any","method",123,GODOTTSX_ENGINE_TYPED_VARARG_STRING_NAME_INT);ENSURE(handle==&m);
+ ENSURE(godot::godottsx_call_engine_typed_fixed_vararg_string_name(handle,&object,&name,&result));ENSURE(godot::invokedCount==1&&result==37);
  godot::current.fixed_vararg_string_name_available=false;const int before=m.calls;
- ENSURE(!godot::jsbradge_call_engine_typed_fixed_vararg_string_name(handle,&object,&name,&result));ENSURE(m.calls==before);
- ENSURE(godot::jsbradge_resolve_engine_typed_vararg_method("Any","method",123,JSBRADGE_ENGINE_TYPED_VARARG_STRING_NAME_INT)==nullptr);
+ ENSURE(!godot::godottsx_call_engine_typed_fixed_vararg_string_name(handle,&object,&name,&result));ENSURE(m.calls==before);
+ ENSURE(godot::godottsx_resolve_engine_typed_vararg_method("Any","method",123,GODOTTSX_ENGINE_TYPED_VARARG_STRING_NAME_INT)==nullptr);
  ENSURE(Variant::live==0&&Variant::created==Variant::destroyed);
  std::printf("vararg Host: %d checks; full production functions, real ABI, old-table guard page, nested lifetime, no double invoke; controlled non-timing\n",checks);
 }
 `;
   const work = fs.mkdtempSync(path.join(root, ".generated-checks/engine-typed-host-vararg-"));
-  const settings = JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/jsbradge-v8-build-settings.json"));
+  const settings = JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json"));
   let install = path.dirname(settings.compilerExecutable); for (let i = 0; i < 7; ++i) install = path.dirname(install);
   const setup = cp.spawnSync(process.env.ComSpec || "cmd.exe", ["/d", "/c", `call "${path.join(install, "Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`], { encoding: "utf8", windowsHide: true, windowsVerbatimArguments: true, timeout: 60000 });
   assert.equal(setup.status, 0, setup.stdout + setup.stderr);
@@ -147,7 +147,7 @@ int main(){
   const variants = [
     ["production", call, loaderWorld, 0],
     ["bad-business-error-fallback", call.replace("  return 1;", "  return error.error == 0;"), loaderWorld, 41],
-    ["bad-old-table-size", call, loaderWorld.replace("host->struct_size < offsetof(JsBradgeEngineTypedHostV1, resolve_vararg_method)", "host->struct_size < sizeof(JsBradgeEngineTypedHostV1)"), 41],
+    ["bad-old-table-size", call, loaderWorld.replace("host->struct_size < offsetof(GodotTSXEngineTypedHostV1, resolve_vararg_method)", "host->struct_size < sizeof(GodotTSXEngineTypedHostV1)"), 41],
     ["bad-shared-prefix", call.replace("  const Variant value(", "  static const Variant value("), loaderWorld, 41],
   ];
   for (const [name, body, world, expected] of variants) {

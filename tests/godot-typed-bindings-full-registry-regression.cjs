@@ -23,7 +23,7 @@ const generatedShards = generatedCppFiles.slice(1).map((filePath) => ({
   source: fs.readFileSync(filePath, "utf8"),
   size: fs.statSync(filePath).size,
 }));
-const header = fs.readFileSync(path.join(root, "native/jsbradge_runtime/generated/godot_typed_binding_ids.h"), "utf8");
+const header = fs.readFileSync(path.join(root, "native/godottsx_runtime/generated/godot_typed_binding_ids.h"), "utf8");
 const typedTs = fs.readFileSync(path.join(root, "js-core/generated/godot.typed.generated.ts"), "utf8");
 const typedDeclarations = fs.readFileSync(path.join(root, "js-core/generated/godot.typed.generated.d.ts"), "utf8");
 const typedGenerator = fs.readFileSync(
@@ -51,7 +51,7 @@ assert.ok(
 );
 assert.doesNotMatch(
   generatedAggregate,
-  /^JsBradgeTypedCallResult jsb_typed_call_/m,
+  /^GodotTSXTypedCallResult jsb_typed_call_/m,
   "aggregate must not compile per-class method thunks",
 );
 for (const shard of generatedShards) {
@@ -73,7 +73,7 @@ assert.match(
 const generatedThunkDefinitions = new Map();
 for (const shard of generatedShards) {
   for (const match of shard.source.matchAll(
-    /^(?:JsBradgeTypedCallResult|Object \*|bool|void) (jsb_[A-Za-z0-9_]+)\(/gm,
+    /^(?:GodotTSXTypedCallResult|Object \*|bool|void) (jsb_[A-Za-z0-9_]+)\(/gm,
   )) {
     const previous = generatedThunkDefinitions.get(match[1]);
     assert.equal(
@@ -152,10 +152,10 @@ assert.match(generated, /ClassDBSingleton::APIType ret = target->class_get_api_t
 assert.doesNotMatch(generated, /ClassDB::APIType ret = target->class_get_api_type\(class_\);/);
 
 function generatedFunctionBlock(functionName) {
-  const marker = `JsBradgeTypedCallResult ${functionName}(`;
+  const marker = `GodotTSXTypedCallResult ${functionName}(`;
   const start = generated.indexOf(marker);
   assert.notEqual(start, -1, `missing generated function ${functionName}`);
-  const next = generated.indexOf("\nJsBradgeTypedCallResult ", start + marker.length);
+  const next = generated.indexOf("\nGodotTSXTypedCallResult ", start + marker.length);
   return generated.slice(start, next === -1 ? generated.length : next);
 }
 
@@ -280,11 +280,11 @@ assert.match(generated, /Ref<MultiplayerAPI> multiplayer_ref\(multiplayer\);/);
 assert.match(generated, /target->set_multiplayer\(multiplayer_ref,\s*rootPath\);/);
 assert.match(
   generated,
-  /jsb_typed_call_AnimationMixer_get_animation_library[\s\S]*?typed_ret_class_id\s*=\s*typed_ret\s*==\s*nullptr\s*\?\s*JSB_CLASS_ANIMATIONLIBRARY\s*:\s*jsbradge_typed_class_id_for_object\(typed_ret\)[\s\S]*?encode_object_pointer\(typed_ret_class_id,\s*typed_ret\)[\s\S]*?object_lifetime_guard/,
+  /jsb_typed_call_AnimationMixer_get_animation_library[\s\S]*?typed_ret_class_id\s*=\s*typed_ret\s*==\s*nullptr\s*\?\s*JSB_CLASS_ANIMATIONLIBRARY\s*:\s*godottsx_typed_class_id_for_object\(typed_ret\)[\s\S]*?encode_object_pointer\(typed_ret_class_id,\s*typed_ret\)[\s\S]*?object_lifetime_guard/,
 );
 assert.match(
   generated,
-  /jsb_typed_call_TextureButton_get_texture_normal[\s\S]*?typed_ret_class_id\s*=\s*typed_ret\s*==\s*nullptr\s*\?\s*JSB_CLASS_TEXTURE2D\s*:\s*jsbradge_typed_class_id_for_object\(typed_ret\)[\s\S]*?encode_object_pointer\(typed_ret_class_id,\s*typed_ret\)[\s\S]*?object_lifetime_guard/,
+  /jsb_typed_call_TextureButton_get_texture_normal[\s\S]*?typed_ret_class_id\s*=\s*typed_ret\s*==\s*nullptr\s*\?\s*JSB_CLASS_TEXTURE2D\s*:\s*godottsx_typed_class_id_for_object\(typed_ret\)[\s\S]*?encode_object_pointer\(typed_ret_class_id,\s*typed_ret\)[\s\S]*?object_lifetime_guard/,
 );
 assert.doesNotMatch(
   generated,

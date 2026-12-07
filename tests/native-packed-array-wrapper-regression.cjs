@@ -9,10 +9,10 @@ const root = path.resolve(__dirname, "..");
 const nativeContainers = read("js-core/godot-native-containers.ts");
 const variantTypes = read("js-core/godot-variant-types.ts");
 const indexSource = read("js-core/index.ts");
-const v8 = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-const v8Methods = read("native/jsbradge_runtime/backends/v8/v8_native_variant_container_methods.cpp");
-const v8Wrapper = read("native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.cpp");
-const quickjs = read("native/jsbradge_runtime/backends/quickjs/quickjs_typed_bindings.cpp");
+const v8 = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+const v8Methods = read("native/godottsx_runtime/backends/v8/v8_native_variant_container_methods.cpp");
+const v8Wrapper = read("native/godottsx_runtime/backends/v8/v8_native_variant_wrapper.cpp");
+const quickjs = read("native/godottsx_runtime/backends/quickjs/quickjs_typed_bindings.cpp");
 
 assert.match(
   nativeContainers,

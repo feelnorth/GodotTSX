@@ -12,8 +12,8 @@ struct String { std::string v; String()=default; String(const char*s):v(s){} Str
 struct ObjectID { uint64_t id=17; bool is_valid()const{return id!=0;} };
 enum class V8TypedObjectOwnership { JS_OWNED_OBJECT, ENGINE_OWNED_OBJECT, REF_COUNTED_OBJECT, NAMESPACE_OBJECT };
 enum class V8ImmediateDisposalResult { OBJECT_DISPOSED, REF_COUNTED, COMMIT_FAILED, COMMITTED };
-enum class JsBradgeTypedError { JSB_TYPE_MISMATCH };
-struct JsBradgeTypedCallResult { JsBradgeTypedError error; String message; };
+enum class GodotTSXTypedError { JSB_TYPE_MISMATCH };
+struct GodotTSXTypedCallResult { GodotTSXTypedError error; String message; };
 struct V8TypedObjectArena;
 struct Object { void *_owner=reinterpret_cast<void*>(uintptr_t(0x9000)); };
 struct FaultAtomic {
@@ -29,11 +29,11 @@ namespace v8 {
 }
 struct Global { bool empty=false; v8::Object*object=nullptr; bool IsEmpty()const{return empty;} v8::Local<v8::Object> Get(v8::Isolate*)const{return {empty?nullptr:object};} void Reset(){empty=true;} };
 struct Registry { int releases=0; void release_validated_object(uint64_t,Object*,bool){++releases;} };
-using JsBradgeEngineObjectV1=void*;
-using JsBradgeObjectRecordV1=void*;
-constexpr int JSBRADGE_TYPED_OBJECT_TOKEN_FIELD_COUNT=2;
-constexpr uint32_t JSBRADGE_OBJECT_HOST_OK=0,JSBRADGE_OBJECT_HOST_ERROR_SESSION_NOT_OPEN=3;
-constexpr int JSBRADGE_OBJECT_OWNERSHIP_EXPLICIT=1,JSBRADGE_OBJECT_OWNERSHIP_JS=2;
+using GodotTSXEngineObjectV1=void*;
+using GodotTSXObjectRecordV1=void*;
+constexpr int GODOTTSX_TYPED_OBJECT_TOKEN_FIELD_COUNT=2;
+constexpr uint32_t GODOTTSX_OBJECT_HOST_OK=0,GODOTTSX_OBJECT_HOST_ERROR_SESSION_NOT_OPEN=3;
+constexpr int GODOTTSX_OBJECT_OWNERSHIP_EXPLICIT=1,GODOTTSX_OBJECT_OWNERSHIP_JS=2;
 struct Opaque { V8TypedObjectArena*arena=nullptr; Registry*registry=nullptr; uint32_t runtime_id=9,generation=7; ObjectID object_id; Object*native_ptr=nullptr; void*engine_object_ptr=reinterpret_cast<void*>(uintptr_t(0x9000)); bool owns_handle=false,owns_native_object=true; uint64_t object_handle=0; };
 struct V8TypedObjectRecord {
  Opaque opaque; Global js_object; FaultAtomic native_destroyed; std::atomic<bool> direct_native_release_confirmed{false},engine_object_host_binding_active{true}; std::atomic<uint32_t>host_binding_runtime_id{9},host_binding_generation{7};
@@ -67,7 +67,7 @@ struct V8TypedObjectArena {
  bool query_and_apply_js_owned_node_state(V8TypedObjectRecord*){events.push_back("query");return s.fault!=29;}
  Object*ensure_native_wrapper(V8TypedObjectRecord*p){events.push_back("wrapper");if(s.fault==18||s.fault==19)return nullptr;p->opaque.native_ptr=&object;return &object;}
  bool begin_signal_disconnect_transaction_for_record(V8TypedObjectRecord*,SignalDisconnectTransaction&){events.push_back("signal.prepare");if(s.fault==24)r.native_destroyed.value=true;return s.fault!=17;}
- bool rollback_signal_disconnect_transaction(SignalDisconnectTransaction&,JsBradgeTypedCallResult&e){events.push_back("signal.rollback:"+e.message.v);return true;}
+ bool rollback_signal_disconnect_transaction(SignalDisconnectTransaction&,GodotTSXTypedCallResult&e){events.push_back("signal.rollback:"+e.message.v);return true;}
  void link_js_owned_node_record(V8TypedObjectRecord*){events.push_back("node.link");}
  void unlink_js_owned_node_record(V8TypedObjectRecord*){events.push_back("node.unlink");}
  bool erase_engine_identity_record(V8TypedObjectRecord*,uintptr_t,uint32_t,uint32_t,bool){events.push_back("identity.erase");return true;}
@@ -126,12 +126,12 @@ int main(){int checks=0;
 `;
  const program="#include <atomic>\n#include <cassert>\n#include <cstdint>\n#include <cstdio>\n#include <cstdlib>\n#include <string>\n#include <vector>\n"+prelude+flow("old_compact",old.arena,false,false)+flow("new_compact",arena,false,true)+flow("old_speed",old.arena,true,false)+flow("new_speed",arena,true,true)+main;
  const work=fs.mkdtempSync(path.join(root,".generated-checks/v8-raw-destroy-once-"));
- const settings=JSON.parse(fs.readFileSync(path.join(root,".generated-checks/godotjs-shared-v8-module/GodotJS/jsbradge-v8-build-settings.json"),"utf8").replace(/^\uFEFF/u,""));
+ const settings=JSON.parse(fs.readFileSync(path.join(root,".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json"),"utf8").replace(/^\uFEFF/u,""));
  let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;i++)install=path.dirname(install);
  const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",`call "${path.join(install,"Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`],{windowsHide:true,windowsVerbatimArguments:true,encoding:"utf8",timeout:60000});assert.equal(setup.status,0,setup.stderr);
  const env={...process.env};for(const l of setup.stdout.split(/\r?\n/u)){const i=l.indexOf("=");if(i>0)env[l.slice(0,i)]=l.slice(i+1);}
  const file=path.join(work,"contract.cpp"),exe=path.join(work,"contract.exe"),save=(name,value)=>fs.writeFileSync(path.join(work,name),JSON.stringify(value,null,2)+"\n",{flag:"wx"});fs.writeFileSync(file,program,{flag:"wx"});
- const args=["/nologo","/std:c++20","/EHsc","/utf-8","/O2","/MT","/DJSBRADGE_ENABLE_TEST_PROBES=0",file,"/Fo:"+path.join(work,"contract.obj"),"/Fe:"+exe];
+ const args=["/nologo","/std:c++20","/EHsc","/utf-8","/O2","/MT","/DGODOTTSX_ENABLE_TEST_PROBES=0",file,"/Fo:"+path.join(work,"contract.obj"),"/Fe:"+exe];
  const build=cp.spawnSync(settings.compilerExecutable,args,{cwd:work,env,encoding:"utf8",windowsHide:true,timeout:60000});save("compile.json",{args,status:build.status,error:build.error?.message||null,stdout:build.stdout,stderr:build.stderr});assert.equal(build.status,0,build.stdout+build.stderr);
  const result=cp.spawnSync(exe,[],{cwd:work,windowsHide:true,encoding:"utf8",timeout:10000});save("run.json",{status:result.status,error:result.error?.message||null,stdout:result.stdout,stderr:result.stderr});assert.equal(result.status,0,result.stdout+result.stderr);
  save("report.json",{passed:true,fragments,sourceSha256:{arena:src.sha(arena),header:src.sha(header),bindings:src.sha(binding)},programSha256:src.sha(program),checks:512,runtimeLaunched:false,timingCollected:false,limits:["完整生产准入、raw销毁、Host前token清空及取消／成功后缀参与差分；外部V8／Host／信号／回收为替身。","按第二次load注入native death只检验保留该窗口，不是实际std::atomic并发证明。","外层free的重复token差分由完整源哈希及真实两DLL门验证；此夹具不执行V8普通callback。"]});

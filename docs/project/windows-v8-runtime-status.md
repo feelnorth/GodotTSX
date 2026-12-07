@@ -1,10 +1,10 @@
 # Windows V8 Runtime 当前状态
 
-**当前执行约束（93.220，2026-10-30）：** 用户明确要求“不到万不得已，不要自行编译godot引擎，尽量使用GDExtension 接口”。官方 Godot 编辑器／官方导出模板＋公开 GDExtension 为默认交付路线；93.221已完成b947功能迁移。旧“只允许 engine-object-host-v1／engine-typed-host-required、禁止 stock”的路线指令被取代；c88a保留为定制Host历史基线。仅在证明公开接口无法满足不可放弃要求后，提出最小引擎例外并取得用户针对性批准；不得凭旧构建许可、测量便利或性能数字自行重编引擎。见[纯 GDExtension 审查](jsbradge-stock-gdextension-feasibility-audit-2026-10-30.md)。
+**当前执行约束（93.220，2026-10-30）：** 用户明确要求“不到万不得已，不要自行编译godot引擎，尽量使用GDExtension 接口”。官方 Godot 编辑器／官方导出模板＋公开 GDExtension 为默认交付路线；93.221已完成b947功能迁移。旧“只允许 engine-object-host-v1／engine-typed-host-required、禁止 stock”的路线指令被取代；c88a保留为定制Host历史基线。仅在证明公开接口无法满足不可放弃要求后，提出最小引擎例外并取得用户针对性批准；不得凭旧构建许可、测量便利或性能数字自行重编引擎。见[纯 GDExtension 审查](godottsx-stock-gdextension-feasibility-audit-2026-10-30.md)。
 
-当前产物：**实测（93.337，2026-12-07，在 `93.336` 基础上完成多态非线性字符串加密、白盒密钥无分支反调试耦合、`LdrRegisterDllNotification` 内核加载器白名单与进程内核 DACL 收紧及内联分散熔断四项零帧损耗反分析加固，并同步当前 11 份原生产物 provenance）：** Windows V8 `speed` 标准公开 GDExtension（`lifetimeBackend=public-gdextension-v1`，`directEngineCalls=false`，`JSBRADGE_V8_STRONG_NON_REF_WRAPPERS=0`）`release`=`e7d8ae2912c2cc807f31e68f1797f26ced120302f505943c5be73a376b3a9ed8`（`72,004,608` 字节，`buildInputFingerprint`=`13759d52d18610ea639e1f8ff8ea0f9a1b0ccf984b854a35d8fc6119b436aa02`），`test-probes`=`65e2555f6ab063f2bb525bff0c6726aa0ed38df0d520e8b3acf70a13fa38ef3d`（`72,523,264` 字节，`buildInputFingerprint`=`42c962ccec094d635759ff5fabef694982cb05c035f0866d98960901e9280d85`），`speed shipping`=`2de444aa86fc4ab12f4bdc4674f990530bb6abca9191d649defc1864f9098c26`（`70,679,040` 字节，`buildInputFingerprint`=`f57931e8f0110c83555e1eeee5ea62d918565b48e6cca58f8711af6c8fd37518`），Windows V8 `compact` `release`=`3bc372aab301b7b8997ba5aa15318c2c631d701627e963338066b914fbf7e4a1`（`66,107,392` 字节，`buildInputFingerprint`=`4a4aa5d4a2398c5dee8caea79bdd495b717914931ff75b4f017748ec54869251`）、`test-probes`=`b0f72391a9ffc30c145b35c888c6be284b1f7c23e91230a0122a3cc1e977ef60`（`66,534,400` 字节，`buildInputFingerprint`=`a3ca6718709a07c160ddebf30a3e1627bad4b6784c10c90d9d0f13abe87cd6f8`）、`compact shipping`=`4a05bc46efc9e1903f812ac77a48940e554326d6cdefcd7d8319a9db853043fb`（`64,911,872` 字节，`buildInputFingerprint`=`549ebba303241ea05a779d90fdd1a84055206ccd425794ea741ee3a959bb39eb`），以上 6 份 Windows V8 原生产物共享同一 `sourceFingerprint`=`fc2400962313cd4aeb0958e9241cbaeefcad71678f993d2d892f89bbaab8c298`；Android V8 `13.6.233.17` 公开 GDExtension（NDK `28.1.13356709`，`16384` 字节页对齐，共享同一 `sourceFingerprint`=`fc2400962313cd4aeb0958e9241cbaeefcad71678f993d2d892f89bbaab8c298`）`compact` `arm64`=`1fc8570ffe3cce8d6e6cd1cfa36708df16c9a1708b5c1ede8c0a9f11c42c2da3`（`66,894,608` 字节）、`compact` `x86_64`=`b37eb2b4bc22ac0289afa07715833e6ce4322838698a87c1954e3de635d20b0c`（`66,293,216` 字节）、`speed` `arm64`=`52bcdbb4808807dc554bf71ea24a8ac463c12f920cb882312b3b4df2e9a69ea8`（`77,658,896` 字节）、`speed` `x86_64`=`ca889895229baa2920bf21b40e939b0c3e008be3bbe35ac6e6e88c33ce884e21`（`77,417,952` 字节）；Web `wasm32` `SIDE_MODULE=2` 动态表驱动（内嵌同址 Tier-2 寄存器+SIMD 热更超指令核与 C++ `ptrcall` 桥）`jsbradge_runtime.wasm`=`81ace12f5331326dc25b2a1ec10b1063ccc4259ce993617b88735d3be0e3193f`（`2,035,309` 字节，`sourceFingerprint`=`a6ea0d984131f6d616ebc419ed07b55d034b330f955f20bb65c7251f5757b847`，`buildInputFingerprint`=`9892904d82a104972be56517930a3f8d3a08ee826d144d9179a7fcfae461dd86`）；独立双核热更新虚拟机 `tools/jsbradge-hotupdate/bin/jsbradge_hotupdate_vm.wasm`（`556,310` 字节，Brotli 压缩包 `jsbradge_hotupdate_vm.wasm.br` `216,640` 字节，零 `eval` / `EM_ASM`）；共同对照 Host 仍为 `b6c6efe7184816b6a11e3f036460f41567835f6477d160ad7f2434a77e5945b9`（共享 V8 `13.6.233.17`）；官方原版 Godot `4.6.2-stable` 编辑器 `975bf1d254b989ee12b64df4d07da692a31175f72424baa180f1078bfc0d71b0`、官方 `4.6.2.stable` Windows 导出模板 `3b2d3f99bd640961aad1a1a200f0f7233b7de45b02801ce22d3224dc294d93d1`；上一封版基线 `d6662409` / `27a0f00c` 归档于 `.generated-checks/sealed-baseline-d6662409-20261130/`。当前 `e7d8ae29`（Windows V8 `speed`）、`3bc372aa`（Windows V8 `compact`）及 `4a05bc46` / `2de444aa`（`shipping`）已完成 `test:windows-v8-commercial-security`、`test:mobile-shipping-and-jsc`、`test:v8-multithreading`、`test:breakthrough-trifecta`、`test:cross-platform-multithreading`、`test:hotupdate-dual-vm`、`native-runtime-artifact-freshness-gate-regression.cjs`、`test:project-doc-status`、`test:source-chinese-readability`、`test:release-resource-purity` 验证；因 `jsbradge_engine_typed_host_abi.h` 的 Git Windows CRLF 原始字节哈希差异，`validate:windows-v8-canonical-admission` 与正式 25 场景性能基准本轮未通过准入，不将 `d6662409` 的正式性能/长稳资格自动转授 `e7d8ae29`。详见文末 `93.289`—`93.337`。
+当前产物：**实测（93.338，2026-12-07，完成框架全栈更名 `GodotTSX` 并重编同步全部原生产物 provenance）：** Windows V8 `speed` 标准公开 GDExtension（`lifetimeBackend=public-gdextension-v1`，`directEngineCalls=false`，`GODOTTSX_V8_STRONG_NON_REF_WRAPPERS=0`）`release`=`a9ad4648671c2def0e3c62a276921c291195fcf525c350c842b571e68198d4fc`（`72,004,608` 字节，`buildInputFingerprint`=`711b3cea17d5523e476fa5e16ecd53729b3f5d6cf258c9ba4cb2628defd57c39`），`test-probes`=`c516fc1a3cd39eb10ca8a057d92f115a1bfc8a93867c7aea4ed081f78dea62e0`（`72,523,264` 字节，`buildInputFingerprint`=`711b3cea17d5523e476fa5e16ecd53729b3f5d6cf258c9ba4cb2628defd57c39`），`speed shipping`=`2152029439b7ac906c535ed6337884da8e9fdcc799eb0eb1d3f8defa85d5d138`（`70,679,040` 字节，`buildInputFingerprint`=`711b3cea17d5523e476fa5e16ecd53729b3f5d6cf258c9ba4cb2628defd57c39`），Windows V8 `compact` `release`=`9e9c831e50e1d9bd5ea37b12e597c08376073c0303ee61ff502cafb32c78f90b`（`66,107,392` 字节，`buildInputFingerprint`=`711b3cea17d5523e476fa5e16ecd53729b3f5d6cf258c9ba4cb2628defd57c39`）、`test-probes`=`3ce0e42cab4cd7484894246104ba6e39842b78e8b811d359e2edda13797ca68a`（`66,534,400` 字节，`buildInputFingerprint`=`711b3cea17d5523e476fa5e16ecd53729b3f5d6cf258c9ba4cb2628defd57c39`）、`compact shipping`=`37d995f27dd85af79d67c6b3fa3492a04697a8fa96817a07de07153abd7a28d4`（`64,911,872` 字节，`buildInputFingerprint`=`711b3cea17d5523e476fa5e16ecd53729b3f5d6cf258c9ba4cb2628defd57c39`），以上 6 份 Windows V8 原生产物共享同一 `sourceFingerprint`=`bb892b485aa851e461f3a1332d240dc220828334c36ce4e3afd831ff82e8c76d`；Android V8 `13.6.233.17` 公开 GDExtension（NDK `28.1.13356709`，`16384` 字节页对齐，共享同一 `sourceFingerprint`=`bb892b485aa851e461f3a1332d240dc220828334c36ce4e3afd831ff82e8c76d`）`compact` `arm64`=`ea42a4651178264b0fee6773bfde5f0a793442e64ea2eec68a6cfdd3a824571a`（`66,894,608` 字节）、`compact` `x86_64`=`4990679bf40b2b75499b892e3fd19ecca66cb536b6883569d20577e864624f01`（`66,293,216` 字节）、`speed` `arm64`=`1805a7664c2cef0a35425ed5dd8d2cd2a9a225c37bd88c932e6a02d53156606e`（`77,658,896` 字节）、`speed` `x86_64`=`5082777e0402cac73ca16dbe4d548b2a33816ac78ea51d2ac611bac1228f2987`（`77,417,952` 字节）；Web `wasm32` `SIDE_MODULE=2` 动态表驱动（内嵌同址 Tier-2 寄存器+SIMD 热更超指令核与 C++ `ptrcall` 桥）`godottsx_runtime.wasm`=`afa6747988ceca9271b1ff4693983f66e9caf90900389a3788dab4bfaa64609b`（`2,025,198` 字节，`sourceFingerprint`=`258b087774c201c82660ce56139467f4278e60324e24887ac0bc3c3340044a6c`，`buildInputFingerprint`=`4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945`）；独立双核热更新虚拟机 `tools/godottsx-hotupdate/bin/godottsx_hotupdate_vm.wasm`（`556,310` 字节，Brotli 压缩包 `godottsx_hotupdate_vm.wasm.br` `216,630` 字节，零 `eval` / `EM_ASM`）；共同对照 Host 仍为 `b6c6efe7184816b6a11e3f036460f41567835f6477d160ad7f2434a77e5945b9`（共享 V8 `13.6.233.17`）；官方原版 Godot `4.6.2-stable` 编辑器 `975bf1d254b989ee12b64df4d07da692a31175f72424baa180f1078bfc0d71b0`、官方 `4.6.2.stable` Windows 导出模板 `3b2d3f99bd640961aad1a1a200f0f7233b7de45b02801ce22d3224dc294d93d1`；上一封版基线 `d6662409` / `27a0f00c` 归档于 `.generated-checks/sealed-baseline-d6662409-20261130/`。
 
-当前综合商业结论：**实测（93.290，原报告器汇总锁定基线 `d6662409` 正式性能与 30 分钟长稳，不转授重编后的 `d7f9d5e7`）：** `.generated-checks/windows-v8-canonical-commercial/combined-d6662409-20261129/combined-canonical-report.json`（SHA256 `f95d32f06e7ff3f0eedee5b20032f5c3b5b6f43fe05c1a7777c1901d09c4479c`），canonicalMechanismMatrixClosed=true、commercialWorkloadsClosed=true、windowsCanonicalPerformanceClosed=true、longSessionAbsoluteMemoryClosed=true、windowsCanonicalCommercialClosed=true、runtimeModificationAllowed=false、finalCommercialClaimAllowed=false、crossPlatformSynchronizationAllowed=false，`blockers=[]`（零阻断项）。原性能采样报告不回写；本结论严格归属归档于 `.generated-checks/sealed-baseline-d6662409-20261130/` 的 `d6662409` `release` 公开 GDExtension 产物及独立套件 `artifacts/windows-v8-public-gdextension/20261129-d6662409/JsBradge-d6662409-GDExtension-Windows-x64.zip`（SHA256 `937e9274621111db0dec5bec55add36f3c116a570b355b984fafafabb1b45fee`），不自动授权修改 `main@c17d2846`。
+当前综合商业结论：**实测（93.290，原报告器汇总锁定基线 `d6662409` 正式性能与 30 分钟长稳，不转授重编后的 `d7f9d5e7`）：** `.generated-checks/windows-v8-canonical-commercial/combined-d6662409-20261129/combined-canonical-report.json`（SHA256 `f95d32f06e7ff3f0eedee5b20032f5c3b5b6f43fe05c1a7777c1901d09c4479c`），canonicalMechanismMatrixClosed=true、commercialWorkloadsClosed=true、windowsCanonicalPerformanceClosed=true、longSessionAbsoluteMemoryClosed=true、windowsCanonicalCommercialClosed=true、runtimeModificationAllowed=false、finalCommercialClaimAllowed=false、crossPlatformSynchronizationAllowed=false，`blockers=[]`（零阻断项）。原性能采样报告不回写；本结论严格归属归档于 `.generated-checks/sealed-baseline-d6662409-20261130/` 的 `d6662409` `release` 公开 GDExtension 产物及独立套件 `artifacts/windows-v8-public-gdextension/20261129-d6662409/GodotTSX-d6662409-GDExtension-Windows-x64.zip`（SHA256 `937e9274621111db0dec5bec55add36f3c116a570b355b984fafafabb1b45fee`），不自动授权修改 `main@c17d2846`。
 
 当前正式结论：**实测（93.289，`d6662409` 原性能采样快照）：** `windows-v8-canonical-mechanisms-20261128T154225Z-46920`，7/7 机制族全部 `< 0.93`、22/22 原子核心场景全部 `5/5` 配对进程超越 GodotJS（`coreComparisonClosed=true`、`slowerScenarios=[]`）、3/3 商业工作负载全部 `5/5` 配对进程超越 GodotJS（`frame_mixed=0.638755`、`scene_churn=0.967357`、`data_pipeline=0.877995`，总计 `125/125` 配对进程全胜）；canonicalMechanismMatrixClosed=true、commercialWorkloadsClosed=true、windowsCanonicalPerformanceClosed=true、longSessionAbsoluteMemoryClosed=false、windowsCanonicalCommercialClosed=false、runtimeModificationAllowed=false、finalCommercialClaimAllowed=false、crossPlatformSynchronizationAllowed=false（此行逐项对应未回写的原性能报告，采样时 `longSession=null`；同 `d6662409` 的 30 分钟长稳通过报告 `1795934045482-36748` 与综合商业闭合结论以上段 `当前综合商业结论` 及文末 `93.290` 为准）。
 
@@ -191,7 +191,7 @@ CPU／V8许可。两侧业务、4000阶段标记及V8 profile完整，但最后
 merge均原60秒超时，控制器终止等待中的目标，无最终teardown；
 整体采集不通过。保留失败后，从原kernel/JIT文件完成业务窗口
 native取证，实际DLL／MAP、完整NT文件路径和双端时钟核对通过。
-JsBradge一个raw-only样本在业务结束anchor之后，另账保留，不假称
+GodotTSX一个raw-only样本在业务结束anchor之后，另账保留，不假称
 全进程键一致。独立raw调度复数原240秒超时，不放宽、不重跑。
 当前重点为普通Object方法事务：scene中本方701个binding self样本，
 427个处于该入口族，构造／显式销毁各98／97；不换算正式组件时间。
@@ -320,7 +320,7 @@ V8对象改为epoch＋既有slot下标的BigInt，保留完整slot／生命周�
 scene为1.251057／1.407600，均未过原门；对象生命周期、普通调用、
 PackedArray机制门及data相对门也未过，不能再说只剩两项。22/22
 宽原子门及frame通过，但不代替严格准入。我方25/25项跨批绝对GM
-增加，GodotJS为7/25；首个JsBradge进程25项均为本批五进程最大，
+增加，GodotJS为7/25；首个GodotTSX进程25项均为本批五进程最大，
 全部进入统计，不删／降权，不据此推断GC、调度、分页或代码布局。
 currentDllPerformanceVerified=true仅release，performanceGoalAchieved=false、
 fullFormalGapExplained=false，八flag全false、longSession=null。18.54
@@ -383,7 +383,7 @@ Runtime／Host改动、编译、链接、目标执行或采样，正式仍93.125
 scene耗时比1.166810／上界1.225600，仍未过原1.05／1.10门。与旧
 1.176095相比约0.79%的相对变化不足以证明有效改善；Signal从
 1.004897变为1.078842／上界1.113623，虽过原门但不再称接近持平。
-两批23/25项JsBradge绝对GM增加，全部双边观察保留，不能将变化
+两批23/25项GodotTSX绝对GM增加，全部双边观察保留，不能将变化
 归因于18.52或环境。通用步骤删除成立，但本包净性能收益未证实，
 整体目标未成。仅当前release性能已实测，probes无正式成绩；scene、
 longSession及完整商业资格未闭合，不继续扩大名称缓存小补丁。
@@ -590,7 +590,7 @@ Runtime，本轮明确不实施，不把95项通过称提速。旧错误假设�
 JIT事件。原ETL留下56,605条V8事件，全部来自88个非目标PID；确定是
 采集工具漏设PID范围过滤，另有同步等待owner中断而未提供JS启动入口
 的协议缺陷。不能用这些工具错误解释正式性能缺口，具体哪个callback
-导致超时未获直接记录。只启动JsBradge，原业务0轮，GodotJS未启动；
+导致超时未获直接记录。只启动GodotTSX，原业务0轮，GodotJS未启动；
 自有会话及目标已清理，不重试。PID双过滤／分步异步握手修正已完成
 离线准备，真实ETW及GDScript握手仍未验证；新活采无许可。产品未改、
 未构建，正式仍93.95、八flag全false。完整证据与下一范围见93.98。
@@ -686,14 +686,14 @@ Host改动、目标启动或新采样。额外工作分散，不能把原未知�
 2026-10-14 最新完整CPU诊断（93.83）：本轮新授权已完成双方各一个
 目标、原25场景×40轮。负载／日志／退出、4000阶段、双端路径与时钟、
 完整CPU覆盖及当前符号来源均通过；独立PerfInfo计数吻合，全CSV与
-目标投影重放逐字节相同。Node挂摘确实走JsBradge生成thunk→Host
+目标投影重放逐字节相同。Node挂摘确实走GodotTSX生成thunk→Host
 raw ptrcall；不支持再以lease CAS或小载体为主要修复包。完整覆盖
 不是37%差距唯一归因，fullFormalGapExplained=false。未改Runtime／
 Host、未新增正式样本，3499项保护输入不变。正式仍93.78，八项false；
 下一步用现有完整证据审查共享桥接前端整条链，不重采同一DLL来替代分析。
 
 2026-10-14 最新实际尝试（93.82）：本轮授权的完整序列CPU诊断在业务
-放行前被工具误拒绝。仅启动JsBradge PID10784；xperf默认CPU_CONFIG
+放行前被工具误拒绝。仅启动GodotTSX PID10784；xperf默认CPU_CONFIG
 未纳入flags校验，控制器主动终止目标并停止本任务logger。GodotJS
 未启动、阶段0个，无业务成本数据。原因由本机providers帮助核实，
 独立兼容性修正的18项离线检查通过，但未用于实际采集。原工具封印、
@@ -732,7 +732,7 @@ signal=1.118799未过，PackedArray仍快但速度比下界未达1.20；
 scene_churn=1.370108、data_pipeline=1.086454未过，混合帧通过。
 七机制族4过／3未过，八项闭合／允许标志均false，longSession=null。
 currentDllPerformanceVerified=true、performanceGoalAchieved=false。
-scene绝对耗时较上轮JsBradge降约2.4%、GodotJS降约14%；未证明本包
+scene绝对耗时较上轮GodotTSX降约2.4%、GodotJS降约14%；未证明本包
 稳定净收益，不能把相对变化归因给某helper。18.39减法步骤成立，
 但没有解决性能目标，本包不再扩大接线；不补样／重试／改预算。
 Runtime、Host、main和冻结平台本轮不变，脏成果保留，Windows未冻结。
@@ -782,7 +782,7 @@ session／generation／重入／回收合同；lease helper 的 CAS 是真实
 重建一致。对象生命周期族=1.100547／上界 1.144641，场景周转=
 1.328069／上界 1.372868，均未过；方法、属性、signal、容器、混合帧
 与数据管线通过各自预算，不能代替整体目标。scene 绝对耗时较旧批
-JsBradge 下降约 2.4%、GodotJS 下降约 11.7%，不是本包受控净收益。
+GodotTSX 下降约 2.4%、GodotJS 下降约 11.7%，不是本包受控净收益。
 currentDllPerformanceVerified=true、performanceGoalAchieved=false，
 八项 false、longSession=null。授权已消耗，不重试／补样／改预算；
 Runtime、Host、main／HEAD、冻结平台及脏成果保留。完整边界见 93.71。
@@ -837,7 +837,7 @@ currentDllPerformanceVerified=false、performanceGoalAchieved=false，八项 fal
 
 2026-10-13 历史审查覆盖（93.65，源码／非计时类型审查完成）：已按实际方法名
 对齐 GodotJS Dictionary builtin 调用链；原完整 data.run 的选定首次插入点
-证实使用 STRING_NAME 键，而 JsBradge 保持 STRING。已核对参数载体的 SDK
+证实使用 STRING_NAME 键，而 GodotTSX 保持 STRING。已核对参数载体的 SDK
 步骤账本，并先写 18.34 共享容器输入事务成本模型；新内核尚未实施。没有
 Runtime／Host 改动、构建或正式采样，当前 b577/594f 仍仅有 93.64 正确性。
 类型观测不等于命中率或耗时归因，八项 false，目标未完成。
@@ -893,7 +893,7 @@ getter 的默认物理容器构造引用归零；新增 Dictionary 语义保留�
 
 本文只记录当前可验证事实、唯一实施顺序和完成边界。架构理由由 `windows-v8-object-lifecycle-architecture.md` 维护，性能口径由 `windows-v8-performance-acceptance.md` 维护。
 
-历史正式结论（93.163，仅旧9df4）：**实测（93.163，仅9df4 speed release／b6c6生产Host）：windows-v8-canonical-mechanisms-20261022T030708Z-58952完成同Host／V8 13.6.233.17原五对十进程、25场景和5000原值，原产物支持校验与两类报告独立重建通过，测前／测后保护输入一致。由实测推导（原统计，JsBradge／GodotJS）：signal_callback=0.886485457／上界0.935577022，五对全快；scene_churn=1.266499721／上界1.334014714，五对全慢；object_create_free=1.161461766／上界1.234851851，四对慢；首次返回物化=1.185420866／上界1.262021178，五对全慢；method_call=0.983802466、frame_mixed=0.810299839、data_pipeline=1.109722486。机制5/7、完整负载1/3通过；对象生命周期、PackedArray置信下界、scene和data原门未过，不得继承9422性能闭合。八flag逐项为canonicalMechanismMatrixClosed=false、commercialWorkloadsClosed=false、windowsCanonicalPerformanceClosed=false、longSessionAbsoluteMemoryClosed=false、windowsCanonicalCommercialClosed=false、runtimeModificationAllowed=false、finalCommercialClaimAllowed=false、crossPlatformSynchronizationAllowed=false；longSession=null。currentDllPerformanceVerified=true只指release证据可信，performanceGoalAchieved=false、commercialAcceptancePassed=false、performanceBenefitProved=false。双边跨批绝对值均保留，Signal我方约412→450ns、GodotJS约415→507ns，不把相对优势称为本包净提速，不以不变参照亦变慢推断环境是唯一根因。完整事实、身份及证据只见93.163；无重试、补样或profile。**
+历史正式结论（93.163，仅旧9df4）：**实测（93.163，仅9df4 speed release／b6c6生产Host）：windows-v8-canonical-mechanisms-20261022T030708Z-58952完成同Host／V8 13.6.233.17原五对十进程、25场景和5000原值，原产物支持校验与两类报告独立重建通过，测前／测后保护输入一致。由实测推导（原统计，GodotTSX／GodotJS）：signal_callback=0.886485457／上界0.935577022，五对全快；scene_churn=1.266499721／上界1.334014714，五对全慢；object_create_free=1.161461766／上界1.234851851，四对慢；首次返回物化=1.185420866／上界1.262021178，五对全慢；method_call=0.983802466、frame_mixed=0.810299839、data_pipeline=1.109722486。机制5/7、完整负载1/3通过；对象生命周期、PackedArray置信下界、scene和data原门未过，不得继承9422性能闭合。八flag逐项为canonicalMechanismMatrixClosed=false、commercialWorkloadsClosed=false、windowsCanonicalPerformanceClosed=false、longSessionAbsoluteMemoryClosed=false、windowsCanonicalCommercialClosed=false、runtimeModificationAllowed=false、finalCommercialClaimAllowed=false、crossPlatformSynchronizationAllowed=false；longSession=null。currentDllPerformanceVerified=true只指release证据可信，performanceGoalAchieved=false、commercialAcceptancePassed=false、performanceBenefitProved=false。双边跨批绝对值均保留，Signal我方约412→450ns、GodotJS约415→507ns，不把相对优势称为本包净提速，不以不变参照亦变慢推断环境是唯一根因。完整事实、身份及证据只见93.163；无重试、补样或profile。**
 
 历史产物（93.162／93.163）：**实测（93.162构建／正确性；93.163当前release已正式计时但未达标）：** speed release=9df4ec10e086c8a0cbf49a29c57413db9dc7ffcb12144be70fdf4c9edd45e282（69,799,424 bytes，inputFingerprint=4981a4948922cac37d854fcbc69071c9cb1c3eb4c43ef77bdcdbd2cb400a7307）；speed test-probes=4ccf84844d66829d89c9a4ee830cac1a15fcb3e33ea41d79212d370d59389035（70,278,656 bytes，inputFingerprint=409d8289a8d08031509c19071e8e1943c67bf353925de212539829bd8defb629）。共同sourceFingerprint=134eb5564a9f3298ade23e704d75a41709a8a3d335c60791f8e8e3ca1b716907，109产品源较9422只改变五个模块文件；1273构建输入中仅godot-cpp库变为ec6f1b21cc840ce8a61750d680913adb1ea9151ac97e2d819cfb40f35c67ecdb，生成器／允许补丁2／锁另有精确摘要。valueFast=false、directEngineCalls=false，共同Host仍b6c6efe7184816b6a11e3f036460f41567835f6477d160ad7f2434a77e5945b9，Godot4.6.2／V8 13.6.233.17，未重建。20源码门、原14正确性、真实19文件输入、两库25×40完整非计时和原八类reload回滚已通过；实际Dictionary移动赋值有self保护及析构后复制，12次完整SDK重载的旧正文已归零。两库较869b／d0e5体积不增加，较9422／5ebc各增加15872 bytes；不是API提速证明。新原3×60／30分钟全部完成业务／清理，进程1/2过门，进程3收尾报告Private435253248超原384MiB，整批仍失败；旧失败保留，不重跑该批或继承旧DLL成绩。完整报告输出的独立字节等价对照已完成，原长期脚本未改。currentDllPerformanceVerified=true仅release、performanceGoalAchieved=false、performanceBenefitProved=false、commercialAcceptancePassed=false。本单元正式一次已消耗，完整结果见93.163；main、Host／GC／identity、冻结平台及其它脏成果保持。
 
@@ -925,7 +925,7 @@ getter 的默认物理容器构造引用归零；新增 Dictionary 语义保留�
 
 ## 一、目标与仓库边界
 
-- 长期目标是把 JsBradge Runtime 做成可正式用于大型商业项目的完整框架。
+- 长期目标是把 GodotTSX Runtime 做成可正式用于大型商业项目的完整框架。
 - `main@c17d2846` 是稳定交付版本，不接收当前研发代码。
 - 当前研发分支为 `codex/full-commercial-framework@1d2f048f`；历史采样起点为 `codex/full-commercial-framework@040349fd`。工作树包含大量未提交成果，禁止破坏性 Git 操作和整树覆盖。
 - 当前只构建和验证 Windows V8。Windows API、语义、生命周期和性能冻结后，再一次性同步 Android、微信和抖音。
@@ -978,7 +978,7 @@ Godot Object
 
 ## 五、正式失败与根因
 
-2026-08-28 只通过唯一入口启动过一次正式 run，且没有重试。GodotJS 的 slot 1 已发布有效 raw sample；JsBradge 在计时和 raw publication 前以 `windows_v8_benchmark_handle_missing` 退出，随后整个 run 立即终止。
+2026-08-28 只通过唯一入口启动过一次正式 run，且没有重试。GodotJS 的 slot 1 已发布有效 raw sample；GodotTSX 在计时和 raw publication 前以 `windows_v8_benchmark_handle_missing` 退出，随后整个 run 立即终止。
 
 失败清单必须保留且不得覆盖：
 
@@ -1002,22 +1002,22 @@ aaf5edde23c9e6d99eb96cd859250c9360e5e445248cdf612a6bcc7918d2464f
 
 因此 `handle_missing` 是初始化失败的表象，backend teardown 是已关闭的二次症状；当前不能再把问题描述为“backend session 初始化/销毁次序未知”。
 
-本次失败没有产生 JsBradge 正式样本，没有性能结论，也不能补样、续跑或覆盖已有失败证据。
+本次失败没有产生 GodotTSX 正式样本，没有性能结论，也不能补样、续跑或覆盖已有失败证据。
 
-2026-09-03，用户授权的下一次单次正式 run `windows-v8-canonical-mechanisms-20260903T004010Z-44284` 已执行。GodotJS slot 1 发布了有效正式样本；JsBradge slot 1 在 raw publication 前以 `JSB_TYPE_MISMATCH: Engine-owned typed Godot objects cannot be freed by JavaScript` 退出，后续 slot 未启动。失败清单为：
+2026-09-03，用户授权的下一次单次正式 run `windows-v8-canonical-mechanisms-20260903T004010Z-44284` 已执行。GodotJS slot 1 发布了有效正式样本；GodotTSX slot 1 在 raw publication 前以 `JSB_TYPE_MISMATCH: Engine-owned typed Godot objects cannot be freed by JavaScript` 退出，后续 slot 未启动。失败清单为：
 
 ```text
 .generated-checks/windows-v8-canonical-commercial/mechanism-runs/
 windows-v8-canonical-mechanisms-20260903T004010Z-44284/failure-manifest.json
 ```
 
-manifest SHA-256 为 `603da7c1e0422092e250737318c663514be1420b8f83a8598135e9ac9f518636`，JsBradge 日志 SHA-256 为 `d826846d2f2b4a165db9944eb85121b8e68d83e5a182940d35a2677fa2f6546b`。非计时同 DLL 隔离证明 `object_create_free` 的正式次数和轮次完整通过，失败精确发生在第二项 `object_return_first_materialization` 第一次预热的 `duplicate().free()`。源码审计确认返回值保持 Engine-owned 是安全的自动 GC 策略；错误在于显式 free 复用了自动 GC 的所有权拒绝。中文方案已写入 `windows-v8-object-lifecycle-architecture.md` 第十三节。本轮不得重试，也没有性能结论。
+manifest SHA-256 为 `603da7c1e0422092e250737318c663514be1420b8f83a8598135e9ac9f518636`，GodotTSX 日志 SHA-256 为 `d826846d2f2b4a165db9944eb85121b8e68d83e5a182940d35a2677fa2f6546b`。非计时同 DLL 隔离证明 `object_create_free` 的正式次数和轮次完整通过，失败精确发生在第二项 `object_return_first_materialization` 第一次预热的 `duplicate().free()`。源码审计确认返回值保持 Engine-owned 是安全的自动 GC 策略；错误在于显式 free 复用了自动 GC 的所有权拒绝。中文方案已写入 `windows-v8-object-lifecycle-architecture.md` 第十三节。本轮不得重试，也没有性能结论。
 
 同日，显式销毁修复已经完成并重建当前四份 Windows 产物。Object Host Runtime 动态验证通过；arena 在两个独立 Runtime session 中都得到 `generatedReturnExplicitFreeCommitted=true`、`nodeAttachedExplicitFreeCommitted=true`、`refcountedExplicitFreeRejected=true`、`directNativeReleaseConfirmationMissCount=0`，最终 Host live binding 和三类 pending queue 均为 0。隔离诊断工程使用当前 release DLL `9a356b28...d9a8`，按原顺序和原次数完成前五生命周期场景的 20 轮预热与 20 轮正确性重放：generated method dispatch 为 5,600,210 次，显式销毁与 native destroy 均为 1,600,005，Engine Typed Host reject 为 0，释放队列最终归零。该结果只证明正式失败链已经消失，不是正式样本，不恢复本次授权，也不形成性能结论。
 
 2026-09-02，在四个 Windows Runtime/宿主产物与 clean-checkout 闭合后，只通过唯一入口启动了一次新的 canonical 正式命令。入口在创建 runId、进入计时和启动双方正式进程之前，被共同宿主新鲜度门禁拒绝：provenance 保存的输入指纹为 `3430d0ddd1f8193d3d888c166ab0ce98f6737fc469d27561cc2de59df8dace96`，当前输入指纹为 `e7f27f538ed545179d7ab0117130de678520c8788d6725abbe8872870e674588`。
 
-只读比对 1,598 个 provenance 输入后，精确差异只有两项：`native/jsbradge_engine_typed_host/engine_object_host.cpp` 从 `61e14579...a929d` 变为 `622f6c46...07a54b`，Object Host ABI 从 `bee3abe7...42ce8` 变为 `a1955590...2609ef`。这证明问题是此前准入清单漏掉了第 5 个 canonical 共同宿主，不是性能结果，也不是 Runtime 生命周期语义回归。
+只读比对 1,598 个 provenance 输入后，精确差异只有两项：`native/godottsx_engine_typed_host/engine_object_host.cpp` 从 `61e14579...a929d` 变为 `622f6c46...07a54b`，Object Host ABI 从 `bee3abe7...42ce8` 变为 `a1955590...2609ef`。这证明问题是此前准入清单漏掉了第 5 个 canonical 共同宿主，不是性能结果，也不是 Runtime 生命周期语义回归。
 
 旧 runner 在共同宿主检查之后才创建 run 目录，因此本次没有自动 manifest。已把原始失败输出、旧共同宿主、console 宿主和旧 provenance 定向固化，并透明标记为事后只读重建证据：
 
@@ -1026,7 +1026,7 @@ manifest SHA-256 为 `603da7c1e0422092e250737318c663514be1420b8f83a8598135e9ac9f
 windows-v8-canonical-mechanisms-20260902T1249Z-pre-admission-failure/failure-manifest.json
 ```
 
-该 manifest SHA-256 为 `71d47eb62d4c1615550e5aa3637d5a8b98e93bf861788513649dd1ef6ba0a584`。本次 `timingStarted=false`、GodotJS/JsBradge 正式进程均为 0、raw sample 为 0，故没有性能结论且本轮不得重试。runner 已改为在正式 CLI 入口预先分配 runId，并对计时前失败自动保留 manifest；`validate:windows-v8-canonical-admission` 已把四个 Windows 产物与第 5 个共同宿主合并为统一非计时准入门禁。
+该 manifest SHA-256 为 `71d47eb62d4c1615550e5aa3637d5a8b98e93bf861788513649dd1ef6ba0a584`。本次 `timingStarted=false`、GodotJS/GodotTSX 正式进程均为 0、raw sample 为 0，故没有性能结论且本轮不得重试。runner 已改为在正式 CLI 入口预先分配 runId，并对计时前失败自动保留 manifest；`validate:windows-v8-canonical-admission` 已把四个 Windows 产物与第 5 个共同宿主合并为统一非计时准入门禁。
 
 2026-09-03，第 5 个 canonical 共同宿主已经在两份工作树按各自完整输入重新构建，Python `__pycache__` 与 `.pyc` 已排除出源码 provenance。主工作树共同宿主 SHA-256 为 `21c7224ede214edf8291a327432ce80d03b0b16c75a2e77772d96376912a7d90`，输入指纹为 `bc20f62ed43eb4b23a7a4b3ed00995a92b1da8108911effb3924156487d6cc82`，provenance SHA-256 为 `01db6e12bdecb6b0ff48aa847ef1471eaa3c7e4fd0aeb1a3a1ebc973aa458967`；隔离 clean checkout 对应值依次为 `94abddda0ebf52df625f4612ad7eba6191d1e200d0d2a522e3d3965d21e198bb`、`199d2c61a494bfe32c0e1610889b41d33140c1b49807a9fe0ebd3ce7d13ccf72` 和 `f399b8c3ed0659027c2c5af499dcae3f759fa835f9b6ec79c33cdf2f62381a94`；两边输入项数均为 1,597。`validate:windows-v8-canonical-admission` 已在主工作树与隔离 clean checkout 分别以退出码 0 闭合，因此统一五产物非计时准入已完成，但这不产生任何正式性能样本，也不改变“正式性能准入尚未闭合”的结论。
 
@@ -1034,8 +1034,8 @@ windows-v8-canonical-mechanisms-20260902T1249Z-pre-admission-failure/failure-man
 
 ## 六、当前源码、产物与动态状态
 
-- 当前 release Runtime：`godot-js-bridge-demo/addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll`，compact，SHA-256 `2dec1d22b067744686858ce7400552ded9a4329d1e49562b82f1839d570a395b`（65,441,792 bytes）；input fingerprint `d3511e675ea48ed7a7e1284600a13461f4dcb319bd7abcf4e8c5ff508f7fde3a`；provenance SHA-256 `d50f90d4809eed793400994fc6d3527d3aa25251c1b5a47e210ac93285087eba`。本批状态见第九十二节，不沿用历史动态条目的通过结论。
-- 当前 test-probes Runtime：`.generated-checks/native-runtime-test-probes/windows/release-v8-test-probes/jsbradge_runtime.dll`，compact，SHA-256 `52f923c672bd9772fc373cdd8e989cb23e182e98cec852ee6740453d3ad7405b`（65,848,320 bytes）；input fingerprint `75e4da4b2e211be0cc1ef02f6b8164c3761431a5db4435ee3ca4d84acf6df882`；provenance SHA-256 `38f9194132c9d45abcf703f45d309e7d77be85c7cd23855ecf9a8496953f34b1`。本批状态见第九十二节。
+- 当前 release Runtime：`godot-js-bridge-demo/addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll`，compact，SHA-256 `2dec1d22b067744686858ce7400552ded9a4329d1e49562b82f1839d570a395b`（65,441,792 bytes）；input fingerprint `d3511e675ea48ed7a7e1284600a13461f4dcb319bd7abcf4e8c5ff508f7fde3a`；provenance SHA-256 `d50f90d4809eed793400994fc6d3527d3aa25251c1b5a47e210ac93285087eba`。本批状态见第九十二节，不沿用历史动态条目的通过结论。
+- 当前 test-probes Runtime：`.generated-checks/native-runtime-test-probes/windows/release-v8-test-probes/godottsx_runtime.dll`，compact，SHA-256 `52f923c672bd9772fc373cdd8e989cb23e182e98cec852ee6740453d3ad7405b`（65,848,320 bytes）；input fingerprint `75e4da4b2e211be0cc1ef02f6b8164c3761431a5db4435ee3ca4d84acf6df882`；provenance SHA-256 `38f9194132c9d45abcf703f45d309e7d77be85c7cd23855ecf9a8496953f34b1`。本批状态见第九十二节。
 - 当前 editor 宿主：`.tools/godot-4.6.2-src/bin/godot.windows.editor.x86_64.exe`，SHA-256 `8544909a1aa457fcb57490b8cfa36c2b255c34d422210838b65b184d4a5f5e0b`；provenance SHA-256 `d86b78f61d0cc8c7f882c17e113af91ff292e2e3d4c1b16e357f84b8d12b3d44`。
 - 主工作树当前 Object Host ABI 源文件 SHA-256 为 `57005b0c86d06648f2ee9a4089fcbe7cce76b7249ef494b9f31ff3c3712e1ee1`，已经包含显式非 Ref 销毁 capability、显式 intent 与新 Host fingerprint。该输入已固化到 detached r3 快照并完成独立重建与动态验证。
 - 当前 template-release 宿主已按工作树重建，SHA-256 `80b8851da8d9bf47c1e52ec1812b84c9e4f349c028d54d39795265855cbd9523`，provenance SHA-256 `0a17157007161d6e00401c899e0f850887ce21d124ff9672a41c87e1b11428a5`，并已与 staging 产物核对一致。
@@ -1049,7 +1049,7 @@ windows-v8-canonical-mechanisms-20260902T1249Z-pre-admission-failure/failure-man
 - 本轮三个独立长会话进程均完成 12 次 reload、3000 次 dispatch、零失败和最终 teardown；每进程真实观测不少于 5500 ms，最大 Working Set 增量为 14,487,552 bytes，最大 Private Bytes 增量为 15,224,832 bytes，均低于 32 MiB 门槛。stability 通过；soak 完成 50,000 次 dispatch，最终 memory delta 为 5,464 bytes。
 - 2026-09-02，隔离 clean checkout 的 `npm run test:windows-v8-development-stage` 已从头到尾以退出码 0 完成；Object Host 两轮 arena 为 `failures=[]`，CommonJS ScriptInstance 最终 record/active 归零，三个长会话进程各完成 12 次 reload 与 3000 次 dispatch，stability 和 50000 次 dispatch soak 均通过。
 - clean checkout 的 release/test-probes/editor/template-release SHA-256 依次为 `42291b5c41a64b997cc98df06f8983c81e5b1db60618237e2493d35cca327aef`、`640e4476b69e1472e7f4984d67775507d5e823b11ef297516d3e759c6b3bdc6e`、`07f0b9555e236465cae9550c1bacbd3f150e95c412ee5effbe3a9e3d9df33928`、`84daaea1c8f181b5bfdf15ddb64183a9c50d9780d158321e8e0a0f7248e43733`。与主工作树比较的 99 个 Runtime/本轮修复输入在 CRLF 归一化后差异为 0；主工作树四产物也已按各自本地输入重新核对 provenance。
-- 当前输入已固化为 detached clean-checkout r3 快照提交 `137e1b2d6e86bb0d2fb2b6e20f1e213a8d7c6c98`，父提交为 `c43b5967e65cb32c45783a2856d71a16107129e1`。r3 从源码重建的 release Runtime、test-probes Runtime、editor Host、template-release Host 与第 5 个 canonical 共同宿主 SHA-256 依次为 `3a776a54b44deca5f88130dc3e052ff76090ad2a56c57adb5baae22c3f0483d0`、`5d59bfe6c94533d3fcf05202ed769eaa6a4a8ba92fba87a8a15ae377fd23b31d`、`0c58ca0d1b79c85b4abf6ca3d4f53a494f0113dc823752517b708ca54e325a0c`、`12516fec13688edd37c2c6bcbadb6318852bedc1ae521e4a7beac7e2184ab61b` 和 `b4f09c8cbde0532006dff09760039f00cea60904724abe7f5c9a4f15eefd6cb4`；共同宿主输入指纹为 `5bb5a56afa6e6f49c372d4d9fb129a44e6d654d1f4e24906a1af8d5ac00d55bc`，provenance SHA-256 为 `76dc80647df2d9a3da1c7a76ea622282fbd6a07197ca022913970f0ee0c5cc9e`，输入项数为 1,597。r3 完整 `test:windows-v8-development-stage` 与 `validate:windows-v8-canonical-admission` 均以退出码 0 通过；当前输入的 clean-checkout 可重建已闭合，主工作树与隔离 clean checkout 分别以退出码 0 闭合统一五产物准入。正式性能仍无 JsBradge 样本、无结论。
+- 当前输入已固化为 detached clean-checkout r3 快照提交 `137e1b2d6e86bb0d2fb2b6e20f1e213a8d7c6c98`，父提交为 `c43b5967e65cb32c45783a2856d71a16107129e1`。r3 从源码重建的 release Runtime、test-probes Runtime、editor Host、template-release Host 与第 5 个 canonical 共同宿主 SHA-256 依次为 `3a776a54b44deca5f88130dc3e052ff76090ad2a56c57adb5baae22c3f0483d0`、`5d59bfe6c94533d3fcf05202ed769eaa6a4a8ba92fba87a8a15ae377fd23b31d`、`0c58ca0d1b79c85b4abf6ca3d4f53a494f0113dc823752517b708ca54e325a0c`、`12516fec13688edd37c2c6bcbadb6318852bedc1ae521e4a7beac7e2184ab61b` 和 `b4f09c8cbde0532006dff09760039f00cea60904724abe7f5c9a4f15eefd6cb4`；共同宿主输入指纹为 `5bb5a56afa6e6f49c372d4d9fb129a44e6d654d1f4e24906a1af8d5ac00d55bc`，provenance SHA-256 为 `76dc80647df2d9a3da1c7a76ea622282fbd6a07197ca022913970f0ee0c5cc9e`，输入项数为 1,597。r3 完整 `test:windows-v8-development-stage` 与 `validate:windows-v8-canonical-admission` 均以退出码 0 通过；当前输入的 clean-checkout 可重建已闭合，主工作树与隔离 clean checkout 分别以退出码 0 闭合统一五产物准入。正式性能仍无 GodotTSX 样本、无结论。
 
 2026-09-03，用户明确授权的一次新正式 run 已通过唯一入口执行，runId 为 `windows-v8-canonical-mechanisms-20260903T081206Z-39948`。第一个计划项为 GodotJS slot 1，但 runner 在 `runWindowsJobContainedProcessSync` 之前的 controller pre 调度/资源证据采集处收到 `spawnSync powershell.exe ETIMEDOUT`。失败清单为：
 
@@ -1058,11 +1058,11 @@ windows-v8-canonical-mechanisms-20260902T1249Z-pre-admission-failure/failure-man
 windows-v8-canonical-mechanisms-20260903T081206Z-39948/failure-manifest.json
 ```
 
-manifest SHA-256 为 `2aa0ffdcbe09694d7c35dc3c68610309a55f2f0e5a2974e4745301d015c2317c`。`processIndex=1`、`engine=godotjs`、`stage=runner`、`partialArtifacts=[]`；五个 slot 的双方 process lineage 全为 `null`。因此没有任何 GodotJS 或 JsBradge 正式进程、raw sample、sample 或 provenance，本轮没有性能结论且不得重试。
+manifest SHA-256 为 `2aa0ffdcbe09694d7c35dc3c68610309a55f2f0e5a2974e4745301d015c2317c`。`processIndex=1`、`engine=godotjs`、`stage=runner`、`partialArtifacts=[]`；五个 slot 的双方 process lineage 全为 `null`。因此没有任何 GodotJS 或 GodotTSX 正式进程、raw sample、sample 或 provenance，本轮没有性能结论且不得重试。
 
 只读源码边界确认旧失败发生在 `captureWindowsProcessScheduling(process.pid, policy, { includeAncestry:false, includeResources:true })`：旧实现把两个 CIM provider 与调度应用放入同一个固定 10 秒 PowerShell `spawnSync`，正式进程只会在该调用成功后启动。非计时重放中，轻量采集约 0.36 秒、旧 CIM 资源采集约 1.56 秒、应用策略后的热采集约 0.75 秒，未再次触发超时；因此不能把无法复现的瞬态直接写成某一个 CIM 类的确定故障，但可以确定旧架构把服务型 WMI 冷启动放进了正式进程前的硬超时单点。
 
-修复没有放宽 10 秒上限，也没有吞掉失败：正常证据链的系统内存改由 `Psapi.dll!GetPerformanceInfo` 获取，进程祖先链改由 `CreateToolhelp32Snapshot/Process32FirstW/Process32NextW` 获取；轻量 controller 采集不加载 native provider。资源证据升级为 `jsbradge-windows-benchmark-resource-snapshot-v2`，调度证据升级为 schema 5；报告验证器继续按原来源严格接受历史 schema 4/v1，禁止把旧 WMI 数据冒充为新原生数据。后续 PowerShell 启动或超时会在 failure manifest 中保留 timeout、policy mode、ancestry/resources 开关和 provider 列表。原生祖先与资源联合采集的非计时实测约 0.62 秒；process scheduling、engine affinity、benchmark core、编排、双方 runner、拓扑、证据扩展、canonical contract/runner/report 回归均已以退出码 0 通过。修复后的项目文档、唯一活动路线、中文可读性门禁和 `validate:windows-v8-canonical-admission` 也均以退出码 0 通过。以上只是正式采样基础设施修复，不是性能样本；下一次正式 run 仍须新的单次明确授权。
+修复没有放宽 10 秒上限，也没有吞掉失败：正常证据链的系统内存改由 `Psapi.dll!GetPerformanceInfo` 获取，进程祖先链改由 `CreateToolhelp32Snapshot/Process32FirstW/Process32NextW` 获取；轻量 controller 采集不加载 native provider。资源证据升级为 `godottsx-windows-benchmark-resource-snapshot-v2`，调度证据升级为 schema 5；报告验证器继续按原来源严格接受历史 schema 4/v1，禁止把旧 WMI 数据冒充为新原生数据。后续 PowerShell 启动或超时会在 failure manifest 中保留 timeout、policy mode、ancestry/resources 开关和 provider 列表。原生祖先与资源联合采集的非计时实测约 0.62 秒；process scheduling、engine affinity、benchmark core、编排、双方 runner、拓扑、证据扩展、canonical contract/runner/report 回归均已以退出码 0 通过。修复后的项目文档、唯一活动路线、中文可读性门禁和 `validate:windows-v8-canonical-admission` 也均以退出码 0 通过。以上只是正式采样基础设施修复，不是性能样本；下一次正式 run 仍须新的单次明确授权。
 
 ## 七、固定执行顺序
 
@@ -1094,7 +1094,7 @@ manifest SHA-256 为 `2aa0ffdcbe09694d7c35dc3c68610309a55f2f0e5a2974e4745301d015
 
 1. **验收契约改为 v2。** `workload-contract.json` 的 `contractVersion` 升为 2；`lifecycleSpeedup` 预算被删除并由 `objectDomainParity` 取代；新增 `structuralAdvantage`（下界 1.20，用于 `builtin_utility` 与 `packed_array`）与 `containerAdvantage`（下界 1.05，用于 `variant_container`）。报告生成器的 family 判定改为按预算是否含 `bootstrapLowerMinimum` 选择下界门禁，不再按预算名硬编码。契约、报告、活动路线、workload 源码与两侧 runner 回归均以退出码 0 通过。
 2. **receiver token 失效不变量 I3 落地。** 新增 `V8TypedObjectArena::clear_published_receiver_token`，在 7 条失效路径上把 wrapper 的 internal field 0 置空：`teardown`、`rollback_failed_allocation_on_owner_thread`、`destroy_validated_raw_engine_record_on_owner_thread`、`retire_validated_deferred_record_on_owner_thread`、`finalize_record_release_on_owner_thread`、`tombstone_host_binding_before_release`、`recycle_record_on_owner_thread`。显式 `free()` 路径此前已由 `tombstone_v8_typed_object_token` 满足。诊断新增 `receiverTokenClearCount`。
-3. **receiver 校验从按调用计费降级为 test-probes 守卫。** release 构建的 receiver 解析只保留"读 internal field 0 + 非空测试 + namespace/引擎对象形状测试"；arena 归属、runtime epoch、generation、`active`、`native_destroyed` 的按调用复核，以及地址区间二分查找与取模除法，全部移入 `JSBRADGE_ENABLE_TEST_PROBES` 构建，作为 I3 的守卫继续运行。release 与 test-probes 仍编译同一实现，差异只限探针。理由与证明见对象生命周期架构文档第十五节。
+3. **receiver 校验从按调用计费降级为 test-probes 守卫。** release 构建的 receiver 解析只保留"读 internal field 0 + 非空测试 + namespace/引擎对象形状测试"；arena 归属、runtime epoch、generation、`active`、`native_destroyed` 的按调用复核，以及地址区间二分查找与取模除法，全部移入 `GODOTTSX_ENABLE_TEST_PROBES` 构建，作为 I3 的守卫继续运行。release 与 test-probes 仍编译同一实现，差异只限探针。理由与证明见对象生命周期架构文档第十五节。
 
 以上改动只重建了 release 与 test-probes 两份 Runtime 产物；editor 与 template-release 宿主、第 5 个 canonical 共同宿主的输入未变。这批改动没有产生任何正式性能样本，`windowsCanonicalPerformanceClosed` 仍为 `false`，Windows 未冻结，框架未达到完整商业级；下一次正式 run 仍须用户新的单次明确授权。
 
@@ -1123,7 +1123,7 @@ manifest SHA-256 为 `2aa0ffdcbe09694d7c35dc3c68610309a55f2f0e5a2974e4745301d015
 
 ## 十、2026-09-04 builtin 锚点非计时闭合
 
-本轮只为 `callBuiltinMethod` 增加 `JSBRADGE_ENABLE_TEST_PROBES` 计数器，并让 `tests/run-v8-fast-api-dispatch-diagnostic.cjs` 的 bundle 显式包含 `godot.full.generated.js` 与 `godot.full.ids.js`。release 配置不累加该计数器。
+本轮只为 `callBuiltinMethod` 增加 `GODOTTSX_ENABLE_TEST_PROBES` 计数器，并让 `tests/run-v8-fast-api-dispatch-diagnostic.cjs` 的 bundle 显式包含 `godot.full.generated.js` 与 `godot.full.ids.js`。release 配置不累加该计数器。
 
 `vector3` 模式对固定 `Vector3(3, 0, 4)` 每轮调用 `normalized()` 与 `dot()`，共发起 400,000 次 JS 方法调用；结果为 `callBuiltinMethodCount=0`、`fastApiMethodCallCount=0`、`fastApiMethodRejectCount=0`、`intSink=1000000`。**实测结论：** 所测两个方法由 generated JS 本地 facade 执行，正式 run 中约 6.2 ns/方法不是 native 跨界成本。该诊断只数不计时，证据为 `.generated-checks/v8-fast-api-dispatch/latest.json`，SHA-256 `b90dac142de997501c2df93edf7853b68e9988c327e58c284be5fdfe68324518`。
 
@@ -1141,19 +1141,19 @@ manifest SHA-256 为 `2aa0ffdcbe09694d7c35dc3c68610309a55f2f0e5a2974e4745301d015
 
 **实测：** 当前主工作树完整 Windows development-stage 与统一五产物非计时准入均以退出码 0 通过；StringName 诊断和 arena probe 证明同 handle 命中、hash 冲突后二次相等、LRU 上限、强 `v8::Global<String>` 上限及 teardown/restart 零残留。最新正式 run 已确认 `method_call <= 0.95`、`signal_callback <= 1.10`、`frame_mixed <= 0.85` 三项成立；这只是端到端预测闭合，不能把收益拆归因到单个组件。
 
-**产品提案（未实现）：** Layer 3 v1 只接收强类型标量/固定宽度扁平值，使用 session-bound 弱 TargetSet、生成 descriptor 与有界 command buffer。`flush()` 是同步写屏障，`readBarrier()` 先写后读；兼容节点 API 不隐式 flush。preflight 失败零写入，执行失败保留已完成前缀并返回 command/element 索引；容量满不扩容、不自动提交；逐元素 generation 校验、回调重入拒绝与 teardown 失效是硬契约。release 只按每次 barrier 返回诊断，test-probes 才累加逐类计数。完整成本模型、四平台成立条件与“GodotJS 补齐后残值”见 `jsbradge-layer1-layer3-design-cost-model-2026-09-04.md` 第 5 节。
+**产品提案（未实现）：** Layer 3 v1 只接收强类型标量/固定宽度扁平值，使用 session-bound 弱 TargetSet、生成 descriptor 与有界 command buffer。`flush()` 是同步写屏障，`readBarrier()` 先写后读；兼容节点 API 不隐式 flush。preflight 失败零写入，执行失败保留已完成前缀并返回 command/element 索引；容量满不扩容、不自动提交；逐元素 generation 校验、回调重入拒绝与 teardown 失效是硬契约。release 只按每次 barrier 返回诊断，test-probes 才累加逐类计数。完整成本模型、四平台成立条件与“GodotJS 补齐后残值”见 `godottsx-layer1-layer3-design-cost-model-2026-09-04.md` 第 5 节。
 
 **当前阻塞点：** 用户已承诺两层 API，但没有授权实现 Layer 3。最新正式 run 的 blocker 是 `object_identity_cache_hit` catastrophic regression、`object_lifecycle` 超预算、`scene_churn`/`data_pipeline` 相对预算超标和 long-session evidence missing；当前可继续的是逐条读取这些真实调用图，并完成构建期动态基线的独立设计与语义/包体矩阵，不能借此重跑正式计时或改公开 API。
 
 ## 十三、2026-09-07 单次正式 run 回写
 
-**实测：** 用户批准的唯一一次 `npm run benchmark:windows-v8-canonical-mechanisms` 在 `validate:windows-v8-canonical-admission` 退出码 0 后启动，runId 为 `windows-v8-canonical-mechanisms-20260907T002139Z-11832`。runner 自然退出且退出码为 0，没有重试、补样或读取旧样本拼接；5 对 JsBradge/GodotJS 正式进程均退出码 0，全部 provenance 记录同一工作树 HEAD `040349fd61ebcb93c6c13b1b6aa3f28a40ce6a34`、`dirty=true` 和 patch SHA-256 `2ddc98ee74158317bca287ee9b71cfe5a5ade16c3b62dff5fbf9cb7cff6aa85c`。
+**实测：** 用户批准的唯一一次 `npm run benchmark:windows-v8-canonical-mechanisms` 在 `validate:windows-v8-canonical-admission` 退出码 0 后启动，runId 为 `windows-v8-canonical-mechanisms-20260907T002139Z-11832`。runner 自然退出且退出码为 0，没有重试、补样或读取旧样本拼接；5 对 GodotTSX/GodotJS 正式进程均退出码 0，全部 provenance 记录同一工作树 HEAD `040349fd61ebcb93c6c13b1b6aa3f28a40ce6a34`、`dirty=true` 和 patch SHA-256 `2ddc98ee74158317bca287ee9b71cfe5a5ade16c3b62dff5fbf9cb7cff6aa85c`。
 
 **实测：** Runtime artifact SHA-256 为 `d12b216d98e353add472cfb15375657151f08b1ad264bd8559abea8c439828f8`，共同宿主 SHA-256 为 `53d59efc4416d7a9e0fa1573b37afbac71bda19eb721ca2b2eab2e33b2198c58`。canonical input/report 文件 SHA-256 分别为 `b3e8e8b443dee9ccae87f38e47a390a0e21da5604d231a2b3d8a51058911c3ee`、`aa5a6895842b67a924f0d7fbcc77f9d92994cb288367097508415609bf49b3f4`；report 声明的 canonical input SHA-256 为 `c233bf982a8a19b378e2582872b391926892e60542a334366c7240109ded3369`，report 内部完整性 SHA-256 为 `2418db2be58279f97fcfb6fa39f0341f438185bc5a4020a44825422b020a1ec5`。run 正常完成，目录内没有 `failure-manifest.json`；报告 `blockers` 即失败清单。
 
 **实测（raw sample SHA-256）：** 下表 10 份 raw sample 均由各自 provenance 声明并已读取核对；对应正式进程退出码全部为 0。
 
-| slot | JsBradge raw sample | GodotJS raw sample |
+| slot | GodotTSX raw sample | GodotJS raw sample |
 | ---: | --- | --- |
 | 1 | `7da86f1a24fdd3a91e53f1fcd12641e98cd185fb86123030f958b50c7be89b06` | `ecefdc8ca31d1f41a9bf6c8e75078b5e7980e3c2627a3346b04ad9a053935b87` |
 | 2 | `2d86043e33a80c57c44ee87010e0c71fbc126ecc9f8cc3a8835d99cd3b1e5fd5` | `c702d49cab7991fc1c2b761675bbc8924629f57f12a261e959d6ac5b65270e5f` |
@@ -1177,7 +1177,7 @@ manifest SHA-256 为 `2aa0ffdcbe09694d7c35dc3c68610309a55f2f0e5a2974e4745301d015
 
 **实测（源码/定向验证）：** 先在生命周期架构第十七节写明设计和八问成本模型，再修改两道静态门禁；新门禁在旧实现上分别以“Fast API 未隔离”和“release 缺少 owner-thread 守卫”失败，修复后通过。release 与 test-probes 均恢复 wrapper generation 捕获及 arena/epoch/generation/active/native-destroyed 校验；未修改 Host ABI 或生成源码，不复活旧运行时模式。
 
-`test:v8-call-safety` 已加入 Windows development-stage，两个独立进程分别加载 release/test-probes，强制设置 `JSBRADGE_V8_FAST_API=1` 后核对：20,000 次预热标量调用后的旧对象拒绝、级联销毁后的 receiver/property/Object 参数拒绝、错误 class 的方法借用拒绝、256 次同步引擎回调及其中的级联销毁、转换 getter 中销毁/重建后的 generation 拒绝、replacement 未改写、teardown 归零和新 session 初始化。探针 Fast API 进入次数为 0；release 不伪造探针计数。证据分别保存在 `.generated-checks/v8-call-safety/release.json` 与 `.generated-checks/v8-call-safety/test-probes.json`，各次完整命令、日志、SHA 与 runtime provenance 另存独立 run 目录。
+`test:v8-call-safety` 已加入 Windows development-stage，两个独立进程分别加载 release/test-probes，强制设置 `GODOTTSX_V8_FAST_API=1` 后核对：20,000 次预热标量调用后的旧对象拒绝、级联销毁后的 receiver/property/Object 参数拒绝、错误 class 的方法借用拒绝、256 次同步引擎回调及其中的级联销毁、转换 getter 中销毁/重建后的 generation 拒绝、replacement 未改写、teardown 归零和新 session 初始化。探针 Fast API 进入次数为 0；release 不伪造探针计数。证据分别保存在 `.generated-checks/v8-call-safety/release.json` 与 `.generated-checks/v8-call-safety/test-probes.json`，各次完整命令、日志、SHA 与 runtime provenance 另存独立 run 目录。
 
 **边界：** 此前额外运行的 `v8-wrapper-brand-separation-regression.cjs` 要求旧 `.cpp` 字面量 `TOKEN_FIELD_COUNT = 2`；只读检查 HEAD 与当前源码均不符合该正则。这是既有非活动总门禁的断言漂移，本批不扩大范围修复。首次安全 fixture 对错误 class 预期 TYPE_MISMATCH，但源码普通 callback 的现有契约实际为 METHOD_NOT_BOUND；已按调用图修正 fixture，旧失败 run 原样保留。restart 有一个必要 namespace record，断言与初始化基线相等，而非错误地要求重启后 active 总数为零；teardown 仍必须全归零。
 
@@ -1208,7 +1208,7 @@ report 声明的 canonical input SHA 为 `4010c5e9fa6d046c8af68deafb32b577fda847
 
 ### 15.2 性能结果
 
-**实测：** 下表统一为 JsBradge/GodotJS 耗时的进程几何均值，数值越低越好。旧 run 列是独立历史观测，不将两次 run 混合作 A/B 因果估计。
+**实测：** 下表统一为 GodotTSX/GodotJS 耗时的进程几何均值，数值越低越好。旧 run 列是独立历史观测，不将两次 run 混合作 A/B 因果估计。
 
 | 原预测项 | 修复前 run `...002139Z-11832` | 本次修复后 | 本次 bootstrap 上界 | 原阈值 | 结果 |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -1249,9 +1249,9 @@ long-session:evidence-missing
 
 用户要求独立判断、必要时核对权威来源，并先设计完整终态，不再通过连续 benchmark 搜索方向。本轮没有改 Runtime/Host/生成器/二进制，没有构建或运行 benchmark。
 
-**实测（源码/权威资料）：** 固定 GodotJS 快照对非 Ref 通常保留 strong Global，receiver 还包含 ObjectDB 验证；JsBradge 自动孤儿 Node GC/挂树强弱切换不是相同的免费语义。V8 13.6.233.17 lowering 与官方抛错测试证明 Fast callback 可传播异常，不能因没有旧 fallback 字段就宣称无法报错。当前 CallFrame 使用 raw storage 按需构造，不能把容量等同于调用成本；Array/TypedArray 的 ptrcall 输出初始化也不能被“typed 一定更快”的表述省略。
+**实测（源码/权威资料）：** 固定 GodotJS 快照对非 Ref 通常保留 strong Global，receiver 还包含 ObjectDB 验证；GodotTSX 自动孤儿 Node GC/挂树强弱切换不是相同的免费语义。V8 13.6.233.17 lowering 与官方抛错测试证明 Fast callback 可传播异常，不能因没有旧 fallback 字段就宣称无法报错。当前 CallFrame 使用 raw storage 按需构造，不能把容量等同于调用成本；Array/TypedArray 的 ptrcall 输出初始化也不能被“typed 一定更快”的表述省略。
 
-**由实测推导（主案，未实施）：** “Godot 生命周期优先 + 不可变 BindingPlan + 共享 typed 调用器”，普通 callback 必须独立满足预算，Fast/batch 只作受契约约束的增益。目标稿已重写在 `jsbradge-final-architecture-and-handoff-2026-09-04.md`；旧稿按原始字节保存在 [本地历史副本](../../.generated-checks/architecture-history/20260907-before-independent-design-b2fce88dd077.md)，SHA-256 为 `b2fce88dd077dbfca3bed5dac74dd65347a2fc5537b63225b4eecbb2949495a2`。历史副本是本地追溯资产，不是 clean-checkout 构建所需输入。本文仍是当前实现/性能事实的唯一入口，不将新设计写成已经交付。
+**由实测推导（主案，未实施）：** “Godot 生命周期优先 + 不可变 BindingPlan + 共享 typed 调用器”，普通 callback 必须独立满足预算，Fast/batch 只作受契约约束的增益。目标稿已重写在 `godottsx-final-architecture-and-handoff-2026-09-04.md`；旧稿按原始字节保存在 [本地历史副本](../../.generated-checks/architecture-history/20260907-before-independent-design-b2fce88dd077.md)，SHA-256 为 `b2fce88dd077dbfca3bed5dac74dd65347a2fc5537b63225b4eecbb2949495a2`。历史副本是本地追溯资产，不是 clean-checkout 构建所需输入。本文仍是当前实现/性能事实的唯一入口，不将新设计写成已经交付。
 
 **未闭合：** D1 要取消普通非 RefCounted Object/Node 因 V8 GC 自动销毁的附加语义，改为显式释放/原生级联/受控关闭，并承担 root 内存与遗漏释放代价；这是推荐的产品取舍，尚未单独批准。Invocation/reload、native free/Ref/GC 全交错及本项目 Fast 资格仍需按 P1/P2/P3 设计门落实。未通过这些门，不实施新内核，也不重开 Fast API。最新正式 run、DLL SHA 和所有 canonical false 标志保持不变。
 
@@ -1275,7 +1275,7 @@ long-session:evidence-missing
 
 证据入口为 `.generated-checks/v8-session-lifetime/release.json` 与 `.generated-checks/v8-session-lifetime/test-probes.json`。每次 run 单独保存命令、日志、SHA、provenance 和 evidence.json；这些是实际引擎运行，不再只依赖 runtimeValidated=false 的抽象模型。原有十项调用安全、256 次同步回调和 20,000 次非计时预热仍在默认阶段中，未删 GC/Ref/reload 旧断言。
 
-**失败记录保留：** 首次 lifetime fixture 经 getMeta 取 JsBradgeRuntime 自定义类，现有 typed 返回不识别该类而得到 null；失败保存在 `.generated-checks/v8-fast-api-dispatch-runs/27224-1788774457161/evidence.json`，未修改类型解析来掩盖它。fixture 改为普通 Node+PREDELETE 测通用取消回滚，Runtime owner 则由 GDScript 宿主直接验证销毁保护。此 GDScript 只驱动控制测试，不是业务 fallback。完整阶段首次在文档 SHA 未回填时被门禁阻止；状态文档门禁现允许明确的待验状态，避免强迫新 DLL 继承旧通过结论，实际动态门禁和性能阈值未放宽。
+**失败记录保留：** 首次 lifetime fixture 经 getMeta 取 GodotTSXRuntime 自定义类，现有 typed 返回不识别该类而得到 null；失败保存在 `.generated-checks/v8-fast-api-dispatch-runs/27224-1788774457161/evidence.json`，未修改类型解析来掩盖它。fixture 改为普通 Node+PREDELETE 测通用取消回滚，Runtime owner 则由 GDScript 宿主直接验证销毁保护。此 GDScript 只驱动控制测试，不是业务 fallback。完整阶段首次在文档 SHA 未回填时被门禁阻止；状态文档门禁现允许明确的待验状态，避免强迫新 DLL 继承旧通过结论，实际动态门禁和性能阈值未放宽。
 
 **语义与未验证边界：** cancel_free 只阻止实际析构，Godot 仍会摘树或销毁子节点；本用例已实测 Runtime 取消后离树、session 保持可用，不能声称场景全量回滚。业务依旧可用 queue_free 表达异步销毁，不承担 wrapper/native 引用记账。任意跨线程 memdelete、native 模块卸载、P2 全交错、Fast 资格仍未在本批全面证明；新增检查不能被写成已经完成整个最终内核。
 
@@ -1299,9 +1299,9 @@ long-session:evidence-missing
 
 **实测：** 用户在上一轮明确的单次 canonical 验收请求后回复“授权继续”。本轮先以退出码 0 通过 `validate:windows-v8-canonical-admission`，随后只执行一次 `npm run benchmark:windows-v8-canonical-mechanisms`，未附加迭代、补样或历史输入选项。runId 为 `windows-v8-canonical-mechanisms-20260908T002148Z-24412`，最终报告生成于 `2026-09-08T00:47:14.652Z`。runner 和 10 个正式进程全部退出码 0；性能失败不是进程执行失败，所以没有另造 failure manifest，九项 blocker 由原报告保留。
 
-本次绑定当前 release SHA `a4d0b170df52b90d8a818e4b6a2c3353abb85313441c4c08bc32fa7670d1e8f3`、source fingerprint `e050ceba7e9adbd32e8390916727fe594a0530dfff11e46e3319f40d3f19f13a`、共同宿主 SHA `53d59efc4416d7a9e0fa1573b37afbac71bda19eb721ca2b2eab2e33b2198c58`，`testProbes=false`。五个 JsBradge 进程的源码 HEAD 均为 `040349fd61ebcb93c6c13b1b6aa3f28a40ce6a34`，dirty patch SHA 均为 `d256f4122b8ccbe899dfa90e9b142d9cb5083ee4695944d97049ccfaf9c75704`；这是采样时身份，之后的本次文档回填不改写它。
+本次绑定当前 release SHA `a4d0b170df52b90d8a818e4b6a2c3353abb85313441c4c08bc32fa7670d1e8f3`、source fingerprint `e050ceba7e9adbd32e8390916727fe594a0530dfff11e46e3319f40d3f19f13a`、共同宿主 SHA `53d59efc4416d7a9e0fa1573b37afbac71bda19eb721ca2b2eab2e33b2198c58`，`testProbes=false`。五个 GodotTSX 进程的源码 HEAD 均为 `040349fd61ebcb93c6c13b1b6aa3f28a40ce6a34`，dirty patch SHA 均为 `d256f4122b8ccbe899dfa90e9b142d9cb5083ee4695944d97049ccfaf9c75704`；这是采样时身份，之后的本次文档回填不改写它。
 
-**实测（只读复核）：** canonical 报告完整性验证通过；逐项复核 sample/raw/log/provenance 共 40 份文件的字节数与 SHA，确认双方 10 个进程退出码、版本与产物身份。从 25 项 × 10 进程 × 20 轮的 5,000 个已保存原始样本重算均值、配对比值和 25 项进程几何均值，与报告一致；没有运行任何补测。五个 JsBradge 进程的 Engine Typed Host reject 均为 0。
+**实测（只读复核）：** canonical 报告完整性验证通过；逐项复核 sample/raw/log/provenance 共 40 份文件的字节数与 SHA，确认双方 10 个进程退出码、版本与产物身份。从 25 项 × 10 进程 × 20 轮的 5,000 个已保存原始样本重算均值、配对比值和 25 项进程几何均值，与报告一致；没有运行任何补测。五个 GodotTSX 进程的 Engine Typed Host reject 均为 0。
 
 证据根目录为 `.generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20260908T002148Z-24412/`：
 
@@ -1316,7 +1316,7 @@ report 内部完整性摘要为 `7317ade50195b1267fc62341641fc2c5b2f6f9204629bc8
 
 ### 19.2 实测结果
 
-下表为 **JsBradge / GodotJS 耗时的进程几何均值**，小于 1 才表示 JsBradge 更快；上界为本次单侧 bootstrap 上界。不混合历史 run 估计因果收益。
+下表为 **GodotTSX / GodotJS 耗时的进程几何均值**，小于 1 才表示 GodotTSX 更快；上界为本次单侧 bootstrap 上界。不混合历史 run 估计因果收益。
 
 | 项目 | 几何均值 | bootstrap 上界 | 判定 |
 | --- | ---: | ---: | --- |
@@ -1337,7 +1337,7 @@ property_basic_value=0.964770、variant_container=0.788894、packed_array=0.6665
 
 ### 19.3 判断与停止条件
 
-**实测（先读调用图）：** 当前 method_call 负载是 getChildCount；普通 callback 仍执行候选指针 snapshot、参数/receiver 验证、cached registry→generated thunk→Host，之后进入 Node 状态刷新。指针 snapshot 已去掉完整元数据复制，但没有删除这些剩余步骤；signal 的固定变参普通入口也不是相同调用链。依据为 jsbradge-runner.cjs:2012、v8_typed_bindings.cpp:6542/6786/3824 与 v8_typed_object_arena.cpp:1620。本轮没有修改任何一条 Runtime 路径。
+**实测（先读调用图）：** 当前 method_call 负载是 getChildCount；普通 callback 仍执行候选指针 snapshot、参数/receiver 验证、cached registry→generated thunk→Host，之后进入 Node 状态刷新。指针 snapshot 已去掉完整元数据复制，但没有删除这些剩余步骤；signal 的固定变参普通入口也不是相同调用链。依据为 godottsx-runner.cjs:2012、v8_typed_bindings.cpp:6542/6786/3824 与 v8_typed_object_arena.cpp:1620。本轮没有修改任何一条 Runtime 路径。
 
 **由实测推导：** 本批调用寿命保护与元数据减法不足以把当前实现带入性能预算。保持已验证的安全修复，但不能将这份功能候选称为商业性能达标版，也不据此跳入 Layer 2/Layer 3 或继续逐 API 追分。该运行验证的是这份有限实现，不是尚未完成的完整共享内核。
 
@@ -1357,7 +1357,7 @@ property_basic_value=0.964770、variant_container=0.788894、packed_array=0.6665
 
 Object 返回改用唯一外部 pointer map：现有 Host attach/native-free 协议继续管理寿命，热命中不再进入 Host.lookup；native-free 同步 exact erase，取消销毁不重新分配 map 节点。额外修正发布失败后的 untransferred handle 清理，使已销毁 native 的句柄不重复释放 native 引用。没有新增 listener/observer 或另一套身份缓存。
 
-生成清单位于 `native/jsbradge_runtime/generated/godot-native-method-routes.manifest.json`，当前文件 SHA-256 为 `004b6c551bf24f64c4f8303484c9eacb145a714f5bc5520f4eef0e1c12b3b8cf`。新增 `generate:godot-typed-bindings:windows` 使用 `--native-only`，Windows stage/idempotence 不再调用会写小游戏 SDK 的生成入口；冻结平台 110 项文件内容已作前后核对且未变。生成幂等门同时保留冻结目录不变断言。
+生成清单位于 `native/godottsx_runtime/generated/godot-native-method-routes.manifest.json`，当前文件 SHA-256 为 `004b6c551bf24f64c4f8303484c9eacb145a714f5bc5520f4eef0e1c12b3b8cf`。新增 `generate:godot-typed-bindings:windows` 使用 `--native-only`，Windows stage/idempotence 不再调用会写小游戏 SDK 的生成入口；冻结平台 110 项文件内容已作前后核对且未变。生成幂等门同时保留冻结目录不变断言。
 
 ### 20.2 当前产物与定向动态证据
 
@@ -1398,9 +1398,9 @@ Object 返回改用唯一外部 pointer map：现有 Host attach/native-free 协
 
 **实测：** 先以退出码 0 通过 `validate:windows-v8-canonical-admission`，随后只执行一次 `npm run benchmark:windows-v8-canonical-mechanisms`。runId 为 `windows-v8-canonical-mechanisms-20260908T050416Z-24644`，报告生成于 `2026-09-08T05:26:26.312Z`；runner 和双方 10 个正式进程均退出码 0。固定五对、20 轮预热、20 轮样本、原 contract v2 均未修改，无重试、补样或历史样本拼接。
 
-Runtime SHA 为 `099746f33256f945cd846daeb1160ce7df7292b6363bf624f4c8ddef03c51d6f`，source fingerprint 为 `bd76695daff5c1789493510c80ac051137592f86b89a6ba5b06bb0b1c0a169f8`；共同宿主为 `53d59efc4416d7a9e0fa1573b37afbac71bda19eb721ca2b2eab2e33b2198c58`，`testProbes=false`。五个 JsBradge 进程均绑定 HEAD `040349fd61ebcb93c6c13b1b6aa3f28a40ce6a34` 和 dirty patch SHA `5c31645c11e6a76b901f18650e13b6a5463367c4707f477c52f0edb4748760de`；这是采样时身份，不被随后文档回填替换。
+Runtime SHA 为 `099746f33256f945cd846daeb1160ce7df7292b6363bf624f4c8ddef03c51d6f`，source fingerprint 为 `bd76695daff5c1789493510c80ac051137592f86b89a6ba5b06bb0b1c0a169f8`；共同宿主为 `53d59efc4416d7a9e0fa1573b37afbac71bda19eb721ca2b2eab2e33b2198c58`，`testProbes=false`。五个 GodotTSX 进程均绑定 HEAD `040349fd61ebcb93c6c13b1b6aa3f28a40ce6a34` 和 dirty patch SHA `5c31645c11e6a76b901f18650e13b6a5463367c4707f477c52f0edb4748760de`；这是采样时身份，不被随后文档回填替换。
 
-**实测（只读复核）：** canonical 完整性验证通过；40 份 sample/raw/log/provenance 的字节数与 SHA 一致；25 项 × 10 进程 × 20 轮的 5,000 个原始样本均已复算均值、配对比值与进程几何均值，与报告一致。JsBradge 各进程的 Host call reject 均为 0。Runtime／工具／冻结输入等 249 项文件的采样前后 SHA 核对未变，main 仍为 `c17d284652206d48a49c8a8095776f5898c6d383`。
+**实测（只读复核）：** canonical 完整性验证通过；40 份 sample/raw/log/provenance 的字节数与 SHA 一致；25 项 × 10 进程 × 20 轮的 5,000 个原始样本均已复算均值、配对比值与进程几何均值，与报告一致。GodotTSX 各进程的 Host call reject 均为 0。Runtime／工具／冻结输入等 249 项文件的采样前后 SHA 核对未变，main 仍为 `c17d284652206d48a49c8a8095776f5898c6d383`。
 
 证据根目录：`.generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20260908T050416Z-24644/`。
 
@@ -1415,7 +1415,7 @@ Runtime SHA 为 `099746f33256f945cd846daeb1160ce7df7292b6363bf624f4c8ddef03c51d6
 
 ### 21.2 实测结果
 
-以下统一为 **JsBradge / GodotJS 耗时的进程几何均值**，低于 1 才表示 JsBradge 更快。上一份候选列只作独立历史观测对照，不混样，也不作组件因果估计。
+以下统一为 **GodotTSX / GodotJS 耗时的进程几何均值**，低于 1 才表示 GodotTSX 更快。上一份候选列只作独立历史观测对照，不混样，也不作组件因果估计。
 
 | 项目 | 上一份 a4d0b170 候选 | 本次 099746f3 整包 | 本次 bootstrap 上界 | 判定 |
 | --- | ---: | ---: | ---: | --- |
@@ -1524,7 +1524,7 @@ property_basic_value=0.949858、builtin_utility=0.015626、variant_container=0.7
 
 三份 ETL 的 lost buffers/events 均为 0；scalar 有 2 个主线程样本缺栈，其余两组全部有栈。仍有 PID 7000 的非目标元数据解码警告，完整保留，不隐藏为零警告。MAP 的机器码／符号文件 SHA 已重新核对，不能把 UNRESOLVED 或 OTHER_MODULE_OR_JIT 分给某个 Runtime 函数。
 
-**实测（执行路径）：** 三组普通调用栈中未观察到旧 JsBradgeValidatedObjectCall 构造、旧事务 helper 或 __chkstk。仍有实际参数所需的数组构造辅助函数样本 58/17/1，以及实际值／返回的 variant 析构样本，不能宣称所有构造／析构均消失。结合已验证的参数 span 计数与栈预留机器码，确认本批承诺删除的固定容量工作和旧分支栈负担已退出该路径。
+**实测（执行路径）：** 三组普通调用栈中未观察到旧 GodotTSXValidatedObjectCall 构造、旧事务 helper 或 __chkstk。仍有实际参数所需的数组构造辅助函数样本 58/17/1，以及实际值／返回的 variant 析构样本，不能宣称所有构造／析构均消失。结合已验证的参数 span 计数与栈预留机器码，确认本批承诺删除的固定容量工作和旧分支栈负担已退出该路径。
 
 **实测（剩余工作，而非可删收益）：** scalar 的 Node 后处理 refresh 栈覆盖 1,992/8,355 个普通调用样本；identity 中覆盖 455/2,363，identity lookup 覆盖 254/2,363；values 的参数快照／转换覆盖 1,457/2,128。以上为各自 inclusive 命中，可重叠、不可相加，不转换成旧 benchmark 的纳秒分项。三个诊断窗口的 Node 查询增量仍为 32,000,008／8,000,008／1,200,008，与修前同值，查询失败均为 0，最终 active record／Host binding 归零。
 
@@ -1540,7 +1540,7 @@ property_basic_value=0.949858、builtin_utility=0.015626、variant_container=0.7
 
 **实测：** runId 为 windows-v8-canonical-mechanisms-20260908T085220Z-15476，报告生成时间为 2026-09-08T09:16:26.076Z。runner 与双方 10 个进程全部退出码 0，五对交替启动顺序、20 轮预热／20 轮正式样本及原 contract v2 均未改变。进程成功表示证据采集完成，不表示性能通过。
 
-实测 Runtime SHA 为 d23ecd7ef539d945d320f21ee06d8a2ad4be4bfa062ee9e8e62270b46faf0f10，共同 source fingerprint 为 d3bc07551b08cf8bfb0264d9500cefb18ddbf1d18a2397cf5d6604ca20ce3236；共同宿主 SHA 为 53d59efc4416d7a9e0fa1573b37afbac71bda19eb721ca2b2eab2e33b2198c58。五个 JsBradge provenance 均记录 HEAD 040349fd61ebcb93c6c13b1b6aa3f28a40ce6a34、dirty=true 和采样时 patch SHA 3eb8fe3987752bc2c9462f12318cf24a2efe3e8e14c4c4c819dfac4cf388013f；该采样身份不被随后文档回填替换。Host call reject 各进程均为 0。
+实测 Runtime SHA 为 d23ecd7ef539d945d320f21ee06d8a2ad4be4bfa062ee9e8e62270b46faf0f10，共同 source fingerprint 为 d3bc07551b08cf8bfb0264d9500cefb18ddbf1d18a2397cf5d6604ca20ce3236；共同宿主 SHA 为 53d59efc4416d7a9e0fa1573b37afbac71bda19eb721ca2b2eab2e33b2198c58。五个 GodotTSX provenance 均记录 HEAD 040349fd61ebcb93c6c13b1b6aa3f28a40ce6a34、dirty=true 和采样时 patch SHA 3eb8fe3987752bc2c9462f12318cf24a2efe3e8e14c4c4c819dfac4cf388013f；该采样身份不被随后文档回填替换。Host call reject 各进程均为 0。
 
 **实测（只读独立复核）：** canonical 输入重建报告逐字段相同，core artifact-backed 重建验证通过；40 份 sample/raw/log/provenance 的字节数与 SHA 全部一致。25 项负载 × 10 进程 × 20 轮的 5,000 个原始值复算 avg/p50/p95 后与 canonical 输入完全相同，最大数值差为 0。没有读取旧样本拼接或重新启动任何正式进程。
 
@@ -1559,7 +1559,7 @@ property_basic_value=0.949858、builtin_utility=0.015626、variant_container=0.7
 
 ### 23.2 最新实测指标
 
-以下均为 **JsBradge / GodotJS 耗时的进程几何均值**，越低越好。上一候选仅作独立历史观测对照，不混样，也不将变化全部归因于某一个修改。
+以下均为 **GodotTSX / GodotJS 耗时的进程几何均值**，越低越好。上一候选仅作独立历史观测对照，不混样，也不将变化全部归因于某一个修改。
 
 | 项目 | 上一候选 099746f3 | 当前 d23ecd7e | 当前 bootstrap 上界 | 当前判定 |
 | --- | ---: | ---: | ---: | --- |
@@ -1579,7 +1579,7 @@ frame_mixed 的最大进程 p50/p95 为 1.156248 / 1.344025 ms。p95 在 1.5 ms 
 
 property_basic_value=0.959935、builtin_utility=0.014970、variant_container=0.824500、packed_array=0.692868 通过各自 family。builtin 仍为已知 generated JS 本地 facade，不是 native 跨界成本证明；部分族通过不替代普通调用／生命周期／组合负载通过。
 
-signal 的点估计相对上次只发生很小变化，本次失败来自置信上界越过 1.15；不能将它武断归因于此次 Runtime 修复。第五个 JsBradge 进程多项观测较高，仍完整保留，不剔除、不补采；普通调用与 identity 的五个配对比值都已明显超预算，差距并非只出现在第五个进程。
+signal 的点估计相对上次只发生很小变化，本次失败来自置信上界越过 1.15；不能将它武断归因于此次 Runtime 修复。第五个 GodotTSX 进程多项观测较高，仍完整保留，不剔除、不补采；普通调用与 identity 的五个配对比值都已明显超预算，差距并非只出现在第五个进程。
 
 **实测：** 11 个 blocker 为三项原子严重退化（create/free、identity、method）、三个 family（object_lifecycle、receiver_method_signature、signal_callable）、frame_mixed 相对／绝对两项、scene_churn/data_pipeline 相对两项，以及 long-session evidence missing。canonicalMechanismMatrixClosed、commercialWorkloadsClosed、windowsCanonicalPerformanceClosed、longSessionAbsoluteMemoryClosed、windowsCanonicalCommercialClosed、runtimeModificationAllowed、finalCommercialClaimAllowed、crossPlatformSynchronizationAllowed 全部为 false，longSession=null。
 
@@ -1599,9 +1599,9 @@ signal 的点估计相对上次只发生很小变化，本次失败来自置信�
 
 ### 24.1 方案来源与比较口径
 
-**实测（源码）：** JsBradge 不是 GodotJS 上的薄补丁。两者共同使用 V8、Godot 方法绑定、对象 identity 和 weak/strong handle 等机制，但当前 JsBradge 的独立 Runtime/Host、callback slot、arena epoch/generation、两阶段快照、native-slot/事务路线和 Node 状态同步为自身实现。固定 GodotJS 的普通方法直接以 MethodBind::call 执行，receiver 仍经 ObjectDB.has_object 验证；不能以“参照不做安全检查”解释差距。
+**实测（源码）：** GodotTSX 不是 GodotJS 上的薄补丁。两者共同使用 V8、Godot 方法绑定、对象 identity 和 weak/strong handle 等机制，但当前 GodotTSX 的独立 Runtime/Host、callback slot、arena epoch/generation、两阶段快照、native-slot/事务路线和 Node 状态同步为自身实现。固定 GodotJS 的普通方法直接以 MethodBind::call 执行，receiver 仍经 ObjectDB.has_object 验证；不能以“参照不做安全检查”解释差距。
 
-**实测（版本）：** 最新 raw 中 GodotJS 为 v8-12.4.254.21，JsBradge 为 v8 13.6.233.17。GodotJS 的 SCsub 固定 deps_v8_version=12.4.254.21，impl 标签来自编译期 V8_VERSION_STRING，实际被记录的 v8-version.h 同为 12/4/254/21；JsBradge 构建脚本固定使用 Puerts 13.6.233.17 预编译依赖。这是目前已确认的锁定来源，没有证据表明旧版本被证明更快。
+**实测（版本）：** 最新 raw 中 GodotJS 为 v8-12.4.254.21，GodotTSX 为 v8 13.6.233.17。GodotJS 的 SCsub 固定 deps_v8_version=12.4.254.21，impl 标签来自编译期 V8_VERSION_STRING，实际被记录的 v8-version.h 同为 12/4/254/21；GodotTSX 构建脚本固定使用 Puerts 13.6.233.17 预编译依赖。这是目前已确认的锁定来源，没有证据表明旧版本被证明更快。
 
 **口径更正：** 历史报告的来源／数值一致性验证通过，不等于“同一 V8 版本”的前提成立。现有指标可描述这两套固定配置的产品差距，不能作为同 V8 的纯绑定层因果实验；版本差异对性能的贡献尚未验证，不能将全部差距归给版本或绑定代码。此处不改写或补采任何旧报告，也不把版本差异当成取消性能目标的理由。
 
@@ -1673,7 +1673,7 @@ reload 为 5 次成功、11 次预期失败与 8 次 rollback；三个内存进�
 
 本批按目标架构第十六节修改验收工具，不修改 Runtime／Host／生成器，不重建四份 DLL，不升级 V8，不执行正式 benchmark，也不启动任何冻结平台。原正确性证据仍绑定第二十五节的相同 DLL／源码；新增工具能力不作为新的性能结果。
 
-**实测（源码接线）：** 原 canonical 的 runtimeDll 参数只在入口 captureRuntime 使用，未传入真正的 runJsBradgeBenchmark；本批把选定 Runtime 的 realPath、bindingProfile 和 expectedTestProbes=false 贯穿 canonical → runner → 项目暂存／来源检查。默认 compact 保持，speed 通过同一入口的 --binding-profile=speed 选择；源／暂存／进程证据 SHA 必须一致，模式错误与探针版在采样前拒绝。每批仍为原五对进程，没有增加次数、轮次、配比或统计参数。
+**实测（源码接线）：** 原 canonical 的 runtimeDll 参数只在入口 captureRuntime 使用，未传入真正的 runGodotTSXBenchmark；本批把选定 Runtime 的 realPath、bindingProfile 和 expectedTestProbes=false 贯穿 canonical → runner → 项目暂存／来源检查。默认 compact 保持，speed 通过同一入口的 --binding-profile=speed 选择；源／暂存／进程证据 SHA 必须一致，模式错误与探针版在采样前拒绝。每批仍为原五对进程，没有增加次数、轮次、配比或统计参数。
 
 新准入入口复用原四产物检查和共同宿主新鲜度检查，随后读取与 provenance SHA 一致的 V8 版本头。它只写 admission 报告，不调用 sampling orchestrator。版本缺失／头文件不符属于输入失败；构建版本不一致返回 2。正式入口重复执行该资格门；将来真的运行后还逐进程核对实际 V8 标签，新报告保存 profile、实际 Runtime SHA 和版本对，资格不符不会删除不利样本，但阻止性能闭合。
 
@@ -1684,7 +1684,7 @@ reload 为 5 次成功、11 次预期失败与 8 次 rollback；三个内存进�
 | compact | e1bd9ca7 | artifactsValid=true | preSamplingVersionQualified=false | 2 |
 | speed | ce03a7a6 | artifactsValid=true | preSamplingVersionQualified=false | 2 |
 
-两项均明确记录 JsBradge 13.6.233.17、GodotJS 12.4.254.21，blocker 为 comparison:v8-build-version-mismatch；timingStarted=false、正式进程数为 0、rawSampleCount=0。这里的来源检查通过不等于正式采样已经获准，也不等于版本差异导致旧性能差距。
+两项均明确记录 GodotTSX 13.6.233.17、GodotJS 12.4.254.21，blocker 为 comparison:v8-build-version-mismatch；timingStarted=false、正式进程数为 0、rawSampleCount=0。这里的来源检查通过不等于正式采样已经获准，也不等于版本差异导致旧性能差距。
 
 - compact 报告：windows-v8-canonical-commercial/admission/1788916420824-49136.json，SHA-256 为 8175987352dd570d042a78b5a571462f2828a08f28add789856260c63994a78d；调用日志 windows-v8-call-storage-validation/1788916370331-canonical-compact-profile-admission-56992。
 - speed 报告：windows-v8-canonical-commercial/admission/1788916420845-55604.json，SHA-256 为 f71618d9755665530a67f78f30c9a05df110c9a643d2d24b6aced41fb9135987；调用日志 1788916384955-canonical-speed-profile-admission-59684。
@@ -1759,7 +1759,7 @@ provenance 位于 .generated-checks/windows-v8-canonical-commercial/。完整宿
 
 **实测：** 用户授权当前 speed ce03a7a6 与同库宿主 b5175a04 执行一批五对进程。重新运行非计时准入，退出码 0，artifactsValid=true、preSamplingVersionQualified=true、blockers=[]；报告为 .generated-checks/windows-v8-canonical-commercial/admission/1788940758828-36584.json，SHA 为 921d51b41922576beeb845849a5e7f49d75fbb37df94f3964f5215347a219c31。
 
-唯一正式 run 为 windows-v8-canonical-mechanisms-20260909T075956Z-33584。GodotJS slot 1 根进程在 raw publication 前以 3221225477（0xC0000005）退出，Job supervisor 返回 253，正式入口退出码 1。日志记录无法打开 user://logs/godot2026-09-09T16.00.19.log，位置为 DirAccess::copy；JsBradge 及后续 slot 未执行。没有 sample、raw sample、进程 provenance、core comparison 或 canonical input/report。lineage 均为 null 是未完成证据发布，不能据此写成“GodotJS 根进程没有启动”。
+唯一正式 run 为 windows-v8-canonical-mechanisms-20260909T075956Z-33584。GodotJS slot 1 根进程在 raw publication 前以 3221225477（0xC0000005）退出，Job supervisor 返回 253，正式入口退出码 1。日志记录无法打开 user://logs/godot2026-09-09T16.00.19.log，位置为 DirAccess::copy；GodotTSX 及后续 slot 未执行。没有 sample、raw sample、进程 provenance、core comparison 或 canonical input/report。lineage 均为 null 是未完成证据发布，不能据此写成“GodotJS 根进程没有启动”。
 
 以下路径相对 .generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20260909T075956Z-33584/：
 
@@ -1773,11 +1773,11 @@ provenance 位于 .generated-checks/windows-v8-canonical-commercial/。完整宿
 
 ### 28.2 启动目录诊断
 
-**实测（源码／环境）：** 正式 GodotJS runner 的 buildGodotJsRunnerCommand 继承 process.env，没有独立 APPDATA；JsBradge runner 同样继承用户目录。当前 APPDATA 为 C:/Users/Administrator/AppData/Roaming，处于当前沙盒可写范围之外。Godot Windows 的 get_data_path 来自 APPDATA，OS::get_user_data_dir 再拼接 Godot/app_userdata/应用名；正式项目由此指向用户目录中的 JsBradge GodotJS Benchmark Core。此前通过的共享宿主 smoke 显式设置工作树内 APPDATA，两者启动环境不一致；admission 只检查产物／版本，没有验证这一启动条件。
+**实测（源码／环境）：** 正式 GodotJS runner 的 buildGodotJsRunnerCommand 继承 process.env，没有独立 APPDATA；GodotTSX runner 同样继承用户目录。当前 APPDATA 为 C:/Users/Administrator/AppData/Roaming，处于当前沙盒可写范围之外。Godot Windows 的 get_data_path 来自 APPDATA，OS::get_user_data_dir 再拼接 Godot/app_userdata/应用名；正式项目由此指向用户目录中的 GodotTSX GodotJS Benchmark Core。此前通过的共享宿主 smoke 显式设置工作树内 APPDATA，两者启动环境不一致；admission 只检查产物／版本，没有验证这一启动条件。
 
 **实测（引擎源码）：** main.cpp 在进入场景前创建 RotatedFileLogger；core/io/logger.cpp:166–167 在 FileAccess::open(..., WRITE) 后没有空值判断，直接调用 detach_from_objectdb。日志无法创建时存在空对象解引用链；本轮未修改该引擎源码。
 
-**实测（非计时对照）：** .generated-checks/v8-native-cost-tools/run-startup-userdata-probe.cjs 使用同一个 b5175a04 宿主、同一个仅报告路径并写测试文件的启动脚本，只改变 APPDATA。工作树内“根路径为普通文件”的不可用目录对照复现 0xC0000005，脚本未运行；可写目录对照退出码 0，writeSucceeded=true。两次均不加载 benchmark 或 JsBradge DLL，timingCollected=false。正向日志仍有根证书存储提示，不称日志无告警。证据位于 .generated-checks/v8-startup-userdata-probe-vYaAov/，evidence.json SHA 为 8364ea0f5cac03a04411e476d5de94c092ee44fb38aba66cf591dc8319c1f958。
+**实测（非计时对照）：** .generated-checks/v8-native-cost-tools/run-startup-userdata-probe.cjs 使用同一个 b5175a04 宿主、同一个仅报告路径并写测试文件的启动脚本，只改变 APPDATA。工作树内“根路径为普通文件”的不可用目录对照复现 0xC0000005，脚本未运行；可写目录对照退出码 0，writeSucceeded=true。两次均不加载 benchmark 或 GodotTSX DLL，timingCollected=false。正向日志仍有根证书存储提示，不称日志无告警。证据位于 .generated-checks/v8-startup-userdata-probe-vYaAov/，evidence.json SHA 为 8364ea0f5cac03a04411e476d5de94c092ee44fb38aba66cf591dc8319c1f958。
 
 **由实测推导：** 本次首先阻断在正式 runner 的启动目录隔离／预检缺口，日志与已复现的引擎启动崩溃机制一致；没有证明 speed 性能不达标。负向对照模拟不可用路径，不冒称已取得本次崩溃栈；最小可写目录对照通过也不等于正式 runner 已修复或五对工作负载已通过。
 
@@ -1795,7 +1795,7 @@ provenance 位于 .generated-checks/windows-v8-canonical-commercial/。完整宿
 
 **实测（源码）：** 双方正式 runner 共用 startup-environment.cjs，将 APPDATA／LOCALAPPDATA 强制置于工作树 .generated-checks/windows-v8-userdata/。目录身份来自完整输出路径和 engine，区分 run／slot／双方；清除大小写别名，保留父进程环境。可写目录与项目不可变输入目录分离，不修改个人 AppData、权限或默认日志行为。创建目录后拒绝普通文件占位、junction／symlink／真实路径跳转；启动前还检查已有活动日志、轮转文件及启动探针文件，拒绝硬链接与其他非普通文件。
 
-**实测（源码）：** 独立 admission 与正式 canonical 入口均接入 startup-preflight.cjs。版本条件满足后，使用已准入的共同宿主，按五对计划目录逐一运行最小 GDScript；不加载 benchmark、JS bundle 或 JsBradge DLL。每次验证 user:// 实际路径、写入、默认日志、PID、退出码和成功标记。任一失败停止在正式 orchestrator 之前，保存命令、目录映射、stdout／stderr、退出信息及可取得的 Godot 日志快照；目录创建失败也标为 startup-preflight，不能伪报已经计时。预检只产生独立启动证据，不预创建正式 run，不提供跳过预检或补样参数。
+**实测（源码）：** 独立 admission 与正式 canonical 入口均接入 startup-preflight.cjs。版本条件满足后，使用已准入的共同宿主，按五对计划目录逐一运行最小 GDScript；不加载 benchmark、JS bundle 或 GodotTSX DLL。每次验证 user:// 实际路径、写入、默认日志、PID、退出码和成功标记。任一失败停止在正式 orchestrator 之前，保存命令、目录映射、stdout／stderr、退出信息及可取得的 Godot 日志快照；目录创建失败也标为 startup-preflight，不能伪报已经计时。预检只产生独立启动证据，不预创建正式 run，不提供跳过预检或补样参数。
 
 **由实测推导（范围）：** 这修复了第二十八节已定位的启动目录缺口，不删除或改变 Runtime 热路径步骤。运行包增量为 0 字节，Amdahl 提速不适用；只增加 Windows 测试工具的启动前检查。Android、微信、抖音不执行该 Windows 预检，也未构建／同步／验收。
 
@@ -1832,7 +1832,7 @@ provenance 位于 .generated-checks/windows-v8-canonical-commercial/。完整宿
 
 **实测：** 用户明确授权一次正式性能测试后，只执行了一次 speed 正式入口，runId 为 windows-v8-canonical-mechanisms-20260909T092312Z-36584。所用候选仍为 ce03a7a6 speed release，共同宿主仍为 b5175a04，未修改 Runtime 或重新构建。独立 admission/1788945758487-33728.json 的三项资格均为 true；正式入口自己的十个启动预检也全部通过，receipt 为 startup-preflight/check-4tNTVt/receipt.json，SHA-256 为 bdfc193a37e4974a0fcb24fa092d86399d018998cf23609a65537c0ed6ef4d81（路径相对 .generated-checks/windows-v8-canonical-commercial/）。
 
-**实测：** GodotJS slot 1、PID 37084 退出码 0，发布 raw／sample／log／provenance，25 个场景共 500 个原始耗时值；单进程 provenance 再验证通过。随后 Node.js 控制器 PID 30208 在 JsBradge 工程准备过程中因 fatal heap OOM 退出 134；JsBradge 没有发布样本，slot 2–5 未执行。不存在完整对比报告或 canonical 报告，不能给出 speed 与 GodotJS 的性能差距。本次授权已消耗，未重试、续跑或补样。
+**实测：** GodotJS slot 1、PID 37084 退出码 0，发布 raw／sample／log／provenance，25 个场景共 500 个原始耗时值；单进程 provenance 再验证通过。随后 Node.js 控制器 PID 30208 在 GodotTSX 工程准备过程中因 fatal heap OOM 退出 134；GodotTSX 没有发布样本，slot 2–5 未执行。不存在完整对比报告或 canonical 报告，不能给出 speed 与 GodotJS 的性能差距。本次授权已消耗，未重试、续跑或补样。
 
 路径相对本 run 目录：
 
@@ -1848,11 +1848,11 @@ provenance 位于 .generated-checks/windows-v8-canonical-commercial/。完整宿
 
 ### 30.2 已定位的配置问题与非计时验证
 
-**实测（配置／日志）：** 本次由助手在 shell 中显式设置 NODE_OPTIONS=--max-old-space-size=256，并错误地把该低堆配置沿用到完整正式控制器。GC 日志最终在约 254 MiB 存活堆附近报告 Reached heap limit；报错来自 Node.js，不是 JsBradge Runtime DLL。启动前观测可用物理内存约 9.69 GB、提交余量约 6.23 GB；不能把人为 256 MiB 堆上限错误归为用户没有关闭程序。
+**实测（配置／日志）：** 本次由助手在 shell 中显式设置 NODE_OPTIONS=--max-old-space-size=256，并错误地把该低堆配置沿用到完整正式控制器。GC 日志最终在约 254 MiB 存活堆附近报告 Reached heap limit；报错来自 Node.js，不是 GodotTSX Runtime DLL。启动前观测可用物理内存约 9.69 GB、提交余量约 6.23 GB；不能把人为 256 MiB 堆上限错误归为用户没有关闭程序。
 
-**由实测推导（调用链定位）：** 当前调用顺序为 createJsBradgeBenchmarkProject → writeBenchmarkSampleBundle → buildMiniGameJsResources → SDK 模块发现／TypeScript 转译，再准备正式进程。遗留 sample 目录只有 entry.js 与 package.json，没有生成 SDK 模块或最终 staging manifest；结合该顺序，失败在 bundle 准备返回之前，JsBradge 尚未进入正式运行。没有取得具体 JavaScript 分配调用栈，不把某个 TypeScript 函数或某个 API 武断认定为泄漏点。上述共享构建函数名称含 MiniGame，但本次输出只在 Windows 临时测试目录，不是冻结平台的构建或同步。
+**由实测推导（调用链定位）：** 当前调用顺序为 createGodotTSXBenchmarkProject → writeBenchmarkSampleBundle → buildMiniGameJsResources → SDK 模块发现／TypeScript 转译，再准备正式进程。遗留 sample 目录只有 entry.js 与 package.json，没有生成 SDK 模块或最终 staging manifest；结合该顺序，失败在 bundle 准备返回之前，GodotTSX 尚未进入正式运行。没有取得具体 JavaScript 分配调用栈，不把某个 TypeScript 函数或某个 API 武断认定为泄漏点。上述共享构建函数名称含 MiniGame，但本次输出只在 Windows 临时测试目录，不是冻结平台的构建或同步。
 
-**实测（一次非计时诊断）：** 随后只运行实际 JsBradge 工程／bundle／输入证据准备函数，没有调用正式 runner 或启动 Godot；NODE_OPTIONS=--max-old-space-size=1024 时退出码 0，18 个资源生成完成（含 godot.full.generated.js），prepareBenchmarkRunEvidence 返回成功。进程最大 RSS 为 1,094,968 KiB（约 1.04 GiB），这是 Node 准备工具的内存，不是游戏内 Runtime 内存。诊断产生零 Godot 进程、零性能样本；也不证明完整五对正式测试已通过。
+**实测（一次非计时诊断）：** 随后只运行实际 GodotTSX 工程／bundle／输入证据准备函数，没有调用正式 runner 或启动 Godot；NODE_OPTIONS=--max-old-space-size=1024 时退出码 0，18 个资源生成完成（含 godot.full.generated.js），prepareBenchmarkRunEvidence 返回成功。进程最大 RSS 为 1,094,968 KiB（约 1.04 GiB），这是 Node 准备工具的内存，不是游戏内 Runtime 内存。诊断产生零 Godot 进程、零性能样本；也不证明完整五对正式测试已通过。
 
 诊断入口为 .generated-checks/v8-native-cost-tools/check-windows-benchmark-preparation.cjs；报告为 .generated-checks/windows-v8-controller-preparation/check-QABieh/preparation.json，SHA-256 为 ee12bbfce694b42c0439db141e97b50a8f5ff04e5c37b79bf95fd2e6fc6124fc。完整日志／退出记录在 windows-v8-call-storage-validation/1788946261701-controller-preparation-only-1024-30932/。该诊断不修改正式入口，也没有恢复已消耗的授权。
 
@@ -1872,7 +1872,7 @@ provenance 位于 .generated-checks/windows-v8-canonical-commercial/。完整宿
 
 正式前，实际工程／完整 SDK bundle／输入证据准备链退出码 0，18 个资源齐全，最大 RSS 1,093,100 KiB；报告为 .generated-checks/windows-v8-controller-preparation/check-j9ljhT/preparation.json，未启动 Godot、未计时。随后独立 speed admission/1788947755610-37416.json 的产物、版本、启动三项资格全部通过，blockers=[]。正式入口又针对本 run 的目录执行十个最小启动预检，receipt 为 startup-preflight/check-6dzpNP/receipt.json，SHA 为 046c633a148faa6b68672bb98b518aa2fec49b51b25884bb7fd7d7237b03401c；这些不是正式性能样本。
 
-**实测：** 五个 GodotJS 正式 PID 为 30496、37668、35052、3664、35944；对应 JsBradge PID 为 28688、13708、33140、31008、38888。计划顺序仍为 G→J、J→G、G→J、J→G、G→J，十个进程与最终入口均退出码 0。五次 JsBradge 运行内校验通过，Host resolve/call reject 均为 0。系统根证书存储读取提示保留在日志中，不表述为日志无告警。
+**实测：** 五个 GodotJS 正式 PID 为 30496、37668、35052、3664、35944；对应 GodotTSX PID 为 28688、13708、33140、31008、38888。计划顺序仍为 G→J、J→G、G→J、J→G、G→J，十个进程与最终入口均退出码 0。五次 GodotTSX 运行内校验通过，Host resolve/call reject 均为 0。系统根证书存储读取提示保留在日志中，不表述为日志无告警。
 
 完整命令／输出／退出记录位于 .generated-checks/windows-v8-call-storage-validation/1788948046503-authorized-1024-speed-formal-once-34652/。本次授权已消耗，后续正式测试仍需新的单次明确授权。
 
@@ -1895,7 +1895,7 @@ provenance 位于 .generated-checks/windows-v8-canonical-commercial/。完整宿
 
 ### 31.3 正式性能判定
 
-**实测：** 下表均为 JsBradge/GodotJS 耗时比，越低越好；几何均值和 bootstrap 上界来自固定五对原始数据。“通过”指相应既定预算，不等于每项都快于 GodotJS。
+**实测：** 下表均为 GodotTSX/GodotJS 耗时比，越低越好；几何均值和 bootstrap 上界来自固定五对原始数据。“通过”指相应既定预算，不等于每项都快于 GodotJS。
 
 | 项目 | 几何均值 | bootstrap 上界 | 对应预算 |
 | --- | ---: | ---: | --- |
@@ -2007,9 +2007,9 @@ provenance 位于 .generated-checks/windows-v8-canonical-commercial/。完整宿
 
 **实测（对象文件成本）：** 对本批前已记录的每模式 53 个对象路径逐份核对，compact release／probes 合计分别为 285,253,969／290,087,529 bytes（增 85,841／89,616）；speed release／probes 为 305,234,701／310,203,377 bytes（增 13,173,899／13,181,216）。这是原始对象文件大小，不是 DLL 内每个函数的贡献。编译资源只保留开始／过程时点观测，未形成完整构建峰值证据；不得以某次 cl 的 peak-so-far 冒充全程峰值。
 
-**实测（证据审计）：** [本批 candidate-audit](../../.superpowers/sdd/jsbradge-windows-v8-call-boundary-implementation-2026-09-10/candidate-audit.json) 的 SHA-256 为 393808effb740d5625ce7e9d9726f47c78c0f3c9e4971f674a8dd76e9f643397。四份 DLL／provenance、106 项当前来源、12 份实际 safety／binding／session 报告和探针阶段计数逐项核对通过；包含完整阶段退出记录、两模式 arena、两份准入及 compact 稳定性证据的散列。142 项受保护条目仅有授权替换的四份 DLL／四份 provenance 改变，其余保持；包括既有封存的 110 项冻结输入，未把此清单核对冒充冻结目录的全量新增文件审计。正式 run 清单仍为 13 项；main、研发 HEAD 与固定 GodotJS 干净 checkout 保持原值。四份旧产物已逐文件保留可恢复备份，未执行整树覆盖或 Git 破坏操作。
+**实测（证据审计）：** [本批 candidate-audit](../../.superpowers/sdd/godottsx-windows-v8-call-boundary-implementation-2026-09-10/candidate-audit.json) 的 SHA-256 为 393808effb740d5625ce7e9d9726f47c78c0f3c9e4971f674a8dd76e9f643397。四份 DLL／provenance、106 项当前来源、12 份实际 safety／binding／session 报告和探针阶段计数逐项核对通过；包含完整阶段退出记录、两模式 arena、两份准入及 compact 稳定性证据的散列。142 项受保护条目仅有授权替换的四份 DLL／四份 provenance 改变，其余保持；包括既有封存的 110 项冻结输入，未把此清单核对冒充冻结目录的全量新增文件审计。正式 run 清单仍为 13 项；main、研发 HEAD 与固定 GodotJS 干净 checkout 保持原值。四份旧产物已逐文件保留可恢复备份，未执行整树覆盖或 Git 破坏操作。
 
-**实测（独立审查）：** 三项分项审查及[工作包最终审查](../../.superpowers/sdd/jsbradge-windows-v8-call-boundary-implementation-2026-09-10/final-review.md)均认可本批候选交付，没有未解决的新增 Critical／Important。整体审查独立核对完整 callback／默认值／所有权数据流、全量生成对应关系及现存产物证据；不是仅采用实现者自述。非阻断的环境日志、启动失败证据与测试对象文件输出位置问题保留在实施台账，未以再次修改 Runtime 扩大本包。
+**实测（独立审查）：** 三项分项审查及[工作包最终审查](../../.superpowers/sdd/godottsx-windows-v8-call-boundary-implementation-2026-09-10/final-review.md)均认可本批候选交付，没有未解决的新增 Critical／Important。整体审查独立核对完整 callback／默认值／所有权数据流、全量生成对应关系及现存产物证据；不是仅采用实现者自述。非阻断的环境日志、启动失败证据与测试对象文件输出位置问题保留在实施台账，未以再次修改 Runtime 扩大本包。
 
 **未验证，不作产品结论：** 18.8 Ref 发布协议安全资格、新输入独立 clean rebuild、speed 独立长会话及当前候选正式性能／完整发布门仍未闭合。本包没有启用 GC 降频，也没有改变身份、Host ABI 或 Node 后同步；第三十一节 ce03a7a6 的数字不能继承给本批 DLL。追平目标保持活动，不进入冻结平台，不以 batch／builtin 代偿普通调用目标。
 
@@ -2023,19 +2023,19 @@ provenance 位于 .generated-checks/windows-v8-canonical-commercial/。完整宿
 
 **实测（精确产物）：** 测量的是第三十二节 speed release a322ac1bd78f1d7f706142f20fafef2e48c6a19350373f20e0652f49c7d741fb，69,275,136 bytes；source fingerprint 为 1022dfb6ac4cf83fee6f1919bbdd6560eb945609e6956f96ba338b97ce1c48a9。共同宿主为 b5175a047c580b41110fa85ce2c996cec49fedfb2d3f19460285e250b8ca3a2f。两边 Godot 4.6.2、构建 SDK 与全部实际进程的 V8 13.6.233.17 标签一致，comparisonQualification.passed=true。不是旧 ce03a7a6、compact 或 test-probes 的成绩。
 
-| slot | 实际顺序 | GodotJS PID | JsBradge PID |
+| slot | 实际顺序 | GodotJS PID | GodotTSX PID |
 | --- | --- | ---: | ---: |
-| 1 | GodotJS → JsBradge | 23088 | 19632 |
-| 2 | JsBradge → GodotJS | 16608 | 9000 |
-| 3 | GodotJS → JsBradge | 19692 | 36012 |
-| 4 | JsBradge → GodotJS | 11512 | 30716 |
-| 5 | GodotJS → JsBradge | 35428 | 3628 |
+| 1 | GodotJS → GodotTSX | 23088 | 19632 |
+| 2 | GodotTSX → GodotJS | 16608 | 9000 |
+| 3 | GodotJS → GodotTSX | 19692 | 36012 |
+| 4 | GodotTSX → GodotJS | 11512 | 30716 |
+| 5 | GodotJS → GodotTSX | 35428 | 3628 |
 
 十个进程均记录同一脏补丁 SHA：3e281dd728e391e8b4b2a66e09155448506c89c4e91ef48179be31a8e14ad705，进程前后工作树身份一致。完整命令／输出／退出记录为 .generated-checks/windows-v8-call-storage-validation/1789012583644-authorized-a322-formal-once-20232/。
 
 ### 33.2 原始证据复核
 
-**实测（复算与重建）：** 十个进程的 40 份 sample／raw／log／provenance 文件 SHA 和大小一致，25 场景 × 20 轮 × 10 进程共 5,000 个原始值的均值、分位、最大值全部可复算。canonical 输入重建与发布报告逐字段一致，core 逐产物／provenance／进程来源重建通过；实际进程顺序和互不重叠的执行时间核对通过。五个 JsBradge 进程的 Host resolve/call reject 全为 0。复核只读取已完成数据，不启动 Godot，不产生补样。
+**实测（复算与重建）：** 十个进程的 40 份 sample／raw／log／provenance 文件 SHA 和大小一致，25 场景 × 20 轮 × 10 进程共 5,000 个原始值的均值、分位、最大值全部可复算。canonical 输入重建与发布报告逐字段一致，core 逐产物／provenance／进程来源重建通过；实际进程顺序和互不重叠的执行时间核对通过。五个 GodotTSX 进程的 Host resolve/call reject 全为 0。复核只读取已完成数据，不启动 Godot，不产生补样。
 
 以下前三项位于本 run 目录 .generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20260910T035530Z-17676/：
 
@@ -2050,7 +2050,7 @@ audit 位于 .generated-checks/windows-v8-call-storage-validation/windows-v8-can
 
 ### 33.3 正式性能判定
 
-**实测：** 以下均为 JsBradge/GodotJS 耗时比，越低越好；上界按原 bootstrap 规则生成。“通过”只表示对应的原有预算通过，不代表全部项目快于 GodotJS。
+**实测：** 以下均为 GodotTSX/GodotJS 耗时比，越低越好；上界按原 bootstrap 规则生成。“通过”只表示对应的原有预算通过，不代表全部项目快于 GodotJS。
 
 | 项目 | 几何均值 | bootstrap 上界 | 对应预算 |
 | --- | ---: | ---: | --- |
@@ -2113,7 +2113,7 @@ audit 位于 .generated-checks/windows-v8-call-storage-validation/windows-v8-can
 
 ### 34.1 完整步骤减法与回归
 
-**实测（实施范围）：** 用户明确批准架构 18.11 所列范围。相对修复前已保留的脏文件，v8_typed_bindings.cpp 只有 V8NativeSuppliedFrame 的空函数体默认构造及说明注释增加；去除这段后，换行规范化比较与备份全文完全一致。JsBradgeCallLocalArray 文件未改，没有修改 GC、identity、Host、生成表、默认值、参数分类或 Node 后同步，也没有对单 API 设置特例。设计与成本合同先于 Runtime 修改写入 18.11。
+**实测（实施范围）：** 用户明确批准架构 18.11 所列范围。相对修复前已保留的脏文件，v8_typed_bindings.cpp 只有 V8NativeSuppliedFrame 的空函数体默认构造及说明注释增加；去除这段后，换行规范化比较与备份全文完全一致。GodotTSXCallLocalArray 文件未改，没有修改 GC、identity、Host、生成表、默认值、参数分类或 Node 后同步，也没有对单 API 设置特例。设计与成本合同先于 Runtime 修改写入 18.11。
 
 **实测（先失败后修复）：** 新回归从生产源码提取真实 frame、参数／descriptor 定义，并包含真实局部数组与 V8／Godot 头文件，用当前 MSVC 编译运行，不替换 Host 或 V8 调用。旧代码在真实默认值、0／1／16 元素、重建、逆序析构和第三元素构造异常回滚检查通过后，明确失败于整块清零断言；最小修复后全部通过。去掉用户自定义构造、改为首次声明 =default 两项真实编译变异均恢复清零，被回归拒绝。未读取未初始化容量或 padding，frame 大小仍为 3,640 bytes。
 
@@ -2215,7 +2215,7 @@ JS 创建 Shader 并设置独有 expando，ShaderMaterial.setShader2 经生成�
 
 **实测（操作成本与线程边界）：** 上游 api_internal::ClearWeak → GlobalHandles::ClearWeakness → Node::ClearWeakness 是直接转发和节点状态／参数写入，已检查链路没有堆分配、业务 JS 或 Godot 调用；状态存储为普通 uint8_t flags_，不是原子字段。实际 SDK 的 v8-locker.h 明确将 handle 访问也算作 isolate 使用，要求单线程排他及正确的线程切换协议。[官方 API 实现](https://github.com/v8/v8/blob/13.6.233.17/src/api/api.cc#L644)，[官方句柄状态实现](https://github.com/v8/v8/blob/13.6.233.17/src/handles/global-handles.cc#L457)
 
-**由实测推导：** owner-thread 在合法、尚未进入弱收集的窗口直接提升现有 Global，具有明确的源码实现依据；但这不是完整修复的安全证明。不能把该写入复制到任意 Host 回调线程，也不能因为“没有分配”就跳过 session／generation／活动状态及 GC 阶段约束。GodotJS 的 owner-thread 即时路径可作参照，仍不能代替 JsBradge 自己的关闭／回收证明。
+**由实测推导：** owner-thread 在合法、尚未进入弱收集的窗口直接提升现有 Global，具有明确的源码实现依据；但这不是完整修复的安全证明。不能把该写入复制到任意 Host 回调线程，也不能因为“没有分配”就跳过 session／generation／活动状态及 GC 阶段约束。GodotJS 的 owner-thread 即时路径可作参照，仍不能代替 GodotTSX 自己的关闭／回收证明。
 
 **实测（根扫描时序）：** Heap::CollectGarbage 在主收集前调用 prologue，主收集内执行 first-pass，之后才进入外部 epilogue。prologue／epilogue 可导致嵌套 GC，官方代码明确不能将它们与实际 GC 周期简单一一对应。MarkLiveObjects 即使从增量标记进入最终暂停，也在停止增量标记后调用 MarkRoots，再遍历强根。[官方 Heap 收集流程](https://github.com/v8/v8/blob/13.6.233.17/src/heap/heap.cc#L1558)，[官方最终根扫描](https://github.com/v8/v8/blob/13.6.233.17/src/heap/mark-compact.cc#L2464)
 
@@ -2447,7 +2447,7 @@ reload 为 5 次成功、11 次预期失败、8 次 rollback。有限会话为 3
 
 ### 39.2 实测结果与限定读法
 
-**实测：** 下表为 JsBradge／GodotJS 耗时比，越低越快；bootstrap 上界与预算完全沿用原 contract。“通过”表示对应原有预算通过，不等于所有项都快于 GodotJS。
+**实测：** 下表为 GodotTSX／GodotJS 耗时比，越低越快；bootstrap 上界与预算完全沿用原 contract。“通过”表示对应原有预算通过，不等于所有项都快于 GodotJS。
 
 | 项目 | 本次几何均值 | bootstrap 上界 | 原有预算 |
 | --- | ---: | ---: | --- |
@@ -2465,7 +2465,7 @@ reload 为 5 次成功、11 次预期失败、8 次 rollback。有限会话为 3
 | scene_churn | 1.609072 | 1.634595 | 失败 |
 | data_pipeline | 1.315249 | 1.345044 | 失败 |
 
-**实测：** frame_mixed 的五进程最大 p50／p95 为 0.778752／1.113915 ms，满足既定 1.0／1.5 ms 绝对预算，但其相对性能未通过。五个 JsBradge 进程的 Host resolve/call reject 全为 0，不能把本次性能失败解释成测试期间 Host 调用被拒绝。
+**实测：** frame_mixed 的五进程最大 p50／p95 为 0.778752／1.113915 ms，满足既定 1.0／1.5 ms 绝对预算，但其相对性能未通过。五个 GodotTSX 进程的 Host resolve/call reject 全为 0，不能把本次性能失败解释成测试期间 Host 调用被拒绝。
 
 **由实测推导（仅跨 run 观察，不作组件归因）：** 与第三十三节 a322 旧候选相比，identity 完整调用耗时比由 1.998342 变为 1.794460，创建销毁由 1.564124 变为 1.388914；普通调用仍从 2.088089 到 2.063377，未消除约两倍的端到端差距。两份 DLL 之间包含 supplied frame 和后续 Ref 正确性修复，本次不是只切换 Ref 核对步骤的消融实验；不能把比值差异当成某个查询、清零、GC 或缓存的独立成本，也不能据此宣称已找到剩余差距根因。
 
@@ -2578,11 +2578,11 @@ reload 为 5 次成功、11 次预期失败、8 次 rollback；3 个有限会话
 
 **实测（本轮前置）：** NODE_OPTIONS 与正式 Node 命令均显式采用 --max-old-space-size=1024。完整准备链 check-KNUBV4/preparation.json 退出 0，18 个资源包含 godot.full.generated.js，最大 RSS 1,071,968 KiB；零 Godot、零样本，SHA 为 5474f6b70f03587dd4d6d3be996ee2c597425b21224fe66351c1baed2de81729（路径相对 .generated-checks/windows-v8-controller-preparation/）。独立 admission/1789047150317-18376.json 产物／版本／启动资格均为 true，SHA 4e80149248ab2ee1a2f80e40aa7669c420d8e8fa95408f3375c3885037e3efd5；正式入口自身的十个启动预检通过，receipt 为 startup-preflight/check-2MrFwP/receipt.json，SHA 777bb9d85196478e14445fd2a032af609bee3be74eea2bab396150889c1c1131（后两路径相对 .generated-checks/windows-v8-canonical-commercial/）。启动预检不加载 Runtime，不计入十个正式进程。
 
-命令／完整日志／退出记录位于 .generated-checks/windows-v8-call-storage-validation/1789047327577-authorized-8bb-formal-once-18440/；result.json／output.log SHA 分别为 952f1f13666614cf1717916a6075ec6edb27f4538babdf63fad5b26d9219296c、4f812b22ae26d13b02c1fbb335c1648628c58d878a2ea7eb0267db1dc42a0af4。十个进程均记录同一脏补丁 SHA 07d6b1cd221d2bc4d250fc15640c34a8abf59f8abfb399e4ae8d740b86d2ef47，进程前后工作树身份一致。五个 JsBradge 进程的 Host resolve/call reject 全为 0。
+命令／完整日志／退出记录位于 .generated-checks/windows-v8-call-storage-validation/1789047327577-authorized-8bb-formal-once-18440/；result.json／output.log SHA 分别为 952f1f13666614cf1717916a6075ec6edb27f4538babdf63fad5b26d9219296c、4f812b22ae26d13b02c1fbb335c1648628c58d878a2ea7eb0267db1dc42a0af4。十个进程均记录同一脏补丁 SHA 07d6b1cd221d2bc4d250fc15640c34a8abf59f8abfb399e4ae8d740b86d2ef47，进程前后工作树身份一致。五个 GodotTSX 进程的 Host resolve/call reject 全为 0。
 
 ### 41.2 正式数值与判定
 
-**实测：** 表中是 JsBradge／GodotJS 耗时比，越低越好；上界沿用原 bootstrap 规则。“通过”只代表对应预算通过，不表示全部场景稳定快于 GodotJS。
+**实测：** 表中是 GodotTSX／GodotJS 耗时比，越低越好；上界沿用原 bootstrap 规则。“通过”只代表对应预算通过，不表示全部场景稳定快于 GodotJS。
 
 | 项目 | 上次 0cbf6776 均值 | 本次 8bb5ad92 均值 | 本次上界 | 原预算 |
 | --- | ---: | ---: | ---: | --- |
@@ -2645,9 +2645,9 @@ audit 路径为 .generated-checks/windows-v8-call-storage-validation/windows-v8-
 | 诊断目录 | PID／Windows 主线程 TID | 主线程样本／含栈样本 | attribution-v2.json SHA-256 |
 | --- | --- | --- | --- |
 | 1789058030867-godotjs-method-17328 | 28504／45256 | 4097／4096 | 35b2674b3f93a26d7834924f21f90c4ff8201e139609b772d15ae885e9a0c5a5 |
-| 1789058046565-jsbradge-method-19256 | 25664／24508 | 6175／6173 | 1417c5eeccc3b9eaf04430ed5641345b5917708ab196bcf3bf6c3bf13d8025ad |
+| 1789058046565-godottsx-method-19256 | 25664／24508 | 6175／6173 | 1417c5eeccc3b9eaf04430ed5641345b5917708ab196bcf3bf6c3bf13d8025ad |
 | 1789058064237-godotjs-data-15812 | 32644／32676 | 17212／17212 | 3762359eb4ccf9e074faab0dc2fe45c5fecd67d04d011e4ae07d26d384e6ed9a |
-| 1789058099522-jsbradge-data-26500 | 43812／33028 | 23458／23456 | 537cf908919179577be39bbe560a7f6e8ab80faf9023b8cd90f7ef85c9431278 |
+| 1789058099522-godottsx-data-26500 | 43812／33028 | 23458／23456 | 537cf908919179577be39bbe560a7f6e8ab80faf9023b8cd90f7ef85c9431278 |
 
 主线程由独立进程句柄下唯一最早创建线程确定，并与 ETW thread 事件交叉核对；不是选采样最多线程。Godot 报告的 caller/main ID 也一致。四份 ETL lost events／buffers 均为 0；记录窗口仍含阶段打印和工作前后少量轮询，不能把全部 mainSamples 当成纯业务函数的精确时间。
 
@@ -2659,7 +2659,7 @@ audit 路径为 .generated-checks/windows-v8-call-storage-validation/windows-v8-
 
 **实测：** ordinary 栈分类以最内层 JS→native 普通方法 callback 为边界，不包含外层 GDScript→Runtime 的 MethodBind。下表是各自普通方法栈内互斥分类的样本数；分类包含对应函数及其子栈，并非每项精确可删耗时。
 
-| 分类 | GodotJS（3254 个普通方法栈样本） | JsBradge（5464 个） |
+| 分类 | GodotJS（3254 个普通方法栈样本） | GodotTSX（5464 个） |
 | --- | ---: | ---: |
 | Node 后处理，含 token 复核与状态同步 | 0 | 1511 |
 | 入口／receiver 验证 | 1715 | 1306 |
@@ -2668,21 +2668,21 @@ audit 路径为 .generated-checks/windows-v8-call-storage-validation/windows-v8-
 | 返回转换 | 233 | 164 |
 | 其他／内联未分解／未知 | 792 | 1791 |
 
-**实测（源码对照）：** JsBradge 的 v8_signature_native_method_call 在 Host 调用之后执行 refresh_v8_typed_node_tokens_after_native_call；arena 校验 token 后经 query_binding_state 读取真实 Node 状态，再应用 roots。Host 仍经 Object::get_instance_binding 的 binding mutex，不是简单读取一个布尔值。getChildCount() 没有 supplied 参数，但其 Godot 签名仍有默认参数准备；不能把“零 supplied”写成 native 内核完全无参数工作。
+**实测（源码对照）：** GodotTSX 的 v8_signature_native_method_call 在 Host 调用之后执行 refresh_v8_typed_node_tokens_after_native_call；arena 校验 token 后经 query_binding_state 读取真实 Node 状态，再应用 roots。Host 仍经 Object::get_instance_binding 的 binding mutex，不是简单读取一个布尔值。getChildCount() 没有 supplied 参数，但其 Godot 签名仍有默认参数准备；不能把“零 supplied”写成 native 内核完全无参数工作。
 
-GodotJS 的 _godot_object_method 从 External 取 MethodBind，js_to_gd_obj 经 verify_object→自身 object_db_.has_object 校验，再准备实际参数并 MethodBind::call，之后转换返回。它也执行 receiver 校验；不能把它描述为不校验或零成本安全。当前源代码中没有 JsBradge 这一套每调用 Node 挂接状态/root 同步，双方既有非 Ref Node root 合同的差异仍见架构 13／18.5，不能为了抹平成本取消 JsBradge 的孤儿 Node GC。
+GodotJS 的 _godot_object_method 从 External 取 MethodBind，js_to_gd_obj 经 verify_object→自身 object_db_.has_object 校验，再准备实际参数并 MethodBind::call，之后转换返回。它也执行 receiver 校验；不能把它描述为不校验或零成本安全。当前源代码中没有 GodotTSX 这一套每调用 Node 挂接状态/root 同步，双方既有非 Ref Node root 合同的差异仍见架构 13／18.5，不能为了抹平成本取消 GodotTSX 的孤儿 Node GC。
 
-**由实测推导：** Node 后处理分类约占 JsBradge 普通方法栈样本的 27.65%，说明值得优先研究其责任边界；它不是“可安全删除 27.65% CPU”的证据。Host query 自身 inclusive 为 806，不能再与 1511 相加。不能将两进程样本数相除产生新速度比，也不能乘正式 1.861794 推组件纳秒或预测追平。普通方法还有入口、receiver、Host 与未分解成本；这轮没有证明 Node 同步足以解释全部剩余差距。
+**由实测推导：** Node 后处理分类约占 GodotTSX 普通方法栈样本的 27.65%，说明值得优先研究其责任边界；它不是“可安全删除 27.65% CPU”的证据。Host query 自身 inclusive 为 806，不能再与 1511 相加。不能将两进程样本数相除产生新速度比，也不能乘正式 1.861794 推组件纳秒或预测追平。普通方法还有入口、receiver、Host 与未分解成本；这轮没有证明 Node 同步足以解释全部剩余差距。
 
 ### 42.4 数据管线：已解析的热点位于另一条调用链
 
-**实测：** JsBradge data 的 23,458 个主线程样本中，普通方法 callback 栈样本为 0，Node 后处理分类为 0；参数转换分类 6,234，其他／内联未分解／未知 16,409，引擎调用分类 736，入口分类 79。GodotJS data 的主线程样本为 17,212，普通方法栈样本为 2,820；同一 GraphEdit.connections 属性负载在双方进入的回调路线不同。采样为零不是全部执行指令的计数证明，不能写成绝无任何该类操作。
+**实测：** GodotTSX data 的 23,458 个主线程样本中，普通方法 callback 栈样本为 0，Node 后处理分类为 0；参数转换分类 6,234，其他／内联未分解／未知 16,409，引擎调用分类 736，入口分类 79。GodotJS data 的主线程样本为 17,212，普通方法栈样本为 2,820；同一 GraphEdit.connections 属性负载在双方进入的回调路线不同。采样为零不是全部执行指令的计数证明，不能写成绝无任何该类操作。
 
-**实测（重叠 inclusive，仅用于定位）：** JsBradge Dictionary set／get／erase 回调分别为 5,019／4,574／2,119，V8 Utf8Value 构造为 2,103，is_v8_native_variant_wrapper 为 1,326，GraphEdit.connections 原生 setter／getter 为 885／658。它们相互重叠，不能加总。ntdll 的 self 样本 5,363 没有系统函数符号，不能全部叫作 malloc；动态/JIT/未映射 self 为 1,225。MAP 存在 ICF 共址：CowData<char16_t> 赋值首名也对应多种 CowData 引用函数，GodotJS 的某些模板首名看似菜单／解析器，但不能据首名声称这些业务正在执行。另核对 IsExternal 与 Utf8Value 构造各自 MAP 地址无同址别名；保留未解析部分，不把 v2 分类包装成完整 CPU 成本模型。
+**实测（重叠 inclusive，仅用于定位）：** GodotTSX Dictionary set／get／erase 回调分别为 5,019／4,574／2,119，V8 Utf8Value 构造为 2,103，is_v8_native_variant_wrapper 为 1,326，GraphEdit.connections 原生 setter／getter 为 885／658。它们相互重叠，不能加总。ntdll 的 self 样本 5,363 没有系统函数符号，不能全部叫作 malloc；动态/JIT/未映射 self 为 1,225。MAP 存在 ICF 共址：CowData<char16_t> 赋值首名也对应多种 CowData 引用函数，GodotJS 的某些模板首名看似菜单／解析器，但不能据首名声称这些业务正在执行。另核对 IsExternal 与 Utf8Value 构造各自 MAP 地址无同址别名；保留未解析部分，不把 v2 分类包装成完整 CPU 成本模型。
 
 **实测（源码对照）：** Dictionary get／set／erase→convert_variant_argument→v8_value_to_godot_variant→try_v8_scalar_value_to_godot_variant；其中 String 进入 v8_value_to_godot，实际执行 V8 Utf8Value 后再 String::utf8。两处 PackedStringArray 输入也独立执行同样中转。godot-cpp 的 String::utf8 再调用引擎 UTF-8 解码接口。普通 String helper 未传已知长度，当前 Godot append_utf8 在负长度时还会执行 strlen。
 
-固定 GodotJS 的 JSB_UTF16_CONV_PREFERRED=1，Helper::to_string 使用 V8 String::Value→String::utf16；TypeConvert 的 STRING 和动态 Variant 转换另有已有 StringName 缓存命中分支。**本轮没有缓存命中计数，不能宣称 data 的特定 key 全部命中，也不能以 StringName 拷贝样本反推命中率。** 动态命中分支返回 STRING_NAME，而 JsBradge 当前 primitive String→Variant 是 STRING，不能盲目照搬而改变公开类型。Godot UTF-8／UTF-16 解码均有 NUL/BOM 行为，仅补长度不等于修复 NUL 语义；替换编码必须做逐输入差分。
+固定 GodotJS 的 JSB_UTF16_CONV_PREFERRED=1，Helper::to_string 使用 V8 String::Value→String::utf16；TypeConvert 的 STRING 和动态 Variant 转换另有已有 StringName 缓存命中分支。**本轮没有缓存命中计数，不能宣称 data 的特定 key 全部命中，也不能以 StringName 拷贝样本反推命中率。** 动态命中分支返回 STRING_NAME，而 GodotTSX 当前 primitive String→Variant 是 STRING，不能盲目照搬而改变公开类型。Godot UTF-8／UTF-16 解码均有 NUL/BOM 行为，仅补长度不等于修复 NUL 语义；替换编码必须做逐输入差分。
 
 **由实测推导：** 统一普通 String 输入、去掉中间编码有源码和栈上的双重依据，属于可单独验收的实现减法；它不能解释零 supplied 普通调用，更不能由当前候选的一次 trace 确定 data 跨正式 run 回退的原因。数值分类、wrapper 校验／物化、容器与 Godot 操作也有实际成本，本节不将全部 1.445864 耗时比归因于字符串。
 
@@ -2692,7 +2692,7 @@ GodotJS 的 _godot_object_method 从 External 取 MethodBind，js_to_gd_obj 经 
 
 两个早期 GodotJS smoke 1789056319752-godotjs-method-28548、1789056756300-godotjs-method-25572 超时保留。实际先缺 flush，之后确认 release 的 console.log 被 JSB_MIN_LOG_LEVEL 编译条件跳过；不能把两次均说成 stdout 缓冲。仅修夹具为 Godot print 阶段标记，再取得四个成功 smoke；不改 GodotJS。成功 smoke 仍是旧证据 schema，没有后来补入的 runner/monitor/contract seal 字段；它们的原记录、实际 entry SHA、checksum 和 stdout 保留，不事后伪造字段。
 
-首版 attribution.json 把外层 GDScript→Runtime MethodBind 错计为 JS→Godot 引擎工作，使 JsBradge data 的引擎分类达到错误的约 97.9%；该结论撤销。v2 仅重读原 events.csv，在普通 callback 边界截断，非普通 data 不再按泛化 MethodBind 归引擎，并补 scalar 参数转换分类。四个 ETW 不重采，旧 v1 不覆盖。v2 复算日志 1789058780026-dual-cost-attribution-v2-42048 退出 0。分类是有优先级的栈匹配，剩余未知显式保留。
+首版 attribution.json 把外层 GDScript→Runtime MethodBind 错计为 JS→Godot 引擎工作，使 GodotTSX data 的引擎分类达到错误的约 97.9%；该结论撤销。v2 仅重读原 events.csv，在普通 callback 边界截断，非普通 data 不再按泛化 MethodBind 归引擎，并补 scalar 参数转换分类。四个 ETW 不重采，旧 v1 不覆盖。v2 复算日志 1789058780026-dual-cost-attribution-v2-42048 退出 0。分类是有优先级的栈匹配，剩余未知显式保留。
 
 最终审计首次 1789059577633-dual-cost-final-evidence-audit-40816 因把旧 smoke 当成已有 expectedChecksum 字段而退出 1；只调整审计读取旧 schema，继续对实际值与固定公式核对，不改 smoke／trace 或运行新进程。
 
@@ -2765,11 +2765,11 @@ reload 为 5 次成功、11 次预期失败、8 次 rollback；有限会话的 3
 
 **实测（前置）：** Node 环境及命令均显式采用 `--max-old-space-size=1024`。完整控制器准备 `check-l4PoLq/preparation.json`（相对 `.generated-checks/windows-v8-controller-preparation/`）通过，18 个资源含 godot.full.generated.js，最大 RSS 1,093,868 KiB，零 Godot／零样本；SHA 为 `87e206e8ff06ff5b0cf36e4d24e630a337d00fb69d430d853d12136c417d4a98`。独立准入 `admission/1789118750531-55276.json` 的产物／构建版本／启动资格均为 true、blockers=[]，SHA `0eb3c3282cd6c6c7ba06f5fc2d8ca5692d9fc8f5fe8e5cb47a7e537d605a5a24`。正式入口自身的十个最小启动预检也通过，receipt 为 `startup-preflight/check-G6GnRx/receipt.json`，SHA `0c3b74e567baa68ccb9d5c42dd8c5ae8e5b15a6843286a2354aec96e0d653dc1`（后两路径相对 `.generated-checks/windows-v8-canonical-commercial/`）；这些预检不计入十个正式进程。
 
-命令及原始输出保存在 `.generated-checks/windows-v8-call-storage-validation/1789118826290-authorized-315-formal-once-33900/`。result.json／output.log SHA 分别为 `9ea345f735938866e1d4830840ade872dc10e01231f2d56fe2b543b19ff81d8b`、`1f6bf816be546a7aff470ce467496fe6da25cde7b479cb967df3700b5b832228`。十个进程的脏工作树 patch SHA 均为 `3abf4af0b1beae017268856293b1c82a0c9088f62401d4977677be3177a44bba`，各进程前后身份相同，五个 JsBradge 进程的 Host resolve/call reject 均为 0。
+命令及原始输出保存在 `.generated-checks/windows-v8-call-storage-validation/1789118826290-authorized-315-formal-once-33900/`。result.json／output.log SHA 分别为 `9ea345f735938866e1d4830840ade872dc10e01231f2d56fe2b543b19ff81d8b`、`1f6bf816be546a7aff470ce467496fe6da25cde7b479cb967df3700b5b832228`。十个进程的脏工作树 patch SHA 均为 `3abf4af0b1beae017268856293b1c82a0c9088f62401d4977677be3177a44bba`，各进程前后身份相同，五个 GodotTSX 进程的 Host resolve/call reject 均为 0。
 
 ### 44.2 完整结果与限制
 
-**实测：** 下表为 JsBradge／GodotJS 耗时比，越低越好；均值为原统计定义的几何均值，上界沿用原 bootstrap。通过只代表相应预算通过，不等同于稳定更快。
+**实测：** 下表为 GodotTSX／GodotJS 耗时比，越低越好；均值为原统计定义的几何均值，上界沿用原 bootstrap。通过只代表相应预算通过，不等同于稳定更快。
 
 | 项目 | 上次 8bb5ad92 均值 | 本次 315549f1 均值 | 本次上界 | 原预算 |
 | --- | ---: | ---: | ---: | --- |
@@ -2866,11 +2866,11 @@ reload 为 5 次成功、11 次预期失败、8 次 rollback；有限会话的 3
 
 **实测（前置）：** Node 环境与命令均显式采用 `--max-old-space-size=1024`。准备链 `check-XSULf6/preparation.json`（相对 `.generated-checks/windows-v8-controller-preparation/`）含全部 18 个资源及 godot.full.generated.js，最大 RSS 1,096,276 KiB，零 Godot／零样本，SHA `476a820452bf2b6528b955ed1a0e863a61a7d66d1c6d1671a15a06a7fe5d49a4`。独立准入 `admission/1789126907129-33256.json` 资格均通过、blockers=[]，SHA `0b9011eb96a290f370e5bbc04b87b921cd85ba9ff08606f80485371bdf0487cd`。正式入口自身也通过十个最小启动预检，receipt 为 `startup-preflight/check-XuGm2w/receipt.json`，SHA `0d6993069bd6c0b48ac1246ec457beedf5bed37cdd53c42a01e5ea750ac81ead`（后两路径相对 `.generated-checks/windows-v8-canonical-commercial/`）。预检不计入十个正式进程。
 
-完整命令／日志位于 `.generated-checks/windows-v8-call-storage-validation/1789126975095-authorized-997-formal-once-54164/`，result.json／output.log SHA 为 `b666d772fc2bb23e02949a41a94560cc97648fc8dcba8687971ced9cdca32f5c`／`7c0f5f177daa0ed8416919eaae97354d04c0017dfded106c10f70f9d7bd1126e`。十个正式进程的脏工作树 patch SHA 均为 `b52e4afa588609b7dc0120486d343ac877bbb0eacba1871cef90736ca3b97852`，各进程前后相同；五个 JsBradge 进程的 Host resolve/call reject 都为 0。
+完整命令／日志位于 `.generated-checks/windows-v8-call-storage-validation/1789126975095-authorized-997-formal-once-54164/`，result.json／output.log SHA 为 `b666d772fc2bb23e02949a41a94560cc97648fc8dcba8687971ced9cdca32f5c`／`7c0f5f177daa0ed8416919eaae97354d04c0017dfded106c10f70f9d7bd1126e`。十个正式进程的脏工作树 patch SHA 均为 `b52e4afa588609b7dc0120486d343ac877bbb0eacba1871cef90736ca3b97852`，各进程前后相同；五个 GodotTSX 进程的 Host resolve/call reject 都为 0。
 
 ### 46.2 全部主要指标与判定
 
-**实测：** 表中是 JsBradge／GodotJS 耗时比，越低越好；均值及上界沿用原几何均值／bootstrap。通过预算不等于稳定更快。
+**实测：** 表中是 GodotTSX／GodotJS 耗时比，越低越好；均值及上界沿用原几何均值／bootstrap。通过预算不等于稳定更快。
 
 | 项目 | 上次 315549f1 | 本次 997219a7 | 本次上界 | 原预算 |
 | --- | ---: | ---: | ---: | --- |
@@ -2959,11 +2959,11 @@ reload 为 5 次成功、11 次预期失败、8 次 rollback；有限会话的 3
 
 **实测（前置）：** 控制器环境与命令均显式设置 `--max-old-space-size=1024`。完整准备链的18资源含godot.full.generated.js，maxRss为1,102,872 KiB、Godot／样本数均0；报告 `.generated-checks/windows-v8-controller-preparation/check-FuMYWW/preparation.json`，SHA `1b220343d440d9ac9192c8728cccf0c9a150dedb8e126940f4e7beeb3bbd7eee`。本次独立准入 `.generated-checks/windows-v8-canonical-commercial/admission/1789135490950-34900.json` 全部资格通过、blockers=[]，SHA `07bef0295ee8ee5c1fb744b11490d66d2b80f591861d4e5917d004756f22b6de`。正式入口自身另完成原十个最小启动预检，receipt位于同目录族 `startup-preflight/check-HzSTPU/receipt.json`，SHA `5bac21a46d93e7c8f734b494f105f6a8b350983840cb538df3936fbc19be5469`；预检不混入十个正式进程。
 
-完整命令／输出位于 `.generated-checks/windows-v8-call-storage-validation/1789135572535-authorized-880-formal-once-25912/`，result.json／output.log SHA为 `5cfb36da7b823c1ca47b8ad212126e5b2f7fea825b33b6fa204fd51a64399737`／`a4471aa169e547d63720679da46f66749ef38a0d421ad0ba9b0cf796b42df3eb`。十进程脏工作树patch SHA均为 `cbe600511dfe7397078636a75d5e9b61383eabedfe3ef67eba3f1bf0b468b789`，每进程前后相同；五个JsBradge进程的Host resolve／call reject均为0。
+完整命令／输出位于 `.generated-checks/windows-v8-call-storage-validation/1789135572535-authorized-880-formal-once-25912/`，result.json／output.log SHA为 `5cfb36da7b823c1ca47b8ad212126e5b2f7fea825b33b6fa204fd51a64399737`／`a4471aa169e547d63720679da46f66749ef38a0d421ad0ba9b0cf796b42df3eb`。十进程脏工作树patch SHA均为 `cbe600511dfe7397078636a75d5e9b61383eabedfe3ef67eba3f1bf0b468b789`，每进程前后相同；五个GodotTSX进程的Host resolve／call reject均为0。
 
 ### 48.2 全部主要指标与判定
 
-**实测：** 以下为JsBradge／GodotJS耗时比，越低越好；均值及单侧上界沿用原统计方法。通过预算不等于每项不慢于GodotJS。
+**实测：** 以下为GodotTSX／GodotJS耗时比，越低越好；均值及单侧上界沿用原统计方法。通过预算不等于每项不慢于GodotJS。
 
 | 项目 | 上次997219a7 | 本次88067ec8 | 本次上界 | 原预算 |
 | --- | ---: | ---: | ---: | --- |
@@ -3009,7 +3009,7 @@ reload 为 5 次成功、11 次预期失败、8 次 rollback；有限会话的 3
 
 ### 49.1 实施与完整步骤减法
 
-**实测（源码与构建）：** 当前共享 `refresh_v8_typed_node_tokens_after_native_call` 在调用开始声明 `JSBRADGE_TYPED_MAX_ARGS + 1` 个 arena／record 指针并建立 `refresh_once` 去重闭包；speed 固定 native callback 的零 Object 参数调用只会刷新 receiver。已在 `JSBRADGE_NATIVE_CALL_SPEED` 下加入早分支：validated receiver 进入既有 `refresh_js_owned_node_state_after_validated_call`，普通 speed 入口进入既有 `refresh_js_owned_node_state`。零Object参数路径绕过去重闭包装配、调用和visited访问；非零Object参数仍走原去重路径。该分支覆盖实际调用此共享helper的speed入口，不能按fixed／legacy方法名推断范围；compact不启用。实际栈预留的补正见50.3。
+**实测（源码与构建）：** 当前共享 `refresh_v8_typed_node_tokens_after_native_call` 在调用开始声明 `GODOTTSX_TYPED_MAX_ARGS + 1` 个 arena／record 指针并建立 `refresh_once` 去重闭包；speed 固定 native callback 的零 Object 参数调用只会刷新 receiver。已在 `GODOTTSX_NATIVE_CALL_SPEED` 下加入早分支：validated receiver 进入既有 `refresh_js_owned_node_state_after_validated_call`，普通 speed 入口进入既有 `refresh_js_owned_node_state`。零Object参数路径绕过去重闭包装配、调用和visited访问；非零Object参数仍走原去重路径。该分支覆盖实际调用此共享helper的speed入口，不能按fixed／legacy方法名推断范围；compact不启用。实际栈预留的补正见50.3。
 
 下层 owner／disposed／arena／epoch／generation／active／native_destroyed 检查、Node Host 状态查询、wrapper 强弱切换、native-free、Ref transition、孤儿 Node GC、identity map、返回物化和错误顺序均未删除。该步骤只减少栈临时载体与控制流，不减少 `nodeStateQueryCount` 或 Host 调用次数。
 
@@ -3087,11 +3087,11 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 **实测（前置）：** Node环境及实际命令均显式采用 `--max-old-space-size=1024`。准备链18资源包含godot.full.generated.js，maxRss为1,093,600 KiB，Godot／样本数为0；报告 `.generated-checks/windows-v8-controller-preparation/check-nB94V4/preparation.json`，SHA `9ec42dd97a563a922d178fc046229a0bcc07472f5818aff02ab5bf77d23ab2ef`。独立准入 `.generated-checks/windows-v8-canonical-commercial/admission/1789355609966-44668.json` 全部资格通过，SHA `4e78f0f8ad9d7d9f2438033dca4b9ebee14ba602eb61e772fab486d768bfb51a`；本次独立准入约8分钟，期间仅只读查看进程，未终止或重跑，未据此认定某个组件或环境因素是慢的唯一原因。正式入口另外完成本run的十个最小启动检查，receipt为同目录族 `startup-preflight/check-5TwfpD/receipt.json`，SHA `06d235df7642490cd77419e23acfbb95245493b4d8c452ead52f3854f95c5318`。前置检查不计入正式进程／样本数。
 
-正式命令与完整输出位于 `.generated-checks/windows-v8-call-storage-validation/1789356022665-authorized-0cd-formal-once-50788/`；result.json／output.log SHA为 `113d9442b368bc840dea512ec494815cad027a5755673802c9547f1f256d38aa`／`3ec39312898f27cef94ca13dfe3414df26688ac4ae3045c8e3fe142da11c1eb4`。十进程dirty patch SHA均为 `7807bcab152bdef85e10c8cad4b0d7e4eac03b134fff32b0e1b2ca385e0bcb24`，每进程前后相同；五个JsBradge进程Host resolve／call reject均为0。
+正式命令与完整输出位于 `.generated-checks/windows-v8-call-storage-validation/1789356022665-authorized-0cd-formal-once-50788/`；result.json／output.log SHA为 `113d9442b368bc840dea512ec494815cad027a5755673802c9547f1f256d38aa`／`3ec39312898f27cef94ca13dfe3414df26688ac4ae3045c8e3fe142da11c1eb4`。十进程dirty patch SHA均为 `7807bcab152bdef85e10c8cad4b0d7e4eac03b134fff32b0e1b2ca385e0bcb24`，每进程前后相同；五个GodotTSX进程Host resolve／call reject均为0。
 
 ### 51.2 完整主要指标
 
-**实测：** 以下是JsBradge／GodotJS耗时比，越低越好。均值、bootstrap上界和判定全部沿用原报告；通过预算不等于所有情况下不慢于GodotJS。
+**实测：** 以下是GodotTSX／GodotJS耗时比，越低越好。均值、bootstrap上界和判定全部沿用原报告；通过预算不等于所有情况下不慢于GodotJS。
 
 | 项目 | 上次88067ec8 | 本次0cdadc85 | 本次上界 | 原预算 |
 | --- | ---: | ---: | ---: | --- |
@@ -3141,9 +3141,9 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 #### A. 实际输入与机器码，而非按文件名推断
 
-**实测（既有文件核验）：** 对两轮共20个正式进程的471个不同证据／输入文件核对SHA与大小，保留全部10,000个原始值并复算场景均值。两轮共同宿主SHA仍为b5175a04，两组JsBradge DLL分别为88067ec8与0cdadc85。两轮各进程的场景顺序、迭代数量、observableResult、设备标识及20轮warmup／20轮采样协议一致；实际Godot进程前后均为High、0xfff。
+**实测（既有文件核验）：** 对两轮共20个正式进程的471个不同证据／输入文件核对SHA与大小，保留全部10,000个原始值并复算场景均值。两轮共同宿主SHA仍为b5175a04，两组GodotTSX DLL分别为88067ec8与0cdadc85。两轮各进程的场景顺序、迭代数量、observableResult、设备标识及20轮warmup／20轮采样协议一致；实际Godot进程前后均为High、0xfff。
 
-**实测：** GodotJS的负载源码、场景、project.godot、evidence扩展及配置逐文件一致。release实际加载的 `.godot/GodotJS/benchmark_runner.js` 另行核对，十份均为 `a79320b33207484175c8b06f409d8e3289fd3f3efb4a2391f6809e0139aa4207`，不是只核对未加载的.ts文件。其extension_list只有evidence扩展，没有加载JsBradge Runtime的条目。JsBradge的entry和SDK文件同样一致；差异仅为DLL／provenance、staging总字节数+512、资源清单生成时间及临时来源路径。未发现计时负载内容变化。
+**实测：** GodotJS的负载源码、场景、project.godot、evidence扩展及配置逐文件一致。release实际加载的 `.godot/GodotJS/benchmark_runner.js` 另行核对，十份均为 `a79320b33207484175c8b06f409d8e3289fd3f3efb4a2391f6809e0139aa4207`，不是只核对未加载的.ts文件。其extension_list只有evidence扩展，没有加载GodotTSX Runtime的条目。GodotTSX的entry和SDK文件同样一致；差异仅为DLL／provenance、staging总字节数+512、资源清单生成时间及临时来源路径。未发现计时负载内容变化。
 
 **实测：** 构建provenance的106份源文件中仅bindings.cpp和arena.cpp变化；1,273项构建输入与bindingProfile=speed、testProbes=false等构建选项逐项相同。将两处修改函数的旧文本只在审计脚本内存中复原，整个源文件SHA分别精确匹配880构建记录，确认执行代码变化限于18.21／18.22；相邻CRLF/LF变化已纳入核对，没有回写或回退源码。早期bindings快照不是880整文件，不能直接冒充旧源码；只有整文件SHA匹配后的复原结果用于证明。
 
@@ -3160,24 +3160,24 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 | attached状态投影 | 已挂接root自身状态不变，18.22可以跳其setter；child在add／remove后分别改变状态，仍走投影写入、setter及必要的ClearWeak／SetWeak。不能把整项创建销毁事务都当作“不变状态命中”。 |
 | data_pipeline计时体 | Array／Dictionary／PackedArray的clear、push、get、set、erase，以及GraphEdit.connections属性往返、返回容器length／dispose；GraphEdit与其他容器的prepare／cleanup在时钟之外。 |
 | GraphEdit.connections | direct属性入口 → generated native_variant_getter／setter → raw ptrcall → MethodBind；正常分支没有进入本次修改的Node后处理。容器方法和dispose走native Variant wrapper／arena，不是Node方法后处理。 |
-| 两端计时时钟 | JsBradge的Time.getTicksUsec走singleton入口，返回整数；已追到generated Time thunk及Host raw ptrcall，这条正常路径也不调用Node后处理。 |
+| 两端计时时钟 | GodotTSX的Time.getTicksUsec走singleton入口，返回整数；已追到generated Time thunk及Host raw ptrcall，这条正常路径也不调用Node后处理。 |
 
-**实测（定位）：** 核对源码包括 `tools/windows-v8-benchmark-core/jsbradge-runner.cjs:1880、1991`、`godotjs-runner.cjs:822、962`；`tools/windows-v8-canonical-commercial/workload-runtime-source.cjs:225`；`v8_typed_bindings.cpp:3953、5835、7250、8272、8402、9178、9307`；`v8_typed_object_arena.cpp:1631、1900、3152、4402`；generated shard_000的GraphEdit native Variant属性函数及shard_019的Time thunk；`native/jsbradge_engine_typed_host/engine_object_host.cpp:68、601`、`engine_typed_host.cpp:348`；native Variant container／wrapper的对应回调与dispose。
+**实测（定位）：** 核对源码包括 `tools/windows-v8-benchmark-core/godottsx-runner.cjs:1880、1991`、`godotjs-runner.cjs:822、962`；`tools/windows-v8-canonical-commercial/workload-runtime-source.cjs:225`；`v8_typed_bindings.cpp:3953、5835、7250、8272、8402、9178、9307`；`v8_typed_object_arena.cpp:1631、1900、3152、4402`；generated shard_000的GraphEdit native Variant属性函数及shard_019的Time thunk；`native/godottsx_engine_typed_host/engine_object_host.cpp:68、601`、`engine_typed_host.cpp:348`；native Variant container／wrapper的对应回调与dispose。
 
-**由实测推导：** 上述覆盖关系不支持“普通方法后处理变慢直接拖慢了整个data_pipeline”的解释。18.21／18.22没有删除创建、销毁、Host查询、实际挂接切换或容器操作这些完整步骤；不能从局部控制流减法承诺这两项组合负载会显著改善。跨场景堆状态、GC、safepoint和代码布局的间接影响仍未被排除。data_pipeline里JsBradge显式dispose、GodotJS不显式dispose是两轮共有的原合同差异，不是这次新增变化。
+**由实测推导：** 上述覆盖关系不支持“普通方法后处理变慢直接拖慢了整个data_pipeline”的解释。18.21／18.22没有删除创建、销毁、Host查询、实际挂接切换或容器操作这些完整步骤；不能从局部控制流减法承诺这两项组合负载会显著改善。跨场景堆状态、GC、safepoint和代码布局的间接影响仍未被排除。data_pipeline里GodotTSX显式dispose、GodotJS不显式dispose是两轮共有的原合同差异，不是这次新增变化。
 
 #### C. 不变参照也减速，资源条件确实变化
 
 **实测（直接读取绝对耗时）：** 下表为每轮五个进程avgNs的算术均值，未从双方ratio反推。object_create_free单位ns／事务，data_pipeline单位ns／逻辑round；不是跨组件成本估计。
 
-| 项目 | 880轮GodotJS | 0cd轮GodotJS | GodotJS绝对变化 | 880轮JsBradge | 0cd轮JsBradge | JsBradge绝对变化 |
+| 项目 | 880轮GodotJS | 0cd轮GodotJS | GodotJS绝对变化 | 880轮GodotTSX | 0cd轮GodotTSX | GodotTSX绝对变化 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | object_create_free | 2,457.456 | 2,713.701 | +10.43% | 3,111.399 | 3,715.837 | +19.43% |
 | data_pipeline | 860,177.883 | 1,015,048.317 | +18.00% | 1,023,682.300 | 1,293,054.000 | +26.31% |
 | method_call | 94.3464 | 105.6301 | +11.96% | 143.3713 | 155.2717 | +8.30% |
 | builtin_vector_method | 746.7327 | 874.8201 | +17.15% | 11.2457 | 12.2360 | +8.81% |
 
-**实测：** GodotJS的25个场景平均绝对耗时全部增加；JsBradge的25项也全部增加。method_call的相对比值改善不能解释成JsBradge绝对耗时下降。不把GodotJS某个增幅作为通用校正系数，也不相减得到“纯Runtime退步”。
+**实测：** GodotJS的25个场景平均绝对耗时全部增加；GodotTSX的25项也全部增加。method_call的相对比值改善不能解释成GodotTSX绝对耗时下降。不把GodotJS某个增幅作为通用校正系数，也不相减得到“纯Runtime退步”。
 
 **实测（正式进程pre／post，每轮20个快照，非计时区间连续采样）：**
 
@@ -3187,9 +3187,9 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 | 系统committed | 43.26–45.22 GiB | 57.39–60.14 GiB |
 | 距离commit上限余量 | 8.43–10.39 GiB | 1.95–4.39 GiB |
 
-**实测：** 两轮JsBradge五进程的全部已报告runtimeMetrics一致，包括Host成功调用104,903,459、生成method 64,119,452、property 42,720,007、对象wrapper 2,849,966、显式对象销毁2,449,965、native容器wrapper／显式回收7,897,761；Host拒绝为0。这不支持“本次多执行了调用、多分配了wrapper或漏执行原有显式回收”的解释，但计数相同不等于字节、峰值或GC暂停相同。
+**实测：** 两轮GodotTSX五进程的全部已报告runtimeMetrics一致，包括Host成功调用104,903,459、生成method 64,119,452、property 42,720,007、对象wrapper 2,849,966、显式对象销毁2,449,965、native容器wrapper／显式回收7,897,761；Host拒绝为0。这不支持“本次多执行了调用、多分配了wrapper或漏执行原有显式回收”的解释，但计数相同不等于字节、峰值或GC暂停相同。
 
-**实测：** 新轮JsBradge第3／4进程的object、data、method及JS本地builtin均较慢；完整20轮序列、前后半轮均值与全部资源点已保存，未删除这两个进程。轮内有升有降，不呈统一单调恶化。GodotJS第1进程的前／后10轮method_call分别约120.79／100.45 ns，data_pipeline约1.102／0.936 ms，也有进程内漂移。这些只是观测，不能当作特定GC事件或CPU降频证据。
+**实测：** 新轮GodotTSX第3／4进程的object、data、method及JS本地builtin均较慢；完整20轮序列、前后半轮均值与全部资源点已保存，未删除这两个进程。轮内有升有降，不呈统一单调恶化。GodotJS第1进程的前／后10轮method_call分别约120.79／100.45 ns，data_pipeline约1.102／0.936 ms，也有进程内漂移。这些只是观测，不能当作特定GC事件或CPU降频证据。
 
 #### D. 真正的证据缺口与后续边界
 
@@ -3253,7 +3253,7 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 **由实测推导（工程建议）：** 不继续拿跨日期的两个差额指定Runtime修改点，也不再以Node后处理作为data_pipeline的主要提速方向。若继续优化，下一包应先设计公共容器入口“一次形状判别、继续完整生命周期／类型验证”，把已确认的重复步骤合并；字符串转换另作独立成本审查，不同时叠改。该方向尚未实施，不自动获得Runtime修改或新正式测试授权。
 
-**设计候选的成本边界，未验证：** 拟删除的是重复shape解码，不是registry/runtime_id/active/type/已释放检查；局部判别结果只在同一callback、用户参数转换之前传递，不建立跨调用状态或第四种缓存。必须用错误receiver、跨runtime、dispose、借用方法、显式receiver及转换重入回归证明错误和生命周期语义不变，不能拿形状证明代替存活证明。没有新生成表或静态API副本，实际DLL字节增减待构建核验；Windows V8是唯一验证目标，Android V8只具备共享源码适用性，微信／抖音的非V8入口不假称获得收益，冻结平台不构建或同步。维护范围是一条共享入口和对应回归，不改Host／引擎／GC协议。尚无重复步骤的互斥计时份额f，Amdahl上限只能写作1/(1−f)，不能从包含式栈计数承诺追平。如果GodotJS补齐同样入口减法，本包没有独占性能壁垒，JsBradge仍需靠完整TS/JS开发、诊断、热重载、构建profile与生命周期质量兑现产品价值，这些商业门也不能因本包自动通过。
+**设计候选的成本边界，未验证：** 拟删除的是重复shape解码，不是registry/runtime_id/active/type/已释放检查；局部判别结果只在同一callback、用户参数转换之前传递，不建立跨调用状态或第四种缓存。必须用错误receiver、跨runtime、dispose、借用方法、显式receiver及转换重入回归证明错误和生命周期语义不变，不能拿形状证明代替存活证明。没有新生成表或静态API副本，实际DLL字节增减待构建核验；Windows V8是唯一验证目标，Android V8只具备共享源码适用性，微信／抖音的非V8入口不假称获得收益，冻结平台不构建或同步。维护范围是一条共享入口和对应回归，不改Host／引擎／GC协议。尚无重复步骤的互斥计时份额f，Amdahl上限只能写作1/(1−f)，不能从包含式栈计数承诺追平。如果GodotJS补齐同样入口减法，本包没有独占性能壁垒，GodotTSX仍需靠完整TS/JS开发、诊断、热重载、构建profile与生命周期质量兑现产品价值，这些商业门也不能因本包自动通过。
 
 **未闭合：** 历史两项退步的唯一原因仍无法由当前证据恢复；新版数据采集不完整，旧Runtime符号未完整解析，项目启动错误和隔离负载不同于正式25场景交错也都限制归因。不得将本轮写成已证明内存原因、已证明新DLL更快、已追平GodotJS或商业验收通过。不得为填满表格自动重跑、补样或抹去失败。
 
@@ -3267,7 +3267,7 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 **实测（实现）：** speed私有选择器记录本次receiver的shape判别，公共 `require_mutating_receiver` 先保留callback registry错误优先级，再把已判别的receiver交给原 `require_trusted_v8_native_variant_callback`。未找到合法形状时仍走旧require_callback错误路径；this优先于显式receiver，即使this已dispose也不换参数。record空、registry归属、runtime_id、active、类型与generic container种类检查都保留。用户转换仍在原验证之后，shape判别不跨用户代码／调用保存，不新增缓存、全局状态或GC／ABA协议。
 
-**实测（包体触发的模式限定）：** 首次未加模式隔离的speed候选a913f609通过117项检查，但DLL增加1 KiB。为落实“增包必须可选”，最终减法仅启用 `JSBRADGE_NATIVE_CALL_SPEED`；compact预处理保留原选择器及原入口。没有修改字符串转换、Node同步、Host、引擎、SDK或冻结平台。
+**实测（包体触发的模式限定）：** 首次未加模式隔离的speed候选a913f609通过117项检查，但DLL增加1 KiB。为落实“增包必须可选”，最终减法仅启用 `GODOTTSX_NATIVE_CALL_SPEED`；compact预处理保留原选择器及原入口。没有修改字符串转换、Node同步、Host、引擎、SDK或冻结平台。
 
 ### 53.2 最终四产物与编译证据
 
@@ -3335,7 +3335,7 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 ### 54.2 精确性能结果
 
-**实测：** 以下为报告直接给出的JsBradge／GodotJS耗时比，越低越好；`bootstrapUpper`为原合同单侧上界。它们只属于d90本次正式run，不继承0cd或18.23非计时结果。原子项和机制族门槛不同，“通过”不等于不慢于GodotJS。
+**实测：** 以下为报告直接给出的GodotTSX／GodotJS耗时比，越低越好；`bootstrapUpper`为原合同单侧上界。它们只属于d90本次正式run，不继承0cd或18.23非计时结果。原子项和机制族门槛不同，“通过”不等于不慢于GodotJS。
 
 | 项目 | 比值 | bootstrapUpper | 判定 |
 | --- | ---: | ---: | --- |
@@ -3362,17 +3362,17 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 **实测：** 正式报告保留原始内存、调度、PID、版本和五对顺序；审计确认没有样本缺失。没有把d90结果写回旧run或修改旧报告，未启动第二次正式测试。新DLL仍不能作为“追平甚至超过GodotJS”的验收版本。
 
-**实测（绝对耗时，五进程avgNs算术均值直接读取，不从ratio反推）：** data_pipeline的JsBradge从0cd轮1,293,054 ns降至d90轮1,230,230 ns，GodotJS同时从1,015,048 ns降至937,149 ns；method_call的JsBradge从155.2717 ns至160.5412 ns、GodotJS从105.6301 ns至102.4874 ns；创建销毁的JsBradge从3,715.837 ns至3,708.265 ns、GodotJS从2,713.701 ns至2,603.463 ns。因此不能把耗时比上升一概写成新DLL绝对耗时上升，也不能将数据管线绝对下降直接归功于入口去重。新轮正式进程pre/post可用物理内存范围为3.71–7.98 GiB，旧0cd轮为1.96–3.96 GiB；这只说明系统条件变化，不能替代计时窗口缺页／调度／GC归因。本轮不追加因果诊断。
+**实测（绝对耗时，五进程avgNs算术均值直接读取，不从ratio反推）：** data_pipeline的GodotTSX从0cd轮1,293,054 ns降至d90轮1,230,230 ns，GodotJS同时从1,015,048 ns降至937,149 ns；method_call的GodotTSX从155.2717 ns至160.5412 ns、GodotJS从105.6301 ns至102.4874 ns；创建销毁的GodotTSX从3,715.837 ns至3,708.265 ns、GodotJS从2,713.701 ns至2,603.463 ns。因此不能把耗时比上升一概写成新DLL绝对耗时上升，也不能将数据管线绝对下降直接归功于入口去重。新轮正式进程pre/post可用物理内存范围为3.71–7.98 GiB，旧0cd轮为1.96–3.96 GiB；这只说明系统条件变化，不能替代计时窗口缺页／调度／GC归因。本轮不追加因果诊断。
 
 **执行记录说明：** 一次辅助准备命令、一次启动包装命令因漏传显式Node堆参数被首行断言拒绝；正式started标记、source seal和run目录均尚未创建。补齐命令参数后才首次进入正式入口，无正式进程重试。完成后一次重复调用只读审计被“输出已存在”保护拒绝，未覆盖既有审计或运行统计。上述控制器失误不应隐去，也不当作多次正式采样。
 
-**下一步边界：** 不继续堆叠小型局部修复。若继续，应回到已确认的普通调用和对象生命周期完整调用图，提出能同时删除多步通用路径的方案，并先做源码／机器码与非计时验证；新的正式测试必须另获单次授权。当前可交付结论是：**18.23专项修复正确性通过，正式性能未通过，JsBradge仍显著慢于GodotJS的关键对象／方法路径。**
+**下一步边界：** 不继续堆叠小型局部修复。若继续，应回到已确认的普通调用和对象生命周期完整调用图，提出能同时删除多步通用路径的方案，并先做源码／机器码与非计时验证；新的正式测试必须另获单次授权。当前可交付结论是：**18.23专项修复正确性通过，正式性能未通过，GodotTSX仍显著慢于GodotJS的关键对象／方法路径。**
 
 ## 五十五、普通调用与 identity 根因审查（2026-09-14，源码核验，非计时）
 
 ### 55.1 `method_call` 的真实热路径
 
-**实测（源码核验）：** canonical `method_call` 的 JS 负载只是对同一 `Node` 重复调用 `getChildCount()`／`get_child_count()`；两侧迭代次数和返回值校验一致。JsBradge 的 speed 入口实际为生成的 `v8_signature_native_method_call`，不是一个只含 ptrcall 的裸 thunk。一次调用仍执行：
+**实测（源码核验）：** canonical `method_call` 的 JS 负载只是对同一 `Node` 重复调用 `getChildCount()`／`get_child_count()`；两侧迭代次数和返回值校验一致。GodotTSX 的 speed 入口实际为生成的 `v8_signature_native_method_call`，不是一个只含 ptrcall 的裸 thunk。一次调用仍执行：
 
 1. 从 JS wrapper 的 internal fields 读取 receiver record／generation；
 2. 从 callback data 读取 slot／epoch，并通过 arena 解析 trusted method dispatch；
@@ -3395,7 +3395,7 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 **实测（源码与负载核验）：** `object_create_free` 的计时体包含 `new Node3D()`、`addChild`、`removeChild`、`free()`；`object_explicit_free` 只包含创建和 free；`node_parent_destroy` 包含父子创建、挂接和父 free。它们会触达 wrapper materialization、Host identity publication、Node 状态投影和 deferred/free 生命周期路径，不能用单独 `free()` 的结论替代整条事务。
 
-**实测（既有隔离 CPU 栈证据）：** 旧的同源非计时 ordinary 诊断在 JsBradge 普通方法 callback 栈中观察到 5,464 个样本，其中 1,511 个落入 Node 后处理分类（含 token 复核与状态同步）；该分类约占该诊断栈样本的 27.65%，但属于 inclusive 栈分类，不是可直接删除的纳秒份额。identity 诊断中，返回物化分类为 375/2,516 样本，identity map 查找分类为 287/2,516；这些分类同样相互嵌套，不能相加。证据来自既有 `.generated-checks/v8-node-state-projection/before-1789349511516-66936` 诊断归档，不是本次 d90 正式样本，也不继承为新的 benchmark 成绩。
+**实测（既有隔离 CPU 栈证据）：** 旧的同源非计时 ordinary 诊断在 GodotTSX 普通方法 callback 栈中观察到 5,464 个样本，其中 1,511 个落入 Node 后处理分类（含 token 复核与状态同步）；该分类约占该诊断栈样本的 27.65%，但属于 inclusive 栈分类，不是可直接删除的纳秒份额。identity 诊断中，返回物化分类为 375/2,516 样本，identity map 查找分类为 287/2,516；这些分类同样相互嵌套，不能相加。证据来自既有 `.generated-checks/v8-node-state-projection/before-1789349511516-66936` 诊断归档，不是本次 d90 正式样本，也不继承为新的 benchmark 成绩。
 
 **未验证假设：** 当前没有逐操作计数器或同机 GodotJS 源码调用图，无法证明差距主要来自构造、挂接、identity publication、Host 往返或回收中的某一项。下一轮设计前必须先补齐这些非计时计数证据；否则继续改 Runtime 仍属于猜测。
 
@@ -3405,17 +3405,17 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 ### 55.5 与 GodotJS 源码的直接对照
 
-**实测（本地 GodotJS v1.1.0-alpha3-4.6.1 源码）：** GodotJS 在 `bridge/jsb_object_bindings.cpp::_godot_object_method` 中从 `info.Data()` 直接取 `MethodBind*`，receiver 通过 `TypeConvert::js_to_gd_obj` 检查 wrapper internal fields 后调用 `Environment::verify_object`／`object_db_.has_object`，随后准备 `Variant` 参数、调用 `method_bind->call`，最后做一次 `gd_var_to_js` 返回转换。其普通方法路径没有 JsBradge 的 callback slot／epoch 解析、外部 pointer-map identity 查询和调用后 Node 状态投影。
+**实测（本地 GodotJS v1.1.0-alpha3-4.6.1 源码）：** GodotJS 在 `bridge/jsb_object_bindings.cpp::_godot_object_method` 中从 `info.Data()` 直接取 `MethodBind*`，receiver 通过 `TypeConvert::js_to_gd_obj` 检查 wrapper internal fields 后调用 `Environment::verify_object`／`object_db_.has_object`，随后准备 `Variant` 参数、调用 `method_bind->call`，最后做一次 `gd_var_to_js` 返回转换。其普通方法路径没有 GodotTSX 的 callback slot／epoch 解析、外部 pointer-map identity 查询和调用后 Node 状态投影。
 
 **实测（对照边界）：** GodotJS 也不是无校验或零成本：它同样检查 receiver 存活、参数数量、参数类型并构造 Variant；`js_to_gd_obj` 的 `object_db_.has_object` 是其对象有效性检查。两边不能用“GodotJS 直接裸调”解释差距。
 
-**由实测推导：** 当前可证的架构差异是：JsBradge 把“wrapper 安全、跨 runtime/ABA、外部 identity、Node 自动回收收敛”放进每次普通 callback 的同步路径；GodotJS 把对象句柄验证和 MethodBind 调用放在较短的单 callback 路径中。普通方法的性能差距首先应从 JsBradge 独有的 Node 后处理和多阶段 token/slot admission 着手，而不是继续优化已经优于 GodotJS 的容器族。
+**由实测推导：** 当前可证的架构差异是：GodotTSX 把“wrapper 安全、跨 runtime/ABA、外部 identity、Node 自动回收收敛”放进每次普通 callback 的同步路径；GodotJS 把对象句柄验证和 MethodBind 调用放在较短的单 callback 路径中。普通方法的性能差距首先应从 GodotTSX 独有的 Node 后处理和多阶段 token/slot admission 着手，而不是继续优化已经优于 GodotJS 的容器族。
 
 **未验证：** 目前尚无同一机器、同一版本、同一调用的 GodotJS COFF 逐指令对照，不能把上述源码差异换算成纳秒或承诺某个百分比收益。下一步只验证一个通用候选：对引擎明确标记为 const 且不产生 Node 生命周期/挂接变化的方法，证明其可跳过 Node 状态投影；没有元数据证明的调用继续走完整安全路径。
 
 ## 五十六、const 方法后处理分流：源码 GREEN，产物待编译（2026-09-14）
 
-**实测（TDD RED→GREEN）：** 新增 `tests/v8-const-method-refresh-regression.cjs`，先在缺少 spec 字段时按预期失败；随后最小改动使其通过。当前回归确认：`JsBradgeNativeMethodSpec` 携带 `is_const`，生成器从 `method.isConst` 写入该字段，speed callback 对 const receiver 保留 callback admission 后的 record liveness 验证但跳过 receiver 自身 Node Host 状态投影；Object 参数和 non-const 路径仍保留原 refresh。compact 行为没有新增分支。
+**实测（TDD RED→GREEN）：** 新增 `tests/v8-const-method-refresh-regression.cjs`，先在缺少 spec 字段时按预期失败；随后最小改动使其通过。当前回归确认：`GodotTSXNativeMethodSpec` 携带 `is_const`，生成器从 `method.isConst` 写入该字段，speed callback 对 const receiver 保留 callback admission 后的 record liveness 验证但跳过 receiver 自身 Node Host 状态投影；Object 参数和 non-const 路径仍保留原 refresh。compact 行为没有新增分支。
 
 **实测（生成输入）：** Windows native-only 生成命令完成；当前生成的 `godot_native_method_plans.cpp` 中 `Node.get_child_count` 已写入 `true`，`TreeItem.get_child_count` 写入 `false`。生成源幂等、活动路线和 `git diff --check` 均通过。新增 package script 为 `test:v8-const-method-refresh`。
 
@@ -3451,7 +3451,7 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 **实测：** 经用户单次授权，显式使用 `--binding-profile=speed` 完成新的 5 对 10 进程 Windows V8 canonical 正式采样。Run：`windows-v8-canonical-mechanisms-20260915T010222Z-28296`。provenance 的 speed DLL SHA 为 `84c1f4be05d7634dee6d6bba12d8d50c3fea3e5637a6aa3a304cb566c1bc2cc3`，V8 `13.6.233.17`，共同宿主与 GodotJS 对齐。
 
-**实测（几何均值比，JsBradge/GodotJS）：** `method_call=1.5650`（bootstrap upper `1.6622`）、`object_create_free=1.3061`（`1.3441`）、`object_identity_cache_hit=1.4255`（`1.4686`）、`data_pipeline=1.2396`（`1.2763`）；`signal_callback=1.0390`（`1.0810`）、`frame_mixed=0.9383`（`0.9583`）。canonical 机制族闭合为 `false`，剩余 blocker 包含 object lifecycle、receiver method signature、scene churn、data pipeline 及 long-session evidence。
+**实测（几何均值比，GodotTSX/GodotJS）：** `method_call=1.5650`（bootstrap upper `1.6622`）、`object_create_free=1.3061`（`1.3441`）、`object_identity_cache_hit=1.4255`（`1.4686`）、`data_pipeline=1.2396`（`1.2763`）；`signal_callback=1.0390`（`1.0810`）、`frame_mixed=0.9383`（`0.9583`）。canonical 机制族闭合为 `false`，剩余 blocker 包含 object lifecycle、receiver method signature、scene churn、data pipeline 及 long-session evidence。
 
 **由实测对照既定预测：** `signal_callback` 已落入此前 `≤1.10` 预测，但 `method_call` 未达到 `≤0.95`，`frame_mixed` 未达到 `≤0.85`；因此不能进入 Layer 2，也不能把这轮结果表述为追平 GodotJS。该结论只描述本次 speed DLL 的正式样本，不把 compact run 或旧 DLL 成绩混入。
 
@@ -3467,7 +3467,7 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 **实测（create-free 阶段）：** 1,024 次创建/释放产生 `allocationContextValidationCount=1,024`、`nativeDestroyCount=1,024`、`recordReuseCount=1,023`；`nodeTokenValidationCount=0`、`nodePostCallKnownAddressCount=0`。所以 `object_create_free=1.3061` 的已证热路径是记录分配/复用、销毁和 Host 生命周期，不是普通方法 post-call 查询。
 
-**实测（GodotJS 对照源码）：** GodotJS `_godot_object_method` 直接从 `info.Data()` 取 `MethodBind*`，做一次 `js_to_gd_obj`、argc 校验、栈上 Variant 参数构造、`method_bind->call` 和返回 Variant 转换；没有 JsBradge 的 callback slot/epoch 多入口校验或调用后 Node 状态投影。该源码事实解释了“固定步骤集合不同”，但不能把任何单步骤换算成纳秒。
+**实测（GodotJS 对照源码）：** GodotJS `_godot_object_method` 直接从 `info.Data()` 取 `MethodBind*`，做一次 `js_to_gd_obj`、argc 校验、栈上 Variant 参数构造、`method_bind->call` 和返回 Variant 转换；没有 GodotTSX 的 callback slot/epoch 多入口校验或调用后 Node 状态投影。该源码事实解释了“固定步骤集合不同”，但不能把任何单步骤换算成纳秒。
 
 **由实测推导的唯一下一候选：** ordinary 路径应只研究“同一 V8 callback 内传递已完成的 callback-context proof”，减少重复 `callback_context_valid` 的 owner/disposed/epoch 检查；proof 必须在可能触发 JS getter、Host 回调或重入的边界失效，且 post-call 仍保留 receiver generation/ABA、Node 状态收敛和回收验证。该候选尚未实施、尚未证明机器码收益，不得进入 benchmark。
 
@@ -3475,11 +3475,11 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 ## 六十一、真实根因：当前 Host 隔离架构让普通 Node 方法结构性落后
 
-**实测（调用图源码对照）：** JsBradge speed 的无参 `Node.get_child_count()` 经过 `v8_signature_native_method_call`，先解析 callback slot/epoch 和 receiver record/generation，再由 `jsbradge_invoke_prepared_native_method` 调用 `jsbradge_call_engine_typed_raw_ptrcall` 的 Engine Typed Host ABI 函数指针；调用结束后，`refresh_js_owned_node_state_after_validated_call` 还会进入 `query_and_apply_js_owned_node_state_in_valid_context`，通过 Engine Object Host ABI 的 `query_binding_state` 读取 Node binding state。该链条不是汇总数字推理，已逐个读到源码调用点。
+**实测（调用图源码对照）：** GodotTSX speed 的无参 `Node.get_child_count()` 经过 `v8_signature_native_method_call`，先解析 callback slot/epoch 和 receiver record/generation，再由 `godottsx_invoke_prepared_native_method` 调用 `godottsx_call_engine_typed_raw_ptrcall` 的 Engine Typed Host ABI 函数指针；调用结束后，`refresh_js_owned_node_state_after_validated_call` 还会进入 `query_and_apply_js_owned_node_state_in_valid_context`，通过 Engine Object Host ABI 的 `query_binding_state` 读取 Node binding state。该链条不是汇总数字推理，已逐个读到源码调用点。
 
 **实测（计数闭合）：** speed binding-plan ordinary 阶段的 8,192 次 accepted calls 对应 8,192 次 receiver resolve、8,192 次 Node token validation、8,192 次 `nodePostCallKnownAddress` 和 8,200 次 Node state query；registry 的 native host ptrcall 计数与 accepted native calls 一一对应。identity 阶段另有 2,048 次 pointer-map hit，但 ordinary 阶段 identity lookup 为 0，所以 ordinary 差距不是 identity map 造成的。
 
-**实测（GodotJS 对照）：** GodotJS `bridge/jsb_object_bindings.cpp::_godot_object_method` 从 `info.Data()` 直接取得 `MethodBind*`，执行一次 `TypeConvert::js_to_gd_obj`/ObjectDB 有效性检查、Variant 参数构造、`method_bind->call` 和返回转换；源码中没有 JsBradge 的 Engine Typed Host raw-ptrcall ABI，也没有每次调用后的 Engine Object Host `query_binding_state`。GodotJS 的 ObjectDB 校验不能等价替代这两个额外 Host 边界。
+**实测（GodotJS 对照）：** GodotJS `bridge/jsb_object_bindings.cpp::_godot_object_method` 从 `info.Data()` 直接取得 `MethodBind*`，执行一次 `TypeConvert::js_to_gd_obj`/ObjectDB 有效性检查、Variant 参数构造、`method_bind->call` 和返回转换；源码中没有 GodotTSX 的 Engine Typed Host raw-ptrcall ABI，也没有每次调用后的 Engine Object Host `query_binding_state`。GodotJS 的 ObjectDB 校验不能等价替代这两个额外 Host 边界。
 
 **明确结论（架构层）：** 当前 `engine-typed-host-required + engine-object-host-v1` 路径下，普通 Node 方法的额外 Host ABI 调用和 Node 状态查询是结构性成本；继续优化 callback slot、identity map、const 标志或局部 record 检查，不能消除这条链上的固定步骤。这解释了 speed 正式样本中 `method_call=1.5650` 而容器/标量族接近或优于 GodotJS 的分化结果。
 
@@ -3488,7 +3488,7 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 1. `portable/compact`：保留当前 Host ABI，包体小、引擎边界清晰，接受普通 Node 方法有固定损耗；
 2. `in-process/pc-speed`：Runtime 与 Godot V8 Host 同模块链接，直接持有生成的 `MethodBind*`/ptrcall 入口，并把 Node 生命周期投影与调用合并为一个引擎侧边界；保留同样的 ABA、回收和 identity 证明，但删除跨 DLL Typed Host 与每次独立 `query_binding_state`。
 
-**重要更正（实测源码）：** `native/jsbradge_engine_typed_host/engine_typed_host.cpp` 的现有 `call_raw_ptrcall` 已在引擎模块内把 opaque handle 转为 `MethodBind*` 并执行 `method->ptrcall`。因此“再复制一套 GodotJS 式 direct MethodBind backend”不是第一优先级，也不能冒充新的根因。第一可落地架构动作应是新增一个可选 fused host entry：在同一引擎侧函数内完成 `MethodBind::ptrcall` 与 Node binding state 读取，返回 ptrcall 结果和 state，让 Runtime 删除独立的第二次 `query_binding_state` ABI 往返；portable 旧 ABI 保留不变。
+**重要更正（实测源码）：** `native/godottsx_engine_typed_host/engine_typed_host.cpp` 的现有 `call_raw_ptrcall` 已在引擎模块内把 opaque handle 转为 `MethodBind*` 并执行 `method->ptrcall`。因此“再复制一套 GodotJS 式 direct MethodBind backend”不是第一优先级，也不能冒充新的根因。第一可落地架构动作应是新增一个可选 fused host entry：在同一引擎侧函数内完成 `MethodBind::ptrcall` 与 Node binding state 读取，返回 ptrcall 结果和 state，让 Runtime 删除独立的第二次 `query_binding_state` ABI 往返；portable 旧 ABI 保留不变。
 
 这不是继续局部缝补，而是删除一整个跨 ABI 步骤的通用 Host 接口改造。它仍需独立设计包体/维护/平台矩阵与线程/回收证明，之后再实现。当前没有修改 Runtime，也没有把该建议冒充成已验证性能结果。
 
@@ -3522,7 +3522,7 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 **实测（计数）：** 最新 speed binding-plan ordinary 阶段 8,192 calls 对应 `receiverResolveCount=16,384`、`nodeTokenValidationCount=8,192`、`nodePostCallKnownAddressCount=0`、`nodeStateQueryCount=8`、`identityMapLookupCount=0`、`v8NativeHostPtrcallCount=8,192`。因此当前能确定的额外步骤是每次调用前后各一份 record/generation proof；不能再把它描述成 ownership query。
 
-**实测（GodotJS 对照）：** GodotJS `_godot_object_method` 在 `MethodBind::call` 前做一次 `js_to_gd_obj`/ObjectDB 校验，调用后直接做 Variant 返回转换，没有第二个 JsBradge arena record proof。原因是 GodotJS 的 wrapper/ObjectDB 与 Environment 共同持有对象生命周期；JsBradge 的第二次 proof 是独立 Runtime 的 ABA/native-free/reentry 合同的一部分。
+**实测（GodotJS 对照）：** GodotJS `_godot_object_method` 在 `MethodBind::call` 前做一次 `js_to_gd_obj`/ObjectDB 校验，调用后直接做 Variant 返回转换，没有第二个 GodotTSX arena record proof。原因是 GodotJS 的 wrapper/ObjectDB 与 Environment 共同持有对象生命周期；GodotTSX 的第二次 proof 是独立 Runtime 的 ABA/native-free/reentry 合同的一部分。
 
 **未验证：** 当前还没有证明普通 `Node3D.get_child_count()` 这种具体 MethodBind 在 native 执行期间绝不会触发可导致 record recycle 的回调；也没有证明所有 11,890 native-slot 方法共享该性质。因此不能把第二次 proof 泛化删除。后续若继续，只能先建立按通用效果/重入合同划分的方法族证据；在证据出现前冻结 Runtime，不再提出“删一次校验就能追平”的结论。
 
@@ -3556,7 +3556,7 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 **实测关键结果（当前 run）：** `method_call=1.4785`（bootstrap upper `1.5235`）、`object_create_free=1.3123`（`1.3585`）、`object_identity_cache_hit=1.3075`（`1.3504`）、`frame_mixed=0.8468`（`0.8861`）、`data_pipeline=1.1152`（`1.1695`）。canonical 仍为 `false`；blocker 仍包括 object lifecycle、receiver method signature、scene churn、data pipeline 和 long-session evidence。
 
-**由同协议上一轮直接对照（仅描述结果，不归因）：** `method_call` 几何比从 `1.5760` 降至 `1.4785`（-6.19%）；JsBradge 绝对均值从约 `158.5 ns` 降至 `151.3 ns`，但同轮 GodotJS 分母也从约 `100.7 ns` 变为 `102.4 ns`，所以不能把全部比值变化归因于 lease。`frame_mixed` 点估计进入 `≤0.85` 预测范围，但整体 canonical 仍未闭合；不能把单项点估计当作商业准入。
+**由同协议上一轮直接对照（仅描述结果，不归因）：** `method_call` 几何比从 `1.5760` 降至 `1.4785`（-6.19%）；GodotTSX 绝对均值从约 `158.5 ns` 降至 `151.3 ns`，但同轮 GodotJS 分母也从约 `100.7 ns` 变为 `102.4 ns`，所以不能把全部比值变化归因于 lease。`frame_mixed` 点估计进入 `≤0.85` 预测范围，但整体 canonical 仍未闭合；不能把单项点估计当作商业准入。
 
 **明确结论：** invocation lease 是目前第一个有源码证明、非计时计数证明、完整 Windows 非计时验收和正式 speed 结果共同支持的有效优化；它确实减少了第二次 receiver resolve 并改善了 method_call，但距离 GodotJS 仍有结构性差距，不能宣称追平。下一步不再继续本 lease 微调；若继续优化，必须针对剩余 callback/typed conversion/Host 固定成本提出新的可证明改动并重新走同样门禁。
 
@@ -3564,9 +3564,9 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 ## 六十七、2026-09-15 Host 成功计数热路径减法（非计时）
 
-**实测（源码与旧正式产物）：** 当前正式 run `windows-v8-canonical-mechanisms-20260915T063817Z-51788` 所用 speed DLL provenance 为 `testProbes=false`。其对应 COFF 中 `jsbradge_call_engine_typed_raw_ptrcall` 在 Host 返回后无条件执行 `lock inc`，源码 `jsbradge_engine_typed_host_client.cpp` 也无条件更新 `g_call_success_count/g_call_reject_count`；正式 slot 样本的 Host call success 计数达到 104,903,459。GodotJS 同一路径没有这组进程级 Host 计数原子 RMW，但仍有自身的 Variant/MethodBind 处理，不能据此把 GodotJS 描述成“无安全成本”。
+**实测（源码与旧正式产物）：** 当前正式 run `windows-v8-canonical-mechanisms-20260915T063817Z-51788` 所用 speed DLL provenance 为 `testProbes=false`。其对应 COFF 中 `godottsx_call_engine_typed_raw_ptrcall` 在 Host 返回后无条件执行 `lock inc`，源码 `godottsx_engine_typed_host_client.cpp` 也无条件更新 `g_call_success_count/g_call_reject_count`；正式 slot 样本的 Host call success 计数达到 104,903,459。GodotJS 同一路径没有这组进程级 Host 计数原子 RMW，但仍有自身的 Variant/MethodBind 处理，不能据此把 GodotJS 描述成“无安全成本”。
 
-**设计决定：** 删除 release 成功 Host 调用的全局 success 计数选择与原子 RMW；失败 reject 计数保留在冷分支；test-probes 保留精确 success/reject 计数。Host ABI/capability、MethodBind/raw ptrcall、lease、异常、owner-thread 生命周期、pointer-map + weak-reference identity 和 generated dispatch 不变。完整成本、安全、平台矩阵和 Amdahl 边界见 [2026-09-15 成本模型](jsbradge-host-call-telemetry-cost-model-2026-09-15.md)。这项减法通用于共享 Host helper，不针对某个 benchmark 方法。
+**设计决定：** 删除 release 成功 Host 调用的全局 success 计数选择与原子 RMW；失败 reject 计数保留在冷分支；test-probes 保留精确 success/reject 计数。Host ABI/capability、MethodBind/raw ptrcall、lease、异常、owner-thread 生命周期、pointer-map + weak-reference identity 和 generated dispatch 不变。完整成本、安全、平台矩阵和 Amdahl 边界见 [2026-09-15 成本模型](godottsx-host-call-telemetry-cost-model-2026-09-15.md)。这项减法通用于共享 Host helper，不针对某个 benchmark 方法。
 
 **实测（Windows V8 候选构建与机器码）：** speed release 新 DLL SHA `d3ef3e5fa920630089724c789c47b2ab6f569ed806be26db1070c88a4cd98c1c`，69,553,664 bytes，provenance `sourceFingerprint=e5e5af69a283c819e624140f7a71f6ae4f440f995ba4776fce40351e1bf8d7cd`；speed test-probes SHA `80e847c79db867376eec4f4846820e37f3603068933c86530bf61d37b63dc6f3`，69,982,208 bytes。release COFF 符号没有 `g_call_success_count`，raw ptrcall 的 `lock inc` 只在 reject 分支；probes COFF 仍有 `g_call_success_count` 和成功分支 `lock inc`。这是源码、provenance 和反汇编三者一致的确定性结果，不是性能推测。
 
@@ -3578,7 +3578,7 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 ## 六十八、2026-09-15 零参数标量普通 Callback 直达（非计时闭合）
 
-**实测（源码调用图）：** GodotJS 的 `_godot_object_method` 从 `info.Data()` 取得 `MethodBind*` 后直接进入 `MethodBind::call`；JsBradge 生成器原本已经为 `Node.get_child_count` 等 **3,244** 个零参数 bool/int/float 方法生成 direct thunk，但 `v8_fast_api_enabled()` 固定返回 `false`，普通 JS callback 因而仍落到通用 signature/storage/plan 路径。新增的 speed-only 注册表由同一生成器按 `(declaring_class_id, method_id)` 生成二分表；普通 callback 在 generic native callback 之前选择共享 `v8_direct_typed_zero_arg_scalar_method_call`。没有启用 V8 Fast API，也没有写 `get_child_count` 专用分支。
+**实测（源码调用图）：** GodotJS 的 `_godot_object_method` 从 `info.Data()` 取得 `MethodBind*` 后直接进入 `MethodBind::call`；GodotTSX 生成器原本已经为 `Node.get_child_count` 等 **3,244** 个零参数 bool/int/float 方法生成 direct thunk，但 `v8_fast_api_enabled()` 固定返回 `false`，普通 JS callback 因而仍落到通用 signature/storage/plan 路径。新增的 speed-only 注册表由同一生成器按 `(declaring_class_id, method_id)` 生成二分表；普通 callback 在 generic native callback 之前选择共享 `v8_direct_typed_zero_arg_scalar_method_call`。没有启用 V8 Fast API，也没有写 `get_child_count` 专用分支。
 
 **实测（安全步骤保留）：** 新 callback 对显式参数调用回退原 generic callback；零参数调用仍完成 callback slot/epoch、receiver token/class/generation 校验、`V8InvocationLease`、direct thunk、lease/native-destroy 失效判断和现有 post-call liveness refresh。没有新增 identity cache、stable record、ObjectDB 无锁访问或 GC/Host 协议变化。`v8-fast-api-method-regression`、native-slot/kernel、native method entry、method plan、Engine Typed Host 静态回归全部通过。
 
@@ -3586,7 +3586,7 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 **实测（运行时正确性）：** 最新 speed release/probes 的 binding-plan、safety、session、Engine Object Host arena 和 invocation-lease native-free 诊断均通过，失败列表为空；Node detached/attached GC、explicit free、Ref、ABA/generation、teardown 和 reload 语义未改变。证据目录包括 `.generated-checks/v8-call-safety/speed/`、`.generated-checks/v8-session-lifetime/speed/`、`.generated-checks/v8-binding-plan/speed/` 和 `.generated-checks/v8-invocation-lease-native-free/1789476686500-release/`、`1789476686474-probes/`。没有启动正式 benchmark、没有构建或验收冻结平台。
 
-**实测（产物/包体/provenance）：** speed release DLL SHA `512e2d1faa7daa0d72bb32d1215d8defc776d9be77aa782a6e173fa013a3b8d2`，69,692,928 bytes；speed test-probes SHA `d1f8dd6e5069dfaa19ba42000f792f3d24bb03dfde363ad3b1159e39501c900f`，70,124,032 bytes；两者 sourceFingerprint 均为 `63cc3e012779d2f5f1e6ea14fb610690f1ae4bdcdec69412cc346bae3d88ceb4`。相对第六十七节 Host telemetry 候选 release 69,553,664 bytes，speed release 增加 139,264 bytes；该表和 callback 仅在 `JSBRADGE_NATIVE_CALL_SPEED` 编译，compact 不接入。
+**实测（产物/包体/provenance）：** speed release DLL SHA `512e2d1faa7daa0d72bb32d1215d8defc776d9be77aa782a6e173fa013a3b8d2`，69,692,928 bytes；speed test-probes SHA `d1f8dd6e5069dfaa19ba42000f792f3d24bb03dfde363ad3b1159e39501c900f`，70,124,032 bytes；两者 sourceFingerprint 均为 `63cc3e012779d2f5f1e6ea14fb610690f1ae4bdcdec69412cc346bae3d88ceb4`。相对第六十七节 Host telemetry 候选 release 69,553,664 bytes，speed release 增加 139,264 bytes；该表和 callback 仅在 `GODOTTSX_NATIVE_CALL_SPEED` 编译，compact 不接入。
 
 **由实测推导：** 对 benchmark 的 `method_call` 负载，`Node.getChildCount()` 的零参数调用现在确实删除了 generic frame/storage/plan 路径；仍保留 V8 callback、一次 receiver proof、lease、Host raw ptrcall 和标量返回。该结构性减法具有通用生成器覆盖边界，但不能从计数换算 ns 或 GodotJS 比值。
 
@@ -3602,7 +3602,7 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 **实测（关键绝对耗时与几何比）：** 下表的绝对值是 5 个正式进程各自 `avgNs` 的直接算术平均，仅用于读数；准入仍以报告的逐进程几何比及 bootstrap upper 为准。
 
-| 场景 | JsBradge ns/op | GodotJS ns/op | 几何比 | bootstrap upper | 该项预算 |
+| 场景 | GodotTSX ns/op | GodotJS ns/op | 几何比 | bootstrap upper | 该项预算 |
 | --- | ---: | ---: | ---: | ---: | --- |
 | `method_call` | 155.558 | 102.555 | 1.5170 | 1.6169 | 未通过 |
 | `object_identity_cache_hit` | 215.221 | 170.615 | 1.2616 | 1.3073 | 未通过 |
@@ -3622,7 +3622,7 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 ## 七十、2026-09-15 零参数可选参数生成分支：正式 bundle 已接入（非计时）
 
-**实测（源码与生成器）：** 已把 `Node.getChildCount()` 的真实热路径继续追到 JS 生成层：原生成代码在零参数调用时仍构造 `[includeInternal]`、执行 `.slice(0, arguments.length)`，再通过 `Function.apply`；这段开销发生在 C++ callback 之前。生成器现仅对 `hasDefaultArguments && !varargMethod` 增加带 `JSBRADGE_SPEED_ZERO_ARG_DEFAULT_*` marker 的 `arguments.length === 0` 分支，零参数走 `nativeMethod.call(nativeObject)`；显式 `undefined`、显式参数和 vararg 仍保留原 `apply + slice` 语义。C++ callback、receiver proof、invocation lease、Host ptrcall、异常和回收协议均未改动。完整成本与安全边界见 [调用边界成本模型](jsbradge-method-call-boundary-cost-model-2026-09-15.md)。
+**实测（源码与生成器）：** 已把 `Node.getChildCount()` 的真实热路径继续追到 JS 生成层：原生成代码在零参数调用时仍构造 `[includeInternal]`、执行 `.slice(0, arguments.length)`，再通过 `Function.apply`；这段开销发生在 C++ callback 之前。生成器现仅对 `hasDefaultArguments && !varargMethod` 增加带 `GODOTTSX_SPEED_ZERO_ARG_DEFAULT_*` marker 的 `arguments.length === 0` 分支，零参数走 `nativeMethod.call(nativeObject)`；显式 `undefined`、显式参数和 vararg 仍保留原 `apply + slice` 语义。C++ callback、receiver proof、invocation lease、Host ptrcall、异常和回收协议均未改动。完整成本与安全边界见 [调用边界成本模型](godottsx-method-call-boundary-cost-model-2026-09-15.md)。
 
 **实测（仓库生成产物）：** 生成器回归、vararg 回归、binding source 回归和 `node --check` 均通过。由当前 registry 重新生成的 `js-core/generated/godot.typed.generated.ts` SHA-256 为 `30AE4992E1C963A4FFF13D0FC5F4CE8CF31DE5DDDEB19511AA251C8E0AEFC13E`；相对原文件只增加可选参数零参数分支（无删除），未改 native/Host 生成表。
 
@@ -3636,9 +3636,9 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 **实测：** 用户重新授权后执行一批完整 Windows V8 speed canonical run：`windows-v8-canonical-mechanisms-20260915T152826Z-8840`。5 对／10 个正式进程全部成功，25 个场景、每场景 20 轮预热 + 20 轮采样，正式报告与原始样本完整；实际 speed DLL SHA `512e2d1faa7daa0d72bb32d1215d8defc776d9be77aa782a6e173fa013a3b8d2`，V8 `13.6.233.17`，共同宿主仍为 `b5175a047c580b41110fa85ce2c996cec49fedfb2d3f19460285e250b8ca3a2f`。
 
-**实测（bundle 已确认消费 speed 分支）：** slot-1 的最终 `jsbradge/generated/godot.typed.generated.js` 含 `arguments.length === 0` 分支；同目录 `jsbradge.minigame-resources.json` 明确记录 `bindingProfile: "speed"`。因此本 run 不再是旧 compact bundle。
+**实测（bundle 已确认消费 speed 分支）：** slot-1 的最终 `godottsx/generated/godot.typed.generated.js` 含 `arguments.length === 0` 分支；同目录 `godottsx.minigame-resources.json` 明确记录 `bindingProfile: "speed"`。因此本 run 不再是旧 compact bundle。
 
-**实测（关键结果）：** `method_call` 几何比 `1.5320`、bootstrap upper `1.5625`；`object_create_free=1.2770`（`1.3044`）、`object_identity_cache_hit=1.2886`（`1.3074`）；`signal_callback=1.0658`（`1.1059`）；`frame_mixed=0.8928`（`0.9082`）；`scene_churn=1.4480`（`1.4893`）；`data_pipeline=1.1436`（`1.1577`）。容器／PackedArray 族仍大多优于 GodotJS，`property_get_set=0.9547`、`vector3_write=0.9175`、`builtin_vector_method` 的 JsBradge/GodotJS 为 `0.01477`。canonical 与 commercial 仍未闭合。
+**实测（关键结果）：** `method_call` 几何比 `1.5320`、bootstrap upper `1.5625`；`object_create_free=1.2770`（`1.3044`）、`object_identity_cache_hit=1.2886`（`1.3074`）；`signal_callback=1.0658`（`1.1059`）；`frame_mixed=0.8928`（`0.9082`）；`scene_churn=1.4480`（`1.4893`）；`data_pipeline=1.1436`（`1.1577`）。容器／PackedArray 族仍大多优于 GodotJS，`property_get_set=0.9547`、`vector3_write=0.9175`、`builtin_vector_method` 的 GodotTSX/GodotJS 为 `0.01477`。canonical 与 commercial 仍未闭合。
 
 **由实测推导：** 这次结果没有证明 JS 零参数 facade 分支带来性能改善；`method_call` 仍约为 GodotJS 的 1.53 倍。与上一 run `1.5170` 的差异不能归因于该分支，因为两个 run 的逐进程环境不同；但本 run 已证明 speed bundle 真实消费了该分支，且目标差距依旧存在。下一步不能继续沿“数组／slice／apply 是主要根因”方向猜测，应把它判定为未形成可观测收益的候选，回到 JS facade 之外的固定成本（V8 callback admission、typed conversion、Host ptrcall／返回物化）做源码级分段诊断。
 
@@ -3660,7 +3660,7 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 **实测（真实 sealed bundle 路径）：** 使用正式 run `windows-v8-canonical-mechanisms-20260915T152826Z-8840` 的 slot-1 provenance、bundle、DLL 与共同宿主，复制并校验所有 consumed input SHA 后，执行一个有界非计时 route proof。fixture 复用了该正式 bundle 中的 `runMethodCall` 方法体，只执行 8 次 `state.methodProbeNode.getChildCount()`，不产生 raw timing sample。
 
-**实测（结果）：** `directNativeObjectInstances=true`；`new Node3D()` 的 prototype 是 `__jsbradgeTypedGodot.Node3D.prototype`；native object 不在 TS `Node` prototype 链上；真实 `getChildCount` method 不是生成的 TS facade；8 次真实调用的 facade 计数为 **0**、返回和为 8。将同一 facade 作为正向控制直接调用一次，计数为 1，证明探针没有失效。Godot 进程退出 0，私有内存峰值约 869 MB，未触发 1 GB bounded limit。证据 `.generated-checks/v8-method-route-reachability/1789534762844-10756/evidence.json`。
+**实测（结果）：** `directNativeObjectInstances=true`；`new Node3D()` 的 prototype 是 `__godottsxTypedGodot.Node3D.prototype`；native object 不在 TS `Node` prototype 链上；真实 `getChildCount` method 不是生成的 TS facade；8 次真实调用的 facade 计数为 **0**、返回和为 8。将同一 facade 作为正向控制直接调用一次，计数为 1，证明探针没有失效。Godot 进程退出 0，私有内存峰值约 869 MB，未触发 1 GB bounded limit。证据 `.generated-checks/v8-method-route-reachability/1789534762844-10756/evidence.json`。
 
 **明确更正（实测）：** 之前把 `Node.getChildCount()` 生成的 TS `nativeMethod.apply + slice` 作为正式 Windows V8 `method_call` 热路径，是错误的调用图推断。该 facade 在 direct-native V8 backend 的真实 benchmark 调用中不可达；因此七十节的 JS facade 减法不是当前 Windows V8 `method_call` 性能解释，不能继续作为优化依据。compact/speed bundle 的 profile 隔离仍是正确的包体机制，但本候选对 Windows V8 method_call 的 Amdahl 贡献应视为 0（按真实路径证据，不是由耗时推导）。
 
@@ -3672,7 +3672,7 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 **实测（关键结果）：** `method_call=1.4164`（bootstrap upper `1.4789`）；`object_create_free=1.2549`（`1.3411`）、`object_identity_cache_hit=1.2168`（`1.2845`）、`object_return_first_materialization=1.0327`（`1.0959`）、`data_pipeline=1.0737`（`1.1618`）、`frame_mixed=0.8542`（`0.9271`）、`scene_churn=1.4295`（`1.5432`）。容器族仍明显优于 GodotJS；`property_get_set=0.9081`、`vector3_write=0.9392`、`builtin_vector_method=0.01417`。
 
-**由实测对照（不做跨环境因果归因）：** 上一正式 run `20260915T152826Z-8840` 的 `method_call` 为 `1.5320`、JsBradge 平均绝对值约 `150.04 ns`；本 run 为 `1.4164`、约 `143.85 ns`。点估计下降约 7.55%，但 GodotJS 分母也从约 `97.81 ns` 变为 `101.65 ns`，且两批逐进程资源环境不同，因此不能把全部下降量归因于 trusted membership 减法。可以确定的是：新 DLL 已正式测到，结果仍未达到 `≤1.05`／`≤1.10` receiver method family 准入，不能宣称追平。
+**由实测对照（不做跨环境因果归因）：** 上一正式 run `20260915T152826Z-8840` 的 `method_call` 为 `1.5320`、GodotTSX 平均绝对值约 `150.04 ns`；本 run 为 `1.4164`、约 `143.85 ns`。点估计下降约 7.55%，但 GodotJS 分母也从约 `97.81 ns` 变为 `101.65 ns`，且两批逐进程资源环境不同，因此不能把全部下降量归因于 trusted membership 减法。可以确定的是：新 DLL 已正式测到，结果仍未达到 `≤1.05`／`≤1.10` receiver method family 准入，不能宣称追平。
 
 **由实测推导：** trusted callback membership 减法位于真实 Windows V8 热路径，且该 DLL 已通过非计时验收并完成正式测试；但跨 run 的分母和环境变化使其独立性能收益仍无法归因，不能说它已经解释了差距的某个部分。该 run 的 `method_call` 比值仍为 1.4164。后续只审查真实 callback 的剩余执行步骤，不从本轮比值推算 receiver proof／lease、generated scalar thunk 或 Host raw ptrcall 的单项纳秒。
 
@@ -3680,19 +3680,19 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 ## 七十五、2026-09-16 零参数 scalar carrier 机器码审查（非计时）
 
-**实测（COFF/源码）：** 当前 speed release/probes 的 `v8_direct_typed_zero_arg_scalar_method_call` 目标代码分别为 1,726/1,737 bytes，函数序言均预留 `0x328` bytes 栈空间；同一对象中的 `jsb_typed_direct_zero_arg_int_call_Node_get_child_count` 为 444 bytes。`JsBradgeValidatedObjectCall` 源码仍包含 receiver 加 `JSBRADGE_TYPED_MAX_ARGS` 个 validated argument 槽，而零参数 scalar thunk 仍以该 carrier 作为函数参数。审查报告：`.generated-checks/v8-scalar-boundary-audit/objects-1789536634552/report.json`。
+**实测（COFF/源码）：** 当前 speed release/probes 的 `v8_direct_typed_zero_arg_scalar_method_call` 目标代码分别为 1,726/1,737 bytes，函数序言均预留 `0x328` bytes 栈空间；同一对象中的 `jsb_typed_direct_zero_arg_int_call_Node_get_child_count` 为 444 bytes。`GodotTSXValidatedObjectCall` 源码仍包含 receiver 加 `GODOTTSX_TYPED_MAX_ARGS` 个 validated argument 槽，而零参数 scalar thunk 仍以该 carrier 作为函数参数。审查报告：`.generated-checks/v8-scalar-boundary-audit/objects-1789536634552/report.json`。
 
 **实测（调用关系）：** scalar callback 的机器码仍依次调用 receiver snapshot、trusted direct dispatch、record resolve、invocation lease、generated scalar thunk、Host raw ptrcall 和返回值转换；generated `Node.get_child_count` thunk 仍含首次 Host descriptor 初始化/resolve 的静态局部路径，后续通过缓存 method handle 调用 raw ptrcall。Host raw ptrcall 本身 release 机器码为 173 bytes、probes 为 182 bytes；这些是 COFF 形状事实，不是逐段纳秒计时。
 
-**由实测推导：** 当前最有证据的下一候选不是继续改 Host 或 identity，而是为零参数 bool/int/float scalar thunk 引入 receiver-only validated view，删除无参数调用携带的 16 槽 carrier；有参数/复杂返回/legacy thunk 保留旧 ABI。完整安全、包体、平台和维护模型见 [carrier 成本模型](jsbradge-zero-arg-scalar-carrier-cost-model-2026-09-16.md)。尚未修改 Runtime，尚未构建或测试该候选。
+**由实测推导：** 当前最有证据的下一候选不是继续改 Host 或 identity，而是为零参数 bool/int/float scalar thunk 引入 receiver-only validated view，删除无参数调用携带的 16 槽 carrier；有参数/复杂返回/legacy thunk 保留旧 ABI。完整安全、包体、平台和维护模型见 [carrier 成本模型](godottsx-zero-arg-scalar-carrier-cost-model-2026-09-16.md)。尚未修改 Runtime，尚未构建或测试该候选。
 
 ## 七十六、2026-09-16 receiver-only scalar carrier 最终产物与非计时验收
 
-**实测（实现范围）：** 已按第七十五节方案完成生成器级 carrier 减法。3,244 个既有 bool/int/float 标量入口在 V8 speed 下使用只含 registry/receiver 的 `JsBradgeValidatedScalarCall`，不新增另一套 API 入口。零个实际传入参数包含支持的默认参数形状；显式参数继续原 callback。compact／未选择 V8 speed 的配置通过类型别名保留完整 carrier。三类未启用的 Fast API helper 因共享生成 thunk 同步签名，未启用 Fast API。Host、引擎、identity、GC、lease 和 Node refresh 协议未改。
+**实测（实现范围）：** 已按第七十五节方案完成生成器级 carrier 减法。3,244 个既有 bool/int/float 标量入口在 V8 speed 下使用只含 registry/receiver 的 `GodotTSXValidatedScalarCall`，不新增另一套 API 入口。零个实际传入参数包含支持的默认参数形状；显式参数继续原 callback。compact／未选择 V8 speed 的配置通过类型别名保留完整 carrier。三类未启用的 Fast API helper 因共享生成 thunk 同步签名，未启用 Fast API。Host、引擎、identity、GC、lease 和 Node refresh 协议未改。
 
 **实测（最终构建）：** release SHA-256 `806e74cb952bfd0d6619f2a0b7d8ab15f8260c4e14ecc9991c198705eda12274`，69,693,440 bytes；test-probes SHA-256 `72abd0f6a55bbb4da456da67f52721158621080d0c0ea9b02003a646b2a21b62`，70,124,544 bytes。共同 sourceFingerprint 为 `2e9ff90fd40f647379d442eb61e9eb39809813be5bdb5c8e20d7bf304eac49d3`。release 大小与上一正式 aa8138f4 完全相同，净增量 0 bytes；不能从回调缩小直接预测整个 DLL 缩小。
 
-**实测（最终 COFF）：** release scalar callback 代码 1,726→1,538 bytes，probes 1,737→1,549 bytes；两者 `sub rsp` 的立即数均为 `0x328→0x118`（808→280 bytes，不包含 push 等其它栈占用）。callback 对完整 `JsBradgeValidatedObjectCall` 构造函数的调用从 1 处变为 0 处。acquire/valid/release invocation lease 和 Host raw ptrcall 函数的代码字节及重定位逐项一致；`Node.get_child_count` thunk 仍为 444 bytes。报告：[最终 COFF 对照](../../.generated-checks/v8-scalar-boundary-audit/objects-1789561139813/carrier-comparison.json)。这些是机器码事实，不是纳秒数据。
+**实测（最终 COFF）：** release scalar callback 代码 1,726→1,538 bytes，probes 1,737→1,549 bytes；两者 `sub rsp` 的立即数均为 `0x328→0x118`（808→280 bytes，不包含 push 等其它栈占用）。callback 对完整 `GodotTSXValidatedObjectCall` 构造函数的调用从 1 处变为 0 处。acquire/valid/release invocation lease 和 Host raw ptrcall 函数的代码字节及重定位逐项一致；`Node.get_child_count` thunk 仍为 444 bytes。报告：[最终 COFF 对照](../../.generated-checks/v8-scalar-boundary-audit/objects-1789561139813/carrier-comparison.json)。这些是机器码事实，不是纳秒数据。
 
 **实测（静态与真实 DLL 回归）：** generator、scalar carrier（3,244 个声明/定义/注册项及负向控制）、Fast API quarantine、call-safety、native-call-profile、trusted scalar 静态检查通过。`test:v8-speed-correctness` 的组成命令本轮分拆执行：release/probes 各自的 safety、session、binding-plan，加同一 speed arena 验证，全部退出 0，消费哈希逐一核对为上述最终产物。safety 各 16 项，新增 float 返回值和释放后拒绝；binding-plan 各 28 项语义检查及原分发计数均通过。完整默认/显式参数、跨类借用、generation、同步回调、session 重入、Node/Ref/GC、teardown 覆盖未弱化。这些有限夹具不等于长期商业会话证明。
 
@@ -3710,9 +3710,9 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 **实测（实际产物）：** release DLL SHA-256 `806e74cb952bfd0d6619f2a0b7d8ab15f8260c4e14ecc9991c198705eda12274`，sourceFingerprint `2e9ff90fd40f647379d442eb61e9eb39809813be5bdb5c8e20d7bf304eac49d3`，speed、release、testProbes=false；共同宿主仍为 `b5175a047c580b41110fa85ce2c996cec49fedfb2d3f19460285e250b8ca3a2f`，双方实际 V8 13.6.233.17，版本／产物比较资格通过。
 
-**实测（本轮及上轮读数；不是跨轮因果估计）：** 比值为 JsBradge/GodotJS 耗时几何比，越小越好。绝对均值由五个进程各自 avgNs 直接平均，不由比值反推。
+**实测（本轮及上轮读数；不是跨轮因果估计）：** 比值为 GodotTSX/GodotJS 耗时几何比，越小越好。绝对均值由五个进程各自 avgNs 直接平均，不由比值反推。
 
-| 场景 | 上轮比值 aa8138f4 | 本轮比值 806e74cb | 本轮 upper | 本轮 JsBradge 均值 ns | 本轮 GodotJS 均值 ns |
+| 场景 | 上轮比值 aa8138f4 | 本轮比值 806e74cb | 本轮 upper | 本轮 GodotTSX 均值 ns | 本轮 GodotJS 均值 ns |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | method_call | 1.4164 | 1.2681 | 1.3395 | 120.562 | 95.289 |
 | object_create_free | 1.2549 | 1.2863 | 1.3388 | 3221.881 | 2507.552 |
@@ -3724,7 +3724,7 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 **实测（其它场景与闭合）：** property_get_set=0.9620、vector3_write=0.9495；Array/Dictionary/PackedArray 场景比值为 0.5625–0.8018，均低于 1。frame_mixed 相对／绝对预算通过。blocker 为 object_create_free、object_identity_cache_hit、method_call 的 atomic catastrophic-regression，object_lifecycle、receiver_method_signature、signal_callable 家族预算，scene_churn、data_pipeline 相对预算及缺失的 long-session evidence。八项 Closed/Allowed 标志全部 false，longSession=null。
 
-**由实测推导：** 这次确实测到了新 DLL，普通调用点估计的差距从约 41.6% 缩至约 26.8%，但未达到对齐门槛，不能称为商业追平。JsBradge method_call 的直接绝对均值从 143.8471 降到 120.5618 ns；GodotJS 也从 101.6529 降到 95.2893 ns。各 run 的进程／环境并不相同，因此不能把全部减少量归因于 carrier，也不能根据其它场景比值上升就认定它们被此改动拖慢。第五对 GodotJS method_call 为 110.088 ns，其余四对约 90–93 ns；所有进程均保留，不能选掉分母较慢的进程重算正式成绩。
+**由实测推导：** 这次确实测到了新 DLL，普通调用点估计的差距从约 41.6% 缩至约 26.8%，但未达到对齐门槛，不能称为商业追平。GodotTSX method_call 的直接绝对均值从 143.8471 降到 120.5618 ns；GodotJS 也从 101.6529 降到 95.2893 ns。各 run 的进程／环境并不相同，因此不能把全部减少量归因于 carrier，也不能根据其它场景比值上升就认定它们被此改动拖慢。第五对 GodotJS method_call 为 110.088 ns，其余四对约 90–93 ns；所有进程均保留，不能选掉分母较慢的进程重算正式成绩。
 
 **未验证／后续边界：** carrier 的独立时间占比、剩余差距的各组件纳秒与其它场景比值变化的原因仍未验证。当前证据支持保留已验证的通用结构减法，但不支持再从总差额猜一个热点继续修改。后续需回到剩余实际调用链与参照源码的完整步骤对照，不自动追加优化或采样。本次单次正式授权已消耗。main、Runtime 源码、Host／引擎和冻结平台本轮未修改；脏工作树成果保留。
 
@@ -3734,9 +3734,9 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 **实测（真实问题，不是汇总耗时推测）：** 三个仅在 probes 中计数的方法在旧 speed release 中为三字节 RET 0，但仍有 15 处代码引用（plan build 1、plan dispatch 8、Node token diagnostic 6）。普通零实参标量成功路径有其中两次。进一步将旧 COFF 完整函数的非重定位字节匹配到正式 `806e74cb…` DLL，证明最终两条 CALL 均仍指向 `c2 00 00`，不是只看中间产物就推断链接结果。15 是静态引用数，包含初始化及不同调用路径，不代表每个 API 调用执行 15 次。
 
-**实测（GodotJS 对照与范围）：** GodotJS 当前普通方法通过 MethodBind::call，receiver 仍经 ObjectDB membership 校验；JsBradge 已有 generated scalar thunk / raw ptrcall，当前 speed 零 Object 实参后处理也已无 Node ownership query。两边确实有 Runtime 会话 / generation / lease 和非 Ref 对象初始强弱保活策略差异，但不能由源码差异计算各项纳秒。此次只删除没有副作用的诊断调用，不改协议、不换 identity、不取消孤儿 Node 自动回收。完整对照与五维成本见 [设计与成本模型](jsbradge-release-probe-erasure-cost-model-2026-09-17.md)。
+**实测（GodotJS 对照与范围）：** GodotJS 当前普通方法通过 MethodBind::call，receiver 仍经 ObjectDB membership 校验；GodotTSX 已有 generated scalar thunk / raw ptrcall，当前 speed 零 Object 实参后处理也已无 Node ownership query。两边确实有 Runtime 会话 / generation / lease 和非 Ref 对象初始强弱保活策略差异，但不能由源码差异计算各项纳秒。此次只删除没有副作用的诊断调用，不改协议、不换 identity、不取消孤儿 Node 自动回收。完整对照与五维成本见 [设计与成本模型](godottsx-release-probe-erasure-cost-model-2026-09-17.md)。
 
-**实测（实现）：** 仅修改 `jsbradge_typed_binding_registry.h/.cpp` 和 `v8_typed_object_arena.h/.cpp`。V8 speed、probes 关闭时，三个方法改为调用方可见的空定义；probes 保留原实现。非 V8 / compact 注册表分支不改。`note_native_slot_dispatch` 原本没有 release 代码引用，未修改；生产方法 / 属性统计未关闭。与上一正式产物的 106 项 source 清单对照，仅上述四项哈希改变，无新增或删除输入。
+**实测（实现）：** 仅修改 `godottsx_typed_binding_registry.h/.cpp` 和 `v8_typed_object_arena.h/.cpp`。V8 speed、probes 关闭时，三个方法改为调用方可见的空定义；probes 保留原实现。非 V8 / compact 注册表分支不改。`note_native_slot_dispatch` 原本没有 release 代码引用，未修改；生产方法 / 属性统计未关闭。与上一正式产物的 106 项 source 清单对照，仅上述四项哈希改变，无新增或删除输入。
 
 **实测（产物）：** release SHA `7bd7e3160aa1d07ad442380a07f68d51e7028b276a2641f581b2f9aa80e915f8`，69,692,928 bytes，较上一版减少 512 bytes；test-probes SHA `3a4865783e0bf232655c3e26a7d894ef6153f210951e38755a7dd1f0ac3a9599`，70,124,544 bytes，大小不变。共同 sourceFingerprint `245795241aa142592261d9df8aeca586bed90ade525a8a378b289b366d4695da`。
 
@@ -3758,9 +3758,9 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 **实测（实际输入）：** release SHA `7bd7e3160aa1d07ad442380a07f68d51e7028b276a2641f581b2f9aa80e915f8`，sourceFingerprint `245795241aa142592261d9df8aeca586bed90ade525a8a378b289b366d4695da`，speed / release / testProbes=false。共同宿主仍为 `b5175a047c580b41110fa85ce2c996cec49fedfb2d3f19460285e250b8ca3a2f`，双方实际 V8 13.6.233.17；版本与产物比较资格通过。与上一正式 run 的 workload contract 和 evidenceTooling 哈希集合一致。
 
-**实测（跨轮读数对照，不是因果收益）：** 比值为 JsBradge/GodotJS 耗时几何比，越小越好；ns 为五个进程直接 avgNs 的平均，不由比值反推。
+**实测（跨轮读数对照，不是因果收益）：** 比值为 GodotTSX/GodotJS 耗时几何比，越小越好；ns 为五个进程直接 avgNs 的平均，不由比值反推。
 
-| 场景 | 上轮比值 806e74cb | 本轮比值 7bd7e316 | 本轮 upper | 上轮 JsBradge ns | 本轮 JsBradge ns | 上轮 GodotJS ns | 本轮 GodotJS ns |
+| 场景 | 上轮比值 806e74cb | 本轮比值 7bd7e316 | 本轮 upper | 上轮 GodotTSX ns | 本轮 GodotTSX ns | 上轮 GodotJS ns | 本轮 GodotJS ns |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | method_call | 1.2681 | 1.1633 | 1.2203 | 120.562 | 116.570 | 95.289 | 100.322 |
 | object_create_free | 1.2863 | 1.3539 | 1.4482 | 3221.881 | 3531.790 | 2507.552 | 2617.008 |
@@ -3772,9 +3772,9 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 **实测（其它场景与完成边界）：** property_get_set=0.9184（upper 0.9986）、vector3_write=0.9961（upper 1.0935）；Array / Dictionary / PackedArray 点估计为 0.5325–0.7947。method_call 不再列为 atomic catastrophic-regression blocker，但 receiver_method_signature 家族预算仍失败；其余 blocker 为 object_create_free、object_identity_cache_hit、object_lifecycle、signal_callable、scene_churn、data_pipeline 和缺失的长期会话证据。八项 Closed/Allowed 标志仍全部 false，longSession=null；不存在“整体追平”结论。
 
-**由实测推导：** 普通调用点估计差距从 26.8% 缩至 16.3%，但 JsBradge 的直接绝对均值仅下降约 3.31%（120.562→116.570 ns），同轮 GodotJS 则增加约 5.28%。因此不能把几何比的全部改善解释为这次改动的收益。identity / signal / 混合帧 / 数据管线虽然比值下降，JsBradge 绝对均值反而上升，也不能写成这些路径被此改动加速。对象创建销毁与场景周转的比值和绝对耗时均上升；不能仅据这些跨轮变化把原因归到空调用删除。
+**由实测推导：** 普通调用点估计差距从 26.8% 缩至 16.3%，但 GodotTSX 的直接绝对均值仅下降约 3.31%（120.562→116.570 ns），同轮 GodotJS 则增加约 5.28%。因此不能把几何比的全部改善解释为这次改动的收益。identity / signal / 混合帧 / 数据管线虽然比值下降，GodotTSX 绝对均值反而上升，也不能写成这些路径被此改动加速。对象创建销毁与场景周转的比值和绝对耗时均上升；不能仅据这些跨轮变化把原因归到空调用删除。
 
-**实测（保留全部进程）：** 本轮 method_call 的第一对为 JsBradge 112.194 ns、GodotJS 111.4045 ns；其余四对 GodotJS 为 95.9265–99.7125 ns。第一对分母明显较慢仍完整保留，不选择性剔除、补样或重算正式成绩。
+**实测（保留全部进程）：** 本轮 method_call 的第一对为 GodotTSX 112.194 ns、GodotJS 111.4045 ns；其余四对 GodotJS 为 95.9265–99.7125 ns。第一对分母明显较慢仍完整保留，不选择性剔除、补样或重算正式成绩。
 
 **未验证／下一步：** 空调用删除的独立时间占比、上述跨轮变化的完整原因仍未验证。当前结果只支持“已删除真实冗余，普通调用读数小幅改善，整体目标未完成”，不支持继续承诺此类小修能解决全部差距。后续源码审查应优先处理场景周转及对象创建 / 销毁的共同路径，对齐参照实现的实际步骤和生命周期职责；不能从本表猜一个组件成本就改 Runtime。本轮不追加实现或测试，正式授权已消耗。
 
@@ -3786,15 +3786,15 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 **实测（源码及既有产物）：** 已对齐双方创建/挂树/摘树/free 与场景信号事务，而非由汇总差额猜热点。正常销毁确认且立即回收的源码路径会四次进入同一 record 的 identity erase；首轮撤销之后三次仍可加锁查表。分配与回收分别保留 5/8 条原子字段重置 `xchg`。带有效函数连接的成功断连事务执行查询/断连/再查询，每次重建 Callable 及其状态。上述计数均带路径条件，不是新采集的动态计数，也不是纳秒数据。六个关键函数完整非重定位字节已与第七十九节同一正式 DLL 唯一匹配。
 
-**由实测推导：** 已找到具体的重复清理及重复准备工作，下一项应聚焦公共 record 退役职责去重，而不是继续改单个 Node 方法。GodotJS 非 Ref Node 初始强引用策略与 JsBradge 孤儿自动回收不同；引擎虽会清理信号，但不能因此删去现有取消销毁/回滚合同。保留 Host、identity map、GC、lease 和失效协议，不新增缓存或无锁变体。
+**由实测推导：** 已找到具体的重复清理及重复准备工作，下一项应聚焦公共 record 退役职责去重，而不是继续改单个 Node 方法。GodotJS 非 Ref Node 初始强引用策略与 GodotTSX 孤儿自动回收不同；引擎虽会清理信号，但不能因此删去现有取消销毁/回滚合同。保留 Host、identity map、GC、lease 和失效协议，不新增缓存或无锁变体。
 
 **未验证：** 全部性能差距及跨轮变化的因果归属、各步骤时间占比、删除后的收益均未闭合；原子初始化尚缺完整 producer 静默期证明，禁止直接弱化内存序。未修改 Runtime、未构建或执行非计时 Runtime 测试、未采样；正式成绩与八项未闭合状态仍为第七十九节。只新增审查文档和离线证据工具/报告。
 
-逐步骤源码、五维成本与安全边界见 [生命周期源码审查](jsbradge-lifecycle-source-audit-2026-09-17.md)。最终链接证明 SHA `5ba43bb1f0a819bec2714b4d780ff36b478aeb3111054fb1c91164b09f2dda34`，路径 `.generated-checks/v8-scalar-boundary-audit/linked-lifecycle-proof-1789611113178.json`。该离线工具不启动 Runtime 或 benchmark。
+逐步骤源码、五维成本与安全边界见 [生命周期源码审查](godottsx-lifecycle-source-audit-2026-09-17.md)。最终链接证明 SHA `5ba43bb1f0a819bec2714b4d780ff36b478aeb3111054fb1c91164b09f2dda34`，路径 `.generated-checks/v8-scalar-boundary-audit/linked-lifecycle-proof-1789611113178.json`。该离线工具不启动 Runtime 或 benchmark。
 
 ## 八十一、2026-09-17 recycle 重复 identity erase 删除与限定验收
 
-**实测（范围与设计）：** 实施前已在[审查稿第八节](jsbradge-lifecycle-source-audit-2026-09-17.md)写明 detach 八个调用点、两个成功出口及失败后置条件。Runtime 只删除 `recycle_record_on_owner_thread` 紧随成功 detach 的那一次显式 erase，保留首次撤销、锁、pointer/runtime/generation 匹配、lease/队列 guard、全部原子内存序、取消销毁、信号事务和其它调用者。正常立即回收源码路径的四次索引删除入口变为三次；没有把尚未证明的剩余重复一并删掉。
+**实测（范围与设计）：** 实施前已在[审查稿第八节](godottsx-lifecycle-source-audit-2026-09-17.md)写明 detach 八个调用点、两个成功出口及失败后置条件。Runtime 只删除 `recycle_record_on_owner_thread` 紧随成功 detach 的那一次显式 erase，保留首次撤销、锁、pointer/runtime/generation 匹配、lease/队列 guard、全部原子内存序、取消销毁、信号事务和其它调用者。正常立即回收源码路径的四次索引删除入口变为三次；没有把尚未证明的剩余重复一并删掉。
 
 **实测（回归与旧门禁维护）：** 新增 recycle 无重复 erase、detach 两个成功出口和失败不回收断言，在原实现上先失败，改后通过。arena、single-validation-free、invocation-lease、call-safety 静态检查通过。额外运行 single-validated-receiver 发现两个旧检查组不适配此前 helper 拆分和动态产物标签；将本次 Runtime 单行变更在读取时还原后仍同样失败，确认不是本次引入。已沿现有 snapshot impl、native validator、prepared invoker、codec 和 artifact descriptor 接线更新断言，保留 token role/epoch、receiver class、Object 参数、Ref 归还与 provenance/build 检查，未绕过这些检查；更新后通过。五项最终静态检查各自退出码均为 0，证据工具逐项断言，未用 PowerShell 后一命令的成功掩盖前一失败。
 
@@ -3810,31 +3810,31 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 ## 八十二、2026-09-17 scene_churn 信号接线补正（只读）
 
-**实测（正式归档入口及源码）：** 五份 JsBradge 和五份 GodotJS 正式入口逐份哈希核对完成。scene_churn 的 JsBradge 新节点使用 generic `connect("tree_exited", fn)`，不是 `connectTreeExited(fn)`；generic method 215627 没有调用 typed-signal 缓存登记。arena 仅在 typed-signal remember 中设置 has_signal_connections，未登记的新节点在 pre-disconnect 事务入口早返回。因此此前将该事务反复构造 Callable 排为本场景的优先优化目标，接线依据不成立；撤下该优先级，不实施尚未动手的复用方案。第八十一节 recycle 减法是公共路径上的独立修复，不受此纠正影响。
+**实测（正式归档入口及源码）：** 五份 GodotTSX 和五份 GodotJS 正式入口逐份哈希核对完成。scene_churn 的 GodotTSX 新节点使用 generic `connect("tree_exited", fn)`，不是 `connectTreeExited(fn)`；generic method 215627 没有调用 typed-signal 缓存登记。arena 仅在 typed-signal remember 中设置 has_signal_connections，未登记的新节点在 pre-disconnect 事务入口早返回。因此此前将该事务反复构造 Callable 排为本场景的优先优化目标，接线依据不成立；撤下该优先级，不实施尚未动手的复用方案。第八十一节 recycle 减法是公共路径上的独立修复，不受此纠正影响。
 
-**实测（实际准备差异）：** GodotJS 的场景状态在计时外一次 Callable.create，循环中复用；JsBradge 循环每次连接传原始 JS function，通用转换每次创建 V8JsFunctionCallable/shared state/Global。相关 bindings、generated 注册及 signature entry 与正式 DLL 输入哈希一致。这是确定的路径/准备工作差异，不是测得的组件成本；64/512 节点连接信号，不把该项扩大为全部节点或无信号场景的根因。
+**实测（实际准备差异）：** GodotJS 的场景状态在计时外一次 Callable.create，循环中复用；GodotTSX 循环每次连接传原始 JS function，通用转换每次创建 V8JsFunctionCallable/shared state/Global。相关 bindings、generated 注册及 signature entry 与正式 DLL 输入哈希一致。这是确定的路径/准备工作差异，不是测得的组件成本；64/512 节点连接信号，不把该项扩大为全部节点或无信号场景的根因。
 
 **实测（覆盖范围纠正）：** session 的 `owner.connect("lifetime_probe", callback)` 也为 generic 路线，其取消销毁后连接可用验证不等于 typed-signal pre-disconnect/rollback 动态覆盖。后续若动 typed-signal 事务，必须单独补命中证明，不能借用该夹具宣布通过。
 
 **未验证／下一步：** 通用 Function→Callable 适配的独立耗时、安全可删除步骤以及剩余差距均未闭合。下一步按这条实际链路对照参照，先写兼容/所有权边界；不修改 workload 获取更好成绩，不要求业务手工管理，不引入未经审查的缓存。本轮只有审计脚本、证据和文档，未改 Runtime/Host/引擎、未构建或执行测试/benchmark。当前产物仍为第八十一节，正式成绩仍为第七十九节。
 
-证据：[十份入口与接线审计](../../.generated-checks/v8-scalar-boundary-audit/scene-signal-route-1789618251894.json)，SHA `ab0851b801e5fbe542440e2f7ec34a8dde70ce3d5404d54592f434ac87667e2b`；细节见[源码审查第九节](jsbradge-lifecycle-source-audit-2026-09-17.md)。
+证据：[十份入口与接线审计](../../.generated-checks/v8-scalar-boundary-audit/scene-signal-route-1789618251894.json)，SHA `ab0851b801e5fbe542440e2f7ec34a8dde70ce3d5404d54592f434ac87667e2b`；细节见[源码审查第九节](godottsx-lifecycle-source-audit-2026-09-17.md)。
 
 ## 八十三、2026-09-18 对象参数生命周期差异源码闭环
 
-**实测（双方源码与正式 workload 接线）：** 已确认当前对象周转的关键共同路径不是“每个 Node 方法调用后都 query”。JsBradge speed 对零 Object 参数的 receiver 只做 lease/generation 存活证明；但 Node `add_child`/`remove_child`（generated method id 3003/3004）各带一个 Object 参数，调用后该参数 token 进入 `refresh_js_owned_node_state`，对有效 JS-owned Node 调用 Host `query_binding_state`，必要时更新 attached/引用投影。`object_create_free` 的挂树/摘树和 `scene_churn` 的对应操作均静态命中此参数侧路径。没有运行时计数，本段的“两次/事务”是源码可达次数，不是动态样本。
+**实测（双方源码与正式 workload 接线）：** 已确认当前对象周转的关键共同路径不是“每个 Node 方法调用后都 query”。GodotTSX speed 对零 Object 参数的 receiver 只做 lease/generation 存活证明；但 Node `add_child`/`remove_child`（generated method id 3003/3004）各带一个 Object 参数，调用后该参数 token 进入 `refresh_js_owned_node_state`，对有效 JS-owned Node 调用 Host `query_binding_state`，必要时更新 attached/引用投影。`object_create_free` 的挂树/摘树和 `scene_churn` 的对应操作均静态命中此参数侧路径。没有运行时计数，本段的“两次/事务”是源码可达次数，不是动态样本。
 
-**实测（GodotJS 对照）：** GodotJS 同一事务从 `_godot_object_method` 进入 `TypeConvert::js_to_gd_obj`/`js_to_gd_var`，随后直接 `MethodBind::call`。它同样通过 ObjectDB、binding handle 和 V8 Global 保证对象有效，但本次普通绑定路径没有 JsBradge 的 Runtime Host `query_binding_state` 或 JS-owned Node 状态投影步骤。两条路线的差异来自所有权合同：JsBradge 要在 Runtime 与 Host 分离下维持 attached→强/弱引用投影及孤儿自动回收；GodotJS 让引擎 ObjectDB/绑定回调承担唯一权威。
+**实测（GodotJS 对照）：** GodotJS 同一事务从 `_godot_object_method` 进入 `TypeConvert::js_to_gd_obj`/`js_to_gd_var`，随后直接 `MethodBind::call`。它同样通过 ObjectDB、binding handle 和 V8 Global 保证对象有效，但本次普通绑定路径没有 GodotTSX 的 Runtime Host `query_binding_state` 或 JS-owned Node 状态投影步骤。两条路线的差异来自所有权合同：GodotTSX 要在 Runtime 与 Host 分离下维持 attached→强/弱引用投影及孤儿自动回收；GodotJS 让引擎 ObjectDB/绑定回调承担唯一权威。
 
 **由实测推导：** 这是能同时命中正式对象/场景负载、并由双方实际调用图证明的结构性差异；它解释了为什么对象周转类路径比零参数普通调用更容易落后，但不提供任何单独纳秒占比，也不能解释全部几何差距。Generic Function→Callable 转换、显式 create/free/record 退役和引擎绑定差异仍分别存在。
 
 **未验证／禁止的直接结论：** 不能把参数侧 query 直接删掉：`add_child`/`remove_child` 正在改变 child 的 attached 状态，跳过它可能破坏弱引用和自动回收语义；也不能按方法 ID 特调。若要减掉这一步，必须先设计通用“native 调用报告受影响对象最终 binding state”的协议，证明同步重入、ABA/generation、Host 失败、取消销毁、GC/弱回调和线程归属，并核对包体、四平台适用性、维护成本与 Amdahl 上限。当前没有修改 Runtime、Host 或引擎，没有重跑或补样正式 benchmark；最新正式成绩仍为第七十九节，未闭合标志不变。
 
-详细调用图与下一步协议边界见[生命周期源码审查第十节](jsbradge-lifecycle-source-audit-2026-09-17.md)。
+详细调用图与下一步协议边界见[生命周期源码审查第十节](godottsx-lifecycle-source-audit-2026-09-17.md)。
 
 ## 八十四、2026-09-18 当前 ABI 无法无代价携带对象状态
 
-**实测（Host/Runtime 源码）：** `JsBradgeEngineTypedHostV1::call_raw_ptrcall` 只接收 method、object、arguments、return_value，返回值只有成功/失败；Host 内部直接执行 `MethodBind::ptrcall`。Runtime 的 prepared native call 在 ptrcall 后只得到该布尔结果，再由 V8 层单独进入 `refresh_v8_typed_node_snapshots_after_native_call`。当前 ABI 没有可复用的“调用结果附带最终 binding state”通道。
+**实测（Host/Runtime 源码）：** `GodotTSXEngineTypedHostV1::call_raw_ptrcall` 只接收 method、object、arguments、return_value，返回值只有成功/失败；Host 内部直接执行 `MethodBind::ptrcall`。Runtime 的 prepared native call 在 ptrcall 后只得到该布尔结果，再由 V8 层单独进入 `refresh_v8_typed_node_snapshots_after_native_call`。当前 ABI 没有可复用的“调用结果附带最终 binding state”通道。
 
 **由实测推导：** 因此参数侧 `query_binding_state` 不是可以在 Runtime 内凭猜测删掉的冗余。要安全消除它，必须扩展 Host/engine ABI 返回状态、增加引擎树变更通知，或建立逐 API 状态转移白名单；前两者改变本阶段冻结的 Host/引擎协议，后者既不能覆盖 Godot 扩展方法，也无法自动证明失败、重入、跨对象副作用和 ABA/generation。当前应继续找不依赖状态观测的已证明重复工作，不把 `add_child`/`remove_child` 做成单 API 特调。
 
@@ -3842,11 +3842,11 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 ## 八十五、2026-09-20 generic Function→Callable 复用设计（未实现）
 
-**实测（参照与当前路径）：** GodotJS 的 `Environment::get_cached_function` 使用 V8 弱键与 `TStrongRef` 引用计数；正式 `scene_churn` 在计时外建立一次 `Callable`，循环内复用。JsBradge 虽已给 JS Function 写入稳定 identity token，但 generic Function→Callable 每次仍新建 `V8JsFunctionCallable`、shared state、context/function Global 和全局 weak-state 登记，且发生在循环内。
+**实测（参照与当前路径）：** GodotJS 的 `Environment::get_cached_function` 使用 V8 弱键与 `TStrongRef` 引用计数；正式 `scene_churn` 在计时外建立一次 `Callable`，循环内复用。GodotTSX 虽已给 JS Function 写入稳定 identity token，但 generic Function→Callable 每次仍新建 `V8JsFunctionCallable`、shared state、context/function Global 和全局 weak-state 登记，且发生在循环内。
 
 **工程提案（未实现）：** 仅对不带 typed-signal owner 的 generic Function→Callable 增加 arena 内 token→weak state 缓存；每个连接仍创建独立 `CallableCustom` wrapper，只共享仍被至少一个 Callable 持有的执行 state。缓存不强持有 V8 Function，不改对象 pointer map、Host ABI、Node ownership 或 GC 协议；带 `V8DirectSignalCallableOwner` 的 typed-signal 路径不复用该缓存。
 
-**未验证／准入条件：** 共享 state 时最后一个 wrapper 才能 invalidate；必须验证 Callable copy/断连/GC/registry teardown/跨线程 deferred cleanup 和旧 runtime token 隔离。未完成非计时回归前不改 Runtime；未获新的单次正式授权前不跑 benchmark。五维成本与完整验收顺序见[生命周期源码审查第十一节](jsbradge-lifecycle-source-audit-2026-09-17.md)。
+**未验证／准入条件：** 共享 state 时最后一个 wrapper 才能 invalidate；必须验证 Callable copy/断连/GC/registry teardown/跨线程 deferred cleanup 和旧 runtime token 隔离。未完成非计时回归前不改 Runtime；未获新的单次正式授权前不跑 benchmark。五维成本与完整验收顺序见[生命周期源码审查第十一节](godottsx-lifecycle-source-audit-2026-09-17.md)。
 
 ## 八十六、2026-09-20 Function→Callable 共享状态实施与非计时验收
 
@@ -3856,7 +3856,7 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 **实测（非计时行为）：** `node tests/run-engine-object-host-arena-validation.cjs --binding-profile=speed` 退出码 0。真实 fixture 返回 `sharedFunctionStateReused=true`、`sharedFunctionStateSurvivesOneWrapper=true`、`sharedFunctionStateCleansAfterLastWrapper=true`；既有 dispose、foreign-context、signal 返回值、Node/Ref/GC、Object Host arena 断言均通过。没有启动正式 benchmark，没有新增正式样本。
 
-**由实测源码推导：** 正式 `scene_churn` 的 JsBradge generic `Object.connect` 每次传原始 Function，GodotJS 在计时外复用 Callable；当前缓存位于这条实际差异的转换入口，但每个 cycle 对每个新节点只创建一个 transient wrapper，随后立即 `free()` 节点并释放连接，源码不能证明跨 cycle 有同时存活 wrapper，当前也没有运行时命中计数。因此不能宣称正式 `scene_churn` 已命中缓存或已经获得性能收益。它不删除 Node `add_child/remove_child` 的对象状态 query，也不减少 Host 生命周期步骤；当前只能确认结构和生命周期正确，不能宣称追平 GodotJS。
+**由实测源码推导：** 正式 `scene_churn` 的 GodotTSX generic `Object.connect` 每次传原始 Function，GodotJS 在计时外复用 Callable；当前缓存位于这条实际差异的转换入口，但每个 cycle 对每个新节点只创建一个 transient wrapper，随后立即 `free()` 节点并释放连接，源码不能证明跨 cycle 有同时存活 wrapper，当前也没有运行时命中计数。因此不能宣称正式 `scene_churn` 已命中缓存或已经获得性能收益。它不删除 Node `add_child/remove_child` 的对象状态 query，也不减少 Host 生命周期步骤；当前只能确认结构和生命周期正确，不能宣称追平 GodotJS。
 
 **未验证／下一步：** 当前 DLL 的正式命中率、独立成本、scene_churn/object_create_free 比值和长期收益未测；旧 benchmark 成绩不继承。需要新的单次 Windows V8 speed 授权后，才可用本 DLL 做完整正式样本。compact、Android、微信/抖音仍未构建或验收。
 
@@ -3864,17 +3864,17 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 **实测（参照实现）：** GodotJS 的 `Callable.create(fn)` 是注入层 helper，不是普通 Godot builtin `(variant, method)` 调用。它在计时外把 Function 登记到 `Environment::function_refs_`/`function_bank_`，创建 `JSCallable`，再以持久 `Variant::CALLABLE` wrapper 传入 generic `Object.connect`；计时循环只复制已有 Callable。
 
-**实测（JsBradge）：** 当前 generic `Object.connect(signal, fn)` 每次仍从 raw V8 Function 进入 `make_v8_function_callable`，建立独立 `V8JsFunctionCallable`/engine `CallableCustom`。第八十六节的弱状态缓存只共享 V8 Context/Function Global，不能共享 engine-owned `CallableCustom`；正式 `scene_churn` 的源码不能证明跨 cycle 有重叠 wrapper，因此不能写成已命中或已产生收益。
+**实测（GodotTSX）：** 当前 generic `Object.connect(signal, fn)` 每次仍从 raw V8 Function 进入 `make_v8_function_callable`，建立独立 `V8JsFunctionCallable`/engine `CallableCustom`。第八十六节的弱状态缓存只共享 V8 Context/Function Global，不能共享 engine-owned `CallableCustom`；正式 `scene_churn` 的源码不能证明跨 cycle 有重叠 wrapper，因此不能写成已命中或已产生收益。
 
-**实测（所有权硬边界）：** JsBradge 通过 godot-cpp GDExtension ABI 创建 `CallableCustom`，引擎私有 refcount 和最终 `free_func` 不向 Runtime 暴露。裸指针缓存存在 use-after-free/ABA；强持有一个 Callable 又没有最后副本通知，会把 callback 保活到 registry teardown。故不实施裸 `CallableCustom` 全局缓存，也不把第八十六节弱 state cache 描述成 GodotJS 的等价实现。
+**实测（所有权硬边界）：** GodotTSX 通过 godot-cpp GDExtension ABI 创建 `CallableCustom`，引擎私有 refcount 和最终 `free_func` 不向 Runtime 暴露。裸指针缓存存在 use-after-free/ABA；强持有一个 Callable 又没有最后副本通知，会把 callback 保活到 registry teardown。故不实施裸 `CallableCustom` 全局缓存，也不把第八十六节弱 state cache 描述成 GodotJS 的等价实现。
 
 **工程方案（设计，尚未实现）：** 增加 Windows V8 可选的 `Callable.create(fn)` 单函数形式：一次生成正常 `Variant::CALLABLE` native wrapper，之后由业务显式复用；原 `(variant, method)` 形式不变。wrapper 仍由现有 native Variant arena/weak lifetime 回收，每条 engine Callable copy 仍走 Godot ABI。两参数 `self` 绑定先不宣称支持，避免把 GodotJS 的 ObjectID/`this` 语义偷换成全局对象。
 
-**五维边界：** 删除的是循环内重复 Function→Callable 准备，不删除连接复制、断连、Node free、Host query 或 identity/GC 协议；不增加第二种 identity cache；Windows V8 可先验收，Android V8、微信/抖音和其它冻结平台不继承；包体、维护成本和实际 Amdahl 上限需构建/测量后填写。参照实现补齐后，JsBradge 的 generated typed 路由、可诊断 Host/Runtime 边界和可选交付模式仍是产品价值。
+**五维边界：** 删除的是循环内重复 Function→Callable 准备，不删除连接复制、断连、Node free、Host query 或 identity/GC 协议；不增加第二种 identity cache；Windows V8 可先验收，Android V8、微信/抖音和其它冻结平台不继承；包体、维护成本和实际 Amdahl 上限需构建/测量后填写。参照实现补齐后，GodotTSX 的 generated typed 路由、可诊断 Host/Runtime 边界和可选交付模式仍是产品价值。
 
 **验收顺序：** 先增加先红后绿的 JS facade/bridge/native-wrapper 源码回归；再构建 Windows V8 speed/probes，做非计时 wrapper 复制、跨 context/registry、GC/dispose 和 Host/identity 不绕过验证；最后才在重新取得单次授权后跑正式 benchmark。旧成绩不能继承。
 
-**由实测推导：** 目前已能确定的一条差距来自“GodotJS 把 Callable 准备放在计时外，JsBradge 在循环内从 raw Function 自动适配”，而不是简单的代码风格差异。第八十六节的安全缓存修复了重复 V8 state 准备，但没有改变公开 API 的持有时机。
+**由实测推导：** 目前已能确定的一条差距来自“GodotJS 把 Callable 准备放在计时外，GodotTSX 在循环内从 raw Function 自动适配”，而不是简单的代码风格差异。第八十六节的安全缓存修复了重复 V8 state 准备，但没有改变公开 API 的持有时机。
 
 **未验证：** 单函数 factory 的独立耗时、正式 `scene_churn` 改善、两参数 self 语义、长期会话内存峰值及其它平台包体均未验证；最新正式 run 仍为第七十九节，八项闭合标志不变。
 
@@ -3886,7 +3886,7 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 **实测（真实 DLL、非计时）：** `node tests/run-engine-object-host-arena-validation.cjs --binding-profile=speed` 退出 0。两个 arena phase 的 factory 字段均为 true：namespace callback 已安装、返回 branded Callable、复制后两个 Callable 都可调用、释放/`dispose` 后 record 安全退役；既有 Host/Ref/GC、foreign-context、identity 和 shared state probe 同时通过。未启动 benchmark。
 
-**由实测推导：** 这条路径把参照实现的“准备在计时外完成、循环内只复制 Callable”能力作为显式 API 提供给 JsBradge 业务；它不等于自动改变现有 workload，也不等于总性能追平。正式 `scene_churn` 仍传 raw Function，因此不能继承旧成绩或宣称收益。
+**由实测推导：** 这条路径把参照实现的“准备在计时外完成、循环内只复制 Callable”能力作为显式 API 提供给 GodotTSX 业务；它不等于自动改变现有 workload，也不等于总性能追平。正式 `scene_churn` 仍传 raw Function，因此不能继承旧成绩或宣称收益。
 
 **未验证／下一步：** factory 的独立纳秒成本、正式比值、两参数 `self` 语义、长期峰值及四平台包体未验证。只有在新的单次 Windows V8 speed 授权后，才可把 benchmark 入口改为显式 `Callable.create(fn)` 并采样；旧正式 run 不可继承。
 
@@ -3906,9 +3906,9 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 ## 九十、2026-09-20 Callable 输入接线补正与验证边界（2026-09-21 复核）
 
-**实测（保留失败）：** 前一次 run `windows-v8-canonical-mechanisms-20260920T093042Z-37580` 的 JsBradge slot 1 在 raw publication 前因 `JSB_TYPED_BINDING_CALLBACK_FAILED:JSB_TYPE_MISMATCH:Native container descriptors do not match this generated method signature.` 退出。原 `failure-manifest.json` 和日志完整保留；JsBradge 日志 SHA 为 `f6ff60e7fe21ed68d97d9866e1888212b65f70f04b7255e0043c5fb3d21f3178`。它没有形成一轮有效对比，不续跑、不补样、不覆盖。本节修复后的新 DLL 不继承 `06599e3c…` 的验证成绩。
+**实测（保留失败）：** 前一次 run `windows-v8-canonical-mechanisms-20260920T093042Z-37580` 的 GodotTSX slot 1 在 raw publication 前因 `JSB_TYPED_BINDING_CALLBACK_FAILED:JSB_TYPE_MISMATCH:Native container descriptors do not match this generated method signature.` 退出。原 `failure-manifest.json` 和日志完整保留；GodotTSX 日志 SHA 为 `f6ff60e7fe21ed68d97d9866e1888212b65f70f04b7255e0043c5fb3d21f3178`。它没有形成一轮有效对比，不续跑、不补样、不覆盖。本节修复后的新 DLL 不继承 `06599e3c…` 的验证成绩。
 
-**实测（源码核验与修复）：** `snapshot_v8_native_call_argument` 识别 native Variant wrapper 后，原来只形成 descriptor/view，供 generated codec 消费的普通 `JsBradgeNativeValue` 仍是 NIL。当前在验证 view.input 与 Variant 类型一致后，建立拥有值生命周期的 `Variant` snapshot；`dispatch_v8_native_method_plan` 和 `v8_signature_native_method_call` 只对 generated 签名中的 CALLABLE 输入槽接纳这种 native wrapper，其它 native container 槽和 OUTPUT/INOUT 继续拒绝。不是按 `Object.connect` 方法 ID 特判，也未移除 receiver、registry、epoch/generation、参数类型或调用后 Node 收敛校验。旧正式日志没有 JS 调用栈，不能仅凭这条共享错误文字断言当时具体在哪个 API 抛出。
+**实测（源码核验与修复）：** `snapshot_v8_native_call_argument` 识别 native Variant wrapper 后，原来只形成 descriptor/view，供 generated codec 消费的普通 `GodotTSXNativeValue` 仍是 NIL。当前在验证 view.input 与 Variant 类型一致后，建立拥有值生命周期的 `Variant` snapshot；`dispatch_v8_native_method_plan` 和 `v8_signature_native_method_call` 只对 generated 签名中的 CALLABLE 输入槽接纳这种 native wrapper，其它 native container 槽和 OUTPUT/INOUT 继续拒绝。不是按 `Object.connect` 方法 ID 特判，也未移除 receiver、registry、epoch/generation、参数类型或调用后 Node 收敛校验。旧正式日志没有 JS 调用栈，不能仅凭这条共享错误文字断言当时具体在哪个 API 抛出。
 
 **实测（当前产物）：** Windows V8 speed release SHA 为 `d0c625e72802c55934a82441a87f9d726dd4d91321d78837dfda01a74dbf9bd5`，69,744,128 bytes；test-probes SHA 为 `7c88da75065d2cc13d94a3523c28d35ed6288b30d05de5438900ed0a493e94c9`。两者 sourceFingerprint 均为 `01a735aa80cc0862c2171d6745daf1fd91f421d434b35e1d5a250f1d86fd74dc`；release/probes 的 inputFingerprint 分别为 `6af0a2eb2ada516b495d3d3b21e28f30b89d57e77300b5402af2eddc578df274`、`7fa94648fb9ea05fc84568fe024a94e9099642c8faf5e6bd709261ec03d19639`。相对第七十九节正式 release，文件增加 51,200 bytes；这是整批产物差额，不是单个函数的包体成本。未构建 compact 或冻结平台，不能把 speed 包体／性能结论推广到其它交付模式和平台。
 
@@ -3919,7 +3919,7 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 **实测（测试边界）：** 本轮 `v8-native-callable-method-regression`、`callable-function-factory-regression`、canonical workload source 回归、artifact freshness 回归、诊断脚本语法检查和 `npm run check` 通过。2026-09-21 只读复核仍有以下失败，未修改断言以获得通过：
 
 - `v8-native-slot-kernel-regression`：转入 native-plan admission 断言后，仍要求旧的 OUTPUT 与 NATIVE_VARIANT 合并拒绝表达式。
-- `v8-native-slot-generation-regression`：静态扫描器不认识 `#if defined(JSBRADGE_WITH_V8) && JSBRADGE_NATIVE_CALL_SPEED`。
+- `v8-native-slot-generation-regression`：静态扫描器不认识 `#if defined(GODOTTSX_WITH_V8) && GODOTTSX_NATIVE_CALL_SPEED`。
 - `v8-native-variant-ptrcall-view-regression`：view 安装、wrong-runtime 顺序与 frame/ptrcall 源码匹配共 3 项失败。
 - `v8-native-slot-classifier-regression`：旧断言禁止 native-variant 分支含 `set_source`／抛错，与本次 snapshot 补正冲突。
 - `project-doc-status-regression`：预期文档清单与工作树内保留的成本模型／审计文档不一致；未删除既有成果。
@@ -3932,7 +3932,7 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 
 **实测（准入与执行）：** `validate:windows-v8-canonical-admission -- --binding-profile=speed` 退出 0，报告为 `.generated-checks/windows-v8-canonical-commercial/admission/1789902685096-34544.json`，artifactsValid、preSamplingVersionQualified、startupPreflightQualified 均为 true。startup receipt SHA 为 `d5b202b5259caa189760989295c6f4076169c8114ca8b3d1b0396b8e31507be9`。随后本次单次授权只执行一次 `benchmark:windows-v8-canonical-mechanisms -- --binding-profile=speed`，run 为 `windows-v8-canonical-mechanisms-20260920T111135Z-26420`，报告生成于 `2026-09-20T11:31:50.298Z`。控制器和十个正式进程全部退出 0，没有重试、补样或拼接。
 
-**实测（消费输入）：** 五个 JsBradge 正式进程均消费第九十节同一个 release DLL／sourceFingerprint／entry.js；十个进程的 worktree 快照相同，HEAD 为 `040349fd61ebcb93c6c13b1b6aa3f28a40ce6a34`，dirty=true，patchSha 为 `18d0c90b2fb1c9aa84fbe57a90d57428fd94903d68641375b1ff680ca0a12d8b`。双方共享 Godot 4.6.2 template-release host，SHA `b5175a047c580b41110fa85ce2c996cec49fedfb2d3f19460285e250b8ca3a2f`，各进程实际 V8 版本均为 `13.6.233.17`，亲和性 `0xfff`、优先级 High。GodotJS commit 为 `b1d8b3f4d4688d216657364ddc53db0813444411`。封存文档的后续变动不改变这些采样时输入快照。
+**实测（消费输入）：** 五个 GodotTSX 正式进程均消费第九十节同一个 release DLL／sourceFingerprint／entry.js；十个进程的 worktree 快照相同，HEAD 为 `040349fd61ebcb93c6c13b1b6aa3f28a40ce6a34`，dirty=true，patchSha 为 `18d0c90b2fb1c9aa84fbe57a90d57428fd94903d68641375b1ff680ca0a12d8b`。双方共享 Godot 4.6.2 template-release host，SHA `b5175a047c580b41110fa85ce2c996cec49fedfb2d3f19460285e250b8ca3a2f`，各进程实际 V8 版本均为 `13.6.233.17`，亲和性 `0xfff`、优先级 High。GodotJS commit 为 `b1d8b3f4d4688d216657364ddc53db0813444411`。封存文档的后续变动不改变这些采样时输入快照。
 
 **实测（只读审计）：** 40 份 sample/raw/provenance/log 哈希、十个不同 PID、25 场景 × 20 轮 × 十进程的 5,000 个原始值与均值复核通过。canonical 报告按原 input 和 generatedAt 精确重建一致；core 工具重新验证证据并得到 `coreEvidenceValid=true`。审计没有启动 Runtime 或产生新计时值。证据根为 `.generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20260920T111135Z-26420/`：
 
@@ -3945,9 +3945,9 @@ speed 的 512 字节增加属于共享早分支与布局，不能由此推断运
 | orchestration-processes.json | `e824ab122205ecdb187c5c0db8698ce1b50433ccde45c22cc27434997f516d07` |
 | `.generated-checks/v8-scalar-boundary-audit/windows-v8-canonical-mechanisms-20260920T111135Z-26420-audit.json` | `0199526bd7775bedba9ab9fe61e9a86d39f0b82edd4bf8ec0f22e6002657fb6c` |
 
-**实测（完整读数）：** ratio 为五对进程的 JsBradge/GodotJS 耗时几何比，越低越好；upper 是报告的 bootstrap 上界。两列 ns 是分别读取五个进程 avgNs 后的算术均值，不是由比值反推；组合负载单位是每逻辑 round，不能与单 API 行相减估算组件成本。
+**实测（完整读数）：** ratio 为五对进程的 GodotTSX/GodotJS 耗时几何比，越低越好；upper 是报告的 bootstrap 上界。两列 ns 是分别读取五个进程 avgNs 后的算术均值，不是由比值反推；组合负载单位是每逻辑 round，不能与单 API 行相减估算组件成本。
 
-| 场景 | ratio | upper | JsBradge ns | GodotJS ns |
+| 场景 | ratio | upper | GodotTSX ns | GodotJS ns |
 | --- | ---: | ---: | ---: | ---: |
 | object_create_free | 1.244330 | 1.251086 | 3016.719 | 2424.444 |
 | object_return_first_materialization | 1.121883 | 1.147486 | 21967.466 | 19572.654 |
@@ -3996,9 +3996,9 @@ canonicalMechanismMatrixClosed、commercialWorkloadsClosed、windowsCanonicalPer
 
 ## 九十二、2026-09-21 通用数字 ID Callable 输入合同修复与真实 DLL 非计时验收
 
-**实测（源码调用图与确定性根因）：** 通用数字 ID 入口 `v8_typed_method_call` 先用 `v8_value_to_typed_descriptor` 快照参数，再由 `resolve_v8_typed_call_objects` 把 `descriptor.value` 复制进有界 `JsBradgeTypedCallFrame`；生成 direct 入口则直接消费 `native_variant_view`。原生 Variant wrapper 在 descriptor 分支中只安装了已校验的 `native_variant_view`，没有填充普通 `descriptor.value`，所以 numeric-ID frame 中该槽位仍是 NIL；`jsbradge_invoke_native_method_frame` 随后按 `frame.data()[index]` 做 `compact_from_typed_value`，合法的 `Variant::CALLABLE` 因此确定性地变成 `JSB_TYPE_MISMATCH`。这不是 Host、Object.connect 或 GC 的猜测，而是同一参数从生成 direct 路线与 generic frame 路线的源码接线差异。
+**实测（源码调用图与确定性根因）：** 通用数字 ID 入口 `v8_typed_method_call` 先用 `v8_value_to_typed_descriptor` 快照参数，再由 `resolve_v8_typed_call_objects` 把 `descriptor.value` 复制进有界 `GodotTSXTypedCallFrame`；生成 direct 入口则直接消费 `native_variant_view`。原生 Variant wrapper 在 descriptor 分支中只安装了已校验的 `native_variant_view`，没有填充普通 `descriptor.value`，所以 numeric-ID frame 中该槽位仍是 NIL；`godottsx_invoke_native_method_frame` 随后按 `frame.data()[index]` 做 `compact_from_typed_value`，合法的 `Variant::CALLABLE` 因此确定性地变成 `JSB_TYPE_MISMATCH`。这不是 Host、Object.connect 或 GC 的猜测，而是同一参数从生成 direct 路线与 generic frame 路线的源码接线差异。
 
-**实测（TDD 先红后绿与最小修复）：** 新增 `tests/v8-native-callable-generic-entry-regression.cjs`；旧代码先因缺少 native view→普通 Variant snapshot 断言而失败。当前只在 `v8_value_to_typed_descriptor` 的 native-wrapper 分支增加 view 指针／Variant 类型一致性校验，并用 `JsBradgeTypedValueCodec::encode_variant(*native_variant_view.input)` 填充 `descriptor.value`；保留原有 view、inout、native-plan admission、receiver、epoch/generation 和调用后生命周期校验。未改 Host ABI、引擎、GC、identity map 或 numeric kernel。该回归与 `v8-native-callable-method-regression`、`npm run check`、`git diff --check` 已通过。
+**实测（TDD 先红后绿与最小修复）：** 新增 `tests/v8-native-callable-generic-entry-regression.cjs`；旧代码先因缺少 native view→普通 Variant snapshot 断言而失败。当前只在 `v8_value_to_typed_descriptor` 的 native-wrapper 分支增加 view 指针／Variant 类型一致性校验，并用 `GodotTSXTypedValueCodec::encode_variant(*native_variant_view.input)` 填充 `descriptor.value`；保留原有 view、inout、native-plan admission、receiver、epoch/generation 和调用后生命周期校验。未改 Host ABI、引擎、GC、identity map 或 numeric kernel。该回归与 `v8-native-callable-method-regression`、`npm run check`、`git diff --check` 已通过。
 
 **实测（当前 Windows V8 speed 产物）：** release `75dca5c84022b0793db428ed6824af913966ee0dd19da2c9f64c852a228ab75f`，69,744,640 bytes；test-probes `d4ddae8d7b2b04a03843b20b2accc8cc4595fd7bc7221b1e8c0fb4274eb92f53`，70,189,056 bytes；两者 sourceFingerprint 为 `57febcfab9293fc4a2211b657813013f7d781e1eb4a65889e50e1a66c9ff898c`。这些是源码改变后的新候选，尚未取得新的正式计时授权，上一轮 `d0c625e7…` 的性能成绩不继承。
 
@@ -4014,7 +4014,7 @@ canonicalMechanismMatrixClosed、commercialWorkloadsClosed、windowsCanonicalPer
 
 **实测（准入与执行）：** 本次先执行 `validate:windows-v8-canonical-admission -- --binding-profile=speed`，退出码 0；admission 文件为 `.generated-checks/windows-v8-canonical-commercial/admission/1789954126157-24740.json`，startup receipt 为 `.generated-checks/windows-v8-canonical-commercial/startup-preflight/check-W8UQ3Y/receipt.json`，SHA `72929dee4db142893dd1be3356dad32b9182799e4874941a2cac1865503723a`。随后在本次单次授权内只执行一次 `benchmark:windows-v8-canonical-mechanisms -- --binding-profile=speed`，run 为 `windows-v8-canonical-mechanisms-20260921T012854Z-30496`，证据根为 `.generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20260921T012854Z-30496/`。控制器、五对／十个正式进程和所有 raw sample 均退出 0；25 场景、20 轮、每轮 5,000 个原始值完整。没有重试、补样或拼接旧成绩。
 
-**实测（消费输入与完整性）：** 双方使用同一 Godot 4.6.2 template-release 宿主，SHA `b5175a047c580b41110fa85ce2c996cec49fedfb2d3f19460285e250b8ca3a2f`；五对进程的 V8 均为 `13.6.233.17`，GodotJS 参照 commit 为 `b1d8b3f4d4688d216657364ddc53db0813444411`。JsBradge 正式进程实际消费 speed release `75dca5c84022b0793db428ed6824af913966ee0dd19da2c9f64c852a228ab75f`（69,744,640 bytes），sourceFingerprint 为 `57febcfab9293fc4a2211b657813013f7d781e1eb4a65889e50e1a66c9ff898c`，binding profile 为 `speed`、lifetime backend 为 `engine-object-host-v1`。五个进程的调度 provenance 均确认亲和性 `0xfff`、优先级 High、同机同版本、单正式进程 lineage 和 common host 均有效。
+**实测（消费输入与完整性）：** 双方使用同一 Godot 4.6.2 template-release 宿主，SHA `b5175a047c580b41110fa85ce2c996cec49fedfb2d3f19460285e250b8ca3a2f`；五对进程的 V8 均为 `13.6.233.17`，GodotJS 参照 commit 为 `b1d8b3f4d4688d216657364ddc53db0813444411`。GodotTSX 正式进程实际消费 speed release `75dca5c84022b0793db428ed6824af913966ee0dd19da2c9f64c852a228ab75f`（69,744,640 bytes），sourceFingerprint 为 `57febcfab9293fc4a2211b657813013f7d781e1eb4a65889e50e1a66c9ff898c`，binding profile 为 `speed`、lifetime backend 为 `engine-object-host-v1`。五个进程的调度 provenance 均确认亲和性 `0xfff`、优先级 High、同机同版本、单正式进程 lineage 和 common host 均有效。
 
 证据文件哈希如下；这些是本次 run 的原始文件哈希，不由比值反推：
 
@@ -4026,11 +4026,11 @@ canonicalMechanismMatrixClosed、commercialWorkloadsClosed、windowsCanonicalPer
 | godotjs-core-comparison.md | 45,402 | `d611318d67c6680bbf3dae9482f3df2ab1343a80697046dc23acef093d3e21c3` |
 | `orchestration-processes.json` | 517,727 | `861b89a376e94912bc5ee81cfb2f94af0c09510883262a5ef0147d52b487bcc4` |
 
-**实测（GodotJS core 对照）：** `godotjs-core-comparison.json` 的 `coreEvidenceValid=true`、`coreComparisonClosed=true`，22/22 场景可比；15 项没有观察到 JsBradge 更慢，7 项观察到 JsBradge 更慢，因此 `coreComparisonNoSlowerObserved=false`。这说明本轮证据闭合且可比较，但不是“整体不慢”的通过结果。
+**实测（GodotJS core 对照）：** `godotjs-core-comparison.json` 的 `coreEvidenceValid=true`、`coreComparisonClosed=true`，22/22 场景可比；15 项没有观察到 GodotTSX 更慢，7 项观察到 GodotTSX 更慢，因此 `coreComparisonNoSlowerObserved=false`。这说明本轮证据闭合且可比较，但不是“整体不慢”的通过结果。
 
-**实测（逐场景读数）：** 下表的 ratio 是每对进程 JsBradge/GodotJS 耗时几何比，越低越好；upper 是报告的 bootstrap 上界；两列 ns 是直接读取五个进程 `avgNs` 后的算术均值，组合负载单位为每逻辑 round，不能拿来相减推导某个接口成本。
+**实测（逐场景读数）：** 下表的 ratio 是每对进程 GodotTSX/GodotJS 耗时几何比，越低越好；upper 是报告的 bootstrap 上界；两列 ns 是直接读取五个进程 `avgNs` 后的算术均值，组合负载单位为每逻辑 round，不能拿来相减推导某个接口成本。
 
-| 场景 | ratio | upper | JsBradge ns | GodotJS ns |
+| 场景 | ratio | upper | GodotTSX ns | GodotJS ns |
 | --- | ---: | ---: | ---: | ---: |
 | object_create_free | 1.243118 | 1.286037 | 3157.526 | 2540.139 |
 | object_return_first_materialization | 1.113549 | 1.185376 | 23049.258 | 20708.460 |
@@ -4079,11 +4079,11 @@ long-session:evidence-missing
 
 ### 93.3、speed-only fused Host 实现后的构建与非计时验收边界
 
-**实测（设计落地与 ABI 构建）：** 按 93.2 的设计，新增入口作为现有 `call_raw_ptrcall` 后的可选 ABI 字段；旧字段顺序保持不变。Runtime 只在 `JSBRADGE_NATIVE_CALL_SPEED` 下编译 fused 上下文，Host 同一函数内执行原始 ptrcall 后查询同一 Object Host 的 authoritative binding state；target 不跨调用保存，进入 ptrcall 前标记 TLS context consumed，嵌套调用回退旧路径。compact 路径没有接入该 speed-only 分支。`tests/v8-fused-post-call-host-regression.cjs` 先红后绿，当前退出码 0；`npm run check` 与 `git diff --check` 通过。
+**实测（设计落地与 ABI 构建）：** 按 93.2 的设计，新增入口作为现有 `call_raw_ptrcall` 后的可选 ABI 字段；旧字段顺序保持不变。Runtime 只在 `GODOTTSX_NATIVE_CALL_SPEED` 下编译 fused 上下文，Host 同一函数内执行原始 ptrcall 后查询同一 Object Host 的 authoritative binding state；target 不跨调用保存，进入 ptrcall 前标记 TLS context consumed，嵌套调用回退旧路径。compact 路径没有接入该 speed-only 分支。`tests/v8-fused-post-call-host-regression.cjs` 先红后绿，当前退出码 0；`npm run check` 与 `git diff --check` 通过。
 
 **实测（93.3 阶段构建输入快照）：** 新 ABI 的 Typed Host SHA-256 为 `77a62e8cc87cc34925c761be88cbc4b37aa1b60d3a6f635aa67daefe96e40994`，Object Host ABI SHA-256 为 `57005b0c86d06648f2ee9a4089fcbe7cce76b7249ef494b9f31ff3c3712e1ee1`。当时 legacy template-release Host artifact SHA-256 为 `a943ef2a55a3d817da4df8f03fecbb9a9bfdd3f4b6bb36d5680a54c24a07f675`，输入指纹为 `354a7e53de49f308a78da7170f1bdde2cbd4de74851171551644b5d24dcd2583`。editor Host artifact SHA-256 为 `fa58ec59cd0982cb3693a7becc8b3afd5d254fec167abb1c2f16259fe55d092b`，输入指纹为 `69f4be441311c17abb72f9f35e2bb40aa489597a0e32041d57a5fab47eca1c14`；template-release staged Host artifact SHA-256 为 `ba812685d73bd9d82f6b5d42b950012795fe96594a38b1228a5b28b4eb642b7e`，输入指纹为 `5545b5d651dc9a0a12e8c8954752ea7df3467c2e89e433eb92d79091fd7e1669`。speed release Runtime 为 `b31bf46de1cade1c0894781a3f2c8719bf76c6c39882c2c2fae813103a8eff43`（70,003,712 bytes），speed test-probes 为 `1bea73ee549505e07c3638c8eb978422ee8e436010fc1118ab566f44a01ecab6`（70,445,056 bytes）；两者 sourceFingerprint 均为 `197accb4295ed1765faf4a6140c2615ec5233ed5d0aa1dea2c53402fe3984084`。93.4 正式 run 使用重建后的 shared-V8 Host `fc365b61…`。
 
-**实测（固定 compact 产物同步）：** 当前 `godot-js-bridge-demo/addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll` SHA-256 为 `153fbf414bf545d9072bd2e7e5ada49538228515e61c05a228370d17486ac709`；当前 `.generated-checks/native-runtime-test-probes/windows/release-v8-test-probes/jsbradge_runtime.dll` SHA-256 为 `52f923c672bd9772fc373cdd8e989cb23e182e98cec852ee6740453d3ad7405b`。这两个固定 provenance 只用于文档状态门禁；本节的 fused 候选仍只编译在 speed profile。
+**实测（固定 compact 产物同步）：** 当前 `godot-js-bridge-demo/addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll` SHA-256 为 `153fbf414bf545d9072bd2e7e5ada49538228515e61c05a228370d17486ac709`；当前 `.generated-checks/native-runtime-test-probes/windows/release-v8-test-probes/godottsx_runtime.dll` SHA-256 为 `52f923c672bd9772fc373cdd8e989cb23e182e98cec852ee6740453d3ad7405b`。这两个固定 provenance 只用于文档状态门禁；本节的 fused 候选仍只编译在 speed profile。
 
 **实测（非计时正确性）：** `node tests/run-engine-object-host-arena-validation.cjs --binding-profile=speed` 退出码 0，使用上述新 editor Host、speed release 与 speed test-probes；报告 `validationStatus=passed`、`failures=[]`，`callableFactoryBoundary.ok=true`（8 checks），native kernel self-test `ok=true`（25 input kinds、41 return kinds），关闭后 Host live binding、pending GC release 和 pending native destroy 均归零。该验证覆盖 Node attached/detached、identity、Ref/GC、session/ABA、native free 与 teardown，不测时。
 
@@ -4095,13 +4095,13 @@ long-session:evidence-missing
 
 ### 93.1、源码调用图审查：已证明的差异与尚未拆分的成本
 
-**实测／源码核验（`scene_churn` 的额外状态路径）：** 正式 workload 在 `tools/windows-v8-canonical-commercial/workload-runtime-source.cjs:184-215` 对每个新 Node 执行 `addChild`、`getParent`、`connect`、`removeChild` 和 `free`。其中 `addChild`、`removeChild` 的生成 direct method 都带有一个 Node 对象参数。V8 speed 的通用多对象收尾在 `native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp:4186-4275` 对 receiver 只做 callback-local record/generation 校验，但对每个对象参数调用 `refresh_js_owned_node_state`；该函数随后在 `native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp:1949-2009` 调用 Object Host `query_binding_state`，并在附着位变化时再做 Node 状态投影。GodotJS 的同一 callback `ObjectReflectBindingUtil::_godot_object_method`（`.tools/godotjs-source/bridge/jsb_object_bindings.cpp:344-431`）只做 `js_to_gd_obj`、参数 Variant 转换和 `MethodBind::call`，源码中没有对应的调用后 `query_binding_state`／Node 投影步骤。故“JsBradge 在对象参数方法后多了一条 Host 状态收敛路径”是源码确定事实；`scene_churn` 的 1.315921 几何比中究竟有多少 ns 来自这条路径，本轮没有 per-step 计时，仍未验证，不能把整个差额都归因于它。
+**实测／源码核验（`scene_churn` 的额外状态路径）：** 正式 workload 在 `tools/windows-v8-canonical-commercial/workload-runtime-source.cjs:184-215` 对每个新 Node 执行 `addChild`、`getParent`、`connect`、`removeChild` 和 `free`。其中 `addChild`、`removeChild` 的生成 direct method 都带有一个 Node 对象参数。V8 speed 的通用多对象收尾在 `native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp:4186-4275` 对 receiver 只做 callback-local record/generation 校验，但对每个对象参数调用 `refresh_js_owned_node_state`；该函数随后在 `native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp:1949-2009` 调用 Object Host `query_binding_state`，并在附着位变化时再做 Node 状态投影。GodotJS 的同一 callback `ObjectReflectBindingUtil::_godot_object_method`（`.tools/godotjs-source/bridge/jsb_object_bindings.cpp:344-431`）只做 `js_to_gd_obj`、参数 Variant 转换和 `MethodBind::call`，源码中没有对应的调用后 `query_binding_state`／Node 投影步骤。故“GodotTSX 在对象参数方法后多了一条 Host 状态收敛路径”是源码确定事实；`scene_churn` 的 1.315921 几何比中究竟有多少 ns 来自这条路径，本轮没有 per-step 计时，仍未验证，不能把整个差额都归因于它。
 
-**实测／源码核验（`method_call` 不是同一条问题）：** 正式 `method_call` 使用生成命名 API `getChildCount()`，不是通用 numeric-ID `v8_typed_method_call`。它进入 `v8_direct_typed_zero_arg_scalar_method_call`（`v8_typed_bindings.cpp:7505-7606`）：快照 callback slot、校验 receiver record/class、取得 invocation lease、调用生成的 `jsb_typed_direct_zero_arg_int_call_Node_get_child_count`（`godot_typed_bindings_shard_000.cpp:10487-10529`），经一次静态缓存的 Host method descriptor、客户端 ABI 函数指针和 Host `MethodBind::ptrcall`（`jsbradge_engine_typed_host_client.cpp:252-261`、`engine_typed_host.cpp:348-358`），最后做 lease/generation 校验。该零参数收尾明确跳过 `query_binding_state`，只保留 ABA/生命周期校验。GodotJS 则由 `.tools/godotjs-source/bridge/jsb_object_bindings.cpp:344-431` 取得 callback `MethodBind*`，执行 `check_internal_state`、`js_to_gd_obj`、Variant 参数数组和 `MethodBind::call`。因此 `method_call=1.162545` 的确定性差异是“JsBradge 的安全路由＋独立 Typed Host ptrcall 边界”对比“GodotJS 的直接 MethodBind callback”；两边的 Variant 转换成本方向相反，单凭总 ns 不能声称哪一项占比多少。
+**实测／源码核验（`method_call` 不是同一条问题）：** 正式 `method_call` 使用生成命名 API `getChildCount()`，不是通用 numeric-ID `v8_typed_method_call`。它进入 `v8_direct_typed_zero_arg_scalar_method_call`（`v8_typed_bindings.cpp:7505-7606`）：快照 callback slot、校验 receiver record/class、取得 invocation lease、调用生成的 `jsb_typed_direct_zero_arg_int_call_Node_get_child_count`（`godot_typed_bindings_shard_000.cpp:10487-10529`），经一次静态缓存的 Host method descriptor、客户端 ABI 函数指针和 Host `MethodBind::ptrcall`（`godottsx_engine_typed_host_client.cpp:252-261`、`engine_typed_host.cpp:348-358`），最后做 lease/generation 校验。该零参数收尾明确跳过 `query_binding_state`，只保留 ABA/生命周期校验。GodotJS 则由 `.tools/godotjs-source/bridge/jsb_object_bindings.cpp:344-431` 取得 callback `MethodBind*`，执行 `check_internal_state`、`js_to_gd_obj`、Variant 参数数组和 `MethodBind::call`。因此 `method_call=1.162545` 的确定性差异是“GodotTSX 的安全路由＋独立 Typed Host ptrcall 边界”对比“GodotJS 的直接 MethodBind callback”；两边的 Variant 转换成本方向相反，单凭总 ns 不能声称哪一项占比多少。
 
-**实测／源码核验（`object_identity_cache_hit` 的 identity 路径）：** `Node.getChild(0)` 的返回对象在 JsBradge 进入 `materialize_v8_engine_object`（`v8_typed_bindings.cpp:4736-4761`），先查 Runtime external pointer identity map；`lookup_engine_identity_record`（`v8_typed_object_arena.cpp:4181-4237`）包含 owner-thread/session 检查、`engine_identity_mutex`、哈希查找和 runtime/generation/active/native-destroyed/Host-binding 等一致性验证，命中后再返回已绑定的 V8 wrapper。GodotJS 的 `TypeConvert::gd_obj_to_js`（`jsb_type_convert.cpp:419-459`）先用 `Environment::try_get_object` 复用对象，绑定时由 `Environment::bind_pointer` 写入直接 internal fields 和 `ObjectDB` handle（`jsb_environment.cpp:812-872`）。这证明两者都维护 identity，但数据结构和校验步骤不同；JsBradge 的 map/weak-record 设计是既定的 `===` 正确性约束，不应为了跑分删除。正式 1.275842 的具体差额仍未拆成“锁、校验、V8 wrapper 读取”三项，不能继续猜测。
+**实测／源码核验（`object_identity_cache_hit` 的 identity 路径）：** `Node.getChild(0)` 的返回对象在 GodotTSX 进入 `materialize_v8_engine_object`（`v8_typed_bindings.cpp:4736-4761`），先查 Runtime external pointer identity map；`lookup_engine_identity_record`（`v8_typed_object_arena.cpp:4181-4237`）包含 owner-thread/session 检查、`engine_identity_mutex`、哈希查找和 runtime/generation/active/native-destroyed/Host-binding 等一致性验证，命中后再返回已绑定的 V8 wrapper。GodotJS 的 `TypeConvert::gd_obj_to_js`（`jsb_type_convert.cpp:419-459`）先用 `Environment::try_get_object` 复用对象，绑定时由 `Environment::bind_pointer` 写入直接 internal fields 和 `ObjectDB` handle（`jsb_environment.cpp:812-872`）。这证明两者都维护 identity，但数据结构和校验步骤不同；GodotTSX 的 map/weak-record 设计是既定的 `===` 正确性约束，不应为了跑分删除。正式 1.275842 的具体差额仍未拆成“锁、校验、V8 wrapper 读取”三项，不能继续猜测。
 
-**实测／源码核验（`data_pipeline` 的真实计时体）：** `runCommercialDataPipeline`（`workload-runtime-source.cjs:258-332`）在计时内包含 Array/Dictionary/PackedArray 读写和 `GraphEdit.connections` setter/getter；GraphEdit 创建、Node/free 和容器 cleanup 在计时外。JsBradge 的 GraphEdit setter 首先把 native Variant wrapper 解码为 `Array`，再构造 `TypedArray<Dictionary>`，通过 `jsbradge_call_engine_typed_raw_ptrcall` 调 `GraphEdit::set_connections`（`godot_typed_bindings_shard_000.cpp:81337-81387`）；getter 经过 `get_connection_list` Host ptrcall，封装成 Variant，再由 `make_v8_native_variant_value` 分配／登记新的 native Variant wrapper（`...shard_000.cpp:81295-81335`、`v8_typed_bindings.cpp:755-790`），脚本随后显式 `typed.dispose()`。GodotJS 的 property getter/setter（`jsb_object_bindings.cpp:438-531`）通过 `MethodBind::call` 和 `TypeConvert::gd_var_to_js`／`js_to_gd_var` 处理同一属性，primitive wrapper 使用 Environment 的 Variant allocator。由此只能确定两套公共步骤不同，且 JsBradge 此处每次 getter 有 wrapper arena 分配／生命周期登记、每次 setter 有 typed-array 解包；具体哪一项主导 1.143829 仍未验证。Array/PackedArray 独立场景已实测领先，不能把组合 `data_pipeline` 差额倒推成普通容器方法成本。
+**实测／源码核验（`data_pipeline` 的真实计时体）：** `runCommercialDataPipeline`（`workload-runtime-source.cjs:258-332`）在计时内包含 Array/Dictionary/PackedArray 读写和 `GraphEdit.connections` setter/getter；GraphEdit 创建、Node/free 和容器 cleanup 在计时外。GodotTSX 的 GraphEdit setter 首先把 native Variant wrapper 解码为 `Array`，再构造 `TypedArray<Dictionary>`，通过 `godottsx_call_engine_typed_raw_ptrcall` 调 `GraphEdit::set_connections`（`godot_typed_bindings_shard_000.cpp:81337-81387`）；getter 经过 `get_connection_list` Host ptrcall，封装成 Variant，再由 `make_v8_native_variant_value` 分配／登记新的 native Variant wrapper（`...shard_000.cpp:81295-81335`、`v8_typed_bindings.cpp:755-790`），脚本随后显式 `typed.dispose()`。GodotJS 的 property getter/setter（`jsb_object_bindings.cpp:438-531`）通过 `MethodBind::call` 和 `TypeConvert::gd_var_to_js`／`js_to_gd_var` 处理同一属性，primitive wrapper 使用 Environment 的 Variant allocator。由此只能确定两套公共步骤不同，且 GodotTSX 此处每次 getter 有 wrapper arena 分配／生命周期登记、每次 setter 有 typed-array 解包；具体哪一项主导 1.143829 仍未验证。Array/PackedArray 独立场景已实测领先，不能把组合 `data_pipeline` 差额倒推成普通容器方法成本。
 
 **结论（由上述源码核验推导）：** 当前已找到一个对 `scene_churn` 直接成立的确定性额外步骤（对象参数调用后的 Host 状态查询），以及三条可复现的路线差异（`method_call` 的 Typed Host ptrcall 边界、identity map 的安全校验、`data_pipeline` 的 typed-property Variant wrapper 往返）。这解释了“为什么与 GodotJS 不同”，但尚未产生任何新的 Runtime 修改授权；也没有证据支持删除 Object Host、identity map、lease/ABA 或生命周期收敛协议。下一步若继续研发，应先以这三条调用图为设计约束，做离线代码级成本核算／可选 fast shape 设计，再单独请求测试；不能用本次总分或旧 benchmark 反推出某个组件的收益。
 
@@ -4125,7 +4125,7 @@ long-session:evidence-missing
 - 维护：每个 Godot minor/patch 需固定 Host ABI fingerprint、MethodBind hash/descriptor 和 fused state 语义；portable fallback 必须长期保留。新增的非计时门包括 query-before/after-native-free、跨 session、重入、失败 void mutator、GC/Ref、teardown 和 compact 排除证明。
 - 正确性：fused 只是把同一 authoritative observation 放到 Host 内完成，不能把“方法调用返回 true”当作 Node attach 成功；不使用后置布尔预测、不延后全部 lifecycle query、不取消孤儿 Node 回收。
 
-**参照实现补齐后的产品价值（由架构推导）：** 如果 GodotJS 也把其 callback 与状态观察融合，JsBradge 不获得不可复制的绑定算法壁垒；仍保留 TS/JS 完整 API 生成、可选 compact/speed 交付、热重载与 rollback、生命周期/ABA/GC 诊断和可审计构建证据。该设计当前是下一候选的安全合同，不是性能承诺；本节完成后才进入 Runtime 变更，正式 benchmark 仍需新的单次明确授权。
+**参照实现补齐后的产品价值（由架构推导）：** 如果 GodotJS 也把其 callback 与状态观察融合，GodotTSX 不获得不可复制的绑定算法壁垒；仍保留 TS/JS 完整 API 生成、可选 compact/speed 交付、热重载与 rollback、生命周期/ABA/GC 诊断和可审计构建证据。该设计当前是下一候选的安全合同，不是性能承诺；本节完成后才进入 Runtime 变更，正式 benchmark 仍需新的单次明确授权。
 
 ### 93.4、`b31bf46d` fused Host 首次正式 speed 结果：候选未达目标
 
@@ -4135,7 +4135,7 @@ long-session:evidence-missing
 
 **实测（关键场景，ns 为五个正式进程 `avgNs` 的算术均值，ratio 为报告的几何比）：**
 
-| 场景 | ratio | upper | JsBradge ns | GodotJS ns | 门槛 |
+| 场景 | ratio | upper | GodotTSX ns | GodotJS ns | 门槛 |
 | --- | ---: | ---: | ---: | ---: | --- |
 | object_create_free | 1.454042 | 1.474193 | 3,619.093 | 2,488.626 | 失败 |
 | object_return_first_materialization | 1.109753 | 1.126571 | 22,426.682 | 20,200.028 | 通过 |
@@ -4162,9 +4162,9 @@ long-session:evidence-missing
 
 **实测（与上一正式 run 的直接读数）：** `object_create_free` 从 `1.243118` 变为 `1.454042`，`object_identity_cache_hit` 从 `1.275842` 变为 `1.490643`，`scene_churn` 从 `1.315921` 变为 `1.546868`，`data_pipeline` 从 `1.143829` 变为 `1.236778`；`method_call` 从 `1.162545` 变为 `1.146198`，`signal_callback` 从 `1.070824` 变为 `1.040859`。这些是两轮事实，不是因果归因。
 
-**实测（跨轮输入差异）：** 上一轮使用 Host `b5175a047c580b41110fa85ce2c996cec49fedfb2d3f19460285e250b8ca3a2f` 与 Runtime `75dca5c84022b0793db428ed6824af913966ee0dd19da2c9f64c852a228ab75f`；本轮使用新 shared-V8 Host `fc365b61…` 与 Runtime `b31bf46d…`。本轮 JsBradge 正式进程计时前物理可用内存约 7.60–8.84 GiB、committed 约 45.71–46.12 GiB；上一轮约 11.34–12.61 GiB、committed 约 37.14–38.82 GiB。因 Host、Runtime 六个源码文件和系统资源均变化，不能把回归全部归因于 fused Host；当前只可确定“这组新产物在这次完整同 run 对 GodotJS 的结果未达目标”。
+**实测（跨轮输入差异）：** 上一轮使用 Host `b5175a047c580b41110fa85ce2c996cec49fedfb2d3f19460285e250b8ca3a2f` 与 Runtime `75dca5c84022b0793db428ed6824af913966ee0dd19da2c9f64c852a228ab75f`；本轮使用新 shared-V8 Host `fc365b61…` 与 Runtime `b31bf46d…`。本轮 GodotTSX 正式进程计时前物理可用内存约 7.60–8.84 GiB、committed 约 45.71–46.12 GiB；上一轮约 11.34–12.61 GiB、committed 约 37.14–38.82 GiB。因 Host、Runtime 六个源码文件和系统资源均变化，不能把回归全部归因于 fused Host；当前只可确定“这组新产物在这次完整同 run 对 GodotJS 的结果未达目标”。
 
-**由源码核验推导：** 本轮 Runtime 与上一轮只有六个源码文件变更：`v8_typed_bindings.cpp`、`v8_typed_object_arena.cpp/.h`、`jsbradge_engine_typed_host_abi.h`、`jsbradge_engine_typed_host_client.cpp/.h`；这与 fused candidate 的实现范围一致。当前融合入口在 `ptrcall` 后仍逐 target 执行 alive callback、Object Host `query_binding_state`、状态复制和 Runtime token/generation 提交；因此“独立 Host 边界已删除”不等于“Node 状态查询本体已删除”。但具体回归来自 fused 分支、Host 代码布局、内存压力或它们组合，现有正式证据不能唯一拆分。
+**由源码核验推导：** 本轮 Runtime 与上一轮只有六个源码文件变更：`v8_typed_bindings.cpp`、`v8_typed_object_arena.cpp/.h`、`godottsx_engine_typed_host_abi.h`、`godottsx_engine_typed_host_client.cpp/.h`；这与 fused candidate 的实现范围一致。当前融合入口在 `ptrcall` 后仍逐 target 执行 alive callback、Object Host `query_binding_state`、状态复制和 Runtime token/generation 提交；因此“独立 Host 边界已删除”不等于“Node 状态查询本体已删除”。但具体回归来自 fused 分支、Host 代码布局、内存压力或它们组合，现有正式证据不能唯一拆分。
 
 **结论：** fused Host 候选当前不能宣布性能成功；它没有追平 GodotJS，且对象生命周期与两个商业负载明显未过门槛。下一步不是继续盲改或再跑 benchmark，而是对 `call_raw_ptrcall_with_binding_state`、target preparation、`apply_js_owned_node_state_after_fused_query` 做离线机器码／调用计数核对，并把 Host 变化与资源环境作为独立变量记录。当前正式授权已消耗；在完成这次确定性审查前，不再启动新的正式 benchmark。
 
@@ -4172,7 +4172,7 @@ long-session:evidence-missing
 
 **实测（源码实现）：** Windows V8 zero-argument scalar callback 已集中到 `snapshot_v8_direct_scalar_call_admission`；在同一 callback proof 后使用 `acquire_invocation_lease_after_callback_validation`，只跳过重复的 pre-CAS ownership/epoch/active 检查，保留 lease CAS、post-CAS ABA/native-destroyed/finalization 检查、失败释放、RAII 析构和 `invocation_lease.valid`。generic method callback 仍使用完整 lease 路径。
 
-**实测（生成路由）：** native 生成物共 3,244 个 zero-arg scalar thunk，其中 44 个默认参数 raw thunk（包括 `Node.get_child_count`）改用 `jsbradge_call_engine_typed_raw_ptrcall_unfused`。该入口仍调用同一 Host `call_raw_ptrcall` 并记账，但不读取 TLS fused context；其它 generic/object-bearing raw 路由仍使用原 `jsbradge_call_engine_typed_raw_ptrcall`。
+**实测（生成路由）：** native 生成物共 3,244 个 zero-arg scalar thunk，其中 44 个默认参数 raw thunk（包括 `Node.get_child_count`）改用 `godottsx_call_engine_typed_raw_ptrcall_unfused`。该入口仍调用同一 Host `call_raw_ptrcall` 并记账，但不读取 TLS fused context；其它 generic/object-bearing raw 路由仍使用原 `godottsx_call_engine_typed_raw_ptrcall`。
 
 **实测（当前固定非计时产物 provenance）：** 现有 compact release DLL SHA-256 为 `8413256e14f8ebaea1db61a3a6963eef2b02c33cbf8a2355b4e6c381e68fc30a`，test-probes DLL SHA-256 为 `bf01f22b12558dbe65a5026dd4fe328e997ac7bd73af76de7f3abadfaa37bd19`；两者 sourceFingerprint 均为 `696ab92af8c7a726a8cca012fb35db6fe5f9cbe18dc115f4be1537f4914bee09`。这些是当前文件的 provenance 同步，不是新的正式 benchmark 产物或性能证据。
 
@@ -4182,9 +4182,9 @@ long-session:evidence-missing
 
 ### 93.6、2026-09-21 scalar admission 与 unfused raw-ptrcall 的 speed 产物接线（非计时）
 
-**实测（构建与 provenance）：** 按 `build-windows-v8.cjs --binding-profile=speed --jobs=1` 重建 Windows V8 release speed Runtime；构建日志显示重新编译 `core/jsbradge_engine_typed_host_client.cpp`、全部 `generated/godot_typed_bindings_shard_*.cpp`、`v8_typed_bindings.cpp` 与 `v8_typed_object_arena.cpp`，随后完成 DLL 链接。当前产物为 `.generated-checks/native-runtime-speed/windows/release-v8-speed/jsbradge_runtime.dll`，artifact SHA-256 为 `9e44c675e19f3ab791880c705c8a80c11a335837784ca97579b4963b35f65602`，sourceFingerprint 为 `7a5fc3ebc01b84230f6d9264386d99e4f0a5616113d876febba6699872e9f0c1`，`bindingProfile=speed`、`testProbes=false`。本次仅重建与离线检查，没有启动 Runtime 或 benchmark。
+**实测（构建与 provenance）：** 按 `build-windows-v8.cjs --binding-profile=speed --jobs=1` 重建 Windows V8 release speed Runtime；构建日志显示重新编译 `core/godottsx_engine_typed_host_client.cpp`、全部 `generated/godot_typed_bindings_shard_*.cpp`、`v8_typed_bindings.cpp` 与 `v8_typed_object_arena.cpp`，随后完成 DLL 链接。当前产物为 `.generated-checks/native-runtime-speed/windows/release-v8-speed/godottsx_runtime.dll`，artifact SHA-256 为 `9e44c675e19f3ab791880c705c8a80c11a335837784ca97579b4963b35f65602`，sourceFingerprint 为 `7a5fc3ebc01b84230f6d9264386d99e4f0a5616113d876febba6699872e9f0c1`，`bindingProfile=speed`、`testProbes=false`。本次仅重建与离线检查，没有启动 Runtime 或 benchmark。
 
-**实测（当前 COFF 接线）：** 当前 speed 编译输入 `core/jsbradge_engine_typed_host_client.cpp` 的对象 SHA-256 为 `b485826b862e53ef389a6fbf8cd4b7f4469d7b2689bc5217aff7a37295cb0315`；`generated/godot_typed_bindings_shard_000.cpp` 的对象 SHA-256 为 `ea45ed21ed611ff77cfc846c61b1c94c3edeb3a3f43fdf3eee9f34762930b802`。`jsbradge_call_engine_typed_raw_ptrcall_unfused` 目标代码为 173 bytes，重定位表没有 `g_post_call_context`；对照的 fused helper 为 325 bytes并引用该 TLS 上下文。`jsb_typed_direct_zero_arg_int_call_Node_get_child_count` 目标代码为 444 bytes，其重定位明确指向 `jsbradge_call_engine_typed_raw_ptrcall_unfused`。这证明新路由已进入 speed 编译/链接输入，不证明运行时调用比例或 ns/op。
+**实测（当前 COFF 接线）：** 当前 speed 编译输入 `core/godottsx_engine_typed_host_client.cpp` 的对象 SHA-256 为 `b485826b862e53ef389a6fbf8cd4b7f4469d7b2689bc5217aff7a37295cb0315`；`generated/godot_typed_bindings_shard_000.cpp` 的对象 SHA-256 为 `ea45ed21ed611ff77cfc846c61b1c94c3edeb3a3f43fdf3eee9f34762930b802`。`godottsx_call_engine_typed_raw_ptrcall_unfused` 目标代码为 173 bytes，重定位表没有 `g_post_call_context`；对照的 fused helper 为 325 bytes并引用该 TLS 上下文。`jsb_typed_direct_zero_arg_int_call_Node_get_child_count` 目标代码为 444 bytes，其重定位明确指向 `godottsx_call_engine_typed_raw_ptrcall_unfused`。这证明新路由已进入 speed 编译/链接输入，不证明运行时调用比例或 ns/op。
 
 **结论（由实测推导）：** 93.5 的 scalar admission 与 44 条 unfused raw 路由不是只停留在生成源码；当前 speed DLL 已包含它们。**性能仍未验证**，旧 benchmark 成绩不能继承到该 DLL；在新的明确授权前不启动正式 benchmark。线程、ABA、回收、包体和跨平台边界仍以 93.5 及对应设计文档为准，没有因本次重建而扩大声明。
 
@@ -4203,23 +4203,23 @@ long-session:evidence-missing
 
 审查范围：本节只读对比当前 Windows V8 speed 源码、GodotJS b1d8b3f4d4688d216657364ddc53db0813444411 源码和正式 workload source；没有改 Runtime、Host、GC、identity map，也没有启动新的 benchmark。结论按“实测（源码核验）／由实测推导／未验证”区分。
 
-**实测（object_create_free 的完整创建事务）：** JsBradge V8TypedObjectArena::construct_typed_object 先分配并保留 V8TypedObjectRecord，再调用 Object Host construct_attached。后者依次执行 ClassDB::instantiate、RefCount 初始化、Object::get_instance_binding attach、write_binding_state（ObjectID、RefCounted 状态、Node 类型及 parent/tree 状态），返回后 Runtime 还要写入 host key／ownership／Node 投影、发布受 mutex 保护的 pointer identity map，最后由 V8 构造器写 token 和 weak watcher。GodotJS 对应构造器是 ClassDB::instantiate 后直接 Environment::bind_godot_object；后者执行 ObjectDB add_object、写两个 V8 internal fields、保存 Global，并调用 get_instance_binding，没有 JsBradge 的 arena reservation、binding-state snapshot、Node projection、generation/runtime tuple 或独立 Host session accounting。这是调用图逐步对齐得到的确定差异，不是由耗时比反推。
+**实测（object_create_free 的完整创建事务）：** GodotTSX V8TypedObjectArena::construct_typed_object 先分配并保留 V8TypedObjectRecord，再调用 Object Host construct_attached。后者依次执行 ClassDB::instantiate、RefCount 初始化、Object::get_instance_binding attach、write_binding_state（ObjectID、RefCounted 状态、Node 类型及 parent/tree 状态），返回后 Runtime 还要写入 host key／ownership／Node 投影、发布受 mutex 保护的 pointer identity map，最后由 V8 构造器写 token 和 weak watcher。GodotJS 对应构造器是 ClassDB::instantiate 后直接 Environment::bind_godot_object；后者执行 ObjectDB add_object、写两个 V8 internal fields、保存 Global，并调用 get_instance_binding，没有 GodotTSX 的 arena reservation、binding-state snapshot、Node projection、generation/runtime tuple 或独立 Host session accounting。这是调用图逐步对齐得到的确定差异，不是由耗时比反推。
 
-**实测（释放事务）：** benchmark 的 node.free() 在 JsBradge 先进入 v8_free_direct_typed_godot_object，经过 receiver token、arena、ownership、runtime epoch/generation、active/native-destroyed 等检查，再进入 dispose_validated_receiver。销毁函数仍执行 signal-cache 事务入口、Host destroy、native-free callback 观察／identity erase、取消 PREDELETE 的 ObjectDB 存活复核、binding detach 或确认、handle release、token/Global 清理和 record recycle。GodotJS 的 _godot_object_free 只做 js_to_gd_obj 的 internal-field/verify_object 检查，然后调用 gd_object->callp("free") 并检查 CallError；其 ObjectDB 清理由 native binding free callback/GC finalizer 路径处理。两者都正确，但 JsBradge 把安全回收证明放在每次显式 free 的同步路径上。
+**实测（释放事务）：** benchmark 的 node.free() 在 GodotTSX 先进入 v8_free_direct_typed_godot_object，经过 receiver token、arena、ownership、runtime epoch/generation、active/native-destroyed 等检查，再进入 dispose_validated_receiver。销毁函数仍执行 signal-cache 事务入口、Host destroy、native-free callback 观察／identity erase、取消 PREDELETE 的 ObjectDB 存活复核、binding detach 或确认、handle release、token/Global 清理和 record recycle。GodotJS 的 _godot_object_free 只做 js_to_gd_obj 的 internal-field/verify_object 检查，然后调用 gd_object->callp("free") 并检查 CallError；其 ObjectDB 清理由 native binding free callback/GC finalizer 路径处理。两者都正确，但 GodotTSX 把安全回收证明放在每次显式 free 的同步路径上。
 
-**实测（为什么 JsBradge 需要 Node 状态投影而 GodotJS 通常没有）：** GodotJS Environment::bind_godot_object 对非 RefCounted Object 固定传入 external_rc=1，bind_pointer 因而保持 strong Global；只有 native free callback 或显式 free 后才从 ObjectDB 移除。JsBradge 对 JS-owned Node 则按 parent/is_inside_tree 状态在 weak/strong Global 间切换，并允许 detached orphan Node 由 V8 weak GC 自动释放，所以 add_child/remove_child/reparent 后必须观察真实 Node 状态才能决定 root。由此可确定：GodotJS 没有同一条每次 Node 方法后的 query_binding_state，不是因为它“漏做了安全检查”，而是它选择了“非 Ref Object 强持有、显式 free/引擎销毁负责收口”的 ownership 语义；JsBradge 选择了“孤儿 Node 可自动 GC、挂树 Node 强根”的不同语义。两者若要完全共用这条成本，必须先改变 ownership/GC 合同，不能只删 query 调用。
+**实测（为什么 GodotTSX 需要 Node 状态投影而 GodotJS 通常没有）：** GodotJS Environment::bind_godot_object 对非 RefCounted Object 固定传入 external_rc=1，bind_pointer 因而保持 strong Global；只有 native free callback 或显式 free 后才从 ObjectDB 移除。GodotTSX 对 JS-owned Node 则按 parent/is_inside_tree 状态在 weak/strong Global 间切换，并允许 detached orphan Node 由 V8 weak GC 自动释放，所以 add_child/remove_child/reparent 后必须观察真实 Node 状态才能决定 root。由此可确定：GodotJS 没有同一条每次 Node 方法后的 query_binding_state，不是因为它“漏做了安全检查”，而是它选择了“非 Ref Object 强持有、显式 free/引擎销毁负责收口”的 ownership 语义；GodotTSX 选择了“孤儿 Node 可自动 GC、挂树 Node 强根”的不同语义。两者若要完全共用这条成本，必须先改变 ownership/GC 合同，不能只删 query 调用。
 
 **由实测推导（生命周期结果）：** 当前正式 run 的 object_create_free=1.412436、object_identity_cache_hit=1.501942、object_lifecycle=1.272762 和 scene_churn=1.559674，与上面的逐步骤差异方向一致；但这些比值不能分摊“创建、add/remove、free”各自的时间，也不能证明某一个检查占了多少 ns。可以确定的是，若不减少生命周期事务中的完整步骤，单独继续调普通 method thunk 不可能闭合 object lifecycle 族。
 
-**实测（object_identity_cache_hit 的命中事务）：** JsBradge materialize_v8_engine_object 首先在 Runtime pointer map 上获取 std::mutex，然后验证 record 地址/active/finalization/disposal、runtime epoch、generation、arena/registry、native-destroyed、Host binding active、engine pointer 和 host key，命中后再 Global::Get。GodotJS gd_obj_to_js 的命中是 Environment::try_get_object：ObjectDB RWLock、pointer→NativeObjectID 查找、取出 handle 后返回 Global；未命中才分配新 wrapper。JsBradge 的额外条件是 ABA/Host binding 失效不能被地址复用穿透的安全证明；identity map 本身已经是既定结构，不能以第四种 cache 替代。
+**实测（object_identity_cache_hit 的命中事务）：** GodotTSX materialize_v8_engine_object 首先在 Runtime pointer map 上获取 std::mutex，然后验证 record 地址/active/finalization/disposal、runtime epoch、generation、arena/registry、native-destroyed、Host binding active、engine pointer 和 host key，命中后再 Global::Get。GodotJS gd_obj_to_js 的命中是 Environment::try_get_object：ObjectDB RWLock、pointer→NativeObjectID 查找、取出 handle 后返回 Global；未命中才分配新 wrapper。GodotTSX 的额外条件是 ABA/Host binding 失效不能被地址复用穿透的安全证明；identity map 本身已经是既定结构，不能以第四种 cache 替代。
 
 **由实测推导（identity 结果）：** object_identity_cache_hit 的差距来自“同一对象返回后仍需证明 record 没有在 native re-entry/free 窗口失效”，而不是“没有缓存”。因此不能通过删除 pointer map、改成裸指针或只信 JS === 来优化；那会直接破坏已锁定的 identity 与回收合同。
 
-**实测（method_call 的公共调用边界）：** GodotJS _godot_object_method 每次调用执行 check_internal_state、js_to_gd_obj、MethodBind 参数计数/Variant 参数数组、MethodBind::call、Variant 析构和返回转换。JsBradge direct route 执行 callback dispatch slot snapshot、receiver token/record admission、invocation lease、生成 raw ptrcall；无对象参数的当前 scalar 路由已经使用 unfused raw-ptrcall 并跳过 fused TLS context，但仍保留 receiver/epoch/generation/lease 的安全校验。Node.get_child_count 的当前 COFF 确认调用的是 unfused helper，不是旧 fused helper。
+**实测（method_call 的公共调用边界）：** GodotJS _godot_object_method 每次调用执行 check_internal_state、js_to_gd_obj、MethodBind 参数计数/Variant 参数数组、MethodBind::call、Variant 析构和返回转换。GodotTSX direct route 执行 callback dispatch slot snapshot、receiver token/record admission、invocation lease、生成 raw ptrcall；无对象参数的当前 scalar 路由已经使用 unfused raw-ptrcall 并跳过 fused TLS context，但仍保留 receiver/epoch/generation/lease 的安全校验。Node.get_child_count 的当前 COFF 确认调用的是 unfused helper，不是旧 fused helper。
 
-**由实测推导（method 结果）：** JsBradge 已用 typed raw ptrcall 删除了 GodotJS 的 Variant 参数数组和 MethodBind 反射步骤，所以 scalar/builtin 路线可以领先；剩余 method_call=1.213289 说明安全 admission、callback slot 和 Host 边界的固定成本仍高于该场景节省的 Variant 成本。它不是“再删一个 post-call Node query”就能解决：该零参路径本来就没有对象 target 的调用后状态查询。
+**由实测推导（method 结果）：** GodotTSX 已用 typed raw ptrcall 删除了 GodotJS 的 Variant 参数数组和 MethodBind 反射步骤，所以 scalar/builtin 路线可以领先；剩余 method_call=1.213289 说明安全 admission、callback slot 和 Host 边界的固定成本仍高于该场景节省的 Variant 成本。它不是“再删一个 post-call Node query”就能解决：该零参路径本来就没有对象 target 的调用后状态查询。
 
-**实测（data_pipeline 的容器/属性路径）：** GraphEdit connections getter 生成函数通过 Host ptrcall 得到 TypedArray<Dictionary>，复制为 Variant 后进入 make_v8_native_variant_value；该函数创建 V8 native-container instance、分配 JsBradgeNativeVariantRecord、安装 lifetime token/weak watcher。setter 先把 JS wrapper 转回 Variant::ARRAY，再构造 TypedArray<Dictionary> 后 Host ptrcall。每次 JsBradge timed round 还显式调用 typed.dispose()，该调用回收 native Variant record。GodotJS 对应 property getter/setter 走 MethodBind::call 与 gd_var_to_js；ARRAY/typed-array 返回值是 Godot primitive wrapper，由 primitive binding/GC 管理，合同中没有对应的每轮显式 dispose()。
+**实测（data_pipeline 的容器/属性路径）：** GraphEdit connections getter 生成函数通过 Host ptrcall 得到 TypedArray<Dictionary>，复制为 Variant 后进入 make_v8_native_variant_value；该函数创建 V8 native-container instance、分配 GodotTSXNativeVariantRecord、安装 lifetime token/weak watcher。setter 先把 JS wrapper 转回 Variant::ARRAY，再构造 TypedArray<Dictionary> 后 Host ptrcall。每次 GodotTSX timed round 还显式调用 typed.dispose()，该调用回收 native Variant record。GodotJS 对应 property getter/setter 走 MethodBind::call 与 gd_var_to_js；ARRAY/typed-array 返回值是 Godot primitive wrapper，由 primitive binding/GC 管理，合同中没有对应的每轮显式 dispose()。
 
 **由实测推导（data pipeline 结果）：** data_pipeline=1.243320 的确定性差异包括“每次 typed property getter 都创建 native record + weak lifetime token + wrapper，并在同一计时体内显式 dispose”，以及 setter 的 wrapper→Variant→TypedArray 解码；Node 创建/free 不在该计时体内，不能把生命周期创建成本算到这里。该 workload 合同目前是语义等价但资源管理步骤不对称，不能把这项结果归因于 18.21/18.22 的普通 Node 后处理。
 
@@ -4231,7 +4231,7 @@ long-session:evidence-missing
 
 **五维成本与证明要求（未验证）：** 批处理候选的性能收益只能写成 S=1/(1-f×r+h)，其中 f 是生命周期/包装步骤在 workload 中的真实独占份额，r 是可合并比例，h 是新提交分支和代码布局开销；当前没有合法数据求出三者。包体方面只进入 speed profile，compact 不编译；必须记录 DLL、Host 模块、栈峰值和加载内存。平台方面只对 Windows V8 设计，Android V8 需单独 ABI/线程证明，WASM 小游戏不携带该 native 胶水，冻结平台不构建。维护方面需要 generated metadata、异常/逃逸边界、GC/Ref/native-free/teardown 回归夹具；正确性方面必须证明 record 不跨线程保存、ABA tuple 不重用、native-free 先 tombstone 再回收，且任何 Host/query/commit 失败都回到旧路径。
 
-**结论：** 现在已经有源码级真实原因：JsBradge 不是“同一条 GodotJS 路线写慢了”，而是把对象生命周期安全、identity ABA 和 native Variant 生命周期做成了同步可审计协议；GodotJS 把其中一部分留给 V8 weak finalizer、ObjectDB 和 Godot 原生 binding。当前差距主要集中在这三类协议，不是继续修改 builtin scalar 就能解决。下一步应先按上面的两个通用候选写成本模型和失败回退证明，再决定是否实施；本节没有声称任何未验证收益，也没有启动新的 benchmark。
+**结论：** 现在已经有源码级真实原因：GodotTSX 不是“同一条 GodotJS 路线写慢了”，而是把对象生命周期安全、identity ABA 和 native Variant 生命周期做成了同步可审计协议；GodotJS 把其中一部分留给 V8 weak finalizer、ObjectDB 和 Godot 原生 binding。当前差距主要集中在这三类协议，不是继续修改 builtin scalar 就能解决。下一步应先按上面的两个通用候选写成本模型和失败回退证明，再决定是否实施；本节没有声称任何未验证收益，也没有启动新的 benchmark。
 
 ### 93.9、2026-09-21 speed-only Node state journal：非计时实现与验收边界
 
@@ -4295,7 +4295,7 @@ long-session:evidence-missing
 
 **实测（既有产物与报告，不是新采样）：** 交接后存在一轮更新的正式 run：`windows-v8-canonical-mechanisms-20260922T142249Z-9500`，报告时间 `2026-09-22T14:44:39.555Z`。5 对／10 进程、22 个机制场景和 3 个商业负载；报告的版本／选定产物资格通过，双方 V8 均为 `13.6.233.17`。Runtime 为 Windows x86_64 speed release、testProbes=false、directEngineCalls=false；DLL 和 sourceFingerprint 见页首。正式共同 Host 与 93.13 均为 `fc365b61…`，不是本地后来重建的 `a943ef2a…`。
 
-下表为各自正式报告的 JsBradge/GodotJS 耗时几何比，越小越好；只作事实比较，不作单项改动的因果归因。
+下表为各自正式报告的 GodotTSX/GodotJS 耗时几何比，越小越好；只作事实比较，不作单项改动的因果归因。
 
 | 场景 | 93.13（073302） | 最新（142249） |
 | --- | ---: | ---: |
@@ -4307,9 +4307,9 @@ long-session:evidence-missing
 | scene_churn | 1.506928 | 1.577385 |
 | data_pipeline | 1.235451 | 1.212188 |
 
-**实测（绝对读数）：** 五个进程 avgNs 的算术平均中，method_call 的 JsBradge 为 `125.5667 → 137.5761 ns`，GodotJS 为 `97.7832 → 97.4193 ns`。这两项直接读取各自报告的绝对值，未从 ratio 反推。不能宣称本次 method_call 已改善，也不能把差额分给 pin、校验或某个锁。
+**实测（绝对读数）：** 五个进程 avgNs 的算术平均中，method_call 的 GodotTSX 为 `125.5667 → 137.5761 ns`，GodotJS 为 `97.7832 → 97.4193 ns`。这两项直接读取各自报告的绝对值，未从 ratio 反推。不能宣称本次 method_call 已改善，也不能把差额分给 pin、校验或某个锁。
 
-**实测（构建混杂变量）：** 两轮归档 Runtime provenance 的源码集合中，变化项是 `native/jsbradge_runtime/SConstruct` 和 `native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp`；输入中的 godot-cpp release 静态库 SHA 也变化。两份归档 DLL 的 PE header linker version 分别为 `14.51 → 14.44`。这是链接器版本变化证据，不能仅凭该字段断言全部 translation unit 使用何版编译器，更不能据此宣布性能根因。当前 godot-cpp 的 template_release 默认 optimize=speed，不能猜成误用了 size/O1。
+**实测（构建混杂变量）：** 两轮归档 Runtime provenance 的源码集合中，变化项是 `native/godottsx_runtime/SConstruct` 和 `native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp`；输入中的 godot-cpp release 静态库 SHA 也变化。两份归档 DLL 的 PE header linker version 分别为 `14.51 → 14.44`。这是链接器版本变化证据，不能仅凭该字段断言全部 translation unit 使用何版编译器，更不能据此宣布性能根因。当前 godot-cpp 的 template_release 默认 optimize=speed，不能猜成误用了 size/O1。
 
 **由实测推导：** 此轮并非“只增加解除 pin 后回收重试”的单因素 A/B。它记录了一个仍未达标的完整构建；不证明 pin 修复带来提速，也不证明 pin 修复独自导致退化。object lifecycle、receiver method、signal callable、scene churn、data pipeline 均未闭合；八项闭合／允许标志保持 false，longSession=null。本次接手没有重跑或补样。
 
@@ -4317,7 +4317,7 @@ long-session:evidence-missing
 
 ### 93.15、2026-09-23 当前源码接线与 pin 验收漏洞
 
-**实测（源码核验，不冒充新动态运行）：** 两边正式 method_call 都直接调用原生安装的 V8 API 函数，没有额外用户 JS facade 调用。JsBradge 的 directNativeObjectInstances=true，使生成构造器返回原生对象；generated JS prototype 中的 apply/slice 包装函数存在，但不是这两个机制场景的执行路线。安装器先匹配 zero-arg scalar，故 getChildCount() 实际进入 `v8_direct_typed_zero_arg_scalar_method_call`；Fast API admission 仍恒 false。GodotJS 对应 `_godot_object_method`。正式 identity 场景调用的是 `getChild(0)`，不是 getParent；JsBradge 走 OBJECT/BORROWED_OBJECT/INT/BOOL 签名入口并返回 map 中已有 V8 handle。
+**实测（源码核验，不冒充新动态运行）：** 两边正式 method_call 都直接调用原生安装的 V8 API 函数，没有额外用户 JS facade 调用。GodotTSX 的 directNativeObjectInstances=true，使生成构造器返回原生对象；generated JS prototype 中的 apply/slice 包装函数存在，但不是这两个机制场景的执行路线。安装器先匹配 zero-arg scalar，故 getChildCount() 实际进入 `v8_direct_typed_zero_arg_scalar_method_call`；Fast API admission 仍恒 false。GodotJS 对应 `_godot_object_method`。正式 identity 场景调用的是 `getChild(0)`，不是 getParent；GodotTSX 走 OBJECT/BORROWED_OBJECT/INT/BOOL 签名入口并返回 map 中已有 V8 handle。
 
 **实测（源码核验）：** scalar callback 每次仍调用 `snapshot_v8_direct_scalar_call_admission`，执行 token、trusted callback slot/plan、record 地址、epoch/generation/liveness 校验；之后 `pin_receiver_for_js_turn` 又检查 record 地址与 tuple。pin 只替换部分 per-call lease acquire/release/post-call 路径，不把完整 admission 摊薄到每 turn 一次。旧交接第 6 节“保留第一次完整 admission”的措辞易造成误读，以本节为准。重复步骤存在是源码事实；其耗时份额和删除后的端到端收益仍未验证，不能直接承诺追平。
 
@@ -4355,7 +4355,7 @@ identity map 结构、GC、generation/ABA 或回收门。
 
 因此可确定：native-free 的首次撤销仍执行，证明确实传到 recycle，且没有用删除首次 erase
 来伪造结果。test-probes DLL 为
-`.generated-checks/native-runtime-speed/windows/release-v8-speed-test-probes/jsbradge_runtime.dll`，
+`.generated-checks/native-runtime-speed/windows/release-v8-speed-test-probes/godottsx_runtime.dll`，
 SHA-256 `e7451bf1bb462a3d5740e3f20b93a9b45c73d9a483b107a624625340b0e3c9c0`，
 `sourceFingerprint=0dfeadde57c4ffe4b9fc48cc51e400f20d64a7f9f1b4c00a41406dedc4d15739`；
 证据 `.generated-checks/v8-binding-plan/speed/test-probes.json` SHA-256
@@ -4411,7 +4411,7 @@ teardown blocker，不被本改动掩盖，也不被写成 identity proof 已修
 
 **实测（准入与执行）：** 新授权先执行 `validate:windows-v8-canonical-admission -- --binding-profile=speed`，退出码 0；五产物准入、版本校验和 10 次 startup preflight 均通过，timingStarted=false、formalProcessCount=0、rawSampleCount=0，receipt SHA `9bbc133db38e8277445953f20f86756f3e25e0aacd88b15139c933d0ededb65f`。随后只执行一次 `benchmark:windows-v8-canonical-mechanisms -- --binding-profile=speed`，run 为 `windows-v8-canonical-mechanisms-20260924T083530Z-30608`，5 对／10 个正式进程、22 个机制场景和 3 个商业负载完整结束，无重试、补样或历史拼接。
 
-**实测（封存输入）：** 双方 V8 均为 `13.6.233.17`，GodotJS commit 为 `b1d8b3f4d4688d216657364ddc53db0813444411`，共同 Host 为 `fc365b61eb0cc4b8db3b2d18f1fee2243ee455610361ae7235660bc152733435`，JsBradge speed release 为 `d062fbba36c28375056b6014fc6a5e6f89e5d0275325dda3393769a54f92c73a`，sourceFingerprint 为 `0dfeadde57c4ffe4b9fc48cc51e400f20d64a7f9f1b4c00a41406dedc4d15739`。report SHA 为 `23111468347b10b3eb470dec91c26bf33ea244671fd3a3726af4abc9cb5dc167`，input SHA 为 `b37c848066692871886d83a6933b572d86611b310f281d069b17d5b1e106c074`。
+**实测（封存输入）：** 双方 V8 均为 `13.6.233.17`，GodotJS commit 为 `b1d8b3f4d4688d216657364ddc53db0813444411`，共同 Host 为 `fc365b61eb0cc4b8db3b2d18f1fee2243ee455610361ae7235660bc152733435`，GodotTSX speed release 为 `d062fbba36c28375056b6014fc6a5e6f89e5d0275325dda3393769a54f92c73a`，sourceFingerprint 为 `0dfeadde57c4ffe4b9fc48cc51e400f20d64a7f9f1b4c00a41406dedc4d15739`。report SHA 为 `23111468347b10b3eb470dec91c26bf33ea244671fd3a3726af4abc9cb5dc167`，input SHA 为 `b37c848066692871886d83a6933b572d86611b310f281d069b17d5b1e106c074`。
 
 **实测（关键几何均值 ratio，越低越好）：** `object_create_free=1.500316`、`object_return_first_materialization=1.135219`、`object_identity_cache_hit=1.087831`、`object_explicit_free=1.136602`、`node_parent_destroy=1.270782`、`method_call=1.135547`、`property_get_set=0.970263`、`vector3_write=1.051056`、`builtin_vector_method=0.015807`、`signal_callback`（原子项通过）、`frame_mixed=0.831831`、`scene_churn=1.560697`、`data_pipeline=1.181111`。对象创建和 parent destroy 为 catastrophic regression；object lifecycle 与 receiver method 族、scene churn、data pipeline 均未过预算。
 
@@ -4428,7 +4428,7 @@ teardown blocker，不被本改动掩盖，也不被写成 identity proof 已修
 
 **实测／源码核验：** 对象参数 generic 收尾在 `refresh_v8_typed_node_tokens_after_native_call` 中，speed turn active 时把 JS-owned Node 参数加入 bounded journal，已有 fused Host 或 safepoint authoritative observation；非 journal/fused fallback 才调用同步 `refresh_js_owned_node_state`。因此“每个 add/remove 都必然同步 query”不是当前 speed 源码事实。`scene_churn=1.560697` 的确定差异仍包含对象创建/销毁、Node 参数转换、对象返回 materialization、signal cache 和其它公共步骤，不能由总 ratio 指定其中任何一项成本。
 
-**实测／源码核验：** `data_pipeline` 的 GraphEdit typed property 路径在 JsBradge 侧包含 native Variant wrapper／record 创建、TypedArray 解码、Host ptrcall、getter 返回 wrapper 和同一计时体内显式 `typed.dispose()`；GodotJS 侧走 property `MethodBind::call` 与 Variant 转换。独立 Array/PackedArray 场景通过而组合 data pipeline 为 `1.181111`，所以不能把组合差额倒推成普通容器成本或单一 wrapper 成本。
+**实测／源码核验：** `data_pipeline` 的 GraphEdit typed property 路径在 GodotTSX 侧包含 native Variant wrapper／record 创建、TypedArray 解码、Host ptrcall、getter 返回 wrapper 和同一计时体内显式 `typed.dispose()`；GodotJS 侧走 property `MethodBind::call` 与 Variant 转换。独立 Array/PackedArray 场景通过而组合 data pipeline 为 `1.181111`，所以不能把组合差额倒推成普通容器成本或单一 wrapper 成本。
 
 **由实测推导：** 当前最小通用候选不是继续修改 zero-arg scalar，而是对两类公共协议做离线成本模型和非计时计数：一是“对象参数调用→Node 状态投影”的 journal/fused/fallback 命中比例与每条路径的 Host query 计数；二是“native Variant getter→消费→dispose”同一 owner-thread、无逃逸窗口的 borrowed/lifetime-scope 候选。两者都必须保留跨 turn、异常、GC、Ref、native-free、跨 session 和 teardown fallback；不得按 `scene_churn` 或 GraphEdit 名称特调。
 
@@ -4442,7 +4442,7 @@ teardown blocker，不被本改动掩盖，也不被写成 identity proof 已修
 ### 93.21、2026-09-28 源码调用图审查：修正 `method_call` 根因，闭合三条路线边界
 
 **实测（当前源码更正）：** `refresh_v8_typed_node_tokens_after_native_call()` 在
-`JSBRADGE_NATIVE_CALL_SPEED && argument_count == 0` 分支只做 receiver record／generation／
+`GODOTTSX_NATIVE_CALL_SPEED && argument_count == 0` 分支只做 receiver record／generation／
 lease 复核，并明确标注“不是 ownership transition”；它不会调用
 `refresh_js_owned_node_state()`，也不会执行 Engine Object Host `query_binding_state`。因此
 现行 speed `method_call` 不能再写成“每次 Node 方法调用后都做 Node 状态投影”。之前审计中
@@ -4455,19 +4455,19 @@ pin/lease 复核。GodotJS 的对应路径是 `check_internal_state`、`js_to_gd
 准备、`MethodBind::call` 和返回转换。两边步骤不同是源码事实，任何子步骤的 ns 仍未量化。
 
 **实测（`data_pipeline` 路由）：** 计时体只包含 Array/Dictionary/PackedArray 往返和
-`GraphEdit.connections` typed-property setter/getter；Node 创建/free 在计时外。JsBradge
+`GraphEdit.connections` typed-property setter/getter；Node 创建/free 在计时外。GodotTSX
 容器 callback 先经过 native Variant record／callback slot／generation／dispose 校验，
 GraphEdit getter 再物化 native Variant wrapper，且 benchmark 合同在每次 getter 后显式
 `typed.dispose()`；GodotJS 从 primitive wrapper 的 `Variant*` internal field 进入 builtin
 callback，属性则走 Environment + MethodBind/Callable + Variant 转换。该差异是确定的公共
 路线差异，不等于 1.181111 汇总比值可以拆分到某一步。
 
-**实测（`signal_callback` 路由）：** JsBradge 的 `Object.emit_signal(StringName)` 命中
+**实测（`signal_callback` 路由）：** GodotTSX 的 `Object.emit_signal(StringName)` 命中
 专用 fixed-vararg generated callback，直接执行 `Object::emit_signal()`，不走普通 Variant
 frame，也不做 Node post-call refresh；GodotJS 使用通用 MethodBind 路径。回调侧分别是
-JsBradge `V8JsFunctionCallable::call()` 与 GodotJS `JSCallable::call()` → Environment
+GodotTSX `V8JsFunctionCallable::call()` 与 GodotJS `JSCallable::call()` → Environment
 `call_function()`；前者保留 owner/registry/validity 检查并在 signal owner 时跳过返回值转换，
-后者每次执行 Environment 状态、function-bank、Variant→V8 及返回 Variant 转换。JsBradge
+后者每次执行 Environment 状态、function-bank、Variant→V8 及返回 Variant 转换。GodotTSX
 还在源码中声明固定容量的 V8 `std::array` 参数载体，即使零参数；这项差异尚未独立计时。
 
 **由源码推导的决策：** 不复制 GodotJS 的裸 `Variant*` internal field，不新增容器稳定
@@ -4500,10 +4500,10 @@ benchmark；最新正式结果仍为 93.18 的
 | `registry.v8DirectRequiredObjectDispatchCount` | 0 | 0 |
 | `registry.generatedMethodDispatchCount` | 8,192 | 8,192 |
 
-**实测（源码与计数相互印证）：** `JSBRADGE_DIRECT_GDEXTENSION_CALL=1` 时，生成的
+**实测（源码与计数相互印证）：** `GODOTTSX_DIRECT_GDEXTENSION_CALL=1` 时，生成的
 zero-arg scalar thunk 将 `engine_host_available` 固定为 false，直接落到生成的 C++ thunk；
 single-scalar-arg/void 与 required-object 也有 direct callback。`=0` 时，同一 zero-arg thunk
-把 Host descriptor 当作入口，generic/native-slot 仍在 `jsbradge_invoke_prepared_native_method()`
+把 Host descriptor 当作入口，generic/native-slot 仍在 `godottsx_invoke_prepared_native_method()`
 中调用 `call_raw_ptrcall`。因此 direct profile 在 ordinary phase 中少了 4,096 次 Host call
 （8,192→4,096），同时保留 4,096 次 generic/Host 调用；required-object 另在独立 phase
 覆盖，未计入本表。这个结论来自实际计数与源码。
@@ -4565,7 +4565,7 @@ Windows V8 canonical 合同下将 `directEngineCalls` 从 false 切换为 true�
 `_godot_object_get2/_set2` 另做 `Environment::check_internal_state`、`js_to_gd_obj`、
 `MethodBind::call` 和 Variant 转换。
 
-**实测（源码）：** JsBradge 容器 callback 经 callback data 取得 wrapper state，再检查 record
+**实测（源码）：** GodotTSX 容器 callback 经 callback data 取得 wrapper state，再检查 record
 指针、registry、runtime id、active 和类型；speed 的 mutating callback 还做 shape 选择和
 trusted callback 校验。容器读出的非标量值通过 `public_variant_value()` 物化新的 native
 Variant record 和 weak lifetime；GraphEdit getter 的 `TypedArray<Dictionary>` 也走这一包装，
@@ -4580,7 +4580,7 @@ Dictionary、128 次 GraphEdit property round-trip、128 次 PackedArray mutatio
 
 ### 93.25、2026-09-28 data_pipeline 真实差距与批量层决策
 
-**实测（既有正式样本反向对照）：** 三个已封存的 non-direct Windows V8 run 中，JsBradge
+**实测（既有正式样本反向对照）：** 三个已封存的 non-direct Windows V8 run 中，GodotTSX
 `data_pipeline` 的五个 slot 范围为 `20260911: 1,014,509–1,031,677 ns`、
 `20260914: 1,197,958–1,404,129 ns`、`20260924: 948,404–1,059,176 ns`。三轮的
 `generatedMethodDispatchCount=64,119,452`、`generatedPropertyDispatchCount=42,720,007`、
@@ -4597,8 +4597,8 @@ direct profile 只会改变 GraphEdit 生成 native getter/setter 的 Host 体�
 时间收益。
 
 **结论标签（实测源码 + 由实测推导）：** GodotJS 的 builtin 容器是 `VariantAllocator` +
-V8 weak deleter + internal-field `Variant*` 解引用；JsBradge 是 arena record + runtime/active/
-type/ABA 证明 + weak lifetime token + 显式 dispose。两者不是同一路线；JsBradge 的额外步骤是
+V8 weak deleter + internal-field `Variant*` 解引用；GodotTSX 是 arena record + runtime/active/
+type/ABA 证明 + weak lifetime token + 显式 dispose。两者不是同一路线；GodotTSX 的额外步骤是
 为 stale wrapper、reload、GC、跨 runtime 和 teardown 正确性付出的通用成本，不是可以只对一个
 benchmark 删除的“多余 query”。裸指针替换会破坏当前合同，当前方案不采用。
 
@@ -4634,7 +4634,7 @@ input SHA-256 为 `d1c310d25c5405c116202fc90c17bebf60c9551a141c332a1f69f3ce62705
 `object_identity_cache_hit=1.046867`、`vector3_write=1.056658`。Array/Dictionary 独立容器
 分别为 `0.599897/0.784583`，PackedArray 族仍为 `0.560991–0.820592`。正式闭合仍为 false。
 
-**实测（direct 路径是否命中）：** 五个 JsBradge sample 的
+**实测（direct 路径是否命中）：** 五个 GodotTSX sample 的
 `engineTypedHostCallSuccessCount` 均为 0，说明 direct profile 确实没有 Engine Typed Host
 call；主要 generated dispatch 和 wrapper allocation 计数仍固定为
 `64,119,452 / 42,720,007 / 7,897,762 / 2,849,966`。
@@ -4651,7 +4651,7 @@ batch API，兼容 API 安全协议不变。
 ### 93.27、2026-09-28 源码闭合：directEngineCalls 与 GodotJS 不是同一条引擎边界
 
 **实测（正式结果）：** `windows-v8-canonical-mechanisms-20260928T064120Z-14564` 的五个
-JsBradge 进程中 `engineTypedHostCallSuccessCount` 均为 `0`，但
+GodotTSX 进程中 `engineTypedHostCallSuccessCount` 均为 `0`，但
 `object_create_free=1.530269`、`object_explicit_free=1.417114`、
 `node_parent_destroy=1.441953`、`method_call=1.160564`、`scene_churn=1.731150`。
 这个计数器只覆盖自建 Engine Typed Host 的 `call_*`／`call_raw_ptrcall` 客户端函数，
@@ -4668,8 +4668,8 @@ direct profile 去掉了一个自建 Typed Host 方法入口，但没有复现 G
 `js_to_gd_obj` → 栈上 `Variant` → `MethodBind::call` → 返回值转换；`free` 在
 `:268-286` 对同一真实对象调用 `free`。
 
-**实测（JsBradge 源码）：** direct Node3D 构造
-`native/jsbradge_runtime/generated/godot_typed_bindings_shard_005.cpp:17618` 为
+**实测（GodotTSX 源码）：** direct Node3D 构造
+`native/godottsx_runtime/generated/godot_typed_bindings_shard_005.cpp:17618` 为
 `memnew(Node3D)`。这是 godot-cpp wrapper；`.tools/godot-cpp/src/classes/wrapped.cpp:76-104`
 会分配 wrapper、调用 `classdb_construct_object2`、安装 godot-cpp instance binding 并执行
 postinitialize。之后仍进入 `v8_typed_object_arena.cpp:3791` 的构造和
@@ -4683,7 +4683,7 @@ thunk 也调用 godot-cpp wrapper。direct `free` 仍经
 执行 native-free、detach、identity erase、token 清除和 recycle。
 
 **由源码推导的架构结论：** GodotJS 是 engine-internal `Object* + MethodBind` bridge；
-JsBradge direct 是 extension wrapper + GDExtension ptrcall + arena/identity/Host lifetime。
+GodotTSX direct 是 extension wrapper + GDExtension ptrcall + arena/identity/Host lifetime。
 direct 开关移除的是自建 ABI 调用表，不是 wrapper 或 GDExtension 边界，所以不能用它证明
 “已经按 GodotJS 方式直调”。
 
@@ -4705,7 +4705,7 @@ route-proof 以及 constructor/free/addChild/getChildCount 非计时正确性夹
 ### 93.28、2026-09-28 Host-first 默认路由非计时验收
 
 **已实现的最小变更：** 在 `v8_callback_for_generated_method` 中，非
-`JSBRADGE_DIRECT_GDEXTENSION_CALL` 的 speed profile 先选择匹配的 generated native
+`GODOTTSX_DIRECT_GDEXTENSION_CALL` 的 speed profile 先选择匹配的 generated native
 method callback，再考虑 wrapper-only scalar thunk；direct profile 的 wrapper thunk 选择链
 保持显式隔离。arena、Object Host、GC、identity、generation/lease 和线程协议未改。
 
@@ -4739,9 +4739,9 @@ direct profile 不作为商业结果。
  callback 前面，导致同一 Host 边界被通用入口包住。
 
 **实测（错误顺序的正式 run）：** `windows-v8-canonical-mechanisms-20260928T092719Z-27432`
-中 `method_call` 几何均值 ratio 为 `1.793540521`，JsBradge 五进程原始均值为
+中 `method_call` 几何均值 ratio 为 `1.793540521`，GodotTSX 五进程原始均值为
 `166.1185–173.9515 ns/op`，GodotJS 为 `91.9160–97.6565 ns/op`。对照 run
-`windows-v8-canonical-mechanisms-20260928T064120Z-14564` 的 JsBradge 为
+`windows-v8-canonical-mechanisms-20260928T064120Z-14564` 的 GodotTSX 为
 `115.131 ns/op`、GodotJS 为 `96.232 ns/op`、ratio `1.160563763`。该 formal run
 同时测得 `object_create_free=1.411909905`、`data_pipeline=1.185276596`、
 `frame_mixed=0.974738395`；不能把这些 workload 的差额归给 scalar 路由。
@@ -4882,7 +4882,7 @@ module junction 保留。正式目录只新增本 run，历史目录未移除。
 - 控制器准备 `check-lWeA1h/preparation.json`（相对 `.generated-checks/windows-v8-controller-preparation/`）
   18 个资源、maxRSS=1,124,668 KiB，零 Godot/零样本；Node 环境及命令均为 --max-old-space-size=1024。
 
-**实测（JsBradge/GodotJS 几何均值耗时比，小于 1 更快）：**
+**实测（GodotTSX/GodotJS 几何均值耗时比，小于 1 更快）：**
 
 | 项目 | ratio | 判定 |
 | --- | ---: | --- |
@@ -4923,7 +4923,7 @@ fallback=5,504，nativeDestroy=1,024，active 前后 258；两进程最终 teard
 **由实测与源码推导：** 全活满链的每次 fallback 都经过 64 项无效遍历，第一夹具累计
 58,720,256 次。此项是确定的重复工作，不是对正式 scene/frame 差额的完整因果归因。
 
-实现前成本模型已补入 `jsbradge-v8-turn-admission-cost-model-2026-10-02.md`。最小实现只在
+实现前成本模型已补入 `godottsx-v8-turn-admission-cost-model-2026-10-02.md`。最小实现只在
 arena 增加 owner-thread cleanup 工作位：已 finalization 的 pinned record 经原 recycle gate
 置位；没有这类失效的满链不扫描，直接走原 fallback。原 token/epoch/generation、地址范围、
 native invalidation、invocation lease、identity、Node GC/Host 协议与容量 64 不变。新增遍历计数
@@ -5027,8 +5027,8 @@ valueFast=false、directEngineCalls=false、testProbes=false；Host 为 fc365b61
 **实测（完整离线审计）：** 新审计只复用原 40 文件/5,000 值的全部检查，仅替换产物
 身份与本次执行路径，不改统计、负载、预算或闭合门。40 份 sample/raw/provenance/log
 的 SHA/bytes 对齐；原始值有限且为正，逐项复算 avg/p50/p95/max；十个实际 PID 唯一，
-按原奇数 GodotJS 先、偶数 JsBradge 先的顺序串行，进程前后脏工作树身份一致。canonical
-报告由 input 完整重算一致，core 由原产物证据复核通过；五个 JsBradge 进程的 Host
+按原奇数 GodotJS 先、偶数 GodotTSX 先的顺序串行，进程前后脏工作树身份一致。canonical
+报告由 input 完整重算一致，core 由原产物证据复核通过；五个 GodotTSX 进程的 Host
 resolve/call reject 均零。135 个 Runtime/正式工具输入前后不变，4,257 个保护文件前后
 不变，main 与 HEAD 不变，原模块 junction 不变；正式目录从 53 增至 54，仅新增本 run。
 审计验证器退出 0，未启动 Runtime、未采新计时。以上是身份与证据闭合，不是性能闭合。
@@ -5075,15 +5075,15 @@ object_create_free 的原子项为 1.283340826/1.351837889，越过原 1.25/1.35
 | 场景/引擎 | slot 1 | slot 2 | slot 3 | slot 4 | slot 5 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | method_call / GodotJS（ns/op） | 91.549 | 92.724 | 92.519 | 110.370 | 102.774 |
-| method_call / JsBradge（ns/op） | 78.794 | 81.883 | 81.024 | 105.381 | 96.579 |
+| method_call / GodotTSX（ns/op） | 78.794 | 81.883 | 81.024 | 105.381 | 96.579 |
 | object_create_free / GodotJS（ns/op） | 2336.600 | 2382.120 | 2432.790 | 3012.765 | 2766.575 |
-| object_create_free / JsBradge（ns/op） | 3043.325 | 2974.385 | 2958.185 | 4332.330 | 3386.710 |
+| object_create_free / GodotTSX（ns/op） | 3043.325 | 2974.385 | 2958.185 | 4332.330 | 3386.710 |
 | frame_mixed / GodotJS（ns/frame） | 641976.750 | 647557.667 | 657636.333 | 804105.000 | 768455.583 |
-| frame_mixed / JsBradge（ns/frame） | 567603.833 | 580045.750 | 599837.667 | 793869.750 | 659615.583 |
+| frame_mixed / GodotTSX（ns/frame） | 567603.833 | 580045.750 | 599837.667 | 793869.750 | 659615.583 |
 | scene_churn / GodotJS（ns/cycle） | 1427582.500 | 1440357.500 | 1494226.250 | 1747912.500 | 1695801.250 |
-| scene_churn / JsBradge（ns/cycle） | 2104703.750 | 2139225.000 | 2189618.750 | 2846788.750 | 2588952.500 |
+| scene_churn / GodotTSX（ns/cycle） | 2104703.750 | 2139225.000 | 2189618.750 | 2846788.750 | 2588952.500 |
 | data_pipeline / GodotJS（ns/round） | 813049.167 | 817598.500 | 855650.500 | 1042100.583 | 996979.917 |
-| data_pipeline / JsBradge（ns/round） | 936069.917 | 939338.750 | 979429.667 | 1371429.750 | 1118166.250 |
+| data_pipeline / GodotTSX（ns/round） | 936069.917 | 939338.750 | 979429.667 | 1371429.750 | 1118166.250 |
 
 各项均保留全部五组；slot 4/5 两边多个场景同时变慢。十个进程实际采集的亲和性/
 优先级策略仍为 0xfff/High；内存资源前后证据也保留。以上不能直接证明具体是分页、
@@ -5099,7 +5099,7 @@ method_call 从 0.860966637 到 0.902044312。新旧均是独立完整结果，�
 **由实测推导（下一步范围）：** 不继续堆 pin/journal 或生命周期安全补丁以追单项比值。
 当前混合帧与普通方法已通过原预算，剩余源码对照范围是对象构造/首次返回包装/销毁
 以及数据流水线实际计时体中的 typed Array 属性往返、wrapper 和容器转换。先逐段
-核对 JsBradge、GodotJS 的完整调用图与已存在的计数/栈证据，证明哪些额外完整步骤
+核对 GodotTSX、GodotJS 的完整调用图与已存在的计数/栈证据，证明哪些额外完整步骤
 可删除，或哪些安全合同造成不可删除的成本；没有这样的证明就不改 Runtime，也不
 再申请一轮同样的整体跑分来猜原因。不直接复制 GodotJS、不改 Host/GC/identity、
 不迁移工程、不调整预算。该范围是后续审查任务，不是已定位唯一根因的结论。
@@ -5114,16 +5114,16 @@ performanceGoalAchieved=false、longSessionVerified=false；完整可验收商�
 ### 93.37、2026-10-10 双边源码与当前 COFF 审查：逻辑类型重复用作 Host 物理载体
 
 **实测（源码核验）：** 重新确认 main=c17d2846、HEAD=1d2f048f、分支及 .codegraph
-不存在。JsBradge constructor 仍为预留 arena record → Host construct_attached →
+不存在。GodotTSX constructor 仍为预留 arena record → Host construct_attached →
 identity 发布 → token/wrapper；GodotJS 为 ClassDB::instantiate → bind_godot_object →
 ObjectDB/instance binding。双方均有 pointer map/对象池，不能把 GodotJS 描述为无 map、
 无锁或无自动回收；本批没有改变这些路径或判定其成本占比。
 
 数据流水线内 GraphEdit.connections 是非索引 property，GodotJS 的 reflect_bind 将其
 接到 `_godot_object_method`，再 MethodBind::call → gd_var_to_js → primitive wrapper/
-VariantAllocator。JsBradge native getter/setter 则经 native Variant property 回调与
+VariantAllocator。GodotTSX native getter/setter 则经 native Variant property 回调与
 Host raw ptrcall；该 native getter/setter 分支没有 Node 调用后同步。计时体仍包含
-JsBradge 侧的 typed.dispose()，两边资源管理步骤仍不对称，不能把整个差额归给 Node 查询。
+GodotTSX 侧的 typed.dispose()，两边资源管理步骤仍不对称，不能把整个差额归给 Node 查询。
 
 **实测（全族清点与编译输入）：** 当前 Native Variant property 包含 56 个 TypedArray
 getter 和 56 个 setter（112 个函数，不是只审 GraphEdit）。Getter 用 Runtime
@@ -5151,7 +5151,7 @@ native-only 基线，真实生成进程退出 0；29 个输出与活动 native �
 **由实测推导的实现范围：** 现有 property/legacy Host 返回区把逻辑 TypedArray 类型
 再次作为物理接收区，产生可按正式 EncodeT 删除的 Runtime 类型初始化。先修正全族
 输出载体，不改 setter 输入、Node/Host/GC/identity；保留合法 Array 构造与所有释放。
-实现前中文成本模型见 `jsbradge-layer1-layer3-design-cost-model-2026-09-04.md` 第十二节。
+实现前中文成本模型见 `godottsx-layer1-layer3-design-cost-model-2026-09-04.md` 第十二节。
 当前仍只完成审查与基线证据，未修改/重建 Runtime、未执行额外正式 benchmark，不
 声称这一项可以单独消除 data_pipeline 全部差距。93.36 的实测成绩与八个 false 不变，
 完整目标仍未完成。
@@ -5526,7 +5526,7 @@ additionalFormalRuns=0；本批没有 Engine/Host/Runtime 实现变更。
   reserved/backing-store/rejected 六项均为 0。release evidence SHA
   `9a3ad8cf95d0356e181eae663937179dfddf13cb9804fb0494f86e6ec528fc35`，
   probes evidence SHA `14f364d67e22a206cfdf5f91bbb63cac621582878c377579991db04b23b8e254`。
-- GodotJS 固定九项语义检查通过，实际标签为 v8-13.6.233.17；四份 JsBradge DLL 的
+- GodotJS 固定九项语义检查通过，实际标签为 v8-13.6.233.17；四份 GodotTSX DLL 的
   版本身份检查均为 v8 13.6.233.17。这里对 compact 只确认加载/版本身份，不绕过
   其旧 release 来源与新 probes 不同的问题，不报告 compact 当前源码验收通过。
 
@@ -5618,7 +5618,7 @@ shared EXE/provenance、原 contract）。其试图读取的 EVIDENCE_TOOL_PATHS
 审计脚本开发时曾因 diff 定义不一致、把商业负载误当 core 的 22 项而停止，
 按原工具定义修正后完成；这是离线审计工具错误，未重跑或修改正式证据。
 
-**实测（当前性能）：** 以下均为五对独立进程的 JsBradge / GodotJS 耗时比的
+**实测（当前性能）：** 以下均为五对独立进程的 GodotTSX / GodotJS 耗时比的
 几何均值，以及原合同单侧 bootstrap 上界；越低越好。
 
 | 机制族／商业负载 | 几何均值 | bootstrap 上界 | 原合同结果 |
@@ -5691,7 +5691,7 @@ finalCommercialClaimAllowed、crossPlatformSynchronizationAllowed 八项均 fals
 
 本节承接 93.44 的失败范围，按既有全权研发授权推进源码、实现、Windows 构建和
 非计时验证；没有正式测试或补样。实施前中文设计及五维成本模型见
-`jsbradge-layer1-layer3-design-cost-model-2026-09-04.md` 第十三节。
+`godottsx-layer1-layer3-design-cost-model-2026-09-04.md` 第十三节。
 
 **实测（源码与 COFF）：** 56 个 native Variant typed-array 属性 setter，覆盖
 27 种 C++ 元素类型，先在 Runtime 构造 TypedArray，再由 Host ptrcall 的引擎
@@ -5778,7 +5778,7 @@ performanceGoalAchieved=false、longSessionVerified=false，八项闭合/允许�
 没有新正式 run，最近正式结果仅属于 93.44 的 7c7f403e，不覆盖 a57ef4c7。
 
 **实测（剩余创建路径的入口已核实，未改）：** 已读取 93.44 slot-1 实际消费的
-entry.js/godot.js/index.js/generated JS，而非仅看 TS 声明。entry 从 jsbradge/godot
+entry.js/godot.js/index.js/generated JS，而非仅看 TS 声明。entry 从 godottsx/godot
 取得 Node3D，godot.js 重导出 index，index 最终导出生成的 JS class Node3D。
 该 constructor 经 bridge、materialization stack 和既有 constructor Map，再 new
 V8 native constructor；不是直接导出 native constructor。GodotJS 入口则是原生
@@ -5800,7 +5800,7 @@ signal disconnect 事务仍保护 PREDELETE/cancel_free，不能凭 GodotJS 没�
 本批未正式计时、未补样，不把非计时回归当作性能达标。
 
 **实测（源码、十进程 SHA 与相同生命周期输入）：** 93.44 scene_churn 双方均在
-计时外创建并复用 Callable；计时内使用 generic Object.connect。JsBradge 此普通
+计时外创建并复用 Callable；计时内使用 generic Object.connect。GodotTSX 此普通
 方法不进入 typed-signal remember_signal_connection，has_signal_connections 的
 唯一 true 写入仍在 typed cache 插入函数。因此没有其他 typed 注册的这些节点，其
 free 前 typed 断连事务直接返回，不会由这条 cache 路线额外物化 godot-cpp wrapper。
@@ -5818,7 +5818,7 @@ prepare 才在零 Object token、缺能力/Host/session/query 或活动 JS turn 
 实际 COFF 保存于 artifacts/windows-v8-fused-context-audit/20261010/before。
 源/COFF 审计 SHA `6596074f4151a94cd6bc73edd0626ca1d2625a3d32d04aabbce39ca67b3f0e89`；
 原构造摘录 SHA `2a8766f8b7804b7091a991d2f2a220b7286ad86aa79e6424381805e74edce263`。
-GodotJS 的普通方法调用没有这个跨独立 Host 边界的 fused 临时对象；JsBradge
+GodotJS 的普通方法调用没有这个跨独立 Host 边界的 fused 临时对象；GodotTSX
 保留它的理由是非 journal 边界下原有的权威状态查询融合能力，不是必须每次预付
 数组初始化。本修改保留该能力，没有复制/迁移 GodotJS 工程或新增生命周期路线。
 
@@ -5903,7 +5903,7 @@ cleanup 边界、预算或 bootstrap；无重试、补样、筛样或历史样�
 采样前独立准入文件为
 `.generated-checks/windows-v8-canonical-commercial/admission/1791618566932-48404.json`，
 artifactsValid/preSamplingVersionQualified/startupPreflightQualified 均 true；
-十个最小隔离启动进程不加载 JsBradge DLL、不计时。正式 CLI 又执行本 run
+十个最小隔离启动进程不加载 GodotTSX DLL、不计时。正式 CLI 又执行本 run
 专属的十个启动检查，未复用独立准入的启动结果。
 
 外层执行脚本先用双方原 createBenchmarkProject 准备完整工程/SDK bundle，
@@ -5931,7 +5931,7 @@ valueFast=false、directEngineCalls=false；原 contract SHA 仍为
 HEAD=1d2f048f、main=c17d2846、研发分支不变。本轮未改 Runtime/引擎/Host/GC/
 identity 协议、未构建任何平台产物、未触碰冻结平台、未提交或推送，脏工作树保留。
 
-**实测（结果）：** 下表是本轮五对的 JsBradge / GodotJS 耗时比几何均值和原合同
+**实测（结果）：** 下表是本轮五对的 GodotTSX / GodotJS 耗时比几何均值和原合同
 单侧 bootstrap 上界，越低越好，不能当作单个内部步骤的耗时。
 
 | 机制族／商业负载 | 几何均值 | bootstrap 上界 | 结果 |
@@ -5985,7 +5985,7 @@ canonical 报告按原 generatedAt 重建一致；审计没有启动 Runtime/新
 原始值和 SHA 均保留，benchmark entry 源码与共同 Host 在双方均相同。逐进程
 avgNs 的跨进程几何均值如下，独立描述绝对耗时，不从 ratio 反推组件成本：
 
-| 场景 | 旧 JsBradge → 当前 | 旧 GodotJS → 当前 |
+| 场景 | 旧 GodotTSX → 当前 | 旧 GodotJS → 当前 |
 | --- | ---: | ---: |
 | method_call（ns/op） | 83.731337 → 106.448768（+27.13%） | 93.195733 → 93.038704（-0.17%） |
 | object_create_free（ns/事务） | 3073.390687 → 3233.003829（+5.19%） | 2489.625440 → 2497.485380（+0.32%） |
@@ -5993,7 +5993,7 @@ avgNs 的跨进程几何均值如下，独立描述绝对耗时，不从 ratio �
 | data_pipeline（ns/逻辑 round） | 999857.796370 → 1017664.117991（+1.78%） | 866775.399851 → 866546.358180（-0.03%） |
 | frame_mixed（ns/逻辑帧） | 589115.521708 → 635097.068503（+7.81%） | 688204.976682 → 682013.658001（-0.90%） |
 
-method_call 的旧 JsBradge 五个进程均为 80.876–87.0305 ns，当前均为
+method_call 的旧 GodotTSX 五个进程均为 80.876–87.0305 ns，当前均为
 100.6595–114.7205 ns；GodotJS 两轮区间重叠。**由实测推导：** 该项不利变化不只是
 分母变快造成，也不能用约 5% 的小变动口径略过；整批尚未证明性能改善。
 scene/data 的小幅不利变化不独立证明某改动退化，信号过门也不证明特定减法收益。
@@ -6113,9 +6113,9 @@ before_run／after_run；每对 scalar dispatch、turn-pin admission reuse、Hos
 pendingNativeDestroyCount=10,000／activeRecordCount=10,007／40 页增至
 280,000／280,007／1,095 页；identityMapEntryCount 与 Host live binding 均为 6，
 说明死亡 identity 已撤销，而队列／record 清理未执行。源码对齐见目标架构
-18.27：JsBradge 消费队列在外层 drain_pending_jobs，GodotJS 在 native-free
+18.27：GodotTSX 消费队列在外层 drain_pending_jobs，GodotJS 在 native-free
 回调移除 ObjectDB 记录，不能简化成“GodotJS 不检查”或“我们 identity 延迟”。
-两轮正式的全部十个 JsBradge sample 均为 recordAllocation=400,065、
+两轮正式的全部十个 GodotTSX sample 均为 recordAllocation=400,065、
 recordReuse=2,449,901、wrapperAllocation=2,849,966。这是共同滞留结构，
 不是当前 DLL 独有的 27.13% 普通调用耗时上移原因证明。
 
@@ -6258,7 +6258,7 @@ HEAD／main SHA 和正式 run 目录集合在本次检查前后相同。Runtime 
 **资格边界：** 本节共执行两组最小启动（各十个），没有任何新正式进程、
 raw 样本或计时，不重试正式 run。原有启动合格历史只证明当时的来源／marker／
 目录规则，不能追认为干净日志；旧报告与标志未重写。本次构建版本检查没有
-加载 JsBradge DLL，runtimeVersionsVerified=false；当前 Runtime 的原限定实际
+加载 GodotTSX DLL，runtimeVersionsVerified=false；当前 Runtime 的原限定实际
 语义证据仍只见 93.49。正式入口获新单次明确授权后，仍须为该 run 的身份
 重新预检并逐进程核对实际版本，不能拿此独立计划代替。没有通过完整阶段或
 正式长会话，没有把启动修复当成性能提升；currentDllPerformanceVerified=false，
@@ -6287,7 +6287,7 @@ coreEvidenceValid/coreComparisonClosed 不能代替下面的更严格机制族�
 
 **实测（原严格预算，耗时比越低越好）：**
 
-| 机制族／商业负载 | JsBradge/GodotJS 几何均值 | bootstrap upper | 原门判定 |
+| 机制族／商业负载 | GodotTSX/GodotJS 几何均值 | bootstrap upper | 原门判定 |
 | --- | ---: | ---: | --- |
 | object_lifecycle | 1.064211663 | 1.083086484 | 未过，均值须 ≤1.05；upper 门已过 |
 | receiver_method_signature | 0.817499162 | 0.843610966 | 通过 |
@@ -6308,7 +6308,7 @@ node_parent_destroy=1.112177345／upper=1.139584577；它们仍比 GodotJS 慢�
 5% 正常误差范围，不据此设计第四种缓存。builtin 的原 JS-local facade 与
 GodotJS native wrapper 范围不变，不外推成全部 Godot builtin 的通用倍数。
 
-**实测（正式 release 的回收效果／工作量）：** 上一 93.47 的五个 JsBradge
+**实测（正式 release 的回收效果／工作量）：** 上一 93.47 的五个 GodotTSX
 进程 typedObjectRecordAllocationCount 均为 400,065、reuse=2,449,901；本轮五个
 均为 allocation=518、reuse=2,849,448。两批每进程 wrapperAllocation 都是
 2,849,966，原 entry source／Host／计时协议／observable 相同；不是删减对象或
@@ -6319,7 +6319,7 @@ GodotJS native wrapper 范围不变，不外推成全部 Godot builtin 的通用
 **实测（两批完整独立观测，不合并样本）：** 对比同 Host 的 93.47，各值是
 原五个进程 avgNs 的几何均值，不是由汇总 ratio 反推组件成本。
 
-| 场景 | 旧 JsBradge ns | 本轮 JsBradge ns | 旧 GodotJS ns | 本轮 GodotJS ns |
+| 场景 | 旧 GodotTSX ns | 本轮 GodotTSX ns | 旧 GodotJS ns | 本轮 GodotJS ns |
 | --- | ---: | ---: | ---: | ---: |
 | method_call | 106.448768 | 75.302859 | 93.038704 | 92.113683 |
 | object_create_free | 3,233.003829 | 2,792.979958 | 2,497.485380 | 2,498.895362 |
@@ -6329,7 +6329,7 @@ GodotJS native wrapper 范围不变，不外推成全部 Godot builtin 的通用
 | data_pipeline | 1,017,664.117991 | 954,167.477673 | 866,546.358180 | 844,982.099490 |
 
 普通调用本轮对 GodotJS 的耗时低约 18.25%，混合帧低约 18.44%；跨批
-JsBradge 普通调用绝对耗时下降约 29.26%，混合帧下降约 14.75%。这是完整
+GodotTSX 普通调用绝对耗时下降约 29.26%，混合帧下降约 14.75%。这是完整
 已记录场景中的观测，不是通用稳定领先 20% 的承诺。data_pipeline 比值由
 1.174390854 到 1.129216203 的变化约 3.85%，按原约 5% 误差纪律不据此确认
 某项管线机制改进。所有五对资源证据和不利观测保留，不挑选较好 slot。
@@ -6380,7 +6380,7 @@ JS 原生构造经 bind_godot_object(..., true)，该 true 仅控制最终所有
 显式清理剩余 owned 对象。RefCounted 另按 reference_count-1 和原通知处理，
 不得把该结论扩展为所有 GodotJS 对象。已核对六个实际消费文件与固定 Git
 b1d8b3f4 的原文相同（忽略 CRLF），也与共同 Host manifest SHA 相同；不是本轮
-宿主适配偷偷改变 Node 根合同。JsBradge 保留孤儿 Node 自动回收，因此需要
+宿主适配偷偷改变 Node 根合同。GodotTSX 保留孤儿 Node 自动回收，因此需要
 根同步。不能以这一差异宣称全部性能损失必然合理或取消原预算。
 
 **实测（场景容量回退确定来源）：** 原 scene_churn 的 40 个计数窗口进入／
@@ -6394,7 +6394,7 @@ receiver turn-pin 的 105,157 次 fallback 也保留，但 cleanupVisited=0；�
 计时外；原 40 窗口的 Node query／journal fallback 均为零。每窗有 153,600 次
 native 属性 getter/setter 和 76,800 次返回 Variant 显式 dispose/recycle。GodotJS
 的 connections 是 non-indexed 属性，实际走 _godot_object_method，不是 _get2；
-JsBradge 当前 getter 为合法 Array 返回区→Host ptrcall→Variant→共享模板新
+GodotTSX 当前 getter 为合法 Array 返回区→Host ptrcall→Variant→共享模板新
 wrapper→显式释放。302 处 typed 输出载体减法此前 93.38 已实施，不再将它
 当新发现；当前 Array 临时载体仍须合法初始化，不能裸写未构造区来追分。
 
@@ -6649,7 +6649,7 @@ SHA ed2bc57c、sourceFingerprint ee7c978e 如页首，probes 968918a8 未作为�
 预算、操作量、Observable 和清理边界未改。formalEntryStarted=true、
 additionalFormalAttempts=1，没有重试、补样、挑 slot 或拼接历史。
 
-**实测（本轮预算，JsBradge/GodotJS 耗时比，低为好）：**
+**实测（本轮预算，GodotTSX/GodotJS 耗时比，低为好）：**
 
 | 范围 | 几何均值 | 单侧 bootstrap 上界 | 原门通过 |
 | --- | ---: | ---: | --- |
@@ -6699,15 +6699,15 @@ method_call 0.817499162→0.843546150。没有观察到整体改善，不能将 
 的源码／非计时／COFF 减法包装为正式性能进展。
 
 双方各五进程 avgNs 的几何均值：create/free GodotJS 2498.895→2553.404 ns，
-JsBradge 2792.980→3132.069 ns；method GodotJS 92.114→100.225 ns，JsBradge
-75.303→84.544 ns；scene GodotJS 1481247.754→1530715.628 ns，JsBradge
-1956134.800→2086800.312 ns；data GodotJS 844982.099→904729.174 ns，JsBradge
+GodotTSX 2792.980→3132.069 ns；method GodotJS 92.114→100.225 ns，GodotTSX
+75.303→84.544 ns；scene GodotJS 1481247.754→1530715.628 ns，GodotTSX
+1956134.800→2086800.312 ns；data GodotJS 844982.099→904729.174 ns，GodotTSX
 954167.478→1070698.427 ns。它们是各自完整批次观测，不池化为新样本，不
 通过差额给单组件分配成本。两项修改之间没有正式中间版本，不能分摊各自收益。
 
 进程前／后现有资源证据的范围也不同：旧物理可用 7.454–12.044 GiB、commit
 31.249–36.138 GiB；新物理可用 3.585–7.329 GiB、commit 45.214–49.874 GiB。
-两批各自 GodotJS／JsBradge 绝对耗时均有上移；证明环境并不相同，不证明
+两批各自 GodotJS／GodotTSX 绝对耗时均有上移；证明环境并不相同，不证明
 全部回退由内存造成。正式样本仍有效，不能删掉这批不利结果。GC pause 遥测
 未采集，null 不是零；没有计时窗口 hard-fault／CPU 频率或分阶段栈成本，
 不声称分页、GC、代码布局或某新增分支为唯一根因。
@@ -6738,7 +6738,7 @@ SHA 和 28 个行号锚点；不是第二份当前状态或性能入口。
 
 **实测／源码核验（完整路径，不以步骤数推纳秒）：**
 
-| 阶段 | 当前 JsBradge speed | 实际 GodotJS 对照 |
+| 阶段 | 当前 GodotTSX speed | 实际 GodotJS 对照 |
 | --- | --- | --- |
 | 新对象构造 | stable callback epoch／原型资格；先预留原 arena record，再 construct_attached，应用 Host 状态、发布原 identity map | native class/new.target／模块资格；ClassDB::instantiate 后 bind_godot_object／bind_pointer |
 | wrapper 绑定 | record/generation 两字段、Global，Node 进入既有 newborn journal；外层保留孤儿自动 GC | raw pointer/type 两字段、Global；非 Ref external_rc=1，普通 Node 默认强根 |
@@ -6747,7 +6747,7 @@ SHA 和 28 个行号锚点；不是第二份当前状态或性能入口。
 | 容器结果 | 局部 Variant frame、原 JS template instance／prototype、native arena record、weak Global/token；dispose 立即两阶段回收 | VariantAllocator、原 primitive class instance、BackingStore；按值类型在 deleter 或 owner 队列释放 |
 
 两者都不是“没有校验或锁”的模型，不能把 GodotJS 描述成只返回裸指针。
-JsBradge 的额外自动回收、reload epoch、slot generation、跨线程发布及事务
+GodotTSX 的额外自动回收、reload epoch、slot generation、跨线程发布及事务
 取消保护是实际语义约束，但源码证明它们并非每次完整执行；不能把较强合同
 当成已解释全差距或无法追平的理由。当前非 Ref Node 的不同根合同不通过
 取消孤儿自动回收去对齐。current directEngineCalls=false，因此实际构造不走
@@ -6807,7 +6807,7 @@ main、Host/Engine、GC/identity、compact 和冻结平台未改，脏树保留�
 **实测（诊断范围）：** 在 93.56 的旧 ed2 release 与不变共同 Host 上完成
 双方完整 data 负载 CPU 栈诊断。没有新正式样本、逐调用计时或耗时比；固定
 20 个 warmup batch、32 个 profile batch、每 batch 600 round，双方 checksum
-均为 1,500,683,776。JsBradge PID/TID=48360/50620；GodotJS=50968/50980，
+均为 1,500,683,776。GodotTSX PID/TID=48360/50620；GodotJS=50968/50980，
 均正常退出，无 ERROR/leak，原 2 GiB／180 秒上限不变，ETW lost events/
 buffers 均 0。双方主线程 CPU 样本数为 19,251 与 19,952，不能相除作性能比。
 
@@ -6824,7 +6824,7 @@ CPU 诊断期间未改，不用于否认之后 18.30 合法实施造成的变化
 .text/.pdata RVA、大小、完整字节 SHA 与被诊断原产物相等后才进行地址映射。
 Runtime witness SHA=90e8f4ce685b3505c388cbc82da609a08ac48a287fb97a65a7e0557975ce2826；
 Host witness SHA=c6bab5ecd79c2383251908c801773caefbda54c643d1986ddb40e5a1f2e34f2e。
-旧 ed2 已独立留存于 before-utf32/jsbradge_runtime.dll；旧 MAP 不可解释后来的
+旧 ed2 已独立留存于 before-utf32/godottsx_runtime.dll；旧 MAP 不可解释后来的
 07fb DLL。原方法分类器不适合 data 的属性／容器路径，保留 unknown、内联
 不明确及 ICF 别名，不把名字误映射为 GDScript 业务热点或完整校验成本。
 
@@ -6834,13 +6834,13 @@ Host witness SHA=c6bab5ecd79c2383251908c801773caefbda54c643d1986ddb40e5a1f2e34f2
 错误要求 direct object 数大于 40，而实际 Host 用 archives 聚合，已按真实
 链接图更正；该错误也发生在链接前，未修改 Host 或源码。
 
-**实测（栈）＋源码核验：** JsBradge 主线程的 scalar conversion inclusive
+**实测（栈）＋源码核验：** GodotTSX 主线程的 scalar conversion inclusive
 样本为 4,256，read_v8_primitive_string 为 3,053，其内 String::utf16 为
 2,165。存在嵌套，不能相加，不能说这些全部可删。属性 getter/setter 函数
 inclusive 为 1,089/711，涵盖整函数而非纯校验。沿实际源码发现：speed
 WriteV2 后先验证并复制 UTF-16 数组，godot-cpp String::utf16 又进入 Engine
 append_utf16 做完整计数／检查和解码写入。GodotJS 的实际 UTF-16 路线同样
-经过 Engine decoder，但没有 JsBradge 前一段同用途验证／数组复制。
+经过 Engine decoder，但没有 GodotTSX 前一段同用途验证／数组复制。
 
 **由实测推导：** 重复字符串扫描／中间复制是源码可确定、且真实 data CPU
 栈命中的工作，适合作为 18.30 的通用减法对象。它不是整个 data、scene 或
@@ -6932,17 +6932,17 @@ root 实际挂入 SceneTree，信号／identity／checksum 门保留。没有 JS
 
 | 原事务 | 引擎 | PID / 主 TID | checksum | 主线程 CPU 样本 | 观察峰值工作集 bytes |
 | --- | --- | --- | --- | --- | --- |
-| scene | JsBradge | 9936 / 44740 | 11,206,656 | 20,735 | 445,853,696 |
+| scene | GodotTSX | 9936 / 44740 | 11,206,656 | 20,735 | 445,853,696 |
 | scene | GodotJS | 32108 / 52308 | 11,206,656 | 17,035 | 73,125,888 |
-| create/free | JsBradge | 51892 / 53640 | 2,560,000 | 8,941 | 445,546,496 |
+| create/free | GodotTSX | 51892 / 53640 | 2,560,000 | 8,941 | 445,546,496 |
 | create/free | GodotJS | 57452 / 5456 | 2,560,000 | 8,461 | 71,696,384 |
 
 四进程都退出 0，无 ERROR/leak，原 2 GiB／180 秒门未触发，ETW lost buffers/
 events 均 0，全部主线程 samples 有栈。工作集是进程整体观察，不用其差额
 推 heap/GC／wrapper 开销；跨进程 samples 不相除成性能比。四份证据位于
 .generated-checks/windows-v8-dual-native-cost/ 下的
-1791792993433-jsbradge-scene-6544、1791793025644-godotjs-scene-51312、
-1791793049738-jsbradge-createfree-9576、1791793069789-godotjs-createfree-7948。
+1791792993433-godottsx-scene-6544、1791793025644-godotjs-scene-51312、
+1791793049738-godottsx-createfree-9576、1791793069789-godotjs-createfree-7948。
 
 **实测（符号与来源）：** 复用受保护的当前 SCons 图，在隔离目录只链接原
 对象增加 MAP；完整 .text/.pdata 的 RVA／size／bytes 与 07fb 相同。
@@ -6961,8 +6961,8 @@ Host、引擎／GC／identity、compact 或冻结平台改动，无新正式进�
 已改为用同一缩进的闭括号，并对每个截取函数独立语法校验；不能以语法不
 完整的负载冒充对照。两边两类 smoke 随后通过，完整 CPU 批次仅各执行一次。
 
-**实测＋源码核验（已排除的误读）：** scene 中 JsBradge 的 owns_record_address
-self=558、JsBradgeValidatedObjectCall 构造 self=535、resolve_callback_slot
+**实测＋源码核验（已排除的误读）：** scene 中 GodotTSX 的 owns_record_address
+self=558、GodotTSXValidatedObjectCall 构造 self=535、resolve_callback_slot
 self=343；create/free 的 owns_record_address self=206。地址归属函数实际是
 对 record_address_ranges 二分查找再验证范围／对齐，不是遍历所有对象；
 不能把分配总数当搜索长度。GodotJS 实际路径仍有 js_to_gd_obj 的内部字段／
@@ -6971,16 +6971,16 @@ class tag／verify_object，Variant 实参转换、MethodBind::call 及引擎锁
 保留。旧通用分类器的 node-state-synchronization 包含 refresh 函数，不能把
 其 599 个 scene 分类样本解释为 599 次 Host query，也不能推翻 93.59 的
 非计时 Node query 计数。构造／销毁 callback inclusive 含引擎工作，不能全
-划为 JsBradge 绑定开销。
+划为 GodotTSX 绑定开销。
 
 **实测（明确重复步骤，尚未修改）：** 实际公共调用载体是
-JsBradgeValidatedObjectCall，含 receiver、固定 16 个 Object 参数槽、registry
+GodotTSXValidatedObjectCall，含 receiver、固定 16 个 Object 参数槽、registry
 和 call kind；与历史 V8NativeSuppliedFrame 是不同类型。当前带 required
 Object 的入口 try_v8_direct_required_object_method 先默认构造 direct_validated；
 pin 未命中后进入 resolve_v8_direct_object_tokens，后者执行
-out_validated = JsBradgeValidatedObjectCall()，再次完整构造临时值并重置输出。
+out_validated = GodotTSXValidatedObjectCall()，再次完整构造临时值并重置输出。
 GodotJS 对照的 _godot_object_method 按本次 argc 栈分配／逐项构造 Variant，
-没有 JsBradge 这份通用固定 Object 载体。选择固定载体简化了公共 thunk 的
+没有 GodotTSX 这份通用固定 Object 载体。选择固定载体简化了公共 thunk 的
 布局／默认状态合同，但将 16 槽初始化带入少参数路径；这是具体实现成本，
 不是 pointer-map identity 或 orphan GC 合同必然要求的步骤。
 
@@ -7085,7 +7085,7 @@ ca157086c9cea393b35aab43deb31e7c54eda7ebdb45ff7ed5c645c167bdd220。
 Observable、清理边界及测试工具不变。正式前后保护文件与实现边界相同，
 formalEntryStarted=true、additionalFormalAttempts=1；无重试、补样或拼接。
 
-**实测（当前预算，JsBradge/GodotJS 耗时比，低为好）：**
+**实测（当前预算，GodotTSX/GodotJS 耗时比，低为好）：**
 
 | 范围 | 几何均值 | 单侧 bootstrap 上界 | 原门通过 |
 | --- | ---: | ---: | --- |
@@ -7129,7 +7129,7 @@ clean-checkout 重建或完整商业长会话完成。
 双方负载源文本、Host、调度及合同相同。下面绝对数均直接从各自每进程
 avgNs 计算几何均值，不用一个总比值反推另一个总量。
 
-| 项目 | 旧 JsBradge ns | 当前 JsBradge ns | 旧 GodotJS ns | 当前 GodotJS ns |
+| 项目 | 旧 GodotTSX ns | 当前 GodotTSX ns | 旧 GodotJS ns | 当前 GodotJS ns |
 | --- | ---: | ---: | ---: | ---: |
 | method_call | 84.544 | 84.617 | 100.225 | 97.805 |
 | object_create_free | 3132.069 | 3171.870 | 2553.404 | 2638.857 |
@@ -7138,14 +7138,14 @@ avgNs 计算几何均值，不用一个总比值反推另一个总量。
 | scene_churn | 2086800.312 | 2174774.715 | 1530715.628 | 1584027.939 |
 | data_pipeline | 1070698.427 | 1132590.749 | 904729.174 | 870544.125 |
 
-**由实测推导：** create/free 比值从 1.2266 降至 1.2020 不代表 JsBradge 本身
+**由实测推导：** create/free 比值从 1.2266 降至 1.2020 不代表 GodotTSX 本身
 变快：其绝对耗时反而约 +1.27%，GodotJS 约 +3.35%。method 绝对耗时约
 +0.09%，signal 约 +0.44%，均不能视为明确改动收益／回退。data 与 frame
-当前 JsBradge 绝对值分别约 +5.78%／+7.49%，对应 GodotJS 约 -3.78%／
+当前 GodotTSX 绝对值分别约 +5.78%／+7.49%，对应 GodotJS 约 -3.78%／
 -3.77%，原始观测不支持宣布整体优化奏效。相对预算仍按当前完整报告判定，
 不以跨批解释覆盖失败结果，也不删除较慢的后续 slot。
 
-当前 JsBradge 后两 slot 在多个负载一起偏慢，但系统空闲物理内存没有随
+当前 GodotTSX 后两 slot 在多个负载一起偏慢，但系统空闲物理内存没有随
 slot 单调下降；不能直接归因内存不足。两轮 release GC pause 遥测均未采集，
 null 不是零；没有 timed-window hard-fault／CPU 频率证据。分页、GC、热状态、
 布局或具体修改分别贡献多少，均未验证，不写成根因结论。
@@ -7168,7 +7168,7 @@ VariantBind/TypeConvert/StringName cache、godot-cpp internal getter／builtin
 ptrcall／Variant 构造析构、引擎 Dictionary 校验。没有新增 Runtime 方案、
 缓存或 ABI，也没有按某个 API 名、key、迭代数修改产品或正式负载。
 
-**源码核验：** JsBradge 的公开 SDK 值操作按小接口跨边界：Variant.get_type、
+**源码核验：** GodotTSX 的公开 SDK 值操作按小接口跨边界：Variant.get_type、
 VariantInternal 的冷绑定 getter、容器 size/get/set/push 和类型构造／析构。
 packed get 的 size 查询与取值分别提取内部指针；单参数 push 查询前后 size，
 另为返回长度再次查询。Dictionary 原型安装的仍是通用 get/set/erase，准入
@@ -7178,7 +7178,7 @@ typed-key/value 校验、分配与引用计数，并非零成本裸指针。边�
 安全责任不是组件纳秒，不能因看到多次 SDK 调用就宣称解释了全部差距。
 
 GodotJS 的泛型字符串转换先查询已存在的 StringName cache，命中输出
-STRING_NAME，未命中输出 STRING；try 查询不自动填充。JsBradge 泛型 JS
+STRING_NAME，未命中输出 STRING；try 查询不自动填充。GodotTSX 泛型 JS
 字符串保持 STRING。此差异影响类型与快照合同，不能直接照搬替换；本节
 没有 cache hit/miss 遥测，不断言负载 key 命中率或为其添加专项缓存。
 双方数学值付费位置不同、双方 wrapper 都有分配及回收成本，见架构 18.32。
@@ -7190,9 +7190,9 @@ checksum 不改，没有时钟调用、avgNs、正式 raw 样本或吞吐倍率�
 
 | 执行 | PID / Windows 主线程 TID | checksum | 退出 | 观察工作集峰值 bytes |
 | --- | --- | ---: | ---: | ---: |
-| JsBradge 单 batch smoke | 60740 / 52784 | 46896368 | 0 | 456138752 |
+| GodotTSX 单 batch smoke | 60740 / 52784 | 46896368 | 0 | 456138752 |
 | GodotJS 单 batch smoke | 62776 / 49328 | 46896368 | 0 | 86126592 |
-| JsBradge 32 batch CPU | 62060 / 61552 | 1500683776 | 0 | 537063424 |
+| GodotTSX 32 batch CPU | 62060 / 61552 | 1500683776 | 0 | 537063424 |
 | GodotJS 32 batch CPU | 60808 / 3988 | 1500683776 | 0 | 402780160 |
 
 Runtime=5e5d3ba2、Host=74531451，原 16 个支持 SDK 模块逐 SHA 一致；entry
@@ -7200,7 +7200,7 @@ Runtime=5e5d3ba2、Host=74531451，原 16 个支持 SDK 模块逐 SHA 一致；e
 双方主线程由进程独立线程创建记录选择，再与 ready／ETW 校验。四进程
 均正常退出，无日志 ERROR／泄漏，原 2 GiB 工作集观察阈值／180 秒监控
 与 240 秒外层超时保留，未触发。峰值来自监控采样，不是瞬时全覆盖证明。
-JsBradge 采集批次 explicitDisposeDelta=2457600=32×600×128，基线 641
+GodotTSX 采集批次 explicitDisposeDelta=2457600=32×600×128，基线 641
 个活跃容器不变；最终 native Variant／Object active、pending native destroy、
 pending GC 及 Host live binding 归零。窗口周围的调用与 health 读取存在
 少量 Node query，不能把纯 run 循环无 Node 方法扩大为整进程绝对零 query。
@@ -7215,10 +7215,10 @@ callback 分类遗漏。这是诊断工具的符号归属问题，不是 Runtime
 失败。新离线解码器按 PE/.xdata 的 chain 指向主函数，链目标逐项匹配实际
 .pdata，循环／异常 flags 拒绝；当前 dispose、trusted receiver 的四个真实
 分段地址正向核对通过。原 main 样本／stack 数及旧 top100 self 逐项一致，
-只将先前未解析的 self 帧重新归属：JsBradge 2222、GodotJS 2095 个样本。
+只将先前未解析的 self 帧重新归属：GodotTSX 2222、GodotJS 2095 个样本。
 旧报告完整保留；未新增 CPU 采样、未修改 ETL 或对方引擎。
 
-| JsBradge 最近可识别 callback 家族／类别（含全部后代） | 样本 | 占主线程样本 |
+| GodotTSX 最近可识别 callback 家族／类别（含全部后代） | 样本 | 占主线程样本 |
 | --- | ---: | ---: |
 | 通用容器入口，本负载原型安装用于 Dictionary | 13712 | 45.54% |
 | Array | 4041 | 13.42% |
@@ -7233,7 +7233,7 @@ callback 分类遗漏。这是诊断工具的符号归属问题，不是 Runtime
 互斥大类 read=8606、write=14286。所有列包含 Engine/V8/转换/分配/GC 的
 后代工作，不是纯绑定开销或可删除比例；通用入口缺逐调用 receiver 类型
 遥测，源码安装关系不冒充动态类型计数。GodotJS builtin 家族 13523 样本，
-property 3815，未归属 5152；其模板类型可能 ICF 折叠，不能与 JsBradge 的
+property 3815，未归属 5152；其模板类型可能 ICF 折叠，不能与 GodotTSX 的
 细分直接比较。string/math/materialization 的 inclusive presence 继续重叠，
 不相加、不换成组件纳秒；系统 DLL 和首个 ICF 别名不解释成锁／分页根因。
 
@@ -7279,7 +7279,7 @@ set/push 全部访问替代容器，旧 wrapper 事后才被墓碑拒绝。正�
 诊断成功，不代表旧正确性通过。该交错不是原纯标量 benchmark 的性能根因。
 
 **源码核验／实现：** 先写架构 18.33，再仅修改
-native/jsbradge_runtime/backends/v8/v8_native_variant_container_methods.cpp。
+native/godottsx_runtime/backends/v8/v8_native_variant_container_methods.cpp。
 全部 19 处生产转换接入原 wrapper 后置校验，覆盖 Object/Function/Proxy/
 JS Array、default、变参、generic/typed 及 initializer 显式 receiver。准入
 已选择的 args.This／args[0] 保持不变，与原 record 比较；primitive 不做
@@ -7359,7 +7359,7 @@ TypeConvert、StringNameCache、godot-cpp Variant/builtin ptrcall/Dictionary，
 以及引擎 Dictionary/Variant/String/StringName/marshalls。原负载调用的
 get/set 不是 get_keyed/set_keyed；它们通过 _instance_method 准备参数与
 默认值再调用 builtin。两边最终进入相同 Engine Dictionary.get/set/erase，
-get/getptr 内部的两次 key 复制／validate 是共享引擎步骤，不是 JsBradge
+get/getptr 内部的两次 key 复制／validate 是共享引擎步骤，不是 GodotTSX
 独有的绑定冗余。架构 18.32 的两类入口不能混用来推导差距。
 
 **实测（非计时，PID=57260）：** 原 data.run 函数与最新正式 GJS 实际 source
@@ -7557,7 +7557,7 @@ js-core/generator diff、main／HEAD 和全部保护 SHA 一致；采样期间�
 逐个验证。原始日志／raw／sample／provenance 40 份及四份入口结果，共
 44 份小证据已封存，5,000 个原始计时值全量复算，没有按成绩筛选进程。
 
-**实测（严格预算，JsBradge / GodotJS 耗时比，越低越好）：**
+**实测（严格预算，GodotTSX / GodotJS 耗时比，越低越好）：**
 
 | 机制族／商业负载 | 几何均值 | 单侧 bootstrap 上界 | 原严格门 | 结果 |
 | --- | ---: | ---: | --- | --- |
@@ -7585,11 +7585,11 @@ identity hit=1.055534918、显式 free=0.998734857、父销毁=1.038720719。
 
 **实测／由实测推导（仅两批独立观测，不是组件归因）：** 与 93.62 的旧
 5e5 对照，双方实际 entry source／共同 Host SHA、调度和原协议一致，
-各自 raw 与 sample 对应。数据管线 JsBradge 的五个进程平均耗时几何均值
+各自 raw 与 sample 对应。数据管线 GodotTSX 的五个进程平均耗时几何均值
 从 1,132,590.749 ns 降至 808,281.990 ns，约 -28.63%；GodotJS 同期从
 870,544.125 ns 降至 850,590.764 ns，约 -2.29%。对应正式耗时比由
 1.301014752 变为 0.950259542，当前整体管线实际达标，不再是源码机会或
-只有分母变慢造成的表面改善。混合帧 JsBradge 从 639,872.164 ns 到
+只有分母变慢造成的表面改善。混合帧 GodotTSX 从 639,872.164 ns 到
 521,323.064 ns，GodotJS 从 680,506.900 ns 到 655,671.372 ns。
 
 创建销毁、普通方法、场景周转本批两边的绝对观测也更低；不能把它们的
@@ -7793,7 +7793,7 @@ benchmark tooling／合同未改。269 条来源保护记录及 implementationDi
 验收。完整原 artifact-backed core validator 离线通过，canonical 报告
 以相同 generatedAt 重建逐项一致；无新 Runtime 进程或耗时样本。
 
-**实测（本轮固定预算）：** 下表均为 JsBradge / GodotJS 耗时比，越低
+**实测（本轮固定预算）：** 下表均为 GodotTSX / GodotJS 耗时比，越低
 越好；上界为原单侧 bootstrap 上界。预算、family 聚合和采样协议未改。
 
 | 机制／负载 | 93.67 旧 d3c 比值 | 93.69 最终 bf22 比值 | 本轮上界 | 本轮原预算 |
@@ -7824,7 +7824,7 @@ p95=767,895 ns，均低于原 1,000,000／1,500,000 ns 绝对门。七机制族
 独立对照如下，单位为各自五进程 avgNs 的几何均值；scene 为每逻辑
 cycle，混合帧为每逻辑 frame，数据为每逻辑 round，不混为单 API ns。
 
-| 负载 | JsBradge 旧→新 | GodotJS 旧→新 | JsBradge 观测变化 | GodotJS 观测变化 |
+| 负载 | GodotTSX 旧→新 | GodotJS 旧→新 | GodotTSX 观测变化 | GodotJS 观测变化 |
 | --- | --- | --- | ---: | ---: |
 | object_create_free | 2,768.372→3,018.893 ns | 2,503.262→2,729.056 ns | +9.05% | +9.02% |
 | method_call | 71.550→84.273 ns | 91.083→101.409 ns | +17.78% | +11.34% |
@@ -7832,7 +7832,7 @@ cycle，混合帧为每逻辑 frame，数据为每逻辑 round，不混为单 AP
 | scene_churn | 1.921312→1.994449 ms | 1.506604→1.660559 ms | +3.81% | +10.22% |
 | data_pipeline | 0.808282→0.917547 ms | 0.850591→0.969343 ms | +13.52% | +13.96% |
 
-scene 比值下降约 5.82%，但 JsBradge 绝对耗时没有下降；同一源码／Host
+scene 比值下降约 5.82%，但 GodotTSX 绝对耗时没有下降；同一源码／Host
 的 GodotJS 也变化，不能把比值下降全归因于本包，亦不能把 method 的
 跨批变慢直接归为 lease 改动成本。release 十进程 GC pause 遥测仍未
 采集（null，不是 0）；没有 timed-window hard-fault／CPU 频率／逐组件
@@ -7883,7 +7883,7 @@ development-stage、全并发／arbitrary hook／OOM 恢复及正式长会话
 ### 93.70 完整对象事务对照与声明零参共享栈框架隔离（2026-10-13，限定正确性通过，正式性能未测）
 
 **范围／设计在先：** 用户要求继续后，先只读 canonical scene、实际
-消费的 GodotJS、JsBradge SDK／Runtime／Host 和 bf22 指令，再写唯一
+消费的 GodotJS、GodotTSX SDK／Runtime／Host 和 bf22 指令，再写唯一
 架构 18.36 的完整减法、安全、五维及 Amdahl 模型，之后实施。只改
 bindings.cpp 的可选 speed callback 框架；生成表、SDK、引擎／Host、
 GC／identity、record／线程协议和 64 live-pin 容量不改。main／HEAD、
@@ -7894,7 +7894,7 @@ GC／identity、record／线程协议和 64 live-pin 容量不改。main／HEAD�
 ／Global／instance binding，普通 Node 方法用实际 supplied 数量的
 Variant 和 MethodBind::call，Object 返回查 pointer map，free 经
 Object::callp／native-free 撤销映射。非 Ref Node external_rc=1 强根
-不等于我们的弱自动孤儿回收。JsBradge 构造经既有 construct_attached，
+不等于我们的弱自动孤儿回收。GodotTSX 构造经既有 construct_attached，
 required Object 经 token/Host raw ptrcall，getParent/connect 经固定
 native signature；销毁墓碑、取消析构回滚和 owner recycle 保留。
 不能把双方生命周期合同的不同直接当作可删除的浪费。
@@ -8024,7 +8024,7 @@ priority 前后、输入／runBoundary 核对通过。两边各五个负载源�
 离线通过，canonical 报告按同 generatedAt 重建逐项相同。离线复核
 没有启动 Godot、采样或第二个正式入口。
 
-**实测（原预算判定）：** 均为 JsBradge / GodotJS 耗时比，越低越好；
+**实测（原预算判定）：** 均为 GodotTSX / GodotJS 耗时比，越低越好；
 上界为原单侧 bootstrap 上界。不同批次不合并统计。
 
 | 机制／负载 | 上一 bf22 比值 | 当前 53b 比值 | 当前上界 | 当前原预算 |
@@ -8055,7 +8055,7 @@ variant_container=0.588945477，速度下置信界=1.614595788，通过
 进程的 avgNs 几何均值，不由一个汇总比值反推另一个耗时。ms 分别
 为每逻辑 frame／cycle／round，不能当成单个 API 成本。
 
-| 负载 | JsBradge bf22→53b | GodotJS 旧批→新批 | JsBradge 观测变化 | GodotJS 观测变化 |
+| 负载 | GodotTSX bf22→53b | GodotJS 旧批→新批 | GodotTSX 观测变化 | GodotJS 观测变化 |
 | --- | --- | --- | ---: | ---: |
 | object_create_free | 3,018.893→2,869.037 ns | 2,729.056→2,441.966 ns | −4.96% | −10.52% |
 | object_identity_cache_hit | 181.876→169.981 ns | 170.560→159.381 ns | −6.54% | −6.55% |
@@ -8122,7 +8122,7 @@ false，longSession=null。compact 实际 DLL、完整 development-stage、
 ### 93.72 完整对象事务双方闭包审查（2026-10-13，只读，无新测试）
 
 **范围：** 用户对上一条“审查完整对象事务，不继续零参微调”回复
-“授权”。本轮不把它当成另一正式测试许可；只读当前 JsBradge
+“授权”。本轮不把它当成另一正式测试许可；只读当前 GodotTSX
 Runtime／SDK、实际共同 Host 所消费 GodotJS、既有非计时与链接
 证据。没有修改 Runtime／Host／引擎／SDK／GC／identity 或 pin
 容量，没有构建、Godot 运行、CPU 新采集、benchmark／补样、提交
@@ -8140,7 +8140,7 @@ captured-worktree 验证器。既有八个 artifacts 正式根集合未改变。
 ClassDB、ObjectDB／Global 和 instance binding；方法转换 supplied
 argc 个 Variant，经 MethodBind::call；对象返回查原 pointer map。
 显式 free 经 wrapper membership→Object.callp(free)→native binding
-free→Environment ObjectDB removal／Global Reset。JsBradge new 经
+free→Environment ObjectDB removal／Global Reset。GodotTSX new 经
 generated TS 与缓存原生构造器、record reservation、Host
 construct_attached、identity publication／wrapper／newborn journal；
 挂摘经 required-Object、固定载体、Host ptrcall 和原后置证明；返回
@@ -8239,20 +8239,20 @@ HEAD、脏实现差异和冻结输出不变。此项不是正式性能准入或�
 与原 DLL 的完整 .text／.pdata 的 RVA、长度、字节一致；不借用旧
 Runtime MAP。Host 原 witness 的相同机器码与字节身份重新核对。
 GodotJS 是共同 Host 实际消费模块，不是参考 checkout；原始映像
-事件证实其两个进程都未加载 JsBradge DLL，我方两个进程均实际加载。
+事件证实其两个进程都未加载 GodotTSX DLL，我方两个进程均实际加载。
 
 四个原事务 helper 从 93.71 双方正式工程逐字与 SHA 核验；原 scene
 256 persistent／40 cycles／每 cycle 512 创建挂摘销毁、64 signal
 连接触发门及 getParent identity 门保留。创建销毁每 batch 10,000
 完整 new/addChild/removeChild/free。双方均先 20 warm batches，再
-256 captured batches，无 JS 时钟或单 API 计时。JsBradge 的 16 个
+256 captured batches，无 JS 时钟或单 API 计时。GodotTSX 的 16 个
 支持 JS 模块逐 SHA 取自该正式工程（加 entry 共 17 个），非旧 demo。
 
 | 诊断 | 实际 PID／主 TID | 校验和 | 主线程 CPU IP 样本 | 有栈／无栈 |
 | --- | --- | ---: | ---: | ---: |
-| JsBradge scene | 87152／45364 | 11,206,656 | 20,691 | 20,686／5 |
+| GodotTSX scene | 87152／45364 | 11,206,656 | 20,691 | 20,686／5 |
 | GodotJS scene | 81508／59240 | 11,206,656 | 17,344 | 17,341／3 |
-| JsBradge create-free | 89124／87364 | 2,560,000 | 7,832 | 7,831／1 |
+| GodotTSX create-free | 89124／87364 | 2,560,000 | 7,832 | 7,831／1 |
 | GodotJS create-free | 90192／84692 | 2,560,000 | 6,858 | 6,858／0 |
 
 四个进程均 exit=0、正常退出、无 ERROR／leak，未触发原 2 GiB／
@@ -8539,7 +8539,7 @@ destroy 回归分别拒绝 1,024 stale 与 1,152 retained 旧 wrapper。
 统计只覆盖本包接线，不是所有 Runtime 地址查询的总次数。
 
 扩展的独立源码检查 14/15 通过；`v8-native-slot-generation-regression`
-仍失败于生成头中的独立 `#if JSBRADGE_NATIVE_CALL_SPEED`。该头 SHA
+仍失败于生成头中的独立 `#if GODOTTSX_NATIVE_CALL_SPEED`。该头 SHA
 与实施前封印完全相同；旧解析器只识别三个旧 guard 表达式，首个
 拒绝输入不是本包引入。已保留原失败和最小源码复核，**没有改该门、
 放宽断言或声称后续检查通过**。完整 stage 因此仍未闭合；它不是
@@ -8580,7 +8580,7 @@ V8 speed benchmark，使用固定新 release 和原共同 Host，不改预算、
 
 ### 93.76.1 本轮独立数值，不继承旧 DLL
 
-以下均为本轮 JsBradge/GodotJS 耗时比，越低越好；上界是原合同
+以下均为本轮 GodotTSX/GodotJS 耗时比，越低越好；上界是原合同
 单侧 bootstrap 上界。family 通过不等于严格比 GodotJS 更快。
 
 | family／workload | 耗时比 | 上界 | 原预算结果 |
@@ -8613,15 +8613,15 @@ frame 的最大进程 p50=634043.333 ns、p95=925170 ns，分别满足
 1.207860；object family从1.100547变为1.026632。但两批不是交错的
 新旧 DLL A/B，不能把比值变化当作本包净提速。
 
-直接读取五个进程 avgNs 的几何均值，scene 的 JsBradge绝对值从
+直接读取五个进程 avgNs 的几何均值，scene 的 GodotTSX绝对值从
 1.946438 ms升到2.214779 ms（约+13.8%），GodotJS从1.465615 ms
-升到1.833639 ms（约+25.1%）。object_create_free的JsBradge从
+升到1.833639 ms（约+25.1%）。object_create_free的GodotTSX从
 2869.037 ns升到3281.259 ns，GodotJS从2441.966 ns升到3050.478 ns。
 未改动的GodotJS亦明显变慢；本轮第4个GodotJS进程多场景偏慢，全部
 保留在统计和上界中，没有删除该slot来争取预算。
 
 **结论限度：** 原正式报告的预算判定有效；从这些独立批次的绝对值
-变化，无法证明“本包让JsBradge本身提速了多少”。未采集release的
+变化，无法证明“本包让GodotTSX本身提速了多少”。未采集release的
 场景内GC停顿，缺值不是零；现有资源快照也不能唯一分配分页、CPU
 频率、GC或布局成本。源码减掉重复步骤及非计时计数成立，但不得把
 步骤数、CPU self家族或两轮均值换算成组件纳秒/Amdahl可删比例。
@@ -8818,7 +8818,7 @@ scene_churn原1.05／1.10预算及所有原机制／商业／绝对门，不改�
 
 ### 93.78.1 本轮独立结果
 
-JsBradge/GodotJS耗时比，越低越好；上界为原单侧bootstrap上界。
+GodotTSX/GodotJS耗时比，越低越好；上界为原单侧bootstrap上界。
 direct family的速度比下界门另列，不混用统计方向。
 
 | family／workload | 耗时比 | 上界 | 原预算结果 |
@@ -8847,7 +8847,7 @@ frame最大进程p50=609,573.333 ns、p95=1,008,181.667 ns，满足原
 共同Host、双方benchmark entry来源和测量合同相同。直接读取
 五个进程avgNs的几何均值，不由比值反推组件耗时：
 
-| 项目 | JsBradge旧3e→新7d | GodotJS旧轮→本轮 |
+| 项目 | GodotTSX旧3e→新7d | GodotJS旧轮→本轮 |
 | --- | --- | --- |
 | scene_churn | 2.214779→2.160878 ms（约−2.4%） | 1.833639→1.577159 ms（约−14.0%） |
 | object_create_free | 3281.259→3166.752 ns（约−3.5%） | 3050.478→2649.272 ns（约−13.2%） |
@@ -8858,12 +8858,12 @@ frame最大进程p50=609,573.333 ns、p95=1,008,181.667 ns，满足原
 同一CPU／High优先级／0xfff亲和性。十进程pre物理空闲快照，旧轮
 约1.96–4.63 GiB，本轮约6.26–9.17 GiB；commit环境也变化。旧
 GodotJS slot4多个场景偏慢，本轮仍保留全部五进程，不删除旧slot
-或本轮较慢的JsBradge前两slot。资源与分配计数均存于完整
+或本轮较慢的GodotTSX前两slot。资源与分配计数均存于完整
 previous-comparison，不以资源变化为挑样理由。
 
-**由实测推导：** 相对预算变差不能直接说“新包让JsBradge绝对
-耗时增加”；上表JsBradge绝对均值没有增加，未改动GodotJS亦明显
-变快。scene的JsBradge小幅变化处于约5%误差尺度内，不能写成
+**由实测推导：** 相对预算变差不能直接说“新包让GodotTSX绝对
+耗时增加”；上表GodotTSX绝对均值没有增加，未改动GodotJS亦明显
+变快。scene的GodotTSX小幅变化处于约5%误差尺度内，不能写成
 稳定净提速。旧93.76的7/7机制通过只是那批有效数据，不能升级成
 跨环境稳定能力或继承给后续产物。本轮原预算失败事实依然有效。
 
@@ -8918,7 +8918,7 @@ longSession=null。两旧源码门、compact和完整stage未闭合，Windows
 
 **下一步判断：** 停止扩大18.39资格接线，不因正确性通过或次数
 减少就叠同类补丁，不重跑挑成绩。保留实现与证据，下一研发动作
-先对齐完整对象／scene事务的当前JsBradge与实际GodotJS源码、
+先对齐完整对象／scene事务的当前GodotTSX与实际GodotJS源码、
 真实分支和机器码，确认原生事务外哪些步骤必需、哪些整步骤可
 通用删除。旧CPU只能作历史调用图线索，不当当前7d独占成本；
 证据不足时明确缺项，不从聚合差额推helper耗时。下一宏观实施包
@@ -8943,7 +8943,7 @@ getParent身份核对／摘除／free事务，其中2,560个事务有预建Calla
 连接和同步tree_exited回调。prepare／cleanup在正式计时外；不能把
 事务压缩成free或某个Node接口，也不能将批量API替换后称兼容API追平。
 
-| 阶段 | 实际GodotJS源码 | 当前JsBradge源码 | 已确认的差异与限度 |
+| 阶段 | 实际GodotJS源码 | 当前GodotTSX源码 | 已确认的差异与限度 |
 | --- | --- | --- | --- |
 | 构造／发布 | jsb_transpiler.h的ObjectTemplate构造器→ClassDB.instantiate→bind_godot_object／bind_pointer | construct_typed_object→arena reservation→Object Host construct_attached→identity发布→wrapper绑定／newborn journal | 我们还有Host/session、record与弱根收敛；正常构造不走namespace线性查找。分配／发布占用的当前时间未验证 |
 | 挂接／摘除 | _godot_object_method→receiver ObjectDB membership→实参数量Variant转换→MethodBind.call | try_v8_direct_required_object_method→Object token准入／pin或完整回退→generated required-Object thunk→Typed Host raw ptrcall | typed/ptrcall已经存在，不是缺少快速原生调用；Host raw入口没有重新做一套完整参数转换 |
@@ -8965,7 +8965,7 @@ getParent身份核对／摘除／free事务，其中2,560个事务有预建Calla
 **实测／源码核验：** GodotJS的bind_godot_object对这类非Ref Node
 取external_rc=1，bind_pointer仅external_rc=0才SetWeak；因此该
 路径保留强Global。js_owned_non_ref决定最终销毁归属，不等于弱
-wrapper的自动孤儿回收。JsBradge保留自动孤儿回收、强弱根和Node
+wrapper的自动孤儿回收。GodotTSX保留自动孤儿回收、强弱根和Node
 journal／generation／通知收敛。两边都处理原生销毁；不能将GodotJS
 描述为完全无生命周期保障，也不能把更复杂步骤自动等同于更正确。
 
@@ -9036,7 +9036,7 @@ identity或pin上限救跑分。参照补齐后仍以类型、诊断、热重载
 
 ### 93.80.1 执行、映像、原文与保护边界
 
-| 实测项 | JsBradge | GodotJS |
+| 实测项 | GodotTSX | GodotJS |
 | --- | ---: | ---: |
 | PID／独立Windows main TID | 99796／85740 | 98916／87920 |
 | 原函数逐字节核对 | 43 | 46 |
@@ -9056,7 +9056,7 @@ release仍7d1b、共同Host仍7453，具体身份不变见93.78。隔离捕获�
 SCons链接图，不执行编译builder，仅重链接到本地诊断目录加MAP。
 当前DLL完整.text／.pdata的RVA、长度、字节均相等，原DLL未替换；
 Host沿用仍完全匹配同一映像的MAP。实际加载PID／Runtime DLL副本
-核验通过，GodotJS进程没有加载JsBradge Runtime。MAP保留ICF别名，
+核验通过，GodotJS进程没有加载GodotTSX Runtime。MAP保留ICF别名，
 未解析及动态代码不按第一个模板名猜测。没有源码行／内联栈保证。
 
 3499项保护输入前后完全相等，包含当前源码／产物／冻结输入、原正式
@@ -9068,7 +9068,7 @@ validator。main仍c17d2846、HEAD仍1d2f048f，原脏成果不改。正式根
 
 **实测：** 采集同时启用了全系统FILE_IO／FILE_IO_INIT，1GiB环形
 文件没有覆盖完整76／80秒窗口。profile-frequency及实际事件范围只
-保留JsBradge约48.551–76.177秒、GodotJS约51.697–80.416秒。
+保留GodotTSX约48.551–76.177秒、GodotJS约51.697–80.416秒。
 每份保留ETL仍含约1222万／1217万条FileIO离线解码记录。lost events
 和lost buffers均为0，但环形覆盖不是该计数。**这是本轮诊断的事件
 面／容量配置错误，不是Runtime回归证据，也不能归咎为用户环境问题。**
@@ -9081,7 +9081,7 @@ validator。main仍c17d2846、HEAD仍1d2f048f，原脏成果不改。正式根
 1326个逻辑marker，另有3／6条重复kernel写。原未绑定报告保留，
 v2只给尾段关系加上“由实测推导”，完整覆盖门仍false。
 
-| 尾段观测／限定推导 | JsBradge | GodotJS |
+| 尾段观测／限定推导 | GodotTSX | GodotJS |
 | --- | ---: | ---: |
 | 保留主线程CPU样本 | 26,166 | 27,348 |
 | 有栈／缺栈 | 26,165／1 | 27,348／0 |
@@ -9100,7 +9100,7 @@ v2只给尾段关系加上“由实测推导”，完整覆盖门仍false。
 
 **实测（上述尾段范围限定）：** 当前实际IP与调用者仍出现共享pin／
 record准入、第一次固定Object载体、后置journal以及对象发布／回收。
-JsBradge scene的1186样本中，lease helper独占2、固定载体构造独占12、
+GodotTSX scene的1186样本中，lease helper独占2、固定载体构造独占12、
 地址资格helper独占13。实际调用者分别为signature callback及共享
 required-Object callback，不是另写单接口负载。所属源码也已打开核对。
 这些是有限足迹，不是对应步骤完整成本、所有胶水的总量或可删f。
@@ -9213,7 +9213,7 @@ compact、完整stage及两条旧源门仍未闭合。
 ## 93.82 授权CPU采集在业务开始前被工具误拒绝：原因确定，无性能数据（2026-10-14）
 
 **实测：** 用户本轮明确授权执行93.81准备的单对完整序列CPU诊断。
-控制器只启动JsBradge PID10784、Windows main TID96172，High／0xfff；
+控制器只启动GodotTSX PID10784、Windows main TID96172，High／0xfff；
 在任何profile-go、开始校准许可或场景执行之前，实际logger flags
 等值检查拒绝了额外CPU_CONFIG。随后主动终止目标，停止本任务的
 NT Kernel Logger并合并原ETL；启动／停止／合并命令退出均为0。
@@ -9252,7 +9252,7 @@ Runtime的性能、稳定性或成本分布。现有证据足以确定工具误�
 query原文在断言前落盘。9项离线接线／生成源码语法检查通过，实际
 WPT切换未执行，不能把接线通过写作真实预检通过。
 不得把独立18项兼容修正称作完整工具已验证，亦不得为补齐本轮擅自
-重启JsBradge、拆用未启动的GodotJS进程或开始正式benchmark。
+重启GodotTSX、拆用未启动的GodotJS进程或开始正式benchmark。
 
 证据根仍为`artifacts/windows-v8-native-destroy-boundary/20261014-9381/`。
 详细记录：`../../artifacts/windows-v8-native-destroy-boundary/20261014-9381/采集失败与修正.md`。
@@ -9287,7 +9287,7 @@ session先真实完成CPU-only／短时FileIO／CPU-only身份及flags检查，
 所有结果及两个observable sink与原正式预期一致。每边4000标记，
 业务期间无全系统FileIO，业务返回后才输出内存标记并做结束校准。
 
-| 本轮实测项 | JsBradge | GodotJS |
+| 本轮实测项 | GodotTSX | GodotJS |
 | --- | ---: | ---: |
 | PID／Windows main TID | 99636／50568 | 102744／91744 |
 | 原业务及辅助函数逐字节核对 | 43 | 46 |
@@ -9301,7 +9301,7 @@ session先真实完成CPU-only／短时FileIO／CPU-only身份及flags检查，
 两边High／0xfff；300秒／1GiB观察界内完成，退出0、错误日志为空。
 观察不是OS硬沙箱，单对峰值不证明长期内存目标。原release仍7d1b、
 共同Host仍7453，两份MAP的原映像及完整.text／.pdata身份复核通过；
-GodotJS实际进程没有加载JsBradge Runtime。没有重建或替换DLL／Host。
+GodotJS实际进程没有加载GodotTSX Runtime。没有重建或替换DLL／Host。
 
 PerfCounter采样周期均1000微秒；保留范围分别为0–86,795,259及
 0–92,747,606微秒，lost events／buffers均0，Sequential且未达容量。
@@ -9325,7 +9325,7 @@ ETL／CSV／门脚本，修正占位名关联，并只解析实际消费的CPU�
 不是Count，未用Weight／period反推样本数。全部目标TID栈的无损
 投影再独立重放，保留原有全部栈；归因JSON与原全CSV报告逐字节相同：
 
-- JsBradge两份归因SHA：`2b9335988e3bb0c367e3ff7f293c8638c3787b05c2059cc4c664e3ba635a6061`
+- GodotTSX两份归因SHA：`2b9335988e3bb0c367e3ff7f293c8638c3787b05c2059cc4c664e3ba635a6061`
 - GodotJS两份归因SHA：`e7d4dcef7da62036c52105138bfe290f295f1e2e0e1fbe738ac82ed6ea8a0b61`
 
 所有main样本进入总账，阶段外／marker、未知、缺栈和ICF别名均保留。
@@ -9337,15 +9337,15 @@ ETL／CSV／门脚本，修正占位名关联，并只解析实际消费的CPU�
 ### 93.83.3 当前调用图与工程判断
 
 **实测／源码核验：** 已重新打开实际消费的GodotJS模块及当前热路径，
-而非只比较汇总倍率。JsBradge的add/remove实际栈是required-Object
-callback→生成Node thunk→jsbradge_call_engine_typed_raw_ptrcall→
+而非只比较汇总倍率。GodotTSX的add/remove实际栈是required-Object
+callback→生成Node thunk→godottsx_call_engine_typed_raw_ptrcall→
 Host call_raw_ptrcall→Godot Node。当前生成源码10558／10728附近的
 add_child／remove_child与此一致。GodotJS这批普通Object方法实际
 走ObjectReflectBindingUtil::_godot_object_method→类型／ObjectDB
 核对→按argc构造Variant→MethodBind.call。不能由此说GodotJS所有
 API都走动态Variant；其Array.clear等实际存在ReflectBuiltinMethodPointerCall。
 
-**实测（本窗口独占IP，不是纳秒或可删份额）：** JsBradge scene
+**实测（本窗口独占IP，不是纳秒或可删份额）：** GodotTSX scene
 40轮共3738个main样本，全部有栈；固定64微秒内边缘敏感度后3736。
 其中record发布／回收115、turn-pin88、post-call journal71、地址
 资格49、generation准入41、callback metadata36、固定Object载体33、
@@ -9359,8 +9359,8 @@ GodotJS scene40轮2811个样本也全部有栈；其方法caller、ObjectDB、
 Variant、构造／销毁与共同引擎工作均直接出现。**不能把两边样本数
 相除成新速度比或把差额分配给某个步骤。**
 
-data_pipeline双方40轮分别25139／24442样本，JsBradge缺1栈，GodotJS
-无缺栈。实际JsBradge足迹包括容器brand／V8 public API、标量与字符串
+data_pipeline双方40轮分别25139／24442样本，GodotTSX缺1栈，GodotJS
+无缺栈。实际GodotTSX足迹包括容器brand／V8 public API、标量与字符串
 转换、Variant构造／析构及共同引擎容器；GodotJS也有Variant转换、
 容器调用、V8／分配工作。已读container callback_state、
 is_v8_native_variant_wrapper与convert_v8_scalar_to_variant_sink及
@@ -9384,7 +9384,7 @@ f／r／h、跨ABI／cache／GC各自成本、下一包净收益及本次release
 
 ### 93.83.4 退出、封印和当前完成边界
 
-本次现有退出快照另行离线核对：JsBradge backend disposed成功，
+本次现有退出快照另行离线核对：GodotTSX backend disposed成功，
 Object／Variant active records、Host live bindings、活动isolate、
 pending队列和相关缓存归零，销毁确认miss为0。整个25场景进程的
 nodeStateQueryCount为30720、failure为0，不能分配到scene或据其算
@@ -9449,11 +9449,11 @@ self与caller，**不是新增CPU样本数**。全部原来已解析的函数名
 
 | 原run窗口、映像内未识别self样本 | 补正前 | 补正后 |
 | --- | ---: | ---: |
-| JsBradge scene_churn | 545 | 0 |
+| GodotTSX scene_churn | 545 | 0 |
 | GodotJS scene_churn | 398 | 17 |
-| JsBradge object_create_free | 220 | 0 |
+| GodotTSX object_create_free | 220 | 0 |
 | GodotJS object_create_free | 170 | 7 |
-| JsBradge data_pipeline | 2390 | 0 |
+| GodotTSX data_pipeline | 2390 | 0 |
 | GodotJS data_pipeline | 2744 | 486 |
 
 表中0只表示这些Host／Runtime映像内IP现在有函数名；动态／JIT地址、
@@ -9465,7 +9465,7 @@ data样本不变，不相除为正式速度比。
 
 **源码核验：** 以下是当前成功路径和保留边界，不是各层耗时结论。
 
-| 边界 | JsBradge当前工作 | GodotJS实际对照 | 本轮判断 |
+| 边界 | GodotTSX当前工作 | GodotJS实际对照 | 本轮判断 |
 | --- | --- | --- | --- |
 | 私有method元数据 | 注册Data的slot／captured epoch／role／payload；required-Object入口仍有Data形状读取 | External MethodBind；constructor使用class index；builtin使用method index | 私有注册资格不同于用户receiver。原membership减法已实施；残留形状读取不能包装成新的主要架构突破 |
 | 公共Object解码 | IFC、record指针、wrapper generation；owner／epoch／record准入及pin或完整fallback | Object／Proxy分路、IFC／class type、pointer与ObjectDB membership | 严格旧wrapper／generation合同不能用较短pointer路线替代，也不能删除前置shape证明就解引用 |
@@ -9559,7 +9559,7 @@ main样本及栈，函数身份引用93.84封印报告。对22类明确列出的
 两个共享helper，保留全部独占self样本的caller及完整路径，不截top200。
 其它样本仍进入未选账，未改原25场景、窗口、轮数或任何采集记录。
 
-JsBradge main79893样本中9833进入所选函数账，70060未选；GodotJS
+GodotTSX main79893样本中9833进入所选函数账，70060未选；GodotJS
 main86383中5448进入、80935未选。选定self均有栈且首帧匹配自身
 函数，未伪造caller；分别保存1950／961条按阶段／函数合并的完整
 caller路径项（路径项数量，不是样本数或动态调用次数）。独立审计
@@ -9827,9 +9827,9 @@ callerPaths展示只有top200。本轮从双方原始目标CSV重放所列窗口
 
 | 原CPU窗口 | 独占IP样本 | 完整caller路径条目 | 唯一self函数 |
 | --- | --- | --- | --- |
-| JsBradge scene_churn:run | 3,738 | 2,712 | 326 |
+| GodotTSX scene_churn:run | 3,738 | 2,712 | 326 |
 | GodotJS scene_churn:run | 2,811 | 2,060 | 209 |
-| JsBradge object_create_free:run | 1,408 | 1,139 | 185 |
+| GodotTSX object_create_free:run | 1,408 | 1,139 | 185 |
 | GodotJS object_create_free:run | 1,204 | 926 | 156 |
 
 所选窗口缺栈与leaf不在栈首均为0；每条路径和每个self计数守恒。
@@ -9938,7 +9938,7 @@ ImageId／RSDS、原加载地址、映像大小／时间戳／checksum，与本�
 核对实际加载PDB的GUID／Age、映像信息及文件SHA。没有因名称相同
 就套用另一版Windows符号。工具为串行DbgHelp查询，不执行目标DLL。
 
-JsBradge侧恢复ntdll、kernel32、kernelbase及ntoskrnl；GodotJS侧
+GodotTSX侧恢复ntdll、kernel32、kernelbase及ntoskrnl；GodotJS侧
 所选窗口实际涉及前三者中的ntdll／kernel32及ntoskrnl。系统驱动只
 恢复模块归属，不下载第三方驱动符号。有PDB函数范围时按该范围，
 公共符号无大小时另核对.pdata／chained unwind；仍不能证明的最近
@@ -9977,7 +9977,7 @@ self IP。原native函数的每项计数均与93.84完整stageSelf匹配。
 原全main计数79893／86383、全目标80377／93694也保留；非main
 样本没有被假装分配到当前事务，账明确限定为主线程。
 
-| scene主线程self的源码／模块归属 | JsBradge原CPU | GodotJS原CPU |
+| scene主线程self的源码／模块归属 | GodotTSX原CPU | GodotJS原CPU |
 | --- | --- | --- |
 | 我方Runtime／SDK | 1109 | 0 |
 | 我方Host | 60 | 0 |
@@ -10340,7 +10340,7 @@ iterationMultiplier=1、5,000原始耗时值完整复算avg/p50/p95/max。
 
 ### 93.91.2 本批预算判定
 
-**实测：** 下表为原报告JsBradge/GodotJS耗时比及其单侧bootstrap上界，
+**实测：** 下表为原报告GodotTSX/GodotJS耗时比及其单侧bootstrap上界，
 越低越好。所有族仍按原合同聚合和判定，不更换权重或门槛。
 
 | 机制族／组合负载 | 几何均值 | 上界 | 原预算结果 |
@@ -10374,7 +10374,7 @@ Data初始化去重与18.41共享对象一次准入两包，中间f318没有独�
 成绩。两边entry source和共同Host逐SHA相同，DLL不同；两批不拼样。
 以下为各批五个进程avg的几何均值，不是从比值反推的绝对值：
 
-| 场景及合同单位 | GodotJS旧→新 | JsBradge旧→新 | JsBradge观察变化 |
+| 场景及合同单位 | GodotJS旧→新 | GodotTSX旧→新 | GodotTSX观察变化 |
 | --- | --- | --- | --- |
 | create/free，ns/op | 2649.272→2628.833 | 3166.752→2858.644 | −9.73% |
 | method_call，ns/op | 96.561→99.058 | 90.274→81.877 | −9.30% |
@@ -10388,7 +10388,7 @@ scene原合同仍为每cycle创建／挂摘／销毁512个Node、64个signal连�
 相对比值由上次1.370108443变为本次1.193093917，仍明确未过1.05／1.10。
 不能拿scene总差额分配出constructor、pin、回调或回收各耗多少ns。
 
-**由实测推导：** 本批改善不仅来自参照分母变慢：JsBradge上述六个
+**由实测推导：** 本批改善不仅来自参照分母变慢：GodotTSX上述六个
 绝对观测都下降，GodotJS相应变化约−0.77%／+2.59%／+1.24%／−0.73%／
 +1.02%／−0.19%。但这是两批独立观测，不是同环境受控交错A/B，不能
 拆算18.40和18.41各自收益，也不能证明全部下降只由这两包造成或
@@ -10575,7 +10575,7 @@ testProbes=false。af53未参与CPU采集。未修改Runtime／Host／SDK、
 生成器、ABI、GC、identity或64 pin合同，也没有产品DLL重建。
 
 复用已真实通过的完整CPU工具和内存marker壳，在本次独立目录有限
-接线。JsBradge的43个、GodotJS的46个业务函数与93.91 slot-1原文
+接线。GodotTSX的43个、GodotJS的46个业务函数与93.91 slot-1原文
 逐项AST／SHA相同；原25场景×40轮、旋转次序、prepare/run/cleanup、
 操作量及所有checksum保留。两边都在原单个JS turn内完整执行，
 没有接口小样、增减迭代、逐调用计时或正式耗时输出。
@@ -10590,7 +10590,7 @@ builder，再以同一现有对象／库隔离重链接生成MAP；当前DLL完�
 
 **实测：**
 
-| 项目 | JsBradge | GodotJS |
+| 项目 | GodotTSX | GodotJS |
 | --- | --- | --- |
 | 实际PID／主TID | 119512／120436 | 122912／81276 |
 | 完整业务轮次／场景执行数 | 40／1,000 | 40／1,000 |
@@ -10635,10 +10635,10 @@ scene的3,519／2,977个主线程样本均有栈，create/free亦无缺栈。
 下表按真正函数owner及全部别名分类。Runtime DLL本身还静态包含
 V8与SDK代码，不能把其1,538个scene self全部称额外胶水。
 
-| scene主线程self源码／模块归属 | JsBradge | GodotJS |
+| scene主线程self源码／模块归属 | GodotTSX | GodotJS |
 | --- | --- | --- |
-| JsBradge Runtime／SDK | 983 | 0 |
-| JsBradge Host | 45 | 0 |
+| GodotTSX Runtime／SDK | 983 | 0 |
+| GodotTSX Host | 45 | 0 |
 | GodotJS binding | 0 | 240 |
 | Godot原生／通用支持 | 1,076 | 1,160 |
 | V8原生代码 | 497 | 526 |
@@ -10719,7 +10719,7 @@ native实参准备及其证明边界——而不是改引擎、逐API计时或�
 
 - 独立cpu-audit：`dd84aa39e4f52629b1809f4e5edcbba97ccbddef87f2a6bae62b95b0fe2684e7`。
 - Runtime MAP witness：`f1694937e0edd5c92770bbe45c2b23c22e9d31e2faa4d5955b248f44a79897f0`。
-- JsBradge chained：`ffaee3af25f54471fa18e5bfe05f97b107a1bff0d2b538f603904d28b9e457bc`。
+- GodotTSX chained：`ffaee3af25f54471fa18e5bfe05f97b107a1bff0d2b538f603904d28b9e457bc`。
 - GodotJS chained：`fb4a36c3008257819d74176fdf300f0876daf243171fba045103e27522a06078`。
 - native-owner-ledger：`c3c7e049109bfb6638466ead4c7433bff1c8181b3f7e460e91803b7eb24c2e7e`。
 - source-cost-observations：`b2f16b6dc13b04113ef758ffdf3ee4a6fd93d65287fd8351da15d68bbd5aa0f8`。
@@ -10972,7 +10972,7 @@ execution SHA为
 
 ### 93.95.3 原预算判定：5/7机制族、场景周转未过
 
-**实测：** 下表全部是本批原报告的JsBradge/GodotJS耗时比，越低
+**实测：** 下表全部是本批原报告的GodotTSX/GodotJS耗时比，越低
 越好；不是将CPU self、slot数或其它汇总值换算成组件耗时。
 
 | 机制族／组合 | 几何均值 | 单侧95%上界 | 原预算判定 |
@@ -11010,7 +11010,7 @@ execution SHA为
 以下为各自五个process avgNs的几何均值，保留每场景自己的原迭代／
 逻辑round单位，不跨场景相加：
 
-| 场景 | 旧JsBradge | 当前JsBradge | 旧GodotJS | 当前GodotJS |
+| 场景 | 旧GodotTSX | 当前GodotTSX | 旧GodotJS | 当前GodotJS |
 | --- | ---: | ---: | ---: | ---: |
 | object_create_free | 2858.644 | 3412.037 | 2628.833 | 2615.472 |
 | method_call | 81.877 | 88.409 | 99.058 | 98.525 |
@@ -11018,9 +11018,9 @@ execution SHA为
 | scene_churn | 1900941.527 | 2227672.356 | 1593287.418 | 1583245.665 |
 | data_pipeline | 840773.289 | 900599.912 | 901839.987 | 925779.945 |
 
-**由实测推导（仅独立观测）：** JsBradge的scene绝对值约增加17.19%，
+**由实测推导（仅独立观测）：** GodotTSX的scene绝对值约增加17.19%，
 create/free约增加19.36%；GodotJS对应约减少0.63%／0.51%。普通方法、
-混合帧和数据管线的JsBradge绝对值也有不利变化。不能用“分母变了”
+混合帧和数据管线的GodotTSX绝对值也有不利变化。不能用“分母变了”
 把这些已读出的绝对值变化抹掉。
 
 **未验证：** 这两批不是受控交错A/B，无法把变化唯一归因于18.42的
@@ -11074,12 +11074,12 @@ artifacts留存44份JSON／log、审计工具／回执和被测两文档正文�
 删slot或从相对比值倒算组件时间。两边业务来源SHA各自跨批相同，
 调度仍0xfff／High，迭代量和可观察结果相同。
 
-十个JsBradge进程的业务、wrapper分配、record复用和销毁等既有
+十个GodotTSX进程的业务、wrapper分配、record复用和销毁等既有
 runtimeMetrics一致，唯一变化是冷Host resolve成功数369→367，
 与新转运不再依赖add/remove私有static句柄的源码闭包一致。这些
 是全进程计数，不是单场景GC、分配时间或新encoder命中率。
 
-**实测（独立观测）：** 25个场景的JsBradge五进程avg几何均值均增加。
+**实测（独立观测）：** 25个场景的GodotTSX五进程avg几何均值均增加。
 普通method_call约增加7.98%，data_pipeline约增加7.12%；对应GodotJS
 约−0.54%／+2.65%。create/free与scene的约+19.36%／+17.19%仍完整
 保留，不能只解释required-Object两条调用后便称整批回退已解释。
@@ -11120,7 +11120,7 @@ Dictionary set／通用clear的指令及外部命名引用相同，但其局部�
 实际共同Host消费的GodotJS由`ObjectReflectBindingUtil::reflect_bind`
 安装`_godot_object_method`，经`js_to_gd_obj`／ObjectDB membership、
 实际argc个Variant与`MethodBind::call`，再转换返回值；不是直接把
-`jsb_transpiler.h`的静态模板当作这个负载。JsBradge上述scalar则用
+`jsb_transpiler.h`的静态模板当作这个负载。GodotTSX上述scalar则用
 生成thunk与既有Host raw ptrcall。当前两者的总体耗时不能由静态
 阶段数量相减得到，也不重新复活“每个Node方法都额外query”的旧解释。
 
@@ -11206,13 +11206,13 @@ docs索引；最终门及前后哈希见`completed-seal.json`。正式仍93.95�
 或93.95，写入唯一消费凭据后开始，未授权新的正式benchmark。
 
 **实测（文件与工具核对）：** 隔离项目的业务函数与93.95正式slot-1
-原文逐项AST相同，JsBradge 43项、GodotJS 46项；26／10个工程文件
+原文逐项AST相同，GodotTSX 43项、GodotJS 46项；26／10个工程文件
 逐SHA核对。3,583个保护输入、原正式目录集合和实现diff与93.96封印
 一致。27项离线检查通过，但只覆盖语法、模拟状态和静态布局，**没有
 证明真实JIT会话配置可用**，不能把这些检查计为采集成功。
 
 **实测（实际执行）：** 原kernel顺序session的CPU＋CSWITCH＋DISPATCHER
-及短时FileIO切换预检完成，随后启动JsBradge PID 135908，主TID 48576，
+及短时FileIO切换预检完成，随后启动GodotTSX PID 135908，主TID 48576，
 亲和性0xfff／High。目标加载并输出ready；JIT session创建成功后，
 外部控制器的配置断言失败并终止目标。没有发出profile-go或首尾
 anchor触发，没有任何场景阶段标记／结果，完整业务事务数为0。
@@ -11304,7 +11304,7 @@ session以handle 27创建，LogFileMode仍为合法的0x00400001。本次已
 普通enable没有独立JSON回执，其返回0由实际helper的顺序Check及
 capture-state错误位置推导，不能伪造一条不存在的直接回执。
 
-**实测（进程／业务证据）：** 仅启动JsBradge PID 129600，Windows主
+**实测（进程／业务证据）：** 仅启动GodotTSX PID 129600，Windows主
 TID 127416，亲和性0xfff／High。输出只有ready，未发profile-go或
 任何anchor触发，markers为null、anchors为空、业务结果为null，
 原场景执行0轮。GodotJS没有启动；没有生成合并cpu.etl。controller
@@ -11330,7 +11330,7 @@ PID scope决定启用哪些进程中的provider，且每次控制调用都要重
 目标以外的V8进程；该污染由实际事件证明，不再称未验证环境猜测。
 
 **实测（完整启动调用图）：** 控制器先同步等待enable和capture-state，
-成功后才触发首端校准与profile-go。原JsBradge marker在等待阶段没有
+成功后才触发首端校准与profile-go。原GodotTSX marker在等待阶段没有
 主动JS入口；Runtime::_process只调用native_variant_safepoint，后者
 是native Variant回收队列，不是主动执行JS的中断泵。V8 13.6.233.17
 将custom-filter工作通过RequestInterrupt排给isolate owner，rundown
@@ -11345,7 +11345,7 @@ monitor超时后仍能返回，所以只看API返回0也不足以证明映射完
 本次没有逐provider callback起止，不能断言1460全部由目标等待造成，
 或把4,287次丢失精确分配给某PID／磁盘／buffer。xperf的通用缓冲区
 建议不等于已测出磁盘瓶颈。本轮更没有执行产品负载，**不能将这些
-采集错误称为JsBradge与GodotJS正式性能差距的根因**。
+采集错误称为GodotTSX与GodotJS正式性能差距的根因**。
 
 原严格xperf读取因lost拒绝。之后单独加-tle，仅为审查这份失败记录；
 派生receipt均写明failedTrace、validPerformanceEvidence=false。
@@ -11432,7 +11432,7 @@ JIT；不构建、不正式跑分，失败停止、不重试补采。新工具�
 42项Node离线回归原封印未变。没有重编或修改任何产品。
 
 **实测：** 控制器在3583项完整前置SHA、MAP映像来源、main／HEAD／
-实现diff与正式目录集合通过后消费许可。只启动JsBradge PID138460，
+实现diff与正式目录集合通过后消费许可。只启动GodotTSX PID138460，
 Windows主TID144692，0xfff／High。enable和rundown独立回执均为0，
 均携带当前PID及两个filter；首个pulse校验值843456513，1540次后
 收到idle，随后首端校准并发profile-go，原业务已经开始。
@@ -11452,7 +11452,7 @@ result为null。不能声称业务完成，也不能沿用93.98的“原业务0�
 
 **实测（原JIT及合并ETL逐项一致）：** 共225条V8事件，只有目标PID、
 主TID和一个context；无外部PID。SourceLoad5、MethodLoad197、
-SourceDCStart7、MethodDCStart16。source包含entry.js、当前JsBradge
+SourceDCStart7、MethodDCStart16。source包含entry.js、当前GodotTSX
 bootstrap及SDK；不是将同进程另一份V8误认为目标。原JIT相对时间与
 合并时间偏移8,715,011..8,715,012微秒，仅有1微秒量化差异。
 
@@ -11553,7 +11553,7 @@ kernel顺序上限8GiB／观察界6GiB，JIT仍1GiB／0.8GiB，采前磁盘64GiB
 
 ### 93.100.2 已通过的完整记录，不是产品提速
 
-**实测：** JsBradge PID138796／主TID135484，GodotJS PID145120／
+**实测：** GodotTSX PID138796／主TID135484，GodotJS PID145120／
 主TID119252；双方0xfff／High。均完成40轮×25场景、4000阶段标记及
 全部checksum，state=closed、exitCode=0、failure=null。最大private
 分别875,646,976／959,389,696 bytes，working set812,703,744／
@@ -11565,7 +11565,7 @@ kernel顺序上限8GiB／观察界6GiB，JIT仍1GiB／0.8GiB，采前磁盘64GiB
 time／TID／IP集合逐项相等，不只比较总数。两个完整序列均通过真实
 映像、原阶段顺序、首尾FileObject路径／write校准及覆盖门。
 
-| 同一诊断的计数 | JsBradge | GodotJS |
+| 同一诊断的计数 | GodotTSX | GodotJS |
 | --- | ---: | ---: |
 | 全部目标CPU记录 | 80,631 | 108,915 |
 | 主线程CPU记录 | 80,153 | 100,924 |
@@ -11575,7 +11575,7 @@ time／TID／IP集合逐项相等，不只比较总数。两个完整序列均�
 | 外部PID、lost events／buffers | 0 | 0 |
 
 两条缺栈保留，不删除或补齐。JIT全部来自目标，entry context唯一；
-所有Method引用有Source记录，rundown先于首端校准及业务。JsBradge
+所有Method引用有Source记录，rundown先于首端校准及业务。GodotTSX
 事件为SourceLoad4／MethodLoad201／SourceDCStart7／MethodDCStart12；
 GodotJS为2／167／3／6。只能称targetScopedStartupJitEventsVerified，
 缺少代码移动／删除、解释器、内联及完整GC时间线，jitMappingVerified
@@ -11591,7 +11591,7 @@ GodotJS为2／167／3／6。只能称targetScopedStartupJitEventsVerified，
 **实测：** 原始kernel全流分别解码28,072,810／24,077,701行，
 独立正则复数与CSV按header字段解析、xperf storage三者一致：
 
-| 原始事件／目标引用 | JsBradge | GodotJS |
+| 原始事件／目标引用 | GodotTSX | GodotJS |
 | --- | ---: | ---: |
 | 全部CSwitch | 17,749,767 | 15,628,213 |
 | 引用目标的CSwitch | 11,309 | 9,446 |
@@ -11621,7 +11621,7 @@ running也可能含锁自旋、cache stall或中断；没有据此排除这些�
 ### 93.100.4 与实际GodotJS逐层对照后的结论
 
 **实测（同一完整记录的互斥self，不是可删成本）：** scene/run
-在JsBradge有3724个主线程记录，其中强符号确定的Runtime／SDK为
+在GodotTSX有3724个主线程记录，其中强符号确定的Runtime／SDK为
 966、V8为494、Godot原生支持为1042、Host为51。GodotJS的3252个
 记录中，对应binding为284、V8为499、Godot原生支持为1241。
 系统模块、weak-map、ICF跨owner及未知地址分别列账，不能把Runtime
@@ -11728,7 +11728,7 @@ src/api/api-natives.cc，以及当前SDK的Inc/v8-template.h／v8-object.h。
 HasInstance沿原生Map／构造器的模板继承关系判断，并非JS公开属性的
 instanceof判断；但它不读取我们的record有效性。直接Signature对
 不匹配receiver在业务callback之前抛出TypeError，不能机械替换
-JsBradge已有错误码／错误顺序。模板NewInstance有缓存与对象复制路径，
+GodotTSX已有错误码／错误顺序。模板NewInstance有缓存与对象复制路径，
 不能把它描述成每次完整重建模板。
 
 **实测（独立真实V8，不是生产Runtime）：** attempt-3完成95项检查，
@@ -12373,7 +12373,7 @@ execution SHA为
 
 ### 93.105.3 原预算判定：4/7机制族、scene未过
 
-**实测：** 下表为本批原报告的JsBradge/GodotJS耗时比，越低越好；
+**实测：** 下表为本批原报告的GodotTSX/GodotJS耗时比，越低越好；
 不是由CPU self、字节数、store数或其它汇总值换算的组件成本。
 
 | 机制族／组合 | 几何均值 | 单侧95%上界 | 原预算判定 |
@@ -12413,7 +12413,7 @@ PackedArray并不是本批比GodotJS慢：速度比点值1.254107234，但原要
 以下直接读取各自五个process avgNs再求几何均值，保留每场景自己的
 原操作／逻辑round单位；不从相对比值倒推绝对时间，不跨场景求和。
 
-| 场景 | 旧JsBradge | 当前JsBradge | 旧GodotJS | 当前GodotJS |
+| 场景 | 旧GodotTSX | 当前GodotTSX | 旧GodotJS | 当前GodotJS |
 | --- | ---: | ---: | ---: | ---: |
 | object_create_free | 3412.037 | 3615.654 | 2615.472 | 2961.288 |
 | method_call | 88.409 | 104.072 | 98.525 | 111.534 |
@@ -12501,7 +12501,7 @@ C++helper负控制会向外层积累handles，证明不能全局去掉显式scop
 `c99c0634c9dcefb32c9afc36fa180cfebc330231b082e97efba339b273ecca1b`。
 本包只改v8_typed_bindings.cpp：新增一个私有且只接受当前
 FunctionCallbackInfo<Value>&的V8FunctionCallbackHandleScope，替换
-22处原显式scope。仅_WIN32且JSBRADGE_NATIVE_CALL_SPEED时为空类型；
+22处原显式scope。仅_WIN32且GODOTTSX_NATIVE_CALL_SPEED时为空类型；
 其它配置仍持有原HandleScope。不能从Isolate*或PropertyCallbackInfo
 构造，不变为通用的“已有外层scope”逃生口。
 
@@ -12726,7 +12726,7 @@ execution-tool-receipt.json。未因这一辅助错误重启或终止原采样�
 系统committedBytes=68,520,935,424，commitLimitBytes=68,585,189,376，
 剩余提交额度仅64,253,952 bytes（61.27734375MiB）。其它slot资源也
 完整保留，不筛选或把缺失的release GC遥测当零。控制器自身private
-bytes记录也保留；不能把系统提交总量全部归到JsBradge Runtime。
+bytes记录也保留；不能把系统提交总量全部归到GodotTSX Runtime。
 
 原进程结束后另作一次observe-only的原Psapi资源读取，未应用affinity
 或priority：committedBytes=61,021,450,240，limit仍68,585,189,376，
@@ -12774,7 +12774,7 @@ execution或failure-manifest。后者原始失败事实不被离线成功掩盖�
 
 ### 93.107.5 原预算诊断结果，不是正式准入成绩
 
-**实测（已采数据的离线原算法诊断）：** 下表仍为JsBradge/GodotJS
+**实测（已采数据的离线原算法诊断）：** 下表仍为GodotTSX/GodotJS
 耗时比，越低越好。全部五对数据进入原bootstrap，不删异常slot；
 仅用于定位当前差距，不能写成正式验收通过或稳定净提速。
 
@@ -12804,7 +12804,7 @@ currentDllPerformanceVerified=false描述没有本批完整有效正式成绩。
 分别求几何均值，保留各自场景的原操作／逻辑round单位；不从比值
 反推时间、不跨场景求和、不拼样。新列仍只是本失败批次诊断。
 
-| 场景 | 旧JsBradge | 新JsBradge诊断 | 旧GodotJS | 新GodotJS诊断 |
+| 场景 | 旧GodotTSX | 新GodotTSX诊断 | 旧GodotJS | 新GodotJS诊断 |
 | --- | ---: | ---: | ---: | ---: |
 | object_create_free | 3615.654 | 2798.881 | 2961.288 | 2752.607 |
 | method_call | 104.072 | 86.781 | 111.534 | 100.705 |
@@ -13011,7 +13011,7 @@ fullFormalGapExplained=false；当前DLL仍8d5789／0b58，Host／SDK／
 
 **范围与身份：** 本轮承接93.108后的源码审查，不实施新的Runtime
 优化包。当前release仍8d5789、probes仍0b58，共同Host仍74531451、
-架构仍18.45。两DLL及各109项来源逐一核对；五个JsBradge正式进程
+架构仍18.45。两DLL及各109项来源逐一核对；五个GodotTSX正式进程
 实际消费的七份关键SDK文件共35项，与各自provenance逐一相同、
 跨slot相同。对照使用共同Host实际消费的GodotJS b1d8b3f4模块，
 八份对象边界源码同时对齐source-manifest和Host输入，另核对三份
@@ -13023,7 +13023,7 @@ Object Host／ABI源码；不是换用另一个参考checkout。
 不是循环内Function转换。完整调用账及22个当前行号锚点保存在
 `artifacts/windows-v8-scene-route-audit/20261016-9410/source-route-ledger.json`。
 
-| 阶段 | JsBradge实际路线 | 共同Host内GodotJS实际路线 |
+| 阶段 | GodotTSX实际路线 | 共同Host内GodotJS实际路线 |
 | --- | --- | --- |
 | 构造 | SDK生成class→当前bridge／私有物化帧→既有构造器Map→native constructor；arena reservation→construct_attached→identity／token／Global→newborn journal | native FunctionTemplate／new.target资格→ClassDB→ObjectDB／pointer/type／Global→instance binding |
 | 挂接／摘除 | required-Object共享原生前端→canonical pair准入／原pin合同→Host ptrcall→分角色完成／journal | 对象品牌／ObjectDB membership→实际argc的Variant转换→MethodBind::call及结果转换 |
@@ -13159,7 +13159,7 @@ compression-receipt.json列出原始及gzip的SHA，可恢复完整JSON再重放
 
 **实测（源码能力，不是实际采集）：** 固定V8的
 [Profiler agent](https://raw.githubusercontent.com/v8/v8/13.6.233.17/src/inspector/v8-profiler-agent-impl.cc)
-在Profiler域未enable时，consoleProfile直接返回。当前JsBradge的
+在Profiler域未enable时，consoleProfile直接返回。当前GodotTSX的
 enable_debug_hook仅启用Runtime／Debugger，没有Profiler.enable；
 存在Inspector不等于已经接好CPU profiler。固定
 [profile-generator](https://raw.githubusercontent.com/v8/v8/13.6.233.17/src/profiler/profile-generator.cc)
@@ -13371,7 +13371,7 @@ Godot ERROR仍保留，离线核对不把原门改成通过。
 5个profileStarted ID与4个profileFinished，其中两个为同名重复请求，
 另一个为退出时仍活动的profile。四份返回的nodes／samples／timeDeltas
 及节点引用均通过结构核对；normal的栈有entry.js中的
-root.__jsbradgeNativeDispatch及profilerBoundedWork，证明这份release
+root.__godottsxNativeDispatch及profilerBoundedWork，证明这份release
 确实取到了JS调用栈，不只是空返回。异常身份和固定checksum一致。
 这些是短功能记录，不是完整场景、GC时间线、Amdahl份额或性能成绩。
 
@@ -13662,7 +13662,7 @@ HEAD为1d2f048f，脏成果保持。唯一产品身份仍为93.112的release
 **实测（源码与实际复现）：** SDK的Time.getTicksUsec要先取得
 GodotRuntimeBridge，而原完整入口只在createSample内设置bridge。
 新加的profile-start控制早于createSample，因而抛出
-jsbradge_runtime_bridge_not_initialized。9417独立短夹具PID124348
+godottsx_runtime_bridge_not_initialized。9417独立短夹具PID124348
 在实际Host／DLL中复现原异常字典，再验证修正后的启停和两session
 清理；退出0。时钟改由业务外GDScript在控制调用前后读取同一Godot
 单调时钟，JS控制不再先访问未初始化SDK。原业务函数没有修改。
@@ -13950,7 +13950,7 @@ windows-v8-canonical-mechanisms-20261016T125611Z-178312，
 没有重试、补样、拼样、挑slot或改变任何预算。
 
 本轮离线审计最初沿用了“十个数值PID均不同”的过严断言，实际
-Windows把已退出slot1 GodotJS的21052复用给slot3 JsBradge。
+Windows把已退出slot1 GodotJS的21052复用给slot3 GodotTSX。
 supervisor原始创建FILETIME分别134366289951768042与
 134366294960599828，前者12:57:53.725Z已结束，后者13:04:54.992Z
 才启动；不是同进程复用样本。原正式lineage验证本就核对该身份。
@@ -13958,7 +13958,7 @@ supervisor原始创建FILETIME分别134366289951768042与
 audit-current-initial.cjs／audit-initial.log原样保留，不修改采样或
 把该审计断言错误称为Runtime失败。
 
-以下全部为**实测**，耗时比JsBradge/GodotJS越低越好，原单侧
+以下全部为**实测**，耗时比GodotTSX/GodotJS越低越好，原单侧
 95% bootstrap上界以原固定种子、20,000次重采样计算；不是新采样。
 
 | 机制／完整负载 | 耗时比几何均值 | 耗时比上界 | 原门判定 |
@@ -13982,7 +13982,7 @@ audit-current-initial.cjs／audit-initial.log原样保留，不修改采样或
 **实测（独立批次观察）：** 与最新有效旧93.105相比，以下为各自
 五个进程avgNs的几何均值；完整25场景、20进程证据留存。
 
-| 项目 | JsBradge旧→本批 | GodotJS旧→本批 |
+| 项目 | GodotTSX旧→本批 | GodotJS旧→本批 |
 | --- | ---: | ---: |
 | method_call，ns/op | 104.072→86.033 | 111.534→94.258 |
 | signal_callback，ns/op | 550.100→433.914 | 578.189→386.519 |
@@ -14122,7 +14122,7 @@ run-common-host-mechanisms.cjs --binding-profile=speed；控制器heap
 
 run为windows-v8-canonical-mechanisms-20261016T144829Z-160404，
 2026-10-16T14:48:29.134Z启动，15:04:21.836Z结束，外层status=1。
-前三对双方及第4对JsBradge已完成，共7份完整sample／raw／provenance／
+前三对双方及第4对GodotTSX已完成，共7份完整sample／raw／provenance／
 log、3,500个既有原始计时值；第4对GodotJS退出监督器code=253，
 只有失败日志，无raw／sample／provenance，第5对未启动。
 错误解码为System.TimeoutException：
@@ -14425,9 +14425,9 @@ SHA为3f5e1e87cc3b21a3e4ef109839ae627e751a4c00dc3ffe6eecadcb2fb0dc0ece。
 
 ### 93.120.2 当前正式判定，不预支整体追平
 
-**由实测推导（原合同统计）：** 下表均为JsBradge／GodotJS耗时比，
+**由实测推导（原合同统计）：** 下表均为GodotTSX／GodotJS耗时比，
 小于1表示我方更快；上界是原单侧bootstrap上界。速度型族另按原
-GodotJS／JsBradge下界验收，不把点估计替代置信界。
+GodotJS／GodotTSX下界验收，不把点估计替代置信界。
 
 | 机制／负载 | 耗时比 | 上界 | 原门结果 |
 | --- | ---: | ---: | --- |
@@ -14467,7 +14467,7 @@ Host、迭代数和20＋20合同；不读取旧failed补样。完整五slot数�
 SHA为c9e84e313e2ee1b41715821162baeb0b8754a2a2d94563911b5b63da3c0d5f16。
 下表是直接来自各自五份sample.avgNs的进程几何均值，不由ratio反算。
 
-| 项目 | 旧GodotJS ns | 旧JsBradge ns | 本批GodotJS ns | 本批JsBradge ns |
+| 项目 | 旧GodotJS ns | 旧GodotTSX ns | 本批GodotJS ns | 本批GodotTSX ns |
 | --- | ---: | ---: | ---: | ---: |
 | object_create_free | 2501.743 | 2663.946 | 2593.667 | 2907.059 |
 | method_call | 94.258 | 86.033 | 97.718 | 92.307 |
@@ -14726,7 +14726,7 @@ input／report／core SHA依次为：
 
 ### 93.123.2 本批正式判定
 
-**由实测推导（原统计，耗时比JsBradge／GodotJS，越小越快）：**
+**由实测推导（原统计，耗时比GodotTSX／GodotJS，越小越快）：**
 
 | 机制／负载 | 几何均值 | 单侧上界 | 原门判定 |
 | --- | ---: | ---: | --- |
@@ -14763,7 +14763,7 @@ probes没有正式性能成绩，compact／完整stage及商业验收不由此�
 各进程avgNs的跨五slot几何均值如下，直接从原值计算，不用ratio
 倒推任一方耗时；不拼样进入本批统计。
 
-| 观测 | 旧GodotJS ns | 新GodotJS ns | 旧JsBradge ns | 新JsBradge ns |
+| 观测 | 旧GodotJS ns | 新GodotJS ns | 旧GodotTSX ns | 新GodotTSX ns |
 | --- | ---: | ---: | ---: | ---: |
 | object_create_free | 2593.667 | 2499.112 | 2907.059 | 2581.548 |
 | method_call | 97.718 | 92.902 | 92.307 | 87.659 |
@@ -14772,8 +14772,8 @@ probes没有正式性能成绩，compact／完整stage及商业验收不由此�
 | scene_churn | 1567114.499 | 1485392.469 | 1981726.198 | 1746961.975 |
 | data_pipeline | 904069.322 | 862493.112 | 900459.146 | 822079.915 |
 
-本批全部25项JsBradge绝对GM低于上一批，但参照端也变化。scene的
-JsBradge绝对观测下降11.85%，GodotJS下降5.21%；Signal/Callable族
+本批全部25项GodotTSX绝对GM低于上一批，但参照端也变化。scene的
+GodotTSX绝对观测下降11.85%，GodotJS下降5.21%；Signal/Callable族
 耗时比1.086544244→1.004897279，scene比1.264570138→1.176094542。
 builtin族相对比值略升0.015258503→0.015472631，也原样保留；不能只
 报告有利子集。完整previous-comparison.json SHA为
@@ -14937,7 +14937,7 @@ input／report／core SHA分别为：
 
 ### 93.125.2 原预算判定，不以局部通过替代目标
 
-**由实测推导（原统计，耗时比JsBradge／GodotJS，越小越快）：**
+**由实测推导（原统计，耗时比GodotTSX／GodotJS，越小越快）：**
 
 | 机制／负载 | 几何均值 | 单侧上界 | 原门判定 |
 | --- | ---: | ---: | --- |
@@ -14975,7 +14975,7 @@ source、SDK及Host一致，全部五slot、双边25场景保留。直接从各�
 avgNs计算跨五slot几何均值，不用ratio反推任一方耗时，也不拼进
 本批统计。
 
-| 观测 | 旧GodotJS ns | 新GodotJS ns | 旧JsBradge ns | 新JsBradge ns |
+| 观测 | 旧GodotJS ns | 新GodotJS ns | 旧GodotTSX ns | 新GodotTSX ns |
 | --- | ---: | ---: | ---: | ---: |
 | object_create_free | 2499.112 | 2583.200 | 2581.548 | 2725.852 |
 | method_call | 92.902 | 97.798 | 87.659 | 90.500 |
@@ -14986,8 +14986,8 @@ avgNs计算跨五slot几何均值，不用ratio反推任一方耗时，也不拼
 
 scene比值1.176094542→1.166809586，约0.79%的相对变化在原约5%容差
 内，不能称有效改善；上界1.186459735→1.225600012反而不利。
-Signal比值1.004897279→1.078842437，两批JsBradge绝对GM增加14.46%，
-GodotJS增加6.61%。全25项中JsBradge绝对GM有23项增加、2项减少，
+Signal比值1.004897279→1.078842437，两批GodotTSX绝对GM增加14.46%，
+GodotJS增加6.61%。全25项中GodotTSX绝对GM有23项增加、2项减少，
 后两项为Dictionary及PackedVector2Array；不能只展示相对有利部分。
 完整previous-comparison.json SHA为
 75cf397da2809e2cb9200bb03e22a229337c4f46c9ff507997e3b7101641bfc6。
@@ -15084,7 +15084,7 @@ SDK或引擎、未构建、未执行Runtime／CPU采集或正式benchmark；只
 “授权这一次完整对照”。只启动当前release与GodotJS各一个CPU目标，
 各执行原25场景×40轮；无重试、补采、额外短资格目标或正式样本。
 两方全部轮的25项原结果、两个sink及teardown通过，exitCode=0、
-failure=null、state=closed。JsBradge PID=202536／main TID=198000，
+failure=null、state=closed。GodotTSX PID=202536／main TID=198000，
 GodotJS PID=200788／main TID=200972；均0xfff亲和性及High优先级。
 
 证据根为artifacts/windows-v8-profiler-wiring/20261018-01。
@@ -15120,7 +15120,7 @@ JIT启动映射仅来自各自目标，foreign PID=0、lost=0，body前rundown
 调度原始复数均退出0；没有为解析重启目标或采集。原始ETL、CSV、
 全部IP／caller、ICF别名及工具输入保留。
 
-| 本次独立观测 | JsBradge | GodotJS |
+| 本次独立观测 | GodotTSX | GodotJS |
 | --- | ---: | ---: |
 | 全目标CPU样本 | 76412 | 87069 |
 | 主线程CPU样本 | 74540 | 79103 |
@@ -15149,7 +15149,7 @@ GC或频率原因。没有完整GC时间线及完整JIT移动／删除证明。
 
 **实测（互斥native self，仅保守run窗口，不是组件纳秒）：**
 
-| 阶段内观测 | JsBradge | GodotJS |
+| 阶段内观测 | GodotTSX | GodotJS |
 | --- | ---: | ---: |
 | scene总样本 | 3082 | 2559 |
 | scene确定binding self | 791（Runtime／SDK） | 218（GodotJS binding） |
@@ -15160,7 +15160,7 @@ GC或频率原因。没有完整GC时间线及完整JIT移动／删除证明。
 | signal_callback总样本／确定binding | 192／44 | 165／34 |
 
 弱nearest-MAP、ICF跨owner、未解用户地址、内核及系统库全部另账，
-不把Runtime DLL内V8算成JsBradge胶水。强binding self还按实际caller
+不把Runtime DLL内V8算成GodotTSX胶水。强binding self还按实际caller
 守恒；不能把同名弱MAP行混入。scene我方足迹分布于canonical pair、
 required-Object前端／编码、receiver及method snapshot、slot解析、
 pin／完成及销毁链，不是单一大函数。不同callback族的snapshot不能
@@ -15488,7 +15488,7 @@ raw／provenance／log、全部轮次／可观察结果／哈希、5000个原值
 
 ### 93.130.2 全部机制族及组合负载
 
-**由实测推导（原报告统计）：** 以下为JsBradge／GodotJS耗时比，
+**由实测推导（原报告统计）：** 以下为GodotTSX／GodotJS耗时比，
 小于1表示本批我方更快；上界为原单侧bootstrap上界，未改算法。
 
 | 机制／负载 | 几何均值 | 上界 | 原预算 |
@@ -15517,7 +15517,7 @@ scene仍慢10.39%、上界15.85%，未过原1.05／1.10；Signal虽过原
 下表为各批五个进程avgNs的几何均值，单位ns／该场景逻辑操作或
 round，不能把不同场景的单位混合分摊组件成本。
 
-| 场景 | 旧GodotJS | 新GodotJS | 旧JsBradge | 新JsBradge |
+| 场景 | 旧GodotJS | 新GodotJS | 旧GodotTSX | 新GodotTSX |
 | --- | ---: | ---: | ---: | ---: |
 | object_create_free | 2583.200 | 2610.732 | 2725.852 | 2747.401 |
 | object_explicit_free | 1096.311 | 1098.768 | 1006.623 | 1020.195 |
@@ -15714,7 +15714,7 @@ raw／provenance／log、完整轮数、可观察结果、5000原值及实际版
 
 ### 93.132.2 当前完整预算结果
 
-**由实测推导（原报告统计）：** 以下为JsBradge／GodotJS耗时比；
+**由实测推导（原报告统计）：** 以下为GodotTSX／GodotJS耗时比；
 上界仍为原单侧bootstrap上界，原门槛／算法没有改变。
 
 | 机制／负载 | 几何均值 | 上界 | 原预算 |
@@ -15747,7 +15747,7 @@ Signal本批慢16.90%、上界31.06%；scene慢25.11%、上界40.76%，
 avgNs的几何均值，单位是对应场景的ns／逻辑操作或round，不能跨
 场景相加、由汇总差额给NIL转换或其它组件分配纳秒。
 
-| 场景 | 旧GodotJS | 新GodotJS | 旧JsBradge | 新JsBradge |
+| 场景 | 旧GodotJS | 新GodotJS | 旧GodotTSX | 新GodotTSX |
 | --- | ---: | ---: | ---: | ---: |
 | object_create_free | 2610.732 | 2633.482 | 2747.401 | 3019.910 |
 | method_call | 98.764 | 95.958 | 91.120 | 98.916 |
@@ -15762,7 +15762,7 @@ Signal我方绝对GM增加10.36%，GodotJS增加1.00%；scene我方增加
 增加，GodotJS为7/25；所有不利数据进入原统计，不挑改善项，也不
 反过来把跨批增加全归因于18.54。两批非交错因果A/B，净因果仍未证。
 
-本批首个JsBradge进程的25项avgNs全部大于本批其它四个对应项；
+本批首个GodotTSX进程的25项avgNs全部大于本批其它四个对应项；
 例如method为130.2665ns、signal为631.615ns、scene为2492752.5ns。
 这是跨多条路径的共同偏慢观察，不是该样本无效或可删除的证明；
 没有删、降权、补样或计算“去掉首个后的通过版”。前后空闲物理
@@ -15821,12 +15821,12 @@ V8采样许可。读取93.130与93.132的全部20进程、每进程25项×20正�
 按实际runner的floor((n-1)*q)逐项复核原p50Ns／p95Ns。没有删除、
 降权、拼接样本，未生成“去掉首个进程”的新准入报告。
 
-当前首个JsBradge为PID211008、creationTimeFileTime=134368533903718294，
+当前首个GodotTSX为PID211008、creationTimeFileTime=134368533903718294，
 原provenance区间03:16:29.260Z至03:18:02.570Z；它是十个正式目标中的
 第二个，不是本批第一个目标。十个正式目标按原交替计划依序执行，
 无区间交叠；PID201212先后复用以各自creationTime区分，不混为同一
 进程。五个我方消费同一0077 DLL、入口JS、SDK和测量协议；跨批
-GodotJS全部generatedInputs相同，JsBradge业务／SDK相同，只更换
+GodotJS全部generatedInputs相同，GodotTSX业务／SDK相同，只更换
 Runtime及其provenance，资源清单差异仅generatedAt与临时sourceDir。
 
 首个我方不仅25/25项avgNs最大，25/25项原p50Ns也均为本批最大。
@@ -15939,7 +15939,7 @@ flag和longSession不变。派生脚本初次有模板字符串拼写错误，�
 **实测：** 用户直接回答“授权”，明确承接93.133之后提出的一次
 0077与GodotJS完整CPU／V8／调度对照。本次只启动双方各一个目标，
 各执行原25场景×40轮；没有短资格目标、重试、补采、正式benchmark
-或产品／Host构建。JsBradge PID200352／主TID215528，GodotJS
+或产品／Host构建。GodotTSX PID200352／主TID215528，GodotJS
 PID212316／主TID210608。两方全部轮的原结果、两个sink、退出／
 teardown通过，exitCode=0、failure=null、state=closed。
 
@@ -15972,7 +15972,7 @@ private为637140992／973586432 bytes，working-set为668053504／
 原ETL独立CSwitch／ReadyThread复数与目标投影逐项相同，调度连续性
 anomaly均0。原始ETL、全IP／caller／别名和独立样本账保留。
 
-| 当前独立观测 | JsBradge | GodotJS |
+| 当前独立观测 | GodotTSX | GodotJS |
 | --- | ---: | ---: |
 | 全目标CPU样本 | 79368 | 88928 |
 | 主线程CPU样本 | 77354 | 80725 |
@@ -15990,7 +15990,7 @@ V8时钟桥比ETW宽，业务归属采用实际唯一run父栈，不据宽时钟
 
 本次完整业务段调度状态（μs）如下：
 
-| 状态 | JsBradge | GodotJS |
+| 状态 | GodotTSX | GodotJS |
 | --- | ---: | ---: |
 | 总区间 | 70302806 | 78584464 |
 | running | 69652590 | 77867402 |
@@ -16014,7 +16014,7 @@ JIT、布局或未分类状态；profile-frequency.txt只是ETW采样间隔，
 
 **实测（只在保守run窗口，互斥native self，不是组件纳秒）：**
 
-| 当前观测 | JsBradge | GodotJS |
+| 当前观测 | GodotTSX | GodotJS |
 | --- | ---: | ---: |
 | scene总样本 | 3048 | 2727 |
 | scene确定binding self | 705 | 211 |
@@ -16283,7 +16283,7 @@ runId=windows-v8-canonical-mechanisms-20261019T084233Z-197520。
 
 ### 93.136.2 原门完整结果
 
-**由实测推导（原统计算法）：** 下表均为JsBradge耗时／GodotJS耗时，
+**由实测推导（原统计算法）：** 下表均为GodotTSX耗时／GodotJS耗时，
 小于1才是本批观测更快；bootstrap上界沿用原算法和全部五对。
 预算门通过不表示每项严格追平，更不表示稳定领先20%。
 
@@ -16322,7 +16322,7 @@ commercialAcceptancePassed=false、fullFormalGapExplained=false。
 所有不利值均保留。下表从各独立进程原avgNs直接计算几何均值，
 没有由ratio反推耗时或将汇总差额分配到某个Runtime组件。
 
-| 场景；单位ns／原逻辑操作或round | 旧GodotJS | 旧JsBradge | 本批GodotJS | 本批JsBradge |
+| 场景；单位ns／原逻辑操作或round | 旧GodotJS | 旧GodotTSX | 本批GodotJS | 本批GodotTSX |
 | --- | ---: | ---: | ---: | ---: |
 | object_create_free | 2633.482 | 3019.910 | 2561.706 | 2657.130 |
 | method_call | 95.958 | 98.916 | 94.652 | 87.349 |
@@ -16742,7 +16742,7 @@ b1a3302f release和74531451共同Host；后者所消费GodotJS模块的提交
 
 - `signal_callback`的一次run先查询连接，需要时连接，然后循环
   10,000次`emitSignal("tree_exited")`及同一函数回调。连接查询是每run
-  一次；连接不是每次emit重建。JsBradge走专用typed connector，
+  一次；连接不是每次emit重建。GodotTSX走专用typed connector，
   GodotJS使用预建`Callable.create`；不能只计我方初始化或放大成逐emit。
 - `scene_churn`每run先查询256个persistent节点的parent，随后40周期
   各512个节点：`new→push→add_child→get_parent及===→前64个connect
@@ -16763,7 +16763,7 @@ slot-1 entry／SDK均保留，没有改合同、操作数或调用表达式。
 
 **实测（源码及现用产物入口）：**
 
-| 阶段 | 当前JsBradge | 实际GodotJS |
+| 阶段 | 当前GodotTSX | 实际GodotJS |
 | --- | --- | --- |
 | 发射准入 | fixed首StringName普通callback→token／record存活与class→原名称缓存 | External MethodBind→receiver类型／ObjectDB membership→argc与实际参数Variant转换 |
 | 发射执行 | 生成fixed-vararg thunk→已验证godot-cpp Object→`Object::emit_signal`模板→`emit_signal_internal`→GDExtension object_method_bind_call→MethodBind::call | `_godot_object_method`直接MethodBind::call |
@@ -16794,7 +16794,7 @@ GodotJS仍有自己的Environment访问、函数有效性、scope和返回转换
 
 **实测（源码）：**
 
-| 阶段 | JsBradge实际链 | GodotJS实际链／删除判断 |
+| 阶段 | GodotTSX实际链 | GodotJS实际链／删除判断 |
 | --- | --- | --- |
 | 创建 | SDK生成constructor→缓存native constructor→callback Data资格→record reservation→construct_attached→identity发布→token／Global→newborn journal | ObjectTemplate constructor的new.target资格→ClassDB→ObjectDB／Global→instance binding；我方不是多建一个JS wrapper，也不逐Node安装方法 |
 | 挂摘 | registered dispatch→单Object canonical pair→按角色pin→原生签名及默认实参→Host raw ptrcall→receiver存活完成／argument journal | receiver与参数ObjectDB membership→实际参数Variant→MethodBind::call；ptrcall在我方已存在，不是下一步再补一次 |
@@ -16985,7 +16985,7 @@ validated.arguments[index].native_ptr，遗漏允许为空的惰性wrapper
 Signal／scene正式性能差距的原因。
 
 **实测（源码／受控编译）：** 已在20个生成helper统一接回既有
-jsbradge_require_validated_native_ptr，Engine对象非空却物化失败则
+godottsx_require_validated_native_ptr，Engine对象非空却物化失败则
 拒绝，合法全空resolved Object仍保留。compact完整旧helper投影及
 完整旧生成器SHA保持；80项破坏变异拒绝。完整生产decoder、既有
 两解析函数和实际Object载体的编译替身通过speed25／compact20项，
@@ -17137,7 +17137,7 @@ High优先级保留。原artifact-backed core验证器通过，canonical
 报告从原输入独立重建逐字相同；不排除任何不利进程或轮次。
 审计status=passed，不启动新Runtime或新样本。
 
-以下均为本轮JsBradge／GodotJS耗时比的几何均值，低于1才表示
+以下均为本轮GodotTSX／GodotJS耗时比的几何均值，低于1才表示
 更快；上界为原固定种子、单侧95% bootstrap上界。预算沿用原合同，
 没有将“通过允许回退的预算”改写为“已追平”。
 
@@ -17352,9 +17352,9 @@ signal=null；这个总墙钟包括准备／来源校验，不能当场景耗时
 
 十个真实进程均按PID＋创建时间核对，实际Host、release／V8标签、
 调度0xfff／High、源码／输入、结果、sink、退出和原始产物绑定均通过。
-原顺序为：slot1 GodotJS247188→JsBradge230568；slot2 JsBradge244312
-→GodotJS246244；slot3 GodotJS247200→JsBradge67096；slot4
-JsBradge239776→GodotJS219224；slot5 GodotJS227852→JsBradge249444。
+原顺序为：slot1 GodotJS247188→GodotTSX230568；slot2 GodotTSX244312
+→GodotJS246244；slot3 GodotJS247200→GodotTSX67096；slot4
+GodotTSX239776→GodotJS219224；slot5 GodotJS227852→GodotTSX249444。
 全部创建时间与资源前后快照保留于audit.json，不用数值PID单独充当
 进程唯一身份。无失败进程、无删样／拼样。
 
@@ -17367,7 +17367,7 @@ DLL；完整来源重验仍需要本次.generated-checks下原staged工程，
 不能清理后宣称完整重验仍可执行。
 
 **由实测推导（原统计、十组完整结果）：** 所有耗时比均为
-JsBradge／GodotJS，小于1才是本批更快；上界为原单侧95% bootstrap，
+GodotTSX／GodotJS，小于1才是本批更快；上界为原单侧95% bootstrap，
 不将预算通过解释成每个接口都更快。
 
 | 原机制／负载 | 耗时比GM | 95%上界 | 原门 |
@@ -17399,7 +17399,7 @@ scene五对全慢，仍是原性能门的明确阻断。create/free虽落在通�
 是原合同的逻辑轮，不是单Node成本。完整逐slot原avg／p50／p95见
 current-comparison.json，5000个原值见原sample及raw。
 
-| 原场景 | GodotJS GM ns | JsBradge GM ns | 耗时比GM | 95%上界 |
+| 原场景 | GodotJS GM ns | GodotTSX GM ns | 耗时比GM | 95%上界 |
 | --- | ---: | ---: | ---: | ---: |
 | object_create_free | 2583.921 | 2766.334 | 1.070595 | 1.119744 |
 | object_return_first_materialization | 21518.154 | 23639.139 | 1.098567 | 1.138288 |
@@ -17431,7 +17431,7 @@ current-comparison.json，5000个原值见原sample及raw。
 旧f9c1／b6c6批次比较，原25项全部保留，双方绝对值分别读取，不由
 一个汇总数反推另一个或估组件纳秒。以下单位同为进程avg的GM ns。
 
-| 项目 | GodotJS旧→本批 | JsBradge旧→本批 | 耗时比旧→本批 |
+| 项目 | GodotJS旧→本批 | GodotTSX旧→本批 | 耗时比旧→本批 |
 | --- | ---: | ---: | ---: |
 | Signal | 394.466→400.965（+1.65%） | 427.168→403.144（-5.62%） | 1.082902→1.005434 |
 | scene_churn | 1507878.266→1568892.495（+4.05%） | 1709009.542→1819236.232（+6.45%） | 1.133387→1.159567 |
@@ -17490,7 +17490,7 @@ sceneChurnFixed=false，不是性能达标或完整商业验收。
 godotjs-shared-v8-module/GodotJS/bridge，而非另一份旧checkout。原
 workload-runtime-source.cjs的scene一次run包含40周期各512个节点：
 
-| 阶段／原次数 | JsBradge责任 | GodotJS对应链／本包选择 |
+| 阶段／原次数 | GodotTSX责任 | GodotJS对应链／本包选择 |
 | --- | --- | --- |
 | new 20,480 | SDK native constructor缓存、Engine构造、record复用、wrapper／identity发布、孤儿journal | new.target标记、ClassDB、ObjectDB与instance binding；不改构造 |
 | 挂／摘40,960 | slot／epoch、对象准入／pin及满容量回退、编码、Typed Host、完成收敛 | Variant实参→MethodBind.call；仅删我方签名再擦除／转运层 |
@@ -17628,7 +17628,7 @@ b6c6 Host、main、冻结平台、脏成果及历史failed保持。正式测试�
 “批准这一次完整栈对照”。新9531许可只对应c78a，旧9530不复用。
 复用既有872428d4472306e976acdbd286c882f46f373aa9dff5faae7d76793667ca20d9
 隔离Inspector Host；没有构建／修改Runtime、Host或SDK。两实际目标
-JsBradge PID48652、GodotJS PID252744，各原25场景×40轮，原结果／
+GodotTSX PID48652、GodotJS PID252744，各原25场景×40轮，原结果／
 两个sink及17 SDK对齐。原0xfff／High、300／330秒、1GiB观察及
 kernel/JIT磁盘、45秒启动与两端FileIO上限保持，启动余量门通过。
 
@@ -17648,8 +17648,8 @@ NT路径由实际文件句柄GetFinalPathNameByHandleW只读证明，精确
 盘符映射依赖拒绝、TID拒绝覆盖、离线外层600秒失败均保留，只
 接续未完成离线步骤，未提高单命令或目标上限。
 
-JsBradge raw CPU81,568、shifted81,567、主线程79,600；GodotJS
-107,782／107,782、主线程97,992。JsBradge未匹配键
+GodotTSX raw CPU81,568、shifted81,567、主线程79,600；GodotJS
+107,782／107,782、主线程97,992。GodotTSX未匹配键
 104122776:233700:0x00007ff78741b062在完整业务结束anchor100303354
 之后，原CSV及独立键账保留。完整anchor内raw键全部存在，shifted
 无新增键；不能称全进程键一致。bodyCpuCoverageVerified=true，
@@ -17664,7 +17664,7 @@ recount在原240秒超时并保留失败；不放宽或重跑，GodotJS该项未
 **实测（完整入口及源码）：** scene的强符号caller互斥账本如下，
 斜线后为binding self样本，不是组件纳秒或可删比例：
 
-| 入口族 | JsBradge | GodotJS |
+| 入口族 | GodotTSX | GodotJS |
 |---|---:|---:|
 | 普通Object方法 | 1701／427 | 1531／141 |
 | 构造 | 460／98 | 650／66 |
@@ -17841,9 +17841,9 @@ windows-v8-canonical-mechanisms-20261020T100839Z-76012。
 总墙钟含准备与来源校验，不是业务计时。2284项测前／测后保护
 逐项不变，HEAD／main／branch保留；两个正式根各只增加本run，24→25。
 
-原顺序：slot1 GodotJS114280→JsBradge248168；slot2 JsBradge150656
-→GodotJS251084；slot3 GodotJS235572→JsBradge233068；slot4
-JsBradge215192→GodotJS170128；slot5 GodotJS16112→JsBradge252184。
+原顺序：slot1 GodotJS114280→GodotTSX248168；slot2 GodotTSX150656
+→GodotJS251084；slot3 GodotJS235572→GodotTSX233068；slot4
+GodotTSX215192→GodotJS170128；slot5 GodotJS16112→GodotTSX252184。
 十个进程均按PID＋创建时间、实际Host／DLL／V8、0xfff／High、
 源码／输入、可观察结果／sink及干净退出核对，不用数值PID代替
 完整进程身份，没有删slot、删轮、拼接或不利样本过滤。
@@ -17855,7 +17855,7 @@ JsBradge215192→GodotJS170128；slot5 GodotJS16112→JsBradge252184。
 清理它们后不能声称完整来源重验仍可执行。release的GC暂停遥测
 缺失仍是未知，不能把null当作零或独占归因为GC／环境。
 
-**由实测推导（原统计、全部十组）：** 耗时比均为JsBradge／GodotJS，
+**由实测推导（原统计、全部十组）：** 耗时比均为GodotTSX／GodotJS，
 小于1才是本批更快；上界为原单侧95% bootstrap。预算通过不等于
 统计证明每个API不慢，也不等于所有平台／完整商业验收。
 
@@ -17888,7 +17888,7 @@ family通过覆盖单项差距。scene五对全慢，倍率分别为1.098103、
 不是单Node／单helper成本。全部逐slot原avg／p50／p95见
 current-comparison.json，全部5000值见原sample／raw。
 
-| 原场景 | GodotJS GM ns | JsBradge GM ns | 耗时比GM | 95%上界 |
+| 原场景 | GodotJS GM ns | GodotTSX GM ns | 耗时比GM | 95%上界 |
 | --- | ---: | ---: | ---: | ---: |
 | object_create_free | 2635.755 | 2668.072 | 1.012261 | 1.051311 |
 | object_return_first_materialization | 21252.282 | 22827.081 | 1.074100 | 1.126893 |
@@ -17920,7 +17920,7 @@ current-comparison.json，全部5000值见原sample／raw。
 原五对比较，全部25项／全部slot保留在previous-comparison.json。
 下列绝对值也直接读取双方原avgNs的GM，不由一个汇总数反推另一个。
 
-| 项目 | GodotJS旧→本批GM ns | JsBradge旧→本批GM ns | 耗时比旧→本批 |
+| 项目 | GodotJS旧→本批GM ns | GodotTSX旧→本批GM ns | 耗时比旧→本批 |
 | --- | ---: | ---: | ---: |
 | Signal | 400.965→390.863（-2.52%） | 403.144→367.703（-8.79%） | 1.005434→0.940746 |
 | scene_churn | 1568892.495→1559296.537（-0.61%） | 1819236.232→1774437.965（-2.46%） | 1.159567→1.137973 |
@@ -18027,7 +18027,7 @@ load/store组，隔离entry仍完整保留。完整族、ICF与无独立leaf边�
 预先写下的整步转运删除门；不进入产品，不改构建开关，不继续
 扩张LTCG变体。包体减13KiB不证明性能，Amdahl的f/r/h仍未知。
 维护／工具链版本成本仍存在，且冻结平台不能继承native结果；
-参照同样能用此编译技术，它不是JsBradge独有产品价值。
+参照同样能用此编译技术，它不是GodotTSX独有产品价值。
 
 **实测（不可删除的语义边界）：** 我方callback slot会跨epoch复用，
 旧函数需要独立captured epoch；不能只照搬GodotJS的裸私有指针而
@@ -18058,7 +18058,7 @@ artifacts/windows-v8-profiler-wiring/20261020-03。许可已经消耗，没有
 当前Runtime MAP沿93.150同.text／.pdata原见证，没有重新链接。
 本诊断带Inspector／ETW，不代替生产Host的原正式性能结果。
 
-**实测（执行／预算）：** 新scope9532，JsBradge PID252800／主线程20056，
+**实测（执行／预算）：** 新scope9532，GodotTSX PID252800／主线程20056，
 GodotJS PID62108／主线程98412；完整进程身份、映像／来源、40轮结果、
 V8 profile结构和干净退出均通过。两个目标各执行一次，exitCode=0、
 reason=normal-exit，两个merge各一次成功。原目标300秒／外层330秒、
@@ -18077,7 +18077,7 @@ private观察峰值875061248／960069632 bytes，working-set观察峰值
 证明、CPU原始键／stack投影及全部阶段覆盖通过；两个目标各4000个
 阶段标记、原25×40完整序列保持，fullSequenceCpuCoverage=true。
 它表示阶段及样本键完整，不表示每个样本都有栈或全部VM工作已解析。
-JsBradge／GodotJS全目标CPU样本72499／82267，主线程70987／75128；
+GodotTSX／GodotJS全目标CPU样本72499／82267，主线程70987／75128；
 主线程缺栈236／261，其中scene run缺栈14／10，全部保留另账。
 目标JIT事件240／179，foreignPidCount=0、eventsLost=0，业务前rundown
 通过；代码移动／删除／解释器／内联覆盖和完整GC暂停时间线仍缺失。
@@ -18101,7 +18101,7 @@ scene的保守run窗口分别为2758210／2481641微秒；其中running为
 实际强native入口caller互斥归类；binding self是本方Runtime／SDK或
 GodotJS binding自有源码归属，不能把两端列差额当可删成本。
 
-| 完整入口族 | JsBradge含下游样本 | JsBradge binding self | GodotJS含下游样本 | GodotJS binding self |
+| 完整入口族 | GodotTSX含下游样本 | GodotTSX binding self | GodotJS含下游样本 | GodotJS binding self |
 | --- | ---: | ---: | ---: | ---: |
 | 普通Object方法，含Object返回 | 1593 | 490 | 1264 | 93 |
 | 构造／wrapper发布 | 427 | 105 | 557 | 35 |
@@ -18127,7 +18127,7 @@ GodotJS普通方法共用native callback，不能只凭地址别名拆成实际A
 消费的.generated-checks/godotjs-shared-v8-module/GodotJS源码，不用
 另一个历史checkout。当前生产源码／SHA／入口行见analysis-summary.json。
 
-| 责任 | 当前JsBradge实际链 | 当前GodotJS实际链 |
+| 责任 | 当前GodotTSX实际链 | 当前GodotJS实际链 |
 | --- | --- | --- |
 | 方法Data与receiver入口 | epoch／slot解码、receiver token快照、共享计划分派 | 私有External MethodBind、Environment状态、js_to_gd_obj |
 | 对象准入 | arena地址范围、active／epoch／generation／owner／native_destroyed及形状，已有pin或原lease | wrapper形状／类型、裸Object指针、带锁ObjectDB验证 |
@@ -18395,9 +18395,9 @@ exit=0、signal=null。Asia/Shanghai本地为11:21:04.303至11:48:00.076；
 main c17d284652206d48a49c8a8095776f5898c6d383及研发分支保持。两个
 正式根各只增加本run，25→26；原失败和全部既有脏成果保留。
 
-原进程顺序为：slot1 GodotJS243176→JsBradge119904；slot2
-JsBradge253032→GodotJS253472；slot3 GodotJS248448→JsBradge173908；
-slot4 JsBradge235104→GodotJS124108；slot5 GodotJS244652→JsBradge251936。
+原进程顺序为：slot1 GodotJS243176→GodotTSX119904；slot2
+GodotTSX253032→GodotJS253472；slot3 GodotJS248448→GodotTSX173908；
+slot4 GodotTSX235104→GodotJS124108；slot5 GodotJS244652→GodotTSX251936。
 十个进程以PID＋创建时间核验身份，实际Host／DLL／V8、0xfff／High、
 源码／输入、可观察结果／sink、正常退出均通过。不以数值PID唯一
 代替进程身份，不删slot、删轮、不利样本或拼接其它run。
@@ -18413,7 +18413,7 @@ slot4 JsBradge235104→GodotJS124108；slot5 GodotJS244652→JsBradge251936。
 - core：46bb51d21421862bb29ca7dea5e395d6c285b7cdb8f05f749983674ca59461ca
 - audit：cf70ce074de21a356a91005ff9248d97e33973d082daecaa8c51403ee3eb609e
 
-**由实测推导（原统计）：** 以下均为JsBradge／GodotJS耗时比，小于
+**由实测推导（原统计）：** 以下均为GodotTSX／GodotJS耗时比，小于
 1才是本批更快；上界为原固定seed、20000次bootstrap的单侧95%上界。
 7/7机制门通过，但scene未过原几何均值≤1.05且上界≤1.10的合同。
 
@@ -18472,7 +18472,7 @@ deriveCoreComparisonState／deriveScenarioObservationState：可比闭合
 绝对耗时为各自五个进程avgNs的几何均值，按原场景单位，不跨行相加。
 两批同Host／V8，但不是随机交错的新旧DLL A/B，不把差额当组件成本。
 
-| 项目 | 旧GodotJS ns | 新GodotJS ns | 旧JsBradge ns | 新JsBradge ns |
+| 项目 | 旧GodotJS ns | 新GodotJS ns | 旧GodotTSX ns | 新GodotTSX ns |
 | --- | ---: | ---: | ---: | ---: |
 | object_create_free | 2635.755 | 2721.747 | 2668.072 | 2904.273 |
 | object_return_first_materialization | 21252.282 | 22442.683 | 22827.081 | 25293.553 |
@@ -18557,7 +18557,7 @@ b8d5725ef5e494d7e214e7411c782ef189b4ee1063d9e6e6650538c9cf8200f9。
 误匹配前置声明，原件保留，不能拿该片段代替函数体；v2明确跳过
 声明。此清单是源码定位，不是新的动态命中率、linked或时间证明。
 
-| 完整事务环节 | JsBradge当前路线 | 实际GodotJS路线／不能误删的责任 |
+| 完整事务环节 | GodotTSX当前路线 | 实际GodotJS路线／不能误删的责任 |
 | --- | --- | --- |
 | SDK／new | 生成JS构造读取当前bridge并返回原生实例；arena预留record后raw construct_attached，identity发布及wrapper绑定 | 原生类构造与bind_godot_object；不能称本方每次方法都经JS数组facade，也不能称构造必经godot-cpp wrapper |
 | add_child／remove_child | 生成表指向共享required-Object callback，捕获双token、pair准入／pin、原生tuple＋argv、raw ptrcall、完成检查／journal | 普通MethodBind.call及实际argc Variant转换；本方这条热路已有直接原生传输，不能再以“删除16槽兼容载体”立项 |
@@ -18850,10 +18850,10 @@ create/free GM=0.963681949、上界0.998964953，四对快／一对慢；
 21/22点估计不慢、17/22原严格逐项门通过，不是所有接口均追平。
 frame最大我方p50=529953.333 ns、p95=785245 ns，通过原1ms／1.5ms门。
 
-全部25项如下；耗时GM为JsBradge/GodotJS，低于1才是更快，不由
+全部25项如下；耗时GM为GodotTSX/GodotJS，低于1才是更快，不由
 某项汇总差额分配组件成本。各自五slot及双边绝对值见current-comparison.json。
 
-| 场景 | JsBradge/GodotJS耗时GM | 原单侧上界 | 观测不慢对数 |
+| 场景 | GodotTSX/GodotJS耗时GM | 原单侧上界 | 观测不慢对数 |
 | --- | ---: | ---: | ---: |
 | object_create_free | 0.963681949 | 0.998964953 | 4/5 |
 | object_return_first_materialization | 1.098373256 | 1.124236320 | 0/5 |
@@ -19291,7 +19291,7 @@ Fingerprint声称同一DLL。原1273输入逐项核对，只有godot-cpp静态�
 实测（真实库回归）：新独立GDExtension链接ec6f库，PID237008正常
 退出，五种场景正文／源继续可读／typed信息均通过，scope后标记
 busy块全部0，原旧库对应1/8/1/1/8。证据new-real/report.json明确
-不加载JsBradge、不作canonical或性能通过。固定core COFF中clone／
+不加载GodotTSX、不作canonical或性能通过。固定core COFF中clone／
 load／reload transaction确有1／1／7个Dictionary右值赋值调用点，
 owner-move-call-sites.json保留重定位；这是静态站点，不是执行次数。
 20项源码门及原14实际正确性通过，新的两库完整非计时正在执行，
@@ -19360,7 +19360,7 @@ f24ad46f201ce047ab0b7a71e80efe0594e48c50837c1d1f690dfc0fa16542a4，
 测前／测后所有保护输入相同。一次正式、零重试、零补样。
 原44份JSON／日志另按SHA保留；独立核心报告及canonical报告重建一致。
 
-由实测推导（原统计，耗时比JsBradge／GodotJS）：
+由实测推导（原统计，耗时比GodotTSX／GodotJS）：
 
 |完整观测项|上批9422，仅历史观察|本批9df4|本批bootstrap上界|
 |---|---:|---:|---:|
@@ -19702,7 +19702,7 @@ canonical报告重建均一致。44份原JSON／日志按SHA另存，本次逐sl
 #### 93.167.1 与GodotJS及两个历史批次的完整口径
 
 **由实测推导（原统计）：** 下表是各自独立五对进程的耗时比
-JsBradge／GodotJS，低于1才是更快。历史两列不并入当前统计，原
+GodotTSX／GodotJS，低于1才是更快。历史两列不并入当前统计，原
 25项和双方逐进程绝对值全部保留，不按有利结果选基线。
 
 |观测项|历史9422（93.160）|上一9df4（93.163）|当前ee45|当前bootstrap上界|
@@ -19926,7 +19926,7 @@ core校验、canonical报告独立重建一致；44份原JSON／日志按SHA另�
 
 #### 93.169.1 与GodotJS的全部25项结果
 
-**由实测推导（原统计）：** 下表是本批五对的耗时比JsBradge／GodotJS，
+**由实测推导（原统计）：** 下表是本批五对的耗时比GodotTSX／GodotJS，
 低于1才是更快；上界为原固定seed、20000重采样的单侧95% bootstrap。
 “不慢对数”只计本批五对点估计，不把它当跨环境稳定保证。
 
@@ -20178,7 +20178,7 @@ GodotJS。Signal点估计低10.78%、上界0.947843，但不是五对全快。
 创建销毁、首次物化及data虽点估计低于1，上界仍高于1，不能把
 原预算通过写成严格稳定领先或全面追平。
 
-下表全部25项比值均为JsBradge／GodotJS，低于1表示本批耗时更低；
+下表全部25项比值均为GodotTSX／GodotJS，低于1表示本批耗时更低；
 上界沿用原统计，不重新选择置信方法。前22项宽原子预算与严格
 不慢于GodotJS是两个判据；builtin仍是原JS facade负载，不冒称
 nativeFast或将约69.5倍率当整体引擎收益。
@@ -20506,7 +20506,7 @@ bootstrap上界1.108248337，仍同时超原1.05／1.10门。五对耗时比
 依次为1.089729802、1.123052469、1.106967979、1.083094805、
 1.056590073，五对都慢于GodotJS；没有交付追平的场景版本。
 
-下表为原五对统计，耗时比均为JsBradge／GodotJS，小于1才是本批
+下表为原五对统计，耗时比均为GodotTSX／GodotJS，小于1才是本批
 耗时更低；置信上界沿用原固定seed／20000次bootstrap，不改统计。
 20项点估计低于1、18项上界低于1；另5项点估计高于1，不能把
 宽原子或机制族预算通过说成严格逐项追平。builtin沿用原JS facade
@@ -20647,7 +20647,7 @@ main仍c17d284652206d48a49c8a8095776f5898c6d383，HEAD仍
 
 其它项同时核对：91fe与6974的109源只差这三源、1273项build inputs
 完全相同。20个原正式进程的Host、调度策略、runner及实际源相同；
-GodotJS全部生成输入逐项相同，JsBradge仅DLL／来源及两项分发manifest
+GodotJS全部生成输入逐项相同，GodotTSX仅DLL／来源及两项分发manifest
 变。最终重新核验原4个COFF单元：共6053函数的完整代码和重定位
 三方相同（91fe／6974／最终ab51对应对象），见three-way-final.json。
 这不等于整个调用图相同：data含GraphEdit.connections属性，Object
@@ -20790,7 +20790,7 @@ directEngineCalls=false、valueFast=false，身份不从旧批继承。
   预算通过，不替代上述失败或原长期会话。
 
 下表GM均从五个sample.avgNs直接计算；前22项为ns／原操作，后三
-完整负载为ns／原逻辑round，不跨工作单元比较。耗时比为JsBradge／
+完整负载为ns／原逻辑round，不跨工作单元比较。耗时比为GodotTSX／
 GodotJS，小于1才是该批耗时更低。上界沿原固定seed／20000次单侧
 95% bootstrap，不重算统计口径。
 
@@ -20920,7 +20920,7 @@ main仍c17d284652206d48a49c8a8095776f5898c6d383，HEAD仍
 
 **实测（既有文件核验）：** 离线保留ab51与6974两批全部20进程、
 25场景、20采样的10000原值，没有删除、混样或更换原统计。
-双方业务源码与runner一致，GodotJS全部生成输入一致；JsBradge的
+双方业务源码与runner一致，GodotJS全部生成输入一致；GodotTSX的
 差别仅为DLL、provenance及两份staging资源身份。两批真实消费的
 source差分仅arena.h／arena.cpp／bindings.cpp，1273项依赖输入
 相同；全部进程原pre／post调度仍为High／0xfff。不是交错A/B。
@@ -20932,7 +20932,7 @@ source差分仅arena.h／arena.cpp／bindings.cpp，1273项依赖输入
 各自平方偏差的61.18%／75.68%。这是描述性核对，不是去掉第5对
 重算成绩或证明环境独占原因，原预算失败保持。
 
-**实测（原资源观察）：** ab51第5个JsBradge PID259688启动前可用
+**实测（原资源观察）：** ab51第5个GodotTSX PID259688启动前可用
 物理仅554000384 bytes、commit余量1200459776 bytes；结束后余量
 583618560 bytes。早先controller的2GiB准入通过不证明全程稳定。
 **未验证：** 没有同期硬缺页／频率／逐场景GC时间线，不能把慢
@@ -20981,7 +20981,7 @@ bindings共享TU确有机器码变化。旧CPU完整栈属于14bc，缓存PC属�
 ### 本轮错误、精确恢复与实际执行
 
 审查中误把已经撤回的18.62标量默认值借用当作新方案，写入
-core/jsbradge_native_method_plan.h、bindings.cpp及generator.cjs。
+core/godottsx_native_method_plan.h、bindings.cpp及generator.cjs。
 重读18.62.5／93.157后确认重复；三份未构建改动及拟议设计逐字
 归档于本轮withdrawn-repeat，只逆向本轮确切差分恢复原SHA。
 生成器换行的剩余差异也已恢复；没有执行生成器、编译器或产品。
@@ -21031,7 +21031,7 @@ ab515f903cd9b59a5d6773deac6dfb05f5c6d3db0e8bb63dd7f7fcae1684e251，
 业务，不替换生产b6c6 Host或活动Runtime。此处隔离重链接不是产品
 重建，也不能把诊断Host下的Profiler时长当生产正式成绩。
 
-| 对象 | JsBradge ab51 | GodotJS |
+| 对象 | GodotTSX ab51 | GodotJS |
 | --- | ---: | ---: |
 | 目标PID／主线程TID | 237728／53928 | 217372／178924 |
 | 原业务／退出 | 25×40／exit 0 | 25×40／exit 0 |
@@ -21051,7 +21051,7 @@ JIT启动来源、CPU完整覆盖逐侧通过，原始调度独立复数也通�
 
 **限度保持：** 原scheduling-analysis的continuity及independent旗标
 均仍false；独立raw recount另证事件数一致，不回写成原旗标通过。
-JsBradge／GodotJS业务调度unknown分别10144／44197微秒；不改为0。
+GodotTSX／GodotJS业务调度unknown分别10144／44197微秒；不改为0。
 完整GC时间线和JIT移动／删除覆盖仍false；V8跨阶段归属采用保守
 时钟区间，边界不确定样本单列。不能把0 lost升级为完整VM因果。
 
@@ -21315,7 +21315,7 @@ run为windows-v8-canonical-mechanisms-20261026T001904Z-29932。
 frame／data原负载预算通过；scene的均值比和95%上界都未过原门。
 23/25点估计、19/25上界低于1；不是严格逐进程或全部API均不慢。
 
-| 原负载 | 耗时比JsBradge/GodotJS | 原95%上界 | 原均值／上界门 | 判定 |
+| 原负载 | 耗时比GodotTSX/GodotJS | 原95%上界 | 原均值／上界门 | 判定 |
 | --- | ---: | ---: | --- | --- |
 | frame_mixed | 0.734064543 | 0.781761319 | 1.05／1.10及原绝对帧预算 | 通过 |
 | scene_churn | 1.068912078 | 1.136605894 | 1.05／1.10 | 未通过 |
@@ -21454,7 +21454,7 @@ main仍c17d284652206d48a49c8a8095776f5898c6d383，HEAD仍
 参数prepare完整正文相同，core kernel.cpp、kernel.h及codec.h的完整
 源SHA相同。d4df前包主要改变普通方法callback Data，不曾删除本次
 receiver转运。实际消费GodotJS的普通方法经js_to_gd_obj得到Object，
-直接传MethodBind::call，没有JsBradgeNativeValidatedCall这一层；它
+直接传MethodBind::call，没有GodotTSXNativeValidatedCall这一层；它
 仍有ObjectDB、Variant、类型、默认值及返回转换义务，不能说无安全成本。
 完整旧栈仅用于选择审查责任族，不把ab51 self份额当本包独占时间。
 
@@ -21604,7 +21604,7 @@ scene原门未过，故Windows整体性能仍未闭合。预算通过不等于�
 严格不慢：21项点估计、20项上界低于1，另有四项点估计高于1；
 identity虽点估计略低，其上界仍跨1。
 
-| 原机制／组合负载 | JsBradge/GodotJS | 单侧bootstrap上界 | 原门 |
+| 原机制／组合负载 | GodotTSX/GodotJS | 单侧bootstrap上界 | 原门 |
 | --- | ---: | ---: | --- |
 | object_lifecycle | 0.999241469 | 1.031184428 | 通过 |
 | receiver_method_signature | 0.899277452 | 0.919464039 | 通过 |
@@ -21914,7 +21914,7 @@ JSON／log逐字留存，两类原报告独立重建一致，artifact-backed cor
 data预算通过，scene原1.05点估计／1.10上界门未过。22项点估计
 更快、18项上界低于1；预算通过不等于每项严格不慢或全面追平。
 
-| 机制／负载 | JsBradge/GodotJS | 原单侧95%上界 | 原门 |
+| 机制／负载 | GodotTSX/GodotJS | 原单侧95%上界 | 原门 |
 | --- | ---: | ---: | --- |
 | object_lifecycle | 0.979476750 | 1.014484852 | 通过 |
 | receiver_method_signature | 0.972771504 | 1.017153509 | 通过 |
@@ -22190,7 +22190,7 @@ data预算通过；scene耗时比1.232090436、原单侧95%上界
 1.463869579，未过原1.05／1.10门。21项点估计、
 20项上界低于1，不是全面追平或通用稳定领先。
 
-| 机制／组合负载 | JsBradge/GodotJS | 原单侧95%上界 | 原门 |
+| 机制／组合负载 | GodotTSX/GodotJS | 原单侧95%上界 | 原门 |
 | --- | ---: | ---: | --- |
 | object_lifecycle | 0.991315306 | 1.021960786 | 通过 |
 | receiver_method_signature | 0.934925868 | 0.956590124 | 通过 |
@@ -22244,7 +22244,7 @@ builtin仍沿用既有generated JS facade合同，不冒称nativeFast或把该�
 ### scene全部五对和Signal
 
 **实测：** scene五对比依次为1.782228976、1.137306808、1.179642374、1.089838273、1.089580625，
-五对全慢。第一对JsBradge avg=2739856.25ns／逻辑轮，p50=
+五对全慢。第一对GodotTSX avg=2739856.25ns／逻辑轮，p50=
 2842750.00、p95=3291100.00；GodotJS avg=
 1537320.00、p50=1518475.00、p95=1750425.00。
 第一对明显不利，不能删除、补采或用p50替换原avg统计；其余四对也
@@ -22548,10 +22548,10 @@ probes资格、compact三项有限回归仍只见93.187，不转移release正式
 ### 本批完整25项
 
 **实测：** 下表ns为各场景原合同操作的进程平均值之五进程几何均值，
-不同场景的操作规模不同。耗时比＝JsBradge/GodotJS，小于1才是更快；
+不同场景的操作规模不同。耗时比＝GodotTSX/GodotJS，小于1才是更快；
 上界沿用原统计。没有跨批混样、改预算或按场景额外特调。
 
-| 场景 | GodotJS ns | JsBradge ns | 耗时比 | 原上界 |
+| 场景 | GodotJS ns | GodotTSX ns | 耗时比 | 原上界 |
 | --- | ---: | ---: | ---: | ---: |
 | object_create_free | 2607.154 | 2528.726 | 0.969918 | 0.987822 |
 | object_return_first_materialization | 21308.250 | 22765.594 | 1.068393 | 1.077770 |
@@ -22598,7 +22598,7 @@ frame／data通过，scene未通过，故完整负载仅2/3、Windows整体性�
 windows-v8-canonical-mechanisms-20261026T095303Z-128128。同Host／V8，
 但不是交错新旧DLL A/B；下表不证明18.75独占净收益。
 
-| 场景 | 旧耗时比 | 本批耗时比 | GodotJS绝对耗时变化 | JsBradge绝对耗时变化 |
+| 场景 | 旧耗时比 | 本批耗时比 | GodotJS绝对耗时变化 | GodotTSX绝对耗时变化 |
 | --- | ---: | ---: | ---: | ---: |
 | scene_churn | 1.232090 | 1.101353 | +0.659% | -10.022% |
 | object_create_free | 1.021950 | 0.969918 | +2.417% | -2.797% |
@@ -22619,7 +22619,7 @@ previous-comparison.json，未由一个汇总值反推组件成本。
 scene原五对双边绝对值（ns/cycle）全部保留，包含旧第一份慢样本，
 不删除它再重算成绩：
 
-| slot | 旧GodotJS | 旧JsBradge | 本批GodotJS | 本批JsBradge |
+| slot | 旧GodotJS | 旧GodotTSX | 本批GodotJS | 本批GodotTSX |
 | --- | ---: | ---: | ---: | ---: |
 | 1 | 1537320.00 | 2739856.25 | 1526096.25 | 1694648.75 |
 | 2 | 1495920.00 | 1701320.00 | 1534762.50 | 1648918.75 |
@@ -22787,10 +22787,10 @@ probes和compact不继承release本批正式成绩。
 ### 完整25项对照
 
 **实测：** ns列为同场景进程均值的五进程几何均值，单位为原合同
-ns/操作；不同场景工作规模不同，不能横比。比值为JsBradge/GodotJS，
+ns/操作；不同场景工作规模不同，不能横比。比值为GodotTSX/GodotJS，
 小于1才是更快，上界沿用原统计，不把宽预算通过称作逐项领先。
 
-| 场景 | GodotJS ns | JsBradge ns | 耗时比 | 原上界 |
+| 场景 | GodotJS ns | GodotTSX ns | 耗时比 | 原上界 |
 | --- | ---: | ---: | ---: | ---: |
 | object_create_free | 2719.855 | 2655.339 | 0.976280 | 1.031278 |
 | object_return_first_materialization | 22346.770 | 23752.172 | 1.062891 | 1.125366 |
@@ -22830,7 +22830,7 @@ ns/操作；不同场景工作规模不同，不能横比。比值为JsBradge/Go
 首次物化仍高6.29%、identity命中高0.35%、scene高7.86%。scene四对
 慢、一对快，五对原绝对值和比值全部保留，不删除不利进程重算。
 
-| slot | GodotJS ns/cycle | JsBradge ns/cycle | 比值 |
+| slot | GodotJS ns/cycle | GodotTSX ns/cycle | 比值 |
 | --- | ---: | ---: | ---: |
 | 1 | 1632422.50 | 1638027.50 | 1.003434 |
 | 2 | 1581725.00 | 1872511.25 | 1.183841 |
@@ -22844,7 +22844,7 @@ ns/操作；不同场景工作规模不同，不能横比。比值为JsBradge/Go
 windows-v8-canonical-mechanisms-20261026T150310Z-261812。同Host/V8，
 但不是交错新旧DLL A/B；不混样、不由差额认领18.76独占净收益。
 
-| 场景 | 旧耗时比 | 本批耗时比 | GodotJS绝对耗时变化 | JsBradge绝对耗时变化 |
+| 场景 | 旧耗时比 | 本批耗时比 | GodotJS绝对耗时变化 | GodotTSX绝对耗时变化 |
 | --- | ---: | ---: | ---: | ---: |
 | object_create_free | 0.969918 | 0.976280 | +4.323% | +5.007% |
 | object_return_first_materialization | 1.068393 | 1.062891 | +4.874% | +4.334% |
@@ -22854,13 +22854,13 @@ windows-v8-canonical-mechanisms-20261026T150310Z-261812。同Host/V8，
 | scene_churn | 1.101353 | 1.078558 | +4.580% | +2.416% |
 | data_pipeline | 0.950669 | 0.957210 | +5.739% | +6.466% |
 
-**由实测推导：** scene比值虽从1.101353降至1.078558，JsBradge绝对
+**由实测推导：** scene比值虽从1.101353降至1.078558，GodotTSX绝对
 耗时却从1714931.209增至1756356.501 ns/cycle，高2.42%；GodotJS
 也从1557112.991增至1628431.028，高4.58%。scene上界从1.115836
-升至1.148714，不能只报点估计降低。Signal比值改善时JsBradge绝对
+升至1.148714，不能只报点估计降低。Signal比值改善时GodotTSX绝对
 耗时也增加6.35%，不能说它较上一版绝对变快。
 
-全25项中18项耗时比变差，JsBradge有24项绝对耗时增加；只有vector3
+全25项中18项耗时比变差，GodotTSX有24项绝对耗时增加；只有vector3
 write绝对耗时降低7.21%。点估计低于GodotJS的项数仍22，原上界低于
 1的项数由22降至20，创建释放和data失去该上界优势。所有Packed族
 比值都比上一批高，完整25项双边逐进程数据均见previous-comparison。
@@ -22926,7 +22926,7 @@ Object完成事务；非Ref Node的external_rc初始为1，Global保持强引用
 我方弱wrapper、session／代际／别名、journal及孤儿回收职责不能据此取消。
 旧ab51栈仅定位caller，已删除的callback-slot和重复HandleScope不再认领。
 
-**未验证项：** 18项比值变差、24项JsBradge绝对耗时增加的唯一底层原因，
+**未验证项：** 18项比值变差、24项GodotTSX绝对耗时增加的唯一底层原因，
 以及本次删除步骤的当前成本份额。现有独立批次及release GC字段null
 不能唯一分解代码布局、GC、频率、分页等因素；没有编造组件纳秒。
 
@@ -23041,7 +23041,7 @@ e849 probes仅为93.191正确性资格，未获得正式成绩；compact f377仍
 
 **实测统计：** 双方耗时为五个进程各自avgNs的几何均值，单位ns，
 每项操作／逻辑轮定义沿用原合同，不能跨行相加；场景一轮含512组
-创建／挂接／取父节点／脱离／销毁及64连接。比值为JsBradge/GodotJS，
+创建／挂接／取父节点／脱离／销毁及64连接。比值为GodotTSX/GodotJS，
 低于1才是更快；上界沿用原bootstrap统计，没有重算或换门。
 
 | 场景 | GodotJS ns | 95ed ns | 耗时比 | 原上界 |
@@ -23072,7 +23072,7 @@ e849 probes仅为93.191正确性资格，未获得正式成绩；compact f377仍
 | scene_churn | 1689425.834 | 2004633.395 | 1.186577 | 1.241500 |
 | data_pipeline | 980179.070 | 972860.393 | 0.992533 | 1.028437 |
 
-五个scene原始进程均值如下，不剔除第2对较慢的JsBradge进程：
+五个scene原始进程均值如下，不剔除第2对较慢的GodotTSX进程：
 
 | 对次 | GodotJS ns/逻辑轮 | 95ed ns/逻辑轮 | 原耗时比 |
 |---|---:|---:|---:|
@@ -23084,13 +23084,13 @@ e849 probes仅为93.191正确性资格，未获得正式成绩；compact f377仍
 
 ### 与b4a4／8c7e的独立历史批次比较
 
-**实测统计：** 相对b4a4，23项比值变差，24项JsBradge绝对耗时增加。
-只有builtin_vector_method与PackedFloat64的比值更低；前者JsBradge
+**实测统计：** 相对b4a4，23项比值变差，24项GodotTSX绝对耗时增加。
+只有builtin_vector_method与PackedFloat64的比值更低；前者GodotTSX
 绝对耗时仍增加，只有PackedFloat64绝对耗时下降0.385%。相对8c7e，
-22项比值变差，25项JsBradge绝对耗时全部增加。current-comparison和
+22项比值变差，25项GodotTSX绝对耗时全部增加。current-comparison和
 previous-comparison保存各原进程的完整双边值，不混成新样本。
 
-| 项 | b4a4耗时比 | 95ed耗时比 | GodotJS绝对耗时变化 | JsBradge绝对耗时变化 |
+| 项 | b4a4耗时比 | 95ed耗时比 | GodotJS绝对耗时变化 | GodotTSX绝对耗时变化 |
 |---|---:|---:|---:|---:|
 | object_create_free | 0.976280 | 1.063694 | +3.10% | +12.34% |
 | method_call | 0.895459 | 0.932223 | +3.93% | +8.20% |
@@ -23099,9 +23099,9 @@ previous-comparison保存各原进程的完整双边值，不混成新样本。
 | scene_churn | 1.078558 | 1.186577 | +3.75% | +14.14% |
 | data_pipeline | 0.957210 | 0.992533 | +5.06% | +8.94% |
 
-场景的JsBradge绝对均值从b4a4的1756356.501 ns升至2004633.395 ns，
+场景的GodotTSX绝对均值从b4a4的1756356.501 ns升至2004633.395 ns，
 GodotJS从1628431.028升至1689425.834 ns。相对8c7e，场景双方绝对
-耗时分别增加16.89%／8.50%（JsBradge／GodotJS）；不能从这些独立
+耗时分别增加16.89%／8.50%（GodotTSX／GodotJS）；不能从这些独立
 批次均值反推完成账本、共享调用、GC或某个helper的组件纳秒。
 
 **由实测推导：** 18.77的步骤删除、原正确性和非计时通过，没有转化
@@ -23145,10 +23145,10 @@ c17d284652206d48a49c8a8095776f5898c6d383，HEAD仍1d2f048ff467ba9083f463497573c0
 ### 已核实的退步事实与因果边界
 
 **实测：** 两次原正式的20进程、10000原值已逐项只读核对，没有筛样、
-重算替换原报告或跨批混池。95ed相对b4a4的scene耗时，JsBradge增加
+重算替换原报告或跨批混池。95ed相对b4a4的scene耗时，GodotTSX增加
 14.1359%，未改的GodotJS增加3.7456%；method分别增加8.2008%／3.9338%，
 data分别增加8.9365%／5.0596%。两批全部10个GodotJS进程的消费源码、
-项目、证据DLL、可执行文件及调度策略相同，项目不加载JsBradge Runtime。
+项目、证据DLL、可执行文件及调度策略相同，项目不加载GodotTSX Runtime。
 95ed原scene比值1.1865767及上界1.2415004继续保留，不因本轮修改失效或改写。
 
 **实测／源码与产物：** 95ed相对b4a4的构造、free、wrapper绑定及原生编码
@@ -23194,8 +23194,8 @@ identity、journal及Engine创建销毁，并有新增安全调用／临时完�
 | Windows compact release | c64ebfb1f5969347dd28847aa661b9c653db292f4488ecd2369080268c5381a0 | 65441280 | 来源重建及原三项有限回归 |
 
 两speed库位置仍是.generated-checks/native-runtime-speed/windows/
-release-v8-speed与release-v8-speed-test-probes下的jsbradge_runtime.dll。
-compact仍在godot-js-bridge-demo/addons/jsbradge_runtime/bin/windows/release-v8/。
+release-v8-speed与release-v8-speed-test-probes下的godottsx_runtime.dll。
+compact仍在godot-js-bridge-demo/addons/godottsx_runtime/bin/windows/release-v8/。
 共同sourceFingerprint为0f54d1f4bc1dc5668a1dadd5f3e9e2a9689a15e71a853cc61b4dee86826bd4d8，
 109份Native源中仅bindings.cpp变化；其raw SHA为
 065bdc749fc082df4dc8b31edbd9dc44bdc442a21ac61919b310d1be02b0751c。
@@ -23301,7 +23301,7 @@ godot-cpp库=ec6f1b21。本次单次许可已消耗，任何新正式须另行�
 低于1.10门，组合仍判失败。21/25项点估计、20/25项原上界低于1；
 不能把宽预算通过称为严格逐项领先或全面追平。
 
-比值为JsBradge／GodotJS，低于1更快。双方ns数值为五个进程各avgNs
+比值为GodotTSX／GodotJS，低于1更快。双方ns数值为五个进程各avgNs
 的几何均值；比值及bootstrap上界直接引用原统计。计量单位沿用各项
 原合同，frame／scene／data按原逻辑负载，不把它们除成单API纳秒。
 
@@ -23355,13 +23355,13 @@ scene五对原比值分别为1.063288、1.056309、1.103384、1.100193、1.06070
 | 场景周转 | 1.078558 | 1.186577 | 1.076580 |
 | 数据管线 | 0.957210 | 0.992533 | 0.993236 |
 
-相对95ed，scene的JsBradge绝对耗时低19.32%，未改GodotJS也低11.08%；
-创建释放分别低18.58%／8.84%。0610的25项JsBradge绝对耗时均低于95ed，
+相对95ed，scene的GodotTSX绝对耗时低19.32%，未改GodotJS也低11.08%；
+创建释放分别低18.58%／8.84%。0610的25项GodotTSX绝对耗时均低于95ed，
 仍有6项耗时比变差。普通method绝对耗时从95.955降至91.635 ns，
 GodotJS从102.932降至90.578 ns，所以比值从0.932223变成1.011670；
 不能把“比值变差”直接说成它本身耗时增加，也不能据此排除布局影响。
 
-相对b4a4，scene的JsBradge／GodotJS绝对耗时分别低7.91%／7.75%，
+相对b4a4，scene的GodotTSX／GodotJS绝对耗时分别低7.91%／7.75%，
 比值只低0.1834%，即基本回到b4a4接近的差距，未证实场景取得架构性
 突破。共10项比值变差，普通method绝对耗时高3.33%；其它24项本方绝对
 耗时更低。Signal、frame、data的比值依次高4.31%、8.49%、3.76%。
@@ -23538,7 +23538,7 @@ Object生命周期、普通方法机制及PackedArray最低加速门失败；sce
 相对／绝对预算。15/25点估计、14/25原上界低于1；不能把22项宽
 原子预算通过称为逐项追平或整体通过。
 
-比值为JsBradge／GodotJS，低于1更快。双方ns为五个进程各avgNs的
+比值为GodotTSX／GodotJS，低于1更快。双方ns为五个进程各avgNs的
 几何均值，统计和上界直接引用原报告；frame／scene／data沿用原
 逻辑负载单位，不换算成单API纳秒。
 
@@ -23641,10 +23641,10 @@ CPU／V8／PMU采集，没有修改Runtime、Host、SDK、生成器或测量器�
 证据目录为artifacts/windows-v8-whole-chain-causality/20261027-01/。
 formal-process-comparison.json先核对两批审计封存的sample／provenance
 SHA，再读取十进程实际计数。两批每个对应slot的全部runtimeMetrics
-字段相同；JsBradge的reliable=true，每进程生成方法分发64119452次、
+字段相同；GodotTSX的reliable=true，每进程生成方法分发64119452次、
 typed wrapper分配2849966次、新record分配518次、复用2849448次。
 SDK／业务源／测量runner及b6c6 Host保持；GodotJS全部消费文件相同，
-JsBradge消费文件的变化只有DLL、其provenance及资源清单。
+GodotTSX消费文件的变化只有DLL、其provenance及资源清单。
 正式GC和堆遥测仍为null，不是0，也不是“没有GC”的证据。
 
 code-delta.json比较原封存的两个完整TU和两种speed模式，未只选
@@ -23871,7 +23871,7 @@ business-startup.json封存实际PID／创建身份、原ERROR、外部观察、
 原值缺失及未执行清单。Job证据complete=false不改绿；外部记录
 证明Root已退出，保留原Job失败清理，不把不完整批次作比较。
 Runtime／Host及原正式工具未改，停止前后worktree相同。未执行
-JsBradge业务，因此没有三项归因或全部25项新结果，不继承旧成绩。
+GodotTSX业务，因此没有三项归因或全部25项新结果，不继承旧成绩。
 
 ### 已完成的隔离输入修正与限定验证
 
@@ -23882,7 +23882,7 @@ a79320b33207484175c8b06f409d8e3289fd3f3efb4a2391f6809e0139aa4207；
 没有修改场景、循环或SDK业务。A/B项目、归档DLL与Host保持。
 
 新增独立实际消费清单，校验场景res://引用、G真实导出入口，以及
-每个JsBradge工程原bundle的18个资源；在任何Godot启动前核对全部
+每个GodotTSX工程原bundle的18个资源；在任何Godot启动前核对全部
 11项目，并在各业务进程前后核对，补足原通用清单的排除边界。
 input-closure-verification-v2.json记录11个完整项目正向通过，以及
 原失败工程缺入口、文件存在但消费清单遗漏、错误入口哈希3个负例
@@ -23921,7 +23921,7 @@ authorization.json保存用户原文及方案／设计／输入核验SHA。
 
 **实测：** 新入口重新核对0610／7449归档DLL及共同b6c6 Host，
 consumed-inputs-before-batch.json验证全部11项目实际消费清单，
-包括G实际导出JS及JsBradge各18个bundle资源；没有修改原业务。
+包括G实际导出JS及GodotTSX各18个bundle资源；没有修改原业务。
 原17项流程假执行器通过，未执行Runtime。准备输入只共享既有
 不可变SDK／DLL，没有新建大副本或重建产品。
 
@@ -23981,11 +23981,11 @@ authorization.json保存用户原文，原方案／设计SHA保持；01至04的
 ### 实测／源码核验：本代理错误统一两侧版本字符串，工具中断
 
 GodotJS原runner从godot-jsb.impl直接取得v8-13.6.233.17，原历史
-数据也一直使用此格式；JsBradge health使用v8空格13.6.233.17。
+数据也一直使用此格式；GodotTSX health使用v8空格13.6.233.17。
 本代理的新run.cjs却对两侧统一断言空格格式，导致首G正常返回后
 在结果处理阶段错误拒绝。analyze.cjs有相同错误。不是V8版本差异、
 业务失败或Runtime回退，是本代理的隔离编排错误；没有用Root退出0
-掩盖批次失败，也没有改原GodotJS／JsBradge业务数据来满足检查器。
+掩盖批次失败，也没有改原GodotJS／GodotTSX业务数据来满足检查器。
 
 控制器北京时间10:39:30.179退出1，按失败即停。实际业务启动1/11，
 完整raw载荷1、500值；控制器完整发布／provenance完成0，0610与
@@ -24033,7 +24033,7 @@ artifacts/windows-v8-controlled-crossover/20261028-06/，authorization.json
 ### 实测：固定执行、原值、身份及预算全部通过
 
 原17项流程夹具、15项资源判据夹具、11项目消费清单和3个输入负例
-通过；每份JsBradge的18个bundle资源和G真实导出JS都核对。
+通过；每份GodotTSX的18个bundle资源和G真实导出JS都核对。
 内存准入及11个最小启动通过，CPU均值42.3424214204%仅记录，
 不能把本批描述为低负载或无背景干扰。实际顺序G／ABBA／G／BAAB／G，
 A=0610、B=7449，严格串行，原High／0xfff、Host b6c6、Godot4.6.2／
@@ -24268,7 +24268,7 @@ SDK／生成器修改、冻结平台构建／同步／验收或GodotJS工程迁�
 均通过，五进程p50最大502336.667ns、p95最大556550ns；data原门通过。
 23/25点估计快于GodotJS，21/25原上界低于1，不称全部逐项领先。
 
-比值为JsBradge／GodotJS，低于1更快。双方ns为五进程各avgNs的
+比值为GodotTSX／GodotJS，低于1更快。双方ns为五进程各avgNs的
 几何均值，比值／上界直接引用原报告。最后三项使用原逻辑负载
 单位，不换算成单API成本，也不与单接口纳秒横向比较。
 
@@ -24466,7 +24466,7 @@ artifact-backed core validator及canonical报告重建通过。原44份
 原bootstrap上界低于1。相对旧786e的23／21项有所减少，不能只报
 首次返回改善而隐去新出现的创建销毁、identity命中点估计落后。
 
-| 项目 | 本次JsBradge／GodotJS | 原上界 | 786e旧比值 | 本次结论 |
+| 项目 | 本次GodotTSX／GodotJS | 原上界 | 786e旧比值 | 本次结论 |
 | --- | ---: | ---: | ---: | --- |
 | 首次返回（duplicate＋free） | 1.035127 | 1.059300 | 1.086605 | 慢3.51%，未严格追平 |
 | scene_churn | 1.069849 | 1.088231 | 1.063938 | 慢6.98%，五对全慢，点门失败 |
@@ -24841,7 +24841,7 @@ isolate.cc，GetStackTrace为NO_SCRIPT_NO_EXCEPTION，但详细栈需要isolate�
 
 **实测：** c88a／cbe4共用sourceFingerprint为3e16cc2d6950db798c2cc435890e35bb4a37ead1e65c4876a7ca3489c88daacb，
 Host仍b6c6／V8 13.6.233.17。Native实际三处文件：v8_runtime.cpp／.h的16帧
-有界捕获、原五个错误分支的结构化描述，以及core/jsbradge_runtime.cpp既有
+有界捕获、原五个错误分支的结构化描述，以及core/godottsx_runtime.cpp既有
 错误导航优先采用真实sourcePath。完整三文件逆向、四坏控制及106其它源不变
 通过。首个01f5跨模块内部栈虽正确，上层路径仍错，原失败保留，未冒充合格。
 
@@ -25072,7 +25072,7 @@ main或冻结平台动作，脏成果保留。当前验收入口为
 
 **用户要求：** “我的要求是不到万不得已，不要自行编译godot引擎，尽量使用GDExtension 接口”。该要求取代旧文档中强制定制 Host、禁止 stock 路线的执行限制。
 
-**后续路线：** 官方编辑器和官方导出模板＋Runtime GDExtension DLL。优先在 DLL 内用公开 API 完成类型化调用、对象生命周期、脚本接入和诊断。当前 c88a／b6c6 及其正式、长期、正确性证据保留为旧合同基线；不把它们转授未来官方 Godot 产物。具体能力映射、安全缺口和成本模型见同日[可行性审查](jsbradge-stock-gdextension-feasibility-audit-2026-10-30.md)。
+**后续路线：** 官方编辑器和官方导出模板＋Runtime GDExtension DLL。优先在 DLL 内用公开 API 完成类型化调用、对象生命周期、脚本接入和诊断。当前 c88a／b6c6 及其正式、长期、正确性证据保留为旧合同基线；不把它们转授未来官方 Godot 产物。具体能力映射、安全缺口和成本模型见同日[可行性审查](godottsx-stock-gdextension-feasibility-audit-2026-10-30.md)。
 
 **引擎例外条件：** 必须先用具体源码与必要验证证明公开接口无法满足不可放弃的功能／正确性要求，说明替代方案不足、最小引擎改动及版本、包体、平台和维护成本，之后由用户明确批准该引擎操作。旧许可不自动授权新重编；不能仅为复用工具流程、测量方便或未经证明的提速预期越过这一边界。
 
@@ -25084,8 +25084,8 @@ main或冻结平台动作，脏成果保留。当前验收入口为
 
 承接用户“不到万不得已不自行编译Godot”及“是否只写约束”的要求，本批已修改、
 构建和验证Runtime。默认Windows V8改用DLL内的公开Typed/Object API实现，
-不再查找引擎私有JsBradge接口。设计先于代码，见
-[迁移实施合同](jsbradge-public-gdextension-implementation-2026-10-30.md)。
+不再查找引擎私有GodotTSX接口。设计先于代码，见
+[迁移实施合同](godottsx-public-gdextension-implementation-2026-10-30.md)。
 
 **实测（源码及运行）：** 保留普通V8 callback、原native slots/codec、公开ptrcall、
 原arena、pointer map identity和弱引用协议。方法注册期通过ClassDB完整签名核对；
@@ -25162,7 +25162,7 @@ run为windows-v8-canonical-mechanisms-20261030T232042Z-267384，退出0；一次
 
 **实测：** 原始与归一化5000计时值逐项一致；原报告器对同input复算得到相同报告。
 10个PID＋创建时间身份及Job成员／退出核验通过；Windows复用过一个数值PID，
-不能据此误判混样。High／0xfff、Host／V8及两方业务源码身份保持；五份JsBradge
+不能据此误判混样。High／0xfff、Host／V8及两方业务源码身份保持；五份GodotTSX
 均实测为public-gdextension、b947 release，call／resolve拒绝计数为0。正式前后
 输入SHA保持，未修改或重建Runtime、Host、SDK；main和脏工作树成果保留。
 
@@ -25210,7 +25210,7 @@ b6864d08b21793571bcc60518cc12ffc7e93cc57665f9d81e2e7e164c2155403。
 ### 93.224 2026-10-31：公开binding关闭责任去重，c224原正确性和完整非计时通过
 
 用户要求继续审查b947场景周转完整链路，确认安全后修改Runtime；本轮无新的正式
-许可。设计先于实现，见[jsbradge-public-binding-ownership-cost-model-2026-10-31.md](jsbradge-public-binding-ownership-cost-model-2026-10-31.md)。
+许可。设计先于实现，见[godottsx-public-binding-ownership-cost-model-2026-10-31.md](godottsx-public-binding-ownership-cost-model-2026-10-31.md)。
 
 **实测（源码核验）：** b947为所有PublicBinding登记全局DLL关闭链，同时其
 RuntimeAssociation已有session关闭责任。GodotJS是引擎模块，不承担本DLL与
@@ -25260,7 +25260,7 @@ run为windows-v8-canonical-mechanisms-20261031T112536Z-276416。同既有b6c6 Ho
 V8 13.6.233.17、原五对十业务进程、25场景、原统计和预算；退出0，无重试补样。
 
 **实测：** 正式前后1516项输入保持，5000原始与归一化计时值逐项相同；十个
-PID＋创建时间、原Job成员与退出核验通过。五份JsBradge实际加载c224，均为
+PID＋创建时间、原Job成员与退出核验通过。五份GodotTSX实际加载c224，均为
 public-gdextension，call／resolve拒绝数为0；原报告器复算得到相同报告。
 未改Runtime／Host／SDK或引擎，未做新profile；原始证据和单次授权已保留。
 
@@ -25310,7 +25310,7 @@ GDExtension，既有共同Host只用于公平对照，不要求用户重编引�
 
 用户要求继续审查c224的对象创建、挂接、脱离和销毁完整链，确认安全后修改
 Runtime并完成验证；本轮没有新的正式／profile授权。设计先于修改，见
-[关联存储成本模型](jsbradge-public-binding-association-cost-model-2026-10-31.md)。
+[关联存储成本模型](godottsx-public-binding-association-cost-model-2026-10-31.md)。
 
 **实测（源码核验）：** c224已有PublicBinding，但首份RuntimeAssociation仍需
 单独vector数组分配、间接访问及析构释放。GodotJS的environment token创建
@@ -25423,7 +25423,7 @@ Godot引擎、main或冻结平台，未启动正式benchmark。
 上一轮候选的泄漏根因已经由源码和退出日志确定：`RefCounted`构造后的初始引用为
 1，候选又调用公开`reference()`，使`Resource`留下一份未释放引用。GodotJS在绑定
 阶段使用的是`init_ref()`。本轮只修正
-`native/jsbradge_runtime/core/jsbradge_public_object_api.cpp`的直接speed／非编辑器
+`native/godottsx_runtime/core/godottsx_public_object_api.cpp`的直接speed／非编辑器
 分支：公开`classdb_construct_object`返回对象后，对RefCounted调用
 `RefCounted.init_ref`（hash `2240911060`）；编辑器和函数指针不可用时仍回退原
 Variant路径，非RefCounted、attach、identity、Node状态、Signal和销毁合同不变。
@@ -25458,7 +25458,7 @@ Host、SDK、Godot引擎、main或冻结平台。全部证据见
 五对均慢于 GodotJS。普通方法为 0.8897／0.9149，Signal 为 1.0480／1.0711，
 数据管线为 0.9798／0.9930。longSession 仍缺失，八项报告标志均为 false。
 
-**由实测推导。** 相比独立的 6583 批次，场景周转的 JsBradge 绝对耗时降 1.08%，
+**由实测推导。** 相比独立的 6583 批次，场景周转的 GodotTSX 绝对耗时降 1.08%，
 GodotJS 升 1.25%。新建并显式释放的本方耗时降 6.32%，GodotJS 升 2.08%。
 本方 Signal 耗时降 2.67%，GodotJS 降 5.24%，因此相对比值升高。两批变化
 不能单独归因给构造改动。源码确认新路径去掉 Variant 返回往返，仍保留逐构造的
@@ -25477,7 +25477,7 @@ editor hint 查询。两版保留同一套构造后关联、挂接／脱离、id
 probes 各 40 轮证实场景执行段都有 819,200 次显式销毁和 journal 新生登记／取消。
 GodotJS 用 ClassDB 直接创建，经环境验收后由 Object::callp 进入 free，原生回调撤销
 ObjectDB，省去 DLL provider 的第二次绑定准入。1.08% 是独立批次的整场景净变化，
-组件时间占比仍未知。[完整调用链及成本模型](jsbradge-public-node-destroy-admission-2026-11-10.md)
+组件时间占比仍未知。[完整调用链及成本模型](godottsx-public-node-destroy-admission-2026-11-10.md)
 
 **实测。** a00b 仅对主线程、JS 创建及持有、已取得同代 binding 的非 Ref 原生 Node
 复用 arena 准入。跳过 Godot instance binding 重查、provider association 查找和 Ref
@@ -25522,7 +25522,7 @@ ObjectDB，省去 DLL provider 的第二次绑定准入。1.08% 是独立批次�
 parent/tree 来选择 wrapper 根策略，GodotJS 的构造链没有这项孤儿回收职责。正式两批
 的本方和对侧场景绝对耗时分别增加 127.17 µs 与 126.44 µs，因此绝对差距仍约 0.31 ms。
 未改的 GodotJS 的 25 项绝对耗时也都上升，内存快照范围不同，现有证据不能分账代码净效应。
-[三方完整调用链及设计](jsbradge-public-newborn-node-ancestry-cost-model-2026-11-10.md)
+[三方完整调用链及设计](godottsx-public-newborn-node-ancestry-cost-model-2026-11-10.md)
 
 **实测。** release `2874` 对主线程、已绑定的实际非 Ref 原生 Node 复用原 newborn journal，
 省略构造阶段完整 parent/tree 读取。活过回合、容量回退、查询失败保根和 PREDELETE 恢复
@@ -25564,7 +25564,7 @@ commit 快照区间变化。代码净效应、布局、GC 和调度份额仍无�
 
 **由实测推导。** 生命周期五项绝对耗时变化的几何平均为本方 −2.41% 和对侧 −4.73%。
 五项相对比值均上升，族超原预算。单独代回 a00b 的 identity 比值，族点估计仍为
-1.0596。三方完整链及数据见[实施前成本模型](jsbradge-public-raw-ptrcall-transport-cost-model-2026-11-10.md)。
+1.0596。三方完整链及数据见[实施前成本模型](godottsx-public-raw-ptrcall-transport-cost-model-2026-11-10.md)。
 
 **实测。** Windows speed 的两个 raw 入口直接链接 DLL 内已确定的公开 provider，
 删除 Host 局部静态初始化、动态指针选择和间接函数表调用。原 resolver、static／
@@ -25618,7 +25618,7 @@ Identity 命中本方 175.84 → 166.11 ns，少 9.74 ns（−5.54%），GodotJS
 62.45 µs，相同 GodotJS 耗时多 100.00 µs。0.169 ms 为 b4b2 同批整场景差额。
 b4b2 已删除 raw 传输中的 DLL 内函数表分派，两版构造入口仍为相同的 739 字节函数。
 代码减法与批次变化分别有证据，缺少排他耗时分账。
-[三方链路与实施前成本模型](jsbradge-public-bound-constructor-cost-model-2026-11-10.md)
+[三方链路与实施前成本模型](godottsx-public-bound-constructor-cost-model-2026-11-10.md)
 
 **实测。** ee25 只改公开 Object provider。类解析在官方 4.6.2 发布模板选择既有
 原生构造，省去每个对象的宿主 editor hint 查询、兼容入口的 Variant 栈责任及构造前
@@ -25649,7 +25649,7 @@ Host 和双方 V8 13.6.233.17 已通过只读准入，正式测试待用户单�
 **实测。** ee25 的 25 项中点估计低于 1 的有 20 项，单侧 95% 上界低于 1 的有 18 项。
 7/7 机制族和 22/22 原子项通过，3 个完整负载中 2 个通过。场景周转为
 1.873702 ms／1.589637 ms，耗时比 1.1787，上界 1.2220，仍超过 1.05／1.10 完整负载门。
-相比 b4b2 的 1.839123 ms／1.670216 ms，JsBradge 增加 34.58 µs（1.88%），GodotJS
+相比 b4b2 的 1.839123 ms／1.670216 ms，GodotTSX 增加 34.58 µs（1.88%），GodotJS
 减少 80.58 µs（4.82%），绝对差额由 168.91 µs 扩大到 284.06 µs。ee25 没有比 b4b2
 更快，离本批 GodotJS 差 284.06 µs。
 
@@ -25661,7 +25661,7 @@ Host 和双方 V8 13.6.233.17 已通过只读准入，正式测试待用户单�
 
 **由实测推导。** b4b2 与 ee25 是独立批次。b4b2 业务进程启动时可用物理内存为
 7.32–9.13 GiB，ee25 为 4.34–6.24 GiB，commit 范围也不同。GodotJS 的 25 项绝对
-耗时全部低于 b4b2，JsBradge 只有 4 项低于 b4b2。现有证据能确认场景回退和批次资源
+耗时全部低于 b4b2，GodotTSX 只有 4 项低于 b4b2。现有证据能确认场景回退和批次资源
 变化同时发生，不能把 77.57 µs 的比值差额分给某一个 Runtime 步骤、CPU 频率、GC、
 缓存或分页因素。
 
@@ -25672,12 +25672,12 @@ Host 和双方 V8 13.6.233.17 已通过只读准入，正式测试待用户单�
 ### 93.239 2026-11-11 fresh non-Ref Node attach 通过非计时验收
 
 **实测。** 沿 scene_churn 完整链路确认，GodotJS 构造绑定没有构造期 Node 状态查询。
-JsBradge 的 direct constructor 原路径会在每个新 Node attach 时执行
+GodotTSX 的 direct constructor 原路径会在每个新 Node attach 时执行
 `object_get_instance_id`、RefCounted 判断、Node 判断、`get_parent()` 和
 `is_inside_tree()`。本轮增加 Runtime 内部 fresh non-Ref Node attach 路径，在对象暴露
 前发布已知 detached 状态，保留 Host association、native-free callback、identity、
 journal 和回收协议。设计见
-[fresh Node attach 成本模型](jsbradge-public-fresh-node-attach-cost-model-2026-11-11.md)。
+[fresh Node attach 成本模型](godottsx-public-fresh-node-attach-cost-model-2026-11-11.md)。
 
 **实测。** 新 release `d4a53c02d84060eb6d1caf6de9f382a35dfdc15ef6f772a34fbb3f86e28dccae`、
 test-probes `b2e13c234ca80c8bcac8417b6c3442d00d7874503bc7d8c6e9e3354e659f7ed1` 通过来源
@@ -25701,7 +25701,7 @@ Node 查询计数保持合同，teardown 归零。
 原始计时值、输入边界、进程身份和报告复算通过，无重试或补样。
 
 **实测。** 25 项中 23 项点估计低于 1，17 项单侧 95% 上界低于 1。7/7 机制族、
-22/22 原子项和 2/3 完整负载通过。场景周转为 JsBradge `2,001,142.048 ns`、
+22/22 原子项和 2/3 完整负载通过。场景周转为 GodotTSX `2,001,142.048 ns`、
 GodotJS `1,912,500.160 ns`，绝对差 `88.642 µs`，耗时比／上界 `1.0463 / 1.1328`。
 相比 b4b2 的 `168.907 µs` 差额，当前减少 `80.265 µs`，点估计进入完整负载 `1.05`
 门，但上界仍超过 `1.10`，场景周转继续是正式 blocker。
@@ -25757,7 +25757,7 @@ native-free 边界。binding-plan 仍保留重复 receiver 的单次 pin/reuse �
 `windows-v8-canonical-mechanisms-20261112T011938Z-80056`。
 
 **实测。** 22/22 原子场景通过。`frame_mixed` 几何均值／upper 为 `0.714768 / 0.736071`，
-`data_pipeline` 为 `0.984603 / 1.020054`。`scene_churn` 为 JsBradge
+`data_pipeline` 为 `0.984603 / 1.020054`。`scene_churn` 为 GodotTSX
 `1,783,596.799 ns`、GodotJS `1,586,846.562 ns`，绝对差 `196.750 µs`，比值／upper
 为 `1.123988 / 1.174772`，相对预算 `1.05 / 1.10` 未通过。正式 blocker 为
 `workload:scene_churn:relative-budget-exceeded` 和 `long-session:evidence-missing`。
@@ -25772,7 +25772,7 @@ native-free 边界。binding-plan 仍保留重复 receiver 的单次 pin/reuse �
 
 ### 93.243 2026-11-12 正式批次归因边界
 
-**实测。** 51a3 批次中，JsBradge 的 scene_churn 几何均值比 d4a5 低 `10.871%`，
+**实测。** 51a3 批次中，GodotTSX 的 scene_churn 几何均值比 d4a5 低 `10.871%`，
 GodotJS 同批次比 d4a5 低 `17.028%`。frame_mixed 和 data_pipeline 也出现双方同时
 下降。两批次 runner、contract、workload source 和 Host/V8 版本一致，系统可用内存、
 commit limit 和批次时间不同。
@@ -25798,7 +25798,7 @@ commit limit 和批次时间不同。
 `1.020909`、receiver method `0.820799`、property `0.897685`、builtin `0.014236`、
 signal `0.955436`、variant container `0.593624`、packed array `0.733593`。
 `frame_mixed` 为 `0.719437 / 0.734407`，`data_pipeline` 为 `1.009642 / 1.039943`。
-`scene_churn` 为 JsBradge `1,950,476.000 ns`、GodotJS `1,610,682.500 ns`，绝对差
+`scene_churn` 为 GodotTSX `1,950,476.000 ns`、GodotJS `1,610,682.500 ns`，绝对差
 `339.794 µs`，比值／upper 为 `1.209827 / 1.238863`，相对预算 `1.05 / 1.10` 未通过。
 
 **实测。** 正式报告的 `canonicalMechanismMatrixClosed` 为 true。商业工作负载仍未闭合，
@@ -25812,7 +25812,7 @@ signal-connect 计时下降。当前只能确认修改后的新 DLL 在 signal_c
 不能把全部收益归因于这一行路径调整。
 
 完整 25 项结果见
-[正式 speed 结果](jsbradge-public-gdextension-formal-speed-result-2026-11-13.md)、
+[正式 speed 结果](godottsx-public-gdextension-formal-speed-result-2026-11-13.md)、
 [canonical report](../../.generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20261113T012625Z-286592/canonical-mechanism-report.json)
 和[canonical input](../../.generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20261113T012625Z-286592/canonical-mechanism-input.json)。
 
@@ -25825,7 +25825,7 @@ signal-connect 计时下降。当前只能确认修改后的新 DLL 在 signal_c
 保留原 journal/Host 路径。
 
 **实测。** 第一版策略没有命中，确定原因是 v8_typed_bindings.cpp 未包含定义
-JSBRADGE_PUBLIC_GDEXTENSION 的公共头文件，公开分支被预处理器裁掉。补齐 include 后，
+GODOTTSX_PUBLIC_GDEXTENSION 的公共头文件，公开分支被预处理器裁掉。补齐 include 后，
 在 callback-local token/ABA、generation、active、native-destroy、Host binding 和
 JS-owned Node 证明完成后，Runtime 复用现有 godot-cpp instance binding 取得 Node 视图，
 调用与公开 Host 相同的 parent/tree 状态表达式，再复用原 attached root setter。
@@ -26084,13 +26084,13 @@ Host/V8、五对进程、原 25 场景和原预算执行一次正式 speed。run
 
 **实测。** 相对前一批 `64276e`（run `...102614Z-30916`），scene_churn 的几何均值
 从 `1.114409` 降至 `1.106154`，但 bootstrap upper 从 `1.164089` 升至 `1.213887`，
-仍明显超过 `1.10` 门槛。b239 的 JsBradge／GodotJS scene 绝对几何均值分别为
+仍明显超过 `1.10` 门槛。b239 的 GodotTSX／GodotJS scene 绝对几何均值分别为
 `1,693,910.449 ns`／`1,531,351.064 ns`；前批为
 `1,717,679.320 ns`／`1,541,336.530 ns`。两边绝对值都下降，不能把相对小幅改善视为
 单独的 Runtime 因果证据。
 
 `node_parent_destroy` 的 b239 几何均值为 `1.339619`，前批为 `1.327993`，相对比值
-没有收回。绝对值方面 JsBradge 从 `4,247.748 ns` 降到 `4,179.690 ns`，GodotJS 从
+没有收回。绝对值方面 GodotTSX 从 `4,247.748 ns` 降到 `4,179.690 ns`，GodotJS 从
 `3,198.622 ns` 降到 `3,120.059 ns`；两边同时变快且 GodotJS 降幅更大，所以相对
 回退仍存在。receiver-aware admission 已证明能改变安全调用图，但本批不能证明它是
 node_parent 回退的唯一或主要计时原因。
@@ -26105,7 +26105,7 @@ node_parent 回退的唯一或主要计时原因。
 **源码对照。** GodotJS 的 `InstanceBindingCallbacks::free_callback` 在 native
 对象即将失效时同步调用 `Environment::free_object(..., FinalizationType::None)`。
 该函数只做 ObjectDB 查找、移除句柄和清理 `v8::Global`，随后返回，不再进入对象
-finalizer。JsBradge 的公开 GDExtension 回调必须先在任意线程撤销 Runtime pointer map，
+finalizer。GodotTSX 的公开 GDExtension 回调必须先在任意线程撤销 Runtime pointer map，
 再由 owner thread 处理 V8 token 和 record。旧路径在这个条件已经成立后，仍调用通用
 `finalize_record_release_on_owner_thread`，重复检查 Host detach、Node ancestry、信号、
 handle 和 identity map。
@@ -26184,7 +26184,7 @@ Host/V8、五对进程、原25场景和原预算执行一次正式 speed。run �
 | `scene_churn` | 1.118016 | 1.127363 | **fail** |
 | `data_pipeline` | 1.005792 | 1.014970 | pass |
 
-**实测。** 相对 b239，`node_parent_destroy` 从 1.339619 降至 1.305962，JsBradge
+**实测。** 相对 b239，`node_parent_destroy` 从 1.339619 降至 1.305962，GodotTSX
 绝对几何均值从 4,179.690 ns 降至 4,033.625 ns，GodotJS 同批为 3,088.622 ns。
 这证明专用外部销毁回收路径有实际收益，但没有收回商业预算。`scene_churn` 从
 1.106154 升至 1.118016，本批 bootstrap upper 仍超过 1.10。两项不能用同一汇总差额
@@ -26204,13 +26204,13 @@ Host/V8、五对进程、原25场景和原预算执行一次正式 speed。run �
 
 ### 93.255 2026-11-14 strong-non-ref 可选模式非计时验证
 
-**源码结论。** GodotJS 对非 Ref 对象保持 strong `v8::Global`，JsBradge 默认策略则
+**源码结论。** GodotJS 对非 Ref 对象保持 strong `v8::Global`，GodotTSX 默认策略则
 按 Node attached 状态切换 weak/strong。默认策略因此需要 Node 生命周期投影和 journal。
 该差异已记录在
-`docs/project/jsbradge-strong-nonref-wrapper-policy-design-2026-11-14.md`。
+`docs/project/godottsx-strong-nonref-wrapper-policy-design-2026-11-14.md`。
 
 **实现。** Windows V8 speed 支持环境选项
-`JSBRADGE_V8_STRONG_NON_REF_WRAPPERS=1`。默认值关闭。开启后只对 JS-owned 非 Ref
+`GODOTTSX_V8_STRONG_NON_REF_WRAPPERS=1`。默认值关闭。开启后只对 JS-owned 非 Ref
 wrapper 保持 strong，并在 post-call 重新验证 token、generation、active、Host binding、
 ownership 和 native-destroy 后跳过 attached 投影。identity、native-free、signal、显式
 free、generation recycle 和错误路径不变。移动、小游戏和其它平台不继承该选项。
@@ -26247,7 +26247,7 @@ strong 模式安全诊断、完整非计时路由和 teardown 均通过。它牺
 
 **实测。** 用户授权后，release DLL
 `28cc9d203dc5e50469888f8d3e50f6a56683b99a777961ebe6861c27b1f0b0f8` 在
-`JSBRADGE_V8_STRONG_NON_REF_WRAPPERS=1` 下，使用同一 b6c6 Host、V8 13.6.233.17、
+`GODOTTSX_V8_STRONG_NON_REF_WRAPPERS=1` 下，使用同一 b6c6 Host、V8 13.6.233.17、
 五对进程、原25场景和原预算执行一次正式 speed。run 为
 `windows-v8-canonical-mechanisms-20261113T213009Z-24016`，退出码为 0，未重试、未补样。
 报告为
@@ -26287,14 +26287,14 @@ strong 模式安全诊断、完整非计时路由和 teardown 均通过。它牺
 `long-session:evidence-missing`。因此 22 个机制场景与 `frame_mixed`、`data_pipeline`
 已通过，商业验收仍未闭合。
 
-**由实测推导。** 与 f5db 弱策略正式批次相比，`node_parent_destroy` 的 JsBradge 绝对
+**由实测推导。** 与 f5db 弱策略正式批次相比，`node_parent_destroy` 的 GodotTSX 绝对
 几何均值从 4,033.694 ns 降到 3,100.199 ns，GodotJS 同批从 3,088.794 ns 到
 3,135.618 ns，比例从 1.305962 降到 0.989050。结合 strong/weak 非计时计数中
 `nodeStateJournalEnqueueCount`、`nodeStateJournalCancelCount` 和
 `publicNativeNodeStateProjectionAttemptCount` 从 20,480、20,480、40,960 降为 0，
 可以确认被删除的是 Node 状态投影和 journal admission 整层，而非单个 helper 的局部特调。
 
-`scene_churn` 的 JsBradge 绝对几何均值从 1,661,236.750 ns 降到 1,648,563.750 ns，
+`scene_churn` 的 GodotTSX 绝对几何均值从 1,661,236.750 ns 降到 1,648,563.750 ns，
 GodotJS 从 1,485,867.750 ns 降到 1,485,193.250 ns，比例只从 1.118016 降到 1.110116。
 该批仍超过 1.05 的相对预算，说明投影层不是 scene 剩余差距的全部来源。剩余成本的
 具体构成尚未由现有正式样本唯一分解，不能把它归因于信号连接、首次物化或调度波动中的
@@ -26356,7 +26356,7 @@ DLL，SHA256 为
 `738ab048d0a556d3af8f70177b2feb7ca1048d0a77916521e0445416b4950eec`，公开
 GDExtension、同一 b6c6 Host、V8 `13.6.233.17`、五对进程、原25场景和原预算。
 为与上一轮授权的 strong-non-ref 正式基线保持可比，本批沿用了
-`JSBRADGE_V8_STRONG_NON_REF_WRAPPERS=1`。这是本轮的可比性决定，不改变默认策略。
+`GODOTTSX_V8_STRONG_NON_REF_WRAPPERS=1`。这是本轮的可比性决定，不改变默认策略。
 没有重试、补样或混入旧批次。
 
 **实测。** 原始报告为
@@ -26472,12 +26472,12 @@ required-Object dispatch、23,296 次完整原生 callback、20,736 次 identity
 为 `67336f750c8f95e3ce951fcdd3f02ab2dd314bea63a3d1c721c289ff92dc1039`，报告完整性字段
 为 `01ee24413cfb318b8164278d3a960e5ea7b43bcb2e27605cc4714ad7741cac22`。
 
-我在控制器环境中设置了 `JSBRADGE_V8_STRONG_NON_REF_WRAPPERS=1` 以对齐上一份 strong
+我在控制器环境中设置了 `GODOTTSX_V8_STRONG_NON_REF_WRAPPERS=1` 以对齐上一份 strong
 基线，但当前正式 provenance 只记录了 Host、Runtime、V8 和进程资源，不记录这个自定义
 环境变量，因此 strong 策略是否进入每个子进程属于未验证项。本表只按正式报告的实际
 采样结果陈述，不把该变量当作已证实条件。
 
-**25 项结果。** 机制场景的 `geometricMean` 是 JsBradge/GodotJS 几何均值比，`upper`
+**25 项结果。** 机制场景的 `geometricMean` 是 GodotTSX/GodotJS 几何均值比，`upper`
 是 bootstrap upper。机制矩阵全部通过。商业工作负载按原 1.05/1.10 门限判定。
 
 | 场景 | 几何均值比 | bootstrap upper | 状态 |
@@ -26509,9 +26509,9 @@ required-Object dispatch、23,296 次完整原生 callback、20,736 次 identity
 | `data_pipeline` | 1.009324 | 1.016491 | pass |
 
 `scene_churn` 的本批几何均值比上一份 93.258 正式批次的 `1.106505` 高约 `3.54%`。
-当前批次的绝对几何均值约为 JsBradge `1,661,106 ns`、GodotJS `1,449,912 ns`。上一
-批次约为 JsBradge `1,636,405 ns`、GodotJS `1,478,895 ns`。这是同一新 DLL 和上一批
-之间的直接数据对照。GodotJS 这个未改动负向对照本批更快，JsBradge 本批更慢，说明
+当前批次的绝对几何均值约为 GodotTSX `1,661,106 ns`、GodotJS `1,449,912 ns`。上一
+批次约为 GodotTSX `1,636,405 ns`、GodotJS `1,478,895 ns`。这是同一新 DLL 和上一批
+之间的直接数据对照。GodotJS 这个未改动负向对照本批更快，GodotTSX 本批更慢，说明
 环境或批次因素存在。现有正式证据不能把 `3.54%` 变化唯一归因于静态形状门删除或
 Runtime 回退。
 
@@ -26557,7 +26557,7 @@ fresh attach 为 0，projection attempt 为 40,960，deferred ancestry 为 20,48
 路径保持不变。这些是路径计数，不是耗时结论。
 
 **当前状态。** 这项减法已经通过双策略完整非计时验证，但正式 speed 尚未测量。下一次
-正式测试必须单独授权，且应继续记录 `JSBRADGE_V8_STRONG_NON_REF_WRAPPERS` 的实际
+正式测试必须单独授权，且应继续记录 `GODOTTSX_V8_STRONG_NON_REF_WRAPPERS` 的实际
 子进程环境，避免再次出现策略激活不可追溯的情况。
 
 ### 93.262 2026-11-16 fresh 构造入口正式 speed
@@ -26566,9 +26566,9 @@ fresh attach 为 0，projection attempt 为 40,960，deferred ancestry 为 20,48
 `windows-v8-canonical-mechanisms-20261116T-formal-fresh-node-state`，使用新 speed
 DLL `7321ec8a2c32d3f896ded6a8551ed12e7dc3d33c892b8e952ef2d462185e0f11`、同一 b6c6
 Host、V8 `13.6.233.17`、公开 GDExtension、strong wrapper、五对进程和原25场景。
-五个 JsBradge provenance 均明确记录
-`JSBRADGE_V8_STRONG_NON_REF_WRAPPERS=1` 和
-`JSBRADGE_ENGINE_TYPED_HOST_MODE=public-gdextension`。
+五个 GodotTSX provenance 均明确记录
+`GODOTTSX_V8_STRONG_NON_REF_WRAPPERS=1` 和
+`GODOTTSX_ENGINE_TYPED_HOST_MODE=public-gdextension`。
 
 输入报告 SHA256 为 `186e0a3ed2f7f0e0acbf4cf16703204d6f15dd423dc6b82b69516a3ea10f968b`，
 正式报告 SHA256 为 `8c45058c744bb8fa3f48c71f82418c6a62600495fcab5ba385284e76f9d2bc06`，
@@ -26604,7 +26604,7 @@ Host、V8 `13.6.233.17`、公开 GDExtension、strong wrapper、五对进程和�
 | `scene_churn` | **1.146024** | **1.226792** | **fail** |
 | `data_pipeline` | 0.988189 | 1.019315 | pass |
 
-`scene_churn` 的当前绝对几何均值约为 JsBradge `1,770,933 ns`、GodotJS
+`scene_churn` 的当前绝对几何均值约为 GodotTSX `1,770,933 ns`、GodotJS
 `1,545,285 ns`。上一批 93.260 约为 `1,661,106 ns` 和 `1,449,912 ns`，ratio 为
 `1.145660`。本批 ratio 为 `1.146024`，差异约 `0.03%`，没有形成可测性能收益。
 
@@ -26704,8 +26704,8 @@ hash gate 拒绝（它们期待的 `v8_typed_bindings.cpp` hash
 
 **测试合同与产物（实测）。** 用户授权后只执行这一批原合同 Windows V8 speed：五对
 独立进程、原 25 场景、同一 b6c6 共同 Host、V8 `13.6.233.17`、公开 GDExtension、
-speed profile；命令环境记录了 `JSBRADGE_V8_STRONG_NON_REF_WRAPPERS=1` 和
-`JSBRADGE_ENGINE_TYPED_HOST_MODE=public-gdextension`。run 为
+speed profile；命令环境记录了 `GODOTTSX_V8_STRONG_NON_REF_WRAPPERS=1` 和
+`GODOTTSX_ENGINE_TYPED_HOST_MODE=public-gdextension`。run 为
 `windows-v8-canonical-mechanisms-20261116T045113Z-20288`。speed DLL SHA256 为
 `9d20124ef218961b94e51ef2c3c4816319e54d7bc1ce87c18822f40c2eca990f`，共同 Host SHA256
 为 `b6c6efe7184816b6a11e3f036460f41567835f6477d160ad7f2434a77e5945b9`。输入报告 SHA256
@@ -26718,7 +26718,7 @@ V8、共同 Host 和原始 timing 样本均通过准入。采样期间系统可�
 `12.65–14.82 GiB`，committed 为 `31.24–36.64 GiB`，亲和性和优先级沿用原合同。
 这些是本批环境证据，不用于反推其他批次的耗时。
 
-**全部 25 项结果（实测）。** ratio 为五进程 JsBradge/GodotJS 几何均值，upper 为
+**全部 25 项结果（实测）。** ratio 为五进程 GodotTSX/GodotJS 几何均值，upper 为
 固定种子 bootstrap 上界；`pass` 表示该项通过当前合同的相对门槛。
 
 | 场景 | ratio | bootstrap upper | 状态 |
@@ -26752,7 +26752,7 @@ V8、共同 Host 和原始 timing 样本均通过准入。采样期间系统可�
 基础 22 项为 `16/22` 通过；仍慢的六项是 `object_create_free`、
 `object_return_first_materialization`、`object_identity_cache_hit`、
 `node_parent_destroy`、`vector3_write` 和 `signal_callback`。`scene_churn` 五进程
-直接平均耗时为 JsBradge `1,698,603 / 1,758,814 / 1,678,191 / 1,643,595 /
+直接平均耗时为 GodotTSX `1,698,603 / 1,758,814 / 1,678,191 / 1,643,595 /
 1,641,935 ns`，GodotJS 为 `1,529,293 / 1,501,851 / 1,474,069 / 1,499,688 /
 1,504,323 ns`；这项是本批唯一的商业 workload blocker。`frame_mixed` ratio
 `0.738847`、`data_pipeline` ratio `1.006183` 均通过。
@@ -26775,14 +26775,14 @@ add/remove 的 object admission 增量 41,472，getParent identity lookup/hit
 增量 20,992，native-free callback/identity erase/direct proof 各 20,736。
 
 GodotJS 的普通方法路径是 js_to_gd_obj -> Variant argv -> MethodBind::call ->
-gd_var_to_js；free 特殊路径直接 callp("free")。JsBradge 的普通 Object.connect
+gd_var_to_js；free 特殊路径直接 callp("free")。GodotTSX 的普通 Object.connect
 走 signature native path，仍会创建 Shared frame、Callable descriptor/compatibility
 storage、receiver admission/lease 和调用后 receiver proof。Godot Object::connect 的
 native 实现只做 Callable 校验和 signal map/slot 操作；但当对象带 script instance
 时仍可能进入 script signal 查询，因此不能无条件删除 receiver lease/post-call proof。
 该 no-reentry 候选暂不实施。
 
-**已否决候选（实测）。** scene_churn 的普通 node.connect(...) 不进入 JsBradge
+**已否决候选（实测）。** scene_churn 的普通 node.connect(...) 不进入 GodotTSX
 专用 signal_connection_cache；bounded strong scene round 的 cache 保持 entry=1，
 insert=0、erase=0。因此 public explicit free 的 signal 前置事务不是本 workload
 的成本，本轮没有保留对应 Runtime 改动。PublicBinding 的 new/delete、identity
@@ -26816,8 +26816,8 @@ d9f2 speed DLL、同一 b6c6 Host/V8、公开 GDExtension、strong wrapper、五
 25 场景；run 为 windows-v8-canonical-mechanisms-20261116T055154Z-39708。speed DLL
 SHA256 为 d9f2cc950f01416e09d8f00b2f0473baeaebe52f1fe70814447dabd86004a790，Host
 SHA256 为 b6c6efe7184816b6a11e3f036460f41567835f6477d160ad7f2434a77e5945b9。
-子进程日志记录了 JSBRADGE_V8_STRONG_NON_REF_WRAPPERS=1 和
-JSBRADGE_ENGINE_TYPED_HOST_MODE=public-gdextension。输入报告 SHA256 为
+子进程日志记录了 GODOTTSX_V8_STRONG_NON_REF_WRAPPERS=1 和
+GODOTTSX_ENGINE_TYPED_HOST_MODE=public-gdextension。输入报告 SHA256 为
 23d506cfa2258ec35323fa0c7c4e6dbd387ceed4e7325dca0c95800ea13c540d，正式报告 SHA256
 为 9dfd613f580200236cb9b047bb04dbfd40ab2e39a3f97bcb2f9faa9e63bb6607。
 
@@ -26856,7 +26856,7 @@ sidecar 的独立收益不能由跨批 ratio 直接归因。
 | data_pipeline | 0.930083 | 0.978088 | pass |
 
 本批核心 22 项为 15 项通过，scene_churn 仍未过 1.05/1.10 相对门槛。scene_churn
-五进程几何均值为 JsBradge 1,819,346 ns、GodotJS 1,685,826 ns，ratio 1.079201。
+五进程几何均值为 GodotTSX 1,819,346 ns、GodotJS 1,685,826 ns，ratio 1.079201。
 与 93.264 的 1.121154 不能做代码因果归因，因为两批内存环境不同；本批只证明当前
 d9f2 版本的正式结果。
 
@@ -26868,15 +26868,15 @@ sidecar 减法没有破坏正确性，实际独立耗时收益仍未被同环境
 
 ### 93.267 2026-11-17 父子级联销毁移除已死亡 Node 造成的日志压力扫描
 
-**实测。** `cfdca` 正式批次 `windows-v8-canonical-mechanisms-20261117T000209Z-7388` 五次启动均是默认 weak，`d9f2` 五次是 strong。`node_parent_destroy` 在 `cfdca` 的几何耗时比和 bootstrap upper 为 `1.333854 / 1.364964`。`scene_churn` 为 `1.134028 / 1.151976`，JsBradge 绝对耗时从 `1.819` 降为 `1.721 ms`，同期 GodotJS 降得更快。
+**实测。** `cfdca` 正式批次 `windows-v8-canonical-mechanisms-20261117T000209Z-7388` 五次启动均是默认 weak，`d9f2` 五次是 strong。`node_parent_destroy` 在 `cfdca` 的几何耗时比和 bootstrap upper 为 `1.333854 / 1.364964`。`scene_churn` 为 `1.134028 / 1.151976`，GodotTSX 绝对耗时从 `1.819` 降为 `1.721 ms`，同期 GodotJS 降得更快。
 
-**实测。** 同负载计数定位到已死亡级联子节点滞留在 64 槽挂接日志，触发重复压力扫描。公开 GDExtension 的所属线程死亡通知现在撤掉这个死槽，原批量回收继续处理 wrapper 和 record。新 weak probes 将父子销毁窗口的 7,644 次扫描和 30,579 次 Host 查询降为零，保留全部原生销毁和 identity 撤销。release `e47f878d`、probes `b0386f50` 已完成调用安全、会话、官方 Godot 生命周期/返回值及原 25×40 完整非计时验证。历史 `binding-plan` 源码哈希校验仍报错。源码、包体、计数、正确性与安全性证据见 [设计与验证](jsbradge-native-free-node-journal-2026-11-17.md)。
+**实测。** 同负载计数定位到已死亡级联子节点滞留在 64 槽挂接日志，触发重复压力扫描。公开 GDExtension 的所属线程死亡通知现在撤掉这个死槽，原批量回收继续处理 wrapper 和 record。新 weak probes 将父子销毁窗口的 7,644 次扫描和 30,579 次 Host 查询降为零，保留全部原生销毁和 identity 撤销。release `e47f878d`、probes `b0386f50` 已完成调用安全、会话、官方 Godot 生命周期/返回值及原 25×40 完整非计时验证。历史 `binding-plan` 源码哈希校验仍报错。源码、包体、计数、正确性与安全性证据见 [设计与验证](godottsx-native-free-node-journal-2026-11-17.md)。
 
 **未验证。** 新版执行耗时及正式门槛。按原合同申请一次显式 weak 的新测试，使用 cfdca 的同策略结果作前版对照。
 
 ### 93.268 2026-11-17 e47f 正式对照完成，生命周期族过线，场景周转仍超预算
 
-**实测。** 单次 `windows-v8-canonical-mechanisms-20261117T022947Z-45256` 完成原五对进程、25 场景。全部 JsBradge 进程明确记录 `JSBRADGE_V8_STRONG_NON_REF_WRAPPERS=0`，使用 `e47f878d8bfe5b796f548f330a4829556bd90067749d534d0cb1f7c8324ca1a4` 的 speed release、公开 GDExtension。共同 b6c6 Host、V8 `13.6.233.17`、两边负载入口及原合同与 cfdca 一致。所有样本、raw 和日志通过逐进程哈希与 provenance 核对。正式报告 SHA256 为 `13156030b17f776aa47519891c3fb1d17b93696caa18ad67752408d613d90d49`。
+**实测。** 单次 `windows-v8-canonical-mechanisms-20261117T022947Z-45256` 完成原五对进程、25 场景。全部 GodotTSX 进程明确记录 `GODOTTSX_V8_STRONG_NON_REF_WRAPPERS=0`，使用 `e47f878d8bfe5b796f548f330a4829556bd90067749d534d0cb1f7c8324ca1a4` 的 speed release、公开 GDExtension。共同 b6c6 Host、V8 `13.6.233.17`、两边负载入口及原合同与 cfdca 一致。所有样本、raw 和日志通过逐进程哈希与 provenance 核对。正式报告 SHA256 为 `13156030b17f776aa47519891c3fb1d17b93696caa18ad67752408d613d90d49`。
 
 | 项目 | cfdca weak（比值 / 上界） | e47f weak（比值 / 上界） | e47f 判定 |
 | --- | ---: | ---: | --- |
@@ -26884,15 +26884,15 @@ sidecar 减法没有破坏正确性，实际独立耗时收益仍未被同环境
 | `object_lifecycle` | 1.068253 / 1.085502 | 1.028342 / 1.057208 | 机制族门通过 |
 | `scene_churn` | 1.134028 / 1.151976 | 1.142298 / 1.179132 | 超出 1.05 / 1.10 |
 
-**实测。** 父子级联的 JsBradge 绝对耗时由 4.150 降到 3.607 µs/次，降幅 13.09%，本批五个进程均快于旧批五个。GodotJS 同项由 3.112 变为 3.349 µs/次。场景周转两边由 1.721 / 1.518 ms 变为 1.836 / 1.608 ms/周期，当前差 228.771 µs。22 个单项与七个机制族门全部通过。三个商业负载中 `frame_mixed`、`data_pipeline` 通过。`windowsCanonicalPerformanceClosed=false`，长期证据缺失，商业验收仍开放。
+**实测。** 父子级联的 GodotTSX 绝对耗时由 4.150 降到 3.607 µs/次，降幅 13.09%，本批五个进程均快于旧批五个。GodotJS 同项由 3.112 变为 3.349 µs/次。场景周转两边由 1.721 / 1.518 ms 变为 1.836 / 1.608 ms/周期，当前差 228.771 µs。22 个单项与七个机制族门全部通过。三个商业负载中 `frame_mixed`、`data_pipeline` 通过。`windowsCanonicalPerformanceClosed=false`，长期证据缺失，商业验收仍开放。
 
 **由实测推导。** 父节点级联的正式绝对耗时改善，与同负载非计时中压力扫描和查询归零的方向一致。相对比值还包含 GodotJS 跨批变化。场景周转扫描原本为零，两边绝对耗时的变化无法单独归因到本次撤槽。全部 25 项和上界见 [正式报告](../../.generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20261117T022947Z-45256/canonical-mechanism-report.json)。
 
 ### 93.269 2026-11-17 Node 日志复用调用后准入，a027 完成非计时验证
 
-**实测。** e47f 的场景五对均值比均超过 1.05。逐进程中位数比几何均值为 1.1477，诊断中去掉最高一对仍为 1.1233 / 1.1519。固定 GodotJS 跨批也变慢 5.93%。两个 JsBradge DLL 的这条工作负载链路在 40 轮状态、销毁、identity 计数一致，当前证据不支持把新增 25.357 µs 差距归给 e47f 的级联撤槽分支。
+**实测。** e47f 的场景五对均值比均超过 1.05。逐进程中位数比几何均值为 1.1477，诊断中去掉最高一对仍为 1.1233 / 1.1519。固定 GodotJS 跨批也变慢 5.93%。两个 GodotTSX DLL 的这条工作负载链路在 40 轮状态、销毁、identity 计数一致，当前证据不支持把新增 25.357 µs 差距归给 e47f 的级联撤槽分支。
 
-**实测。** 已删除公开 GDExtension 的 Node 投影调用后重复参数准入。先执行原 callback 后证明，再用同 epoch/generation 提交现有日志操作，含原异步死亡、绑定和容量边界。弱模式每轮少 40,960 次地址证明复用，父子级联即时投影、场景销毁与 identity 命中等量。新 release `a027c4b8` 和 probes `4ef9de7d` 通过原 25×40 完整非计时以及调用安全、会话、日志和官方 Godot 生命周期与返回值回归。`binding-plan` 的外层历史哈希例外保留。细节见 [完整调用链、成本模型与验证](jsbradge-node-journal-admission-2026-11-17.md)。
+**实测。** 已删除公开 GDExtension 的 Node 投影调用后重复参数准入。先执行原 callback 后证明，再用同 epoch/generation 提交现有日志操作，含原异步死亡、绑定和容量边界。弱模式每轮少 40,960 次地址证明复用，父子级联即时投影、场景销毁与 identity 命中等量。新 release `a027c4b8` 和 probes `4ef9de7d` 通过原 25×40 完整非计时以及调用安全、会话、日志和官方 Godot 生命周期与返回值回归。`binding-plan` 的外层历史哈希例外保留。细节见 [完整调用链、成本模型与验证](godottsx-node-journal-admission-2026-11-17.md)。
 
 **未验证。** 删除步骤的实际纳秒收益及 `scene_churn` 能否过线。正式成绩仍以 e47f 为准，新版等待单次授权。
 
@@ -26900,7 +26900,7 @@ sidecar 减法没有破坏正确性，实际独立耗时收益仍未被同环境
 
 **实测。** 按单次授权运行 `windows-v8-canonical-mechanisms-20261117T033421Z-44584`。五对进程使用 `a027c4b81b3b536b6bc041010d8c0e90ca2c38e18617827a4969c8d9c977d9d1`、显式 weak、公开 GDExtension 和原 b6c6 Host / V8 13.6.233.17。原 25 场景各预热、计时 20 轮。十个业务进程均正常退出并通过各自封存时的来源校验。离线复核了样本、raw、日志和本轮实际加载产物的哈希，五对各场景的业务可观察结果一致。
 
-**实测。** 最终复核拒绝第 1 对两侧及第 2 对 JsBradge 的来源记录。第 2 对两侧的运行边界之间，未跟踪文件内容清单哈希由 `92920482` 变为 `6d48dcdf`，已跟踪内容哈希和未跟踪路径集合哈希一致。十个进程各自的运行前后快照一致。最终报告用汇总时的工作树复核先前快照，原流程以退出码 1 结束。失败记录和全部样本保留，无重试、无补样。 [失败记录](../../.generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20261117T033421Z-44584/failure-manifest.json) [进程来源复核](../../.generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20261117T033421Z-44584/godotjs-core-comparison.json)
+**实测。** 最终复核拒绝第 1 对两侧及第 2 对 GodotTSX 的来源记录。第 2 对两侧的运行边界之间，未跟踪文件内容清单哈希由 `92920482` 变为 `6d48dcdf`，已跟踪内容哈希和未跟踪路径集合哈希一致。十个进程各自的运行前后快照一致。最终报告用汇总时的工作树复核先前快照，原流程以退出码 1 结束。失败记录和全部样本保留，无重试、无补样。 [失败记录](../../.generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20261117T033421Z-44584/failure-manifest.json) [进程来源复核](../../.generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20261117T033421Z-44584/godotjs-core-comparison.json)
 
 **由实测推导。** 保留五对全部样本，按原合同公式、预算和单侧 95% bootstrap 复算，24/25 项和 7/7 个机制族的数值满足对应预算。正式验收状态为失败。
 
@@ -26909,7 +26909,7 @@ sidecar 减法没有破坏正确性，实际独立耗时收益仍未被同环境
 | `scene_churn` | 1.142298 / 1.179132 | 1.127017 / 1.170050 | 两项均超 1.05 / 1.10 |
 | `object_lifecycle` | 1.028342 / 1.057208 | 1.032950 / 1.076732 | 两项均满足 1.05 / 1.10 |
 
-**由实测推导。** `scene_churn` JsBradge 从 1,836.459 增至 1,841.239 µs/周期，多 4.780 µs（+0.26%）。同期 GodotJS 从 1,607.688 增至 1,633.727 µs/周期（+1.62%），同批差距收窄到 207.512 µs。本轮五对耗时比为 1.195362、1.167662、1.052142、1.153473、1.073382。比值下降与固定对照的跨批变化同时出现，不能证明 Runtime 减法带来的独立提速。未跟踪文件的具体内容变化和写入者未验证。e47f 仍是最近一轮来源校验合格的正式结果。
+**由实测推导。** `scene_churn` GodotTSX 从 1,836.459 增至 1,841.239 µs/周期，多 4.780 µs（+0.26%）。同期 GodotJS 从 1,607.688 增至 1,633.727 µs/周期（+1.62%），同批差距收窄到 207.512 µs。本轮五对耗时比为 1.195362、1.167662、1.052142、1.153473、1.073382。比值下降与固定对照的跨批变化同时出现，不能证明 Runtime 减法带来的独立提速。未跟踪文件的具体内容变化和写入者未验证。e47f 仍是最近一轮来源校验合格的正式结果。
 
 ### 93.271 2026-11-17 定位 a027 来源中断，延迟新生 Node 的重复扫描登记
 
@@ -26919,7 +26919,7 @@ sidecar 减法没有破坏正确性，实际独立耗时收益仍未被同环境
 
 **实测。** Windows V8 speed 公开 GDExtension 的 weak 路径让新生 Node 在日志首次观察期间只由现有日志覆盖，生存到交接的节点才登记到常驻状态扫描链。失败交接保留原日志，死亡与 ABA 边界继续由原 token、Host、identity 和回收门控制。最终 release `cfc14540` 和 probes `7b853eef` 的 source fingerprint 相同。原 25×40 非计时均通过，1,000 项业务结果与 e47f/a027 一致。每个周转窗口 20,480 个 Node 全部销毁，原日志计数与 identity 命中不变，扫描链登记和撤销均为零。
 
-**实测。** 两份 DLL 通过调用安全、会话、日志和原版 Godot 的对象绑定、返回值、容器、销毁验证。旧销毁夹具的即时排空断言在同 Host 的 a027 对照也失败，六个快照一致。按已有单页有界排空合同验证后两种构建均通过。独立校验的历史全文件 SHA 例外保留。 [调用链、成本模型及复核](jsbradge-node-safepoint-registration-2026-11-17.md)
+**实测。** 两份 DLL 通过调用安全、会话、日志和原版 Godot 的对象绑定、返回值、容器、销毁验证。旧销毁夹具的即时排空断言在同 Host 的 a027 对照也失败，六个快照一致。按已有单页有界排空合同验证后两种构建均通过。独立校验的历史全文件 SHA 例外保留。 [调用链、成本模型及复核](godottsx-node-safepoint-registration-2026-11-17.md)
 
 **未验证。** cfc14540 的正式耗时和原预算。e47f 仍是最近一轮通过来源复核的正式结果。
 
@@ -26927,7 +26927,7 @@ sidecar 减法没有破坏正确性，实际独立耗时收益仍未被同环境
 
 **实测。** 本地 Git 排除新增三条规则，限定于 MemoraX 的提示状态文件、锁和同名临时文件。单次正式 run `windows-v8-canonical-mechanisms-20261117T050737Z-50024` 使用 release `cfc1454051fbbef917a313d30903418e1f003a1ec4b1d22549db20ab18fd1c4e`、显式 weak、公开 GDExtension、同一 b6c6 Host 和 V8 13.6.233.17。五对进程运行原 25 场景和预算。逐进程复核样本、raw、日志、DLL、Host、业务输出和来源均通过，十份工作树未跟踪内容指纹相同。正式报告 SHA256 为 `1fb62d1752d7349b1f83866330179e119cd44303dae807cba9e017c9b8c72eb6`。 [正式报告](../../.generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20261117T050737Z-50024/canonical-mechanism-report.json)
 
-| 批次 | `scene_churn` JsBradge µs/周期 | GodotJS µs/周期 | 比值 / bootstrap 上界 | `object_lifecycle` 比值 / 上界 |
+| 批次 | `scene_churn` GodotTSX µs/周期 | GodotJS µs/周期 | 比值 / bootstrap 上界 | `object_lifecycle` 比值 / 上界 |
 | --- | ---: | ---: | ---: | ---: |
 | e47f 正式 | 1,836.459 | 1,607.688 | 1.142298 / 1.179132 | 1.028342 / 1.057208 |
 | a027 离线复算 | 1,841.239 | 1,633.727 | 1.127017 / 1.170050 | 1.032950 / 1.076732 |
@@ -26939,7 +26939,7 @@ sidecar 减法没有破坏正确性，实际独立耗时收益仍未被同环境
 
 ### 93.273 2026-11-17 cfc14540 官方 Godot 长期验收完成，内存增长门未通过
 
-**实测。** 以 93.272 正式记录封存的 `cfc1454051fbbef917a313d30903418e1f003a1ec4b1d22549db20ab18fd1c4e` Windows V8 speed release 和该次实际加载的 CommonJS SDK 为输入。官方 Godot 4.6.2 Windows release 模板 SHA256 为 `3b2d3f99bd640961aad1a1a200f0f7233b7de45b02801ce22d3224dc294d93d1`。旧 `--path` 预检被官方模板拒绝时业务进程尚未启动，原日志保留。正式长期入口复用现有 PCK 打包工具和原场景夹具，使用官方编辑器语法预检。三份独立项目各显式使用 `public-gdextension` 和 weak，三个业务进程只执行一批。原 60 轮、30 分钟、33 分钟超时及内存门槛沿用。 [入口](../../tools/windows-v8-runtime-validation/run-canonical-long-session.cjs) [原预检失败](../../.generated-checks/windows-v8-canonical-long-session/1794911922779-51876/syntax-check.log) [PCK 启动来源](../../.generated-checks/windows-v8-canonical-long-session/1794912094541-54928/template/.jsbradge-launch/launch.json)
+**实测。** 以 93.272 正式记录封存的 `cfc1454051fbbef917a313d30903418e1f003a1ec4b1d22549db20ab18fd1c4e` Windows V8 speed release 和该次实际加载的 CommonJS SDK 为输入。官方 Godot 4.6.2 Windows release 模板 SHA256 为 `3b2d3f99bd640961aad1a1a200f0f7233b7de45b02801ce22d3224dc294d93d1`。旧 `--path` 预检被官方模板拒绝时业务进程尚未启动，原日志保留。正式长期入口复用现有 PCK 打包工具和原场景夹具，使用官方编辑器语法预检。三份独立项目各显式使用 `public-gdextension` 和 weak，三个业务进程只执行一批。原 60 轮、30 分钟、33 分钟超时及内存门槛沿用。 [入口](../../tools/windows-v8-runtime-validation/run-canonical-long-session.cjs) [原预检失败](../../.generated-checks/windows-v8-canonical-long-session/1794911922779-51876/syntax-check.log) [PCK 启动来源](../../.generated-checks/windows-v8-canonical-long-session/1794912094541-54928/template/.godottsx-launch/launch.json)
 
 **实测。** 三个进程各实际运行超过 30 分钟、完成 60 轮和 12 次热重载并以 0 退出。逐轮核对 GC、场景事务、信号计数，13 代会话的 2,048 个持久 Node ID 一致。独立复核了三个进程的原始退出报告，活跃对象记录、identity、句柄、信号、脚本和 payload store 均归零。归档输入与原始报告均通过 SHA256 复核，正式长期报告 SHA256 为 `5d61ccf93b02e842e7b8efc29f78ded5bd58c5d4845ee7e572141336b85a5058`。 [报告和原始证据索引](../../.generated-checks/windows-v8-canonical-long-session/1794912094541-54928/report.json)
 
@@ -27009,7 +27009,7 @@ sidecar 减法没有破坏正确性，实际独立耗时收益仍未被同环境
 epoch／generation／shape 准入、turn pin 或 invocation lease、raw ptrcall 后存活核验、
 identity map、weak Global、native-free 和 teardown。选择依据是生成签名，不按 `getParent`
 名称或 scene_churn 特调。设计与五维成本模型见
-[零参数借用 Object 返回入口设计](jsbradge-zero-arg-borrowed-object-route-design-2026-11-23.md)。
+[零参数借用 Object 返回入口设计](godottsx-zero-arg-borrowed-object-route-design-2026-11-23.md)。
 
 **实测。** Windows V8 speed release 的候选实现已用官方 Godot 4.6.2、公开
 GDExtension、V8 13.6.233.17 重建。此前 `direct-engine-calls=true` 产物不属于
@@ -27059,7 +27059,7 @@ SHA256 为 `e66709b8cf00ad8ce51e5f6631c4e2436a6244d61869d72a1defecc6b8bf2f7b`。
 `.generated-checks/windows-v8-public-gdextension-full-nontiming/1795409551283-37080`。
 
 **实测。** 获得授权后执行过一次原合同入口，但入口在
-`canonical-admission` 阶段拒绝，未启动任何 GodotJS 或 JsBradge 业务进程，
+`canonical-admission` 阶段拒绝，未启动任何 GodotJS 或 GodotTSX 业务进程，
 `timingStarted=false`、`rawSampleCount=0`。失败根因是入口把自定义
 `--runtime-dll` 传给了后续加载阶段，却仍让 `validate-windows-stage.cjs --runtime-only`
 强制校验默认旧 `release-v8-speed` 的 c664 来源指纹。失败清单为
@@ -27085,7 +27085,7 @@ b6c6 Host、V8 13.6.233.17、五对进程、原25场景和原统计合同。正�
 canonical performance、长期资格和最终商业声明仍为 false。
 
 **由实测推导。** 与 c664 正式批次相比，scene_churn 几何比从 `1.134205` 降到
-`1.097391`，点估计改善 3.68 个百分点；本批 JsBradge 绝对几何均值为
+`1.097391`，点估计改善 3.68 个百分点；本批 GodotTSX 绝对几何均值为
 `1,692,704.935 ns`，GodotJS 为 `1,542,481.826 ns`。c664 对应绝对值为
 `1,781,718.992 ns` 和 `1,570,897.371 ns`。这是跨批观察，不能把全部改善唯一
 归因于新回调，正式合同没有交错旧 DLL 对照。
@@ -27096,8 +27096,8 @@ canonical performance、长期资格和最终商业声明仍为 false。
 ### 93.281 2026-11-23 `scene_churn` 两项整层冗余成本删除与全量非计时验收完成
 
 **源码核验与设计。** 基于 `20261123T050133Z-12064` 实测（`object_create_free` 几何比 `1.014802` 已通过，而仅多出 `getParent` 与 `connect("tree_exited", callable)` 的 `scene_churn` 几何比为 `1.097391`、`+150.223 µs/周期`）、封存栈归因（`connect|bridge` 占 `62.50–80.00 µs/周期`，GodotJS 仅 `10.00–12.50 µs/周期`）与 `e66709b8` 探针计数，定位并按生成签名形状完成两项整层成本删除（零 API 名特调、保持 `public-gdextension`、`directEngineCalls=false` 与全部生命周期协议）：
-1. **零参数借用 `Object` 返回入口（`v8_direct_typed_zero_arg_borrowed_object_method_call`）：** 恢复 `receiver_turn_record_seen_before` 复用准入（消除 `93.278` 对单次接收者无条件 `pin_receiver_for_js_turn` 导致的每轮 `20,674` 次满额回退），合并入口单次 `from_isolate`，改调 `jsbradge_call_engine_typed_raw_ptrcall_unfused`，并在空返回与 `EngineIdentityMap` 命中路径上直接内联 `SetNull()` / `SetNonEmpty(returned_record->js_object)`（消除命中路径的 `GetCurrentContext()`、局部句柄槽分配及 `_NO_INLINE_ materialize_v8_engine_object` 栈帧）；同时修复 `93.278` 在多余实参下先求值 `mode` getter 的契约偏差。
-2. **闭合值与原生 `Callable` 固定签名直达快路径（`try_v8_native_direct_closed_callable_method_call`）：** 对生成表中满足闭合非 `Object` 且含 `CALLABLE` 的全部 10 个固定签名，在无副作用预检确认实参为无拦截器、有界非 `Proxy` 原型链（覆盖裸包装器两级原型与真实 SDK `CallableVariant` 三级原型）、经缓存内化名 `V8CachedName::MODE` 核验无任何自有/继承 `"mode"` 数据或访问器属性且记录存活后，直接物化 `std::tuple<V8NativeActualStorage<...>>` 调用公开 Host raw `ptrcall`；整层消除 `3,640` 字节兼容供给帧、`JsBradgeNativeValue` 兼容解码、每次 `"mode"` 字符串分配与 `Object::Get`、假重入二次 callback Data 核验以及瞬态节点 turn-pin 污染。详见[整层成本删除设计与五维模型](jsbradge-scene-churn-whole-layer-removal-2026-11-23.md)。
+1. **零参数借用 `Object` 返回入口（`v8_direct_typed_zero_arg_borrowed_object_method_call`）：** 恢复 `receiver_turn_record_seen_before` 复用准入（消除 `93.278` 对单次接收者无条件 `pin_receiver_for_js_turn` 导致的每轮 `20,674` 次满额回退），合并入口单次 `from_isolate`，改调 `godottsx_call_engine_typed_raw_ptrcall_unfused`，并在空返回与 `EngineIdentityMap` 命中路径上直接内联 `SetNull()` / `SetNonEmpty(returned_record->js_object)`（消除命中路径的 `GetCurrentContext()`、局部句柄槽分配及 `_NO_INLINE_ materialize_v8_engine_object` 栈帧）；同时修复 `93.278` 在多余实参下先求值 `mode` getter 的契约偏差。
+2. **闭合值与原生 `Callable` 固定签名直达快路径（`try_v8_native_direct_closed_callable_method_call`）：** 对生成表中满足闭合非 `Object` 且含 `CALLABLE` 的全部 10 个固定签名，在无副作用预检确认实参为无拦截器、有界非 `Proxy` 原型链（覆盖裸包装器两级原型与真实 SDK `CallableVariant` 三级原型）、经缓存内化名 `V8CachedName::MODE` 核验无任何自有/继承 `"mode"` 数据或访问器属性且记录存活后，直接物化 `std::tuple<V8NativeActualStorage<...>>` 调用公开 Host raw `ptrcall`；整层消除 `3,640` 字节兼容供给帧、`GodotTSXNativeValue` 兼容解码、每次 `"mode"` 字符串分配与 `Object::Get`、假重入二次 callback Data 核验以及瞬态节点 turn-pin 污染。详见[整层成本删除设计与五维模型](godottsx-scene-churn-whole-layer-removal-2026-11-23.md)。
 
 **实测（标准产物与包体差分）。** Windows V8 `speed`（`directEngineCalls=false`）双产物构建通过，共同 Host 仍为 `b6c6efe7184816b6a11e3f036460f41567835f6477d160ad7f2434a77e5945b9`，共同 `sourceFingerprint` 为 `6d40d1cabddf1474190255e9c25c378bc3d14f406e03dd04c5604ec1b9b5099f`：
 - `release`：`832729c76c7962ebe5798ae3983a9b903240bbdd3d976fe7b14ead2118d6c710`（`70,447,616` 字节，较 `838eebf8` 增加 `+26,624` 字节 / `+0.0378%`，输入指纹 `b2c0f5b0dea935ea3248b05158b07c4fdbc313e6e6febbdd142e504501cb0544`）；
@@ -27113,17 +27113,17 @@ canonical performance、长期资格和最终商业声明仍为 false。
 
 **实测。** 获得单次授权后，对标准 `public-gdextension` `speed` `release` 产物 `832729c76c7962ebe5798ae3983a9b903240bbdd3d976fe7b14ead2118d6c710`（同一 `b6c6efe7…` Host、V8 `13.6.233.17`、五对十业务进程、原 25 场景与原统计合同）执行一次正式对照，无重试、无补样。正式 run 为 `windows-v8-canonical-mechanisms-20261123T082123Z-21516`；报告 SHA256 为 `c85f07b1b0e44b273b10d6415e29c9a5117729223d9e807c8acecc49d07358e7`，输入文件 SHA256 为 `0c9ff43dbd97ef3bc85f86f3edb6165777e513e6133544a2d491fa9c771f71c0`（报告内嵌规范化 `inputSha256` 为 `ae6012a5d227a3e127466bca7c2ae48402ca7fa9312d744b9d98a281bfde425a`），核心对比报告 SHA256 为 `4bef7110a1bd26aa5d08cc2cf3b3274ed4aa41597469329e55bb2059e2422e8f`。全部 10 个预检进程与 10 个正式进程来源、Host、双方 V8 版本与可观察结果复核通过。
 
-**实测（机制族、工作负载与八标志）。** 7/7 机制族与 22/22 宽原子预算全部通过（`object_lifecycle = 0.980766 / 1.023310`、`receiver_method_signature = 0.842453 / 0.880059`、`property_basic_value = 0.915117 / 0.954562`、`builtin_utility = 0.014343 / 0.014911`、`signal_callable = 0.968968 / 1.015898`、`variant_container = 0.566884 / 0.587080`、`packed_array = 0.739566 / 0.770178`；其中 `object_create_free = 1.008757 / 1.051420`、`object_return_first_materialization = 1.023977 / 1.070333`、`object_identity_cache_hit = 0.967769 / 1.022064`、`object_explicit_free = 0.899187 / 0.950984`、`node_parent_destroy = 1.009551 / 1.062245`）。三项完整负载中 `frame_mixed`（`0.721384 / 0.741448`，最大 `p50 = 527.675 µs`、最大 `p95 = 759.013 µs`）与 `data_pipeline`（`0.954872 / 1.005181`）通过；**唯一性能工作负载 blocker 仍为 `scene_churn`**：几何比 `1.115961`、bootstrap 95% 上界 `1.163909`（JsBradge 几何均值 `1,832,368.165 ns`，GodotJS 几何均值 `1,641,964.394 ns`；五对进程比值依次为 `1.206867`、`1.134036`、`1.159942`、`1.038574`、`1.049747`，第 4、5 对低于 `1.05` 而第 1–3 对超门）。`longSession = null`；八标志为 `canonicalMechanismMatrixClosed=true`，其余 `commercialWorkloadsClosed`、`windowsCanonicalPerformanceClosed`、`longSessionAbsoluteMemoryClosed`、`windowsCanonicalCommercialClosed`、`runtimeModificationAllowed`、`finalCommercialClaimAllowed`、`crossPlatformSynchronizationAllowed` 均为 `false`；`blockers = ["workload:scene_churn:relative-budget-exceeded", "long-session:evidence-missing"]`。
+**实测（机制族、工作负载与八标志）。** 7/7 机制族与 22/22 宽原子预算全部通过（`object_lifecycle = 0.980766 / 1.023310`、`receiver_method_signature = 0.842453 / 0.880059`、`property_basic_value = 0.915117 / 0.954562`、`builtin_utility = 0.014343 / 0.014911`、`signal_callable = 0.968968 / 1.015898`、`variant_container = 0.566884 / 0.587080`、`packed_array = 0.739566 / 0.770178`；其中 `object_create_free = 1.008757 / 1.051420`、`object_return_first_materialization = 1.023977 / 1.070333`、`object_identity_cache_hit = 0.967769 / 1.022064`、`object_explicit_free = 0.899187 / 0.950984`、`node_parent_destroy = 1.009551 / 1.062245`）。三项完整负载中 `frame_mixed`（`0.721384 / 0.741448`，最大 `p50 = 527.675 µs`、最大 `p95 = 759.013 µs`）与 `data_pipeline`（`0.954872 / 1.005181`）通过；**唯一性能工作负载 blocker 仍为 `scene_churn`**：几何比 `1.115961`、bootstrap 95% 上界 `1.163909`（GodotTSX 几何均值 `1,832,368.165 ns`，GodotJS 几何均值 `1,641,964.394 ns`；五对进程比值依次为 `1.206867`、`1.134036`、`1.159942`、`1.038574`、`1.049747`，第 4、5 对低于 `1.05` 而第 1–3 对超门）。`longSession = null`；八标志为 `canonicalMechanismMatrixClosed=true`，其余 `commercialWorkloadsClosed`、`windowsCanonicalPerformanceClosed`、`longSessionAbsoluteMemoryClosed`、`windowsCanonicalCommercialClosed`、`runtimeModificationAllowed`、`finalCommercialClaimAllowed`、`crossPlatformSynchronizationAllowed` 均为 `false`；`blockers = ["workload:scene_churn:relative-budget-exceeded", "long-session:evidence-missing"]`。
 
-**由实测推导与未验证边界。** 与 `20261123T050133Z-12064` 相比，同批未改动的 GodotJS `scene_churn` 几何均值也由 `1,542,481.826 ns` 升至 `1,641,964.394 ns`（`+6.45%`），两批非同进程交错新旧 DLL 对照，不能以跨批差额拆分本次改动净耗时；但同批配对已明确证明，仅消除 `getParent` 满额 turn-pin 回退与 `connect` 兼容帧仍不足以使 `scene_churn` 通过 `1.05 / 1.10` 门。同批 20 轮原始样本显示两类剩余成本：(1) 无尖峰轮次的底值仍高于同对 GodotJS 约 `120–160 µs/周期`；(2) 第 1–3 对 JsBradge 存在多轮 `1,950–2,948 µs` 高分位尖峰（如第 1 对前 4 轮为 `1,620–1,645 µs`，后半程 7 轮升至 `2,010–2,779 µs`）。上述底值差与高分位尖峰的精确运行期占比（如每周期 512 节点在带信号连接状态下的构造/拆卸重入/销毁公共链 vs V8 GC 对弱包装器的扫描停顿）在正式 `release` 报告中未拆分、属**未验证**项。单次正式许可已消耗，未重试、未补样、未继续改写 Runtime 或冻结平台；完整原始样本与报告封存于 `.generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20261123T082123Z-21516/`。
+**由实测推导与未验证边界。** 与 `20261123T050133Z-12064` 相比，同批未改动的 GodotJS `scene_churn` 几何均值也由 `1,542,481.826 ns` 升至 `1,641,964.394 ns`（`+6.45%`），两批非同进程交错新旧 DLL 对照，不能以跨批差额拆分本次改动净耗时；但同批配对已明确证明，仅消除 `getParent` 满额 turn-pin 回退与 `connect` 兼容帧仍不足以使 `scene_churn` 通过 `1.05 / 1.10` 门。同批 20 轮原始样本显示两类剩余成本：(1) 无尖峰轮次的底值仍高于同对 GodotJS 约 `120–160 µs/周期`；(2) 第 1–3 对 GodotTSX 存在多轮 `1,950–2,948 µs` 高分位尖峰（如第 1 对前 4 轮为 `1,620–1,645 µs`，后半程 7 轮升至 `2,010–2,779 µs`）。上述底值差与高分位尖峰的精确运行期占比（如每周期 512 节点在带信号连接状态下的构造/拆卸重入/销毁公共链 vs V8 GC 对弱包装器的扫描停顿）在正式 `release` 报告中未拆分、属**未验证**项。单次正式许可已消耗，未重试、未补样、未继续改写 Runtime 或冻结平台；完整原始样本与报告封存于 `.generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20261123T082123Z-21516/`。
 
 
 ### 93.283 2026-11-23 `scene_churn` 五项整层冗余成本删除、全量非计时验收与非正式对称 ETW 反超 GodotJS 验证完成
 
-**实测归因与整层减法设计。** 针对 `93.282`（`832729c7` 正式 `scene_churn = 1.115961 / 1.163909`）留下的未验证底值差距，先在 `formalBenchmark: false` 条件下对 `["godotjs", "832729c7", "832729c7", "godotjs"]` 执行对称 4-slot ETW Kernel + V8 JIT 1 ms 栈采样归因（`.generated-checks/scene-churn-mirror-20261123/verified-attribution.json`），实测定位五层全产品通用冗余成本并完成删除（零场景/API 名特调、保持标准 `public-gdextension`、`directEngineCalls=false`、默认弱包装 `JSBRADGE_V8_STRONG_NON_REF_WRAPPERS=0` 与全部生命周期/回滚不变量；设计说明与五维模型见[超越 GodotJS 整层减法设计](jsbradge-scene-churn-sub1-whole-layer-design-2026-11-23.md)）：
+**实测归因与整层减法设计。** 针对 `93.282`（`832729c7` 正式 `scene_churn = 1.115961 / 1.163909`）留下的未验证底值差距，先在 `formalBenchmark: false` 条件下对 `["godotjs", "832729c7", "832729c7", "godotjs"]` 执行对称 4-slot ETW Kernel + V8 JIT 1 ms 栈采样归因（`.generated-checks/scene-churn-mirror-20261123/verified-attribution.json`），实测定位五层全产品通用冗余成本并完成删除（零场景/API 名特调、保持标准 `public-gdextension`、`directEngineCalls=false`、默认弱包装 `GODOTTSX_V8_STRONG_NON_REF_WRAPPERS=0` 与全部生命周期/回滚不变量；设计说明与五维模型见[超越 GodotJS 整层减法设计](godottsx-scene-churn-sub1-whole-layer-design-2026-11-23.md)）：
 1. **V8 生成类惰性 `FunctionTemplate` + `PrototypeTemplate()` 快速原型层（`v8_typed_bindings.cpp`）：** 保留注册期 `own_v8_constructor_data` 与 `make_v8_generated_constructor_callback_data` 急切事务语义，改以 `SetLazyDataProperty` 挂载命名空间构造器；首次读取类时在 `GetFunction(context)` 前通过 `configure_v8_typed_prototype_template`（`v8::FunctionTemplate::New` + `ConstructorBehavior::kThrow`，保持每类独立 `class_id` 回调隔离）一次性构建 Fast Prototype（消除原 `is_prototype_map` 对象上 383 次动态 `Set`/`SetAccessorProperty` 导致的字典模式退化与 `Function::New` `DoNotCache` 内联阻断），并在 `v8_construct_typed_godot_object` 热链省去已配置原型的 `GetCurrentContext()`。
-2. **单必选 `Object` 原生方法扁平直达入口（`v8_required_object_native_method_call`）：** 在活跃 JS turn journal 的单 `Object` 调用上合并单次 `from_isolate`、保留 `prove_wrapper_token_address` + `admit_record_pointer_pair` 与 `class_id` 隔离校验、内联查表判定生成类兼容性、改调 `jsbradge_call_engine_typed_raw_ptrcall_unfused`（省去 TLS 融合上下文读取）、跳过默认弱策略下恒假的跨 TU `accept_strong_non_ref_object_after_native_call` 并省去 void 冗余返回值写入；其余参数形状原样回退原入口。
-3. **`PublicBinding` 512 槽块池复用与轻量 `SRWLOCK`（`jsbradge_public_object_api.cpp`）：** 将扩展绑定锁替换为 8 字节 `SRWLOCK`（非 Windows 保持 `std::mutex`），并以块池空闲链表替代逐对象 `new`/`delete PublicBinding`（在 `jsbradge_public_shutdown_bindings` 统一释放池块），消除构造与 `binding_free` 重入路径的系统堆分配/释放锁竞争。
+2. **单必选 `Object` 原生方法扁平直达入口（`v8_required_object_native_method_call`）：** 在活跃 JS turn journal 的单 `Object` 调用上合并单次 `from_isolate`、保留 `prove_wrapper_token_address` + `admit_record_pointer_pair` 与 `class_id` 隔离校验、内联查表判定生成类兼容性、改调 `godottsx_call_engine_typed_raw_ptrcall_unfused`（省去 TLS 融合上下文读取）、跳过默认弱策略下恒假的跨 TU `accept_strong_non_ref_object_after_native_call` 并省去 void 冗余返回值写入；其余参数形状原样回退原入口。
+3. **`PublicBinding` 512 槽块池复用与轻量 `SRWLOCK`（`godottsx_public_object_api.cpp`）：** 将扩展绑定锁替换为 8 字节 `SRWLOCK`（非 Windows 保持 `std::mutex`），并以块池空闲链表替代逐对象 `new`/`delete PublicBinding`（在 `godottsx_public_shutdown_bindings` 统一释放池块），消除构造与 `binding_free` 重入路径的系统堆分配/释放锁竞争。
 4. **内联 Win64 TEB 线程判定、`SRWLOCK` Identity 锁与 `release_invocation_lease` 空转短路（`v8_typed_object_arena.h/.cpp`）：** 在 `_WIN32 && _M_X64` 下以 `__readgsdword(0x48)` 内联 `is_owner_thread()`（消除高频 `kernel32!GetCurrentThreadId` 调用），将 `engine_identity_mutex` 替换为 `SRWLOCK`，并在 `release_invocation_lease` 中仅当 `record->finalization_complete` 为真时才调用 `try_recycle_record_on_owner_thread`。
 5. **`v8_free_direct_typed_godot_object` 直接 `This()` 句柄核对清零：** 在同步 `free` 回调链上当 `record->js_object == callback_scope->This()` 时直接清空 `This()` 内部字段（省去二次 `Local<Object>` 物化与末尾冗余 `Set(Undefined)`），完整保留 `PREDELETE` `cancel_free` 回滚恢复。
 
@@ -27143,32 +27143,32 @@ canonical performance、长期资格和最终商业声明仍为 false。
 
 ### 93.284 2026-11-23 `9ffee6b1` 标准 public speed 正式对照完成：`scene_churn = 0.919454 / 0.940110` 统计显著超越 GodotJS，性能合同全部闭合
 
-**实测。** 获得单次明确授权后，对标准 `public-gdextension` `speed` `release` 产物 `9ffee6b1b243ee686936126303647a13ffb7e3b553edeefc44a82ec9717020a9`（`directEngineCalls=false`、默认弱包装 `JSBRADGE_V8_STRONG_NON_REF_WRAPPERS=0`、同一 `b6c6efe7…` Host、V8 `13.6.233.17`、五对十业务进程、原 25 场景与原统计合同）执行一次正式对照，无重试、无补样。正式 run 为 `windows-v8-canonical-mechanisms-20261123T110153Z-41912`；报告 SHA256 为 `04c4a51d8febc8633d239e233ee4eeac17dca2089b0b050f335c681865037ea2`，输入文件 SHA256 为 `bd29e650722110ef08cfc617a140ef41e53c399c53e8721106c609a5d06bba20`（报告内嵌规范化 `inputSha256` 为 `c8d2358ccd1bdb85b0c498d7b6f23879fb02790b5bb13ff2f17697c560ce009a`），核心对比报告 SHA256 为 `dbf0113eeef249a9d0c537d8d1fbebfa584b2f69a328622d87ed00da808bcb39`。全部 10 个预检进程与 10 个正式进程来源、Host、双方 V8 版本与可观察结果复核通过。
+**实测。** 获得单次明确授权后，对标准 `public-gdextension` `speed` `release` 产物 `9ffee6b1b243ee686936126303647a13ffb7e3b553edeefc44a82ec9717020a9`（`directEngineCalls=false`、默认弱包装 `GODOTTSX_V8_STRONG_NON_REF_WRAPPERS=0`、同一 `b6c6efe7…` Host、V8 `13.6.233.17`、五对十业务进程、原 25 场景与原统计合同）执行一次正式对照，无重试、无补样。正式 run 为 `windows-v8-canonical-mechanisms-20261123T110153Z-41912`；报告 SHA256 为 `04c4a51d8febc8633d239e233ee4eeac17dca2089b0b050f335c681865037ea2`，输入文件 SHA256 为 `bd29e650722110ef08cfc617a140ef41e53c399c53e8721106c609a5d06bba20`（报告内嵌规范化 `inputSha256` 为 `c8d2358ccd1bdb85b0c498d7b6f23879fb02790b5bb13ff2f17697c560ce009a`），核心对比报告 SHA256 为 `dbf0113eeef249a9d0c537d8d1fbebfa584b2f69a328622d87ed00da808bcb39`。全部 10 个预检进程与 10 个正式进程来源、Host、双方 V8 版本与可观察结果复核通过。
 
 **实测（7/7 机制族、25/25 场景与八标志）。**
 - **7/7 机制族全部通过，且全部几何比与 95% bootstrap 上界均严格 `< 1.0`：** `object_lifecycle = 0.903700 / 0.923458`、`receiver_method_signature = 0.746739 / 0.840089`、`property_basic_value = 0.870944 / 0.886435`、`builtin_utility = 0.014589 / 0.014903`、`signal_callable = 0.906920 / 0.928142`、`variant_container = 0.546873 / 0.570229`、`packed_array = 0.708310 / 0.731139`。
 - **3/3 完整商业负载全部通过，且全部几何比与 95% bootstrap 上界均严格 `< 1.0`：**
-  - `scene_churn`：几何比 **`0.919454`**、bootstrap 95% 上界 **`0.940110`**（速度比 `1.087602x`、95% 下置信界 `1.063705x`；JsBradge 几何均值 `1,461,311.161 ns`，GodotJS 几何均值 `1,589,324.406 ns`；五对进程比值依次为 `0.959935`、`0.917033`、`0.874338`、`0.932208`、`0.915865`，**五对全数超越 GodotJS**）；
+  - `scene_churn`：几何比 **`0.919454`**、bootstrap 95% 上界 **`0.940110`**（速度比 `1.087602x`、95% 下置信界 `1.063705x`；GodotTSX 几何均值 `1,461,311.161 ns`，GodotJS 几何均值 `1,589,324.406 ns`；五对进程比值依次为 `0.959935`、`0.917033`、`0.874338`、`0.932208`、`0.915865`，**五对全数超越 GodotJS**）；
   - `frame_mixed`：几何比 **`0.672190`**、bootstrap 95% 上界 **`0.699216`**（速度比 `1.487674x`；最大 `p50 = 477.475 µs`、最大 `p95 = 499.063 µs`，远低于 `1,000 / 1,500 µs` 绝对预算）；
   - `data_pipeline`：几何比 **`0.964418`**、bootstrap 95% 上界 **`0.980934`**（五对进程比值全数 `< 1.0`）。
 - **22/22 原子场景全部通过（24/25 总场景点估计 `< 1.0`，23/25 总场景 95% 上界 `< 1.0`）：** `object_create_free = 0.886028 / 0.909458`、`object_return_first_materialization = 1.008974 / 1.035736`、`object_identity_cache_hit = 0.858393 / 0.884747`、`object_explicit_free = 0.813384 / 0.833550`、`node_parent_destroy = 0.965633 / 1.047673`、`method_call = 0.746739 / 0.840089`、`property_get_set = 0.836255 / 0.851836`、`vector3_write = 0.907072 / 0.926569`、`builtin_vector_method = 0.014589 / 0.014903`、`signal_callback = 0.906920 / 0.928142`、`array_create_push_get_mutate = 0.582232 / 0.612260`、`dictionary_create_set_get_mutate = 0.513662 / 0.531675`、`packed_byte_array = 0.602568 / 0.621523`、`packed_int32_array = 0.558051 / 0.574877`、`packed_int64_array = 0.582559 / 0.601590`、`packed_float32_array = 0.578289 / 0.601552`、`packed_float64_array = 0.586957 / 0.604106`、`packed_string_array = 0.854182 / 0.888725`、`packed_vector2_array = 0.611614 / 0.631593`、`packed_vector3_array = 0.721428 / 0.748027`、`packed_vector4_array = 0.760824 / 0.785271`、`packed_color_array = 0.780384 / 0.799054`。
 - **八标志与剩余门禁（实测）：** `canonicalMechanismMatrixClosed=true`、`commercialWorkloadsClosed=true`、`windowsCanonicalPerformanceClosed=true`；因正式 speed 入口固定 `longSession=null`，`longSessionAbsoluteMemoryClosed=false`、`windowsCanonicalCommercialClosed=false`、`runtimeModificationAllowed=false`、`finalCommercialClaimAllowed=false`、`crossPlatformSynchronizationAllowed=false`；`blockers = ["long-session:evidence-missing"]`。
 
-**由实测推导与未验证边界。** 相较上一正式批次 `93.282`（`832729c7`，`scene_churn = 1.115961 / 1.163909`，JsBradge `1,832,368.165 ns` vs GodotJS `1,641,964.394 ns`），本批 `scene_churn` 几何比下降 `19.65` 个百分点至 `0.919454 / 0.940110`，不仅跨过 `1.05 / 1.10` 正式预算，且在标准公开 GDExtension 与默认弱包装语义下实现了对 GodotJS 的五对全胜反超（跨批绝对差不可直接等同于单一代码项净耗时，单周期内部阶段拆解以 `93.283` 同机非正式 ETW 栈采样为准）。当前性能成绩仅授予 `9ffee6b1` `release`，不转授 `test-probes` 或 `compact`；`9ffee6b1` 的 30 分钟三进程长期内存资格尚未执行（不继承 `cfc14540` 长期报告），属**未验证**项。单次正式授权已消耗，完整原始样本与报告封存于 `.generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20261123T110153Z-41912/`。
+**由实测推导与未验证边界。** 相较上一正式批次 `93.282`（`832729c7`，`scene_churn = 1.115961 / 1.163909`，GodotTSX `1,832,368.165 ns` vs GodotJS `1,641,964.394 ns`），本批 `scene_churn` 几何比下降 `19.65` 个百分点至 `0.919454 / 0.940110`，不仅跨过 `1.05 / 1.10` 正式预算，且在标准公开 GDExtension 与默认弱包装语义下实现了对 GodotJS 的五对全胜反超（跨批绝对差不可直接等同于单一代码项净耗时，单周期内部阶段拆解以 `93.283` 同机非正式 ETW 栈采样为准）。当前性能成绩仅授予 `9ffee6b1` `release`，不转授 `test-probes` 或 `compact`；`9ffee6b1` 的 30 分钟三进程长期内存资格尚未执行（不继承 `cfc14540` 长期报告），属**未验证**项。单次正式授权已消耗，完整原始样本与报告封存于 `.generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20261123T110153Z-41912/`。
 
 ### 93.285 2026-11-24 全 25 场景十三层通用机制消除与非计时全门禁验收完成
 
-**源码核验与设计。** 在 `93.284`（`windows-v8-canonical-mechanisms-20261123T110153Z-41912`）实现 `7/7` 机制族与 `3/3` 商业负载闭合的基础上，针对 `godotjs-core-comparison.json` 最严苛的“`22/22` 核心场景同时满足 `5/5` 配对进程 `< 1.0`、几何均值 `< 1.0` 且 95% bootstrap 上界 `< 1.0`”指标，逐层对比 GodotJS 的对象包装物化、JS 构造导出、标准公开 GDExtension 反射/绑定/销毁、原生方法签名入口、V8 内部槽读取、固定前缀 `StringName` 变参及 `CallableCustom` 回调机制，在**零场景名/API 名局部特调、保持 `public-gdextension`、`directEngineCalls=false`、默认弱非 `Ref` 包装策略（`JSBRADGE_V8_STRONG_NON_REF_WRAPPERS=0`）与全部生命周期契约**的前提下，完成十三项通用整层机制消除（完整逐轮演化记录于[全 25 场景超越 GodotJS 整层机制消除架构方案](jsbradge-all25-surpass-godotjs-architecture-2026-11-23.md)）：
+**源码核验与设计。** 在 `93.284`（`windows-v8-canonical-mechanisms-20261123T110153Z-41912`）实现 `7/7` 机制族与 `3/3` 商业负载闭合的基础上，针对 `godotjs-core-comparison.json` 最严苛的“`22/22` 核心场景同时满足 `5/5` 配对进程 `< 1.0`、几何均值 `< 1.0` 且 95% bootstrap 上界 `< 1.0`”指标，逐层对比 GodotJS 的对象包装物化、JS 构造导出、标准公开 GDExtension 反射/绑定/销毁、原生方法签名入口、V8 内部槽读取、固定前缀 `StringName` 变参及 `CallableCustom` 回调机制，在**零场景名/API 名局部特调、保持 `public-gdextension`、`directEngineCalls=false`、默认弱非 `Ref` 包装策略（`GODOTTSX_V8_STRONG_NON_REF_WRAPPERS=0`）与全部生命周期契约**的前提下，完成十三项通用整层机制消除（完整逐轮演化记录于[全 25 场景超越 GodotJS 整层机制消除架构方案](godottsx-all25-surpass-godotjs-architecture-2026-11-23.md)）：
 1. **单类唯一 `v8::FunctionTemplate` + Fast Prototype 共享模型 + 洁净样板 `Clone(isolate)` 物化：** 统一 JS `new Class()` 与引擎返回对象物化模板（实例仅保留 2 个内部槽、0 个实例自持属性，成员统一挂载于共享 `PrototypeTemplate`），以按 `class_id` 索引的 `fast_object_templates` 与带单次探测熔断保护的 `fast_object_boilerplates`（`Clone(isolate)`）替代旧字典模式多属性实例物化与线性模板查找；构造元数据 `is_refcounted`/`is_node` 在注册期一次性预计算入 `fast_constructor_data`。
 2. **按类独立 `SharedFunctionInfo` 的首调惰性单态 JS 构造器导出（`build-minigame-js-resources.cjs` + `godot-typed-api.ts`）：** 在 `speed` 构建产物中为可构造生成类生成独立函数体与词法常量槽跳板，`require()` 解构期零次触发 C++ 模板实例化（保持低模板序列号与洁净堆），首调绑定原生 `v8::Function` 后形成单态内联构造位点，彻底消除三层 ES6 派生类门面与超多态 `bridge.constructObject` 跳板导致的跨进程 JIT 双峰抖动。
-3. **标准公开 GDExtension 动态类反射与借用非 `Ref` 绑定/显式销毁直通（`jsbradge_public_object_api.cpp` + `v8_typed_object_arena`）：** 以标准 `gdextension_interface::object_get_class_name` + 驻留 `StringName` 快表（内联缓存已验证的 `known_node` 位）+ 声明类非 `Ref` 状态表消除每次引擎首次返回时的 UTF-32 `String` 堆分配与重复哈希表查询；新增 `jsbradge_public_attach_borrowed_non_ref_object` 省去冗余 `object_cast_to` 与 `node_attached` 查询；将已准入显式销毁 `jsbradge_public_destroy_admitted_node` 覆盖至 `ENGINE_OWNED_OBJECT` 非 `Ref` `Node`；并为 `PublicBinding` 池建立严格仅由 `is_main_thread()` 访问的主线程本地空闲链（`jsbradge_public_shutdown_bindings` 统一清空）。
+3. **标准公开 GDExtension 动态类反射与借用非 `Ref` 绑定/显式销毁直通（`godottsx_public_object_api.cpp` + `v8_typed_object_arena`）：** 以标准 `gdextension_interface::object_get_class_name` + 驻留 `StringName` 快表（内联缓存已验证的 `known_node` 位）+ 声明类非 `Ref` 状态表消除每次引擎首次返回时的 UTF-32 `String` 堆分配与重复哈希表查询；新增 `godottsx_public_attach_borrowed_non_ref_object` 省去冗余 `object_cast_to` 与 `node_attached` 查询；将已准入显式销毁 `godottsx_public_destroy_admitted_node` 覆盖至 `ENGINE_OWNED_OBJECT` 非 `Ref` `Node`；并为 `PublicBinding` 池建立严格仅由 `is_main_thread()` 访问的主线程本地空闲链（`godottsx_public_shutdown_bindings` 统一清空）。
 4. **基础类型参数原生方法入口外提（零 `__chkstk` 慢帧）+ 内联 V8 `Smi` 代数读取：** 在 `v8_signature_native_method_call` 编译期直接调用 `try_v8_native_direct_primitive_method_call`（同时放开 0 实参默认基础类型参数准入并直通 `SetNonEmpty` / `materialize_v8_engine_object_identity_miss`），消除 `_NO_INLINE_ v8_signature_native_method_call_impl` 的 `3,640` 字节栈页探测帧；在 `snapshot_v8_typed_object_receiver` 中保持槽位 1 的 `Uint32` 品牌写入不变，对非压缩非沙箱模式下的正 32 位 `Smi` 直接内联读取（非 `Smi` 无损回退 `GetInternalField(1)->IsUint32()`），消除每次包装器读取的 3 次跨库调用与 `HandleScope` 槽分配。
 5. **借用记录单遍分配、`arena_slot_ordinal` 定位编码、级联销毁即时清强根与单遍回收：** 页初始化时一次性赋予 `V8TypedObjectRecord::arena_slot_ordinal`，消除借用记录分配与定位符编码中的预约-回退往返及重复 `std::upper_bound` 二分查找；同步 `free()` 级联销毁时在安全条件下当场清空子节点强 `v8::Global` 根（保持有界延迟回收队列不变），将 `tombstone_host_binding_before_release` 原子序收紧为 `std::memory_order_release`，前置 `!record->node_state_journal_queued` 短路并合并单遍回收。
 6. **固定前缀 `StringName` 变参准入、`StringName` 借用 MRU 直中与 `V8JsFunctionCallable::call` 活跃 Turn 上下文复用：** 补齐固定前缀变参回调的 `V8FunctionCallbackHandleScope`、`resolve_pinned_receiver_after_callback_validation`、`O(1)` 生成继承兼容判定与 `int32_t` 直接返回；在 `borrow_cached_string_name_for_immediate_copy` 中利用 `string_name_cache_lru.back()` 实现 MRU 单指令句柄命中；在 `V8FunctionCallableState` 上记录 `owner_os_thread_id`、`arena` 与 `global_receiver`（`invalidate_on_owner_thread` 同步清零），消除每次信号回调的重复 TLS 查询、外层句柄槽累积与 `context->Global()` 查找。
 
 **实测（标准产物与全量非计时门禁）。** Windows V8 `speed`（`directEngineCalls=false`）顺序 `--jobs=1` 构建通过：
-- `release`：`.generated-checks/native-runtime-speed/windows/release-v8-speed/jsbradge_runtime.dll`（SHA256 `4e1b0e49e79d26c10f2c3168b2636e570dfe0b712228a2c99038e71f5f254139`，构建输入 SHA256 `7312432086f740d497157a32ed5f34e647d526a7d68ea5cc4aea1d564d9130e5`）；
-- `test-probes`：`.generated-checks/native-runtime-speed/windows/release-v8-speed-test-probes/jsbradge_runtime.dll`（SHA256 `d0c1bb1647d0f694cb0cea0a92b53cfb1ddf0d2085a4935a9fbdb070283936c4`，构建输入 SHA256 `24957a4826171c0a387da3d8a63545198292d5b7a529afb3af7f44993386f919`）。
+- `release`：`.generated-checks/native-runtime-speed/windows/release-v8-speed/godottsx_runtime.dll`（SHA256 `4e1b0e49e79d26c10f2c3168b2636e570dfe0b712228a2c99038e71f5f254139`，构建输入 SHA256 `7312432086f740d497157a32ed5f34e647d526a7d68ea5cc4aea1d564d9130e5`）；
+- `test-probes`：`.generated-checks/native-runtime-speed/windows/release-v8-speed-test-probes/godottsx_runtime.dll`（SHA256 `d0c1bb1647d0f694cb0cea0a92b53cfb1ddf0d2085a4935a9fbdb070283936c4`，构建输入 SHA256 `24957a4826171c0a387da3d8a63545198292d5b7a529afb3af7f44993386f919`）。
 静态门禁（`source-chinese-readability`、`v8-session-lifetime`、`engine-object-host`、`godot-typed-vararg-binding`、`v8-function-callable-state-cache`、`v8-bounded-native-destroy-drain`、`v8-native-method-entry` 11,890 项映射）、共同宿主新鲜度（`b6c6efe7184816b6a11e3f036460f41567835f6477d160ad7f2434a77e5945b9`）、12 项官方 Godot `4.6.2-stable` 正确性/安全性/会话/生命周期诊断套件，以及双产物 25×40 完整非计时验证（`release` `.generated-checks/windows-v8-public-gdextension-full-nontiming/1795455287477-41852` 峰值工作集 `611,041,280` 字节；`test-probes` `.generated-checks/windows-v8-public-gdextension-full-nontiming/1795455493834-30368` 峰值工作集 `649,592,832` 字节，退出后活跃句柄/记录/身份表清零）全部通过。
 
 ### 93.286 2026-11-24 标准 `public-gdextension` `speed` 正式基准全 `25/25` 场景、`125/125` 配对进程全面超越 GodotJS（`coreComparisonNoSlowerObserved=true`）
@@ -27180,16 +27180,16 @@ canonical performance、长期资格和最终商业声明仍为 false。
 4. `windows-v8-canonical-mechanisms-20261123T154628Z-42032`（`release` `f43f482b…`，报告 SHA256 `46ab56a47ddf1e352e64867e837f4cb04f2e5579d70be4ca93819e602e8a0030`，核心对比 SHA256 `1bc292627d12daaedc9683d897b1462a04a8bb2dafabb4352ef0ba1add3246d6`）：`25/25` 几何比 `< 1.0`，`21/22` 核心 `5/5` 胜出（`object_return_first_materialization = 0.995765`）；
 5. `windows-v8-canonical-mechanisms-20261123T165841Z-15628`（`release` `96efce63…`，报告 SHA256 `5178b63317283cb1bba9bb8116b5486f05255e65ae7c11983e8cb110677c9bf1`，核心对比 SHA256 `a50c8fa3a03dd4ef27b463e7b9728a84e763ad0ff0c25d781685eebbf59263bc`）：`object_return_first_materialization` 达成 `0.979874`（`5/5` 全胜），`21/22` 核心 `5/5` 胜出（仅剩 `signal_callback = 1.022562`）。
 
-**实测（终局正式批次 `windows-v8-canonical-mechanisms-20261123T174216Z-7544`）。** 对标准 `public-gdextension` `speed` `release` 产物 `4e1b0e49e79d26c10f2c3168b2636e570dfe0b712228a2c99038e71f5f254139`（`directEngineCalls=false`、默认弱包装 `JSBRADGE_V8_STRONG_NON_REF_WRAPPERS=0`、共同 Host `b6c6efe7184816b6a11e3f036460f41567835f6477d160ad7f2434a77e5945b9`、共享 V8 `13.6.233.17`、五对十业务进程、原 25 场景与原统计合同）执行正式对照：
+**实测（终局正式批次 `windows-v8-canonical-mechanisms-20261123T174216Z-7544`）。** 对标准 `public-gdextension` `speed` `release` 产物 `4e1b0e49e79d26c10f2c3168b2636e570dfe0b712228a2c99038e71f5f254139`（`directEngineCalls=false`、默认弱包装 `GODOTTSX_V8_STRONG_NON_REF_WRAPPERS=0`、共同 Host `b6c6efe7184816b6a11e3f036460f41567835f6477d160ad7f2434a77e5945b9`、共享 V8 `13.6.233.17`、五对十业务进程、原 25 场景与原统计合同）执行正式对照：
 - 正式报告 `.generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20261123T174216Z-7544/canonical-mechanism-report.json` SHA256 为 `ad1e579b06bf83b4b0f5ca281178b367c2ea443701c0e002a497a86f935ed23d`；
 - 输入文件 `canonical-mechanism-input.json` SHA256 为 `101784768f85f511dfaa364131f56631bbb69dac6e3cea7a525050078d191159`（报告内嵌规范化 `inputSha256` 为 `deb05cee83b69957436291b13ebb7a26c80ae10460f5815e025e9416025e3241`）；
 - 核心对比报告 `godotjs-core-comparison.json` SHA256 为 `e7899a808a9e24c915ab62b9737d42dfadbda020c662f4ea77a630f8a9d92eb7`。
-- **`godotjs-core-comparison.json` 严格零落后门禁首次全面闭合：** **`coreComparisonClosed = true`**、**`coreComparisonNoSlowerObserved = true`**、**`jsbradgeNotSlowerScenarios = 22`（`22/22`）**、**`slowerScenarios = []`**、**`blockers = []`**。
+- **`godotjs-core-comparison.json` 严格零落后门禁首次全面闭合：** **`coreComparisonClosed = true`**、**`coreComparisonNoSlowerObserved = true`**、**`godottsxNotSlowerScenarios = 22`（`22/22`）**、**`slowerScenarios = []`**、**`blockers = []`**。
 - **7/7 机制族全部 `< 0.88`（几何比 / 95% bootstrap 上界）：** `object_lifecycle = 0.861000 / 0.866169`、`receiver_method_signature = 0.698935 / 0.714054`、`property_basic_value = 0.877455 / 0.885343`、`builtin_utility = 0.015421 / 0.015518`、`signal_callable = 0.875613 / 0.882982`、`variant_container = 0.567903 / 0.571797`、`packed_array = 0.728683 / 0.733874`。
 - **3/3 商业负载全部 `5/5` 配对进程超越 GodotJS（几何比 / 95% bootstrap 上界）：**
-  - `frame_mixed`：**`0.658605 / 0.661344`**（JsBradge 几何均值 `420,336.847 ns` vs GodotJS `638,222.512 ns`，五对比值 `0.6535, 0.6635, 0.6556, 0.6612, 0.6592`）；
-  - `scene_churn`：**`0.939656 / 0.943343`**（JsBradge 几何均值 `1,359,552.533 ns` vs GodotJS `1,446,862.678 ns`，五对比值 `0.9352, 0.9431, 0.9327, 0.9441, 0.9432`）；
-  - `data_pipeline`：**`0.979305 / 0.983229`**（JsBradge 几何均值 `798,145.780 ns` vs GodotJS `815,012.345 ns`，五对比值 `0.9733, 0.9835, 0.9846, 0.9730, 0.9823`）。
+  - `frame_mixed`：**`0.658605 / 0.661344`**（GodotTSX 几何均值 `420,336.847 ns` vs GodotJS `638,222.512 ns`，五对比值 `0.6535, 0.6635, 0.6556, 0.6612, 0.6592`）；
+  - `scene_churn`：**`0.939656 / 0.943343`**（GodotTSX 几何均值 `1,359,552.533 ns` vs GodotJS `1,446,862.678 ns`，五对比值 `0.9352, 0.9431, 0.9327, 0.9441, 0.9432`）；
+  - `data_pipeline`：**`0.979305 / 0.983229`**（GodotTSX 几何均值 `798,145.780 ns` vs GodotJS `815,012.345 ns`，五对比值 `0.9733, 0.9835, 0.9846, 0.9730, 0.9823`）。
 - **22/22 原子核心场景全部 `5/5` 配对进程超越 GodotJS（几何比 / 95% bootstrap 上界 / 最差单对进程比值）：** `object_create_free = 0.895184 / 0.902119 / 0.9075`、`object_return_first_materialization = 0.976635 / 0.983169 / 0.9865`、`object_identity_cache_hit = 0.766298 / 0.778185 / 0.7899`、`object_explicit_free = 0.800869 / 0.808216 / 0.8133`、`node_parent_destroy = 0.881888 / 0.887378 / 0.8938`、`method_call = 0.698935 / 0.714054 / 0.7320`、`property_get_set = 0.804560 / 0.818934 / 0.8343`、`vector3_write = 0.956955 / 0.958572 / 0.9594`、`builtin_vector_method = 0.015421 / 0.015518 / 0.0156`、`signal_callback = 0.875613 / 0.882982 / 0.8930`、`array_create_push_get_mutate = 0.590237 / 0.596004 / 0.6011`、`dictionary_create_set_get_mutate = 0.546414 / 0.554855 / 0.5642`、`packed_byte_array = 0.629134 / 0.633493 / 0.6354`、`packed_int32_array = 0.595105 / 0.600406 / 0.6080`、`packed_int64_array = 0.602443 / 0.606895 / 0.6131`、`packed_float32_array = 0.599661 / 0.603917 / 0.6053`、`packed_float64_array = 0.590295 / 0.594811 / 0.5971`、`packed_string_array = 0.878491 / 0.887881 / 0.8971`、`packed_vector2_array = 0.633478 / 0.641460 / 0.6497`、`packed_vector3_array = 0.737743 / 0.746097 / 0.7572`、`packed_vector4_array = 0.794149 / 0.806980 / 0.8237`、`packed_color_array = 0.765940 / 0.778149 / 0.7936`。
 - **八标志与未验证边界（实测与未验证区分）：** `canonicalMechanismMatrixClosed=true`、`commercialWorkloadsClosed=true`、`windowsCanonicalPerformanceClosed=true`；因正式 speed 入口固定 `longSession=null`（30 分钟三进程长期内存资格未在本次采样时运行，随后于 `93.287` 独立完成），原性能报告保持 `longSessionAbsoluteMemoryClosed=false`、`windowsCanonicalCommercialClosed=false`、`runtimeModificationAllowed=false`、`finalCommercialClaimAllowed=false`、`crossPlatformSynchronizationAllowed=false`；`blockers = ["long-session:evidence-missing"]`。上述性能结论仅授予 `4e1b0e49` `release` 产物。
 
@@ -27197,7 +27197,7 @@ canonical performance、长期资格和最终商业声明仍为 false。
 
 **实测（30 分钟三进程并行长期重载与绝对内存验收）。** 按用户要求，在不修改任何源码、SDK、Host 或重编 DLL 的前提下，直接消费已封存正式对照目录 `windows-v8-canonical-mechanisms-20261123T174216Z-7544` 执行标准公开 GDExtension 长期内存与热重载稳定性验收（`node tools/windows-v8-runtime-validation/run-canonical-long-session.cjs --public-gdextension .generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20261123T174216Z-7544`），一次性通过（无重试、无补样）：
 - 长期报告路径：`.generated-checks/windows-v8-canonical-long-session/1795478289545-18604/report.json`（SHA256 `819445f3801d4f6330939cb97d59ceea099cc3531c48663b899954f01e62c665`）；
-- 验证产物与宿主：`runtimeArtifactSha256 = 4e1b0e49e79d26c10f2c3168b2636e570dfe0b712228a2c99038e71f5f254139`（`sourceFingerprint = 1c993a6c49e5eeedc52ad14140cb305fc757c0a0392d53f3a85e92254c984dee`），官方未修改 Godot `4.6.2-stable` Windows 导出模板 `hostArtifactSha256 = 3b2d3f99bd640961aad1a1a200f0f7233b7de45b02801ce22d3224dc294d93d1`，`typedHostMode = "public-gdextension"`，默认弱非 `Ref` 包装策略（`JSBRADGE_V8_STRONG_NON_REF_WRAPPERS=0`），`sourceUnchanged = true`，`passed = true`；
+- 验证产物与宿主：`runtimeArtifactSha256 = 4e1b0e49e79d26c10f2c3168b2636e570dfe0b712228a2c99038e71f5f254139`（`sourceFingerprint = 1c993a6c49e5eeedc52ad14140cb305fc757c0a0392d53f3a85e92254c984dee`），官方未修改 Godot `4.6.2-stable` Windows 导出模板 `hostArtifactSha256 = 3b2d3f99bd640961aad1a1a200f0f7233b7de45b02801ce22d3224dc294d93d1`，`typedHostMode = "public-gdextension"`，默认弱非 `Ref` 包装策略（`GODOTTSX_V8_STRONG_NON_REF_WRAPPERS=0`），`sourceUnchanged = true`，`passed = true`；
 - 三独立并发进程（各持续 `> 30` 分钟、60 轮业务、**12 次完整 VM 热重载**、每进程 `2,048` 常驻原生 `Node3D` 跨 12 次重载身份保持、250 ms 间隔 OS 内存采样）实测指标均大幅低于 `512 MiB` Working Set 峰值、`384 MiB` Private Bytes 峰值及 `32 MiB` 中位增长硬门禁：
   1. 进程 1（PID `25908`，`30.005` 分钟，`7,022` 次 OS 采样）：Working Set 峰值 **`416.91 MiB`**（`437,157,888` 字节），Private Bytes 峰值 **`288.31 MiB`**（`302,317,568` 字节），Working Set 中位增长 **`12.71 MiB`**（`13,332,480` 字节），Private Bytes 中位增长 **`13.10 MiB`**（`13,737,984` 字节）；
   2. 进程 2（PID `39212`，`30.007` 分钟，`7,023` 次 OS 采样）：Working Set 峰值 **`416.48 MiB`**（`436,711,424` 字节），Private Bytes 峰值 **`288.23 MiB`**（`302,231,552` 字节），Working Set 中位增长 **`15.25 MiB`**（`15,994,880` 字节），Private Bytes 中位增长 **`15.09 MiB`**（`15,826,944` 字节）；
@@ -27211,28 +27211,28 @@ canonical performance、长期资格和最终商业声明仍为 false。
 
 ### 93.288 2026-11-28 3D 篮球渲染实际项目全面达到并超越 GodotJS，正式 25 场景性能合同与全套正确性/生命周期门禁闭合封版（`2a143c53`）
 
-**架构与机制级优化（零业务脚本/场景特调）。** 针对真实 3D 渲染项目（`projects/basketball-comparison/jsbradge` vs `godotjs`，含刚体物理、网格材质、3D 节点树挂载/卸载、异步 `Start()`、每帧 `_process`/`Update` 与 24 轮连续场景切换）与 GodotJS `GodotJSScriptInstance` 的端到端机制差异，在不修改任何篮球业务脚本或基准夹具、不增加临时探针、保持标准 `public-gdextension`、`directEngineCalls=false` 与默认弱非 `Ref` 包装策略（`JSBRADGE_V8_STRONG_NON_REF_WRAPPERS=0`）的前提下，完成以下全框架通用机制收口：
-1. **`ScriptInstance` 生命周期直通槽位与无字典原型快速派发（`jsbradge_script_instance.cpp` + `v8_runtime.cpp`）：** 为挂载 `ScriptInstance` 的引擎节点建立紧凑槽位标识与生命周期位掩码，无 `_process` / `_physics_process` / `_input` 钩子的实例（如 `JSBallBehaviour`）在注册期直接通知 Godot 关闭对应每帧回调调度，有热更新钩子的实例走编译缓存的单态 `hotUpdAsync` / `fastHotExitTurn` / `fastRegisterHookless` / `fastRegisterAndStart` / `fastSlotDestroy` 快速入口。
+**架构与机制级优化（零业务脚本/场景特调）。** 针对真实 3D 渲染项目（`projects/basketball-comparison/godottsx` vs `godotjs`，含刚体物理、网格材质、3D 节点树挂载/卸载、异步 `Start()`、每帧 `_process`/`Update` 与 24 轮连续场景切换）与 GodotJS `GodotJSScriptInstance` 的端到端机制差异，在不修改任何篮球业务脚本或基准夹具、不增加临时探针、保持标准 `public-gdextension`、`directEngineCalls=false` 与默认弱非 `Ref` 包装策略（`GODOTTSX_V8_STRONG_NON_REF_WRAPPERS=0`）的前提下，完成以下全框架通用机制收口：
+1. **`ScriptInstance` 生命周期直通槽位与无字典原型快速派发（`godottsx_script_instance.cpp` + `v8_runtime.cpp`）：** 为挂载 `ScriptInstance` 的引擎节点建立紧凑槽位标识与生命周期位掩码，无 `_process` / `_physics_process` / `_input` 钩子的实例（如 `JSBallBehaviour`）在注册期直接通知 Godot 关闭对应每帧回调调度，有热更新钩子的实例走编译缓存的单态 `hotUpdAsync` / `fastHotExitTurn` / `fastRegisterHookless` / `fastRegisterAndStart` / `fastSlotDestroy` 快速入口。
 2. **两阶段真实单态 IC 升阶（消除 `bindHostMeta` 假原型污染与冷切换解释器开销）：** 移除 `bindHostMeta` 阶段对用户类原型链执行 `Object.create(proto)` 伪实例预热（实测证实该操作在 `new SubClass()` 建立初始隐藏类前污染原型链状态，给每帧 `sceneProcessWindow` 引入约 `+4–5 µs` 固定损耗），同时移除 `behaviour-runtime.ts` 中对 `GodotBehaviour` 基类构造器的伪派生类预热与 `SlotRec.instance` 的二次可变写（保持 V8 `FieldConstness::kConst` 常量字段折叠）；改为在真实实例首次调用采集 100% 真实单态 IC 后，于第 2 次调用通过轻量计数循环触发 V8 Maglev 编译内联，兼顾帧内热循环极低延迟与场景切换即时 JIT 峰值吞吐。
 3. **非活跃 JS Turn 下的主线程借用 `Node` 零锁快速预绑与直接值类型 Facade（`v8_runtime.cpp` + `godot-typed-api.ts`）：** 在 `try_prebind_borrowed_node_owner_fast` 中对 `!js_turn_journal_active_fast()` 常态跳过不必要的互斥锁获取；保持值属性（如 `Node3D.position` / `Vector3`）Typed Fast Facade 直通路径（`vector3_write` 达 `133.57 ns` vs GodotJS `755.54 ns`）。
 4. **空闲表耗尽前优先排空已死亡级联队列（`v8_typed_object_arena.cpp`）：** 当单页 256 槽 `free_list` 耗尽且存在已死亡待回收记录时，在扩容新页前按需排空安全队列复用既有槽位（`invocation-lease-native-free --native-destroy-boundary` 实测 `pageCount=1`、`recordCapacity=256`，全量 `25×40` `release` 峰值工作集由 `582.7 MiB` 降至 `429.1 MiB`）。
 
 **实测（锁定封版产物与来源指纹）。**
-- `release`：`.generated-checks/native-runtime-speed/windows/release-v8-speed/jsbradge_runtime.dll`（`artifactSha256 = 2a143c531ed2f869bcc796216afde9cad81a9d967a0cbc311610bc4674fd83a5`，`71,373,824` 字节，`inputFingerprint = 11e413eac8ad78c94dd74c5b51da45bc5b8b58460a6d8afe8706f56fc0d8281f`）；
-- `test-probes`：`.generated-checks/native-runtime-speed/windows/release-v8-speed-test-probes/jsbradge_runtime.dll`（`artifactSha256 = 696370e00593f90f0ed50b9571af02497e8346cbbb0a55289d3719783a152bc3`，`71,893,504` 字节，`inputFingerprint = 5f2c2d2f5d9b25031369825373c737a07577a50825376ad724303ab3858b9679`）；
+- `release`：`.generated-checks/native-runtime-speed/windows/release-v8-speed/godottsx_runtime.dll`（`artifactSha256 = 2a143c531ed2f869bcc796216afde9cad81a9d967a0cbc311610bc4674fd83a5`，`71,373,824` 字节，`inputFingerprint = 11e413eac8ad78c94dd74c5b51da45bc5b8b58460a6d8afe8706f56fc0d8281f`）；
+- `test-probes`：`.generated-checks/native-runtime-speed/windows/release-v8-speed-test-probes/godottsx_runtime.dll`（`artifactSha256 = 696370e00593f90f0ed50b9571af02497e8346cbbb0a55289d3719783a152bc3`，`71,893,504` 字节，`inputFingerprint = 5f2c2d2f5d9b25031369825373c737a07577a50825376ad724303ab3858b9679`）；
 - 共同 `sourceFingerprint = d50c945f9c8320f7d8b582e9c9356a7535cdd14708148fbdcdfa9472bc65c434`；共同对照 Host `b6c6efe7184816b6a11e3f036460f41567835f6477d160ad7f2434a77e5945b9`（共享 V8 `13.6.233.17`）；
-- 已同步写入 `projects/basketball-comparison/jsbradge/addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll` 及对应编译后 `speed` SDK 模块，SHA256 逐项核对一致。
+- 已同步写入 `projects/basketball-comparison/godottsx/addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll` 及对应编译后 `speed` SDK 模块，SHA256 逐项核对一致。
 
 **实测（3D 篮球渲染实际项目 4-Slot ABBA 对称实测全面达标与超越）。** 在空闲独享环境下使用共同 Host 执行 `["GodotJS", "2a143c53", "2a143c53", "GodotJS"]` 对称 4 进程窗口化 3D 渲染实测（证据目录 `.generated-checks/basketball-comparison-2a143c53-20261127/pair4-eZU3NV/report.json`，两侧渲染后端、分辨率 `960x600`、VSync、DrawCalls、首屏节点数与游戏事件序列 100% 匹配）：
 - **7/7 池化 `p50` 指标同时达到并超越 GodotJS（5 项严格领先、2 项精确持平，6/7 项 `p95` 严格大幅领先）：**
-  1. `ordinaryFrame`（`n=720`）：JsBradge `p50 = 16.665 ms`、`p95 = 16.886 ms`、`max = 18.295 ms` vs GodotJS `p50 = 16.667 ms`、`p95 = 17.157 ms`、`max = 19.887 ms`（全面领先）；
-  2. `sceneProcessWindow`（`n=720`）：JsBradge `p50 = 0.068 ms`、`p95 = 0.100 ms` vs GodotJS `p50 = 0.068 ms`、`p95 = 0.120 ms`（`p50` 精确持平，`p95` 快 `-16.7%`）；
-  3. `switchSubmit`（`n=48`）：JsBradge `p50 = 0.259 ms`、`p95 = 0.346 ms`、`max = 0.503 ms` vs GodotJS `p50 = 0.317 ms`、`p95 = 0.501 ms`、`max = 0.587 ms`（`p50` 快 `-18.3%`，`p95` 快 `-30.9%`）；
-  4. `switchSubmittedToAttached`（`n=48`）：JsBradge `p50 = 0.380 ms`、`p95 = 0.738 ms`、`max = 1.459 ms` vs GodotJS `p50 = 0.493 ms`、`p95 = 1.397 ms`、`max = 2.022 ms`（`p50` 快 `-22.9%`，`p95` 快 `-47.2%`）；
-  5. `switchAttachedToReady`（`n=48`）：JsBradge `p50 = 0.013 ms`、`p95 = 0.023 ms` vs GodotJS `p50 = 0.016 ms`、`p95 = 0.026 ms`（`p50` 快 `-18.8%`）；
-  6. `switchReady`（`n=48`，完整场景切换总耗时）：JsBradge `p50 = 0.665 ms`、`p95 = 1.291 ms`、`max = 1.815 ms` vs GodotJS `p50 = 0.861 ms`、`p95 = 1.858 ms`、`max = 2.441 ms`（`p50` 快 `-196 µs` / `-22.8%`，`p95` 快 `-567 µs` / `-30.5%`）；
-  7. `switchLongestFrame`（`n=48`）：JsBradge `p50 = 16.672 ms` vs GodotJS `p50 = 16.672 ms`（精确持平 VSync 单帧周期）。
-- **生命周期与零泄漏对比（实测）：** JsBradge 预检与两轮正式进程全部满足 `cleanLifecycle = true`（卸载后存活节点 `0`、孤儿节点 `0`、活跃 JS 实例 `0`、脚本记录 `0`、待触发重生定时器全部自动取消、引擎 `ERROR/WARNING` 告警 `0` 条）；同批 GodotJS 两轮进程在退出时均产生 `11` 条 RID / Shader / Buffer / `ObjectDB` 泄漏告警（`cleanLifecycle = false`）。
+  1. `ordinaryFrame`（`n=720`）：GodotTSX `p50 = 16.665 ms`、`p95 = 16.886 ms`、`max = 18.295 ms` vs GodotJS `p50 = 16.667 ms`、`p95 = 17.157 ms`、`max = 19.887 ms`（全面领先）；
+  2. `sceneProcessWindow`（`n=720`）：GodotTSX `p50 = 0.068 ms`、`p95 = 0.100 ms` vs GodotJS `p50 = 0.068 ms`、`p95 = 0.120 ms`（`p50` 精确持平，`p95` 快 `-16.7%`）；
+  3. `switchSubmit`（`n=48`）：GodotTSX `p50 = 0.259 ms`、`p95 = 0.346 ms`、`max = 0.503 ms` vs GodotJS `p50 = 0.317 ms`、`p95 = 0.501 ms`、`max = 0.587 ms`（`p50` 快 `-18.3%`，`p95` 快 `-30.9%`）；
+  4. `switchSubmittedToAttached`（`n=48`）：GodotTSX `p50 = 0.380 ms`、`p95 = 0.738 ms`、`max = 1.459 ms` vs GodotJS `p50 = 0.493 ms`、`p95 = 1.397 ms`、`max = 2.022 ms`（`p50` 快 `-22.9%`，`p95` 快 `-47.2%`）；
+  5. `switchAttachedToReady`（`n=48`）：GodotTSX `p50 = 0.013 ms`、`p95 = 0.023 ms` vs GodotJS `p50 = 0.016 ms`、`p95 = 0.026 ms`（`p50` 快 `-18.8%`）；
+  6. `switchReady`（`n=48`，完整场景切换总耗时）：GodotTSX `p50 = 0.665 ms`、`p95 = 1.291 ms`、`max = 1.815 ms` vs GodotJS `p50 = 0.861 ms`、`p95 = 1.858 ms`、`max = 2.441 ms`（`p50` 快 `-196 µs` / `-22.8%`，`p95` 快 `-567 µs` / `-30.5%`）；
+  7. `switchLongestFrame`（`n=48`）：GodotTSX `p50 = 16.672 ms` vs GodotJS `p50 = 16.672 ms`（精确持平 VSync 单帧周期）。
+- **生命周期与零泄漏对比（实测）：** GodotTSX 预检与两轮正式进程全部满足 `cleanLifecycle = true`（卸载后存活节点 `0`、孤儿节点 `0`、活跃 JS 实例 `0`、脚本记录 `0`、待触发重生定时器全部自动取消、引擎 `ERROR/WARNING` 告警 `0` 条）；同批 GodotJS 两轮进程在退出时均产生 `11` 条 RID / Shader / Buffer / `ObjectDB` 泄漏告警（`cleanLifecycle = false`）。
 
 **实测（全套静态、正确性、生命周期与 `25×40` 非计时门禁）。** 在同一锁定双版本 DLL 上全部一次性通过：
 - 28 项当前 `public-gdextension` 活动静态、生成源码幂等、阶段来源证明与共同宿主新鲜度门禁；
@@ -27255,16 +27255,16 @@ canonical performance、长期资格和最终商业声明仍为 false。
    - 将全局唯一 `ScriptInstance` 原型单态槽位升级为按脚本类索引的 64 类单态快速派发表（C++ `ScriptClassFastDispatch::script_classes[64]` + JS `classEntries[clsSlot]`），每类独立生成并缓存单态闭包（`specRegisterHookless` / `specStart` / `specHotUpdate` / `specHotExit` / `specDestroy`），彻底消除多脚本类同场运行时的原型驱逐与多态退化；
    - 将 C++ `hot_slots` / `RuntimeFastSlotTable::slots` 与 JS `slotFlags` / `slotHandles` / `slotSourcePaths` / `slotClassIds` / `slotRecords` 从固定 `256` 槽位硬上限升级为 4 倍率动态按需扩容（`256 → 1024 → 4096 → 16384 → 65536`），同时将热控制与无钩子延迟回收环形缓冲独立为固定 `Uint32Array(264)`（`slotCtrl` / `slot_ctrl_words`），单槽位扩容零控制字拷贝。
 2. **P2 抽离严格类型检查 TS 内核源码并拆分万行编译单元：**
-   - 将内嵌于 C++ 原始字符串中的 V8 快速套件内核与控制台捕获内核抽离为独立严格 TypeScript 源码（`native/jsbradge_runtime/backends/v8/kernel/v8_fast_suite_kernel.ts`、`v8_console_capture_kernel.ts`，清理历史废弃单原型分支），经 `tools/v8-kernel-bootstrap/generate-v8-kernel-bootstrap.cjs` 严格类型检查与确定性转译生成 `.inc` 头文件（`v8_fast_suite_js.inc`、`v8_console_capture_js.inc`），接入 `build-windows-v8.cjs`（`--check` 强制自举一致性）与 `native-runtime-artifact-freshness.cjs` 输入指纹图；
+   - 将内嵌于 C++ 原始字符串中的 V8 快速套件内核与控制台捕获内核抽离为独立严格 TypeScript 源码（`native/godottsx_runtime/backends/v8/kernel/v8_fast_suite_kernel.ts`、`v8_console_capture_kernel.ts`，清理历史废弃单原型分支），经 `tools/v8-kernel-bootstrap/generate-v8-kernel-bootstrap.cjs` 严格类型检查与确定性转译生成 `.inc` 头文件（`v8_fast_suite_js.inc`、`v8_console_capture_js.inc`），接入 `build-windows-v8.cjs`（`--check` 强制自举一致性）与 `native-runtime-artifact-freshness.cjs` 输入指纹图；
    - 将原 `11,965` 行 `v8_runtime.cpp` 按职责拆分为共享内部头 `v8_runtime_internal.h` 与 4 个高内聚编译单元（`v8_runtime.cpp`、`v8_lifecycle_dispatch.cpp`、`v8_fast_console.cpp`、`v8_inspector_debug.cpp`），注册至 `runtime_sources.py`，并移除 `godot/register_types.cpp` 对 V8 后端具体头文件的跨层直接依赖。
 3. **P3 统一公共 GDExtension 门禁口径与专项回归补齐：**
    - 将活动构建与变体隔离门禁统一对齐至 `lifetimeBackend = "public-gdextension-v1"`，同步 57 份项目文档清单，新增 `tests/v8-kernel-bootstrap-regression.cjs`（`npm run test:v8-kernel-bootstrap`）与官方 Godot `4.6.2-stable` 6 脚本类 × 450 并发槽位动态扩容 + 热重载实机验证 `tests/run-v8-multiclass-dynamic-slots-validation.cjs`（`npm run test:v8-multiclass-dynamic-slots`）。
 
 **实测（锁定封版产物与来源指纹）。**
-- `release`：`.generated-checks/native-runtime-speed/windows/release-v8-speed/jsbradge_runtime.dll`（`artifactSha256 = d66624095e9658fb9c3be03ac05081ea2d62076fe0a0390b85b371e0d216ee1a`，`71,425,024` 字节，`inputFingerprint = 2d743897dfd44409f5ade7feff730413f859f1721e5f2218cffa8eb4f12cc869`）；
-- `test-probes`：`.generated-checks/native-runtime-speed/windows/release-v8-speed-test-probes/jsbradge_runtime.dll`（`artifactSha256 = 27a0f00cbaa7d17e7359cb7a4897c7b492d3eff456ff77263294c9f6c49c9adf`，`71,945,216` 字节，`inputFingerprint = fbc3ecc4ee34de22e2b8af56717990ecab0a8d3ad27f11b05cbbe06a00e13d92`）；
+- `release`：`.generated-checks/native-runtime-speed/windows/release-v8-speed/godottsx_runtime.dll`（`artifactSha256 = d66624095e9658fb9c3be03ac05081ea2d62076fe0a0390b85b371e0d216ee1a`，`71,425,024` 字节，`inputFingerprint = 2d743897dfd44409f5ade7feff730413f859f1721e5f2218cffa8eb4f12cc869`）；
+- `test-probes`：`.generated-checks/native-runtime-speed/windows/release-v8-speed-test-probes/godottsx_runtime.dll`（`artifactSha256 = 27a0f00cbaa7d17e7359cb7a4897c7b492d3eff456ff77263294c9f6c49c9adf`，`71,945,216` 字节，`inputFingerprint = fbc3ecc4ee34de22e2b8af56717990ecab0a8d3ad27f11b05cbbe06a00e13d92`）；
 - 共同 `sourceFingerprint = fe484f64a678db90c6218ca8c2441809aceac16c77c85520d683f15de6961fd5`（`121` 项编译源码 / `1,274` 项构建输入）；共同对照 Host `b6c6efe7184816b6a11e3f036460f41567835f6477d160ad7f2434a77e5945b9`（共享 V8 `13.6.233.17`）；
-- 已同步写入 `projects/basketball-comparison/jsbradge/addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll` 及 14 份 `speed` SDK 模块，SHA256 逐项校验一致。
+- 已同步写入 `projects/basketball-comparison/godottsx/addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll` 及 14 份 `speed` SDK 模块，SHA256 逐项校验一致。
 
 **实测（全套静态、多类扩容、安全、热重载与 `25×40` 非计时门禁）。** 在同一锁定双版本 DLL 上全部一次性通过：
 - P1/P2/P3 静态门禁、TS 内核自举幂等校验（`v8_kernel_bootstrap:verified:2`）、双版本新鲜度与共同宿主来源证明；
@@ -27276,11 +27276,11 @@ canonical performance、长期资格和最终商业声明仍为 false。
 
 **实测（3D 篮球渲染实际项目 4-Slot ABBA 实测 7/7 全面严格超越 GodotJS）。** 独享空闲执行 `["GodotJS", "d6662409", "d6662409", "GodotJS"]` 对称 4 进程窗口化 3D 渲染实测（`.generated-checks/basketball-comparison-d6662409-20261128/pair4-qavbzi/report.json`）：
 - **7/7 池化 `p50` 指标全部严格超越 GodotJS：** `ordinaryFrame` `16.665` vs `16.666 ms`、`sceneProcessWindow` `0.064` vs `0.068 ms`（`max` `0.923` vs `5.415 ms`）、`switchSubmit` `0.265` vs `0.294 ms`（`p95` `0.350` vs `0.584 ms`）、`switchSubmittedToAttached` `0.402` vs `0.431 ms`（`p95` `0.659` vs `1.206 ms`）、`switchAttachedToReady` `0.013` vs `0.014 ms`（`p95` `0.020` vs `0.032 ms`）、`switchReady` `0.690` vs `0.767 ms`（快 `-10.0%`，`p95` `1.025` vs `1.978 ms` 快 `-48.2%`）、`switchLongestFrame` `16.673` vs `16.675 ms`；
-- **生命周期与零泄漏：** JsBradge 预检与两轮正式进程全部满足 `cleanLifecycle = true`（`0` 条引擎泄漏告警），同批 GodotJS 两轮进程退出时均产生 `11` 条泄漏告警（`cleanLifecycle = false`）。
+- **生命周期与零泄漏：** GodotTSX 预检与两轮正式进程全部满足 `cleanLifecycle = true`（`0` 条引擎泄漏告警），同批 GodotJS 两轮进程退出时均产生 `11` 条泄漏告警（`cleanLifecycle = false`）。
 
 **实测（正式 25 场景 Canonical 基准对照 `windows-v8-canonical-mechanisms-20261128T154225Z-46920`，25/25 场景 × 5/5 进程 = 125/125 全胜）。** 独享空闲执行 5 对 × 10 进程正式对照，无重试、无补样：
 - 正式报告 `.generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20261128T154225Z-46920/canonical-mechanism-report.json` SHA256 为 `f05dd7af47e64e2ce0623dbb4a5512c948fc60c8a40c9d9e3195c6db5be869a8`，输入文件 SHA256 为 `006978211f3f2539e0ef886b080ebdcb42b66f0e634a667e608fcd83cd5c3a70`，核心对比报告 SHA256 为 `2119b9b833b8a38a6c3ffbe7b96bf8267a197983114c68906544c12c5beac5ad`；
-- **核心对比严格零落后门禁闭合：** `coreComparisonClosed = true`、`coreComparisonNoSlowerObserved = true`、`jsbradgeNotSlowerScenarios = 22`（`22/22`）、`slowerScenarios = []`；
+- **核心对比严格零落后门禁闭合：** `coreComparisonClosed = true`、`coreComparisonNoSlowerObserved = true`、`godottsxNotSlowerScenarios = 22`（`22/22`）、`slowerScenarios = []`；
 - **7/7 机制族全部 `< 0.93`（几何比 / 95% bootstrap 上界）：** `object_lifecycle = 0.867135 / 0.870320`、`receiver_method_signature = 0.700938 / 0.706444`、`property_basic_value = 0.366487 / 0.370520`（`vector3_write = 0.182744`）、`builtin_utility = 0.013055 / 0.013181`、`signal_callable = 0.922764 / 0.929159`、`variant_container = 0.559998 / 0.562617`、`packed_array = 0.620608 / 0.629931`；
 - **3/3 商业工作负载全部 `5/5` 配对进程超越 GodotJS：** `frame_mixed = 0.638755 / 0.641689`、`scene_churn = 0.967357 / 0.973976`、`data_pipeline = 0.877995 / 0.880609`；
 - **八标志与未验证边界（严格区分实测与未验证）：** `canonicalMechanismMatrixClosed = true`、`commercialWorkloadsClosed = true`、`windowsCanonicalPerformanceClosed = true`；因正式 speed 入口固定 `longSession = null`（`d6662409` 已通过三进程 12 次热重载内存观测 `1795879128451-41184`，但尚未单独重跑 30 分钟三进程官方导出模板长测，不继承 `4e1b0e49` 的 `1795478289545-18604` 长期报告），原性能报告保持 `longSessionAbsoluteMemoryClosed = false`、`windowsCanonicalCommercialClosed = false`、`runtimeModificationAllowed = false`、`finalCommercialClaimAllowed = false`、`crossPlatformSynchronizationAllowed = false`，`blockers = ["long-session:evidence-missing"]`。
@@ -27315,7 +27315,7 @@ canonical performance、长期资格和最终商业声明仍为 false。
   - `blockers = []`（零阻断项）。
 
 **四、官方 Godot `4.6.2` 独立 GDExtension 开发套件组装、9 项全链路实机验证与封印（实测）。**
-- 新增套件构建与端到端实机验收脚本 `tools/windows-v8-public-gdextension/build-and-verify-kit.cjs`，产出独立开发套件目录 `artifacts/windows-v8-public-gdextension/20261129-d6662409/JsBradge-d6662409-GDExtension-Windows-x64` 及封印压缩包 `JsBradge-d6662409-GDExtension-Windows-x64.zip`（`26,630,457` 字节 / `25.40 MiB`，SHA256 `937e9274621111db0dec5bec55add36f3c116a570b355b984fafafabb1b45fee`，`kit-manifest.json` SHA256 `2dc7041833f842a25ded24ecdce8e8bba75bd85f2a0986e1d19b0bb8fb2b4e5a`，共 `178` 个文件）；
+- 新增套件构建与端到端实机验收脚本 `tools/windows-v8-public-gdextension/build-and-verify-kit.cjs`，产出独立开发套件目录 `artifacts/windows-v8-public-gdextension/20261129-d6662409/GodotTSX-d6662409-GDExtension-Windows-x64` 及封印压缩包 `GodotTSX-d6662409-GDExtension-Windows-x64.zip`（`26,630,457` 字节 / `25.40 MiB`，SHA256 `937e9274621111db0dec5bec55add36f3c116a570b355b984fafafabb1b45fee`，`kit-manifest.json` SHA256 `2dc7041833f842a25ded24ecdce8e8bba75bd85f2a0986e1d19b0bb8fb2b4e5a`，共 `178` 个文件）；
 - 套件内置 `d6662409` `release` Runtime DLL、离线 TypeScript `5.6.3` 编译器、完整 `.d.ts` 类型声明、`speed` 运行时 SDK、`cli.cjs`（`verify` / `create` / `build` / `dev` / `run` / `export`）、VSCode 任务与调试配置模板、第三方许可证与全部正式认证报告；
 - `kit-verification-report.json` 全部 **9/9** 项实机验证一次性通过：（1）套件 178 文件 SHA256 完整性校验；（2）空白路径一键创建新工程及 `.vscode` / SourceMap 生成；（3）TypeScript 类型错误拦截且不污染原 `bundle` 与 `built.json`；（4）官方 Godot `4.6.2-stable` `--editor --import` 零报错导入；（5）官方 Godot 运行首屏渲染 `Hello TypeScript d6662409`；（6/7）运行中修改 `Player.ts` 自动增量构建并触发进程内 `reload_bundle` 热更新为 `Hot Reloaded TypeScript d6662409`（原生 `Node3D` 实例 ID 保持不变、子节点零重复泄漏），且源码断点 `res://src/Player.ts:27` 经 SourceMap 精确反向解析至 `Player.js:25` 并完成清理；（8）一键导出独立 `Game.exe` + `Game.pck` 分发目录；（9）从 `PATH` 移除 Node.js 与仓库路径后在外部纯净工作目录直接运行独立 `Game.exe` 通过且零泄漏。
 
@@ -27328,31 +27328,31 @@ canonical performance、长期资格和最终商业声明仍为 false。
 
 **一、执行授权边界与源码审计归档（实测）。**
 - 用户明确指示开启除 `macOS / iOS` 外的跨端推进，并在多选决策中敲定：（1）主线推进 `Android V8（arm64-v8a + x86_64）+ Web / 微信小游戏 / 抖音小游戏`（排除 Apple 端与桌面 Node.js）；（2）Android 采用官方原版 Godot `4.6.2` 公开 `GDExtension` + `V8 13.6.233.17` 并同时支持 `speed` 与 `compact` 双模式；（3）Android 先完成 NDK 编译、16KB 页对齐与官方签名双架构 APK 导出校验，真机/模拟器运行冒烟留待连接 `adb` 设备后执行；
-- 先完成架构决策记录 `docs/project/jsbradge-cross-platform-sync-architecture-2026-11-30.md`，并将上一阶段封印的 Windows `d6662409` / `27a0f00c` 二进制与来源证明完整归档至 `.generated-checks/sealed-baseline-d6662409-20261130/`（`137.22 MiB`）。
+- 先完成架构决策记录 `docs/project/godottsx-cross-platform-sync-architecture-2026-11-30.md`，并将上一阶段封印的 Windows `d6662409` / `27a0f00c` 二进制与来源证明完整归档至 `.generated-checks/sealed-baseline-d6662409-20261130/`（`137.22 MiB`）。
 
 **二、C++ 公开 GDExtension 跨端宏解耦与构建工具链升级（实测）。**
 1. **公开 V8 GDExtension 门控与快速线程 ID 解耦：**
-   - 在 `native/jsbradge_runtime/core/jsbradge_build_config.h` 新增 `JSBRADGE_V8_PUBLIC_TARGET`（覆盖 `_WIN32` 与 `__ANDROID__` 下的 `JSBRADGE_RUNTIME_VARIANT_V8`）与 `JSBRADGE_HAS_FAST_OS_THREAD_ID`（Windows x64 保持 `__readgsdword(0x48)`，Android 64 位启用 `static_cast<uint32_t>(gettid())`）；
-   - 将 `core/`、`godot/`、`backends/v8/` 共 298 处业务/生命周期门控从硬编码 `_WIN32` 切换为 `JSBRADGE_V8_PUBLIC_TARGET`，保留纯 Win32 OS API 的 `_WIN32` 分支并补齐 `std::chrono::steady_clock` / `std::strtod` / ISO C++20 `.template` 依赖模板消歧义与 `#if defined(__cpp_exceptions)` 异常隔离；
+   - 在 `native/godottsx_runtime/core/godottsx_build_config.h` 新增 `GODOTTSX_V8_PUBLIC_TARGET`（覆盖 `_WIN32` 与 `__ANDROID__` 下的 `GODOTTSX_RUNTIME_VARIANT_V8`）与 `GODOTTSX_HAS_FAST_OS_THREAD_ID`（Windows x64 保持 `__readgsdword(0x48)`，Android 64 位启用 `static_cast<uint32_t>(gettid())`）；
+   - 将 `core/`、`godot/`、`backends/v8/` 共 298 处业务/生命周期门控从硬编码 `_WIN32` 切换为 `GODOTTSX_V8_PUBLIC_TARGET`，保留纯 Win32 OS API 的 `_WIN32` 分支并补齐 `std::chrono::steady_clock` / `std::strtod` / ISO C++20 `.template` 依赖模板消歧义与 `#if defined(__cpp_exceptions)` 异常隔离；
 2. **Android NDK 与 Emscripten Web 侧模块工具链打通：**
-   - `native/jsbradge_runtime/SConstruct` 与 `build/scons/{runtime_sources.py,output_paths.py,v8_backend.py}` 接入 Android `arm64-v8a` / `x86_64` 的 `public-gdextension-v1` 双模式构建（`-std=c++20`、仅对 `v8_inspector_debug.cpp` 单编译单元关闭 RTTI、`-Wl,-z,max-page-size=16384`、`-Wl,--gc-sections`、`-Wl,--exclude-libs,ALL`、`-Wl,-s`）及 Web `wasm32` `-std=c++20` `-fno-exceptions` `-sSIDE_MODULE=2`；
+   - `native/godottsx_runtime/SConstruct` 与 `build/scons/{runtime_sources.py,output_paths.py,v8_backend.py}` 接入 Android `arm64-v8a` / `x86_64` 的 `public-gdextension-v1` 双模式构建（`-std=c++20`、仅对 `v8_inspector_debug.cpp` 单编译单元关闭 RTTI、`-Wl,-z,max-page-size=16384`、`-Wl,--gc-sections`、`-Wl,--exclude-libs,ALL`、`-Wl,-s`）及 Web `wasm32` `-std=c++20` `-fno-exceptions` `-sSIDE_MODULE=2`；
    - 新增 `tools/native-runtime-build-toolchain/build-android-v8.cjs` 并扩展 `native-runtime-artifact-freshness.cjs` 的 Android V8 来源指纹图，同时修复 `mini-game-host/shared-sdk/godot-typed-abi.js` 与微信/抖音 `validateTypedAbiV2Contract` 在 WASM `memory.grow` 扩容后的实时 `ArrayBuffer` 视图刷新及私有包装器契约。
 
 **三、同源 7 份跨端原生产物哈希与来源指纹清单（实测）。**
 - **6 份 V8 原生产物共享同一 `sourceFingerprint = 927eac99fe9d3fb4ce029d59b1b80528e095744c572f8d9732545660ef37b7a4`（`121` 项编译源码 / `1,274` 项构建输入）：**
-  1. Windows `speed` `release`：`.generated-checks/native-runtime-speed/windows/release-v8-speed/jsbradge_runtime.dll`（SHA256 `414d169e43b296a48b35bde549d5aad59eb1c817ce851ae8bdcc6f85807b4467`，`71,425,536` 字节，`inputFingerprint = bfdf944404dd0f750ea726c0b8c3a606727db9abb55916d1e8d049bf3ba0ab19`）；
-  2. Windows `speed` `test-probes`：`.generated-checks/native-runtime-speed/windows/release-v8-speed-test-probes/jsbradge_runtime.dll`（SHA256 `044bc78ba3c15e8b2fa63eb793c8f296917e36494f39f78f771a6aee74d57da5`，`71,945,216` 字节，`inputFingerprint = 6c5be7ef4c1bc806e95f67e565e2c6d8139f1b398f8be96f54803e7d7abd9ae5`）；
-  3. Android `compact` `arm64-v8a`：`godot-js-bridge-demo/addons/jsbradge_runtime/bin/android/release-v8/arm64/libjsbradge_runtime.so`（SHA256 `a9fd6e7643f7b67b18cad6ecfa23dd4a13924d66d498f54e5a4f8d232925c15a`，`66,337,552` 字节 / `63.26 MiB`，`inputFingerprint = 065119dd2ddef2e57ff805160db15d592f187156b1a1dc6d1a5f6dc5a83ac9c1`）；
-  4. Android `compact` `x86_64`：`godot-js-bridge-demo/addons/jsbradge_runtime/bin/android/release-v8/x86_64/libjsbradge_runtime.so`（SHA256 `9fad72ca96b08d0af6ad6cfb8e67cad3b41c1354d42e06e907554350e6b44bfd`，`65,687,008` 字节 / `62.64 MiB`，`inputFingerprint = 4be2e4b26c20a84ea467f90d37c4d3b11be089780da40a4724c8385e91d3fa5a`）；
-  5. Android `speed` `arm64-v8a`：`.generated-checks/native-runtime-speed/android/release-v8-speed/arm64/libjsbradge_runtime.so`（SHA256 `e82c8bd8b55de11a392a99334931febbafc342c5436033874340118362e2fcb8`，`77,101,840` 字节 / `73.53 MiB`，`inputFingerprint = 8b233291081091440184b14b5688fd5e82244ae9623f04126e13ac121ebfe785`）；
-  6. Android `speed` `x86_64`：`.generated-checks/native-runtime-speed/android/release-v8-speed/x86_64/libjsbradge_runtime.so`（SHA256 `f68452c3132cfb9cac40adc50237e4279d0db3b8c8a892e8784b8a41b122daa4`，`76,811,744` 字节 / `73.25 MiB`，`inputFingerprint = f96b105d168826e706cae63d07ccc0a86b9a9283dec4464e64af8f4d9e84d335`）；
+  1. Windows `speed` `release`：`.generated-checks/native-runtime-speed/windows/release-v8-speed/godottsx_runtime.dll`（SHA256 `414d169e43b296a48b35bde549d5aad59eb1c817ce851ae8bdcc6f85807b4467`，`71,425,536` 字节，`inputFingerprint = bfdf944404dd0f750ea726c0b8c3a606727db9abb55916d1e8d049bf3ba0ab19`）；
+  2. Windows `speed` `test-probes`：`.generated-checks/native-runtime-speed/windows/release-v8-speed-test-probes/godottsx_runtime.dll`（SHA256 `044bc78ba3c15e8b2fa63eb793c8f296917e36494f39f78f771a6aee74d57da5`，`71,945,216` 字节，`inputFingerprint = 6c5be7ef4c1bc806e95f67e565e2c6d8139f1b398f8be96f54803e7d7abd9ae5`）；
+  3. Android `compact` `arm64-v8a`：`godot-js-bridge-demo/addons/godottsx_runtime/bin/android/release-v8/arm64/libgodottsx_runtime.so`（SHA256 `a9fd6e7643f7b67b18cad6ecfa23dd4a13924d66d498f54e5a4f8d232925c15a`，`66,337,552` 字节 / `63.26 MiB`，`inputFingerprint = 065119dd2ddef2e57ff805160db15d592f187156b1a1dc6d1a5f6dc5a83ac9c1`）；
+  4. Android `compact` `x86_64`：`godot-js-bridge-demo/addons/godottsx_runtime/bin/android/release-v8/x86_64/libgodottsx_runtime.so`（SHA256 `9fad72ca96b08d0af6ad6cfb8e67cad3b41c1354d42e06e907554350e6b44bfd`，`65,687,008` 字节 / `62.64 MiB`，`inputFingerprint = 4be2e4b26c20a84ea467f90d37c4d3b11be089780da40a4724c8385e91d3fa5a`）；
+  5. Android `speed` `arm64-v8a`：`.generated-checks/native-runtime-speed/android/release-v8-speed/arm64/libgodottsx_runtime.so`（SHA256 `e82c8bd8b55de11a392a99334931febbafc342c5436033874340118362e2fcb8`，`77,101,840` 字节 / `73.53 MiB`，`inputFingerprint = 8b233291081091440184b14b5688fd5e82244ae9623f04126e13ac121ebfe785`）；
+  6. Android `speed` `x86_64`：`.generated-checks/native-runtime-speed/android/release-v8-speed/x86_64/libgodottsx_runtime.so`（SHA256 `f68452c3132cfb9cac40adc50237e4279d0db3b8c8a892e8784b8a41b122daa4`，`76,811,744` 字节 / `73.25 MiB`，`inputFingerprint = f96b105d168826e706cae63d07ccc0a86b9a9283dec4464e64af8f4d9e84d335`）；
 - **Web `wasm32` `SIDE_MODULE=2` 侧模块：**
-  7. `godot-js-bridge-demo/addons/jsbradge_runtime/bin/web/release/jsbradge_runtime.wasm`（SHA256 `f8bf050eafc467139cf9b4d46f6d37bb83d24289ff5097fb74cd8f88594b37f5`，`46,036,236` 字节 / `43.90 MiB`，`sourceFingerprint = 2ad54f7ecffd09c234a5882fefb520cacfb17411374d5edc88763bb45f6125b7`，`inputFingerprint = 24ccbb50e20cb33137681515aa61897ab17ee7654cd8515fa97c858da01ee643`）。
+  7. `godot-js-bridge-demo/addons/godottsx_runtime/bin/web/release/godottsx_runtime.wasm`（SHA256 `f8bf050eafc467139cf9b4d46f6d37bb83d24289ff5097fb74cd8f88594b37f5`，`46,036,236` 字节 / `43.90 MiB`，`sourceFingerprint = 2ad54f7ecffd09c234a5882fefb520cacfb17411374d5edc88763bb45f6125b7`，`inputFingerprint = 24ccbb50e20cb33137681515aa61897ab17ee7654cd8515fa97c858da01ee643`）。
 
 **四、全链路实测验收证据与未验证边界（实测）。**
 1. **Android V8 GDExtension ABI、16KB 页对齐与官方双架构签名 APK 校验通过（`.generated-checks/android-v8-gdextension-validation/1796006681224-36708/report.json`，`passed = true`）：**
-   - 4 个 `.so` 均满足 64 位 ELF（`EM_AARCH64` / `EM_X86_64`）、全部 `PT_LOAD` 段 `p_align = 16384`（满足 Android 15+ 16KB 页大小硬要求）、公开导出 `jsbradge_runtime_library_init`、零私有未定义符号、`DT_NEEDED` 仅依赖官方模板内置 NDK 系统库（`liblog.so`、`libc++_shared.so`、`libm.so`、`libdl.so`、`libc.so`）；
-   - 官方原版 Godot `4.6.2-stable` 导出双架构签名通用 APK 均一次性通过：`compact` APK（`182,813,321` 字节 / `174.34 MiB`，SHA256 `abe25890f6394374181e5495436e8489a8a44a20a4d86e25c3c7cb4bf2aca595`）与 `speed` APK（`204,702,345` 字节 / `195.22 MiB`，SHA256 `be935aba8bc73f3115d4947e18b447d934ce495d506e7bf81393ff495f5d311d`），APK 内 `lib/arm64-v8a/libjsbradge_runtime.so` 与 `lib/x86_64/libjsbradge_runtime.so` 与源产物字节级一致且 `assets/` 零原生库泄漏。
+   - 4 个 `.so` 均满足 64 位 ELF（`EM_AARCH64` / `EM_X86_64`）、全部 `PT_LOAD` 段 `p_align = 16384`（满足 Android 15+ 16KB 页大小硬要求）、公开导出 `godottsx_runtime_library_init`、零私有未定义符号、`DT_NEEDED` 仅依赖官方模板内置 NDK 系统库（`liblog.so`、`libc++_shared.so`、`libm.so`、`libdl.so`、`libc.so`）；
+   - 官方原版 Godot `4.6.2-stable` 导出双架构签名通用 APK 均一次性通过：`compact` APK（`182,813,321` 字节 / `174.34 MiB`，SHA256 `abe25890f6394374181e5495436e8489a8a44a20a4d86e25c3c7cb4bf2aca595`）与 `speed` APK（`204,702,345` 字节 / `195.22 MiB`，SHA256 `be935aba8bc73f3115d4947e18b447d934ce495d506e7bf81393ff495f5d311d`），APK 内 `lib/arm64-v8a/libgodottsx_runtime.so` 与 `lib/x86_64/libgodottsx_runtime.so` 与源产物字节级一致且 `assets/` 零原生库泄漏。
 2. **Web 官方导出、真实 Chrome Headless WASM 会话与微信/抖音小游戏 14 项契约验证全通（`npm run test:web-minigame-stage`）：**
    - 官方 Godot `4.6.2-stable` `test:godot-web-export` 导出 `godot-js-bridge-demo/build/web` 并通过导出后篮球材质校验；
    - `web-wasm-side-module-abi-regression.cjs` 与真实 Chrome Headless + Godot `4.6.2` WASM 引擎会话 `minigame-typed-abi-v2-wasm-session.cjs`（10 类 PackedArray、`80 KiB` continuation、批次失败原子回滚、队列满零副作用、循环引用容器别名）全部通过；
@@ -27365,7 +27365,7 @@ canonical performance、长期资格和最终商业声明仍为 false。
    - `macOS / iOS` 按用户要求明确排除在本轮范围外。
 
 **五、磁盘空间增量与冗余收敛台账（实测）。**
-- 本轮新增并保留：`.generated-checks/sealed-baseline-d6662409-20261130`（`137.22 MiB`）、`.generated-checks/native-runtime-speed/android`（`147.28 MiB`）、`godot-js-bridge-demo/addons/jsbradge_runtime/bin/android/release-v8`（`125.91 MiB`）、`godot-js-bridge-demo/addons/jsbradge_runtime/bin/web/release`（`43.93 MiB`）、`godot-js-bridge-demo/build/{web,wechatgame,douyingame}`（合计 `533.10 MiB`）及 Android 校验报告目录 `.generated-checks/android-v8-gdextension-validation`（收敛后 `10.28 MiB`）；
+- 本轮新增并保留：`.generated-checks/sealed-baseline-d6662409-20261130`（`137.22 MiB`）、`.generated-checks/native-runtime-speed/android`（`147.28 MiB`）、`godot-js-bridge-demo/addons/godottsx_runtime/bin/android/release-v8`（`125.91 MiB`）、`godot-js-bridge-demo/addons/godottsx_runtime/bin/web/release`（`43.93 MiB`）、`godot-js-bridge-demo/build/{web,wechatgame,douyingame}`（合计 `533.10 MiB`）及 Android 校验报告目录 `.generated-checks/android-v8-gdextension-validation`（收敛后 `10.28 MiB`）；
 - 安全清理释放：保留全部校验日志与 `report.json`，仅清理早期中间运行目录 `1796002805686-36072` 与 `1796002836535-3764` 中重复拷贝的 `proj-compact/` 临时 `.so` 副本，释放磁盘空间 **`423.09 MiB`（`443,639,189` 字节）**。
 
 
@@ -27373,8 +27373,8 @@ canonical performance、长期资格和最终商业声明仍为 false。
 
 **一、Android 实机运行暴露的两项关键根因与修复（实测）。**
 1. **Android `GodotLib.setup`（Java UI 线程）与 `GLSurfaceView$GLThread`（C++ 场景主循环线程）双线程分离导致退出未关闭绑定与主线程快速路径失配：**
-   - **首次失败保留证据（`.generated-checks/android-v8-emulator-validation/1796015279473-35400/logcat-compact-x86_64.log`）：** 首次在 MuMu 12（Android 12，`x86_64`）上运行 `compact` APK 时，6 类 × 450 槽位扩容与 `reload_bundle` 业务断言全部通过，但在 `get_tree().quit(0)` 退出阶段报 `ERROR: JSB_PUBLIC_BINDINGS_NOT_CLOSED: active Runtime at extension shutdown` 并在 `libgodot_android.so` 卸载单例绑定时触发 `GLThread` `SIGSEGV`。根因是官方原版 Godot Android 在 Activity UI 线程（`tid 4072`）执行 `dlopen` 与 `jsbradge_runtime_library_init`（捕获了 UI 线程为 `main_thread` / `main_os_thread_id`），随后在 `GLSurfaceView$GLThread`（`tid 4156`）上执行 `MODULE_INITIALIZATION_LEVEL_SCENE`、`SceneTree` 主循环、V8 会话及 `GDEXTENSION_INITIALIZATION_SCENE` 卸载；
-   - **精确修复：** 在 `native/jsbradge_runtime/core/jsbradge_public_gdextension.h`、`native/jsbradge_runtime/core/jsbradge_public_object_api.cpp` 与 `native/jsbradge_runtime/godot/register_types.cpp` 新增 `jsbradge_public_bind_scene_main_thread()`，在 `initialize_jsbradge_runtime_module(MODULE_INITIALIZATION_LEVEL_SCENE)` 入口（此时 `session_count == 0`）检测到当前线程与 `library_init` 线程不同时，安全回收预分配空闲槽位、清空主线程缓存并将 `main_thread` 与 `g_jsbradge_public_mt_tree_fast.main_os_thread_id` 原子重绑至 `GLThread`（Windows 桌面端两阶段同线程，首行无开销直接返回），同时在 `jsbradge_public_shutdown_bindings()` 支持 `is_main_thread() || library_init_thread` 安全收敛。修复后 Android `GLThread` 既完整启用 V8 主线程快速路径，也在进程退出时 100% 干净释放全部公开实例绑定。
+   - **首次失败保留证据（`.generated-checks/android-v8-emulator-validation/1796015279473-35400/logcat-compact-x86_64.log`）：** 首次在 MuMu 12（Android 12，`x86_64`）上运行 `compact` APK 时，6 类 × 450 槽位扩容与 `reload_bundle` 业务断言全部通过，但在 `get_tree().quit(0)` 退出阶段报 `ERROR: JSB_PUBLIC_BINDINGS_NOT_CLOSED: active Runtime at extension shutdown` 并在 `libgodot_android.so` 卸载单例绑定时触发 `GLThread` `SIGSEGV`。根因是官方原版 Godot Android 在 Activity UI 线程（`tid 4072`）执行 `dlopen` 与 `godottsx_runtime_library_init`（捕获了 UI 线程为 `main_thread` / `main_os_thread_id`），随后在 `GLSurfaceView$GLThread`（`tid 4156`）上执行 `MODULE_INITIALIZATION_LEVEL_SCENE`、`SceneTree` 主循环、V8 会话及 `GDEXTENSION_INITIALIZATION_SCENE` 卸载；
+   - **精确修复：** 在 `native/godottsx_runtime/core/godottsx_public_gdextension.h`、`native/godottsx_runtime/core/godottsx_public_object_api.cpp` 与 `native/godottsx_runtime/godot/register_types.cpp` 新增 `godottsx_public_bind_scene_main_thread()`，在 `initialize_godottsx_runtime_module(MODULE_INITIALIZATION_LEVEL_SCENE)` 入口（此时 `session_count == 0`）检测到当前线程与 `library_init` 线程不同时，安全回收预分配空闲槽位、清空主线程缓存并将 `main_thread` 与 `g_godottsx_public_mt_tree_fast.main_os_thread_id` 原子重绑至 `GLThread`（Windows 桌面端两阶段同线程，首行无开销直接返回），同时在 `godottsx_public_shutdown_bindings()` 支持 `is_main_thread() || library_init_thread` 安全收敛。修复后 Android `GLThread` 既完整启用 V8 主线程快速路径，也在进程退出时 100% 干净释放全部公开实例绑定。
 2. **3D 篮球场景右手系相机朝向修正与国内模拟器 DirectX/Vulkan 渲染兼容规整：**
    - 修正 `godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn` 中 `Camera3D` 从左手系迁移遗留的朝向偏差，通过标准右手系 `looking_at` 对齐球场、篮架与生成点视锥；
    - 定位国内 PC 安卓模拟器（MuMu 12 在 AMD Radeon RX6500 XT 下）DirectX（ANGLE D3D11）转译模式对离屏 3D FBO 同步像素读回（`glReadPixels` / `screencap`）触发 `901` 崩溃的宿主限制，在 `tests/run-android-v8-emulator-validation.cjs` 中改为根视口渲染 + `RenderingServer` 绘制统计与 `Camera3D.is_position_in_frustum` 无读回验证，新增脚本入口 `"test:android-v8-emulator": "node tests/run-android-v8-emulator-validation.cjs"`。
@@ -27395,7 +27395,7 @@ canonical performance、长期资格和最终商业声明仍为 false。
   5. Android `speed` `arm64-v8a`：`634440e8afb3e60bd4cd5e9b3fca809c057b17b64b935dd9df49cb964ce2642c`（`77,101,840` 字节，`inputFingerprint = 3955e6463a27626feb4a19ab2ef8333c782d1f4e32ed94e5106102a65bff0f6c`）；
   6. Android `speed` `x86_64`：`86fd870c75fbfeaba01075f8b45d3fbfac6cc318b18544ce8f86cd3bdaa28d8d`（`76,811,744` 字节，`inputFingerprint = 1a86cb6f75261c5462b7058307d1ee895b679c4377f7c8ffc46574f495ac2209`）；
 - **Web `wasm32` `SIDE_MODULE=2` 侧模块：**
-  7. `jsbradge_runtime.wasm`：`f8bf050eafc467139cf9b4d46f6d37bb83d24289ff5097fb74cd8f88594b37f5`（`46,036,236` 字节，`sourceFingerprint = d8907873f80229fbb6e8989d2e78965f895bb8007fc2fb214e1045c6bb1ffb38`）；
+  7. `godottsx_runtime.wasm`：`f8bf050eafc467139cf9b4d46f6d37bb83d24289ff5097fb74cd8f88594b37f5`（`46,036,236` 字节，`sourceFingerprint = d8907873f80229fbb6e8989d2e78965f895bb8007fc2fb214e1045c6bb1ffb38`）；
 - **门禁复核全通：** Windows `test:v8-multiclass-dynamic-slots`（`1796023384588-release-16936` / `1796023412240-test-probes-34988`）、Android 离线包与页对齐校验 `test:android-v8-gdextension`（`1796023454434-5124`）、Web/微信/抖音小游戏 14 项契约套件 `test:web-minigame-stage`（合并为 `test:cross-platform-stage`）及文档/活跃路线/中文可读性/纯净度门禁全部退出码 `0` 通过。
 
 
@@ -27419,10 +27419,10 @@ canonical performance、长期资格和最终商业声明仍为 false。
    - Typed ABI v2 实机契约：`typedAbiV2ContractPassedCount = 1`，`dispatcherBackend = "web-wasm-typed-abi"`，`abiVersion = 2`，`capabilities = 255`，`runtimeId = 2`，`elapsedMs = 742`，`continuationProbe = "passed"`（`81,920` 字节载荷，`sideEffectCount = 1`），`postRunPackageRestored = true` 并通过 `validate-douyin-minigame-package.cjs`。
 
 **三、全平台独立开发套件（支持空白新工程一键创建、热重载调试与多端独立导出）构建与洁净室 13/13 校验封印（实测）。**
-- **构建入口与套件结构：** 新增 `tools/cross-platform-public-gdextension/cli-cross-platform.cjs` 与 `tools/cross-platform-public-gdextension/build-and-verify-cross-platform-kit.cjs`（`npm run build:cross-platform-kit`），同时让 `package-wechat-minigame.cjs` 与 `package-douyin-minigame.cjs` 支持 `JSBRADGE_SOURCE_COMMIT` 脱离主仓库 Git 环境独立运行，支持开发者在任意空白外部项目执行 `create`、`build`、`watch`、`verify` 及 `export --target windows|android|web|wechat|douyin|all`；
+- **构建入口与套件结构：** 新增 `tools/cross-platform-public-gdextension/cli-cross-platform.cjs` 与 `tools/cross-platform-public-gdextension/build-and-verify-cross-platform-kit.cjs`（`npm run build:cross-platform-kit`），同时让 `package-wechat-minigame.cjs` 与 `package-douyin-minigame.cjs` 支持 `GODOTTSX_SOURCE_COMMIT` 脱离主仓库 Git 环境独立运行，支持开发者在任意空白外部项目执行 `create`、`build`、`watch`、`verify` 及 `export --target windows|android|web|wechat|douyin|all`；
 - **包含最新小游戏兼容修复的最终封印产物：**
-  - 套件目录：`artifacts/cross-platform-public-gdextension/20261130-d7f9d5e7/JsBradge-d7f9d5e7-GDExtension-CrossPlatform`（`349` 个文件，`kitManifestSha256 = d9ce1e7d1c358a6e559be80f36341823e6c9bab2053e9239bd7f65d6a41f63bd`）；
-  - 压缩分发包：`artifacts/cross-platform-public-gdextension/20261130-d7f9d5e7/JsBradge-d7f9d5e7-GDExtension-CrossPlatform.zip`（`143,458,140` 字节 / `136.81 MiB`，SHA256 `a8f1bf8769a4097527dc0e49a42c2e7c4d3a03bed80c746dfe8e3f414652e8be`）；
+  - 套件目录：`artifacts/cross-platform-public-gdextension/20261130-d7f9d5e7/GodotTSX-d7f9d5e7-GDExtension-CrossPlatform`（`349` 个文件，`kitManifestSha256 = d9ce1e7d1c358a6e559be80f36341823e6c9bab2053e9239bd7f65d6a41f63bd`）；
+  - 压缩分发包：`artifacts/cross-platform-public-gdextension/20261130-d7f9d5e7/GodotTSX-d7f9d5e7-GDExtension-CrossPlatform.zip`（`143,458,140` 字节 / `136.81 MiB`，SHA256 `a8f1bf8769a4097527dc0e49a42c2e7c4d3a03bed80c746dfe8e3f414652e8be`）；
   - 内置同源原生产物：Windows `speed` `d7f9d5e7…` / `compact` `45f7bb63…`、Android `speed`（`arm64` `634440e8…` / `x86_64` `86fd870c…`）与 `compact`（`arm64` `71522a4e…` / `x86_64` `8b6373fc…`，共享 `sourceFingerprint = 51229842df4aad767cf0541a65b836d382e034a42bfd0ad24859886857bf11d2`）及 Web `wasm32` `SIDE_MODULE=2` `f8bf050e…`；
 - **洁净室空白新工程 13/13 全链路验收报告（`artifacts/cross-platform-public-gdextension/20261130-d7f9d5e7/kit-verification-report.json` & `kit-seal-report.json`，`passed = true`）：**
   - 在与主仓库完全隔离的临时目录创建空白 Godot + TypeScript 新项目 `MyCrossPlatformGame`，依次通过：`01-cli-verify`、`02-cli-create`、`03-type-error-guard`（故意注入 TS 类型错误阻断编译）、`04-official-editor-import`（官方原版 Godot `4.6.2-stable` 导入）、`05-official-godot-smoke`、`06-live-rebuild-for-hot-reload`、`06-live-hot-reload-and-sourcemap-breakpoint`（运行期在线热重载 `reloadCount = 1` + `.ts` 行号 SourceMap 反解断点命中与清理）、`07-cli-export-all-five-platforms`（单条命令导出全部 5 个目标平台）、`08-cleanroom-windows-exe`（无源码目录裸跑导出 `.exe`）、`09-standalone-android-universal-apk`（`206,449,746` 字节双架构 16KB 页对齐签名 APK，`leakedCount = 0`）、`10-standalone-web-wasm-distribution`、`11-standalone-wechat-minigame-package`、`12-standalone-douyin-minigame-package`。
@@ -27435,27 +27435,27 @@ canonical performance、长期资格和最终商业声明仍为 false。
    - **根因：** `godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn` 此前相机机位偏后偏陡，且 `DirectionalLight3D` 的右手系 `-Z` 光照方向朝上（`basis.z.y = -0.5567`），导致橙色球场仅受天空环境光照明而呈灰蓝色且无地面阴影；同时 `project.godot` 全局开启 `msaa_3d = 3`（8x MSAA）触发小游戏 WebGL2 / 模拟器 D3D11 ANGLE 多重采样 FBO 兼容风险；
    - **修复：** 将 `Camera3D` 对齐至 Puerts 同款三分线外斜前方黄金机位 `Transform3D(0.664435, 0.52978, -0.527124, 0, 0.705327, 0.708882, 0.747346, -0.471006, 0.468644, -1.26, 10.76, 7.29)`，`DirectionalLight3D` 修正为朝下斜射 `Transform3D(0.866025, -0.383022, 0.321394, 0, 0.642788, 0.766044, -0.5, -0.663414, 0.55667, 0, 3, 0)`（并在 `headless_basketball_validation.gd` 固化 `basketball_directional_light_shines_downward` 断言），在 `project.godot` 增加 `anti_aliasing/quality/msaa_3d.web = 0` 与 `anti_aliasing/quality/msaa_3d.mobile = 0`（桌面端保持 `msaa_3d = 3`）。
 2. **MuMu 模拟器点击图标“打开卡住即闪退”修复：**
-   - **根因：** 自动化验收脚本安装到 `org.godotengine.jsbradge` 的是跑完断言自动调用 `get_tree().quit(0)` 退出的无界面冒烟 APK，用户桌面手动点击图标会看到白屏 Logo 后立即退出；
-   - **修复：** 导出常驻交互式 `BasketballDemo` 双架构签名 APK `godot-js-bridge-demo/build/android/JsBradge.apk`（`211,997,427` 字节 / `202.18 MiB`，SHA256 `1bbf25b9b8e5b2ab49cd87728b97352dd69b715967c7925146cf918c4fa397c7`）覆盖安装至 MuMu 12（`127.0.0.1:16384`），并在 `tests/run-android-v8-emulator-validation.cjs` 验收完成后恢复交互包运行，实机确认球场阳光阴影渲染正常、触屏抛物线投篮交互稳定常驻不退。
+   - **根因：** 自动化验收脚本安装到 `org.godotengine.godottsx` 的是跑完断言自动调用 `get_tree().quit(0)` 退出的无界面冒烟 APK，用户桌面手动点击图标会看到白屏 Logo 后立即退出；
+   - **修复：** 导出常驻交互式 `BasketballDemo` 双架构签名 APK `godot-js-bridge-demo/build/android/GodotTSX.apk`（`211,997,427` 字节 / `202.18 MiB`，SHA256 `1bbf25b9b8e5b2ab49cd87728b97352dd69b715967c7925146cf918c4fa397c7`）覆盖安装至 MuMu 12（`127.0.0.1:16384`），并在 `tests/run-android-v8-emulator-validation.cjs` 验收完成后恢复交互包运行，实机确认球场阳光阴影渲染正常、触屏抛物线投篮交互稳定常驻不退。
 3. **微信小游戏 `100%` 黑屏与 `37` 条 `GL_INVALID_OPERATION : glBufferData` 根因修复：**
    - **根因 A（`useIsolateContext: true` 跨 Realm WebGL 返回值零化）：** Emscripten `_emscripten_webgl_do_get_parameter_v` 使用 `ret instanceof Float32Array || ret instanceof Int32Array` 拷贝 `gl.getParameter(GL_VIEWPORT / GL_MAX_VIEWPORT_DIMS)`，跨 Realm TypedArray 导致 `instanceof` 为 `false`，视口与最大帧缓冲尺寸被零化；
    - **根因 B（Godot 4.6.2 GLES3 `MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS` 尾部索引越界与 UBO 尺寸截断）：** Godot `4.6.2` `rasterizer_scene_gles3.cpp` 固定以 `MAX_DIRECTIONAL_LIGHTS = 8` 分配平行光 UBO，并将带阴影平行光从数组尾部倒序写入 `directional_shadows[8 - 1 - 0] = index 7`。模板补丁此前将着色器宏硬编码缩减为 `4`，导致 GPU UBO 尺寸小于 C++ `glBufferData` 提交尺寸触发 `GL_INVALID_OPERATION` 且 `index 7` 阳光越界丢失；
    - **修复：** 在 `tools/godot-web-minigame-template/godot-web-minigame-template.cjs` 新增 `webgl-cross-realm-compat` 补丁（跨 Realm 数组/WebGL 对象识别 + `renderbufferStorageMultisample` 采样数上限钳制），并将着色器补丁修正为 `MAX_DIRECTIONAL_LIGHT_DATA_STRUCTS = 8`（配合 `Math.min(current, limit)` 只降不升钳制）。
 4. **抖音与微信小游戏点击报错 `canvas.getBoundingClientRect is not a function` 及 Web/WASM Typed ABI v2 对象与单例调用修复：**
    - **输入修复：** 在 `godot-web-minigame-template.cjs`、`douyin-godot-adapter.js`、`package-douyin-minigame.cjs` 与 `wechat-godot-adapter.js` 为小游戏主画布及目标节点统一补齐完整 `{ x, y, left, top, right, bottom, width, height }` `getBoundingClientRect()`；
-   - **Web/WASM Typed ABI v2 单例与对象返回修复：** 在 `native/jsbradge_runtime/web/jsbradge_typed_abi_v2.{h,cpp}` 与 `mini-game-host/shared-sdk/godot-typed-abi.js` 补齐 `JSB_TYPED_DISPATCH_SINGLETON_METHOD = 9` 与 `JSB_TYPED_DISPATCH_STATIC_METHOD = 10`（修复 `ResourceLoader.load` 与 `Input.isMouseButtonPressed` 此前误走实例 `METHOD` 返回 `-8`），并在 `encode_return_descriptor` / `encode_variant_descriptor` 中直接将 `OBJECT_HANDLE`、`OBJECT_POINTER` 与 `Variant::OBJECT` 编码为 `JSB_TYPED_ABI_VALUE_OBJECT_HANDLE`（修复 `JsBradgeTypedValueCodec::to_variant` 对 `OBJECT` 返回 `NIL` 导致 `ResourceLoader.load` 报 `JSB_TYPE_MISMATCH` 无法生成篮球的缺陷）。`native/jsbradge_runtime/web/` 不属于 V8 原生源码指纹输入，因此 Windows/Android 6 份 V8 产物二进制与 `sourceFingerprint = 51229842df4aad767cf0541a65b836d382e034a42bfd0ad24859886857bf11d2` 100% 保持不变。
+   - **Web/WASM Typed ABI v2 单例与对象返回修复：** 在 `native/godottsx_runtime/web/godottsx_typed_abi_v2.{h,cpp}` 与 `mini-game-host/shared-sdk/godot-typed-abi.js` 补齐 `JSB_TYPED_DISPATCH_SINGLETON_METHOD = 9` 与 `JSB_TYPED_DISPATCH_STATIC_METHOD = 10`（修复 `ResourceLoader.load` 与 `Input.isMouseButtonPressed` 此前误走实例 `METHOD` 返回 `-8`），并在 `encode_return_descriptor` / `encode_variant_descriptor` 中直接将 `OBJECT_HANDLE`、`OBJECT_POINTER` 与 `Variant::OBJECT` 编码为 `JSB_TYPED_ABI_VALUE_OBJECT_HANDLE`（修复 `GodotTSXTypedValueCodec::to_variant` 对 `OBJECT` 返回 `NIL` 导致 `ResourceLoader.load` 报 `JSB_TYPE_MISMATCH` 无法生成篮球的缺陷）。`native/godottsx_runtime/web/` 不属于 V8 原生源码指纹输入，因此 Windows/Android 6 份 V8 产物二进制与 `sourceFingerprint = 51229842df4aad767cf0541a65b836d382e034a42bfd0ad24859886857bf11d2` 100% 保持不变。
 5. **微信小游戏包体超限（`Error 80051: source size 213206KB exceed max limit 4MB`）商业 3 分包架构重构：**
    - **Web `.pck` 源头净身：** 在 `godot-js-bridge-demo/export_presets.cfg` 排除桌面/移动端原生库与冗余脚本副本，使 `build/web/index.pck` 从 `28.5 MB` 降至 **`5.30 MB`（`5,561,872` 字节）**；
-   - **本地自包含 3 分包架构与压缩下沉：** 在 `tools/package-wechat-minigame/package-wechat-minigame.cjs`、`tools/package-wechat-minigame/inflate-raw.cjs` 与 `wechat-host/jsbradge-minigame-compat.js` 将本地包拆分为 `main` 主包 + `godot/`、`godot-pack/`、`jsbradge_minigame_js_resources/` 三个标准微信分包（均含独立 `game.js` 入口并开启 `parallelPreloadSubpackages`）：WASM 仅保留 `.wasm.br`（配 SHA-256 Brotli q11 校验缓存），`.pck` 采用纯 JS `inflateRawBytes` 运行期解压的 `godot-pack/index.pck.deflate.bin.txt`，Generated SDK 在打包期剥离 JSDoc 注释并保持 ES2019 语法兼容（适配微信 `minified: true` 上传编译器），未压原始 `.wasm` 与审计清单自动写入 `project.config.json` `packOptions.ignore`；
+   - **本地自包含 3 分包架构与压缩下沉：** 在 `tools/package-wechat-minigame/package-wechat-minigame.cjs`、`tools/package-wechat-minigame/inflate-raw.cjs` 与 `wechat-host/godottsx-minigame-compat.js` 将本地包拆分为 `main` 主包 + `godot/`、`godot-pack/`、`godottsx_minigame_js_resources/` 三个标准微信分包（均含独立 `game.js` 入口并开启 `parallelPreloadSubpackages`）：WASM 仅保留 `.wasm.br`（配 SHA-256 Brotli q11 校验缓存），`.pck` 采用纯 JS `inflateRawBytes` 运行期解压的 `godot-pack/index.pck.deflate.bin.txt`，Generated SDK 在打包期剥离 JSDoc 注释并保持 ES2019 语法兼容（适配微信 `minified: true` 上传编译器），未压原始 `.wasm` 与审计清单自动写入 `project.config.json` `packOptions.ignore`；
    - **实测上传包体积分布（`264` 个上传文件，全量满足微信商业限制）：**
      - 主包 `main`：**`550.9 KB`（`0.54 MB`，`564,143` 字节，`<< 4 MB` 主包硬上限，较原 `213,206 KB` 缩减 `99.74%`）**；
      - 分包 `godot`（`godot/`）：**`15,380.2 KB`（`15.02 MB`，`15,749,362` 字节，`< 20 MB` 单分包上限）**；
      - 分包 `godot-pack`（`godot-pack/`）：**`4,836.0 KB`（`4.72 MB`，`4,952,069` 字节，`< 20 MB` 单分包上限）**；
-     - 分包 `jsbradge-resources`（`jsbradge_minigame_js_resources/`）：**`3,315.0 KB`（`3.24 MB`，`3,394,522` 字节，`< 20 MB` 单分包上限）**；
+     - 分包 `godottsx-resources`（`godottsx_minigame_js_resources/`）：**`3,315.0 KB`（`3.24 MB`，`3,394,522` 字节，`< 20 MB` 单分包上限）**；
      - 整包总计：**`24,082.1 KB`（`23.52 MB`，`< 30 MB` 微信小游戏总包上限）**。
 
 **二、全链路实测回归与更新版全平台独立开发套件封印（实测）。**
-- **新增真实 WebGL2 小游戏篮球生成与点击投篮端到端门禁（`tests/minigame-basketball-webgl-session-regression.cjs`，已并入 `npm run test:web-minigame-stage`）：** 直接加载打包后的 `godot/index.js`、`inflateRawBytes(godot-pack/index.pck.deflate.bin.txt)`、`jsbradge_runtime.wasm`（SHA256 `e97b1466d76fc95e6384591ee4a72b89bceef6c9e3082a5d5e4a4f714b7f87c5`）、`godot-typed-abi.js` 与瘦身后的 TS 业务包运行真实 D3D11 ANGLE WebGL2 渲染与点击事件，实测 `spawned = 2`（启动自动生成首球 + 投出后补充新球）、`shots = 1`、`nonBlackRatio = 1.000`、`warmSunlitRatio = 0.104`、零运行时错误，画面视角与阳光阴影与 Windows / Puerts / MuMu 完全一致；
+- **新增真实 WebGL2 小游戏篮球生成与点击投篮端到端门禁（`tests/minigame-basketball-webgl-session-regression.cjs`，已并入 `npm run test:web-minigame-stage`）：** 直接加载打包后的 `godot/index.js`、`inflateRawBytes(godot-pack/index.pck.deflate.bin.txt)`、`godottsx_runtime.wasm`（SHA256 `e97b1466d76fc95e6384591ee4a72b89bceef6c9e3082a5d5e4a4f714b7f87c5`）、`godot-typed-abi.js` 与瘦身后的 TS 业务包运行真实 D3D11 ANGLE WebGL2 渲染与点击事件，实测 `spawned = 2`（启动自动生成首球 + 投出后补充新球）、`shots = 1`、`nonBlackRatio = 1.000`、`warmSunlitRatio = 0.104`、零运行时错误，画面视角与阳光阴影与 Windows / Puerts / MuMu 完全一致；
 - **MuMu 12 模拟器自动化全套验收复核通过（`.generated-checks/android-v8-emulator-validation/1796064522839-35136/report.json`，`passed = true`）：** `compact`、`speed`（`x86_64` + `arm64-v8a` 转译）与 `basketball3dScene`（`ballInFrustum = true`、`shot.observed = true`、`maxLinearSpeed = 5.495`、`teardownOk = true`）全通；
 - **全平台独立开发套件同步更新封印（同日由 `93.295` 三刀深度瘦身版原地迭代更新）：** 当轮压缩包 `143,472,218` 字节（`136.83 MiB`），SHA256 `8c85237e9a23862771f1e46dfd499cad1fb44ab4f809830c74844b3b163e7e92`，`kitManifestSha256 = 8b9cc2da02347fcbce9fa56a0d3f8f2430b19ddc137c54b1983ab23d22755112`，`350` 个文件，洁净室 13/13 校验全通；最新原地更新封印见下节 `93.295`。
 
@@ -27463,21 +27463,21 @@ canonical performance、长期资格和最终商业声明仍为 false。
 ### 93.295 2026-12-01 对标 Puerts 微信小游戏三刀深度瘦身（纯底座 18.80 MB -> 9.06 MB，整包 23.52 MB -> 13.78 MB）与全平台独立套件更新封印
 
 **一、用户对照 Puerts 微信小游戏包体瓶颈定位与不重编官方 Godot 引擎的三刀深度瘦身方案（实测）。**
-- **横向对照拆解：** 本地对照工程 `reference/puerts_unity_webgl_demo/build-minigame/2_Basketball/minigame` 纯引擎+桥接底座为 `5.96 MB`（`1.25 MB` 主包 + `4.71 MB` `wasmcode`），外加 `12.29 MB` `data-package` 场景资产共 `18.26 MB`。此前 `93.294` 版 Godot 微信小游戏虽降至 `23.52 MB`，但除 `4.72 MB` `godot-pack` 资产与 `6.84 MB` 官方 Godot 引擎 WASM 外，Emscripten 动态链接符号展开胶水（`godot/index.js` `5.54 MB`）、全量静态生成 TS 绑定类库（`jsbradge-resources` `3.24 MB`）与携带 20 个 C++ 静态绑定分片及 QuickJS 的 `jsbradge_runtime.wasm.br`（`2.59 MB`，未压缩 `46.04 MB`）额外占用了约 `11.37 MB`，导致 30 MB 总包上限下留给大型游戏的纯代码空间偏小。
+- **横向对照拆解：** 本地对照工程 `reference/puerts_unity_webgl_demo/build-minigame/2_Basketball/minigame` 纯引擎+桥接底座为 `5.96 MB`（`1.25 MB` 主包 + `4.71 MB` `wasmcode`），外加 `12.29 MB` `data-package` 场景资产共 `18.26 MB`。此前 `93.294` 版 Godot 微信小游戏虽降至 `23.52 MB`，但除 `4.72 MB` `godot-pack` 资产与 `6.84 MB` 官方 Godot 引擎 WASM 外，Emscripten 动态链接符号展开胶水（`godot/index.js` `5.54 MB`）、全量静态生成 TS 绑定类库（`godottsx-resources` `3.24 MB`）与携带 20 个 C++ 静态绑定分片及 QuickJS 的 `godottsx_runtime.wasm.br`（`2.59 MB`，未压缩 `46.04 MB`）额外占用了约 `11.37 MB`，导致 30 MB 总包上限下留给大型游戏的纯代码空间偏小。
 - **在严格遵守“不重编官方 Godot `4.6.2-stable` 引擎”且“零触碰 Windows/Android V8 原生构建输入（`sourceFingerprint = 51229842df4aad767cf0541a65b836d382e034a42bfd0ad24859886857bf11d2` 100% 不变）”的前提下实施三刀瘦身：**
   1. **第一刀（`godot/index.js` 7,520 个动态链接符号展开折叠）：** 在 `tools/godot-web-minigame-template/godot-web-minigame-template.cjs` 新增 `dlink-symbol-compaction`（`patchGodotDlinkSymbolCompaction`），将 Emscripten `MAIN_MODULE` 为 C++ 侧模块生成的 7,520 条逐符号 `makeInvalidEarlyAccess` 与 `assignWasmExports` 重复语句折叠为紧凑符号表循环，使打包后的 `godot/index.js` 从 **`5,671.1 KB`（`5.54 MB`）降至 `1,014.3 KB`（`0.99 MB`，缩减 `82.1%`）**；
-  2. **第二刀（`jsbradge_minigame_js_resources/` 仿 Puerts 按需合成精简 TS SDK）：** 在 `tools/build-minigame-js-resources/build-minigame-js-resources.cjs`（及 `package-douyin-minigame.cjs`）对小游戏目标启用 `slimMiniGameGeneratedSdk`：扫描业务脚本实际引用的类与成员，裁剪未引用的静态包装方法、枚举与 Builtin Facade，内联数字 Class/Method/Property/Signal ID，并通过 `installLazyMiniGameGodotClasses`（绑定 `globalThis.Object` 规避 `godot.Object` 同名遮蔽）按需使用 `Object.defineProperty` 懒合成未显式引用的引擎返回派生类原型链，使 `jsbradge-resources` 分包从 **`3,315.0 KB`（`3.24 MB`，`3,394,522` 字节）降至 `279.9 KB`（`0.27 MB`，`286,669` 字节，缩减 `91.6%`）**；
-  3. **第三刀（`jsbradge_runtime.wasm` 轻量级动态表驱动构建 + `-Oz` 瘦身）：** 新增构建期生成脚本 `tools/native-runtime-build-toolchain/generate-web-compact-bindings.cjs`（直接从 `.tools/godot-cpp/gdextension/extension_api.json` 与 `godot-typed-object-model.manifest.json` 生成紧凑只读 POD 元数据表 `native/jsbradge_runtime/web/web_compact_bindings_data.inc`）、紧凑动态派发器 `native/jsbradge_runtime/web/web_compact_bindings.{h,cpp}` 与独立 Web 构建脚本 `native/jsbradge_runtime/web/web_sconstruct.py`（由 `build-web-release.cjs` 驱动）。在 Web 侧模块中省去 `154.5 MB` 的 20 份静态 C++ 绑定分片 `.o`、`godot_ptrcall_bindings.cpp` 与未使用的 QuickJS 引擎源码，改为基于 `ClassDB::get_method_bind` 懒缓存、`classdb_construct_object2` 继承实例绑定回调、完整保留 `JSBRADGE_TYPED_ARG_OUTPUT` 容器事务回写与 114 个 Utility 快路径，同时修复 `jsbradge_typed_abi_v2.cpp` `encode_variant_descriptor` 对 `Variant::NIL` 误分配 `VariantCell` 句柄的缺陷并开启 `-Oz` + `-Wl,--strip-debug`：
-     - `godot-js-bridge-demo/addons/jsbradge_runtime/bin/web/release/jsbradge_runtime.wasm` 未压缩体积从 **`46.04 MB`（`48,273,000+` 字节）降至 `1.83 MB`（`1,921,030` 字节，缩减 `95.9%`）**，SHA256 `47d754714987d6de54cb91b62661fe770e65ef451a7314ba07ad193702a09fff`（`sourceFingerprint = 546dc8f6e5750ad7e09a19a1f02e4c3087c81f0b4df61706e1b6b46b6269c3e3`，`inputFingerprint = 0fc8a1e57161d0e3d7a13ca809f1e8f4b25a93d6ff6ea46a6d8f18774f2a83ed`，内部未解析符号导入 `0` 项）；
-     - 微信分包内 `godot/jsbradge_runtime.wasm.br`（Brotli q11）从 **`2,652.8 KB`（`2.59 MB`）降至 `373.7 KB`（`0.36 MB`，缩减 `85.9%`）**。
+  2. **第二刀（`godottsx_minigame_js_resources/` 仿 Puerts 按需合成精简 TS SDK）：** 在 `tools/build-minigame-js-resources/build-minigame-js-resources.cjs`（及 `package-douyin-minigame.cjs`）对小游戏目标启用 `slimMiniGameGeneratedSdk`：扫描业务脚本实际引用的类与成员，裁剪未引用的静态包装方法、枚举与 Builtin Facade，内联数字 Class/Method/Property/Signal ID，并通过 `installLazyMiniGameGodotClasses`（绑定 `globalThis.Object` 规避 `godot.Object` 同名遮蔽）按需使用 `Object.defineProperty` 懒合成未显式引用的引擎返回派生类原型链，使 `godottsx-resources` 分包从 **`3,315.0 KB`（`3.24 MB`，`3,394,522` 字节）降至 `279.9 KB`（`0.27 MB`，`286,669` 字节，缩减 `91.6%`）**；
+  3. **第三刀（`godottsx_runtime.wasm` 轻量级动态表驱动构建 + `-Oz` 瘦身）：** 新增构建期生成脚本 `tools/native-runtime-build-toolchain/generate-web-compact-bindings.cjs`（直接从 `.tools/godot-cpp/gdextension/extension_api.json` 与 `godot-typed-object-model.manifest.json` 生成紧凑只读 POD 元数据表 `native/godottsx_runtime/web/web_compact_bindings_data.inc`）、紧凑动态派发器 `native/godottsx_runtime/web/web_compact_bindings.{h,cpp}` 与独立 Web 构建脚本 `native/godottsx_runtime/web/web_sconstruct.py`（由 `build-web-release.cjs` 驱动）。在 Web 侧模块中省去 `154.5 MB` 的 20 份静态 C++ 绑定分片 `.o`、`godot_ptrcall_bindings.cpp` 与未使用的 QuickJS 引擎源码，改为基于 `ClassDB::get_method_bind` 懒缓存、`classdb_construct_object2` 继承实例绑定回调、完整保留 `GODOTTSX_TYPED_ARG_OUTPUT` 容器事务回写与 114 个 Utility 快路径，同时修复 `godottsx_typed_abi_v2.cpp` `encode_variant_descriptor` 对 `Variant::NIL` 误分配 `VariantCell` 句柄的缺陷并开启 `-Oz` + `-Wl,--strip-debug`：
+     - `godot-js-bridge-demo/addons/godottsx_runtime/bin/web/release/godottsx_runtime.wasm` 未压缩体积从 **`46.04 MB`（`48,273,000+` 字节）降至 `1.83 MB`（`1,921,030` 字节，缩减 `95.9%`）**，SHA256 `47d754714987d6de54cb91b62661fe770e65ef451a7314ba07ad193702a09fff`（`sourceFingerprint = 546dc8f6e5750ad7e09a19a1f02e4c3087c81f0b4df61706e1b6b46b6269c3e3`，`inputFingerprint = 0fc8a1e57161d0e3d7a13ca809f1e8f4b25a93d6ff6ea46a6d8f18774f2a83ed`，内部未解析符号导入 `0` 项）；
+     - 微信分包内 `godot/godottsx_runtime.wasm.br`（Brotli q11）从 **`2,652.8 KB`（`2.59 MB`）降至 `373.7 KB`（`0.36 MB`，缩减 `85.9%`）**。
 
 **二、瘦身后微信/抖音包体实测分布、15 项真机级 WebGL2/WASM 回归与更新版独立套件封印（实测）。**
 - **微信小游戏上传包实测体积（`264` 个上传文件，全量遵循 `project.config.json` `packOptions.ignore`）：**
   - 主包 `main`：**`550.9 KB`（`0.54 MB`，`564,142` 字节，`<< 4 MB` 主包上限）**；
-  - 分包 `godot`（`godot/`）：**`8,444.4 KB`（`8.25 MB`，`8,647,059` 字节，含官方引擎 `index.side.wasm.br` `6,544.7 KB` + `index.wasm.br` `465.8 KB` + 折叠后 `index.js` `1,014.3 KB` + 轻量桥接 `jsbradge_runtime.wasm.br` `373.7 KB`）**；
-  - 分包 `jsbradge-resources`（`jsbradge_minigame_js_resources/`）：**`279.9 KB`（`0.27 MB`，`286,669` 字节）**；
+  - 分包 `godot`（`godot/`）：**`8,444.4 KB`（`8.25 MB`，`8,647,059` 字节，含官方引擎 `index.side.wasm.br` `6,544.7 KB` + `index.wasm.br` `465.8 KB` + 折叠后 `index.js` `1,014.3 KB` + 轻量桥接 `godottsx_runtime.wasm.br` `373.7 KB`）**；
+  - 分包 `godottsx-resources`（`godottsx_minigame_js_resources/`）：**`279.9 KB`（`0.27 MB`，`286,669` 字节）**；
   - 分包 `godot-pack`（`godot-pack/` 本地 3D 篮球资产）：**`4,836.0 KB`（`4.72 MB`，`4,952,069` 字节）**；
-  - **纯引擎 + 桥接底座合计：** **`9.06 MB`（`9,497,870` 字节，较 `93.294` 的 `18.80 MB` 净减 `9.74 MB` / `-51.8%`；其中 JsBradge 全栈桥接 WASM + 适配层 + TS SDK + 业务脚本总计仅占 `1.19 MB`）**，在微信 `30 MB` 代码总包上限下（商业项目 `.pck` 资产常规走 CDN 时）可为大型项目留出 **`~20.94 MB` 纯业务代码空间**；即使将 `4.72 MB` 3D 篮球资产全部打入本地分包，整包也仅 **`13.78 MB`（`14,449,939` 字节）**，仍富余 **`16.22 MB`** 空间；
+  - **纯引擎 + 桥接底座合计：** **`9.06 MB`（`9,497,870` 字节，较 `93.294` 的 `18.80 MB` 净减 `9.74 MB` / `-51.8%`；其中 GodotTSX 全栈桥接 WASM + 适配层 + TS SDK + 业务脚本总计仅占 `1.19 MB`）**，在微信 `30 MB` 代码总包上限下（商业项目 `.pck` 资产常规走 CDN 时）可为大型项目留出 **`~20.94 MB` 纯业务代码空间**；即使将 `4.72 MB` 3D 篮球资产全部打入本地分包，整包也仅 **`13.78 MB`（`14,449,939` 字节）**，仍富余 **`16.22 MB`** 空间；
   - **抖音小游戏包同步减重：** `godot-js-bridge-demo/build/douyingame` 同步应用全部三刀优化，目录总大小从约 `172 MB` 降至 **`122.19 MB`（`128,122,377` 字节，`122` 个文件）**。
 - **全量回归与全平台独立开发套件重新封印全通：**
   - `npm run test:web-minigame-stage` 全部 15 项测试退出码 `0` 全通（含真实浏览器 `minigame-typed-abi-v2-wasm-session.cjs` 与真实 WebGL2 3D 篮球交互回归 `minigame-basketball-webgl-session-regression.cjs`：`spawned = 2`、`shots = 1`、`nonBlackRatio = 1.000`、`warmSunlitRatio = 0.104`）；
@@ -27493,13 +27493,13 @@ canonical performance、长期资格和最终商业声明仍为 false。
      - 主引擎侧模块 `godot.side.wasm` 未压缩体积从 **`40,286,969` 字节（`38.42 MB`）降至 `30,851,513` 字节（`29.42 MB`，净减 `9.00 MB`）**；
      - 微信分包内 `godot/index.side.wasm.br`（Brotli q11）从 **`6,544.7 KB`（`6.39 MB`）降至 `4,529.6 KB`（`4.42 MB`，`4,638,343` 字节）——体积已小于本地 Puerts 对照包 `wasmcode` 的 `4,827.3 KB`（`4.71 MB`）**；
      - `godot/index.js` 同步降至 **`977.0 KB`（`0.95 MB`，`1,000,444` 字节）**。
-  2. **主包适配层 JS 精简、运行时模型表按需裁剪与冗余网页资源排除：** 在 `tools/package-wechat-minigame/wechat-json-module-wrappers.cjs`、`package-wechat-minigame.cjs` 与 `package-douyin-minigame.cjs` 按业务实际引用类集过滤 `godot-typed-object-model.runtime.json.js`（从 **`84.2 KB` 降至 `< 1 KB`**），对 `adapter/` 下小游戏兼容层去注释与缩进精简，并在 `packOptions.ignore` 排除无用网页图标与 `AudioWorklet` 脚本，使微信主包 `main` 进一步从 **`550.9 KB`（`0.54 MB`）降至 `447.1 KB`（`0.44 MB`，`457,794` 字节）**，JsBradge 全栈纯 JS（主包 `0.44 MB` + 分包 `0.27 MB` = **`0.71 MB`**）与 Puerts 纯 JS（`0.71 MB`）1:1 持平。
+  2. **主包适配层 JS 精简、运行时模型表按需裁剪与冗余网页资源排除：** 在 `tools/package-wechat-minigame/wechat-json-module-wrappers.cjs`、`package-wechat-minigame.cjs` 与 `package-douyin-minigame.cjs` 按业务实际引用类集过滤 `godot-typed-object-model.runtime.json.js`（从 **`84.2 KB` 降至 `< 1 KB`**），对 `adapter/` 下小游戏兼容层去注释与缩进精简，并在 `packOptions.ignore` 排除无用网页图标与 `AudioWorklet` 脚本，使微信主包 `main` 进一步从 **`550.9 KB`（`0.54 MB`）降至 `447.1 KB`（`0.44 MB`，`457,794` 字节）**，GodotTSX 全栈纯 JS（主包 `0.44 MB` + 分包 `0.27 MB` = **`0.71 MB`**）与 Puerts 纯 JS（`0.71 MB`）1:1 持平。
 
 **二、最终实测包体分布、15 项真机级 WebGL2/WASM 验收与全平台独立套件重新封印（实测）。**
 - **微信小游戏上传包最终体积（`258` 个上传文件）：**
   - 主包 `main`：**`447.1 KB`（`0.44 MB`，`457,794` 字节，仅占 `4 MB` 主包上限的 `11.1%`）**；
-  - 分包 `godot`（`godot/`）：**`6,353.0 KB`（`6.20 MB`，`6,505,454` 字节，含精简引擎 `index.side.wasm.br` `4,529.6 KB` + `index.wasm.br` `465.8 KB` + `index.js` `977.0 KB` + 桥接 `jsbradge_runtime.wasm.br` `373.7 KB`）**；
-  - 分包 `jsbradge-resources`（`jsbradge_minigame_js_resources/`）：**`279.9 KB`（`0.27 MB`，`286,669` 字节）**；
+  - 分包 `godot`（`godot/`）：**`6,353.0 KB`（`6.20 MB`，`6,505,454` 字节，含精简引擎 `index.side.wasm.br` `4,529.6 KB` + `index.wasm.br` `465.8 KB` + `index.js` `977.0 KB` + 桥接 `godottsx_runtime.wasm.br` `373.7 KB`）**；
+  - 分包 `godottsx-resources`（`godottsx_minigame_js_resources/`）：**`279.9 KB`（`0.27 MB`，`286,669` 字节）**；
   - 分包 `godot-pack`（`godot-pack/` 本地 3D 篮球资产）：**`4,836.0 KB`（`4.72 MB`，`4,952,069` 字节）**；
   - **纯引擎 + 桥接底座合计：** **`6.91 MB`（`7,249,917` 字节，较 `93.294` 的 `18.80 MB` 累计净减 `11.89 MB` / `-63.2%`）**，在微信 `30 MB` 代码包上限下为重度商业小游戏留出 **`23.09 MB` 纯业务代码空间**；含本地 `4.72 MB` 3D 资产整包仅 **`11.64 MB`（`12,201,986` 字节）**；
   - **抖音小游戏包同步减重：** `godot-js-bridge-demo/build/douyingame` 进一步降至 **`113.07 MB`（`118,566,171` 字节，`122` 个文件）**。
@@ -27527,7 +27527,7 @@ canonical performance、长期资格和最终商业声明仍为 false。
 - **最终上传包体积（`263` 个上传文件，磁盘零忽略 `.js` 文件）：**
   - 主包 `main`：**`472.2 KB`（`0.46 MB`，`483,541` 字节，`<< 4 MB` 主包上限）**；
   - 分包 `godot`（`godot/`）：**`6,353.5 KB`（`6.20 MB`，`6,505,985` 字节，其中主引擎 `index.side.wasm.br` `4.42 MB` 小于 Puerts `4.71 MB`）**；
-  - 分包 `jsbradge-resources`（`jsbradge_minigame_js_resources/`）：**`281.5 KB`（`0.27 MB`，`288,248` 字节）**；
+  - 分包 `godottsx-resources`（`godottsx_minigame_js_resources/`）：**`281.5 KB`（`0.27 MB`，`288,248` 字节）**；
   - 分包 `godot-pack`（`godot-pack/` 本地 3D 篮球资产）：**`4,836.0 KB`（`4.72 MB`，`4,952,069` 字节）**；
   - **纯引擎 + 桥接底座合计：** **`6.94 MB`（`7,277,774` 字节）**，在微信 `30 MB` 上限下留出 **`23.06 MB` 纯业务代码空间**；含本地 `.pck` 整包 **`11.66 MB`（`12,229,843` 字节）**；抖音包 `godot-js-bridge-demo/build/douyingame` 为 **`113.07 MB`（`118,567,101` 字节，`122` 个文件）**。
 - **全平台独立开发套件重新封印与全门禁复核通过：**
@@ -27552,29 +27552,29 @@ canonical performance、长期资格和最终商业声明仍为 false。
   - 清理驻留 `--disable-gpu` 进程并运行 `WECHAT_RUNTIME_CAPTURE_CONSOLE_SCREENSHOT=1 WECHAT_DEVTOOLS_VISUAL_MODE=godot-basketball-commercial WECHAT_DEVTOOLS_PRUNE_PROJECT_CACHE=1 npm run test:wechat-devtools-runtime` 退出码 `0` 通过（采集 `1,653` 条日志）：`status = "passed"`、`remoteAssetBaseUrl = ""`、`fatalCount = 0`、`godotRenderBlockedCount = 0`、`typedAbiV2ContractPassedCount = 1`；像素探针实测 **`warmSunlitRatio = 0.1755`、`blueCourtRatio = 0.1165`、`pitchBlackRatio = 0`**；
   - 真实窗口截图 `.generated-checks/wechat-devtools-console-runtime.png`（`1464x876`）实眼核验并经自动化像素断言通过：**左侧模拟器清晰呈现阳光照亮的橙蓝 3D 球场、立体围栏/灯柱/篮架地面阴影与白色篮球，右侧控制台零红字报错（`consoleDarkRedPixels = 6 <= 500`）**，且退出后无任何 `wechatdevtools` 进程残留；
 - **干净生产态双端重打包与 15 项 Web 小游戏阶段测试全通：**
-  - `godot-js-bridge-demo/build/wechatgame`（`remoteAssetBaseUrl: null`、`runtimeLogEndpoint: null`、`263` 个上传文件，磁盘零忽略 `.js` 文件）：主包 **`477.2 KB`（`0.47 MB`）** + `godot/` **`6.20 MB`**（含主引擎 `index.side.wasm.br` `4.42 MB` 小于 Puerts `4.71 MB`） + `jsbradge-resources/` **`0.27 MB`** = **纯底座 `6.94 MB`（`7,282,928` 字节）**，预留 **`23.06 MB`** 纯业务代码空间，含本地 `.pck` 整包 **`11.67 MB`（`12,234,997` 字节）**；抖音包 `godot-js-bridge-demo/build/douyingame` 保持 **`113.07 MB`（`118,567,101` 字节，`122` 个文件）**；
+  - `godot-js-bridge-demo/build/wechatgame`（`remoteAssetBaseUrl: null`、`runtimeLogEndpoint: null`、`263` 个上传文件，磁盘零忽略 `.js` 文件）：主包 **`477.2 KB`（`0.47 MB`）** + `godot/` **`6.20 MB`**（含主引擎 `index.side.wasm.br` `4.42 MB` 小于 Puerts `4.71 MB`） + `godottsx-resources/` **`0.27 MB`** = **纯底座 `6.94 MB`（`7,282,928` 字节）**，预留 **`23.06 MB`** 纯业务代码空间，含本地 `.pck` 整包 **`11.67 MB`（`12,234,997` 字节）**；抖音包 `godot-js-bridge-demo/build/douyingame` 保持 **`113.07 MB`（`118,567,101` 字节，`122` 个文件）**；
   - `npm run test:web-minigame-stage` 全部 15 项通过（真实 Chrome WebGL2：`spawned = 2, shots = 1, nonBlackRatio = 1.000, warmSunlitRatio = 0.104`）；
 - **全平台独立开发套件最终重新封印与全量门禁复核全通：**
-  - `artifacts/cross-platform-public-gdextension/20261201-d7f9d5e7/JsBradge-d7f9d5e7-GDExtension-CrossPlatform.zip`（`135,493,594` 字节，SHA256 `e59e367f60496169e85362fe461e0aa65818f8c3c292927e02a99f0a52aeb539`，`kitManifestSha256 = 64e9a3720a35b372f15fc81bfafb93d3b59ab6aeba1c9a27bda37d8e0ecbdc7f`，`351` 个文件）洁净室 13/13 校验全通；全部 7 项仓库主门禁复核通过。
+  - `artifacts/cross-platform-public-gdextension/20261201-d7f9d5e7/GodotTSX-d7f9d5e7-GDExtension-CrossPlatform.zip`（`135,493,594` 字节，SHA256 `e59e367f60496169e85362fe461e0aa65818f8c3c292927e02a99f0a52aeb539`，`kitManifestSha256 = 64e9a3720a35b372f15fc81bfafb93d3b59ab6aeba1c9a27bda37d8e0ecbdc7f`，`351` 个文件）洁净室 13/13 校验全通；全部 7 项仓库主门禁复核通过。
 
 
 ### 93.299 2026-12-01 微信开发者工具“模拟器长时间没有响应”卡死与 3.4 FPS 卡顿全链路优化闭环
 
 **一、实时日志时间线剖析与 5 大主线程阻塞根因（实测）。**
 - 对 `93.298` 实测 `.generated-checks/wechat-devtools-runtime-log.json` 进行逐事件耗时解剖，定位触发微信开发者工具约 `5s` 主线程心跳超时弹窗（`模拟器长时间没有响应`）及稳态帧率仅 `~3.4 FPS`（单帧 `~294 ms`，且频繁出现 `5,280~7,080 ms` 间隔）的 5 项叠加阻塞：
-  1. **启动关键路径零宏任务让出：** `loadSubpackage` 完成后，`require("./godot/index.js")` → `index.wasm` → `index.side.wasm`（`2,734 ms`）→ `jsbradge_runtime.wasm` → 103 次 `jsfunc-*.wasm` 加载 → `inflateRawBytes(5.56 MB)`（`594 ms`）→ `callMain()`（含 54 次 GLSL 着色器编译）全部仅通过微任务链连续占用 JS 主线程累计超 `12s`；
-  2. **`reportUndefinedSymbols()` 103 次未缓存同步编译与异常抛出：** `__jsbradgeConvertJsFunctionToWasm` 在微信环境中连续抛出 103 次 `new WebAssembly.Module(bytes)` 异常并对仅 32 个唯一签名的 `jsfunc-*.wasm` 重复执行 103 次同步 `new WXWebAssembly.Module(filePath)`；
+  1. **启动关键路径零宏任务让出：** `loadSubpackage` 完成后，`require("./godot/index.js")` → `index.wasm` → `index.side.wasm`（`2,734 ms`）→ `godottsx_runtime.wasm` → 103 次 `jsfunc-*.wasm` 加载 → `inflateRawBytes(5.56 MB)`（`594 ms`）→ `callMain()`（含 54 次 GLSL 着色器编译）全部仅通过微任务链连续占用 JS 主线程累计超 `12s`；
+  2. **`reportUndefinedSymbols()` 103 次未缓存同步编译与异常抛出：** `__godottsxConvertJsFunctionToWasm` 在微信环境中连续抛出 103 次 `new WebAssembly.Module(bytes)` 异常并对仅 32 个唯一签名的 `jsfunc-*.wasm` 重复执行 103 次同步 `new WXWebAssembly.Module(filePath)`；
   3. **纯 JS `.pck` 同步全量解压：** `inflateRawBytes` 连续阻塞主线程 `~594 ms` 解压 `5,561,872` 字节；
-  4. **同步着色器状态查询强制管线停顿：** `__jsbradgeReportShaderCompileStatus` 与 `__jsbradgeReportProgramLinkStatus` 在 `callMain()` 阶段同步调用 `gl.getShaderParameter(COMPILE_STATUS)` / `gl.getProgramParameter(LINK_STATUS)` 并触发 54 次日志落盘；
+  4. **同步着色器状态查询强制管线停顿：** `__godottsxReportShaderCompileStatus` 与 `__godottsxReportProgramLinkStatus` 在 `callMain()` 阶段同步调用 `gl.getShaderParameter(COMPILE_STATUS)` / `gl.getProgramParameter(LINK_STATUS)` 并触发 54 次日志落盘；
   5. **每帧事件与同步磁盘 I/O 风暴：** `receiveGodotEvent` 在每个物理步（`50 Hz`）与渲染帧（`60 Hz`）均记录 `godot-event`（`1,152` 条/次运行），叠加 `persistRuntimeLogSnapshot` 每条日志均同步执行 `fsManager.writeFileSync`，以及生产环境仍包裹 WebGL 绘制调用和重复记录 WASM 实例化日志。
 
 **二、无侵入分层优化落地与性能遥测门禁（Windows/Android 6 份 V8 原生产物二进制与 `sourceFingerprint = 51229842df4aad767cf0541a65b836d382e034a42bfd0ad24859886857bf11d2` 100% 保持不变）。**
 1. **`tools/godot-web-minigame-template/godot-web-minigame-template.cjs`：**
-   - 在 `loadDylibs` 前后及 `GodotFactory` → `__jsbradgeInitGodotModule` → `__jsbradgePreloadGodotMainPack` → `module.callMain` 阶段间插入 `setTimeout(..., 16)` 宏任务让出，释放 DevTools 模拟器 IPC 心跳与渲染响应；
-   - 为 `__jsbradgeConvertJsFunctionToWasm` 增加按 `filePath` 缓存的 `WXWebAssembly.Module` 复用与 `PathBased` 字节跳异常守卫，并新增 `__jsbradgePrewarmGodotWasmFunctionWrappers` 在 `reportUndefinedSymbols()` 前分批（每批 `6` 个、`await __jsbradgeYieldToHostEventLoop(0)` 让出）预编译全部唯一 `jsfunc-*.wasm` 包装器；
-   - 将 `godot-webgl-shader-source-profile-applied` 去重为首帧单次上报，并将 `__jsbradgeReportShaderCompileStatus` / `__jsbradgeReportProgramLinkStatus` 查询通过 `setTimeout(..., 0)` 异步延迟检测（保留 `__jsbradgeSyncShaderDiagnostics === true` 同步开关及真实编译/链接报错上报）。
+   - 在 `loadDylibs` 前后及 `GodotFactory` → `__godottsxInitGodotModule` → `__godottsxPreloadGodotMainPack` → `module.callMain` 阶段间插入 `setTimeout(..., 16)` 宏任务让出，释放 DevTools 模拟器 IPC 心跳与渲染响应；
+   - 为 `__godottsxConvertJsFunctionToWasm` 增加按 `filePath` 缓存的 `WXWebAssembly.Module` 复用与 `PathBased` 字节跳异常守卫，并新增 `__godottsxPrewarmGodotWasmFunctionWrappers` 在 `reportUndefinedSymbols()` 前分批（每批 `6` 个、`await __godottsxYieldToHostEventLoop(0)` 让出）预编译全部唯一 `jsfunc-*.wasm` 包装器；
+   - 将 `godot-webgl-shader-source-profile-applied` 去重为首帧单次上报，并将 `__godottsxReportShaderCompileStatus` / `__godottsxReportProgramLinkStatus` 查询通过 `setTimeout(..., 0)` 异步延迟检测（保留 `__godottsxSyncShaderDiagnostics === true` 同步开关及真实编译/链接报错上报）。
 2. **`wechat-host/wechat-godot-adapter.js`：**
-   - 通过 `__jsbradgeRawInstantiate` 消除 `instantiateWasmResponse` 双重包裹，避免重复触发调试器 WASM 实例化日志；
+   - 通过 `__godottsxRawInstantiate` 消除 `instantiateWasmResponse` 双重包裹，避免重复触发调试器 WASM 实例化日志；
    - 将 `inflateRawBytes` 抽取为共享 `createDeflateDecoder` 并优化非重叠 LZ77 为 `out.copyWithin`，新增按 `25 ms` 时间片让出（`setTimeout(..., 0)`）的 `inflateRawBytesAsync` 用于异步加载 `.pck`；
    - 为 `persistRuntimeLogSnapshot` 增加错误/里程碑/Node 测试 Mock 即时落盘 + 非关键日志 `250 ms` 异步 `fsManager.writeFile` 防抖；生产无日志会话时不再包裹高频 WebGL 绘制 API，并在 `wrapRequestAnimationFrame` 中记录真实帧率遥测 `avgFrameMs` / `maxFrameGapMs` / `fps`。
 3. **`tools/package-wechat-minigame/package-wechat-minigame.cjs` & `tests/run-wechat-devtools-runtime-log.cjs`：**
@@ -27590,10 +27590,10 @@ canonical performance、长期资格和最终商业声明仍为 false。
     - 高频日志噪声：`wrapperLoadLogCount` `103 -> 32`、`shaderProfileLogCount` `54 -> 1`、`godotEventLogCount` `1,152 -> 4`；
   - 像素与窗口截图：`.generated-checks/wechat-devtools-console-runtime.png`（`1464x876`）实眼与脚本双重确认：**阳光照亮 3D 球场渲染完整（`warmSunlitRatio = 0.1755`、`blueCourtRatio = 0.1165`、`pitchBlackRatio = 0`）、控制台零红字（`consoleDarkRedPixels = 6 <= 500`）、全流程无 `模拟器长时间没有响应` 卡死弹窗**。
 - **干净双端产物包体与 15 项 `test:web-minigame-stage` 全通：**
-  - `godot-js-bridge-demo/build/wechatgame`（`remoteAssetBaseUrl: null`、`runtimeLogEndpoint: ""`、`runtimeLogSession: ""`、`260` 个上传文件）：主包 **`484.9 KB`（`496,557` 字节）** + `godot/` **`6.21 MB`（`6,511,554` 字节）** + `jsbradge-resources/` **`279.9 KB`（`286,669` 字节）** = **纯底座 `6.96 MB`（`7,294,780` 字节）**，预留 **`23.04 MB`** 纯业务代码空间，含本地 `.pck`（`4,952,069` 字节）整包 **`11.68 MB`（`12,246,849` 字节）**；抖音包 `godot-js-bridge-demo/build/douyingame` 为 **`113.08 MB`（`118,573,475` 字节，`122` 个文件）**；
+  - `godot-js-bridge-demo/build/wechatgame`（`remoteAssetBaseUrl: null`、`runtimeLogEndpoint: ""`、`runtimeLogSession: ""`、`260` 个上传文件）：主包 **`484.9 KB`（`496,557` 字节）** + `godot/` **`6.21 MB`（`6,511,554` 字节）** + `godottsx-resources/` **`279.9 KB`（`286,669` 字节）** = **纯底座 `6.96 MB`（`7,294,780` 字节）**，预留 **`23.04 MB`** 纯业务代码空间，含本地 `.pck`（`4,952,069` 字节）整包 **`11.68 MB`（`12,246,849` 字节）**；抖音包 `godot-js-bridge-demo/build/douyingame` 为 **`113.08 MB`（`118,573,475` 字节，`122` 个文件）**；
   - `npm run test:web-minigame-stage` 全部 15 项通过（真实 Chrome WebGL2：`spawned=2, shots=1, nonBlackRatio=1.000, warmSunlitRatio=0.104`）。
 - **全平台独立开发套件重新封印与 7 项主门禁通过：**
-  - 新版套件 sealed 至 `artifacts/cross-platform-public-gdextension/20261201-d7f9d5e7-r2/JsBradge-d7f9d5e7-GDExtension-CrossPlatform.zip`（**`135,496,652` 字节**，SHA256 `7af2ee38250b8fa4a532ad91c2c0bbfbaac9285a3b7c9fdfcf16e622139b1b4e`，`kitManifestSha256 = d712a481d2e11122d2a57e62b163128fdf7bc00673b2bd5f36ff07f9989dbbb4`，`351` 个文件），洁净室 13/13 全平台工作流验证通过。
+  - 新版套件 sealed 至 `artifacts/cross-platform-public-gdextension/20261201-d7f9d5e7-r2/GodotTSX-d7f9d5e7-GDExtension-CrossPlatform.zip`（**`135,496,652` 字节**，SHA256 `7af2ee38250b8fa4a532ad91c2c0bbfbaac9285a3b7c9fdfcf16e622139b1b4e`，`kitManifestSha256 = d712a481d2e11122d2a57e62b163128fdf7bc00673b2bd5f36ff07f9989dbbb4`，`351` 个文件），洁净室 13/13 全平台工作流验证通过。
 
 
 ### 93.300 2026-12-01 小游戏 JS 堆锯齿、跨界桥接开销与阴影多遍渲染专项优化闭环
@@ -27602,12 +27602,12 @@ canonical performance、长期资格和最终商业声明仍为 false。
 1. **`mini-game-host/shared-sdk/godot-typed-abi.js`（Typed ABI 零池分配与视图缓存）：**
    - 在 `resolveNativeContract` 缓存单一 `DataView` 与 `Uint8Array` 实例（仅在 WASM 内存扩容切换 `ArrayBuffer` 时重建），避免每次跨界调用重复创建视图；
    - 在 `withNativeBuffers` 增加懒分配 scratch buffer 池（`16 KB` 请求 + `64 KB` 响应）与非重入单次清空（仅清零实际 `requestSize` 与 `RESPONSE_HEADER_BYTES = 32` 字节），消除每次调用成对 `_malloc/_free` 及 `64 KB` 全量 `fill(0)`（保留 `continuation` 回归所需懒分配顺序契约）；`dispatchCall` 对 `0` 参数复用常量空数组并通过单层循环编码，消灭闭包数组分配。
-2. **`wechat-host/wechat-godot-adapter.js` + `wechat-host/jsbradge-minigame-compat.js` + `tools/package-wechat-minigame/package-wechat-minigame.cjs`（共享 `Int32Array` 零分配输入 + 零克隆生命周期直通）：**
-   - 在 `wechat-godot-adapter.js` 维护 `root.__jsbradgeWebInputState = Int32Array(2)`（触摸按下/抬起与 `hide` 切后台自动清零同步），并在 `MiniResponse.prototype.arrayBuffer()` 消费完毕后主动清空未克隆流的分片引用以加快 `.pck` 读取临时缓冲释放；
-   - 在 `jsbradge-minigame-compat.js` 于加载业务 `entry` 模块前注入 `root.__jsbradgeTypedGodot` 与 `root.__jsbradgeFastSingletonHost`，正式接通 `behaviour-runtime.js` 已有的共享 `Int32Array` 零开销输入查询路径，同时在 `dispatchSingleGodotEvent` 中对高频数值 `update`/`physics_update` 帧直接跳过 `hydrateGodotPayloadValue` 与 `Object.assign` 克隆，并按实例签名检测记录 `hasAnyPhysicsUpdateBehaviour` 暴露 `root.__jsbradgeCanSkipPhysicsUpdate()`；
+2. **`wechat-host/wechat-godot-adapter.js` + `wechat-host/godottsx-minigame-compat.js` + `tools/package-wechat-minigame/package-wechat-minigame.cjs`（共享 `Int32Array` 零分配输入 + 零克隆生命周期直通）：**
+   - 在 `wechat-godot-adapter.js` 维护 `root.__godottsxWebInputState = Int32Array(2)`（触摸按下/抬起与 `hide` 切后台自动清零同步），并在 `MiniResponse.prototype.arrayBuffer()` 消费完毕后主动清空未克隆流的分片引用以加快 `.pck` 读取临时缓冲释放；
+   - 在 `godottsx-minigame-compat.js` 于加载业务 `entry` 模块前注入 `root.__godottsxTypedGodot` 与 `root.__godottsxFastSingletonHost`，正式接通 `behaviour-runtime.js` 已有的共享 `Int32Array` 零开销输入查询路径，同时在 `dispatchSingleGodotEvent` 中对高频数值 `update`/`physics_update` 帧直接跳过 `hydrateGodotPayloadValue` 与 `Object.assign` 克隆，并按实例签名检测记录 `hasAnyPhysicsUpdateBehaviour` 暴露 `root.__godottsxCanSkipPhysicsUpdate()`；
    - 在 `package-wechat-minigame.cjs` 生成的 `receiveGodotEvent` 入口处添加预 `JSON.parse` 极速跳过守卫，当无脚本实现 `PhysicsUpdate`/`FixedUpdate` 时在调用 `JSON.parse` 之前直接丢弃每秒 50 次空转 `physics_update` 载荷。
 3. **`tools/godot-web-minigame-template/godot-web-minigame-template.cjs`（释放已编译 GLSL 源码字符串）：**
-   - 在 `__jsbradgeInspectShaderCompileStatus` 确认着色器编译通过后通过 `__jsbradgeForgetShaderSource` 立即释放 `shader.__jsbradgeSource` 与 `WeakMap` 中的完整 GLSL 源码文本（保留失败诊断源码与 `__jsbradgeRetainShaderSources` 保留开关）。
+   - 在 `__godottsxInspectShaderCompileStatus` 确认着色器编译通过后通过 `__godottsxForgetShaderSource` 立即释放 `shader.__godottsxSource` 与 `WeakMap` 中的完整 GLSL 源码文本（保留失败诊断源码与 `__godottsxRetainShaderSources` 保留开关）。
 4. **`godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn`（单遍正交阴影优化）：**
    - 将 `DirectionalLight3D` 的阴影模式设置为 `directional_shadow_mode = 0`（单遍正交阴影，替代 4 级联 PSSM 重复渲染 4 遍全场景围栏几何体），重新执行 `node tests/run-godot-web-export.cjs --profile=basketball` 导出 `.pck` 并通过全部商业材质校验。
 
@@ -27618,10 +27618,10 @@ canonical performance、长期资格和最终商业声明仍为 false。
     - **帧率与稳定性：** 稳态帧率进一步提升至 **`46.88 FPS`**（**单帧均值 `avgFrameMs = 21.33 ms`、最大帧间隔 `maxFrameGapMs = 52 ms`**），`startupMs = 9,874 ms`、`fatalCount = 0`、`godotRenderBlockedCount = 0`、`godotEventLogCount = 4`；
     - **画面与截图：** 像素探针 **`warmSunlitRatio = 0.1766`、`blueCourtRatio = 0.1180`、`pitchBlackRatio = 0`**；实窗口截图 [.generated-checks/wechat-devtools-console-runtime.png](file:///e:/project/cocos/workspace/godot/JsBradge/.generated-checks/wechat-devtools-console-runtime.png) 确认单遍正交阴影与阳光球场效果清晰、`consoleDarkRedPixels = 33 <= 500`、零 `模拟器长时间没有响应` 卡死弹窗。
 - **干净双端产物包体与 15 项 `test:web-minigame-stage` 全通：**
-  - `godot-js-bridge-demo/build/wechatgame`（`260` 个上传文件）：主包 **`490.8 KB`（`502,565` 字节）** + `godot/` **`6.21 MB`（`6,512,163` 字节）** + `jsbradge-resources/` **`279.9 KB`（`286,669` 字节）** = **纯底座 `6.96 MB`（`7,301,397` 字节）**，预留 **`23.04 MB`** 纯业务空间，含本地 `.pck`（`4,952,058` 字节）整包 **`11.69 MB`（`12,253,455` 字节）**；抖音包 `godot-js-bridge-demo/build/douyingame` 为 **`113.09 MB`（`118,579,579` 字节，`122` 个文件）**；
+  - `godot-js-bridge-demo/build/wechatgame`（`260` 个上传文件）：主包 **`490.8 KB`（`502,565` 字节）** + `godot/` **`6.21 MB`（`6,512,163` 字节）** + `godottsx-resources/` **`279.9 KB`（`286,669` 字节）** = **纯底座 `6.96 MB`（`7,301,397` 字节）**，预留 **`23.04 MB`** 纯业务空间，含本地 `.pck`（`4,952,058` 字节）整包 **`11.69 MB`（`12,253,455` 字节）**；抖音包 `godot-js-bridge-demo/build/douyingame` 为 **`113.09 MB`（`118,579,579` 字节，`122` 个文件）**；
   - `npm run test:web-minigame-stage` 全部 **15/15** 通过（真实 Chrome WebGL2 投篮与渲染回归：`spawned=2, shots=1, nonBlackRatio=1.000, warmSunlitRatio=0.105`）。
 - **全平台独立开发套件重新封印与 7 项主门禁通过：**
-  - 新版套件 sealed 至 `artifacts/cross-platform-public-gdextension/20261201-d7f9d5e7-r3/JsBradge-d7f9d5e7-GDExtension-CrossPlatform.zip`（**`135,498,175` 字节**，SHA256 `9e4b42d7382d144d6e8f9979d69c68bd11e18737255d09a901ec6668f0b18bdf`，`kitManifestSha256 = 46633d69bc571c4b5dbc8f7f4fd978d4d38c23d9727a88e34d444d016e079605`，`351` 个文件），洁净室 13/13 验证通过；全部 7 项仓库主门禁复核通过。
+  - 新版套件 sealed 至 `artifacts/cross-platform-public-gdextension/20261201-d7f9d5e7-r3/GodotTSX-d7f9d5e7-GDExtension-CrossPlatform.zip`（**`135,498,175` 字节**，SHA256 `9e4b42d7382d144d6e8f9979d69c68bd11e18737255d09a901ec6668f0b18bdf`，`kitManifestSha256 = 46633d69bc571c4b5dbc8f7f4fd978d4d38c23d9727a88e34d444d016e079605`，`351` 个文件），洁净室 13/13 验证通过；全部 7 项仓库主门禁复核通过。
 
 
 ### 93.301 2026-12-01 CDP V8 堆快照剖析、dlink 惰性映射与每帧零分配彻底收敛（`93.301`）
@@ -27629,41 +27629,41 @@ canonical performance、长期资格和最终商业声明仍为 false。
 **一、通过 Chrome CDP Heap Snapshot / Allocation Sampling / CPU Profile 实测定位 V8 JS 堆臃肿与 `10s` GC 锯齿根因：**
 1. **Emscripten `dlink` 启动期全量物化 `47,701` 条函数槽位与 `7,666` 个 GOT 符号（常驻 `-10+ MB` JS 堆）：**
    - `godot/index.js` 中 `getFunctionAddress` → `updateTableMap(0, wasmTable.length)` 扫描全部 `47,701` 个 WASM 函数表槽位并调用 `wasmTable.get(i)`，迫使 V8 永久驻留 `47,701` 份 `WasmExportedFunctionData` / `WasmInternalFunction` / `WasmFuncRef` 包装器及 `1.00 MB` `WeakMap`；
-   - `updateGOT(origExports)` 与 `__jsbradgeAssignCompactWasmExports(wasmExports)` 预创建 `7,666` 个 `WebAssembly.Global` 并包装全部未引用的 `C++` 导出函数，而实际侧模块仅引用 `174` 个 `GOT` 键；
+   - `updateGOT(origExports)` 与 `__godottsxAssignCompactWasmExports(wasmExports)` 预创建 `7,666` 个 `WebAssembly.Global` 并包装全部未引用的 `C++` 导出函数，而实际侧模块仅引用 `174` 个 `GOT` 键；
 2. **`ScriptProcessorNode` 主线程音频轮询、`requestAnimationFrame` 每帧闭包与 `60 Hz` `JSON.parse` 分配（导致 `~10s` GC 锯齿与废弃警告）：**
    - 微信/小游戏宿主中的 `GodotAudioScript` 触发主线程高频 `onaudioprocess` 视图分配并输出 `[Deprecation] The ScriptProcessorNode is deprecated`；
    - 生产态 `wrapRequestAnimationFrame`、`_emscripten_webgl_do_commit_frame` 及 `receiveGodotEvent` 的 `godot.behaviour.update` 在非诊断期仍持续创建闭包与执行 `JSON.parse`；
-   - `createGodotWebAssemblyPatch` 未复制 `__jsbradgeRawInstantiate` 与 `__jsbradgeRawHost`，导致控制台重复打印 `webassembly-instantiate-started/passed`。
+   - `createGodotWebAssemblyPatch` 未复制 `__godottsxRawInstantiate` 与 `__godottsxRawHost`，导致控制台重复打印 `webassembly-instantiate-started/passed`。
 
 **二、无侵入核心落地（Windows/Android 6 份 V8 原生产物二进制与 `sourceFingerprint = 51229842df4aad767cf0541a65b836d382e034a42bfd0ad24859886857bf11d2` 100% 保持不变）。**
 1. **`tools/godot-web-minigame-template/godot-web-minigame-template.cjs`：**
-   - 新增 `patchGodotDlinkMemoryOptimization(source)`（并在 `GODOT_WEB_MINIGAME_PATCH_REGISTRY` 注册）：将 `updateTableMap` / `getFunctionAddress` 与 `GOTHandler` / `updateGOT` 改为按需惰性解析，`removeFunction` 加空表保护；收紧 `__jsbradgeAssignCompactWasmExports` 仅导出 `jsbradge_*` / `godot_*` / `gdextension_*` 动态入口；
+   - 新增 `patchGodotDlinkMemoryOptimization(source)`（并在 `GODOT_WEB_MINIGAME_PATCH_REGISTRY` 注册）：将 `updateTableMap` / `getFunctionAddress` 与 `GOTHandler` / `updateGOT` 改为按需惰性解析，`removeFunction` 加空表保护；收紧 `__godottsxAssignCompactWasmExports` 仅导出 `godottsx_*` / `godot_*` / `gdextension_*` 动态入口；
    - 在 `patchGodotAudioWorklet` 中针对小游戏运行时（`typeof wx !== "undefined" || typeof tt !== "undefined"`）对 `GodotAudioScript.create`/`start` 使用静默空实现（保留 Web 浏览器行为且不触发 Godot 音频驱动失败错误）；
-   - 在 `patchGodotRenderDiagnostics` 仅首帧或显式开启诊断会话时记录 `webgl.commit_frame`；在 `createGodotWebAssemblyPatch` 复制 `__jsbradgeRawInstantiate` 与 `__jsbradgeRawHost` 消除重复实例化日志。
-2. **`wechat-host/wechat-godot-adapter.js` + `wechat-host/jsbradge-minigame-compat.js` + `tools/package-wechat-minigame/package-wechat-minigame.cjs`：**
+   - 在 `patchGodotRenderDiagnostics` 仅首帧或显式开启诊断会话时记录 `webgl.commit_frame`；在 `createGodotWebAssemblyPatch` 复制 `__godottsxRawInstantiate` 与 `__godottsxRawHost` 消除重复实例化日志。
+2. **`wechat-host/wechat-godot-adapter.js` + `wechat-host/godottsx-minigame-compat.js` + `tools/package-wechat-minigame/package-wechat-minigame.cjs`：**
    - `wrapRequestAnimationFrame` 在生产态前 2 帧后直通原生 `requestAnimationFrame`，消除每帧闭包与每 `60` 帧日志序列化；
-   - `jsbradge-minigame-compat.js` 将 `onAsyncBehaviourError` 提升为单实例回调并增加按实际拥有无参 `Update` 的单实例缓存 `refreshLifecycleFastPaths` + `__jsbradgeTryFastUpdateTick`，`receiveGodotEvent` 对稳态 `60 Hz` `godot.behaviour.update` 帧绕过 `JSON.parse` 零拷贝直派发。
+   - `godottsx-minigame-compat.js` 将 `onAsyncBehaviourError` 提升为单实例回调并增加按实际拥有无参 `Update` 的单实例缓存 `refreshLifecycleFastPaths` + `__godottsxTryFastUpdateTick`，`receiveGodotEvent` 对稳态 `60 Hz` `godot.behaviour.update` 帧绕过 `JSON.parse` 零拷贝直派发。
 
 **三、Chrome CDP 剖析、微信开发者工具 GPU 实机、全套门禁与 `-r4` 套件封印结果（实测）：**
 - **Chrome CDP 实测堆与分配对比：** after-GC `usedJSHeapSize` 由 `28.58 MB` 降至 **`18.54 MB`（净降 `-10.04 MB`）**，`GOT` 键数 `7,666 -> 174`，`Module` 键数 `9,514 -> 2,038`，`10s` 稳态分配采样仅 **`0.094 MB`（`0.009 MB/s`）**，`5s` 高频事件 `skippedPhysics = 261`、`fastUpdateTicks = 313`、**`parsedEvents = 0`**；
 - **微信开发者工具 GPU 实机验证（`.generated-checks/wechat-devtools-runtime-log.json`）：** `status = "passed"`、`callMainMs = 3,214 ms`、`pckInflateMs = 510 ms`、稳态帧率 **`steadyStateFps = 46.74 FPS`**（`avgFrameMs = 21.4 ms`、`maxFrameGapMs = 56 ms`）、`wasmInstantiateStartedCount = 3`（重复日志清零）、`scriptProcWarnCount = 0`、`errorsCount = 0`、`warmSunlitRatio = 0.1766`、`blueCourtRatio = 0.118`、`pitchBlackRatio = 0`；
-- **干净双端产物包体与 15 项 `test:web-minigame-stage` 全通：** `godot-js-bridge-demo/build/wechatgame`（`260` 个上传文件）主包 **`505,136` 字节（`493.3 KB`）** + `godot/` **`6,513,568` 字节（`6.21 MB`）** + `jsbradge-resources/` **`286,669` 字节（`279.9 KB`）** = **纯底座 `7,305,373` 字节（`6.97 MB`）**，含本地 `.pck`（`4,951,963` 字节）整包 **`12,257,336` 字节（`11.69 MB`）**；`npm run test:web-minigame-stage` 全部 **15/15** 通过；
-- **全平台独立开发套件 `-r4` 封印与 7 项主门禁通过：** 套件 sealed 至 `artifacts/cross-platform-public-gdextension/20261201-d7f9d5e7-r4/JsBradge-d7f9d5e7-GDExtension-CrossPlatform.zip`（**`135,499,787` 字节**，SHA256 `a57c20041407cffffa5297ff972ede75f47d993aa802af987db40ef1b1bbdce6`，`kitManifestSha256 = 4c7c303d1431c9d188098a04d8c55acb6e27c4a9c3f590a8ae9bc1d5d7bd6724`，`351` 个文件），洁净室 13/13 校验全通；全部 7 项仓库主门禁复核通过。
+- **干净双端产物包体与 15 项 `test:web-minigame-stage` 全通：** `godot-js-bridge-demo/build/wechatgame`（`260` 个上传文件）主包 **`505,136` 字节（`493.3 KB`）** + `godot/` **`6,513,568` 字节（`6.21 MB`）** + `godottsx-resources/` **`286,669` 字节（`279.9 KB`）** = **纯底座 `7,305,373` 字节（`6.97 MB`）**，含本地 `.pck`（`4,951,963` 字节）整包 **`12,257,336` 字节（`11.69 MB`）**；`npm run test:web-minigame-stage` 全部 **15/15** 通过；
+- **全平台独立开发套件 `-r4` 封印与 7 项主门禁通过：** 套件 sealed 至 `artifacts/cross-platform-public-gdextension/20261201-d7f9d5e7-r4/GodotTSX-d7f9d5e7-GDExtension-CrossPlatform.zip`（**`135,499,787` 字节**，SHA256 `a57c20041407cffffa5297ff972ede75f47d993aa802af987db40ef1b1bbdce6`，`kitManifestSha256 = 4c7c303d1431c9d188098a04d8c55acb6e27c4a9c3f590a8ae9bc1d5d7bd6724`，`351` 个文件），洁净室 13/13 校验全通；全部 7 项仓库主门禁复核通过。
 
 
 ### 93.302 2026-12-01 小游戏静态单 WASM 导出模板（无 dlink 动态加载）与官方原版编辑器解耦闭环（`93.302`）
 
 **一、边界确认：官方原版 Godot 编辑器与 Windows/Android 原生 V8 运行时 100% 保持不动。**
 - 官方原版 Godot `4.6.2-stable` 编辑器（SHA256 `975bf1d254b989ee12b64df4d07da692a31175f72424baa180f1078bfc0d71b0`）100% 不改动、不要求用户替换编辑器；仅自动化定制 Web/小游戏运行时导出模板 `godot-js-bridge-demo/export_templates/web_nothreads_release.zip`；
-- Windows / Android 6 份原生 V8 GDExtension 二进制及其共同 `sourceFingerprint = 51229842df4aad767cf0541a65b836d382e034a42bfd0ad24859886857bf11d2` 100% 保持不变；原有 `dlink` 侧模块 ABI 回归与 `godot-js-bridge-demo/addons/jsbradge_runtime/bin/web/release/jsbradge_runtime.wasm` 同步保留。
+- Windows / Android 6 份原生 V8 GDExtension 二进制及其共同 `sourceFingerprint = 51229842df4aad767cf0541a65b836d382e034a42bfd0ad24859886857bf11d2` 100% 保持不变；原有 `dlink` 侧模块 ABI 回归与 `godot-js-bridge-demo/addons/godottsx_runtime/bin/web/release/godottsx_runtime.wasm` 同步保留。
 
 **二、小游戏静态单 `.wasm` 导出模板与兼容性闭环：**
-1. **`native/jsbradge_runtime/web/web_static_sconstruct.py` + `tools/godot-web-minigame-template/custom_modules/jsbradge_web_static/{config.py,SCsub,register_types.h,register_types.cpp}`：**
-   - 将 `godot-cpp`（`libgodot_cpp_web_static.a`）与 `WEB_SLIM_SOURCES`（`libjsbradge_web_static.a`）静态编译后直接链入 Godot Web `dlink_enabled=no` 单 `.wasm` 运行时，直接导出全部 `10` 个 `_jsbradge_typed_abi_*` 符号并通过 `JsBradgeStaticGDExtensionLoader` 在 `MODULE_INITIALIZATION_LEVEL_CORE` 完成自举（无需 `-sSIDE_MODULE` 与运行时 `dlopen`）；
+1. **`native/godottsx_runtime/web/web_static_sconstruct.py` + `tools/godot-web-minigame-template/custom_modules/godottsx_web_static/{config.py,SCsub,register_types.h,register_types.cpp}`：**
+   - 将 `godot-cpp`（`libgodot_cpp_web_static.a`）与 `WEB_SLIM_SOURCES`（`libgodottsx_web_static.a`）静态编译后直接链入 Godot Web `dlink_enabled=no` 单 `.wasm` 运行时，直接导出全部 `10` 个 `_godottsx_typed_abi_*` 符号并通过 `GodotTSXStaticGDExtensionLoader` 在 `MODULE_INITIALIZATION_LEVEL_CORE` 完成自举（无需 `-sSIDE_MODULE` 与运行时 `dlopen`）；
    - 通过 `npm run build:web-minigame-static-template` 生成 `godot-js-bridge-demo/export_templates/web_nothreads_release.zip`（**`7,144,849` 字节**，SHA256 `b5eb6889ef317c24c3696e1ccb295f51dcd90f540177d2acb8e779d4ff367280`，内含单 `index.wasm` `30,186,721` 字节、`index.js` `262,077` 字节、`10` 个 Typed ABI 导出）。
 2. **`tools/godot-web-minigame-template/godot-web-minigame-template.cjs` + 微信/抖音打包器 + `mini-game-host/shared-sdk/commercial-manifest.js`：**
-   - 更新 `godot-js-bridge-demo/export_presets.cfg` 与 `jsbradge_runtime.gdextension`，通过 `Object.defineProperty(Module,"wasmMemory",...)` 与 `module.copyToFS(...)` 规避 `dlink_enabled=no` 下 Emscripten 未导出符号陷阱访问；
-   - 打包器自动识别静态单 `.wasm` 模式，彻底剔除 `index.side.wasm`、`jsbradge_runtime.wasm`、`*.dylink.bin.txt` 与全部 `jsfunc-*.wasm`，由 `resolveGodotTypedAbiBridge()` 直接对接主模块静态导出；`package-wechat-minigame` 产出 `godot/index.wasm.br`（**`4,844,339` 字节**）。
+   - 更新 `godot-js-bridge-demo/export_presets.cfg` 与 `godottsx_runtime.gdextension`，通过 `Object.defineProperty(Module,"wasmMemory",...)` 与 `module.copyToFS(...)` 规避 `dlink_enabled=no` 下 Emscripten 未导出符号陷阱访问；
+   - 打包器自动识别静态单 `.wasm` 模式，彻底剔除 `index.side.wasm`、`godottsx_runtime.wasm`、`*.dylink.bin.txt` 与全部 `jsfunc-*.wasm`，由 `resolveGodotTypedAbiBridge()` 直接对接主模块静态导出；`package-wechat-minigame` 产出 `godot/index.wasm.br`（**`4,844,339` 字节**）。
 
 **三、Chrome CDP JS 堆实测、15 项全阶段验证、双端包体与 `-r5` 套件封印（实测）：**
 - **Chrome CDP 实测堆与启动收敛（vs `93.301`）：**
@@ -27671,9 +27671,9 @@ canonical performance、长期资格和最终商业声明仍为 false。
   - after-GC `usedJSHeapSize` 由 `93.301` 的 `18.54 MB` 降至 **`8.44 MB`（净降 `-10.10 MB / -54.5%`）**（`cdpUsedBefore10sMB = 8.509`、`cdpUsedAfter10sBeforeGcMB = 9.332`、`allocDelta10sMB = 0.823`、`perfMemUsedMB = 14.623`、`perfMemTotalMB = 15.653`）。
 - **15 项 `test:web-minigame-stage` 与双端包体实测：**
   - `npm run test:web-minigame-stage` 全部 **15/15** 通过（含真实 Chrome WebGL2 篮球场景与投篮回归：`spawned=2, shots=1, nonBlackRatio=1.000, warmSunlitRatio=0.105`）；
-  - `node tests/validate-wechat-minigame-package.cjs` 与 `node tests/validate-douyin-minigame-package.cjs` 通过：`godot-js-bridge-demo/build/wechatgame`（干净态 `runtimeLogEndpoint = ""`、`runtimeLogSession = ""`，上传文件 **`90` 个**，对比原 `260` 个）主包 **`461,735` 字节（`450.9 KB`）** + `godot/` **`5,200,505` 字节（`4.96 MB`）** + `jsbradge-resources/` **`286,669` 字节（`279.9 KB`）** = **纯底座 `5,948,909` 字节（`5.67 MB`）**（较 `93.301` 的 `6.97 MB` 再降 `-1.30 MB`，在 `30 MiB` 限额下预留 **`25,508,371` 字节 / `24.33 MB`** 业务空间），含本地 `.pck`（`godot-pack/` `4,952,074` 字节）总上传体积 **`10,900,983` 字节（`10.40 MB`）**；`godot-js-bridge-demo/build/douyingame` 共 `120` 个文件、`113,899,127` 字节（`108.62 MB`）。
+  - `node tests/validate-wechat-minigame-package.cjs` 与 `node tests/validate-douyin-minigame-package.cjs` 通过：`godot-js-bridge-demo/build/wechatgame`（干净态 `runtimeLogEndpoint = ""`、`runtimeLogSession = ""`，上传文件 **`90` 个**，对比原 `260` 个）主包 **`461,735` 字节（`450.9 KB`）** + `godot/` **`5,200,505` 字节（`4.96 MB`）** + `godottsx-resources/` **`286,669` 字节（`279.9 KB`）** = **纯底座 `5,948,909` 字节（`5.67 MB`）**（较 `93.301` 的 `6.97 MB` 再降 `-1.30 MB`，在 `30 MiB` 限额下预留 **`25,508,371` 字节 / `24.33 MB`** 业务空间），含本地 `.pck`（`godot-pack/` `4,952,074` 字节）总上传体积 **`10,900,983` 字节（`10.40 MB`）**；`godot-js-bridge-demo/build/douyingame` 共 `120` 个文件、`113,899,127` 字节（`108.62 MB`）。
 - **全平台独立开发套件 `-r5` 封印：**
-  - `node tools/cross-platform-public-gdextension/build-and-verify-cross-platform-kit.cjs artifacts/cross-platform-public-gdextension/20261201-d7f9d5e7-r5` 退出码 `0` 通过：zip **`artifacts/cross-platform-public-gdextension/20261201-d7f9d5e7-r5/JsBradge-d7f9d5e7-GDExtension-CrossPlatform.zip`**（**`142,617,207` 字节**，SHA256 `b51c4191c9b4d6f6ce9be48275f4a6ed4ddc45d15e0d3d8e672e4d9b59592976`，`kitManifestSha256 = e67d415deb128637859eeb6c5b6ab403b05baa8bbb5b084536ccb83099b6f91b`，`357` 个文件），洁净室 **13/13** 校验全通（含 Check 10 `wasmMode = "static-single-wasm"`），Windows/Android 6 份 V8 产物 `sourceFingerprint` 保持 `51229842df4aad767cf0541a65b836d382e034a42bfd0ad24859886857bf11d2`；全部 7 项仓库主门禁复核通过。
+  - `node tools/cross-platform-public-gdextension/build-and-verify-cross-platform-kit.cjs artifacts/cross-platform-public-gdextension/20261201-d7f9d5e7-r5` 退出码 `0` 通过：zip **`artifacts/cross-platform-public-gdextension/20261201-d7f9d5e7-r5/GodotTSX-d7f9d5e7-GDExtension-CrossPlatform.zip`**（**`142,617,207` 字节**，SHA256 `b51c4191c9b4d6f6ce9be48275f4a6ed4ddc45d15e0d3d8e672e4d9b59592976`，`kitManifestSha256 = e67d415deb128637859eeb6c5b6ab403b05baa8bbb5b084536ccb83099b6f91b`，`357` 个文件），洁净室 **13/13** 校验全通（含 Check 10 `wasmMode = "static-single-wasm"`），Windows/Android 6 份 V8 产物 `sourceFingerprint` 保持 `51229842df4aad767cf0541a65b836d382e034a42bfd0ad24859886857bf11d2`；全部 7 项仓库主门禁复核通过。
 - **微信开发者工具真机窗口验收受阻边界说明（未虚报通过）：**
   - 本机 Windows 桌面自 `2026-12-01 18:31:02` 进入锁屏状态（`LogonUI.exe` 运行中）；以未改动参考项目 `.generated-checks/puerts-reference/basketball-wechat-package` 执行 15 秒隔离打开探针复现完全相同的 `FileUtils initAll` 后白屏停滞（`clientWindowStart = false`、`hybirdLog = false`），确认为锁屏环境下微信开发者工具 GPU 客户端窗口创建受限，与静态单 WASM 包体无关。因此 `93.302` 的微信开发者工具真机 GPU 实窗口截图与 `Performance monitor` 面板实测待解锁桌面后补跑复验。
 
@@ -27694,17 +27694,17 @@ canonical performance、长期资格和最终商业声明仍为 false。
   - [minigame-basketball-webgl-session-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/minigame-basketball-webgl-session-regression.cjs) 新增投篮后 `2.2s` 真实 3D 物理高度断言通过：`spawned = 2`、`shots = 1`、`firstBallY = 1.067`（稳定在球场地面上方弹跳，未沉入地底）、`nonBlackRatio = 1.000`、`warmSunlitRatio = 0.105`。
 - **微信开发者工具静态单 `.wasm` GPU 实机 + 实窗口截图全面闭合（`.generated-checks/wechat-devtools-runtime-log.json` 与 `.generated-checks/wechat-devtools-console-runtime.png`）：**
   - 桌面解锁后执行 `WECHAT_DEVTOOLS_PRUNE_PROJECT_CACHE="1" WECHAT_MINIGAME_RENDER_STRATEGY="godot-webgl-direct" WECHAT_DEVTOOLS_VISUAL_MODE="godot-basketball-commercial" WECHAT_RUNTIME_CAPTURE_CONSOLE_SCREENSHOT="1" npm run test:wechat-devtools-runtime` 退出码 `0` 通过：`status = "passed"`、`received = 1,924`、`fatalCount = 0`、`abortRejectionCount = 0`、`errLogCount = 0`、`scriptProcWarnCount = 0`、`godotRenderBlocked = false`；
-  - **静态单 WASM 启动与帧率实测：** `wasmInstantiateStartedCount = 1`（仅 `godot/index.wasm`，彻底消除 `index.side.wasm`、`jsbradge_runtime.wasm` 与 `ScriptProcessorNode` 警告）、`startupMs = 9,955 ms`、`pckInflateMs = 592 ms`、`callMainMs = 3,857 ms`、**`steadyStateFps = 47.45 FPS`**（`avgFrameMs = 21.07 ms`、`maxFrameGapMs = 46 ms`）、`wrapperLoadLogCount = 0`、`shaderProfileLogCount = 1`；
+  - **静态单 WASM 启动与帧率实测：** `wasmInstantiateStartedCount = 1`（仅 `godot/index.wasm`，彻底消除 `index.side.wasm`、`godottsx_runtime.wasm` 与 `ScriptProcessorNode` 警告）、`startupMs = 9,955 ms`、`pckInflateMs = 592 ms`、`callMainMs = 3,857 ms`、**`steadyStateFps = 47.45 FPS`**（`avgFrameMs = 21.07 ms`、`maxFrameGapMs = 46 ms`）、`wrapperLoadLogCount = 0`、`shaderProfileLogCount = 1`；
   - **像素探针与实窗口截图：** 第 3/10/30 帧均呈完整阳光 3D 球场（`warmSunlitRatio = 0.1766`、`blueCourtRatio = 0.118`、`pitchBlackRatio = 0`、`nonBlackRatio = 1`），`1464x876` 实窗口截图确认阳光球场与控制台零红字（`consoleDarkRedPixels = 33 <= 500`）。
 - **干净双端产物包体与 7 项主门禁通过：**
-  - `node tests/validate-wechat-minigame-package.cjs` 与 `node tests/validate-douyin-minigame-package.cjs` 通过：`godot-js-bridge-demo/build/wechatgame`（`postRunPackage.restored = true`，上传文件 **`90` 个**）主包 **`465,338` 字节（`454.4 KB`）** + `godot/` **`5,200,640` 字节（`4.96 MB`）** + `jsbradge-resources/` **`286,669` 字节（`279.9 KB`）** = **纯底座 `5,952,647` 字节（`5.68 MB`）**，含新重导碰撞体的本地 `.pck`（`godot-pack/` `6,385,524` 字节）总上传体积 **`12,338,171` 字节（`11.77 MB`）**；`godot-js-bridge-demo/build/douyingame` 共 `120` 个文件、`115,528,526` 字节（`110.18 MB`）；全部 7 项仓库主门禁复核通过。
+  - `node tests/validate-wechat-minigame-package.cjs` 与 `node tests/validate-douyin-minigame-package.cjs` 通过：`godot-js-bridge-demo/build/wechatgame`（`postRunPackage.restored = true`，上传文件 **`90` 个**）主包 **`465,338` 字节（`454.4 KB`）** + `godot/` **`5,200,640` 字节（`4.96 MB`）** + `godottsx-resources/` **`286,669` 字节（`279.9 KB`）** = **纯底座 `5,952,647` 字节（`5.68 MB`）**，含新重导碰撞体的本地 `.pck`（`godot-pack/` `6,385,524` 字节）总上传体积 **`12,338,171` 字节（`11.77 MB`）**；`godot-js-bridge-demo/build/douyingame` 共 `120` 个文件、`115,528,526` 字节（`110.18 MB`）；全部 7 项仓库主门禁复核通过。
 
 
 ### 93.304 2026-12-02 微信真机 wx.createWebAudioContext + Godot Sample 音频贯通与高性能（speed）新版套件 20261202-d7f9d5e7-r6 封印（`93.304`）
 
 **一、微信真机 `wx.createWebAudioContext()` 与 Godot 4.6 `Sample` 播放模式接通（不改动官方原版 Godot 4.6.2 编辑器，Windows/Android 6 份 V8 原生产物及其 `sourceFingerprint = 51229842df4aad767cf0541a65b836d382e034a42bfd0ad24859886857bf11d2` 100% 保持不变）：**
 1. **[wechat-godot-adapter.js](file:///e:/project/cocos/workspace/godot/JsBradge/wechat-host/wechat-godot-adapter.js)（`installAudioContextFallback`）：**
-   - 当无浏览器原生 `AudioContext` / `webkitAudioContext` 时优先调用微信真机 `wx.createWebAudioContext()` 并包装真实 `AudioNode` / `AudioBuffer`：补齐 `destination.channelCount = 2`、链式 `.connect(dest)`（始终返回目标包装节点并解包 `__jsbradgeRawAudioNode`）、缺失的 `AudioBuffer.copyToChannel`、`addEventListener("ended")` 到 `onended` 转发、`createChannelSplitter/Merger` 降级透传，以及首次 `touchstart` 自动 `resume()` 解锁；仅当宿主无 `wx.createWebAudioContext` 或创建抛错时退回静音 `MiniAudioContext`。
+   - 当无浏览器原生 `AudioContext` / `webkitAudioContext` 时优先调用微信真机 `wx.createWebAudioContext()` 并包装真实 `AudioNode` / `AudioBuffer`：补齐 `destination.channelCount = 2`、链式 `.connect(dest)`（始终返回目标包装节点并解包 `__godottsxRawAudioNode`）、缺失的 `AudioBuffer.copyToChannel`、`addEventListener("ended")` 到 `onended` 转发、`createChannelSplitter/Merger` 降级透传，以及首次 `touchstart` 自动 `resume()` 解锁；仅当宿主无 `wx.createWebAudioContext` 或创建抛错时退回静音 `MiniAudioContext`。
 2. **[godot-web-minigame-template.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godot-web-minigame-template/godot-web-minigame-template.cjs) + [project.godot](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/project.godot) + 套件模板：**
    - 在 `patchGodotAudioWorklet` 中让 `GodotAudio.SampleNode.connectPositionWorklet` 在无 `AudioWorkletNode` 或小游戏环境（`wx` / `tt`）直接跳过 `AudioWorkletNode` 并直接触发 `this.start()`，同时以 `AudioContext.currentTime - _sourceStartTime` 维持 `getPlaybackPosition()` 进度查询；
    - 在示例工程与跨平台套件模板 `project.godot` 的 `[audio]` 节点启用 `general/default_playback_type.web = 1`（Godot 4.6 `PLAYBACK_TYPE_SAMPLE`，无需 `AudioWorklet` 与 `ScriptProcessorNode`，不改变 Windows/Android 原生端音频配置）。
@@ -27714,10 +27714,10 @@ canonical performance、长期资格和最终商业声明仍为 false。
   - [godot-web-minigame-template-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/godot-web-minigame-template-regression.cjs) 新增真实模拟 `wx.createWebAudioContext()` VM 沙箱回归（校验链式 `createGain().connect(...).connect(destination)`、`copyToChannel` 拷贝与 `createBufferSource().start()` 透传）及无 `AudioContext` 兜底回归；
   - [minigame-basketball-webgl-session-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/minigame-basketball-webgl-session-regression.cjs) 实测通过：`spawned = 2`、`shots = 1`、`firstBallY = 1.062`、`nonBlackRatio = 1.000`、`warmSunlitRatio = 0.105`。
 - **双端洁净包体实测（`validate-wechat-minigame-package.cjs` & `validate-douyin-minigame-package.cjs` 通过）：**
-  - `godot-js-bridge-demo/build/wechatgame`（`90` 个上传文件）主包 **`475,130` 字节（`464.0 KB`）** + `godot/` **`5,200,976` 字节（`4.96 MB`）** + `jsbradge-resources/` **`286,669` 字节（`279.9 KB`）** = **纯底座 `5,962,775` 字节（`5.69 MB`）**，含本地 `.pck`（`godot-pack/` `6,385,524` 字节）总上传体积 **`12,348,299` 字节（`11.78 MB`）**；`godot-js-bridge-demo/build/douyingame` 共 `120` 个文件、`115,528,824` 字节（`110.18 MB`）。
+  - `godot-js-bridge-demo/build/wechatgame`（`90` 个上传文件）主包 **`475,130` 字节（`464.0 KB`）** + `godot/` **`5,200,976` 字节（`4.96 MB`）** + `godottsx-resources/` **`286,669` 字节（`279.9 KB`）** = **纯底座 `5,962,775` 字节（`5.69 MB`）**，含本地 `.pck`（`godot-pack/` `6,385,524` 字节）总上传体积 **`12,348,299` 字节（`11.78 MB`）**；`godot-js-bridge-demo/build/douyingame` 共 `120` 个文件、`115,528,824` 字节（`110.18 MB`）。
   - 注：`93.304` 收尾期间检测到 Windows 桌面再度处于锁屏状态（`LogonUI.exe` 运行中），未重复拉起微信开发者工具桌面窗口（最近一次解锁态 GPU 实窗口截图通过记录见上节 `93.303`）。
 - **最新高性能（`speed` 默认）跨平台套件 `-r6` 封印：**
-  - `node tools/cross-platform-public-gdextension/build-and-verify-cross-platform-kit.cjs artifacts/cross-platform-public-gdextension/20261202-d7f9d5e7-r6` 退出码 `0` 通过：zip **`artifacts/cross-platform-public-gdextension/20261202-d7f9d5e7-r6/JsBradge-d7f9d5e7-GDExtension-CrossPlatform.zip`**（**`142,620,780` 字节**，SHA256 `494b42cd797f98daf28e2ded4b67d13f38fb27c9b10a4dd4669e18e6412d2984`，`kitManifestSha256 = 368970d30be4196d4b50d7e41965585528e1576ab2bc4e969e18e6413393ebea`，`357` 个文件）；
+  - `node tools/cross-platform-public-gdextension/build-and-verify-cross-platform-kit.cjs artifacts/cross-platform-public-gdextension/20261202-d7f9d5e7-r6` 退出码 `0` 通过：zip **`artifacts/cross-platform-public-gdextension/20261202-d7f9d5e7-r6/GodotTSX-d7f9d5e7-GDExtension-CrossPlatform.zip`**（**`142,620,780` 字节**，SHA256 `494b42cd797f98daf28e2ded4b67d13f38fb27c9b10a4dd4669e18e6412d2984`，`kitManifestSha256 = 368970d30be4196d4b50d7e41965585528e1576ab2bc4e969e18e6413393ebea`，`357` 个文件）；
   - 洁净室 **13/13** 校验全通（默认高性能 `speed` 模式：Windows `d7f9d5e7` 独立 `.exe` + 热重载/SourceMap 断点、Android `arm64`/`x86_64` APK `206,449,746` 字节、Web 静态单 `.wasm`、微信/抖音小游戏包；全部 6 份 V8 产物共同 `sourceFingerprint` 保持 `51229842df4aad767cf0541a65b836d382e034a42bfd0ad24859886857bf11d2`）；全部 7 项仓库主门禁复核通过。
 
 
@@ -27726,12 +27726,12 @@ canonical performance、长期资格和最终商业声明仍为 false。
 **一、根因定位与精确优化（不改动官方原版 Godot `4.6.2-stable` 编辑器，Windows/Android 6 份 V8 原生产物及其 `sourceFingerprint = 51229842df4aad767cf0541a65b836d382e034a42bfd0ad24859886857bf11d2` 100% 保持不变）：**
 1. **Chrome CDP 堆采样基线归因：**
    - 对比 Puerts 小游戏性能监视器表现，对 `93.304` 打包产物执行 Chrome CDP `HeapProfiler` + `getHeapUsage` 实测，确认投篮引发 `JS heap size` 阶梯上升（微信开发者工具约 `24.9 MB -> 36.2 MB`）并非核心运行时永久泄漏（12 球强制 major GC 后净增长仅 `+0.28 MB`），而是每帧桥接 + 每次生成/投篮触发的高频短命 JS 分配风暴：
-     1. Emscripten `godot/index.js`：`_clock_time_get` 每次构造 `BigInt(nsec)`；`IDHandler` 以普通对象存储并频繁 `delete`；`GodotJSWrapper.MyProxy` 为每次获取创建 4 个闭包；`_godot_js_wrapper_interface_get` / `_godot_js_wrapper_object_get` / `_godot_js_wrapper_object_call` 每帧（`update` + `physics_update` `120 Hz`）为 `"window"` 与 `"__jsbradgeReceiveGodotEvent"` 解码 UTF-8 字符串、建撤 `MyProxy` 并解析整段事件 JSON；
+     1. Emscripten `godot/index.js`：`_clock_time_get` 每次构造 `BigInt(nsec)`；`IDHandler` 以普通对象存储并频繁 `delete`；`GodotJSWrapper.MyProxy` 为每次获取创建 4 个闭包；`_godot_js_wrapper_interface_get` / `_godot_js_wrapper_object_get` / `_godot_js_wrapper_object_call` 每帧（`update` + `physics_update` `120 Hz`）为 `"window"` 与 `"__godottsxReceiveGodotEvent"` 解码 UTF-8 字符串、建撤 `MyProxy` 并解析整段事件 JSON；
      2. Typed ABI v2 JS 桥 [godot-typed-abi.js](file:///e:/project/cocos/workspace/godot/JsBradge/mini-game-host/shared-sdk/godot-typed-abi.js)：单次 `shootBall + spawnBall` 分配 `31.1 KB/球`，主因包括 `decodeValueDescriptor` 内联闭包、`splitUint64`/`splitInt64`/`joinInt64`/`joinUint64` `BigInt` 与临时数组、`resolveArgumentTags` 未缓存表查找、`wrapTypedObject` 5 个闭包、`decodeCallResponse` 无条件构造冻结输出包以及 `new TextEncoder()`/`new TextDecoder()` 重复构造；
      3. [JSGameManager.ts](file:///e:/project/cocos/workspace/godot/JsBradge/sample-game/basketball/JSGameManager.ts)：每次生成/发射均重复执行 `ResourceLoader.load(..., "PackedScene")`、查找 `../BallSpawnPoint` 与 `../ScoredTrigger`、以及 `new Vector3(0, 0, 0)`；
      4. [wechat-godot-adapter.js](file:///e:/project/cocos/workspace/godot/JsBradge/wechat-host/wechat-godot-adapter.js) 与小游戏入口：非诊断模式下 `createTouchEvent` 仍深拷贝 `wxEvent: normalizeRuntimeLogArg(payload)`，`normalizeRuntimeLogArg`/`normalizeRuntimeLogValue` 对原始值也预先分配 `WeakSet`。
 2. **四层联动零分配优化：**
-   - **[godot-web-minigame-template.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godot-web-minigame-template/godot-web-minigame-template.cjs)（新增 `patchGodotRuntimeAllocHotPaths`）：** `_clock_time_get` 改用双 32 位无 `BigInt` 写入 `HEAPU32`；`IDHandler` 改用 `Map`；`MyProxy` 改为原型方法并固定引用计数钉住 `window` 与 `__jsbradgeReceiveGodotEvent`；`_godot_js_wrapper_interface_get` 与 `_godot_js_wrapper_object_get` 对 `"window"`/`"__jsbradgeReceiveGodotEvent"` 走零分配 ASCII 字节直判；`_godot_js_wrapper_object_call` 在非诊断状态下对 `physics_update` 跳过与单实例零参 `Update` 通过 `HEAPU8` 字节匹配直调 [jsbradge-minigame-compat.js](file:///e:/project/cocos/workspace/godot/JsBradge/wechat-host/jsbradge-minigame-compat.js) 暴露的 `__jsbradgeFastUpdateMeta`，免去整条事件字符串解码与 `JSON.parse`。
+   - **[godot-web-minigame-template.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godot-web-minigame-template/godot-web-minigame-template.cjs)（新增 `patchGodotRuntimeAllocHotPaths`）：** `_clock_time_get` 改用双 32 位无 `BigInt` 写入 `HEAPU32`；`IDHandler` 改用 `Map`；`MyProxy` 改为原型方法并固定引用计数钉住 `window` 与 `__godottsxReceiveGodotEvent`；`_godot_js_wrapper_interface_get` 与 `_godot_js_wrapper_object_get` 对 `"window"`/`"__godottsxReceiveGodotEvent"` 走零分配 ASCII 字节直判；`_godot_js_wrapper_object_call` 在非诊断状态下对 `physics_update` 跳过与单实例零参 `Update` 通过 `HEAPU8` 字节匹配直调 [godottsx-minigame-compat.js](file:///e:/project/cocos/workspace/godot/JsBradge/wechat-host/godottsx-minigame-compat.js) 暴露的 `__godottsxFastUpdateMeta`，免去整条事件字符串解码与 `JSON.parse`。
    - **[godot-typed-abi.js](file:///e:/project/cocos/workspace/godot/JsBradge/mini-game-host/shared-sdk/godot-typed-abi.js)：** 复用模块级 `TextEncoder`/`TextDecoder`；安全整数范围 `writeUint64`/`joinInt64`/`joinUint64`/整数编码免 `BigInt` 与数组分配；`argTagsIndexByModel` 缓存参数标签；原型化 `TypedAbiObjectHandle`；`decodeValueDescriptor` 零闭包辅助函数与 `u8.subarray` 解码；`dispatchCall` 常用路径内置直返结果并绕开逐次闭包；内联 `isFiniteVec2`/`isFiniteVec3`/`isFiniteVec4`/`isFiniteColor` 消除 `.every()` 数组与闭包分配。
    - **[JSGameManager.ts](file:///e:/project/cocos/workspace/godot/JsBradge/sample-game/basketball/JSGameManager.ts)：** 缓存 `PackedScene`、`BallSpawnPoint` 与 `ScoredTrigger` 坐标（在 `OnReload()` / `OnDestroy()` 清理）并复用模块级 `ZERO_VECTOR3`。
    - **[wechat-godot-adapter.js](file:///e:/project/cocos/workspace/godot/JsBradge/wechat-host/wechat-godot-adapter.js) 与微信/抖音打包器：** 非诊断态触屏事件跳过 `wxEvent` 深拷贝；日志规范化函数在分配 `WeakSet` 前先拦截原始值；[package-douyin-minigame.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/package-douyin-minigame/package-douyin-minigame.cjs) 同步接入高频 `physics_update`/`update` 快路径筛选。
@@ -27751,22 +27751,22 @@ canonical performance、长期资格和最终商业声明仍为 false。
 
 ### 93.306 2026-12-02 静态单 WASM 小游戏三支柱直连架构升级（C++ 整数直调、零封包 WASM 导出与 Emscripten 时钟去 BigInt 化）（`93.306`）
 
-**一、三项底层架构改造（仅作用于 Web/小游戏静态单 `.wasm` 与 `web/` 源码；官方原版 Godot `4.6.2-stable` 编辑器、`native/jsbradge_runtime/core`、`godot`、`include`、`backends` 与 Windows/Android 6 份原生 V8 产物及其 `sourceFingerprint = 51229842df4aad767cf0541a65b836d382e034a42bfd0ad24859886857bf11d2` 100% 保持不变）：**
+**一、三项底层架构改造（仅作用于 Web/小游戏静态单 `.wasm` 与 `web/` 源码；官方原版 Godot `4.6.2-stable` 编辑器、`native/godottsx_runtime/core`、`godot`、`include`、`backends` 与 Windows/Android 6 份原生 V8 产物及其 `sourceFingerprint = 51229842df4aad767cf0541a65b836d382e034a42bfd0ad24859886857bf11d2` 100% 保持不变）：**
 1. **支柱一（C++ → JS 生命周期 `EM_JS` 整数直调与按需通知过滤）：**
-   - 新增 [web_direct_lifecycle.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/web/web_direct_lifecycle.h) 与 [web_direct_lifecycle.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/web/web_direct_lifecycle.cpp)，定义 ES5 兼容 `EM_JS` 原语（`jsbradge_em_bind_slot_utf8`、`jsbradge_em_unbind_slot`、`jsbradge_em_direct_tick`、`jsbradge_em_emit_event_utf8`）；
-   - 通过 [web_static_sconstruct.py](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/web/web_static_sconstruct.py) 在 `.generated-checks/web-static-runtime/gen_src/` 构建期生成 Web 静态覆写源码（不修改原始 `core/` 与 `godot/` 文件）：启用 `_process` / `_physics_process` 元数据按需门控（无相关生命周期的节点如 `BasketballBall` 不再触发帧通知），并在 `NOTIFICATION_PROCESS` / `NOTIFICATION_PHYSICS_PROCESS` 上以纯整数 `slot_id + method_id + f64 delta` 直调 [jsbradge-minigame-compat.js](file:///e:/project/cocos/workspace/godot/JsBradge/wechat-host/jsbradge-minigame-compat.js) 的 `__jsbradgeWebDirectTick`，彻底绕开 `JavaScriptBridge` / `Dictionary` / `JSON::stringify` / `JSON.parse`；非 tick 事件优先经 `__jsbradgeReceiveGodotEventUtf8` 直传；
+   - 新增 [web_direct_lifecycle.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/web/web_direct_lifecycle.h) 与 [web_direct_lifecycle.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/web/web_direct_lifecycle.cpp)，定义 ES5 兼容 `EM_JS` 原语（`godottsx_em_bind_slot_utf8`、`godottsx_em_unbind_slot`、`godottsx_em_direct_tick`、`godottsx_em_emit_event_utf8`）；
+   - 通过 [web_static_sconstruct.py](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/web/web_static_sconstruct.py) 在 `.generated-checks/web-static-runtime/gen_src/` 构建期生成 Web 静态覆写源码（不修改原始 `core/` 与 `godot/` 文件）：启用 `_process` / `_physics_process` 元数据按需门控（无相关生命周期的节点如 `BasketballBall` 不再触发帧通知），并在 `NOTIFICATION_PROCESS` / `NOTIFICATION_PHYSICS_PROCESS` 上以纯整数 `slot_id + method_id + f64 delta` 直调 [godottsx-minigame-compat.js](file:///e:/project/cocos/workspace/godot/JsBradge/wechat-host/godottsx-minigame-compat.js) 的 `__godottsxWebDirectTick`，彻底绕开 `JavaScriptBridge` / `Dictionary` / `JSON::stringify` / `JSON.parse`；非 tick 事件优先经 `__godottsxReceiveGodotEventUtf8` 直传；
    - [godot-web-minigame-template-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/godot-web-minigame-template-regression.cjs) 与模板构建确认 `index.js` 包含全部 4 个 `EM_JS` 桥接入口。
 2. **支柱二（JS → C++ 双轨零封包 `i32`/`f64` 直接 WASM 导出 + Typed ABI v2 兜底）：**
-   - 在 [jsbradge_typed_abi_v2.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/web/jsbradge_typed_abi_v2.cpp) 新增 `encode_fast_return` 与 `9` 个纯 `i32`/`f64` 导出（以 `uint32_t handle_lo, uint32_t handle_hi` 传入 64 位句柄，避免 `js-to-wasm` `BigInt` 装箱）：`jsbradge_web_fast_call_0`、`jsbradge_web_fast_call_obj1`、`jsbradge_web_fast_call_vec3`、`jsbradge_web_fast_get_prop`、`jsbradge_web_fast_set_bool`、`jsbradge_web_fast_set_number`、`jsbradge_web_fast_set_vec3`、`jsbradge_web_fast_singleton_int1`、`jsbradge_web_fast_free_object`；复杂返回值原地写入备用缓冲返回 `7`（或 `-10` continuation），无重复执行；
-   - 在 [register_types.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godot-web-minigame-template/custom_modules/jsbradge_web_static/register_types.cpp) 与 [SCsub](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godot-web-minigame-template/custom_modules/jsbradge_web_static/SCsub) 锚定并导出上述 `9` 个符号（连同原有 `10` 个 Typed ABI v2 导出）；
+   - 在 [godottsx_typed_abi_v2.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/web/godottsx_typed_abi_v2.cpp) 新增 `encode_fast_return` 与 `9` 个纯 `i32`/`f64` 导出（以 `uint32_t handle_lo, uint32_t handle_hi` 传入 64 位句柄，避免 `js-to-wasm` `BigInt` 装箱）：`godottsx_web_fast_call_0`、`godottsx_web_fast_call_obj1`、`godottsx_web_fast_call_vec3`、`godottsx_web_fast_get_prop`、`godottsx_web_fast_set_bool`、`godottsx_web_fast_set_number`、`godottsx_web_fast_set_vec3`、`godottsx_web_fast_singleton_int1`、`godottsx_web_fast_free_object`；复杂返回值原地写入备用缓冲返回 `7`（或 `-10` continuation），无重复执行；
+   - 在 [register_types.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godot-web-minigame-template/custom_modules/godottsx_web_static/register_types.cpp) 与 [SCsub](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godot-web-minigame-template/custom_modules/godottsx_web_static/SCsub) 锚定并导出上述 `9` 个符号（连同原有 `10` 个 Typed ABI v2 导出）；
    - 在 [godot-typed-abi.js](file:///e:/project/cocos/workspace/godot/JsBradge/mini-game-host/shared-sdk/godot-typed-abi.js) 自动探测可选快路径函数与 `Float64Array` 输出槽，并对 `TypedAbiObjectHandle.prototype.call` 消除 `0/1` 参剩余参数数组分配，同步接通 `callSingletonTypedMethodInt1`。
 3. **支柱三（Godot Web 时钟去 WASI `i64` `BigInt` 装箱）：**
    - 在 [build-web-minigame-engine-template.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godot-web-minigame-template/build-web-minigame-engine-template.cjs) 新增幂等补丁 `ensureWebEmscriptenClockPatch`（面向 `.tools/godot-4.6.2-src/drivers/unix/os_unix.cpp`）：在 `#elif defined(WEB_ENABLED)` 分支下以 `emscripten_get_now()`（`f64` ms）替代 `clock_gettime(GODOT_CLOCK, ...)`，消除引擎每帧计时对 WASI `_clock_time_get(i32, i64, i32)` 的 `i64 -> BigInt` 堆装箱开销。
 
 **二、Chrome CDP 实测演进对比、重编产出与全量门禁结果（实测）：**
 - **模板与原生 Web 运行时重编及官方 4.6.2 Web 导出：**
-  - `npm run build:web-minigame-static-template` 通过：`godot-js-bridge-demo/export_templates/web_nothreads_release.zip` **`7,147,776` 字节**（SHA256 `ccbe1a74d04a8be8bc36e22027fb97f43086609686b0ed24af135d3554d45620`，主 Wasm `30,197,554` 字节、`typedAbiExportsCount = 10`，且已实测导出全部 `9` 个 `jsbradge_web_fast_*` 函数）；
-  - `npm run build:native-runtime-web-release` 同步刷新旧 `dlink` 侧模块 `godot-js-bridge-demo/addons/jsbradge_runtime/bin/web/release/jsbradge_runtime.wasm` 源码指纹；
+  - `npm run build:web-minigame-static-template` 通过：`godot-js-bridge-demo/export_templates/web_nothreads_release.zip` **`7,147,776` 字节**（SHA256 `ccbe1a74d04a8be8bc36e22027fb97f43086609686b0ed24af135d3554d45620`，主 Wasm `30,197,554` 字节、`typedAbiExportsCount = 10`，且已实测导出全部 `9` 个 `godottsx_web_fast_*` 函数）；
+  - `npm run build:native-runtime-web-release` 同步刷新旧 `dlink` 侧模块 `godot-js-bridge-demo/addons/godottsx_runtime/bin/web/release/godottsx_runtime.wasm` 源码指纹；
   - `npm run test:godot-web-export`（官方 Godot `4.6.2-stable` `basketball` profile `static-single-wasm`）与 `npm run package:sample-wechat-minigame`（`105` 项、`84,052,257` 字节原包目录）/ `npm run package:sample-douyin-minigame`（`120` 文件、`115,578,972` 字节）通过。
 - **Chrome CDP 性能与内存实测（`93.304` -> `93.305` -> `93.306`，同机同场景 `build/wechatgame`）：**
   - **3 秒空闲稳态（`idle3s`）：** 采样 JS 总分配 **`1,063.2 KB` -> `140.1 KB` -> `0.0 KB`（`-100.0%`）**，`idleDeltaMB` **`+0.399 MB` -> `+0.131 MB` -> `+0.018 MB`**，空闲期 `180` 次 `EM_JS` `directTicks` 零 `JSON` 解析且零 `_clock_time_get` `BigInt` 分配；
@@ -27779,8 +27779,8 @@ canonical performance、长期资格和最终商业声明仍为 false。
 - **`93.307`（2026-12-02 Web/小游戏商业级全链路性能收口：Zero-JSON 全生命周期 / 22 路零封包 WASM 快导出 / `WeakRef` 句柄复用 / 同步输入 + 100 实体生成销毁压测通过）**：
   - 核心目的：在不改动 Windows/Android V8 源码图的前提下，补齐 Web/小游戏架构级性能闭环，覆盖全生命周期零 JSON 直通、小游戏动态实例销毁防泄漏、Typed ABI 快路径扩面、`encodeInto` 零分配字符串编码、`WeakRef` 包装器复用以及同步输入/帧循环。
   - 四项核心升级：
-    1. **Zero-JSON 全生命周期直通与 Web 实例销毁防泄漏**：[web_direct_lifecycle.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/web/web_direct_lifecycle.h)、[web_direct_lifecycle.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/web/web_direct_lifecycle.cpp)、[web_static_sconstruct.py](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/web/web_static_sconstruct.py) 与 [jsbradge-minigame-compat.js](file:///e:/project/cocos/workspace/godot/JsBradge/wechat-host/jsbradge-minigame-compat.js) 新增 `__jsbradgeWebDirectStart`、`__jsbradgeWebDirectEnterTree`、`__jsbradgeWebDirectExitTree`、`__jsbradgeWebDirectDestroy`（及 C++ 侧 `jsbradge_web_try_direct_start` / `jsbradge_web_try_direct_enter_tree` / `jsbradge_web_try_direct_exit_tree` / `jsbradge_web_direct_destroy`）。除首个引导事件绑定 1 号槽位外，后续全部动态实例生命周期走纯数值槽位 `EM_JS` 直通（零 JSON、零字符串分配）；同步在 `free_func` 触发 `~JsBradgeScriptInstance()` 时通知 JS 宿主从 `host.instances` 移除已销毁实例，彻底消除原 `is_host_js_dispatcher() == true` 分支下 Web 端实例不释放的泄漏。
-    2. **22 路零封包 WASM 快导出 + `encodeInto` 零分配字符串 + `WeakRef` 句柄缓存**：[jsbradge_typed_abi_v2.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/web/jsbradge_typed_abi_v2.cpp) 新增 `JSB_FAST_RET_VECTOR4=8`、`JSB_FAST_RET_QUATERNION=9`、`JSB_FAST_RET_COLOR=10` 并将快导出从 9 个扩充至 22 个纯 `i32`/`f64` 函数（新增 `jsbradge_web_fast_call_bool1`、`call_num1`、`call_str1`、`call_vec2`、`call_num2`、`call_vec3_2`、`set_str`、`set_vec2`、`set_vec4`、`set_obj`、`construct`、`singleton_0`、`singleton_str1`），[register_types.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godot-web-minigame-template/custom_modules/jsbradge_web_static/register_types.cpp) 与 [SCsub](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godot-web-minigame-template/custom_modules/jsbradge_web_static/SCsub) 同步声明并导出；[godot-typed-abi.js](file:///e:/project/cocos/workspace/godot/JsBradge/mini-game-host/shared-sdk/godot-typed-abi.js) 接入全 22 个快导出，启用复用的 `encodeInto` UTF-8 暂存写入（`writeFastStringBytes`）、0/1/2 参零 rest 数组分发（`callTypedMethod2`），并在 `wrapTypedObject` 启用 `WeakRef` + `FinalizationRegistry` 包装器复用缓存（`freeObject` 同步淘汰）。
+    1. **Zero-JSON 全生命周期直通与 Web 实例销毁防泄漏**：[web_direct_lifecycle.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/web/web_direct_lifecycle.h)、[web_direct_lifecycle.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/web/web_direct_lifecycle.cpp)、[web_static_sconstruct.py](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/web/web_static_sconstruct.py) 与 [godottsx-minigame-compat.js](file:///e:/project/cocos/workspace/godot/JsBradge/wechat-host/godottsx-minigame-compat.js) 新增 `__godottsxWebDirectStart`、`__godottsxWebDirectEnterTree`、`__godottsxWebDirectExitTree`、`__godottsxWebDirectDestroy`（及 C++ 侧 `godottsx_web_try_direct_start` / `godottsx_web_try_direct_enter_tree` / `godottsx_web_try_direct_exit_tree` / `godottsx_web_direct_destroy`）。除首个引导事件绑定 1 号槽位外，后续全部动态实例生命周期走纯数值槽位 `EM_JS` 直通（零 JSON、零字符串分配）；同步在 `free_func` 触发 `~GodotTSXScriptInstance()` 时通知 JS 宿主从 `host.instances` 移除已销毁实例，彻底消除原 `is_host_js_dispatcher() == true` 分支下 Web 端实例不释放的泄漏。
+    2. **22 路零封包 WASM 快导出 + `encodeInto` 零分配字符串 + `WeakRef` 句柄缓存**：[godottsx_typed_abi_v2.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/web/godottsx_typed_abi_v2.cpp) 新增 `JSB_FAST_RET_VECTOR4=8`、`JSB_FAST_RET_QUATERNION=9`、`JSB_FAST_RET_COLOR=10` 并将快导出从 9 个扩充至 22 个纯 `i32`/`f64` 函数（新增 `godottsx_web_fast_call_bool1`、`call_num1`、`call_str1`、`call_vec2`、`call_num2`、`call_vec3_2`、`set_str`、`set_vec2`、`set_vec4`、`set_obj`、`construct`、`singleton_0`、`singleton_str1`），[register_types.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godot-web-minigame-template/custom_modules/godottsx_web_static/register_types.cpp) 与 [SCsub](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godot-web-minigame-template/custom_modules/godottsx_web_static/SCsub) 同步声明并导出；[godot-typed-abi.js](file:///e:/project/cocos/workspace/godot/JsBradge/mini-game-host/shared-sdk/godot-typed-abi.js) 接入全 22 个快导出，启用复用的 `encodeInto` UTF-8 暂存写入（`writeFastStringBytes`）、0/1/2 参零 rest 数组分发（`callTypedMethod2`），并在 `wrapTypedObject` 启用 `WeakRef` + `FinalizationRegistry` 包装器复用缓存（`freeObject` 同步淘汰）。
     3. **同步输入查询与同步 `Update()`**：[behaviour-runtime.ts](file:///e:/project/cocos/workspace/godot/JsBradge/js-core/behaviour-runtime.ts) 在 `GodotInputFacade` 新增 `isMouseButtonDownSync`、`isMouseButtonUpSync`、`isMouseButtonSync`、`getTouchCountSync`；[JSGameManager.ts](file:///e:/project/cocos/workspace/godot/JsBradge/sample-game/basketball/JSGameManager.ts) 将 `Update()` 从 `async Promise` 改为同步 `Update(): void`，消除每帧输入的微任务与 Promise 分配。
     4. **全量重编与真导出验证**：`npm run build:web-minigame-static-template` 与 `npm run build:native-runtime-web-release` 产出 `godot-js-bridge-demo/export_templates/web_nothreads_release.zip`（`7,150,716` 字节，SHA256 `65be773264be6564d8abb91c0e41997680f57a82f88a53b42e403b5f502842bc`，主 WASM `30,210,146` 字节，`fastExportsPresent: 22`、`missing: []`）；Stock Godot `4.6.2-stable` `npm run test:godot-web-export` 通过（`profile=basketball, wasmMode=static-single-wasm`）；`npm run build` 后 `npm run package:sample-wechat-minigame`（`20` 个 JS 资源）与 `npm run package:sample-douyin-minigame` 重新打包通过；Windows V8 provenance `sourceFingerprint` 仍为 `51229842df4aad767cf0541a65b836d382e034a42bfd0ad24859886857bf11d2`（零改动）。
   - Chrome CDP 实测基准对比（`wechatgame` 全包，`errors: []`，`hasAll22FastExports: true`）：
@@ -27799,10 +27799,10 @@ canonical performance、长期资格和最终商业声明仍为 false。
        - `full`（2D+3D 全能）：`mainWasmRawBytes=29,332,203` B（`27.97 MB`）→ `wasm-opt -Oz` **`27,059,553` B（`25.81 MB`）**、`mainJsBytes=272,502` B、`mainWasmBrotliBytes=4,976,373` B（`4.75 MB`）、`web_nothreads_release.zip` = `7,122,402` B（SHA256 `7b2274558641d3761b49e9420603bc29f62c52f291c4437fa9c1734036ba64d8`）；注：因 `-Oz` 块重排略微降低 Brotli 字典命中率（`lto=thin` 无 `-Oz` 为 `4.62 MB` / `.wasm` `28.81 MB`），`--wasm-opt` 参数可按需选择 `oz`/`os`/`strip`/`none`。
        - `3d-lite`（裁掉 2D 物理、Nav2D/Nav3D、GridMap、Noise、SVG、EXR、Zip、Regex、ASTC/ETC/BCDEC/KTX/MSDFGen/WebP）：`mainWasmRawBytes=25,489,154` B → `-Oz` **`23,515,897` B（`22.43 MB`）**、`.wasm.br` **`4,268,680` B（`4.07 MB`）**、`web_nothreads_release_3d_lite.zip` = `6,106,273` B（SHA256 `20854a290ab099f2f79b1f781369463ef60609f722d1a130c85c14cce2b0260b`）。
        - `2d-lite`（进一步关闭 `disable_3d=yes` 与 3D 物理）：`mainWasmRawBytes=23,776,458` B → `-Oz` **`22,032,869` B（`21.01 MB`）**、`.wasm.br` **`4,049,001` B（`3.86 MB`）**、`web_nothreads_release_2d_lite.zip` = `5,790,554` B（SHA256 `072409d012455acea2a8cda615a5e0b4d944655e312fef8840558a5100791bfc`）。
-    2. **抖音小游戏适配器对齐商业能力**：[douyin-godot-adapter.js](file:///e:/project/cocos/workspace/godot/JsBradge/douyin-host/douyin-godot-adapter.js) 补齐 `installWebAudioCompat`（优先包装 `tt.createWebAudioContext`，真机无原生上下文时完整提供 `MiniAudioContext` 含 `destination.channelCount=2`、`createGain().connect()` 等节点防止 `_godot_audio_init` 崩溃）、`installWebAssemblyCompat`（安装 `__jsbradgeInstantiateWasm`，识别路径模式 `TTWebAssembly` 并优先映射 `godot/index.wasm.br`）、纯 JS `inflateRawBytes` 在 `fetch("godot/index.pck")` 时透明解压 `godot-pack/index.pck.deflate.bin.txt`。
-    3. **抖音小游戏打包器分包+压缩与主包 20.12 MB 冗余清理**：[package-douyin-minigame.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/package-douyin-minigame/package-douyin-minigame.cjs) 新增 Brotli q11 `.wasm.br`、`deflateRaw` lv9 `godot-pack/index.pck.deflate.bin.txt`（含解压往返校验）、`game.json` 三分包（`godot/`、`godot-pack/`、`jsbradge_minigame_js_resources/`）、`game.js` 中 `tt.loadSubpackage` 并行加载、`project.config.json` 的 `packOptions.ignore`/`include`，并传入 `omitManifestJsonJsWrappers: true` 消除原未过滤的 3 个共 `20.12 MB`（`8.66 MB + 7.73 MB + 3.73 MB`）冗余 `.manifest.json.js` 壳文件；`godot-js-bridge-demo/build/douyingame` 现已可直接在抖音开发者工具加载测试，最终 `full` 模板重导重打后的实测上传体积对比：
-       - **微信小游戏**（`wechatgame`）：上传主包 **`511.8 KB`**，`godot` 分包 `5.10 MB`、`godot-pack` 分包 `6.09 MB`、`jsbradge-resources` 分包 `0.27 MB`，合计上传 **`11.96 MB`**；
-       - **抖音小游戏**（`douyingame`）：上传主包 **`350.7 KB`**（改造前 `19,999.9 KB`），`godot` 分包 `5.09 MB`、`godot-pack` 分包 `6.09 MB`、`jsbradge-resources` 分包 `0.27 MB`，合计上传 **`11.79 MB`**（改造前 `30.86 MB`）。
+    2. **抖音小游戏适配器对齐商业能力**：[douyin-godot-adapter.js](file:///e:/project/cocos/workspace/godot/JsBradge/douyin-host/douyin-godot-adapter.js) 补齐 `installWebAudioCompat`（优先包装 `tt.createWebAudioContext`，真机无原生上下文时完整提供 `MiniAudioContext` 含 `destination.channelCount=2`、`createGain().connect()` 等节点防止 `_godot_audio_init` 崩溃）、`installWebAssemblyCompat`（安装 `__godottsxInstantiateWasm`，识别路径模式 `TTWebAssembly` 并优先映射 `godot/index.wasm.br`）、纯 JS `inflateRawBytes` 在 `fetch("godot/index.pck")` 时透明解压 `godot-pack/index.pck.deflate.bin.txt`。
+    3. **抖音小游戏打包器分包+压缩与主包 20.12 MB 冗余清理**：[package-douyin-minigame.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/package-douyin-minigame/package-douyin-minigame.cjs) 新增 Brotli q11 `.wasm.br`、`deflateRaw` lv9 `godot-pack/index.pck.deflate.bin.txt`（含解压往返校验）、`game.json` 三分包（`godot/`、`godot-pack/`、`godottsx_minigame_js_resources/`）、`game.js` 中 `tt.loadSubpackage` 并行加载、`project.config.json` 的 `packOptions.ignore`/`include`，并传入 `omitManifestJsonJsWrappers: true` 消除原未过滤的 3 个共 `20.12 MB`（`8.66 MB + 7.73 MB + 3.73 MB`）冗余 `.manifest.json.js` 壳文件；`godot-js-bridge-demo/build/douyingame` 现已可直接在抖音开发者工具加载测试，最终 `full` 模板重导重打后的实测上传体积对比：
+       - **微信小游戏**（`wechatgame`）：上传主包 **`511.8 KB`**，`godot` 分包 `5.10 MB`、`godot-pack` 分包 `6.09 MB`、`godottsx-resources` 分包 `0.27 MB`，合计上传 **`11.96 MB`**；
+       - **抖音小游戏**（`douyingame`）：上传主包 **`350.7 KB`**（改造前 `19,999.9 KB`），`godot` 分包 `5.09 MB`、`godot-pack` 分包 `6.09 MB`、`godottsx-resources` 分包 `0.27 MB`，合计上传 **`11.79 MB`**（改造前 `30.86 MB`）。
   - 真导出与 Chrome CDP 基准验证（`lto=full` + `wasm-opt -Oz` `full` 版 `wechatgame`，`errors: []`、`hasAll22FastExports: true`）：
     - `npm run test:godot-web-export`（Stock Godot 4.6.2-stable）导出通过，`idle3s` `7.6 KB` / `+0.019 MB`（`directTicks=180, parsed=0`），`benchmarkA_10Shots` `99.1 KB`（`parsedEventsDuringA=0, directStartsDuringA=10`），`benchmarkB_20DirectBalls` `7.4 ms` / `24.1 KB`（`1.21 KB/球`，GC 后留存 `0.93 KB/球`），`benchmarkC_10TouchTaps` `24.9 KB`（`firstBallPos={ x: 5.596, y: 0.799, z: -2.601 }`），`benchmarkD_100ChurnSpawnDestroy` `22.2 ms`、`hostInstancesAfter=37`（`countBefore=37 -> 137 -> 37`，`0` 泄漏，`directStart=100, directDestroy=100, parsedEventsDuringChurn=0`）、`42.3 KB`（`0.42 KB/实体`，GC 后留存 `+0.028 MB`）。
   - 全量测试与治理门禁：
@@ -27811,11 +27811,11 @@ canonical performance、长期资格和最终商业声明仍为 false。
   - 根因定位（零 C++/WASM 重编与零 V8 源码改动，`sourceFingerprint = 51229842df4aad767cf0541a65b836d382e034a42bfd0ad24859886857bf11d2` 保持不变）：
     1. **`webInputState` 高位标记 `0x20000000` 短接 Godot C++ `Input`**：[wechat-godot-adapter.js](file:///e:/project/cocos/workspace/godot/JsBradge/wechat-host/wechat-godot-adapter.js) 启动时将 `webInputState[1]` 初始化为 `0x20000000`，导致 [behaviour-runtime.ts](file:///e:/project/cocos/workspace/godot/JsBradge/js-core/behaviour-runtime.ts) 中的 `GodotInputFacade.isMouseButtonDownSync(1)` / `isMouseButtonUpSync(1)` 跳过 Godot C++ `Input.is_mouse_button_pressed(1)` 而只看 `webInputState[1] & 1`。在微信开发者工具（`2.02.2611301 RC`）鼠标左键点击模拟器画布时若未走 `wx.onTouchStart`，`webInputState[1]` 恒为 `0x20000000`，返回始终为 `false`。
     2. **单帧内快点（`touchstart` + `touchend` < 16ms）状态丢失**：快速轻触在同一帧 `Update()` 调度前就完成按下与抬起，`activeWechatTouches.size` 回到 `0`，`webInputState[1]` 的 bit-1 已被清除，TS `Update()` 轮询完全错过本次点击。
-    3. **初始化阶段首槽清零与隔离上下文全局镜像**：[jsbradge-minigame-compat.js](file:///e:/project/cocos/workspace/godot/JsBradge/wechat-host/jsbradge-minigame-compat.js) 的 `ensureMiniGameBehaviourHost` 原无条件执行 `directSlotHandles.length = 0`，会在首个 Godot 事件创建宿主前清除已绑定的直通槽位 `#1`；同时微信小游戏 `useIsolateContext: true` 下需将 `__jsbradgeWebInputState`、`__jsbradgeFastSingletonHost`、`__jsbradgeTypedGodot` 及 `__jsbradgeWebDirect*` 同步镜像至 `root`、`root.window` 与 `GameGlobal`。
+    3. **初始化阶段首槽清零与隔离上下文全局镜像**：[godottsx-minigame-compat.js](file:///e:/project/cocos/workspace/godot/JsBradge/wechat-host/godottsx-minigame-compat.js) 的 `ensureMiniGameBehaviourHost` 原无条件执行 `directSlotHandles.length = 0`，会在首个 Godot 事件创建宿主前清除已绑定的直通槽位 `#1`；同时微信小游戏 `useIsolateContext: true` 下需将 `__godottsxWebInputState`、`__godottsxFastSingletonHost`、`__godottsxTypedGodot` 及 `__godottsxWebDirect*` 同步镜像至 `root`、`root.window` 与 `GameGlobal`。
   - 修复实现（3 个宿主/Compat 文件 + 输入回归增强）：
     1. **[wechat-godot-adapter.js](file:///e:/project/cocos/workspace/godot/JsBradge/wechat-host/wechat-godot-adapter.js)**：`webInputState[1]` 初始值改为 `0` 并镜像至 `root.window`/`GameGlobal`；`syncWebInputState` 维护 bit `1`（当前活跃触点）与 bit `2`（`touchstart` 单帧轻触锁存），`touchend`/`touchcancel` 保留 bit `2` 至该帧 `Update()` 完成，`hide` 时清零。
     2. **[douyin-godot-adapter.js](file:///e:/project/cocos/workspace/godot/JsBradge/douyin-host/douyin-godot-adapter.js)**：补充同等 `webInputState = Int32Array(2)`（`[1, 0]`）及 `syncDouyinWebInputState`（bit `1` + bit `2` 锁存）并挂载至 `root` 与 `gameGlobal`。
-    3. **[jsbradge-minigame-compat.js](file:///e:/project/cocos/workspace/godot/JsBradge/wechat-host/jsbradge-minigame-compat.js)**：`installWebFastInputHost` 移除 `inputState` 短接属性，使 `boolInt1(1026, 213012, 1)` 先调用原生 `bridge.callSingletonTypedMethodInt1`（兼容 DevTools 鼠标点击），再兜底合并 `(st[1] & 3) !== 0`（兼容微信/抖音触控与单帧快点）；新增 `scheduleConsumeWebTapLatch()` 在 `Update()` 微任务结束时统一清除 bit `2` 锁存；`ensureMiniGameBehaviourHost` 仅在 `previousRuntimeId !== 0 && previousRuntimeId !== runtimeId` 时重置 `directSlotHandles`；并通过 `mirrorGlobal` 镜像全部直通接口。
+    3. **[godottsx-minigame-compat.js](file:///e:/project/cocos/workspace/godot/JsBradge/wechat-host/godottsx-minigame-compat.js)**：`installWebFastInputHost` 移除 `inputState` 短接属性，使 `boolInt1(1026, 213012, 1)` 先调用原生 `bridge.callSingletonTypedMethodInt1`（兼容 DevTools 鼠标点击），再兜底合并 `(st[1] & 3) !== 0`（兼容微信/抖音触控与单帧快点）；新增 `scheduleConsumeWebTapLatch()` 在 `Update()` 微任务结束时统一清除 bit `2` 锁存；`ensureMiniGameBehaviourHost` 仅在 `previousRuntimeId !== 0 && previousRuntimeId !== runtimeId` 时重置 `directSlotHandles`；并通过 `mirrorGlobal` 镜像全部直通接口。
     4. **[wechat-adapter-input-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/wechat-adapter-input-regression.cjs)**：新增 `verifyFastInputAndCompatTapLatch` 异步测试覆盖 `webInputState[1] === 0`、首槽 `#1` 跨初始化保留、DevTools 鼠标点击、同帧快点（按下+抬起在单帧内）以及多帧按住释放。
   - 验证结果：
     - 重打 `wechatgame` 与 `douyingame`（抖音上传主包 `353.9 KB`、合计 `11.80 MB`）并在 Chrome CDP `bench-93-307.cjs` 验证通过：`errors: []`、`hasAll22FastExports: true`、`idle3s` `4.1 KB`（`+0.019 MB`，`directTicksDuringIdle=181`）、`benchmarkA_10Shots` `67.9 KB`（`directStartsDuringA=10, parsedEventsDuringA=0`）、`benchmarkB_20DirectBalls` `6.6 ms` / `20.1 KB`（`1.01 KB/球`，GC 后留存 `0.87 KB/球`）、`benchmarkC_10TouchTaps` `19.6 KB`（`firstBallPos={ x: 5.761, y: 0.799, z: -2.791 }`）、`benchmarkD_100ChurnSpawnDestroy` `22.1 ms`、`hostInstancesAfter=37`（`37 -> 137 -> 37`，`100` 次 spawn+destroy，`16.7 KB` / `0.17 KB/实体`）。
@@ -27823,23 +27823,23 @@ canonical performance、长期资格和最终商业声明仍为 false。
 - **`93.310`（2026-12-02 全平台统一去特判架构治理：彻底清除 Windows V8 / Android V8 / `js-core` / 微信 / 抖音中的 `Input` 硬编码快路径与第二套状态机）**：
   - 架构治理动因：彻底纠正旧版 V8 侧生命周期采样 `Input.get_mouse_button_mask()` + `0x20000000` 共享字标记及小游戏侧 `webInputState` / 单帧快点锁存 / `1026/213012` 硬编码特判，对齐 Puerts 等通用商业桥接架构规范——**桥接运行时对具体引擎业务类零感知，仅依赖通用的零分配标量 Fast API / WASM 导出提速，Godot C++ 原生 `Input` 作为跨平台唯一真相源**。
   - 五模块同步清理实现：
-    1. **Windows V8 与 Android V8 C++ 后端**（`native/jsbradge_runtime/backends/v8/`）：删除 [v8_lifecycle_dispatch.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_lifecycle_dispatch.cpp) 中 `sample_mouse_button_mask_word_fast()` 及 `OuterTurnGuard` / `ScopedEpochWord3` 帧前 `Input` 采样；删除 [v8_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_runtime.cpp) 中的 `input_backing` / `input_words` / `input_array`、`fast_host_inst.inputState` 属性以及 `if (class_id == 1026 && method_id != 213012)` 失效分支；删除 [v8_typed_bindings.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp)、[v8_runtime_internal.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_runtime_internal.h) 与 [v8_typed_object_arena.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h) 中的 `active_input_turn_word` / `if (class_id == 1026)` 逻辑；保留通用零分配 `v8::CFunction` 原语 `boolInt1`（`exec_bool_int1` / `cfunc_bool_int1` / `slow_bool_int1`）。
+    1. **Windows V8 与 Android V8 C++ 后端**（`native/godottsx_runtime/backends/v8/`）：删除 [v8_lifecycle_dispatch.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_lifecycle_dispatch.cpp) 中 `sample_mouse_button_mask_word_fast()` 及 `OuterTurnGuard` / `ScopedEpochWord3` 帧前 `Input` 采样；删除 [v8_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_runtime.cpp) 中的 `input_backing` / `input_words` / `input_array`、`fast_host_inst.inputState` 属性以及 `if (class_id == 1026 && method_id != 213012)` 失效分支；删除 [v8_typed_bindings.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp)、[v8_runtime_internal.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_runtime_internal.h) 与 [v8_typed_object_arena.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_typed_object_arena.h) 中的 `active_input_turn_word` / `if (class_id == 1026)` 逻辑；保留通用零分配 `v8::CFunction` 原语 `boolInt1`（`exec_bool_int1` / `cfunc_bool_int1` / `slow_bool_int1`）。
     2. **共享 TypeScript 运行时**（`js-core/`）：从 [godot-typed-api.ts](file:///e:/project/cocos/workspace/godot/JsBradge/js-core/godot-typed-api.ts) 移除 `FastSingletonNativeHost.inputState` 与 `classId === 1026` 清零分支；重构 [behaviour-runtime.ts](file:///e:/project/cocos/workspace/godot/JsBradge/js-core/behaviour-runtime.ts) 的 `GodotInputFacade`，移除 `EMPTY_INPUT_STATE` / `boundInputState` / `warmFastInputOnce()` / `0x20000000` / 硬编码 `1026`、`213012`，统一经生成的 `GODOT_TYPED_CLASS_IDS.Input` 与 `GODOT_TYPED_METHOD_IDS["Input.is_mouse_button_pressed"]` 调用通用 `boolInt1`。
-    3. **微信与抖音小游戏适配及 Compat**（`wechat-host/`、`douyin-host/`）：从 [wechat-godot-adapter.js](file:///e:/project/cocos/workspace/godot/JsBradge/wechat-host/wechat-godot-adapter.js) 与 [douyin-godot-adapter.js](file:///e:/project/cocos/workspace/godot/JsBradge/douyin-host/douyin-godot-adapter.js) 完全删除 `webInputState`、`__jsbradgeWebInputState` 及同步状态函数，适配层回归纯标准事件转发；精简 [jsbradge-minigame-compat.js](file:///e:/project/cocos/workspace/godot/JsBradge/wechat-host/jsbradge-minigame-compat.js)，移除 `resolveWebInputState` / `tapLatch` / `1026/213012` 硬编码判断，保留隔离上下文 `mirrorGlobal` 与首槽位 `#1` 跨初始化保留，使 `fastSingletonHost.boolInt1` 成为纯通用直通。
-    4. **回归用例对齐**：[wechat-adapter-input-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/wechat-adapter-input-regression.cjs) 改为 `verifyPureGenericFastSingletonHostAndDirectSlot`，断言适配层与 Compat 不含 `__jsbradgeWebInputState` / `0x20000000` / `classId === 1026` / `213012` 并验证任意 `(classId, methodId, arg0)` 直通与首槽保留。
+    3. **微信与抖音小游戏适配及 Compat**（`wechat-host/`、`douyin-host/`）：从 [wechat-godot-adapter.js](file:///e:/project/cocos/workspace/godot/JsBradge/wechat-host/wechat-godot-adapter.js) 与 [douyin-godot-adapter.js](file:///e:/project/cocos/workspace/godot/JsBradge/douyin-host/douyin-godot-adapter.js) 完全删除 `webInputState`、`__godottsxWebInputState` 及同步状态函数，适配层回归纯标准事件转发；精简 [godottsx-minigame-compat.js](file:///e:/project/cocos/workspace/godot/JsBradge/wechat-host/godottsx-minigame-compat.js)，移除 `resolveWebInputState` / `tapLatch` / `1026/213012` 硬编码判断，保留隔离上下文 `mirrorGlobal` 与首槽位 `#1` 跨初始化保留，使 `fastSingletonHost.boolInt1` 成为纯通用直通。
+    4. **回归用例对齐**：[wechat-adapter-input-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/wechat-adapter-input-regression.cjs) 改为 `verifyPureGenericFastSingletonHostAndDirectSlot`，断言适配层与 Compat 不含 `__godottsxWebInputState` / `0x20000000` / `classId === 1026` / `213012` 并验证任意 `(classId, methodId, arg0)` 直通与首槽保留。
   - 原生二进制重编、包体与基准验证结果：
-    - **Windows V8 与 Android V8 产物全部重编且指纹同步**（`sourceFingerprint = 2316d9883b3a95425906f0643122b6eb3abec184a765c3d4c2c7d809019339c9`）：Windows V8 `release-v8`（`0b0e8cc6e0af92f566d00831d401d612fa8f999299d8a949aab27eb665f644fa`）、`release-v8-test-probes`（`30cc7f38eb7d79e1f10fc61342a48216f9e89bb440fb7367f11565aa65c5e879`）、`release-v8-speed`（`53d8f86e8bce3e84ff83da361953f6669e9e36ac8ca88a55b881e8ee271e851d`）、`release-v8-speed-test-probes`（`a70779a0ac6d58cd0fad082dcb918ebac1adb590352cd97504fb5defb387dc2c`）；Android V8 `compact`（`arm64` `63.26 MiB` / `x86_64` `62.66 MiB`）与 `speed`（`arm64` `73.51 MiB` / `x86_64` `73.25 MiB`）；Web side-module `jsbradge_runtime.wasm` 同步重编刷新。
+    - **Windows V8 与 Android V8 产物全部重编且指纹同步**（`sourceFingerprint = 2316d9883b3a95425906f0643122b6eb3abec184a765c3d4c2c7d809019339c9`）：Windows V8 `release-v8`（`0b0e8cc6e0af92f566d00831d401d612fa8f999299d8a949aab27eb665f644fa`）、`release-v8-test-probes`（`30cc7f38eb7d79e1f10fc61342a48216f9e89bb440fb7367f11565aa65c5e879`）、`release-v8-speed`（`53d8f86e8bce3e84ff83da361953f6669e9e36ac8ca88a55b881e8ee271e851d`）、`release-v8-speed-test-probes`（`a70779a0ac6d58cd0fad082dcb918ebac1adb590352cd97504fb5defb387dc2c`）；Android V8 `compact`（`arm64` `63.26 MiB` / `x86_64` `62.66 MiB`）与 `speed`（`arm64` `73.51 MiB` / `x86_64` `73.25 MiB`）；Web side-module `godottsx_runtime.wasm` 同步重编刷新。
     - **小游戏重打包与 Chrome CDP 基准（最终产物实测，`errors: []`、`hasAll22FastExports: true`）**：`wechatgame` 与 `douyingame`（抖音上传主包 `350.5 KB`、合计 `11.79 MB`）重新生成；纯原生 `Input` 下 `idle3s` `4.1 KB`（`+0.019 MB`，`directTicksDuringIdle=181`、`parsedEventsDuringIdle=0`）、`benchmarkA_10Shots` `128.9 KB`（`directStartsDuringA=10`）、`benchmarkB_20DirectBalls` `6.5 ms` / `16.5 KB`（`0.82 KB/球`，GC 后留存 `0.91 KB/球`）、`benchmarkC_10TouchTaps` `37.3 KB`（纯原生触摸转鼠标模拟正常出球，`firstBallPos={ x: 7.919, y: 0.800, z: -4.650 }`）、`benchmarkD_100ChurnSpawnDestroy` `21.8 ms`、`hostInstancesAfter=37`（`37 -> 137 -> 37`，`56.9 KB` / `0.57 KB/实体`）。
-    - **全量回归与门禁**：`npm run check`、`npm run test:web-minigame-stage`（15 项含 WebGL2 真点击出球渲染 `spawned=2, shots=1, firstBallY=1.229, nonBlackRatio=1.000, warmSunlitRatio=0.105`）、`tests/wechat-adapter-input-regression.cjs`、`tests/douyin-host-regression.cjs`、`tests/minigame-typed-abi-regression.cjs`、`npm run test:android-v8-gdextension`（`compact` `174.36 MiB` 与 `speed` `195.2 MiB` APK 全通）、`npm run test:windows-v8-active-route`、`npm run test:release-resource-purity`、`npm run test:native-runtime-build-output-isolation`、`tests/native-runtime-artifact-freshness-gate-regression.cjs`、`npm run test:high-performance-path-gates`、`npm run test:v8-multiclass-dynamic-slots`（`release` + `test-probes`）、`npm run test:windows-v8-runtime-reload-transaction`、`tests/run-v8-fast-api-dispatch-diagnostic.cjs --mode=safety --runtime=release --binding-profile=speed` 全部通过（注：`npm run test:windows-v8-commonjs-script-instance-lifecycle` 与 `tests/run-godot-v8-backend-payload-singleton-validation.cjs` 仅在旧自定义宿主模式下断言 `engine-typed-host-required` / `engine-object-host-v1`，与当前 `JSBRADGE_V8_PUBLIC_TARGET=1` 对外公开 GDExtension 返回 `public-gdextension` / `public-gdextension-v1` 存在历史断言口径差异，其中 singleton 负载回归运行时报告本身 `ok: true`）。
+    - **全量回归与门禁**：`npm run check`、`npm run test:web-minigame-stage`（15 项含 WebGL2 真点击出球渲染 `spawned=2, shots=1, firstBallY=1.229, nonBlackRatio=1.000, warmSunlitRatio=0.105`）、`tests/wechat-adapter-input-regression.cjs`、`tests/douyin-host-regression.cjs`、`tests/minigame-typed-abi-regression.cjs`、`npm run test:android-v8-gdextension`（`compact` `174.36 MiB` 与 `speed` `195.2 MiB` APK 全通）、`npm run test:windows-v8-active-route`、`npm run test:release-resource-purity`、`npm run test:native-runtime-build-output-isolation`、`tests/native-runtime-artifact-freshness-gate-regression.cjs`、`npm run test:high-performance-path-gates`、`npm run test:v8-multiclass-dynamic-slots`（`release` + `test-probes`）、`npm run test:windows-v8-runtime-reload-transaction`、`tests/run-v8-fast-api-dispatch-diagnostic.cjs --mode=safety --runtime=release --binding-profile=speed` 全部通过（注：`npm run test:windows-v8-commonjs-script-instance-lifecycle` 与 `tests/run-godot-v8-backend-payload-singleton-validation.cjs` 仅在旧自定义宿主模式下断言 `engine-typed-host-required` / `engine-object-host-v1`，与当前 `GODOTTSX_V8_PUBLIC_TARGET=1` 对外公开 GDExtension 返回 `public-gdextension` / `public-gdextension-v1` 存在历史断言口径差异，其中 singleton 负载回归运行时报告本身 `ok: true`）。
 - **`93.311`（2026-12-02 清除 `ResourceLoader` 残留特判并落地全仓反硬编码自动化门禁）**：
-  - 全仓代码审查收口：继 `93.310` 清理 `Input` 特调后，对 `native/jsbradge_runtime/{core,godot,web,backends/v8}`、`js-core/`、`wechat-host/`、`douyin-host/` 全量审计，进一步清除最后一批 `ResourceLoader` 具体类/方法硬编码残留：
-    1. **[jsbradge_fast_singleton_ptrcall.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_fast_singleton_ptrcall.h)**、**[jsbradge_typed_binding_registry.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp)** 与 **[v8_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_runtime.cpp)**：删除 `JsBradgeFastSingletonSig::REF_OBJ_RESOURCE_LOAD`、`class_id == JSB_CLASS_RESOURCELOADER && method_id == 3007` 特判分支及对应 V8 dispatch 分支；通用 `REF_OBJ_STR1` 与 `singleton_str_mru` 保持不变。
-    2. **[v8_typed_bindings.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp)** 与 **[godot-v8-direct-dispatch-class-isolation-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/godot-v8-direct-dispatch-class-isolation-regression.cjs)**：移除 9 处原型/模板注册阶段写死的 `info.declaring_class_id == JSB_CLASS_RESOURCELOADER` 排除，并在类隔离回归测试中移除 `"ResourceLoader"` 豁免，实测 `methodPollutedPairCount=0, propertyPollutedNameCount=0`。
-    3. **永久反硬编码静态门禁 [runtime-no-class-method-hardcoding-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/runtime-no-class-method-hardcoding-regression.cjs)**（已接入 [high-performance-path-gates-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/high-performance-path-gates-regression.cjs)）：剔除 C++ `#if ... JSBRADGE_ENABLE_TEST_PROBES` 测试探针块与注释后扫描全部生产运行时与宿主文件，禁止除 Godot 根对象模型（`Object`/`RefCounted`/`Node`/`Resource`/`SceneTree`/`Script` 与 `Object.get_class`）及错误码外的具体 `JSB_CLASS_*`、`JSB_METHOD_*`、数字类/方法 ID 判断、`0x20000000`/`inputState`/`__jsbradgeWebInputState`/`REF_OBJ_RESOURCE_LOAD` 符号与 Demo 业务名泄漏。
-  - 重编与验证结果：Windows V8 4 档（`release-v8` `9a8302e1...`、`release-v8-test-probes` `c62e7c64...`、`release-v8-speed` `2511bce0...`、`release-v8-speed-test-probes` `ef3ccfbf...`）与 Android V8 4 档（`compact` `b00d0a87`/`14d85f22` 与 `speed` `9bca0fa0`/`ae484440`）全部重编，共同 `sourceFingerprint = 75888410005f0afe940a927439ab8e511ecc5417b5fcb63a06b0e391104b50e7`；Web side-module `jsbradge_runtime.wasm`（`2340b71f...`，`sourceFingerprint = d0e8e6bc6b1729834e49a77d1d1b8e81385fdf74dc7e35d287d060bcea9d3347`）同步刷新并重打 `wechatgame` / `douyingame`（抖音上传主包 `350.5 KB`、合计 `11.79 MB`）。`npm run check`、`npm run test:web-minigame-stage`（15 项全通，WebGL2 篮球渲染 `spawned=2, shots=1, firstBallY=1.008`）、`tests/wechat-adapter-input-regression.cjs`、`tests/douyin-host-regression.cjs`、`tests/minigame-typed-abi-regression.cjs`、`tests/godot-v8-direct-dispatch-class-isolation-regression.cjs`、`npm run test:android-v8-gdextension`、`npm run test:windows-v8-active-route`、`npm run test:release-resource-purity`、`npm run test:native-runtime-build-output-isolation`、`tests/native-runtime-artifact-freshness-gate-regression.cjs`、`npm run test:high-performance-path-gates`、`npm run test:v8-multiclass-dynamic-slots`、`npm run test:windows-v8-runtime-reload-transaction`、`tests/run-v8-fast-api-dispatch-diagnostic.cjs --mode=safety --runtime=release --binding-profile=speed` 全部退出码 `0` 通过。
+  - 全仓代码审查收口：继 `93.310` 清理 `Input` 特调后，对 `native/godottsx_runtime/{core,godot,web,backends/v8}`、`js-core/`、`wechat-host/`、`douyin-host/` 全量审计，进一步清除最后一批 `ResourceLoader` 具体类/方法硬编码残留：
+    1. **[godottsx_fast_singleton_ptrcall.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_fast_singleton_ptrcall.h)**、**[godottsx_typed_binding_registry.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp)** 与 **[v8_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_runtime.cpp)**：删除 `GodotTSXFastSingletonSig::REF_OBJ_RESOURCE_LOAD`、`class_id == JSB_CLASS_RESOURCELOADER && method_id == 3007` 特判分支及对应 V8 dispatch 分支；通用 `REF_OBJ_STR1` 与 `singleton_str_mru` 保持不变。
+    2. **[v8_typed_bindings.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp)** 与 **[godot-v8-direct-dispatch-class-isolation-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/godot-v8-direct-dispatch-class-isolation-regression.cjs)**：移除 9 处原型/模板注册阶段写死的 `info.declaring_class_id == JSB_CLASS_RESOURCELOADER` 排除，并在类隔离回归测试中移除 `"ResourceLoader"` 豁免，实测 `methodPollutedPairCount=0, propertyPollutedNameCount=0`。
+    3. **永久反硬编码静态门禁 [runtime-no-class-method-hardcoding-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/runtime-no-class-method-hardcoding-regression.cjs)**（已接入 [high-performance-path-gates-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/high-performance-path-gates-regression.cjs)）：剔除 C++ `#if ... GODOTTSX_ENABLE_TEST_PROBES` 测试探针块与注释后扫描全部生产运行时与宿主文件，禁止除 Godot 根对象模型（`Object`/`RefCounted`/`Node`/`Resource`/`SceneTree`/`Script` 与 `Object.get_class`）及错误码外的具体 `JSB_CLASS_*`、`JSB_METHOD_*`、数字类/方法 ID 判断、`0x20000000`/`inputState`/`__godottsxWebInputState`/`REF_OBJ_RESOURCE_LOAD` 符号与 Demo 业务名泄漏。
+  - 重编与验证结果：Windows V8 4 档（`release-v8` `9a8302e1...`、`release-v8-test-probes` `c62e7c64...`、`release-v8-speed` `2511bce0...`、`release-v8-speed-test-probes` `ef3ccfbf...`）与 Android V8 4 档（`compact` `b00d0a87`/`14d85f22` 与 `speed` `9bca0fa0`/`ae484440`）全部重编，共同 `sourceFingerprint = 75888410005f0afe940a927439ab8e511ecc5417b5fcb63a06b0e391104b50e7`；Web side-module `godottsx_runtime.wasm`（`2340b71f...`，`sourceFingerprint = d0e8e6bc6b1729834e49a77d1d1b8e81385fdf74dc7e35d287d060bcea9d3347`）同步刷新并重打 `wechatgame` / `douyingame`（抖音上传主包 `350.5 KB`、合计 `11.79 MB`）。`npm run check`、`npm run test:web-minigame-stage`（15 项全通，WebGL2 篮球渲染 `spawned=2, shots=1, firstBallY=1.008`）、`tests/wechat-adapter-input-regression.cjs`、`tests/douyin-host-regression.cjs`、`tests/minigame-typed-abi-regression.cjs`、`tests/godot-v8-direct-dispatch-class-isolation-regression.cjs`、`npm run test:android-v8-gdextension`、`npm run test:windows-v8-active-route`、`npm run test:release-resource-purity`、`npm run test:native-runtime-build-output-isolation`、`tests/native-runtime-artifact-freshness-gate-regression.cjs`、`npm run test:high-performance-path-gates`、`npm run test:v8-multiclass-dynamic-slots`、`npm run test:windows-v8-runtime-reload-transaction`、`tests/run-v8-fast-api-dispatch-diagnostic.cjs --mode=safety --runtime=release --binding-profile=speed` 全部退出码 `0` 通过。
 - **`93.312`（2026-12-02 微信开发者工具 `godot.typed.generated.js` `Object` 遮蔽触发 ES5 `defineProperty` 运行时崩溃修复）**：
   - 根因定位（纯 JS 打包器与测试回归修复，零 C++/WASM 源码改动，Windows/Android V8 与 Web WASM 产物指纹保持不变）：
-    - 微信开发者工具（`2.02.2611301 RC`, `lib: 3.18.1`）在开启 ES6 转 ES5（`es6: true`, `enhance: true`, `minified: true`）后编译 [godot.typed.generated.js](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/build/wechatgame/jsbradge_minigame_js_resources/jsbradge/generated/godot.typed.generated.js) 时，原有模块顶层 `class Object extends TypedGodotObject` 被 Babel 编译为模块作用域变量提升的 `var Object = (function(_super) { ... _createClass(Object, ...); return Object; })(...)`，其注入的 `_defineProperties` 辅助函数在 `var Object` 尚未完成赋值前调用裸 `Object.defineProperty(...)`，导致运行时抛出 302 次 `TypeError: Cannot read properties of undefined (reading 'defineProperty') at godot.typed.generated.js? [sm]:1`。
+    - 微信开发者工具（`2.02.2611301 RC`, `lib: 3.18.1`）在开启 ES6 转 ES5（`es6: true`, `enhance: true`, `minified: true`）后编译 [godot.typed.generated.js](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/build/wechatgame/godottsx_minigame_js_resources/godottsx/generated/godot.typed.generated.js) 时，原有模块顶层 `class Object extends TypedGodotObject` 被 Babel 编译为模块作用域变量提升的 `var Object = (function(_super) { ... _createClass(Object, ...); return Object; })(...)`，其注入的 `_defineProperties` 辅助函数在 `var Object` 尚未完成赋值前调用裸 `Object.defineProperty(...)`，导致运行时抛出 302 次 `TypeError: Cannot read properties of undefined (reading 'defineProperty') at godot.typed.generated.js? [sm]:1`。
   - 修复与防回归实现：
     1. **[build-minigame-js-resources.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/build-minigame-js-resources/build-minigame-js-resources.cjs)**：新增 `SHADOWED_JS_GLOBAL_CLASS_NAMES` 与 `avoidShadowingJsGlobalClassesInGeneratedTs` / `createShadowedGlobalClassExportsSource`，对 `godot.typed.generated.ts` 与 `godot.full.generated.ts` 中的 JS 内置同名类（如 `Object`、`Performance`、`JSON`、`Crypto`、`CryptoKey`、`WeakRef` 等）在转译前统一声明为内部标识符 `__Godot<Name>`（并同步重写 `extends <Name>`、`wrapTypedGodotObject(<Name>, ...)` 及 `wrapTypedObject(<Name>, ...)`），转译后通过 `globalThis.Object.defineProperty(__Godot<Name>, "name", ...)` 与可写数据属性 `exports.<Name> = __Godot<Name>` 保持原导出名、`Function.prototype.name`、`typedClassId === 1000` 及继承链完整；同时更新 `speedDirectNativeConstructorExportsSource` 从 `moduleExports.<Name>` 读取原构造器，保证 `speed` 档兼容。
     2. **[validate-wechat-minigame-package.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/validate-wechat-minigame-package.cjs)** 与 **[validate-douyin-minigame-package.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/validate-douyin-minigame-package.cjs)**：新增 `assertNoShadowedJsBuiltinsInMiniGameResources`，扫描运行期小游戏 JS 资源目录禁止声明遮蔽 JS 内置对象的局部 `class`/`var`/`let`/`const`/`function`，校验 `__GodotObject` 与 `exports.Object` 导出语义，并使用 `ts.transpileModule(..., ScriptTarget.ES5)` 模拟 ES5 变量提升后在独立 VM 沙盒执行验证。
@@ -27849,11 +27849,11 @@ canonical performance、长期资格和最终商业声明仍为 false。
     - `npm run check`、`npm run test:web-minigame-stage`（15 项全通，WebGL2 篮球渲染 `spawned=2, shots=1, firstBallY=1.068, nonBlackRatio=1.000, warmSunlitRatio=0.105`）、`tests/wechat-adapter-input-regression.cjs`、`tests/douyin-host-regression.cjs`、`tests/minigame-typed-abi-regression.cjs`、`npm run test:windows-v8-active-route`、`npm run test:release-resource-purity`、`npm run test:native-runtime-build-output-isolation`、`tests/native-runtime-artifact-freshness-gate-regression.cjs`、`npm run test:high-performance-path-gates`、`npm run test:v8-multiclass-dynamic-slots`、`tests/run-v8-fast-api-dispatch-diagnostic.cjs --mode=safety --runtime=release --binding-profile=speed` 全部退出码 `0` 通过。
 - **`93.313`（2026-12-02 抖音开发者工具 `helium` 双全局 `WebAssembly` + `TTWebAssembly` 下 `.wasm` 拉取失败启动报错修复）**：
   - 根因定位（纯 JS 适配层与测试回归修复，零 C++/WASM 源码改动）：
-    1. 抖音开发者工具（`V4.5.6`, `[TMG] use engine: helium`）同时存在标准 `WebAssembly` 与抖音 `TTWebAssembly` 全局对象。[douyin-godot-adapter.js](file:///e:/project/cocos/workspace/godot/JsBradge/douyin-host/douyin-godot-adapter.js) 的 `installWebAssemblyCompat` 原按 `nativeWebAssembly || ttWebAssembly` 优先选了 `WebAssembly`，导致 `pathBased` 为 `false` 并走入 `ArrayBuffer` 分支，进而调用 `fetch("godot/index.wasm")`；由于 `godot/index.wasm` 在 [project.config.json](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/build/douyingame/project.config.json) 中已被 `packOptions.ignore` 排除（仅保留压缩包 `godot/index.wasm.br`），`fsManager.readFile` 返回不存在，触发 `[JsBradge][warn][douyin-fetch-local-failed]` 与 Emscripten `both async and sync fetching of the wasm failed`。
+    1. 抖音开发者工具（`V4.5.6`, `[TMG] use engine: helium`）同时存在标准 `WebAssembly` 与抖音 `TTWebAssembly` 全局对象。[douyin-godot-adapter.js](file:///e:/project/cocos/workspace/godot/JsBradge/douyin-host/douyin-godot-adapter.js) 的 `installWebAssemblyCompat` 原按 `nativeWebAssembly || ttWebAssembly` 优先选了 `WebAssembly`，导致 `pathBased` 为 `false` 并走入 `ArrayBuffer` 分支，进而调用 `fetch("godot/index.wasm")`；由于 `godot/index.wasm` 在 [project.config.json](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/build/douyingame/project.config.json) 中已被 `packOptions.ignore` 排除（仅保留压缩包 `godot/index.wasm.br`），`fsManager.readFile` 返回不存在，触发 `[GodotTSX][warn][douyin-fetch-local-failed]` 与 Emscripten `both async and sync fetching of the wasm failed`。
     2. 同时 `fetchMiniGameFile` 缺少微信侧同款的 `.wasm` path-only 短路响应。
   - 修复与防回归实现：
-    1. **[douyin-godot-adapter.js](file:///e:/project/cocos/workspace/godot/JsBradge/douyin-host/douyin-godot-adapter.js)**：`installWebAssemblyCompat` 改为完整检测 `WebAssembly` 与 `TTWebAssembly` 作用域；在非 `arraybuffer` 强制模式下只要存在 `TTWebAssembly.instantiate` 即默认采用 `path` 模式（并保留原 `WebAssembly` 对象与属性）；新增 `createPathOnlyWasmResponse` 在 `path` 模式下为包内 `.wasm` / `.wasm.br` 直接返回 `200` 响应而不读取被忽略的 `godot/index.wasm`；新增 `createWasmPathCandidates` 与 `instantiateWasmByPathCandidates` 支持包内路径失败时按前导斜杠回退，且将 `__jsbradgeInstantiateWasm` 镜像到 `GameGlobal`/`window`，并在快照中暴露 `hasWebAssembly`、`hasTTWebAssembly` 与 `wasmInstantiateMode`。
-    2. **[douyin-host-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/douyin-host-regression.cjs)**：补充 3 组回归验证：`WebAssembly` + `TTWebAssembly` 并存下的 `path` 模式与 `fetch("godot/index.wasm")` 零 `readFile` 响应、前导斜杠路径候选回退、以及 `__jsbradgeWasmInstantiateMode = "arraybuffer"` 显式覆盖。
+    1. **[douyin-godot-adapter.js](file:///e:/project/cocos/workspace/godot/JsBradge/douyin-host/douyin-godot-adapter.js)**：`installWebAssemblyCompat` 改为完整检测 `WebAssembly` 与 `TTWebAssembly` 作用域；在非 `arraybuffer` 强制模式下只要存在 `TTWebAssembly.instantiate` 即默认采用 `path` 模式（并保留原 `WebAssembly` 对象与属性）；新增 `createPathOnlyWasmResponse` 在 `path` 模式下为包内 `.wasm` / `.wasm.br` 直接返回 `200` 响应而不读取被忽略的 `godot/index.wasm`；新增 `createWasmPathCandidates` 与 `instantiateWasmByPathCandidates` 支持包内路径失败时按前导斜杠回退，且将 `__godottsxInstantiateWasm` 镜像到 `GameGlobal`/`window`，并在快照中暴露 `hasWebAssembly`、`hasTTWebAssembly` 与 `wasmInstantiateMode`。
+    2. **[douyin-host-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/douyin-host-regression.cjs)**：补充 3 组回归验证：`WebAssembly` + `TTWebAssembly` 并存下的 `path` 模式与 `fetch("godot/index.wasm")` 零 `readFile` 响应、前导斜杠路径候选回退、以及 `__godottsxWasmInstantiateMode = "arraybuffer"` 显式覆盖。
   - 验证结果：
     - 重新执行 `npm run package:sample-douyin-minigame`（上传主包 `355.1 KB`，`godot` 分包 `5.09 MB`，`godot-pack` 分包 `6.09 MB`，合计 `11.80 MB`）。
     - `tests/douyin-host-regression.cjs`、`tests/validate-douyin-minigame-package.cjs`、`npm run check`、`npm run test:web-minigame-stage`（15 项全通，WebGL2 篮球渲染 `spawned=2, shots=1, firstBallY=0.967, nonBlackRatio=1.000, warmSunlitRatio=0.105`）、`npm run test:high-performance-path-gates`、`npm run test:release-resource-purity` 全部退出码 `0` 通过。
@@ -27901,97 +27901,97 @@ canonical performance、长期资格和最终商业声明仍为 false。
     - `tests/godot-web-minigame-template-regression.cjs`、`tests/douyin-host-regression.cjs`、`tests/validate-douyin-minigame-package.cjs`、`tests/validate-wechat-minigame-package.cjs`、`npm run check`、`npm run test:web-minigame-stage`（15 项全通，WebGL2 篮球渲染 `spawned=2, shots=1, firstBallY=1.067, nonBlackRatio=1.000, warmSunlitRatio=0.105`）、`npm run test:high-performance-path-gates`、`npm run test:release-resource-purity`、`npm run test:project-doc-status` 与 `npm run test:source-chinese-readability` 全部退出码 `0` 通过。
 - **`93.318`（2026-12-03 为 V8 运行时内建最小 WinterCG 标准 UTF-8 `TextEncoder`/`TextDecoder` 与小游戏兜底，并在外部商业项目 `goumud_godot` 验证去除手写 polyfill）**：
   - 边界与实现（严格收敛在最小 WinterCG 核心能力内，不将 `URL`、`DOMException`、`AbortController`、`structuredClone`、`Event`、`fetch`、`Buffer` 引入 C++ 内核）：
-    1. **[v8_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_runtime.cpp)**：新增匿名命名空间辅助与 `install_v8_utf8_text_codec`，在 `V8Runtime::initialize()`（`inject_console_capture()` 前）于独立 V8 Context 全局安装原生 `TextEncoder`（`encoding = "utf-8"`、`encode`、`encodeInto`，基于 `Utf8LengthV2` + `WriteUtf8V2(..., kReplaceInvalidUtf8)`）与 `TextDecoder`（支持 UTF-8 标签白名单与 `RangeError` 拒绝、默认 BOM 剥离与 `ignoreBOM`、严格非法 UTF-8 校验与 `fatal: true` 抛 `TypeError`、支持 `ArrayBuffer`/`SharedArrayBuffer`/任意 `ArrayBufferView` 切片视图，以及非 `new` 调用抛 `TypeError`）。
-    2. **[jsbradge-minigame-compat.js](file:///e:/project/cocos/workspace/godot/JsBradge/wechat-host/jsbradge-minigame-compat.js)**：新增 `installMiniGameTextCodecCompat()`，仅在宿主缺少全局 `TextEncoder` 或 `TextDecoder`（`typeof !== "function"`）时通过 `mirrorGlobal` 注入 UTF-8 实现，宿主原生存在时绝不覆盖；同步更新微信与抖音小游戏复用模板。
+    1. **[v8_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_runtime.cpp)**：新增匿名命名空间辅助与 `install_v8_utf8_text_codec`，在 `V8Runtime::initialize()`（`inject_console_capture()` 前）于独立 V8 Context 全局安装原生 `TextEncoder`（`encoding = "utf-8"`、`encode`、`encodeInto`，基于 `Utf8LengthV2` + `WriteUtf8V2(..., kReplaceInvalidUtf8)`）与 `TextDecoder`（支持 UTF-8 标签白名单与 `RangeError` 拒绝、默认 BOM 剥离与 `ignoreBOM`、严格非法 UTF-8 校验与 `fatal: true` 抛 `TypeError`、支持 `ArrayBuffer`/`SharedArrayBuffer`/任意 `ArrayBufferView` 切片视图，以及非 `new` 调用抛 `TypeError`）。
+    2. **[godottsx-minigame-compat.js](file:///e:/project/cocos/workspace/godot/JsBradge/wechat-host/godottsx-minigame-compat.js)**：新增 `installMiniGameTextCodecCompat()`，仅在宿主缺少全局 `TextEncoder` 或 `TextDecoder`（`typeof !== "function"`）时通过 `mirrorGlobal` 注入 UTF-8 实现，宿主原生存在时绝不覆盖；同步更新微信与抖音小游戏复用模板。
     3. **[tests/v8-text-codec-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/v8-text-codec-regression.cjs)**：覆盖小游戏 compat VM 缺省兜底与不覆盖原生构造校验，以及官方原版 Godot 4.6.2 无头宿主下 Windows V8 `compact` 与 `speed` 双档案实机测试（含 Godot `HashingContext` SHA-256 与 Node `crypto` 位级比对）。
   - 验证结果与下游实测：
-    - 重编 4 份 Windows V8 产物（`compact release` SHA256 `7d11ea13f3923fbc7fbbf4920aaafc8a3eb8b47682604516dc0d6ab517121e72` 且同步至 `release/jsbradge_runtime.dll`、`speed release` SHA256 `0b14d63ae6ba696daae42dcaae2e37c2d7aff07cec24df016754d012197db437`、`speed test-probes` SHA256 `54ecdb786f50f96201ba1efe578f159bec150e02c9d50dde80ec835e367f35b2`）、4 份 Android V8 `.so`（`compact arm64` `9971a8aaedd4a5e5baf982caaef74770d1a8ef42f6d8abae3d57072b60cbb29b`、`compact x86_64` `78131cfb63aa9129d62028f6cba8c0eef03873314b6dcc4a8b34ff4b48630326`、`speed arm64` `c8c7906c2cc0c3d3d73826ffef31a80ee8b03c5b3bebad049feb8e7f12d586de`、`speed x86_64` `a1ffb9a005359bbeb6fd24d3c67719088c1e77ce0778572a7f8f34b941dbb24e`）及 Web WASM side-module（`2340b71f6bbd7f8a03564bb9843e1dae35dad47c6e9109b715fb4844f18b54b3`），重导 Web 包并重打微信/抖音示例小游戏。
+    - 重编 4 份 Windows V8 产物（`compact release` SHA256 `7d11ea13f3923fbc7fbbf4920aaafc8a3eb8b47682604516dc0d6ab517121e72` 且同步至 `release/godottsx_runtime.dll`、`speed release` SHA256 `0b14d63ae6ba696daae42dcaae2e37c2d7aff07cec24df016754d012197db437`、`speed test-probes` SHA256 `54ecdb786f50f96201ba1efe578f159bec150e02c9d50dde80ec835e367f35b2`）、4 份 Android V8 `.so`（`compact arm64` `9971a8aaedd4a5e5baf982caaef74770d1a8ef42f6d8abae3d57072b60cbb29b`、`compact x86_64` `78131cfb63aa9129d62028f6cba8c0eef03873314b6dcc4a8b34ff4b48630326`、`speed arm64` `c8c7906c2cc0c3d3d73826ffef31a80ee8b03c5b3bebad049feb8e7f12d586de`、`speed x86_64` `a1ffb9a005359bbeb6fd24d3c67719088c1e77ce0778572a7f8f34b941dbb24e`）及 Web WASM side-module（`2340b71f6bbd7f8a03564bb9843e1dae35dad47c6e9109b715fb4844f18b54b3`），重导 Web 包并重打微信/抖音示例小游戏。
     - `npm run build`、`npm run check`、`node tests/v8-text-codec-regression.cjs`、`npm run test:high-performance-path-gates`、`npm run test:android-v8-gdextension`、`npm run test:v8-multiclass-dynamic-slots`、`npm run test:web-minigame-stage`、`npm run test:release-resource-purity`、`node tests/douyin-host-regression.cjs` 与 `node tests/run-v8-fast-api-dispatch-diagnostic.cjs --mode=safety --runtime=release --binding-profile=speed` 全部退出码 `0` 通过。
-    - 同步更新外部真实接入项目 `goumud_godot` 的 `addons/jsbradge_runtime/bin` 跨端产物与 `libs/jsbradge` CommonJS `compact` SDK / 声明，并移除 `tools/node/build-jsbradge-bundle.cjs` 中手写 `TextEncoder`/`TextDecoder` polyfill；实跑 `npm run check`、`npm run build:jsbradge`（确认 `bundle/entry.js` 无手写 polyfill）、`npm run godot:smoke`（`[wanjie-smoke:PASS]`，`orphanNodes: 0`，`survivingNodes: 0`）与 `npm run release:check` 均通过。
+    - 同步更新外部真实接入项目 `goumud_godot` 的 `addons/godottsx_runtime/bin` 跨端产物与 `libs/godottsx` CommonJS `compact` SDK / 声明，并移除 `tools/node/build-godottsx-bundle.cjs` 中手写 `TextEncoder`/`TextDecoder` polyfill；实跑 `npm run check`、`npm run build:godottsx`（确认 `bundle/entry.js` 无手写 polyfill）、`npm run godot:smoke`（`[wanjie-smoke:PASS]`，`orphanNodes: 0`，`survivingNodes: 0`）与 `npm run release:check` 均通过。
 - **`93.319`（2026-12-03 不重编官方 Godot 4.6.2 编辑器落地四阶段编辑器 DX：CDP 9229 断点调试、零样板 `.ts` 挂节点、可视化裁剪工作台、TypeScript `@gdtool` 与插件体系）**：
-  - 架构边界：全程保持官方原版 Godot `4.6.2-stable` 编辑器零修改（`custom` 编辑器编译需求为 0），仅通过公开 GDExtension 接口与 `addons/jsbradge_editor/`（`EditorPlugin`）实现全部能力，发布包路径零额外常驻开销（仅在 `is_cdp_server_active()` 为真时才在 `_process` / `on_process_notification` 中轮询 CDP 套接字）。
+  - 架构边界：全程保持官方原版 Godot `4.6.2-stable` 编辑器零修改（`custom` 编辑器编译需求为 0），仅通过公开 GDExtension 接口与 `addons/godottsx_editor/`（`EditorPlugin`）实现全部能力，发布包路径零额外常驻开销（仅在 `is_cdp_server_active()` 为真时才在 `_process` / `on_process_notification` 中轮询 CDP 套接字）。
   - 关键改动：
-    1. **P0（标准 V8 CDP 9229 调试与源码 1:1 映射）**：新增 [v8_cdp_server.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_cdp_server.h)、[v8_cdp_server.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_cdp_server.cpp)，并在 [v8_inspector_debug.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_inspector_debug.cpp)、[v8_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_runtime.cpp)、[jsbradge_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_runtime.cpp) 注册与暴露 `start_cdp_inspector` / `stop_cdp_inspector` / `get_cdp_inspector_status` 及环境变量（`JSBRADGE_INSPECTOR_PORT`/`HOST`/`WAIT`）与 `ProjectSettings`（`jsbradge/debugger/*`）自启，支持 HTTP `/json`、`/json/list`、`/json/version` 与 RFC 6455 WebSocket 断点暂停/单步/局部变量求值；CommonJS bundler 支持 `bundleBaseUrl` `file:///` 路径与 `(0, eval)('(function(require, module, exports){...')` 1:1 行号对齐及 `.js.map` / inline source map。
-    2. **P1（零样板 `.ts` 原生新建/直绑节点、`@gdexport` 全类型回填与统一项目 CLI）**：更新 [jsbradge_script_metadata.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script_metadata.cpp)、[jsbradge_script.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script.cpp)、[jsbradge_script_language.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script_language.cpp)、[jsbradge_script_instance.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script_instance.cpp) 及 [behaviour-runtime.ts](file:///e:/project/cocos/workspace/godot/JsBradge/js-core/behaviour-runtime.ts)、[parse-jsbradge-script-metadata.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-script-metadata/parse-jsbradge-script-metadata.cjs)，支持 Godot 左侧文件系统右键「新建脚本」直接选择 `JsBradgeTS` 模板（`Default`、`Tool (@gdtool)`、`Empty`，保留 `"legacy"` 兼容模板）并由 `_validate()` 识别 `@gdclass` 零样板语法；直接拖入 Inspector `Script` 槽位自动解析基类与 `@gdexport` 属性并在运行时注入 + 支持编辑器实时改值 `godot.behaviour.property_changed`；新增 [jsbradge-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-cli/jsbradge-cli.cjs)（`init`/`upgrade`/`bundle`/`trim-scan`/`trim-generate-custom-py`）并在 `package.json` 暴露 `"jsbradge"`。
-    3. **P2（可视化功能裁剪与后台非阻塞 4 标签页 `JsBradge Studio` 工作台）**：新增 [trim-config-and-scanner.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-trim/trim-config-and-scanner.cjs) 并在 [build-web-minigame-engine-template.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godot-web-minigame-template/build-web-minigame-engine-template.cjs) 接入 `--trim-config`；重构并扩展 `addons/jsbradge_editor/` 为 4 标签页 `JsBradge Studio`（`TS 构建与监听`、`源码与 CDP 调试`、`引擎裁剪与导出`、`@tool 与插件`——通过 `set_tab_title` 显式修复 `@` 字符转义为 `_` 的显示问题），并将 CLI 执行切至 `WorkerThreadPool` 后台异步线程执行、为外部项目写入 `jsbradge_cli_hint.json`、在 `filesystem_changed` 监听中仅对非输出目录下的 `.ts` 源码 `mtime` 变动增量触发后台重编（兼容外部项目的 `npm run build:jsbradge`），消除编辑器主线程卡顿与自触发死循环。
-    4. **P3（TypeScript `@gdtool` 隔离运行时与编辑器插件体系）**：在编辑器内隔离启用 `/root/JsBradgeEditorRuntime` 避免污染游戏运行态 `/root/JsBradgeRuntime`，在 [behaviour-runtime.ts](file:///e:/project/cocos/workspace/godot/JsBradge/js-core/behaviour-runtime.ts) 与 [index.ts](file:///e:/project/cocos/workspace/godot/JsBradge/js-core/index.ts) 提供 `GodotTsEditorPlugin`、`GodotTsInspectorPlugin`、`registerEditorPlugin`、`getRegisteredEditorPlugins`，并编写开发指南 [editor-workflow-and-plugin-guide.md](file:///e:/project/cocos/workspace/godot/JsBradge/docs/project/editor-workflow-and-plugin-guide.md)。
+    1. **P0（标准 V8 CDP 9229 调试与源码 1:1 映射）**：新增 [v8_cdp_server.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_cdp_server.h)、[v8_cdp_server.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_cdp_server.cpp)，并在 [v8_inspector_debug.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_inspector_debug.cpp)、[v8_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_runtime.cpp)、[godottsx_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_runtime.cpp) 注册与暴露 `start_cdp_inspector` / `stop_cdp_inspector` / `get_cdp_inspector_status` 及环境变量（`GODOTTSX_INSPECTOR_PORT`/`HOST`/`WAIT`）与 `ProjectSettings`（`godottsx/debugger/*`）自启，支持 HTTP `/json`、`/json/list`、`/json/version` 与 RFC 6455 WebSocket 断点暂停/单步/局部变量求值；CommonJS bundler 支持 `bundleBaseUrl` `file:///` 路径与 `(0, eval)('(function(require, module, exports){...')` 1:1 行号对齐及 `.js.map` / inline source map。
+    2. **P1（零样板 `.ts` 原生新建/直绑节点、`@gdexport` 全类型回填与统一项目 CLI）**：更新 [godottsx_script_metadata.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script_metadata.cpp)、[godottsx_script.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script.cpp)、[godottsx_script_language.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script_language.cpp)、[godottsx_script_instance.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script_instance.cpp) 及 [behaviour-runtime.ts](file:///e:/project/cocos/workspace/godot/JsBradge/js-core/behaviour-runtime.ts)、[parse-godottsx-script-metadata.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-script-metadata/parse-godottsx-script-metadata.cjs)，支持 Godot 左侧文件系统右键「新建脚本」直接选择 `GodotTSX` 模板（`Default`、`Tool (@gdtool)`、`Empty`，保留 `"legacy"` 兼容模板）并由 `_validate()` 识别 `@gdclass` 零样板语法；直接拖入 Inspector `Script` 槽位自动解析基类与 `@gdexport` 属性并在运行时注入 + 支持编辑器实时改值 `godot.behaviour.property_changed`；新增 [godottsx-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-cli/godottsx-cli.cjs)（`init`/`upgrade`/`bundle`/`trim-scan`/`trim-generate-custom-py`）并在 `package.json` 暴露 `"godottsx"`。
+    3. **P2（可视化功能裁剪与后台非阻塞 4 标签页 `GodotTSX Studio` 工作台）**：新增 [trim-config-and-scanner.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-trim/trim-config-and-scanner.cjs) 并在 [build-web-minigame-engine-template.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godot-web-minigame-template/build-web-minigame-engine-template.cjs) 接入 `--trim-config`；重构并扩展 `addons/godottsx_editor/` 为 4 标签页 `GodotTSX Studio`（`TS 构建与监听`、`源码与 CDP 调试`、`引擎裁剪与导出`、`@tool 与插件`——通过 `set_tab_title` 显式修复 `@` 字符转义为 `_` 的显示问题），并将 CLI 执行切至 `WorkerThreadPool` 后台异步线程执行、为外部项目写入 `godottsx_cli_hint.json`、在 `filesystem_changed` 监听中仅对非输出目录下的 `.ts` 源码 `mtime` 变动增量触发后台重编（兼容外部项目的 `npm run build:godottsx`），消除编辑器主线程卡顿与自触发死循环。
+    4. **P3（TypeScript `@gdtool` 隔离运行时与编辑器插件体系）**：在编辑器内隔离启用 `/root/GodotTSXEditorRuntime` 避免污染游戏运行态 `/root/GodotTSXRuntime`，在 [behaviour-runtime.ts](file:///e:/project/cocos/workspace/godot/JsBradge/js-core/behaviour-runtime.ts) 与 [index.ts](file:///e:/project/cocos/workspace/godot/JsBradge/js-core/index.ts) 提供 `GodotTsEditorPlugin`、`GodotTsInspectorPlugin`、`registerEditorPlugin`、`getRegisteredEditorPlugins`，并编写开发指南 [editor-workflow-and-plugin-guide.md](file:///e:/project/cocos/workspace/godot/JsBradge/docs/project/editor-workflow-and-plugin-guide.md)。
   - 全量重编与回归实测：
-    - 重编 4 份 Windows V8 DLL（`compact release` `ab0a1db92876766d6cf9542f4b69c7eef01a3a6eab2c90a5420d380c5cbfe039` 并同步至 `release/jsbradge_runtime.dll`、`compact test-probes` `23f18bfcdbbf2bac8940ad513501a240121e1a99aeec38e54119f3b3bb06996b`、`speed release` `ba59dcfb579a9bff46c621a5249a607f8eb7e25407c4d1110008bfbebaf8b8c8`、`speed test-probes` `55ba5a5a24417bac68ee7c5940394c160dafd584394e0d9834e79dff29cd8f74`）、4 份 Android V8 `.so`（`6c1afffe`、`5520cfef`、`ebb860b7`、`de5a454a`）及 Web WASM side-module（`d687c30e03c7a9eca9a355eb1dbb01d00a6c7b9075687975fdf3240903a6fa64`），重导 Web 示例并重打微信/抖音示例小游戏。
-    - 专项回归全通过：`node tests/v8-cdp-debugger-regression.cjs`（`port=55180, breakpointLine=12, heroPower=50`）、`node tests/v8-ts-direct-binding-and-exports-regression.cjs`（含 `make_editor_template`、`ResourceSaver.save`、重载挂载 `Node2D` 及 Inspector 属性验证）、`node tests/jsbradge-editor-workbench-and-trim-regression.cjs`、`node tests/v8-ts-tool-and-editor-plugin-regression.cjs`，且 `test:high-performance-path-gates`、`test:android-v8-gdextension`、`test:web-minigame-stage`（15 项）、`test:release-resource-purity`、`test:project-doc-status`、`test:source-chinese-readability` 与 `npm run check` 全部退出码 `0`。
-    - 在外部商业项目 `goumud_godot` 实跑 `node tools/jsbradge-cli/jsbradge-cli.cjs upgrade --project E:\project\cocos\workspace\godot\goumud_godot --profile compact`，随后验证 `npm run check`、`npm run build:jsbradge`、`npm run godot:smoke`（`[wanjie-smoke:PASS]`，`orphanNodes: 0`，`survivingNodes: 0`）、`npm run release:check`（`status: "passed"`）全部通过。
-- **`93.320`（2026-12-03 彻底清零 `// @jsbradge` 历史注释包袱与兼容分支，升级全量 TS 脚本至纯装饰器语法，并同步重编静态 Web/小游戏模板与跨端运行时）**：
+    - 重编 4 份 Windows V8 DLL（`compact release` `ab0a1db92876766d6cf9542f4b69c7eef01a3a6eab2c90a5420d380c5cbfe039` 并同步至 `release/godottsx_runtime.dll`、`compact test-probes` `23f18bfcdbbf2bac8940ad513501a240121e1a99aeec38e54119f3b3bb06996b`、`speed release` `ba59dcfb579a9bff46c621a5249a607f8eb7e25407c4d1110008bfbebaf8b8c8`、`speed test-probes` `55ba5a5a24417bac68ee7c5940394c160dafd584394e0d9834e79dff29cd8f74`）、4 份 Android V8 `.so`（`6c1afffe`、`5520cfef`、`ebb860b7`、`de5a454a`）及 Web WASM side-module（`d687c30e03c7a9eca9a355eb1dbb01d00a6c7b9075687975fdf3240903a6fa64`），重导 Web 示例并重打微信/抖音示例小游戏。
+    - 专项回归全通过：`node tests/v8-cdp-debugger-regression.cjs`（`port=55180, breakpointLine=12, heroPower=50`）、`node tests/v8-ts-direct-binding-and-exports-regression.cjs`（含 `make_editor_template`、`ResourceSaver.save`、重载挂载 `Node2D` 及 Inspector 属性验证）、`node tests/godottsx-editor-workbench-and-trim-regression.cjs`、`node tests/v8-ts-tool-and-editor-plugin-regression.cjs`，且 `test:high-performance-path-gates`、`test:android-v8-gdextension`、`test:web-minigame-stage`（15 项）、`test:release-resource-purity`、`test:project-doc-status`、`test:source-chinese-readability` 与 `npm run check` 全部退出码 `0`。
+    - 在外部商业项目 `goumud_godot` 实跑 `node tools/godottsx-cli/godottsx-cli.cjs upgrade --project E:\project\cocos\workspace\godot\goumud_godot --profile compact`，随后验证 `npm run check`、`npm run build:godottsx`、`npm run godot:smoke`（`[wanjie-smoke:PASS]`，`orphanNodes: 0`，`survivingNodes: 0`）、`npm run release:check`（`status: "passed"`）全部通过。
+- **`93.320`（2026-12-03 彻底清零 `// @godottsx` 历史注释包袱与兼容分支，升级全量 TS 脚本至纯装饰器语法，并同步重编静态 Web/小游戏模板与跨端运行时）**：
   - 核心改造：
     1. **TS 核心与装饰器**（[behaviour-runtime.ts](file:///e:/project/cocos/workspace/godot/JsBradge/js-core/behaviour-runtime.ts)）：为 `GdClassOptions` / `GdClassMetadataEntry` 补齐 `manifest` / `runtime` / `autoProcess` / `lifecycle` 字段，并为 `gdexport` / `gdsignal` 补充标准 TypeScript 5.x TC39 Stage 3 `addInitializer` 支持（不依赖 `experimentalDecorators`）。
-    2. **C++ 运行时去兼容**（[jsbradge_script_metadata.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script_metadata.cpp)、[jsbradge_script.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script.cpp)、[jsbradge_script_language.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script_language.cpp)）：删空全部 `// @jsbradge` 注释解析循环与 `"legacy"` 模板分支，仅以 `@gdclass` / `@gdexport` / `@gdtool` / `@gdsignal` 与 `export class` 作为唯一一等公民。
-    3. **JS 工具链与全部存量脚本升级**：更新 [parse-jsbradge-script-metadata.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-script-metadata/parse-jsbradge-script-metadata.cjs)（省略 `manifest` 时返回空串以便轻量 `@gdclass` 场景正常打包，显式 `commercial: true` 仍校验缺失）及 `tools/` 下全部生成/校验/分发脚本、`godot-js-bridge-demo` 与 `projects/basketball-comparison` 全部 `.ts`/`.js`/`.gd`、相关测试与指南文档；同时将 `E:\project\cocos\workspace\godot\goumud_godot` 全部 9 个业务 `.ts` 脚本及 `tools/node/build-jsbradge-bundle.cjs` 升级为纯 `@gdclass` / `@gdexport`，经全仓扫描验证两仓活跃源码 `@jsbradge` 残留均归零。
+    2. **C++ 运行时去兼容**（[godottsx_script_metadata.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script_metadata.cpp)、[godottsx_script.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script.cpp)、[godottsx_script_language.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script_language.cpp)）：删空全部 `// @godottsx` 注释解析循环与 `"legacy"` 模板分支，仅以 `@gdclass` / `@gdexport` / `@gdtool` / `@gdsignal` 与 `export class` 作为唯一一等公民。
+    3. **JS 工具链与全部存量脚本升级**：更新 [parse-godottsx-script-metadata.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-script-metadata/parse-godottsx-script-metadata.cjs)（省略 `manifest` 时返回空串以便轻量 `@gdclass` 场景正常打包，显式 `commercial: true` 仍校验缺失）及 `tools/` 下全部生成/校验/分发脚本、`godot-js-bridge-demo` 与 `projects/basketball-comparison` 全部 `.ts`/`.js`/`.gd`、相关测试与指南文档；同时将 `E:\project\cocos\workspace\godot\goumud_godot` 全部 9 个业务 `.ts` 脚本及 `tools/node/build-godottsx-bundle.cjs` 升级为纯 `@gdclass` / `@gdexport`，经全仓扫描验证两仓活跃源码 `@godottsx` 残留均归零。
   - 重编与验证结果：
-    - 重编 4 份 Windows V8 DLL（`compact release` `dc9c0a03aee2102b5c48fc6902924af9c0b7ab3ec2032a7e3aef70579e213ab6` 并同步至 `release/jsbradge_runtime.dll`、`compact test-probes` `6b784959318d32d02f978ee884006afb25d26af4ae3b9c734c753030503a5e36`、`speed release` `4975b567c7d1cf664cb0e7f5af213b70e5e4ff93cbad731fbc0f74311bcb7de9`、`speed test-probes` `4a9dde475ce0f5549ac0fc0720471687199725101261b2b45b59a83f356560d5`）、4 份 Android `.so`（`800ecd08`、`4b8ed6f3`、`a3df7ede`、`9f7bd0dc`）、Web side-module（`4b27eac5ad486bfd05ca19708bdafda886ce20e301d900cd157a8120aead3757`）及 `npm run build:web-minigame-static-template` 静态 Web/小游戏模板；重导 Web 示例并重打微信/抖音示例包。
-    - `tests/jsbradge-script-metadata-regression.cjs`、`tests/collect-godot-script-slot-resources-regression.cjs`、`tests/v8-ts-direct-binding-and-exports-regression.cjs`、`tests/v8-cdp-debugger-regression.cjs`（`port=55141, breakpointLine=12, heroPower=50`）、`tests/jsbradge-editor-workbench-and-trim-regression.cjs`、`tests/v8-ts-tool-and-editor-plugin-regression.cjs`、`tests/v8-text-codec-regression.cjs`、`test:high-performance-path-gates`、`test:v8-multiclass-dynamic-slots`、`test:android-v8-gdextension`、`test:godot-web-export`、`package:sample-wechat-minigame`、`package:sample-douyin-minigame`、`test:web-minigame-stage`（15 项全通过，WebGL2 篮球渲染 `spawned=2, shots=1, firstBallY=1.062, nonBlackRatio=1.000, warmSunlitRatio=0.105`）、`test:release-resource-purity` 全部退出码 `0`。
-    - 商业项目 `goumud_godot` 执行 `upgrade --profile compact` 后，`npm run check`、`npm run build:jsbradge`、`npm run godot:smoke`（`[wanjie-smoke:PASS]`，`orphanNodes: 0`，`survivingNodes: 0`）与 `npm run release:check`（`status: "passed"`）全部通过。
+    - 重编 4 份 Windows V8 DLL（`compact release` `dc9c0a03aee2102b5c48fc6902924af9c0b7ab3ec2032a7e3aef70579e213ab6` 并同步至 `release/godottsx_runtime.dll`、`compact test-probes` `6b784959318d32d02f978ee884006afb25d26af4ae3b9c734c753030503a5e36`、`speed release` `4975b567c7d1cf664cb0e7f5af213b70e5e4ff93cbad731fbc0f74311bcb7de9`、`speed test-probes` `4a9dde475ce0f5549ac0fc0720471687199725101261b2b45b59a83f356560d5`）、4 份 Android `.so`（`800ecd08`、`4b8ed6f3`、`a3df7ede`、`9f7bd0dc`）、Web side-module（`4b27eac5ad486bfd05ca19708bdafda886ce20e301d900cd157a8120aead3757`）及 `npm run build:web-minigame-static-template` 静态 Web/小游戏模板；重导 Web 示例并重打微信/抖音示例包。
+    - `tests/godottsx-script-metadata-regression.cjs`、`tests/collect-godot-script-slot-resources-regression.cjs`、`tests/v8-ts-direct-binding-and-exports-regression.cjs`、`tests/v8-cdp-debugger-regression.cjs`（`port=55141, breakpointLine=12, heroPower=50`）、`tests/godottsx-editor-workbench-and-trim-regression.cjs`、`tests/v8-ts-tool-and-editor-plugin-regression.cjs`、`tests/v8-text-codec-regression.cjs`、`test:high-performance-path-gates`、`test:v8-multiclass-dynamic-slots`、`test:android-v8-gdextension`、`test:godot-web-export`、`package:sample-wechat-minigame`、`package:sample-douyin-minigame`、`test:web-minigame-stage`（15 项全通过，WebGL2 篮球渲染 `spawned=2, shots=1, firstBallY=1.062, nonBlackRatio=1.000, warmSunlitRatio=0.105`）、`test:release-resource-purity` 全部退出码 `0`。
+    - 商业项目 `goumud_godot` 执行 `upgrade --profile compact` 后，`npm run check`、`npm run build:godottsx`、`npm run godot:smoke`（`[wanjie-smoke:PASS]`，`orphanNodes: 0`，`survivingNodes: 0`）与 `npm run release:check`（`status: "passed"`）全部通过。
 - **`93.321`（2026-12-03 依次交付三项优化：编辑器日常工效、真·运行中 TS 热重载 HMR、全端重编与新 CrossPlatform 套件交付）**：
   - 核心变更（零编辑器 C++ 重编，发布路径零常驻开销）：
-    1. **编辑器日常工效**（[jsbradge_script_metadata.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script_metadata.cpp)、[jsbradge_script.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script.cpp)、[jsbradge_script_language.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script_language.cpp)、[behaviour-runtime.ts](file:///e:/project/cocos/workspace/godot/JsBradge/js-core/behaviour-runtime.ts)、[jsbradge_scripts_panel.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/jsbradge_editor/jsbradge_scripts_panel.gd)）：完善 `@gdsignal` 装饰器解析、`JsBradgeScript::_get_script_signal_list` 信号类型暴露与 `GodotBehaviour.emitSignal()`；实现 `_overrides_external_editor()` / `_open_in_external_editor()` 与 `build_external_editor_launch_args` 支持 Godot 双击 `.ts` 直跳 VS Code（`code -g <abs_path>:<line>:<col>`）；统一面板命名为 `JsBradge Studio` 并同步 `plugin.cfg`，新增持久化 `ProjectSettings` 开关（`F5 + CDP 9229`、`VS Code`、`HMR`）与一键调试运行主场景按钮。
-    2. **真·运行中 TS 热重载（HMR）**（[jsbradge_runtime.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_runtime.h)、[jsbradge_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_runtime.cpp)、[plugin.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/jsbradge_editor/plugin.gd)、[build-and-verify-cross-platform-kit.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/cross-platform-public-gdextension/build-and-verify-cross-platform-kit.cjs)）：在 `JsBradgeRuntime` 新增 `set_hot_reload_watch_enabled` / `get_hot_reload_status` / `poll_hot_reload` 与 `JSBRADGE_HOT_RELOAD=1` / `hot_reload_on_save` 自启，支持轮询 `manifestPath` 与 `modules[]` 时间戳指纹并自动从磁盘重读 `reload_bundle()`；在 `register_ts_instance_internal` 与 `godot.behaviour.property_changed` 分发路径同步持久化 `exportedProperties`（含 `speed` 档位 `FastRecordRef`）；报错时原子事务回滚并推进已记录时间戳防死循环；`NOTIFICATION_PROCESS` 快路径仅在 `!is_cdp_server_active() && !hot_reload_watch_enabled` 时跳过，保证发布版零帧开销；修复 `build-and-verify-cross-platform-kit.cjs` 内置 `cli.cjs` 的 `@gdclass` 正则模板转义。
+    1. **编辑器日常工效**（[godottsx_script_metadata.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script_metadata.cpp)、[godottsx_script.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script.cpp)、[godottsx_script_language.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script_language.cpp)、[behaviour-runtime.ts](file:///e:/project/cocos/workspace/godot/JsBradge/js-core/behaviour-runtime.ts)、[godottsx_scripts_panel.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/godottsx_editor/godottsx_scripts_panel.gd)）：完善 `@gdsignal` 装饰器解析、`GodotTSXScript::_get_script_signal_list` 信号类型暴露与 `GodotBehaviour.emitSignal()`；实现 `_overrides_external_editor()` / `_open_in_external_editor()` 与 `build_external_editor_launch_args` 支持 Godot 双击 `.ts` 直跳 VS Code（`code -g <abs_path>:<line>:<col>`）；统一面板命名为 `GodotTSX Studio` 并同步 `plugin.cfg`，新增持久化 `ProjectSettings` 开关（`F5 + CDP 9229`、`VS Code`、`HMR`）与一键调试运行主场景按钮。
+    2. **真·运行中 TS 热重载（HMR）**（[godottsx_runtime.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_runtime.h)、[godottsx_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_runtime.cpp)、[plugin.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/godottsx_editor/plugin.gd)、[build-and-verify-cross-platform-kit.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/cross-platform-public-gdextension/build-and-verify-cross-platform-kit.cjs)）：在 `GodotTSXRuntime` 新增 `set_hot_reload_watch_enabled` / `get_hot_reload_status` / `poll_hot_reload` 与 `GODOTTSX_HOT_RELOAD=1` / `hot_reload_on_save` 自启，支持轮询 `manifestPath` 与 `modules[]` 时间戳指纹并自动从磁盘重读 `reload_bundle()`；在 `register_ts_instance_internal` 与 `godot.behaviour.property_changed` 分发路径同步持久化 `exportedProperties`（含 `speed` 档位 `FastRecordRef`）；报错时原子事务回滚并推进已记录时间戳防死循环；`NOTIFICATION_PROCESS` 快路径仅在 `!is_cdp_server_active() && !hot_reload_watch_enabled` 时跳过，保证发布版零帧开销；修复 `build-and-verify-cross-platform-kit.cjs` 内置 `cli.cjs` 的 `@gdclass` 正则模板转义。
     3. **新增专项回归**（[tests/v8-ts-hot-reload-and-signals-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/v8-ts-hot-reload-and-signals-regression.cjs)）：覆盖官方 Godot 4.6.2 无头宿主下 `compact` 与 `speed` 双变体的 `@gdsignal` 连接触发、`build_external_editor_launch_args`、自动 HMR（保留初始 `@gdexport` `555` 与运行期变更 `777`）以及语法错事务回滚与防重入轮询。
   - 重编产物与验证实测：
-    - 4 份 Windows V8 DLL：`compact release`=`9f81718ea3464e238f29af2669e1d09b31e2f4458f27062f8cfb0ce5fde6c2c1`（并同步 `release/jsbradge_runtime.dll`）、`compact test-probes`=`3ab325342679fb51cc85b03dd014b80be911715f99f39bdfea87cf5abe0b2efc`、`speed release`=`4e2f0883ea998383d2782c6ba80da36f3db3c33ffe903914964c11bd64719676`、`speed test-probes`=`96de620d0753f89b5cd649097df72dc624c1bc261c588245f6ae917ff65e9e6d`。
+    - 4 份 Windows V8 DLL：`compact release`=`9f81718ea3464e238f29af2669e1d09b31e2f4458f27062f8cfb0ce5fde6c2c1`（并同步 `release/godottsx_runtime.dll`）、`compact test-probes`=`3ab325342679fb51cc85b03dd014b80be911715f99f39bdfea87cf5abe0b2efc`、`speed release`=`4e2f0883ea998383d2782c6ba80da36f3db3c33ffe903914964c11bd64719676`、`speed test-probes`=`96de620d0753f89b5cd649097df72dc624c1bc261c588245f6ae917ff65e9e6d`。
     - 4 份 Android V8 `.so`（含 `bin/android/release/` 同步）：`compact arm64`=`5e88afb98849ebded684a0f94854bbbb919cbf54995acb4571c809c2931f6bce`、`compact x86_64`=`8ae2007eafeccf01d06f253f333cb4cdf2727f9cb54afcffc557139ff8f52ef8`、`speed arm64`=`f9501d93f72f3c7d57f0753ec249ca0d0c80743d882d68ecad4c98629e572e1c`、`speed x86_64`=`9beb01e816ee334959c8480116aff4d5605cb5c91b8e3a5c737da1e6da487fb5`。
     - Web `SIDE_MODULE=2` `.wasm`=`8a0466efa91c8f74422c16464d5e476ff9449422b9aa468a10748baf6a12bc6d`（`1,964,711` 字节）、静态单 Wasm 引擎模板 `web_nothreads_release.zip`=`e9083326632ab06347fcc06a37c2cf4ef53f4c30c07d57ec7c610eb945f18dfb`（`7,230,680` 字节），并通过 `test:godot-web-export`、`package:sample-wechat-minigame`、`package:sample-douyin-minigame`。
-    - 新跨端交付套件 `artifacts/cross-platform-public-gdextension/20261203-studio-hmr/JsBradge-4e2f0883-GDExtension-CrossPlatform.zip`（SHA256 `9ceac699b830b4cdb38852ce4d8597d1de01af57d2c7d1e16c282385730a21ca`，358 文件，5 平台），`01-cli-verify` 至 `12-standalone-douyin-minigame-package` 全部 `13/13` 通过。
-    - 全部功能与门禁回归通过：`v8-ts-hot-reload-and-signals-regression.cjs`（`compact`+`speed`）、`v8-ts-direct-binding-and-exports-regression.cjs`、`v8-cdp-debugger-regression.cjs`、`jsbradge-editor-workbench-and-trim-regression.cjs`、`v8-ts-tool-and-editor-plugin-regression.cjs`、`v8-text-codec-regression.cjs`、`jsbradge-script-metadata-regression.cjs`、`godot-editor-debugger-panel-regression.cjs`、`test:high-performance-path-gates`、`test:v8-multiclass-dynamic-slots`、`test:windows-v8-runtime-reload-transaction`、`test:windows-v8-runtime-stability`、`test:android-v8-gdextension`、`test:web-minigame-stage`（15 项含真实 WebGL2 篮球渲染）与 `test:release-resource-purity`。
-    - 环境限制与未过项如实记录：`validate:windows-v8-canonical-admission`（及 `run-v8-typed-return-carrier-validation.cjs`）因工作树 `jsbradge_engine_typed_host_abi.h` 与历史 `windows-editor.provenance.json` 的 Git CRLF/LF 行尾 SHA256 差异（`c7c70e9f...` vs `aa877b7e...`）未过准入，正式 25 场景性能采样按规未启动；`test:v8-speed-correctness` 中 `--mode=safety` 与 `--mode=session`（release/test-probes）通过，`v8-native-call-profile-regression.cjs`、`--mode=binding-plan`、`run-engine-object-host-arena-validation.cjs` 因未改动历史测试/fixture 文件的 Git CRLF/LF 行尾哈希检查失败；`test:windows-v8-commonjs-script-instance-lifecycle` 因旧断言校验 `engineTypedHost.mode == "engine-typed-host-required"` 而公开 GDExtension 默认归一化为 `"public-gdextension"`（`satisfied: true`）失败。
-    - 商业项目 `goumud_godot` 执行 `upgrade --profile compact` 后，`npm run check`、`npm run build:jsbradge`、`npm run godot:smoke`（`[wanjie-smoke:PASS]`，`trackedSceneNodes: 1529`，`orphanNodes: 0`，`survivingNodes: 0`）与 `npm run release:check`（`status: "passed"`，`runtimeTsFilesVerified: 112`）全部通过。
+    - 新跨端交付套件 `artifacts/cross-platform-public-gdextension/20261203-studio-hmr/GodotTSX-4e2f0883-GDExtension-CrossPlatform.zip`（SHA256 `9ceac699b830b4cdb38852ce4d8597d1de01af57d2c7d1e16c282385730a21ca`，358 文件，5 平台），`01-cli-verify` 至 `12-standalone-douyin-minigame-package` 全部 `13/13` 通过。
+    - 全部功能与门禁回归通过：`v8-ts-hot-reload-and-signals-regression.cjs`（`compact`+`speed`）、`v8-ts-direct-binding-and-exports-regression.cjs`、`v8-cdp-debugger-regression.cjs`、`godottsx-editor-workbench-and-trim-regression.cjs`、`v8-ts-tool-and-editor-plugin-regression.cjs`、`v8-text-codec-regression.cjs`、`godottsx-script-metadata-regression.cjs`、`godot-editor-debugger-panel-regression.cjs`、`test:high-performance-path-gates`、`test:v8-multiclass-dynamic-slots`、`test:windows-v8-runtime-reload-transaction`、`test:windows-v8-runtime-stability`、`test:android-v8-gdextension`、`test:web-minigame-stage`（15 项含真实 WebGL2 篮球渲染）与 `test:release-resource-purity`。
+    - 环境限制与未过项如实记录：`validate:windows-v8-canonical-admission`（及 `run-v8-typed-return-carrier-validation.cjs`）因工作树 `godottsx_engine_typed_host_abi.h` 与历史 `windows-editor.provenance.json` 的 Git CRLF/LF 行尾 SHA256 差异（`c7c70e9f...` vs `aa877b7e...`）未过准入，正式 25 场景性能采样按规未启动；`test:v8-speed-correctness` 中 `--mode=safety` 与 `--mode=session`（release/test-probes）通过，`v8-native-call-profile-regression.cjs`、`--mode=binding-plan`、`run-engine-object-host-arena-validation.cjs` 因未改动历史测试/fixture 文件的 Git CRLF/LF 行尾哈希检查失败；`test:windows-v8-commonjs-script-instance-lifecycle` 因旧断言校验 `engineTypedHost.mode == "engine-typed-host-required"` 而公开 GDExtension 默认归一化为 `"public-gdextension"`（`satisfied: true`）失败。
+    - 商业项目 `goumud_godot` 执行 `upgrade --profile compact` 后，`npm run check`、`npm run build:godottsx`、`npm run godot:smoke`（`[wanjie-smoke:PASS]`，`trackedSceneNodes: 1529`，`orphanNodes: 0`，`survivingNodes: 0`）与 `npm run release:check`（`status: "passed"`，`runtimeTsFilesVerified: 112`）全部通过。
 - **`93.322`（2026-12-04 针对实机编辑器验收四项反馈闭环修复：`.gdextension` 调试映射、`_validate`/栈帧字段、直连 `Code.exe` 工作区跳转、以及对标 Unity/Cocos Creator 的内置可视化行号断点 + VS Code 一键 F5 双模调试）**：
   - 根因与修复：
-    1. **修复 `godot-js-bridge-demo` 加载旧版 QuickJS debug DLL**（[jsbradge_runtime.gdextension](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/jsbradge_runtime/jsbradge_runtime.gdextension)）：将 `windows.debug.x86_64` 与 `android.debug.*` 统一指向最新 V8 `release/` 产物（并将实测生成的 `scripts/ts/testMB.ts` 升级为纯 `@gdclass` 零样板脚本），彻底解决编辑器新建脚本仍出现旧 `// @jsbradge` 样板及双击 `.ts` 未触发外部编辑器的问题。
-    2. **修复 Godot 4.6 `ScriptLanguageExtension` 校验与栈帧告警 + 直连 `Code.exe`**（[jsbradge_script_language.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script_language.cpp)、[jsbradge_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_runtime.cpp)）：`_validate()` 返回带 `path`/`line`/`column`/`message` 的 `TypedArray<Dictionary>`（消除 `Condition "!err.has("line")"`）；`normalize_godot_stack_frame()` 补齐 `"func"`（消除 `Condition "!d.has("func")"`）；Windows 下自动从 `PATH` 与常见路径解析 `Code.exe` 并传入 `[project_dir, "-g", target]`，无 `cmd.exe` 黑框直接打开整个项目与目标行列；`maybe_auto_start_cdp_inspector()` 排除 `is_editor_hint()` 防止编辑器进程抢占 `9229`，并在非无头 Debug 游戏运行态默认自动开启 `9229`。
-    3. **极简双模调试（Godot 内置行号断点 + VS Code 一键 `Launch Godot & Debug TS (F5)`）**（[jsbradge_debugger_panel.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/jsbradge_editor/jsbradge_debugger_panel.gd)、[plugin.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/jsbradge_editor/plugin.gd)、[jsbradge-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-cli/jsbradge-cli.cjs)）：将旧诊断表单默认折叠进 `高级诊断`，默认展示单行调试工具栏 + `.ts` 源码 `CodeEdit`（行号点击打红点断点、黄色当前执行箭头）+ 调用栈/变量/表达式求值（内置 `WebSocketPeer` 直连 `ws://127.0.0.1:9229/jsbradge` 与 SourceMap v3 VLQ 双向行号映射）；同时 `.vscode/launch.json` 自动生成 `Launch Godot & Debug TS (F5)`（`pwa-node` + `attachSimplePort: 9229`）与 `Attach JsBradge V8 (9229)`，在 VS Code 直接按 `F5` 即可启动 Godot 游戏并命中断点。
+    1. **修复 `godot-js-bridge-demo` 加载旧版 QuickJS debug DLL**（[godottsx_runtime.gdextension](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/godottsx_runtime/godottsx_runtime.gdextension)）：将 `windows.debug.x86_64` 与 `android.debug.*` 统一指向最新 V8 `release/` 产物（并将实测生成的 `scripts/ts/testMB.ts` 升级为纯 `@gdclass` 零样板脚本），彻底解决编辑器新建脚本仍出现旧 `// @godottsx` 样板及双击 `.ts` 未触发外部编辑器的问题。
+    2. **修复 Godot 4.6 `ScriptLanguageExtension` 校验与栈帧告警 + 直连 `Code.exe`**（[godottsx_script_language.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script_language.cpp)、[godottsx_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_runtime.cpp)）：`_validate()` 返回带 `path`/`line`/`column`/`message` 的 `TypedArray<Dictionary>`（消除 `Condition "!err.has("line")"`）；`normalize_godot_stack_frame()` 补齐 `"func"`（消除 `Condition "!d.has("func")"`）；Windows 下自动从 `PATH` 与常见路径解析 `Code.exe` 并传入 `[project_dir, "-g", target]`，无 `cmd.exe` 黑框直接打开整个项目与目标行列；`maybe_auto_start_cdp_inspector()` 排除 `is_editor_hint()` 防止编辑器进程抢占 `9229`，并在非无头 Debug 游戏运行态默认自动开启 `9229`。
+    3. **极简双模调试（Godot 内置行号断点 + VS Code 一键 `Launch Godot & Debug TS (F5)`）**（[godottsx_debugger_panel.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/godottsx_editor/godottsx_debugger_panel.gd)、[plugin.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/godottsx_editor/plugin.gd)、[godottsx-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-cli/godottsx-cli.cjs)）：将旧诊断表单默认折叠进 `高级诊断`，默认展示单行调试工具栏 + `.ts` 源码 `CodeEdit`（行号点击打红点断点、黄色当前执行箭头）+ 调用栈/变量/表达式求值（内置 `WebSocketPeer` 直连 `ws://127.0.0.1:9229/godottsx` 与 SourceMap v3 VLQ 双向行号映射）；同时 `.vscode/launch.json` 自动生成 `Launch Godot & Debug TS (F5)`（`pwa-node` + `attachSimplePort: 9229`）与 `Attach GodotTSX V8 (9229)`，在 VS Code 直接按 `F5` 即可启动 Godot 游戏并命中断点。
   - 重编与验证结果：
     - 重编 4 份 Windows V8 DLL（`compact release`=`95a8df52...`、`speed release`=`2f0f5d00...`、`compact test-probes`=`63120891...`、`speed test-probes`=`f3890a24...`）、4 份 Android `.so`（`f3093bcd...`、`6a7f304e...`、`55bc0289...`、`83b615eb...`）与 Web `.wasm`（`c9727644...`），同步 `godot-js-bridge-demo` 与 `goumud_godot`。
-    - `v8-ts-hot-reload-and-signals-regression.cjs`（`compact`+`speed`）、`v8-ts-direct-binding-and-exports-regression.cjs`、`v8-cdp-debugger-regression.cjs`、`godot-editor-debugger-panel-regression.cjs`、`jsbradge-editor-workbench-and-trim-regression.cjs`、`native-editor-language-services-regression.cjs`、`test:high-performance-path-gates`、`test:windows-v8-runtime-reload-transaction` 与 `test:windows-v8-runtime-stability` 全部退出码 `0`。
-- **`93.323`（2026-12-04 针对实机二轮验收闭环修复：消除编辑器并发 F5 的 `~jsbradge_runtime.dll` 文件锁、打通 VS Code / Godot 控制台实时日志与单模块 SourceMap 断点、补齐 `ResourceLoader` `"Resource"` 类型提示，并将默认开发构建升级为对标 Cocos Creator 的单文件 1:1 极速增量编译）**：
+    - `v8-ts-hot-reload-and-signals-regression.cjs`（`compact`+`speed`）、`v8-ts-direct-binding-and-exports-regression.cjs`、`v8-cdp-debugger-regression.cjs`、`godot-editor-debugger-panel-regression.cjs`、`godottsx-editor-workbench-and-trim-regression.cjs`、`native-editor-language-services-regression.cjs`、`test:high-performance-path-gates`、`test:windows-v8-runtime-reload-transaction` 与 `test:windows-v8-runtime-stability` 全部退出码 `0`。
+- **`93.323`（2026-12-04 针对实机二轮验收闭环修复：消除编辑器并发 F5 的 `~godottsx_runtime.dll` 文件锁、打通 VS Code / Godot 控制台实时日志与单模块 SourceMap 断点、补齐 `ResourceLoader` `"Resource"` 类型提示，并将默认开发构建升级为对标 Cocos Creator 的单文件 1:1 极速增量编译）**：
   - 根因与修复：
-    1. **多进程 `~jsbradge_runtime.dll` 锁冲突与 `ResourceLoader` 拖拽报错修复**（[jsbradge_runtime.gdextension](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/jsbradge_runtime/jsbradge_runtime.gdextension)、[jsbradge_script_resource_loader.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script_resource_loader.cpp)、[jsbradge_script_resource_saver.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script_resource_saver.cpp)、[jsbradge_script_language.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script_language.cpp)）：`reloadable = true` 在 Windows 下会在 Godot 编辑器中复制并锁定 `~jsbradge_runtime.dll`，导致保持编辑器开启同时在 VS Code 按 `F5` 启动游戏进程时无法加载 GDExtension；统一设为 `reloadable = false` 并同步 `windows/debug`、`windows/release`、`windows/release-v8` 产物；为 `JsBradgeScriptResourceLoader::_handles_type` 增加 `"Resource"` 与父类匹配（解决 Inspector 拖拽 `.ts` 调用 `ResourceLoader::load(path, "Resource")` 报错 `Failed loading resource`），并增加 Windows 保存写锁重试、`set_path_cache` / `take_over_path` 以及排除 `bundle/` 与 `libs/` 全局类名扫描。
-    2. **打通 VS Code 调试控制台 `Runtime.consoleAPICalled`、Godot 输出面板 `[TS]` 回显与单文件 SourceMap 断点**（[v8_fast_console.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_fast_console.cpp)、[v8_inspector_debug.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_inspector_debug.cpp)、[jsbradge_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_runtime.cpp)）：保留并转发 V8 原生 `console` 委托以实时派发 CDP `Runtime.consoleAPICalled`（`speed` 非调试路径保持零改动）；非 `--headless`（或 `JSBRADGE_ECHO_CONSOLE=1`）时将 `console.log`/`warn`/`error` 实时输出到 Godot 控制台；在 `__jsbradgeNativeInstallCommonJsBundle` 中将模块内 `//# sourceMappingURL=` 提取解析为完整 `file:///` URL 并置于 `\n});\n//# sourceURL=...` 末尾，避免被 V8 `Scanner` 在扫描 `});` token 时清空，同时在 `.vscode/launch.json` 补齐 `"outFiles": ["${workspaceFolder}/bundle/**/*.js"]`。
-    3. **对标 Cocos Creator 的开发期单文件 1:1 增量编译 vs 发布期单包合并**（[jsbradge-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-cli/jsbradge-cli.cjs)、[plugin.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/jsbradge_editor/plugin.gd)、[jsbradge_scripts_panel.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/jsbradge_editor/jsbradge_scripts_panel.gd)）：默认 `bundle` 采用 `bundle/.incremental-cache.json` + `.sdk-stamp.json` 单文件 1:1 编译（`scripts/**/*.ts` -> `bundle/scripts/**/*.js` + `.js.map`，自动跳过显式指定其它 `manifest` 的独立示例脚本），改动 1 个 `.ts` 仅重编该 1 个文件（esbuild 单文件约 `6ms`，纯 `tsc` 约 `260–290ms`，未改动文件与 SDK 全部 `0ms` 命中缓存），仅在 `--release` / `--minify` 发布时合并压缩为单一 `bundle/entry.js`；同步生成 `tsconfig.json` 与 `libs/jsbradge/` 消除 VS Code 类型红波浪线。
+    1. **多进程 `~godottsx_runtime.dll` 锁冲突与 `ResourceLoader` 拖拽报错修复**（[godottsx_runtime.gdextension](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/godottsx_runtime/godottsx_runtime.gdextension)、[godottsx_script_resource_loader.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script_resource_loader.cpp)、[godottsx_script_resource_saver.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script_resource_saver.cpp)、[godottsx_script_language.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script_language.cpp)）：`reloadable = true` 在 Windows 下会在 Godot 编辑器中复制并锁定 `~godottsx_runtime.dll`，导致保持编辑器开启同时在 VS Code 按 `F5` 启动游戏进程时无法加载 GDExtension；统一设为 `reloadable = false` 并同步 `windows/debug`、`windows/release`、`windows/release-v8` 产物；为 `GodotTSXScriptResourceLoader::_handles_type` 增加 `"Resource"` 与父类匹配（解决 Inspector 拖拽 `.ts` 调用 `ResourceLoader::load(path, "Resource")` 报错 `Failed loading resource`），并增加 Windows 保存写锁重试、`set_path_cache` / `take_over_path` 以及排除 `bundle/` 与 `libs/` 全局类名扫描。
+    2. **打通 VS Code 调试控制台 `Runtime.consoleAPICalled`、Godot 输出面板 `[TS]` 回显与单文件 SourceMap 断点**（[v8_fast_console.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_fast_console.cpp)、[v8_inspector_debug.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_inspector_debug.cpp)、[godottsx_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_runtime.cpp)）：保留并转发 V8 原生 `console` 委托以实时派发 CDP `Runtime.consoleAPICalled`（`speed` 非调试路径保持零改动）；非 `--headless`（或 `GODOTTSX_ECHO_CONSOLE=1`）时将 `console.log`/`warn`/`error` 实时输出到 Godot 控制台；在 `__godottsxNativeInstallCommonJsBundle` 中将模块内 `//# sourceMappingURL=` 提取解析为完整 `file:///` URL 并置于 `\n});\n//# sourceURL=...` 末尾，避免被 V8 `Scanner` 在扫描 `});` token 时清空，同时在 `.vscode/launch.json` 补齐 `"outFiles": ["${workspaceFolder}/bundle/**/*.js"]`。
+    3. **对标 Cocos Creator 的开发期单文件 1:1 增量编译 vs 发布期单包合并**（[godottsx-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-cli/godottsx-cli.cjs)、[plugin.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/godottsx_editor/plugin.gd)、[godottsx_scripts_panel.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/godottsx_editor/godottsx_scripts_panel.gd)）：默认 `bundle` 采用 `bundle/.incremental-cache.json` + `.sdk-stamp.json` 单文件 1:1 编译（`scripts/**/*.ts` -> `bundle/scripts/**/*.js` + `.js.map`，自动跳过显式指定其它 `manifest` 的独立示例脚本），改动 1 个 `.ts` 仅重编该 1 个文件（esbuild 单文件约 `6ms`，纯 `tsc` 约 `260–290ms`，未改动文件与 SDK 全部 `0ms` 命中缓存），仅在 `--release` / `--minify` 发布时合并压缩为单一 `bundle/entry.js`；同步生成 `tsconfig.json` 与 `libs/godottsx/` 消除 VS Code 类型红波浪线。
   - 重编与实机双进程回归结果：
     - 重编 4 份 Windows V8 DLL（`compact release`=`4dc1b50b...`、`speed release`=`5d1f1752...`、`compact test-probes`=`f1330e2e...`、`speed test-probes`=`de5c9fbe...`）、4 份 Android `.so`（`077d5550...`、`4003c87c...`、`67592aa8...`、`a8b6609d...`）及 Web `.wasm`（`18f37a38...`），同步 `godot-js-bridge-demo` 与 `goumud_godot`。
-    - `v8-cdp-debugger-regression.cjs`（含单文件增量编译、`sourceMapURL`、`Runtime.consoleAPICalled`、`[TS]` 回显与 `"Resource"` 加载）、`v8-ts-hot-reload-and-signals-regression.cjs`（`compact`+`speed`）、`v8-ts-direct-binding-and-exports-regression.cjs`、`godot-editor-debugger-panel-regression.cjs`、`jsbradge-editor-workbench-and-trim-regression.cjs`、`native-editor-language-services-regression.cjs`、`windows-embedded-runtime-regression.cjs`、`test:high-performance-path-gates`、`test:windows-v8-runtime-reload-transaction`、`test:windows-v8-runtime-stability`、`test:android-v8-gdextension`、`test:release-resource-purity`、`goumud_godot` `godot:smoke`（`[wanjie-smoke:PASS]`，零孤儿节点）以及 `godot-js-bridge-demo` 编辑器进程 + F5 游戏进程并发实机 `test_script.ts` 断点与日志联调全部退出码 `0` 通过。
+    - `v8-cdp-debugger-regression.cjs`（含单文件增量编译、`sourceMapURL`、`Runtime.consoleAPICalled`、`[TS]` 回显与 `"Resource"` 加载）、`v8-ts-hot-reload-and-signals-regression.cjs`（`compact`+`speed`）、`v8-ts-direct-binding-and-exports-regression.cjs`、`godot-editor-debugger-panel-regression.cjs`、`godottsx-editor-workbench-and-trim-regression.cjs`、`native-editor-language-services-regression.cjs`、`windows-embedded-runtime-regression.cjs`、`test:high-performance-path-gates`、`test:windows-v8-runtime-reload-transaction`、`test:windows-v8-runtime-stability`、`test:android-v8-gdextension`、`test:release-resource-purity`、`goumud_godot` `godot:smoke`（`[wanjie-smoke:PASS]`，零孤儿节点）以及 `godot-js-bridge-demo` 编辑器进程 + F5 游戏进程并发实机 `test_script.ts` 断点与日志联调全部退出码 `0` 通过。
 - **`93.324`（2026-12-04 补齐 TS 类公开方法零胶水信号直连回调、开启失焦编辑器后台 `0.8s` 监听与默认自动 HMR，并在 `basketball_demo.tscn` 落地 `@gdexport` + `@gdsignal` + 实时计分板 HUD 示例）**：
   - 核心能力与演示接入：
-    1. **TS 公开方法信号直连回调**（[jsbradge_script_metadata.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script_metadata.h)、[jsbradge_script_metadata.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script_metadata.cpp)、[jsbradge_script.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script.cpp)、[jsbradge_script_instance.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script_instance.cpp)、[behaviour-runtime.ts](file:///e:/project/cocos/workspace/godot/JsBradge/js-core/behaviour-runtime.ts)）：解析类体顶层非 `_` 前缀公开方法至 `_get_script_method_list` / `_has_method` / `call_func` 冷分支（不改动 `_process`/`_physics_process` 帧热路径），通过 `godot.behaviour.call_method` 将 Godot 信号或 `node.call()` 直接转发至 TS 实例对应方法，并在 `GodotBehaviour` 提供 `getNativeNode<T>()` 强类型节点辅助。
-    2. **失焦后台自动增量编译与默认 HMR 提示**（[plugin.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/jsbradge_editor/plugin.gd)、[jsbradge_scripts_panel.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/jsbradge_editor/jsbradge_scripts_panel.gd)、[jsbradge_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_runtime.cpp)、[jsbradge-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-cli/jsbradge-cli.cjs)）：默认开启 `jsbradge/editor/hot_reload_on_save = true`；`plugin.gd` 每 `0.8s` 轮询 `.ts` `mtime`，即使 Godot 编辑器处于后台未聚焦状态，在 VS Code 按 `Ctrl+S` 也能在 1 秒内完成单文件增量编译并触发运行中游戏热更新，同时向 Godot 输出面板与 VS Code 调试控制台实时打印 `[TS HMR] 热重载已生效 (#N)`；Windows 下 `copyFileSafeOnWindows` 支持不中断已打开编辑器安全重命名替换锁定 DLL。
+    1. **TS 公开方法信号直连回调**（[godottsx_script_metadata.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script_metadata.h)、[godottsx_script_metadata.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script_metadata.cpp)、[godottsx_script.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script.cpp)、[godottsx_script_instance.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script_instance.cpp)、[behaviour-runtime.ts](file:///e:/project/cocos/workspace/godot/JsBradge/js-core/behaviour-runtime.ts)）：解析类体顶层非 `_` 前缀公开方法至 `_get_script_method_list` / `_has_method` / `call_func` 冷分支（不改动 `_process`/`_physics_process` 帧热路径），通过 `godot.behaviour.call_method` 将 Godot 信号或 `node.call()` 直接转发至 TS 实例对应方法，并在 `GodotBehaviour` 提供 `getNativeNode<T>()` 强类型节点辅助。
+    2. **失焦后台自动增量编译与默认 HMR 提示**（[plugin.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/godottsx_editor/plugin.gd)、[godottsx_scripts_panel.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/godottsx_editor/godottsx_scripts_panel.gd)、[godottsx_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_runtime.cpp)、[godottsx-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-cli/godottsx-cli.cjs)）：默认开启 `godottsx/editor/hot_reload_on_save = true`；`plugin.gd` 每 `0.8s` 轮询 `.ts` `mtime`，即使 Godot 编辑器处于后台未聚焦状态，在 VS Code 按 `Ctrl+S` 也能在 1 秒内完成单文件增量编译并触发运行中游戏热更新，同时向 Godot 输出面板与 VS Code 调试控制台实时打印 `[TS HMR] 热重载已生效 (#N)`；Windows 下 `copyFileSafeOnWindows` 支持不中断已打开编辑器安全重命名替换锁定 DLL。
     3. **篮球场景完整交互示例**（[test_script.ts](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/scripts/ts/test_script.ts)、[score_hud.ts](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/scripts/ts/score_hud.ts)、[basketball_demo.tscn](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn)）：`BasketballDemo` 暴露 `@gdexport`（`speed`、`playerName`、`scorePerShot`、`shotInterval`）并定时发射 `@gdsignal("scoreChanged", ["score:int", "player:string"])`，在 `.tscn` 直接连线 `[connection signal="scoreChanged" from="." to="ScoreHud" method="onScoreChanged"]` 驱动左上角 `ScoreHud`（`Label`）实时计分与 `OnReload()` 热更刷新。
   - 重编与验证实测：4 份 Windows V8 DLL（`compact release`=`88ba917c...`、`speed release`=`9a68e1e5...`、`compact test-probes`=`6fe36401...`、`speed test-probes`=`e573f295...`）、4 份 Android `.so`（`2a007924...`、`88b1e882...`、`4394906e...`、`431863a5...`）与 Web `.wasm`（`c892bb96...`）全量重编同步，全部回归与实机 `basketball_demo.tscn` 信号计分验证退出码 `0` 通过。
 - **`93.325`（2026-12-04 针对用户反馈重构 HMR 热重载：从全量重置 `reload_bundle()` + `OnReload()` 钩子升级为真·CommonJS 单模块 `delete cache[id]` 重新 `require` + 原地原型热替换，零侵入保留运行中内存状态与 VS Code 断点会话）**：
   - 用户反馈根因：此前 `poll_hot_reload()` 一律走 `reload_bundle()` 重建整个 V8 Session 并重新 `new` 实例再调 `OnReload()`，不仅要求业务脚本额外写无意义的 `OnReload()`，还会清空未导出的运行期成员变量（如累计得分 `private score`）并断开当前 V8 Inspector 上下文。
   - 核心重构：
-    1. **CommonJS 依赖图与单模块原子 `re-require`**（[jsbradge_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_runtime.cpp)、[jsbradge_runtime.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_runtime.h)、[jsbradge-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-cli/jsbradge-cli.cjs)）：在 `__jsbradgeNativeInstallCommonJsBundle` 记录模块反向依赖图 `deps`，新增 `__jsbradgeNativeHotRequireModules(updatedModuleSources)`；当开发期 `dev-per-file` 增量构建仅更新业务模块（`manifest` 与 `entry.js` 未变）时，`poll_hot_reload()` 直接在当前存活 V8 上下文内剔除被改模块及其上游依赖缓存（`delete cache[id]`）并重新执行 `load(id, '')`（即重新 `require`），同步更新 SourceMap 与 `committed_bundle_source_image["moduleSources"]`；若新代码存在语法或顶层执行异常，自动在 `catch` 中原子恢复原 `sources`/`cache`/`deps` 缓存；仅当新增/删除脚本导致 `manifest` 或 `entry.js` 结构变化时才回退至全量事务 `reload_bundle()`。
+    1. **CommonJS 依赖图与单模块原子 `re-require`**（[godottsx_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_runtime.cpp)、[godottsx_runtime.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_runtime.h)、[godottsx-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-cli/godottsx-cli.cjs)）：在 `__godottsxNativeInstallCommonJsBundle` 记录模块反向依赖图 `deps`，新增 `__godottsxNativeHotRequireModules(updatedModuleSources)`；当开发期 `dev-per-file` 增量构建仅更新业务模块（`manifest` 与 `entry.js` 未变）时，`poll_hot_reload()` 直接在当前存活 V8 上下文内剔除被改模块及其上游依赖缓存（`delete cache[id]`）并重新执行 `load(id, '')`（即重新 `require`），同步更新 SourceMap 与 `committed_bundle_source_image["moduleSources"]`；若新代码存在语法或顶层执行异常，自动在 `catch` 中原子恢复原 `sources`/`cache`/`deps` 缓存；仅当新增/删除脚本导致 `manifest` 或 `entry.js` 结构变化时才回退至全量事务 `reload_bundle()`。
     2. **运行中实例原型原地热替换（无需 `OnReload()`）**（[behaviour-runtime.ts](file:///e:/project/cocos/workspace/godot/JsBradge/js-core/behaviour-runtime.ts)、[test_script.ts](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/scripts/ts/test_script.ts)、[score_hud.ts](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/scripts/ts/score_hud.ts)）：在 `GodotJsBehaviourHost` 新增 `hotPatchBehaviourClass(className, BehaviourClass)`（并在 `speed` 档位联动 `v8_backend.bump_descriptor_mutation_epoch()` 失效快路径缓存），将新类 `prototype` 上的方法与访问器描述符原地覆盖到所有存活实例共享的 `liveProto` 上，不销毁实例、不重跑 `Start()`、完整保留所有 `private` 运行期状态（如 `this.score`、`this.timer`），并彻底删除示例脚本中的 `OnReload()`。
   - 重编与实测验证：
     - 重编 4 份 Windows V8 DLL（`compact release`=`07aaaf13...`、`speed release`=`3d2c3f75...`、`compact test-probes`=`f94b317e...`、`speed test-probes`=`cdea08fb...`）、4 份 Android `.so`（`776d97e2...`、`85dfe194...`、`c3d0fb35...`、`e260814e...`）与 Web `.wasm`（`8b0749f8...`），同步 `godot-js-bridge-demo` 与 `goumud_godot`。
     - 实机 `basketball_demo.tscn` 验证：运行至 `ScoreHud` 累计 `9` 分后，修改 `test_script.ts` 将每次加分改为 `+ 100` 并增量编译，自动触发 `[TS HMR] 已重新 require 模块: scripts/ts/test_script.js (保留运行状态)`（`mode: "hot-require"`），下一拍计分板直接变为 **`109` 分**（`9 + 100`，零重置、零 `OnReload()`）；同时 `tests/v8-ts-hot-reload-and-signals-regression.cjs`（`compact`+`speed`）、`tests/v8-cdp-debugger-regression.cjs`、`test:high-performance-path-gates`、`test:windows-v8-runtime-stability`、`test:release-resource-purity` 全部退出码 `0` 通过。
-- **`93.326`（2026-12-04 架构收敛对标 GodotJS / Cocos Creator：将默认 V8 虚拟机收归 `JsBradgeScriptLanguage` 语言层全局常驻托管、删除业务场景 `JsBradgeRuntime` 节点，并补齐 HMR 新增字段默认值自动回填）**：
+- **`93.326`（2026-12-04 架构收敛对标 GodotJS / Cocos Creator：将默认 V8 虚拟机收归 `GodotTSXScriptLanguage` 语言层全局常驻托管、删除业务场景 `GodotTSXRuntime` 节点，并补齐 HMR 新增字段默认值自动回填）**：
   - 核心变更：
     1. **HMR 新增字段 `!(key in inst)` 自动回填**（[behaviour-runtime.ts](file:///e:/project/cocos/workspace/godot/JsBradge/js-core/behaviour-runtime.ts)）：`hotPatchBehaviourClass` 在原地替换 `liveProto` 后，按存活实例独立构造新类模板并仅对 `!(key in inst)` 的新增实例字段回填初始值，既有字段（`key in inst`）严格保留运行期内存值。
-    2. **语言层内聚全局 V8 托管与零场景节点运行**（[jsbradge_script_language.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script_language.h)、[jsbradge_script_language.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script_language.cpp)、[jsbradge_script_instance.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script_instance.cpp)、[jsbradge_runtime.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_runtime.h)、[jsbradge_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_runtime.cpp)、[basketball_demo.tscn](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn)）：`JsBradgeScriptLanguage` 新增懒加载 `get_or_create_default_runtime()`（标记 `set_language_managed_runtime(true)` 接入 `speed` 单运行时 `O(1)` 原子快路径与 `Engine::get_main_loop()` `SceneTree` 监听），由引擎主循环 `ScriptLanguageExtension::_frame()` 每帧驱动定时器/CDP/HMR、由 `_finish()` 在退出阶段统一销毁（后于所有场景节点 `OnDestroy`、早于 `jsbradge_public_shutdown_bindings`）；若旧压测场景显式放置了局部 `JsBradgeRuntime` 节点则仍优先命中局部节点，零回归兼容；同步删除 `basketball_demo.tscn` 中的 `JsBradgeRuntime` 节点。
-  - 重编与实测验证：4 份 Windows V8 DLL（`compact release`=`3496f845...`、`speed release`=`87e75c60...`、`compact test-probes`=`3d523aa7...`、`speed test-probes`=`d2b512c9...`）、4 份 Android `.so`（`12d498d8...`、`9ca0f4e7...`、`c94b278d...`、`cec05cad...`）与 Web `.wasm`（`41c3d5c3...`）全量重编同步；无 `JsBradgeRuntime` 节点的 `basketball_demo.tscn` 实机运行与热重载（`60 -> +1000 -> 1060`）、`v8-ts-hot-reload-and-signals-regression.cjs`（`compact`+`speed`，含零节点场景 + 跨场景 V8 复用 + 新增字段回填）、`v8-cdp-debugger-regression.cjs`、`test:high-performance-path-gates`、`test:windows-v8-runtime-stability`、`test:release-resource-purity` 全部退出码 `0` 通过。
-- **`93.327`（2026-12-04 落地 Windows V8 四层商业防反编译加固：V8 `13.6.233.17` 无源码字节码 + `ChaCha20-Poly1305` `.jse` 加密容器 + PE 一项目一密钥二进制烙印 + `JSBRADGE_SHIPPING` 物理剥离调试后门 + `EditorExportPlugin` / CLI 双通道一键导出）**：
-  - 架构决策与设计文档：[jsbradge-windows-v8-commercial-security-architecture-2026-12-04.md](file:///e:/project/cocos/workspace/godot/JsBradge/docs/project/jsbradge-windows-v8-commercial-security-architecture-2026-12-04.md)（全程遵循官方原版 Godot `4.6.2` 编辑器与官方 `windows_release_x86_64.exe` 导出模板零重编约束）。
+    2. **语言层内聚全局 V8 托管与零场景节点运行**（[godottsx_script_language.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script_language.h)、[godottsx_script_language.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script_language.cpp)、[godottsx_script_instance.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script_instance.cpp)、[godottsx_runtime.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_runtime.h)、[godottsx_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_runtime.cpp)、[basketball_demo.tscn](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn)）：`GodotTSXScriptLanguage` 新增懒加载 `get_or_create_default_runtime()`（标记 `set_language_managed_runtime(true)` 接入 `speed` 单运行时 `O(1)` 原子快路径与 `Engine::get_main_loop()` `SceneTree` 监听），由引擎主循环 `ScriptLanguageExtension::_frame()` 每帧驱动定时器/CDP/HMR、由 `_finish()` 在退出阶段统一销毁（后于所有场景节点 `OnDestroy`、早于 `godottsx_public_shutdown_bindings`）；若旧压测场景显式放置了局部 `GodotTSXRuntime` 节点则仍优先命中局部节点，零回归兼容；同步删除 `basketball_demo.tscn` 中的 `GodotTSXRuntime` 节点。
+  - 重编与实测验证：4 份 Windows V8 DLL（`compact release`=`3496f845...`、`speed release`=`87e75c60...`、`compact test-probes`=`3d523aa7...`、`speed test-probes`=`d2b512c9...`）、4 份 Android `.so`（`12d498d8...`、`9ca0f4e7...`、`c94b278d...`、`cec05cad...`）与 Web `.wasm`（`41c3d5c3...`）全量重编同步；无 `GodotTSXRuntime` 节点的 `basketball_demo.tscn` 实机运行与热重载（`60 -> +1000 -> 1060`）、`v8-ts-hot-reload-and-signals-regression.cjs`（`compact`+`speed`，含零节点场景 + 跨场景 V8 复用 + 新增字段回填）、`v8-cdp-debugger-regression.cjs`、`test:high-performance-path-gates`、`test:windows-v8-runtime-stability`、`test:release-resource-purity` 全部退出码 `0` 通过。
+- **`93.327`（2026-12-04 落地 Windows V8 四层商业防反编译加固：V8 `13.6.233.17` 无源码字节码 + `ChaCha20-Poly1305` `.jse` 加密容器 + PE 一项目一密钥二进制烙印 + `GODOTTSX_SHIPPING` 物理剥离调试后门 + `EditorExportPlugin` / CLI 双通道一键导出）**：
+  - 架构决策与设计文档：[godottsx-windows-v8-commercial-security-architecture-2026-12-04.md](file:///e:/project/cocos/workspace/godot/JsBradge/docs/project/godottsx-windows-v8-commercial-security-architecture-2026-12-04.md)（全程遵循官方原版 Godot `4.6.2` 编辑器与官方 `windows_release_x86_64.exe` 导出模板零重编约束）。
   - 核心实现：
-    1. **独立 `shipping` 构建变体与机器码剥离**（[jsbradge_build_config.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_build_config.h)、[SConstruct](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/SConstruct)、[output_paths.py](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/build/scons/output_paths.py)、[build-windows-v8.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/native-runtime-build-toolchain/build-windows-v8.cjs)、[v8_cdp_server.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_cdp_server.cpp)、[v8_inspector_debug.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_inspector_debug.cpp)、[jsbradge_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_runtime.cpp)）：`JSBRADGE_SHIPPING=1` 编译期物理剔除 `V8CdpServer`、`V8InspectorClient`、`JSBRADGE_INSPECTOR_*`/`JSBRADGE_HOT_RELOAD` 环境变量入口及 `ClassDB` 全部调试/求值/字节码编译方法（包体较同配置 `release` 库缩减约 `1.01 MB`），且强制仅允许加载通过 AEAD 认证的 `.jse` 加密包。
-    2. **自包含 `ChaCha20-Poly1305` + `HKDF-SHA256` 与 96 字节掩码密钥槽**（[jsbradge_bundle_crypto.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_bundle_crypto.h)、[jsbradge_bundle_crypto.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_bundle_crypto.cpp)、[jsbradge-bundle-crypto.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-bundle-crypto/jsbradge-bundle-crypto.cjs)）：无需下游项目安装 C++ 编译器，导出时自动生成（或读取 `.jsbradge/windows-release.key`）项目专属 256 位主密钥烙印进导出的 `shipping` DLL 副本、随机擦除槽位定位魔数并重算 PE `CheckSum`；运行期常量时间校验 Poly1305 标签后解密并在反序列化后立即执行内存安全清零。
-    3. **V8 无源码字节码与 `.ts` 零源码元数据桩（`JSBPSTUB1`）**（[v8_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_runtime.cpp)、[jsbradge_script.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script.cpp)、[jsbradge_script_resource_loader.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script_resource_loader.cpp)）：统一启用 `--no-lazy --no-flush-bytecode` 与 `kEagerCompile` 生成并当场自检 `CachedData` 字节码，运行期以等长空白占位符反序列化注入 `__jsbradgeNativeModuleFactories`（零 `eval`、零源码驻留、防长时 GC 驱逐冷函数字节码）；包内 `.ts` 替换为 10 字节 `JSBPSTUB1` 标识桩并从加密 `.jse` 还原元数据。
-    4. **CLI 与 Godot 原生 `EditorExportPlugin` 双通道接入**（[jsbradge-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-cli/jsbradge-cli.cjs)、[jsbradge_export_plugin.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/jsbradge_editor/jsbradge_export_plugin.gd)、[jsbradge_trim_export_panel.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/jsbradge_editor/jsbradge_trim_export_panel.gd)）：新增 `protect-bundle` 与 `export-windows` 命令，并在 Godot 原生非 Debug 正式导出流程自动拦截加密且不改写本地开发源码与 SourceMap。
+    1. **独立 `shipping` 构建变体与机器码剥离**（[godottsx_build_config.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_build_config.h)、[SConstruct](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/SConstruct)、[output_paths.py](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/build/scons/output_paths.py)、[build-windows-v8.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/native-runtime-build-toolchain/build-windows-v8.cjs)、[v8_cdp_server.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_cdp_server.cpp)、[v8_inspector_debug.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_inspector_debug.cpp)、[godottsx_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_runtime.cpp)）：`GODOTTSX_SHIPPING=1` 编译期物理剔除 `V8CdpServer`、`V8InspectorClient`、`GODOTTSX_INSPECTOR_*`/`GODOTTSX_HOT_RELOAD` 环境变量入口及 `ClassDB` 全部调试/求值/字节码编译方法（包体较同配置 `release` 库缩减约 `1.01 MB`），且强制仅允许加载通过 AEAD 认证的 `.jse` 加密包。
+    2. **自包含 `ChaCha20-Poly1305` + `HKDF-SHA256` 与 96 字节掩码密钥槽**（[godottsx_bundle_crypto.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_bundle_crypto.h)、[godottsx_bundle_crypto.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_bundle_crypto.cpp)、[godottsx-bundle-crypto.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-bundle-crypto/godottsx-bundle-crypto.cjs)）：无需下游项目安装 C++ 编译器，导出时自动生成（或读取 `.godottsx/windows-release.key`）项目专属 256 位主密钥烙印进导出的 `shipping` DLL 副本、随机擦除槽位定位魔数并重算 PE `CheckSum`；运行期常量时间校验 Poly1305 标签后解密并在反序列化后立即执行内存安全清零。
+    3. **V8 无源码字节码与 `.ts` 零源码元数据桩（`JSBPSTUB1`）**（[v8_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_runtime.cpp)、[godottsx_script.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script.cpp)、[godottsx_script_resource_loader.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script_resource_loader.cpp)）：统一启用 `--no-lazy --no-flush-bytecode` 与 `kEagerCompile` 生成并当场自检 `CachedData` 字节码，运行期以等长空白占位符反序列化注入 `__godottsxNativeModuleFactories`（零 `eval`、零源码驻留、防长时 GC 驱逐冷函数字节码）；包内 `.ts` 替换为 10 字节 `JSBPSTUB1` 标识桩并从加密 `.jse` 还原元数据。
+    4. **CLI 与 Godot 原生 `EditorExportPlugin` 双通道接入**（[godottsx-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-cli/godottsx-cli.cjs)、[godottsx_export_plugin.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/godottsx_editor/godottsx_export_plugin.gd)、[godottsx_trim_export_panel.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/godottsx_editor/godottsx_trim_export_panel.gd)）：新增 `protect-bundle` 与 `export-windows` 命令，并在 Godot 原生非 Debug 正式导出流程自动拦截加密且不改写本地开发源码与 SourceMap。
   - 产物与验证实测：
     - 新增两份未烙印基准 `shipping` 原生库（套件内副本采用 NTFS 硬链接去重，释放重复体积 `135,482,368` 字节）：`compact shipping`=`f8e5e5c2366c0b6cfde0c2ecd3a31a42f075ec9bcab57a1581637475397841cf`（`64,796,672` 字节）、`speed shipping`=`2d13efdef792f20c0c9fa3be5d286df438d671ef798b5e485482623693cbfee9`（`70,685,696` 字节），与 `3496f845` / `87e75c60` 共享同一源码指纹。
-    - [windows-v8-commercial-security-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/windows-v8-commercial-security-regression.cjs)（覆盖 `compact`/`speed` CLI 导出、`Game.pck` 与烙印 `.dll` 零明文/零魔数/零 CDP 二进制扫描、`Function.prototype.toString()` 零泄漏、CDP 端口环境变量拒绝、异构项目密钥拒绝、密文 1-bit 翻转拦截，以及官方 Godot 编辑器 `--export-release` `EditorExportPlugin` 实机运行）、`npm run check`、`test:project-doc-status`、`test:source-chinese-readability`、`test:release-resource-purity`、`test:high-performance-path-gates`、`jsbradge-editor-workbench-and-trim-regression.cjs`、`v8-cdp-debugger-regression.cjs` 与 `v8-ts-hot-reload-and-signals-regression.cjs` 全部退出码 `0` 通过。
-- **`93.328`（2026-12-04 落地 Windows V8 `v2` 终极纵深加固：路线 1 破坏性 AST 控制流平坦化/多态常量池 + 路线 2 核心 `*.aot.ts` 转 MSVC `-O2` 原生机器码伴生库 `jsbradge_aot.dll` + 无魔数高熵 `.jse v2` + 原生库编译期路标隐匿与静默反调试/反 Frida Hook 密钥毒化）**：
-  - 架构裁决与工作流文档：[jsbradge-windows-v8-commercial-security-architecture-2026-12-04.md](file:///e:/project/cocos/workspace/godot/JsBradge/docs/project/jsbradge-windows-v8-commercial-security-architecture-2026-12-04.md) 第 3 节、[editor-workflow-and-plugin-guide.md](file:///e:/project/cocos/workspace/godot/JsBradge/docs/project/editor-workflow-and-plugin-guide.md) 第六节（保持 100% 官方原版 Godot `4.6.2` 编辑器与导出模板零引擎重编）。
+    - [windows-v8-commercial-security-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/windows-v8-commercial-security-regression.cjs)（覆盖 `compact`/`speed` CLI 导出、`Game.pck` 与烙印 `.dll` 零明文/零魔数/零 CDP 二进制扫描、`Function.prototype.toString()` 零泄漏、CDP 端口环境变量拒绝、异构项目密钥拒绝、密文 1-bit 翻转拦截，以及官方 Godot 编辑器 `--export-release` `EditorExportPlugin` 实机运行）、`npm run check`、`test:project-doc-status`、`test:source-chinese-readability`、`test:release-resource-purity`、`test:high-performance-path-gates`、`godottsx-editor-workbench-and-trim-regression.cjs`、`v8-cdp-debugger-regression.cjs` 与 `v8-ts-hot-reload-and-signals-regression.cjs` 全部退出码 `0` 通过。
+- **`93.328`（2026-12-04 落地 Windows V8 `v2` 终极纵深加固：路线 1 破坏性 AST 控制流平坦化/多态常量池 + 路线 2 核心 `*.aot.ts` 转 MSVC `-O2` 原生机器码伴生库 `godottsx_aot.dll` + 无魔数高熵 `.jse v2` + 原生库编译期路标隐匿与静默反调试/反 Frida Hook 密钥毒化）**：
+  - 架构裁决与工作流文档：[godottsx-windows-v8-commercial-security-architecture-2026-12-04.md](file:///e:/project/cocos/workspace/godot/JsBradge/docs/project/godottsx-windows-v8-commercial-security-architecture-2026-12-04.md) 第 3 节、[editor-workflow-and-plugin-guide.md](file:///e:/project/cocos/workspace/godot/JsBradge/docs/project/editor-workflow-and-plugin-guide.md) 第六节（保持 100% 官方原版 Godot `4.6.2` 编辑器与导出模板零引擎重编）。
   - 核心实现：
-    1. **原生库编译期异或隐匿、无魔数 `.jse v2` 与静默反调试/反 Hook 密钥纠缠**（[jsbradge_bundle_crypto.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_bundle_crypto.h)、[jsbradge_bundle_crypto.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_bundle_crypto.cpp)、[v8_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_runtime.cpp)、[jsbradge_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_runtime.cpp)）：通过 `JsBradgeObfuscatedAscii` 编译期异或抹除 DLL `.rdata` 段内全部加密协议上下文串与定位特征词；废除 `"JSBPK001"`/`"JBP1"` 魔数，改用基于项目主密钥的 `HMAC-SHA256` 动态头标签与流掩码元数据（整包熵值 `>7.9 bits/byte`）；在 `JSBRADGE_SHIPPING=1` 密钥派生路径中读取 `PEB->BeingDebugged`、`NtQueryInformationProcess(ProcessDebugPort)`、线程硬件断点 `Dr0..Dr3` 并检测关键加载与 `CompileUnboundScript` 函数入口 `INT3` / Frida 外跳跳板，检出异常时静默混入主密钥流使 `Poly1305` 自然拒绝解密，且在模块加载后立即销毁 `globalThis.__jsbradgeNativeModuleFactories`。
-    2. **路线 1：破坏性 AST 控制流平坦化与多态加密常量池**（[ast-obfuscator.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-obfuscator/ast-obfuscator.cjs)）：基于内置 TypeScript `5.6.3` AST Transformer 将全部业务模块合并为单一整数索引匿名包 `_0.js`（彻底抹除 `scripts/**/*.js` 目录与文件名），将业务函数切碎为混入数论恒假谓词 `((x*(x+1))&1)!==0` 诱饵分支的 `while-switch` 状态机，将业务字符串与魔数抽离至多态加密数组（击败 V8 常量折叠并清空字节码常量池），并单向混淆全部局部变量、形参、类 `private` 成员与跨模块 AOT 导出属性名。
-    3. **路线 2：核心 `*.aot.ts` 真编译为 MSVC `-O2` x64 原生机器码伴生库**（[compile-ts-aot.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-aot/compile-ts-aot.cjs)、[jsbradge-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-cli/jsbradge-cli.cjs)、[jsbradge_export_plugin.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/jsbradge_editor/jsbradge_export_plugin.gd)）：开发期直接作为普通 TS 运行热更；Windows 正式导出时自动将 `*.aot.ts` 经 `ts.TypeChecker` 编译为 C++20（内嵌字符串编译期异或与精确 ECMA-262 32 位位运算语义），调用 MSVC `/O2 /Ob2 /Oi /GL /LTCG /DEBUG:NONE` 生成无符号名、随机整数槽位调度的 `jsbradge_aot.dll`（包内零 V8 字节码、零函数名、零 `.pdb` 路径），由主运行时在 `FILE_SHARE_READ` 防竞态锁下完成全文件 `HMAC-SHA256` 双向验签后映射至 `globalThis.__jsb_a`。
+    1. **原生库编译期异或隐匿、无魔数 `.jse v2` 与静默反调试/反 Hook 密钥纠缠**（[godottsx_bundle_crypto.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_bundle_crypto.h)、[godottsx_bundle_crypto.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_bundle_crypto.cpp)、[v8_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_runtime.cpp)、[godottsx_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_runtime.cpp)）：通过 `GodotTSXObfuscatedAscii` 编译期异或抹除 DLL `.rdata` 段内全部加密协议上下文串与定位特征词；废除 `"JSBPK001"`/`"JBP1"` 魔数，改用基于项目主密钥的 `HMAC-SHA256` 动态头标签与流掩码元数据（整包熵值 `>7.9 bits/byte`）；在 `GODOTTSX_SHIPPING=1` 密钥派生路径中读取 `PEB->BeingDebugged`、`NtQueryInformationProcess(ProcessDebugPort)`、线程硬件断点 `Dr0..Dr3` 并检测关键加载与 `CompileUnboundScript` 函数入口 `INT3` / Frida 外跳跳板，检出异常时静默混入主密钥流使 `Poly1305` 自然拒绝解密，且在模块加载后立即销毁 `globalThis.__godottsxNativeModuleFactories`。
+    2. **路线 1：破坏性 AST 控制流平坦化与多态加密常量池**（[ast-obfuscator.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-obfuscator/ast-obfuscator.cjs)）：基于内置 TypeScript `5.6.3` AST Transformer 将全部业务模块合并为单一整数索引匿名包 `_0.js`（彻底抹除 `scripts/**/*.js` 目录与文件名），将业务函数切碎为混入数论恒假谓词 `((x*(x+1))&1)!==0` 诱饵分支的 `while-switch` 状态机，将业务字符串与魔数抽离至多态加密数组（击败 V8 常量折叠并清空字节码常量池），并单向混淆全部局部变量、形参、类 `private` 成员与跨模块 AOT 导出属性名。
+    3. **路线 2：核心 `*.aot.ts` 真编译为 MSVC `-O2` x64 原生机器码伴生库**（[compile-ts-aot.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-aot/compile-ts-aot.cjs)、[godottsx-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-cli/godottsx-cli.cjs)、[godottsx_export_plugin.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/godottsx_editor/godottsx_export_plugin.gd)）：开发期直接作为普通 TS 运行热更；Windows 正式导出时自动将 `*.aot.ts` 经 `ts.TypeChecker` 编译为 C++20（内嵌字符串编译期异或与精确 ECMA-262 32 位位运算语义），调用 MSVC `/O2 /Ob2 /Oi /GL /LTCG /DEBUG:NONE` 生成无符号名、随机整数槽位调度的 `godottsx_aot.dll`（包内零 V8 字节码、零函数名、零 `.pdb` 路径），由主运行时在 `FILE_SHARE_READ` 防竞态锁下完成全文件 `HMAC-SHA256` 双向验签后映射至 `globalThis.__jsb_a`。
   - 6 份 Windows V8 原生库全量同步重编（统一源码指纹 `017b6f57196b92ab91fb58e29905f05f1f4bace9538746b454de44a7734a7673`）：
     - `compact release`：`0e18c078a145ea6343bc9d41c57a6324dfa0cff358a53ca15a276b2fd423b660`（`65,832,448` 字节）
     - `speed release`：`32e448ba8e0f7f09a51cc86bcd24bc587480331fbdcd5954949d013f6ebdf558`（`71,717,888` 字节）
@@ -27999,18 +27999,18 @@ canonical performance、长期资格和最终商业声明仍为 false。
     - `speed test-probes`：`d3b32217644088c9b0ae6e65ca813c6981c41677ed4711beccd235b9aa3e7287`（`72,235,008` 字节）
     - `compact shipping`：`8cb97d100dbe289cfc09601e7b9646674194836ac9d7b2fdb959c450280f88bc`（`64,814,080` 字节）
     - `speed shipping`：`f8eaaf2c32549e2b505b6c861526f6f0d6c0d477ecb03e7def915bab73dd519c`（`70,703,616` 字节）
-    - `godot-js-bridge-demo/addons/jsbradge_runtime/bin/windows/{debug,release,shipping/compact,shipping/speed}` 4 份同步副本全部采用 NTFS 硬链接去重，释放重复磁盘占用 `267,182,592` 字节（`254.81 MiB`）。
+    - `godot-js-bridge-demo/addons/godottsx_runtime/bin/windows/{debug,release,shipping/compact,shipping/speed}` 4 份同步副本全部采用 NTFS 硬链接去重，释放重复磁盘占用 `267,182,592` 字节（`254.81 MiB`）。
   - 红蓝对抗与门禁验证结果（全部退出码 `0`）：
-    - [windows-v8-commercial-security-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/windows-v8-commercial-security-regression.cjs)：覆盖 `compact`/`speed` CLI 导出与官方 Godot `--export-release` `EditorExportPlugin` 实机验证；**白盒脱壳审查**（直接使用项目主密钥解密 `.jse v2` 内层载荷，证实 V8 字节码常量池与模块表中业务敏感字符串、私有方法名、AOT 函数名、业务目录路径全部 **0 命中**）；`jsbradge_runtime.dll` 与 `jsbradge_aot.dll` 静态特征词与 `.pdb` 扫描 **0 命中**；真实 Windows 调试器 `DEBUG_ONLY_THIS_PROCESS` 挂载触发静默密钥毒化拦截；`jsbradge_aot.dll` 1-bit 篡改被 `HMAC-SHA256` 拦截；异构密钥 DLL 与 `.jse` 密文篡改全部拒绝。
-    - `npm run check`、`test:project-doc-status`、`test:source-chinese-readability`、`test:release-resource-purity`、`test:high-performance-path-gates`、`native-runtime-artifact-freshness-gate-regression.cjs`、`native-runtime-build-output-isolation-regression.cjs`、`jsbradge-editor-workbench-and-trim-regression.cjs`、`v8-cdp-debugger-regression.cjs` 与 `v8-ts-hot-reload-and-signals-regression.cjs`（`compact`+`speed`）全部通过。
-- **`93.329`（2026-12-04 针对第三方 AI 白盒源码红队审计完成 Windows V8 `v3` 五项高危/中危闭环加固：根治 `PackedByteArray::ptrw()` CoW 字节码内存残留并擦除全局工厂引用、抹除 `SHA256_K`/`ChaCha20` 静态特征码并升级 4 分片白盒 + PE `.text` 代码段摘要绑定、封装 `.jse` 内层 PCK 资源哈希清单拦截 `.gd`/`.tscn` 篡改注入并收口 `JSBRADGE_SHIPPING` `ClassDB` 暴露面、升级全周期底层反调试与完整代码段巡检、升级每次构建随机多态算子 + 调用点独立掩码字符串保险箱并剥离 PE 冗余导出符号）**：
-  - 架构更新文档：[jsbradge-windows-v8-commercial-security-architecture-2026-12-04.md](file:///e:/project/cocos/workspace/godot/JsBradge/docs/project/jsbradge-windows-v8-commercial-security-architecture-2026-12-04.md) 第 4 节（100% 兼容官方原版 Godot `4.6.2` 编辑器与 `windows_release_x86_64.exe` 导出模板零重编，零影响开发态秒级增量、HMR 与 VS Code `F5` CDP `9229` 调试）。
+    - [windows-v8-commercial-security-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/windows-v8-commercial-security-regression.cjs)：覆盖 `compact`/`speed` CLI 导出与官方 Godot `--export-release` `EditorExportPlugin` 实机验证；**白盒脱壳审查**（直接使用项目主密钥解密 `.jse v2` 内层载荷，证实 V8 字节码常量池与模块表中业务敏感字符串、私有方法名、AOT 函数名、业务目录路径全部 **0 命中**）；`godottsx_runtime.dll` 与 `godottsx_aot.dll` 静态特征词与 `.pdb` 扫描 **0 命中**；真实 Windows 调试器 `DEBUG_ONLY_THIS_PROCESS` 挂载触发静默密钥毒化拦截；`godottsx_aot.dll` 1-bit 篡改被 `HMAC-SHA256` 拦截；异构密钥 DLL 与 `.jse` 密文篡改全部拒绝。
+    - `npm run check`、`test:project-doc-status`、`test:source-chinese-readability`、`test:release-resource-purity`、`test:high-performance-path-gates`、`native-runtime-artifact-freshness-gate-regression.cjs`、`native-runtime-build-output-isolation-regression.cjs`、`godottsx-editor-workbench-and-trim-regression.cjs`、`v8-cdp-debugger-regression.cjs` 与 `v8-ts-hot-reload-and-signals-regression.cjs`（`compact`+`speed`）全部通过。
+- **`93.329`（2026-12-04 针对第三方 AI 白盒源码红队审计完成 Windows V8 `v3` 五项高危/中危闭环加固：根治 `PackedByteArray::ptrw()` CoW 字节码内存残留并擦除全局工厂引用、抹除 `SHA256_K`/`ChaCha20` 静态特征码并升级 4 分片白盒 + PE `.text` 代码段摘要绑定、封装 `.jse` 内层 PCK 资源哈希清单拦截 `.gd`/`.tscn` 篡改注入并收口 `GODOTTSX_SHIPPING` `ClassDB` 暴露面、升级全周期底层反调试与完整代码段巡检、升级每次构建随机多态算子 + 调用点独立掩码字符串保险箱并剥离 PE 冗余导出符号）**：
+  - 架构更新文档：[godottsx-windows-v8-commercial-security-architecture-2026-12-04.md](file:///e:/project/cocos/workspace/godot/JsBradge/docs/project/godottsx-windows-v8-commercial-security-architecture-2026-12-04.md) 第 4 节（100% 兼容官方原版 Godot `4.6.2` 编辑器与 `windows_release_x86_64.exe` 导出模板零重编，零影响开发态秒级增量、HMR 与 VS Code `F5` CDP `9229` 调试）。
   - 五项白盒漏洞修复明细：
-    1. **消除 `PackedByteArray::ptrw()` CoW 明文字节码堆残留 + 彻底擦除全局引导对象**（[jsbradge_bundle_crypto.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_bundle_crypto.h)、[jsbradge_bundle_crypto.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_bundle_crypto.cpp)、[v8_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_runtime.cpp)、[jsbradge_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_runtime.cpp)）：废除通过 `Dictionary` / `PackedByteArray` 传递字节码的多重 CoW 引用计数，改用独占堆所有权移动语义 `std::vector<uint8_t>`，在 `CompileUnboundScript(..., kConsumeCodeCache)` 消费完毕瞬间对唯一物理内存原地执行 `jsbradge_secure_zero_memory`（含编译期 `cache->data` 副本）；引导完成后在 JS 与 C++ 两侧双重 `Delete` 擦除 `globalThis.__jsbradgeNativeModuleFactories`、`__jsbradgeNativeBundleManifest` 与 `__jsbradgeNativeInstallCommonJsBundle`，并禁止向 `globalThis` 暴露 `__jsbradgeNativeModuleCache` 与 `__jsbradgeNativeHotRequireModules`；同步修复 `aot_err` 局部生命周期。
-    2. **抹除 `FindCrypt` 静态密码学特征并升级 4 分片非线性白盒 + PE `.text` 摘要绑定**（[jsbradge_bundle_crypto.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_bundle_crypto.cpp)、[jsbradge-bundle-crypto.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-bundle-crypto/jsbradge-bundle-crypto.cjs)）：编译期异或掩码化全部 64 个 `SHA256_K` 轮常数、8 个 `SHA256_IV` 与 ChaCha20 `"expand 32-byte k"` 状态字（`shipping` DLL 全文静态扫描 **0 命中**）；将单一密钥槽升级为 4 个分散在 `.rdata` 的 64 字节门限秘密共享分片，经 12 轮非线性模 $2^{32}$ 双射 T-函数 ARX 混淆并与 ASLR `IMAGE_REL_BASED_DIR64` 归一化后的 PE `.text` 全段 `SHA-256` 摘要强绑定（对 `.text` 任意位置的 `0xCC` 断点或 Inline Patch 自动污染主密钥）。
-    3. **封装 `.jse` 内层 PCK 完整性清单拦截 `.gd`/`.tscn` 注入 + 最小化 `JSBRADGE_SHIPPING` `ClassDB` 暴露面**（[jsbradge_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_runtime.cpp)、[jsbradge_script_language.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script_language.cpp)、[jsbradge_script.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script.cpp)、[jsbradge-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-cli/jsbradge-cli.cjs)、[jsbradge_export_plugin.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/jsbradge_editor/jsbradge_export_plugin.gd)）：`JSBRADGE_SHIPPING=1` 下剥离 `JsBradgeScriptLanguage`、`JsBradgeScript` 与 `JsBradgeRuntime` 上全部外部 `ClassDB::bind_method`（仅保留内部信号转发槽 `_on_api_signal_0..4` 与 `_on_scene_tree_node_removed`）；将 `project.godot`、`main_scene`、`autoload` 白名单、`.gd`/`.tscn` 白名单及关键文件 `SHA-256` 字典 `_pi` 封入 `.jse` AEAD 载荷，启动时拦截 `override.cfg`、危险命令行参数（`-s`/`--script`/`--main-pack`/`--path`/`--remote-debug`）、未授权新增 `.gd`/`.gdc`/`.tscn` 及场景篡改。
-    4. **全周期低频反调试与完整 `.text` 代码段滚动完整性巡检**（[jsbradge_bundle_crypto.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_bundle_crypto.cpp)、[jsbradge_script_language.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script_language.cpp)）：在 `PEB->BeingDebugged`、`ProcessDebugPort (0x07)`、`Dr0..Dr3` 基础上新增 `ProcessDebugObjectHandle (0x1e)`、`ProcessDebugFlags (0x1f)` 与 QPC 扫描耗时异常检测；在 `_frame()` / `_process()` 每 `256` 帧执行一次零帧热路径开销的周期性复检，滚动校验 `jsbradge_runtime.dll` 的 64KB `.text` 分片标签及 `jsbradge_aot.dll` 完整 `.text` 段摘要，检出即刻熔断销毁运行时。
-    5. **多态调用点掩码字符串保险箱、SDK 脱敏裁剪与单导出无符号 PE**（[ast-obfuscator.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-obfuscator/ast-obfuscator.cjs)、[SConstruct](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/SConstruct)、[strip_pe_exports.py](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/build/scons/strip_pe_exports.py)、[compile-ts-aot.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-aot/compile-ts-aot.cjs)）：废除固定 LCG 常数，每次构建合成随机奇数乘加、随机循环移位与随机 256 字节逆 S-Box，并为每条字符串生成仅散落在各 AST 调用点的独立 32 位解密钥掩码；对 `jsbradge/*.js` SDK 模块执行去注释压缩；`shipping` 编译强制 `/DEBUG:NONE /OPT:REF /OPT:ICF /NOCOFFGRPINFO` 并清洗 PE 导出目录（抹除 `39,608` 字节 V8 C++ 修饰符号名，`jsbradge_runtime.dll` 仅保留唯一导出 `jsbradge_runtime_library_init`，`jsbradge_aot.dll` 仅保留唯一导出 `jb_k0`）。
+    1. **消除 `PackedByteArray::ptrw()` CoW 明文字节码堆残留 + 彻底擦除全局引导对象**（[godottsx_bundle_crypto.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_bundle_crypto.h)、[godottsx_bundle_crypto.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_bundle_crypto.cpp)、[v8_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_runtime.cpp)、[godottsx_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_runtime.cpp)）：废除通过 `Dictionary` / `PackedByteArray` 传递字节码的多重 CoW 引用计数，改用独占堆所有权移动语义 `std::vector<uint8_t>`，在 `CompileUnboundScript(..., kConsumeCodeCache)` 消费完毕瞬间对唯一物理内存原地执行 `godottsx_secure_zero_memory`（含编译期 `cache->data` 副本）；引导完成后在 JS 与 C++ 两侧双重 `Delete` 擦除 `globalThis.__godottsxNativeModuleFactories`、`__godottsxNativeBundleManifest` 与 `__godottsxNativeInstallCommonJsBundle`，并禁止向 `globalThis` 暴露 `__godottsxNativeModuleCache` 与 `__godottsxNativeHotRequireModules`；同步修复 `aot_err` 局部生命周期。
+    2. **抹除 `FindCrypt` 静态密码学特征并升级 4 分片非线性白盒 + PE `.text` 摘要绑定**（[godottsx_bundle_crypto.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_bundle_crypto.cpp)、[godottsx-bundle-crypto.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-bundle-crypto/godottsx-bundle-crypto.cjs)）：编译期异或掩码化全部 64 个 `SHA256_K` 轮常数、8 个 `SHA256_IV` 与 ChaCha20 `"expand 32-byte k"` 状态字（`shipping` DLL 全文静态扫描 **0 命中**）；将单一密钥槽升级为 4 个分散在 `.rdata` 的 64 字节门限秘密共享分片，经 12 轮非线性模 $2^{32}$ 双射 T-函数 ARX 混淆并与 ASLR `IMAGE_REL_BASED_DIR64` 归一化后的 PE `.text` 全段 `SHA-256` 摘要强绑定（对 `.text` 任意位置的 `0xCC` 断点或 Inline Patch 自动污染主密钥）。
+    3. **封装 `.jse` 内层 PCK 完整性清单拦截 `.gd`/`.tscn` 注入 + 最小化 `GODOTTSX_SHIPPING` `ClassDB` 暴露面**（[godottsx_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_runtime.cpp)、[godottsx_script_language.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script_language.cpp)、[godottsx_script.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script.cpp)、[godottsx-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-cli/godottsx-cli.cjs)、[godottsx_export_plugin.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/godottsx_editor/godottsx_export_plugin.gd)）：`GODOTTSX_SHIPPING=1` 下剥离 `GodotTSXScriptLanguage`、`GodotTSXScript` 与 `GodotTSXRuntime` 上全部外部 `ClassDB::bind_method`（仅保留内部信号转发槽 `_on_api_signal_0..4` 与 `_on_scene_tree_node_removed`）；将 `project.godot`、`main_scene`、`autoload` 白名单、`.gd`/`.tscn` 白名单及关键文件 `SHA-256` 字典 `_pi` 封入 `.jse` AEAD 载荷，启动时拦截 `override.cfg`、危险命令行参数（`-s`/`--script`/`--main-pack`/`--path`/`--remote-debug`）、未授权新增 `.gd`/`.gdc`/`.tscn` 及场景篡改。
+    4. **全周期低频反调试与完整 `.text` 代码段滚动完整性巡检**（[godottsx_bundle_crypto.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_bundle_crypto.cpp)、[godottsx_script_language.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script_language.cpp)）：在 `PEB->BeingDebugged`、`ProcessDebugPort (0x07)`、`Dr0..Dr3` 基础上新增 `ProcessDebugObjectHandle (0x1e)`、`ProcessDebugFlags (0x1f)` 与 QPC 扫描耗时异常检测；在 `_frame()` / `_process()` 每 `256` 帧执行一次零帧热路径开销的周期性复检，滚动校验 `godottsx_runtime.dll` 的 64KB `.text` 分片标签及 `godottsx_aot.dll` 完整 `.text` 段摘要，检出即刻熔断销毁运行时。
+    5. **多态调用点掩码字符串保险箱、SDK 脱敏裁剪与单导出无符号 PE**（[ast-obfuscator.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-obfuscator/ast-obfuscator.cjs)、[SConstruct](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/SConstruct)、[strip_pe_exports.py](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/build/scons/strip_pe_exports.py)、[compile-ts-aot.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-aot/compile-ts-aot.cjs)）：废除固定 LCG 常数，每次构建合成随机奇数乘加、随机循环移位与随机 256 字节逆 S-Box，并为每条字符串生成仅散落在各 AST 调用点的独立 32 位解密钥掩码；对 `godottsx/*.js` SDK 模块执行去注释压缩；`shipping` 编译强制 `/DEBUG:NONE /OPT:REF /OPT:ICF /NOCOFFGRPINFO` 并清洗 PE 导出目录（抹除 `39,608` 字节 V8 C++ 修饰符号名，`godottsx_runtime.dll` 仅保留唯一导出 `godottsx_runtime_library_init`，`godottsx_aot.dll` 仅保留唯一导出 `jb_k0`）。
   - 6 份 Windows V8 原生库全量同步重编（统一源码指纹 `d830efafddf98dd5617ade806d1d21ff33ddcbfec0b8bc246457c0350e1d3f85`）：
     - `compact release`：`3ae7e73b1f5d41d5cf2892c3b5dccc5484cdbb03006403aa406802bf6bb7abe5`（`65,845,760` 字节）
     - `speed release`：`83171d44395cbfb612bddfd8e4057ee737bb25f5ed352777db3809523297533a`（`71,731,200` 字节）
@@ -28018,14 +28018,14 @@ canonical performance、长期资格和最终商业声明仍为 false。
     - `speed test-probes`：`ee3cd76590c9b68186084cb9a0ba5b5482d709e2148299d674f50157930b48e0`（`72,248,832` 字节）
     - `compact shipping`：`ae5f2d2a38ab5942e734d202ce43b745b1ff571e7e4f2944d15f413c48fe1849`（`64,747,520` 字节）
     - `speed shipping`：`7bd66613e093d61c178fb242d56bc55112f2b90b1d39c0a6a6ecd29cc14de26e`（`70,620,160` 字节）
-    - `godot-js-bridge-demo/addons/jsbradge_runtime/bin/windows/{debug,release,shipping/compact,shipping/speed}` 4 份同步副本采用 NTFS 硬链接去重，释放重复磁盘占用 `267,059,200` 字节（`254.69 MiB`）。
+    - `godot-js-bridge-demo/addons/godottsx_runtime/bin/windows/{debug,release,shipping/compact,shipping/speed}` 4 份同步副本采用 NTFS 硬链接去重，释放重复磁盘占用 `267,059,200` 字节（`254.69 MiB`）。
   - 红蓝对抗与回归门禁结果（全部退出码 `0`）：
-    - [windows-v8-commercial-security-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/windows-v8-commercial-security-regression.cjs)：实机 Win32 `VirtualQueryEx` + `ReadProcessMemory` 扫描存活游戏进程提交内存证实明文 V8 字节码 **0 残留**且 `globalThis` 引导全局 **0 残留**；篡改 `.pck` 内 `.tscn`、塞入未授权 `.gd`、投放 `override.cfg`、篡改 `.text` 机器码 1 字节、挂载真实 Windows 调试器、篡改 `jsbradge_aot.dll` 全部验签拒绝运行；`JSBRADGE_SHIPPING` `ClassDB` 敏感方法全部 `false`；`SHA256_K` 与 `"expand 32-byte k"` **0 命中**；PE 导出表严格单入口。
-- **`93.330`（2026-12-04 针对独立黑盒静态反汇编审计完成 Windows V8 `v4` 原生 AOT 二阶硬化：物理消灭落盘 `jsbradge_aot.dll` 并将无 CRT 零导出 AOT 机器码密文封入 `.jse` 实施无头 `W^X` 纯内存映射 + `.jse` 会话密钥绑定的 IEEE-754 常量白盒拆分 + 三地址码微步拆解与 $\ge 12$ 基本块 C++ 状态机平坦化/MBA）**：
-  - 架构更新文档：[jsbradge-windows-v8-commercial-security-architecture-2026-12-04.md](file:///e:/project/cocos/workspace/godot/JsBradge/docs/project/jsbradge-windows-v8-commercial-security-architecture-2026-12-04.md) 第 5 节（继续严格兼容官方原版 Godot `4.6.2` 编辑器与 `windows_release_x86_64.exe` 导出模板零重编，零影响开发态增量构建、HMR 与 CDP `9229` 调试）。
+    - [windows-v8-commercial-security-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/windows-v8-commercial-security-regression.cjs)：实机 Win32 `VirtualQueryEx` + `ReadProcessMemory` 扫描存活游戏进程提交内存证实明文 V8 字节码 **0 残留**且 `globalThis` 引导全局 **0 残留**；篡改 `.pck` 内 `.tscn`、塞入未授权 `.gd`、投放 `override.cfg`、篡改 `.text` 机器码 1 字节、挂载真实 Windows 调试器、篡改 `godottsx_aot.dll` 全部验签拒绝运行；`GODOTTSX_SHIPPING` `ClassDB` 敏感方法全部 `false`；`SHA256_K` 与 `"expand 32-byte k"` **0 命中**；PE 导出表严格单入口。
+- **`93.330`（2026-12-04 针对独立黑盒静态反汇编审计完成 Windows V8 `v4` 原生 AOT 二阶硬化：物理消灭落盘 `godottsx_aot.dll` 并将无 CRT 零导出 AOT 机器码密文封入 `.jse` 实施无头 `W^X` 纯内存映射 + `.jse` 会话密钥绑定的 IEEE-754 常量白盒拆分 + 三地址码微步拆解与 $\ge 12$ 基本块 C++ 状态机平坦化/MBA）**：
+  - 架构更新文档：[godottsx-windows-v8-commercial-security-architecture-2026-12-04.md](file:///e:/project/cocos/workspace/godot/JsBradge/docs/project/godottsx-windows-v8-commercial-security-architecture-2026-12-04.md) 第 5 节（继续严格兼容官方原版 Godot `4.6.2` 编辑器与 `windows_release_x86_64.exe` 导出模板零重编，零影响开发态增量构建、HMR 与 CDP `9229` 调试）。
   - 核心修复明细：
-    1. **物理取消外部 `jsbradge_aot.dll` 落盘，全密文封入 `.jse` 并实施无头 `W^X` 纯内存映射**（[compile-ts-aot.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-aot/compile-ts-aot.cjs)、[jsbradge-bundle-crypto.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-bundle-crypto/jsbradge-bundle-crypto.cjs)、[jsbradge-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-cli/jsbradge-cli.cjs)、[jsbradge_export_plugin.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/jsbradge_editor/jsbradge_export_plugin.gd)、[jsbradge_bundle_crypto.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_bundle_crypto.h)、[jsbradge_bundle_crypto.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_bundle_crypto.cpp)、[v8_protected_bytecode.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_protected_bytecode.cpp)）：Windows 发布目录收敛为 `[Game.exe, Game.pck, jsbradge_runtime.dll]` 三文件（外部 AOT DLL 数量为 `0`）。AOT 编译采用 `/NODEFAULTLIB /Zl /Gs9999999 /EHs-c- /GR-` 无 CRT 独立构建并通过宿主回调表 `JsBradgeAotHostApi` 提供间接索引数学与堆原语，链接提取入口 RVA 后当场擦除整个 PE 导出表（`0` 导入、`0` 导出、抹除 `"jb_k0"` 与 Rich 头），随入口 RVA、会话槽位掩码与 64 位常量解掩码密钥一并封入 `.jse` AEAD 密文；运行期自定义加载器仅向虚拟内存拷贝各节内容（跳过 PE 头并设为 `PAGE_NOACCESS`，进程内存零 `MZ`/`PE` 头）、应用 `IMAGE_REL_BASED_DIR64` 重定位、清零卸载 `.reloc` 节，按严格 `W^X` 将 `.text` 设为 `PAGE_EXECUTE_READ` 并纳入 256 帧周期性全量 `SHA-256` 巡检。
-    2. **外部密钥绑定的 IEEE-754 常量白盒 + MBA + $\ge 12$ 基本块 C++ 状态机平坦化 + 掩码诱饵表**（[compile-ts-aot.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-aot/compile-ts-aot.cjs)）：将全部浮点与整数常量（含 `0.78`、`0.5692`、`0.0725`、`0.05`、`10000`、`0.5`、`3`、`2`、`6`、`7`）经 64 位非线性 T-函数 ARX 与仅存于 `.jse` 密文内的 `const_unmask_key` 异或编码（即使静态获取未加密原始 AOT 镜像亦具备信息论级常量不可恢复性，且彻底消除 `% 7` 魔数乘法折叠）；自动将纯算术函数微步拆解为混入恒偶不透明谓词与 6 个非合并诱饵算术状态的 `while-switch` 状态机（实测 `basketball_ballistics.aot.ts` 六个导出函数分别达 `48`—`1405` 个静态基本块），并以混入 4 个完整诱饵函数的线性掩码分派表取代 `switch (slot_id)` 跳转表。
+    1. **物理取消外部 `godottsx_aot.dll` 落盘，全密文封入 `.jse` 并实施无头 `W^X` 纯内存映射**（[compile-ts-aot.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-aot/compile-ts-aot.cjs)、[godottsx-bundle-crypto.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-bundle-crypto/godottsx-bundle-crypto.cjs)、[godottsx-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-cli/godottsx-cli.cjs)、[godottsx_export_plugin.gd](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/addons/godottsx_editor/godottsx_export_plugin.gd)、[godottsx_bundle_crypto.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_bundle_crypto.h)、[godottsx_bundle_crypto.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_bundle_crypto.cpp)、[v8_protected_bytecode.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_protected_bytecode.cpp)）：Windows 发布目录收敛为 `[Game.exe, Game.pck, godottsx_runtime.dll]` 三文件（外部 AOT DLL 数量为 `0`）。AOT 编译采用 `/NODEFAULTLIB /Zl /Gs9999999 /EHs-c- /GR-` 无 CRT 独立构建并通过宿主回调表 `GodotTSXAotHostApi` 提供间接索引数学与堆原语，链接提取入口 RVA 后当场擦除整个 PE 导出表（`0` 导入、`0` 导出、抹除 `"jb_k0"` 与 Rich 头），随入口 RVA、会话槽位掩码与 64 位常量解掩码密钥一并封入 `.jse` AEAD 密文；运行期自定义加载器仅向虚拟内存拷贝各节内容（跳过 PE 头并设为 `PAGE_NOACCESS`，进程内存零 `MZ`/`PE` 头）、应用 `IMAGE_REL_BASED_DIR64` 重定位、清零卸载 `.reloc` 节，按严格 `W^X` 将 `.text` 设为 `PAGE_EXECUTE_READ` 并纳入 256 帧周期性全量 `SHA-256` 巡检。
+    2. **外部密钥绑定的 IEEE-754 常量白盒 + MBA + $\ge 12$ 基本块 C++ 状态机平坦化 + 掩码诱饵表**（[compile-ts-aot.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-aot/compile-ts-aot.cjs)）：将全部浮点与整数常量（含 `0.78`、`0.5692`、`0.0725`、`0.05`、`10000`、`0.5`、`3`、`2`、`6`、`7`）经 64 位非线性 T-函数 ARX 与仅存于 `.jse` 密文内的 `const_unmask_key` 异或编码（即使静态获取未加密原始 AOT 镜像亦具备信息论级常量不可恢复性，且彻底消除 `% 7` 魔数乘法折叠）；自动将纯算术函数微步拆解为混入恒偶不透明谓词与 6 个非合并诱饵算术状态的 `while-switch` 状态机（实测 `basketball_ballistics.aot.ts` 六个导出函数分别达 `48`—`1405` 个静态基本块），并以混入 4 个完整诱饵函数的线性掩码分派表取代 `switch (slot_id)` 跳转表。
   - 6 份 Windows V8 原生库全量同步重编（统一源码指纹 `44e0b1b0ba590dab19db7681a767ad490872d9262da1f62348428148fc7467ad`）：
     - `compact release`：`05c9a97f797f7c7fb58d9481f67b1731ae1a9259b4b2b15809bfe1d83fdbe8d7`（`65,870,336` 字节）
     - `speed release`：`ac0a16a55398d277776c67bf5e743f11fc10405d69f33e5c1740bcdfbe2af7e3`（`71,755,264` 字节）
@@ -28033,15 +28033,15 @@ canonical performance、长期资格和最终商业声明仍为 false。
     - `speed test-probes`：`5f11f0a11ff7b49f64701d5ed31a2a79c0736a3c5ba9b02af184e0dc7d09b9f3`（`72,272,896` 字节）
     - `compact shipping`：`1c24d6e576121f5238983d1cc27da76096c8c3aa94eb129c76350a51393a7074`（`64,771,584` 字节）
     - `speed shipping`：`dae12c110a3f9014936300baca7e24d9453e4767399a70127a09466f753b0b99`（`70,644,224` 字节）
-    - `godot-js-bridge-demo/addons/jsbradge_runtime/bin/windows/{debug,release,shipping/compact,shipping/speed}` 4 份同步副本采用 NTFS 硬链接去重，释放重复磁盘占用 `267,156,480` 字节（`254.78 MiB`）。
+    - `godot-js-bridge-demo/addons/godottsx_runtime/bin/windows/{debug,release,shipping/compact,shipping/speed}` 4 份同步副本采用 NTFS 硬链接去重，释放重复磁盘占用 `267,156,480` 字节（`254.78 MiB`）。
   - 四项可复现静态验收与实机回归结果（全部退出码 `0`）：
-    - [windows-v8-commercial-security-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/windows-v8-commercial-security-regression.cjs)：同时通过 CLI `export-windows`（`compact`+`speed`）与 Godot `EditorExportPlugin` 三文件目录纯度门禁（`0` 外部 `jsbradge_aot.dll`）、未加密原始 `basketball_ballistics.aot.ts` 机器码镜像零 IEEE-754 浮点/整数常量与零 `% 7` 魔数门禁、零 PE 导入导出表与零 `jb_k0` 门禁、全部导出函数静态 CFG 基本块 $\ge 12$ 门禁，以及运行态 `ReadProcessMemory` 零残留、PCK 验签与调试器静默毒化测试。
-- **`93.331`（2026-12-05 经外部 10 轮黑盒/开卷 AI 攻防实测 0/4 公式还原验证后完成 Windows V8 `v4.1` 零特调通用工程收敛封版：废除人工 `*.aot.ts` 命名特判改为 100% 标准 `.ts` 编译器静态类型自动识别纯计算模块晋升 `.jse` 无头 `W^X` 原生机器码 + `#if !JSBRADGE_SHIPPING` 物理剔除发布态每帧 `__jsbradgeNativeDebugState` 快照写入与 V8 堆路径暴露 + 统一 `TemplateExpression` 插值模板字符串接入调用点独立密钥多态保险箱）**：
-  - 架构更新文档：[jsbradge-windows-v8-commercial-security-architecture-2026-12-04.md](file:///e:/project/cocos/workspace/godot/JsBradge/docs/project/jsbradge-windows-v8-commercial-security-architecture-2026-12-04.md) 第 6 节（100% 兼容官方原版 Godot `4.6.2` 编辑器与 `windows_release_x86_64.exe` 导出模板零重编，零影响开发态增量构建、HMR 与 VS Code `F5` CDP `9229` 调试）。
+    - [windows-v8-commercial-security-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/windows-v8-commercial-security-regression.cjs)：同时通过 CLI `export-windows`（`compact`+`speed`）与 Godot `EditorExportPlugin` 三文件目录纯度门禁（`0` 外部 `godottsx_aot.dll`）、未加密原始 `basketball_ballistics.aot.ts` 机器码镜像零 IEEE-754 浮点/整数常量与零 `% 7` 魔数门禁、零 PE 导入导出表与零 `jb_k0` 门禁、全部导出函数静态 CFG 基本块 $\ge 12$ 门禁，以及运行态 `ReadProcessMemory` 零残留、PCK 验签与调试器静默毒化测试。
+- **`93.331`（2026-12-05 经外部 10 轮黑盒/开卷 AI 攻防实测 0/4 公式还原验证后完成 Windows V8 `v4.1` 零特调通用工程收敛封版：废除人工 `*.aot.ts` 命名特判改为 100% 标准 `.ts` 编译器静态类型自动识别纯计算模块晋升 `.jse` 无头 `W^X` 原生机器码 + `#if !GODOTTSX_SHIPPING` 物理剔除发布态每帧 `__godottsxNativeDebugState` 快照写入与 V8 堆路径暴露 + 统一 `TemplateExpression` 插值模板字符串接入调用点独立密钥多态保险箱）**：
+  - 架构更新文档：[godottsx-windows-v8-commercial-security-architecture-2026-12-04.md](file:///e:/project/cocos/workspace/godot/JsBradge/docs/project/godottsx-windows-v8-commercial-security-architecture-2026-12-04.md) 第 6 节（100% 兼容官方原版 Godot `4.6.2` 编辑器与 `windows_release_x86_64.exe` 导出模板零重编，零影响开发态增量构建、HMR 与 VS Code `F5` CDP `9229` 调试）。
   - 三项通用工程收敛明细：
-    1. **100% 标准 `.ts` 编写 + 编译器静态自动 AOT 分流**（[compile-ts-aot.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-aot/compile-ts-aot.cjs)、[jsbradge-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-cli/jsbradge-cli.cjs)、[basketball_ballistics.ts](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/scripts/ts/basketball_ballistics.ts)、[test_script.ts](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/scripts/ts/test_script.ts)）：彻底废除要求业务研发手动挑选关键逻辑或重命名为 `*.aot.ts` 的约定；新增 `canAutoCompileNormalTsModuleAsAot`，打包期自动通过 TypeScript `AST + TypeChecker` 识别不依赖 `godot`/`jsbradge` 宿主绑定且符合值类型纯计算子集的标准 `.ts` 模块，静默晋升为 `.jse` 内嵌无头 `W^X` 原生 x64 机器码并从 V8 字节码物理剥离，其余动态/Godot 节点 `.ts` 模块统一进入破坏性 AST 平坦化 + 多态常量保险箱 + V8 无源码字节码管线。
-    2. **修复 `JSBRADGE_SHIPPING=1` 遗留调试对象与每帧快照开销**（[jsbradge_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_runtime.cpp)、[v8_lifecycle_dispatch.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_lifecycle_dispatch.cpp)、[v8_fast_suite_kernel.ts](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/kernel/v8_fast_suite_kernel.ts)）：将引导期 `__jsbradgeNativeDebugState`、`__jsbradgeNativeDebugInspect`、`__jsbradgeNativeDebugEvaluate`、`__jsbradgeNativeDebugProbe` 初始化、`compact` 每帧 `set_runtime_global_json_at_safepoint` 以及 `speed` 内核分派时的 `root.__jsbradgeNativeDebugState` 同步严格纳入 `JSBRADGE_SHIPPING` 关闭隔离，根除发布态 V8 堆内脚本路径字符串快照残留并消除每帧冗余调试写入。
-    3. **统一插值模板字符串（`TemplateExpression`）多态保险箱加密**（[ast-obfuscator.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-obfuscator/ast-obfuscator.cjs)）：将非标签插值模板字面量（如 `` `x${streak} (FEVER +5)` ``）的 `head`/`middle`/`tail` 静态文本分片统一改写为与普通 `StringLiteral` 一致的调用点独立掩码多态解密调用，消除插值模板文本落入 V8 明文常量池的漏网口。
+    1. **100% 标准 `.ts` 编写 + 编译器静态自动 AOT 分流**（[compile-ts-aot.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-aot/compile-ts-aot.cjs)、[godottsx-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-cli/godottsx-cli.cjs)、[basketball_ballistics.ts](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/scripts/ts/basketball_ballistics.ts)、[test_script.ts](file:///e:/project/cocos/workspace/godot/JsBradge/godot-js-bridge-demo/scripts/ts/test_script.ts)）：彻底废除要求业务研发手动挑选关键逻辑或重命名为 `*.aot.ts` 的约定；新增 `canAutoCompileNormalTsModuleAsAot`，打包期自动通过 TypeScript `AST + TypeChecker` 识别不依赖 `godot`/`godottsx` 宿主绑定且符合值类型纯计算子集的标准 `.ts` 模块，静默晋升为 `.jse` 内嵌无头 `W^X` 原生 x64 机器码并从 V8 字节码物理剥离，其余动态/Godot 节点 `.ts` 模块统一进入破坏性 AST 平坦化 + 多态常量保险箱 + V8 无源码字节码管线。
+    2. **修复 `GODOTTSX_SHIPPING=1` 遗留调试对象与每帧快照开销**（[godottsx_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_runtime.cpp)、[v8_lifecycle_dispatch.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_lifecycle_dispatch.cpp)、[v8_fast_suite_kernel.ts](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/kernel/v8_fast_suite_kernel.ts)）：将引导期 `__godottsxNativeDebugState`、`__godottsxNativeDebugInspect`、`__godottsxNativeDebugEvaluate`、`__godottsxNativeDebugProbe` 初始化、`compact` 每帧 `set_runtime_global_json_at_safepoint` 以及 `speed` 内核分派时的 `root.__godottsxNativeDebugState` 同步严格纳入 `GODOTTSX_SHIPPING` 关闭隔离，根除发布态 V8 堆内脚本路径字符串快照残留并消除每帧冗余调试写入。
+    3. **统一插值模板字符串（`TemplateExpression`）多态保险箱加密**（[ast-obfuscator.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-obfuscator/ast-obfuscator.cjs)）：将非标签插值模板字面量（如 `` `x${streak} (FEVER +5)` ``）的 `head`/`middle`/`tail` 静态文本分片统一改写为与普通 `StringLiteral` 一致的调用点独立掩码多态解密调用，消除插值模板文本落入 V8 明文常量池的漏网口。
   - 6 份 Windows V8 原生库全量同步重编（统一源码指纹 `cdf6576007b805787819f8ba1bdf385406a6af8afa694b760af8e4dc7c62df71`）：
     - `compact release`：`e4a5961f3d9d6256ed724dc08d145077fe60c1cc168e566478262270489bf86b`（`66,026,496` 字节）
     - `speed release`：`89ad49effdd91be407428a4b0a13c38fdaedbbd0d9fd44ae4b43d5a2c5dcfa92`（`71,910,912` 字节）
@@ -28049,14 +28049,14 @@ canonical performance、长期资格和最终商业声明仍为 false。
     - `speed test-probes`：`513b8e456d157e213055aa54468b97aae133448fe41983c0860c41e60f64d63a`（`72,431,104` 字节）
     - `compact shipping`：`bdf930b1b1c82908fa126ac0d8a909246388de4a30a8e0efccdf6c17b04a08b4`（`64,924,160` 字节）
     - `speed shipping`：`51fbb46244e96a0b5bc643dd17f2b32e721e6d982d2372755b78286937ce8545`（`70,794,240` 字节）
-    - `godot-js-bridge-demo/addons/jsbradge_runtime/bin/windows/{debug,release,shipping/compact,shipping/speed}` 4 份同步副本采用 NTFS 硬链接去重，释放重复磁盘占用 `267,771,392` 字节（`255.37 MiB`）。
+    - `godot-js-bridge-demo/addons/godottsx_runtime/bin/windows/{debug,release,shipping/compact,shipping/speed}` 4 份同步副本采用 NTFS 硬链接去重，释放重复磁盘占用 `267,771,392` 字节（`255.37 MiB`）。
   - 回归门禁与非回归验证结果（全部退出码 `0`）：
     - [windows-v8-commercial-security-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/windows-v8-commercial-security-regression.cjs)、`npm run check`、`test:project-doc-status`、`test:source-chinese-readability`、`test:release-resource-purity`、`test:high-performance-path-gates`、`v8-cdp-debugger-regression.cjs` 与 `v8-ts-hot-reload-and-signals-regression.cjs`（`compact`+`speed`）全部通过。
-- **`93.332`（2026-12-05 完成 Windows V8 `v4.2` JsBradge 框架自身桥接架构与内核代码隐匿封版：物理剔除 `shipping` DLL `.rdata` 内全部明文 JS 引导与高性能内核源码并实施 V8 无源码 `kConsumeCodeCache` 瞬态自举 + `.jse` 内 `jsbradge/*` 框架模块全路径匿名化与手写架构模块 AST 混淆）**：
-  - 架构更新文档：[jsbradge-windows-v8-commercial-security-architecture-2026-12-04.md](file:///e:/project/cocos/workspace/godot/JsBradge/docs/project/jsbradge-windows-v8-commercial-security-architecture-2026-12-04.md) 第 7 节（100% 兼容官方原版 Godot `4.6.2` 零引擎重编，零影响工作区 `js-core/` 源码与开发态增量构建、HMR、CDP `9229` 调试，零运行期帧率损耗）。
+- **`93.332`（2026-12-05 完成 Windows V8 `v4.2` GodotTSX 框架自身桥接架构与内核代码隐匿封版：物理剔除 `shipping` DLL `.rdata` 内全部明文 JS 引导与高性能内核源码并实施 V8 无源码 `kConsumeCodeCache` 瞬态自举 + `.jse` 内 `godottsx/*` 框架模块全路径匿名化与手写架构模块 AST 混淆）**：
+  - 架构更新文档：[godottsx-windows-v8-commercial-security-architecture-2026-12-04.md](file:///e:/project/cocos/workspace/godot/JsBradge/docs/project/godottsx-windows-v8-commercial-security-architecture-2026-12-04.md) 第 7 节（100% 兼容官方原版 Godot `4.6.2` 零引擎重编，零影响工作区 `js-core/` 源码与开发态增量构建、HMR、CDP `9229` 调试，零运行期帧率损耗）。
   - 核心加固明细：
-    1. **内嵌 JS 内核编译期混淆流加密 + V8 无源码瞬态自举**（[generate-v8-shipping-kernels.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/v8-kernel-bootstrap/generate-v8-shipping-kernels.cjs)、[v8_protected_bytecode.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_protected_bytecode.cpp)、[jsbradge_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_runtime.cpp)、[v8_lifecycle_dispatch.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_lifecycle_dispatch.cpp)、[v8_fast_console.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_fast_console.cpp)、[v8_worker_pool.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_worker_pool.cpp)、[v8_typed_bindings.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp)、[jsbradge_script_language.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script_language.cpp)）：`JSBRADGE_SHIPPING=1` 下物理剔除热重载依赖图与 `(0, eval)` 分支，将 7 组内嵌 JS 内核经 AST 词法混淆与流加密存入 `v8_shipping_kernels_enc.inc`，运行期在瞬态 `HandleScope` 生成字节码后立即清零明文并触发 `LowMemoryNotification()` 回收临时源码对象，再通过全空白 `' '` 占位串执行 `kConsumeCodeCache`，使静态 DLL `.rdata` 与存活进程 V8 堆均实现框架 JS 源码 **0 残留**。
-    2. **`.jse` 框架 SDK 模块全路径匿名化与手写架构模块 AST 混淆**（[ast-obfuscator.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-obfuscator/ast-obfuscator.cjs)、[jsbradge-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-cli/jsbradge-cli.cjs)）：将全部 `jsbradge/*.js` 框架模块重映射为随机打乱的匿名 `_1.js`..`_N.js` 模块并重写全部 `require` 引用，对全部手写核心架构模块在打包内存态实施词法标识符单向混淆与 `JSB_*` 多态字符串保险箱加密，同时将内部辅助符号 `__jb_s`/`__jb_m`/`__jb_r` 随机化并保留 `typeof` 原语内联缓存。
+    1. **内嵌 JS 内核编译期混淆流加密 + V8 无源码瞬态自举**（[generate-v8-shipping-kernels.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/v8-kernel-bootstrap/generate-v8-shipping-kernels.cjs)、[v8_protected_bytecode.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_protected_bytecode.cpp)、[godottsx_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_runtime.cpp)、[v8_lifecycle_dispatch.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_lifecycle_dispatch.cpp)、[v8_fast_console.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_fast_console.cpp)、[v8_worker_pool.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_worker_pool.cpp)、[v8_typed_bindings.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp)、[godottsx_script_language.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script_language.cpp)）：`GODOTTSX_SHIPPING=1` 下物理剔除热重载依赖图与 `(0, eval)` 分支，将 7 组内嵌 JS 内核经 AST 词法混淆与流加密存入 `v8_shipping_kernels_enc.inc`，运行期在瞬态 `HandleScope` 生成字节码后立即清零明文并触发 `LowMemoryNotification()` 回收临时源码对象，再通过全空白 `' '` 占位串执行 `kConsumeCodeCache`，使静态 DLL `.rdata` 与存活进程 V8 堆均实现框架 JS 源码 **0 残留**。
+    2. **`.jse` 框架 SDK 模块全路径匿名化与手写架构模块 AST 混淆**（[ast-obfuscator.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-obfuscator/ast-obfuscator.cjs)、[godottsx-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-cli/godottsx-cli.cjs)）：将全部 `godottsx/*.js` 框架模块重映射为随机打乱的匿名 `_1.js`..`_N.js` 模块并重写全部 `require` 引用，对全部手写核心架构模块在打包内存态实施词法标识符单向混淆与 `JSB_*` 多态字符串保险箱加密，同时将内部辅助符号 `__jb_s`/`__jb_m`/`__jb_r` 随机化并保留 `typeof` 原语内联缓存。
   - 6 份 Windows V8 原生库全量同步重编（统一源码指纹 `79880368f5a9fdd7a381a861fa23671b8cd728c0755c5f9665753bb0d4e33ec0`）：
     - `compact release`：`16be0b4ca8ec0d925879542203327d7ca983399f5ea604bcff730f2b8ad65ebc`（`66,030,592` 字节）
     - `speed release`：`0b497cbd55aedbc7a4bee7662056c2383a4ff0261a4878bc26e718de679e300e`（`71,914,496` 字节）
@@ -28064,35 +28064,35 @@ canonical performance、长期资格和最终商业声明仍为 false。
     - `speed test-probes`：`954cd7e3d8deeb636865bcfbbe1fc67552472019fd760e48d2e4850fa34dbe39`（`72,433,664` 字节）
     - `compact shipping`：`c934ee17695cfb91460f5923b72da7d038fdd8067c078a518c73cc94130f0e05`（`64,901,120` 字节）
     - `speed shipping`：`07000d35529e23cb4e31b436102f8d277d8daa57af408bd2b96f216ff2407a3c`（`70,666,240` 字节）
-    - `godot-js-bridge-demo/addons/jsbradge_runtime/bin/windows/{debug,release,shipping/compact,shipping/speed}` 4 份同步副本采用 NTFS 硬链接去重，释放重复磁盘占用 `267,628,544` 字节（`255.23 MiB`）。
-- **`93.333`（2026-12-06 完成双核同址 WASM 商业全量热更新虚拟机 `jsbradge_hotupdate_vm.wasm` 落地及 11 份原生产物 provenance 同步）**：
-  - 双核同址热更虚拟机与零侵入 `.jse` 编译管线（[ts_register_vm.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_hotupdate_vm/ts_register_vm.cpp)、[hotupdate_dual_vm.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_hotupdate_vm/hotupdate_dual_vm.cpp)、[compile-typed-ts-bytecode.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-hotupdate/compile-typed-ts-bytecode.cjs)、[compile-hotupdate-bundle.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-hotupdate/compile-hotupdate-bundle.cjs)、[hot-update.ts](file:///e:/project/cocos/workspace/godot/JsBradge/js-core/hot-update.ts)、[hotupdate-wasm-client.js](file:///e:/project/cocos/workspace/godot/JsBradge/mini-game-host/shared-sdk/hotupdate-wasm-client.js)）：
+    - `godot-js-bridge-demo/addons/godottsx_runtime/bin/windows/{debug,release,shipping/compact,shipping/speed}` 4 份同步副本采用 NTFS 硬链接去重，释放重复磁盘占用 `267,628,544` 字节（`255.23 MiB`）。
+- **`93.333`（2026-12-06 完成双核同址 WASM 商业全量热更新虚拟机 `godottsx_hotupdate_vm.wasm` 落地及 11 份原生产物 provenance 同步）**：
+  - 双核同址热更虚拟机与零侵入 `.jse` 编译管线（[ts_register_vm.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_hotupdate_vm/ts_register_vm.cpp)、[hotupdate_dual_vm.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_hotupdate_vm/hotupdate_dual_vm.cpp)、[compile-typed-ts-bytecode.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-hotupdate/compile-typed-ts-bytecode.cjs)、[compile-hotupdate-bundle.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-hotupdate/compile-hotupdate-bundle.cjs)、[hot-update.ts](file:///e:/project/cocos/workspace/godot/JsBradge/js-core/hot-update.ts)、[hotupdate-wasm-client.js](file:///e:/project/cocos/workspace/godot/JsBradge/mini-game-host/shared-sdk/hotupdate-wasm-client.js)）：
     - Tier 1 去解析器 `QuickJS-ng`（`-DQJS_DISABLE_PARSER=1`）承接 100% ES2023 语法、`async/await` 与 `node_modules` 第三方 `npm` 生态包；Tier 2 强类型寄存器与 128 位 WASM SIMD 超指令核自动从普通 `.ts` 提取编译（零装饰器侵入），共享 C++ 连续 `fast_fields` 属性槽与零拷贝线性内存，热更包复用项目 256 位私钥 `ChaCha20-Poly1305` AEAD 验签解密，内置 A/B 双槽位与连续崩溃自动回滚。
-    - 发布态 `jsbradge_hotupdate_vm.wasm` 体积 `544,681` 字节（Brotli 压缩包 `213,508` 字节，即 `208.50 KiB`，零 `eval` / `EM_ASM`），对标同 `-O3` 编译的 C# 静态类型 IL 字节码解释器 WASM 基准实测：2000 弹幕运动学批处理快 `44.4x`—`48.6x`、3D 弹道 + 27 轮 Murmur3 反作弊哈希快 `1.51x`—`1.55x`、`@gdclass` 实体 `Update` + `Node3D.set_Position` 80,000 帧更新快 `1.18x`—`1.20x`。
+    - 发布态 `godottsx_hotupdate_vm.wasm` 体积 `544,681` 字节（Brotli 压缩包 `213,508` 字节，即 `208.50 KiB`，零 `eval` / `EM_ASM`），对标同 `-O3` 编译的 C# 静态类型 IL 字节码解释器 WASM 基准实测：2000 弹幕运动学批处理快 `44.4x`—`48.6x`、3D 弹道 + 27 轮 Murmur3 反作弊哈希快 `1.51x`—`1.55x`、`@gdclass` 实体 `Update` + `Node3D.set_Position` 80,000 帧更新快 `1.18x`—`1.20x`。
   - 同步并行落地的零 GC 向量标量化、零拷贝 `StructView`、C++ 类级绑定裁剪及 11 份原生产物 provenance（统一源码指纹 `90cfa4f0218d1da38fff0e2bd59ea7788d498049bc03b4df89c98377184b87f0`；Windows V8 `speed release`=`f47a4290e0289f795694c1263d2c0bce47a864ce741d47aa74ae8795a9d888ad`、`speed test-probes`=`cfd05f231a6b2cb9e6cf47390a91e9be42ffb0930b8709d5b72e128fae79432a`、`compact release`=`e7b7efb9f74b3f5dbe867a593460aaa917268203e90d762fc37e81f32b4cd37c`）。
 - **`93.334`（2026-12-06 完成针对外部红队评估四项真实暴露面的运行时与打包链全量加固及 11 份原生产物 provenance 同步）**：
-  - 信任链与反代理劫持闭环（[jsbradge_bundle_crypto.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_bundle_crypto.cpp)、[register_types.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/register_types.cpp)、[jsbradge-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-cli/jsbradge-cli.cjs)）：校验 `jsbradge_runtime_library_init` 调用栈返回地址与 `p_get_proc_address` 位于宿主主程序映射区间，遍历 `PEB->Ldr->InMemoryOrderModuleList` 拦截改名代理转发 DLL（PE 导出表转发符）与未授权同目录侧载 DLL，并将宿主 `.exe` `.text` 重定位归一化 SHA-256 密封进 `_pi.eh` 及运行期分块巡检。
-  - `.jse` `format_version=3` 单模块按需解密与无标签二进制元数据容器（[jsbradge-bundle-crypto.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-bundle-crypto/jsbradge-bundle-crypto.cjs)、[v8_protected_bytecode.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_protected_bytecode.cpp)、[v8_worker_pool.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_worker_pool.cpp)）：废除整包连续明文缓冲，拆分为微型控制头与每模块独立盐值/Nonce `ChaCha20-Poly1305` 密文记录，运行期驻留内存密钥经进程瞬态掩码异或保护，单模块按需解密喂入 `CompileUnboundScript` 后微秒级清零，并以无字段名二进制协议 + 导出数值掩码替代 JSON 元数据。
-  - 发版 DLL 明文路标与 V8 信标擦除 + `0xC0DE` 全头非周期变长置换与多形态 AOT（[strip_pe_exports.py](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/build/scons/strip_pe_exports.py)、[compile-ts-aot.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-aot/compile-ts-aot.cjs)、[jsbradge_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_runtime.cpp)、[v8_lifecycle_dispatch.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/backends/v8/v8_lifecycle_dispatch.cpp)）：编译期异或隐匿 `__jsbradge*` 桥接协议键名并裁剪非发版诊断串，后处理同步抹除 `v8_monolith.lib` `.rdata` 中 `13.6.233.17` 版本串与 `ScriptCompiler::CreateCodeCache` 等符号路标；对包含 `0xC0DE` 魔数头在内的完整 `CachedData` 实施每模块独立 ARX 白化与 `[13..79]` 字节非周期随机变长分块 Fisher-Yates 置换，并为原生 AOT 常量解掩码引入 4 族多态代数变体。
-  - 11 份原生产物 provenance 同步（Windows/Android V8 共享 `sourceFingerprint`=`954b6617e4347b262a23dc12142d009f1578770d26c56b570a0a68af74665cb3`；Windows `speed release`=`c4f87820`、`compact release`=`242edc08`、`compact shipping`=`1eb19258`、`speed shipping`=`7cad81a0`；Web `jsbradge_runtime.wasm`=`e4f5721b`），全部安全、多线程、跨平台与仓库纯净度门禁验证通过。
+  - 信任链与反代理劫持闭环（[godottsx_bundle_crypto.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_bundle_crypto.cpp)、[register_types.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/register_types.cpp)、[godottsx-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-cli/godottsx-cli.cjs)）：校验 `godottsx_runtime_library_init` 调用栈返回地址与 `p_get_proc_address` 位于宿主主程序映射区间，遍历 `PEB->Ldr->InMemoryOrderModuleList` 拦截改名代理转发 DLL（PE 导出表转发符）与未授权同目录侧载 DLL，并将宿主 `.exe` `.text` 重定位归一化 SHA-256 密封进 `_pi.eh` 及运行期分块巡检。
+  - `.jse` `format_version=3` 单模块按需解密与无标签二进制元数据容器（[godottsx-bundle-crypto.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-bundle-crypto/godottsx-bundle-crypto.cjs)、[v8_protected_bytecode.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_protected_bytecode.cpp)、[v8_worker_pool.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_worker_pool.cpp)）：废除整包连续明文缓冲，拆分为微型控制头与每模块独立盐值/Nonce `ChaCha20-Poly1305` 密文记录，运行期驻留内存密钥经进程瞬态掩码异或保护，单模块按需解密喂入 `CompileUnboundScript` 后微秒级清零，并以无字段名二进制协议 + 导出数值掩码替代 JSON 元数据。
+  - 发版 DLL 明文路标与 V8 信标擦除 + `0xC0DE` 全头非周期变长置换与多形态 AOT（[strip_pe_exports.py](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/build/scons/strip_pe_exports.py)、[compile-ts-aot.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-aot/compile-ts-aot.cjs)、[godottsx_runtime.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_runtime.cpp)、[v8_lifecycle_dispatch.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/backends/v8/v8_lifecycle_dispatch.cpp)）：编译期异或隐匿 `__godottsx*` 桥接协议键名并裁剪非发版诊断串，后处理同步抹除 `v8_monolith.lib` `.rdata` 中 `13.6.233.17` 版本串与 `ScriptCompiler::CreateCodeCache` 等符号路标；对包含 `0xC0DE` 魔数头在内的完整 `CachedData` 实施每模块独立 ARX 白化与 `[13..79]` 字节非周期随机变长分块 Fisher-Yates 置换，并为原生 AOT 常量解掩码引入 4 族多态代数变体。
+  - 11 份原生产物 provenance 同步（Windows/Android V8 共享 `sourceFingerprint`=`954b6617e4347b262a23dc12142d009f1578770d26c56b570a0a68af74665cb3`；Windows `speed release`=`c4f87820`、`compact release`=`242edc08`、`compact shipping`=`1eb19258`、`speed shipping`=`7cad81a0`；Web `godottsx_runtime.wasm`=`e4f5721b`），全部安全、多线程、跨平台与仓库纯净度门禁验证通过。
 - **`93.335`（2026-12-06 完成动态注入劫持检测弹窗与内核级 `__fastfail` 瞬时闪退防线 + 原生 AOT 内存页反 Capstone 线性反汇编与反 Bindiff 多态混淆升级，并同步 11 份原生产物 provenance）**：
-  - 动态注入实时感知与白盒耦合内核级闪退（[jsbradge_bundle_crypto.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_bundle_crypto.cpp)、[register_types.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/register_types.cpp)）：在 `jsbradge_runtime_library_init`、`jsbradge_load_protected_bundle` 与 AOT `jb_k0` 入口注册序言跳板监视（拦截 `0xCC`/`0xE9`/`0xEB`/`0xFF 0x25`/`movabs+jmp` 与 ARM64 `BRK`/`B` 内联 Hook），高频周期巡检 `PEB->Ldr` 模块表拦截 `%TEMP%` 远程线程动态注入 DLL、常见注入器模块与未授权同目录 DLL；一旦触发篡改或动态劫持，先行擦除映射内存，桌面图形态弹出 2.5 秒自动关闭提示框后执行 `TerminateProcess(0xC0000409)` 与 `__fastfail(7)`（`int 0x29` 绕过用户态 VEH/SEH 瞬时终止），且整个检测与闪退代码段纳入 `.text` 归一化 SHA-256 白盒主密钥派生输入，任何 NOP/JMP 补丁均会毒化解密密钥。
-  - 原生 AOT 内存页反线性扫描与反跨构建匹配加固（[compile-ts-aot.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-aot/compile-ts-aot.cjs)、[windows-v8-commercial-security-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/windows-v8-commercial-security-regression.cjs)）：打包期物理清零 `.pdata`/`.xdata` 与 `DataDirectory[3]` 并在运行期将 `.pdata`/`.xdata`/`.reloc` 映射页设为 `PAGE_NOACCESS`；废除 `.rdata` 内 `kDispatchTable` 裸 64 位函数指针表与共享高 16 位槽位掩码，改用 32 位 Murmur3 雪崩哈希 + `jb_k0` 内联 `switch` 相对 `call rel32`（`.rdata` 代码指针归零）；将函数间 `0xCC`（`int3`）对齐间隙改写为不可达 ALU 指令 + 跨边界多字节立即数残缺操作码前缀（`movabs r64, imm64` / `xor r64, imm32`），吞噬后续函数序言使线性反汇编失步（`0xCC` 填充段数降至 `0`）；并为状态机引入 4 种异构循环/不透明谓词拓扑（含双分支 `switch`）、动态随机诱饵函数/状态数及顶层函数物理排放乱序。
-  - 11 份原生产物 provenance 同步（Windows/Android V8 共享 `sourceFingerprint`=`3ec4a1eddfc8563469a06f78ac07f362543b1f7112a9ac03873f658704a1e672`；Windows `speed release`=`238f3d9d`、`speed test-probes`=`072a977d`、`speed shipping`=`750dbc5f`、`compact release`=`e1c522b9`、`compact test-probes`=`a0c21c3c`、`compact shipping`=`ca12fed3`；Android `compact arm64`=`ccd6b8d8`、`compact x86_64`=`2937e39a`、`speed arm64`=`529c3976`、`speed x86_64`=`eb659f71`；Web `jsbradge_runtime.wasm`=`e4f5721b`），全部商业安全、实时远程线程注入闪退、跨平台与仓库门禁验证通过。
+  - 动态注入实时感知与白盒耦合内核级闪退（[godottsx_bundle_crypto.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_bundle_crypto.cpp)、[register_types.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/register_types.cpp)）：在 `godottsx_runtime_library_init`、`godottsx_load_protected_bundle` 与 AOT `jb_k0` 入口注册序言跳板监视（拦截 `0xCC`/`0xE9`/`0xEB`/`0xFF 0x25`/`movabs+jmp` 与 ARM64 `BRK`/`B` 内联 Hook），高频周期巡检 `PEB->Ldr` 模块表拦截 `%TEMP%` 远程线程动态注入 DLL、常见注入器模块与未授权同目录 DLL；一旦触发篡改或动态劫持，先行擦除映射内存，桌面图形态弹出 2.5 秒自动关闭提示框后执行 `TerminateProcess(0xC0000409)` 与 `__fastfail(7)`（`int 0x29` 绕过用户态 VEH/SEH 瞬时终止），且整个检测与闪退代码段纳入 `.text` 归一化 SHA-256 白盒主密钥派生输入，任何 NOP/JMP 补丁均会毒化解密密钥。
+  - 原生 AOT 内存页反线性扫描与反跨构建匹配加固（[compile-ts-aot.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-aot/compile-ts-aot.cjs)、[windows-v8-commercial-security-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/windows-v8-commercial-security-regression.cjs)）：打包期物理清零 `.pdata`/`.xdata` 与 `DataDirectory[3]` 并在运行期将 `.pdata`/`.xdata`/`.reloc` 映射页设为 `PAGE_NOACCESS`；废除 `.rdata` 内 `kDispatchTable` 裸 64 位函数指针表与共享高 16 位槽位掩码，改用 32 位 Murmur3 雪崩哈希 + `jb_k0` 内联 `switch` 相对 `call rel32`（`.rdata` 代码指针归零）；将函数间 `0xCC`（`int3`）对齐间隙改写为不可达 ALU 指令 + 跨边界多字节立即数残缺操作码前缀（`movabs r64, imm64` / `xor r64, imm32`），吞噬后续函数序言使线性反汇编失步（`0xCC` 填充段数降至 `0`）；并为状态机引入 4 种异构循环/不透明谓词拓扑（含双分支 `switch`）、动态随机诱饵函数/状态数及顶层函数物理排放乱序。
+  - 11 份原生产物 provenance 同步（Windows/Android V8 共享 `sourceFingerprint`=`3ec4a1eddfc8563469a06f78ac07f362543b1f7112a9ac03873f658704a1e672`；Windows `speed release`=`238f3d9d`、`speed test-probes`=`072a977d`、`speed shipping`=`750dbc5f`、`compact release`=`e1c522b9`、`compact test-probes`=`a0c21c3c`、`compact shipping`=`ca12fed3`；Android `compact arm64`=`ccd6b8d8`、`compact x86_64`=`2937e39a`、`speed arm64`=`529c3976`、`speed x86_64`=`eb659f71`；Web `godottsx_runtime.wasm`=`e4f5721b`），全部商业安全、实时远程线程注入闪退、跨平台与仓库门禁验证通过。
 - **`93.336`（2026-12-07 完成原生 AOT 循环不变量白盒常量外提与 SIMD 热循环优化 + Windows 商用包四维反 AI 架构复刻/去蓝图化全链路隐身加固，并同步全部 11 份原生产物 provenance）**：
-  - 原生 AOT 零损耗循环不变量外提与硬件 `ToInt32`（[compile-ts-aot.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-aot/compile-ts-aot.cjs)）：在函数入口序言将全部多态白盒常量一次性解掩码至局部标量寄存器，为规范数值 `for`/`while` 内层热循环保留连续 `int64_t` 索引与标准算术算子以触发 MSVC `/O2` / Clang `-O3` 自动 SIMD 矢量化（外层及非循环控制流继续维持 $\ge 12$ 基本块多拓扑平坦化与零静态 IEEE-754 明文常量），并以硬件截断替代内层循环 `std::fmod` 模运算，实测热循环吞吐提升 `23.7x`—`231.4x`。
-  - 四维反架构复刻（Anti-Blueprinting）全链路隐身加固（[shipping_stealth_preinclude.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/include/jsbradge/shipping_stealth_preinclude.h)、[strip_pe_exports.py](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/build/scons/strip_pe_exports.py)、[jsbradge-bundle-crypto.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-bundle-crypto/jsbradge-bundle-crypto.cjs)、[jsbradge-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/jsbradge-cli/jsbradge-cli.cjs)、[jsbradge_bundle_crypto.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_bundle_crypto.cpp)、[jsbradge_script_language.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script_language.cpp)、[jsbradge_script_resource_loader.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/godot/jsbradge_script_resource_loader.cpp)）：
+  - 原生 AOT 零损耗循环不变量外提与硬件 `ToInt32`（[compile-ts-aot.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-aot/compile-ts-aot.cjs)）：在函数入口序言将全部多态白盒常量一次性解掩码至局部标量寄存器，为规范数值 `for`/`while` 内层热循环保留连续 `int64_t` 索引与标准算术算子以触发 MSVC `/O2` / Clang `-O3` 自动 SIMD 矢量化（外层及非循环控制流继续维持 $\ge 12$ 基本块多拓扑平坦化与零静态 IEEE-754 明文常量），并以硬件截断替代内层循环 `std::fmod` 模运算，实测热循环吞吐提升 `23.7x`—`231.4x`。
+  - 四维反架构复刻（Anti-Blueprinting）全链路隐身加固（[shipping_stealth_preinclude.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/include/godottsx/shipping_stealth_preinclude.h)、[strip_pe_exports.py](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/build/scons/strip_pe_exports.py)、[godottsx-bundle-crypto.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-bundle-crypto/godottsx-bundle-crypto.cjs)、[godottsx-cli.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tools/godottsx-cli/godottsx-cli.cjs)、[godottsx_bundle_crypto.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_bundle_crypto.cpp)、[godottsx_script_language.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script_language.cpp)、[godottsx_script_resource_loader.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/godot/godottsx_script_resource_loader.cpp)）：
     1. **PCK 元数据与开发缓存彻底净化**：二进制重写导出 `.godot/uid_cache.bin`（剔除全部编辑器插件、框架 SDK 与无关脚本路径，仅保留包内实际资源与重映射后的匿名桩路径），物理剔除 `native-runtime-selection.json` 与 `*.ts.uid`/`*.js.uid`，并基于 `project.godot` 入口场景、Autoload 与动态 `res://` 引用闭包自动裁剪未引用开发测试场景与脚本。
-    2. **C++ RTTI 类名唯一哈希匿名化与模板签名擦除**：商业版通过预包含头重定义 `FUNCTION_STR ""` 配合 `/d1trimfile:` 与 `-ffile-prefix-map=` 根除 `godot-cpp` 模板函数签名与宿主绝对路径，在保留标准 `/GR` `Object::cast_to` 多态安全前提下将 `.rdata`/`.data` 内全部 `TypeDescriptor.name` 原地重写为唯一确定性哈希修饰名（`godot@@`/`JsBradge*`/`GdNative*` RTTI 残留 `0` 命中）。
-    3. **全链路去品牌化与脚本桩路径 HMAC 匿名化**：导出运行时重命名为 `gd_native_core.dll`（PE 单导出原地重写为 `gd_native_core_init`），扩展描述迁移至 `res://.godot/gd_native_core.gdextension`，无头密文容器迁移至 `res://_r/core_data.pak`，`JSBRADGE_SHIPPING` 下通过 `JSB_GDCLASS` 二级宏展开将 `ClassDB` 注册类名统一隐身为 `GdNativeCoreNode`/`GdNativeScriptRes`/`GdNativeScriptLang`/`GdNativeResLoader`/`GdNativeResSaver`（清零 `.rdata` 内 UTF-32LE 宽字符类名），并将 `@gdclass` 脚本桩匿名化为 `res://_r/s_<12hex>.gdr`（`GDR_SC01` 桩头）同步脱敏重写 `.tscn` `ExtResource` 路径与资源 ID。
-  - 11 份原生产物 provenance 全量同步（Windows/Android V8 共享 `sourceFingerprint`=`a36ce77bf2c80b9c5157e9ef62ae0d63363c58942842cd4f0e9e3652b347ecca`；Windows `compact release`=`8de96b16`、`speed release`=`5446a6dc`、`compact test-probes`=`66069c2a`、`speed test-probes`=`5123f727`、`compact shipping`=`4674d624`、`speed shipping`=`243ed64b`；Android `compact arm64`=`66b75339`、`compact x86_64`=`1cadf743`、`speed arm64`=`31ce00de`、`speed x86_64`=`19e69904`；Web `jsbradge_runtime.wasm`=`f3ec0673`），全套商业安全（含桌面窗口态 GUI `shell32.dll` 导出转发器零误报验证）、多线程、跨平台、文档与资源纯净性门禁及 `BasketballGame` 黑盒取证扫描（`0` `jsbradge`、`0` `.ts`、`0` RTTI 类名泄露）全部验证通过。
+    2. **C++ RTTI 类名唯一哈希匿名化与模板签名擦除**：商业版通过预包含头重定义 `FUNCTION_STR ""` 配合 `/d1trimfile:` 与 `-ffile-prefix-map=` 根除 `godot-cpp` 模板函数签名与宿主绝对路径，在保留标准 `/GR` `Object::cast_to` 多态安全前提下将 `.rdata`/`.data` 内全部 `TypeDescriptor.name` 原地重写为唯一确定性哈希修饰名（`godot@@`/`GodotTSX*`/`GdNative*` RTTI 残留 `0` 命中）。
+    3. **全链路去品牌化与脚本桩路径 HMAC 匿名化**：导出运行时重命名为 `gd_native_core.dll`（PE 单导出原地重写为 `gd_native_core_init`），扩展描述迁移至 `res://.godot/gd_native_core.gdextension`，无头密文容器迁移至 `res://_r/core_data.pak`，`GODOTTSX_SHIPPING` 下通过 `JSB_GDCLASS` 二级宏展开将 `ClassDB` 注册类名统一隐身为 `GdNativeCoreNode`/`GdNativeScriptRes`/`GdNativeScriptLang`/`GdNativeResLoader`/`GdNativeResSaver`（清零 `.rdata` 内 UTF-32LE 宽字符类名），并将 `@gdclass` 脚本桩匿名化为 `res://_r/s_<12hex>.gdr`（`GDR_SC01` 桩头）同步脱敏重写 `.tscn` `ExtResource` 路径与资源 ID。
+  - 11 份原生产物 provenance 全量同步（Windows/Android V8 共享 `sourceFingerprint`=`a36ce77bf2c80b9c5157e9ef62ae0d63363c58942842cd4f0e9e3652b347ecca`；Windows `compact release`=`8de96b16`、`speed release`=`5446a6dc`、`compact test-probes`=`66069c2a`、`speed test-probes`=`5123f727`、`compact shipping`=`4674d624`、`speed shipping`=`243ed64b`；Android `compact arm64`=`66b75339`、`compact x86_64`=`1cadf743`、`speed arm64`=`31ce00de`、`speed x86_64`=`19e69904`；Web `godottsx_runtime.wasm`=`f3ec0673`），全套商业安全（含桌面窗口态 GUI `shell32.dll` 导出转发器零误报验证）、多线程、跨平台、文档与资源纯净性门禁及 `BasketballGame` 黑盒取证扫描（`0` `godottsx`、`0` `.ts`、`0` RTTI 类名泄露）全部验证通过。
 - **`93.337`（2026-12-07 完成针对外部逆向评估四项动态攻击面的零帧损耗反分析升级：调用点多态非线性字符串加密、白盒密钥无分支反调试耦合、`ntdll!LdrRegisterDllNotification` 内核加载器白名单与 Authenticode 验签、进程内核对象 DACL 收紧及检测点内联 `__fastfail` 分散熔断，并同步全部 11 份原生产物 provenance）**：
-  - 核心加固明细（[jsbradge_bundle_crypto.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_bundle_crypto.h)、[jsbradge_bundle_crypto.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/jsbradge_runtime/core/jsbradge_bundle_crypto.cpp)、[windows-v8-commercial-security-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/windows-v8-commercial-security-regression.cjs)）：
-    1. **按调用点行号与种子独立派生的多态非线性 T-函数字符串加密**：废除固定 LCG 乘加常数（`1664525` / `1013904223`），在 `JsBradgeObfuscatedAscii` 中按 `(Seed, __LINE__, N)` 编译期派生每处独立的 `kWeyl`、`kOddMul`、`kIdxMul` 与位移常数并引入模 $2^{32}$ 双射非线性 T-函数 `z * (z | 1)`，同时清除运行期静默开关与错误输出中的 `JSB*`/`JSBRADGE*` 品牌字样（统一为 `GDC_SILENT_ENV_GUARD` 与 `[E_ENV_799]`）。
+  - 核心加固明细（[godottsx_bundle_crypto.h](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_bundle_crypto.h)、[godottsx_bundle_crypto.cpp](file:///e:/project/cocos/workspace/godot/JsBradge/native/godottsx_runtime/core/godottsx_bundle_crypto.cpp)、[windows-v8-commercial-security-regression.cjs](file:///e:/project/cocos/workspace/godot/JsBradge/tests/windows-v8-commercial-security-regression.cjs)）：
+    1. **按调用点行号与种子独立派生的多态非线性 T-函数字符串加密**：废除固定 LCG 乘加常数（`1664525` / `1013904223`），在 `GodotTSXObfuscatedAscii` 中按 `(Seed, __LINE__, N)` 编译期派生每处独立的 `kWeyl`、`kOddMul`、`kIdxMul` 与位移常数并引入模 $2^{32}$ 双射非线性 T-函数 `z * (z | 1)`，同时清除运行期静默开关与错误输出中的 `JSB*`/`GODOTTSX*` 品牌字样（统一为 `GDC_SILENT_ENV_GUARD` 与 `[E_ENV_799]`）。
     2. **白盒主密钥无分支耦合反调试与环境特征**：在 `resolve_active_master_key` 调用 `wb_derive_shard_mask` 前，将 `anti_tamper`（正常环境恒为 `0`，挂载调试器、设置硬件断点 `Dr0..Dr3`、序言 Hook 或异常模块时非零）通过无条件算术雪崩混入全部 256 位 `text_sha32` 输入，彻底封堵硬件断点修改寄存器跳过分支提取真密钥的路径。
     3. **`ntdll!LdrRegisterDllNotification` 内核加载回调白名单 + Authenticode 数字签名校验**：在扩展初始化阶段注册 `LdrRegisterDllNotification`，在动态库映射完成但尚未执行 `DllMain(DLL_PROCESS_ATTACH)` 前实时拦截 `CreateRemoteThread(LoadLibrary*)` 远程线程、反射式 `MEM_PRIVATE` Shellcode 线程及非系统目录无签名自定义注入模块（包括任意 `.probe` 子目录注入，实测在 `DllMain` 首条指令执行前即触发内核闪退）；同时对内核只读 `NtSystemRoot` 系统盘 `Windows` / `Program Files` 目录走零开销快路径放行，对非系统盘合法第三方签名模块（如 Steam、Discord、Bandicam、OBS 的 Vulkan/Overlay 层）通过内嵌证书目录与缓存化 `WinVerifyTrust` 离线验签零误报放行。
     4. **进程内核对象 DACL 最小权限收紧 + 内联分散熔断**：启动期通过动态解析 `SetSecurityInfo` 收紧当前进程内核对象 `PROTECTED_DACL`，对当前用户仅保留 `SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE` 并以 `OWNER_RIGHTS (S-1-3-4 = READ_CONTROL)` 覆盖所有者隐式 `WRITE_DAC` 权限，使外部非提权 `OpenProcess(PROCESS_VM_READ | PROCESS_CREATE_THREAD | WRITE_DAC)` 直接被内核拒绝（`ERROR_ACCESS_DENIED`）；同时废除集中式单一 `abort` 出口，将 `TerminateProcess(0xC0000409)` + `__fastfail(7)`（`int 0x29`）内联展开至每一处安全检测点。
-  - 11 份原生产物 provenance 全量同步（Windows/Android V8 共享 `sourceFingerprint`=`fc2400962313cd4aeb0958e9241cbaeefcad71678f993d2d892f89bbaab8c298`；Windows `compact release`=`3bc372aa`、`speed release`=`e7d8ae29`、`compact test-probes`=`b0f72391`、`speed test-probes`=`65e2555f`、`compact shipping`=`4a05bc46`、`speed shipping`=`2de444aa`；Android `compact arm64`=`1fc8570f`、`compact x86_64`=`b37eb2b4`、`speed arm64`=`52bcdbb4`、`speed x86_64`=`ca889895`；Web `jsbradge_runtime.wasm`=`81ace12f`），全套商业安全攻防门禁（含 DACL 防读取/防改权拦截、`%TEMP%` 与自定义非临时子目录远程注入 `DllMain` 前熔断、桌面窗口态 GUI 零误报验证）、多线程、跨平台及文档状态门禁全部通过。
+  - 11 份原生产物 provenance 全量同步（Windows/Android V8 共享 `sourceFingerprint`=`fc2400962313cd4aeb0958e9241cbaeefcad71678f993d2d892f89bbaab8c298`；Windows `compact release`=`3bc372aa`、`speed release`=`e7d8ae29`、`compact test-probes`=`b0f72391`、`speed test-probes`=`65e2555f`、`compact shipping`=`4a05bc46`、`speed shipping`=`2de444aa`；Android `compact arm64`=`1fc8570f`、`compact x86_64`=`b37eb2b4`、`speed arm64`=`52bcdbb4`、`speed x86_64`=`ca889895`；Web `godottsx_runtime.wasm`=`81ace12f`），全套商业安全攻防门禁（含 DACL 防读取/防改权拦截、`%TEMP%` 与自定义非临时子目录远程注入 `DllMain` 前熔断、桌面窗口态 GUI 零误报验证）、多线程、跨平台及文档状态门禁全部通过。
 
 
 

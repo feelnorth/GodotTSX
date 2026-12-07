@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 
-const nativeRuntimeRelativeDir = path.join("native", "jsbradge_runtime");
+const nativeRuntimeRelativeDir = path.join("native", "godottsx_runtime");
 const sourceExtensions = new Set([".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".hh", ".inc", ".py", ".ts"]);
 const sourceFileNames = new Set(["SConstruct", "SConscript"]);
 
@@ -76,9 +76,9 @@ function windowsV8RuntimeArtifactDefinition(root, options = {}) {
       ? path.join(root, ".generated-checks", "native-runtime-speed", "windows")
       : build.testProbes
         ? path.join(root, ".generated-checks", "native-runtime-test-probes", "windows")
-        : path.join(root, "godot-js-bridge-demo", "addons", "jsbradge_runtime", "bin", "windows");
+        : path.join(root, "godot-js-bridge-demo", "addons", "godottsx_runtime", "bin", "windows");
   return {
-    artifactPath: path.join(parent, `${configuration}-${suffix}`, "jsbradge_runtime.dll"),
+    artifactPath: path.join(parent, `${configuration}-${suffix}`, "godottsx_runtime.dll"),
     artifactLabel: `windows-${configuration}-${suffix}`,
     build,
   };
@@ -125,7 +125,7 @@ function assertNativeRuntimeArtifactFresh({
       `artifact=${normalizePath(path.relative(repoRoot, resolvedArtifactPath))}`,
       `artifactMtime=${new Date(artifactNewest).toISOString()}`,
       `sourceNewestMtime=${new Date(sourceNewest).toISOString()}`,
-      "rebuild=native/jsbradge_runtime",
+      "rebuild=native/godottsx_runtime",
     ].join(";"));
   }
 
@@ -395,11 +395,11 @@ function collectNativeRuntimeSourceFilesForBuild(root, build = {}) {
   return sources.filter(filePath => {
     const relativePath = normalizePath(path.relative(repoRoot, filePath));
     return !(
-      /^(?:native\/jsbradge_runtime\/)?(?:backends\/(?:quickjs|javascriptcore)|third_party\/quickjs-ng|web)\//u.test(
-        relativePath.replace(/^native\/jsbradge_runtime\//u, ""),
+      /^(?:native\/godottsx_runtime\/)?(?:backends\/(?:quickjs|javascriptcore)|third_party\/quickjs-ng|web)\//u.test(
+        relativePath.replace(/^native\/godottsx_runtime\//u, ""),
       ) ||
       relativePath ===
-        "native/jsbradge_runtime/core/unsupported_native_runtime_backend.cpp"
+        "native/godottsx_runtime/core/unsupported_native_runtime_backend.cpp"
     );
   });
 }
@@ -466,7 +466,7 @@ function androidV8RuntimeArtifactDefinition(root, options = {}) {
         "android",
         shipSub,
         build.arch,
-        "libjsbradge_runtime.so",
+        "libgodottsx_runtime.so",
       ),
       artifactLabel: `android-${shipSub}-${build.arch}`,
       build,
@@ -481,7 +481,7 @@ function androidV8RuntimeArtifactDefinition(root, options = {}) {
         "android",
         `${configuration}-v8-speed`,
         build.arch,
-        "libjsbradge_runtime.so",
+        "libgodottsx_runtime.so",
       ),
       artifactLabel: `android-${configuration}-v8-speed-${build.arch}`,
       build,
@@ -492,12 +492,12 @@ function androidV8RuntimeArtifactDefinition(root, options = {}) {
       root,
       "godot-js-bridge-demo",
       "addons",
-      "jsbradge_runtime",
+      "godottsx_runtime",
       "bin",
       "android",
       `${configuration}-v8`,
       build.arch,
-      "libjsbradge_runtime.so",
+      "libgodottsx_runtime.so",
     ),
     artifactLabel: `android-${configuration}-v8-${build.arch}`,
     build,

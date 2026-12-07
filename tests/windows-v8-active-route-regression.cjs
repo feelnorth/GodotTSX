@@ -29,7 +29,7 @@ const expectedScriptNames = [
   "build:windows-benchmark-evidence-extension",
   "build:windows-v8-canonical-common-host",
   "check",
-  "create:jsbradge-script",
+  "create:godottsx-script",
   "generate:engine-typed-host-signature-analysis",
   "generate:godot-full-api",
   "generate:godot-full-api-registry",
@@ -37,7 +37,7 @@ const expectedScriptNames = [
   "generate:godot-typed-bindings",
   "generate:godot-typed-bindings:windows",
   "generate:godot-typed-fast-path",
-  "jsbradge",
+  "godottsx",
   "package:douyin-minigame",
   "package:sample-douyin-minigame",
   "package:sample-wechat-minigame",
@@ -116,61 +116,61 @@ assert.deepEqual(
 const expectedDocs = [
   "docs/SKILL.md",
   "docs/project/editor-workflow-and-plugin-guide.md",
-  "docs/project/jsbradge-all25-surpass-godotjs-architecture-2026-11-23.md",
-  "docs/project/jsbradge-bounded-drain-formal-result-2026-11-12.md",
-  "docs/project/jsbradge-closed-native-call-record-retention-2026-11-19.md",
-  "docs/project/jsbradge-constructor-publication-address-proof-2026-11-19.md",
-  "docs/project/jsbradge-cross-platform-sync-architecture-2026-11-30.md",
-  "docs/project/jsbradge-final-architecture-and-handoff-2026-09-04.md",
-  "docs/project/jsbradge-godotjs-route-audit-2026-09-21.md",
-  "docs/project/jsbradge-handoff-scene-churn-2026-11-23.md",
-  "docs/project/jsbradge-host-call-telemetry-cost-model-2026-09-15.md",
-  "docs/project/jsbradge-hybrid-lifecycle-architecture-cost-model-2026-11-12.md",
-  "docs/project/jsbradge-layer1-layer3-design-cost-model-2026-09-04.md",
-  "docs/project/jsbradge-lifecycle-source-audit-2026-09-17.md",
-  "docs/project/jsbradge-method-call-boundary-cost-model-2026-09-15.md",
-  "docs/project/jsbradge-native-free-node-journal-2026-11-17.md",
-  "docs/project/jsbradge-native-object-sidecar-stack-2026-11-19.md",
-  "docs/project/jsbradge-native-variant-view-signal-design-2026-11-16.md",
-  "docs/project/jsbradge-node-journal-admission-2026-11-17.md",
-  "docs/project/jsbradge-node-safepoint-registration-2026-11-17.md",
-  "docs/project/jsbradge-persistent-scene-lifecycle-design-2026-11-18.md",
-  "docs/project/jsbradge-platform-assumption-verification-2026-09-04.md",
-  "docs/project/jsbradge-product-route-go-no-go-2026-09-03.md",
-  "docs/project/jsbradge-public-binding-association-cost-model-2026-10-31.md",
-  "docs/project/jsbradge-public-binding-ownership-cost-model-2026-10-31.md",
-  "docs/project/jsbradge-public-bound-constructor-cost-model-2026-11-10.md",
-  "docs/project/jsbradge-public-fresh-node-attach-cost-model-2026-11-11.md",
-  "docs/project/jsbradge-public-gdextension-direct-construct-cost-model-2026-11-01.md",
-  "docs/project/jsbradge-public-gdextension-formal-speed-result-2026-11-13.md",
-  "docs/project/jsbradge-public-gdextension-implementation-2026-10-30.md",
-  "docs/project/jsbradge-public-newborn-node-ancestry-cost-model-2026-11-10.md",
-  "docs/project/jsbradge-public-node-destroy-admission-2026-11-10.md",
-  "docs/project/jsbradge-public-raw-ptrcall-transport-cost-model-2026-11-10.md",
-  "docs/project/jsbradge-public-turn-pin-churn-cost-model-2026-11-11.md",
-  "docs/project/jsbradge-release-probe-erasure-cost-model-2026-09-17.md",
-  "docs/project/jsbradge-runtime-final-handoff-2026-09-03.md",
-  "docs/project/jsbradge-scene-churn-controlled-ab-2026-11-12.md",
-  "docs/project/jsbradge-scene-churn-node-argument-projection-design-2026-11-13.md",
-  "docs/project/jsbradge-scene-churn-sub1-whole-layer-design-2026-11-23.md",
-  "docs/project/jsbradge-scene-churn-whole-layer-removal-2026-11-23.md",
-  "docs/project/jsbradge-scene-owner-boundary-review-2026-11-19.md",
-  "docs/project/jsbradge-scene-phases-call-chain-analysis-2026-11-12.md",
-  "docs/project/jsbradge-stock-gdextension-feasibility-audit-2026-10-30.md",
-  "docs/project/jsbradge-strong-nonref-wrapper-policy-design-2026-11-14.md",
-  "docs/project/jsbradge-typed-signal-api-cost-model-2026-11-12.md",
-  "docs/project/jsbradge-v8-callable-input-slot-2026-11-17.md",
-  "docs/project/jsbradge-v8-native-variant-marker-cost-model-2026-10-02.md",
-  "docs/project/jsbradge-v8-turn-admission-cost-model-2026-10-02.md",
-  "docs/project/jsbradge-weak-node-construction-classification-2026-11-19.md",
-  "docs/project/jsbradge-windows-v8-commercial-security-architecture-2026-12-04.md",
-  "docs/project/jsbradge-windows-v8-handoff-2026-09-22.md",
-  "docs/project/jsbradge-windows-v8-script-instance-transport-2026-11-20.md",
-  "docs/project/jsbradge-windows-v8-value-fast-profile-design-2026-10-02.md",
-  "docs/project/jsbradge-zero-arg-borrowed-object-route-design-2026-11-23.md",
-  "docs/project/jsbradge-zero-arg-scalar-callback-route-2026-09-15.md",
-  "docs/project/jsbradge-zero-arg-scalar-carrier-cost-model-2026-09-16.md",
-  "docs/project/jsbradge-zero-arg-trusted-callback-cost-model-2026-09-16.md",
+  "docs/project/godottsx-all25-surpass-godotjs-architecture-2026-11-23.md",
+  "docs/project/godottsx-bounded-drain-formal-result-2026-11-12.md",
+  "docs/project/godottsx-closed-native-call-record-retention-2026-11-19.md",
+  "docs/project/godottsx-constructor-publication-address-proof-2026-11-19.md",
+  "docs/project/godottsx-cross-platform-sync-architecture-2026-11-30.md",
+  "docs/project/godottsx-final-architecture-and-handoff-2026-09-04.md",
+  "docs/project/godottsx-godotjs-route-audit-2026-09-21.md",
+  "docs/project/godottsx-handoff-scene-churn-2026-11-23.md",
+  "docs/project/godottsx-host-call-telemetry-cost-model-2026-09-15.md",
+  "docs/project/godottsx-hybrid-lifecycle-architecture-cost-model-2026-11-12.md",
+  "docs/project/godottsx-layer1-layer3-design-cost-model-2026-09-04.md",
+  "docs/project/godottsx-lifecycle-source-audit-2026-09-17.md",
+  "docs/project/godottsx-method-call-boundary-cost-model-2026-09-15.md",
+  "docs/project/godottsx-native-free-node-journal-2026-11-17.md",
+  "docs/project/godottsx-native-object-sidecar-stack-2026-11-19.md",
+  "docs/project/godottsx-native-variant-view-signal-design-2026-11-16.md",
+  "docs/project/godottsx-node-journal-admission-2026-11-17.md",
+  "docs/project/godottsx-node-safepoint-registration-2026-11-17.md",
+  "docs/project/godottsx-persistent-scene-lifecycle-design-2026-11-18.md",
+  "docs/project/godottsx-platform-assumption-verification-2026-09-04.md",
+  "docs/project/godottsx-product-route-go-no-go-2026-09-03.md",
+  "docs/project/godottsx-public-binding-association-cost-model-2026-10-31.md",
+  "docs/project/godottsx-public-binding-ownership-cost-model-2026-10-31.md",
+  "docs/project/godottsx-public-bound-constructor-cost-model-2026-11-10.md",
+  "docs/project/godottsx-public-fresh-node-attach-cost-model-2026-11-11.md",
+  "docs/project/godottsx-public-gdextension-direct-construct-cost-model-2026-11-01.md",
+  "docs/project/godottsx-public-gdextension-formal-speed-result-2026-11-13.md",
+  "docs/project/godottsx-public-gdextension-implementation-2026-10-30.md",
+  "docs/project/godottsx-public-newborn-node-ancestry-cost-model-2026-11-10.md",
+  "docs/project/godottsx-public-node-destroy-admission-2026-11-10.md",
+  "docs/project/godottsx-public-raw-ptrcall-transport-cost-model-2026-11-10.md",
+  "docs/project/godottsx-public-turn-pin-churn-cost-model-2026-11-11.md",
+  "docs/project/godottsx-release-probe-erasure-cost-model-2026-09-17.md",
+  "docs/project/godottsx-runtime-final-handoff-2026-09-03.md",
+  "docs/project/godottsx-scene-churn-controlled-ab-2026-11-12.md",
+  "docs/project/godottsx-scene-churn-node-argument-projection-design-2026-11-13.md",
+  "docs/project/godottsx-scene-churn-sub1-whole-layer-design-2026-11-23.md",
+  "docs/project/godottsx-scene-churn-whole-layer-removal-2026-11-23.md",
+  "docs/project/godottsx-scene-owner-boundary-review-2026-11-19.md",
+  "docs/project/godottsx-scene-phases-call-chain-analysis-2026-11-12.md",
+  "docs/project/godottsx-stock-gdextension-feasibility-audit-2026-10-30.md",
+  "docs/project/godottsx-strong-nonref-wrapper-policy-design-2026-11-14.md",
+  "docs/project/godottsx-typed-signal-api-cost-model-2026-11-12.md",
+  "docs/project/godottsx-v8-callable-input-slot-2026-11-17.md",
+  "docs/project/godottsx-v8-native-variant-marker-cost-model-2026-10-02.md",
+  "docs/project/godottsx-v8-turn-admission-cost-model-2026-10-02.md",
+  "docs/project/godottsx-weak-node-construction-classification-2026-11-19.md",
+  "docs/project/godottsx-windows-v8-commercial-security-architecture-2026-12-04.md",
+  "docs/project/godottsx-windows-v8-handoff-2026-09-22.md",
+  "docs/project/godottsx-windows-v8-script-instance-transport-2026-11-20.md",
+  "docs/project/godottsx-windows-v8-value-fast-profile-design-2026-10-02.md",
+  "docs/project/godottsx-zero-arg-borrowed-object-route-design-2026-11-23.md",
+  "docs/project/godottsx-zero-arg-scalar-callback-route-2026-09-15.md",
+  "docs/project/godottsx-zero-arg-scalar-carrier-cost-model-2026-09-16.md",
+  "docs/project/godottsx-zero-arg-trusted-callback-cost-model-2026-09-16.md",
   "docs/project/windows-v8-object-lifecycle-architecture.md",
   "docs/project/windows-v8-performance-acceptance.md",
   "docs/project/windows-v8-runtime-status.md",
@@ -239,14 +239,14 @@ function validateDefaultTestScope() {
 }
 
 function validateCurrentObjectHostSourceClosure() {
-  const runtimeSources = read("native/jsbradge_runtime/build/scons/runtime_sources.py");
-  const engineModule = read("native/jsbradge_engine_typed_host/SCsub");
+  const runtimeSources = read("native/godottsx_runtime/build/scons/runtime_sources.py");
+  const engineModule = read("native/godottsx_engine_typed_host/SCsub");
   const buildTool = read("tools/native-runtime-build-toolchain/build-windows-v8.cjs");
   const buildDescriptor = read("tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
   const workload = readJson("tools/windows-v8-canonical-commercial/workload-contract.json");
 
   for (const source of [
-    "core/jsbradge_engine_object_host_client.cpp",
+    "core/godottsx_engine_object_host_client.cpp",
     "backends/v8/v8_typed_object_arena.cpp",
     "backends/v8/v8_typed_bindings.cpp",
   ]) {
@@ -274,17 +274,17 @@ function validateCurrentObjectHostSourceClosure() {
   );
   assert.doesNotMatch(
     `${buildTool}\n${runtimeSources}`,
-    /--(?:expected-)?lifetime-backend|JSBRADGE_LIFETIME_BACKEND/u,
+    /--(?:expected-)?lifetime-backend|GODOTTSX_LIFETIME_BACKEND/u,
     "Windows V8 构建不能暴露生命周期路线选择参数。",
   );
 }
 
 function validateFormalBenchmarkRouteClosure() {
   const runner = read("tools/windows-v8-canonical-commercial/run-common-host-mechanisms.cjs");
-  const evidenceHeader = read("native/jsbradge_benchmark_evidence/src/jsbradge_benchmark_evidence.h");
-  const evidenceSource = read("native/jsbradge_benchmark_evidence/src/jsbradge_benchmark_evidence.cpp");
+  const evidenceHeader = read("native/godottsx_benchmark_evidence/src/godottsx_benchmark_evidence.h");
+  const evidenceSource = read("native/godottsx_benchmark_evidence/src/godottsx_benchmark_evidence.cpp");
   const godotJsRunner = read("tools/windows-v8-benchmark-core/godotjs-runner.cjs");
-  const jsbradgeRunner = read("tools/windows-v8-benchmark-core/jsbradge-runner.cjs");
+  const godottsxRunner = read("tools/windows-v8-benchmark-core/godottsx-runner.cjs");
   const canonicalReportWriter = read("tools/windows-v8-canonical-commercial/report-writer.cjs");
   const workload = readJson("tools/windows-v8-canonical-commercial/workload-contract.json");
 
@@ -310,12 +310,12 @@ function validateFormalBenchmarkRouteClosure() {
     "正式性能入口不得恢复追加采样、波动筛选或多批线路。",
   );
   assert.doesNotMatch(
-    `${evidenceHeader}\n${evidenceSource}\n${godotJsRunner}\n${jsbradgeRunner}`,
+    `${evidenceHeader}\n${evidenceSource}\n${godotJsRunner}\n${godottsxRunner}`,
     /measure_native_node3d|nativeObjectLifecycleControl|BENCHMARK_MAX_SAMPLE_ROUNDS|BENCHMARK_ITERATION_MULTIPLIER/u,
     "正式性能链不得恢复 native 控制微基准、可变采样轮次或迭代倍率。",
   );
   assert.doesNotMatch(
-    `${godotJsRunner}\n${jsbradgeRunner}`,
+    `${godotJsRunner}\n${godottsxRunner}`,
     /require\.main\s*===\s*module|case "--run"|stock-gdextension/u,
     "两侧 core runner 只能由唯一 canonical 入口调用，不得保留直接采样 CLI 或 stock 执行模式。",
   );
@@ -378,15 +378,15 @@ function validateRejectedRouteResidue() {
     "godot-js-bridge-demo/scripts/bridge/web_papi_dispatcher.gd",
     "godot-js-bridge-demo/scripts/bridge/js_behaviour_host.gd",
     "godot-js-bridge-demo/scripts/bridge/editor_ts_host_client.gd",
-    "godot-js-bridge-demo/addons/jsbradge_runtime/js_script_component.gd",
-    "native/jsbradge_runtime/core/jsbradge_generic_binding_registry.cpp",
-    "native/jsbradge_runtime/core/jsbradge_generic_binding_registry.h",
-    "native/jsbradge_runtime/core/jsbradge_generic_variant_codec.cpp",
-    "native/jsbradge_runtime/core/jsbradge_generic_variant_codec.h",
-    "native/jsbradge_runtime/core/native_godot_object_store.cpp",
-    "native/jsbradge_runtime/core/native_godot_object_store.h",
-    "native/jsbradge_runtime/generated/godot_generic_bindings.cpp",
-    "native/jsbradge_runtime/generated/godot_generic_bindings.h",
+    "godot-js-bridge-demo/addons/godottsx_runtime/js_script_component.gd",
+    "native/godottsx_runtime/core/godottsx_generic_binding_registry.cpp",
+    "native/godottsx_runtime/core/godottsx_generic_binding_registry.h",
+    "native/godottsx_runtime/core/godottsx_generic_variant_codec.cpp",
+    "native/godottsx_runtime/core/godottsx_generic_variant_codec.h",
+    "native/godottsx_runtime/core/native_godot_object_store.cpp",
+    "native/godottsx_runtime/core/native_godot_object_store.h",
+    "native/godottsx_runtime/generated/godot_generic_bindings.cpp",
+    "native/godottsx_runtime/generated/godot_generic_bindings.h",
     ".generated-checks/godot-cpp-lifetime-direct-link",
     ".generated-checks/godot-cpp-lifetime-listener",
     ".generated-checks/windows-v8-wrapped-direct-link",
@@ -405,11 +405,11 @@ function validateRejectedRouteResidue() {
   }
 
   const activeImplementationRoots = [
-    "native/jsbradge_engine_typed_host",
-    "native/jsbradge_runtime/core",
-    "native/jsbradge_runtime/backends/v8",
-    "native/jsbradge_runtime/build",
-    "native/jsbradge_benchmark_evidence/src",
+    "native/godottsx_engine_typed_host",
+    "native/godottsx_runtime/core",
+    "native/godottsx_runtime/backends/v8",
+    "native/godottsx_runtime/build",
+    "native/godottsx_benchmark_evidence/src",
     "tools/engine-typed-host-build",
     "tools/native-runtime-build-toolchain",
     "tools/windows-v8-benchmark-core",
@@ -423,7 +423,7 @@ function validateRejectedRouteResidue() {
   validateIgnoredEvidenceRetention(activeImplementation);
   assert.doesNotMatch(
     activeImplementation,
-    /InstanceBindingLifetimeInterest|instance[_-]?binding[_-]?lifetime[_-]?interest|(?:lifetime|binding)[_-]?(?:listener|observer|pin)|direct[_-]?link|object[_-]?db[_-]?sidecar|native_godot_object_store|papi[_-]?dispatch|web_papi_dispatcher|json[_-]?dispatch|gdscript[_-]?(?:fallback|dispatch)|runJsBradgeRegistrationPreflight|JSBRADGE_WINDOWS_V8_PREFLIGHT_ONLY|--(?:preflight-only|skip-import|import-godot-bin)|JSBRADGE_(?:WINDOWS_V8|GODOTJS)_BENCHMARK_SCENARIOS|selectedScenarioNames|scenarioFilter|stock-gdextension|GodotJsDirectComparison|finalGodotJs/iu,
+    /InstanceBindingLifetimeInterest|instance[_-]?binding[_-]?lifetime[_-]?interest|(?:lifetime|binding)[_-]?(?:listener|observer|pin)|direct[_-]?link|object[_-]?db[_-]?sidecar|native_godot_object_store|papi[_-]?dispatch|web_papi_dispatcher|json[_-]?dispatch|gdscript[_-]?(?:fallback|dispatch)|runGodotTSXRegistrationPreflight|GODOTTSX_WINDOWS_V8_PREFLIGHT_ONLY|--(?:preflight-only|skip-import|import-godot-bin)|GODOTTSX_(?:WINDOWS_V8|GODOTJS)_BENCHMARK_SCENARIOS|selectedScenarioNames|scenarioFilter|stock-gdextension|GodotJsDirectComparison|finalGodotJs/iu,
     "活动实现不得重新引入 ABI 4、listener/observer、direct-link、ObjectDB sidecar、PAPI/JSON 或 GDScript fallback 路线。",
   );
 }
@@ -456,7 +456,7 @@ function validateIgnoredEvidenceRetention(activeImplementation) {
     assert.equal(result.status, 0, result.stderr || `Git 证据边界检查失败：${args.join(" ")}`);
     return result.stdout;
   };
-  git(["check-ignore", "--quiet", "--no-index", "--", "artifacts/.jsbradge-evidence-boundary-probe"]);
+  git(["check-ignore", "--quiet", "--no-index", "--", "artifacts/.godottsx-evidence-boundary-probe"]);
   const paths = text => text.split("\0").filter(Boolean);
   assertEvidenceBoundary({ ignored: true,
     trackedPaths: paths(git(["ls-files", "-z", "--", "artifacts/"])),
@@ -467,16 +467,16 @@ function validateIgnoredEvidenceRetention(activeImplementation) {
 async function validateRepositoryRejectedRouteResidue() {
   const allowedDecisionRecords = new Set([
     "SKILL.md",
-    "docs/project/jsbradge-cross-platform-sync-architecture-2026-11-30.md",
-    "docs/project/jsbradge-final-architecture-and-handoff-2026-09-04.md",
-    "docs/project/jsbradge-layer1-layer3-design-cost-model-2026-09-04.md",
-    "docs/project/jsbradge-platform-assumption-verification-2026-09-04.md",
-    "docs/project/jsbradge-product-route-go-no-go-2026-09-03.md",
-    "docs/project/jsbradge-runtime-final-handoff-2026-09-03.md",
-    "docs/project/jsbradge-windows-v8-handoff-2026-09-22.md",
-    "docs/project/jsbradge-godotjs-route-audit-2026-09-21.md",
-    "docs/project/jsbradge-handoff-scene-churn-2026-11-23.md",
-    "docs/project/jsbradge-stock-gdextension-feasibility-audit-2026-10-30.md",
+    "docs/project/godottsx-cross-platform-sync-architecture-2026-11-30.md",
+    "docs/project/godottsx-final-architecture-and-handoff-2026-09-04.md",
+    "docs/project/godottsx-layer1-layer3-design-cost-model-2026-09-04.md",
+    "docs/project/godottsx-platform-assumption-verification-2026-09-04.md",
+    "docs/project/godottsx-product-route-go-no-go-2026-09-03.md",
+    "docs/project/godottsx-runtime-final-handoff-2026-09-03.md",
+    "docs/project/godottsx-windows-v8-handoff-2026-09-22.md",
+    "docs/project/godottsx-godotjs-route-audit-2026-09-21.md",
+    "docs/project/godottsx-handoff-scene-churn-2026-11-23.md",
+    "docs/project/godottsx-stock-gdextension-feasibility-audit-2026-10-30.md",
     "docs/project/windows-v8-object-lifecycle-architecture.md",
     "docs/project/windows-v8-performance-acceptance.md",
     "docs/project/windows-v8-runtime-status.md",
@@ -486,7 +486,7 @@ async function validateRepositoryRejectedRouteResidue() {
     "tests/windows-v8-active-route-regression.cjs",
     "tests/windows-v8-benchmark-core-regression.cjs",
     "tests/windows-v8-benchmark-godotjs-runner-regression.cjs",
-    "tests/windows-v8-benchmark-jsbradge-runner-regression.cjs",
+    "tests/windows-v8-benchmark-godottsx-runner-regression.cjs",
     "tests/windows-v8-canonical-common-host-mechanism-runner-regression.cjs",
   ]);
   const repositoryRoots = [
@@ -502,7 +502,7 @@ async function validateRepositoryRejectedRouteResidue() {
     "wechat-host",
     "douyin-host",
   ];
-  const rejectedPattern = /InstanceBindingLifetimeInterest|instance[_-]?binding[_-]?lifetime[_-]?interest|(?:lifetime|binding)[_-]?(?:listener|observer|pin)|direct[_-]?link|object[_-]?db[_-]?sidecar|native_godot_object_store|papi[_-]?dispatch|web_papi_dispatcher|papiVisualDemoTickCount|json[_-]?dispatch|gdscript[_-]?(?:fallback|dispatch)|runJsBradgeRegistrationPreflight|JSBRADGE_WINDOWS_V8_PREFLIGHT_ONLY|--(?:preflight-only|skip-import|import-godot-bin)|JSBRADGE_(?:WINDOWS_V8|GODOTJS)_BENCHMARK_SCENARIOS|selectedScenarioNames|scenarioFilter|stock-gdextension|godotjs[-_ ]direct|GodotJsDirectComparison|finalGodotJs|common-host-aa-v2/iu;
+  const rejectedPattern = /InstanceBindingLifetimeInterest|instance[_-]?binding[_-]?lifetime[_-]?interest|(?:lifetime|binding)[_-]?(?:listener|observer|pin)|direct[_-]?link|object[_-]?db[_-]?sidecar|native_godot_object_store|papi[_-]?dispatch|web_papi_dispatcher|papiVisualDemoTickCount|json[_-]?dispatch|gdscript[_-]?(?:fallback|dispatch)|runGodotTSXRegistrationPreflight|GODOTTSX_WINDOWS_V8_PREFLIGHT_ONLY|--(?:preflight-only|skip-import|import-godot-bin)|GODOTTSX_(?:WINDOWS_V8|GODOTJS)_BENCHMARK_SCENARIOS|selectedScenarioNames|scenarioFilter|stock-gdextension|godotjs[-_ ]direct|GodotJsDirectComparison|finalGodotJs|common-host-aa-v2/iu;
   const repositoryFiles = repositoryRoots.flatMap(relativePath => walkFiles(relativePath));
   const rejectedPathResidues = repositoryFiles
     .filter(relativePath => !allowedDecisionRecords.has(relativePath))

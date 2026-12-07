@@ -102,5 +102,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotAuthModule = exportsObject;
+  root.__godottsxGodotAuthModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

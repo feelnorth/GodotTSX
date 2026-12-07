@@ -23,8 +23,8 @@ assert.ok(
 );
 assert.doesNotMatch(
   exportPresets,
-  /exclude_filter="[^"]*addons\/jsbradge_runtime\/jsbradge_runtime\.gdextension/,
-  "Web export must not exclude the JsBradge runtime GDExtension manifest.",
+  /exclude_filter="[^"]*addons\/godottsx_runtime\/godottsx_runtime\.gdextension/,
+  "Web export must not exclude the GodotTSX runtime GDExtension manifest.",
 );
 
 assert.match(
@@ -34,7 +34,7 @@ assert.match(
 );
 assert.match(
   exportScript,
-  /JSBRADGE_WECHAT_PROFILE\s*\|\|\s*"basketball"/,
+  /GODOTTSX_WECHAT_PROFILE\s*\|\|\s*"basketball"/,
   "Web mini-game export must default to the basketball commercial profile.",
 );
 
@@ -42,7 +42,7 @@ const wechatPackageScript = read("tools/package-wechat-minigame/package-wechat-m
 const wechatBasketballPackageScript = read("tests/run-wechat-basketball-package.cjs");
 assert.match(
   wechatPackageScript,
-  /JSBRADGE_MINIGAME_PROFILE\s*\|\|\s*miniGameProfile\.name/,
+  /GODOTTSX_MINIGAME_PROFILE\s*\|\|\s*miniGameProfile\.name/,
   "WeChat package generation must default to the configured project commercial profile.",
 );
 assert.match(
@@ -58,17 +58,17 @@ assert.match(
 
 const wechatPackageModule = loadWechatPackageModuleForTest(wechatPackageScript);
 assert.throws(
-  () => wechatPackageModule.resolveMiniGameProfile(null, { JSBRADGE_WECHAT_PROFILE: "default" }),
+  () => wechatPackageModule.resolveMiniGameProfile(null, { GODOTTSX_WECHAT_PROFILE: "default" }),
   /小游戏 profile 不匹配/,
 );
-const basketballProfile = wechatPackageModule.resolveMiniGameProfile(null, { JSBRADGE_WECHAT_PROFILE: "basketball" });
+const basketballProfile = wechatPackageModule.resolveMiniGameProfile(null, { GODOTTSX_WECHAT_PROFILE: "basketball" });
 assert.equal(basketballProfile.name, "basketball");
 assert.doesNotThrow(() => wechatPackageModule.assertCommercialMiniGameProfile(basketballProfile));
 
 assert.match(
   singleScene,
-  /\[node name="JsBradgeRuntime" type="JsBradgeRuntime" parent="\."\]/,
-  "Basketball scene must keep the generic JsBradgeRuntime node.",
+  /\[node name="GodotTSXRuntime" type="GodotTSXRuntime" parent="\."\]/,
+  "Basketball scene must keep the generic GodotTSXRuntime node.",
 );
 assert.match(
   singleScene,
@@ -77,23 +77,23 @@ assert.match(
 );
 assert.doesNotMatch(
   singleScene,
-  /JsBradgeBasketballRuntimeService|ball_spawn_point_path|prescore_trigger_path|scored_trigger_path/,
+  /GodotTSXBasketballRuntimeService|ball_spawn_point_path|prescore_trigger_path|scored_trigger_path/,
   "Basketball scene must not depend on a C++ basketball gameplay service.",
 );
 
 assert.match(
   singleScene,
-  /type="JsBradgeRuntime"[\s\S]*\[node name="BasketballRuntimeService" type="Node3D" parent="\."\][\s\S]*script = ExtResource\("1_ts_game"\)/,
+  /type="GodotTSXRuntime"[\s\S]*\[node name="BasketballRuntimeService" type="Node3D" parent="\."\][\s\S]*script = ExtResource\("1_ts_game"\)/,
   "Web/mini-game must use the same direct TS script slot as editor/native platforms.",
 );
 assert.doesNotMatch(
   singleScene,
-  /metadata\/jsbradge_/,
+  /metadata\/godottsx_/,
   "Metadata TS anchors are not a commercial gameplay path.",
 );
 assert.doesNotMatch(
   singleScene,
-  /JsBradgeBasketballRuntimeService|ball_spawn_point_path|prescore_trigger_path|scored_trigger_path/,
+  /GodotTSXBasketballRuntimeService|ball_spawn_point_path|prescore_trigger_path|scored_trigger_path/,
   "Basketball scene must not expose a C++ basketball gameplay service contract.",
 );
 assert.match(
@@ -131,7 +131,7 @@ function loadWechatPackageModuleForTest(source) {
     exports: module.exports,
     process: {
       env: {
-        JSBRADGE_GODOT_PROJECT_PATH: path.join(root, "godot-js-bridge-demo"),
+        GODOTTSX_GODOT_PROJECT_PATH: path.join(root, "godot-js-bridge-demo"),
       },
       argv: [],
     },
@@ -141,17 +141,17 @@ function loadWechatPackageModuleForTest(source) {
     /\nmain\(\);\s*$/,
     "\nmodule.exports = { resolveMiniGameProfile, assertCommercialMiniGameProfile };\n",
   );
-  const previousProjectPath = process.env.JSBRADGE_GODOT_PROJECT_PATH;
-  process.env.JSBRADGE_GODOT_PROJECT_PATH = path.join(root, "godot-js-bridge-demo");
+  const previousProjectPath = process.env.GODOTTSX_GODOT_PROJECT_PATH;
+  process.env.GODOTTSX_GODOT_PROJECT_PATH = path.join(root, "godot-js-bridge-demo");
   try {
     vm.runInNewContext(testSource, sandbox, {
       filename: packageScriptPath,
     });
   } finally {
     if (previousProjectPath === undefined) {
-      delete process.env.JSBRADGE_GODOT_PROJECT_PATH;
+      delete process.env.GODOTTSX_GODOT_PROJECT_PATH;
     } else {
-      process.env.JSBRADGE_GODOT_PROJECT_PATH = previousProjectPath;
+      process.env.GODOTTSX_GODOT_PROJECT_PATH = previousProjectPath;
     }
   }
   return module.exports;

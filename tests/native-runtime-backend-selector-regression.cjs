@@ -7,7 +7,7 @@ const path = require("node:path");
 const runtimeBackend = require("../mini-game-host/shared-sdk/runtime-backend.js");
 
 const root = path.resolve(__dirname, "..");
-const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.cpp"), "utf8");
+const runtimeSource = fs.readFileSync(path.join(root, "native/godottsx_runtime/core/godottsx_runtime.cpp"), "utf8");
 const embeddedValidation = fs.readFileSync(
   path.join(root, "godot-js-bridge-demo/tests/headless_embedded_js_runtime_validation.gd"),
   "utf8",

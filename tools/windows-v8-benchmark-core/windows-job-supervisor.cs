@@ -14,7 +14,7 @@ using System.Web.Script.Serialization;
 using System.Threading;
 using Microsoft.Win32.SafeHandles;
 
-namespace JsBradge.WindowsBenchmark
+namespace GodotTSX.WindowsBenchmark
 {
     public static class WindowsJobSupervisor
     {
@@ -607,7 +607,7 @@ namespace JsBradge.WindowsBenchmark
             string name = Path.GetFileName(fullPath);
             return Path.Combine(
                 directory,
-                "." + name + ".jsbradge-" + Guid.NewGuid().ToString("N") + ".pending");
+                "." + name + ".godottsx-" + Guid.NewGuid().ToString("N") + ".pending");
         }
 
         private static FileStream OpenPendingRawFile(string pendingRawPath)

@@ -46,7 +46,7 @@ assert.equal(
 for (const marker of [
   "godot.windows.template_release.x86_64.godotjs462typeddual.v8136shared.exe",
   "common-host.provenance.json",
-  "jsbradge-windows-v8-canonical-independent-process-sampling-v1",
+  "godottsx-windows-v8-canonical-independent-process-sampling-v1",
   "independentProcessPerSample",
   "perProcessProvenanceRequired",
   "engine-typed-host-required",
@@ -56,7 +56,7 @@ for (const marker of [
   "processIndex = sourceProcessIndex",
   "benchmark: written",
   "runGodotJsBenchmark",
-  "runJsBradgeBenchmark",
+  "runGodotTSXBenchmark",
   "validateBenchmarkProvenanceArtifact",
   "singleFormalProcessPerEngine",
   "rawTimingRequired",
@@ -77,7 +77,7 @@ assert.doesNotMatch(
 );
 assert.equal((source.match(/runWindowsBenchmark\s*\(\s*\{/gu) || []).length, 1);
 
-const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-canonical-entry-failure-"));
+const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-canonical-entry-failure-"));
 try {
   const fixtureError = new Error("fixture_common_host_stale");
   fixtureError.canonicalStage = "common-host-freshness";
@@ -89,10 +89,10 @@ try {
     runId: "fixture-entry-failure",
   });
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-  assert.equal(manifest.kind, "jsbradge-windows-v8-canonical-entry-failure-v1");
+  assert.equal(manifest.kind, "godottsx-windows-v8-canonical-entry-failure-v1");
   assert.equal(manifest.failureStage, "common-host-freshness");
   assert.equal(manifest.timingStarted, false);
-  assert.deepEqual(manifest.formalProcessCount, { godotjs: 0, jsbradge: 0 });
+  assert.deepEqual(manifest.formalProcessCount, { godotjs: 0, godottsx: 0 });
   assert.equal(manifest.rawSampleCount, 0);
   assert.equal(manifest.performanceConclusionAvailable, false);
   assert.equal(manifest.retryPermittedForThisRun, false);

@@ -9,7 +9,7 @@ function verify(s){
  return old;
 }
 function run(){
- const s=require("./helpers/v8-owned-value-completion-source.cjs").historicalBytes(path.resolve(__dirname,"../native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp")).toString("utf8"),old=verify(s);
+ const s=require("./helpers/v8-owned-value-completion-source.cjs").historicalBytes(path.resolve(__dirname,"../native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp")).toString("utf8"),old=verify(s);
  assert.throws(()=>verify(old),{code:"ERR_ASSERTION"},"旧引用捕获实现不能通过新快照门");
  let rejected=0;
  for(const capture of Object.values(h.captures))for(const replacement of["[&]",capture.replace("[&, ","[=, ")]){

@@ -8,7 +8,7 @@ function endings(s,row){const lines=s.split("\n"),lf=new Set(row.lfOnlyLines);as
 function restore(source,name,raw=false){
  source=require("./v8-zero-argument-completion-source.cjs").restore(source,name,raw);
  const row=baseline.rows.find(r=>r.name===name);if(!row)return source;
- const marker=row.key==="b"?"JsBradgeNativeArgumentObjects validated;":row.key==="h"?"struct JsBradgeNativeArgumentObjects {":row.key==="c"?"typename ValidatedObjects":"plan, JsBradgeTypedBindingRegistry *registry,";
+ const marker=row.key==="b"?"GodotTSXNativeArgumentObjects validated;":row.key==="h"?"struct GodotTSXNativeArgumentObjects {":row.key==="c"?"typename ValidatedObjects":"plan, GodotTSXTypedBindingRegistry *registry,";
  if(!source.includes(marker))return source;
  const hadCr=source.includes("\r");let s=source.replace(/\r/g,"");
  for(const c of [...row.chunks].reverse()){assert.equal(s.split(c.after).length,2,"精确逆向不能吞掉其它差分："+name);s=s.replace(c.after,c.before);}

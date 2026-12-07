@@ -6,31 +6,31 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const wasmSourcePath = "native/jsbradge_runtime/web/jsbradge_typed_abi_v2.cpp";
+const wasmSourcePath = "native/godottsx_runtime/web/godottsx_typed_abi_v2.cpp";
 assert.ok(fs.existsSync(path.join(root, wasmSourcePath)), `${wasmSourcePath} 必须存在。`);
 const wasmArtifactPath = path.join(
   root,
-  "godot-js-bridge-demo/addons/jsbradge_runtime/bin/web/release/jsbradge_runtime.wasm",
+  "godot-js-bridge-demo/addons/godottsx_runtime/bin/web/release/godottsx_runtime.wasm",
 );
 assert.ok(fs.existsSync(wasmArtifactPath), "小游戏 ABI 回归必须检查真实 Web WASM 产物。");
 
 const wasmSource = read(wasmSourcePath);
-const runtimeSources = read("native/jsbradge_runtime/build/scons/runtime_sources.py");
+const runtimeSources = read("native/godottsx_runtime/build/scons/runtime_sources.py");
 const shared = read("mini-game-host/shared-sdk/godot-typed-abi.js");
 const manifest = read("mini-game-host/shared-sdk/commercial-manifest.js");
 const wechatPackager = read("tools/package-wechat-minigame/package-wechat-minigame.cjs");
 const douyinPackager = read("tools/package-douyin-minigame/package-douyin-minigame.cjs");
-const nativeRuntime = read("native/jsbradge_runtime/core/jsbradge_runtime.cpp");
+const nativeRuntime = read("native/godottsx_runtime/core/godottsx_runtime.cpp");
 const wechatRuntimeRunner = read("tests/run-wechat-devtools-runtime-log.cjs");
 
 for (const exportName of [
-  "jsbradge_typed_abi_version",
-  "jsbradge_typed_abi_capabilities",
-  "jsbradge_typed_abi_dispatch_v2",
-  "jsbradge_typed_abi_resume_v2",
-  "jsbradge_typed_abi_discard_v2",
-  "jsbradge_typed_container_batch_read",
-  "jsbradge_typed_container_batch_write",
+  "godottsx_typed_abi_version",
+  "godottsx_typed_abi_capabilities",
+  "godottsx_typed_abi_dispatch_v2",
+  "godottsx_typed_abi_resume_v2",
+  "godottsx_typed_abi_discard_v2",
+  "godottsx_typed_container_batch_read",
+  "godottsx_typed_container_batch_write",
 ]) {
   assert.match(wasmSource, new RegExp(`extern \\\"C\\\"[\\s\\S]*?${exportName}`));
   assert.match(shared, new RegExp(exportName));
@@ -39,24 +39,24 @@ for (const exportName of [
 const realWasmModule = new WebAssembly.Module(fs.readFileSync(wasmArtifactPath));
 const realWasmExports = new Set(WebAssembly.Module.exports(realWasmModule).map(item => item.name));
 for (const exportName of [
-  "jsbradge_typed_abi_version",
-  "jsbradge_typed_abi_capabilities",
-  "jsbradge_typed_abi_dispatch_v2",
-  "jsbradge_typed_abi_resume_v2",
-  "jsbradge_typed_abi_discard_v2",
-  "jsbradge_typed_container_batch_read",
-  "jsbradge_typed_container_batch_write",
+  "godottsx_typed_abi_version",
+  "godottsx_typed_abi_capabilities",
+  "godottsx_typed_abi_dispatch_v2",
+  "godottsx_typed_abi_resume_v2",
+  "godottsx_typed_abi_discard_v2",
+  "godottsx_typed_container_batch_read",
+  "godottsx_typed_container_batch_write",
 ]) {
   assert.ok(realWasmExports.has(exportName), `真实 WASM 产物缺少 ABI v2 导出：${exportName}`);
 }
-assert.doesNotMatch(wasmSource, /int32_t\s+jsbradge_typed_container_release\s*\(/);
-assert.doesNotMatch(shared, /native\.exports\.jsbradge_typed_container_release\s*\(/);
+assert.doesNotMatch(wasmSource, /int32_t\s+godottsx_typed_container_release\s*\(/);
+assert.doesNotMatch(shared, /native\.exports\.godottsx_typed_container_release\s*\(/);
 
-assert.match(wasmSource, /JsBradgeTypedArgDescriptorV2/);
-assert.match(wasmSource, /JsBradgeTypedMutationRecordV2/);
+assert.match(wasmSource, /GodotTSXTypedArgDescriptorV2/);
+assert.match(wasmSource, /GodotTSXTypedMutationRecordV2/);
 assert.match(wasmSource, /linear_memory/);
 assert.match(wasmSource, /bounds/i);
-assert.match(runtimeSources, /web\/jsbradge_typed_abi_v2\.cpp/);
+assert.match(runtimeSources, /web\/godottsx_typed_abi_v2\.cpp/);
 for (const directOperation of [
   "create",
   "size",
@@ -103,7 +103,7 @@ assert.match(wasmSource, /commit_mutation_transaction\s*\(/);
 assert.match(wasmSource, /rollback_mutation_transaction\s*\(/);
 assert.match(wasmSource, /validate_packed_array_type\s*\(/);
 
-assert.match(shared, /jsbradge-typed-abi-v2/);
+assert.match(shared, /godottsx-typed-abi-v2/);
 assert.match(shared, /capability/i);
 assert.match(shared, /WebAssembly\.Memory|HEAPU8/);
 assert.doesNotMatch(shared, /ccall\([^\n]*\["object"\]/);
@@ -114,8 +114,8 @@ assert.match(shared, /BigInt64Array/);
 
 for (const [label, source] of [["微信", wechatPackager], ["抖音", douyinPackager]]) {
   assert.doesNotMatch(source, /requiredSmoke/, `${label} 不得合成 requiredSmoke 成功。`);
-  assert.match(source, /jsbradge_typed_abi_version/);
-  assert.match(source, /jsbradge_typed_abi_capabilities/);
+  assert.match(source, /godottsx_typed_abi_version/);
+  assert.match(source, /godottsx_typed_abi_capabilities/);
   assert.match(source, /JSB_TYPED_ABI_CAPABILITY_MISSING/);
   assert.match(source, /typed-abi-v2-continuation-probe-passed/);
   assert.match(source, /containerBatchWrite/);
@@ -125,8 +125,8 @@ for (const [label, source] of [["微信", wechatPackager], ["抖音", douyinPack
   assert.doesNotMatch(source, /\.call\(\s*214751/);
 }
 
-assert.match(manifest, /jsbradge-typed-abi-v2/);
-assert.doesNotMatch(manifest, /jsbradge-typed-abi-v1/);
+assert.match(manifest, /godottsx-typed-abi-v2/);
+assert.doesNotMatch(manifest, /godottsx-typed-abi-v1/);
 assert.doesNotMatch(manifest, /requiredSmoke/);
 
 assert.match(nativeRuntime, /install_web_typed_abi_v2_session/);
@@ -163,16 +163,16 @@ const wasmModule = {
     return pointer;
   },
   _free() {},
-  jsbradge_typed_abi_version() {
+  godottsx_typed_abi_version() {
     return 2;
   },
-  jsbradge_typed_abi_capabilities() {
+  godottsx_typed_abi_capabilities() {
     return 0xff;
   },
-  jsbradge_typed_abi_runtime_id() {
+  godottsx_typed_abi_runtime_id() {
     return 17;
   },
-  jsbradge_typed_abi_dispatch_v2(runtimeId, requestPointer, requestSize, responsePointer, responseSize) {
+  godottsx_typed_abi_dispatch_v2(runtimeId, requestPointer, requestSize, responsePointer, responseSize) {
     assert.equal(runtimeId, 17);
     assert.ok(requestSize >= 64);
     assert.ok(responseSize >= 96);
@@ -203,7 +203,7 @@ const wasmModule = {
     view.setFloat64(responsePointer + 64, 42.5, true);
     return 0;
   },
-  jsbradge_typed_container_batch_read(runtimeId, requestPointer, requestSize, responsePointer) {
+  godottsx_typed_container_batch_read(runtimeId, requestPointer, requestSize, responsePointer) {
     assert.equal(runtimeId, 17);
     const view = new DataView(memory.buffer);
     assert.equal(view.getUint32(requestPointer, true), 0x3242534a);
@@ -219,7 +219,7 @@ const wasmModule = {
     writeScalarResponse(view, responsePointer, 3, 4);
     return 0;
   },
-  jsbradge_typed_container_batch_write(runtimeId, requestPointer, requestSize, responsePointer) {
+  godottsx_typed_container_batch_write(runtimeId, requestPointer, requestSize, responsePointer) {
     assert.equal(runtimeId, 17);
     assert.ok(requestSize >= 184);
     const view = new DataView(memory.buffer);
@@ -241,13 +241,13 @@ const wasmModule = {
     writeScalarResponse(view, responsePointer, 1, 1);
     return 0;
   },
-  jsbradge_typed_abi_resume_v2(runtimeId, continuationId, responsePointer, responseSize) {
+  godottsx_typed_abi_resume_v2(runtimeId, continuationId, responsePointer, responseSize) {
     if (runtimeId !== 17 || continuationId !== 1 || !pendingResponse || responseSize !== pendingResponse.length) return -6;
     new Uint8Array(memory.buffer, responsePointer, responseSize).set(pendingResponse);
     pendingResponse = null;
     return 0;
   },
-  jsbradge_typed_abi_discard_v2() {
+  godottsx_typed_abi_discard_v2() {
     pendingResponse = null;
     return 0;
   },
@@ -324,13 +324,13 @@ assert.equal(continuationProbeSideEffectCount, 1, "80 KiB continuation 不得重
 
 assert.throws(
   () => sharedSdk.createTypedAbiBridge({
-    module: { ...wasmModule, jsbradge_typed_abi_version: () => 1 },
+    module: { ...wasmModule, godottsx_typed_abi_version: () => 1 },
   }),
   /JSB_TYPED_ABI_VERSION_MISMATCH/,
 );
 assert.throws(
   () => sharedSdk.createTypedAbiBridge({
-    module: { ...wasmModule, jsbradge_typed_abi_capabilities: () => 0x01 },
+    module: { ...wasmModule, godottsx_typed_abi_capabilities: () => 0x01 },
   }),
   /JSB_TYPED_ABI_CAPABILITY_MISSING/,
 );
@@ -347,31 +347,31 @@ assert.throws(
   const setCalls = [];
   const fastModule = {
     ...wasmModule,
-    jsbradge_typed_abi_dispatch_v2() {
+    godottsx_typed_abi_dispatch_v2() {
       fastSlowDispatchCount += 1;
-      throw new Error("fast path must not invoke jsbradge_typed_abi_dispatch_v2");
+      throw new Error("fast path must not invoke godottsx_typed_abi_dispatch_v2");
     },
-    jsbradge_web_fast_call_0(runtimeId, classId, methodId, lo, hi, outPtr) {
+    godottsx_web_fast_call_0(runtimeId, classId, methodId, lo, hi, outPtr) {
       assert.equal(runtimeId, 17);
       fastCallCount += 1;
       new DataView(memory.buffer).setFloat64(outPtr, 99, true);
       return 2; // INT
     },
-    jsbradge_web_fast_call_obj1(runtimeId, classId, methodId, lo, hi, argCls, argLo, argHi, outPtr) {
+    godottsx_web_fast_call_obj1(runtimeId, classId, methodId, lo, hi, argCls, argLo, argHi, outPtr) {
       fastCallCount += 1;
       assert.equal(argCls, 12);
       assert.equal(argLo, 7);
       assert.equal(argHi, 0);
       return 0; // NIL
     },
-    jsbradge_web_fast_call_vec3(runtimeId, classId, methodId, lo, hi, x, y, z, outPtr) {
+    godottsx_web_fast_call_vec3(runtimeId, classId, methodId, lo, hi, x, y, z, outPtr) {
       fastCallCount += 1;
       new DataView(memory.buffer).setFloat64(outPtr, x + 1, true);
       new DataView(memory.buffer).setFloat64(outPtr + 8, y + 2, true);
       new DataView(memory.buffer).setFloat64(outPtr + 16, z + 3, true);
       return 5; // VECTOR3
     },
-    jsbradge_web_fast_get_prop(runtimeId, classId, propId, lo, hi, outPtr, resPtr) {
+    godottsx_web_fast_get_prop(runtimeId, classId, propId, lo, hi, outPtr, resPtr) {
       fastCallCount += 1;
       if (propId === 501) {
         writeValueResponse(new DataView(memory.buffer), resPtr, "fallback-ok");
@@ -383,43 +383,43 @@ assert.throws(
       f64.setFloat64(outPtr + 16, 33, true);
       return 5; // VECTOR3
     },
-    jsbradge_web_fast_set_bool(runtimeId, classId, propId, lo, hi, value) {
+    godottsx_web_fast_set_bool(runtimeId, classId, propId, lo, hi, value) {
       fastCallCount += 1;
       setCalls.push(["bool", propId, value]);
       return 0;
     },
-    jsbradge_web_fast_set_number(runtimeId, classId, propId, lo, hi, value, isInt) {
+    godottsx_web_fast_set_number(runtimeId, classId, propId, lo, hi, value, isInt) {
       fastCallCount += 1;
       setCalls.push(["number", propId, value, isInt]);
       return 0;
     },
-    jsbradge_web_fast_set_vec3(runtimeId, classId, propId, lo, hi, x, y, z) {
+    godottsx_web_fast_set_vec3(runtimeId, classId, propId, lo, hi, x, y, z) {
       fastCallCount += 1;
       setCalls.push(["vec3", propId, x, y, z]);
       return 0;
     },
-    jsbradge_web_fast_singleton_int1(runtimeId, classId, methodId, arg0, outPtr) {
+    godottsx_web_fast_singleton_int1(runtimeId, classId, methodId, arg0, outPtr) {
       fastCallCount += 1;
       new DataView(memory.buffer).setFloat64(outPtr, arg0 === 1 ? 1 : 0, true);
       return 1; // BOOL
     },
-    jsbradge_web_fast_free_object(runtimeId, lo, hi) {
+    godottsx_web_fast_free_object(runtimeId, lo, hi) {
       fastCallCount += 1;
       assert.equal(lo, 5);
       assert.equal(hi, 0);
       return 1;
     },
-    jsbradge_web_fast_call_bool1(runtimeId, classId, methodId, lo, hi, arg0, outPtr) {
+    godottsx_web_fast_call_bool1(runtimeId, classId, methodId, lo, hi, arg0, outPtr) {
       fastCallCount += 1;
       new DataView(memory.buffer).setFloat64(outPtr, arg0 ? 1 : 0, true);
       return 1; // BOOL
     },
-    jsbradge_web_fast_call_num1(runtimeId, classId, methodId, lo, hi, arg0, isInt, outPtr) {
+    godottsx_web_fast_call_num1(runtimeId, classId, methodId, lo, hi, arg0, isInt, outPtr) {
       fastCallCount += 1;
       new DataView(memory.buffer).setFloat64(outPtr, arg0 + (isInt ? 10 : 0.5), true);
       return isInt ? 2 : 3;
     },
-    jsbradge_web_fast_call_str1(runtimeId, classId, methodId, lo, hi, strPtr, strLen, outPtr) {
+    godottsx_web_fast_call_str1(runtimeId, classId, methodId, lo, hi, strPtr, strLen, outPtr) {
       fastCallCount += 1;
       const text = strLen > 0 ? new TextDecoder().decode(new Uint8Array(memory.buffer, strPtr, strLen)) : "";
       const f64 = new DataView(memory.buffer);
@@ -428,14 +428,14 @@ assert.throws(
       f64.setFloat64(outPtr + 16, text.length, true);
       return 6; // OBJECT
     },
-    jsbradge_web_fast_call_vec2(runtimeId, classId, methodId, lo, hi, x, y, outPtr) {
+    godottsx_web_fast_call_vec2(runtimeId, classId, methodId, lo, hi, x, y, outPtr) {
       fastCallCount += 1;
       const f64 = new DataView(memory.buffer);
       f64.setFloat64(outPtr, x * 2, true);
       f64.setFloat64(outPtr + 8, y * 2, true);
       return 4; // VECTOR2
     },
-    jsbradge_web_fast_call_num2(runtimeId, classId, methodId, lo, hi, a0, a0Int, a1, a1Int, outPtr) {
+    godottsx_web_fast_call_num2(runtimeId, classId, methodId, lo, hi, a0, a0Int, a1, a1Int, outPtr) {
       fastCallCount += 1;
       const f64 = new DataView(memory.buffer);
       f64.setFloat64(outPtr, a0, true);
@@ -444,7 +444,7 @@ assert.throws(
       f64.setFloat64(outPtr + 24, 1, true);
       return 9; // QUATERNION
     },
-    jsbradge_web_fast_call_vec3_2(runtimeId, classId, methodId, lo, hi, x0, y0, z0, x1, y1, z1, outPtr) {
+    godottsx_web_fast_call_vec3_2(runtimeId, classId, methodId, lo, hi, x0, y0, z0, x1, y1, z1, outPtr) {
       fastCallCount += 1;
       const f64 = new DataView(memory.buffer);
       f64.setFloat64(outPtr, x0 + x1, true);
@@ -453,28 +453,28 @@ assert.throws(
       f64.setFloat64(outPtr + 24, 0.5, true);
       return 10; // COLOR
     },
-    jsbradge_web_fast_set_str(runtimeId, classId, propId, lo, hi, strPtr, strLen) {
+    godottsx_web_fast_set_str(runtimeId, classId, propId, lo, hi, strPtr, strLen) {
       fastCallCount += 1;
       const text = strLen > 0 ? new TextDecoder().decode(new Uint8Array(memory.buffer, strPtr, strLen)) : "";
       setCalls.push(["str", propId, text]);
       return 0;
     },
-    jsbradge_web_fast_set_vec2(runtimeId, classId, propId, lo, hi, x, y) {
+    godottsx_web_fast_set_vec2(runtimeId, classId, propId, lo, hi, x, y) {
       fastCallCount += 1;
       setCalls.push(["vec2", propId, x, y]);
       return 0;
     },
-    jsbradge_web_fast_set_vec4(runtimeId, classId, propId, lo, hi, a, b, c, d, kind) {
+    godottsx_web_fast_set_vec4(runtimeId, classId, propId, lo, hi, a, b, c, d, kind) {
       fastCallCount += 1;
       setCalls.push(["vec4", propId, a, b, c, d, kind]);
       return 0;
     },
-    jsbradge_web_fast_set_obj(runtimeId, classId, propId, lo, hi, argCls, argLo, argHi) {
+    godottsx_web_fast_set_obj(runtimeId, classId, propId, lo, hi, argCls, argLo, argHi) {
       fastCallCount += 1;
       setCalls.push(["obj", propId, argCls, argLo, argHi]);
       return 0;
     },
-    jsbradge_web_fast_construct(runtimeId, classId, outPtr) {
+    godottsx_web_fast_construct(runtimeId, classId, outPtr) {
       fastCallCount += 1;
       const f64 = new DataView(memory.buffer);
       f64.setFloat64(outPtr, 123, true);
@@ -482,7 +482,7 @@ assert.throws(
       f64.setFloat64(outPtr + 16, classId, true);
       return 6; // OBJECT
     },
-    jsbradge_web_fast_singleton_0(runtimeId, classId, methodId, outPtr) {
+    godottsx_web_fast_singleton_0(runtimeId, classId, methodId, outPtr) {
       fastCallCount += 1;
       const f64 = new DataView(memory.buffer);
       f64.setFloat64(outPtr, 1, true);
@@ -491,7 +491,7 @@ assert.throws(
       f64.setFloat64(outPtr + 24, 4, true);
       return 8; // VECTOR4
     },
-    jsbradge_web_fast_singleton_str1(runtimeId, classId, methodId, strPtr, strLen, outPtr) {
+    godottsx_web_fast_singleton_str1(runtimeId, classId, methodId, strPtr, strLen, outPtr) {
       fastCallCount += 1;
       const text = strLen > 0 ? new TextDecoder().decode(new Uint8Array(memory.buffer, strPtr, strLen)) : "";
       new DataView(memory.buffer).setFloat64(outPtr, text.length, true);

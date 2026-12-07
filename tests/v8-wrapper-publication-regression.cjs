@@ -2,8 +2,8 @@
 // 锁住发布链的整步骤减法；不计时，不修改生命周期合同。
 const fs = require("node:fs"), path = require("node:path"), assert = require("node:assert/strict");
 const root = path.resolve(__dirname, ".."), read = p => fs.readFileSync(path.join(root, p), "utf8").replace(/\r/g, "");
-const arena = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp");
-const bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
+const arena = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp");
+const bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
 const old = read("tests/fixtures/v8-wrapper-publication-baseline.cpp");
 const take = (s, name) => {
   const matches = [...s.matchAll(new RegExp("^bool (?:V8TypedObjectArena::)?" + name + "\\([^]*?^\\}", "gmu"))];
@@ -12,7 +12,7 @@ const take = (s, name) => {
 function verify(a, b) {
   assert.equal(take(a, "owns_record_address"), take(old, "owns_record_address"), "first/public membership remains unchanged");
   const owns = take(a, "owns_record");
-  assert.match(owns, /#if JSBRADGE_NATIVE_CALL_SPEED\s+if \(address_proof != nullptr\) \{\s+return prove_callback_record_address\(record, address_proof, 0\);\s+\}\s+#endif\s+return owns_record_address\(record\);/u);
+  assert.match(owns, /#if GODOTTSX_NATIVE_CALL_SPEED\s+if \(address_proof != nullptr\) \{\s+return prove_callback_record_address\(record, address_proof, 0\);\s+\}\s+#endif\s+return owns_record_address\(record\);/u);
   for (const name of ["bind_wrapper", "keep_wrapper_strong", "retain_new_js_owned_node_for_js_turn"]) {
     const current = take(a, name), baseline = take(old, name);
     const anchor = "|| !record->active";
@@ -20,7 +20,7 @@ function verify(a, b) {
     if (name === "retain_new_js_owned_node_for_js_turn") {
       assert.match(current, /!js_turn_journal_active\(\) \|\| record == nullptr \|\|\s+!\(address_proof != nullptr\s+\? prove_callback_record_address\(record, address_proof, 0\)\s+: owns_record_address\(record\)\)/u);
     } else {
-      assert.match(current, /!owns_record\(record\s+#if JSBRADGE_NATIVE_CALL_SPEED\s+, address_proof\s+#endif\s+\)/u);
+      assert.match(current, /!owns_record\(record\s+#if GODOTTSX_NATIVE_CALL_SPEED\s+, address_proof\s+#endif\s+\)/u);
     }
     assert.ok(current.indexOf("owns_record") < current.indexOf("record->active"));
   }
@@ -28,17 +28,17 @@ function verify(a, b) {
   assert.doesNotMatch(watch, /V8TypedCallbackAddressProof (?:local_)?address_proof;/u);
   assert.doesNotMatch(watch, /^\s+record\s*=(?!=)/mu);
   assert.equal((watch.match(/V8TypedObjectRecord \*record = opaque->owner_record;/gu) || []).length, 1);
-  assert.match(watch, /bind_wrapper\(record, object\s+#if JSBRADGE_NATIVE_CALL_SPEED\s+, address_proof\s+#endif/u);
-  assert.match(watch, /keep_wrapper_strong\(record\s+#if JSBRADGE_NATIVE_CALL_SPEED\s+, address_proof\s+#endif/u);
+  assert.match(watch, /bind_wrapper\(record, object\s+#if GODOTTSX_NATIVE_CALL_SPEED\s+, address_proof\s+#endif/u);
+  assert.match(watch, /keep_wrapper_strong\(record\s+#if GODOTTSX_NATIVE_CALL_SPEED\s+, address_proof\s+#endif/u);
   assert.match(watch, /retain_new_js_owned_node_for_js_turn\(record, address_proof\)/u);
   const positions = ["bind_wrapper(", "keep_wrapper_strong(", "retain_new_js_owned_node_for_js_turn(", ".SetWeak("].map(s => watch.indexOf(s));
   assert.ok(positions.every((p, i) => p >= 0 && (!i || p > positions[i - 1])), "same original root order");
-  assert.match(b, /#if JSBRADGE_NATIVE_CALL_SPEED\nbool watch_v8_typed_object\([^]*?v8::Local<v8::Object> object\) \{\n  V8TypedCallbackAddressProof address_proof;\n  return watch_v8_typed_object\(isolate, opaque, object, &address_proof\);\n\}\n#endif/u);
+  assert.match(b, /#if GODOTTSX_NATIVE_CALL_SPEED\nbool watch_v8_typed_object\([^]*?v8::Local<v8::Object> object\) \{\n  V8TypedCallbackAddressProof address_proof;\n  return watch_v8_typed_object\(isolate, opaque, object, &address_proof\);\n\}\n#endif/u);
   const constructor = take(b, "bind_v8_typed_object_receiver");
   assert.equal((constructor.match(/V8TypedCallbackAddressProof address_proof;/gu) || []).length, 1);
   assert.doesNotMatch(constructor, /(?:static|thread_local) V8TypedCallbackAddressProof|address_proof\s*=/u);
-  assert.match(constructor, /arena == nullptr \|\| !arena->owns_record\(record\s+#if JSBRADGE_NATIVE_CALL_SPEED\s+, &address_proof\s+#endif/u);
-  assert.match(constructor, /watch_v8_typed_object\(isolate, opaque, receiver\s+#if JSBRADGE_NATIVE_CALL_SPEED\s+, &address_proof\s+#endif/u);
+  assert.match(constructor, /arena == nullptr \|\| !arena->owns_record\(record\s+#if GODOTTSX_NATIVE_CALL_SPEED\s+, &address_proof\s+#endif/u);
+  assert.match(constructor, /watch_v8_typed_object\(isolate, opaque, receiver\s+#if GODOTTSX_NATIVE_CALL_SPEED\s+, &address_proof\s+#endif/u);
   assert.match(constructor, /const auto release_record = \[&\]\(\) \{\s+if \(arena != nullptr && record != nullptr && arena->owns_record\(record\)\) \{\s+\(void\)arena->dispose\(record\);/u);
   assert.match(constructor, /if \(!token_written \|\| !wrapper_watched \|\| record->js_object.IsEmpty\(\)\) \{\s+clear_v8_typed_object_token\(isolate, receiver\);\s+release_record\(\);/u);
   assert.doesNotMatch(b, /(?:static|thread_local) V8TypedCallbackAddressProof/u);
@@ -56,12 +56,12 @@ const mutations = [
   ["a", "if (record->node_state_journal_queued)", "if (false)"],
   ["a", "retire_attached_node_journal_entries_on_pressure();", "// removed pressure"],
   ["b", "V8TypedCallbackAddressProof address_proof;", "static V8TypedCallbackAddressProof address_proof;"],
-  ["b", "bind_wrapper(record, object\n#if JSBRADGE_NATIVE_CALL_SPEED\n          , address_proof", "bind_wrapper(record, object\n#if JSBRADGE_NATIVE_CALL_SPEED\n          , nullptr"],
-  ["b", "keep_wrapper_strong(record\n#if JSBRADGE_NATIVE_CALL_SPEED\n          , address_proof", "keep_wrapper_strong(record\n#if JSBRADGE_NATIVE_CALL_SPEED\n          , nullptr"],
+  ["b", "bind_wrapper(record, object\n#if GODOTTSX_NATIVE_CALL_SPEED\n          , address_proof", "bind_wrapper(record, object\n#if GODOTTSX_NATIVE_CALL_SPEED\n          , nullptr"],
+  ["b", "keep_wrapper_strong(record\n#if GODOTTSX_NATIVE_CALL_SPEED\n          , address_proof", "keep_wrapper_strong(record\n#if GODOTTSX_NATIVE_CALL_SPEED\n          , nullptr"],
   ["b", "retain_new_js_owned_node_for_js_turn(record, address_proof)", "retain_new_js_owned_node_for_js_turn(record, nullptr)"],
-  ["b", "V8TypedObjectRecord *record = opaque->owner_record;\n#if JSBRADGE_NATIVE_CALL_SPEED\n  // Constructor publication", "V8TypedObjectRecord *record = opaque->owner_record;\n  record = nullptr;\n#if JSBRADGE_NATIVE_CALL_SPEED\n  // Constructor publication"],
+  ["b", "V8TypedObjectRecord *record = opaque->owner_record;\n#if GODOTTSX_NATIVE_CALL_SPEED\n  // Constructor publication", "V8TypedObjectRecord *record = opaque->owner_record;\n  record = nullptr;\n#if GODOTTSX_NATIVE_CALL_SPEED\n  // Constructor publication"],
   ["b", "record != nullptr && arena->owns_record(record)", "record != nullptr && arena->owns_record(record, &address_proof)"],
-  ["b", "watch_v8_typed_object(isolate, opaque, receiver\n#if JSBRADGE_NATIVE_CALL_SPEED\n          , &address_proof", "watch_v8_typed_object(isolate, opaque, receiver\n#if JSBRADGE_NATIVE_CALL_SPEED\n          , nullptr"],
+  ["b", "watch_v8_typed_object(isolate, opaque, receiver\n#if GODOTTSX_NATIVE_CALL_SPEED\n          , &address_proof", "watch_v8_typed_object(isolate, opaque, receiver\n#if GODOTTSX_NATIVE_CALL_SPEED\n          , nullptr"],
   ["b", "clear_v8_typed_object_token(isolate, receiver);\n    release_record();", "// removed rollback token\n    release_record();"],
 ];
 for (const [file, from, to] of mutations) {

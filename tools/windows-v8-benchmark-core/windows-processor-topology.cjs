@@ -17,7 +17,7 @@ function resolveWindowsPhysicalCorePair(options = {}) {
   const script = [
     "$ErrorActionPreference='Stop'",
     `Add-Type -Path '${escapedSourcePath}'`,
-    "$masks=[JsBradge.WindowsBenchmark.WindowsProcessorTopology]::ReadPrimaryGroupPhysicalCoreMasks()",
+    "$masks=[GodotTSX.WindowsBenchmark.WindowsProcessorTopology]::ReadPrimaryGroupPhysicalCoreMasks()",
     "$masks|ConvertTo-Json -Compress",
   ].join(";");
   const result = spawnSync(

@@ -66,11 +66,11 @@ function verifyTypeScriptQuoteIntellisense(projectDir) {
 
   // 1. Empty quote module specifier completion
   const modNames = queryCompletions('import { GodotBehaviour } from "|";\n');
-  assert(modNames.includes("jsbradge/godot"), `Expected jsbradge/godot in empty-quote import completions, got: ${modNames.join(",")}`);
+  assert(modNames.includes("godottsx/godot"), `Expected godottsx/godot in empty-quote import completions, got: ${modNames.join(",")}`);
 
   // 2. @gdclass base class quote completion (900+ Godot classes)
   const baseNames = queryCompletions([
-    'import { GodotBehaviour, gdclass } from "jsbradge/godot";',
+    'import { GodotBehaviour, gdclass } from "godottsx/godot";',
     '@gdclass({ name: "Probe", base: "|" })',
     "export class Probe extends GodotBehaviour {}",
   ].join("\n"));
@@ -78,7 +78,7 @@ function verifyTypeScriptQuoteIntellisense(projectDir) {
 
   // 3. @gdexport type & hint quote completions
   const exportTypes = queryCompletions([
-    'import { GodotBehaviour, gdexport } from "jsbradge/godot";',
+    'import { GodotBehaviour, gdexport } from "godottsx/godot";',
     "export class Probe extends GodotBehaviour {",
     '  @gdexport({ type: "|" })',
     "  speed = 10;",
@@ -88,14 +88,14 @@ function verifyTypeScriptQuoteIntellisense(projectDir) {
 
   // 4. @gdsignal arg type completions & template-literal suffix validation
   const sigTypes = queryCompletions([
-    'import { GodotBehaviour, gdsignal } from "jsbradge/godot";',
+    'import { GodotBehaviour, gdsignal } from "godottsx/godot";',
     '@gdsignal("scoreChanged", ["|"])',
     "export class Probe extends GodotBehaviour {}",
   ].join("\n"));
   assert(sigTypes.includes("int") && sigTypes.includes("string") && sigTypes.includes("Vector3"));
 
   const badSigDiags = queryDiagnostics([
-    'import { GodotBehaviour, gdsignal } from "jsbradge/godot";',
+    'import { GodotBehaviour, gdsignal } from "godottsx/godot";',
     '@gdsignal("scoreChanged", ["score:invalid_type"])',
     "export class Probe extends GodotBehaviour {}",
   ].join("\n"));
@@ -103,7 +103,7 @@ function verifyTypeScriptQuoteIntellisense(projectDir) {
 
   // 5. Typed emitSignal quote completion + GodotBehaviour<Node3D> direct native `this.owner`
   const emitNames = queryCompletions([
-    'import { GodotBehaviour, Node3D } from "jsbradge/godot";',
+    'import { GodotBehaviour, Node3D } from "godottsx/godot";',
     "type Signals = { scoreChanged: [number, string]; roundEnded: [] };",
     "export class Probe extends GodotBehaviour<Node3D, Signals> {",
     "  Start() {",
@@ -115,7 +115,7 @@ function verifyTypeScriptQuoteIntellisense(projectDir) {
 
   // 6. Native Godot Node.getNode("") & @gdnode("") quote completions from .tscn via project.env.d.ts
   const nativeNodeGetCompletions = queryCompletions([
-    'import { GodotBehaviour, Node2D } from "jsbradge/godot";',
+    'import { GodotBehaviour, Node2D } from "godottsx/godot";',
     "export class Probe extends GodotBehaviour<Node2D> {",
     "  Start() {",
     '    this.owner.getNode("|");',
@@ -139,7 +139,7 @@ async function runErgonomicsScenario(variant) {
   assert.ok(fs.existsSync(sourceDllPath), `Missing Windows V8 runtime DLL: ${sourceDllPath}`);
 
   const defaultOfficialBin = [
-    process.env.JSBRADGE_OFFICIAL_GODOT_BIN,
+    process.env.GODOTTSX_OFFICIAL_GODOT_BIN,
     "D:/Godot_v4.6.2/Godot_v4.6.2-stable_win64.exe",
     path.join(root, ".tools/godot-dotnet/Godot_v4.6.2-stable_mono_win64/Godot_v4.6.2-stable_mono_win64.exe"),
     path.join(root, ".tools/godot-standard-4.6.2/Godot_v4.6.2-stable_win64.exe"),
@@ -151,7 +151,7 @@ async function runErgonomicsScenario(variant) {
   fs.mkdirSync(projectDir, { recursive: true });
 
   try {
-    const cli = path.join(root, "tools/jsbradge-cli/jsbradge-cli.cjs");
+    const cli = path.join(root, "tools/godottsx-cli/godottsx-cli.cjs");
 
     fs.writeFileSync(
       path.join(projectDir, "project.godot"),
@@ -195,11 +195,11 @@ async function runErgonomicsScenario(variant) {
     });
     assert.equal(initRun.status, 0, initRun.stderr || initRun.stdout);
 
-    const snippetsPath = path.join(projectDir, ".vscode/jsbradge.code-snippets");
-    assert.ok(fs.existsSync(snippetsPath), "jsbradge.code-snippets must be generated");
+    const snippetsPath = path.join(projectDir, ".vscode/godottsx.code-snippets");
+    assert.ok(fs.existsSync(snippetsPath), "godottsx.code-snippets must be generated");
     const snippetsJson = JSON.parse(fs.readFileSync(snippetsPath, "utf8"));
-    assert.ok(snippetsJson["JsBradge @gdclass Behaviour"] && snippetsJson["JsBradge @gdcomp TS Component Binding"]);
-    assert.equal(snippetsJson["JsBradge NodePool"], undefined, "Framework-opinionated NodePool snippet must not be present");
+    assert.ok(snippetsJson["GodotTSX @gdclass Behaviour"] && snippetsJson["GodotTSX @gdcomp TS Component Binding"]);
+    assert.equal(snippetsJson["GodotTSX NodePool"], undefined, "Framework-opinionated NodePool snippet must not be present");
 
     if (bindingProfile === "compact") {
       verifyTypeScriptQuoteIntellisense(projectDir);
@@ -209,7 +209,7 @@ async function runErgonomicsScenario(variant) {
     fs.writeFileSync(
       path.join(scriptDir, "BulletItem.ts"),
       [
-        'import { GodotBehaviour, Node2D, gdclass, gdnode } from "jsbradge/godot";',
+        'import { GodotBehaviour, Node2D, gdclass, gdnode } from "godottsx/godot";',
         "",
         '@gdclass({ name: "BulletItem", base: "Node2D" })',
         "export class BulletItem extends GodotBehaviour<Node2D> {",
@@ -229,7 +229,7 @@ async function runErgonomicsScenario(variant) {
     fs.writeFileSync(
       path.join(scriptDir, "ScoreBoard.ts"),
       [
-        'import { Control, GodotBehaviour, gdclass } from "jsbradge/godot";',
+        'import { Control, GodotBehaviour, gdclass } from "godottsx/godot";',
         "",
         '@gdclass({ name: "ScoreBoard", base: "Control" })',
         "export class ScoreBoard extends GodotBehaviour<Control> {",
@@ -249,7 +249,7 @@ async function runErgonomicsScenario(variant) {
     fs.writeFileSync(
       path.join(scriptDir, "WorldCoordinator.ts"),
       [
-        'import { GodotBehaviour, Node, Node2D, gdclass } from "jsbradge/godot";',
+        'import { GodotBehaviour, Node, Node2D, gdclass } from "godottsx/godot";',
         "",
         "export abstract class BaseUnit extends GodotBehaviour<Node2D> {",
         "  abstract getUnitCode(): string;",
@@ -267,7 +267,7 @@ async function runErgonomicsScenario(variant) {
     fs.writeFileSync(
       path.join(scriptDir, "EnemyUnit.ts"),
       [
-        'import { gdclass } from "jsbradge/godot";',
+        'import { gdclass } from "godottsx/godot";',
         'import { BaseUnit } from "./WorldCoordinator";',
         "",
         '@gdclass({ name: "EnemyUnit", base: "Node2D" })',
@@ -284,7 +284,7 @@ async function runErgonomicsScenario(variant) {
     fs.writeFileSync(
       path.join(scriptDir, "WeaponSubComp.ts"),
       [
-        'import { GodotBehaviour, Node, gdclass } from "jsbradge/godot";',
+        'import { GodotBehaviour, Node, gdclass } from "godottsx/godot";',
         'import { WorldCoordinator } from "./WorldCoordinator";',
         "",
         '@gdclass({ name: "WeaponSubComp", base: "Node" })',
@@ -302,7 +302,7 @@ async function runErgonomicsScenario(variant) {
     fs.writeFileSync(
       path.join(scriptDir, "SignalEmitter.ts"),
       [
-        'import { GodotBehaviour, Node, gdclass, gdsignal } from "jsbradge/godot";',
+        'import { GodotBehaviour, Node, gdclass, gdsignal } from "godottsx/godot";',
         "",
         "type EmitterSignals = { ping: [seq: number, tag: string] };",
         "",
@@ -322,7 +322,7 @@ async function runErgonomicsScenario(variant) {
     fs.writeFileSync(
       path.join(scriptDir, "ErgonomicsPanel.ts"),
       [
-        'import { Control, GodotBehaviour, Label, PackedScene, ResourceLoader, asScript, gdclass, gdcomp, gdnode } from "jsbradge/godot";',
+        'import { Control, GodotBehaviour, Label, PackedScene, ResourceLoader, asScript, gdclass, gdcomp, gdnode } from "godottsx/godot";',
         'import { BulletItem } from "./BulletItem";',
         'import { ScoreBoard } from "./ScoreBoard";',
         'import { WeaponSubComp } from "./WeaponSubComp";',
@@ -400,7 +400,7 @@ async function runErgonomicsScenario(variant) {
     fs.writeFileSync(
       path.join(scriptDir, "DoomedWaiter.ts"),
       [
-        'import { GodotBehaviour, Node, gdclass } from "jsbradge/godot";',
+        'import { GodotBehaviour, Node, gdclass } from "godottsx/godot";',
         "",
         '@gdclass({ name: "DoomedWaiter", base: "Node" })',
         "export class DoomedWaiter extends GodotBehaviour<Node> {",
@@ -438,26 +438,26 @@ async function runErgonomicsScenario(variant) {
       assert.equal(tscCheck.status, 0, `Test project failed strict tsc check:\n${tscCheck.stdout}\n${tscCheck.stderr}`);
     }
 
-    const stagedDll = path.join(projectDir, "addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll");
+    const stagedDll = path.join(projectDir, "addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll");
     fs.mkdirSync(path.dirname(stagedDll), { recursive: true });
     fs.copyFileSync(sourceDllPath, stagedDll);
     fs.writeFileSync(
-      path.join(projectDir, "addons/jsbradge_runtime/runtime.gdextension"),
+      path.join(projectDir, "addons/godottsx_runtime/runtime.gdextension"),
       [
         "[configuration]",
-        'entry_symbol = "jsbradge_runtime_library_init"',
+        'entry_symbol = "godottsx_runtime_library_init"',
         'compatibility_minimum = "4.4"',
         "reloadable = false",
         "[libraries]",
-        'windows.debug.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
-        'windows.release.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
-        'windows.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
+        'windows.debug.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+        'windows.release.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+        'windows.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
         "",
       ].join("\n"),
       "utf8",
     );
     fs.mkdirSync(path.join(projectDir, ".godot"), { recursive: true });
-    fs.writeFileSync(path.join(projectDir, ".godot/extension_list.cfg"), "res://addons/jsbradge_runtime/runtime.gdextension\n", "utf8");
+    fs.writeFileSync(path.join(projectDir, ".godot/extension_list.cfg"), "res://addons/godottsx_runtime/runtime.gdextension\n", "utf8");
     fs.writeFileSync(path.join(projectDir, ".godot/global_script_class_cache.cfg"), "list=[]\n", "utf8");
 
     const hmrPatchHelper = path.join(projectDir, "patch-panel.cjs").replace(/\\/g, "/");
@@ -468,7 +468,7 @@ async function runErgonomicsScenario(variant) {
         'const cp = require("node:child_process");',
         "const [cliPath, projDir, profile, boardTsPath, boardJsPath, panelTsPath, panelJsPath] = process.argv.slice(2);",
         "fs.writeFileSync(boardTsPath, [",
-        '  \'import { Control, GodotBehaviour, gdclass } from "jsbradge/godot";\',',
+        '  \'import { Control, GodotBehaviour, gdclass } from "godottsx/godot";\',',
         '  \'@gdclass({ name: "ScoreBoard", base: "Control" })\',',
         '  "export class ScoreBoard extends GodotBehaviour<Control> {",',
         '  "  private total = 0;",',
@@ -480,7 +480,7 @@ async function runErgonomicsScenario(variant) {
         '  ""',
         '].join("\\n"), "utf8");',
         "fs.writeFileSync(panelTsPath, [",
-        '  \'import { Control, GodotBehaviour, Label, gdclass, gdcomp, gdnode } from "jsbradge/godot";\',',
+        '  \'import { Control, GodotBehaviour, Label, gdclass, gdcomp, gdnode } from "godottsx/godot";\',',
         '  \'import { ScoreBoard } from "./ScoreBoard";\',',
         '  \'@gdclass({ name: "ErgonomicsPanel", base: "Control" })\',',
         '  "export class ErgonomicsPanel extends GodotBehaviour<Control> {",',
@@ -592,7 +592,7 @@ async function runErgonomicsScenario(variant) {
         "\tvar ts_lang: Object = null",
         "\tfor i in range(Engine.get_script_language_count()):",
         "\t\tvar cand := Engine.get_script_language(i)",
-        '\t\tif cand != null and cand.get_class() == "JsBradgeScriptLanguage":',
+        '\t\tif cand != null and cand.get_class() == "GodotTSXScriptLanguage":',
         "\t\t\tts_lang = cand",
         "\tassert(ts_lang != null)",
         '\tvar rt: Object = ts_lang.call("get_default_runtime")',
@@ -655,7 +655,7 @@ async function runErgonomicsScenario(variant) {
         ...process.env,
         APPDATA: userHome,
         XDG_CONFIG_HOME: path.join(userHome, "xdg-config"),
-        JSBRADGE_HOT_RELOAD: "1",
+        GODOTTSX_HOT_RELOAD: "1",
       },
     });
     const combined = `${run.stdout || ""}\n${run.stderr || ""}`;

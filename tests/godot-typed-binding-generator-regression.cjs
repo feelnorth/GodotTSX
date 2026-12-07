@@ -95,7 +95,7 @@ assert.match(cppBindings, /visit_generated_godot_typed_properties_for_class/);
 assert.match(cppBindings, /visit_generated_godot_typed_signals_for_class/);
 assert.match(
   cppBindings,
-  /case JSB_CLASS_RIGIDBODY3D:[\s\S]*?JsBradgeGeneratedTypedMethodInfo\{"applyCentralImpulse"[\s\S]*?return true;/,
+  /case JSB_CLASS_RIGIDBODY3D:[\s\S]*?GodotTSXGeneratedTypedMethodInfo\{"applyCentralImpulse"[\s\S]*?return true;/,
 );
 assert.match(
   cppBindings,
@@ -123,12 +123,12 @@ assert.match(
   "Generated direct methods with optional arguments must skip array/slice/apply for the omitted-default shape while retaining the existing non-zero-arity path.",
 );
 assert.ok(
-  (facade.match(/JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN/g) || []).length > 0,
+  (facade.match(/GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN/g) || []).length > 0,
   "Generated speed-only facade branches must carry an explicit profile marker.",
 );
 assert.equal(
-  (facade.match(/JSBRADGE_SPEED_ZERO_ARG_DEFAULT_BEGIN/g) || []).length,
-  (facade.match(/JSBRADGE_SPEED_ZERO_ARG_DEFAULT_END/g) || []).length,
+  (facade.match(/GODOTTSX_SPEED_ZERO_ARG_DEFAULT_BEGIN/g) || []).length,
+  (facade.match(/GODOTTSX_SPEED_ZERO_ARG_DEFAULT_END/g) || []).length,
   "Generated speed-only facade markers must be balanced.",
 );
 assert.equal(manifest.schemaVersion, 1);
@@ -223,7 +223,7 @@ const sampleExposure = JSON.parse(fs.readFileSync(path.join(repoRoot, exposurePa
     assert.doesNotMatch(rawCpp, new RegExp(`Object \\*jsb_typed_direct_construct_${className}\\s*\\(`));
     assert.match(
       rawCpp,
-      new RegExp(`JsBradgeGeneratedTypedClassInfo\\{\"${className}\",[^}]*false, nullptr\\}`),
+      new RegExp(`GodotTSXGeneratedTypedClassInfo\\{\"${className}\",[^}]*false, nullptr\\}`),
     );
     assert.equal(rawManifest.classes[className].constructible, false);
   }

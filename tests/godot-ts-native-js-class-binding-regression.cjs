@@ -9,14 +9,14 @@ const assert = require("node:assert/strict");
 const root = path.resolve(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
-const quickjs = read("native/jsbradge_runtime/backends/quickjs/quickjs_typed_bindings.cpp");
+const quickjs = read("native/godottsx_runtime/backends/quickjs/quickjs_typed_bindings.cpp");
 assert.match(quickjs, /JS_NewClassID/);
 assert.match(quickjs, /JS_NewCFunction2/);
 assert.match(quickjs, /JS_SetOpaque/);
 assert.match(quickjs, /finalizer/);
 assert.match(quickjs, /constructObject|construct_object/);
 
-const v8 = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
+const v8 = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
 assert.match(v8, /FunctionTemplate/);
 assert.match(v8, /SetInternalFieldCount/);
 assert.match(v8, /SetWeak/);
@@ -28,13 +28,13 @@ assert.match(
   /void watch_v8_typed_object\(\s*v8::Isolate \*isolate,\s*V8TypedGodotObjectOpaque \*opaque,\s*v8::Local<v8::Object> object\);/
 );
 
-const jsc = read("native/jsbradge_runtime/backends/javascriptcore/javascriptcore_typed_bindings.cpp");
+const jsc = read("native/godottsx_runtime/backends/javascriptcore/javascriptcore_typed_bindings.cpp");
 assert.match(jsc, /JSClassDefinition/);
 assert.match(jsc, /finalize/);
 assert.match(jsc, /constructObject|construct_object/);
 
-const registry = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h") + "\n" +
-  read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
+const registry = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h") + "\n" +
+  read("native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp");
 assert.match(registry, /register_constructor/);
 assert.match(registry, /call_constructor/);
 

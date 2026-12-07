@@ -6,10 +6,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const quickjsHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/quickjs/quickjs_runtime.h"), "utf8");
-const quickjsSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/quickjs/quickjs_runtime.cpp"), "utf8");
-const runtimeHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.h"), "utf8");
-const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.cpp"), "utf8");
+const quickjsHeader = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/quickjs/quickjs_runtime.h"), "utf8");
+const quickjsSource = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/quickjs/quickjs_runtime.cpp"), "utf8");
+const runtimeHeader = fs.readFileSync(path.join(root, "native/godottsx_runtime/core/godottsx_runtime.h"), "utf8");
+const runtimeSource = fs.readFileSync(path.join(root, "native/godottsx_runtime/core/godottsx_runtime.cpp"), "utf8");
 
 assert.match(quickjsHeader, /set_debug_hook_breakpoint\(const Dictionary &breakpoint\)/);
 assert.match(quickjsHeader, /clear_debug_hook_breakpoint\(const Dictionary &breakpoint\)/);
@@ -58,8 +58,8 @@ const generatedReverseMappingFunction = quickjsSource.slice(
 );
 assert.ok(
   generatedReverseMappingFunction.indexOf("find_generated_standard_source_map_mapping(source_map, source_path, source_line, source_column)") <
-    generatedReverseMappingFunction.indexOf("x_jsbradgeLineMappings"),
-  "source-line VM breakpoints must resolve through the standard source map before x_jsbradgeLineMappings fallback",
+    generatedReverseMappingFunction.indexOf("x_godottsxLineMappings"),
+  "source-line VM breakpoints must resolve through the standard source map before x_godottsxLineMappings fallback",
 );
 assert.match(quickjsSource, /source_path_matches/);
 assert.match(quickjsSource, /hitCondition/);

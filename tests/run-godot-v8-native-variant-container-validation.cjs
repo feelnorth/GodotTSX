@@ -9,26 +9,26 @@ const { spawnSync } = require("node:child_process");
 
 const root = path.resolve(__dirname, "..");
 const canonicalProject = path.join(root, "godot-js-bridge-demo");
-const canonicalDll = path.join(canonicalProject, "addons", "jsbradge_runtime", "bin", "windows", "debug", "jsbradge_runtime.dll");
-const sourceDll = path.join(root, ".generated-checks", "native-runtime-test-probes", "windows", "release-v8-test-probes", "jsbradge_runtime.dll");
+const canonicalDll = path.join(canonicalProject, "addons", "godottsx_runtime", "bin", "windows", "debug", "godottsx_runtime.dll");
+const sourceDll = path.join(root, ".generated-checks", "native-runtime-test-probes", "windows", "release-v8-test-probes", "godottsx_runtime.dll");
 const headlessSource = path.join(canonicalProject, "tests", "headless_v8_native_variant_container_validation.gd");
 const commercialSdkRoot = path.join(canonicalProject, "native-js", "basketball");
 const typedSdkModules = [
-  "jsbradge/godot-typed-api.js",
-  "jsbradge/godot-runtime-context.js",
-  "jsbradge/godot-typed-internal.js",
-  "jsbradge/generated/godot.typed.ids.js",
+  "godottsx/godot-typed-api.js",
+  "godottsx/godot-runtime-context.js",
+  "godottsx/godot-typed-internal.js",
+  "godottsx/generated/godot.typed.ids.js",
 ];
-const nativeRuntimeRoot = path.join(root, "native", "jsbradge_runtime");
+const nativeRuntimeRoot = path.join(root, "native", "godottsx_runtime");
 const requiredNativeBuildInputs = [
-  "native/jsbradge_runtime/SConstruct",
-  "native/jsbradge_runtime/build/scons/runtime_sources.py",
-  "native/jsbradge_runtime/build/scons/v8_backend.py",
-  "native/jsbradge_runtime/build/scons/output_paths.py",
-  "native/jsbradge_runtime/backends/v8/v8_native_variant_container_methods.cpp",
-  "native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.cpp",
-  "native/jsbradge_runtime/backends/v8/v8_string_conversion.cpp",
-  "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp",
+  "native/godottsx_runtime/SConstruct",
+  "native/godottsx_runtime/build/scons/runtime_sources.py",
+  "native/godottsx_runtime/build/scons/v8_backend.py",
+  "native/godottsx_runtime/build/scons/output_paths.py",
+  "native/godottsx_runtime/backends/v8/v8_native_variant_container_methods.cpp",
+  "native/godottsx_runtime/backends/v8/v8_native_variant_wrapper.cpp",
+  "native/godottsx_runtime/backends/v8/v8_string_conversion.cpp",
+  "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp",
 ].map((relativePath) => path.join(root, relativePath));
 const nativeBuildInputPaths = collectNativeBuildInputs(nativeRuntimeRoot);
 for (const requiredInput of requiredNativeBuildInputs) {
@@ -46,8 +46,8 @@ for (const modulePath of typedSdkModules) {
   );
 }
 assert.ok(
-  fs.readFileSync(path.join(commercialSdkRoot, "jsbradge", "godot-typed-api.js"), "utf8")
-    .includes("__jsbradgeNativeValuePrototypesV1"),
+  fs.readFileSync(path.join(commercialSdkRoot, "godottsx", "godot-typed-api.js"), "utf8")
+    .includes("__godottsxNativeValuePrototypesV1"),
   "Commercial typed SDK prototype registry is stale. Run npm.cmd run build:godot-native-js-resources.",
 );
 
@@ -62,8 +62,8 @@ assert.ok(
 const runId = `${process.pid}-${Date.now()}`;
 const generatedRoot = path.join(root, ".generated-checks", "v8-native-variant-container-projects", runId);
 const generatedProject = path.join(generatedRoot, "project");
-const generatedLoadedDll = path.join(generatedProject, "addons", "jsbradge_runtime", "bin", "windows", "debug", "jsbradge_runtime.dll");
-const generatedExtension = path.join(generatedProject, "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension");
+const generatedLoadedDll = path.join(generatedProject, "addons", "godottsx_runtime", "bin", "windows", "debug", "godottsx_runtime.dll");
+const generatedExtension = path.join(generatedProject, "addons", "godottsx_runtime", "godottsx_runtime.gdextension");
 const generatedHeadless = path.join(generatedProject, "tests", "headless_v8_native_variant_container_validation.gd");
 const generatedExtensionList = path.join(generatedProject, ".godot", "extension_list.cfg");
 const userHome = path.join(generatedRoot, "user-home");
@@ -107,7 +107,7 @@ try {
   fs.mkdirSync(provenanceDirectory, { recursive: true });
   fs.writeFileSync(path.join(generatedProject, "project.godot"), minimalProjectFile(), "utf8");
   fs.writeFileSync(generatedExtension, minimalGdextensionFile(), "utf8");
-  fs.writeFileSync(generatedExtensionList, "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n", "utf8");
+  fs.writeFileSync(generatedExtensionList, "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n", "utf8");
   fs.copyFileSync(headlessSource, generatedHeadless);
   fs.copyFileSync(sourceDll, generatedLoadedDll);
   prepareTypedSdkBundle(generatedProject);
@@ -151,7 +151,7 @@ try {
     canonicalSha256After = canonicalDllAfterEvidence.sha256;
     assert.equal(canonicalSha256After, canonicalSha256Before, "Canonical QuickJS DLL changed during V8 validation.");
     const provenance = {
-      kind: "jsbradge-v8-native-variant-container-validation-provenance-v1",
+      kind: "godottsx-v8-native-variant-container-validation-provenance-v1",
       runId,
       validationPassed,
       nativeBuildInputs,
@@ -196,11 +196,11 @@ try {
 console.log("Godot Windows V8 native Variant container validation completed.");
 
 function minimalProjectFile() {
-  return `; Generated Task 4 validation project.\nconfig_version=5\n\n[application]\nconfig/name="JsBradge V8 Native Variant Container Validation"\n\n[rendering]\nrenderer/rendering_method="gl_compatibility"\nrenderer/rendering_method.mobile="gl_compatibility"\n`;
+  return `; Generated Task 4 validation project.\nconfig_version=5\n\n[application]\nconfig/name="GodotTSX V8 Native Variant Container Validation"\n\n[rendering]\nrenderer/rendering_method="gl_compatibility"\nrenderer/rendering_method.mobile="gl_compatibility"\n`;
 }
 
 function minimalGdextensionFile() {
-  return `[configuration]\nentry_symbol = "jsbradge_runtime_library_init"\ncompatibility_minimum = "4.3"\nreloadable = false\n\n[libraries]\nwindows.debug.x86_64 = "res://addons/jsbradge_runtime/bin/windows/debug/jsbradge_runtime.dll"\n`;
+  return `[configuration]\nentry_symbol = "godottsx_runtime_library_init"\ncompatibility_minimum = "4.3"\nreloadable = false\n\n[libraries]\nwindows.debug.x86_64 = "res://addons/godottsx_runtime/bin/windows/debug/godottsx_runtime.dll"\n`;
 }
 
 function prepareTypedSdkBundle(projectDir) {
@@ -213,13 +213,13 @@ function prepareTypedSdkBundle(projectDir) {
   }
   const entrySource = [
     '"use strict";',
-    'require("./jsbradge/godot-typed-api.js");',
-    'const descriptor = Object.getOwnPropertyDescriptor(globalThis, "__jsbradgeNativeValuePrototypesV1");',
+    'require("./godottsx/godot-typed-api.js");',
+    'const descriptor = Object.getOwnPropertyDescriptor(globalThis, "__godottsxNativeValuePrototypesV1");',
     'if (!descriptor || !descriptor.value || typeof descriptor.value.Vector2 !== "object" || typeof descriptor.value.Color !== "object") {',
     '  throw new Error("JSB_CONTAINER_TYPED_SDK_PROTOTYPE_HEALTH_FAILED");',
     '}',
-    'globalThis.__jsbradgeContainerTypedSdkHealth = function() {',
-    '  const current = Object.getOwnPropertyDescriptor(globalThis, "__jsbradgeNativeValuePrototypesV1");',
+    'globalThis.__godottsxContainerTypedSdkHealth = function() {',
+    '  const current = Object.getOwnPropertyDescriptor(globalThis, "__godottsxNativeValuePrototypesV1");',
     '  return {',
     '    ok: !!current && !!current.value,',
     '    registryImmutable: !!current && current.writable === false && current.configurable === false,',
@@ -232,13 +232,13 @@ function prepareTypedSdkBundle(projectDir) {
   fs.mkdirSync(bundleDir, { recursive: true });
   fs.writeFileSync(path.join(bundleDir, "entry.js"), entrySource, "utf8");
   fs.writeFileSync(
-    path.join(bundleDir, "jsbradge.bundle.json"),
+    path.join(bundleDir, "godottsx.bundle.json"),
     `${JSON.stringify({
       name: "v8-native-variant-container-commercial-sdk",
       entry: "entry.js",
-      healthCheckFunction: "__jsbradgeContainerTypedSdkHealth",
+      healthCheckFunction: "__godottsxContainerTypedSdkHealth",
       modules: ["entry.js", ...typedSdkModules],
-      runtimeContract: "jsbradge-jsenv-v1",
+      runtimeContract: "godottsx-jsenv-v1",
       supportedBackends: ["v8"],
       businessLogicOwner: "typescript",
     }, null, 2)}\n`,

@@ -15,7 +15,7 @@ const {
   compileProjectAotStaticCpp,
   compileProjectAotWasm,
   assertMiniGameWasmValtypesCompatible,
-} = require("../tools/jsbradge-aot/compile-ts-aot.cjs");
+} = require("../tools/godottsx-aot/compile-ts-aot.cjs");
 const {
   buildMiniGameJsResources,
 } = require("../tools/build-minigame-js-resources/build-minigame-js-resources.cjs");
@@ -148,8 +148,8 @@ async function verifyWasmSimdAotAndMiniGameHost() {
       slimMiniGameGeneratedSdk: true,
     });
     assert.ok(built.aotWasm, "Expected buildMiniGameJsResources to emit aotWasm metadata");
-    const emittedWasmPath = path.join(outDir, "jsbradge_aot.wasm");
-    assert.ok(fs.existsSync(emittedWasmPath), "Expected jsbradge_aot.wasm in minigame output directory");
+    const emittedWasmPath = path.join(outDir, "godottsx_aot.wasm");
+    assert.ok(fs.existsSync(emittedWasmPath), "Expected godottsx_aot.wasm in minigame output directory");
 
     // Simulate WeChat Minigame JSVM sandbox (no WebAssembly.instantiate buffer API, only WXWebAssembly.instantiate(filePath, imports))
     let wxInstantiateCalls = 0;
@@ -184,7 +184,7 @@ async function verifyWasmSimdAotAndMiniGameHost() {
       WXWebAssembly: {
         async instantiate(pkgPath, imports) {
           wxInstantiateCalls += 1;
-          assert.equal(pkgPath, "/jsbradge_minigame_js_resources/jsbradge_aot.wasm");
+          assert.equal(pkgPath, "/godottsx_minigame_js_resources/godottsx_aot.wasm");
           const wasmBytes = fs.readFileSync(emittedWasmPath);
           const inst = await WebAssembly.instantiate(wasmBytes, imports);
           setImmediate(resolveWxWasm);
@@ -207,7 +207,7 @@ async function verifyWasmSimdAotAndMiniGameHost() {
     };
 
     const rootReq = sandboxRequire(outDir);
-    const workerRtInSandbox = rootReq("./jsbradge/worker-runtime.js");
+    const workerRtInSandbox = rootReq("./godottsx/worker-runtime.js");
     const entryExports = rootReq("./entry.js");
 
     // Frame 0 (before async WXWebAssembly resolves): synchronous fallback works seamlessly!
@@ -261,7 +261,7 @@ function verifyAndroidElf64AndStaticCppAot() {
   assert.equal(staticRes.hasAotModules, true);
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsb-static-aot-"));
   try {
-    const cppPath = path.join(tmpDir, "jsbradge_aot_static.gen.cpp");
+    const cppPath = path.join(tmpDir, "godottsx_aot_static.gen.cpp");
     fs.writeFileSync(cppPath, staticRes.staticCppSource, "utf8");
     const clangExe = path.join(root, ".tools/emsdk/upstream/bin", process.platform === "win32" ? "clang++.exe" : "clang++");
     const check = childProcess.spawnSync(

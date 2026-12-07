@@ -16,7 +16,7 @@ const CASES = Object.freeze([
 module.exports = function fixedCallableInputFixtureSource() {
   return String.raw`
 function checkFixedCallableInputs() {
-  const { CallableVariant } = require("./jsbradge/godot-variant-types.js");
+  const { CallableVariant } = require("./godottsx/godot-variant-types.js");
   const cases = [], nodes = new Set(), variants = new Set();
   let retained = null, ready = false, failed = false;
   const node = (C = sdk.Node3D) => { const value = new C(); nodes.add(value); return value; };

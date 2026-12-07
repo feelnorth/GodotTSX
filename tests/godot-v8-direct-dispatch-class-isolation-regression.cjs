@@ -10,9 +10,9 @@ const root = path.resolve(__dirname, "..");
 const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "utf8").replace(/^\uFEFF/, "");
 const registry = JSON.parse(read(".generated/godot-full-api-registry/godot-full-api-registry.json"));
 const generatedCpp = readRepositoryGeneratedTypedBindings(root);
-const v8 = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-const v8ArenaHeader = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
-const v8Arena = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp");
+const v8 = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+const v8ArenaHeader = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
+const v8Arena = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp");
 
 assert.equal(registry.failClosed, true);
 assert.equal(registry.apiSource?.kind, "real-godot-extension-api");
@@ -119,7 +119,7 @@ console.log("Godot V8 direct dispatch class isolation regression passed.");
 
 function parseGeneratedClassSymbols(source) {
   const result = new Map();
-  const pattern = /visitor\(JsBradgeGeneratedTypedClassInfo\{"([^"]+)",\s*(JSB_CLASS_[A-Z0-9_]+),\s*(?:true|false),\s*(?:jsb_typed_direct_construct_[A-Za-z0-9_]+|nullptr)\}, user_data\);/g;
+  const pattern = /visitor\(GodotTSXGeneratedTypedClassInfo\{"([^"]+)",\s*(JSB_CLASS_[A-Z0-9_]+),\s*(?:true|false),\s*(?:jsb_typed_direct_construct_[A-Za-z0-9_]+|nullptr)\}, user_data\);/g;
   for (const match of source.matchAll(pattern)) result.set(match[2], match[1]);
   assert.ok(result.size > 100, "generated class visitor must expose the real full class surface");
   return result;
@@ -127,7 +127,7 @@ function parseGeneratedClassSymbols(source) {
 
 function parseGeneratedMethods(source, classNames, apiClasses, kindByType) {
   const result = [];
-  const pattern = /visitor\(JsBradgeGeneratedTypedMethodInfo\{"([^"]+)",\s*"([^"]+)",\s*(JSB_CLASS_[A-Z0-9_]+),\s*(\d+),\s*(\d+),\s*(\d+),[^\r\n]*?\}, user_data\);/g;
+  const pattern = /visitor\(GodotTSXGeneratedTypedMethodInfo\{"([^"]+)",\s*"([^"]+)",\s*(JSB_CLASS_[A-Z0-9_]+),\s*(\d+),\s*(\d+),\s*(\d+),[^\r\n]*?\}, user_data\);/g;
   for (const match of source.matchAll(pattern)) {
     const className = classNames.get(match[3]);
     const method = findMemberInClassChain(apiClasses, className, "methods", match[2]);
@@ -148,7 +148,7 @@ function parseGeneratedMethods(source, classNames, apiClasses, kindByType) {
 
 function parseGeneratedProperties(source, classNames, apiClasses, kindByType) {
   const result = [];
-  const pattern = /visitor\(JsBradgeGeneratedTypedPropertyInfo\{"([^"]+)",\s*"([^"]+)",\s*(JSB_CLASS_[A-Z0-9_]+),\s*(\d+),[^\r\n]*?\}, user_data\);/g;
+  const pattern = /visitor\(GodotTSXGeneratedTypedPropertyInfo\{"([^"]+)",\s*"([^"]+)",\s*(JSB_CLASS_[A-Z0-9_]+),\s*(\d+),[^\r\n]*?\}, user_data\);/g;
   for (const match of source.matchAll(pattern)) {
     const className = classNames.get(match[3]);
     const property = findMemberInClassChain(apiClasses, className, "properties", match[2]);

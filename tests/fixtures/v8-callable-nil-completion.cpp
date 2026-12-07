@@ -33,13 +33,13 @@ struct Variant {
   static Variant resource(int id){Variant v;v.kind=RESOURCE;v.value=id;v.retain();return v;}
 };
 struct GDExtensionCallError { int error=0,argument=0,expected=0; };
-constexpr int GDEXTENSION_CALL_OK=0,GDEXTENSION_CALL_ERROR_INVALID_METHOD=1,JSBRADGE_TYPED_MAX_ARGS=16;
-struct JsBradgeTypedBindingRegistry {} registry;
+constexpr int GDEXTENSION_CALL_OK=0,GDEXTENSION_CALL_ERROR_INVALID_METHOD=1,GODOTTSX_TYPED_MAX_ARGS=16;
+struct GodotTSXTypedBindingRegistry {} registry;
 struct V8FunctionCallableState {
   std::thread::id owner_thread=std::this_thread::get_id();
   std::atomic<bool> callable_valid{true};
   v8::Isolate* isolate=nullptr;
-  JsBradgeTypedBindingRegistry* registry=nullptr;
+  GodotTSXTypedBindingRegistry* registry=nullptr;
   v8::Global<v8::Context> context;
   v8::Global<v8::Function> function;
   std::mutex mutex;
@@ -47,8 +47,8 @@ struct V8FunctionCallableState {
 Variant* output_alias=nullptr;
 v8::Local<v8::String> S(v8::Isolate* i,const char* s){return v8::String::NewFromUtf8(i,s).ToLocalChecked();}
 void Mutate(const v8::FunctionCallbackInfo<v8::Value>&){*output_alias=Variant::resource(3);}
-v8::Local<v8::Value> variant_to_v8_value(v8::Isolate* i,v8::Local<v8::Context>,JsBradgeTypedBindingRegistry*,const Variant& v){return v.kind==Variant::INT?v8::Local<v8::Value>(v8::Integer::New(i,v.value)):v8::Local<v8::Value>(v8::Null(i));}
-bool v8_value_to_variant_slow_path(v8::Isolate* i,v8::Local<v8::Context> c,JsBradgeTypedBindingRegistry*,v8::Local<v8::Value> v,Variant& out){
+v8::Local<v8::Value> variant_to_v8_value(v8::Isolate* i,v8::Local<v8::Context>,GodotTSXTypedBindingRegistry*,const Variant& v){return v.kind==Variant::INT?v8::Local<v8::Value>(v8::Integer::New(i,v.value)):v8::Local<v8::Value>(v8::Null(i));}
+bool v8_value_to_variant_slow_path(v8::Isolate* i,v8::Local<v8::Context> c,GodotTSXTypedBindingRegistry*,v8::Local<v8::Value> v,Variant& out){
   ++counts.convert;
   if(v->IsNullOrUndefined()){out=Variant();return true;}
   if(v->IsInt32()){out=Variant(v.As<v8::Int32>()->Value());return true;}

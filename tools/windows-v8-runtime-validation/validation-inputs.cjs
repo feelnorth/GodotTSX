@@ -34,7 +34,7 @@ function resolveValidationInputs(root, options = {}, { includeProbes = false } =
     });
     assert.equal(admission.artifactsValid, true);
     assert.equal(admission.preSamplingVersionQualified, true);
-    assert.equal(admission.commonHostProvenance.v8Dependency?.kind, "shared-jsbradge-v8");
+    assert.equal(admission.commonHostProvenance.v8Dependency?.kind, "shared-godottsx-v8");
     releaseProvenance = admission.runtime.provenance;
     hostPath = admission.commonHost.realPath;
     hostProvenance = admission.commonHostProvenance;

@@ -8,7 +8,7 @@ const { pathToFileURL } = require("node:url");
 
 const root = path.resolve(__dirname, "..");
 const ts = require(path.join(root, "node_modules/typescript"));
-const { scalarizeTsVectorSource } = require("../tools/jsbradge-vector-scalarizer/scalarize-ts-vectors.cjs");
+const { scalarizeTsVectorSource } = require("../tools/godottsx-vector-scalarizer/scalarize-ts-vectors.cjs");
 
 async function main() {
   const sdk = await import(pathToFileURL(path.join(root, "dist/js-core/index.js")).href);
@@ -18,7 +18,7 @@ async function main() {
   // 1. 验证 Node3D / Node2D 逃逸分析向量跨界直传（零引用污染、一次求值、慢路径回退）
   // ==========================================================================
   const nodeSampleTs = `
-import { GodotBehaviour, Node3D, Node2D, Vector2, Vector3, gdclass } from "jsbradge/godot";
+import { GodotBehaviour, Node3D, Node2D, Vector2, Vector3, gdclass } from "godottsx/godot";
 
 @gdclass({ name: "FastActor3D", base: "Node3D" })
 export class FastActor3D extends GodotBehaviour<Node3D> {
@@ -72,7 +72,7 @@ export class FastSprite2D extends GodotBehaviour<Node2D> {
 
   // 验证全量 Godot 类泛化：CharacterBody3D.velocity 等任意非虚 Vector3/Vector2 属性同样自动走 gv3/sv3
   const charBodyTs = `
-import { CharacterBody3D, GodotBehaviour, Vector3, gdclass } from "jsbradge/godot";
+import { CharacterBody3D, GodotBehaviour, Vector3, gdclass } from "godottsx/godot";
 @gdclass({ name: "FastChar", base: "CharacterBody3D" })
 export class FastChar extends GodotBehaviour<CharacterBody3D> {
   applyGravity(dt: number): void {
@@ -144,7 +144,7 @@ export class FastChar extends GodotBehaviour<CharacterBody3D> {
 
     const modExports = {};
     const customRequire = (id) => {
-      if (id === "jsbradge/godot") {
+      if (id === "godottsx/godot") {
         return {
           Vector2,
           Vector3,
@@ -223,7 +223,7 @@ export class FastChar extends GodotBehaviour<CharacterBody3D> {
   // 2. 验证 defineStruct 游标静默内联（严格 double 精度、越界异常等价、非对齐 DataView 回退、逃逸保护）
   // ==========================================================================
   const structSampleTs = `
-import { defineStruct } from "jsbradge/godot";
+import { defineStruct } from "godottsx/godot";
 
 export const MixedUnit = defineStruct({
   x: "f32",

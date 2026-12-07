@@ -16,16 +16,16 @@ const root = path.resolve(__dirname, "..");
 const canonicalProject = path.join(root, "godot-js-bridge-demo");
 const releaseDll = path.join(
   canonicalProject,
-  "addons", "jsbradge_runtime", "bin", "windows", "release-v8", "jsbradge_runtime.dll",
+  "addons", "godottsx_runtime", "bin", "windows", "release-v8", "godottsx_runtime.dll",
 );
 const canonicalDll = path.join(
   canonicalProject,
-  "addons", "jsbradge_runtime", "bin", "windows", "debug", "jsbradge_runtime.dll",
+  "addons", "godottsx_runtime", "bin", "windows", "debug", "godottsx_runtime.dll",
 );
 const sourceDll = path.join(
   root,
   ".generated-checks", "native-runtime-test-probes", "windows",
-  "release-v8-test-probes", "jsbradge_runtime.dll",
+  "release-v8-test-probes", "godottsx_runtime.dll",
 );
 const headlessSource = path.join(
   canonicalProject,
@@ -57,22 +57,22 @@ const generatedRoot = path.join(root, ".generated-checks", "native-variant-arena
 const releaseProject = path.join(generatedRoot, "release-purity-project");
 const releaseLoadedDll = path.join(
   releaseProject,
-  "addons", "jsbradge_runtime", "bin", "windows", "release-v8", "jsbradge_runtime.dll",
+  "addons", "godottsx_runtime", "bin", "windows", "release-v8", "godottsx_runtime.dll",
 );
 const releaseExtension = path.join(
   releaseProject,
-  "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension",
+  "addons", "godottsx_runtime", "godottsx_runtime.gdextension",
 );
 const releaseExtensionList = path.join(releaseProject, ".godot", "extension_list.cfg");
 const releasePurityScript = path.join(releaseProject, "tests", "headless_release_purity.gd");
 const generatedProject = path.join(generatedRoot, "project");
 const generatedLoadedDll = path.join(
   generatedProject,
-  "addons", "jsbradge_runtime", "bin", "windows", "release-v8", "jsbradge_runtime.dll",
+  "addons", "godottsx_runtime", "bin", "windows", "release-v8", "godottsx_runtime.dll",
 );
 const generatedExtension = path.join(
   generatedProject,
-  "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension",
+  "addons", "godottsx_runtime", "godottsx_runtime.gdextension",
 );
 const generatedHeadless = path.join(
   generatedProject,
@@ -104,7 +104,7 @@ try {
   fs.writeFileSync(releaseExtension, minimalGdextensionFile(), "utf8");
   fs.writeFileSync(
     releaseExtensionList,
-    "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n",
+    "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n",
     "utf8",
   );
   fs.writeFileSync(releasePurityScript, releasePurityScriptSource(), "utf8");
@@ -142,7 +142,7 @@ try {
   fs.writeFileSync(generatedExtension, minimalGdextensionFile(), "utf8");
   fs.writeFileSync(
     generatedExtensionList,
-    "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n",
+    "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n",
     "utf8",
   );
   fs.copyFileSync(headlessSource, generatedHeadless);
@@ -174,7 +174,7 @@ try {
     canonicalSha256After = sha256(canonicalDll);
     assert.equal(canonicalSha256After, canonicalSha256Before, "Canonical QuickJS DLL changed during V8 validation.");
     const provenance = {
-      kind: "jsbradge-native-variant-arena-validation-provenance-v2",
+      kind: "godottsx-native-variant-arena-validation-provenance-v2",
       runId,
       validationPassed,
       releaseProbePurity,
@@ -217,11 +217,11 @@ try {
 console.log("Godot Windows V8 native Variant arena validation completed.");
 
 function minimalProjectFile() {
-  return `; Generated Task 2 validation project.\nconfig_version=5\n\n[application]\nconfig/name="JsBradge Native Variant Arena Validation"\n\n[rendering]\nrenderer/rendering_method="gl_compatibility"\nrenderer/rendering_method.mobile="gl_compatibility"\n`;
+  return `; Generated Task 2 validation project.\nconfig_version=5\n\n[application]\nconfig/name="GodotTSX Native Variant Arena Validation"\n\n[rendering]\nrenderer/rendering_method="gl_compatibility"\nrenderer/rendering_method.mobile="gl_compatibility"\n`;
 }
 
 function minimalGdextensionFile() {
-  return `[configuration]\nentry_symbol = "jsbradge_runtime_library_init"\ncompatibility_minimum = "4.3"\nreloadable = false\n\n[libraries]\nwindows.debug.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"\nwindows.release.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"\n`;
+  return `[configuration]\nentry_symbol = "godottsx_runtime_library_init"\ncompatibility_minimum = "4.3"\nreloadable = false\n\n[libraries]\nwindows.debug.x86_64 = "res://addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"\nwindows.release.x86_64 = "res://addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"\n`;
 }
 
 function releasePurityScriptSource() {
@@ -231,10 +231,10 @@ func _init() -> void:
   call_deferred("_run")
 
 func _run() -> void:
-  var runtime := JsBradgeRuntime.new()
+  var runtime := GodotTSXRuntime.new()
   root.add_child(runtime)
   var method_name := &"run_native_variant_arena_self_test"
-  var probe_method_visible := runtime.has_method(method_name) or ClassDB.class_has_method(&"JsBradgeRuntime", method_name)
+  var probe_method_visible := runtime.has_method(method_name) or ClassDB.class_has_method(&"GodotTSXRuntime", method_name)
   print("native_variant_arena_release_purity:%s" % JSON.stringify({"probeMethodVisible": probe_method_visible}))
   root.remove_child(runtime)
   runtime.free()

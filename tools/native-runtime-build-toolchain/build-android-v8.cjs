@@ -39,7 +39,7 @@ if (jobsArguments.length > 1) {
 const defaultJobs = Math.max(1, Math.min(os.cpus().length, 16));
 const jobs = Number(
   jobsArguments.length === 0
-    ? process.env.JSBRADGE_ANDROID_V8_BUILD_JOBS || String(defaultJobs)
+    ? process.env.GODOTTSX_ANDROID_V8_BUILD_JOBS || String(defaultJobs)
     : jobsArguments[0].slice("--jobs=".length),
 );
 if (!Number.isSafeInteger(jobs) || jobs < 1) {
@@ -59,13 +59,13 @@ if (unknownArguments.length > 0) {
 }
 
 const androidHome = resolveAndroidSdkRoot();
-const ndkVersion = process.env.JSBRADGE_ANDROID_NDK_VERSION || "28.1.13356709";
+const ndkVersion = process.env.GODOTTSX_ANDROID_NDK_VERSION || "28.1.13356709";
 const ndkRoot = path.join(androidHome, "ndk", ndkVersion);
 if (!fs.existsSync(ndkRoot)) {
   throw new Error(`Android NDK ${ndkVersion} missing under ${androidHome}`);
 }
 
-const runtimeDir = path.join(root, "native", "jsbradge_runtime");
+const runtimeDir = path.join(root, "native", "godottsx_runtime");
 const v8BackendRoot = path.join(root, ".third_party_cache", "puerts-backend-v8", "v8_13.6.233.17");
 const kernelBootstrapScript = path.join(root, "tools", "v8-kernel-bootstrap", "generate-v8-kernel-bootstrap.cjs");
 const kernelCheckResult = childProcess.spawnSync(process.execPath, [kernelBootstrapScript, "--check"], {
@@ -145,16 +145,16 @@ const written = writeNativeRuntimeArtifactProvenance({
   engineTypedHostAbiPath: path.join(
     root,
     "native",
-    "jsbradge_runtime",
+    "godottsx_runtime",
     "core",
-    "jsbradge_engine_typed_host_abi.h",
+    "godottsx_engine_typed_host_abi.h",
   ),
   engineObjectHostAbiPath: path.join(
     root,
     "native",
-    "jsbradge_runtime",
+    "godottsx_runtime",
     "core",
-    "jsbradge_engine_object_host_abi.h",
+    "godottsx_engine_object_host_abi.h",
   ),
 });
 console.log(`native_runtime_artifact:${normalizePath(path.relative(root, artifactPath))}`);

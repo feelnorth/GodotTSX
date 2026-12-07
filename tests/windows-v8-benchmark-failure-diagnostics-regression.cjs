@@ -15,7 +15,7 @@ let cases = 0;
 function check(name, callback) { callback(); cases += 1; }
 const sha = value => crypto.createHash("sha256").update(value).digest("hex");
 const read = p => JSON.parse(fs.readFileSync(p, "utf8"));
-const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-report-failure-"));
+const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-report-failure-"));
 const directory = name => { const p = path.join(fixtureRoot, name); fs.mkdirSync(p); return p; };
 const dummyResources = (pid, policy, options) => {
   assert.equal(pid, process.pid);
@@ -184,7 +184,7 @@ try {
   });
 } finally {
   assert.equal(path.dirname(fixtureRoot), path.resolve(os.tmpdir()));
-  assert.match(path.basename(fixtureRoot), /^jsbradge-report-failure-/u);
+  assert.match(path.basename(fixtureRoot), /^godottsx-report-failure-/u);
   fs.rmSync(fixtureRoot, { recursive: true, force: true });
 }
 console.log(`Windows V8 报告失败诊断回归通过：${cases}项；无Runtime／正式采样／资源活采。`);

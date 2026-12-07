@@ -8,12 +8,12 @@ const os = require("node:os");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const toolPath = path.join(root, "tools/jsbradge-debug-instrumenter/instrument-source-lines.cjs");
+const toolPath = path.join(root, "tools/godottsx-debug-instrumenter/instrument-source-lines.cjs");
 
 assert.ok(fs.existsSync(toolPath), "debug source-line instrumenter tool is missing.");
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-debug-instrumenter-"));
-const manifestPath = path.join(tmp, "jsbradge.bundle.json");
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-debug-instrumenter-"));
+const manifestPath = path.join(tmp, "godottsx.bundle.json");
 const entryPath = path.join(tmp, "entry.js");
 const mapPath = path.join(tmp, "entry.js.map");
 
@@ -36,7 +36,7 @@ fs.writeFileSync(mapPath, JSON.stringify({
   sources: ["res://scripts/ts/Demo.ts"],
   names: [],
   mappings: "",
-  x_jsbradgeLineMappings: [
+  x_godottsxLineMappings: [
     {
       generatedLine: 4,
       generatedColumn: 6,
@@ -61,10 +61,10 @@ fs.writeFileSync(manifestPath, JSON.stringify({
   resources: ["entry.js", "entry.js.map"],
   sourceMap: true,
   sourceMaps: ["entry.js.map"],
-  runtimeContract: "jsbradge-jsenv-v1",
+  runtimeContract: "godottsx-jsenv-v1",
   businessLogicOwner: "typescript",
   debugInstrumentation: {
-    schemaVersion: "jsbradge-debug-instrumentation-v1",
+    schemaVersion: "godottsx-debug-instrumentation-v1",
     mode: "source-line-probe",
     probes: [
       {
@@ -89,7 +89,7 @@ if (result.error) throw result.error;
 assert.equal(result.status, 0);
 
 const instrumented = fs.readFileSync(entryPath, "utf8");
-assert.match(instrumented, /__jsbradgeNativeDebugProbe/);
+assert.match(instrumented, /__godottsxNativeDebugProbe/);
 assert.match(instrumented, /instrumentation:\s*"source-line-probe"/);
 assert.match(instrumented, /sourcePath:\s*"res:\/\/scripts\/ts\/Demo\.ts"/);
 assert.match(instrumented, /line:\s*21/);
@@ -98,7 +98,7 @@ assert.match(instrumented, /functionName:\s*"update"/);
 assert.doesNotMatch(instrumented, /line:\s*20/);
 
 const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-assert.equal(manifest.debugInstrumentation.schemaVersion, "jsbradge-debug-instrumentation-v1");
+assert.equal(manifest.debugInstrumentation.schemaVersion, "godottsx-debug-instrumentation-v1");
 assert.equal(manifest.debugInstrumentation.mode, "source-line-probe");
 assert.equal(manifest.debugInstrumentation.instrumented, true);
 assert.equal(manifest.debugInstrumentation.probeCount, 1);

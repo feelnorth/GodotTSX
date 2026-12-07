@@ -3,7 +3,7 @@
 function createV8StringInputSource() {
   return String.raw`
 function runStringInputValidation() {
-  const {GodotDictionary, PackedStringArray} = require("./jsbradge/godot-native-containers.js");
+  const {GodotDictionary, PackedStringArray} = require("./godottsx/godot-native-containers.js");
   const cases = [
     ['', true], ['arbitrary-key-37', true], ['caf\u00e9\u00ff', true],
     ['\u4e2d\u6587', true], ['\ud83d\ude80', true], ['x\ufeffy', true],

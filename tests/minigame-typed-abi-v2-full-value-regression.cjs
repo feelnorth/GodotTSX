@@ -6,8 +6,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const nativeHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/web/jsbradge_typed_abi_v2.h"), "utf8");
-const nativeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/web/jsbradge_typed_abi_v2.cpp"), "utf8");
+const nativeHeader = fs.readFileSync(path.join(root, "native/godottsx_runtime/web/godottsx_typed_abi_v2.h"), "utf8");
+const nativeSource = fs.readFileSync(path.join(root, "native/godottsx_runtime/web/godottsx_typed_abi_v2.cpp"), "utf8");
 const sdk = require("../mini-game-host/shared-sdk/godot-typed-abi.js");
 
 for (const token of [
@@ -96,7 +96,7 @@ assert.deepEqual(bridge.callTypedMethod(9000, 0, 5, [[{ r: 1, g: 0.5, b: 0.25, a
 
 const genericVariantModule = createEchoModule();
 let genericVariantReleaseCount = 0;
-genericVariantModule.jsbradge_typed_abi_dispatch_v2 = function writeGenericVariantHandle(
+genericVariantModule.godottsx_typed_abi_dispatch_v2 = function writeGenericVariantHandle(
   runtimeId,
   requestPointer,
   requestSize,
@@ -118,7 +118,7 @@ genericVariantModule.jsbradge_typed_abi_dispatch_v2 = function writeGenericVaria
   view.setUint32(responsePointer + 60, 1, true);
   return 0;
 };
-genericVariantModule.jsbradge_typed_container_batch_write = function releaseGenericVariant(
+genericVariantModule.godottsx_typed_container_batch_write = function releaseGenericVariant(
   runtimeId,
   requestPointer,
   requestSize,
@@ -163,7 +163,7 @@ assert.throws(
 );
 
 const truncatedResponseModule = createEchoModule();
-truncatedResponseModule.jsbradge_typed_abi_dispatch_v2 = function writeTruncatedResponse(
+truncatedResponseModule.godottsx_typed_abi_dispatch_v2 = function writeTruncatedResponse(
   runtimeId,
   requestPointer,
   requestSize,
@@ -214,10 +214,10 @@ function createEchoModule() {
       return pointer;
     },
     _free() {},
-    jsbradge_typed_abi_version: () => 2,
-    jsbradge_typed_abi_capabilities: () => 0xff,
-    jsbradge_typed_abi_runtime_id: () => 23,
-    jsbradge_typed_abi_dispatch_v2(runtimeId, requestPointer, requestSize, responsePointer, responseSize) {
+    godottsx_typed_abi_version: () => 2,
+    godottsx_typed_abi_capabilities: () => 0xff,
+    godottsx_typed_abi_runtime_id: () => 23,
+    godottsx_typed_abi_dispatch_v2(runtimeId, requestPointer, requestSize, responsePointer, responseSize) {
       assert.equal(runtimeId, 23);
       const view = new DataView(memory.buffer);
       const descriptorOffset = view.getUint32(requestPointer + 36, true);
@@ -239,10 +239,10 @@ function createEchoModule() {
       view.setUint32(responsePointer + 28, bytesWritten, true);
       return 0;
     },
-    jsbradge_typed_container_batch_read: () => 0,
-    jsbradge_typed_container_batch_write: () => 0,
-    jsbradge_typed_abi_resume_v2: () => 0,
-    jsbradge_typed_abi_discard_v2: () => 0,
+    godottsx_typed_container_batch_read: () => 0,
+    godottsx_typed_container_batch_write: () => 0,
+    godottsx_typed_abi_resume_v2: () => 0,
+    godottsx_typed_abi_discard_v2: () => 0,
   };
 }
 
@@ -262,10 +262,10 @@ function createResizableResponseModule(value) {
       return pointer;
     },
     _free() {},
-    jsbradge_typed_abi_version: () => 2,
-    jsbradge_typed_abi_capabilities: () => 0xff,
-    jsbradge_typed_abi_runtime_id: () => 23,
-    jsbradge_typed_abi_dispatch_v2(runtimeId, requestPointer, requestSize, responsePointer) {
+    godottsx_typed_abi_version: () => 2,
+    godottsx_typed_abi_capabilities: () => 0xff,
+    godottsx_typed_abi_runtime_id: () => 23,
+    godottsx_typed_abi_dispatch_v2(runtimeId, requestPointer, requestSize, responsePointer) {
       assert.equal(runtimeId, 23);
       assert.ok(requestPointer > 0 && requestSize >= 64);
       module.dispatchCount += 1;
@@ -278,7 +278,7 @@ function createResizableResponseModule(value) {
       view.setUint32(responsePointer + 28, 32, true);
       return -10;
     },
-    jsbradge_typed_abi_resume_v2(runtimeId, continuationId, responsePointer, responseSize) {
+    godottsx_typed_abi_resume_v2(runtimeId, continuationId, responsePointer, responseSize) {
       assert.deepEqual([runtimeId, continuationId], [23, 71]);
       assert.ok(responseSize >= requiredBytes);
       module.resumeCount += 1;
@@ -294,11 +294,11 @@ function createResizableResponseModule(value) {
       new Uint8Array(memory.buffer, responsePointer + 96, encoded.length).set(encoded);
       return 0;
     },
-    jsbradge_typed_abi_discard_v2() {
+    godottsx_typed_abi_discard_v2() {
       throw new Error("Successful continuation must not be discarded.");
     },
-    jsbradge_typed_container_batch_read: () => 0,
-    jsbradge_typed_container_batch_write: () => 0,
+    godottsx_typed_container_batch_read: () => 0,
+    godottsx_typed_container_batch_write: () => 0,
   };
   return module;
 }

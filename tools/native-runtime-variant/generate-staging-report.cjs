@@ -73,7 +73,7 @@ function inferProjectFromAndroidApk(apkPath) {
     return null;
   }
   const resolved = path.resolve(apkPath);
-  if (path.basename(resolved) !== "JsBradge.apk") {
+  if (path.basename(resolved) !== "GodotTSX.apk") {
     return null;
   }
   const androidExportDir = path.dirname(resolved);
@@ -92,7 +92,7 @@ function inferProjectFromAndroidRuntimeArtifact(artifactPath) {
     return null;
   }
   const resolved = path.resolve(artifactPath);
-  if (path.basename(resolved) !== "libjsbradge_runtime.so") {
+  if (path.basename(resolved) !== "libgodottsx_runtime.so") {
     return null;
   }
   const runtimeArchDir = path.dirname(resolved);
@@ -110,19 +110,19 @@ function inferProjectFromAndroidRuntimeArtifact(artifactPath) {
   const binDir = path.dirname(androidDir);
   const runtimeDir = path.dirname(binDir);
   const addonsDir = path.dirname(runtimeDir);
-  if (path.basename(runtimeDir) !== "jsbradge_runtime" || path.basename(addonsDir) !== "addons") {
+  if (path.basename(runtimeDir) !== "godottsx_runtime" || path.basename(addonsDir) !== "addons") {
     return null;
   }
   return path.dirname(addonsDir);
 }
 
 function inspectAndroidV8Staging(project, v8TargetEvidenceReport, v8TargetEvidenceReportPath) {
-  const manifestPath = path.join(project, "addons", "jsbradge_runtime", "native-runtime-selection.json");
+  const manifestPath = path.join(project, "addons", "godottsx_runtime", "native-runtime-selection.json");
   const selectionManifest = readJsonIfExists(manifestPath);
   const runtimeArch = selectionManifest && selectionManifest.arch || "x86_64";
   const apkRuntimeEntryPath = androidApkRuntimeEntryPath(runtimeArch);
-  const runtimeArtifactPath = path.join(project, "addons", "jsbradge_runtime", "bin", "android", "release", runtimeArch, "libjsbradge_runtime.so");
-  const apkPath = path.join(project, "build", "android-embedded-js", "JsBradge.apk");
+  const runtimeArtifactPath = path.join(project, "addons", "godottsx_runtime", "bin", "android", "release", runtimeArch, "libgodottsx_runtime.so");
+  const apkPath = path.join(project, "build", "android-embedded-js", "GodotTSX.apk");
   const runtimeArtifact = inspectFile(runtimeArtifactPath);
   const apk = inspectFile(apkPath);
   const apkRuntimeEntry = inspectZipEntry(apkPath, apkRuntimeEntryPath, runtimeArtifact);
@@ -234,7 +234,7 @@ function androidApkRuntimeEntryPath(runtimeArch) {
   if (runtimeArch !== "x86_64") {
     throw new Error(`Android V8 staging requires x86_64 runtime arch, got ${JSON.stringify(runtimeArch)}.`);
   }
-  return "lib/x86_64/libjsbradge_runtime.so";
+  return "lib/x86_64/libgodottsx_runtime.so";
 }
 
 function inspectFile(filePath) {

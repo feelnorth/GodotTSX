@@ -16,7 +16,7 @@ const root = path.resolve(__dirname, "../..");
 function validateAdmission(options = {}) {
   const admission = inspectCanonicalAdmission(options);
   const report = {
-    schema: "jsbradge-windows-v8-canonical-admission-v1",
+    schema: "godottsx-windows-v8-canonical-admission-v1",
     generatedAt: new Date().toISOString(),
     bindingProfile: admission.bindingProfile,
     artifactsValid: admission.artifactsValid,
@@ -33,7 +33,7 @@ function validateAdmission(options = {}) {
       inputFingerprint: admission.runtime.provenance.inputFingerprint },
     commonHost: admission.commonHost,
     timingStarted: false,
-    formalProcessCount: { godotjs: 0, jsbradge: 0 },
+    formalProcessCount: { godotjs: 0, godottsx: 0 },
     rawSampleCount: 0,
     performanceConclusionAvailable: false,
   };
@@ -64,11 +64,11 @@ if (require.main === module) {
     report = validateAdmission(options);
     process.exitCode = report.preSamplingVersionQualified && report.startupPreflightQualified ? 0 : 2;
   } catch (error) {
-    report = { schema: "jsbradge-windows-v8-canonical-admission-v1",
+    report = { schema: "godottsx-windows-v8-canonical-admission-v1",
       generatedAt: new Date().toISOString(), bindingProfile: options ? (options.bindingProfile ?? "compact") : null,
       artifactsValid: false, preSamplingVersionQualified: false, runtimeVersionsVerified: false,
       startupPreflightQualified: false, startupPreflight: null,
-      timingStarted: false, formalProcessCount: { godotjs: 0, jsbradge: 0 }, rawSampleCount: 0,
+      timingStarted: false, formalProcessCount: { godotjs: 0, godottsx: 0 }, rawSampleCount: 0,
       performanceConclusionAvailable: false,
       failureStage: error.canonicalStage || "arguments",
       error: { name: error.name, message: error.message, stack: error.stack },

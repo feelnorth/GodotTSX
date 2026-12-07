@@ -2,7 +2,7 @@
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
 const root=path.resolve(__dirname,".."),read=p=>fs.readFileSync(path.join(root,p),"utf8").replace(/\r/g,"");
 const indexedData=require("./v8-indexed-callback-data-regression.cjs");
-const b=indexedData.restoreLegacyBindings(read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp")),a=indexedData.restoreLegacyArena(read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp")),h=read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h"),old=read("tests/fixtures/v8-callback-address-proof-baseline.cpp");
+const b=indexedData.restoreLegacyBindings(read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp")),a=indexedData.restoreLegacyArena(read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp")),h=read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h"),old=read("tests/fixtures/v8-callback-address-proof-baseline.cpp");
 function take(s,name){const m=s.match(new RegExp("^(?:_NO_INLINE_ )?(?:bool |void \\*|void |V8DirectRequiredObjectDispatchResult )(?:V8TypedObjectArena::)?"+name+"\\([^]*?^\\}","mu"));assert.ok(m,name);return m[0];}
 function verify(b,a,h){
  const proof=h.match(/^class V8TypedCallbackAddressProof \{[^]*?^\};/mu)?.[0];assert.ok(proof);
@@ -25,10 +25,10 @@ function verify(b,a,h){
   assert.match(current,/token.candidate != known_record/u);assert.match(current,/: owns_record_address\(known_record\)/u);
  }
  const fields=take(a,"resolve_record_pointer_fields");assert.match(fields,/opaque.generation != captured_generation/u);assert.match(fields,/native_destroyed.load\(std::memory_order_acquire\)/u);
- const registered=take(b,"decode_v8_registered_callback_data");assert.match(registered,/const v8::Local<v8::Value> value = args.Data\(\);/u);assert.match(registered,/#if JSBRADGE_NATIVE_CALL_SPEED[^]*?resolve_trusted_callback_slot\([^]*?#else[^]*?decode_v8_callback_data\(/u);
+ const registered=take(b,"decode_v8_registered_callback_data");assert.match(registered,/const v8::Local<v8::Value> value = args.Data\(\);/u);assert.match(registered,/#if GODOTTSX_NATIVE_CALL_SPEED[^]*?resolve_trusted_callback_slot\([^]*?#else[^]*?decode_v8_callback_data\(/u);
  assert.match(take(b,"decode_v8_callback_data"),/resolve_callback_slot\(/u);
  const ordinary=take(b,"try_v8_direct_required_object_method");
- assert.match(ordinary,/static_assert\(JSBRADGE_TYPED_MAX_ARGS \+ 1 <= 32\);/u);
+ assert.match(ordinary,/static_assert\(GODOTTSX_TYPED_MAX_ARGS \+ 1 <= 32\);/u);
  assert.match(ordinary,/^  V8TypedCallbackAddressProof address_proof;$/mu);
  assert.doesNotMatch(ordinary,/(?:static|thread_local) V8TypedCallbackAddressProof|direct_argument_tokens\[index\]\s*=/u);
  const qualifiedPhase=ordinary.slice(ordinary.indexOf("V8TypedCallbackAddressProof address_proof;"));
@@ -58,7 +58,7 @@ const mutations=[
  ["a","record->opaque.generation != captured_generation","false"],
  ["a","record->native_destroyed.load(std::memory_order_acquire)","false"],
  ["b","V8TypedCallbackAddressProof address_proof;","static V8TypedCallbackAddressProof address_proof;"],
- ["b","static_assert(JSBRADGE_TYPED_MAX_ARGS + 1 <= 32);","static_assert(JSBRADGE_TYPED_MAX_ARGS + 1 <= 64);"],
+ ["b","static_assert(GODOTTSX_TYPED_MAX_ARGS + 1 <= 32);","static_assert(GODOTTSX_TYPED_MAX_ARGS + 1 <= 64);"],
  ["b","V8TypedResolveRole::OBJECT_ARGUMENT, &address_proof, uint32_t(index + 1)","V8TypedResolveRole::OBJECT_ARGUMENT, &address_proof, 0"],
  ["b","if (!receiver_turn_pinned) argument_pin_attempt_mask = 0;","if (receiver_turn_pinned) argument_pin_attempt_mask = 0;"],
  ["b","address_proof = V8TypedCallbackAddressProof();","// missing phase reset"],

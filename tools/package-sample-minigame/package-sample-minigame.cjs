@@ -11,8 +11,8 @@ if (platform !== "wechat" && platform !== "douyin") {
   process.exit(1);
 }
 
-process.env.JSBRADGE_GODOT_PROJECT_PATH = path.join(root, "godot-js-bridge-demo");
-delete process.env.JSBRADGE_MINIGAME_CONFIG;
+process.env.GODOTTSX_GODOT_PROJECT_PATH = path.join(root, "godot-js-bridge-demo");
+delete process.env.GODOTTSX_MINIGAME_CONFIG;
 
 require(path.join(
   root,

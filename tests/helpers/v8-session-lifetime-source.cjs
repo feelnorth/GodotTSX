@@ -64,8 +64,8 @@ function runSessionLifetime(event) {
   action("native_free");
   action("parent_free");
   Promise.resolve().then(() => action("microtask"));
-  const original = globalThis.__jsbradgeNativeDispatch;
-  Object.defineProperty(globalThis, "__jsbradgeNativeDispatch", {
+  const original = globalThis.__godottsxNativeDispatch;
+  Object.defineProperty(globalThis, "__godottsxNativeDispatch", {
     configurable: true,
     get() { action("getter"); return original; }
   });
@@ -80,8 +80,8 @@ function runSessionLifetime(event) {
 
 function createV8SessionLifetimeFixture() {
   return String.raw`
-var lifetime_runtime: JsBradgeRuntime
-var lifetime_other: JsBradgeRuntime
+var lifetime_runtime: GodotTSXRuntime
+var lifetime_other: GodotTSXRuntime
 var lifetime_control: Node
 var lifetime_cancel_node: Node
 var lifetime_cancel_snapshot: Dictionary = {}
@@ -92,7 +92,7 @@ var lifetime_options := {
   "dispatcherBackend": "native-typed-binding", "bundleName": "session-lifetime"
 }
 
-func _session_setup(runtime: JsBradgeRuntime) -> void:
+func _session_setup(runtime: GodotTSXRuntime) -> void:
   lifetime_runtime = runtime
   lifetime_control = Node.new()
   lifetime_control.name = "LifetimeControl"
@@ -106,7 +106,7 @@ func _session_setup(runtime: JsBradgeRuntime) -> void:
   root.add_child(lifetime_cancel_node)
   lifetime_control.set_meta("cancel_node", lifetime_cancel_node)
   root.add_child(lifetime_control)
-  lifetime_other = JsBradgeRuntime.new()
+  lifetime_other = GodotTSXRuntime.new()
   lifetime_other.name = "LifetimeOther"
   root.add_child(lifetime_other)
   lifetime_other.initialize_runtime(lifetime_options)
@@ -190,7 +190,7 @@ func _session_action(action: String) -> void:
     lifetime_checks.append(action)
   lifetime_control.set_meta("action_ok", failures.size() == failure_count)
 
-func _session_after(runtime: JsBradgeRuntime) -> void:
+func _session_after(runtime: GodotTSXRuntime) -> void:
   var ping := runtime.call_ts_instance("session.ping", {})
   if not ping.get("ok", false) or not ping.get("pong", false): failures.append("getter-ping")
   lifetime_cancel_node.set_meta("cancel", false)

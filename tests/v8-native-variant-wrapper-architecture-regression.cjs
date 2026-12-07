@@ -7,12 +7,12 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const packageJson = JSON.parse(read("package.json"));
-const arenaHeaderPath = "native/jsbradge_runtime/core/jsbradge_native_variant_arena.h";
-const arenaSourcePath = "native/jsbradge_runtime/core/jsbradge_native_variant_arena.cpp";
-const runtimeSourcesPath = "native/jsbradge_runtime/build/scons/runtime_sources.py";
-const v8WrapperHeaderPath = "native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.h";
-const v8WrapperSourcePath = "native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.cpp";
-const v8BackendPath = "native/jsbradge_runtime/backends/v8";
+const arenaHeaderPath = "native/godottsx_runtime/core/godottsx_native_variant_arena.h";
+const arenaSourcePath = "native/godottsx_runtime/core/godottsx_native_variant_arena.cpp";
+const runtimeSourcesPath = "native/godottsx_runtime/build/scons/runtime_sources.py";
+const v8WrapperHeaderPath = "native/godottsx_runtime/backends/v8/v8_native_variant_wrapper.h";
+const v8WrapperSourcePath = "native/godottsx_runtime/backends/v8/v8_native_variant_wrapper.cpp";
+const v8BackendPath = "native/godottsx_runtime/backends/v8";
 const publicContainerTypesPath = "js-core/godot-native-containers.ts";
 const windowsV8BuildHelperPath = "tools/native-runtime-build-toolchain/build-windows-v8.cjs";
 const runtimeSources = read(runtimeSourcesPath);
@@ -27,21 +27,21 @@ check("core 必须声明原生 Variant arena/record", () => {
   const arenaHeader = stripCppComments(read(arenaHeaderPath));
   assert.match(
     arenaHeader,
-    /^\s*class\s+JsBradgeNativeVariantArena\b/m,
-    `${arenaHeaderPath} 缺少 class JsBradgeNativeVariantArena 声明`,
+    /^\s*class\s+GodotTSXNativeVariantArena\b/m,
+    `${arenaHeaderPath} 缺少 class GodotTSXNativeVariantArena 声明`,
   );
   assert.match(
     arenaHeader,
-    /^\s*struct\s+JsBradgeNativeVariantRecord\b/m,
-    `${arenaHeaderPath} 缺少 struct JsBradgeNativeVariantRecord 声明`,
+    /^\s*struct\s+GodotTSXNativeVariantRecord\b/m,
+    `${arenaHeaderPath} 缺少 struct GodotTSXNativeVariantRecord 声明`,
   );
 });
 
 check("runtime_sources.py 必须编译原生 Variant arena", () => {
   assert.match(
     stripPythonComments(runtimeSources),
-    /["']core\/jsbradge_native_variant_arena\.cpp["']/,
-    `${runtimeSourcesPath} 缺少 core/jsbradge_native_variant_arena.cpp`,
+    /["']core\/godottsx_native_variant_arena\.cpp["']/,
+    `${runtimeSourcesPath} 缺少 core/godottsx_native_variant_arena.cpp`,
   );
   read(arenaSourcePath);
 });
@@ -53,7 +53,7 @@ check("V8 backend 必须实现原生 Variant wrapper 与弱句柄生命周期", 
   assert.match(wrapperSource, /v8::Global\s*<\s*v8::Object\s*>\s+wrapper/);
   assert.match(wrapperSource, /\.SetWeak\s*\(/);
   assert.match(wrapperSource, /v8_native_variant_weak_callback/);
-  assert.match(wrapperSource, /#if\s+JSBRADGE_NATIVE_VARIANT_VALUE_FAST/);
+  assert.match(wrapperSource, /#if\s+GODOTTSX_NATIVE_VARIANT_VALUE_FAST/);
   assert.match(wrapperSource, /NewBackingStore\s*\(/);
   assert.match(wrapperSource, /#else[\s\S]*watch_v8_native_variant_wrapper\s*\(/);
 });
@@ -90,8 +90,8 @@ check("Windows V8 Release 构建命令必须满足商业构建约束", () => {
   const probes = windowsV8RuntimeArtifactDefinition(root, { testProbes: true });
   const speed = windowsV8RuntimeArtifactDefinition(root, { bindingProfile: "speed" });
   const fast = windowsV8RuntimeArtifactDefinition(root, { bindingProfile: "speed", valueFast: true });
-  assert.match(production.artifactPath.replaceAll("\\", "/"), /bin\/windows\/release-v8\/jsbradge_runtime\.dll$/);
-  assert.match(probes.artifactPath.replaceAll("\\", "/"), /release-v8-test-probes\/jsbradge_runtime\.dll$/);
+  assert.match(production.artifactPath.replaceAll("\\", "/"), /bin\/windows\/release-v8\/godottsx_runtime\.dll$/);
+  assert.match(probes.artifactPath.replaceAll("\\", "/"), /release-v8-test-probes\/godottsx_runtime\.dll$/);
   assert.equal(new Set([production, probes, speed, fast].map(item => item.artifactPath)).size, 4,
     "compatibility, probes, speed and value-fast artifacts must never share an output path");
   assert.match(helper, /enable_test_probes=\$\{testProbes\s*\?\s*["']yes["']\s*:\s*["']no["']\}/);

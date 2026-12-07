@@ -2,7 +2,7 @@
 
 const EXPECTED_TYPED_BINDING_SMOKE_CONTRACT = "native-typed-binding";
 const EXPECTED_TYPED_BINDING_SMOKE_OBJECT_STORE = "ok";
-const EXPECTED_TYPED_BINDING_SMOKE_LOG_PREFIX = "[jsbradge-typed-binding-smoke]";
+const EXPECTED_TYPED_BINDING_SMOKE_LOG_PREFIX = "[godottsx-typed-binding-smoke]";
 
 function createTypedBindingSmokeContract(commercialProbe) {
   const probe = normalizeCommercialProbe(commercialProbe);

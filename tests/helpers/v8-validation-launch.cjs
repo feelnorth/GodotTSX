@@ -10,7 +10,7 @@ const editorSha256 = "975bf1d254b989ee12b64df4d07da692a31175f72424baa180f1078bfc
 const sha = file => crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 const write = (file, text) => fs.writeFileSync(file, text, {flag: "wx"});
 
-function prepareValidationLaunch({executable, args, cwd, officialBinary = process.env.JSBRADGE_OFFICIAL_GODOT_BIN}) {
+function prepareValidationLaunch({executable, args, cwd, officialBinary = process.env.GODOTTSX_OFFICIAL_GODOT_BIN}) {
   if (!officialBinary || sha(executable) !== templateSha256) {
     return {executable, args, cwd, packed: false};
   }
@@ -28,21 +28,21 @@ function prepareValidationLaunch({executable, args, cwd, officialBinary = proces
   const originalProject = fs.readFileSync(projectFile, "utf8");
   assert.equal(originalProject.split("[application]").length, 2);
   assert.doesNotMatch(originalProject, /^run\/main_loop_type=/m);
-  const stage = path.join(project, ".jsbradge-launch");
+  const stage = path.join(project, ".godottsx-launch");
   assert.ok(!fs.existsSync(stage), "拒绝覆盖已有的打包启动证据。");
   fs.mkdirSync(stage);
-  const wrapper = 'class_name JsBradgeValidationMainLoop\nextends "' + script + '"\n';
+  const wrapper = 'class_name GodotTSXValidationMainLoop\nextends "' + script + '"\n';
   const packedProject = originalProject.replace("[application]",
-    '[application]\nrun/main_loop_type="JsBradgeValidationMainLoop"');
-  const cache = 'list=[{\n"base": &"SceneTree",\n"class": &"JsBradgeValidationMainLoop",\n' +
+    '[application]\nrun/main_loop_type="GodotTSXValidationMainLoop"');
+  const cache = 'list=[{\n"base": &"SceneTree",\n"class": &"GodotTSXValidationMainLoop",\n' +
     '"icon": "",\n"is_abstract": false,\n"is_tool": false,\n"language": &"GDScript",\n' +
-    '"path": "res://__jsbradge_validation_main.gd"\n}]\n';
+    '"path": "res://__godottsx_validation_main.gd"\n}]\n';
   write(path.join(stage, "project.godot"), packedProject);
   write(path.join(stage, "main.gd"), wrapper);
   write(path.join(stage, "global_script_class_cache.cfg"), cache);
   const overrides = new Map([
     ["project.godot", "project.godot"],
-    ["__jsbradge_validation_main.gd", "main.gd"],
+    ["__godottsx_validation_main.gd", "main.gd"],
     [".godot/global_script_class_cache.cfg", "global_script_class_cache.cfg"],
   ]);
   function list(directory, relative = "") {
@@ -50,7 +50,7 @@ function prepareValidationLaunch({executable, args, cwd, officialBinary = proces
       const resource = relative + entry.name;
       if (entry.isSymbolicLink()) throw new Error("Unexpected resource symlink: " + resource);
       if (entry.isDirectory()) {
-        if ([".jsbradge-launch", "user-home", ".git"].includes(entry.name)) return [];
+        if ([".godottsx-launch", "user-home", ".git"].includes(entry.name)) return [];
         return list(path.join(directory, entry.name), resource + "/");
       }
       if (overrides.has(resource) || /\.(exe|dll|pck|pdb|obj|lib)$/i.test(entry.name)) return [];
@@ -60,7 +60,7 @@ function prepareValidationLaunch({executable, args, cwd, officialBinary = proces
   const files = list(project);
   for (const [resource, source] of overrides) files.push({source: path.join(stage, source), resource: "res://" + resource});
   files.sort((a, b) => a.resource.localeCompare(b.resource));
-  const pck = path.join(project, "jsbradge_validation.pck");
+  const pck = path.join(project, "godottsx_validation.pck");
   const metadata = path.join(stage, "pack.json");
   write(metadata, JSON.stringify({output: pck, files}, null, 2) + "\n");
   const editor = path.join(root, ".tools/godot-standard-4.6.2/Godot_v4.6.2-stable_win64.exe");
@@ -76,18 +76,18 @@ function prepareValidationLaunch({executable, args, cwd, officialBinary = proces
     packerSha256: sha(packer), args: packArgs, fixtureExecuted: false}, null, 2) + "\n");
   assert.ifError(packed.error);
   assert.equal(packed.status, 0, packLog.slice(-4000));
-  assert.ok(packLog.includes("jsbradge_pck_export_passed:" + files.length));
+  assert.ok(packLog.includes("godottsx_pck_export_passed:" + files.length));
   assert.equal(sha(fixture), fixtureSha256);
   assert.equal(fs.readFileSync(projectFile, "utf8"), originalProject);
   const blob = path.join(root, "artifacts/windows-v8-public-gdextension/20261030-02/official-template.exe");
   fs.mkdirSync(path.dirname(blob), {recursive: true});
   if (!fs.existsSync(blob)) fs.copyFileSync(executable, blob, fs.constants.COPYFILE_EXCL);
   assert.equal(sha(blob), templateSha256);
-  const localExe = path.join(project, "jsbradge_validation.exe");
+  const localExe = path.join(project, "godottsx_validation.exe");
   fs.linkSync(blob, localExe);
   // main.cpp's early no-main-scene gate requires a MainLoop argument. Release
   // templates then discard that override and use the identical project setting.
-  const launch = {executable: localExe, args: ["--headless", "--main-loop", "JsBradgeValidationMainLoop", ...tail], cwd: project, packed: true};
+  const launch = {executable: localExe, args: ["--headless", "--main-loop", "GodotTSXValidationMainLoop", ...tail], cwd: project, packed: true};
   const receipt = path.join(stage, "launch.json");
   write(receipt, JSON.stringify({originalCommand: {executable, args, cwd}, launch,
     hostSha256: sha(localExe), pckSha256: sha(pck), fixtureSha256,

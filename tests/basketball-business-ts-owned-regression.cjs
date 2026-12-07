@@ -8,7 +8,7 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const jsGameManager = fs.readFileSync(path.join(root, "sample-game/basketball/JSGameManager.ts"), "utf8");
 const jsBallBehaviour = fs.readFileSync(path.join(root, "sample-game/basketball/JSBallBehaviour.ts"), "utf8");
-const godotFacade = fs.readFileSync(path.join(root, "sample-game/basketball/jsbradge/godot.d.ts"), "utf8");
+const godotFacade = fs.readFileSync(path.join(root, "sample-game/basketball/godottsx/godot.d.ts"), "utf8");
 const gdManagerPath = path.join(root, "godot-js-bridge-demo/scripts/basketball/basketball_game_manager.gd");
 const nativeScene = fs.readFileSync(path.join(root, "godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn"), "utf8");
 
@@ -28,13 +28,13 @@ for (const required of ["ResourceLoader", "PackedScene", "instantiate", "addChil
 for (const [label, source] of [
   ["JSGameManager.ts", jsGameManager],
   ["JSBallBehaviour.ts", jsBallBehaviour],
-  ["jsbradge/godot.d.ts", godotFacade],
+  ["godottsx/godot.d.ts", godotFacade],
 ]) {
   assert.doesNotMatch(source, /spawn_ball|get_shot_velocity|record_prescore|record_score/, `${label} must not call basketball C++ helper methods`);
   assert.doesNotMatch(source, /TYPED_METHOD_BASKETBALL/, `${label} must not define basketball typed method ids`);
 }
 
-assert.doesNotMatch(nativeScene, /JsBradgeBasketballRuntimeService/, "basketball_demo.tscn must not depend on a game-specific C++ runtime service");
+assert.doesNotMatch(nativeScene, /GodotTSXBasketballRuntimeService/, "basketball_demo.tscn must not depend on a game-specific C++ runtime service");
 assert.match(
   nativeScene,
   /type="Node3D"[\s\S]*script = ExtResource\("1_ts_game"\)/,
@@ -47,7 +47,7 @@ assert.match(
 );
 assert.doesNotMatch(
   nativeScene,
-  /metadata\/jsbradge_/,
+  /metadata\/godottsx_/,
   "basketball_demo.tscn must not use metadata as a gameplay script substitute",
 );
 assert.equal(fs.existsSync(path.join(root, "godot-js-bridge-demo/scenes/basketball/basketball_demo_web.tscn")), false);

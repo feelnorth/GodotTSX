@@ -6,7 +6,7 @@
 
 ## 1. 导入与命名映射规则
 
-所有 Godot 引擎公开的原生类、全局单例、枚举以及内置数学类型均统一从 `"jsbradge/godot"`（或 `"jsbradge"`）导入。
+所有 Godot 引擎公开的原生类、全局单例、枚举以及内置数学类型均统一从 `"godottsx/godot"`（或 `"godottsx"`）导入。
 
 - **类名与枚举**：与 Godot 官方文档完全一致，采用 `PascalCase`（如 `Node3D`、`CharacterBody2D`、`RigidBody3D`、`FileAccess`）。
 - **方法名与属性名**：自动由 Godot 的 `snake_case` 映射为符合 TypeScript 习惯的 `camelCase`：
@@ -30,7 +30,7 @@ import {
   Time,
   Vector3,
   gdclass,
-} from "jsbradge/godot";
+} from "godottsx/godot";
 
 @gdclass({ name: "SpawnerExample", base: "Node3D" })
 export class SpawnerExample extends GodotBehaviour<Node3D> {
@@ -69,7 +69,7 @@ export class SpawnerExample extends GodotBehaviour<Node3D> {
 `Vector2`、`Vector3`、`Vector4`、`Quaternion`、`Basis`、`Transform2D`、`Transform3D`、`Rect2`、`AABB`、`Color` 等类型在 TypeScript 中提供完整的不可变算子方法（避免无意原地篡改坐标引发状态污染）：
 
 ```ts
-import { Vector2, Vector3 } from "jsbradge/godot";
+import { Vector2, Vector3 } from "godottsx/godot";
 
 // 常用静态常量（已冻结只读）
 const up = Vector3.UP;       // (0, 1, 0)
@@ -85,7 +85,7 @@ const dotVal = a.dot(b);
 ```
 
 > [!NOTE]
-> 在函数和循环内部像上面这样使用链式运算时，**无需担心 `new Vector3` 产生垃圾回收（GC）开销**——JsBradge 编译器会在构建期自动将不逃逸的局部向量运算拆解为纯浮点数寄存器计算，详见[性能优化指南](./06_performance_and_aot.md)。
+> 在函数和循环内部像上面这样使用链式运算时，**无需担心 `new Vector3` 产生垃圾回收（GC）开销**——GodotTSX 编译器会在构建期自动将不逃逸的局部向量运算拆解为纯浮点数寄存器计算，详见[性能优化指南](./06_performance_and_aot.md)。
 
 ---
 
@@ -94,7 +94,7 @@ const dotVal = a.dot(b);
 Godot 引擎对象分为两大类，与 TypeScript GC 的协作规则与 GDScript / C# 一致：
 
 1. **引用计数对象（继承自 `RefCounted`，如 `Resource`、`Material`、`Mesh`、`FileAccess`、`PacketPeer`）**
-   - 由 JsBradge 自动绑定引用计数；当 TypeScript 中没有任何变量引用该包装对象后，会在安全点自动释放引用计数，**无需手动销毁**。
+   - 由 GodotTSX 自动绑定引用计数；当 TypeScript 中没有任何变量引用该包装对象后，会在安全点自动释放引用计数，**无需手动销毁**。
 2. **手动/场景树管理对象（继承自 `Node` 或非引用计数 `Object`）**
    - 已通过 `addChild` 挂入场景树的 `Node`，生命周期归父节点与场景树管理；需要移除并销毁节点时，请显式调用 `node.queueFree()`（推荐）或 `node.free()`。
    - 一旦底层 C++ 节点已被引擎销毁，若脚本仍持有旧的 JS 引用并尝试调用其方法，运行时会安全拦截并抛出明确的已销毁诊断错误，**绝不会触发野指针崩溃（悬垂指针内存访问违例）**。

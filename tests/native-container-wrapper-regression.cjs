@@ -7,15 +7,15 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const types = read("js-core/godot-native-containers.ts");
-const v8 = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-const v8Methods = read("native/jsbradge_runtime/backends/v8/v8_native_variant_container_methods.cpp");
-const v8Wrapper = read("native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.cpp");
-const quickjs = read("native/jsbradge_runtime/backends/quickjs/quickjs_typed_bindings.cpp");
+const v8 = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+const v8Methods = read("native/godottsx_runtime/backends/v8/v8_native_variant_container_methods.cpp");
+const v8Wrapper = read("native/godottsx_runtime/backends/v8/v8_native_variant_wrapper.cpp");
+const quickjs = read("native/godottsx_runtime/backends/quickjs/quickjs_typed_bindings.cpp");
 const fixture = read("godot-js-bridge-demo/tests/native-container-wrapper-fixture/entry.js");
 const headless = read("godot-js-bridge-demo/tests/headless_native_container_wrapper_validation.gd");
 const runner = read("tests/run-godot-native-container-wrapper-validation.cjs");
-const registryHeader = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h");
-const runtimeSource = read("native/jsbradge_runtime/core/jsbradge_runtime.cpp");
+const registryHeader = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
+const runtimeSource = read("native/godottsx_runtime/core/godottsx_runtime.cpp");
 
 for (const api of [
   "GodotArray",
@@ -82,7 +82,7 @@ for (const evidence of [
   "NativeContainerScaleProbe",
   "retained_callable",
   "dynamic_object_return_class_id",
-  "__jsbradgeRetainedDynamicBodyProbe",
+  "__godottsxRetainedDynamicBodyProbe",
 ]) {
   assert.match(fixture, new RegExp(evidence));
 }

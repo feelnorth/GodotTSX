@@ -7,14 +7,14 @@ function verify(source=s.load()){
  assert.equal(s.sha(fs.readFileSync(path.join(__dirname,"helpers/v8-owned-value-completion-fixture.cjs"))),b.fixtureSha256,"新差分oracle与边界替身冻结");
  const t=source.replace(/\r/g,""),old=s.restore(t,"v8_typed_bindings.cpp"),f=s.take(t,"_NO_INLINE_ void v8_signature_native_method_call_impl("),o=s.take(old,"_NO_INLINE_ void v8_signature_native_method_call_impl(");
  assert.equal(f.slice(0,f.indexOf("  const bool receiver_still_live")),o.slice(0,o.indexOf("  const bool receiver_still_live")),"原入参准入、首次pin及lease取得原样保留");
- assert.equal(f.slice(f.indexOf("  if constexpr (ReturnKind == JSBRADGE_ENGINE_TYPED_VALUE_OBJECT)")),o.slice(o.indexOf("  if constexpr (ReturnKind == JSBRADGE_ENGINE_TYPED_VALUE_OBJECT)")),"返回物化及错误后缀不变");
+ assert.equal(f.slice(f.indexOf("  if constexpr (ReturnKind == GODOTTSX_ENGINE_TYPED_VALUE_OBJECT)")),o.slice(o.indexOf("  if constexpr (ReturnKind == GODOTTSX_ENGINE_TYPED_VALUE_OBJECT)")),"返回物化及错误后缀不变");
  for(const marker of["class V8InvocationLease final","void v8_signature_native_method_call(","bool prepare_v8_signature_arguments(","bool invoke_v8_required_object_native_signature_impl(","void v8_construct_typed_godot_object("])assert.equal(s.take(t,marker),s.take(old,marker),"原存储／retention／构造职责保持："+marker);
  const helper=s.take(t,"bool refresh_v8_typed_node_tokens_after_native_call(");assert.ok(helper.indexOf("argument_tokens[index].candidate == receiver_token.candidate")<helper.indexOf("registered_method_callback_epoch_valid("));assert.match(helper,/if \(!require_receiver_completion && !refresh_once\(receiver_token, true, 0\)\) \{[^]*registered_method_callback_epoch_valid\([^]*resolve_record_pointer\([^]*live_receiver/u);assert.match(helper,/if \(!refresh_once\(argument_tokens\[index\], false, uint32_t\(index \+ 1\)\)\) return false/u);
  return true;
 }
 function negativeControls(){const source=s.load().replace(/\r/g,""),cases=[
- ["ownership == JsBradgeNativeReturnOwnership::VALUE &&","true &&"],
- ["kind == JSBRADGE_ENGINE_TYPED_VALUE_VOID ||","kind == JSBRADGE_ENGINE_TYPED_VALUE_OBJECT ||"],
+ ["ownership == GodotTSXNativeReturnOwnership::VALUE &&","true &&"],
+ ["kind == GODOTTSX_ENGINE_TYPED_VALUE_VOID ||","kind == GODOTTSX_ENGINE_TYPED_VALUE_OBJECT ||"],
  ["argument_tokens[index].candidate == receiver_token.candidate","false"],
  ["!receiver_token.arena->registered_method_callback_epoch_valid(","false && !receiver_token.arena->registered_method_callback_epoch_valid("],
  ["if (!refresh_once(argument_tokens[index], false, uint32_t(index + 1))) return false;","(void)index;"],

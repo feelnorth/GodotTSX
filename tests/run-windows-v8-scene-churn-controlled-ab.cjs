@@ -3,7 +3,7 @@
 
 // Isolated source-first diagnostic. This is not the canonical 25-scenario
 // benchmark and never writes canonical evidence. It runs one identical
-// scene_churn workload against an old JsBradge DLL, the current JsBradge DLL,
+// scene_churn workload against an old GodotTSX DLL, the current GodotTSX DLL,
 // and GodotJS under the same common Host/V8 and scheduling policy.
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
@@ -18,10 +18,10 @@ const {
   buildMiniGameJsResources,
 } = require("../tools/build-minigame-js-resources/build-minigame-js-resources.cjs");
 const {
-  createJsBradgeBenchmarkProject,
-  buildJsBradgeRunnerCommand,
+  createGodotTSXBenchmarkProject,
+  buildGodotTSXRunnerCommand,
   benchmarkValidationSource,
-} = require("../tools/windows-v8-benchmark-core/jsbradge-runner.cjs");
+} = require("../tools/windows-v8-benchmark-core/godottsx-runner.cjs");
 const {
   createGodotJsBenchmarkProject,
   buildGodotJsRunnerCommand,
@@ -40,10 +40,10 @@ const {
 } = require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 
 const host = path.join(root, ".tools/godot-4.6.2-src/bin/godot.windows.template_release.x86_64.godotjs462typeddual.v8136shared.exe");
-const oldRuntime = process.env.JSBRADGE_SCENE_AB_OLD_RUNTIME || path.join(root, ".generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20261111T045306Z-217124/slot-1/jsbradge/project/benchmark/addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll");
-const currentRuntime = process.env.JSBRADGE_SCENE_AB_CURRENT_RUNTIME || path.join(root, ".generated-checks/native-runtime-speed/windows/release-v8-speed/jsbradge_runtime.dll");
-const oldLabel = process.env.JSBRADGE_SCENE_AB_OLD_LABEL || "d4a5";
-const currentLabel = process.env.JSBRADGE_SCENE_AB_CURRENT_LABEL || "51a3";
+const oldRuntime = process.env.GODOTTSX_SCENE_AB_OLD_RUNTIME || path.join(root, ".generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20261111T045306Z-217124/slot-1/godottsx/project/benchmark/addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll");
+const currentRuntime = process.env.GODOTTSX_SCENE_AB_CURRENT_RUNTIME || path.join(root, ".generated-checks/native-runtime-speed/windows/release-v8-speed/godottsx_runtime.dll");
+const oldLabel = process.env.GODOTTSX_SCENE_AB_OLD_LABEL || "d4a5";
+const currentLabel = process.env.GODOTTSX_SCENE_AB_CURRENT_LABEL || "51a3";
 const typedHostMode = "public-gdextension";
 const bindingProfile = "speed";
 const contract = Object.freeze({
@@ -62,14 +62,14 @@ const sha256 = file => crypto.createHash("sha256").update(fs.readFileSync(file))
 for (const file of [host, oldRuntime, currentRuntime]) assert.equal(fs.statSync(file).isFile(), true, `missing diagnostic input: ${file}`);
 fs.mkdirSync(runRoot, { recursive: true });
 
-const jsbradgeEntrySource = String.raw`(function install(root) {
+const godottsxEntrySource = String.raw`(function install(root) {
   const {
     CallableVariant,
     Node3D,
     Time,
     createGlobalTypedBindingBridge,
     setGodotRuntimeBridge,
-  } = require("jsbradge/godot");
+  } = require("godottsx/godot");
   const C = ${JSON.stringify(contract)};
   const WARMUPS = ${contract.warmupRounds};
   const SAMPLES = ${contract.sampleRounds};
@@ -147,7 +147,7 @@ const jsbradgeEntrySource = String.raw`(function install(root) {
       const operations = operationCounts();
       const sample = {
         schemaVersion: 1,
-        engine: "jsbradge",
+        engine: "godottsx",
         sampleSource: "controlled-scene-churn-ab",
         clockSource: "godot.Time.get_ticks_usec",
         timingBoundary: "scene_churn-run-only",
@@ -175,7 +175,7 @@ const jsbradgeEntrySource = String.raw`(function install(root) {
           signalCallbackInvocationCount: C.cycles * C.signalConnectionsPerCycle,
         }],
       };
-      console.log("JSBRADGE_WINDOWS_V8_BENCHMARK_SAMPLE:" + JSON.stringify(sample));
+      console.log("GODOTTSX_WINDOWS_V8_BENCHMARK_SAMPLE:" + JSON.stringify(sample));
       // The diagnostic process is deliberately short-lived. Leaving the
       // isolated churn root alive until process exit keeps Host counters free
       // of an unmeasured cleanup phase.
@@ -191,7 +191,7 @@ const godotJsEntrySource = String.raw`"use strict";
 const {
   Callable,
   GArray,
-  JsBradgeBenchmarkEvidence,
+  GodotTSXBenchmarkEvidence,
   Node,
   Node3D,
   OS,
@@ -202,8 +202,8 @@ const {
 const C = ${JSON.stringify(contract)};
 function captureWindowsProcessScheduling(applyPolicy) {
   const processId = Number(OS.get_process_id());
-  const affinityMask = String(OS.get_environment("JSBRADGE_BENCHMARK_AFFINITY_MASK") || "");
-  const priorityClass = String(OS.get_environment("JSBRADGE_BENCHMARK_PRIORITY_CLASS") || "");
+  const affinityMask = String(OS.get_environment("GODOTTSX_BENCHMARK_AFFINITY_MASK") || "");
+  const priorityClass = String(OS.get_environment("GODOTTSX_BENCHMARK_PRIORITY_CLASS") || "");
   if (!/^0x[1-9a-f][0-9a-f]*$/.test(affinityMask)) throw new Error("GodotJS controlled affinity policy invalid");
   let script = "$ErrorActionPreference='Stop';$p=Get-Process -Id " + processId + ";";
   if (applyPolicy) {
@@ -297,10 +297,10 @@ class GodotJsBenchmarkRunner extends Node {
         godotVersion: String(Engine.get_version_info().get("string") || ""),
         jsEngine: "v8",
         jsEngineVersion: String(require("godot-jsb").impl),
-        buildType: OS.get_environment("JSBRADGE_GODOTJS_BENCHMARK_BUILD_TYPE") || "editor-headless",
+        buildType: OS.get_environment("GODOTTSX_GODOTJS_BENCHMARK_BUILD_TYPE") || "editor-headless",
         scenarios: [{ name: "scene_churn", iterations: C.cycles, sampleRounds: samplesNs.length, avgNs: samplesNs.reduce((sum, value) => sum + value, 0) / samplesNs.length, p50Ns: sorted[Math.floor((sorted.length - 1) * 0.5)], p95Ns: sorted[Math.floor((sorted.length - 1) * 0.95)], samplesNs, observableResult, commercialWorkload: true, contractStaticConstantsVerified: true, operationCounts: operationCounts(), signalCallbackInvocationCount: C.cycles * C.signalConnectionsPerCycle }],
       };
-      const evidence = new JsBradgeBenchmarkEvidence();
+      const evidence = new GodotTSXBenchmarkEvidence();
       if (!evidence.publish_raw_sample(JSON.stringify(sample, null, 2))) throw new Error("controlled GodotJS raw sample publish failed");
       this.get_tree().quit(0);
     } catch (error) {
@@ -317,11 +317,11 @@ function writeJson(file, value) {
   fs.writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`, "utf8");
 }
 
-function prepareJsBradgeProject(label, runtimePath) {
-  const projectDir = path.join(runRoot, `${label}-jsbradge-project`);
+function prepareGodotTSXProject(label, runtimePath) {
+  const projectDir = path.join(runRoot, `${label}-godottsx-project`);
   const runtimeSha = sha256(runtimePath);
   const build = createWindowsV8BuildDescriptor({ testProbes: false, bindingProfile, directEngineCalls: false });
-  const project = createJsBradgeBenchmarkProject({
+  const project = createGodotTSXBenchmarkProject({
     projectDir,
     runtimeArtifactPath: runtimePath,
     expectedRuntimeArtifactSha256: runtimeSha,
@@ -336,9 +336,9 @@ function prepareJsBradgeProject(label, runtimePath) {
   fs.rmSync(sampleDir, { recursive: true, force: true });
   const sourceDir = path.join(runRoot, `${label}-bundle-source`);
   fs.mkdirSync(sourceDir, { recursive: true });
-  fs.writeFileSync(path.join(sourceDir, "entry.js"), jsbradgeEntrySource, "utf8");
+  fs.writeFileSync(path.join(sourceDir, "entry.js"), godottsxEntrySource, "utf8");
   const buildResult = buildMiniGameJsResources({ root, sourceDir, outputDir: sampleDir, commercial: true, bindingProfile });
-  writeJson(path.join(sampleDir, "jsbradge.bundle.json"), {
+  writeJson(path.join(sampleDir, "godottsx.bundle.json"), {
     name: "windows-v8-scene-churn-controlled-ab",
     entry: "entry.js",
     modules: buildResult.resources.slice().sort(),
@@ -373,11 +373,11 @@ function prepareGodotJsProject() {
 
 function executeArm(engine, label, project, outputPath, runtimeSha = null) {
   const inherited = { ...process.env };
-  const env = engine === "jsbradge"
-    ? { JSBRADGE_ENGINE_TYPED_HOST_MODE: typedHostMode }
+  const env = engine === "godottsx"
+    ? { GODOTTSX_ENGINE_TYPED_HOST_MODE: typedHostMode }
     : {};
-  const command = engine === "jsbradge"
-    ? buildJsBradgeRunnerCommand({ projectDir: project.projectDir, outputPath, godotBin: host, buildType: "template-release-headless", typedHostMode, env })
+  const command = engine === "godottsx"
+    ? buildGodotTSXRunnerCommand({ projectDir: project.projectDir, outputPath, godotBin: host, buildType: "template-release-headless", typedHostMode, env })
     : buildGodotJsRunnerCommand({ projectDir: project.projectDir, outputPath, godotBin: host, buildType: "template-release-headless", env });
   command.env = buildStartupEnvironment(engine, outputPath, inherited, command.env);
   prepareStartupEnvironment(command.env, engine);
@@ -413,7 +413,7 @@ function executeArm(engine, label, project, outputPath, runtimeSha = null) {
 }
 
 const report = {
-  schema: "jsbradge-windows-v8-scene-churn-controlled-ab-v1",
+  schema: "godottsx-windows-v8-scene-churn-controlled-ab-v1",
   claim: "same-host sequential diagnostic; no canonical benchmark acceptance claim",
   createdAt: new Date().toISOString(),
   host: { path: path.relative(root, host).replaceAll("\\", "/"), sha256: sha256(host), v8: "13.6.233.17" },
@@ -427,11 +427,11 @@ const save = () => writeJson(reportPath, report);
 save();
 
 try {
-  const oldProject = prepareJsBradgeProject(oldLabel, oldRuntime);
-  report.arms.push(executeArm("jsbradge", oldLabel, oldProject.project, path.join(runRoot, `${oldLabel}.raw.json`), sha256(oldRuntime)));
+  const oldProject = prepareGodotTSXProject(oldLabel, oldRuntime);
+  report.arms.push(executeArm("godottsx", oldLabel, oldProject.project, path.join(runRoot, `${oldLabel}.raw.json`), sha256(oldRuntime)));
   save();
-  const currentProject = prepareJsBradgeProject(currentLabel, currentRuntime);
-  report.arms.push(executeArm("jsbradge", currentLabel, currentProject.project, path.join(runRoot, `${currentLabel}.raw.json`), sha256(currentRuntime)));
+  const currentProject = prepareGodotTSXProject(currentLabel, currentRuntime);
+  report.arms.push(executeArm("godottsx", currentLabel, currentProject.project, path.join(runRoot, `${currentLabel}.raw.json`), sha256(currentRuntime)));
   save();
   const godotProject = prepareGodotJsProject();
   report.arms.push(executeArm("godotjs", "godotjs", godotProject, path.join(runRoot, "godotjs.raw.json")));

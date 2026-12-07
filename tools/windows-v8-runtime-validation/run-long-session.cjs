@@ -147,7 +147,7 @@ function nearestMemorySample(samples, timestampUnixMs) {
 }
 
 function analyzeWorker({ workerIndex, memoryReport, progress, runtimeReport }) {
-  assert.equal(memoryReport.schema, "jsbradge-windows-process-memory-samples-v1");
+  assert.equal(memoryReport.schema, "godottsx-windows-process-memory-samples-v1");
   assert.equal(memoryReport.timedOut, false);
   assert.equal(memoryReport.exitCode, 0);
   assert.ok(
@@ -300,13 +300,13 @@ function runWorker({ workerIndex, runRoot, envBase, runtimeInput, hostPath = edi
   ];
   const env = {
     ...envBase,
-    JSBRADGE_LONG_SESSION_CYCLES: String(cycleCount),
-    JSBRADGE_LONG_SESSION_DISPATCH_PER_CYCLE: String(dispatchPerCycle),
-    JSBRADGE_LONG_SESSION_NODE_CHURN_PER_CYCLE: String(nodeChurnPerCycle),
-    JSBRADGE_LONG_SESSION_PROGRESS_PATH: progressPath,
-    JSBRADGE_LONG_SESSION_MINIMUM_OBSERVATION_MS: String(minimumObservationMs),
+    GODOTTSX_LONG_SESSION_CYCLES: String(cycleCount),
+    GODOTTSX_LONG_SESSION_DISPATCH_PER_CYCLE: String(dispatchPerCycle),
+    GODOTTSX_LONG_SESSION_NODE_CHURN_PER_CYCLE: String(nodeChurnPerCycle),
+    GODOTTSX_LONG_SESSION_PROGRESS_PATH: progressPath,
+    GODOTTSX_LONG_SESSION_MINIMUM_OBSERVATION_MS: String(minimumObservationMs),
   };
-  delete env.JSBRADGE_NATIVE_TRACE;
+  delete env.GODOTTSX_NATIVE_TRACE;
   const wrapperArgs = [
     "-NoProfile",
     "-ExecutionPolicy",
@@ -412,8 +412,8 @@ function main() {
   let failure = null;
   const envBase = {
     ...process.env,
-    JSBRADGE_ENGINE_TYPED_HOST_MODE: options.typedHostMode || "engine-typed-host-required",
-    JSBRADGE_EXPECTED_RUNTIME_ENGINE: "v8",
+    GODOTTSX_ENGINE_TYPED_HOST_MODE: options.typedHostMode || "engine-typed-host-required",
+    GODOTTSX_EXPECTED_RUNTIME_ENGINE: "v8",
   };
   try {
     for (let workerIndex = 1; workerIndex <= options.processCount; workerIndex += 1) {
@@ -436,7 +436,7 @@ function main() {
 
   const worktreeStatus = git(["status", "--porcelain=v1", "-z"]);
   const report = {
-    schema: "jsbradge-windows-v8-long-session-memory-v1",
+    schema: "godottsx-windows-v8-long-session-memory-v1",
     startedAt,
     completedAt: new Date().toISOString(),
     durationMs: Date.now() - started,

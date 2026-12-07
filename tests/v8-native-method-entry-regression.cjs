@@ -43,23 +43,23 @@ assert.equal(manifest.v8Callbacks?.methodCount, 6, "Missing complete V8 callback
 const source = fs.readFileSync(path.join(work, "out/godot_v8_native_method_entries.inc"), "utf8");
 function mappings(text) {
   return new Map([...text.matchAll(/\{\(uint64_t\(1003u\) << 32\) \| (\d+)u, &v8_signature_native_method_call<([^>]+)>/g)]
-    .map(m => [Number(m[1]), m[2].split(", ").map(x => x.replace("JSBRADGE_ENGINE_TYPED_VALUE_", "").replace("JsBradgeNativeReturnOwnership::", "")).map((x, i) => i === 1 ? x : x.toLowerCase())]));
+    .map(m => [Number(m[1]), m[2].split(", ").map(x => x.replace("GODOTTSX_ENGINE_TYPED_VALUE_", "").replace("GodotTSXNativeReturnOwnership::", "")).map((x, i) => i === 1 ? x : x.toLowerCase())]));
 }
 assert.deepEqual(mappings(source), expected);
-assert.notDeepEqual(mappings(source.replace("3003u, &v8_signature_native_method_call<JSBRADGE_ENGINE_TYPED_VALUE_OBJECT, JsBradgeNativeReturnOwnership::BORROWED_OBJECT>",
-  "3003u, &v8_signature_native_method_call<JSBRADGE_ENGINE_TYPED_VALUE_OBJECT, JsBradgeNativeReturnOwnership::PTRCALL_REF_TRANSFER>")), expected);
-assert.notDeepEqual(mappings(source.replace("3000u, &v8_signature_native_method_call<JSBRADGE_ENGINE_TYPED_VALUE_INT", "3000u, &v8_signature_native_method_call<JSBRADGE_ENGINE_TYPED_VALUE_BOOL")), expected);
+assert.notDeepEqual(mappings(source.replace("3003u, &v8_signature_native_method_call<GODOTTSX_ENGINE_TYPED_VALUE_OBJECT, GodotTSXNativeReturnOwnership::BORROWED_OBJECT>",
+  "3003u, &v8_signature_native_method_call<GODOTTSX_ENGINE_TYPED_VALUE_OBJECT, GodotTSXNativeReturnOwnership::PTRCALL_REF_TRANSFER>")), expected);
+assert.notDeepEqual(mappings(source.replace("3000u, &v8_signature_native_method_call<GODOTTSX_ENGINE_TYPED_VALUE_INT", "3000u, &v8_signature_native_method_call<GODOTTSX_ENGINE_TYPED_VALUE_BOOL")), expected);
 assert.equal(manifest.routes.find(m => m.methodId === 3002).requiredArgumentCount, 0);
 assert.equal(manifest.defaults[0].raw, "false");
 assert.equal(manifest.routes.find(m => m.methodId === 3006).route, "container-transaction");
 assert.equal(manifest.routes.find(m => m.methodId === 3007).route, "vararg-dynamic");
-assert.ok(source.startsWith("#if JSBRADGE_NATIVE_CALL_SPEED\n"));
+assert.ok(source.startsWith("#if GODOTTSX_NATIVE_CALL_SPEED\n"));
 assert.ok(source.trimEnd().endsWith("#endif"));
 // Execute the generated numeric lookup with the production signature matcher.
 // The callback bodies are inert here; actual V8/Host behavior is tested by the
 // Windows safety/binding-plan fixtures. No replacement matcher is used.
 const settings = JSON.parse(fs.readFileSync(path.join(root,
-  ".generated-checks/godotjs-shared-v8-module/GodotJS/jsbradge-v8-build-settings.json"), "utf8").replace(/^\uFEFF/, ""));
+  ".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json"), "utf8").replace(/^\uFEFF/, ""));
 let installRoot = path.dirname(settings.compilerExecutable);
 for (let i = 0; i < 7; ++i) installRoot = path.dirname(installRoot);
 const vsDevCmd = path.join(installRoot, "Common7/Tools/VsDevCmd.bat");
@@ -75,26 +75,26 @@ require("./helpers/v8-native-supplied-frame-fixture.cjs")({ root, work, env, com
 require("./helpers/v8-native-plan-admission-fixture.cjs")({ root, work, env, compiler: settings.compilerExecutable });
 const unit = path.join(work, "lookup.cpp");
 const specializationSource = fs.readFileSync(path.join(root,
-  "native/jsbradge_runtime/core/jsbradge_native_method_specialization.h"), "utf8");
+  "native/godottsx_runtime/core/godottsx_native_method_specialization.h"), "utf8");
 const matcherSource = specializationSource.slice(specializationSource.indexOf("template <uint32_t ReturnKind"),
   specializationSource.indexOf("  template <size_t Index")) + "};";
 fs.writeFileSync(unit, `
-#include "native/jsbradge_runtime/core/jsbradge_native_method_plan.h"
+#include "native/godottsx_runtime/core/godottsx_native_method_plan.h"
 #include <array>
 #include <cassert>
 namespace v8 { using FunctionCallback = void (*)(); }
 namespace godot {
-constexpr size_t JSBRADGE_TYPED_MAX_ARGS = 16;
+constexpr size_t GODOTTSX_TYPED_MAX_ARGS = 16;
 ${matcherSource}
-template <uint32_t R, JsBradgeNativeReturnOwnership O, uint32_t... A>
-using V8NativeMethodSignature = JsBradgeNativeSpecializedSignature<R, O, A...>;
-template <uint32_t R, JsBradgeNativeReturnOwnership O, uint32_t... A>
+template <uint32_t R, GodotTSXNativeReturnOwnership O, uint32_t... A>
+using V8NativeMethodSignature = GodotTSXNativeSpecializedSignature<R, O, A...>;
+template <uint32_t R, GodotTSXNativeReturnOwnership O, uint32_t... A>
 void v8_signature_native_method_call() {}
-JsBradgeNativeTypeSpec bool_arg{JSBRADGE_ENGINE_TYPED_VALUE_BOOL, 0};
-JsBradgeNativeTypeSpec vector_arg{JSBRADGE_ENGINE_TYPED_VALUE_VECTOR2, 0};
-JsBradgeNativeSignaturePlan signatures[6];
-JsBradgeNativeMethodSpec specs[6];
-const JsBradgeNativeMethodSpec *find_generated_godot_native_method_spec(uint32_t cls, uint32_t method) {
+GodotTSXNativeTypeSpec bool_arg{GODOTTSX_ENGINE_TYPED_VALUE_BOOL, 0};
+GodotTSXNativeTypeSpec vector_arg{GODOTTSX_ENGINE_TYPED_VALUE_VECTOR2, 0};
+GodotTSXNativeSignaturePlan signatures[6];
+GodotTSXNativeMethodSpec specs[6];
+const GodotTSXNativeMethodSpec *find_generated_godot_native_method_spec(uint32_t cls, uint32_t method) {
   return cls == 1003 && method >= 3000 && method < 3006 ? &specs[method - 3000] : nullptr;
 }
 #include "out/godot_v8_native_method_entries.inc"
@@ -102,28 +102,28 @@ const JsBradgeNativeMethodSpec *find_generated_godot_native_method_spec(uint32_t
 int main() {
   using namespace godot;
   for (int i = 0; i < 6; ++i) { specs[i].signature = &signatures[i];
-    signatures[i].return_type.kind = JSBRADGE_ENGINE_TYPED_VALUE_INT; }
+    signatures[i].return_type.kind = GODOTTSX_ENGINE_TYPED_VALUE_INT; }
   signatures[2].argument_count = 1; signatures[2].arguments = &bool_arg;
-  signatures[3].return_type.kind = signatures[4].return_type.kind = JSBRADGE_ENGINE_TYPED_VALUE_OBJECT;
-  signatures[3].return_ownership = JsBradgeNativeReturnOwnership::BORROWED_OBJECT;
-  signatures[4].return_ownership = JsBradgeNativeReturnOwnership::PTRCALL_REF_TRANSFER;
-  signatures[5].return_type.kind = JSBRADGE_ENGINE_TYPED_VALUE_VOID;
+  signatures[3].return_type.kind = signatures[4].return_type.kind = GODOTTSX_ENGINE_TYPED_VALUE_OBJECT;
+  signatures[3].return_ownership = GodotTSXNativeReturnOwnership::BORROWED_OBJECT;
+  signatures[4].return_ownership = GodotTSXNativeReturnOwnership::PTRCALL_REF_TRANSFER;
+  signatures[5].return_type.kind = GODOTTSX_ENGINE_TYPED_VALUE_VOID;
   signatures[5].argument_count = 1; signatures[5].arguments = &vector_arg;
   for (uint32_t id = 3000; id < 3006; ++id) assert(generated_v8_native_method_callback(1003, id));
   assert(generated_v8_native_method_callback(1003, 3000) == generated_v8_native_method_callback(1003, 3001));
   assert(!generated_v8_native_method_callback(1003, 3006));
   assert(!generated_v8_native_method_callback(1004, 3000));
-  signatures[3].return_ownership = JsBradgeNativeReturnOwnership::PTRCALL_REF_TRANSFER;
+  signatures[3].return_ownership = GodotTSXNativeReturnOwnership::PTRCALL_REF_TRANSFER;
   assert(!generated_v8_native_method_callback(1003, 3003));
   signatures[2].arguments = &vector_arg;
   assert(!generated_v8_native_method_callback(1003, 3002));
-  signatures[0].return_type.kind = JSBRADGE_ENGINE_TYPED_VALUE_BOOL;
+  signatures[0].return_type.kind = GODOTTSX_ENGINE_TYPED_VALUE_BOOL;
   assert(!generated_v8_native_method_callback(1003, 3000));
 }
 `);
 const exe = path.join(work, "lookup.exe");
 const compiled = cp.spawnSync(settings.compilerExecutable, ["/nologo", "/std:c++20", "/Zc:__cplusplus", "/EHsc", "/utf-8",
-  "/DJSBRADGE_NATIVE_CALL_SPEED=1", "/DJSBRADGE_ENABLE_TEST_PROBES=0", "/DJSBRADGE_WITH_V8", "/I" + root,
+  "/DGODOTTSX_NATIVE_CALL_SPEED=1", "/DGODOTTSX_ENABLE_TEST_PROBES=0", "/DGODOTTSX_WITH_V8", "/I" + root,
   "/I" + path.join(root, ".tools/godot-cpp/include"), "/I" + path.join(root, ".tools/godot-cpp/gen/include"),
   "/I" + path.join(root, ".tools/godot-cpp/gdextension"), unit, "/Fe:" + exe, "/Fo:" + path.join(work, "lookup.obj")],
 { cwd: work, encoding: "utf8", env, windowsHide: true });
@@ -132,8 +132,8 @@ const executed = cp.spawnSync(exe, [], { cwd: work, encoding: "utf8", windowsHid
 assert.equal(executed.status, 0, executed.stdout + executed.stderr);
 // Verify every real native method maps to its complete shape; the separate
 // native-slot generation regression independently derives routes from raw API.
-const fullManifest = JSON.parse(fs.readFileSync(path.join(root, "native/jsbradge_runtime/generated/godot-native-method-routes.manifest.json"), "utf8"));
-const fullSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/generated/godot_v8_native_method_entries.inc"), "utf8");
+const fullManifest = JSON.parse(fs.readFileSync(path.join(root, "native/godottsx_runtime/generated/godot-native-method-routes.manifest.json"), "utf8"));
+const fullSource = fs.readFileSync(path.join(root, "native/godottsx_runtime/generated/godot_v8_native_method_entries.inc"), "utf8");
 const fullRows = new Map([...fullSource.matchAll(/\{\(uint64_t\((\d+)u\) << 32\) \| (\d+)u, &(v8_signature_native_method_call|v8_required_object_native_method_call)<([^>]+)>/g)]
   .map(m => [`${m[1]}:${m[2]}`, { callback: m[3], tuple: m[4] }]));
 assert.equal(fullRows.size, fullManifest.nativeMethodCount);
@@ -142,8 +142,8 @@ for (const method of fullManifest.routes) {
   const key = `${method.classId}:${method.methodId}`;
   if (method.route !== "native-slots") { assert.ok(!fullRows.has(key)); continue; }
   const s = signatures.get(method.signatureId);
-  assert.equal(fullRows.get(key).tuple, [`JSBRADGE_ENGINE_TYPED_VALUE_${s.returnType.kind.toUpperCase()}`,
-    `JsBradgeNativeReturnOwnership::${s.returnOwnership}`, ...s.arguments.map(a => `JSBRADGE_ENGINE_TYPED_VALUE_${a.kind.toUpperCase()}`)].join(", "));
+  assert.equal(fullRows.get(key).tuple, [`GODOTTSX_ENGINE_TYPED_VALUE_${s.returnType.kind.toUpperCase()}`,
+    `GodotTSXNativeReturnOwnership::${s.returnOwnership}`, ...s.arguments.map(a => `GODOTTSX_ENGINE_TYPED_VALUE_${a.kind.toUpperCase()}`)].join(", "));
   if (fullRows.get(key).callback === "v8_required_object_native_method_call") {
     assert.equal(method.requiredArgumentCount, 1);
     assert.equal(s.returnType.kind, "void");

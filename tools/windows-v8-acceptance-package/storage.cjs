@@ -2,7 +2,7 @@
 const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto");
 const {files,inside}=require("./kit/cli.cjs");
 const root=path.resolve(__dirname,"../.."),base=path.join(root,"artifacts/windows-v8-acceptance-package/20261030-01");
-const kit=path.join(base,"JsBradge-0390-Windows-x64");
+const kit=path.join(base,"GodotTSX-0390-Windows-x64");
 const sha=file=>crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 function measure(directories=[base]){
   const identities=new Map();let count=0,bytes=0;
@@ -31,7 +31,7 @@ if(process.argv.includes("--dedup")){
   // 包内这些输入封存后不再原地写入；活跃构建输出从不作为hardlink目标。
   const masters=new Map();
   for(const name of ["bin","sdk","compiler"])for(const file of files(path.join(kit,name))){const stat=fs.statSync(file);masters.set(`${stat.size}:${sha(file)}`,file);}
-  for(const entry of fs.readdirSync(base,{withFileTypes:true}))if(entry.isDirectory()&&/^JsBradge-(?!0390)[a-f0-9]{4}-Windows-x64$/.test(entry.name)){
+  for(const entry of fs.readdirSync(base,{withFileTypes:true}))if(entry.isDirectory()&&/^GodotTSX-(?!0390)[a-f0-9]{4}-Windows-x64$/.test(entry.name)){
     for(const file of files(path.join(base,entry.name,"bin"))){const stat=fs.statSync(file);masters.set(`${stat.size}:${sha(file)}`,file);}
   }
   for(const name of ["candidate-products","attempt-01f5"])if(fs.existsSync(path.join(base,name)))for(const file of files(path.join(base,name))){if(file.endsWith(".dll")){const stat=fs.statSync(file);masters.set(`${stat.size}:${sha(file)}`,file);}}

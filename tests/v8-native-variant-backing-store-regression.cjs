@@ -6,20 +6,20 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const wrapperHeaderPath = "native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.h";
-const wrapperSourcePath = "native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.cpp";
-const typedBindingsPath = "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp";
-const typedBindingsHeaderPath = "native/jsbradge_runtime/backends/v8/v8_typed_bindings.h";
-const v8RuntimePath = "native/jsbradge_runtime/backends/v8/v8_runtime.cpp";
-const v8RuntimeHeaderPath = "native/jsbradge_runtime/backends/v8/v8_runtime.h";
-const backendInterfacePath = "native/jsbradge_runtime/include/jsbradge/native_js_runtime_backend.h";
-const quickJsRuntimePath = "native/jsbradge_runtime/backends/quickjs/quickjs_runtime.cpp";
-const javaScriptCoreRuntimePath = "native/jsbradge_runtime/backends/javascriptcore/javascriptcore_runtime.cpp";
-const runtimeHeaderPath = "native/jsbradge_runtime/core/jsbradge_runtime.h";
-const runtimePath = "native/jsbradge_runtime/core/jsbradge_runtime.cpp";
-const arenaHeaderPath = "native/jsbradge_runtime/core/jsbradge_native_variant_arena.h";
-const arenaSourcePath = "native/jsbradge_runtime/core/jsbradge_native_variant_arena.cpp";
-const runtimeSourcesPath = "native/jsbradge_runtime/build/scons/runtime_sources.py";
+const wrapperHeaderPath = "native/godottsx_runtime/backends/v8/v8_native_variant_wrapper.h";
+const wrapperSourcePath = "native/godottsx_runtime/backends/v8/v8_native_variant_wrapper.cpp";
+const typedBindingsPath = "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp";
+const typedBindingsHeaderPath = "native/godottsx_runtime/backends/v8/v8_typed_bindings.h";
+const v8RuntimePath = "native/godottsx_runtime/backends/v8/v8_runtime.cpp";
+const v8RuntimeHeaderPath = "native/godottsx_runtime/backends/v8/v8_runtime.h";
+const backendInterfacePath = "native/godottsx_runtime/include/godottsx/native_js_runtime_backend.h";
+const quickJsRuntimePath = "native/godottsx_runtime/backends/quickjs/quickjs_runtime.cpp";
+const javaScriptCoreRuntimePath = "native/godottsx_runtime/backends/javascriptcore/javascriptcore_runtime.cpp";
+const runtimeHeaderPath = "native/godottsx_runtime/core/godottsx_runtime.h";
+const runtimePath = "native/godottsx_runtime/core/godottsx_runtime.cpp";
+const arenaHeaderPath = "native/godottsx_runtime/core/godottsx_native_variant_arena.h";
+const arenaSourcePath = "native/godottsx_runtime/core/godottsx_native_variant_arena.cpp";
+const runtimeSourcesPath = "native/godottsx_runtime/build/scons/runtime_sources.py";
 const headlessPath = "godot-js-bridge-demo/tests/headless_v8_native_variant_lifetime_validation.gd";
 const runnerPath = "tests/run-godot-v8-native-variant-lifetime-validation.cjs";
 const task2RunnerPath = "tests/run-godot-native-variant-arena-validation.cjs";
@@ -57,8 +57,8 @@ check("hidden V8 internal field keeps the compatibility token and optional value
   assert.match(watchBody, /token->wrapper\.SetWeak\s*\(/);
   assert.match(watchBody, /v8_native_variant_weak_callback/);
   assert.match(watchBody, /record->lifetime_token\s*=\s*token/);
-  assert.doesNotMatch(wrapperSource, /acquire_gc_release|JsBradgeNativeVariantGcRelease|GcReleaseToken/);
-  assert.match(wrapperSource, /#if\s+JSBRADGE_NATIVE_VARIANT_VALUE_FAST/);
+  assert.doesNotMatch(wrapperSource, /acquire_gc_release|GodotTSXNativeVariantGcRelease|GcReleaseToken/);
+  assert.match(wrapperSource, /#if\s+GODOTTSX_NATIVE_VARIANT_VALUE_FAST/);
   assert.match(wrapperSource, /NewBackingStore\s*\(/);
   assert.match(wrapperSource, /v8::Private|SetPrivate\s*\(/);
   assert.match(wrapperSource, /#else[\s\S]*watch_v8_native_variant_wrapper\s*\(/);
@@ -71,7 +71,7 @@ check("hidden V8 internal field keeps the compatibility token and optional value
 check("weak callback delegates exactly one release request to the arena", () => {
   const callbackBody = findFunctionBody(wrapperSource, "v8_native_variant_weak_callback");
   assert.match(wrapperSource, /void\s+v8_native_variant_weak_callback\s*\(/);
-  assert.match(callbackBody, /JsBradgeNativeVariantRecord\s*\*record/);
+  assert.match(callbackBody, /GodotTSXNativeVariantRecord\s*\*record/);
   assert.match(callbackBody, /const\s+uint64_t\s+release_id/);
   assert.match(callbackBody, /token->wrapper\.Reset\s*\(\s*\)/);
   assert.match(callbackBody, /unlink_v8_native_variant_lifetime_token\s*\(\s*token\s*\)/);
@@ -90,7 +90,7 @@ check("weak callback delegates exactly one release request to the arena", () => 
   );
   assert.doesNotMatch(
     `${wrapperHeader}\n${wrapperSource}`,
-    /V8OwnedVariantCell|VariantCellHandle|variant_cells\s*\(|release_queue|JsBradgeNativeVariantLease/,
+    /V8OwnedVariantCell|VariantCellHandle|variant_cells\s*\(|release_queue|GodotTSXNativeVariantLease/,
   );
   assert.match(wrapperSource, /std::array<v8::Global<v8::Function>, Variant::VARIANT_MAX>[\s\S]*?container_factories/);
   assert.match(wrapperSource, /std::array<v8::Global<v8::ObjectTemplate>, Variant::VARIANT_MAX>[\s\S]*?container_instance_templates/);
@@ -100,7 +100,7 @@ check("weak callback delegates exactly one release request to the arena", () => 
 
 check("public constructor initialization preserves exceptions and recycles failed wrappers immediately", () => {
   const callback = findFunctionBody(wrapperSource, "v8_native_container_factory_callback");
-  assert.match(wrapperSource, /__jsbradgeNativeContainerInitializersV2/);
+  assert.match(wrapperSource, /__godottsxNativeContainerInitializersV2/);
   assert.match(callback, /args\.Length\(\)\s*==\s*0/);
   assert.match(callback, /initializer->Call\s*\(/);
   assert.match(callback, /dispose_v8_native_variant_wrapper\s*\(/);
@@ -137,7 +137,7 @@ check("backend typed binding readiness propagates install and dispose failures",
   assert.match(read(quickJsRuntimePath), /return\s+quickjs_typed_bindings_installed\s*\(/);
   assert.match(read(javaScriptCoreRuntimePath), /return\s+javascriptcore_typed_bindings_installed\s*\(/);
   const runtime = read(runtimePath);
-  const install = findFunctionBody(runtime, "void JsBradgeRuntime::install_typed_bindings_if_initialized");
+  const install = findFunctionBody(runtime, "void GodotTSXRuntime::install_typed_bindings_if_initialized");
   assert.match(install, /if\s*\(\s*!runtime_backend\(\)\.install_typed_godot_bindings/);
   assert.match(install, /JSB_TYPED_GODOT_BINDINGS_INSTALL_FAILED/);
   assert.match(install, /initialized\s*=\s*false/);
@@ -148,11 +148,11 @@ check("backend typed binding readiness propagates install and dispose failures",
 check("strict unwrap proves arena ownership before reading direct record state", () => {
   assert.match(
     wrapperHeader,
-    /JsBradgeNativeVariantRecord\s*\*\s*require_v8_native_variant\s*\([\s\S]*v8::Isolate\s*\*\s*isolate[\s\S]*JsBradgeTypedBindingRegistry\s*\*\s*registry[\s\S]*v8::Local\s*<\s*v8::Object\s*>\s*object[\s\S]*Variant::Type\s+expected_type[\s\S]*\)/,
+    /GodotTSXNativeVariantRecord\s*\*\s*require_v8_native_variant\s*\([\s\S]*v8::Isolate\s*\*\s*isolate[\s\S]*GodotTSXTypedBindingRegistry\s*\*\s*registry[\s\S]*v8::Local\s*<\s*v8::Object\s*>\s*object[\s\S]*Variant::Type\s+expected_type[\s\S]*\)/,
   );
   const body = findFunctionBody(
     wrapperSource,
-    "JsBradgeNativeVariantRecord *require_v8_native_variant",
+    "GodotTSXNativeVariantRecord *require_v8_native_variant",
   );
   const brand = findFunctionBody(wrapperSource, "bool is_v8_native_variant_wrapper");
   assert.match(brand, /InternalFieldCount\(\)\s*==\s*2/);
@@ -225,8 +225,8 @@ check("weak watcher allocation failure cancels an unpublished record without que
 check("arena exposes ownership without dereferencing foreign pointers and counts release requests", () => {
   const arenaHeader = read(arenaHeaderPath);
   const arenaSource = read(arenaSourcePath);
-  assert.match(arenaHeader, /bool\s+owns_record\s*\(\s*const JsBradgeNativeVariantRecord\s*\*\s*record\s*\)\s*const/);
-  const ownsBody = findFunctionBody(arenaSource, "JsBradgeNativeVariantArena::owns_record");
+  assert.match(arenaHeader, /bool\s+owns_record\s*\(\s*const GodotTSXNativeVariantRecord\s*\*\s*record\s*\)\s*const/);
+  const ownsBody = findFunctionBody(arenaSource, "GodotTSXNativeVariantArena::owns_record");
   assert.match(ownsBody, /owns_record_locked\s*\(/);
   assert.doesNotMatch(ownsBody, /record->/);
   assert.match(arenaSource, /gc_release_request_count\.fetch_add\s*\(/);
@@ -234,11 +234,11 @@ check("arena exposes ownership without dereferencing foreign pointers and counts
   assert.match(arenaSource, /["']outstandingBackingStoreCount["']/);
   assert.match(arenaSource, /["']recordReleaseCount["']/);
   assert.match(arenaHeader, /JSB_NATIVE_VARIANT_BACKING_STORE_PENDING/);
-  assert.match(arenaHeader, /std::atomic\s*<\s*JsBradgeNativeVariantRecord\s*\*>\s+next_pending_gc_release/);
+  assert.match(arenaHeader, /std::atomic\s*<\s*GodotTSXNativeVariantRecord\s*\*>\s+next_pending_gc_release/);
   assert.doesNotMatch(`${arenaHeader}\n${arenaSource}`, /pending_gc_releases/);
   assert.doesNotMatch(
     `${arenaHeader}\n${arenaSource}`,
-    /JsBradgeNativeVariantGcRelease|GcReleaseToken|gcReleaseToken|acquire_gc_release/,
+    /GodotTSXNativeVariantGcRelease|GcReleaseToken|gcReleaseToken|acquire_gc_release/,
   );
 });
 
@@ -271,9 +271,9 @@ check("runtime owns wrapper state until isolate disposal and drains arena afterw
   assert.notEqual(isolateDispose, -1);
   assert.ok(stateDispose < isolateDispose, "wrapper globals must reset before isolate disposal");
 
-  const runtimeDispose = findFunctionBody(runtime, "void JsBradgeRuntime::dispose_runtime()");
+  const runtimeDispose = findFunctionBody(runtime, "void GodotTSXRuntime::dispose_runtime()");
   assert.match(runtimeDispose, /dispose_runtime_internal\(false\)/);
-  const internalDispose = findFunctionBody(runtime, "void JsBradgeRuntime::dispose_runtime_internal");
+  const internalDispose = findFunctionBody(runtime, "void GodotTSXRuntime::dispose_runtime_internal");
   assert.match(internalDispose, /teardown_backend_session\s*\(/);
   assert.doesNotMatch(runtimeDispose, /runtime_backend\s*\(\)\.dispose\s*\(/);
 });
@@ -302,7 +302,7 @@ check("typed binding registration is an atomic bool transaction", () => {
   assert.match(source, /typedRegistrationFailureArenaZeroResidual/);
   assert.doesNotMatch(
     findFunctionBody(runtime, "V8Runtime::install_typed_godot_bindings"),
-    /__jsbradgeTypedGodot/,
+    /__godottsxTypedGodot/,
   );
 });
 
@@ -312,7 +312,7 @@ check("backend session switching destroys every native backend before stores and
   assert.match(runtimeHeader, /void\s+teardown_backend_session\s*\(\s*\)/);
   assert.match(runtimeHeader, /void\s+switch_backend_session\s*\(/);
 
-  const registryIndex = runtimeHeader.indexOf("JsBradgeTypedBindingRegistry typed_binding_registry");
+  const registryIndex = runtimeHeader.indexOf("GodotTSXTypedBindingRegistry typed_binding_registry");
   for (const member of [
     "QuickJsRuntime quickjs",
     "V8Runtime v8_backend",
@@ -325,16 +325,16 @@ check("backend session switching destroys every native backend before stores and
   }
 
   for (const signature of [
-    "void JsBradgeRuntime::initialize_runtime",
-    "Dictionary JsBradgeRuntime::load_bundle_manifest_internal",
-    "void JsBradgeRuntime::prepare_typed_abi_dispatcher",
+    "void GodotTSXRuntime::initialize_runtime",
+    "Dictionary GodotTSXRuntime::load_bundle_manifest_internal",
+    "void GodotTSXRuntime::prepare_typed_abi_dispatcher",
   ]) {
     const body = findFunctionBody(runtime, signature);
     assert.match(body, /switch_backend_session\s*\(/, `${signature} must switch through the session helper`);
     assert.doesNotMatch(body, /active_runtime_backend\s*=\s*select_runtime_backend_instance/);
   }
 
-  const teardown = findFunctionBody(runtime, "void JsBradgeRuntime::teardown_backend_session()");
+  const teardown = findFunctionBody(runtime, "void GodotTSXRuntime::teardown_backend_session()");
   for (const backend of ["quickjs", "v8_backend", "javascriptcore_backend", "nodejs_backend"]) {
     assert.match(teardown, new RegExp(`&${backend}`));
   }

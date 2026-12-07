@@ -6,7 +6,7 @@ export interface AsyncModuleManifestEntry {
 }
 export interface AsyncModuleManifest {
     readonly schemaVersion: 1;
-    readonly contract: "jsbradge-async-module-v1";
+    readonly contract: "godottsx-async-module-v1";
     readonly modules: readonly AsyncModuleManifestEntry[];
 }
 export interface CreateAsyncModuleManifestInput {

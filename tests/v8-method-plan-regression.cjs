@@ -11,17 +11,17 @@ const root = path.resolve(__dirname, "..");
 const read = relative => fs.readFileSync(path.join(root, relative), "utf8").replace(/^\uFEFF/, "");
 const generated = readRepositoryGeneratedTypedBindings(root);
 const registry = JSON.parse(read(".generated/godot-full-api-registry/godot-full-api-registry.json"));
-const bindings = require("./v8-indexed-callback-data-regression.cjs").restoreLegacyBindings(read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"));
-const arenaHeader = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
-const arena = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp");
+const bindings = require("./v8-indexed-callback-data-regression.cjs").restoreLegacyBindings(read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"));
+const arenaHeader = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
+const arena = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp");
 const generator = read("tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs");
 const classByName = new Map(registry.classes.map(cls => [cls.name, cls]));
 const classNameBySymbol = new Map([...generated.matchAll(
-  /visitor\(JsBradgeGeneratedTypedClassInfo\{"([^"]+)",\s*(JSB_CLASS_[A-Z0-9_]+),/g,
+  /visitor\(GodotTSXGeneratedTypedClassInfo\{"([^"]+)",\s*(JSB_CLASS_[A-Z0-9_]+),/g,
 )].map(match => [match[2], match[1]]));
 
 const methods = [...generated.matchAll(
-  /visitor\(JsBradgeGeneratedTypedMethodInfo\{"([^"]+)",\s*"([^"]+)",\s*(JSB_CLASS_[A-Z0-9_]+),\s*(\d+),\s*(\d+),\s*(\d+),\s*(true|false),\s*([^,]+),\s*([^,]+),\s*([^,]+),\s*(true|false),\s*([^,]+),\s*(true|false)\}, user_data\);/g,
+  /visitor\(GodotTSXGeneratedTypedMethodInfo\{"([^"]+)",\s*"([^"]+)",\s*(JSB_CLASS_[A-Z0-9_]+),\s*(\d+),\s*(\d+),\s*(\d+),\s*(true|false),\s*([^,]+),\s*([^,]+),\s*([^,]+),\s*(true|false),\s*([^,]+),\s*(true|false)\}, user_data\);/g,
 )].map(match => ({
   publicName: match[1],
   godotName: match[2],
@@ -40,7 +40,7 @@ const methods = [...generated.matchAll(
 assert.equal(registry.failClosed, true);
 assert.ok(classByName.size > 900);
 assert.ok(methods.length > 10000);
-assert.equal(methods.length, (generated.match(/visitor\(JsBradgeGeneratedTypedMethodInfo\{/g) || []).length,
+assert.equal(methods.length, (generated.match(/visitor\(GodotTSXGeneratedTypedMethodInfo\{/g) || []).length,
   "方法解析必须覆盖每条真实生成元数据，不能以正则漏项伪造唯一性");
 const methodsByClass = new Map();
 for (const method of methods) {
@@ -140,17 +140,17 @@ assert.ok(nativePlanOffset >= 0 && nativePlanOffset < directAttemptOffset);
 assert.ok(directAttemptOffset < generalAttemptOffset && generalAttemptOffset < nativeDispatchOffset && nativeDispatchOffset < legacyDispatchOffset);
 
 // 保留转换期可观察顺序、缺席默认值和输出/vararg 的实参决定。
-assert.match(ordinary, /accepts_argument_count && index < method_data\.argument_count[\s\S]*?jsbradge_packed_array_kind_at[\s\S]*?JsBradgePackedArrayKind::NONE/);
+assert.match(ordinary, /accepts_argument_count && index < method_data\.argument_count[\s\S]*?godottsx_packed_array_kind_at[\s\S]*?GodotTSXPackedArrayKind::NONE/);
 assert.match(ordinary, /args\[index\],[\s\S]*?expected_kind,[\s\S]*?\*argument_snapshot/);
 assert.doesNotMatch(ordinary, /if\s*\(\s*!accepts_argument_count\s*\)/);
 const conversionOffset = ordinary.indexOf("snapshot_v8_typed_call_argument(");
 const receiverResolutionOffset = ordinary.indexOf("resolve_v8_typed_call_objects(");
 const dispatchOffset = ordinary.indexOf("direct_v8_typed_method_to_native(");
 assert.ok(conversionOffset >= 0 && conversionOffset < receiverResolutionOffset && receiverResolutionOffset < dispatchOffset);
-assert.match(ordinary, /last_result\.error = JsBradgeTypedError::JSB_METHOD_NOT_BOUND;\s*if \(accepts_argument_count\)/);
+assert.match(ordinary, /last_result\.error = GodotTSXTypedError::JSB_METHOD_NOT_BOUND;\s*if \(accepts_argument_count\)/);
 const argumentSnapshot = functionBody(bindings, "bool snapshot_v8_typed_call_argument(");
 assert.match(argumentSnapshot, /v8_value_to_typed_descriptor\([\s\S]*?expected_kind\)/);
-assert.match(functionBody(bindings, "bool v8_value_to_typed_descriptor("), /expected_kind == JsBradgePackedArrayKind::INVALID/);
+assert.match(functionBody(bindings, "bool v8_value_to_typed_descriptor("), /expected_kind == GodotTSXPackedArrayKind::INVALID/);
 assert.match(ordinary, /try_v8_direct_required_object_method\(/);
 
 const invoke = functionBody(bindings, "bool direct_v8_typed_method_to_native(");
@@ -160,10 +160,10 @@ assert.match(invoke, /if \(use_full_registry_dispatch\)[\s\S]*?call_typed_method
 assert.match(invoke, /method_data\.thunk\(\s*receiver\.registry->method_plan_handle_store\(\), validated, typed_args\)/);
 for (const condition of [
   "method_data.thunk == nullptr", "receiver.class_id == 0", "method_data.declaring_class_id == 0",
-  "validated.method_call_kind != JsBradgeTypedMethodCallKind::INSTANCE",
+  "validated.method_call_kind != GodotTSXTypedMethodCallKind::INSTANCE",
   "validated.registry != receiver.registry", "!validated.receiver.resolved",
   "validated.receiver.class_id != receiver.class_id",
-  "jsbradge_validated_engine_object(validated.receiver) == nullptr", "typed_args.has_output_descriptors()",
+  "godottsx_validated_engine_object(validated.receiver) == nullptr", "typed_args.has_output_descriptors()",
 ]) assert.ok(invoke.includes(condition), `直调 thunk 丢失原局部验证：${condition}`);
 assert.match(invoke, /typed_args\.clear_mutations\(\)/);
 assert.match(invoke, /note_generated_method_dispatch\(\);\s*receiver\.registry->note_v8_method_plan_dispatch\(\);\s*out_result = method_data\.thunk\(/);

@@ -1,7 +1,7 @@
 "use strict";
 const fs = require("node:fs"), path = require("node:path"), assert = require("node:assert/strict");
 const root = path.resolve(__dirname, "..");
-const file = path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp");
+const file = path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp");
 const source = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
 const header = fs.readFileSync(file.replace(/\.cpp$/, ".h"), "utf8").replace(/\r\n/g, "\n");
 function body(text, name) {
@@ -11,7 +11,7 @@ function body(text, name) {
 }
 function validate(text) {
   const pin = body(text, "bool V8TypedObjectArena::pin_record_for_js_turn(");
-  assert.match(pin, /if \(receiver_turn_pin_count >= JSBRADGE_RECEIVER_TURN_PIN_MAX &&\s+receiver_turn_pin_cleanup_needed\)/);
+  assert.match(pin, /if \(receiver_turn_pin_count >= GODOTTSX_RECEIVER_TURN_PIN_MAX &&\s+receiver_turn_pin_cleanup_needed\)/);
   assert.match(pin, /receiver_turn_pin_cleanup_needed = false;[\s\S]*receiver_turn_pin_cleanup_scan_count[\s\S]*while/);
   assert.match(pin, /receiver_turn_pin_queued = false;[\s\S]*receiver_turn_pin_cleanup_needed = true;[\s\S]*try_recycle_record_on_owner_thread\(cursor\)/);
   assert.match(pin, /receiver_turn_pin_cleanup_skipped_count/);
@@ -21,7 +21,7 @@ function validate(text) {
   const release = body(text, "void V8TypedObjectArena::release_receiver_turn_pins_at_outermost_turn(");
   assert.match(release, /try_recycle_record_on_owner_thread\(record\);[\s\S]*receiver_turn_pin_cleanup_needed = false;/);
 }
-assert.match(header, /JSBRADGE_RECEIVER_TURN_PIN_MAX = 64/);
+assert.match(header, /GODOTTSX_RECEIVER_TURN_PIN_MAX = 64/);
 assert.match(header, /bool receiver_turn_pin_cleanup_needed = false/);
 validate(source);
 const diagnostic = fs.readFileSync(path.join(root, "tests/run-v8-fast-api-dispatch-diagnostic.cjs"), "utf8").replace(/\r\n/g, "\n");

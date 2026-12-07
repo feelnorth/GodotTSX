@@ -5,12 +5,12 @@ const SOAK_SAMPLE_INTERVAL := 100
 
 
 func _init() -> void:
-	var soak_dispatch_count := _env_int("JSBRADGE_SOAK_DISPATCH_COUNT", SOAK_DISPATCH_COUNT)
-	var soak_sample_interval := _env_int("JSBRADGE_SOAK_SAMPLE_INTERVAL", SOAK_SAMPLE_INTERVAL)
-	var max_avg_dispatch_ms := _env_float("JSBRADGE_SOAK_MAX_AVG_DISPATCH_MS", 0.0)
-	var max_peak_memory_bytes := _env_int("JSBRADGE_SOAK_MAX_PEAK_MEMORY_BYTES", 0)
-	var max_memory_delta_bytes := _env_int("JSBRADGE_SOAK_MAX_MEMORY_DELTA_BYTES", 0)
-	var min_samples := _env_int("JSBRADGE_SOAK_MIN_SAMPLES", max(1, soak_dispatch_count / soak_sample_interval))
+	var soak_dispatch_count := _env_int("GODOTTSX_SOAK_DISPATCH_COUNT", SOAK_DISPATCH_COUNT)
+	var soak_sample_interval := _env_int("GODOTTSX_SOAK_SAMPLE_INTERVAL", SOAK_SAMPLE_INTERVAL)
+	var max_avg_dispatch_ms := _env_float("GODOTTSX_SOAK_MAX_AVG_DISPATCH_MS", 0.0)
+	var max_peak_memory_bytes := _env_int("GODOTTSX_SOAK_MAX_PEAK_MEMORY_BYTES", 0)
+	var max_memory_delta_bytes := _env_int("GODOTTSX_SOAK_MAX_MEMORY_DELTA_BYTES", 0)
+	var min_samples := _env_int("GODOTTSX_SOAK_MIN_SAMPLES", max(1, soak_dispatch_count / soak_sample_interval))
 	if soak_dispatch_count <= 0 or soak_sample_interval <= 0 or min_samples <= 0:
 		printerr("runtime_soak_sample_budget_invalid")
 		quit(1)
@@ -22,7 +22,7 @@ func _init() -> void:
 	await process_frame
 	await process_frame
 
-	var runtime: Node = scene.get_node_or_null("JsBradgeRuntime")
+	var runtime: Node = scene.get_node_or_null("GodotTSXRuntime")
 	if runtime == null:
 		printerr("runtime_soak_runtime_missing")
 		quit(1)
@@ -150,7 +150,7 @@ func _init() -> void:
 		return
 	var backend: Dictionary = snapshot.get("backend", {})
 	var runtime_engine := String(backend.get("engine", ""))
-	var expected_runtime_engine := OS.get_environment("JSBRADGE_EXPECTED_RUNTIME_ENGINE").strip_edges()
+	var expected_runtime_engine := OS.get_environment("GODOTTSX_EXPECTED_RUNTIME_ENGINE").strip_edges()
 	if not expected_runtime_engine.is_empty() and runtime_engine != expected_runtime_engine:
 		printerr("runtime_engine_mismatch:%s!=%s" % [runtime_engine, expected_runtime_engine])
 		quit(1)

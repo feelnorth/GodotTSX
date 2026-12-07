@@ -1,11 +1,11 @@
 // 18.48前真实primitive共享入口；2e1fc7b8与3408同一原生产函数。
-template <uint32_t ReturnKind, JsBradgeNativeReturnOwnership ReturnOwnership, uint32_t... ArgumentKinds>
+template <uint32_t ReturnKind, GodotTSXNativeReturnOwnership ReturnOwnership, uint32_t... ArgumentKinds>
 V8NativePrimitiveFastCallResult try_v8_native_direct_primitive_method_call(
     const v8::FunctionCallbackInfo<v8::Value> &args) {
   constexpr bool all_direct_primitive_arguments =
-      ((ArgumentKinds == JSBRADGE_ENGINE_TYPED_VALUE_BOOL ||
-        ArgumentKinds == JSBRADGE_ENGINE_TYPED_VALUE_INT ||
-        ArgumentKinds == JSBRADGE_ENGINE_TYPED_VALUE_FLOAT) && ...);
+      ((ArgumentKinds == GODOTTSX_ENGINE_TYPED_VALUE_BOOL ||
+        ArgumentKinds == GODOTTSX_ENGINE_TYPED_VALUE_INT ||
+        ArgumentKinds == GODOTTSX_ENGINE_TYPED_VALUE_FLOAT) && ...);
   if constexpr (!all_direct_primitive_arguments) {
     return V8NativePrimitiveFastCallResult::NOT_ELIGIBLE;
   }
@@ -25,8 +25,8 @@ V8NativePrimitiveFastCallResult try_v8_native_direct_primitive_method_call(
   }
   const V8DirectMethodPlanView &dispatch_snapshot = method_entry.dispatch;
   auto *registry = receiver_token.arena->binding_registry();
-  if (registry == nullptr || args.Length() > JSBRADGE_TYPED_MAX_ARGS) {
-    throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Typed method argument count exceeds JSBRADGE_TYPED_MAX_ARGS.");
+  if (registry == nullptr || args.Length() > GODOTTSX_TYPED_MAX_ARGS) {
+    throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Typed method argument count exceeds GODOTTSX_TYPED_MAX_ARGS.");
     return V8NativePrimitiveFastCallResult::FAILED;
   }
   if (!v8_direct_method_accepts_argument_count(*dispatch_snapshot.method, args.Length())) {
@@ -40,15 +40,15 @@ V8NativePrimitiveFastCallResult try_v8_native_direct_primitive_method_call(
     throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot native method signature is missing.");
     return V8NativePrimitiveFastCallResult::FAILED;
   }
-  std::tuple<V8NativeActualStorage<typename JsBradgeNativeCodecType<ArgumentKinds>::Type>...> storage;
+  std::tuple<V8NativeActualStorage<typename GodotTSXNativeCodecType<ArgumentKinds>::Type>...> storage;
   if (!snapshot_v8_direct_primitive_arguments<ArgumentKinds...>(
           args, isolate, context, storage,
-          std::index_sequence_for<typename JsBradgeNativeCodecType<ArgumentKinds>::Type...>{})) {
+          std::index_sequence_for<typename GodotTSXNativeCodecType<ArgumentKinds>::Type...>{})) {
     return isolate->HasPendingException()
         ? V8NativePrimitiveFastCallResult::FAILED
         : V8NativePrimitiveFastCallResult::NOT_ELIGIBLE;
   }
-#if JSBRADGE_ENABLE_TEST_PROBES
+#if GODOTTSX_ENABLE_TEST_PROBES
   registry->note_v8_native_full_callback();
 #endif
 
@@ -78,7 +78,7 @@ V8NativePrimitiveFastCallResult try_v8_native_direct_primitive_method_call(
     return V8NativePrimitiveFastCallResult::FAILED;
   }
 
-  JsBradgeNativeValidatedCall validated;
+  GodotTSXNativeValidatedCall validated;
   validated.registry = receiver.registry;
   validated.receiver = make_validated_v8_object(receiver);
   std::array<const void *, sizeof...(ArgumentKinds)> native_arguments{};
@@ -87,13 +87,13 @@ V8NativePrimitiveFastCallResult try_v8_native_direct_primitive_method_call(
           args.Length(),
           storage,
           native_arguments.data(),
-          std::index_sequence_for<typename JsBradgeNativeCodecType<ArgumentKinds>::Type...>{})) {
+          std::index_sequence_for<typename GodotTSXNativeCodecType<ArgumentKinds>::Type...>{})) {
     throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Typed Godot native method defaults are not bound.");
     return V8NativePrimitiveFastCallResult::FAILED;
   }
   V8NativeActualReturn<ReturnKind, ReturnOwnership> result;
-  JsBradgeTypedError error = JsBradgeTypedError::OK;
-  if (!jsbradge_invoke_prepared_native_method(
+  GodotTSXTypedError error = GodotTSXTypedError::OK;
+  if (!godottsx_invoke_prepared_native_method(
           native_plan,
           validated,
           native_arguments.data(),
@@ -101,7 +101,7 @@ V8NativePrimitiveFastCallResult try_v8_native_direct_primitive_method_call(
           uint32_t(sizeof...(ArgumentKinds)),
           false,
           error)) {
-    const String code = JsBradgeTypedHandleStore::error_message(error);
+    const String code = GodotTSXTypedHandleStore::error_message(error);
     throw_typed_error(isolate, code, code);
     return V8NativePrimitiveFastCallResult::FAILED;
   }
@@ -115,7 +115,7 @@ V8NativePrimitiveFastCallResult try_v8_native_direct_primitive_method_call(
     throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot Node binding state did not converge after native dispatch.");
     return V8NativePrimitiveFastCallResult::FAILED;
   }
-  if constexpr (ReturnKind == JSBRADGE_ENGINE_TYPED_VALUE_OBJECT) {
+  if constexpr (ReturnKind == GODOTTSX_ENGINE_TYPED_VALUE_OBJECT) {
     args.GetReturnValue().Set(materialize_v8_engine_object(
         isolate, context, registry, spec->signature->return_type.class_id,
         result.engine_object()));

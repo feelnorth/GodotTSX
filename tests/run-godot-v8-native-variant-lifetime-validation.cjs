@@ -11,22 +11,22 @@ const root = path.resolve(__dirname, "..");
 const canonicalProject = path.join(root, "godot-js-bridge-demo");
 const canonicalDll = path.join(
   canonicalProject,
-  "addons", "jsbradge_runtime", "bin", "windows", "debug", "jsbradge_runtime.dll",
+  "addons", "godottsx_runtime", "bin", "windows", "debug", "godottsx_runtime.dll",
 );
 const sourceDll = path.join(
   canonicalProject,
-  "addons", "jsbradge_runtime", "bin", "windows", "debug-v8", "jsbradge_runtime.dll",
+  "addons", "godottsx_runtime", "bin", "windows", "debug-v8", "godottsx_runtime.dll",
 );
 const headlessSource = path.join(
   canonicalProject,
   "tests", "headless_v8_native_variant_lifetime_validation.gd",
 );
-const nativeRuntimeRoot = path.join(root, "native", "jsbradge_runtime");
+const nativeRuntimeRoot = path.join(root, "native", "godottsx_runtime");
 const requiredNativeBuildInputs = [
-  "native/jsbradge_runtime/SConstruct",
-  "native/jsbradge_runtime/build/scons/runtime_sources.py",
-  "native/jsbradge_runtime/build/scons/v8_backend.py",
-  "native/jsbradge_runtime/build/scons/output_paths.py",
+  "native/godottsx_runtime/SConstruct",
+  "native/godottsx_runtime/build/scons/runtime_sources.py",
+  "native/godottsx_runtime/build/scons/v8_backend.py",
+  "native/godottsx_runtime/build/scons/output_paths.py",
 ].map((relativePath) => path.join(root, relativePath));
 const nativeBuildInputPaths = collectNativeBuildInputs(nativeRuntimeRoot);
 for (const requiredInput of requiredNativeBuildInputs) {
@@ -61,11 +61,11 @@ const generatedRoot = path.join(
 const generatedProject = path.join(generatedRoot, "project");
 const generatedLoadedDll = path.join(
   generatedProject,
-  "addons", "jsbradge_runtime", "bin", "windows", "debug", "jsbradge_runtime.dll",
+  "addons", "godottsx_runtime", "bin", "windows", "debug", "godottsx_runtime.dll",
 );
 const generatedExtension = path.join(
   generatedProject,
-  "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension",
+  "addons", "godottsx_runtime", "godottsx_runtime.gdextension",
 );
 const generatedHeadless = path.join(
   generatedProject,
@@ -135,7 +135,7 @@ try {
   fs.writeFileSync(generatedExtension, minimalGdextensionFile(), "utf8");
   fs.writeFileSync(
     generatedExtensionList,
-    "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n",
+    "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n",
     "utf8",
   );
   fs.copyFileSync(headlessSource, generatedHeadless);
@@ -208,7 +208,7 @@ try {
       "Canonical QuickJS DLL changed during V8 validation.",
     );
     const provenance = {
-      kind: "jsbradge-v8-native-variant-lifetime-validation-provenance-v2",
+      kind: "godottsx-v8-native-variant-lifetime-validation-provenance-v2",
       runId,
       validationPassed,
       nativeBuildInputs,
@@ -270,11 +270,11 @@ try {
 console.log("Godot Windows V8 native Variant lifetime validation completed.");
 
 function minimalProjectFile() {
-  return `; Generated Task 3 validation project.\nconfig_version=5\n\n[application]\nconfig/name="JsBradge V8 Native Variant Lifetime Validation"\n\n[rendering]\nrenderer/rendering_method="gl_compatibility"\nrenderer/rendering_method.mobile="gl_compatibility"\n`;
+  return `; Generated Task 3 validation project.\nconfig_version=5\n\n[application]\nconfig/name="GodotTSX V8 Native Variant Lifetime Validation"\n\n[rendering]\nrenderer/rendering_method="gl_compatibility"\nrenderer/rendering_method.mobile="gl_compatibility"\n`;
 }
 
 function minimalGdextensionFile() {
-  return `[configuration]\nentry_symbol = "jsbradge_runtime_library_init"\ncompatibility_minimum = "4.3"\nreloadable = false\n\n[libraries]\nwindows.debug.x86_64 = "res://addons/jsbradge_runtime/bin/windows/debug/jsbradge_runtime.dll"\n`;
+  return `[configuration]\nentry_symbol = "godottsx_runtime_library_init"\ncompatibility_minimum = "4.3"\nreloadable = false\n\n[libraries]\nwindows.debug.x86_64 = "res://addons/godottsx_runtime/bin/windows/debug/godottsx_runtime.dll"\n`;
 }
 
 function resolveGodotExecutable() {

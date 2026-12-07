@@ -1,11 +1,11 @@
 "use strict";
 // 检查 Host 状态查询后的 speed 投影早返回；不计时、不替代真实 GC/线程测试。
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
-const source=fs.readFileSync(path.resolve(__dirname,"../native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp"),"utf8");
+const source=fs.readFileSync(path.resolve(__dirname,"../native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp"),"utf8");
 function body(mark){const start=source.indexOf(mark),open=source.indexOf("{",start);assert.ok(start>=0&&open>start,mark);let d=0,q="",c="";for(let i=open;i<source.length;i++){const x=source[i],n=source[i+1];if(c==="l"){if(x==="\n")c="";continue;}if(c==="b"){if(x==="*"&&n==="/"){c="";++i;}continue;}if(q){if(x==="\\")++i;else if(x===q)q="";continue;}if(x==="/"&&n==="/"){c="l";++i;continue;}if(x==="/"&&n==="*"){c="b";++i;continue;}if(x==='"'||x==="'"){q=x;continue;}if(x==="{")++d;else if(x==="}"&&--d===0)return source.slice(open,i+1);}assert.fail(mark+" body");}
 function verify(value){
- assert.match(value,/#if JSBRADGE_NATIVE_CALL_SPEED[\s\S]*?const bool attached/);
- assert.match(value,/state\.flags & JSBRADGE_OBJECT_BINDING_NODE_ATTACHED/);
+ assert.match(value,/#if GODOTTSX_NATIVE_CALL_SPEED[\s\S]*?const bool attached/);
+ assert.match(value,/state\.flags & GODOTTSX_OBJECT_BINDING_NODE_ATTACHED/);
  assert.match(value,/record->node_attached == attached/);
  const early=value.indexOf("if (record->node_attached == attached");const projection=value.indexOf("record->engine_object_host_binding_flags = state.flags");
  assert.ok(early>=0&&projection>early,"projection early return must precede state writes");

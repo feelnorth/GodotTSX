@@ -2,7 +2,7 @@
 "use strict";
 const fs = require("node:fs"), path = require("node:path"), assert = require("node:assert/strict");
 const root = path.resolve(__dirname, "..");
-const source = require("./helpers/v8-required-object-projection-source.cjs").restoreArena(fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp"), "utf8"));
+const source = require("./helpers/v8-required-object-projection-source.cjs").restoreArena(fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp"), "utf8"));
 function body(s, name) {
   const start = s.indexOf("V8TypedObjectArena::" + name + "(");
   assert.ok(start >= 0, "缺少分阶段函数：" + name);

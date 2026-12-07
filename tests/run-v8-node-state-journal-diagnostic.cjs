@@ -18,7 +18,7 @@ for (const args of [
 ]) {
   const result = spawnSync(process.execPath, [diagnostic, ...args], {
     cwd: root,
-    env: { ...process.env, JSBRADGE_FAST_API_DIAGNOSTIC_ITERATIONS: "1000" },
+    env: { ...process.env, GODOTTSX_FAST_API_DIAGNOSTIC_ITERATIONS: "1000" },
     encoding: "utf8",
     timeout: 600000,
     windowsHide: true,

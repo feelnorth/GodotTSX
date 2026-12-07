@@ -8,11 +8,11 @@ V8NativeVariantWrapperState *callback_state(v8::Local<v8::Value> data) {
       : nullptr;
 }
 
-JsBradgeTypedBindingRegistry *callback_registry(
+GodotTSXTypedBindingRegistry *callback_registry(
     v8::Isolate *isolate,
     v8::Local<v8::Value> data) {
   V8NativeVariantWrapperState *state = callback_state(data);
-  JsBradgeTypedBindingRegistry *registry =
+  GodotTSXTypedBindingRegistry *registry =
       get_v8_native_variant_wrapper_registry(state);
   if (registry == nullptr) {
     throw_container_error(
@@ -46,16 +46,16 @@ bool is_container_type(Variant::Type type) {
       is_packed_type(type);
 }
 
-JsBradgeNativeVariantRecord *require_receiver(
+GodotTSXNativeVariantRecord *require_receiver(
     v8::Isolate *isolate,
     v8::Local<v8::Value> data,
     v8::Local<v8::Object> receiver,
-    JsBradgeTypedBindingRegistry **out_registry = nullptr,
+    GodotTSXTypedBindingRegistry **out_registry = nullptr,
     Variant::Type *out_type = nullptr) {
-  JsBradgeTypedBindingRegistry *registry = callback_registry(isolate, data);
+  GodotTSXTypedBindingRegistry *registry = callback_registry(isolate, data);
   if (registry == nullptr) return nullptr;
   if (out_registry != nullptr) *out_registry = registry;
-  JsBradgeNativeVariantRecord *record = require_v8_native_variant_callback(
+  GodotTSXNativeVariantRecord *record = require_v8_native_variant_callback(
       isolate,
       registry,
       receiver,
@@ -73,13 +73,13 @@ JsBradgeNativeVariantRecord *require_receiver(
   return record;
 }
 
-JsBradgeNativeVariantRecord *require_typed_receiver(
+GodotTSXNativeVariantRecord *require_typed_receiver(
     v8::Isolate *isolate,
     v8::Local<v8::Value> data,
     v8::Local<v8::Object> receiver,
     Variant::Type expected_type,
-    JsBradgeTypedBindingRegistry **out_registry = nullptr) {
-  JsBradgeTypedBindingRegistry *registry = callback_registry(isolate, data);
+    GodotTSXTypedBindingRegistry **out_registry = nullptr) {
+  GodotTSXTypedBindingRegistry *registry = callback_registry(isolate, data);
   if (registry == nullptr) return nullptr;
   if (out_registry != nullptr) *out_registry = registry;
   return require_v8_native_variant_callback(
@@ -93,8 +93,8 @@ void array_get_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
   v8::Local<v8::Context> context = isolate->GetCurrentContext();
   V8NativeVariantWrapperState *state = callback_state(args.Data());
-  JsBradgeTypedBindingRegistry *registry = nullptr;
-  JsBradgeNativeVariantRecord *record = require_typed_receiver(
+  GodotTSXTypedBindingRegistry *registry = nullptr;
+  GodotTSXNativeVariantRecord *record = require_typed_receiver(
       isolate, args.Data(), args.This(), Variant::ARRAY, &registry);
   if (record == nullptr) return;
 }
@@ -103,9 +103,9 @@ void get_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
   v8::Local<v8::Context> context = isolate->GetCurrentContext();
   V8NativeVariantWrapperState *state = callback_state(args.Data());
-  JsBradgeTypedBindingRegistry *registry = nullptr;
+  GodotTSXTypedBindingRegistry *registry = nullptr;
   Variant::Type admitted_type = Variant::NIL;
-  JsBradgeNativeVariantRecord *record =
+  GodotTSXNativeVariantRecord *record =
       require_receiver(isolate, args.Data(), args.This(), &registry, &admitted_type);
   if (record == nullptr) return;
 }
@@ -114,8 +114,8 @@ void entries_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
   v8::Local<v8::Context> context = isolate->GetCurrentContext();
   V8NativeVariantWrapperState *state = callback_state(args.Data());
-  JsBradgeTypedBindingRegistry *registry = nullptr;
-  JsBradgeNativeVariantRecord *record =
+  GodotTSXTypedBindingRegistry *registry = nullptr;
+  GodotTSXNativeVariantRecord *record =
       require_receiver(isolate, args.Data(), args.This(), &registry);
   if (record == nullptr) return;
 }
@@ -124,8 +124,8 @@ void duplicate_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
   v8::Local<v8::Context> context = isolate->GetCurrentContext();
   V8NativeVariantWrapperState *state = callback_state(args.Data());
-  JsBradgeTypedBindingRegistry *registry = nullptr;
-  JsBradgeNativeVariantRecord *record =
+  GodotTSXTypedBindingRegistry *registry = nullptr;
+  GodotTSXNativeVariantRecord *record =
       require_receiver(isolate, args.Data(), args.This(), &registry);
   if (record == nullptr) return;
 }
@@ -134,8 +134,8 @@ void snapshot_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
   v8::Local<v8::Context> context = isolate->GetCurrentContext();
   V8NativeVariantWrapperState *state = callback_state(args.Data());
-  JsBradgeTypedBindingRegistry *registry = nullptr;
-  JsBradgeNativeVariantRecord *record =
+  GodotTSXTypedBindingRegistry *registry = nullptr;
+  GodotTSXNativeVariantRecord *record =
       require_receiver(isolate, args.Data(), args.This(), &registry);
   if (record == nullptr) return;
 }

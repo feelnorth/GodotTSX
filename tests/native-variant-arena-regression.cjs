@@ -8,15 +8,15 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const failures = [];
 
-const arenaHeaderPath = "native/jsbradge_runtime/core/jsbradge_native_variant_arena.h";
-const arenaSourcePath = "native/jsbradge_runtime/core/jsbradge_native_variant_arena.cpp";
-const registryHeaderPath = "native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h";
-const registrySourcePath = "native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp";
-const runtimeHeaderPath = "native/jsbradge_runtime/core/jsbradge_runtime.h";
-const runtimeSourcePath = "native/jsbradge_runtime/core/jsbradge_runtime.cpp";
-const v8HeaderPath = "native/jsbradge_runtime/backends/v8/v8_runtime.h";
-const v8SourcePath = "native/jsbradge_runtime/backends/v8/v8_runtime.cpp";
-const runtimeSourcesPath = "native/jsbradge_runtime/build/scons/runtime_sources.py";
+const arenaHeaderPath = "native/godottsx_runtime/core/godottsx_native_variant_arena.h";
+const arenaSourcePath = "native/godottsx_runtime/core/godottsx_native_variant_arena.cpp";
+const registryHeaderPath = "native/godottsx_runtime/core/godottsx_typed_binding_registry.h";
+const registrySourcePath = "native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp";
+const runtimeHeaderPath = "native/godottsx_runtime/core/godottsx_runtime.h";
+const runtimeSourcePath = "native/godottsx_runtime/core/godottsx_runtime.cpp";
+const v8HeaderPath = "native/godottsx_runtime/backends/v8/v8_runtime.h";
+const v8SourcePath = "native/godottsx_runtime/backends/v8/v8_runtime.cpp";
+const runtimeSourcesPath = "native/godottsx_runtime/build/scons/runtime_sources.py";
 const headlessPath = "godot-js-bridge-demo/tests/headless_native_variant_arena_validation.gd";
 const runnerPath = "tests/run-godot-native-variant-arena-validation.cjs";
 
@@ -29,9 +29,9 @@ check("native Variant arena files exist", () => {
 
 check("record and arena public contract is complete", () => {
   for (const declaration of [
-    /struct\s+JsBradgeNativeVariantRecord/,
-    /JsBradgeNativeVariantArena\s*\*\s*arena/,
-    /JsBradgeTypedBindingRegistry\s*\*\s*registry/,
+    /struct\s+GodotTSXNativeVariantRecord/,
+    /GodotTSXNativeVariantArena\s*\*\s*arena/,
+    /GodotTSXTypedBindingRegistry\s*\*\s*registry/,
     /uint32_t\s+runtime_id/,
     /uint32_t\s+generation/,
     /uint64_t\s+release_id/,
@@ -39,14 +39,14 @@ check("record and arena public contract is complete", () => {
     /bool\s+active/,
     /std::atomic\s*<\s*bool\s*>\s+queued_for_owner_thread_release/,
     /std::atomic\s*<\s*bool\s*>\s+release_callback_pending/,
-    /class\s+JsBradgeNativeVariantArena/,
-    /JsBradgeNativeVariantRecord\s*\*\s*allocate\s*\(\s*const Variant\s*&value\s*\)/,
-    /JsBradgeNativeVariantError\s+dispose\s*\(\s*JsBradgeNativeVariantRecord\s*\*record\s*\)/,
-    /void\s+release_from_gc_thread\s*\(\s*JsBradgeNativeVariantRecord\s*\*record\s*,\s*uint64_t\s+captured_release_id\s*\)\s*noexcept/,
-    /void\s+release_from_v8_backing_store\s*\(\s*JsBradgeNativeVariantRecord\s*\*record\s*,\s*uint64_t\s+captured_release_id\s*\)\s*noexcept/,
-    /JsBradgeNativeVariantError\s+drain_gc_queue_at_safepoint\s*\(\s*\)/,
+    /class\s+GodotTSXNativeVariantArena/,
+    /GodotTSXNativeVariantRecord\s*\*\s*allocate\s*\(\s*const Variant\s*&value\s*\)/,
+    /GodotTSXNativeVariantError\s+dispose\s*\(\s*GodotTSXNativeVariantRecord\s*\*record\s*\)/,
+    /void\s+release_from_gc_thread\s*\(\s*GodotTSXNativeVariantRecord\s*\*record\s*,\s*uint64_t\s+captured_release_id\s*\)\s*noexcept/,
+    /void\s+release_from_v8_backing_store\s*\(\s*GodotTSXNativeVariantRecord\s*\*record\s*,\s*uint64_t\s+captured_release_id\s*\)\s*noexcept/,
+    /GodotTSXNativeVariantError\s+drain_gc_queue_at_safepoint\s*\(\s*\)/,
     /Dictionary\s+snapshot\s*\(\s*\)\s*const/,
-    /JsBradgeNativeVariantError\s+teardown\s*\(\s*\)/,
+    /GodotTSXNativeVariantError\s+teardown\s*\(\s*\)/,
     /uint32_t\s+owner_thread_runtime_id\s*\(\s*\)\s*const/,
   ]) {
     assert.match(arenaHeader, declaration);
@@ -59,15 +59,15 @@ check("record and arena public contract is complete", () => {
 check("fixed pages provide stable record addresses and owner free-list reuse", () => {
   assert.match(arenaHeader, /kRecordsPerPage\s*=\s*4096/);
   assert.match(arenaHeader, /struct\s+RecordPage/);
-  assert.match(arenaHeader, /JsBradgeNativeVariantRecord\s*\*\s*records/);
+  assert.match(arenaHeader, /GodotTSXNativeVariantRecord\s*\*\s*records/);
   assert.match(arenaHeader, /size_t\s+constructed_count/);
   assert.match(arenaHeader, /struct\s+FreeRecordSlot/);
   assert.match(arenaHeader, /std::vector\s*<\s*FreeRecordSlot\s*>\s+free_list/);
-  assert.match(arenaSource, /std::allocator\s*<\s*JsBradgeNativeVariantRecord\s*>/);
-  assert.match(arenaSource, /new\s*\(\s*record\s*\)\s*JsBradgeNativeVariantRecord/);
+  assert.match(arenaSource, /std::allocator\s*<\s*GodotTSXNativeVariantRecord\s*>/);
+  assert.match(arenaSource, /new\s*\(\s*record\s*\)\s*GodotTSXNativeVariantRecord/);
   assert.doesNotMatch(
     arenaSource,
-    /new\s*\([^)]*\)\s*JsBradgeNativeVariantRecord\s*\[\s*kRecordsPerPage\s*\]/,
+    /new\s*\([^)]*\)\s*GodotTSXNativeVariantRecord\s*\[\s*kRecordsPerPage\s*\]/,
     "arena pages must not eagerly construct every Variant record",
   );
   assert.match(arenaSource, /pages\.push_back/);
@@ -76,20 +76,20 @@ check("fixed pages provide stable record addresses and owner free-list reuse", (
   assert.match(arenaSource, /advance_generation\s*\(/);
   assert.match(arenaSource, /allocate_release_id\s*\(/);
   assert.match(arenaHeader, /std::map\s*<\s*uintptr_t\s*,\s*RecordPage\s*\*>\s+page_ranges/);
-  const ownershipBody = findMethodBody(arenaSource, "JsBradgeNativeVariantArena::owns_record_locked");
+  const ownershipBody = findMethodBody(arenaSource, "GodotTSXNativeVariantArena::owns_record_locked");
   assert.match(ownershipBody, /page_ranges\.upper_bound\s*\(\s*candidate\s*\)/);
   assert.match(ownershipBody, /RecordPage\s*\*\s*page/);
   assert.match(ownershipBody, /slot_index/);
   assert.match(ownershipBody, /slot_index\s*<\s*page->constructed_count/);
   assert.doesNotMatch(ownershipBody, /for\s*\([^)]*pages/, "record ownership lookup must not scan every arena page");
-  const startBody = findMethodBody(arenaSource, "JsBradgeNativeVariantArena::start_session");
+  const startBody = findMethodBody(arenaSource, "GodotTSXNativeVariantArena::start_session");
   assert.doesNotMatch(startBody, /swap\s*\(\s*pages\s*\)|page_ranges\.clear/);
   assert.match(startBody, /outstanding_backing_store_count\.load\s*\([^)]*\)\s*!=\s*0/);
   assert.match(startBody, /gc_recycle_in_progress_count\s*!=\s*0/);
 });
 
 check("pointer ownership is proven before an untrusted record is dereferenced", () => {
-  const body = findMethodBody(arenaSource, "JsBradgeNativeVariantArena::validate_record_locked");
+  const body = findMethodBody(arenaSource, "GodotTSXNativeVariantArena::validate_record_locked");
   const ownershipCheck = body.indexOf("owns_record_locked");
   const dereference = body.indexOf("record->");
   assert.notEqual(ownershipCheck, -1);
@@ -104,13 +104,13 @@ check("guarded release, trusted V8 transport, and owner-thread destruction are s
   assert.match(arenaHeader, /std::mutex\s+state_mutex/);
   assert.match(arenaHeader, /std::condition_variable\s+state_condition/);
   assert.doesNotMatch(arenaHeader, /gc_queue_mutex|pending_gc_release_tail/);
-  assert.match(arenaHeader, /std::atomic\s*<\s*JsBradgeNativeVariantRecord\s*\*>\s+next_pending_gc_release/);
-  assert.match(arenaHeader, /std::atomic\s*<\s*JsBradgeNativeVariantRecord\s*\*>\s+pending_gc_release_head/);
+  assert.match(arenaHeader, /std::atomic\s*<\s*GodotTSXNativeVariantRecord\s*\*>\s+next_pending_gc_release/);
+  assert.match(arenaHeader, /std::atomic\s*<\s*GodotTSXNativeVariantRecord\s*\*>\s+pending_gc_release_head/);
   assert.match(arenaHeader, /std::atomic\s*<\s*uint64_t\s*>\s+pending_gc_release_count/);
-  assert.doesNotMatch(`${arenaHeader}\n${arenaSource}`, /pending_gc_releases|std::vector\s*<\s*JsBradgeNativeVariantRecord\s*\s*\*>/);
+  assert.doesNotMatch(`${arenaHeader}\n${arenaSource}`, /pending_gc_releases|std::vector\s*<\s*GodotTSXNativeVariantRecord\s*\s*\*>/);
   assert.match(arenaSource, /std::this_thread::get_id\(\)\s*==\s*owner_thread/);
 
-  const disposeBody = findMethodBody(arenaSource, "JsBradgeNativeVariantArena::dispose");
+  const disposeBody = findMethodBody(arenaSource, "GodotTSXNativeVariantArena::dispose");
   assert.match(disposeBody, /std::swap\s*\(\s*record->value\s*,\s*released_value\s*\)/);
   assert.match(disposeBody, /record->active\s*=\s*false/);
   assert.match(disposeBody, /record->awaiting_gc_release\.store\s*\(\s*true/);
@@ -120,16 +120,16 @@ check("guarded release, trusted V8 transport, and owner-thread destruction are s
   assert.doesNotMatch(disposeBody, /explicit_recycled_record_count\s*\+=\s*1/);
   assertVariantReleaseOutsideLocks(disposeBody, "dispose");
 
-  const guardedRelease = findMethodBody(arenaSource, "JsBradgeNativeVariantArena::release_from_gc_thread");
+  const guardedRelease = findMethodBody(arenaSource, "GodotTSXNativeVariantArena::release_from_gc_thread");
   assert.match(guardedRelease, /owns_record_locked\s*\(\s*record\s*\)/);
   assert.ok(guardedRelease.indexOf("owns_record_locked(record)") < guardedRelease.indexOf("release_from_v8_backing_store"));
 
-  const claim = findMethodBody(arenaSource, "JsBradgeNativeVariantArena::claim_backing_store_release");
+  const claim = findMethodBody(arenaSource, "GodotTSXNativeVariantArena::claim_backing_store_release");
   assert.match(claim, /release_callback_pending\.compare_exchange_strong/);
   assert.match(claim, /captured_release_id\s*!=\s*record->release_id/);
   assert.doesNotMatch(claim, /state_mutex|owns_record_locked|page_ranges/);
 
-  const enqueue = findMethodBody(arenaSource, "JsBradgeNativeVariantArena::enqueue_claimed_owner_thread_release");
+  const enqueue = findMethodBody(arenaSource, "GodotTSXNativeVariantArena::enqueue_claimed_owner_thread_release");
   assert.match(enqueue, /pending_gc_release_count\.fetch_add/);
   assert.match(enqueue, /pending_gc_release_head\.compare_exchange_weak/);
   assert.match(enqueue, /outstanding_backing_store_count\.fetch_sub/);
@@ -137,7 +137,7 @@ check("guarded release, trusted V8 transport, and owner-thread destruction are s
   assert.ok(enqueue.indexOf("pending_gc_release_head.compare_exchange_weak") < enqueue.indexOf("outstanding_backing_store_count.fetch_sub"));
   assert.doesNotMatch(enqueue, /state_mutex|owns_record_locked|reserve|resize|new\b|allocate\s*\(|push_back/);
 
-  const drainBody = findMethodBody(arenaSource, "JsBradgeNativeVariantArena::drain_gc_queue_at_safepoint");
+  const drainBody = findMethodBody(arenaSource, "GodotTSXNativeVariantArena::drain_gc_queue_at_safepoint");
   assert.match(drainBody, /pending_gc_release_head\.exchange\s*\(\s*nullptr/);
   assert.match(drainBody, /record->next_pending_gc_release\.exchange\s*\(/);
   assert.match(drainBody, /pending_gc_release_count\.fetch_sub\s*\(/);
@@ -149,7 +149,7 @@ check("guarded release, trusted V8 transport, and owner-thread destruction are s
   assert.match(drainBody, /free_list\.push_back\s*\(\s*\{\s*record\s*,\s*true\s*\}\s*\)/);
   assertVariantReleaseOutsideLocks(drainBody, "drain");
 
-  const teardownBody = findMethodBody(arenaSource, "JsBradgeNativeVariantArena::teardown");
+  const teardownBody = findMethodBody(arenaSource, "GodotTSXNativeVariantArena::teardown");
   assert.match(teardownBody, /std::swap\s*\(\s*record\.value\s*,\s*released_value\s*\)/);
   assertVariantReleaseOutsideLocks(teardownBody, "teardown");
   const outstandingBarrier = teardownBody.indexOf("outstanding_backing_store_count.load");
@@ -170,31 +170,31 @@ check("guarded release, trusted V8 transport, and owner-thread destruction are s
 check("owner state uses one mutex while trusted MPSC transport stays lock-free", () => {
   assert.match(arenaHeader, /bool\s+teardown_in_progress/);
   for (const signature of [
-    "JsBradgeNativeVariantArena::start_session",
-    "JsBradgeNativeVariantArena::allocate",
-    "JsBradgeNativeVariantArena::dispose",
-    "JsBradgeNativeVariantArena::release_from_gc_thread",
-    "JsBradgeNativeVariantArena::release_claimed_direct_from_gc_thread",
-    "JsBradgeNativeVariantArena::drain_gc_queue_at_safepoint",
-    "JsBradgeNativeVariantArena::snapshot",
-    "JsBradgeNativeVariantArena::teardown",
-    "JsBradgeNativeVariantArena::runtime_id",
+    "GodotTSXNativeVariantArena::start_session",
+    "GodotTSXNativeVariantArena::allocate",
+    "GodotTSXNativeVariantArena::dispose",
+    "GodotTSXNativeVariantArena::release_from_gc_thread",
+    "GodotTSXNativeVariantArena::release_claimed_direct_from_gc_thread",
+    "GodotTSXNativeVariantArena::drain_gc_queue_at_safepoint",
+    "GodotTSXNativeVariantArena::snapshot",
+    "GodotTSXNativeVariantArena::teardown",
+    "GodotTSXNativeVariantArena::runtime_id",
   ]) {
     assert.match(findMethodBody(arenaSource, signature), /state_mutex/, `${signature} must lock state_mutex`);
   }
   assert.match(
-    findMethodBody(arenaSource, "JsBradgeNativeVariantArena::allocate_page"),
+    findMethodBody(arenaSource, "GodotTSXNativeVariantArena::allocate_page"),
     /state_mutex|lock_guard/,
     "record pages must be published under the mutex used by GC ownership checks",
   );
   assert.doesNotMatch(arenaSource, /gc_queue_mutex/);
   assert.doesNotMatch(
-    findMethodBody(arenaSource, "JsBradgeNativeVariantArena::enqueue_claimed_owner_thread_release"),
+    findMethodBody(arenaSource, "GodotTSXNativeVariantArena::enqueue_claimed_owner_thread_release"),
     /state_mutex/,
   );
-  const startBody = findMethodBody(arenaSource, "JsBradgeNativeVariantArena::start_session");
+  const startBody = findMethodBody(arenaSource, "GodotTSXNativeVariantArena::start_session");
   assert.match(startBody, /teardown_in_progress[\s\S]*JSB_NATIVE_VARIANT_ARENA_DISPOSED/);
-  const teardownBody = findMethodBody(arenaSource, "JsBradgeNativeVariantArena::teardown");
+  const teardownBody = findMethodBody(arenaSource, "GodotTSXNativeVariantArena::teardown");
   assert.ok(
     teardownBody.indexOf("teardown_in_progress = true") <
       teardownBody.indexOf("released_value = Variant()"),
@@ -208,7 +208,7 @@ check("owner state uses one mutex while trusted MPSC transport stays lock-free",
 });
 
 check("page allocation publishes only after every potentially throwing allocation succeeds", () => {
-  const body = findMethodBody(arenaSource, "JsBradgeNativeVariantArena::allocate_page");
+  const body = findMethodBody(arenaSource, "GodotTSXNativeVariantArena::allocate_page");
   const pagesReserve = body.indexOf("pages.reserve");
   const freeListReserve = body.indexOf("free_list.reserve");
   const requiredFreeCapacity = body.indexOf("required_free_record_capacity");
@@ -237,17 +237,17 @@ check("arena is independent from VariantCellStore", () => {
   assert.doesNotMatch(`${arenaHeader}\n${arenaSource}`, /VariantCell|variant_cell|variant_cells\s*\(/);
   assert.doesNotMatch(
     `${arenaHeader}\n${arenaSource}`,
-    /JsBradgeNativeVariantGcRelease|GcReleaseToken|gc_release_token|acquire_gc_release/i,
+    /GodotTSXNativeVariantGcRelease|GcReleaseToken|gc_release_token|acquire_gc_release/i,
   );
 });
 
 check("registry owns one arena and exposes lifecycle APIs", () => {
   const registryHeader = read(registryHeaderPath);
   const registrySource = read(registrySourcePath);
-  assert.match(registryHeader, /JsBradgeNativeVariantArena\s*&\s*native_variants\s*\(\s*\)/);
-  assert.match(registryHeader, /JsBradgeNativeVariantError\s+native_variant_safepoint\s*\(\s*\)/);
-  assert.match(registryHeader, /JsBradgeNativeVariantError\s+teardown_native_variants\s*\(\s*\)/);
-  assert.match(registryHeader, /JsBradgeNativeVariantArena\s+native_variant_arena/);
+  assert.match(registryHeader, /GodotTSXNativeVariantArena\s*&\s*native_variants\s*\(\s*\)/);
+  assert.match(registryHeader, /GodotTSXNativeVariantError\s+native_variant_safepoint\s*\(\s*\)/);
+  assert.match(registryHeader, /GodotTSXNativeVariantError\s+teardown_native_variants\s*\(\s*\)/);
+  assert.match(registryHeader, /GodotTSXNativeVariantArena\s+native_variant_arena/);
   assert.match(registrySource, /native_variant_arena\s*\(\s*this\s*\)/);
   assert.match(registrySource, /native_variant_arena\.drain_gc_queue_at_safepoint\s*\(\s*\)/);
   assert.match(registrySource, /native_variant_arena\.teardown\s*\(\s*\)/);
@@ -260,10 +260,10 @@ check("runtime frame, V8 checkpoint, and teardown are real safepoints", () => {
   const v8Source = read(v8SourcePath);
 
   assert.match(runtimeHeader, /void\s+_process\s*\(\s*double\s+delta\s*\)\s*override/);
-  assert.match(findMethodBody(runtimeSource, "void JsBradgeRuntime::_process"), /native_variant_safepoint\s*\(/);
-  assert.match(findMethodBody(runtimeSource, "void JsBradgeRuntime::run_runtime_gc"), /native_variant_safepoint\s*\(/);
+  assert.match(findMethodBody(runtimeSource, "void GodotTSXRuntime::_process"), /native_variant_safepoint\s*\(/);
+  assert.match(findMethodBody(runtimeSource, "void GodotTSXRuntime::run_runtime_gc"), /native_variant_safepoint\s*\(/);
 
-  assert.match(v8Header, /JsBradgeTypedBindingRegistry\s*\*\s*typed_binding_registry/);
+  assert.match(v8Header, /GodotTSXTypedBindingRegistry\s*\*\s*typed_binding_registry/);
   const jobsBody = findMethodBody(v8Source, "V8Runtime::drain_pending_jobs");
   const checkpoint = jobsBody.indexOf("PerformMicrotaskCheckpoint");
   const arenaDrain = jobsBody.lastIndexOf("native_variant_safepoint");
@@ -276,23 +276,23 @@ check("runtime frame, V8 checkpoint, and teardown are real safepoints", () => {
   assert.match(unbindBody, /typed_binding_registry\s*=\s*nullptr/);
   assert.match(findMethodBody(v8Source, "V8Runtime::run_gc"), /typed_binding_registry\s*!=\s*nullptr/);
 
-  const disposeBody = findMethodBody(runtimeSource, "void JsBradgeRuntime::dispose_runtime");
+  const disposeBody = findMethodBody(runtimeSource, "void GodotTSXRuntime::dispose_runtime");
   assert.match(disposeBody, /teardown_backend_session\s*\(/);
   const teardownBody = findMethodBody(
     runtimeSource,
-    "void JsBradgeRuntime::teardown_backend_session",
+    "void GodotTSXRuntime::teardown_backend_session",
   );
   const healthBody = findMethodBody(
     runtimeSource,
-    "Dictionary JsBradgeRuntime::get_runtime_health",
+    "Dictionary GodotTSXRuntime::get_runtime_health",
   );
   const backendDispose = teardownBody.indexOf("backend->dispose()");
   const arenaTeardown = teardownBody.indexOf("teardown_native_variants");
   assert.notEqual(backendDispose, -1);
   assert.notEqual(arenaTeardown, -1);
   assert.ok(backendDispose < arenaTeardown, "V8 context/isolate must be destroyed before arena teardown");
-  assert.match(teardownBody, /const\s+JsBradgeNativeVariantError\s+native_safepoint_error/);
-  assert.match(teardownBody, /const\s+JsBradgeNativeVariantError\s+native_teardown_error/);
+  assert.match(teardownBody, /const\s+GodotTSXNativeVariantError\s+native_safepoint_error/);
+  assert.match(teardownBody, /const\s+GodotTSXNativeVariantError\s+native_teardown_error/);
   assert.match(teardownBody, /teardown\s*\[\s*["']nativeVariantSafepointError["']\s*\]/);
   assert.match(teardownBody, /teardown\s*\[\s*["']nativeVariantTeardownError["']\s*\]/);
   assert.match(teardownBody, /teardown\s*\[\s*["']ok["']\s*\]/);
@@ -306,7 +306,7 @@ check("runtime frame, V8 checkpoint, and teardown are real safepoints", () => {
 });
 
 check("arena source is compiled by every native runtime variant", () => {
-  assert.match(read(runtimeSourcesPath), /["']core\/jsbradge_native_variant_arena\.cpp["']/);
+  assert.match(read(runtimeSourcesPath), /["']core\/godottsx_native_variant_arena\.cpp["']/);
 });
 
 check("debug-only Godot validation and Windows V8 runner exist", () => {
@@ -314,8 +314,8 @@ check("debug-only Godot validation and Windows V8 runner exist", () => {
   const runtimeSource = read(runtimeSourcePath);
   const headless = read(headlessPath);
   const runner = read(runnerPath);
-  assert.match(runtimeHeader, /#if JSBRADGE_ENABLE_NATIVE_VARIANT_TESTS[\s\S]*run_native_variant_arena_self_test/);
-  assert.match(runtimeSource, /#if JSBRADGE_ENABLE_NATIVE_VARIANT_TESTS[\s\S]*JsBradgeRuntime::run_native_variant_arena_self_test/);
+  assert.match(runtimeHeader, /#if GODOTTSX_ENABLE_NATIVE_VARIANT_TESTS[\s\S]*run_native_variant_arena_self_test/);
+  assert.match(runtimeSource, /#if GODOTTSX_ENABLE_NATIVE_VARIANT_TESTS[\s\S]*GodotTSXRuntime::run_native_variant_arena_self_test/);
   for (const evidence of [
     "stableRecordAddresses",
     "freeListReused",
@@ -370,7 +370,7 @@ check("debug-only Godot validation and Windows V8 runner exist", () => {
   assert.match(runner, /\.generated-checks/);
   assert.match(runner, /project\.godot/);
   assert.match(runner, /extension_list\.cfg/);
-  assert.match(runner, /jsbradge_runtime\.gdextension/);
+  assert.match(runner, /godottsx_runtime\.gdextension/);
   assert.match(runner, /generatedProject/);
   for (const evidence of ["sourceSha256", "generatedSha256", "canonicalSha256Before", "canonicalSha256After"]) {
     assert.match(runner, new RegExp(evidence));
@@ -378,9 +378,9 @@ check("debug-only Godot validation and Windows V8 runner exist", () => {
   assert.doesNotMatch(runner, /backupDll|quickjs-backup|copyWithRetry\(sourceDll,\s*loadedDll\)/);
   assert.match(runner, /canonicalSha256After[\s\S]*canonicalSha256Before/);
   assert.match(runner, /process\.pid/);
-  assert.match(runtimeSource, /JsBradgeTypedBindingRegistry\s+semantic_registry/);
-  assert.match(runtimeSource, /JsBradgeTypedBindingRegistry\s+stress_registry/);
-  const selfTestBody = findMethodBody(runtimeSource, "Dictionary JsBradgeRuntime::run_native_variant_arena_self_test");
+  assert.match(runtimeSource, /GodotTSXTypedBindingRegistry\s+semantic_registry/);
+  assert.match(runtimeSource, /GodotTSXTypedBindingRegistry\s+stress_registry/);
+  const selfTestBody = findMethodBody(runtimeSource, "Dictionary GodotTSXRuntime::run_native_variant_arena_self_test");
   assert.match(selfTestBody, /liveArenaInitiallyClean/);
   assert.match(selfTestBody, /liveArenaRestoredFresh/);
   assert.match(selfTestBody, /teardown_native_variants\s*\(\s*\)/);

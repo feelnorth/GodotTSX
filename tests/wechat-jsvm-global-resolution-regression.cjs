@@ -31,16 +31,16 @@ assert.doesNotMatch(
 
 for (const moduleOwner of ["globalThis", "GameGlobal", "wx"]) {
   const sideExports = {
-    jsbradge_typed_abi_version: () => 2,
-    jsbradge_typed_abi_capabilities: () => 0xff,
-    jsbradge_typed_abi_runtime_id: () => 17,
-    jsbradge_typed_abi_alloc() {},
-    jsbradge_typed_abi_free() {},
+    godottsx_typed_abi_version: () => 2,
+    godottsx_typed_abi_capabilities: () => 0xff,
+    godottsx_typed_abi_runtime_id: () => 17,
+    godottsx_typed_abi_alloc() {},
+    godottsx_typed_abi_free() {},
   };
   const mainModule = {
     HEAPU8: new Uint8Array(16),
-    __jsbradgeDynamicLibraryExports: {
-      "godot/jsbradge_runtime.wasm": sideExports,
+    __godottsxDynamicLibraryExports: {
+      "godot/godottsx_runtime.wasm": sideExports,
     },
   };
   const sandbox = {
@@ -51,8 +51,8 @@ for (const moduleOwner of ["globalThis", "GameGlobal", "wx"]) {
       return {
         createTypedAbiBridge({ module }) {
           return {
-            abiVersion: module.jsbradge_typed_abi_version(),
-            capabilities: module.jsbradge_typed_abi_capabilities(),
+            abiVersion: module.godottsx_typed_abi_version(),
+            capabilities: module.godottsx_typed_abi_capabilities(),
             runtimeId: module.runtimeId,
           };
         },
@@ -60,7 +60,7 @@ for (const moduleOwner of ["globalThis", "GameGlobal", "wx"]) {
     },
   };
   sandbox.globalThis = sandbox;
-  sandbox[moduleOwner].__jsbradgeGodotModule = mainModule;
+  sandbox[moduleOwner].__godottsxGodotModule = mainModule;
   const context = vm.createContext(sandbox);
   const result = vm.runInContext(
     `(function executeGeneratedWechatResolver() {
@@ -89,7 +89,7 @@ for (const moduleOwner of ["globalThis", "GameGlobal", "wx"]) {
   }, `微信 JSVM resolver 必须从 ${moduleOwner} 解析 Godot module。`);
 }
 
-const wrapperRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-wechat-json-wrapper-"));
+const wrapperRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-wechat-json-wrapper-"));
 process.on("exit", () => fs.rmSync(wrapperRoot, { recursive: true, force: true }));
 const nestedJsonPath = path.join(wrapperRoot, "generated", "contract.manifest.json");
 fs.mkdirSync(path.dirname(nestedJsonPath), { recursive: true });

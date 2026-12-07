@@ -8,8 +8,8 @@ export function createDouyinTypedAbiBridge(options = {}) {
   const typedObjectModel = options.typedObjectModel || sharedTypedAbi.typedObjectModel;
   const bridge = createTypedAbiBridge({
     capacity: options.capacity,
-    dispatcher: options.dispatcher || options.bridge || (tt && tt.__jsbradgeGodotTypedDispatcher),
-    module: options.module || globalThis.__jsbradgeGodotWasmModule,
+    dispatcher: options.dispatcher || options.bridge || (tt && tt.__godottsxGodotTypedDispatcher),
+    module: options.module || globalThis.__godottsxGodotWasmModule,
     pool: options.pool,
     registry: options.registry,
     fullApiAbiManifest: options.fullApiAbiManifest || sharedTypedAbi.fullApiAbiManifest,

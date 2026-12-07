@@ -182,7 +182,7 @@ function createGodotJsSampleFromRaw(raw, options = {}) {
       maxNs: Math.max(...samples),
       allocBytesPerOp: nullableNumber(scenario.allocBytesPerOp),
       peakMemoryBytes: nullableNumber(scenario.peakMemoryBytes),
-      comparableWithJsBradge: scenario.comparableWithJsBradge !== false,
+      comparableWithGodotTSX: scenario.comparableWithGodotTSX !== false,
       comparabilityNote: String(scenario.comparabilityNote || ""),
       ...(scenario.commercialWorkload === true ? {
         commercialWorkload: true,
@@ -342,12 +342,12 @@ function buildGodotJsRunnerCommand(options = {}) {
       "--quit-after",
       "120",
       "--",
-      "--jsbradge-windows-v8-benchmark-core",
+      "--godottsx-windows-v8-benchmark-core",
     ],
     env: {
       ...buildStartupEnvironment("godotjs", outputPath, inheritedEnv, options.env),
-      JSBRADGE_GODOTJS_BENCHMARK_OUTPUT: outputPath,
-      JSBRADGE_GODOTJS_BENCHMARK_BUILD_TYPE: options.buildType || "editor-headless",
+      GODOTTSX_GODOTJS_BENCHMARK_OUTPUT: outputPath,
+      GODOTTSX_GODOTJS_BENCHMARK_BUILD_TYPE: options.buildType || "editor-headless",
     },
   };
 }
@@ -358,12 +358,12 @@ function runGodotJsBenchmark(options = {}) {
     ...options,
     projectDir: project.projectDir,
   });
-  const outputPath = command.env.JSBRADGE_GODOTJS_BENCHMARK_OUTPUT;
+  const outputPath = command.env.GODOTTSX_GODOTJS_BENCHMARK_OUTPUT;
   const canonicalArtifacts = deriveBenchmarkArtifactPaths(outputPath);
   const rawSamplePath = path.resolve(options.rawSamplePath || canonicalArtifacts.rawSamplePath);
   const logPath = path.resolve(options.logPath || canonicalArtifacts.logPath);
   const provenancePath = path.resolve(options.provenancePath || canonicalArtifacts.provenancePath);
-  command.env.JSBRADGE_GODOTJS_BENCHMARK_OUTPUT = rawSamplePath;
+  command.env.GODOTTSX_GODOTJS_BENCHMARK_OUTPUT = rawSamplePath;
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   for (const filePath of [outputPath, rawSamplePath, logPath, provenancePath]) {
     assert.equal(fs.existsSync(filePath), false, `Refusing to overwrite benchmark artifact: ${filePath}`);
@@ -462,7 +462,7 @@ function projectGodotSource() {
     "",
     "[application]",
     "",
-    'config/name="JsBradge GodotJS Benchmark Core"',
+    'config/name="GodotTSX GodotJS Benchmark Core"',
     'run/main_scene="res://main.tscn"',
     'config/features=PackedStringArray("4.6")',
     "",
@@ -510,7 +510,7 @@ const {
   Control,
   Engine,
   GraphEdit,
-  JsBradgeBenchmarkEvidence,
+  GodotTSXBenchmarkEvidence,
   Node,
   Node3D,
   OS,
@@ -596,14 +596,14 @@ class GodotJsBenchmarkRunner extends Node {
   _ready() {
     try {
       const sample = createSample(this);
-      const evidence = new JsBradgeBenchmarkEvidence();
+      const evidence = new GodotTSXBenchmarkEvidence();
       if (!evidence.publish_raw_sample(JSON.stringify(sample, null, 2))) {
         throw new Error("GodotJS raw stream publish failed");
       }
-      console.log("[JsBradge][GodotJSBenchmark] raw sample published");
+      console.log("[GodotTSX][GodotJSBenchmark] raw sample published");
       this.get_tree().quit(0);
     } catch (error) {
-      console.error("[JsBradge][GodotJSBenchmark] failed: " + (error && error.stack ? error.stack : String(error)));
+      console.error("[GodotTSX][GodotJSBenchmark] failed: " + (error && error.stack ? error.stack : String(error)));
       this.get_tree().quit(1);
     }
   }
@@ -711,7 +711,7 @@ function createSample(owner) {
       godotVersion: godotVersion(),
       jsEngine: "v8",
       jsEngineVersion: String(require("godot-jsb").impl),
-      buildType: OS.get_environment("JSBRADGE_GODOTJS_BENCHMARK_BUILD_TYPE") || "release",
+      buildType: OS.get_environment("GODOTTSX_GODOTJS_BENCHMARK_BUILD_TYPE") || "release",
       device: {
         os: OS.get_name(),
         cpu: OS.get_processor_name() || "unknown-cpu",
@@ -861,7 +861,7 @@ function finalizeScenarioMeasurement(state, measurement) {
       allocBytesPerOp: null,
       peakMemoryBytes: null,
       observableResult,
-      comparableWithJsBradge: scenario.comparableWithJsBradge !== false,
+      comparableWithGodotTSX: scenario.comparableWithGodotTSX !== false,
       comparabilityNote: scenario.comparabilityNote || "",
       samplesNs: samplesNs.slice(),
     };
@@ -1031,7 +1031,7 @@ function runArrayCreatePushGetMutate(state, iterations) {
   let sink = 0;
   for (let i = 0; i < iterations; i += 1) {
     const array = new GArray();
-    array.push_back("JsBradgeBenchmarkMeta" + (i & 255));
+    array.push_back("GodotTSXBenchmarkMeta" + (i & 255));
     const value = String(array.get(0));
     array.set(0, value + "Mutated");
     sink += String(array.get(0)).length;
@@ -1049,11 +1049,11 @@ function runDictionaryCreateSetGetMutate(state, iterations) {
   let sink = 0;
   for (let i = 0; i < iterations; i += 1) {
     const dictionary = new GDictionary();
-    dictionary.set("jsbradge_benchmark_value", i & 255);
-    const value = Number(dictionary.get("jsbradge_benchmark_value"));
-    dictionary.set("jsbradge_benchmark_value", value + 1);
-    sink += Number(dictionary.get("jsbradge_benchmark_value"));
-    dictionary.erase("jsbradge_benchmark_value");
+    dictionary.set("godottsx_benchmark_value", i & 255);
+    const value = Number(dictionary.get("godottsx_benchmark_value"));
+    dictionary.set("godottsx_benchmark_value", value + 1);
+    sink += Number(dictionary.get("godottsx_benchmark_value"));
+    dictionary.erase("godottsx_benchmark_value");
     state.dictionaryContainers.push(dictionary);
   }
   return sink;
@@ -1144,8 +1144,8 @@ function videoAdapter() {
 
 function captureWindowsProcessScheduling(applyPolicy) {
   const processId = Number(OS.get_process_id());
-  const affinityMask = String(OS.get_environment("JSBRADGE_BENCHMARK_AFFINITY_MASK") || "");
-  const priorityClass = String(OS.get_environment("JSBRADGE_BENCHMARK_PRIORITY_CLASS") || "");
+  const affinityMask = String(OS.get_environment("GODOTTSX_BENCHMARK_AFFINITY_MASK") || "");
+  const priorityClass = String(OS.get_environment("GODOTTSX_BENCHMARK_PRIORITY_CLASS") || "");
   if (!/^0x[1-9a-f][0-9a-f]*$/.test(affinityMask)) throw new Error("GodotJS benchmark affinity policy invalid");
   if (!["Idle", "BelowNormal", "Normal", "AboveNormal", "High", "RealTime"].includes(priorityClass)) {
     throw new Error("GodotJS benchmark priority policy invalid");
@@ -1193,7 +1193,7 @@ function benchmarkLog(command, result, startedAt) {
     `startedAt=${startedAt}`,
     `command=${JSON.stringify([command.command, ...command.args])}`,
     `userEnvironment=${JSON.stringify(startupEnvironmentEvidence(command.env))}`,
-    `output=${command.env.JSBRADGE_GODOTJS_BENCHMARK_OUTPUT}`,
+    `output=${command.env.GODOTTSX_GODOTJS_BENCHMARK_OUTPUT}`,
     `exitCode=${result.status}`,
     "--- stdout ---",
     result.stdout || "",

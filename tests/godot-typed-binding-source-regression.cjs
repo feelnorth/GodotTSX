@@ -14,9 +14,9 @@ const repoRoot = path.resolve(__dirname, "..");
 const expectedFiles = [
   "js-core/generated/godot.typed.ids.ts",
   "js-core/generated/godot.typed.generated.ts",
-  "native/jsbradge_runtime/generated/godot_typed_binding_ids.h",
-  "native/jsbradge_runtime/generated/godot_typed_bindings.h",
-  "native/jsbradge_runtime/generated/godot_typed_bindings.cpp",
+  "native/godottsx_runtime/generated/godot_typed_binding_ids.h",
+  "native/godottsx_runtime/generated/godot_typed_bindings.h",
+  "native/godottsx_runtime/generated/godot_typed_bindings.cpp",
   "mini-game-host/shared-sdk/generated/godot-typed-abi.manifest.json",
 ];
 
@@ -30,7 +30,7 @@ for (const relativePath of expectedFiles) {
 const nativeBindings = readRepositoryGeneratedTypedBindings(repoRoot);
 const nativeBindingFiles = listGeneratedTypedBindingCppFiles(path.join(
   repoRoot,
-  "native/jsbradge_runtime/generated",
+  "native/godottsx_runtime/generated",
 ));
 if (nativeBindingFiles.length !== 21) {
   throw new Error(`Expected aggregate + 20 typed binding shards, got ${nativeBindingFiles.length}.`);
@@ -119,7 +119,7 @@ for (const [className, classManifest] of Object.entries(manifest.classes || {}))
   }
 }
 const nativeMethodBlocks = Array.from(nativeBindings.matchAll(
-  /JsBradgeTypedCallResult\s+jsb_typed_call_([A-Za-z0-9]+)_([A-Za-z0-9_]+)\([^]*?(?=\nJsBradgeTypedCallResult\s+jsb_typed_call_|\nJsBradgeTypedCallResult\s+jsb_typed_get_|\nJsBradgeTypedCallResult\s+jsb_typed_set_|\nJsBradgeTypedCallResult\s+jsb_typed_construct_|\nJsBradgeTypedCallResult\s+jsb_typed_connect_|$)/g,
+  /GodotTSXTypedCallResult\s+jsb_typed_call_([A-Za-z0-9]+)_([A-Za-z0-9_]+)\([^]*?(?=\nGodotTSXTypedCallResult\s+jsb_typed_call_|\nGodotTSXTypedCallResult\s+jsb_typed_get_|\nGodotTSXTypedCallResult\s+jsb_typed_set_|\nGodotTSXTypedCallResult\s+jsb_typed_construct_|\nGodotTSXTypedCallResult\s+jsb_typed_connect_|$)/g,
 ));
 const callvMembers = [];
 for (const match of nativeMethodBlocks) {
@@ -186,7 +186,7 @@ if (
 }
 fs.rmSync(nonRepoOutput, { recursive: true, force: true });
 fs.mkdirSync(nonRepoOutput, { recursive: true });
-fs.writeFileSync(path.join(nonRepoOutput, "package.json"), JSON.stringify({ name: "not-jsbradge" }, null, 2));
+fs.writeFileSync(path.join(nonRepoOutput, "package.json"), JSON.stringify({ name: "not-godottsx" }, null, 2));
 const nonRepoApiPath = path.join(nonRepoOutput, "layout-api.json");
 const nonRepoExposurePath = path.join(nonRepoOutput, "layout-exposure.json");
 fs.writeFileSync(nonRepoApiPath, JSON.stringify({
@@ -222,7 +222,7 @@ if (!fs.existsSync(path.join(nonRepoOutput, "godot.typed.ids.ts"))) {
   throw new Error("Non-repo package output should remain flat.");
 }
 if (fs.existsSync(path.join(nonRepoOutput, "js-core", "generated", "godot.typed.ids.ts"))) {
-  throw new Error("Non-repo package output must not be treated as JsBradge repo root.");
+  throw new Error("Non-repo package output must not be treated as GodotTSX repo root.");
 }
 
 console.log("Godot typed binding source regression passed.");

@@ -5,17 +5,17 @@
     require('./godot-sdk/index.js');
     require('./adapter/douyin-godot-adapter.js');
     const { createDouyinTypedAbiBridge } = require('./godot-typed-abi-adapter.js');
-    const runtimeRegistry = root.__jsbradgeDouyinRuntimeRegistry || {};
-    root.__jsbradgeDouyinRuntimeRegistry = runtimeRegistry;
-    root.__jsbradgeDouyinTypedAbiBridge = createDouyinTypedAbiBridge({
+    const runtimeRegistry = root.__godottsxDouyinRuntimeRegistry || {};
+    root.__godottsxDouyinRuntimeRegistry = runtimeRegistry;
+    root.__godottsxDouyinTypedAbiBridge = createDouyinTypedAbiBridge({
       tt: root.tt,
-      module: root.__jsbradgeGodotWasmModule,
-      dispatcher: root.__jsbradgeGodotTypedDispatcher,
+      module: root.__godottsxGodotWasmModule,
+      dispatcher: root.__godottsxGodotTypedDispatcher,
       registry: runtimeRegistry,
     });
   }
 
-  root.__jsbradgeDouyinBooted = true;
+  root.__godottsxDouyinBooted = true;
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = { booted: true, platform: 'douyin' };
   }

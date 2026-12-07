@@ -38,7 +38,7 @@ int wmain(int argc, wchar_t **argv) {
       DEBUG_ONLY_THIS_PROCESS | CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) return 3;
   std::printf("child=%lu\n", pi.dwProcessId);
   SymSetOptions(SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS | SYMOPT_FAIL_CRITICAL_ERRORS | SYMOPT_NO_PROMPTS);
-  SymInitialize(pi.hProcess, "C:\\__jsbradge_no_remote_symbols__", FALSE);
+  SymInitialize(pi.hProcess, "C:\\__godottsx_no_remote_symbols__", FALSE);
   std::map<DWORD64, std::wstring> modules;
   auto load = [&](HANDLE file, LPVOID base) {
     wchar_t name[32768]{};

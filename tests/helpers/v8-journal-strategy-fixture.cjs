@@ -5,15 +5,15 @@ const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_pro
 const h=require("./v8-journal-strategy-source.cjs");
 module.exports=function(){
  const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8");
- const b=read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),header=read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h"),client=read("native/jsbradge_runtime/core/jsbradge_engine_typed_host_client.cpp");
+ const b=read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"),header=read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h"),client=read("native/godottsx_runtime/core/godottsx_engine_typed_host_client.cpp");
  const take=(s,re)=>{const m=re.exec(s);assert.ok(m,String(re));return m[0];};
  const token=take(header,/^struct V8TypedReceiverTokenSnapshot \{[^]*?^\};/mu);
  const ownership=take(header,/^enum class V8TypedObjectOwnership[^]*?^\};/mu);
  const payload=take(b,/^struct V8FusedPostCallContext \{[^]*?^\};/mu).replace("host_context = {};","++payloads; host_context = {};");
  const production=[payload,h.take(b,"v8_fused_post_call_target_is_alive"),h.take(b,"prepare_v8_fused_post_call_context"),take(b,/^class ScopedV8FusedPostCallContext final \{[^]*?^\};/mu)].join("\n");
- const raw=h.take(client,"jsbradge_call_engine_typed_raw_ptrcall"),push=h.take(client,"jsbradge_push_engine_typed_post_call_context"),pop=h.take(client,"jsbradge_pop_engine_typed_post_call_context");
+ const raw=h.take(client,"godottsx_call_engine_typed_raw_ptrcall"),push=h.take(client,"godottsx_push_engine_typed_post_call_context"),pop=h.take(client,"godottsx_pop_engine_typed_post_call_context");
  const program=strategy=>String.raw`
-#include "native/jsbradge_runtime/core/jsbradge_engine_typed_host_client.h"
+#include "native/godottsx_runtime/core/godottsx_engine_typed_host_client.h"
 #include <array>
 #include <optional>
 #include <atomic>
@@ -30,7 +30,7 @@ module.exports=function(){
 #undef assert
 #define assert(x) do { if(!(x)) { std::fprintf(stderr,"contract:%d: %s\n",__LINE__,#x); std::exit(41); } } while(0)
 namespace godot {
-constexpr int JSBRADGE_TYPED_MAX_ARGS=16;
+constexpr int GODOTTSX_TYPED_MAX_ARGS=16;
 ${ownership}
 class V8TypedObjectArena;
 struct V8TypedObjectRecord;
@@ -45,21 +45,21 @@ struct V8TypedObjectRecord {
 static int payloads=0,capability_reads=0,host_reads=0,session_reads=0;
 static bool capability=true;
 static std::vector<std::string> events;
-static JsBradgeEngineTypedPostCallContextV1 *g_post_call_context=nullptr;
-static JsBradgeEngineTypedHostV1 typed_host{};
+static GodotTSXEngineTypedPostCallContextV1 *g_post_call_context=nullptr;
+static GodotTSXEngineTypedHostV1 typed_host{};
 static std::function<void()> hook;
 struct V8TypedObjectArena {
  bool journal=false,owned=true,owner=true;
- const JsBradgeObjectHostV1*host=nullptr;
- JsBradgeObjectHostSessionV1 session=reinterpret_cast<void*>(uintptr_t(1));
+ const GodotTSXObjectHostV1*host=nullptr;
+ GodotTSXObjectHostSessionV1 session=reinterpret_cast<void*>(uintptr_t(1));
  bool js_turn_journal_active()const{return journal;}
  bool is_owner_thread()const{return owner;}
  bool owns_record(V8TypedObjectRecord*)const{return owned;}
- const JsBradgeObjectHostV1 *engine_object_host_for_fused_call()const{++host_reads;return host;}
- JsBradgeObjectHostSessionV1 engine_object_host_session_for_fused_call()const{++session_reads;return session;}
+ const GodotTSXObjectHostV1 *engine_object_host_for_fused_call()const{++host_reads;return host;}
+ GodotTSXObjectHostSessionV1 engine_object_host_session_for_fused_call()const{++session_reads;return session;}
 };
-bool jsbradge_engine_typed_host_supports_fused_post_call(){++capability_reads;return capability;}
-const JsBradgeEngineTypedHostV1*jsbradge_engine_typed_host(){return &typed_host;}
+bool godottsx_engine_typed_host_supports_fused_post_call(){++capability_reads;return capability;}
+const GodotTSXEngineTypedHostV1*godottsx_engine_typed_host(){return &typed_host;}
 void note_engine_typed_host_call_result(bool ok){events.push_back(ok?"host.ok":"host.fail");}
 ${push}
 ${pop}
@@ -73,11 +73,11 @@ template<class Body> auto old_strategy(V8TypedObjectArena*arena,const V8MethodPo
 }
 }
 using namespace godot;
-static uint32_t query(JsBradgeObjectHostSessionV1,JsBradgeEngineObjectV1,JsBradgeObjectRecordV1,JsBradgeObjectBindingStateV1*){return 0;}
-static uint8_t unfused(JsBradgeEngineMethodHandleV1,void*,const void**,void*){
+static uint32_t query(GodotTSXObjectHostSessionV1,GodotTSXEngineObjectV1,GodotTSXObjectRecordV1,GodotTSXObjectBindingStateV1*){return 0;}
+static uint8_t unfused(GodotTSXEngineMethodHandleV1,void*,const void**,void*){
  events.push_back("native.raw");if(hook){auto f=std::move(hook);hook=nullptr;f();}return 1;
 }
-static uint8_t fused(JsBradgeEngineMethodHandleV1,void*,const void**,void*,const JsBradgeEngineTypedPostCallTargetV1*,uint32_t count){
+static uint8_t fused(GodotTSXEngineMethodHandleV1,void*,const void**,void*,const GodotTSXEngineTypedPostCallTargetV1*,uint32_t count){
  assert(count>0&&g_post_call_context&&g_post_call_context->consumed);events.push_back("native.fused:"+std::to_string(count));
  if(hook){auto f=std::move(hook);hook=nullptr;f();}return 1;
 }
@@ -85,7 +85,7 @@ enum class Outcome {NOT_APPLICABLE=0,DISPATCHED=1,TERMINAL=2};
 struct Result {std::vector<std::string>events;int payloads,capability,host,session;};
 int main(){
  typed_host.call_raw_ptrcall=unfused;typed_host.call_raw_ptrcall_with_binding_state=fused;
- JsBradgeObjectHostV1 host{};host.query_binding_state=query;int cases=0;
+ GodotTSXObjectHostV1 host{};host.query_binding_state=query;int cases=0;
  for(int journal=0;journal<2;journal++)for(int source=0;source<2;source++)for(int count:{0,1,2,16})for(int kind=0;kind<9;kind++)for(int reentry=0;reentry<5;reentry++){
   auto run=[&](bool newer){
    events.clear();payloads=capability_reads=host_reads=session_reads=0;capability=kind!=1;g_post_call_context=nullptr;hook=nullptr;
@@ -108,11 +108,11 @@ int main(){
      if(reentry==1)arena.journal=!arena.journal;
      if(reentry==2){records[0].native_destroyed.store(true);tokens[0].generation+=1;}
      if(reentry==3){const bool saved=arena.journal;arena.journal=true;
-      auto nested=[&](ScopedV8FusedPostCallContext*s){events.push_back(s&&s->context()?"nested.completed":"nested.empty");assert(jsbradge_call_engine_typed_raw_ptrcall(reinterpret_cast<void*>(1),reinterpret_cast<void*>(2),nullptr,nullptr));};
+      auto nested=[&](ScopedV8FusedPostCallContext*s){events.push_back(s&&s->context()?"nested.completed":"nested.empty");assert(godottsx_call_engine_typed_raw_ptrcall(reinterpret_cast<void*>(1),reinterpret_cast<void*>(2),nullptr,nullptr));};
       if(newer)dispatch_v8_method_post_call_strategy(&arena,targets,nested);else old_strategy(&arena,targets,nested);arena.journal=saved;
      }
     };
-    const bool ok=jsbradge_call_engine_typed_raw_ptrcall(reinterpret_cast<void*>(1),reinterpret_cast<void*>(2),nullptr,nullptr);assert(ok);
+    const bool ok=godottsx_call_engine_typed_raw_ptrcall(reinterpret_cast<void*>(1),reinterpret_cast<void*>(2),nullptr,nullptr);assert(ok);
     // Observe after native, including a mode change or a simulated invalidation.
     auto*context=scope?scope->context():nullptr;
     events.push_back(context?"post.fused":"post.unfused");events.push_back(arena.journal?"post.journal":"post.nojournal");
@@ -136,13 +136,13 @@ int main(){
  // itself. Only the unchanged raw client may consume it, as in the old route.
  V8TypedObjectArena arena;arena.host=&host;V8TypedObjectRecord record;V8TypedReceiverTokenSnapshot token{&arena,&record,1,1};
  {ScopedV8FusedPostCallContext outer(&arena,&token,1);auto*saved=g_post_call_context;assert(saved&&!saved->consumed);
-  arena.journal=true;dispatch_v8_method_post_call_strategy(&arena,{&token,nullptr,1},[&](ScopedV8FusedPostCallContext*s){assert(!s&&g_post_call_context==saved&&!saved->consumed);assert(jsbradge_call_engine_typed_raw_ptrcall(reinterpret_cast<void*>(1),reinterpret_cast<void*>(2),nullptr,nullptr));assert(g_post_call_context==saved&&saved->consumed&&saved->fused_completed);});
+  arena.journal=true;dispatch_v8_method_post_call_strategy(&arena,{&token,nullptr,1},[&](ScopedV8FusedPostCallContext*s){assert(!s&&g_post_call_context==saved&&!saved->consumed);assert(godottsx_call_engine_typed_raw_ptrcall(reinterpret_cast<void*>(1),reinterpret_cast<void*>(2),nullptr,nullptr));assert(g_post_call_context==saved&&saved->consumed&&saved->fused_completed);});
   assert(g_post_call_context==saved);
  }assert(!g_post_call_context);
  assert(cases==720);std::printf("journal strategy: %d old/new complete routing/resource-event comparisons, bool/enum/void, post-reentry and TLS lifetime; no timing\n",cases);
 }
 `;
- const settings=JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/jsbradge-v8-build-settings.json").replace(/^\uFEFF/,""));
+ const settings=JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json").replace(/^\uFEFF/,""));
  let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;i++)install=path.dirname(install);
  const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",`call "${path.join(install,"Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`],{encoding:"utf8",windowsHide:true,windowsVerbatimArguments:true,timeout:60000});assert.equal(setup.status,0,setup.stderr);
  const env={...process.env,VSLANG:"1033"};for(const l of setup.stdout.split(/\r?\n/u)){const at=l.indexOf("=");if(at>0)env[l.slice(0,at)]=l.slice(at+1);}

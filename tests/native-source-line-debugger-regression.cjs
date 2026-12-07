@@ -6,12 +6,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const runtimeHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.h"), "utf8");
-const runtimeSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.cpp"), "utf8");
-const scriptInstanceSource = fs.readFileSync(path.join(root, "native/jsbradge_runtime/godot/jsbradge_script_instance.cpp"), "utf8");
+const runtimeHeader = fs.readFileSync(path.join(root, "native/godottsx_runtime/core/godottsx_runtime.h"), "utf8");
+const runtimeSource = fs.readFileSync(path.join(root, "native/godottsx_runtime/core/godottsx_runtime.cpp"), "utf8");
+const scriptInstanceSource = fs.readFileSync(path.join(root, "native/godottsx_runtime/godot/godottsx_script_instance.cpp"), "utf8");
 const headlessValidationPath = path.join(root, "godot-js-bridge-demo/tests/headless_source_line_debugger_validation.gd");
 const headlessValidation = fs.readFileSync(headlessValidationPath, "utf8");
-const editorBundleManifest = JSON.parse(fs.readFileSync(path.join(root, "sample-game/editor-commercial-flow/jsbradge.bundle.json"), "utf8"));
+const editorBundleManifest = JSON.parse(fs.readFileSync(path.join(root, "sample-game/editor-commercial-flow/godottsx.bundle.json"), "utf8"));
 const editorEntry = fs.readFileSync(path.join(root, "sample-game/editor-commercial-flow/entry.js"), "utf8");
 
 assert.match(scriptInstanceSource, /get_source_member_lines/);
@@ -24,8 +24,8 @@ assert.match(runtimeHeader, /make_debug_probe_state/);
 assert.match(runtimeSource, /sourceMemberLines/);
 assert.match(runtimeSource, /debug_method_for_event/);
 assert.match(runtimeSource, /is_breakpoint_line_in_method_range/);
-assert.match(runtimeSource, /__jsbradgeNativeDebugState/);
-assert.match(runtimeSource, /__jsbradgeNativeDebugProbe/);
+assert.match(runtimeSource, /__godottsxNativeDebugState/);
+assert.match(runtimeSource, /__godottsxNativeDebugProbe/);
 assert.match(runtimeSource, /debugger_source_line_probe_pause/);
 assert.match(runtimeSource, /hitCondition/);
 assert.match(runtimeSource, /hitCount/);
@@ -59,9 +59,9 @@ assert.match(headlessValidation, /scopeTree/);
 assert.match(headlessValidation, /get_script_language_debug_snapshot/);
 assert.match(headlessValidation, /source_line_debugger_validation_passed/);
 
-assert.equal(editorBundleManifest.debugInstrumentation?.schemaVersion, "jsbradge-debug-instrumentation-v1");
+assert.equal(editorBundleManifest.debugInstrumentation?.schemaVersion, "godottsx-debug-instrumentation-v1");
 assert.equal(editorBundleManifest.debugInstrumentation?.mode, "source-line-probe");
-assert.match(editorEntry, /__jsbradgeNativeDebugProbe/);
+assert.match(editorEntry, /__godottsxNativeDebugProbe/);
 assert.match(editorEntry, /source-line-probe/);
 assert.match(editorEntry, /line:\s*21/);
 

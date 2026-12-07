@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 
-const CONFIG_FILE_NAME = "jsbradge.minigame.json";
+const CONFIG_FILE_NAME = "godottsx.minigame.json";
 
 function loadCommercialProjectIdentity(options = {}) {
   const frameworkRoot = path.resolve(options.frameworkRoot || path.resolve(__dirname, "..", ".."));
@@ -66,12 +66,12 @@ function loadMiniGameProjectConfig(options = {}) {
   assertConfig(raw, configPath, platform);
   const projectConfigSha256 = sha256File(configPath);
   const platformConfig = raw.platforms[platform];
-  const mainScene = stringOverride(env.JSBRADGE_GODOT_MAIN_SCENE, raw.mainScene);
+  const mainScene = stringOverride(env.GODOTTSX_GODOT_MAIN_SCENE, raw.mainScene);
   const profileName = stringOverride(
-    platform === "wechat" ? env.JSBRADGE_WECHAT_PROFILE : env.JSBRADGE_DOUYIN_PROFILE,
-    stringOverride(env.JSBRADGE_MINIGAME_PROFILE, raw.profileName || "default"),
+    platform === "wechat" ? env.GODOTTSX_WECHAT_PROFILE : env.GODOTTSX_DOUYIN_PROFILE,
+    stringOverride(env.GODOTTSX_MINIGAME_PROFILE, raw.profileName || "default"),
   );
-  const resourceSourceDirValue = stringOverride(env.JSBRADGE_MINIGAME_RESOURCE_SOURCE_DIR, raw.resourceSourceDir);
+  const resourceSourceDirValue = stringOverride(env.GODOTTSX_MINIGAME_RESOURCE_SOURCE_DIR, raw.resourceSourceDir);
   const appId = stringOverride(
     platform === "wechat" ? env.WECHAT_MINIGAME_APPID : env.DOUYIN_MINIGAME_APPID,
     platformConfig.appId,
@@ -81,7 +81,7 @@ function loadMiniGameProjectConfig(options = {}) {
   const webBuildDir = resolveProjectPath(projectRoot, raw.webBuildDir || "build/web");
   const outputDir = resolveProjectBuildOutputDir(
     projectRoot,
-    stringOverride(env.JSBRADGE_MINIGAME_OUTPUT_DIR, platformConfig.outputDir || `build/${platform}game`),
+    stringOverride(env.GODOTTSX_MINIGAME_OUTPUT_DIR, platformConfig.outputDir || `build/${platform}game`),
   );
   assertOutputDirectoryIsIsolated(outputDir, [
     { label: "Godot Web 导出目录", directory: webBuildDir },
@@ -160,11 +160,11 @@ function assertProjectIdentityConfig(config, configPath) {
 }
 
 function resolveExplicitProjectConfig(env) {
-  const explicitProjectRoot = String(env.JSBRADGE_GODOT_PROJECT_PATH || "").trim();
-  const explicitConfigPath = String(env.JSBRADGE_MINIGAME_CONFIG || "").trim();
+  const explicitProjectRoot = String(env.GODOTTSX_GODOT_PROJECT_PATH || "").trim();
+  const explicitConfigPath = String(env.GODOTTSX_MINIGAME_CONFIG || "").trim();
   if (!explicitProjectRoot && !explicitConfigPath) {
     throw new Error(
-      "商业命令必须显式设置 JSBRADGE_GODOT_PROJECT_PATH 或 JSBRADGE_MINIGAME_CONFIG；" +
+      "商业命令必须显式设置 GODOTTSX_GODOT_PROJECT_PATH 或 GODOTTSX_MINIGAME_CONFIG；" +
         "框架不会隐式选择示例项目。",
     );
   }
@@ -174,7 +174,7 @@ function resolveExplicitProjectConfig(env) {
     const projectConfigPath = path.join(projectRoot, CONFIG_FILE_NAME);
     if (!samePath(configPath, projectConfigPath)) {
       throw new Error(
-        `JSBRADGE_GODOT_PROJECT_PATH 与 JSBRADGE_MINIGAME_CONFIG 必须指向同一项目：` +
+        `GODOTTSX_GODOT_PROJECT_PATH 与 GODOTTSX_MINIGAME_CONFIG 必须指向同一项目：` +
           `项目配置应为 ${projectConfigPath}，实际为 ${configPath}。`,
       );
     }
@@ -182,7 +182,7 @@ function resolveExplicitProjectConfig(env) {
   if (!fs.existsSync(configPath)) {
     throw new Error(
       `缺少 ${CONFIG_FILE_NAME}：${configPath}。` +
-        "请设置 JSBRADGE_MINIGAME_CONFIG，或在 Godot 项目根目录添加该文件。",
+        "请设置 GODOTTSX_MINIGAME_CONFIG，或在 Godot 项目根目录添加该文件。",
     );
   }
   return { configPath, projectRoot };
@@ -228,7 +228,7 @@ function assertResolvedConfig(config, platform) {
     throw new Error(`小游戏 TypeScript 资源目录不存在：${config.resourceSourceDir}。`);
   }
   if (platform === "douyin" && !config.appId) {
-    throw new Error("抖音小游戏 appId 必须由 jsbradge.minigame.json 或 DOUYIN_MINIGAME_APPID 提供。");
+    throw new Error("抖音小游戏 appId 必须由 godottsx.minigame.json 或 DOUYIN_MINIGAME_APPID 提供。");
   }
 }
 

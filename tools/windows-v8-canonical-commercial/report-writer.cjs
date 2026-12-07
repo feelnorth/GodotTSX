@@ -31,12 +31,12 @@ const EVIDENCE_TOOL_IDS = Object.freeze([
   "benchmarkReportWriter",
   "benchmarkScenarioContract",
   "godotJsRunner",
-  "jsbradgeRunner",
+  "godottsxRunner",
   "statistics",
 ]);
 
 function createCanonicalCommercialReport(input, options = {}) {
-  const contractEvidence = options.contractEvidence || readCanonicalContractForMode(input?.artifacts?.jsbradgeRuntime?.typedHostMode);
+  const contractEvidence = options.contractEvidence || readCanonicalContractForMode(input?.artifacts?.godottsxRuntime?.typedHostMode);
   validateInputEnvelope(input, contractEvidence);
   const contract = contractEvidence.contract;
   const blockers = [];
@@ -64,7 +64,7 @@ function createCanonicalCommercialReport(input, options = {}) {
   );
   const longSession = createLongSessionEvidence(input.longSession, input, contract, blockers);
   const report = {
-    schema: "jsbradge-windows-v8-canonical-commercial-report-v1",
+    schema: "godottsx-windows-v8-canonical-commercial-report-v1",
     generatedAt: options.generatedAt || new Date().toISOString(),
     generatedBy: "tools/windows-v8-canonical-commercial/report-writer.cjs",
     contract: {
@@ -121,7 +121,7 @@ function createCanonicalCommercialReport(input, options = {}) {
 
 function validateInputEnvelope(input, contractEvidence) {
   assertPlainObject(input, "input");
-  assert.equal(input.schema, "jsbradge-windows-v8-canonical-commercial-input-v1");
+  assert.equal(input.schema, "godottsx-windows-v8-canonical-commercial-input-v1");
   assert.equal(input.contractSha256, contractEvidence.sha256, "input contract SHA mismatch");
   validateEvidenceTooling(input.evidenceTooling);
   validateSamplingProtocol(input.samplingProtocol, input, contractEvidence);
@@ -149,8 +149,8 @@ function validateInputEnvelope(input, contractEvidence) {
 function hasProfileEvidence(value) {
   return Object.hasOwn(value.samplingProtocol || {}, "bindingProfile") ||
     Object.hasOwn(value.samplingProtocol || {}, "sameV8VersionRequired") ||
-    Object.hasOwn(value.artifacts?.jsbradgeRuntime || {}, "bindingProfile") ||
-    Object.hasOwn(value.artifacts?.jsbradgeRuntime || {}, "v8BuildVersion") ||
+    Object.hasOwn(value.artifacts?.godottsxRuntime || {}, "bindingProfile") ||
+    Object.hasOwn(value.artifacts?.godottsxRuntime || {}, "v8BuildVersion") ||
     Object.hasOwn(value.artifacts?.godotjs || {}, "v8BuildVersion") ||
     (value.processPairs || []).some(pair => Object.hasOwn(pair, "bindingProfile") || Object.hasOwn(pair, "jsEngineVersions"));
 }
@@ -163,49 +163,49 @@ function normalizeV8VersionTag(value) {
 }
 
 function validateProfileEvidence(value) {
-  const profile = value.artifacts.jsbradgeRuntime.bindingProfile;
+  const profile = value.artifacts.godottsxRuntime.bindingProfile;
   assert.ok(profile === "compact" || profile === "speed", "Canonical binding profile must be explicit");
   assert.equal(value.samplingProtocol.bindingProfile, profile, "Canonical sampling/profile mismatch");
   assert.equal(value.samplingProtocol.sameV8VersionRequired, true, "Same V8 version qualification cannot be disabled");
-  for (const engine of ["jsbradgeRuntime", "godotjs"]) {
+  for (const engine of ["godottsxRuntime", "godotjs"]) {
     assert.match(value.artifacts[engine].v8BuildVersion, /^\d+\.\d+\.\d+\.\d+$/, `${engine} V8 build version missing`);
     assertSha(value.artifacts[engine].v8VersionHeaderSha256, `${engine} V8 header evidence missing`);
   }
   for (const pair of value.processPairs) {
     assert.equal(pair.bindingProfile, profile, `Mixed binding profile in process ${pair.processIndex}`);
-    assert.equal(pair.runtimeArtifactSha256, value.artifacts.jsbradgeRuntime.artifactSha256,
+    assert.equal(pair.runtimeArtifactSha256, value.artifacts.godottsxRuntime.artifactSha256,
       `Selected/observed Runtime artifact mismatch in process ${pair.processIndex}`);
     assertPlainObject(pair.jsEngineVersions, "Actual V8 version pair missing");
     normalizeV8VersionTag(pair.jsEngineVersions.godotjs);
-    normalizeV8VersionTag(pair.jsEngineVersions.jsbradge);
+    normalizeV8VersionTag(pair.jsEngineVersions.godottsx);
   }
 }
 
 function createComparisonQualification(value, expectedProcessPairs) {
   validateProfileEvidence(value);
-  const expected = { jsbradge: value.artifacts.jsbradgeRuntime.v8BuildVersion, godotjs: value.artifacts.godotjs.v8BuildVersion };
+  const expected = { godottsx: value.artifacts.godottsxRuntime.v8BuildVersion, godotjs: value.artifacts.godotjs.v8BuildVersion };
   const blockers = [];
-  if (expected.jsbradge !== expected.godotjs) blockers.push("comparison:v8-build-version-mismatch");
+  if (expected.godottsx !== expected.godotjs) blockers.push("comparison:v8-build-version-mismatch");
   if (value.processPairs.length !== expectedProcessPairs) blockers.push("comparison:actual-version-evidence-incomplete");
   const observed = value.processPairs.map(pair => {
-    const versions = { jsbradge: normalizeV8VersionTag(pair.jsEngineVersions.jsbradge),
+    const versions = { godottsx: normalizeV8VersionTag(pair.jsEngineVersions.godottsx),
       godotjs: normalizeV8VersionTag(pair.jsEngineVersions.godotjs) };
-    if (versions.jsbradge !== versions.godotjs) blockers.push(`comparison:actual-v8-version-mismatch:process-${pair.processIndex}`);
-    for (const engine of ["jsbradge", "godotjs"]) {
+    if (versions.godottsx !== versions.godotjs) blockers.push(`comparison:actual-v8-version-mismatch:process-${pair.processIndex}`);
+    for (const engine of ["godottsx", "godotjs"]) {
       if (versions[engine] !== expected[engine]) blockers.push(`comparison:v8-build-runtime-mismatch:${engine}:process-${pair.processIndex}`);
     }
     return { processIndex: pair.processIndex, ...versions };
   });
-  return { scope: "same-version-and-selected-artifact", bindingProfile: value.artifacts.jsbradgeRuntime.bindingProfile,
+  return { scope: "same-version-and-selected-artifact", bindingProfile: value.artifacts.godottsxRuntime.bindingProfile,
     buildVersions: expected, actualVersions: observed, passed: blockers.length === 0, blockers };
 }
 
 function validateSamplingProtocol(value, input, contractEvidence) {
   assertPlainObject(value, "samplingProtocol");
-  assert.equal(value.schema, "jsbradge-windows-v8-canonical-independent-process-sampling-v1");
+  assert.equal(value.schema, "godottsx-windows-v8-canonical-independent-process-sampling-v1");
   assert.equal(value.contractSha256, contractEvidence.sha256);
   assert.equal(value.commonHostArtifactSha256, input.artifacts.commonHost.artifactSha256);
-  assert.equal(value.runtimeArtifactSha256, input.artifacts.jsbradgeRuntime.artifactSha256);
+  assert.equal(value.runtimeArtifactSha256, input.artifacts.godottsxRuntime.artifactSha256);
   for (const key of [
     "independentProcessPerSample",
     "equivalentScenarioContract",
@@ -231,18 +231,18 @@ function validateEvidenceTooling(value) {
 }
 
 function validateArtifacts(artifacts, contract) {
-  assertPlainObject(artifacts.jsbradgeRuntime, "artifacts.jsbradgeRuntime");
-  const runtime = artifacts.jsbradgeRuntime;
-  assertSha(runtime.artifactSha256, "artifacts.jsbradgeRuntime.artifactSha256");
-  assertSha(runtime.sourceFingerprint, "artifacts.jsbradgeRuntime.sourceFingerprint");
-  assert.equal(runtime.platform, "windows", "artifacts.jsbradgeRuntime.platform");
-  assert.equal(runtime.arch, "x86_64", "artifacts.jsbradgeRuntime.arch");
-  assert.equal(runtime.target, contract.runtime.buildTarget, "artifacts.jsbradgeRuntime.target");
-  assert.equal(runtime.runtimeVariant, contract.runtime.runtimeVariant, "artifacts.jsbradgeRuntime.runtimeVariant");
-  assert.equal(runtime.lifetimeBackend, contract.runtime.lifetimeBackend, "artifacts.jsbradgeRuntime.lifetimeBackend");
-  assert.equal(runtime.testProbes, contract.runtime.testProbes, "artifacts.jsbradgeRuntime.testProbes");
-  assert.equal(runtime.typedHostMode, contract.runtime.typedHostMode, "artifacts.jsbradgeRuntime.typedHostMode");
-  assert.equal(runtime.provenanceVerified, true, "artifacts.jsbradgeRuntime.provenanceVerified");
+  assertPlainObject(artifacts.godottsxRuntime, "artifacts.godottsxRuntime");
+  const runtime = artifacts.godottsxRuntime;
+  assertSha(runtime.artifactSha256, "artifacts.godottsxRuntime.artifactSha256");
+  assertSha(runtime.sourceFingerprint, "artifacts.godottsxRuntime.sourceFingerprint");
+  assert.equal(runtime.platform, "windows", "artifacts.godottsxRuntime.platform");
+  assert.equal(runtime.arch, "x86_64", "artifacts.godottsxRuntime.arch");
+  assert.equal(runtime.target, contract.runtime.buildTarget, "artifacts.godottsxRuntime.target");
+  assert.equal(runtime.runtimeVariant, contract.runtime.runtimeVariant, "artifacts.godottsxRuntime.runtimeVariant");
+  assert.equal(runtime.lifetimeBackend, contract.runtime.lifetimeBackend, "artifacts.godottsxRuntime.lifetimeBackend");
+  assert.equal(runtime.testProbes, contract.runtime.testProbes, "artifacts.godottsxRuntime.testProbes");
+  assert.equal(runtime.typedHostMode, contract.runtime.typedHostMode, "artifacts.godottsxRuntime.typedHostMode");
+  assert.equal(runtime.provenanceVerified, true, "artifacts.godottsxRuntime.provenanceVerified");
 
   assertPlainObject(artifacts.godotjs, "artifacts.godotjs");
   assert.equal(artifacts.godotjs.sourceCommit, contract.comparator.sourceCommit, "artifacts.godotjs.sourceCommit");
@@ -288,7 +288,7 @@ function validateProcessPair(pair, contract) {
 
 function validateSourceEvidence(value, processIndex) {
   assertPlainObject(value, `processPair.${processIndex}.sourceEvidence`);
-  for (const engine of ["godotjs", "jsbradge"]) {
+  for (const engine of ["godotjs", "godottsx"]) {
     assertPlainObject(value[engine], `processPair.${processIndex}.sourceEvidence.${engine}`);
     for (const kind of ["sample", "rawSample", "log", "provenance"]) {
       const item = value[engine][kind];
@@ -313,7 +313,7 @@ function validateNamedMeasurements(measurements, expectedNames, label, workload 
     assertPlainObject(item, `${label}.${item?.name || "unknown"}`);
     assert.equal(item.observableMatched, true, `${label}.${item.name}.observableMatched`);
     assert.ok(Number.isSafeInteger(item.iterations) && item.iterations > 0, `${label}.${item.name}.iterations`);
-    for (const engine of ["jsbradge", "godotjs"]) {
+    for (const engine of ["godottsx", "godotjs"]) {
       assertPlainObject(item[engine], `${label}.${item.name}.${engine}`);
       for (const key of ["avgNs", "p50Ns", "p95Ns"]) {
         assertPositiveFinite(item[engine][key], `${label}.${item.name}.${engine}.${key}`);
@@ -412,13 +412,13 @@ function createCommercialWorkloadEvidence(pairs, contract, blockers) {
     let absolutePassed = true;
     if (workload.id === "frame_mixed") {
       absolute = {
-        maximumJsbradgeP50Ns: Math.max(...measurements.map(item => item.jsbradge.p50Ns)),
-        maximumJsbradgeP95Ns: Math.max(...measurements.map(item => item.jsbradge.p95Ns)),
+        maximumGodotTSXP50Ns: Math.max(...measurements.map(item => item.godottsx.p50Ns)),
+        maximumGodotTSXP95Ns: Math.max(...measurements.map(item => item.godottsx.p95Ns)),
         budget: structuredClone(contract.budgets.frameMixedAbsolute),
       };
       absolutePassed =
-        absolute.maximumJsbradgeP50Ns <= absolute.budget.p50NanosecondsMaximum &&
-        absolute.maximumJsbradgeP95Ns <= absolute.budget.p95NanosecondsMaximum;
+        absolute.maximumGodotTSXP50Ns <= absolute.budget.p50NanosecondsMaximum &&
+        absolute.maximumGodotTSXP95Ns <= absolute.budget.p95NanosecondsMaximum;
     }
     const passed = relativePassed && absolutePassed;
     if (!relativePassed) blockers.push(`workload:${workload.id}:relative-budget-exceeded`);
@@ -443,9 +443,9 @@ function createLongSessionEvidence(value, input, contract, blockers) {
     blockers.push("long-session:evidence-missing");
     return null;
   }
-  assert.equal(value.schema, "jsbradge-windows-v8-canonical-commercial-long-session-v1");
+  assert.equal(value.schema, "godottsx-windows-v8-canonical-commercial-long-session-v1");
   assert.equal(value.contractSha256, input.contractSha256);
-  assert.equal(value.runtimeArtifactSha256, input.artifacts.jsbradgeRuntime.artifactSha256);
+  assert.equal(value.runtimeArtifactSha256, input.artifacts.godottsxRuntime.artifactSha256);
   assert.equal(value.processCount, contract.longSession.processCount);
   assert.equal(value.cycleCount, contract.longSession.cycleCount);
   assert.ok(Array.isArray(value.workers) && value.workers.length === contract.longSession.processCount);
@@ -481,9 +481,9 @@ function createLongSessionEvidence(value, input, contract, blockers) {
 }
 
 function validateCanonicalCommercialReport(report, options = {}) {
-  const contractEvidence = options.contractEvidence || readCanonicalContractForMode(report?.artifacts?.jsbradgeRuntime?.typedHostMode);
+  const contractEvidence = options.contractEvidence || readCanonicalContractForMode(report?.artifacts?.godottsxRuntime?.typedHostMode);
   assertPlainObject(report, "report");
-  assert.equal(report.schema, "jsbradge-windows-v8-canonical-commercial-report-v1");
+  assert.equal(report.schema, "godottsx-windows-v8-canonical-commercial-report-v1");
   assert.equal(report.contract.sha256, contractEvidence.sha256);
   assert.equal(report.contract.version, contractEvidence.contract.contractVersion);
   assert.equal(report.runtimeModificationAllowed, false);
@@ -520,9 +520,9 @@ function validateCanonicalCommercialReport(report, options = {}) {
 }
 
 function measurementRatio(item) {
-  const rawRatio = item.jsbradge.avgNs / item.godotjs.avgNs;
+  const rawRatio = item.godottsx.avgNs / item.godotjs.avgNs;
   return {
-    jsbradge: structuredClone(item.jsbradge),
+    godottsx: structuredClone(item.godottsx),
     godotjs: structuredClone(item.godotjs),
     rawRatio,
   };

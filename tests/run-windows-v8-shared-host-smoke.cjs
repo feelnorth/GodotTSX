@@ -44,7 +44,7 @@ const hash = file => {
   finally { fs.closeSync(fd); }
   return result.digest("hex");
 };
-const evidence = { schema: "jsbradge-shared-v8-godotjs-smoke-v1", host, hostSha256: hash(host), fixtureSha256: hash(source),
+const evidence = { schema: "godottsx-shared-v8-godotjs-smoke-v1", host, hostSha256: hash(host), fixtureSha256: hash(source),
   exitStatus: child.status, signal: child.signal, error: child.error ? String(child.error) : null,
   expectedV8Version: builder.VERSION, report, timingCollected: false };
 fs.writeFileSync(path.join(runDir, "evidence.json"), JSON.stringify(evidence, null, 2) + "\n");
@@ -63,21 +63,21 @@ for (const bindingProfile of ["compact", "speed"]) for (const testProbes of [fal
   fs.writeFileSync(path.join(project, ".godot/global_script_class_cache.cfg"), "list=[]\n");
   fs.writeFileSync(path.join(project, ".godot/extension_list.cfg"), "res://runtime.gdextension\n");
   fs.writeFileSync(path.join(project, "runtime.gdextension"), [
-    "[configuration]", 'entry_symbol="jsbradge_runtime_library_init"', "compatibility_minimum=4.4", "[libraries]",
-    'windows.debug.x86_64="res://jsbradge_runtime.dll"', 'windows.release.x86_64="res://jsbradge_runtime.dll"', "",
+    "[configuration]", 'entry_symbol="godottsx_runtime_library_init"', "compatibility_minimum=4.4", "[libraries]",
+    'windows.debug.x86_64="res://godottsx_runtime.dll"', 'windows.release.x86_64="res://godottsx_runtime.dll"', "",
   ].join("\n"));
   const runtimeSha256 = hash(artifact.artifactPath);
   assert.equal(runtimeSha256, JSON.parse(fs.readFileSync(artifact.artifactPath + ".provenance.json", "utf8")).artifactSha256);
-  fs.copyFileSync(artifact.artifactPath, path.join(project, "jsbradge_runtime.dll"));
-  assert.equal(hash(path.join(project, "jsbradge_runtime.dll")), runtimeSha256);
-  fs.copyFileSync(path.join(__dirname, "fixtures/windows-v8-shared-dependency/jsbradge-version.gd"), path.join(project, "version.gd"));
+  fs.copyFileSync(artifact.artifactPath, path.join(project, "godottsx_runtime.dll"));
+  assert.equal(hash(path.join(project, "godottsx_runtime.dll")), runtimeSha256);
+  fs.copyFileSync(path.join(__dirname, "fixtures/windows-v8-shared-dependency/godottsx-version.gd"), path.join(project, "version.gd"));
   const processResult = cp.spawnSync(host, ["--headless", "--path", project, "--script", "res://version.gd"], {
     cwd: root, env: { ...process.env, APPDATA: path.join(project, "user-home"), XDG_CONFIG_HOME: path.join(project, "user-home/xdg-config"),
-      JSBRADGE_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required" }, encoding: "utf8", windowsHide: true, timeout: 60000, maxBuffer: 4 * 1024 * 1024,
+      GODOTTSX_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required" }, encoding: "utf8", windowsHide: true, timeout: 60000, maxBuffer: 4 * 1024 * 1024,
   });
   const processOutput = String(processResult.stdout || "") + String(processResult.stderr || "");
   fs.writeFileSync(path.join(project, "output.log"), processOutput);
-  const found = /shared_v8_jsbradge_report:(\{[^\r\n]+\})/.exec(processOutput);
+  const found = /shared_v8_godottsx_report:(\{[^\r\n]+\})/.exec(processOutput);
   const versionReport = found ? JSON.parse(found[1]) : null;
   const value = { bindingProfile, testProbes, runtimeSha256, hostSha256: evidence.hostSha256, exitStatus: processResult.status,
     error: processResult.error ? String(processResult.error) : null, report: versionReport, timingCollected: false };
@@ -87,5 +87,5 @@ for (const bindingProfile of ["compact", "speed"]) for (const testProbes of [fal
   assert.equal(versionReport.runtimeVersion, "v8 13.6.233.17");
   versions.push(value);
 }
-fs.writeFileSync(path.join(runDir, "versions.json"), JSON.stringify({ godotjs: report.runtimeVersion, jsbradge: versions, timingCollected: false }, null, 2) + "\n");
-console.log(JSON.stringify({ ok: true, ...evidence, jsbradgeVersions: versions, runDir }));
+fs.writeFileSync(path.join(runDir, "versions.json"), JSON.stringify({ godotjs: report.runtimeVersion, godottsx: versions, timingCollected: false }, null, 2) + "\n");
+console.log(JSON.stringify({ ok: true, ...evidence, godottsxVersions: versions, runDir }));

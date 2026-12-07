@@ -8,33 +8,33 @@ const bindingProfile=argv.find(a=>a.startsWith("--binding-profile="))?.split("="
 const defs=require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs"),a=defs.windowsV8RuntimeArtifactDefinition(root,{bindingProfile,testProbes});
 const fresh=defs.assertNativeRuntimeArtifactFresh({root,artifactPath:a.artifactPath,artifactLabel:a.artifactLabel,requireProvenance:true,expectedBuild:a.build,buildInputPaths:defs.windowsV8RuntimeBuildInputPaths(root)});assert.equal(fresh.fresh,true);
 const hash=p=>crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex"),dllHash=hash(a.artifactPath);
-const admission=process.env.JSBRADGE_OFFICIAL_GODOT_BIN
+const admission=process.env.GODOTTSX_OFFICIAL_GODOT_BIN
   ? require("./helpers/v8-validation-host.cjs").inspectCurrentValidationHost()
   : require("../tools/windows-v8-canonical-commercial/run-common-host-mechanisms.cjs").inspectCanonicalAdmission({bindingProfile});
-if (!process.env.JSBRADGE_OFFICIAL_GODOT_BIN) {
+if (!process.env.GODOTTSX_OFFICIAL_GODOT_BIN) {
   assert.equal(admission.artifactsValid,true);assert.equal(admission.preSamplingVersionQualified,true);
-  assert.equal(admission.commonHostProvenance.v8Dependency.kind,"shared-jsbradge-v8");
+  assert.equal(admission.commonHostProvenance.v8Dependency.kind,"shared-godottsx-v8");
 }
 const host=admission.commonHost.realPath;assert.equal(hash(host),admission.commonHostProvenance.artifactSha256);
 const out=path.join(root,".generated-checks/v8-container-receiver-once",Date.now()+"-"+bindingProfile+"-"+(testProbes?"probes":"release")),project=path.join(out,"project");fs.mkdirSync(project,{recursive:true});
 const write=(p,data)=>{fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,data,{flag:"wx"});};
-const modules=["jsbradge/generated/godot.typed.generated.js","jsbradge/generated/godot.typed.ids.js","jsbradge/generated/godot.full.generated.js","jsbradge/generated/godot.full.ids.js","jsbradge/godot-typed-api.js","jsbradge/godot-typed-internal.js","jsbradge/godot-runtime-context.js","jsbradge/godot-native-containers.js","jsbradge/godot-variant-types.js"];
+const modules=["godottsx/generated/godot.typed.generated.js","godottsx/generated/godot.typed.ids.js","godottsx/generated/godot.full.generated.js","godottsx/generated/godot.full.ids.js","godottsx/godot-typed-api.js","godottsx/godot-typed-internal.js","godottsx/godot-runtime-context.js","godottsx/godot-native-containers.js","godottsx/godot-variant-types.js"];
 const sdkSourceManifest=require("./helpers/v8-current-sdk.cjs")(root,path.join(project,"bundle"),modules,bindingProfile);
 write(path.join(project,"bundle/entry.js"),fs.readFileSync(path.join(__dirname,"fixtures/v8-container-receiver.cjs")));
-write(path.join(project,"bundle/jsbradge.bundle.json"),JSON.stringify({name:"container-receiver-correctness",entry:"entry.js",healthCheckFunction:"__containerReceiverHealth",modules:["entry.js",...modules],runtimeContract:"jsbradge-jsenv-v1",supportedBackends:["v8"]}));
+write(path.join(project,"bundle/godottsx.bundle.json"),JSON.stringify({name:"container-receiver-correctness",entry:"entry.js",healthCheckFunction:"__containerReceiverHealth",modules:["entry.js",...modules],runtimeContract:"godottsx-jsenv-v1",supportedBackends:["v8"]}));
 write(path.join(project,"addons/runtime/runtime.dll"),fs.readFileSync(a.artifactPath));
-write(path.join(project,"addons/runtime/runtime.gdextension"),'[configuration]\nentry_symbol="jsbradge_runtime_library_init"\ncompatibility_minimum="4.4"\n[libraries]\nwindows.debug.x86_64="res://addons/runtime/runtime.dll"\nwindows.release.x86_64="res://addons/runtime/runtime.dll"\n');
+write(path.join(project,"addons/runtime/runtime.gdextension"),'[configuration]\nentry_symbol="godottsx_runtime_library_init"\ncompatibility_minimum="4.4"\n[libraries]\nwindows.debug.x86_64="res://addons/runtime/runtime.dll"\nwindows.release.x86_64="res://addons/runtime/runtime.dll"\n');
 write(path.join(project,".godot/extension_list.cfg"),'res://addons/runtime/runtime.gdextension\n');
 write(path.join(project,".godot/global_script_class_cache.cfg"),'list=[]\n');
-write(path.join(project,"project.godot"),'config_version=5\n[application]\nconfig/name="JsBradge Benchmark Core"\nrun/flush_stdout_on_print=true\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n');
+write(path.join(project,"project.godot"),'config_version=5\n[application]\nconfig/name="GodotTSX Benchmark Core"\nrun/flush_stdout_on_print=true\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n');
 write(path.join(project,"tests/ref_gc.gd"),`extends SceneTree
 func _init() -> void:
   call_deferred("_run")
 func _run() -> void:
-  var runtime = ClassDB.instantiate("JsBradgeRuntime")
+  var runtime = ClassDB.instantiate("GodotTSXRuntime")
   root.add_child(runtime)
   runtime.initialize_runtime({"requestedEngine":"v8","runtimePlatform":"windows","dispatcherBackend":"native-typed-binding"})
-  var loaded = runtime.load_bundle_manifest({"manifestPath":"res://bundle/jsbradge.bundle.json","requestedEngine":"v8","runtimePlatform":"windows","dispatcherBackend":"native-typed-binding"})
+  var loaded = runtime.load_bundle_manifest({"manifestPath":"res://bundle/godottsx.bundle.json","requestedEngine":"v8","runtimePlatform":"windows","dispatcherBackend":"native-typed-binding"})
   if not loaded.get("ok",false):
     print("container_receiver_error:"+JSON.stringify(loaded)); quit(1); return
   var result = runtime.call_ts_instance("receiver.check",{})
@@ -45,7 +45,7 @@ func _run() -> void:
   quit(0 if result.get("ok",false) and native_checks.get("ok",false) else 1)
 `);
 const {buildStartupEnvironment,prepareStartupEnvironment}=require("../tools/windows-v8-benchmark-core/startup-environment.cjs");
-const env=buildStartupEnvironment("jsbradge",path.join(out,"identity"),process.env,{JSBRADGE_ENGINE_TYPED_HOST_MODE:"engine-typed-host-required"});prepareStartupEnvironment(env,"jsbradge");
+const env=buildStartupEnvironment("godottsx",path.join(out,"identity"),process.env,{GODOTTSX_ENGINE_TYPED_HOST_MODE:"engine-typed-host-required"});prepareStartupEnvironment(env,"godottsx");
 const launch=require("./helpers/v8-validation-launch.cjs").prepareValidationLaunch({executable:host,args:["--headless","--path",project,"--script","res://tests/ref_gc.gd","--quit-after","600"],cwd:root});
 const command=["-NoProfile","-NonInteractive","-File",path.join(__dirname,"helpers/run-bounded-godot-diagnostic.ps1"),"-GodotExecutable",launch.executable,"-ProjectDirectory",project,"-OutputDirectory",out,...(launch.packed?["-PackedValidation"]:[])];
 const r=cp.spawnSync("powershell.exe",command,{env,cwd:root,encoding:"utf8",windowsHide:true,timeout:80000,maxBuffer:4*1024*1024});

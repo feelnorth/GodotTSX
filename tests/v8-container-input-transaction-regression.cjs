@@ -1,7 +1,7 @@
 "use strict";
 // 转换后重新核对原 receiver；只锁接线与破坏变异，不代替实际 DLL 用例。
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
-const root=path.resolve(__dirname,".."),source=fs.readFileSync(path.join(root,"native/jsbradge_runtime/backends/v8/v8_native_variant_container_methods.cpp"),"utf8").replace(/\r\n/g,"\n");
+const root=path.resolve(__dirname,".."),source=fs.readFileSync(path.join(root,"native/godottsx_runtime/backends/v8/v8_native_variant_container_methods.cpp"),"utf8").replace(/\r\n/g,"\n");
 function body(s,name){const match=new RegExp("\\b(?:bool|void) "+name+"\\(").exec(s);assert.ok(match,name);const open=s.indexOf("{",match.index);let d=1,end=open+1;for(;d&&end<s.length;end++){if(s[end]==="{")d++;else if(s[end]==="}")d--;}assert.equal(d,0);return s.slice(open+1,end-1);}
 function verify(s){
  const guard=body(s,"validate_container_receiver_after_input");

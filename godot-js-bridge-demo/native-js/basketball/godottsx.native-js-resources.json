@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "tools/godot-native-js-resources/build-godot-native-js-resources.cjs",
+  "sourceDir": "sample-game/basketball",
+  "outputDir": "godot-js-bridge-demo/native-js/basketball",
+  "mode": "tsc",
+  "commercial": true,
+  "resources": [
+    "entry.js",
+    "entry.mjs.js",
+    "JSBallBehaviour.js",
+    "godottsx/async-module-loader.js",
+    "godottsx/behaviour-runtime.js",
+    "godottsx/generated/godot.full.generated.js",
+    "godottsx/generated/godot.full.ids.js",
+    "godottsx/generated/godot.full.public.js",
+    "godottsx/generated/godot.typed.generated.js",
+    "godottsx/generated/godot.typed.ids.js",
+    "godottsx/godot-native-containers.js",
+    "godottsx/godot-runtime-context.js",
+    "godottsx/godot-typed-api.js",
+    "godottsx/godot-typed-internal.js",
+    "godottsx/godot-variant-types.js",
+    "godottsx/godot.js",
+    "godottsx/index.js",
+    "godottsx/worker-runtime.js",
+    "JSGameManager.js",
+    "node_modules/godottsx/godot.js"
+  ],
+  "sourceManifestSha256": "0b2e1872fba7728b3b6bc23c8da218cb53df96a819b65479146a94e8e5c586e6",
+  "bundleManifestSha256": "39de19e5a89ba9fb832dbc52e09249b9a18c4048ebd1f826bb62466e4f8e670a"
+}

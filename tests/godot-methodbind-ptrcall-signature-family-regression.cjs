@@ -8,15 +8,15 @@ const { assertStaticMethodBindBinding } = require("./helpers/godot-ptrcall-bindi
 
 const root = path.resolve(__dirname, "..");
 const fastPath = JSON.parse(fs.readFileSync(path.join(root, ".generated/godot-typed-fast-path/godot-typed-fast-path-report.json"), "utf8"));
-const generatedCpp = fs.readFileSync(path.join(root, "native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp"), "utf8");
-const registryHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h"), "utf8");
-const registryCpp = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp"), "utf8");
-const typedClassIdHeader = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_typed_class_id.h"), "utf8");
-const typedClassIdCpp = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_typed_class_id.cpp"), "utf8");
-const runtimeCpp = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_runtime.cpp"), "utf8");
-const quickjsTypedBindings = fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/quickjs/quickjs_typed_bindings.cpp"), "utf8");
-const v8TypedBindings = fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"), "utf8");
-const jscTypedBindings = fs.readFileSync(path.join(root, "native/jsbradge_runtime/backends/javascriptcore/javascriptcore_typed_bindings.cpp"), "utf8");
+const generatedCpp = fs.readFileSync(path.join(root, "native/godottsx_runtime/generated/godot_ptrcall_bindings.cpp"), "utf8");
+const registryHeader = fs.readFileSync(path.join(root, "native/godottsx_runtime/core/godottsx_typed_binding_registry.h"), "utf8");
+const registryCpp = fs.readFileSync(path.join(root, "native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp"), "utf8");
+const typedClassIdHeader = fs.readFileSync(path.join(root, "native/godottsx_runtime/core/godottsx_typed_class_id.h"), "utf8");
+const typedClassIdCpp = fs.readFileSync(path.join(root, "native/godottsx_runtime/core/godottsx_typed_class_id.cpp"), "utf8");
+const runtimeCpp = fs.readFileSync(path.join(root, "native/godottsx_runtime/core/godottsx_runtime.cpp"), "utf8");
+const quickjsTypedBindings = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/quickjs/quickjs_typed_bindings.cpp"), "utf8");
+const v8TypedBindings = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"), "utf8");
+const jscTypedBindings = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/javascriptcore/javascriptcore_typed_bindings.cpp"), "utf8");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 
 for (const member of ["Object.get_class", "Object.has_signal", "AnimationPlayer.is_playing"]) {
@@ -46,11 +46,11 @@ assert.match(registryCpp, /parse_method_signature/);
 assert.match(registryCpp, /PtrcallMethodSignature/);
 assert.doesNotMatch(registryCpp, /method_signature_single_argument_type/);
 
-assert.match(typedClassIdHeader, /jsbradge_typed_class_id_for_object/);
+assert.match(typedClassIdHeader, /godottsx_typed_class_id_for_object/);
 assert.match(typedClassIdCpp, /visit_generated_godot_typed_classes/);
 assert.match(typedClassIdCpp, /object->get_class\(\)/);
 for (const source of [runtimeCpp, quickjsTypedBindings, v8TypedBindings, jscTypedBindings]) {
-  assert.match(source, /jsbradge_typed_class_id_for_object/);
+  assert.match(source, /godottsx_typed_class_id_for_object/);
   assert.doesNotMatch(source, /uint32_t typed_class_id_for_object\(/);
   assert.doesNotMatch(source, /uint32_t typed_class_id_for_runtime_object\(/);
 }

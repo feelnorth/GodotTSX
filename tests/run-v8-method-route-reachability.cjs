@@ -7,9 +7,9 @@ const runId = process.argv[2];
 assert.match(runId || "", /^windows-v8-canonical-mechanisms-\d{8}T\d{6}Z-\d+$/);
 assert.equal(process.argv.length, 3);
 const runRoot = path.join(root, ".generated-checks/windows-v8-canonical-commercial/mechanism-runs", runId);
-const provenancePath = path.join(runRoot, "slot-1/jsbradge/sample.json.provenance.json");
+const provenancePath = path.join(runRoot, "slot-1/godottsx/sample.json.provenance.json");
 const provenance = JSON.parse(fs.readFileSync(provenancePath, "utf8"));
-const projectInputs = path.join(runRoot, "slot-1/jsbradge/project");
+const projectInputs = path.join(runRoot, "slot-1/godottsx/project");
 const bundleRelative = "sample-game/windows-v8-benchmark/";
 const inputs = new Map(provenance.generatedInputs.files.map(file => [file.path, file]));
 const hash = bytes => crypto.createHash("sha256").update(bytes).digest("hex");
@@ -22,34 +22,34 @@ function readSealed(relative) {
   copiedInputs.push({path: relative, sha256: record.sha256});
   return bytes;
 }
-const manifest = JSON.parse(readSealed(bundleRelative + "jsbradge.bundle.json"));
+const manifest = JSON.parse(readSealed(bundleRelative + "godottsx.bundle.json"));
 const entry = readSealed(bundleRelative + "entry.js").toString("utf8");
 const method = entry.match(/function runMethodCall\(state, iterations\) \{[\s\S]*?\n  \}/)?.[0];
 assert.ok(method && method.includes("state.methodProbeNode.getChildCount()"));
 const out = path.join(root, ".generated-checks/v8-method-route-reachability", `${Date.now()}-${process.pid}`);
 const project = path.join(out, "project");
 const write = (file, value) => { fs.mkdirSync(path.dirname(file), {recursive: true}); fs.writeFileSync(file, value, {flag: "wx"}); };
-const modules = manifest.modules.filter(file => file.startsWith("jsbradge/") || file.startsWith("node_modules/jsbradge/"));
+const modules = manifest.modules.filter(file => file.startsWith("godottsx/") || file.startsWith("node_modules/godottsx/"));
 for (const file of modules) {
   assert.ok(!file.split(/[\\/]/).includes(".."));
   write(path.join(project, "bundle", file), readSealed(bundleRelative + file));
 }
 const fixturePath = path.join(__dirname, "fixtures/v8-method-route-reachability.cjs");
 write(path.join(project, "bundle/entry.js"), fs.readFileSync(fixturePath, "utf8").replace("/* SEALED_RUN_METHOD_CALL */", method));
-write(path.join(project, "bundle/jsbradge.bundle.json"), JSON.stringify({name: "method-route-reachability", entry: "entry.js", healthCheckFunction: "__methodRouteHealth", modules: ["entry.js", ...modules], runtimeContract: "jsbradge-jsenv-v1", supportedBackends: ["v8"]}));
-write(path.join(project, "addons/runtime/runtime.dll"), readSealed("benchmark/addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll"));
-write(path.join(project, "addons/runtime/runtime.gdextension"), '[configuration]\nentry_symbol="jsbradge_runtime_library_init"\ncompatibility_minimum="4.4"\n[libraries]\nwindows.release.x86_64="res://addons/runtime/runtime.dll"\n');
+write(path.join(project, "bundle/godottsx.bundle.json"), JSON.stringify({name: "method-route-reachability", entry: "entry.js", healthCheckFunction: "__methodRouteHealth", modules: ["entry.js", ...modules], runtimeContract: "godottsx-jsenv-v1", supportedBackends: ["v8"]}));
+write(path.join(project, "addons/runtime/runtime.dll"), readSealed("benchmark/addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"));
+write(path.join(project, "addons/runtime/runtime.gdextension"), '[configuration]\nentry_symbol="godottsx_runtime_library_init"\ncompatibility_minimum="4.4"\n[libraries]\nwindows.release.x86_64="res://addons/runtime/runtime.dll"\n');
 write(path.join(project, ".godot/extension_list.cfg"), "res://addons/runtime/runtime.gdextension\n");
 write(path.join(project, ".godot/global_script_class_cache.cfg"), "list=[]\n");
-write(path.join(project, "project.godot"), 'config_version=5\n[application]\nconfig/name="JsBradge Route Proof"\nrun/flush_stdout_on_print=true\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n');
+write(path.join(project, "project.godot"), 'config_version=5\n[application]\nconfig/name="GodotTSX Route Proof"\nrun/flush_stdout_on_print=true\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n');
 write(path.join(project, "tests/ref_gc.gd"), `extends SceneTree
 func _init() -> void:
   call_deferred("_run")
 func _run() -> void:
-  var runtime = ClassDB.instantiate("JsBradgeRuntime")
+  var runtime = ClassDB.instantiate("GodotTSXRuntime")
   root.add_child(runtime)
   runtime.initialize_runtime({"requestedEngine":"v8","runtimePlatform":"windows","dispatcherBackend":"native-typed-binding"})
-  var loaded = runtime.load_bundle_manifest({"manifestPath":"res://bundle/jsbradge.bundle.json","requestedEngine":"v8","runtimePlatform":"windows","dispatcherBackend":"native-typed-binding"})
+  var loaded = runtime.load_bundle_manifest({"manifestPath":"res://bundle/godottsx.bundle.json","requestedEngine":"v8","runtimePlatform":"windows","dispatcherBackend":"native-typed-binding"})
   var result = runtime.call_ts_instance("route.inspect",{}) if loaded.get("ok",false) else loaded
   runtime.dispose_runtime()
   var health = runtime.get_runtime_health()
@@ -60,8 +60,8 @@ func _run() -> void:
 const host = provenance.executable.realPath;
 assert.equal(hash(fs.readFileSync(host)), provenance.executable.sha256);
 const {buildStartupEnvironment, prepareStartupEnvironment} = require("../tools/windows-v8-benchmark-core/startup-environment.cjs");
-const env = buildStartupEnvironment("jsbradge", path.join(out, "identity"), process.env, {JSBRADGE_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required"});
-prepareStartupEnvironment(env, "jsbradge");
+const env = buildStartupEnvironment("godottsx", path.join(out, "identity"), process.env, {GODOTTSX_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required"});
+prepareStartupEnvironment(env, "godottsx");
 const command = ["-NoProfile", "-NonInteractive", "-File", path.join(__dirname, "helpers/run-bounded-godot-diagnostic.ps1"), "-GodotExecutable", host, "-ProjectDirectory", project, "-OutputDirectory", out];
 const child = cp.spawnSync("powershell.exe", command, {env, cwd: root, encoding: "utf8", windowsHide: true, timeout: 80000, maxBuffer: 4 * 1024 * 1024});
 const stdout = fs.existsSync(path.join(out, "stdout.log")) ? fs.readFileSync(path.join(out, "stdout.log"), "utf8") : "";

@@ -28,7 +28,7 @@ func _run() -> void:
 		_fail("v8_direct_dispatch_plan_invalid", plan_path)
 		return
 
-	var runtime := JsBradgeRuntime.new()
+	var runtime := GodotTSXRuntime.new()
 	runtime.name = "V8DirectDispatchClassIsolationRuntime"
 	root.add_child(runtime)
 	var host := Node.new()

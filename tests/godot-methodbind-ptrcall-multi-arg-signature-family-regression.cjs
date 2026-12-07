@@ -15,16 +15,16 @@ function read(relativePath) {
 }
 
 function extractMethodDispatchBody(registryCpp) {
-  const start = registryCpp.indexOf("bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_method");
-  const end = registryCpp.indexOf("bool JsBradgeTypedBindingRegistry::try_call_methodbind_ptrcall_property_get");
+  const start = registryCpp.indexOf("bool GodotTSXTypedBindingRegistry::try_call_methodbind_ptrcall_method");
+  const end = registryCpp.indexOf("bool GodotTSXTypedBindingRegistry::try_call_methodbind_ptrcall_property_get");
   assert.ok(start >= 0 && end > start, "method ptrcall dispatch body must be present.");
   return registryCpp.slice(start, end);
 }
 
 const report = JSON.parse(read(".generated/godot-typed-fast-path/godot-typed-fast-path-report.json"));
-const generatedCpp = read("native/jsbradge_runtime/generated/godot_ptrcall_bindings.cpp");
-const registryHeader = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h");
-const registryCpp = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
+const generatedCpp = read("native/godottsx_runtime/generated/godot_ptrcall_bindings.cpp");
+const registryHeader = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
+const registryCpp = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp");
 const packageJson = JSON.parse(read("package.json"));
 const methodDispatchBody = extractMethodDispatchBody(registryCpp);
 
@@ -73,10 +73,10 @@ for (const member of ["Node2D.move_local_x", "Node3D.look_at", "Control.get_them
   );
 }
 
-assert.match(registryHeader, /JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS\s*=\s*14/, "runtime must expose a fixed fourteen-argument ptrcall capacity.");
+assert.match(registryHeader, /GODOTTSX_METHODBIND_PTRCALL_MAX_ARGS\s*=\s*14/, "runtime must expose a fixed fourteen-argument ptrcall capacity.");
 assert.match(
   registryCpp,
-  /kMaxMethodBindPtrcallArgs\s*=\s*JSBRADGE_METHODBIND_PTRCALL_MAX_ARGS/,
+  /kMaxMethodBindPtrcallArgs\s*=\s*GODOTTSX_METHODBIND_PTRCALL_MAX_ARGS/,
   "runtime must use the shared fourteen-argument ptrcall capacity.",
 );
 assert.match(registryCpp, /struct\s+PtrcallMethodSignature/, "runtime must parse method signatures into a fixed-capacity structure.");

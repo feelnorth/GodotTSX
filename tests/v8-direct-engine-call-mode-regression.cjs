@@ -10,7 +10,7 @@ const generator = fs.readFileSync(
   "utf8",
 );
 const scons = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/SConstruct"),
+  path.join(root, "native/godottsx_runtime/SConstruct"),
   "utf8",
 );
 const diagnostic = fs.readFileSync(
@@ -20,12 +20,12 @@ const diagnostic = fs.readFileSync(
 
 assert.match(
   generator,
-  /JSBRADGE_DIRECT_GDEXTENSION_CALL/u,
+  /GODOTTSX_DIRECT_GDEXTENSION_CALL/u,
   "generated engine calls must have an explicit direct GDExtension mode gate",
 );
 assert.match(
   generator,
-  /JSBRADGE_DIRECT_GDEXTENSION_CALL[\s\S]*?engine_host_available/u,
+  /GODOTTSX_DIRECT_GDEXTENSION_CALL[\s\S]*?engine_host_available/u,
   "the direct mode must select the GDExtension branch before the Host ABI branch",
 );
 assert.match(
@@ -35,7 +35,7 @@ assert.match(
 );
 assert.match(
   scons,
-  /JSBRADGE_DIRECT_GDEXTENSION_CALL/u,
+  /GODOTTSX_DIRECT_GDEXTENSION_CALL/u,
   "SCons must define the direct engine call mode for the runtime",
 );
 assert.match(

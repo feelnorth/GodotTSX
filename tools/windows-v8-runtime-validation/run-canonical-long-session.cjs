@@ -15,10 +15,10 @@ const { inspectCurrentValidationHost } = require("../../tests/helpers/v8-validat
 const { prepareValidationLaunch } = require("../../tests/helpers/v8-validation-launch.cjs");
 const root = path.resolve(__dirname, "../.."), sampler = path.join(__dirname, "run-process-with-memory-sampling.ps1");
 const runtimeModule = "addons/runtime/runtime.dll";
-const runtimeInput = "benchmark/addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll";
-const modules = ["jsbradge/generated/godot.typed.generated.js", "jsbradge/generated/godot.typed.ids.js",
-  "jsbradge/generated/godot.full.generated.js", "jsbradge/generated/godot.full.ids.js", "jsbradge/godot-typed-api.js",
-  "jsbradge/godot-typed-internal.js", "jsbradge/godot-runtime-context.js", "jsbradge/godot-native-containers.js", "jsbradge/godot-variant-types.js"];
+const runtimeInput = "benchmark/addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll";
+const modules = ["godottsx/generated/godot.typed.generated.js", "godottsx/generated/godot.typed.ids.js",
+  "godottsx/generated/godot.full.generated.js", "godottsx/generated/godot.full.ids.js", "godottsx/godot-typed-api.js",
+  "godottsx/godot-typed-internal.js", "godottsx/godot-runtime-context.js", "godottsx/godot-native-containers.js", "godottsx/godot-variant-types.js"];
 function sha(p) {
   const fd = fs.openSync(p, "r"), buffer = Buffer.allocUnsafe(1048576), hash = crypto.createHash("sha256");
   try { for (;;) { const count = fs.readSync(fd, buffer, 0, buffer.length, null); if (!count) break; hash.update(buffer.subarray(0, count)); } return hash.digest("hex"); }
@@ -35,16 +35,16 @@ function resolvePublicInputs(formalRun, contract) {
   const report = validateCanonicalCommercialReport(readJson(reportPath), { contractEvidence: contract });
   assert.equal(report.comparisonQualification?.passed, true);
   assert.equal(report.processPairCount, contract.contract.sampling.processPairs);
-  const artifact = report.artifacts.jsbradgeRuntime;
+  const artifact = report.artifacts.godottsxRuntime;
   assert.equal(artifact.bindingProfile, "speed");
   assert.equal(artifact.typedHostMode, PUBLIC_TYPED_HOST_MODE);
   const [firstPair] = report.processPairs;
   assert.equal(firstPair.processIndex, 1);
   assert.equal(firstPair.provenanceVerified, true);
-  const sampleDirectory = path.join(formalRun, "slot-1/jsbradge");
+  const sampleDirectory = path.join(formalRun, "slot-1/godottsx");
   const sampleProvenancePath = path.join(sampleDirectory, "sample.json.provenance.json");
   const sampleProvenanceEvidence = evidence(sampleProvenancePath);
-  assert.equal(sampleProvenanceEvidence.sha256, firstPair.sourceEvidence.jsbradge.provenance.sha256);
+  assert.equal(sampleProvenanceEvidence.sha256, firstPair.sourceEvidence.godottsx.provenance.sha256);
   const sample = readJson(sampleProvenancePath);
   assert.equal(sample.runtimeArtifact.sha256, artifact.artifactSha256);
   const project = path.join(sampleDirectory, "project");
@@ -84,8 +84,8 @@ function resolvePublicInputs(formalRun, contract) {
 }
 
 function prepareTemplate(template, selection, spec) {
-  write(path.join(template, "project.godot"), 'config_version=5\n[application]\nconfig/name="JsBradge canonical long session"\nrun/flush_stdout_on_print=true\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n');
-  write(path.join(template, "addons/runtime/runtime.gdextension"), '[configuration]\nentry_symbol="jsbradge_runtime_library_init"\ncompatibility_minimum="4.4"\n[libraries]\nwindows.release.x86_64="res://addons/runtime/runtime.dll"\nwindows.debug.x86_64="res://addons/runtime/runtime.dll"\n');
+  write(path.join(template, "project.godot"), 'config_version=5\n[application]\nconfig/name="GodotTSX canonical long session"\nrun/flush_stdout_on_print=true\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n');
+  write(path.join(template, "addons/runtime/runtime.gdextension"), '[configuration]\nentry_symbol="godottsx_runtime_library_init"\ncompatibility_minimum="4.4"\n[libraries]\nwindows.release.x86_64="res://addons/runtime/runtime.dll"\nwindows.debug.x86_64="res://addons/runtime/runtime.dll"\n');
   fs.copyFileSync(selection.releasePath, path.join(template, runtimeModule), fs.constants.COPYFILE_EXCL);
   write(path.join(template, ".godot/extension_list.cfg"), "res://addons/runtime/runtime.gdextension\n");
   write(path.join(template, ".godot/global_script_class_cache.cfg"), "list=[]\n");
@@ -100,20 +100,20 @@ function prepareTemplate(template, selection, spec) {
     }),
   } : writeCurrentV8Sdk(root, path.join(template, "bundle"), modules, "speed");
   write(path.join(template, "bundle/entry.js"), entrySource(spec));
-  writeJson(path.join(template, "bundle/jsbradge.bundle.json"), { name: "canonical-long-session", entry: "entry.js",
-    healthCheckFunction: "__canonicalLongHealth", modules: ["entry.js", ...modules], runtimeContract: "jsbradge-jsenv-v1", supportedBackends: ["v8"] });
+  writeJson(path.join(template, "bundle/godottsx.bundle.json"), { name: "canonical-long-session", entry: "entry.js",
+    healthCheckFunction: "__canonicalLongHealth", modules: ["entry.js", ...modules], runtimeContract: "godottsx-jsenv-v1", supportedBackends: ["v8"] });
   write(path.join(template, "run.gd"), fixtureSource(spec));
   return sdk;
 }
 function environment(workerRoot, mode) {
   const user = path.join(workerRoot, "user-home"); fs.mkdirSync(path.join(user, "xdg-config"), { recursive: true });
   const env = { ...process.env, APPDATA: user, XDG_CONFIG_HOME: path.join(user, "xdg-config"),
-    JSBRADGE_ENGINE_TYPED_HOST_MODE: mode, JSBRADGE_EXPECTED_RUNTIME_ENGINE: "v8" };
+    GODOTTSX_ENGINE_TYPED_HOST_MODE: mode, GODOTTSX_EXPECTED_RUNTIME_ENGINE: "v8" };
   if (mode === PUBLIC_TYPED_HOST_MODE) {
     env.LOCALAPPDATA = path.join(user, "local");
-    env.JSBRADGE_V8_STRONG_NON_REF_WRAPPERS = "0";
+    env.GODOTTSX_V8_STRONG_NON_REF_WRAPPERS = "0";
   }
-  delete env.JSBRADGE_NATIVE_TRACE;
+  delete env.GODOTTSX_NATIVE_TRACE;
   return env;
 }
 function runWorker({ workerIndex, runRoot, template, selection, contract, sdk, packedLaunch, cancellationPath }) {
@@ -124,7 +124,7 @@ function runWorker({ workerIndex, runRoot, template, selection, contract, sdk, p
   const shared = packedLaunch ? [runtimeModule, packedLaunch.exe, packedLaunch.pack, ...modules.map(module => "bundle/" + module)] : [];
   const sharedSources = new Set(shared.map(file => path.join(template, file)));
   fs.cpSync(template, project, { recursive: true, errorOnExist: true, force: false,
-    filter: source => !sharedSources.has(source) && path.basename(source) !== ".jsbradge-launch" });
+    filter: source => !sharedSources.has(source) && path.basename(source) !== ".godottsx-launch" });
   for (const file of shared) fs.linkSync(path.join(template, file), path.join(project, file));
   const stdout = path.join(workerRoot, "godot.stdout.log"), stderr = path.join(workerRoot, "godot.stderr.log");
   const memoryPath = path.join(workerRoot, "os-memory-samples.json"), progressPath = path.join(workerRoot, "progress.jsonl");
@@ -148,10 +148,10 @@ function runWorker({ workerIndex, runRoot, template, selection, contract, sdk, p
     "-MaximumWorkingSetBytes", String(spec.maximumWorkingSetPeakBytes),
     "-MaximumPrivateBytes", String(spec.maximumPrivateBytesPeakBytes), "-CancellationPath", cancellationPath];
   const powershell = path.join(process.env.SystemRoot || "C:\\Windows", "System32/WindowsPowerShell/v1.0/powershell.exe");
-  const env = { ...environment(workerRoot, mode), JSBRADGE_CANONICAL_LONG_PROGRESS: progressPath,
-    JSBRADGE_CANONICAL_LONG_MEMORY_BOUNDARY: boundaryPath };
+  const env = { ...environment(workerRoot, mode), GODOTTSX_CANONICAL_LONG_PROGRESS: progressPath,
+    GODOTTSX_CANONICAL_LONG_MEMORY_BOUNDARY: boundaryPath };
   writeJson(path.join(workerRoot, "command.json"), { command, sampler: evidence(sampler), wrapper: { executable: powershell, args }, staged, sdkFiles, deployment,
-    typedHostMode: env.JSBRADGE_ENGINE_TYPED_HOST_MODE, strongNonRefWrappers: env.JSBRADGE_V8_STRONG_NON_REF_WRAPPERS });
+    typedHostMode: env.GODOTTSX_ENGINE_TYPED_HOST_MODE, strongNonRefWrappers: env.GODOTTSX_V8_STRONG_NON_REF_WRAPPERS });
   return new Promise(resolve => {
     const child = spawn(powershell, args, { cwd: root, env, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
     let wrapperOut = "", wrapperErr = "", spawnError = null;
@@ -251,7 +251,7 @@ async function main() {
   for (const file of sourceFiles) sourceUnchanged = sourceUnchanged && sha(path.join(root, file.path)) === file.sha256;
   for (const file of sdk.modules) sourceUnchanged = sourceUnchanged && sha(path.join(root, file.source)) === file.sourceSha256;
   const passed = results.every(r => r.passed) && unique.size === spec.processCount && sourceUnchanged;
-  const report = { schema: "jsbradge-windows-v8-canonical-commercial-long-session-v1", completedAt: new Date().toISOString(),
+  const report = { schema: "godottsx-windows-v8-canonical-commercial-long-session-v1", completedAt: new Date().toISOString(),
     contractSha256: contract.sha256, runtimeArtifactSha256: runtime.sha256, hostArtifactSha256: host.sha256,
     sourceFingerprint: selection.releaseProvenance.sourceFingerprint, processCount: spec.processCount, cycleCount: spec.cycleCount, typedHostMode: mode,
     processExecution: "independent-projects-concurrent-absolute-memory-only", performanceComparisonAllowed: false,

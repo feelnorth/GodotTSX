@@ -111,5 +111,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotFileSystemModule = exportsObject;
+  root.__godottsxGodotFileSystemModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

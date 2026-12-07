@@ -6,15 +6,15 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const runtimeRoot = path.join(root, "native", "jsbradge_runtime");
+const runtimeRoot = path.join(root, "native", "godottsx_runtime");
 const sconstructPath = path.join(runtimeRoot, "SConstruct");
 for (const relativePath of [
     "build/scons/runtime_sources.py",
     "build/scons/output_paths.py",
     "build/scons/v8_backend.py",
-    "include/jsbradge/native_js_runtime_backend.h",
-    "core/jsbradge_runtime.cpp",
-    "core/jsbradge_runtime.h",
+    "include/godottsx/native_js_runtime_backend.h",
+    "core/godottsx_runtime.cpp",
+    "core/godottsx_runtime.h",
     "core/unsupported_native_runtime_backend.cpp",
     "core/unsupported_native_runtime_backend.h",
     "backends/quickjs/quickjs_runtime.cpp",
@@ -60,7 +60,7 @@ const finalLayoutReady = fs.existsSync(path.join(runtimeRoot, "backends"));
 if (finalLayoutReady) {
     for (const filePath of coreFiles) {
         const source = fs.readFileSync(filePath, "utf8");
-        assert.doesNotMatch(source, /#include\s+[<"]jsbradge_script/i, `${relative(filePath)} must not include Godot script binding headers.`);
+        assert.doesNotMatch(source, /#include\s+[<"]godottsx_script/i, `${relative(filePath)} must not include Godot script binding headers.`);
         assert.doesNotMatch(source, /#include\s+[<"]register_types/i, `${relative(filePath)} must not include Godot registration headers.`);
     }
 

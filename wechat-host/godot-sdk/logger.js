@@ -25,9 +25,9 @@
       var safeSource = source || 'godot-sdk';
       var safePayload = payload || {};
 
-      if (typeof targetRoot.__jsbradgeEmitRuntimeLog === 'function') {
+      if (typeof targetRoot.__godottsxEmitRuntimeLog === 'function') {
         try {
-          targetRoot.__jsbradgeEmitRuntimeLog(safeLevel, safeSource, safePayload);
+          targetRoot.__godottsxEmitRuntimeLog(safeLevel, safeSource, safePayload);
           return safePayload;
         } catch (error) {
           if (diagnostics && typeof diagnostics.recordError === 'function') {
@@ -114,5 +114,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotLoggerModule = exportsObject;
+  root.__godottsxGodotLoggerModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

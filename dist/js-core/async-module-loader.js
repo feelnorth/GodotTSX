@@ -5,7 +5,7 @@ export function createAsyncModuleManifest(input) {
     }
     return {
         schemaVersion: 1,
-        contract: "jsbradge-async-module-v1",
+        contract: "godottsx-async-module-v1",
         modules: input.modules.map((entry) => ({
             id: entry.id,
             url: entry.url,
@@ -23,8 +23,8 @@ export function validateAsyncModuleManifest(value) {
     if (manifest.schemaVersion !== 1) {
         diagnostics.push({ code: "JSB_ASYNC_MODULE_MANIFEST_INVALID", message: "schemaVersion must be 1" });
     }
-    if (manifest.contract !== "jsbradge-async-module-v1") {
-        diagnostics.push({ code: "JSB_ASYNC_MODULE_MANIFEST_INVALID", message: "contract must be jsbradge-async-module-v1" });
+    if (manifest.contract !== "godottsx-async-module-v1") {
+        diagnostics.push({ code: "JSB_ASYNC_MODULE_MANIFEST_INVALID", message: "contract must be godottsx-async-module-v1" });
     }
     if (!Array.isArray(manifest.modules)) {
         diagnostics.push({ code: "JSB_ASYNC_MODULE_MANIFEST_INVALID", message: "modules must be an array" });

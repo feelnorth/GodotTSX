@@ -8,7 +8,7 @@ func _init() -> void:
 	await process_frame
 	await process_frame
 
-	var runtime: Node = scene.get_node_or_null("JsBradgeRuntime")
+	var runtime: Node = scene.get_node_or_null("GodotTSXRuntime")
 	var node: Node = scene.get_node_or_null("CommercialScriptedNode")
 	if runtime == null or node == null:
 		printerr("editor_debugger_scene_invalid")
@@ -72,7 +72,7 @@ func _init() -> void:
 		return
 
 	var protocol: Dictionary = runtime.call("get_debug_protocol_snapshot")
-	if String(protocol.get("protocolVersion", "")) != "jsbradge-debug-v1":
+	if String(protocol.get("protocolVersion", "")) != "godottsx-debug-v1":
 		printerr("editor_debugger_protocol_version_invalid")
 		quit(1)
 		return

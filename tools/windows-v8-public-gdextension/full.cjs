@@ -11,7 +11,7 @@ const output = path.join(root, "artifacts/windows-v8-public-gdextension", batch)
 fs.mkdirSync(output, {recursive: true});
 const runtime = process.argv[2];
 assert.ok(["release", "test-probes"].includes(runtime));
-assert.ok(process.env.JSBRADGE_OFFICIAL_GODOT_BIN, "本入口只验证明确选择的官方引擎。");
+assert.ok(process.env.GODOTTSX_OFFICIAL_GODOT_BIN, "本入口只验证明确选择的官方引擎。");
 const host = require("../../tests/helpers/v8-validation-host.cjs").inspectCurrentValidationHost();
 assert.equal(host.validationHostKind, "official-gdextension");
 const hash = text => crypto.createHash("sha256").update(text).digest("hex");

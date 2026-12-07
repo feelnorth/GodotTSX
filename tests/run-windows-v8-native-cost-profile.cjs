@@ -21,40 +21,40 @@ const useEtw = !cli.includes("--no-etw");
 // tail after `native_cost_done`. Keep this opt-in so historical diagnostics
 // retain their teardown contract while source-first investigations can bound
 // the profile to the workload process exit.
-const tightEtw = useEtw && process.env.JSBRADGE_NATIVE_COST_TIGHT_ETW === "1";
+const tightEtw = useEtw && process.env.GODOTTSX_NATIVE_COST_TIGHT_ETW === "1";
 // Allow an explicitly selected, provenance-validated diagnostic artifact. The
 // default remains the demo copy so existing callers keep their behavior; the
 // override lets source-first investigations use an isolated generated speed
 // DLL without overwriting a user's dirty demo binary.
 const runtime = path.resolve(
   root,
-  process.env.JSBRADGE_NATIVE_COST_RUNTIME ||
-    "godot-js-bridge-demo/addons/jsbradge_runtime/bin/windows/release-v8/jsbradge_runtime.dll",
+  process.env.GODOTTSX_NATIVE_COST_RUNTIME ||
+    "godot-js-bridge-demo/addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll",
 );
-const bindingProfile = process.env.JSBRADGE_NATIVE_COST_BINDING_PROFILE || "compact";
+const bindingProfile = process.env.GODOTTSX_NATIVE_COST_BINDING_PROFILE || "compact";
 assert.ok(bindingProfile === "compact" || bindingProfile === "speed");
-const testProbes = process.env.JSBRADGE_NATIVE_COST_TEST_PROBES === "1";
-const directEngineCalls = process.env.JSBRADGE_NATIVE_COST_DIRECT_ENGINE_CALLS === "1";
+const testProbes = process.env.GODOTTSX_NATIVE_COST_TEST_PROBES === "1";
+const directEngineCalls = process.env.GODOTTSX_NATIVE_COST_DIRECT_ENGINE_CALLS === "1";
 assert.ok(!directEngineCalls || bindingProfile === "speed");
-const valueFast = process.env.JSBRADGE_NATIVE_COST_VALUE_FAST === "1";
+const valueFast = process.env.GODOTTSX_NATIVE_COST_VALUE_FAST === "1";
 assert.ok(!valueFast || (bindingProfile === "speed" && !testProbes));
-const timingEnabled = process.env.JSBRADGE_NATIVE_COST_TIMING === "1";
+const timingEnabled = process.env.GODOTTSX_NATIVE_COST_TIMING === "1";
 assert.ok(cases !== "value-lifetime" || (!useEtw && !timingEnabled),
   "value-lifetime is exclusively a bounded non-timing correctness diagnostic");
 assert.ok(!cases?.startsWith("pin-saturat") || (!useEtw && !timingEnabled && testProbes && bindingProfile === "speed"),
   "pin saturation cases require speed test-probes, no ETW and no timing");
-const timedIterations = Number(process.env.JSBRADGE_NATIVE_COST_TIMED_ITERATIONS || "100000");
+const timedIterations = Number(process.env.GODOTTSX_NATIVE_COST_TIMED_ITERATIONS || "100000");
 assert.ok(!timingEnabled || (Number.isSafeInteger(timedIterations) && timedIterations > 0));
-const propertyMode = process.env.JSBRADGE_NATIVE_COST_PROPERTY_MODE || "full";
+const propertyMode = process.env.GODOTTSX_NATIVE_COST_PROPERTY_MODE || "full";
 assert.ok(["setter", "getter", "getter-length", "full"].includes(propertyMode));
-const signalMode = process.env.JSBRADGE_NATIVE_COST_SIGNAL_MODE || "full";
+const signalMode = process.env.GODOTTSX_NATIVE_COST_SIGNAL_MODE || "full";
 assert.ok(["connect-free", "connect-disconnect", "full", "baseline", "callable-wrapper", "typed"].includes(signalMode));
-const pipelinePhase = process.env.JSBRADGE_NATIVE_COST_PIPELINE_PHASE || "full";
+const pipelinePhase = process.env.GODOTTSX_NATIVE_COST_PIPELINE_PHASE || "full";
 assert.ok(["array", "dictionary", "property", "packed-byte", "packed-string", "packed-vector3", "packed-color", "full"].includes(pipelinePhase));
-const pipelineDisposeTyped = process.env.JSBRADGE_NATIVE_COST_PIPELINE_DISPOSE !== "0";
+const pipelineDisposeTyped = process.env.GODOTTSX_NATIVE_COST_PIPELINE_DISPOSE !== "0";
 const host = path.resolve(
   root,
-  process.env.JSBRADGE_NATIVE_COST_HOST ||
+  process.env.GODOTTSX_NATIVE_COST_HOST ||
     ".tools/godot-4.6.2-src/bin/godot.windows.editor.x86_64.exe",
 );
 const xperf = "C:/Program Files (x86)/Windows Kits/10/Windows Performance Toolkit/xperf.exe";
@@ -67,10 +67,10 @@ const freshness = assertNativeRuntimeArtifactFresh({ root, artifactPath: runtime
   buildInputPaths: windowsV8RuntimeBuildInputPaths(root) });
 assert.equal(freshness.fresh, true);
 const sdkRoot = path.join(root, "godot-js-bridge-demo/native-js/basketball");
-const sdkModules = ["jsbradge/generated/godot.typed.generated.js", "jsbradge/generated/godot.typed.ids.js",
-  "jsbradge/generated/godot.full.generated.js", "jsbradge/generated/godot.full.ids.js", "jsbradge/godot-typed-api.js",
-  "jsbradge/godot-typed-internal.js", "jsbradge/godot-runtime-context.js", "jsbradge/godot-native-containers.js",
-  "jsbradge/godot-variant-types.js"];
+const sdkModules = ["godottsx/generated/godot.typed.generated.js", "godottsx/generated/godot.typed.ids.js",
+  "godottsx/generated/godot.full.generated.js", "godottsx/generated/godot.full.ids.js", "godottsx/godot-typed-api.js",
+  "godottsx/godot-typed-internal.js", "godottsx/godot-runtime-context.js", "godottsx/godot-native-containers.js",
+  "godottsx/godot-variant-types.js"];
 const counts = { scalar: 8000000, identity: 4000000, values: 300000, lifecycle: 100000, "explicit-free": 100000, "parent-destroy": 100000, property: 100000, signal: 100000, pipeline: 600, "value-lifetime": 1024, "pin-saturation": 1024, "pin-saturated-churn": 1024 };
 fs.mkdirSync(runRoot, { recursive: true });
 function write(file, data) {
@@ -79,11 +79,11 @@ function write(file, data) {
 }
 function entrySource(kind, iterations, collectTiming) {
   return `"use strict";
-const ctx = require("./jsbradge/godot-runtime-context.js");
-const api = require("./jsbradge/godot-typed-api.js");
-const sdk = require("./jsbradge/generated/godot.typed.generated.js");
-require("./jsbradge/generated/godot.full.generated.js");
-require("./jsbradge/godot-native-containers.js");
+const ctx = require("./godottsx/godot-runtime-context.js");
+const api = require("./godottsx/godot-typed-api.js");
+const sdk = require("./godottsx/generated/godot.typed.generated.js");
+require("./godottsx/generated/godot.full.generated.js");
+require("./godottsx/godot-native-containers.js");
 ctx.setGodotRuntimeBridge(api.createGlobalTypedBindingBridge());
 let parent, child, propertyOwner, propertySource, signalCallback, signalCallable, signalCount = 0;
 let pipelineArrays, pipelineDictionaries, pipelinePacked, pipelinePackedKinds, pipelineTypedOwner, pipelineTypedSource;
@@ -94,7 +94,7 @@ const propertyMode = ${JSON.stringify(propertyMode)};
 const signalMode = ${JSON.stringify(signalMode)};
 const pipelinePhase = ${JSON.stringify(pipelinePhase)};
 const pipelineDisposeTyped = ${JSON.stringify(pipelineDisposeTyped)};
-const { CallableVariant } = require("./jsbradge/godot-variant-types.js");
+const { CallableVariant } = require("./godottsx/godot-variant-types.js");
 function ensure(value) { if (!value) throw new Error("native-cost semantic mismatch"); }
 function expectCode(fn, code) {
   let caught;
@@ -324,7 +324,7 @@ function profilePipeline(rounds) {
 }
 const loop = ${kind === "scalar" ? "profileScalar" : kind === "identity" ? "profileIdentity" : kind === "values" ? "profileValues" : kind === "lifecycle" ? "profileLifecycle" : kind === "explicit-free" ? "profileExplicitFree" : kind === "parent-destroy" ? "profileParentDestroy" : kind === "property" ? "profileProperty" : kind === "pipeline" ? "profilePipeline" : kind === "value-lifetime" ? "profileValueLifetime" : kind === "pin-saturation" ? "profilePinSaturation" : kind === "pin-saturated-churn" ? "profilePinSaturatedChurn" : "profileSignal"};
 globalThis.__nativeCostHealth = () => ({ ok: true });
-globalThis.__jsbradgeNativeDispatch = function(event) {
+globalThis.__godottsxNativeDispatch = function(event) {
   try {
     if (event.type === "cost.setup") {
       if (${JSON.stringify(kind)} === "pin-saturation" || ${JSON.stringify(kind)} === "pin-saturated-churn") {
@@ -340,7 +340,7 @@ globalThis.__jsbradgeNativeDispatch = function(event) {
         heldDictionary.set("resource", new sdk.Shader());
         heldPacked = new sdk.PackedByteArray(); heldPacked.push(23);
         retiredValues = [];
-        const factories = Object.getOwnPropertyDescriptor(globalThis, "__jsbradgeNativeContainerFactoriesV2").value;
+        const factories = Object.getOwnPropertyDescriptor(globalThis, "__godottsxNativeContainerFactoriesV2").value;
         for (const name of ["NodePath", "RID", "Callable", "Signal", "Array", "Dictionary", "PackedByteArray", "PackedInt32Array", "PackedInt64Array", "PackedFloat32Array", "PackedFloat64Array", "PackedStringArray", "PackedVector2Array", "PackedVector3Array", "PackedVector4Array", "PackedColorArray"]) {
           const value = new factories[name]();
           value.dispose(); expectCode(() => value.dispose(), "JSB_OBJECT_DISPOSED");
@@ -430,10 +430,10 @@ function fixtureSource(kind) {
 func _init() -> void:
   call_deferred("_run")
 func _run() -> void:
-  var runtime := JsBradgeRuntime.new()
+  var runtime := GodotTSXRuntime.new()
   root.add_child(runtime)
   runtime.initialize_runtime({"requestedEngine": "v8", "runtimePlatform": "windows", "dispatcherBackend": "native-typed-binding"})
-  var loaded: Dictionary = runtime.load_bundle_manifest({"manifestPath": "res://bundle/jsbradge.bundle.json", "requestedEngine": "v8", "runtimePlatform": "windows", "dispatcherBackend": "native-typed-binding"})
+  var loaded: Dictionary = runtime.load_bundle_manifest({"manifestPath": "res://bundle/godottsx.bundle.json", "requestedEngine": "v8", "runtimePlatform": "windows", "dispatcherBackend": "native-typed-binding"})
   if not loaded.get("ok", false):
     print("native_cost_error:%s" % JSON.stringify(loaded))
     quit(1)
@@ -479,7 +479,7 @@ func _run() -> void:
       if cycle < 2:
         # Reload with live values still owned by the old isolate. Do not
         # dispose them first: this exercises the real isolate/arena barrier.
-        var reloaded: Dictionary = runtime.load_bundle_manifest({"manifestPath": "res://bundle/jsbradge.bundle.json", "requestedEngine": "v8", "runtimePlatform": "windows", "dispatcherBackend": "native-typed-binding"})
+        var reloaded: Dictionary = runtime.load_bundle_manifest({"manifestPath": "res://bundle/godottsx.bundle.json", "requestedEngine": "v8", "runtimePlatform": "windows", "dispatcherBackend": "native-typed-binding"})
         print("native_cost_value_reload:%s" % JSON.stringify({"cycle": cycle, "result": reloaded, "health": runtime.get_runtime_health()}))
         if not reloaded.get("ok", false):
           quit(1)
@@ -505,22 +505,22 @@ func _run() -> void:
 function prepare(kind) {
   const dir = path.join(runRoot, kind), project = path.join(dir, "project");
   write(path.join(project, "project.godot"), 'config_version=5\n[application]\nconfig/name="native-cost-diagnostic"\n');
-  write(path.join(project, "addons/jsbradge_runtime/jsbradge_runtime.gdextension"),
-    '[configuration]\nentry_symbol="jsbradge_runtime_library_init"\ncompatibility_minimum=4.4\n[libraries]\nwindows.debug.x86_64="res://addons/jsbradge_runtime/jsbradge_runtime.dll"\nwindows.release.x86_64="res://addons/jsbradge_runtime/jsbradge_runtime.dll"\n');
-  write(path.join(project, ".godot/extension_list.cfg"), "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension\n");
-  fs.copyFileSync(runtime, path.join(project, "addons/jsbradge_runtime/jsbradge_runtime.dll"));
-  assert.equal(sha(path.join(project, "addons/jsbradge_runtime/jsbradge_runtime.dll")), runtimeSha256);
+  write(path.join(project, "addons/godottsx_runtime/godottsx_runtime.gdextension"),
+    '[configuration]\nentry_symbol="godottsx_runtime_library_init"\ncompatibility_minimum=4.4\n[libraries]\nwindows.debug.x86_64="res://addons/godottsx_runtime/godottsx_runtime.dll"\nwindows.release.x86_64="res://addons/godottsx_runtime/godottsx_runtime.dll"\n');
+  write(path.join(project, ".godot/extension_list.cfg"), "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n");
+  fs.copyFileSync(runtime, path.join(project, "addons/godottsx_runtime/godottsx_runtime.dll"));
+  assert.equal(sha(path.join(project, "addons/godottsx_runtime/godottsx_runtime.dll")), runtimeSha256);
   for (const module of sdkModules) {
     const destination = path.join(project, "bundle", module);
     if (kind === "signal" && signalMode === "callable-wrapper" &&
-        (module === "jsbradge/generated/godot.full.generated.js" ||
-         module === "jsbradge/godot-typed-api.js")) {
+        (module === "godottsx/generated/godot.full.generated.js" ||
+         module === "godottsx/godot-typed-api.js")) {
       // The checked-in demo bundle predates the arity-preserving Callable
       // facade.  This diagnostic needs the same generated surface used by
       // the commercial benchmark so Callable.create(Function) is a real
       // native wrapper rather than a null Callable.
       const typescript = require("typescript");
-      const sourcePath = module === "jsbradge/godot-typed-api.js"
+      const sourcePath = module === "godottsx/godot-typed-api.js"
         ? path.join(root, "js-core", "godot-typed-api.ts")
         : path.join(root, "js-core", "generated", "godot.full.generated.ts");
       const output = typescript.transpileModule(fs.readFileSync(sourcePath, "utf8"), {
@@ -547,9 +547,9 @@ function prepare(kind) {
   }
   const iterations = timingEnabled ? timedIterations : (useEtw ? counts[kind] : 1024);
   write(path.join(project, "bundle/entry.js"), entrySource(kind, iterations, timingEnabled));
-  write(path.join(project, "bundle/jsbradge.bundle.json"), JSON.stringify({ name: "native-cost", entry: "entry.js",
+  write(path.join(project, "bundle/godottsx.bundle.json"), JSON.stringify({ name: "native-cost", entry: "entry.js",
     healthCheckFunction: "__nativeCostHealth", modules: ["entry.js", ...sdkModules],
-    runtimeContract: "jsbradge-jsenv-v1", supportedBackends: ["v8"] }));
+    runtimeContract: "godottsx-jsenv-v1", supportedBackends: ["v8"] }));
   write(path.join(project, "run.gd"), fixtureSource(kind));
   fs.mkdirSync(path.join(project, "user-home/xdg-config"), { recursive: true });
   return { dir, project };
@@ -573,7 +573,7 @@ async function runCase(kind) {
   const command = { executable: host, args: ["--headless", "--path", project, "--script", "res://run.gd"] };
   const child = spawn(host, command.args, { cwd: root, windowsHide: true, env: { ...process.env,
     APPDATA: path.join(project, "user-home"), XDG_CONFIG_HOME: path.join(project, "user-home/xdg-config"),
-    JSBRADGE_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required", JSBRADGE_EXPECTED_RUNTIME_ENGINE: "v8" } });
+    GODOTTSX_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required", GODOTTSX_EXPECTED_RUNTIME_ENGINE: "v8" } });
   const watchdog = setTimeout(() => { failure = "diagnostic process timeout"; child.kill(); }, 180000);
   const onData = data => {
     output += data.toString();
@@ -608,7 +608,7 @@ async function runCase(kind) {
   const valueReloads = [...output.matchAll(/native_cost_value_reload:([^\r\n]+)/g)].map(match => JSON.parse(match[1]));
   const parsedResult = result ? JSON.parse(result) : null;
   const measuredElapsedUsec = timingEnabled ? Number(parsedResult?.result?.elapsedUsec) : null;
-  const evidence = { schema: "jsbradge-native-cost-diagnostic-v1", kind, command, pid: child.pid, status, failure,
+  const evidence = { schema: "godottsx-native-cost-diagnostic-v1", kind, command, pid: child.pid, status, failure,
     runtimeSha256, hostSha256, build: freshness.provenance.build,
     sourceFingerprint: freshness.provenance.sourceFingerprint,
     inputFingerprint: freshness.provenance.inputFingerprint,

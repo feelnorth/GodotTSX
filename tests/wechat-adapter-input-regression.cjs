@@ -121,10 +121,10 @@ assert.equal("ontouchstart" in sandbox, true);
 assert.equal("ontouchstart" in sandbox.document.documentElement, true);
 assert.equal(typeof sandbox.TouchEvent, "function");
 assert.equal(sandbox.navigator.maxTouchPoints >= 1, true);
-assert.equal(typeof sandbox.__jsbradgeInputProbeState, "function");
+assert.equal(typeof sandbox.__godottsxInputProbeState, "function");
 
-const initialProbe = sandbox.__jsbradgeInputProbeState();
-assert.equal(initialProbe.schemaVersion, "jsbradge-wechat-input-probe-v1");
+const initialProbe = sandbox.__godottsxInputProbeState();
+assert.equal(initialProbe.schemaVersion, "godottsx-wechat-input-probe-v1");
 assert.equal(initialProbe.touchEnvironment.window.ontouchstart, true);
 assert.equal(initialProbe.touchEnvironment.documentElement.ontouchstart, true);
 
@@ -223,15 +223,15 @@ assert.equal(initialProbe.touchEnvironment.documentElement.ontouchstart, true);
   };
   scopedGlobalsSandbox.globalThis = scopedGlobalsSandbox;
   vm.runInNewContext(source, scopedGlobalsSandbox, { filename: adapterPath });
-  assert.equal(typeof scopedGlobalsSandbox.__jsbradgeInputProbeState, "function");
-  assert.equal(typeof scopedGlobalsSandbox.window.__jsbradgeInputProbeState, "function");
-  assert.equal(typeof scopedGlobalsSandbox.self.__jsbradgeInputProbeState, "function");
-  assert.equal(typeof scopedGlobalsSandbox.GameGlobal.__jsbradgeInputProbeState, "function");
-  assert.equal(typeof scopedGlobalsSandbox.wx.__jsbradgeInputProbeState, "function");
-  assert.equal(typeof scopedGlobalsSandbox.console.__jsbradgeInputProbeState, "function");
-  assert.equal(scopedGlobalsSandbox.window.__jsbradgeInputProbeState, scopedGlobalsSandbox.__jsbradgeInputProbeState);
-  assert.equal(scopedGlobalsSandbox.GameGlobal.__jsbradgeWechatGodotAdapter, scopedGlobalsSandbox.__jsbradgeWechatGodotAdapter);
-  assert.equal(scopedGlobalsSandbox.wx.__jsbradgeWechatGodotAdapter, scopedGlobalsSandbox.__jsbradgeWechatGodotAdapter);
+  assert.equal(typeof scopedGlobalsSandbox.__godottsxInputProbeState, "function");
+  assert.equal(typeof scopedGlobalsSandbox.window.__godottsxInputProbeState, "function");
+  assert.equal(typeof scopedGlobalsSandbox.self.__godottsxInputProbeState, "function");
+  assert.equal(typeof scopedGlobalsSandbox.GameGlobal.__godottsxInputProbeState, "function");
+  assert.equal(typeof scopedGlobalsSandbox.wx.__godottsxInputProbeState, "function");
+  assert.equal(typeof scopedGlobalsSandbox.console.__godottsxInputProbeState, "function");
+  assert.equal(scopedGlobalsSandbox.window.__godottsxInputProbeState, scopedGlobalsSandbox.__godottsxInputProbeState);
+  assert.equal(scopedGlobalsSandbox.GameGlobal.__godottsxWechatGodotAdapter, scopedGlobalsSandbox.__godottsxWechatGodotAdapter);
+  assert.equal(scopedGlobalsSandbox.wx.__godottsxWechatGodotAdapter, scopedGlobalsSandbox.__godottsxWechatGodotAdapter);
 }
 
 sandbox.canvas.addEventListener("touchstart", event => canvasEvents.push({
@@ -255,7 +255,7 @@ if ("ontouchstart" in sandbox.document.documentElement) {
   sandbox.addEventListener("touchend", event => emscriptenStyleTouchEvents.push(event.type));
 }
 
-const registeredProbe = sandbox.__jsbradgeInputProbeState();
+const registeredProbe = sandbox.__godottsxInputProbeState();
 assert.equal(registeredProbe.listenerCounts.canvas.touchstart, 1);
 assert.equal(registeredProbe.listenerCounts.canvas.touchend, 1);
 assert.equal(registeredProbe.listenerCounts.window.touchstart, 2);
@@ -282,7 +282,7 @@ assert.deepEqual(nativeDispatchEvents, [
 ]);
 assert.deepEqual(windowEvents, [{ type: "touchstart", x: 123 }]);
 assert.deepEqual(emscriptenStyleTouchEvents, ["touchstart", "touchend"]);
-const dispatchedProbe = sandbox.__jsbradgeInputProbeState();
+const dispatchedProbe = sandbox.__godottsxInputProbeState();
 assert.equal(dispatchedProbe.wxCallbackCounts.touchstart, 1);
 assert.equal(dispatchedProbe.wxCallbackCounts.touchend, 1);
 assert.equal(dispatchedProbe.dispatchCounts.canvas.touchstart, 1);
@@ -291,17 +291,17 @@ assert.equal(dispatchedProbe.dispatchCounts.window.touchstart, 1);
 assert.equal(dispatchedProbe.lastEvents.some(event => event.kind === "wx-callback" && event.type === "touchstart"), true);
 assert.equal(dispatchedProbe.lastEvents.some(event => event.kind === "dispatch" && event.target === "canvas" && event.type === "touchstart"), true);
 assert.ok(
-  sandbox.__jsbradgeRuntimeLogs.some(
+  sandbox.__godottsxRuntimeLogs.some(
     entry => entry && entry.source === "wechat-input-lifecycle-event" && entry.detail && entry.detail.type === "touchstart",
   ),
 );
 assert.ok(
-  sandbox.__jsbradgeRuntimeLogs.some(
+  sandbox.__godottsxRuntimeLogs.some(
     entry => entry && entry.source === "wechat-input-wx-callback" && entry.detail && entry.detail.type === "touchstart",
   ),
 );
 assert.equal(
-  visibleConsoleInfos.some(args => args[0] === "[JsBradge]" && args[1] === "wechat-input-probe-state"),
+  visibleConsoleInfos.some(args => args[0] === "[GodotTSX]" && args[1] === "wechat-input-probe-state"),
   false,
   "WeChat input diagnostics must stay queryable but must not print visible console.info probe state by default.",
 );
@@ -456,10 +456,10 @@ assert.doesNotMatch(source, /createMouseCompatEvent|mousedown|mouseup/);
 assert.doesNotMatch(source, /dispatchGodotJsBehaviourTouchEvent|shootBall|spawnBall|basketball-ts-shot/);
 
 function verifyPureGenericFastSingletonHostAndDirectSlot() {
-  const compatPath = path.join(root, "wechat-host", "jsbradge-minigame-compat.js");
+  const compatPath = path.join(root, "wechat-host", "godottsx-minigame-compat.js");
   const compatSource = fs.readFileSync(compatPath, "utf8");
-  assert.doesNotMatch(source, /__jsbradgeWebInputState|0x20000000|classId\s*===\s*1026|213012/);
-  assert.doesNotMatch(compatSource, /__jsbradgeWebInputState|0x20000000|classId\s*===\s*1026|213012/);
+  assert.doesNotMatch(source, /__godottsxWebInputState|0x20000000|classId\s*===\s*1026|213012/);
+  assert.doesNotMatch(compatSource, /__godottsxWebInputState|0x20000000|classId\s*===\s*1026|213012/);
 
   let updateCallCount = 0;
   const observedPassthrough = [];
@@ -516,7 +516,7 @@ function verifyPureGenericFastSingletonHostAndDirectSlot() {
       onError() {},
     },
     wxRequire(modPath) {
-      if (modPath === "jsbradge_minigame_js_resources/entry.js") {
+      if (modPath === "godottsx_minigame_js_resources/entry.js") {
         return {
           createGodotJsBehaviourHost() {
             const instances = new Map();
@@ -527,8 +527,8 @@ function verifyPureGenericFastSingletonHostAndDirectSlot() {
                 instance: {
                   Update() {
                     updateCallCount += 1;
-                    observedPassthrough.push(compatSandbox.__jsbradgeFastSingletonHost.boolInt1(7001, 88002, 3));
-                    observedPassthrough.push(compatSandbox.__jsbradgeFastSingletonHost.boolInt1(9002, 99003, 7));
+                    observedPassthrough.push(compatSandbox.__godottsxFastSingletonHost.boolInt1(7001, 88002, 3));
+                    observedPassthrough.push(compatSandbox.__godottsxFastSingletonHost.boolInt1(9002, 99003, 7));
                   },
                 },
               });
@@ -559,12 +559,12 @@ function verifyPureGenericFastSingletonHostAndDirectSlot() {
   vm.runInNewContext(source, compatSandbox, { filename: adapterPath });
   vm.runInNewContext(compatSource, compatSandbox, { filename: compatPath });
 
-  assert.equal(compatSandbox.__jsbradgeWebInputState, undefined);
-  assert.equal(fakeGameGlobal.__jsbradgeWebInputState, undefined);
-  assert.equal(typeof fakeGameGlobal.__jsbradgeWebDirectTick, "function");
+  assert.equal(compatSandbox.__godottsxWebInputState, undefined);
+  assert.equal(fakeGameGlobal.__godottsxWebInputState, undefined);
+  assert.equal(typeof fakeGameGlobal.__godottsxWebDirectTick, "function");
 
   const handleBytes = encoder.encode("handle-slot-1");
-  compatSandbox.__jsbradgeWebDirectBindSlotUtf8(1, handleBytes, 0, handleBytes.length);
+  compatSandbox.__godottsxWebDirectBindSlotUtf8(1, handleBytes, 0, handleBytes.length);
 
   const recordedBridgeCalls = [];
   const fakeBridge = {
@@ -575,7 +575,7 @@ function verifyPureGenericFastSingletonHostAndDirectSlot() {
       return classId === 7001 && methodId === 88002 && arg0 === 3;
     },
   };
-  compatSandbox.__jsbradgeForwardMiniGameGodotEvent(
+  compatSandbox.__godottsxForwardMiniGameGodotEvent(
     {
       type: "godot.behaviour.start",
       payload: { handle: "handle-slot-1", className: "GenericManager" },
@@ -583,11 +583,11 @@ function verifyPureGenericFastSingletonHostAndDirectSlot() {
     () => fakeBridge,
   );
 
-  assert.ok(compatSandbox.__jsbradgeFastSingletonHost, "fastSingletonHost must be installed");
-  assert.equal(fakeGameGlobal.__jsbradgeFastSingletonHost, compatSandbox.__jsbradgeFastSingletonHost);
-  assert.equal("inputState" in compatSandbox.__jsbradgeFastSingletonHost, false);
+  assert.ok(compatSandbox.__godottsxFastSingletonHost, "fastSingletonHost must be installed");
+  assert.equal(fakeGameGlobal.__godottsxFastSingletonHost, compatSandbox.__godottsxFastSingletonHost);
+  assert.equal("inputState" in compatSandbox.__godottsxFastSingletonHost, false);
 
-  assert.equal(compatSandbox.__jsbradgeWebDirectTick(1, 2, 0.016), 1);
+  assert.equal(compatSandbox.__godottsxWebDirectTick(1, 2, 0.016), 1);
   assert.equal(updateCallCount, 1);
   assert.deepEqual(observedPassthrough, [1, 0]);
   assert.deepEqual(recordedBridgeCalls, [

@@ -45,12 +45,12 @@ const CONTAINER_BATCH_HEADER_BYTES = 32;
 const CONTAINER_OPERATION_BYTES = 152;
 const DEFAULT_RESPONSE_BYTES = 64 * 1024;
 const MAX_RESPONSE_BYTES = 256 * 1024 * 1024;
-const NATIVE_CONTAINER_FACTORY_PROPERTY = "__jsbradgeNativeContainerFactoryV1";
-const VARIANT_HANDLE = Symbol("jsbradge.variantHandle");
-const VARIANT_BRIDGE = Symbol("jsbradge.variantBridge");
-const VARIANT_DISPOSED = Symbol("jsbradge.variantDisposed");
-const PACKED_WIRE_KIND = Symbol("jsbradge.packedWireKind");
-const OBJECT_BRIDGE = Symbol("jsbradge.objectBridge");
+const NATIVE_CONTAINER_FACTORY_PROPERTY = "__godottsxNativeContainerFactoryV1";
+const VARIANT_HANDLE = Symbol("godottsx.variantHandle");
+const VARIANT_BRIDGE = Symbol("godottsx.variantBridge");
+const VARIANT_DISPOSED = Symbol("godottsx.variantDisposed");
+const PACKED_WIRE_KIND = Symbol("godottsx.packedWireKind");
+const OBJECT_BRIDGE = Symbol("godottsx.objectBridge");
 const publicContainerPrototypes = new WeakMap();
 const installedContainerFactories = new WeakMap();
 const SHARED_TEXT_ENCODER = typeof TextEncoder === "function" ? new TextEncoder() : null;
@@ -147,42 +147,42 @@ const CONTAINER_OPERATION = Object.freeze({
 });
 
 const REQUIRED_EXPORTS = Object.freeze([
-  "jsbradge_typed_abi_version",
-  "jsbradge_typed_abi_capabilities",
-  "jsbradge_typed_abi_runtime_id",
-  "jsbradge_typed_abi_dispatch_v2",
-  "jsbradge_typed_abi_resume_v2",
-  "jsbradge_typed_abi_discard_v2",
-  "jsbradge_typed_container_batch_read",
-  "jsbradge_typed_container_batch_write",
+  "godottsx_typed_abi_version",
+  "godottsx_typed_abi_capabilities",
+  "godottsx_typed_abi_runtime_id",
+  "godottsx_typed_abi_dispatch_v2",
+  "godottsx_typed_abi_resume_v2",
+  "godottsx_typed_abi_discard_v2",
+  "godottsx_typed_container_batch_read",
+  "godottsx_typed_container_batch_write",
 ]);
 
 const OPTIONAL_FAST_EXPORTS = Object.freeze([
-  "jsbradge_web_fast_call_0",
-  "jsbradge_web_fast_call_obj1",
-  "jsbradge_web_fast_call_vec3",
-  "jsbradge_web_fast_get_prop",
-  "jsbradge_web_fast_set_bool",
-  "jsbradge_web_fast_set_number",
-  "jsbradge_web_fast_set_vec3",
-  "jsbradge_web_fast_singleton_int1",
-  "jsbradge_web_fast_free_object",
-  "jsbradge_web_fast_call_bool1",
-  "jsbradge_web_fast_call_num1",
-  "jsbradge_web_fast_call_str1",
-  "jsbradge_web_fast_call_vec2",
-  "jsbradge_web_fast_call_num2",
-  "jsbradge_web_fast_call_vec3_2",
-  "jsbradge_web_fast_set_str",
-  "jsbradge_web_fast_set_vec2",
-  "jsbradge_web_fast_set_vec4",
-  "jsbradge_web_fast_set_obj",
-  "jsbradge_web_fast_construct",
-  "jsbradge_web_fast_singleton_0",
-  "jsbradge_web_fast_singleton_str1",
+  "godottsx_web_fast_call_0",
+  "godottsx_web_fast_call_obj1",
+  "godottsx_web_fast_call_vec3",
+  "godottsx_web_fast_get_prop",
+  "godottsx_web_fast_set_bool",
+  "godottsx_web_fast_set_number",
+  "godottsx_web_fast_set_vec3",
+  "godottsx_web_fast_singleton_int1",
+  "godottsx_web_fast_free_object",
+  "godottsx_web_fast_call_bool1",
+  "godottsx_web_fast_call_num1",
+  "godottsx_web_fast_call_str1",
+  "godottsx_web_fast_call_vec2",
+  "godottsx_web_fast_call_num2",
+  "godottsx_web_fast_call_vec3_2",
+  "godottsx_web_fast_set_str",
+  "godottsx_web_fast_set_vec2",
+  "godottsx_web_fast_set_vec4",
+  "godottsx_web_fast_set_obj",
+  "godottsx_web_fast_construct",
+  "godottsx_web_fast_singleton_0",
+  "godottsx_web_fast_singleton_str1",
 ]);
 
-const FAST_UNHANDLED = Symbol("jsbradge.fastUnhandled");
+const FAST_UNHANDLED = Symbol("godottsx.fastUnhandled");
 
 class TypedAbiBufferPool {
   constructor(capacity = 256, wasmMemory = null, typedAbiOffset = 0) {
@@ -584,18 +584,18 @@ function makeVariantRef(bridge, handle, packedWireKind) {
 }
 
 function createTypedAbiBridge(options = {}) {
-  const module = options.module || options.dispatcher || globalThis.__jsbradgeGodotWasmModule;
+  const module = options.module || options.dispatcher || globalThis.__godottsxGodotWasmModule;
   const native = resolveNativeContract(module);
-  const abiVersion = Number(native.exports.jsbradge_typed_abi_version());
+  const abiVersion = Number(native.exports.godottsx_typed_abi_version());
   if (abiVersion !== TYPED_ABI_V2_VERSION) {
     throw new Error(`JSB_TYPED_ABI_VERSION_MISMATCH: expected ${TYPED_ABI_V2_VERSION}, received ${abiVersion}.`);
   }
-  const capabilities = Number(native.exports.jsbradge_typed_abi_capabilities()) >>> 0;
+  const capabilities = Number(native.exports.godottsx_typed_abi_capabilities()) >>> 0;
   const missingCapabilities = TYPED_ABI_V2_REQUIRED_CAPABILITIES & ~capabilities;
   if (missingCapabilities !== 0) {
     throw new Error(`JSB_TYPED_ABI_CAPABILITY_MISSING: 0x${missingCapabilities.toString(16)}.`);
   }
-  const runtimeId = Number(native.exports.jsbradge_typed_abi_runtime_id()) >>> 0;
+  const runtimeId = Number(native.exports.godottsx_typed_abi_runtime_id()) >>> 0;
   const requestedRuntimeId = Number(options.runtimeId ?? module.runtimeId ?? runtimeId) >>> 0;
   if (runtimeId === 0) {
     throw new Error("JSB_TYPED_ABI_RUNTIME_NOT_FOUND: runtimeId is missing.");
@@ -616,7 +616,7 @@ function createTypedAbiBridge(options = {}) {
     : null;
 
   const bridge = {
-    abiContract: "jsbradge-typed-abi-v2",
+    abiContract: "godottsx-typed-abi-v2",
     abiVersion,
     capabilities,
     runtimeId,
@@ -625,7 +625,7 @@ function createTypedAbiBridge(options = {}) {
     fullApiAbiManifest: options.fullApiAbiManifest || fullApiAbiManifest,
     callTypedMethod(classId, objectHandle, methodId, args = EMPTY_CALL_ARGS) {
       if (native.fastExports && !native.scratchBusy && Array.isArray(args)) {
-        if (args.length === 0 && native.fastExports.jsbradge_web_fast_call_0) {
+        if (args.length === 0 && native.fastExports.godottsx_web_fast_call_0) {
           return dispatchFastCall0(bridge, native, classId, methodId, objectHandle);
         }
         if (args.length === 1) {
@@ -666,7 +666,7 @@ function createTypedAbiBridge(options = {}) {
     },
     constructObject(classId, className) {
       assertConstructibleObject(bridge.typedObjectModel, classId, className);
-      if (native.fastExports && native.fastExports.jsbradge_web_fast_construct && !native.scratchBusy) {
+      if (native.fastExports && native.fastExports.godottsx_web_fast_construct && !native.scratchBusy) {
         const fastObj = dispatchFastConstruct(bridge, native, classId);
         if (!fastObj || (typeof fastObj.objectHandle !== "number" && typeof fastObj.objectHandle !== "bigint")) {
           readObjectHandle(fastObj);
@@ -680,8 +680,8 @@ function createTypedAbiBridge(options = {}) {
       if (wrapperCache) {
         wrapperCache.delete(objectHandle);
       }
-      if (native.fastExports && native.fastExports.jsbradge_web_fast_free_object) {
-        const status = native.fastExports.jsbradge_web_fast_free_object(
+      if (native.fastExports && native.fastExports.godottsx_web_fast_free_object) {
+        const status = native.fastExports.godottsx_web_fast_free_object(
           bridge.runtimeId,
           handleLowBits(objectHandle),
           handleHighBits(objectHandle),
@@ -697,7 +697,7 @@ function createTypedAbiBridge(options = {}) {
       return bridge.freeObject(objectHandle);
     },
     getTypedProperty(classId, objectHandle, propertyId) {
-      if (native.fastExports && native.fastExports.jsbradge_web_fast_get_prop && !native.scratchBusy) {
+      if (native.fastExports && native.fastExports.godottsx_web_fast_get_prop && !native.scratchBusy) {
         return dispatchFastGetProp(bridge, native, classId, propertyId, objectHandle);
       }
       return dispatchCall(bridge, native, DISPATCH_OPERATION.PROPERTY_GET, classId, propertyId, objectHandle, EMPTY_CALL_ARGS, true);
@@ -716,15 +716,15 @@ function createTypedAbiBridge(options = {}) {
     },
     callSingletonTypedMethod(classId, methodId, args = EMPTY_CALL_ARGS) {
       if (native.fastExports && !native.scratchBusy && Array.isArray(args)) {
-        if (args.length === 0 && native.fastExports.jsbradge_web_fast_singleton_0) {
+        if (args.length === 0 && native.fastExports.godottsx_web_fast_singleton_0) {
           return dispatchFastSingleton0(bridge, native, classId, methodId);
         }
         if (args.length === 1) {
           const arg0 = args[0];
-          if (typeof arg0 === "number" && (arg0 | 0) === arg0 && native.fastExports.jsbradge_web_fast_singleton_int1) {
+          if (typeof arg0 === "number" && (arg0 | 0) === arg0 && native.fastExports.godottsx_web_fast_singleton_int1) {
             return dispatchFastSingletonInt1(bridge, native, classId, methodId, arg0 | 0);
           }
-          if (typeof arg0 === "string" && native.fastExports.jsbradge_web_fast_singleton_str1) {
+          if (typeof arg0 === "string" && native.fastExports.godottsx_web_fast_singleton_str1) {
             const fastRes = tryDispatchFastSingletonStr1(bridge, native, classId, methodId, arg0);
             if (fastRes !== FAST_UNHANDLED) {
               return fastRes;
@@ -1188,7 +1188,7 @@ function dispatchFastConstruct(bridge, native, classId) {
   ensureScratchBuffers(native, 0);
   native.scratchBusy = true;
   try {
-    const status = native.fastExports.jsbradge_web_fast_construct(
+    const status = native.fastExports.godottsx_web_fast_construct(
       bridge.runtimeId,
       Number(classId) >>> 0,
       native.fastOutPtr,
@@ -1203,7 +1203,7 @@ function dispatchFastCall0(bridge, native, classId, methodId, objectHandle) {
   ensureScratchBuffers(native, 0);
   native.scratchBusy = true;
   try {
-    const status = native.fastExports.jsbradge_web_fast_call_0(
+    const status = native.fastExports.godottsx_web_fast_call_0(
       bridge.runtimeId,
       Number(classId) >>> 0,
       Number(methodId) >>> 0,
@@ -1221,11 +1221,11 @@ function dispatchFastCall0(bridge, native, classId, methodId, objectHandle) {
 
 function tryDispatchFastCall1(bridge, native, classId, methodId, objectHandle, arg0) {
   const fast = native.fastExports;
-  if (typeof arg0 === "boolean" && fast.jsbradge_web_fast_call_bool1) {
+  if (typeof arg0 === "boolean" && fast.godottsx_web_fast_call_bool1) {
     ensureScratchBuffers(native, 0);
     native.scratchBusy = true;
     try {
-      const status = fast.jsbradge_web_fast_call_bool1(
+      const status = fast.godottsx_web_fast_call_bool1(
         bridge.runtimeId,
         Number(classId) >>> 0,
         Number(methodId) >>> 0,
@@ -1241,13 +1241,13 @@ function tryDispatchFastCall1(bridge, native, classId, methodId, objectHandle, a
       native.scratchBusy = false;
     }
   }
-  if (typeof arg0 === "number" && Number.isFinite(arg0) && fast.jsbradge_web_fast_call_num1) {
+  if (typeof arg0 === "number" && Number.isFinite(arg0) && fast.godottsx_web_fast_call_num1) {
     const isInt = Number.isInteger(arg0);
     if (!isInt || Number.isSafeInteger(arg0)) {
       ensureScratchBuffers(native, 0);
       native.scratchBusy = true;
       try {
-        const status = fast.jsbradge_web_fast_call_num1(
+        const status = fast.godottsx_web_fast_call_num1(
           bridge.runtimeId,
           Number(classId) >>> 0,
           Number(methodId) >>> 0,
@@ -1265,13 +1265,13 @@ function tryDispatchFastCall1(bridge, native, classId, methodId, objectHandle, a
       }
     }
   }
-  if (typeof arg0 === "string" && fast.jsbradge_web_fast_call_str1) {
+  if (typeof arg0 === "string" && fast.godottsx_web_fast_call_str1) {
     ensureScratchBuffers(native, 0);
     const byteLen = writeFastStringBytes(native, arg0);
     if (byteLen >= 0) {
       native.scratchBusy = true;
       try {
-        const status = fast.jsbradge_web_fast_call_str1(
+        const status = fast.godottsx_web_fast_call_str1(
           bridge.runtimeId,
           Number(classId) >>> 0,
           Number(methodId) >>> 0,
@@ -1289,11 +1289,11 @@ function tryDispatchFastCall1(bridge, native, classId, methodId, objectHandle, a
       }
     }
   }
-  if (isPlainObjectHandleValue(arg0) && fast.jsbradge_web_fast_call_obj1) {
+  if (isPlainObjectHandleValue(arg0) && fast.godottsx_web_fast_call_obj1) {
     ensureScratchBuffers(native, 0);
     native.scratchBusy = true;
     try {
-      const status = fast.jsbradge_web_fast_call_obj1(
+      const status = fast.godottsx_web_fast_call_obj1(
         bridge.runtimeId,
         Number(classId) >>> 0,
         Number(methodId) >>> 0,
@@ -1311,11 +1311,11 @@ function tryDispatchFastCall1(bridge, native, classId, methodId, objectHandle, a
       native.scratchBusy = false;
     }
   }
-  if (isPlainFiniteVec3Value(arg0) && fast.jsbradge_web_fast_call_vec3) {
+  if (isPlainFiniteVec3Value(arg0) && fast.godottsx_web_fast_call_vec3) {
     ensureScratchBuffers(native, 0);
     native.scratchBusy = true;
     try {
-      const status = fast.jsbradge_web_fast_call_vec3(
+      const status = fast.godottsx_web_fast_call_vec3(
         bridge.runtimeId,
         Number(classId) >>> 0,
         Number(methodId) >>> 0,
@@ -1333,11 +1333,11 @@ function tryDispatchFastCall1(bridge, native, classId, methodId, objectHandle, a
       native.scratchBusy = false;
     }
   }
-  if (isPlainFiniteVec2Value(arg0) && fast.jsbradge_web_fast_call_vec2) {
+  if (isPlainFiniteVec2Value(arg0) && fast.godottsx_web_fast_call_vec2) {
     ensureScratchBuffers(native, 0);
     native.scratchBusy = true;
     try {
-      const status = fast.jsbradge_web_fast_call_vec2(
+      const status = fast.godottsx_web_fast_call_vec2(
         bridge.runtimeId,
         Number(classId) >>> 0,
         Number(methodId) >>> 0,
@@ -1364,7 +1364,7 @@ function tryDispatchFastCall2(bridge, native, classId, methodId, objectHandle, a
     typeof arg1 === "number" &&
     Number.isFinite(arg0) &&
     Number.isFinite(arg1) &&
-    fast.jsbradge_web_fast_call_num2
+    fast.godottsx_web_fast_call_num2
   ) {
     const a0Int = Number.isInteger(arg0);
     const a1Int = Number.isInteger(arg1);
@@ -1372,7 +1372,7 @@ function tryDispatchFastCall2(bridge, native, classId, methodId, objectHandle, a
       ensureScratchBuffers(native, 0);
       native.scratchBusy = true;
       try {
-        const status = fast.jsbradge_web_fast_call_num2(
+        const status = fast.godottsx_web_fast_call_num2(
           bridge.runtimeId,
           Number(classId) >>> 0,
           Number(methodId) >>> 0,
@@ -1392,11 +1392,11 @@ function tryDispatchFastCall2(bridge, native, classId, methodId, objectHandle, a
       }
     }
   }
-  if (isPlainFiniteVec3Value(arg0) && isPlainFiniteVec3Value(arg1) && fast.jsbradge_web_fast_call_vec3_2) {
+  if (isPlainFiniteVec3Value(arg0) && isPlainFiniteVec3Value(arg1) && fast.godottsx_web_fast_call_vec3_2) {
     ensureScratchBuffers(native, 0);
     native.scratchBusy = true;
     try {
-      const status = fast.jsbradge_web_fast_call_vec3_2(
+      const status = fast.godottsx_web_fast_call_vec3_2(
         bridge.runtimeId,
         Number(classId) >>> 0,
         Number(methodId) >>> 0,
@@ -1424,7 +1424,7 @@ function dispatchFastGetProp(bridge, native, classId, propId, objectHandle) {
   ensureScratchBuffers(native, 0);
   native.scratchBusy = true;
   try {
-    const status = native.fastExports.jsbradge_web_fast_get_prop(
+    const status = native.fastExports.godottsx_web_fast_get_prop(
       bridge.runtimeId,
       Number(classId) >>> 0,
       Number(propId) >>> 0,
@@ -1442,8 +1442,8 @@ function dispatchFastGetProp(bridge, native, classId, propId, objectHandle) {
 
 function tryDispatchFastSetProp(bridge, native, classId, propId, objectHandle, value) {
   const fast = native.fastExports;
-  if (typeof value === "boolean" && fast.jsbradge_web_fast_set_bool) {
-    const status = fast.jsbradge_web_fast_set_bool(
+  if (typeof value === "boolean" && fast.godottsx_web_fast_set_bool) {
+    const status = fast.godottsx_web_fast_set_bool(
       bridge.runtimeId,
       Number(classId) >>> 0,
       Number(propId) >>> 0,
@@ -1454,7 +1454,7 @@ function tryDispatchFastSetProp(bridge, native, classId, propId, objectHandle, v
     assertNativeStatus(status, "typed property fast set_bool");
     return 0;
   }
-  if (typeof value === "number" && fast.jsbradge_web_fast_set_number) {
+  if (typeof value === "number" && fast.godottsx_web_fast_set_number) {
     if (!Number.isFinite(value)) {
       return FAST_UNHANDLED;
     }
@@ -1462,7 +1462,7 @@ function tryDispatchFastSetProp(bridge, native, classId, propId, objectHandle, v
     if (isInt && !Number.isSafeInteger(value)) {
       return FAST_UNHANDLED;
     }
-    const status = fast.jsbradge_web_fast_set_number(
+    const status = fast.godottsx_web_fast_set_number(
       bridge.runtimeId,
       Number(classId) >>> 0,
       Number(propId) >>> 0,
@@ -1474,13 +1474,13 @@ function tryDispatchFastSetProp(bridge, native, classId, propId, objectHandle, v
     assertNativeStatus(status, "typed property fast set_number");
     return 0;
   }
-  if (typeof value === "string" && fast.jsbradge_web_fast_set_str) {
+  if (typeof value === "string" && fast.godottsx_web_fast_set_str) {
     ensureScratchBuffers(native, 0);
     const byteLen = writeFastStringBytes(native, value);
     if (byteLen < 0) {
       return FAST_UNHANDLED;
     }
-    const status = fast.jsbradge_web_fast_set_str(
+    const status = fast.godottsx_web_fast_set_str(
       bridge.runtimeId,
       Number(classId) >>> 0,
       Number(propId) >>> 0,
@@ -1492,8 +1492,8 @@ function tryDispatchFastSetProp(bridge, native, classId, propId, objectHandle, v
     assertNativeStatus(status, "typed property fast set_str");
     return 0;
   }
-  if (isPlainObjectHandleValue(value) && fast.jsbradge_web_fast_set_obj) {
-    const status = fast.jsbradge_web_fast_set_obj(
+  if (isPlainObjectHandleValue(value) && fast.godottsx_web_fast_set_obj) {
+    const status = fast.godottsx_web_fast_set_obj(
       bridge.runtimeId,
       Number(classId) >>> 0,
       Number(propId) >>> 0,
@@ -1508,8 +1508,8 @@ function tryDispatchFastSetProp(bridge, native, classId, propId, objectHandle, v
   }
   if (value && typeof value === "object" && value.mode !== "inout") {
     const gt = value.__godotType;
-    if (!gt && isFiniteColor(value) && fast.jsbradge_web_fast_set_vec4) {
-      const status = fast.jsbradge_web_fast_set_vec4(
+    if (!gt && isFiniteColor(value) && fast.godottsx_web_fast_set_vec4) {
+      const status = fast.godottsx_web_fast_set_vec4(
         bridge.runtimeId,
         Number(classId) >>> 0,
         Number(propId) >>> 0,
@@ -1524,8 +1524,8 @@ function tryDispatchFastSetProp(bridge, native, classId, propId, objectHandle, v
       assertNativeStatus(status, "typed property fast set_color");
       return 0;
     }
-    if (gt === "Color" && isFiniteColor(value) && fast.jsbradge_web_fast_set_vec4) {
-      const status = fast.jsbradge_web_fast_set_vec4(
+    if (gt === "Color" && isFiniteColor(value) && fast.godottsx_web_fast_set_vec4) {
+      const status = fast.godottsx_web_fast_set_vec4(
         bridge.runtimeId,
         Number(classId) >>> 0,
         Number(propId) >>> 0,
@@ -1540,8 +1540,8 @@ function tryDispatchFastSetProp(bridge, native, classId, propId, objectHandle, v
       assertNativeStatus(status, "typed property fast set_color");
       return 0;
     }
-    if ((gt === "Quaternion" || gt === "Vector4" || !gt) && isFiniteVec4(value) && !isFiniteColor(value) && fast.jsbradge_web_fast_set_vec4) {
-      const status = fast.jsbradge_web_fast_set_vec4(
+    if ((gt === "Quaternion" || gt === "Vector4" || !gt) && isFiniteVec4(value) && !isFiniteColor(value) && fast.godottsx_web_fast_set_vec4) {
+      const status = fast.godottsx_web_fast_set_vec4(
         bridge.runtimeId,
         Number(classId) >>> 0,
         Number(propId) >>> 0,
@@ -1556,8 +1556,8 @@ function tryDispatchFastSetProp(bridge, native, classId, propId, objectHandle, v
       assertNativeStatus(status, "typed property fast set_vec4");
       return 0;
     }
-    if (isPlainFiniteVec3Value(value) && fast.jsbradge_web_fast_set_vec3) {
-      const status = fast.jsbradge_web_fast_set_vec3(
+    if (isPlainFiniteVec3Value(value) && fast.godottsx_web_fast_set_vec3) {
+      const status = fast.godottsx_web_fast_set_vec3(
         bridge.runtimeId,
         Number(classId) >>> 0,
         Number(propId) >>> 0,
@@ -1570,8 +1570,8 @@ function tryDispatchFastSetProp(bridge, native, classId, propId, objectHandle, v
       assertNativeStatus(status, "typed property fast set_vec3");
       return 0;
     }
-    if (isPlainFiniteVec2Value(value) && fast.jsbradge_web_fast_set_vec2) {
-      const status = fast.jsbradge_web_fast_set_vec2(
+    if (isPlainFiniteVec2Value(value) && fast.godottsx_web_fast_set_vec2) {
+      const status = fast.godottsx_web_fast_set_vec2(
         bridge.runtimeId,
         Number(classId) >>> 0,
         Number(propId) >>> 0,
@@ -1591,7 +1591,7 @@ function dispatchFastSingleton0(bridge, native, classId, methodId) {
   ensureScratchBuffers(native, 0);
   native.scratchBusy = true;
   try {
-    const status = native.fastExports.jsbradge_web_fast_singleton_0(
+    const status = native.fastExports.godottsx_web_fast_singleton_0(
       bridge.runtimeId,
       Number(classId) >>> 0,
       Number(methodId) >>> 0,
@@ -1613,7 +1613,7 @@ function tryDispatchFastSingletonStr1(bridge, native, classId, methodId, arg0) {
   }
   native.scratchBusy = true;
   try {
-    const status = native.fastExports.jsbradge_web_fast_singleton_str1(
+    const status = native.fastExports.godottsx_web_fast_singleton_str1(
       bridge.runtimeId,
       Number(classId) >>> 0,
       Number(methodId) >>> 0,
@@ -1633,7 +1633,7 @@ function dispatchFastSingletonInt1(bridge, native, classId, methodId, arg0) {
   ensureScratchBuffers(native, 0);
   native.scratchBusy = true;
   try {
-    const status = native.fastExports.jsbradge_web_fast_singleton_int1(
+    const status = native.fastExports.godottsx_web_fast_singleton_int1(
       bridge.runtimeId,
       Number(classId) >>> 0,
       Number(methodId) >>> 0,
@@ -1652,13 +1652,13 @@ function handleDispatchContinuation(bridge, native, responsePointer, responseSiz
   const continuation = readResizeResponse(native.view(), responsePointer, responseSize);
   const resumedPointer = Number(native.malloc(continuation.requiredBytes)) >>> 0;
   if (resumedPointer === 0) {
-    native.exports.jsbradge_typed_abi_discard_v2(bridge.runtimeId, continuation.continuationId);
+    native.exports.godottsx_typed_abi_discard_v2(bridge.runtimeId, continuation.continuationId);
     throw new Error("JSB_TYPED_ABI_ALLOCATION_FAILED");
   }
   let resumed = false;
   try {
     native.u8().fill(0, resumedPointer, resumedPointer + continuation.requiredBytes);
-    const resumeStatus = native.exports.jsbradge_typed_abi_resume_v2(
+    const resumeStatus = native.exports.godottsx_typed_abi_resume_v2(
       bridge.runtimeId,
       continuation.continuationId,
       resumedPointer,
@@ -1671,7 +1671,7 @@ function handleDispatchContinuation(bridge, native, responsePointer, responseSiz
       : decodeCallResponse(bridge, native, resumedPointer, continuation.requiredBytes, args);
   } finally {
     if (!resumed) {
-      native.exports.jsbradge_typed_abi_discard_v2(bridge.runtimeId, continuation.continuationId);
+      native.exports.godottsx_typed_abi_discard_v2(bridge.runtimeId, continuation.continuationId);
     }
     native.free(resumedPointer);
   }
@@ -1731,7 +1731,7 @@ function dispatchCall(bridge, native, operation, classId, memberId, objectHandle
         u8,
       );
     }
-    const status = native.exports.jsbradge_typed_abi_dispatch_v2(
+    const status = native.exports.godottsx_typed_abi_dispatch_v2(
       bridge.runtimeId,
       requestPointer,
       requestSize,
@@ -1812,8 +1812,8 @@ function dispatchContainerBatch(bridge, native, write, operations) {
       payloadOffset = writeValueDescriptor(view, requestPointer, CONTAINER_BATCH_HEADER_BYTES + index * CONTAINER_OPERATION_BYTES + 88, entry.value, payloadOffset);
     }
     const nativeFunction = write
-      ? native.exports.jsbradge_typed_container_batch_write
-      : native.exports.jsbradge_typed_container_batch_read;
+      ? native.exports.godottsx_typed_container_batch_write
+      : native.exports.godottsx_typed_container_batch_read;
     const status = nativeFunction(bridge.runtimeId, requestPointer, requestSize, responsePointer, responseSize);
     return decodeNativeResponse(
       native,
@@ -2018,13 +2018,13 @@ function decodeNativeResponse(native, runtimeId, status, responsePointer, respon
   const continuation = readResizeResponse(native.view(), responsePointer, responseSize);
   const resumedPointer = Number(native.malloc(continuation.requiredBytes)) >>> 0;
   if (resumedPointer === 0) {
-    native.exports.jsbradge_typed_abi_discard_v2(runtimeId, continuation.continuationId);
+    native.exports.godottsx_typed_abi_discard_v2(runtimeId, continuation.continuationId);
     throw new Error("JSB_TYPED_ABI_ALLOCATION_FAILED");
   }
   let resumed = false;
   try {
     new Uint8Array(native.buffer(), resumedPointer, continuation.requiredBytes).fill(0);
-    const resumeStatus = native.exports.jsbradge_typed_abi_resume_v2(
+    const resumeStatus = native.exports.godottsx_typed_abi_resume_v2(
       runtimeId,
       continuation.continuationId,
       resumedPointer,
@@ -2035,7 +2035,7 @@ function decodeNativeResponse(native, runtimeId, status, responsePointer, respon
     return decode(resumedPointer, continuation.requiredBytes);
   } finally {
     if (!resumed) {
-      native.exports.jsbradge_typed_abi_discard_v2(runtimeId, continuation.continuationId);
+      native.exports.godottsx_typed_abi_discard_v2(runtimeId, continuation.continuationId);
     }
     native.free(resumedPointer);
   }

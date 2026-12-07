@@ -1,5 +1,5 @@
 {
-  "schema": "jsbradge-windows-v8-canonical-commercial-contract-v1",
+  "schema": "godottsx-windows-v8-canonical-commercial-contract-v1",
   "contractVersion": 3,
   "platform": "windows-x86_64",
   "stage": "windows-only-before-cross-platform-sync",
@@ -210,7 +210,7 @@
   },
   "workloadBasis": {
     "path": "tools/windows-v8-canonical-commercial/workload-contract.json",
-    "sha256": "15360be44ce8c8ec741532a55138dab52b0169680a49b6b2cc1ae5f7746d3ecf"
+    "sha256": "8aea0d2b196a02b16ce0b9ce5fed2c8161855c0248432641d9b45e050b7def45"
   }
 }
 

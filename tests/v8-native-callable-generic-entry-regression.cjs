@@ -10,11 +10,11 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const source = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),
+  path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"),
   "utf8",
 );
 const kernel = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/core/jsbradge_native_method_kernel.cpp"),
+  path.join(root, "native/godottsx_runtime/core/godottsx_native_method_kernel.cpp"),
   "utf8",
 );
 
@@ -69,12 +69,12 @@ const nativeBranch = descriptor.slice(descriptor.indexOf("if (native_variant_sup
 assert.match(nativeBranch, /out_descriptor\.native_variant_view\.input/u);
 assert.match(
   nativeBranch,
-  /out_descriptor\.value\s*=\s*JsBradgeTypedValueCodec::encode_variant\(\s*\*out_descriptor\.native_variant_view\.input\s*\)/u,
+  /out_descriptor\.value\s*=\s*GodotTSXTypedValueCodec::encode_variant\(\s*\*out_descriptor\.native_variant_view\.input\s*\)/u,
   "numeric-ID frame conversion must carry the native Variant value, not only its view",
 );
 assert.match(nativeBranch, /return true;/u);
 
-const numericEntry = body(kernel, "JsBradgeTypedCallResult jsbradge_invoke_native_method_frame(");
+const numericEntry = body(kernel, "GodotTSXTypedCallResult godottsx_invoke_native_method_frame(");
 assert.match(numericEntry, /compact_from_typed_value\(frame\.data\(\)\[index\]/u);
 
 console.log("V8 generic numeric Callable payload regression contract passed.");

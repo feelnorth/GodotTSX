@@ -6,7 +6,7 @@ const cp = require("node:child_process");
 const root = path.resolve(__dirname, "..");
 assert.equal(process.platform, "win32");
 const builder = require("../tools/windows-v8-canonical-commercial/build-common-host-shared-v8.cjs");
-const settings = JSON.parse(fs.readFileSync(path.join(builder.moduleDir, "jsbradge-v8-build-settings.json"), "utf8"));
+const settings = JSON.parse(fs.readFileSync(path.join(builder.moduleDir, "godottsx-v8-build-settings.json"), "utf8"));
 const runDir = fs.mkdtempSync(path.join(root, ".generated-checks/v8-shared-dependency-compile-"));
 const source = path.join(__dirname, "fixtures/windows-v8-shared-dependency/typed-array-order.cpp");
 assert.ok(Array.isArray(settings.consumerArguments), "SCons must export the complete tokenized V8 consumer arguments");

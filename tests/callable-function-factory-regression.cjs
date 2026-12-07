@@ -13,8 +13,8 @@ const typedApi = read("js-core/godot-typed-api.ts");
 const generator = read("tools/generate-godot-full-api/generate-godot-full-api.cjs");
 const generated = read("js-core/generated/godot.full.generated.ts");
 const generatedTypes = read("js-core/generated/godot.full.generated.d.ts");
-const bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-const arenaHeader = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
+const bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+const arenaHeader = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
 const callableFactoryStart = bindings.indexOf(
   "void v8_create_callable_from_function(\n    const v8::FunctionCallbackInfo<v8::Value> &args)",
 );

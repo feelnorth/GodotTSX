@@ -1,6 +1,6 @@
 # 性能优化、`defineStruct` 与 `ts2cpp` 原生编译
 
-在绝大多数 UI、状态机与常规游戏逻辑中，直接按标准 TypeScript 编写即可获得充裕的帧率。针对密集数学运算、海量实体管理与重度算法场景，本文介绍 JsBradge 的自动优化机制、内存布局工具与静态编译规范。
+在绝大多数 UI、状态机与常规游戏逻辑中，直接按标准 TypeScript 编写即可获得充裕的帧率。针对密集数学运算、海量实体管理与重度算法场景，本文介绍 GodotTSX 的自动优化机制、内存布局工具与静态编译规范。
 
 完整的可运行代码可参考示例目录 [`sample-game/high-performance-patterns/`](../../sample-game/high-performance-patterns/README.md)。
 
@@ -32,7 +32,7 @@ Update(dt: number): void {
 使用 `defineStruct` 可以在单块连续的 `ArrayBuffer` 或 `SharedArrayBuffer` 上定义类型安全的紧凑结构体数组：
 
 ```ts
-import { defineStruct } from "jsbradge/godot";
+import { defineStruct } from "godottsx/godot";
 
 // 1. 声明结构体内存布局（自动按字段字节宽度自然对齐）
 export const ProjectileStruct = defineStruct({
@@ -78,7 +78,7 @@ export function updateProjectiles(dt: number): number {
 
 ## 3. 纯数值模块静态编译（`ts2cpp` Auto-AOT）
 
-对于不依赖引擎节点的纯计算函数（如寻路核心、物理场迭代、伤害结算公式、校验哈希），JsBradge 支持在发布构建时将其直接转译为 **C++20** 并编译为目标平台的原生机器码（Windows / Android / iOS 原生二进制，Web / 小游戏编译为 WebAssembly SIMD）。
+对于不依赖引擎节点的纯计算函数（如寻路核心、物理场迭代、伤害结算公式、校验哈希），GodotTSX 支持在发布构建时将其直接转译为 **C++20** 并编译为目标平台的原生机器码（Windows / Android / iOS 原生二进制，Web / 小游戏编译为 WebAssembly SIMD）。
 
 ### 3.1 支持的语法与类型范围
 
@@ -127,8 +127,8 @@ const dmg = DamageFormula.calcHit(300, 80, 1.5);
 
 1. **普通 `.ts` 文件（自动识别模式）**
    无需特殊后缀。打包时编译器会自动检测每个普通 `.ts` 文件：符合上述纯数值条件时自动编译为原生机器码；若包含动态对象或日志语句，则自动归入常规脚本管线，**不会产生编译报错**。
-2. **`*.aot.ts` 后缀或首行 `// @jsbradge-aot` 注释（显式强校验模式）**
-   对于核心性能模块，推荐使用 `.aot.ts` 后缀或在文件首行添加 `// @jsbradge-aot`。开发阶段它依然作为普通 TypeScript 运行并支持热重载；而在打包发布时，编译器会对其执行严格语法检查——一旦误引入了不支持的动态特性（如 `class` 或引擎对象），构建工具会立即输出明确的中文报错，避免核心算法在不知情的情况下回退到普通脚本模式。
+2. **`*.aot.ts` 后缀或首行 `// @godottsx-aot` 注释（显式强校验模式）**
+   对于核心性能模块，推荐使用 `.aot.ts` 后缀或在文件首行添加 `// @godottsx-aot`。开发阶段它依然作为普通 TypeScript 运行并支持热重载；而在打包发布时，编译器会对其执行严格语法检查——一旦误引入了不支持的动态特性（如 `class` 或引擎对象），构建工具会立即输出明确的中文报错，避免核心算法在不知情的情况下回退到普通脚本模式。
 
 ---
 
@@ -136,7 +136,7 @@ const dmg = DamageFormula.calcHit(300, 80, 1.5);
 
 以下为同一台 Windows x64 设备上，基于官方 **Godot 4.6.2** 对等场景与官方 **Godot 4.6.2 `.NET`（C# RyuJIT）** 的代表性热路径耗时对照：
 
-| 测试场景 | JsBradge (TypeScript) | Godot 4.6.2 `.NET` (C#) | 说明 |
+| 测试场景 | GodotTSX (TypeScript) | Godot 4.6.2 `.NET` (C#) | 说明 |
 | :--- | :--- | :--- | :--- |
 | **`Node3D` 坐标读写往返 × 200,000 次** | `~26.5 ms` | `~29.3 ms` | 局部 `Vector3` 逃逸消除 + V8 Fast API 原生快速通道 |
 | **连续结构体遍历更新（10k 实体 × 多步）** | `~13.3 ms`（`defineStruct`） | 与裸 `Float32Array`（`~13.4 ms`）同级 | 编译期游标静默内联，0 次对象分配 |

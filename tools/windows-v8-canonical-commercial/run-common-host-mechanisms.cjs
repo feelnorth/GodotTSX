@@ -8,7 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { runStartupPreflight } = require("./startup-preflight.cjs");
 const { runGodotJsBenchmark } = require("../windows-v8-benchmark-core/godotjs-runner.cjs");
-const { runJsBradgeBenchmark } = require("../windows-v8-benchmark-core/jsbradge-runner.cjs");
+const { runGodotTSXBenchmark } = require("../windows-v8-benchmark-core/godottsx-runner.cjs");
 const {
   PROCESS_SAMPLE_COUNT,
   createBenchmarkRunPlan,
@@ -58,11 +58,11 @@ const DEFAULT_RUNTIME_DLL = path.join(
   root,
   "godot-js-bridge-demo",
   "addons",
-  "jsbradge_runtime",
+  "godottsx_runtime",
   "bin",
   "windows",
   "release-v8",
-  "jsbradge_runtime.dll",
+  "godottsx_runtime.dll",
 );
 const DEFAULT_OUTPUT_ROOT = path.join(
   root,
@@ -83,7 +83,7 @@ const EVIDENCE_TOOL_PATHS = Object.freeze({
   benchmarkReportWriter: "tools/windows-v8-benchmark-core/report-writer.cjs",
   benchmarkScenarioContract: "tools/windows-v8-benchmark-core/scenario-contract.cjs",
   godotJsRunner: "tools/windows-v8-benchmark-core/godotjs-runner.cjs",
-  jsbradgeRunner: "tools/windows-v8-benchmark-core/jsbradge-runner.cjs",
+  godottsxRunner: "tools/windows-v8-benchmark-core/godottsx-runner.cjs",
   statistics: "tools/windows-v8-benchmark-core/statistics.cjs",
 });
 assert.deepEqual(Object.keys(EVIDENCE_TOOL_PATHS).sort(), [...EVIDENCE_TOOL_IDS].sort());
@@ -122,8 +122,8 @@ function runCommonHostMechanisms(options = {}) {
       assertObservedV8Version(result.sample.jsEngineVersion, buildVersions.godotjs.version, "godotjs");
       return result;
     },
-    runJsBradgeBenchmark(attemptOptions) {
-      const result = runJsBradgeBenchmark({
+    runGodotTSXBenchmark(attemptOptions) {
+      const result = runGodotTSXBenchmark({
         ...attemptOptions,
         godotBin: commonHost.realPath,
         buildType: COMMON_HOST_BUILD_TYPE,
@@ -135,10 +135,10 @@ function runCommonHostMechanisms(options = {}) {
         directEngineCalls,
         env: {
           ...(attemptOptions.env || {}),
-          JSBRADGE_ENGINE_TYPED_HOST_MODE: typedHostMode,
+          GODOTTSX_ENGINE_TYPED_HOST_MODE: typedHostMode,
         },
       });
-      assertObservedV8Version(result.sample.jsEngineVersion, buildVersions.jsbradge.version, "jsbradge");
+      assertObservedV8Version(result.sample.jsEngineVersion, buildVersions.godottsx.version, "godottsx");
       return result;
     },
   });
@@ -194,7 +194,7 @@ function createCanonicalInput({
   const profiled = Object.hasOwn(runtime.provenance.build, "bindingProfile");
   if (profiled) assert.ok(buildVersions, "Profiled canonical input requires recorded V8 build versions");
   assert.equal(baseReport.coreEvidenceValid, true, "canonical 输入只接受有效基础证据");
-  const processMaps = Object.fromEntries(["godotjs", "jsbradge"].map(engine => {
+  const processMaps = Object.fromEntries(["godotjs", "godottsx"].map(engine => {
     const records = baseReport.inputs?.[engine]?.processes || [];
     assert.equal(records.length, PROCESS_SAMPLE_COUNT, `${engine} process count`);
     assert.equal(records.every(item => item.present === true && item.provenanceVerified === true), true);
@@ -205,14 +205,14 @@ function createCanonicalInput({
     const processIndex = sourceProcessIndex;
     const samples = {};
     const sourceEvidence = {};
-    for (const engine of ["godotjs", "jsbradge"]) {
+    for (const engine of ["godotjs", "godottsx"]) {
       const record = processMaps[engine].get(sourceProcessIndex);
       assert.ok(record && path.isAbsolute(record.absolutePath), `${engine} process-${sourceProcessIndex} path`);
       const provenance = validateBenchmarkProvenanceArtifact(record.absolutePath, engine, sourceProcessIndex);
       assert.equal(provenance.details.executable?.sha256, commonHost.sha256);
-      if (engine === "jsbradge") assert.equal(provenance.details.runtimeArtifact?.sha256, runtime.sha256);
+      if (engine === "godottsx") assert.equal(provenance.details.runtimeArtifact?.sha256, runtime.sha256);
       samples[engine] = readJson(record.absolutePath);
-      if (engine === "jsbradge") {
+      if (engine === "godottsx") {
         assert.equal(samples[engine].runtimeMetrics?.engineTypedHostMode, contractEvidence.contract.runtime.typedHostMode,
           "Sample deployment mode differs from the selected contract");
       }
@@ -224,9 +224,9 @@ function createCanonicalInput({
         ["provenance", artifacts.provenancePath],
       ].map(([kind, filePath]) => [kind, compactFileEvidence(filePath, `${engine} process-${sourceProcessIndex} ${kind}`)]));
     }
-    assert.equal(samples.godotjs.godotVersion, samples.jsbradge.godotVersion);
+    assert.equal(samples.godotjs.godotVersion, samples.godottsx.godotVersion);
     assert.equal(samples.godotjs.buildType, COMMON_HOST_BUILD_TYPE);
-    assert.equal(samples.jsbradge.buildType, COMMON_HOST_BUILD_TYPE);
+    assert.equal(samples.godottsx.buildType, COMMON_HOST_BUILD_TYPE);
     const scenarios = CORE_SCENARIOS.map(name => createScenarioMeasurement(
       name,
       sourceProcessIndex,
@@ -249,19 +249,19 @@ function createCanonicalInput({
       provenanceVerified: true,
       commonHostVerified: true,
       ...(profiled ? { bindingProfile: runtime.provenance.build.bindingProfile, runtimeArtifactSha256: runtime.sha256,
-        jsEngineVersions: { godotjs: samples.godotjs.jsEngineVersion, jsbradge: samples.jsbradge.jsEngineVersion } } : {}),
+        jsEngineVersions: { godotjs: samples.godotjs.jsEngineVersion, godottsx: samples.godottsx.jsEngineVersion } } : {}),
       sourceEvidence,
       scenarios,
       workloads,
     };
   });
   return {
-    schema: "jsbradge-windows-v8-canonical-commercial-input-v1",
+    schema: "godottsx-windows-v8-canonical-commercial-input-v1",
     contractSha256: contractEvidence.sha256,
     evidenceTooling: captureEvidenceTooling(),
     samplingProtocol: structuredClone(samplingProtocol),
     artifacts: {
-      jsbradgeRuntime: {
+      godottsxRuntime: {
         artifactSha256: runtime.sha256,
         sourceFingerprint: runtime.provenance.sourceFingerprint,
         platform: "windows",
@@ -270,8 +270,8 @@ function createCanonicalInput({
         runtimeVariant: "v8",
         lifetimeBackend: runtime.provenance.build.lifetimeBackend,
         testProbes: false,
-        ...(profiled ? { bindingProfile: runtime.provenance.build.bindingProfile, v8BuildVersion: buildVersions.jsbradge.version,
-          v8VersionHeaderSha256: buildVersions.jsbradge.sha256 } : {}),
+        ...(profiled ? { bindingProfile: runtime.provenance.build.bindingProfile, v8BuildVersion: buildVersions.godottsx.version,
+          v8VersionHeaderSha256: buildVersions.godottsx.sha256 } : {}),
         typedHostMode: contractEvidence.contract.runtime.typedHostMode,
         provenanceVerified: true,
       },
@@ -313,11 +313,11 @@ function createScenarioMeasurement(
   contractSha256 = "",
   commercialWorkload = false,
 ) {
-  const jsbradge = findScenario(samples.jsbradge, name, `jsbradge process-${processIndex}`);
+  const godottsx = findScenario(samples.godottsx, name, `godottsx process-${processIndex}`);
   const godotjs = findScenario(samples.godotjs, name, `godotjs process-${processIndex}`);
-  assert.equal(jsbradge.iterations, godotjs.iterations, `${name} iterations`);
+  assert.equal(godottsx.iterations, godotjs.iterations, `${name} iterations`);
   if (commercialWorkload) {
-    for (const [engine, scenario] of [["jsbradge", jsbradge], ["godotjs", godotjs]]) {
+    for (const [engine, scenario] of [["godottsx", godottsx], ["godotjs", godotjs]]) {
       assert.equal(scenario.commercialWorkload, true, `${engine} ${name} commercial marker`);
       assert.equal(scenario.contractStaticConstantsVerified, true, `${engine} ${name} static contract`);
       assert.equal(scenario.workloadContractSha256, contractSha256, `${engine} ${name} contract SHA`);
@@ -329,10 +329,10 @@ function createScenarioMeasurement(
   }
   return {
     name,
-    iterations: Number(jsbradge.iterations),
+    iterations: Number(godottsx.iterations),
     observableMatched: true,
     ...(commercialWorkload ? { contractStaticConstantsVerified: true } : {}),
-    jsbradge: measurementMetrics(jsbradge),
+    godottsx: measurementMetrics(godottsx),
     godotjs: measurementMetrics(godotjs),
   };
 }
@@ -349,8 +349,8 @@ function validateCommonHostFreshness(skip, provenance) {
   if (skip) return;
   const selected = provenance || readJson(DEFAULT_COMMON_HOST_PROVENANCE);
   const dependencyKind = selected.v8Dependency?.kind;
-  assert.ok(dependencyKind === undefined || dependencyKind === "shared-jsbradge-v8", "Unrecognized common host dependency kind");
-  const shared = dependencyKind === "shared-jsbradge-v8";
+  assert.ok(dependencyKind === undefined || dependencyKind === "shared-godottsx-v8", "Unrecognized common host dependency kind");
+  const shared = dependencyKind === "shared-godottsx-v8";
   const command = [path.join(__dirname, shared ? "build-common-host-shared-v8.cjs" : "build-common-host.cjs"), "--check"];
   const result = childProcess.spawnSync(
     process.execPath,
@@ -375,7 +375,7 @@ function validateCommonHostFreshness(skip, provenance) {
 
 function validateCommonHostProvenance(provenance, host, contract) {
   assert.equal(provenance.schemaVersion, 1);
-  assert.equal(provenance.kind, "jsbradge-windows-v8-canonical-common-host-build");
+  assert.equal(provenance.kind, "godottsx-windows-v8-canonical-common-host-build");
   assert.equal(provenance.platform, "windows");
   assert.equal(provenance.target, contract.sampling.commonGodotHostTarget);
   assert.equal(provenance.arch, "x86_64");
@@ -391,7 +391,7 @@ function validateCommonHostProvenance(provenance, host, contract) {
 
 function createSamplingProtocol({ commonHost, runtime, contractEvidence }) {
   return {
-    schema: "jsbradge-windows-v8-canonical-independent-process-sampling-v1",
+    schema: "godottsx-windows-v8-canonical-independent-process-sampling-v1",
     contractSha256: contractEvidence.sha256,
     independentProcessPerSample: true,
     equivalentScenarioContract: true,
@@ -473,7 +473,7 @@ function inspectCanonicalAdmission(options = {}) {
     assert.equal(runtime.provenance.sourceFingerprint, probeProvenance.sourceFingerprint,
       "Selected release override and selected probes must have the same source fingerprint");
     const buildVersions = captureV8BuildVersions(runtime.provenance, commonHostProvenance);
-    const sameV8BuildVersion = buildVersions.jsbradge.version === buildVersions.godotjs.version;
+    const sameV8BuildVersion = buildVersions.godottsx.version === buildVersions.godotjs.version;
     return { bindingProfile, directEngineCalls, typedHostMode, commonHost, commonHostProvenance, runtime, buildVersions,
       sameV8BuildVersion, artifactsValid: true,
       preSamplingVersionQualified: sameV8BuildVersion,
@@ -493,7 +493,7 @@ function captureV8BuildVersions(runtimeProvenance, commonHostProvenance) {
   const hostModule = commonHostProvenance.godotJsModule?.realPath;
   assert.equal(typeof hostModule, "string", "Common host module path missing");
   return {
-    jsbradge: captureRecordedV8Header(runtimeHeaders[0], runtimeHeaders[0].path),
+    godottsx: captureRecordedV8Header(runtimeHeaders[0], runtimeHeaders[0].path),
     godotjs: captureRecordedV8Header(hostHeaders[0], path.join(hostModule, "v8/include/v8-version.h")),
   };
 }
@@ -522,7 +522,7 @@ function parseV8VersionHeader(source) {
 
 function assertComparisonBuildQualified(admission) {
   if (admission.sameV8BuildVersion === true) return;
-  const error = new Error(`windows_v8_comparison_not_qualified:jsbradge=${admission.buildVersions.jsbradge.version};godotjs=${admission.buildVersions.godotjs.version}`);
+  const error = new Error(`windows_v8_comparison_not_qualified:godottsx=${admission.buildVersions.godottsx.version};godotjs=${admission.buildVersions.godotjs.version}`);
   error.canonicalStage = "comparison-qualification";
   throw error;
 }
@@ -594,13 +594,13 @@ function retainCanonicalEntryFailure(error, { outputRoot, runId }) {
   const errorDetails = serializeBenchmarkFailure(error);
   writeExclusive(manifestPath, {
     schemaVersion: 1,
-    kind: "jsbradge-windows-v8-canonical-entry-failure-v1",
+    kind: "godottsx-windows-v8-canonical-entry-failure-v1",
     generatedAt: new Date().toISOString(),
     runId,
     failureStage: error?.canonicalStage || "canonical-entry",
     processExitCode: 1,
     timingStarted: beforeSampling ? false : null,
-    formalProcessCount: beforeSampling ? { godotjs: 0, jsbradge: 0 } : null,
+    formalProcessCount: beforeSampling ? { godotjs: 0, godottsx: 0 } : null,
     rawSampleCount: beforeSampling ? 0 : null,
     performanceConclusionAvailable: false,
     retryPermittedForThisRun: false,

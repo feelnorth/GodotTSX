@@ -27,9 +27,9 @@ struct Result{bool ok;int ledger;std::vector<Call>calls;};
 static int cases=0;static Config current{};static int currentOwned=0;
 void check(bool v,const char*name){if(!v){std::fprintf(stderr,"failed %s case=%d count=%d pattern=%d action=%d mode=%d fail=%d owned=%d\n",name,cases,current.count,current.pattern,current.action,current.mode,current.fail,currentOwned);std::exit(41);}}
 `;
- function world(name,body){const array="  V8TypedObjectArena *visited_arenas[JSBRADGE_TYPED_MAX_ARGS + 1];";assert.equal(body.split(array).length,2);body=body.replace(array,"  ++world->ledger;\n"+array);return String.raw`
+ function world(name,body){const array="  V8TypedObjectArena *visited_arenas[GODOTTSX_TYPED_MAX_ARGS + 1];";assert.equal(body.split(array).length,2);body=body.replace(array,"  ++world->ledger;\n"+array);return String.raw`
 namespace ${name}{
-constexpr int JSBRADGE_TYPED_MAX_ARGS=16;
+constexpr int GODOTTSX_TYPED_MAX_ARGS=16;
 struct V8TypedObjectArena;
 struct V8TypedObjectRecord{int id,owner;uint32_t generation=7;bool active=true,dead=false;};
 struct V8TypedReceiverTokenSnapshot{V8TypedObjectArena*arena=nullptr;V8TypedObjectRecord*candidate=nullptr;uint32_t runtime_epoch=3,generation=7;};
@@ -79,7 +79,7 @@ template<bool V,bool O>void one(Config c){current=c;currentOwned=O;++cases;auto 
 int main(){for(int n=-1;n<=17;++n)for(int p=0;p<14;++p)for(int action=0;action<=9;++action)for(int mode:{0,1,2,4,8,16,31,32,64,95})for(int fail:{-1,0,1,3}){Config c{n,p,action,mode,fail};one<false,false>(c);one<false,true>(c);one<true,false>(c);one<true,true>(c);}std::printf("{\"passed\":true,\"cases\":%d,\"wholeProductionCompletionAlgorithms\":2}\n",cases);}
 `;
  const program=prelude+world("before_flow",beforeSource)+world("after_flow",after)+driver,work=path.resolve(out);fs.mkdirSync(work,{recursive:true});
- const settings=JSON.parse(fs.readFileSync(path.join(root,".generated-checks/godotjs-shared-v8-module/GodotJS/jsbradge-v8-build-settings.json"),"utf8").replace(/^\uFEFF/u,""));let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;++i)install=path.dirname(install);
+ const settings=JSON.parse(fs.readFileSync(path.join(root,".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json"),"utf8").replace(/^\uFEFF/u,""));let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;++i)install=path.dirname(install);
  const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",'call "'+path.join(install,"Common7/Tools/VsDevCmd.bat")+'" -no_logo -arch=x64 -host_arch=x64 >nul && set'],{encoding:"utf8",windowsHide:true,windowsVerbatimArguments:true,timeout:60000});assert.equal(setup.status,0,setup.stderr);const env={...process.env};for(const line of setup.stdout.split(/\r?\n/u)){const i=line.indexOf("=");if(i>0)env[line.slice(0,i)]=line.slice(i+1);}
  const file=path.join(work,"contract.cpp"),exe=path.join(work,"contract.exe");fs.writeFileSync(file,program,{flag:"wx"});const args=["/nologo","/MT","/EHsc","/O2","/std:c++20","/utf-8",file,"/Fo:"+path.join(work,"contract.obj"),"/Fe:"+exe];
  const build=cp.spawnSync(settings.compilerExecutable,args,{env,cwd:work,windowsHide:true,encoding:"utf8",timeout:90000,maxBuffer:8*1048576});fs.writeFileSync(path.join(work,"compile.json"),JSON.stringify({args,status:build.status,stdout:build.stdout,stderr:build.stderr},null,2)+"\n",{flag:"wx"});assert.equal(build.status,0,build.stdout+build.stderr);

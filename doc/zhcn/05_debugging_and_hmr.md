@@ -1,6 +1,6 @@
 # 断点调试与热重载（HMR）
 
-JsBradge 的 V8 运行时原生集成了标准 Chrome DevTools Protocol（CDP）调试协议（默认端口 `9229`）与模块级热重载能力，仅在编辑器与开发调试阶段启用，正式发布构建中会自动剥离零开销。
+GodotTSX 的 V8 运行时原生集成了标准 Chrome DevTools Protocol（CDP）调试协议（默认端口 `9229`）与模块级热重载能力，仅在编辑器与开发调试阶段启用，正式发布构建中会自动剥离零开销。
 
 ---
 
@@ -16,17 +16,17 @@ JsBradge 的 V8 运行时原生集成了标准 Chrome DevTools Protocol（CDP）
 
 ### 方式二：附加到正在运行的游戏（`Attach`）
 如果游戏已经从 Godot 编辑器内按 `F5` 启动运行：
-1. 在 VS Code 调试面板切换为 **`Attach JsBradge V8 (9229)`**。
+1. 在 VS Code 调试面板切换为 **`Attach GodotTSX V8 (9229)`**。
 2. 按下 **`F5`** 即可随时接入正在运行的游戏进程，查看调用栈、悬浮查看变量以及在调试控制台实时求值。
 
 ---
 
-## 2. 使用 Godot 编辑器内置调试面板（`JsBradge Studio`）
+## 2. 使用 Godot 编辑器内置调试面板（`GodotTSX Studio`）
 
-在 **项目 -> 项目设置 -> 插件** 中勾选启用 **`JsBradge Studio`** 后，编辑器底部停靠栏会挂载一体化工作台：
+在 **项目 -> 项目设置 -> 插件** 中勾选启用 **`GodotTSX Studio`** 后，编辑器底部停靠栏会挂载一体化工作台：
 
 ```text
-JsBradge Studio (底部面板)
+GodotTSX Studio (底部面板)
 ├── TS 构建与监听
 │   ├── 立即全量打包 (bundle --sourcemap)
 │   ├── 保存自动增量打包 (--watch)
@@ -37,7 +37,7 @@ JsBradge Studio (底部面板)
 │   ├── 步进控制 (继续 / 单步跳过 / 单步进入 / 单步跳出)
 │   └── 实时调用栈 & 作用域变量查看器
 └── 引擎裁剪与导出
-    ├── 勾选裁剪配置并生成 res://jsbradge.trim.json
+    ├── 勾选裁剪配置并生成 res://godottsx.trim.json
     └── 执行全工程引用冲突扫描 (trim-scan)
 ```
 
@@ -53,13 +53,13 @@ JsBradge Studio (底部面板)
 adb forward tcp:9229 tcp:9229
 ```
 
-随后在 VS Code 中运行 **`Attach JsBradge V8 (9229)`** 即可连接手机上的游戏进程。
+随后在 VS Code 中运行 **`Attach GodotTSX V8 (9229)`** 即可连接手机上的游戏进程。
 
 ---
 
 ## 4. 模块级保状态热重载（HMR）
 
-在开启 `bundle --watch`（或勾选编辑器底部 **`JsBradge Studio -> TS 构建与监听 -> 运行中自动热重载 (HMR)`**）后：
+在开启 `bundle --watch`（或勾选编辑器底部 **`GodotTSX Studio -> TS 构建与监听 -> 运行中自动热重载 (HMR)`**）后：
 
 - 游戏运行过程中，在 VS Code 修改任意 `.ts` 方法逻辑并按 `Ctrl + S` 保存；
 - 构建器仅增量重编被修改的单个模块，通知运行中的虚拟机重新加载该模块，并**原地更新场景中已存活组件实例的方法原型**；

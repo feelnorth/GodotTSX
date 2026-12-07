@@ -9,7 +9,7 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const { createTsBundleDescriptor } = require("../tools/minigame-ts-bundle/minigame-ts-bundle.cjs");
 
-const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-ts-bundle-semantic-"));
+const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-ts-bundle-semantic-"));
 try {
   const first = writePackageFixture(path.join(fixtureRoot, "first"), "2026-07-14T01:02:03.000Z");
   const second = writePackageFixture(path.join(fixtureRoot, "second"), "2026-07-14T04:05:06.000Z");
@@ -20,7 +20,7 @@ try {
   assert.equal(firstBundle.digest, secondBundle.digest);
   assert.deepEqual(firstBundle.modules.map(module => module.path), ["entry.js", "runtime/module.js"]);
 
-  fs.writeFileSync(path.join(second.packageRoot, "jsbradge_minigame_js_resources", "entry.js"), "module.exports = 'changed';\n", "utf8");
+  fs.writeFileSync(path.join(second.packageRoot, "godottsx_minigame_js_resources", "entry.js"), "module.exports = 'changed';\n", "utf8");
   const changedBundle = createTsBundleDescriptor(second);
   assert.notEqual(changedBundle.digest, firstBundle.digest);
 
@@ -57,7 +57,7 @@ try {
   );
 
   const moduleLink = writePackageFixture(path.join(fixtureRoot, "module-link"), "2026-07-14T07:08:09.000Z");
-  const moduleLinkPath = path.join(moduleLink.packageRoot, "jsbradge_minigame_js_resources", "link.js");
+  const moduleLinkPath = path.join(moduleLink.packageRoot, "godottsx_minigame_js_resources", "link.js");
   fs.symlinkSync(path.join(fixtureRoot, "outside.js"), moduleLinkPath, "file");
   writeResources(moduleLink, ["entry.js", "link.js"]);
   assert.throws(
@@ -83,19 +83,19 @@ try {
 console.log("小游戏 TS 包语义摘要回归测试通过。");
 
 function writePackageFixture(packageRoot, generatedAt) {
-  const resourceRoot = path.join(packageRoot, "jsbradge_minigame_js_resources");
+  const resourceRoot = path.join(packageRoot, "godottsx_minigame_js_resources");
   fs.mkdirSync(path.join(resourceRoot, "runtime"), { recursive: true });
   fs.writeFileSync(path.join(resourceRoot, "entry.js"), "module.exports = 'stable';\n", "utf8");
   fs.writeFileSync(path.join(resourceRoot, "runtime", "module.js"), "module.exports = 'runtime';\n", "utf8");
   fs.writeFileSync(
-    path.join(resourceRoot, "jsbradge.minigame-resources.json"),
+    path.join(resourceRoot, "godottsx.minigame-resources.json"),
     `${JSON.stringify({ generatedAt, resources: ["runtime/module.js", "entry.js"] }, null, 2)}\n`,
     "utf8",
   );
   return {
     packageRoot,
     source: "portable/sample-game",
-    manifest: "jsbradge_minigame_js_resources/jsbradge.minigame-resources.json",
+    manifest: "godottsx_minigame_js_resources/godottsx.minigame-resources.json",
   };
 }
 

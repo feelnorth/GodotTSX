@@ -25,9 +25,9 @@ const packedTypes = [
 
 const analyzer = read("tools/godot-typed-fast-path/analyze-typed-fast-path.cjs");
 const generator = read("tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs");
-const valueHeader = read("native/jsbradge_runtime/core/jsbradge_typed_value_codec.h");
-const valueImpl = read("native/jsbradge_runtime/core/jsbradge_typed_value_codec.cpp");
-const returnHeader = read("native/jsbradge_runtime/core/jsbradge_typed_return.h");
+const valueHeader = read("native/godottsx_runtime/core/godottsx_typed_value_codec.h");
+const valueImpl = read("native/godottsx_runtime/core/godottsx_typed_value_codec.cpp");
+const returnHeader = read("native/godottsx_runtime/core/godottsx_typed_return.h");
 const generatedCpp = readRepositoryGeneratedTypedBindings(root);
 const nativeContainers = read("js-core/godot-native-containers.ts");
 const variantTypes = read("js-core/godot-variant-types.ts");
@@ -59,10 +59,10 @@ assert.match(generator, /if \(isPackedArrayType\(type\)\) return type;/, "Packed
 assert.match(generator, /if \(isPackedArrayType\(type\)\) \{[\s\S]*?replace\(\/\^Packed\/[\s\S]*?toLowerCase\(\)/, "PackedArray manifest tags must be derived systematically from the real type.");
 
 function generatedCppFunctionBody(functionName) {
-  const signature = `JsBradgeTypedCallResult ${functionName}(`;
+  const signature = `GodotTSXTypedCallResult ${functionName}(`;
   const start = generatedCpp.indexOf(signature);
   assert.notEqual(start, -1, `generated C++ must include ${functionName}`);
-  const next = generatedCpp.indexOf("\n\nJsBradgeTypedCallResult ", start + signature.length);
+  const next = generatedCpp.indexOf("\n\nGodotTSXTypedCallResult ", start + signature.length);
   return generatedCpp.slice(start, next === -1 ? generatedCpp.length : next);
 }
 
@@ -85,8 +85,8 @@ for (const [typeName, enumName, tag, codecSuffix, encoder, decoder, refType, , s
   assert.match(returnHeader, new RegExp(`\\b${enumName}\\b`), `typed return kind must include ${enumName}`);
   assert.match(valueHeader, new RegExp(`\\b${encoder}\\b`), `typed codec header must declare ${encoder}`);
   assert.match(valueHeader, new RegExp(`\\b${decoder}\\b`), `typed codec header must declare ${decoder}`);
-  assert.match(valueImpl, new RegExp(`JsBradgeTypedValueCodec::${encoder}\\b`), `typed codec implementation must define ${encoder}`);
-  assert.match(valueImpl, new RegExp(`JsBradgeTypedValueCodec::${decoder}\\b`), `typed codec implementation must define ${decoder}`);
+  assert.match(valueImpl, new RegExp(`GodotTSXTypedValueCodec::${encoder}\\b`), `typed codec implementation must define ${encoder}`);
+  assert.match(valueImpl, new RegExp(`GodotTSXTypedValueCodec::${decoder}\\b`), `typed codec implementation must define ${decoder}`);
 }
 
 assert.equal(
@@ -127,7 +127,7 @@ assert.equal(manifest.classes.GLTFState.methods.get_root_nodes.returnTag, "packe
 assert.equal(manifest.classes.OggPacketSequence.methods.get_packet_granule_positions.returnTag, "packed-int64-array");
 assert.equal(manifest.classes.ENetPacketPeer.methods.send.arguments[1].tag, "packed-byte-array");
 
-assert.match(generatedCpp, /JsBradgeTypedValueCodec::encode_packed_byte_array/);
+assert.match(generatedCpp, /GodotTSXTypedValueCodec::encode_packed_byte_array/);
 assert.match(generatedCpp, /decode_packed_byte_array\(args\[/);
 assert.doesNotMatch(
   generatedCppFunctionBody("jsb_typed_call_GLTFState_get_glb_data"),

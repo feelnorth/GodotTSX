@@ -9,14 +9,14 @@ const directRenderer = renderStrategy === "godot-webgl-direct";
 
 const env = {
   ...process.env,
-  JSBRADGE_WECHAT_PROFILE: "basketball",
+  GODOTTSX_WECHAT_PROFILE: "basketball",
   WECHAT_MINIGAME_APPID: process.env.WECHAT_MINIGAME_APPID || "wxddc7f3a7f1c5a60e",
   WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL:
     process.env.WECHAT_MINIGAME_REMOTE_ASSET_BASE_URL ||
-    "http://127.0.0.1:8999/hotupdate/jsbradge/godot-js-bridge-demo",
+    "http://127.0.0.1:8999/hotupdate/godottsx/godot-js-bridge-demo",
   WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR:
     process.env.WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR ||
-    "E:\\work\\hotupdate\\jsbradge\\godot-js-bridge-demo",
+    "E:\\work\\hotupdate\\godottsx\\godot-js-bridge-demo",
   WECHAT_RUNTIME_USE_EXTERNAL_REMOTE_ASSETS: process.env.WECHAT_RUNTIME_USE_EXTERNAL_REMOTE_ASSETS || "1",
   WECHAT_RUNTIME_POST_SMOKE_STABLE_WAIT_MS: process.env.WECHAT_RUNTIME_POST_SMOKE_STABLE_WAIT_MS || "20000",
   WECHAT_RUNTIME_CAPTURE_CONSOLE_SCREENSHOT: process.env.WECHAT_RUNTIME_CAPTURE_CONSOLE_SCREENSHOT || "1",
@@ -55,7 +55,7 @@ function runNode(script, env) {
     env,
     encoding: "utf8",
     stdio: "pipe",
-    timeout: Number(process.env.JSBRADGE_BASKETBALL_RUNTIME_STEP_TIMEOUT_MS || 600000),
+    timeout: Number(process.env.GODOTTSX_BASKETBALL_RUNTIME_STEP_TIMEOUT_MS || 600000),
     windowsHide: true,
   });
   if (result.stdout) {

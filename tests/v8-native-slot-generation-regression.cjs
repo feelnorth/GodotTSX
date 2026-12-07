@@ -8,7 +8,7 @@ const path = require("node:path");
 const { evaluateRuntimeProfileCondition } = require("./helpers/runtime-profile-conditions.cjs");
 
 const root = path.resolve(__dirname, "..");
-const relativeGenerated = "native/jsbradge_runtime/generated";
+const relativeGenerated = "native/godottsx_runtime/generated";
 const generatedRoot = path.join(root, relativeGenerated);
 const read = relative => fs.readFileSync(path.join(root, relative), "utf8");
 const manifest = JSON.parse(read(`${relativeGenerated}/godot-native-method-routes.manifest.json`));
@@ -158,7 +158,7 @@ for (const value of defaults.values()) {
   assert.ok(!defaultKeys.has(key), "相同(type, raw default)必须去重");
   defaultKeys.add(key);
   assert.equal(value.useCount, defaultUses.get(value.defaultId));
-  assert.ok(plans.includes(`void initialize_native_default_${value.defaultId}(JsBradgeNativeValue &value) {\n  value.set_native(`));
+  assert.ok(plans.includes(`void initialize_native_default_${value.defaultId}(GodotTSXNativeValue &value) {\n  value.set_native(`));
   if (value.kind === "object") assert.equal(value.expression, "static_cast<void *>(nullptr)");
 }
 assert.equal(defaults.size, manifest.defaultInitializerCount);
@@ -176,7 +176,7 @@ for (let index = 0; index < specRows.length; index += 1) {
   if (entry.defaults.length === 0) assert.equal(row[11], "nullptr");
   else {
     assert.equal(Number(row[12]), index);
-    assert.ok(plans.includes(`const JsBradgeNativeDefaultSpec native_method_${index}_defaults[] = {\n${entry.defaults.map(value => `  {${value.argumentIndex}u, initialize_native_default_${value.defaultId}\n#if JSBRADGE_NATIVE_CALL_SPEED\n   , initialize_native_storage_default_${value.defaultId}\n#endif\n  },`).join("\n")}\n};`));
+    assert.ok(plans.includes(`const GodotTSXNativeDefaultSpec native_method_${index}_defaults[] = {\n${entry.defaults.map(value => `  {${value.argumentIndex}u, initialize_native_default_${value.defaultId}\n#if GODOTTSX_NATIVE_CALL_SPEED\n   , initialize_native_storage_default_${value.defaultId}\n#endif\n  },`).join("\n")}\n};`));
   }
   if (index > 0) {
     const previous = specIndices.get(index - 1);
@@ -186,16 +186,16 @@ for (let index = 0; index < specRows.length; index += 1) {
 }
 for (const signature of signatures.values()) {
   const id = signature.signatureId;
-  const executorTypes = [cppKind(signature.returnType.kind), `JsBradgeNativeReturnOwnership::${signature.returnOwnership}`,
+  const executorTypes = [cppKind(signature.returnType.kind), `GodotTSXNativeReturnOwnership::${signature.returnOwnership}`,
     ...signature.arguments.map(argument => cppKind(argument.kind))];
-  const executor = `#if JSBRADGE_NATIVE_CALL_SPEED\n  &JsBradgeNativeSpecializedSignature<${executorTypes.join(", ")}>::executor,\n#endif\n`;
-  assert.ok(plans.includes(`const JsBradgeNativeSignaturePlan native_signature_${id} = {\n  ${id}u, ${signature.arguments.length}u, ${signature.arguments.length > 0 ? `native_signature_${id}_arguments` : "nullptr"},\n  ${cppType(signature.returnType)}, JsBradgeNativeReturnOwnership::${signature.returnOwnership},\n${executor}};`));
+  const executor = `#if GODOTTSX_NATIVE_CALL_SPEED\n  &GodotTSXNativeSpecializedSignature<${executorTypes.join(", ")}>::executor,\n#endif\n`;
+  assert.ok(plans.includes(`const GodotTSXNativeSignaturePlan native_signature_${id} = {\n  ${id}u, ${signature.arguments.length}u, ${signature.arguments.length > 0 ? `native_signature_${id}_arguments` : "nullptr"},\n  ${cppType(signature.returnType)}, GodotTSXNativeReturnOwnership::${signature.returnOwnership},\n${executor}};`));
   if (signature.arguments.length > 0) {
-    assert.ok(plans.includes(`const JsBradgeNativeTypeSpec native_signature_${id}_arguments[] = {\n${signature.arguments.map(argument => `  ${cppType(argument)},`).join("\n")}\n};`));
+    assert.ok(plans.includes(`const GodotTSXNativeTypeSpec native_signature_${id}_arguments[] = {\n${signature.arguments.map(argument => `  ${cppType(argument)},`).join("\n")}\n};`));
   }
   const descriptor = [
-    `const JsBradgeEngineTypedMethodDescriptorV1 native_signature_${id}_engine_descriptor = {`,
-    "    uint32_t(sizeof(JsBradgeEngineTypedMethodDescriptorV1)),",
+    `const GodotTSXEngineTypedMethodDescriptorV1 native_signature_${id}_engine_descriptor = {`,
+    "    uint32_t(sizeof(GodotTSXEngineTypedMethodDescriptorV1)),",
     `    ${cppKind(signature.returnType.kind)},`, `    ${signature.arguments.length}u,`,
     `    ${signature.arguments.length > 0 ? `native_signature_${id}_engine_argument_kinds` : "nullptr"},`,
     `    ${signature.returnType.className === null ? "nullptr" : JSON.stringify(signature.returnType.className)},`,
@@ -207,16 +207,16 @@ for (const signature of signatures.values()) {
   assert.ok(plans.includes(descriptor), `Host descriptor 与签名不一致：${id}`);
 }
 assert.equal((plans.match(/^void initialize_native_default_\d+\(/gm) || []).length, defaults.size);
-const plansWithoutDefaultFunctions = plans.replace(/^void initialize_native_default_\d+\(JsBradgeNativeValue &value\) \{\n[^}]*\}\n/gm, "")
+const plansWithoutDefaultFunctions = plans.replace(/^void initialize_native_default_\d+\(GodotTSXNativeValue &value\) \{\n[^}]*\}\n/gm, "")
   .replace(/^void initialize_native_storage_default_\d+\(void \*storage\) \{\n[^}]*\}\n/gm, "");
 assert.equal((plans.match(/^void initialize_native_storage_default_\d+\(/gm) || []).length, defaults.size);
 for (const value of defaults.values()) assert.ok(plans.includes(
   `void initialize_native_storage_default_${value.defaultId}(void *storage) {\n  ::new (storage) decltype(${value.expression})(${value.expression});\n}`));
 assert.doesNotMatch(plansWithoutDefaultFunctions, /\b(?:StringName|NodePath|RID|Callable|String|Variant|Array|Dictionary)\s*\(/,
   "全局数据初始化不得调用 Godot 值构造器");
-assert.doesNotMatch(plans, /jsb_typed_call_|JsBradgeTypedCallResult|decode_\w+\(|jsbradge_call_engine_typed_raw_ptrcall\(/,
+assert.doesNotMatch(plans, /jsb_typed_call_|GodotTSXTypedCallResult|decode_\w+\(|godottsx_call_engine_typed_raw_ptrcall\(/,
   "每方法只能生成数据，不能悄悄生出第二套逐 API 调用器");
-assert.match(header, /#else\s+#define JSBRADGE_GENERATED_NATIVE_METHOD_SPEC\(index\) nullptr/);
+assert.match(header, /#else\s+#define GODOTTSX_GENERATED_NATIVE_METHOD_SPEC\(index\) nullptr/);
 assert.match(generator, /const nativeOnly = argv\.includes\("--native-only"\)/);
 assert.match(generator, /nativeOnly \? \[nativeOutDir\]/);
 assert.equal((generator.match(/\.\.\.\(nativeOnly \? \{\} : \{/g) || []).length, 2,
@@ -227,7 +227,7 @@ assert.equal((generator.match(/\.\.\.\(nativeOnly \? \{\} : \{/g) || []).length,
 const cppFiles = fs.readdirSync(generatedRoot).filter(file => /^godot_typed_bindings(?:_shard_\d+)?\.(?:cpp|h)$/.test(file));
 const emptyResult = () => ({ definitions: new Set(), declarations: new Set(), typedRegistrations: new Map(), nativeRegistrations: new Map(), visitors: new Set(), transactions: new Set() });
 const productionCompact = emptyResult(), productionSpeed = emptyResult(), history = emptyResult();
-const thunkHeader = /^JsBradgeTypedCallResult (jsb_typed_call_\w+)\($/;
+const thunkHeader = /^GodotTSXTypedCallResult (jsb_typed_call_\w+)\($/;
 for (const file of cppFiles) {
   const source = fs.readFileSync(path.join(generatedRoot, file), "utf8");
   inspectTranslationUnit(source, true, file, productionCompact, { speed: false });
@@ -258,12 +258,12 @@ assert.equal(history.nativeRegistrations.size, 0);
 }
 // 保持fail-closed；新增实际profile的truth table与结构破坏反例，不跳过guard。
 for (const speed of [false, true]) for (const direct of [false, true]) {
-  assert.equal(evaluateRuntimeProfileCondition("#if JSBRADGE_NATIVE_CALL_SPEED", { v8: true, speed, direct }), speed);
-  assert.equal(evaluateRuntimeProfileCondition("#if JSBRADGE_DIRECT_GDEXTENSION_CALL", { v8: true, speed, direct }), direct);
-  assert.equal(evaluateRuntimeProfileCondition("#if defined(JSBRADGE_WITH_V8) && JSBRADGE_NATIVE_CALL_SPEED", { v8: true, speed, direct }), speed);
+  assert.equal(evaluateRuntimeProfileCondition("#if GODOTTSX_NATIVE_CALL_SPEED", { v8: true, speed, direct }), speed);
+  assert.equal(evaluateRuntimeProfileCondition("#if GODOTTSX_DIRECT_GDEXTENSION_CALL", { v8: true, speed, direct }), direct);
+  assert.equal(evaluateRuntimeProfileCondition("#if defined(GODOTTSX_WITH_V8) && GODOTTSX_NATIVE_CALL_SPEED", { v8: true, speed, direct }), speed);
 }
 let rejected = 0;
-for (const source of ["#if UNKNOWN_PROFILE\n#endif", "#if !defined(JSBRADGE_WITH_V8)\n#if UNKNOWN_PROFILE\n#endif\n#endif", "#else", "#endif", "#if JSBRADGE_NATIVE_CALL_SPEED", "#if JSBRADGE_NATIVE_CALL_SPEED\n#else\n#else\n#endif", "#elif JSBRADGE_NATIVE_CALL_SPEED"]) {
+for (const source of ["#if UNKNOWN_PROFILE\n#endif", "#if !defined(GODOTTSX_WITH_V8)\n#if UNKNOWN_PROFILE\n#endif\n#endif", "#else", "#endif", "#if GODOTTSX_NATIVE_CALL_SPEED", "#if GODOTTSX_NATIVE_CALL_SPEED\n#else\n#else\n#endif", "#elif GODOTTSX_NATIVE_CALL_SPEED"]) {
   assert.throws(() => inspectTranslationUnit(source, true, "controlled-guard", emptyResult(), { speed: true })); ++rejected;
 }
 assert.equal(rejected, 7);
@@ -293,7 +293,7 @@ function validateObjectConstraint(spec, type, key) {
   assert.equal(spec.className, classes.has(type) ? type : null, `对象约束类名：${key}`);
 }
 
-function cppKind(kind) { return `JSBRADGE_ENGINE_TYPED_VALUE_${kind.toUpperCase()}`; }
+function cppKind(kind) { return `GODOTTSX_ENGINE_TYPED_VALUE_${kind.toUpperCase()}`; }
 function cppType(type) { return `{${cppKind(type.kind)}, ${type.classId}u}`; }
 
 function addRegistration(map, id, receiver) {
@@ -347,11 +347,11 @@ function inspectTranslationUnit(source, v8, file, result, { speed = false, direc
         "数字 ID 路线必须与普通 visitor 同样固定容器事务");
       addRegistration(result.typedRegistrations, id, old[1]);
     }
-    const native = /registry\.register_native_method\((JSB_CLASS_\w+), \*JSBRADGE_GENERATED_NATIVE_METHOD_SPEC\((\d+)\)\);/.exec(line);
+    const native = /registry\.register_native_method\((JSB_CLASS_\w+), \*GODOTTSX_GENERATED_NATIVE_METHOD_SPEC\((\d+)\)\);/.exec(line);
     if (native) addRegistration(result.nativeRegistrations, Number(native[2]), native[1]);
-    const transaction = /visitor\(JsBradgeGeneratedTypedMethodInfo\{"[^"]+", "[^"]+", JSB_CLASS_\w+, (\d+),.*\btrue\}, user_data\);/.exec(line);
+    const transaction = /visitor\(GodotTSXGeneratedTypedMethodInfo\{"[^"]+", "[^"]+", JSB_CLASS_\w+, (\d+),.*\btrue\}, user_data\);/.exec(line);
     if (transaction) result.transactions.add(Number(transaction[1]));
-    const visitor = /visitor\(JsBradgeGeneratedTypedMethodInfo\{.*JSBRADGE_GENERATED_NATIVE_METHOD_SPEC\((\d+)\), false\}, user_data\);/.exec(line);
+    const visitor = /visitor\(GodotTSXGeneratedTypedMethodInfo\{.*GODOTTSX_GENERATED_NATIVE_METHOD_SPEC\((\d+)\), false\}, user_data\);/.exec(line);
     if (visitor) {
       const index = Number(visitor[1]);
       assert.ok(!result.visitors.has(index));

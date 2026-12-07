@@ -15,7 +15,7 @@ function restoreGenerated(source) {
   source = require("./generated-object-variant-source.cjs").restoreGenerated(source);
   for (const m of source.matchAll(/^bool (jsb_typed_direct_fixed_vararg_string_name_(?:void|int)_call_\w+)\([^;{}]*\) \{[^]*?^\}/gmu)) {
     const [body, name] = m, hashes = specs[name]; assert.ok(hashes, "未知签名族成员须重新审查");
-    const a = body.indexOf("#if JSBRADGE_NATIVE_CALL_SPEED\n"), b = body.indexOf("#endif\n", a) + 7;
+    const a = body.indexOf("#if GODOTTSX_NATIVE_CALL_SPEED\n"), b = body.indexOf("#endif\n", a) + 7;
     assert.ok(a > 0 && b > a, name);
     const prefix = body.slice(a, b), old = body.replace(prefix, "");
     assert.equal(sha(prefix), hashes[1], name + "完整Host分路");
@@ -26,7 +26,7 @@ function restoreGenerated(source) {
 }
 function restoreGenerator(source) {
   source = require("./generated-object-variant-source.cjs").restoreGenerator(source);
-  const a = source.indexOf('        lines.push("#if JSBRADGE_NATIVE_CALL_SPEED");', source.indexOf("      if (fixedVarargStringNameReturnKind !== null) {", source.indexOf("  if (emitPerClass)")));
+  const a = source.indexOf('        lines.push("#if GODOTTSX_NATIVE_CALL_SPEED");', source.indexOf("      if (fixedVarargStringNameReturnKind !== null) {", source.indexOf("  if (emitPerClass)")));
   const b = source.indexOf("\n", source.indexOf('        lines.push("#endif");', a)) + 1;
   assert.ok(a > 0 && b > a);
   assert.equal(sha(source.slice(a, b)), "4705adfd5915d1a95a183e41f81f709b8dc900d65f38c80c46d6172393a0cbef", "完整生成模板新增块");
@@ -39,24 +39,24 @@ function restoreHost(source) {
     const body = take(source, name); assert.equal(source.split(body).length, 2);
     source = source.replace(body + "\n\n", "");
   }
-  source = source.replace("JSBRADGE_ENGINE_TYPED_CAPABILITY_RAW_PTRCALL_WITH_BINDING_STATE |\n          JSBRADGE_ENGINE_TYPED_CAPABILITY_FIXED_VARARG_STRING_NAME,", "JSBRADGE_ENGINE_TYPED_CAPABILITY_RAW_PTRCALL_WITH_BINDING_STATE,");
+  source = source.replace("GODOTTSX_ENGINE_TYPED_CAPABILITY_RAW_PTRCALL_WITH_BINDING_STATE |\n          GODOTTSX_ENGINE_TYPED_CAPABILITY_FIXED_VARARG_STRING_NAME,", "GODOTTSX_ENGINE_TYPED_CAPABILITY_RAW_PTRCALL_WITH_BINDING_STATE,");
   source = source.replace("      resolve_vararg_method,\n      call_fixed_vararg_string_name,\n", "");
   assert.equal(sha(source), "dba88a465bb4d8d337bccd4b908d3c07f77cf9fe5268e66a0fc3393c172a3f47", "原Host完整源码和全部ptrcall保持");
   return source;
 }
 function restoreAbi(source) {
   source = source.replace(/  \/\/ Optional fixed-prefix bridge[^]*?FIXED_VARARG_STRING_NAME = UINT64_C\(1\) << 16,\n/u, "");
-  source = source.replace(/\nenum JsBradgeEngineTypedVarargSignatureV1 \{[^]*?\};\n/u, "");
-  source = source.replace(/\/\/ argument is an owned native StringName[^]*?\(\*JsBradgeEngineCallFixedVarargStringNameV1\)\([^]*?\);\n\n/u, "");
-  source = source.replace(/  \/\/ Keep all pre-existing offsets stable\.[^]*?  JsBradgeEngineCallFixedVarargStringNameV1 call_fixed_vararg_string_name;\n/u, "");
+  source = source.replace(/\nenum GodotTSXEngineTypedVarargSignatureV1 \{[^]*?\};\n/u, "");
+  source = source.replace(/\/\/ argument is an owned native StringName[^]*?\(\*GodotTSXEngineCallFixedVarargStringNameV1\)\([^]*?\);\n\n/u, "");
+  source = source.replace(/  \/\/ Keep all pre-existing offsets stable\.[^]*?  GodotTSXEngineCallFixedVarargStringNameV1 call_fixed_vararg_string_name;\n/u, "");
   assert.equal(sha(source), "77a62e8cc87cc34925c761be88cbc4b37aa1b60d3a6f635aa67daefe96e40994", "原ABI全部字段及顺序保持");
   return source;
 }
 function restoreClient(source) {
   source = source.replace("  bool fixed_vararg_string_name_available = false;\n", "");
-  source = source.replace("host->struct_size < offsetof(JsBradgeEngineTypedHostV1, resolve_vararg_method)", "host->struct_size < sizeof(JsBradgeEngineTypedHostV1)");
+  source = source.replace("host->struct_size < offsetof(GodotTSXEngineTypedHostV1, resolve_vararg_method)", "host->struct_size < sizeof(GodotTSXEngineTypedHostV1)");
   source = source.replace(/  result.fixed_vararg_string_name_available =[^]*?      host->call_fixed_vararg_string_name != nullptr;\n/u, "");
-  for (const name of ["jsbradge_engine_typed_host_supports_fixed_vararg_string_name", "jsbradge_resolve_engine_typed_vararg_method", "jsbradge_call_engine_typed_fixed_vararg_string_name"]) {
+  for (const name of ["godottsx_engine_typed_host_supports_fixed_vararg_string_name", "godottsx_resolve_engine_typed_vararg_method", "godottsx_call_engine_typed_fixed_vararg_string_name"]) {
     const body = take(source, name); source = source.replace(body + "\n\n", "");
   }
   assert.equal(sha(source), "43ffa04aaf55d613d475994975f478816b55a1e8fc41da9c9b374fe51f450ecc", "原客户端完整加载／ptrcall／fused协议保持");

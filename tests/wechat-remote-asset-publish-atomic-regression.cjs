@@ -25,15 +25,15 @@ assert.match(source, /fs\.rmSync\(\s*tempPath\s*,\s*\{\s*force:\s*true\s*\}\s*\)
 assert.match(source, /loadMiniGameProjectConfig/, "微信远程发布器必须通过显式项目配置取得真实 Web 构建目录。");
 assert.doesNotMatch(source, /godot-js-bridge-demo/, "微信远程发布器不得回退到示例项目路径。");
 
-const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-wechat-publisher-external-"));
+const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-wechat-publisher-external-"));
 try {
   const projectRoot = path.join(fixtureRoot, "real-project-directory");
   const sourceRoot = path.join(projectRoot, "build", "web");
   const packageDir = path.join(projectRoot, "build", "wechat-output");
   const sourcePath = path.join(sourceRoot, "index.pck");
   const resourceDir = path.join(projectRoot, "game-ts");
-  const configPath = path.join(projectRoot, "jsbradge.minigame.json");
-  const manifestPath = path.join(packageDir, "jsbradge.package.json");
+  const configPath = path.join(projectRoot, "godottsx.minigame.json");
+  const manifestPath = path.join(packageDir, "godottsx.package.json");
   const projectId = "external-publisher-fixture";
   const mainScene = "res://scenes/main.tscn";
   fs.mkdirSync(sourceRoot, { recursive: true });
@@ -114,7 +114,7 @@ try {
     assert.match(`${mismatchResult.stdout}\n${mismatchResult.stderr}`, mismatch.diagnostic);
     assert.equal(fs.readFileSync(sentinelPath, "utf8"), mismatch.name, `${mismatch.name} 拒绝时不得删除已有输出。`);
     assert.equal(fs.existsSync(path.join(mismatchOutputDir, "godot", "index.pck")), false, `${mismatch.name} 拒绝时不得发布资源。`);
-    assert.equal(fs.existsSync(path.join(mismatchOutputDir, "jsbradge.remote-assets.json")), false, `${mismatch.name} 拒绝时不得写发布清单。`);
+    assert.equal(fs.existsSync(path.join(mismatchOutputDir, "godottsx.remote-assets.json")), false, `${mismatch.name} 拒绝时不得写发布清单。`);
   }
 
   writeJson(manifestPath, validManifest);
@@ -123,7 +123,7 @@ try {
   assert.notEqual(missingConfigResult.status, 0, "缺少显式项目配置时必须 fail-closed。");
   assert.match(
     `${missingConfigResult.stdout}\n${missingConfigResult.stderr}`,
-    /JSBRADGE_GODOT_PROJECT_PATH|JSBRADGE_MINIGAME_CONFIG/,
+    /GODOTTSX_GODOT_PROJECT_PATH|GODOTTSX_MINIGAME_CONFIG/,
   );
   assert.equal(fs.existsSync(missingConfigOutputDir), false, "缺少显式配置时不得创建发布目录。");
 } finally {
@@ -134,10 +134,10 @@ console.log("微信远程资源原子发布与哈希校验回归通过。");
 
 function runPublisher({ configPath, manifestPath, outputDir }) {
   const env = { ...process.env };
-  delete env.JSBRADGE_GODOT_PROJECT_PATH;
-  delete env.JSBRADGE_MINIGAME_CONFIG;
+  delete env.GODOTTSX_GODOT_PROJECT_PATH;
+  delete env.GODOTTSX_MINIGAME_CONFIG;
   if (configPath) {
-    env.JSBRADGE_MINIGAME_CONFIG = configPath;
+    env.GODOTTSX_MINIGAME_CONFIG = configPath;
   }
   env.WECHAT_MINIGAME_PACKAGE_MANIFEST = manifestPath;
   env.WECHAT_MINIGAME_REMOTE_ASSET_OUTPUT_DIR = outputDir;

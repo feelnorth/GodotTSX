@@ -53,7 +53,7 @@ for (const file of ["tools/engine-typed-host-build/validate-windows-stage.cjs",
   "tools/windows-v8-public-gdextension/qualify-measurement.cjs",
   "tools/windows-v8-public-gdextension/seal-measurement.cjs",
   ".generated-checks/windows-v8-canonical-commercial/common-host-shared-v8.provenance.json",
-  "native/jsbradge_benchmark_evidence/bin/windows/release/jsbradge_benchmark_evidence.dll",
+  "native/godottsx_benchmark_evidence/bin/windows/release/godottsx_benchmark_evidence.dll",
   "artifacts/windows-v8-public-gdextension/20261030-02/final-seal.json",
   "artifacts/windows-v8-public-gdextension/20261030-02/acceptance-validation.json",
   "docs/project/windows-v8-runtime-status.md", "docs/SKILL.md"]) paths.add(file);

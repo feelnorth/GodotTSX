@@ -7,11 +7,11 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const read = relativePath => fs.readFileSync(path.join(root, relativePath), "utf8");
-const arenaHeader = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
-const arenaSource = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp");
-const bindings = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-const registryHeader = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.h");
-const registrySource = read("native/jsbradge_runtime/core/jsbradge_typed_binding_registry.cpp");
+const arenaHeader = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
+const arenaSource = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp");
+const bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+const registryHeader = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
+const registrySource = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp");
 const packageJson = JSON.parse(read("package.json"));
 
 assert.match(
@@ -25,17 +25,17 @@ for (const field of [
   /uint32_t\s+class_id\s*=\s*0/u,
   /uint32_t\s+declaring_class_id\s*=\s*0/u,
   /uint32_t\s+property_id\s*=\s*0/u,
-  /JsBradgeTypedPropertyThunk\s+getter_thunk\s*=\s*nullptr/u,
-  /JsBradgeTypedPropertyThunk\s+setter_thunk\s*=\s*nullptr/u,
-  /JsBradgePackedArrayKind\s+packed_array_kind\s*=\s*JsBradgePackedArrayKind::NONE/u,
-  /JsBradgeTypedScalarKind\s+scalar_kind\s*=\s*JsBradgeTypedScalarKind::NONE/u,
-  /JsBradgeTypedScalarPropertyGetter\s+scalar_getter\s*=\s*nullptr/u,
-  /JsBradgeTypedScalarPropertySetter\s+scalar_setter\s*=\s*nullptr/u,
-  /JsBradgeTypedFlatValueKind\s+flat_value_kind\s*=\s*JsBradgeTypedFlatValueKind::NONE/u,
-  /JsBradgeTypedFlatPropertyGetter\s+flat_getter\s*=\s*nullptr/u,
-  /JsBradgeTypedFlatPropertySetter\s+flat_setter\s*=\s*nullptr/u,
-  /JsBradgeTypedNativeVariantPropertyGetter\s+native_variant_getter\s*=\s*nullptr/u,
-  /JsBradgeTypedNativeVariantPropertySetter\s+native_variant_setter\s*=\s*nullptr/u,
+  /GodotTSXTypedPropertyThunk\s+getter_thunk\s*=\s*nullptr/u,
+  /GodotTSXTypedPropertyThunk\s+setter_thunk\s*=\s*nullptr/u,
+  /GodotTSXPackedArrayKind\s+packed_array_kind\s*=\s*GodotTSXPackedArrayKind::NONE/u,
+  /GodotTSXTypedScalarKind\s+scalar_kind\s*=\s*GodotTSXTypedScalarKind::NONE/u,
+  /GodotTSXTypedScalarPropertyGetter\s+scalar_getter\s*=\s*nullptr/u,
+  /GodotTSXTypedScalarPropertySetter\s+scalar_setter\s*=\s*nullptr/u,
+  /GodotTSXTypedFlatValueKind\s+flat_value_kind\s*=\s*GodotTSXTypedFlatValueKind::NONE/u,
+  /GodotTSXTypedFlatPropertyGetter\s+flat_getter\s*=\s*nullptr/u,
+  /GodotTSXTypedFlatPropertySetter\s+flat_setter\s*=\s*nullptr/u,
+  /GodotTSXTypedNativeVariantPropertyGetter\s+native_variant_getter\s*=\s*nullptr/u,
+  /GodotTSXTypedNativeVariantPropertySetter\s+native_variant_setter\s*=\s*nullptr/u,
 ]) {
   assert.match(propertyData[0], field);
 }
@@ -44,15 +44,15 @@ assert.match(registryHeader, /resolve_typed_property_binding\s*\(/u);
 assert.match(registryHeader, /call_cached_typed_property_get_validated\s*\(/u);
 assert.match(registryHeader, /call_cached_typed_property_set_validated\s*\(/u);
 
-const resolver = functionBody(registrySource, "JsBradgeTypedBindingRegistry::resolve_typed_property_binding");
+const resolver = functionBody(registrySource, "GodotTSXTypedBindingRegistry::resolve_typed_property_binding");
 assert.match(resolver, /property_getters\.getptr/u);
 assert.match(resolver, /property_setters\.getptr/u);
 assert.match(resolver, /property_packed_array_kinds\.getptr/u);
 assert.match(resolver, /is_typed_class_compatible/u);
 
 for (const name of [
-  "JsBradgeTypedBindingRegistry::call_cached_typed_property_get_validated",
-  "JsBradgeTypedBindingRegistry::call_cached_typed_property_set_validated",
+  "GodotTSXTypedBindingRegistry::call_cached_typed_property_get_validated",
+  "GodotTSXTypedBindingRegistry::call_cached_typed_property_set_validated",
 ]) {
   const body = functionBody(registrySource, name);
   assert.match(body, /thunk\s*\(\s*handle_store/u);
@@ -65,7 +65,7 @@ for (const name of [
 
 assert.match(
   arenaHeader,
-  /get_direct_property_data\(\s*uint32_t\s+class_id,\s*uint32_t\s+property_id,\s*JsBradgeTypedScalarKind\s+scalar_kind,\s*JsBradgeTypedScalarPropertyGetter\s+scalar_getter,\s*JsBradgeTypedScalarPropertySetter\s+scalar_setter,\s*JsBradgeTypedFlatValueKind\s+flat_value_kind,\s*JsBradgeTypedFlatPropertyGetter\s+flat_getter,\s*JsBradgeTypedFlatPropertySetter\s+flat_setter,\s*JsBradgeTypedNativeVariantPropertyGetter\s+native_variant_getter,\s*JsBradgeTypedNativeVariantPropertySetter\s+native_variant_setter\s*\)/u,
+  /get_direct_property_data\(\s*uint32_t\s+class_id,\s*uint32_t\s+property_id,\s*GodotTSXTypedScalarKind\s+scalar_kind,\s*GodotTSXTypedScalarPropertyGetter\s+scalar_getter,\s*GodotTSXTypedScalarPropertySetter\s+scalar_setter,\s*GodotTSXTypedFlatValueKind\s+flat_value_kind,\s*GodotTSXTypedFlatPropertyGetter\s+flat_getter,\s*GodotTSXTypedFlatPropertySetter\s+flat_setter,\s*GodotTSXTypedNativeVariantPropertyGetter\s+native_variant_getter,\s*GodotTSXTypedNativeVariantPropertySetter\s+native_variant_setter\s*\)/u,
 );
 const arenaResolver = functionBody(arenaSource, "V8TypedObjectArena::get_direct_property_data");
 assert.match(arenaResolver, /registry->resolve_typed_property_binding\s*\(/u);

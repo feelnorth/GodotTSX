@@ -12,11 +12,11 @@ const read = (relativePath) =>
 const readJson = (relativePath) => JSON.parse(read(relativePath));
 
 const abi = read(
-  "native/jsbradge_runtime/core/jsbradge_engine_typed_host_abi.h",
+  "native/godottsx_runtime/core/godottsx_engine_typed_host_abi.h",
 );
-const host = read("native/jsbradge_engine_typed_host/engine_typed_host.cpp");
+const host = read("native/godottsx_engine_typed_host/engine_typed_host.cpp");
 const client = read(
-  "native/jsbradge_runtime/core/jsbradge_engine_typed_host_client.cpp",
+  "native/godottsx_runtime/core/godottsx_engine_typed_host_client.cpp",
 );
 const generator = read(
   "tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs",
@@ -32,9 +32,9 @@ const packageJson = readJson("package.json");
 
 assert.match(
   abi,
-  /JSBRADGE_ENGINE_TYPED_CAPABILITY_OBJECT_METADATA\s*=\s*UINT64_C\(1\)\s*<<\s*11/u,
+  /GODOTTSX_ENGINE_TYPED_CAPABILITY_OBJECT_METADATA\s*=\s*UINT64_C\(1\)\s*<<\s*11/u,
 );
-assert.match(abi, /JSBRADGE_ENGINE_TYPED_VALUE_OBJECT\s*=\s*4/u);
+assert.match(abi, /GODOTTSX_ENGINE_TYPED_VALUE_OBJECT\s*=\s*4/u);
 assert.match(abi, /const char \*return_class_name;/u);
 assert.match(abi, /const char \*const \*argument_class_names;/u);
 
@@ -42,11 +42,11 @@ assert.match(host, /method->get_return_info\(\)\.class_name/u);
 assert.match(host, /method->get_argument_info\(index\)\.class_name/u);
 assert.match(
   host,
-  /JSBRADGE_ENGINE_TYPED_CAPABILITY_OBJECT_METADATA/u,
+  /GODOTTSX_ENGINE_TYPED_CAPABILITY_OBJECT_METADATA/u,
 );
 assert.match(
   client,
-  /JSBRADGE_ENGINE_TYPED_CAPABILITY_OBJECT_METADATA/u,
+  /GODOTTSX_ENGINE_TYPED_CAPABILITY_OBJECT_METADATA/u,
 );
 
 assert.match(generator, /engineTypedObjectOrSingletonMethodMetadata/u);
@@ -72,9 +72,9 @@ assert.equal(report.generatedEngineTypedHostObjectAndSingletonCallSites, 1292);
 for (const evidence of [
   'static const char *engine_argument_class_names[] = {',
   '"Node",',
-  'JSBRADGE_ENGINE_TYPED_VALUE_OBJECT',
-  'jsbradge_call_engine_typed_raw_ptrcall(',
-  'JsBradgeTypedValueCodec::encode_engine_object_pointer(',
+  'GODOTTSX_ENGINE_TYPED_VALUE_OBJECT',
+  'godottsx_call_engine_typed_raw_ptrcall(',
+  'GodotTSXTypedValueCodec::encode_engine_object_pointer(',
   'internal::get_object_instance_binding(',
   'Engine::get_singleton()',
   '"get_main_loop"',
@@ -89,7 +89,7 @@ const nonRefCountedReturn = extractFunctionBody(
   generated,
   "jsb_typed_call_Engine_get_main_loop",
 );
-assert.match(nonRefCountedReturn, /#if defined\(JSBRADGE_WITH_V8\)/u);
+assert.match(nonRefCountedReturn, /#if defined\(GODOTTSX_WITH_V8\)/u);
 assert.match(
   nonRefCountedReturn,
   /encode_engine_object_pointer\(JSB_CLASS_MAINLOOP, engine_return\)/u,

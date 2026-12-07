@@ -6,10 +6,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const arenaHeader = read("native/jsbradge_runtime/core/jsbradge_native_variant_arena.h");
-const arenaSource = read("native/jsbradge_runtime/core/jsbradge_native_variant_arena.cpp");
-const wrapperSource = read("native/jsbradge_runtime/backends/v8/v8_native_variant_wrapper.cpp");
-const runtimeSource = read("native/jsbradge_runtime/core/jsbradge_runtime.cpp");
+const arenaHeader = read("native/godottsx_runtime/core/godottsx_native_variant_arena.h");
+const arenaSource = read("native/godottsx_runtime/core/godottsx_native_variant_arena.cpp");
+const wrapperSource = read("native/godottsx_runtime/backends/v8/v8_native_variant_wrapper.cpp");
+const runtimeSource = read("native/godottsx_runtime/core/godottsx_runtime.cpp");
 const headless = read("godot-js-bridge-demo/tests/headless_native_variant_arena_validation.gd");
 
 assert.match(arenaHeader, /mutable\s+std::mutex\s+state_mutex/);
@@ -19,10 +19,10 @@ assert.match(arenaHeader, /uint64_t\s+release_id\s*=\s*0/);
 assert.match(arenaHeader, /std::atomic\s*<\s*bool\s*>\s+release_callback_pending\s*\{\s*false\s*\}/);
 assert.match(
   arenaHeader,
-  /void\s+release_from_gc_thread\s*\(\s*JsBradgeNativeVariantRecord\s*\*record\s*,\s*uint64_t\s+captured_release_id\s*\)\s*noexcept/,
+  /void\s+release_from_gc_thread\s*\(\s*GodotTSXNativeVariantRecord\s*\*record\s*,\s*uint64_t\s+captured_release_id\s*\)\s*noexcept/,
 );
-assert.match(arenaHeader, /std::atomic\s*<\s*JsBradgeNativeVariantRecord\s*\*>\s+next_pending_gc_release/);
-assert.match(arenaHeader, /std::atomic\s*<\s*JsBradgeNativeVariantRecord\s*\*>\s+pending_gc_release_head/);
+assert.match(arenaHeader, /std::atomic\s*<\s*GodotTSXNativeVariantRecord\s*\*>\s+next_pending_gc_release/);
+assert.match(arenaHeader, /std::atomic\s*<\s*GodotTSXNativeVariantRecord\s*\*>\s+pending_gc_release_head/);
 assert.doesNotMatch(arenaHeader, /pending_gc_release_tail/);
 assert.match(arenaHeader, /std::atomic\s*<\s*uint64_t\s*>\s+pending_gc_release_count/);
 assert.match(arenaHeader, /uint64_t\s+gc_direct_recycle_count\s*=\s*0/);
@@ -30,11 +30,11 @@ assert.match(arenaHeader, /std::atomic\s*<\s*uint64_t\s*>\s+outstanding_backing_
 assert.match(arenaHeader, /std::atomic\s*<\s*uint64_t\s*>\s+record_release_count/);
 assert.match(
   arenaHeader,
-  /JsBradgeNativeVariantError\s+cancel_unpublished_record\s*\(\s*JsBradgeNativeVariantRecord\s*\*record\s*\)/,
+  /GodotTSXNativeVariantError\s+cancel_unpublished_record\s*\(\s*GodotTSXNativeVariantRecord\s*\*record\s*\)/,
 );
 const productionReleaseSources = `${arenaHeader}\n${arenaSource}\n${wrapperSource}`;
 for (const removedTokenPath of [
-  /JsBradgeNativeVariantGcRelease/,
+  /GodotTSXNativeVariantGcRelease/,
   /GcReleaseToken/,
   /gc_release_token/i,
   /acquire_gc_release/,
@@ -62,21 +62,21 @@ for (const type of [
   assert.doesNotMatch(policy, new RegExp(`Variant\\s*::\\s*${type}`));
 }
 
-const guardedRelease = methodBody(arenaSource, "JsBradgeNativeVariantArena::release_from_gc_thread");
+const guardedRelease = methodBody(arenaSource, "GodotTSXNativeVariantArena::release_from_gc_thread");
 assert.match(guardedRelease, /owns_record_locked\s*\(\s*record\s*\)/);
 assert.ok(
   guardedRelease.indexOf("owns_record_locked(record)") <
     guardedRelease.indexOf("release_from_v8_backing_store(record"),
   "record ownership must be proven before the stable record is dereferenced",
 );
-const claim = methodBody(arenaSource, "JsBradgeNativeVariantArena::claim_backing_store_release");
+const claim = methodBody(arenaSource, "GodotTSXNativeVariantArena::claim_backing_store_release");
 assert.match(claim, /gc_release_request_count\.fetch_add/);
 assert.match(claim, /captured_release_id\s*!=\s*record->release_id/);
 assert.match(claim, /release_callback_pending\.compare_exchange_strong/);
 assert.match(claim, /record_release_count\.fetch_add/);
 assert.doesNotMatch(claim, /state_mutex|owns_record_locked|page_ranges/);
 
-const enqueue = methodBody(arenaSource, "JsBradgeNativeVariantArena::enqueue_claimed_owner_thread_release");
+const enqueue = methodBody(arenaSource, "GodotTSXNativeVariantArena::enqueue_claimed_owner_thread_release");
 assert.match(enqueue, /pending_gc_release_count\.fetch_add/);
 assert.match(enqueue, /pending_gc_release_head\.compare_exchange_weak/);
 assert.match(enqueue, /outstanding_backing_store_count\.fetch_sub/);
@@ -86,7 +86,7 @@ assert.doesNotMatch(enqueue, /state_mutex|owns_record_locked|push_back|reserve|r
 
 const backingStoreRelease = methodBody(
   arenaSource,
-  "JsBradgeNativeVariantArena::release_from_v8_backing_store",
+  "GodotTSXNativeVariantArena::release_from_v8_backing_store",
 );
 assert.match(backingStoreRelease, /if\s*\(\s*record->requires_owner_thread_release\s*\)/);
 assert.doesNotMatch(
@@ -101,7 +101,7 @@ assert.ok(
 
 const directRelease = methodBody(
   arenaSource,
-  "JsBradgeNativeVariantArena::release_claimed_direct_from_gc_thread",
+  "GodotTSXNativeVariantArena::release_claimed_direct_from_gc_thread",
 );
 assert.match(directRelease, /release_runtime_id\s*=\s*record->runtime_id/);
 assert.match(directRelease, /release_runtime_id\s*!=\s*arena_runtime_id/);
@@ -142,12 +142,12 @@ assert.equal(
 );
 assertVariantReleaseOutsideLocks(directRelease);
 
-const allocate = methodBody(arenaSource, "JsBradgeNativeVariantArena::allocate");
+const allocate = methodBody(arenaSource, "GodotTSXNativeVariantArena::allocate");
 assert.match(allocate, /record->release_id\s*=\s*allocate_release_id\s*\(\s*\)/);
 assert.match(allocate, /record->release_callback_pending\.store\s*\(\s*true/);
 assert.match(allocate, /outstanding_backing_store_count\.fetch_add/);
 
-const allocatePage = methodBody(arenaSource, "JsBradgeNativeVariantArena::allocate_page");
+const allocatePage = methodBody(arenaSource, "GodotTSXNativeVariantArena::allocate_page");
 assert.match(
   allocatePage,
   /const\s+size_t\s+required_free_record_capacity\s*=\s*\(\s*pages\.size\s*\(\s*\)\s*\+\s*1\s*\)\s*\*\s*kRecordsPerPage/,
@@ -161,13 +161,13 @@ assert.ok(
 );
 assert.match(arenaSource, /result\s*\[\s*["']freeRecordCapacity["']\s*\]/);
 
-const cancel = methodBody(arenaSource, "JsBradgeNativeVariantArena::cancel_unpublished_record");
+const cancel = methodBody(arenaSource, "GodotTSXNativeVariantArena::cancel_unpublished_record");
 assert.match(cancel, /record->release_callback_pending\.store\s*\(\s*false/);
 assert.match(cancel, /outstanding_backing_store_count\.fetch_sub/);
 assert.doesNotMatch(cancel, /push_back\s*\([^)]*pending_gc_releases/);
 assert.doesNotMatch(cancel, /reserve|resize|new\b|allocate\s*\(/);
 
-const startSession = methodBody(arenaSource, "JsBradgeNativeVariantArena::start_session");
+const startSession = methodBody(arenaSource, "GodotTSXNativeVariantArena::start_session");
 assert.match(startSession, /outstanding_backing_store_count\.load\s*\([^)]*\)\s*!=\s*0/);
 assert.match(startSession, /gc_recycle_in_progress_count\s*!=\s*0/);
 assert.doesNotMatch(startSession, /swap\s*\(\s*pages\s*\)|page_ranges\.clear/);
@@ -181,7 +181,7 @@ assert.ok(
 assert.match(startSession, /pending_gc_release_head\.store\s*\(\s*nullptr/);
 assert.match(startSession, /pending_gc_release_count\.store\s*\(\s*0/);
 
-const drain = methodBody(arenaSource, "JsBradgeNativeVariantArena::drain_gc_queue_at_safepoint");
+const drain = methodBody(arenaSource, "GodotTSXNativeVariantArena::drain_gc_queue_at_safepoint");
 assert.match(drain, /pending_gc_release_head\.exchange\s*\(\s*nullptr/);
 assert.match(drain, /record->next_pending_gc_release\.exchange\s*\(/);
 assert.match(drain, /pending_gc_release_count\.fetch_sub\s*\(/);
@@ -243,7 +243,7 @@ assert.match(arenaHeader, /bool\s+debug_owner_release_publish_probe_succeeded\s*
 
 const ownerReleaseEnqueue = methodBody(
   arenaSource,
-  "void JsBradgeNativeVariantArena::enqueue_claimed_owner_thread_release",
+  "void GodotTSXNativeVariantArena::enqueue_claimed_owner_thread_release",
 );
 assert.ok(
   ownerReleaseEnqueue.indexOf("pending_gc_release_count.fetch_add") <
@@ -257,7 +257,7 @@ assert.ok(
 
 const pauseBeforePublish = methodBody(
   arenaSource,
-  "void JsBradgeNativeVariantArena::debug_pause_owner_release_before_publish",
+  "void GodotTSXNativeVariantArena::debug_pause_owner_release_before_publish",
 );
 assert.match(pauseBeforePublish, /debug_owner_release_publish_pause_reached\s*=\s*true/);
 assert.match(pauseBeforePublish, /debug_probe_condition\.wait_for\s*\(/);
@@ -265,20 +265,20 @@ assert.match(pauseBeforePublish, /debug_owner_release_publish_probe_failed\s*=\s
 
 const waitForClaim = methodBody(
   arenaSource,
-  "bool JsBradgeNativeVariantArena::debug_wait_for_direct_recycle_claim",
+  "bool GodotTSXNativeVariantArena::debug_wait_for_direct_recycle_claim",
 );
 assert.match(waitForClaim, /debug_direct_recycle_probe_failed\s*=\s*true/);
 
 const resumeWhenTeardownWaits = methodBody(
   arenaSource,
-  "bool JsBradgeNativeVariantArena::debug_resume_direct_recycle_when_teardown_waits",
+  "bool GodotTSXNativeVariantArena::debug_resume_direct_recycle_when_teardown_waits",
 );
 assert.match(resumeWhenTeardownWaits, /debug_direct_recycle_probe_failed\s*=\s*true/);
 assert.match(resumeWhenTeardownWaits, /debug_direct_recycle_resumed\s*=\s*true/);
 
 const pauseAfterClaim = methodBody(
   arenaSource,
-  "void JsBradgeNativeVariantArena::debug_pause_direct_recycle_after_claim",
+  "void GodotTSXNativeVariantArena::debug_pause_direct_recycle_after_claim",
 );
 assert.match(
   pauseAfterClaim,
@@ -288,13 +288,13 @@ assert.match(pauseAfterClaim, /debug_direct_recycle_probe_failed\s*=\s*true/);
 
 const probeSucceeded = methodBody(
   arenaSource,
-  "bool JsBradgeNativeVariantArena::debug_direct_recycle_teardown_probe_succeeded",
+  "bool GodotTSXNativeVariantArena::debug_direct_recycle_teardown_probe_succeeded",
 );
 assert.match(probeSucceeded, /debug_direct_recycle_claimed/);
 assert.match(probeSucceeded, /debug_teardown_waiting/);
 assert.match(probeSucceeded, /debug_direct_recycle_resumed/);
 assert.match(probeSucceeded, /!debug_direct_recycle_probe_failed/);
-const arenaSelfTest = methodBody(runtimeSource, "Dictionary JsBradgeRuntime::run_native_variant_arena_self_test");
+const arenaSelfTest = methodBody(runtimeSource, "Dictionary GodotTSXRuntime::run_native_variant_arena_self_test");
 assert.match(arenaSelfTest, /interleaving_record\s*!=\s*nullptr\s*&&[\s\S]*interleaving_release_id\s*!=\s*0/);
 assert.match(
   arenaSelfTest,

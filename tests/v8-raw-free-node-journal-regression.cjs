@@ -8,7 +8,7 @@ const assert = require("node:assert/strict");
 
 const root = path.resolve(__dirname, "..");
 const source = fs.readFileSync(
-  path.join(root, "native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp"),
+  path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp"),
   "utf8"
 );
 
@@ -75,7 +75,7 @@ assertOrdered(
   rawDestroy,
   [
     "record->finalization_complete = true;",
-    "#if JSBRADGE_NATIVE_CALL_SPEED",
+    "#if GODOTTSX_NATIVE_CALL_SPEED",
     "cancel_js_owned_node_state_journal(record);",
     "#endif",
     "try_recycle_record_on_owner_thread(record",

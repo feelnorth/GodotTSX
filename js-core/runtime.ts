@@ -1,17 +1,17 @@
 import { createMiniGamePlatform, type MiniGamePlatform } from "./platform.js";
 import { GodotTypedApi, type NativeTypedBindingBridge } from "./godot-typed-api.js";
 
-export interface JsBradgeRuntimeOptions {
+export interface GodotTSXRuntimeOptions {
   readonly platform?: MiniGamePlatform;
   readonly typedBridge?: NativeTypedBindingBridge;
   readonly wx?: unknown;
 }
 
-export class JsBradgeRuntime {
+export class GodotTSXRuntime {
   readonly typed: GodotTypedApi;
   readonly platform: MiniGamePlatform;
 
-  constructor(options: JsBradgeRuntimeOptions) {
+  constructor(options: GodotTSXRuntimeOptions) {
     this.typed = new GodotTypedApi(options.typedBridge);
     this.platform = options.platform ?? createMiniGamePlatform(options.wx as never);
   }
@@ -41,6 +41,6 @@ export class JsBradgeRuntime {
   }
 }
 
-export function createJsBradgeRuntime(options: JsBradgeRuntimeOptions): JsBradgeRuntime {
-  return new JsBradgeRuntime(options);
+export function createGodotTSXRuntime(options: GodotTSXRuntimeOptions): GodotTSXRuntime {
+  return new GodotTSXRuntime(options);
 }

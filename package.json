@@ -1,5 +1,5 @@
 {
-  "name": "jsbradge",
+  "name": "godottsx",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -52,7 +52,7 @@
     "test:zero-constraint-optimizations": "node tests/vector-fast-io-and-struct-cursor-inlining-regression.cjs",
     "test:developer-guide-patterns": "node tests/developer-guide-and-patterns-regression.cjs",
     "test:mobile-shipping-and-jsc": "node tests/android-export-and-ios-jsc-multithreading-regression.cjs",
-    "build:hotupdate-wasm-vm": "node tools/jsbradge-hotupdate/build-hotupdate-wasm-vm.cjs",
+    "build:hotupdate-wasm-vm": "node tools/godottsx-hotupdate/build-hotupdate-wasm-vm.cjs",
     "test:hotupdate-dual-vm": "node tests/hotupdate-dual-vm-and-csharp-benchmark-regression.cjs",
     "test:v8-packed-typedarray-bridge": "node tests/v8-packed-typedarray-bridge-regression.cjs",
     "test:high-performance-path-gates": "node tests/high-performance-path-gates-regression.cjs && node tests/v8-kernel-bootstrap-regression.cjs",
@@ -97,8 +97,8 @@
     "validate:windows-v8-canonical-admission": "node tools/windows-v8-canonical-commercial/validate-admission.cjs",
     "benchmark:windows-v8-canonical-mechanisms": "node tools/windows-v8-canonical-commercial/run-common-host-mechanisms.cjs",
     "bootstrap:v8-backend": "node tools/native-runtime-backend-dependencies/bootstrap-puerts-v8-backend.cjs",
-    "create:jsbradge-script": "node tools/create-jsbradge-script/create-jsbradge-script.cjs",
-    "jsbradge": "node tools/jsbradge-cli/jsbradge-cli.cjs"
+    "create:godottsx-script": "node tools/create-godottsx-script/create-godottsx-script.cjs",
+    "godottsx": "node tools/godottsx-cli/godottsx-cli.cjs"
   },
   "devDependencies": {
     "miniprogram-automator": "0.12.1",

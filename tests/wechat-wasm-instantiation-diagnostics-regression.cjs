@@ -148,12 +148,12 @@ const sandbox = {
       wxCallbacks.resize = handler;
     },
   },
-  __jsbradgeCompressedGodotWasmAssets: {
+  __godottsxCompressedGodotWasmAssets: {
     "godot/index.wasm": "godot/index.wasm.br",
     "godot/fail.wasm": "godot/fail.wasm.br",
   },
-  __jsbradgeWasmInstantiateMode: "path",
-  __jsbradgeRuntimeLogSession: "diagnostics",
+  __godottsxWasmInstantiateMode: "path",
+  __godottsxRuntimeLogSession: "diagnostics",
 };
 
 sandbox.globalThis = sandbox;
@@ -168,7 +168,7 @@ async function main() {
   await sandbox.WebAssembly.instantiate(buffer, {});
   assert.strictEqual(instantiateSources.at(-1), "godot/index.wasm.br");
   assert.ok(
-    sandbox.__jsbradgeRuntimeLogs.some(
+    sandbox.__godottsxRuntimeLogs.some(
       entry =>
         entry &&
         entry.source === "webassembly-instantiate-started" &&
@@ -179,7 +179,7 @@ async function main() {
     "WXWebAssembly path instantiation should log wasmUrl and pathSource before compiling.",
   );
   assert.ok(
-    sandbox.__jsbradgeRuntimeLogs.some(
+    sandbox.__godottsxRuntimeLogs.some(
       entry =>
         entry &&
         entry.source === "webassembly-instantiate-passed" &&
@@ -203,7 +203,7 @@ async function main() {
   const failingBuffer = await failingResponse.arrayBuffer();
   await assert.rejects(() => sandbox.WebAssembly.instantiate(failingBuffer, {}), /expected table index 0/);
   assert.ok(
-    sandbox.__jsbradgeRuntimeLogs.some(
+    sandbox.__godottsxRuntimeLogs.some(
       entry =>
         entry &&
         entry.source === "webassembly-instantiate-failed" &&
@@ -217,7 +217,7 @@ async function main() {
   );
 
   assert.ok(
-    writtenFiles["wxfile://usr/jsbradge-runtime-log-diagnostics.json"],
+    writtenFiles["wxfile://usr/godottsx-runtime-log-diagnostics.json"],
     "instantiation diagnostics should be persisted for DevTools inspection.",
   );
 }

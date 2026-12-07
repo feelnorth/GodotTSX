@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 "use strict";
 
-// 校验 JsBradge 四端基线 UTF-8 TextEncoder / TextDecoder：
+// 校验 GodotTSX 四端基线 UTF-8 TextEncoder / TextDecoder：
 // 1. 原生 Windows V8（compact 与 speed 公开 GDExtension）C++ 实现；
-// 2. 小游戏共享兼容层（wechat-host/jsbradge-minigame-compat.js）在缺失宿主全局时的兜底与非覆盖行为。
+// 2. 小游戏共享兼容层（wechat-host/godottsx-minigame-compat.js）在缺失宿主全局时的兜底与非覆盖行为。
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
@@ -52,7 +52,7 @@ function runTextCodecAssertions(expectSha256) {
   if (!(empty instanceof Uint8Array) || empty.byteLength !== 0) throw new Error("encode() empty failed");
   if (dec.decode() !== "" || dec.decode(null) !== "") throw new Error("decode(empty) failed");
 
-  const samples = ["", "ascii-123", "借长生·青河镇", "🏀🔥JsBradge"];
+  const samples = ["", "ascii-123", "借长生·青河镇", "🏀🔥GodotTSX"];
   for (const s of samples) {
     const encoded = enc.encode(s);
     const decoded = dec.decode(encoded);
@@ -118,7 +118,7 @@ function runTextCodecAssertions(expectSha256) {
 }
 
 function verifyMiniGameCompatFallback() {
-  const compatSource = fs.readFileSync(path.join(root, "wechat-host/jsbradge-minigame-compat.js"), "utf8");
+  const compatSource = fs.readFileSync(path.join(root, "wechat-host/godottsx-minigame-compat.js"), "utf8");
   const sandbox = {
     console,
     setTimeout,
@@ -168,7 +168,7 @@ function verifyNativeV8TextCodec(bindingProfile) {
   assert.equal(fresh.provenanceValid, true);
 
   const defaultOfficialBin = [
-    process.env.JSBRADGE_OFFICIAL_GODOT_BIN,
+    process.env.GODOTTSX_OFFICIAL_GODOT_BIN,
     path.join(root, ".tools/godot-dotnet/Godot_v4.6.2-stable_mono_win64/Godot_v4.6.2-stable_mono_win64.exe"),
     path.join(root, ".tools/godot-standard-4.6.2/Godot_v4.6.2-stable_win64.exe"),
   ].find(candidate => candidate && fs.existsSync(candidate));
@@ -179,20 +179,20 @@ function verifyNativeV8TextCodec(bindingProfile) {
   const runRoot = path.join(root, ".generated-checks/v8-text-codec", `${bindingProfile}-${Date.now()}-${process.pid}`);
   const projectDir = path.join(runRoot, "project");
   const sdkModules = [
-    "jsbradge/async-module-loader.js",
-    "jsbradge/behaviour-runtime.js",
-    "jsbradge/generated/godot.full.generated.js",
-    "jsbradge/generated/godot.full.ids.js",
-    "jsbradge/generated/godot.full.public.js",
-    "jsbradge/generated/godot.typed.generated.js",
-    "jsbradge/generated/godot.typed.ids.js",
-    "jsbradge/godot-native-containers.js",
-    "jsbradge/godot-runtime-context.js",
-    "jsbradge/godot-typed-api.js",
-    "jsbradge/godot-typed-internal.js",
-    "jsbradge/godot-variant-types.js",
-    "jsbradge/index.js",
-    "jsbradge/worker-runtime.js",
+    "godottsx/async-module-loader.js",
+    "godottsx/behaviour-runtime.js",
+    "godottsx/generated/godot.full.generated.js",
+    "godottsx/generated/godot.full.ids.js",
+    "godottsx/generated/godot.full.public.js",
+    "godottsx/generated/godot.typed.generated.js",
+    "godottsx/generated/godot.typed.ids.js",
+    "godottsx/godot-native-containers.js",
+    "godottsx/godot-runtime-context.js",
+    "godottsx/godot-typed-api.js",
+    "godottsx/godot-typed-internal.js",
+    "godottsx/godot-variant-types.js",
+    "godottsx/index.js",
+    "godottsx/worker-runtime.js",
   ];
 
   function writeProjectFile(relative, content) {
@@ -204,37 +204,37 @@ function verifyNativeV8TextCodec(bindingProfile) {
   try {
     writeProjectFile("project.godot", `config_version=5\n\n[application]\nconfig/name="v8-text-codec-${bindingProfile}"\n`);
     writeProjectFile(
-      "addons/jsbradge_runtime/runtime.gdextension",
+      "addons/godottsx_runtime/runtime.gdextension",
       [
         "[configuration]",
-        'entry_symbol = "jsbradge_runtime_library_init"',
+        'entry_symbol = "godottsx_runtime_library_init"',
         'compatibility_minimum = "4.4"',
         "reloadable = false",
         "",
         "[libraries]",
-        'windows.debug.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
-        'windows.release.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
-        'windows.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
+        'windows.debug.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+        'windows.release.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+        'windows.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
         "",
       ].join("\n"),
     );
-    writeProjectFile(".godot/extension_list.cfg", "res://addons/jsbradge_runtime/runtime.gdextension\n");
+    writeProjectFile(".godot/extension_list.cfg", "res://addons/godottsx_runtime/runtime.gdextension\n");
     writeProjectFile(".godot/global_script_class_cache.cfg", "list=[]\n");
 
-    const stagedDll = path.join(projectDir, "addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll");
+    const stagedDll = path.join(projectDir, "addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll");
     fs.mkdirSync(path.dirname(stagedDll), { recursive: true });
     fs.copyFileSync(artifact.artifactPath, stagedDll);
 
     const bundleDir = path.join(projectDir, "bundle");
     writeCurrentV8Sdk(root, bundleDir, sdkModules, bindingProfile);
-    writeProjectFile("bundle/jsbradge/godot.js", '"use strict";\nmodule.exports = require("./index.js");\n');
-    writeProjectFile("bundle/node_modules/jsbradge/godot.js", '"use strict";\nmodule.exports = require("../../jsbradge/index.js");\n');
+    writeProjectFile("bundle/godottsx/godot.js", '"use strict";\nmodule.exports = require("./index.js");\n');
+    writeProjectFile("bundle/node_modules/godottsx/godot.js", '"use strict";\nmodule.exports = require("../../godottsx/index.js");\n');
     writeProjectFile(
       "bundle/entry.js",
       [
         '"use strict";',
-        'const { GodotBehaviour, GodotBehaviourRegistry, GodotJsBehaviourHost } = require("jsbradge/godot");',
-        'const godot = require("jsbradge/godot");',
+        'const { GodotBehaviour, GodotBehaviourRegistry, GodotJsBehaviourHost } = require("godottsx/godot");',
+        'const godot = require("godottsx/godot");',
         buildCodecAssertionScriptSource(),
         'class CodecProbeBehaviour extends GodotBehaviour {',
         '  Start() {',
@@ -263,12 +263,12 @@ function verifyNativeV8TextCodec(bindingProfile) {
       ].join("\n"),
     );
     writeProjectFile(
-      "bundle/jsbradge.bundle.json",
+      "bundle/godottsx.bundle.json",
       `${JSON.stringify({
         name: `v8-text-codec-${bindingProfile}`,
         entry: "entry.js",
-        modules: ["entry.js", ...sdkModules, "jsbradge/godot.js", "node_modules/jsbradge/godot.js"],
-        runtimeContract: "jsbradge-jsenv-v1",
+        modules: ["entry.js", ...sdkModules, "godottsx/godot.js", "node_modules/godottsx/godot.js"],
+        runtimeContract: "godottsx-jsenv-v1",
         supportedBackends: ["v8"],
         businessLogicOwner: "typescript",
         moduleFormat: "commonjs",
@@ -277,9 +277,9 @@ function verifyNativeV8TextCodec(bindingProfile) {
     writeProjectFile(
       "scripts/ts/CodecProbeBehaviour.ts",
       [
-        'import { gdclass } from "jsbradge/godot";',
+        'import { gdclass } from "godottsx/godot";',
         "",
-        '@gdclass({ name: "CodecProbeBehaviour", manifest: "res://bundle/jsbradge.bundle.json", runtime: "../JsBradgeRuntime", autoProcess: false, lifecycle: ["start"] })',
+        '@gdclass({ name: "CodecProbeBehaviour", manifest: "res://bundle/godottsx.bundle.json", runtime: "../GodotTSXRuntime", autoProcess: false, lifecycle: ["start"] })',
         'export { CodecProbeBehaviour } from "../../bundle/entry";',
         "",
       ].join("\n"),
@@ -296,8 +296,8 @@ function verifyNativeV8TextCodec(bindingProfile) {
         "\tvar main := Node.new()",
         '\tmain.name = "Main"',
         "\troot.add_child(main)",
-        '\tvar runtime: Node = ClassDB.instantiate("JsBradgeRuntime")',
-        '\truntime.name = "JsBradgeRuntime"',
+        '\tvar runtime: Node = ClassDB.instantiate("GodotTSXRuntime")',
+        '\truntime.name = "GodotTSXRuntime"',
         "\tmain.add_child(runtime)",
         '\tvar s: Script = ResourceLoader.load("res://scripts/ts/CodecProbeBehaviour.ts")',
         "\tvar probe := Node.new()",
@@ -341,8 +341,8 @@ function verifyNativeV8TextCodec(bindingProfile) {
         ...process.env,
         APPDATA: userHome,
         XDG_CONFIG_HOME: path.join(userHome, "xdg-config"),
-        JSBRADGE_ENGINE_TYPED_HOST_MODE: "public-gdextension",
-        JSBRADGE_EXPECTED_RUNTIME_ENGINE: "v8",
+        GODOTTSX_ENGINE_TYPED_HOST_MODE: "public-gdextension",
+        GODOTTSX_EXPECTED_RUNTIME_ENGINE: "v8",
       },
     });
     const output = `${run.stdout || ""}${run.stderr || ""}`;

@@ -7,7 +7,7 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const ts = fs.readFileSync(path.join(root, "js-core/godot-variant-types.ts"), "utf8");
-const native = fs.readFileSync(path.join(root, "native/jsbradge_runtime/core/jsbradge_complex_variant_codec.h"), "utf8");
+const native = fs.readFileSync(path.join(root, "native/godottsx_runtime/core/godottsx_complex_variant_codec.h"), "utf8");
 const abi = fs.readFileSync(path.join(root, "mini-game-host/shared-sdk/godot-typed-abi.js"), "utf8");
 
 for (const symbol of [

@@ -4,8 +4,8 @@ const fs=require("node:fs"),path=require("node:path"),Module=require("node:modul
 const fixturePath=path.join(__dirname,"v8-zero-argument-completion-fixture.cjs");
 const fixtureSha256="c1f4aedd9eb3116a94b7fbd50176f25bdafb904e073f53c580f37c0c90c8ab2d";
 const sha=value=>crypto.createHash("sha256").update(value).digest("hex");
-const before='const binding=read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),arena=';
-const after='const binding=require("./v8-closed-value-inputs-source.cjs").restore(read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp"),"v8_typed_bindings.cpp"),arena=';
+const before='const binding=read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"),arena=';
+const after='const binding=require("./v8-closed-value-inputs-source.cjs").restore(read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"),"v8_typed_bindings.cpp"),arena=';
 function original(){const bytes=fs.readFileSync(fixturePath);assert.equal(sha(bytes),fixtureSha256,"旧zero fixture原件/oracle冻结");return bytes.toString("utf8");}
 function adapt(content){
  original();assert.equal(typeof content,"string");assert.equal(content.split(before).length,2,"只适配唯一binding读取句");assert.equal(content.includes(after),false,"不重复适配");

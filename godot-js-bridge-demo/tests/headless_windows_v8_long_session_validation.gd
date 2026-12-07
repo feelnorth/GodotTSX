@@ -14,14 +14,14 @@ func _init() -> void:
 
 func _run() -> void:
 	var started_at_ms := Time.get_ticks_msec()
-	var cycle_count := _env_int("JSBRADGE_LONG_SESSION_CYCLES", DEFAULT_CYCLE_COUNT)
-	var dispatch_per_cycle := _env_int("JSBRADGE_LONG_SESSION_DISPATCH_PER_CYCLE", DEFAULT_DISPATCH_PER_CYCLE)
-	var node_churn_per_cycle := _env_int("JSBRADGE_LONG_SESSION_NODE_CHURN_PER_CYCLE", DEFAULT_NODE_CHURN_PER_CYCLE)
+	var cycle_count := _env_int("GODOTTSX_LONG_SESSION_CYCLES", DEFAULT_CYCLE_COUNT)
+	var dispatch_per_cycle := _env_int("GODOTTSX_LONG_SESSION_DISPATCH_PER_CYCLE", DEFAULT_DISPATCH_PER_CYCLE)
+	var node_churn_per_cycle := _env_int("GODOTTSX_LONG_SESSION_NODE_CHURN_PER_CYCLE", DEFAULT_NODE_CHURN_PER_CYCLE)
 	var minimum_observation_ms := _env_int(
-		"JSBRADGE_LONG_SESSION_MINIMUM_OBSERVATION_MS",
+		"GODOTTSX_LONG_SESSION_MINIMUM_OBSERVATION_MS",
 		DEFAULT_MINIMUM_OBSERVATION_MS
 	)
-	var progress_path := OS.get_environment("JSBRADGE_LONG_SESSION_PROGRESS_PATH").strip_edges()
+	var progress_path := OS.get_environment("GODOTTSX_LONG_SESSION_PROGRESS_PATH").strip_edges()
 	if (
 		cycle_count < 8 or
 		dispatch_per_cycle <= 0 or
@@ -57,7 +57,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 
-	var runtime: Node = scene.get_node_or_null("JsBradgeRuntime")
+	var runtime: Node = scene.get_node_or_null("GodotTSXRuntime")
 	if runtime == null:
 		_fail("windows_v8_long_session_runtime_missing")
 		return

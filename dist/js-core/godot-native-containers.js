@@ -1,8 +1,8 @@
-const NATIVE_CONTAINER_FACTORIES_PROPERTY = "__jsbradgeNativeContainerFactoriesV2";
-const NATIVE_CONTAINER_INITIALIZERS_PROPERTY = "__jsbradgeNativeContainerInitializersV2";
+const NATIVE_CONTAINER_FACTORIES_PROPERTY = "__godottsxNativeContainerFactoriesV2";
+const NATIVE_CONTAINER_INITIALIZERS_PROPERTY = "__godottsxNativeContainerInitializersV2";
 const INITIALIZATION_CHUNK_SIZE = 1024;
-const INITIALIZER_REGISTRY_BRAND = Symbol.for("jsbradge.native-container-initializers.v2.brand");
-const INITIALIZER_REGISTRY_SCHEMA = Symbol.for("jsbradge.native-container-initializers.v2.schema");
+const INITIALIZER_REGISTRY_BRAND = Symbol.for("godottsx.native-container-initializers.v2.brand");
+const INITIALIZER_REGISTRY_SCHEMA = Symbol.for("godottsx.native-container-initializers.v2.schema");
 const NATIVE_CONTAINER_TYPE_NAMES = Object.freeze([
     "Array", "Dictionary", "PackedByteArray", "PackedInt32Array", "PackedInt64Array",
     "PackedFloat32Array", "PackedFloat64Array", "PackedStringArray", "PackedVector2Array",
@@ -69,7 +69,7 @@ export function inout(value) {
 }
 export function isCallOutcome(value) {
     return typeof value === "object" && value !== null &&
-        value.__jsbradgeType === "CallOutcome";
+        value.__godottsxType === "CallOutcome";
 }
 function installInitializerRegistry(initializers) {
     const runtimeGlobal = globalThis;

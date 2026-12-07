@@ -4,7 +4,7 @@ var _failed := false
 
 
 func _init() -> void:
-	var runtime := JsBradgeRuntime.new()
+	var runtime := GodotTSXRuntime.new()
 	root.add_child(runtime)
 
 	var before: Dictionary = runtime.get_variant_cell_store_report()

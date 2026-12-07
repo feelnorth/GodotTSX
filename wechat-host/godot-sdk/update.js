@@ -3,7 +3,7 @@
 
   var commonModule = typeof require === 'function'
     ? require('./common.js')
-    : root.__jsbradgeGodotCommonModule;
+    : root.__godottsxGodotCommonModule;
 
   function createUpdate(options) {
     var settings = options || {};
@@ -66,5 +66,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotUpdateModule = exportsObject;
+  root.__godottsxGodotUpdateModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

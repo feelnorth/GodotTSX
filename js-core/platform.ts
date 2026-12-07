@@ -54,7 +54,7 @@ type GodotWechatSdkLike = {
 };
 
 type WxLike = {
-  __jsbradgeGodotSDK?: GodotWechatSdkLike;
+  __godottsxGodotSDK?: GodotWechatSdkLike;
   getSystemInfoSync?: () => MiniGameSystemInfo;
   setStorageSync?: (key: string, value: unknown) => void;
   getStorageSync?: (key: string) => unknown;
@@ -152,7 +152,7 @@ export class WeChatMiniGamePlatform implements MiniGamePlatform {
   private readonly godotSdk: GodotWechatSdkLike | undefined;
 
   constructor(private readonly wx: WxLike) {
-    this.godotSdk = wx.__jsbradgeGodotSDK ?? findGlobalGodotWechatSdk();
+    this.godotSdk = wx.__godottsxGodotSDK ?? findGlobalGodotWechatSdk();
   }
 
   getSystemInfo(): MiniGameSystemInfo {
@@ -302,8 +302,8 @@ export function createMiniGamePlatform(wx?: WxLike | null): MiniGamePlatform {
 }
 
 function findGlobalGodotWechatSdk(): GodotWechatSdkLike | undefined {
-  const globalRoot = globalThis as { __jsbradgeGodotSDK?: GodotWechatSdkLike };
-  return globalRoot.__jsbradgeGodotSDK;
+  const globalRoot = globalThis as { __godottsxGodotSDK?: GodotWechatSdkLike };
+  return globalRoot.__godottsxGodotSDK;
 }
 
 function isMiniGameAudioLike(value: unknown): value is MiniGameAudio {

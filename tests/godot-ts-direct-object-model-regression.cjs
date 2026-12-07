@@ -101,15 +101,15 @@ for (const emitter of ["emitTsFacade", "emitTsDeclarations", "emitCpp"]) {
 }
 assert.match(
   generator,
-  /function emitCpp\([^)]*memberNamePlan\)[\s\S]*?const memberNames = memberNamePlan\.get\(cls\.name\)[\s\S]*?JsBradgeGeneratedTypedMethodInfo\{\$\{JSON\.stringify\(memberNames\.methodNames\.get\(method\)\)\}[\s\S]*?requiredArgumentCount\(method/,
+  /function emitCpp\([^)]*memberNamePlan\)[\s\S]*?const memberNames = memberNamePlan\.get\(cls\.name\)[\s\S]*?GodotTSXGeneratedTypedMethodInfo\{\$\{JSON\.stringify\(memberNames\.methodNames\.get\(method\)\)\}[\s\S]*?requiredArgumentCount\(method/,
   "Native visitor metadata must reuse generated public method names and real default-argument arity.",
 );
 
-const generatedHeader = read("native/jsbradge_runtime/generated/godot_typed_bindings.h");
+const generatedHeader = read("native/godottsx_runtime/generated/godot_typed_bindings.h");
 const generatedCpp = readRepositoryGeneratedTypedBindings(root);
-assert.match(generatedHeader, /JsBradgeGeneratedTypedMethodInfo/);
-assert.match(generatedHeader, /JsBradgeGeneratedTypedPropertyInfo/);
-assert.match(generatedHeader, /JsBradgeGeneratedTypedSignalInfo/);
+assert.match(generatedHeader, /GodotTSXGeneratedTypedMethodInfo/);
+assert.match(generatedHeader, /GodotTSXGeneratedTypedPropertyInfo/);
+assert.match(generatedHeader, /GodotTSXGeneratedTypedSignalInfo/);
 assert.match(generatedHeader, /int required_argument_count = 0/);
 assert.match(generatedHeader, /int argument_count = 0/);
 assert.match(generatedHeader, /visit_generated_godot_typed_methods/);
@@ -120,17 +120,17 @@ assert.match(generatedCpp, /connectBodyEntered/);
 assert.match(generatedCpp, /int signal_argument_count = -1/);
 assert.match(generatedCpp, /store\.connect_signal\(target,\s*signal_name,\s*callback_id,\s*signal_argument_count\)/);
 
-const typedHandlesHeader = read("native/jsbradge_runtime/core/jsbradge_typed_handles.h");
-const runtimeCpp = read("native/jsbradge_runtime/core/jsbradge_runtime.cpp");
+const typedHandlesHeader = read("native/godottsx_runtime/core/godottsx_typed_handles.h");
+const runtimeCpp = read("native/godottsx_runtime/core/godottsx_runtime.cpp");
 assert.match(typedHandlesHeader, /int64_t argument_count/);
 assert.match(runtimeCpp, /argument_count\s*>=\s*0\s*\?\s*argument_count\s*:\s*get_typed_signal_argument_count/);
 assert.match(runtimeCpp, /typed_signal_callable_cache/);
 assert.match(runtimeCpp, /clear_typed_signal_callable_cache_for_runtime\(this\)/);
 
-const v8 = read("native/jsbradge_runtime/backends/v8/v8_typed_bindings.cpp");
-const v8ArenaHeader = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.h");
-const v8Arena = read("native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp");
-const quickjs = read("native/jsbradge_runtime/backends/quickjs/quickjs_typed_bindings.cpp");
+const v8 = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
+const v8ArenaHeader = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
+const v8Arena = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp");
+const quickjs = read("native/godottsx_runtime/backends/quickjs/quickjs_typed_bindings.cpp");
 assert.match(v8, /"directNativeObjectInstances"[\s\S]*?v8::Boolean::New\(v8_isolate, true\)/, "V8 must publish direct native object instances.");
 assert.match(quickjs, /"directNativeObjectInstances", JS_NewBool\(ctx, false\)/, "QuickJS must publish its wrapper-based object materialization mode.");
 assert.match(v8ArenaHeader, /Object \*native_ptr/, "V8 typed objects must keep the native Godot pointer for direct callbacks.");
@@ -174,12 +174,12 @@ assert.match(v8, /make_v8_string\(isolate,\s*"free"\)/, "V8 typed object templat
 assert.match(v8, /v8_free_direct_typed_godot_object/, "V8 direct Object.free must use a dedicated immediate disposal callback.");
 assert.match(
   v8,
-  /v8_callback_for_generated_method[\s\S]*?info\.disposal_mode == JsBradgeTypedDisposalMode::DEFERRED_QUEUE_FREE[\s\S]*?v8_direct_typed_destructive_method_call/,
+  /v8_callback_for_generated_method[\s\S]*?info\.disposal_mode == GodotTSXTypedDisposalMode::DEFERRED_QUEUE_FREE[\s\S]*?v8_direct_typed_destructive_method_call/,
   "Every generated destructive method must select the dedicated transactional callback from disposal metadata.",
 );
 assert.match(
   v8,
-  /v8_fast_c_function_for_generated_method[\s\S]*?info\.disposal_mode != JsBradgeTypedDisposalMode::NONE\) return nullptr/,
+  /v8_fast_c_function_for_generated_method[\s\S]*?info\.disposal_mode != GodotTSXTypedDisposalMode::NONE\) return nullptr/,
   "Destructive methods must not attach an incompatible V8 Fast API entry point.",
 );
 assert.equal(
@@ -221,7 +221,7 @@ assert.notEqual(
 );
 assert.doesNotMatch(
   v8.slice(dedicatedDestructiveDefinition, dedicatedDestructiveEnd + 2),
-  /resolve_typed_method_thunk|call_cached_typed_method|call_typed_destructive_method_validated|JsBradgeTypedCallFrame/,
+  /resolve_typed_method_thunk|call_cached_typed_method|call_typed_destructive_method_validated|GodotTSXTypedCallFrame/,
   "The dedicated destructive callback must not re-enter the generic registry/call-frame path.",
 );
 assert.match(v8ArenaHeader, /V8TypedObjectRecord \*owner_record/, "V8 typed opaque must point back to its Runtime-private wrapper record.");

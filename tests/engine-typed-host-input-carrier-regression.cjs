@@ -22,7 +22,7 @@ function assertFamily(source) {
     .filter(m => /Typed(?:Array|Dictionary)<.+> decoded_value[ =(]/u.test(m[0]));
   assert.equal(selected.length, 56);
   for (const m of selected) {
-    const body = m[0], carrier = body.includes("JSBRADGE_ENGINE_TYPED_VALUE_TYPED_ARRAY") ? "Array" : "Dictionary";
+    const body = m[0], carrier = body.includes("GODOTTSX_ENGINE_TYPED_VALUE_TYPED_ARRAY") ? "Array" : "Dictionary";
     assert.match(body, new RegExp(`\\b${carrier} engine_property_argument\\(value\\);`, "u"), m[1]);
     assert.match(body, /if \(value.get_type\(\) != Variant::(?:ARRAY|DICTIONARY)\) return false;/u);
     assert.match(body, /const void \*engine_arguments\[\] = \{&engine_property_argument\};/u);
@@ -30,13 +30,13 @@ function assertFamily(source) {
     assert.ok(hostAt > 0 && fallbackAt > hostAt, m[1]);
     const hostBranch = body.slice(hostAt, body.lastIndexOf("\n  }", fallbackAt) + 4);
     assert.match(hostBranch, /if \(engine_host_accessor == nullptr\) return false;/u);
-    assert.match(hostBranch, /jsbradge_call_engine_typed_raw_ptrcall/u);
+    assert.match(hostBranch, /godottsx_call_engine_typed_raw_ptrcall/u);
     assert.match(hostBranch, /return true;\s*\}/u, "Host 成功必须在 fallback 转换前返回");
     const fallbackStart = body.lastIndexOf("\n", fallbackAt) + 1;
     assert.doesNotMatch(body.slice(0, fallbackStart), /Typed(?:Array|Dictionary)<.+> decoded_value/u);
     assert.doesNotMatch(hostBranch, /decoded_value/u, m[1]);
     assert.match(body.slice(fallbackAt), /target->\w+\(decoded_value\);/u);
-    assert.match(body, /#if JSBRADGE_DIRECT_GDEXTENSION_CALL\s+static const bool engine_host_available = false;/u);
+    assert.match(body, /#if GODOTTSX_DIRECT_GDEXTENSION_CALL\s+static const bool engine_host_available = false;/u);
   }
   return selected;
 }

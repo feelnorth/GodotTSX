@@ -1,8 +1,8 @@
 "use strict";
 
 (function runNativeContainerWrapperFixture() {
-  const typed = globalThis.__jsbradgeTypedGodot;
-  const manifest = globalThis.__jsbradgeNativeBundleManifest || {};
+  const typed = globalThis.__godottsxTypedGodot;
+  const manifest = globalThis.__godottsxNativeBundleManifest || {};
   const host = typed.wrap(1000, manifest.fixtureHandle);
   const GET_META = 215611;
   const SET_META = 215609;
@@ -109,11 +109,11 @@
     mark("os-execute-error:" + String(error && error.message ? error.message : error));
     throw error;
   }
-  assert(executeOutcome.__jsbradgeType === "CallOutcome", "execute_outcome_type");
+  assert(executeOutcome.__godottsxType === "CallOutcome", "execute_outcome_type");
   assert(executeOutcome.value === 0, "execute_exit_code:" + executeOutcome.value);
   assert(executeOutcome.mutationCount === 1, "execute_mutation_count:" + executeOutcome.mutationCount);
   assert(executeOutcome.args[2] === output, "execute_outcome_identity");
-  assert(output.length >= 1 && String(output.get(0)).includes("jsbradge_mutation"), "execute_output_writeback");
+  assert(output.length >= 1 && String(output.get(0)).includes("godottsx_mutation"), "execute_output_writeback");
 
   const progressBeforeFailedCall = progress.snapshot().join(",");
   mark("failed-call-zero-commit");
@@ -164,7 +164,7 @@
     0,
     0
   );
-  assert(sharedOutcome.__jsbradgeType === "CallOutcome", "shared_outcome_type");
+  assert(sharedOutcome.__godottsxType === "CallOutcome", "shared_outcome_type");
   assert(sharedOutcome.mutationCount === 2, "shared_mutation_record_count:" + sharedOutcome.mutationCount);
   assert(sharedOutcome.args[0] === progress && sharedOutcome.args[1] === progress, "shared_single_cell_identity");
   mark("mutation-complete");
@@ -173,14 +173,14 @@
   const nodeHost = typed.wrap(NODE_CLASS, manifest.fixtureHandle);
   const dynamicBodyOwner = nodeHost.call(GET_NODE, "DynamicRigidBodyProbe");
   assert(dynamicBodyOwner.typedClassId === RIGID_BODY_3D_CLASS, "dynamic_object_return_class_id");
-  globalThis.__jsbradgeRetainedDynamicBodyProbe = typed.wrap(
+  globalThis.__godottsxRetainedDynamicBodyProbe = typed.wrap(
     RIGID_BODY_3D_CLASS,
     dynamicBodyOwner.typedObjectHandle
   );
   mark("object-lease-get-node");
   const leaseOwner = nodeHost.call(GET_NODE, "LeaseProbe");
   mark("object-lease-wrap-retained");
-  globalThis.__jsbradgeRetainedObjectLeaseProbe = typed.wrap(
+  globalThis.__godottsxRetainedObjectLeaseProbe = typed.wrap(
     leaseOwner.typedClassId,
     leaseOwner.typedObjectHandle
   );
@@ -239,12 +239,12 @@
   });
   globalThis.NativeContainerWrapperProbe = class NativeContainerWrapperProbe {
     start() {
-      const retainedObject = globalThis.__jsbradgeRetainedObjectLeaseProbe;
+      const retainedObject = globalThis.__godottsxRetainedObjectLeaseProbe;
       const instanceId = typeof retainedObject?.getInstanceId === "function"
         ? retainedObject.getInstanceId()
         : retainedObject?.call(GET_INSTANCE_ID);
       assert(instanceId > 0, "retained_object_lease_invalid");
-      globalThis.__jsbradgeRetainedDynamicBodyProbe.call(
+      globalThis.__godottsxRetainedDynamicBodyProbe.call(
         APPLY_CENTRAL_IMPULSE,
         { __godotType: "Vector3", x: 0, y: 0, z: 0 }
       );

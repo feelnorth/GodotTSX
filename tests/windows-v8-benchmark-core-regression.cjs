@@ -11,23 +11,23 @@ require("./windows-v8-benchmark-failure-diagnostics-regression.cjs");
 
 const root = path.resolve(__dirname, "..");
 const godotJsRunner = require("../tools/windows-v8-benchmark-core/godotjs-runner.cjs");
-const jsBradgeRunner = require("../tools/windows-v8-benchmark-core/jsbradge-runner.cjs");
+const godotTsxRunner = require("../tools/windows-v8-benchmark-core/godottsx-runner.cjs");
 const {
   createWindowsV8BuildDescriptor,
 } = require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 const reportWriterSource = fs.readFileSync(path.join(root, "tools/windows-v8-benchmark-core/report-writer.cjs"), "utf8");
-const jsBradgeRunnerSource = fs.readFileSync(path.join(root, "tools/windows-v8-benchmark-core/jsbradge-runner.cjs"), "utf8");
+const godotTsxRunnerSource = fs.readFileSync(path.join(root, "tools/windows-v8-benchmark-core/godottsx-runner.cjs"), "utf8");
 const godotJsRunnerSource = fs.readFileSync(path.join(root, "tools/windows-v8-benchmark-core/godotjs-runner.cjs"), "utf8");
-assert.match(jsBradgeRunnerSource, /isTreeExitedConnected\s*\(/);
-assert.match(jsBradgeRunnerSource, /emitSignal|emit_signal/);
+assert.match(godotTsxRunnerSource, /isTreeExitedConnected\s*\(/);
+assert.match(godotTsxRunnerSource, /emitSignal|emit_signal/);
 assert.match(godotJsRunnerSource, /is_connected\s*\(/);
 assert.match(godotJsRunnerSource, /emit_signal\s*\(/);
-assert.match(jsBradgeRunnerSource, /signalCallbackInvocationCount/);
+assert.match(godotTsxRunnerSource, /signalCallbackInvocationCount/);
 assert.match(godotJsRunnerSource, /signalCallbackInvocationCount/);
-assert.match(jsBradgeRunnerSource, /nativeSignalConnectionCount/);
+assert.match(godotTsxRunnerSource, /nativeSignalConnectionCount/);
 assert.match(godotJsRunnerSource, /nativeSignalConnectionCount/);
-assert.doesNotMatch(jsBradgeRunnerSource, /container_?dispose|["']diagnostic_/i);
-assert.doesNotMatch(jsBradgeRunnerSource, /(?:array|dictionary|packed_[a-z0-9_]+)_create_[a-z0-9_]*_free"/);
+assert.doesNotMatch(godotTsxRunnerSource, /container_?dispose|["']diagnostic_/i);
+assert.doesNotMatch(godotTsxRunnerSource, /(?:array|dictionary|packed_[a-z0-9_]+)_create_[a-z0-9_]*_free"/);
 assert.doesNotMatch(godotJsRunnerSource, /(?:array|dictionary|packed_[a-z0-9_]+)_create_[a-z0-9_]*_free"/);
 for (const scenarioName of [
   "object_create_free",
@@ -54,10 +54,10 @@ for (const scenarioName of [
   "packed_color_array_create_index_read_write",
 ]) {
   const registration = new RegExp(`name: ["']${scenarioName}["']`, "u");
-  assert.match(jsBradgeRunnerSource, registration, `JsBradge runner missing CORE registration: ${scenarioName}`);
+  assert.match(godotTsxRunnerSource, registration, `GodotTSX runner missing CORE registration: ${scenarioName}`);
   assert.match(godotJsRunnerSource, registration, `GodotJS runner missing CORE registration: ${scenarioName}`);
 }
-assert.doesNotMatch(jsBradgeRunnerSource, /selected\.length !== requested\.size|scenarioFilter|selectedScenarioNames/u);
+assert.doesNotMatch(godotTsxRunnerSource, /selected\.length !== requested\.size|scenarioFilter|selectedScenarioNames/u);
 assert.doesNotMatch(godotJsRunnerSource, /selected\.length !== requested\.size|scenarioFilter|selectedScenarioNames/u);
 assert.match(reportWriterSource, /signalCallbackInvocationCount/);
 assert.match(reportWriterSource, /nativeSignalConnectionCount/);
@@ -66,7 +66,7 @@ for (const field of [
   "signalConnectAttemptCount",
   "nativeSignalConnectionCreateCount",
 ]) {
-  assert.match(jsBradgeRunnerSource, new RegExp(field));
+  assert.match(godotTsxRunnerSource, new RegExp(field));
   assert.match(godotJsRunnerSource, new RegExp(field));
   assert.match(reportWriterSource, new RegExp(field));
 }
@@ -250,10 +250,10 @@ assert.equal(pending.reason, "missing-real-samples");
 assert.ok(pending.blockers.includes("godotjs-measured-sample-missing"));
 validateGodotJsCoreComparison(pending);
 
-const worktreeFixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-worktree-evidence-"));
+const worktreeFixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-worktree-evidence-"));
 runGit(worktreeFixtureRoot, ["init", "--quiet"]);
-runGit(worktreeFixtureRoot, ["config", "user.email", "jsbradge-test@example.invalid"]);
-runGit(worktreeFixtureRoot, ["config", "user.name", "JsBradge Test"]);
+runGit(worktreeFixtureRoot, ["config", "user.email", "godottsx-test@example.invalid"]);
+runGit(worktreeFixtureRoot, ["config", "user.name", "GodotTSX Test"]);
 const trackedFixturePath = path.join(worktreeFixtureRoot, "tracked.txt");
 fs.writeFileSync(trackedFixturePath, "tracked-clean\n", "utf8");
 runGit(worktreeFixtureRoot, ["add", "tracked.txt"]);
@@ -276,10 +276,10 @@ assert.equal(trackedDirtyEvidence.trackedFileCount, 1);
 assert.notEqual(trackedDirtyEvidence.patchSha256, cleanWorktreeEvidence.patchSha256);
 fs.writeFileSync(trackedFixturePath, "tracked-clean\n", "utf8");
 
-const trackedBinaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-worktree-binary-evidence-"));
+const trackedBinaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-worktree-binary-evidence-"));
 runGit(trackedBinaryRoot, ["init", "--quiet"]);
-runGit(trackedBinaryRoot, ["config", "user.email", "jsbradge-test@example.invalid"]);
-runGit(trackedBinaryRoot, ["config", "user.name", "JsBradge Test"]);
+runGit(trackedBinaryRoot, ["config", "user.email", "godottsx-test@example.invalid"]);
+runGit(trackedBinaryRoot, ["config", "user.name", "GodotTSX Test"]);
 const trackedBinaryFixturePath = path.join(trackedBinaryRoot, "tracked.bin");
 fs.writeFileSync(trackedBinaryFixturePath, Buffer.from([0, 1, 2, 3, 255]));
 runGit(trackedBinaryRoot, ["add", "tracked.bin"]);
@@ -305,7 +305,7 @@ assert.notEqual(
   "Deleted tracked files must remain represented in worktree evidence.",
 );
 
-const deletedTrackedParentRoot = createCleanWorktreeFixture("jsbradge-worktree-deleted-parent-");
+const deletedTrackedParentRoot = createCleanWorktreeFixture("godottsx-worktree-deleted-parent-");
 const deletedTrackedParentDirectory = path.join(deletedTrackedParentRoot, "docs", "obsolete", "history");
 fs.mkdirSync(deletedTrackedParentDirectory, { recursive: true });
 fs.writeFileSync(path.join(deletedTrackedParentDirectory, "snapshot.md"), "obsolete\n", "utf8");
@@ -370,7 +370,7 @@ assert.throws(
 fs.rmSync(junctionPath);
 fs.rmSync(junctionTarget, { recursive: true, force: true });
 
-const pathReplacementRaceRoot = createCleanWorktreeFixture("jsbradge-worktree-path-race-");
+const pathReplacementRaceRoot = createCleanWorktreeFixture("godottsx-worktree-path-race-");
 const pathReplacementTarget = path.join(pathReplacementRaceRoot, "untracked.txt");
 const pathReplacementOriginal = path.join(pathReplacementRaceRoot, "untracked-original.txt");
 fs.writeFileSync(pathReplacementTarget, "alpha", "utf8");
@@ -389,7 +389,7 @@ assert.throws(
 );
 assert.equal(pathReplacementInjected, true);
 
-const trackedRaceRoot = createCleanWorktreeFixture("jsbradge-worktree-tracked-race-");
+const trackedRaceRoot = createCleanWorktreeFixture("godottsx-worktree-tracked-race-");
 let trackedRaceInjected = false;
 assert.throws(
   () => collectWorktreeEvidenceWithHooks(trackedRaceRoot, {
@@ -403,7 +403,7 @@ assert.throws(
 );
 assert.equal(trackedRaceInjected, true);
 
-const headRaceRoot = createCleanWorktreeFixture("jsbradge-worktree-head-race-");
+const headRaceRoot = createCleanWorktreeFixture("godottsx-worktree-head-race-");
 let headRaceInjected = false;
 assert.throws(
   () => collectWorktreeEvidenceWithHooks(headRaceRoot, {
@@ -425,7 +425,7 @@ assert.throws(
   "Git -z evidence must reject invalid UTF-8 instead of replacement-decoding it.",
 );
 
-const stableRunFixture = createBenchmarkRunFixture("jsbradge-run-boundary-stable-");
+const stableRunFixture = createBenchmarkRunFixture("godottsx-run-boundary-stable-");
 const stableRunBoundary = captureBenchmarkRunBoundaryWithHook(stableRunFixture.captureOptions, () => {});
 assert.deepEqual(stableRunBoundary.pre, stableRunBoundary.post);
 assert.equal(stableRunBoundary.pre.command.executableRealPath, fs.realpathSync.native(stableRunFixture.executablePath));
@@ -434,7 +434,7 @@ assert.equal(stableRunBoundary.pre.command.projectBindingMode, "explicit-path-ov
 assert.equal(stableRunBoundary.pre.runtimeArtifact.realPath, fs.realpathSync.native(stableRunFixture.runtimeArtifactPath));
 assert.equal(stableRunBoundary.pre.runtimeDescriptor.selectedLibraryKey, "windows.debug.x86_64");
 
-const cwdRunFixture = createBenchmarkRunFixture("jsbradge-run-boundary-cwd-");
+const cwdRunFixture = createBenchmarkRunFixture("godottsx-run-boundary-cwd-");
 const cwdPathIndex = cwdRunFixture.captureOptions.command.args.indexOf("--path");
 cwdRunFixture.captureOptions.command.args.splice(cwdPathIndex, 2);
 cwdRunFixture.captureOptions.command.cwd = cwdRunFixture.projectDir;
@@ -460,7 +460,7 @@ for (const { label, mutate } of [
     mutate(fixture) { fs.appendFileSync(fixture.scenePath, "\n[node name=\"Mutated\" type=\"Node\"]\n", "utf8"); },
   },
 ]) {
-  const fixture = createBenchmarkRunFixture(`jsbradge-run-boundary-${label.replace(/\s+/g, "-")}-`);
+  const fixture = createBenchmarkRunFixture(`godottsx-run-boundary-${label.replace(/\s+/g, "-")}-`);
   assert.throws(
     () => captureBenchmarkRunBoundaryWithHook(fixture.captureOptions, () => mutate(fixture)),
     /changed during benchmark process|run boundary|immutable/i,
@@ -468,7 +468,7 @@ for (const { label, mutate } of [
   );
 }
 
-const generatedManifestFixture = createBenchmarkRunFixture("jsbradge-generated-manifest-");
+const generatedManifestFixture = createBenchmarkRunFixture("godottsx-generated-manifest-");
 const generatedManifestEvidence = prepareBenchmarkRunEvidence(generatedManifestFixture.captureOptions);
 const generatedManifestPaths = generatedManifestEvidence.generatedInputs.files.map(file => file.path);
 assert.ok(
@@ -481,7 +481,7 @@ assert.equal(
   "Nested project dynamic .godot cache must not enter immutable generated input evidence.",
 );
 
-const changedBeforeWriteFixture = createBenchmarkRunFixture("jsbradge-generated-change-before-write-");
+const changedBeforeWriteFixture = createBenchmarkRunFixture("godottsx-generated-change-before-write-");
 const changedBeforeWriteBoundary = captureBenchmarkRunBoundaryWithHook(
   changedBeforeWriteFixture.captureOptions,
   () => {},
@@ -498,7 +498,7 @@ assert.throws(
   "Generated inputs changed after finalize must fail before provenance is written.",
 );
 
-const changedAfterWriteFixture = createBenchmarkRunFixture("jsbradge-generated-change-after-write-");
+const changedAfterWriteFixture = createBenchmarkRunFixture("godottsx-generated-change-after-write-");
 const changedAfterWriteBoundary = captureBenchmarkRunBoundaryWithHook(
   changedAfterWriteFixture.captureOptions,
   () => {},
@@ -511,14 +511,14 @@ writeBenchmarkProvenance(provenanceOptionsForFixture(
 ));
 fs.appendFileSync(changedAfterWriteFixture.scenePath, "\n[node name=\"StaleMutation\" type=\"Node\"]\n", "utf8");
 assert.throws(
-  () => validateBenchmarkProvenanceArtifact(changedAfterWriteFixture.samplePath, "jsbradge", 1),
+  () => validateBenchmarkProvenanceArtifact(changedAfterWriteFixture.samplePath, "godottsx", 1),
   /generated|immutable|manifest|changed|validation failed/i,
   "Provenance validation must rehash generated inputs and reject stale manifests.",
 );
 assert.throws(
   () => validateBenchmarkProvenanceArtifact(
     changedAfterWriteFixture.samplePath,
-    "jsbradge",
+    "godottsx",
     1,
     { requireCurrentWorktree: false },
   ),
@@ -526,7 +526,7 @@ assert.throws(
   "Historical-worktree validation must still reject changed staged inputs.",
 );
 
-const uncachedFixture = createBenchmarkRunFixture("jsbradge-provenance-no-cache-");
+const uncachedFixture = createBenchmarkRunFixture("godottsx-provenance-no-cache-");
 const firstRunBoundary = captureBenchmarkRunBoundaryWithHook(uncachedFixture.captureOptions, () => {});
 writeBenchmarkOutputArtifacts(uncachedFixture, 33001);
 const firstProvenance = writeBenchmarkProvenance(provenanceOptionsForFixture(
@@ -550,14 +550,14 @@ assert.deepEqual(
 );
 fs.writeFileSync(path.join(uncachedFixture.worktreeRoot, "tracked.txt"), "changed-between-processes\n", "utf8");
 assert.throws(
-  () => validateBenchmarkProvenanceArtifact(uncachedFixture.samplePath, "jsbradge", 1),
+  () => validateBenchmarkProvenanceArtifact(uncachedFixture.samplePath, "godottsx", 1),
   /worktree changed|validation failed/i,
   "Default provenance validation must still bind the current worktree.",
 );
 assert.doesNotThrow(
   () => validateBenchmarkProvenanceArtifact(
     uncachedFixture.samplePath,
-    "jsbradge",
+    "godottsx",
     1,
     { requireCurrentWorktree: false },
   ),
@@ -577,7 +577,7 @@ assert.notEqual(
   "Two process runs in one Node process must never reuse the first worktree evidence.",
 );
 
-const legacyConflictFixture = createBenchmarkRunFixture("jsbradge-provenance-legacy-conflict-");
+const legacyConflictFixture = createBenchmarkRunFixture("godottsx-provenance-legacy-conflict-");
 const legacyConflictBoundary = captureBenchmarkRunBoundaryWithHook(legacyConflictFixture.captureOptions, () => {});
 writeBenchmarkOutputArtifacts(legacyConflictFixture, 33101);
 fs.writeFileSync(path.join(legacyConflictFixture.outputDir, "provenance.json"), "{}\n", "utf8");
@@ -597,7 +597,7 @@ const sidecarConflictPath = path.join(
 );
 fs.writeFileSync(sidecarConflictPath, "{}\n", "utf8");
 assert.throws(
-  () => validateBenchmarkProvenanceArtifact(uncachedFixture.samplePath, "jsbradge", 1),
+  () => validateBenchmarkProvenanceArtifact(uncachedFixture.samplePath, "godottsx", 1),
   /multiple|canonical|provenance.*conflict/i,
   "Multiple provenance sidecars must fail closed.",
 );
@@ -628,7 +628,7 @@ for (const { label, mutateOptions } of [
     },
   },
 ]) {
-  const fixture = createBenchmarkRunFixture(`jsbradge-trusted-path-${label.replace(/\W+/g, "-")}-`);
+  const fixture = createBenchmarkRunFixture(`godottsx-trusted-path-${label.replace(/\W+/g, "-")}-`);
   assert.throws(
     () => prepareBenchmarkRunEvidence(mutateOptions(fixture.captureOptions, fixture)),
     /trusted|command.*--path|canonical|outside|escape/i,
@@ -636,10 +636,10 @@ for (const { label, mutateOptions } of [
   );
 }
 
-const wrongDescriptorFixture = createBenchmarkRunFixture("jsbradge-descriptor-wrong-");
+const wrongDescriptorFixture = createBenchmarkRunFixture("godottsx-descriptor-wrong-");
 fs.writeFileSync(
   wrongDescriptorFixture.descriptorPath,
-  descriptorSource("res://../outside/jsbradge_runtime.dll"),
+  descriptorSource("res://../outside/godottsx_runtime.dll"),
   "utf8",
 );
 assert.throws(
@@ -648,10 +648,10 @@ assert.throws(
   "A descriptor path outside the project addon root must fail closed.",
 );
 
-const duplicateDescriptorFixture = createBenchmarkRunFixture("jsbradge-descriptor-duplicate-");
+const duplicateDescriptorFixture = createBenchmarkRunFixture("godottsx-descriptor-duplicate-");
 fs.writeFileSync(
   path.join(path.dirname(duplicateDescriptorFixture.descriptorPath), "duplicate.gdextension"),
-  descriptorSource("res://addons/jsbradge_runtime/bin/windows/debug/jsbradge_runtime.dll"),
+  descriptorSource("res://addons/godottsx_runtime/bin/windows/debug/godottsx_runtime.dll"),
   "utf8",
 );
 assert.throws(
@@ -660,10 +660,10 @@ assert.throws(
   "Multiple .gdextension descriptors under the addon root must fail closed.",
 );
 
-const duplicateLibraryFixture = createBenchmarkRunFixture("jsbradge-descriptor-library-duplicate-");
+const duplicateLibraryFixture = createBenchmarkRunFixture("godottsx-descriptor-library-duplicate-");
 fs.appendFileSync(
   duplicateLibraryFixture.descriptorPath,
-  '\nwindows.debug.x86_64 = "res://addons/jsbradge_runtime/bin/windows/debug/other.dll"\n',
+  '\nwindows.debug.x86_64 = "res://addons/godottsx_runtime/bin/windows/debug/other.dll"\n',
   "utf8",
 );
 fs.writeFileSync(
@@ -728,9 +728,9 @@ const ENGINE_TYPED_HOST_RUNTIME_METRICS = Object.freeze({
 });
 const directRecordRegressionFailures = [];
 
-const jsbradgeFast = {
+const godottsxFast = {
   ...common,
-  engine: "jsbradge",
+  engine: "godottsx",
   nativeContainerConstructors: nativeContainerConstructorIdentity(),
   runtimeMetrics: runtimeMetrics(),
   scenarios: CORE_SCENARIOS.map((name, index) => scenario(name, 4000 + index * 10)),
@@ -741,7 +741,7 @@ const godotjsSlow = {
   scenarios: CORE_SCENARIOS.map((name, index) => scenario(name, 5000 + index * 10)),
 };
 
-const unavailableHostSample = structuredClone(jsbradgeFast);
+const unavailableHostSample = structuredClone(godottsxFast);
 Object.assign(unavailableHostSample.runtimeMetrics, {
   engineTypedHostMode: "typed-host-disabled",
   engineTypedHostRequired: false,
@@ -754,28 +754,28 @@ Object.assign(unavailableHostSample.runtimeMetrics, {
   engineTypedHostCallSuccessCount: 0,
 });
 const unavailableHostReport = createGodotJsCoreComparison({
-  jsbradgeSample: unavailableHostSample,
+  godottsxSample: unavailableHostSample,
   godotjsSample: godotjsSlow,
 });
 assert.equal(unavailableHostReport.coreComparisonClosed, false);
 assert.equal(unavailableHostReport.coreComparisonNoSlowerObserved, false);
-assert.ok(unavailableHostReport.blockers.includes("jsbradge-engine-typed-host:mode:process-1"));
-assert.ok(unavailableHostReport.blockers.includes("jsbradge-engine-typed-host:available:process-1"));
+assert.ok(unavailableHostReport.blockers.includes("godottsx-engine-typed-host:mode:process-1"));
+assert.ok(unavailableHostReport.blockers.includes("godottsx-engine-typed-host:available:process-1"));
 
-const duplicateScenarioNameSample = structuredClone(jsbradgeFast);
+const duplicateScenarioNameSample = structuredClone(godottsxFast);
 duplicateScenarioNameSample.scenarios.push(structuredClone(duplicateScenarioNameSample.scenarios[0]));
 const duplicateScenarioNameReport = createGodotJsCoreComparison({
-  jsbradgeSample: duplicateScenarioNameSample,
+  godottsxSample: duplicateScenarioNameSample,
   godotjsSample: godotjsSlow,
 });
 assert.ok(
   duplicateScenarioNameReport.blockers.some(item =>
-    item.startsWith("invalid-sample:jsbradge:process-1:") &&
+    item.startsWith("invalid-sample:godottsx:process-1:") &&
     item.includes("duplicate scenario name")),
   "Duplicate scenario names must invalidate the entire process sample",
 );
 assert.equal(
-  duplicateScenarioNameReport.inputs.jsbradge.processes[0].present,
+  duplicateScenarioNameReport.inputs.godottsx.processes[0].present,
   false,
   "An invalid duplicate-name sample must not enter process evidence",
 );
@@ -790,18 +790,18 @@ assert.equal(
   "An invalid duplicate-name sample must not enter scenario or ratio evidence",
 );
 const closed = createGodotJsCoreComparison({
-  jsbradgeSample: jsbradgeFast,
+  godottsxSample: godottsxFast,
   godotjsSample: godotjsSlow,
 });
 assert.equal(closed.coreComparisonClosed, false, "inline samples must not claim artifact-backed closure");
 assert.equal(closed.coreComparisonNoSlowerObserved, false);
-assert.ok(closed.blockers.includes("unverified-provenance:jsbradge"));
+assert.ok(closed.blockers.includes("unverified-provenance:godottsx"));
 assert.ok(closed.blockers.includes("unverified-provenance:godotjs"));
 assert.equal(closed.summary.totalCoreScenarios, CORE_SCENARIOS.length);
-assert.equal(closed.summary.jsbradgeNotSlowerScenarios, 0);
-assert.equal(closed.scenarios.every(item => item.jsbradgeNotSlower === false), true);
+assert.equal(closed.summary.godottsxNotSlowerScenarios, 0);
+assert.equal(closed.scenarios.every(item => item.godottsxNotSlower === false), true);
 assert.ok(closed.blockers.includes("process-ratio-count:method_call:1-of-5"));
-assert.equal(closed.scenarios.every(item => item.jsbradge.allocBytesPerOp === null), true);
+assert.equal(closed.scenarios.every(item => item.godottsx.allocBytesPerOp === null), true);
 assert.equal(closed.scenarios.every(item => item.godotjs.peakMemoryBytes === null), true);
 assert.equal(closed.runtimeMetrics.reliable, true);
 assert.deepEqual(closed.nativeContainerConstructorIdentityByProcess, [{
@@ -809,41 +809,41 @@ assert.deepEqual(closed.nativeContainerConstructorIdentityByProcess, [{
   processId: null,
   ...nativeContainerConstructorIdentity(),
 }]);
-assert.equal(Object.hasOwn(godotjsSlow, "nativeContainerConstructors"), false, "GodotJS must not fabricate JsBradge constructor identity.");
+assert.equal(Object.hasOwn(godotjsSlow, "nativeContainerConstructors"), false, "GodotJS must not fabricate GodotTSX constructor identity.");
 assert.equal(closed.observableEvidence.allMatched, true);
 assert.equal(closed.observableEvidence.processPairs.length, 1);
-assert.deepEqual(closed.observableEvidence.processPairs[0].observableSink.agreed, jsbradgeFast.observableSink);
-assert.deepEqual(closed.observableEvidence.processPairs[0].scenarioOrder.jsbradge, CORE_SCENARIOS);
+assert.deepEqual(closed.observableEvidence.processPairs[0].observableSink.agreed, godottsxFast.observableSink);
+assert.deepEqual(closed.observableEvidence.processPairs[0].scenarioOrder.godottsx, CORE_SCENARIOS);
 assert.deepEqual(closed.observableEvidence.processPairs[0].scenarioOrder.godotjs, CORE_SCENARIOS);
 for (const evidence of closed.observableEvidence.processPairs[0].scenarios) {
   assert.equal(evidence.iterations.matched, true);
   assert.equal(evidence.observableResult.matched, true);
 }
 for (const compared of closed.scenarios) {
-  assert.equal(compared.processes[0].iterations, jsbradgeFast.scenarios.find(item => item.name === compared.name).iterations);
-  assert.equal(compared.processes[0].observableEvidence.observableResult, jsbradgeFast.scenarios.find(item => item.name === compared.name).observableResult);
-  assert.deepEqual(compared.processes[0].observableEvidence.observableSink, jsbradgeFast.observableSink);
+  assert.equal(compared.processes[0].iterations, godottsxFast.scenarios.find(item => item.name === compared.name).iterations);
+  assert.equal(compared.processes[0].observableEvidence.observableResult, godottsxFast.scenarios.find(item => item.name === compared.name).observableResult);
+  assert.deepEqual(compared.processes[0].observableEvidence.observableSink, godottsxFast.observableSink);
 }
 validateGodotJsCoreComparison(closed);
 
-const mutableJsBradgeSample = structuredClone(jsbradgeFast);
+const mutableGodotTSXSample = structuredClone(godottsxFast);
 const mutableGodotJsSample = structuredClone(godotjsSlow);
 const mutationIsolatedReport = createGodotJsCoreComparison({
-  jsbradgeSample: mutableJsBradgeSample,
+  godottsxSample: mutableGodotTSXSample,
   godotjsSample: mutableGodotJsSample,
 });
 const immutableRuntimeMetrics = structuredClone(mutationIsolatedReport.runtimeMetrics);
 const immutableObservableEvidence = structuredClone(mutationIsolatedReport.observableEvidence);
-mutableJsBradgeSample.runtimeMetrics.wrapperAllocationCount += 1;
-mutableJsBradgeSample.coreObservableSink.value += 1;
-mutableJsBradgeSample.observableSink.value += 1;
+mutableGodotTSXSample.runtimeMetrics.wrapperAllocationCount += 1;
+mutableGodotTSXSample.coreObservableSink.value += 1;
+mutableGodotTSXSample.observableSink.value += 1;
 mutableGodotJsSample.scenarios[0].observableResult += 1;
 assert.deepEqual(mutationIsolatedReport.runtimeMetrics, immutableRuntimeMetrics);
 assert.deepEqual(mutationIsolatedReport.observableEvidence, immutableObservableEvidence);
 
-const unknownScenarioSample = structuredClone(jsbradgeFast);
+const unknownScenarioSample = structuredClone(godottsxFast);
 unknownScenarioSample.scenarios.push({
-  ...scenario("extra_jsbradge_only", 9000),
+  ...scenario("extra_godottsx_only", 9000),
   comparableWithGodotJS: false,
   comparabilityNote: "unsupported-extra-scenario",
 });
@@ -852,18 +852,18 @@ unknownScenarioSample.observableSink = {
   value: 987654321,
 };
 const unknownScenarioReport = createGodotJsCoreComparison({
-  jsbradgeSample: unknownScenarioSample,
+  godottsxSample: unknownScenarioSample,
   godotjsSample: godotjsSlow,
 });
 assert.equal(unknownScenarioReport.coreComparisonClosed, false);
 assert.ok(unknownScenarioReport.blockers.some(item =>
-  item.startsWith("invalid-sample:jsbradge:process-1:") && item.includes("unsupported benchmark scenario")));
+  item.startsWith("invalid-sample:godottsx:process-1:") && item.includes("unsupported benchmark scenario")));
 assert.equal(unknownScenarioReport.observableEvidence.processPairs.length, 0);
 
 const coreSinkMismatchSample = structuredClone(godotjsSlow);
 coreSinkMismatchSample.coreObservableSink.value += 1;
 const coreSinkMismatchReport = createGodotJsCoreComparison({
-  jsbradgeSample: jsbradgeFast,
+  godottsxSample: godottsxFast,
   godotjsSample: coreSinkMismatchSample,
 });
 assert.equal(coreSinkMismatchReport.coreComparisonClosed, false);
@@ -873,7 +873,7 @@ assert.ok(coreSinkMismatchReport.blockers.includes("core-observable-sink-mismatc
 const sinkMismatchSample = structuredClone(godotjsSlow);
 sinkMismatchSample.observableSink.value += 1;
 const sinkMismatchReport = createGodotJsCoreComparison({
-  jsbradgeSample: jsbradgeFast,
+  godottsxSample: godottsxFast,
   godotjsSample: sinkMismatchSample,
 });
 assert.equal(sinkMismatchReport.coreComparisonClosed, false);
@@ -885,7 +885,7 @@ const iterationMismatchMethod = iterationMismatchSample.scenarios.find(item => i
 iterationMismatchMethod.iterations += 2;
 iterationMismatchMethod.observableResult = iterationMismatchMethod.iterations;
 const iterationMismatchReport = createGodotJsCoreComparison({
-  jsbradgeSample: jsbradgeFast,
+  godottsxSample: godottsxFast,
   godotjsSample: iterationMismatchSample,
 });
 assert.equal(iterationMismatchReport.coreComparisonClosed, false);
@@ -896,7 +896,7 @@ assert.equal(iterationMismatchReport.scenarios.find(item => item.name === "metho
 const resultMismatchSample = structuredClone(godotjsSlow);
 resultMismatchSample.scenarios.find(item => item.name === "object_create_free").observableResult += 1;
 const resultMismatchReport = createGodotJsCoreComparison({
-  jsbradgeSample: jsbradgeFast,
+  godottsxSample: godottsxFast,
   godotjsSample: resultMismatchSample,
 });
 assert.equal(resultMismatchReport.coreComparisonNoSlowerObserved, false);
@@ -906,7 +906,7 @@ assert.ok(resultMismatchReport.blockers.includes("observable-result-mismatch:pro
 const methodEvidenceMismatchSample = structuredClone(godotjsSlow);
 methodEvidenceMismatchSample.scenarios.find(item => item.name === "method_call").methodChildCount = 2;
 const methodEvidenceMismatchReport = createGodotJsCoreComparison({
-  jsbradgeSample: jsbradgeFast,
+  godottsxSample: godottsxFast,
   godotjsSample: methodEvidenceMismatchSample,
 });
 assert.equal(methodEvidenceMismatchReport.coreComparisonNoSlowerObserved, false);
@@ -917,7 +917,7 @@ assert.ok(methodEvidenceMismatchReport.blockers.includes("observable-method-chil
 const propertyEvidenceMismatchSample = structuredClone(godotjsSlow);
 propertyEvidenceMismatchSample.scenarios.find(item => item.name === "property_get_set").finalProcessMode = 0;
 const propertyEvidenceMismatchReport = createGodotJsCoreComparison({
-  jsbradgeSample: jsbradgeFast,
+  godottsxSample: godottsxFast,
   godotjsSample: propertyEvidenceMismatchSample,
 });
 assert.equal(propertyEvidenceMismatchReport.coreComparisonNoSlowerObserved, false);
@@ -928,7 +928,7 @@ assert.ok(propertyEvidenceMismatchReport.blockers.includes("observable-final-pro
 const signalWorkloadMismatchSample = structuredClone(godotjsSlow);
 signalWorkloadMismatchSample.scenarios.find(item => item.name === "signal_callback").signalConnectedQueryCount = 24;
 const signalWorkloadMismatchReport = createGodotJsCoreComparison({
-  jsbradgeSample: jsbradgeFast,
+  godottsxSample: godottsxFast,
   godotjsSample: signalWorkloadMismatchSample,
 });
 assert.equal(signalWorkloadMismatchReport.coreComparisonNoSlowerObserved, false);
@@ -944,30 +944,30 @@ const scenarioOrderMismatchSample = structuredClone(godotjsSlow);
 [scenarioOrderMismatchSample.scenarios[0], scenarioOrderMismatchSample.scenarios[1]] =
   [scenarioOrderMismatchSample.scenarios[1], scenarioOrderMismatchSample.scenarios[0]];
 const scenarioOrderMismatchReport = createGodotJsCoreComparison({
-  jsbradgeSample: jsbradgeFast,
+  godottsxSample: godottsxFast,
   godotjsSample: scenarioOrderMismatchSample,
 });
 assert.equal(scenarioOrderMismatchReport.coreComparisonNoSlowerObserved, false);
 assert.ok(scenarioOrderMismatchReport.blockers.includes("observable-scenario-order-mismatch:process-1"));
 
 for (const boundary of [
-  { label: "exact", jsbradgeNs: 1000, expectedNotSlower: true },
-  { label: "slightly-above", jsbradgeNs: 1000.0004, expectedNotSlower: false },
-  { label: "slightly-below", jsbradgeNs: 999.9996, expectedNotSlower: true },
+  { label: "exact", godottsxNs: 1000, expectedNotSlower: true },
+  { label: "slightly-above", godottsxNs: 1000.0004, expectedNotSlower: false },
+  { label: "slightly-below", godottsxNs: 999.9996, expectedNotSlower: true },
 ]) {
-  const jsbradgeBoundarySample = structuredClone(jsbradgeFast);
+  const godottsxBoundarySample = structuredClone(godottsxFast);
   const godotjsBoundarySample = structuredClone(godotjsSlow);
-  setScenarioTiming(jsbradgeBoundarySample, "method_call", boundary.jsbradgeNs);
+  setScenarioTiming(godottsxBoundarySample, "method_call", boundary.godottsxNs);
   setScenarioTiming(godotjsBoundarySample, "method_call", 1000);
   const report = createGodotJsCoreComparison({
-    jsbradgeSample: jsbradgeBoundarySample,
+    godottsxSample: godottsxBoundarySample,
     godotjsSample: godotjsBoundarySample,
   });
   const methodComparison = report.scenarios.find(item => item.name === "method_call");
   const processComparison = methodComparison.processes[0];
   assert.equal(processComparison.averageRatio, 1, `${boundary.label} display ratio`);
-  assert.equal(processComparison.jsbradgeNotSlower, boundary.expectedNotSlower, boundary.label);
-  assert.equal(methodComparison.jsbradgeNotSlower, false, `${boundary.label} requires five process ratios`);
+  assert.equal(processComparison.godottsxNotSlower, boundary.expectedNotSlower, boundary.label);
+  assert.equal(methodComparison.godottsxNotSlower, false, `${boundary.label} requires five process ratios`);
   assert.ok(report.blockers.includes("process-ratio-count:method_call:1-of-5"));
   assert.equal(
     report.blockers.includes("slower-than-godotjs:method_call:process-1:average"),
@@ -977,61 +977,61 @@ for (const boundary of [
   if (boundary.label === "exact") assert.equal(processComparison.averageRatioRaw, 1);
   if (boundary.label === "slightly-above") assert.ok(processComparison.averageRatioRaw > 1);
   if (boundary.label === "slightly-below") assert.ok(processComparison.averageRatioRaw < 1);
-  assert.equal(methodComparison.ratio.jsbradgeToGodotJsAvgRaw, processComparison.averageRatioRaw);
+  assert.equal(methodComparison.ratio.godottsxToGodotJsAvgRaw, processComparison.averageRatioRaw);
 }
 
-const missingObservableSinkSample = structuredClone(jsbradgeFast);
+const missingObservableSinkSample = structuredClone(godottsxFast);
 delete missingObservableSinkSample.observableSink;
 const missingObservableSinkReport = createGodotJsCoreComparison({
-  jsbradgeSample: missingObservableSinkSample,
+  godottsxSample: missingObservableSinkSample,
   godotjsSample: godotjsSlow,
 });
 assert.equal(missingObservableSinkReport.coreComparisonClosed, false);
-assert.ok(missingObservableSinkReport.blockers.some(item => item.startsWith("invalid-sample:jsbradge")));
+assert.ok(missingObservableSinkReport.blockers.some(item => item.startsWith("invalid-sample:godottsx")));
 
-const missingCoreObservableSinkSample = structuredClone(jsbradgeFast);
+const missingCoreObservableSinkSample = structuredClone(godottsxFast);
 delete missingCoreObservableSinkSample.coreObservableSink;
 const missingCoreObservableSinkReport = createGodotJsCoreComparison({
-  jsbradgeSample: missingCoreObservableSinkSample,
+  godottsxSample: missingCoreObservableSinkSample,
   godotjsSample: godotjsSlow,
 });
 assert.equal(missingCoreObservableSinkReport.coreComparisonClosed, false);
 assert.ok(missingCoreObservableSinkReport.blockers.some(item => item.includes("coreObservableSink")));
 
-const invalidMethodEvidenceSample = structuredClone(jsbradgeFast);
+const invalidMethodEvidenceSample = structuredClone(godottsxFast);
 invalidMethodEvidenceSample.scenarios.find(item => item.name === "method_call").methodChildCount = 0;
 const invalidMethodEvidenceReport = createGodotJsCoreComparison({
-  jsbradgeSample: invalidMethodEvidenceSample,
+  godottsxSample: invalidMethodEvidenceSample,
   godotjsSample: godotjsSlow,
 });
 assert.equal(invalidMethodEvidenceReport.coreComparisonClosed, false);
 assert.ok(invalidMethodEvidenceReport.blockers.includes("observable-method-child-count-mismatch:process-1:method_call"));
-assert.ok(invalidMethodEvidenceReport.blockers.includes("observable-method-child-count-invalid:jsbradge:process-1:method_call"));
+assert.ok(invalidMethodEvidenceReport.blockers.includes("observable-method-child-count-invalid:godottsx:process-1:method_call"));
 
 const invalidPropertyEvidenceSample = structuredClone(godotjsSlow);
 invalidPropertyEvidenceSample.scenarios.find(item => item.name === "property_get_set").finalProcessMode = 0;
 const invalidPropertyEvidenceReport = createGodotJsCoreComparison({
-  jsbradgeSample: jsbradgeFast,
+  godottsxSample: godottsxFast,
   godotjsSample: invalidPropertyEvidenceSample,
 });
 assert.equal(invalidPropertyEvidenceReport.coreComparisonClosed, false);
 assert.ok(invalidPropertyEvidenceReport.blockers.includes("observable-final-process-mode-mismatch:process-1:property_get_set"));
 assert.ok(invalidPropertyEvidenceReport.blockers.includes("observable-final-process-mode-invalid:godotjs:process-1:property_get_set"));
 
-const missingConstructorIdentitySample = structuredClone(jsbradgeFast);
+const missingConstructorIdentitySample = structuredClone(godottsxFast);
 delete missingConstructorIdentitySample.nativeContainerConstructors;
 const missingConstructorIdentityReport = createGodotJsCoreComparison({
-  jsbradgeSample: missingConstructorIdentitySample,
+  godottsxSample: missingConstructorIdentitySample,
   godotjsSample: godotjsSlow,
 });
 assert.ok(missingConstructorIdentityReport.blockers.includes("missing-native-container-constructor-identity:process-1"));
 assert.equal(missingConstructorIdentityReport.coreComparisonNoSlowerObserved, false);
 
-const invalidConstructorIdentitySample = structuredClone(jsbradgeFast);
+const invalidConstructorIdentitySample = structuredClone(godottsxFast);
 invalidConstructorIdentitySample.nativeContainerConstructors.identityByName.PackedByteArray = false;
 invalidConstructorIdentitySample.nativeContainerConstructors.allRawFactoryIdentity = false;
 const invalidConstructorIdentityReport = createGodotJsCoreComparison({
-  jsbradgeSample: invalidConstructorIdentitySample,
+  godottsxSample: invalidConstructorIdentitySample,
   godotjsSample: godotjsSlow,
 });
 assert.ok(invalidConstructorIdentityReport.blockers.includes("invalid-native-container-constructor-identity:process-1:PackedByteArray"));
@@ -1044,34 +1044,34 @@ assert.throws(
   error => error?.code === "REPORT_INTEGRITY_MISMATCH",
 );
 
-const missingRuntimeCounterSample = structuredClone(jsbradgeFast);
+const missingRuntimeCounterSample = structuredClone(godottsxFast);
 delete missingRuntimeCounterSample.runtimeMetrics;
 const missingRuntimeCounters = createGodotJsCoreComparison({
-  jsbradgeSample: missingRuntimeCounterSample,
+  godottsxSample: missingRuntimeCounterSample,
   godotjsSample: godotjsSlow,
 });
 assert.equal(missingRuntimeCounters.coreComparisonNoSlowerObserved, false);
-assert.ok(missingRuntimeCounters.blockers.includes("jsbradge-runtime-counters-missing-or-unreliable"));
+assert.ok(missingRuntimeCounters.blockers.includes("godottsx-runtime-counters-missing-or-unreliable"));
 validateGodotJsCoreComparison(missingRuntimeCounters);
 
 for (const counter of Object.keys(DIRECT_RECORD_RUNTIME_METRICS)) {
   const invalidRuntimeMetrics = runtimeMetrics();
   delete invalidRuntimeMetrics[counter];
   const report = createGodotJsCoreComparison({
-    jsbradgeSample: { ...jsbradgeFast, runtimeMetrics: invalidRuntimeMetrics },
+    godottsxSample: { ...godottsxFast, runtimeMetrics: invalidRuntimeMetrics },
     godotjsSample: godotjsSlow,
   });
   if (report.coreComparisonNoSlowerObserved !== false) {
     directRecordRegressionFailures.push(`${counter} missing must invalidate the core observation`);
   }
-  if (!report.blockers.includes("jsbradge-runtime-counters-missing-or-unreliable")) {
+  if (!report.blockers.includes("godottsx-runtime-counters-missing-or-unreliable")) {
     directRecordRegressionFailures.push(`${counter} missing must add the runtime counters blocker`);
   }
 }
 
 const patchVersionDifference = createGodotJsCoreComparison({
-  jsbradgeSample: {
-    ...jsbradgeFast,
+  godottsxSample: {
+    ...godottsxFast,
     godotVersion: "4.6.2-stable (official)",
   },
   godotjsSample: {
@@ -1084,50 +1084,50 @@ assert.equal(patchVersionDifference.coreComparisonNoSlowerObserved, false);
 assert.equal(patchVersionDifference.environment.sameGodotVersion, false);
 assert.equal(patchVersionDifference.environment.sameGodotMajorMinor, true);
 assert.equal(patchVersionDifference.environment.godotVersionCompatibility, "same-major-minor");
-assert.ok(patchVersionDifference.warnings.includes("godot-patch-version-mismatch:jsbradge-vs-godotjs:process-1"));
+assert.ok(patchVersionDifference.warnings.includes("godot-patch-version-mismatch:godottsx-vs-godotjs:process-1"));
 assert.equal(patchVersionDifference.blockers.includes("godot-version-mismatch"), false);
-assert.equal(patchVersionDifference.blockers.includes("environment-pair-mismatch:jsbradge-vs-godotjs:process-1:godotVersion"), false);
+assert.equal(patchVersionDifference.blockers.includes("environment-pair-mismatch:godottsx-vs-godotjs:process-1:godotVersion"), false);
 validateGodotJsCoreComparison(patchVersionDifference);
 
 for (const incompatibleVersion of ["4.7.0", "unparseable-version"]) {
   const majorMinorMismatch = createGodotJsCoreComparison({
-    jsbradgeSample: { ...jsbradgeFast, godotVersion: "4.6.2" },
+    godottsxSample: { ...godottsxFast, godotVersion: "4.6.2" },
     godotjsSample: { ...godotjsSlow, godotVersion: incompatibleVersion },
   });
   assert.equal(majorMinorMismatch.environment.comparable, false);
   assert.equal(majorMinorMismatch.environment.sameGodotMajorMinor, false);
   assert.equal(majorMinorMismatch.environment.godotVersionCompatibility, "mismatch");
   assert.ok(majorMinorMismatch.blockers.includes("godot-version-mismatch"));
-  assert.ok(majorMinorMismatch.blockers.includes("environment-pair-mismatch:jsbradge-vs-godotjs:process-1:godotVersion"));
+  assert.ok(majorMinorMismatch.blockers.includes("environment-pair-mismatch:godottsx-vs-godotjs:process-1:godotVersion"));
 }
 
 const allProcessPatchDifference = createGodotJsCoreComparison({
-  jsbradgeSamples: formalInlineSamples({ ...jsbradgeFast, godotVersion: "4.6.2.stable.official" }, 7100, 5),
+  godottsxSamples: formalInlineSamples({ ...godottsxFast, godotVersion: "4.6.2.stable.official" }, 7100, 5),
   godotjsSamples: formalInlineSamples({ ...godotjsSlow, godotVersion: "4.6.1" }, 7200, 5),
 });
 assert.equal(allProcessPatchDifference.environment.comparable, true);
 assert.equal(allProcessPatchDifference.environment.godotVersionCompatibility, "same-major-minor");
 for (let processIndex = 1; processIndex <= 3; processIndex += 1) {
-  assert.ok(allProcessPatchDifference.warnings.includes(`godot-patch-version-mismatch:jsbradge-vs-godotjs:process-${processIndex}`));
+  assert.ok(allProcessPatchDifference.warnings.includes(`godot-patch-version-mismatch:godottsx-vs-godotjs:process-${processIndex}`));
   assert.equal(
-    allProcessPatchDifference.blockers.includes(`environment-pair-mismatch:jsbradge-vs-godotjs:process-${processIndex}:godotVersion`),
+    allProcessPatchDifference.blockers.includes(`environment-pair-mismatch:godottsx-vs-godotjs:process-${processIndex}:godotVersion`),
     false,
   );
 }
 
-const withinEnginePatchDifferenceSamples = formalInlineSamples(jsbradgeFast, 7300, 5);
+const withinEnginePatchDifferenceSamples = formalInlineSamples(godottsxFast, 7300, 5);
 withinEnginePatchDifferenceSamples[1].godotVersion = "4.6.1-custom-label";
 const withinEnginePatchDifference = createGodotJsCoreComparison({
-  jsbradgeSamples: withinEnginePatchDifferenceSamples,
+  godottsxSamples: withinEnginePatchDifferenceSamples,
   godotjsSamples: formalInlineSamples(godotjsSlow, 7400, 5),
 });
 assert.equal(withinEnginePatchDifference.environment.comparable, true);
-assert.ok(withinEnginePatchDifference.warnings.includes("godot-patch-version-mismatch:jsbradge:process-2"));
-assert.equal(withinEnginePatchDifference.blockers.includes("environment-inconsistent:jsbradge:process-2:godotVersion"), false);
+assert.ok(withinEnginePatchDifference.warnings.includes("godot-patch-version-mismatch:godottsx:process-2"));
+assert.equal(withinEnginePatchDifference.blockers.includes("environment-inconsistent:godottsx:process-2:godotVersion"), false);
 
 const editorHeadlessClosed = createGodotJsCoreComparison({
-  jsbradgeSample: {
-    ...jsbradgeFast,
+  godottsxSample: {
+    ...godottsxFast,
     buildType: "editor-headless",
   },
   godotjsSample: {
@@ -1141,18 +1141,18 @@ assert.equal(editorHeadlessClosed.environment.sameBuildType, true);
 validateGodotJsCoreComparison(editorHeadlessClosed);
 
 for (const [caseIndex, environmentCase] of [
-  { field: "device", engine: "jsbradge", processIndex: 2, mutate(sample) { sample.device.gpu = "different-gpu"; } },
+  { field: "device", engine: "godottsx", processIndex: 2, mutate(sample) { sample.device.gpu = "different-gpu"; } },
   { field: "platform", engine: "godotjs", processIndex: 3, mutate(sample) { sample.platform = "different-platform"; } },
-  { field: "godotVersion", engine: "jsbradge", processIndex: 3, mutate(sample) { sample.godotVersion = "4.7.0"; } },
+  { field: "godotVersion", engine: "godottsx", processIndex: 3, mutate(sample) { sample.godotVersion = "4.7.0"; } },
   { field: "jsEngine", engine: "godotjs", processIndex: 2, mutate(sample) { sample.jsEngine = "different-js-engine"; } },
-  { field: "buildType", engine: "jsbradge", processIndex: 2, mutate(sample) { sample.buildType = "different-build-type"; } },
+  { field: "buildType", engine: "godottsx", processIndex: 2, mutate(sample) { sample.buildType = "different-build-type"; } },
 ].entries()) {
-  const jsbradgeProcesses = formalInlineSamples(jsbradgeFast, 8100 + caseIndex * 10, 5);
+  const godottsxProcesses = formalInlineSamples(godottsxFast, 8100 + caseIndex * 10, 5);
   const godotjsProcesses = formalInlineSamples(godotjsSlow, 9100 + caseIndex * 10, 5);
-  const target = environmentCase.engine === "jsbradge" ? jsbradgeProcesses : godotjsProcesses;
+  const target = environmentCase.engine === "godottsx" ? godottsxProcesses : godotjsProcesses;
   environmentCase.mutate(target[environmentCase.processIndex - 1]);
   const report = createGodotJsCoreComparison({
-    jsbradgeSamples: jsbradgeProcesses,
+    godottsxSamples: godottsxProcesses,
     godotjsSamples: godotjsProcesses,
   });
   assert.equal(report.environment.comparable, false, environmentCase.field);
@@ -1164,17 +1164,17 @@ for (const [caseIndex, environmentCase] of [
 }
 
 const fivePairEnvironmentReport = createGodotJsCoreComparison({
-  jsbradgeSamples: formalInlineSamples(jsbradgeFast, 10100, 5),
+  godottsxSamples: formalInlineSamples(godottsxFast, 10100, 5),
   godotjsSamples: formalInlineSamples(godotjsSlow, 11100, 5),
 });
 assert.equal(fivePairEnvironmentReport.environment.processPairs.length, 5);
 assert.equal(fivePairEnvironmentReport.environment.comparable, true);
-assert.equal(fivePairEnvironmentReport.environment.withinEngine.jsbradge.length, 5);
+assert.equal(fivePairEnvironmentReport.environment.withinEngine.godottsx.length, 5);
 assert.equal(fivePairEnvironmentReport.environment.withinEngine.godotjs.length, 5);
 
-const jsbradgeNotEquivalent = {
+const godottsxNotEquivalent = {
   ...common,
-  engine: "jsbradge",
+  engine: "godottsx",
   runtimeMetrics: runtimeMetrics(),
   scenarios: CORE_SCENARIOS.map((name, index) => ({
     ...scenario(name, 3000 + index * 10),
@@ -1183,7 +1183,7 @@ const jsbradgeNotEquivalent = {
   })),
 };
 const notEquivalent = createGodotJsCoreComparison({
-  jsbradgeSample: jsbradgeNotEquivalent,
+  godottsxSample: godottsxNotEquivalent,
   godotjsSample: godotjsSlow,
 });
 assert.equal(notEquivalent.coreComparisonClosed, false);
@@ -1192,16 +1192,16 @@ assert.ok(notEquivalent.blockers.includes("non-equivalent-core-scenario:object_c
 assert.equal(notEquivalent.scenarios.find(item => item.name === "object_create_free").comparable, false);
 validateGodotJsCoreComparison(notEquivalent);
 
-const jsbradgeSlow = {
+const godottsxSlow = {
   ...common,
-  engine: "jsbradge",
+  engine: "godottsx",
   runtimeMetrics: runtimeMetrics(),
   scenarios: CORE_SCENARIOS.map((name, index) =>
     scenario(name, name === "vector3_write" ? 9000 : 4000 + index * 10),
   ),
 };
 const blocked = createGodotJsCoreComparison({
-  jsbradgeSample: jsbradgeSlow,
+  godottsxSample: godottsxSlow,
   godotjsSample: godotjsSlow,
 });
 assert.equal(blocked.coreComparisonClosed, false);
@@ -1210,7 +1210,7 @@ assert.ok(blocked.blockers.includes("slower-than-godotjs:vector3_write"));
 validateGodotJsCoreComparison(blocked);
 
 const mismatch = createGodotJsCoreComparison({
-  jsbradgeSample: jsbradgeFast,
+  godottsxSample: godottsxFast,
   godotjsSample: {
     ...godotjsSlow,
     jsEngine: "quickjs",
@@ -1221,8 +1221,8 @@ assert.equal(mismatch.coreComparisonNoSlowerObserved, false);
 assert.ok(mismatch.blockers.includes("js-engine-mismatch"));
 validateGodotJsCoreComparison(mismatch);
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-godotjs-benchmark-"));
-const fixtureRuntimePath = path.join(tmp, "fixture-jsbradge-runtime.dll");
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-godotjs-benchmark-"));
+const fixtureRuntimePath = path.join(tmp, "fixture-godottsx-runtime.dll");
 fs.writeFileSync(fixtureRuntimePath, "fixture runtime artifact\n", "utf8");
 const fixtureRuntimeSha256 = crypto.createHash("sha256")
   .update(fs.readFileSync(fixtureRuntimePath))
@@ -1241,35 +1241,35 @@ const fixtureRuntimeOptions = {
 const generatedGodotJsProject = godotJsRunner.createGodotJsBenchmarkProject({
   projectDir: path.join(tmp, "generated-godotjs-project"),
 });
-const generatedJsBradgeProject = jsBradgeRunner.createJsBradgeBenchmarkProject({
-  projectDir: path.join(tmp, "generated-jsbradge-project"),
+const generatedGodotTSXProject = godotTsxRunner.createGodotTSXBenchmarkProject({
+  projectDir: path.join(tmp, "generated-godottsx-project"),
   ...fixtureRuntimeOptions,
 });
-const firstJsBradgeStagingManifest = JSON.parse(fs.readFileSync(
-  path.join(generatedJsBradgeProject.projectDir, "jsbradge-windows-benchmark-staging.json"),
+const firstGodotTSXStagingManifest = JSON.parse(fs.readFileSync(
+  path.join(generatedGodotTSXProject.projectDir, "godottsx-windows-benchmark-staging.json"),
   "utf8",
 ));
-const regeneratedJsBradgeProject = jsBradgeRunner.createJsBradgeBenchmarkProject({
-  projectDir: generatedJsBradgeProject.projectDir,
+const regeneratedGodotTSXProject = godotTsxRunner.createGodotTSXBenchmarkProject({
+  projectDir: generatedGodotTSXProject.projectDir,
   ...fixtureRuntimeOptions,
 });
-const regeneratedJsBradgeStagingManifest = JSON.parse(fs.readFileSync(
-  path.join(regeneratedJsBradgeProject.projectDir, "jsbradge-windows-benchmark-staging.json"),
+const regeneratedGodotTSXStagingManifest = JSON.parse(fs.readFileSync(
+  path.join(regeneratedGodotTSXProject.projectDir, "godottsx-windows-benchmark-staging.json"),
   "utf8",
 ));
 assert.deepEqual(
-  regeneratedJsBradgeProject.stagingEvidence,
-  generatedJsBradgeProject.stagingEvidence,
-  "JsBradge benchmark project staging must be idempotent in the same directory",
+  regeneratedGodotTSXProject.stagingEvidence,
+  generatedGodotTSXProject.stagingEvidence,
+  "GodotTSX benchmark project staging must be idempotent in the same directory",
 );
 assert.deepEqual(
-  regeneratedJsBradgeStagingManifest,
-  firstJsBradgeStagingManifest,
-  "JsBradge benchmark staging manifest must be stable across same-directory regeneration",
+  regeneratedGodotTSXStagingManifest,
+  firstGodotTSXStagingManifest,
+  "GodotTSX benchmark staging manifest must be stable across same-directory regeneration",
 );
 assert.equal(
-  regeneratedJsBradgeStagingManifest.measuredFileCount + 1,
-  regeneratedJsBradgeProject.stagingEvidence.fileCount,
+  regeneratedGodotTSXStagingManifest.measuredFileCount + 1,
+  regeneratedGodotTSXProject.stagingEvidence.fileCount,
 );
 for (const [engine, generatedSource, warmupMarker, measurementMarker] of [
   [
@@ -1279,8 +1279,8 @@ for (const [engine, generatedSource, warmupMarker, measurementMarker] of [
     "const scenarios = measureScenariosInterleaved(state, measurements)",
   ],
   [
-    "jsbradge",
-    fs.readFileSync(generatedJsBradgeProject.entryPath, "utf8"),
+    "godottsx",
+    fs.readFileSync(generatedGodotTSXProject.entryPath, "utf8"),
     "const measurements = warmupScenariosInterleaved(state, SCENARIOS)",
     "const scenarios = measureScenariosInterleaved(state, measurements)",
   ],
@@ -1291,23 +1291,23 @@ for (const [engine, generatedSource, warmupMarker, measurementMarker] of [
     `${engine} warmup must precede formal measurement`,
   );
 }
-const jsbradgePath = path.join(tmp, "jsbradge.json");
+const godottsxPath = path.join(tmp, "godottsx.json");
 const godotjsPath = path.join(tmp, "godotjs.json");
-fs.writeFileSync(jsbradgePath, `${JSON.stringify(jsbradgeFast, null, 2)}\n`, "utf8");
+fs.writeFileSync(godottsxPath, `${JSON.stringify(godottsxFast, null, 2)}\n`, "utf8");
 fs.writeFileSync(godotjsPath, `${JSON.stringify(godotjsSlow, null, 2)}\n`, "utf8");
 const imported = createGodotJsCoreComparison({
-  jsbradgeSamplePath: jsbradgePath,
+  godottsxSamplePath: godottsxPath,
   godotjsSamplePath: godotjsPath,
 });
-assert.equal(imported.inputs.jsbradge.source.endsWith("jsbradge.json"), true);
+assert.equal(imported.inputs.godottsx.source.endsWith("godottsx.json"), true);
 assert.equal(imported.inputs.godotjs.source.endsWith("godotjs.json"), true);
 assert.equal(imported.coreComparisonNoSlowerObserved, false);
-assert.ok(imported.blockers.includes("unverified-provenance:jsbradge"));
+assert.ok(imported.blockers.includes("unverified-provenance:godottsx"));
 
 
 const outputPath = path.join(tmp, "comparison.json");
 const written = writeGodotJsCoreComparison({
-  jsbradgeSamplePath: jsbradgePath,
+  godottsxSamplePath: godottsxPath,
   godotjsSamplePath: godotjsPath,
   output: outputPath,
   generatedAt: "2026-06-30T00:00:00.000Z",
@@ -1341,28 +1341,28 @@ assert.doesNotMatch(markdown, new RegExp(["\\u9429", "\\u6fb9", "\\u8930", "\\u9
 
 const multiProcessMarkdownPath = path.join(tmp, "multi-process-comparison.json");
 const multiProcessWritten = writeGodotJsCoreComparison({
-  jsbradgeSamples: formalInlineSamples(jsbradgeFast, 12100, 5),
+  godottsxSamples: formalInlineSamples(godottsxFast, 12100, 5),
   godotjsSamples: formalInlineSamples(godotjsSlow, 13100, 5),
   processLineage: stableProcessLineage(),
   output: multiProcessMarkdownPath,
 });
 const multiProcessMarkdown = fs.readFileSync(multiProcessWritten.markdownPath, "utf8");
-assert.match(multiProcessMarkdown, /JsBradge runtime metrics by process[\s\S]*\| process-2 \|[\s\S]*\| process-5 \|/);
+assert.match(multiProcessMarkdown, /GodotTSX runtime metrics by process[\s\S]*\| process-2 \|[\s\S]*\| process-5 \|/);
 assert.match(multiProcessMarkdown, /正式进程执行链[\s\S]*slot-1/);
 assert.match(multiProcessMarkdown, /lineageVerified=false/);
 assert.match(multiProcessMarkdown, /lineageBlockers=.*process-lineage-output-binding/);
 assert.match(multiProcessMarkdown, /identity algorithm[\s\S]*identity canonicalization[\s\S]*identity sha256/i);
 assert.match(multiProcessMarkdown, /provenance verified[\s\S]*provenance sidecar[\s\S]*provenance SHA-256/i);
 assert.match(multiProcessMarkdown, /slot-1[\s\S]*godotjs[\s\S]*sample\.json\.raw\.json[\s\S]*sample\.json\.log[\s\S]*sample\.json\.provenance\.json[\s\S]*[a-f0-9]{64}/i);
-assert.match(multiProcessMarkdown, /slot-5[\s\S]*jsbradge/);
+assert.match(multiProcessMarkdown, /slot-5[\s\S]*godottsx/);
 assert.match(multiProcessMarkdown, /Bootstrap[\s\S]*1592639710[\s\S]*20000[\s\S]*0\.95/i);
 
 const aggregateRoot = path.join(tmp, "aggregate");
-const jsbradgeProcessPaths = writeProcessEvidenceSet("jsbradge", aggregateRoot, 6100, 4000);
+const godottsxProcessPaths = writeProcessEvidenceSet("godottsx", aggregateRoot, 6100, 4000);
 const godotjsProcessPaths = writeProcessEvidenceSet("godotjs", aggregateRoot, 7100, 5000);
-const aggregateProcessLineage = verifiedProcessLineage(jsbradgeProcessPaths, godotjsProcessPaths);
+const aggregateProcessLineage = verifiedProcessLineage(godottsxProcessPaths, godotjsProcessPaths);
 const aggregate = createGodotJsCoreComparison({
-  jsbradgeSamplePaths: jsbradgeProcessPaths,
+  godottsxSamplePaths: godottsxProcessPaths,
   godotjsSamplePaths: godotjsProcessPaths,
   processLineage: aggregateProcessLineage,
 });
@@ -1376,10 +1376,10 @@ assert.equal(
   true,
   `performance blockers: ${JSON.stringify(aggregate.blockers)} scenarios=${JSON.stringify(aggregate.scenarios)}`,
 );
-assert.equal(aggregate.inputs.jsbradge.processes.length, 5);
+assert.equal(aggregate.inputs.godottsx.processes.length, 5);
 assert.equal(aggregate.inputs.godotjs.processes.length, 5);
-for (const process of aggregate.inputs.jsbradge.processes) {
-  assert.match(process.provenance.runtimeArtifact.path, /jsbradge_runtime\.dll$/iu);
+for (const process of aggregate.inputs.godottsx.processes) {
+  assert.match(process.provenance.runtimeArtifact.path, /godottsx_runtime\.dll$/iu);
   assert.match(process.provenance.runtimeArtifact.sha256, /^[0-9a-f]{64}$/u);
   assert.match(process.provenance.worktree.head, /^[0-9a-f]{40,64}$/u);
   assert.match(process.provenance.worktree.patchSha256, /^[0-9a-f]{64}$/u);
@@ -1413,15 +1413,15 @@ assert.equal(aggregate.reportIntegrity.scope, "complete-report-excluding-reportI
 assert.equal(aggregate.reportIntegrity.security, "integrity-seal-not-a-signature");
 assert.match(aggregate.reportIntegrity.sha256, /^[a-f0-9]{64}$/);
 const aggregateEvidenceHeads = [
-  ...aggregate.inputs.jsbradge.processes.map(item => item.provenance.worktree.head),
+  ...aggregate.inputs.godottsx.processes.map(item => item.provenance.worktree.head),
   ...aggregate.inputs.godotjs.processes.map(item => item.provenance.worktree.head),
-  ...aggregate.processLineage.slots.flatMap(slot => ["godotjs", "jsbradge"].map(engine =>
+  ...aggregate.processLineage.slots.flatMap(slot => ["godotjs", "godottsx"].map(engine =>
     slot[engine].provenanceEvidence.worktree.head)),
 ];
 assert.equal(new Set(aggregateEvidenceHeads).size, 1);
 assert.equal(aggregate.sourceCommit, aggregateEvidenceHeads[0]);
 const aggregateFinishedTimes = aggregate.processLineage.slots.flatMap(slot =>
-  ["godotjs", "jsbradge"].map(engine => slot[engine].provenanceEvidence.finishedAt));
+  ["godotjs", "godottsx"].map(engine => slot[engine].provenanceEvidence.finishedAt));
 assert.equal(aggregate.generatedAt, aggregateFinishedTimes.sort().at(-1));
 
 const unsealedReportTamper = structuredClone(aggregate);
@@ -1437,10 +1437,10 @@ for (const [label, mutate] of [
   ["lineage processId", report => { report.processLineage.slots[0].godotjs.processId += 1; }],
   ["lineage sample identity", report => { report.processLineage.slots[0].godotjs.sampleIdentity.sha256 = "0".repeat(64); }],
   ["lineage output path", report => { report.processLineage.slots[0].godotjs.outputPath = path.join(tmp, "missing-rebuild-sample.json"); }],
-  ["lineage provenance engine", report => { report.processLineage.slots[0].godotjs.provenanceEvidence.engine = "jsbradge"; }],
+  ["lineage provenance engine", report => { report.processLineage.slots[0].godotjs.provenanceEvidence.engine = "godottsx"; }],
   ["non-primary process counter", report => { report.runtimeMetricsByProcess[3].recordReuseCount += 1; }],
-  ["input provenance SHA", report => { report.inputs.jsbradge.processes[2].provenance.sample.sha256 = "f".repeat(64); }],
-  ["single raw round", report => { report.scenarios[0].processes[2].jsbradge.samplesNs[0] += 0.0001; }],
+  ["input provenance SHA", report => { report.inputs.godottsx.processes[2].provenance.sample.sha256 = "f".repeat(64); }],
+  ["single raw round", report => { report.scenarios[0].processes[2].godottsx.samplesNs[0] += 0.0001; }],
   ["statistics constant", report => { report.scenarios[0].statistics.bootstrap.resamples -= 1; }],
   ["sourceCommit", report => { report.sourceCommit = "f".repeat(40); }],
   ["alternate valid generatedAt", report => { report.generatedAt = "2030-01-01T00:00:00.000Z"; }],
@@ -1489,22 +1489,22 @@ assert.throws(() => validateGodotJsCoreComparison(diagnosticTamper), error => {
   return true;
 });
 
-const changedLogPath = `${jsbradgeProcessPaths[0]}.log`;
+const changedLogPath = `${godottsxProcessPaths[0]}.log`;
 const originalDiagnosticLog = fs.readFileSync(changedLogPath);
 fs.appendFileSync(changedLogPath, "\nfixture evidence changed after report\n");
 try {
   assert.throws(() => validateGodotJsCoreComparison(aggregate), error => {
     assert.equal(error.code, "REPORT_ARTIFACT_REBUILD_MISMATCH");
     const failures = error.reportRebuildDiagnostics.expectedVerificationFailures;
-    assert.ok(failures.some(item => item.location === "inputs.jsbradge" && item.processIndex === 1 && item.error.code === "ERR_ASSERTION"));
-    assert.ok(failures.some(item => item.location === "processLineage.jsbradge" && item.processIndex === 1 && item.error.cause?.code === "ERR_ASSERTION"));
+    assert.ok(failures.some(item => item.location === "inputs.godottsx" && item.processIndex === 1 && item.error.code === "ERR_ASSERTION"));
+    assert.ok(failures.some(item => item.location === "processLineage.godottsx" && item.processIndex === 1 && item.error.cause?.code === "ERR_ASSERTION"));
     return true;
   });
 } finally {
   fs.writeFileSync(changedLogPath, originalDiagnosticLog);
 }
 
-const missingArtifactPath = jsbradgeProcessPaths[4];
+const missingArtifactPath = godottsxProcessPaths[4];
 const missingArtifactBackup = `${missingArtifactPath}.temporarily-missing`;
 fs.renameSync(missingArtifactPath, missingArtifactBackup);
 try {
@@ -1523,7 +1523,7 @@ try {
   fs.renameSync(missingArtifactBackup, missingArtifactPath);
 }
 const verifiedLineageMarkdownWritten = writeGodotJsCoreComparison({
-  jsbradgeSamplePaths: jsbradgeProcessPaths,
+  godottsxSamplePaths: godottsxProcessPaths,
   godotjsSamplePaths: godotjsProcessPaths,
   processLineage: aggregateProcessLineage,
   output: path.join(tmp, "verified-lineage-markdown.json"),
@@ -1534,7 +1534,7 @@ assert.match(verifiedLineageMarkdown, /sha256[\s\S]*strict-json-canonical-v2[\s\
 assert.match(verifiedLineageMarkdown, /\| true \| [^|]*sample\.json\.provenance\.json \| [a-f0-9]{64} \|/i);
 
 const aggregateBindings = {
-  jsbradge: jsbradgeProcessPaths.map(absolutePath => ({
+  godottsx: godottsxProcessPaths.map(absolutePath => ({
     absolutePath,
     sample: JSON.parse(fs.readFileSync(absolutePath, "utf8")),
   })),
@@ -1652,14 +1652,14 @@ for (const [label, mutate] of [
   ["reason", report => { report.reason = "forged-reason"; }],
   ["bootstrap seed", report => { report.scenarios[0].statistics.bootstrap.seed += 1; }],
   ["process ratio", report => { report.scenarios[0].processRatiosRaw[0] *= 0.5; }],
-  ["aggregate ratio", report => { report.scenarios[0].ratio.jsbradgeToGodotJsAvgRaw *= 0.5; }],
+  ["aggregate ratio", report => { report.scenarios[0].ratio.godottsxToGodotJsAvgRaw *= 0.5; }],
   ["geometric mean", report => { report.scenarios[0].statistics.geometricMeanRaw *= 0.5; }],
   ["bootstrap upper", report => { report.scenarios[0].statistics.bootstrap.upperBoundRaw *= 0.5; }],
   ["sign test", report => { report.scenarios[0].statistics.signTest.pValue = 0.5; }],
   ["lineage", report => { report.processLineage.verified = false; }],
   ["observable", report => { report.observableEvidence.allMatched = false; }],
   ["environment", report => { report.environment.comparable = false; }],
-  ["scenario gate", report => { report.scenarios[0].jsbradgeNotSlower = false; }],
+  ["scenario gate", report => { report.scenarios[0].godottsxNotSlower = false; }],
   ["scenario observation", report => { report.scenarios[0].validatedNotSlower = false; }],
   ["scenario reason", report => { report.scenarios[0].reason = "forged-scenario-reason"; }],
 ]) {
@@ -1673,7 +1673,7 @@ for (const [label, mutate] of [
 }
 
 const missingLineage = createGodotJsCoreComparison({
-  jsbradgeSamplePaths: jsbradgeProcessPaths,
+  godottsxSamplePaths: godottsxProcessPaths,
   godotjsSamplePaths: godotjsProcessPaths,
 });
 assert.equal(missingLineage.processLineage.verified, false);
@@ -1717,7 +1717,7 @@ for (const { label, expectedBlocker, mutate } of [
   const tamperedLineage = structuredClone(aggregateProcessLineage);
   mutate(tamperedLineage);
   const report = createGodotJsCoreComparison({
-    jsbradgeSamplePaths: jsbradgeProcessPaths,
+    godottsxSamplePaths: godottsxProcessPaths,
     godotjsSamplePaths: godotjsProcessPaths,
     processLineage: tamperedLineage,
   });
@@ -1729,7 +1729,7 @@ for (const compared of aggregate.scenarios) {
   assert.equal(compared.processes.length, 5, `${compared.name} must retain five process comparisons`);
   assert.equal(compared.processes.every(item => Object.hasOwn(item, "roundRatios") === false), true);
   assert.equal(compared.processes.every(item => Object.hasOwn(item, "roundRatiosRaw") === false), true);
-  assert.equal(compared.processes.every(item => item.jsbradge.samplesNs.length === 20), true);
+  assert.equal(compared.processes.every(item => item.godottsx.samplesNs.length === 20), true);
   assert.equal(compared.processes.every(item => item.godotjs.samplesNs.length === 20), true);
   assert.deepEqual(compared.processRatios, [0.8, 0.8, 0.8, 0.8, 0.8]);
   assert.equal(compared.worstRatio, 0.8);
@@ -1743,34 +1743,34 @@ for (const compared of aggregate.scenarios) {
 }
 
 const rawEngineMismatchRoot = path.join(tmp, "raw-engine-mismatch");
-const rawEngineMismatchPaths = writeProcessEvidenceSet("jsbradge", rawEngineMismatchRoot, 7050, 4000);
+const rawEngineMismatchPaths = writeProcessEvidenceSet("godottsx", rawEngineMismatchRoot, 7050, 4000);
 const mismatchedEngineRawPath = `${rawEngineMismatchPaths[0]}.raw.json`;
 const mismatchedEngineRaw = JSON.parse(fs.readFileSync(mismatchedEngineRawPath, "utf8"));
 mismatchedEngineRaw.engine = "godotjs";
 fs.writeFileSync(mismatchedEngineRawPath, `${JSON.stringify(mismatchedEngineRaw, null, 2)}\n`, "utf8");
-rewriteProcessProvenance("jsbradge", rawEngineMismatchRoot, rawEngineMismatchPaths, 7050);
+rewriteProcessProvenance("godottsx", rawEngineMismatchRoot, rawEngineMismatchPaths, 7050);
 const rawEngineMismatch = createGodotJsCoreComparison({
-  jsbradgeSamplePaths: rawEngineMismatchPaths,
+  godottsxSamplePaths: rawEngineMismatchPaths,
   godotjsSamplePaths: godotjsProcessPaths,
 });
 assert.equal(rawEngineMismatch.coreComparisonNoSlowerObserved, false, "raw engine mismatch must block the report");
-assert.ok(rawEngineMismatch.blockers.includes("unverified-provenance:jsbradge:process-1"));
+assert.ok(rawEngineMismatch.blockers.includes("unverified-provenance:godottsx:process-1"));
 
 const rotatedRawRoot = path.join(tmp, "rotated-raw-processes");
-const rotatedRawPaths = writeProcessEvidenceSet("jsbradge", rotatedRawRoot, 7070, 4000);
+const rotatedRawPaths = writeProcessEvidenceSet("godottsx", rotatedRawRoot, 7070, 4000);
 const rawArtifactPaths = rotatedRawPaths.map(samplePath => `${samplePath}.raw.json`);
 const rawArtifactContents = rawArtifactPaths.map(rawPath => fs.readFileSync(rawPath, "utf8"));
 for (let index = 0; index < rawArtifactPaths.length; index += 1) {
   fs.writeFileSync(rawArtifactPaths[index], rawArtifactContents[(index + 1) % rawArtifactContents.length], "utf8");
 }
 assert.throws(
-  () => rewriteProcessProvenance("jsbradge", rotatedRawRoot, rotatedRawPaths, 7070),
+  () => rewriteProcessProvenance("godottsx", rotatedRawRoot, rotatedRawPaths, 7070),
   /raw\/normalized processId mismatch|raw scheduling mismatch/i,
   "Cross-process raw rotation must be rejected before a new provenance sidecar is written.",
 );
 
 const forgedRawIdentityRoot = path.join(tmp, "forged-raw-constructor-identity");
-const forgedRawIdentityPaths = writeProcessEvidenceSet("jsbradge", forgedRawIdentityRoot, 7100, 4000, {
+const forgedRawIdentityPaths = writeProcessEvidenceSet("godottsx", forgedRawIdentityRoot, 7100, 4000, {
   mutateRaw(raw, index) {
     if (index === 0) {
       raw.nativeContainerConstructors.constructors.PackedByteArray = false;
@@ -1779,7 +1779,7 @@ const forgedRawIdentityPaths = writeProcessEvidenceSet("jsbradge", forgedRawIden
   },
 });
 const forgedRawIdentity = createGodotJsCoreComparison({
-  jsbradgeSamplePaths: forgedRawIdentityPaths,
+  godottsxSamplePaths: forgedRawIdentityPaths,
   godotjsSamplePaths: godotjsProcessPaths,
 });
 assert.equal(forgedRawIdentity.coreComparisonNoSlowerObserved, false);
@@ -1787,11 +1787,11 @@ assert.ok(forgedRawIdentity.blockers.some(item => item.includes("process-1") && 
 
 for (const { label, registryProperty } of [
   { label: "missing", registryProperty: undefined },
-  { label: "unexpected-string", registryProperty: "__jsbradgeNativeContainerFactoriesV1" },
-  { label: "forged-object", registryProperty: { value: "__jsbradgeNativeContainerFactoriesV2" } },
+  { label: "unexpected-string", registryProperty: "__godottsxNativeContainerFactoriesV1" },
+  { label: "forged-object", registryProperty: { value: "__godottsxNativeContainerFactoriesV2" } },
 ]) {
   const invalidRegistryRoot = path.join(tmp, `invalid-constructor-registry-${label}`);
-  const invalidRegistryPaths = writeProcessEvidenceSet("jsbradge", invalidRegistryRoot, 7150, 4000, {
+  const invalidRegistryPaths = writeProcessEvidenceSet("godottsx", invalidRegistryRoot, 7150, 4000, {
     mutateRaw(raw, index) {
       if (index !== 0) return;
       if (registryProperty === undefined) delete raw.nativeContainerConstructors.registryProperty;
@@ -1799,7 +1799,7 @@ for (const { label, registryProperty } of [
     },
   });
   const invalidRegistryReport = createGodotJsCoreComparison({
-    jsbradgeSamplePaths: invalidRegistryPaths,
+    godottsxSamplePaths: invalidRegistryPaths,
     godotjsSamplePaths: godotjsProcessPaths,
   });
   assert.equal(invalidRegistryReport.coreComparisonNoSlowerObserved, false, `${label} registry must block the report`);
@@ -1810,13 +1810,13 @@ for (const { label, registryProperty } of [
 }
 
 const mixedIdentityRoot = path.join(tmp, "mixed-normalized-constructor-identity");
-const mixedIdentityPaths = writeProcessEvidenceSet("jsbradge", mixedIdentityRoot, 7200, 4000, {
+const mixedIdentityPaths = writeProcessEvidenceSet("godottsx", mixedIdentityRoot, 7200, 4000, {
   mutate(sample, index) {
     if (index === 1) sample.nativeContainerConstructors.names = [...sample.nativeContainerConstructors.names].reverse();
   },
 });
 const mixedIdentity = createGodotJsCoreComparison({
-  jsbradgeSamplePaths: mixedIdentityPaths,
+  godottsxSamplePaths: mixedIdentityPaths,
   godotjsSamplePaths: godotjsProcessPaths,
 });
 assert.equal(mixedIdentity.coreComparisonNoSlowerObserved, false);
@@ -1824,97 +1824,97 @@ assert.ok(mixedIdentity.blockers.some(item => item.includes("process-2") && item
 validateGodotJsCoreComparison(aggregate);
 
 const missingProcess = createGodotJsCoreComparison({
-  jsbradgeSamplePaths: jsbradgeProcessPaths.slice(0, 2),
+  godottsxSamplePaths: godottsxProcessPaths.slice(0, 2),
   godotjsSamplePaths: godotjsProcessPaths,
 });
 assert.equal(missingProcess.coreComparisonNoSlowerObserved, false);
-assert.ok(missingProcess.blockers.includes("process-sample-count:jsbradge:2-of-5"));
+assert.ok(missingProcess.blockers.includes("process-sample-count:godottsx:2-of-5"));
 
 const duplicateRoot = path.join(tmp, "duplicate");
-const duplicateJsbradgePaths = writeProcessEvidenceSet("jsbradge", duplicateRoot, 8100, 4000, {
+const duplicateGodotTSXPaths = writeProcessEvidenceSet("godottsx", duplicateRoot, 8100, 4000, {
   processId(index) { return index === 1 ? 8100 : 8100 + index; },
   startedAt(index) { return index === 1 ? "2026-07-17T00:00:00.000Z" : `2026-07-17T00:00:0${index}.000Z`; },
   finishedAt(index) { return index === 1 ? "2026-07-17T00:00:10.000Z" : `2026-07-17T00:00:1${index}.000Z`; },
 });
 const duplicateSha = createGodotJsCoreComparison({
-  jsbradgeSamplePaths: duplicateJsbradgePaths,
+  godottsxSamplePaths: duplicateGodotTSXPaths,
   godotjsSamplePaths: godotjsProcessPaths,
 });
 assert.equal(duplicateSha.coreComparisonNoSlowerObserved, false);
-assert.ok(duplicateSha.blockers.some(item => item.startsWith("duplicate-artifact-sha:jsbradge:sample:")));
+assert.ok(duplicateSha.blockers.some(item => item.startsWith("duplicate-artifact-sha:godottsx:sample:")));
 
 const invalidProvenanceRoot = path.join(tmp, "invalid-provenance");
-const invalidProvenancePaths = writeProcessEvidenceSet("jsbradge", invalidProvenanceRoot, 9100, 4000);
-fs.appendFileSync(path.join(invalidProvenanceRoot, "jsbradge", "benchmark-source.js"), "// tampered\n", "utf8");
+const invalidProvenancePaths = writeProcessEvidenceSet("godottsx", invalidProvenanceRoot, 9100, 4000);
+fs.appendFileSync(path.join(invalidProvenanceRoot, "godottsx", "benchmark-source.js"), "// tampered\n", "utf8");
 const invalidProvenance = createGodotJsCoreComparison({
-  jsbradgeSamplePaths: invalidProvenancePaths,
+  godottsxSamplePaths: invalidProvenancePaths,
   godotjsSamplePaths: godotjsProcessPaths,
 });
 assert.equal(invalidProvenance.coreComparisonNoSlowerObserved, false);
-assert.ok(invalidProvenance.blockers.some(item => item.startsWith("unverified-provenance:jsbradge:process-")));
+assert.ok(invalidProvenance.blockers.some(item => item.startsWith("unverified-provenance:godottsx:process-")));
 
 const inconsistentRuntimeRoot = path.join(tmp, "inconsistent-runtime-artifact");
-const inconsistentRuntimePaths = writeProcessEvidenceSet("jsbradge", inconsistentRuntimeRoot, 9150, 4000, {
+const inconsistentRuntimePaths = writeProcessEvidenceSet("godottsx", inconsistentRuntimeRoot, 9150, 4000, {
   runtimeArtifactContent(index) {
-    return index === 1 ? "jsbradge-runtime-different" : "jsbradge-runtime";
+    return index === 1 ? "godottsx-runtime-different" : "godottsx-runtime";
   },
 });
 const inconsistentRuntime = createGodotJsCoreComparison({
-  jsbradgeSamplePaths: inconsistentRuntimePaths,
+  godottsxSamplePaths: inconsistentRuntimePaths,
   godotjsSamplePaths: godotjsProcessPaths,
 });
 assert.equal(inconsistentRuntime.coreComparisonNoSlowerObserved, false);
 assert.ok(
-  inconsistentRuntime.blockers.includes("inconsistent-artifact-sha:jsbradge:runtimeArtifact"),
-  "Different staged JsBradge DLL hashes must be a process-set blocker.",
+  inconsistentRuntime.blockers.includes("inconsistent-artifact-sha:godottsx:runtimeArtifact"),
+  "Different staged GodotTSX DLL hashes must be a process-set blocker.",
 );
 
 const missingRuntimeProvenanceRoot = path.join(tmp, "missing-runtime-provenance");
-const missingRuntimeProvenancePaths = writeProcessEvidenceSet("jsbradge", missingRuntimeProvenanceRoot, 9200, 4000);
+const missingRuntimeProvenancePaths = writeProcessEvidenceSet("godottsx", missingRuntimeProvenanceRoot, 9200, 4000);
 const missingRuntimeProvenancePath = `${missingRuntimeProvenancePaths[0]}.provenance.json`;
 const missingRuntimeProvenance = JSON.parse(fs.readFileSync(missingRuntimeProvenancePath, "utf8"));
 delete missingRuntimeProvenance.runtimeArtifact;
 fs.writeFileSync(missingRuntimeProvenancePath, `${JSON.stringify(missingRuntimeProvenance, null, 2)}\n`, "utf8");
 const missingRuntimeProvenanceReport = createGodotJsCoreComparison({
-  jsbradgeSamplePaths: missingRuntimeProvenancePaths,
+  godottsxSamplePaths: missingRuntimeProvenancePaths,
   godotjsSamplePaths: godotjsProcessPaths,
 });
-assert.ok(missingRuntimeProvenanceReport.blockers.includes("unverified-provenance:jsbradge:process-1"));
+assert.ok(missingRuntimeProvenanceReport.blockers.includes("unverified-provenance:godottsx:process-1"));
 
 const missingWorktreeRoot = path.join(tmp, "missing-worktree-provenance");
-const missingWorktreePaths = writeProcessEvidenceSet("jsbradge", missingWorktreeRoot, 9250, 4000);
+const missingWorktreePaths = writeProcessEvidenceSet("godottsx", missingWorktreeRoot, 9250, 4000);
 const missingWorktreeProvenancePath = `${missingWorktreePaths[0]}.provenance.json`;
 const missingWorktreeProvenance = JSON.parse(fs.readFileSync(missingWorktreeProvenancePath, "utf8"));
 delete missingWorktreeProvenance.worktree;
 fs.writeFileSync(missingWorktreeProvenancePath, `${JSON.stringify(missingWorktreeProvenance, null, 2)}\n`, "utf8");
 const missingWorktreeReport = createGodotJsCoreComparison({
-  jsbradgeSamplePaths: missingWorktreePaths,
+  godottsxSamplePaths: missingWorktreePaths,
   godotjsSamplePaths: godotjsProcessPaths,
 });
-assert.ok(missingWorktreeReport.blockers.includes("unverified-provenance:jsbradge:process-1"));
+assert.ok(missingWorktreeReport.blockers.includes("unverified-provenance:godottsx:process-1"));
 
 const missingRoundsRoot = path.join(tmp, "missing-rounds");
-const missingRoundPaths = writeProcessEvidenceSet("jsbradge", missingRoundsRoot, 10100, 4000, {
+const missingRoundPaths = writeProcessEvidenceSet("godottsx", missingRoundsRoot, 10100, 4000, {
   mutate(sample, index) {
     if (index === 1) delete sample.scenarios[0].samplesNs;
   },
 });
 const missingRounds = createGodotJsCoreComparison({
-  jsbradgeSamplePaths: missingRoundPaths,
+  godottsxSamplePaths: missingRoundPaths,
   godotjsSamplePaths: godotjsProcessPaths,
 });
 assert.equal(missingRounds.coreComparisonNoSlowerObserved, false);
-assert.ok(missingRounds.blockers.some(item => item.startsWith("invalid-sample:jsbradge:process-2:")));
+assert.ok(missingRounds.blockers.some(item => item.startsWith("invalid-sample:godottsx:process-2:")));
 
 const slowRoundRoot = path.join(tmp, "slow-round");
-const slowRoundPaths = writeProcessEvidenceSet("jsbradge", slowRoundRoot, 11100, 4000, {
+const slowRoundPaths = writeProcessEvidenceSet("godottsx", slowRoundRoot, 11100, 4000, {
   mutate(sample, index) {
     if (index === 0) setScenarioSamples(sample, "array_create_push_get_mutate", [6000, ...Array(19).fill(4000)]);
   },
 });
 const slowRoundGodotPaths = writeProcessEvidenceSet("godotjs", slowRoundRoot, 11200, 5000);
 const slowRound = createGodotJsCoreComparison({
-  jsbradgeSamplePaths: slowRoundPaths,
+  godottsxSamplePaths: slowRoundPaths,
   godotjsSamplePaths: slowRoundGodotPaths,
   processLineage: verifiedProcessLineage(slowRoundPaths, slowRoundGodotPaths),
 });
@@ -1922,24 +1922,24 @@ assert.equal(slowRound.coreComparisonNoSlowerObserved, true);
 assert.equal(slowRound.blockers.some(item => /round-\d+/.test(item)), false);
 
 const slowProcessRoot = path.join(tmp, "slow-process");
-const slowProcessPaths = writeProcessEvidenceSet("jsbradge", slowProcessRoot, 12100, 4000, {
+const slowProcessPaths = writeProcessEvidenceSet("godottsx", slowProcessRoot, 12100, 4000, {
   mutate(sample, index) {
     if (index === 2) setScenarioSamples(sample, "dictionary_create_set_get_mutate", Array(20).fill(5100));
   },
 });
 const slowProcess = createGodotJsCoreComparison({
-  jsbradgeSamplePaths: slowProcessPaths,
+  godottsxSamplePaths: slowProcessPaths,
   godotjsSamplePaths: godotjsProcessPaths,
 });
 assert.equal(slowProcess.coreComparisonNoSlowerObserved, false);
 assert.ok(slowProcess.blockers.includes("slower-than-godotjs:dictionary_create_set_get_mutate:process-3:average"));
 
-const roundedRawJsBradge = formalInlineSamples(jsbradgeFast, 12500, 5);
+const roundedRawGodotTSX = formalInlineSamples(godottsxFast, 12500, 5);
 const roundedRawGodotJs = formalInlineSamples(godotjsSlow, 12600, 5);
-setScenarioTiming(roundedRawJsBradge[0], "method_call", 5000.002);
+setScenarioTiming(roundedRawGodotTSX[0], "method_call", 5000.002);
 setScenarioTiming(roundedRawGodotJs[0], "method_call", 5000);
 const roundedRawReport = createGodotJsCoreComparison({
-  jsbradgeSamples: roundedRawJsBradge,
+  godottsxSamples: roundedRawGodotTSX,
   godotjsSamples: roundedRawGodotJs,
 });
 const roundedRawScenario = roundedRawReport.scenarios.find(item => item.name === "method_call");
@@ -1948,33 +1948,33 @@ assert.equal(roundedRawScenario.processes[0].averageRatioRaw > 1, true);
 assert.ok(roundedRawReport.blockers.includes("slower-than-godotjs:method_call:process-1:average"));
 
 const variantCellRoot = path.join(tmp, "variant-cell");
-const variantCellPaths = writeProcessEvidenceSet("jsbradge", variantCellRoot, 13100, 4000, {
+const variantCellPaths = writeProcessEvidenceSet("godottsx", variantCellRoot, 13100, 4000, {
   mutate(sample, index) {
     if (index === 1) sample.runtimeMetrics.nativeCellCreateCount = 1;
   },
 });
 const variantCellCreated = createGodotJsCoreComparison({
-  jsbradgeSamplePaths: variantCellPaths,
+  godottsxSamplePaths: variantCellPaths,
   godotjsSamplePaths: godotjsProcessPaths,
 });
 assert.equal(variantCellCreated.coreComparisonNoSlowerObserved, false);
-assert.ok(variantCellCreated.blockers.includes("jsbradge-variant-cell-create-count-nonzero:process-2:1"));
+assert.ok(variantCellCreated.blockers.includes("godottsx-variant-cell-create-count-nonzero:process-2:1"));
 
 const missingIdentityRoot = path.join(tmp, "missing-constructor-identity");
-const missingIdentityPaths = writeProcessEvidenceSet("jsbradge", missingIdentityRoot, 14100, 4000, {
+const missingIdentityPaths = writeProcessEvidenceSet("godottsx", missingIdentityRoot, 14100, 4000, {
   mutate(sample, index) {
     if (index === 1) delete sample.nativeContainerConstructors;
   },
 });
 const missingIdentityByProcess = createGodotJsCoreComparison({
-  jsbradgeSamplePaths: missingIdentityPaths,
+  godottsxSamplePaths: missingIdentityPaths,
   godotjsSamplePaths: godotjsProcessPaths,
 });
 assert.equal(missingIdentityByProcess.coreComparisonNoSlowerObserved, false);
 assert.ok(missingIdentityByProcess.blockers.includes("missing-native-container-constructor-identity:process-2"));
 
 const invalidIdentityRoot = path.join(tmp, "invalid-constructor-identity");
-const invalidIdentityPaths = writeProcessEvidenceSet("jsbradge", invalidIdentityRoot, 15100, 4000, {
+const invalidIdentityPaths = writeProcessEvidenceSet("godottsx", invalidIdentityRoot, 15100, 4000, {
   mutate(sample, index) {
     if (index === 0) {
       sample.nativeContainerConstructors.identityByName.PackedColorArray = false;
@@ -1983,13 +1983,13 @@ const invalidIdentityPaths = writeProcessEvidenceSet("jsbradge", invalidIdentity
   },
 });
 const invalidIdentityByProcess = createGodotJsCoreComparison({
-  jsbradgeSamplePaths: invalidIdentityPaths,
+  godottsxSamplePaths: invalidIdentityPaths,
   godotjsSamplePaths: godotjsProcessPaths,
 });
 assert.equal(invalidIdentityByProcess.coreComparisonNoSlowerObserved, false);
 assert.ok(
   invalidIdentityByProcess.blockers.some(item =>
-    item.startsWith("invalid-sample:jsbradge:process-1:") &&
+    item.startsWith("invalid-sample:godottsx:process-1:") &&
     item.includes("nativeContainerConstructors normalized sample does not match provenance raw sample") &&
     item.includes("PackedColorArray")),
   "A normalized/raw constructor identity mismatch must fail closed with process and constructor detail.",
@@ -2064,14 +2064,14 @@ for (const { label, kind, hookName, expectedStage, mutate } of [
 console.log("Windows V8 benchmark core regression passed.");
 
 function stableProcessLineage(
-  jsbradgeSamples = formalInlineSamples(jsbradgeFast, 30100, 5),
+  godottsxSamples = formalInlineSamples(godottsxFast, 30100, 5),
   godotjsSamples = formalInlineSamples(godotjsSlow, 31100, 5),
-  jsbradgePaths = null,
+  godottsxPaths = null,
   godotjsPaths = null,
 ) {
   const slots = Array.from({ length: 5 }, (_unused, index) => {
     const processIndex = index + 1;
-    const launchOrder = index % 2 === 0 ? ["godotjs", "jsbradge"] : ["jsbradge", "godotjs"];
+    const launchOrder = index % 2 === 0 ? ["godotjs", "godottsx"] : ["godottsx", "godotjs"];
     const processEntry = (engine, sample, samplePaths) => {
       const outputPath = samplePaths
         ? path.resolve(samplePaths[index])
@@ -2100,7 +2100,7 @@ function stableProcessLineage(
       processIndex,
       launchOrder,
       godotjs: processEntry("godotjs", godotjsSamples[index], godotjsPaths),
-      jsbradge: processEntry("jsbradge", jsbradgeSamples[index], jsbradgePaths),
+      godottsx: processEntry("godottsx", godottsxSamples[index], godottsxPaths),
     };
   });
   const firstOutputPath = godotjsPaths?.[0] || slots[0].godotjs.outputPath;
@@ -2108,10 +2108,10 @@ function stableProcessLineage(
   return { schemaVersion: 1, runRoot, slots };
 }
 
-function verifiedProcessLineage(jsbradgePaths, godotjsPaths) {
-  const jsbradgeSamples = jsbradgePaths.map(samplePath => JSON.parse(fs.readFileSync(samplePath, "utf8")));
+function verifiedProcessLineage(godottsxPaths, godotjsPaths) {
+  const godottsxSamples = godottsxPaths.map(samplePath => JSON.parse(fs.readFileSync(samplePath, "utf8")));
   const godotjsSamples = godotjsPaths.map(samplePath => JSON.parse(fs.readFileSync(samplePath, "utf8")));
-  return stableProcessLineage(jsbradgeSamples, godotjsSamples, jsbradgePaths, godotjsPaths);
+  return stableProcessLineage(godottsxSamples, godotjsSamples, godottsxPaths, godotjsPaths);
 }
 
 function setScenarioTiming(sample, name, avgNs) {
@@ -2179,7 +2179,7 @@ function observableScenarioEvidence(name, iterations) {
 function runtimeMetrics() {
   return {
     reliable: true,
-    source: "JsBradgeRuntime.get_runtime_health/get_variant_cell_store_report",
+    source: "GodotTSXRuntime.get_runtime_health/get_variant_cell_store_report",
     wrapperAllocationCount: 11101,
     nativeCellCreateCount: 0,
     releaseQueueDrainCount: 40,
@@ -2203,8 +2203,8 @@ function runGit(cwd, args, extraEnv = {}) {
 function createCleanWorktreeFixture(prefix) {
   const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   runGit(fixtureRoot, ["init", "--quiet"]);
-  runGit(fixtureRoot, ["config", "user.email", "jsbradge-test@example.invalid"]);
-  runGit(fixtureRoot, ["config", "user.name", "JsBradge Test"]);
+  runGit(fixtureRoot, ["config", "user.email", "godottsx-test@example.invalid"]);
+  runGit(fixtureRoot, ["config", "user.name", "GodotTSX Test"]);
   fs.writeFileSync(path.join(fixtureRoot, "tracked.txt"), "tracked-clean\n", "utf8");
   runGit(fixtureRoot, ["add", "tracked.txt"]);
   runGit(fixtureRoot, ["commit", "--quiet", "-m", "fixture"]);
@@ -2223,15 +2223,15 @@ function createBenchmarkRunFixture(prefix) {
   const executablePath = path.join(worktreeRoot, "tools", "godot.exe");
   const projectSourceRoot = path.join(worktreeRoot, "generated-project-root");
   const projectDir = path.join(projectSourceRoot, "godot-project");
-  const addonRoot = path.join(projectDir, "addons", "jsbradge_runtime");
-  const descriptorPath = path.join(addonRoot, "jsbradge_runtime.gdextension");
-  const runtimeArtifactPath = path.join(addonRoot, "bin", "windows", "debug", "jsbradge_runtime.dll");
+  const addonRoot = path.join(projectDir, "addons", "godottsx_runtime");
+  const descriptorPath = path.join(addonRoot, "godottsx_runtime.gdextension");
+  const runtimeArtifactPath = path.join(addonRoot, "bin", "windows", "debug", "godottsx_runtime.dll");
   const sourcePath = path.join(projectSourceRoot, "sample-game", "entry.js");
   const scenePath = path.join(projectDir, "main.tscn");
   const validationPath = path.join(projectDir, "tests", "validation.gd");
   const extensionListPath = path.join(projectDir, ".godot", "extension_list.cfg");
   const dynamicGodotCachePath = path.join(projectDir, ".godot", "editor", "filesystem_cache8");
-  const runnerPath = path.join(worktreeRoot, "tools", "jsbradge-runner.cjs");
+  const runnerPath = path.join(worktreeRoot, "tools", "godottsx-runner.cjs");
   const outputDir = path.join(worktreeRoot, "output");
   const samplePath = path.join(outputDir, "sample.json");
   for (const directory of [
@@ -2251,7 +2251,7 @@ function createBenchmarkRunFixture(prefix) {
   fs.writeFileSync(path.join(projectDir, "project.godot"), "config_version=5\n", "utf8");
   fs.writeFileSync(
     descriptorPath,
-    descriptorSource("res://addons/jsbradge_runtime/bin/windows/debug/jsbradge_runtime.dll"),
+    descriptorSource("res://addons/godottsx_runtime/bin/windows/debug/godottsx_runtime.dll"),
     "utf8",
   );
   fs.writeFileSync(runtimeArtifactPath, "runtime-original", "utf8");
@@ -2262,8 +2262,8 @@ function createBenchmarkRunFixture(prefix) {
   fs.writeFileSync(
     extensionListPath,
     [
-      "res://addons/jsbradge_runtime/jsbradge_runtime.gdextension",
-      "res://addons/jsbradge_benchmark_evidence/jsbradge_benchmark_evidence.gdextension",
+      "res://addons/godottsx_runtime/godottsx_runtime.gdextension",
+      "res://addons/godottsx_benchmark_evidence/godottsx_benchmark_evidence.gdextension",
       "",
     ].join("\n"),
     "utf8",
@@ -2305,7 +2305,7 @@ function benchmarkFixtureWithOutput(fixture, outputName) {
     logPath,
     provenancePath,
     captureOptions: {
-      engine: "jsbradge",
+      engine: "godottsx",
       command,
       projectDir: fixture.projectDir,
       projectSourceRoot: fixture.projectSourceRoot,
@@ -2324,7 +2324,7 @@ function benchmarkFixtureWithOutput(fixture, outputName) {
 function descriptorSource(runtimePath) {
   return [
     "[configuration]",
-    'entry_symbol = "jsbradge_runtime_library_init"',
+    'entry_symbol = "godottsx_runtime_library_init"',
     "",
     "[libraries]",
     `windows.debug.x86_64 = "${runtimePath}"`,
@@ -2333,24 +2333,24 @@ function descriptorSource(runtimePath) {
 }
 
 function stageSyntheticBenchmarkEvidenceExtension(projectDir) {
-  const addonRoot = path.join(projectDir, "addons", "jsbradge_benchmark_evidence");
-  const descriptorPath = path.join(addonRoot, "jsbradge_benchmark_evidence.gdextension");
+  const addonRoot = path.join(projectDir, "addons", "godottsx_benchmark_evidence");
+  const descriptorPath = path.join(addonRoot, "godottsx_benchmark_evidence.gdextension");
   const libraryPath = path.join(
     addonRoot,
     "bin",
     "windows",
     "release",
-    "jsbradge_benchmark_evidence.dll",
+    "godottsx_benchmark_evidence.dll",
   );
   fs.mkdirSync(path.dirname(libraryPath), { recursive: true });
   fs.writeFileSync(
     descriptorPath,
     [
       "[configuration]",
-      'entry_symbol = "jsbradge_benchmark_evidence_library_init"',
+      'entry_symbol = "godottsx_benchmark_evidence_library_init"',
       "",
       "[libraries]",
-      'windows.release.x86_64 = "res://addons/jsbradge_benchmark_evidence/bin/windows/release/jsbradge_benchmark_evidence.dll"',
+      'windows.release.x86_64 = "res://addons/godottsx_benchmark_evidence/bin/windows/release/godottsx_benchmark_evidence.dll"',
       "",
     ].join("\n"),
     "utf8",
@@ -2367,12 +2367,12 @@ function writeBenchmarkOutputArtifacts(fixture, processId) {
   );
   fs.writeFileSync(
     fixture.samplePath,
-    `${JSON.stringify({ engine: "jsbradge", processId, processScheduling }, null, 2)}\n`,
+    `${JSON.stringify({ engine: "godottsx", processId, processScheduling }, null, 2)}\n`,
     "utf8",
   );
   fs.writeFileSync(
     fixture.rawSamplePath,
-    `${JSON.stringify({ engine: "jsbradge", processId, processScheduling }, null, 2)}\n`,
+    `${JSON.stringify({ engine: "godottsx", processId, processScheduling }, null, 2)}\n`,
     "utf8",
   );
   fs.writeFileSync(fixture.logPath, `processId=${processId}\n`, "utf8");
@@ -2380,7 +2380,7 @@ function writeBenchmarkOutputArtifacts(fixture, processId) {
 
 function provenanceOptionsForFixture(fixture, runBoundary, processId) {
   return {
-    engine: "jsbradge",
+    engine: "godottsx",
     samplePath: fixture.samplePath,
     rawSamplePath: fixture.rawSamplePath,
     logPath: fixture.logPath,
@@ -2516,8 +2516,8 @@ function writeProcessEvidenceSet(engine, parent, processIdBase, sampleNs, option
   const engineDir = path.join(parent, engine);
   fs.mkdirSync(engineDir, { recursive: true });
   runGit(engineDir, ["init", "--quiet"]);
-  runGit(engineDir, ["config", "user.email", "jsbradge-test@example.invalid"]);
-  runGit(engineDir, ["config", "user.name", "JsBradge Test"]);
+  runGit(engineDir, ["config", "user.email", "godottsx-test@example.invalid"]);
+  runGit(engineDir, ["config", "user.name", "GodotTSX Test"]);
   fs.writeFileSync(path.join(engineDir, "tracked.txt"), "benchmark-tracked\n", "utf8");
   fs.writeFileSync(path.join(engineDir, ".gitignore"), "process-*/\n", "utf8");
   runGit(engineDir, ["add", "tracked.txt", ".gitignore"]);
@@ -2550,19 +2550,19 @@ function writeProcessEvidenceSet(engine, parent, processIdBase, sampleNs, option
     stageSyntheticBenchmarkEvidenceExtension(projectDir);
     const sourcePath = path.join(projectDir, "benchmark-source.js");
     fs.writeFileSync(sourcePath, `${engine}-source`, "utf8");
-    const runtimeArtifactPath = engine === "jsbradge"
-      ? path.join(projectDir, "addons", "jsbradge_runtime", "bin", "windows", "debug", "jsbradge_runtime.dll")
+    const runtimeArtifactPath = engine === "godottsx"
+      ? path.join(projectDir, "addons", "godottsx_runtime", "bin", "windows", "debug", "godottsx_runtime.dll")
       : undefined;
     if (runtimeArtifactPath) {
       fs.mkdirSync(path.dirname(runtimeArtifactPath), { recursive: true });
       fs.writeFileSync(
         runtimeArtifactPath,
-        options.runtimeArtifactContent ? options.runtimeArtifactContent(index) : "jsbradge-runtime",
+        options.runtimeArtifactContent ? options.runtimeArtifactContent(index) : "godottsx-runtime",
         "utf8",
       );
       fs.writeFileSync(
-        path.join(projectDir, "addons", "jsbradge_runtime", "jsbradge_runtime.gdextension"),
-        descriptorSource("res://addons/jsbradge_runtime/bin/windows/debug/jsbradge_runtime.dll"),
+        path.join(projectDir, "addons", "godottsx_runtime", "godottsx_runtime.gdextension"),
+        descriptorSource("res://addons/godottsx_runtime/bin/windows/debug/godottsx_runtime.dll"),
         "utf8",
       );
     }
@@ -2571,7 +2571,7 @@ function writeProcessEvidenceSet(engine, parent, processIdBase, sampleNs, option
       engine,
       processId,
       processScheduling: createSyntheticBenchmarkScheduling(processId, startedAt, finishedAt),
-      ...(engine === "jsbradge" ? {
+      ...(engine === "godottsx" ? {
         nativeContainerConstructors: nativeContainerConstructorIdentity(),
         runtimeMetrics: runtimeMetrics(),
       } : {}),
@@ -2581,7 +2581,7 @@ function writeProcessEvidenceSet(engine, parent, processIdBase, sampleNs, option
     fs.writeFileSync(samplePath, `${JSON.stringify(sample, null, 2)}\n`, "utf8");
     const rawSample = {
       ...sample,
-      ...(engine === "jsbradge" ? { nativeContainerConstructors: rawNativeContainerConstructorIdentity() } : {}),
+      ...(engine === "godottsx" ? { nativeContainerConstructors: rawNativeContainerConstructorIdentity() } : {}),
       rawProcessIndex: index + 1,
     };
     if (options.mutateRaw) options.mutateRaw(rawSample, index);
@@ -2603,7 +2603,7 @@ function writeProcessEvidenceSet(engine, parent, processIdBase, sampleNs, option
       logPath,
       provenancePath,
       worktreeRoot: engineDir,
-      ...(engine === "jsbradge" ? { runtimeLibraryKey: "windows.debug.x86_64" } : {}),
+      ...(engine === "godottsx" ? { runtimeLibraryKey: "windows.debug.x86_64" } : {}),
     };
     const runBoundary = captureBenchmarkRunBoundaryWithHook(captureOptions, () => {});
     const scheduling = createSyntheticSchedulingEvidence(processId, startedAt, finishedAt, {
@@ -2653,8 +2653,8 @@ function rewriteProcessProvenance(engine, parent, outputPaths, processIdBase) {
     const provenancePath = `${samplePath}.provenance.json`;
     const projectDir = path.join(processDir, "project");
     const sourcePath = path.join(projectDir, "benchmark-source.js");
-    const runtimeArtifactPath = engine === "jsbradge"
-      ? path.join(projectDir, "addons", "jsbradge_runtime", "bin", "windows", "debug", "jsbradge_runtime.dll")
+    const runtimeArtifactPath = engine === "godottsx"
+      ? path.join(projectDir, "addons", "godottsx_runtime", "bin", "windows", "debug", "godottsx_runtime.dll")
       : undefined;
     fs.rmSync(provenancePath, { force: true });
     const captureOptions = {
@@ -2673,7 +2673,7 @@ function rewriteProcessProvenance(engine, parent, outputPaths, processIdBase) {
       logPath,
       provenancePath,
       worktreeRoot: engineDir,
-      ...(engine === "jsbradge" ? { runtimeLibraryKey: "windows.debug.x86_64" } : {}),
+      ...(engine === "godottsx" ? { runtimeLibraryKey: "windows.debug.x86_64" } : {}),
     };
     const runBoundary = captureBenchmarkRunBoundaryWithHook(captureOptions, () => {});
     writeBenchmarkProvenance({
@@ -2717,7 +2717,7 @@ function nativeContainerConstructorIdentity() {
 
 function rawNativeContainerConstructorIdentity() {
   return {
-    registryProperty: "__jsbradgeNativeContainerFactoriesV2",
+    registryProperty: "__godottsxNativeContainerFactoriesV2",
     constructors: Object.fromEntries(NATIVE_CONTAINER_CONSTRUCTOR_NAMES.map(name => [name, true])),
     allRawFactoryIdentity: true,
   };

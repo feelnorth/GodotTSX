@@ -10,12 +10,12 @@ const runtimeLogScript = fs.readFileSync(path.join(root, "tests", "run-wechat-de
 
 assert.match(
   runtimeLogScript,
-  /function findJsBradgeInputProbeState\(root\)/,
+  /function findGodotTSXInputProbeState\(root\)/,
   "WeChat DevTools runtime state must resolve the adapter input probe across mini-game globals.",
 );
 assert.match(
   runtimeLogScript,
-  /const inputProbeState = findJsBradgeInputProbeState\(root\);/,
+  /const inputProbeState = findGodotTSXInputProbeState\(root\);/,
   "WeChat DevTools runtime state must use the shared input probe resolver.",
 );
 assert.match(

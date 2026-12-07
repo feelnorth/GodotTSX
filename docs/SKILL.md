@@ -1,4 +1,4 @@
-# JsBradge 活动文档索引
+# GodotTSX 活动文档索引
 
 当前正式状态见 93.240（2026-11-11）。fresh non-Ref Node attach 完成一次原合同
 Windows V8 speed 对照，场景周转点估计／上界为 1.0463／1.1328。点估计进入 1.05
@@ -56,7 +56,7 @@ artifacts/windows-v8-public-gdextension/20261101-03/formal-20261110/5f22-GodotJS
 后，release／probes通过57项所有权、编辑器／模板正确性和两库25×40／642完整非计时。
 当前SHA与6583不同，不能继承旧正式性能，也尚未启动新正式测试。证据见
 artifacts/windows-v8-public-gdextension/20261101-03/验收结果.md，设计见
-project/jsbradge-public-gdextension-direct-construct-cost-model-2026-11-01.md。
+project/godottsx-public-gdextension-direct-construct-cost-model-2026-11-01.md。
 没有改Host／SDK／Godot引擎、main或冻结平台。
 
 上一执行状态见93.227（2026-11-01）：6583 release／4165 probes完成公开Object
@@ -66,7 +66,7 @@ binding首份关联内置；原31＋新增26项所有权检查、官方编辑器
 完整负载通过；生命周期族1.1145、场景周转1.2305仍未达预算，性能资格未闭合。
 普通方法0.8939、Signal1.0203、数据管线0.9720；long-session仍缺失。正式run、
 25项和证据见artifacts/windows-v8-public-gdextension/20261031-04/验收结果.md，
-设计见project/jsbradge-public-binding-association-cost-model-2026-10-31.md。
+设计见project/godottsx-public-binding-association-cost-model-2026-10-31.md。
 正式批次无重试补样、无profile，release字节数不变，binding增加16B；仅一份Native
 文件变化，另111份及Host／SDK输入保持，没有重编引擎。main／冻结平台未动。
 
@@ -91,7 +91,7 @@ release较b947增加1.5KiB；没有改／重编引擎或SDK。功能收尾时性
 验证；性能现已更新至93.225，长期仍未测，不能继承b947或c88a。该准备批次
 当时零正式、零新增profile、零长期。产物与完整证据见
 artifacts/windows-v8-public-gdextension/20261031-02/验收结果.md；设计见
-project/jsbradge-public-binding-ownership-cost-model-2026-10-31.md。main／冻结平台／
+project/godottsx-public-binding-ownership-cost-model-2026-10-31.md。main／冻结平台／
 脏成果保持，重复二进制已按精确清单去重，原件未删。
 
 上一版正式状态见93.223（2026-10-31）：b947公开GDExtension版已完成一次原五对
@@ -107,7 +107,7 @@ project/jsbradge-public-binding-ownership-cost-model-2026-10-31.md。main／冻�
 b947 release／67fc probes在官方4.6.2上通过原正确性、两库完整非计时、TS工程
 及官方模板导出验收，独立包已产出。正式性能已更新至93.223，长期仍未测，不能继承c88a。
 交付见artifacts/windows-v8-public-gdextension/20261030-02/验收结果.md，设计见
-project/jsbradge-public-gdextension-implementation-2026-10-30.md。用户要求不到万
+project/godottsx-public-gdextension-implementation-2026-10-30.md。用户要求不到万
 不得已不自行编译Godot；旧“Host唯一／禁止stock”不再作为路线指令，任何引擎
 例外须先证明公开接口缺口、说明最小改动与成本并取得针对性批准。
 
@@ -294,7 +294,7 @@ probes一次内存观测缺口和因果边界只见状态。尚未新正式或pr
 7/7机制、22/22宽原子与frame／data过原预算；scene五对均慢18.66%、
 上界1.241500，未过原1.05／1.10门；create/free五对均慢6.37%。
 20项点估计、18项上界低于1；相对b4a4独立批次，23项比值变差、
-24项JsBradge绝对耗时增加。完整25项、双方绝对值、scene五对和
+24项GodotTSX绝对耗时增加。完整25项、双方绝对值、scene五对和
 全部不利项只见状态；未证明18.77净收益或唯一回退原因，不归罪于
 GC／环境。本轮无Runtime／Host／SDK修改、构建或新profile，许可
 已消耗，无重试补样；测后只改状态与本索引。下文“当前／最新”均
@@ -314,7 +314,7 @@ Object规则；95ed／e849的28源码门、原14正确性及各原25×40完整
 25场景、5000原值及两类报告重建通过，3114项测量输入不变。
 7/7机制、22/22宽原子及frame/data过原预算；scene仍慢7.86%、
 上界1.148714，未过原1.05/1.10门。22项点估计、20项上界低于1。
-与8c7e独立批次相比，18项比值变差、JsBradge有24项绝对耗时增加；
+与8c7e独立批次相比，18项比值变差、GodotTSX有24项绝对耗时增加；
 scene比值降低时绝对耗时增加2.42%，未证明18.76净提速。完整25项、
 双方绝对值及全部不利项只见状态，不猜独占归因。许可已消耗，无
 重试补样、Runtime/Host/SDK改动、构建或新profile；测后仅改状态与
@@ -627,7 +627,7 @@ Runtime／Host改动构建或冻结平台操作；完整25项、双边原值、�
 GodotJS各一次原25×40 CPU／V8执行已结束，无重试补采或产品构建。
 两侧业务和V8结果完整，但最后merge均在原60秒超时，整体采集和
 teardown不通过。保留原失败后，从原ETL完成业务窗口native取证；
-JsBradge一个缺少shifted的raw尾段样本在完整业务anchor之外，原样
+GodotTSX一个缺少shifted的raw尾段样本在完整业务anchor之外，原样
 另账。独立raw调度复数原240秒超时，资格不改绿。不以该诊断认领
 净性能或解释全部正式差距。实测工作重点为公共Object方法事务，
 不是继续改Signal／GC或发明identity缓存；18.61为未实施的整步
@@ -1177,12 +1177,12 @@ data原预算未全部通过，混合帧通过；八项标志false，整体目�
 源门和完整stage未闭合。授权已消耗，不重试／补样；新采样另授权。
 
 - `project/windows-v8-runtime-status.md`：唯一当前状态与完成边界；最新93.132为0077 release原五对、5000原值及两类报告重建通过，但机制3/7、Signal／scene及对象／普通调用／PackedArray／data门未全部通过，整体目标及longSession未成。18.54步骤删除未证净收益；全部双边不利数据、首进程共同偏慢及因果限制保留，不删除或补样。身份、证据、保护只见状态，不继承旧eb7e的7/7。
-- `project/jsbradge-final-architecture-and-handoff-2026-09-04.md`：唯一目标架构及成本模型；最新18.54为Callable的NIL空事务减法，保留非NIL转换／重入输出恢复及原释放位置；18.53及此前设计保留。实施与性能只见唯一状态，不由结构／诊断预支收益；保留自动回收、identity、Host/GC协议，不改变冻结与单次授权规则。
+- `project/godottsx-final-architecture-and-handoff-2026-09-04.md`：唯一目标架构及成本模型；最新18.54为Callable的NIL空事务减法，保留非NIL转换／重入输出恢复及原释放位置；18.53及此前设计保留。实施与性能只见唯一状态，不由结构／诊断预支收益；保留自动回收、identity、Host/GC协议，不改变冻结与单次授权规则。
 - `project/windows-v8-object-lifecycle-architecture.md`：现有实现的生命周期调用图、历史修正及专项证明。最终架构 18.13 为 owner-thread 限定段；18.14 的 Godot 核心改造建议已撤回，不是当前前置条件；18.15／18.16 在原 wrapper／自动回收合同下分别规定 Runtime-only 根同步、活动 Ref 通知与原生状态核对。实际产物和验证仅由 Windows 状态第三十八节维护，有限交错不是全并发证明，GC 降频未实施。
 - `project/windows-v8-performance-acceptance.md`：唯一正式性能证据规则。
-- `project/jsbradge-platform-assumption-verification-2026-09-04.md`：只读平台来源与冻结条件。
-- `project/jsbradge-cross-platform-sync-architecture-2026-11-30.md`：Windows V8 闭合后的非 Apple 跨端同步源码审计与架构决策（Android V8 `speed` / `compact` + Web / 微信 / 抖音小游戏）。
-- `project/jsbradge-layer1-layer3-design-cost-model-2026-09-04.md`：历次成本模型与批量提案记录；目标设计冲突时以上述独立审查稿为准。
+- `project/godottsx-platform-assumption-verification-2026-09-04.md`：只读平台来源与冻结条件。
+- `project/godottsx-cross-platform-sync-architecture-2026-11-30.md`：Windows V8 闭合后的非 Apple 跨端同步源码审计与架构决策（Android V8 `speed` / `compact` + Web / 微信 / 抖音小游戏）。
+- `project/godottsx-layer1-layer3-design-cost-model-2026-09-04.md`：历次成本模型与批量提案记录；目标设计冲突时以上述独立审查稿为准。
 - 两份 2026-09-03 Go/No-Go/交接文档保留为历史证据，不作为当前执行指令。
 
 同一当前事实只在一个位置维护。不得新增第二份状态报告或并行目标架构。被取代的架构稿已按 SHA 保存在 `.generated-checks/architecture-history/`，只供追溯，不参与当前设计与验收判定。

@@ -4,11 +4,11 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { buildGodotJsRunnerCommand } = require("../tools/windows-v8-benchmark-core/godotjs-runner.cjs");
-const { buildJsBradgeRunnerCommand } = require("../tools/windows-v8-benchmark-core/jsbradge-runner.cjs");
+const { buildGodotTSXRunnerCommand } = require("../tools/windows-v8-benchmark-core/godottsx-runner.cjs");
 const root = path.resolve(__dirname, "..");
 const fixture = fs.mkdtempSync(path.join(root, ".generated-checks/startup-environment-test-"));
 const originalEnv = { ...process.env };
-const builders = { godotjs: buildGodotJsRunnerCommand, jsbradge: buildJsBradgeRunnerCommand };
+const builders = { godotjs: buildGodotJsRunnerCommand, godottsx: buildGodotTSXRunnerCommand };
 const environments = [];
 try {
   for (const [engine, build] of Object.entries(builders)) {

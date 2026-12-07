@@ -1,6 +1,6 @@
 ---
 name: tests
-title: "JsBradge Windows V8 测试说明"
+title: "GodotTSX Windows V8 测试说明"
 tags: ["tests", "windows-v8", "runtime"]
 ---
 
@@ -580,7 +580,7 @@ source dispose＋GC、原回收与 ERROR／泄漏门均保留，不用修诊断�
 - `node tests/v8-node-state-journal-regression.cjs --compile` 包含满容量 pressure 的 13 个破坏变异及实际生产控制流编译；只结算已挂接强根，不提前弱化孤儿、不驱逐 receiver pin。Host／Global 替身不证明实际 GC／并发。原 `run-v8-fast-api-dispatch-diagnostic.cjs --mode=node-state-journal --binding-profile=speed --runtime=test-probes` 保留 65 个挂接子节点并检查 retirement+flush，另加独立 65 个未挂接节点检查原 fallback／单次扫描；release 同语义且擦除三个 pressure 计数。仅非计时，实际完成范围见状态 93.53。
 - `node tests/v8-single-validation-free-regression.cjs` 已包含成功返回边界的新 8 个破坏变异；`test:windows-v8-active-route` 只允许 Git 忽略、无跟踪／取消忽略文件、无产品或包脚本引用的本地 artifacts 证据，6 个反例必须拒绝。证据目录不是第二发布／性能入口。
 - speed 产物位于 `.generated-checks/native-runtime-speed/windows/`；其定向证据在原证据目录的 speed 子目录，不覆盖 compact／canonical 报告。正式入口支持显式 --binding-profile=speed，但不把定向结果当成正式性能。
-- `npm run validate:windows-v8-canonical-admission -- --binding-profile=speed` 检查选定产物、版本资格与隔离用户目录启动；compact 使用同一入口且为默认。版本通过后启动十个不加载 benchmark／JsBradge DLL 的最小 Godot 进程，验证日志和用户目录写入。退出码 2 表示版本或启动条件拒绝，不是性能测试失败；本命令不创建正式进程或样本。
+- `npm run validate:windows-v8-canonical-admission -- --binding-profile=speed` 检查选定产物、版本资格与隔离用户目录启动；compact 使用同一入口且为默认。版本通过后启动十个不加载 benchmark／GodotTSX DLL 的最小 Godot 进程，验证日志和用户目录写入。退出码 2 表示版本或启动条件拒绝，不是性能测试失败；本命令不创建正式进程或样本。
 - `node tests/windows-v8-canonical-profile-admission-regression.cjs` 使用模拟执行器和假 DLL，检查 profile 传递、真实文件暂存、探针／模式／版本拒绝以及旧无标签证据，不执行实际 benchmark。
 - `node tests/windows-v8-startup-environment-regression.cjs` 检查双方命令的目录隔离、大小写别名、父环境保持、无效目录及链接写入目标拒绝。
 - `node tests/windows-v8-startup-preflight-regression.cjs` 在真实文件 fixture 上替代子进程边界，检查十个目录映射、失败日志留存、失败不重试／不进入采样和准入失败分类；不启动真实 Godot。上述两项及 profile 预检接线回归均在默认 Windows 阶段内。
@@ -592,5 +592,5 @@ source dispose＋GC、原回收与 ERROR／泄漏门均保留，不用修诊断�
 - `npm run validate:windows-v8-canonical-common-host` 只核对隔离宿主的完整来源、实际消费配置、SDK 与四份 Runtime provenance 的一致性和产物字节。
 - `node tests/windows-v8-shared-dependency-host-regression.cjs` 检查模块隔离、构建／来源合同；`node tests/windows-v8-shared-host-seals-regression.cjs` 以临时 fixture 检查 SDK 换库／集合偏差、模块污染与 DLL／provenance 篡改拒绝。
 - `node tests/windows-v8-shared-dependency-compile-regression.cjs` 使用已准备模块的实际 SCons 编译参数、编译器和 INCLUDE，编译最小正向与负向头文件次序对照。此项需要本地 MSVC 和导出配置，不是可在无 SDK 环境运行的纯静态测试。
-- `node tests/run-windows-v8-shared-host-smoke.cjs` 在新宿主执行 GodotJS 基础语义，并启动当前四份 JsBradge DLL 核验实际 V8 版本；不采集耗时或启动正式 benchmark。
+- `node tests/run-windows-v8-shared-host-smoke.cjs` 在新宿主执行 GodotJS 基础语义，并启动当前四份 GodotTSX DLL 核验实际 V8 版本；不采集耗时或启动正式 benchmark。
 - 上述专项回归需显式执行，未加入默认完整阶段；它们不替代原完整 arena／reload／长期会话。非计时准入通过仍不代表获准采样，正式入口必须另获新的单次明确授权。

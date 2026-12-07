@@ -25,20 +25,20 @@ const scriptByResourcePath = new Map(result.scripts.map((script) => [script.reso
 const editorCreatedScript = scriptByResourcePath.get("res://scenes/native_script_slot/native_ts_script_slot_demo.ts");
 assert.ok(editorCreatedScript);
 assert.equal(editorCreatedScript.metadata.className, "native_ts_script_slot_demo");
-assert.equal(editorCreatedScript.metadata.bundleManifestPath, "res://../sample-game/editor-commercial-flow/jsbradge.bundle.json");
+assert.equal(editorCreatedScript.metadata.bundleManifestPath, "res://../sample-game/editor-commercial-flow/godottsx.bundle.json");
 assert.equal(editorCreatedScript.metadata.owner, "typescript");
 assert.equal(editorCreatedScript.metadata.autoProcess, true);
 const nativeDemoScript = scriptByResourcePath.get("res://scripts/ts/JSNativeScriptDemo.ts");
 assert.ok(nativeDemoScript);
 assert.equal(nativeDemoScript.metadata.className, "JSNativeScriptDemo");
-assert.equal(nativeDemoScript.metadata.bundleManifestPath, "res://../sample-game/basketball/jsbradge.bundle.json");
+assert.equal(nativeDemoScript.metadata.bundleManifestPath, "res://../sample-game/basketball/godottsx.bundle.json");
 assert.equal(nativeDemoScript.metadata.autoProcess, true);
 assert.equal(result.resources.includes("scenes/native_script_slot/native_ts_script_slot_demo.ts"), true);
 assert.equal(result.resources.includes("scripts/ts/JSNativeScriptDemo.ts"), true);
-assert.equal(result.resources.includes("../sample-game/editor-commercial-flow/jsbradge.bundle.json"), true);
+assert.equal(result.resources.includes("../sample-game/editor-commercial-flow/godottsx.bundle.json"), true);
 assert.equal(result.resources.includes("../sample-game/editor-commercial-flow/entry.js"), true);
 assert.equal(result.resources.includes("../sample-game/editor-commercial-flow/entry.js.map"), true);
-assert.equal(result.resources.includes("../sample-game/basketball/jsbradge.bundle.json"), true);
+assert.equal(result.resources.includes("../sample-game/basketball/godottsx.bundle.json"), true);
 assert.ok(result.packageResources.some(resource => resource.packagePath === "godot-script-slots/scenes/native_script_slot/native_ts_script_slot_demo.ts"));
 assert.ok(result.packageResources.some(resource => resource.businessOwner === "typescript" && resource.className === "native_ts_script_slot_demo"));
 
@@ -51,10 +51,10 @@ const commercial = collectGodotScriptSlotResources({
 assert.equal(commercial.scripts[0].metadata.owner, "typescript");
 assert.equal(
   commercial.scripts[0].metadata.bundleManifestPath,
-  "res://../sample-game/commercial-ts-authoring/jsbradge.bundle.json",
+  "res://../sample-game/commercial-ts-authoring/godottsx.bundle.json",
 );
 assert.ok(commercial.resources.includes("scripts/ts/CommercialAuthoringDemo.ts"));
-assert.ok(commercial.resources.includes("../sample-game/commercial-ts-authoring/jsbradge.bundle.json"));
+assert.ok(commercial.resources.includes("../sample-game/commercial-ts-authoring/godottsx.bundle.json"));
 assert.ok(commercial.resources.includes("../sample-game/commercial-ts-authoring/entry.js"));
 assert.ok(commercial.packageResources.some(resource => resource.businessOwner === "typescript"));
 assert.ok(commercial.packageResources.some(resource => resource.packagePath === "godot-script-slots/scripts/ts/CommercialAuthoringDemo.ts"));
@@ -69,7 +69,7 @@ const basketball = collectGodotScriptSlotResources({
 });
 assert.ok(basketball.resources.includes("native-js/basketball/JSGameManager.js"));
 assert.ok(basketball.resources.includes("native-js/basketball/JSBallBehaviour.js"));
-assert.ok(basketball.resources.includes("native-js/basketball/jsbradge/godot.js"));
+assert.ok(basketball.resources.includes("native-js/basketball/godottsx/godot.js"));
 
 const editorCommercial = collectGodotScriptSlotResources({
   projectPath: path.join(root, "godot-js-bridge-demo"),
@@ -78,7 +78,7 @@ const editorCommercial = collectGodotScriptSlotResources({
 });
 
 assert.ok(editorCommercial.resources.includes("scripts/ts/EditorCommercialRuntimeDemo.ts"));
-assert.ok(editorCommercial.resources.includes("../sample-game/editor-commercial-flow/jsbradge.bundle.json"));
+assert.ok(editorCommercial.resources.includes("../sample-game/editor-commercial-flow/godottsx.bundle.json"));
 assert.ok(editorCommercial.resources.includes("../sample-game/editor-commercial-flow/entry.js"));
 assert.ok(editorCommercial.resources.includes("../sample-game/editor-commercial-flow/entry.js.map"));
 assert.ok(editorCommercial.packageResources.some(resource => resource.packagePath === "godot-script-slots/_external/sample-game/editor-commercial-flow/entry.js.map"));
@@ -93,7 +93,7 @@ for (const relativePath of [
   assert.match(source, /commercialRequiredScripts:\s*miniGameProjectConfig\.commercialRequiredScripts/, `${relativePath} should read required commercial TS scripts from project config.`);
 }
 
-const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-script-slots-"));
+const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-script-slots-"));
 try {
   const installed = installGodotScriptSlotResources({
     projectPath: path.join(root, "godot-js-bridge-demo"),
@@ -103,23 +103,23 @@ try {
   assert.equal(installed.resources.length, 6);
   assert.ok(fs.existsSync(path.join(outputDir, "godot-script-slots/scenes/native_script_slot/native_ts_script_slot_demo.ts")));
   assert.ok(fs.existsSync(path.join(outputDir, "godot-script-slots/scripts/ts/JSNativeScriptDemo.ts")));
-  assert.ok(fs.existsSync(path.join(outputDir, "godot-script-slots/_external/sample-game/editor-commercial-flow/jsbradge.bundle.json")));
+  assert.ok(fs.existsSync(path.join(outputDir, "godot-script-slots/_external/sample-game/editor-commercial-flow/godottsx.bundle.json")));
   assert.ok(fs.existsSync(path.join(outputDir, "godot-script-slots/_external/sample-game/editor-commercial-flow/entry.js")));
   assert.ok(fs.existsSync(path.join(outputDir, "godot-script-slots/_external/sample-game/editor-commercial-flow/entry.js.map")));
-  assert.ok(fs.existsSync(path.join(outputDir, "godot-script-slots/_external/sample-game/basketball/jsbradge.bundle.json")));
+  assert.ok(fs.existsSync(path.join(outputDir, "godot-script-slots/_external/sample-game/basketball/godottsx.bundle.json")));
   const manifest = JSON.parse(fs.readFileSync(path.join(outputDir, "godot-script-slots.json"), "utf8"));
   assert.equal(manifest.embeddedJsEngineIncluded, false);
   assert.ok(manifest.scripts.some(script => script.className === "native_ts_script_slot_demo" && script.businessOwner === "typescript"));
   assert.ok(manifest.scripts.some(script => script.className === "JSNativeScriptDemo"));
-  assert.ok(manifest.resources.some(resource => resource.resource === "../sample-game/editor-commercial-flow/jsbradge.bundle.json"));
+  assert.ok(manifest.resources.some(resource => resource.resource === "../sample-game/editor-commercial-flow/godottsx.bundle.json"));
   assert.ok(manifest.resources.some(resource => resource.resource === "../sample-game/editor-commercial-flow/entry.js"));
   assert.ok(manifest.resources.some(resource => resource.resource === "../sample-game/editor-commercial-flow/entry.js.map"));
-  assert.ok(manifest.resources.some(resource => resource.resource === "../sample-game/basketball/jsbradge.bundle.json"));
+  assert.ok(manifest.resources.some(resource => resource.resource === "../sample-game/basketball/godottsx.bundle.json"));
 } finally {
   fs.rmSync(outputDir, { recursive: true, force: true });
 }
 
-const editorOutputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-editor-script-slots-"));
+const editorOutputDir = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-editor-script-slots-"));
 try {
   const installed = installGodotScriptSlotResources({
     projectPath: path.join(root, "godot-js-bridge-demo"),
@@ -135,7 +135,7 @@ try {
   fs.rmSync(editorOutputDir, { recursive: true, force: true });
 }
 
-const staleExportCacheProject = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-stale-export-cache-"));
+const staleExportCacheProject = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-stale-export-cache-"));
 try {
   fs.mkdirSync(path.join(staleExportCacheProject, "scenes", "basketball"), { recursive: true });
   fs.mkdirSync(path.join(staleExportCacheProject, "scripts", "ts"), { recursive: true });
@@ -157,7 +157,7 @@ try {
   fs.writeFileSync(
     path.join(staleExportCacheProject, "scripts", "ts", "BasketballGame.ts"),
     [
-      'import { gdclass } from "jsbradge/godot";',
+      'import { gdclass } from "godottsx/godot";',
       "",
       '@gdclass({ name: "BasketballGame", manifest: "", autoProcess: true })',
       "export class BasketballGame {}",
@@ -182,7 +182,7 @@ try {
   const collected = collectGodotScriptSlotResources({ projectPath: staleExportCacheProject });
   assert.deepEqual(collected.scenePaths, ["res://scenes/basketball/basketball_demo.tscn"]);
 
-  const staleOutputDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-stale-export-cache-output-"));
+  const staleOutputDir = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-stale-export-cache-output-"));
   try {
     const installed = installGodotScriptSlotResources({
       projectPath: staleExportCacheProject,

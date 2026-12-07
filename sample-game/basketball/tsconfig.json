@@ -10,7 +10,7 @@
     "outDir": "../../.generated-checks/basketball-resources",
     "baseUrl": ".",
     "paths": {
-      "jsbradge/godot": ["jsbradge/godot"]
+      "godottsx/godot": ["godottsx/godot"]
     },
     "declaration": false,
     "sourceMap": false

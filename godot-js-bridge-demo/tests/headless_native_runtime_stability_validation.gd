@@ -8,7 +8,7 @@ func _init() -> void:
 	await process_frame
 	await process_frame
 
-	var runtime: Node = scene.get_node_or_null("JsBradgeRuntime")
+	var runtime: Node = scene.get_node_or_null("GodotTSXRuntime")
 	if runtime == null:
 		printerr("runtime_stability_runtime_missing")
 		quit(1)
@@ -44,7 +44,7 @@ func _init() -> void:
 	runtime.call("run_runtime_gc")
 
 	var report: Dictionary = runtime.call("get_runtime_stability_report")
-	if String(report.get("stabilitySchemaVersion", "")) != "jsbradge-runtime-stability-v1":
+	if String(report.get("stabilitySchemaVersion", "")) != "godottsx-runtime-stability-v1":
 		printerr("runtime_stability_schema_invalid")
 		quit(1)
 		return
@@ -132,7 +132,7 @@ func _init() -> void:
 		return
 	var backend: Dictionary = snapshot.get("backend", {})
 	var runtime_engine := String(backend.get("engine", ""))
-	var expected_runtime_engine := OS.get_environment("JSBRADGE_EXPECTED_RUNTIME_ENGINE").strip_edges()
+	var expected_runtime_engine := OS.get_environment("GODOTTSX_EXPECTED_RUNTIME_ENGINE").strip_edges()
 	if not expected_runtime_engine.is_empty() and runtime_engine != expected_runtime_engine:
 		printerr("runtime_engine_mismatch:%s!=%s" % [runtime_engine, expected_runtime_engine])
 		quit(1)

@@ -106,11 +106,11 @@ function inspectElfBinary(llvmReadobj, soPath, expectedArch) {
     assert.equal(allowedNeeded.has(lib), true, `禁止依赖非系统外部动态库：${lib}`);
   }
 
-  // Verify jsbradge_runtime_library_init is exported and no private jsbradge_host_* symbol is undefined
-  assert.match(out, /Name:\s*jsbradge_runtime_library_init\b[\s\S]{0,260}Section:\s*(?!Undefined)/u);
+  // Verify godottsx_runtime_library_init is exported and no private godottsx_host_* symbol is undefined
+  assert.match(out, /Name:\s*godottsx_runtime_library_init\b[\s\S]{0,260}Section:\s*(?!Undefined)/u);
   assert.doesNotMatch(
     out,
-    /Name:\s*jsbradge_(?:engine_object_host|engine_typed_host)\w*[\s\S]{0,200}Section:\s*Undefined/u,
+    /Name:\s*godottsx_(?:engine_object_host|engine_typed_host)\w*[\s\S]{0,200}Section:\s*Undefined/u,
     "公开 GDExtension 动态库不得残留未解析的私有引擎符号",
   );
 
@@ -192,10 +192,10 @@ function exportAndVerifyDualArchApk({
   );
 
   // Minimal TS + GDExtension project with Windows editor DLL + dual Android ABIs (arm64-v8a + x86_64)
-  const winSrc = path.join(root, ".generated-checks/native-runtime-speed/windows/release-v8-speed/jsbradge_runtime.dll");
-  const winDst = path.join(projDir, "addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll");
-  const arm64Dst = path.join(projDir, "addons/jsbradge_runtime/bin/android/release/arm64/libjsbradge_runtime.so");
-  const x64Dst = path.join(projDir, "addons/jsbradge_runtime/bin/android/release/x86_64/libjsbradge_runtime.so");
+  const winSrc = path.join(root, ".generated-checks/native-runtime-speed/windows/release-v8-speed/godottsx_runtime.dll");
+  const winDst = path.join(projDir, "addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll");
+  const arm64Dst = path.join(projDir, "addons/godottsx_runtime/bin/android/release/arm64/libgodottsx_runtime.so");
+  const x64Dst = path.join(projDir, "addons/godottsx_runtime/bin/android/release/x86_64/libgodottsx_runtime.so");
   fs.mkdirSync(path.dirname(winDst), { recursive: true });
   fs.mkdirSync(path.dirname(arm64Dst), { recursive: true });
   fs.mkdirSync(path.dirname(x64Dst), { recursive: true });
@@ -204,33 +204,33 @@ function exportAndVerifyDualArchApk({
   fs.copyFileSync(x64Artifact.artifactPath, x64Dst);
 
   fs.writeFileSync(
-    path.join(projDir, "addons/jsbradge_runtime/runtime.gdextension"),
+    path.join(projDir, "addons/godottsx_runtime/runtime.gdextension"),
     [
       "[configuration]",
-      'entry_symbol = "jsbradge_runtime_library_init"',
+      'entry_symbol = "godottsx_runtime_library_init"',
       'compatibility_minimum = "4.6"',
       "reloadable = false",
       "",
       "[libraries]",
-      'windows.x86_64 = "res://addons/jsbradge_runtime/bin/windows/release/jsbradge_runtime.dll"',
-      'android.release.arm64 = "res://addons/jsbradge_runtime/bin/android/release/arm64/libjsbradge_runtime.so"',
-      'android.release.x86_64 = "res://addons/jsbradge_runtime/bin/android/release/x86_64/libjsbradge_runtime.so"',
+      'windows.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+      'android.release.arm64 = "res://addons/godottsx_runtime/bin/android/release/arm64/libgodottsx_runtime.so"',
+      'android.release.x86_64 = "res://addons/godottsx_runtime/bin/android/release/x86_64/libgodottsx_runtime.so"',
       "",
     ].join("\n"),
     "utf8",
   );
 
   const bundleDir = path.join(projDir, "bundle");
-  writeCurrentV8Sdk(root, bundleDir, ["jsbradge/index.js"], bindingProfile);
+  writeCurrentV8Sdk(root, bundleDir, ["godottsx/index.js"], bindingProfile);
   fs.writeFileSync(path.join(bundleDir, "entry.js"), '"use strict";\nglobalThis.__androidReady = true;\n', "utf8");
   fs.writeFileSync(
-    path.join(bundleDir, "jsbradge.bundle.json"),
+    path.join(bundleDir, "godottsx.bundle.json"),
     JSON.stringify({
       name: `android-v8-${bindingProfile}`,
       entry: "entry.js",
       moduleFormat: "commonjs",
       modules: ["entry.js"],
-      runtimeContract: "jsbradge-jsenv-v1",
+      runtimeContract: "godottsx-jsenv-v1",
       supportedBackends: ["v8"],
       businessLogicOwner: "typescript",
       platforms: ["android", "windows"],
@@ -239,7 +239,7 @@ function exportAndVerifyDualArchApk({
   );
   fs.writeFileSync(
     path.join(projDir, "main.tscn"),
-    '[gd_scene format=3]\n\n[node name="Main" type="Node"]\n\n[node name="JsBradgeRuntime" type="JsBradgeRuntime" parent="."]\n',
+    '[gd_scene format=3]\n\n[node name="Main" type="Node"]\n\n[node name="GodotTSXRuntime" type="GodotTSXRuntime" parent="."]\n',
     "utf8",
   );
   fs.writeFileSync(
@@ -248,7 +248,7 @@ function exportAndVerifyDualArchApk({
       "config_version=5",
       "",
       "[application]",
-      `config/name="JsBradgeAndroid_${bindingProfile}"`,
+      `config/name="GodotTSXAndroid_${bindingProfile}"`,
       'run/main_scene="res://main.tscn"',
       'config/features=PackedStringArray("4.6")',
       "",
@@ -261,7 +261,7 @@ function exportAndVerifyDualArchApk({
     "utf8",
   );
   fs.mkdirSync(path.join(projDir, ".godot"), { recursive: true });
-  fs.writeFileSync(path.join(projDir, ".godot/extension_list.cfg"), "res://addons/jsbradge_runtime/runtime.gdextension\n", "utf8");
+  fs.writeFileSync(path.join(projDir, ".godot/extension_list.cfg"), "res://addons/godottsx_runtime/runtime.gdextension\n", "utf8");
 
   fs.writeFileSync(
     path.join(projDir, "export_presets.cfg"),
@@ -274,7 +274,7 @@ function exportAndVerifyDualArchApk({
       'custom_features=""',
       'export_filter="all_resources"',
       'include_filter=""',
-      'exclude_filter="addons/jsbradge_runtime/bin/**"',
+      'exclude_filter="addons/godottsx_runtime/bin/**"',
       'export_path="out.apk"',
       'encryption_include_filters=""',
       'encryption_exclude_filters=""',
@@ -298,15 +298,15 @@ function exportAndVerifyDualArchApk({
       'keystore/release_password="android"',
       "version/code=1",
       'version/name="1.0.0"',
-      'package/unique_name="org.godotengine.jsbradge"',
-      'package/name="JsBradge"',
+      'package/unique_name="org.godotengine.godottsx"',
+      'package/name="GodotTSX"',
       "package/signed=true",
       "",
     ].join("\n"),
     "utf8",
   );
 
-  const apkPath = path.join(workRoot, `JsBradge-Android-${bindingProfile}.apk`);
+  const apkPath = path.join(workRoot, `GodotTSX-Android-${bindingProfile}.apk`);
   const exportRes = childProcess.spawnSync(
     godotBin,
     ["--headless", "--path", projDir, "--export-release", "Android V8 Universal", apkPath],
@@ -333,8 +333,8 @@ function exportAndVerifyDualArchApk({
   assert.equal(exportRes.status, 0, `Android ${bindingProfile} APK 导出失败:\n${exportLog}`);
   assert.equal(fs.existsSync(apkPath), true);
 
-  const arm64Entry = readZipEntrySha256(apkPath, "lib/arm64-v8a/libjsbradge_runtime.so");
-  const x64Entry = readZipEntrySha256(apkPath, "lib/x86_64/libjsbradge_runtime.so");
+  const arm64Entry = readZipEntrySha256(apkPath, "lib/arm64-v8a/libgodottsx_runtime.so");
+  const x64Entry = readZipEntrySha256(apkPath, "lib/x86_64/libgodottsx_runtime.so");
   assert.equal(arm64Entry.sha256, arm64Artifact.provenance.artifactSha256);
   assert.equal(x64Entry.sha256, x64Artifact.provenance.artifactSha256);
   assert.deepEqual(arm64Entry.leakedNativeAssets, []);
@@ -367,7 +367,7 @@ function main() {
   const llvmReadobj = path.join(
     androidSdk,
     "ndk",
-    process.env.JSBRADGE_ANDROID_NDK_VERSION || "28.1.13356709",
+    process.env.GODOTTSX_ANDROID_NDK_VERSION || "28.1.13356709",
     "toolchains",
     "llvm",
     "prebuilt",
@@ -417,12 +417,12 @@ function main() {
       root,
       "godot-js-bridge-demo",
       "addons",
-      "jsbradge_runtime",
+      "godottsx_runtime",
       "bin",
       "android",
       "release",
       arch,
-      "libjsbradge_runtime.so",
+      "libgodottsx_runtime.so",
     );
     fs.mkdirSync(path.dirname(defaultSlot), { recursive: true });
     fs.copyFileSync(compactSrc, defaultSlot);
@@ -475,11 +475,11 @@ function main() {
   });
 
   const report = {
-    schema: "jsbradge-android-v8-gdextension-validation-v1",
+    schema: "godottsx-android-v8-gdextension-validation-v1",
     generatedAt: new Date().toISOString(),
     passed: true,
     officialGodotEditor: path.relative(root, godotBin).replace(/\\/g, "/"),
-    ndkVersion: process.env.JSBRADGE_ANDROID_NDK_VERSION || "28.1.13356709",
+    ndkVersion: process.env.GODOTTSX_ANDROID_NDK_VERSION || "28.1.13356709",
     pageAlignmentMinimumBytes: 16384,
     binaries: matrix,
     apkExports: {

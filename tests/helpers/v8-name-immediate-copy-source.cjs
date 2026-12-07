@@ -25,7 +25,7 @@ function restoreBindings(source) {
   for (const [name,hash] of Object.entries(functions)) {
     const body = take(source,name);
     assert.equal(sha(norm(body)),hash,"完整新消费闭包："+name);
-    source = once(source,body,control.rawBodies[name].replaceAll("JsBradgeValidatedObjectCall","JsBradgeValidatedScalarCall"));
+    source = once(source,body,control.rawBodies[name].replaceAll("GodotTSXValidatedObjectCall","GodotTSXValidatedScalarCall"));
   }
   return source;
 }
@@ -41,18 +41,18 @@ function restoreArena(source) {
   assert.equal(sha(norm(body)),"3496fe91fdf13e89bf2545e41e46efe2027ebd6bd78ceeba7567dbd1d99a22fe");
   const gap = source.includes("\r\n\r\n"+body) ? "\r\n\r\n" : "\n\n";
   source = once(source,gap+body);
-  source = removeLines(source,"#if JSBRADGE_NATIVE_CALL_SPEED\n  string_name_cache_borrow_hit_count = 0;\n#endif\n");
-  return removeLines(source,'#if JSBRADGE_NATIVE_CALL_SPEED\n  result["stringNameCacheBorrowHitCount"] =\n      int64_t(string_name_cache_borrow_hit_count);\n#endif\n');
+  source = removeLines(source,"#if GODOTTSX_NATIVE_CALL_SPEED\n  string_name_cache_borrow_hit_count = 0;\n#endif\n");
+  return removeLines(source,'#if GODOTTSX_NATIVE_CALL_SPEED\n  result["stringNameCacheBorrowHitCount"] =\n      int64_t(string_name_cache_borrow_hit_count);\n#endif\n');
 }
 function restoreHeader(source) {
   source = require("./v8-pair-context-source.cjs").restoreHeader(source);
   source = removeLines(source,headerDeclaration);
-  return removeLines(source,"#if JSBRADGE_NATIVE_CALL_SPEED\n  uint64_t string_name_cache_borrow_hit_count = 0;\n#endif\n");
+  return removeLines(source,"#if GODOTTSX_NATIVE_CALL_SPEED\n  uint64_t string_name_cache_borrow_hit_count = 0;\n#endif\n");
 }
 function projectCompact(source) {
   const stack = [], lines = []; let enabled = true;
   for (const line of norm(source).split("\n")) {
-    if (line === "#if JSBRADGE_NATIVE_CALL_SPEED") { stack.push(enabled); enabled = false; }
+    if (line === "#if GODOTTSX_NATIVE_CALL_SPEED") { stack.push(enabled); enabled = false; }
     else if (line === "#else" && stack.length) enabled = stack.at(-1);
     else if (line === "#endif" && stack.length) enabled = stack.pop();
     else if (enabled) lines.push(line);

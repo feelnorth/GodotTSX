@@ -19,11 +19,11 @@ type NativeContainerConstructor<T extends object> = {
   readonly prototype: T;
 };
 
-const NATIVE_CONTAINER_FACTORIES_PROPERTY = "__jsbradgeNativeContainerFactoriesV2";
-const NATIVE_CONTAINER_INITIALIZERS_PROPERTY = "__jsbradgeNativeContainerInitializersV2";
+const NATIVE_CONTAINER_FACTORIES_PROPERTY = "__godottsxNativeContainerFactoriesV2";
+const NATIVE_CONTAINER_INITIALIZERS_PROPERTY = "__godottsxNativeContainerInitializersV2";
 const INITIALIZATION_CHUNK_SIZE = 1024;
-const INITIALIZER_REGISTRY_BRAND = Symbol.for("jsbradge.native-container-initializers.v2.brand");
-const INITIALIZER_REGISTRY_SCHEMA = Symbol.for("jsbradge.native-container-initializers.v2.schema");
+const INITIALIZER_REGISTRY_BRAND = Symbol.for("godottsx.native-container-initializers.v2.brand");
+const INITIALIZER_REGISTRY_SCHEMA = Symbol.for("godottsx.native-container-initializers.v2.schema");
 const NATIVE_CONTAINER_TYPE_NAMES = Object.freeze([
   "Array", "Dictionary", "PackedByteArray", "PackedInt32Array", "PackedInt64Array",
   "PackedFloat32Array", "PackedFloat64Array", "PackedStringArray", "PackedVector2Array",
@@ -289,7 +289,7 @@ export interface InOut<T> {
 }
 
 export interface CallOutcome<R, A> {
-  readonly __jsbradgeType: "CallOutcome";
+  readonly __godottsxType: "CallOutcome";
   readonly value: R;
   readonly args: A;
   readonly mutationCount: number;
@@ -301,7 +301,7 @@ export function inout<T>(value: T): InOut<T> {
 
 export function isCallOutcome<R = unknown, A = readonly unknown[]>(value: unknown): value is CallOutcome<R, A> {
   return typeof value === "object" && value !== null &&
-    (value as { readonly __jsbradgeType?: unknown }).__jsbradgeType === "CallOutcome";
+    (value as { readonly __godottsxType?: unknown }).__godottsxType === "CallOutcome";
 }
 
 function installInitializerRegistry(initializers: Record<typeof NATIVE_CONTAINER_TYPE_NAMES[number], NativeContainerInitializer>): NativeContainerInitializers {

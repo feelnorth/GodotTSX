@@ -12,20 +12,20 @@ __pycache__/
 *.pyc
 godot-js-bridge-demo/build/
 /build/
-**/.jsbradge/
+**/.godottsx/
 *.key
 godot-js-bridge-demo/bundle/
 godot-js-bridge-demo/libs/
 godot-js-bridge-demo/.vscode/
 extension_api.json
 godot-js-bridge-demo/extension_api.json
-native/jsbradge_runtime/godot-cpp/
-native/jsbradge_runtime/.sconsign.dblite
-native/jsbradge_runtime/**/*.o
-native/jsbradge_runtime/**/*.os
-native/jsbradge_runtime/**/*.obj
+native/godottsx_runtime/godot-cpp/
+native/godottsx_runtime/.sconsign.dblite
+native/godottsx_runtime/**/*.o
+native/godottsx_runtime/**/*.os
+native/godottsx_runtime/**/*.obj
 # 构建中间产物在整个 native/ 下统一忽略。已跟踪的旧中间产物（含
-# jsbradge_benchmark_evidence 的 .sconsign.dblite、.obj、.exp、.lib）仍保持跟踪，
+# godottsx_benchmark_evidence 的 .sconsign.dblite、.obj、.exp、.lib）仍保持跟踪，
 # 是否 git rm --cached 由后续单独决定；这里只阻止新的中间产物继续入库。
 native/**/.sconsign.dblite
 native/**/*.o
@@ -33,16 +33,16 @@ native/**/*.os
 native/**/*.obj
 native/**/*.exp
 native/**/*.lib
-godot-js-bridge-demo/addons/jsbradge_runtime/bin/ios/
-godot-js-bridge-demo/addons/jsbradge_runtime/bin/**/~*
-godot-js-bridge-demo/addons/jsbradge_runtime/bin/**/*.exp
-godot-js-bridge-demo/addons/jsbradge_runtime/bin/**/*.lib
+godot-js-bridge-demo/addons/godottsx_runtime/bin/ios/
+godot-js-bridge-demo/addons/godottsx_runtime/bin/**/~*
+godot-js-bridge-demo/addons/godottsx_runtime/bin/**/*.exp
+godot-js-bridge-demo/addons/godottsx_runtime/bin/**/*.lib
 
 # 生成的大体积 C++ 绑定体不进入历史：生成器幂等门禁（test:windows-v8-generated-source-idempotence）
 # 已证明 72 个生成文件重复生成后内容 SHA 不变，可随时重建。生成的小体积头文件仍然提交，
 # 已跟踪的旧生成文件保持跟踪，不做 git rm --cached。
-native/jsbradge_runtime/generated/godot_typed_bindings_shard_*.cpp
-native/jsbradge_runtime/generated/godot_v8_fast_bindings.cpp
+native/godottsx_runtime/generated/godot_typed_bindings_shard_*.cpp
+native/godottsx_runtime/generated/godot_v8_fast_bindings.cpp
 
 # 本地构建的 template-release 宿主：带 provenance，可由 build:engine-typed-host-windows-template-release
 # 重建，且同类的 editor 宿主已位于被忽略的 .tools/ 下。上游 Godot web 导出模板保持跟踪。

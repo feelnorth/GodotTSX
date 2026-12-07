@@ -35,7 +35,7 @@ try {
   assert.throws(() => builder.assertModuleInventory(fixture, ["declared.cpp"]), /Shared module inventory mismatch/);
   fs.unlinkSync(path.join(fixture, "extra.cpp"));
   assert.doesNotThrow(() => builder.assertModuleInventory(fixture, ["declared.cpp"]));
-  fs.writeFileSync(path.join(fixture, "jsbradge-v8-build-settings.json"), "{}");
+  fs.writeFileSync(path.join(fixture, "godottsx-v8-build-settings.json"), "{}");
   assert.doesNotThrow(() => builder.assertModuleInventory(fixture, ["declared.cpp"]));
   assert.throws(() => builder.assertModuleInventory(fixture, ["declared.cpp", "missing.h"]), /Shared module inventory mismatch/);
   const dlls = Array.from({ length: 4 }, (_, index) => path.join(fixture, "runtime-" + index + ".dll"));

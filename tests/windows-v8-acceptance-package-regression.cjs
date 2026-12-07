@@ -15,7 +15,7 @@ catch (error) { stack = error.stack; }
 assert.match(stack, /mapped/);
 const frame = stack.match(/Probe\.js:(\d+):(\d+)/);
 assert.ok(frame);
-const matched = map.x_jsbradgeLineMappings.filter(item => item.generatedLine === Number(frame[1]) && item.generatedColumn <= Number(frame[2]))
+const matched = map.x_godottsxLineMappings.filter(item => item.generatedLine === Number(frame[1]) && item.generatedColumn <= Number(frame[2]))
   .sort((a,b) => b.generatedColumn - a.generatedColumn)[0];
 assert.equal(matched.source, "res://src/Probe.ts");
 assert.equal(matched.sourceLine, 4);

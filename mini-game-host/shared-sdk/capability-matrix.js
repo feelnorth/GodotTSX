@@ -46,5 +46,5 @@
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = exportsObject;
   }
-  root.__jsbradgeMiniGameCapabilityMatrix = exportsObject;
+  root.__godottsxMiniGameCapabilityMatrix = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

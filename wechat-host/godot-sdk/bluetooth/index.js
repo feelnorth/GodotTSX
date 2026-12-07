@@ -70,5 +70,5 @@
     module.exports = exportsObject;
   }
 
-  root.__jsbradgeGodotBluetoothModule = exportsObject;
+  root.__godottsxGodotBluetoothModule = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

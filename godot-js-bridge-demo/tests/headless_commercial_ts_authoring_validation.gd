@@ -33,7 +33,7 @@ func _init() -> void:
 		quit(1)
 		return
 
-	var runtime: Node = scene.get_node_or_null("JsBradgeRuntime")
+	var runtime: Node = scene.get_node_or_null("GodotTSXRuntime")
 	if runtime == null:
 		printerr("commercial_ts_runtime_missing")
 		quit(1)

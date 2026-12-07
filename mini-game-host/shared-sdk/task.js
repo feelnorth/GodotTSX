@@ -78,5 +78,5 @@
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = exportsObject;
   }
-  root.__jsbradgeMiniGameSharedTask = exportsObject;
+  root.__godottsxMiniGameSharedTask = exportsObject;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

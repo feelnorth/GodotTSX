@@ -7,8 +7,8 @@ const path = require("node:path");
 const ts = require("typescript");
 
 const root = path.resolve(__dirname, "..", "..");
-const kernelDir = path.join(root, "native", "jsbradge_runtime", "backends", "v8", "kernel");
-const outIncPath = path.join(root, "native", "jsbradge_runtime", "backends", "v8", "v8_shipping_kernels_enc.inc");
+const kernelDir = path.join(root, "native", "godottsx_runtime", "backends", "v8", "kernel");
+const outIncPath = path.join(root, "native", "godottsx_runtime", "backends", "v8", "v8_shipping_kernels_enc.inc");
 
 const JS_RESERVED_WORDS = new Set([
   "await", "break", "case", "catch", "class", "const", "continue", "debugger",
@@ -110,7 +110,7 @@ function mangleAndMinifyKernelJs(rawJs, virtualName) {
   const usedShortIds = new Set();
 
   function allocId() {
-    // Avoid colliding with globals like Date, JSON, Map, Set, Object, root globals __jsbradge*
+    // Avoid colliding with globals like Date, JSON, Map, Set, Object, root globals __godottsx*
     const id = nextShortId(
       new Set([
         "globalThis", "Object", "Array", "Promise", "String", "Number", "Boolean",
@@ -148,7 +148,7 @@ function mangleAndMinifyKernelJs(rawJs, virtualName) {
     if (!targetScope || !patternNode) return;
     if (ts.isIdentifier(patternNode)) {
       const raw = patternNode.text;
-      if (!JS_RESERVED_WORDS.has(raw) && !raw.startsWith("__jsbradge") && !raw.startsWith("__jsb_")) {
+      if (!JS_RESERVED_WORDS.has(raw) && !raw.startsWith("__godottsx") && !raw.startsWith("__jsb_")) {
         if (!targetScope.map.has(raw)) {
           targetScope.map.set(raw, allocId());
         }
@@ -330,12 +330,12 @@ function transpileTsKernel(fileName) {
 function buildShippingCoreBootstrapJs() {
   return mangleAndMinifyKernelJs(
     `(function(g){
-      g.__jsbradgeNativeRuntimeReady = true;
-      g.__jsbradgeNativeBundleManifest = g.__jsbradgeNativeBundleManifest || {};
-      g.__jsbradgeNativeInstances = g.__jsbradgeNativeInstances || {};
-      g.__jsbradgeNativeRegisterInstance = function(payload) {
+      g.__godottsxNativeRuntimeReady = true;
+      g.__godottsxNativeBundleManifest = g.__godottsxNativeBundleManifest || {};
+      g.__godottsxNativeInstances = g.__godottsxNativeInstances || {};
+      g.__godottsxNativeRegisterInstance = function(payload) {
         payload = payload || {};
-        const host = g.__jsbradgeNativeBehaviourHost;
+        const host = g.__godottsxNativeBehaviourHost;
         if (host) {
           if (typeof host.registerTypedInstance !== "function") {
             return { ok: false, errorCode: "E_801", handle: String(payload.handle || ""), className: String(payload.className || "") };
@@ -350,18 +350,18 @@ function buildShippingCoreBootstrapJs() {
             return Object.assign({ ok: true, registrationMode: "behaviour-host" }, value);
           };
           const op = host.registerTypedInstance(String(payload.handle || ""), payload);
-          return op && typeof op.then === "function" ? g.__jsbradgeNativeAwaitSync(op.then(normalize)) : normalize(op);
+          return op && typeof op.then === "function" ? g.__godottsxNativeAwaitSync(op.then(normalize)) : normalize(op);
         }
         const className = payload && payload.className;
         const Ctor = g[className];
         if (typeof Ctor !== "function") return { ok: false, errorCode: "E_804", className: className || "" };
-        g.__jsbradgeNativeInstances[payload.handle] = new Ctor();
+        g.__godottsxNativeInstances[payload.handle] = new Ctor();
         return { ok: true, className: className };
       };
-      g.__jsbradgeNativeUnregisterInstance = function(payload) {
+      g.__godottsxNativeUnregisterInstance = function(payload) {
         const handle = String((payload && payload.handle) || "");
         if (!handle) return { ok: false, errorCode: "E_805" };
-        const host = g.__jsbradgeNativeBehaviourHost;
+        const host = g.__godottsxNativeBehaviourHost;
         if (host) {
           if (typeof host.unregisterTypedInstance !== "function") {
             return { ok: false, errorCode: "E_806", handle: handle };
@@ -377,9 +377,9 @@ function buildShippingCoreBootstrapJs() {
             ? host.unregisterNativeTypedInstance
             : host.unregisterTypedInstance;
           const op = unregister.call(host, handle);
-          return op && typeof op.then === "function" ? g.__jsbradgeNativeAwaitSync(op.then(normalize)) : normalize(op);
+          return op && typeof op.then === "function" ? g.__godottsxNativeAwaitSync(op.then(normalize)) : normalize(op);
         }
-        const instances = g.__jsbradgeNativeInstances || {};
+        const instances = g.__godottsxNativeInstances || {};
         const existed = Object.prototype.hasOwnProperty.call(instances, handle);
         if (!existed) return { ok: true, handle: handle, existed: false };
         const instance = instances[handle];
@@ -391,7 +391,7 @@ function buildShippingCoreBootstrapJs() {
         try {
           const op = cleanup.call(instance);
           if (op && typeof op.then === "function") {
-            return g.__jsbradgeNativeAwaitSync(op.then(finalize, function(err) { delete instances[handle]; throw err; }));
+            return g.__godottsxNativeAwaitSync(op.then(finalize, function(err) { delete instances[handle]; throw err; }));
           }
           return finalize();
         } catch (err) {
@@ -399,20 +399,20 @@ function buildShippingCoreBootstrapJs() {
           throw err;
         }
       };
-      g.__jsbradgeNativeUnregisterInstanceByHandle = function(handle) {
-        const unregister = g.__jsbradgeNativeUnregisterInstance;
+      g.__godottsxNativeUnregisterInstanceByHandle = function(handle) {
+        const unregister = g.__godottsxNativeUnregisterInstance;
         if (typeof unregister !== "function") return { ok: false, errorCode: "E_806", handle: String(handle || "") };
         return unregister({ handle: String(handle || "") });
       };
-      g.__jsbradgeNativeRestoreBehaviourState = function(payload) {
-        const host = g.__jsbradgeNativeBehaviourHost;
+      g.__godottsxNativeRestoreBehaviourState = function(payload) {
+        const host = g.__godottsxNativeBehaviourHost;
         if (host && typeof host.restoreTypedInstancesAfterReload === "function") {
           return host.restoreTypedInstancesAfterReload(payload.handles);
         }
         return { ok: true, skipped: true };
       };
-      g.__jsbradgeNativeDispatch = function(event) {
-        const instances = g.__jsbradgeNativeInstances || {};
+      g.__godottsxNativeDispatch = function(event) {
+        const instances = g.__godottsxNativeInstances || {};
         const payload = (event && event.payload) || {};
         const handle = payload.handle;
         const instance = instances[handle];
@@ -424,16 +424,16 @@ function buildShippingCoreBootstrapJs() {
           type === "godot.behaviour.input" ? "input" :
           type === "godot.behaviour.dispose" ? "dispose" : "";
         if (!method || typeof instance[method] !== "function") return { ok: true, skipped: true, method: method };
-        g.__jsbradgeNativeActiveEvent = event;
+        g.__godottsxNativeActiveEvent = event;
         try {
           const val = instance[method](payload);
           return { ok: true, method: method, value: val === undefined ? null : val };
         } finally {
-          g.__jsbradgeNativeActiveEvent = null;
+          g.__godottsxNativeActiveEvent = null;
         }
       };
-      g.__jsbradgeNativeDispatchTypedLifecycle = function(payload) {
-        const instances = g.__jsbradgeNativeInstances || {};
+      g.__godottsxNativeDispatchTypedLifecycle = function(payload) {
+        const instances = g.__godottsxNativeInstances || {};
         const handle = payload && payload.handle;
         const instance = instances[handle];
         if (!instance) return { ok: false, errorCode: "E_809", handle: handle || "" };
@@ -459,12 +459,12 @@ function buildShippingCoreBootstrapJs() {
         }
         const legacyArgs = legacyMethod === "start" || legacyMethod === "update" || legacyMethod === "physicsUpdate" || legacyMethod === "input" ? [legacyCtx] : [];
         if (!selected || typeof instance[selected] !== "function") return { ok: true, skipped: true, methodId: methodId };
-        g.__jsbradgeNativeActiveEvent = { type: (payload && payload.eventType) || "", payload: payload || {} };
+        g.__godottsxNativeActiveEvent = { type: (payload && payload.eventType) || "", payload: payload || {} };
         try {
           const val = instance[selected].apply(instance, selected === method ? args : legacyArgs);
           return { ok: true, method: selected, value: val === undefined ? null : val };
         } finally {
-          g.__jsbradgeNativeActiveEvent = null;
+          g.__godottsxNativeActiveEvent = null;
         }
       };
     })(globalThis);`,
@@ -475,29 +475,29 @@ function buildShippingCoreBootstrapJs() {
 function buildShippingHostBootstrapJs(isSpeed) {
   return mangleAndMinifyKernelJs(
     `(function(root){
-      root.__jsbradgeNativeRecordedEvents = root.__jsbradgeNativeRecordedEvents || [];
-      root.__jsbradgeNativeReceiveGodotEvent = root.__jsbradgeNativeReceiveGodotEvent || function(event) {
-        const rec = root.__jsbradgeNativeRecordedEvents;
+      root.__godottsxNativeRecordedEvents = root.__godottsxNativeRecordedEvents || [];
+      root.__godottsxNativeReceiveGodotEvent = root.__godottsxNativeReceiveGodotEvent || function(event) {
+        const rec = root.__godottsxNativeRecordedEvents;
         rec.push(event);
         if (rec.length > 256) rec.splice(0, rec.length - 200);
-        const host = root.__jsbradgeNativeBehaviourHost;
+        const host = root.__godottsxNativeBehaviourHost;
         if (host && typeof host.receiveEvent === "function") return host.receiveEvent(event);
         if (host && host.apiClient && typeof host.apiClient.handleSignalEvent === "function" && event && event.type === "godot.signal") {
           return host.apiClient.handleSignalEvent(event.payload || {});
         }
         return { ok: true, stored: true };
       };
-      root.__jsbradgeNativeTimers = root.__jsbradgeNativeTimers || { nextId: 1, callbacks: {} };
+      root.__godottsxNativeTimers = root.__godottsxNativeTimers || { nextId: 1, callbacks: {} };
       (function(){
         const origDate = root.Date;
         const origDateNow = origDate && origDate.now;
         const origConsole = root.console;
         const origConsoleLog = origConsole && origConsole.log;
-        const fastLog2 = root.__jsbradgeFastLog2WithTs;
+        const fastLog2 = root.__godottsxFastLog2WithTs;
         const hasFastLog2 = typeof fastLog2 === "function";
-        let fastLog2Direct = typeof root.__jsbradgeFastLog2Direct === "function" ? root.__jsbradgeFastLog2Direct : null;
+        let fastLog2Direct = typeof root.__godottsxFastLog2Direct === "function" ? root.__godottsxFastLog2Direct : null;
         let checkedFastLog2Direct = fastLog2Direct !== null;
-        const initRecArr = root.__jsbradgeNativeRecordedEvents;
+        const initRecArr = root.__godottsxNativeRecordedEvents;
         const hasOwn = Object.hasOwn;
         const dueIds = [];
         const arrProto = Array.prototype;
@@ -507,21 +507,21 @@ function buildShippingHostBootstrapJs(isSpeed) {
           const d = typeof Date === "function" || typeof Date === "object" ? Date : root.Date;
           return d && d.now ? d.now() : 0;
         }
-        root.__jsbradgeNativeBehaviourContext = root.__jsbradgeNativeBehaviourContext || {
+        root.__godottsxNativeBehaviourContext = root.__godottsxNativeBehaviourContext || {
           now: fastNow,
           setTimeout: function(callback, ms) {
-            const rtTimers = typeof __jsbradgeNativeTimers === "object" ? __jsbradgeNativeTimers : root.__jsbradgeNativeTimers;
+            const rtTimers = typeof __godottsxNativeTimers === "object" ? __godottsxNativeTimers : root.__godottsxNativeTimers;
             const timers = rtTimers !== null && typeof rtTimers === "object" ? rtTimers : { nextId: 1, callbacks: {} };
             const id = timers.nextId++;
             const isOrigDate = typeof Date === "function" && Date === origDate && origDate.now === origDateNow;
             const now = isOrigDate ? origDateNow() : ((root.Date && root.Date.now) ? root.Date.now() : 0);
             const dueAt = now + Number(ms || 0);
             timers.callbacks[id] = { callback: callback, dueAt: dueAt };
-            ${isSpeed ? 'if (typeof __jsbradgeNativeWakeSessionTimers === "function") { __jsbradgeNativeWakeSessionTimers(isOrigDate && Number.isFinite(dueAt) ? dueAt : 0); }' : ""}
+            ${isSpeed ? 'if (typeof __godottsxNativeWakeSessionTimers === "function") { __godottsxNativeWakeSessionTimers(isOrigDate && Number.isFinite(dueAt) ? dueAt : 0); }' : ""}
             return id;
           },
           clearTimeout: function(id) {
-            const rtTimers = typeof __jsbradgeNativeTimers === "object" ? __jsbradgeNativeTimers : root.__jsbradgeNativeTimers;
+            const rtTimers = typeof __godottsxNativeTimers === "object" ? __godottsxNativeTimers : root.__godottsxNativeTimers;
             if (rtTimers !== null && typeof rtTimers === "object") delete rtTimers.callbacks[id];
           },
           recordEvent: function(type, detail) {
@@ -529,12 +529,12 @@ function buildShippingHostBootstrapJs(isSpeed) {
             const now = isOrigDate ? origDateNow() : ((root.Date && root.Date.now) ? root.Date.now() : 0);
             const evType = typeof type === "string" ? type : String(type || "");
             const event = { type: evType, detail: detail === undefined ? null : detail, timestamp: now };
-            if (typeof __jsbradgeNativeRecordedEvents === "object" && __jsbradgeNativeRecordedEvents === initRecArr && initRecArr.push === origArrPush && arrProto.push === origArrPush) {
+            if (typeof __godottsxNativeRecordedEvents === "object" && __godottsxNativeRecordedEvents === initRecArr && initRecArr.push === origArrPush && arrProto.push === origArrPush) {
               let len = initRecArr.length;
               initRecArr[len++] = event;
               if (len > 512) { initRecArr.copyWithin(0, 256); initRecArr.length = len - 256; }
             } else {
-              const rec = root.__jsbradgeNativeRecordedEvents;
+              const rec = root.__godottsxNativeRecordedEvents;
               rec.push(event);
               if (rec.length > 512) { rec.copyWithin(0, 256); rec.length -= 256; }
             }
@@ -542,7 +542,7 @@ function buildShippingHostBootstrapJs(isSpeed) {
             if (hasFastLog2 && typeof console === "object" && console === origConsole && origConsole.log === origConsoleLog) {
               if (!checkedFastLog2Direct) {
                 checkedFastLog2Direct = true;
-                const fd = root.__jsbradgeFastLog2Direct;
+                const fd = root.__godottsxFastLog2Direct;
                 if (typeof fd === "function") fastLog2Direct = fd;
               }
               if (fastLog2Direct !== null && fastLog2Direct(evType, arg1, now, undefined)) return;
@@ -556,15 +556,15 @@ function buildShippingHostBootstrapJs(isSpeed) {
             }
           }
         };
-        Object.defineProperty(root.__jsbradgeNativeBehaviourContext, "__jsbWarm", {
+        Object.defineProperty(root.__godottsxNativeBehaviourContext, "__jsbWarm", {
           value: function(resetRing) {
-            const ctx = root.__jsbradgeNativeBehaviourContext;
+            const ctx = root.__godottsxNativeBehaviourContext;
             if (!ctx || !hasFastLog2 || typeof console !== "object" || console !== origConsole || origConsole.log !== origConsoleLog) return;
-            const fd = root.__jsbradgeFastLog2Direct;
+            const fd = root.__godottsxFastLog2Direct;
             if (typeof fd !== "function") return;
             fastLog2Direct = fd;
             checkedFastLog2Direct = true;
-            const ce = root.__jsbradgeConsoleEntries;
+            const ce = root.__godottsxConsoleEntries;
             if (!Array.isArray(ce) || ce.length !== 0) return;
             const baseLen = initRecArr.length;
             const wItem = { name: "b", className: "R", typedClassId: 1 };
@@ -582,8 +582,8 @@ function buildShippingHostBootstrapJs(isSpeed) {
             }
           }
         });
-        root.__jsbradgeNativePumpTimers = function() {
-          const timers = typeof __jsbradgeNativeTimers === "object" ? __jsbradgeNativeTimers : root.__jsbradgeNativeTimers;
+        root.__godottsxNativePumpTimers = function() {
+          const timers = typeof __godottsxNativeTimers === "object" ? __godottsxNativeTimers : root.__godottsxNativeTimers;
           const callbacks = (timers && timers.callbacks) || {};
           const isOrigDate = typeof Date === "function" && Date === origDate && origDate.now === origDateNow;
           const now = isOrigDate ? origDateNow() : (Date.now ? Date.now() : 0);
@@ -626,7 +626,7 @@ function buildShippingHostBootstrapJs(isSpeed) {
           }
         };
       })();
-      root.__jsbradgeNativeAwaitSync = function(value) {
+      root.__godottsxNativeAwaitSync = function(value) {
         if (value && typeof value.then === "function") {
           const promiseKind = typeof Promise === "function" ? "Promise" : "thenable";
           const box = { ok: true, pending: true, value: null, promiseKind: promiseKind };
@@ -638,7 +638,7 @@ function buildShippingHostBootstrapJs(isSpeed) {
         }
         return { ok: true, pending: false, value: value === undefined ? null : value };
       };
-      root.__jsbradgeNativeNormalizeModuleId = function(request, parent) {
+      root.__godottsxNativeNormalizeModuleId = function(request, parent) {
         let id = String(request || "").replace(/\\\\/g, "/");
         if (id.startsWith("./") || id.startsWith("../")) {
           const base = parent ? String(parent).replace(/\\\\/g, "/").split("/").slice(0, -1) : [];
@@ -650,12 +650,12 @@ function buildShippingHostBootstrapJs(isSpeed) {
         }
         return id.endsWith(".js") ? id : id + ".js";
       };
-      root.__jsbradgeNativeInstallCommonJsBundle = function(_unused, manifest) {
+      root.__godottsxNativeInstallCommonJsBundle = function(_unused, manifest) {
         const mfKey = String.fromCharCode(95, 95, 106, 115, 98, 95, 109, 102);
         let factories = root[mfKey] || null;
         if (!factories) throw new Error("E_770");
         const cache = {};
-        const normalize = root.__jsbradgeNativeNormalizeModuleId;
+        const normalize = root.__godottsxNativeNormalizeModuleId;
         function load(request, parent) {
           const id = normalize(request, parent || "");
           if (cache[id]) return cache[id].exports;
@@ -674,55 +674,55 @@ function buildShippingHostBootstrapJs(isSpeed) {
         for (const fk of Object.keys(factories)) { try { delete factories[fk]; } catch (_) {} }
         factories = null;
         try { delete root[mfKey]; } catch (_) {}
-        try { delete root.__jsbradgeNativeBundleManifest; } catch (_) {}
-        try { delete root.__jsbradgeNativeInstallCommonJsBundle; } catch (_) {}
+        try { delete root.__godottsxNativeBundleManifest; } catch (_) {}
+        try { delete root.__godottsxNativeInstallCommonJsBundle; } catch (_) {}
         if (entryModule && typeof entryModule.createGodotJsBehaviourHost === "function") {
-          root.__jsbradgeNativeBehaviourHost = entryModule.createGodotJsBehaviourHost(
-            root.__jsbradgeNativeBehaviourContext
+          root.__godottsxNativeBehaviourHost = entryModule.createGodotJsBehaviourHost(
+            root.__godottsxNativeBehaviourContext
           );
         }
-        return { ok: true, entry: entry, hasBehaviourHost: !!root.__jsbradgeNativeBehaviourHost };
+        return { ok: true, entry: entry, hasBehaviourHost: !!root.__godottsxNativeBehaviourHost };
       };
-      root.__jsbradgeNativeLegacyDispatch = root.__jsbradgeNativeDispatch;
-      root.__jsbradgeNativeDispatch = function(event) {
-        const host = root.__jsbradgeNativeBehaviourHost;
-        if (event && event.type === "godot.behaviour.update") root.__jsbradgeNativePumpTimers();
+      root.__godottsxNativeLegacyDispatch = root.__godottsxNativeDispatch;
+      root.__godottsxNativeDispatch = function(event) {
+        const host = root.__godottsxNativeBehaviourHost;
+        if (event && event.type === "godot.behaviour.update") root.__godottsxNativePumpTimers();
         if (host && typeof host.dispatchEvent === "function") {
-          return root.__jsbradgeNativeAwaitSync(host.dispatchEvent(event));
+          return root.__godottsxNativeAwaitSync(host.dispatchEvent(event));
         }
-        return root.__jsbradgeNativeLegacyDispatch(event);
+        return root.__godottsxNativeLegacyDispatch(event);
       };
-      root.__jsbradgeNativeLegacyDispatchTypedLifecycle = root.__jsbradgeNativeDispatchTypedLifecycle;
-      root.__jsbradgeNativeDispatchTypedLifecycle = function(payload) {
-        const host = root.__jsbradgeNativeBehaviourHost;
+      root.__godottsxNativeLegacyDispatchTypedLifecycle = root.__godottsxNativeDispatchTypedLifecycle;
+      root.__godottsxNativeDispatchTypedLifecycle = function(payload) {
+        const host = root.__godottsxNativeBehaviourHost;
         const methodId = Number((payload && payload.methodId) || 0);
         const handle = String((payload && payload.handle) || "");
         if (methodId === 6) {
           if (host && typeof host.resumeTypedInstance === "function") return host.resumeTypedInstance(handle);
           return { ok: true, skipped: true, methodId: methodId };
         }
-        ${!isSpeed ? "if (methodId === 2 || methodId === 3) root.__jsbradgeNativePumpTimers();" : ""}
+        ${!isSpeed ? "if (methodId === 2 || methodId === 3) root.__godottsxNativePumpTimers();" : ""}
         if (host && typeof host.dispatchTypedLifecycle === "function") {
           const args = Array.isArray(payload && payload.args) ? payload.args : [];
           const dispatch = typeof host.dispatchNativeTypedLifecycle === "function"
             ? host.dispatchNativeTypedLifecycle
             : host.dispatchTypedLifecycle;
           const op = dispatch.call(host, handle, methodId, args, payload || {});
-          return op && typeof op.then === "function" ? root.__jsbradgeNativeAwaitSync(op) : op;
+          return op && typeof op.then === "function" ? root.__godottsxNativeAwaitSync(op) : op;
         }
-        if (typeof root.__jsbradgeNativeLegacyDispatchTypedLifecycle === "function") {
-          return root.__jsbradgeNativeLegacyDispatchTypedLifecycle(payload);
+        if (typeof root.__godottsxNativeLegacyDispatchTypedLifecycle === "function") {
+          return root.__godottsxNativeLegacyDispatchTypedLifecycle(payload);
         }
         return { ok: false, errorCode: "E_811" };
       };
       ${
         isSpeed
-          ? `root.__jsbradgeNativeInvokeRegisteredLifecycle = (function(r) {
+          ? `root.__godottsxNativeInvokeRegisteredLifecycle = (function(r) {
                return function(invoke, handle, methodId, args) {
                  "use strict";
                  if (globalThis !== r) return undefined;
                  const op = invoke(handle, methodId, args);
-                 return op && typeof op.then === "function" ? r.__jsbradgeNativeAwaitSync(op) : op;
+                 return op && typeof op.then === "function" ? r.__godottsxNativeAwaitSync(op) : op;
                };
              })(root);`
           : ""
@@ -735,10 +735,10 @@ function buildShippingHostBootstrapJs(isSpeed) {
 function buildShippingWorkerBootstrapJs() {
   return mangleAndMinifyKernelJs(
     `(function(g){
-      g.__jsbradgeIsWorkerThread = true;
+      g.__godottsxIsWorkerThread = true;
       g.__jsb_iw = true;
       g.__jsb_wt = g.__jsb_wt || new Map();
-      g.__jsbradgeNativeNormalizeModuleId = function(request, parent) {
+      g.__godottsxNativeNormalizeModuleId = function(request, parent) {
         let id = String(request || "").replace(/\\\\/g, "/");
         if (id.startsWith("./") || id.startsWith("../")) {
           const base = parent ? String(parent).replace(/\\\\/g, "/").split("/").slice(0, -1) : [];
@@ -755,7 +755,7 @@ function buildShippingWorkerBootstrapJs() {
         let factories = g[mfKey] || null;
         if (!factories) throw new Error("E_772");
         const cache = {};
-        const norm = g.__jsbradgeNativeNormalizeModuleId;
+        const norm = g.__godottsxNativeNormalizeModuleId;
         const entryNorm = norm(entryId || "_0.js", "");
         const entryTrimmed = entryNorm.replace(/\\.js$/, "");
         function load(req, parent) {
@@ -844,7 +844,7 @@ function encryptKernelBuffer(asciiText, label) {
     throw new Error(`Non-ASCII byte detected in kernel ${label}`);
   }
   const digest = crypto
-    .createHmac("sha256", "jsbradge-shipping-v8-kernel-stream-v4.2")
+    .createHmac("sha256", "godottsx-shipping-v8-kernel-stream-v4.2")
     .update(label + ":" + asciiText)
     .digest();
   const seedLo = (digest.readUInt32LE(0) | 1) >>> 0;
@@ -884,7 +884,7 @@ function renderShippingKernelsInc() {
   const consoleCapture = transpileTsKernel("v8_console_capture_kernel.ts");
   const consoleFallback = mangleAndMinifyKernelJs(
     `(function(g){
-      g.__jsbradgeConsoleEntries = g.__jsbradgeConsoleEntries || [];
+      g.__godottsxConsoleEntries = g.__godottsxConsoleEntries || [];
       g.console = g.console || {};
       function fmt(val) {
         if (typeof val === "string") return val;
@@ -895,20 +895,20 @@ function renderShippingKernelsInc() {
         const tsNow = Date.now ? Date.now() : 0;
         if (len === 1) {
           const s0 = fmt(args[0]);
-          g.__jsbradgeConsoleEntries.push({ level: level, message: s0 === undefined ? "" : s0, values: [s0], timestamp: tsNow });
+          g.__godottsxConsoleEntries.push({ level: level, message: s0 === undefined ? "" : s0, values: [s0], timestamp: tsNow });
           return;
         }
         if (len === 2) {
           const s0 = fmt(args[0]);
           const s1 = fmt(args[1]);
-          g.__jsbradgeConsoleEntries.push({ level: level, message: (s0 === undefined ? "" : s0) + " " + (s1 === undefined ? "" : s1), values: [s0, s1], timestamp: tsNow });
+          g.__godottsxConsoleEntries.push({ level: level, message: (s0 === undefined ? "" : s0) + " " + (s1 === undefined ? "" : s1), values: [s0, s1], timestamp: tsNow });
           return;
         }
         const vals = new Array(len);
         for (let i = 0; i < len; i += 1) vals[i] = fmt(args[i]);
-        g.__jsbradgeConsoleEntries.push({ level: level, message: vals.join(" "), values: vals, timestamp: tsNow });
+        g.__godottsxConsoleEntries.push({ level: level, message: vals.join(" "), values: vals, timestamp: tsNow });
       }
-      let orig = g.console.__jsbradgeOrigConsole;
+      let orig = g.console.__godottsxOrigConsole;
       if (!orig) {
         orig = {
           log: typeof g.console.log === "function" ? g.console.log : null,
@@ -917,7 +917,7 @@ function renderShippingKernelsInc() {
           info: typeof g.console.info === "function" ? g.console.info : null,
           debug: typeof g.console.debug === "function" ? g.console.debug : null
         };
-        try { Object.defineProperty(g.console, "__jsbradgeOrigConsole", { value: orig, configurable: false, enumerable: false, writable: false }); } catch (_) { g.console.__jsbradgeOrigConsole = orig; }
+        try { Object.defineProperty(g.console, "__godottsxOrigConsole", { value: orig, configurable: false, enumerable: false, writable: false }); } catch (_) { g.console.__godottsxOrigConsole = orig; }
       }
       g.console.log = function(){ cap("log", arguments); if (orig.log) orig.log.apply(g.console, arguments); };
       g.console.info = function(){ cap("log", arguments); if (orig.info) orig.info.apply(g.console, arguments); };
@@ -935,7 +935,7 @@ function renderShippingKernelsInc() {
 
   const header = [
     "// Auto-generated by tools/v8-kernel-bootstrap/generate-v8-shipping-kernels.cjs.",
-    "// Encrypted, lexically-mangled JS runtime kernels for JSBRADGE_SHIPPING=1.",
+    "// Encrypted, lexically-mangled JS runtime kernels for GODOTTSX_SHIPPING=1.",
     "// Do not edit by hand.",
     "#pragma once",
     "#include <cstddef>",

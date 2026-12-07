@@ -18,7 +18,7 @@ const chromePath = resolveChrome();
 
 const isStaticSingleWasm =
   !fs.existsSync(path.join(wechatPkgDir, "godot", "index.side.wasm")) &&
-  !fs.existsSync(path.join(wechatPkgDir, "godot", "jsbradge_runtime.wasm"));
+  !fs.existsSync(path.join(wechatPkgDir, "godot", "godottsx_runtime.wasm"));
 
 for (const reqPath of [
   path.join(wechatPkgDir, "godot", "index.js"),
@@ -27,14 +27,14 @@ for (const reqPath of [
     ? []
     : [
         path.join(wechatPkgDir, "godot", "index.side.wasm"),
-        path.join(wechatPkgDir, "godot", "jsbradge_runtime.wasm"),
+        path.join(wechatPkgDir, "godot", "godottsx_runtime.wasm"),
       ]),
   path.join(wechatPkgDir, "godot-pack", "index.pck.deflate.bin.txt"),
-  path.join(wechatPkgDir, "adapter", "jsbradge-minigame-compat.js"),
+  path.join(wechatPkgDir, "adapter", "godottsx-minigame-compat.js"),
   path.join(wechatPkgDir, "mini-game-host", "shared-sdk", "godot-typed-abi.js"),
   path.join(wechatPkgDir, "mini-game-host", "shared-sdk", "generated", "godot-typed-object-model.runtime.json.js"),
   path.join(wechatPkgDir, "mini-game-host", "shared-sdk", "generated", "godot-full-api-abi.runtime.json.js"),
-  path.join(wechatPkgDir, "jsbradge_minigame_js_resources", "entry.js"),
+  path.join(wechatPkgDir, "godottsx_minigame_js_resources", "entry.js"),
   path.join(douyinPkgDir, "adapter", "douyin-godot-adapter.js"),
   rawWebPckPath,
 ]) {
@@ -70,7 +70,7 @@ async function main() {
     if (pathname === "/godot/index.pck") return send(res, 200, "application/octet-stream", inflatedBuffer);
     if (pathname === "/godot/index.wasm") return sendFile(res, path.join(wechatPkgDir, "godot", "index.wasm"));
     if (pathname === "/godot/index.side.wasm") return sendFile(res, path.join(wechatPkgDir, "godot", "index.side.wasm"));
-    if (pathname === "/godot/jsbradge_runtime.wasm") return sendFile(res, path.join(wechatPkgDir, "godot", "jsbradge_runtime.wasm"));
+    if (pathname === "/godot/godottsx_runtime.wasm") return sendFile(res, path.join(wechatPkgDir, "godot", "godottsx_runtime.wasm"));
     return send(res, 404, "text/plain; charset=utf-8", "not found");
   });
 
@@ -79,7 +79,7 @@ async function main() {
     server.listen(0, "127.0.0.1", resolve);
   });
 
-  const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), "jsbradge-minigame-basketball-webgl-"));
+  const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-minigame-basketball-webgl-"));
   try {
     const report = await runInteractiveChromeBasketballSession(
       `http://127.0.0.1:${server.address().port}/`,
@@ -100,7 +100,7 @@ async function main() {
       `投出后篮球未落在球场物理碰撞地面上（firstBallPos=${JSON.stringify(report.firstBallPos)}）。`,
     );
 
-    const screenshotOut = (process.env.JSBRADGE_SAVE_MINIGAME_SCREENSHOT || "").trim();
+    const screenshotOut = (process.env.GODOTTSX_SAVE_MINIGAME_SCREENSHOT || "").trim();
     if (screenshotOut && report.screenshotBase64) {
       fs.mkdirSync(path.dirname(path.resolve(screenshotOut)), { recursive: true });
       fs.writeFileSync(path.resolve(screenshotOut), Buffer.from(report.screenshotBase64, "base64"));
@@ -135,12 +135,12 @@ function createMiniGameBrowserBundle() {
   for (const [rel, code] of Object.entries(walkJsFiles(sharedDir))) {
     modules[`mini-game-host/shared-sdk/${rel}`] = code;
   }
-  const resDir = path.join(wechatPkgDir, "jsbradge_minigame_js_resources");
+  const resDir = path.join(wechatPkgDir, "godottsx_minigame_js_resources");
   for (const [rel, code] of Object.entries(walkJsFiles(resDir))) {
-    modules[`jsbradge_minigame_js_resources/${rel}`] = code;
+    modules[`godottsx_minigame_js_resources/${rel}`] = code;
   }
-  modules["adapter/jsbradge-minigame-compat.js"] = fs.readFileSync(
-    path.join(wechatPkgDir, "adapter", "jsbradge-minigame-compat.js"),
+  modules["adapter/godottsx-minigame-compat.js"] = fs.readFileSync(
+    path.join(wechatPkgDir, "adapter", "godottsx-minigame-compat.js"),
     "utf8",
   );
 
@@ -168,8 +168,8 @@ function createMiniGameBrowserBundle() {
       base,
       base + ".js",
       base + "/index.js",
-      normalizePosix("jsbradge_minigame_js_resources/node_modules/" + raw + ".js"),
-      normalizePosix("jsbradge_minigame_js_resources/node_modules/" + raw + "/index.js")
+      normalizePosix("godottsx_minigame_js_resources/node_modules/" + raw + ".js"),
+      normalizePosix("godottsx_minigame_js_resources/node_modules/" + raw + "/index.js")
     ];
     for (var i = 0; i < candidates.length; i++) {
       if (Object.prototype.hasOwnProperty.call(sources, candidates[i])) {
@@ -195,7 +195,7 @@ function createMiniGameBrowserBundle() {
   root.__minigameRequire = function (req) {
     return loadKey(resolveModuleKey("", req));
   };
-  loadKey("adapter/jsbradge-minigame-compat.js");
+  loadKey("adapter/godottsx-minigame-compat.js");
 })(globalThis);`;
 }
 
@@ -234,25 +234,25 @@ function createTestHtml(pckSize) {
     root.__consoleErrors.push(String(ev.reason && ev.reason.stack || ev.reason || ev));
   });
 
-  root.__jsbradgeRecordRuntimeLog = function (level, source, detail) {
+  root.__godottsxRecordRuntimeLog = function (level, source, detail) {
     root.__runtimeLogs.push({ level: level, source: source, detail: detail });
     if (level === "error") {
       root.__consoleErrors.push(source + ": " + JSON.stringify(detail));
     }
   };
-  root.__jsbradgeEmitRuntimeLog = root.__jsbradgeRecordRuntimeLog;
+  root.__godottsxEmitRuntimeLog = root.__godottsxRecordRuntimeLog;
 
   var typedAbiSdk = root.__minigameRequire("mini-game-host/shared-sdk/godot-typed-abi.js");
   var cachedBridge = null;
   var cachedRuntimeId = 0;
 
   function resolveBridge() {
-    var mainModule = (root.__engine && root.__engine.module) || root.__jsbradgeGodotModule;
-    var dyn = mainModule && mainModule.__jsbradgeDynamicLibraryExports;
-    var staticExports = mainModule && (mainModule.__jsbradgeStaticWasmExports || mainModule.wasmExports);
-    var side = (dyn && (dyn["godot/jsbradge_runtime.wasm"] || dyn["jsbradge_runtime.wasm"])) || staticExports;
-    var runtimeId = side && typeof side.jsbradge_typed_abi_runtime_id === "function"
-      ? (Number(side.jsbradge_typed_abi_runtime_id()) >>> 0)
+    var mainModule = (root.__engine && root.__engine.module) || root.__godottsxGodotModule;
+    var dyn = mainModule && mainModule.__godottsxDynamicLibraryExports;
+    var staticExports = mainModule && (mainModule.__godottsxStaticWasmExports || mainModule.wasmExports);
+    var side = (dyn && (dyn["godot/godottsx_runtime.wasm"] || dyn["godottsx_runtime.wasm"])) || staticExports;
+    var runtimeId = side && typeof side.godottsx_typed_abi_runtime_id === "function"
+      ? (Number(side.godottsx_typed_abi_runtime_id()) >>> 0)
       : 0;
     if (!mainModule || !side || runtimeId <= 0) return null;
     if (cachedBridge && cachedRuntimeId === runtimeId) return cachedBridge;
@@ -270,18 +270,18 @@ function createTestHtml(pckSize) {
         return h ? new Uint8Array(h.buffer) : undefined;
       }
     });
-    mod._malloc = side.jsbradge_typed_abi_alloc;
-    mod._free = side.jsbradge_typed_abi_free;
+    mod._malloc = side.godottsx_typed_abi_alloc;
+    mod._free = side.godottsx_typed_abi_free;
     cachedBridge = typedAbiSdk.createTypedAbiBridge({ module: mod });
     cachedRuntimeId = runtimeId;
     return cachedBridge;
   }
 
-  root.__jsbradgeReceiveGodotEvent = function (rawEvent) {
+  root.__godottsxReceiveGodotEvent = function (rawEvent) {
     var ev = typeof rawEvent === "string" ? JSON.parse(rawEvent) : rawEvent;
     if (Array.isArray(ev)) ev = ev[0];
-    if (ev && typeof root.__jsbradgeForwardMiniGameGodotEvent === "function") {
-      root.__jsbradgeForwardMiniGameGodotEvent(ev, resolveBridge);
+    if (ev && typeof root.__godottsxForwardMiniGameGodotEvent === "function") {
+      root.__godottsxForwardMiniGameGodotEvent(ev, resolveBridge);
     }
   };
 
@@ -292,8 +292,8 @@ function createTestHtml(pckSize) {
     mainPack: "godot/index.pck",
     staticSingleWasm: ${JSON.stringify(isStaticSingleWasm)},
     hasSideWasm: ${JSON.stringify(!isStaticSingleWasm)},
-    dynamicLibraries: ${isStaticSingleWasm ? "[]" : '["godot/index.side.wasm", "godot/jsbradge_runtime.wasm"]'},
-    gdextensionLibs: ${isStaticSingleWasm ? "[]" : '["godot/jsbradge_runtime.wasm"]'},
+    dynamicLibraries: ${isStaticSingleWasm ? "[]" : '["godot/index.side.wasm", "godot/godottsx_runtime.wasm"]'},
+    gdextensionLibs: ${isStaticSingleWasm ? "[]" : '["godot/godottsx_runtime.wasm"]'},
     canvasResizePolicy: 0,
     focusCanvas: true,
     fileSizes: { "godot/index.pck": ${Number(pckSize)}, "godot/index.wasm": 1508661 },
@@ -317,7 +317,7 @@ function createTestHtml(pckSize) {
 }
 
 async function runInteractiveChromeBasketballSession(url, profileDir) {
-  const useSwiftShader = (process.env.JSBRADGE_WEBGL_USE_SWIFTSHADER || "") === "1";
+  const useSwiftShader = (process.env.GODOTTSX_WEBGL_USE_SWIFTSHADER || "") === "1";
   const args = [
     "--headless=new",
     "--window-size=960,540",
@@ -455,8 +455,8 @@ async function runInteractiveChromeBasketballSession(url, profileDir) {
         await delay(2200);
         firstBallPos = await evalJson(cdp, `(function () {
           try {
-            var gmMod = globalThis.__minigameRequire("jsbradge_minigame_js_resources/JSGameManager.js");
-            var godotMod = globalThis.__minigameRequire("jsbradge_minigame_js_resources/jsbradge/godot.js");
+            var gmMod = globalThis.__minigameRequire("godottsx_minigame_js_resources/JSGameManager.js");
+            var godotMod = globalThis.__minigameRequire("godottsx_minigame_js_resources/godottsx/godot.js");
             var mgr = gmMod && gmMod.JSGameManager && gmMod.JSGameManager.instance;
             if (!mgr || !mgr.root || !godotMod || !godotMod.Node3D) return null;
             var node = mgr.root.getNode("basketball_ball_1");
@@ -513,10 +513,10 @@ async function evalJson(cdp, expression, awaitPromise = false) {
 function killScopedChromeProcesses(profileDir) {
   const env = {
     ...process.env,
-    JSBRADGE_MINIGAME_CHROME_PROFILE: path.basename(path.resolve(profileDir)),
+    GODOTTSX_MINIGAME_CHROME_PROFILE: path.basename(path.resolve(profileDir)),
   };
   const script = [
-    "$profileName = $env:JSBRADGE_MINIGAME_CHROME_PROFILE",
+    "$profileName = $env:GODOTTSX_MINIGAME_CHROME_PROFILE",
     "$targets = Get-CimInstance Win32_Process | Where-Object {",
     "  $_.Name -eq 'chrome.exe' -and $_.CommandLine -and $_.CommandLine.Contains($profileName)",
     "}",

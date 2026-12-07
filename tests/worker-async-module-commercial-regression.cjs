@@ -26,14 +26,14 @@ ${build.stderr}`,
   const asyncModules = await import("../dist/js-core/async-module-loader.js");
   const index = await import("../dist/js-core/index.js");
 
-  assert.equal(typeof index.createJsBradgeWorkerRuntime, "function");
+  assert.equal(typeof index.createGodotTSXWorkerRuntime, "function");
   assert.equal(typeof index.createAsyncModuleLoader, "function");
 
-  const unsupportedWechat = workerRuntime.createJsBradgeWorkerRuntime({
+  const unsupportedWechat = workerRuntime.createGodotTSXWorkerRuntime({
     platform: "wechat",
     globalScope: {},
   });
-  assert.equal(unsupportedWechat.contract, "jsbradge-worker-runtime-v1");
+  assert.equal(unsupportedWechat.contract, "godottsx-worker-runtime-v1");
   assert.equal(unsupportedWechat.workerSupported, false);
   assert.equal(unsupportedWechat.diagnostics[0].code, "JSB_WORKER_UNSUPPORTED");
   assert.throws(
@@ -64,7 +64,7 @@ ${build.stderr}`,
     }
   }
 
-  const nativeRuntime = workerRuntime.createJsBradgeWorkerRuntime({
+  const nativeRuntime = workerRuntime.createGodotTSXWorkerRuntime({
     platform: "windows",
     globalScope: { Worker: FakeWorker },
   });
@@ -73,13 +73,13 @@ ${build.stderr}`,
   worker.post({ type: "tick", payload: { dt: 16 } });
   assert.deepEqual(workerEvents[0], ["construct", "res://workers/ai.js"]);
   assert.deepEqual(workerEvents[1][0], "post");
-  assert.equal(workerEvents[1][1].contract, "jsbradge-worker-message-v1");
+  assert.equal(workerEvents[1][1].contract, "godottsx-worker-message-v1");
   assert.equal(workerEvents[1][1].moduleId, "ai.worker");
   worker.terminate();
 
   const manifest = asyncModules.createAsyncModuleManifest({
     schemaVersion: 1,
-    contract: "jsbradge-async-module-v1",
+    contract: "godottsx-async-module-v1",
     modules: [
       {
         id: "combat.rules",

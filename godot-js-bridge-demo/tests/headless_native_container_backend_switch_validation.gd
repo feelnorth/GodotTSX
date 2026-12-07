@@ -7,7 +7,7 @@ const SET_META_METHOD_ID := 215609
 
 
 func _init() -> void:
-	var runtime := JsBradgeRuntime.new()
+	var runtime := GodotTSXRuntime.new()
 	runtime.name = "NativeContainerBackendSwitchRuntime"
 	root.add_child(runtime)
 	var host := Node.new()
@@ -66,7 +66,7 @@ func _init() -> void:
 
 
 func _load_bundle(
-		runtime: JsBradgeRuntime,
+		runtime: GodotTSXRuntime,
 		fixture_dir: String,
 		name: String,
 		engine: String,
@@ -76,17 +76,17 @@ func _load_bundle(
 	var bundle_dir := fixture_dir.path_join(name)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(bundle_dir))
 	var entry_file := FileAccess.open(bundle_dir.path_join("entry.js"), FileAccess.WRITE)
-	entry_file.store_string("globalThis.__jsbradgeNativeBundleManifest = %s;\n%s" % [JSON.stringify({
+	entry_file.store_string("globalThis.__godottsxNativeBundleManifest = %s;\n%s" % [JSON.stringify({
 		"hostHandle": host_handle
 	}), source])
 	entry_file.close()
-	var manifest_path := bundle_dir.path_join("jsbradge.bundle.json")
+	var manifest_path := bundle_dir.path_join("godottsx.bundle.json")
 	var manifest_file := FileAccess.open(manifest_path, FileAccess.WRITE)
 	manifest_file.store_string(JSON.stringify({
 		"name": name,
 		"entry": "entry.js",
 		"hostHandle": host_handle,
-		"runtimeContract": "jsbradge-jsenv-v1"
+		"runtimeContract": "godottsx-jsenv-v1"
 	}))
 	manifest_file.close()
 	var result: Dictionary = runtime.load_bundle_manifest({
@@ -110,10 +110,10 @@ func _retain_source() -> String:
 	return """
 "use strict";
 (function retainNativeContainerWrapper() {
-  const typed = globalThis.__jsbradgeTypedGodot;
-  const manifest = globalThis.__jsbradgeNativeBundleManifest || {};
+  const typed = globalThis.__godottsxTypedGodot;
+  const manifest = globalThis.__godottsxNativeBundleManifest || {};
   const host = typed.wrap(1000, manifest.hostHandle);
-  globalThis.__jsbradgeRetainedBackendSwitchWrapper = host.call(215611, "packed_source");
+  globalThis.__godottsxRetainedBackendSwitchWrapper = host.call(215611, "packed_source");
   host.call(215609, "backend_switch_stage", "retained");
 })();
 """
@@ -123,8 +123,8 @@ func _quickjs_source() -> String:
 	return """
 "use strict";
 (function confirmQuickJsSwitch() {
-  const typed = globalThis.__jsbradgeTypedGodot;
-  const manifest = globalThis.__jsbradgeNativeBundleManifest || {};
+  const typed = globalThis.__godottsxTypedGodot;
+  const manifest = globalThis.__godottsxNativeBundleManifest || {};
   const host = typed.wrap(1000, manifest.hostHandle);
   host.call(215609, "backend_switch_stage", "quickjs");
 })();
@@ -135,8 +135,8 @@ func _probe_source() -> String:
 	return """
 "use strict";
 (function probeRetainedNativeContainerWrapper() {
-  const typed = globalThis.__jsbradgeTypedGodot;
-  const manifest = globalThis.__jsbradgeNativeBundleManifest || {};
+  const typed = globalThis.__godottsxTypedGodot;
+  const manifest = globalThis.__godottsxNativeBundleManifest || {};
   const host = typed.wrap(1000, manifest.hostHandle);
   const freshWrappers = [];
   for (let index = 0; index < 4096; index += 1) {
@@ -144,13 +144,13 @@ func _probe_source() -> String:
   }
   let message = "";
   try {
-    const value = globalThis.__jsbradgeRetainedBackendSwitchWrapper.get(0);
+    const value = globalThis.__godottsxRetainedBackendSwitchWrapper.get(0);
     message = "unexpected-success:" + String(value);
   } catch (error) {
     message = String(error && error.message ? error.message : error);
   }
   host.call(215609, "backend_switch_old_wrapper_message", message);
-  globalThis.__jsbradgeRetainedBackendSwitchWrapper = null;
+  globalThis.__godottsxRetainedBackendSwitchWrapper = null;
 })();
 """
 
