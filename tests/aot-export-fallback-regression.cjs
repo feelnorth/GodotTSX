@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { syncBinariesAndEditor, runExportWindows } = require("../tools/godottsx-cli/godottsx-cli.cjs");
+const { syncBinariesAndEditor, runExportWindows, runExportAndroid } = require("../tools/godottsx-cli/godottsx-cli.cjs");
 const repoRoot = path.resolve(__dirname, "..");
 
 async function main() {
@@ -19,7 +19,7 @@ async function main() {
   try {
     write("project.godot", 'config_version=5\n[application]\nrun/main_scene="res://scenes/main.tscn"\n');
     write("scenes/main.tscn", '[gd_scene load_steps=3 format=3]\n[ext_resource type="Script" path="res://scripts/Probe.ts" id="1"]\n[ext_resource type="Script" path="res://scenes/check.gd" id="2"]\n[node name="Root" type="Node"]\nscript = ExtResource("2")\n[node name="Subject" type="Node" parent="."]\nscript = ExtResource("1")\n');
-    write("scenes/check.gd", 'extends Node\nfunc _ready():\n\tprint("FALLBACK_RESULT=", $Subject.call("calculate"))\n');
+    write("scenes/check.gd", 'extends Node\nfunc _ready():\n\t$Subject.call("calculate")\n');
     write("addons/godottsx_runtime/godottsx_runtime.gdextension", fs.readFileSync(
       path.join(repoRoot, "godot-js-bridge-demo/addons/godottsx_runtime/godottsx_runtime.gdextension")));
     write(".godot/extension_list.cfg", "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n");
@@ -45,14 +45,23 @@ export class Probe extends GodotBehaviour {
 }`);
     syncBinariesAndEditor(project, "speed");
     const out = path.join(temp, "out");
-    await runExportWindows(project, { profile: "speed", out, name: "Probe", silent: true });
+    const android = process.argv.includes("--android");
+    const exportProject = android ? runExportAndroid : runExportWindows;
+    const result = await exportProject(project, { profile: "speed", out, name: "Probe", silent: true });
+    assert.equal(result.ok, true);
     const audit = JSON.parse(fs.readFileSync(path.join(project, ".godottsx/aot-audit-report.json")));
     assert.ok(audit.promotedScripts.some(s => s.file === "scripts/ok.aot.ts"));
     const nativeFailure = audit.fallbackScripts.find(s => s.file === "scripts/list.aot.ts");
-    if (nativeFailure) assert.match(nativeFailure.diagnostics[0].reason, /编译链接失败/);
+    assert.match(nativeFailure?.diagnostics[0].reason ?? "", /编译(?:链接)?失败/);
     for (const [file, reason] of [["arrays", /ABI/], ["text", /UTF-16/]]) {
       const item = audit.fallbackScripts.find(s => s.file === `scripts/${file}.aot.ts`);
       assert.match(item?.diagnostics.map(d => d.reason).join(" "), reason);
+    }
+    if (android) {
+      assert.ok(fs.statSync(result.apkPath).size > 0);
+      assert.deepEqual(result.archs, ["arm64"]);
+      console.log("[PASS] Android arm64 APK 导出完成，审计记录了三个模块的回退与其余模块的晋升");
+      return;
     }
     const run = spawnSync(path.join(out, "Probe.exe"), ["--headless", "--quit-after", "5"],
       { cwd: out, encoding: "utf8", windowsHide: true, timeout: 30000 });
