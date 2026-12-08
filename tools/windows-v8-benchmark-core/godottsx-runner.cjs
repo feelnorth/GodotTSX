@@ -1452,7 +1452,39 @@ func _gpu_name() -> String:
 `;
 }
 
-function benchmarkEntrySource() {
+// 非计时入口复用场景、业务结果和资源清理，只执行一轮，不进入采样控制器。
+function runNonTimingRound(state, round) {
+  const results = new Array(SCENARIOS.length);
+  for (let step = 0; step < SCENARIOS.length; step++) {
+    const index = (round + step) % SCENARIOS.length;
+    const scenario = SCENARIOS[index];
+    state.activeScenarioName = scenario.name;
+    try {
+      const observableResult = executeWithGuaranteedCleanup(() => {
+        if (scenario.prepare) scenario.prepare(state, scenario.iterations);
+        return requireObservableResult(scenario.run(state, scenario.iterations), scenario.name);
+      }, () => {
+        if (scenario.cleanup) scenario.cleanup(state);
+      }, scenario.name);
+      results[index] = { name: scenario.name, iterations: scenario.iterations, observableResult };
+    } finally {
+      state.activeScenarioName = "";
+    }
+  }
+  return results;
+}
+
+function installNonTimingDispatch(root) {
+  root.__godottsxRoutesReady = () => ({ ok: true });
+  root.__godottsxNativeDispatch = event => {
+    if (event.type !== "godottsx.test.nonTimingRound") throw new Error("Unexpected non-timing event: " + event.type);
+    const pending = createSample(event.payload);
+    return executeWithGuaranteedCleanup(() => ({ ok: true, results: pending.results }),
+      () => cleanupSampleResources(pending.resources), "non-timing round");
+  };
+}
+
+function benchmarkEntrySource(nonTiming = false) {
   return String.raw`(function installWindowsV8Benchmark(root) {
   ${executeWithGuaranteedCleanup.toString()}
 
@@ -1675,7 +1707,7 @@ function benchmarkEntrySource() {
         throw new Error("Engine-returned benchmark owner wrapper is missing.");
       }
       resources.ownerNode = ownerNode;
-      const coldStartStartedUsec = Number(Time.getTicksUsec());
+      ${nonTiming ? "const rootNode = new Node3D();" : `const coldStartStartedUsec = Number(Time.getTicksUsec());
       const rootNode = new Node3D();
       const coldStartElapsedUsec = Math.max(
         Number.EPSILON,
@@ -1686,7 +1718,7 @@ function benchmarkEntrySource() {
         className: "Node3D",
         elapsedNs: coldStartElapsedUsec * 1000,
         boundary: "immediately-before-new-through-constructor-return"
-      };
+      };`}
       ownerNode.addChild(rootNode);
       resources.rootAttached = true;
       resources.rootNode = rootNode;
@@ -1745,7 +1777,7 @@ function benchmarkEntrySource() {
       };
       state.commercialChurnCallable = CallableVariant.create(state.signalCallback);
       state.packedDescriptors = createPackedDescriptors();
-      const measurements = warmupScenariosInterleaved(state, SCENARIOS);
+      ${nonTiming ? "return { resources, results: runNonTimingRound(state, context.round) };" : `const measurements = warmupScenariosInterleaved(state, SCENARIOS);
       const scenarios = measureScenariosInterleaved(state, measurements);
       return {
         resources,
@@ -1770,7 +1802,7 @@ function benchmarkEntrySource() {
           coreObservableSink: coreObservableSinkSnapshot(),
           scenarios
         }
-      };
+      };`}
     } catch (error) {
       try {
         cleanupSampleResources(resources);
@@ -2213,7 +2245,7 @@ function benchmarkEntrySource() {
     return Number(Number(value).toFixed(3));
   }
 
-  root.WindowsV8Benchmark = WindowsV8Benchmark;
+  ${nonTiming ? runNonTimingRound.toString() + "\n  (" + installNonTimingDispatch.toString() + ")(root);" : "root.WindowsV8Benchmark = WindowsV8Benchmark;"}
 })(globalThis);
 `;
 }
@@ -2264,6 +2296,7 @@ function round(value) {
 }
 
 module.exports = {
+  nonTimingScenarioEntrySource: () => benchmarkEntrySource(true),
   GODOTTSX_RUNNER_SCENARIOS,
   GODOTTSX_COMMERCIAL_WORKLOAD_SCENARIOS,
   GODOTTSX_BLOCKED_SCENARIOS,
