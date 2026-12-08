@@ -33,10 +33,18 @@ async function main() {
     }
   }
   assert.deepEqual(mismatches, []);
+  for (const op of ["<", "<=", ">", ">="]) {
+    assert.throws(() => compileProjectAotStaticCpp(options(
+      `export function compare(a: string, b: string) { return a ${op} b ? 1 : 0; }`)), /UTF-16/);
+  }
   for (const expression of ["s.length", "s.charCodeAt(1)", "s[1]"]) {
     assert.throws(() => compileProjectAotStaticCpp(options(
       `export function read(s: string) { return ${expression}; }`)), /UTF-16/);
   }
+  assert.throws(() => compileProjectAotStaticCpp(options(
+    'export function loneSurrogate() { return "\\ud800"; }')), /UTF-16/);
+  assert.throws(() => compileProjectAotStaticCpp(options(
+    'export function equal(a: string, b: string) { return a === b; }')), /UTF-16/);
   console.log("[PASS] V8/Wasm AOT 数值边界和 UTF-16 回退");
 }
 

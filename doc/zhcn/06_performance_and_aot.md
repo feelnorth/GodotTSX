@@ -130,6 +130,8 @@ DamageFormula.applyHits(new Float64Array([100, 200]), 50, new Float64Array([20, 
 
    Windows 和 Android V8 的 `@gdclass` 默认以字节码运行。需要验证某个项目的类晋升时，可在导出命令中加入 `--gdclass-aot` 并查看同一份审计报告。
 
+   Web 侧模块和小游戏独立 Wasm 构建也会保留失败模块的 JavaScript 实现，其他合格模块继续编译。源目录下的 `.godottsx/aot-audit-web.json` 和 `.godottsx/aot-audit-minigame.json` 分别记录最终晋升模块和回退原因。
+
 ---
 
 ## 4. 关键工作负载实测参考

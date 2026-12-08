@@ -12,11 +12,12 @@ const {
   selectProjectPureAotFiles,
   compileProjectAotWebSideCpp,
 } = require("../godottsx-aot/compile-ts-aot.cjs");
+const { buildWasmModules, writeWasmAudit } = require("../godottsx-aot/wasm-module-fallback.cjs");
 const { scalarizeTsVectorSource } = require("../godottsx-vector-scalarizer/scalarize-ts-vectors.cjs");
 
 const defaultRoot = path.resolve(__dirname, "..", "..");
 
-function collectProjectAutoAotFiles(root, projectSourceDir) {
+function collectProjectAutoAotFiles(root, projectSourceDir, onFallback) {
   const results = [];
   if (!projectSourceDir || !fs.existsSync(projectSourceDir)) return results;
   const walk = (dir) => {
@@ -43,7 +44,7 @@ function collectProjectAutoAotFiles(root, projectSourceDir) {
     }
   };
   walk(projectSourceDir);
-  return selectProjectPureAotFiles(root, projectSourceDir, results);
+  return selectProjectPureAotFiles(root, projectSourceDir, results, true, onFallback);
 }
 
 function buildSideModuleHybridJsMap(aotFiles, exportedManifestEntries, root) {
@@ -109,29 +110,15 @@ function buildProjectWebSideModuleWasm(options = {}) {
 
   generateWebCompactBindingsData({ root });
 
-  let tempAotDir = "";
-  let aotFiles = [];
-  let aotSideRes = { hasAotModules: false };
-  try {
-    const extraSconsArgs = [];
-    if (projectSourceDir) {
-      aotFiles = collectProjectAutoAotFiles(root, projectSourceDir);
-      if (aotFiles.length > 0) {
-        aotSideRes = compileProjectAotWebSideCpp({ repoRoot: root, aotFiles });
-        if (aotSideRes.hasAotModules) {
-          tempAotDir = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-web-side-aot-"));
-          const cppPath = path.join(tempAotDir, "project_auto_aot_side.cpp");
-          fs.writeFileSync(cppPath, aotSideRes.cppSource, "utf8");
-          extraSconsArgs.push(`project_aot_cpp=${cppPath}`);
-        }
-      }
-    }
-    if (path.resolve(artifactPath) !== path.resolve(defaultArtifactPath)) {
-      fs.mkdirSync(path.dirname(artifactPath), { recursive: true });
-      extraSconsArgs.push(`output_wasm_path=${artifactPath}`);
-    }
-    if (fs.existsSync(artifactPath)) {
-      fs.unlinkSync(artifactPath);
+  const tempAotDir = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-web-side-aot-"));
+  function build(aotFiles) {
+    const generated = compileProjectAotWebSideCpp({ repoRoot: root, aotFiles });
+    const output = path.join(tempAotDir, "godottsx_runtime.wasm");
+    const extraSconsArgs = [`output_wasm_path=${output}`];
+    if (generated.hasAotModules) {
+      const cppPath = path.join(tempAotDir, "project_auto_aot_side.cpp");
+      fs.writeFileSync(cppPath, generated.cppSource, "utf8");
+      extraSconsArgs.push(`project_aot_cpp=${cppPath}`);
     }
 
     const result = process.platform === "win32"
@@ -144,11 +131,22 @@ function buildProjectWebSideModuleWasm(options = {}) {
     }
     if (result.error) throw result.error;
     if (result.status !== 0) {
-      throw new Error(
+      const error = new Error(
         `Web 侧模块 Wasm 编译失败（status=${result.status}）：\n${result.stdout || ""}\n${result.stderr || ""}`,
       );
+      if (/project_auto_aot_side\.cpp:\d+(?::\d+)?: (?:fatal )?error:/.test(result.stderr || "")) error.code = "AOT_BUILD_FAILED";
+      throw error;
     }
-
+    return { generated, wasmBuffer: fs.readFileSync(output) };
+  }
+  try {
+    const fallbackScripts = [];
+    const onFallback = (file, reason) => fallbackScripts.push({ file: file.relPath, diagnostics: [{ reason }] });
+    const candidates = collectProjectAutoAotFiles(root, projectSourceDir, onFallback);
+    const { files: aotFiles, result: { generated: aotSideRes, wasmBuffer } } = buildWasmModules(candidates, build, onFallback);
+    fs.mkdirSync(path.dirname(artifactPath), { recursive: true });
+    fs.writeFileSync(artifactPath, wasmBuffer);
+    const auditPath = projectSourceDir && writeWasmAudit(projectSourceDir, "web", aotFiles, fallbackScripts);
     const writeProvenance =
       options.writeProvenance !== undefined
         ? Boolean(options.writeProvenance)
@@ -168,13 +166,13 @@ function buildProjectWebSideModuleWasm(options = {}) {
       });
     }
 
-    const wasmBuffer = fs.readFileSync(artifactPath);
     const sideModuleHybridJsByRelJs = aotSideRes.hasAotModules
       ? buildSideModuleHybridJsMap(aotFiles, aotSideRes.exportedManifestEntries, root)
       : {};
 
     return {
       wasmPath: artifactPath,
+      auditPath,
       wasmBytes: wasmBuffer.length,
       wasmSha256: crypto.createHash("sha256").update(wasmBuffer).digest("hex"),
       hasAutoAot: Boolean(aotSideRes.hasAotModules),
@@ -185,9 +183,7 @@ function buildProjectWebSideModuleWasm(options = {}) {
       sideModuleHybridJsByRelJs,
     };
   } finally {
-    if (tempAotDir) {
-      fs.rmSync(tempAotDir, { recursive: true, force: true });
-    }
+    fs.rmSync(tempAotDir, { recursive: true, force: true });
   }
 }
 

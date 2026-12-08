@@ -327,6 +327,8 @@ async function testAutoAotWebSideModuleAndMiniGame() {
       "",
     ].join("\n");
     fs.writeFileSync(path.join(srcDir, "bullet_physics.ts"), physicsSource, "utf8");
+    fs.writeFileSync(path.join(srcDir, "text.aot.ts"), "export function lt(a: string, b: string) { return a < b ? 1 : 0; }");
+    fs.writeFileSync(path.join(srcDir, "array.aot.ts"), "export function local(x: number) { const xs: number[] = [x]; return xs ? x : 0; }");
 
     assert.equal(
       canAutoCompileNormalTsModuleAsAot(root, { relPath: "hud_state.ts", sourceText: uiSource }),
@@ -349,6 +351,14 @@ async function testAutoAotWebSideModuleAndMiniGame() {
     assert.equal(sideBuild.hasAutoAot, true);
     assert.equal(sideBuild.exportedFunctionCount, 2);
     assert.deepEqual(sideBuild.autoDetectedModules, ["bullet_physics.ts"]);
+    function checkFallbackAudit(auditPath) {
+      const audit = JSON.parse(fs.readFileSync(auditPath, "utf8"));
+      assert.deepEqual(audit.promotedScripts.map(s => s.file), ["bullet_physics.ts"]);
+      const reasons = new Map(audit.fallbackScripts.map(s => [s.file, s.diagnostics[0].reason]));
+      assert.match(reasons.get("text.aot.ts") || "", /UTF-16/);
+      assert.match(reasons.get("array.aot.ts") || "", /AotVec/);
+    }
+    checkFallbackAudit(sideBuild.auditPath);
 
     const wasmBytes = fs.readFileSync(outSideWasm);
     const abiReport = auditSideModuleAbi(wasmBytes, "godot/godottsx_runtime.wasm");
@@ -427,6 +437,15 @@ async function testAutoAotWebSideModuleAndMiniGame() {
     assert.equal(mgStandalone.aotWasm.mode, "standalone-wasm");
     assert.deepEqual(mgStandalone.aotWasm.autoDetectedModules, ["bullet_physics.ts"]);
     assert.equal(fs.existsSync(path.join(outStandaloneDir, "godottsx_aot.wasm")), true);
+    checkFallbackAudit(mgStandalone.aotWasm.auditPath);
+    for (const output of [outResDir, outStandaloneDir]) {
+      const { lt } = require(path.join(output, "text.aot.js"));
+      const { local } = require(path.join(output, "array.aot.js"));
+      assert.equal(lt("😀", "\uE000"), 1);
+      assert.equal(local(7), 7);
+      assert.equal(lt._s, undefined);
+      assert.equal(local._s, undefined);
+    }
 
     console.log(
       `  -> Side module godottsx_runtime.wasm (${(sideBuild.wasmBytes / 1024).toFixed(1)} KiB) built & executed zero-config plain .ts Auto-AOT + Vector3 SIMD.`,

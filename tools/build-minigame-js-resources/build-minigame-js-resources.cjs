@@ -6,6 +6,7 @@ const {
   selectProjectPureAotFiles,
   compileProjectAotWasm,
 } = require("../godottsx-aot/compile-ts-aot.cjs");
+const { buildWasmModules, writeWasmAudit } = require("../godottsx-aot/wasm-module-fallback.cjs");
 const { scalarizeTsVectorSource } = require("../godottsx-vector-scalarizer/scalarize-ts-vectors.cjs");
 
 const NATIVE_CONTAINER_CONSTRUCTORS = Object.freeze([
@@ -127,7 +128,7 @@ function buildMiniGameJsResources(options = {}) {
   }
 }
 
-function collectSourceAotTsFiles(root, sourceDir, options = {}) {
+function collectSourceAotTsFiles(root, sourceDir, options = {}, onFallback) {
   const autoAotEnabled = options.autoAot !== false;
   const results = [];
   const walk = (dir) => {
@@ -146,14 +147,17 @@ function collectSourceAotTsFiles(root, sourceDir, options = {}) {
     }
   };
   walk(sourceDir);
-  return selectProjectPureAotFiles(root, sourceDir, results, autoAotEnabled);
+  return selectProjectPureAotFiles(root, sourceDir, results, autoAotEnabled, onFallback);
 }
 
 function maybeCompileMiniGameAotWasmModules(root, sourceDir, outputDir, options) {
+  const outWasmPath = path.join(outputDir, "godottsx_aot.wasm");
   if (options && options.disableAotWasm === true) {
+    fs.rmSync(outWasmPath, { force: true });
     return null;
   }
   if (options && options.sideModuleHybridJsByRelJs && typeof options.sideModuleHybridJsByRelJs === "object") {
+    fs.rmSync(outWasmPath, { force: true });
     const entries = Object.entries(options.sideModuleHybridJsByRelJs);
     for (const [relJs, hybridSource] of entries) {
       const outJsPath = path.join(outputDir, relJs);
@@ -166,19 +170,19 @@ function maybeCompileMiniGameAotWasmModules(root, sourceDir, outputDir, options)
       rewrittenModules: entries.map(([relJs]) => relJs),
     };
   }
-  const aotFiles = collectSourceAotTsFiles(root, sourceDir, options || {});
-  if (aotFiles.length === 0) {
-    return null;
-  }
-  const wasmRes = compileProjectAotWasm({
+  const fallbackScripts = [];
+  const onFallback = (file, reason) => fallbackScripts.push({ file: file.relPath, diagnostics: [{ reason }] });
+  const candidates = collectSourceAotTsFiles(root, sourceDir, options, onFallback);
+  const { files: aotFiles, result: wasmRes } = buildWasmModules(candidates, files => compileProjectAotWasm({
     repoRoot: root,
-    aotFiles,
+    aotFiles: files,
     wasmBootstrapPath: options?.wasmBootstrapPath || "/godottsx_minigame_js_resources/godottsx_aot.wasm",
-  });
+  }), onFallback);
+  const auditPath = writeWasmAudit(sourceDir, "minigame", aotFiles, fallbackScripts);
   if (!wasmRes.hasAotModules) {
+    fs.rmSync(outWasmPath, { force: true });
     return null;
   }
-  const outWasmPath = path.join(outputDir, "godottsx_aot.wasm");
   fs.writeFileSync(outWasmPath, wasmRes.wasmBuffer);
   for (const [relJs, hybridSource] of Object.entries(wasmRes.minigameHybridJsByRelJs)) {
     const outJsPath = path.join(outputDir, relJs);
@@ -187,6 +191,7 @@ function maybeCompileMiniGameAotWasmModules(root, sourceDir, outputDir, options)
   }
   return {
     mode: "standalone-wasm",
+    auditPath,
     wasmFile: "godottsx_aot.wasm",
     wasmBytes: wasmRes.wasmBytes,
     wasmSha256: wasmRes.wasmSha256,

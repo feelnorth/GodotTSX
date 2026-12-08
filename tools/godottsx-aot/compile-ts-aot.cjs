@@ -103,6 +103,11 @@ function canAutoCompileNormalTsModuleAsAot(repoRoot, fileInfo, options = {}) {
   return canCompilePureModule(ts, fileInfo, options.onReject);
 }
 
+function isRelationalOperator(ts, op) {
+  return [ts.SyntaxKind.LessThanToken, ts.SyntaxKind.LessThanEqualsToken,
+    ts.SyntaxKind.GreaterThanToken, ts.SyntaxKind.GreaterThanEqualsToken].includes(op);
+}
+
 function canCompilePureModule(ts, fileInfo, onReject) {
   try {
     const probe = compileAotTsFilesToCppSource({
@@ -623,6 +628,19 @@ function compileAotTsFilesToCppSource({
       return isAsciiLiteralOrConst(decl.initializer, seen);
     }
     function validateStringOperation(node) {
+      if (ts.isStringLiteralLike(node) && /[\uD800-\uDFFF]/u.test(node.text)) {
+        throw new Error(`AOT 模块 ${fileInfo.relPath} 的孤立代理项需要 UTF-16 字符串语义`);
+      }
+      if (ts.isBinaryExpression(node)) {
+        const op = node.operatorToken.kind;
+        const equality = [ts.SyntaxKind.EqualsEqualsToken, ts.SyntaxKind.EqualsEqualsEqualsToken,
+          ts.SyntaxKind.ExclamationEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken].includes(op);
+        if ((isRelationalOperator(ts, op) || equality) &&
+            ((checker.getTypeAtLocation(node.left).flags | checker.getTypeAtLocation(node.right).flags) & ts.TypeFlags.StringLike) &&
+            (!equality || (!isAsciiLiteralOrConst(node.left) && !isAsciiLiteralOrConst(node.right)))) {
+          throw new Error(`AOT 模块 ${fileInfo.relPath} 的字符串比较需要 UTF-16 语义：${node.getText(sf)}`);
+        }
+      }
       if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
         const receiver = node.expression;
         if (checker.getTypeAtLocation(receiver).flags & ts.TypeFlags.StringLike) {
@@ -1168,6 +1186,9 @@ function compileAotTsFilesToCppSource({
 
     const emitBinaryPureOp = (op, lhsCode, lhsKind, rhsCode, rhsKind, hctx = null) => {
       const inLoop = Boolean(hctx && hctx.loopDepth > 0);
+      if ((lhsKind === "string" || rhsKind === "string") && isRelationalOperator(ts, op)) {
+        throw new Error(`AOT 模块 ${fileInfo.relPath} 的字符串关系运算需要 UTF-16 比较`);
+      }
       switch (op) {
         case ts.SyntaxKind.PlusToken:
           if (lhsKind === "string" || rhsKind === "string") {
@@ -5133,9 +5154,11 @@ function compileProjectAotWasm({
     });
     if (res.error) throw res.error;
     if (res.status !== 0 || !fs.existsSync(outWasmPath)) {
-      throw new Error(
+      const error = new Error(
         `*.aot.ts -> Wasm SIMD 编译失败（退出码=${res.status}）：\n${res.stdout || ""}\n${res.stderr || ""}`,
       );
+      if (/aot_unit\.cpp:\d+(?::\d+)?: (?:fatal )?error:/.test(res.stderr || "")) error.code = "AOT_BUILD_FAILED";
+      throw error;
     }
 
     const wasmBuffer = fs.readFileSync(outWasmPath);
@@ -5259,13 +5282,16 @@ function analyzeAndCompileProjectMonolithicAot(options = {}) {
   });
 }
 
-function selectProjectPureAotFiles(repoRoot, projectDir, allTsFiles, autoAot = true) {
+function selectProjectPureAotFiles(repoRoot, projectDir, allTsFiles, autoAot = true, onFallback) {
   const ts = loadTypeScriptCompiler(repoRoot);
   const kernels = autoAot ? collectAotKernelUses({ ts, repoRoot, projectDir, allTsFiles }) : new Map();
   const selected = [];
   for (const file of allTsFiles) {
     const explicit = isAotTsFile(file.relPath, file.sourceText);
-    if (explicit || (autoAot && canAutoCompileNormalTsModuleAsAot(repoRoot, file, { kernels: kernels.get(file.relPath) }))) {
+    const onReject = onFallback && (reason => onFallback(file, reason));
+    const eligible = explicit ? (!onFallback || canCompilePureModule(ts, file, onReject))
+      : autoAot && canAutoCompileNormalTsModuleAsAot(repoRoot, file, { kernels: kernels.get(file.relPath), onReject });
+    if (eligible) {
       selected.push({ ...file, autoDetected: !explicit });
     }
   }
