@@ -3039,6 +3039,7 @@ GodotTSXAotDispatchFn g_static_aot_dispatcher = nullptr;
 uint32_t g_static_aot_slot_mask = 0u;
 uint64_t g_static_aot_const_key = 0ull;
 std::atomic<uint32_t> g_active_aot_invocations{0};
+std::atomic<bool> g_aot_unmap_waiting{false};
 std::mutex g_aot_unmap_wait_mutex;
 std::condition_variable g_aot_unmap_cv;
 
@@ -3078,11 +3079,13 @@ GodotTSXAotHostApi g_aot_host_api = {
 
 void unmap_aot_module_locked() noexcept {
   g_active_aot_dispatcher.store(nullptr, std::memory_order_seq_cst);
-  if (g_active_aot_invocations.load(std::memory_order_acquire) != 0u) {
+  if (g_active_aot_invocations.load(std::memory_order_seq_cst) != 0u) {
     std::unique_lock<std::mutex> wlock(g_aot_unmap_wait_mutex);
+    g_aot_unmap_waiting.store(true, std::memory_order_seq_cst);
     g_aot_unmap_cv.wait(wlock, []() {
-      return g_active_aot_invocations.load(std::memory_order_acquire) == 0u;
+      return g_active_aot_invocations.load(std::memory_order_seq_cst) == 0u;
     });
+    g_aot_unmap_waiting.store(false, std::memory_order_seq_cst);
   }
   g_aot_host_api.session_slot_mask = 0u;
   g_aot_host_api.rt_zero = 0u;
@@ -4035,12 +4038,12 @@ bool godottsx_try_acquire_aot_invocation(
   if (g_shipping_security_tripped.load(std::memory_order_relaxed) != 0u) {
     return false;
   }
-  g_active_aot_invocations.fetch_add(1u, std::memory_order_acq_rel);
+  g_active_aot_invocations.fetch_add(1u, std::memory_order_seq_cst);
   if (g_shipping_security_tripped.load(std::memory_order_acquire) != 0u) {
     godottsx_release_aot_invocation();
     return false;
   }
-  GodotTSXAotDispatchFn fn = g_active_aot_dispatcher.load(std::memory_order_acquire);
+  GodotTSXAotDispatchFn fn = g_active_aot_dispatcher.load(std::memory_order_seq_cst);
   if (fn == nullptr) {
     godottsx_release_aot_invocation();
     return false;
@@ -4051,7 +4054,8 @@ bool godottsx_try_acquire_aot_invocation(
 }
 
 void godottsx_release_aot_invocation() noexcept {
-  if (g_active_aot_invocations.fetch_sub(1u, std::memory_order_acq_rel) == 1u) {
+  if (g_active_aot_invocations.fetch_sub(1u, std::memory_order_seq_cst) == 1u &&
+      g_aot_unmap_waiting.load(std::memory_order_seq_cst)) {
     std::lock_guard<std::mutex> wlock(g_aot_unmap_wait_mutex);
     g_aot_unmap_cv.notify_all();
   }

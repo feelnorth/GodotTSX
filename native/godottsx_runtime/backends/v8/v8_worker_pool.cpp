@@ -1837,9 +1837,13 @@ void v8_native_aot_sync_dispatch_callback(const v8::FunctionCallbackInfo<v8::Val
   }
 
   std::vector<std::string> temp_utf8_strings;
-  temp_utf8_strings.reserve(static_cast<size_t>(std::max(0, user_argc)));
   for (int i = 0; i < user_argc; ++i) {
-    if (!extract_v8_aot_arg_value(isolate, context, args[i + 1], argv_ptr[i], temp_utf8_strings, nullptr)) {
+    const v8::Local<v8::Value> value = args[i + 1];
+    if (value->IsString() && temp_utf8_strings.empty()) {
+      // 已写入 argv 的小字符串指针在整次同步调用内保持稳定。
+      temp_utf8_strings.reserve(static_cast<size_t>(user_argc - i));
+    }
+    if (!extract_v8_aot_arg_value(isolate, context, value, argv_ptr[i], temp_utf8_strings, nullptr)) {
       return;
     }
   }
