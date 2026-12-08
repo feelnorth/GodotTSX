@@ -27,17 +27,19 @@ async function main() {
     write("scripts/text.aot.ts", "export function code(s: string): number { return s.length + s.charCodeAt(1); }");
     // 当前生成器能处理这个 AST，但本机 C++ 不接受其生成的数组到布尔转换。
     write("scripts/list.aot.ts", "export function localList(x: number): number { const xs: number[] = [x]; return xs ? x : 0; }");
-    write("scripts/ok.aot.ts", "export function twice(x: number): number { return x * 2; }");
+    write("scripts/ok.aot.ts", 'export function twice(x: number): number { return x * 2; }\nexport function render(x: number): string { return "" + x; }');
     write("scripts/Probe.ts", `import { GodotBehaviour, gdclass } from "godottsx/godot";
 import { sum } from "./arrays.aot";
 import { code } from "./text.aot";
 import { localList } from "./list.aot";
-import { twice } from "./ok.aot";
+import { twice, render } from "./ok.aot";
 @gdclass({ name: "Probe", base: "Node"})
 export class Probe extends GodotBehaviour {
   calculate(): number {
     try {
       const value = sum([2,3]) + localList(3) + twice(4) + code("中😀");
+      console.log("AOT_DECIMALS=" + [0.1, 0.1 + 0.2, -0, 1e-7, 1e-6, 1e20, 1e21,
+        Infinity, -Infinity, NaN, Number.MIN_VALUE, Number.MAX_VALUE].map(x => render(x)).join("|"));
       console.log("FALLBACK_RESULT=" + value);
       return value;
     } catch (e) { console.log("FALLBACK_ERROR=" + String(e)); return -1; }
@@ -66,6 +68,9 @@ export class Probe extends GodotBehaviour {
     const run = spawnSync(path.join(out, "Probe.exe"), ["--headless", "--quit-after", "5"],
       { cwd: out, encoding: "utf8", windowsHide: true, timeout: 30000 });
     assert.equal(run.status, 0, run.stderr);
+    assert.equal(run.stdout.match(/AOT_DECIMALS=([^\r\n]+)/)?.[1],
+      [0.1, 0.1 + 0.2, -0, 1e-7, 1e-6, 1e20, 1e21, Infinity, -Infinity, NaN,
+        Number.MIN_VALUE, Number.MAX_VALUE].map(String).join("|"));
     assert.ok(run.stdout.includes("FALLBACK_RESULT=" + (16 + "中😀".length + "中😀".charCodeAt(1))), run.stdout + "\n" + run.stderr);
     console.log("[PASS] 单个 AOT 模块回退后其余模块仍晋升，导出的场景运行结果正确");
   } finally {

@@ -1,4 +1,5 @@
 #include "godottsx_bundle_crypto.h"
+#include "godottsx_js_number_format.h"
 #include "godottsx_ed25519.h"
 
 #include <godot_cpp/classes/dir_access.hpp>
@@ -3022,10 +3023,7 @@ const char *aot_host_stage_return_str(const char *p, uint32_t len) {
 
 const char *aot_host_f64_to_str(double v, uint32_t *out_len) {
   thread_local char tls_num_buf[64] = {};
-  const int n = std::snprintf(tls_num_buf, sizeof(tls_num_buf), "%.17g", v);
-  const uint32_t ulen = (n > 0 && static_cast<size_t>(n) < sizeof(tls_num_buf))
-      ? static_cast<uint32_t>(n)
-      : 0u;
+  const uint32_t ulen = static_cast<uint32_t>(godottsx_format_js_number(v, tls_num_buf));
   if (out_len != nullptr) {
     *out_len = ulen;
   }
