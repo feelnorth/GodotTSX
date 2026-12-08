@@ -54,7 +54,7 @@
 npm run godottsx -- init --project E:/my_godot_game
 ```
 
-> 已有项目后续更新运行时底座或 `.d.ts` 声明时，执行 `npm run godottsx -- upgrade --project E:/my_godot_game` 即可安全升级，不会改动 `scripts/` 下的业务代码。
+> 升级已有项目时，原生库和 SDK 必须使用同一版本。可先运行 `npm run godottsx -- upgrade --project E:/my_godot_game --dry-run` 预览脚本迁移，再去掉 `--dry-run` 执行升级。已发行的包需要用新版本重新打包或重新导出，热更新补丁也需要用新版本重新构建。
 
 ### 2. 编写第一个 TypeScript 组件
 
@@ -276,7 +276,7 @@ GodotTSX Studio (Godot 编辑器底部停靠栏)
 | 命令 | 用途说明 |
 | :--- | :--- |
 | `npm run godottsx -- init --project <dir>` | 初始化 Godot 工程，注入插件、`.d.ts` 声明、TS 配置与 VS Code `F5` 调试配置 |
-| `npm run godottsx -- upgrade --project <dir>` | 无损升级已有工程的运行时插件与 SDK 类型声明 |
+| `npm run godottsx -- upgrade --project <dir>` | 升级运行时与 SDK 并迁移旧方法，可用 `--dry-run` 预览 |
 | `npm run godottsx -- new-script --project <dir> --name <Cls>` | 快速生成带 `@gdclass` 装饰器的 TypeScript 组件脚本 |
 | `npm run godottsx -- bundle --project <dir> --sourcemap --watch` | 开启毫秒级单文件增量编译与运行期保状态 HMR |
 | `npm run godottsx -- export-windows --project <dir> --trim-bindings` | 一键导出商业加密版 Windows 可执行包（含 `ts2cpp` AOT 与 C++ 绑定按需裁剪） |

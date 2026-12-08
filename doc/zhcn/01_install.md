@@ -68,11 +68,14 @@ npm install <package-name>
 
 ## 5. 升级已有项目的 GodotTSX 版本
 
-当后续需要更新 GodotTSX 运行时动态库或 `.d.ts` 声明文件时，运行 `upgrade` 命令即可安全更新底座（不会修改 `scripts/` 下的业务代码）：
+原生库和 SDK 必须一起升级。先预览旧生命周期方法的迁移，再执行升级。命令会列出需要手动处理的位置。
 
 ```bash
+npm run godottsx -- upgrade --project E:/my_godot_game --dry-run
 npm run godottsx -- upgrade --project E:/my_godot_game
 ```
+
+已发行的包需要用新版本重新打包或重新导出。热更新补丁也要用新版本重新构建。
 
 ---
 
