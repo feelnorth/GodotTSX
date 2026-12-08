@@ -6,10 +6,9 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { runBundleOnce, syncBinariesAndEditor } = require("../tools/godottsx-cli/godottsx-cli.cjs");
+const { runBundleOnce } = require("../tools/godottsx-cli/godottsx-cli.cjs");
 const { resolveGodotEditorExecutable } = require("../tools/godottsx-bundle-crypto/godottsx-bundle-crypto.cjs");
-const { windowsV8RuntimeArtifactDefinition } = require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
-const root = path.resolve(__dirname, "..");
+const { copyRequiredProjectFiles } = require("../tools/windows-v8-benchmark-core/godottsx-runner.cjs");
 
 async function main() {
   const project = fs.mkdtempSync(path.join(os.tmpdir(), "gdtsx-owned-nodes-"));
@@ -19,9 +18,10 @@ async function main() {
     fs.writeFileSync(file, data);
   };
   try {
-    const ext = "addons/godottsx_runtime/godottsx_runtime.gdextension";
-    write(ext, fs.readFileSync(path.join(root, "godot-js-bridge-demo", ext)));
-    write(".godot/extension_list.cfg", "res://" + ext + "\n");
+    copyRequiredProjectFiles(project, {
+      bindingProfile: "speed", expectedTestProbes: true, typedHostMode: "public-gdextension",
+      runtimeArtifactPath: process.env.GODOTTSX_PUBLIC_NONTIMING_RUNTIME_PATH,
+    });
     write("project.godot", 'config_version=5\n[application]\nrun/main_scene="res://main.tscn"\n');
     write("scripts/Creator.ts", `import { Node, Node3D, Control, Vector2, GodotBehaviour, gdclass } from "godottsx/godot";
 @gdclass({name:"Creator",base:"Node"})
@@ -82,12 +82,7 @@ func _process(_dt):
 		$Creator.call("measureVectors")
 		get_tree().quit()
 `);
-    syncBinariesAndEditor(project, "speed");
     await runBundleOnce(project, { profile: "speed", release: true, silent: true });
-    const artifact = windowsV8RuntimeArtifactDefinition(root, { bindingProfile: "speed", testProbes: true });
-    for (const config of ["debug", "release"]) {
-      fs.copyFileSync(artifact.artifactPath, path.join(project, "addons/godottsx_runtime/bin/windows", config, "godottsx_runtime.dll"));
-    }
     const run = spawnSync(resolveGodotEditorExecutable(), ["--headless", "--fixed-fps", "60", "--quit-after", "25"], { cwd: project, windowsHide: true, timeout: 180000, encoding: "utf8" });
     const log = run.stdout + "\n" + run.stderr;
     assert.equal(run.status, 0, log);
