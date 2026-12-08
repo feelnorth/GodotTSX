@@ -66,13 +66,13 @@ async function runHotReloadAndSignalsScenario(variant) {
         "",
         "  private ticks = 0;",
         "",
-        "  Start(): void {",
+        "  _ready(): void {",
         '    this.emitSignal("onDamaged", 42, "boss");',
         '    this.emitSignal("onReadyOnce");',
         '    console.log("hmr_start:" + JSON.stringify({ ver: "v1", speed: this.speed }));',
         "  }",
         "",
-        "  Update(_dt: number): void {",
+        "  _process(_dt: number): void {",
         "    this.ticks += 1;",
         '    console.log("hmr_tick:" + JSON.stringify({ ver: "v1", speed: this.speed, ticks: this.ticks }));',
         "  }",
@@ -343,14 +343,14 @@ async function runHotReloadAndSignalsScenario(variant) {
     assert.match(output, /HMRLOG:hmr_tick:\{"ver":"v2","speed":555,/);
     assert.match(output, /HMRLOG:hmr_tick:\{"ver":"v3","speed":777,/);
 
-    // Ensure Start() only ran ONCE (v1) during hot-require updates and private ticks kept accumulating without resetting to 1
+    // Ensure _ready() only ran ONCE (v1) during hot-require updates and private ticks kept accumulating without resetting to 1
     const lines = output.split(/\r?\n/).filter((l) => l.startsWith("HMRLOG:"));
     const startLinesBeforeEntryRb = [];
     for (const l of lines) {
       if (l.includes('"ver":"v3"')) break;
       if (l.startsWith("HMRLOG:hmr_start:")) startLinesBeforeEntryRb.push(l);
     }
-    assert.equal(startLinesBeforeEntryRb.length, 1, `Start() must NOT re-run during hot-require HMR:\n${output}`);
+    assert.equal(startLinesBeforeEntryRb.length, 1, `_ready() must NOT re-run during hot-require HMR:\n${output}`);
     const v2TickMatches = lines
       .filter((l) => l.startsWith("HMRLOG:hmr_tick:") && l.includes('"ver":"v2"'))
       .map((l) => JSON.parse(l.slice("HMRLOG:hmr_tick:".length)).ticks);

@@ -46,11 +46,35 @@ function constructTypedGodotObject(ctor, nativeObject, classId) {
     return (0, godot_typed_internal_js_1.materializeTypedObject)(ctor, nativeObject, classId ?? ctor.typedClassId);
 }
 class Vector3 {
-    constructor(x, y, z) {
+    constructor(x = 0, y = 0, z = 0) {
         this.x = x;
         this.y = y;
         this.z = z;
         this.__godotType = "Vector3";
+    }
+    add(other) {
+        return new Vector3(this.x + other.x, this.y + other.y, this.z + other.z);
+    }
+    sub(other) {
+        return new Vector3(this.x - other.x, this.y - other.y, this.z - other.z);
+    }
+    mul(other) {
+        if (typeof other === "number") {
+            return new Vector3(this.x * other, this.y * other, this.z * other);
+        }
+        return new Vector3(this.x * other.x, this.y * other.y, this.z * other.z);
+    }
+    scale(scalar) {
+        return new Vector3(this.x * scalar, this.y * scalar, this.z * scalar);
+    }
+    div(other) {
+        if (typeof other === "number") {
+            return new Vector3(this.x / other, this.y / other, this.z / other);
+        }
+        return new Vector3(this.x / other.x, this.y / other.y, this.z / other.z);
+    }
+    neg() {
+        return new Vector3(-this.x, -this.y, -this.z);
     }
     toTypedBuffer(target, offset) {
         target[offset] = this.x;
@@ -65,11 +89,43 @@ class Vector3 {
     }
 }
 exports.Vector3 = Vector3;
+Vector3.ZERO = Object.freeze(new Vector3(0, 0, 0));
+Vector3.ONE = Object.freeze(new Vector3(1, 1, 1));
+Vector3.UP = Object.freeze(new Vector3(0, 1, 0));
+Vector3.DOWN = Object.freeze(new Vector3(0, -1, 0));
+Vector3.FORWARD = Object.freeze(new Vector3(0, 0, -1));
+Vector3.BACK = Object.freeze(new Vector3(0, 0, 1));
+Vector3.LEFT = Object.freeze(new Vector3(-1, 0, 0));
+Vector3.RIGHT = Object.freeze(new Vector3(1, 0, 0));
 class Vector2 {
-    constructor(x, y) {
+    constructor(x = 0, y = 0) {
         this.x = x;
         this.y = y;
         this.__godotType = "Vector2";
+    }
+    add(other) {
+        return new Vector2(this.x + other.x, this.y + other.y);
+    }
+    sub(other) {
+        return new Vector2(this.x - other.x, this.y - other.y);
+    }
+    mul(other) {
+        if (typeof other === "number") {
+            return new Vector2(this.x * other, this.y * other);
+        }
+        return new Vector2(this.x * other.x, this.y * other.y);
+    }
+    scale(scalar) {
+        return new Vector2(this.x * scalar, this.y * scalar);
+    }
+    div(other) {
+        if (typeof other === "number") {
+            return new Vector2(this.x / other, this.y / other);
+        }
+        return new Vector2(this.x / other.x, this.y / other.y);
+    }
+    neg() {
+        return new Vector2(-this.x, -this.y);
     }
     toTypedBuffer(target, offset) {
         target[offset] = this.x;
@@ -83,13 +139,43 @@ class Vector2 {
     }
 }
 exports.Vector2 = Vector2;
+Vector2.ZERO = Object.freeze(new Vector2(0, 0));
+Vector2.ONE = Object.freeze(new Vector2(1, 1));
+Vector2.UP = Object.freeze(new Vector2(0, -1));
+Vector2.DOWN = Object.freeze(new Vector2(0, 1));
+Vector2.LEFT = Object.freeze(new Vector2(-1, 0));
+Vector2.RIGHT = Object.freeze(new Vector2(1, 0));
 class Color {
-    constructor(r, g, b, a = 1) {
+    constructor(r = 0, g = 0, b = 0, a = 1) {
         this.r = r;
         this.g = g;
         this.b = b;
         this.a = a;
         this.__godotType = "Color";
+    }
+    add(other) {
+        return new Color(this.r + other.r, this.g + other.g, this.b + other.b, this.a + other.a);
+    }
+    sub(other) {
+        return new Color(this.r - other.r, this.g - other.g, this.b - other.b, this.a - other.a);
+    }
+    mul(other) {
+        if (typeof other === "number") {
+            return new Color(this.r * other, this.g * other, this.b * other, this.a * other);
+        }
+        return new Color(this.r * other.r, this.g * other.g, this.b * other.b, this.a * other.a);
+    }
+    scale(scalar) {
+        return new Color(this.r * scalar, this.g * scalar, this.b * scalar, this.a * scalar);
+    }
+    div(other) {
+        if (typeof other === "number") {
+            return new Color(this.r / other, this.g / other, this.b / other, this.a / other);
+        }
+        return new Color(this.r / other.r, this.g / other.g, this.b / other.b, this.a / other.a);
+    }
+    neg() {
+        return new Color(1 - this.r, 1 - this.g, 1 - this.b, 1 - this.a);
     }
     toTypedBuffer(target, offset) {
         target[offset] = this.r;
@@ -135,12 +221,42 @@ class Vector3i {
 }
 exports.Vector3i = Vector3i;
 class Vector4 {
-    constructor(x, y, z, w) {
+    constructor(x = 0, y = 0, z = 0, w = 0) {
         this.x = x;
         this.y = y;
         this.z = z;
         this.w = w;
         this.__godotType = "Vector4";
+    }
+    add(other) {
+        return new Vector4(this.x + other.x, this.y + other.y, this.z + other.z, this.w + other.w);
+    }
+    sub(other) {
+        return new Vector4(this.x - other.x, this.y - other.y, this.z - other.z, this.w - other.w);
+    }
+    mul(other) {
+        if (typeof other === "number") {
+            return new Vector4(this.x * other, this.y * other, this.z * other, this.w * other);
+        }
+        return new Vector4(this.x * other.x, this.y * other.y, this.z * other.z, this.w * other.w);
+    }
+    scale(scalar) {
+        return new Vector4(this.x * scalar, this.y * scalar, this.z * scalar, this.w * scalar);
+    }
+    div(other) {
+        if (typeof other === "number") {
+            return new Vector4(this.x / other, this.y / other, this.z / other, this.w / other);
+        }
+        return new Vector4(this.x / other.x, this.y / other.y, this.z / other.z, this.w / other.w);
+    }
+    neg() {
+        return new Vector4(-this.x, -this.y, -this.z, -this.w);
+    }
+    toTypedBuffer(target, offset) {
+        target[offset] = this.x;
+        target[offset + 1] = this.y;
+        target[offset + 2] = this.z;
+        target[offset + 3] = this.w;
     }
     toArray() {
         return [this.x, this.y, this.z, this.w];
@@ -150,6 +266,8 @@ class Vector4 {
     }
 }
 exports.Vector4 = Vector4;
+Vector4.ZERO = Object.freeze(new Vector4(0, 0, 0, 0));
+Vector4.ONE = Object.freeze(new Vector4(1, 1, 1, 1));
 class Vector4i {
     constructor(x, y, z, w) {
         this.x = x;
@@ -167,7 +285,7 @@ class Vector4i {
 }
 exports.Vector4i = Vector4i;
 class Rect2 {
-    constructor(position, size) {
+    constructor(position = Vector2.ZERO, size = Vector2.ZERO) {
         this.position = position;
         this.size = size;
         this.__godotType = "Rect2";
@@ -200,12 +318,39 @@ class AABB {
 }
 exports.AABB = AABB;
 class Quaternion {
-    constructor(x, y, z, w) {
+    constructor(x = 0, y = 0, z = 0, w = 1) {
         this.x = x;
         this.y = y;
         this.z = z;
         this.w = w;
         this.__godotType = "Quaternion";
+    }
+    add(other) {
+        return new Quaternion(this.x + other.x, this.y + other.y, this.z + other.z, this.w + other.w);
+    }
+    sub(other) {
+        return new Quaternion(this.x - other.x, this.y - other.y, this.z - other.z, this.w - other.w);
+    }
+    mul(other) {
+        if (typeof other === "number") {
+            return new Quaternion(this.x * other, this.y * other, this.z * other, this.w * other);
+        }
+        return new Quaternion(this.w * other.x + this.x * other.w + this.y * other.z - this.z * other.y, this.w * other.y - this.x * other.z + this.y * other.w + this.z * other.x, this.w * other.z + this.x * other.y - this.y * other.x + this.z * other.w, this.w * other.w - this.x * other.x - this.y * other.y - this.z * other.z);
+    }
+    scale(scalar) {
+        return new Quaternion(this.x * scalar, this.y * scalar, this.z * scalar, this.w * scalar);
+    }
+    div(scalar) {
+        return new Quaternion(this.x / scalar, this.y / scalar, this.z / scalar, this.w / scalar);
+    }
+    neg() {
+        return new Quaternion(-this.x, -this.y, -this.z, -this.w);
+    }
+    toTypedBuffer(target, offset) {
+        target[offset] = this.x;
+        target[offset + 1] = this.y;
+        target[offset + 2] = this.z;
+        target[offset + 3] = this.w;
     }
     toArray() {
         return [this.x, this.y, this.z, this.w];
@@ -215,6 +360,7 @@ class Quaternion {
     }
 }
 exports.Quaternion = Quaternion;
+Quaternion.IDENTITY = Object.freeze(new Quaternion(0, 0, 0, 1));
 class Plane {
     constructor(normal, d) {
         this.normal = normal;

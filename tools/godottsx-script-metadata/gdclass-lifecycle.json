@@ -1,0 +1,26 @@
+{
+  "lifecycle": {
+    "start": [
+      "_ready"
+    ],
+    "update": [
+      "_process"
+    ],
+    "physics_update": [
+      "_physics_process"
+    ],
+    "input": [
+      "_input"
+    ],
+    "exit_tree": [
+      "_exit_tree"
+    ],
+    "notification": [
+      "_notification"
+    ]
+  },
+  "events": {
+    "property_changed": "OnPropertyChanged",
+    "reload": "OnReload"
+  }
+}

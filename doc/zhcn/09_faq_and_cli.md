@@ -30,7 +30,7 @@ MathUtil.calc(10, 20);
 
 ---
 
-### Q4：在 `Update` 里每帧写 `this.owner.position.add(new Vector3(...))` 会导致频繁 GC 卡顿吗？
+### Q4：在 `_process` 里每帧写 `this.owner.position.add(new Vector3(...))` 会导致频繁 GC 卡顿吗？
 **只要中间结果不向函数外部逃逸，就不会产生 GC。** 构建管线内置了静态逃逸分析器，会自动将局部的 `Vector2` / `Vector3` 链式运算与节点坐标读写展开为局部 `double` 标量计算；只有当你把向量存入数组、类成员属性或 `return` 返回时，才会真正分配独立的 `Vector` 实例以保证引用安全。
 
 ---

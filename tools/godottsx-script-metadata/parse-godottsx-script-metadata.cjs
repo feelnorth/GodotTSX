@@ -1,5 +1,7 @@
 "use strict";
 
+const ts = require("typescript");
+const { inferGdClassLifecycle } = require("./gdclass-lifecycle.cjs");
 const ALLOWED_LIFECYCLE = new Set(["start", "update", "physics_update", "input", "dispose"]);
 
 function extractBalancedGdClassArgs(source) {
@@ -206,11 +208,19 @@ function parseTsAuthoringScriptMetadata(source, options = {}) {
       );
     });
 
-  if (result.lifecycle.length === 0) {
-    result.hasProcessHook = result.autoProcess && hasMethodInLines(["_process", "Update", "update"]);
+  if (!result.bundleManifestPath) {
+    const sourceFile = options.sourceFile || ts.createSourceFile(
+      typeof options === "string" ? options : "component.ts", text, ts.ScriptTarget.Latest, true);
+    result.eventCallbacks = [];
+    const inferred = inferGdClassLifecycle(sourceFile, options.checker, result.className, options.lifecycleSources, result.eventCallbacks);
+    if (result.lifecycle.length === 0) result.lifecycle = inferred;
+    else if (inferred.includes("notification")) result.lifecycle.push("notification");
+  }
+  if (result.lifecycle.length === 0 && result.bundleManifestPath) {
+    result.hasProcessHook = result.autoProcess && hasMethodInLines(["_process", "update"]);
     result.hasPhysicsProcessHook =
-      result.autoProcess && hasMethodInLines(["_physics_process", "PhysicsUpdate", "physicsUpdate"]);
-    result.hasInputHook = hasMethodInLines(["_input", "OnInput", "input"]);
+      result.autoProcess && hasMethodInLines(["_physics_process", "physicsUpdate"]);
+    result.hasInputHook = hasMethodInLines(["_input", "input"]);
   } else {
     result.hasProcessHook = result.autoProcess && result.lifecycle.includes("update");
     result.hasPhysicsProcessHook = result.autoProcess && result.lifecycle.includes("physics_update");
@@ -220,6 +230,7 @@ function parseTsAuthoringScriptMetadata(source, options = {}) {
   if (!result.className) {
     throw new Error("godottsx_class_missing");
   }
+  if (result.bundleManifestPath && hasMethodInLines(["_notification"])) result.lifecycle.push("notification");
   if (commercial && !result.bundleManifestPath) {
     throw new Error("godottsx_manifest_missing");
   }

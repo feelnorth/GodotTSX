@@ -8,7 +8,6 @@
   "resources": [
     "entry.js",
     "entry.mjs.js",
-    "JSBallBehaviour.js",
     "godottsx/async-module-loader.js",
     "godottsx/behaviour-runtime.js",
     "godottsx/generated/godot.full.generated.js",
@@ -22,11 +21,14 @@
     "godottsx/godot-typed-internal.js",
     "godottsx/godot-variant-types.js",
     "godottsx/godot.js",
+    "godottsx/hot-update.js",
     "godottsx/index.js",
+    "godottsx/struct-view.js",
     "godottsx/worker-runtime.js",
+    "JSBallBehaviour.js",
     "JSGameManager.js",
     "node_modules/godottsx/godot.js"
   ],
-  "sourceManifestSha256": "0b2e1872fba7728b3b6bc23c8da218cb53df96a819b65479146a94e8e5c586e6",
-  "bundleManifestSha256": "39de19e5a89ba9fb832dbc52e09249b9a18c4048ebd1f826bb62466e4f8e670a"
+  "sourceManifestSha256": "4aadf73552715d02a64eb4b126e20c388befb5652e9997e62d34d2d70f018041",
+  "bundleManifestSha256": "7f298abcb3c21602f86be425c4346bbe10857d5ea2cfef1bf4e2a4bbdd12aa9b"
 }

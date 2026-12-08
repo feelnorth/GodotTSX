@@ -6,6 +6,8 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const writeCurrentV8Sdk = require(path.resolve(__dirname, "../../tests/helpers/v8-current-sdk.cjs"));
+const { scanAllProjectTsFiles } = require("../godottsx-script-metadata/project-typescript.cjs");
+const { validateProjectHooks, migrateProjectHooks } = require("../godottsx-script-metadata/lifecycle-migration.cjs");
 const { parseTsAuthoringScriptMetadata } = require("../godottsx-script-metadata/parse-godottsx-script-metadata.cjs");
 const {
   TRIM_PRESETS,
@@ -452,40 +454,6 @@ function writeVscodeDebugLaunchConfig(projectDir) {
   return launchPath;
 }
 
-const IGNORED_SCAN_DIRS = new Set([
-  ".godot",
-  ".git",
-  ".vscode",
-  "node_modules",
-  "build",
-  "addons",
-  "libs",
-  "bundle",
-  "dist",
-  "export_templates",
-  ".generated-checks",
-]);
-
-function scanAllProjectTsFiles(projectDir) {
-  const files = [];
-  function walk(dir) {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (entry.name.startsWith(".")) continue;
-      const abs = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        if (!IGNORED_SCAN_DIRS.has(entry.name)) walk(abs);
-        continue;
-      }
-      if (!entry.name.endsWith(".ts") || entry.name.endsWith(".d.ts")) continue;
-      const rel = path.relative(projectDir, abs).replace(/\\/g, "/");
-      files.push({ absPath: abs, relPath: rel, resPath: `res://${rel}` });
-    }
-  }
-  walk(projectDir);
-  files.sort((a, b) => a.relPath.localeCompare(b.relPath));
-  return files;
-}
-
 function tryParseBehaviourMetadata(source) {
   try {
     const meta = parseTsAuthoringScriptMetadata(source);
@@ -496,6 +464,13 @@ function tryParseBehaviourMetadata(source) {
     // non-behaviour utility/helper .ts module
   }
   return null;
+}
+
+// 导出库提供属性、信号和可调用方法；类的生命周期由同一份 TypeChecker 结果决定。
+function mergeAuthoringLifecycle(extracted, authored) {
+  if (!authored || authored.bundleManifestPath) return extracted;
+  const { lifecycle, hasProcessHook, hasPhysicsProcessHook, hasInputHook } = authored;
+  return { ...extracted, lifecycle, hasProcessHook, hasPhysicsProcessHook, hasInputHook };
 }
 
 function isDefaultProjectBundleTarget(meta) {
@@ -665,6 +640,14 @@ function cmdUpgrade(flags) {
   if (!fs.existsSync(projectDir)) {
     throw new Error(`项目目录不存在：${projectDir}`);
   }
+  const { changes, manual } = migrateProjectHooks(scanAllProjectTsFiles(projectDir), projectDir);
+  const preview = flags["dry-run"] === true || flags.preview === true;
+  const migration = { preview, files: changes.map(change => change.relPath), manual };
+  if (preview) {
+    console.log(JSON.stringify({ command: "upgrade", projectDir, migration }, null, 2));
+    return;
+  }
+  for (const change of changes) fs.writeFileSync(change.absPath, change.sourceText, "utf8");
   const syncRes = syncBinariesAndEditor(projectDir, bindingProfile);
   ensureProjectTsConfig(projectDir);
   let launchPath = "";
@@ -676,6 +659,7 @@ function cmdUpgrade(flags) {
       {
         ok: true,
         command: "upgrade",
+        migration,
         projectDir,
         bindingProfile,
         gitRev: syncRes.gitRev,
@@ -779,6 +763,7 @@ function transpileSingleTsFileToCommonJs(absTsPath, outJsPath, srcText, sourcema
 }
 
 async function runBundleOnce(projectDir, flags) {
+  validateProjectHooks(scanAllProjectTsFiles(projectDir));
   const startedAt = Date.now();
   const bindingProfile = flags.profile === "speed" ? "speed" : "compact";
   const isRelease = Boolean(flags.release || flags.minify || flags.mode === "release");
@@ -921,6 +906,26 @@ async function runBundleOnce(projectDir, flags) {
       }
     }
     const behaviours = [...behavioursByClass.values()].sort((a, b) => a.className.localeCompare(b.className));
+    // 基类变更也会影响未改动的派生组件。所有继承关系用同一个 Program 解析。
+    const lifecyclePath = b => path.join(projectDir, ".godottsx/dev-lifecycle", b.resPath.slice("res://".length) + ".json");
+    if (rebuiltFiles.length || prunedCount || behaviours.some(b => !fs.existsSync(lifecyclePath(b)))) {
+      const { projectAuthoringMetadata } = require("../godottsx-script-metadata/project-typescript.cjs");
+      const table = projectAuthoringMetadata({ ts: getTs(), repoRoot, projectDir, allTsFiles: tsFiles, lifecycleOnly: true }, undefined, true);
+      const hashes = new Map();
+      for (const b of behaviours) {
+        const meta = table.get(b.resPath);
+        if (!meta || meta.bundleManifestPath) continue;
+        const inputs = {};
+        for (const file of meta.lifecycleSources) {
+          const rel = path.relative(projectDir, file).replace(/\\/g, "/");
+          if (rel.startsWith("../") || path.isAbsolute(rel)) continue;
+          if (!hashes.has(file)) hashes.set(file, sha256FileHex(file));
+          inputs["res://" + rel] = hashes.get(file);
+        }
+        writeFileIfChanged(lifecyclePath(b),
+          JSON.stringify({ className: meta.className, lifecycle: meta.lifecycle, inputs }) + "\n");
+      }
+    }
 
     const entryLines = [
       '"use strict";',
@@ -1688,6 +1693,7 @@ function prepareExportAot(options, { platform, archs, bindingProfile, useTrimmed
 }
 
 async function runProtectBundle(projectDir, flags = {}) {
+  validateProjectHooks(scanAllProjectTsFiles(projectDir));
   const startedAt = Date.now();
   const bindingProfile = resolveProjectBindingProfile(projectDir, flags.profile);
   const godotBin = resolveGodotEditorExecutable(flags.godot ? String(flags.godot) : "", repoRoot);
@@ -1753,7 +1759,7 @@ async function runProtectBundle(projectDir, flags = {}) {
         continue;
       }
       try {
-        const meta = parseTsAuthoringScriptMetadata(tsFile.sourceText, tsFile.resPath);
+        const meta = aotAnalysis.authoringByPath.get(tsFile.resPath);
         if (meta && meta.className && isDefaultProjectBundleTarget(meta)) {
           if (allowedGdClassResSet && !allowedGdClassResSet.has(tsFile.resPath)) {
             continue;
@@ -1952,7 +1958,7 @@ async function runProtectBundle(projectDir, flags = {}) {
     const remappedScriptMetadataMap = {};
     for (const [origResPath, metaVal] of Object.entries(compiled.scriptMetadataMap || {})) {
       const targetKey = (stubPathRemap && stubPathRemap.get(origResPath)) || origResPath;
-      remappedScriptMetadataMap[targetKey] = metaVal;
+      remappedScriptMetadataMap[targetKey] = mergeAuthoringLifecycle(metaVal, aotAnalysis.authoringByPath.get(origResPath));
     }
 
     const jseBuffer = packProtectedBundleJse({
@@ -2230,6 +2236,7 @@ function collectProtectedPckEntries(projectDir, jseFilePath, options = {}) {
 }
 
 async function runExportWindows(projectDir, flags = {}) {
+  validateProjectHooks(scanAllProjectTsFiles(projectDir));
   const startedAt = Date.now();
   const bindingProfile = resolveProjectBindingProfile(projectDir, flags.profile);
   const godotBin = resolveGodotEditorExecutable(flags.godot ? String(flags.godot) : "", repoRoot);
@@ -2632,6 +2639,7 @@ function buildCrossArchWrappedFactoryAsciiBuffer(jsSource) {
 }
 
 async function runExportAndroid(projectDir, flags = {}) {
+  validateProjectHooks(scanAllProjectTsFiles(projectDir));
   const startedAt = Date.now();
   const bindingProfile = resolveProjectBindingProfile(projectDir, flags.profile);
   const godotBin = resolveGodotEditorExecutable(flags.godot ? String(flags.godot) : "", repoRoot);
@@ -2706,7 +2714,7 @@ async function runExportAndroid(projectDir, flags = {}) {
     for (const tsFile of allTsFiles) {
       if (promotedPureRelSet.has(tsFile.relPath) || skippedRelSet.has(tsFile.relPath)) continue;
       try {
-        const meta = parseTsAuthoringScriptMetadata(tsFile.sourceText, tsFile.resPath);
+        const meta = aotAnalysis.authoringByPath.get(tsFile.resPath);
         if (meta && meta.className && isDefaultProjectBundleTarget(meta)) {
           meta.isCommercial = true;
           allActiveGdClassTsFiles.push(tsFile);
@@ -2834,7 +2842,7 @@ async function runExportAndroid(projectDir, flags = {}) {
     let finalMetadataMap = {};
     for (const tsFile of allActiveGdClassTsFiles) {
       try {
-        const m = parseTsAuthoringScriptMetadata(tsFile.sourceText, tsFile.resPath);
+        const m = aotAnalysis.authoringByPath.get(tsFile.resPath);
         if (m && m.className) {
           m.isCommercial = true;
           finalMetadataMap[tsFile.resPath] = m;
@@ -2854,7 +2862,9 @@ async function runExportAndroid(projectDir, flags = {}) {
           workParentDir: tempWorkDir,
         });
         if (metaExtracted && metaExtracted.scriptMetadataMap && Object.keys(metaExtracted.scriptMetadataMap).length > 0) {
-          finalMetadataMap = metaExtracted.scriptMetadataMap;
+          for (const [resPath, extracted] of Object.entries(metaExtracted.scriptMetadataMap)) {
+            finalMetadataMap[resPath] = mergeAuthoringLifecycle(extracted, aotAnalysis.authoringByPath.get(resPath));
+          }
         }
       } catch {
         // Fallback to finalMetadataMap if host editor DLL is unavailable
@@ -3217,6 +3227,7 @@ async function cmdExportAndroid(flags) {
 }
 
 async function runPrepareIos(projectDir, flags = {}) {
+  validateProjectHooks(scanAllProjectTsFiles(projectDir));
   const startedAt = Date.now();
   const bindingProfile = resolveProjectBindingProfile(projectDir, flags.profile);
   const outDir = flags.out
@@ -3356,11 +3367,11 @@ function cmdNewScript(flags, positionals) {
     '  @gdexport({ type: "float", min: 0, max: 1000, step: 1 })',
     "  speed = 100;",
     "",
-    "  Start(): void {",
-    `    console.log("[${rawName}] Start");`,
+    "  _ready(): void {",
+    `    console.log("[${rawName}] _ready");`,
     "  }",
     "",
-    "  Update(delta: number): void {",
+    "  _process(delta: number): void {",
     "    void delta;",
     "  }",
     "}",
@@ -3442,7 +3453,7 @@ async function main() {
         "Usage: node tools/godottsx-cli/godottsx-cli.cjs <command> [options]",
         "Commands:",
         "  init --project <dir> [--profile compact|speed]",
-        "  upgrade --project <dir> [--profile compact|speed]",
+        "  upgrade --project <dir> [--dry-run] [--profile compact|speed]",
         "  bundle --project <dir> [--profile compact|speed] [--sourcemap] [--release] [--minify] [--watch] [--entry <rel>]",
         "  codegen --project <dir>",
         "  new-script --project <dir> --name <ClassName> [--base Node3D] [--dir scripts/ts]",
@@ -3461,6 +3472,7 @@ async function main() {
 }
 
 async function runHotUpdateBuild(projectDir, flags = {}) {
+  validateProjectHooks(scanAllProjectTsFiles(projectDir));
   const startedAt = Date.now();
   const version = String(flags.version || "1.0.1").trim();
   const target = String(flags.target || "minigame").trim().toLowerCase();

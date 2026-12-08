@@ -32,13 +32,13 @@ export class HelloSpinner extends GodotBehaviour<Node3D> {
   greeting = "Hello from GodotTSX TypeScript!";
 
   // 节点进入场景树就绪时调用一次（对应 GDScript 的 _ready）
-  Start(): void {
+  _ready(): void {
     console.log(this.greeting);
     this.owner.position = new Vector3(0, 1, 0);
   }
 
   // 每渲染帧调用（对应 GDScript 的 _process）
-  Update(delta: number): void {
+  _process(delta: number): void {
     this.owner.rotateY(this.rotateSpeed * delta);
   }
 }

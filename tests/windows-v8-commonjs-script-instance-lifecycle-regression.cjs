@@ -21,11 +21,11 @@ assert.doesNotMatch(
   /destroyBehaviour|instances\.delete/u,
 );
 assert.match(behaviour, /unregisterTypedInstance[\s\S]*return this\.unregisterNativeTypedInstance\(handle\)/u);
-assert.match(behaviour, /registered\.timers\.suspend\(\);[\s\S]*registered\.instance\.OnDestroy\?\.\(\)/u);
+assert.match(behaviour, /registered\.timers\.suspend\(\);[\s\S]*registered\.instance\[cleanupHook\]\?\.\(\)/u);
 assert.match(runtime, /methodId === 5 \? '_exit_tree'/u);
 assert.match(runtime, /methodId === 5 \? 'exitTree'/u);
 assert.doesNotMatch(runtime, /methodId === 5 \? 'dispose'/u);
-assert.match(runtime, /typeof instance\.OnDestroy === 'function'/u);
+assert.match(behaviour, /methodId === 7[\s\S]*?gdclassHooks\.notification/u);
 assert.match(runtime, /typeof instance\.dispose === 'function'/u);
 assert.match(language, /entry\["name"\]\s*=\s*name/u);
 assert.match(language, /entry\["value"\]\s*=\s*value/u);

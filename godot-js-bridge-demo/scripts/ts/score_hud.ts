@@ -11,7 +11,7 @@ export class score_hud extends GodotBehaviour {
   private lastSig = "00000000";
   private lastPlayer = "1号球员";
 
-  Start(): void {
+  _ready(): void {
     this.renderHud();
   }
 

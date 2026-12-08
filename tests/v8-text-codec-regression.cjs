@@ -237,7 +237,7 @@ function verifyNativeV8TextCodec(bindingProfile) {
         'const godot = require("godottsx/godot");',
         buildCodecAssertionScriptSource(),
         'class CodecProbeBehaviour extends GodotBehaviour {',
-        '  Start() {',
+        '  _ready() {',
         '    runTextCodecAssertions(bytes => {',
         '      const ctx = new godot.HashingContext();',
         '      ctx.start(2);',

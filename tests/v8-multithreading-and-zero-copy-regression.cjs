@@ -207,7 +207,7 @@ function createMultithreadFixtureProject(projDir, profile) {
       "",
       '@gdclass({ name: "MultithreadController", base: "Node" })',
       "export class MultithreadController extends GodotBehaviour<Node> {",
-      "  Start(): void {",
+      "  _ready(): void {",
       "    void this.runAllVerificationPhases();",
       "  }",
       "",

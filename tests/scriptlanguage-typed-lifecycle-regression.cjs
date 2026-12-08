@@ -18,12 +18,14 @@ assert.match(impl, /READY/);
 assert.match(impl, /PROCESS/);
 assert.match(impl, /PHYSICS_PROCESS/);
 assert.match(impl, /INPUT/);
-assert.doesNotMatch(impl, /dispatch_behaviour_event/);
+const lifecycleDispatch = impl.match(/void GodotTSXScriptInstance::dispatch_typed_lifecycle\([\s\S]*?\n\}/u)?.[0];
+assert.ok(lifecycleDispatch);
+assert.doesNotMatch(lifecycleDispatch, /dispatch_behaviour_event/);
 assert.match(runtimeHeader, /call_typed_lifecycle/);
 assert.match(runtimeHeader, /is_bundle_manifest_loaded/);
 assert.match(runtimeImpl, /__godottsxNativeDispatchTypedLifecycle/);
 assert.match(runtimeImpl, /record\["nodePath"\]\s*=\s*String\(payload\.get\("nodePath"/);
-assert.match(impl, /register_external_object\(instance->handle,\s*instance->owner/);
+assert.match(impl, /register_external_object\(materialized_handle,\s*instance->owner/);
 assert.match(impl, /get_parent\(\)/, "ScriptLanguage runtime lookup must walk parent nodes so TS scripts on nested children find the scene runtime.");
 assert.match(impl, /get_name\(\)\s*==\s*StringName\("GodotTSXRuntime"\)/, "ScriptLanguage runtime lookup must be a generic parent-chain runtime lookup, not a basketball-specific path.");
 assert.match(impl, /runtime->is_bundle_manifest_loaded\(\s*instance->metadata\.bundle_manifest_path\)/);
@@ -36,7 +38,7 @@ assert.match(runtimeImpl, /const legacyArgs =/);
 assert.match(runtimeImpl, /legacyMethod === 'start'/);
 assert.match(runtimeImpl, /instance\[selected\]\.apply\(instance,\s*selected === method \? args : legacyArgs\)/);
 assert.match(behaviour, /dispatchTypedLifecycle/);
-assert.match(behaviour, /OnExitTree/);
+assert.match(behaviour, /_notification/);
 assert.match(behaviour, /_exit_tree/);
 assert.match(behaviour, /status:\s*"exited_tree"/);
 assert.match(behaviour, /startedHandles/);
@@ -45,20 +47,18 @@ assert.match(behaviour, /startedHandles/);
   const sdk = await import("../dist/js-core/index.js");
   const events = [];
   class PanelBehaviour extends sdk.GodotBehaviour {
-    async Awake() {
-      events.push(["Awake", this.node.handle]);
+    async _ready() {
+      events.push(["_ready", this.node.handle]);
     }
-    async Start() {
-      events.push(["Start", this.node.handle]);
+    async _process(delta) {
+      events.push(["_process", delta]);
     }
-    async Update(delta) {
-      events.push(["Update", delta]);
+    _notification(what) {
+      if (what !== sdk.NOTIFICATION_PREDELETE) return;
+      events.push(["_notification", this.node.handle]);
     }
-    async OnDestroy() {
-      events.push(["OnDestroy", this.node.handle]);
-    }
-    async OnExitTree() {
-      events.push(["OnExitTree", this.node.handle]);
+    async _exit_tree() {
+      events.push(["_exit_tree", this.node.handle]);
     }
   }
 
@@ -90,13 +90,13 @@ assert.match(behaviour, /startedHandles/);
   assert.deepEqual(await host.dispatchTypedLifecycle("panel", 2, [0.25]), { status: "updated", handle: "panel" });
   assert.deepEqual(await host.dispatchTypedLifecycle("panel", 5, []), { status: "exited_tree", handle: "panel" });
   assert.ok(host.getInstance("panel") instanceof PanelBehaviour);
+  assert.deepEqual(await host.dispatchTypedLifecycle("panel", 7, [sdk.NOTIFICATION_PREDELETE]), { status: "notified", handle: "panel" });
   assert.deepEqual(await host.unregisterTypedInstance("panel"), { status: "destroyed", handle: "panel" });
   assert.deepEqual(events, [
-    ["Awake", "panel"],
-    ["Start", "panel"],
-    ["Update", 0.25],
-    ["OnExitTree", "panel"],
-    ["OnDestroy", "panel"],
+    ["_ready", "panel"],
+    ["_process", 0.25],
+    ["_exit_tree", "panel"],
+    ["_notification", "panel"],
   ]);
   console.log("ScriptLanguage typed lifecycle regression passed.");
 })().catch((error) => {

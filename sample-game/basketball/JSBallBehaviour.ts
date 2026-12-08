@@ -1,16 +1,31 @@
-import { GodotBehaviour } from "godottsx/godot";
-import type { GodotObjectRef, GodotVariantInput } from "godottsx/godot";
+import { GodotBehaviour, GodotObjectRef, GodotTypedApi, Node } from "godottsx/godot";
+import type { GodotVariantInput, NativeTypedGodotObject } from "godottsx/godot";
 import { JSGameManager } from "./JSGameManager";
 
 class JSBallBehaviour extends GodotBehaviour<GodotObjectRef> {
   protected prescore = false;
 
-  async OnTriggerEnter(trigger: GodotObjectRef): Promise<void> {
+  _ready(): void {
+    const api = new GodotTypedApi(this.context.typedBridge);
+    const ball = api.wrapObject(Node, this.node.nativeObject);
+    const ballId = ball.getInstanceId();
+    for (const areaName of ["PrescoreTrigger", "ScoredTrigger"]) {
+      const area = ball.getNode("../../" + areaName);
+      const trigger = new GodotObjectRef(api.unwrapObject(area));
+      this.listenSignal(trigger, "body_entered", (body: NativeTypedGodotObject) => {
+        if (body.getInstanceId?.() === ballId) {
+          this.onBallEnteredArea(areaName, trigger);
+        }
+      });
+    }
+  }
+
+  private onBallEnteredArea(areaName: string, trigger: GodotObjectRef): void {
     const manager = JSGameManager.instance;
     if (manager === null) {
       return;
     }
-    if (await this.isPrescoreTrigger(trigger)) {
+    if (areaName === "PrescoreTrigger") {
       if (this.prescore) {
         return;
       }
@@ -21,7 +36,7 @@ class JSBallBehaviour extends GodotBehaviour<GodotObjectRef> {
       });
       this.prescore = true;
     }
-    if (this.prescore && await this.isScoredTrigger(trigger)) {
+    if (this.prescore && areaName === "ScoredTrigger") {
       manager.recordScore(this.node);
       this.recordEvent("basketball-ts-score", {
         ball: this.objectEventRef(this.node),
@@ -29,21 +44,6 @@ class JSBallBehaviour extends GodotBehaviour<GodotObjectRef> {
       });
       this.prescore = false;
     }
-  }
-
-  protected isPrescoreTrigger(trigger: GodotObjectRef): Promise<boolean> {
-    return this.isAreaTrigger(trigger, "PrescoreTrigger");
-  }
-
-  protected isScoredTrigger(trigger: GodotObjectRef): Promise<boolean> {
-    return this.isAreaTrigger(trigger, "ScoredTrigger");
-  }
-
-  protected async isAreaTrigger(trigger: GodotObjectRef, nodeName: string): Promise<boolean> {
-    if (trigger.className !== "Area3D") {
-      return false;
-    }
-    return await trigger.get<string>("name") === nodeName;
   }
 
   protected recordEvent(type: string, detail?: GodotVariantInput): void {

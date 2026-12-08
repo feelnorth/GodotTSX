@@ -9,52 +9,60 @@ GodotTSX 提供了一套贴合 Godot 原生工作流的 TypeScript 装饰器，�
 所有需要直接挂载到 Godot 节点上的脚本类，均继承自泛型基类 `GodotBehaviour<TNode>` 并标注 `@gdclass`：
 
 ```ts
-import { CharacterBody2D, GodotBehaviour, InputEvent, gdclass } from "godottsx/godot";
+import { CharacterBody2D, GodotBehaviour, InputEvent, NOTIFICATION_PREDELETE, gdclass } from "godottsx/godot";
 
 @gdclass({ name: "PlayerActor", base: "CharacterBody2D" })
 export class PlayerActor extends GodotBehaviour<CharacterBody2D> {
-  Start(): void {
+  _ready(): void {
     // 通过 this.owner 访问所挂载的强类型 Godot 节点实例
     console.log("Node name:", this.owner.getName());
   }
 
-  Update(delta: number): void {
+  _process(delta: number): void {
     void delta;
   }
 
-  PhysicsUpdate(fixedDelta: number): void {
+  _physics_process(fixedDelta: number): void {
     void fixedDelta;
     this.owner.moveAndSlide();
   }
 
-  OnInput(event: InputEvent): void {
+  _input(event: InputEvent): void {
     void event;
   }
 
-  OnDestroy(): void {
-    // 节点退出场景树或销毁时触发清理逻辑
+  _notification(what: number): void {
+    if (what !== NOTIFICATION_PREDELETE) return;
+    // 对象即将释放，可以在这里清理脚本持有的资源
   }
 }
 ```
 
 ### 生命周期映射表
 
-| TypeScript 方法 | 对应 Godot 原生回调 | 触发时机与说明 |
-| :--- | :--- | :--- |
-| `Start()` | `_ready()` | 节点及其子节点进入场景树就绪后触发一次；此时 `@gdexport` 属性已注入完毕 |
-| `Update(delta: number)` | `_process(delta)` | 每个渲染帧触发 |
-| `PhysicsUpdate(delta: number)` | `_physics_process(delta)` | 每个固定物理步长触发 |
-| `OnInput(event: InputEvent)` | `_input(event)` | 收到输入事件时触发 |
-| `OnDestroy()` | `_exit_tree()` / 销毁 | 节点离开场景树或实例释放时触发 |
+| Godot 方法 | 触发时机 |
+| :--- | :--- |
+| `_ready()` | 节点和子节点就绪，导出属性已注入 |
+| `_process(delta: number)` | 每个渲染帧 |
+| `_physics_process(delta: number)` | 每次固定物理步 |
+| `_input(event: InputEvent)` | 引擎传入原生输入事件 |
+| `_exit_tree()` | 节点离开场景树，包括 `remove_child()` |
+| `_notification(what: number)` | 引擎发给节点的通知，包括处理帧通知及释放前的 `NOTIFICATION_PREDELETE`。定义后，每次通知都会进入脚本 |
+
+可先用 `this.$("Player")`、`getNode()` 或 `getParent()` 找到节点，再调用 `this.getScriptInstance(node, Player)` 取得挂载的脚本实例。`this.context.setTimeout(fn, ms)` 和 `this.wait(seconds)` 跟随实例清理。重复触发可使用 Godot 的 Timer 节点并通过 `this.listenSignal(timer, "timeout", callback)` 监听。
+
+无显式 `manifest` 的组件可将 `start`、`update`、`physicsUpdate`、`input`、`dispose` 和 `FixedUpdate` 用作普通方法，供 GDScript 或信号调用。
+
+`OnPropertyChanged(name, value)` 在已注册实例收到引擎属性写入后调用，此时字段已更新。脚本内直接赋值和注册前的场景属性注入均跳过此回调。`OnReload()` 在重载事务恢复实例时调用。碰撞事件使用 Area2D 或 Area3D 的信号，可在编辑器连接，也可调用 `this.listenSignal(area, "body_entered", callback)`。
 
 > [!TIP]
-> **按需注册机制**：运行时只会为脚本类中**实际定义了**的生命周期方法向引擎申请回调。如果一个静态道具组件只写了 `Start()` 而未定义 `Update()`，它在运行期不会产生任何每帧空转调度开销。
+> **按需注册机制**：运行时只会为脚本类中**实际定义了**的生命周期方法向引擎申请回调。如果一个静态道具组件只写了 `_ready()` 而未定义 `_process()`，它在运行期不会产生任何每帧空转调度开销。
 
 ---
 
 ## 2. 导出属性到检查器（`@gdexport`）
 
-使用 `@gdexport` 可将类成员属性直接暴露到 Godot 编辑器的 **Inspector** 面板中，策划或美术在编辑器中调整的数值会在 `Start()` 执行前自动注入实例。
+使用 `@gdexport` 可将类成员属性直接暴露到 Godot 编辑器的 **Inspector** 面板中，策划或美术在编辑器中调整的数值会在 `_ready()` 执行前自动注入实例。
 
 ```ts
 import { Color, GodotBehaviour, Node2D, NodePath, Vector2, gdclass, gdexport } from "godottsx/godot";
@@ -117,7 +125,7 @@ import { Area3D, GodotBehaviour, Node3D, gdclass, gdsignal } from "godottsx/godo
 export class HealthComponent extends GodotBehaviour<Node3D> {
   private hp = 100;
 
-  Start(): void {
+  _ready(): void {
     // 监听引擎原生节点的信号（如 Area3D 的 bodyEntered）
     const hitbox = this.owner.getNodeOrNull("Hitbox") as Area3D | null;
     if (hitbox) {

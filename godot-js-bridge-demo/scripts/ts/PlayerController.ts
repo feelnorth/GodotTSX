@@ -11,11 +11,11 @@ export class PlayerController extends GodotBehaviour {
   @gdexport("Color")
   tint = new Color(1, 1, 1, 1);
 
-  Start(): void {
-    console.log("[PlayerController] Start");
+  _ready(): void {
+    console.log("[PlayerController] _ready");
   }
 
-  Update(delta: number): void {
+  _process(delta: number): void {
     void delta;
   }
 }

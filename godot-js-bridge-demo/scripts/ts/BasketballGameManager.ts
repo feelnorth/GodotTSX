@@ -9,4 +9,8 @@ import { JSGameManager as BaseManager } from "../../../sample-game/basketball/JS
   autoProcess: true,
   lifecycle: ["start", "update", "dispose"],
 })
-export class JSGameManager extends BaseManager {}
+export class JSGameManager extends BaseManager {
+  override _notification(what: number): void {
+    super._notification(what);
+  }
+}

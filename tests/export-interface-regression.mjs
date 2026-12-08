@@ -112,7 +112,7 @@ const behaviourContext = sdk.createGodotBehaviourContext({
   },
 });
 class ExportedPanelBehaviour extends sdk.GodotBehaviour {
-  Start() {
+  _ready() {
     this.context.recordEvent?.("started", this.node.toVariant());
   }
 }
@@ -121,7 +121,7 @@ const nativeNode = { call: () => undefined };
 const node = new sdk.GodotObjectRef(nativeNode);
 const behaviour = new ExportedPanelBehaviour(node, behaviourContext);
 
-behaviour.Start();
+behaviour._ready();
 
 assert.equal(behaviourRegistry.factories.ExportedPanelBehaviour instanceof Function, true);
 assert.equal(behaviour instanceof sdk.GodotBehaviour, true);

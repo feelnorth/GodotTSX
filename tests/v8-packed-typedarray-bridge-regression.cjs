@@ -181,7 +181,7 @@ function createPackedBridgeFixtureProject(projDir, profile) {
       "",
       "@gdclass()",
       "export default class PackedBridgeController extends GodotBehaviour<Node> {",
-      "  Awake(): void {",
+      "  _ready(): void {",
       "    void this.runAllChecks();",
       "  }",
       "",

@@ -384,9 +384,7 @@ function buildShippingCoreBootstrapJs() {
         if (!existed) return { ok: true, handle: handle, existed: false };
         const instance = instances[handle];
         const finalize = function() { delete instances[handle]; return { ok: true, handle: handle, existed: true }; };
-        const cleanup = instance && typeof instance.OnDestroy === "function"
-          ? instance.OnDestroy
-          : (instance && typeof instance.dispose === "function" ? instance.dispose : null);
+        const cleanup = (instance && typeof instance.dispose === "function" ? instance.dispose : null);
         if (!cleanup) return finalize();
         try {
           const op = cleanup.call(instance);
@@ -443,7 +441,7 @@ function buildShippingCoreBootstrapJs() {
           methodId === 2 ? "_process" :
           methodId === 3 ? "_physics_process" :
           methodId === 4 ? "_input" :
-          methodId === 5 ? "_exit_tree" : "";
+          methodId === 5 ? "_exit_tree" : methodId === 7 ? "_notification" : "";
         const legacyMethod = methodId === 1 ? "start" :
           methodId === 2 ? "update" :
           methodId === 3 ? "physicsUpdate" :

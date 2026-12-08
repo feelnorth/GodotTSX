@@ -116,7 +116,7 @@ export type {
   GodotBehaviourContextOptions,
   GodotBehaviourEvent,
   GodotClassName,
-  GodotComponentConstructor,
+  GodotScriptConstructor,
   GodotJsBehaviourFactory,
   GodotJsBehaviourFactoryMap,
   GodotJsBehaviourInstance,
@@ -143,3 +143,5 @@ export {
   hotpath,
   registerEditorPlugin,
 } from "./behaviour-runtime.js";
+
+export { NOTIFICATION_PREDELETE } from "./behaviour-runtime.js";

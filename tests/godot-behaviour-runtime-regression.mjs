@@ -3,6 +3,7 @@ import {
   GodotBehaviour,
   GodotBehaviourRegistry,
   GodotJsBehaviourHost,
+  NOTIFICATION_PREDELETE,
   createGodotBehaviourContext,
 } from "../dist/js-core/index.js";
 
@@ -31,21 +32,18 @@ const typedBridge = {
 };
 
 class CommercialPanel extends GodotBehaviour {
-  async Awake() {
+  async _ready() {
     this.context.recordEvent("panel-awake", { handle: this.node.handle });
-  }
-
-  async Start() {
     await this.node.call("show", []);
     this.context.recordEvent("panel-started");
   }
 
-  async OnExitTree() {
+  async _exit_tree() {
     this.context.recordEvent("panel-exited-tree");
   }
 
-  async OnDestroy() {
-    this.context.recordEvent("panel-destroyed");
+  _notification(what) {
+    if (what === NOTIFICATION_PREDELETE) this.context.recordEvent("panel-destroyed");
   }
 }
 
@@ -94,6 +92,7 @@ assert.deepEqual(
   { status: "already_started", handle: "panel" },
 );
 
+assert.deepEqual(await host.dispatchTypedLifecycle("panel", 7, [NOTIFICATION_PREDELETE]), { status: "notified", handle: "panel" });
 assert.deepEqual(
   await host.dispatchEvent({
     type: "godot.behaviour.destroy",
@@ -140,17 +139,16 @@ const scheduling = {
 };
 
 class TimedPanel extends GodotBehaviour {
-  Start() {
+  _ready() {
     this.context.setTimeout(() => timerLog.push(this.node.handle), 1);
   }
 
-  OnExitTree() {
+  _exit_tree() {
     assert.equal(this.context.setTimeout(() => assert.fail("exit revived a timer"), 1), undefined);
   }
 
-  OnDestroy() {
-    assert.equal(this.context.setTimeout(() => assert.fail("destroy revived a timer"), 1), undefined);
-    if (this.node.handle === "throwing") throw new Error("intentional cleanup error");
+  _notification(what) {
+    if (what === NOTIFICATION_PREDELETE && this.node.handle === "throwing") throw new Error("intentional cleanup error");
   }
 
   OnReload() {
@@ -179,7 +177,8 @@ pending.get(3)();
 assert.deepEqual(timerLog, ["resumed"]);
 assert.deepEqual(timed.restoreTypedInstancesAfterReload(["first"]), { ok: true });
 assert.equal(original.livePanel, original.node.nativeObject);
-assert.throws(() => timed.unregisterNativeTypedInstance("throwing"), /intentional cleanup error/u);
+assert.throws(() => timed.dispatchNativeTypedLifecycle("throwing", 7, [NOTIFICATION_PREDELETE]), /intentional cleanup error/u);
+assert.equal(timed.unregisterNativeTypedInstance("throwing").status, "destroyed");
 assert.deepEqual(cancelled, [1, 2]);
 assert.equal(timed.getInstance("throwing"), undefined);
 assert.deepEqual(timed.unregisterNativeTypedInstance("first"), { status: "destroyed", handle: "first" });

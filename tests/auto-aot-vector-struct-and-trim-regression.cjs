@@ -528,7 +528,7 @@ async function testNativeBindingTreeShakingWindowsAndAndroid() {
         "",
         '@gdclass({ name: "TrimmedSuiteMain", base: "Node3D" })',
         "export class TrimmedSuiteMain extends GodotBehaviour<Node3D> {",
-        "  Start(): void {",
+        "  _ready(): void {",
         "    try {",
         "      let pos = new Vector3(2, 3, 4);",
         "      pos = pos.add(Vector3.UP.scale(5)).sub(new Vector3(1, 0, 2));",

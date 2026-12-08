@@ -249,7 +249,7 @@ async function runCdpBreakpointTest() {
         "",
         '@gdclass("CdpProbeBehaviour")',
         "export class CdpProbeBehaviour extends GodotBehaviour {",
-        "  Start(): void {",
+        "  _ready(): void {",
         "    const heroPower = 42 + 8;",
         "    const nextStepVal = computeBonus(heroPower);",
         '    console.log("cdp_probe_done:" + String(nextStepVal));',

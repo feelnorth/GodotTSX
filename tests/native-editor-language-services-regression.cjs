@@ -13,7 +13,7 @@ assert.match(languageSource, /"@gdclass"/);
 assert.match(languageSource, /"@gdexport"/);
 assert.match(languageSource, /"@gdtool"/);
 assert.match(languageSource, /"@gdsignal"/);
-assert.match(languageSource, /PhysicsUpdate/);
+assert.match(languageSource, /_physics_process/);
 assert.match(languageSource, /LOOKUP_RESULT_CLASS/);
 assert.match(languageSource, /LOOKUP_RESULT_CLASS_ANNOTATION/);
 assert.match(languageSource, /LOOKUP_RESULT_CLASS_METHOD/);

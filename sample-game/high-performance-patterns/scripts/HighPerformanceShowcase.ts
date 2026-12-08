@@ -46,7 +46,7 @@ export class HighPerformanceShowcase extends GodotBehaviour<Node3D> {
 
   private quitCountdown = -1;
 
-  Start(): void {
+  _ready(): void {
     void this.runAllPatternsSelfCheck();
   }
 
@@ -165,7 +165,7 @@ export class HighPerformanceShowcase extends GodotBehaviour<Node3D> {
     }
   }
 
-  Update(_dt: number): void {
+  _process(_dt: number): void {
     if (this.quitCountdown > 0) {
       this.quitCountdown -= 1;
       if (this.quitCountdown === 0) {

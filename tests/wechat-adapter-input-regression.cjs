@@ -525,7 +525,7 @@ function verifyPureGenericFastSingletonHostAndDirectSlot() {
                 handle,
                 className,
                 instance: {
-                  Update() {
+                  _process() {
                     updateCallCount += 1;
                     observedPassthrough.push(compatSandbox.__godottsxFastSingletonHost.boolInt1(7001, 88002, 3));
                     observedPassthrough.push(compatSandbox.__godottsxFastSingletonHost.boolInt1(9002, 99003, 7));

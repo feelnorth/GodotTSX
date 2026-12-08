@@ -288,6 +288,8 @@ String lifecycle_event_type_for_method_id(uint32_t method_id) {
       return "godot.behaviour.dispose";
     case 6:
       return "godot.behaviour.enter_tree";
+    case 7:
+      return "godot.behaviour.notification";
     default:
       return "godot.behaviour.unknown";
   }
@@ -2763,8 +2765,7 @@ Dictionary GodotTSXRuntime::load_bundle_manifest_internal(
       "  if (!existed) return { ok:true, handle:handle, existed:false };"
       "  const instance = instances[handle];"
       "  const finalize = function() { delete instances[handle]; return { ok:true, handle:handle, existed:true }; };"
-      "  const cleanup = instance && typeof instance.OnDestroy === 'function' ? instance.OnDestroy :"
-      "    instance && typeof instance.dispose === 'function' ? instance.dispose : null;"
+      "  const cleanup = instance && typeof instance.dispose === 'function' ? instance.dispose : null;"
       "  if (!cleanup) return finalize();"
       "  try {"
       "    const operation = cleanup.call(instance);"
@@ -2908,7 +2909,7 @@ Dictionary GodotTSXRuntime::load_bundle_manifest_internal(
       "    methodId === 2 ? '_process' :"
       "    methodId === 3 ? '_physics_process' :"
       "    methodId === 4 ? '_input' :"
-      "    methodId === 5 ? '_exit_tree' : '';"
+      "    methodId === 5 ? '_exit_tree' : methodId === 7 ? '_notification' : '';"
       "  const legacyMethod = methodId === 1 ? 'start' :"
       "    methodId === 2 ? 'update' :"
       "    methodId === 3 ? 'physicsUpdate' :"

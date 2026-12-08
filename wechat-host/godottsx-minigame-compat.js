@@ -1,6 +1,16 @@
 (function installGodotTSXPuertsMiniGameCompat(root) {
   "use strict";
 
+  // BEGIN GENERATED GDCLASS HOOKS
+  const gdclassHooks = {
+    start: ["_ready"],
+    update: ["_process"],
+    physics_update: ["_physics_process"],
+    input: ["_input"],
+    exit_tree: ["_exit_tree"],
+    notification: ["_notification"],
+  };
+  // END GENERATED GDCLASS HOOKS
   const compatVersion = "0.1.0";
   const resourceRoot = "godottsx_minigame_js_resources";
   const wx = root.wx || null;
@@ -453,12 +463,12 @@
       const record = entry[1];
       const instance = record && record.instance;
       if (instance) {
-        if (typeof instance.Update === "function") {
+        if (typeof instance[gdclassHooks.update[0]] === "function") {
           updateInstanceCount += 1;
           soloUpdateHandle = String(handle || "");
           soloUpdateInstance = instance;
         }
-        if (typeof instance.PhysicsUpdate === "function" || typeof instance.FixedUpdate === "function") {
+        if (typeof (instance[gdclassHooks.physics_update[0]]) === "function") {
           foundPhysics = true;
         }
       }
@@ -468,7 +478,7 @@
       updateInstanceCount === 1 &&
       soloUpdateHandle &&
       soloUpdateInstance &&
-      soloUpdateInstance.Update.length === 0 &&
+      soloUpdateInstance[gdclassHooks.update[0]].length === 0 &&
       typeof host.dispatchNativeTypedLifecycle === "function"
     ) {
       fastZeroArgUpdateHandle = soloUpdateHandle;
@@ -531,10 +541,8 @@
     if (!instance || record.destroying) {
       return null;
     }
-    const updateFn = typeof instance._process === "function"
-      ? instance._process
-      : (instance._process === undefined && typeof instance.Update === "function" ? instance.Update : null);
-    const physicsFn = typeof instance._physics_process === "function" ? instance._physics_process : null;
+    const updateFn = instance[gdclassHooks.update[0]];
+    const physicsFn = instance[gdclassHooks.physics_update[0]];
     const entry = {
       handle,
       instance,
@@ -601,11 +609,9 @@
   });
 
   function buildDirectSlotEntry(handle, instance) {
-    const updateFn = typeof instance._process === "function"
-      ? instance._process
-      : (instance._process === undefined && typeof instance.Update === "function" ? instance.Update : null);
-    const physicsFn = typeof instance._physics_process === "function" ? instance._physics_process : null;
-    if (typeof instance.PhysicsUpdate === "function" || typeof instance.FixedUpdate === "function" || physicsFn) {
+    const updateFn = instance[gdclassHooks.update[0]];
+    const physicsFn = instance[gdclassHooks.physics_update[0]];
+    if (typeof physicsFn === "function") {
       hasAnyPhysicsUpdateBehaviour = true;
     }
     return {

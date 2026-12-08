@@ -147,7 +147,7 @@ function exprMentionsThis(ts, root) {
 /**
  * 编译期逃逸安全的类 `private` 值类型成员字段标量替换（SROA）：
  * 将不逃逸的 `private velocity = new Vector3(...)` / `private tint = new Color(...)` 等拆解为
- * 独立数值私有字段 `this._jbf_<name>_0..k`，彻底消除 `Update(dt)` 每帧属性更新导致的堆对象分配。
+ * 独立数值私有字段 `this._jbf_<name>_0..k`，彻底消除 `_process(dt)` 每帧属性更新导致的堆对象分配。
  */
 function inlinePrivateClassValueFields({ ts, sf, vecReg = null, isJavaScript = false }) {
   if (isJavaScript) {

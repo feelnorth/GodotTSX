@@ -99,6 +99,7 @@ function transpileKernelToInc(kernelSpec) {
 
 function main() {
   const checkOnly = process.argv.includes("--check");
+  require("../godottsx-script-metadata/generate-lifecycle-names.cjs").syncLifecycleNames(checkOnly);
   typecheckKernels();
   for (const spec of KERNELS) {
     const rendered = transpileKernelToInc(spec);
@@ -111,7 +112,7 @@ function main() {
       if (existing !== rendered) {
         throw new Error(`Stale generated V8 kernel include: ${path.relative(root, outPath)}`);
       }
-    } else {
+    } else if (!fs.existsSync(outPath) || fs.readFileSync(outPath, "utf8").replace(/\r\n/g, "\n") !== rendered) {
       fs.writeFileSync(outPath, rendered, "utf8");
     }
   }

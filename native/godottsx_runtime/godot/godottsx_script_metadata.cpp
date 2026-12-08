@@ -1,10 +1,53 @@
 #include "godottsx_script_metadata.h"
 
+#include <godot_cpp/classes/file_access.hpp>
+#include <godot_cpp/classes/json.hpp>
 #include <godot_cpp/variant/variant.hpp>
 
 namespace godot {
 
 namespace {
+
+struct HookName { const char *phase; const char *method; bool event_callback; };
+constexpr HookName gdclass_hooks[] = {
+#include "godottsx_lifecycle_names.inc"
+};
+
+String hook_event(const String &name) {
+  for (const auto &hook : gdclass_hooks) {
+    if (hook.event_callback || name != hook.method) continue;
+    const String phase(hook.phase);
+    if (phase == "exit_tree") return "dispose";
+    return phase;
+  }
+  return String();
+}
+
+#if !GODOTTSX_SHIPPING
+bool read_compiled_lifecycle(const String &source_path, const String &source, GodotTSXScriptMetadata &meta) {
+  if (!source_path.begins_with("res://")) return false;
+  const String path = String("res://.godottsx/dev-lifecycle/") + source_path.substr(6) + ".json";
+  if (!FileAccess::file_exists(path)) return false;
+  const Variant parsed = JSON::parse_string(FileAccess::get_file_as_string(path));
+  if (parsed.get_type() != Variant::DICTIONARY) return false;
+  const Dictionary data = parsed;
+  if (String(data.get("className", "")) != meta.class_name ||
+      data.get("lifecycle", Variant()).get_type() != Variant::ARRAY ||
+      data.get("inputs", Variant()).get_type() != Variant::DICTIONARY) return false;
+  const Dictionary inputs = data["inputs"];
+  if (!inputs.has(source_path)) return false;
+  const Array keys = inputs.keys();
+  for (int64_t index = 0; index < keys.size(); ++index) {
+    const Variant key = keys[index];
+    const String input = key;
+    if (!input.begins_with("res://") || input.contains("..")) return false;
+    const String hash = input == source_path ? source.sha256_text() : FileAccess::get_sha256(input);
+    if (hash.is_empty() || hash != String(inputs[key])) return false;
+  }
+  meta.lifecycle = PackedStringArray(Array(data["lifecycle"]));
+  return true;
+}
+#endif
 
 bool is_allowed_lifecycle(const String &value) {
   return value == "start" || value == "update" || value == "physics_update" || value == "input" || value == "dispose";
@@ -605,17 +648,82 @@ void parse_ts_decorator_signals(const PackedStringArray &lines, Vector<GodotTSXS
   }
 }
 
-bool is_reserved_or_lifecycle_method_name(const String &name) {
+// 逐个词读取类体，保留实际声明行。调用表达式、字符串和注释不参与旧名诊断。
+String removed_hook_diagnostic(const String &source, const String &path, int32_t &error_line) {
+  static constexpr struct { const char *old_name; const char *replacement; } removed[] = {
+#include "godottsx_removed_hook_diagnostics.inc"
+  };
+  int depth = 0, class_depth = -1, line = 1;
+  bool decorated = false, expect_class = false, static_member = false;
+  char32_t previous = 0;
+  for (int i = 0; i < source.length();) {
+    const char32_t ch = source[i++];
+    const char32_t next = i < source.length() ? source[i] : 0;
+    if (ch == '\n') { ++line; continue; }
+    if (ch <= ' ') continue;
+    if (ch == '/' && next == '/') { while (i < source.length() && source[i] != '\n') ++i; continue; }
+    if (ch == '/' && next == '*') {
+      ++i;
+      while (i < source.length()) {
+        if (source[i++] == '\n') ++line;
+        if (source[i - 1] == '*' && i < source.length() && source[i] == '/') { ++i; break; }
+      }
+      continue;
+    }
+    if (ch == '"' || ch == 39 || ch == 96) {
+      while (i < source.length()) {
+        const char32_t c = source[i++];
+        if (c == '\n') ++line;
+        if (c == ch) break;
+        if (c == 92 && i < source.length()) { if (source[i++] == '\n') ++line; }
+      }
+    } else if (is_ident_start(ch)) {
+      const int start = i - 1;
+      while (i < source.length() && is_ident_char(source[i])) ++i;
+      const String token = source.substr(start, i - start);
+      if (token == "gdclass" && previous == '@' && depth == 0) decorated = true;
+      if (token == "class" && decorated && depth == 0) { expect_class = true; decorated = false; }
+      if (depth == class_depth && token == "static") static_member = true;
+      if (depth == class_depth && !static_member && previous != '.' && previous != '=') {
+        int j = i;
+        while (j < source.length() && source[j] <= ' ') ++j;
+        if (j < source.length() && (source[j] == '(' || source[j] == '=' || source[j] == '<' || source[j] == ':')) {
+          for (const auto &hook : removed) {
+            if (token == hook.old_name) {
+              error_line = line;
+              return path + String(":") + String::num_int64(line) + String(": ") + token + String(" -> ") + String(hook.replacement);
+            }
+          }
+        }
+      }
+    } else if (ch == '{') {
+      ++depth;
+      if (expect_class) { class_depth = depth; expect_class = false; }
+    } else if (ch == '}') {
+      if (class_depth == depth) class_depth = -1;
+      --depth;
+      if (depth == class_depth) static_member = false;
+    } else if (ch == ';' && depth == class_depth) {
+      static_member = false;
+    }
+    previous = ch;
+  }
+  return String();
+}
+
+bool is_reserved_or_lifecycle_method_name(const String &name, bool legacy) {
+  for (const auto &hook : gdclass_hooks) {
+    if (name == hook.method) return true;
+  }
   return name.is_empty() || name[0] == '_' ||
-      name == "constructor" || name == "Start" || name == "Update" ||
-      name == "PhysicsUpdate" || name == "OnInput" || name == "OnDestroy" ||
-      name == "OnPropertyChanged" || name == "start" || name == "update" ||
-      name == "physicsUpdate" || name == "input" || name == "dispose" ||
+      name == "constructor" ||
+      (legacy && (name == "start" || name == "update" || name == "physicsUpdate" || name == "input" || name == "dispose")) ||
       name == "if" || name == "for" || name == "while" || name == "switch" ||
       name == "catch" || name == "return" || name == "function" || name == "super";
 }
 
-void parse_ts_custom_methods(const PackedStringArray &lines, Vector<GodotTSXScriptMethodMetadata> &out_methods) {
+void parse_ts_custom_methods(const PackedStringArray &lines, Vector<GodotTSXScriptMethodMetadata> &out_methods,
+    bool legacy, PackedStringArray &inferred) {
   auto has_method = [&](const String &mname) -> bool {
     for (int64_t j = 0; j < out_methods.size(); j += 1) {
       if (out_methods[j].name == mname) return true;
@@ -630,6 +738,7 @@ void parse_ts_custom_methods(const PackedStringArray &lines, Vector<GodotTSXScri
     const String raw = lines[i];
     const String trimmed = raw.strip_edges();
     const int depth_at_line_start = brace_depth;
+    const bool starts_in_comment = in_block_comment;
 
     // Advance brace_depth & block comment state across this line
     char32_t quote = 0;
@@ -666,8 +775,27 @@ void parse_ts_custom_methods(const PackedStringArray &lines, Vector<GodotTSXScri
       }
     }
 
-    if (!seen_class_open || depth_at_line_start != 1) {
+    if (starts_in_comment || !seen_class_open || depth_at_line_start != 1) {
       continue;
+    }
+    {
+      String declaration = trimmed;
+      for (;;) {
+        const int space = declaration.find(" ");
+        if (space < 0) break;
+        const String modifier = declaration.substr(0, space);
+        if (modifier != "public" && modifier != "protected" && modifier != "private" &&
+            modifier != "override" && modifier != "async" && modifier != "readonly") break;
+        declaration = declaration.substr(space + 1).strip_edges();
+      }
+      const String name = extract_first_identifier_after(declaration, 0);
+      const String event = hook_event(name);
+      if ((!legacy || event == "notification") && !event.is_empty() && declaration.begins_with(name)) {
+        const String suffix = declaration.substr(name.length()).strip_edges();
+        if (suffix.begins_with("(") || (suffix.begins_with("=") && suffix.contains("=>"))) {
+          if (!inferred.has(event)) inferred.append(event);
+        }
+      }
     }
     if (trimmed.is_empty() || trimmed.begins_with("//") || trimmed.begins_with("/*") ||
         trimmed.begins_with("*") || trimmed.begins_with("@") ||
@@ -681,7 +809,7 @@ void parse_ts_custom_methods(const PackedStringArray &lines, Vector<GodotTSXScri
     if (rest.begins_with("async ")) rest = rest.substr(6).strip_edges();
 
     const String mname = extract_first_identifier_after(rest, 0);
-    if (!is_valid_export_name(mname) || is_reserved_or_lifecycle_method_name(mname) || has_method(mname)) {
+    if (!is_valid_export_name(mname) || is_reserved_or_lifecycle_method_name(mname, legacy) || has_method(mname)) {
       continue;
     }
     int pos = mname.length();
@@ -755,7 +883,7 @@ void parse_ts_custom_methods(const PackedStringArray &lines, Vector<GodotTSXScri
 
 } // namespace
 
-GodotTSXScriptMetadata parse_godottsx_script_metadata(const String &source) {
+GodotTSXScriptMetadata parse_godottsx_script_metadata(const String &source, const String &source_path) {
   GodotTSXScriptMetadata metadata;
 #if GODOTTSX_SHIPPING
   (void)source;
@@ -767,6 +895,7 @@ GodotTSXScriptMetadata parse_godottsx_script_metadata(const String &source) {
   PackedStringArray lines = source.split("\n");
 
   const String gdclass_args = extract_balanced_gdclass_args(source);
+  bool legacy = false;
   if (gdclass_args.begins_with("{") && gdclass_args.ends_with("}")) {
     const String inner = gdclass_args.substr(1, gdclass_args.length() - 2);
     if (has_object_field(inner, "name")) {
@@ -787,6 +916,8 @@ GodotTSXScriptMetadata parse_godottsx_script_metadata(const String &source) {
     }
     if (has_object_field(inner, "manifest")) {
       metadata.bundle_manifest_path = unquote_string(extract_object_field(inner, "manifest"));
+      legacy = !metadata.bundle_manifest_path.is_empty();
+      metadata.explicit_manifest = legacy;
     }
     if (has_object_field(inner, "runtime")) {
       metadata.runtime_path = unquote_string(extract_object_field(inner, "runtime"));
@@ -838,22 +969,27 @@ GodotTSXScriptMetadata parse_godottsx_script_metadata(const String &source) {
     metadata.is_tool = true;
   }
 
+  if (!legacy && !gdclass_args.is_empty()) {
+    const String diagnostic = removed_hook_diagnostic(source, source_path, metadata.error_line);
+    if (!diagnostic.is_empty()) { metadata.error = diagnostic; return metadata; }
+  }
   parse_ts_decorator_exports(lines, metadata.exports, metadata.error);
   parse_ts_decorator_signals(lines, metadata.signals);
-  parse_ts_custom_methods(lines, metadata.custom_methods);
+  PackedStringArray inferred;
+  parse_ts_custom_methods(lines, metadata.custom_methods, legacy, inferred);
 
   if (metadata.class_name.is_empty() && metadata.error.is_empty()) {
     metadata.error = "godottsx_class_missing";
   }
-  if (metadata.lifecycle.is_empty()) {
+  if (!legacy && metadata.lifecycle.is_empty() && !read_compiled_lifecycle(source_path, source, metadata)) {
+    metadata.lifecycle = inferred;
+  }
+  if (legacy && metadata.lifecycle.is_empty()) {
     const bool inf_update = source_contains_method(lines, "_process") ||
-        source_contains_method(lines, "Update") ||
         source_contains_method(lines, "update");
     const bool inf_phys = source_contains_method(lines, "_physics_process") ||
-        source_contains_method(lines, "PhysicsUpdate") ||
         source_contains_method(lines, "physicsUpdate");
     const bool inf_input = source_contains_method(lines, "_input") ||
-        source_contains_method(lines, "OnInput") ||
         source_contains_method(lines, "input");
     metadata.has_process_hook = metadata.auto_process && inf_update;
     metadata.has_physics_process_hook = metadata.auto_process && inf_phys;
@@ -872,6 +1008,7 @@ GodotTSXScriptMetadata parse_godottsx_script_metadata(const String &source) {
     metadata.has_physics_process_hook = metadata.auto_process && saw_physics_update;
     metadata.has_input_hook = saw_input;
   }
+  if (inferred.has("notification") && !metadata.lifecycle.has("notification")) metadata.lifecycle.append("notification");
   metadata.is_commercial = metadata.owner == "typescript" && !metadata.bundle_manifest_path.is_empty();
   return metadata;
 #endif

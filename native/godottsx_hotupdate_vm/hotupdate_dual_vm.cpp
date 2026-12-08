@@ -433,7 +433,7 @@ bool chacha20_poly1305_open(
 }
 
 // ============================================================================
-// 2. Dual-Tier WASM Hot-Update Runtime State
+// 2. Dual-Tier WASM Hot-Reload Runtime State
 //    Tier 1: QuickJS-ng Bytecode VM (100% ES2023 + CommonJS + npm ecosystem)
 //    Tier 2: Typed-TS Register & 128-bit WASM SIMD Superinstruction Kernel
 // ============================================================================
@@ -1347,7 +1347,7 @@ int32_t jb_hu_call_tvm_buf_step(
   return g_vm->tvm.execute(func_id, args_f64, args_i32, bviews, 4u, nullptr, res, 0) ? 0 : -2;
 }
 
-// Instantiate a hot-updated `@gdclass` class and bind its optional Tier-2 fast `Update` / `PhysicsUpdate` slots!
+// Instantiate a hot-updated `@gdclass` class and bind its optional Tier-2 fast `_process` / `_physics_process` slots!
 int32_t jb_hu_instantiate_gdclass(const char *class_name, int32_t node_handle, const char *props_json) {
   if (g_vm == nullptr || g_vm->ctx == nullptr || class_name == nullptr) return -1;
   JSContext *ctx = g_vm->ctx;
@@ -1410,8 +1410,8 @@ int32_t jb_hu_instantiate_gdclass(const char *class_name, int32_t node_handle, c
   rec.fast_physics_tvm_id = fast_phy;
   g_vm->instances[id] = std::move(rec);
 
-  // Invoke Start() if defined
-  JSValue start_fn = JS_GetPropertyStr(ctx, inst, "Start");
+  // Invoke _ready() if defined
+  JSValue start_fn = JS_GetPropertyStr(ctx, inst, "_ready");
   if (JS_IsFunction(ctx, start_fn)) {
     JSValue r = JS_Call(ctx, start_fn, inst, 0, nullptr);
     JS_FreeValue(ctx, r);
@@ -1479,7 +1479,7 @@ int32_t jb_hu_instantiate_gdclass(const char *class_name, int32_t node_handle, c
   return id;
 }
 
-// High-speed per-frame Update(delta): automatically executes Tier-2 C++ Register/SIMD slot if available!
+// High-speed per-frame _process(delta): automatically executes Tier-2 C++ Register/SIMD slot if available!
 int32_t jb_hu_tick_instance_n(int32_t instance_id, double delta, int32_t ticks) {
   if (g_vm == nullptr || g_vm->ctx == nullptr || ticks <= 0) return -1;
   auto it = g_vm->instances.find(instance_id);
@@ -1521,7 +1521,7 @@ int32_t jb_hu_tick_instance_n(int32_t instance_id, double delta, int32_t ticks) 
   }
 
   JSContext *ctx = g_vm->ctx;
-  JSValue upd_fn = JS_GetPropertyStr(ctx, rec.js_instance, "Update");
+  JSValue upd_fn = JS_GetPropertyStr(ctx, rec.js_instance, "_process");
   if (JS_IsFunction(ctx, upd_fn)) {
     JSValue arg = JS_NewFloat64(ctx, delta);
     for (int32_t t = 0; t < ticks; ++t) {

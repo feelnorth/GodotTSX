@@ -45,15 +45,17 @@ struct GodotTSXScriptMetadata {
   bool has_physics_process_hook = true;
   bool has_input_hook = false;
   bool is_commercial = false;
+  bool explicit_manifest = false;
   PackedStringArray lifecycle;
   String owner;
   Vector<GodotTSXScriptExportMetadata> exports;
   Vector<GodotTSXScriptSignalMetadata> signals;
   Vector<GodotTSXScriptMethodMetadata> custom_methods;
   String error;
+  int32_t error_line = 1;
 };
 
-GodotTSXScriptMetadata parse_godottsx_script_metadata(const String &source);
+GodotTSXScriptMetadata parse_godottsx_script_metadata(const String &source, const String &source_path = String());
 void validate_godottsx_commercial_script_metadata(GodotTSXScriptMetadata &metadata);
 
 } // namespace godot

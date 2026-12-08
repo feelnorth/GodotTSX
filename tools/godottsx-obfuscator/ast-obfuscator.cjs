@@ -124,7 +124,10 @@ const JS_RESERVED_OR_GLOBAL = new Set([
   "__jsb_vf",
 ]);
 
+const { lifecycle: gdclassLifecycle, events: gdclassEvents } = require("../godottsx-script-metadata/gdclass-lifecycle.json");
 const GODOT_PROTECTED_MEMBER_NAMES = new Set([
+  ...Object.values(gdclassLifecycle).flat(),
+  ...Object.values(gdclassEvents),
   "constructor",
   "prototype",
   "length",
@@ -138,25 +141,10 @@ const GODOT_PROTECTED_MEMBER_NAMES = new Set([
   "__esModule",
   "factories",
   "createGodotJsBehaviourHost",
-  "Awake",
-  "Start",
-  "Update",
-  "FixedUpdate",
-  "LateUpdate",
-  "OnEnable",
-  "OnDisable",
-  "OnDestroy",
-  "OnReload",
-  "_ready",
-  "_process",
-  "_physics_process",
-  "_input",
   "_unhandled_input",
   "_shortcut_input",
   "_unhandled_key_input",
   "_enter_tree",
-  "_exit_tree",
-  "_notification",
   "toTypedArray",
   "toSharedTypedArray",
   "copyTo",
@@ -192,13 +180,7 @@ const GODOT_PROTECTED_MEMBER_NAMES = new Set([
   "_jbv",
 ]);
 
-const HOT_FRAME_METHOD_NAMES = new Set([
-  "Update",
-  "FixedUpdate",
-  "LateUpdate",
-  "_process",
-  "_physics_process",
-]);
+const HOT_FRAME_METHOD_NAMES = new Set([...gdclassLifecycle.update, ...gdclassLifecycle.physics_update]);
 
 function isSynthesizedStructCursorIntegerImmediate(ts, numNode, val) {
   if (!Number.isInteger(val) || val < 0 || val > 0x3fffffff) {

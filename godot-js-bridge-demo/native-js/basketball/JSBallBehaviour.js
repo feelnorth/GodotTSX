@@ -8,12 +8,26 @@ class JSBallBehaviour extends godot_1.GodotBehaviour {
         super(...arguments);
         this.prescore = false;
     }
-    async OnTriggerEnter(trigger) {
+    _ready() {
+        const api = new godot_1.GodotTypedApi(this.context.typedBridge);
+        const ball = api.wrapObject(godot_1.Node, this.node.nativeObject);
+        const ballId = ball.getInstanceId();
+        for (const areaName of ["PrescoreTrigger", "ScoredTrigger"]) {
+            const area = ball.getNode("../../" + areaName);
+            const trigger = new godot_1.GodotObjectRef(api.unwrapObject(area));
+            this.listenSignal(trigger, "body_entered", (body) => {
+                if (body.getInstanceId?.() === ballId) {
+                    this.onBallEnteredArea(areaName, trigger);
+                }
+            });
+        }
+    }
+    onBallEnteredArea(areaName, trigger) {
         const manager = JSGameManager_1.JSGameManager.instance;
         if (manager === null) {
             return;
         }
-        if (await this.isPrescoreTrigger(trigger)) {
+        if (areaName === "PrescoreTrigger") {
             if (this.prescore) {
                 return;
             }
@@ -24,7 +38,7 @@ class JSBallBehaviour extends godot_1.GodotBehaviour {
             });
             this.prescore = true;
         }
-        if (this.prescore && await this.isScoredTrigger(trigger)) {
+        if (this.prescore && areaName === "ScoredTrigger") {
             manager.recordScore(this.node);
             this.recordEvent("basketball-ts-score", {
                 ball: this.objectEventRef(this.node),
@@ -32,18 +46,6 @@ class JSBallBehaviour extends godot_1.GodotBehaviour {
             });
             this.prescore = false;
         }
-    }
-    isPrescoreTrigger(trigger) {
-        return this.isAreaTrigger(trigger, "PrescoreTrigger");
-    }
-    isScoredTrigger(trigger) {
-        return this.isAreaTrigger(trigger, "ScoredTrigger");
-    }
-    async isAreaTrigger(trigger, nodeName) {
-        if (trigger.className !== "Area3D") {
-            return false;
-        }
-        return await trigger.get("name") === nodeName;
     }
     recordEvent(type, detail) {
         const context = JSGameManager_1.JSGameManager.instance?.contextForEvents();

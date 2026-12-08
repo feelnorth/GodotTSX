@@ -1,6 +1,7 @@
 #pragma once
 
 #include "godottsx_script_metadata.h"
+#include "../core/godottsx_build_config.h"
 
 #include <godot_cpp/classes/script_extension.hpp>
 #include <godot_cpp/classes/script_language.hpp>
@@ -61,6 +62,10 @@ public:
   Variant _get_rpc_config() const override;
 
   void set_source_path(const String &path);
+#if GODOTTSX_ENABLE_TEST_PROBES
+  void record_frame_notification() { ++frame_notification_dispatches; }
+  int64_t get_frame_notification_dispatches() const { return frame_notification_dispatches; }
+#endif
   String get_source_path() const;
   const String &get_source_path_ref() const { return source_path; }
   void set_source_code(const String &code);
@@ -112,6 +117,9 @@ protected:
   static void _bind_methods();
 
 private:
+#if GODOTTSX_ENABLE_TEST_PROBES
+  int64_t frame_notification_dispatches = 0;
+#endif
   String source_path;
   String source_code;
   GodotTSXScriptMetadata metadata;

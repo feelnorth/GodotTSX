@@ -30,6 +30,33 @@ assert.equal(parsedMinimal.runtimePath, "");
 assert.equal(parsedMinimal.autoProcess, true);
 assert.equal(parsedMinimal.owner, "typescript");
 
+const { projectAuthoringMetadata } = require("../tools/godottsx-script-metadata/project-typescript.cjs");
+const inheritance = projectAuthoringMetadata({
+  ts: require("typescript"), repoRoot: root, projectDir: __dirname, lifecycleOnly: true,
+  allTsFiles: [
+    { relPath: "FrameBase.ts", sourceText: 'export class FrameBase { protected _process(dt: number) {} }' },
+    { relPath: "Player.ts", sourceText: 'import { FrameBase } from "./FrameBase";\n@gdclass("Player")\nexport class Player extends FrameBase {}' },
+  ],
+}, undefined, true).get("res://Player.ts");
+assert.deepEqual(inheritance.lifecycle, ["update"]);
+assert.deepEqual(inheritance.lifecycleSources.map(file => path.basename(file)).sort(), ["FrameBase.ts", "Player.ts"]);
+
+for (const [body, expected] of [
+  ["protected override _process(dt: number) {}", ["update"]],
+  ["_physics_process = (dt: number) => {};", ["physics_update"]],
+  ["_input(e: unknown) {}", ["input"]],
+  ["start() {}\n update() {}\n physicsUpdate() {}\n input() {}\n dispose() {}\n FixedUpdate() {}", []],
+  ["work() {\n _process(1);\n }", []],
+  ["static _process() {}\n // _input(event) {}\n declare _physics_process: (n: number) => void;", []],
+]) {
+  const text = `@gdclass({name:"Component"})\nexport class Component {\n${body}\n}\n`;
+  const meta = parseGodotTSXScriptMetadata(text);
+  assert.deepEqual(meta.lifecycle, expected, body);
+  assert.equal(meta.hasProcessHook, expected.includes("update"), body);
+  assert.equal(meta.hasPhysicsProcessHook, expected.includes("physics_update"), body);
+  assert.equal(meta.hasInputHook, expected.includes("input"), body);
+}
+
 // Legacy comment directives are no longer supported (zero backwards-compatibility baggage)
 assert.throws(() => parseGodotTSXScriptMetadata(`// ${"@js" + "bradge"} class LegacyOnly\n`), /godottsx_class_missing/);
 assert.throws(() => parseGodotTSXScriptMetadata('@gdclass({ manifest: "res://game.json" })'), /godottsx_class_missing/);

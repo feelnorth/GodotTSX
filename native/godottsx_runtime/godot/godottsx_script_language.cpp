@@ -207,9 +207,9 @@ Ref<Script> GodotTSXScriptLanguage::_make_template(const String &template_name, 
     source += "export class " + script_class_name + " extends GodotBehaviour {\n";
     source += "  @gdexport({ type: \"float\", min: 0, max: 1000, step: 5 })\n";
     source += "  speed = 180;\n\n";
-    source += "  Start(): void {\n";
+    source += "  _ready(): void {\n";
     source += "  }\n\n";
-    source += "  Update(delta: number): void {\n";
+    source += "  _process(delta: number): void {\n";
     source += "    void delta;\n";
     source += "  }\n";
     source += "}\n";
@@ -320,7 +320,7 @@ void GodotTSXScriptLanguage::shutdown_default_runtime() {
 
 Dictionary GodotTSXScriptLanguage::_validate(const String &script, const String &path, bool, bool, bool, bool) const {
   Dictionary result;
-  const GodotTSXScriptMetadata parsed = parse_godottsx_script_metadata(script);
+  const GodotTSXScriptMetadata parsed = parse_godottsx_script_metadata(script, path);
   const bool valid = parsed.error.is_empty();
   result["valid"] = valid;
   result["path"] = path;
@@ -328,7 +328,7 @@ Dictionary GodotTSXScriptLanguage::_validate(const String &script, const String 
     TypedArray<Dictionary> errors;
     Dictionary err;
     err["path"] = path;
-    err["line"] = int64_t(1);
+    err["line"] = int64_t(parsed.error_line);
     err["column"] = int64_t(1);
 #if GODOTTSX_SHIPPING
     err["message"] = parsed.error.is_empty() ? String("script_class_missing") : parsed.error;
@@ -522,11 +522,12 @@ Dictionary GodotTSXScriptLanguage::_complete_code(const String &, const String &
   options.push_back(make_completion_option("@gdexport", "@gdexport({ type: \"float\", min: 0, max: 100, step: 1 })", "annotation"));
   options.push_back(make_completion_option("@gdtool", "@gdtool", "annotation"));
   options.push_back(make_completion_option("@gdsignal", "@gdsignal(\"changed\")", "annotation"));
-  options.push_back(make_completion_option("Start()", "Start(): void {\n}", "method"));
-  options.push_back(make_completion_option("Update(delta)", "Update(delta: number): void {\n}", "method"));
-  options.push_back(make_completion_option("PhysicsUpdate(delta)", "PhysicsUpdate(delta: number): void {\n}", "method"));
-  options.push_back(make_completion_option("OnInput(event)", "OnInput(event: unknown): void {\n}", "method"));
-  options.push_back(make_completion_option("OnDestroy()", "OnDestroy(): void {\n}", "method"));
+  options.push_back(make_completion_option("_ready()", "_ready(): void {\n}", "method"));
+  options.push_back(make_completion_option("_process(delta)", "_process(delta: number): void {\n}", "method"));
+  options.push_back(make_completion_option("_physics_process(delta)", "_physics_process(delta: number): void {\n}", "method"));
+  options.push_back(make_completion_option("_input(event)", "_input(event: unknown): void {\n}", "method"));
+  options.push_back(make_completion_option("_notification(what)", "_notification(what: number): void {\n}", "method"));
+  options.push_back(make_completion_option("_exit_tree()", "_exit_tree(): void {\n}", "method"));
   options.push_back(make_completion_option("Godot", "Godot", "global"));
   options.push_back(make_completion_option("console.log", "console.log()", "global"));
 

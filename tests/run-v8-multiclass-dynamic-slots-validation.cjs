@@ -162,9 +162,12 @@ try {
       `scripts/ts/${cls.name}.ts`,
       [
         `import { gdclass } from "godottsx/godot";`,
+        `import { ${cls.name} as Base } from "../../bundle/behaviours";`,
         "",
         `@gdclass({ name: "${cls.name}", manifest: "res://bundle/godottsx.bundle.json", runtime: "../GodotTSXRuntime", autoProcess: ${cls.autoProcess ? "true" : "false"}, lifecycle: ${JSON.stringify(cls.lifecycle.split(","))} })`,
-        `export { ${cls.name} } from "../../bundle/behaviours";`,
+        `export class ${cls.name} extends Base {`,
+        ...(cls.autoProcess ? ["  _notification(what: number) { super._notification(what); }"] : []),
+        "}",
         "",
       ].join("\n"),
     );
@@ -304,19 +307,20 @@ class SyncUpdaterA extends GodotBehaviour {
     super(owner, timers);
     stats.classes.SyncUpdaterA.constructed += 1;
   }
-  Start() {
+  _ready() {
     stats.classes.SyncUpdaterA.start += 1;
     if (this.node && typeof this.node === "object") {
       stats.classes.SyncUpdaterA.nodeRefValid += 1;
     }
   }
-  Update(_delta) {
+  _process(_delta) {
     stats.classes.SyncUpdaterA.update += 1;
   }
-  OnExitTree() {
+  _exit_tree() {
     stats.classes.SyncUpdaterA.exitTree += 1;
   }
-  OnDestroy() {
+  _notification(what) {
+    if (what !== 1) return;
     stats.classes.SyncUpdaterA.destroy += 1;
   }
 }
@@ -326,16 +330,15 @@ class SyncUpdaterB extends GodotBehaviour {
     super(owner, timers);
     stats.classes.SyncUpdaterB.constructed += 1;
   }
-  Awake() {
+  _ready() {
     stats.classes.SyncUpdaterB.awake += 1;
-  }
-  Start() {
     stats.classes.SyncUpdaterB.start += 1;
   }
-  Update(_delta) {
+  _process(_delta) {
     stats.classes.SyncUpdaterB.update += 1;
   }
-  OnDestroy() {
+  _notification(what) {
+    if (what !== 1) return;
     stats.classes.SyncUpdaterB.destroy += 1;
   }
 }
@@ -345,17 +348,18 @@ class AsyncUpdaterC extends GodotBehaviour {
     super(owner, timers);
     stats.classes.AsyncUpdaterC.constructed += 1;
   }
-  async Start() {
+  async _ready() {
     await Promise.resolve();
     stats.classes.AsyncUpdaterC.start += 1;
   }
-  Update(_delta) {
+  _process(_delta) {
     stats.classes.AsyncUpdaterC.update += 1;
   }
-  OnExitTree() {
+  _exit_tree() {
     stats.classes.AsyncUpdaterC.exitTree += 1;
   }
-  OnDestroy() {
+  _notification(what) {
+    if (what !== 1) return;
     stats.classes.AsyncUpdaterC.destroy += 1;
   }
 }
@@ -374,7 +378,8 @@ class ProcessNodeD extends GodotBehaviour {
   _exit_tree() {
     stats.classes.ProcessNodeD.exitTree += 1;
   }
-  OnDestroy() {
+  _notification(what) {
+    if (what !== 1) return;
     stats.classes.ProcessNodeD.destroy += 1;
   }
 }
@@ -394,7 +399,7 @@ class HooklessNodeF extends GodotBehaviour {
 }
 
 class DumpReporter extends GodotBehaviour {
-  Start() {
+  _ready() {
     console.log("mc_dump:" + JSON.stringify(stats));
   }
 }

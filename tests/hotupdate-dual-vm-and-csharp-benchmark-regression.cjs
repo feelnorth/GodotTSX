@@ -342,7 +342,7 @@ double cs_il_bench_ballistics_hash(int32_t iterations) {
   return acc;
 }
 
-// Workload 3 in C# MSIL Interpreter: MonoBehaviour/Node3D Update(delta) + Engine set_Position P/Invoke
+// Workload 3 in C# MSIL Interpreter: MonoBehaviour/Node3D _process(delta) + Engine set_Position P/Invoke
 double cs_il_bench_entity_ticks(int32_t ticks, double delta) {
   static const double kr8[] = {180.0, 0.5, 9.81};
   static const IlInst prog[] = {
@@ -438,7 +438,7 @@ async function main() {
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "jb-hotupdate-dual-vm-test-"));
   try {
     // ========================================================================
-    // PART 1: Zero-Intrusion Full-Logic Hot-Update (`v1.0.0` -> `v1.1.0`) + npm Ecosystem + Rollback
+    // PART 1: Zero-Intrusion Full-Logic Hot-_process (`v1.0.0` -> `v1.1.0`) + npm Ecosystem + Rollback
     // ========================================================================
     const projDir = path.join(tmpRoot, "game-proj");
     fs.mkdirSync(path.join(projDir, "scripts/ts"), { recursive: true });
@@ -532,7 +532,7 @@ export class BattleController extends GodotBehaviour {
   posZ = 3.0;
   score = 0;
 
-  Update(delta: number): void {
+  _process(delta: number): void {
     this.posX += 180.0 * delta;
     this.posY += 0.5 * delta;
     this.posZ -= 9.81 * delta;
@@ -754,7 +754,7 @@ export class SeasonBoss extends GodotBehaviour {
     }
     const qjsHashEstimatedMs = (performance.now() - tQjsHash0) * (hashIters / qjsSampleIters);
 
-    // --- Benchmark 3: `@gdclass` Entity `Update(delta)` + Engine `Node3D.set_Position` × 80,000 Ticks ---
+    // --- Benchmark 3: `@gdclass` Entity `_process(delta)` + Engine `Node3D.set_Position` × 80,000 Ticks ---
     // Exact 1:1 apples-to-apples: BOTH run 80,000 entity ticks inside WASM with 1 host entry!
     const entityTicks = 80000;
     const benchEntityId = vm.instantiateClass("BattleController", 3, {});
@@ -840,7 +840,7 @@ export class SeasonBoss extends GodotBehaviour {
 @gdclass("BadFastUnit")
 export class BadFastUnit extends GodotBehaviour {
   @fast
-  Update(dt: number): void {
+  _process(dt: number): void {
     const dyn: any = {};
     const leak = dyn["dynamicKey"];
   }
@@ -852,7 +852,7 @@ export class BadFastUnit extends GodotBehaviour {
         assert.equal(err instanceof FastContractViolationError, true);
         assert.equal(err.code, "E_FAST_CONTRACT_VIOLATION");
         assert.match(err.message, /BadFastUnit\.ts:6:/);
-        assert.match(err.message, /BadFastUnit\.Update/);
+        assert.match(err.message, /BadFastUnit\._process/);
         return true;
       },
       "Expected @fast decorator on method with dynamic object allocation/lookup to fail at compile time!",
@@ -867,7 +867,7 @@ export class BadFastUnit extends GodotBehaviour {
           sourceText: `import { GodotBehaviour, gdclass } from "godottsx/godot";
 @gdclass("SlowFallbackUnit")
 export class SlowFallbackUnit extends GodotBehaviour {
-  Update(dt: number): void {
+  _process(dt: number): void {
     const bag: any = {};
     void bag;
   }
@@ -875,7 +875,7 @@ export class SlowFallbackUnit extends GodotBehaviour {
 @gdclass("CleanFastUnit")
 export class CleanFastUnit extends GodotBehaviour {
   x = 0;
-  Update(dt: number): void {
+  _process(dt: number): void {
     this.x += 10 * dt;
   }
 }`,
@@ -883,10 +883,10 @@ export class CleanFastUnit extends GodotBehaviour {
       ],
     });
     assert.equal(radarRes.hotspotDiagnostics.fallbackWarnings.length, 1);
-    assert.equal(radarRes.hotspotDiagnostics.fallbackWarnings[0].symbol, "SlowFallbackUnit.Update");
+    assert.equal(radarRes.hotspotDiagnostics.fallbackWarnings[0].symbol, "SlowFallbackUnit._process");
     assert.equal(radarRes.hotspotDiagnostics.fallbackWarnings[0].line, 5);
     assert.equal(radarRes.hotspotDiagnostics.acceleratedHotspots.length, 1);
-    assert.equal(radarRes.hotspotDiagnostics.acceleratedHotspots[0].symbol, "CleanFastUnit.Update");
+    assert.equal(radarRes.hotspotDiagnostics.acceleratedHotspots[0].symbol, "CleanFastUnit._process");
 
     // --- [P1] StructView Zero-Copy + Cross-Object `Monster[]` + `enum`/`switch` + Multi-Level Inheritance ---
     fs.writeFileSync(
@@ -1198,7 +1198,7 @@ export class RaidBoss extends BaseCombatUnit {
 
     // Bind 50 entities directly inside Godot's single `WebAssembly.Memory` (0 extra WASM heap!)
     const entityUpdateSlot = coCompiled.tvmStats.acceleratedDetails.find(
-      (s) => s.symbol === "BattleController.Update",
+      (s) => s.symbol === "BattleController._process",
     ).slotId;
     const entityIds = new Int32Array(50);
     const boundViews = [];

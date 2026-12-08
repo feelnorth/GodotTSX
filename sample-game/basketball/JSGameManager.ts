@@ -1,6 +1,7 @@
 import {
   GodotBehaviour,
   GodotBehaviourContext,
+  NOTIFICATION_PREDELETE,
   GodotObjectRef,
   GodotTypedApi,
   GodotVariantInput,
@@ -46,7 +47,7 @@ class JSGameManager extends GodotBehaviour<GodotObjectRef> {
     this.root = this.typedApi.wrapObject(Node3D, node.nativeObject);
   }
 
-  async Start(): Promise<void> {
+  async _ready(): Promise<void> {
     JSGameManager.instance = this;
     await this.spawnBall();
   }
@@ -74,7 +75,7 @@ class JSGameManager extends GodotBehaviour<GodotObjectRef> {
     this.resumeRespawn = this.currentBall === null;
   }
 
-  OnExitTree(): void {
+  _exit_tree(): void {
     this.pressed = 0;
     this.useTouch = false;
     this.resumeRespawn = this.currentBall === null;
@@ -83,7 +84,8 @@ class JSGameManager extends GodotBehaviour<GodotObjectRef> {
     });
   }
 
-  OnDestroy(): void {
+  _notification(what: number): void {
+    if (what !== NOTIFICATION_PREDELETE) return;
     const ball = this.readyBallEvent;
     if (JSGameManager.instance === this) {
       JSGameManager.instance = null;
@@ -98,7 +100,7 @@ class JSGameManager extends GodotBehaviour<GodotObjectRef> {
     this.recordEvent("basketball-ts-manager-destroyed", { ball });
   }
 
-  Update(): void {
+  _process(): void {
     if (this.resumeRespawn && this.root.isInsideTree()) {
       this.resumeRespawn = false;
       this.scheduleRespawn(this.shotSequence, null);

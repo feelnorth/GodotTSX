@@ -34,19 +34,19 @@ export class PlayerController extends GodotBehaviour {
   @gdexport({ type: "int", hint: "enum", hintString: "Idle,Move,Attack" })
   initialState = 0;
 
-  Start(): void {
-    // Inspector 中配置好的 speed / spawnOffset / tint / projectileScene 会在 Start() 前自动注入 this
+  _ready(): void {
+    // Inspector 中配置好的 speed / spawnOffset / tint / projectileScene 会在 _ready() 前自动注入 this
     this.emitSignal("onDamaged", 10, "trap");
   }
 
-  Update(delta: number): void {
+  _process(delta: number): void {
     void delta;
   }
 }
 ```
 
 - **信号与直跳 VS Code**：类级 `@gdsignal("name", ["arg:type"])` 与字段级 `@gdsignal` 会直接暴露在 Godot `节点 -> 信号` 面板并支持可视化连线；在编辑器**双击 `.ts` 文件**将通过 `code -g <abs_path>:<line>:<col>` 直接跳转到 VS Code 精确行列。
-- **生命周期自动推导**：未在 `@gdclass({ lifecycle: [...] })` 中显式指定时，按类中实际定义的 `Start` / `Update` / `PhysicsUpdate` / `OnInput` / `OnDestroy` 自动推导挂载。
+- **生命周期自动推导**：未在 `@gdclass({ lifecycle: [...] })` 中显式指定时，按类中实际定义的 `_ready` / `_process` / `_physics_process` / `_input` / `_notification(NOTIFICATION_PREDELETE)` 自动推导挂载。
 - **支持拖拽/Inspector 编辑的类型**：`float`/`number`、`int`、`bool`/`boolean`、`string`、`StringName`、`NodePath`（含有效节点类型过滤）、`Vector2`/`Vector2i`/`Vector3`/`Vector3i`/`Vector4`、`Color`、`Rect2`/`Rect2i`、`Array`、`Dictionary`、`enum(...)` 下拉、`range(min,max,step)` 滑条、`multiline`、`file(...)` 以及 `PackedScene` / `Texture2D` 等 Godot `Resource` 拖拽框。
 - **零节点全局虚拟机托管**：V8 运行时由 `GodotTSXScriptLanguage`（`ScriptLanguageExtension`）在引擎语言层全局常驻托管（`_frame()` 驱动定时器/CDP/HMR，`_finish()` 退出释放），**任何新建场景无需手动摆放 `GodotTSXRuntime` 节点或配置 Autoload**，挂上 `.ts` 按 `F5` / `F6` 直接运行，跨场景切换不销毁虚拟机。
 
@@ -85,7 +85,7 @@ V8 后端内置标准 HTTP（`/json/list`、`/json/version`）与 RFC 6455 WebSo
 2. **方式二：直接在 Godot 编辑器内点击行号打断点调试（无需切出编辑器）**
    - 打开底部 **`GodotTSX Studio -> 源码与 CDP 调试`** 面板：顶部选好 `.ts` 脚本，直接在代码左侧行号点击打上**红点断点**，再点击工具栏 **`▶ 断点运行游戏`**（或对已运行的游戏点击 **`连接运行中游戏`**）。
    - 命中断点时编辑器内置代码视图会自动跳转到对应 `.ts` 源码行并显示**黄色当前执行箭头**，右侧实时展示 **`调用栈`**、**`this` 与局部变量**，支持 **`继续` / `单步跳过` / `单步进入` / `单步跳出`** 与下方表达式回车求值。
-3. **单模块无感热重载（CommonJS `re-require` HMR）**：底部 **`TS 构建与监听`** 提供 **`F5 运行自动开启 CDP 9229 断点`**、**`双击 .ts 直接用 VS Code 打开`** 与 **`运行中自动热重载 (HMR)`** 三个持久化开关（默认全部开启）。游戏运行中在 VS Code 修改任意 `.ts` 按 `Ctrl+S` 后，后台仅增量编译被改动的单个 `.js` 模块，并在当前存活 V8 上下文内自动清除该模块 CommonJS 缓存重新 `require`、原地替换已挂载实例的类原型方法——**无需编写任何 `OnReload()` 钩子，不重跑 `Start()`，不丢失运行中内存变量（如当前得分/血量），也不断开 VS Code 的 `F5` 断点调试连接**（语法报错时自动回滚保留原模块缓存）。
+3. **单模块无感热重载（CommonJS `re-require` HMR）**：底部 **`TS 构建与监听`** 提供 **`F5 运行自动开启 CDP 9229 断点`**、**`双击 .ts 直接用 VS Code 打开`** 与 **`运行中自动热重载 (HMR)`** 三个持久化开关（默认全部开启）。游戏运行中在 VS Code 修改任意 `.ts` 按 `Ctrl+S` 后，后台仅增量编译被改动的单个 `.js` 模块，并在当前存活 V8 上下文内自动清除该模块 CommonJS 缓存重新 `require`、原地替换已挂载实例的类原型方法——**无需编写任何 `OnReload()` 钩子，不重跑 `_ready()`，不丢失运行中内存变量（如当前得分/血量），也不断开 VS Code 的 `F5` 断点调试连接**（语法报错时自动回滚保留原模块缓存）。
 4. **Android 真机联调**：连接 USB 后执行 `adb forward tcp:9229 tcp:9229`，VS Code 同样可以直接打断点调试手机上的 TS 代码。
 
 ---

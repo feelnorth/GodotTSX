@@ -24,6 +24,11 @@ const dictionaryHelperPrototype = {
         return this.entries();
     },
 };
+const TrustedUint8Array = Uint8Array;
+const TrustedInt32Array = Int32Array;
+const TrustedBigInt64Array = BigInt64Array;
+const TrustedFloat32Array = Float32Array;
+const TrustedFloat64Array = Float64Array;
 const factoryRegistry = readFactoryRegistry();
 const arrayBinding = bindNativeConstructor("Array", sequenceHelperPrototype, "push");
 const dictionaryBinding = bindNativeConstructor("Dictionary", dictionaryHelperPrototype, "set");
@@ -40,16 +45,16 @@ const packedColorBinding = bindNativeConstructor("PackedColorArray", sequenceHel
 installInitializerRegistry({
     Array: initializeArray(arrayBinding.nativePush),
     Dictionary: initializeDictionary(dictionaryBinding.nativeSet),
-    PackedByteArray: packedInitializer("PackedByteArray", validateByte, packedByteBinding.nativePush),
-    PackedInt32Array: packedInitializer("PackedInt32Array", validateInt32, packedInt32Binding.nativePush),
-    PackedInt64Array: packedInitializer("PackedInt64Array", validateInt64, packedInt64Binding.nativePush),
-    PackedFloat32Array: packedInitializer("PackedFloat32Array", validateFloat, packedFloat32Binding.nativePush),
-    PackedFloat64Array: packedInitializer("PackedFloat64Array", validateFloat, packedFloat64Binding.nativePush),
+    PackedByteArray: packedInitializer("PackedByteArray", validateByte, packedByteBinding.nativePush, packedByteBinding.nativeCopyFrom, TrustedUint8Array),
+    PackedInt32Array: packedInitializer("PackedInt32Array", validateInt32, packedInt32Binding.nativePush, packedInt32Binding.nativeCopyFrom, TrustedInt32Array),
+    PackedInt64Array: packedInitializer("PackedInt64Array", validateInt64, packedInt64Binding.nativePush, packedInt64Binding.nativeCopyFrom, TrustedBigInt64Array),
+    PackedFloat32Array: packedInitializer("PackedFloat32Array", validateFloat, packedFloat32Binding.nativePush, packedFloat32Binding.nativeCopyFrom, TrustedFloat32Array),
+    PackedFloat64Array: packedInitializer("PackedFloat64Array", validateFloat, packedFloat64Binding.nativePush, packedFloat64Binding.nativeCopyFrom, TrustedFloat64Array),
     PackedStringArray: packedInitializer("PackedStringArray", validateString, packedStringBinding.nativePush),
-    PackedVector2Array: packedInitializer("PackedVector2Array", vectorValidator("Vector2", ["x", "y"]), packedVector2Binding.nativePush),
-    PackedVector3Array: packedInitializer("PackedVector3Array", vectorValidator("Vector3", ["x", "y", "z"]), packedVector3Binding.nativePush),
-    PackedVector4Array: packedInitializer("PackedVector4Array", vectorValidator("Vector4", ["x", "y", "z", "w"]), packedVector4Binding.nativePush),
-    PackedColorArray: packedInitializer("PackedColorArray", vectorValidator("Color", ["r", "g", "b", "a"]), packedColorBinding.nativePush),
+    PackedVector2Array: packedInitializer("PackedVector2Array", vectorValidator("Vector2", ["x", "y"]), packedVector2Binding.nativePush, packedVector2Binding.nativeCopyFrom, TrustedFloat32Array),
+    PackedVector3Array: packedInitializer("PackedVector3Array", vectorValidator("Vector3", ["x", "y", "z"]), packedVector3Binding.nativePush, packedVector3Binding.nativeCopyFrom, TrustedFloat32Array),
+    PackedVector4Array: packedInitializer("PackedVector4Array", vectorValidator("Vector4", ["x", "y", "z", "w"]), packedVector4Binding.nativePush, packedVector4Binding.nativeCopyFrom, TrustedFloat32Array),
+    PackedColorArray: packedInitializer("PackedColorArray", vectorValidator("Color", ["r", "g", "b", "a"]), packedColorBinding.nativePush, packedColorBinding.nativeCopyFrom, TrustedFloat32Array),
 });
 exports.GodotArray = arrayBinding.factory;
 exports.GodotDictionary = dictionaryBinding.factory;
@@ -146,9 +151,13 @@ function bindNativeConstructor(typeName, helperPrototype, methodName) {
         if (typeof method !== "function") {
             throw new Error(`JSB_NATIVE_CONTAINER_BACKEND_UNAVAILABLE: ${typeName} 缺少可信的原生 ${methodName} 方法。`);
         }
+        const copyFromDescriptor = Object.getOwnPropertyDescriptor(prototype, "copyFrom");
+        const nativeCopyFrom = isImmutableOwnDataPropertyDescriptor(copyFromDescriptor) && typeof copyFromDescriptor.value === "function"
+            ? copyFromDescriptor.value
+            : undefined;
         Object.setPrototypeOf(prototype, helperPrototype);
         return methodName === "push"
-            ? { factory, nativePush: method }
+            ? { factory, nativePush: method, nativeCopyFrom }
             : { factory, nativeSet: method };
     }
     function NativeContainerBackendUnavailable() {
@@ -168,8 +177,12 @@ function initializeDictionary(nativeSet) {
             nativeSet(wrapper, key, value);
     };
 }
-function packedInitializer(label, validate, nativePush) {
+function packedInitializer(label, validate, nativePush, nativeCopyFrom, fastTypedArrayCtor) {
     return (wrapper, values) => {
+        if (nativeCopyFrom !== undefined && fastTypedArrayCtor !== undefined && values instanceof fastTypedArrayCtor) {
+            nativeCopyFrom(wrapper, values);
+            return;
+        }
         initializeSequence(nativePush, wrapper, materializePackedValues(values, label, validate));
     };
 }

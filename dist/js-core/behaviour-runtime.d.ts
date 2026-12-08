@@ -39,14 +39,11 @@ export interface GodotCSNamespace {
     readonly Input: GodotInputFacade;
 }
 export interface GodotJsBehaviourInstance {
-    Awake?(): void | Promise<void>;
-    Start?(): void | Promise<void>;
-    Update?(delta?: number): void | Promise<void>;
-    OnExitTree?(): void | Promise<void>;
-    OnDestroy?(): void | Promise<void>;
+    [cleanupHook]?(): void;
     /** 同步重绑现存节点上的脚本引用。候选会话在此阶段仍未提交。 */
     OnReload?(): void;
-    OnTriggerEnter?(other: GodotObjectRef): void | Promise<void>;
+    OnPropertyChanged?(name: string, value: unknown): void;
+    _notification?(what: number): void;
     _ready?(): void | Promise<void>;
     _process?(delta?: number): void | Promise<void>;
     _physics_process?(delta?: number): void | Promise<void>;
@@ -81,18 +78,16 @@ export declare class GodotObjectRef {
     call<TValue = GodotVariant>(method: string, args?: readonly GodotVariantInput[]): Promise<TValue>;
     toVariant(): NativeTypedGodotObject;
 }
-export type GodotComponentConstructor<T = unknown> = abstract new (...args: any[]) => T;
+export declare const NOTIFICATION_PREDELETE = 1;
+declare const cleanupHook: unique symbol;
+export type GodotScriptConstructor<T = unknown> = abstract new (...args: any[]) => T;
 export declare class GodotBehaviour<TNode = GodotObjectRef, TSignals extends Record<string, readonly unknown[]> = Record<string, readonly unknown[]>> implements GodotJsBehaviourInstance {
     readonly node: TNode;
     readonly context: GodotBehaviourContext;
     constructor(node: TNode, context: GodotBehaviourContext);
-    Awake?(): void | Promise<void>;
-    Start?(): void | Promise<void>;
-    Update?(delta?: number): void | Promise<void>;
-    OnExitTree?(): void | Promise<void>;
-    OnDestroy?(): void | Promise<void>;
     OnReload?(): void;
-    OnTriggerEnter?(other: GodotObjectRef): void | Promise<void>;
+    OnPropertyChanged?(name: string, value: unknown): void;
+    _notification?(what: number): void;
     _ready?(): void | Promise<void>;
     _process?(delta?: number): void | Promise<void>;
     _physics_process?(delta?: number): void | Promise<void>;
@@ -107,34 +102,13 @@ export declare class GodotBehaviour<TNode = GodotObjectRef, TSignals extends Rec
      * 按相对或绝对节点路径查找子节点（对标 GDScript `$Path` / `get_node_or_null`，支持工程 `.tscn` 路径引号提示）。
      */
     protected $<T = unknown>(nodePath: ProjectNodePath): T | null;
-    /**
-     * 获取当前节点、指定路径节点或任意 Godot 节点上挂载的 TypeScript 组件实例（纯 V8 内存直取，零 C++ 跨界开销）。
-     * 省略 `nodeOrPath` 时，优先检查当前节点，未命中时自动检查直接子节点。
-     */
-    getComponent<T>(ComponentClass: GodotComponentConstructor<T>, nodeOrPath?: ProjectNodePath | unknown): T | null;
-    /**
-     * 沿父节点链向上查找第一个匹配的 TypeScript 组件实例。
-     */
-    getComponentInParent<T>(ComponentClass: GodotComponentConstructor<T>, includeSelf?: boolean): T | null;
-    /**
-     * 深度遍历子树，收集所有匹配的存活 TypeScript 组件实例。
-     */
-    getComponentsInChildren<T>(ComponentClass: GodotComponentConstructor<T>, includeSelf?: boolean): T[];
+    /** 获取指定 Godot 节点上与脚本类匹配的存活实例。 */
+    getScriptInstance<T>(node: unknown, scriptClass: GodotScriptConstructor<T>): T | null;
     /**
      * 跟随当前节点生命周期的异步等待（单位：秒）。若节点在等待期间被销毁，后续逻辑自动中止不触发。
      */
     protected wait(seconds: number): Promise<void>;
-    /**
-     * 跟随当前节点生命周期的单次延迟回调（单位：秒），返回可手动取消的函数。
-     */
-    protected scheduleOnce(callback: () => void, delaySeconds: number): () => void;
-    /**
-     * 跟随当前节点生命周期的周期定时回调（单位：秒），节点销毁或调用返回函数时自动停止。
-     */
-    protected schedule(callback: () => void, intervalSeconds: number, repeatCount?: number): () => void;
-    /**
-     * 监听任意 Godot 对象信号，并在当前节点销毁（OnDestroy）时自动解绑 disconnect，防止悬空回调泄漏。
-     */
+    /** 节点释放时自动断开所连接的信号。 */
     protected listenSignal<TArgs extends unknown[] = unknown[]>(target: unknown, signalName: string, callback: (...args: TArgs) => void): () => void;
     protected emitSignal<K extends keyof TSignals & string>(signalName: K, ...args: TSignals[K]): void;
     protected emitSignal(signalName: string, ...args: readonly unknown[]): void;
@@ -203,9 +177,9 @@ export declare class GodotJsBehaviourHost {
     /**
      * Register a native Godot ScriptInstance without running a lifecycle hook.
      *
-     * Native ScriptLanguage drives `_ready`/`Start` through
+     * Native ScriptLanguage drives `_ready` through
      * `dispatchTypedLifecycle`. Keeping construction separate from lifecycle
-     * dispatch prevents a CommonJS bundle from running `Start` twice (once at
+     * dispatch prevents a CommonJS bundle from running `_ready` twice (once at
      * registration and once for Godot's READY notification).
      */
     registerTypedInstance(handle: string, metadata?: {
@@ -223,7 +197,7 @@ export declare class GodotJsBehaviourHost {
     };
     hotPatchBehaviourClass(className: string, BehaviourClass: GodotBehaviourClass<GodotObjectRef>): boolean;
     getInstance(handle: string): GodotJsBehaviourInstance | undefined;
-    resolveComponentForTarget<T>(rawTarget: unknown, ComponentClass: GodotComponentConstructor<T>): T | null;
+    resolveComponentForTarget<T>(rawTarget: unknown, ComponentClass: GodotScriptConstructor<T>): T | null;
     get snapshot(): {
         readonly instanceCount: number;
         readonly handles: readonly string[];
@@ -235,7 +209,6 @@ export declare class GodotJsBehaviourHost {
     private registerBehaviourInstance;
     private updateBehaviour;
     unregisterNativeTypedInstance(handle: string): BehaviourResult | Promise<BehaviourResult>;
-    private triggerEnter;
 }
 export declare function dispatchTypedLifecycle(instance: GodotJsBehaviourInstance, methodId: number, args?: readonly unknown[]): unknown;
 export declare function createDefaultGodotBehaviourContext(): GodotBehaviourContext;
@@ -331,11 +304,11 @@ export declare function gdnode(target: object, propertyKey: string | symbol): vo
  * 自动绑定目标节点上的 TypeScript 组件实例（纯 V8 内存直取，支持完整方法补全、F12 跳转与 HMR 热更新）。
  * 例：`@gdcomp(score_hud, "../ScoreHud") hud!: score_hud;`
  */
-export declare function gdcomp<T>(ComponentClass: GodotComponentConstructor<T>, nodePath?: ProjectNodePath): any;
+export declare function gdcomp<T>(ComponentClass: GodotScriptConstructor<T>, nodePath?: ProjectNodePath): any;
 /**
  * 将 Godot 原生节点对象桥接转换为其挂载的 TypeScript 脚本实例（对标 GDScript `node as MyClass` / C# `GetNode<MyClass>()`）。
  */
-export declare function asScript<T>(godotObject: unknown, ScriptClass: GodotComponentConstructor<T>): T | null;
+export declare function asScript<T>(godotObject: unknown, ScriptClass: GodotScriptConstructor<T>): T | null;
 export interface GodotTsEditorHostBridge {
     addBottomPanel?(title: string, control: unknown): void;
     removeBottomPanel?(control: unknown): void;

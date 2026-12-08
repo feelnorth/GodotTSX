@@ -1,3 +1,4 @@
+#include <godot_cpp/variant/utility_functions.hpp>
 #include "godottsx_script.h"
 
 #include "../core/godottsx_build_config.h"
@@ -93,6 +94,9 @@ Dictionary make_method_info(const StringName &name, int32_t line) {
 } // namespace
 
 void GodotTSXScript::_bind_methods() {
+#if GODOTTSX_ENABLE_TEST_PROBES
+  ClassDB::bind_method(D_METHOD("get_frame_notification_dispatches"), &GodotTSXScript::get_frame_notification_dispatches);
+#endif
 #if !GODOTTSX_SHIPPING
   ClassDB::bind_method(D_METHOD("set_source_path", "path"), &GodotTSXScript::set_source_path);
   ClassDB::bind_method(D_METHOD("get_source_path"), &GodotTSXScript::get_source_path);
@@ -132,7 +136,8 @@ String GodotTSXScript::_get_source_code() const { return source_code; }
 void GodotTSXScript::_set_source_code(const String &code) {
   protected_stub = false;
   source_code = code;
-  metadata = parse_godottsx_script_metadata(source_code);
+  metadata = parse_godottsx_script_metadata(source_code, source_path);
+  if (!metadata.error.is_empty() && !source_path.is_empty()) UtilityFunctions::push_error(metadata.error);
   has_cached_runtime_node_path = false;
   confirmed_canonical_runtime_id = 0;
   collect_source_member_lines();
@@ -222,7 +227,8 @@ Error GodotTSXScript::_reload(bool) {
   if (protected_stub) {
     return metadata.error.is_empty() ? OK : ERR_PARSE_ERROR;
   }
-  metadata = parse_godottsx_script_metadata(source_code);
+  metadata = parse_godottsx_script_metadata(source_code, source_path);
+  if (!metadata.error.is_empty() && !source_path.is_empty()) UtilityFunctions::push_error(metadata.error);
   has_cached_runtime_node_path = false;
   confirmed_canonical_runtime_id = 0;
   collect_source_member_lines();
@@ -241,7 +247,7 @@ ScriptLanguage *GodotTSXScript::_get_language() const {
 bool GodotTSXScript::_has_method(const StringName &method) const {
   if (const GodotTSXScriptLanguage *lang = GodotTSXScriptLanguage::get_singleton()) {
     const uint64_t m_ptr = *reinterpret_cast<const uint64_t *>(method._native_ptr());
-#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_RUNTIME_VARIANT_V8
     if (m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_process._native_ptr())) {
       return metadata.has_process_hook;
     }
@@ -251,8 +257,8 @@ bool GodotTSXScript::_has_method(const StringName &method) const {
     if (m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_input._native_ptr())) {
       return metadata.has_input_hook;
     }
-    return m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_ready._native_ptr()) ||
-        m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_exit_tree._native_ptr());
+    if (m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_ready._native_ptr()) ||
+        m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_exit_tree._native_ptr())) return true;
 #else
     if (m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_ready._native_ptr()) ||
         m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_process._native_ptr()) ||
@@ -262,7 +268,7 @@ bool GodotTSXScript::_has_method(const StringName &method) const {
     }
 #endif
   } else {
-#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_RUNTIME_VARIANT_V8
     if (method == StringName("_process")) return metadata.has_process_hook;
     if (method == StringName("_physics_process")) return metadata.has_physics_process_hook;
     if (method == StringName("_input")) return metadata.has_input_hook;
@@ -499,19 +505,20 @@ void GodotTSXScript::collect_source_member_lines() {
         }
       }
     }
-    if (line_contains_ts_method(line, "start") || line_contains_ts_method(line, "Start")) {
+    if (line_contains_ts_method(line, "_notification")) source_member_lines[StringName("_notification")] = editor_line;
+    if ((metadata.explicit_manifest && line_contains_ts_method(line, "start")) || line_contains_ts_method(line, "_ready")) {
       source_member_lines[StringName("start")] = editor_line;
     }
-    if (line_contains_ts_method(line, "update") || line_contains_ts_method(line, "Update")) {
+    if ((metadata.explicit_manifest && line_contains_ts_method(line, "update")) || line_contains_ts_method(line, "_process")) {
       source_member_lines[StringName("update")] = editor_line;
     }
-    if (line_contains_ts_method(line, "physicsUpdate") || line_contains_ts_method(line, "PhysicsUpdate")) {
+    if ((metadata.explicit_manifest && line_contains_ts_method(line, "physicsUpdate")) || line_contains_ts_method(line, "_physics_process")) {
       source_member_lines[StringName("physicsUpdate")] = editor_line;
     }
-    if (line_contains_ts_method(line, "input") || line_contains_ts_method(line, "OnInput")) {
+    if ((metadata.explicit_manifest && line_contains_ts_method(line, "input")) || line_contains_ts_method(line, "_input")) {
       source_member_lines[StringName("input")] = editor_line;
     }
-    if (line_contains_ts_method(line, "dispose") || line_contains_ts_method(line, "OnDestroy")) {
+    if ((metadata.explicit_manifest && line_contains_ts_method(line, "dispose")) || line_contains_ts_method(line, "_exit_tree")) {
       source_member_lines[StringName("dispose")] = editor_line;
     }
   }

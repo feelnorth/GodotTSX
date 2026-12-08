@@ -3,6 +3,8 @@
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+const { createTsProgramForProject, projectAuthoringMetadata } = require("../godottsx-script-metadata/project-typescript.cjs");
+const { hooks } = require("../godottsx-script-metadata/gdclass-lifecycle.cjs");
 const { parseTsAuthoringScriptMetadata } = require("../godottsx-script-metadata/parse-godottsx-script-metadata.cjs");
 
 let cachedGodotRegistry = null;
@@ -138,66 +140,6 @@ function isDefaultBundleGdClassMetadata(meta) {
   if (!meta || !meta.className) return false;
   const mp = String(meta.bundleManifestPath || "").trim();
   return !mp || mp === "res://bundle/godottsx.bundle.json" || mp === "res://_r/core_data.pak";
-}
-
-function createTsProgramForProject({ ts, repoRoot, projectDir, allTsFiles }) {
-  const fileMap = new Map();
-  const rootNames = [];
-  for (const f of allTsFiles) {
-    const absNorm = path.resolve(f.absPath || path.join(projectDir, f.relPath)).replace(/\\/g, "/");
-    fileMap.set(absNorm, String(f.sourceText || ""));
-    rootNames.push(absNorm);
-  }
-
-  const projectLibsGodot = path.resolve(projectDir, "libs/godottsx").replace(/\\/g, "/");
-  const demoLibsGodot = path.resolve(repoRoot, "godot-js-bridge-demo/libs/godottsx").replace(/\\/g, "/");
-  const sdkRoot = fs.existsSync(projectLibsGodot) ? projectLibsGodot : demoLibsGodot;
-  const ambientTypes = path.join(sdkRoot, "types/project.env.d.ts");
-  if (fs.existsSync(ambientTypes)) rootNames.push(ambientTypes);
-
-  const compilerOptions = {
-    target: ts.ScriptTarget.ES2022,
-    module: ts.ModuleKind.CommonJS,
-    moduleResolution: ts.ModuleResolutionKind.Node10,
-    experimentalDecorators: true,
-    strict: true,
-    skipLibCheck: true,
-    baseUrl: path.resolve(projectDir).replace(/\\/g, "/"),
-    paths: fs.existsSync(sdkRoot)
-      ? {
-          godottsx: [`${sdkRoot}/types/index.d.ts`],
-          "godottsx/*": [`${sdkRoot}/types/*`],
-        }
-      : {},
-  };
-
-  const defaultHost = ts.createCompilerHost(compilerOptions, true);
-  const customHost = {
-    ...defaultHost,
-    fileExists(fileName) {
-      const norm = path.resolve(fileName).replace(/\\/g, "/");
-      return fileMap.has(norm) || defaultHost.fileExists(fileName);
-    },
-    readFile(fileName) {
-      const norm = path.resolve(fileName).replace(/\\/g, "/");
-      if (fileMap.has(norm)) return fileMap.get(norm);
-      return defaultHost.readFile(fileName);
-    },
-    getSourceFile(fileName, languageVersion) {
-      const norm = path.resolve(fileName).replace(/\\/g, "/");
-      if (fileMap.has(norm)) {
-        return ts.createSourceFile(norm, fileMap.get(norm), languageVersion, true, ts.ScriptKind.TS);
-      }
-      return defaultHost.getSourceFile(fileName, languageVersion);
-    },
-  };
-
-  const program = ts.createProgram(rootNames, compilerOptions, customHost);
-  return {
-    program,
-    checker: program.getTypeChecker(),
-    fileMap,
-  };
 }
 
 function makeDiagnostic(ts, sf, relPath, node, code, reason, suggestion) {
@@ -497,7 +439,7 @@ function inspectAndCompileGdClassFile({
   const relPath = String(fileInfo.relPath).replace(/\\/g, "/");
   let authoringMeta = null;
   try {
-    authoringMeta = parseTsAuthoringScriptMetadata(fileInfo.sourceText, fileInfo.resPath || `res://${relPath}`);
+    authoringMeta = fileInfo.parsedMeta || parseTsAuthoringScriptMetadata(fileInfo.sourceText, { sourceFile: sf, checker });
   } catch {
     return { eligible: false, isGdClass: false, diagnostics: [] };
   }
@@ -618,6 +560,15 @@ function inspectAndCompileGdClassFile({
         `请确保导出类名与 @gdclass 声明一致`,
       ),
     );
+    return { eligible: false, isGdClass: true, authoringMeta, diagnostics };
+  }
+
+  if (authoringMeta.lifecycle.includes("notification") || authoringMeta.eventCallbacks?.length || authoringMeta.hasInputHook) {
+    const callbacks = authoringMeta.eventCallbacks || [];
+    diagnostics.push(makeDiagnostic(ts, sf, relPath, targetClassDecl,
+      authoringMeta.lifecycle.includes("notification") ? "NOTIFICATION_REQUIRES_V8" : callbacks.length ? "EVENT_CALLBACK_REQUIRES_V8" : "INPUT_EVENT_REQUIRES_V8",
+      authoringMeta.lifecycle.includes("notification") ? "_notification 需要引擎通知派发" : callbacks.length ? `事件回调 ${callbacks.join(", ")} 依赖 V8 运行时` : "本机 AOT vtable 尚未传递 InputEvent 包装对象",
+      "保留 V8 事件派发"));
     return { eligible: false, isGdClass: true, authoringMeta, diagnostics };
   }
 
@@ -906,7 +857,7 @@ function inspectAndCompileGdClassFile({
           member,
           "CUSTOM_JS_CONSTRUCTOR",
           "使用了自定义 JS constructor(node, context)",
-          "C++20 @gdclass 实例由 Godot 节点直接托管，请将初始化逻辑移至 Start() 或 _ready() 生命周期",
+          "C++20 @gdclass 实例由 Godot 节点直接托管，请将初始化逻辑移至 _ready() 生命周期",
         ),
       );
       continue;
@@ -2002,10 +1953,15 @@ function inspectAndCompileGdClassFile({
 
     // Build vtable hooks using 64-bit FNV-1a hashes (ZERO plaintext class/field/method names in C++!)
     const classHash64 = fnv1a64BigInt(authoringMeta.className);
-    const readyMethod = methods.get("_ready") || methods.get("Start") || methods.get("start") || null;
-    const processMethod = methods.get("_process") || methods.get("Update") || methods.get("update") || null;
-    const physicsMethod = methods.get("_physics_process") || methods.get("FixedUpdate") || methods.get("physicsUpdate") || null;
-    const exitMethod = methods.get("_exit_tree") || methods.get("OnExitTree") || methods.get("OnDestroy") || methods.get("dispose") || null;
+    const pick = names => names.map(name => methods.get(name)).find(Boolean);
+    const readyMethod = pick(hooks.start);
+    const processMethod = pick(hooks.update);
+    const physicsMethod = pick(hooks.physics_update);
+    const exitMethod = pick(hooks.exit_tree);
+    if (pick(hooks.input)) {
+      throw makeDiagnostic(ts, sf, relPath, targetClassDecl, "INPUT_EVENT_REQUIRES_V8",
+        "本机 AOT vtable 尚未传递 InputEvent 包装对象", "保留 V8 输入事件派发");
+    }
 
     const setPropCases = [];
     const getPropCases = [];
@@ -2020,10 +1976,7 @@ function inspectAndCompileGdClassFile({
       );
     }
 
-    const lifecycleNames = new Set([
-      "Awake", "Start", "start", "Update", "update", "FixedUpdate", "physicsUpdate",
-      "OnExitTree", "OnDestroy", "dispose", "_ready", "_process", "_physics_process", "_input", "_exit_tree",
-    ]);
+    const lifecycleNames = new Set(Object.values(hooks).flat());
     const callMethodCases = [];
     for (const m of methods.values()) {
       if (m.isPrivate || lifecycleNames.has(m.name)) continue;
@@ -2062,7 +2015,7 @@ function inspectAndCompileGdClassFile({
       `  [](::godot::Object *owner) noexcept -> void * { return new (std::nothrow) ${cppStructName}(owner); },`,
       `  [](void *st) noexcept { delete static_cast<${cppStructName} *>(st); },`,
       readyMethod
-        ? `  [](void *st) noexcept { static_cast<${cppStructName} *>(st)->${readyMethod.cppMethod}(); },`
+        ? `  [](void *st) noexcept { auto *self = static_cast<${cppStructName} *>(st); self->${readyMethod.cppMethod}(); },`
         : `  nullptr,`,
       processMethod
         ? (processMethod.params.length >= 1
@@ -2523,6 +2476,9 @@ function analyzeAndCompileProjectMonolithicAot({
   let constUnmaskKeyBigInt = crypto.randomBytes(8).readBigUInt64LE(0);
   if (constUnmaskKeyBigInt === 0n) constUnmaskKeyBigInt = 0x73a9d15be4c28f11n;
 
+  const project = { ts, repoRoot, projectDir, allTsFiles };
+  const { program, checker } = createTsProgramForProject(project);
+  const authoringByPath = projectAuthoringMetadata(project, { program, checker });
   if (disableAot) {
     const emptyReport = {
       schema: "godottsx-aot-eligibility-audit-v1",
@@ -2543,6 +2499,7 @@ function analyzeAndCompileProjectMonolithicAot({
     };
     return {
       hasMonolithicAot: false,
+      authoringByPath,
       pureFunctionAotFiles: [],
       gdClassAotFiles: [],
       fallbackV8Files: allTsFiles,
@@ -2557,8 +2514,6 @@ function analyzeAndCompileProjectMonolithicAot({
     };
   }
 
-  const project = { ts, repoRoot, projectDir, allTsFiles };
-  const { program, checker } = createTsProgramForProject(project);
   const kernelUses = collectAotKernelUses(project, { program, checker });
 
   // Step 1: Identify pure function AOT modules first
@@ -2576,12 +2531,7 @@ function analyzeAndCompileProjectMonolithicAot({
       pureFunctionAotFiles.push({ ...f, relPath: normRel });
       continue;
     }
-    let meta = null;
-    try {
-      meta = parseTsAuthoringScriptMetadata(f.sourceText, f.resPath || `res://${normRel}`);
-    } catch {
-      meta = null;
-    }
+    const meta = authoringByPath.get(f.resPath || `res://${normRel}`);
     if (meta && meta.className) {
       if (!isDefaultBundleGdClassMetadata(meta)) {
         skippedExternalScripts.push({ file: normRel, className: meta.className, reason: "external_bundle_manifest" });
@@ -2804,6 +2754,7 @@ function analyzeAndCompileProjectMonolithicAot({
 
   return {
     hasMonolithicAot,
+    authoringByPath,
     pureFunctionAotFiles,
     gdClassAotFiles,
     fallbackV8Files,

@@ -72,7 +72,7 @@ export class SwarmController extends GodotBehaviour<Node3D> {
   private readonly count = 32000;
   private readonly buffer = new Float32Array(this.count * 4);
 
-  Update(dt: number): void {
+  _process(dt: number): void {
     // 同帧多核同步计算，调用返回时所有核心均已写入完毕
     parallelFor(ParticleKernels.stepParticlesRange, this.buffer, this.count, dt, 0.99);
   }

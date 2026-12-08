@@ -12,10 +12,10 @@ const godotFacade = fs.readFileSync(path.join(root, "sample-game/basketball/godo
 const gdManagerPath = path.join(root, "godot-js-bridge-demo/scripts/basketball/basketball_game_manager.gd");
 const nativeScene = fs.readFileSync(path.join(root, "godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn"), "utf8");
 
-for (const required of ["async Update", "async shootBall", "async spawnBall", "setTimeout", "power"]) {
+for (const required of ["_process()", "async shootBall", "async spawnBall", "setTimeout", "power"]) {
   assert.ok(jsGameManager.includes(required), `JSGameManager.ts must own ${required}`);
 }
-for (const required of ["OnTriggerEnter", "recordPrescore", "recordScore"]) {
+for (const required of ["listenSignal", '"body_entered"', "PrescoreTrigger", "ScoredTrigger", "recordPrescore", "recordScore"]) {
   assert.ok(jsBallBehaviour.includes(required), `JSBallBehaviour.ts must own ${required}`);
 }
 for (const required of ["ResourceLoader", "PackedScene", "instantiate", "addChild", "applyCentralImpulse"]) {

@@ -11,7 +11,7 @@
 在编写常规业务脚本时，构建管线会自动对局部向量运算执行静态逃逸分析与标量拆解，开发者**无需手动维护向量对象池**：
 
 ```ts
-Update(dt: number): void {
+_process(dt: number): void {
   // 局部读取与链式计算：未向函数外逃逸，编译后拆解为局部标量并走原生快速通道，全程 0 次堆分配
   const current = this.owner.position;
   const target = this.followNode.position;
@@ -153,7 +153,7 @@ DamageFormula.applyHits(new Float64Array([100, 200]), 50, new Float64Array([20, 
   - 大规模同构实体状态统一放入 `defineStruct` 连续缓冲区，使用函数内局部 `view.cursor(0)` 遍历；
   - 核心数值算法独立拆分为 `*.aot.ts` 纯函数模块，重度数组迭代进一步结合[`parallelFor` 多核并行](./07_multithreading.md)。
 - ❌ **避免做法**：
-  - 不要在 `Update` 每帧循环内反复创建 `{ x, y }` 普通对象字面量或 `Array.prototype.map/filter` 临时闭包数组；
+  - 不要在 `_process` 每帧循环内反复创建 `{ x, y }` 普通对象字面量或 `Array.prototype.map/filter` 临时闭包数组；
   - 不要在 `*.aot.ts` 中外包 `export class` 或混入节点引用操作。
 
 ---

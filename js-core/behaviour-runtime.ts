@@ -20,6 +20,21 @@ import {
   GODOT_TYPED_METHOD_IDS,
 } from "./generated/godot.typed.ids.js";
 
+// BEGIN GENERATED GDCLASS HOOKS
+const gdclassHooks = {
+  start: ["_ready"],
+  update: ["_process"],
+  physics_update: ["_physics_process"],
+  input: ["_input"],
+  exit_tree: ["_exit_tree"],
+  notification: ["_notification"],
+} as const;
+const gdclassEvents = {
+  property_changed: "OnPropertyChanged",
+  reload: "OnReload",
+} as const;
+// END GENERATED GDCLASS HOOKS
+
 export type GodotVariant =
   | null
   | boolean
@@ -212,14 +227,11 @@ export interface GodotCSNamespace {
 }
 
 export interface GodotJsBehaviourInstance {
-  Awake?(): void | Promise<void>;
-  Start?(): void | Promise<void>;
-  Update?(delta?: number): void | Promise<void>;
-  OnExitTree?(): void | Promise<void>;
-  OnDestroy?(): void | Promise<void>;
+  [cleanupHook]?(): void;
   /** 同步重绑现存节点上的脚本引用。候选会话在此阶段仍未提交。 */
   OnReload?(): void;
-  OnTriggerEnter?(other: GodotObjectRef): void | Promise<void>;
+  OnPropertyChanged?(name: string, value: unknown): void;
+  _notification?(what: number): void;
   _ready?(): void | Promise<void>;
   _process?(delta?: number): void | Promise<void>;
   _physics_process?(delta?: number): void | Promise<void>;
@@ -342,11 +354,13 @@ if (hasInitFastInput) {
 }
 
 
+export const NOTIFICATION_PREDELETE = 1;
+const cleanupHook = Symbol.for("godottsx.behaviour.cleanup");
 const behaviourCleanups = new WeakMap<object, Set<() => void>>();
 const timerConfigToHost = new WeakMap<object, GodotJsBehaviourHost>();
 let latestActiveBehaviourHost: GodotJsBehaviourHost | undefined;
 
-export type GodotComponentConstructor<T = unknown> = abstract new (...args: any[]) => T;
+export type GodotScriptConstructor<T = unknown> = abstract new (...args: any[]) => T;
 
 function unwrapRawGodotNode(candidate: unknown): Record<string, any> | null {
   if (!candidate || typeof candidate !== "object") return null;
@@ -403,18 +417,10 @@ function registerBehaviourCleanup(instance: object, cleanup: () => void): void {
     if (slotFlags !== undefined && typeof slotIdx === "number" && slotIdx >= 0 && slotIdx < slotFlags.length) {
       slotFlags[slotIdx] &= ~8;
     }
-    const rec = instance as { OnDestroy?: () => void | Promise<void> };
-    if (!Object.prototype.hasOwnProperty.call(instance, "OnDestroy")) {
-      const inheritedDestroy = rec.OnDestroy;
-      Object.defineProperty(instance, "OnDestroy", {
-        configurable: true,
-        writable: true,
-        value: function (this: object) {
-          runBehaviourCleanups(this);
-          return typeof inheritedDestroy === "function" ? inheritedDestroy.call(this) : undefined;
-        },
-      });
-    }
+    Object.defineProperty(instance, cleanupHook, {
+      configurable: true,
+      value: () => runBehaviourCleanups(instance),
+    });
   }
   set.add(cleanup);
 }
@@ -441,13 +447,9 @@ export class GodotBehaviour<
     readonly context: GodotBehaviourContext,
   ) {}
 
-  Awake?(): void | Promise<void>;
-  Start?(): void | Promise<void>;
-  Update?(delta?: number): void | Promise<void>;
-  OnExitTree?(): void | Promise<void>;
-  OnDestroy?(): void | Promise<void>;
   OnReload?(): void;
-  OnTriggerEnter?(other: GodotObjectRef): void | Promise<void>;
+  OnPropertyChanged?(name: string, value: unknown): void;
+  _notification?(what: number): void;
   _ready?(): void | Promise<void>;
   _process?(delta?: number): void | Promise<void>;
   _physics_process?(delta?: number): void | Promise<void>;
@@ -478,78 +480,10 @@ export class GodotBehaviour<
     return null;
   }
 
-  /**
-   * 获取当前节点、指定路径节点或任意 Godot 节点上挂载的 TypeScript 组件实例（纯 V8 内存直取，零 C++ 跨界开销）。
-   * 省略 `nodeOrPath` 时，优先检查当前节点，未命中时自动检查直接子节点。
-   */
-  public getComponent<T>(ComponentClass: GodotComponentConstructor<T>, nodeOrPath?: ProjectNodePath | unknown): T | null {
-    const host = resolveOwningBehaviourHost(this.context);
-    if (!host) return null;
-    if (typeof nodeOrPath === "string") {
-      const targetNode = nodeOrPath === "." || nodeOrPath === "" ? this.getNativeNode() : this.$(nodeOrPath);
-      return targetNode ? host.resolveComponentForTarget(targetNode, ComponentClass) : null;
-    }
-    if (nodeOrPath !== undefined && nodeOrPath !== null) {
-      if (nodeOrPath instanceof (ComponentClass as unknown as Function)) {
-        return nodeOrPath as T;
-      }
-      return host.resolveComponentForTarget(nodeOrPath, ComponentClass);
-    }
-    const selfRaw = unwrapRawGodotNode(this.getNativeNode());
-    if (!selfRaw) return null;
-    const onSelf = host.resolveComponentForTarget(selfRaw, ComponentClass);
-    if (onSelf) return onSelf;
-    if (typeof selfRaw.getChildCount === "function" && typeof selfRaw.getChild === "function") {
-      const count = Number(selfRaw.getChildCount()) || 0;
-      for (let i = 0; i < count; i += 1) {
-        const child = selfRaw.getChild(i);
-        const found = host.resolveComponentForTarget(child, ComponentClass);
-        if (found) return found;
-      }
-    }
-    return null;
-  }
-
-  /**
-   * 沿父节点链向上查找第一个匹配的 TypeScript 组件实例。
-   */
-  public getComponentInParent<T>(ComponentClass: GodotComponentConstructor<T>, includeSelf = true): T | null {
-    const host = resolveOwningBehaviourHost(this.context);
-    if (!host) return null;
-    let cur = unwrapRawGodotNode(this.getNativeNode());
-    if (!includeSelf && cur) {
-      cur = unwrapRawGodotNode(typeof cur.getParent === "function" ? cur.getParent() : null);
-    }
-    while (cur) {
-      const hit = host.resolveComponentForTarget(cur, ComponentClass);
-      if (hit) return hit;
-      cur = unwrapRawGodotNode(typeof cur.getParent === "function" ? cur.getParent() : null);
-    }
-    return null;
-  }
-
-  /**
-   * 深度遍历子树，收集所有匹配的存活 TypeScript 组件实例。
-   */
-  public getComponentsInChildren<T>(ComponentClass: GodotComponentConstructor<T>, includeSelf = true): T[] {
-    const host = resolveOwningBehaviourHost(this.context);
-    const out: T[] = [];
-    if (!host) return out;
-    const visit = (raw: Record<string, any> | null, checkNode: boolean): void => {
-      if (!raw) return;
-      if (checkNode) {
-        const hit = host.resolveComponentForTarget(raw, ComponentClass);
-        if (hit) out.push(hit);
-      }
-      if (typeof raw.getChildCount === "function" && typeof raw.getChild === "function") {
-        const count = Number(raw.getChildCount()) || 0;
-        for (let i = 0; i < count; i += 1) {
-          visit(unwrapRawGodotNode(raw.getChild(i)), true);
-        }
-      }
-    };
-    visit(unwrapRawGodotNode(this.getNativeNode()), includeSelf);
-    return out;
+  /** 获取指定 Godot 节点上与脚本类匹配的存活实例。 */
+  public getScriptInstance<T>(node: unknown, scriptClass: GodotScriptConstructor<T>): T | null {
+    if (node instanceof scriptClass) return node;
+    return resolveOwningBehaviourHost(this.context)?.resolveComponentForTarget(node, scriptClass) ?? null;
   }
 
   /**
@@ -566,48 +500,7 @@ export class GodotBehaviour<
     });
   }
 
-  /**
-   * 跟随当前节点生命周期的单次延迟回调（单位：秒），返回可手动取消的函数。
-   */
-  protected scheduleOnce(callback: () => void, delaySeconds: number): () => void {
-    let cancelled = false;
-    const ms = Math.max(0, Number(delaySeconds) || 0) * 1000;
-    if (this.context && typeof this.context.setTimeout === "function") {
-      this.context.setTimeout(() => {
-        if (!cancelled) callback();
-      }, ms);
-    }
-    return () => {
-      cancelled = true;
-    };
-  }
-
-  /**
-   * 跟随当前节点生命周期的周期定时回调（单位：秒），节点销毁或调用返回函数时自动停止。
-   */
-  protected schedule(callback: () => void, intervalSeconds: number, repeatCount = Infinity): () => void {
-    let cancelled = false;
-    let remaining = repeatCount;
-    const ms = Math.max(1, Math.round(Math.max(0, Number(intervalSeconds) || 0) * 1000));
-    const step = () => {
-      if (cancelled || remaining <= 0) return;
-      remaining -= 1;
-      callback();
-      if (!cancelled && remaining > 0 && this.context && typeof this.context.setTimeout === "function") {
-        this.context.setTimeout(step, ms);
-      }
-    };
-    if (remaining > 0 && this.context && typeof this.context.setTimeout === "function") {
-      this.context.setTimeout(step, ms);
-    }
-    return () => {
-      cancelled = true;
-    };
-  }
-
-  /**
-   * 监听任意 Godot 对象信号，并在当前节点销毁（OnDestroy）时自动解绑 disconnect，防止悬空回调泄漏。
-   */
+  /** 节点释放时自动断开所连接的信号。 */
   protected listenSignal<TArgs extends unknown[] = unknown[]>(
     target: unknown,
     signalName: string,
@@ -728,7 +621,7 @@ const fastFactoryRunners = new WeakMap<GodotJsBehaviourFactory, FastFactoryRunne
 function createFastFactoryRunner(factory: GodotJsBehaviourFactory): FastFactoryRunner {
   let cachedProto: object | null = null;
   let cachedProtoKind = 0;
-  let cachedStartProp = "";
+
   let cachedStartFn: unknown = undefined;
   return (mb, timers, flags, ctrl, slotIdx, onHooklessProto) => {
     const inst = factory(mb, timers);
@@ -756,49 +649,40 @@ function createFastFactoryRunner(factory: GodotJsBehaviourFactory): FastFactoryR
     if (proto !== null && proto === cachedProto) {
       if (
         cachedProtoKind === 2 &&
-        (inst as Record<string, unknown>)[cachedStartProp] === cachedStartFn &&
-        inst.Awake === undefined &&
-        (cachedStartProp === "_ready" || inst._ready === undefined)
+        inst[gdclassHooks.start[0]] === cachedStartFn
       ) {
         return rec;
       }
       if (
         cachedProtoKind === 1 &&
-        inst.Awake === undefined &&
-        inst._ready === undefined &&
-        inst.Start === undefined &&
-        (inst._process === undefined || typeof inst._process !== "function") &&
-        (inst.Update === undefined || typeof inst.Update !== "function") &&
-        (inst._physics_process === undefined || typeof inst._physics_process !== "function") &&
-        (inst._input === undefined || typeof inst._input !== "function")
+        inst[gdclassHooks.start[0]] === undefined &&
+        (inst[gdclassHooks.update[0]] === undefined || typeof inst[gdclassHooks.update[0]] !== "function") &&
+        typeof inst[gdclassHooks.physics_update[0]] !== "function" && typeof inst[gdclassHooks.input[0]] !== "function"
       ) {
         rec.hooklessReady = true;
         const noExit =
-          (!("_exit_tree" in inst) || !hasLifecycleOwnProperty(inst, "_exit_tree")) &&
-          (!("OnExitTree" in inst) || !hasLifecycleOwnProperty(inst, "OnExitTree"));
-        const noDestroy = !("OnDestroy" in inst) || !hasLifecycleOwnProperty(inst, "OnDestroy");
+          (!(gdclassHooks.exit_tree[0] in inst) || !hasLifecycleOwnProperty(inst, gdclassHooks.exit_tree[0])) &&
+          true;
+        const noDestroy = !(cleanupHook in inst) || !hasLifecycleOwnProperty(inst, cleanupHook);
         if (noExit || noDestroy) {
           flags[slotIdx] = (flags[slotIdx] & 67) | (noExit ? 4 : 0) | (noDestroy ? 8 : 0);
         }
         return rec;
       }
     }
-    if (inst.Awake === undefined && inst._ready === undefined && inst.Start === undefined) {
+    if (inst[gdclassHooks.start[0]] === undefined) {
       rec.hooklessReady = true;
       if (
-        (inst._process === undefined || typeof inst._process !== "function") &&
-        (inst.Update === undefined || typeof inst.Update !== "function") &&
-        (inst._physics_process === undefined || typeof inst._physics_process !== "function") &&
-        (inst._input === undefined || typeof inst._input !== "function") &&
-        onHooklessProto !== undefined &&
+        (inst[gdclassHooks.update[0]] === undefined || typeof inst[gdclassHooks.update[0]] !== "function") &&
+        typeof inst[gdclassHooks.physics_update[0]] !== "function" && typeof inst[gdclassHooks.input[0]] !== "function" && onHooklessProto !== undefined &&
         onHooklessProto(proto)
       ) {
         cachedProto = proto;
         cachedProtoKind = 1;
         const noExit =
-          (!("_exit_tree" in inst) || !hasLifecycleOwnProperty(inst, "_exit_tree")) &&
-          (!("OnExitTree" in inst) || !hasLifecycleOwnProperty(inst, "OnExitTree"));
-        const noDestroy = !("OnDestroy" in inst) || !hasLifecycleOwnProperty(inst, "OnDestroy");
+          (!(gdclassHooks.exit_tree[0] in inst) || !hasLifecycleOwnProperty(inst, gdclassHooks.exit_tree[0])) &&
+          true;
+        const noDestroy = !(cleanupHook in inst) || !hasLifecycleOwnProperty(inst, cleanupHook);
         if (noExit || noDestroy) {
           flags[slotIdx] = (flags[slotIdx] & 67) | (noExit ? 4 : 0) | (noDestroy ? 8 : 0);
         }
@@ -806,24 +690,14 @@ function createFastFactoryRunner(factory: GodotJsBehaviourFactory): FastFactoryR
     } else if (
       proto !== null &&
       proto !== Object.prototype &&
-      !hasLifecycleOwnProperty(inst, "Awake") &&
-      !hasLifecycleOwnProperty(inst, "_ready") &&
-      !hasLifecycleOwnProperty(inst, "Start")
+      !hasLifecycleOwnProperty(inst, gdclassHooks.start[0]) &&
+      true
     ) {
-      if (typeof (proto as { _ready?: unknown })._ready === "function" && (proto as { Awake?: unknown }).Awake === undefined) {
+      const ready = (proto as GodotJsBehaviourInstance)[gdclassHooks.start[0]];
+      if (typeof ready === "function") {
         cachedProto = proto;
         cachedProtoKind = 2;
-        cachedStartProp = "_ready";
-        cachedStartFn = (proto as { _ready?: unknown })._ready;
-      } else if (
-        typeof (proto as { Start?: unknown }).Start === "function" &&
-        (proto as { Awake?: unknown }).Awake === undefined &&
-        (proto as { _ready?: unknown })._ready === undefined
-      ) {
-        cachedProto = proto;
-        cachedProtoKind = 2;
-        cachedStartProp = "Start";
-        cachedStartFn = (proto as { Start?: unknown }).Start;
+        cachedStartFn = ready;
       }
     }
     return rec;
@@ -1161,23 +1035,18 @@ export class GodotJsBehaviourHost {
     if (event.type === "godot.behaviour.destroy") {
       return this.unregisterNativeTypedInstance(String(event.payload?.handle ?? ""));
     }
-    if (event.type === "godot.behaviour.trigger_enter") {
-      return this.triggerEnter(event);
-    }
     if (event.type === "godot.behaviour.property_changed") {
       const payload = event.payload ?? {};
       const handle = String(payload.handle ?? "");
       const name = typeof payload.name === "string" ? payload.name : "";
       if (!handle || !name) return { status: "ignored" };
       this.syncSlotsToInstances();
-      const instance = this.instances.get(handle)?.instance as unknown as
-        (Record<string, unknown> & { OnPropertyChanged?: (propName: string, val: unknown) => void }) | undefined;
+      const instance = this.instances.get(handle)?.instance as (GodotJsBehaviourInstance & Record<string, unknown>) | undefined;
       if (!instance) return { status: "missing_instance", handle };
       const decoded = decodeExportedPropertyValue(payload.value);
       instance[name] = decoded;
-      if (typeof instance.OnPropertyChanged === "function") {
-        instance.OnPropertyChanged(name, decoded);
-      }
+      const changed = instance[gdclassEvents.property_changed];
+      if (typeof changed === "function") changed.call(instance, name, decoded);
       return { status: "property_updated", handle };
     }
     if (event.type === "godot.behaviour.call_method") {
@@ -1366,15 +1235,12 @@ export class GodotJsBehaviourHost {
     }
     const inst = registered.instance;
     if (
-      typeof inst._process !== "function" &&
-      typeof inst.Update !== "function" &&
-      typeof inst._physics_process !== "function" &&
-      typeof inst._input !== "function" &&
-      this.registerHooklessProto !== undefined &&
+      typeof inst[gdclassHooks.update[0]] !== "function" &&
+      typeof inst[gdclassHooks.physics_update[0]] !== "function" && typeof inst[gdclassHooks.input[0]] !== "function" && this.registerHooklessProto !== undefined &&
       this.registerHooklessProto(Object.getPrototypeOf(inst))
     ) {
-      const noExit = !hasLifecycleOwnProperty(inst, "_exit_tree") && !hasLifecycleOwnProperty(inst, "OnExitTree");
-      const noDestroy = !hasLifecycleOwnProperty(inst, "OnDestroy");
+      const noExit = !hasLifecycleOwnProperty(inst, gdclassHooks.exit_tree[0]);
+      const noDestroy = !hasLifecycleOwnProperty(inst, cleanupHook);
       if (noExit || noDestroy) {
         flags[idx] = (flags[idx] & 67) | (noExit ? 4 : 0) | (noDestroy ? 8 : 0);
       }
@@ -1470,42 +1336,27 @@ export class GodotJsBehaviourHost {
       return 6;
     }
     const instance = registered.instance;
-    if (instance.Awake === undefined) {
-      let readyOp: void | Promise<void> = undefined;
-      if (typeof instance._ready === "function") {
-        readyOp = instance._ready();
-      } else if (instance._ready === undefined && typeof instance.Start === "function") {
-        readyOp = instance.Start();
-      }
-      if (readyOp === undefined) {
-        registered.started = true;
-        this.recordHooklessFlags(registered);
-        return 1;
-      }
-      const finishReady = () => {
-        registered.started = true;
-        this.recordHooklessFlags(registered);
-        return 1;
-      };
-      if (
-        typeof readyOp === "object" &&
-        readyOp !== null &&
-        getLifecyclePrototype(readyOp) === origPromiseProto &&
-        readyOp.then === origPromiseThen
-      ) {
-        return readyOp.then(finishReady);
-      }
-      return Promise.resolve(readyOp).then(finishReady);
+    const ready = instance[gdclassHooks.start[0]];
+    const readyOp = typeof ready === "function" ? ready.call(instance) : undefined;
+    if (readyOp === undefined) {
+      registered.started = true;
+      this.recordHooklessFlags(registered);
+      return 1;
     }
-    return afterLifecycle(instance.Awake(), () => {
-      if (registered.destroying) return 7;
-      const ready = instance._ready ?? instance.Start;
-      return afterLifecycle(ready?.call(instance), () => {
-        registered.started = true;
-        this.recordHooklessFlags(registered);
-        return 1;
-      });
-    });
+    const finishReady = () => {
+      registered.started = true;
+      this.recordHooklessFlags(registered);
+      return 1;
+    };
+    if (
+      typeof readyOp === "object" &&
+      readyOp !== null &&
+      getLifecyclePrototype(readyOp) === origPromiseProto &&
+      readyOp.then === origPromiseThen
+    ) {
+      return readyOp.then(finishReady);
+    }
+    return Promise.resolve(readyOp).then(finishReady);
   }
 
   private dispatchVerifiedNativeLifecycle(
@@ -1532,21 +1383,17 @@ export class GodotJsBehaviourHost {
     if (methodId === 1) return this.startVerifiedBehaviour(registered);
     const instance = registered.instance;
     if (methodId === 2) {
-      if (typeof instance._process === "function") {
-        const op = instance._process(delta);
-        return op === undefined ? 2 : op;
-      }
-      if (instance._process === undefined && typeof instance.Update === "function") {
-        const op = instance.Update(delta);
-        return op === undefined ? 2 : op;
-      }
-      return 7;
+      const update = instance[gdclassHooks.update[0]];
+      if (typeof update !== "function") return 7;
+      const op = update.call(instance, delta);
+      return op === undefined ? 2 : op;
     }
     if (methodId === 3) {
-      if (typeof instance._physics_process !== "function") {
+      const physics = instance[gdclassHooks.physics_update[0]];
+      if (typeof physics !== "function") {
         return 7;
       }
-      const op = instance._physics_process(delta);
+      const op = physics.call(instance, delta);
       return op === undefined ? 3 : op;
     }
     if (methodId === 5) {
@@ -1561,12 +1408,8 @@ export class GodotJsBehaviourHost {
           tFlags[tIdx] = (tFlags[tIdx] & ~1) | 2;
         }
       }
-      let op: void | Promise<void> = undefined;
-      if (typeof instance._exit_tree === "function") {
-        op = instance._exit_tree();
-      } else if (instance._exit_tree === undefined && typeof instance.OnExitTree === "function") {
-        op = instance.OnExitTree();
-      }
+      const exit = instance[gdclassHooks.exit_tree[0]];
+      const op = typeof exit === "function" ? exit.call(instance) : undefined;
       return op === undefined ? 4 : op;
     }
     return undefined;
@@ -1606,7 +1449,7 @@ export class GodotJsBehaviourHost {
       } else {
         timers._jsbAct = false;
       }
-      const cleanup = registered.instance.OnDestroy?.();
+      const cleanup = registered.instance[cleanupHook]?.();
       if (cleanup === undefined) {
         if (registered.inMap !== false) instances.delete(handle);
         return 1;
@@ -1636,28 +1479,35 @@ export class GodotJsBehaviourHost {
     if (methodId === 1 && registered) return this.startRegisteredBehaviour(handle, registered);
     const instance = registered?.instance;
     if (methodId === 2) {
-      const update = instance?._process ?? instance?.Update;
+      const update = instance?.[gdclassHooks.update[0]];
       if (typeof update !== "function") return { status: "missing_instance", handle };
       return afterLifecycle(update.call(instance, Number(args[0] ?? 0)), () => ({ status: "updated", handle }));
     }
     if (methodId === 3) {
-      if (!instance || typeof instance._physics_process !== "function") {
+      const hook = instance?.[gdclassHooks.physics_update[0]];
+      if (typeof hook !== "function") {
         return { status: "missing_instance", handle };
       }
-      return afterLifecycle(instance._physics_process(Number(args[0] ?? 0)), () => ({ status: "physics_updated", handle }));
+      return afterLifecycle(hook.call(instance, Number(args[0] ?? 0)), () => ({ status: "physics_updated", handle }));
+    }
+    if (methodId === 7) {
+      const hook = instance?.[gdclassHooks.notification[0]];
+      if (!hook) return { status: "missing_instance", handle };
+      return afterLifecycle(hook.call(instance, Number(args[0])), () => ({ status: "notified", handle }));
     }
     if (methodId === 4) {
-      if (!instance || typeof instance._input !== "function") {
+      const hook = instance?.[gdclassHooks.input[0]];
+      if (typeof hook !== "function") {
         return { status: "missing_instance", handle };
       }
-      return afterLifecycle(instance._input(args[0]), () => ({ status: "input_dispatched", handle }));
+      return afterLifecycle(hook.call(instance, args[0]), () => ({ status: "input_dispatched", handle }));
     }
     if (methodId === 5) {
       if (!registered || !instance) {
         return { status: "missing_instance", handle };
       }
       registered.timers.suspend();
-      const exit = instance._exit_tree ?? instance.OnExitTree;
+      const exit = instance[gdclassHooks.exit_tree[0]];
       return afterLifecycle(exit?.call(instance), () => ({ status: "exited_tree", handle }));
     }
     throw new Error(`JSB_METHOD_NOT_BOUND: lifecycle method ${methodId}`);
@@ -1666,9 +1516,9 @@ export class GodotJsBehaviourHost {
   /**
    * Register a native Godot ScriptInstance without running a lifecycle hook.
    *
-   * Native ScriptLanguage drives `_ready`/`Start` through
+   * Native ScriptLanguage drives `_ready` through
    * `dispatchTypedLifecycle`. Keeping construction separate from lifecycle
-   * dispatch prevents a CommonJS bundle from running `Start` twice (once at
+   * dispatch prevents a CommonJS bundle from running `_ready` twice (once at
    * registration and once for Godot's READY notification).
    */
   registerTypedInstance(
@@ -1700,7 +1550,7 @@ export class GodotJsBehaviourHost {
     for (const handle of handles) {
       const registered = this.instances.get(handle);
       if (!registered) return { ok: false, errorCode: "ts_instance_missing", handle };
-      const result: unknown = registered.instance.OnReload?.();
+      const result: unknown = registered.instance[gdclassEvents.reload]?.();
       if (result != null && typeof (result as { then?: unknown }).then === "function") {
         void Promise.resolve(result).catch(() => {});
         return { ok: false, errorCode: "ts_reload_hook_must_be_synchronous", handle };
@@ -1807,7 +1657,7 @@ export class GodotJsBehaviourHost {
     return this.instances.get(handle)?.instance;
   }
 
-  resolveComponentForTarget<T>(rawTarget: unknown, ComponentClass: GodotComponentConstructor<T>): T | null {
+  resolveComponentForTarget<T>(rawTarget: unknown, ComponentClass: GodotScriptConstructor<T>): T | null {
     const nodeObj = unwrapRawGodotNode(rawTarget);
     if (!nodeObj) return null;
     this.syncSlotsToInstances();
@@ -1894,13 +1744,12 @@ export class GodotJsBehaviourHost {
     if (!registered) {
       return { status: "missing_instance", handle };
     }
-    return this.startRegisteredBehaviour(handle, registered, false);
+    return this.startRegisteredBehaviour(handle, registered);
   }
 
   private startRegisteredBehaviour(
     handle: string,
     registered: RegisteredBehaviour,
-    preferReadyHook = true,
   ): BehaviourResult | Promise<BehaviourResult> {
     if (
       registered.started ||
@@ -1913,13 +1762,10 @@ export class GodotJsBehaviourHost {
       return { status: "already_started", handle };
     }
     const instance = registered.instance;
-    return afterLifecycle(instance.Awake?.(), () => {
-      if (registered.destroying) return { status: "missing_instance", handle };
-      const ready = preferReadyHook ? instance._ready ?? instance.Start : instance.Start;
-      return afterLifecycle(ready?.call(instance), () => {
-        registered.started = true;
-        return { status: "started", handle };
-      });
+    const ready = instance[gdclassHooks.start[0]];
+    return afterLifecycle(ready?.call(instance), () => {
+      registered.started = true;
+      return { status: "started", handle };
     });
   }
 
@@ -1963,11 +1809,12 @@ export class GodotJsBehaviourHost {
     const handle = String(payload.handle ?? "");
     this.syncSlotsToInstances();
     const instance = this.instances.get(handle)?.instance;
-    if (!instance || typeof instance.Update !== "function") {
+    const update = instance?.[gdclassHooks.update[0]];
+    if (typeof update !== "function") {
       return { status: "missing_instance", handle };
     }
     const delta = typeof payload.delta === "number" ? payload.delta : undefined;
-    await instance.Update(delta);
+    await update.call(instance, delta);
     return { status: "updated", handle };
   }
 
@@ -1994,7 +1841,7 @@ export class GodotJsBehaviourHost {
     try {
       registered.timers.suspend();
       runBehaviourCleanups(registered.instance);
-      const cleanup = registered.instance.OnDestroy?.();
+      const cleanup = registered.instance[cleanupHook]?.();
       return cleanup === undefined ? finish() : Promise.resolve(cleanup).then(finish, error => {
         finish();
         throw error;
@@ -2005,18 +1852,6 @@ export class GodotJsBehaviourHost {
     }
   }
 
-  private async triggerEnter(event: GodotBehaviourEvent): Promise<{ readonly status: string; readonly handle?: string }> {
-    const payload = event.payload ?? {};
-    const handle = String(payload.handle ?? "");
-    this.syncSlotsToInstances();
-    const instance = this.instances.get(handle)?.instance;
-    if (!instance || typeof instance.OnTriggerEnter !== "function") {
-      return { status: "missing_instance", handle };
-    }
-    const other = wrapBehaviourObject(payload.other);
-    await instance.OnTriggerEnter(other);
-    return { status: "triggered", handle };
-  }
 }
 
 export function dispatchTypedLifecycle(
@@ -2027,11 +1862,12 @@ export function dispatchTypedLifecycle(
   if (!instance) {
     throw new Error("JSB_OBJECT_DISPOSED: script instance is not registered");
   }
-  if (methodId === 1) return instance._ready?.() ?? instance.Start?.();
-  if (methodId === 2) return instance._process?.(Number(args[0] ?? 0)) ?? instance.Update?.(Number(args[0] ?? 0));
-  if (methodId === 3) return instance._physics_process?.(Number(args[0] ?? 0));
-  if (methodId === 4) return instance._input?.(args[0]);
-  if (methodId === 5) return instance._exit_tree?.() ?? instance.OnExitTree?.();
+  if (methodId === 1) return (instance[gdclassHooks.start[0]])?.call(instance);
+  if (methodId === 2) return (instance[gdclassHooks.update[0]])?.call(instance, Number(args[0] ?? 0));
+  if (methodId === 3) return (instance[gdclassHooks.physics_update[0]])?.call(instance, Number(args[0] ?? 0));
+  if (methodId === 7) return instance[gdclassHooks.notification[0]]?.(Number(args[0]));
+  if (methodId === 4) return (instance[gdclassHooks.input[0]])?.call(instance, args[0]);
+  if (methodId === 5) return (instance[gdclassHooks.exit_tree[0]])?.call(instance);
   throw new Error(`JSB_METHOD_NOT_BOUND: lifecycle method ${methodId}`);
 }
 
@@ -2123,8 +1959,8 @@ export function toGodotVariant(value: GodotVariantInput): GodotVariant {
 
 const getLifecycleDescriptor = Object.getOwnPropertyDescriptor;
 const getLifecyclePrototype = Object.getPrototypeOf;
-const hasLifecycleOwnProperty: (value: object, key: string) => boolean =
-  (Object as unknown as { hasOwn: (value: object, key: string) => boolean }).hasOwn;
+const hasLifecycleOwnProperty: (value: object, key: PropertyKey) => boolean =
+  (Object as unknown as { hasOwn: (value: object, key: PropertyKey) => boolean }).hasOwn;
 const stockTypedLifecycle = GodotJsBehaviourHost.prototype.dispatchTypedLifecycle;
 const stockNativeTypedLifecycle = GodotJsBehaviourHost.prototype.dispatchNativeTypedLifecycle;
 const stockRegisterTypedInstance = GodotJsBehaviourHost.prototype.registerTypedInstance;
@@ -2757,21 +2593,27 @@ export function gdnode(pathOrTarget?: string | object, propertyKey?: string | sy
 function installGdCompAccessor<T>(
   proto: object,
   propKey: string | symbol,
-  ComponentClass: GodotComponentConstructor<T>,
+  ComponentClass: GodotScriptConstructor<T>,
   explicitPath?: string,
 ): void {
   Object.defineProperty(proto, propKey, {
     configurable: true,
     enumerable: true,
-    get(this: { getComponent?: (ctor: GodotComponentConstructor<T>, path?: string) => T | null }) {
-      if (!this || typeof this.getComponent !== "function") {
-        return null;
+    get(this: GodotBehaviour) {
+      if (!this || typeof this.getScriptInstance !== "function") return null;
+      const host = resolveOwningBehaviourHost(this.context);
+      const owner = unwrapRawGodotNode(this.node);
+      const path = explicitPath ?? String(propKey);
+      const target = path === "." ? owner : owner?.getNodeOrNull?.(path);
+      const direct = this.getScriptInstance(target, ComponentClass);
+      if (explicitPath || direct || !host || !owner) return direct;
+      const onSelf = this.getScriptInstance(owner, ComponentClass);
+      if (onSelf) return onSelf;
+      for (let i = 0; i < (owner.getChildCount?.() ?? 0); i++) {
+        const child = this.getScriptInstance(owner.getChild(i), ComponentClass);
+        if (child) return child;
       }
-      if (explicitPath !== undefined && explicitPath.length > 0) {
-        return this.getComponent(ComponentClass, explicitPath);
-      }
-      const byPropName = this.getComponent(ComponentClass, String(propKey));
-      return byPropName !== null ? byPropName : this.getComponent(ComponentClass);
+      return null;
     },
     set(this: object, val: unknown) {
       if (val === null || val === undefined) return;
@@ -2791,7 +2633,7 @@ function installGdCompAccessor<T>(
  * 自动绑定目标节点上的 TypeScript 组件实例（纯 V8 内存直取，支持完整方法补全、F12 跳转与 HMR 热更新）。
  * 例：`@gdcomp(score_hud, "../ScoreHud") hud!: score_hud;`
  */
-export function gdcomp<T>(ComponentClass: GodotComponentConstructor<T>, nodePath?: ProjectNodePath): any {
+export function gdcomp<T>(ComponentClass: GodotScriptConstructor<T>, nodePath?: ProjectNodePath): any {
   const bindComp = (proto: object, key: string | symbol): void => {
     const ctor = (proto as { constructor?: object }).constructor ?? proto;
     ensureGdClassMetadata(ctor).nodes[String(key)] = explicitPath ?? String(key);
@@ -2827,7 +2669,7 @@ export function gdcomp<T>(ComponentClass: GodotComponentConstructor<T>, nodePath
 /**
  * 将 Godot 原生节点对象桥接转换为其挂载的 TypeScript 脚本实例（对标 GDScript `node as MyClass` / C# `GetNode<MyClass>()`）。
  */
-export function asScript<T>(godotObject: unknown, ScriptClass: GodotComponentConstructor<T>): T | null {
+export function asScript<T>(godotObject: unknown, ScriptClass: GodotScriptConstructor<T>): T | null {
   if (!godotObject) return null;
   if (typeof ScriptClass === "function" && godotObject instanceof ScriptClass) {
     return godotObject as T;

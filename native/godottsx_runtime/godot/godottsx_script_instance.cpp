@@ -8,6 +8,8 @@
 #include "godottsx_typed_class_id.h"
 
 #include <godot_cpp/classes/engine.hpp>
+#include <godot_cpp/classes/scene_tree.hpp>
+#include <godot_cpp/classes/window.hpp>
 #include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/core/gdextension_interface_loader.hpp>
 #include <godot_cpp/core/memory.hpp>
@@ -420,7 +422,7 @@ GDExtensionBool has_method_func(GodotTSXScriptInstance *instance, const StringNa
     if (sn_raw_eq(*name, lang->sn_input)) {
       return instance != nullptr && instance->metadata.has_input_hook;
     }
-#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_RUNTIME_VARIANT_V8
     if (sn_raw_eq(*name, lang->sn_process)) {
       return instance != nullptr && instance->metadata.has_process_hook;
     }
@@ -440,7 +442,7 @@ GDExtensionBool has_method_func(GodotTSXScriptInstance *instance, const StringNa
     if (*name == StringName("_input")) {
       return has_lifecycle_event(instance, "input");
     }
-#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_RUNTIME_VARIANT_V8
     if (*name == StringName("_process")) {
       return instance != nullptr && instance->metadata.has_process_hook;
     }
@@ -780,6 +782,214 @@ void call_func(GodotTSXScriptInstance *instance, const StringName *name, const V
 
 Node *resolve_runtime_node_impl(const GodotTSXScriptInstance *instance, bool known_inside_tree);
 
+template <bool run_ready>
+void register_for_notification(GodotTSXScriptInstance *instance) {
+  GodotTSXRuntime *runtime = instance->cached_runtime_ptr;
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
+  if (!instance->is_editor && runtime == nullptr && instance->owner_node != nullptr) {
+    uint64_t single_rt_id = 0;
+    GodotTSXRuntime *single_rt = GodotTSXRuntime::try_resolve_single_canonical_runtime(&single_rt_id);
+    if (single_rt != nullptr &&
+        (instance->metadata.runtime_path.is_empty() ||
+         (instance->script.is_valid() && instance->script->is_confirmed_canonical_runtime(single_rt_id)))) {
+      instance->runtime_object_id = single_rt_id;
+      instance->cached_runtime_ptr = single_rt;
+      runtime = single_rt;
+    }
+  }
+#endif
+  if (runtime == nullptr) {
+    Node *runtime_node = resolve_runtime_node_impl(instance, run_ready);
+    runtime = instance->cached_runtime_ptr != nullptr
+        ? instance->cached_runtime_ptr
+        : Object::cast_to<GodotTSXRuntime>(runtime_node);
+    if (runtime == nullptr) {
+      return;
+    }
+    instance->cached_runtime_ptr = runtime;
+  }
+
+#if !(GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8)
+  if ((!instance->metadata.has_process_hook || !instance->metadata.has_physics_process_hook) &&
+      runtime->uses_session_frame_timers()) {
+    if (Node *node = instance->owner_node) {
+      // Godot enables declared virtual methods before notifying the ScriptInstance.
+      if (!instance->metadata.has_process_hook && node->is_processing()) {
+        node->set_process(false);
+      }
+      if (!instance->metadata.has_physics_process_hook && node->is_physics_processing()) {
+        node->set_physics_process(false);
+      }
+    }
+  }
+#endif
+  if (!instance->runtime_record_registered) {
+    const bool should_load_bundle =
+        !runtime->is_bundle_manifest_loaded(
+            instance->metadata.bundle_manifest_path);
+    if (should_load_bundle) {
+      Dictionary manifest = make_manifest_dictionary(instance);
+      Dictionary runtime_options = load_native_runtime_selection_options();
+      runtime_options["bundleName"] = instance->metadata.class_name;
+      if (runtime_options.has("requestedEngine")) {
+        manifest["requestedEngine"] = runtime_options["requestedEngine"];
+      }
+      if (runtime_options.has("runtimePlatform")) {
+        manifest["runtimePlatform"] = runtime_options["runtimePlatform"];
+      }
+      for (const char *key : NATIVE_RUNTIME_SELECTION_FORWARD_KEYS) {
+        copy_native_runtime_selection_field(runtime_options, manifest, String(key));
+      }
+      runtime->initialize_runtime(runtime_options);
+      Dictionary load_result = runtime->load_bundle_manifest(manifest);
+      if (!bool(Variant(load_result.get("ok", false)))) {
+        record_script_instance_registration_failure(
+            runtime,
+            instance,
+            "bundle-load",
+            load_result);
+        return;
+      }
+    }
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
+    if (run_ready && !instance->exported_properties && (!instance->is_editor || !instance->metadata.is_tool)) {
+      static const String empty_str;
+      const String &source_path = instance->script.is_valid()
+          ? instance->script->get_source_path_ref() : empty_str;
+      const Dictionary *source_lines_ptr = nullptr;
+      if (instance->script.is_valid()) {
+        const Dictionary &sml = instance->script->get_source_member_lines_ref();
+        if (!sml.is_empty()) {
+          source_lines_ptr = &sml;
+        }
+      }
+      struct FastReadyCtx {
+        GodotTSXRuntime *runtime;
+        GodotTSXScriptInstance *instance;
+      } ready_ctx{ runtime, instance };
+      GodotTSXRuntime::NativeFastRegisterStartCallbacks cbs;
+      cbs.ctx = &ready_ctx;
+      cbs.on_registered = [](void *raw_ctx, void *fast_rec_ptr) {
+        auto *ctx = static_cast<FastReadyCtx *>(raw_ctx);
+        if (ctx->instance->cached_fast_record != nullptr) {
+          GodotTSXRuntime::release_fast_record_ref(ctx->instance->cached_fast_record);
+          ctx->instance->cached_fast_record = nullptr;
+        }
+        if (fast_rec_ptr != nullptr) {
+          GodotTSXRuntime::retain_fast_record_ref(fast_rec_ptr);
+          ctx->instance->cached_fast_record = fast_rec_ptr;
+        }
+        ctx->instance->runtime_record_registered = true;
+        if (is_commercial_script(ctx->instance)) {
+          if (ctx->instance->script.is_valid()) {
+            ctx->runtime->record_commercial_script_diagnostic(
+                ctx->instance->script->get_commercial_diagnostic_ref());
+          } else {
+            Dictionary diagnostic;
+            diagnostic["className"] = ctx->instance->metadata.class_name;
+            diagnostic[jsb_key_source_path()] = "";
+            diagnostic[jsb_key_manifest_path()] = ctx->instance->metadata.bundle_manifest_path;
+            diagnostic["owner"] = ctx->instance->metadata.owner;
+            ctx->runtime->record_commercial_script_diagnostic(diagnostic);
+          }
+        }
+        if (!ctx->instance->active_in_tree) {
+          ctx->runtime->register_script_instance();
+          ctx->instance->active_in_tree = true;
+        }
+      };
+      std::unique_ptr<Dictionary> fast_failure;
+      const auto fast_status = runtime->register_and_start_native_ts_instance_fast(
+          instance->owner,
+          instance->owner_instance_id,
+          instance->owner_node != nullptr,
+          instance->optional_handle_or_empty(),
+          instance->metadata.class_name,
+          instance->metadata.bundle_manifest_path,
+          source_path,
+          instance->metadata.owner,
+          source_lines_ptr,
+          /*plain_source_lines=*/true,
+          cbs,
+          fast_failure,
+          instance->owner_typed_class_id,
+          instance->ascii_handle_len != 0 ? instance->ascii_handle : nullptr,
+          instance->ascii_handle_len,
+          instance->cached_owner_record);
+      if (fast_status == GodotTSXRuntime::NativeFastRegisterStartStatus::OK) {
+        return;
+      }
+      if (fast_status == GodotTSXRuntime::NativeFastRegisterStartStatus::OBJECT_REGISTER_FAILED) {
+        record_script_instance_registration_failure(
+            runtime, instance, "object-register",
+            fast_failure != nullptr ? *fast_failure : Dictionary());
+        return;
+      }
+      if (fast_status == GodotTSXRuntime::NativeFastRegisterStartStatus::INSTANCE_REGISTER_FAILED) {
+        Dictionary cleanup = runtime->unregister_ts_instance(instance->ensure_handle());
+        record_script_instance_registration_failure(
+            runtime, instance, "instance-register",
+            fast_failure != nullptr ? *fast_failure : Dictionary(), cleanup);
+        return;
+      }
+    }
+#endif
+    const String &materialized_handle = instance->ensure_handle();
+    Dictionary payload = make_payload(instance, runtime);
+    Dictionary object_ref_result = runtime->register_external_object(materialized_handle, instance->owner, instance->metadata.class_name);
+    if (!bool(Variant(object_ref_result.get("ok", false))) ||
+        Variant(object_ref_result.get("value", Dictionary())).get_type() !=
+            Variant::DICTIONARY) {
+      record_script_instance_registration_failure(
+          runtime,
+          instance,
+          "object-register",
+          object_ref_result);
+      return;
+    }
+    payload["object"] = object_ref_result["value"];
+
+    Dictionary register_result;
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
+    const bool registered_ok = runtime->register_native_ts_instance(payload, register_result);
+#else
+    register_result = runtime->register_ts_instance(payload);
+    const bool registered_ok = bool(Variant(register_result.get("ok", false)));
+#endif
+    if (!registered_ok) {
+      Dictionary cleanup = runtime->unregister_ts_instance(materialized_handle);
+      record_script_instance_registration_failure(
+          runtime,
+          instance,
+          "instance-register",
+          register_result,
+          cleanup);
+      return;
+    }
+    instance->runtime_record_registered = true;
+    if (is_commercial_script(instance)) {
+      if (instance->script.is_valid()) {
+        runtime->record_commercial_script_diagnostic(
+            instance->script->get_commercial_diagnostic_ref());
+      } else {
+        Dictionary diagnostic;
+        diagnostic["className"] = instance->metadata.class_name;
+        diagnostic[jsb_key_source_path()] = "";
+        diagnostic[jsb_key_manifest_path()] = instance->metadata.bundle_manifest_path;
+        diagnostic["owner"] = instance->metadata.owner;
+        runtime->record_commercial_script_diagnostic(diagnostic);
+      }
+    }
+  }
+
+  if (!run_ready) return;
+  if (!instance->active_in_tree) {
+    runtime->register_script_instance();
+    instance->active_in_tree = true;
+  }
+  instance->dispatch_typed_lifecycle(GodotTSXLifecycleMethodId::READY, nullptr, 0);
+}
+
 void notification_func(GodotTSXScriptInstance *instance, int32_t what, GDExtensionBool) {
   static_assert(Node::NOTIFICATION_ENTER_TREE == 10);
   static_assert(Node::NOTIFICATION_EXIT_TREE == 11);
@@ -930,212 +1140,9 @@ void notification_func(GodotTSXScriptInstance *instance, int32_t what, GDExtensi
       return;
     }
 
-    case Node::NOTIFICATION_READY: {
-      GodotTSXRuntime *runtime = instance->cached_runtime_ptr;
-#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
-      if (!instance->is_editor && runtime == nullptr && instance->owner_node != nullptr) {
-        uint64_t single_rt_id = 0;
-        GodotTSXRuntime *single_rt = GodotTSXRuntime::try_resolve_single_canonical_runtime(&single_rt_id);
-        if (single_rt != nullptr &&
-            (instance->metadata.runtime_path.is_empty() ||
-             (instance->script.is_valid() && instance->script->is_confirmed_canonical_runtime(single_rt_id)))) {
-          instance->runtime_object_id = single_rt_id;
-          instance->cached_runtime_ptr = single_rt;
-          runtime = single_rt;
-        }
-      }
-#endif
-      if (runtime == nullptr) {
-        Node *runtime_node = resolve_runtime_node_impl(instance, /*known_inside_tree=*/true);
-        runtime = instance->cached_runtime_ptr != nullptr
-            ? instance->cached_runtime_ptr
-            : Object::cast_to<GodotTSXRuntime>(runtime_node);
-        if (runtime == nullptr) {
-          return;
-        }
-        instance->cached_runtime_ptr = runtime;
-      }
-
-#if !(GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8)
-      if ((!instance->metadata.has_process_hook || !instance->metadata.has_physics_process_hook) &&
-          runtime->uses_session_frame_timers()) {
-        if (Node *node = instance->owner_node) {
-          // Godot enables declared virtual methods before notifying the ScriptInstance.
-          if (!instance->metadata.has_process_hook && node->is_processing()) {
-            node->set_process(false);
-          }
-          if (!instance->metadata.has_physics_process_hook && node->is_physics_processing()) {
-            node->set_physics_process(false);
-          }
-        }
-      }
-#endif
-      if (!instance->runtime_record_registered) {
-        const bool should_load_bundle =
-            !runtime->is_bundle_manifest_loaded(
-                instance->metadata.bundle_manifest_path);
-        if (should_load_bundle) {
-          Dictionary manifest = make_manifest_dictionary(instance);
-          Dictionary runtime_options = load_native_runtime_selection_options();
-          runtime_options["bundleName"] = instance->metadata.class_name;
-          if (runtime_options.has("requestedEngine")) {
-            manifest["requestedEngine"] = runtime_options["requestedEngine"];
-          }
-          if (runtime_options.has("runtimePlatform")) {
-            manifest["runtimePlatform"] = runtime_options["runtimePlatform"];
-          }
-          for (const char *key : NATIVE_RUNTIME_SELECTION_FORWARD_KEYS) {
-            copy_native_runtime_selection_field(runtime_options, manifest, String(key));
-          }
-          runtime->initialize_runtime(runtime_options);
-          Dictionary load_result = runtime->load_bundle_manifest(manifest);
-          if (!bool(Variant(load_result.get("ok", false)))) {
-            record_script_instance_registration_failure(
-                runtime,
-                instance,
-                "bundle-load",
-                load_result);
-            return;
-          }
-        }
-#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
-        if (!instance->exported_properties && (!instance->is_editor || !instance->metadata.is_tool)) {
-          static const String empty_str;
-          const String &source_path = instance->script.is_valid()
-              ? instance->script->get_source_path_ref() : empty_str;
-          const Dictionary *source_lines_ptr = nullptr;
-          if (instance->script.is_valid()) {
-            const Dictionary &sml = instance->script->get_source_member_lines_ref();
-            if (!sml.is_empty()) {
-              source_lines_ptr = &sml;
-            }
-          }
-          struct FastReadyCtx {
-            GodotTSXRuntime *runtime;
-            GodotTSXScriptInstance *instance;
-          } ready_ctx{ runtime, instance };
-          GodotTSXRuntime::NativeFastRegisterStartCallbacks cbs;
-          cbs.ctx = &ready_ctx;
-          cbs.on_registered = [](void *raw_ctx, void *fast_rec_ptr) {
-            auto *ctx = static_cast<FastReadyCtx *>(raw_ctx);
-            if (ctx->instance->cached_fast_record != nullptr) {
-              GodotTSXRuntime::release_fast_record_ref(ctx->instance->cached_fast_record);
-              ctx->instance->cached_fast_record = nullptr;
-            }
-            if (fast_rec_ptr != nullptr) {
-              GodotTSXRuntime::retain_fast_record_ref(fast_rec_ptr);
-              ctx->instance->cached_fast_record = fast_rec_ptr;
-            }
-            ctx->instance->runtime_record_registered = true;
-            if (is_commercial_script(ctx->instance)) {
-              if (ctx->instance->script.is_valid()) {
-                ctx->runtime->record_commercial_script_diagnostic(
-                    ctx->instance->script->get_commercial_diagnostic_ref());
-              } else {
-                Dictionary diagnostic;
-                diagnostic["className"] = ctx->instance->metadata.class_name;
-                diagnostic[jsb_key_source_path()] = "";
-                diagnostic[jsb_key_manifest_path()] = ctx->instance->metadata.bundle_manifest_path;
-                diagnostic["owner"] = ctx->instance->metadata.owner;
-                ctx->runtime->record_commercial_script_diagnostic(diagnostic);
-              }
-            }
-            if (!ctx->instance->active_in_tree) {
-              ctx->runtime->register_script_instance();
-              ctx->instance->active_in_tree = true;
-            }
-          };
-          std::unique_ptr<Dictionary> fast_failure;
-          const auto fast_status = runtime->register_and_start_native_ts_instance_fast(
-              instance->owner,
-              instance->owner_instance_id,
-              instance->owner_node != nullptr,
-              instance->optional_handle_or_empty(),
-              instance->metadata.class_name,
-              instance->metadata.bundle_manifest_path,
-              source_path,
-              instance->metadata.owner,
-              source_lines_ptr,
-              /*plain_source_lines=*/true,
-              cbs,
-              fast_failure,
-              instance->owner_typed_class_id,
-              instance->ascii_handle_len != 0 ? instance->ascii_handle : nullptr,
-              instance->ascii_handle_len,
-              instance->cached_owner_record);
-          if (fast_status == GodotTSXRuntime::NativeFastRegisterStartStatus::OK) {
-            return;
-          }
-          if (fast_status == GodotTSXRuntime::NativeFastRegisterStartStatus::OBJECT_REGISTER_FAILED) {
-            record_script_instance_registration_failure(
-                runtime, instance, "object-register",
-                fast_failure != nullptr ? *fast_failure : Dictionary());
-            return;
-          }
-          if (fast_status == GodotTSXRuntime::NativeFastRegisterStartStatus::INSTANCE_REGISTER_FAILED) {
-            Dictionary cleanup = runtime->unregister_ts_instance(instance->ensure_handle());
-            record_script_instance_registration_failure(
-                runtime, instance, "instance-register",
-                fast_failure != nullptr ? *fast_failure : Dictionary(), cleanup);
-            return;
-          }
-        }
-#endif
-        const String &materialized_handle = instance->ensure_handle();
-        Dictionary payload = make_payload(instance, runtime);
-        Dictionary object_ref_result = runtime->register_external_object(materialized_handle, instance->owner, instance->metadata.class_name);
-        if (!bool(Variant(object_ref_result.get("ok", false))) ||
-            Variant(object_ref_result.get("value", Dictionary())).get_type() !=
-                Variant::DICTIONARY) {
-          record_script_instance_registration_failure(
-              runtime,
-              instance,
-              "object-register",
-              object_ref_result);
-          return;
-        }
-        payload["object"] = object_ref_result["value"];
-
-        Dictionary register_result;
-#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
-        const bool registered_ok = runtime->register_native_ts_instance(payload, register_result);
-#else
-        register_result = runtime->register_ts_instance(payload);
-        const bool registered_ok = bool(Variant(register_result.get("ok", false)));
-#endif
-        if (!registered_ok) {
-          Dictionary cleanup = runtime->unregister_ts_instance(materialized_handle);
-          record_script_instance_registration_failure(
-              runtime,
-              instance,
-              "instance-register",
-              register_result,
-              cleanup);
-          return;
-        }
-        instance->runtime_record_registered = true;
-        if (is_commercial_script(instance)) {
-          if (instance->script.is_valid()) {
-            runtime->record_commercial_script_diagnostic(
-                instance->script->get_commercial_diagnostic_ref());
-          } else {
-            Dictionary diagnostic;
-            diagnostic["className"] = instance->metadata.class_name;
-            diagnostic[jsb_key_source_path()] = "";
-            diagnostic[jsb_key_manifest_path()] = instance->metadata.bundle_manifest_path;
-            diagnostic["owner"] = instance->metadata.owner;
-            runtime->record_commercial_script_diagnostic(diagnostic);
-          }
-        }
-      }
-
-      if (!instance->active_in_tree) {
-        runtime->register_script_instance();
-        instance->active_in_tree = true;
-      }
-      instance->dispatch_typed_lifecycle(GodotTSXLifecycleMethodId::READY, nullptr, 0);
+    case Node::NOTIFICATION_READY:
+      register_for_notification<true>(instance);
       return;
-    }
 
     case Node::NOTIFICATION_EXIT_TREE: {
       GodotTSXRuntime *runtime = instance->resolve_cached_runtime_fast();
@@ -1172,6 +1179,22 @@ void notification_func(GodotTSXScriptInstance *instance, int32_t what, GDExtensi
 
     default:
       return;
+  }
+}
+
+// 只在脚本声明了通知方法时选择这张回调表，普通实例仍直接走 notification_func。
+void script_notification_func(GodotTSXScriptInstance *instance, int32_t what, GDExtensionBool reversed) {
+  if (instance == nullptr || (instance->is_editor && !instance->metadata.is_tool)) return;
+  if (!instance->runtime_record_registered && !instance->registering_for_notification) {
+    instance->registering_for_notification = true;
+    register_for_notification<false>(instance);
+    instance->registering_for_notification = false;
+  }
+  notification_func(instance, what, reversed);
+  if (instance->runtime_record_registered) {
+    const Variant notification(what);
+    const Variant *args[] = { &notification };
+    instance->dispatch_typed_lifecycle(GodotTSXLifecycleMethodId::NOTIFICATION, args, 1);
   }
 }
 
@@ -1364,7 +1387,7 @@ GodotTSXScriptInstance::GodotTSXScriptInstance(Object *owner, Ref<GodotTSXScript
         node->set_process(native_aot_vtable->on_process != nullptr);
         node->set_physics_process(native_aot_vtable->on_physics_process != nullptr);
       } else {
-#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_RUNTIME_VARIANT_V8
         if (metadata.has_process_hook) {
           node->set_process(true);
         }
@@ -1441,9 +1464,17 @@ GDExtensionScriptInstanceInfo3 *GodotTSXScriptInstance::get_script_instance_info
 void *GodotTSXScriptInstance::create(Object *owner, GodotTSXScript *script) {
   Ref<GodotTSXScript> script_ref(script);
   GodotTSXScriptInstance *instance = memnew(GodotTSXScriptInstance(owner, std::move(script_ref)));
-  GDExtensionScriptInstancePtr script_instance = gdextension_interface::script_instance_create3(
-      instance->exported_properties ? &script_instance_info : &script_instance_info_no_exports,
-      instance);
+  static const auto with_notifications = [](GDExtensionScriptInstanceInfo3 info) {
+    info.notification_func = (GDExtensionScriptInstanceNotification2)script_notification_func;
+    return info;
+  };
+  static const auto notification_info = with_notifications(script_instance_info);
+  static const auto notification_info_no_exports = with_notifications(script_instance_info_no_exports);
+  const bool receives_notifications = instance->metadata.lifecycle.has("notification");
+  const auto *info = instance->exported_properties
+      ? (receives_notifications ? &notification_info : &script_instance_info)
+      : (receives_notifications ? &notification_info_no_exports : &script_instance_info_no_exports);
+  GDExtensionScriptInstancePtr script_instance = gdextension_interface::script_instance_create3(info, instance);
   if (owner != nullptr) {
     gdextension_interface::object_set_script_instance(owner->_owner, script_instance);
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
@@ -1519,8 +1550,17 @@ Node *resolve_runtime_node_impl(const GodotTSXScriptInstance *instance, bool kno
     return found;
   };
 
+  const auto find_runtime_node = [&](const NodePath &path) -> Node * {
+    if (path.is_absolute() && !known_inside_tree && !node_owner->is_inside_tree()) {
+      SceneTree *tree = Object::cast_to<SceneTree>(Engine::get_singleton()->get_main_loop());
+      Window *root = tree != nullptr ? tree->get_root() : nullptr;
+      return root != nullptr ? root->get_node_or_null(path) : nullptr;
+    }
+    return node_owner->get_node_or_null(path);
+  };
+
   if (instance->script.is_valid() && instance->script->has_cached_runtime_path()) {
-    Node *runtime = node_owner->get_node_or_null(instance->script->get_cached_runtime_node_path());
+    Node *runtime = find_runtime_node(instance->script->get_cached_runtime_node_path());
     if (runtime != nullptr) {
       return cache_found(runtime);
     }
@@ -1536,7 +1576,7 @@ Node *resolve_runtime_node_impl(const GodotTSXScriptInstance *instance, bool kno
     const NodePath np = (tried_parent_rel && lang_for_rel != nullptr)
         ? lang_for_rel->np_runtime_parent
         : NodePath(instance->metadata.runtime_path);
-    Node *runtime = node_owner->get_node_or_null(np);
+    Node *runtime = find_runtime_node(np);
     if (runtime != nullptr) {
       if (instance->script.is_valid()) {
         instance->script->cache_runtime_node_path(np);
@@ -1552,7 +1592,7 @@ Node *resolve_runtime_node_impl(const GodotTSXScriptInstance *instance, bool kno
 #else
     const NodePath editor_np = lang != nullptr ? lang->np_editor_runtime_root : NodePath("/root/GodotTSXEditorRuntime");
 #endif
-    if (Node *editor_rt = node_owner->get_node_or_null(editor_np)) {
+    if (Node *editor_rt = find_runtime_node(editor_np)) {
       return cache_found(editor_rt, false);
     }
   }
@@ -1564,7 +1604,7 @@ Node *resolve_runtime_node_impl(const GodotTSXScriptInstance *instance, bool kno
         &lang->np_runtime_root };
     for (const NodePath *np : fallback_paths) {
       if (np == nullptr) continue;
-      Node *runtime = node_owner->get_node_or_null(*np);
+      Node *runtime = find_runtime_node(*np);
       if (runtime != nullptr) {
         const bool is_root_np = (np == &lang->np_runtime_root);
         if (is_root_np && instance->script.is_valid()) {
@@ -1577,7 +1617,7 @@ Node *resolve_runtime_node_impl(const GodotTSXScriptInstance *instance, bool kno
 #if GODOTTSX_SHIPPING
     const String paths[] = { "GdNativeCoreNode", "../GdNativeCoreNode", "/root/Main/GdNativeCoreNode" };
     for (const String &path : paths) {
-      Node *runtime = node_owner->get_node_or_null(NodePath(path));
+      Node *runtime = find_runtime_node(NodePath(path));
       if (runtime != nullptr) {
         return cache_found(runtime, path == "/root/Main/GdNativeCoreNode");
       }
@@ -1585,7 +1625,7 @@ Node *resolve_runtime_node_impl(const GodotTSXScriptInstance *instance, bool kno
 #else
     const String paths[] = { "GodotTSXRuntime", "../GodotTSXRuntime", "/root/Main/GodotTSXRuntime" };
     for (const String &path : paths) {
-      Node *runtime = node_owner->get_node_or_null(NodePath(path));
+      Node *runtime = find_runtime_node(NodePath(path));
       if (runtime != nullptr) {
         return cache_found(runtime, path == "/root/Main/GodotTSXRuntime");
       }
@@ -1720,6 +1760,12 @@ void GodotTSXScriptInstance::dispatch_typed_lifecycle(GodotTSXLifecycleMethodId 
       return;
     }
   }
+#if GODOTTSX_ENABLE_TEST_PROBES
+  if (method_id == GodotTSXLifecycleMethodId::NOTIFICATION && arg_count == 1 && script.is_valid()) {
+    const int64_t what = *args[0];
+    if (what == Node::NOTIFICATION_PROCESS || what == Node::NOTIFICATION_PHYSICS_PROCESS) script->record_frame_notification();
+  }
+#endif
   runtime->call_typed_lifecycle(
       optional_handle_or_empty(),
       static_cast<uint32_t>(method_id),

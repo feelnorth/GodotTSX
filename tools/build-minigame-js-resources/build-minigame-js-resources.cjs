@@ -78,6 +78,9 @@ function buildMiniGameJsResources(options = {}) {
     const prefix = commercial ? "商业小游戏" : "小游戏";
     throw new Error(`${prefix} JS 资源源目录不存在：${sourceDir}`);
   }
+  const { validateProjectHooks } = require("../godottsx-script-metadata/lifecycle-migration.cjs");
+  const { scanAllProjectTsFiles } = require("../godottsx-script-metadata/project-typescript.cjs");
+  validateProjectHooks(scanAllProjectTsFiles(sourceDir));
   fs.mkdirSync(outputDir, { recursive: true });
 
   const buildDir = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-minigame-resources-"));

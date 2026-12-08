@@ -166,12 +166,8 @@ const RET_KIND = Object.freeze({
   BOOL: 4,
 });
 
-const HOTSPOT_LIFECYCLE_NAMES = new Set([
-  "Update",
-  "PhysicsUpdate",
-  "_process",
-  "_physics_process",
-]);
+const { lifecycle: hooksForClass } = require("../godottsx-script-metadata/gdclass-lifecycle.json");
+const HOTSPOT_LIFECYCLE_NAMES = new Set([...hooksForClass.update, ...hooksForClass.physics_update]);
 
 const STRUCT_SCALAR_META = Object.freeze({
   f64: { size: 8, align: 8, isFloat: true, loadOp: OP.BYTE_LOAD_F64, storeOp: OP.BYTE_STORE_F64 },
@@ -2569,7 +2565,7 @@ function compileProjectTypedTsBytecode({ repoRoot, tsFiles, enforceFastContract 
         for (const member of stmt.members) {
           if (ts.isMethodDeclaration(member) && member.name && ts.isIdentifier(member.name) && member.body) {
             const methodName = member.name.text;
-            if (methodName === "Start" || methodName === "constructor") continue;
+            if (hooksForClass.start.includes(methodName) || methodName === "constructor") continue;
             const fullSymbol = `${className}.${methodName}`;
             const hasFast =
               origFastSymbols.has(`${relPath}#${fullSymbol}`) || hasFastDecoratorOrJsDoc(ts, sf, member);
@@ -2619,12 +2615,12 @@ function compileProjectTypedTsBytecode({ repoRoot, tsFiles, enforceFastContract 
                 hooks.push(
                   `if (typeof exports.${className} === "function" && globalThis.__jb_tvm_fns && globalThis.__jb_tvm_fns[${candidateId}]) {`,
                   `  exports.${className}.prototype.${methodName} = globalThis.__jb_tvm_fns[${candidateId}];`,
-                  methodName === "Update" || methodName === "_process"
-                    ? `  exports.${className}.__tvmUpdateSlot = ${candidateId};`
-                    : "",
-                  methodName === "PhysicsUpdate" || methodName === "_physics_process"
-                    ? `  exports.${className}.__tvmPhysicsSlot = ${candidateId};`
-                    : "",
+                  ...[["update", "__tvmUpdateSlot"], ["physics_update", "__tvmPhysicsSlot"]]
+                    .filter(([phase]) => hooksForClass[phase].includes(methodName))
+                    .map(([phase, slot]) => {
+                      const [primary] = hooksForClass[phase];
+                      return `  if (exports.${className}.prototype.${primary} === globalThis.__jb_tvm_fns[${candidateId}]) exports.${className}.${slot} = ${candidateId};`;
+                    }),
                   `}`,
                 );
               }
@@ -2651,7 +2647,7 @@ function compileProjectTypedTsBytecode({ repoRoot, tsFiles, enforceFastContract 
       }
     }
 
-    // Inherit parent `__tvmUpdateSlot` / `__tvmPhysicsSlot` if subclass did not override `Update` / `PhysicsUpdate`!
+    // Inherit parent `__tvmUpdateSlot` / `__tvmPhysicsSlot` if subclass did not override `_process` / `_physics_process`!
     for (const stmt of sf.statements) {
       if (ts.isClassDeclaration(stmt) && stmt.name) {
         const className = stmt.name.text;
@@ -2660,12 +2656,13 @@ function compileProjectTypedTsBytecode({ repoRoot, tsFiles, enforceFastContract 
           hooks.push(
             `if (typeof exports.${className} === "function") {`,
             `  const _baseProto = Object.getPrototypeOf(exports.${className});`,
-            `  if (typeof exports.${className}.__tvmUpdateSlot !== "number" && _baseProto && typeof _baseProto.__tvmUpdateSlot === "number") {`,
-            `    exports.${className}.__tvmUpdateSlot = _baseProto.__tvmUpdateSlot;`,
-            `  }`,
-            `  if (typeof exports.${className}.__tvmPhysicsSlot !== "number" && _baseProto && typeof _baseProto.__tvmPhysicsSlot === "number") {`,
-            `    exports.${className}.__tvmPhysicsSlot = _baseProto.__tvmPhysicsSlot;`,
-            `  }`,
+            ...[["update", "__tvmUpdateSlot"], ["physics_update", "__tvmPhysicsSlot"]].map(([phase, slot]) => {
+              const [primary] = hooksForClass[phase];
+              return `  if (!Object.prototype.hasOwnProperty.call(exports.${className}, "${slot}") && _baseProto && typeof _baseProto.${slot} === "number") {
+    const child = exports.${className}.prototype, parent = _baseProto.prototype;
+    exports.${className}.${slot} = child.${primary} === parent.${primary} ? _baseProto.${slot} : undefined;
+  }`;
+            }),
             `}`,
           );
         }

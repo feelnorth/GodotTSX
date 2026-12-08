@@ -77,12 +77,12 @@ export class HelloSpinner extends GodotBehaviour<Node3D> {
   @gdexport("string")
   welcomeText = "Hello from GodotTSX TypeScript!";
 
-  Start(): void {
+  _ready(): void {
     console.log(this.welcomeText);
     this.owner.position = new Vector3(0, 1, 0);
   }
 
-  Update(delta: number): void {
+  _process(delta: number): void {
     this.owner.rotateY(this.rotateSpeed * delta);
   }
 }
@@ -128,10 +128,12 @@ flowchart TD
 ### 组件运行期生命周期
 
 ```text
-节点实例化 ──▶ @gdexport 属性注入 ──▶ Start() ──▶ Update(dt) / PhysicsUpdate(dt) / OnInput(e) ──▶ OnDestroy()
+节点就绪：@gdexport 属性注入 → _ready()
+运行期间：_process(dt) / _physics_process(dt) / _input(event)
+节点退树：_exit_tree()    实例释放：_notification(NOTIFICATION_PREDELETE)
 ```
 
-- **按需回调零空转**：运行时仅向 Godot 引擎注册脚本类中**实际声明了**的生命周期方法；未定义 `Update` 的静态交互组件在运行期零每帧调度开销。
+- **按需回调零空转**：运行时仅向 Godot 引擎注册脚本类中**实际声明了**的生命周期方法；未定义 `_process` 的静态交互组件在运行期零每帧调度开销。
 
 ---
 
@@ -150,7 +152,7 @@ export class HealthActor extends GodotBehaviour<Node3D> {
 
   private currentHp = 100;
 
-  Start(): void {
+  _ready(): void {
     this.currentHp = this.maxHp;
   }
 
@@ -334,9 +336,9 @@ GodotTSX/
 - 用普通 `.ts` 模块导出带循环的批量函数，或通过 `parallelFor`、`runTaskAsync` 调用内核。逐实体调用的短函数留在 V8。本项目的 `computeHitDamage` 实测 100 万次调用中位耗时为 V8 13 ms、AOT 276 ms。只有需要原生代码保护时，才对这类短函数使用 `.aot.ts` 或 `// @godottsx-aot` 显式标记。
 - 显式纯函数模块支持顶层函数。Windows 和 Android V8 导出会将不支持的类、闭包或 Godot 节点操作所在模块回退到字节码，原因见项目的 `.godottsx/aot-audit-report.json`。
 
-### 2. 高频帧循环（`Update` / `PhysicsUpdate`）与内存管理
+### 2. 高频帧循环（`_process` / `_physics_process`）与内存管理
 - ✅ **推荐做法**：函数内部放心地使用 `this.owner.position` 与 `Vector3` 链式算子（编译器逃逸分析会自动将其拆解为栈标量零分配计算）；成千上万个同类实体数据优先使用 `defineStruct` 配合局部 `.cursor(0)` 遍历。
-- ❌ **避免做法**：避免在 `Update` 每帧循环内新建成千上万个普通 `{ x, y }` 字面量对象推入动态数组。
+- ❌ **避免做法**：避免在 `_process` 每帧循环内新建成千上万个普通 `{ x, y }` 字面量对象推入动态数组。
 
 ### 3. 跨语言对象生命周期（`RefCounted` vs `Node`）
 - ✅ **推荐做法**：`Resource`、`Material`、`FileAccess` 等 `RefCounted` 子类交由 GC 自动管理引用计数；挂入场景树的 `Node` 在需要销毁时显式调用 `node.queueFree()`。

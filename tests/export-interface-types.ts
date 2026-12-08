@@ -102,7 +102,7 @@ const behaviourContextOptions: GodotBehaviourContextOptions = {
 const behaviourContext = createGodotBehaviourContext(behaviourContextOptions);
 const defaultBehaviourContext = createDefaultGodotBehaviourContext();
 class TypedPanelBehaviour extends GodotBehaviour<GodotObjectRef> {
-  override Start(): void {
+  override _ready(): void {
     expectType<GodotObjectRef>(this.node);
     expectType<GodotBehaviourContext>(this.context);
   }

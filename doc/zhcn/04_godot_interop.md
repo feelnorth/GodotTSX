@@ -34,7 +34,7 @@ import {
 
 @gdclass({ name: "SpawnerExample", base: "Node3D" })
 export class SpawnerExample extends GodotBehaviour<Node3D> {
-  Start(): void {
+  _ready(): void {
     // 1. 调用全局单例
     console.log("当前物理帧率配置:", Engine.getPhysicsTicksPerSecond());
     console.log("启动毫秒时间戳:", Time.getTicksMsec());
@@ -54,7 +54,7 @@ export class SpawnerExample extends GodotBehaviour<Node3D> {
     }
   }
 
-  Update(delta: number): void {
+  _process(delta: number): void {
     if (Input.isActionJustPressed("ui_accept")) {
       console.log("空格/确认键按下，帧间隔:", delta);
     }

@@ -342,19 +342,20 @@ class SyncUpdaterA extends GodotBehaviour {
     super(owner, timers);
     stats.classes.SyncUpdaterA.constructed += 1;
   }
-  Start() {
+  _ready() {
     stats.classes.SyncUpdaterA.start += 1;
     if (this.node && typeof this.node === "object") {
       stats.classes.SyncUpdaterA.nodeRefValid += 1;
     }
   }
-  Update(_delta) {
+  _process(_delta) {
     stats.classes.SyncUpdaterA.update += 1;
   }
-  OnExitTree() {
+  _exit_tree() {
     stats.classes.SyncUpdaterA.exitTree += 1;
   }
-  OnDestroy() {
+  _notification(what) {
+    if (what !== 1) return;
     stats.classes.SyncUpdaterA.destroy += 1;
   }
 }
@@ -364,16 +365,15 @@ class SyncUpdaterB extends GodotBehaviour {
     super(owner, timers);
     stats.classes.SyncUpdaterB.constructed += 1;
   }
-  Awake() {
+  _ready() {
     stats.classes.SyncUpdaterB.awake += 1;
-  }
-  Start() {
     stats.classes.SyncUpdaterB.start += 1;
   }
-  Update(_delta) {
+  _process(_delta) {
     stats.classes.SyncUpdaterB.update += 1;
   }
-  OnDestroy() {
+  _notification(what) {
+    if (what !== 1) return;
     stats.classes.SyncUpdaterB.destroy += 1;
   }
 }
@@ -383,17 +383,18 @@ class AsyncUpdaterC extends GodotBehaviour {
     super(owner, timers);
     stats.classes.AsyncUpdaterC.constructed += 1;
   }
-  async Start() {
+  async _ready() {
     await Promise.resolve();
     stats.classes.AsyncUpdaterC.start += 1;
   }
-  Update(_delta) {
+  _process(_delta) {
     stats.classes.AsyncUpdaterC.update += 1;
   }
-  OnExitTree() {
+  _exit_tree() {
     stats.classes.AsyncUpdaterC.exitTree += 1;
   }
-  OnDestroy() {
+  _notification(what) {
+    if (what !== 1) return;
     stats.classes.AsyncUpdaterC.destroy += 1;
   }
 }
@@ -412,7 +413,8 @@ class ProcessNodeD extends GodotBehaviour {
   _exit_tree() {
     stats.classes.ProcessNodeD.exitTree += 1;
   }
-  OnDestroy() {
+  _notification(what) {
+    if (what !== 1) return;
     stats.classes.ProcessNodeD.destroy += 1;
   }
 }
@@ -432,7 +434,7 @@ class HooklessNodeF extends GodotBehaviour {
 }
 
 class DumpReporter extends GodotBehaviour {
-  Start() {
+  _ready() {
     console.log("mc_dump:" + JSON.stringify(stats));
   }
 }
@@ -721,9 +723,12 @@ function createMulticlassSmokeProject({
       path.join(projDir, `scripts/ts/${cls.name}.ts`),
       [
         `import { gdclass } from "godottsx/godot";`,
+        `import { ${cls.name} as Base } from "../../bundle/behaviours";`,
         "",
         `@gdclass({ name: "${cls.name}", manifest: "res://bundle/godottsx.bundle.json", runtime: "../GodotTSXRuntime", autoProcess: ${cls.autoProcess ? "true" : "false"}, lifecycle: ${JSON.stringify(cls.lifecycle.split(","))} })`,
-        `export { ${cls.name} } from "../../bundle/behaviours";`,
+        `export class ${cls.name} extends Base {`,
+        ...(cls.autoProcess ? ["  _notification(what: number) { super._notification(what); }"] : []),
+        "}",
         "",
       ].join("\n"),
       "utf8",
@@ -824,7 +829,7 @@ func _run() -> void:
 	if light != null:
 		light.shadow_enabled = false
 
-	# Wait for async Start() -> spawnBall() to instantiate RigidBody3D basketball_ball_1
+	# Wait for async _ready() -> spawnBall() to instantiate RigidBody3D basketball_ball_1
 	var spawned_ball: RigidBody3D = null
 	for _attempt in range(90):
 		await _frames(1)
@@ -851,7 +856,7 @@ func _run() -> void:
 	var ball_in_frustum := cam.is_position_in_frustum(spawned_ball.global_position)
 	await _frames(8)
 
-	# Simulate primary press/hold/release to trigger TS JSGameManager.Update() -> shootBall()
+	# Simulate primary press/hold/release to trigger TS JSGameManager._process() -> shootBall()
 	var down_mouse := InputEventMouseButton.new()
 	down_mouse.button_index = MOUSE_BUTTON_LEFT
 	down_mouse.button_mask = MOUSE_BUTTON_MASK_LEFT

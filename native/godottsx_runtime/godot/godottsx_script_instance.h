@@ -27,6 +27,7 @@ enum class GodotTSXLifecycleMethodId : uint32_t {
   INPUT = 4,
   EXIT_TREE = 5,
   ENTER_TREE = 6,
+  NOTIFICATION = 7,
 };
 
 class GodotTSXScriptInstance {
@@ -68,6 +69,7 @@ public:
   bool is_editor = false;
   bool active_in_tree = false;
   bool registered_process_on_runtime = false;
+  bool registering_for_notification = false;
   bool runtime_record_registered = false;
   mutable bool runtime_missing_reported = false;
   uint8_t ascii_handle_len = 0;

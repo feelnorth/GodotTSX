@@ -26,7 +26,7 @@ class JSGameManager extends godot_1.GodotBehaviour {
         this.typedApi = new godot_1.GodotTypedApi(context.typedBridge);
         this.root = this.typedApi.wrapObject(godot_1.Node3D, node.nativeObject);
     }
-    async Start() {
+    async _ready() {
         JSGameManager.instance = this;
         await this.spawnBall();
     }
@@ -53,7 +53,7 @@ class JSGameManager extends godot_1.GodotBehaviour {
         }
         this.resumeRespawn = this.currentBall === null;
     }
-    OnExitTree() {
+    _exit_tree() {
         this.pressed = 0;
         this.useTouch = false;
         this.resumeRespawn = this.currentBall === null;
@@ -61,7 +61,9 @@ class JSGameManager extends godot_1.GodotBehaviour {
             ball: this.readyBallEvent,
         });
     }
-    OnDestroy() {
+    _notification(what) {
+        if (what !== godot_1.NOTIFICATION_PREDELETE)
+            return;
         const ball = this.readyBallEvent;
         if (JSGameManager.instance === this) {
             JSGameManager.instance = null;
@@ -75,7 +77,7 @@ class JSGameManager extends godot_1.GodotBehaviour {
         this.cachedTargetPosition = null;
         this.recordEvent("basketball-ts-manager-destroyed", { ball });
     }
-    Update() {
+    _process() {
         if (this.resumeRespawn && this.root.isInsideTree()) {
             this.resumeRespawn = false;
             this.scheduleRespawn(this.shotSequence, null);

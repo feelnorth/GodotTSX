@@ -69,7 +69,7 @@ async function runDirectBindingAndCliTests() {
         "",
         "  lastChanged = '';",
         "",
-        "  Start(): void {",
+        "  _ready(): void {",
         "    const snapshot = {",
         "      speed: this.speed,",
         "      offsetX: (this.offset as any)?.x,",
