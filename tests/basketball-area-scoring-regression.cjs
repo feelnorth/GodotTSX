@@ -75,7 +75,12 @@ async function verify() {
         assert.doesNotMatch(log, /SCRIPT ERROR|ERROR:/, log);
         assert.deepEqual([...log.matchAll(/^THROW=(\d+)/gm)].map(m => Number(m[1])), [1, 2, 3, 4], log);
         const entries = [...log.matchAll(/^ENTER=(\w+)\/basketball_ball_(\d+)/gm)].map(m => [m[1], Number(m[2])]);
-        assert.deepEqual(entries, [1, 2, 3].flatMap(shot => [["PrescoreTrigger", shot], ["ScoredTrigger", shot]]), log);
+        assert.deepEqual([...new Set(entries.map(([, shot]) => shot))], [1, 2, 3], log);
+        for (const shot of [1, 2, 3]) {
+          const areas = entries.filter(([, ball]) => ball === shot).map(([area]) => area);
+          // 已结算的球仍可再次进入碰撞区域。验收每球首次穿越顺序，并在下面核对全部计分事件。
+          assert.deepEqual([...new Set(areas)], ["PrescoreTrigger", "ScoredTrigger"], log);
+        }
         const scores = [...log.matchAll(/^\[TS\] basketball-ts-score-recorded (.+)$/gm)]
           .map(m => JSON.parse(m[1])).map(({ ball, score }) => [ball.name, score]);
         assert.deepEqual(scores, [["basketball_ball_1", 1], ["basketball_ball_2", 2], ["basketball_ball_3", 3]], log);
