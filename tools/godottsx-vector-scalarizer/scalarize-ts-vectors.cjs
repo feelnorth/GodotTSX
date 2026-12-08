@@ -1770,6 +1770,20 @@ function scalarizeTsVectorSource({
     return f.createPropertyAccessExpression(fbId, prop);
   }
 
+  // 原生 getter 共用一块暂存区。必须在下一次 getter 调用前保存本次返回的每个分量。
+  function snapshotFastComponents(vkind, okVar, fbVar, hoisted) {
+    const fbId = f.createIdentifier(fbVar);
+    return Array.from({ length: FAST_VALUE_TYPE_META[vkind].dim }, (_, idx) =>
+      ensureSingleEval(f.createConditionalExpression(
+        f.createIdentifier(okVar),
+        f.createToken(ts.SyntaxKind.QuestionToken),
+        f.createElementAccessExpression(f.createIdentifier("_jbvs"), numLit(idx)),
+        f.createToken(ts.SyntaxKind.ColonToken),
+        buildFallbackComponentReadExpr(vkind, fbId, idx),
+      ), hoisted, true),
+    );
+  }
+
   function emitNodeVecReadComps(readSpec, env, nodeEnv, hoisted) {
     const recvVal = ensureSingleEval(transformExpr(readSpec.recvExpr, env, nodeEnv, hoisted, true), hoisted, true);
     const okVar = freshTempName("_jbok");
@@ -1814,21 +1828,11 @@ function scalarizeTsVectorSource({
     );
 
     usedFastVecIo = true;
-    const fbId = f.createIdentifier(fbVar);
-    const comps = Array.from({ length: readSpec.dim }, (_, cIdx) =>
-      f.createConditionalExpression(
-        f.createIdentifier(okVar),
-        f.createToken(ts.SyntaxKind.QuestionToken),
-        f.createElementAccessExpression(f.createIdentifier("_jbvs"), numLit(cIdx)),
-        f.createToken(ts.SyntaxKind.ColonToken),
-        buildFallbackComponentReadExpr(readSpec.vkind, fbId, cIdx),
-      ),
-    );
 
     return {
       dim: readSpec.dim,
       vkind: readSpec.vkind,
-      comps,
+      comps: snapshotFastComponents(readSpec.vkind, okVar, fbVar, hoisted),
       ctorFactory: readSpec.ctorFactory,
     };
   }
@@ -2009,19 +2013,10 @@ function scalarizeTsVectorSource({
               ),
             ),
           );
-          const comps = ["x", "y"].map((p, idx) =>
-            f.createConditionalExpression(
-              f.createIdentifier(okVar),
-              f.createToken(ts.SyntaxKind.QuestionToken),
-              f.createElementAccessExpression(f.createIdentifier("_jbvs"), numLit(idx)),
-              f.createToken(ts.SyntaxKind.ColonToken),
-              f.createPropertyAccessExpression(f.createIdentifier(fbVar), p),
-            ),
-          );
           return {
             dim: 2,
             vkind: "Vector2",
-            comps,
+            comps: snapshotFastComponents("Vector2", okVar, fbVar, hoisted),
             ctorFactory: fallbackCtorFactoryForKind("Vector2"),
           };
         }

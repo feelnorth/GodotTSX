@@ -10,8 +10,85 @@ const root = path.resolve(__dirname, "..");
 const ts = require(path.join(root, "node_modules/typescript"));
 const { scalarizeTsVectorSource } = require("../tools/godottsx-vector-scalarizer/scalarize-ts-vectors.cjs");
 
+function checkSharedScratchReads(sdk) {
+  const vectorOps = ["distanceTo", "sub", "add", "min", "max", "lerp", "dot", "subLength"];
+  const cases = [
+    ["Node3D", "position", "Vector3", vectorOps],
+    ["Node2D", "position", "Vector2", vectorOps],
+    ["VisualShaderNodeVec4Parameter", "defaultValue", "Vector4", vectorOps],
+    ["ColorRect", "color", "Color", ["add", "sub", "lerp"]],
+    ["Node3D", "quaternion", "Quaternion", ["add", "sub", "dot"]],
+    ["Control", "getRect()", "Rect2", ["centerDistance"]],
+  ];
+  const scratch = new Float64Array(4);
+  let reads = 0;
+  function read(node) {
+    reads++;
+    scratch.fill(NaN);
+    if (!node.fast) return 0;
+    scratch.set(node.components);
+    return 1;
+  }
+  function load(source) {
+    const { outputText } = ts.transpileModule(source, {
+      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+    });
+    const exports = {};
+    new Function("exports", "require", outputText)(exports, () => sdk);
+    return exports;
+  }
+  globalThis.__jsb_vf = { s: scratch, gv2: read, gv3: read, gv4: read };
+  try {
+    for (const [type, member, kind, ops] of cases) {
+      const fields = kind === "Color" ? "rgba" : "xyzw".slice(0, kind === "Vector2" ? 2 : kind === "Vector3" ? 3 : 4);
+      const functions = ops.map(op => {
+        let expr = `a.${member}.${op}(b.${member}${op === "lerp" ? ", 0.25" : ""})`;
+        if (op === "subLength") expr = `a.${member}.sub(b.${member}).length()`;
+        if (op === "centerDistance") expr = "a.getRect().getCenter().distanceTo(b.getRect().getCenter())";
+        const scalar = ["distanceTo", "dot", "subLength", "centerDistance"].includes(op);
+        const result = scalar ? "v" : `[${Array.from(fields, f => "v." + f).join(", ")}]`;
+        return `export function ${op}(a: ${type}, b: ${type}) { const v = ${expr}; return ${result}; }`;
+      });
+      const source = `import { ${kind}, ${type} } from "godottsx/godot";\n${functions.join("\n")}`;
+      const original = load(source);
+      const transformed = load(scalarizeTsVectorSource({ ts, repoRoot: root, sourceText: source, fileName: "Reads.ts" }).code);
+      function node(values, fast) {
+        const components = values.slice(0, fields.length);
+        const value = kind === "Rect2"
+          ? new sdk.Rect2(new sdk.Vector2(...components.slice(0, 2)), new sdk.Vector2(...components.slice(2)))
+          : new sdk[kind](...components);
+        // 在 Node 测试进程中模拟需要转发给 Godot 的内建方法。
+        if (kind.startsWith("Vector")) {
+          for (const op of ["min", "max"]) {
+            Object.defineProperty(value, op, { value: b =>
+              new sdk[kind](...Array.from(fields, f => Math[op](value[f], b[f]))),
+            });
+          }
+        }
+        if (ops.includes("lerp")) {
+          Object.defineProperty(value, "lerp", { value: (b, t) =>
+            new sdk[kind](...Array.from(fields, f => value[f] + (b[f] - value[f]) * t)),
+          });
+        }
+        return { components, fast, [member]: value, getRect: () => value };
+      }
+      for (const op of ops) {
+        for (const [left, right] of [[true, true], [true, false], [false, true], [false, false]]) {
+          const args = [node([1, 6, -2, 4], left), node([4, 2, 3, -1], right)];
+          reads = 0;
+          assert.deepEqual(transformed[op](...args), original[op](...args), `${kind}.${op} (${left}, ${right})`);
+          assert.equal(reads, 2, `${kind}.${op} 应尝试两次快读`);
+        }
+      }
+    }
+  } finally {
+    delete globalThis.__jsb_vf;
+  }
+}
+
 async function main() {
   const sdk = await import(pathToFileURL(path.join(root, "dist/js-core/index.js")).href);
+  checkSharedScratchReads(sdk);
   const { Vector2, Vector3, defineStruct } = sdk;
 
   // ==========================================================================
