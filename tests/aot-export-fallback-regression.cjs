@@ -18,6 +18,18 @@ async function main() {
   };
   try {
     write("project.godot", 'config_version=5\n[application]\nrun/main_scene="res://scenes/main.tscn"\n');
+    write("scripts/External.ts", 'import { gdclass, GodotBehaviour } from "godottsx/godot";\n@gdclass({name:"External",base:"Node",manifest:"res://legacy/game.json"})\nexport class External extends GodotBehaviour {}');
+    write("scenes/main.tscn", '[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://scripts/External.ts" id="1"]\n[node name="Root" type="Node"]\nscript = ExtResource("1")\n');
+    for (const command of ["export-windows", "export-android", "protect-bundle"]) {
+      const run = spawnSync(process.execPath, [path.join(repoRoot, "tools/godottsx-cli/godottsx-cli.cjs"), command,
+        "--project", project, "--godot", path.join(temp, "unavailable.exe")], { encoding: "utf8", timeout: 30000, windowsHide: true });
+      if (run.error) throw run.error;
+      assert.notEqual(run.status, 0, command);
+      for (const part of ["res://scenes/main.tscn", "res://scripts/External.ts", "external_bundle_manifest", "Godot", "@gdclass"]) {
+        assert.ok(run.stderr.includes(part), command + "\n" + run.stderr);
+      }
+      assert.ok(!fs.existsSync(path.join(project, ".godottsx")), command);
+    }
     write("scenes/main.tscn", '[gd_scene load_steps=3 format=3]\n[ext_resource type="Script" path="res://scripts/Probe.ts" id="1"]\n[ext_resource type="Script" path="res://scenes/check.gd" id="2"]\n[node name="Root" type="Node"]\nscript = ExtResource("2")\n[node name="Subject" type="Node" parent="."]\nscript = ExtResource("1")\n');
     write("scenes/check.gd", 'extends Node\nfunc _ready():\n\t$Subject.call("calculate")\n');
     write("addons/godottsx_runtime/godottsx_runtime.gdextension", fs.readFileSync(

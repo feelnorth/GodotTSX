@@ -1407,6 +1407,13 @@ function rewriteTscnTextForShipping(rawText, stubPathRemap = null) {
   return out;
 }
 
+function externalResourcePaths(resource, source) {
+  return [...source.matchAll(/^\s*\[ext_resource\b[^\r\n]*?\bpath\s*=\s*"([^"]+)"/gm)].map(match => {
+    const dep = match[1];
+    return dep.includes("://") ? dep : "res://" + path.posix.join(path.posix.dirname(resource.slice(6)), dep);
+  });
+}
+
 function computeReachableSceneAndStubClosure(projectDir, candidateFiles, candidateStubPaths) {
   const projGodotPath = path.join(projectDir, "project.godot");
   if (!fs.existsSync(projGodotPath)) {
@@ -1487,10 +1494,9 @@ function computeReachableSceneAndStubClosure(projectDir, candidateFiles, candida
     if (!absPath || !fs.existsSync(absPath)) continue;
     try {
       const txt = fs.readFileSync(absPath, "utf8");
-      const pathRe = /\bpath="(res:\/\/[^"]+)"/g;
-      let pm;
-      while ((pm = pathRe.exec(txt)) !== null) {
-        const refRes = pm[1].trim();
+      const references = new Set([...txt.matchAll(/\bpath="(res:\/\/[^"]+)"/g)].map(match => match[1]));
+      for (const dependency of externalResourcePaths(curRes, txt)) references.add(dependency);
+      for (const refRes of references) {
         if (!reachableRes.has(refRes)) {
           reachableRes.add(refRes);
           queue.push(refRes);
@@ -1693,6 +1699,11 @@ function prepareExportAot(options, { platform, archs, bindingProfile, useTrimmed
 }
 
 async function runProtectBundle(projectDir, flags = {}) {
+  collectExportSceneInputs(projectDir);
+  return buildProtectedBundle(projectDir, flags);
+}
+
+async function buildProtectedBundle(projectDir, flags) {
   validateProjectHooks(scanAllProjectTsFiles(projectDir));
   const startedAt = Date.now();
   const bindingProfile = resolveProjectBindingProfile(projectDir, flags.profile);
@@ -2147,6 +2158,7 @@ function collectProtectedPckEntries(projectDir, jseFilePath, options = {}) {
 
   const files = [];
   const stubPaths = [];
+  const externalScripts = new Set();
 
   function walk(dir) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -2205,6 +2217,8 @@ function collectProtectedPckEntries(projectDir, jseFilePath, options = {}) {
           const meta = parseTsAuthoringScriptMetadata(rawTs, `res://${rel}`);
           if (meta && meta.className && isDefaultProjectBundleTarget(meta)) {
             stubPaths.push(`res://${rel}`);
+          } else if (meta && meta.className) {
+            externalScripts.add(`res://${rel}`);
           }
         } catch {
           // Pure TS helper/worker modules without @gdclass leave zero trace in PCK
@@ -2232,10 +2246,38 @@ function collectProtectedPckEntries(projectDir, jseFilePath, options = {}) {
   }
   files.sort((a, b) => a.resource.localeCompare(b.resource));
   stubPaths.sort();
-  return { files, stubPaths };
+  return { files, stubPaths, externalScripts };
+}
+
+function collectExportSceneInputs(projectDir, jsePath = "", options = {}) {
+  const candidates = collectProtectedPckEntries(projectDir, jsePath, options);
+  const selected = options.stealthWindows
+    ? computeReachableSceneAndStubClosure(projectDir, candidates.files, candidates.stubPaths)
+    : candidates;
+  if (!candidates.externalScripts.size) return selected;
+  const resources = new Map(selected.files.map(item => [item.resource, item.source]));
+  for (const scene of resources.keys()) {
+    if (!scene.endsWith(".tscn")) continue;
+    const pending = [scene], visited = new Set();
+    while (pending.length) {
+      const res = pending.pop();
+      if (visited.has(res)) continue;
+      visited.add(res);
+      for (const dep of externalResourcePaths(res, fs.readFileSync(resources.get(res), "utf8"))) {
+        if (candidates.externalScripts.has(dep)) {
+          throw new Error(`场景 ${scene} 引用了会被跳过的脚本 ${dep}（external_bundle_manifest）。请使用 Godot 自带的导出，或把该脚本改为不带 manifest 的 @gdclass。`);
+        }
+        if (dep.endsWith(".tres") && resources.has(dep)) pending.push(dep);
+      }
+    }
+  }
+  return selected;
 }
 
 async function runExportWindows(projectDir, flags = {}) {
+  const tempWorkDir = path.join(projectDir, ".godottsx", `export-win-${process.pid}-${Date.now()}`);
+  const tempJse = path.join(tempWorkDir, "core_data.pak");
+  const closure = collectExportSceneInputs(projectDir, tempJse, { stealthWindows: true });
   validateProjectHooks(scanAllProjectTsFiles(projectDir));
   const startedAt = Date.now();
   const bindingProfile = resolveProjectBindingProfile(projectDir, flags.profile);
@@ -2247,11 +2289,9 @@ async function runExportWindows(projectDir, flags = {}) {
     : path.join(projectDir, "build/windows-protected");
 
   fs.mkdirSync(outputDir, { recursive: true });
-  const tempWorkDir = path.join(projectDir, ".godottsx", `export-win-${process.pid}-${Date.now()}`);
   fs.mkdirSync(tempWorkDir, { recursive: true });
 
   try {
-    const tempJse = path.join(tempWorkDir, "core_data.pak");
     const outDll = path.join(outputDir, STEALTH_RUNTIME_DLL_NAME);
     for (const staleName of ["godottsx_aot.dll", "godottsx_runtime.dll"]) {
       const stalePath = path.join(outputDir, staleName);
@@ -2264,12 +2304,6 @@ async function runExportWindows(projectDir, flags = {}) {
     fs.writeFileSync(stubFile, PROTECTED_STUB_MAGIC, "utf8");
 
     // Stage exact PCK files, reachable scene/script closure, anonymized script paths & sanitized metadata
-    const collected = collectProtectedPckEntries(projectDir, tempJse, { stealthWindows: true });
-    const closure = computeReachableSceneAndStubClosure(
-      projectDir,
-      collected.files,
-      collected.stubPaths,
-    );
     const files = closure.files;
     const stubPaths = closure.stubPaths;
     const allowedGdClassResSet = new Set(stubPaths);
@@ -2370,7 +2404,7 @@ async function runExportWindows(projectDir, flags = {}) {
     const hostExeTextShaBuf = computePeTextSectionInfo(fs.readFileSync(templateExe)).sha256;
     pckIntegrityManifest.eh = hostExeTextShaBuf.toString("hex");
 
-    const protectSummary = await runProtectBundle(projectDir, {
+    const protectSummary = await buildProtectedBundle(projectDir, {
       ...flags,
       profile: bindingProfile,
       godot: godotBin,
@@ -2639,6 +2673,7 @@ function buildCrossArchWrappedFactoryAsciiBuffer(jsSource) {
 }
 
 async function runExportAndroid(projectDir, flags = {}) {
+  const sceneInputs = collectExportSceneInputs(projectDir);
   validateProjectHooks(scanAllProjectTsFiles(projectDir));
   const startedAt = Date.now();
   const bindingProfile = resolveProjectBindingProfile(projectDir, flags.profile);
@@ -2885,7 +2920,7 @@ async function runExportAndroid(projectDir, flags = {}) {
     fs.mkdirSync(path.dirname(stagedJsePath), { recursive: true });
     fs.writeFileSync(stagedJsePath, Buffer.alloc(16, 0));
 
-    const { files: baseEntries, stubPaths } = collectProtectedPckEntries(projectDir, stagedJsePath);
+    const { files: baseEntries, stubPaths } = sceneInputs;
     for (const item of baseEntries) {
       if (item.resource === "res://bundle/godottsx.bundle.jse") continue;
       if (item.resource.endsWith(".gdextension")) continue;
@@ -2915,6 +2950,7 @@ async function runExportAndroid(projectDir, flags = {}) {
     const stagedUidCachePath = path.join(stageProjDir, ".godot/uid_cache.bin");
     if (fs.existsSync(stagedUidCachePath)) {
       const androidResSet = new Set([
+        "res://bundle/godottsx.bundle.jse",
         ...baseEntries.map((e) => e.resource),
         ...stubPaths,
         "res://addons/godottsx_runtime/godottsx_runtime.gdextension",
