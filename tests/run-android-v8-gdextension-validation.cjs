@@ -410,22 +410,18 @@ function main() {
     "Android x86_64 compact 包体必须严格小于 speed 模式",
   );
 
-  // Sync default Android release slots in godot-js-bridge-demo to compact V8 .so
+  const demoRuntime = path.join(root, "godot-js-bridge-demo", "addons", "godottsx_runtime");
+  const selection = JSON.parse(fs.readFileSync(path.join(demoRuntime, "native-runtime-selection.json"), "utf8"));
+  assert.ok(Object.hasOwn(matrix, selection.bindingProfile), "演示工程 selection 中的 Android 构建配置无效");
   for (const arch of ["arm64", "x86_64"]) {
-    const compactSrc = androidV8RuntimeArtifactDefinition(root, { arch, bindingProfile: "compact" }).artifactPath;
-    const defaultSlot = path.join(
-      root,
-      "godot-js-bridge-demo",
-      "addons",
-      "godottsx_runtime",
-      "bin",
-      "android",
-      "release",
-      arch,
-      "libgodottsx_runtime.so",
+    const expected = matrix[selection.bindingProfile][arch];
+    const installed = path.join(demoRuntime, "bin", "android", "release", arch, "libgodottsx_runtime.so");
+    assert.equal(sha256Buffer(fs.readFileSync(installed)), expected.artifactSha256, installed);
+    assert.deepEqual(
+      JSON.parse(fs.readFileSync(installed + ".provenance.json", "utf8")),
+      JSON.parse(fs.readFileSync(path.join(root, expected.artifactPath + ".provenance.json"), "utf8")),
+      installed + ".provenance.json",
     );
-    fs.mkdirSync(path.dirname(defaultSlot), { recursive: true });
-    fs.copyFileSync(compactSrc, defaultSlot);
   }
 
   const runRoot = path.join(
