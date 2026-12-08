@@ -2631,7 +2631,7 @@ function installGdCompAccessor<T>(
 
 /**
  * 自动绑定目标节点上的 TypeScript 组件实例（纯 V8 内存直取，支持完整方法补全、F12 跳转与 HMR 热更新）。
- * 例：`@gdcomp(score_hud, "../ScoreHud") hud!: score_hud;`
+ * 例：`@gdcomp(PlayerController, "../Player") player!: PlayerController;`
  */
 export function gdcomp<T>(ComponentClass: GodotScriptConstructor<T>, nodePath?: ProjectNodePath): any {
   const bindComp = (proto: object, key: string | symbol): void => {
