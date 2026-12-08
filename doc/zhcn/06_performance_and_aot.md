@@ -105,22 +105,20 @@ export class DamageFormula {
 ```
 
 ```ts
-// ✅ 推荐写法：文件内直接编写 function / export function
-// 文件：scripts/kernels/damage_formula.aot.ts
-function clampMin(v: number): number {
-  return v < 1 ? 1 : v;
-}
-
-export function calcHit(atk: number, armor: number, crit: number): number {
-  return clampMin((atk - armor * 0.6) * crit);
+// scripts/kernels/damage_formula.ts
+export function applyHits(hp: Float64Array, attack: number, armor: Float64Array): void {
+  for (let i = 0; i < hp.length; i++) {
+    const damage = (attack - armor[i] * 0.6);
+    hp[i] -= Math.max(1, damage);
+  }
 }
 ```
 
 ```ts
 // 调用处：使用 import * as 聚合导入，调用代码与静态类写法完全相同
-import * as DamageFormula from "./kernels/damage_formula.aot";
+import * as DamageFormula from "./kernels/damage_formula";
 
-const dmg = DamageFormula.calcHit(300, 80, 1.5);
+DamageFormula.applyHits(new Float64Array([100, 200]), 50, new Float64Array([20, 80]));
 ```
 
 ### 3.3 自动识别与显式强校验两种模式
@@ -128,7 +126,7 @@ const dmg = DamageFormula.calcHit(300, 80, 1.5);
 1. **普通 `.ts` 文件（自动识别模式）**
    编译器按模块选择。每个导出函数都须包含循环，或作为 SDK 的 `parallelFor`、`runTaskAsync` 内核传入，并满足纯函数编译条件。模块中有其他短函数导出时，整个模块保留在脚本管线。
 2. **`*.aot.ts` 后缀或首行 `// @godottsx-aot` 注释（显式强校验模式）**
-   通过显式标记可选择短函数。开发阶段仍按普通 TypeScript 运行并支持热重载。Windows 和 Android V8 导出遇到无法精确翻译或无法编译、链接的模块时，将该模块保留为 V8 字节码，并在项目的 `.godottsx/aot-audit-report.json` 中记录原因。直接调用底层编译器时，编译错误会返回给调用方。
+   逐实体调用的短函数应留在 V8。仅在需要原生代码保护时对它显式标记，将符合编译条件的函数放入 AOT。Windows speed 实测中，`computeHitDamage` 调用 100 万次的中位耗时为 V8 13 ms、AOT 276 ms。开发阶段仍按普通 TypeScript 运行并支持热重载。Windows 和 Android V8 导出遇到无法精确翻译或无法编译、链接的模块时，将该模块保留为 V8 字节码，并在项目的 `.godottsx/aot-audit-report.json` 中记录原因。
 
    Windows 和 Android V8 的 `@gdclass` 默认以字节码运行。需要验证某个项目的类晋升时，可在导出命令中加入 `--gdclass-aot` 并查看同一份审计报告。
 

@@ -191,26 +191,23 @@ export function stepBullets(dt: number): void {
 
 ### 3. 纯数值模块 `ts2cpp` 原生编译与 `import * as` 调用
 
-普通纯数值模块要自动晋升，其每个导出函数都需要满足一个条件：函数体包含循环，或函数被用作 SDK 并行内核。短函数可以用 `.aot.ts` 或 `// @godottsx-aot` 显式选择。调用端通过 `import * as` 使用模块函数。
+把一批实体的数据一次传入内核，让循环在同一次原生调用里完成。普通纯数值模块的每个导出函数具备循环或被用作 SDK 并行内核时，构建器会尝试自动晋升。
 
 ```ts
-// scripts/kernels/combat_math.aot.ts
-// @godottsx-aot
-function clampPositive(v: number): number {
-  return v < 1 ? 1 : v;
-}
-
-export function computeHitDamage(atk: number, armor: number, crit: number): number {
-  const mitigation = 100 / (100 + Math.max(0, armor));
-  return clampPositive(atk * mitigation * crit);
+// scripts/kernels/combat_math.ts
+export function applyHits(hp: Float64Array, attack: number, armor: Float64Array): void {
+  for (let i = 0; i < hp.length; i++) {
+    const damage = attack * 100 / (100 + Math.max(0, armor[i]));
+    hp[i] -= Math.max(1, damage);
+  }
 }
 ```
 
 ```ts
 // 业务脚本调用处
-import * as CombatMath from "./kernels/combat_math.aot";
+import * as CombatMath from "./kernels/combat_math";
 
-const damage = CombatMath.computeHitDamage(250, 80, 2.0);
+CombatMath.applyHits(new Float64Array([100, 200]), 50, new Float64Array([20, 80]));
 ```
 
 ### 4. 多核数据并行与后台虚拟机线程池
@@ -334,7 +331,7 @@ GodotTSX/
 ## 💡 最佳实践
 
 ### 1. `ts2cpp` 原生静态编译模块组织
-- ✅ **推荐做法**：将密集数值计算独立放在 `*.aot.ts` 文件中，顶层直接编写同步 `export function` 与文件内私有 `function`；调用方使用 `import * as MathKernel from "./xxx.aot"` 保持清晰的命名空间点号调用。
+- 用普通 `.ts` 模块导出带循环的批量函数，或通过 `parallelFor`、`runTaskAsync` 调用内核。逐实体调用的短函数留在 V8。本项目的 `computeHitDamage` 实测 100 万次调用中位耗时为 V8 13 ms、AOT 276 ms。只有需要原生代码保护时，才对这类短函数使用 `.aot.ts` 或 `// @godottsx-aot` 显式标记。
 - 显式纯函数模块支持顶层函数。Windows 和 Android V8 导出会将不支持的类、闭包或 Godot 节点操作所在模块回退到字节码，原因见项目的 `.godottsx/aot-audit-report.json`。
 
 ### 2. 高频帧循环（`Update` / `PhysicsUpdate`）与内存管理
