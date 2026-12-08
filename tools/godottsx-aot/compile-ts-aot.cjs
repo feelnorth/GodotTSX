@@ -597,6 +597,38 @@ function compileAotTsFilesToCppSource({
       throw new Error(`无法解析 AOT TypeScript 文件：${fileInfo.relPath}`);
     }
 
+    // ABI 以 UTF-8 字节传递字符串。仅在能证明按字节读取等价时使用该路径。
+    function isAsciiLiteralOrConst(expr, seen = new Set()) {
+      if (ts.isStringLiteralLike(expr)) return /^[\x00-\x7f]*$/.test(expr.text);
+      if (ts.isParenthesizedExpression(expr)) return isAsciiLiteralOrConst(expr.expression, seen);
+      if (!ts.isIdentifier(expr)) return false;
+      const decl = checker.getSymbolAtLocation(expr)?.valueDeclaration;
+      if (!decl || !ts.isVariableDeclaration(decl) || !decl.initializer ||
+          !(decl.parent.flags & ts.NodeFlags.Const) || seen.has(decl)) return false;
+      seen.add(decl);
+      return isAsciiLiteralOrConst(decl.initializer, seen);
+    }
+    function validateStringOperation(node) {
+      if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+        const receiver = node.expression;
+        if (checker.getTypeAtLocation(receiver).flags & ts.TypeFlags.StringLike) {
+          if (ts.isElementAccessExpression(node) ||
+              (["length", "charCodeAt"].includes(node.name.text) && !isAsciiLiteralOrConst(receiver))) {
+            throw new Error(`AOT 模块 ${fileInfo.relPath} 需要 UTF-16 字符串语义：${node.getText(sf)}`);
+          }
+        }
+      }
+      if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) &&
+          node.expression.expression.getText(sf) === "String" && node.expression.name.text === "fromCharCode") {
+        const arg = node.arguments[0];
+        if (node.arguments.length !== 1 || !ts.isNumericLiteral(arg) || Number(arg.text) > 127) {
+          throw new Error(`AOT 模块 ${fileInfo.relPath} 需要 UTF-16 String.fromCharCode 语义`);
+        }
+      }
+      ts.forEachChild(node, validateStringOperation);
+    }
+    validateStringOperation(sf);
+
     const moduleFnMap = new Map();
     const moduleConstMap = new Map();
 
@@ -1047,7 +1079,7 @@ function compileAotTsFilesToCppSource({
       if (kind === "boolean") return `(${code})`;
       if (kind === "string") return `((${code}).size() != 0u)`;
       const zExpr = hctx && hctx.loopDepth > 0 ? hctx.getZero() : `${kdZero}(_h)`;
-      return `((${code}) != ${zExpr})`;
+      return `aot_truthy_num(${code}, ${zExpr})`;
     };
 
     const emitMathCallCode = (method, argCodes, hctx = null) => {
@@ -3523,14 +3555,18 @@ function compileAotTsFilesToCppSource({
     "  return aot_js_imul_fast(a, b);",
     "}",
     "",
+    "__forceinline bool aot_truthy_num(double x, double zero) noexcept { return !aot_isnan(x) && x != zero; }",
+    "",
     "__forceinline double aot_js_round_fast(double (*fn_floor)(double), double x, double half_val) noexcept {",
-    "  if (!aot_isfinite(x)) return x;",
-    "  return fn_floor(x + half_val);",
+    "  if (!aot_isfinite(x) || x == 0.0) return x;",
+    "  const double lower = fn_floor(x);",
+    "  if (lower == x) return x;",
+    "  const double result = x - lower < half_val ? lower : lower + 1.0;",
+    "  return result == 0.0 && x < 0.0 ? aot_bits_to_f64(0x8000000000000000ull) : result;",
     "}",
     "",
     "__forceinline double aot_js_round(const GodotTSXAotHostApi *_h, double x) noexcept {",
-    "  if (!aot_isfinite(x)) return x;",
-    `  return _h->math1[${kxFloorCore}(_h)](x + ${kdHalf}(_h));`,
+    `  return aot_js_round_fast(_h->math1[${kxFloorCore}(_h)], x, ${kdHalf}(_h));`,
     "}",
     "",
     "__forceinline double aot_js_sign(const GodotTSXAotHostApi *_h, double x) noexcept {",
@@ -3752,9 +3788,9 @@ function compileAotTsFilesToCppSource({
     "}",
     "",
     "__forceinline double aot_str_char_code_at(const GodotTSXAotHostApi *_h, const AotStr &s, double idx) noexcept {",
-    "  size_t i = 0u;",
-    "  if (!aot_try_index(_h, idx, s.size(), i)) return aot_quiet_nan(_h);",
-    "  return static_cast<double>(static_cast<uint8_t>(s[i]));",
+    "  if (aot_isnan(idx)) idx = 0.0;",
+    "  if (idx <= -1.0 || idx >= static_cast<double>(s.size()) || s.size() == 0) return aot_quiet_nan(_h);",
+    "  return static_cast<double>(static_cast<uint8_t>(s[static_cast<size_t>(idx)]));",
     "}",
     "",
     "__forceinline AotStr aot_str_from_char_code(const GodotTSXAotHostApi *_h, double code) noexcept {",
