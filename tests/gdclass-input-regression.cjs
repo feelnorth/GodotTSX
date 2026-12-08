@@ -26,9 +26,18 @@ async function verify(profile, modes) {
     write(addon + "/godottsx_runtime.gdextension", fs.readFileSync(path.join(root, "godot-js-bridge-demo", addon, "godottsx_runtime.gdextension")));
     write(".godot/extension_list.cfg", "res://" + addon + "/godottsx_runtime.gdextension\n");
     write("project.godot", 'config_version=5\n[application]\nrun/main_scene="res://main.tscn"\n');
-    write("scripts/InputProbe.ts", `import { GodotBehaviour, Node, gdclass } from "godottsx/godot";
+    write("scripts/InputProbe.ts", `import { GodotBehaviour, Node, Sprite2D, Vector2, gdclass } from "godottsx/godot";
 @gdclass({name:"InputProbe", base:"Node"})
 export class InputProbe extends GodotBehaviour<Node> {
+  _ready(): void {
+    const sprite = new Sprite2D();
+    this.getNativeNode<Node>().addChild(sprite);
+    const disconnect = this.listenSignal(sprite, "item_rect_changed", () => {
+      console.log("RECT_CHANGED=" + sprite.offset.x);
+    });
+    sprite.offset = new Vector2(3, 0);
+    disconnect();
+  }
   _input(event: any): void {
     if (typeof event !== "object") { console.log("INPUT_EVENT=" + typeof event); return; }
     const kind = event.getClass();
@@ -186,6 +195,7 @@ ${names.map((name, i) => `[node name="${name}" type="Node" parent="."]\nscript =
       assert.equal(run.status, 0, log);
       const events = [...log.matchAll(/INPUT_EVENT=([^\r\n]*)/g)].map(m => m[1]);
       assert.deepEqual(events, ["key/65/true", "mouse/2/true"], profile + " " + mode + "\n" + log);
+      assert.deepEqual([...log.matchAll(/RECT_CHANGED=([^\r\n]*)/g)].map(m => m[1]), ["3"], log);
       const migrated = [...log.matchAll(/MIGRATED=([^\r\n]*)/g)].map(m => m[1]);
       assert.deepEqual(migrated.slice(0, 2), ["awake", "start"], log);
       assert.deepEqual(migrated.slice(-2), ["exit", "destroy"], log);
