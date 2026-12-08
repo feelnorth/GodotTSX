@@ -36,13 +36,16 @@ function stageBundle(project) {
 
 function verifyResults(report, variant, rounds) {
   assert.equal(report.rounds.length, rounds);
-  for (const results of report.rounds) {
+  for (const [round, results] of report.rounds.entries()) {
     assert.deepEqual(results.map(row => row.name), ALLOWED_SAMPLE_SCENARIOS);
     for (const row of results) {
       assert.ok(Number.isSafeInteger(row.iterations) && row.iterations > 0, row.name);
-      assert.ok(Number.isFinite(row.observableResult), row.name);
+      assert.ok(Number.isSafeInteger(row.observableResult), row.name);
     }
+    if (round > 0) assert.deepEqual(results, report.rounds[0], `${variant} 第 ${round + 1} 轮的场景输出发生变化`);
   }
+  assert.equal(report.teardown.completed, true, variant + " must finish receiver pin release and arena teardown");
+  assert.equal(report.teardown.sessionStarted, false, variant + " must close the arena session");
   const counters = ["activeRecordCount", "callbackSlotActiveCount", "pendingGcReleaseCount",
     "pendingNativeDestroyCount", "pendingRefTransitionCount", "signalConnectionReleasePendingCount",
     "engineObjectHostLiveBindingCount", "variantRecords", "variantQueue"];

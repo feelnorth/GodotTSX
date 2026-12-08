@@ -34,7 +34,7 @@ func _run() -> void:
 	runtime.dispose_runtime()
 	var health: Dictionary = runtime.get_runtime_health()
 	var arena: Dictionary = health.quickjs.typedObjectArena
-	var teardown := {}
+	var teardown := {"completed": arena.get("teardownCompleted"), "sessionStarted": arena.get("sessionStarted")}
 	for key in ["activeRecordCount", "callbackSlotActiveCount", "pendingGcReleaseCount", "pendingNativeDestroyCount", "pendingRefTransitionCount", "signalConnectionReleasePendingCount", "engineObjectHostLiveBindingCount", "receiverTurnPinCount"]:
 		if arena.has(key):
 			teardown[key] = arena[key]
