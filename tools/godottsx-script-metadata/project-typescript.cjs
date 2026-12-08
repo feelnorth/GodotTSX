@@ -47,10 +47,11 @@ function createTsProgramForProject({ ts, repoRoot, projectDir, allTsFiles, lifec
     rootNames.push(absNorm);
   }
 
-  const projectLibsGodot = path.resolve(projectDir, "libs/godottsx").replace(/\\/g, "/");
-  const demoLibsGodot = path.resolve(repoRoot, "godot-js-bridge-demo/libs/godottsx").replace(/\\/g, "/");
-  const sdkRoot = fs.existsSync(projectLibsGodot) ? projectLibsGodot : demoLibsGodot;
-  const ambientTypes = path.join(sdkRoot, "types/project.env.d.ts");
+  const projectTypes = path.resolve(projectDir, "libs/godottsx/types");
+  const typesDir = fs.existsSync(path.join(projectTypes, "index.d.ts")) ? projectTypes : path.resolve(repoRoot, "dist/js-core");
+  const index = path.join(typesDir, "index.d.ts");
+  const godotEntry = path.join(typesDir, "godot.d.ts");
+  const ambientTypes = path.join(projectTypes, "project.env.d.ts");
   if (!lifecycleOnly && fs.existsSync(ambientTypes)) rootNames.push(ambientTypes);
 
   const compilerOptions = {
@@ -61,12 +62,11 @@ function createTsProgramForProject({ ts, repoRoot, projectDir, allTsFiles, lifec
     strict: true,
     skipLibCheck: true,
     baseUrl: path.resolve(projectDir).replace(/\\/g, "/"),
-    paths: fs.existsSync(sdkRoot)
-      ? {
-          godottsx: [`${sdkRoot}/types/index.d.ts`],
-          "godottsx/*": [`${sdkRoot}/types/*`],
-        }
-      : {},
+    paths: {
+      godottsx: [index],
+      "godottsx/godot": [fs.existsSync(godotEntry) ? godotEntry : index],
+      "godottsx/*": [path.join(typesDir, "*")],
+    },
   };
 
   const defaultHost = ts.createCompilerHost(compilerOptions, true);
