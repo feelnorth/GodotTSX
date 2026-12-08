@@ -5,8 +5,9 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { execFileSync, spawnSync } = require("node:child_process");
-const { runBundleOnce, runExportWindows, syncBinariesAndEditor } = require("../tools/godottsx-cli/godottsx-cli.cjs");
+const { runBundleOnce, syncBinariesAndEditor } = require("../tools/godottsx-cli/godottsx-cli.cjs");
 const { resolveGodotEditorExecutable } = require("../tools/godottsx-bundle-crypto/godottsx-bundle-crypto.cjs");
+const { installWindowsEmbeddedRuntime } = require("./helpers/windows-embedded-runtime.cjs");
 
 const root = path.resolve(__dirname, "..");
 const demo = path.join(root, "godot-js-bridge-demo");
@@ -50,17 +51,24 @@ async function verify() {
   const editor = resolveGodotEditorExecutable();
   try {
     prepareProject(demo, project);
+    fs.copyFileSync(path.join(demo, "export_presets.cfg"), path.join(project, "export_presets.cfg"));
+    const template = "export_templates/windows_engine_typed_host_release.exe";
+    fs.mkdirSync(path.dirname(path.join(project, template)), { recursive: true });
+    fs.copyFileSync(path.join(demo, template), path.join(project, template));
     execFileSync(process.execPath, [path.join(root, "tools/godot-native-js-resources/build-godot-native-js-resources.cjs"),
       "--out", path.join(project, "native-js/basketball")], { cwd: root, stdio: "pipe" });
     syncBinariesAndEditor(project, "compact");
     launch(editor, project, ["--headless", "--editor", "--import"]);
     await runBundleOnce(project, { profile: "compact", sourcemap: true, silent: true });
-    for (const mode of ["dev", "export-windows"]) {
+    for (const mode of ["dev", "Windows Embedded JS"]) {
       let cwd = project, exe = editor;
-      if (mode === "export-windows") {
-        cwd = path.join(folder, "release");
-        await runExportWindows(project, { profile: "compact", name: "Court", out: cwd, silent: true });
-        exe = path.join(cwd, "Court.exe");
+      if (mode === "Windows Embedded JS") {
+        cwd = path.join(project, "build/windows-embedded-js");
+        fs.mkdirSync(cwd, { recursive: true });
+        exe = path.join(cwd, "GodotTSX.exe");
+        const exportLog = launch(editor, project, ["--headless", "--path", project, "--export-release", mode, exe]);
+        assert.doesNotMatch(exportLog, /SCRIPT ERROR|ERROR:/, exportLog);
+        installWindowsEmbeddedRuntime(project, cwd);
       }
       for (const fps of [30, 120]) {
         const log = play(exe, cwd, fps);

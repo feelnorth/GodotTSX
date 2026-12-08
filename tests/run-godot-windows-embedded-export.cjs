@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { withGodotProjectLock } = require("./helpers/godot-project-lock.cjs");
+const { installWindowsEmbeddedRuntime } = require("./helpers/windows-embedded-runtime.cjs");
 const { assertNoRunningGodotEditor } = require("./helpers/godot-process-preflight.cjs");
 const { assertNativeRuntimeArtifactFresh } = require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 
@@ -117,7 +118,7 @@ withGodotProjectLock(projectPath, () => {
     assert.ok(fs.existsSync(outputPck), `Expected ${outputPck}`);
     assert.ok(fs.existsSync(outputNativeDll), "必须导出原生 runtime DLL。");
     assert.equal(fs.statSync(outputNativeDll).size, fs.statSync(sourceReleaseDll).size);
-    installWindowsGDExtensionRuntimePath();
+    installWindowsEmbeddedRuntime(projectPath, outputDir);
     assert.ok(fs.existsSync(outputNestedNativeDll), "必须在 .gdextension runtime 路径写入原生 runtime DLL。");
     assert.equal(fs.statSync(outputNestedNativeDll).size, fs.statSync(sourceReleaseDll).size);
 
@@ -230,11 +231,6 @@ function runExportedBasketballMaterialValidation(godot) {
     /Godot exported basketball material validation passed\./,
     "Windows export must preserve or restore the Unity court texture in the exported basketball scene.",
   );
-}
-
-function installWindowsGDExtensionRuntimePath() {
-  fs.mkdirSync(path.dirname(outputNestedNativeDll), { recursive: true });
-  fs.copyFileSync(sourceReleaseDll, outputNestedNativeDll);
 }
 
 function listPckEntries(pckPath) {
