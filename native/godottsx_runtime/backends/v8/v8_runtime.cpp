@@ -2667,15 +2667,16 @@ Dictionary V8Runtime::ScriptInstanceReceipt::to_dictionary() const {
   return result;
 }
 
+#endif
+
 Dictionary V8Runtime::call_script_instance_function(
     const String &function_name,
     const Dictionary &payload,
     bool native_lifecycle,
-    ScriptInstanceReceipt *receipt) {
+    ScriptInstanceReceipt *receipt, const Variant *input_event) {
   if (receipt != nullptr) *receipt = {};
-  return call_function_internal(function_name, payload, true, native_lifecycle, receipt);
+  return call_function_internal(function_name, payload, true, native_lifecycle, receipt, nullptr, input_event);
 }
-#endif
 
 Dictionary V8Runtime::call_function_internal(
     const String &function_name,
@@ -2683,7 +2684,7 @@ Dictionary V8Runtime::call_function_internal(
     bool script_instance_data,
     bool native_lifecycle,
     ScriptInstanceReceipt *receipt,
-    const String *native_destroy_handle) {
+    const String *native_destroy_handle, const Variant *input_event) {
 #if !defined(GODOTTSX_WITH_V8) || !GODOTTSX_V8_PUBLIC_TARGET || !GODOTTSX_NATIVE_CALL_SPEED
   (void)script_instance_data;
 #endif
@@ -2787,8 +2788,38 @@ Dictionary V8Runtime::call_function_internal(
 #endif
   if (use_full_payload) {
     v8::Local<v8::Value> argument;
+    if (input_event != nullptr && typed_binding_registry != nullptr) {
+      // SDK 组件只需要实例句柄、事件编号与参数。旧式 bundle 仍由原适配器构造 context。
+      v8::Local<v8::Value> host;
+      if (!local_context->Global()->Get(local_context,
+              make_v8_string(v8_isolate, JSB_OBF_GD_STR("__godottsxNativeBehaviourHost", 0x58a2b310u))).ToLocal(&host)) {
+        return make_exception_error("v8_exception", try_catch, function_name);
+      }
+      v8::Local<v8::Value> typed_dispatch;
+      if (host->IsObject() && !host.As<v8::Object>()->Get(local_context,
+              make_v8_string(v8_isolate, JSB_OBF_GD_STR("dispatchNativeTypedLifecycle", 0x58a2b311u))).ToLocal(&typed_dispatch)) {
+        return make_exception_error("v8_exception", try_catch, function_name);
+      }
+      if (!typed_dispatch.IsEmpty() && typed_dispatch->IsFunction()) {
+        v8::Local<v8::Value> wrapped;
+        if (!godot_variant_to_v8_value(v8_isolate, local_context, typed_binding_registry, *input_event).ToLocal(&wrapped)) {
+          return make_error("input_event_wrap_failed", "Failed to wrap native InputEvent.", function_name);
+        }
+        auto input = v8::Object::New(v8_isolate);
+        auto argv = v8::Array::New(v8_isolate, &wrapped, 1);
+        if (!input->CreateDataProperty(local_context, v8::String::NewFromUtf8Literal(v8_isolate, "handle"),
+                make_v8_string(v8_isolate, String(payload["handle"]))).FromMaybe(false) ||
+            !input->CreateDataProperty(local_context, v8::String::NewFromUtf8Literal(v8_isolate, "methodId"),
+                v8::Integer::New(v8_isolate, 4)).FromMaybe(false) ||
+            !input->CreateDataProperty(local_context, v8::String::NewFromUtf8Literal(v8_isolate, "args"), argv).FromMaybe(false)) {
+          return make_error("input_event_wrap_failed", "Failed to prepare native InputEvent.", function_name);
+        }
+        argument = input;
+      }
+    }
+    const bool typed_input = !argument.IsEmpty();
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
-    if (script_instance_data) {
+    if (!typed_input && script_instance_data) {
       size_t visited = 0;
       const bool direct = make_script_instance_data(v8_isolate, local_context, payload,
           false, 0, visited).ToLocal(&argument);
@@ -2805,7 +2836,7 @@ Dictionary V8Runtime::call_function_internal(
       return make_error("v8_payload_parse_failed", "Failed to parse payload JSON.", function_name);
     }
     v8::Local<v8::Value> materialized_argument;
-    if (typed_binding_registry != nullptr &&
+    if (!typed_input && typed_binding_registry != nullptr &&
         !materialize_v8_backend_typed_object_payload(
              v8_isolate, local_context, typed_binding_registry, argument).ToLocal(&materialized_argument)) {
       return make_error(

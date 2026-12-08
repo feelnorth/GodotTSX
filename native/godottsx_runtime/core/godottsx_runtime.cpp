@@ -970,20 +970,21 @@ const NativeJsRuntimeBackend &GodotTSXRuntime::runtime_backend() const {
 Dictionary GodotTSXRuntime::call_runtime_function_at_safepoint(
     const String &function_name,
     const Dictionary &payload,
-    bool script_instance_data, bool native_lifecycle, bool *success_without_receipt) {
+    bool script_instance_data, bool native_lifecycle, bool *success_without_receipt, const Variant *input_event) {
   if (success_without_receipt != nullptr) *success_without_receipt = false;
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
   std::optional<V8Runtime::ScriptInstanceReceipt> receipt;
   if (success_without_receipt != nullptr) receipt.emplace();
   Dictionary transport_result = script_instance_data && active_runtime_backend == &v8_backend
       ? v8_backend.call_script_instance_function(function_name, payload, native_lifecycle,
-            receipt ? &*receipt : nullptr)
+            receipt ? &*receipt : nullptr, input_event)
       : runtime_backend().call_function(function_name, payload);
 #else
   (void)script_instance_data;
   (void)native_lifecycle;
-  Dictionary transport_result =
-      runtime_backend().call_function(function_name, payload);
+  Dictionary transport_result = input_event != nullptr && active_runtime_backend == &v8_backend
+      ? v8_backend.call_script_instance_function(function_name, payload, false, nullptr, input_event)
+      : runtime_backend().call_function(function_name, payload);
 #endif
   const GodotTSXVariantCellError release_error = flush_variant_cell_releases_at_safepoint();
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
@@ -5539,8 +5540,9 @@ Dictionary GodotTSXRuntime::LifecycleEvent::to_dictionary(const SnapshotKeyCache
 
 void GodotTSXRuntime::call_typed_lifecycle_internal(const String &instance_handle,
     int64_t method_id, const Array &args, Dictionary *receipt) {
+  const bool typed_input = method_id == 4 && args.size() == 1 && args[0].get_type() == Variant::OBJECT;
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
-  materialize_fast_script_records();
+  if (!typed_input || !script_records.has(instance_handle)) materialize_fast_script_records();
 #endif
   const uint64_t started = Time::get_singleton()->get_ticks_usec();
   const String event_type = lifecycle_event_type_for_method_id(static_cast<uint32_t>(method_id));
@@ -5609,7 +5611,8 @@ void GodotTSXRuntime::call_typed_lifecycle_internal(const String &instance_handl
   runtime_backend().reset_debug_hook_turn_state();
 #endif
   Dictionary js_result = call_runtime_function_at_safepoint(JSB_OBF_GD_STR("__godottsxNativeDispatchTypedLifecycle", 0x58a2b304u),
-      payload, /*script_instance_data=*/true, /*native_lifecycle=*/receipt == nullptr);
+      payload, /*script_instance_data=*/true, /*native_lifecycle=*/receipt == nullptr && !typed_input,
+      nullptr, typed_input ? &args[0] : nullptr);
   collect_console_entries();
 
   const uint64_t duration = Time::get_singleton()->get_ticks_usec() - started;

@@ -52,9 +52,9 @@ public:
     Dictionary to_dictionary() const;
   };
 
-#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
   Dictionary call_script_instance_function(const String &function_name, const Dictionary &payload,
-      bool native_lifecycle = false, ScriptInstanceReceipt *receipt = nullptr);
+      bool native_lifecycle = false, ScriptInstanceReceipt *receipt = nullptr, const Variant *input_event = nullptr);
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
   Dictionary call_native_destroy_function(const String &handle, ScriptInstanceReceipt *receipt = nullptr);
   void capture_native_destroy_dispatch();
   Dictionary set_script_instance_debug_state(const Dictionary &value);
@@ -345,7 +345,7 @@ private:
   String evaluate_internal(const String &source, const String &filename, bool console_drain);
   Dictionary call_function_internal(const String &function_name, const Dictionary &payload,
       bool script_instance_data, bool native_lifecycle = false, ScriptInstanceReceipt *receipt = nullptr,
-      const String *native_destroy_handle = nullptr);
+      const String *native_destroy_handle = nullptr, const Variant *input_event = nullptr);
   bool enter_js_turn_safepoint();
   bool exit_js_turn_safepoint(bool checkpoint_already_ran = false);
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8

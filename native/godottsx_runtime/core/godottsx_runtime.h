@@ -731,7 +731,7 @@ private:
       const Array &args, Dictionary *receipt);
   Dictionary call_runtime_function_at_safepoint(const String &function_name,
       const Dictionary &payload, bool script_instance_data = false, bool native_lifecycle = false,
-      bool *success_without_receipt = nullptr);
+      bool *success_without_receipt = nullptr, const Variant *input_event = nullptr);
   Dictionary evaluate_runtime_source_at_safepoint(const String &source, const String &filename);
   Dictionary set_runtime_global_json_at_safepoint(const String &name, const Variant &value,
       bool script_instance_data = false);
