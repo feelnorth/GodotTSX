@@ -307,7 +307,10 @@ export function stepPlain(view: ReturnType<typeof Unit.allocate>, dt: number): n
       "    parallelFor(stepSwarmKernel, this.swarmView, 256, 0.1);",
       "    this.batch.syncFromStruct(this.swarmView, 'x', 256, 'position');",
       "",
-      "    const lastNodePos = this.batch.nodes[255].position;",
+      "    const first: Node3D = this.batch.nodes[0];",
+      "    const last: Node3D = this.batch.nodes[255];",
+      "    const pairDx = last.position.sub(first.position).x;",
+      "    const lastNodePos = last.position;",
       "    const hp0 = this.swarmView.getField(0, 'hp');",
       "    const ownerPos = this.owner.position;",
       "",
@@ -320,6 +323,7 @@ export function stepPlain(view: ReturnType<typeof Unit.allocate>, dt: number): n
       "      lum: Number(lum.toFixed(4)),",
       "      v4Norm: Number(v4Norm.toFixed(4)),",
       "      hp0,",
+      "      pairDx,",
       "      lastNodeX: Number(lastNodePos.x.toFixed(3)),",
       "      lastNodeY: Number(lastNodePos.y.toFixed(3)),",
       "      lastNodeZ: Number(lastNodePos.z.toFixed(3)),",
@@ -349,6 +353,7 @@ export function stepPlain(view: ReturnType<typeof Unit.allocate>, dt: number): n
     const bundleSummary = await runBundleOnce(projDir, {
       profile: "speed",
       release: true,
+      bundleOutDir: path.join(tempRoot, "release-inspection"),
       minify: true,
       silent: true,
     });
@@ -360,6 +365,14 @@ export function stepPlain(view: ReturnType<typeof Unit.allocate>, dt: number): n
     );
 
     const godotExe = path.join(root, ".tools/godot-standard-4.6.2/Godot_v4.6.2-stable_win64.exe");
+    const devBundle = await runBundleOnce(projDir, { profile: "speed", sourcemap: true, silent: true });
+    const devHarness = fs.readFileSync(path.join(projDir, "bundle/scripts/PerfHarness.js"), "utf8");
+    assert.doesNotMatch(devHarness, /_jbvf|_jbvs/);
+    const sdkModule = "godottsx/generated/godot.full.generated.js";
+    const devSdkBytes = fs.statSync(path.join(projDir, "bundle", sdkModule)).size;
+    const releaseSdkBytes = fs.statSync(path.join(tempRoot, "release-inspection", sdkModule)).size;
+    assert.ok(releaseSdkBytes < devSdkBytes, `裁剪后的 SDK 应更小：${releaseSdkBytes} / ${devSdkBytes} B`);
+    assert.equal(devBundle.mode, "dev-per-file-incremental", "开发态对照必须使用独立的未变换 bundle");
     const tDev0 = performance.now();
     const devRun = childProcess.spawnSync(godotExe, ["--headless", "--quit-after", "30", "--path", projDir], {
       cwd: projDir,
@@ -381,6 +394,7 @@ export function stepPlain(view: ReturnType<typeof Unit.allocate>, dt: number): n
     assert.ok(Math.abs(devReport.v4Norm - 1.0) < 0.01, `四元数读写回传模长应为 1，实得 ${devReport.v4Norm}`);
     assert.equal(devReport.hp0, 99);
     // 255 * 1.5 + 10.0 * 0.1 = 382.5 + 1.0 = 383.5
+    assert.equal(devReport.pairDx, 382.5);
     assert.equal(devReport.lastNodeX, 383.5);
     assert.equal(devReport.lastNodeY, 2.5);
     assert.equal(devReport.lastNodeZ, -127.7);
@@ -413,7 +427,7 @@ export function stepPlain(view: ReturnType<typeof Unit.allocate>, dt: number): n
     assert.deepEqual(shipReport, devReport, "商业加固 .exe/.jse 运行结果必须与开发态逐字段 100% 一致");
 
     console.log(
-      `[PASS] 全栈 6 项性能优化回归与实机双模式校验全部通过！（SDK 裁剪保留 ${bundleSummary.sdkSlim.keptClassCount}/944 类，.jse 体积 ${(expSummary.jseBytes / 1024).toFixed(1)} KiB，Godot 无头耗时 ${devElapsedMs.toFixed(0)} ms）`,
+      `[PASS] 全栈 6 项性能优化回归与实机双模式校验全部通过！（SDK ${devSdkBytes} -> ${releaseSdkBytes} B，保留 ${bundleSummary.sdkSlim.keptClassCount}/944 类，.jse 体积 ${(expSummary.jseBytes / 1024).toFixed(1)} KiB，Godot 无头耗时 ${devElapsedMs.toFixed(0)} ms）`,
     );
   } finally {
     fs.rmSync(tempRoot, { recursive: true, force: true });
