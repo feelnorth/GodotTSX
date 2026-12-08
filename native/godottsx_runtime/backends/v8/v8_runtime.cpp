@@ -15,6 +15,7 @@
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/godot.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
+#include <godot_cpp/variant/utility_functions.hpp>
 
 #if defined(GODOTTSX_WITH_V8)
 #include <libplatform/libplatform.h>
@@ -2676,6 +2677,59 @@ Dictionary V8Runtime::call_script_instance_function(
     ScriptInstanceReceipt *receipt, const Variant *input_event) {
   if (receipt != nullptr) *receipt = {};
   return call_function_internal(function_name, payload, true, native_lifecycle, receipt, nullptr, input_event);
+}
+
+bool V8Runtime::read_exported_field(const String &handle, const StringName &name, Variant::Type type, Variant &out) {
+#if defined(GODOTTSX_WITH_V8)
+  if (isolate == nullptr || context == nullptr || typed_binding_registry == nullptr) return false;
+  auto *iso = static_cast<v8::Isolate *>(isolate);
+  const bool nested = iso->IsInUse();
+  v8::Isolate::Scope isolate_scope(iso);
+  v8::HandleScope handles(iso);
+  auto ctx = get_v8_context_internal()->Get(iso);
+  v8::Context::Scope context_scope(ctx);
+  if (!nested && !enter_js_turn_safepoint()) return false;
+  v8::TryCatch caught(iso);
+  Variant converted;
+  const auto read = [&]() -> bool {
+#if GODOTTSX_NATIVE_CALL_SPEED
+    ScopedV8JsTurn turn(typed_object_arena);
+#endif
+    v8::Local<v8::Value> host, instance;
+    auto handle_key = make_v8_string(iso, handle);
+    if (!ctx->Global()->Get(ctx, v8::String::NewFromUtf8Literal(iso, "__godottsxNativeBehaviourHost")).ToLocal(&host)) return false;
+    if (host->IsObject()) {
+      v8::Local<v8::Value> lookup;
+      auto object = host.As<v8::Object>();
+      if (!object->Get(ctx, v8::String::NewFromUtf8Literal(iso, "getInstanceForExport")).ToLocal(&lookup)) return false;
+      if (!lookup->IsFunction() &&
+          !object->Get(ctx, v8::String::NewFromUtf8Literal(iso, "getInstance")).ToLocal(&lookup)) return false;
+      v8::Local<v8::Value> args[] = {handle_key};
+      if (lookup->IsFunction() && !lookup.As<v8::Function>()->Call(ctx, object, 1, args).ToLocal(&instance)) return false;
+    }
+    if (instance.IsEmpty() || !instance->IsObject()) {
+      v8::Local<v8::Value> instances;
+      if (!ctx->Global()->Get(ctx, v8::String::NewFromUtf8Literal(iso, "__godottsxNativeInstances")).ToLocal(&instances) ||
+          !instances->IsObject() || !instances.As<v8::Object>()->Get(ctx, handle_key).ToLocal(&instance) ||
+          !instance->IsObject()) return false;
+    }
+    v8::Local<v8::Value> field;
+    if (!instance.As<v8::Object>()->Get(ctx, exported_field_key(iso, typed_object_arena, name)).ToLocal(&field) ||
+        field->IsUndefined() || !v8_value_to_godot_variant(iso, ctx, typed_binding_registry, field, converted)) return false;
+    if (type == Variant::NIL || type == converted.get_type() ||
+        (type == Variant::OBJECT && converted.get_type() == Variant::NIL)) return true;
+    if (!Variant::can_convert(converted.get_type(), type)) return false;
+    converted = UtilityFunctions::type_convert(converted, type);
+    return converted.get_type() == type;
+  };
+  const bool ok = read();
+  if (!nested && !exit_js_turn_safepoint()) return false;
+  if (!ok || caught.HasCaught()) return false;
+  out = converted;
+  return true;
+#else
+  return false;
+#endif
 }
 
 Dictionary V8Runtime::call_function_internal(

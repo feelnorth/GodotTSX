@@ -1657,6 +1657,15 @@ export class GodotJsBehaviourHost {
     return this.instances.get(handle)?.instance;
   }
 
+  getInstanceForExport(handle: string): GodotJsBehaviourInstance | undefined {
+    let record = this.instances.get(handle);
+    if (!record || (this.slotCtrl && this.slotCtrl[3] !== 0)) {
+      this.syncSlotsToInstances();
+      record = this.instances.get(handle);
+    }
+    return record && !record.destroying ? record.instance : undefined;
+  }
+
   resolveComponentForTarget<T>(rawTarget: unknown, ComponentClass: GodotScriptConstructor<T>): T | null {
     const nodeObj = unwrapRawGodotNode(rawTarget);
     if (!nodeObj) return null;

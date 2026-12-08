@@ -136,7 +136,7 @@ String GodotTSXScript::_get_source_code() const { return source_code; }
 void GodotTSXScript::_set_source_code(const String &code) {
   protected_stub = false;
   source_code = code;
-  metadata = parse_godottsx_script_metadata(source_code, source_path);
+  replace_metadata(parse_godottsx_script_metadata(source_code, source_path));
   if (!metadata.error.is_empty() && !source_path.is_empty()) UtilityFunctions::push_error(metadata.error);
   has_cached_runtime_node_path = false;
   confirmed_canonical_runtime_id = 0;
@@ -147,7 +147,7 @@ void GodotTSXScript::_set_source_code(const String &code) {
 void GodotTSXScript::set_protected_metadata(const GodotTSXScriptMetadata &meta) {
   protected_stub = true;
   source_code = String();
-  metadata = meta;
+  replace_metadata(meta);
   has_cached_runtime_node_path = false;
   confirmed_canonical_runtime_id = 0;
   source_member_lines.clear();
@@ -227,7 +227,7 @@ Error GodotTSXScript::_reload(bool) {
   if (protected_stub) {
     return metadata.error.is_empty() ? OK : ERR_PARSE_ERROR;
   }
-  metadata = parse_godottsx_script_metadata(source_code, source_path);
+  replace_metadata(parse_godottsx_script_metadata(source_code, source_path));
   if (!metadata.error.is_empty() && !source_path.is_empty()) UtilityFunctions::push_error(metadata.error);
   has_cached_runtime_node_path = false;
   confirmed_canonical_runtime_id = 0;
@@ -393,13 +393,8 @@ bool GodotTSXScript::_has_property_default_value(const StringName &property) con
 }
 
 Variant GodotTSXScript::_get_property_default_value(const StringName &property) const {
-  for (int64_t index = 0; index < metadata.exports.size(); index += 1) {
-    const GodotTSXScriptExportMetadata &export_metadata = metadata.exports[index];
-    if (StringName(export_metadata.name) == property) {
-      return export_metadata.default_value;
-    }
-  }
-  return Variant();
+  const auto *entry = find_export(property);
+  return entry != nullptr ? entry->default_value : Variant();
 }
 
 void GodotTSXScript::_update_exports() {}
@@ -471,12 +466,69 @@ Dictionary GodotTSXScript::get_source_member_lines() const {
 }
 
 bool GodotTSXScript::has_exported_property(const StringName &property) const {
-  for (int64_t index = 0; index < metadata.exports.size(); index += 1) {
-    if (StringName(metadata.exports[index].name) == property) {
-      return true;
-    }
+  return export_indices.has(property);
+}
+
+const GodotTSXScriptExportMetadata *GodotTSXScript::find_export(const StringName &name) const {
+  const auto *index = export_indices.getptr(name);
+  return index != nullptr ? &metadata.exports[*index] : nullptr;
+}
+
+GodotTSXScript::~GodotTSXScript() {
+  for (const auto &entry : list_borrows) {
+    internal::free_c_property_list(const_cast<GDExtensionPropertyInfo *>(entry.first));
   }
-  return false;
+}
+
+bool GodotTSXScript::copy_export_default(const StringName &name, Variant &value) const {
+  std::lock_guard<std::mutex> lock(export_list_mutex);
+  const auto *entry = find_export(name);
+  if (!entry) return false;
+  value = entry->default_value;
+  return true;
+}
+
+void GodotTSXScript::replace_metadata(GodotTSXScriptMetadata updated) {
+  std::lock_guard<std::mutex> lock(export_list_mutex);
+  metadata = std::move(updated);
+  if (current_export_list != nullptr && list_borrows.at(current_export_list) == 0) {
+    list_borrows.erase(current_export_list);
+    internal::free_c_property_list(current_export_list);
+  }
+  current_export_list = nullptr;
+  export_indices.clear();
+  for (int32_t i = 0; i < metadata.exports.size(); ++i) {
+    auto &entry = metadata.exports.write[i];
+    entry.variant_type = variant_type_for_godottsx_export(entry);
+    export_indices.insert(StringName(entry.name), i);
+  }
+}
+
+const GDExtensionPropertyInfo *GodotTSXScript::borrow_export_list(uint32_t *count) {
+  std::lock_guard<std::mutex> lock(export_list_mutex);
+  if (count != nullptr) *count = static_cast<uint32_t>(metadata.exports.size());
+  if (metadata.exports.is_empty()) return nullptr;
+  if (current_export_list == nullptr) {
+    auto *properties = memnew(List<PropertyInfo>);
+    for (const auto &entry : metadata.exports) {
+      properties->push_back(PropertyInfo(entry.variant_type, StringName(entry.name),
+          entry.property_hint, entry.hint_string, entry.usage));
+    }
+    current_export_list = internal::create_c_property_list(properties, nullptr);
+  }
+  ++list_borrows[current_export_list];
+  return current_export_list;
+}
+
+void GodotTSXScript::release_export_list(const GDExtensionPropertyInfo *list) {
+  if (list == nullptr) return;
+  std::lock_guard<std::mutex> lock(export_list_mutex);
+  auto it = list_borrows.find(list);
+  if (it == list_borrows.end()) return;
+  if (--it->second == 0 && list != current_export_list) {
+    internal::free_c_property_list(const_cast<GDExtensionPropertyInfo *>(list));
+    list_borrows.erase(it);
+  }
 }
 
 void GodotTSXScript::collect_source_member_lines() {

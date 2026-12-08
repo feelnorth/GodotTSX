@@ -5,6 +5,7 @@
 
 #include <godot_cpp/classes/script_extension.hpp>
 #include <godot_cpp/classes/script_language.hpp>
+#include <godot_cpp/templates/hash_map.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/node_path.hpp>
 #include <godot_cpp/variant/string.hpp>
@@ -13,6 +14,8 @@
 #include <godot_cpp/variant/variant.hpp>
 
 #include <string>
+#include <mutex>
+#include <unordered_map>
 
 #ifndef JSB_GDCLASS
 #define JSB_GDCLASS_IMPL(m_class, m_inherits) GDCLASS(m_class, m_inherits)
@@ -25,6 +28,7 @@ class GodotTSXScript : public ScriptExtension {
   JSB_GDCLASS(GodotTSXScript, ScriptExtension)
 
 public:
+  ~GodotTSXScript() override;
   bool _editor_can_reload_from_file() override;
   bool _can_instantiate() const override;
   Ref<Script> _get_base_script() const override;
@@ -78,6 +82,10 @@ public:
   const GodotTSXScriptMetadata &get_metadata_ref() const { return metadata; }
   const std::string &get_ascii_handle_prefix() const { return ascii_handle_prefix; }
   bool has_exported_property(const StringName &property) const;
+  const GodotTSXScriptExportMetadata *find_export(const StringName &name) const;
+  bool copy_export_default(const StringName &name, Variant &value) const;
+  const GDExtensionPropertyInfo *borrow_export_list(uint32_t *count);
+  void release_export_list(const GDExtensionPropertyInfo *list);
   Dictionary get_source_member_lines() const;
   const Dictionary &get_source_member_lines_ref() const { return source_member_lines; }
   const Dictionary &get_commercial_diagnostic_ref() const { return cached_commercial_diagnostic; }
@@ -123,6 +131,11 @@ private:
   String source_path;
   String source_code;
   GodotTSXScriptMetadata metadata;
+  HashMap<StringName, int32_t> export_indices;
+  mutable std::mutex export_list_mutex;
+  GDExtensionPropertyInfo *current_export_list = nullptr;
+  std::unordered_map<const GDExtensionPropertyInfo *, uint32_t> list_borrows;
+  void replace_metadata(GodotTSXScriptMetadata updated);
   bool protected_stub = false;
   std::string ascii_handle_prefix;
   Dictionary source_member_lines;

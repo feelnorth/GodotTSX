@@ -17911,6 +17911,14 @@ bool try_godot_scalar_variant_to_v8_value(
   }
 }
 
+v8::Local<v8::String> exported_field_key(v8::Isolate *isolate, V8TypedObjectArena *arena, const StringName &name) {
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
+  return fast_v8_string_from_string_name(isolate, arena, name);
+#else
+  return make_v8_string(isolate, String(name));
+#endif
+}
+
 bool v8_value_to_godot_variant(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,

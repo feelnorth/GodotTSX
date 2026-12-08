@@ -116,6 +116,7 @@ public:
 #endif
   Dictionary call_ts_instance(const String &event_type, const Dictionary &payload);
   Dictionary call_typed_lifecycle(const String &instance_handle, int64_t method_id, const Array &args);
+  bool read_exported_field(const String &handle, const StringName &name, Variant::Type type, Variant &out);
   void call_typed_lifecycle(
       const String &instance_handle,
       uint32_t method_id,

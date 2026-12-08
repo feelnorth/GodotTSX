@@ -42,6 +42,7 @@ public:
   String evaluate(const String &source, const String &filename) override;
   Dictionary evaluate_checked(const String &source, const String &filename) override;
   Dictionary call_function(const String &function_name, const Dictionary &payload) override;
+  bool read_exported_field(const String &handle, const StringName &name, Variant::Type type, Variant &out);
   Dictionary set_global_json(const String &name, const Dictionary &value) override;
   struct ScriptInstanceReceipt {
     enum class Status { None, Registered, Destroyed, Missing };

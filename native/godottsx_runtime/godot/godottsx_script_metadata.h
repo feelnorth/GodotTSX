@@ -11,6 +11,7 @@ namespace godot {
 struct GodotTSXScriptExportMetadata {
   String name;
   String type;
+  Variant::Type variant_type = Variant::NIL;
   Variant default_value;
   PropertyHint property_hint = PROPERTY_HINT_NONE;
   String hint_string;

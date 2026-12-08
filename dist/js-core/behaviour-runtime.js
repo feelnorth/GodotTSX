@@ -1298,6 +1298,14 @@ export class GodotJsBehaviourHost {
         this.disableFastSlots();
         return this.instances.get(handle)?.instance;
     }
+    getInstanceForExport(handle) {
+        let record = this.instances.get(handle);
+        if (!record || (this.slotCtrl && this.slotCtrl[3] !== 0)) {
+            this.syncSlotsToInstances();
+            record = this.instances.get(handle);
+        }
+        return record && !record.destroying ? record.instance : undefined;
+    }
     resolveComponentForTarget(rawTarget, ComponentClass) {
         const nodeObj = unwrapRawGodotNode(rawTarget);
         if (!nodeObj)

@@ -197,6 +197,7 @@ export declare class GodotJsBehaviourHost {
     };
     hotPatchBehaviourClass(className: string, BehaviourClass: GodotBehaviourClass<GodotObjectRef>): boolean;
     getInstance(handle: string): GodotJsBehaviourInstance | undefined;
+    getInstanceForExport(handle: string): GodotJsBehaviourInstance | undefined;
     resolveComponentForTarget<T>(rawTarget: unknown, ComponentClass: GodotScriptConstructor<T>): T | null;
     get snapshot(): {
         readonly instanceCount: number;

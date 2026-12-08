@@ -5434,6 +5434,15 @@ void GodotTSXRuntime::call_typed_lifecycle(
   call_typed_lifecycle_internal(resolve_caller_handle(), static_cast<int64_t>(method_id), typed_args, nullptr);
 }
 
+bool GodotTSXRuntime::read_exported_field(const String &handle, const StringName &name, Variant::Type type, Variant &out) {
+#if GODOTTSX_RUNTIME_VARIANT_V8
+  return initialized && bundle_loaded && active_runtime_backend == &v8_backend &&
+      v8_backend.read_exported_field(handle, name, type, out);
+#else
+  return false;
+#endif
+}
+
 Dictionary GodotTSXRuntime::call_typed_lifecycle(const String &instance_handle, int64_t method_id, const Array &args) {
   Dictionary receipt;
   call_typed_lifecycle_internal(instance_handle, method_id, args, &receipt);

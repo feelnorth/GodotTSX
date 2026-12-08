@@ -8,6 +8,7 @@
 #include "godottsx_typed_class_id.h"
 
 #include <godot_cpp/classes/engine.hpp>
+#include <godot_cpp/classes/thread.hpp>
 #include <godot_cpp/classes/scene_tree.hpp>
 #include <godot_cpp/classes/window.hpp>
 #include <godot_cpp/classes/file_access.hpp>
@@ -177,89 +178,34 @@ const char *NATIVE_RUNTIME_SELECTION_FORWARD_KEYS[] = {
     "runtimeBackend",
 };
 
-Variant::Type variant_type_for_godottsx_export(const GodotTSXScriptExportMetadata &export_metadata) {
-  const String &type = export_metadata.type;
-  if (type == "number" || type == "float" || type == "range") return Variant::FLOAT;
-  if (type == "int" || type == "enum") return Variant::INT;
-  if (type == "boolean" || type == "bool") return Variant::BOOL;
-  if (type == "string" || type == "multiline" || type == "file") return Variant::STRING;
-  if (type == "StringName") return Variant::STRING_NAME;
-  if (type == "NodePath") return Variant::NODE_PATH;
-  if (type == "Vector2") return Variant::VECTOR2;
-  if (type == "Vector2i") return Variant::VECTOR2I;
-  if (type == "Vector3") return Variant::VECTOR3;
-  if (type == "Vector3i") return Variant::VECTOR3I;
-  if (type == "Vector4") return Variant::VECTOR4;
-  if (type == "Color") return Variant::COLOR;
-  if (type == "Rect2") return Variant::RECT2;
-  if (type == "Rect2i") return Variant::RECT2I;
-  if (type == "Array") return Variant::ARRAY;
-  if (type == "Dictionary") return Variant::DICTIONARY;
-  if (export_metadata.property_hint == PROPERTY_HINT_RESOURCE_TYPE) return Variant::OBJECT;
-  return Variant::NIL;
-}
-
 GDExtensionBool set_func(GodotTSXScriptInstance *instance, const StringName *name, const Variant *value) {
-  if (instance == nullptr || !instance->exported_properties || name == nullptr || value == nullptr) {
-    return false;
-  }
-  return instance->set_exported_property(String(*name), *value);
+  return instance != nullptr && name != nullptr && value != nullptr && instance->set_exported_property(*name, *value);
 }
 
 GDExtensionBool get_func(GodotTSXScriptInstance *instance, const StringName *name, Variant *value) {
-  if (instance == nullptr || !instance->exported_properties || name == nullptr || value == nullptr) {
-    return false;
-  }
-  return instance->get_exported_property(String(*name), value);
+  return instance != nullptr && name != nullptr && value != nullptr && instance->get_exported_property(*name, value);
 }
 
 const GDExtensionPropertyInfo *get_property_list_func(GodotTSXScriptInstance *instance, uint32_t *count) {
-  List<PropertyInfo> *properties = memnew(List<PropertyInfo>);
-  if (instance != nullptr) {
-    for (int64_t index = 0; index < instance->metadata.exports.size(); index += 1) {
-      const GodotTSXScriptExportMetadata &export_metadata = instance->metadata.exports[index];
-      properties->push_back(PropertyInfo(
-          variant_type_for_godottsx_export(export_metadata),
-          StringName(export_metadata.name),
-          export_metadata.property_hint,
-          export_metadata.hint_string,
-          export_metadata.usage));
-    }
-  }
-  return internal::create_c_property_list(properties, count);
+  if (instance != nullptr) return instance->script->borrow_export_list(count);
+  if (count != nullptr) *count = 0;
+  return nullptr;
 }
 
-void free_property_list_func(GodotTSXScriptInstance *, const GDExtensionPropertyInfo *property_list, uint32_t) {
-  if (property_list != nullptr) {
-    internal::free_c_property_list(const_cast<GDExtensionPropertyInfo *>(property_list));
-  }
+void free_property_list_func(GodotTSXScriptInstance *instance, const GDExtensionPropertyInfo *list, uint32_t) {
+  if (instance != nullptr) instance->script->release_export_list(list);
 }
 
 GDExtensionBool property_can_revert_func(GodotTSXScriptInstance *instance, const StringName *name) {
-  if (instance == nullptr || name == nullptr) {
-    return false;
-  }
-  const String prop_name(*name);
-  for (int64_t index = 0; index < instance->metadata.exports.size(); index += 1) {
-    if (instance->metadata.exports[index].name == prop_name) {
-      return true;
-    }
-  }
-  return false;
+  return instance != nullptr && name != nullptr && instance->script->has_exported_property(*name);
 }
 
 GDExtensionBool property_get_revert_func(GodotTSXScriptInstance *instance, const StringName *name, Variant *ret) {
-  if (instance == nullptr || name == nullptr || ret == nullptr) {
-    return false;
-  }
-  const String prop_name(*name);
-  for (int64_t index = 0; index < instance->metadata.exports.size(); index += 1) {
-    if (instance->metadata.exports[index].name == prop_name) {
-      *ret = instance->metadata.exports[index].default_value;
-      return true;
-    }
-  }
-  return false;
+  if (!instance || !name || !ret) return false;
+  const auto *entry = instance->script->find_export(*name);
+  if (!entry) return false;
+  *ret = entry->default_value;
+  return true;
 }
 
 void *get_owner_func(GodotTSXScriptInstance *instance) {
@@ -278,22 +224,9 @@ const GDExtensionMethodInfo *get_method_list_func(GodotTSXScriptInstance *, uint
 void free_method_list_func(GodotTSXScriptInstance *, const GDExtensionMethodInfo *, uint32_t) {}
 
 GDExtensionVariantType get_property_type_func(GodotTSXScriptInstance *instance, const StringName *name, GDExtensionBool *valid) {
-  if (instance != nullptr && name != nullptr) {
-    const String prop_name(*name);
-    for (int64_t index = 0; index < instance->metadata.exports.size(); index += 1) {
-      if (instance->metadata.exports[index].name == prop_name) {
-        if (valid != nullptr) {
-          *valid = true;
-        }
-        return static_cast<GDExtensionVariantType>(
-            variant_type_for_godottsx_export(instance->metadata.exports[index]));
-      }
-    }
-  }
-  if (valid != nullptr) {
-    *valid = false;
-  }
-  return GDEXTENSION_VARIANT_TYPE_NIL;
+  const auto *entry = instance != nullptr && name != nullptr ? instance->script->find_export(*name) : nullptr;
+  if (valid != nullptr) *valid = entry != nullptr;
+  return entry != nullptr ? static_cast<GDExtensionVariantType>(entry->variant_type) : GDEXTENSION_VARIANT_TYPE_NIL;
 }
 
 GDExtensionBool validate_property_func(GodotTSXScriptInstance *, GDExtensionPropertyInfo *) {
@@ -500,13 +433,18 @@ Dictionary make_payload(GodotTSXScriptInstance *instance, GodotTSXRuntime *runti
   payload["handle"] = handle;
   payload[jsb_key_source_path()] = instance->script.is_valid() ? instance->script->get_source_path() : "";
   payload["sourceMemberLines"] = instance->script.is_valid() ? instance->script->get_source_member_lines() : Dictionary();
-  if (instance->exported_properties && !instance->exported_properties->is_empty()) {
+  if (instance->exported_properties) {
+    Dictionary snapshot;
+    {
+      std::lock_guard<std::mutex> lock(instance->exported_properties->mutex);
+      snapshot = instance->exported_properties->values.duplicate();
+    }
     Dictionary serialized;
-    const Array keys = instance->exported_properties->keys();
+    const Array keys = snapshot.keys();
     for (int64_t i = 0; i < keys.size(); i += 1) {
       const String key = String(keys[i]);
       serialized[key] = serialize_exported_property_for_js(
-          runtime, handle, key, (*instance->exported_properties)[keys[i]]);
+          runtime, handle, key, snapshot[keys[i]]);
     }
     payload["exportedProperties"] = serialized;
   }
@@ -1402,10 +1340,10 @@ GodotTSXScriptInstance::GodotTSXScriptInstance(Object *owner, Ref<GodotTSXScript
     }
   }
   if (!metadata.exports.is_empty()) {
-    exported_properties = std::make_unique<Dictionary>();
+    exported_properties = std::make_shared<ExportValues>();
     for (int64_t index = 0; index < metadata.exports.size(); index += 1) {
       const GodotTSXScriptExportMetadata &export_metadata = metadata.exports[index];
-      (*exported_properties)[export_metadata.name] = export_metadata.default_value;
+      exported_properties->values[StringName(export_metadata.name)] = export_metadata.default_value;
       if (native_aot_vtable != nullptr &&
           native_aot_state != nullptr &&
           native_aot_vtable->set_property != nullptr &&
@@ -1471,7 +1409,8 @@ void *GodotTSXScriptInstance::create(Object *owner, GodotTSXScript *script) {
   static const auto notification_info = with_notifications(script_instance_info);
   static const auto notification_info_no_exports = with_notifications(script_instance_info_no_exports);
   const bool receives_notifications = instance->metadata.lifecycle.has("notification");
-  const auto *info = instance->exported_properties
+  const bool mutable_schema = !script->is_protected_stub_script();
+  const auto *info = (instance->exported_properties || mutable_schema)
       ? (receives_notifications ? &notification_info : &script_instance_info)
       : (receives_notifications ? &notification_info_no_exports : &script_instance_info_no_exports);
   GDExtensionScriptInstancePtr script_instance = gdextension_interface::script_instance_create3(info, instance);
@@ -1551,10 +1490,10 @@ Node *resolve_runtime_node_impl(const GodotTSXScriptInstance *instance, bool kno
   };
 
   const auto find_runtime_node = [&](const NodePath &path) -> Node * {
-    if (path.is_absolute() && !known_inside_tree && !node_owner->is_inside_tree()) {
+    if (path.is_absolute() && !node_owner->is_inside_tree()) {
       SceneTree *tree = Object::cast_to<SceneTree>(Engine::get_singleton()->get_main_loop());
       Window *root = tree != nullptr ? tree->get_root() : nullptr;
-      return root != nullptr ? root->get_node_or_null(path) : nullptr;
+      return root != nullptr && root->is_inside_tree() ? root->get_node_or_null(path) : nullptr;
     }
     return node_owner->get_node_or_null(path);
   };
@@ -1776,55 +1715,78 @@ void GodotTSXScriptInstance::dispatch_typed_lifecycle(GodotTSXLifecycleMethodId 
       ascii_handle_len);
 }
 
-bool GodotTSXScriptInstance::set_exported_property(const String &name, const Variant &value) {
-  for (int64_t index = 0; index < metadata.exports.size(); index += 1) {
-    if (metadata.exports[index].name == name) {
-      if (!exported_properties) {
-        exported_properties = std::make_unique<Dictionary>();
-      }
-      (*exported_properties)[name] = value;
-      if (native_aot_vtable != nullptr && native_aot_state != nullptr && native_aot_vtable->set_property != nullptr) {
-        native_aot_vtable->set_property(native_aot_state, godottsx_fnv1a64_string(name), value);
-        return true;
-      }
-      if (runtime_record_registered) {
-        if (GodotTSXRuntime *runtime = resolve_cached_runtime_fast()) {
-          const String &handle = ensure_handle();
-          Dictionary payload;
-          payload["handle"] = handle;
-          payload["name"] = name;
-          payload["value"] = serialize_exported_property_for_js(runtime, handle, name, value);
-          Dictionary event;
-          event["type"] = "godot.behaviour.property_changed";
-          event["payload"] = payload;
-          runtime->dispatch_behaviour_event(event);
-        }
-      }
-      return true;
+bool GodotTSXScriptInstance::set_exported_property(const StringName &name, const Variant &value) {
+  const auto *entry = script->find_export(name);
+  if (!entry) return false;
+  if (!exported_properties) std::atomic_store(&exported_properties, std::make_shared<ExportValues>());
+  {
+    std::lock_guard<std::mutex> lock(exported_properties->mutex);
+    exported_properties->values[name] = value;
+  }
+  if (native_aot_vtable && native_aot_state && native_aot_vtable->set_property) {
+    native_aot_vtable->set_property(native_aot_state, godottsx_fnv1a64_string(entry->name), value);
+    return true;
+  }
+  if (runtime_record_registered) {
+    if (GodotTSXRuntime *runtime = resolve_cached_runtime_fast()) {
+      const String &handle = ensure_handle();
+      Dictionary payload;
+      payload["handle"] = handle;
+      payload["name"] = entry->name;
+      payload["value"] = serialize_exported_property_for_js(runtime, handle, entry->name, value);
+      Dictionary event;
+      event["type"] = "godot.behaviour.property_changed";
+      event["payload"] = payload;
+      runtime->dispatch_behaviour_event(event);
     }
   }
-  return false;
+  return true;
 }
 
-bool GodotTSXScriptInstance::get_exported_property(const String &name, Variant *value) const {
-  if (value == nullptr) {
-    return false;
+bool GodotTSXScriptInstance::get_exported_property(const StringName &name, Variant *value) const {
+  if (!value) return false;
+  if (!Thread::is_main_thread()) {
+    if (!script->copy_export_default(name, *value)) return false;
+    const auto cache = std::atomic_load(&exported_properties);
+    if (cache) {
+      std::lock_guard<std::mutex> lock(cache->mutex);
+      *value = cache->values.get(name, *value);
+    }
+    return true;
   }
-  for (int64_t index = 0; index < metadata.exports.size(); index += 1) {
-    if (metadata.exports[index].name == name) {
-      if (native_aot_vtable != nullptr &&
-          native_aot_state != nullptr &&
-          native_aot_vtable->get_property != nullptr &&
-          native_aot_vtable->get_property(native_aot_state, godottsx_fnv1a64_string(name), value)) {
-        return true;
+  const auto *entry = script->find_export(name);
+  if (!entry) return false;
+  if (native_aot_vtable && native_aot_state && native_aot_vtable->get_property &&
+      native_aot_vtable->get_property(native_aot_state, godottsx_fnv1a64_string(entry->name), value)) {
+    if (entry->variant_type != Variant::NIL && value->get_type() != Variant::NIL &&
+        value->get_type() != entry->variant_type) {
+      *value = UtilityFunctions::type_convert(*value, entry->variant_type);
+    }
+    return true;
+  }
+  auto cache = exported_properties;
+  *value = entry->default_value;
+  const auto type = entry->variant_type;
+  if (cache) {
+    std::lock_guard<std::mutex> lock(cache->mutex);
+    *value = cache->values.get(name, *value);
+  }
+  if (runtime_record_registered) {
+    if (GodotTSXRuntime *runtime = resolve_cached_runtime_fast()) {
+      const String handle = ensure_handle();
+      const StringName field = name;
+      if (!cache) {
+        // 热重载可增加第一个导出字段。进入 JS 前发布缓存，重入读取共享同一份。
+        cache = std::make_shared<ExportValues>();
+        std::atomic_store(&exported_properties, cache);
       }
-      *value = (exported_properties && exported_properties->has(name))
-          ? (*exported_properties)[name]
-          : metadata.exports[index].default_value;
-      return true;
+      if (runtime->read_exported_field(handle, field, type, *value)) {
+        std::lock_guard<std::mutex> lock(cache->mutex);
+        cache->values[field] = *value;
+      }
     }
   }
-  return false;
+  return true;
 }
 
 } // namespace godot

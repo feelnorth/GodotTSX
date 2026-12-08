@@ -123,12 +123,7 @@ func _ready():
       assert.deepEqual(values(rows, "RETURN").map(JSON.parse), [1, 2]);
       assert.deepEqual(values(rows, "TYPES").map(JSON.parse), [[true, "ok", null, null], [false, "ok", null, null]]);
     }
-    const v8Properties = values(reports[0], "PROPERTY");
-    if (v8Properties.every(value => value === "")) {
-      console.log("[XFAIL] 已知 V8 缺陷，待 C9 修复：Godot get() 读到缓存中的初始值");
-    } else {
-      assert.deepEqual(v8Properties, expected);
-    }
+    assert.deepEqual(values(reports[0], "PROPERTY"), expected);
     assert.equal(analyze(project, { "Arithmetic.ts": sample }).promotedGdClassCount, 0);
     const unsafe = {
       Alias: "items: number[] = [2]; run(): void { const list = this.items; list.push(5); }",

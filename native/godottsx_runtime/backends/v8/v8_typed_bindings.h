@@ -193,6 +193,7 @@ bool try_godot_scalar_variant_to_v8_value(
     v8::Local<v8::Context> context,
     const Variant &value,
     v8::Local<v8::Value> &out_value);
+v8::Local<v8::String> exported_field_key(v8::Isolate *isolate, V8TypedObjectArena *arena, const StringName &name);
 bool v8_value_to_godot_variant(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,

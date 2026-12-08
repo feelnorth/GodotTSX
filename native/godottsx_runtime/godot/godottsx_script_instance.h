@@ -42,8 +42,8 @@ public:
   Node *resolve_runtime_node() const;
   Node *resolve_cached_runtime_node() const;
   GodotTSXRuntime *resolve_cached_runtime_fast() const;
-  bool set_exported_property(const String &name, const Variant &value);
-  bool get_exported_property(const String &name, Variant *value) const;
+  bool set_exported_property(const StringName &name, const Variant &value);
+  bool get_exported_property(const StringName &name, Variant *value) const;
   const String &ensure_handle() const;
   const String &optional_handle_or_empty() const;
 
@@ -52,7 +52,11 @@ public:
   Ref<GodotTSXScript> script;
   const GodotTSXScriptMetadata &metadata;
   mutable std::optional<String> lazy_handle;
-  std::unique_ptr<Dictionary> exported_properties;
+  struct ExportValues {
+    std::mutex mutex;
+    Dictionary values;
+  };
+  mutable std::shared_ptr<ExportValues> exported_properties;
   mutable ObjectID runtime_object_id;
   mutable GodotTSXRuntime *cached_runtime_ptr = nullptr;
   void *cached_fast_record = nullptr;
