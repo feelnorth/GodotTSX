@@ -797,6 +797,9 @@ bool V8TypedObjectArena::open_engine_object_host_session() {
 #endif
 #endif
   node_state_query_count = 0;
+#if GODOTTSX_ENABLE_TEST_PROBES
+  node_state_cached_query_count = 0;
+#endif
   node_state_transition_count = 0;
   node_state_query_failure_count = 0;
   return engine_object_host_session != nullptr;
@@ -3956,6 +3959,7 @@ bool V8TypedObjectArena::refresh_js_owned_node_states_at_safepoint() {
     ++node_state_journal_flush_serial;
 #if GODOTTSX_ENABLE_TEST_PROBES
     node_cold_validation_count += verified_in_tree_node_count;
+    node_state_cached_query_count += verified_in_tree_node_count;
 #endif
     node_state_query_count += verified_in_tree_node_count;
     return true;
@@ -3981,106 +3985,125 @@ bool V8TypedObjectArena::refresh_js_owned_node_states_at_safepoint() {
   uint64_t steps = 0;
   uint64_t visited = 0;
 #if GODOTTSX_PUBLIC_GDEXTENSION && GODOTTSX_NATIVE_CALL_SPEED
-  if (use_fast_mt_query && max_steps > 0 && max_steps <= 32) {
+  if (use_fast_mt_query && max_steps > 0) {
     const uint64_t expected_mt_token = mt_safepoint_epoch + 1;
+    const auto initial_mutation = js_owned_node_list_mutation_serial + node_state_transition_count;
+    const auto initial_destroy = native_destroy_enqueue_count.load(std::memory_order_acquire);
+    const auto initial_release = direct_native_release_count + engine_external_destroy_count;
+    void *common_tree = nullptr;
+    uint64_t common_remove_epoch = 0;
+    bool same_tree = true;
     GodotTSXMainThreadNodeVerifyEntryV1 batch[32];
     V8TypedObjectRecord *batch_recs[32];
-    uint32_t batch_len = 0;
-    V8TypedObjectRecord *cur = record;
-    bool all_batchable = true;
-    while (cur != nullptr) {
-      if (batch_len >= max_steps ||
-          cur->node_state_journal_last_flush_serial == flush_serial ||
-          !cur->active || cur->finalization_complete ||
-          cur->native_destroyed.load(std::memory_order_acquire) ||
-          !cur->engine_object_host_binding_active.load(std::memory_order_acquire) ||
-          cur->ownership != V8TypedObjectOwnership::JS_OWNED_OBJECT ||
-          !cur->node_compatible ||
-          cur->host_object_key <= 1 ||
-          (cur->engine_object_host_binding_flags &
-           (GODOTTSX_OBJECT_BINDING_NODE | GODOTTSX_OBJECT_BINDING_REFCOUNTED)) !=
-              GODOTTSX_OBJECT_BINDING_NODE) {
-        all_batchable = false;
-        break;
-      }
-      batch[batch_len] = {
-        reinterpret_cast<GodotTSXEngineObjectV1>(cur->host_object_key),
-        cur,
-        static_cast<uint8_t>(cur->node_attached ? 1u : 0u),
-        static_cast<uint8_t>(cur->mt_verified_unbind_token == expected_mt_token ? 1u : 0u),
-      };
-      batch_recs[batch_len] = cur;
-      batch_len += 1;
-      cur = cur->js_owned_node_next;
-    }
-    if (all_batchable && batch_len == max_steps) {
-      bool mismatch_known = false;
-      bool mismatch_attached = false;
-      void *watched_tree = nullptr;
-      uint64_t watched_remove_epoch = 0;
-      uint32_t ok_prefix = godottsx_public_verify_admitted_nodes_unchanged_batch_mt(
-          engine_object_host_session, mt_safepoint_epoch, batch, batch_len,
-          &mismatch_known, &mismatch_attached,
-          &watched_tree, &watched_remove_epoch);
-      for (uint32_t i = 0; i < ok_prefix; ++i) {
-        if (batch_recs[i]->native_destroyed.load(std::memory_order_acquire)) {
-          ok_prefix = i;
-          mismatch_known = false;
-          watched_tree = nullptr;
+    while (record != nullptr && steps < max_steps) {
+      uint32_t batch_len = 0;
+      V8TypedObjectRecord *cur = record;
+      bool all_batchable = true;
+      while (cur != nullptr && batch_len < 32) {
+        if (steps + batch_len >= max_steps ||
+            cur->node_state_journal_last_flush_serial == flush_serial ||
+            !cur->active || cur->finalization_complete ||
+            cur->native_destroyed.load(std::memory_order_acquire) ||
+            !cur->engine_object_host_binding_active.load(std::memory_order_acquire) ||
+            cur->ownership != V8TypedObjectOwnership::JS_OWNED_OBJECT ||
+            !cur->node_compatible ||
+            cur->host_object_key <= 1 ||
+            (cur->engine_object_host_binding_flags &
+             (GODOTTSX_OBJECT_BINDING_NODE | GODOTTSX_OBJECT_BINDING_REFCOUNTED)) !=
+                GODOTTSX_OBJECT_BINDING_NODE) {
+          all_batchable = false;
           break;
         }
-        if (batch[i].preverified == 0) {
-          batch_recs[i]->mt_verified_unbind_token = expected_mt_token;
-        }
+        batch[batch_len] = {
+          reinterpret_cast<GodotTSXEngineObjectV1>(cur->host_object_key),
+          cur,
+          static_cast<uint8_t>(cur->node_attached ? 1u : 0u),
+          static_cast<uint8_t>(cur->mt_verified_unbind_token == expected_mt_token ? 1u : 0u),
+        };
+        batch_recs[batch_len] = cur;
+        batch_len += 1;
+        cur = cur->js_owned_node_next;
       }
-      if (ok_prefix > 0) {
-#if GODOTTSX_ENABLE_TEST_PROBES
-        node_cold_validation_count += ok_prefix;
-#endif
-        node_state_query_count += ok_prefix;
-        if (ok_prefix == batch_len) {
-          if (watched_tree != nullptr) {
-            verified_in_tree_scene_tree = watched_tree;
-            verified_in_tree_unbind_epoch = mt_safepoint_epoch;
-            verified_in_tree_remove_epoch = watched_remove_epoch;
-            verified_in_tree_node_count = batch_len;
-            verified_in_tree_mutation_serial =
-                js_owned_node_list_mutation_serial + node_state_transition_count;
-            verified_in_tree_destroy_serial =
-                native_destroy_enqueue_count.load(std::memory_order_acquire);
-            verified_in_tree_release_serial =
-                direct_native_release_count + engine_external_destroy_count;
+      if (all_batchable && batch_len > 0) {
+        bool mismatch_known = false;
+        bool mismatch_attached = false;
+        void *watched_tree = nullptr;
+        uint64_t watched_remove_epoch = 0;
+        uint32_t ok_prefix = godottsx_public_verify_admitted_nodes_unchanged_batch_mt(
+            engine_object_host_session, mt_safepoint_epoch, batch, batch_len,
+            &mismatch_known, &mismatch_attached,
+            &watched_tree, &watched_remove_epoch);
+        for (uint32_t i = 0; i < ok_prefix; ++i) {
+          if (batch_recs[i]->native_destroyed.load(std::memory_order_acquire)) {
+            ok_prefix = i;
+            mismatch_known = false;
+            watched_tree = nullptr;
+            break;
           }
-          return true;
+          if (batch[i].preverified == 0) {
+            batch_recs[i]->mt_verified_unbind_token = expected_mt_token;
+          }
         }
-        steps = ok_prefix;
-        visited = ok_prefix;
-        record = batch_recs[ok_prefix];
-      }
-      if (mismatch_known && ok_prefix < batch_len) {
-        V8TypedObjectRecord *mrec = batch_recs[ok_prefix];
-        if (!mrec->native_destroyed.load(std::memory_order_acquire)) {
+        if (ok_prefix > 0) {
 #if GODOTTSX_ENABLE_TEST_PROBES
-          node_cold_validation_count += 1;
+          node_cold_validation_count += ok_prefix;
 #endif
-          node_state_query_count += 1;
-          V8TypedObjectRecord *mnext = mrec->js_owned_node_next;
-          if (mismatch_attached) {
-            mrec->engine_object_host_binding_flags |= GODOTTSX_OBJECT_BINDING_NODE_ATTACHED;
-          } else {
-            mrec->engine_object_host_binding_flags &= ~uint32_t(GODOTTSX_OBJECT_BINDING_NODE_ATTACHED);
-          }
-          if (!set_js_owned_node_attached_on_owner_thread(mrec, mismatch_attached)) {
-            return false;
-          }
-          steps += 1;
-          visited += 1;
-          if (visited == js_owned_node_count && mnext == nullptr) {
+          node_state_query_count += ok_prefix;
+          visited += ok_prefix;
+          steps += ok_prefix;
+          if (ok_prefix == batch_len) {
+            if (steps == batch_len) {
+              common_tree = watched_tree;
+              common_remove_epoch = watched_remove_epoch;
+            }
+            same_tree = same_tree && watched_tree != nullptr && watched_tree == common_tree &&
+                watched_remove_epoch == common_remove_epoch;
+            record = cur;
+            if (record != nullptr) continue;
+            if (visited != js_owned_node_count) return false;
+            if (same_tree && initial_mutation == js_owned_node_list_mutation_serial + node_state_transition_count &&
+                initial_destroy == native_destroy_enqueue_count.load(std::memory_order_acquire) &&
+                initial_release == direct_native_release_count + engine_external_destroy_count &&
+                godottsx_public_check_scene_tree_in_tree_unchanged_mt(engine_object_host_session,
+                    mt_safepoint_epoch, common_tree, common_remove_epoch)) {
+              verified_in_tree_scene_tree = common_tree;
+              verified_in_tree_unbind_epoch = mt_safepoint_epoch;
+              verified_in_tree_remove_epoch = common_remove_epoch;
+              verified_in_tree_node_count = visited;
+              verified_in_tree_mutation_serial = initial_mutation;
+              verified_in_tree_destroy_serial = initial_destroy;
+              verified_in_tree_release_serial = initial_release;
+            }
             return true;
           }
-          record = mnext;
+          record = batch_recs[ok_prefix];
+        }
+        if (mismatch_known && ok_prefix < batch_len) {
+          V8TypedObjectRecord *mrec = batch_recs[ok_prefix];
+          if (!mrec->native_destroyed.load(std::memory_order_acquire)) {
+#if GODOTTSX_ENABLE_TEST_PROBES
+            node_cold_validation_count += 1;
+#endif
+            node_state_query_count += 1;
+            V8TypedObjectRecord *mnext = mrec->js_owned_node_next;
+            if (mismatch_attached) {
+              mrec->engine_object_host_binding_flags |= GODOTTSX_OBJECT_BINDING_NODE_ATTACHED;
+            } else {
+              mrec->engine_object_host_binding_flags &= ~uint32_t(GODOTTSX_OBJECT_BINDING_NODE_ATTACHED);
+            }
+            if (!set_js_owned_node_attached_on_owner_thread(mrec, mismatch_attached)) {
+              return false;
+            }
+            steps += 1;
+            visited += 1;
+            if (visited == js_owned_node_count && mnext == nullptr) {
+              return true;
+            }
+            record = mnext;
+          }
         }
       }
+      break;
     }
   }
 #endif
@@ -4135,6 +4158,8 @@ bool V8TypedObjectArena::refresh_js_owned_node_states_at_safepoint() {
           node_state_query_failure_count += 1;
           return false;
         }
+        // 单项查询也核验了 record 与对象的绑定。下一轮批量检查可复用同一解绑代次的结果。
+        record->mt_verified_unbind_token = mt_safepoint_epoch + 1;
         if (record->node_attached == attached &&
             !record->native_destroyed.load(std::memory_order_acquire)) {
           visited += 1;
@@ -5103,6 +5128,9 @@ Dictionary V8TypedObjectArena::snapshot() const {
 #endif
   result["jsOwnedNodeCount"] = int64_t(owned_node_count);
   result["nodeStateQueryCount"] = int64_t(node_state_query_count);
+#if GODOTTSX_ENABLE_TEST_PROBES
+  result["nodeStateUncachedQueryCount"] = int64_t(node_state_query_count - node_state_cached_query_count);
+#endif
   result["nodeStateTransitionCount"] =
       int64_t(node_state_transition_count);
   result["nodeStateQueryFailureCount"] =

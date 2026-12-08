@@ -1066,14 +1066,17 @@ bool unreference_object(void *object) {
   gdextension_interface::object_method_bind_ptrcall(method, object, nullptr, &result);
   return result != 0;
 }
-bool node_attached(void *object) {
+GDExtensionMethodBindPtr node_inside_tree_method() {
   auto tree_method = g_node_inside_tree_mb.load(std::memory_order_relaxed);
   if (tree_method == nullptr) {
     tree_method = public_method("Node", "is_inside_tree", 36873697u);
     g_node_inside_tree_mb.store(tree_method, std::memory_order_release);
   }
+  return tree_method;
+}
+bool node_attached(void *object) {
   uint8_t inside = 0;
-  gdextension_interface::object_method_bind_ptrcall(tree_method, object, nullptr, &inside);
+  gdextension_interface::object_method_bind_ptrcall(node_inside_tree_method(), object, nullptr, &inside);
   if (inside != 0) return true;
   auto parent_method = g_node_get_parent_mb.load(std::memory_order_relaxed);
   if (parent_method == nullptr) {
@@ -2064,7 +2067,7 @@ uint32_t godottsx_public_verify_admitted_nodes_unchanged_batch_mt(
   if (out_watched_remove_epoch != nullptr) *out_watched_remove_epoch = 0;
 #if GODOTTSX_HAS_FAST_OS_THREAD_ID
   auto *session = static_cast<EngineObjectHostSession *>(opaque);
-  auto tree_method = g_node_inside_tree_mb.load(std::memory_order_relaxed);
+  auto tree_method = node_inside_tree_method();
   if (session == nullptr || entries == nullptr || tree_method == nullptr ||
       g_binding_unbind_epoch.load(std::memory_order_acquire) != observed_epoch) {
     return 0;

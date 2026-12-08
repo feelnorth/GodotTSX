@@ -1067,6 +1067,7 @@ public:
       ++node_state_journal_flush_serial;
 #if GODOTTSX_ENABLE_TEST_PROBES
       node_cold_validation_count += verified_in_tree_node_count;
+      node_state_cached_query_count += verified_in_tree_node_count;
 #endif
       node_state_query_count += verified_in_tree_node_count;
       return true;
@@ -1850,6 +1851,9 @@ private:
 #endif
 #endif
   uint64_t node_state_query_count = 0;
+#if GODOTTSX_ENABLE_TEST_PROBES
+  uint64_t node_state_cached_query_count = 0;
+#endif
   uint64_t node_state_transition_count = 0;
   uint64_t node_state_query_failure_count = 0;
   uint64_t direct_native_release_count = 0;
