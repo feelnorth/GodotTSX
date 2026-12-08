@@ -30,7 +30,9 @@ export class Arithmetic extends GodotBehaviour<Node> {
     const w = a ?? this.bump();
     const small = Math.round(0.49999999999999994);
     const signed = 1 / Math.round(-0.25);
+    const sizes = (1e-7).toString() + "|" + (1e-6).toString(10) + "|" + (1e20).toString() + "|" + (1e21).toString();
     this.result = \`\${x}|\${y}|\${z}|\${w}|\${this.hits}|\${s < t}|\${small}|\${signed}|\${Math.round(-2.5)}|\${0.1 + 0.2}\`;
+    this.result += "|" + sizes;
     this.emitSignal("measured", this.result);
     console.log("CLASS_PRINT=" + this.result);
   }
@@ -96,13 +98,13 @@ func _ready():
       const log = run.stdout + "\n" + run.stderr;
       assert.equal(run.status, 0, log);
       const rows = log.match(/CLASS_(?:PROPERTY|PRINT|SIGNAL|RETURN)=[^\r\n]*/g) || [];
-      for (const kind of ["PROPERTY", "PRINT", "SIGNAL"]) {
+      for (const kind of ["PROPERTY", "PRINT", "SIGNAL", "RETURN"]) {
         assert.equal(rows.filter(row => row.startsWith("CLASS_" + kind + "=")).length, 2, log);
       }
       reports.push(rows);
     }
     const expected = ["4|8|😀|4|1|true|0|-Infinity|-2|0.30000000000000004",
-      "8|0||0|2|true|0|-Infinity|-2|0.30000000000000004"];
+      "8|0||0|2|true|0|-Infinity|-2|0.30000000000000004"].map(row => row + "|1e-7|0.000001|100000000000000000000|1e+21");
     function values(rows, key) {
       const prefix = "CLASS_" + key + "=";
       return rows.filter(row => row.startsWith(prefix)).map(row => row.slice(prefix.length));
@@ -130,6 +132,9 @@ func _ready():
       Alias: "items: number[] = [2]; run(): void { const list = this.items; list.push(5); }",
       Bounds: "items: number[] = [2]; run(i: number): number { return this.items[i]; }",
       Dead: "run(target: Node): string { return target.getName(); }",
+      Choice: "run(x: boolean, target: Node): string { return (x ? this.getNativeNode<Node>() : target).getName(); }",
+      Logical: "run(target: Node): string { return (this.getNativeNode<Node>() && target).getName(); }",
+      Radix: "run(x: number): string { return x.toString(16); }",
       Strict: "run(x): number { return x; }",
     };
     const files = Object.fromEntries(Object.entries(unsafe).map(([name, body]) => [name + ".ts",
@@ -137,7 +142,12 @@ func _ready():
     const checked = analyze(project, files, { disableGdClassAot: false });
     assert.equal(checked.promotedGdClassCount, 0);
     assert.equal(checked.auditReport.fallbackScripts.length, Object.keys(files).length);
-    for (const item of checked.auditReport.fallbackScripts) assert.ok(item.diagnostics[0]?.reason);
+    const reasons = { Alias: "ARRAY_REFERENCE_SEMANTICS", Bounds: "ARRAY_INDEX_MAY_BE_UNDEFINED",
+      Dead: "OBJECT_LIFETIME", Choice: "OBJECT_LIFETIME", Logical: "OBJECT_LIFETIME",
+      Radix: "NUMBER_TO_STRING_RADIX", Strict: "TS7006" };
+    for (const item of checked.auditReport.fallbackScripts) {
+      assert.ok(item.diagnostics.some(d => d.code === reasons[path.basename(item.file, ".ts")]), JSON.stringify(item));
+    }
     console.log("[PASS] @gdclass V8/C++20 场景输出与资格回退");
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });

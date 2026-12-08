@@ -615,6 +615,7 @@ function inspectAndCompileGdClassFile({
   // Deep scan for dynamic constructs across the class AST first so the developer gets ALL diagnostics in one build!
   const scanDynamicAst = (node) => {
     if (ts.isExpression(node) && !ts.isArrayLiteralExpression(node) && !ts.isDeclarationName(node) &&
+        !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node) &&
         checker.isArrayType(checker.getTypeAtLocation(node))) {
       const parent = node.parent;
       const lengthOrPush = ts.isPropertyAccessExpression(parent) && parent.expression === node &&
@@ -1080,9 +1081,10 @@ function inspectAndCompileGdClassFile({
       const cond = compileMethodOrInitExpr(expr.condition, scopeStack);
       const wt = compileMethodOrInitExpr(expr.whenTrue, scopeStack, expectedDesc);
       const wf = compileMethodOrInitExpr(expr.whenFalse, scopeStack, wt.desc);
+      const result = wt.desc.kind === "null" ? wf.desc : wt.desc;
       return {
         code: `((${coerceToBoolCode(cond)}) ? (${wt.code}) : (${wf.code}))`,
-        desc: wt.desc.kind === "null" ? wf.desc : wt.desc,
+        desc: result.kind === "object" ? { ...result, owner: wt.desc.owner && wf.desc.owner } : result,
       };
     }
 
@@ -1381,7 +1383,8 @@ function inspectAndCompileGdClassFile({
       const truthy = coerceToBoolCode({ code: "lhs", desc: left.desc });
       const test = op === ts.SyntaxKind.QuestionQuestionToken ? "lhs.id != 0" : truthy;
       const value = op === ts.SyntaxKind.AmpersandAmpersandToken ? `(${right.code}) : lhs` : `lhs : (${right.code})`;
-      return { code: `([&]() { const auto lhs = (${left.code}); return (${test}) ? ${value}; }())`, desc: left.desc };
+      const result = kind === "object" ? { ...left.desc, owner: left.desc.owner && right.desc.owner } : left.desc;
+      return { code: `([&]() { const auto lhs = (${left.code}); return (${test}) ? ${value}; }())`, desc: result };
     }
 
     // Equality ===, !==, ==, !=
@@ -1713,8 +1716,11 @@ function inspectAndCompileGdClassFile({
       // Built-in Number methods: .toString(radix), .toFixed(digits)
       if (recv.desc.kind === "number") {
         if (mname === "toString") {
-          const radix = args.length > 0 ? coerceToNumberCode(compileMethodOrInitExpr(args[0], scopeStack)) : "10.0";
-          return { code: `gtx_num_to_str_radix(${recv.code}, static_cast<int32_t>(${radix}))`, desc: { kind: "string" } };
+          if (args.length && !(args.length === 1 && ts.isNumericLiteral(args[0]) && Number(args[0].text) === 10)) {
+            throw makeDiagnostic(ts, sf, relPath, expr, "NUMBER_TO_STRING_RADIX",
+              "该进制的浮点格式或 RangeError 无法精确表示", "保留 V8 的 Number.toString(radix)");
+          }
+          return { code: `gtx_num_to_str(${recv.code})`, desc: { kind: "string" } };
         }
         if (mname === "toFixed") {
           const digits = args.length > 0 ? coerceToNumberCode(compileMethodOrInitExpr(args[0], scopeStack)) : "0.0";
@@ -2242,27 +2248,6 @@ function buildGdClassRuntimePreambleCpp(maskKey64) {
     "    out += digits;",
     "  }",
     "  return ::godot::String::utf8(out.c_str());",
-    "}",
-    "",
-    "inline ::godot::String gtx_num_to_str_radix(double v, int32_t radix) noexcept {",
-    "  if (radix < 2 || radix > 36 || radix == 10) return gtx_num_to_str(v);",
-    "  if (!std::isfinite(v)) return gtx_num_to_str(v);",
-    "  int64_t n = static_cast<int64_t>(std::trunc(v));",
-    "  if (n == 0) return ::godot::String(\"0\");",
-    "  const bool neg = n < 0;",
-    "  uint64_t u = neg ? static_cast<uint64_t>(-n) : static_cast<uint64_t>(n);",
-    "  static constexpr char kDigits[] = \"0123456789abcdefghijklmnopqrstuvwxyz\";",
-    "  char rev[72];",
-    "  int pos = 0;",
-    "  while (u > 0u && pos < 68) {",
-    "    rev[pos++] = kDigits[u % static_cast<uint64_t>(radix)];",
-    "    u /= static_cast<uint64_t>(radix);",
-    "  }",
-    "  if (neg) rev[pos++] = '-';",
-    "  char out[72];",
-    "  for (int i = 0; i < pos; ++i) out[i] = rev[pos - 1 - i];",
-    "  out[pos] = '\\0';",
-    "  return ::godot::String::utf8(out, pos);",
     "}",
     "",
     "inline ::godot::String gtx_num_to_fixed(double v, int32_t digits) noexcept {",

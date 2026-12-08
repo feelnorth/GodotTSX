@@ -3479,7 +3479,7 @@ async function main() {
         "  bundle --project <dir> [--profile compact|speed] [--sourcemap] [--release] [--minify] [--watch] [--entry <rel>]",
         "  codegen --project <dir>",
         "  new-script --project <dir> --name <ClassName> [--base Node3D] [--dir scripts/ts]",
-        "  protect-bundle --project <dir> [--profile compact|speed] [--trim-bindings] [--out-jse <path>] [--out-dll <path>] [--key <secret>]",
+        "  protect-bundle --project <dir> [--profile compact|speed] [--trim-bindings] [--gdclass-aot] [--out-jse <path>] [--out-dll <path>] [--key <secret>]",
         "  export-windows --project <dir> [--out <dir>] [--name <ExeName>] [--profile compact|speed] [--trim-bindings] [--gdclass-aot] [--key <secret>]",
         "  export-android --project <dir> [--out <apkOrDir>] [--name <AppName>] [--package-name <id>] [--archs arm64] [--profile compact|speed] [--trim-bindings] [--gdclass-aot] [--key <secret>]",
         "  prepare-ios --project <dir> [--out <dir>] [--profile compact|speed]",
