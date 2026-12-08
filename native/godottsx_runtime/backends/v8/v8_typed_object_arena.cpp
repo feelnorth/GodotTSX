@@ -4736,6 +4736,12 @@ bool V8TypedObjectArena::teardown() {
 #if GODOTTSX_NATIVE_CALL_SPEED
   js_turn_depth = 0;
   release_receiver_turn_pins_at_outermost_turn();
+  if (receiver_turn_pin_count != 0) {
+#if GODOTTSX_ENABLE_TEST_PROBES
+    note_teardown_failure_stage("arena.receiver-turn-pins");
+#endif
+    return false;
+  }
   if (!disposed && !flush_js_owned_node_state_journal_at_safepoint()) {
 #if GODOTTSX_ENABLE_TEST_PROBES
     note_teardown_failure_stage("arena.journal-flush");
