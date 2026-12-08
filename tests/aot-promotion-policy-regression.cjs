@@ -15,14 +15,18 @@ try {
     "small.ts": small, "mixed.ts": small + "\n" + loop, "loop.ts": loop,
     "explicit.aot.ts": small, "marked.ts": "// @godottsx-aot\n" + small,
     "worker.ts": small, "workerOptions.ts": small, "parallel.ts": small, "unrelated.ts": small,
+    "constAlias.ts": small,
     "use.ts": `import { runTaskAsync as dispatch } from "godottsx/godot";
       import * as sdk from "godottsx/godot";
       import { score as compute } from "./worker";
       import { score as withOptions } from "./workerOptions";
       import * as other from "./parallel";
       import { score as cold } from "./unrelated";
+      import { score as aliased } from "./constAlias";
+      const submit = sdk.runTaskAsync;
+      const kernel = (aliased);
       function parallelFor(fn: Function) { return fn(2); }
-      export function exercise() { dispatch(compute, 2); dispatch({}, withOptions, 3); sdk.parallelFor(other.score, 2); parallelFor(cold); }`,
+      export function exercise() { dispatch(compute, 2); dispatch({}, withOptions, 3); sdk.parallelFor(other.score, 2); submit(kernel, 2); parallelFor(cold); }`,
   };
   const allTsFiles = Object.entries(sources).map(([relPath, sourceText]) => {
     const absPath = path.join(projectDir, relPath);
@@ -31,7 +35,7 @@ try {
   });
   const report = analyzeAndCompileProjectMonolithicAot({ repoRoot, projectDir, allTsFiles }).auditReport;
   const promoted = report.promotedScripts.map(s => s.file).sort();
-  assert.deepEqual(promoted, ["explicit.aot.ts", "loop.ts", "marked.ts", "parallel.ts", "worker.ts", "workerOptions.ts"]);
+  assert.deepEqual(promoted, ["constAlias.ts", "explicit.aot.ts", "loop.ts", "marked.ts", "parallel.ts", "worker.ts", "workerOptions.ts"]);
   console.log("[PASS] 循环、跨文件内核与显式 AOT 标记准入");
 } finally {
   fs.rmSync(projectDir, { recursive: true, force: true });

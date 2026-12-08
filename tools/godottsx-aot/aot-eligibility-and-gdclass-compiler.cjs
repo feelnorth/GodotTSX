@@ -241,12 +241,21 @@ function collectAotKernelUses(options, programInfo) {
     }
   }
   if (!dispatchers.size) return uses;
+  function resolveReference(expression, seen = new Set()) {
+    const node = ts.skipOuterExpressions(expression);
+    const symbol = resolve(checker.getSymbolAtLocation(node));
+    const decl = symbol?.valueDeclaration;
+    if (!decl || !ts.isVariableDeclaration(decl) || !(decl.parent.flags & ts.NodeFlags.Const) || !decl.initializer) return symbol;
+    if (seen.has(decl)) return undefined;
+    seen.add(decl);
+    return resolveReference(decl.initializer, seen);
+  }
   function visit(node) {
-    if (ts.isCallExpression(node) && node.arguments.length && dispatchers.has(resolve(checker.getSymbolAtLocation(node.expression)))) {
+    if (ts.isCallExpression(node) && node.arguments.length && dispatchers.has(resolveReference(node.expression))) {
       const parameters = checker.getResolvedSignature(node)?.parameters;
       const index = parameters?.findIndex(parameter => parameter.name === "kernel") ?? -1;
       const argument = node.arguments[index];
-      const kernel = argument && resolve(checker.getSymbolAtLocation(argument));
+      const kernel = argument && resolveReference(argument);
       const decl = kernel?.valueDeclaration;
       if (decl && ts.isFunctionDeclaration(decl) && decl.name && files.has(decl.getSourceFile())) {
         const file = files.get(decl.getSourceFile());
