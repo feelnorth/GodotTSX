@@ -3,8 +3,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const {
-  isAotTsFile,
-  canAutoCompileNormalTsModuleAsAot,
+  selectProjectPureAotFiles,
   compileProjectAotWasm,
 } = require("../godottsx-aot/compile-ts-aot.cjs");
 const { scalarizeTsVectorSource } = require("../godottsx-vector-scalarizer/scalarize-ts-vectors.cjs");
@@ -142,22 +141,12 @@ function collectSourceAotTsFiles(root, sourceDir, options = {}) {
       } else if (ent.isFile() && ent.name.endsWith(".ts") && !ent.name.endsWith(".d.ts")) {
         const relPath = path.relative(sourceDir, full).replace(/\\/g, "/");
         const sourceText = fs.readFileSync(full, "utf8");
-        const explicitAot = isAotTsFile(relPath, sourceText);
-        if (
-          explicitAot ||
-          (autoAotEnabled && canAutoCompileNormalTsModuleAsAot(root, { relPath, sourceText }))
-        ) {
-          results.push({
-            relPath,
-            sourceText,
-            autoDetected: !explicitAot,
-          });
-        }
+        results.push({ relPath, absPath: full, sourceText });
       }
     }
   };
   walk(sourceDir);
-  return results;
+  return selectProjectPureAotFiles(root, sourceDir, results, autoAotEnabled);
 }
 
 function maybeCompileMiniGameAotWasmModules(root, sourceDir, outputDir, options) {

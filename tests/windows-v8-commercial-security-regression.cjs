@@ -880,10 +880,11 @@ function createFixtureProject(tempBase, profile) {
   forgedSigBuf[0] ^= 0xff;
   const hpForgedSigCsv = Array.from(forgedSigBuf).join(",");
 
-  // Zero-config Auto-AOT fixture: standard normal .ts module (no .aot.ts suffix!) automatically promoted to x86_64 machine code!
+  // 显式晋升混合短函数和循环的模块，供后续发版产物检查。
   fs.writeFileSync(
     path.join(projDir, "scripts/core/combat_kernel.ts"),
     [
+      "// @godottsx-aot",
       "function mix32(h: number, k: number): number {",
       "  let v = (h ^ k) | 0;",
       "  v = Math.imul(v ^ (v >>> 16), 0x85ebca6b);",
@@ -2375,6 +2376,7 @@ async function main() {
       fs.writeFileSync(
         path.join(pureProj, "scripts/math/pure_math.ts"),
         [
+          "// @godottsx-aot",
           "export function computePureOrbitEnergy(level: number, baseVelocity: number): number {",
           "  const kinetic = 0.5 * level * baseVelocity * baseVelocity;",
           "  return Math.round((kinetic - level * 60.5) * 100) / 100;",

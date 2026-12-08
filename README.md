@@ -191,7 +191,7 @@ export function stepBullets(dt: number): void {
 
 ### 3. 纯数值模块 `ts2cpp` 原生编译与 `import * as` 调用
 
-将热点数学计算写成顶层 `export function`（推荐使用 `.aot.ts` 后缀开启编译期强校验），发布时自动编译为原生 C++20 机器码 / Wasm SIMD；调用端通过 `import * as` 保持类名点号风格：
+普通纯数值模块要自动晋升，其每个导出函数都需要满足一个条件：函数体包含循环，或函数被用作 SDK 并行内核。短函数可以用 `.aot.ts` 或 `// @godottsx-aot` 显式选择。调用端通过 `import * as` 使用模块函数。
 
 ```ts
 // scripts/kernels/combat_math.aot.ts
@@ -335,7 +335,7 @@ GodotTSX/
 
 ### 1. `ts2cpp` 原生静态编译模块组织
 - ✅ **推荐做法**：将密集数值计算独立放在 `*.aot.ts` 文件中，顶层直接编写同步 `export function` 与文件内私有 `function`；调用方使用 `import * as MathKernel from "./xxx.aot"` 保持清晰的命名空间点号调用。
-- ❌ **避免做法**：不要在 `*.aot.ts` 外层包裹 `export class`（包括纯 `static` 方法类），也不要在其中混写 `console.log`、闭包或 Godot 节点操作（编译期强校验会直接拦截报错）。
+- 显式纯函数模块支持顶层函数。Windows 和 Android V8 导出会将不支持的类、闭包或 Godot 节点操作所在模块回退到字节码，原因见项目的 `.godottsx/aot-audit-report.json`。
 
 ### 2. 高频帧循环（`Update` / `PhysicsUpdate`）与内存管理
 - ✅ **推荐做法**：函数内部放心地使用 `this.owner.position` 与 `Vector3` 链式算子（编译器逃逸分析会自动将其拆解为栈标量零分配计算）；成千上万个同类实体数据优先使用 `defineStruct` 配合局部 `.cursor(0)` 遍历。

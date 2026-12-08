@@ -218,6 +218,48 @@ function makeDiagnostic(ts, sf, relPath, node, code, reason, suggestion) {
   };
 }
 
+// 比较 TypeChecker 符号，避免同名函数、局部遮蔽或导入别名误触发晋升。
+function collectAotKernelUses(options, programInfo) {
+  const { ts, projectDir, allTsFiles } = options;
+  const uses = new Map();
+  if (!allTsFiles.some(f => /parallelFor|runTaskAsync|godottsx/.test(f.sourceText))) return uses;
+  const { program, checker } = programInfo || createTsProgramForProject(options);
+  const resolve = symbol => symbol && (symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol);
+  const files = new Map(allTsFiles.map(f => [
+    program.getSourceFile(path.resolve(f.absPath || path.join(projectDir, f.relPath))), f.relPath.replace(/\\/g, "/"),
+  ]));
+  const dispatchers = new Set();
+  for (const sf of files.keys()) {
+    for (const stmt of sf?.statements || []) {
+      if ((!ts.isImportDeclaration(stmt) && !ts.isExportDeclaration(stmt)) || !stmt.moduleSpecifier) continue;
+      if (!/^godottsx(?:\/|$)/.test(stmt.moduleSpecifier.text)) continue;
+      const mod = checker.getSymbolAtLocation(stmt.moduleSpecifier);
+      if (!mod) continue;
+      for (const symbol of checker.getExportsOfModule(mod)) {
+        if (["parallelFor", "runTaskAsync"].includes(symbol.name)) dispatchers.add(resolve(symbol));
+      }
+    }
+  }
+  if (!dispatchers.size) return uses;
+  function visit(node) {
+    if (ts.isCallExpression(node) && node.arguments.length && dispatchers.has(resolve(checker.getSymbolAtLocation(node.expression)))) {
+      const parameters = checker.getResolvedSignature(node)?.parameters;
+      const index = parameters?.findIndex(parameter => parameter.name === "kernel") ?? -1;
+      const argument = node.arguments[index];
+      const kernel = argument && resolve(checker.getSymbolAtLocation(argument));
+      const decl = kernel?.valueDeclaration;
+      if (decl && ts.isFunctionDeclaration(decl) && decl.name && files.has(decl.getSourceFile())) {
+        const file = files.get(decl.getSourceFile());
+        if (!uses.has(file)) uses.set(file, new Set());
+        uses.get(file).add(decl.name.text);
+      }
+    }
+    ts.forEachChild(node, visit);
+  }
+  for (const sf of files.keys()) if (sf) visit(sf);
+  return uses;
+}
+
 function mapRegistryTypeToKind(rawType, registry) {
   const t = String(rawType || "").trim().replace(/^enum::[^.]+\./, "int").replace(/^bitfield::[^.]+\./, "int");
   if (!t || t === "void") return { kind: "void" };
@@ -2556,6 +2598,10 @@ function analyzeAndCompileProjectMonolithicAot({
     };
   }
 
+  const project = { ts, repoRoot, projectDir, allTsFiles };
+  const { program, checker } = createTsProgramForProject(project);
+  const kernelUses = collectAotKernelUses(project, { program, checker });
+
   // Step 1: Identify pure function AOT modules first
   const pureFunctionAotFiles = [];
   const remainingCandidateFiles = [];
@@ -2567,7 +2613,7 @@ function analyzeAndCompileProjectMonolithicAot({
     const onReject = reason => fallbackReasons.set(normRel, reason);
     if (!fallbackReasons.has(normRel) && (isAotTsFile(normRel, f.sourceText)
       ? canCompilePureModule(ts, f, onReject)
-      : canAutoCompileNormalTsModuleAsAot(repoRoot, f, { onReject }))) {
+      : canAutoCompileNormalTsModuleAsAot(repoRoot, f, { onReject, kernels: kernelUses.get(normRel) }))) {
       pureFunctionAotFiles.push({ ...f, relPath: normRel });
       continue;
     }
@@ -2616,13 +2662,6 @@ function analyzeAndCompileProjectMonolithicAot({
   }
 
   // Step 2: Inspect all remaining candidate files with full TypeScript Program + TypeChecker
-  const { program, checker } = createTsProgramForProject({
-    ts,
-    repoRoot,
-    projectDir,
-    allTsFiles,
-  });
-
   const taintedRelPaths = new Set();
   for (const f of remainingCandidateFiles) {
     if (!f.parsedMeta || !f.parsedMeta.className) {
@@ -2824,6 +2863,7 @@ function analyzeAndCompileProjectMonolithicAot({
 }
 
 module.exports = {
+  collectAotKernelUses,
   fnv1a64BigInt,
   loadGodotApiRegistry,
   renderAotAuditReportMarkdown,

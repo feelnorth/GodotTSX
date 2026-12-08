@@ -68,6 +68,10 @@ function canAutoCompileNormalTsModuleAsAot(repoRoot, fileInfo, options = {}) {
   }).code;
 
   const sf = ts.createSourceFile(norm, scalarizedSrc, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
+  function containsLoop(node) {
+    if (ts.isFunctionLike(node)) return false;
+    return ts.isIterationStatement(node, false) || Boolean(ts.forEachChild(node, child => containsLoop(child) || undefined));
+  }
   let exportedFnCount = 0;
   for (const stmt of sf.statements) {
     if (ts.isTypeAliasDeclaration(stmt) || ts.isInterfaceDeclaration(stmt) || ts.isEmptyStatement(stmt)) {
@@ -77,7 +81,13 @@ function canAutoCompileNormalTsModuleAsAot(repoRoot, fileInfo, options = {}) {
       if (!stmt.name || !stmt.body) return false;
       const mods = ts.getCombinedModifierFlags(stmt);
       if ((mods & ts.ModifierFlags.Async) !== 0 || stmt.asteriskToken) return false;
-      if ((mods & ts.ModifierFlags.Export) !== 0) exportedFnCount += 1;
+      if ((mods & ts.ModifierFlags.Export) !== 0) {
+        if (!containsLoop(stmt.body) && !options.kernels?.has(stmt.name.text)) {
+          options.onReject?.(`普通模块导出 ${stmt.name.text} 无循环，也未用作 SDK 并行内核`);
+          return false;
+        }
+        exportedFnCount += 1;
+      }
       continue;
     }
     if (ts.isVariableStatement(stmt)) {
@@ -5231,6 +5241,7 @@ function compileProjectAotWebSideCpp({ repoRoot, aotFiles }) {
 }
 
 const {
+  collectAotKernelUses,
   fnv1a64BigInt,
   renderAotAuditReportMarkdown,
   analyzeAndCompileProjectMonolithicAot: rawAnalyzeAndCompileProjectMonolithicAot,
@@ -5248,7 +5259,21 @@ function analyzeAndCompileProjectMonolithicAot(options = {}) {
   });
 }
 
+function selectProjectPureAotFiles(repoRoot, projectDir, allTsFiles, autoAot = true) {
+  const ts = loadTypeScriptCompiler(repoRoot);
+  const kernels = autoAot ? collectAotKernelUses({ ts, repoRoot, projectDir, allTsFiles }) : new Map();
+  const selected = [];
+  for (const file of allTsFiles) {
+    const explicit = isAotTsFile(file.relPath, file.sourceText);
+    if (explicit || (autoAot && canAutoCompileNormalTsModuleAsAot(repoRoot, file, { kernels: kernels.get(file.relPath) }))) {
+      selected.push({ ...file, autoDetected: !explicit });
+    }
+  }
+  return selected;
+}
+
 module.exports = {
+  selectProjectPureAotFiles,
   isAotTsFile,
   canAutoCompileNormalTsModuleAsAot,
   computeAotDllHmacHex,

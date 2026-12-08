@@ -9,8 +9,7 @@ const path = require("node:path");
 const { writeNativeRuntimeArtifactProvenance } = require("./native-runtime-artifact-freshness.cjs");
 const { generateWebCompactBindingsData } = require("./generate-web-compact-bindings.cjs");
 const {
-  isAotTsFile,
-  canAutoCompileNormalTsModuleAsAot,
+  selectProjectPureAotFiles,
   compileProjectAotWebSideCpp,
 } = require("../godottsx-aot/compile-ts-aot.cjs");
 const { scalarizeTsVectorSource } = require("../godottsx-vector-scalarizer/scalarize-ts-vectors.cjs");
@@ -39,19 +38,12 @@ function collectProjectAutoAotFiles(root, projectSourceDir) {
       } else if (ent.isFile() && ent.name.endsWith(".ts") && !ent.name.endsWith(".d.ts")) {
         const relPath = path.relative(projectSourceDir, full).replace(/\\/g, "/");
         const sourceText = fs.readFileSync(full, "utf8");
-        const explicitAot = isAotTsFile(relPath, sourceText);
-        if (explicitAot || canAutoCompileNormalTsModuleAsAot(root, { relPath, sourceText })) {
-          results.push({
-            relPath,
-            sourceText,
-            autoDetected: !explicitAot,
-          });
-        }
+        results.push({ relPath, absPath: full, sourceText });
       }
     }
   };
   walk(projectSourceDir);
-  return results;
+  return selectProjectPureAotFiles(root, projectSourceDir, results);
 }
 
 function buildSideModuleHybridJsMap(aotFiles, exportedManifestEntries, root) {

@@ -45,11 +45,10 @@ const {
 } = require("../godottsx-obfuscator/ast-obfuscator.cjs");
 const {
   analyzeAndCompileProjectMonolithicAot,
-  canAutoCompileNormalTsModuleAsAot,
+  selectProjectPureAotFiles,
   compileProjectAotAndroidElf,
   compileProjectAotNativeDll,
   compileProjectAotStaticCpp,
-  isAotTsFile,
 } = require("../godottsx-aot/compile-ts-aot.cjs");
 const {
   linkMonolithicNativeRuntime,
@@ -3264,9 +3263,7 @@ async function runPrepareIos(projectDir, flags = {}) {
   }));
   const aotTsFiles = flags["no-aot"] === true || flags["no-aot"] === "true"
     ? []
-    : allTsFiles.filter(
-        (f) => isAotTsFile(f.relPath, f.sourceText) || canAutoCompileNormalTsModuleAsAot(repoRoot, f),
-      );
+    : selectProjectPureAotFiles(repoRoot, projectDir, allTsFiles);
 
   const staticAot = compileProjectAotStaticCpp({
     repoRoot,
