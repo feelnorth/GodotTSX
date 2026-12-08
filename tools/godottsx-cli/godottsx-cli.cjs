@@ -1671,6 +1671,56 @@ function isGdClassAotEnabled(flags) {
   return String(flags["gdclass-aot"]) === "true" && String(flags["no-gdclass-aot"]) !== "true";
 }
 
+function prepareExportAot(options, { platform, archs, bindingProfile, useTrimmedBindings, workParentDir, quiet }) {
+  const analyze = excludedModules => analyzeAndCompileProjectMonolithicAot({ ...options, excludedModules });
+  function link(analysis) {
+    const targets = new Map();
+    if (!analysis.hasMonolithicAot) return targets;
+    for (const arch of archs) {
+      if (useTrimmedBindings) {
+        const projectAotCppPath = path.join(workParentDir, "project_aot_bundle.cpp");
+        fs.writeFileSync(projectAotCppPath, analysis.monolithicCppSource);
+        const trimmed = buildTrimmedNativeRuntime({
+          root: repoRoot, projectDir: options.projectDir, platform, arch, bindingProfile,
+          shipping: true, projectAotCppPath, quiet,
+        });
+        targets.set(arch, { ...trimmed, binaryBuffer: fs.readFileSync(trimmed.binaryPath) });
+      } else {
+        targets.set(arch, linkMonolithicNativeRuntime({
+          repoRoot, platform, arch, bindingProfile, workParentDir, quiet,
+          monolithicCppSource: analysis.monolithicCppSource,
+        }));
+      }
+    }
+    return targets;
+  }
+  const initial = analyze();
+  try {
+    return { analysis: initial, binaries: link(initial) };
+  } catch (error) {
+    if (error.code !== "AOT_BUILD_FAILED") throw error;
+    // 仅在原生编译失败后逐个恢复候选模块。先恢复纯函数，供类级晋升解析其依赖。
+    const candidates = [...initial.pureFunctionAotFiles, ...initial.gdClassAotFiles];
+    const excluded = new Map(candidates.map(f => [f.relPath, "正在定位编译失败的模块"]));
+    if (candidates.length === 1) {
+      excluded.set(candidates[0].relPath, error.message);
+    } else {
+      for (const f of candidates) {
+        excluded.delete(f.relPath);
+        try {
+          link(analyze(excluded));
+        } catch (failure) {
+          if (failure.code !== "AOT_BUILD_FAILED") throw failure;
+          excluded.set(f.relPath, failure.message);
+        }
+      }
+    }
+    // 同一轮分析生成的 slot 和代码必须与最终打包的二进制一一对应。
+    const analysis = analyze(excluded);
+    return { analysis, binaries: link(analysis) };
+  }
+}
+
 async function runProtectBundle(projectDir, flags = {}) {
   const startedAt = Date.now();
   const bindingProfile = resolveProjectBindingProfile(projectDir, flags.profile);
@@ -1700,14 +1750,14 @@ async function runProtectBundle(projectDir, flags = {}) {
       : null;
 
     // Zero-config Progressive C++20 Auto-AOT: promote strongly-typed pure modules & @gdclass scripts into monolithic gd_native_core.dll
-    const aotAnalysis = analyzeAndCompileProjectMonolithicAot({
+    const { analysis: aotAnalysis, binaries } = prepareExportAot({
       repoRoot,
       projectDir,
       allTsFiles,
       allowedGdClassResSet,
       disableAot,
       disableGdClassAot,
-    });
+    }, { platform: "windows", archs: ["x86_64"], bindingProfile, useTrimmedBindings, workParentDir: stageDir, quiet: Boolean(flags.silent) });
 
     const hiddenAuditJsonPath = path.join(projectDir, ".godottsx", "aot-audit-report.json");
     const hiddenAuditMdPath = path.join(projectDir, ".godottsx", "aot-audit-report.md");
@@ -1953,36 +2003,10 @@ async function runProtectBundle(projectDir, flags = {}) {
       ed25519PrivateKey: ed25519Info.privateKey,
     });
 
-    // Compile & link monolithic project-specific gd_native_core.dll when any script promoted to C++20
-    let unstampedDll = null;
-    let monolithicLinkSummary = null;
-    if (aotAnalysis.hasMonolithicAot) {
-      if (useTrimmedBindings) {
-        const aotCppFile = path.join(stageDir, "project_aot_bundle.cpp");
-        fs.writeFileSync(aotCppFile, aotAnalysis.monolithicCppSource, "utf8");
-        const trimmedShippingSummary = buildTrimmedNativeRuntime({
-          root: repoRoot,
-          projectDir,
-          platform: "windows",
-          arch: "x86_64",
-          bindingProfile,
-          shipping: true,
-          projectAotCppPath: aotCppFile,
-          quiet: Boolean(flags.silent),
-        });
-        unstampedDll = fs.readFileSync(trimmedShippingSummary.binaryPath);
-      } else {
-        monolithicLinkSummary = linkMonolithicNativeRuntime({
-          repoRoot,
-          platform: "windows",
-          arch: "x86_64",
-          bindingProfile,
-          monolithicCppSource: aotAnalysis.monolithicCppSource,
-          workParentDir: stageDir,
-          quiet: Boolean(flags.silent),
-        });
-        unstampedDll = monolithicLinkSummary.binaryBuffer;
-      }
+    const monolithicLinkSummary = binaries.get("x86_64");
+    let unstampedDll;
+    if (monolithicLinkSummary) {
+      unstampedDll = monolithicLinkSummary.binaryBuffer;
     } else {
       const trimmedShippingSummary = useTrimmedBindings
         ? buildTrimmedNativeRuntime({
@@ -2693,13 +2717,13 @@ async function runExportAndroid(projectDir, flags = {}) {
       sourceText: fs.readFileSync(f.absPath, "utf8"),
     }));
 
-    const aotAnalysis = analyzeAndCompileProjectMonolithicAot({
+    const { analysis: aotAnalysis, binaries } = prepareExportAot({
       repoRoot,
       projectDir,
       allTsFiles,
       disableAot,
       disableGdClassAot,
-    });
+    }, { platform: "android", archs, bindingProfile, useTrimmedBindings, workParentDir: tempWorkDir, quiet: Boolean(flags.silent) });
     const hiddenAuditJsonPath = path.join(projectDir, ".godottsx", "aot-audit-report.json");
     const hiddenAuditMdPath = path.join(projectDir, ".godottsx", "aot-audit-report.md");
     fs.mkdirSync(path.dirname(hiddenAuditJsonPath), { recursive: true });
@@ -2944,38 +2968,19 @@ async function runExportAndroid(projectDir, flags = {}) {
       (((aotAnalysis.hasMonolithicAot ? JSE_FLAG_MONOLITHIC_CPP20 : 0) |
         JSE_FLAG_ED25519_SIGNED |
         JSE_FLAG_PCK_INTEGRITY) >>> 0);
-    let androidAotCppFile = "";
-    if (aotAnalysis.hasMonolithicAot && useTrimmedBindings) {
-      androidAotCppFile = path.join(tempWorkDir, "project_aot_bundle.cpp");
-      fs.writeFileSync(androidAotCppFile, aotAnalysis.monolithicCppSource, "utf8");
-    }
-
     for (const arch of archs) {
-      let rawSo = null;
-      let trimSummary = null;
-      if (useTrimmedBindings) {
+      const compiled = binaries.get(arch);
+      let rawSo;
+      let trimSummary;
+      if (compiled) {
+        rawSo = compiled.binaryBuffer;
+        if (useTrimmedBindings) trimSummary = compiled;
+      } else if (useTrimmedBindings) {
         trimSummary = buildTrimmedNativeRuntime({
-          root: repoRoot,
-          projectDir,
-          platform: "android",
-          arch,
-          bindingProfile,
-          shipping: true,
-          projectAotCppPath: androidAotCppFile || undefined,
-          quiet: Boolean(flags.silent),
+          root: repoRoot, projectDir, platform: "android", arch, bindingProfile,
+          shipping: true, quiet: Boolean(flags.silent),
         });
         rawSo = fs.readFileSync(trimSummary.binaryPath);
-      } else if (aotAnalysis.hasMonolithicAot) {
-        const monoAndroid = linkMonolithicNativeRuntime({
-          repoRoot,
-          platform: "android",
-          arch,
-          bindingProfile,
-          monolithicCppSource: aotAnalysis.monolithicCppSource,
-          workParentDir: tempWorkDir,
-          quiet: Boolean(flags.silent),
-        });
-        rawSo = monoAndroid.binaryBuffer;
       } else {
         const srcSoPath = ensureAndroidShippingSoPath(arch, bindingProfile, Boolean(flags.silent));
         rawSo = fs.readFileSync(srcSoPath);

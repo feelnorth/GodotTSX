@@ -1,0 +1,66 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { syncBinariesAndEditor, runExportWindows } = require("../tools/godottsx-cli/godottsx-cli.cjs");
+const repoRoot = path.resolve(__dirname, "..");
+
+async function main() {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-aot-fallback-"));
+  const project = path.join(temp, "project");
+  const write = (name, text) => {
+    const target = path.join(project, name);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, text);
+  };
+  try {
+    write("project.godot", 'config_version=5\n[application]\nrun/main_scene="res://scenes/main.tscn"\n');
+    write("scenes/main.tscn", '[gd_scene load_steps=3 format=3]\n[ext_resource type="Script" path="res://scripts/Probe.ts" id="1"]\n[ext_resource type="Script" path="res://scenes/check.gd" id="2"]\n[node name="Root" type="Node"]\nscript = ExtResource("2")\n[node name="Subject" type="Node" parent="."]\nscript = ExtResource("1")\n');
+    write("scenes/check.gd", 'extends Node\nfunc _ready():\n\tprint("FALLBACK_RESULT=", $Subject.call("calculate"))\n');
+    write("addons/godottsx_runtime/godottsx_runtime.gdextension", fs.readFileSync(
+      path.join(repoRoot, "godot-js-bridge-demo/addons/godottsx_runtime/godottsx_runtime.gdextension")));
+    write(".godot/extension_list.cfg", "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n");
+    write("scripts/arrays.aot.ts", "export function sum(xs: number[]): number { let n = 0; for (let i=0;i<xs.length;i++) n += xs[i]; return n; }");
+    write("scripts/text.aot.ts", "export function code(s: string): number { return s.length + s.charCodeAt(1); }");
+    // 当前生成器能处理这个 AST，但本机 C++ 不接受其生成的数组到布尔转换。
+    write("scripts/list.aot.ts", "export function localList(x: number): number { const xs: number[] = [x]; return xs ? x : 0; }");
+    write("scripts/ok.aot.ts", "export function twice(x: number): number { return x * 2; }");
+    write("scripts/Probe.ts", `import { GodotBehaviour, gdclass } from "godottsx/godot";
+import { sum } from "./arrays.aot";
+import { code } from "./text.aot";
+import { localList } from "./list.aot";
+import { twice } from "./ok.aot";
+@gdclass({ name: "Probe", base: "Node"})
+export class Probe extends GodotBehaviour {
+  calculate(): number {
+    try {
+      const value = sum([2,3]) + localList(3) + twice(4) + code("中😀");
+      console.log("FALLBACK_RESULT=" + value);
+      return value;
+    } catch (e) { console.log("FALLBACK_ERROR=" + String(e)); return -1; }
+  }
+}`);
+    syncBinariesAndEditor(project, "speed");
+    const out = path.join(temp, "out");
+    await runExportWindows(project, { profile: "speed", out, name: "Probe", silent: true });
+    const audit = JSON.parse(fs.readFileSync(path.join(project, ".godottsx/aot-audit-report.json")));
+    assert.ok(audit.promotedScripts.some(s => s.file === "scripts/ok.aot.ts"));
+    const nativeFailure = audit.fallbackScripts.find(s => s.file === "scripts/list.aot.ts");
+    if (nativeFailure) assert.match(nativeFailure.diagnostics[0].reason, /编译链接失败/);
+    for (const [file, reason] of [["arrays", /ABI/], ["text", /UTF-16/]]) {
+      const item = audit.fallbackScripts.find(s => s.file === `scripts/${file}.aot.ts`);
+      assert.match(item?.diagnostics.map(d => d.reason).join(" "), reason);
+    }
+    const run = spawnSync(path.join(out, "Probe.exe"), ["--headless", "--quit-after", "5"],
+      { cwd: out, encoding: "utf8", windowsHide: true, timeout: 30000 });
+    assert.equal(run.status, 0, run.stderr);
+    assert.ok(run.stdout.includes("FALLBACK_RESULT=" + (16 + "中😀".length + "中😀".charCodeAt(1))), run.stdout + "\n" + run.stderr);
+    console.log("[PASS] 单个 AOT 模块回退后其余模块仍晋升，导出的场景运行结果正确");
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });

@@ -2505,11 +2505,13 @@ function analyzeAndCompileProjectMonolithicAot({
   allowedGdClassResSet = null,
   disableAot = false,
   disableGdClassAot = true,
+  excludedModules = new Map(),
   pureAotHelpers,
 }) {
   const {
     isAotTsFile,
     canAutoCompileNormalTsModuleAsAot,
+    canCompilePureModule,
     compileAotTsFilesToCppSource,
   } = pureAotHelpers;
 
@@ -2558,10 +2560,14 @@ function analyzeAndCompileProjectMonolithicAot({
   const pureFunctionAotFiles = [];
   const remainingCandidateFiles = [];
   const skippedExternalScripts = [];
+  const fallbackReasons = new Map(excludedModules);
 
   for (const f of allTsFiles) {
     const normRel = String(f.relPath).replace(/\\/g, "/");
-    if (isAotTsFile(normRel, f.sourceText) || canAutoCompileNormalTsModuleAsAot(repoRoot, f)) {
+    const onReject = reason => fallbackReasons.set(normRel, reason);
+    if (!fallbackReasons.has(normRel) && (isAotTsFile(normRel, f.sourceText)
+      ? canCompilePureModule(ts, f, onReject)
+      : canAutoCompileNormalTsModuleAsAot(repoRoot, f, { onReject }))) {
       pureFunctionAotFiles.push({ ...f, relPath: normRel });
       continue;
     }
@@ -2636,6 +2642,13 @@ function analyzeAndCompileProjectMonolithicAot({
     const sf = program.getSourceFile(absNorm) ||
       ts.createSourceFile(absNorm, f.sourceText, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
 
+    if (fallbackReasons.has(f.relPath)) {
+      fallbackScripts.push({ file: f.relPath, className: f.parsedMeta?.className || null,
+        diagnostics: [makeDiagnostic(ts, sf, f.relPath, sf, "AOT_MODULE_FALLBACK",
+          fallbackReasons.get(f.relPath), "此模块保留原始 V8 实现")] });
+      taintedRelPaths.add(f.relPath);
+      continue;
+    }
     if (disableGdClassAot || !f.parsedMeta || !f.parsedMeta.className) {
       const diag = makeDiagnostic(
         ts,

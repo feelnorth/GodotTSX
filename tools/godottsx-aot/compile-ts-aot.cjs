@@ -35,7 +35,7 @@ function isAotTsFile(relPath, sourceText = "") {
 }
 
 // 编译器零配置自动判定：普通 .ts 纯计算模块无需任何特殊后缀或注释即可静默提升为原生机器码
-function canAutoCompileNormalTsModuleAsAot(repoRoot, fileInfo) {
+function canAutoCompileNormalTsModuleAsAot(repoRoot, fileInfo, options = {}) {
   if (!fileInfo || !fileInfo.relPath) return false;
   const norm = String(fileInfo.relPath).replace(/\\/g, "/");
   if (norm.endsWith(".d.ts")) return false;
@@ -90,17 +90,21 @@ function canAutoCompileNormalTsModuleAsAot(repoRoot, fileInfo) {
   }
   if (exportedFnCount === 0) return false;
 
+  return canCompilePureModule(ts, fileInfo, options.onReject);
+}
+
+function canCompilePureModule(ts, fileInfo, onReject) {
   try {
-    const probeSeed = Buffer.alloc(16, 7);
-      const probe = compileAotTsFilesToCppSource({
+    const probe = compileAotTsFilesToCppSource({
       ts,
-      aotFiles: [{ relPath: norm, absPath: fileInfo.absPath, sourceText: src }],
-      slotSeedBuffer: probeSeed,
+      aotFiles: [fileInfo],
+      slotSeedBuffer: Buffer.alloc(16, 7),
       sessionSlotMask: 0x13579bdf,
       constUnmaskKeyBigInt: 0x2468ace13579bdf1n,
     });
     return probe.exportedManifestEntries.length > 0;
-  } catch {
+  } catch (error) {
+    if (onReject) onReject(error.message);
     return false;
   }
 }
@@ -640,6 +644,15 @@ function compileAotTsFilesToCppSource({
         const isExported = (modFlags & ts.ModifierFlags.Export) !== 0;
         const cppName = nextCppIdent("_fn");
         const paramKinds = stmt.parameters.map((p) => inferCppScalarKind(ts, checker, p.type, p));
+        if (isExported) {
+          for (const p of stmt.parameters) {
+            const type = checker.getTypeAtLocation(p);
+            const scalar = type.flags & (ts.TypeFlags.NumberLike | ts.TypeFlags.BooleanLike | ts.TypeFlags.StringLike);
+            const typeName = p.type && ts.isTypeReferenceNode(p.type) ? p.type.typeName.getText(sf) : type.symbol?.name;
+            const typedArray = ["Float32Array", "Float64Array", "Int32Array", "Uint32Array", "Uint8Array"].includes(typeName);
+            if (!scalar && !typedArray) throw new Error(`AOT ABI 不支持参数 ${origName}.${p.name.getText(sf)}: ${checker.typeToString(type)}`);
+          }
+        }
         let returnKind = stmt.type
           ? inferCppScalarKind(ts, checker, stmt.type, stmt)
           : "number";
@@ -5229,6 +5242,7 @@ function analyzeAndCompileProjectMonolithicAot(options = {}) {
     pureAotHelpers: {
       isAotTsFile,
       canAutoCompileNormalTsModuleAsAot,
+      canCompilePureModule,
       compileAotTsFilesToCppSource,
     },
   });

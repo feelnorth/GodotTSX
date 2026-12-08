@@ -584,9 +584,9 @@ function buildTrimmedNativeRuntime(options = {}) {
   }
   if (buildRes.error) throw buildRes.error;
   if (buildRes.status !== 0 || !fs.existsSync(stageArtifactPath)) {
-    throw new Error(
+    throw Object.assign(new Error(
       `按需裁剪原生库编译失败（platform=${platform}, arch=${arch}, status=${buildRes.status}）：\n${buildRes.stdout || ""}\n${buildRes.stderr || ""}`,
-    );
+    ), { code: options.projectAotCppPath ? "AOT_BUILD_FAILED" : "NATIVE_BUILD_FAILED" });
   }
 
   const finalBinaryPath = options.outBinaryPath

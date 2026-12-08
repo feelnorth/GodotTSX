@@ -410,9 +410,9 @@ function linkMonolithicNativeRuntime({
       });
       if (res.error) throw res.error;
       if (res.status !== 0 || !fs.existsSync(rawOutDll)) {
-        throw new Error(
+        throw Object.assign(new Error(
           `项目专属 C++20 单体 gd_native_core.dll 编译链接失败 (status=${res.status})：\n${res.stdout || ""}\n${res.stderr || ""}`,
-        );
+        ), { code: "AOT_BUILD_FAILED" });
       }
 
       const stripScript = path.join(runtimeRoot, "build/scons/strip_pe_exports.py");
@@ -508,9 +508,9 @@ function linkMonolithicNativeRuntime({
       });
       if (compRes.error) throw compRes.error;
       if (compRes.status !== 0 || !fs.existsSync(objPath)) {
-        throw new Error(
+        throw Object.assign(new Error(
           `Android ${normArch} 单体 C++20 编译失败 (status=${compRes.status})：\n${compRes.stdout || ""}\n${compRes.stderr || ""}`,
-        );
+        ), { code: "AOT_BUILD_FAILED" });
       }
 
       const godotCppArchive = path.join(
@@ -548,9 +548,9 @@ function linkMonolithicNativeRuntime({
       });
       if (linkRes.error) throw linkRes.error;
       if (linkRes.status !== 0 || !fs.existsSync(rawOutSo)) {
-        throw new Error(
+        throw Object.assign(new Error(
           `Android ${normArch} 单体 .so 链接失败 (status=${linkRes.status})：\n${linkRes.stdout || ""}\n${linkRes.stderr || ""}`,
-        );
+        ), { code: "AOT_BUILD_FAILED" });
       }
 
       const outBuf = fs.readFileSync(rawOutSo);
