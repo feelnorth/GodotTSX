@@ -286,8 +286,8 @@ function getGodotFastVectorRegistry(repoRoot) {
   registerFallbackPropAndMethods("Node2D", "Vector2", "position", "get_position", "set_position");
   registerFallbackPropAndMethods("Node2D", "Vector2", "global_position", "get_global_position", "set_global_position");
   registerFallbackPropAndMethods("Node2D", "Vector2", "scale", "get_scale", "set_scale");
-  registerFallbackPropAndMethods("Control", "Vector2", "position", "get_position", "set_position");
-  registerFallbackPropAndMethods("Control", "Vector2", "global_position", "get_global_position", "set_global_position");
+  registerFallbackPropAndMethods("Control", "Vector2", "position", "get_position", "");
+  registerFallbackPropAndMethods("Control", "Vector2", "global_position", "get_global_position", "");
   registerFallbackPropAndMethods("Control", "Vector2", "scale", "get_scale", "set_scale");
   registerFallbackPropAndMethods("Control", "Rect2", "", "get_rect", "");
   registerFallbackPropAndMethods("CanvasItem", "Color", "modulate", "get_modulate", "set_modulate");

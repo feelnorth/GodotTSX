@@ -115,6 +115,9 @@ struct V8FastVectorTransformBridgeState {
   std::shared_ptr<v8::BackingStore> scratch_store;
   double *scratch = nullptr;
   V8FastVecMethodCacheSlot cache_slots[kFastVecCacheMask + 1u] = {};
+#if GODOTTSX_ENABLE_TEST_PROBES
+  uint64_t vector_plan_lookups = 0;
+#endif
   V8FastBatchTokenCacheSlot batch_token_slots[kFastBatchTokenCacheMask + 1u] = {};
   std::vector<std::unique_ptr<StringName>> interned_string_names;
   std::unordered_map<std::string, uint32_t> interned_sn_by_utf8;
@@ -131,7 +134,7 @@ inline V8FastVectorTransformBridgeState *extract_fast_vec_bridge_state(
       data.As<v8::External>()->Value());
 }
 
-// 从 JS 包装对象内部槽位提取无副作用令牌快照，严禁在 CFunction 内分配句柄或重入 JS
+// 只读取包装对象的内部槽。临时句柄在快照返回前释放。
 inline bool snapshot_fast_vec_receiver(
     V8TypedObjectArena *arena,
     v8::Local<v8::Object> receiver,
@@ -141,6 +144,7 @@ inline bool snapshot_fast_vec_receiver(
       receiver->InternalFieldCount() < GODOTTSX_TYPED_OBJECT_TOKEN_FIELD_COUNT) {
     return false;
   }
+  v8::HandleScope handles(v8::Isolate::GetCurrent());
 #if GODOTTSX_NATIVE_CALL_SPEED
   void *locator = receiver->GetAlignedPointerFromInternalField(0);
   if (locator == nullptr) return false;
@@ -236,32 +240,44 @@ inline GodotTSXEngineMethodHandleV1 resolve_fast_vec_method_and_receiver(
       slot.rx_cid == validated.class_id &&
       slot.decl_cid == decl_cid &&
       slot.mid == mid &&
-      slot.sig_kind == sig_kind &&
-      slot.engine_method != nullptr) {
+      slot.sig_kind == sig_kind) {
+    if (slot.engine_method == nullptr) return nullptr;
     validated.registry->note_generated_method_dispatch();
     out_engine_obj = engine_obj;
     if (out_value_kind != nullptr) *out_value_kind = slot.value_kind;
     return slot.engine_method;
   }
 
-  if (!validated.registry->is_typed_class_compatible(validated.class_id, decl_cid)) {
+#if GODOTTSX_ENABLE_TEST_PROBES
+  ++st->vector_plan_lookups;
+#endif
+  const auto cache_rejection = [&]() -> GodotTSXEngineMethodHandleV1 {
+    slot = {};
+    slot.reg = validated.registry;
+    slot.rx_cid = validated.class_id;
+    slot.decl_cid = decl_cid;
+    slot.mid = mid;
+    slot.sig_kind = sig_kind;
     return nullptr;
+  };
+  if (!validated.registry->is_typed_class_compatible(validated.class_id, decl_cid)) {
+    return cache_rejection();
   }
   if (validated.registry->typed_method_disposal_mode(decl_cid, mid) !=
       GodotTSXTypedDisposalMode::NONE) {
-    return nullptr;
+    return cache_rejection();
   }
 
   const GodotTSXBoundNativeMethodPlan *plan =
       validated.registry->resolve_native_method_plan(decl_cid, mid, decl_cid);
   if (plan == nullptr || plan->engine_method == nullptr ||
       plan->spec == nullptr || plan->spec->signature == nullptr) {
-    return nullptr;
+    return cache_rejection();
   }
 
   const GodotTSXNativeSignaturePlan &sig = *plan->spec->signature;
   if (plan->spec->required_argument_count != sig.argument_count) {
-    return nullptr;
+    return cache_rejection();
   }
 
   bool sig_ok = false;
@@ -304,7 +320,7 @@ inline GodotTSXEngineMethodHandleV1 resolve_fast_vec_method_and_receiver(
       sig_ok = false;
       break;
   }
-  if (!sig_ok) return nullptr;
+  if (!sig_ok) return cache_rejection();
 
   slot.reg = validated.registry;
   slot.rx_cid = validated.class_id;
@@ -400,19 +416,6 @@ inline int32_t exec_fast_get_vec2(
   return 1;
 }
 
-int32_t v8_fast_c_set_vec3(
-    v8::Local<v8::Object>,
-    v8::Local<v8::Value> node_val,
-    uint32_t decl_cid,
-    uint32_t mid,
-    double x,
-    double y,
-    double z,
-    v8::FastApiCallbackOptions &opts) {
-  return exec_fast_set_vec3(
-      extract_fast_vec_bridge_state(opts.data), node_val, decl_cid, mid, x, y, z);
-}
-
 void v8_slow_set_vec3(const v8::FunctionCallbackInfo<v8::Value> &args) {
   if (args.Length() != 6 || !args[1]->IsUint32() || !args[2]->IsUint32() ||
       !args[3]->IsNumber() || !args[4]->IsNumber() || !args[5]->IsNumber()) {
@@ -449,18 +452,6 @@ void v8_slow_get_vec3(const v8::FunctionCallbackInfo<v8::Value> &args) {
       args[0],
       args[1].As<v8::Uint32>()->Value(),
       args[2].As<v8::Uint32>()->Value()));
-}
-
-int32_t v8_fast_c_set_vec2(
-    v8::Local<v8::Object>,
-    v8::Local<v8::Value> node_val,
-    uint32_t decl_cid,
-    uint32_t mid,
-    double x,
-    double y,
-    v8::FastApiCallbackOptions &opts) {
-  return exec_fast_set_vec2(
-      extract_fast_vec_bridge_state(opts.data), node_val, decl_cid, mid, x, y);
 }
 
 void v8_slow_set_vec2(const v8::FunctionCallbackInfo<v8::Value> &args) {
@@ -595,20 +586,6 @@ inline int32_t exec_fast_get_vec4(
     default:
       return 0;
   }
-}
-
-int32_t v8_fast_c_set_vec4(
-    v8::Local<v8::Object>,
-    v8::Local<v8::Value> node_val,
-    uint32_t decl_cid,
-    uint32_t mid,
-    double c0,
-    double c1,
-    double c2,
-    double c3,
-    v8::FastApiCallbackOptions &opts) {
-  return exec_fast_set_vec4(
-      extract_fast_vec_bridge_state(opts.data), node_val, decl_cid, mid, c0, c1, c2, c3);
 }
 
 void v8_slow_set_vec4(const v8::FunctionCallbackInfo<v8::Value> &args) {
@@ -1715,11 +1692,8 @@ void install_v8_fast_vector_transform_bridge(
   const auto ro_attrs = static_cast<v8::PropertyAttribute>(
       v8::ReadOnly | v8::DontDelete | v8::DontEnum);
 
-  static const v8::CFunction cf_sv3 = v8::CFunction::Make(v8_fast_c_set_vec3);
   static const v8::CFunction cf_gv3 = v8::CFunction::Make(v8_fast_c_get_vec3);
-  static const v8::CFunction cf_sv2 = v8::CFunction::Make(v8_fast_c_set_vec2);
   static const v8::CFunction cf_gv2 = v8::CFunction::Make(v8_fast_c_get_vec2);
-  static const v8::CFunction cf_sv4 = v8::CFunction::Make(v8_fast_c_set_vec4);
   static const v8::CFunction cf_gv4 = v8::CFunction::Make(v8_fast_c_get_vec4);
   static const v8::CFunction cf_csn1_b = v8::CFunction::Make(v8_fast_c_call_sn1_bool);
   static const v8::CFunction cf_csn1_i = v8::CFunction::Make(v8_fast_c_call_sn1_int);
@@ -1744,11 +1718,22 @@ void install_v8_fast_vector_transform_bridge(
         ro_attrs);
   };
 
-  bind_fn("sv3", v8_slow_set_vec3, 6, &cf_sv3);
+  // Godot setters may deliver synchronous signals or notifications back into JavaScript.
+  // Only ordinary V8 callbacks may run these engine calls.
+  bind_fn("sv3", v8_slow_set_vec3, 6, nullptr);
   bind_fn("gv3", v8_slow_get_vec3, 3, &cf_gv3);
-  bind_fn("sv2", v8_slow_set_vec2, 5, &cf_sv2);
+  bind_fn("sv2", v8_slow_set_vec2, 5, nullptr);
   bind_fn("gv2", v8_slow_get_vec2, 3, &cf_gv2);
-  bind_fn("sv4", v8_slow_set_vec4, 7, &cf_sv4);
+  bind_fn("sv4", v8_slow_set_vec4, 7, nullptr);
+#if GODOTTSX_ENABLE_TEST_PROBES
+  bind_fn("vectorPlanLookups", [](const v8::FunctionCallbackInfo<v8::Value> &args) {
+    const auto *state = extract_fast_vec_bridge_state(args.Data());
+    args.GetReturnValue().Set(static_cast<double>(state->vector_plan_lookups));
+  }, 0, nullptr);
+  bind_fn("localHandleCount", [](const v8::FunctionCallbackInfo<v8::Value> &args) {
+    args.GetReturnValue().Set(v8::HandleScope::NumberOfHandles(args.GetIsolate()));
+  }, 0, nullptr);
+#endif
   bind_fn("gv4", v8_slow_get_vec4, 3, &cf_gv4);
   bind_fn("isn", v8_intern_string_name_literal, 1, nullptr);
   bind_fn("csn1_b", v8_slow_call_sn1_bool, 4, &cf_csn1_b);

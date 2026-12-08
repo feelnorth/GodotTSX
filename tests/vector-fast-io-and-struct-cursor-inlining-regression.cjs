@@ -3,6 +3,7 @@
 
 // 验证编译期逃逸安全 Node2D/Node3D 向量直传与 defineStruct 游标静默内联门禁
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 
@@ -89,6 +90,18 @@ function checkSharedScratchReads(sdk) {
 async function main() {
   const sdk = await import(pathToFileURL(path.join(root, "dist/js-core/index.js")).href);
   checkSharedScratchReads(sdk);
+  const bridge = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/v8/v8_fast_vector_bridge.cpp"), "utf8");
+  for (const dim of [2, 3, 4]) {
+    assert.ok(bridge.includes(`bind_fn("sv${dim}", v8_slow_set_vec${dim}, ${dim + 3}, nullptr)`),
+      "可能触发同步通知的 setter 必须使用普通 V8 回调");
+  }
+  const control = scalarizeTsVectorSource({ ts, repoRoot: root, fileName: "Layout.ts",
+    sourceText: `import { Control, Vector2, GodotBehaviour, gdclass } from "godottsx/godot";
+    @gdclass({ name: "Layout", base: "Control" })
+    export class Layout extends GodotBehaviour<Control> {
+      move(x: number): void { this.owner.position = new Vector2(x, 2); }
+    }` });
+  assert.doesNotMatch(control.code, /_jbvf\.sv2\(/, "带有可选 keep_offsets 的 setter 应保留普通调用");
   const { Vector2, Vector3, defineStruct } = sdk;
 
   // ==========================================================================
