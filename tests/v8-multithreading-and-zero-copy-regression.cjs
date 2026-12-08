@@ -455,8 +455,20 @@ function verifyDemoProfileSwitch(tempBase) {
       }));
     }
   }
+  const shippingDir = path.join(tempBase, ".generated-checks/native-runtime-shipping/windows");
+  for (const [profile, variant] of [["compact", "release-v8-shipping"], ["speed", "release-v8-speed-shipping"]]) {
+    const source = path.join(shippingDir, variant, "godottsx_runtime.dll");
+    fs.mkdirSync(path.dirname(source), { recursive: true });
+    fs.writeFileSync(source, profile);
+    fs.writeFileSync(source + ".provenance.json", JSON.stringify({
+      artifactSha256: crypto.createHash("sha256").update(profile).digest("hex"),
+    }));
+  }
   for (const profile of ["speed", "compact"]) {
     syncRuntimeBinaries(tempBase, demo, profile);
+    const shippingDll = path.join(bin, "windows/shipping", profile, "godottsx_runtime.dll");
+    const shippingHash = crypto.createHash("sha256").update(fs.readFileSync(shippingDll)).digest("hex");
+    assert.equal(JSON.parse(fs.readFileSync(shippingDll + ".provenance.json")).artifactSha256, shippingHash);
     for (const [platform, name] of files) {
       const canonical = path.join(bin, platform, "release-v8", name);
       assert.equal(fs.readFileSync(canonical, "utf8"), "compact" + name);

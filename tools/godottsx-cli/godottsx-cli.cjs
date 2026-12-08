@@ -287,14 +287,18 @@ function syncRuntimeBinaries(sourceRepo, projectDir, bindingProfile) {
     path.join(demoRuntimeBin, "web/release/godottsx_runtime.wasm"),
     path.join(targetBinRoot, "web/release/godottsx_runtime.wasm"),
   ]);
-  copies.push([
-    path.join(sourceRepo, ".generated-checks/native-runtime-shipping/windows/release-v8-shipping/godottsx_runtime.dll"),
-    path.join(targetBinRoot, "windows/shipping/compact/godottsx_runtime.dll"),
-  ]);
-  copies.push([
-    path.join(sourceRepo, ".generated-checks/native-runtime-shipping/windows/release-v8-speed-shipping/godottsx_runtime.dll"),
-    path.join(targetBinRoot, "windows/shipping/speed/godottsx_runtime.dll"),
-  ]);
+  const shippingRoot = path.join(sourceRepo, ".generated-checks/native-runtime-shipping/windows");
+  for (const [profile, variant] of [["compact", "release-v8-shipping"], ["speed", "release-v8-speed-shipping"]]) {
+    const source = path.join(shippingRoot, variant, "godottsx_runtime.dll");
+    if (!fs.existsSync(source)) continue;
+    const installed = path.join(targetBinRoot, "windows/shipping", profile, "godottsx_runtime.dll");
+    copies.push([source, installed]);
+    if (fs.existsSync(source + ".provenance.json")) {
+      copies.push([source + ".provenance.json", installed + ".provenance.json"]);
+    } else if (fs.existsSync(installed + ".provenance.json") || isDemo) {
+      throw new Error(`Missing ${profile} shipping provenance: ${source}.provenance.json`);
+    }
+  }
 
   for (const [src, dst] of copies) {
     if (!fs.existsSync(src)) continue;
