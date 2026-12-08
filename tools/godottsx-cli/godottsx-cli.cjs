@@ -238,46 +238,33 @@ function syncCommonJsSdkInto(targetSdkParentDir, bindingProfile, options = {}) {
   }
 }
 
-function syncBinariesAndEditor(projectDir, bindingProfile) {
+function syncRuntimeBinaries(sourceRepo, projectDir, bindingProfile) {
   const updated = [];
-  const demoRuntimeBin = path.join(repoRoot, "godot-js-bridge-demo/addons/godottsx_runtime/bin");
+  const demoProject = path.join(sourceRepo, "godot-js-bridge-demo");
+  const demoRuntimeBin = path.join(demoProject, "addons/godottsx_runtime/bin");
   const targetBinRoot = path.join(projectDir, "addons/godottsx_runtime/bin");
   const copies = [];
 
-  if (bindingProfile === "speed") {
-    copies.push([
-      path.join(repoRoot, ".generated-checks/native-runtime-speed/windows/release-v8-speed/godottsx_runtime.dll"),
-      path.join(targetBinRoot, "windows/release-v8/godottsx_runtime.dll"),
-    ]);
-    copies.push([
-      path.join(repoRoot, ".generated-checks/native-runtime-speed/windows/release-v8-speed/godottsx_runtime.dll.provenance.json"),
-      path.join(targetBinRoot, "windows/release-v8/godottsx_runtime.dll.provenance.json"),
-    ]);
-    copies.push([
-      path.join(repoRoot, ".generated-checks/native-runtime-speed/android/release-v8-speed/arm64/libgodottsx_runtime.so"),
-      path.join(targetBinRoot, "android/release-v8/arm64/libgodottsx_runtime.so"),
-    ]);
-    copies.push([
-      path.join(repoRoot, ".generated-checks/native-runtime-speed/android/release-v8-speed/x86_64/libgodottsx_runtime.so"),
-      path.join(targetBinRoot, "android/release-v8/x86_64/libgodottsx_runtime.so"),
-    ]);
-  } else {
-    copies.push([
-      path.join(demoRuntimeBin, "windows/release-v8/godottsx_runtime.dll"),
-      path.join(targetBinRoot, "windows/release-v8/godottsx_runtime.dll"),
-    ]);
-    copies.push([
-      path.join(demoRuntimeBin, "windows/release-v8/godottsx_runtime.dll.provenance.json"),
-      path.join(targetBinRoot, "windows/release-v8/godottsx_runtime.dll.provenance.json"),
-    ]);
-    copies.push([
-      path.join(demoRuntimeBin, "android/release-v8/arm64/libgodottsx_runtime.so"),
-      path.join(targetBinRoot, "android/release-v8/arm64/libgodottsx_runtime.so"),
-    ]);
-    copies.push([
-      path.join(demoRuntimeBin, "android/release-v8/x86_64/libgodottsx_runtime.so"),
-      path.join(targetBinRoot, "android/release-v8/x86_64/libgodottsx_runtime.so"),
-    ]);
+  const isDemo = path.relative(fs.realpathSync(demoProject), fs.realpathSync(projectDir)) === "";
+  const speed = bindingProfile === "speed";
+  const sourceRoot = speed ? path.join(sourceRepo, ".generated-checks/native-runtime-speed") : demoRuntimeBin;
+  const variantDir = speed ? "release-v8-speed" : "release-v8";
+  const runtimeFiles = [
+    ["windows", "godottsx_runtime.dll", ["release", "debug"]],
+    ["android", "arm64/libgodottsx_runtime.so", ["release"]],
+    ["android", "x86_64/libgodottsx_runtime.so", ["release"]],
+  ];
+  for (const [platform, name, activeDirs] of runtimeFiles) {
+    const source = path.join(sourceRoot, platform, variantDir, name);
+    for (const suffix of ["", ".provenance.json"]) {
+      if (!fs.existsSync(source + suffix)) throw new Error(`Missing ${bindingProfile} runtime file: ${source}${suffix}`);
+    }
+    // 仓库演示工程的 release-v8 同时是所有 compact 工程的安装来源。
+    if (!isDemo) {
+      const installedVariant = path.join(targetBinRoot, platform, "release-v8", name);
+      copies.push([source, installedVariant], [source + ".provenance.json", installedVariant + ".provenance.json"]);
+    }
+    for (const dir of activeDirs) copies.push([source, path.join(targetBinRoot, platform, dir, name)]);
   }
 
   copies.push([
@@ -285,11 +272,11 @@ function syncBinariesAndEditor(projectDir, bindingProfile) {
     path.join(targetBinRoot, "web/release/godottsx_runtime.wasm"),
   ]);
   copies.push([
-    path.join(repoRoot, ".generated-checks/native-runtime-shipping/windows/release-v8-shipping/godottsx_runtime.dll"),
+    path.join(sourceRepo, ".generated-checks/native-runtime-shipping/windows/release-v8-shipping/godottsx_runtime.dll"),
     path.join(targetBinRoot, "windows/shipping/compact/godottsx_runtime.dll"),
   ]);
   copies.push([
-    path.join(repoRoot, ".generated-checks/native-runtime-shipping/windows/release-v8-speed-shipping/godottsx_runtime.dll"),
+    path.join(sourceRepo, ".generated-checks/native-runtime-shipping/windows/release-v8-speed-shipping/godottsx_runtime.dll"),
     path.join(targetBinRoot, "windows/shipping/speed/godottsx_runtime.dll"),
   ]);
 
@@ -298,18 +285,17 @@ function syncBinariesAndEditor(projectDir, bindingProfile) {
     copyFileSafeOnWindows(src, dst);
     updated.push(path.relative(projectDir, dst).replace(/\\/g, "/"));
   }
+  return updated;
+}
 
-  // Keep windows/release and windows/debug DLLs aligned when present so Editor + F5 load identical V8 runtime
-  const activeWinDll = path.join(targetBinRoot, "windows/release-v8/godottsx_runtime.dll");
-  if (fs.existsSync(activeWinDll)) {
-    for (const legacySub of ["windows/release/godottsx_runtime.dll", "windows/debug/godottsx_runtime.dll"]) {
-      const legacyDst = path.join(targetBinRoot, legacySub);
-      if (path.resolve(activeWinDll) !== path.resolve(legacyDst)) {
-        copyFileSafeOnWindows(activeWinDll, legacyDst);
-      }
-    }
-  }
-
+function syncBinariesAndEditor(projectDir, bindingProfile) {
+  const selectionPath = path.join(projectDir, "addons/godottsx_runtime/native-runtime-selection.json");
+  const selection = fs.existsSync(selectionPath)
+    ? JSON.parse(fs.readFileSync(selectionPath, "utf8"))
+    : { engine: "v8", typedHostMode: "public-gdextension" };
+  const updated = syncRuntimeBinaries(repoRoot, projectDir, bindingProfile);
+  const demoProject = path.join(repoRoot, "godot-js-bridge-demo");
+  const isDemo = path.relative(fs.realpathSync(demoProject), fs.realpathSync(projectDir)) === "";
   const gdextTarget = path.join(projectDir, "addons/godottsx_runtime/godottsx_runtime.gdextension");
   if (fs.existsSync(gdextTarget)) {
     const rawExt = fs.readFileSync(gdextTarget, "utf8");
@@ -323,10 +309,10 @@ function syncBinariesAndEditor(projectDir, bindingProfile) {
   const editorSrc = path.join(repoRoot, "godot-js-bridge-demo/addons/godottsx_editor");
   const editorDst = path.join(projectDir, "addons/godottsx_editor");
   if (fs.existsSync(editorSrc)) {
-    if (path.resolve(editorSrc) !== path.resolve(editorDst)) {
+    if (!isDemo) {
       copyTree(editorSrc, editorDst);
     }
-    if (path.resolve(projectDir) !== path.resolve(repoRoot) && path.resolve(projectDir) !== path.resolve(repoRoot, "godot-js-bridge-demo")) {
+    if (!isDemo && path.resolve(projectDir) !== path.resolve(repoRoot)) {
       fs.writeFileSync(
         path.join(editorDst, "godottsx_cli_hint.json"),
         JSON.stringify({ cliPath: path.join(repoRoot, "tools/godottsx-cli/godottsx-cli.cjs").replace(/\\/g, "/") }, null, 2) + "\n",
@@ -382,6 +368,11 @@ function syncBinariesAndEditor(projectDir, bindingProfile) {
     "utf8",
   );
   updated.push("libs/godottsx/");
+  if (selection.bindingProfile !== bindingProfile) {
+    selection.bindingProfile = bindingProfile;
+    writeFileIfChanged(selectionPath, JSON.stringify(selection, null, 2) + "\n");
+    updated.push("addons/godottsx_runtime/native-runtime-selection.json");
+  }
   return { updated, gitRev };
 }
 
@@ -628,29 +619,9 @@ function resolveTypeScriptCompiler(projectDir) {
   throw new Error("未找到 esbuild 或 typescript 编译器，请先安装其中之一。");
 }
 
-function ensureNativeRuntimeSelection(projectDir, bindingProfile) {
-  const selDst = path.join(projectDir, "addons/godottsx_runtime/native-runtime-selection.json");
-  if (!fs.existsSync(selDst)) {
-    fs.mkdirSync(path.dirname(selDst), { recursive: true });
-    fs.writeFileSync(
-      selDst,
-      JSON.stringify(
-        {
-          engine: "v8",
-          typedHostMode: "public-gdextension",
-          bindingProfile,
-        },
-        null,
-        2,
-      ) + "\n",
-      "utf8",
-    );
-  }
-}
-
 function cmdInit(flags) {
   const projectDir = path.resolve(String(flags.project || process.cwd()));
-  const bindingProfile = flags.profile === "speed" ? "speed" : "compact";
+  const bindingProfile = resolveProjectBindingProfile(projectDir, flags.profile);
   if (!fs.existsSync(projectDir)) {
     throw new Error(`项目目录不存在：${projectDir}`);
   }
@@ -661,9 +632,6 @@ function cmdInit(flags) {
     fs.mkdirSync(path.dirname(gdextDst), { recursive: true });
     fs.copyFileSync(gdextSrc, gdextDst);
   }
-  ensureNativeRuntimeSelection(projectDir, bindingProfile);
-
-  ensureNativeRuntimeSelection(projectDir, bindingProfile);
   const syncRes = syncBinariesAndEditor(projectDir, bindingProfile);
   const launchPath = writeVscodeDebugLaunchConfig(projectDir);
 
@@ -693,11 +661,10 @@ function cmdInit(flags) {
 
 function cmdUpgrade(flags) {
   const projectDir = path.resolve(String(flags.project || process.cwd()));
-  const bindingProfile = flags.profile === "speed" ? "speed" : "compact";
+  const bindingProfile = resolveProjectBindingProfile(projectDir, flags.profile);
   if (!fs.existsSync(projectDir)) {
     throw new Error(`项目目录不存在：${projectDir}`);
   }
-  ensureNativeRuntimeSelection(projectDir, bindingProfile);
   const syncRes = syncBinariesAndEditor(projectDir, bindingProfile);
   ensureProjectTsConfig(projectDir);
   let launchPath = "";
@@ -3639,6 +3606,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+  syncRuntimeBinaries,
   parseCliArgs,
   runBundleOnce,
   runProtectBundle,

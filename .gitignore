@@ -32,6 +32,7 @@ native/**/.sconsign.dblite
 native/**/*.o
 native/**/*.os
 native/**/*.obj
+/*.obj
 native/**/*.exp
 native/**/*.lib
 godot-js-bridge-demo/addons/godottsx_runtime/bin/ios/

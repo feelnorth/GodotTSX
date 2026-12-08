@@ -16,7 +16,7 @@ const {
 const {
   runBundleOnce,
   runExportWindows,
-  syncBinariesAndEditor,
+  syncRuntimeBinaries,
 } = require("../tools/godottsx-cli/godottsx-cli.cjs");
 
 function createMultithreadFixtureProject(projDir, profile) {
@@ -32,7 +32,7 @@ function createMultithreadFixtureProject(projDir, profile) {
 
   fs.writeFileSync(
     path.join(projDir, "addons/godottsx_runtime/native-runtime-selection.json"),
-    JSON.stringify({ engine: "v8", typedHostMode: "public-gdextension", bindingProfile: profile }, null, 2) + "\n",
+    JSON.stringify({ engine: "v8", typedHostMode: "public-gdextension", bindingProfile: "speed" }, null, 2) + "\n",
     "utf8",
   );
   fs.writeFileSync(
@@ -437,6 +437,33 @@ function createMultithreadFixtureProject(projDir, profile) {
   );
 }
 
+function verifyDemoProfileSwitch(tempBase) {
+  const demo = path.join(tempBase, "godot-js-bridge-demo");
+  const bin = path.join(demo, "addons/godottsx_runtime/bin");
+  const speed = path.join(tempBase, ".generated-checks/native-runtime-speed");
+  const files = [["windows", "godottsx_runtime.dll"], ["android", "arm64/libgodottsx_runtime.so"],
+    ["android", "x86_64/libgodottsx_runtime.so"]];
+  for (const [platform, name] of files) {
+    for (const [rootDir, variant, profile] of [[bin, "release-v8", "compact"], [speed, "release-v8-speed", "speed"]]) {
+      const source = path.join(rootDir, platform, variant, name);
+      fs.mkdirSync(path.dirname(source), { recursive: true });
+      fs.writeFileSync(source, profile + name);
+      fs.writeFileSync(source + ".provenance.json", JSON.stringify({ profile }));
+    }
+  }
+  for (const profile of ["speed", "compact"]) {
+    syncRuntimeBinaries(tempBase, demo, profile);
+    for (const [platform, name] of files) {
+      const canonical = path.join(bin, platform, "release-v8", name);
+      assert.equal(fs.readFileSync(canonical, "utf8"), "compact" + name);
+      assert.equal(JSON.parse(fs.readFileSync(canonical + ".provenance.json", "utf8")).profile, "compact");
+      for (const dir of platform === "windows" ? ["release", "debug"] : ["release"]) {
+        assert.equal(fs.readFileSync(path.join(bin, platform, dir, name), "utf8"), profile + name);
+      }
+    }
+  }
+}
+
 async function main() {
   const godotEditorExe = resolveGodotEditorExecutable();
   const templateExe = resolveWindowsReleaseTemplateExe();
@@ -445,11 +472,35 @@ async function main() {
 
   const tempBase = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-mt-suite-"));
   try {
+    verifyDemoProfileSwitch(tempBase);
     for (const profile of ["compact", "speed"]) {
       const projDir = path.join(tempBase, `proj-${profile}`);
       createMultithreadFixtureProject(projDir, profile);
-
-      syncBinariesAndEditor(projDir, profile);
+      const cli = path.join(root, "tools/godottsx-cli/godottsx-cli.cjs");
+      const syncArgs = profile === "compact" ? ["init", "--profile", "compact"] : ["upgrade"];
+      childProcess.execFileSync(process.execPath, [cli, ...syncArgs, "--project", projDir], { windowsHide: true });
+      const addon = "addons/godottsx_runtime";
+      const selected = JSON.parse(fs.readFileSync(path.join(projDir, addon, "native-runtime-selection.json"), "utf8"));
+      assert.equal(selected.bindingProfile, profile);
+      const manifest = fs.readFileSync(path.join(projDir, addon, "godottsx_runtime.gdextension"), "utf8");
+      const libs = new Map([...manifest.matchAll(/^((?:windows|android)\.[\w.]+)\s*=\s*"res:\/\/([^"]+)"/gm)]
+        .map(([, key, rel]) => [key, rel]));
+      for (const platformAbi of ["windows.x86_64", "android.arm64", "android.x86_64"]) {
+        const [platform, abi] = platformAbi.split(".");
+        for (const mode of ["debug", "release"]) assert.ok(libs.has(`${platform}.${mode}.${abi}`), `${platform} ${mode} ${abi}`);
+      }
+      const sourceRoot = profile === "speed"
+        ? path.join(root, ".generated-checks/native-runtime-speed")
+        : path.join(root, "godot-js-bridge-demo", addon, "bin");
+      const variant = profile === "speed" ? "release-v8-speed" : "release-v8";
+      for (const [key, rel] of libs) {
+        const tags = key.split(".");
+        const file = tags[0] === "windows" ? "godottsx_runtime.dll" : path.join(tags.at(-1), "libgodottsx_runtime.so");
+        const source = path.join(sourceRoot, tags[0], variant, file);
+        const provenance = JSON.parse(fs.readFileSync(source + ".provenance.json", "utf8"));
+        assert.equal(crypto.createHash("sha256").update(fs.readFileSync(path.join(projDir, rel))).digest("hex"),
+          provenance.artifactSha256, `${profile} ${key} ${rel}`);
+      }
       await runBundleOnce(projDir, {
         profile,
         release: false,
