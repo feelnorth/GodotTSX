@@ -29,14 +29,20 @@ async function verify(profile, modes) {
     write("scripts/InputProbe.ts", `import { GodotBehaviour, Node, Sprite2D, Vector2, gdclass } from "godottsx/godot";
 @gdclass({name:"InputProbe", base:"Node"})
 export class InputProbe extends GodotBehaviour<Node> {
-  _ready(): void {
-    const sprite = new Sprite2D();
-    this.getNativeNode<Node>().addChild(sprite);
-    const disconnect = this.listenSignal(sprite, "item_rect_changed", () => {
-      console.log("RECT_CHANGED=" + sprite.offset.x);
-    });
-    sprite.offset = new Vector2(3, 0);
-    disconnect();
+  checkRectSignal(): number {
+    try {
+      const sprite = new Sprite2D();
+      this.getNativeNode<Node>().addChild(sprite);
+      const disconnect = this.listenSignal(sprite, "item_rect_changed", () => {
+        console.log("RECT_CHANGED=" + sprite.offset.x);
+      });
+      sprite.offset = new Vector2(3, 0);
+      disconnect();
+      return sprite.offset.x;
+    } catch (error) {
+      console.log("RECT_ERROR=" + error);
+      throw error;
+    }
   }
   _input(event: any): void {
     if (typeof event !== "object") { console.log("INPUT_EVENT=" + typeof event); return; }
@@ -119,6 +125,7 @@ func _process(_dt):
 	if frames == 3:
 		$UpdateOnly.notification(NOTIFICATION_PROCESS)
 	if frames == 5:
+		print("RECT_OFFSET=", $InputProbe.call("checkRectSignal"))
 		var key := InputEventKey.new()
 		key.keycode = KEY_A
 		key.pressed = true
@@ -195,6 +202,7 @@ ${names.map((name, i) => `[node name="${name}" type="Node" parent="."]\nscript =
       assert.equal(run.status, 0, log);
       const events = [...log.matchAll(/INPUT_EVENT=([^\r\n]*)/g)].map(m => m[1]);
       assert.deepEqual(events, ["key/65/true", "mouse/2/true"], profile + " " + mode + "\n" + log);
+      assert.match(log, /RECT_OFFSET=3(?:\.0)?(?:\r?\n|$)/, log);
       assert.deepEqual([...log.matchAll(/RECT_CHANGED=([^\r\n]*)/g)].map(m => m[1]), ["3"], log);
       const migrated = [...log.matchAll(/MIGRATED=([^\r\n]*)/g)].map(m => m[1]);
       assert.deepEqual(migrated.slice(0, 2), ["awake", "start"], log);
