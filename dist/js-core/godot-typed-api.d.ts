@@ -38,7 +38,8 @@ export interface NativeTypedGodotObject {
     freeze?: boolean;
     linearVelocity?: Vector3 | GodotVariant;
     resourcePath?: string;
-    call(methodId: number, ...args: readonly GodotTypedValue[]): GodotVariant;
+    call(methodName: string, ...args: readonly GodotTypedValue[]): GodotVariant;
+    __godottsxCallById(methodId: number, ...args: readonly GodotTypedValue[]): GodotVariant;
     getProperty?(propertyId: number): GodotVariant;
     setProperty?(propertyId: number, value: GodotTypedValue): GodotVariant;
     connectSignal?(signalId: number, callbackId: string): GodotVariant;

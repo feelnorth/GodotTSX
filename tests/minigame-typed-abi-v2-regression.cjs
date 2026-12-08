@@ -501,18 +501,18 @@ assert.throws(
   const fastBridge = sharedSdk.createTypedAbiBridge({ module: fastModule });
   const handleObj = fastBridge.wrapTypedObject(10, 5);
   assert.strictEqual(fastBridge.wrapTypedObject(10, 5), handleObj, "WeakRef wrapper cache must reuse frozen wrapper");
-  assert.equal(handleObj.call(1), 99);
-  assert.equal(handleObj.call(2, fastBridge.wrapTypedObject(12, 7)), null);
-  assert.deepEqual(handleObj.call(3, { x: 1, y: 2, z: 3 }), { x: 2, y: 4, z: 6 });
-  assert.equal(handleObj.call(4, true), true);
-  assert.equal(handleObj.call(5, 5), 15);
-  assert.equal(handleObj.call(6, 2.5), 3.0);
-  const strObjRes = handleObj.call(7, "ball_99");
+  assert.equal(handleObj.__godottsxCallById(1), 99);
+  assert.equal(handleObj.__godottsxCallById(2, fastBridge.wrapTypedObject(12, 7)), null);
+  assert.deepEqual(handleObj.__godottsxCallById(3, { x: 1, y: 2, z: 3 }), { x: 2, y: 4, z: 6 });
+  assert.equal(handleObj.__godottsxCallById(4, true), true);
+  assert.equal(handleObj.__godottsxCallById(5, 5), 15);
+  assert.equal(handleObj.__godottsxCallById(6, 2.5), 3.0);
+  const strObjRes = handleObj.__godottsxCallById(7, "ball_99");
   assert.equal(strObjRes.objectHandle, 88);
   assert.equal(strObjRes.classId, 7);
-  assert.deepEqual(handleObj.call(8, { x: 3, y: 4 }), { x: 6, y: 8 });
-  assert.deepEqual(handleObj.call(9, 10, 2.5), { __godotType: "Quaternion", x: 10, y: 2.5, z: 1, w: 1 });
-  assert.deepEqual(handleObj.call(10, { x: 0.1, y: 0.2, z: 0.3 }, { x: 0.2, y: 0.3, z: 0.4 }), {
+  assert.deepEqual(handleObj.__godottsxCallById(8, { x: 3, y: 4 }), { x: 6, y: 8 });
+  assert.deepEqual(handleObj.__godottsxCallById(9, 10, 2.5), { __godotType: "Quaternion", x: 10, y: 2.5, z: 1, w: 1 });
+  assert.deepEqual(handleObj.__godottsxCallById(10, { x: 0.1, y: 0.2, z: 0.3 }, { x: 0.2, y: 0.3, z: 0.4 }), {
     r: 0.1 + 0.2,
     g: 0.2 + 0.3,
     b: 0.3 + 0.4,

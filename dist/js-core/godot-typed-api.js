@@ -6,7 +6,7 @@ var __classPrivateFieldGet = (this && this.__classPrivateFieldGet) || function (
 var _MemoryTypedBindingBridge_instances, _MemoryTypedBindingBridge_callTypedMethod, _MemoryTypedBindingBridge_getTypedProperty, _MemoryTypedBindingBridge_setTypedProperty, _MemoryTypedBindingBridge_connectTypedSignal, _MemoryTypedBindingBridge_isTypedSignalConnected, _MemoryTypedBindingBridge_disconnectTypedSignal, _MemoryTypedBindingBridge_signalConnectionKey, _MemoryTypedBindingBridge_releaseObjectSignalConnections;
 import { getGodotRuntimeBridge, registerGodotRuntimeBridgeSync, setGodotRuntimeBridge, } from "./godot-runtime-context.js";
 import { materializeTypedObject } from "./godot-typed-internal.js";
-import { GODOT_TYPED_SIGNAL_CALLBACK_IDENTITY_IDS } from "./generated/godot.typed.ids.js";
+import { GODOT_TYPED_METHOD_IDS, GODOT_TYPED_SIGNAL_CALLBACK_IDENTITY_IDS } from "./generated/godot.typed.ids.js";
 function isGlobalDirectNativeObjectModeEnabled() {
     return (typeof __godottsxTypedGodot === "object" &&
         __godottsxTypedGodot !== null &&
@@ -1049,7 +1049,7 @@ export class TypedGodotObject {
     }
     callTypedMethod(methodId, args = []) {
         const typedArgs = args.map(normalizeTypedArgument);
-        return this.nativeObject.call(methodId, ...typedArgs);
+        return this.nativeObject.__godottsxCallById(methodId, ...typedArgs);
     }
     getDirectNativeObject() {
         return this.nativeObject;
@@ -1060,7 +1060,7 @@ export class TypedGodotObject {
         if (typeof direct === "function") {
             return direct.apply(this.nativeObject, typedArgs);
         }
-        return this.nativeObject.call(methodId, ...typedArgs);
+        return this.nativeObject.__godottsxCallById(methodId, ...typedArgs);
     }
     getTypedProperty(propertyId) {
         if (this.nativeObject.getProperty) {
@@ -1692,7 +1692,8 @@ export class MemoryTypedBindingBridge {
         this.constructedObjects.push({ classId, className });
         let freed = false;
         const object = {
-            call: (methodId, ...args) => __classPrivateFieldGet(this, _MemoryTypedBindingBridge_instances, "m", _MemoryTypedBindingBridge_callTypedMethod).call(this, classId, methodId, args),
+            call: (method, ...args) => __classPrivateFieldGet(this, _MemoryTypedBindingBridge_instances, "m", _MemoryTypedBindingBridge_callTypedMethod).call(this, classId, GODOT_TYPED_METHOD_IDS["Object.call"], [method, ...args]),
+            __godottsxCallById: (methodId, ...args) => __classPrivateFieldGet(this, _MemoryTypedBindingBridge_instances, "m", _MemoryTypedBindingBridge_callTypedMethod).call(this, classId, methodId, args),
             getProperty: (propertyId) => __classPrivateFieldGet(this, _MemoryTypedBindingBridge_instances, "m", _MemoryTypedBindingBridge_getTypedProperty).call(this, classId, propertyId),
             setProperty: (propertyId, value) => __classPrivateFieldGet(this, _MemoryTypedBindingBridge_instances, "m", _MemoryTypedBindingBridge_setTypedProperty).call(this, classId, propertyId, value),
             connectSignal: (signalId, callbackId) => __classPrivateFieldGet(this, _MemoryTypedBindingBridge_instances, "m", _MemoryTypedBindingBridge_connectTypedSignal).call(this, classId, objectIdentity, signalId, callbackId),

@@ -4,7 +4,7 @@ import {
   setGodotRuntimeBridge,
 } from "./godot-runtime-context.js";
 import { materializeTypedObject } from "./godot-typed-internal.js";
-import { GODOT_TYPED_SIGNAL_CALLBACK_IDENTITY_IDS } from "./generated/godot.typed.ids.js";
+import { GODOT_TYPED_METHOD_IDS, GODOT_TYPED_SIGNAL_CALLBACK_IDENTITY_IDS } from "./generated/godot.typed.ids.js";
 
 export type GodotInt64 = number | bigint;
 export type GodotVariant = unknown;
@@ -59,7 +59,8 @@ export interface NativeTypedGodotObject {
   freeze?: boolean;
   linearVelocity?: Vector3 | GodotVariant;
   resourcePath?: string;
-  call(methodId: number, ...args: readonly GodotTypedValue[]): GodotVariant;
+  call(methodName: string, ...args: readonly GodotTypedValue[]): GodotVariant;
+  __godottsxCallById(methodId: number, ...args: readonly GodotTypedValue[]): GodotVariant;
   getProperty?(propertyId: number): GodotVariant;
   setProperty?(propertyId: number, value: GodotTypedValue): GodotVariant;
   connectSignal?(signalId: number, callbackId: string): GodotVariant;
@@ -1841,7 +1842,7 @@ export class TypedGodotObject {
 
   protected callTypedMethod(methodId: number, args: readonly GodotTypedValue[] = []): GodotVariant {
     const typedArgs = args.map(normalizeTypedArgument);
-    return this.nativeObject.call(methodId, ...typedArgs);
+    return this.nativeObject.__godottsxCallById(methodId, ...typedArgs);
   }
 
   protected getDirectNativeObject(): NativeTypedGodotObject | undefined {
@@ -1858,7 +1859,7 @@ export class TypedGodotObject {
     if (typeof direct === "function") {
       return direct.apply(this.nativeObject, typedArgs);
     }
-    return this.nativeObject.call(methodId, ...typedArgs);
+    return this.nativeObject.__godottsxCallById(methodId, ...typedArgs);
   }
 
   protected getTypedProperty(propertyId: number): GodotVariant {
@@ -2630,7 +2631,9 @@ export class MemoryTypedBindingBridge implements NativeTypedBindingBridge {
     this.constructedObjects.push({ classId, className });
     let freed = false;
     const object = {
-      call: (methodId: number, ...args: readonly GodotTypedValue[]) =>
+      call: (method: string, ...args: readonly GodotTypedValue[]) =>
+        this.#callTypedMethod(classId, GODOT_TYPED_METHOD_IDS["Object.call"], [method, ...args]),
+      __godottsxCallById: (methodId: number, ...args: readonly GodotTypedValue[]) =>
         this.#callTypedMethod(classId, methodId, args),
       getProperty: (propertyId: number) => this.#getTypedProperty(classId, propertyId),
       setProperty: (propertyId: number, value: GodotTypedValue) =>

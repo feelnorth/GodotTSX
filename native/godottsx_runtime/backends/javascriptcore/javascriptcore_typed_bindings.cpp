@@ -3,6 +3,7 @@
 #include "../../core/godottsx_typed_call_frame.h"
 #include "../../core/godottsx_typed_class_id.h"
 #include "../../generated/godot_typed_bindings.h"
+#include "../../generated/godot_typed_binding_ids.h"
 
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/node3d.hpp>
@@ -1659,10 +1660,44 @@ JSValueRef make_jsc_typed_godot_object(
   JSObjectRef object = JSObjectMake(ctx, get_jsc_typed_godot_class(), object_private);
   JSObjectSetPrivate(object, object_private);
 
-  JSStringRef call_name = JSStringCreateWithUTF8CString("call");
+  JSStringRef call_name = JSStringCreateWithUTF8CString("__godottsxCallById");
   JSObjectRef call_function = JSObjectMakeFunctionWithCallback(ctx, call_name, jsc_typed_method_call);
   JSObjectSetProperty(ctx, object, call_name, call_function, kJSPropertyAttributeNone, nullptr);
   JSStringRelease(call_name);
+  JSStringRef dynamic_name = JSStringCreateWithUTF8CString("call");
+  JSObjectRef dynamic_function = JSObjectMakeFunctionWithCallback(ctx, dynamic_name,
+      [](JSContextRef ctx, JSObjectRef fn, JSObjectRef receiver, size_t argc, const JSValueRef argv[], JSValueRef *exception) -> JSValueRef {
+        if (argc == 0 || !JSValueIsString(ctx, argv[0])) {
+          throw_typed_error(ctx, exception, "JSB_TYPE_MISMATCH", "Object.call requires a Godot method name.");
+          return JSValueMakeUndefined(ctx);
+        }
+        auto *target = static_cast<JavaScriptCoreTypedGodotObjectPrivate *>(JSObjectGetPrivate(receiver));
+        if (target == nullptr || target->registry == nullptr || target->object_handle == 0) {
+          throw_typed_error(ctx, exception, "JSB_OBJECT_DISPOSED", "Object.call requires a live Godot object.");
+          return JSValueMakeUndefined(ctx);
+        }
+        Array values;
+        for (size_t i = 1; i < argc; ++i) {
+          const auto arg = jsc_value_to_typed_value(ctx, argv[i]);
+          if (arg.kind == GodotTSXTypedValueKind::OBJECT) {
+            values.push_back(target->registry->resolve_object_ptr(arg.object_handle, arg.object_class_id));
+          } else {
+            values.push_back(GodotTSXTypedValueCodec::to_variant(arg));
+          }
+        }
+        const GodotTSXTypedValue params[] = {
+            jsc_value_to_typed_value(ctx, argv[0]), GodotTSXTypedValueCodec::encode_variant(values)};
+        const auto result = target->registry->call_typed_method(
+            target->class_id, JSB_METHOD_OBJECT_CALLV, target->object_handle, params, 2);
+        if (result.error != GodotTSXTypedError::OK) {
+          const String code = GodotTSXTypedHandleStore::error_message(result.error);
+          throw_typed_error(ctx, exception, code, result.message.is_empty() ? code : result.message);
+          return JSValueMakeUndefined(ctx);
+        }
+        return typed_return_to_jsc_value(ctx, target->registry, result.value);
+      });
+  JSObjectSetProperty(ctx, object, dynamic_name, dynamic_function, kJSPropertyAttributeNone, nullptr);
+  JSStringRelease(dynamic_name);
 
   JSStringRef get_property_name = JSStringCreateWithUTF8CString("getProperty");
   JSObjectRef get_property_function = JSObjectMakeFunctionWithCallback(ctx, get_property_name, jsc_typed_property_get);

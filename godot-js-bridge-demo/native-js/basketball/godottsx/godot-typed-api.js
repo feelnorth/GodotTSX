@@ -1091,7 +1091,7 @@ class TypedGodotObject {
     }
     callTypedMethod(methodId, args = []) {
         const typedArgs = args.map(normalizeTypedArgument);
-        return this.nativeObject.call(methodId, ...typedArgs);
+        return this.nativeObject.__godottsxCallById(methodId, ...typedArgs);
     }
     getDirectNativeObject() {
         return this.nativeObject;
@@ -1102,7 +1102,7 @@ class TypedGodotObject {
         if (typeof direct === "function") {
             return direct.apply(this.nativeObject, typedArgs);
         }
-        return this.nativeObject.call(methodId, ...typedArgs);
+        return this.nativeObject.__godottsxCallById(methodId, ...typedArgs);
     }
     getTypedProperty(propertyId) {
         if (this.nativeObject.getProperty) {
@@ -1735,7 +1735,8 @@ class MemoryTypedBindingBridge {
         this.constructedObjects.push({ classId, className });
         let freed = false;
         const object = {
-            call: (methodId, ...args) => __classPrivateFieldGet(this, _MemoryTypedBindingBridge_instances, "m", _MemoryTypedBindingBridge_callTypedMethod).call(this, classId, methodId, args),
+            call: (method, ...args) => __classPrivateFieldGet(this, _MemoryTypedBindingBridge_instances, "m", _MemoryTypedBindingBridge_callTypedMethod).call(this, classId, godot_typed_ids_js_1.GODOT_TYPED_METHOD_IDS["Object.call"], [method, ...args]),
+            __godottsxCallById: (methodId, ...args) => __classPrivateFieldGet(this, _MemoryTypedBindingBridge_instances, "m", _MemoryTypedBindingBridge_callTypedMethod).call(this, classId, methodId, args),
             getProperty: (propertyId) => __classPrivateFieldGet(this, _MemoryTypedBindingBridge_instances, "m", _MemoryTypedBindingBridge_getTypedProperty).call(this, classId, propertyId),
             setProperty: (propertyId, value) => __classPrivateFieldGet(this, _MemoryTypedBindingBridge_instances, "m", _MemoryTypedBindingBridge_setTypedProperty).call(this, classId, propertyId, value),
             connectSignal: (signalId, callbackId) => __classPrivateFieldGet(this, _MemoryTypedBindingBridge_instances, "m", _MemoryTypedBindingBridge_connectTypedSignal).call(this, classId, objectIdentity, signalId, callbackId),

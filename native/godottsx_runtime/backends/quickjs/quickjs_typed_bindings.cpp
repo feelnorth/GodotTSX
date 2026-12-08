@@ -5,6 +5,7 @@
 #include "../../core/native_godot_variant_codec.h"
 #include "../../generated/godot_builtin_method_bindings.h"
 #include "../../generated/godot_typed_bindings.h"
+#include "../../generated/godot_typed_binding_ids.h"
 
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/node3d.hpp>
@@ -4081,8 +4082,24 @@ void ensure_quickjs_typed_class(JSContext *ctx) {
   JS_SetPropertyStr(
       ctx,
       prototype,
-      "call",
-      JS_NewCFunction(ctx, quickjs_typed_method_call, "call", 1));
+      "__godottsxCallById",
+      JS_NewCFunction(ctx, quickjs_typed_method_call, "__godottsxCallById", 1));
+  JS_SetPropertyStr(ctx, prototype, "call", JS_NewCFunction(ctx,
+      [](JSContext *ctx, JSValueConst receiver, int argc, JSValueConst *argv) -> JSValue {
+        if (argc < 1 || !JS_IsString(argv[0])) return JS_ThrowTypeError(ctx, "Object.call requires a Godot method name.");
+        JSValue list = JS_NewArray(ctx);
+        if (JS_IsException(list)) return list;
+        for (int i = 1; i < argc; ++i) {
+          if (JS_SetPropertyUint32(ctx, list, i - 1, JS_DupValue(ctx, argv[i])) < 0) {
+            JS_FreeValue(ctx, list);
+            return JS_EXCEPTION;
+          }
+        }
+        JSValue packed[] = {JS_NewUint32(ctx, JSB_METHOD_OBJECT_CALLV), argv[0], list};
+        JSValue result = quickjs_typed_method_call(ctx, receiver, 3, packed);
+        JS_FreeValue(ctx, list);
+        return result;
+      }, "call", 1));
   JS_SetPropertyStr(
       ctx,
       prototype,

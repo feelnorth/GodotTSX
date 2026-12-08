@@ -10,6 +10,7 @@ const { resolveGodotEditorExecutable } = require("../tools/godottsx-bundle-crypt
 const { runBundleOnce, runExportWindows, syncBinariesAndEditor } = require("../tools/godottsx-cli/godottsx-cli.cjs");
 const { windowsV8RuntimeArtifactDefinition } = require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 const { migrateProjectHooks } = require("../tools/godottsx-script-metadata/lifecycle-migration.cjs");
+const { GODOT_TYPED_METHOD_IDS } = require("../dist/js-core/generated/godot.typed.ids.js");
 const root = path.resolve(__dirname, "..");
 const addon = "addons/godottsx_runtime";
 
@@ -44,7 +45,17 @@ export class InputProbe extends GodotBehaviour<Node> {
       Both: ['_ready(): void { console.log("PHASE=primary"); }', '_exit_tree(): void { console.log("PHASE=primaryExit"); }'].join("\n  "),
       PropertyProbe: '@gdexport("float")\n  speed = 1;\n  OnPropertyChanged(name: string, value: number): void { console.log("PROPERTY=" + name + "/" + value + "/" + this.speed); }',
       Manual: ["start", "update", "physicsUpdate", "input", "dispose", "FixedUpdate", "OnTriggerEnter"]
-        .map(name => `${name}(): string { console.log("MANUAL=${name}"); return "${name}"; }`).join("\n  ") + "\n  syncLog(): void {}",
+        .map(name => `${name}(): string { console.log("MANUAL=${name}"); return "${name}"; }`).join("\n  ") + `
+  syncLog(): void {}
+  dynamicCall(): void {
+    const parent = this.getNativeNode<Node>().getParent();
+    try {
+      console.log("DYNAMIC=" + parent.call("add_one", 41) + "/" + parent.call("get_child_count"));
+      console.log("BY_ID=" + (parent as any).__godottsxCallById(${GODOT_TYPED_METHOD_IDS["Node.get_child_count"]}, false));
+      const viewport = parent.call("get_viewport") as any;
+      viewport.call("absent_c7_method");
+    } catch (error) { console.log("DYNAMIC_ERROR=" + error); }
+  }`,
     };
     for (const [name, members] of Object.entries(components)) {
       write("scripts/" + name + ".ts", `import { GodotBehaviour, Node, gdclass, gdexport, NOTIFICATION_PREDELETE } from "godottsx/godot";
@@ -90,6 +101,8 @@ export class Migrated extends GodotBehaviour<Node> {
     write("driver.gd", `extends Node
 var frames := 0
 var detached
+func add_one(value):
+	return value + 1
 func _process(_dt):
 	frames += 1
 	if frames == 2:
@@ -133,6 +146,8 @@ func _process(_dt):
 		detached.free()
 		$Manual.call("syncLog")
 		print("FREE_END")
+	if frames == 10:
+		$Manual.call("dynamicCall")
 `);
     const names = ["InputProbe", "Inherited", "Arrow", "Migrated", ...Object.keys(components)];
     write("main.tscn", `[gd_scene load_steps=${names.length + 2} format=3]
@@ -172,9 +187,9 @@ ${names.map((name, i) => `[node name="${name}" type="Node" parent="."]\nscript =
       const events = [...log.matchAll(/INPUT_EVENT=([^\r\n]*)/g)].map(m => m[1]);
       assert.deepEqual(events, ["key/65/true", "mouse/2/true"], profile + " " + mode + "\n" + log);
       const migrated = [...log.matchAll(/MIGRATED=([^\r\n]*)/g)].map(m => m[1]);
-      assert.deepEqual(migrated.slice(0, 2), ["awake", "start"]);
-      assert.deepEqual(migrated.slice(-2), ["exit", "destroy"]);
-      assert.deepEqual(migrated.slice(2, -2).sort(), ["input/65", "physics/number", "process/number"]);
+      assert.deepEqual(migrated.slice(0, 2), ["awake", "start"], log);
+      assert.deepEqual(migrated.slice(-2), ["exit", "destroy"], log);
+      assert.deepEqual(migrated.slice(2, -2).sort(), ["input/65", "physics/number", "process/number"], log);
       assert.doesNotMatch(log, /UNEXPECTED=|SCRIPT ERROR|Can't use get_node\(\) with absolute paths/, log);
       const phases = [...log.matchAll(/PHASE=([^\r\n]*)/g)].map(m => m[1]);
       for (const tag of ["customNotification", "start", "tick:true", "physics:true", "inherited:true", "arrow:true", "exit", "destroy", "primary", "primaryExit"]) {
@@ -186,6 +201,9 @@ ${names.map((name, i) => `[node name="${name}" type="Node" parent="."]\nscript =
       assert.deepEqual([...log.matchAll(/MANUAL=([^\r\n]*)/g)].map(m => m[1]), manual, log);
       assert.deepEqual([...log.matchAll(/CALLED=([^\r\n]*)/g)].map(m => m[1]), manual, log);
       assert.match(log, /MANUAL_PROCESS=false\/false/, log);
+      assert.match(log, new RegExp("DYNAMIC=42/" + (names.length - 4) + "(?:\\r?\\n|$)"), log);
+      assert.match(log, new RegExp("BY_ID=" + (names.length - 4) + "(?:\\r?\\n|$)"), log);
+      assert.ok(log.includes("Invalid call. Nonexistent function 'absent_c7_method (via call)' in base 'Window'."), log);
       if (mode === "probes") {
         assert.match(log, /FRAME_JS=0\/[1-9]\d*/, log);
         console.log(profile, log.match(/FRAME_JS=\d+\/\d+/)[0]);

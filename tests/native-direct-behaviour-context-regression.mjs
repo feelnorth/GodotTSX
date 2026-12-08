@@ -9,7 +9,8 @@ try {
     getInstanceId() {
       return 73;
     },
-    call(methodId, ...args) {
+    call() {},
+    __godottsxCallById(methodId, ...args) {
       nativeCalls.push({ methodId, args });
       return 91;
     },
@@ -37,7 +38,7 @@ try {
   assert.equal(context.typedBridge.directNativeObjectInstances, true);
   const node = context.typedBridge.constructObject(1002, "Node3D");
   assert.strictEqual(node, nativeObject);
-  assert.equal(node.call(3000), 91);
+  assert.equal(node.__godottsxCallById(3000), 91);
   assert.deepEqual(nativeCalls, [{ methodId: 3000, args: [] }]);
 
   globalThis.__godottsxTypedGodot = { directNativeObjectInstances: true };

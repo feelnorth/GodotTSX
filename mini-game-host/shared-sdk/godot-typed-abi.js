@@ -542,7 +542,11 @@ function TypedAbiObjectHandle(bridge, classId, objectHandle) {
 
 TypedAbiObjectHandle.prototype = {
   constructor: TypedAbiObjectHandle,
-  call(methodId) {
+  call(name, ...args) {
+    if (typeof name !== "string") throw new TypeError("Object.call requires a Godot method name.");
+    return this.__godottsxCallById(typedObjectModel.classes.Object.methods.callv.methodId, name, args);
+  },
+  __godottsxCallById(methodId) {
     const argc = arguments.length - 1;
     if (argc === 0) {
       return this[OBJECT_BRIDGE].callTypedMethod(this.classId, this.objectHandle, methodId, EMPTY_CALL_ARGS);

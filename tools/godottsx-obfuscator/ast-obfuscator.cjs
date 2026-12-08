@@ -133,6 +133,7 @@ const GODOT_PROTECTED_MEMBER_NAMES = new Set([
   "length",
   "name",
   "call",
+  "__godottsxCallById",
   "apply",
   "bind",
   "toString",

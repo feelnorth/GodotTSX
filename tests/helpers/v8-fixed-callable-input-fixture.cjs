@@ -120,12 +120,12 @@ function checkFixedCallableInputs() {
       const fn = () => { calls++; }, value = callable(fn);
       const roundtrip = (label, input, numeric, flags) => {
         const start = calls;
-        const connected = numeric ? owner.call(215627, "tree_exited", input, 0)
+        const connected = numeric ? owner.__godottsxCallById(215627, "tree_exited", input, 0)
           : flags === "omitted" ? owner.connect("tree_exited", input) : owner.connect("tree_exited", input, 0);
         ensure(connected === 0, label + " connect: value=" + String(connected) + ", type=" + typeof connected);
-        ensure(numeric ? owner.call(215629, "tree_exited", input) : owner.isConnected("tree_exited", input), label + " connection query");
+        ensure(numeric ? owner.__godottsxCallById(215629, "tree_exited", input) : owner.isConnected("tree_exited", input), label + " connection query");
         owner.emitSignal("tree_exited"); ensure(calls === start + 1, label + " callback exactly once");
-        if (numeric) owner.call(215628, "tree_exited", input); else owner.disconnect("tree_exited", input);
+        if (numeric) owner.__godottsxCallById(215628, "tree_exited", input); else owner.disconnect("tree_exited", input);
         cases.push(label);
       };
       roundtrip("direct-function-roundtrip", fn, false, "explicit");

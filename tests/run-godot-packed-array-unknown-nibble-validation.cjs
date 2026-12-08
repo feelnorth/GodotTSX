@@ -206,8 +206,8 @@ function emitFixtureSource(runtimePlan) {
     lines.push(`const numericBefore${suffix} = packedKey(numeric${suffix}.${numeric.getterPublicName}());`);
     lines.push(`const numericLive${suffix} = host.getMeta(${JSON.stringify(`live_${numeric.type}`)}) as sdk.${numeric.type};`);
     lines.push(`const numericSnapshot${suffix}: ${numericDefinition.type} = ${numericDefinition.value};`);
-    lines.push(`const rawNumeric${suffix} = (globalThis as unknown as { __godottsxTypedGodot: { wrap(classId: number, handle: sdk.TypedObjectHandle): { call(methodId: number, value: unknown): unknown } } }).__godottsxTypedGodot.wrap(${numeric.classId}, manifest.targetHandles[${JSON.stringify(numeric.handleKey)}]);`);
-    lines.push(`expectTypeMismatch(() => rawNumeric${suffix}.call(${numeric.methodId}, numericLive${suffix}), "nibble-${suffix}:raw-method-live");`);
+    lines.push(`const rawNumeric${suffix} = (globalThis as unknown as { __godottsxTypedGodot: { wrap(classId: number, handle: sdk.TypedObjectHandle): { __godottsxCallById(methodId: number, value: unknown): unknown } } }).__godottsxTypedGodot.wrap(${numeric.classId}, manifest.targetHandles[${JSON.stringify(numeric.handleKey)}]);`);
+    lines.push(`expectTypeMismatch(() => rawNumeric${suffix}.__godottsxCallById(${numeric.methodId}, numericLive${suffix}), "nibble-${suffix}:raw-method-live");`);
     lines.push(`expectTypeMismatch(() => numeric${suffix}.${numeric.setterPublicName}(numericLive${suffix}), "nibble-${suffix}:method-live");`);
     lines.push(`assert(packedKey(numeric${suffix}.${numeric.getterPublicName}()) === numericBefore${suffix}, "nibble-${suffix}:method-live-zero-side-effect");`);
     lines.push(`expectTypeMismatch(() => numeric${suffix}.${numeric.setterPublicName}(numericSnapshot${suffix}), "nibble-${suffix}:method-typed-array");`);
@@ -260,7 +260,7 @@ function buildFixtureBundle(fixtureSource, fixtureSourceDir, fixtureOutputDir, b
     "try {",
     transpiled.outputText.replace(/^"use strict";\s*/, "").replace(/\bObject\.defineProperty\(exports,/, "globalThis.Object.defineProperty(exports,"),
     "} catch (__task5EntryError) {",
-    `  try { __task5DiagnosticHost.call(${runtimePlan.diagnosticSetMetaMethodId}, "packed_unknown_nibble_failure", String(__task5EntryError && __task5EntryError.message ? __task5EntryError.message : __task5EntryError)); } catch (_) {}`,
+    `  try { __task5DiagnosticHost.__godottsxCallById(${runtimePlan.diagnosticSetMetaMethodId}, "packed_unknown_nibble_failure", String(__task5EntryError && __task5EntryError.message ? __task5EntryError.message : __task5EntryError)); } catch (_) {}`,
     "  throw __task5EntryError;",
     "}",
     "",

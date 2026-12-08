@@ -258,14 +258,14 @@ function runBindingPlan(event) {
     ensure(copy !== null && copy !== mesh && copy.getReferenceCount() === 1,
       "new Ref return must leave exactly one wrapper reference");
     copy = null;
-    ensure(node.call(bindingPlanMethodIds["Node.get_child_count"]) === node.getChildCount(),
+    ensure(node.__godottsxCallById(bindingPlanMethodIds["Node.get_child_count"]) === node.getChildCount(),
       "numeric ID int/default route diverged");
-    const numericPosition = node.call(bindingPlanMethodIds["Node3D.get_position"]);
+    const numericPosition = node.__godottsxCallById(bindingPlanMethodIds["Node3D.get_position"]);
     ensure(numericPosition.x === 7 && numericPosition.y === 8 && numericPosition.z === 9,
       "numeric ID native value route diverged");
-    ensure(bindingPlanState.child.call(bindingPlanMethodIds["Node.get_parent"]) === node,
+    ensure(bindingPlanState.child.__godottsxCallById(bindingPlanMethodIds["Node.get_parent"]) === node,
       "numeric ID Object identity route diverged");
-    let numericCopy = mesh.call(bindingPlanMethodIds["Resource.duplicate"], false);
+    let numericCopy = mesh.__godottsxCallById(bindingPlanMethodIds["Resource.duplicate"], false);
     ensure(numericCopy !== null && numericCopy !== mesh && numericCopy.getReferenceCount() === 1,
       "numeric ID Ref return guard diverged");
     numericCopy = null;

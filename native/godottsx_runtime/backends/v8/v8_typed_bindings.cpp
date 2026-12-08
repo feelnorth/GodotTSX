@@ -41,6 +41,7 @@
 #include <godot_cpp/classes/packed_scene.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/classes/resource.hpp>
+#include <godot_cpp/classes/script.hpp>
 #include <godot_cpp/classes/rigid_body3d.hpp>
 #include <godot_cpp/classes/scene_tree.hpp>
 #include <godot_cpp/classes/window.hpp>
@@ -308,6 +309,7 @@ std::atomic<bool> g_v8_function_callable_pause_resume{false};
 #endif
 
 void v8_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args);
+void v8_godot_object_call(const v8::FunctionCallbackInfo<v8::Value> &args);
 void v8_typed_property_get(const v8::FunctionCallbackInfo<v8::Value> &args);
 void v8_typed_property_set(const v8::FunctionCallbackInfo<v8::Value> &args);
 void v8_typed_signal_connect(const v8::FunctionCallbackInfo<v8::Value> &args);
@@ -9195,9 +9197,10 @@ bool configure_v8_typed_constructor_prototype(
       prototype,
       class_id,
       {tcid_ctor_cstr, "classId", "__godotType",
-       "call", "getProperty", "setProperty", "connectSignal", "isSignalConnected", "free"},
+       "call", "__godottsxCallById", "getProperty", "setProperty", "connectSignal", "isSignalConnected", "free"},
       true};
-  registration_context.install_method("call", v8_typed_method_call);
+  registration_context.install_method("call", v8_godot_object_call);
+  registration_context.install_method("__godottsxCallById", v8_typed_method_call);
   registration_context.install_method("getProperty", v8_typed_property_get);
   registration_context.install_method("setProperty", v8_typed_property_set);
   registration_context.install_method("connectSignal", v8_typed_signal_connect);
@@ -9426,7 +9429,8 @@ bool configure_v8_typed_prototype_template(
             0,
             v8::ConstructorBehavior::kThrow));
   };
-  install_base_method("call", v8_typed_method_call);
+  install_base_method("call", v8_godot_object_call);
+  install_base_method("__godottsxCallById", v8_typed_method_call);
   install_base_method("getProperty", v8_typed_property_get);
   install_base_method("setProperty", v8_typed_property_set);
   install_base_method("connectSignal", v8_typed_signal_connect);
@@ -9507,7 +9511,7 @@ bool configure_v8_typed_prototype_template(
       prototype_template,
       class_id,
       {tcid_ptpl_cstr, "classId", "__godotType",
-       "call", "getProperty", "setProperty", "connectSignal", "isSignalConnected", "free"},
+       "call", "__godottsxCallById", "getProperty", "setProperty", "connectSignal", "isSignalConnected", "free"},
       true};
 
   visit_v8_generated_typed_methods(
@@ -9702,7 +9706,8 @@ bool configure_v8_typed_object_template(
       make_v8_ascii_string(isolate, "TypedObjectRef"),
       metadata_attributes);
   v8::Local<v8::FunctionTemplate> call_template = v8::FunctionTemplate::New(isolate, v8_typed_method_call);
-  object_template->Set(make_v8_string(isolate, "call"), call_template);
+  object_template->Set(make_v8_string(isolate, "__godottsxCallById"), call_template);
+  object_template->Set(make_v8_string(isolate, "call"), v8::FunctionTemplate::New(isolate, v8_godot_object_call));
   v8::Local<v8::FunctionTemplate> get_property_template = v8::FunctionTemplate::New(isolate, v8_typed_property_get);
   object_template->Set(make_v8_string(isolate, "getProperty"), get_property_template);
   v8::Local<v8::FunctionTemplate> set_property_template = v8::FunctionTemplate::New(isolate, v8_typed_property_set);
@@ -9786,7 +9791,7 @@ bool configure_v8_typed_object_template(
       object_template,
       class_id,
       {tcid_otpl_cstr, "classId", "__godotType",
-       "call", "getProperty", "setProperty", "connectSignal", "isSignalConnected", "free"},
+       "call", "__godottsxCallById", "getProperty", "setProperty", "connectSignal", "isSignalConnected", "free"},
       true};
   visit_v8_generated_typed_methods(
       class_id,
@@ -10157,6 +10162,68 @@ v8::MaybeLocal<v8::ObjectTemplate> create_v8_typed_namespace_template(v8::Isolat
     return v8::MaybeLocal<v8::ObjectTemplate>();
   }
   return namespace_template;
+}
+
+void v8_godot_object_call(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  auto *iso = args.GetIsolate();
+  V8FunctionCallbackHandleScope scope(args);
+  auto ctx = iso->GetCurrentContext();
+  V8TypedReceiverTokenSnapshot token;
+  if (!snapshot_v8_typed_object_receiver(iso, args.This(), token)) {
+    throw_invalid_v8_typed_receiver(iso, args.This(), "Object.call");
+    return;
+  }
+  StringName method;
+  if (args.Length() == 0 || !v8_value_to_string_name(iso, args[0], method)) {
+    throw_typed_error(iso, "JSB_TYPE_MISMATCH", "Object.call requires a Godot method name.");
+    return;
+  }
+  auto *registry = token.arena->binding_registry();
+  const int count = args.Length() - 1;
+  std::vector<Variant> values(count);
+  std::vector<const Variant *> ptrs(count);
+  for (int i = 0; i < count; ++i) {
+    if (!v8_value_to_godot_variant(iso, ctx, registry, args[i + 1], values[i])) return;
+    ptrs[i] = &values[i];
+  }
+  ValidatedV8TypedReceiver target;
+  if (!decode_v8_typed_object_receiver(token, target)) {
+    throw_invalid_v8_typed_receiver(iso, args.This(), "Object.call");
+    return;
+  }
+  Object *object = target.native_ptr;
+  if (!object && target.engine_object_ptr) object = internal::get_object_instance_binding(target.engine_object_ptr);
+  if (!object) {
+    throw_typed_error(iso, "JSB_OBJECT_DISPOSED", "Object.call receiver is no longer alive.");
+    return;
+  }
+  Variant result;
+  GDExtensionCallError error{};
+  Variant receiver(object);
+  receiver.callp(method, ptrs.data(), count, result, error);
+  if (!token.arena->refresh_js_owned_node_states_at_safepoint()) {
+    throw_typed_error(iso, "JSB_OBJECT_DISPOSED", "Object.call could not refresh node state.");
+    return;
+  }
+  if (error.error != GDEXTENSION_CALL_OK) {
+    if (error.error == GDEXTENSION_CALL_ERROR_INVALID_METHOD) {
+      String base = "previously freed";
+      if (Object *live = receiver.get_validated_object()) {
+        base = live->get_class();
+        const Ref<Script> script = live->get_script();
+        if (script.is_valid() && !script->get_path().is_empty()) {
+          base += " (" + script->get_path().get_file() + ")";
+        }
+      }
+      throw_typed_error(iso, "JSB_METHOD_NOT_BOUND",
+          String("Invalid call. Nonexistent function '") + String(method) + " (via call)' in base '" + base + "'.");
+      return;
+    }
+    throw_typed_error(iso, "JSB_METHOD_NOT_BOUND", String("Object.call failed for ") + String(method));
+    return;
+  }
+  v8::Local<v8::Value> converted;
+  if (godot_variant_to_v8_value(iso, ctx, registry, result).ToLocal(&converted)) args.GetReturnValue().Set(converted);
 }
 
 void v8_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args) {
