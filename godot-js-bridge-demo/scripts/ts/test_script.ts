@@ -55,7 +55,7 @@ export class test_script extends GodotBehaviour {
   private prescorePos = new Vector3(5.69, 3.056, 0);
   private scoredPos = new Vector3(5.69, 2.707, 0);
 
-  Start(): void {
+  _ready(): void {
     const root = this.getNativeNode<Node3D>();
     const typedApi = new GodotTypedApi(this.context.typedBridge);
 
@@ -68,24 +68,36 @@ export class test_script extends GodotBehaviour {
     if (preNode) {
       const p = typedApi.wrapObject(Node3D, preNode).position;
       this.prescorePos = new Vector3(p.x, p.y, p.z);
+      this.listenSignal(typedApi.unwrapObject(preNode), "body_entered", (body: Node3D) => {
+        if (this.isActiveShot(body)) this.passedPrescoreZone = true;
+      });
     }
     const scNode = root.getNodeOrNull("ScoredTrigger");
     if (scNode) {
-      const p = typedApi.wrapObject(Node3D, scNode).position;
+      const area = typedApi.wrapObject(Node3D, scNode);
+      const p = area.position;
       this.scoredPos = new Vector3(p.x, p.y, p.z);
+      this.listenSignal(typedApi.unwrapObject(scNode), "body_entered", (body: Node3D) => {
+        if (!this.passedPrescoreZone || !this.isActiveShot(body)) return;
+        this.scoredThisFlight = true;
+        this.streak += 1;
+        const swish = Math.abs(area.toLocal(body.globalPosition).x) < 0.18;
+        const baseAward = computeShotAwardPoints(this.streak, this.shotCount, swish);
+        this.score += baseAward + this.computeSeasonFeverBonus(this.streak);
+        this.broadcastHudUpdate();
+      });
     }
 
     this.spawnReadyBasketball();
     this.broadcastHudUpdate();
   }
 
-  Update(delta: number = 0): void {
+  _process(delta: number = 0): void {
     const dt = delta > 0 ? delta : 0.016;
     this.pollPlayerMouseShot(dt);
 
     if (this.ballInFlight && this.activeBall !== null) {
       this.flightElapsed += dt;
-      this.evaluateBallHoopPassage();
       if (this.flightElapsed >= 2.15) {
         if (!this.scoredThisFlight) {
           this.streak = 0;
@@ -209,32 +221,9 @@ export class test_script extends GodotBehaviour {
     this.broadcastHudUpdate();
   }
 
-  private evaluateBallHoopPassage(): void {
-    if (this.activeBall === null || this.scoredThisFlight) {
-      return;
-    }
-    const pos = this.activeBall.position;
-    const dxPre = Math.abs(pos.x - this.prescorePos.x);
-    const dyPre = Math.abs(pos.y - this.prescorePos.y);
-    const dzPre = Math.abs(pos.z - this.prescorePos.z);
-
-    if (!this.passedPrescoreZone && dxPre <= 0.42 && dyPre <= 0.28 && dzPre <= 0.42) {
-      this.passedPrescoreZone = true;
-    }
-
-    if (this.passedPrescoreZone) {
-      const dxSc = Math.abs(pos.x - this.scoredPos.x);
-      const dySc = Math.abs(pos.y - this.scoredPos.y);
-      const dzSc = Math.abs(pos.z - this.scoredPos.z);
-      if (dxSc <= 0.36 && dySc <= 0.26 && dzSc <= 0.36) {
-        this.scoredThisFlight = true;
-        this.streak += 1;
-        const baseAward = computeShotAwardPoints(this.streak, this.shotCount, dxSc < 0.18);
-        const feverBonus = this.computeSeasonFeverBonus(this.streak);
-        this.score += baseAward + feverBonus;
-        this.broadcastHudUpdate();
-      }
-    }
+  private isActiveShot(body: Node3D): boolean {
+    return this.ballInFlight && !this.scoredThisFlight && this.activeBall !== null &&
+      body.getInstanceId() === this.activeBall.getInstanceId();
   }
 
   private computeSeasonFeverBonus(currentStreak: number): number {
