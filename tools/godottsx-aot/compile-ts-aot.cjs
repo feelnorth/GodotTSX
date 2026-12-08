@@ -7,6 +7,9 @@ const path = require("node:path");
 const {
   scalarizeTsVectorSource,
 } = require("../godottsx-vector-scalarizer/scalarize-ts-vectors.cjs");
+const {
+  lowerStructViewsForAot,
+} = require("../godottsx-vector-scalarizer/inline-struct-cursors.cjs");
 
 function loadTypeScriptCompiler(repoRoot) {
   const candidates = [
@@ -46,9 +49,19 @@ function canAutoCompileNormalTsModuleAsAot(repoRoot, fileInfo) {
     return false;
   }
 
-  const scalarizedSrc = scalarizeTsVectorSource({
+  const structLowered = lowerStructViewsForAot({
     ts,
     sourceText: src,
+    fileName: fileInfo.absPath || norm,
+    relPath: norm,
+  });
+  if (structLowered.hasUnsupportedStructEscape) {
+    return false;
+  }
+
+  const scalarizedSrc = scalarizeTsVectorSource({
+    ts,
+    sourceText: structLowered.code,
     fileName: norm,
     isJavaScript: false,
     pureMathOnly: true,
@@ -81,7 +94,7 @@ function canAutoCompileNormalTsModuleAsAot(repoRoot, fileInfo) {
     const probeSeed = Buffer.alloc(16, 7);
       const probe = compileAotTsFilesToCppSource({
       ts,
-      aotFiles: [{ relPath: norm, sourceText: scalarizedSrc }],
+      aotFiles: [{ relPath: norm, absPath: fileInfo.absPath, sourceText: src }],
       slotSeedBuffer: probeSeed,
       sessionSlotMask: 0x13579bdf,
       constUnmaskKeyBigInt: 0x2468ace13579bdf1n,
@@ -258,18 +271,34 @@ function compileAotTsFilesToCppSource({
   const virtualDir = path.resolve(process.cwd(), ".godottsx-aot-virtual");
   const fileMap = new Map();
   const rootNames = [];
+  const inMemoryFilesByRelPath = new Map();
+  aotFiles.forEach((f, idx) => {
+    const relName = String(f.relPath || `aot_${idx}.aot.ts`).replace(/\\/g, "/");
+    inMemoryFilesByRelPath.set(relName, String(f.sourceText || ""));
+  });
 
   aotFiles.forEach((f, idx) => {
     const relName = f.relPath || `aot_${idx}.aot.ts`;
     const vPath = path.join(virtualDir, relName).replace(/\\/g, "/");
-    const preScalarized = scalarizeTsVectorSource({
+    const structLowered = lowerStructViewsForAot({
       ts,
       sourceText: f.sourceText || "",
+      fileName: f.absPath || relName,
+      relPath: relName,
+      inMemoryFilesByRelPath,
+    });
+    const preScalarized = scalarizeTsVectorSource({
+      ts,
+      sourceText: structLowered.code,
       fileName: relName,
       isJavaScript: false,
       pureMathOnly: true,
     }).code;
-    fileMap.set(vPath, { ...f, sourceText: preScalarized });
+    fileMap.set(vPath, {
+      ...f,
+      sourceText: preScalarized,
+      exportedStructStubLines: structLowered.exportedStructStubLines || [],
+    });
     rootNames.push(vPath);
   });
 
@@ -990,8 +1019,18 @@ function compileAotTsFilesToCppSource({
           return "number";
         }
       }
-      if (ts.isCallExpression(expr) && ts.isIdentifier(expr.expression) && moduleFnMap.has(expr.expression.text)) {
-        return moduleFnMap.get(expr.expression.text).returnKind;
+      if (ts.isCallExpression(expr) && ts.isIdentifier(expr.expression)) {
+        const fnText = expr.expression.text;
+        if (fnText === "__jb_aot_sguard") return "boolean";
+        if (
+          fnText === "__jb_aot_slen" ||
+          /^__jb_aot_(?:s|u)(?:load|store)_(?:f64|f32|i32|u32|i16|u16|i8|u8)$/.test(fnText)
+        ) {
+          return "number";
+        }
+        if (moduleFnMap.has(fnText)) {
+          return moduleFnMap.get(fnText).returnKind;
+        }
       }
       if (ts.isElementAccessExpression(expr)) {
         const targetKind = inferAstExprKind(expr.expression, localScopes);
@@ -1580,6 +1619,56 @@ function compileAotTsFilesToCppSource({
           if (method === "push") {
             const rCode = emitRawContainerExpr(recv, localScopes, hctx);
             return `aot_vec_push(${rCode}, ${args[0] || zExpr})`;
+          }
+        }
+        if (ts.isIdentifier(expr.expression)) {
+          const fnText = expr.expression.text;
+          if (fnText === "__jb_aot_slen" && expr.arguments.length === 2) {
+            const vCpp = emitRawContainerExpr(expr.arguments[0], localScopes, hctx);
+            const strideVal = parseSafe32BitIntLiteral(expr.arguments[1]) || 1;
+            const strideCode = inLoop
+              ? `static_cast<size_t>(${hctx.hoistU32(strideVal)})`
+              : `${registerEncodedIndex(strideVal)}(_h)`;
+            return `aot_slen(${vCpp}, ${strideCode})`;
+          }
+          if (fnText === "__jb_aot_sguard" && expr.arguments.length === 4) {
+            const vCpp = emitRawContainerExpr(expr.arguments[0], localScopes, hctx);
+            const iniC = emitInlineExpr(expr.arguments[1], localScopes, hctx);
+            const limC = emitInlineExpr(expr.arguments[2], localScopes, hctx);
+            const strideVal = parseSafe32BitIntLiteral(expr.arguments[3]) || 1;
+            const strideCode = inLoop
+              ? `static_cast<size_t>(${hctx.hoistU32(strideVal)})`
+              : `${registerEncodedIndex(strideVal)}(_h)`;
+            return `aot_sguard(${vCpp}, ${iniC}, ${limC}, ${strideCode})`;
+          }
+          const loadMatch = /^__jb_aot_(s|u)load_(f64|f32|i32|u32|i16|u16|i8|u8)$/.exec(fnText);
+          if (loadMatch && expr.arguments.length === 2) {
+            const isUnchecked = loadMatch[1] === "u";
+            const stype = loadMatch[2];
+            const vCpp = emitRawContainerExpr(expr.arguments[0], localScopes, hctx);
+            const boffI64 = tryEmitInt64IndexExpr(expr.arguments[1], localScopes, hctx);
+            const boffCode =
+              boffI64 !== null
+                ? boffI64
+                : `static_cast<int64_t>(aot_to_i32_fast(${emitInlineExpr(expr.arguments[1], localScopes, hctx)}))`;
+            return isUnchecked
+              ? `aot_uload_${stype}(${vCpp}, ${boffCode})`
+              : `aot_sload_${stype}(${vCpp}, ${boffCode}, ${zExpr})`;
+          }
+          const storeMatch = /^__jb_aot_(s|u)store_(f64|f32|i32|u32|i16|u16|i8|u8)$/.exec(fnText);
+          if (storeMatch && expr.arguments.length === 3) {
+            const isUnchecked = storeMatch[1] === "u";
+            const stype = storeMatch[2];
+            const vCpp = emitRawContainerExpr(expr.arguments[0], localScopes, hctx);
+            const boffI64 = tryEmitInt64IndexExpr(expr.arguments[1], localScopes, hctx);
+            const boffCode =
+              boffI64 !== null
+                ? boffI64
+                : `static_cast<int64_t>(aot_to_i32_fast(${emitInlineExpr(expr.arguments[1], localScopes, hctx)}))`;
+            const valCode = emitInlineExpr(expr.arguments[2], localScopes, hctx);
+            return isUnchecked
+              ? `aot_ustore_${stype}(${vCpp}, ${boffCode}, ${valCode})`
+              : `aot_sstore_${stype}(${vCpp}, ${boffCode}, ${valCode})`;
           }
         }
         if (ts.isIdentifier(expr.expression) && moduleFnMap.has(expr.expression.text)) {
@@ -2891,6 +2980,7 @@ function compileAotTsFilesToCppSource({
     const stubExportsLines = [
       '"use strict";',
       'Object.defineProperty(exports, "__esModule", { value: true });',
+      ...(fileInfo.exportedStructStubLines || []),
     ];
 
     for (const fnMeta of moduleFnMap.values()) {
@@ -2998,6 +3088,8 @@ function compileAotTsFilesToCppSource({
         exportedManifestEntries.push({
           relPath: fileInfo.relPath,
           exportName: fnMeta.origName,
+          returnKind: fnMeta.returnKind,
+          paramKinds: fnMeta.paramKinds,
           cppName: fnMeta.cppName,
           obfuscatedExportName: obfExportName,
           slotId: fnMeta.slotId,
@@ -3146,8 +3238,10 @@ function compileAotTsFilesToCppSource({
     "#define JB_AOT_NOINLINE __declspec(noinline)",
     "#define JB_AOT_EXPORT __declspec(dllexport)",
     "#define JB_AOT_USED",
+    "#ifndef JB_AOT_STATIC_LINK",
     '// Required by MSVC x64 when compiling floating-point code under /NODEFAULTLIB',
     'extern "C" int _fltused = 0;',
+    "#endif",
     "#else",
     "#ifndef __forceinline",
     "#define __forceinline inline __attribute__((always_inline, unused))",
@@ -3179,7 +3273,7 @@ function compileAotTsFilesToCppSource({
     "  for (size_t i = 0; i < n; ++i) d[i] = b;",
     "  return dst;",
     "}",
-    "#elif defined(JB_AOT_STATIC_LINK)",
+    "#elif defined(JB_AOT_STATIC_LINK) && !defined(JB_AOT_MONOLITHIC_CRT)",
     'extern "C" void *memcpy(void *dst, const void *src, size_t n);',
     'extern "C" void *memset(void *dst, int c, size_t n);',
     "#endif",
@@ -3517,6 +3611,74 @@ function compileAotTsFilesToCppSource({
     "  return val;",
     "}",
     "",
+    "#ifdef _MSC_VER",
+    "template <typename T>",
+    "__forceinline T aot_unaligned_read(const uint8_t *p) noexcept {",
+    "  return *reinterpret_cast<const T __unaligned *>(p);",
+    "}",
+    "template <typename T>",
+    "__forceinline void aot_unaligned_write(uint8_t *p, T v) noexcept {",
+    "  *reinterpret_cast<T __unaligned *>(p) = v;",
+    "}",
+    "#else",
+    "template <typename T>",
+    "struct __attribute__((packed)) AotPackedCell { T v; };",
+    "template <typename T>",
+    "__forceinline T aot_unaligned_read(const uint8_t *p) noexcept {",
+    "  return reinterpret_cast<const AotPackedCell<T> *>(p)->v;",
+    "}",
+    "template <typename T>",
+    "__forceinline void aot_unaligned_write(uint8_t *p, T v) noexcept {",
+    "  reinterpret_cast<AotPackedCell<T> *>(p)->v = v;",
+    "}",
+    "#endif",
+    "",
+    "__forceinline double aot_slen(const AotSpan<uint8_t> &s, size_t stride) noexcept {",
+    "  return static_cast<double>((s.ptr != nullptr && stride > 0u) ? (s.len / stride) : size_t(0u));",
+    "}",
+    "",
+    "__forceinline bool aot_sguard(const AotSpan<uint8_t> &s, double init_d, double limit_d, size_t stride) noexcept {",
+    "  if (s.ptr == nullptr || stride == 0u) return false;",
+    "  const uint64_t ib = aot_f64_to_bits(init_d);",
+    "  const uint64_t lb = aot_f64_to_bits(limit_d);",
+    "  if ((ib & 0x7ff0000000000000ull) >= 0x41e0000000000000ull || (lb & 0x7ff0000000000000ull) >= 0x41e0000000000000ull) return false;",
+    "  const int64_t ii = static_cast<int64_t>(init_d);",
+    "  const int64_t li = static_cast<int64_t>(limit_d);",
+    "  if (ii < 0 || li < 0 || static_cast<double>(ii) != init_d || static_cast<double>(li) != limit_d) return false;",
+    "  return static_cast<uint64_t>(li) <= (s.len / stride);",
+    "}",
+    "",
+    "template <typename T>",
+    "__forceinline bool aot_sbounds_ok(const AotSpan<uint8_t> &s, int64_t boff) noexcept {",
+    "  return s.ptr != nullptr && boff >= 0 && s.len >= sizeof(T) && static_cast<uint64_t>(boff) <= (s.len - sizeof(T));",
+    "}",
+    "",
+    "#define JB_DEF_STRUCT_ACCESSORS(SUFFIX, CTYPE, WRITE_CONV) \\",
+    "  __forceinline double aot_sload_##SUFFIX(const AotSpan<uint8_t> &s, int64_t boff, double z) noexcept { \\",
+    "    return aot_sbounds_ok<CTYPE>(s, boff) ? static_cast<double>(aot_unaligned_read<CTYPE>(s.ptr + static_cast<size_t>(boff))) : z; \\",
+    "  } \\",
+    "  __forceinline double aot_uload_##SUFFIX(const AotSpan<uint8_t> &s, int64_t boff) noexcept { \\",
+    "    return static_cast<double>(aot_unaligned_read<CTYPE>(s.ptr + static_cast<size_t>(boff))); \\",
+    "  } \\",
+    "  __forceinline double aot_sstore_##SUFFIX(AotSpan<uint8_t> s, int64_t boff, double val) noexcept { \\",
+    "    if (aot_sbounds_ok<CTYPE>(s, boff)) aot_unaligned_write<CTYPE>(s.ptr + static_cast<size_t>(boff), WRITE_CONV); \\",
+    "    return val; \\",
+    "  } \\",
+    "  __forceinline double aot_ustore_##SUFFIX(AotSpan<uint8_t> s, int64_t boff, double val) noexcept { \\",
+    "    aot_unaligned_write<CTYPE>(s.ptr + static_cast<size_t>(boff), WRITE_CONV); \\",
+    "    return val; \\",
+    "  }",
+    "",
+    "JB_DEF_STRUCT_ACCESSORS(f64, double, val)",
+    "JB_DEF_STRUCT_ACCESSORS(f32, float, static_cast<float>(val))",
+    "JB_DEF_STRUCT_ACCESSORS(i32, int32_t, aot_to_i32_fast(val))",
+    "JB_DEF_STRUCT_ACCESSORS(u32, uint32_t, aot_to_u32_fast(val))",
+    "JB_DEF_STRUCT_ACCESSORS(i16, int16_t, static_cast<int16_t>(aot_to_i32_fast(val)))",
+    "JB_DEF_STRUCT_ACCESSORS(u16, uint16_t, static_cast<uint16_t>(aot_to_u32_fast(val)))",
+    "JB_DEF_STRUCT_ACCESSORS(i8, int8_t, static_cast<int8_t>(aot_to_i32_fast(val)))",
+    "JB_DEF_STRUCT_ACCESSORS(u8, uint8_t, static_cast<uint8_t>(aot_to_u32_fast(val) & 0xffu))",
+    "#undef JB_DEF_STRUCT_ACCESSORS",
+    "",
     "__forceinline double aot_str_char_code_at_i64(const GodotTSXAotHostApi *_h, const AotStr &s, int64_t idx) noexcept {",
     "  if (static_cast<uint64_t>(idx) >= s.size()) return aot_quiet_nan(_h);",
     "  return static_cast<double>(static_cast<uint8_t>(s[static_cast<size_t>(idx)]));",
@@ -3627,7 +3789,7 @@ function compileAotTsFilesToCppSource({
     "",
     "} // namespace",
     "",
-    "#ifdef _WIN32",
+    "#if defined(_WIN32) && !defined(JB_AOT_STATIC_LINK)",
     'extern "C" int __stdcall jb_dll_entry(void *, uint32_t, void *) {',
     "  return 1;",
     "}",
@@ -5019,6 +5181,23 @@ function compileProjectAotWebSideCpp({ repoRoot, aotFiles }) {
   };
 }
 
+const {
+  fnv1a64BigInt,
+  renderAotAuditReportMarkdown,
+  analyzeAndCompileProjectMonolithicAot: rawAnalyzeAndCompileProjectMonolithicAot,
+} = require("./aot-eligibility-and-gdclass-compiler.cjs");
+
+function analyzeAndCompileProjectMonolithicAot(options = {}) {
+  return rawAnalyzeAndCompileProjectMonolithicAot({
+    ...options,
+    pureAotHelpers: {
+      isAotTsFile,
+      canAutoCompileNormalTsModuleAsAot,
+      compileAotTsFilesToCppSource,
+    },
+  });
+}
+
 module.exports = {
   isAotTsFile,
   canAutoCompileNormalTsModuleAsAot,
@@ -5030,4 +5209,7 @@ module.exports = {
   compileProjectAotWebSideCpp,
   compileProjectAotWasm,
   assertMiniGameWasmValtypesCompatible,
+  fnv1a64BigInt,
+  renderAotAuditReportMarkdown,
+  analyzeAndCompileProjectMonolithicAot,
 };

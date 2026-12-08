@@ -290,6 +290,7 @@ struct RegisteredLifecycleDispatch {
     bool dynamic_probed = false;
     v8::Global<v8::Function> spec_register_hookless;
     v8::Global<v8::Function> spec_hot_update;
+    v8::Global<v8::Function> spec_hot_physics;
     v8::Global<v8::Function> spec_hot_exit;
   };
 
@@ -305,6 +306,7 @@ struct RegisteredLifecycleDispatch {
   uint32_t *slot_ctrl_words = nullptr;
   v8::Global<v8::Function> fast_slot_turn;
   v8::Global<v8::Function> fast_hot_update_turn;
+  v8::Global<v8::Function> fast_hot_physics_turn;
   v8::Global<v8::Function> fast_hot_exit_turn;
   v8::Global<v8::Array> verified_console_entries;
   std::vector<uint32_t> deferred_reclaim_slots;
@@ -382,6 +384,7 @@ struct RegisteredLifecycleDispatch {
       sc.dynamic_probed = false;
       sc.spec_register_hookless.Reset();
       sc.spec_hot_update.Reset();
+      sc.spec_hot_physics.Reset();
       sc.spec_hot_exit.Reset();
     }
     script_classes.clear();

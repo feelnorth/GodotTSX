@@ -84,6 +84,7 @@ def strip_pe_exports_keep_only(dll_path: str, keep_symbol: str) -> None:
 
     keep_bytes = keep_symbol.encode("ascii")
     target_func_rva = None
+    serializer_rvas_to_destroy = []
 
     for i in range(n_names):
         name_rva = struct.unpack_from("<I", buf, no + i * 4)[0]
@@ -91,17 +92,30 @@ def strip_pe_exports_keep_only(dll_path: str, keep_symbol: str) -> None:
         end = buf.find(0, so, s_end)
         if end < 0:
             continue
-        if bytes(buf[so:end]) == keep_bytes:
+        sym_raw = bytes(buf[so:end])
+        if sym_raw == keep_bytes:
             ord_idx = struct.unpack_from("<H", buf, oo + i * 2)[0]
             if ord_idx >= n_funcs:
                 raise RuntimeError(f"Ordinal index out of range for {keep_symbol}")
             target_func_rva = struct.unpack_from("<I", buf, fo + ord_idx * 4)[0]
-            break
+        elif b"CreateCodeCache" in sym_raw:
+            ord_idx = struct.unpack_from("<H", buf, oo + i * 2)[0]
+            if ord_idx < n_funcs:
+                fn_rva = struct.unpack_from("<I", buf, fo + ord_idx * 4)[0]
+                if fn_rva != 0 and not (exp_rva <= fn_rva < exp_rva + exp_size):
+                    serializer_rvas_to_destroy.append(fn_rva)
 
     if target_func_rva is None or target_func_rva == 0:
         raise RuntimeError(f"Required export '{keep_symbol}' not found in {dll_path}")
     if exp_rva <= target_func_rva < exp_rva + exp_size:
         raise RuntimeError(f"Export '{keep_symbol}' is a forwarder RVA, unsupported")
+
+    # Physically annihilate V8 bytecode serializers (CreateCodeCache*) in .text with ud2 traps (0F 0B)
+    # so shipping gd_native_core.dll can NEVER be hijacked via LoadLibraryW to forge .v8bc payloads
+    for fn_rva in set(serializer_rvas_to_destroy):
+        fn_off, fn_sec_end = rva_to_off(fn_rva)
+        if fn_off + 8 <= fn_sec_end:
+            buf[fn_off : fn_off + 8] = b"\x0f\x0b" * 4
 
     # Wipe the entire original export directory (erasing all leaked V8 mangled symbols)
     buf[eo : eo + exp_size] = b"\x00" * exp_size
@@ -197,6 +211,9 @@ def strip_pe_exports_keep_only(dll_path: str, keep_symbol: str) -> None:
         b"GODOTTSX_TYPED_MAX_ARGS",
         b"GODOTTSX_GENERATED_BUILTIN_METHOD_MAX_ARGS",
         b"GODOTTSX_V8_STRONG_NON_REF_WRAPPERS",
+        b"VariantCell",
+        b"runtime-pointer-map",
+        b"PREDELETE",
     )
     rtti_prefixes = (
         b".?AV",
@@ -262,10 +279,10 @@ def strip_pe_exports_keep_only(dll_path: str, keep_symbol: str) -> None:
                     pos = idx + len(beacon)
                     continue
                 s_start = idx
-                while s_start > r_start and 0x20 <= buf[s_start - 1] <= 0x7E:
+                while s_start > r_start and (0x20 <= buf[s_start - 1] <= 0x7E or buf[s_start - 1] >= 0x80):
                     s_start -= 1
                 s_end = idx + len(beacon)
-                while s_end < r_end and 0x20 <= buf[s_end] <= 0x7E:
+                while s_end < r_end and (0x20 <= buf[s_end] <= 0x7E or buf[s_end] >= 0x80):
                     s_end += 1
                 if s_end < r_end and buf[s_end] == 0 and (s_end - s_start) <= 2048:
                     buf[s_start:s_end] = b"\x00" * (s_end - s_start)

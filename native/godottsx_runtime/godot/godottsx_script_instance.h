@@ -18,6 +18,7 @@
 namespace godot {
 
 class GodotTSXRuntime;
+struct GodotTSXNativeAotClassVTable;
 
 enum class GodotTSXLifecycleMethodId : uint32_t {
   READY = 1,
@@ -55,12 +56,15 @@ public:
   mutable GodotTSXRuntime *cached_runtime_ptr = nullptr;
   void *cached_fast_record = nullptr;
   void *cached_owner_record = nullptr;
+  const GodotTSXNativeAotClassVTable *native_aot_vtable = nullptr;
+  void *native_aot_state = nullptr;
   uint64_t owner_instance_id = 0;
   uint32_t owner_typed_class_id = 0;
   double last_call_delta = 0.0;
   bool has_last_call_delta = false;
   bool dispatched_process_in_call = false;
   bool dispatched_physics_process_in_call = false;
+  bool native_aot_ready_dispatched = false;
   bool is_editor = false;
   bool active_in_tree = false;
   bool registered_process_on_runtime = false;

@@ -56,6 +56,7 @@ const expectedScriptNames = [
   "test:engine-typed-host-full-property",
   "test:engine-typed-host-runtime",
   "test:engine-typed-host-windows-stage",
+  "test:full-stack-performance-optimizations",
   "test:godot-js-binding-profile",
   "test:godot-methodbind-ptrcall-binding-generation",
   "test:godot-methodbind-ptrcall-binding-metadata",

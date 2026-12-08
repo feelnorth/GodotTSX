@@ -616,7 +616,13 @@ export function installWasmAotFromExports(wasmExports, options) {
         const argvPtr = argc > 0 ? ensureAlloc(argc * 24) : 0;
         const writeBacks = [];
         for (let i = 0; i < argc; i += 1) {
-            const arg = args[i];
+            const rawArg = args[i];
+            const arg = !ArrayBuffer.isView(rawArg) &&
+                rawArg !== null &&
+                typeof rawArg === "object" &&
+                rawArg.bytes instanceof Uint8Array
+                ? rawArg.bytes
+                : rawArg;
             const cellOff = argvPtr + i * 24;
             let tag = 0;
             let lenField = 0;
@@ -838,7 +844,10 @@ export async function loadWasmAotModule(wasmSourceOrMiniGamePath, options) {
     return installWasmAotFromExports(boundExports, options);
 }
 export function parallelFor(kernel, firstArg, ...rest) {
-    const isBufferFirst = ArrayBuffer.isView(firstArg);
+    const isBufferFirst = ArrayBuffer.isView(firstArg) ||
+        (firstArg !== null &&
+            typeof firstArg === "object" &&
+            firstArg.bytes instanceof Uint8Array);
     const count = Math.trunc(Number(isBufferFirst ? rest[0] : firstArg));
     if (!(count > 0)) {
         return;

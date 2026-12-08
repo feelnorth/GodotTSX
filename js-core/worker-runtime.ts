@@ -764,6 +764,12 @@ export const WorkerPool: GodotTSXWorkerPoolApi = {
 // Tier 2: Zero-Copy Parallel AOT Compute (Native C++ & Web/Minigame Wasm SIMD)
 // ============================================================================
 
+export interface AotStructByteViewLike {
+  readonly bytes: Uint8Array;
+  readonly byteStride: number;
+  readonly length: number;
+}
+
 export type AotTypedArray =
   | Float32Array
   | Float64Array
@@ -772,7 +778,9 @@ export type AotTypedArray =
   | Uint8Array
   | Uint8ClampedArray;
 
-export type AotKernelArg = number | boolean | string | AotTypedArray;
+export type AotBufferView = AotTypedArray | AotStructByteViewLike;
+
+export type AotKernelArg = number | boolean | string | AotBufferView;
 
 interface AotCompiledFunctionMeta {
   readonly _s?: number;
@@ -963,7 +971,14 @@ export function installWasmAotFromExports(
     const writeBacks: WriteBackView[] = [];
 
     for (let i = 0; i < argc; i += 1) {
-      const arg = args[i];
+      const rawArg = args[i];
+      const arg =
+        !ArrayBuffer.isView(rawArg) &&
+        rawArg !== null &&
+        typeof rawArg === "object" &&
+        (rawArg as { bytes?: unknown }).bytes instanceof Uint8Array
+          ? (rawArg as { bytes: Uint8Array }).bytes
+          : rawArg;
       const cellOff = argvPtr + i * 24;
       let tag = 0;
       let lenField = 0;
@@ -1217,7 +1232,7 @@ export async function loadWasmAotModule(
  * `WorkerThreadPool` (`add_native_group_task`) with **zero memory copies** (`0` GC, sub-millisecond same-frame completion),
  * or dispatches to compiled `Wasm SIMD` on Web / WeChat / Douyin Minigame when installed.
  */
-export function parallelFor<TBuf extends AotTypedArray, TArgs extends readonly AotKernelArg[]>(
+export function parallelFor<TBuf extends AotBufferView, TArgs extends readonly AotKernelArg[]>(
   kernel: (buf: TBuf, begin: number, end: number, ...args: TArgs) => void,
   buf: TBuf,
   count: number,
@@ -1229,7 +1244,11 @@ export function parallelFor<TArgs extends readonly AotKernelArg[]>(
   ...args: TArgs
 ): void;
 export function parallelFor(kernel: (...kArgs: never[]) => void, firstArg: unknown, ...rest: unknown[]): void {
-  const isBufferFirst = ArrayBuffer.isView(firstArg);
+  const isBufferFirst =
+    ArrayBuffer.isView(firstArg) ||
+    (firstArg !== null &&
+      typeof firstArg === "object" &&
+      (firstArg as { bytes?: unknown }).bytes instanceof Uint8Array);
   const count = Math.trunc(Number(isBufferFirst ? rest[0] : firstArg));
   if (!(count > 0)) {
     return;

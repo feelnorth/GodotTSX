@@ -1,4 +1,5 @@
 #include "godottsx_bundle_crypto.h"
+#include "godottsx_ed25519.h"
 
 #include <godot_cpp/classes/dir_access.hpp>
 #include <godot_cpp/classes/file_access.hpp>
@@ -44,6 +45,11 @@
 namespace godot {
 
 namespace {
+
+inline uint16_t load_le16(const uint8_t *p) noexcept {
+  return static_cast<uint16_t>(p[0]) |
+      static_cast<uint16_t>(static_cast<uint16_t>(p[1]) << 8);
+}
 
 inline uint32_t load_le32(const uint8_t *p) noexcept {
   return static_cast<uint32_t>(p[0]) |
@@ -1959,36 +1965,240 @@ volatile const GodotTSXWhiteboxShard g_jb_wb_shard_3 = {{
     0x3fu, 0x88u, 0xd2u, 0x59u, 0x0bu, 0xf4u, 0x41u, 0x9eu,
 }};
 
-void wb_derive_shard_mask(
+volatile const GodotTSXWhiteboxShard g_jb_wb_ed25519_pub = {{
+    0x5eu, 0xa1u, 0x7cu, 0x39u, 0xd4u, 0x0bu, 0x82u, 0xf6u,
+    0x19u, 0x6du, 0xc5u, 0x48u, 0xebu, 0x20u, 0x97u, 0x3au,
+}};
+
+// ---------------- Randomized-ISA Polymorphic Micro-VM (GtxMicroVm) ----------------
+// 768B 加密程序槽（16B 定位魔数[烙印时覆写为随机 Nonce] + 256B 同态操作码映射表 + 16B 头 + 64B 常量池 + 416B 滚动加密字节码）
+// C++ 代码段内不含任何固定白盒派生或反洗牌算法公式，每包独立随机生成指令集编码、寄存器分配与轮拓扑
+
+struct alignas(16) GodotTSXWhiteboxVmSlot {
+  uint8_t bytes[768];
+};
+
+volatile const GodotTSXWhiteboxVmSlot g_jb_wb_vm_prog = {{
+    0xa7u, 0x4du, 0xe9u, 0x1cu, 0x63u, 0xb8u, 0x25u, 0xf2u,
+    0x59u, 0x8eu, 0xd4u, 0x31u, 0xc6u, 0x70u, 0x1bu, 0x9au,
+}};
+
+struct GtxUnwrappedVmProg {
+  uint8_t op_lut[256]{};
+  uint16_t insn_count = 0;
+  uint16_t param_a = 0;
+  uint16_t param_b = 0;
+  uint16_t param_c = 0;
+  uint32_t seed0 = 0;
+  uint32_t seed1 = 0;
+  uint32_t consts[16]{};
+  uint32_t enc_insns[104]{};
+
+  ~GtxUnwrappedVmProg() {
+    godottsx_secure_zero_memory(this, sizeof(*this));
+  }
+};
+
+inline uint32_t gtx_vm_pc_mask(uint32_t pc, uint32_t s0, uint32_t s1) noexcept {
+  uint32_t m = static_cast<uint32_t>(uint64_t(s0) + uint64_t(pc + 1u) * uint64_t(s1 | 1u));
+  m ^= m >> 15u;
+  m = static_cast<uint32_t>(uint64_t(m) * 0x2c1b3c6du);
+  const uint32_t r = (pc & 15u) + 1u;
+  m ^= rotl32(m, r);
+  return m;
+}
+
+void gtx_vm_unwrap_program(
+    const uint8_t raw_image768[768],
+    const uint8_t bind_key32[32],
+    GtxUnwrappedVmProg &out_prog) noexcept {
+  uint8_t plain[752];
+  const uint32_t init_ctr = load_le32(raw_image768 + 12);
+  chacha20_xor(bind_key32, init_ctr, raw_image768, raw_image768 + 16, plain, sizeof(plain));
+
+  std::memcpy(out_prog.op_lut, plain, 256u);
+  out_prog.insn_count = load_le16(plain + 256u);
+  if (out_prog.insn_count > 104u) {
+    out_prog.insn_count = 104u;
+  }
+  out_prog.param_a = load_le16(plain + 258u);
+  out_prog.param_b = load_le16(plain + 260u);
+  out_prog.param_c = load_le16(plain + 262u);
+  out_prog.seed0 = load_le32(plain + 264u);
+  out_prog.seed1 = load_le32(plain + 268u);
+
+  for (uint32_t i = 0; i < 16u; ++i) {
+    out_prog.consts[i] = load_le32(plain + 272u + i * 4u);
+  }
+  for (uint32_t i = 0; i < 104u; ++i) {
+    out_prog.enc_insns[i] = load_le32(plain + 336u + i * 4u);
+  }
+  godottsx_secure_zero_memory(plain, sizeof(plain));
+}
+
+void gtx_vm_run_unwrapped(
+    const GtxUnwrappedVmProg &prog,
+    uint32_t init_r0,
+    uint32_t init_r1,
+    const uint32_t K[12],
+    uint32_t V[8]) noexcept {
+  uint32_t R[16];
+  R[0] = init_r0;
+  R[1] = init_r1;
+  for (uint32_t i = 2u; i < 16u; ++i) {
+    R[i] = prog.consts[i] ^ K[i % 12u];
+  }
+
+  const uint32_t n_insns = (prog.insn_count <= 104u) ? prog.insn_count : 104u;
+  uint32_t pc = 0u;
+  uint32_t steps = 0u;
+
+  while (pc < n_insns && steps++ < 4096u) {
+    const uint32_t cur_pc = pc++;
+    const uint32_t insn = prog.enc_insns[cur_pc] ^ gtx_vm_pc_mask(cur_pc, prog.seed0, prog.seed1);
+    const uint8_t op_alias = static_cast<uint8_t>(insn & 0xffu);
+    const uint32_t op_id = static_cast<uint32_t>(prog.op_lut[op_alias]) % 24u;
+    const uint32_t dst = (insn >> 8u) & 15u;
+    const uint32_t src = (insn >> 12u) & 15u;
+    const uint32_t imm16 = (insn >> 16u) & 0xffffu;
+
+    switch (op_id) {
+      case 0u:
+        R[dst] = imm16;
+        break;
+      case 1u:
+        R[dst] = R[src];
+        break;
+      case 2u:
+        R[dst] = prog.consts[imm16 & 15u];
+        break;
+      case 3u:
+        R[dst] = K[(R[src] + imm16) % 12u];
+        break;
+      case 4u:
+        R[dst] = V[(R[src] + imm16) & 7u];
+        break;
+      case 5u:
+        V[(R[src] + imm16) & 7u] = R[dst];
+        break;
+      case 6u:
+        R[dst] = R[dst] + R[src] + imm16;
+        break;
+      case 7u:
+        R[dst] = R[dst] - R[src] - imm16;
+        break;
+      case 8u:
+        R[dst] = R[dst] ^ R[src] ^ imm16;
+        break;
+      case 9u:
+        R[dst] = R[dst] | R[src] | imm16;
+        break;
+      case 10u:
+        R[dst] = R[dst] & (imm16 != 0u ? imm16 : R[src]);
+        break;
+      case 11u:
+        R[dst] = static_cast<uint32_t>(uint64_t(R[dst]) * uint64_t(R[src]));
+        break;
+      case 12u:
+        R[dst] = static_cast<uint32_t>(uint64_t(R[dst]) * uint64_t(prog.consts[imm16 & 15u] | 1u));
+        break;
+      case 13u: {
+        const uint32_t n = (R[src] + imm16) & 31u;
+        if (n != 0u) R[dst] = rotl32(R[dst], n);
+        break;
+      }
+      case 14u: {
+        const uint32_t n = imm16 & 31u;
+        if (n != 0u) R[dst] = rotr32(R[dst], n);
+        break;
+      }
+      case 15u: {
+        const uint32_t n = imm16 & 31u;
+        R[dst] ^= (n == 0u) ? R[src] : (R[src] << n);
+        break;
+      }
+      case 16u: {
+        const uint32_t n = imm16 & 31u;
+        R[dst] ^= (n == 0u) ? R[src] : (R[src] >> n);
+        break;
+      }
+      case 17u: {
+        uint32_t x = R[dst] + R[src];
+        const uint32_t odd = (imm16 & 31u) | 1u;
+        const uint32_t sh = 7u + ((imm16 >> 5u) & 7u);
+        x ^= static_cast<uint32_t>(uint64_t(x) * uint64_t(x | odd)) >> sh;
+        R[dst] = x;
+        break;
+      }
+      case 18u: {
+        const uint32_t a = R[dst];
+        const uint32_t b = R[src] ^ prog.consts[imm16 & 15u];
+        R[dst] = (a ^ b) + ((a & b) << 1u);
+        break;
+      }
+      case 19u: {
+        const uint32_t a = R[dst];
+        const uint32_t b = R[src] + imm16;
+        R[dst] = (a | b) - (a & b);
+        break;
+      }
+      case 20u: {
+        const uint32_t idx = (R[src] + (imm16 & 7u)) & 7u;
+        const uint32_t mate = (idx + (((imm16 >> 3u) & 7u) | 1u)) & 7u;
+        uint32_t f = V[idx] + R[dst] + prog.consts[(imm16 >> 6u) & 15u];
+        f ^= static_cast<uint32_t>(uint64_t(f) * uint64_t(f | 5u)) >> 11u;
+        const uint32_t rn = ((imm16 >> 10u) & 15u) + 3u;
+        f = rotl32(f, rn);
+        V[mate] ^= f;
+        R[dst] = V[mate];
+        break;
+      }
+      case 21u: {
+        const uint32_t m = (imm16 != 0u) ? imm16 : 1u;
+        R[dst] = R[src] % m;
+        break;
+      }
+      case 22u: {
+        if (R[dst] > 0u) {
+          R[dst] -= 1u;
+          if (imm16 < n_insns) {
+            pc = imm16;
+          }
+        }
+        break;
+      }
+      default: {
+        R[15] = rotl32(R[15] ^ R[src] ^ imm16, 5u) + 0x9e3779b9u;
+        break;
+      }
+    }
+  }
+  godottsx_secure_zero_memory(R, sizeof(R));
+}
+
+void wb_derive_shard_mask_via_vm(
+    const GtxUnwrappedVmProg &kdf_vm,
     uint32_t shard_idx,
     const uint8_t shard_seed16[16],
     const uint8_t text_sha32[32],
     uint8_t out_mask32[32]) noexcept {
-  uint32_t v[8];
-  for (uint32_t i = 0; i < 8; ++i) {
-    const uint32_t s_word = load_le32(shard_seed16 + (i & 3u) * 4u);
-    const uint32_t t_word = load_le32(text_sha32 + i * 4u);
-    const uint32_t rot_n = ((i * 5u + shard_idx * 3u) & 31u) | 1u;
-    const uint32_t mix_c = (shard_idx + 1u) * 0x9e3779b1u + i * 0x85ebca77u;
-    v[i] = t_word ^ rotl32(s_word, rot_n) ^ mix_c;
-  }
-
-  for (uint32_t r = 0; r < 12u; ++r) {
-    const uint32_t rc = ((r + 1u) * 0x27d4eb2fu) ^ (shard_idx * 0x165667b1u);
-    for (uint32_t i = 0; i < 8u; ++i) {
-      uint32_t x = v[i] + rotl32(v[(i + 1u) & 7u], 7u) + rc;
-      // 非线性模 2^32 双射 T-函数置换，对抗线性代数求解
-      x ^= (x * (x | 5u)) >> 11u;
-      const uint32_t r_amt = ((i * 3u + r * 5u) % 29u) + 1u;
-      x = rotl32(x, r_amt);
-      v[i] = x ^ v[(i + 3u) & 7u];
-    }
-  }
-
+  uint32_t K[12];
+  uint32_t V[8];
   for (uint32_t i = 0; i < 8u; ++i) {
-    store_le32(out_mask32 + i * 4u, v[i]);
+    K[i] = load_le32(text_sha32 + i * 4u);
   }
-  godottsx_secure_zero_memory(v, sizeof(v));
+  for (uint32_t i = 0; i < 4u; ++i) {
+    K[8u + i] = load_le32(shard_seed16 + i * 4u);
+  }
+  for (uint32_t i = 0; i < 8u; ++i) {
+    V[i] = K[i] ^ K[8u + (i & 3u)];
+  }
+  gtx_vm_run_unwrapped(kdf_vm, shard_idx, K[8u + (shard_idx & 3u)], K, V);
+  for (uint32_t i = 0; i < 8u; ++i) {
+    store_le32(out_mask32 + i * 4u, V[i]);
+  }
+  godottsx_secure_zero_memory(K, sizeof(K));
+  godottsx_secure_zero_memory(V, sizeof(V));
 }
 
 bool parse_hex_bytes(const String &hex, uint8_t *out_bytes, size_t expected_bytes) noexcept {
@@ -2009,7 +2219,20 @@ bool parse_hex_bytes(const String &hex, uint8_t *out_bytes, size_t expected_byte
   return true;
 }
 
-bool resolve_active_master_key(uint8_t out_master_key[32]) noexcept {
+bool resolve_active_master_key(
+    uint8_t out_master_key[32],
+    uint32_t *out_required_flags = nullptr,
+    uint8_t *out_ed25519_pub32 = nullptr,
+    bool *out_has_ed25519_pub = nullptr) noexcept {
+  if (out_required_flags != nullptr) {
+    *out_required_flags = 0u;
+  }
+  if (out_ed25519_pub32 != nullptr) {
+    std::memset(out_ed25519_pub32, 0, 32);
+  }
+  if (out_has_ed25519_pub != nullptr) {
+    *out_has_ed25519_pub = false;
+  }
   (void)g_jb_decoy_table_a[0];
   (void)g_jb_decoy_table_b[0];
   (void)g_jb_decoy_table_c[0];
@@ -2025,6 +2248,7 @@ bool resolve_active_master_key(uint8_t out_master_key[32]) noexcept {
 #endif
 
   uint8_t snap[4][64];
+  uint8_t vm_snap[768];
   const volatile GodotTSXWhiteboxShard *shards[4] = {
       &g_jb_wb_shard_0, &g_jb_wb_shard_1, &g_jb_wb_shard_2, &g_jb_wb_shard_3,
   };
@@ -2037,10 +2261,18 @@ bool resolve_active_master_key(uint8_t out_master_key[32]) noexcept {
       }
     }
   }
+  bool vm_zero_tail = true;
+  for (size_t b = 0; b < sizeof(vm_snap); ++b) {
+    vm_snap[b] = g_jb_wb_vm_prog.bytes[b];
+    if (b >= 16u && vm_snap[b] != 0u) {
+      vm_zero_tail = false;
+    }
+  }
 
-  if (all_zero_shares) {
+  if (all_zero_shares || vm_zero_tail) {
 #if GODOTTSX_SHIPPING
     godottsx_secure_zero_memory(snap, sizeof(snap));
+    godottsx_secure_zero_memory(vm_snap, sizeof(vm_snap));
     return false;
 #else
     JSB_SCOPED_OBF_STR(dev_fallback, "jb-dev-unstamped-key-v3", 0x51a9c283u);
@@ -2049,6 +2281,7 @@ bool resolve_active_master_key(uint8_t out_master_key[32]) noexcept {
         dev_fallback.length(),
         out_master_key);
     godottsx_secure_zero_memory(snap, sizeof(snap));
+    godottsx_secure_zero_memory(vm_snap, sizeof(vm_snap));
     return true;
 #endif
   }
@@ -2066,6 +2299,7 @@ bool resolve_active_master_key(uint8_t out_master_key[32]) noexcept {
             *g_self_text_cache,
             &anti_tamper)) {
       godottsx_secure_zero_memory(snap, sizeof(snap));
+      godottsx_secure_zero_memory(vm_snap, sizeof(vm_snap));
       return false;
     }
     std::memcpy(text_sha32, g_self_text_cache->full_sha256, 32);
@@ -2080,6 +2314,16 @@ bool resolve_active_master_key(uint8_t out_master_key[32]) noexcept {
           anti_tamper |= 0x29a1b3c5u;
         }
       }
+    } else {
+      anti_tamper |= 0x29a1b3c5u;
+    }
+    if (g_exe_text_cache != nullptr && g_exe_text_cache->initialized) {
+      Sha256Ctx host_bind_ctx;
+      host_bind_ctx.update(text_sha32, 32u);
+      host_bind_ctx.update(g_exe_text_cache->full_sha256, 32u);
+      host_bind_ctx.finish(text_sha32);
+    } else {
+      anti_tamper |= 0x29a1b3c5u;
     }
 #endif
   }
@@ -2094,6 +2338,7 @@ bool resolve_active_master_key(uint8_t out_master_key[32]) noexcept {
           reinterpret_cast<const void *>(&godottsx_load_protected_bundle),
           text_sha32)) {
     godottsx_secure_zero_memory(snap, sizeof(snap));
+    godottsx_secure_zero_memory(vm_snap, sizeof(vm_snap));
     return false;
   }
 #if GODOTTSX_SHIPPING
@@ -2102,7 +2347,7 @@ bool resolve_active_master_key(uint8_t out_master_key[32]) noexcept {
 #endif
 
   // 无分支将 anti_tamper 混入全部 256 位代码段摘要：正常环境 anti_tamper==0 为恒等变换，
-  // 任何调试器、硬件断点、钩子或异常模块均使 4 分片白盒派生出完全错误的掩码，杜绝硬件断点跳分支提密钥
+  // 任何调试器、硬件断点、钩子或异常模块均使微虚拟机操作码映射表与字节码指令流解出随机噪声，彻底封堵静态/动态分离提密钥
   {
     volatile uint32_t vt = anti_tamper;
     const uint32_t t = vt;
@@ -2115,25 +2360,58 @@ bool resolve_active_master_key(uint8_t out_master_key[32]) noexcept {
     }
   }
 
+  GtxUnwrappedVmProg kdf_vm;
+  gtx_vm_unwrap_program(vm_snap, text_sha32, kdf_vm);
+  godottsx_secure_zero_memory(vm_snap, sizeof(vm_snap));
+
   uint8_t shares[4][32];
   uint8_t mask_buf[32];
   std::memset(out_master_key, 0, 32);
 
   for (uint32_t s = 0; s < 4u; ++s) {
-    wb_derive_shard_mask(s, snap[s] + 16, text_sha32, mask_buf);
+    wb_derive_shard_mask_via_vm(kdf_vm, s, snap[s] + 16, text_sha32, mask_buf);
     for (int i = 0; i < 32; ++i) {
       shares[s][i] = static_cast<uint8_t>(snap[s][32 + i] ^ mask_buf[i]);
       out_master_key[i] ^= shares[s][i];
     }
   }
+  uint8_t pub_snap[64];
+  bool pub_stamped = false;
+  for (int b = 0; b < 64; ++b) {
+    pub_snap[b] = g_jb_wb_ed25519_pub.bytes[b];
+    if (b >= 16 && pub_snap[b] != 0u) {
+      pub_stamped = true;
+    }
+  }
+  uint8_t decoded_ed25519_pub[32] = {};
+  if (pub_stamped) {
+    wb_derive_shard_mask_via_vm(kdf_vm, 4u, pub_snap + 16, text_sha32, mask_buf);
+    for (int i = 0; i < 32; ++i) {
+      decoded_ed25519_pub[i] = static_cast<uint8_t>(pub_snap[32 + i] ^ mask_buf[i]);
+    }
+  }
+  bool pub_non_zero = false;
+  for (int i = 0; i < 32; ++i) {
+    if (decoded_ed25519_pub[i] != 0u) {
+      pub_non_zero = true;
+      break;
+    }
+  }
+  godottsx_secure_zero_memory(pub_snap, sizeof(pub_snap));
   godottsx_secure_zero_memory(mask_buf, sizeof(mask_buf));
 
-  // Verify 64-bit PRF binding tag stored in shard_3[0..7]
-  uint8_t mac_input[128];
+  const uint32_t req_flags_mask =
+      load_le32(shares[0]) ^ load_le32(shares[1] + 4u) ^ load_le32(shares[2] + 8u) ^ 0x9e3779b1u;
+  const uint32_t decoded_req_flags = load_le32(snap[3] + 8u) ^ req_flags_mask;
+
+  // Verify 64-bit PRF binding tag stored in shard_3[0..7] (authenticating shares + required_flags + ed25519_pub + bound .text digest)
+  uint8_t mac_input[164];
   std::memcpy(mac_input + 0, shares[0], 32);
   std::memcpy(mac_input + 32, shares[1], 32);
   std::memcpy(mac_input + 64, shares[2], 32);
-  std::memcpy(mac_input + 96, text_sha32, 32);
+  store_le32(mac_input + 96, decoded_req_flags);
+  std::memcpy(mac_input + 100, decoded_ed25519_pub, 32);
+  std::memcpy(mac_input + 132, text_sha32, 32);
   uint8_t expected_tag[32];
   hmac_sha256(out_master_key, 32, mac_input, sizeof(mac_input), expected_tag);
 
@@ -2149,15 +2427,27 @@ bool resolve_active_master_key(uint8_t out_master_key[32]) noexcept {
 
 #if GODOTTSX_SHIPPING
   if (anti_tamper != 0u || tag_diff != 0u) {
+    godottsx_secure_zero_memory(decoded_ed25519_pub, sizeof(decoded_ed25519_pub));
     godottsx_secure_zero_memory(out_master_key, 32);
     JSB_INLINE_SHIPPING_FAST_FAIL(anti_tamper != 0u ? anti_tamper : 0x704u);
   }
 #endif
 
   if (tag_diff != 0u) {
+    godottsx_secure_zero_memory(decoded_ed25519_pub, sizeof(decoded_ed25519_pub));
     godottsx_secure_zero_memory(out_master_key, 32);
     return false;
   }
+  if (out_required_flags != nullptr) {
+    *out_required_flags = decoded_req_flags;
+  }
+  if (out_ed25519_pub32 != nullptr && pub_non_zero) {
+    std::memcpy(out_ed25519_pub32, decoded_ed25519_pub, 32);
+  }
+  if (out_has_ed25519_pub != nullptr) {
+    *out_has_ed25519_pub = pub_non_zero;
+  }
+  godottsx_secure_zero_memory(decoded_ed25519_pub, sizeof(decoded_ed25519_pub));
   return true;
 }
 
@@ -2452,6 +2742,7 @@ struct ProtectedMetadataCache {
 std::mutex g_protected_metadata_mutex;
 ProtectedMetadataCache *g_protected_metadata_cache = nullptr;
 
+#if !GODOTTSX_SHIPPING
 GodotTSXScriptMetadata metadata_from_dictionary(const Dictionary &dict) {
   GodotTSXScriptMetadata meta;
   meta.owner = String(dict.get("owner", "typescript"));
@@ -2548,6 +2839,7 @@ void cache_script_metadata_dictionary(const String &archive_path, const Dictiona
   }
   g_protected_metadata_cache->archive_path = archive_path;
 }
+#endif
 
 void cache_script_metadata_direct_map(
     const String &archive_path,
@@ -2560,38 +2852,42 @@ void cache_script_metadata_direct_map(
   g_protected_metadata_cache->archive_path = archive_path;
 }
 
-struct V3MixPrng {
-  uint32_t a, b, c, d;
-
-  V3MixPrng(const uint8_t key32[32], uint32_t mod_idx) noexcept {
-    a = (load_le32(key32 + 0) ^ (mod_idx * 0x9e3779b1u)) | 1u;
-    b = (load_le32(key32 + 4) ^ 0x85ebca77u) | 1u;
-    c = (load_le32(key32 + 8) ^ 0xc2b2ae3du) | 1u;
-    d = (load_le32(key32 + 12) ^ 0x27d4eb2fu) | 1u;
-  }
-
-  uint32_t next_u32() noexcept {
-    const uint32_t t = (b << 9u);
-    uint32_t r = a * 5u;
-    r = rotl32(r, 7u) * 9u;
-    c ^= a;
-    d ^= b;
-    b ^= c;
-    a ^= d;
-    c ^= t;
-    d = rotl32(d, 11u);
-    return r;
-  }
-};
-
-void unscramble_v8_cached_data_v3(
+void unscramble_v8_cached_data_v4(
     std::vector<uint8_t> &data,
     const uint8_t mod_key32[32],
-    uint32_t module_index) noexcept {
+    uint32_t module_index,
+    const GtxUnwrappedVmProg &uvm) noexcept {
   const size_t len = data.size();
   if (len == 0) return;
 
-  V3MixPrng prng(mod_key32, module_index);
+  uint32_t base_k[12];
+  for (uint32_t i = 0; i < 8u; ++i) {
+    base_k[i] = load_le32(mod_key32 + i * 4u);
+  }
+  base_k[8] = module_index;
+  base_k[9] = 0u;
+  base_k[10] = uvm.seed0;
+  base_k[11] = uvm.seed1;
+
+  uint32_t prng_batch[8] = {};
+  uint32_t prng_cursor = 8u;
+  uint32_t prng_counter = 0u;
+  auto next_vm_u32 = [&]() noexcept -> uint32_t {
+    if (prng_cursor >= 8u) {
+      base_k[9] = prng_counter;
+      for (uint32_t i = 0; i < 8u; ++i) {
+        prng_batch[i] = base_k[i] ^ (prng_counter + i);
+      }
+      gtx_vm_run_unwrapped(uvm, module_index, prng_counter, base_k, prng_batch);
+      ++prng_counter;
+      prng_cursor = 0u;
+    }
+    return prng_batch[prng_cursor++];
+  };
+
+  const uint32_t min_blk = (uvm.param_a >= 8u && uvm.param_a <= 64u) ? uvm.param_a : 16u;
+  const uint32_t span_blk = (uvm.param_b >= 16u && uvm.param_b <= 128u) ? uvm.param_b : 64u;
+
   struct BlockSpan {
     uint32_t start;
     uint32_t length;
@@ -2600,7 +2896,7 @@ void unscramble_v8_cached_data_v3(
   blocks.reserve((len / 32u) + 8u);
   size_t pos = 0;
   while (pos < len) {
-    const size_t step = 13u + static_cast<size_t>(prng.next_u32() % 67u);
+    const size_t step = static_cast<size_t>(min_blk + (next_vm_u32() % span_blk));
     const size_t blen = (len - pos < step) ? (len - pos) : step;
     blocks.push_back({static_cast<uint32_t>(pos), static_cast<uint32_t>(blen)});
     pos += blen;
@@ -2613,7 +2909,7 @@ void unscramble_v8_cached_data_v3(
   }
   for (size_t i = k; i > 1u; --i) {
     const size_t idx = i - 1u;
-    const size_t j = static_cast<size_t>(prng.next_u32() % static_cast<uint32_t>(i));
+    const size_t j = static_cast<size_t>(next_vm_u32() % static_cast<uint32_t>(i));
     const uint32_t tmp = perm[idx];
     perm[idx] = perm[j];
     perm[j] = tmp;
@@ -2628,19 +2924,35 @@ void unscramble_v8_cached_data_v3(
   }
   godottsx_secure_zero_memory(data.data(), data.size());
 
-  uint32_t w_state = load_le32(mod_key32 + 16) ^ (module_index * 0x165667b1u);
-  const uint32_t w_key = load_le32(mod_key32 + 20) | 1u;
-  const uint32_t w_xor = load_le32(mod_key32 + 24);
-  for (size_t i = 0; i < len; ++i) {
-    if ((i & 3u) == 0u) {
-      w_state = w_state + w_key + (static_cast<uint32_t>(i) * 0x9e3779b9u);
-      w_state ^= (w_state * (w_state | 5u)) >> 11u;
-      w_state = rotl32(w_state, 13u) ^ w_xor;
+  const uint32_t mix_c = uvm.param_c & 15u;
+  uint32_t chunk_v[8] = {};
+  const size_t num_chunks = (len + 255u) / 256u;
+  for (size_t ci = 0; ci < num_chunks; ++ci) {
+    const uint32_t tag_counter = 0x80000000u | static_cast<uint32_t>(ci);
+    base_k[9] = tag_counter;
+    for (uint32_t i = 0; i < 8u; ++i) {
+      chunk_v[i] = base_k[i] ^ (tag_counter + i);
     }
-    const uint8_t mask_b = static_cast<uint8_t>((w_state >> ((i & 3u) * 8u)) & 0xffu);
-    restored[i] ^= mask_b;
+    gtx_vm_run_unwrapped(uvm, module_index, tag_counter, base_k, chunk_v);
+
+    const size_t c_start = ci * 256u;
+    const size_t c_len = (len - c_start < 256u) ? (len - c_start) : 256u;
+    uint32_t w_mask = 0u;
+    for (size_t b = 0; b < c_len; ++b) {
+      if ((b & 3u) == 0u) {
+        const uint32_t wi = static_cast<uint32_t>(b >> 2u);
+        const uint32_t rot_amt = ((wi * 3u + mix_c) & 15u) + 1u;
+        const uint32_t step_mul = static_cast<uint32_t>(
+            uint64_t(wi) * uint64_t(uvm.consts[wi & 15u] | 1u));
+        w_mask = rotl32(chunk_v[wi & 7u], rot_amt) ^ (chunk_v[(wi + 3u) & 7u] + step_mul);
+      }
+      restored[c_start + b] ^= static_cast<uint8_t>((w_mask >> ((b & 3u) * 8u)) & 0xffu);
+    }
   }
 
+  godottsx_secure_zero_memory(prng_batch, sizeof(prng_batch));
+  godottsx_secure_zero_memory(chunk_v, sizeof(chunk_v));
+  godottsx_secure_zero_memory(base_k, sizeof(base_k));
   data = std::move(restored);
 }
 
@@ -3445,7 +3757,10 @@ bool godottsx_decrypt_protected_module_entry(
   std::memcpy(aad + 0, entry.mod_salt, 16);
   store_le32(aad + 16, entry.module_index);
   const uint32_t mod_idx = entry.module_index;
+  const bool req_sourceless_bc = entry.require_sourceless_bytecode;
+  const bool forbid_bc = entry.forbid_bytecode;
 
+  std::shared_ptr<GodotTSXMaskedVmImage> uvm_ref = std::move(entry.uvm_ctx);
   std::vector<uint8_t> record_plain;
   const bool auth_ok = chacha20_poly1305_decrypt(
       mod_key,
@@ -3481,7 +3796,10 @@ bool godottsx_decrypt_protected_module_entry(
   entry.wrapped_utf16_length = load_le32(record_plain.data() + meta_off);
   const uint32_t bc_len = load_le32(record_plain.data() + meta_off + 4u);
   const size_t bc_off = meta_off + 8u;
-  if (bc_len == 0u || bc_off + static_cast<size_t>(bc_len) != total) {
+  if (bc_len == 0u ||
+      bc_off + static_cast<size_t>(bc_len) != total ||
+      (req_sourceless_bc && entry.wrapped_utf16_length == 0u) ||
+      (forbid_bc && entry.wrapped_utf16_length > 0u)) {
     godottsx_secure_zero_memory(mod_key, sizeof(mod_key));
     godottsx_secure_zero_memory(record_plain.data(), record_plain.size());
     return false;
@@ -3493,7 +3811,25 @@ bool godottsx_decrypt_protected_module_entry(
   record_plain.clear();
 
   if (entry.wrapped_utf16_length > 0u) {
-    unscramble_v8_cached_data_v3(out_plain_cached_data, mod_key, mod_idx);
+    if (uvm_ref == nullptr || !uvm_ref->valid) {
+      godottsx_secure_zero_memory(mod_key, sizeof(mod_key));
+      godottsx_secure_zero_memory(out_plain_cached_data.data(), out_plain_cached_data.size());
+      out_plain_cached_data.clear();
+      return false;
+    }
+    uint8_t raw_vm_img[768];
+    uint8_t uvm_bind_key[32];
+    for (size_t i = 0; i < 768u; ++i) {
+      raw_vm_img[i] = static_cast<uint8_t>(uvm_ref->masked_image[i] ^ ram_mask[i & 31u]);
+    }
+    for (size_t i = 0; i < 32u; ++i) {
+      uvm_bind_key[i] = static_cast<uint8_t>(uvm_ref->masked_bind_key[i] ^ ram_mask[i]);
+    }
+    GtxUnwrappedVmProg uvm;
+    gtx_vm_unwrap_program(raw_vm_img, uvm_bind_key, uvm);
+    godottsx_secure_zero_memory(raw_vm_img, sizeof(raw_vm_img));
+    godottsx_secure_zero_memory(uvm_bind_key, sizeof(uvm_bind_key));
+    unscramble_v8_cached_data_v4(out_plain_cached_data, mod_key, mod_idx, uvm);
   }
   godottsx_secure_zero_memory(mod_key, sizeof(mod_key));
   return true;
@@ -3501,6 +3837,32 @@ bool godottsx_decrypt_protected_module_entry(
 
 bool godottsx_is_shipping_security_tripped() noexcept {
   return g_shipping_security_tripped.load(std::memory_order_acquire) != 0u;
+}
+
+bool godottsx_verify_hotpatch_ed25519_signature(
+    const uint8_t *payload,
+    size_t payload_len,
+    const uint8_t sig64[64]) noexcept {
+  if (payload == nullptr || sig64 == nullptr || godottsx_is_shipping_security_tripped()) {
+    return false;
+  }
+  uint8_t master_key[32];
+  uint8_t ed_pub[32];
+  bool has_ed_pub = false;
+  const bool ok = resolve_active_master_key(master_key, nullptr, ed_pub, &has_ed_pub);
+  godottsx_secure_zero_memory(master_key, sizeof(master_key));
+  if (!ok || !has_ed_pub) {
+    godottsx_secure_zero_memory(ed_pub, sizeof(ed_pub));
+    return false;
+  }
+  JSB_SCOPED_OBF_STR(hp_domain, "jb-hotpatch-ed25519-v1", 0x61b2c3d4u);
+  const GodotTSXEd25519Span spans[2] = {
+      {reinterpret_cast<const uint8_t *>(hp_domain.c_str()), hp_domain.length()},
+      {payload, payload_len},
+  };
+  const bool sig_ok = godottsx_ed25519_verify_spans(sig64, spans, 2u, ed_pub);
+  godottsx_secure_zero_memory(ed_pub, sizeof(ed_pub));
+  return sig_ok;
 }
 
 bool godottsx_periodic_shipping_security_tick() noexcept {
@@ -3773,9 +4135,17 @@ bool godottsx_load_protected_bundle(
   }
 
   uint8_t master_key[32];
-  if (!resolve_active_master_key(master_key)) {
+  uint32_t required_bundle_flags = 0u;
+  uint8_t ed25519_pub32[32] = {};
+  bool has_ed25519_pub = false;
+  if (!resolve_active_master_key(master_key, &required_bundle_flags, ed25519_pub32, &has_ed25519_pub)) {
+    godottsx_secure_zero_memory(ed25519_pub32, sizeof(ed25519_pub32));
     return set_fail(JSB_SEC_ERR("E_704", "protected_bundle_key_slot_tampered", "Key slot verification failed."));
   }
+  struct EdPubWiper {
+    uint8_t (&p)[32];
+    ~EdPubWiper() { godottsx_secure_zero_memory(p, sizeof(p)); }
+  } ed_pub_wiper{ed25519_pub32};
 
   const uint8_t *buf = raw_vec.data();
   const uint8_t *bundle_salt = buf + 0;
@@ -3817,17 +4187,60 @@ bool godottsx_load_protected_bundle(
   const uint32_t ciphertext_len = load_le32(plain_meta + 12);
   godottsx_secure_zero_memory(plain_meta, sizeof(plain_meta));
 
-  if (format_version != 2u && format_version != 3u) {
+#if GODOTTSX_SHIPPING
+  if (format_version != 4u) {
     godottsx_secure_zero_memory(master_key, sizeof(master_key));
     return set_fail(JSB_SEC_ERR("E_706", "protected_bundle_version_unsupported", "Unsupported bundle format version."));
   }
+#else
+  if (format_version != 2u && format_version != 4u) {
+    godottsx_secure_zero_memory(master_key, sizeof(master_key));
+    return set_fail(JSB_SEC_ERR("E_706", "protected_bundle_version_unsupported", "Unsupported bundle format version."));
+  }
+#endif
+  if (required_bundle_flags != 0u &&
+      archive_path == godottsx_default_protected_bundle_path() &&
+      (flags & required_bundle_flags) != required_bundle_flags) {
+    godottsx_secure_zero_memory(master_key, sizeof(master_key));
+#if GODOTTSX_SHIPPING
+    JSB_INLINE_SHIPPING_FAST_FAIL(0x706u);
+#endif
+    return set_fail(JSB_SEC_ERR("E_706", "protected_bundle_flags_downgraded", "Required shipping security flags missing."));
+  }
+  constexpr uint32_t kJseFlagEd25519Signed = 1u << 6u;
+  constexpr uint32_t kJseFlagMonolithicCpp20 = 1u << 7u;
+  size_t payload_end = raw_vec.size();
+  const bool must_verify_ed25519 =
+      ((flags & kJseFlagEd25519Signed) != 0u) ||
+      (has_ed25519_pub && archive_path == godottsx_default_protected_bundle_path());
+  if (must_verify_ed25519) {
+    if (!has_ed25519_pub || payload_end < (68u + 64u)) {
+      godottsx_secure_zero_memory(master_key, sizeof(master_key));
+      return set_fail(JSB_SEC_ERR("E_705", "protected_bundle_ed25519_missing", "Missing Ed25519 signature or public key."));
+    }
+    const uint8_t *sig64 = buf + (payload_end - 64u);
+    payload_end -= 64u;
+    JSB_SCOPED_OBF_STR(pak_domain, "jb-pak-ed25519-v5", 0x72c3d4e5u);
+    const GodotTSXEd25519Span spans[2] = {
+        {reinterpret_cast<const uint8_t *>(pak_domain.c_str()), pak_domain.length()},
+        {buf, payload_end},
+    };
+    if (!godottsx_ed25519_verify_spans(sig64, spans, 2u, ed25519_pub32)) {
+      godottsx_secure_zero_memory(master_key, sizeof(master_key));
+#if GODOTTSX_SHIPPING
+      JSB_INLINE_SHIPPING_FAST_FAIL(0x705u);
+#endif
+      return set_fail(JSB_SEC_ERR("E_705", "protected_bundle_ed25519_invalid", "Asymmetric Ed25519 signature verification failed."));
+    }
+  }
+
   if (format_version == 2u) {
-    if (uint64_t(52) + uint64_t(ciphertext_len) + uint64_t(16) != raw_len) {
+    if (uint64_t(52) + uint64_t(ciphertext_len) + uint64_t(16) != uint64_t(payload_end)) {
       godottsx_secure_zero_memory(master_key, sizeof(master_key));
       return set_fail(JSB_SEC_ERR("E_707", "protected_bundle_length_mismatch", "Bundle ciphertext length mismatch."));
     }
   } else {
-    if (uint64_t(52) + uint64_t(ciphertext_len) + uint64_t(16) > raw_len) {
+    if (uint64_t(52) + uint64_t(ciphertext_len) + uint64_t(16) > uint64_t(payload_end)) {
       godottsx_secure_zero_memory(master_key, sizeof(master_key));
       return set_fail(JSB_SEC_ERR("E_707", "protected_bundle_length_mismatch", "Control ciphertext length mismatch."));
     }
@@ -3842,7 +4255,7 @@ bool godottsx_load_protected_bundle(
   {
     JSB_SCOPED_OBF_STR(c_info, "jb-c2", 0x67f2a109u);
     hkdf_sha256_32(master_key, bundle_salt, c_info.c_str(), c_info.length(), content_key);
-    if (format_version == 3u) {
+    if (format_version == 4u) {
       JSB_SCOPED_OBF_STR(ms_info, "jb-ms3", 0x7803b21au);
       hkdf_sha256_32(master_key, bundle_salt, ms_info.c_str(), ms_info.length(), mod_master_secret);
     }
@@ -3920,8 +4333,31 @@ bool godottsx_load_protected_bundle(
     return true;
   };
 
-  if (format_version == 3u) {
-    // -------- v3 Segmented On-Demand Encrypted Container + Binary Tagless Metadata --------
+  if (format_version == 4u) {
+    // -------- v4 Segmented On-Demand Encrypted Container + Per-Bundle Polymorphic Micro-VM --------
+    if (cursor + 768u > total_plain) {
+      return set_fail(JSB_SEC_ERR("E_712", "protected_bundle_payload_truncated", "Embedded micro-VM image truncated."));
+    }
+    const uint8_t *ram_mask_init = ram_ephemeral_key_mask();
+    auto shared_uvm = std::make_shared<GodotTSXMaskedVmImage>();
+    for (size_t i = 0; i < 768u; ++i) {
+      shared_uvm->masked_image[i] = static_cast<uint8_t>(plaintext[cursor + i] ^ ram_mask_init[i & 31u]);
+    }
+    cursor += 768u;
+    {
+      JSB_SCOPED_OBF_STR(uvm_tag, "gtx-uvm4", 0x91a2b3c4u);
+      uint8_t uvm_bind_key[32];
+      Sha256Ctx uctx;
+      uctx.update(mod_master_secret, 32u);
+      uctx.update(reinterpret_cast<const uint8_t *>(uvm_tag.c_str()), uvm_tag.length());
+      uctx.finish(uvm_bind_key);
+      for (size_t i = 0; i < 32u; ++i) {
+        shared_uvm->masked_bind_key[i] = static_cast<uint8_t>(uvm_bind_key[i] ^ ram_mask_init[i]);
+      }
+      godottsx_secure_zero_memory(uvm_bind_key, sizeof(uvm_bind_key));
+      shared_uvm->valid = true;
+    }
+
     String entry_mod;
     uint32_t manifest_mod_count = 0;
     if (!read_utf8_string(entry_mod) || !read_u32(manifest_mod_count) || manifest_mod_count > 16384u) {
@@ -4158,7 +4594,8 @@ bool godottsx_load_protected_bundle(
     cache_script_metadata_direct_map(archive_path, std::move(direct_meta_map));
 
     uint32_t module_count = 0;
-    if (!read_u32(module_count) || module_count == 0u || module_count > 16384u) {
+    const bool allow_zero_modules = ((flags & kJseFlagMonolithicCpp20) != 0u);
+    if (!read_u32(module_count) || (!allow_zero_modules && module_count == 0u) || module_count > 16384u) {
       return set_fail(JSB_SEC_ERR("E_714", "protected_bundle_module_count_invalid", "Module count invalid."));
     }
 
@@ -4203,18 +4640,21 @@ bool godottsx_load_protected_bundle(
     std::vector<GodotTSXProtectedModuleEntry> modules;
     modules.reserve(module_count);
     for (uint32_t i = 0; i < module_count; ++i) {
-      if (file_cursor + 32u > raw_vec.size()) {
+      if (file_cursor + 32u > payload_end) {
         for (auto &m : modules) m.wipe_in_place();
         return set_fail(JSB_SEC_ERR("E_715", "protected_bundle_module_entry_invalid", "Module record header truncated."));
       }
       GodotTSXProtectedModuleEntry entry;
       entry.is_encrypted_v3 = true;
+      entry.require_sourceless_bytecode = ((flags & 1u) != 0u || v8_version_tag != 0u);
+      entry.forbid_bytecode = ((flags & 1u) == 0u && v8_version_tag == 0u);
       entry.module_index = i;
+      entry.uvm_ctx = shared_uvm;
       std::memcpy(entry.mod_salt, buf + file_cursor, 16u);
       std::memcpy(entry.mod_nonce, buf + file_cursor + 16u, 12u);
       const uint32_t rec_cipher_len = load_le32(buf + file_cursor + 28u);
       file_cursor += 32u;
-      if (rec_cipher_len < 12u || file_cursor + static_cast<size_t>(rec_cipher_len) + 16u > raw_vec.size()) {
+      if (rec_cipher_len < 12u || file_cursor + static_cast<size_t>(rec_cipher_len) + 16u > payload_end) {
         for (auto &m : modules) m.wipe_in_place();
         return set_fail(JSB_SEC_ERR("E_715", "protected_bundle_module_entry_invalid", "Module record ciphertext truncated."));
       }
@@ -4233,7 +4673,7 @@ bool godottsx_load_protected_bundle(
       modules.push_back(std::move(entry));
     }
 
-    if (file_cursor != raw_vec.size()) {
+    if (file_cursor != payload_end) {
       for (auto &m : modules) m.wipe_in_place();
       return set_fail(JSB_SEC_ERR("E_707", "protected_bundle_length_mismatch", "Trailing bytes after segmented modules."));
     }
@@ -4247,6 +4687,9 @@ bool godottsx_load_protected_bundle(
     return true;
   }
 
+#if GODOTTSX_SHIPPING
+  return set_fail(String("E_706"), String("E_706"));
+#else
   String manifest_json;
   String script_meta_json;
   if (!read_utf8_string(manifest_json) || !read_utf8_string(script_meta_json)) {
@@ -4353,6 +4796,7 @@ bool godottsx_load_protected_bundle(
   out_bundle.parsed_manifest = manifest_dict;
   out_bundle.modules = std::move(modules);
   return true;
+#endif
 }
 
 bool godottsx_try_resolve_protected_script_metadata(

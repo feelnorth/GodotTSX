@@ -3,6 +3,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { inlineStructCursorsInSourceFile } = require("./inline-struct-cursors.cjs");
+const { inlinePrivateClassValueFields } = require("./inline-private-class-fields.cjs");
 
 function loadTypeScript(repoRoot) {
   const candidates = [
@@ -40,6 +41,72 @@ const VEC3_CONSTANTS = Object.freeze({
   RIGHT: [1, 0, 0],
 });
 
+const VEC4_CONSTANTS = Object.freeze({
+  ZERO: [0, 0, 0, 0],
+  ONE: [1, 1, 1, 1],
+});
+
+const QUAT_CONSTANTS = Object.freeze({
+  IDENTITY: [0, 0, 0, 1],
+});
+
+const FAST_VALUE_TYPE_META = Object.freeze({
+  Vector2: Object.freeze({
+    vkind: "Vector2",
+    dim: 2,
+    vfGet: "gv2",
+    vfSet: "sv2",
+    props: Object.freeze(["x", "y"]),
+    zeroComps: Object.freeze([0, 0]),
+    constants: VEC2_CONSTANTS,
+  }),
+  Vector3: Object.freeze({
+    vkind: "Vector3",
+    dim: 3,
+    vfGet: "gv3",
+    vfSet: "sv3",
+    props: Object.freeze(["x", "y", "z"]),
+    zeroComps: Object.freeze([0, 0, 0]),
+    constants: VEC3_CONSTANTS,
+  }),
+  Vector4: Object.freeze({
+    vkind: "Vector4",
+    dim: 4,
+    vfGet: "gv4",
+    vfSet: "sv4",
+    props: Object.freeze(["x", "y", "z", "w"]),
+    zeroComps: Object.freeze([0, 0, 0, 0]),
+    constants: VEC4_CONSTANTS,
+  }),
+  Color: Object.freeze({
+    vkind: "Color",
+    dim: 4,
+    vfGet: "gv4",
+    vfSet: "sv4",
+    props: Object.freeze(["r", "g", "b", "a"]),
+    zeroComps: Object.freeze([0, 0, 0, 1]),
+    constants: null,
+  }),
+  Quaternion: Object.freeze({
+    vkind: "Quaternion",
+    dim: 4,
+    vfGet: "gv4",
+    vfSet: "sv4",
+    props: Object.freeze(["x", "y", "z", "w"]),
+    zeroComps: Object.freeze([0, 0, 0, 1]),
+    constants: QUAT_CONSTANTS,
+  }),
+  Rect2: Object.freeze({
+    vkind: "Rect2",
+    dim: 4,
+    vfGet: "gv4",
+    vfSet: "sv4",
+    props: Object.freeze(["position", "size"]),
+    zeroComps: Object.freeze([0, 0, 0, 0]),
+    constants: null,
+  }),
+});
+
 function godotSnakeToJsCamel(value) {
   const raw = String(value || "");
   if (!raw || raw.startsWith("_")) return "";
@@ -64,7 +131,7 @@ function parseGodotTypedIdsText(src, classIdsOut, methodIdsOut) {
   }
 }
 
-// 从生成的 Godot 4.6.2 完整 API 注册表与类型 ID 表构建零硬编码向量方法/属性索引（仅首次加载一次）
+// 从生成的 Godot 4.6.2 完整 API 注册表与类型 ID 表构建零硬编码值类型方法/属性索引（仅首次加载一次）
 let cachedFastVectorRegistry = null;
 function getGodotFastVectorRegistry(repoRoot) {
   if (cachedFastVectorRegistry) return cachedFastVectorRegistry;
@@ -122,13 +189,23 @@ function getGodotFastVectorRegistry(repoRoot) {
     }
   }
 
-  // 每个类自身声明的向量方法与属性表
   const parentByClass = new Map();
-  const readMethodsByClass = new Map();  // className -> Map<jsMethodName, { dim, declCid, mid }>
-  const writeMethodsByClass = new Map(); // className -> Map<jsMethodName, { dim, declCid, mid }>
-  const rawMethodsByClass = new Map();   // className -> Map<godotMethodName, { getDim, setDim, declCid, mid }>
-  const rawPropsByClass = new Map();     // className -> Array<{ jsPropName, dim, getter, setter }>
-  const propsByClass = new Map();        // className -> Map<jsPropName, { dim, getDeclCid, getMid, setDeclCid, setMid }>
+  const readMethodsByClass = new Map();  // className -> Map<jsMethodName, { dim, vkind, declCid, mid }>
+  const writeMethodsByClass = new Map(); // className -> Map<jsMethodName, { dim, vkind, declCid, mid }>
+  const rawMethodsByClass = new Map();   // className -> Map<godotMethodName, { getKind, setKind, dim, declCid, mid }>
+  const rawPropsByClass = new Map();     // className -> Array<{ jsPropName, vkind, dim, getter, setter }>
+  const propsByClass = new Map();        // className -> Map<jsPropName, { dim, vkind, getDeclCid, getMid, setDeclCid, setMid }>
+  const stringNameMethodsByClass = new Map(); // className -> Map<`${jsMethodName}:${snCount}`, { snCount, vfOp, retKind, declCid, mid }>
+  const singletonClasses = new Set([
+    "Input",
+    "OS",
+    "Engine",
+    "Time",
+    "ProjectSettings",
+    "Performance",
+    "ResourceLoader",
+    "DisplayServer",
+  ]);
 
   const ensureMap = (outer, key) => {
     let m = outer.get(key);
@@ -139,7 +216,6 @@ function getGodotFastVectorRegistry(repoRoot) {
     return m;
   };
 
-  // 先填充核心基类默认拓扑（保障独立导出套件脱离 .generated 目录仍 100% 可用）
   const seedSubclasses = [
     ["VisualInstance3D", "Node3D"], ["GeometryInstance3D", "VisualInstance3D"], ["MeshInstance3D", "GeometryInstance3D"],
     ["MultiMeshInstance3D", "GeometryInstance3D"], ["SpriteBase3D", "GeometryInstance3D"], ["Sprite3D", "SpriteBase3D"],
@@ -168,27 +244,32 @@ function getGodotFastVectorRegistry(repoRoot) {
     ["TextEdit", "Control"], ["Range", "Control"], ["ProgressBar", "Range"], ["Slider", "Range"],
     ["HSlider", "Slider"], ["VSlider", "Slider"],
   ];
+  parentByClass.set("CanvasItem", "Node");
   parentByClass.set("Node3D", "Node");
   parentByClass.set("Node2D", "CanvasItem");
   parentByClass.set("Control", "CanvasItem");
   for (const [sub, base] of seedSubclasses) parentByClass.set(sub, base);
 
-  const registerFallbackPropAndMethods = (clsName, dim, propSnake, getSnake, setSnake) => {
+  const registerFallbackPropAndMethods = (clsName, vkind, propSnake, getSnake, setSnake) => {
+    const meta = FAST_VALUE_TYPE_META[vkind];
+    if (!meta) return;
+    const dim = meta.dim;
     const declCid = classIds.get(clsName) || 0;
-    const getMid = methodIds.get(`${clsName}.${getSnake}`) || 0;
-    const setMid = methodIds.get(`${clsName}.${setSnake}`) || 0;
+    const getMid = getSnake ? methodIds.get(`${clsName}.${getSnake}`) || 0 : 0;
+    const setMid = setSnake ? methodIds.get(`${clsName}.${setSnake}`) || 0 : 0;
     if (!declCid) return;
     if (getMid) {
-      ensureMap(readMethodsByClass, clsName).set(godotSnakeToJsCamel(getSnake), { dim, declCid, mid: getMid });
-      ensureMap(rawMethodsByClass, clsName).set(getSnake, { getDim: dim, setDim: 0, declCid, mid: getMid });
+      ensureMap(readMethodsByClass, clsName).set(godotSnakeToJsCamel(getSnake), { dim, vkind, declCid, mid: getMid });
+      ensureMap(rawMethodsByClass, clsName).set(getSnake, { getKind: vkind, setKind: "", dim, declCid, mid: getMid });
     }
     if (setMid) {
-      ensureMap(writeMethodsByClass, clsName).set(godotSnakeToJsCamel(setSnake), { dim, declCid, mid: setMid });
-      ensureMap(rawMethodsByClass, clsName).set(setSnake, { getDim: 0, setDim: dim, declCid, mid: setMid });
+      ensureMap(writeMethodsByClass, clsName).set(godotSnakeToJsCamel(setSnake), { dim, vkind, declCid, mid: setMid });
+      ensureMap(rawMethodsByClass, clsName).set(setSnake, { getKind: "", setKind: vkind, dim, declCid, mid: setMid });
     }
     if (propSnake && (getMid || setMid)) {
       ensureMap(propsByClass, clsName).set(godotSnakeToJsCamel(propSnake), {
         dim,
+        vkind,
         getDeclCid: getMid ? declCid : 0,
         getMid,
         setDeclCid: setMid ? declCid : 0,
@@ -197,19 +278,95 @@ function getGodotFastVectorRegistry(repoRoot) {
     }
   };
 
-  registerFallbackPropAndMethods("Node3D", 3, "position", "get_position", "set_position");
-  registerFallbackPropAndMethods("Node3D", 3, "global_position", "get_global_position", "set_global_position");
-  registerFallbackPropAndMethods("Node3D", 3, "rotation", "get_rotation", "set_rotation");
-  registerFallbackPropAndMethods("Node3D", 3, "scale", "get_scale", "set_scale");
-  registerFallbackPropAndMethods("Node2D", 2, "position", "get_position", "set_position");
-  registerFallbackPropAndMethods("Node2D", 2, "global_position", "get_global_position", "set_global_position");
-  registerFallbackPropAndMethods("Node2D", 2, "scale", "get_scale", "set_scale");
-  registerFallbackPropAndMethods("Control", 2, "position", "get_position", "set_position");
-  registerFallbackPropAndMethods("Control", 2, "global_position", "get_global_position", "set_global_position");
-  registerFallbackPropAndMethods("Control", 2, "scale", "get_scale", "set_scale");
-  registerFallbackPropAndMethods("CharacterBody3D", 3, "velocity", "get_velocity", "set_velocity");
+  registerFallbackPropAndMethods("Node3D", "Vector3", "position", "get_position", "set_position");
+  registerFallbackPropAndMethods("Node3D", "Vector3", "global_position", "get_global_position", "set_global_position");
+  registerFallbackPropAndMethods("Node3D", "Vector3", "rotation", "get_rotation", "set_rotation");
+  registerFallbackPropAndMethods("Node3D", "Vector3", "scale", "get_scale", "set_scale");
+  registerFallbackPropAndMethods("Node3D", "Quaternion", "quaternion", "get_quaternion", "set_quaternion");
+  registerFallbackPropAndMethods("Node2D", "Vector2", "position", "get_position", "set_position");
+  registerFallbackPropAndMethods("Node2D", "Vector2", "global_position", "get_global_position", "set_global_position");
+  registerFallbackPropAndMethods("Node2D", "Vector2", "scale", "get_scale", "set_scale");
+  registerFallbackPropAndMethods("Control", "Vector2", "position", "get_position", "set_position");
+  registerFallbackPropAndMethods("Control", "Vector2", "global_position", "get_global_position", "set_global_position");
+  registerFallbackPropAndMethods("Control", "Vector2", "scale", "get_scale", "set_scale");
+  registerFallbackPropAndMethods("Control", "Rect2", "", "get_rect", "");
+  registerFallbackPropAndMethods("CanvasItem", "Color", "modulate", "get_modulate", "set_modulate");
+  registerFallbackPropAndMethods("CanvasItem", "Color", "self_modulate", "get_self_modulate", "set_self_modulate");
+  registerFallbackPropAndMethods("ColorRect", "Color", "color", "get_color", "set_color");
+  registerFallbackPropAndMethods("Light3D", "Color", "light_color", "get_color", "set_color");
+  registerFallbackPropAndMethods("CharacterBody3D", "Vector3", "velocity", "get_velocity", "set_velocity");
 
-  // 若存在完整 API 注册表，自动覆盖扫描全量 1000+ Godot 类的所有非虚 Vector2 / Vector3 方法与属性
+  const classifyFastStringNameMethod = (args, returnType) => {
+    if (!Array.isArray(args) || args.length === 0) return null;
+    let leadingSn = 0;
+    while (leadingSn < args.length && args[leadingSn] && args[leadingSn].type === "StringName") {
+      leadingSn += 1;
+    }
+    if (leadingSn === 0) return null;
+    const candidateCounts = [1, 2, 4].filter((c) => c <= leadingSn);
+    const out = [];
+    for (const snCount of candidateCounts) {
+      // Required args must not exceed snCount
+      let requiredOk = true;
+      for (let i = snCount; i < args.length; i += 1) {
+        const a = args[i];
+        if (!a || a.defaultValue === null || a.defaultValue === undefined) {
+          requiredOk = false;
+          break;
+        }
+        if (a.type !== "bool" && a.type !== "int" && a.type !== "float") {
+          requiredOk = false;
+          break;
+        }
+      }
+      if (!requiredOk || args.length - snCount > 3) continue;
+      if (snCount === 1) {
+        if (returnType === "bool") out.push({ snCount: 1, vfOp: "csn1_b", retKind: "bool" });
+        else if (returnType === "int") out.push({ snCount: 1, vfOp: "csn1_i", retKind: "number" });
+        else if (returnType === "float") out.push({ snCount: 1, vfOp: "csn1_f", retKind: "number" });
+        else if (returnType === "void") out.push({ snCount: 1, vfOp: "csn1_v", retKind: "void" });
+      } else if (snCount === 2 && returnType === "float") {
+        out.push({ snCount: 2, vfOp: "csn2_f", retKind: "number" });
+      } else if (snCount === 4 && returnType === "Vector2") {
+        out.push({ snCount: 4, vfOp: "csn4_v2", retKind: "Vector2" });
+      }
+    }
+    return out.length > 0 ? out : null;
+  };
+
+  const registerFallbackSnMethod = (clsName, snakeName, snCount, vfOp, retKind) => {
+    const declCid = classIds.get(clsName) || 0;
+    const mid = methodIds.get(`${clsName}.${snakeName}`) || 0;
+    const jsName = godotSnakeToJsCamel(snakeName);
+    if (!declCid || !mid || !jsName) return;
+    ensureMap(stringNameMethodsByClass, clsName).set(`${jsName}:${snCount}`, {
+      snCount,
+      vfOp,
+      retKind,
+      declCid,
+      mid,
+    });
+  };
+
+  parentByClass.set("Node", "Object");
+  parentByClass.set("Input", "Object");
+  registerFallbackSnMethod("Input", "is_action_pressed", 1, "csn1_b", "bool");
+  registerFallbackSnMethod("Input", "is_action_just_pressed", 1, "csn1_b", "bool");
+  registerFallbackSnMethod("Input", "is_action_just_released", 1, "csn1_b", "bool");
+  registerFallbackSnMethod("Input", "get_action_strength", 1, "csn1_f", "number");
+  registerFallbackSnMethod("Input", "get_action_raw_strength", 1, "csn1_f", "number");
+  registerFallbackSnMethod("Input", "get_axis", 2, "csn2_f", "number");
+  registerFallbackSnMethod("Input", "get_vector", 4, "csn4_v2", "Vector2");
+  registerFallbackSnMethod("Input", "action_press", 1, "csn1_v", "void");
+  registerFallbackSnMethod("Input", "action_release", 1, "csn1_v", "void");
+  registerFallbackSnMethod("Node", "is_in_group", 1, "csn1_b", "bool");
+  registerFallbackSnMethod("Node", "add_to_group", 1, "csn1_v", "void");
+  registerFallbackSnMethod("Node", "remove_from_group", 1, "csn1_v", "void");
+  registerFallbackSnMethod("Object", "has_meta", 1, "csn1_b", "bool");
+  registerFallbackSnMethod("Object", "has_signal", 1, "csn1_b", "bool");
+  registerFallbackSnMethod("Object", "has_method", 1, "csn1_b", "bool");
+
+  // 若存在完整 API 注册表，自动覆盖扫描全量 1000+ Godot 类的所有非虚 Vector2/3/4、Color、Quaternion、Rect2 方法与属性
   const registryCandidates = [
     repoRoot ? path.join(repoRoot, ".generated/godot-full-api-registry/godot-full-api-registry.json") : "",
     path.resolve(__dirname, "../../.generated/godot-full-api-registry/godot-full-api-registry.json"),
@@ -220,6 +377,12 @@ function getGodotFastVectorRegistry(repoRoot) {
       if (!fs.existsSync(regPath)) continue;
       const parsed = JSON.parse(fs.readFileSync(regPath, "utf8"));
       if (!parsed || !Array.isArray(parsed.classes)) continue;
+      if (Array.isArray(parsed.singletons)) {
+        for (const s of parsed.singletons) {
+          if (s && s.name) singletonClasses.add(s.name);
+          if (s && s.type) singletonClasses.add(s.type);
+        }
+      }
 
       for (const cls of parsed.classes) {
         if (!cls || !cls.name) continue;
@@ -235,20 +398,51 @@ function getGodotFastVectorRegistry(repoRoot) {
             const mid = methodIds.get(`${cls.name}.${m.name}`) || 0;
             if (!mid) continue;
             const args = Array.isArray(m.arguments) ? m.arguments : [];
-            if (args.length === 0 && (m.returnType === "Vector2" || m.returnType === "Vector3")) {
-              const dim = m.returnType === "Vector3" ? 3 : 2;
-              ensureMap(readMethodsByClass, cls.name).set(jsName, { dim, declCid, mid });
-              ensureMap(rawMethodsByClass, cls.name).set(m.name, { getDim: dim, setDim: 0, declCid, mid });
-            } else if (
-              args.length === 1 &&
-              args[0] &&
-              args[0].defaultValue === null &&
-              m.returnType === "void" &&
-              (args[0].type === "Vector2" || args[0].type === "Vector3")
-            ) {
-              const dim = args[0].type === "Vector3" ? 3 : 2;
-              ensureMap(writeMethodsByClass, cls.name).set(jsName, { dim, declCid, mid });
-              ensureMap(rawMethodsByClass, cls.name).set(m.name, { getDim: 0, setDim: dim, declCid, mid });
+            const retMeta = FAST_VALUE_TYPE_META[m.returnType];
+            if (args.length === 0 && retMeta) {
+              ensureMap(readMethodsByClass, cls.name).set(jsName, {
+                dim: retMeta.dim,
+                vkind: retMeta.vkind,
+                declCid,
+                mid,
+              });
+              ensureMap(rawMethodsByClass, cls.name).set(m.name, {
+                getKind: retMeta.vkind,
+                setKind: "",
+                dim: retMeta.dim,
+                declCid,
+                mid,
+              });
+            } else if (args.length === 1 && args[0] && args[0].defaultValue === null && m.returnType === "void") {
+              const argMeta = FAST_VALUE_TYPE_META[args[0].type];
+              if (argMeta) {
+                ensureMap(writeMethodsByClass, cls.name).set(jsName, {
+                  dim: argMeta.dim,
+                  vkind: argMeta.vkind,
+                  declCid,
+                  mid,
+                });
+                ensureMap(rawMethodsByClass, cls.name).set(m.name, {
+                  getKind: "",
+                  setKind: argMeta.vkind,
+                  dim: argMeta.dim,
+                  declCid,
+                  mid,
+                });
+              }
+            }
+            const snSpecs = classifyFastStringNameMethod(args, m.returnType);
+            if (snSpecs) {
+              const snMap = ensureMap(stringNameMethodsByClass, cls.name);
+              for (const spec of snSpecs) {
+                snMap.set(`${jsName}:${spec.snCount}`, {
+                  snCount: spec.snCount,
+                  vfOp: spec.vfOp,
+                  retKind: spec.retKind,
+                  declCid,
+                  mid,
+                });
+              }
             }
           }
         }
@@ -256,12 +450,15 @@ function getGodotFastVectorRegistry(repoRoot) {
         if (Array.isArray(cls.properties)) {
           const propList = [];
           for (const p of cls.properties) {
-            if (!p || !p.name || p.index !== null || (p.type !== "Vector2" && p.type !== "Vector3")) continue;
+            if (!p || !p.name || p.index !== null) continue;
+            const pMeta = FAST_VALUE_TYPE_META[p.type];
+            if (!pMeta) continue;
             const jsPropName = godotSnakeToJsCamel(p.name);
             if (!jsPropName) continue;
             propList.push({
               jsPropName,
-              dim: p.type === "Vector3" ? 3 : 2,
+              vkind: pMeta.vkind,
+              dim: pMeta.dim,
               getter: p.getter || "",
               setter: p.setter || "",
             });
@@ -286,11 +483,12 @@ function getGodotFastVectorRegistry(repoRoot) {
         for (const p of propList) {
           const gm = p.getter ? findRawMethodInChain(clsName, p.getter) : null;
           const sm = p.setter ? findRawMethodInChain(clsName, p.setter) : null;
-          const getOk = gm && gm.getDim === p.dim;
-          const setOk = sm && sm.setDim === p.dim;
+          const getOk = gm && gm.getKind === p.vkind;
+          const setOk = sm && sm.setKind === p.vkind;
           if (getOk || setOk) {
             pm.set(p.jsPropName, {
               dim: p.dim,
+              vkind: p.vkind,
               getDeclCid: getOk ? gm.declCid : 0,
               getMid: getOk ? gm.mid : 0,
               setDeclCid: setOk ? sm.declCid : 0,
@@ -331,16 +529,26 @@ function getGodotFastVectorRegistry(repoRoot) {
     isKnownGodotClass(className) {
       return Boolean(className && (parentByClass.has(className) || classIds.has(className)));
     },
-    resolveReadMethod(className, jsMethodName, hintDim) {
+    isSingletonClass(className) {
+      return Boolean(className && singletonClasses.has(className));
+    },
+    resolveStringNameMethod(className, jsMethodName, suppliedSnCount) {
+      if (!className || !jsMethodName) return null;
+      return lookupInHierarchy(stringNameMethodsByClass, className, `${jsMethodName}:${suppliedSnCount}`);
+    },
+    resolveReadMethod(className, jsMethodName, hintDim, hintVkind) {
       const targetCls =
-        className || (hintDim === 3 && UNTYPED_3D_TRANSFORM_METHODS.has(jsMethodName) ? "Node3D" : "");
+        className ||
+        ((hintDim === 3 || hintVkind === "Vector3") && UNTYPED_3D_TRANSFORM_METHODS.has(jsMethodName) ? "Node3D" : "");
       if (!targetCls) return null;
       const entry = lookupInHierarchy(readMethodsByClass, targetCls, jsMethodName);
       if (!entry) return null;
       if (hintDim && entry.dim !== hintDim) return null;
+      if (hintVkind && entry.vkind !== hintVkind) return null;
       return {
         dim: entry.dim,
-        vfOp: entry.dim === 3 ? "gv3" : "gv2",
+        vkind: entry.vkind,
+        vfOp: FAST_VALUE_TYPE_META[entry.vkind].vfGet,
         declCid: entry.declCid,
         mid: entry.mid,
       };
@@ -351,7 +559,8 @@ function getGodotFastVectorRegistry(repoRoot) {
       if (!entry || !entry.getDeclCid || !entry.getMid) return null;
       return {
         dim: entry.dim,
-        vfOp: entry.dim === 3 ? "gv3" : "gv2",
+        vkind: entry.vkind,
+        vfOp: FAST_VALUE_TYPE_META[entry.vkind].vfGet,
         declCid: entry.getDeclCid,
         mid: entry.getMid,
       };
@@ -361,15 +570,23 @@ function getGodotFastVectorRegistry(repoRoot) {
       const entry = lookupInHierarchy(writeMethodsByClass, className, jsMethodName);
       return entry ? entry.dim : 0;
     },
-    resolveWriteMethod(className, jsMethodName, dim) {
+    peekWriteMethodKind(className, jsMethodName) {
+      if (!className) return "";
+      const entry = lookupInHierarchy(writeMethodsByClass, className, jsMethodName);
+      return entry ? entry.vkind : "";
+    },
+    resolveWriteMethod(className, jsMethodName, dim, vkind) {
       const targetCls =
-        className || (dim === 3 && UNTYPED_3D_TRANSFORM_METHODS.has(jsMethodName) ? "Node3D" : "");
+        className ||
+        ((dim === 3 || vkind === "Vector3") && UNTYPED_3D_TRANSFORM_METHODS.has(jsMethodName) ? "Node3D" : "");
       if (!targetCls) return null;
       const entry = lookupInHierarchy(writeMethodsByClass, targetCls, jsMethodName);
       if (!entry || entry.dim !== dim) return null;
+      if (vkind && entry.vkind !== vkind) return null;
       return {
         dim: entry.dim,
-        vfOp: entry.dim === 3 ? "sv3" : "sv2",
+        vkind: entry.vkind,
+        vfOp: FAST_VALUE_TYPE_META[entry.vkind].vfSet,
         declCid: entry.declCid,
         mid: entry.mid,
       };
@@ -380,7 +597,8 @@ function getGodotFastVectorRegistry(repoRoot) {
       if (!entry || !entry.setDeclCid || !entry.setMid) return null;
       return {
         dim: entry.dim,
-        vfOp: entry.dim === 3 ? "sv3" : "sv2",
+        vkind: entry.vkind,
+        vfOp: FAST_VALUE_TYPE_META[entry.vkind].vfSet,
         declCid: entry.setDeclCid,
         mid: entry.setMid,
       };
@@ -391,12 +609,7 @@ function getGodotFastVectorRegistry(repoRoot) {
 }
 
 /**
- * 编译期向量标量替换（SROA）、Node2D/Node3D 逃逸安全跨界直传与 `defineStruct` 游标静默内联器。
- *
- * 在不改变任何业务 TypeScript 写法、不引入可变单例引用污染的前提下：
- * 1. 将热点循环内的 `Vector2` / `Vector3` 链式运算与非逃逸局部变量拆解为栈上标量；
- * 2. 将非逃逸的节点 `getPosition/setPosition/position/...` 静默重写至 V8 Fast API 标量通道（逃逸时自动保留原对象）；
- * 3. 将非逃逸的 `defineStruct` 游标静默内联为底层预分配 TypedArray 索引并外提计数循环边界检查。
+ * 编译期值类型标量替换（SROA）、类私有向量/颜色成员字段拆解、V8 Fast API 逃逸安全跨界直传与 `defineStruct` 游标静默内联器。
  */
 function scalarizeTsVectorSource({
   ts: explicitTs,
@@ -408,7 +621,13 @@ function scalarizeTsVectorSource({
   allowFastVecIo = true,
 }) {
   const src = String(sourceText || "");
-  const hasVecKeyword = src.includes("Vector2") || src.includes("Vector3");
+  const hasVecKeyword =
+    src.includes("Vector2") ||
+    src.includes("Vector3") ||
+    src.includes("Vector4") ||
+    src.includes("Color") ||
+    src.includes("Quaternion") ||
+    src.includes("Rect2");
   const hasHostCandidate =
     !pureMathOnly &&
     (src.includes("defineStruct") ||
@@ -417,13 +636,23 @@ function scalarizeTsVectorSource({
       src.includes("gdclass") ||
       src.includes("Position") ||
       src.includes("Rotation") ||
+      src.includes("Quaternion") ||
+      src.includes("Modulate") ||
+      src.includes("Color") ||
+      src.includes("Rect") ||
       src.includes("Scale") ||
       src.includes("Velocity") ||
       src.includes(".position") ||
       src.includes(".globalPosition") ||
       src.includes(".rotation") ||
+      src.includes(".quaternion") ||
+      src.includes(".modulate") ||
+      src.includes(".selfModulate") ||
+      src.includes(".color") ||
+      src.includes(".lightColor") ||
       src.includes(".scale") ||
-      src.includes(".velocity"));
+      src.includes(".velocity") ||
+      (allowFastVecIo && /["'][^"'\r\n]{1,128}["']\s*(?:,|\))/.test(src)));
   if (!hasVecKeyword && !hasHostCandidate) {
     return { code: src, transformed: false, scalarizedCount: 0, inlinedCursorCount: 0 };
   }
@@ -441,35 +670,120 @@ function scalarizeTsVectorSource({
       inlinedCursorCount = structPass.inlinedCount;
       const midPrinter = ts.createPrinter({ newLine: ts.NewLineKind.LineFeed });
       const midText = midPrinter.printFile(structPass.sf);
-      // 重新解析以刷新全部新建 AST 节点的 parent 指针，供第二阶段逃逸分析精确判定
       sf = ts.createSourceFile(fileName, midText, ts.ScriptTarget.ES2022, true, scriptKind);
     }
   }
 
   const vecReg = !pureMathOnly && allowFastVecIo ? getGodotFastVectorRegistry(repoRoot) : null;
-  let tempIdCounter = 0;
-  let scalarizedCount = 0;
-  let usedFastVecIo = false;
 
-  // 检测当前模块内可用的 Vector2 / Vector3 构造器表达式（供跨界写回退分支构造兜底实例）
-  let defaultVec2CtorFactory = null;
-  let defaultVec3CtorFactory = null;
+  // 第一阶段 B：类 private Vector2/Vector3/Vector4/Color/Quaternion/Rect2 成员字段零逃逸标量拆解
+  let privateFieldScalarizedCount = 0;
+  if (!pureMathOnly && !isJavaScript && hasVecKeyword && src.includes("private ")) {
+    const privPass = inlinePrivateClassValueFields({ ts, sf, vecReg, isJavaScript });
+    if (privPass.scalarizedFieldCount > 0) {
+      privateFieldScalarizedCount = privPass.scalarizedFieldCount;
+      const midPrinter = ts.createPrinter({ newLine: ts.NewLineKind.LineFeed });
+      const midText = midPrinter.printFile(privPass.sf);
+      sf = ts.createSourceFile(fileName, midText, ts.ScriptTarget.ES2022, true, scriptKind);
+    }
+  }
+
+  let tempIdCounter = 0;
+  let scalarizedCount = privateFieldScalarizedCount;
+  let usedFastVecIo = false;
+  const internedStringNames = new Map();
+
+  function internStringNameLiteral(litText) {
+    let varName = internedStringNames.get(litText);
+    if (!varName) {
+      varName = `_jbsn_${internedStringNames.size}`;
+      internedStringNames.set(litText, varName);
+    }
+    usedFastVecIo = true;
+    return f.createIdentifier(varName);
+  }
+
+  function isSimpleIdOrThisProp(expr) {
+    const u = unwrapParens(expr);
+    if (!u) return false;
+    if (u.kind === ts.SyntaxKind.ThisKeyword || ts.isIdentifier(u)) return true;
+    if (ts.isPropertyAccessExpression(u) && u.expression.kind === ts.SyntaxKind.ThisKeyword) return true;
+    return false;
+  }
+
+  function resolveSingletonClassFromExpr(recvExpr, env, nodeEnv) {
+    if (!vecReg || !recvExpr) return null;
+    const u = unwrapParens(recvExpr);
+    if (ts.isIdentifier(u)) {
+      if ((env && env.has(u.text)) || (nodeEnv && nodeEnv.has(u.text))) return null;
+      return vecReg.isSingletonClass(u.text) ? u.text : null;
+    }
+    if (ts.isPropertyAccessExpression(u) && ts.isIdentifier(u.expression)) {
+      const ns = u.expression.text;
+      // 跳过 this.CS.Input / context.CS.Input（GodotInputFacade 并非原生 Input 单例）
+      if (ns === "CS") return null;
+      return vecReg.isSingletonClass(u.name.text) ? u.name.text : null;
+    }
+    return null;
+  }
+
+  function matchFastStringNameCall(callNode, env, nodeEnv) {
+    if (pureMathOnly || !allowFastVecIo || !vecReg) return null;
+    const u = unwrapParens(callNode);
+    if (!u || !ts.isCallExpression(u) || !ts.isPropertyAccessExpression(u.expression)) return null;
+    const args = u.arguments;
+    if (args.length !== 1 && args.length !== 2 && args.length !== 4) return null;
+    const literals = [];
+    for (const a of args) {
+      if (ts.isStringLiteral(a) || ts.isNoSubstitutionTemplateLiteral(a)) {
+        if (a.text.length > 256) return null;
+        literals.push(a.text);
+      } else {
+        return null;
+      }
+    }
+    const mname = u.expression.name.text;
+    const recvExpr = u.expression.expression;
+    const singletonCls = resolveSingletonClassFromExpr(recvExpr, env, nodeEnv);
+    if (singletonCls) {
+      const spec = vecReg.resolveStringNameMethod(singletonCls, mname, literals.length);
+      if (!spec) return null;
+      return {
+        isSingleton: true,
+        recvExpr,
+        methodName: mname,
+        literals,
+        ...spec,
+      };
+    }
+    const instCls = resolveNodeExprKind(recvExpr, nodeEnv);
+    if (!instCls || instCls === NON_GODOT_TYPE) return null;
+    const spec = vecReg.resolveStringNameMethod(instCls, mname, literals.length);
+    if (!spec) return null;
+    return {
+      isSingleton: false,
+      recvExpr,
+      methodName: mname,
+      literals,
+      ...spec,
+    };
+  }
+
+  // 检测当前模块内可用的各值类型构造器表达式（供跨界写回退分支构造兜底实例）
+  const defaultCtorFactories = new Map();
   function detectModuleVectorConstructors() {
     function scan(n) {
       if (!n) return;
       if (ts.isImportSpecifier(n)) {
         const orig = n.propertyName ? n.propertyName.text : n.name.text;
         const local = n.name.text;
-        if (orig === "Vector2" && !defaultVec2CtorFactory) {
-          defaultVec2CtorFactory = () => f.createIdentifier(local);
-        } else if (orig === "Vector3" && !defaultVec3CtorFactory) {
-          defaultVec3CtorFactory = () => f.createIdentifier(local);
+        if (FAST_VALUE_TYPE_META[orig] && !defaultCtorFactories.has(orig)) {
+          defaultCtorFactories.set(orig, () => f.createIdentifier(local));
         }
       }
       const m = matchVectorCtorExpr(n);
-      if (m) {
-        if (m.dim === 2 && !defaultVec2CtorFactory) defaultVec2CtorFactory = m.ctorFactory;
-        if (m.dim === 3 && !defaultVec3CtorFactory) defaultVec3CtorFactory = m.ctorFactory;
+      if (m && !defaultCtorFactories.has(m.vkind)) {
+        defaultCtorFactories.set(m.vkind, m.ctorFactory);
       }
       ts.forEachChild(n, scan);
     }
@@ -541,8 +855,7 @@ function scalarizeTsVectorSource({
   }
 
   function freshTempName(prefix = "_jbt") {
-    const id = `${prefix}${tempIdCounter++}`;
-    return id;
+    return `${prefix}${tempIdCounter++}`;
   }
 
   function numLit(n) {
@@ -591,54 +904,69 @@ function scalarizeTsVectorSource({
     return cur;
   }
 
-  // 匹配 `Vector2`, `Vector3`, `godot_1.Vector2`, `godot_1.Vector3`
   function matchVectorCtorExpr(expr) {
     const u = unwrapParens(expr);
     if (!u) return null;
-    if (ts.isIdentifier(u)) {
-      if (u.text === "Vector2") return { dim: 2, ctorFactory: () => f.createIdentifier("Vector2") };
-      if (u.text === "Vector3") return { dim: 3, ctorFactory: () => f.createIdentifier("Vector3") };
+    if (ts.isIdentifier(u) && FAST_VALUE_TYPE_META[u.text]) {
+      const meta = FAST_VALUE_TYPE_META[u.text];
+      return {
+        dim: meta.dim,
+        vkind: meta.vkind,
+        ctorFactory: () => f.createIdentifier(meta.vkind),
+      };
     }
-    if (ts.isPropertyAccessExpression(u) && ts.isIdentifier(u.expression)) {
+    if (ts.isPropertyAccessExpression(u) && ts.isIdentifier(u.expression) && FAST_VALUE_TYPE_META[u.name.text]) {
       const ns = u.expression.text;
-      const prop = u.name.text;
-      if (prop === "Vector2") {
-        return {
-          dim: 2,
-          ctorFactory: () => f.createPropertyAccessExpression(f.createIdentifier(ns), "Vector2"),
-        };
-      }
-      if (prop === "Vector3") {
-        return {
-          dim: 3,
-          ctorFactory: () => f.createPropertyAccessExpression(f.createIdentifier(ns), "Vector3"),
-        };
-      }
+      const meta = FAST_VALUE_TYPE_META[u.name.text];
+      return {
+        dim: meta.dim,
+        vkind: meta.vkind,
+        ctorFactory: () => f.createPropertyAccessExpression(f.createIdentifier(ns), meta.vkind),
+      };
     }
     return null;
   }
 
   detectModuleVectorConstructors();
 
-  function fallbackCtorFactoryForDim(dim) {
-    return dim === 3 ? defaultVec3CtorFactory : defaultVec2CtorFactory;
+  function vkindFromHint(hintDim, hintVkind) {
+    if (hintVkind) return hintVkind;
+    if (hintDim === 2) return "Vector2";
+    if (hintDim === 3) return "Vector3";
+    return "";
   }
 
-  function cloneCtorFromInfo(info) {
-    if (info && typeof info.ctorFactory === "function") {
-      return info.ctorFactory();
+  function fallbackCtorFactoryForKind(vkind) {
+    return defaultCtorFactories.get(vkind) || null;
+  }
+
+  function canMaterializeFallbackForKind(vkind, ctorFactory) {
+    const mainCtor = ctorFactory || fallbackCtorFactoryForKind(vkind);
+    if (!mainCtor) return false;
+    if (vkind === "Rect2") {
+      return Boolean(fallbackCtorFactoryForKind("Vector2"));
     }
-    const fb = fallbackCtorFactoryForDim(info.dim);
-    if (fb) return fb();
-    return f.createIdentifier(info.dim === 3 ? "Vector3" : "Vector2");
+    return true;
   }
 
-  function matchNodeVecReadSpec(expr, nodeEnv, hintDim) {
+  function buildMaterializedValueInstance(vkind, ctorFactory, compExprs) {
+    const mainCtor = ctorFactory || fallbackCtorFactoryForKind(vkind) || (() => f.createIdentifier(vkind));
+    if (vkind === "Rect2") {
+      const vec2Ctor = fallbackCtorFactoryForKind("Vector2") || (() => f.createIdentifier("Vector2"));
+      return f.createNewExpression(mainCtor(), undefined, [
+        f.createNewExpression(vec2Ctor(), undefined, [compExprs[0], compExprs[1]]),
+        f.createNewExpression(vec2Ctor(), undefined, [compExprs[2], compExprs[3]]),
+      ]);
+    }
+    return f.createNewExpression(mainCtor(), undefined, compExprs);
+  }
+
+  function matchNodeVecReadSpec(expr, nodeEnv, hintDim, hintVkind) {
     if (pureMathOnly || !vecReg) return null;
     const u = unwrapParens(expr);
     if (!u) return null;
+    const effHintKind = vkindFromHint(hintDim, hintVkind);
 
-    // 匹配任意 Godot 类零参非虚向量方法（如 getPosition() / getGlobalPosition() / getVelocity()）
     if (
       ts.isCallExpression(u) &&
       u.arguments.length === 0 &&
@@ -648,21 +976,21 @@ function scalarizeTsVectorSource({
       const recvExpr = u.expression.expression;
       const nClass = resolveNodeExprKind(recvExpr, nodeEnv);
       if (nClass === NON_GODOT_TYPE) return null;
-      const resolved = vecReg.resolveReadMethod(nClass, mName, hintDim);
+      const resolved = vecReg.resolveReadMethod(nClass, mName, hintDim, effHintKind);
       if (!resolved) return null;
       return {
         dim: resolved.dim,
+        vkind: resolved.vkind,
         vfOp: resolved.vfOp,
         declCid: resolved.declCid,
         mid: resolved.mid,
         recvExpr,
         memberName: mName,
         isProperty: false,
-        ctorFactory: fallbackCtorFactoryForDim(resolved.dim),
+        ctorFactory: fallbackCtorFactoryForKind(resolved.vkind),
       };
     }
 
-    // 匹配已知 Godot 类接收者上的向量属性（如 position / globalPosition / scale / velocity / offset）
     if (ts.isPropertyAccessExpression(u)) {
       const pName = u.name.text;
       const recvExpr = u.expression;
@@ -671,115 +999,236 @@ function scalarizeTsVectorSource({
       const resolved = vecReg.resolveReadProperty(nClass, pName);
       if (!resolved) return null;
       if (hintDim && resolved.dim !== hintDim) return null;
+      if (effHintKind && resolved.vkind !== effHintKind) return null;
       return {
         dim: resolved.dim,
+        vkind: resolved.vkind,
         vfOp: resolved.vfOp,
         declCid: resolved.declCid,
         mid: resolved.mid,
         recvExpr,
         memberName: pName,
         isProperty: true,
-        ctorFactory: fallbackCtorFactoryForDim(resolved.dim),
+        ctorFactory: fallbackCtorFactoryForKind(resolved.vkind),
       };
     }
 
     return null;
   }
 
-  // 快速维度探测（不触发语句提升）
-  function probeVecExprDimension(expr, envMap, nodeEnv, hintDim = 0) {
+  function extractHintFromTypeNode(typeNode) {
+    if (typeNode && ts.isTypeReferenceNode(typeNode) && ts.isIdentifier(typeNode.typeName)) {
+      const meta = FAST_VALUE_TYPE_META[typeNode.typeName.text];
+      if (meta) return { dim: meta.dim, vkind: meta.vkind };
+    }
+    return { dim: 0, vkind: "" };
+  }
+
+  function probeVecExprDimension(expr, envMap, nodeEnv, hintDim = 0, hintVkind = "") {
     const u = unwrapParens(expr);
     if (!u) return null;
+    const effHintKind = vkindFromHint(hintDim, hintVkind);
 
     if (ts.isIdentifier(u)) {
       const bound = envMap.get(u.text);
-      return bound ? { dim: bound.dim, ctorFactory: bound.ctorFactory, isBareNodeRead: false } : null;
+      if (!bound) return null;
+      if (effHintKind && bound.vkind !== effHintKind) return null;
+      return { dim: bound.dim, vkind: bound.vkind, ctorFactory: bound.ctorFactory, isBareNodeRead: false };
     }
 
     if (ts.isNewExpression(u)) {
       const m = matchVectorCtorExpr(u.expression);
       if (!m) return null;
-      const argc = u.arguments ? u.arguments.length : 0;
+      if (effHintKind && m.vkind !== effHintKind) return null;
+      const args = u.arguments || [];
+      if (args.some((a) => ts.isSpreadElement(a))) return null;
+      const argc = args.length;
+      if (m.vkind === "Rect2") {
+        if (argc === 0) return { dim: 4, vkind: "Rect2", ctorFactory: m.ctorFactory, isBareNodeRead: false };
+        if (argc === 2) {
+          const p0 = probeVecExprDimension(args[0], envMap, nodeEnv, 2, "Vector2");
+          const p1 = probeVecExprDimension(args[1], envMap, nodeEnv, 2, "Vector2");
+          if (p0 && p1 && p0.vkind === "Vector2" && p1.vkind === "Vector2") {
+            return { dim: 4, vkind: "Rect2", ctorFactory: m.ctorFactory, isBareNodeRead: false };
+          }
+        }
+        return null;
+      }
+      if (m.vkind === "Color") {
+        if (argc === 0 || argc === 3 || argc === 4) {
+          return { dim: 4, vkind: "Color", ctorFactory: m.ctorFactory, isBareNodeRead: false };
+        }
+        return null;
+      }
       if (argc !== 0 && argc !== m.dim) return null;
-      if (u.arguments && u.arguments.some((a) => ts.isSpreadElement(a))) return null;
-      return { dim: m.dim, ctorFactory: m.ctorFactory, isBareNodeRead: false };
+      return { dim: m.dim, vkind: m.vkind, ctorFactory: m.ctorFactory, isBareNodeRead: false };
     }
 
     if (ts.isPropertyAccessExpression(u)) {
       const m = matchVectorCtorExpr(u.expression);
       if (m) {
+        const meta = FAST_VALUE_TYPE_META[m.vkind];
         const cname = u.name.text;
-        if (m.dim === 2 && Object.prototype.hasOwnProperty.call(VEC2_CONSTANTS, cname)) {
-          return { dim: 2, ctorFactory: m.ctorFactory, isBareNodeRead: false };
-        }
-        if (m.dim === 3 && Object.prototype.hasOwnProperty.call(VEC3_CONSTANTS, cname)) {
-          return { dim: 3, ctorFactory: m.ctorFactory, isBareNodeRead: false };
+        if (meta.constants && Object.prototype.hasOwnProperty.call(meta.constants, cname)) {
+          if (effHintKind && m.vkind !== effHintKind) return null;
+          return { dim: m.dim, vkind: m.vkind, ctorFactory: m.ctorFactory, isBareNodeRead: false };
         }
       }
-      const propRead = matchNodeVecReadSpec(u, nodeEnv, hintDim);
+      if ((u.name.text === "position" || u.name.text === "size") && (!effHintKind || effHintKind === "Vector2")) {
+        const rectInfo = probeVecExprDimension(u.expression, envMap, nodeEnv, 4, "Rect2");
+        if (rectInfo && rectInfo.vkind === "Rect2") {
+          return {
+            dim: 2,
+            vkind: "Vector2",
+            ctorFactory: fallbackCtorFactoryForKind("Vector2"),
+            isBareNodeRead: false,
+          };
+        }
+      }
+      const propRead = matchNodeVecReadSpec(u, nodeEnv, hintDim, effHintKind);
       if (propRead) {
-        return { dim: propRead.dim, ctorFactory: propRead.ctorFactory, isBareNodeRead: true };
+        return { dim: propRead.dim, vkind: propRead.vkind, ctorFactory: propRead.ctorFactory, isBareNodeRead: true };
       }
       return null;
     }
 
     if (ts.isCallExpression(u) && ts.isPropertyAccessExpression(u.expression)) {
       if (u.arguments.some((a) => ts.isSpreadElement(a))) return null;
-      const directNodeRead = matchNodeVecReadSpec(u, nodeEnv, hintDim);
+      const directNodeRead = matchNodeVecReadSpec(u, nodeEnv, hintDim, effHintKind);
       if (directNodeRead) {
-        return { dim: directNodeRead.dim, ctorFactory: directNodeRead.ctorFactory, isBareNodeRead: true };
+        return {
+          dim: directNodeRead.dim,
+          vkind: directNodeRead.vkind,
+          ctorFactory: directNodeRead.ctorFactory,
+          isBareNodeRead: true,
+        };
+      }
+      const snVecRead = matchFastStringNameCall(u, envMap, nodeEnv);
+      if (snVecRead && snVecRead.retKind === "Vector2" && (!effHintKind || effHintKind === "Vector2")) {
+        return {
+          dim: 2,
+          vkind: "Vector2",
+          ctorFactory: fallbackCtorFactoryForKind("Vector2"),
+          isBareNodeRead: true,
+        };
       }
 
       const mname = u.expression.name.text;
       const args = u.arguments;
-      // 若一侧参数维度已知（如 node.getPosition().add(vec3)），反向提供维度提示
-      let argHintDim = hintDim;
-      if (
-        (mname === "add" || mname === "sub" || mname === "min" || mname === "max" || mname === "lerp" || mname === "cross") &&
-        args.length >= 1
-      ) {
-        const argInfo = probeVecExprDimension(args[0], envMap, nodeEnv, 0);
-        if (argInfo) argHintDim = argInfo.dim;
+
+      // Rect2.getCenter() -> Vector2
+      if (mname === "getCenter" && args.length === 0 && (!effHintKind || effHintKind === "Vector2")) {
+        const rectRecv = probeVecExprDimension(u.expression.expression, envMap, nodeEnv, 4, "Rect2");
+        if (rectRecv && rectRecv.vkind === "Rect2") {
+          return {
+            dim: 2,
+            vkind: "Vector2",
+            ctorFactory: fallbackCtorFactoryForKind("Vector2"),
+            isBareNodeRead: false,
+          };
+        }
       }
 
-      const recvInfo = probeVecExprDimension(u.expression.expression, envMap, nodeEnv, argHintDim);
+      let argHintDim = hintDim;
+      let argHintKind = effHintKind;
+      if (
+        (mname === "add" || mname === "sub" || mname === "min" || mname === "max" || mname === "lerp" || mname === "slerp" || mname === "cross") &&
+        args.length >= 1
+      ) {
+        const argInfo = probeVecExprDimension(args[0], envMap, nodeEnv, 0, "");
+        if (argInfo) {
+          argHintDim = argInfo.dim;
+          argHintKind = argInfo.vkind;
+        }
+      }
+
+      const recvInfo = probeVecExprDimension(u.expression.expression, envMap, nodeEnv, argHintDim, argHintKind);
       if (!recvInfo) return null;
-      const outInfo = { dim: recvInfo.dim, ctorFactory: recvInfo.ctorFactory, isBareNodeRead: false };
-      if (mname === "neg" || mname === "abs" || mname === "floor" || mname === "ceil" || mname === "round" || mname === "normalized") {
-        return args.length === 0 ? outInfo : null;
-      }
-      if (mname === "scale" || mname === "minf" || mname === "maxf") {
-        return args.length === 1 && !probeVecExprDimension(args[0], envMap, nodeEnv, 0) ? outInfo : null;
-      }
-      if (mname === "clampf") {
-        return args.length === 2 ? outInfo : null;
-      }
-      if (mname === "add" || mname === "sub" || mname === "min" || mname === "max") {
-        if (args.length !== 1) return null;
-        const r = probeVecExprDimension(args[0], envMap, nodeEnv, recvInfo.dim);
-        return r && r.dim === recvInfo.dim ? outInfo : null;
-      }
-      if (mname === "mul" || mname === "div") {
-        if (args.length !== 1) return null;
-        const r = probeVecExprDimension(args[0], envMap, nodeEnv, recvInfo.dim);
-        if (r && r.dim !== recvInfo.dim) return null;
-        return outInfo;
-      }
-      if (mname === "lerp") {
-        if (args.length !== 2) return null;
-        const r = probeVecExprDimension(args[0], envMap, nodeEnv, recvInfo.dim);
-        return r && r.dim === recvInfo.dim ? outInfo : null;
-      }
-      if (mname === "clamp") {
-        if (args.length !== 2) return null;
-        const lo = probeVecExprDimension(args[0], envMap, nodeEnv, recvInfo.dim);
-        const hi = probeVecExprDimension(args[1], envMap, nodeEnv, recvInfo.dim);
-        return lo && hi && lo.dim === recvInfo.dim && hi.dim === recvInfo.dim ? outInfo : null;
-      }
-      if (mname === "cross" && recvInfo.dim === 3) {
-        if (args.length !== 1) return null;
-        const r = probeVecExprDimension(args[0], envMap, nodeEnv, 3);
-        return r && r.dim === 3 ? outInfo : null;
+      if (effHintKind && recvInfo.vkind !== effHintKind) return null;
+      const vk = recvInfo.vkind;
+      const outInfo = { dim: recvInfo.dim, vkind: vk, ctorFactory: recvInfo.ctorFactory, isBareNodeRead: false };
+
+      if (vk === "Vector2" || vk === "Vector3" || vk === "Vector4") {
+        if (mname === "abs" || mname === "floor" || mname === "ceil" || mname === "round" || mname === "normalized" || mname === "neg") {
+          return args.length === 0 ? outInfo : null;
+        }
+        if (mname === "scale" || mname === "minf" || mname === "maxf") {
+          return args.length === 1 && !probeVecExprDimension(args[0], envMap, nodeEnv, 0, "") ? outInfo : null;
+        }
+        if (mname === "clampf") {
+          return args.length === 2 ? outInfo : null;
+        }
+        if (mname === "min" || mname === "max" || mname === "add" || mname === "sub") {
+          if (args.length !== 1) return null;
+          const r = probeVecExprDimension(args[0], envMap, nodeEnv, recvInfo.dim, vk);
+          return r && r.vkind === vk ? outInfo : null;
+        }
+        if (mname === "mul" || mname === "div") {
+          if (args.length !== 1) return null;
+          const r = probeVecExprDimension(args[0], envMap, nodeEnv, recvInfo.dim, vk);
+          if (r && r.vkind !== vk) return null;
+          return outInfo;
+        }
+        if (mname === "lerp") {
+          if (args.length !== 2) return null;
+          const r = probeVecExprDimension(args[0], envMap, nodeEnv, recvInfo.dim, vk);
+          return r && r.vkind === vk ? outInfo : null;
+        }
+        if (mname === "clamp") {
+          if (args.length !== 2) return null;
+          const lo = probeVecExprDimension(args[0], envMap, nodeEnv, recvInfo.dim, vk);
+          const hi = probeVecExprDimension(args[1], envMap, nodeEnv, recvInfo.dim, vk);
+          return lo && hi && lo.vkind === vk && hi.vkind === vk ? outInfo : null;
+        }
+        if (mname === "cross" && vk === "Vector3") {
+          if (args.length !== 1) return null;
+          const r = probeVecExprDimension(args[0], envMap, nodeEnv, 3, "Vector3");
+          return r && r.vkind === "Vector3" ? outInfo : null;
+        }
+      } else if (vk === "Color") {
+        if ((mname === "inverted" || mname === "neg") && args.length === 0) return outInfo;
+        if ((mname === "lightened" || mname === "darkened") && args.length === 1) return outInfo;
+        if (mname === "scale" && args.length === 1 && !probeVecExprDimension(args[0], envMap, nodeEnv, 0, "")) return outInfo;
+        if ((mname === "add" || mname === "sub") && args.length === 1) {
+          const r = probeVecExprDimension(args[0], envMap, nodeEnv, 4, "Color");
+          return r && r.vkind === "Color" ? outInfo : null;
+        }
+        if ((mname === "mul" || mname === "div") && args.length === 1) {
+          const r = probeVecExprDimension(args[0], envMap, nodeEnv, 4, "Color");
+          if (r && r.vkind !== "Color") return null;
+          return outInfo;
+        }
+        if (mname === "lerp" && args.length === 2) {
+          const r = probeVecExprDimension(args[0], envMap, nodeEnv, 4, "Color");
+          return r && r.vkind === "Color" ? outInfo : null;
+        }
+        if (mname === "clamp") {
+          if (args.length === 0) return outInfo;
+          if (args.length === 2) {
+            const lo = probeVecExprDimension(args[0], envMap, nodeEnv, 4, "Color");
+            const hi = probeVecExprDimension(args[1], envMap, nodeEnv, 4, "Color");
+            return lo && hi && lo.vkind === "Color" && hi.vkind === "Color" ? outInfo : null;
+          }
+        }
+      } else if (vk === "Quaternion") {
+        if ((mname === "normalized" || mname === "inverse" || mname === "neg") && args.length === 0) return outInfo;
+        if ((mname === "scale" || mname === "div") && args.length === 1 && !probeVecExprDimension(args[0], envMap, nodeEnv, 0, "")) return outInfo;
+        if ((mname === "add" || mname === "sub") && args.length === 1) {
+          const r = probeVecExprDimension(args[0], envMap, nodeEnv, 4, "Quaternion");
+          return r && r.vkind === "Quaternion" ? outInfo : null;
+        }
+        if (mname === "mul" && args.length === 1) {
+          const r = probeVecExprDimension(args[0], envMap, nodeEnv, 4, "Quaternion");
+          if (r && r.vkind !== "Quaternion") return null;
+          return outInfo;
+        }
+        if (mname === "slerp" && args.length === 2) {
+          const r = probeVecExprDimension(args[0], envMap, nodeEnv, 4, "Quaternion");
+          return r && r.vkind === "Quaternion" ? outInfo : null;
+        }
+      } else if (vk === "Rect2") {
+        if (mname === "abs" && args.length === 0) return outInfo;
+        if (mname === "grow" && args.length === 1) return outInfo;
       }
     }
 
@@ -787,10 +1236,14 @@ function scalarizeTsVectorSource({
   }
 
   // 局部变量逃逸与可变性静态分析（若变量发生任何逃逸，立刻返回 false 保持真实对象语义）
-  function canScalarizeLocalVariable(varName, isLet, expectedDim, followingStmts, baseEnv, nodeEnv, requireNonEscaping) {
+  function canScalarizeLocalVariable(varName, isLet, expectedDim, expectedVkind, followingStmts, baseEnv, nodeEnv, requireNonEscaping) {
     let safe = true;
     const rootTrialEnv = new Map(baseEnv);
-    rootTrialEnv.set(varName, { dim: expectedDim, ctorFactory: fallbackCtorFactoryForDim(expectedDim) });
+    rootTrialEnv.set(varName, {
+      dim: expectedDim,
+      vkind: expectedVkind,
+      ctorFactory: fallbackCtorFactoryForKind(expectedVkind),
+    });
 
     function registerStmtDeclarationsInEnv(st, targetEnv) {
       if (!ts.isVariableStatement(st)) return false;
@@ -801,21 +1254,20 @@ function scalarizeTsVectorSource({
           shadowsTarget = true;
           continue;
         }
-        let declHintDim = 0;
-        if (decl.type && ts.isTypeReferenceNode(decl.type) && ts.isIdentifier(decl.type.typeName)) {
-          const tn = decl.type.typeName.text;
-          if (tn === "Vector2") declHintDim = 2;
-          else if (tn === "Vector3") declHintDim = 3;
-        }
+        const declHint = extractHintFromTypeNode(decl.type);
         if (decl.initializer) {
-          const info = probeVecExprDimension(decl.initializer, targetEnv, nodeEnv, declHintDim);
+          const info = probeVecExprDimension(decl.initializer, targetEnv, nodeEnv, declHint.dim, declHint.vkind);
           if (info) {
-            targetEnv.set(decl.name.text, { dim: info.dim, ctorFactory: info.ctorFactory });
+            targetEnv.set(decl.name.text, { dim: info.dim, vkind: info.vkind, ctorFactory: info.ctorFactory });
             continue;
           }
         }
-        if (declHintDim === 2 || declHintDim === 3) {
-          targetEnv.set(decl.name.text, { dim: declHintDim, ctorFactory: fallbackCtorFactoryForDim(declHintDim) });
+        if (declHint.vkind) {
+          targetEnv.set(decl.name.text, {
+            dim: declHint.dim,
+            vkind: declHint.vkind,
+            ctorFactory: fallbackCtorFactoryForKind(declHint.vkind),
+          });
         }
       }
       return shadowsTarget;
@@ -891,8 +1343,8 @@ function scalarizeTsVectorSource({
               safe = false;
               return;
             }
-            const rhsInfo = probeVecExprDimension(node.right, scopeEnv, nodeEnv, expectedDim);
-            if (!rhsInfo || rhsInfo.dim !== expectedDim) {
+            const rhsInfo = probeVecExprDimension(node.right, scopeEnv, nodeEnv, expectedDim, expectedVkind);
+            if (!rhsInfo || rhsInfo.vkind !== expectedVkind) {
               safe = false;
               return;
             }
@@ -904,8 +1356,16 @@ function scalarizeTsVectorSource({
 
       if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(unwrapParens(node.expression)) && unwrapParens(node.expression).text === varName) {
         const prop = node.name.text;
-        const allowedProps = expectedDim === 3 ? ["x", "y", "z"] : ["x", "y"];
+        const allowedProps = FAST_VALUE_TYPE_META[expectedVkind].props;
         if (allowedProps.includes(prop)) {
+          if (expectedVkind === "Rect2") {
+            const gp = node.parent;
+            if (!gp || !ts.isPropertyAccessExpression(gp) || gp.expression !== node) {
+              if (!canMaterializeFallbackForKind("Vector2", null)) {
+                safe = false;
+              }
+            }
+          }
           return;
         }
         if (node.parent && ts.isCallExpression(node.parent) && node.parent.expression === node) {
@@ -918,28 +1378,42 @@ function scalarizeTsVectorSource({
         return;
       }
 
-      // 若要求严格无逃逸（例如由 getPosition() 初始化且未导入 Vector3 构造器，或避免不必要拆合），检查裸标识符逃逸
       if (requireNonEscaping && ts.isIdentifier(node) && node.text === varName) {
         const p = node.parent;
         const isPropRecv = p && ts.isPropertyAccessExpression(p) && p.expression === node;
-        // 允许作为向量运算参数（如 target.sub(v)）或受支持的跨界写方法参数（如 owner.setPosition(v)）
         let isConsumedByVecOp = false;
         if (p && ts.isCallExpression(p) && p.arguments.includes(node) && ts.isPropertyAccessExpression(p.expression)) {
           const calleeProp = p.expression.name.text;
-          if (probeVecExprDimension(p.expression.expression, scopeEnv, nodeEnv, expectedDim)) {
+          const recvProbe = probeVecExprDimension(p.expression.expression, scopeEnv, nodeEnv, 0, "");
+          if (recvProbe && (recvProbe.vkind === expectedVkind || (recvProbe.vkind === "Rect2" && expectedVkind === "Vector2" && calleeProp === "hasPoint"))) {
             isConsumedByVecOp = true;
           } else if (
             !pureMathOnly &&
-            NODE_VEC_SET_METHODS[calleeProp] &&
+            vecReg &&
             p.arguments.length === 1 &&
             p.parent &&
             ts.isExpressionStatement(p.parent) &&
-            Boolean(fallbackCtorFactoryForDim(expectedDim))
+            canMaterializeFallbackForKind(expectedVkind, null)
           ) {
+            const nCls = resolveNodeExprKind(p.expression.expression, nodeEnv);
+            if (nCls !== NON_GODOT_TYPE && vecReg.resolveWriteMethod(nCls, calleeProp, expectedDim, expectedVkind)) {
+              isConsumedByVecOp = true;
+            }
+          }
+        } else if (
+          p &&
+          ts.isNewExpression(p) &&
+          p.arguments &&
+          p.arguments.includes(node) &&
+          expectedVkind === "Vector2"
+        ) {
+          const cm = matchVectorCtorExpr(p.expression);
+          if (cm && cm.vkind === "Rect2" && p.arguments.length === 2) {
             isConsumedByVecOp = true;
           }
         } else if (
           !pureMathOnly &&
+          vecReg &&
           p &&
           ts.isBinaryExpression(p) &&
           p.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
@@ -947,11 +1421,13 @@ function scalarizeTsVectorSource({
           p.parent &&
           ts.isExpressionStatement(p.parent) &&
           ts.isPropertyAccessExpression(p.left) &&
-          NODE_VEC_SET_PROPS[p.left.name.text] &&
-          resolveNodeExprKind(p.left.expression, nodeEnv) &&
-          Boolean(fallbackCtorFactoryForDim(expectedDim))
+          canMaterializeFallbackForKind(expectedVkind, null)
         ) {
-          isConsumedByVecOp = true;
+          const nCls = resolveNodeExprKind(p.left.expression, nodeEnv);
+          const propRes = nCls && nCls !== NON_GODOT_TYPE ? vecReg.resolveWriteProperty(nCls, p.left.name.text) : null;
+          if (propRes && propRes.vkind === expectedVkind) {
+            isConsumedByVecOp = true;
+          }
         }
         if (!isPropRecv && !isConsumedByVecOp) {
           safe = false;
@@ -977,7 +1453,6 @@ function scalarizeTsVectorSource({
     if (pureMathOnly || !vecReg || !ts.isExpressionStatement(stmt)) return null;
     const expr = stmt.expression;
 
-    // 形式 A：单向量参数非虚方法调用（如 recv.setPosition(vecExpr); / setVelocity(vecExpr);）
     if (
       ts.isCallExpression(expr) &&
       expr.arguments.length === 1 &&
@@ -989,20 +1464,19 @@ function scalarizeTsVectorSource({
       const nClass = resolveNodeExprKind(recvRaw, nodeEnv);
       if (nClass === NON_GODOT_TYPE) return null;
       const hintDim = vecReg.peekWriteMethodDim(nClass, mName);
+      const hintKind = vecReg.peekWriteMethodKind(nClass, mName);
 
       const hoisted = [];
-      const argProbe = probeVecExprDimension(expr.arguments[0], env, nodeEnv, hintDim);
+      const argProbe = probeVecExprDimension(expr.arguments[0], env, nodeEnv, hintDim, hintKind);
       if (!argProbe) return null;
-      const dim = argProbe.dim;
-      const resolved = vecReg.resolveWriteMethod(nClass, mName, dim);
+      const { dim, vkind } = argProbe;
+      const resolved = vecReg.resolveWriteMethod(nClass, mName, dim, vkind);
       if (!resolved) return null;
-      const ctorFn = argProbe.ctorFactory || fallbackCtorFactoryForDim(dim);
-      if (!ctorFn) return null;
+      if (!canMaterializeFallbackForKind(vkind, argProbe.ctorFactory)) return null;
 
-      // 严格保持 JS 从左到右一次求值顺序：先求值接收者，再求值各向量分量
       const recvVal = ensureSingleEval(transformExpr(recvRaw, env, nodeEnv, hoisted, true), hoisted, true);
-      const vecVal = lowerVecExpr(expr.arguments[0], env, nodeEnv, hoisted, true, dim);
-      if (!vecVal || vecVal.dim !== dim) return null;
+      const vecVal = lowerVecExpr(expr.arguments[0], env, nodeEnv, hoisted, true, dim, vkind);
+      if (!vecVal || vecVal.vkind !== vkind) return null;
       const compVals = ensureSingleEvalComps(vecVal.comps, hoisted, true);
 
       usedFastVecIo = true;
@@ -1019,7 +1493,7 @@ function scalarizeTsVectorSource({
       const slowFallback = f.createCallExpression(
         f.createPropertyAccessExpression(recvVal, mName),
         undefined,
-        [f.createNewExpression(ctorFn(), undefined, compVals)],
+        [buildMaterializedValueInstance(vkind, argProbe.ctorFactory, compVals)],
       );
       return [
         ...hoisted,
@@ -1027,7 +1501,6 @@ function scalarizeTsVectorSource({
       ];
     }
 
-    // 形式 B：已知 Godot 类接收者上的向量属性赋值（如 recv.position = vecExpr; / recv.velocity = vecExpr;）
     if (
       ts.isBinaryExpression(expr) &&
       expr.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
@@ -1039,17 +1512,16 @@ function scalarizeTsVectorSource({
       if (!nClass || nClass === NON_GODOT_TYPE) return null;
       const resolved = vecReg.resolveWriteProperty(nClass, pName);
       if (!resolved) return null;
-      const expectedDim = resolved.dim;
+      const { dim: expectedDim, vkind: expectedKind } = resolved;
 
       const hoisted = [];
-      const argProbe = probeVecExprDimension(expr.right, env, nodeEnv, expectedDim);
-      if (!argProbe || argProbe.dim !== expectedDim) return null;
-      const ctorFn = argProbe.ctorFactory || fallbackCtorFactoryForDim(expectedDim);
-      if (!ctorFn) return null;
+      const argProbe = probeVecExprDimension(expr.right, env, nodeEnv, expectedDim, expectedKind);
+      if (!argProbe || argProbe.vkind !== expectedKind) return null;
+      if (!canMaterializeFallbackForKind(expectedKind, argProbe.ctorFactory)) return null;
 
       const recvVal = ensureSingleEval(transformExpr(recvRaw, env, nodeEnv, hoisted, true), hoisted, true);
-      const vecVal = lowerVecExpr(expr.right, env, nodeEnv, hoisted, true, expectedDim);
-      if (!vecVal || vecVal.dim !== expectedDim) return null;
+      const vecVal = lowerVecExpr(expr.right, env, nodeEnv, hoisted, true, expectedDim, expectedKind);
+      if (!vecVal || vecVal.vkind !== expectedKind) return null;
       const compVals = ensureSingleEvalComps(vecVal.comps, hoisted, true);
 
       usedFastVecIo = true;
@@ -1067,7 +1539,7 @@ function scalarizeTsVectorSource({
         f.createBinaryExpression(
           f.createPropertyAccessExpression(recvVal, pName),
           ts.SyntaxKind.EqualsToken,
-          f.createNewExpression(ctorFn(), undefined, compVals),
+          buildMaterializedValueInstance(expectedKind, argProbe.ctorFactory, compVals),
         ),
       );
       return [
@@ -1088,7 +1560,6 @@ function scalarizeTsVectorSource({
       const stmt = statements[idx];
       const remaining = statements.slice(idx + 1);
 
-      // 跟踪局部 const 节点引用（例如 const owner = this.owner; 或 const n: Node3D = ...）
       if (!pureMathOnly && ts.isVariableStatement(stmt)) {
         const isConst = (stmt.declarationList.flags & ts.NodeFlags.Const) !== 0;
         for (const d of stmt.declarationList.declarations) {
@@ -1110,7 +1581,6 @@ function scalarizeTsVectorSource({
         }
       }
 
-      // 检测单变量声明 `const v = <vecExpr>` / `let v = <vecExpr>` 进行 SROA 标量替换
       if (
         allowHoisting &&
         ts.isVariableStatement(stmt) &&
@@ -1122,24 +1592,32 @@ function scalarizeTsVectorSource({
         if (ts.isIdentifier(decl.name) && decl.initializer) {
           const varName = decl.name.text;
           const isLet = (stmt.declarationList.flags & ts.NodeFlags.Let) !== 0;
-          let hintDim = 0;
-          if (decl.type && ts.isTypeReferenceNode(decl.type) && ts.isIdentifier(decl.type.typeName)) {
-            if (decl.type.typeName.text === "Vector2") hintDim = 2;
-            else if (decl.type.typeName.text === "Vector3") hintDim = 3;
-          }
-          const vecInfo = probeVecExprDimension(decl.initializer, env, nodeEnv, hintDim);
-          // 对裸节点读取（如 const p = owner.getPosition()），要求 p 绝不逃逸才拆解，逃逸时直接保留原调用零额外开销
-          const mustNotEscape = Boolean(vecInfo && (vecInfo.isBareNodeRead || !vecInfo.ctorFactory));
+          const hint = extractHintFromTypeNode(decl.type);
+          const vecInfo = probeVecExprDimension(decl.initializer, env, nodeEnv, hint.dim, hint.vkind);
+          const mustNotEscape = Boolean(
+            vecInfo && (vecInfo.isBareNodeRead || !canMaterializeFallbackForKind(vecInfo.vkind, vecInfo.ctorFactory)),
+          );
           if (
             vecInfo &&
-            canScalarizeLocalVariable(varName, isLet, vecInfo.dim, remaining, env, nodeEnv, mustNotEscape)
+            canScalarizeLocalVariable(
+              varName,
+              isLet,
+              vecInfo.dim,
+              vecInfo.vkind,
+              remaining,
+              env,
+              nodeEnv,
+              mustNotEscape,
+            )
           ) {
             const hoisted = [];
-            const initComps = lowerVecExpr(decl.initializer, env, nodeEnv, hoisted, true, vecInfo.dim);
+            const initComps = lowerVecExpr(decl.initializer, env, nodeEnv, hoisted, true, vecInfo.dim, vecInfo.vkind);
             if (initComps) {
               scalarizedCount += 1;
-              const compSuffixes = vecInfo.dim === 3 ? ["x", "y", "z"] : ["x", "y"];
-              const compVarNames = compSuffixes.map((sfx) => `_jbv_${varName}_${sfx}_${tempIdCounter++}`);
+              const compVarNames = Array.from(
+                { length: vecInfo.dim },
+                (_, cIdx) => `_jbv_${varName}_${cIdx}_${tempIdCounter++}`,
+              );
               const declFlag = isLet ? ts.NodeFlags.Let : ts.NodeFlags.Const;
               outStmts.push(...hoisted);
               outStmts.push(
@@ -1155,7 +1633,8 @@ function scalarizeTsVectorSource({
               );
               env.set(varName, {
                 dim: vecInfo.dim,
-                ctorFactory: initComps.ctorFactory || fallbackCtorFactoryForDim(vecInfo.dim),
+                vkind: vecInfo.vkind,
+                ctorFactory: initComps.ctorFactory || fallbackCtorFactoryForKind(vecInfo.vkind),
                 compVars: compVarNames,
                 isLet,
               });
@@ -1165,7 +1644,6 @@ function scalarizeTsVectorSource({
         }
       }
 
-      // 检测已标量化 let 变量的独立重赋值 `v = <vecExpr>;`
       if (
         allowHoisting &&
         ts.isExpressionStatement(stmt) &&
@@ -1177,8 +1655,8 @@ function scalarizeTsVectorSource({
         const bound = env.get(targetId);
         if (bound && bound.isLet) {
           const hoisted = [];
-          const rhsVec = lowerVecExpr(stmt.expression.right, env, nodeEnv, hoisted, true, bound.dim);
-          if (rhsVec && rhsVec.dim === bound.dim) {
+          const rhsVec = lowerVecExpr(stmt.expression.right, env, nodeEnv, hoisted, true, bound.dim, bound.vkind);
+          if (rhsVec && rhsVec.vkind === bound.vkind) {
             scalarizedCount += 1;
             const nextTmpNames = rhsVec.comps.map((cExpr) => {
               const tName = freshTempName("_jba");
@@ -1210,7 +1688,6 @@ function scalarizeTsVectorSource({
         }
       }
 
-      // 检测节点跨界向量写入 `owner.setPosition(vecExpr)` 或 `owner.position = vecExpr`
       if (allowHoisting) {
         const fastWriteStmts = tryLowerNodeVecWriteStatement(stmt, env, nodeEnv);
         if (fastWriteStmts) {
@@ -1219,7 +1696,6 @@ function scalarizeTsVectorSource({
         }
       }
 
-      // 检测 `<vecExpr>.toTypedBuffer(target, offset);`
       if (
         allowHoisting &&
         ts.isExpressionStatement(stmt) &&
@@ -1230,8 +1706,8 @@ function scalarizeTsVectorSource({
         !stmt.expression.arguments.some((a) => ts.isSpreadElement(a))
       ) {
         const hoisted = [];
-        const recvVec = lowerVecExpr(stmt.expression.expression.expression, env, nodeEnv, hoisted, true, 0);
-        if (recvVec) {
+        const recvVec = lowerVecExpr(stmt.expression.expression.expression, env, nodeEnv, hoisted, true, 0, "");
+        if (recvVec && (recvVec.vkind === "Vector2" || recvVec.vkind === "Vector3" || recvVec.vkind === "Color")) {
           scalarizedCount += 1;
           const targetExpr = ensureSingleEval(transformExpr(stmt.expression.arguments[0], env, nodeEnv, hoisted, true), hoisted, true);
           const offExpr = ensureSingleEval(transformExpr(stmt.expression.arguments[1], env, nodeEnv, hoisted, true), hoisted, true);
@@ -1284,6 +1760,16 @@ function scalarizeTsVectorSource({
     return comps.map((c) => ensureSingleEval(c, hoisted, canHoist));
   }
 
+  function buildFallbackComponentReadExpr(vkind, fbId, cIdx) {
+    if (vkind === "Rect2") {
+      const subProp = cIdx < 2 ? "position" : "size";
+      const xy = cIdx % 2 === 0 ? "x" : "y";
+      return f.createPropertyAccessExpression(f.createPropertyAccessExpression(fbId, subProp), xy);
+    }
+    const prop = FAST_VALUE_TYPE_META[vkind].props[cIdx];
+    return f.createPropertyAccessExpression(fbId, prop);
+  }
+
   function emitNodeVecReadComps(readSpec, env, nodeEnv, hoisted) {
     const recvVal = ensureSingleEval(transformExpr(readSpec.recvExpr, env, nodeEnv, hoisted, true), hoisted, true);
     const okVar = freshTempName("_jbok");
@@ -1328,34 +1814,37 @@ function scalarizeTsVectorSource({
     );
 
     usedFastVecIo = true;
-    const propNames = readSpec.dim === 3 ? ["x", "y", "z"] : ["x", "y"];
-    const comps = propNames.map((prop, cIdx) =>
+    const fbId = f.createIdentifier(fbVar);
+    const comps = Array.from({ length: readSpec.dim }, (_, cIdx) =>
       f.createConditionalExpression(
         f.createIdentifier(okVar),
         f.createToken(ts.SyntaxKind.QuestionToken),
         f.createElementAccessExpression(f.createIdentifier("_jbvs"), numLit(cIdx)),
         f.createToken(ts.SyntaxKind.ColonToken),
-        f.createPropertyAccessExpression(f.createIdentifier(fbVar), prop),
+        buildFallbackComponentReadExpr(readSpec.vkind, fbId, cIdx),
       ),
     );
 
     return {
       dim: readSpec.dim,
+      vkind: readSpec.vkind,
       comps,
       ctorFactory: readSpec.ctorFactory,
     };
   }
 
-  // 将向量表达式拆解为 `{ dim, comps: Expression[], ctorFactory }`，零中间 Vector 对象分配
-  function lowerVecExpr(expr, env, nodeEnv, hoisted, canHoist, hintDim = 0) {
+  function lowerVecExpr(expr, env, nodeEnv, hoisted, canHoist, hintDim = 0, hintVkind = "") {
     const u = unwrapParens(expr);
     if (!u) return null;
+    const effHintKind = vkindFromHint(hintDim, hintVkind);
 
     if (ts.isIdentifier(u)) {
       const bound = env.get(u.text);
       if (!bound) return null;
+      if (effHintKind && bound.vkind !== effHintKind) return null;
       return {
         dim: bound.dim,
+        vkind: bound.vkind,
         comps: bound.compVars.map((vn) => f.createIdentifier(vn)),
         ctorFactory: bound.ctorFactory,
       };
@@ -1364,18 +1853,48 @@ function scalarizeTsVectorSource({
     if (ts.isNewExpression(u)) {
       const m = matchVectorCtorExpr(u.expression);
       if (!m) return null;
+      if (effHintKind && m.vkind !== effHintKind) return null;
       const args = u.arguments || [];
       if (args.some((a) => ts.isSpreadElement(a))) return null;
+      const meta = FAST_VALUE_TYPE_META[m.vkind];
       if (args.length === 0) {
         return {
           dim: m.dim,
-          comps: Array.from({ length: m.dim }, () => numLit(0)),
+          vkind: m.vkind,
+          comps: meta.zeroComps.map((v) => numLit(v)),
+          ctorFactory: m.ctorFactory,
+        };
+      }
+      if (m.vkind === "Rect2" && args.length === 2) {
+        const pVec = lowerVecExpr(args[0], env, nodeEnv, hoisted, canHoist, 2, "Vector2");
+        const sVec = lowerVecExpr(args[1], env, nodeEnv, hoisted, canHoist, 2, "Vector2");
+        if (pVec && sVec && pVec.vkind === "Vector2" && sVec.vkind === "Vector2") {
+          return {
+            dim: 4,
+            vkind: "Rect2",
+            comps: [pVec.comps[0], pVec.comps[1], sVec.comps[0], sVec.comps[1]],
+            ctorFactory: m.ctorFactory,
+          };
+        }
+        return null;
+      }
+      if (m.vkind === "Color" && args.length === 3) {
+        return {
+          dim: 4,
+          vkind: "Color",
+          comps: [
+            transformExpr(args[0], env, nodeEnv, hoisted, canHoist),
+            transformExpr(args[1], env, nodeEnv, hoisted, canHoist),
+            transformExpr(args[2], env, nodeEnv, hoisted, canHoist),
+            numLit(1),
+          ],
           ctorFactory: m.ctorFactory,
         };
       }
       if (args.length === m.dim) {
         return {
           dim: m.dim,
+          vkind: m.vkind,
           comps: args.map((a) => transformExpr(a, env, nodeEnv, hoisted, canHoist)),
           ctorFactory: m.ctorFactory,
         };
@@ -1386,18 +1905,38 @@ function scalarizeTsVectorSource({
     if (ts.isPropertyAccessExpression(u)) {
       const m = matchVectorCtorExpr(u.expression);
       if (m) {
+        const meta = FAST_VALUE_TYPE_META[m.vkind];
         const cname = u.name.text;
-        const vals = m.dim === 2 ? VEC2_CONSTANTS[cname] : VEC3_CONSTANTS[cname];
-        if (vals) {
+        const vals = meta.constants ? meta.constants[cname] : null;
+        if (vals && (!effHintKind || effHintKind === m.vkind)) {
           return {
             dim: m.dim,
+            vkind: m.vkind,
             comps: vals.map((v) => numLit(v)),
             ctorFactory: m.ctorFactory,
           };
         }
       }
+      if ((u.name.text === "position" || u.name.text === "size") && (!effHintKind || effHintKind === "Vector2")) {
+        const rectVal = lowerVecExpr(u.expression, env, nodeEnv, hoisted, canHoist, 4, "Rect2");
+        if (rectVal && rectVal.vkind === "Rect2") {
+          const isPos = u.name.text === "position";
+          const unusedIndices = isPos ? [2, 3] : [0, 1];
+          for (const ui of unusedIndices) {
+            if (!isTrivialPureAtom(rectVal.comps[ui]) && canHoist) {
+              ensureSingleEval(rectVal.comps[ui], hoisted, true);
+            }
+          }
+          return {
+            dim: 2,
+            vkind: "Vector2",
+            comps: isPos ? [rectVal.comps[0], rectVal.comps[1]] : [rectVal.comps[2], rectVal.comps[3]],
+            ctorFactory: fallbackCtorFactoryForKind("Vector2"),
+          };
+        }
+      }
       if (canHoist) {
-        const propRead = matchNodeVecReadSpec(u, nodeEnv, hintDim);
+        const propRead = matchNodeVecReadSpec(u, nodeEnv, hintDim, effHintKind);
         if (propRead) {
           return emitNodeVecReadComps(propRead, env, nodeEnv, hoisted);
         }
@@ -1409,31 +1948,517 @@ function scalarizeTsVectorSource({
       if (u.arguments.some((a) => ts.isSpreadElement(a))) return null;
 
       if (canHoist) {
-        const directNodeRead = matchNodeVecReadSpec(u, nodeEnv, hintDim);
+        const directNodeRead = matchNodeVecReadSpec(u, nodeEnv, hintDim, effHintKind);
         if (directNodeRead) {
           return emitNodeVecReadComps(directNodeRead, env, nodeEnv, hoisted);
+        }
+        const snVecRead = matchFastStringNameCall(u, env, nodeEnv);
+        if (snVecRead && snVecRead.retKind === "Vector2" && (!effHintKind || effHintKind === "Vector2")) {
+          const snIds = snVecRead.literals.map((lit) => internStringNameLiteral(lit));
+          const recvVal = snVecRead.isSingleton
+            ? snVecRead.recvExpr
+            : ensureSingleEval(transformExpr(snVecRead.recvExpr, env, nodeEnv, hoisted, true), hoisted, true);
+          const targetArg = snVecRead.isSingleton ? f.createNull() : recvVal;
+          let guardCond = f.createBinaryExpression(snIds[0], ts.SyntaxKind.GreaterThanEqualsToken, numLit(0));
+          for (let k = 1; k < snIds.length; k += 1) {
+            guardCond = f.createBinaryExpression(
+              guardCond,
+              ts.SyntaxKind.AmpersandAmpersandToken,
+              f.createBinaryExpression(snIds[k], ts.SyntaxKind.GreaterThanEqualsToken, numLit(0)),
+            );
+          }
+          const fastCall = f.createConditionalExpression(
+            guardCond,
+            f.createToken(ts.SyntaxKind.QuestionToken),
+            f.createCallExpression(
+              f.createPropertyAccessExpression(f.createIdentifier("_jbvf"), snVecRead.vfOp),
+              undefined,
+              [targetArg, numLit(snVecRead.declCid), numLit(snVecRead.mid), ...snIds],
+            ),
+            f.createToken(ts.SyntaxKind.ColonToken),
+            numLit(0),
+          );
+          const okVar = freshTempName("_jbok");
+          const fbVar = freshTempName("_jbfb");
+          const anyType = !isJavaScript ? f.createKeywordTypeNode(ts.SyntaxKind.AnyKeyword) : undefined;
+          const slowCall = f.createCallExpression(
+            f.createPropertyAccessExpression(recvVal, snVecRead.methodName),
+            undefined,
+            u.arguments,
+          );
+          hoisted.push(
+            f.createVariableStatement(
+              undefined,
+              f.createVariableDeclarationList(
+                [
+                  f.createVariableDeclaration(okVar, undefined, undefined, fastCall),
+                  f.createVariableDeclaration(
+                    fbVar,
+                    undefined,
+                    anyType,
+                    f.createConditionalExpression(
+                      f.createIdentifier(okVar),
+                      f.createToken(ts.SyntaxKind.QuestionToken),
+                      f.createNull(),
+                      f.createToken(ts.SyntaxKind.ColonToken),
+                      slowCall,
+                    ),
+                  ),
+                ],
+                ts.NodeFlags.Const,
+              ),
+            ),
+          );
+          const comps = ["x", "y"].map((p, idx) =>
+            f.createConditionalExpression(
+              f.createIdentifier(okVar),
+              f.createToken(ts.SyntaxKind.QuestionToken),
+              f.createElementAccessExpression(f.createIdentifier("_jbvs"), numLit(idx)),
+              f.createToken(ts.SyntaxKind.ColonToken),
+              f.createPropertyAccessExpression(f.createIdentifier(fbVar), p),
+            ),
+          );
+          return {
+            dim: 2,
+            vkind: "Vector2",
+            comps,
+            ctorFactory: fallbackCtorFactoryForKind("Vector2"),
+          };
         }
       }
 
       const mname = u.expression.name.text;
       const args = u.arguments;
-      let recvHint = hintDim;
-      if (
-        (mname === "add" || mname === "sub" || mname === "min" || mname === "max" || mname === "lerp" || mname === "cross") &&
-        args.length >= 1
-      ) {
-        const rhsProbe = probeVecExprDimension(args[0], env, nodeEnv, 0);
-        if (rhsProbe) recvHint = rhsProbe.dim;
+
+      // Rect2.getCenter() -> Vector2(px + sx * 0.5, py + sy * 0.5)
+      if (mname === "getCenter" && args.length === 0 && (!effHintKind || effHintKind === "Vector2")) {
+        if (!canHoist) return null;
+        const rectRecv = lowerVecExpr(u.expression.expression, env, nodeEnv, hoisted, true, 4, "Rect2");
+        if (rectRecv && rectRecv.vkind === "Rect2") {
+          const rc = ensureSingleEvalComps(rectRecv.comps, hoisted, true);
+          return {
+            dim: 2,
+            vkind: "Vector2",
+            comps: [
+              bin(rc[0], ts.SyntaxKind.PlusToken, bin(rc[2], ts.SyntaxKind.AsteriskToken, numLit(0.5))),
+              bin(rc[1], ts.SyntaxKind.PlusToken, bin(rc[3], ts.SyntaxKind.AsteriskToken, numLit(0.5))),
+            ],
+            ctorFactory: fallbackCtorFactoryForKind("Vector2"),
+          };
+        }
       }
 
-      const recv = lowerVecExpr(u.expression.expression, env, nodeEnv, hoisted, canHoist, recvHint);
-      if (!recv) return null;
-      const dim = recv.dim;
-      const ctorFactory = recv.ctorFactory || fallbackCtorFactoryForDim(dim);
+      let recvHintDim = hintDim;
+      let recvHintKind = effHintKind;
+      if (
+        (mname === "add" || mname === "sub" || mname === "min" || mname === "max" || mname === "lerp" || mname === "slerp" || mname === "cross") &&
+        args.length >= 1
+      ) {
+        const rhsProbe = probeVecExprDimension(args[0], env, nodeEnv, 0, "");
+        if (rhsProbe) {
+          recvHintDim = rhsProbe.dim;
+          recvHintKind = rhsProbe.vkind;
+        }
+      }
 
+      const recv = lowerVecExpr(u.expression.expression, env, nodeEnv, hoisted, canHoist, recvHintDim, recvHintKind);
+      if (!recv) return null;
+      if (effHintKind && recv.vkind !== effHintKind) return null;
+      const { dim, vkind } = recv;
+      const ctorFactory = recv.ctorFactory || fallbackCtorFactoryForKind(vkind);
+
+      if (vkind === "Color") {
+        if (mname === "neg" && args.length === 0) {
+          return {
+            dim: 4,
+            vkind: "Color",
+            comps: recv.comps.map((c) => bin(numLit(1), ts.SyntaxKind.MinusToken, c)),
+            ctorFactory,
+          };
+        }
+        if ((mname === "add" || mname === "sub") && args.length === 1) {
+          const rhs = lowerVecExpr(args[0], env, nodeEnv, hoisted, canHoist, 4, "Color");
+          if (!rhs || rhs.vkind !== "Color") return null;
+          const tok = mname === "add" ? ts.SyntaxKind.PlusToken : ts.SyntaxKind.MinusToken;
+          return {
+            dim: 4,
+            vkind: "Color",
+            comps: recv.comps.map((c, i) => bin(c, tok, rhs.comps[i])),
+            ctorFactory: ctorFactory || rhs.ctorFactory,
+          };
+        }
+        if (mname === "scale" && args.length === 1) {
+          if (!canHoist && !isTrivialPureAtom(args[0])) return null;
+          const s = ensureSingleEval(transformExpr(args[0], env, nodeEnv, hoisted, canHoist), hoisted, canHoist);
+          return {
+            dim: 4,
+            vkind: "Color",
+            comps: recv.comps.map((c) => bin(c, ts.SyntaxKind.AsteriskToken, s)),
+            ctorFactory,
+          };
+        }
+        if ((mname === "mul" || mname === "div") && args.length === 1) {
+          const tok = mname === "mul" ? ts.SyntaxKind.AsteriskToken : ts.SyntaxKind.SlashToken;
+          if (probeVecExprDimension(args[0], env, nodeEnv, 4, "Color")) {
+            const rhs = lowerVecExpr(args[0], env, nodeEnv, hoisted, canHoist, 4, "Color");
+            if (!rhs || rhs.vkind !== "Color") return null;
+            return {
+              dim: 4,
+              vkind: "Color",
+              comps: recv.comps.map((c, i) => bin(c, tok, rhs.comps[i])),
+              ctorFactory: ctorFactory || rhs.ctorFactory,
+            };
+          }
+          if (!canHoist && !isTrivialPureAtom(args[0])) return null;
+          const s = ensureSingleEval(transformExpr(args[0], env, nodeEnv, hoisted, canHoist), hoisted, canHoist);
+          return {
+            dim: 4,
+            vkind: "Color",
+            comps: recv.comps.map((c) => bin(c, tok, s)),
+            ctorFactory,
+          };
+        }
+        if (mname === "inverted" && args.length === 0) {
+          return {
+            dim: 4,
+            vkind: "Color",
+            comps: [
+              bin(numLit(1), ts.SyntaxKind.MinusToken, recv.comps[0]),
+              bin(numLit(1), ts.SyntaxKind.MinusToken, recv.comps[1]),
+              bin(numLit(1), ts.SyntaxKind.MinusToken, recv.comps[2]),
+              recv.comps[3],
+            ],
+            ctorFactory,
+          };
+        }
+        if ((mname === "lightened" || mname === "darkened") && args.length === 1 && canHoist) {
+          const ac = ensureSingleEvalComps(recv.comps, hoisted, true);
+          const amt = ensureSingleEval(transformExpr(args[0], env, nodeEnv, hoisted, true), hoisted, true);
+          if (mname === "lightened") {
+            return {
+              dim: 4,
+              vkind: "Color",
+              comps: [
+                bin(ac[0], ts.SyntaxKind.PlusToken, bin(bin(numLit(1), ts.SyntaxKind.MinusToken, ac[0]), ts.SyntaxKind.AsteriskToken, amt)),
+                bin(ac[1], ts.SyntaxKind.PlusToken, bin(bin(numLit(1), ts.SyntaxKind.MinusToken, ac[1]), ts.SyntaxKind.AsteriskToken, amt)),
+                bin(ac[2], ts.SyntaxKind.PlusToken, bin(bin(numLit(1), ts.SyntaxKind.MinusToken, ac[2]), ts.SyntaxKind.AsteriskToken, amt)),
+                ac[3],
+              ],
+              ctorFactory,
+            };
+          }
+          const keep = ensureSingleEval(bin(numLit(1), ts.SyntaxKind.MinusToken, amt), hoisted, true);
+          return {
+            dim: 4,
+            vkind: "Color",
+            comps: [
+              bin(ac[0], ts.SyntaxKind.AsteriskToken, keep),
+              bin(ac[1], ts.SyntaxKind.AsteriskToken, keep),
+              bin(ac[2], ts.SyntaxKind.AsteriskToken, keep),
+              ac[3],
+            ],
+            ctorFactory,
+          };
+        }
+        if (mname === "lerp" && args.length === 2 && canHoist) {
+          const ac = ensureSingleEvalComps(recv.comps, hoisted, true);
+          const rhs = lowerVecExpr(args[0], env, nodeEnv, hoisted, true, 4, "Color");
+          if (!rhs || rhs.vkind !== "Color") return null;
+          const bc = ensureSingleEvalComps(rhs.comps, hoisted, true);
+          const w = ensureSingleEval(transformExpr(args[1], env, nodeEnv, hoisted, true), hoisted, true);
+          return {
+            dim: 4,
+            vkind: "Color",
+            comps: ac.map((a, i) =>
+              bin(a, ts.SyntaxKind.PlusToken, bin(bin(bc[i], ts.SyntaxKind.MinusToken, a), ts.SyntaxKind.AsteriskToken, w)),
+            ),
+            ctorFactory: ctorFactory || rhs.ctorFactory,
+          };
+        }
+        if (mname === "clamp" && canHoist) {
+          const ac = ensureSingleEvalComps(recv.comps, hoisted, true);
+          if (args.length === 0) {
+            return {
+              dim: 4,
+              vkind: "Color",
+              comps: ac.map((a) => mathCall("min", [mathCall("max", [a, numLit(0)]), numLit(1)])),
+              ctorFactory,
+            };
+          }
+          if (args.length === 2) {
+            const lo = lowerVecExpr(args[0], env, nodeEnv, hoisted, true, 4, "Color");
+            const hi = lowerVecExpr(args[1], env, nodeEnv, hoisted, true, 4, "Color");
+            if (!lo || !hi || lo.vkind !== "Color" || hi.vkind !== "Color") return null;
+            return {
+              dim: 4,
+              vkind: "Color",
+              comps: ac.map((a, i) => mathCall("min", [mathCall("max", [a, lo.comps[i]]), hi.comps[i]])),
+              ctorFactory,
+            };
+          }
+        }
+        return null;
+      }
+
+      if (vkind === "Quaternion") {
+        if (mname === "neg" && args.length === 0) {
+          return {
+            dim: 4,
+            vkind: "Quaternion",
+            comps: recv.comps.map((c) => f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, c)),
+            ctorFactory,
+          };
+        }
+        if ((mname === "add" || mname === "sub") && args.length === 1) {
+          const rhs = lowerVecExpr(args[0], env, nodeEnv, hoisted, canHoist, 4, "Quaternion");
+          if (!rhs || rhs.vkind !== "Quaternion") return null;
+          const tok = mname === "add" ? ts.SyntaxKind.PlusToken : ts.SyntaxKind.MinusToken;
+          return {
+            dim: 4,
+            vkind: "Quaternion",
+            comps: recv.comps.map((c, i) => bin(c, tok, rhs.comps[i])),
+            ctorFactory: ctorFactory || rhs.ctorFactory,
+          };
+        }
+        if ((mname === "scale" || mname === "div") && args.length === 1) {
+          if (!canHoist && !isTrivialPureAtom(args[0])) return null;
+          const tok = mname === "scale" ? ts.SyntaxKind.AsteriskToken : ts.SyntaxKind.SlashToken;
+          const s = ensureSingleEval(transformExpr(args[0], env, nodeEnv, hoisted, canHoist), hoisted, canHoist);
+          return {
+            dim: 4,
+            vkind: "Quaternion",
+            comps: recv.comps.map((c) => bin(c, tok, s)),
+            ctorFactory,
+          };
+        }
+        if (mname === "mul" && args.length === 1) {
+          if (probeVecExprDimension(args[0], env, nodeEnv, 4, "Quaternion")) {
+            if (!canHoist) return null;
+            const ac = ensureSingleEvalComps(recv.comps, hoisted, true);
+            const rhs = lowerVecExpr(args[0], env, nodeEnv, hoisted, true, 4, "Quaternion");
+            if (!rhs || rhs.vkind !== "Quaternion") return null;
+            const bc = ensureSingleEvalComps(rhs.comps, hoisted, true);
+            const [ax, ay, az, aw] = ac;
+            const [bx, by, bz, bw] = bc;
+            return {
+              dim: 4,
+              vkind: "Quaternion",
+              comps: [
+                bin(bin(bin(aw, ts.SyntaxKind.AsteriskToken, bx), ts.SyntaxKind.PlusToken, bin(ax, ts.SyntaxKind.AsteriskToken, bw)), ts.SyntaxKind.PlusToken, bin(bin(ay, ts.SyntaxKind.AsteriskToken, bz), ts.SyntaxKind.MinusToken, bin(az, ts.SyntaxKind.AsteriskToken, by))),
+                bin(bin(bin(aw, ts.SyntaxKind.AsteriskToken, by), ts.SyntaxKind.MinusToken, bin(ax, ts.SyntaxKind.AsteriskToken, bz)), ts.SyntaxKind.PlusToken, bin(bin(ay, ts.SyntaxKind.AsteriskToken, bw), ts.SyntaxKind.PlusToken, bin(az, ts.SyntaxKind.AsteriskToken, bx))),
+                bin(bin(bin(aw, ts.SyntaxKind.AsteriskToken, bz), ts.SyntaxKind.PlusToken, bin(ax, ts.SyntaxKind.AsteriskToken, by)), ts.SyntaxKind.PlusToken, bin(bin(az, ts.SyntaxKind.AsteriskToken, bw), ts.SyntaxKind.MinusToken, bin(ay, ts.SyntaxKind.AsteriskToken, bx))),
+                bin(bin(bin(aw, ts.SyntaxKind.AsteriskToken, bw), ts.SyntaxKind.MinusToken, bin(ax, ts.SyntaxKind.AsteriskToken, bx)), ts.SyntaxKind.MinusToken, bin(bin(ay, ts.SyntaxKind.AsteriskToken, by), ts.SyntaxKind.PlusToken, bin(az, ts.SyntaxKind.AsteriskToken, bz))),
+              ],
+              ctorFactory: ctorFactory || rhs.ctorFactory,
+            };
+          }
+          if (!canHoist && !isTrivialPureAtom(args[0])) return null;
+          const s = ensureSingleEval(transformExpr(args[0], env, nodeEnv, hoisted, canHoist), hoisted, canHoist);
+          return {
+            dim: 4,
+            vkind: "Quaternion",
+            comps: recv.comps.map((c) => bin(c, ts.SyntaxKind.AsteriskToken, s)),
+            ctorFactory,
+          };
+        }
+        if (mname === "inverse" && args.length === 0) {
+          return {
+            dim: 4,
+            vkind: "Quaternion",
+            comps: [
+              f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, recv.comps[0]),
+              f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, recv.comps[1]),
+              f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, recv.comps[2]),
+              recv.comps[3],
+            ],
+            ctorFactory,
+          };
+        }
+        if (mname === "normalized" && args.length === 0 && canHoist) {
+          const ac = ensureSingleEvalComps(recv.comps, hoisted, true);
+          let lenSq = bin(ac[0], ts.SyntaxKind.AsteriskToken, ac[0]);
+          for (let i = 1; i < 4; i += 1) {
+            lenSq = bin(lenSq, ts.SyntaxKind.PlusToken, bin(ac[i], ts.SyntaxKind.AsteriskToken, ac[i]));
+          }
+          const lenSqVar = ensureSingleEval(lenSq, hoisted, true);
+          const isZeroVar = ensureSingleEval(
+            f.createBinaryExpression(lenSqVar, ts.SyntaxKind.EqualsEqualsEqualsToken, numLit(0)),
+            hoisted,
+            true,
+          );
+          const invVar = ensureSingleEval(
+            f.createConditionalExpression(
+              isZeroVar,
+              f.createToken(ts.SyntaxKind.QuestionToken),
+              numLit(0),
+              f.createToken(ts.SyntaxKind.ColonToken),
+              bin(numLit(1), ts.SyntaxKind.SlashToken, mathCall("sqrt", [lenSqVar])),
+            ),
+            hoisted,
+            true,
+          );
+          return {
+            dim: 4,
+            vkind: "Quaternion",
+            comps: [
+              bin(ac[0], ts.SyntaxKind.AsteriskToken, invVar),
+              bin(ac[1], ts.SyntaxKind.AsteriskToken, invVar),
+              bin(ac[2], ts.SyntaxKind.AsteriskToken, invVar),
+              f.createConditionalExpression(
+                isZeroVar,
+                f.createToken(ts.SyntaxKind.QuestionToken),
+                numLit(1),
+                f.createToken(ts.SyntaxKind.ColonToken),
+                bin(ac[3], ts.SyntaxKind.AsteriskToken, invVar),
+              ),
+            ],
+            ctorFactory,
+          };
+        }
+        if (mname === "slerp" && args.length === 2 && canHoist) {
+          const ac = ensureSingleEvalComps(recv.comps, hoisted, true);
+          const rhs = lowerVecExpr(args[0], env, nodeEnv, hoisted, true, 4, "Quaternion");
+          if (!rhs || rhs.vkind !== "Quaternion") return null;
+          const bcRaw = ensureSingleEvalComps(rhs.comps, hoisted, true);
+          const w = ensureSingleEval(transformExpr(args[1], env, nodeEnv, hoisted, true), hoisted, true);
+          let rawDot = bin(ac[0], ts.SyntaxKind.AsteriskToken, bcRaw[0]);
+          for (let i = 1; i < 4; i += 1) {
+            rawDot = bin(rawDot, ts.SyntaxKind.PlusToken, bin(ac[i], ts.SyntaxKind.AsteriskToken, bcRaw[i]));
+          }
+          const dotVar = ensureSingleEval(rawDot, hoisted, true);
+          const negFlag = ensureSingleEval(
+            f.createBinaryExpression(dotVar, ts.SyntaxKind.LessThanToken, numLit(0)),
+            hoisted,
+            true,
+          );
+          const cosom = ensureSingleEval(
+            f.createConditionalExpression(
+              negFlag,
+              f.createToken(ts.SyntaxKind.QuestionToken),
+              f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, dotVar),
+              f.createToken(ts.SyntaxKind.ColonToken),
+              dotVar,
+            ),
+            hoisted,
+            true,
+          );
+          const bc = bcRaw.map((b) =>
+            ensureSingleEval(
+              f.createConditionalExpression(
+                negFlag,
+                f.createToken(ts.SyntaxKind.QuestionToken),
+                f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, b),
+                f.createToken(ts.SyntaxKind.ColonToken),
+                b,
+              ),
+              hoisted,
+              true,
+            ),
+          );
+          const farAngle = ensureSingleEval(
+            f.createBinaryExpression(
+              bin(numLit(1), ts.SyntaxKind.MinusToken, cosom),
+              ts.SyntaxKind.GreaterThanToken,
+              numLit(0.00001),
+            ),
+            hoisted,
+            true,
+          );
+          const omega = ensureSingleEval(
+            f.createConditionalExpression(
+              farAngle,
+              f.createToken(ts.SyntaxKind.QuestionToken),
+              mathCall("acos", [cosom]),
+              f.createToken(ts.SyntaxKind.ColonToken),
+              numLit(0),
+            ),
+            hoisted,
+            true,
+          );
+          const invSin = ensureSingleEval(
+            f.createConditionalExpression(
+              farAngle,
+              f.createToken(ts.SyntaxKind.QuestionToken),
+              bin(numLit(1), ts.SyntaxKind.SlashToken, mathCall("sin", [omega])),
+              f.createToken(ts.SyntaxKind.ColonToken),
+              numLit(0),
+            ),
+            hoisted,
+            true,
+          );
+          const s0 = ensureSingleEval(
+            f.createConditionalExpression(
+              farAngle,
+              f.createToken(ts.SyntaxKind.QuestionToken),
+              bin(mathCall("sin", [bin(bin(numLit(1), ts.SyntaxKind.MinusToken, w), ts.SyntaxKind.AsteriskToken, omega)]), ts.SyntaxKind.AsteriskToken, invSin),
+              f.createToken(ts.SyntaxKind.ColonToken),
+              bin(numLit(1), ts.SyntaxKind.MinusToken, w),
+            ),
+            hoisted,
+            true,
+          );
+          const s1 = ensureSingleEval(
+            f.createConditionalExpression(
+              farAngle,
+              f.createToken(ts.SyntaxKind.QuestionToken),
+              bin(mathCall("sin", [bin(w, ts.SyntaxKind.AsteriskToken, omega)]), ts.SyntaxKind.AsteriskToken, invSin),
+              f.createToken(ts.SyntaxKind.ColonToken),
+              w,
+            ),
+            hoisted,
+            true,
+          );
+          return {
+            dim: 4,
+            vkind: "Quaternion",
+            comps: ac.map((a, i) =>
+              bin(bin(s0, ts.SyntaxKind.AsteriskToken, a), ts.SyntaxKind.PlusToken, bin(s1, ts.SyntaxKind.AsteriskToken, bc[i])),
+            ),
+            ctorFactory: ctorFactory || rhs.ctorFactory,
+          };
+        }
+        return null;
+      }
+
+      if (vkind === "Rect2") {
+        if (mname === "grow" && args.length === 1 && canHoist) {
+          const rc = ensureSingleEvalComps(recv.comps, hoisted, true);
+          const by = ensureSingleEval(transformExpr(args[0], env, nodeEnv, hoisted, true), hoisted, true);
+          const by2 = bin(by, ts.SyntaxKind.AsteriskToken, numLit(2));
+          return {
+            dim: 4,
+            vkind: "Rect2",
+            comps: [
+              bin(rc[0], ts.SyntaxKind.MinusToken, by),
+              bin(rc[1], ts.SyntaxKind.MinusToken, by),
+              bin(rc[2], ts.SyntaxKind.PlusToken, by2),
+              bin(rc[3], ts.SyntaxKind.PlusToken, by2),
+            ],
+            ctorFactory,
+          };
+        }
+        if (mname === "abs" && args.length === 0 && canHoist) {
+          const rc = ensureSingleEvalComps(recv.comps, hoisted, true);
+          return {
+            dim: 4,
+            vkind: "Rect2",
+            comps: [
+              bin(rc[0], ts.SyntaxKind.PlusToken, mathCall("min", [rc[2], numLit(0)])),
+              bin(rc[1], ts.SyntaxKind.PlusToken, mathCall("min", [rc[3], numLit(0)])),
+              mathCall("abs", [rc[2]]),
+              mathCall("abs", [rc[3]]),
+            ],
+            ctorFactory,
+          };
+        }
+        return null;
+      }
+
+      // Vector2 / Vector3 / Vector4
       if (mname === "neg" && args.length === 0) {
         return {
           dim,
+          vkind,
           comps: recv.comps.map((c) => f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, c)),
           ctorFactory,
         };
@@ -1441,6 +2466,7 @@ function scalarizeTsVectorSource({
       if ((mname === "abs" || mname === "floor" || mname === "ceil" || mname === "round") && args.length === 0) {
         return {
           dim,
+          vkind,
           comps: recv.comps.map((c) => mathCall(mname, [c])),
           ctorFactory,
         };
@@ -1463,25 +2489,28 @@ function scalarizeTsVectorSource({
         const invVar = ensureSingleEval(invExpr, hoisted, true);
         return {
           dim,
+          vkind,
           comps: ac.map((c) => bin(c, ts.SyntaxKind.AsteriskToken, invVar)),
           ctorFactory,
         };
       }
       if ((mname === "add" || mname === "sub") && args.length === 1) {
-        const rhs = lowerVecExpr(args[0], env, nodeEnv, hoisted, canHoist, dim);
-        if (!rhs || rhs.dim !== dim) return null;
+        const rhs = lowerVecExpr(args[0], env, nodeEnv, hoisted, canHoist, dim, vkind);
+        if (!rhs || rhs.vkind !== vkind) return null;
         const tok = mname === "add" ? ts.SyntaxKind.PlusToken : ts.SyntaxKind.MinusToken;
         return {
           dim,
+          vkind,
           comps: recv.comps.map((c, i) => bin(c, tok, rhs.comps[i])),
           ctorFactory: ctorFactory || rhs.ctorFactory,
         };
       }
       if ((mname === "min" || mname === "max") && args.length === 1) {
-        const rhs = lowerVecExpr(args[0], env, nodeEnv, hoisted, canHoist, dim);
-        if (!rhs || rhs.dim !== dim) return null;
+        const rhs = lowerVecExpr(args[0], env, nodeEnv, hoisted, canHoist, dim, vkind);
+        if (!rhs || rhs.vkind !== vkind) return null;
         return {
           dim,
+          vkind,
           comps: recv.comps.map((c, i) => mathCall(mname, [c, rhs.comps[i]])),
           ctorFactory: ctorFactory || rhs.ctorFactory,
         };
@@ -1492,6 +2521,7 @@ function scalarizeTsVectorSource({
         const mathFn = mname === "minf" ? "min" : "max";
         return {
           dim,
+          vkind,
           comps: recv.comps.map((c) => mathCall(mathFn, [c, s])),
           ctorFactory,
         };
@@ -1501,17 +2531,19 @@ function scalarizeTsVectorSource({
         const s = ensureSingleEval(transformExpr(args[0], env, nodeEnv, hoisted, canHoist), hoisted, canHoist);
         return {
           dim,
+          vkind,
           comps: recv.comps.map((c) => bin(c, ts.SyntaxKind.AsteriskToken, s)),
           ctorFactory,
         };
       }
       if ((mname === "mul" || mname === "div") && args.length === 1) {
         const tok = mname === "mul" ? ts.SyntaxKind.AsteriskToken : ts.SyntaxKind.SlashToken;
-        if (probeVecExprDimension(args[0], env, nodeEnv, dim)) {
-          const rhs = lowerVecExpr(args[0], env, nodeEnv, hoisted, canHoist, dim);
-          if (!rhs || rhs.dim !== dim) return null;
+        if (probeVecExprDimension(args[0], env, nodeEnv, dim, vkind)) {
+          const rhs = lowerVecExpr(args[0], env, nodeEnv, hoisted, canHoist, dim, vkind);
+          if (!rhs || rhs.vkind !== vkind) return null;
           return {
             dim,
+            vkind,
             comps: recv.comps.map((c, i) => bin(c, tok, rhs.comps[i])),
             ctorFactory: ctorFactory || rhs.ctorFactory,
           };
@@ -1520,6 +2552,7 @@ function scalarizeTsVectorSource({
         const s = ensureSingleEval(transformExpr(args[0], env, nodeEnv, hoisted, canHoist), hoisted, canHoist);
         return {
           dim,
+          vkind,
           comps: recv.comps.map((c) => bin(c, tok, s)),
           ctorFactory,
         };
@@ -1527,12 +2560,13 @@ function scalarizeTsVectorSource({
       if (mname === "lerp" && args.length === 2) {
         if (!canHoist) return null;
         const ac = ensureSingleEvalComps(recv.comps, hoisted, true);
-        const rhs = lowerVecExpr(args[0], env, nodeEnv, hoisted, true, dim);
-        if (!rhs || rhs.dim !== dim) return null;
+        const rhs = lowerVecExpr(args[0], env, nodeEnv, hoisted, true, dim, vkind);
+        if (!rhs || rhs.vkind !== vkind) return null;
         const bc = ensureSingleEvalComps(rhs.comps, hoisted, true);
         const w = ensureSingleEval(transformExpr(args[1], env, nodeEnv, hoisted, true), hoisted, true);
         return {
           dim,
+          vkind,
           comps: ac.map((a, i) =>
             bin(a, ts.SyntaxKind.PlusToken, bin(bin(bc[i], ts.SyntaxKind.MinusToken, a), ts.SyntaxKind.AsteriskToken, w)),
           ),
@@ -1546,6 +2580,7 @@ function scalarizeTsVectorSource({
         const hi = ensureSingleEval(transformExpr(args[1], env, nodeEnv, hoisted, true), hoisted, true);
         return {
           dim,
+          vkind,
           comps: ac.map((a) => mathCall("min", [mathCall("max", [a, lo]), hi])),
           ctorFactory,
         };
@@ -1553,23 +2588,25 @@ function scalarizeTsVectorSource({
       if (mname === "clamp" && args.length === 2) {
         if (!canHoist) return null;
         const ac = ensureSingleEvalComps(recv.comps, hoisted, true);
-        const loVec = lowerVecExpr(args[0], env, nodeEnv, hoisted, true, dim);
-        const hiVec = lowerVecExpr(args[1], env, nodeEnv, hoisted, true, dim);
-        if (!loVec || !hiVec || loVec.dim !== dim || hiVec.dim !== dim) return null;
+        const loVec = lowerVecExpr(args[0], env, nodeEnv, hoisted, true, dim, vkind);
+        const hiVec = lowerVecExpr(args[1], env, nodeEnv, hoisted, true, dim, vkind);
+        if (!loVec || !hiVec || loVec.vkind !== vkind || hiVec.vkind !== vkind) return null;
         return {
           dim,
+          vkind,
           comps: ac.map((a, i) => mathCall("min", [mathCall("max", [a, loVec.comps[i]]), hiVec.comps[i]])),
           ctorFactory,
         };
       }
-      if (mname === "cross" && dim === 3 && args.length === 1) {
+      if (mname === "cross" && vkind === "Vector3" && args.length === 1) {
         if (!canHoist) return null;
         const ac = ensureSingleEvalComps(recv.comps, hoisted, true);
-        const rhs = lowerVecExpr(args[0], env, nodeEnv, hoisted, true, 3);
-        if (!rhs || rhs.dim !== 3) return null;
+        const rhs = lowerVecExpr(args[0], env, nodeEnv, hoisted, true, 3, "Vector3");
+        if (!rhs || rhs.vkind !== "Vector3") return null;
         const bc = ensureSingleEvalComps(rhs.comps, hoisted, true);
         return {
           dim: 3,
+          vkind: "Vector3",
           comps: [
             bin(bin(ac[1], ts.SyntaxKind.AsteriskToken, bc[2]), ts.SyntaxKind.MinusToken, bin(ac[2], ts.SyntaxKind.AsteriskToken, bc[1])),
             bin(bin(ac[2], ts.SyntaxKind.AsteriskToken, bc[0]), ts.SyntaxKind.MinusToken, bin(ac[0], ts.SyntaxKind.AsteriskToken, bc[2])),
@@ -1583,38 +2620,101 @@ function scalarizeTsVectorSource({
     return null;
   }
 
+  const SCALAR_COMPONENT_NAMES = new Set(["x", "y", "z", "w", "r", "g", "b", "a"]);
+
   function transformExpr(expr, env, nodeEnv, hoisted, canHoist) {
     if (!expr) return expr;
 
-    // 1. 标量分量读取：<vecExpr>.x / .y / .z（包括 owner.getPosition().x 等直接分量提取）
+    // 1. 标量分量读取：<valExpr>.x/.y/.z/.w 或 <colorExpr>.r/.g/.b/.a
     if (ts.isPropertyAccessExpression(expr)) {
       const prop = expr.name.text;
-      if (prop === "x" || prop === "y" || prop === "z") {
+      if (SCALAR_COMPONENT_NAMES.has(prop)) {
+        const isColorProp = prop === "r" || prop === "g" || prop === "b" || prop === "a";
+        const hintK = isColorProp ? "Color" : "";
+        const hintD = isColorProp ? 4 : 0;
         const subHoisted = [];
-        const vec = lowerVecExpr(expr.expression, env, nodeEnv, subHoisted, canHoist, prop === "z" ? 3 : 0);
-        if (vec && (prop !== "z" || vec.dim === 3)) {
-          const compIdx = prop === "x" ? 0 : prop === "y" ? 1 : 2;
-          for (let i = 0; i < vec.dim; i += 1) {
-            if (i !== compIdx && !isTrivialPureAtom(vec.comps[i]) && canHoist) {
-              ensureSingleEval(vec.comps[i], subHoisted, true);
+        const vec = lowerVecExpr(expr.expression, env, nodeEnv, subHoisted, canHoist, hintD, hintK);
+        if (vec && vec.vkind !== "Rect2") {
+          const compIdx = FAST_VALUE_TYPE_META[vec.vkind].props.indexOf(prop);
+          if (compIdx >= 0) {
+            for (let i = 0; i < vec.dim; i += 1) {
+              if (i !== compIdx && !isTrivialPureAtom(vec.comps[i]) && canHoist) {
+                ensureSingleEval(vec.comps[i], subHoisted, true);
+              }
             }
+            hoisted.push(...subHoisted);
+            scalarizedCount += 1;
+            return vec.comps[compIdx];
           }
-          hoisted.push(...subHoisted);
-          scalarizedCount += 1;
-          return vec.comps[compIdx];
         }
       }
     }
 
-    // 2. 产生标量的向量方法（dot, length, lengthSquared, distanceTo, distanceSquaredTo, 2D cross）
+    // 2. 产生标量/布尔值的方法
     if (ts.isCallExpression(expr) && ts.isPropertyAccessExpression(expr.expression) && !expr.arguments.some((a) => ts.isSpreadElement(a))) {
       const mname = expr.expression.name.text;
       const args = expr.arguments;
 
+      const snCall = matchFastStringNameCall(expr, env, nodeEnv);
+      if (snCall && (snCall.retKind === "bool" || snCall.retKind === "number" || snCall.retKind === "void")) {
+        if (snCall.isSingleton || isSimpleIdOrThisProp(snCall.recvExpr) || canHoist) {
+          const recvVal = snCall.isSingleton || isSimpleIdOrThisProp(snCall.recvExpr)
+            ? (snCall.isSingleton ? snCall.recvExpr : transformExpr(snCall.recvExpr, env, nodeEnv, hoisted, canHoist))
+            : ensureSingleEval(transformExpr(snCall.recvExpr, env, nodeEnv, hoisted, true), hoisted, true);
+          const targetArg = snCall.isSingleton ? f.createNull() : recvVal;
+          const snIds = snCall.literals.map((lit) => internStringNameLiteral(lit));
+          let cond = f.createBinaryExpression(snIds[0], ts.SyntaxKind.GreaterThanEqualsToken, numLit(0));
+          for (let k = 1; k < snIds.length; k += 1) {
+            cond = f.createBinaryExpression(
+              cond,
+              ts.SyntaxKind.AmpersandAmpersandToken,
+              f.createBinaryExpression(snIds[k], ts.SyntaxKind.GreaterThanEqualsToken, numLit(0)),
+            );
+          }
+          cond = f.createBinaryExpression(
+            cond,
+            ts.SyntaxKind.AmpersandAmpersandToken,
+            f.createCallExpression(
+              f.createPropertyAccessExpression(f.createIdentifier("_jbvf"), snCall.vfOp),
+              undefined,
+              [targetArg, numLit(snCall.declCid), numLit(snCall.mid), ...snIds],
+            ),
+          );
+          const hitExpr =
+            snCall.retKind === "bool"
+              ? f.createBinaryExpression(
+                  f.createElementAccessExpression(f.createIdentifier("_jbvs"), numLit(0)),
+                  ts.SyntaxKind.ExclamationEqualsEqualsToken,
+                  numLit(0),
+                )
+              : snCall.retKind === "number"
+                ? f.createPrefixUnaryExpression(
+                    ts.SyntaxKind.PlusToken,
+                    f.createElementAccessExpression(f.createIdentifier("_jbvs"), numLit(0)),
+                  )
+                : f.createVoidZero();
+          const fallbackCall = f.createCallExpression(
+            f.createPropertyAccessExpression(recvVal, snCall.methodName),
+            undefined,
+            expr.arguments,
+          );
+          scalarizedCount += 1;
+          return f.createParenthesizedExpression(
+            f.createConditionalExpression(
+              cond,
+              f.createToken(ts.SyntaxKind.QuestionToken),
+              hitExpr,
+              f.createToken(ts.SyntaxKind.ColonToken),
+              fallbackCall,
+            ),
+          );
+        }
+      }
+
       if ((mname === "lengthSquared" || mname === "length") && args.length === 0 && canHoist) {
         const subHoisted = [];
-        const recv = lowerVecExpr(expr.expression.expression, env, nodeEnv, subHoisted, true, 0);
-        if (recv) {
+        const recv = lowerVecExpr(expr.expression.expression, env, nodeEnv, subHoisted, true, 0, "");
+        if (recv && recv.vkind !== "Color" && recv.vkind !== "Rect2") {
           hoisted.push(...subHoisted);
           const ac = ensureSingleEvalComps(recv.comps, hoisted, true);
           let sumSq = bin(ac[0], ts.SyntaxKind.AsteriskToken, ac[0]);
@@ -1626,12 +2726,20 @@ function scalarizeTsVectorSource({
         }
       }
 
-      if (mname === "dot" && args.length === 1 && canHoist) {
+      if (mname === "dot" && args.length === 1) {
         const subHoisted = [];
-        const argProbe = probeVecExprDimension(args[0], env, nodeEnv, 0);
-        const recv = lowerVecExpr(expr.expression.expression, env, nodeEnv, subHoisted, true, argProbe ? argProbe.dim : 0);
-        const rhs = recv ? lowerVecExpr(args[0], env, nodeEnv, subHoisted, true, recv.dim) : null;
-        if (recv && rhs && recv.dim === rhs.dim) {
+        const argProbe = probeVecExprDimension(args[0], env, nodeEnv, 0, "");
+        const recv = lowerVecExpr(
+          expr.expression.expression,
+          env,
+          nodeEnv,
+          subHoisted,
+          canHoist,
+          argProbe ? argProbe.dim : 0,
+          argProbe ? argProbe.vkind : "",
+        );
+        const rhs = recv ? lowerVecExpr(args[0], env, nodeEnv, subHoisted, canHoist, recv.dim, recv.vkind) : null;
+        if (recv && rhs && recv.vkind === rhs.vkind && recv.vkind !== "Color" && recv.vkind !== "Rect2" && (canHoist || subHoisted.length === 0)) {
           hoisted.push(...subHoisted);
           let dotExpr = bin(recv.comps[0], ts.SyntaxKind.AsteriskToken, rhs.comps[0]);
           for (let i = 1; i < recv.dim; i += 1) {
@@ -1644,10 +2752,18 @@ function scalarizeTsVectorSource({
 
       if ((mname === "distanceSquaredTo" || mname === "distanceTo") && args.length === 1 && canHoist) {
         const subHoisted = [];
-        const argProbe = probeVecExprDimension(args[0], env, nodeEnv, 0);
-        const recv = lowerVecExpr(expr.expression.expression, env, nodeEnv, subHoisted, true, argProbe ? argProbe.dim : 0);
-        const rhs = recv ? lowerVecExpr(args[0], env, nodeEnv, subHoisted, true, recv.dim) : null;
-        if (recv && rhs && recv.dim === rhs.dim) {
+        const argProbe = probeVecExprDimension(args[0], env, nodeEnv, 0, "");
+        const recv = lowerVecExpr(
+          expr.expression.expression,
+          env,
+          nodeEnv,
+          subHoisted,
+          true,
+          argProbe ? argProbe.dim : 0,
+          argProbe ? argProbe.vkind : "",
+        );
+        const rhs = recv ? lowerVecExpr(args[0], env, nodeEnv, subHoisted, true, recv.dim, recv.vkind) : null;
+        if (recv && rhs && recv.vkind === rhs.vkind && (recv.vkind === "Vector2" || recv.vkind === "Vector3" || recv.vkind === "Vector4")) {
           hoisted.push(...subHoisted);
           const diffs = recv.comps.map((c, i) =>
             ensureSingleEval(bin(c, ts.SyntaxKind.MinusToken, rhs.comps[i]), hoisted, true),
@@ -1663,9 +2779,9 @@ function scalarizeTsVectorSource({
 
       if (mname === "cross" && args.length === 1 && canHoist) {
         const subHoisted = [];
-        const recv = lowerVecExpr(expr.expression.expression, env, nodeEnv, subHoisted, true, 2);
-        const rhs = recv && recv.dim === 2 ? lowerVecExpr(args[0], env, nodeEnv, subHoisted, true, 2) : null;
-        if (recv && rhs && recv.dim === 2 && rhs.dim === 2) {
+        const recv = lowerVecExpr(expr.expression.expression, env, nodeEnv, subHoisted, true, 2, "Vector2");
+        const rhs = recv && recv.vkind === "Vector2" ? lowerVecExpr(args[0], env, nodeEnv, subHoisted, true, 2, "Vector2") : null;
+        if (recv && rhs && recv.vkind === "Vector2" && rhs.vkind === "Vector2") {
           hoisted.push(...subHoisted);
           const ac = ensureSingleEvalComps(recv.comps, hoisted, true);
           const bc = ensureSingleEvalComps(rhs.comps, hoisted, true);
@@ -1677,20 +2793,71 @@ function scalarizeTsVectorSource({
           );
         }
       }
+
+      if (mname === "getLuminance" && args.length === 0) {
+        const subHoisted = [];
+        const recv = lowerVecExpr(expr.expression.expression, env, nodeEnv, subHoisted, canHoist, 4, "Color");
+        if (recv && recv.vkind === "Color" && (canHoist || subHoisted.length === 0)) {
+          hoisted.push(...subHoisted);
+          const ac = ensureSingleEvalComps(recv.comps, hoisted, canHoist);
+          scalarizedCount += 1;
+          return bin(
+            bin(
+              bin(numLit(0.2126), ts.SyntaxKind.AsteriskToken, ac[0]),
+              ts.SyntaxKind.PlusToken,
+              bin(numLit(0.7152), ts.SyntaxKind.AsteriskToken, ac[1]),
+            ),
+            ts.SyntaxKind.PlusToken,
+            bin(numLit(0.0722), ts.SyntaxKind.AsteriskToken, ac[2]),
+          );
+        }
+      }
+
+      if (mname === "getArea" && args.length === 0) {
+        const subHoisted = [];
+        const recv = lowerVecExpr(expr.expression.expression, env, nodeEnv, subHoisted, canHoist, 4, "Rect2");
+        if (recv && recv.vkind === "Rect2" && (canHoist || subHoisted.length === 0)) {
+          hoisted.push(...subHoisted);
+          const rc = ensureSingleEvalComps(recv.comps, hoisted, canHoist);
+          scalarizedCount += 1;
+          return bin(rc[2], ts.SyntaxKind.AsteriskToken, rc[3]);
+        }
+      }
+
+      if (mname === "hasPoint" && args.length === 1 && canHoist) {
+        const subHoisted = [];
+        const recv = lowerVecExpr(expr.expression.expression, env, nodeEnv, subHoisted, true, 4, "Rect2");
+        const pt = recv && recv.vkind === "Rect2" ? lowerVecExpr(args[0], env, nodeEnv, subHoisted, true, 2, "Vector2") : null;
+        if (recv && pt && recv.vkind === "Rect2" && pt.vkind === "Vector2") {
+          hoisted.push(...subHoisted);
+          const rc = ensureSingleEvalComps(recv.comps, hoisted, true);
+          const pc = ensureSingleEvalComps(pt.comps, hoisted, true);
+          scalarizedCount += 1;
+          const c0 = f.createBinaryExpression(pc[0], ts.SyntaxKind.GreaterThanEqualsToken, rc[0]);
+          const c1 = f.createBinaryExpression(pc[1], ts.SyntaxKind.GreaterThanEqualsToken, rc[1]);
+          const c2 = f.createBinaryExpression(pc[0], ts.SyntaxKind.LessThanToken, bin(rc[0], ts.SyntaxKind.PlusToken, rc[2]));
+          const c3 = f.createBinaryExpression(pc[1], ts.SyntaxKind.LessThanToken, bin(rc[1], ts.SyntaxKind.PlusToken, rc[3]));
+          return bin(bin(c0, ts.SyntaxKind.AmpersandAmpersandToken, c1), ts.SyntaxKind.AmpersandAmpersandToken, bin(c2, ts.SyntaxKind.AmpersandAmpersandToken, c3));
+        }
+      }
     }
 
-    // 3. 逃逸向量表达式折叠（注意：裸节点读取如 return owner.getPosition() 直接保持原样，不拆解再重装）
+    // 3. 逃逸值类型表达式折叠
     const u = unwrapParens(expr);
-    const probeInfo = ts.isCallExpression(u) ? probeVecExprDimension(u, env, nodeEnv, 0) : null;
-    const isCompoundChain = Boolean(probeInfo && !probeInfo.isBareNodeRead && (probeInfo.ctorFactory || fallbackCtorFactoryForDim(probeInfo.dim)));
+    const probeInfo = ts.isCallExpression(u) || (ts.isPropertyAccessExpression(u) && (u.name.text === "position" || u.name.text === "size"))
+      ? probeVecExprDimension(u, env, nodeEnv, 0, "")
+      : null;
+    const isCompoundChain = Boolean(
+      probeInfo && !probeInfo.isBareNodeRead && canMaterializeFallbackForKind(probeInfo.vkind, probeInfo.ctorFactory),
+    );
     const isEscapingScalarizedId = ts.isIdentifier(u) && env.has(u.text);
     if (isCompoundChain || isEscapingScalarizedId) {
       const subHoisted = [];
-      const lowered = lowerVecExpr(u, env, nodeEnv, subHoisted, canHoist, 0);
-      if (lowered && (lowered.ctorFactory || fallbackCtorFactoryForDim(lowered.dim))) {
+      const lowered = lowerVecExpr(u, env, nodeEnv, subHoisted, canHoist, 0, "");
+      if (lowered && canMaterializeFallbackForKind(lowered.vkind, lowered.ctorFactory)) {
         hoisted.push(...subHoisted);
         if (isCompoundChain) scalarizedCount += 1;
-        return f.createNewExpression(cloneCtorFromInfo(lowered), undefined, lowered.comps);
+        return buildMaterializedValueInstance(lowered.vkind, lowered.ctorFactory, lowered.comps);
       }
     }
 
@@ -1734,6 +2901,9 @@ function scalarizeTsVectorSource({
     endLexicalEnvironment: () => undefined,
     setLexicalEnvironmentFlags: () => {},
     getLexicalEnvironmentFlags: () => 0,
+    startBlockScope: () => {},
+    endBlockScope: () => undefined,
+    addBlockScopedVariable: () => {},
     hoistFunctionDeclaration: () => {},
     hoistVariableDeclaration: () => {},
     requestEmitHelper: () => {},
@@ -1771,7 +2941,6 @@ function scalarizeTsVectorSource({
     const clsNodeEnv = new Map(outerNodeEnv);
     if (pureMathOnly) return clsNodeEnv;
 
-    // 1. 解析 extends GodotBehaviour<T> 或直接 extends Node3D / Node2D / Control
     if (clsStmt.heritageClauses) {
       for (const hc of clsStmt.heritageClauses) {
         if (hc.token !== ts.SyntaxKind.ExtendsKeyword) continue;
@@ -1795,7 +2964,6 @@ function scalarizeTsVectorSource({
       }
     }
 
-    // 2. 解析 @gdclass({ base: "Node3D" }) 装饰器
     const decorators = ts.canHaveDecorators && ts.canHaveDecorators(clsStmt) ? ts.getDecorators(clsStmt) : clsStmt.decorators;
     if (Array.isArray(decorators)) {
       for (const dec of decorators) {
@@ -1820,7 +2988,6 @@ function scalarizeTsVectorSource({
       }
     }
 
-    // 3. 解析带显式节点类型注解的类成员属性（如 target!: Node3D）
     for (const member of clsStmt.members) {
       if (ts.isPropertyDeclaration(member) && ts.isIdentifier(member.name) && member.type) {
         const mKind = classifyTypeNodeAsNodeKind(member.type);
@@ -1857,6 +3024,9 @@ function scalarizeTsVectorSource({
       if (ts.isMethodDeclaration(fnNode)) {
         return f.updateMethodDeclaration(fnNode, fnNode.modifiers, fnNode.asteriskToken, fnNode.name, fnNode.questionToken, fnNode.typeParameters, fnNode.parameters, fnNode.type, nextBody);
       }
+      if (ts.isConstructorDeclaration(fnNode)) {
+        return f.updateConstructorDeclaration(fnNode, fnNode.modifiers, fnNode.parameters, nextBody);
+      }
       if (ts.isFunctionExpression(fnNode)) {
         return f.updateFunctionExpression(fnNode, fnNode.modifiers, fnNode.asteriskToken, fnNode.name, fnNode.typeParameters, fnNode.parameters, fnNode.type, nextBody);
       }
@@ -1883,7 +3053,9 @@ function scalarizeTsVectorSource({
     }
     if (ts.isClassDeclaration(stmt)) {
       const clsNodeEnv = extractClassNodeBindings(stmt, nodeEnv);
-      const nextMembers = stmt.members.map((m) => (ts.isMethodDeclaration(m) ? transformFunctionLike(m, env, clsNodeEnv) : m));
+      const nextMembers = stmt.members.map((m) =>
+        ts.isMethodDeclaration(m) || ts.isConstructorDeclaration(m) ? transformFunctionLike(m, env, clsNodeEnv) : m,
+      );
       return f.updateClassDeclaration(stmt, stmt.modifiers, stmt.name, stmt.typeParameters, stmt.heritageClauses, nextMembers);
     }
     if (ts.isVariableStatement(stmt)) {
@@ -1989,37 +3161,58 @@ function scalarizeTsVectorSource({
     return { code: src, transformed: false, scalarizedCount: 0, inlinedCursorCount: 0 };
   }
 
-  // 若模块启用了 V8 节点向量直传通道，在导入语句之后注入模块级一次性绑定（零循环内全局查找开销）
   if (usedFastVecIo) {
     const anyType = !isJavaScript ? f.createKeywordTypeNode(ts.SyntaxKind.AnyKeyword) : undefined;
     const globalRef = !isJavaScript
       ? f.createAsExpression(f.createIdentifier("globalThis"), f.createKeywordTypeNode(ts.SyntaxKind.AnyKeyword))
       : f.createIdentifier("globalThis");
+    const helperDecls = [
+      f.createVariableDeclaration(
+        "_jbvf",
+        undefined,
+        anyType,
+        f.createPropertyAccessExpression(globalRef, "__jsb_vf"),
+      ),
+      f.createVariableDeclaration(
+        "_jbvs",
+        undefined,
+        anyType,
+        f.createConditionalExpression(
+          f.createIdentifier("_jbvf"),
+          f.createToken(ts.SyntaxKind.QuestionToken),
+          f.createPropertyAccessExpression(f.createIdentifier("_jbvf"), "s"),
+          f.createToken(ts.SyntaxKind.ColonToken),
+          f.createNull(),
+        ),
+      ),
+    ];
+    for (const [litText, snVar] of internedStringNames.entries()) {
+      helperDecls.push(
+        f.createVariableDeclaration(
+          snVar,
+          undefined,
+          anyType,
+          f.createConditionalExpression(
+            f.createBinaryExpression(
+              f.createIdentifier("_jbvf"),
+              ts.SyntaxKind.AmpersandAmpersandToken,
+              f.createPropertyAccessExpression(f.createIdentifier("_jbvf"), "isn"),
+            ),
+            f.createToken(ts.SyntaxKind.QuestionToken),
+            f.createCallExpression(
+              f.createPropertyAccessExpression(f.createIdentifier("_jbvf"), "isn"),
+              undefined,
+              [f.createStringLiteral(litText)],
+            ),
+            f.createToken(ts.SyntaxKind.ColonToken),
+            numLit(-1),
+          ),
+        ),
+      );
+    }
     const vfHelperStmt = f.createVariableStatement(
       undefined,
-      f.createVariableDeclarationList(
-        [
-          f.createVariableDeclaration(
-            "_jbvf",
-            undefined,
-            anyType,
-            f.createPropertyAccessExpression(globalRef, "__jsb_vf"),
-          ),
-          f.createVariableDeclaration(
-            "_jbvs",
-            undefined,
-            anyType,
-            f.createConditionalExpression(
-              f.createIdentifier("_jbvf"),
-              f.createToken(ts.SyntaxKind.QuestionToken),
-              f.createPropertyAccessExpression(f.createIdentifier("_jbvf"), "s"),
-              f.createToken(ts.SyntaxKind.ColonToken),
-              f.createNull(),
-            ),
-          ),
-        ],
-        ts.NodeFlags.Const,
-      ),
+      f.createVariableDeclarationList(helperDecls, ts.NodeFlags.Const),
     );
     let insertIdx = 0;
     while (insertIdx < nextStatements.length && ts.isImportDeclaration(nextStatements[insertIdx])) {
@@ -2032,7 +3225,7 @@ function scalarizeTsVectorSource({
     ];
   }
 
-  // 在纯数学 TypeScript 模块中，若所有 Vector2 / Vector3 值引用均已标量化消除，自动清理残留值导入，以便无缝进入 Auto-AOT
+  // 在 TypeScript 模块中，若所有值类型引用均已标量化消除，自动清理残留值导入以便无缝进入 Auto-AOT
   if (!isJavaScript) {
     const referencedIds = new Set();
     const collectRefs = (node) => {
@@ -2053,8 +3246,9 @@ function scalarizeTsVectorSource({
           ts.isNamedImports(st.importClause.namedBindings)
         ) {
           const keptSpecs = st.importClause.namedBindings.elements.filter((el) => {
+            const origName = el.propertyName ? el.propertyName.text : el.name.text;
             const localName = el.name.text;
-            if ((localName === "Vector2" || localName === "Vector3") && !referencedIds.has(localName)) {
+            if (FAST_VALUE_TYPE_META[origName] && !referencedIds.has(localName)) {
               return false;
             }
             return true;
@@ -2085,9 +3279,11 @@ function scalarizeTsVectorSource({
     transformed: true,
     scalarizedCount,
     inlinedCursorCount,
+    privateFieldScalarizedCount,
   };
 }
 
 module.exports = {
   scalarizeTsVectorSource,
+  getGodotFastVectorRegistry,
 };

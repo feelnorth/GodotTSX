@@ -556,6 +556,7 @@ function createFastFactoryRunner(factory) {
             slotIdx: hasFastSlot ? slotIdx : undefined,
             hooklessReady: false,
             _jsbUpdClean: 0,
+            _jsbPhysClean: 0,
             _jsbExitClean: 0,
             _jsbDestroyClean: 0,
         };

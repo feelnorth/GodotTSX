@@ -14,6 +14,11 @@ const {
   scanProjectTrimConflicts,
 } = require("../godottsx-trim/trim-config-and-scanner.cjs");
 const {
+  JSE_FLAG_ED25519_SIGNED,
+  JSE_FLAG_MONOLITHIC_CPP20,
+  JSE_FLAG_NATIVE_AOT,
+  JSE_FLAG_PCK_INTEGRITY,
+  JSE_FLAG_V8_BYTECODE,
   PROTECTED_STUB_MAGIC,
   STEALTH_ARCHIVE_RES_PATH,
   STEALTH_GDEXT_ENTRY_SYMBOL,
@@ -22,6 +27,7 @@ const {
   STEALTH_RUNTIME_NODE_CLASS,
   compileBytecodeAndMetadataViaGodot,
   computePeTextSectionInfo,
+  ensureProjectEd25519SigningKey,
   ensureProjectReleaseKey,
   escapeNonAsciiJsSource,
   packProtectedBundleJse,
@@ -38,13 +44,18 @@ const {
   obfuscateAndMergeBusinessModules,
 } = require("../godottsx-obfuscator/ast-obfuscator.cjs");
 const {
+  analyzeAndCompileProjectMonolithicAot,
   canAutoCompileNormalTsModuleAsAot,
   compileProjectAotAndroidElf,
   compileProjectAotNativeDll,
   compileProjectAotStaticCpp,
   isAotTsFile,
 } = require("../godottsx-aot/compile-ts-aot.cjs");
+const {
+  linkMonolithicNativeRuntime,
+} = require("../godottsx-aot/link-monolithic-native-runtime.cjs");
 const { scalarizeTsVectorSource } = require("../godottsx-vector-scalarizer/scalarize-ts-vectors.cjs");
+const { slimTranspiledSdkDirectoryForProject } = require("../build-minigame-js-resources/build-minigame-js-resources.cjs");
 const {
   buildTrimmedNativeRuntime,
   scanProjectGodotClassClosure,
@@ -719,7 +730,7 @@ function transpileSingleTsFileToCommonJs(absTsPath, outJsPath, srcText, sourcema
     extraOptions.scalarizeVectors !== undefined ? Boolean(extraOptions.scalarizeVectors) : !sourcemap;
   if (
     enableScalarize &&
-    /\b(?:Vector[23]|defineStruct|cursor)\b|(?:get|set)(?:Global)?(?:Position|Rotation|Scale)\b|\.(?:globalPosition|position|rotation|scale)\b/.test(
+    /\b(?:Vector[234]|Color|Quaternion|Rect2|defineStruct|cursor|Input)\b|(?:get|set)(?:Global)?(?:Position|Rotation|Scale|Quaternion|Modulate|SelfModulate)\b|\.(?:globalPosition|position|rotation|scale|quaternion|modulate|selfModulate|color)\b|["'][A-Za-z0-9_.:/-]+["']/.test(
       normalizedSrc,
     )
   ) {
@@ -1063,7 +1074,7 @@ async function runBundleOnce(projectDir, flags) {
 
   const enableReleaseVectorScalarize =
     flags["no-scalarize-vectors"] !== true && flags["no-scalarize-vectors"] !== "true" &&
-    (!sourcemap || Boolean(flags["scalarize-vectors"] || flags.scalarizeVectors));
+    (isRelease || !sourcemap || Boolean(flags["scalarize-vectors"] || flags.scalarizeVectors));
 
   const godottsxExternalPlugin = {
     name: "godottsx-sdk-external",
@@ -1077,7 +1088,7 @@ async function runBundleOnce(projectDir, flags) {
           if (args.path.endsWith(".d.ts")) return null;
           const raw = fs.readFileSync(args.path, "utf8");
           if (
-            !/\b(?:Vector[23]|defineStruct|cursor)\b|(?:get|set)(?:Global)?(?:Position|Rotation|Scale)\b|\.(?:globalPosition|position|rotation|scale)\b/.test(
+            !/\b(?:Vector[234]|Color|Quaternion|Rect2|defineStruct|cursor|Input)\b|(?:get|set)(?:Global)?(?:Position|Rotation|Scale|Quaternion|Modulate|SelfModulate)\b|\.(?:globalPosition|position|rotation|scale|quaternion|modulate|selfModulate|color)\b|["'][A-Za-z0-9_.:/-]+["']/.test(
               raw,
             )
           ) {
@@ -1128,7 +1139,9 @@ async function runBundleOnce(projectDir, flags) {
       if (meta && !isDefaultProjectBundleTarget(meta)) continue;
       const modRel = file.relPath.replace(/\.ts$/, ".js");
       const outMod = path.join(bundleDir, modRel);
-      transpileSingleTsFileToCommonJs(file.absPath, outMod, srcText, sourcemap, null, getTs);
+      transpileSingleTsFileToCommonJs(file.absPath, outMod, srcText, sourcemap, null, getTs, {
+        scalarizeVectors: enableReleaseVectorScalarize,
+      });
       extraModules.push(modRel);
     }
     const entryLines = [
@@ -1160,6 +1173,14 @@ async function runBundleOnce(projectDir, flags) {
 
   if (!flags.entry && fs.existsSync(entryTsPath)) {
     fs.rmSync(entryTsPath, { force: true });
+  }
+
+  let sdkSlimSummary = null;
+  if (isRelease && flags["full-sdk"] !== true && flags["full-sdk"] !== "true") {
+    sdkSlimSummary = slimTranspiledSdkDirectoryForProject(repoRoot, projectDir, bundleDir, {
+      bindingProfile,
+      userSourceFiles: [outEntryPath, ...extraModules.map((m) => path.join(bundleDir, m))],
+    });
   }
 
   const releaseSourceMaps = sourcemap && fs.existsSync(outEntryPath + ".map") ? ["entry.js.map"] : [];
@@ -1195,6 +1216,7 @@ async function runBundleOnce(projectDir, flags) {
     entryHash,
     scriptCount: behaviours.length,
     elapsedMs,
+    ...(sdkSlimSummary ? { sdkSlim: sdkSlimSummary } : {}),
     scripts: behaviours.map((b) => b.className),
   };
   if (!flags.silent) {
@@ -1651,20 +1673,10 @@ async function runProtectBundle(projectDir, flags = {}) {
   const godotBin = resolveGodotEditorExecutable(flags.godot ? String(flags.godot) : "", repoRoot);
   const compilerDllPath = resolveWindowsCompilerDllPath(repoRoot, projectDir, bindingProfile);
   const useTrimmedBindings = flags["trim-bindings"] === true || flags["trim-bindings"] === "true";
-  const trimmedShippingSummary = useTrimmedBindings
-    ? buildTrimmedNativeRuntime({
-        root: repoRoot,
-        projectDir,
-        platform: "windows",
-        arch: "x86_64",
-        bindingProfile,
-        shipping: true,
-        quiet: Boolean(flags.silent),
-      })
-    : null;
-  const shippingDllPath = trimmedShippingSummary
-    ? trimmedShippingSummary.binaryPath
-    : resolveWindowsShippingDllPath(repoRoot, projectDir, bindingProfile);
+  const disableAstObf = flags["no-obfuscate"] === true || flags["no-obfuscate"] === "true";
+  const disableAot = flags["no-aot"] === true || flags["no-aot"] === "true";
+  const disableGdClassAot =
+    disableAot || flags["no-gdclass-aot"] === true || flags["no-gdclass-aot"] === "true";
 
   const stageDir = path.join(projectDir, ".godottsx", `protect-stage-${process.pid}-${Date.now()}`);
   fs.rmSync(stageDir, { recursive: true, force: true });
@@ -1672,80 +1684,55 @@ async function runProtectBundle(projectDir, flags = {}) {
 
   try {
     const keyInfo = ensureProjectReleaseKey(projectDir, flags.key ? String(flags.key) : "");
+    const ed25519Info = ensureProjectEd25519SigningKey(
+      projectDir,
+      flags["signing-key"] ? String(flags["signing-key"]) : "",
+    );
     const allTsFiles = scanAllProjectTsFiles(projectDir).map((f) => ({
       ...f,
       sourceText: fs.readFileSync(f.absPath, "utf8"),
     }));
-
-    // Zero-config Auto-AOT: automatically promote eligible pure normal .ts modules (plus explicit *.aot.ts) to x64 machine code
-    const aotTsFiles = flags["no-aot"] === true || flags["no-aot"] === "true"
-      ? []
-      : allTsFiles.filter(
-          (f) => isAotTsFile(f.relPath, f.sourceText) || canAutoCompileNormalTsModuleAsAot(repoRoot, f),
-        );
-    const aotRelPathSet = new Set(aotTsFiles.map((f) => f.relPath));
-    const aotResult = compileProjectAotNativeDll({
-      repoRoot,
-      aotFiles: aotTsFiles,
-      masterKey32: keyInfo.key,
-      workParentDir: path.join(projectDir, ".godottsx"),
-    });
-
-    await runBundleOnce(projectDir, {
-      profile: bindingProfile,
-      release: true,
-      perModuleRelease: true,
-      minify: true,
-      sourcemap: false,
-      silent: true,
-      bundleOutDir: stageDir,
-      entry: flags.entry,
-    });
-
-    // Replace compiled JS of AOT modules with 1-line integer-slot native bridge stubs (0 AOT logic in JS/bytecode)
-    if (aotResult.hasAotModules && aotResult.stubSourcesByRelJs) {
-      for (const [relJs, stubCode] of Object.entries(aotResult.stubSourcesByRelJs)) {
-        const stagedJsPath = path.join(stageDir, relJs);
-        fs.mkdirSync(path.dirname(stagedJsPath), { recursive: true });
-        fs.writeFileSync(stagedJsPath, stubCode, "utf8");
-      }
-    }
-
-    const manifestPath = path.join(stageDir, "godottsx.bundle.json");
-    const parsedManifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-    const rawModulesList = Array.isArray(parsedManifest.modules) ? parsedManifest.modules : ["entry.js"];
-    const disableAstObf = flags["no-obfuscate"] === true || flags["no-obfuscate"] === "true";
-
-    const rawBusinessModules = [];
-    const rawSdkModules = [];
-    for (const modRel of rawModulesList) {
-      const normRel = String(modRel).replace(/\\/g, "/");
-      const absMod = path.join(stageDir, normRel);
-      if (!fs.existsSync(absMod)) {
-        throw new Error(`找不到待编译模块文件：${absMod}`);
-      }
-      const rawSrc = fs.readFileSync(absMod, "utf8");
-      if (normRel.startsWith("godottsx/")) {
-        rawSdkModules.push({
-          moduleId: normRel,
-          source: rawSrc,
-        });
-      } else {
-        rawBusinessModules.push({
-          moduleId: normRel,
-          source: rawSrc,
-        });
-      }
-    }
-
-    // Pre-collect authoring metadata so @gdclass/@gdexport/@gdsignal/customMethods are preserved during AST mangling
-    const nonAotTsFiles = allTsFiles.filter((f) => !aotRelPathSet.has(f.relPath));
     const allowedGdClassResSet = flags._internalAllowedGdClassResSet instanceof Set
       ? flags._internalAllowedGdClassResSet
       : null;
-    const preMetadataMap = {};
-    const gdClassTsFiles = [];
-    for (const tsFile of nonAotTsFiles) {
+
+    // Zero-config Progressive C++20 Auto-AOT: promote strongly-typed pure modules & @gdclass scripts into monolithic gd_native_core.dll
+    const aotAnalysis = analyzeAndCompileProjectMonolithicAot({
+      repoRoot,
+      projectDir,
+      allTsFiles,
+      allowedGdClassResSet,
+      disableAot,
+      disableGdClassAot,
+    });
+
+    const hiddenAuditJsonPath = path.join(projectDir, ".godottsx", "aot-audit-report.json");
+    const hiddenAuditMdPath = path.join(projectDir, ".godottsx", "aot-audit-report.md");
+    fs.mkdirSync(path.dirname(hiddenAuditJsonPath), { recursive: true });
+    fs.writeFileSync(hiddenAuditJsonPath, JSON.stringify(aotAnalysis.auditReport, null, 2) + "\n", "utf8");
+    fs.writeFileSync(hiddenAuditMdPath, aotAnalysis.auditMarkdown, "utf8");
+    if (typeof flags["aot-report"] === "string" && flags["aot-report"].trim()) {
+      const explicitMdPath = path.resolve(projectDir, flags["aot-report"].trim());
+      fs.mkdirSync(path.dirname(explicitMdPath), { recursive: true });
+      fs.writeFileSync(explicitMdPath, aotAnalysis.auditMarkdown, "utf8");
+      const explicitJsonPath = explicitMdPath.replace(/\.md$/i, "") + ".json";
+      fs.writeFileSync(explicitJsonPath, JSON.stringify(aotAnalysis.auditReport, null, 2) + "\n", "utf8");
+    }
+
+    // Collect authoring metadata for ALL active @gdclass scripts (both C++20 promoted & V8 fallback)
+    // so Godot ResourceLoader binds .gdr stubs to their className/@gdexport/@gdsignal contracts
+    const allActiveGdClassTsFiles = [];
+    const fallbackV8PreMetadataMap = {};
+    const promotedPureRelSet = new Set(aotAnalysis.pureFunctionAotFiles.map((f) => f.relPath));
+    const promotedGdClassRelSet = new Set(aotAnalysis.gdClassAotFiles.map((f) => f.relPath));
+    const skippedRelSet = new Set(
+      (aotAnalysis.auditReport.skippedExternalScripts || []).map((s) => String(s.file).replace(/\\/g, "/")),
+    );
+
+    for (const tsFile of allTsFiles) {
+      if (promotedPureRelSet.has(tsFile.relPath) || skippedRelSet.has(tsFile.relPath)) {
+        continue;
+      }
       try {
         const meta = parseTsAuthoringScriptMetadata(tsFile.sourceText, tsFile.resPath);
         if (meta && meta.className && isDefaultProjectBundleTarget(meta)) {
@@ -1753,71 +1740,181 @@ async function runProtectBundle(projectDir, flags = {}) {
             continue;
           }
           meta.isCommercial = true;
-          preMetadataMap[tsFile.resPath] = meta;
-          gdClassTsFiles.push(tsFile);
+          allActiveGdClassTsFiles.push(tsFile);
+          if (!promotedGdClassRelSet.has(tsFile.relPath)) {
+            fallbackV8PreMetadataMap[tsFile.resPath] = meta;
+          }
         }
       } catch {
-        // Pure TypeScript helper / worker modules without @gdclass are merged into _0.js and do not register as Godot Script resources.
+        // Pure TypeScript helper / worker modules without @gdclass
       }
     }
 
-    // Route 1: Destructive AST Control-Flow Flattening + Polymorphic String/Number Vault + SDK Framework Anonymization
+    const isCrossArchJse = flags["cross-arch-jse"] === true || flags["cross-arch-jse"] === "true";
+    const hasFallbackV8Scripts = aotAnalysis.fallbackV8Files.length > 0;
+
+    let parsedManifest = {
+      name: path.basename(projectDir),
+      entry: "",
+      modules: [],
+    };
     let modulesToCompile = [];
     let obfStats = null;
-    if (!disableAstObf && rawBusinessModules.length > 0) {
-      const sdkObf = obfuscateAndAnonymizeSdkModules({
-        repoRoot,
-        sdkModules: rawSdkModules,
+
+    if (hasFallbackV8Scripts) {
+      await runBundleOnce(projectDir, {
+        profile: bindingProfile,
+        release: true,
+        perModuleRelease: true,
+        minify: true,
+        sourcemap: false,
+        silent: true,
+        bundleOutDir: stageDir,
+        entry: flags.entry,
       });
-      const obf = obfuscateAndMergeBusinessModules({
-        repoRoot,
-        businessModules: rawBusinessModules,
-        entryModuleId: String(parsedManifest.entry || "entry.js"),
-        scriptMetadataMap: preMetadataMap,
-        projectTsSources: nonAotTsFiles,
-        aotExportRenameMap: aotResult.aotExportRenameMap || {},
-        sdkAnonIdMap: sdkObf.sdkAnonIdMap,
-      });
-      obfStats = {
-        ...obf.stats,
-        anonymizedSdkModuleCount: sdkObf.anonymizedSdkModules.length,
-        encryptedSdkStringCount: sdkObf.encryptedSdkStringCount,
-      };
-      const compiledSdkList = sdkObf.anonymizedSdkModules.map((m) => ({
-        moduleId: m.moduleId,
-        source: escapeNonAsciiJsSource(m.source),
-      }));
-      parsedManifest.entry = obf.mergedModuleId;
-      parsedManifest.modules = [obf.mergedModuleId, ...compiledSdkList.map((m) => m.moduleId)];
-      modulesToCompile = [
-        {
-          moduleId: obf.mergedModuleId,
-          source: escapeNonAsciiJsSource(obf.mergedSource),
-        },
-        ...compiledSdkList,
-      ];
-    } else {
-      const fallbackSdkList = rawSdkModules.map((m) => ({
-        moduleId: m.moduleId,
-        source: escapeNonAsciiJsSource(m.source),
-      }));
-      modulesToCompile = [
-        ...rawBusinessModules.map((m) => ({
+
+      // Replace pure-function C++20 AOT modules with 1-line integer-slot native bridge stubs (__jsb_a)
+      if (aotAnalysis.hasMonolithicAot && aotAnalysis.stubSourcesByRelJs) {
+        for (const [relJs, stubCode] of Object.entries(aotAnalysis.stubSourcesByRelJs)) {
+          const stagedJsPath = path.join(stageDir, relJs);
+          fs.mkdirSync(path.dirname(stagedJsPath), { recursive: true });
+          fs.writeFileSync(stagedJsPath, stubCode, "utf8");
+        }
+      }
+
+      // Erase promoted C++20 @gdclass modules & unreachable @gdclass modules from V8 bundle completely
+      const excludedV8GdClassRelJs = new Set();
+      const excludedV8ClassNames = new Set();
+      for (const f of aotAnalysis.gdClassAotFiles) {
+        excludedV8GdClassRelJs.add(f.relPath.replace(/\.ts$/, ".js"));
+      }
+      for (const cname of aotAnalysis.promotedGdClassNames || []) {
+        excludedV8ClassNames.add(cname);
+      }
+      for (const sk of aotAnalysis.auditReport.skippedExternalScripts || []) {
+        excludedV8GdClassRelJs.add(String(sk.file).replace(/\\/g, "/").replace(/\.ts$/, ".js"));
+        if (sk.className) excludedV8ClassNames.add(sk.className);
+      }
+
+      if (excludedV8GdClassRelJs.size > 0 && !flags.entry) {
+        const v8Behaviours = scanProjectTsBehaviours(projectDir).filter(
+          (b) =>
+            !excludedV8ClassNames.has(b.className) &&
+            (!allowedGdClassResSet || allowedGdClassResSet.has(b.resPath)),
+        );
+        const entryLines = [
+          '"use strict";',
+          'const { GodotBehaviourRegistry, GodotJsBehaviourHost } = require("godottsx/godot");',
+          "const registry = new GodotBehaviourRegistry();",
+        ];
+        for (const b of v8Behaviours) {
+          const modRel = "./" + b.relPath.replace(/\.ts$/, ".js");
+          entryLines.push(`const mod_${b.className} = require("${modRel}");`);
+          entryLines.push(`const Ctor_${b.className} = mod_${b.className}.${b.className} || mod_${b.className}.default;`);
+          entryLines.push(`if (typeof Ctor_${b.className} === "function") registry.register("${b.className}", Ctor_${b.className});`);
+        }
+        const exportedProps = [
+          "factories",
+          "createGodotJsBehaviourHost",
+          ...v8Behaviours.map((b) => `${b.className}: factories.${b.className}`),
+        ];
+        entryLines.push(
+          "const factories = registry.factories;",
+          "function createGodotJsBehaviourHost(context) { return new GodotJsBehaviourHost(factories, context); }",
+          `module.exports = { ${exportedProps.join(", ")} };`,
+          "",
+        );
+        fs.writeFileSync(path.join(stageDir, "entry.js"), entryLines.join("\n"), "utf8");
+      }
+
+      const manifestPath = path.join(stageDir, "godottsx.bundle.json");
+      parsedManifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+      const rawModulesList = Array.isArray(parsedManifest.modules) ? parsedManifest.modules : ["entry.js"];
+
+      const rawBusinessModules = [];
+      const rawSdkModules = [];
+      for (const modRel of rawModulesList) {
+        const normRel = String(modRel).replace(/\\/g, "/");
+        if (excludedV8GdClassRelJs.has(normRel)) {
+          continue;
+        }
+        const absMod = path.join(stageDir, normRel);
+        if (!fs.existsSync(absMod)) {
+          throw new Error(`找不到待编译模块文件：${absMod}`);
+        }
+        const rawSrc = fs.readFileSync(absMod, "utf8");
+        if (normRel.startsWith("godottsx/")) {
+          rawSdkModules.push({
+            moduleId: normRel,
+            source: rawSrc,
+          });
+        } else {
+          rawBusinessModules.push({
+            moduleId: normRel,
+            source: rawSrc,
+          });
+        }
+      }
+
+      // Destructive AST Control-Flow Flattening + Polymorphic Vault + Internalized SDK Glue (zero _1.js.._17.js in .pak!)
+      if (!disableAstObf && rawBusinessModules.length > 0) {
+        const sdkObf = obfuscateAndAnonymizeSdkModules({
+          repoRoot,
+          sdkModules: rawSdkModules,
+        });
+        const obf = obfuscateAndMergeBusinessModules({
+          repoRoot,
+          businessModules: rawBusinessModules,
+          entryModuleId: String(parsedManifest.entry || "entry.js"),
+          scriptMetadataMap: fallbackV8PreMetadataMap,
+          projectTsSources: aotAnalysis.fallbackV8Files,
+          aotExportRenameMap: aotAnalysis.aotExportRenameMap || {},
+          sdkExportRenameMap: sdkObf.sdkExportRenameMap || {},
+          sdkAnonIdMap: sdkObf.sdkAnonIdMap,
+          internalizedSdkModules: sdkObf.anonymizedSdkModules,
+        });
+        obfStats = {
+          ...obf.stats,
+          anonymizedSdkModuleCount: sdkObf.anonymizedSdkModules.length,
+          internalizedSdkModuleCount: sdkObf.anonymizedSdkModules.length,
+          encryptedSdkStringCount: sdkObf.encryptedSdkStringCount,
+          encryptedSdkNumberCount: sdkObf.encryptedSdkNumberCount,
+          flattenedSdkFunctionCount: sdkObf.flattenedSdkFunctionCount,
+          mangledSdkExportCount: Object.keys(sdkObf.sdkExportRenameMap || {}).length,
+        };
+        parsedManifest.entry = obf.mergedModuleId;
+        parsedManifest.modules = [obf.mergedModuleId];
+        modulesToCompile = [
+          {
+            moduleId: obf.mergedModuleId,
+            source: escapeNonAsciiJsSource(obf.mergedSource),
+          },
+        ];
+      } else {
+        const fallbackSdkList = rawSdkModules.map((m) => ({
           moduleId: m.moduleId,
           source: escapeNonAsciiJsSource(m.source),
-        })),
-        ...fallbackSdkList,
-      ];
+        }));
+        modulesToCompile = [
+          ...rawBusinessModules.map((m) => ({
+            moduleId: m.moduleId,
+            source: escapeNonAsciiJsSource(m.source),
+          })),
+          ...fallbackSdkList,
+        ];
+      }
     }
 
-    const isCrossArchJse = flags["cross-arch-jse"] === true || flags["cross-arch-jse"] === "true";
-    const compiled = compileBytecodeAndMetadataViaGodot({
-      godotBin,
-      compilerDllPath,
-      modulesToCompile: isCrossArchJse ? [] : modulesToCompile,
-      tsFilesToInspect: gdClassTsFiles,
-      workParentDir: path.join(projectDir, ".godottsx"),
-    });
+    const compiled = (modulesToCompile.length > 0 || allActiveGdClassTsFiles.length > 0)
+      ? compileBytecodeAndMetadataViaGodot({
+          godotBin,
+          compilerDllPath,
+          modulesToCompile: isCrossArchJse ? [] : modulesToCompile,
+          tsFilesToInspect: allActiveGdClassTsFiles,
+          workParentDir: path.join(projectDir, ".godottsx"),
+        })
+      : { v8VersionTag: 0, bytecodeModules: [], scriptMetadataMap: {} };
+
     const finalBytecodeModules = isCrossArchJse
       ? modulesToCompile.map((m) => ({
           moduleId: m.moduleId,
@@ -1825,7 +1922,7 @@ async function runProtectBundle(projectDir, flags = {}) {
           bytecode: buildCrossArchWrappedFactoryAsciiBuffer(m.source),
         }))
       : compiled.bytecodeModules;
-    const finalV8VersionTag = isCrossArchJse ? 0 : compiled.v8VersionTag;
+    const finalV8VersionTag = (isCrossArchJse || finalBytecodeModules.length === 0) ? 0 : compiled.v8VersionTag;
 
     const pckIntegrityManifest =
       flags._internalPckIntegrityManifest || buildStandaloneProjectPckIntegrityManifest(projectDir);
@@ -1847,22 +1944,99 @@ async function runProtectBundle(projectDir, flags = {}) {
       profile: bindingProfile,
       v8VersionTag: finalV8VersionTag,
       astObfuscated: !disableAstObf,
-      aotPayload: aotResult.hasAotModules
-        ? {
-            rawAotPeBuffer: aotResult.rawAotPeBuffer,
-            entryRva: aotResult.entryRva,
-            sessionSlotMask: aotResult.sessionSlotMask,
-            constUnmaskKeyBuffer: aotResult.constUnmaskKeyBuffer,
-          }
-        : null,
+      aotPayload: null,
       pckIntegrityManifest,
+      monolithicCpp20: Boolean(aotAnalysis.hasMonolithicAot),
+      ed25519PrivateKey: ed25519Info.privateKey,
     });
+
+    // Compile & link monolithic project-specific gd_native_core.dll when any script promoted to C++20
+    let unstampedDll = null;
+    let monolithicLinkSummary = null;
+    if (aotAnalysis.hasMonolithicAot) {
+      if (useTrimmedBindings) {
+        const aotCppFile = path.join(stageDir, "project_aot_bundle.cpp");
+        fs.writeFileSync(aotCppFile, aotAnalysis.monolithicCppSource, "utf8");
+        const trimmedShippingSummary = buildTrimmedNativeRuntime({
+          root: repoRoot,
+          projectDir,
+          platform: "windows",
+          arch: "x86_64",
+          bindingProfile,
+          shipping: true,
+          projectAotCppPath: aotCppFile,
+          quiet: Boolean(flags.silent),
+        });
+        unstampedDll = fs.readFileSync(trimmedShippingSummary.binaryPath);
+      } else {
+        monolithicLinkSummary = linkMonolithicNativeRuntime({
+          repoRoot,
+          platform: "windows",
+          arch: "x86_64",
+          bindingProfile,
+          monolithicCppSource: aotAnalysis.monolithicCppSource,
+          workParentDir: stageDir,
+          quiet: Boolean(flags.silent),
+        });
+        unstampedDll = monolithicLinkSummary.binaryBuffer;
+      }
+    } else {
+      const trimmedShippingSummary = useTrimmedBindings
+        ? buildTrimmedNativeRuntime({
+            root: repoRoot,
+            projectDir,
+            platform: "windows",
+            arch: "x86_64",
+            bindingProfile,
+            shipping: true,
+            quiet: Boolean(flags.silent),
+          })
+        : null;
+      const shippingDllPath = trimmedShippingSummary
+        ? trimmedShippingSummary.binaryPath
+        : resolveWindowsShippingDllPath(repoRoot, projectDir, bindingProfile);
+      unstampedDll = fs.readFileSync(shippingDllPath);
+    }
 
     const preserveLegacyExport =
       flags["legacy-gdext-export"] === true || flags["legacy-gdext-export"] === "true";
-    const unstampedDll = fs.readFileSync(shippingDllPath);
+    let hostExeTextSha256 =
+      Buffer.isBuffer(flags._internalHostExeTextSha256) && flags._internalHostExeTextSha256.length === 32
+        ? flags._internalHostExeTextSha256
+        : null;
+    if (!hostExeTextSha256) {
+      let candidateExe = flags.template
+        ? resolveWindowsReleaseTemplateExe(String(flags.template), repoRoot)
+        : "";
+      if (!candidateExe) {
+        const presetsCfgPath = path.join(projectDir, "export_presets.cfg");
+        if (fs.existsSync(presetsCfgPath)) {
+          const presetsText = fs.readFileSync(presetsCfgPath, "utf8");
+          const mTpl = presetsText.match(/^\s*custom_template\/release\s*=\s*"([^"]+)"/m);
+          if (mTpl && mTpl[1]) {
+            const resolvedCustom = path.isAbsolute(mTpl[1]) ? mTpl[1] : path.resolve(projectDir, mTpl[1]);
+            if (fs.existsSync(resolvedCustom)) {
+              candidateExe = resolvedCustom;
+            }
+          }
+        }
+      }
+      if (!candidateExe) {
+        candidateExe = resolveWindowsReleaseTemplateExe("", repoRoot);
+      }
+      hostExeTextSha256 = computePeTextSectionInfo(fs.readFileSync(candidateExe)).sha256;
+    }
+    const requiredBundleFlags =
+      (((!isCrossArchJse && finalBytecodeModules.length > 0) ? JSE_FLAG_V8_BYTECODE : 0) |
+        (aotAnalysis.hasMonolithicAot ? JSE_FLAG_MONOLITHIC_CPP20 : 0) |
+        JSE_FLAG_ED25519_SIGNED |
+        JSE_FLAG_PCK_INTEGRITY) >>> 0;
     const stamped = stampShippingDllKey(unstampedDll, keyInfo.key, {
       preserveLegacyExport,
+      hostExeTextSha256,
+      requiredBundleFlags,
+      ed25519PublicKey32: ed25519Info.publicKey32,
+      repoRoot,
     });
     keyInfo.key.fill(0);
 
@@ -1881,18 +2055,13 @@ async function runProtectBundle(projectDir, flags = {}) {
     fs.writeFileSync(outJsePath, jseBuffer);
     fs.writeFileSync(outDllPath, stamped.stampedDll);
 
-    // Ensure zero external godottsx_aot.dll exists on disk (all AOT machine code is sealed inside .jse)
+    // Ensure zero external godottsx_aot.dll exists on disk (all AOT machine code is monolithically fused into gd_native_core.dll)
     if (fs.existsSync(legacyAotDllPath)) {
       fs.rmSync(legacyAotDllPath, { force: true });
     }
     const siblingAotPath = path.join(path.dirname(outDllPath), "godottsx_aot.dll");
     if (fs.existsSync(siblingAotPath)) {
       fs.rmSync(siblingAotPath, { force: true });
-    }
-
-    if (aotResult.hasAotModules) {
-      if (Buffer.isBuffer(aotResult.rawAotPeBuffer)) aotResult.rawAotPeBuffer.fill(0);
-      if (Buffer.isBuffer(aotResult.constUnmaskKeyBuffer)) aotResult.constUnmaskKeyBuffer.fill(0);
     }
 
     return {
@@ -1902,22 +2071,37 @@ async function runProtectBundle(projectDir, flags = {}) {
       bindingProfile,
       v8VersionTag: finalV8VersionTag,
       keySource: keyInfo.source,
+      ed25519KeySource: ed25519Info.source,
+      ed25519PublicKeyHex: ed25519Info.publicKey32.toString("hex"),
       moduleCount: finalBytecodeModules.length,
-      protectedScriptCount: Object.keys(compiled.scriptMetadataMap).length,
-      protectedTsPaths: nonAotTsFiles.map((f) => f.resPath),
+      protectedScriptCount: Object.keys(compiled.scriptMetadataMap || {}).length,
+      protectedTsPaths: allActiveGdClassTsFiles.map((f) => f.resPath),
+      fallbackV8TsPaths: aotAnalysis.fallbackV8Files.map((f) => f.resPath),
       astObfuscation: obfStats,
-      aotNative: aotResult.hasAotModules
+      aotAuditReportPath: hiddenAuditMdPath,
+      aotAuditJsonPath: hiddenAuditJsonPath,
+      aotAuditSummary: aotAnalysis.auditReport.summary,
+      aotNative: aotAnalysis.hasMonolithicAot
         ? {
             enabled: true,
-            deliveryMode: "in-memory-encrypted-jse-wx",
+            deliveryMode: "monolithic-gd-native-core-cpp20",
+            runtimeDeliveryTier: aotAnalysis.auditReport.summary.runtimeDeliveryTier,
             externalDllCount: 0,
-            peExportsCount: 0,
-            peImportsCount: 0,
-            embeddedBytes: aotResult.dllBytes,
-            embeddedSha256: aotResult.dllSha256,
-            exportedFunctionCount: aotResult.exportedFunctionCount,
+            embeddedJsePeCount: 0,
+            peExportsCount: 1,
+            exportedFunctionCount: aotAnalysis.exportedFunctionCount,
+            promotedGdClassCount: aotAnalysis.promotedGdClassCount,
+            promotedGdClassNames: aotAnalysis.promotedGdClassNames,
+            fallbackV8ScriptCount: aotAnalysis.fallbackV8Files.length,
+            promotionRatePercent: aotAnalysis.auditReport.summary.promotionRatePercent,
+            monolithicCppBytes: Buffer.byteLength(aotAnalysis.monolithicCppSource, "utf8"),
+            linkElapsedMs: monolithicLinkSummary ? monolithicLinkSummary.elapsedMs : undefined,
           }
-        : { enabled: false },
+        : {
+            enabled: false,
+            runtimeDeliveryTier: aotAnalysis.auditReport.summary.runtimeDeliveryTier,
+            fallbackV8ScriptCount: aotAnalysis.fallbackV8Files.length,
+          },
       outJsePath,
       jseBytes: jseBuffer.length,
       jseSha256: crypto.createHash("sha256").update(jseBuffer).digest("hex"),
@@ -2183,7 +2367,8 @@ async function runExportWindows(projectDir, flags = {}) {
     files.sort((a, b) => a.resource.localeCompare(b.resource));
 
     const pckIntegrityManifest = buildPckIntegrityManifestFromEntries(files, { strictRawFiles: true });
-    pckIntegrityManifest.eh = computePeTextSectionInfo(fs.readFileSync(templateExe)).sha256.toString("hex");
+    const hostExeTextShaBuf = computePeTextSectionInfo(fs.readFileSync(templateExe)).sha256;
+    pckIntegrityManifest.eh = hostExeTextShaBuf.toString("hex");
 
     const protectSummary = await runProtectBundle(projectDir, {
       ...flags,
@@ -2192,6 +2377,7 @@ async function runExportWindows(projectDir, flags = {}) {
       "out-jse": tempJse,
       "out-dll": outDll,
       _internalPckIntegrityManifest: pckIntegrityManifest,
+      _internalHostExeTextSha256: hostExeTextShaBuf,
       _internalAllowedGdClassResSet: allowedGdClassResSet,
       _internalStubPathRemap: stubPathRemap,
     });
@@ -2284,10 +2470,18 @@ async function runExportWindows(projectDir, flags = {}) {
         shippingDllHardened: true,
         antiDebugAndHookGuard: true,
         cdpPhysicallyStripped: true,
+        v8CodeSerializerPhysicallyDestroyed: true,
+        ed25519OfflineAsymmetricSigned: true,
+        ed25519PublicKeyHex: protectSummary.ed25519PublicKeyHex || null,
         perProjectKeyStamped: true,
+        sdkGlueInternalizedInBundle: true,
         astControlFlowFlattened: Boolean(protectSummary.astObfuscation),
         astObfuscation: protectSummary.astObfuscation || null,
         aotNativeMachineCode: protectSummary.aotNative || { enabled: false },
+        aotAuditReportPath: protectSummary.aotAuditReportPath || null,
+        aotAuditJsonPath: protectSummary.aotAuditJsonPath || null,
+        aotAuditSummary: protectSummary.aotAuditSummary || null,
+        v8BytecodeModuleCountInPak: protectSummary.moduleCount,
         plaintextJsCountInPck: 0,
         plaintextTsCountInPck: 0,
         sourceMapCountInPck: 0,
@@ -2309,6 +2503,12 @@ async function runExportWindows(projectDir, flags = {}) {
     };
     if (flags["write-report"] === true || flags["write-report"] === "true") {
       fs.writeFileSync(path.join(outputDir, "distribution.json"), JSON.stringify(distribution, null, 2) + "\n", "utf8");
+      if (protectSummary.aotAuditReportPath && fs.existsSync(protectSummary.aotAuditReportPath)) {
+        fs.copyFileSync(protectSummary.aotAuditReportPath, path.join(outputDir, "aot-audit-report.md"));
+      }
+      if (protectSummary.aotAuditJsonPath && fs.existsSync(protectSummary.aotAuditJsonPath)) {
+        fs.copyFileSync(protectSummary.aotAuditJsonPath, path.join(outputDir, "aot-audit-report.json"));
+      }
     }
     return { ok: true, command: "export-windows", outputDir, ...distribution };
   } finally {
@@ -2473,135 +2673,199 @@ async function runExportAndroid(projectDir, flags = {}) {
 
   const useTrimmedBindings = flags["trim-bindings"] === true || flags["trim-bindings"] === "true";
   const disableAstObf = flags["no-obfuscate"] === true || flags["no-obfuscate"] === "true";
-  const disableAot = flags["no-aot"] === true || flags["no-aot"] === "true" || archs.length > 1;
+  const disableAot = flags["no-aot"] === true || flags["no-aot"] === "true";
+  const disableGdClassAot =
+    disableAot || flags["no-gdclass-aot"] === true || flags["no-gdclass-aot"] === "true";
 
   const tempWorkDir = path.join(projectDir, ".godottsx", `export-apk-${process.pid}-${Date.now()}`);
   fs.mkdirSync(tempWorkDir, { recursive: true });
 
   try {
     const keyInfo = ensureProjectReleaseKey(projectDir, flags.key ? String(flags.key) : "");
+    const ed25519Info = ensureProjectEd25519SigningKey(
+      projectDir,
+      flags["signing-key"] ? String(flags["signing-key"]) : "",
+    );
     const allTsFiles = scanAllProjectTsFiles(projectDir).map((f) => ({
       ...f,
       sourceText: fs.readFileSync(f.absPath, "utf8"),
     }));
 
-    const aotTsFiles = disableAot
-      ? []
-      : allTsFiles.filter(
-          (f) => isAotTsFile(f.relPath, f.sourceText) || canAutoCompileNormalTsModuleAsAot(repoRoot, f),
-        );
-    const aotRelPathSet = new Set(aotTsFiles.map((f) => f.relPath));
-    const aotResult = aotTsFiles.length > 0
-      ? compileProjectAotAndroidElf({
-          repoRoot,
-          aotFiles: aotTsFiles,
-          arch: archs[0],
-          masterKey32: keyInfo.key,
-          workParentDir: tempWorkDir,
-        })
-      : { hasAotModules: false };
-
-    const bundleStageDir = path.join(tempWorkDir, "bundle-stage");
-    fs.mkdirSync(bundleStageDir, { recursive: true });
-    await runBundleOnce(projectDir, {
-      profile: bindingProfile,
-      release: true,
-      perModuleRelease: true,
-      minify: true,
-      sourcemap: false,
-      silent: true,
-      bundleOutDir: bundleStageDir,
-      entry: flags.entry,
+    const aotAnalysis = analyzeAndCompileProjectMonolithicAot({
+      repoRoot,
+      projectDir,
+      allTsFiles,
+      disableAot,
+      disableGdClassAot,
     });
+    const hiddenAuditJsonPath = path.join(projectDir, ".godottsx", "aot-audit-report.json");
+    const hiddenAuditMdPath = path.join(projectDir, ".godottsx", "aot-audit-report.md");
+    fs.mkdirSync(path.dirname(hiddenAuditJsonPath), { recursive: true });
+    fs.writeFileSync(hiddenAuditJsonPath, JSON.stringify(aotAnalysis.auditReport, null, 2) + "\n", "utf8");
+    fs.writeFileSync(hiddenAuditMdPath, aotAnalysis.auditMarkdown, "utf8");
 
-    if (aotResult.hasAotModules && aotResult.stubSourcesByRelJs) {
-      for (const [relJs, stubCode] of Object.entries(aotResult.stubSourcesByRelJs)) {
-        const stagedJsPath = path.join(bundleStageDir, relJs);
-        fs.mkdirSync(path.dirname(stagedJsPath), { recursive: true });
-        fs.writeFileSync(stagedJsPath, stubCode, "utf8");
-      }
-    }
-
-    const parsedManifest = JSON.parse(fs.readFileSync(path.join(bundleStageDir, "godottsx.bundle.json"), "utf8"));
-    const rawModulesList = Array.isArray(parsedManifest.modules) ? parsedManifest.modules : ["entry.js"];
-    const rawBusinessModules = [];
-    const rawSdkModules = [];
-    for (const modRel of rawModulesList) {
-      const normRel = String(modRel).replace(/\\/g, "/");
-      const rawSrc = fs.readFileSync(path.join(bundleStageDir, normRel), "utf8");
-      if (normRel.startsWith("godottsx/")) {
-        rawSdkModules.push({ moduleId: normRel, source: rawSrc });
-      } else {
-        rawBusinessModules.push({ moduleId: normRel, source: rawSrc });
-      }
-    }
-
-    const nonAotTsFiles = allTsFiles.filter((f) => !aotRelPathSet.has(f.relPath));
-    const preMetadataMap = {};
-    const gdClassTsFiles = [];
-    for (const tsFile of nonAotTsFiles) {
+    const allActiveGdClassTsFiles = [];
+    const fallbackV8PreMetadataMap = {};
+    const promotedPureRelSet = new Set(aotAnalysis.pureFunctionAotFiles.map((f) => f.relPath));
+    const promotedGdClassRelSet = new Set(aotAnalysis.gdClassAotFiles.map((f) => f.relPath));
+    const skippedRelSet = new Set(
+      (aotAnalysis.auditReport.skippedExternalScripts || []).map((s) => String(s.file).replace(/\\/g, "/")),
+    );
+    for (const tsFile of allTsFiles) {
+      if (promotedPureRelSet.has(tsFile.relPath) || skippedRelSet.has(tsFile.relPath)) continue;
       try {
         const meta = parseTsAuthoringScriptMetadata(tsFile.sourceText, tsFile.resPath);
-        if (meta && meta.className) {
+        if (meta && meta.className && isDefaultProjectBundleTarget(meta)) {
           meta.isCommercial = true;
-          preMetadataMap[tsFile.resPath] = meta;
-          gdClassTsFiles.push(tsFile);
+          allActiveGdClassTsFiles.push(tsFile);
+          if (!promotedGdClassRelSet.has(tsFile.relPath)) {
+            fallbackV8PreMetadataMap[tsFile.resPath] = meta;
+          }
         }
       } catch {
         // Pure TypeScript helper / worker modules without @gdclass
       }
     }
 
+    let parsedManifest = { name: path.basename(projectDir), entry: "", modules: [] };
     let modulesToEncrypt = [];
     let obfStats = null;
-    if (!disableAstObf && rawBusinessModules.length > 0) {
-      const sdkObf = obfuscateAndAnonymizeSdkModules({
-        repoRoot,
-        sdkModules: rawSdkModules,
+
+    if (aotAnalysis.fallbackV8Files.length > 0) {
+      const bundleStageDir = path.join(tempWorkDir, "bundle-stage");
+      fs.mkdirSync(bundleStageDir, { recursive: true });
+      await runBundleOnce(projectDir, {
+        profile: bindingProfile,
+        release: true,
+        perModuleRelease: true,
+        minify: true,
+        sourcemap: false,
+        silent: true,
+        bundleOutDir: bundleStageDir,
+        entry: flags.entry,
       });
-      const obf = obfuscateAndMergeBusinessModules({
-        repoRoot,
-        businessModules: rawBusinessModules,
-        entryModuleId: String(parsedManifest.entry || "entry.js"),
-        scriptMetadataMap: preMetadataMap,
-        projectTsSources: nonAotTsFiles,
-        aotExportRenameMap: aotResult.aotExportRenameMap || {},
-        sdkAnonIdMap: sdkObf.sdkAnonIdMap,
-      });
-      obfStats = {
-        ...obf.stats,
-        anonymizedSdkModuleCount: sdkObf.anonymizedSdkModules.length,
-        encryptedSdkStringCount: sdkObf.encryptedSdkStringCount,
-      };
-      parsedManifest.entry = obf.mergedModuleId;
-      parsedManifest.modules = [
-        obf.mergedModuleId,
-        ...sdkObf.anonymizedSdkModules.map((m) => m.moduleId),
-      ];
-      modulesToEncrypt = [
-        { moduleId: obf.mergedModuleId, source: obf.mergedSource },
-        ...sdkObf.anonymizedSdkModules,
-      ];
-    } else {
-      modulesToEncrypt = [...rawBusinessModules, ...rawSdkModules];
+
+      if (aotAnalysis.hasMonolithicAot && aotAnalysis.stubSourcesByRelJs) {
+        for (const [relJs, stubCode] of Object.entries(aotAnalysis.stubSourcesByRelJs)) {
+          const stagedJsPath = path.join(bundleStageDir, relJs);
+          fs.mkdirSync(path.dirname(stagedJsPath), { recursive: true });
+          fs.writeFileSync(stagedJsPath, stubCode, "utf8");
+        }
+      }
+
+      const excludedV8GdClassRelJs = new Set(
+        aotAnalysis.gdClassAotFiles.map((f) => f.relPath.replace(/\.ts$/, ".js")),
+      );
+      const excludedV8ClassNames = new Set(aotAnalysis.promotedGdClassNames || []);
+      for (const sk of aotAnalysis.auditReport.skippedExternalScripts || []) {
+        excludedV8GdClassRelJs.add(String(sk.file).replace(/\\/g, "/").replace(/\.ts$/, ".js"));
+        if (sk.className) excludedV8ClassNames.add(sk.className);
+      }
+
+      if (excludedV8GdClassRelJs.size > 0 && !flags.entry) {
+        const v8Behaviours = scanProjectTsBehaviours(projectDir).filter(
+          (b) => !excludedV8ClassNames.has(b.className),
+        );
+        const entryLines = [
+          '"use strict";',
+          'const { GodotBehaviourRegistry, GodotJsBehaviourHost } = require("godottsx/godot");',
+          "const registry = new GodotBehaviourRegistry();",
+        ];
+        for (const b of v8Behaviours) {
+          const modRel = "./" + b.relPath.replace(/\.ts$/, ".js");
+          entryLines.push(`const mod_${b.className} = require("${modRel}");`);
+          entryLines.push(`const Ctor_${b.className} = mod_${b.className}.${b.className} || mod_${b.className}.default;`);
+          entryLines.push(`if (typeof Ctor_${b.className} === "function") registry.register("${b.className}", Ctor_${b.className});`);
+        }
+        const exportedProps = [
+          "factories",
+          "createGodotJsBehaviourHost",
+          ...v8Behaviours.map((b) => `${b.className}: factories.${b.className}`),
+        ];
+        entryLines.push(
+          "const factories = registry.factories;",
+          "function createGodotJsBehaviourHost(context) { return new GodotJsBehaviourHost(factories, context); }",
+          `module.exports = { ${exportedProps.join(", ")} };`,
+          "",
+        );
+        fs.writeFileSync(path.join(bundleStageDir, "entry.js"), entryLines.join("\n"), "utf8");
+      }
+
+      parsedManifest = JSON.parse(fs.readFileSync(path.join(bundleStageDir, "godottsx.bundle.json"), "utf8"));
+      const rawModulesList = Array.isArray(parsedManifest.modules) ? parsedManifest.modules : ["entry.js"];
+      const rawBusinessModules = [];
+      const rawSdkModules = [];
+      for (const modRel of rawModulesList) {
+        const normRel = String(modRel).replace(/\\/g, "/");
+        if (excludedV8GdClassRelJs.has(normRel)) continue;
+        const rawSrc = fs.readFileSync(path.join(bundleStageDir, normRel), "utf8");
+        if (normRel.startsWith("godottsx/")) {
+          rawSdkModules.push({ moduleId: normRel, source: rawSrc });
+        } else {
+          rawBusinessModules.push({ moduleId: normRel, source: rawSrc });
+        }
+      }
+
+      if (!disableAstObf && rawBusinessModules.length > 0) {
+        const sdkObf = obfuscateAndAnonymizeSdkModules({
+          repoRoot,
+          sdkModules: rawSdkModules,
+        });
+        const obf = obfuscateAndMergeBusinessModules({
+          repoRoot,
+          businessModules: rawBusinessModules,
+          entryModuleId: String(parsedManifest.entry || "entry.js"),
+          scriptMetadataMap: fallbackV8PreMetadataMap,
+          projectTsSources: aotAnalysis.fallbackV8Files,
+          aotExportRenameMap: aotAnalysis.aotExportRenameMap || {},
+          sdkExportRenameMap: sdkObf.sdkExportRenameMap || {},
+          sdkAnonIdMap: sdkObf.sdkAnonIdMap,
+          internalizedSdkModules: sdkObf.anonymizedSdkModules,
+        });
+        obfStats = {
+          ...obf.stats,
+          anonymizedSdkModuleCount: sdkObf.anonymizedSdkModules.length,
+          internalizedSdkModuleCount: sdkObf.anonymizedSdkModules.length,
+          encryptedSdkStringCount: sdkObf.encryptedSdkStringCount,
+          encryptedSdkNumberCount: sdkObf.encryptedSdkNumberCount,
+          flattenedSdkFunctionCount: sdkObf.flattenedSdkFunctionCount,
+          mangledSdkExportCount: Object.keys(sdkObf.sdkExportRenameMap || {}).length,
+        };
+        parsedManifest.entry = obf.mergedModuleId;
+        parsedManifest.modules = [obf.mergedModuleId];
+        modulesToEncrypt = [{ moduleId: obf.mergedModuleId, source: obf.mergedSource }];
+      } else {
+        modulesToEncrypt = [...rawBusinessModules, ...rawSdkModules];
+      }
     }
 
-    let finalMetadataMap = preMetadataMap;
-    if (gdClassTsFiles.length > 0 && process.platform === "win32") {
+    let finalMetadataMap = {};
+    for (const tsFile of allActiveGdClassTsFiles) {
+      try {
+        const m = parseTsAuthoringScriptMetadata(tsFile.sourceText, tsFile.resPath);
+        if (m && m.className) {
+          m.isCommercial = true;
+          finalMetadataMap[tsFile.resPath] = m;
+        }
+      } catch {
+        // ignore
+      }
+    }
+    if (allActiveGdClassTsFiles.length > 0 && process.platform === "win32") {
       try {
         const compilerDllPath = resolveWindowsCompilerDllPath(repoRoot, projectDir, bindingProfile);
         const metaExtracted = compileBytecodeAndMetadataViaGodot({
           godotBin,
           compilerDllPath,
           modulesToCompile: [],
-          tsFilesToInspect: gdClassTsFiles,
+          tsFilesToInspect: allActiveGdClassTsFiles,
           workParentDir: tempWorkDir,
         });
         if (metaExtracted && metaExtracted.scriptMetadataMap && Object.keys(metaExtracted.scriptMetadataMap).length > 0) {
           finalMetadataMap = metaExtracted.scriptMetadataMap;
         }
       } catch {
-        // Fallback to preMetadataMap if host editor DLL is unavailable
+        // Fallback to finalMetadataMap if host editor DLL is unavailable
       }
     }
 
@@ -2674,8 +2938,18 @@ async function runExportAndroid(projectDir, flags = {}) {
       }
     }
 
+    const androidRequiredFlags =
+      (((aotAnalysis.hasMonolithicAot ? JSE_FLAG_MONOLITHIC_CPP20 : 0) |
+        JSE_FLAG_ED25519_SIGNED |
+        JSE_FLAG_PCK_INTEGRITY) >>> 0);
+    let androidAotCppFile = "";
+    if (aotAnalysis.hasMonolithicAot && useTrimmedBindings) {
+      androidAotCppFile = path.join(tempWorkDir, "project_aot_bundle.cpp");
+      fs.writeFileSync(androidAotCppFile, aotAnalysis.monolithicCppSource, "utf8");
+    }
+
     for (const arch of archs) {
-      let srcSoPath = "";
+      let rawSo = null;
       let trimSummary = null;
       if (useTrimmedBindings) {
         trimSummary = buildTrimmedNativeRuntime({
@@ -2685,15 +2959,30 @@ async function runExportAndroid(projectDir, flags = {}) {
           arch,
           bindingProfile,
           shipping: true,
+          projectAotCppPath: androidAotCppFile || undefined,
           quiet: Boolean(flags.silent),
         });
-        srcSoPath = trimSummary.binaryPath;
+        rawSo = fs.readFileSync(trimSummary.binaryPath);
+      } else if (aotAnalysis.hasMonolithicAot) {
+        const monoAndroid = linkMonolithicNativeRuntime({
+          repoRoot,
+          platform: "android",
+          arch,
+          bindingProfile,
+          monolithicCppSource: aotAnalysis.monolithicCppSource,
+          workParentDir: tempWorkDir,
+          quiet: Boolean(flags.silent),
+        });
+        rawSo = monoAndroid.binaryBuffer;
       } else {
-        srcSoPath = ensureAndroidShippingSoPath(arch, bindingProfile, Boolean(flags.silent));
+        const srcSoPath = ensureAndroidShippingSoPath(arch, bindingProfile, Boolean(flags.silent));
+        rawSo = fs.readFileSync(srcSoPath);
       }
 
-      const rawSo = fs.readFileSync(srcSoPath);
-      const stampedSo = stampShippingElfKey(rawSo, keyInfo.key);
+      const stampedSo = stampShippingElfKey(rawSo, keyInfo.key, {
+        requiredBundleFlags: androidRequiredFlags,
+        ed25519PublicKey32: ed25519Info.publicKey32,
+      });
       const soDst = path.join(
         stageProjDir,
         "addons/godottsx_runtime/bin/android/release",
@@ -2761,24 +3050,15 @@ async function runExportAndroid(projectDir, flags = {}) {
       profile: bindingProfile,
       v8VersionTag: 0,
       astObfuscated: !disableAstObf,
-      aotPayload: aotResult.hasAotModules
-        ? {
-            rawAotBinaryBuffer: aotResult.rawAotBinaryBuffer,
-            entryRva: aotResult.entryRva,
-            sessionSlotMask: aotResult.sessionSlotMask,
-            constUnmaskKeyBuffer: aotResult.constUnmaskKeyBuffer,
-          }
-        : null,
+      aotPayload: null,
       pckIntegrityManifest,
+      monolithicCpp20: Boolean(aotAnalysis.hasMonolithicAot),
+      ed25519PrivateKey: ed25519Info.privateKey,
     });
     fs.writeFileSync(stagedJsePath, jseBuffer);
     keyInfo.key.fill(0);
     for (const m of crossArchEncryptedModules) {
       m.bytecode.fill(0);
-    }
-    if (aotResult.hasAotModules) {
-      if (Buffer.isBuffer(aotResult.rawAotBinaryBuffer)) aotResult.rawAotBinaryBuffer.fill(0);
-      if (Buffer.isBuffer(aotResult.constUnmaskKeyBuffer)) aotResult.constUnmaskKeyBuffer.fill(0);
     }
 
     // Prepare isolated Godot APPDATA with Android SDK, JDK 17, keystore, and export_templates junction
@@ -2910,17 +3190,27 @@ async function runExportAndroid(projectDir, flags = {}) {
         shippingSoHardened: true,
         antiDebugTracerPidGuard: true,
         cdpPhysicallyStripped: true,
+        ed25519OfflineAsymmetricSigned: true,
+        ed25519PublicKeyHex: ed25519Info.publicKey32.toString("hex"),
+        sdkGlueInternalizedInBundle: true,
         perProjectKeyStamped: true,
         astControlFlowFlattened: !disableAstObf,
         astObfuscation: obfStats,
-        aotNativeMachineCode: aotResult.hasAotModules
+        aotAuditReportPath: hiddenAuditMdPath,
+        aotAuditJsonPath: hiddenAuditJsonPath,
+        aotAuditSummary: aotAnalysis.auditReport.summary,
+        aotNativeMachineCode: aotAnalysis.hasMonolithicAot
           ? {
               enabled: true,
               arch: archs[0],
-              deliveryMode: "in-memory-encrypted-jse-elf64-wx-16kb",
-              embeddedBytes: aotResult.dllBytes,
-              embeddedSha256: aotResult.dllSha256,
-              exportedFunctionCount: aotResult.exportedFunctionCount,
+              archs,
+              deliveryMode: "monolithic-libgodottsx-runtime-elf64-cpp20-16kb",
+              runtimeDeliveryTier: aotAnalysis.auditReport.summary.runtimeDeliveryTier,
+              exportedFunctionCount: aotAnalysis.exportedFunctionCount,
+              promotedGdClassCount: aotAnalysis.promotedGdClassCount,
+              promotedGdClassNames: aotAnalysis.promotedGdClassNames,
+              fallbackV8ScriptCount: aotAnalysis.fallbackV8Files.length,
+              promotionRatePercent: aotAnalysis.auditReport.summary.promotionRatePercent,
             }
           : { enabled: false },
         plaintextJsCountInApk: 0,

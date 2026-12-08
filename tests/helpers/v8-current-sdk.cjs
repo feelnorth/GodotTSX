@@ -11,6 +11,7 @@ module.exports = function writeCurrentV8Sdk(root, bundle, modules, bindingProfil
     materializeSpeedOnlyGeneratedSource,
     speedDirectNativeConstructorExportsSource,
     speedFlattenIndexReexports,
+    transformTranspiledGeneratedClassesToLazy,
   } = require(path.join(root, "tools/build-minigame-js-resources/build-minigame-js-resources.cjs"));
   const hash = bytes => crypto.createHash("sha256").update(bytes).digest("hex"), records = [];
   for (const module of modules) {
@@ -23,6 +24,13 @@ module.exports = function writeCurrentV8Sdk(root, bundle, modules, bindingProfil
     const error = result.diagnostics?.find(d => d.category === ts.DiagnosticCategory.Error);
     assert.ok(!error, error && ts.flattenDiagnosticMessageText(error.messageText, "\n"));
     let output = result.outputText.replace(/\bObject\.defineProperty\(exports,/gu, "globalThis.Object.defineProperty(exports,");
+    if (
+      (sourceRelative === "js-core/generated/godot.typed.generated.ts" ||
+        sourceRelative === "js-core/generated/godot.full.generated.ts") &&
+      typeof transformTranspiledGeneratedClassesToLazy === "function"
+    ) {
+      output = transformTranspiledGeneratedClassesToLazy(output);
+    }
     if (sourceRelative === "js-core/generated/godot.typed.generated.ts" && bindingProfile === "speed") {
       output += `\n${speedDirectNativeConstructorExportsSource(output)}\n`;
     } else if (sourceRelative === "js-core/index.ts" && bindingProfile === "speed" && typeof speedFlattenIndexReexports === "function") {

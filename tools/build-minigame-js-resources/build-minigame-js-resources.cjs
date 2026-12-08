@@ -546,6 +546,108 @@ function createShadowedGlobalClassExportsSource(renamedClasses) {
   return lines.join("\n");
 }
 
+function transformTranspiledGeneratedClassesToLazy(transpiledSource) {
+  const lines = transpiledSource.split(/\r?\n/);
+  const lazyClassSet = new Set();
+  for (let i = 0; i < lines.length; i += 1) {
+    const m = /^class ([A-Za-z0-9_]+) extends ([A-Za-z0-9_.]+) \{$/.exec(lines[i]);
+    if (m) {
+      lazyClassSet.add(m[1]);
+    }
+  }
+  if (lazyClassSet.size === 0) {
+    return transpiledSource;
+  }
+
+  const wrapRe = /(wrapTypedGodotObject\)\(|this\.wrapTypedObject\()([A-Za-z0-9_]+)(,)/g;
+  const out = [];
+  let emittedHelper = false;
+  let i = 0;
+  while (i < lines.length) {
+    const m = /^class ([A-Za-z0-9_]+) extends ([A-Za-z0-9_.]+) \{$/.exec(lines[i]);
+    if (!m) {
+      out.push(lines[i]);
+      i += 1;
+      continue;
+    }
+    const className = m[1];
+    const baseExpr = m[2];
+    let end = i + 1;
+    while (end < lines.length && lines[end] !== "}") {
+      end += 1;
+    }
+    if (end >= lines.length) {
+      out.push(lines[i]);
+      i += 1;
+      continue;
+    }
+    const staticLines = [];
+    let tail = end + 1;
+    const exportAssignLine = `exports.${className} = ${className};`;
+    const staticPrefix = `${className}.`;
+    while (tail < lines.length) {
+      const tl = lines[tail];
+      if (tl === exportAssignLine) {
+        tail += 1;
+        continue;
+      }
+      if (tl.startsWith(staticPrefix)) {
+        staticLines.push(tl);
+        tail += 1;
+        continue;
+      }
+      break;
+    }
+
+    if (!emittedHelper) {
+      emittedHelper = true;
+      out.push(
+        "const _gdDefLazy = function(name, getter) {",
+        "  globalThis.Object.defineProperty(exports, name, {",
+        "    enumerable: true,",
+        "    configurable: true,",
+        "    get: function() {",
+        "      const v = getter();",
+        "      globalThis.Object.defineProperty(this, name, { value: v, enumerable: true, configurable: true, writable: true });",
+        "      if (this !== exports) {",
+        "        globalThis.Object.defineProperty(exports, name, { value: v, enumerable: true, configurable: true, writable: true });",
+        "      }",
+        "      return v;",
+        "    },",
+        "    set: function(v) {",
+        "      globalThis.Object.defineProperty(this, name, { value: v, enumerable: true, configurable: true, writable: true });",
+        "    }",
+        "  });",
+        "};",
+      );
+    }
+
+    const nextBaseExpr = lazyClassSet.has(baseExpr) ? `_lc_${baseExpr}()` : baseExpr;
+    out.push(`let _lv_${className};`);
+    out.push(`function _lc_${className}() {`);
+    out.push(`  if (_lv_${className} !== undefined) return _lv_${className};`);
+    out.push(`  class ${className} extends ${nextBaseExpr} {`);
+    for (let k = i + 1; k < end; k += 1) {
+      const bodyLine = lines[k].replace(wrapRe, (full, prefix, targetName, comma) =>
+        targetName !== className && lazyClassSet.has(targetName)
+          ? `${prefix}_lc_${targetName}()${comma}`
+          : full,
+      );
+      out.push(bodyLine);
+    }
+    out.push("  }");
+    for (const sl of staticLines) {
+      out.push(`  ${sl}`);
+    }
+    out.push(`  return (_lv_${className} = ${className});`);
+    out.push("}");
+    out.push(`_gdDefLazy(${JSON.stringify(className)}, _lc_${className});`);
+    i = tail;
+  }
+
+  return out.join("\n");
+}
+
 function speedFlattenIndexReexports(transpiledSource) {
   let out = transpiledSource.replace(
     /^"use strict";\r?\n/,
@@ -559,6 +661,11 @@ function speedFlattenIndexReexports(transpiledSource) {
       `      globalThis.Object.defineProperty(o, k2, { enumerable: true, configurable: true, get: function() { return m[k]; } });\n` +
       `      return;\n` +
       `    }\n` +
+      `    var d = globalThis.Object.getOwnPropertyDescriptor(m, k);\n` +
+      `    if (d && d.get) {\n` +
+      `      globalThis.Object.defineProperty(o, k2, d.configurable ? d : { enumerable: true, configurable: true, get: d.get });\n` +
+      `      return;\n` +
+      `    }\n` +
       `    o[k2] = m[k];\n` +
       `};\n`,
   );
@@ -567,13 +674,13 @@ function speedFlattenIndexReexports(transpiledSource) {
     (match, propName, targetExpr) =>
       propName === "activeGodotRuntimeBridge" ? match : `exports.${propName} = ${targetExpr};`,
   );
-  return `${out}\nglobalThis.Object.freeze(exports);\n`;
+  return `${out}\n`;
 }
 
 function speedDirectNativeConstructorExportsSource(transpiledSource) {
   const constructibleClasses = [];
   const seen = new Set();
-  const pattern = /bridge\.constructObject\(classId,\s*"([A-Za-z_][A-Za-z0-9_]*)"\)/g;
+  const pattern = /bridge\.constructObject\([^,]+,\s*"([A-Za-z_][A-Za-z0-9_]*)"\)/g;
   let match;
   while ((match = pattern.exec(transpiledSource)) !== null) {
     const className = match[1];
@@ -582,57 +689,88 @@ function speedDirectNativeConstructorExportsSource(transpiledSource) {
       constructibleClasses.push(className);
     }
   }
-  const lines = [
-    "(function bindSpeedDirectNativeTypedConstructors(moduleExports) {",
+  const specsMatch = /const specs = (\{[^\r\n]+\});/.exec(transpiledSource);
+  if (specsMatch) {
+    try {
+      const specs = JSON.parse(specsMatch[1]);
+      for (const [className, spec] of Object.entries(specs)) {
+        if (Array.isArray(spec) && spec[2] === 1 && !seen.has(className)) {
+          seen.add(className);
+          constructibleClasses.push(className);
+        }
+      }
+    } catch {
+      // ignore non-JSON specs expressions
+    }
+  }
+  return [
+    "(function bindSpeedDirectNativeTypedConstructors(moduleExports, names) {",
     "  const ns = globalThis.__godottsxTypedGodot;",
-    "  if (!ns || ns.directNativeObjectInstances !== true) {",
-    "    globalThis.Object.freeze(moduleExports);",
-    "    return;",
-    "  }",
+    "  if (!ns || ns.directNativeObjectInstances !== true) return;",
+    "  const JSObject = globalThis.Object;",
+    "  const hasInstSym = globalThis.Symbol && globalThis.Symbol.hasInstance;",
+    "  const fnHasInst = hasInstSym ? globalThis.Function.prototype[hasInstSym] : null;",
     "  function copyStaticProps(jsClass, fastCtor, className) {",
-    "    const props = globalThis.Object.getOwnPropertyNames(jsClass);",
+    "    const props = JSObject.getOwnPropertyNames(jsClass);",
     "    for (let i = 0; i < props.length; i += 1) {",
     "      const prop = props[i];",
     "      if (prop === \"length\" || prop === \"name\" || prop === \"prototype\") continue;",
-    "      const desc = globalThis.Object.getOwnPropertyDescriptor(jsClass, prop);",
-    "      if (desc) globalThis.Object.defineProperty(fastCtor, prop, desc);",
+    "      const desc = JSObject.getOwnPropertyDescriptor(jsClass, prop);",
+    "      if (desc) JSObject.defineProperty(fastCtor, prop, desc);",
     "    }",
-    "    globalThis.Object.defineProperty(fastCtor, \"name\", { value: className, configurable: true });",
+    "    JSObject.defineProperty(fastCtor, \"name\", { value: className, configurable: true });",
     "    return fastCtor;",
     "  }",
-  ];
-  const hasInstanceSym = "globalThis.Symbol && globalThis.Symbol.hasInstance";
-  const fnHasInstance = "globalThis.Function.prototype[globalThis.Symbol.hasInstance]";
-  for (const className of constructibleClasses) {
-    lines.push(
-      `  const __orig_${className} = moduleExports.${className};`,
-      `  let __c_${className} = null;`,
-      `  function __r_${className}() {`,
-      `    let c = __c_${className};`,
-      `    if (c === null) {`,
-      `      const n = ns.${className};`,
-      `      c = typeof n === "function" ? n : __orig_${className};`,
-      `      __c_${className} = c;`,
-      `      __s_${className}.prototype = c.prototype;`,
-      `    }`,
-      `    return c;`,
-      `  }`,
-      `  function __s_${className}() {`,
-      `    if (!new.target) throw new TypeError("Typed Godot constructors require new.");`,
-      `    const c = __r_${className}();`,
-      `    return new c();`,
-      `  }`,
-      `  if (${hasInstanceSym}) {`,
-      `    globalThis.Object.defineProperty(__s_${className}, globalThis.Symbol.hasInstance, {`,
-      `      value: function(inst) { return ${fnHasInstance}.call(__r_${className}(), inst); },`,
-      `      configurable: true`,
-      `    });`,
-      `  }`,
-      `  moduleExports.${className} = copyStaticProps(__orig_${className}, __s_${className}, ${JSON.stringify(className)});`,
-    );
-  }
-  lines.push("  globalThis.Object.freeze(moduleExports);", "})(exports);");
-  return lines.join("\n");
+    "  function wrapOne(className) {",
+    "    const origDesc = JSObject.getOwnPropertyDescriptor(moduleExports, className);",
+    "    if (!origDesc) return;",
+    "    let fastCtor = null;",
+    "    function buildFastCtor() {",
+    "      if (fastCtor !== null) return fastCtor;",
+    "      const origClass = origDesc.get ? origDesc.get.call(moduleExports) : origDesc.value;",
+    "      let resolved = null;",
+    "      function resolveTarget() {",
+    "        if (resolved === null) {",
+    "          const n = ns[className];",
+    "          resolved = typeof n === \"function\" ? n : origClass;",
+    "          ctor.prototype = resolved.prototype;",
+    "        }",
+    "        return resolved;",
+    "      }",
+    "      function ctor() {",
+    "        if (!new.target) throw new TypeError(\"Typed Godot constructors require new.\");",
+    "        const c = resolveTarget();",
+    "        return new c();",
+    "      }",
+    "      if (hasInstSym && fnHasInst) {",
+    "        JSObject.defineProperty(ctor, hasInstSym, {",
+    "          value: function(inst) { return fnHasInst.call(resolveTarget(), inst); },",
+    "          configurable: true",
+    "        });",
+    "      }",
+    "      fastCtor = copyStaticProps(origClass, ctor, className);",
+    "      return fastCtor;",
+    "    }",
+    "    JSObject.defineProperty(moduleExports, className, {",
+    "      enumerable: true,",
+    "      configurable: true,",
+    "      get: function() {",
+    "        const v = buildFastCtor();",
+    "        JSObject.defineProperty(this, className, { value: v, enumerable: true, configurable: true, writable: true });",
+    "        if (this !== moduleExports) {",
+    "          JSObject.defineProperty(moduleExports, className, { value: v, enumerable: true, configurable: true, writable: true });",
+    "        }",
+    "        return v;",
+    "      },",
+    "      set: function(v) {",
+    "        fastCtor = v;",
+    "        JSObject.defineProperty(this, className, { value: v, enumerable: true, configurable: true, writable: true });",
+    "      }",
+    "    });",
+    "  }",
+    "  for (let i = 0; i < names.length; i += 1) wrapOne(names[i]);",
+    `})(exports, ${JSON.stringify(constructibleClasses)});`,
+  ].join("\n");
 }
 
 let cachedSpeedTypedIds = null;
@@ -813,8 +951,15 @@ const CORE_MINIGAME_KEPT_GODOT_CLASSES = Object.freeze([
   "Input",
 ]);
 
-function createMiniGameGeneratedSdkSlimContext(root, outputDir, userResources) {
+function createMiniGameGeneratedSdkSlimContext(root, outputDir, userResources, extraOptions = {}) {
+  const keepAllMembersOnKeptClasses = Boolean(extraOptions && extraOptions.keepAllMembersOnKeptClasses);
+  const keepAllBuiltinFacades = Boolean(extraOptions && extraOptions.keepAllBuiltinFacades);
   const referencedIdentifiers = new Set(CORE_MINIGAME_KEPT_GODOT_CLASSES);
+  if (extraOptions && extraOptions.extraIdentifiers) {
+    for (const id of extraOptions.extraIdentifiers) {
+      referencedIdentifiers.add(id);
+    }
+  }
   const scanContentIdentifiers = (content) => {
     for (const match of content.matchAll(/\b[A-Za-z_$][A-Za-z0-9_$]*\b/g)) {
       referencedIdentifiers.add(match[0]);
@@ -826,7 +971,7 @@ function createMiniGameGeneratedSdkSlimContext(root, outputDir, userResources) {
     scanContentIdentifiers(fs.readFileSync(behaviourRuntimePath, "utf8"));
   }
   for (const relativePath of userResources) {
-    const filePath = path.join(outputDir, relativePath);
+    const filePath = path.isAbsolute(relativePath) ? relativePath : path.join(outputDir, relativePath);
     if (!fs.existsSync(filePath)) {
       continue;
     }
@@ -883,23 +1028,35 @@ function createMiniGameGeneratedSdkSlimContext(root, outputDir, userResources) {
       visitClass(identifier);
     }
   }
+  if (referencedIdentifiers.has("TransformBatch3D")) {
+    visitClass("Node3D");
+  }
+  if (referencedIdentifiers.has("TransformBatch2D")) {
+    visitClass("Node2D");
+  }
 
   // Pull in any return-type classes wrapped inside kept members of kept classes.
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const className of Array.from(keptClasses)) {
-      const block = classBlocks.get(className);
-      if (!block) continue;
-      const prunedBlock = pruneTypedClassMemberLines(block, referencedIdentifiers).join("\n");
-      for (const wrapMatch of prunedBlock.matchAll(/wrapTyped(?:Godot)?Object\(([A-Za-z0-9_]+)\s*,/g)) {
-        const retClass = wrapMatch[1];
-        if (knownClasses.has(retClass) && !keptClasses.has(retClass)) {
-          visitClass(retClass);
-          changed = true;
+  if (!keepAllMembersOnKeptClasses) {
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const className of Array.from(keptClasses)) {
+        const block = classBlocks.get(className);
+        if (!block) continue;
+        const prunedBlock = pruneTypedClassMemberLines(block, referencedIdentifiers).join("\n");
+        for (const wrapMatch of prunedBlock.matchAll(/wrapTyped(?:Godot)?Object\(([A-Za-z0-9_]+)\s*,/g)) {
+          const retClass = wrapMatch[1];
+          if (knownClasses.has(retClass) && !keptClasses.has(retClass)) {
+            visitClass(retClass);
+            changed = true;
+          }
         }
       }
     }
+  } else {
+    // When keeping all members on kept classes, any non-kept return-type class wrapped via
+    // wrapTypedGodotObject(RetClass, ...) is automatically served by lazyClassSpecs dynamic stubs
+    // (and in speed mode by native __godottsxTypedGodot), avoiding transitive explosion from Node.getWindow() -> Window -> Theme -> etc.!
   }
 
   const lazyClassSpecs = {};
@@ -923,6 +1080,7 @@ function createMiniGameGeneratedSdkSlimContext(root, outputDir, userResources) {
   const keptFullExports = collectKeptFullGeneratedExports(
     fs.readFileSync(fullGeneratedPath, "utf8"),
     referencedIdentifiers,
+    keepAllBuiltinFacades,
   );
 
   return {
@@ -931,6 +1089,8 @@ function createMiniGameGeneratedSdkSlimContext(root, outputDir, userResources) {
     keptFullExports,
     lazyClassSpecs,
     referencedIdentifiers,
+    keepAllMembersOnKeptClasses,
+    keepAllBuiltinFacades,
   };
 }
 
@@ -1049,7 +1209,17 @@ function slimTypedGeneratedClasses(sourceText, slimContext) {
     }
     if (slimContext.keptClasses.has(className)) {
       const block = lines.slice(index, Math.min(endIndex + 1, lines.length));
-      const pruned = pruneTypedClassMemberLines(block, slimContext.referencedIdentifiers);
+      const pruned = slimContext.keepAllMembersOnKeptClasses
+        ? block.map((bLine) =>
+            bLine.replace(
+              /(wrapTyped(?:Godot)?Object\()([A-Za-z0-9_]+)(\s*,)/g,
+              (full, prefix, retClass, comma) =>
+                !slimContext.keptClasses.has(retClass) && slimContext.lazyClassSpecs[retClass]
+                  ? `${prefix}((exports as any).${retClass})${comma}`
+                  : full,
+            ),
+          )
+        : pruneTypedClassMemberLines(block, slimContext.referencedIdentifiers);
       for (const keptLine of pruned) {
         out.push(keptLine);
       }
@@ -1067,10 +1237,13 @@ function createLazyMiniGameGodotClassesSource(lazyClassSpecs) {
   const cache = JSObject.create(null);
   function resolveClass(name) {
     if (JSObject.prototype.hasOwnProperty.call(cache, name)) return cache[name];
-    const existingDesc = JSObject.getOwnPropertyDescriptor(exportsObj, name);
-    if (existingDesc && JSObject.prototype.hasOwnProperty.call(existingDesc, "value") && typeof existingDesc.value === "function") {
-      cache[name] = existingDesc.value;
-      return existingDesc.value;
+    if (!JSObject.prototype.hasOwnProperty.call(specs, name)) {
+      const keptCtor = exportsObj[name];
+      if (typeof keptCtor === "function") {
+        cache[name] = keptCtor;
+        return keptCtor;
+      }
+      return undefined;
     }
     const spec = specs[name];
     if (!spec) return undefined;
@@ -1123,12 +1296,12 @@ function createLazyMiniGameGodotClassesSource(lazyClassSpecs) {
 })(exports, godot_typed_api_js_1.TypedGodotObject, godot_runtime_context_js_1.getGodotRuntimeBridge, godot_typed_internal_js_1.peekTypedObjectMaterialization, godot_typed_internal_js_1.finishTypedObjectMaterialization, godot_typed_internal_js_1.beginTypedObjectInheritanceMaterialization);`;
 }
 
-function collectKeptFullGeneratedExports(sourceText, referencedIdentifiers) {
+function collectKeptFullGeneratedExports(sourceText, referencedIdentifiers, keepGlobalEnums = false) {
   const firstClassMatch = /^export class [A-Za-z0-9_]+ extends TypedGodotObject \{/m.exec(sourceText);
   const prefix = firstClassMatch ? sourceText.slice(0, firstClassMatch.index) : sourceText;
   const kept = new Set(["GODOT_FULL_BUILTIN_CLASS_METADATA"]);
   for (const match of prefix.matchAll(/^export (?:const|class) ([A-Za-z0-9_]+)\b/gm)) {
-    if (referencedIdentifiers.has(match[1])) {
+    if (referencedIdentifiers.has(match[1]) || (keepGlobalEnums && match[1].startsWith("GodotGlobal"))) {
       kept.add(match[1]);
     }
   }
@@ -1157,7 +1330,9 @@ function slimFullGeneratedClasses(sourceText, slimContext) {
         end += 1;
       }
       const nameMatch = /^\s*"([A-Za-z0-9_]+)",\s*$/.exec(lines[index + 2] || "");
-      const keepFacade = nameMatch && slimContext.referencedIdentifiers.has(nameMatch[1]);
+      const keepFacade =
+        slimContext.keepAllBuiltinFacades ||
+        (nameMatch && slimContext.referencedIdentifiers.has(nameMatch[1]));
       if (keepFacade) {
         for (let k = index; k <= Math.min(end, lines.length - 1); k += 1) {
           out.push(lines[k]);
@@ -1295,9 +1470,14 @@ function slimGeneratedMemberIds(sourceText, slimContext) {
       }
       const memberSnake = entryMatch[2];
       const memberCamel = memberSnake.replace(/_([a-z0-9])/g, (_, ch) => ch.toUpperCase());
+      const keepAllMembers =
+        slimContext.keepAllMembersOnKeptClasses ||
+        (activeTable === "GODOT_FULL_BUILTIN_METHOD_IDS" && slimContext.keepAllBuiltinFacades);
       if (
         (activeTable === "GODOT_FULL_BUILTIN_METHOD_IDS" || slimContext.keptClasses.has(entryMatch[1])) &&
-        (slimContext.referencedIdentifiers.has(memberSnake) || slimContext.referencedIdentifiers.has(memberCamel))
+        (keepAllMembers ||
+          slimContext.referencedIdentifiers.has(memberSnake) ||
+          slimContext.referencedIdentifiers.has(memberCamel))
       ) {
         out.push(line);
       }
@@ -1342,10 +1522,139 @@ if (require.main === module) {
   main();
 }
 
+function slimTranspiledSdkDirectoryForProject(root, projectDir, sdkParentDir, options = {}) {
+  const bindingProfile = resolveBindingProfile(options.bindingProfile);
+  const scanFiles = [];
+  if (Array.isArray(options.userSourceFiles)) {
+    for (const f of options.userSourceFiles) {
+      scanFiles.push(path.isAbsolute(f) ? f : path.join(sdkParentDir, f));
+    }
+  }
+  const extraIdentifiers = new Set();
+  const excludedTopDirs = new Set([
+    ".git",
+    ".godot",
+    ".godottsx",
+    ".vscode",
+    "node_modules",
+    "build",
+    "dist",
+    "bundle",
+    "libs",
+    "addons",
+    "export_templates",
+    ".generated-checks",
+  ]);
+  const walkProject = (dir) => {
+    if (!fs.existsSync(dir)) return;
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const abs = path.join(dir, ent.name);
+      const rel = path.relative(projectDir, abs).replace(/\\/g, "/");
+      const first = rel.split("/")[0];
+      if (excludedTopDirs.has(first)) continue;
+      if (ent.isDirectory()) {
+        walkProject(abs);
+      } else if (ent.isFile()) {
+        if (ent.name.endsWith(".ts") && !ent.name.endsWith(".d.ts")) {
+          scanFiles.push(abs);
+        } else if (ent.name.endsWith(".tscn") || ent.name.endsWith(".tres")) {
+          const rawScene = fs.readFileSync(abs, "utf8");
+          for (const tm of rawScene.matchAll(/\btype="([A-Za-z0-9_]+)"/g)) {
+            extraIdentifiers.add(tm[1]);
+          }
+        }
+      }
+    }
+  };
+  if (projectDir && fs.existsSync(projectDir)) {
+    walkProject(projectDir);
+  }
+
+  const slimContext = createMiniGameGeneratedSdkSlimContext(root, sdkParentDir, scanFiles, {
+    keepAllMembersOnKeptClasses: true,
+    keepAllBuiltinFacades: true,
+    extraIdentifiers,
+  });
+
+  if (
+    slimContext.referencedIdentifiers.has("loadHotUpdateBundle") ||
+    slimContext.referencedIdentifiers.has("applyHotUpdateBundle") ||
+    slimContext.referencedIdentifiers.has("HotUpdateHost") ||
+    (projectDir && fs.existsSync(path.join(projectDir, "godottsx.hotupdate.json")))
+  ) {
+    return { skipped: true, reason: "hot-update-host" };
+  }
+
+  const ts = require(path.join(root, "node_modules", "typescript"));
+  const generatedRelatives = [
+    "generated/godot.typed.ids",
+    "generated/godot.typed.generated",
+    "generated/godot.full.ids",
+    "generated/godot.full.generated",
+    "generated/godot.full.public",
+  ];
+
+  for (const rel of generatedRelatives) {
+    const sourceRelative = `js-core/${rel}.ts`;
+    const sourcePath = path.join(root, sourceRelative);
+    let sourceText = fs.readFileSync(sourcePath, "utf8");
+    if (sourceRelative === "js-core/generated/godot.typed.generated.ts") {
+      sourceText = materializeSpeedOnlyGeneratedSource(sourceText, bindingProfile);
+    }
+    sourceText = slimGeneratedSdkSourceForMiniGame(sourceRelative, sourceText, slimContext);
+    const transpiled = ts.transpileModule(sourceText, {
+      compilerOptions: {
+        target: ts.ScriptTarget.ES2020,
+        module: ts.ModuleKind.CommonJS,
+        removeComments: true,
+        sourceMap: false,
+        inlineSourceMap: false,
+        esModuleInterop: false,
+      },
+      fileName: sourcePath,
+      reportDiagnostics: true,
+    });
+    const blockingDiagnostic = (transpiled.diagnostics || []).find(
+      (d) => d.category === ts.DiagnosticCategory.Error,
+    );
+    if (blockingDiagnostic) {
+      const msg = ts.flattenDiagnosticMessageText(blockingDiagnostic.messageText, "\n");
+      throw new Error(`Release SDK 裁剪转译失败：${sourceRelative}：${msg}`);
+    }
+    let outputText = transpiled.outputText.replace(
+      /\bObject\.defineProperty\(exports,/g,
+      "globalThis.Object.defineProperty(exports,",
+    );
+    if (
+      sourceRelative === "js-core/generated/godot.typed.generated.ts" ||
+      sourceRelative === "js-core/generated/godot.full.generated.ts"
+    ) {
+      outputText = transformTranspiledGeneratedClassesToLazy(outputText);
+    }
+    if (sourceRelative === "js-core/generated/godot.typed.generated.ts") {
+      outputText += `\n${createLazyMiniGameGodotClassesSource(slimContext.lazyClassSpecs)}\n`;
+      if (bindingProfile === "speed") {
+        outputText += `\n${speedDirectNativeConstructorExportsSource(outputText)}\n`;
+      }
+    }
+    const targetPath = path.join(sdkParentDir, "godottsx", `${rel}.js`);
+    fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+    fs.writeFileSync(targetPath, outputText, "utf8");
+  }
+
+  return {
+    skipped: false,
+    keptClassCount: slimContext.keptClasses.size,
+    lazyStubClassCount: Object.keys(slimContext.lazyClassSpecs).length,
+  };
+}
+
 module.exports = {
   buildMiniGameJsResources,
   materializeSpeedOnlyGeneratedSource,
   resolveBindingProfile,
+  slimTranspiledSdkDirectoryForProject,
   speedDirectNativeConstructorExportsSource,
   speedFlattenIndexReexports,
+  transformTranspiledGeneratedClassesToLazy,
 };

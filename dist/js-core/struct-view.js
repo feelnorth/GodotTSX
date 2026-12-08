@@ -1,3 +1,5 @@
+import { Vector2, Vector3 } from "./godot-typed-api.js";
+import { GODOT_TYPED_CLASS_IDS, GODOT_TYPED_METHOD_IDS } from "./generated/godot.typed.ids.js";
 const SCALAR_TYPE_META = {
     f64: { size: 8, align: 8, shift: 3 },
     f32: { size: 4, align: 4, shift: 2 },
@@ -319,4 +321,433 @@ export function defineStruct(schema) {
             return createView(source, count, byteOffset);
         },
     });
+}
+function getFastVectorBatchBridge() {
+    return globalThis.__jsb_vf;
+}
+const NODE3D_CID = GODOT_TYPED_CLASS_IDS.Node3D ?? 0;
+const NODE3D_METHOD_IDS = Object.freeze({
+    position: GODOT_TYPED_METHOD_IDS["Node3D.set_position"] ?? 0,
+    globalPosition: GODOT_TYPED_METHOD_IDS["Node3D.set_global_position"] ?? 0,
+    rotation: GODOT_TYPED_METHOD_IDS["Node3D.set_rotation"] ?? 0,
+    scale: GODOT_TYPED_METHOD_IDS["Node3D.set_scale"] ?? 0,
+});
+const NODE2D_CID = GODOT_TYPED_CLASS_IDS.Node2D ?? 0;
+const NODE2D_METHOD_IDS = Object.freeze({
+    position: GODOT_TYPED_METHOD_IDS["Node2D.set_position"] ?? 0,
+    globalPosition: GODOT_TYPED_METHOD_IDS["Node2D.set_global_position"] ?? 0,
+    scale: GODOT_TYPED_METHOD_IDS["Node2D.set_scale"] ?? 0,
+});
+function applySlowFallback3D(nodes, coords, startIdx, endIdx, stride, offset, target) {
+    for (let i = startIdx; i < endIdx; i += 1) {
+        const node = nodes[i];
+        if (!node)
+            continue;
+        const base = i * stride + offset;
+        const v = new Vector3(coords[base], coords[base + 1], coords[base + 2]);
+        if (target === "position") {
+            if (typeof node.setPosition === "function")
+                node.setPosition(v);
+            else
+                node.position = v;
+        }
+        else if (target === "globalPosition") {
+            if (typeof node.setGlobalPosition === "function")
+                node.setGlobalPosition(v);
+            else
+                node.globalPosition = v;
+        }
+        else if (target === "rotation") {
+            if (typeof node.setRotation === "function")
+                node.setRotation(v);
+            else
+                node.rotation = v;
+        }
+        else {
+            if (typeof node.setScale === "function")
+                node.setScale(v);
+            else
+                node.scale = v;
+        }
+    }
+}
+function applySlowFallback2D(nodes, coords, startIdx, endIdx, stride, offset, target) {
+    for (let i = startIdx; i < endIdx; i += 1) {
+        const node = nodes[i];
+        if (!node)
+            continue;
+        const base = i * stride + offset;
+        const v = new Vector2(coords[base], coords[base + 1]);
+        if (target === "position") {
+            if (typeof node.setPosition === "function")
+                node.setPosition(v);
+            else
+                node.position = v;
+        }
+        else if (target === "globalPosition") {
+            if (typeof node.setGlobalPosition === "function")
+                node.setGlobalPosition(v);
+            else
+                node.globalPosition = v;
+        }
+        else {
+            if (typeof node.setScale === "function")
+                node.setScale(v);
+            else
+                node.scale = v;
+        }
+    }
+}
+function unwrapFastBatchReceiver(node) {
+    if (node !== null && typeof node === "object") {
+        const raw = node.nativeObject;
+        if (raw !== null && raw !== undefined)
+            return raw;
+    }
+    return node;
+}
+let nextTransformBatchId = 0;
+function allocTransformBatchId() {
+    nextTransformBatchId = (nextTransformBatchId + 1) >>> 0;
+    if (nextTransformBatchId === 0)
+        nextTransformBatchId = 1;
+    return nextTransformBatchId;
+}
+export class TransformBatch3D {
+    constructor(initialCapacity = 256) {
+        this.nodes = [];
+        this.batchId = allocTransformBatchId();
+        this.topologyVersion = 1;
+        this.nativeTargets = [];
+        this.cachedStructBuf = null;
+        this.cachedStructByteOffset = -1;
+        this.cachedStructByteLen = -1;
+        this.cachedStructF32 = null;
+        this.cachedStructF64 = null;
+        const cap = Math.max(16, Math.trunc(initialCapacity));
+        this.coords = new Float32Array(cap * 3);
+    }
+    static fromNodes(nodes) {
+        const batch = new TransformBatch3D(Math.max(16, nodes.length));
+        for (let i = 0; i < nodes.length; i += 1) {
+            batch.add(nodes[i]);
+        }
+        return batch;
+    }
+    get length() {
+        return this.nodes.length;
+    }
+    ensureCapacity(minCount) {
+        const needed = minCount * 3;
+        if (needed <= this.coords.length)
+            return;
+        let nextLen = Math.max(48, this.coords.length * 2);
+        while (nextLen < needed)
+            nextLen *= 2;
+        const next = new Float32Array(nextLen);
+        next.set(this.coords);
+        this.coords = next;
+    }
+    add(node, x = 0, y = 0, z = 0) {
+        const idx = this.nodes.length;
+        this.ensureCapacity(idx + 1);
+        this.nodes.push(node);
+        this.nativeTargets.push(unwrapFastBatchReceiver(node));
+        this.topologyVersion = ((this.topologyVersion + 1) >>> 0) || 1;
+        const o = idx * 3;
+        this.coords[o] = x;
+        this.coords[o + 1] = y;
+        this.coords[o + 2] = z;
+        return idx;
+    }
+    setAt(index, x, y, z) {
+        const o = (index | 0) * 3;
+        this.coords[o] = x;
+        this.coords[o + 1] = y;
+        this.coords[o + 2] = z;
+    }
+    removeAtSwap(index) {
+        const n = this.nodes.length;
+        if (index < 0 || index >= n)
+            return undefined;
+        const removed = this.nodes[index];
+        const last = n - 1;
+        if (index !== last) {
+            this.nodes[index] = this.nodes[last];
+            this.nativeTargets[index] = this.nativeTargets[last];
+            const dst = index * 3;
+            const src = last * 3;
+            this.coords[dst] = this.coords[src];
+            this.coords[dst + 1] = this.coords[src + 1];
+            this.coords[dst + 2] = this.coords[src + 2];
+        }
+        this.nodes.pop();
+        this.nativeTargets.pop();
+        this.topologyVersion = ((this.topologyVersion + 1) >>> 0) || 1;
+        return removed;
+    }
+    clear() {
+        this.nodes.length = 0;
+        this.nativeTargets.length = 0;
+        this.topologyVersion = ((this.topologyVersion + 1) >>> 0) || 1;
+    }
+    flush(target = "position", explicitCount) {
+        const n = explicitCount !== undefined
+            ? Math.min(this.nodes.length, Math.max(0, Math.trunc(explicitCount)))
+            : this.nodes.length;
+        if (n === 0)
+            return;
+        const mid = NODE3D_METHOD_IDS[target];
+        const vf = getFastVectorBatchBridge();
+        if (vf && typeof vf.bsv3 === "function" && NODE3D_CID !== 0 && mid !== 0) {
+            const done = vf.bsv3(this.nativeTargets, NODE3D_CID, mid, this.coords, n, 3, 0, this.batchId, this.topologyVersion);
+            if (done >= n)
+                return;
+            applySlowFallback3D(this.nodes, this.coords, Math.max(0, done), n, 3, 0, target);
+            return;
+        }
+        applySlowFallback3D(this.nodes, this.coords, 0, n, 3, 0, target);
+    }
+    flushPositions(count) {
+        this.flush("position", count);
+    }
+    flushGlobalPositions(count) {
+        this.flush("globalPosition", count);
+    }
+    flushRotations(count) {
+        this.flush("rotation", count);
+    }
+    flushScales(count) {
+        this.flush("scale", count);
+    }
+    syncFromStruct(view, firstComponentField, explicitCount, target = "position") {
+        const n = explicitCount !== undefined
+            ? Math.min(this.nodes.length, view.length, Math.max(0, Math.trunc(explicitCount)))
+            : Math.min(this.nodes.length, view.length);
+        if (n === 0)
+            return;
+        const fields = view.layout.fields;
+        let fIdx = -1;
+        for (let i = 0; i < fields.length; i += 1) {
+            if (fields[i].name === firstComponentField) {
+                fIdx = i;
+                break;
+            }
+        }
+        if (fIdx < 0 || fIdx + 2 >= fields.length) {
+            throw new TypeError(`TransformBatch3D.syncFromStruct requires 3 consecutive f32/f64 fields starting at "${firstComponentField}".`);
+        }
+        const f0 = fields[fIdx];
+        const f1 = fields[fIdx + 1];
+        const f2 = fields[fIdx + 2];
+        const isF32 = f0.type === "f32" && f1.type === "f32" && f2.type === "f32" &&
+            f1.byteOffset === f0.byteOffset + 4 && f2.byteOffset === f0.byteOffset + 8;
+        const isF64 = f0.type === "f64" && f1.type === "f64" && f2.type === "f64" &&
+            f1.byteOffset === f0.byteOffset + 8 && f2.byteOffset === f0.byteOffset + 16;
+        if (!isF32 && !isF64) {
+            throw new TypeError(`TransformBatch3D.syncFromStruct requires 3 contiguous f32 or f64 fields starting at "${firstComponentField}".`);
+        }
+        const elemSize = isF32 ? 4 : 8;
+        if ((view.byteOffset & (elemSize - 1)) === 0 && (view.byteStride & (elemSize - 1)) === 0) {
+            if (this.cachedStructBuf !== view.buffer ||
+                this.cachedStructByteOffset !== view.byteOffset ||
+                this.cachedStructByteLen !== view.byteLength) {
+                this.cachedStructBuf = view.buffer;
+                this.cachedStructByteOffset = view.byteOffset;
+                this.cachedStructByteLen = view.byteLength;
+                this.cachedStructF32 = (view.byteOffset & 3) === 0 && (view.byteLength & 3) === 0
+                    ? new Float32Array(view.buffer, view.byteOffset, view.byteLength >>> 2)
+                    : null;
+                this.cachedStructF64 = (view.byteOffset & 7) === 0 && (view.byteLength & 7) === 0
+                    ? new Float64Array(view.buffer, view.byteOffset, view.byteLength >>> 3)
+                    : null;
+            }
+            const typedView = isF32 ? this.cachedStructF32 : this.cachedStructF64;
+            const strideElems = view.byteStride / elemSize;
+            const offsetElems = f0.byteOffset / elemSize;
+            const mid = NODE3D_METHOD_IDS[target];
+            const vf = getFastVectorBatchBridge();
+            if (vf && typeof vf.bsv3 === "function" && NODE3D_CID !== 0 && mid !== 0) {
+                const done = vf.bsv3(this.nativeTargets, NODE3D_CID, mid, typedView, n, strideElems, offsetElems, this.batchId, this.topologyVersion);
+                if (done >= n)
+                    return;
+                applySlowFallback3D(this.nodes, typedView, Math.max(0, done), n, strideElems, offsetElems, target);
+                return;
+            }
+            applySlowFallback3D(this.nodes, typedView, 0, n, strideElems, offsetElems, target);
+            return;
+        }
+        this.ensureCapacity(n);
+        for (let i = 0; i < n; i += 1) {
+            const o = i * 3;
+            this.coords[o] = view.getField(i, f0.name);
+            this.coords[o + 1] = view.getField(i, f1.name);
+            this.coords[o + 2] = view.getField(i, f2.name);
+        }
+        this.flush(target, n);
+    }
+}
+export class TransformBatch2D {
+    constructor(initialCapacity = 256) {
+        this.nodes = [];
+        this.batchId = allocTransformBatchId();
+        this.topologyVersion = 1;
+        this.nativeTargets = [];
+        this.cachedStructBuf = null;
+        this.cachedStructByteOffset = -1;
+        this.cachedStructByteLen = -1;
+        this.cachedStructF32 = null;
+        this.cachedStructF64 = null;
+        const cap = Math.max(16, Math.trunc(initialCapacity));
+        this.coords = new Float32Array(cap * 2);
+    }
+    static fromNodes(nodes) {
+        const batch = new TransformBatch2D(Math.max(16, nodes.length));
+        for (let i = 0; i < nodes.length; i += 1) {
+            batch.add(nodes[i]);
+        }
+        return batch;
+    }
+    get length() {
+        return this.nodes.length;
+    }
+    ensureCapacity(minCount) {
+        const needed = minCount * 2;
+        if (needed <= this.coords.length)
+            return;
+        let nextLen = Math.max(32, this.coords.length * 2);
+        while (nextLen < needed)
+            nextLen *= 2;
+        const next = new Float32Array(nextLen);
+        next.set(this.coords);
+        this.coords = next;
+    }
+    add(node, x = 0, y = 0) {
+        const idx = this.nodes.length;
+        this.ensureCapacity(idx + 1);
+        this.nodes.push(node);
+        this.nativeTargets.push(unwrapFastBatchReceiver(node));
+        this.topologyVersion = ((this.topologyVersion + 1) >>> 0) || 1;
+        const o = idx * 2;
+        this.coords[o] = x;
+        this.coords[o + 1] = y;
+        return idx;
+    }
+    setAt(index, x, y) {
+        const o = (index | 0) * 2;
+        this.coords[o] = x;
+        this.coords[o + 1] = y;
+    }
+    removeAtSwap(index) {
+        const n = this.nodes.length;
+        if (index < 0 || index >= n)
+            return undefined;
+        const removed = this.nodes[index];
+        const last = n - 1;
+        if (index !== last) {
+            this.nodes[index] = this.nodes[last];
+            this.nativeTargets[index] = this.nativeTargets[last];
+            const dst = index * 2;
+            const src = last * 2;
+            this.coords[dst] = this.coords[src];
+            this.coords[dst + 1] = this.coords[src + 1];
+        }
+        this.nodes.pop();
+        this.nativeTargets.pop();
+        this.topologyVersion = ((this.topologyVersion + 1) >>> 0) || 1;
+        return removed;
+    }
+    clear() {
+        this.nodes.length = 0;
+        this.nativeTargets.length = 0;
+        this.topologyVersion = ((this.topologyVersion + 1) >>> 0) || 1;
+    }
+    flush(target = "position", explicitCount) {
+        const n = explicitCount !== undefined
+            ? Math.min(this.nodes.length, Math.max(0, Math.trunc(explicitCount)))
+            : this.nodes.length;
+        if (n === 0)
+            return;
+        const mid = NODE2D_METHOD_IDS[target];
+        const vf = getFastVectorBatchBridge();
+        if (vf && typeof vf.bsv2 === "function" && NODE2D_CID !== 0 && mid !== 0) {
+            const done = vf.bsv2(this.nativeTargets, NODE2D_CID, mid, this.coords, n, 2, 0, this.batchId, this.topologyVersion);
+            if (done >= n)
+                return;
+            applySlowFallback2D(this.nodes, this.coords, Math.max(0, done), n, 2, 0, target);
+            return;
+        }
+        applySlowFallback2D(this.nodes, this.coords, 0, n, 2, 0, target);
+    }
+    flushPositions(count) {
+        this.flush("position", count);
+    }
+    flushGlobalPositions(count) {
+        this.flush("globalPosition", count);
+    }
+    flushScales(count) {
+        this.flush("scale", count);
+    }
+    syncFromStruct(view, firstComponentField, explicitCount, target = "position") {
+        const n = explicitCount !== undefined
+            ? Math.min(this.nodes.length, view.length, Math.max(0, Math.trunc(explicitCount)))
+            : Math.min(this.nodes.length, view.length);
+        if (n === 0)
+            return;
+        const fields = view.layout.fields;
+        let fIdx = -1;
+        for (let i = 0; i < fields.length; i += 1) {
+            if (fields[i].name === firstComponentField) {
+                fIdx = i;
+                break;
+            }
+        }
+        if (fIdx < 0 || fIdx + 1 >= fields.length) {
+            throw new TypeError(`TransformBatch2D.syncFromStruct requires 2 consecutive f32/f64 fields starting at "${firstComponentField}".`);
+        }
+        const f0 = fields[fIdx];
+        const f1 = fields[fIdx + 1];
+        const isF32 = f0.type === "f32" && f1.type === "f32" && f1.byteOffset === f0.byteOffset + 4;
+        const isF64 = f0.type === "f64" && f1.type === "f64" && f1.byteOffset === f0.byteOffset + 8;
+        if (!isF32 && !isF64) {
+            throw new TypeError(`TransformBatch2D.syncFromStruct requires 2 contiguous f32 or f64 fields starting at "${firstComponentField}".`);
+        }
+        const elemSize = isF32 ? 4 : 8;
+        if ((view.byteOffset & (elemSize - 1)) === 0 && (view.byteStride & (elemSize - 1)) === 0) {
+            if (this.cachedStructBuf !== view.buffer ||
+                this.cachedStructByteOffset !== view.byteOffset ||
+                this.cachedStructByteLen !== view.byteLength) {
+                this.cachedStructBuf = view.buffer;
+                this.cachedStructByteOffset = view.byteOffset;
+                this.cachedStructByteLen = view.byteLength;
+                this.cachedStructF32 = (view.byteOffset & 3) === 0 && (view.byteLength & 3) === 0
+                    ? new Float32Array(view.buffer, view.byteOffset, view.byteLength >>> 2)
+                    : null;
+                this.cachedStructF64 = (view.byteOffset & 7) === 0 && (view.byteLength & 7) === 0
+                    ? new Float64Array(view.buffer, view.byteOffset, view.byteLength >>> 3)
+                    : null;
+            }
+            const typedView = isF32 ? this.cachedStructF32 : this.cachedStructF64;
+            const strideElems = view.byteStride / elemSize;
+            const offsetElems = f0.byteOffset / elemSize;
+            const mid = NODE2D_METHOD_IDS[target];
+            const vf = getFastVectorBatchBridge();
+            if (vf && typeof vf.bsv2 === "function" && NODE2D_CID !== 0 && mid !== 0) {
+                const done = vf.bsv2(this.nativeTargets, NODE2D_CID, mid, typedView, n, strideElems, offsetElems, this.batchId, this.topologyVersion);
+                if (done >= n)
+                    return;
+                applySlowFallback2D(this.nodes, typedView, Math.max(0, done), n, strideElems, offsetElems, target);
+                return;
+            }
+            applySlowFallback2D(this.nodes, typedView, 0, n, strideElems, offsetElems, target);
+            return;
+        }
+        this.ensureCapacity(n);
+        for (let i = 0; i < n; i += 1) {
+            const o = i * 2;
+            this.coords[o] = view.getField(i, f0.name);
+            this.coords[o + 1] = view.getField(i, f1.name);
+        }
+        this.flush(target, n);
+    }
 }

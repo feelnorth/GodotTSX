@@ -10,6 +10,7 @@
 #include "godottsx_public_gdextension.h"
 #include "godottsx_fast_singleton_ptrcall.h"
 
+#include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/rigid_body3d.hpp>
@@ -2801,6 +2802,61 @@ void GodotTSXTypedBindingRegistry::register_methodbind_ptrcall_binding(
 #endif
     }
   }
+}
+
+bool GodotTSXTypedBindingRegistry::resolve_singleton_methodbind_ptrcall(
+    uint32_t class_id,
+    uint32_t method_id,
+    GodotTSXMethodBindPtrcallBinding &out_binding,
+    GDExtensionObjectPtr &out_singleton_owner) const {
+  out_binding = GodotTSXMethodBindPtrcallBinding();
+  out_singleton_owner = nullptr;
+  if (class_id == 0 || method_id == 0 ||
+      gdextension_interface::global_get_singleton == nullptr ||
+      gdextension_interface::object_method_bind_ptrcall == nullptr) {
+    return false;
+  }
+#if !GODOTTSX_PUBLIC_GDEXTENSION || GODOTTSX_ENABLE_TEST_PROBES
+  if (godottsx_engine_typed_host() != nullptr) {
+    return false;
+  }
+#endif
+  if (typed_method_packed_array_signature(class_id, method_id) != 0 ||
+      typed_method_disposal_mode(class_id, method_id) != GodotTSXTypedDisposalMode::NONE) {
+    return false;
+  }
+  const TypedMethodEntry *entry = methods.getptr(key(class_id, method_id));
+  if (entry == nullptr || entry->is_static) {
+    return false;
+  }
+  const String *bkey = methodbind_method_bindings_by_member_id.getptr(method_id);
+  if (bkey == nullptr) {
+    return false;
+  }
+  const GodotTSXMethodBindPtrcallBinding *mb = methodbind_ptrcall_bindings.getptr(*bkey);
+  if (mb == nullptr || mb->class_id != class_id ||
+      !mb->methodbind_resolved || mb->method_bind == nullptr ||
+      mb->variant_call || mb->has_property_index ||
+      !has_text(mb->class_name) || !has_text(mb->member_name) ||
+      !has_text(mb->signature_key)) {
+    return false;
+  }
+  const uint32_t decl_id = mb->declaring_class_id == 0 ? mb->class_id : mb->declaring_class_id;
+  if (!is_typed_class_compatible(class_id, decl_id)) {
+    return false;
+  }
+  Engine *eng = Engine::get_singleton();
+  const StringName singleton_sn(mb->class_name);
+  if (eng == nullptr || !eng->has_singleton(singleton_sn)) {
+    return false;
+  }
+  GDExtensionObjectPtr owner = gdextension_interface::global_get_singleton(singleton_sn._native_ptr());
+  if (owner == nullptr) {
+    return false;
+  }
+  out_binding = *mb;
+  out_singleton_owner = owner;
+  return true;
 }
 
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED

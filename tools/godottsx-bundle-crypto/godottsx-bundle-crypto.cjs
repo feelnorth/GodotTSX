@@ -21,6 +21,13 @@ const JSE_FLAG_PROFILE_COMPACT = 1 << 2;
 const JSE_FLAG_AST_OBFUSCATED = 1 << 3;
 const JSE_FLAG_NATIVE_AOT = 1 << 4;
 const JSE_FLAG_PCK_INTEGRITY = 1 << 5;
+const JSE_FLAG_ED25519_SIGNED = 1 << 6;
+const JSE_FLAG_MONOLITHIC_CPP20 = 1 << 7;
+
+const JSE_ED25519_PAK_DOMAIN = Buffer.from("jb-pak-ed25519-v5", "ascii");
+const JSE_ED25519_HOTPATCH_DOMAIN = Buffer.from("jb-hotpatch-ed25519-v1", "ascii");
+const ED25519_PKCS8_PREFIX = Buffer.from("302e020100300506032b657004220420", "hex");
+const ED25519_SPKI_PREFIX = Buffer.from("302a300506032b6570032100", "hex");
 
 // 4 dispersed 64-byte whitebox key shards (16B locator overwritten at stamp time + 16B shard salt + 32B masked share)
 const SHARD_LOCATOR_MAGICS = [
@@ -45,8 +52,605 @@ const SHARD_LOCATOR_MAGICS = [
 // Legacy v2 constant retained only so security tests can assert zero occurrences in binaries
 const SLOT_LOCATOR_MAGIC = SHARD_LOCATOR_MAGICS[0];
 
+// 768-byte polymorphic micro-VM slot locator (16B locator overwritten with random ChaCha20 nonce at stamp time + 752B zero tail)
+const VM_SLOT_LOCATOR_MAGIC = Buffer.from([
+  0xa7, 0x4d, 0xe9, 0x1c, 0x63, 0xb8, 0x25, 0xf2,
+  0x59, 0x8e, 0xd4, 0x31, 0xc6, 0x70, 0x1b, 0x9a,
+]);
+
+// 64-byte whitebox Ed25519 public key slot locator (16B locator overwritten at stamp time + 16B salt + 32B masked Ed25519 public key)
+const ED25519_PUBKEY_SLOT_MAGIC = Buffer.from([
+  0x5e, 0xa1, 0x7c, 0x39, 0xd4, 0x0b, 0x82, 0xf6,
+  0x19, 0x6d, 0xc5, 0x48, 0xeb, 0x20, 0x97, 0x3a,
+]);
+
 function rotl32(x, n) {
-  return (((x << n) | (x >>> (32 - n))) >>> 0);
+  const s = n & 31;
+  if (s === 0) return x >>> 0;
+  return (((x << s) | (x >>> (32 - s))) >>> 0);
+}
+
+function rotr32(x, n) {
+  const s = n & 31;
+  if (s === 0) return x >>> 0;
+  return (((x >>> s) | (x << (32 - s))) >>> 0);
+}
+
+function rfc8439ChaCha20QuarterRound(w, a, b, c, d) {
+  w[a] = (w[a] + w[b]) >>> 0; w[d] = rotl32((w[d] ^ w[a]) >>> 0, 16);
+  w[c] = (w[c] + w[d]) >>> 0; w[b] = rotl32((w[b] ^ w[c]) >>> 0, 12);
+  w[a] = (w[a] + w[b]) >>> 0; w[d] = rotl32((w[d] ^ w[a]) >>> 0, 8);
+  w[c] = (w[c] + w[d]) >>> 0; w[b] = rotl32((w[b] ^ w[c]) >>> 0, 7);
+}
+
+function rfc8439ChaCha20Block(key32, counter, nonce12) {
+  const state = new Uint32Array(16);
+  state[0] = 0x61707865;
+  state[1] = 0x3320646e;
+  state[2] = 0x79622d32;
+  state[3] = 0x6b206574;
+  for (let i = 0; i < 8; i += 1) {
+    state[4 + i] = key32.readUInt32LE(i * 4);
+  }
+  state[12] = counter >>> 0;
+  state[13] = nonce12.readUInt32LE(0);
+  state[14] = nonce12.readUInt32LE(4);
+  state[15] = nonce12.readUInt32LE(8);
+
+  const working = new Uint32Array(state);
+  for (let r = 0; r < 10; r += 1) {
+    rfc8439ChaCha20QuarterRound(working, 0, 4, 8, 12);
+    rfc8439ChaCha20QuarterRound(working, 1, 5, 9, 13);
+    rfc8439ChaCha20QuarterRound(working, 2, 6, 10, 14);
+    rfc8439ChaCha20QuarterRound(working, 3, 7, 11, 15);
+
+    rfc8439ChaCha20QuarterRound(working, 0, 5, 10, 15);
+    rfc8439ChaCha20QuarterRound(working, 1, 6, 11, 12);
+    rfc8439ChaCha20QuarterRound(working, 2, 7, 8, 13);
+    rfc8439ChaCha20QuarterRound(working, 3, 4, 9, 14);
+  }
+
+  const out = Buffer.allocUnsafe(64);
+  for (let i = 0; i < 16; i += 1) {
+    out.writeUInt32LE(((working[i] + state[i]) >>> 0), i * 4);
+  }
+  return out;
+}
+
+function rfc8439ChaCha20Xor(key32, initialCounter, nonce12, inputBuf) {
+  const out = Buffer.allocUnsafe(inputBuf.length);
+  let counter = initialCounter >>> 0;
+  let offset = 0;
+  while (offset < inputBuf.length) {
+    const ks = rfc8439ChaCha20Block(key32, counter, nonce12);
+    counter = (counter + 1) >>> 0;
+    const chunk = Math.min(64, inputBuf.length - offset);
+    for (let i = 0; i < chunk; i += 1) {
+      out[offset + i] = (inputBuf[offset + i] ^ ks[i]) & 0xff;
+    }
+    offset += chunk;
+  }
+  return out;
+}
+
+function csprngU32() {
+  return crypto.randomBytes(4).readUInt32LE(0);
+}
+
+function csprngInt(maxExclusive) {
+  return crypto.randomInt(0, maxExclusive);
+}
+
+function gtxVmPcMask(pc, s0, s1) {
+  let m = ((s0 >>> 0) + Math.imul(((pc + 1) >>> 0), (((s1 >>> 0) | 1) >>> 0))) >>> 0;
+  m = (m ^ (m >>> 15)) >>> 0;
+  m = Math.imul(m, 0x2c1b3c6d) >>> 0;
+  const r = ((pc >>> 0) & 15) + 1;
+  m = (m ^ rotl32(m, r)) >>> 0;
+  return m;
+}
+
+function buildRandomHomomorphicOpLut() {
+  const entries = new Array(256);
+  for (let i = 0; i < 256; i += 1) {
+    const baseOp = i % 24;
+    const maxMult = Math.floor((255 - baseOp) / 24);
+    const mult = csprngInt(maxMult + 1);
+    entries[i] = (baseOp + 24 * mult) & 0xff;
+  }
+  for (let i = 255; i > 0; i -= 1) {
+    const j = csprngInt(i + 1);
+    const tmp = entries[i];
+    entries[i] = entries[j];
+    entries[j] = tmp;
+  }
+  const opLut = Buffer.from(entries);
+  const aliasesByOp = Array.from({ length: 24 }, () => []);
+  for (let alias = 0; alias < 256; alias += 1) {
+    aliasesByOp[opLut[alias] % 24].push(alias);
+  }
+  return {
+    opLut,
+    pickAlias(opId) {
+      const list = aliasesByOp[((opId % 24) + 24) % 24];
+      return list[csprngInt(list.length)];
+    },
+  };
+}
+
+function encodeGtxVmInsn(opAlias, dst, src, imm16) {
+  return (
+    ((opAlias & 0xff) |
+      ((dst & 15) << 8) |
+      ((src & 15) << 12) |
+      ((imm16 & 0xffff) << 16)) >>> 0
+  );
+}
+
+function wrapGtxVmProgramImage(spec, bindKey32) {
+  if (!Buffer.isBuffer(bindKey32) || bindKey32.length !== 32) {
+    throw new Error("wrapGtxVmProgramImage 需要 32 字节 bindKey32。");
+  }
+  if (!Array.isArray(spec.insns) || spec.insns.length === 0 || spec.insns.length > 104) {
+    throw new Error(`GtxMicroVm 指令数越界 (${spec.insns ? spec.insns.length : 0})。`);
+  }
+  const plain = Buffer.alloc(752);
+  spec.opLut.copy(plain, 0, 0, 256);
+  plain.writeUInt16LE(spec.insns.length & 0xffff, 256);
+  plain.writeUInt16LE((spec.paramA ?? 16) & 0xffff, 258);
+  plain.writeUInt16LE((spec.paramB ?? 64) & 0xffff, 260);
+  plain.writeUInt16LE((spec.paramC ?? 5) & 0xffff, 262);
+  plain.writeUInt32LE((spec.seed0 >>> 0), 264);
+  plain.writeUInt32LE((spec.seed1 >>> 0), 268);
+  for (let i = 0; i < 16; i += 1) {
+    plain.writeUInt32LE((spec.consts[i] >>> 0), 272 + i * 4);
+  }
+  const tailNoise = crypto.randomBytes(104 * 4);
+  for (let pc = 0; pc < 104; pc += 1) {
+    const word = pc < spec.insns.length
+      ? ((spec.insns[pc] ^ gtxVmPcMask(pc, spec.seed0, spec.seed1)) >>> 0)
+      : tailNoise.readUInt32LE(pc * 4);
+    plain.writeUInt32LE(word >>> 0, 336 + pc * 4);
+  }
+
+  let nonce16;
+  let enc752;
+  do {
+    nonce16 = crypto.randomBytes(16);
+    if (nonce16.equals(VM_SLOT_LOCATOR_MAGIC) || nonce16.every((b) => b === 0)) {
+      continue;
+    }
+    enc752 = rfc8439ChaCha20Xor(
+      bindKey32,
+      nonce16.readUInt32LE(12),
+      nonce16.subarray(0, 12),
+      plain,
+    );
+  } while (!enc752 || enc752.every((b) => b === 0));
+
+  plain.fill(0);
+  return Buffer.concat([nonce16, enc752]);
+}
+
+function unwrapGtxVmProgramImage(rawImage768, bindKey32) {
+  if (!Buffer.isBuffer(rawImage768) || rawImage768.length !== 768) {
+    throw new Error("unwrapGtxVmProgramImage 需要 768 字节 VM 镜像。");
+  }
+  if (!Buffer.isBuffer(bindKey32) || bindKey32.length !== 32) {
+    throw new Error("unwrapGtxVmProgramImage 需要 32 字节 bindKey32。");
+  }
+  const initCtr = rawImage768.readUInt32LE(12);
+  const plain = rfc8439ChaCha20Xor(
+    bindKey32,
+    initCtr,
+    rawImage768.subarray(0, 12),
+    rawImage768.subarray(16, 768),
+  );
+  const opLut = Buffer.from(plain.subarray(0, 256));
+  const rawInsnCount = plain.readUInt16LE(256);
+  const insnCount = rawInsnCount > 104 ? 104 : rawInsnCount;
+  const paramA = plain.readUInt16LE(258);
+  const paramB = plain.readUInt16LE(260);
+  const paramC = plain.readUInt16LE(262);
+  const seed0 = plain.readUInt32LE(264);
+  const seed1 = plain.readUInt32LE(268);
+  const consts = new Uint32Array(16);
+  for (let i = 0; i < 16; i += 1) {
+    consts[i] = plain.readUInt32LE(272 + i * 4);
+  }
+  const encInsns = new Uint32Array(104);
+  for (let i = 0; i < 104; i += 1) {
+    encInsns[i] = plain.readUInt32LE(336 + i * 4);
+  }
+  plain.fill(0);
+  return {
+    opLut,
+    insnCount,
+    paramA,
+    paramB,
+    paramC,
+    seed0,
+    seed1,
+    consts,
+    encInsns,
+  };
+}
+
+function runGtxMicroVmUnwrapped(prog, initR0, initR1, K, V) {
+  const R = new Uint32Array(16);
+  R[0] = initR0 >>> 0;
+  R[1] = initR1 >>> 0;
+  for (let i = 2; i < 16; i += 1) {
+    R[i] = (prog.consts[i] ^ K[i % 12]) >>> 0;
+  }
+
+  const nInsns = prog.insnCount <= 104 ? prog.insnCount : 104;
+  let pc = 0;
+  let steps = 0;
+  while (pc < nInsns && steps < 4096) {
+    steps += 1;
+    const curPc = pc;
+    pc += 1;
+    const insn = (prog.encInsns[curPc] ^ gtxVmPcMask(curPc, prog.seed0, prog.seed1)) >>> 0;
+    const opAlias = insn & 0xff;
+    const opId = prog.opLut[opAlias] % 24;
+    const dst = (insn >>> 8) & 15;
+    const src = (insn >>> 12) & 15;
+    const imm16 = (insn >>> 16) & 0xffff;
+
+    switch (opId) {
+      case 0:
+        R[dst] = imm16 >>> 0;
+        break;
+      case 1:
+        R[dst] = R[src] >>> 0;
+        break;
+      case 2:
+        R[dst] = prog.consts[imm16 & 15] >>> 0;
+        break;
+      case 3:
+        R[dst] = K[((R[src] + imm16) >>> 0) % 12] >>> 0;
+        break;
+      case 4:
+        R[dst] = V[((R[src] + imm16) >>> 0) & 7] >>> 0;
+        break;
+      case 5:
+        V[((R[src] + imm16) >>> 0) & 7] = R[dst] >>> 0;
+        break;
+      case 6:
+        R[dst] = (R[dst] + R[src] + imm16) >>> 0;
+        break;
+      case 7:
+        R[dst] = (R[dst] - R[src] - imm16) >>> 0;
+        break;
+      case 8:
+        R[dst] = (R[dst] ^ R[src] ^ imm16) >>> 0;
+        break;
+      case 9:
+        R[dst] = (R[dst] | R[src] | imm16) >>> 0;
+        break;
+      case 10:
+        R[dst] = (R[dst] & (imm16 !== 0 ? imm16 : R[src])) >>> 0;
+        break;
+      case 11:
+        R[dst] = Math.imul(R[dst], R[src]) >>> 0;
+        break;
+      case 12:
+        R[dst] = Math.imul(R[dst], (prog.consts[imm16 & 15] | 1) >>> 0) >>> 0;
+        break;
+      case 13: {
+        const n = ((R[src] + imm16) >>> 0) & 31;
+        if (n !== 0) R[dst] = rotl32(R[dst], n);
+        break;
+      }
+      case 14: {
+        const n = imm16 & 31;
+        if (n !== 0) R[dst] = rotr32(R[dst], n);
+        break;
+      }
+      case 15: {
+        const n = imm16 & 31;
+        R[dst] = (R[dst] ^ (n === 0 ? R[src] : ((R[src] << n) >>> 0))) >>> 0;
+        break;
+      }
+      case 16: {
+        const n = imm16 & 31;
+        R[dst] = (R[dst] ^ (n === 0 ? R[src] : (R[src] >>> n))) >>> 0;
+        break;
+      }
+      case 17: {
+        let x = (R[dst] + R[src]) >>> 0;
+        const odd = ((imm16 & 31) | 1) >>> 0;
+        const sh = 7 + ((imm16 >>> 5) & 7);
+        const prod = Math.imul(x, (x | odd) >>> 0) >>> 0;
+        x = (x ^ (prod >>> sh)) >>> 0;
+        R[dst] = x;
+        break;
+      }
+      case 18: {
+        const a = R[dst];
+        const b = (R[src] ^ prog.consts[imm16 & 15]) >>> 0;
+        R[dst] = (((a ^ b) >>> 0) + (((a & b) << 1) >>> 0)) >>> 0;
+        break;
+      }
+      case 19: {
+        const a = R[dst];
+        const b = (R[src] + imm16) >>> 0;
+        R[dst] = (((a | b) >>> 0) - ((a & b) >>> 0)) >>> 0;
+        break;
+      }
+      case 20: {
+        const idx = ((R[src] + (imm16 & 7)) >>> 0) & 7;
+        const mate = (idx + (((imm16 >>> 3) & 7) | 1)) & 7;
+        let f = (V[idx] + R[dst] + prog.consts[(imm16 >>> 6) & 15]) >>> 0;
+        const prod = Math.imul(f, (f | 5) >>> 0) >>> 0;
+        f = (f ^ (prod >>> 11)) >>> 0;
+        const rn = ((imm16 >>> 10) & 15) + 3;
+        f = rotl32(f, rn);
+        V[mate] = (V[mate] ^ f) >>> 0;
+        R[dst] = V[mate];
+        break;
+      }
+      case 21: {
+        const m = imm16 !== 0 ? imm16 : 1;
+        R[dst] = (R[src] >>> 0) % m;
+        break;
+      }
+      case 22: {
+        if (R[dst] > 0) {
+          R[dst] = (R[dst] - 1) >>> 0;
+          if (imm16 < nInsns) {
+            pc = imm16;
+          }
+        }
+        break;
+      }
+      default: {
+        R[15] = (rotl32((R[15] ^ R[src] ^ imm16) >>> 0, 5) + 0x9e3779b9) >>> 0;
+        break;
+      }
+    }
+  }
+  R.fill(0);
+}
+
+function popcount32(x) {
+  let v = x >>> 0;
+  v = v - ((v >>> 1) & 0x55555555);
+  v = (v & 0x33333333) + ((v >>> 2) & 0x33333333);
+  return (((v + (v >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24;
+}
+
+function verifyPolymorphicVmAvalanche(unwrapped) {
+  const baseK = new Uint32Array([
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+    0x9e3779b9, 0x85ebca6b, 0xc2b2ae35, 0x27d4eb2f,
+  ]);
+  const makeInitV = (k) => {
+    const v = new Uint32Array(8);
+    for (let i = 0; i < 8; i += 1) v[i] = (k[i] ^ k[8 + (i & 3)]) >>> 0;
+    return v;
+  };
+  const vBase = makeInitV(baseK);
+  runGtxMicroVmUnwrapped(unwrapped, 1, 0x13579bdf, baseK, vBase);
+
+  const trials = [
+    { r0: 1 ^ 1, r1: 0x13579bdf, kIdx: -1, vIdx: -1 },
+    { r0: 1, r1: (0x13579bdf ^ 0x80) >>> 0, kIdx: -1, vIdx: -1 },
+    { r0: 1, r1: 0x13579bdf, kIdx: 0, vIdx: -1 },
+    { r0: 1, r1: 0x13579bdf, kIdx: 5, vIdx: -1 },
+    { r0: 1, r1: 0x13579bdf, kIdx: 11, vIdx: -1 },
+    { r0: 1, r1: 0x13579bdf, kIdx: -1, vIdx: 3 },
+  ];
+  for (const t of trials) {
+    const k = new Uint32Array(baseK);
+    if (t.kIdx >= 0) k[t.kIdx] = (k[t.kIdx] ^ 0x00010000) >>> 0;
+    const v = makeInitV(baseK);
+    if (t.vIdx >= 0) v[t.vIdx] = (v[t.vIdx] ^ 0x00000001) >>> 0;
+    runGtxMicroVmUnwrapped(unwrapped, t.r0, t.r1, k, v);
+    let changedWords = 0;
+    let totalBitDiff = 0;
+    for (let i = 0; i < 8; i += 1) {
+      const diff = (v[i] ^ vBase[i]) >>> 0;
+      if (diff !== 0) changedWords += 1;
+      totalBitDiff += popcount32(diff);
+    }
+    if (changedWords < 7 || totalBitDiff < 64 || totalBitDiff > 192) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function synthesizePolymorphicVmProgram({ bindKey32 }) {
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    const { opLut, pickAlias } = buildRandomHomomorphicOpLut();
+    const consts = new Uint32Array(16);
+    for (let i = 0; i < 16; i += 1) {
+      let c = csprngU32();
+      if (c === 0 || c === 0xffffffff) c = (c ^ 0x9e3779b1) >>> 0;
+      consts[i] = c;
+    }
+
+    // Shuffle general-purpose scratch registers [2..14] (0, 1 are inputs; 15 is decoy sink)
+    const pool = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+    for (let i = pool.length - 1; i > 0; i -= 1) {
+      const j = csprngInt(i + 1);
+      const tmp = pool[i];
+      pool[i] = pool[j];
+      pool[j] = tmp;
+    }
+    const [rLoop, rStep, rAcc, rTmp, rAux, rK, rDead0, rDead1] = pool;
+
+    const paramA = 12 + csprngInt(15); // [12..26] random min block length
+    const paramB = 51 + csprngInt(37); // [51..87] random block span
+    const paramC = 1 + csprngInt(15);  // [1..15] random chunk whitening mix constant
+    const seed0 = csprngU32() | 1;
+    const seed1 = csprngU32() | 1;
+
+    const insns = [];
+    const emit = (opId, dst, src, imm16) => {
+      insns.push(encodeGtxVmInsn(pickAlias(opId), dst, src, imm16));
+    };
+    const emitDecoy = () => {
+      const kind = csprngInt(4);
+      const rSrc = pool[csprngInt(pool.length)];
+      const imm = csprngInt(0x10000);
+      if (kind === 0) {
+        emit(23, 15, rSrc, imm);
+      } else if (kind === 1) {
+        emit(18, rDead0, rSrc, csprngInt(16));
+      } else if (kind === 2) {
+        emit(19, rDead1, rDead0, imm);
+      } else {
+        emit(13, rDead0, rDead1, 1 + csprngInt(31));
+      }
+    };
+
+    const mkFeistelImm = (vOff, mateStepOddIdx, cIdx, rotNib) => (
+      ((vOff & 7) |
+        (((mateStepOddIdx & 3) * 2 + 1) << 3) |
+        ((cIdx & 15) << 6) |
+        ((rotNib & 15) << 10)) & 0xffff
+    );
+    const mkTfuncImm = () => (((1 + csprngInt(15) * 2) & 31) | (csprngInt(8) << 5));
+
+    // ---- Prologue: absorb R[0] (shard/module index) & R[1] (counter/seed) ----
+    emit(1, rAcc, 0, 0);
+    if (csprngInt(2) === 0) {
+      emit(18, rAcc, 1, csprngInt(16));
+    } else {
+      emit(6, rAcc, 1, 0x101 + csprngInt(0x7efe));
+    }
+    emit(12, rAcc, 0, csprngInt(16));
+    emit(17, rAcc, 0, mkTfuncImm());
+    if (csprngInt(2) === 0) emitDecoy();
+
+    emit(1, rStep, 0, 0);
+    emit(6, rStep, 1, csprngInt(24));
+    emit(2, rAux, 0, csprngInt(16));
+    emit(19, rAux, rAcc, 0x201 + csprngInt(0x6ffe));
+
+    // 14..17 total loop iterations (rLoop initialized to iterations - 1)
+    const loopIters = 14 + csprngInt(4);
+    emit(0, rLoop, 0, loopIters - 1);
+
+    // ---- Main Polymorphic Round Loop ----
+    const loopStartPc = insns.length;
+    const coprimeSteps = [1, 5, 7, 11]; // coprime to BOTH 8 (V[0..7]) and 12 (K[0..11])
+    const stepInc = coprimeSteps[csprngInt(coprimeSteps.length)];
+    const kOffA = csprngInt(12);
+    const kOffB = (kOffA + 5 + csprngInt(3)) % 12;
+
+    // 1. Absorb two distinct context words from K[0..11]
+    emit(3, rK, rStep, kOffA);
+    emit(3, rTmp, rStep, kOffB);
+    if (csprngInt(2) === 0) {
+      emit(18, rAcc, rK, csprngInt(16));
+      emit(19, rAcc, rTmp, 1 + csprngInt(0xfffe));
+    } else {
+      emit(6, rAcc, rTmp, 1 + csprngInt(0xfffe));
+      emit(18, rAcc, rK, csprngInt(16));
+    }
+    if (csprngInt(2) === 0) emitDecoy();
+
+    // 2. Permuted nonlinear diffusion block on rAcc & rAux
+    const nlOps = [0, 1, 2];
+    for (let i = 2; i > 0; i -= 1) {
+      const j = csprngInt(i + 1);
+      const t = nlOps[i];
+      nlOps[i] = nlOps[j];
+      nlOps[j] = t;
+    }
+    for (const opKind of nlOps) {
+      if (opKind === 0) {
+        emit(17, rAcc, rStep, mkTfuncImm());
+      } else if (opKind === 1) {
+        emit(12, rAcc, 0, csprngInt(16));
+      } else if (csprngInt(2) === 0) {
+        emit(13, rAcc, rTmp, 3 + csprngInt(25));
+      } else {
+        emit(14, rAcc, 0, 5 + csprngInt(23));
+      }
+    }
+
+    // 3. Cross-lane vector state updates (Feistel + explicit load/mix/store + 2nd Feistel)
+    const vOff1 = csprngInt(8);
+    emit(20, rAcc, rStep, mkFeistelImm(vOff1, csprngInt(4), csprngInt(16), csprngInt(16)));
+
+    const vLoadOff = (vOff1 + 3) & 7;
+    const vStoreOff = (vOff1 + 6) & 7;
+    emit(4, rAux, rStep, vLoadOff);
+    if (csprngInt(2) === 0) {
+      emit(18, rAux, rAcc, csprngInt(16));
+      emit(16, rAux, rK, 3 + csprngInt(13));
+    } else {
+      emit(15, rAux, rK, 2 + csprngInt(13));
+      emit(17, rAux, rAcc, mkTfuncImm());
+    }
+    emit(12, rAux, 0, csprngInt(16));
+    emit(5, rAux, rStep, vStoreOff);
+    if (csprngInt(2) === 0) emitDecoy();
+
+    emit(20, rAux, rStep, mkFeistelImm((vOff1 + 5) & 7, csprngInt(4), csprngInt(16), csprngInt(16)));
+
+    // 4. Advance index register rStep by coprime increment & close loop
+    emit(1, rTmp, rAux, 0);
+    emit(0, rK, 0, 0);
+    emit(6, rStep, rK, stepInc);
+    emit(22, rLoop, 0, loopStartPc);
+
+    // ---- Epilogue: full 8-lane unrolled Feistel cascade ----
+    for (let e = 0; e < 8; e += 1) {
+      const regUse = (e & 1) === 0 ? rAcc : rAux;
+      emit(20, regUse, rStep, mkFeistelImm(e, e & 3, csprngInt(16), csprngInt(16)));
+      if (e === 3 && csprngInt(2) === 0) emitDecoy();
+    }
+    emit(17, rDead0, rAcc, mkTfuncImm());
+
+    if (insns.length > 100) {
+      continue;
+    }
+
+    const rawImage768 = wrapGtxVmProgramImage(
+      { opLut, insns, paramA, paramB, paramC, seed0, seed1, consts },
+      bindKey32,
+    );
+    const unwrapped = unwrapGtxVmProgramImage(rawImage768, bindKey32);
+    if (verifyPolymorphicVmAvalanche(unwrapped)) {
+      return { rawImage768, unwrapped };
+    }
+  }
+  throw new Error("多态私有微虚拟机 (GtxMicroVm) 合成自检未能满足雪崩准则。");
+}
+
+function wbDeriveShardMaskViaVm(kdfVmUnwrapped, shardIdx, shardSeed16, textSha32) {
+  if (!Buffer.isBuffer(shardSeed16) || shardSeed16.length !== 16) {
+    throw new Error("shardSeed16 必须为 16 字节 Buffer。");
+  }
+  if (!Buffer.isBuffer(textSha32) || textSha32.length !== 32) {
+    throw new Error("textSha32 必须为 32 字节 Buffer。");
+  }
+  const K = new Uint32Array(12);
+  const V = new Uint32Array(8);
+  for (let i = 0; i < 8; i += 1) {
+    K[i] = textSha32.readUInt32LE(i * 4);
+  }
+  for (let i = 0; i < 4; i += 1) {
+    K[8 + i] = shardSeed16.readUInt32LE(i * 4);
+  }
+  for (let i = 0; i < 8; i += 1) {
+    V[i] = (K[i] ^ K[8 + (i & 3)]) >>> 0;
+  }
+  runGtxMicroVmUnwrapped(kdfVmUnwrapped, shardIdx >>> 0, K[8 + (shardIdx & 3)], K, V);
+  const outMask = Buffer.alloc(32);
+  for (let i = 0; i < 8; i += 1) {
+    outMask.writeUInt32LE(V[i] >>> 0, i * 4);
+  }
+  K.fill(0);
+  V.fill(0);
+  return outMask;
 }
 
 function wbDeriveShardMask(shardIdx, shardSeed16, textSha32) {
@@ -138,6 +742,158 @@ function ensureProjectReleaseKey(projectDir, explicitKey) {
     key: generated,
     source: "generated-project-keyfile",
     keyFilePath,
+  };
+}
+
+function fnv1a64Utf8(str) {
+  const bytes = Buffer.from(String(str || ""), "utf8");
+  let hash = 0xcbf29ce484222325n;
+  for (let i = 0; i < bytes.length; i += 1) {
+    hash ^= BigInt(bytes[i]);
+    hash = BigInt.asUintN(64, hash * 0x100000001b3n);
+  }
+  return hash;
+}
+
+function extractRawEd25519PublicKey32(publicKeyObj) {
+  const spkiDer = publicKeyObj.export({ type: "spki", format: "der" });
+  if (
+    spkiDer.length !== 44 ||
+    !spkiDer.subarray(0, 12).equals(ED25519_SPKI_PREFIX)
+  ) {
+    throw new Error(`Ed25519 SPKI 公钥长度或前缀异常 (len=${spkiDer.length})。`);
+  }
+  return Buffer.from(spkiDer.subarray(12, 44));
+}
+
+function ed25519KeyPairFromSeed32(seed32) {
+  if (!Buffer.isBuffer(seed32) || seed32.length !== 32) {
+    throw new Error("ed25519KeyPairFromSeed32 需要 32 字节私钥种子。");
+  }
+  const pkcs8Der = Buffer.concat([ED25519_PKCS8_PREFIX, seed32]);
+  const privateKey = crypto.createPrivateKey({
+    key: pkcs8Der,
+    format: "der",
+    type: "pkcs8",
+  });
+  pkcs8Der.fill(0);
+  const publicKey = crypto.createPublicKey(privateKey);
+  const publicKey32 = extractRawEd25519PublicKey32(publicKey);
+  return { privateKey, publicKey, publicKey32 };
+}
+
+function parseEd25519PrivateKeyInput(rawInput) {
+  const trimmed = String(rawInput || "").trim();
+  if (!trimmed) {
+    throw new Error("Ed25519 私钥输入为空。");
+  }
+  if (fs.existsSync(trimmed) && fs.statSync(trimmed).isFile()) {
+    const fileContent = fs.readFileSync(trimmed, "utf8").trim();
+    if (fileContent.includes("-----BEGIN")) {
+      const privateKey = crypto.createPrivateKey(fileContent);
+      const publicKey = crypto.createPublicKey(privateKey);
+      return {
+        privateKey,
+        publicKey,
+        publicKey32: extractRawEd25519PublicKey32(publicKey),
+      };
+    }
+    if (/^[0-9a-fA-F]{64}$/.test(fileContent)) {
+      return ed25519KeyPairFromSeed32(Buffer.from(fileContent, "hex"));
+    }
+  }
+  if (trimmed.includes("-----BEGIN")) {
+    const privateKey = crypto.createPrivateKey(trimmed);
+    const publicKey = crypto.createPublicKey(privateKey);
+    return {
+      privateKey,
+      publicKey,
+      publicKey32: extractRawEd25519PublicKey32(publicKey),
+    };
+  }
+  const seed32 = /^[0-9a-fA-F]{64}$/.test(trimmed)
+    ? Buffer.from(trimmed, "hex")
+    : Buffer.from(
+        crypto.hkdfSync(
+          "sha256",
+          Buffer.from(trimmed, "utf8"),
+          Buffer.from("godottsx-ed25519-key-v1", "utf8"),
+          Buffer.from("signing-seed", "utf8"),
+          32,
+        ),
+      );
+  const kp = ed25519KeyPairFromSeed32(seed32);
+  seed32.fill(0);
+  return kp;
+}
+
+function ensureProjectEd25519SigningKey(projectDir, explicitSigningKey) {
+  const fromArg = explicitSigningKey || process.env.GODOTTSX_ED25519_SIGNING_KEY || "";
+  if (String(fromArg).trim()) {
+    const kp = parseEd25519PrivateKeyInput(fromArg);
+    return {
+      ...kp,
+      source: explicitSigningKey ? "cli-option" : "env:GODOTTSX_ED25519_SIGNING_KEY",
+      keyFilePath: null,
+    };
+  }
+
+  const godottsxHiddenDir = path.join(projectDir, ".godottsx");
+  fs.mkdirSync(godottsxHiddenDir, { recursive: true });
+  const gdignorePath = path.join(godottsxHiddenDir, ".gdignore");
+  if (!fs.existsSync(gdignorePath)) {
+    fs.writeFileSync(gdignorePath, "", "utf8");
+  }
+
+  const keyFilePath = path.join(godottsxHiddenDir, "ed25519-signing.key");
+  if (fs.existsSync(keyFilePath)) {
+    const existingHex = fs.readFileSync(keyFilePath, "utf8").trim();
+    if (/^[0-9a-fA-F]{64}$/.test(existingHex)) {
+      const seed = Buffer.from(existingHex, "hex");
+      const kp = ed25519KeyPairFromSeed32(seed);
+      seed.fill(0);
+      return {
+        ...kp,
+        source: "project-ed25519-keyfile",
+        keyFilePath,
+      };
+    }
+  }
+
+  const seed = crypto.randomBytes(32);
+  fs.writeFileSync(keyFilePath, seed.toString("hex") + "\n", { encoding: "utf8", mode: 0o600 });
+  const kp = ed25519KeyPairFromSeed32(seed);
+  seed.fill(0);
+  return {
+    ...kp,
+    source: "generated-project-ed25519-keyfile",
+    keyFilePath,
+  };
+}
+
+function signHotpatchClassOverrides(classNames, ed25519PrivateKey) {
+  if (!Array.isArray(classNames)) {
+    throw new Error("signHotpatchClassOverrides 需要类名数组。");
+  }
+  const cleanNames = classNames.map((n) => String(n || "").trim()).filter(Boolean);
+  const payload = Buffer.alloc(4 + cleanNames.length * 8);
+  payload.writeUInt32LE(cleanNames.length >>> 0, 0);
+  const hashes = [];
+  for (let i = 0; i < cleanNames.length; i += 1) {
+    const h = fnv1a64Utf8(cleanNames[i]);
+    payload.writeBigUInt64LE(h, 4 + i * 8);
+    hashes.push("0x" + h.toString(16).padStart(16, "0"));
+  }
+  const msg = Buffer.concat([JSE_ED25519_HOTPATCH_DOMAIN, payload]);
+  const signature = crypto.sign(null, msg, ed25519PrivateKey);
+  if (signature.length !== 64) {
+    throw new Error(`Ed25519 热更新签名长度异常 (${signature.length})。`);
+  }
+  return {
+    payload,
+    signature,
+    classNames: cleanNames,
+    classHashesHex: hashes,
   };
 }
 
@@ -256,6 +1012,62 @@ function findUnstampedWhiteboxShardOffsets(dllBuffer) {
   return offsets;
 }
 
+function findUnstampedWhiteboxVmSlotOffset(binBuffer) {
+  const matches = [];
+  let searchFrom = 0;
+  while (searchFrom <= binBuffer.length - 768) {
+    const idx = binBuffer.indexOf(VM_SLOT_LOCATOR_MAGIC, searchFrom);
+    if (idx < 0 || idx + 768 > binBuffer.length) {
+      break;
+    }
+    let zeroTail = true;
+    for (let j = 16; j < 768; j += 1) {
+      if (binBuffer[idx + j] !== 0) {
+        zeroTail = false;
+        break;
+      }
+    }
+    if (zeroTail) {
+      matches.push(idx);
+    }
+    searchFrom = idx + 1;
+  }
+  if (matches.length !== 1) {
+    throw new Error(
+      `无法在目标 shipping 运行时中唯一定位 GtxMicroVm 程序槽（命中数=${matches.length}）；请确认已重新编译 v4 shipping 运行时。`,
+    );
+  }
+  return matches[0];
+}
+
+function findUnstampedEd25519PubkeySlotOffset(binBuffer) {
+  const matches = [];
+  let searchFrom = 0;
+  while (searchFrom <= binBuffer.length - 64) {
+    const idx = binBuffer.indexOf(ED25519_PUBKEY_SLOT_MAGIC, searchFrom);
+    if (idx < 0 || idx + 64 > binBuffer.length) {
+      break;
+    }
+    let zeroTail = true;
+    for (let j = 16; j < 64; j += 1) {
+      if (binBuffer[idx + j] !== 0) {
+        zeroTail = false;
+        break;
+      }
+    }
+    if (zeroTail) {
+      matches.push(idx);
+    }
+    searchFrom = idx + 1;
+  }
+  if (matches.length !== 1) {
+    throw new Error(
+      `无法在目标 shipping 运行时中唯一定位 Ed25519 公钥白盒槽（命中数=${matches.length}）；请确认已重新编译 v5 shipping 运行时。`,
+    );
+  }
+  return matches[0];
+}
+
 function rewritePeExportIdentityInPlace(peBuffer, { dllName, exportSymbol }) {
   if (!dllName || !exportSymbol) return;
   const peOffset = peBuffer.readUInt32LE(0x3c);
@@ -322,12 +1134,20 @@ function stampShippingDllKey(srcDllBuffer, masterKey32, options = {}) {
   }
   const outDll = Buffer.from(srcDllBuffer);
   const shardOffsets = findUnstampedWhiteboxShardOffsets(outDll);
+  const vmSlotOffset = findUnstampedWhiteboxVmSlotOffset(outDll);
+  const pubkeySlotOffset = findUnstampedEd25519PubkeySlotOffset(outDll);
   const textInfo = computePeTextSectionInfo(outDll);
 
   for (const off of shardOffsets) {
     if (off >= textInfo.rawStart && off < textInfo.rawEnd) {
       throw new Error("白盒密钥分片不应位于 .text 只读代码段内。");
     }
+  }
+  if (vmSlotOffset < textInfo.rawEnd && vmSlotOffset + 768 > textInfo.rawStart) {
+    throw new Error("GtxMicroVm 程序槽不应位于 .text 只读代码段内。");
+  }
+  if (pubkeySlotOffset >= textInfo.rawStart && pubkeySlotOffset < textInfo.rawEnd) {
+    throw new Error("Ed25519 公钥白盒槽不应位于 .text 只读代码段内。");
   }
 
   const useLegacyExport = options && options.preserveLegacyExport === true;
@@ -340,6 +1160,28 @@ function stampShippingDllKey(srcDllBuffer, masterKey32, options = {}) {
     });
   }
 
+  // Resolve host executable (.exe) .text SHA-256 and weld SHA256(dll_text_sha32 || exe_text_sha32) into GtxMicroVm
+  let hostExeTextSha256 = null;
+  if (options && Buffer.isBuffer(options.hostExeTextSha256) && options.hostExeTextSha256.length === 32) {
+    hostExeTextSha256 = Buffer.from(options.hostExeTextSha256);
+  } else {
+    const resolvedExePath =
+      options && options.hostExePath && fs.existsSync(options.hostExePath)
+        ? String(options.hostExePath)
+        : resolveWindowsReleaseTemplateExe("", options && options.repoRoot ? options.repoRoot : "");
+    hostExeTextSha256 = computePeTextSectionInfo(fs.readFileSync(resolvedExePath)).sha256;
+  }
+  const effectiveBindSha32 = crypto
+    .createHash("sha256")
+    .update(textInfo.sha256)
+    .update(hostExeTextSha256)
+    .digest();
+  const requiredBundleFlags = (Number((options && options.requiredBundleFlags) || 0) >>> 0);
+
+  // Synthesize per-build randomized-ISA micro-VM encrypted with joint DLL+EXE .text SHA-256
+  const kdfVm = synthesizePolymorphicVmProgram({ bindKey32: effectiveBindSha32 });
+  kdfVm.rawImage768.copy(outDll, vmSlotOffset);
+
   // Split masterKey32 into 4 random XOR shares (4-of-4 threshold secret sharing)
   const shares = [
     crypto.randomBytes(32),
@@ -351,10 +1193,47 @@ function stampShippingDllKey(srcDllBuffer, masterKey32, options = {}) {
     shares[3][i] = (masterKey32[i] ^ shares[0][i] ^ shares[1][i] ^ shares[2][i]) & 0xff;
   }
 
-  // Compute 64-bit PRF verification tag bound to shares[0..2] + .text SHA-256
-  const macInput = Buffer.concat([shares[0], shares[1], shares[2], textInfo.sha256]);
+  const reqFlagsMask =
+    (shares[0].readUInt32LE(0) ^ shares[1].readUInt32LE(4) ^ shares[2].readUInt32LE(8) ^ 0x9e3779b1) >>> 0;
+  const maskedReqFlags = (requiredBundleFlags ^ reqFlagsMask) >>> 0;
+  const reqFlagsPlainLe = Buffer.alloc(4);
+  reqFlagsPlainLe.writeUInt32LE(requiredBundleFlags, 0);
+
+  let ed25519Pub32 = Buffer.alloc(32, 0);
+  let hasEd25519Pub = false;
+  if (options && options.ed25519PublicKey32 !== undefined && options.ed25519PublicKey32 !== null) {
+    if (!Buffer.isBuffer(options.ed25519PublicKey32) || options.ed25519PublicKey32.length !== 32) {
+      throw new Error("options.ed25519PublicKey32 必须为 32 字节原始 Ed25519 公钥 Buffer。");
+    }
+    ed25519Pub32 = Buffer.from(options.ed25519PublicKey32);
+    hasEd25519Pub = ed25519Pub32.some((b) => b !== 0);
+  }
+
+  // Compute 64-bit PRF verification tag bound to shares[0..2] + requiredBundleFlags + ed25519Pub32 + joint .text SHA-256 (164 bytes)
+  const macInput = Buffer.concat([shares[0], shares[1], shares[2], reqFlagsPlainLe, ed25519Pub32, effectiveBindSha32]);
   const fullVerifyTag = crypto.createHmac("sha256", masterKey32).update(macInput).digest();
   const verifyTag8 = fullVerifyTag.subarray(0, 8);
+
+  // Stamp whitebox-masked Ed25519 public key slot (shard index 4)
+  {
+    let pubHdr16;
+    do {
+      pubHdr16 = crypto.randomBytes(16);
+    } while (pubHdr16.equals(ED25519_PUBKEY_SLOT_MAGIC));
+    let pubSeed16 = crypto.randomBytes(16);
+    if (pubSeed16.every((b) => b === 0)) {
+      pubSeed16[0] = 1;
+    }
+    const pubMask32 = wbDeriveShardMaskViaVm(kdfVm.unwrapped, 4, pubSeed16, effectiveBindSha32);
+    const maskedPub32 = Buffer.alloc(32);
+    for (let i = 0; i < 32; i += 1) {
+      maskedPub32[i] = (ed25519Pub32[i] ^ pubMask32[i]) & 0xff;
+    }
+    pubHdr16.copy(outDll, pubkeySlotOffset + 0);
+    pubSeed16.copy(outDll, pubkeySlotOffset + 16);
+    maskedPub32.copy(outDll, pubkeySlotOffset + 32);
+    pubMask32.fill(0);
+  }
 
   for (let s = 0; s < 4; s += 1) {
     const off = shardOffsets[s];
@@ -364,11 +1243,16 @@ function stampShippingDllKey(srcDllBuffer, masterKey32, options = {}) {
         header16 = crypto.randomBytes(16);
       } while (header16.equals(SHARD_LOCATOR_MAGICS[s]));
     } else {
-      let tailNoise8 = crypto.randomBytes(8);
-      header16 = Buffer.concat([verifyTag8, tailNoise8]);
+      const buildShard3Hdr = () => {
+        const h = Buffer.alloc(16);
+        verifyTag8.copy(h, 0);
+        h.writeUInt32LE(maskedReqFlags, 8);
+        crypto.randomBytes(4).copy(h, 12);
+        return h;
+      };
+      header16 = buildShard3Hdr();
       while (header16.equals(SHARD_LOCATOR_MAGICS[3])) {
-        tailNoise8 = crypto.randomBytes(8);
-        header16 = Buffer.concat([verifyTag8, tailNoise8]);
+        header16 = buildShard3Hdr();
       }
     }
 
@@ -376,7 +1260,7 @@ function stampShippingDllKey(srcDllBuffer, masterKey32, options = {}) {
     if (seed16.every((b) => b === 0)) {
       seed16[0] = 1;
     }
-    const mask32 = wbDeriveShardMask(s, seed16, textInfo.sha256);
+    const mask32 = wbDeriveShardMaskViaVm(kdfVm.unwrapped, s, seed16, effectiveBindSha32);
     const maskedShare = Buffer.alloc(32);
     for (let i = 0; i < 32; i += 1) {
       maskedShare[i] = (shares[s][i] ^ mask32[i]) & 0xff;
@@ -398,8 +1282,17 @@ function stampShippingDllKey(srcDllBuffer, masterKey32, options = {}) {
       throw new Error(`烙印后 DLL 仍残留分片 #${s} 定位魔数，安全校验失败。`);
     }
   }
+  if (outDll.indexOf(VM_SLOT_LOCATOR_MAGIC) !== -1) {
+    throw new Error("烙印后 DLL 仍残留 GtxMicroVm 定位魔数，安全校验失败。");
+  }
+  if (outDll.indexOf(ED25519_PUBKEY_SLOT_MAGIC) !== -1) {
+    throw new Error("烙印后 DLL 仍残留 Ed25519 公钥定位魔数，安全校验失败。");
+  }
   if (outDll.indexOf(masterKey32) !== -1) {
     throw new Error("烙印后 DLL 出现明文主密钥字节序列，安全校验失败。");
+  }
+  if (hasEd25519Pub && outDll.indexOf(ed25519Pub32) !== -1) {
+    throw new Error("烙印后 DLL 出现明文 Ed25519 公钥字节序列，安全校验失败。");
   }
   const postTextInfo = computePeTextSectionInfo(outDll);
   if (!postTextInfo.sha256.equals(textInfo.sha256)) {
@@ -410,7 +1303,13 @@ function stampShippingDllKey(srcDllBuffer, masterKey32, options = {}) {
     stampedDll: outDll,
     slotOffset: shardOffsets[0],
     shardOffsets,
+    vmSlotOffset,
+    pubkeySlotOffset,
+    ed25519PublicKeyHex: hasEd25519Pub ? ed25519Pub32.toString("hex") : null,
     textSectionSha256: textInfo.sha256.toString("hex"),
+    hostExeTextSectionSha256: hostExeTextSha256.toString("hex"),
+    effectiveBindSha256: effectiveBindSha32.toString("hex"),
+    requiredBundleFlags,
     sha256: crypto.createHash("sha256").update(outDll).digest("hex"),
   };
 }
@@ -461,12 +1360,14 @@ function computeElfRxSegmentInfo(soBuffer) {
   throw new Error("未在目标 ELF64 .so 中找到可执行 PT_LOAD (PF_X) 段。");
 }
 
-function stampShippingElfKey(srcSoBuffer, masterKey32) {
+function stampShippingElfKey(srcSoBuffer, masterKey32, options = {}) {
   if (!Buffer.isBuffer(masterKey32) || masterKey32.length !== 32) {
     throw new Error("masterKey32 必须为 32 字节 Buffer。");
   }
   const outSo = Buffer.from(srcSoBuffer);
   const shardOffsets = findUnstampedWhiteboxShardOffsets(outSo);
+  const vmSlotOffset = findUnstampedWhiteboxVmSlotOffset(outSo);
+  const pubkeySlotOffset = findUnstampedEd25519PubkeySlotOffset(outSo);
   const rxInfo = computeElfRxSegmentInfo(outSo);
 
   for (const off of shardOffsets) {
@@ -474,6 +1375,16 @@ function stampShippingElfKey(srcSoBuffer, masterKey32) {
       throw new Error("白盒密钥分片不应位于 ELF PF_X 只读可执行段内。");
     }
   }
+  if (vmSlotOffset < rxInfo.rawEnd && vmSlotOffset + 768 > rxInfo.rawStart) {
+    throw new Error("GtxMicroVm 程序槽不应位于 ELF PF_X 只读可执行段内。");
+  }
+  if (pubkeySlotOffset >= rxInfo.rawStart && pubkeySlotOffset < rxInfo.rawEnd) {
+    throw new Error("Ed25519 公钥白盒槽不应位于 ELF PF_X 只读可执行段内。");
+  }
+
+  const requiredBundleFlags = (Number((options && options.requiredBundleFlags) || 0) >>> 0);
+  const kdfVm = synthesizePolymorphicVmProgram({ bindKey32: rxInfo.sha256 });
+  kdfVm.rawImage768.copy(outSo, vmSlotOffset);
 
   const shares = [
     crypto.randomBytes(32),
@@ -485,9 +1396,45 @@ function stampShippingElfKey(srcSoBuffer, masterKey32) {
     shares[3][i] = (masterKey32[i] ^ shares[0][i] ^ shares[1][i] ^ shares[2][i]) & 0xff;
   }
 
-  const macInput = Buffer.concat([shares[0], shares[1], shares[2], rxInfo.sha256]);
+  const reqFlagsMask =
+    (shares[0].readUInt32LE(0) ^ shares[1].readUInt32LE(4) ^ shares[2].readUInt32LE(8) ^ 0x9e3779b1) >>> 0;
+  const maskedReqFlags = (requiredBundleFlags ^ reqFlagsMask) >>> 0;
+  const reqFlagsPlainLe = Buffer.alloc(4);
+  reqFlagsPlainLe.writeUInt32LE(requiredBundleFlags, 0);
+
+  let ed25519Pub32 = Buffer.alloc(32, 0);
+  let hasEd25519Pub = false;
+  if (options && options.ed25519PublicKey32 !== undefined && options.ed25519PublicKey32 !== null) {
+    if (!Buffer.isBuffer(options.ed25519PublicKey32) || options.ed25519PublicKey32.length !== 32) {
+      throw new Error("options.ed25519PublicKey32 必须为 32 字节原始 Ed25519 公钥 Buffer。");
+    }
+    ed25519Pub32 = Buffer.from(options.ed25519PublicKey32);
+    hasEd25519Pub = ed25519Pub32.some((b) => b !== 0);
+  }
+
+  const macInput = Buffer.concat([shares[0], shares[1], shares[2], reqFlagsPlainLe, ed25519Pub32, rxInfo.sha256]);
   const fullVerifyTag = crypto.createHmac("sha256", masterKey32).update(macInput).digest();
   const verifyTag8 = fullVerifyTag.subarray(0, 8);
+
+  {
+    let pubHdr16;
+    do {
+      pubHdr16 = crypto.randomBytes(16);
+    } while (pubHdr16.equals(ED25519_PUBKEY_SLOT_MAGIC));
+    let pubSeed16 = crypto.randomBytes(16);
+    if (pubSeed16.every((b) => b === 0)) {
+      pubSeed16[0] = 1;
+    }
+    const pubMask32 = wbDeriveShardMaskViaVm(kdfVm.unwrapped, 4, pubSeed16, rxInfo.sha256);
+    const maskedPub32 = Buffer.alloc(32);
+    for (let i = 0; i < 32; i += 1) {
+      maskedPub32[i] = (ed25519Pub32[i] ^ pubMask32[i]) & 0xff;
+    }
+    pubHdr16.copy(outSo, pubkeySlotOffset + 0);
+    pubSeed16.copy(outSo, pubkeySlotOffset + 16);
+    maskedPub32.copy(outSo, pubkeySlotOffset + 32);
+    pubMask32.fill(0);
+  }
 
   for (let s = 0; s < 4; s += 1) {
     const off = shardOffsets[s];
@@ -497,11 +1444,16 @@ function stampShippingElfKey(srcSoBuffer, masterKey32) {
         header16 = crypto.randomBytes(16);
       } while (header16.equals(SHARD_LOCATOR_MAGICS[s]));
     } else {
-      let tailNoise8 = crypto.randomBytes(8);
-      header16 = Buffer.concat([verifyTag8, tailNoise8]);
+      const buildShard3Hdr = () => {
+        const h = Buffer.alloc(16);
+        verifyTag8.copy(h, 0);
+        h.writeUInt32LE(maskedReqFlags, 8);
+        crypto.randomBytes(4).copy(h, 12);
+        return h;
+      };
+      header16 = buildShard3Hdr();
       while (header16.equals(SHARD_LOCATOR_MAGICS[3])) {
-        tailNoise8 = crypto.randomBytes(8);
-        header16 = Buffer.concat([verifyTag8, tailNoise8]);
+        header16 = buildShard3Hdr();
       }
     }
 
@@ -509,7 +1461,7 @@ function stampShippingElfKey(srcSoBuffer, masterKey32) {
     if (seed16.every((b) => b === 0)) {
       seed16[0] = 1;
     }
-    const mask32 = wbDeriveShardMask(s, seed16, rxInfo.sha256);
+    const mask32 = wbDeriveShardMaskViaVm(kdfVm.unwrapped, s, seed16, rxInfo.sha256);
     const maskedShare = Buffer.alloc(32);
     for (let i = 0; i < 32; i += 1) {
       maskedShare[i] = (shares[s][i] ^ mask32[i]) & 0xff;
@@ -529,8 +1481,17 @@ function stampShippingElfKey(srcSoBuffer, masterKey32) {
       throw new Error(`烙印后 .so 仍残留分片 #${s} 定位魔数，安全校验失败。`);
     }
   }
+  if (outSo.indexOf(VM_SLOT_LOCATOR_MAGIC) !== -1) {
+    throw new Error("烙印后 .so 仍残留 GtxMicroVm 定位魔数，安全校验失败。");
+  }
+  if (outSo.indexOf(ED25519_PUBKEY_SLOT_MAGIC) !== -1) {
+    throw new Error("烙印后 .so 仍残留 Ed25519 公钥定位魔数，安全校验失败。");
+  }
   if (outSo.indexOf(masterKey32) !== -1) {
     throw new Error("烙印后 .so 出现明文主密钥字节序列，安全校验失败。");
+  }
+  if (hasEd25519Pub && outSo.indexOf(ed25519Pub32) !== -1) {
+    throw new Error("烙印后 .so 出现明文 Ed25519 公钥字节序列，安全校验失败。");
   }
   const postRxInfo = computeElfRxSegmentInfo(outSo);
   if (!postRxInfo.sha256.equals(rxInfo.sha256)) {
@@ -541,6 +1502,9 @@ function stampShippingElfKey(srcSoBuffer, masterKey32) {
     stampedSo: outSo,
     slotOffset: shardOffsets[0],
     shardOffsets,
+    vmSlotOffset,
+    pubkeySlotOffset,
+    ed25519PublicKeyHex: hasEd25519Pub ? ed25519Pub32.toString("hex") : null,
     rxSegmentSha256: rxInfo.sha256.toString("hex"),
     sha256: crypto.createHash("sha256").update(outSo).digest("hex"),
   };
@@ -661,6 +1625,139 @@ function unscrambleV8CachedDataV3(scrambledBuf, modKey32, moduleIndex) {
     const maskB = (wState >>> ((i & 3) * 8)) & 0xff;
     restored[i] = (restored[i] ^ maskB) & 0xff;
   }
+  return restored;
+}
+
+function buildV4VariableBlocksAndPerm(len, modKey32, moduleIndex, uvm) {
+  const baseK = new Uint32Array(12);
+  for (let i = 0; i < 8; i += 1) {
+    baseK[i] = modKey32.readUInt32LE(i * 4);
+  }
+  baseK[8] = moduleIndex >>> 0;
+  baseK[9] = 0;
+  baseK[10] = uvm.seed0 >>> 0;
+  baseK[11] = uvm.seed1 >>> 0;
+
+  const prngBatch = new Uint32Array(8);
+  let prngCursor = 8;
+  let prngCounter = 0;
+  const nextVmU32 = () => {
+    if (prngCursor >= 8) {
+      const ctr = prngCounter >>> 0;
+      baseK[9] = ctr;
+      for (let i = 0; i < 8; i += 1) {
+        prngBatch[i] = (baseK[i] ^ ((ctr + i) >>> 0)) >>> 0;
+      }
+      runGtxMicroVmUnwrapped(uvm, moduleIndex >>> 0, ctr, baseK, prngBatch);
+      prngCounter = (prngCounter + 1) >>> 0;
+      prngCursor = 0;
+    }
+    const out = prngBatch[prngCursor];
+    prngCursor += 1;
+    return out >>> 0;
+  };
+
+  const minBlk = (uvm.paramA >= 8 && uvm.paramA <= 64) ? uvm.paramA : 16;
+  const spanBlk = (uvm.paramB >= 16 && uvm.paramB <= 128) ? uvm.paramB : 64;
+
+  const blocks = [];
+  let pos = 0;
+  while (pos < len) {
+    const step = minBlk + (nextVmU32() % spanBlk);
+    const blen = Math.min(len - pos, step);
+    blocks.push({ start: pos, length: blen });
+    pos += blen;
+  }
+
+  const k = blocks.length;
+  const perm = new Uint32Array(k);
+  for (let i = 0; i < k; i += 1) perm[i] = i;
+  for (let i = k; i > 1; i -= 1) {
+    const idx = i - 1;
+    const j = nextVmU32() % i;
+    const tmp = perm[idx];
+    perm[idx] = perm[j];
+    perm[j] = tmp;
+  }
+  prngBatch.fill(0);
+  baseK.fill(0);
+  return { blocks, perm };
+}
+
+function applyV4ChunkWhiteningInPlace(buf, modKey32, moduleIndex, uvm) {
+  const len = buf.length;
+  if (len === 0) return;
+
+  const baseK = new Uint32Array(12);
+  for (let i = 0; i < 8; i += 1) {
+    baseK[i] = modKey32.readUInt32LE(i * 4);
+  }
+  baseK[8] = moduleIndex >>> 0;
+  baseK[9] = 0;
+  baseK[10] = uvm.seed0 >>> 0;
+  baseK[11] = uvm.seed1 >>> 0;
+
+  const mixC = uvm.paramC & 15;
+  const chunkV = new Uint32Array(8);
+  const numChunks = Math.ceil(len / 256);
+  for (let ci = 0; ci < numChunks; ci += 1) {
+    const tagCounter = (0x80000000 | (ci >>> 0)) >>> 0;
+    baseK[9] = tagCounter;
+    for (let i = 0; i < 8; i += 1) {
+      chunkV[i] = (baseK[i] ^ ((tagCounter + i) >>> 0)) >>> 0;
+    }
+    runGtxMicroVmUnwrapped(uvm, moduleIndex >>> 0, tagCounter, baseK, chunkV);
+
+    const cStart = ci * 256;
+    const cLen = Math.min(256, len - cStart);
+    let wMask = 0;
+    for (let b = 0; b < cLen; b += 1) {
+      if ((b & 3) === 0) {
+        const wi = b >>> 2;
+        const rotAmt = ((wi * 3 + mixC) & 15) + 1;
+        const stepMul = Math.imul(wi >>> 0, (uvm.consts[wi & 15] | 1) >>> 0) >>> 0;
+        wMask = (rotl32(chunkV[wi & 7], rotAmt) ^ ((chunkV[(wi + 3) & 7] + stepMul) >>> 0)) >>> 0;
+      }
+      buf[cStart + b] = (buf[cStart + b] ^ ((wMask >>> ((b & 3) * 8)) & 0xff)) & 0xff;
+    }
+  }
+  chunkV.fill(0);
+  baseK.fill(0);
+}
+
+function scrambleV8CachedDataV4(rawBuf, modKey32, moduleIndex, uvm) {
+  const len = rawBuf.length;
+  if (len === 0) return Buffer.alloc(0);
+
+  const whitened = Buffer.from(rawBuf);
+  applyV4ChunkWhiteningInPlace(whitened, modKey32, moduleIndex, uvm);
+
+  const { blocks, perm } = buildV4VariableBlocksAndPerm(len, modKey32, moduleIndex, uvm);
+  const out = Buffer.allocUnsafe(len);
+  let dstOff = 0;
+  for (let m = 0; m < perm.length; m += 1) {
+    const span = blocks[perm[m]];
+    whitened.copy(out, dstOff, span.start, span.start + span.length);
+    dstOff += span.length;
+  }
+  whitened.fill(0);
+  return out;
+}
+
+function unscrambleV8CachedDataV4(scrambledBuf, modKey32, moduleIndex, uvm) {
+  const len = scrambledBuf.length;
+  if (len === 0) return Buffer.alloc(0);
+
+  const { blocks, perm } = buildV4VariableBlocksAndPerm(len, modKey32, moduleIndex, uvm);
+  const restored = Buffer.allocUnsafe(len);
+  let srcOff = 0;
+  for (let m = 0; m < perm.length; m += 1) {
+    const span = blocks[perm[m]];
+    scrambledBuf.copy(restored, span.start, srcOff, srcOff + span.length);
+    srcOff += span.length;
+  }
+
+  applyV4ChunkWhiteningInPlace(restored, modKey32, moduleIndex, uvm);
   return restored;
 }
 
@@ -809,12 +1906,14 @@ function packProtectedBundleJse({
   astObfuscated = true,
   aotPayload = null,
   pckIntegrityManifest = null,
+  monolithicCpp20 = false,
+  ed25519PrivateKey = null,
 }) {
   if (!Buffer.isBuffer(masterKey32) || masterKey32.length !== 32) {
     throw new Error("packProtectedBundleJse 需要 32 字节 masterKey32。");
   }
-  if (!Array.isArray(bytecodeModules) || bytecodeModules.length === 0) {
-    throw new Error("packProtectedBundleJse 至少需要 1 个已编译的 V8 字节码模块。");
+  if (!Array.isArray(bytecodeModules) || (!monolithicCpp20 && bytecodeModules.length === 0)) {
+    throw new Error("packProtectedBundleJse 至少需要 1 个已编译的 V8 字节码模块（或启用 monolithicCpp20 纯原生模式）。");
   }
 
   const rawAotBin = aotPayload
@@ -845,8 +1944,17 @@ function packProtectedBundleJse({
   const innerTag4 = fullInnerDigest.subarray(0, 4);
   const defValMask64 = fullInnerDigest.readBigUInt64LE(8);
 
+  const uvmBindKey32 = crypto
+    .createHash("sha256")
+    .update(modMasterSecret)
+    .update(Buffer.from("gtx-uvm4", "utf8"))
+    .digest();
+  const uvm = synthesizePolymorphicVmProgram({ bindKey32: uvmBindKey32 });
+  uvmBindKey32.fill(0);
+
   const ctrlChunks = [
     innerTag4,
+    uvm.rawImage768,
     encodeLengthPrefixedUtf8(entryStr),
     encodeU32LE(modList.length),
     ...modList.map((m) => encodeLengthPrefixedUtf8(m)),
@@ -870,7 +1978,7 @@ function packProtectedBundleJse({
   const ctrlPlaintext = Buffer.concat(ctrlChunks);
 
   // Section 2: Per-module independently encrypted & non-periodically permuted code records
-  let allSourcelessBytecode = true;
+  let allSourcelessBytecode = bytecodeModules.length > 0;
   const modRecordBuffers = [];
   const mkInfoBuf = Buffer.from("jb-mk3", "utf8");
   for (let idx = 0; idx < bytecodeModules.length; idx += 1) {
@@ -888,7 +1996,9 @@ function packProtectedBundleJse({
     const modSalt = crypto.randomBytes(16);
     const modNonce = crypto.randomBytes(12);
     const modKey = Buffer.from(crypto.hkdfSync("sha256", modMasterSecret, modSalt, mkInfoBuf, 32));
-    const payloadBytes = utf16Len > 0 ? scrambleV8CachedDataV3(bcBuf, modKey, idx) : Buffer.from(bcBuf);
+    const payloadBytes = utf16Len > 0
+      ? scrambleV8CachedDataV4(bcBuf, modKey, idx, uvm.unwrapped)
+      : Buffer.from(bcBuf);
 
     const metaBuf = Buffer.alloc(8);
     metaBuf.writeUInt32LE(utf16Len >>> 0, 0);
@@ -922,9 +2032,11 @@ function packProtectedBundleJse({
   if (astObfuscated) flags |= JSE_FLAG_AST_OBFUSCATED;
   if (hasEmbeddedAot) flags |= JSE_FLAG_NATIVE_AOT;
   if (pckIntegrityManifest) flags |= JSE_FLAG_PCK_INTEGRITY;
+  if (ed25519PrivateKey) flags |= JSE_FLAG_ED25519_SIGNED;
+  if (monolithicCpp20) flags |= JSE_FLAG_MONOLITHIC_CPP20;
 
   const plainMeta = Buffer.alloc(16);
-  plainMeta.writeUInt32LE(3, 0); // format_version = 3 (segmented per-module AEAD + binary tagless metadata)
+  plainMeta.writeUInt32LE(4, 0); // format_version = 4 (segmented per-module AEAD + per-bundle polymorphic GtxMicroVm)
   plainMeta.writeUInt32LE(flags >>> 0, 4);
   plainMeta.writeUInt32LE(v8VersionTag >>> 0, 8);
   plainMeta.writeUInt32LE(ctrlPlaintext.length >>> 0, 12);
@@ -960,7 +2072,16 @@ function packProtectedBundleJse({
   fullInnerDigest.fill(0);
   ctrlPlaintext.fill(0);
 
-  return Buffer.concat([header, ctrlCiphertext, ctrlAuthTag, ...modRecordBuffers]);
+  const unsignedArchive = Buffer.concat([header, ctrlCiphertext, ctrlAuthTag, ...modRecordBuffers]);
+  if (!ed25519PrivateKey) {
+    return unsignedArchive;
+  }
+  const signedInput = Buffer.concat([JSE_ED25519_PAK_DOMAIN, unsignedArchive]);
+  const sig64 = crypto.sign(null, signedInput, ed25519PrivateKey);
+  if (sig64.length !== 64) {
+    throw new Error(`Ed25519 容器签名长度异常 (${sig64.length})。`);
+  }
+  return Buffer.concat([unsignedArchive, sig64]);
 }
 
 function escapeNonAsciiJsSource(jsSource) {
@@ -977,18 +2098,19 @@ function escapeNonAsciiJsSource(jsSource) {
 }
 
 function resolveGodotEditorExecutable(explicitGodotBin, repoRoot) {
+  const effectiveRoot = repoRoot || path.resolve(__dirname, "../..");
   const candidates = [
     explicitGodotBin,
     process.env.GODOTTSX_OFFICIAL_GODOT_BIN,
     process.env.GODOT_BIN,
     process.env.GODOT_WINDOWS_EDITOR,
-    repoRoot ? path.join(repoRoot, ".tools/godot-standard-4.6.2/Godot_v4.6.2-stable_win64_console.exe") : "",
-    repoRoot ? path.join(repoRoot, ".tools/godot-standard-4.6.2/Godot_v4.6.2-stable_win64.exe") : "",
+    effectiveRoot ? path.join(effectiveRoot, ".tools/godot-standard-4.6.2/Godot_v4.6.2-stable_win64_console.exe") : "",
+    effectiveRoot ? path.join(effectiveRoot, ".tools/godot-standard-4.6.2/Godot_v4.6.2-stable_win64.exe") : "",
     "D:/Godot_v4.6.2/Godot_v4.6.2-stable_win64_console.exe",
     "D:/Godot_v4.6.2/Godot_v4.6.2-stable_win64.exe",
-    repoRoot ? path.join(repoRoot, ".tools/godot-4.6.2-stable/Godot_v4.6.2-stable_win64_console.exe") : "",
-    repoRoot ? path.join(repoRoot, ".tools/godot-4.6.2-stable/Godot_v4.6.2-stable_win64.exe") : "",
-    repoRoot ? path.join(repoRoot, ".tools/godot-dotnet/Godot_v4.6.2-stable_mono_win64/Godot_v4.6.2-stable_mono_win64.exe") : "",
+    effectiveRoot ? path.join(effectiveRoot, ".tools/godot-4.6.2-stable/Godot_v4.6.2-stable_win64_console.exe") : "",
+    effectiveRoot ? path.join(effectiveRoot, ".tools/godot-4.6.2-stable/Godot_v4.6.2-stable_win64.exe") : "",
+    effectiveRoot ? path.join(effectiveRoot, ".tools/godot-dotnet/Godot_v4.6.2-stable_mono_win64/Godot_v4.6.2-stable_mono_win64.exe") : "",
     "D:/soft/Godot_v4.6.2-stable_win64/Godot_v4.6.2-stable_win64_console.exe",
     "D:/soft/Godot_v4.6.2-stable_win64/Godot_v4.6.2-stable_win64.exe",
     "godot",
@@ -1002,13 +2124,14 @@ function resolveGodotEditorExecutable(explicitGodotBin, repoRoot) {
 }
 
 function resolveWindowsReleaseTemplateExe(explicitTemplateExe, repoRoot) {
+  const effectiveRoot = repoRoot || path.resolve(__dirname, "../..");
   const appData = process.env.APPDATA || "";
   const candidates = [
     explicitTemplateExe,
     process.env.GODOTTSX_WINDOWS_RELEASE_TEMPLATE,
     appData ? path.join(appData, "Godot/export_templates/4.6.2.stable/windows_release_x86_64.exe") : "",
-    repoRoot ? path.join(repoRoot, ".tools/godot-export-templates/4.6.2.stable/windows_release_x86_64.exe") : "",
-    repoRoot ? path.join(repoRoot, ".tools/export_templates/4.6.2.stable/windows_release_x86_64.exe") : "",
+    effectiveRoot ? path.join(effectiveRoot, ".tools/godot-export-templates/4.6.2.stable/windows_release_x86_64.exe") : "",
+    effectiveRoot ? path.join(effectiveRoot, ".tools/export_templates/4.6.2.stable/windows_release_x86_64.exe") : "",
   ].filter(Boolean);
   for (const cand of candidates) {
     if (fs.existsSync(cand)) {
@@ -1255,13 +2378,27 @@ module.exports = {
   STEALTH_RUNTIME_NODE_CLASS,
   SLOT_LOCATOR_MAGIC,
   SHARD_LOCATOR_MAGICS,
+  VM_SLOT_LOCATOR_MAGIC,
+  ED25519_PUBKEY_SLOT_MAGIC,
+  JSE_ED25519_PAK_DOMAIN,
+  JSE_ED25519_HOTPATCH_DOMAIN,
   JSE_FLAG_V8_BYTECODE,
   JSE_FLAG_PROFILE_SPEED,
   JSE_FLAG_PROFILE_COMPACT,
   JSE_FLAG_AST_OBFUSCATED,
   JSE_FLAG_NATIVE_AOT,
   JSE_FLAG_PCK_INTEGRITY,
+  JSE_FLAG_ED25519_SIGNED,
+  JSE_FLAG_MONOLITHIC_CPP20,
+  fnv1a64Utf8,
+  ed25519KeyPairFromSeed32,
+  ensureProjectEd25519SigningKey,
+  signHotpatchClassOverrides,
   wbDeriveShardMask,
+  wbDeriveShardMaskViaVm,
+  synthesizePolymorphicVmProgram,
+  unwrapGtxVmProgramImage,
+  runGtxMicroVmUnwrapped,
   computePeTextSectionInfo,
   computeElfRxSegmentInfo,
   getDefaultUnstampedMasterKey,
@@ -1271,6 +2408,8 @@ module.exports = {
   packProtectedBundleJse,
   scrambleV8CachedDataV3,
   unscrambleV8CachedDataV3,
+  scrambleV8CachedDataV4,
+  unscrambleV8CachedDataV4,
   escapeNonAsciiJsSource,
   resolveGodotEditorExecutable,
   resolveWindowsReleaseTemplateExe,

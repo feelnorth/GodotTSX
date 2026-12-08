@@ -704,19 +704,29 @@ void parse_ts_custom_methods(const PackedStringArray &lines, Vector<GodotTSXScri
     int pdepth = 0;
     int rp = -1;
     char32_t pq = 0;
-    for (int c = pos; c < rest.length(); c += 1) {
-      const char32_t ch = rest[c];
-      if (pq != 0) {
-        if (ch == '\\') c += 1;
-        else if (ch == pq) pq = 0;
-        continue;
+    auto scan_paren_from = [&](int start_c) {
+      for (int c = start_c; c < rest.length(); c += 1) {
+        const char32_t ch = rest[c];
+        if (pq != 0) {
+          if (ch == '\\') c += 1;
+          else if (ch == pq) pq = 0;
+          continue;
+        }
+        if (ch == '"' || ch == '\'' || ch == '`') pq = ch;
+        else if (ch == '(') pdepth += 1;
+        else if (ch == ')') {
+          pdepth -= 1;
+          if (pdepth == 0) { rp = c; break; }
+        }
       }
-      if (ch == '"' || ch == '\'' || ch == '`') pq = ch;
-      else if (ch == '(') pdepth += 1;
-      else if (ch == ')') {
-        pdepth -= 1;
-        if (pdepth == 0) { rp = c; break; }
-      }
+    };
+    scan_paren_from(pos);
+    for (int k = i + 1; rp < 0 && pdepth > 0 && k < lines.size() && k <= i + 16; k += 1) {
+      const String next_trim = lines[k].strip_edges();
+      if (next_trim.begins_with("//")) continue;
+      const int prev_len = rest.length();
+      rest += String(" ") + next_trim;
+      scan_paren_from(prev_len);
     }
     if (rp < pos) {
       continue;
@@ -728,7 +738,12 @@ void parse_ts_custom_methods(const PackedStringArray &lines, Vector<GodotTSXScri
     const String params_inner = rest.substr(pos + 1, rp - pos - 1).strip_edges();
     int32_t arg_count = 0;
     if (!params_inner.is_empty()) {
-      arg_count = int32_t(split_top_level_csv(params_inner).size());
+      const PackedStringArray raw_params = split_top_level_csv(params_inner);
+      for (int64_t pi = 0; pi < raw_params.size(); ++pi) {
+        if (!raw_params[pi].strip_edges().is_empty()) {
+          arg_count += 1;
+        }
+      }
     }
     GodotTSXScriptMethodMetadata mmeta;
     mmeta.name = mname;
@@ -831,9 +846,15 @@ GodotTSXScriptMetadata parse_godottsx_script_metadata(const String &source) {
     metadata.error = "godottsx_class_missing";
   }
   if (metadata.lifecycle.is_empty()) {
-    const bool inf_update = source_contains_method(lines, "Update") || source_contains_method(lines, "update");
-    const bool inf_phys = source_contains_method(lines, "PhysicsUpdate") || source_contains_method(lines, "physicsUpdate");
-    const bool inf_input = source_contains_method(lines, "OnInput") || source_contains_method(lines, "input");
+    const bool inf_update = source_contains_method(lines, "_process") ||
+        source_contains_method(lines, "Update") ||
+        source_contains_method(lines, "update");
+    const bool inf_phys = source_contains_method(lines, "_physics_process") ||
+        source_contains_method(lines, "PhysicsUpdate") ||
+        source_contains_method(lines, "physicsUpdate");
+    const bool inf_input = source_contains_method(lines, "_input") ||
+        source_contains_method(lines, "OnInput") ||
+        source_contains_method(lines, "input");
     metadata.has_process_hook = metadata.auto_process && inf_update;
     metadata.has_physics_process_hook = metadata.auto_process && inf_phys;
     metadata.has_input_hook = inf_input;

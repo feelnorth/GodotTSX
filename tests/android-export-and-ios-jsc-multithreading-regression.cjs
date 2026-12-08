@@ -11,8 +11,10 @@ const os = require("node:os");
 const path = require("node:path");
 
 const {
+  ED25519_PUBKEY_SLOT_MAGIC,
   PROTECTED_STUB_MAGIC,
   SHARD_LOCATOR_MAGICS,
+  VM_SLOT_LOCATOR_MAGIC,
   escapeNonAsciiJsSource,
   packProtectedBundleJse,
   resolveGodotEditorExecutable,
@@ -380,6 +382,8 @@ async function verifyAndroidExportAndIosJscToolchain() {
     for (let s = 0; s < 4; s += 1) {
       assert.equal(soBuf.indexOf(SHARD_LOCATOR_MAGICS[s]), -1, `APK 内 .so 不得残留未烙印白盒魔数 #${s}`);
     }
+    assert.equal(soBuf.indexOf(VM_SLOT_LOCATOR_MAGIC), -1, "APK 内 .so 不得残留未烙印 GtxMicroVm 定位魔数");
+    assert.equal(soBuf.indexOf(ED25519_PUBKEY_SLOT_MAGIC), -1, "APK 内 .so 不得残留未烙印 Ed25519 公钥槽魔数");
 
     const readobjRes = cp.spawnSync(
       llvmReadobj,

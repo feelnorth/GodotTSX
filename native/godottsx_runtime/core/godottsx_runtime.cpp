@@ -1001,7 +1001,11 @@ Dictionary GodotTSXRuntime::call_runtime_function_at_safepoint(
     transport_result["ok"] = false;
     transport_result["error"] = "variant_cell_release_queue_flush_failed";
     transport_result["errorCode"] = "variant_cell_release_queue_flush_failed";
+#if GODOTTSX_SHIPPING
+    transport_result["message"] = "E_VC1";
+#else
     transport_result["message"] = "VariantCell 释放队列在 JavaScript job 边界排空失败。";
+#endif
     return transport_result;
   }
   if (!bool(Variant(transport_result.get("ok", false)))) {
@@ -1062,8 +1066,12 @@ Dictionary GodotTSXRuntime::evaluate_runtime_source_at_safepoint(
     result["ok"] = false;
     result["error"] = "variant_cell_release_queue_flush_failed";
     result["errorCode"] = "variant_cell_release_queue_flush_failed";
+#if GODOTTSX_SHIPPING
+    result["message"] = "E_VC2";
+#else
     result["message"] =
         "VariantCell release queue failed at a JavaScript safepoint.";
+#endif
     result["filename"] = filename;
   }
   return result;
@@ -1087,8 +1095,12 @@ Dictionary GodotTSXRuntime::set_runtime_global_json_at_safepoint(
     result["ok"] = false;
     result["error"] = "variant_cell_release_queue_flush_failed";
     result["errorCode"] = "variant_cell_release_queue_flush_failed";
+#if GODOTTSX_SHIPPING
+    result["message"] = "E_VC3";
+#else
     result["message"] =
         "VariantCell release queue failed while installing a runtime global.";
+#endif
     result["name"] = name;
   }
   return result;
@@ -1104,8 +1116,12 @@ Dictionary GodotTSXRuntime::set_runtime_module_sources_at_safepoint(
     result["ok"] = false;
     result["error"] = "variant_cell_release_queue_flush_failed";
     result["errorCode"] = "variant_cell_release_queue_flush_failed";
+#if GODOTTSX_SHIPPING
+    result["message"] = "E_VC3";
+#else
     result["message"] =
         "VariantCell release queue failed while installing a runtime global.";
+#endif
     result["name"] = name;
   }
   return result;
@@ -1119,7 +1135,11 @@ GodotTSXVariantCellError GodotTSXRuntime::flush_variant_cell_releases_at_safepoi
     diagnostic["code"] = "variant_cell_release_queue_flush_failed";
     diagnostic["severity"] = "error";
     diagnostic["phase"] = "javascript.safepoint";
+#if GODOTTSX_SHIPPING
+    diagnostic["message"] = "E_VC1";
+#else
     diagnostic["message"] = "VariantCell 释放队列在 JavaScript job 边界排空失败。";
+#endif
     diagnostic["error"] = int64_t(error);
     record_diagnostic(diagnostic);
   }
@@ -2056,7 +2076,9 @@ Dictionary GodotTSXRuntime::prepare_bundle_source_image(
     image["archivePath"] = protected_archive_path;
     image["parsedManifest"] = decoded.parsed_manifest;
     image["sourceMapCount"] = int64_t(0);
-    image["mode"] = JSB_OBF_GD_STR("protected-v8-bytecode", 0x31a2b30fu);
+    image["mode"] = (mod_count == 0 && ((decoded.flags & (1u << 7u)) != 0u))
+        ? JSB_OBF_GD_STR("metadata-only", 0x31a2b310u)
+        : JSB_OBF_GD_STR("protected-v8-bytecode", 0x31a2b30fu);
     image["sourceCount"] = mod_count;
     Dictionary result;
     result["ok"] = true;
@@ -4425,7 +4447,11 @@ GodotTSXRuntime::register_and_start_native_ts_instance_fast(
     err_js["ok"] = false;
     err_js["error"] = "variant_cell_release_queue_flush_failed";
     err_js["errorCode"] = "variant_cell_release_queue_flush_failed";
+#if GODOTTSX_SHIPPING
+    err_js["message"] = "E_VC2";
+#else
     err_js["message"] = "VariantCell release queue failed at a JavaScript safepoint.";
+#endif
     js_result_var = err_js;
   }
 
@@ -4885,7 +4911,11 @@ bool GodotTSXRuntime::call_typed_delta_lifecycle_cached_fast(
     err_js["ok"] = false;
     err_js["error"] = "variant_cell_release_queue_flush_failed";
     err_js["errorCode"] = "variant_cell_release_queue_flush_failed";
+#if GODOTTSX_SHIPPING
+    err_js["message"] = "E_VC2";
+#else
     err_js["message"] = "VariantCell release queue failed at a JavaScript safepoint.";
+#endif
     js_result_var = err_js;
   }
   auto slow_res = std::make_unique<LifecycleResult::SlowFields>();
@@ -4990,7 +5020,11 @@ bool GodotTSXRuntime::call_typed_exit_tree_cached_fast(void *cached_fast_rec) {
     err_js["ok"] = false;
     err_js["error"] = "variant_cell_release_queue_flush_failed";
     err_js["errorCode"] = "variant_cell_release_queue_flush_failed";
+#if GODOTTSX_SHIPPING
+    err_js["message"] = "E_VC2";
+#else
     err_js["message"] = "VariantCell release queue failed at a JavaScript safepoint.";
+#endif
     js_result_var = err_js;
   }
   auto slow_res = std::make_unique<LifecycleResult::SlowFields>();
@@ -5163,7 +5197,11 @@ void GodotTSXRuntime::call_typed_delta_lifecycle_fast(
           err_js["ok"] = false;
           err_js["error"] = "variant_cell_release_queue_flush_failed";
           err_js["errorCode"] = "variant_cell_release_queue_flush_failed";
+#if GODOTTSX_SHIPPING
+          err_js["message"] = "E_VC2";
+#else
           err_js["message"] = "VariantCell release queue failed at a JavaScript safepoint.";
+#endif
           js_result_var = err_js;
         }
         auto slow_res = std::make_unique<LifecycleResult::SlowFields>();
@@ -5346,7 +5384,11 @@ void GodotTSXRuntime::call_typed_lifecycle(
             err_js["ok"] = false;
             err_js["error"] = "variant_cell_release_queue_flush_failed";
             err_js["errorCode"] = "variant_cell_release_queue_flush_failed";
+#if GODOTTSX_SHIPPING
+            err_js["message"] = "E_VC2";
+#else
             err_js["message"] = "VariantCell release queue failed at a JavaScript safepoint.";
+#endif
             js_result_var = err_js;
           }
           auto slow_res = std::make_unique<LifecycleResult::SlowFields>();

@@ -1,5 +1,6 @@
 #include "v8_worker_pool.h"
 #include "v8_runtime_internal.h"
+#include "../../core/godottsx_native_class_registry.h"
 #if GODOTTSX_SHIPPING
 #include "v8_shipping_kernels_enc.inc"
 #endif
@@ -829,6 +830,12 @@ bool load_bundle_into_worker_isolate(
       }
       v8::Local<v8::UnboundScript> unbound;
       if (entry.wrapped_utf16_length == 0u) {
+        if (entry.require_sourceless_bytecode) {
+          godottsx_secure_zero_memory(transient_bc.data(), transient_bc.size());
+          transient_bc.clear();
+          out_error = GODOTTSX_SHIPPING ? "E_781" : "worker_bytecode_required";
+          return false;
+        }
         v8::Local<v8::String> code_str;
         const bool str_ok = v8::String::NewFromOneByte(
                 isolate,
@@ -1870,6 +1877,58 @@ void v8_native_aot_sync_dispatch_callback(const v8::FunctionCallbackInfo<v8::Val
   }
 }
 
+void v8_native_hotpatch_override_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
+  v8::Isolate *isolate = args.GetIsolate();
+  if (args.Length() < 2 || !args[0]->IsUint8Array() || !args[1]->IsUint8Array()) {
+    args.GetReturnValue().Set(false);
+    return;
+  }
+  v8::Local<v8::Uint8Array> payload_ua = args[0].As<v8::Uint8Array>();
+  v8::Local<v8::Uint8Array> sig_ua = args[1].As<v8::Uint8Array>();
+  if (sig_ua->ByteLength() != 64u || payload_ua->ByteLength() < 4u) {
+    args.GetReturnValue().Set(false);
+    return;
+  }
+  v8::Local<v8::Context> context = isolate->GetCurrentContext();
+  auto read_bytes = [&](v8::Local<v8::Uint8Array> ua, std::vector<uint8_t> &out) -> bool {
+    const size_t len = ua->ByteLength();
+    out.resize(len);
+    if (len == 0u) return true;
+    v8::Local<v8::Value> buf_val;
+    if (ua->Get(context, v8::String::NewFromUtf8Literal(isolate, "buffer")).ToLocal(&buf_val)) {
+      std::shared_ptr<v8::BackingStore> store;
+      size_t backing_len = 0u;
+      if (buf_val->IsArrayBuffer()) {
+        v8::Local<v8::ArrayBuffer> ab = buf_val.As<v8::ArrayBuffer>();
+        if (!ab->WasDetached()) {
+          store = ab->GetBackingStore();
+          backing_len = ab->ByteLength();
+        }
+      } else if (buf_val->IsSharedArrayBuffer()) {
+        v8::Local<v8::SharedArrayBuffer> sab = buf_val.As<v8::SharedArrayBuffer>();
+        store = sab->GetBackingStore();
+        backing_len = sab->ByteLength();
+      }
+      if (store && store->Data() != nullptr && ua->ByteOffset() + len <= backing_len) {
+        std::memcpy(out.data(), static_cast<const uint8_t *>(store->Data()) + ua->ByteOffset(), len);
+        return true;
+      }
+    }
+    return false;
+  };
+  std::vector<uint8_t> payload_vec;
+  std::vector<uint8_t> sig_vec;
+  if (!read_bytes(payload_ua, payload_vec) || !read_bytes(sig_ua, sig_vec) || sig_vec.size() != 64u) {
+    args.GetReturnValue().Set(false);
+    return;
+  }
+  const bool applied = godottsx_apply_signed_hotpatch_class_overrides(
+      payload_vec.data(),
+      payload_vec.size(),
+      sig_vec.data());
+  args.GetReturnValue().Set(applied);
+}
+
 } // namespace
 
 bool extract_v8_aot_arg_value(
@@ -1902,6 +1961,17 @@ bool extract_v8_aot_arg_value(
     dst.str_ptr = stored.data();
     dst.str_len = static_cast<uint32_t>(stored.size());
     return true;
+  }
+  // Unwrap StructArrayView (or any contiguous struct view exposing an own `.bytes` Uint8Array) zero-copy!
+  if (val->IsObject() && !val->IsArrayBufferView()) {
+    v8::Local<v8::Object> obj = val.As<v8::Object>();
+    v8::Local<v8::String> bytes_key = v8::String::NewFromUtf8Literal(isolate, "bytes");
+    bool has_own_bytes = false;
+    v8::Local<v8::Value> bytes_val;
+    if (obj->HasOwnProperty(context, bytes_key).To(&has_own_bytes) && has_own_bytes &&
+        obj->Get(context, bytes_key).ToLocal(&bytes_val) && bytes_val->IsUint8Array()) {
+      val = bytes_val;
+    }
   }
   if (val->IsTypedArray()) {
     uint8_t tag = 0u;
@@ -2031,13 +2101,15 @@ bool ensure_v8_worker_and_parallel_aot_installed(
   JSB_SCOPED_OBF_STR(sym_wp, "__jsb_wp", 0x53c6d4ebu);
   JSB_SCOPED_OBF_STR(sym_wx, "__jsb_wx", 0x75e8f60du);
   JSB_SCOPED_OBF_STR(sym_wc, "__jsb_wc", 0x64d7e5fcu);
+  JSB_SCOPED_OBF_STR(sym_ho, "__jsb_ho", 0x86f9071eu);
 
   const bool ok =
       install_fn(sym_ap.c_str(), v8_native_aot_parallel_for_callback, v8::Local<v8::Value>()) &&
       install_fn(sym_aa.c_str(), v8_native_aot_run_async_callback, ext_rt) &&
       install_fn(sym_wp.c_str(), v8_native_worker_pool_dispatch_callback, ext_rt) &&
       install_fn(sym_wx.c_str(), v8_native_worker_pool_cancel_callback, ext_rt) &&
-      install_fn(sym_wc.c_str(), v8_native_worker_pool_ctl_callback, ext_rt);
+      install_fn(sym_wc.c_str(), v8_native_worker_pool_ctl_callback, ext_rt) &&
+      install_fn(sym_ho.c_str(), v8_native_hotpatch_override_callback, v8::Local<v8::Value>());
 
   bool has_tid = false;
   JSB_SCOPED_OBF_STR(k_tid_main, "__godottsxOsThreadId", 0x54a2b303u);

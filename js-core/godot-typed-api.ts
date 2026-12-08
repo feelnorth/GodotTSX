@@ -295,6 +295,10 @@ export interface Vector2 {
   maxf(with_: number): Vector2;
 }
 
+export declare namespace Vector2 {
+  function fromAngle(angle: number): Vector2;
+}
+
 export interface Vector3 {
   minAxisIndex(): number;
   maxAxisIndex(): number;
@@ -345,15 +349,49 @@ export interface Vector3 {
   maxf(with_: number): Vector3;
 }
 
+export declare namespace Vector3 {
+  function octahedronDecode(uv: Vector2): Vector3;
+}
+
 export class Color {
   readonly __godotType = "Color";
 
   constructor(
-    public readonly r: number,
-    public readonly g: number,
-    public readonly b: number,
+    public readonly r: number = 0,
+    public readonly g: number = 0,
+    public readonly b: number = 0,
     public readonly a: number = 1,
   ) {}
+
+  add(other: Color): Color {
+    return new Color(this.r + other.r, this.g + other.g, this.b + other.b, this.a + other.a);
+  }
+
+  sub(other: Color): Color {
+    return new Color(this.r - other.r, this.g - other.g, this.b - other.b, this.a - other.a);
+  }
+
+  mul(other: Color | number): Color {
+    if (typeof other === "number") {
+      return new Color(this.r * other, this.g * other, this.b * other, this.a * other);
+    }
+    return new Color(this.r * other.r, this.g * other.g, this.b * other.b, this.a * other.a);
+  }
+
+  scale(scalar: number): Color {
+    return new Color(this.r * scalar, this.g * scalar, this.b * scalar, this.a * scalar);
+  }
+
+  div(other: Color | number): Color {
+    if (typeof other === "number") {
+      return new Color(this.r / other, this.g / other, this.b / other, this.a / other);
+    }
+    return new Color(this.r / other.r, this.g / other.g, this.b / other.b, this.a / other.a);
+  }
+
+  neg(): Color {
+    return new Color(1 - this.r, 1 - this.g, 1 - this.b, 1 - this.a);
+  }
 
   toTypedBuffer(target: Float64Array, offset: number): void {
     target[offset] = this.r;
@@ -377,6 +415,38 @@ export class Color {
   }
 }
 
+export interface Color {
+  toArgb32(): number;
+  toAbgr32(): number;
+  toRgba32(): number;
+  toArgb64(): number;
+  toAbgr64(): number;
+  toRgba64(): number;
+  toHtml(withAlpha?: boolean): string;
+  clamp(min?: Color, max?: Color): Color;
+  inverted(): Color;
+  lerp(to: Color, weight: number): Color;
+  lightened(amount: number): Color;
+  darkened(amount: number): Color;
+  blend(over: Color): Color;
+  getLuminance(): number;
+  srgbToLinear(): Color;
+  linearToSrgb(): Color;
+  isEqualApprox(to: Color): boolean;
+}
+
+export declare namespace Color {
+  function hex(hex: number): Color;
+  function hex64(hex: number): Color;
+  function html(rgba: string): Color;
+  function htmlIsValid(color: string): boolean;
+  function fromString(str: string, default_: Color): Color;
+  function fromHsv(h: number, s: number, v: number, alpha?: number): Color;
+  function fromOkHsl(h: number, s: number, l: number, alpha?: number): Color;
+  function fromRgbe9995(rgbe: number): Color;
+  function fromRgba8(r8: number, g8: number, b8: number, a8?: number): Color;
+}
+
 export class Vector2i {
   readonly __godotType = "Vector2i";
 
@@ -392,6 +462,26 @@ export class Vector2i {
   toGodotVariant(): { readonly __godotType: "Vector2i"; readonly x: number; readonly y: number } {
     return { __godotType: "Vector2i", x: this.x, y: this.y };
   }
+}
+
+export interface Vector2i {
+  aspect(): number;
+  maxAxisIndex(): number;
+  minAxisIndex(): number;
+  distanceTo(to: Vector2i): number;
+  distanceSquaredTo(to: Vector2i): number;
+  length(): number;
+  lengthSquared(): number;
+  sign(): Vector2i;
+  abs(): Vector2i;
+  clamp(min: Vector2i, max: Vector2i): Vector2i;
+  clampi(min: number, max: number): Vector2i;
+  snapped(step: Vector2i): Vector2i;
+  snappedi(step: number): Vector2i;
+  min(with_: Vector2i): Vector2i;
+  mini(with_: number): Vector2i;
+  max(with_: Vector2i): Vector2i;
+  maxi(with_: number): Vector2i;
 }
 
 export class Vector3i {
@@ -412,15 +502,74 @@ export class Vector3i {
   }
 }
 
+export interface Vector3i {
+  minAxisIndex(): number;
+  maxAxisIndex(): number;
+  distanceTo(to: Vector3i): number;
+  distanceSquaredTo(to: Vector3i): number;
+  length(): number;
+  lengthSquared(): number;
+  sign(): Vector3i;
+  abs(): Vector3i;
+  clamp(min: Vector3i, max: Vector3i): Vector3i;
+  clampi(min: number, max: number): Vector3i;
+  snapped(step: Vector3i): Vector3i;
+  snappedi(step: number): Vector3i;
+  min(with_: Vector3i): Vector3i;
+  mini(with_: number): Vector3i;
+  max(with_: Vector3i): Vector3i;
+  maxi(with_: number): Vector3i;
+}
+
 export class Vector4 {
+  static readonly ZERO: Vector4 = Object.freeze(new Vector4(0, 0, 0, 0));
+  static readonly ONE: Vector4 = Object.freeze(new Vector4(1, 1, 1, 1));
+
   readonly __godotType = "Vector4";
 
   constructor(
-    public readonly x: number,
-    public readonly y: number,
-    public readonly z: number,
-    public readonly w: number,
+    public readonly x: number = 0,
+    public readonly y: number = 0,
+    public readonly z: number = 0,
+    public readonly w: number = 0,
   ) {}
+
+  add(other: Vector4): Vector4 {
+    return new Vector4(this.x + other.x, this.y + other.y, this.z + other.z, this.w + other.w);
+  }
+
+  sub(other: Vector4): Vector4 {
+    return new Vector4(this.x - other.x, this.y - other.y, this.z - other.z, this.w - other.w);
+  }
+
+  mul(other: Vector4 | number): Vector4 {
+    if (typeof other === "number") {
+      return new Vector4(this.x * other, this.y * other, this.z * other, this.w * other);
+    }
+    return new Vector4(this.x * other.x, this.y * other.y, this.z * other.z, this.w * other.w);
+  }
+
+  scale(scalar: number): Vector4 {
+    return new Vector4(this.x * scalar, this.y * scalar, this.z * scalar, this.w * scalar);
+  }
+
+  div(other: Vector4 | number): Vector4 {
+    if (typeof other === "number") {
+      return new Vector4(this.x / other, this.y / other, this.z / other, this.w / other);
+    }
+    return new Vector4(this.x / other.x, this.y / other.y, this.z / other.z, this.w / other.w);
+  }
+
+  neg(): Vector4 {
+    return new Vector4(-this.x, -this.y, -this.z, -this.w);
+  }
+
+  toTypedBuffer(target: Float64Array, offset: number): void {
+    target[offset] = this.x;
+    target[offset + 1] = this.y;
+    target[offset + 2] = this.z;
+    target[offset + 3] = this.w;
+  }
 
   toArray(): [number, number, number, number] {
     return [this.x, this.y, this.z, this.w];
@@ -435,6 +584,41 @@ export class Vector4 {
   } {
     return { __godotType: "Vector4", x: this.x, y: this.y, z: this.z, w: this.w };
   }
+}
+
+export interface Vector4 {
+  minAxisIndex(): number;
+  maxAxisIndex(): number;
+  length(): number;
+  lengthSquared(): number;
+  abs(): Vector4;
+  sign(): Vector4;
+  floor(): Vector4;
+  ceil(): Vector4;
+  round(): Vector4;
+  lerp(to: Vector4, weight: number): Vector4;
+  cubicInterpolate(b: Vector4, preA: Vector4, postB: Vector4, weight: number): Vector4;
+  cubicInterpolateInTime(b: Vector4, preA: Vector4, postB: Vector4, weight: number, bT: number, preAT: number, postBT: number): Vector4;
+  posmod(mod: number): Vector4;
+  posmodv(modv: Vector4): Vector4;
+  snapped(step: Vector4): Vector4;
+  snappedf(step: number): Vector4;
+  clamp(min: Vector4, max: Vector4): Vector4;
+  clampf(min: number, max: number): Vector4;
+  normalized(): Vector4;
+  isNormalized(): boolean;
+  directionTo(to: Vector4): Vector4;
+  distanceTo(to: Vector4): number;
+  distanceSquaredTo(to: Vector4): number;
+  dot(with_: Vector4): number;
+  inverse(): Vector4;
+  isEqualApprox(to: Vector4): boolean;
+  isZeroApprox(): boolean;
+  isFinite(): boolean;
+  min(with_: Vector4): Vector4;
+  minf(with_: number): Vector4;
+  max(with_: Vector4): Vector4;
+  maxf(with_: number): Vector4;
 }
 
 export class Vector4i {
@@ -462,12 +646,31 @@ export class Vector4i {
   }
 }
 
+export interface Vector4i {
+  minAxisIndex(): number;
+  maxAxisIndex(): number;
+  length(): number;
+  lengthSquared(): number;
+  sign(): Vector4i;
+  abs(): Vector4i;
+  clamp(min: Vector4i, max: Vector4i): Vector4i;
+  clampi(min: number, max: number): Vector4i;
+  snapped(step: Vector4i): Vector4i;
+  snappedi(step: number): Vector4i;
+  min(with_: Vector4i): Vector4i;
+  mini(with_: number): Vector4i;
+  max(with_: Vector4i): Vector4i;
+  maxi(with_: number): Vector4i;
+  distanceTo(to: Vector4i): number;
+  distanceSquaredTo(to: Vector4i): number;
+}
+
 export class Rect2 {
   readonly __godotType = "Rect2";
 
   constructor(
-    public readonly position: Vector2,
-    public readonly size: Vector2,
+    public readonly position: Vector2 = Vector2.ZERO,
+    public readonly size: Vector2 = Vector2.ZERO,
   ) {}
 
   toGodotVariant(): {
@@ -477,6 +680,25 @@ export class Rect2 {
   } {
     return { __godotType: "Rect2", position: this.position.toGodotVariant(), size: this.size.toGodotVariant() };
   }
+}
+
+export interface Rect2 {
+  getCenter(): Vector2;
+  getArea(): number;
+  hasArea(): boolean;
+  hasPoint(point: Vector2): boolean;
+  isEqualApprox(rect: Rect2): boolean;
+  isFinite(): boolean;
+  intersects(b: Rect2, includeBorders?: boolean): boolean;
+  encloses(b: Rect2): boolean;
+  intersection(b: Rect2): Rect2;
+  merge(b: Rect2): Rect2;
+  expand(to: Vector2): Rect2;
+  getSupport(direction: Vector2): Vector2;
+  grow(amount: number): Rect2;
+  growSide(side: number, amount: number): Rect2;
+  growIndividual(left: number, top: number, right: number, bottom: number): Rect2;
+  abs(): Rect2;
 }
 
 export class Rect2i {
@@ -496,6 +718,22 @@ export class Rect2i {
   }
 }
 
+export interface Rect2i {
+  getCenter(): Vector2i;
+  getArea(): number;
+  hasArea(): boolean;
+  hasPoint(point: Vector2i): boolean;
+  intersects(b: Rect2i): boolean;
+  encloses(b: Rect2i): boolean;
+  intersection(b: Rect2i): Rect2i;
+  merge(b: Rect2i): Rect2i;
+  expand(to: Vector2i): Rect2i;
+  grow(amount: number): Rect2i;
+  growSide(side: number, amount: number): Rect2i;
+  growIndividual(left: number, top: number, right: number, bottom: number): Rect2i;
+  abs(): Rect2i;
+}
+
 export class AABB {
   readonly __godotType = "AABB";
 
@@ -513,15 +751,84 @@ export class AABB {
   }
 }
 
+export interface AABB {
+  abs(): AABB;
+  getCenter(): Vector3;
+  getVolume(): number;
+  hasVolume(): boolean;
+  hasSurface(): boolean;
+  hasPoint(point: Vector3): boolean;
+  isEqualApprox(aabb: AABB): boolean;
+  isFinite(): boolean;
+  intersects(with_: AABB): boolean;
+  encloses(with_: AABB): boolean;
+  intersectsPlane(plane: Plane): boolean;
+  intersection(with_: AABB): AABB;
+  merge(with_: AABB): AABB;
+  expand(toPoint: Vector3): AABB;
+  grow(by: number): AABB;
+  getSupport(direction: Vector3): Vector3;
+  getLongestAxis(): Vector3;
+  getLongestAxisIndex(): number;
+  getLongestAxisSize(): number;
+  getShortestAxis(): Vector3;
+  getShortestAxisIndex(): number;
+  getShortestAxisSize(): number;
+  getEndpoint(idx: number): Vector3;
+  intersectsSegment(from: Vector3, to: Vector3): GodotVariant;
+  intersectsRay(from: Vector3, dir: Vector3): GodotVariant;
+}
+
 export class Quaternion {
+  static readonly IDENTITY: Quaternion = Object.freeze(new Quaternion(0, 0, 0, 1));
+
   readonly __godotType = "Quaternion";
 
   constructor(
-    public readonly x: number,
-    public readonly y: number,
-    public readonly z: number,
-    public readonly w: number,
+    public readonly x: number = 0,
+    public readonly y: number = 0,
+    public readonly z: number = 0,
+    public readonly w: number = 1,
   ) {}
+
+  add(other: Quaternion): Quaternion {
+    return new Quaternion(this.x + other.x, this.y + other.y, this.z + other.z, this.w + other.w);
+  }
+
+  sub(other: Quaternion): Quaternion {
+    return new Quaternion(this.x - other.x, this.y - other.y, this.z - other.z, this.w - other.w);
+  }
+
+  mul(other: Quaternion | number): Quaternion {
+    if (typeof other === "number") {
+      return new Quaternion(this.x * other, this.y * other, this.z * other, this.w * other);
+    }
+    return new Quaternion(
+      this.w * other.x + this.x * other.w + this.y * other.z - this.z * other.y,
+      this.w * other.y - this.x * other.z + this.y * other.w + this.z * other.x,
+      this.w * other.z + this.x * other.y - this.y * other.x + this.z * other.w,
+      this.w * other.w - this.x * other.x - this.y * other.y - this.z * other.z,
+    );
+  }
+
+  scale(scalar: number): Quaternion {
+    return new Quaternion(this.x * scalar, this.y * scalar, this.z * scalar, this.w * scalar);
+  }
+
+  div(scalar: number): Quaternion {
+    return new Quaternion(this.x / scalar, this.y / scalar, this.z / scalar, this.w / scalar);
+  }
+
+  neg(): Quaternion {
+    return new Quaternion(-this.x, -this.y, -this.z, -this.w);
+  }
+
+  toTypedBuffer(target: Float64Array, offset: number): void {
+    target[offset] = this.x;
+    target[offset + 1] = this.y;
+    target[offset + 2] = this.z;
+    target[offset + 3] = this.w;
+  }
 
   toArray(): [number, number, number, number] {
     return [this.x, this.y, this.z, this.w];
@@ -536,6 +843,31 @@ export class Quaternion {
   } {
     return { __godotType: "Quaternion", x: this.x, y: this.y, z: this.z, w: this.w };
   }
+}
+
+export interface Quaternion {
+  length(): number;
+  lengthSquared(): number;
+  normalized(): Quaternion;
+  isNormalized(): boolean;
+  isEqualApprox(to: Quaternion): boolean;
+  isFinite(): boolean;
+  inverse(): Quaternion;
+  log(): Quaternion;
+  exp(): Quaternion;
+  angleTo(to: Quaternion): number;
+  dot(with_: Quaternion): number;
+  slerp(to: Quaternion, weight: number): Quaternion;
+  slerpni(to: Quaternion, weight: number): Quaternion;
+  sphericalCubicInterpolate(b: Quaternion, preA: Quaternion, postB: Quaternion, weight: number): Quaternion;
+  sphericalCubicInterpolateInTime(b: Quaternion, preA: Quaternion, postB: Quaternion, weight: number, bT: number, preAT: number, postBT: number): Quaternion;
+  getEuler(order?: number): Vector3;
+  getAxis(): Vector3;
+  getAngle(): number;
+}
+
+export declare namespace Quaternion {
+  function fromEuler(euler: Vector3): Quaternion;
 }
 
 export class Plane {
@@ -555,6 +887,20 @@ export class Plane {
   }
 }
 
+export interface Plane {
+  normalized(): Plane;
+  getCenter(): Vector3;
+  isEqualApprox(toPlane: Plane): boolean;
+  isFinite(): boolean;
+  isPointOver(point: Vector3): boolean;
+  distanceTo(point: Vector3): number;
+  hasPoint(point: Vector3, tolerance?: number): boolean;
+  project(point: Vector3): Vector3;
+  intersect3(b: Plane, c: Plane): GodotVariant;
+  intersectsRay(from: Vector3, dir: Vector3): GodotVariant;
+  intersectsSegment(from: Vector3, to: Vector3): GodotVariant;
+}
+
 export class Basis {
   readonly __godotType = "Basis";
 
@@ -572,6 +918,32 @@ export class Basis {
   } {
     return { __godotType: "Basis", x: this.x.toGodotVariant(), y: this.y.toGodotVariant(), z: this.z.toGodotVariant() };
   }
+}
+
+export interface Basis {
+  inverse(): Basis;
+  transposed(): Basis;
+  orthonormalized(): Basis;
+  determinant(): number;
+  rotated(axis: Vector3, angle: number): Basis;
+  scaled(scale: Vector3): Basis;
+  scaledLocal(scale: Vector3): Basis;
+  getScale(): Vector3;
+  getEuler(order?: number): Vector3;
+  tdotx(with_: Vector3): number;
+  tdoty(with_: Vector3): number;
+  tdotz(with_: Vector3): number;
+  slerp(to: Basis, weight: number): Basis;
+  isConformal(): boolean;
+  isEqualApprox(b: Basis): boolean;
+  isFinite(): boolean;
+  getRotationQuaternion(): Quaternion;
+}
+
+export declare namespace Basis {
+  function lookingAt(target: Vector3, up?: Vector3, useModelFront?: boolean): Basis;
+  function fromScale(scale: Vector3): Basis;
+  function fromEuler(euler: Vector3, order?: number): Basis;
 }
 
 export class Transform2D {
@@ -598,6 +970,30 @@ export class Transform2D {
   }
 }
 
+export interface Transform2D {
+  inverse(): Transform2D;
+  affineInverse(): Transform2D;
+  getRotation(): number;
+  getOrigin(): Vector2;
+  getScale(): Vector2;
+  getSkew(): number;
+  orthonormalized(): Transform2D;
+  rotated(angle: number): Transform2D;
+  rotatedLocal(angle: number): Transform2D;
+  scaled(scale: Vector2): Transform2D;
+  scaledLocal(scale: Vector2): Transform2D;
+  translated(offset: Vector2): Transform2D;
+  translatedLocal(offset: Vector2): Transform2D;
+  determinant(): number;
+  basisXform(v: Vector2): Vector2;
+  basisXformInv(v: Vector2): Vector2;
+  interpolateWith(xform: Transform2D, weight: number): Transform2D;
+  isConformal(): boolean;
+  isEqualApprox(xform: Transform2D): boolean;
+  isFinite(): boolean;
+  lookingAt(target?: Vector2): Transform2D;
+}
+
 export class Transform3D {
   readonly __godotType = "Transform3D";
 
@@ -613,6 +1009,23 @@ export class Transform3D {
   } {
     return { __godotType: "Transform3D", basis: this.basis.toGodotVariant(), origin: this.origin.toGodotVariant() };
   }
+}
+
+export interface Transform3D {
+  inverse(): Transform3D;
+  affineInverse(): Transform3D;
+  orthonormalized(): Transform3D;
+  rotated(axis: Vector3, angle: number): Transform3D;
+  rotatedLocal(axis: Vector3, angle: number): Transform3D;
+  scaled(scale: Vector3): Transform3D;
+  scaledLocal(scale: Vector3): Transform3D;
+  translated(offset: Vector3): Transform3D;
+  translatedLocal(offset: Vector3): Transform3D;
+  lookingAt(target: Vector3, up?: Vector3, useModelFront?: boolean): Transform3D;
+  interpolateWith(xform: Transform3D, weight: number): Transform3D;
+  isConformal(): boolean;
+  isEqualApprox(xform: Transform3D): boolean;
+  isFinite(): boolean;
 }
 
 export class Projection {
@@ -640,6 +1053,38 @@ export class Projection {
       w: this.w.toGodotVariant(),
     };
   }
+}
+
+export interface Projection {
+  determinant(): number;
+  perspectiveZnearAdjusted(newZnear: number): Projection;
+  getProjectionPlane(plane: number): Plane;
+  flippedY(): Projection;
+  jitterOffseted(offset: Vector2): Projection;
+  getZFar(): number;
+  getZNear(): number;
+  getAspect(): number;
+  getFov(): number;
+  isOrthogonal(): boolean;
+  getViewportHalfExtents(): Vector2;
+  getFarPlaneHalfExtents(): Vector2;
+  inverse(): Projection;
+  getPixelsPerMeter(forPixelWidth: number): number;
+  getLodMultiplier(): number;
+}
+
+export declare namespace Projection {
+  function createDepthCorrection(flipY: boolean): Projection;
+  function createLightAtlasRect(rect: Rect2): Projection;
+  function createPerspective(fovy: number, aspect: number, zNear: number, zFar: number, flipFov?: boolean): Projection;
+  function createPerspectiveHmd(fovy: number, aspect: number, zNear: number, zFar: number, flipFov: boolean, eye: number, intraocularDist: number, convergenceDist: number): Projection;
+  function createForHmd(eye: number, aspect: number, intraocularDist: number, displayWidth: number, displayToLens: number, oversample: number, zNear: number, zFar: number): Projection;
+  function createOrthogonal(left: number, right: number, bottom: number, top: number, zNear: number, zFar: number): Projection;
+  function createOrthogonalAspect(size: number, aspect: number, zNear: number, zFar: number, flipFov?: boolean): Projection;
+  function createFrustum(left: number, right: number, bottom: number, top: number, zNear: number, zFar: number): Projection;
+  function createFrustumAspect(size: number, aspect: number, offset: Vector2, zNear: number, zFar: number, flipFov?: boolean): Projection;
+  function createFitAabb(aabb: AABB): Projection;
+  function getFovy(fovx: number, aspect: number): number;
 }
 
 const NATIVE_VALUE_PROTOTYPES_PROPERTY = "__godottsxNativeValuePrototypesV1";

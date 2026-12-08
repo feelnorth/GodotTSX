@@ -545,6 +545,7 @@ function buildTrimmedNativeRuntime(options = {}) {
     `v8_backend_root=${v8BackendRoot}`,
     `binding_profile=${bindingProfile}`,
     "strip_symbols=yes",
+    ...(options.projectAotCppPath ? [`project_aot_cpp=${path.resolve(options.projectAotCppPath)}`] : []),
   ];
 
   const buildEnv = {

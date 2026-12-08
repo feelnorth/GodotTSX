@@ -9,6 +9,7 @@
 #include <godot_cpp/variant/packed_string_array.hpp>
 
 #include <cmath>
+#include <cstring>
 #include <limits>
 
 namespace godot {
@@ -205,6 +206,12 @@ Dictionary V8Runtime::install_bytecode_module_factories(
 
     v8::Local<v8::UnboundScript> unbound;
     if (entry.wrapped_utf16_length == 0u) {
+      if (entry.require_sourceless_bytecode) {
+        godottsx_secure_zero_memory(transient_bc.data(), transient_bc.size());
+        transient_bc.clear();
+        last_error = make_error(JSB_BC_ERR("E_740", "v8_bytecode_required", "Sourceless V8 bytecode is required."), entry.module_id);
+        return last_error.duplicate(true);
+      }
       v8::Local<v8::String> code_str;
       const bool str_ok = v8::String::NewFromOneByte(
               v8_isolate,
@@ -391,82 +398,100 @@ bool v8_compile_and_run_encrypted_kernel(
     plain[i] = static_cast<uint8_t>(enc_data[i] ^ mask);
   }
 
-  // Phase 1: Compile into V8 bytecode inside a transient HandleScope so temporary source string dies immediately.
-  {
-    v8::HandleScope temp_scope(v8_isolate);
-    v8::TryCatch temp_tc(v8_isolate);
-    v8::Local<v8::String> temp_src;
-    const bool alloc_ok = v8::String::NewFromOneByte(
-        v8_isolate,
-        plain.data(),
-        v8::NewStringType::kNormal,
-        static_cast<int>(enc_len)).ToLocal(&temp_src);
-    godottsx_secure_zero_memory(plain.data(), plain.size());
-    if (!alloc_ok || temp_src.IsEmpty()) {
-      return false;
+  // Sourceless precompiled V8 CachedData branch ("V8BC" header, Win64):
+  // ZERO JS source code ever enters RAM or V8 Script::source heap, AND zero runtime CreateCodeCache dependency!
+  v8::EscapableHandleScope temp_scope(v8_isolate);
+  v8::TryCatch temp_tc(v8_isolate);
+  if (plain.size() > 16u) {
+    uint32_t magic = 0u;
+    std::memcpy(&magic, plain.data(), sizeof(uint32_t));
+    if (magic == 0x56384243u) {
+      uint32_t utf16_len = 0u;
+      std::memcpy(&utf16_len, plain.data() + 4u, sizeof(uint32_t));
+      if (utf16_len == 0u || utf16_len > 16u * 1024u * 1024u) {
+        return false;
+      }
+      std::vector<uint8_t> blanks(static_cast<size_t>(utf16_len), static_cast<uint8_t>(' '));
+      v8::Local<v8::String> blank_src;
+      if (!v8::String::NewFromOneByte(
+               v8_isolate,
+               blanks.data(),
+               v8::NewStringType::kNormal,
+               static_cast<int>(utf16_len))
+               .ToLocal(&blank_src) ||
+          blank_src.IsEmpty()) {
+        return false;
+      }
+      auto *cached = new v8::ScriptCompiler::CachedData(
+          plain.data() + 8u,
+          static_cast<int>(plain.size() - 8u),
+          v8::ScriptCompiler::CachedData::BufferNotOwned);
+      v8::ScriptOrigin empty_origin(v8::String::Empty(v8_isolate));
+      v8::ScriptCompiler::Source consume_src(blank_src, empty_origin, cached);
+      v8::Local<v8::UnboundScript> bc_unbound;
+      const bool consumed_ok =
+          v8::ScriptCompiler::CompileUnboundScript(
+              v8_isolate,
+              &consume_src,
+              v8::ScriptCompiler::kConsumeCodeCache)
+              .ToLocal(&bc_unbound) &&
+          consume_src.GetCachedData() != nullptr &&
+          !consume_src.GetCachedData()->rejected;
+      godottsx_secure_zero_memory(plain.data(), plain.size());
+      if (!consumed_ok || bc_unbound.IsEmpty()) {
+        return false;
+      }
+      v8::Local<v8::Value> wrapper_val;
+      if (!bc_unbound->BindToCurrentContext()->Run(local_context).ToLocal(&wrapper_val) ||
+          !wrapper_val->IsFunction()) {
+        return false;
+      }
+      v8::Local<v8::Value> undef = v8::Undefined(v8_isolate);
+      v8::Local<v8::Value> argv[3] = { undef, undef, undef };
+      v8::Local<v8::Value> val;
+      if (!wrapper_val.As<v8::Function>()->Call(local_context, local_context->Global(), 3, argv).ToLocal(&val)) {
+        return false;
+      }
+      if (scrub_heap_after) {
+        v8_isolate->LowMemoryNotification();
+      }
+      if (out_result != nullptr) {
+        *out_result = temp_scope.Escape(val);
+      }
+      return true;
     }
-
-    v8::ScriptOrigin empty_origin(v8::String::Empty(v8_isolate));
-    v8::ScriptCompiler::Source compile_src(temp_src, empty_origin);
-    v8::Local<v8::UnboundScript> temp_unbound;
-    if (!v8::ScriptCompiler::CompileUnboundScript(
-            v8_isolate,
-            &compile_src,
-            v8::ScriptCompiler::kEagerCompile)
-            .ToLocal(&temp_unbound)) {
-      return false;
-    }
-    std::unique_ptr<v8::ScriptCompiler::CachedData> cache(
-        v8::ScriptCompiler::CreateCodeCache(temp_unbound));
-    if (!cache || cache->data == nullptr || cache->length <= 0) {
-      return false;
-    }
-    bc_vec.assign(cache->data, cache->data + cache->length);
-    godottsx_secure_zero_memory(
-        const_cast<uint8_t *>(cache->data),
-        static_cast<size_t>(cache->length));
   }
 
+  v8::Local<v8::String> temp_src;
+  const bool alloc_ok = v8::String::NewFromOneByte(
+      v8_isolate,
+      plain.data(),
+      v8::NewStringType::kNormal,
+      static_cast<int>(enc_len)).ToLocal(&temp_src);
+  godottsx_secure_zero_memory(plain.data(), plain.size());
+  if (!alloc_ok || temp_src.IsEmpty()) {
+    return false;
+  }
+
+  v8::ScriptOrigin empty_origin(v8::String::Empty(v8_isolate));
+  v8::ScriptCompiler::Source compile_src(temp_src, empty_origin);
+  v8::Local<v8::UnboundScript> temp_unbound;
+  if (!v8::ScriptCompiler::CompileUnboundScript(
+          v8_isolate,
+          &compile_src,
+          v8::ScriptCompiler::kEagerCompile)
+          .ToLocal(&temp_unbound)) {
+    return false;
+  }
+  v8::Local<v8::Value> val;
+  if (!temp_unbound->BindToCurrentContext()->Run(local_context).ToLocal(&val)) {
+    return false;
+  }
   if (scrub_heap_after) {
     v8_isolate->LowMemoryNotification();
   }
-
-  // Phase 2: Execute via sourceless kConsumeCodeCache backed only by blank spaces (' '), leaving 0 source in V8 heap!
-  std::vector<uint8_t> blanks(enc_len, static_cast<uint8_t>(' '));
-  v8::Local<v8::String> dummy_str;
-  if (!v8::String::NewFromOneByte(
-          v8_isolate,
-          blanks.data(),
-          v8::NewStringType::kNormal,
-          static_cast<int>(enc_len))
-          .ToLocal(&dummy_str)) {
-    return false;
-  }
-
-  v8::ScriptOrigin consume_origin(v8::String::Empty(v8_isolate));
-  auto *cached_data = new v8::ScriptCompiler::CachedData(
-      bc_vec.data(),
-      static_cast<int>(bc_vec.size()),
-      v8::ScriptCompiler::CachedData::BufferNotOwned);
-  v8::ScriptCompiler::Source consume_src(dummy_str, consume_origin, cached_data);
-  v8::Local<v8::UnboundScript> verified_unbound;
-  const bool consumed_ok = v8::ScriptCompiler::CompileUnboundScript(
-      v8_isolate,
-      &consume_src,
-      v8::ScriptCompiler::kConsumeCodeCache).ToLocal(&verified_unbound);
-  const bool rejected =
-      (consume_src.GetCachedData() == nullptr || consume_src.GetCachedData()->rejected);
-  godottsx_secure_zero_memory(bc_vec.data(), bc_vec.size());
-  if (!consumed_ok || rejected) {
-    return false;
-  }
-
-  v8::Local<v8::Value> val;
-  if (!verified_unbound->BindToCurrentContext()->Run(local_context).ToLocal(&val)) {
-    return false;
-  }
   if (out_result != nullptr) {
-    *out_result = val;
+    *out_result = temp_scope.Escape(val);
   }
   return true;
 }

@@ -4984,7 +4984,11 @@ Dictionary V8TypedObjectArena::snapshot() const {
 #endif
   }
   Dictionary result;
+#if GODOTTSX_SHIPPING
+  result["identityLookupBackend"] = "rpm1";
+#else
   result["identityLookupBackend"] = "runtime-pointer-map-v1";
+#endif
   result["identityMapEntryCount"] = int64_t(identity_entry_count);
   result["identityMapPeakCount"] = int64_t(identity_peak_count);
   result["identityMapBucketCount"] = int64_t(identity_bucket_count);
@@ -7793,9 +7797,15 @@ bool V8TypedObjectArena::destroy_validated_raw_engine_record_on_owner_thread(
     (void)query_and_apply_js_owned_node_state(record);
     GodotTSXTypedCallResult primary_error;
     primary_error.error = GodotTSXTypedError::JSB_TYPE_MISMATCH;
+#if GODOTTSX_SHIPPING
+    primary_error.message = destroy_result == GODOTTSX_OBJECT_HOST_OK
+        ? String("E_PD1")
+        : String("E_PD2:") + String::num_int64(destroy_result);
+#else
     primary_error.message = destroy_result == GODOTTSX_OBJECT_HOST_OK
         ? String("Engine Object destruction was cancelled during PREDELETE.")
         : String("Engine Object Host destroy rejected intent: ") + String::num_int64(destroy_result);
+#endif
     (void)rollback_signal_disconnect_transaction(
         signal_transaction,
         primary_error);

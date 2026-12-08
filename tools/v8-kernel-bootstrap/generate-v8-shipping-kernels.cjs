@@ -838,14 +838,11 @@ function buildShippingTypedFlatHelperJs() {
  *   s1 = (((s1 << 13) | (s1 >>> 19)) ^ s0) >>> 0
  *   mask = ((s0 ^ (s1 >>> 7) ^ (s0 >>> 16)) & 0xff)
  */
-function encryptKernelBuffer(asciiText, label) {
-  const plainBuf = Buffer.from(asciiText, "ascii");
-  if (plainBuf.toString("ascii") !== asciiText) {
-    throw new Error(`Non-ASCII byte detected in kernel ${label}`);
-  }
+function encryptRawBuffer(plainBuf, label) {
   const digest = crypto
     .createHmac("sha256", "godottsx-shipping-v8-kernel-stream-v4.2")
-    .update(label + ":" + asciiText)
+    .update(label + ":")
+    .update(plainBuf)
     .digest();
   const seedLo = (digest.readUInt32LE(0) | 1) >>> 0;
   const seedHi = (digest.readUInt32LE(4) | 0x101) >>> 0;
@@ -862,8 +859,15 @@ function encryptKernelBuffer(asciiText, label) {
   return { enc, seedLo, seedHi };
 }
 
-function formatCppByteArray(cppIdent, asciiText) {
-  const { enc, seedLo, seedHi } = encryptKernelBuffer(asciiText, cppIdent);
+function encryptKernelBuffer(asciiText, label) {
+  const plainBuf = Buffer.from(asciiText, "ascii");
+  if (plainBuf.toString("ascii") !== asciiText) {
+    throw new Error(`Non-ASCII byte detected in kernel ${label}`);
+  }
+  return encryptRawBuffer(plainBuf, label);
+}
+
+function formatEncryptedArrayLines(cppIdent, enc, seedLo, seedHi) {
   const lines = [];
   lines.push(`static constexpr uint32_t ${cppIdent}SeedLo = 0x${seedLo.toString(16).padStart(8, "0")}u;`);
   lines.push(`static constexpr uint32_t ${cppIdent}SeedHi = 0x${seedHi.toString(16).padStart(8, "0")}u;`);
@@ -879,7 +883,38 @@ function formatCppByteArray(cppIdent, asciiText) {
   return lines.join("\n");
 }
 
-function renderShippingKernelsInc() {
+function formatWin64BcBlock(cppIdent, win64Entry, tagSuffix) {
+  const bcBuf = win64Entry.bytecode;
+  const winPlain = Buffer.alloc(8 + bcBuf.length);
+  winPlain.writeUInt32LE(0x56384243, 0); // "V8BC" sourceless precompiled CachedData header
+  winPlain.writeUInt32LE(win64Entry.utf16Length >>> 0, 4);
+  bcBuf.copy(winPlain, 8);
+  const bcEnc = encryptRawBuffer(winPlain, `${cppIdent}:${tagSuffix}`);
+  return formatEncryptedArrayLines(cppIdent, bcEnc.enc, bcEnc.seedLo, bcEnc.seedHi);
+}
+
+function formatCppByteArray(cppIdent, asciiText, win64CompactEntry = null, win64SpeedEntry = null) {
+  const jsEnc = encryptKernelBuffer(asciiText, cppIdent);
+  const jsBlock = formatEncryptedArrayLines(cppIdent, jsEnc.enc, jsEnc.seedLo, jsEnc.seedHi);
+  if (!win64CompactEntry || !win64SpeedEntry) {
+    return jsBlock;
+  }
+  const compactBcBlock = formatWin64BcBlock(cppIdent, win64CompactEntry, "win64bc-compact");
+  const speedBcBlock = formatWin64BcBlock(cppIdent, win64SpeedEntry, "win64bc-speed");
+  return [
+    "#if defined(_WIN32) && (defined(_M_X64) || defined(__x86_64__))",
+    "#if GODOTTSX_NATIVE_CALL_SPEED",
+    speedBcBlock,
+    "#else",
+    compactBcBlock,
+    "#endif",
+    "#else",
+    jsBlock,
+    "#endif",
+  ].join("\n");
+}
+
+function buildKernelDefinitions() {
   const fastSuite = transpileTsKernel("v8_fast_suite_kernel.ts");
   const consoleCapture = transpileTsKernel("v8_console_capture_kernel.ts");
   const consoleFallback = mangleAndMinifyKernelJs(
@@ -933,9 +968,55 @@ function renderShippingKernelsInc() {
   const workerBoot = buildShippingWorkerBootstrapJs();
   const typedFlatHelper = buildShippingTypedFlatHelperJs();
 
+  const kernels = [
+    { cppIdent: "kFastSuiteKernel", js: fastSuite, isExpr: true },
+    { cppIdent: "kConsoleCaptureKernel", js: consoleCapture, isExpr: true },
+    { cppIdent: "kConsoleCaptureFallback", js: consoleFallback, isExpr: false },
+    { cppIdent: "kCoreBootstrap", js: coreBoot, isExpr: false },
+    { cppIdent: "kHostBootstrapCompact", js: hostBootCompact, isExpr: false },
+    { cppIdent: "kHostBootstrapSpeed", js: hostBootSpeed, isExpr: false },
+    { cppIdent: "kWorkerBootstrap", js: workerBoot, isExpr: false },
+    { cppIdent: "kTypedFlatHelper", js: typedFlatHelper, isExpr: true },
+  ];
+  const digestHex = crypto
+    .createHash("sha256")
+    .update("v8-13.6.233.17-win64-sourceless-bc-dual-profile-v2\n", "utf8")
+    .update(kernels.map((k) => `${k.cppIdent}:${k.isExpr ? "expr" : "stmt"}:${k.js}`).join("\n---\n"), "utf8")
+    .digest("hex");
+  return { kernels, digestHex };
+}
+
+function compileWin64KernelBytecodesForProfile(kernels, profile) {
+  const {
+    compileBytecodeAndMetadataViaGodot,
+    resolveGodotEditorExecutable,
+    resolveWindowsCompilerDllPath,
+  } = require("../godottsx-bundle-crypto/godottsx-bundle-crypto.cjs");
+  const demoDir = path.join(root, "godot-js-bridge-demo");
+  const godotBin = resolveGodotEditorExecutable("", root);
+  const compilerDllPath = resolveWindowsCompilerDllPath(root, demoDir, profile);
+  const modulesToCompile = kernels.map((k) => ({
+    moduleId: "",
+    source: k.isExpr ? `return (${k.js});` : `${k.js};`,
+  }));
+  const compiled = compileBytecodeAndMetadataViaGodot({
+    godotBin,
+    compilerDllPath,
+    modulesToCompile,
+    tsFilesToInspect: [],
+    workParentDir: path.join(root, ".generated-checks"),
+  });
+  if (!compiled || !Array.isArray(compiled.bytecodeModules) || compiled.bytecodeModules.length !== kernels.length) {
+    throw new Error(`Failed to precompile Windows x64 V8 (${profile}) shipping kernel bytecodes.`);
+  }
+  return compiled.bytecodeModules;
+}
+
+function renderShippingKernelsInc(kernels, digestHex, compactBytecodes, speedBytecodes) {
   const header = [
     "// Auto-generated by tools/v8-kernel-bootstrap/generate-v8-shipping-kernels.cjs.",
-    "// Encrypted, lexically-mangled JS runtime kernels for GODOTTSX_SHIPPING=1.",
+    "// Encrypted sourceless V8 CachedData (Win64 compact + speed) & mangled JS fallback kernels for GODOTTSX_SHIPPING=1.",
+    `// KernelJsSourceSha256: ${digestHex}`,
     "// Do not edit by hand.",
     "#pragma once",
     "#include <cstddef>",
@@ -944,41 +1025,49 @@ function renderShippingKernelsInc() {
     "namespace godot {",
     "namespace shipping_kernels {",
     "",
-    formatCppByteArray("kFastSuiteKernel", fastSuite),
-    "",
-    formatCppByteArray("kConsoleCaptureKernel", consoleCapture),
-    "",
-    formatCppByteArray("kConsoleCaptureFallback", consoleFallback),
-    "",
-    formatCppByteArray("kCoreBootstrap", coreBoot),
-    "",
-    formatCppByteArray("kHostBootstrapCompact", hostBootCompact),
-    "",
-    formatCppByteArray("kHostBootstrapSpeed", hostBootSpeed),
-    "",
-    formatCppByteArray("kWorkerBootstrap", workerBoot),
-    "",
-    formatCppByteArray("kTypedFlatHelper", typedFlatHelper),
-    "",
-    "} // namespace shipping_kernels",
-    "} // namespace godot",
-    "",
   ];
+  kernels.forEach((k, idx) => {
+    header.push(
+      formatCppByteArray(
+        k.cppIdent,
+        k.js,
+        compactBytecodes ? compactBytecodes[idx] : null,
+        speedBytecodes ? speedBytecodes[idx] : null,
+      ),
+      "",
+    );
+  });
+  header.push("} // namespace shipping_kernels", "} // namespace godot", "");
   return header.join("\n");
 }
 
 function main() {
   const checkOnly = process.argv.includes("--check");
-  const rendered = renderShippingKernelsInc();
+  const { kernels, digestHex } = buildKernelDefinitions();
   if (checkOnly) {
     if (!fs.existsSync(outIncPath)) {
       throw new Error(`Missing generated shipping kernel include: ${path.relative(root, outIncPath)}`);
     }
     const existing = fs.readFileSync(outIncPath, "utf8").replace(/\r\n/g, "\n");
-    if (existing !== rendered) {
-      throw new Error(`Stale generated shipping kernel include: ${path.relative(root, outIncPath)}`);
+    if (!existing.includes(`// KernelJsSourceSha256: ${digestHex}`)) {
+      throw new Error(`Stale generated shipping kernel include (digest mismatch): ${path.relative(root, outIncPath)}`);
+    }
+    if (
+      !existing.includes("#if defined(_WIN32) && (defined(_M_X64) || defined(__x86_64__))") ||
+      !existing.includes("#if GODOTTSX_NATIVE_CALL_SPEED")
+    ) {
+      throw new Error(`Shipping kernel include missing Win64 dual-profile V8 bytecode branch: ${path.relative(root, outIncPath)}`);
+    }
+    for (const k of kernels) {
+      const expectedJsBlock = formatCppByteArray(k.cppIdent, k.js, null, null);
+      if (!existing.includes(expectedJsBlock)) {
+        throw new Error(`Stale JS fallback block for ${k.cppIdent} in ${path.relative(root, outIncPath)}`);
+      }
     }
   } else {
+    const compactBytecodes = compileWin64KernelBytecodesForProfile(kernels, "compact");
+    const speedBytecodes = compileWin64KernelBytecodesForProfile(kernels, "speed");
+    const rendered = renderShippingKernelsInc(kernels, digestHex, compactBytecodes, speedBytecodes);
     fs.writeFileSync(outIncPath, rendered, "utf8");
   }
   console.log(`v8_shipping_kernels:${checkOnly ? "verified" : "generated"}:7`);

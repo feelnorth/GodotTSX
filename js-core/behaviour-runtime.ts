@@ -745,6 +745,7 @@ function createFastFactoryRunner(factory: GodotJsBehaviourFactory): FastFactoryR
       slotIdx: hasFastSlot ? slotIdx : undefined,
       hooklessReady: false,
       _jsbUpdClean: 0,
+      _jsbPhysClean: 0,
       _jsbExitClean: 0,
       _jsbDestroyClean: 0,
     };
@@ -1021,6 +1022,7 @@ interface RegisteredBehaviour {
   hooklessReady?: boolean;
   inMap?: boolean;
   _jsbUpdClean?: number;
+  _jsbPhysClean?: number;
   _jsbExitClean?: number;
   _jsbDestroyClean?: number;
 }

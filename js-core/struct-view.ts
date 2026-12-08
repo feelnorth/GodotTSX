@@ -1,3 +1,6 @@
+import { Vector2, Vector3 } from "./godot-typed-api.js";
+import { GODOT_TYPED_CLASS_IDS, GODOT_TYPED_METHOD_IDS } from "./generated/godot.typed.ids.js";
+
 export type StructScalarType =
   | "f32"
   | "f64"
@@ -10,16 +13,40 @@ export type StructScalarType =
 
 export type StructSchemaSpec = Readonly<Record<string, StructScalarType>>;
 
-export type StructFieldValues<TSchema extends StructSchemaSpec> = {
+export type StructSchemaOrType = StructSchemaSpec | { readonly schema: StructSchemaSpec };
+
+export type ExtractStructSchema<T extends StructSchemaOrType> =
+  T extends { readonly schema: infer S extends StructSchemaSpec }
+    ? S
+    : T extends StructSchemaSpec
+      ? T
+      : never;
+
+export type StructFieldValuesForSchema<TSchema extends StructSchemaSpec> = {
   -readonly [K in keyof TSchema]: number;
 };
+
+export type StructFieldValues<TSchema extends StructSchemaOrType> =
+  TSchema extends { readonly schema: infer S extends StructSchemaSpec }
+    ? StructFieldValuesForSchema<S>
+    : TSchema extends StructSchemaSpec
+      ? StructFieldValuesForSchema<TSchema>
+      : never;
 
 export interface StructCursorBase {
   readonly index: number;
   bind(index: number): this;
 }
 
-export type StructCursor<TSchema extends StructSchemaSpec> = StructCursorBase & StructFieldValues<TSchema>;
+export type StructCursorForSchema<TSchema extends StructSchemaSpec> = StructCursorBase &
+  StructFieldValuesForSchema<TSchema>;
+
+export type StructCursor<TSchema extends StructSchemaOrType> =
+  TSchema extends { readonly schema: infer S extends StructSchemaSpec }
+    ? StructCursorForSchema<S>
+    : TSchema extends StructSchemaSpec
+      ? StructCursorForSchema<TSchema>
+      : never;
 
 export interface StructFieldLayout {
   readonly name: string;
@@ -40,7 +67,7 @@ export interface StructAllocateOptions {
   readonly shared?: boolean;
 }
 
-export interface StructArrayView<TSchema extends StructSchemaSpec> {
+export interface StructArrayViewForSchema<TSchema extends StructSchemaSpec> {
   readonly length: number;
   readonly byteStride: number;
   readonly byteOffset: number;
@@ -48,21 +75,28 @@ export interface StructArrayView<TSchema extends StructSchemaSpec> {
   readonly buffer: ArrayBufferLike;
   readonly bytes: Uint8Array;
   readonly layout: StructLayoutInfo;
-  cursor(initialIndex?: number): StructCursor<TSchema>;
+  cursor(initialIndex?: number): StructCursorForSchema<TSchema>;
   getField<K extends keyof TSchema & string>(index: number, field: K): number;
   setField<K extends keyof TSchema & string>(index: number, field: K, value: number): void;
-  readInto(index: number, target: Partial<StructFieldValues<TSchema>>): StructFieldValues<TSchema>;
-  writeFrom(index: number, values: Partial<StructFieldValues<TSchema>>): void;
-  copyElement(dstIndex: number, srcView: StructArrayView<TSchema>, srcIndex: number): void;
+  readInto(index: number, target: Partial<StructFieldValuesForSchema<TSchema>>): StructFieldValuesForSchema<TSchema>;
+  writeFrom(index: number, values: Partial<StructFieldValuesForSchema<TSchema>>): void;
+  copyElement(dstIndex: number, srcView: StructArrayViewForSchema<TSchema>, srcIndex: number): void;
 }
+
+export type StructArrayView<TSchema extends StructSchemaOrType> =
+  TSchema extends { readonly schema: infer S extends StructSchemaSpec }
+    ? StructArrayViewForSchema<S>
+    : TSchema extends StructSchemaSpec
+      ? StructArrayViewForSchema<TSchema>
+      : never;
 
 export interface DefinedStructType<TSchema extends StructSchemaSpec> {
   readonly schema: TSchema;
   readonly layout: StructLayoutInfo;
   readonly byteStride: number;
   readonly alignment: number;
-  allocate(count: number, options?: StructAllocateOptions): StructArrayView<TSchema>;
-  over(source: ArrayBufferLike | ArrayBufferView, count?: number, byteOffset?: number): StructArrayView<TSchema>;
+  allocate(count: number, options?: StructAllocateOptions): StructArrayViewForSchema<TSchema>;
+  over(source: ArrayBufferLike | ArrayBufferView, count?: number, byteOffset?: number): StructArrayViewForSchema<TSchema>;
 }
 
 const SCALAR_TYPE_META: Record<
@@ -141,7 +175,7 @@ export function defineStruct<const TSchema extends StructSchemaSpec>(
     source: ArrayBufferLike | ArrayBufferView,
     explicitCount?: number,
     explicitByteOffset = 0,
-  ): StructArrayView<TSchema> {
+  ): StructArrayViewForSchema<TSchema> {
     let buffer: ArrayBufferLike;
     let baseByteOffset: number;
     let availableBytes: number;
@@ -301,7 +335,7 @@ export function defineStruct<const TSchema extends StructSchemaSpec>(
       });
     }
 
-    const viewObj: StructArrayView<TSchema> = {
+    const viewObj: StructArrayViewForSchema<TSchema> = {
       length: count,
       byteStride,
       byteOffset: baseByteOffset,
@@ -310,14 +344,14 @@ export function defineStruct<const TSchema extends StructSchemaSpec>(
       bytes,
       layout,
 
-      cursor(initialIndex = 0): StructCursor<TSchema> {
+      cursor(initialIndex = 0): StructCursorForSchema<TSchema> {
         const c = Object.create(cursorProto) as { _idx: number; _bOff: number; bind(i: number): unknown };
         c._idx = 0;
         c._bOff = 0;
         if (count > 0 || initialIndex !== 0) {
           c.bind(initialIndex);
         }
-        return c as unknown as StructCursor<TSchema>;
+        return c as unknown as StructCursorForSchema<TSchema>;
       },
 
       getField<K extends keyof TSchema & string>(index: number, field: K): number {
@@ -332,15 +366,15 @@ export function defineStruct<const TSchema extends StructSchemaSpec>(
         writeFieldRaw(index, f, value);
       },
 
-      readInto(index: number, target: Partial<StructFieldValues<TSchema>>): StructFieldValues<TSchema> {
+      readInto(index: number, target: Partial<StructFieldValuesForSchema<TSchema>>): StructFieldValuesForSchema<TSchema> {
         const out = target as Record<string, number>;
         for (const f of fields) {
           out[f.name] = readFieldRaw(index, f);
         }
-        return out as StructFieldValues<TSchema>;
+        return out as StructFieldValuesForSchema<TSchema>;
       },
 
-      writeFrom(index: number, values: Partial<StructFieldValues<TSchema>>): void {
+      writeFrom(index: number, values: Partial<StructFieldValuesForSchema<TSchema>>): void {
         const src = values as Record<string, number | undefined>;
         for (const f of fields) {
           const v = src[f.name];
@@ -350,7 +384,7 @@ export function defineStruct<const TSchema extends StructSchemaSpec>(
         }
       },
 
-      copyElement(dstIndex: number, srcView: StructArrayView<TSchema>, srcIndex: number): void {
+      copyElement(dstIndex: number, srcView: StructArrayViewForSchema<TSchema>, srcIndex: number): void {
         if (srcView.byteStride !== byteStride) {
           throw new TypeError("Cannot copyElement between incompatible struct layouts.");
         }
@@ -391,7 +425,7 @@ export function defineStruct<const TSchema extends StructSchemaSpec>(
     byteStride,
     alignment: maxAlign,
 
-    allocate(count: number, options?: StructAllocateOptions): StructArrayView<TSchema> {
+    allocate(count: number, options?: StructAllocateOptions): StructArrayViewForSchema<TSchema> {
       const n = Math.max(0, Math.trunc(count));
       const totalBytes = n * byteStride;
       const useShared = Boolean(options?.shared) && typeof SharedArrayBuffer === "function";
@@ -399,8 +433,527 @@ export function defineStruct<const TSchema extends StructSchemaSpec>(
       return createView(buf, n, 0);
     },
 
-    over(source: ArrayBufferLike | ArrayBufferView, count?: number, byteOffset = 0): StructArrayView<TSchema> {
+    over(source: ArrayBufferLike | ArrayBufferView, count?: number, byteOffset = 0): StructArrayViewForSchema<TSchema> {
       return createView(source, count, byteOffset);
     },
   });
+}
+
+// ---------------------------------------------------------------------------
+// Generic Zero-GC Batch Scene Transform Synchronizers (TransformBatch3D / 2D)
+// Bridges contiguous Float32Array / Float64Array or defineStruct buffers to
+// Godot Node3D / Node2D / Control instances in ONE JS -> C++ boundary crossing.
+// ---------------------------------------------------------------------------
+
+interface FastVectorBatchBridge {
+  bsv3?(
+    nodes: readonly unknown[],
+    declCid: number,
+    mid: number,
+    coords: Float32Array | Float64Array,
+    count: number,
+    strideElems: number,
+    offsetElems: number,
+    batchId?: number,
+    topologyVersion?: number,
+  ): number;
+  bsv2?(
+    nodes: readonly unknown[],
+    declCid: number,
+    mid: number,
+    coords: Float32Array | Float64Array,
+    count: number,
+    strideElems: number,
+    offsetElems: number,
+    batchId?: number,
+    topologyVersion?: number,
+  ): number;
+}
+
+function getFastVectorBatchBridge(): FastVectorBatchBridge | undefined {
+  return (globalThis as { __jsb_vf?: FastVectorBatchBridge }).__jsb_vf;
+}
+
+export type Transform3DTargetKind = "position" | "globalPosition" | "rotation" | "scale";
+export type Transform2DTargetKind = "position" | "globalPosition" | "scale";
+
+export interface BatchNode3DLike {
+  position?: Vector3;
+  globalPosition?: Vector3;
+  rotation?: Vector3;
+  scale?: Vector3;
+  setPosition?(value: Vector3): void;
+  setGlobalPosition?(value: Vector3): void;
+  setRotation?(value: Vector3): void;
+  setScale?(value: Vector3): void;
+}
+
+export interface BatchNode2DLike {
+  position?: Vector2;
+  globalPosition?: Vector2;
+  scale?: Vector2;
+  setPosition?(value: Vector2): void;
+  setGlobalPosition?(value: Vector2): void;
+  setScale?(value: Vector2): void;
+}
+
+const NODE3D_CID: number = (GODOT_TYPED_CLASS_IDS as Record<string, number>).Node3D ?? 0;
+const NODE3D_METHOD_IDS: Readonly<Record<Transform3DTargetKind, number>> = Object.freeze({
+  position: (GODOT_TYPED_METHOD_IDS as Record<string, number>)["Node3D.set_position"] ?? 0,
+  globalPosition: (GODOT_TYPED_METHOD_IDS as Record<string, number>)["Node3D.set_global_position"] ?? 0,
+  rotation: (GODOT_TYPED_METHOD_IDS as Record<string, number>)["Node3D.set_rotation"] ?? 0,
+  scale: (GODOT_TYPED_METHOD_IDS as Record<string, number>)["Node3D.set_scale"] ?? 0,
+});
+
+const NODE2D_CID: number = (GODOT_TYPED_CLASS_IDS as Record<string, number>).Node2D ?? 0;
+const NODE2D_METHOD_IDS: Readonly<Record<Transform2DTargetKind, number>> = Object.freeze({
+  position: (GODOT_TYPED_METHOD_IDS as Record<string, number>)["Node2D.set_position"] ?? 0,
+  globalPosition: (GODOT_TYPED_METHOD_IDS as Record<string, number>)["Node2D.set_global_position"] ?? 0,
+  scale: (GODOT_TYPED_METHOD_IDS as Record<string, number>)["Node2D.set_scale"] ?? 0,
+});
+
+function applySlowFallback3D(
+  nodes: readonly BatchNode3DLike[],
+  coords: Float32Array | Float64Array,
+  startIdx: number,
+  endIdx: number,
+  stride: number,
+  offset: number,
+  target: Transform3DTargetKind,
+): void {
+  for (let i = startIdx; i < endIdx; i += 1) {
+    const node = nodes[i];
+    if (!node) continue;
+    const base = i * stride + offset;
+    const v = new Vector3(coords[base], coords[base + 1], coords[base + 2]);
+    if (target === "position") {
+      if (typeof node.setPosition === "function") node.setPosition(v);
+      else node.position = v;
+    } else if (target === "globalPosition") {
+      if (typeof node.setGlobalPosition === "function") node.setGlobalPosition(v);
+      else node.globalPosition = v;
+    } else if (target === "rotation") {
+      if (typeof node.setRotation === "function") node.setRotation(v);
+      else node.rotation = v;
+    } else {
+      if (typeof node.setScale === "function") node.setScale(v);
+      else node.scale = v;
+    }
+  }
+}
+
+function applySlowFallback2D(
+  nodes: readonly BatchNode2DLike[],
+  coords: Float32Array | Float64Array,
+  startIdx: number,
+  endIdx: number,
+  stride: number,
+  offset: number,
+  target: Transform2DTargetKind,
+): void {
+  for (let i = startIdx; i < endIdx; i += 1) {
+    const node = nodes[i];
+    if (!node) continue;
+    const base = i * stride + offset;
+    const v = new Vector2(coords[base], coords[base + 1]);
+    if (target === "position") {
+      if (typeof node.setPosition === "function") node.setPosition(v);
+      else node.position = v;
+    } else if (target === "globalPosition") {
+      if (typeof node.setGlobalPosition === "function") node.setGlobalPosition(v);
+      else node.globalPosition = v;
+    } else {
+      if (typeof node.setScale === "function") node.setScale(v);
+      else node.scale = v;
+    }
+  }
+}
+
+function unwrapFastBatchReceiver(node: unknown): unknown {
+  if (node !== null && typeof node === "object") {
+    const raw = (node as { nativeObject?: unknown }).nativeObject;
+    if (raw !== null && raw !== undefined) return raw;
+  }
+  return node;
+}
+
+let nextTransformBatchId = 0;
+
+function allocTransformBatchId(): number {
+  nextTransformBatchId = (nextTransformBatchId + 1) >>> 0;
+  if (nextTransformBatchId === 0) nextTransformBatchId = 1;
+  return nextTransformBatchId;
+}
+
+export class TransformBatch3D<TNode extends BatchNode3DLike = BatchNode3DLike> {
+  readonly nodes: TNode[] = [];
+  coords: Float32Array;
+  private readonly batchId: number = allocTransformBatchId();
+  private topologyVersion = 1;
+  private readonly nativeTargets: unknown[] = [];
+  private cachedStructBuf: ArrayBufferLike | null = null;
+  private cachedStructByteOffset = -1;
+  private cachedStructByteLen = -1;
+  private cachedStructF32: Float32Array | null = null;
+  private cachedStructF64: Float64Array | null = null;
+
+  constructor(initialCapacity = 256) {
+    const cap = Math.max(16, Math.trunc(initialCapacity));
+    this.coords = new Float32Array(cap * 3);
+  }
+
+  static fromNodes<T extends BatchNode3DLike>(nodes: readonly T[]): TransformBatch3D<T> {
+    const batch = new TransformBatch3D<T>(Math.max(16, nodes.length));
+    for (let i = 0; i < nodes.length; i += 1) {
+      batch.add(nodes[i]);
+    }
+    return batch;
+  }
+
+  get length(): number {
+    return this.nodes.length;
+  }
+
+  private ensureCapacity(minCount: number): void {
+    const needed = minCount * 3;
+    if (needed <= this.coords.length) return;
+    let nextLen = Math.max(48, this.coords.length * 2);
+    while (nextLen < needed) nextLen *= 2;
+    const next = new Float32Array(nextLen);
+    next.set(this.coords);
+    this.coords = next;
+  }
+
+  add(node: TNode, x = 0, y = 0, z = 0): number {
+    const idx = this.nodes.length;
+    this.ensureCapacity(idx + 1);
+    this.nodes.push(node);
+    this.nativeTargets.push(unwrapFastBatchReceiver(node));
+    this.topologyVersion = ((this.topologyVersion + 1) >>> 0) || 1;
+    const o = idx * 3;
+    this.coords[o] = x;
+    this.coords[o + 1] = y;
+    this.coords[o + 2] = z;
+    return idx;
+  }
+
+  setAt(index: number, x: number, y: number, z: number): void {
+    const o = (index | 0) * 3;
+    this.coords[o] = x;
+    this.coords[o + 1] = y;
+    this.coords[o + 2] = z;
+  }
+
+  removeAtSwap(index: number): TNode | undefined {
+    const n = this.nodes.length;
+    if (index < 0 || index >= n) return undefined;
+    const removed = this.nodes[index];
+    const last = n - 1;
+    if (index !== last) {
+      this.nodes[index] = this.nodes[last];
+      this.nativeTargets[index] = this.nativeTargets[last];
+      const dst = index * 3;
+      const src = last * 3;
+      this.coords[dst] = this.coords[src];
+      this.coords[dst + 1] = this.coords[src + 1];
+      this.coords[dst + 2] = this.coords[src + 2];
+    }
+    this.nodes.pop();
+    this.nativeTargets.pop();
+    this.topologyVersion = ((this.topologyVersion + 1) >>> 0) || 1;
+    return removed;
+  }
+
+  clear(): void {
+    this.nodes.length = 0;
+    this.nativeTargets.length = 0;
+    this.topologyVersion = ((this.topologyVersion + 1) >>> 0) || 1;
+  }
+
+  flush(target: Transform3DTargetKind = "position", explicitCount?: number): void {
+    const n = explicitCount !== undefined
+      ? Math.min(this.nodes.length, Math.max(0, Math.trunc(explicitCount)))
+      : this.nodes.length;
+    if (n === 0) return;
+    const mid = NODE3D_METHOD_IDS[target];
+    const vf = getFastVectorBatchBridge();
+    if (vf && typeof vf.bsv3 === "function" && NODE3D_CID !== 0 && mid !== 0) {
+      const done = vf.bsv3(this.nativeTargets, NODE3D_CID, mid, this.coords, n, 3, 0, this.batchId, this.topologyVersion);
+      if (done >= n) return;
+      applySlowFallback3D(this.nodes, this.coords, Math.max(0, done), n, 3, 0, target);
+      return;
+    }
+    applySlowFallback3D(this.nodes, this.coords, 0, n, 3, 0, target);
+  }
+
+  flushPositions(count?: number): void {
+    this.flush("position", count);
+  }
+
+  flushGlobalPositions(count?: number): void {
+    this.flush("globalPosition", count);
+  }
+
+  flushRotations(count?: number): void {
+    this.flush("rotation", count);
+  }
+
+  flushScales(count?: number): void {
+    this.flush("scale", count);
+  }
+
+  syncFromStruct<TSchema extends StructSchemaSpec>(
+    view: StructArrayViewForSchema<TSchema>,
+    firstComponentField: keyof TSchema & string,
+    explicitCount?: number,
+    target: Transform3DTargetKind = "position",
+  ): void {
+    const n = explicitCount !== undefined
+      ? Math.min(this.nodes.length, view.length, Math.max(0, Math.trunc(explicitCount)))
+      : Math.min(this.nodes.length, view.length);
+    if (n === 0) return;
+    const fields = view.layout.fields;
+    let fIdx = -1;
+    for (let i = 0; i < fields.length; i += 1) {
+      if (fields[i].name === firstComponentField) {
+        fIdx = i;
+        break;
+      }
+    }
+    if (fIdx < 0 || fIdx + 2 >= fields.length) {
+      throw new TypeError(`TransformBatch3D.syncFromStruct requires 3 consecutive f32/f64 fields starting at "${firstComponentField}".`);
+    }
+    const f0 = fields[fIdx];
+    const f1 = fields[fIdx + 1];
+    const f2 = fields[fIdx + 2];
+    const isF32 = f0.type === "f32" && f1.type === "f32" && f2.type === "f32" &&
+      f1.byteOffset === f0.byteOffset + 4 && f2.byteOffset === f0.byteOffset + 8;
+    const isF64 = f0.type === "f64" && f1.type === "f64" && f2.type === "f64" &&
+      f1.byteOffset === f0.byteOffset + 8 && f2.byteOffset === f0.byteOffset + 16;
+    if (!isF32 && !isF64) {
+      throw new TypeError(`TransformBatch3D.syncFromStruct requires 3 contiguous f32 or f64 fields starting at "${firstComponentField}".`);
+    }
+
+    const elemSize = isF32 ? 4 : 8;
+    if ((view.byteOffset & (elemSize - 1)) === 0 && (view.byteStride & (elemSize - 1)) === 0) {
+      if (
+        this.cachedStructBuf !== view.buffer ||
+        this.cachedStructByteOffset !== view.byteOffset ||
+        this.cachedStructByteLen !== view.byteLength
+      ) {
+        this.cachedStructBuf = view.buffer;
+        this.cachedStructByteOffset = view.byteOffset;
+        this.cachedStructByteLen = view.byteLength;
+        this.cachedStructF32 = (view.byteOffset & 3) === 0 && (view.byteLength & 3) === 0
+          ? new Float32Array(view.buffer, view.byteOffset, view.byteLength >>> 2)
+          : null;
+        this.cachedStructF64 = (view.byteOffset & 7) === 0 && (view.byteLength & 7) === 0
+          ? new Float64Array(view.buffer, view.byteOffset, view.byteLength >>> 3)
+          : null;
+      }
+      const typedView = isF32 ? this.cachedStructF32! : this.cachedStructF64!;
+      const strideElems = view.byteStride / elemSize;
+      const offsetElems = f0.byteOffset / elemSize;
+      const mid = NODE3D_METHOD_IDS[target];
+      const vf = getFastVectorBatchBridge();
+      if (vf && typeof vf.bsv3 === "function" && NODE3D_CID !== 0 && mid !== 0) {
+        const done = vf.bsv3(this.nativeTargets, NODE3D_CID, mid, typedView, n, strideElems, offsetElems, this.batchId, this.topologyVersion);
+        if (done >= n) return;
+        applySlowFallback3D(this.nodes, typedView, Math.max(0, done), n, strideElems, offsetElems, target);
+        return;
+      }
+      applySlowFallback3D(this.nodes, typedView, 0, n, strideElems, offsetElems, target);
+      return;
+    }
+
+    this.ensureCapacity(n);
+    for (let i = 0; i < n; i += 1) {
+      const o = i * 3;
+      this.coords[o] = view.getField(i, f0.name as keyof TSchema & string);
+      this.coords[o + 1] = view.getField(i, f1.name as keyof TSchema & string);
+      this.coords[o + 2] = view.getField(i, f2.name as keyof TSchema & string);
+    }
+    this.flush(target, n);
+  }
+}
+
+export class TransformBatch2D<TNode extends BatchNode2DLike = BatchNode2DLike> {
+  readonly nodes: TNode[] = [];
+  coords: Float32Array;
+  private readonly batchId: number = allocTransformBatchId();
+  private topologyVersion = 1;
+  private readonly nativeTargets: unknown[] = [];
+  private cachedStructBuf: ArrayBufferLike | null = null;
+  private cachedStructByteOffset = -1;
+  private cachedStructByteLen = -1;
+  private cachedStructF32: Float32Array | null = null;
+  private cachedStructF64: Float64Array | null = null;
+
+  constructor(initialCapacity = 256) {
+    const cap = Math.max(16, Math.trunc(initialCapacity));
+    this.coords = new Float32Array(cap * 2);
+  }
+
+  static fromNodes<T extends BatchNode2DLike>(nodes: readonly T[]): TransformBatch2D<T> {
+    const batch = new TransformBatch2D<T>(Math.max(16, nodes.length));
+    for (let i = 0; i < nodes.length; i += 1) {
+      batch.add(nodes[i]);
+    }
+    return batch;
+  }
+
+  get length(): number {
+    return this.nodes.length;
+  }
+
+  private ensureCapacity(minCount: number): void {
+    const needed = minCount * 2;
+    if (needed <= this.coords.length) return;
+    let nextLen = Math.max(32, this.coords.length * 2);
+    while (nextLen < needed) nextLen *= 2;
+    const next = new Float32Array(nextLen);
+    next.set(this.coords);
+    this.coords = next;
+  }
+
+  add(node: TNode, x = 0, y = 0): number {
+    const idx = this.nodes.length;
+    this.ensureCapacity(idx + 1);
+    this.nodes.push(node);
+    this.nativeTargets.push(unwrapFastBatchReceiver(node));
+    this.topologyVersion = ((this.topologyVersion + 1) >>> 0) || 1;
+    const o = idx * 2;
+    this.coords[o] = x;
+    this.coords[o + 1] = y;
+    return idx;
+  }
+
+  setAt(index: number, x: number, y: number): void {
+    const o = (index | 0) * 2;
+    this.coords[o] = x;
+    this.coords[o + 1] = y;
+  }
+
+  removeAtSwap(index: number): TNode | undefined {
+    const n = this.nodes.length;
+    if (index < 0 || index >= n) return undefined;
+    const removed = this.nodes[index];
+    const last = n - 1;
+    if (index !== last) {
+      this.nodes[index] = this.nodes[last];
+      this.nativeTargets[index] = this.nativeTargets[last];
+      const dst = index * 2;
+      const src = last * 2;
+      this.coords[dst] = this.coords[src];
+      this.coords[dst + 1] = this.coords[src + 1];
+    }
+    this.nodes.pop();
+    this.nativeTargets.pop();
+    this.topologyVersion = ((this.topologyVersion + 1) >>> 0) || 1;
+    return removed;
+  }
+
+  clear(): void {
+    this.nodes.length = 0;
+    this.nativeTargets.length = 0;
+    this.topologyVersion = ((this.topologyVersion + 1) >>> 0) || 1;
+  }
+
+  flush(target: Transform2DTargetKind = "position", explicitCount?: number): void {
+    const n = explicitCount !== undefined
+      ? Math.min(this.nodes.length, Math.max(0, Math.trunc(explicitCount)))
+      : this.nodes.length;
+    if (n === 0) return;
+    const mid = NODE2D_METHOD_IDS[target];
+    const vf = getFastVectorBatchBridge();
+    if (vf && typeof vf.bsv2 === "function" && NODE2D_CID !== 0 && mid !== 0) {
+      const done = vf.bsv2(this.nativeTargets, NODE2D_CID, mid, this.coords, n, 2, 0, this.batchId, this.topologyVersion);
+      if (done >= n) return;
+      applySlowFallback2D(this.nodes, this.coords, Math.max(0, done), n, 2, 0, target);
+      return;
+    }
+    applySlowFallback2D(this.nodes, this.coords, 0, n, 2, 0, target);
+  }
+
+  flushPositions(count?: number): void {
+    this.flush("position", count);
+  }
+
+  flushGlobalPositions(count?: number): void {
+    this.flush("globalPosition", count);
+  }
+
+  flushScales(count?: number): void {
+    this.flush("scale", count);
+  }
+
+  syncFromStruct<TSchema extends StructSchemaSpec>(
+    view: StructArrayViewForSchema<TSchema>,
+    firstComponentField: keyof TSchema & string,
+    explicitCount?: number,
+    target: Transform2DTargetKind = "position",
+  ): void {
+    const n = explicitCount !== undefined
+      ? Math.min(this.nodes.length, view.length, Math.max(0, Math.trunc(explicitCount)))
+      : Math.min(this.nodes.length, view.length);
+    if (n === 0) return;
+    const fields = view.layout.fields;
+    let fIdx = -1;
+    for (let i = 0; i < fields.length; i += 1) {
+      if (fields[i].name === firstComponentField) {
+        fIdx = i;
+        break;
+      }
+    }
+    if (fIdx < 0 || fIdx + 1 >= fields.length) {
+      throw new TypeError(`TransformBatch2D.syncFromStruct requires 2 consecutive f32/f64 fields starting at "${firstComponentField}".`);
+    }
+    const f0 = fields[fIdx];
+    const f1 = fields[fIdx + 1];
+    const isF32 = f0.type === "f32" && f1.type === "f32" && f1.byteOffset === f0.byteOffset + 4;
+    const isF64 = f0.type === "f64" && f1.type === "f64" && f1.byteOffset === f0.byteOffset + 8;
+    if (!isF32 && !isF64) {
+      throw new TypeError(`TransformBatch2D.syncFromStruct requires 2 contiguous f32 or f64 fields starting at "${firstComponentField}".`);
+    }
+
+    const elemSize = isF32 ? 4 : 8;
+    if ((view.byteOffset & (elemSize - 1)) === 0 && (view.byteStride & (elemSize - 1)) === 0) {
+      if (
+        this.cachedStructBuf !== view.buffer ||
+        this.cachedStructByteOffset !== view.byteOffset ||
+        this.cachedStructByteLen !== view.byteLength
+      ) {
+        this.cachedStructBuf = view.buffer;
+        this.cachedStructByteOffset = view.byteOffset;
+        this.cachedStructByteLen = view.byteLength;
+        this.cachedStructF32 = (view.byteOffset & 3) === 0 && (view.byteLength & 3) === 0
+          ? new Float32Array(view.buffer, view.byteOffset, view.byteLength >>> 2)
+          : null;
+        this.cachedStructF64 = (view.byteOffset & 7) === 0 && (view.byteLength & 7) === 0
+          ? new Float64Array(view.buffer, view.byteOffset, view.byteLength >>> 3)
+          : null;
+      }
+      const typedView = isF32 ? this.cachedStructF32! : this.cachedStructF64!;
+      const strideElems = view.byteStride / elemSize;
+      const offsetElems = f0.byteOffset / elemSize;
+      const mid = NODE2D_METHOD_IDS[target];
+      const vf = getFastVectorBatchBridge();
+      if (vf && typeof vf.bsv2 === "function" && NODE2D_CID !== 0 && mid !== 0) {
+        const done = vf.bsv2(this.nativeTargets, NODE2D_CID, mid, typedView, n, strideElems, offsetElems, this.batchId, this.topologyVersion);
+        if (done >= n) return;
+        applySlowFallback2D(this.nodes, typedView, Math.max(0, done), n, strideElems, offsetElems, target);
+        return;
+      }
+      applySlowFallback2D(this.nodes, typedView, 0, n, strideElems, offsetElems, target);
+      return;
+    }
+
+    this.ensureCapacity(n);
+    for (let i = 0; i < n; i += 1) {
+      const o = i * 2;
+      this.coords[o] = view.getField(i, f0.name as keyof TSchema & string);
+      this.coords[o + 1] = view.getField(i, f1.name as keyof TSchema & string);
+    }
+    this.flush(target, n);
+  }
 }

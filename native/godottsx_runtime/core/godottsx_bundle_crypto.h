@@ -9,6 +9,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <vector>
 
 namespace godot {
@@ -145,17 +146,37 @@ using GodotTSXAotDispatchFn = int32_t (*)(
     GodotTSXAotValue *out_result,
     const GodotTSXAotHostApi *host);
 
+// 驻留内存期间始终经进程瞬态掩码异或保护的多态微虚拟机字节码镜像
+struct GodotTSXMaskedVmImage {
+  uint8_t masked_image[768]{};
+  uint8_t masked_bind_key[32]{};
+  bool valid = false;
+
+  void wipe() noexcept {
+    godottsx_secure_zero_memory(masked_image, sizeof(masked_image));
+    godottsx_secure_zero_memory(masked_bind_key, sizeof(masked_bind_key));
+    valid = false;
+  }
+
+  ~GodotTSXMaskedVmImage() {
+    wipe();
+  }
+};
+
 // 使用独占堆所有权的 std::vector<uint8_t>（禁止 Godot CoW PackedByteArray 造成引用计数残留）
-// v3 起仅保存单模块独立 ChaCha20-Poly1305 密文与盐值，直到底层 V8 编译前一刻才按需瞬时解密
+// v4 起仅保存单模块独立 ChaCha20-Poly1305 密文与掩码化随机指令集微虚拟机镜像，直到底层 V8 编译前一刻才按需瞬时解密
 struct GodotTSXProtectedModuleEntry {
   String module_id;
   uint32_t wrapped_utf16_length = 0;
   bool is_encrypted_v3 = false;
+  bool require_sourceless_bytecode = false;
+  bool forbid_bytecode = false;
   uint32_t module_index = 0;
   uint8_t masked_mod_key[32]{};
   uint8_t mod_salt[16]{};
   uint8_t mod_nonce[12]{};
   uint8_t mod_tag[16]{};
+  std::shared_ptr<GodotTSXMaskedVmImage> uvm_ctx;
   std::vector<uint8_t> bytecode;
 
   void wipe_in_place() noexcept {
@@ -163,7 +184,10 @@ struct GodotTSXProtectedModuleEntry {
     godottsx_secure_zero_memory(mod_salt, sizeof(mod_salt));
     godottsx_secure_zero_memory(mod_nonce, sizeof(mod_nonce));
     godottsx_secure_zero_memory(mod_tag, sizeof(mod_tag));
+    uvm_ctx.reset();
     is_encrypted_v3 = false;
+    require_sourceless_bytecode = false;
+    forbid_bytecode = false;
     if (!bytecode.empty()) {
       godottsx_secure_zero_memory(bytecode.data(), bytecode.size());
       bytecode.clear();
@@ -247,6 +271,11 @@ void godottsx_unload_aot_module() noexcept;
 bool godottsx_periodic_shipping_security_tick() noexcept;
 
 bool godottsx_is_shipping_security_tripped() noexcept;
+
+bool godottsx_verify_hotpatch_ed25519_signature(
+    const uint8_t *payload,
+    size_t payload_len,
+    const uint8_t sig64[64]) noexcept;
 
 void godottsx_clear_protected_bundle_cache();
 

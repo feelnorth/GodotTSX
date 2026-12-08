@@ -347,6 +347,11 @@ public:
       uint8_t raw_kind);
 #endif
   void register_methodbind_ptrcall_binding(const GodotTSXMethodBindPtrcallBinding &binding);
+  bool resolve_singleton_methodbind_ptrcall(
+      uint32_t class_id,
+      uint32_t method_id,
+      GodotTSXMethodBindPtrcallBinding &out_binding,
+      GDExtensionObjectPtr &out_singleton_owner) const;
   Dictionary get_methodbind_ptrcall_report() const;
   void note_generated_method_dispatch();
   void note_generated_property_dispatch();

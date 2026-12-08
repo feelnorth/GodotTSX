@@ -43,6 +43,7 @@ interface FastSlotRecord {
   hooklessReady: boolean;
   inMap: boolean;
   _jsbUpdClean: number;
+  _jsbPhysClean?: number;
   _jsbExitClean: number;
   _jsbDestroyClean: number;
 }
@@ -108,6 +109,8 @@ interface ClassDispatchEntry {
   updEpoch: number;
   updMode: number;
   updFn: Function | null;
+  physEpoch: number;
+  physFn: Function | null;
   exitEpoch: number;
   exitMode: number;
   exitFn: Function | null;
@@ -118,6 +121,7 @@ interface ClassDispatchEntry {
   startHooksPlain: boolean;
   startProcVal: unknown;
   startUpdVal: unknown;
+  startPhysVal: unknown;
   startExitTreeVal: unknown;
   startOnExitVal: unknown;
   startDestroyVal: unknown;
@@ -132,6 +136,7 @@ interface ClassDispatchEntry {
     verifiedFactories: Record<string, BehaviourFactory>,
   ) => unknown) | null;
   specHotUpd: (() => unknown) | null;
+  specHotPhys: (() => unknown) | null;
   specHotExit: (() => unknown) | null;
   specStart: ((inst: BehaviourInstance, srec: FastSlotRecord, postEpoch: number) => unknown) | null;
   specDestroy: ((inst: BehaviourInstance) => unknown) | null;
@@ -141,6 +146,7 @@ type ExportedClassSpec = [
   string,
   number,
   boolean,
+  Function | null,
   Function | null,
   Function | null,
   Function | null,
@@ -216,12 +222,13 @@ type ConsoleEntryFactoryFallback = (
   slotClassIds.fill(-1);
 
   const EV_UPD = "godot.behaviour.update";
+  const EV_PHYS = "godot.behaviour.physics_update";
   const EV_EXIT = "godot.behaviour.dispose";
   const EV_TYPES = [
     "",
     "godot.behaviour.start",
     EV_UPD,
-    "godot.behaviour.physics_update",
+    EV_PHYS,
     "godot.behaviour.input",
     EV_EXIT,
     "godot.behaviour.enter_tree",
@@ -291,6 +298,7 @@ type ConsoleEntryFactoryFallback = (
 
   const classEntries: ClassDispatchEntry[] = [];
   const classSpecUpdFns: Array<(() => unknown) | null> = [];
+  const classSpecPhysFns: Array<(() => unknown) | null> = [];
   const classSpecExitFns: Array<(() => unknown) | null> = [];
   const classByName = new Map<string, ClassDispatchEntry>();
   const classByProto = new Map<object, ClassDispatchEntry>();
@@ -340,6 +348,7 @@ type ConsoleEntryFactoryFallback = (
       hooklessReady: false,
       inMap: false,
       _jsbUpdClean: 0,
+      _jsbPhysClean: 0,
       _jsbExitClean: 0,
       _jsbDestroyClean: 0,
     };
@@ -362,6 +371,7 @@ type ConsoleEntryFactoryFallback = (
     dsWarmIters = 0;
     classEntries.length = 0;
     classSpecUpdFns.length = 0;
+    classSpecPhysFns.length = 0;
     classSpecExitFns.length = 0;
     classByName.clear();
     classByProto.clear();
@@ -2379,6 +2389,156 @@ type ConsoleEntryFactoryFallback = (
     };
   }
 
+  function makeSpecHotPhys(
+    cEntry: ClassDispatchEntry,
+    cHost: BoundHostObject,
+    cInstMap: Map<string, FastSlotRecord>,
+    cMapGet: Function,
+    cMapHas: Function,
+    cMapSet: Function,
+    cMapDel: Function,
+    cStockTyped: Function,
+    cStockNative: Function,
+    cStockResume: Function,
+    cStockCall: Function,
+    cSlotRecs: Array<FastSlotRecord | undefined>,
+    cPhysProto: object,
+    cPhysFn: Function,
+  ): () => unknown {
+    let phWarmArmed = 0;
+    let phWarmIters = 0;
+    const pProbe = protoProbe!;
+    const eArr = epochArr!;
+    const dArr = deltaArr!;
+    const sCtrl = slotCtrl;
+
+    return function hotPhys1(): unknown {
+      const packed = eArr[5];
+      const curEpoch = eArr[0];
+      const slotIdx = packed >>> 8;
+      let srec: FastSlotRecord | undefined;
+      let inst: BehaviourInstance;
+      let handle: string | undefined;
+      let sourcePath: string | undefined;
+      if (
+        !(
+          curEpoch !== 0 &&
+          curEpoch === cEntry.physEpoch &&
+          (packed & 31) === 19 &&
+          curEpoch === eArr[1] &&
+          curEpoch === dispatchGuardsEpoch &&
+          lexCleanEpoch === curEpoch &&
+          (sCtrl === null || (sCtrl[0] === 0 && sCtrl[3] === 0)) &&
+          (handle = slotHandles[slotIdx]) !== undefined &&
+          (sourcePath = slotSourcePaths[slotIdx]) !== undefined &&
+          typeof globalThis === "object" &&
+          (globalThis as unknown) === root &&
+          pProbe.globalThis === undefined &&
+          typeof __godottsxNativeBehaviourHost === "object" &&
+          __godottsxNativeBehaviourHost === cHost &&
+          pProbe.__godottsxNativeBehaviourHost === undefined &&
+          typeof __godottsxNativeDispatchTypedLifecycle === "function" &&
+          __godottsxNativeDispatchTypedLifecycle === canonicalDispatch &&
+          pProbe.__godottsxNativeDispatchTypedLifecycle === undefined &&
+          cHost.instances === cInstMap &&
+          cHost.dispatchTypedLifecycle === cStockTyped &&
+          cHost.dispatchNativeTypedLifecycle === cStockNative &&
+          cHost.resumeTypedInstance === cStockResume &&
+          (cStockNative as unknown as { call: unknown }).call === cStockCall &&
+          promiseProto.then === origPromiseThen &&
+          cInstMap.get === cMapGet &&
+          cInstMap.has === cMapHas &&
+          cInstMap.set === cMapSet &&
+          cInstMap.delete === cMapDel &&
+          emptyArr.__godottsxBackendTypedObjectRef === undefined &&
+          (srec = cSlotRecs[slotIdx]) !== undefined &&
+          srec._jsbPhysClean === curEpoch &&
+          !srec.destroying &&
+          (inst = srec.instance) !== null &&
+          typeof inst === "object" &&
+          getProto(inst) === cPhysProto &&
+          inst._physics_process === cPhysFn
+        )
+      ) {
+        return fastSlotTurn();
+      }
+      const prevDirectBuf = directBufferedInTurn;
+      directBufferedInTurn = 0;
+      if (eArr[4] !== 0) eArr[4] = 0;
+      if (eArr[7] !== 0) eArr[7] = 0;
+      if (dbgEnabled) {
+        if (
+          pooledState.handle !== handle ||
+          pooledState.eventType !== EV_PHYS ||
+          pooledState.sourcePath !== sourcePath
+        ) {
+          pooledState.eventType = EV_PHYS;
+          pooledState.sourcePath = sourcePath;
+          pooledState.handle = handle;
+        }
+        if (pooledBp.length !== 0) pooledBp.length = 0;
+        if (
+          typeof __godottsxNativeDebugState !== "object" ||
+          __godottsxNativeDebugState !== pooledState ||
+          pProbe.__godottsxNativeDebugState !== undefined
+        ) {
+          syncDebugStateSlow();
+        }
+      }
+      const r = inst._physics_process!(dArr[0]);
+      const needArm = phWarmArmed === 0;
+      if (needArm) {
+        phWarmArmed = 1;
+      }
+      for (let w = 0; w < phWarmIters; w += 1) {
+        if (w === 3999) phWarmIters = 0;
+      }
+      if (needArm) {
+        phWarmIters = 4000;
+      }
+      const isUndef = r === undefined;
+      const cConArr = verifiedConsoleArr;
+      if (
+        cConArr !== null &&
+        (isUndef ||
+          (typeof r === "object" &&
+            r !== null &&
+            getProto(r) === promiseProto &&
+            promiseProto.then === origPromiseThen &&
+            (r as { then?: unknown }).then === origPromiseThen)) &&
+        eArr[0] === curEpoch &&
+        eArr[2] === curEpoch &&
+        consoleProtoEpoch === curEpoch &&
+        lexCleanEpoch === curEpoch &&
+        typeof globalThis === "object" &&
+        (globalThis as unknown) === root &&
+        pProbe.globalThis === undefined &&
+        typeof JSON === "object" &&
+        (JSON as unknown) === boundJson &&
+        pProbe.JSON === undefined &&
+        boundJson!.stringify === boundStringify &&
+        emptyObj.stringify === undefined &&
+        typeof __godottsxConsoleEntries === "object" &&
+        __godottsxConsoleEntries === cConArr &&
+        pProbe.__godottsxConsoleEntries === undefined &&
+        cConArr.toJSON === undefined &&
+        cConArr.length === 0
+      ) {
+        const hadBuf = directBufferedInTurn;
+        directBufferedInTurn = prevDirectBuf;
+        if (isUndef) {
+          if (hadBuf === 0 && hooklessProtos.length !== 0) keepHooklessAfterClean(curEpoch);
+          return 19 + (hadBuf << 4) + (hadBuf << 5);
+        }
+        eArr[3] = 3;
+        eArr[7] = (((hadBuf << 31) | (curEpoch & 0x7fffffff)) >>> 0);
+        return r;
+      }
+      if (prevDirectBuf !== 0) directBufferedInTurn = 1;
+      return finishTurnOp(isUndef ? 3 : r, 3, 19, true);
+    };
+  }
+
   function makeSpecHotExit(
     cEntry: ClassDispatchEntry,
     cExitProto: object,
@@ -2799,6 +2959,9 @@ type ConsoleEntryFactoryFallback = (
           if (inst._process === cEntry.startProcVal && inst.Update === cEntry.startUpdVal) {
             srec._jsbUpdClean = postEpoch;
           }
+          if (inst._physics_process === cEntry.startPhysVal) {
+            srec._jsbPhysClean = postEpoch;
+          }
           if (inst._exit_tree === cEntry.startExitTreeVal && inst.OnExitTree === cEntry.startOnExitVal) {
             srec._jsbExitClean = postEpoch;
           }
@@ -2824,6 +2987,9 @@ type ConsoleEntryFactoryFallback = (
           ((mask & 2) !== 0 ? !hasOwn(inst, "Update") : !("Update" in inst))
         ) {
           srec._jsbUpdClean = postEpoch;
+        }
+        if ((mask & 32) !== 0 ? !hasOwn(inst, "_physics_process") : !("_physics_process" in inst)) {
+          srec._jsbPhysClean = postEpoch;
         }
         if (
           ((mask & 4) !== 0 ? !hasOwn(inst, "_exit_tree") : !("_exit_tree" in inst)) &&
@@ -2978,6 +3144,36 @@ type ConsoleEntryFactoryFallback = (
           }
         }
       }
+
+      const dph = getOwnDesc(p, "_physics_process");
+      if (dph !== undefined && "value" in dph && typeof dph.value === "function") {
+        const fn = dph.value as Function;
+        const rebuild = entry.specHotPhys === null || entry.physFn !== fn;
+        entry.physEpoch = curEpoch;
+        entry.physFn = fn;
+        if (lexCleanEpoch !== curEpoch) verifyLexCleanOnce(curEpoch);
+        if (consoleProtoEpoch !== curEpoch) verifyConsoleProtosOnce(curEpoch);
+        if (rebuild) {
+          const spec = makeSpecHotPhys(
+            entry,
+            boundHost,
+            boundInstances,
+            stockMapGet!,
+            stockMapHas!,
+            stockMapSet!,
+            stockMapDelete!,
+            stockTypedLifecycle!,
+            stockNativeTypedLifecycle!,
+            stockResumeTyped!,
+            stockCall!,
+            slotRecords,
+            p,
+            fn,
+          );
+          entry.specHotPhys = spec;
+          classSpecPhysFns[entry.classSlot] = spec;
+        }
+      }
     }
 
     const de = getOwnDesc(p, "_exit_tree");
@@ -3048,15 +3244,18 @@ type ConsoleEntryFactoryFallback = (
           ("Update" in recP ? 2 : 0) |
           ("_exit_tree" in recP ? 4 : 0) |
           ("OnExitTree" in recP ? 8 : 0) |
-          ("OnDestroy" in recP ? 16 : 0);
+          ("OnDestroy" in recP ? 16 : 0) |
+          ("_physics_process" in recP ? 32 : 0);
         const pv = protoDataOrUndef(p, "_process");
         const uv = protoDataOrUndef(p, "Update");
+        const phv = protoDataOrUndef(p, "_physics_process");
         const ev = protoDataOrUndef(p, "_exit_tree");
         const ov = protoDataOrUndef(p, "OnExitTree");
         const dv = protoDataOrUndef(p, "OnDestroy");
         if (
           pv !== UNPLAIN_HOOK &&
           uv !== UNPLAIN_HOOK &&
+          phv !== UNPLAIN_HOOK &&
           ev !== UNPLAIN_HOOK &&
           ov !== UNPLAIN_HOOK &&
           dv !== UNPLAIN_HOOK
@@ -3064,6 +3263,7 @@ type ConsoleEntryFactoryFallback = (
           entry.startHooksPlain = true;
           entry.startProcVal = pv;
           entry.startUpdVal = uv;
+          entry.startPhysVal = phv;
           entry.startExitTreeVal = ev;
           entry.startOnExitVal = ov;
           entry.startDestroyVal = dv;
@@ -3071,6 +3271,7 @@ type ConsoleEntryFactoryFallback = (
           entry.startHooksPlain = false;
           entry.startProcVal = undefined;
           entry.startUpdVal = undefined;
+          entry.startPhysVal = undefined;
           entry.startExitTreeVal = undefined;
           entry.startOnExitVal = undefined;
           entry.startDestroyVal = undefined;
@@ -3101,6 +3302,8 @@ type ConsoleEntryFactoryFallback = (
         updEpoch: 0,
         updMode: 0,
         updFn: null,
+        physEpoch: 0,
+        physFn: null,
         exitEpoch: 0,
         exitMode: 0,
         exitFn: null,
@@ -3111,6 +3314,7 @@ type ConsoleEntryFactoryFallback = (
         startHooksPlain: false,
         startProcVal: undefined,
         startUpdVal: undefined,
+        startPhysVal: undefined,
         startExitTreeVal: undefined,
         startOnExitVal: undefined,
         startDestroyVal: undefined,
@@ -3119,12 +3323,14 @@ type ConsoleEntryFactoryFallback = (
         destroyFn: undefined,
         specHooklessReg: null,
         specHotUpd: null,
+        specHotPhys: null,
         specHotExit: null,
         specStart: null,
         specDestroy: null,
       };
       classEntries.push(entry);
       classSpecUpdFns.push(null);
+      classSpecPhysFns.push(null);
       classSpecExitFns.push(null);
       classByProto.set(proto, entry);
     } else {
@@ -3151,6 +3357,7 @@ type ConsoleEntryFactoryFallback = (
           e.specHooklessReg,
           e.specHotUpd,
           e.specHotExit,
+          e.specHotPhys,
         ]);
       }
     }
@@ -3167,7 +3374,19 @@ type ConsoleEntryFactoryFallback = (
       e.specHooklessReg,
       e.specHotUpd,
       e.specHotExit,
+      e.specHotPhys,
     ];
+  }
+
+  function fastHotPhysicsTurn(): unknown {
+    const packed = epochArr![5];
+    const slotIdx = packed >>> 8;
+    const clsSlot = slotIdx < slotClassIds.length ? slotClassIds[slotIdx] : -1;
+    if (clsSlot >= 0) {
+      const spec = classSpecPhysFns[clsSlot];
+      if (spec !== null) return spec();
+    }
+    return fastSlotTurn();
   }
 
   function fastHotUpdateTurn(): unknown {
@@ -3318,6 +3537,32 @@ type ConsoleEntryFactoryFallback = (
       const inst = srec.instance;
       const pfn = inst._physics_process;
       if (typeof pfn === "function") {
+        if (
+          epochClean &&
+          curEpoch === dispatchGuardsEpoch &&
+          !srec.destroying &&
+          (packedMethodId & 16) !== 0 &&
+          inst !== null &&
+          typeof inst === "object"
+        ) {
+          const ip = getProto(inst);
+          if (
+            ip !== null &&
+            typeof ip === "object" &&
+            typeof isPlainProto === "function" &&
+            isPlainProto(inst) &&
+            !hasOwn(inst, "_physics_process")
+          ) {
+            const dph = getOwnDesc(ip, "_physics_process");
+            if (dph !== undefined && "value" in dph && dph.value === pfn) {
+              srec._jsbPhysClean = curEpoch;
+              const ce = getOrCreateClassEntry("", null, ip, curEpoch);
+              if (ce !== null && slotIdx < slotClassIds.length) {
+                slotClassIds[slotIdx] = ce.classSlot;
+              }
+            }
+          }
+        }
         const r = pfn.call(inst, delta);
         op = r === undefined ? 3 : r;
       } else {
@@ -3710,6 +3955,9 @@ type ConsoleEntryFactoryFallback = (
       }
       if (!hasOwn(inst, "_process") && !hasOwn(inst, "Update")) {
         srec._jsbUpdClean = postEpoch;
+      }
+      if (!hasOwn(inst, "_physics_process")) {
+        srec._jsbPhysClean = postEpoch;
       }
       if (!hasOwn(inst, "_exit_tree") && !hasOwn(inst, "OnExitTree")) {
         srec._jsbExitClean = postEpoch;
@@ -4918,5 +5166,6 @@ type ConsoleEntryFactoryFallback = (
     fastRegisterHookless,
     growSlotFlags,
     queryClassDispatchSpec,
+    fastHotPhysicsTurn,
   ];
 });

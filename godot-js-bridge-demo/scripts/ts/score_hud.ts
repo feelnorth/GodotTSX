@@ -20,7 +20,7 @@ export class score_hud extends GodotBehaviour {
     streak: number,
     shots: number,
     sigHex: string,
-    player: string,
+    player: string
   ): void {
     this.lastScore = Number(score) || 0;
     this.lastStreak = Number(streak) || 0;

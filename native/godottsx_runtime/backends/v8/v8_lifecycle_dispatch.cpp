@@ -200,6 +200,12 @@ uint16_t ingest_exported_class_spec_tuple(
   } else {
     sc.spec_hot_exit.Reset();
   }
+  v8::Local<v8::Value> v_phys;
+  if (tuple->Length() >= 7 && tuple->Get(local_context, 6).ToLocal(&v_phys) && v_phys->IsFunction()) {
+    sc.spec_hot_physics.Reset(v8_isolate, v_phys.As<v8::Function>());
+  } else {
+    sc.spec_hot_physics.Reset();
+  }
   return static_cast<uint16_t>(cls_slot);
 }
 
@@ -392,6 +398,7 @@ bool ensure_fast_host_meta_bound(
     sc.dynamic_probed = false;
     sc.spec_register_hookless.Reset();
     sc.spec_hot_update.Reset();
+    sc.spec_hot_physics.Reset();
     sc.spec_hot_exit.Reset();
   }
   dispatch->script_classes.clear();
@@ -1255,6 +1262,7 @@ void V8Runtime::capture_registered_lifecycle_dispatch() {
         grab_fn(20, bundle_dispatch->fast_register_hookless);
         grab_fn(21, bundle_dispatch->grow_slot_flags);
         grab_fn(22, bundle_dispatch->query_class_dispatch_spec);
+        grab_fn(23, bundle_dispatch->fast_hot_physics_turn);
         if (!bundle_dispatch->fast_log2_direct.IsEmpty()) {
           JSB_SCOPED_OBF_STR(k_fl2d, "__godottsxFastLog2Direct", 0x57a2b30cu);
           (void)global->DefineOwnProperty(
@@ -1821,6 +1829,12 @@ int V8Runtime::try_dispatch_outer_delta_slot_turn_fast(
       selected_turn_fn = &cls_entry->spec_hot_update;
     } else if (!dispatch->fast_hot_update_turn.IsEmpty()) {
       selected_turn_fn = &dispatch->fast_hot_update_turn;
+    }
+  } else if (method_id == 3) {
+    if (cls_entry != nullptr && !cls_entry->spec_hot_physics.IsEmpty()) {
+      selected_turn_fn = &cls_entry->spec_hot_physics;
+    } else if (!dispatch->fast_hot_physics_turn.IsEmpty()) {
+      selected_turn_fn = &dispatch->fast_hot_physics_turn;
     }
   } else if (method_id == 5) {
     if (cls_entry != nullptr && !cls_entry->spec_hot_exit.IsEmpty()) {

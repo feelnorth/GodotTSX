@@ -128,8 +128,14 @@ export interface GodotTSXWorkerPoolApi {
     runWithOptions<TArgs extends readonly unknown[], TResult>(options: WorkerRunOptions, fn: (...args: TArgs) => TResult, ...args: WrapWorkerArgs<TArgs>): Promise<Awaited<TResult>>;
 }
 export declare const WorkerPool: GodotTSXWorkerPoolApi;
+export interface AotStructByteViewLike {
+    readonly bytes: Uint8Array;
+    readonly byteStride: number;
+    readonly length: number;
+}
 export type AotTypedArray = Float32Array | Float64Array | Int32Array | Uint32Array | Uint8Array | Uint8ClampedArray;
-export type AotKernelArg = number | boolean | string | AotTypedArray;
+export type AotBufferView = AotTypedArray | AotStructByteViewLike;
+export type AotKernelArg = number | boolean | string | AotBufferView;
 export interface WasmLinearMemoryLike {
     readonly buffer: ArrayBufferLike;
     grow(pages: number): number;
@@ -183,7 +189,7 @@ export declare function loadWasmAotModule(wasmSourceOrMiniGamePath: string | Arr
  * `WorkerThreadPool` (`add_native_group_task`) with **zero memory copies** (`0` GC, sub-millisecond same-frame completion),
  * or dispatches to compiled `Wasm SIMD` on Web / WeChat / Douyin Minigame when installed.
  */
-export declare function parallelFor<TBuf extends AotTypedArray, TArgs extends readonly AotKernelArg[]>(kernel: (buf: TBuf, begin: number, end: number, ...args: TArgs) => void, buf: TBuf, count: number, ...args: TArgs): void;
+export declare function parallelFor<TBuf extends AotBufferView, TArgs extends readonly AotKernelArg[]>(kernel: (buf: TBuf, begin: number, end: number, ...args: TArgs) => void, buf: TBuf, count: number, ...args: TArgs): void;
 export declare function parallelFor<TArgs extends readonly AotKernelArg[]>(kernel: (begin: number, end: number, ...args: TArgs) => void, count: number, ...args: TArgs): void;
 /**
  * Executes a `*.aot.ts` compute function asynchronously on Godot's native `WorkerThreadPool` (`add_native_task`)

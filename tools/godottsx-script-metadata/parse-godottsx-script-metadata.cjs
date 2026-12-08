@@ -197,6 +197,26 @@ function parseTsAuthoringScriptMetadata(source, options = {}) {
 
   result.exports = parseDecoratorExports(lines);
 
+  const hasMethodInLines = (names) =>
+    lines.some((rawLine) => {
+      const clean = rawLine.replace(/\/\/.*$/, "").trim();
+      if (!clean || clean.startsWith("*") || clean.startsWith("/*")) return false;
+      return names.some((n) =>
+        new RegExp(`^(?:(?:public|protected|private|async|override)\\s+)*${n}\\s*\\(`).test(clean),
+      );
+    });
+
+  if (result.lifecycle.length === 0) {
+    result.hasProcessHook = result.autoProcess && hasMethodInLines(["_process", "Update", "update"]);
+    result.hasPhysicsProcessHook =
+      result.autoProcess && hasMethodInLines(["_physics_process", "PhysicsUpdate", "physicsUpdate"]);
+    result.hasInputHook = hasMethodInLines(["_input", "OnInput", "input"]);
+  } else {
+    result.hasProcessHook = result.autoProcess && result.lifecycle.includes("update");
+    result.hasPhysicsProcessHook = result.autoProcess && result.lifecycle.includes("physics_update");
+    result.hasInputHook = result.lifecycle.includes("input");
+  }
+
   if (!result.className) {
     throw new Error("godottsx_class_missing");
   }

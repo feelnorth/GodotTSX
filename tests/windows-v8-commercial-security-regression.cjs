@@ -10,6 +10,10 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const {
+  ED25519_PUBKEY_SLOT_MAGIC,
+  JSE_ED25519_PAK_DOMAIN,
+  JSE_FLAG_ED25519_SIGNED,
+  JSE_FLAG_MONOLITHIC_CPP20,
   JSE_FLAG_NATIVE_AOT,
   SHARD_LOCATOR_MAGICS,
   SLOT_LOCATOR_MAGIC,
@@ -17,12 +21,20 @@ const {
   STEALTH_GDEXT_ENTRY_SYMBOL,
   STEALTH_RUNTIME_DLL_NAME,
   STEALTH_RUNTIME_NODE_CLASS,
+  VM_SLOT_LOCATOR_MAGIC,
   computePeTextSectionInfo,
+  ed25519KeyPairFromSeed32,
+  ensureProjectEd25519SigningKey,
+  packProtectedBundleJse,
   resolveGodotEditorExecutable,
+  resolveWindowsCompilerDllPath,
   resolveWindowsReleaseTemplateExe,
   resolveWindowsShippingDllPath,
+  signHotpatchClassOverrides,
   stampShippingDllKey,
-  unscrambleV8CachedDataV3,
+  unscrambleV8CachedDataV4,
+  unwrapGtxVmProgramImage,
+  wbDeriveShardMaskViaVm,
 } = require("../tools/godottsx-bundle-crypto/godottsx-bundle-crypto.cjs");
 const { compileProjectAotNativeDll } = require("../tools/godottsx-aot/compile-ts-aot.cjs");
 const {
@@ -260,7 +272,7 @@ function computeShannonEntropy(buf) {
   return entropy;
 }
 
-function whiteboxDecryptAndParseJse(jseBuf, masterKey32) {
+function whiteboxDecryptAndParseJse(jseBuf, masterKey32, expectedEd25519PubKeyObj = null) {
   const bundleSalt = jseBuf.subarray(0, 16);
   const nonce = jseBuf.subarray(16, 28);
   const maskedMeta = jseBuf.subarray(28, 44);
@@ -277,7 +289,23 @@ function whiteboxDecryptAndParseJse(jseBuf, masterKey32) {
   const flags = plainMeta.readUInt32LE(4);
   const v8VersionTag = plainMeta.readUInt32LE(8);
   const ctrlCipherLen = plainMeta.readUInt32LE(12);
-  assert.equal(version, 3, "Expected format_version === 3 segmented per-module AEAD container");
+  assert.equal(version, 4, "Expected format_version === 4 segmented per-module AEAD + polymorphic micro-VM container");
+
+  let effectiveLen = jseBuf.length;
+  let ed25519Sig64 = null;
+  if ((flags & JSE_FLAG_ED25519_SIGNED) !== 0) {
+    assert.ok(jseBuf.length > 68 + 64, "Ed25519-signed .jse truncated");
+    effectiveLen = jseBuf.length - 64;
+    ed25519Sig64 = Buffer.from(jseBuf.subarray(effectiveLen));
+    if (expectedEd25519PubKeyObj) {
+      const signedMsg = Buffer.concat([JSE_ED25519_PAK_DOMAIN, jseBuf.subarray(0, effectiveLen)]);
+      assert.equal(
+        crypto.verify(null, signedMsg, expectedEd25519PubKeyObj, ed25519Sig64),
+        true,
+        "Ed25519 offline asymmetric .jse signature verification failed",
+      );
+    }
+  }
 
   const contentKey = Buffer.from(crypto.hkdfSync("sha256", masterKey32, bundleSalt, Buffer.from("jb-c2", "utf8"), 32));
   const fullInnerDigest = crypto.createHash("sha256").update(contentKey).digest();
@@ -290,6 +318,9 @@ function whiteboxDecryptAndParseJse(jseBuf, masterKey32) {
   assert.equal(ctrlPlain.subarray(0, 4).equals(fullInnerDigest.subarray(0, 4)), true, "Inner tag mismatch");
 
   let cur = 4;
+  assert.ok(cur + 768 <= ctrlPlain.length, "Control envelope missing 768-byte polymorphic micro-VM image");
+  const uvmRawImage = Buffer.from(ctrlPlain.subarray(cur, cur + 768));
+  cur += 768;
   const readU32 = () => {
     const v = ctrlPlain.readUInt32LE(cur);
     cur += 4;
@@ -435,6 +466,14 @@ function whiteboxDecryptAndParseJse(jseBuf, masterKey32) {
   const modMasterSecret = Buffer.from(
     crypto.hkdfSync("sha256", masterKey32, bundleSalt, Buffer.from("jb-ms3", "utf8"), 32),
   );
+  const uvmBindKey32 = crypto
+    .createHash("sha256")
+    .update(modMasterSecret)
+    .update(Buffer.from("gtx-uvm4", "utf8"))
+    .digest();
+  const uvm = unwrapGtxVmProgramImage(uvmRawImage, uvmBindKey32);
+  assert.ok(uvm.insnCount >= 32 && uvm.insnCount <= 104, `Unexpected micro-VM insnCount=${uvm.insnCount}`);
+
   const mkInfoBuf = Buffer.from("jb-mk3", "utf8");
   let sec2Pos = 68 + ctrlCipherLen;
   const modules = [];
@@ -464,11 +503,11 @@ function whiteboxDecryptAndParseJse(jseBuf, masterKey32) {
     const bcLen = recPlain.readUInt32LE(8 + idLen);
     const scrambledPayload = Buffer.from(recPlain.subarray(12 + idLen, 12 + idLen + bcLen));
     const bytecode = utf16Length > 0
-      ? unscrambleV8CachedDataV3(scrambledPayload, modKey, idx)
+      ? unscrambleV8CachedDataV4(scrambledPayload, modKey, idx, uvm)
       : Buffer.from(scrambledPayload);
     modules.push({ moduleId, utf16Length, scrambledPayload, bytecode });
   }
-  assert.equal(sec2Pos, jseBuf.length, "Section 2 end offset must match total .jse length");
+  assert.equal(sec2Pos, effectiveLen, "Section 2 end offset must match unsigned .jse body length");
 
   const manifest = { entry, modules: modList, ...(pi ? { _pi: pi } : {}) };
   const rawPlaintext = Buffer.concat([ctrlPlain, ...rawModuleRecords]);
@@ -478,6 +517,9 @@ function whiteboxDecryptAndParseJse(jseBuf, masterKey32) {
     ctrlCipherLen,
     v8VersionTag,
     flags,
+    ed25519Sig64,
+    uvmRawImage,
+    uvm,
     manifest,
     scriptMeta,
     modules,
@@ -830,6 +872,14 @@ function createFixtureProject(tempBase, profile) {
   );
   syncBinariesAndEditor(projDir, profile);
 
+  const edInfo = ensureProjectEd25519SigningKey(projDir);
+  const signedHp = signHotpatchClassOverrides(["HotpatchProbeClass"], edInfo.privateKey);
+  const hpPayloadCsv = Array.from(signedHp.payload).join(",");
+  const hpValidSigCsv = Array.from(signedHp.signature).join(",");
+  const forgedSigBuf = Buffer.from(signedHp.signature);
+  forgedSigBuf[0] ^= 0xff;
+  const hpForgedSigCsv = Array.from(forgedSigBuf).join(",");
+
   // Zero-config Auto-AOT fixture: standard normal .ts module (no .aot.ts suffix!) automatically promoted to x86_64 machine code!
   fs.writeFileSync(
     path.join(projDir, "scripts/core/combat_kernel.ts"),
@@ -876,7 +926,7 @@ function createFixtureProject(tempBase, profile) {
       '  @gdexport("int")',
       "  seedMultiplier: number = 3;",
       "",
-      '  @gdsignal("vaultComputed", ["digest:string", "aotSig:string", "leaked:bool", "globalsClean:bool"])',
+      '  @gdsignal("vaultComputed", ["digest:string", "aotSig:string", "leaked:bool", "globalsClean:bool", "hotpatchOk:bool"])',
       "  declare vaultComputed: unknown;",
       "",
       `  private ${SECRET_METHOD_IDENTIFIER}(baseVal: number): string {`,
@@ -909,7 +959,17 @@ function createFixtureProject(tempBase, profile) {
       "    const hotKey = ['__godottsx', 'NativeHotRequireModules'].join('');",
       "    const dbgKey = ['__godottsx', 'NativeDebugState'].join('');",
       "    const globalsClean = !(facKey in g) && !(manKey in g) && !(insKey in g) && !(cacKey in g) && !(hotKey in g) && !(dbgKey in g);",
-      '    this.emitSignal("vaultComputed", digest, `${dmg}:${sig.toString(16)}`, leakedInToString, globalsClean);',
+      "    const hoFn = g['__jsb_ho'];",
+      "    let hotpatchOk = false;",
+      "    if (typeof hoFn === 'function') {",
+      `      const hpPayload = new Uint8Array([${hpPayloadCsv}]);`,
+      `      const hpBadSig = new Uint8Array([${hpForgedSigCsv}]);`,
+      `      const hpGoodSig = new Uint8Array([${hpValidSigCsv}]);`,
+      "      const forgedRejected = (hoFn as (p: Uint8Array, s: Uint8Array) => boolean)(hpPayload, hpBadSig) === false;",
+      "      const validAccepted = (hoFn as (p: Uint8Array, s: Uint8Array) => boolean)(hpPayload, hpGoodSig) === true;",
+      "      hotpatchOk = forgedRejected && validAccepted;",
+      "    }",
+      '    this.emitSignal("vaultComputed", digest, `${dmg}:${sig.toString(16)}`, leakedInToString, globalsClean, hotpatchOk);',
       "  }",
       "}",
       "",
@@ -924,8 +984,9 @@ function createFixtureProject(tempBase, profile) {
       "",
       `@gdclass({ name: "VaultReceiver", base: "Node" })`,
       "export class VaultReceiver extends GodotBehaviour {",
-      "  onVaultComputed(digest: string, aotSig: string, leaked: boolean, globalsClean: boolean): void {",
+      "  onVaultComputed(digest: string, aotSig: string, leaked: boolean, globalsClean: boolean, hotpatchOk: boolean): void {",
       '    console.log(`[VAULT_RESULT] profile=' + profile + ' seed=7 digest=${digest} aot=${aotSig} leaked=${leaked} globalsClean=${globalsClean}`);',
+      '    console.log(`[HOTPATCH_AUDIT] hotpatchOk=${hotpatchOk}`);',
       "  }",
       "}",
       "",
@@ -1122,15 +1183,39 @@ async function main() {
       });
       assert.equal(exportSummary.ok, true);
       assert.equal(exportSummary.protection.astControlFlowFlattened, true);
+      assert.equal(exportSummary.protection.ed25519OfflineAsymmetricSigned, true);
+      assert.equal(exportSummary.protection.v8CodeSerializerPhysicallyDestroyed, true);
+      assert.equal(exportSummary.protection.sdkGlueInternalizedInBundle, true);
       assert.equal(exportSummary.protection.aotNativeMachineCode.enabled, true);
-      assert.equal(exportSummary.protection.aotNativeMachineCode.deliveryMode, "in-memory-encrypted-jse-wx");
+      assert.equal(exportSummary.protection.aotNativeMachineCode.deliveryMode, "monolithic-gd-native-core-cpp20");
+      assert.equal(
+        exportSummary.protection.aotNativeMachineCode.runtimeDeliveryTier,
+        "hybrid-cpp20-monolithic-plus-signed-v8bc",
+      );
       assert.equal(exportSummary.protection.aotNativeMachineCode.externalDllCount, 0);
-      assert.equal(exportSummary.protection.aotNativeMachineCode.peExportsCount, 0);
-      assert.equal(exportSummary.protection.aotNativeMachineCode.peImportsCount, 0);
+      assert.equal(exportSummary.protection.aotNativeMachineCode.embeddedJsePeCount, 0);
+      assert.equal(exportSummary.protection.aotNativeMachineCode.peExportsCount, 1);
+      assert.equal(exportSummary.protection.aotNativeMachineCode.promotedGdClassCount, 1);
+      assert.deepEqual(exportSummary.protection.aotNativeMachineCode.promotedGdClassNames, ["VaultReceiver"]);
+      assert.equal(exportSummary.protection.aotNativeMachineCode.fallbackV8ScriptCount, 1);
       assert.equal(exportSummary.protection.whiteboxShardsAndTextDigestBound, true);
       assert.equal(exportSummary.protection.pckResourceIntegritySealed, true);
       assert.equal(exportSummary.protection.classDbShippingSurfaceMinimized, true);
       assert.equal(fs.existsSync(devMapPath), true, "Windows release export must not delete local dev SourceMap");
+
+      // Verify AOT Eligibility & Dynamic Syntax Audit Report (.godottsx/aot-audit-report.json & .md)
+      const auditJsonFile = path.join(projDir, ".godottsx/aot-audit-report.json");
+      const auditMdFile = path.join(projDir, ".godottsx/aot-audit-report.md");
+      assert.equal(fs.existsSync(auditJsonFile), true, `[${profile}] Missing .godottsx/aot-audit-report.json`);
+      assert.equal(fs.existsSync(auditMdFile), true, `[${profile}] Missing .godottsx/aot-audit-report.md`);
+      const auditJson = JSON.parse(fs.readFileSync(auditJsonFile, "utf8"));
+      assert.equal(auditJson.promotedScripts.length, 2, `[${profile}] Expected combat_kernel.ts + VaultReceiver.ts promoted to C++20`);
+      assert.equal(auditJson.fallbackScripts.length, 1, `[${profile}] Expected VaultController.ts to fall back to V8`);
+      assert.equal(auditJson.fallbackScripts[0].file, "scripts/VaultController.ts");
+      assert.ok(auditJson.fallbackScripts[0].diagnostics.length >= 2, `[${profile}] Audit report must list dynamic lines/columns`);
+      const auditMdText = fs.readFileSync(auditMdFile, "utf8");
+      assert.match(auditMdText, /GodotTSX C\+\+20 原生机器码晋升与动态写法审计报告/);
+      assert.match(auditMdText, /scripts\/VaultController\.ts/);
 
       // v4 Static Acceptance #1 + Stealth De-Branding: Exported directory contains ONLY [VaultGame.exe, VaultGame.pck, gd_native_core.dll]
       // Zero standalone godottsx_aot.dll or godottsx_runtime.dll on disk!
@@ -1190,9 +1275,21 @@ async function main() {
       assert.equal(pckBytes.includes(Buffer.from("jb_k0", "ascii")), false);
       assert.equal(pckBytes.includes(Buffer.from("godottsx_aot", "ascii")), false);
 
-      // 2. Whitebox Red-Team Audit on decrypted .jse payload, V8 bytecode & embedded zero-export AOT PE!
+      // 2. Whitebox Red-Team Audit on Ed25519-signed decrypted .jse payload, single-module V8 bytecode & monolithic C++20 fusion!
       const rawKeyBytes = Buffer.from(fs.readFileSync(keyFile, "utf8").trim(), "hex");
-      const parsedJse = whiteboxDecryptAndParseJse(jseEntry.bytes, rawKeyBytes);
+      const projEd25519 = ensureProjectEd25519SigningKey(projDir);
+      const edSeedBytes = Buffer.from(fs.readFileSync(projEd25519.keyFilePath, "utf8").trim(), "hex");
+      assert.equal(edSeedBytes.length, 32);
+      assert.equal(
+        pckBytes.includes(edSeedBytes),
+        false,
+        `[${profile}] Offline Ed25519 private seed MUST NEVER appear inside shipped .pck!`,
+      );
+      const parsedJse = whiteboxDecryptAndParseJse(jseEntry.bytes, rawKeyBytes, projEd25519.publicKey);
+      assert.ok((parsedJse.flags & JSE_FLAG_ED25519_SIGNED) !== 0, `[${profile}] .jse must carry JSE_FLAG_ED25519_SIGNED`);
+      assert.ok((parsedJse.flags & JSE_FLAG_MONOLITHIC_CPP20) !== 0, `[${profile}] .jse must carry JSE_FLAG_MONOLITHIC_CPP20`);
+      assert.equal((parsedJse.flags & JSE_FLAG_NATIVE_AOT), 0, `[${profile}] Monolithic C++20 fusion must emit 0 standalone embedded AOT PE in .jse`);
+      assert.equal(parsedJse.embeddedAot, null, `[${profile}] Expected embeddedAot === null (fused directly into gd_native_core.dll)`);
       const decryptedInner = parsedJse.rawPlaintext;
       assert.equal(decryptedInner.includes(Buffer.from(SECRET_LITERAL, "utf8")), false);
       assert.equal(
@@ -1227,35 +1324,19 @@ async function main() {
       assert.equal(parsedJse.manifest._af, undefined, `[${profile}] .jse manifest must not reference external _af file`);
       assert.equal(parsedJse.manifest._ah, undefined, `[${profile}] .jse manifest must not reference external _ah hmac`);
 
-      // Verify embedded raw AOT PE inside .jse has 0 exports, 0 imports, 0 PDB, 0 jb_k0 symbol, and 0 IEEE-754 constants!
-      assert.ok(parsedJse.embeddedAot && parsedJse.embeddedAot.aotPeBytes.length >= 1024, `[${profile}] Expected embedded AOT PE in .jse`);
-      const embeddedAotBytes = parsedJse.embeddedAot.aotPeBytes;
-      const aotPeInfo = parsePeExportsAndDebugInfo(embeddedAotBytes);
-      assert.deepEqual(aotPeInfo.exports, [], `[${profile}] Embedded AOT PE must have ZERO named exports`);
-      assert.equal(aotPeInfo.impRva, 0, `[${profile}] Embedded AOT PE must have ZERO OS imports (CRT-free /NODEFAULTLIB)`);
-      assert.equal(aotPeInfo.impSz, 0, `[${profile}] Embedded AOT PE import size must be 0`);
-      assert.equal(aotPeInfo.dbgRva, 0, `[${profile}] Embedded AOT PE must have /DEBUG:NONE`);
-      assert.equal(aotPeInfo.hasPdb, false, `[${profile}] Embedded AOT PE leaked .pdb string`);
-      assert.equal(embeddedAotBytes.includes(Buffer.from("jb_k0", "ascii")), false, `[${profile}] Embedded AOT PE leaked jb_k0`);
-      assert.equal(embeddedAotBytes.includes(Buffer.from(AOT_SECRET_PEPPER, "utf8")), false);
-
-      let embeddedCodeAndData = Buffer.alloc(0);
-      for (const s of aotPeInfo.sections) {
-        if (s.name === ".text" || s.name === ".rdata" || s.name === ".data") {
-          embeddedCodeAndData = Buffer.concat([
-            embeddedCodeAndData,
-            embeddedAotBytes.subarray(s.raw, s.raw + Math.min(s.vs || s.rs, s.rs)),
-          ]);
-        }
-      }
-      for (const numConst of [0.65, 100.0, 200.0, 0.8, 0.5]) {
-        const f64 = Buffer.alloc(8);
-        f64.writeDoubleLE(numConst, 0);
-        const f32 = Buffer.alloc(4);
-        f32.writeFloatLE(numConst, 0);
-        assert.equal(embeddedCodeAndData.includes(f64), false, `[${profile}] Embedded AOT leaked double constant ${numConst}`);
-        assert.equal(embeddedCodeAndData.includes(f32), false, `[${profile}] Embedded AOT leaked float constant ${numConst}`);
-      }
+      // Verify SDK Glue Internalization + @gdclass C++20 Promotion:
+      // core_data.pak must contain ONLY ["_0.js"] (ZERO external _1.js.._17.js framework modules!),
+      // and _0.js V8 bytecode must NOT contain promoted C++20 class VaultReceiver!
+      assert.deepEqual(
+        parsedJse.manifest.modules,
+        ["_0.js"],
+        `[${profile}] SDK glue must be internalized: expected ONLY ["_0.js"] in manifest, got ${JSON.stringify(parsedJse.manifest.modules)}`,
+      );
+      assert.equal(
+        parsedJse.modules.length,
+        1,
+        `[${profile}] Expected exactly 1 V8 bytecode module (_0.js) in hybrid mode, got ${parsedJse.modules.length}`,
+      );
 
       // Verify sealed PCK resource integrity manifest (_pi) + host EXE .text SHA-256 (eh) inside binary v3 .jse
       assert.ok(parsedJse.manifest._pi && parsedJse.manifest._pi.strict === true, `[${profile}] .jse must seal strict _pi manifest`);
@@ -1305,24 +1386,114 @@ async function main() {
             0xc0de,
             `[${profile}] Unscrambled V8 CachedData must restore valid 0xC0DE magic`,
           );
+          for (const bannedSdkSym of [
+            "GodotBehaviour",
+            "GodotBehaviourRegistry",
+            "GodotTypedApi",
+            "WorkerPool",
+            "GODOT_TYPED_CLASS_IDS",
+            "GODOT_FULL_CLASS_IDS",
+          ]) {
+            assert.equal(
+              modEntry.bytecode.includes(Buffer.from(bannedSdkSym, "ascii")),
+              false,
+              `[${profile}] Module ${modEntry.moduleId} decrypted V8 bytecode leaked framework SDK symbol: ${bannedSdkSym}`,
+            );
+          }
         }
       }
 
       const mergedMod = parsedJse.modules.find((m) => m.moduleId === "_0.js");
       assert.ok(mergedMod && mergedMod.bytecode.length >= 128, `[${profile}] Expected _0.js V8 bytecode module`);
+      assert.equal(
+        mergedMod.bytecode.includes(Buffer.from("VaultReceiver", "utf8")),
+        false,
+        `[${profile}] Promoted C++20 @gdclass VaultReceiver must produce ZERO V8 bytecode inside _0.js!`,
+      );
+      assert.equal(
+        mergedMod.bytecode.includes(Buffer.from("onVaultComputed", "utf8")),
+        false,
+        `[${profile}] Promoted C++20 method onVaultComputed must NOT appear in plaintext inside _0.js V8 bytecode!`,
+      );
       // Needle A: 32-byte V8 SerializedCodeData header of _0.js (proves entry.bytecode buffer has 0 CoW copies in RAM)
-      // Needle B: 28-byte decrypted .jse AOT header + MZ/NT header boundary (proves decrypted AOT PE buffer & header are wiped from RAM!)
+      // Needle B: 36-byte decrypted .jse Section 1 control envelope slice (proves decrypted .jse control buffer is wiped from RAM!)
       const bcNeedleHeaderHex = mergedMod.bytecode.subarray(0, 32).toString("hex");
-      const aotHdrSliceOffset = parsedJse.embeddedAot.aotInnerOffset;
-      const bcNeedleMidHex = parsedJse.ctrlPlaintext.subarray(aotHdrSliceOffset, aotHdrSliceOffset + 36).toString("hex");
+      const bcNeedleMidHex = parsedJse.ctrlPlaintext.subarray(4, 40).toString("hex");
 
-      // 3. Audit stamped shipping godottsx_runtime.dll raw bytes: FindCrypt constants + PE Export Table + PDB
+      // 3. Audit stamped shipping gd_native_core.dll raw bytes: Whitebox Ed25519 pubkey, CreateCodeCache ud2 destruction, FindCrypt & landmarks
       const dllBytes = fs.readFileSync(dllPath);
       assert.equal(dllBytes.includes(SLOT_LOCATOR_MAGIC), false);
+      assert.equal(dllBytes.includes(VM_SLOT_LOCATOR_MAGIC), false, `[${profile}] Stamped DLL leaked GtxMicroVm locator magic`);
+      assert.equal(dllBytes.includes(ED25519_PUBKEY_SLOT_MAGIC), false, `[${profile}] Stamped DLL leaked Ed25519 pubkey slot magic`);
       for (let s = 0; s < SHARD_LOCATOR_MAGICS.length; s += 1) {
         assert.equal(dllBytes.includes(SHARD_LOCATOR_MAGICS[s]), false, `[${profile}] Stamped DLL leaked shard #${s} locator magic`);
       }
       assert.equal(dllBytes.includes(rawKeyBytes), false);
+      assert.equal(dllBytes.includes(edSeedBytes), false, `[${profile}] Stamped DLL MUST NEVER contain Ed25519 private seed!`);
+      assert.equal(dllBytes.includes(projEd25519.publicKey32), false, `[${profile}] Ed25519 public key must be whitebox-masked, not plaintext!`);
+      assert.equal(dllBytes.includes(Buffer.from(AOT_SECRET_PEPPER, "utf8")), false, `[${profile}] Monolithic C++20 DLL leaked AOT_SECRET_PEPPER!`);
+      assert.equal(dllBytes.includes(Buffer.from("VaultReceiver", "utf8")), false, `[${profile}] Monolithic C++20 DLL leaked @gdclass name VaultReceiver!`);
+      assert.equal(dllBytes.includes(Buffer.from("onVaultComputed", "utf8")), false, `[${profile}] Monolithic C++20 DLL leaked method name onVaultComputed!`);
+
+      // Verify per-export polymorphic micro-VM synthesis: two stamps of the same shipping DLL with the same key
+      // must produce completely distinct 256-entry homomorphic opcode LUTs, constant pools, and VM bytecode!
+      {
+        const unstampedShippingBuf = fs.readFileSync(resolveWindowsShippingDllPath(root, projDir, profile));
+        const stampA = stampShippingDllKey(unstampedShippingBuf, rawKeyBytes);
+        const stampB = stampShippingDllKey(unstampedShippingBuf, rawKeyBytes);
+        const rawVmA = stampA.stampedDll.subarray(stampA.vmSlotOffset, stampA.vmSlotOffset + 768);
+        const rawVmB = stampB.stampedDll.subarray(stampB.vmSlotOffset, stampB.vmSlotOffset + 768);
+        assert.equal(rawVmA.equals(rawVmB), false, `[${profile}] Two exports must synthesize distinct encrypted micro-VM images`);
+        const tInfo = computePeTextSectionInfo(stampA.stampedDll);
+        const exeInfo = computePeTextSectionInfo(fs.readFileSync(exePath));
+        const jointBindSha32 = crypto.createHash("sha256").update(tInfo.sha256).update(exeInfo.sha256).digest();
+        const vmA = unwrapGtxVmProgramImage(rawVmA, jointBindSha32);
+        const vmB = unwrapGtxVmProgramImage(rawVmB, jointBindSha32);
+        assert.equal(vmA.opLut.equals(vmB.opLut), false, `[${profile}] Two exports must synthesize distinct homomorphic opcode LUTs`);
+
+        // Negative test: loading DLL into foreign host (e.g. python.exe where exe .text != BasketballGame.exe .text)
+        // produces wrong bind key, scrambling GtxMicroVm opcode LUT & bytecode so rawKeyBytes CANNOT be recovered!
+        {
+          const foreignExeBindSha = crypto
+            .createHash("sha256")
+            .update(tInfo.sha256)
+            .update(crypto.randomBytes(32))
+            .digest();
+          const foreignVm = unwrapGtxVmProgramImage(rawVmA, foreignExeBindSha);
+          const foreignRecovered = Buffer.alloc(32, 0);
+          for (let s = 0; s < 4; s += 1) {
+            const off = stampA.shardOffsets[s];
+            const seed16 = stampA.stampedDll.subarray(off + 16, off + 32);
+            const maskedShare = stampA.stampedDll.subarray(off + 32, off + 64);
+            const mask32 = wbDeriveShardMaskViaVm(foreignVm, s, seed16, foreignExeBindSha);
+            for (let b = 0; b < 32; b += 1) {
+              foreignRecovered[b] ^= maskedShare[b] ^ mask32[b];
+            }
+          }
+          assert.equal(
+            foreignRecovered.equals(rawKeyBytes),
+            false,
+            `[${profile}] Foreign host EXE .text must NEVER recover masterKey32 from GtxMicroVm!`,
+          );
+        }
+
+        for (const st of [
+          { tag: "A", dll: stampA.stampedDll, shards: stampA.shardOffsets, vm: vmA },
+          { tag: "B", dll: stampB.stampedDll, shards: stampB.shardOffsets, vm: vmB },
+        ]) {
+          const recovered = Buffer.alloc(32, 0);
+          for (let s = 0; s < 4; s += 1) {
+            const off = st.shards[s];
+            const seed16 = st.dll.subarray(off + 16, off + 32);
+            const maskedShare = st.dll.subarray(off + 32, off + 64);
+            const mask32 = wbDeriveShardMaskViaVm(st.vm, s, seed16, jointBindSha32);
+            for (let b = 0; b < 32; b += 1) {
+              recovered[b] ^= maskedShare[b] ^ mask32[b];
+            }
+          }
+          assert.equal(recovered.equals(rawKeyBytes), true, `[${profile}] Polymorphic micro-VM ${st.tag} failed 4-shard key recovery`);
+        }
+      }
 
       // Acceptance #3b: Zero plaintext SHA256_K & ChaCha20 "expand 32-byte k" FindCrypt constants in binary!
       assert.equal(
@@ -1341,12 +1512,39 @@ async function main() {
         `[${profile}] Shipping DLL leaked plaintext ChaCha20 'expand 32-byte k' constant!`,
       );
 
-      // Verify minimal PE Export Table & /DEBUG:NONE on stealth shipping gd_native_core.dll
+      // Verify minimal PE Export Table, /DEBUG:NONE & physical COMDAT elimination of v8::ScriptCompiler::CreateCodeCache + CodeSerializer::Serialize in .text!
       const rtPeInfo = parsePeExportsAndDebugInfo(dllBytes);
       assert.deepEqual(
         rtPeInfo.exports,
         [STEALTH_GDEXT_ENTRY_SYMBOL],
         `[${profile}] Shipping ${STEALTH_RUNTIME_DLL_NAME} must ONLY export ${STEALTH_GDEXT_ENTRY_SYMBOL} (got ${rtPeInfo.exports.join(",")})`,
+      );
+      const rtTextSec = rtPeInfo.sections.find((s) => s.name === ".text");
+      assert.ok(rtTextSec, `[${profile}] Expected .text section in ${STEALTH_RUNTIME_DLL_NAME}`);
+      const rtTextSlice = dllBytes.subarray(rtTextSec.raw, rtTextSec.raw + Math.min(rtTextSec.vs || rtTextSec.rs, rtTextSec.rs));
+      const createCodeCachePrologue46 = Buffer.from(
+        "504889c848c7c10000fcff482308488b4908488b49404c8d812030ffff80b9602e000001740c4c89c14889c258e9",
+        "hex",
+      );
+      const codeSerializerSerializePrologue36 = Buffer.from(
+        "4157415641554154565755534881ec380300000f29b424200300004889d74889ce488b05",
+        "hex",
+      );
+      const devCompilerBytes = fs.readFileSync(resolveWindowsCompilerDllPath(root, projDir, profile));
+      assert.equal(
+        devCompilerBytes.includes(createCodeCachePrologue46) && devCompilerBytes.includes(codeSerializerSerializePrologue36),
+        true,
+        `[${profile}] Positive control: offline dev compiler DLL must contain V8 CreateCodeCache + CodeSerializer::Serialize`,
+      );
+      assert.equal(
+        rtTextSlice.includes(createCodeCachePrologue46),
+        false,
+        `[${profile}] Shipping ${STEALTH_RUNTIME_DLL_NAME} .text MUST NOT contain v8::ScriptCompiler::CreateCodeCache machine code!`,
+      );
+      assert.equal(
+        rtTextSlice.includes(codeSerializerSerializePrologue36),
+        false,
+        `[${profile}] Shipping ${STEALTH_RUNTIME_DLL_NAME} .text MUST NOT contain v8::internal::CodeSerializer::Serialize machine code!`,
       );
       assert.equal(rtPeInfo.dbgRva, 0, `[${profile}] Shipping ${STEALTH_RUNTIME_DLL_NAME} must have /DEBUG:NONE (dbgRva=0)`);
       assert.equal(rtPeInfo.hasPdb, false, `[${profile}] Shipping ${STEALTH_RUNTIME_DLL_NAME} leaked .pdb string`);
@@ -1433,6 +1631,14 @@ async function main() {
         "LdrRegisterDllNotification",
         "SetSecurityInfo",
         "WinVerifyTrust",
+        "gtx-uvm4",
+        "bundleManifestPath",
+        "hasPhysicsProcessHook",
+        "customMethods",
+        "propertyHint",
+        "VariantCell",
+        "runtime-pointer-map",
+        "PREDELETE",
       ]) {
         assert.equal(
           dllBytes.includes(Buffer.from(landmark, "ascii")),
@@ -1514,6 +1720,11 @@ async function main() {
         combinedOut,
         /\[SHIPPING_API_AUDIT\] anyForbidden=false unexpectedOwn=0/,
         `[${profile}] Shipping ClassDB exposed forbidden methods:\n${combinedOut}`,
+      );
+      assert.match(
+        combinedOut,
+        /\[HOTPATCH_AUDIT\] hotpatchOk=true/,
+        `[${profile}] Ed25519-authenticated Hot-Update Slot Override (__jsb_ho) verification failed:\n${combinedOut}`,
       );
       assert.equal(memScanDone, true, `[${profile}] Live process memory scan did not trigger:\n${combinedOut}`);
       const scanMatch = memScanOutput.match(
@@ -1670,6 +1881,53 @@ async function main() {
         /\[VAULT_RESULT\]/,
         `[${profile}] External override.cfg beside Game.exe must be rejected!`,
       );
+
+      // 5e. Attack Vector (v5 Anti-Secondary-Repacking / 防二次封包):
+      // Even if an attacker dumps masterKey32 + decrypted .jse modules + valid _pi hashes from RAM and repacks core_data.pak
+      // (either signed with an attacker-generated Ed25519 keypair or unsigned) against the official untouched gd_native_core.dll,
+      // offline Ed25519 public-key verification MUST mathematically reject the secondary-repacked .pck!
+      {
+        const attackerEd = ed25519KeyPairFromSeed32(crypto.randomBytes(32));
+        const forgedSignedPak = packProtectedBundleJse({
+          parsedManifest: parsedJse.manifest,
+          scriptMetadataMap: parsedJse.scriptMeta,
+          bytecodeModules: parsedJse.modules.map((m) => ({
+            moduleId: m.moduleId,
+            utf16Length: m.utf16Length,
+            bytecode: m.bytecode,
+          })),
+          masterKey32: rawKeyBytes,
+          profile,
+          v8VersionTag: parsedJse.v8VersionTag,
+          astObfuscated: true,
+          aotPayload: null,
+          pckIntegrityManifest: parsedJse.manifest._pi,
+          monolithicCpp20: true,
+          ed25519PrivateKey: attackerEd.privateKey,
+        });
+        const secRepackEntries = cloneEntries();
+        secRepackEntries.set(stealthArchivePckKey, forgedSignedPak);
+        const secRepackDir = path.join(tempBase, `secondary-repack-forged-sig-${profile}`);
+        fs.mkdirSync(secRepackDir, { recursive: true });
+        linkOrCopyFile(exePath, path.join(secRepackDir, "VaultGame.exe"));
+        linkOrCopyFile(dllPath, path.join(secRepackDir, STEALTH_RUNTIME_DLL_NAME));
+        fs.writeFileSync(path.join(secRepackDir, "VaultGame.pck"), writeGodotPckV3(secRepackEntries));
+        const secRepackRun = childProcess.spawnSync(
+          path.join(secRepackDir, "VaultGame.exe"),
+          ["--headless", "--quit-after", "10"],
+          {
+            cwd: secRepackDir,
+            encoding: "utf8",
+            windowsHide: true,
+            timeout: 45000,
+          },
+        );
+        assert.doesNotMatch(
+          `${secRepackRun.stdout || ""}\n${secRepackRun.stderr || ""}`,
+          /\[VAULT_RESULT\]/,
+          `[${profile}] Secondary-repacked core_data.pak signed by attacker Ed25519 key (even with REAL masterKey32!) MUST be rejected!`,
+        );
+      }
 
       // 6. Attack Vector: Inline Patch / Software Breakpoint (0xCC) inside .text of gd_native_core.dll -> poisons whitebox master_key!
       const patchedTextDir = path.join(tempBase, `patched-text-${profile}`);
@@ -1895,13 +2153,13 @@ async function main() {
         );
       }
 
-      // 8. Attack Vector: Flip 1 bit inside the encrypted AOT PE region of .jse -> Poly1305 AEAD must block!
+      // 8. Attack Vector: Flip 1 bit inside the encrypted control section or Ed25519 signature of .jse -> Ed25519 / Poly1305 must block!
       const badAotDir = path.join(tempBase, `tampered-aot-jse-${profile}`);
       fs.mkdirSync(badAotDir, { recursive: true });
       linkOrCopyFile(exePath, path.join(badAotDir, "VaultGame.exe"));
       linkOrCopyFile(dllPath, path.join(badAotDir, STEALTH_RUNTIME_DLL_NAME));
       const tamperedAotPck = Buffer.from(pckBytes);
-      tamperedAotPck[jseEntry.absOffset + 52 + aotHdrSliceOffset + 128] ^= 0x01;
+      tamperedAotPck[jseEntry.absOffset + 52 + 32] ^= 0x01;
       fs.writeFileSync(path.join(badAotDir, "VaultGame.pck"), tamperedAotPck);
 
       const badAotRun = childProcess.spawnSync(
@@ -2092,6 +2350,140 @@ async function main() {
         textBytes1.equals(textBytes2),
         false,
         "Polymorphic AOT codegen must emit distinct .text machine code across different master keys",
+      );
+    }
+
+    // 11b. v5 100% Pure-C++20 Monolithic Zero-Bytecode Export (0 .v8bc modules in core_data.pak!):
+    // When all project scripts are strongly typed, GodotTSX automatically promotes 100% of @gdclass + pure modules
+    // into gd_native_core.dll and ships core_data.pak with ZERO V8 bytecode modules!
+    {
+      const pureProj = path.join(tempBase, "proj-pure-cpp20");
+      fs.mkdirSync(path.join(pureProj, "scripts/math"), { recursive: true });
+      fs.mkdirSync(path.join(pureProj, "scenes"), { recursive: true });
+      const gdextSrc = path.join(root, "godot-js-bridge-demo/addons/godottsx_runtime/godottsx_runtime.gdextension");
+      const gdextDst = path.join(pureProj, "addons/godottsx_runtime/godottsx_runtime.gdextension");
+      fs.mkdirSync(path.dirname(gdextDst), { recursive: true });
+      fs.copyFileSync(gdextSrc, gdextDst);
+      fs.writeFileSync(
+        path.join(pureProj, "addons/godottsx_runtime/native-runtime-selection.json"),
+        JSON.stringify({ engine: "v8", typedHostMode: "public-gdextension", bindingProfile: "speed" }, null, 2) + "\n",
+        "utf8",
+      );
+      syncBinariesAndEditor(pureProj, "speed");
+
+      fs.writeFileSync(
+        path.join(pureProj, "scripts/math/pure_math.ts"),
+        [
+          "export function computePureOrbitEnergy(level: number, baseVelocity: number): number {",
+          "  const kinetic = 0.5 * level * baseVelocity * baseVelocity;",
+          "  return Math.round((kinetic - level * 60.5) * 100) / 100;",
+          "}",
+          "",
+        ].join("\n"),
+        "utf8",
+      );
+      fs.writeFileSync(
+        path.join(pureProj, "scripts/PureDirector.ts"),
+        [
+          'import { GodotBehaviour, Node, gdclass, gdexport } from "godottsx/godot";',
+          'import { computePureOrbitEnergy } from "./math/pure_math";',
+          "",
+          '@gdclass({ name: "PureDirector", base: "Node" })',
+          "export class PureDirector extends GodotBehaviour {",
+          '  @gdexport("int")',
+          "  orbitLevel: number = 9;",
+          "",
+          "  Start(): void {",
+          "    const n = this.getNativeNode<Node>();",
+          '    n.setName("PureVerifiedNode");',
+          "    const energy = computePureOrbitEnergy(this.orbitLevel, 8.0);",
+          "    console.log(`[PURE_CPP20_OK] node=${n.getName()} level=${this.orbitLevel} energy=${energy.toFixed(2)}`);",
+          "  }",
+          "}",
+          "",
+        ].join("\n"),
+        "utf8",
+      );
+      fs.writeFileSync(
+        path.join(pureProj, "scenes/main.tscn"),
+        [
+          "[gd_scene load_steps=2 format=3]",
+          "",
+          '[ext_resource type="Script" path="res://scripts/PureDirector.ts" id="1_pd"]',
+          "",
+          '[node name="Main" type="Node"]',
+          "",
+          '[node name="GodotTSXRuntime" type="GodotTSXRuntime" parent="."]',
+          "",
+          '[node name="Director" type="Node" parent="."]',
+          'script = ExtResource("1_pd")',
+          "orbitLevel = 14",
+          "",
+        ].join("\n"),
+        "utf8",
+      );
+      fs.writeFileSync(
+        path.join(pureProj, "project.godot"),
+        [
+          "; Engine configuration file.",
+          "config_version=5",
+          "",
+          "[application]",
+          'config/name="PureNativeGame"',
+          'run/main_scene="res://scenes/main.tscn"',
+          "",
+        ].join("\n"),
+        "utf8",
+      );
+      fs.mkdirSync(path.join(pureProj, ".godot"), { recursive: true });
+      fs.writeFileSync(
+        path.join(pureProj, ".godot/extension_list.cfg"),
+        "res://addons/godottsx_runtime/godottsx_runtime.gdextension\n",
+        "utf8",
+      );
+
+      const pureOutDir = path.join(tempBase, "dist-pure-cpp20");
+      const pureExport = await runExportWindows(pureProj, {
+        profile: "speed",
+        out: pureOutDir,
+        name: "PureNativeGame",
+        godot: godotBin,
+        template: templateExe,
+        "write-report": true,
+      });
+      assert.equal(pureExport.ok, true);
+      assert.equal(
+        pureExport.protection.aotNativeMachineCode.runtimeDeliveryTier,
+        "pure-cpp20-monolithic-zero-v8bc",
+        "100% strongly-typed project must achieve pure-cpp20-monolithic-zero-v8bc tier!",
+      );
+      assert.equal(pureExport.protection.aotNativeMachineCode.promotionRatePercent, 100);
+      assert.equal(pureExport.protection.v8BytecodeModuleCountInPak, 0, "100% C++20 project MUST ship ZERO .v8bc modules in core_data.pak!");
+
+      const purePckEntries = extractPckEntries(fs.readFileSync(path.join(pureOutDir, "PureNativeGame.pck")));
+      const pureJseBytes = purePckEntries.get(STEALTH_ARCHIVE_RES_PATH.replace(/^res:\/\//, "")).bytes;
+      const pureKeyBytes = Buffer.from(fs.readFileSync(path.join(pureProj, ".godottsx/windows-release.key"), "utf8").trim(), "hex");
+      const pureEd = ensureProjectEd25519SigningKey(pureProj);
+      const parsedPureJse = whiteboxDecryptAndParseJse(pureJseBytes, pureKeyBytes, pureEd.publicKey);
+      assert.equal(parsedPureJse.modules.length, 0, "Decrypted pure-C++20 core_data.pak must contain 0 bytecode modules!");
+
+      const pureRun = childProcess.spawnSync(
+        path.join(pureOutDir, "PureNativeGame.exe"),
+        ["--headless", "--quit-after", "4"],
+        {
+          cwd: pureOutDir,
+          encoding: "utf8",
+          windowsHide: true,
+          timeout: 30000,
+        },
+      );
+      const pureOut = `${pureRun.stdout || ""}\n${pureRun.stderr || ""}`;
+      assert.equal(pureRun.status, 0, `PureNativeGame.exe exited non-zero (${pureRun.status}):\n${pureOut}`);
+      // kinetic = 0.5 * 14 * 64 = 448; 448 - 14 * 60.5 = 448 - 847 = -399.00
+      assert.match(
+        pureOut,
+        /\[PURE_CPP20_OK\] node=PureVerifiedNode level=14 energy=-399\.00/,
+        `PureNativeGame.exe pure C++20 @gdclass execution output mismatch:\n${pureOut}`,
       );
     }
 
