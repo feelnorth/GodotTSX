@@ -242,7 +242,8 @@ def configuration_name(target_name):
 
 
 def validate_binding_profile(arguments, platform_name, runtime_variant):
-    profile = str(arguments.get("binding_profile", "compact"))
+    default = "speed" if platform_name in ("windows", "android") and runtime_variant == "v8" else "compact"
+    profile = str(arguments.get("binding_profile", default))
     if profile not in ("compact", "speed"):
         raise ValueError("binding_profile must be 'compact' or 'speed'.")
     if profile == "speed" and (str(platform_name) not in ("windows", "android") or str(runtime_variant) != "v8"):
@@ -264,12 +265,13 @@ def runtime_output_path(
     runtime_variant,
     env,
     enable_test_probes=False,
-    binding_profile="compact",
+    binding_profile=None,
     direct_engine_calls=False,
     value_fast=False,
     shipping=False,
 ):
-    profile = validate_binding_profile({"binding_profile": binding_profile}, platform_name, runtime_variant)
+    arguments = {} if binding_profile is None else {"binding_profile": binding_profile}
+    profile = validate_binding_profile(arguments, platform_name, runtime_variant)
     if shipping:
         if (
             str(platform_name) not in ("windows", "android") or

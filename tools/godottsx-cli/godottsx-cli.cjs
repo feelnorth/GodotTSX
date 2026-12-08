@@ -257,7 +257,18 @@ function syncRuntimeBinaries(sourceRepo, projectDir, bindingProfile) {
     ["android", "x86_64/libgodottsx_runtime.so", ["release"]],
   ];
   for (const [platform, name, activeDirs] of runtimeFiles) {
-    const source = path.join(sourceRoot, platform, variantDir, name);
+    const built = path.join(sourceRoot, platform, variantDir, name);
+    let source = built;
+    if (speed && !fs.existsSync(built) && !fs.existsSync(built + ".provenance.json")) {
+      // 干净检出的仓库保留演示工程实际加载的 speed 副本。
+      const shipped = path.join(demoRuntimeBin, platform, "release", name);
+      if (fs.existsSync(shipped) && fs.existsSync(shipped + ".provenance.json")) {
+        const provenance = JSON.parse(fs.readFileSync(shipped + ".provenance.json", "utf8"));
+        if (provenance.build?.bindingProfile === "speed" &&
+            provenance.artifactPath === path.relative(sourceRepo, built).split(path.sep).join("/") &&
+            provenance.artifactSha256 === sha256FileHex(shipped)) source = shipped;
+      }
+    }
     for (const suffix of ["", ".provenance.json"]) {
       if (!fs.existsSync(source + suffix)) throw new Error(`Missing ${bindingProfile} runtime file: ${source}${suffix}`);
     }
@@ -266,7 +277,10 @@ function syncRuntimeBinaries(sourceRepo, projectDir, bindingProfile) {
       const installedVariant = path.join(targetBinRoot, platform, "release-v8", name);
       copies.push([source, installedVariant], [source + ".provenance.json", installedVariant + ".provenance.json"]);
     }
-    for (const dir of activeDirs) copies.push([source, path.join(targetBinRoot, platform, dir, name)]);
+    for (const dir of activeDirs) {
+      const active = path.join(targetBinRoot, platform, dir, name);
+      copies.push([source, active], [source + ".provenance.json", active + ".provenance.json"]);
+    }
   }
 
   copies.push([
@@ -765,7 +779,7 @@ function transpileSingleTsFileToCommonJs(absTsPath, outJsPath, srcText, sourcema
 async function runBundleOnce(projectDir, flags) {
   validateProjectHooks(scanAllProjectTsFiles(projectDir));
   const startedAt = Date.now();
-  const bindingProfile = flags.profile === "speed" ? "speed" : "compact";
+  const bindingProfile = resolveProjectBindingProfile(projectDir, flags.profile);
   const isRelease = Boolean(flags.release || flags.minify || flags.mode === "release");
   const sourcemap =
     flags.sourcemap === undefined
@@ -1249,7 +1263,7 @@ function cmdTrimGenerateCustomPy(flags) {
   console.log(JSON.stringify({ ok: true, outPath: path.relative(projectDir, outPath).replace(/\\/g, "/"), preset: trimConfig.preset }, null, 2));
 }
 
-function resolveProjectBindingProfile(projectDir, explicitProfileFlag) {
+function resolveProjectBindingProfile(projectDir, explicitProfileFlag, defaultProfile = "speed") {
   if (explicitProfileFlag === "speed" || explicitProfileFlag === "compact") {
     return explicitProfileFlag;
   }
@@ -1261,10 +1275,10 @@ function resolveProjectBindingProfile(projectDir, explicitProfileFlag) {
         return sel.bindingProfile;
       }
     } catch {
-      // fall back to compact
+      // 旧的工程配置损坏时使用对应平台的默认值。
     }
   }
-  return "compact";
+  return defaultProfile;
 }
 
 function sha256FileHex(filePath) {
@@ -3265,7 +3279,7 @@ async function cmdExportAndroid(flags) {
 async function runPrepareIos(projectDir, flags = {}) {
   validateProjectHooks(scanAllProjectTsFiles(projectDir));
   const startedAt = Date.now();
-  const bindingProfile = resolveProjectBindingProfile(projectDir, flags.profile);
+  const bindingProfile = resolveProjectBindingProfile(projectDir, flags.profile, "compact");
   const outDir = flags.out
     ? path.resolve(projectDir, String(flags.out))
     : path.join(projectDir, "build/ios-jsc-aot");
@@ -3449,7 +3463,7 @@ async function main() {
     const projectDir = path.resolve(String(flags.project || process.cwd()));
     const platform = flags.platform === "android" ? "android" : "windows";
     const arch = flags.arch ? String(flags.arch) : (platform === "android" ? "arm64" : "x86_64");
-    const bindingProfile = flags.profile === "speed" ? "speed" : "compact";
+    const bindingProfile = resolveProjectBindingProfile(projectDir, flags.profile);
     const summary = flags["scan-only"]
       ? { ok: true, command: "trim-native", mode: "scan-only", ...scanProjectGodotClassClosure({ root: repoRoot, projectDir }) }
       : {

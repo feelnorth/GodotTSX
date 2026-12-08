@@ -1724,16 +1724,22 @@ void GodotTSXRuntime::_process(double delta) {
   }
 #endif
 #if GODOTTSX_RUNTIME_VARIANT_V8
+  bool drain_v8_console = lifecycle_observations_pending;
+  if (lifecycle_observations_pending) {
+    lifecycle_observations_pending = false;
+    sample_runtime_memory();
+  }
   if (active_runtime_backend == &v8_backend && v8_backend.is_cdp_server_active()) {
     v8_backend.poll_cdp_server();
-    collect_console_entries();
+    drain_v8_console = true;
   }
   if (active_runtime_backend == &v8_backend && v8_backend.has_pending_worker_completions()) {
     if (v8_backend.drain_worker_completions()) {
       flush_variant_cell_releases_at_safepoint();
-      collect_console_entries();
+      drain_v8_console = true;
     }
   }
+  if (drain_v8_console) collect_console_entries();
 #endif
   if (active_runtime_backend != nullptr &&
 #if GODOTTSX_RUNTIME_VARIANT_V8
@@ -5623,7 +5629,13 @@ void GodotTSXRuntime::call_typed_lifecycle_internal(const String &instance_handl
   Dictionary js_result = call_runtime_function_at_safepoint(JSB_OBF_GD_STR("__godottsxNativeDispatchTypedLifecycle", 0x58a2b304u),
       payload, /*script_instance_data=*/true, /*native_lifecycle=*/receipt == nullptr && !typed_input,
       nullptr, typed_input ? &args[0] : nullptr);
-  collect_console_entries();
+#if GODOTTSX_RUNTIME_VARIANT_V8 && !(GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED)
+  const bool defer_observations = receipt == nullptr && active_runtime_backend == &v8_backend;
+  if (defer_observations) lifecycle_observations_pending = true;
+#else
+  constexpr bool defer_observations = false;
+#endif
+  if (!defer_observations) collect_console_entries();
 
   const uint64_t duration = Time::get_singleton()->get_ticks_usec() - started;
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
@@ -5657,7 +5669,7 @@ void GodotTSXRuntime::call_typed_lifecycle_internal(const String &instance_handl
     diagnostic["methodId"] = method_id;
     record_runtime_diagnostic(diagnostic);
   }
-  sample_runtime_memory();
+  if (!defer_observations) sample_runtime_memory();
 }
 
 Dictionary GodotTSXRuntime::reload_bundle() {
@@ -9210,6 +9222,12 @@ void GodotTSXRuntime::wipe_staged_protected_modules() noexcept {
 void GodotTSXRuntime::dispose_runtime_internal(bool preserve_reload_state) {
   wipe_staged_protected_modules();
   if (reject_v8_session_mutation("dispose_runtime")) return;
+#if GODOTTSX_RUNTIME_VARIANT_V8 && !(GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED)
+  if (lifecycle_observations_pending) {
+    lifecycle_observations_pending = false;
+    collect_console_entries();
+  }
+#endif
   teardown_backend_session();
   release_backend_payload_handles();
 #if GODOTTSX_RUNTIME_VARIANT_V8

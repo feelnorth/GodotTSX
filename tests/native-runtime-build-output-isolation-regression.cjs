@@ -113,7 +113,7 @@ print(json.dumps({
     "longDecoratedTarget": long_decorated_target,
     "quickjsArtifact": runtime_output_path("windows", "arm64", "template_debug", "", {}),
     "v8Artifact": runtime_output_path("windows", "arm64", "template_debug", "v8", {}),
-    "legacyProbeArtifact": runtime_output_path("windows", "x86_64", "template_release", "v8", {}, True),
+    "legacyProbeArtifact": runtime_output_path("windows", "x86_64", "template_release", "v8", {}, True, "compact"),
 }))
 `));
 
@@ -137,7 +137,7 @@ assert.notEqual(paths.quickjsTarget, paths.quickjsCTarget, "Same-basename C and 
 assert.doesNotMatch(paths.quickjsTarget, /\.cpp$/i, "SharedObject targets must not retain a C++ source suffix.");
 assert.doesNotMatch(paths.quickjsCTarget, /\.c$/i, "SharedObject targets must not retain a C source suffix.");
 assert.equal(paths.quickjsArtifact, "../../godot-js-bridge-demo/addons/godottsx_runtime/bin/windows/debug/godottsx_runtime");
-assert.equal(paths.v8Artifact, "../../godot-js-bridge-demo/addons/godottsx_runtime/bin/windows/debug-v8/godottsx_runtime");
+assert.equal(paths.v8Artifact, "../../.generated-checks/native-runtime-speed/windows/debug-v8-speed/godottsx_runtime");
 assert.equal(paths.legacyProbeArtifact, "../../.generated-checks/native-runtime-test-probes/windows/release-v8-test-probes/godottsx_runtime");
 
 assert.throws(

@@ -772,6 +772,9 @@ private:
   void record_diagnostic(const Dictionary &diagnostic);
   void collect_console_entries();
   void sample_runtime_memory();
+#if GODOTTSX_RUNTIME_VARIANT_V8 && !(GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED)
+  bool lifecycle_observations_pending = false;
+#endif
   void load_source_maps_from_manifest(const Dictionary &manifest, const String &manifest_path);
   void publish_debug_snapshot(const Dictionary &snapshot) const;
   Dictionary make_debug_snapshot_from_pause(const String &event_type, const Dictionary &payload, const Dictionary &hit, const Dictionary &variables) const;

@@ -133,7 +133,7 @@ flowchart TD
 节点退树：_exit_tree()    实例释放：_notification(NOTIFICATION_PREDELETE)
 ```
 
-- **按需回调零空转**：运行时仅向 Godot 引擎注册脚本类中**实际声明了**的生命周期方法；未定义 `_process` 的静态交互组件在运行期零每帧调度开销。
+- Windows 和 Android 的 V8 新工程默认使用 `speed`。需要减小原生库体积时，可在 `init` 或 `upgrade` 时指定 `--profile compact`。两种配置都按脚本实际定义的钩子启用帧和物理帧处理。
 
 ---
 

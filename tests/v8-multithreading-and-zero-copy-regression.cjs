@@ -448,7 +448,11 @@ function verifyDemoProfileSwitch(tempBase) {
       const source = path.join(rootDir, platform, variant, name);
       fs.mkdirSync(path.dirname(source), { recursive: true });
       fs.writeFileSync(source, profile + name);
-      fs.writeFileSync(source + ".provenance.json", JSON.stringify({ profile }));
+      fs.writeFileSync(source + ".provenance.json", JSON.stringify({
+        build: { bindingProfile: profile },
+        artifactPath: path.relative(tempBase, source).split(path.sep).join("/"),
+        artifactSha256: crypto.createHash("sha256").update(profile + name).digest("hex"),
+      }));
     }
   }
   for (const profile of ["speed", "compact"]) {
@@ -456,12 +460,28 @@ function verifyDemoProfileSwitch(tempBase) {
     for (const [platform, name] of files) {
       const canonical = path.join(bin, platform, "release-v8", name);
       assert.equal(fs.readFileSync(canonical, "utf8"), "compact" + name);
-      assert.equal(JSON.parse(fs.readFileSync(canonical + ".provenance.json", "utf8")).profile, "compact");
+      assert.equal(JSON.parse(fs.readFileSync(canonical + ".provenance.json", "utf8")).build.bindingProfile, "compact");
       for (const dir of platform === "windows" ? ["release", "debug"] : ["release"]) {
         assert.equal(fs.readFileSync(path.join(bin, platform, dir, name), "utf8"), profile + name);
       }
     }
   }
+  syncRuntimeBinaries(tempBase, demo, "speed");
+  // 新克隆只有版本库里随演示分发的活动副本。
+  fs.renameSync(speed, path.join(tempBase, "saved-speed-build"));
+  syncRuntimeBinaries(tempBase, demo, "speed");
+  const fresh = path.join(tempBase, "fresh-project");
+  fs.mkdirSync(fresh);
+  syncRuntimeBinaries(tempBase, fresh, "speed");
+  for (const [platform, name] of files) {
+    const installed = path.join(fresh, "addons/godottsx_runtime/bin", platform, "release", name);
+    const digest = crypto.createHash("sha256").update(fs.readFileSync(installed)).digest("hex");
+    const provenance = JSON.parse(fs.readFileSync(installed + ".provenance.json"));
+    assert.equal(provenance.build.bindingProfile, "speed");
+    assert.equal(provenance.artifactSha256, digest);
+  }
+  fs.writeFileSync(path.join(bin, "android/release/x86_64/libgodottsx_runtime.so"), "stale");
+  assert.throws(() => syncRuntimeBinaries(tempBase, fresh, "speed"), /Missing speed runtime/);
 }
 
 async function main() {
