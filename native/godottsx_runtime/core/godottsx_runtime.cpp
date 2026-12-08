@@ -6318,6 +6318,10 @@ void GodotTSXRuntime::tick_language_frame() {
   }
 #endif
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
+#if GODOTTSX_PUBLIC_GDEXTENSION
+  // 语言运行时可能先于主循环创建。场景树可用后补登记，节点集才能订阅移除通知。
+  if (watched_scene_tree_owner == nullptr) attach_watched_scene_tree();
+#endif
   if (bundle_loaded && active_runtime_backend == &v8_backend &&
       !cached_is_host_js_dispatcher &&
       !v8_backend.is_cdp_server_active() &&
