@@ -757,22 +757,14 @@ void call_func(GodotTSXScriptInstance *instance, const StringName *name, const V
       Dictionary event;
       event["type"] = "godot.behaviour.call_method";
       event["payload"] = payload;
-      Dictionary call_res = runtime->dispatch_behaviour_event(event);
+      const Dictionary receipt = runtime->dispatch_behaviour_event(event);
+      const Dictionary js_result = receipt.get("jsResult", Dictionary());
+      const bool called = receipt.get("ok", false) && js_result.get("status", "") == Variant("called");
       if (ret != nullptr) {
-        if (call_res.has("result") && Variant(call_res["result"]).get_type() == Variant::DICTIONARY) {
-          Dictionary inner = call_res["result"];
-          if (inner.has("value") && Variant(inner["value"]).get_type() == Variant::DICTIONARY) {
-            Dictionary js_ret = inner["value"];
-            *ret = js_ret.get("value", Variant());
-          } else {
-            *ret = Variant();
-          }
-        } else {
-          *ret = Variant();
-        }
+        *ret = called ? js_result.get("value", Variant()) : Variant();
       }
       if (error != nullptr) {
-        error->error = GDEXTENSION_CALL_OK;
+        error->error = called || bool(js_result.get("paused", false)) ? GDEXTENSION_CALL_OK : GDEXTENSION_CALL_ERROR_INVALID_METHOD;
       }
       return;
     }

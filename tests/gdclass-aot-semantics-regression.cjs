@@ -19,6 +19,10 @@ export class Arithmetic extends GodotBehaviour<Node> {
   result: string = "";
   hits: number = 0;
   currentHits(): number { return this.hits; }
+  isFirst(): boolean { return this.hits === 1; }
+  label(): string { return "ok"; }
+  absent(): Node | null { return null; }
+  noop(): void {}
   private bump(): number {
     this.hits += 1;
     return 8;
@@ -76,10 +80,11 @@ func on_measured(value):
 func _ready():
 	var subject = $Subject
 	subject.connect("measured", on_measured)
-	for args in [[4, 2, "😀", ""], [0, 0, "", "x"]]:
+	for args in [[4, 2, "😀", "\\uE000"], [0, 0, "", "x"]]:
 		subject.callv("run", args)
 		print("CLASS_PROPERTY=", subject.get("result"))
 		print("CLASS_RETURN=", JSON.stringify(subject.call("currentHits")))
+		print("CLASS_TYPES=", JSON.stringify([subject.call("isFirst"), subject.call("label"), subject.call("absent"), subject.call("noop")]))
 `);
     syncBinariesAndEditor(project, "speed");
     const reports = [];
@@ -97,8 +102,8 @@ func _ready():
       });
       const log = run.stdout + "\n" + run.stderr;
       assert.equal(run.status, 0, log);
-      const rows = log.match(/CLASS_(?:PROPERTY|PRINT|SIGNAL|RETURN)=[^\r\n]*/g) || [];
-      for (const kind of ["PROPERTY", "PRINT", "SIGNAL", "RETURN"]) {
+      const rows = log.match(/CLASS_(?:PROPERTY|PRINT|SIGNAL|RETURN|TYPES)=[^\r\n]*/g) || [];
+      for (const kind of ["PROPERTY", "PRINT", "SIGNAL", "RETURN", "TYPES"]) {
         assert.equal(rows.filter(row => row.startsWith("CLASS_" + kind + "=")).length, 2, log);
       }
       reports.push(rows);
@@ -114,12 +119,9 @@ func _ready():
       assert.deepEqual(values(rows, "PRINT"), expected);
     }
     assert.deepEqual(values(reports[1], "PROPERTY"), expected);
-    assert.deepEqual(values(reports[1], "RETURN").map(JSON.parse), [1, 2]);
-    const v8Returns = values(reports[0], "RETURN").map(JSON.parse);
-    if (v8Returns.every(value => value === null)) {
-      console.log("[XFAIL] 已知 V8 缺陷，待 C10 修复：GDScript 调用 TS 自定义方法得到 null");
-    } else {
-      assert.deepEqual(v8Returns, [1, 2]);
+    for (const rows of reports) {
+      assert.deepEqual(values(rows, "RETURN").map(JSON.parse), [1, 2]);
+      assert.deepEqual(values(rows, "TYPES").map(JSON.parse), [[true, "ok", null, null], [false, "ok", null, null]]);
     }
     const v8Properties = values(reports[0], "PROPERTY");
     if (v8Properties.every(value => value === "")) {
