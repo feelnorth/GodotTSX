@@ -1,6 +1,7 @@
 #pragma once
 
 #include "godottsx_build_config.h"
+#include "godottsx_public_gdextension.h"
 #include "godottsx_bundle_crypto.h"
 #include "godottsx_typed_binding_registry.h"
 #include "godottsx_runtime_payload_store.h"

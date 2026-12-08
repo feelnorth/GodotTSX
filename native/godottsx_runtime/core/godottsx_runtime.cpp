@@ -3,9 +3,6 @@
 #include "godottsx_bundle_crypto.h"
 #include "godottsx_engine_object_host_client.h"
 #include "godottsx_engine_typed_host_client.h"
-#if GODOTTSX_PUBLIC_GDEXTENSION
-#include "godottsx_public_gdextension.h"
-#endif
 #include "godottsx_typed_call_frame.h"
 #include "godottsx_typed_class_id.h"
 #include "../generated/godot_typed_binding_ids.h"
