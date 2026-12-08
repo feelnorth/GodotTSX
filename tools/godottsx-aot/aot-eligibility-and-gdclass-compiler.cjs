@@ -1338,13 +1338,9 @@ function inspectAndCompileGdClassFile({
 
       if (ts.isElementAccessExpression(expr.left) && op === ts.SyntaxKind.EqualsToken) {
         const arrTarget = compileMethodOrInitExpr(expr.left.expression, scopeStack);
-        const idxExpr = compileMethodOrInitExpr(expr.left.argumentExpression, scopeStack);
         if (arrTarget.desc.kind === "array") {
-          const rhs = compileMethodOrInitExpr(expr.right, scopeStack, arrTarget.desc.elementType);
-          return {
-            code: `gtx_vec_set(${arrTarget.code}, ${coerceToNumberCode(idxExpr)}, ${rhs.code})`,
-            desc: arrTarget.desc.elementType,
-          };
+          throw makeDiagnostic(ts, sf, relPath, expr.left, "ARRAY_INDEX_WRITE",
+            "原生容器无法表示稀疏数组或非整数下标", "保留 V8 数组写入");
         }
       }
 
@@ -2284,16 +2280,6 @@ function buildGdClassRuntimePreambleCpp(maskKey64) {
     "  const int64_t i = static_cast<int64_t>(std::trunc(idx_f));",
     "  if (i < 0 || static_cast<size_t>(i) >= v.size()) return T{};",
     "  return v[static_cast<size_t>(i)];",
-    "}",
-    "",
-    "template <typename T>",
-    "inline T gtx_vec_set(std::vector<T> &v, double idx_f, const T &val) noexcept {",
-    "  const int64_t i = static_cast<int64_t>(std::trunc(idx_f));",
-    "  if (i >= 0 && i < 67108864) {",
-    "    if (static_cast<size_t>(i) >= v.size()) v.resize(static_cast<size_t>(i) + 1u);",
-    "    v[static_cast<size_t>(i)] = val;",
-    "  }",
-    "  return val;",
     "}",
     "",
     "template <typename T>",

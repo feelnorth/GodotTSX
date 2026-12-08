@@ -131,6 +131,7 @@ func _ready():
     const unsafe = {
       Alias: "items: number[] = [2]; run(): void { const list = this.items; list.push(5); }",
       Bounds: "items: number[] = [2]; run(i: number): number { return this.items[i]; }",
+      Write: "items: number[] = [2]; run(i: number): number { this.items[i] = 8; return this.items.length; }",
       Dead: "run(target: Node): string { return target.getName(); }",
       Choice: "run(x: boolean, target: Node): string { return (x ? this.getNativeNode<Node>() : target).getName(); }",
       Logical: "run(target: Node): string { return (this.getNativeNode<Node>() && target).getName(); }",
@@ -143,7 +144,7 @@ func _ready():
     assert.equal(checked.promotedGdClassCount, 0);
     assert.equal(checked.auditReport.fallbackScripts.length, Object.keys(files).length);
     const reasons = { Alias: "ARRAY_REFERENCE_SEMANTICS", Bounds: "ARRAY_INDEX_MAY_BE_UNDEFINED",
-      Dead: "OBJECT_LIFETIME", Choice: "OBJECT_LIFETIME", Logical: "OBJECT_LIFETIME",
+      Write: "ARRAY_INDEX_WRITE", Dead: "OBJECT_LIFETIME", Choice: "OBJECT_LIFETIME", Logical: "OBJECT_LIFETIME",
       Radix: "NUMBER_TO_STRING_RADIX", Strict: "TS7006" };
     for (const item of checked.auditReport.fallbackScripts) {
       assert.ok(item.diagnostics.some(d => d.code === reasons[path.basename(item.file, ".ts")]), JSON.stringify(item));
