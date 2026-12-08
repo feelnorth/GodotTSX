@@ -1667,6 +1667,10 @@ function buildStandaloneProjectPckIntegrityManifest(projectDir) {
   return manifest;
 }
 
+function isGdClassAotEnabled(flags) {
+  return String(flags["gdclass-aot"]) === "true" && String(flags["no-gdclass-aot"]) !== "true";
+}
+
 async function runProtectBundle(projectDir, flags = {}) {
   const startedAt = Date.now();
   const bindingProfile = resolveProjectBindingProfile(projectDir, flags.profile);
@@ -1675,8 +1679,7 @@ async function runProtectBundle(projectDir, flags = {}) {
   const useTrimmedBindings = flags["trim-bindings"] === true || flags["trim-bindings"] === "true";
   const disableAstObf = flags["no-obfuscate"] === true || flags["no-obfuscate"] === "true";
   const disableAot = flags["no-aot"] === true || flags["no-aot"] === "true";
-  const disableGdClassAot =
-    disableAot || flags["no-gdclass-aot"] === true || flags["no-gdclass-aot"] === "true";
+  const disableGdClassAot = disableAot || !isGdClassAotEnabled(flags);
 
   const stageDir = path.join(projectDir, ".godottsx", `protect-stage-${process.pid}-${Date.now()}`);
   fs.rmSync(stageDir, { recursive: true, force: true });
@@ -2674,8 +2677,7 @@ async function runExportAndroid(projectDir, flags = {}) {
   const useTrimmedBindings = flags["trim-bindings"] === true || flags["trim-bindings"] === "true";
   const disableAstObf = flags["no-obfuscate"] === true || flags["no-obfuscate"] === "true";
   const disableAot = flags["no-aot"] === true || flags["no-aot"] === "true";
-  const disableGdClassAot =
-    disableAot || flags["no-gdclass-aot"] === true || flags["no-gdclass-aot"] === "true";
+  const disableGdClassAot = disableAot || !isGdClassAotEnabled(flags);
 
   const tempWorkDir = path.join(projectDir, ".godottsx", `export-apk-${process.pid}-${Date.now()}`);
   fs.mkdirSync(tempWorkDir, { recursive: true });
@@ -3476,8 +3478,8 @@ async function main() {
         "  codegen --project <dir>",
         "  new-script --project <dir> --name <ClassName> [--base Node3D] [--dir scripts/ts]",
         "  protect-bundle --project <dir> [--profile compact|speed] [--trim-bindings] [--out-jse <path>] [--out-dll <path>] [--key <secret>]",
-        "  export-windows --project <dir> [--out <dir>] [--name <ExeName>] [--profile compact|speed] [--trim-bindings] [--key <secret>]",
-        "  export-android --project <dir> [--out <apkOrDir>] [--name <AppName>] [--package-name <id>] [--archs arm64] [--profile compact|speed] [--trim-bindings] [--key <secret>]",
+        "  export-windows --project <dir> [--out <dir>] [--name <ExeName>] [--profile compact|speed] [--trim-bindings] [--gdclass-aot] [--key <secret>]",
+        "  export-android --project <dir> [--out <apkOrDir>] [--name <AppName>] [--package-name <id>] [--archs arm64] [--profile compact|speed] [--trim-bindings] [--gdclass-aot] [--key <secret>]",
         "  prepare-ios --project <dir> [--out <dir>] [--profile compact|speed]",
         "  hotupdate-build --project <dir> [--version 1.1.0] [--target minigame|windows|all] [--out <dir>] [--out-sym <file>] [--key <secret>]",
         "  symbolicate --sym <hotupdate.jse.sym.json> --error <JB_TVM_TRAP:...>",

@@ -1175,6 +1175,7 @@ async function main() {
 
       const outDir = path.join(tempBase, `dist-cli-${profile}`);
       const exportSummary = await runExportWindows(projDir, {
+        "gdclass-aot": true,
         profile,
         out: outDir,
         name: "VaultGame",
@@ -2444,6 +2445,7 @@ async function main() {
 
       const pureOutDir = path.join(tempBase, "dist-pure-cpp20");
       const pureExport = await runExportWindows(pureProj, {
+        "gdclass-aot": true,
         profile: "speed",
         out: pureOutDir,
         name: "PureNativeGame",

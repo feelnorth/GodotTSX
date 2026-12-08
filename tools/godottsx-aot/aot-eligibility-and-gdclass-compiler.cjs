@@ -152,19 +152,21 @@ function createTsProgramForProject({ ts, repoRoot, projectDir, allTsFiles }) {
   const projectLibsGodot = path.resolve(projectDir, "libs/godottsx").replace(/\\/g, "/");
   const demoLibsGodot = path.resolve(repoRoot, "godot-js-bridge-demo/libs/godottsx").replace(/\\/g, "/");
   const sdkRoot = fs.existsSync(projectLibsGodot) ? projectLibsGodot : demoLibsGodot;
+  const ambientTypes = path.join(sdkRoot, "types/project.env.d.ts");
+  if (fs.existsSync(ambientTypes)) rootNames.push(ambientTypes);
 
   const compilerOptions = {
     target: ts.ScriptTarget.ES2022,
     module: ts.ModuleKind.CommonJS,
     moduleResolution: ts.ModuleResolutionKind.Node10,
     experimentalDecorators: true,
-    strict: false,
+    strict: true,
     skipLibCheck: true,
     baseUrl: path.resolve(projectDir).replace(/\\/g, "/"),
     paths: fs.existsSync(sdkRoot)
       ? {
-          godottsx: [`${sdkRoot}/index.d.ts`],
-          "godottsx/*": [`${sdkRoot}/*`],
+          godottsx: [`${sdkRoot}/types/index.d.ts`],
+          "godottsx/*": [`${sdkRoot}/types/*`],
         }
       : {},
   };
@@ -430,6 +432,7 @@ function cppTypeForDescriptor(desc) {
  */
 function inspectAndCompileGdClassFile({
   ts,
+  program,
   checker,
   registry,
   projectDir,
@@ -569,6 +572,17 @@ function inspectAndCompileGdClassFile({
 
   // Deep scan for dynamic constructs across the class AST first so the developer gets ALL diagnostics in one build!
   const scanDynamicAst = (node) => {
+    if (ts.isExpression(node) && !ts.isArrayLiteralExpression(node) && !ts.isDeclarationName(node) &&
+        checker.isArrayType(checker.getTypeAtLocation(node))) {
+      const parent = node.parent;
+      const lengthOrPush = ts.isPropertyAccessExpression(parent) && parent.expression === node &&
+        (parent.name.text === "length" || (parent.name.text === "push" && ts.isCallExpression(parent.parent) &&
+          parent.parent.expression === parent && parent.parent.arguments.length === 1));
+      if (!lengthOrPush && !(ts.isElementAccessExpression(parent) && parent.expression === node)) {
+        diagnostics.push(makeDiagnostic(ts, sf, relPath, node, "ARRAY_REFERENCE_SEMANTICS",
+          "该数组可能被复制或产生别名", "保留 V8 的数组引用语义"));
+      }
+    }
     if (node.kind === ts.SyntaxKind.AnyKeyword || node.kind === ts.SyntaxKind.UnknownKeyword) {
       // Allow `declare signalName: unknown;` signal marker property when decorated with @gdsignal or unused at runtime
       const parent = node.parent;
@@ -689,6 +703,13 @@ function inspectAndCompileGdClassFile({
     ts.forEachChild(node, scanDynamicAst);
   };
   scanDynamicAst(targetClassDecl);
+  for (const d of [...program.getSyntacticDiagnostics(sf), ...program.getSemanticDiagnostics(sf)]) {
+    const start = d.start ?? 0;
+    const pos = sf.getLineAndCharacterOfPosition(start);
+    diagnostics.push({ file: relPath, line: pos.line + 1, column: pos.character + 1,
+      code: "TS" + d.code, snippet: sf.text.slice(start, start + (d.length || 0)).slice(0, 96),
+      reason: ts.flattenDiagnosticMessageText(d.messageText, "\n"), suggestion: "修正严格类型检查后再晋升" });
+  }
 
   if (diagnostics.length > 0) {
     return { eligible: false, isGdClass: true, authoringMeta, diagnostics };
@@ -894,6 +915,10 @@ function inspectAndCompileGdClassFile({
     }
 
     if (ts.isStringLiteral(expr) || ts.isNoSubstitutionTemplateLiteral(expr)) {
+      if (!expr.text.isWellFormed() || expr.text.includes("\0")) {
+        throw makeDiagnostic(ts, sf, relPath, expr, "STRING_REPRESENTATION",
+          "该字符串无法通过 Godot UTF-8 接口无损传递", "保留 V8 字符串");
+      }
       return { code: obf.emitObfString(expr.text), desc: { kind: "string" } };
     }
 
@@ -1069,10 +1094,8 @@ function inspectAndCompileGdClassFile({
       const target = compileMethodOrInitExpr(expr.expression, scopeStack);
       const index = compileMethodOrInitExpr(expr.argumentExpression, scopeStack);
       if (target.desc.kind === "array" && index.desc.kind === "number") {
-        return {
-          code: `gtx_vec_at(${target.code}, ${coerceToNumberCode(index)})`,
-          desc: target.desc.elementType,
-        };
+        throw makeDiagnostic(ts, sf, relPath, expr, "ARRAY_INDEX_MAY_BE_UNDEFINED",
+          "数组下标可能越界，原生元素类型无法表示 undefined", "保留 V8 数组读取");
       }
       throw makeDiagnostic(
         ts,
@@ -1126,6 +1149,7 @@ function inspectAndCompileGdClassFile({
         return { code: `static_cast<double>((${target.code}).${prop})`, desc: { kind: "number" } };
       }
       if (target.desc.kind === "object") {
+        requireLiveReceiver(target, expr);
         const propMeta = registry.lookupPropertyMeta(target.desc.className, prop);
         const snExpr = obf.emitCachedObfStringName(propMeta.name || camelToSnakeCase(prop));
         let propDesc = classifyTsTypeNodeOrChecker(ts, checker, registry, null, expr);
@@ -1180,9 +1204,16 @@ function inspectAndCompileGdClassFile({
     if (compiled.desc.kind === "boolean") return compiled.code;
     if (compiled.desc.kind === "number") return `gtx_truthy_num(${compiled.code})`;
     if (compiled.desc.kind === "string") return `(!(${compiled.code}).is_empty())`;
-    if (compiled.desc.kind === "object") return `(${compiled.code}).is_valid()`;
+    if (compiled.desc.kind === "object") return `((${compiled.code}).id != 0)`;
     if (compiled.desc.kind === "null") return "false";
     return `static_cast<bool>(${compiled.code})`;
+  }
+
+  function requireLiveReceiver(receiver, expr) {
+    if (!receiver.desc.owner) {
+      throw makeDiagnostic(ts, sf, relPath, expr, "OBJECT_LIFETIME",
+        "不能证明该引擎对象仍然有效，原生访问可能丢失 V8 异常", "保留 V8 对象访问");
+    }
   }
 
   function coerceToGodotStringCode(compiled) {
@@ -1232,6 +1263,7 @@ function inspectAndCompileGdClassFile({
         const lhsTarget = compileMethodOrInitExpr(expr.left.expression, scopeStack);
         const prop = expr.left.name.text;
         if (lhsTarget.desc.kind === "object") {
+          requireLiveReceiver(lhsTarget, expr);
           if (op !== ts.SyntaxKind.EqualsToken) {
             throw makeDiagnostic(
               ts,
@@ -1294,25 +1326,20 @@ function inspectAndCompileGdClassFile({
     const right = compileMethodOrInitExpr(expr.right, scopeStack);
 
     // Logical ||, ??, &&
-    if (op === ts.SyntaxKind.BarBarToken || op === ts.SyntaxKind.QuestionQuestionToken) {
-      if (left.desc.kind === "string" || right.desc.kind === "string") {
-        return {
-          code: `gtx_or_str(${coerceToGodotStringCode(left)}, ${coerceToGodotStringCode(right)})`,
-          desc: { kind: "string" },
-        };
+    if ([ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.AmpersandAmpersandToken].includes(op)) {
+      const kind = left.desc.kind;
+      if (kind === "null" && op !== ts.SyntaxKind.AmpersandAmpersandToken) {
+        return { code: `((void)(${left.code}), (${right.code}))`, desc: right.desc };
       }
-      if (left.desc.kind === "number" && right.desc.kind === "number") {
-        return {
-          code: (op === ts.SyntaxKind.QuestionQuestionToken ? left.code : `gtx_or_num(${left.code}, ${right.code})`),
-          desc: { kind: "number" },
-        };
+      if (op === ts.SyntaxKind.QuestionQuestionToken && ["number", "boolean", "string"].includes(kind)) return left;
+      if (!["number", "boolean", "string", "object"].includes(kind) || right.desc.kind !== kind) {
+        throw makeDiagnostic(ts, sf, relPath, expr, "LOGICAL_OPERAND_TYPES",
+          "短路结果无法用单一原生类型表示", "保留 V8 操作数语义");
       }
-      if (left.desc.kind === "boolean" && right.desc.kind === "boolean") {
-        return { code: `((${left.code}) || (${right.code}))`, desc: { kind: "boolean" } };
-      }
-    }
-    if (op === ts.SyntaxKind.AmpersandAmpersandToken) {
-      return { code: `((${coerceToBoolCode(left)}) && (${coerceToBoolCode(right)}))`, desc: { kind: "boolean" } };
+      const truthy = coerceToBoolCode({ code: "lhs", desc: left.desc });
+      const test = op === ts.SyntaxKind.QuestionQuestionToken ? "lhs.id != 0" : truthy;
+      const value = op === ts.SyntaxKind.AmpersandAmpersandToken ? `(${right.code}) : lhs` : `lhs : (${right.code})`;
+      return { code: `([&]() { const auto lhs = (${left.code}); return (${test}) ? ${value}; }())`, desc: left.desc };
     }
 
     // Equality ===, !==, ==, !=
@@ -1353,6 +1380,13 @@ function inspectAndCompileGdClassFile({
         op === ts.SyntaxKind.LessThanToken ? "<" :
         op === ts.SyntaxKind.LessThanEqualsToken ? "<=" :
         op === ts.SyntaxKind.GreaterThanToken ? ">" : ">=";
+      if (left.desc.kind === "string" && right.desc.kind === "string") {
+        return { code: `([&]() { const auto a = (${left.code}).utf16(); const auto b = (${right.code}).utf16(); return std::u16string_view(a.get_data(), a.length()) ${relStr} std::u16string_view(b.get_data(), b.length()); }())`, desc: { kind: "boolean" } };
+      }
+      if (![left, right].every(v => ["number", "boolean"].includes(v.desc.kind))) {
+        throw makeDiagnostic(ts, sf, relPath, expr, "RELATIONAL_COERCION",
+          "混合类型比较涉及 JavaScript 类型转换", "保留 V8 关系比较");
+      }
       return {
         code: `((${coerceToNumberCode(left)}) ${relStr} (${coerceToNumberCode(right)}))`,
         desc: { kind: "boolean" },
@@ -1506,7 +1540,7 @@ function inspectAndCompileGdClassFile({
           abs: "std::fabs",
           floor: "std::floor",
           ceil: "std::ceil",
-          round: "std::round",
+          round: "gtx_js_round",
           trunc: "std::trunc",
           sqrt: "std::sqrt",
           sin: "std::sin",
@@ -1585,7 +1619,7 @@ function inspectAndCompileGdClassFile({
           }
           return {
             code: "GtxAotObj::from_owner(this->owner_)",
-            desc: { kind: "object", className: cls },
+            desc: { kind: "object", className: cls, owner: true },
           };
         }
         if (mname === "emitSignal" && args.length >= 1) {
@@ -1702,6 +1736,7 @@ function inspectAndCompileGdClassFile({
 
       // Godot Object method calls!
       if (recv.desc.kind === "object") {
+        requireLiveReceiver(recv, expr);
         const methodMeta = registry.lookupMethodMeta(recv.desc.className, mname);
         const snExpr = obf.emitCachedObfStringName(methodMeta.name || camelToSnakeCase(mname));
         const varArgs = args.map((a) => cppExprToVariantCode(compileMethodOrInitExpr(a, scopeStack)));
@@ -1754,6 +1789,7 @@ function inspectAndCompileGdClassFile({
         let initCompiled = null;
         if (decl.initializer) {
           initCompiled = compileMethodOrInitExpr(decl.initializer, scopeStack, typeDesc && !typeDesc.dynamic ? typeDesc : null);
+          if (initCompiled.desc.owner && (st.declarationList.flags & ts.NodeFlags.Const)) typeDesc = initCompiled.desc;
           if (!typeDesc || typeDesc.dynamic || (typeDesc.kind === "null" && initCompiled.desc.kind !== "null")) {
             typeDesc = initCompiled.desc;
           }
@@ -2079,6 +2115,10 @@ function buildGdClassRuntimePreambleCpp(maskKey64) {
     "#include <godot_cpp/variant/vector2.hpp>",
     "#include <godot_cpp/variant/vector3.hpp>",
     "#include <godot_cpp/variant/vector4.hpp>",
+    "#include <charconv>",
+    "#include <cstdlib>",
+    "#include <string>",
+    "#include <string_view>",
     "#include <cmath>",
     "#include <cstdint>",
     "#include <cstdio>",
@@ -2121,12 +2161,12 @@ function buildGdClassRuntimePreambleCpp(maskKey64) {
     "  return !std::isnan(v) && v != 0.0;",
     "}",
     "",
-    "inline double gtx_or_num(double a, double b) noexcept {",
-    "  return gtx_truthy_num(a) ? a : b;",
-    "}",
-    "",
-    "inline ::godot::String gtx_or_str(const ::godot::String &a, const ::godot::String &b) noexcept {",
-    "  return !a.is_empty() ? a : b;",
+    "inline double gtx_js_round(double x) noexcept {",
+    "  if (!std::isfinite(x) || x == 0.0) return x;",
+    "  const double lower = std::floor(x);",
+    "  if (lower == x) return x;",
+    "  const double result = x - lower < 0.5 ? lower : lower + 1.0;",
+    "  return result == 0.0 ? std::copysign(0.0, x) : result;",
     "}",
     "",
     "inline double gtx_str_to_num(const ::godot::String &s) noexcept {",
@@ -2139,9 +2179,27 @@ function buildGdClassRuntimePreambleCpp(maskKey64) {
     "  if (std::isnan(v)) return ::godot::String(\"NaN\");",
     "  if (std::isinf(v)) return v < 0.0 ? ::godot::String(\"-Infinity\") : ::godot::String(\"Infinity\");",
     "  if (v == 0.0) return ::godot::String(\"0\");",
-    "  char buf[64];",
-    "  std::snprintf(buf, sizeof(buf), \"%.15g\", v);",
-    "  return ::godot::String::utf8(buf);",
+    "  char buf[64]{};",
+    "  std::to_chars(buf, buf + sizeof(buf) - 1, std::fabs(v), std::chars_format::scientific);",
+    "  const char *e = std::strchr(buf, 'e');",
+    "  const int exponent = std::atoi(e + 1);",
+    "  std::string digits;",
+    "  for (const char *p = buf; p < e; ++p) if (*p != '.') digits += *p;",
+    "  std::string out = v < 0 ? \"-\" : \"\";",
+    "  if (exponent < -6 || exponent >= 21) {",
+    "    out += digits[0];",
+    "    if (digits.size() > 1) out += \".\" + digits.substr(1);",
+    "    out += exponent < 0 ? \"e\" : \"e+\";",
+    "    out += std::to_string(exponent);",
+    "  } else if (exponent < 0) {",
+    "    out += \"0.\" + std::string(-1 - exponent, '0') + digits;",
+    "  } else {",
+    "    const size_t point = static_cast<size_t>(exponent + 1);",
+    "    if (point < digits.size()) digits.insert(point, 1, '.');",
+    "    else digits.resize(point, '0');",
+    "    out += digits;",
+    "  }",
+    "  return ::godot::String::utf8(out.c_str());",
     "}",
     "",
     "inline ::godot::String gtx_num_to_str_radix(double v, int32_t radix) noexcept {",
@@ -2446,7 +2504,7 @@ function analyzeAndCompileProjectMonolithicAot({
   allTsFiles,
   allowedGdClassResSet = null,
   disableAot = false,
-  disableGdClassAot = false,
+  disableGdClassAot = true,
   pureAotHelpers,
 }) {
   const {
@@ -2584,9 +2642,9 @@ function analyzeAndCompileProjectMonolithicAot({
         sf,
         f.relPath,
         sf,
-        disableGdClassAot ? "GDCLASS_AOT_DISABLED_BY_FLAG" : "DYNAMIC_HELPER_OR_WORKER_MODULE",
-        disableGdClassAot
-          ? "当前构建显式禁用了 @gdclass 类级 C++20 晋升"
+        f.parsedMeta?.className ? "GDCLASS_AOT_NOT_ENABLED" : "DYNAMIC_HELPER_OR_WORKER_MODULE",
+        f.parsedMeta?.className
+          ? "当前构建未启用 --gdclass-aot"
           : "包含顶层副作用、Worker 消息处理或非纯函数的动态模块",
         "纯算法函数请保持无顶层副作用的强类型 export function，节点组件请使用强类型 @gdclass",
       );
@@ -2601,6 +2659,7 @@ function analyzeAndCompileProjectMonolithicAot({
 
     const res = inspectAndCompileGdClassFile({
       ts,
+      program,
       checker,
       registry,
       projectDir,
