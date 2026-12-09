@@ -8294,6 +8294,11 @@ void V8TypedObjectArena::recycle_record_on_owner_thread(
     unlink_js_owned_node_record(record);
     if (!detach_engine_object_host_binding(record, &identity_revoked)) return;
   }
+  // generation 耗尽时会直接返回，两条 detach 路径都必须先清除 Host 标识。
+  record->host_binding_runtime_id.store(0, std::memory_order_release);
+  record->host_binding_generation.store(0, std::memory_order_release);
+  record->direct_native_release_confirmed.store(false, std::memory_order_relaxed);
+  record->host_object_key = 0;
   uint32_t next_generation = 0;
   if (!advance_generation(record->opaque.generation, next_generation)) {
     record->opaque.generation = 0;
