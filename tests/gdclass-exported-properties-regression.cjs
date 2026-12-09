@@ -70,6 +70,10 @@ export class RichFields extends GodotBehaviour<Node> {
 var counter
 var fields
 var frame := 0
+func read_amount_on_worker(target: Node):
+	var thread := Thread.new()
+	thread.start(func(): return target.get("amount"))
+	return thread.wait_to_finish()
 func _ready():
 	counter = Node.new()
 	counter.set_script(preload("res://scripts/Counter.ts"))
@@ -106,8 +110,11 @@ func _ready():
 	var rich_script = preload("res://scripts/RichFields.ts")
 	rebound.set_script(rich_script)
 	add_child(rebound)
+	var initial_amount = rebound.get("amount")
 	rebound.call("setValues")
+	var before_refresh = read_amount_on_worker(rebound)
 	var before = rebound.get("amount")
+	print("WORKER_CACHE=", initial_amount == 1 and before_refresh == 1, "/", read_amount_on_worker(rebound) == 12)
 	remove_child(rebound)
 	rebound.set_script(null)
 	rebound.set_script(rich_script)
@@ -141,7 +148,8 @@ func _process(_dt):
     const log = run.stdout + "\n" + run.stderr;
     assert.equal(run.status, 0, log);
     for (const marker of ["DEFAULT=1", 'SCALARS=[9,7.25,"changed"]', "DUPLICATE=9", "TWEEN=8.25",
-      "TS_READ=8.5", "RICH=true/true/true", "PROPERTY_TYPES=true", "REENTER=37", "MISSING=true", "ENGINE=17", "REREGISTER=true/true",
+      "TS_READ=8.5", "RICH=true/true/true", "PROPERTY_TYPES=true", "REENTER=37", "MISSING=true", "ENGINE=17",
+      "WORKER_CACHE=true/true", "REREGISTER=true/true",
       ...(mode === "dev" ? ["SCHEMA=true/false"] : [])]) {
       assert.ok(log.includes(marker), log);
     }
@@ -149,7 +157,7 @@ func _process(_dt):
     assert.doesNotMatch(log, /SCRIPT ERROR/, log);
     console.log("[PASS] exported fields", profile, mode);
   } finally {
-    fs.rmSync(temp, { recursive: true, force: true });
+    fs.rmSync(temp, { recursive: true, force: true, maxRetries: 6, retryDelay: 150 });
   }
 }
 
