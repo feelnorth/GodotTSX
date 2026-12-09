@@ -8,7 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const bindings = require("./helpers/v8-owned-value-completion-source.cjs").historicalBytes(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp")).toString("utf8");
+const bindings = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"), "utf8").replace(/\r/g, "");
 const arenaHeader = fs.readFileSync(
   path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_object_arena.h"),
   "utf8",
@@ -64,7 +64,7 @@ assert.match(callback, /receiver_turn_pin_valid\([\s\S]*?receiver\.record\)/u);
 assert.match(callback, /invocation_lease->valid\([\s\S]*?receiver_token\.generation\)/u);
 assert.match(
   callback,
-  /refresh_v8_typed_node_tokens_after_native_call<true>/u,
+  /refresh_v8_typed_node_tokens_after_native_call<true, true>/u,
 );
 
 console.log("V8 validated lease admission regression passed; no timing/concurrency claim.");

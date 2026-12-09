@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const root = path.resolve(__dirname, "..");
-const read = (p) => require("./helpers/v8-owned-value-completion-source.cjs").restore(fs.readFileSync(path.join(root, p), "utf8"), path.basename(p));
+const read = (p) => fs.readFileSync(path.join(root, p), "utf8").replace(/\r/g, "");
 const header = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
 const bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
 const generated = "native/godottsx_runtime/generated/";
@@ -47,7 +47,7 @@ function checkCallback(source) {
   for (const step of ["snapshot_v8_typed_object_receiver", "snapshot_v8_trusted_direct_method_dispatch", "resolve_record_pointer_after_callback_validation", "direct_zero_arg_scalar", "class_id"]) {
     assert.ok(admission.includes(step), `missing admission safety step: ${step}`);
   }
-  for (const step of ["V8InvocationLease", "refresh_v8_typed_node_tokens_after_native_call<true>", "make_v8_int64_value"]) {
+  for (const step of ["V8InvocationLease", "refresh_v8_typed_node_tokens_after_native_call<true, true>", "make_v8_int64_value"]) {
     assert.ok(body.includes(step), `missing callback safety/return step: ${step}`);
   }
   // pin 未命中时用 std::optional 持有 lease；命中时跳过 lease。两种拼写都要能证明 held() 检查存在。

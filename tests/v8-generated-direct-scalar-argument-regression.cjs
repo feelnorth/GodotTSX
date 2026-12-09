@@ -10,7 +10,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const read = relative => require("./helpers/v8-owned-value-completion-source.cjs").restore(fs.readFileSync(path.join(root, relative), "utf8"), path.basename(relative));
+const read = relative => fs.readFileSync(path.join(root, relative), "utf8").replace(/\r/g, "");
 const bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
 const arena = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
 const registry = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
@@ -105,7 +105,7 @@ for (const required of [
   "resolve_record_pointer_after_callback_validation",
   "V8InvocationLease",
   "direct_single_scalar_arg_void",
-  "refresh_v8_typed_node_tokens_after_native_call<true>",
+  "refresh_v8_typed_node_tokens_after_native_call<true, true>",
   "note_v8_direct_single_scalar_arg_void_dispatch",
 ]) {
   assert.ok(callback.includes(required), `direct scalar callback must retain ${required}`);

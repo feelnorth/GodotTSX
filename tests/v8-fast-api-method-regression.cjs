@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const bindings = require("./helpers/v8-owned-value-completion-source.cjs").historicalBytes(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp")).toString("utf8");
+const bindings = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"), "utf8").replace(/\r/g, "");
 const arenaHeader = fs.readFileSync(
   path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_object_arena.h"),
   "utf8",
@@ -126,8 +126,8 @@ assert.match(eligibility, /info\.declaring_class_id/u);
 assert.match(eligibility, /info\.method_id/u);
 assert.equal(
   [...bindings.matchAll(/v8_fast_c_function_for_generated_method\(info\)\);/gu)].length,
-  2,
-  "Both constructor prototypes and external object templates must call the single signature-family eligibility rule.",
+  3,
+  "Live prototypes, prototype templates and external object templates must call the single signature-family eligibility rule.",
 );
 const enabled = functionBody(bindings, "bool v8_fast_api_enabled(");
 assert.match(enabled, /return false;/u,
@@ -232,7 +232,7 @@ for (const requiredStep of [
 }
 for (const requiredStep of [
   "V8InvocationLease",
-  "refresh_v8_typed_node_tokens_after_native_call<true>",
+  "refresh_v8_typed_node_tokens_after_native_call<true, true>",
 ]) {
   assert.match(
     scalarCallback,

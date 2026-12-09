@@ -6,9 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-// 新页定位由独立门验证；继承门严格恢复18.68之前的表示，原断言不删。
-const read = (relativePath) => require("./helpers/v8-object-token-index-source.cjs").restore(
-  fs.readFileSync(path.join(root, relativePath), "utf8"), path.basename(relativePath));
+const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "utf8").replace(/\r/g, "");
 const header = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
 const arena = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp");
 const bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
@@ -82,8 +80,8 @@ assert.doesNotMatch(recycleIdentity, /erase_engine_identity_record\s*\(/,
 const lookup = functionBody(arena, "V8TypedObjectArena::lookup_engine_identity_record");
 assert.match(header, /class EngineIdentityMap[\s\S]*?std::vector<Slot>\s+slots/u);
 assert.doesNotMatch(header, /using EngineIdentityMap = std::unordered_map/);
-assert.match(header, /mutable std::mutex engine_identity_mutex/);
-assert.match(lookup, /std::lock_guard<std::mutex> lock\(engine_identity_mutex\)/);
+assert.match(header, /mutable V8ArenaFastMutex engine_identity_mutex/);
+assert.match(lookup, /std::lock_guard<V8ArenaFastMutex> lock\(engine_identity_mutex\)/);
 assert.match(lookup, /engine_identity_records\.lookup\s*\(/);
 assert.doesNotMatch(arena, /engine_object_host->lookup\s*\(/,
   "identity 命中不得重新进入 Host instance-binding 查询；当前冷路径也无该调用点。");
@@ -123,7 +121,7 @@ assert.match(recordMaterialization, /watch_v8_typed_object\s*\(/);
 
 const rawMaterialization = functionBody(
   bindings,
-  "materialize_v8_engine_object",
+  "v8::Local<v8::Value> materialize_v8_engine_object(",
 );
 const rawLookup = rawMaterialization.indexOf("find_engine_identity_record(");
 const wrapperCreation = rawMaterialization.indexOf(
@@ -157,7 +155,7 @@ assert.match(allocate, /rollback_failed_allocation_on_owner_thread\s*\(/);
 assert.match(allocate, /publish_engine_identity_record\s*\(/);
 const construct = functionBody(arena, "V8TypedObjectArena::construct_typed_object");
 assert.ok(construct.indexOf("construct_attached(") <
-  construct.indexOf("publish_engine_identity_record(record)"));
+  construct.indexOf("publish_engine_identity_record(record"));
 assert.match(construct, /rollback_failed_allocation_on_owner_thread\s*\(/);
 const publish = functionBody(arena, "V8TypedObjectArena::publish_engine_identity_record");
 assert.match(publish, /fail_next_identity_map_publication/);
@@ -254,7 +252,10 @@ assert.doesNotMatch(arena, /engine_identity_records\.clear\s*\(/);
 assert.match(teardown, /engine_identity_records\.swap\(retired_empty_map\)/);
 
 const snapshot = functionBody(arena, "V8TypedObjectArena::snapshot");
-assert.match(snapshot, /result\["lifetimeBackend"\] = "engine-object-host-v1"/);
+assert.match(snapshot, /result\["lifetimeBackend"\] = GODOTTSX_LIFETIME_BACKEND_NAME/);
+const config = read("native/godottsx_runtime/core/godottsx_build_config.h");
+assert.match(config, /#define GODOTTSX_LIFETIME_BACKEND_NAME "public-gdextension-v1"/);
+assert.match(config, /#define GODOTTSX_LIFETIME_BACKEND_NAME "engine-object-host-v1"/);
 assert.match(snapshot, /engineObjectHostSessionOpen/);
 assert.match(snapshot, /engineObjectHostLiveBindingCount/);
 assert.match(snapshot, /engineObjectHostCallbacksInFlight/);
@@ -284,7 +285,7 @@ for (const evidence of [
   assert.match(runner, new RegExp(evidence, "u"));
 }
 
-assert.match(descriptor, /lifetimeBackend: "engine-object-host-v1"/);
+assert.match(descriptor, /lifetimeBackend: "public-gdextension-v1"/);
 assert.match(runner, /windowsV8RuntimeArtifactDefinition\(root, \{ testProbes: true, bindingProfile \}\)/);
 assert.match(runner, /artifactLabel: releaseArtifact\.artifactLabel/);
 assert.match(runner, /expectedBuild: testProbeArtifact\.build/);
@@ -413,11 +414,8 @@ function functionBody(text, signature) {
   }
   assert.notEqual(start, -1, "Missing function: " + signature);
   assert.notEqual(open, -1, "Missing function body: " + signature);
-  let depth = 0;
-  for (let index = open; index < text.length; index += 1) {
-    if (text[index] === "{") depth += 1;
-    if (text[index] === "}") depth -= 1;
-    if (depth === 0) return text.slice(start, index + 1);
-  }
-  throw new Error("Unterminated function: " + signature);
+  // 预处理分支可能共用右花括号，顶层函数的闭合行可直接界定函数体。
+  const end = text.indexOf("\n}", open);
+  assert.notEqual(end, -1, "Unterminated function: " + signature);
+  return text.slice(start, end + 2);
 }

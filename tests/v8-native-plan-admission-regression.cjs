@@ -1,7 +1,7 @@
 "use strict";
 // 冷准入与热动态校验的接线合同。源码变异不是运行时／并发证明。
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
-const root=path.resolve(__dirname,".."),read=p=>require("./helpers/v8-native-call-transport-source.cjs").restore(fs.readFileSync(path.join(root,p),"utf8"),path.basename(p));
+const root=path.resolve(__dirname,".."),read=p=>fs.readFileSync(path.join(root,p),"utf8").replace(/\r/g, "");
 function body(source,mark){const start=source.indexOf(mark);assert.ok(start>=0,mark);const open=source.indexOf("{",start);let depth=0,quote="",comment="";
  for(let i=open;i<source.length;++i){const c=source[i],n=source[i+1];if(comment==="line"){if(c==="\n")comment="";continue;}if(comment==="block"){if(c==="*"&&n==="/"){comment="";++i;}continue;}if(quote){if(c==="\\")++i;else if(c===quote)quote="";continue;}if(c==="/"&&n==="/"){comment="line";++i;continue;}if(c==="/"&&n==="*"){comment="block";++i;continue;}if(c==='"'||c==="'"){quote=c;continue;}if(c==="{")++depth;else if(c==="}"&&--depth===0)return source.slice(open,i+1);}assert.fail(mark+" body");}
 function order(s,parts){let at=-1;for(const part of parts){at=s.indexOf(part,at+1);assert.ok(at>=0,part);}}

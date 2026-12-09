@@ -7,7 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const read = relative => require("./helpers/v8-native-call-transport-source.cjs").restore(fs.readFileSync(path.join(root, relative), "utf8"),path.basename(relative)).replace(/^\uFEFF/u, "");
+const read = relative => fs.readFileSync(path.join(root, relative), "utf8").replace(/\r/g, "").replace(/^\uFEFF/u, "");
 const bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
 const builtinTagHeader = read("native/godottsx_runtime/core/godottsx_builtin_tag.h");
 const valueHeader = read("native/godottsx_runtime/core/godottsx_native_value.h");
@@ -133,8 +133,8 @@ check("native Object token 先于 JS 属性读取，handle 物化只在 legacy �
 check("数值分类与鸭子类型 getter 的观察次序保持固定", () => {
   ordered(classify, ["IsUndefined()", "IsBoolean()", "snapshot_v8_checked_native_number", "IsString()", "IsArrayBufferView()", "IsObject()"], "JS 分类次序");
   const number = block(bindings, "bool snapshot_v8_checked_native_number(");
-  ordered(number, ["IsInt32()", "IsBigInt()", "NumberValue(context)", "std::isfinite(number)", "std::trunc(number) == number", "std::abs(number) > double(GODOTTSX_MAX_SAFE_INTEGER)", "throw_typed_error", "static_cast<int64_t>(number)", "out.floating = number"], "unsafe integer 拒绝不能让位于 float 转换");
-  assert.match(number, /v8_bigint_to_int64\(isolate, context, value, out.integer\)/u);
+  ordered(number, ["IsInt32()", "IsBigInt()", "value.As<v8::Number>()->Value()", "std::isfinite(number)", "std::trunc(number) == number", "std::abs(number) > double(GODOTTSX_MAX_SAFE_INTEGER)", "throw_typed_error", "static_cast<int64_t>(number)", "out.floating = number"], "unsafe integer 拒绝不能让位于 float 转换");
+  assert.match(number, /v8_bigint_to_int64\(\s*isolate, context\.IsEmpty\(\) \? isolate->GetCurrentContext\(\) : context, value, out.integer\)/u);
   for (const entry of [classify, checked, block(bindings, "bool snapshot_v8_signature_argument(")])
     assert.match(entry, /snapshot_v8_checked_native_number\(/u, "两种入口必须共享数值分类策略");
   assert.match(checked, /return !isolate->HasPendingException\(\);/u);
@@ -170,18 +170,23 @@ check("builtin 与 TypedArray 使用实际 native 种类，保留边界及元素
     const body = block(builtin, `if (godot_tag == GodotTSXBuiltinTag::${tag})`);
     ordered(body, [`${type} value;`, `read_v8_${suffix}_object(`, `Encoder::encode_${suffix}(value)`, "return true"], `builtin ${type}`);
   }
-  ordered(typedArray, ["!value->IsTypedArray()", "buffer->WasDetached()", "validate_v8_typed_array_bounds", "std::numeric_limits<uint32_t>::max()", "byte_length != length_value * expected_bytes_per_element", "buffer_size - byte_offset", "PackedByteArray array;"], "TypedArray 先验证边界再读取");
-  for (const [view, suffix, predicate] of [
-    ["Uint8Array", "packed_byte_array", "!item->IsUint32()"],
-    ["Int32Array", "packed_int32_array", "!item->IsInt32()"],
-    ["BigInt64Array", "packed_int64_array", "v8_bigint_to_int64"],
-    ["Float32Array", "packed_float32_array", "!item->IsNumber()"],
+  const bounds = block(bindings, "bool validate_v8_typed_array_bounds(");
+  assert.match(bounds, /!values->Call\(context, view, 0, nullptr\)\.ToLocal\(&iterator\)[\s\S]*?return false;/u);
+  ordered(typedArray, ["!value->IsTypedArray()", "!validate_v8_typed_array_bounds(", "view->Length()",
+    "view->ByteLength()", "std::numeric_limits<uint32_t>::max()", "byte_length != length_value * expected_bytes_per_element",
+    "PackedByteArray array;"], "读取 TypedArray 前校验分离、越界及长度");
+  for (const [view, array, suffix] of [
+    ["Uint8Array", "PackedByteArray", "packed_byte_array"], ["Int32Array", "PackedInt32Array", "packed_int32_array"],
+    ["BigInt64Array", "PackedInt64Array", "packed_int64_array"], ["Float32Array", "PackedFloat32Array", "packed_float32_array"],
+    ["Float64Array", "PackedFloat64Array", "packed_float64_array"],
   ]) {
-    const body = block(typedArray, `if (value->Is${view}())`);
-    ordered(body, ["view->Get(context, index)", predicate, `Encoder::encode_${suffix}(array)`], view);
+    assert.ok(typedArray.includes(`!value->Is${view}()`));
+    const branch = view === "Float64Array" ? typedArray.slice(typedArray.indexOf("PackedFloat64Array array;"))
+      : block(typedArray, `if (value->Is${view}())`);
+    ordered(branch, [array + " array;", "array.resize(target_len) != OK",
+      "view->CopyContents(array.ptrw(), byte_length) != byte_length", "return false;",
+      `Encoder::encode_${suffix}(array)`], view);
   }
-  assert.match(typedArray, /!value->IsFloat64Array\(\)/u);
-  assert.match(typedArray, /Encoder::encode_packed_float64_array\(array\)/u);
 });
 
 check("legacy 与 compact 共用 envelope；generic descriptor 携带 snapshot，native direct 仍保留 view", () => {
@@ -200,9 +205,10 @@ check("legacy 与 compact 共用 envelope；generic descriptor 携带 snapshot�
   assert.match(metadata, /GodotTSXNativeVariantRecord \*native_variant_record = nullptr;/u);
   assert.match(metadata, /GodotTSXNativeVariantView native_variant_view;/u);
   assert.doesNotMatch(metadata, /GodotTSXTypedValue|GodotTSXTypedArgDescriptorV2|\bVariant\s+[\w*]/u);
-  assert.match(nativeSnapshot, /out_value = GodotTSXNativeValue\(\);/u);
+  assert.match(nativeSnapshot, /std::is_same_v<CompatibilityStorage, GodotTSXNativeValue>\) \{\s*compatibility = GodotTSXNativeValue\(\);/u);
+  assert.match(nativeSnapshot, /return compatibility\.emplace\(\);/u);
   const liveView = block(nativeSnapshot, "if (native_variant_supplied)");
-  assert.match(liveView, /out_value\.set_source<Variant>\(/u);
+  assert.match(liveView, /compatibility_value\(\)\.template set_source<Variant>\(/u);
   assert.match(liveView, /native_variant_view\.input/u);
   assert.match(liveView, /return true;/u);
   assert.doesNotMatch(liveView, /encode_variant|invoke_|call_typed/u);
