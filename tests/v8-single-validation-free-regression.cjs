@@ -8,11 +8,8 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "utf8");
 const header = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
-const once = require("./v8-raw-destroy-once-regression.cjs");
-once.run();
-// 独立冻结18.53差分后，还原原完整函数以保留以下全部旧义务和负例。
-const arena = once.restoreArena(read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp"));
-const bindings = once.restoreBindings(read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"));
+const arena = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp").replace(/\r/g, "");
+const bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp").replace(/\r/g, "");
 
 assert.match(header, /struct V8ValidatedDisposalTicket/);
 for (const field of [
@@ -133,7 +130,11 @@ assert.match(
 assert.match(freeCallback, /V8TypedReceiverTokenSnapshot/);
 assert.match(freeCallback, /snapshot_v8_typed_object_receiver\s*\(/);
 assert.match(freeCallback, /dispose_validated_receiver\s*\(/);
-assert.equal((fusedDispose.match(/owns_record(?:_address)?\s*\(/g) || []).length, 1);
+const {profile} = require("./helpers/v8-native-callback-data-source.cjs");
+for (const speed of [false, true]) {
+  const body = findFunctionBody(profile(arena, speed).source, "V8TypedObjectArena::dispose_validated_receiver");
+  assert.equal((body.match(/owns_record(?:_address)?\s*\(/g) || []).length, 1);
+}
 assert.match(fusedDispose, /V8TypedObjectOwnership::REF_COUNTED_OBJECT/);
 assert.match(fusedDispose, /explicitly_destroy_validated_raw_engine_record_on_owner_thread\s*\(/);
 assert.doesNotMatch(fusedDispose, /query_and_apply_js_owned_node_state|record->node_attached/);
@@ -197,7 +198,7 @@ assert.match(directConfirmation, /direct_native_release_confirmed\.store\(\s*tru
 assert.doesNotMatch(directConfirmation, /queued_for_native_destroy|enqueue_native_destroy/);
 assert.doesNotMatch(nativeFreeCallback.slice(externalQueueStart), /direct_native_release_confirmed/);
 const exactIdentityErase = findFunctionBody(arena, "bool V8TypedObjectArena::erase_engine_identity_record");
-assert.match(exactIdentityErase, /std::lock_guard<std::mutex>\s+lock\(engine_identity_mutex\)/);
+assert.match(exactIdentityErase, /std::lock_guard<V8ArenaFastMutex>\s+lock\(engine_identity_mutex\)/);
 assert.match(
   exactIdentityErase,
   /engine_identity_records\.erase_if_matches\(\s*object_key,\s*record,\s*runtime_id,\s*generation\)/,
@@ -281,11 +282,7 @@ function findFunctionBody(source, signature, signatureMarker = "") {
   }
   assert.notEqual(start, -1, `Missing function: ${signature}`);
   assert.notEqual(open, -1, `Missing function body: ${signature}`);
-  let depth = 0;
-  for (let index = open; index < source.length; index += 1) {
-    if (source[index] === "{") depth += 1;
-    if (source[index] === "}") depth -= 1;
-    if (depth === 0) return source.slice(start, index + 1);
-  }
-  throw new Error(`Unterminated function: ${signature}`);
+  const end = source.indexOf("\n}", open);
+  assert.ok(end > open, signature);
+  return source.slice(start, end + 2);
 }
