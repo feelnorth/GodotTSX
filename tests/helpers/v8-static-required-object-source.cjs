@@ -1,7 +1,9 @@
 "use strict";
 // 独立门读取实际新源；历史门只能精确逆出已正式测试的95ed。
-const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict"),crypto=require("node:crypto"),sha=s=>crypto.createHash("sha256").update(s).digest("hex"),root=path.resolve(__dirname,"../.."),bytes=fs.readFileSync(path.join(__dirname,"../fixtures/v8-static-required-object-source.json"));
-assert.equal(sha(bytes),"1d2f77f6557a6a71f6b2220082dbb9da7c2477b9afd4cb64d231f421c7a960ca");const baseline=JSON.parse(bytes);
+const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict"),crypto=require("node:crypto"),sha=s=>crypto.createHash("sha256").update(s).digest("hex"),root=path.resolve(__dirname,"../..");
+const fixture = fs.readFileSync(path.join(__dirname, "../fixtures/v8-static-required-object-source.json"), "utf8").replace(/\r\n/g, "\n");
+assert.equal(sha(fixture),"3155350b5b28c125d08ed29bb6dc00ad70fcaff98c45bf14880b3d2fa6cbedf5");
+const baseline=JSON.parse(fixture);
 function restore(source,name,raw=false){
  source=require("./v8-callback-scope-completion-source.cjs").restore(source,name,raw);
  if(name!=="v8_typed_bindings.cpp"||!source.includes("// Static required-Object entry (definition)."))return source;
