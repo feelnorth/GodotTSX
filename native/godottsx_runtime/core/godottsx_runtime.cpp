@@ -3641,6 +3641,11 @@ Dictionary GodotTSXRuntime::register_ts_instance_internal(
       payload, /*script_instance_data=*/true, /*native_lifecycle=*/false, success_without_receipt);
   const bool registered = (success_without_receipt != nullptr && *success_without_receipt) ||
       !result.has("ok") || bool(Variant(result["ok"]));
+#if GODOTTSX_RUNTIME_VARIANT_V8
+  if (registered && active_runtime_backend == &v8_backend && record.has("exportedProperties")) {
+    v8_backend.cache_exported_instance(handle);
+  }
+#endif
   if (!registered) {
     record_diagnostic(make_dispatch_error(String(result.get("errorCode", "ts_instance_register_failed")), "Failed to register TS instance.", payload));
   } else if (publish_record) {
@@ -4548,6 +4553,7 @@ void GodotTSXRuntime::unregister_native_ts_instance(
         saved_payload_handle.emplace(resolved_rec->payload_object_handle);
       }
       const auto erase_resolved_fast_record = [&]() {
+        if (!caller_handle_empty) v8_backend.forget_exported_instance(handle);
         resolved_rec->active_in_map = false;
         if (pre_tbl != nullptr && pre_slot_idx < pre_tbl->slots.size() &&
             pre_tbl->slots[pre_slot_idx] == resolved_rec) {
@@ -4760,6 +4766,9 @@ Dictionary GodotTSXRuntime::unregister_ts_instance_internal(const String &handle
   }
 
   bool backend_payload_handle_released = false;
+#if GODOTTSX_RUNTIME_VARIANT_V8
+  v8_backend.forget_exported_instance(handle);
+#endif
   if (fast_backend_object_handle != 0) {
     if (backend_payload_handles.has(fast_backend_object_handle) &&
         typed_binding_registry.release_object(fast_backend_object_handle)) {

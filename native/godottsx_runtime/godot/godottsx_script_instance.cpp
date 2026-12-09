@@ -1767,24 +1767,24 @@ bool GodotTSXScriptInstance::get_exported_property(const StringName &name, Varia
   auto cache = exported_properties;
   *value = entry->default_value;
   const auto type = entry->variant_type;
-  if (cache) {
-    std::lock_guard<std::mutex> lock(cache->mutex);
-    *value = cache->values.get(name, *value);
-  }
+  const StringName field = name;
   if (runtime_record_registered) {
     if (GodotTSXRuntime *runtime = resolve_cached_runtime_fast()) {
-      const String handle = ensure_handle();
-      const StringName field = name;
       if (!cache) {
         // 热重载可增加第一个导出字段。进入 JS 前发布缓存，重入读取共享同一份。
         cache = std::make_shared<ExportValues>();
         std::atomic_store(&exported_properties, cache);
       }
-      if (runtime->read_exported_field(handle, field, type, *value)) {
+      if (runtime->read_exported_field(ensure_handle(), field, type, *value)) {
         std::lock_guard<std::mutex> lock(cache->mutex);
         cache->values[field] = *value;
+        return true;
       }
     }
+  }
+  if (cache) {
+    std::lock_guard<std::mutex> lock(cache->mutex);
+    *value = cache->values.get(field, *value);
   }
   return true;
 }

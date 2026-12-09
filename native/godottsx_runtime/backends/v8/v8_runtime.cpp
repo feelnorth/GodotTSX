@@ -37,6 +37,15 @@ namespace godot {
 
 #if defined(GODOTTSX_WITH_V8)
 
+struct V8Runtime::ExportedInstances {
+  struct Hash {
+    size_t operator()(const String &handle) const { return handle.hash(); }
+    size_t operator()(const StringName &field) const { return field.hash(); }
+  };
+  std::unordered_map<String, v8::Global<v8::Object>, Hash> objects;
+  std::unordered_map<StringName, v8::Global<v8::String>, Hash> field_names;
+};
+
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
 // Preserve the old JSON input shape. Unsupported values use the original codec.
 v8::MaybeLocal<v8::Value> make_script_instance_data(
@@ -2679,7 +2688,7 @@ Dictionary V8Runtime::call_script_instance_function(
   return call_function_internal(function_name, payload, true, native_lifecycle, receipt, nullptr, input_event);
 }
 
-bool V8Runtime::read_exported_field(const String &handle, const StringName &name, Variant::Type type, Variant &out) {
+bool V8Runtime::cache_exported_instance(const String &handle) {
 #if defined(GODOTTSX_WITH_V8)
   if (isolate == nullptr || context == nullptr || typed_binding_registry == nullptr) return false;
   auto *iso = static_cast<v8::Isolate *>(isolate);
@@ -2690,8 +2699,8 @@ bool V8Runtime::read_exported_field(const String &handle, const StringName &name
   v8::Context::Scope context_scope(ctx);
   if (!nested && !enter_js_turn_safepoint()) return false;
   v8::TryCatch caught(iso);
-  Variant converted;
-  const auto read = [&]() -> bool {
+  v8::Local<v8::Object> registered;
+  const auto find_instance = [&]() -> bool {
 #if GODOTTSX_NATIVE_CALL_SPEED
     ScopedV8JsTurn turn(typed_object_arena);
 #endif
@@ -2713,8 +2722,60 @@ bool V8Runtime::read_exported_field(const String &handle, const StringName &name
           !instances->IsObject() || !instances.As<v8::Object>()->Get(ctx, handle_key).ToLocal(&instance) ||
           !instance->IsObject()) return false;
     }
+    registered = instance.As<v8::Object>();
+    return true;
+  };
+  const bool ok = find_instance();
+  if (ok && !caught.HasCaught()) {
+    if (!exported_instances) exported_instances = std::make_unique<ExportedInstances>();
+    exported_instances->objects[handle].Reset(iso, registered);
+  }
+  if (!nested && !exit_js_turn_safepoint()) return false;
+  return ok && !caught.HasCaught();
+#else
+  return false;
+#endif
+}
+
+void V8Runtime::forget_exported_instance(const String &handle) {
+#if defined(GODOTTSX_WITH_V8)
+  if (exported_instances) exported_instances->objects.erase(handle);
+#endif
+}
+
+bool V8Runtime::read_exported_field(const String &handle, const StringName &name, Variant::Type type, Variant &out) {
+#if defined(GODOTTSX_WITH_V8)
+  if (!isolate || !context || !typed_binding_registry) return false;
+  auto *iso = static_cast<v8::Isolate *>(isolate);
+  const bool nested = iso->IsInUse();
+  v8::Isolate::Scope isolate_scope(iso);
+  v8::HandleScope handles(iso);
+  auto ctx = get_v8_context_internal()->Get(iso);
+  v8::Context::Scope context_scope(ctx);
+  const auto cached_object = [&](const String &key) -> v8::Local<v8::Object> {
+    if (!exported_instances) return {};
+    const auto it = exported_instances->objects.find(key);
+    return it == exported_instances->objects.end() ? v8::Local<v8::Object>() : it->second.Get(iso);
+  };
+  auto instance = cached_object(handle);
+  if (instance.IsEmpty()) {
+    // 热重载可以给已注册的类添加第一个导出字段。只在此时物化并保留一份 handle。
+    const String registration_handle = handle;
+    if (!cache_exported_instance(registration_handle)) return false;
+    instance = cached_object(registration_handle);
+    if (instance.IsEmpty()) return false;
+  }
+  if (!nested && !enter_js_turn_safepoint()) return false;
+  v8::TryCatch caught(iso);
+  Variant converted;
+  const auto read = [&]() -> bool {
+#if GODOTTSX_NATIVE_CALL_SPEED
+    ScopedV8JsTurn turn(typed_object_arena);
+#endif
+    auto &key = exported_instances->field_names[name];
+    if (key.IsEmpty()) key.Reset(iso, exported_field_key(iso, typed_object_arena, name));
     v8::Local<v8::Value> field;
-    if (!instance.As<v8::Object>()->Get(ctx, exported_field_key(iso, typed_object_arena, name)).ToLocal(&field) ||
+    if (!instance->Get(ctx, key.Get(iso)).ToLocal(&field) ||
         field->IsUndefined() || !v8_value_to_godot_variant(iso, ctx, typed_binding_registry, field, converted)) return false;
     if (type == Variant::NIL || type == converted.get_type() ||
         (type == Variant::OBJECT && converted.get_type() == Variant::NIL)) return true;
@@ -3513,6 +3574,7 @@ void V8Runtime::dispose() {
 #if defined(GODOTTSX_WITH_V8)
   stop_cdp_server();
   shutdown_v8_worker_pool(this);
+  exported_instances.reset();
 #endif
 #if GODOTTSX_ENABLE_TEST_PROBES
   dispose_call_count += 1;

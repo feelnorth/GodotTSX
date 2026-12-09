@@ -42,6 +42,8 @@ public:
   String evaluate(const String &source, const String &filename) override;
   Dictionary evaluate_checked(const String &source, const String &filename) override;
   Dictionary call_function(const String &function_name, const Dictionary &payload) override;
+  bool cache_exported_instance(const String &handle);
+  void forget_exported_instance(const String &handle);
   bool read_exported_field(const String &handle, const StringName &name, Variant::Type type, Variant &out);
   Dictionary set_global_json(const String &name, const Dictionary &value) override;
   struct ScriptInstanceReceipt {
@@ -356,6 +358,10 @@ private:
   bool drain_pending_jobs();
 
   void *isolate = nullptr;
+#if defined(GODOTTSX_WITH_V8)
+  struct ExportedInstances;
+  std::unique_ptr<ExportedInstances> exported_instances;
+#endif
   void *context = nullptr;
   void *worker_pool_state = nullptr;
   std::atomic<uint32_t> pending_worker_completions{0};
