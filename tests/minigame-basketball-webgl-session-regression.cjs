@@ -405,7 +405,7 @@ async function runInteractiveChromeBasketballSession(url, profileDir) {
         return { nonBlackRatio: nonBlack / total, warmSunlitRatio: warmSunlit / total };
       })()`, true);
 
-      // 触发真实鼠标点击 + 触屏事件验证 touch_cb / button_cb / JSGameManager.Update -> basketball-ts-shot
+      // 触发真实鼠标点击 + 触屏事件验证 touch_cb / button_cb / JSGameManager._process -> basketball-ts-shot
       await cdp.send("Input.dispatchTouchEvent", {
         type: "touchStart",
         touchPoints: [{ x: 480, y: 270, radiusX: 2, radiusY: 2, force: 1, id: 1 }],

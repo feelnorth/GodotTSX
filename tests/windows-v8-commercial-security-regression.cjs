@@ -950,8 +950,8 @@ function createFixtureProject(tempBase, profile) {
       `    const digest = this.${SECRET_METHOD_IDENTIFIER}(42);`,
       `    const dmg = ${AOT_EXPORT_FN_DAMAGE}(360, 80, 20);`,
       `    const sig = ${AOT_EXPORT_FN_SIG}(5, Math.round(dmg * 100));`,
-      "    const startText = Function.prototype.toString.call(this.Start);",
-      `    const leakedInToString = startText.includes("${SECRET_LITERAL}") || startText.includes("seedMultiplier") || startText.includes("${AOT_EXPORT_FN_DAMAGE}");`,
+      "    const readyText = Function.prototype.toString.call(this._ready);",
+      `    const leakedInToString = readyText.includes("${SECRET_LITERAL}") || readyText.includes("seedMultiplier") || readyText.includes("${AOT_EXPORT_FN_DAMAGE}");`,
       "    const g = globalThis as Record<string, unknown>;",
       "    const facKey = ['__godottsx', 'NativeModuleFactories'].join('');",
       "    const manKey = ['__godottsx', 'NativeBundleManifest'].join('');",
@@ -2525,6 +2525,7 @@ async function main() {
       "utf8",
     );
 
+    const exportStarted = performance.now();
     const expRes = childProcess.spawnSync(
       godotBin,
       ["--headless", "--path", editorProj, "--export-release", "Windows Protected Release", editorOutExe],
@@ -2535,7 +2536,9 @@ async function main() {
         timeout: 180000,
       },
     );
-    assert.equal(expRes.status, 0, `EditorExportPlugin --export-release failed:\n${expRes.stdout}\n${expRes.stderr}`);
+    assert.equal(expRes.status, 0,
+      `EditorExportPlugin --export-release failed after ${Math.round(performance.now() - exportStarted)} ms ` +
+      `(status=${expRes.status}, error.code=${expRes.error?.code ?? "none"}):\n${expRes.stdout}\n${expRes.stderr}`);
 
     const editorOutPck = path.join(editorOutDir, "EditorVaultGame.pck");
     const editorOutDll = path.join(editorOutDir, "godottsx_runtime.dll");
