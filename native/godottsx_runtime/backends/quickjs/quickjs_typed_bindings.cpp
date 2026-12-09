@@ -1,5 +1,6 @@
 #include "quickjs_typed_bindings.h"
 
+#include "../../core/godottsx_bundle_crypto.h"
 #include "../../core/godottsx_typed_call_frame.h"
 #include "../../core/godottsx_typed_class_id.h"
 #include "../../core/native_godot_variant_codec.h"
@@ -4079,11 +4080,12 @@ void ensure_quickjs_typed_class(JSContext *ctx) {
   JS_NewClass(runtime, g_quickjs_typed_godot_object_class_id, &class_definition);
 
   JSValue prototype = JS_NewObject(ctx);
+  JSB_SCOPED_OBF_STR(call_by_id, "__godottsxCallById", 0x61a2b30bu);
   JS_SetPropertyStr(
       ctx,
       prototype,
-      "__godottsxCallById",
-      JS_NewCFunction(ctx, quickjs_typed_method_call, "__godottsxCallById", 1));
+      call_by_id.c_str(),
+      JS_NewCFunction(ctx, quickjs_typed_method_call, call_by_id.c_str(), 1));
   JS_SetPropertyStr(ctx, prototype, "call", JS_NewCFunction(ctx,
       [](JSContext *ctx, JSValueConst receiver, int argc, JSValueConst *argv) -> JSValue {
         if (argc < 1 || !JS_IsString(argv[0])) return JS_ThrowTypeError(ctx, "Object.call requires a Godot method name.");

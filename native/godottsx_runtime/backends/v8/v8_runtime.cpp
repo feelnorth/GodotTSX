@@ -2697,7 +2697,7 @@ bool V8Runtime::read_exported_field(const String &handle, const StringName &name
 #endif
     v8::Local<v8::Value> host, instance;
     auto handle_key = make_v8_string(iso, handle);
-    if (!ctx->Global()->Get(ctx, v8::String::NewFromUtf8Literal(iso, "__godottsxNativeBehaviourHost")).ToLocal(&host)) return false;
+    if (!ctx->Global()->Get(ctx, make_v8_string(iso, JSB_OBF_GD_STR("__godottsxNativeBehaviourHost", 0x58a2b303u))).ToLocal(&host)) return false;
     if (host->IsObject()) {
       v8::Local<v8::Value> lookup;
       auto object = host.As<v8::Object>();
@@ -2709,7 +2709,7 @@ bool V8Runtime::read_exported_field(const String &handle, const StringName &name
     }
     if (instance.IsEmpty() || !instance->IsObject()) {
       v8::Local<v8::Value> instances;
-      if (!ctx->Global()->Get(ctx, v8::String::NewFromUtf8Literal(iso, "__godottsxNativeInstances")).ToLocal(&instances) ||
+      if (!ctx->Global()->Get(ctx, make_v8_string(iso, JSB_OBF_GD_STR("__godottsxNativeInstances", 0x58a2b303u))).ToLocal(&instances) ||
           !instances->IsObject() || !instances.As<v8::Object>()->Get(ctx, handle_key).ToLocal(&instance) ||
           !instance->IsObject()) return false;
     }

@@ -1,0 +1,39 @@
+{
+  "windows": [
+    "godottsx_runtime.dll",
+    "godottsx_runtime_library_init"
+  ],
+  "android": {
+    "compact": [
+      "7nst6__ndk120__shared_ptr_emplacein5godot21godottsxmaskedvmimageens_9allocatoris2_eeee",
+      "godottsx_runtime_library_init",
+      "godottsxscriptinstance",
+      "nst6__ndk110__function6__baseifn5godot23godottsxtypedcallresulteveee",
+      "nst6__ndk110__function6__funcizn5godot12_global__n_140dispatch_v8_generated_destructive_methodepn2v87isolateens4_5localins4_7contexteeens7_ins4_6objecteeerkns2_28v8typedreceivertokensnapshotejpfbrkns2_27godottsxvalidatedobjectcalleens2_25godottsxtypeddisposalmodeeibjns7_ins4_5valueeeens4_11returnvalueisl_eerns2_23godottsxtypedcallresultee3$_0ns_9allocatorisr_eefsp_veee",
+      "nst6__ndk120__shared_ptr_emplacein5godot31godottsxvariantcellreleasequeueens_9allocatoris2_eeee",
+      "typed builtin argument count exceeds godottsx_generated_builtin_method_max_args.",
+      "typed builtin arguments must be an array within godottsx_typed_max_args.",
+      "typed method argument count exceeds godottsx_typed_max_args.",
+      "typed singleton arguments must be an array within godottsx_typed_max_args.",
+      "typed static arguments must be an array within godottsx_typed_max_args.",
+      "typed utility arguments must be an array within godottsx_typed_max_args.",
+      "zn5godot12_global__n_140dispatch_v8_generated_destructive_methodepn2v87isolateens1_5localins1_7contexteeens4_ins1_6objecteeerkns_28v8typedreceivertokensnapshotejpfbrkns_27godottsxvalidatedobjectcalleens_25godottsxtypeddisposalmodeeibjns4_ins1_5valueeeens1_11returnvalueisi_eerns_23godottsxtypedcallresultee3$_0"
+    ],
+    "speed": [
+      "7nst6__ndk120__shared_ptr_emplacein5godot21godottsxmaskedvmimageens_9allocatoris2_eeee",
+      "godottsx_runtime_library_init",
+      "godottsx_v8_strong_non_ref_wrappers",
+      "godottsxscriptinstance",
+      "nst6__ndk110__function6__baseifn5godot23godottsxtypedcallresulteveee",
+      "nst6__ndk110__function6__funcizn5godot12_global__n_140dispatch_v8_generated_destructive_methodepn2v87isolateens4_5localins4_7contexteeens7_ins4_6objecteeerkns2_28v8typedreceivertokensnapshotejpfbrkns2_27godottsxvalidatedobjectcalleens2_25godottsxtypeddisposalmodeeibjns7_ins4_5valueeeens4_11returnvalueisl_eerns2_23godottsxtypedcallresultee3$_0ns_9allocatorisr_eefsp_veee",
+      "nst6__ndk120__shared_ptr_emplacein5godot31godottsxvariantcellreleasequeueens_9allocatoris2_eeee",
+      "typed builtin argument count exceeds godottsx_generated_builtin_method_max_args.",
+      "typed builtin arguments must be an array within godottsx_typed_max_args.",
+      "typed method argument count exceeds godottsx_typed_max_args.",
+      "typed singleton arguments must be an array within godottsx_typed_max_args.",
+      "typed static arguments must be an array within godottsx_typed_max_args.",
+      "typed utility arguments must be an array within godottsx_typed_max_args.",
+      "zn5godot12_global__n_140dispatch_v8_generated_destructive_methodepn2v87isolateens1_5localins1_7contexteeens4_ins1_6objecteeerkns_28v8typedreceivertokensnapshotejpfbrkns_27godottsxvalidatedobjectcalleens_25godottsxtypeddisposalmodeeibjns4_ins1_5valueeeens1_11returnvalueisi_eerns_23godottsxtypedcallresultee3$_0"
+    ]
+  }
+}
