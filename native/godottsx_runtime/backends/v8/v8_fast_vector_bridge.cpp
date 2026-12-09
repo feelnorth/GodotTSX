@@ -1631,9 +1631,17 @@ void install_v8_fast_vector_transform_bridge(
   static const v8::CFunction cf_csn4_v2 = v8::CFunction::Make(v8_fast_c_call_sn4_vec2);
 
   v8::Local<v8::ObjectTemplate> vf_tmpl = v8::ObjectTemplate::New(isolate);
+#if GODOTTSX_ENABLE_TEST_PROBES
+  auto fast_callbacks = v8::ObjectTemplate::New(isolate);
+  vf_tmpl->Set(v8::String::NewFromUtf8Literal(isolate, "fastCallbacks"), fast_callbacks, ro_attrs);
+#endif
   const auto bind_fn = [&](const char *name, v8::FunctionCallback slow_cb, int len, const v8::CFunction *cfunc) {
+    auto key = v8::String::NewFromUtf8(isolate, name).ToLocalChecked();
+#if GODOTTSX_ENABLE_TEST_PROBES
+    fast_callbacks->Set(key, v8::Boolean::New(isolate, cfunc != nullptr), ro_attrs);
+#endif
     vf_tmpl->Set(
-        v8::String::NewFromUtf8(isolate, name).ToLocalChecked(),
+        key,
         v8::FunctionTemplate::New(
             isolate,
             slow_cb,

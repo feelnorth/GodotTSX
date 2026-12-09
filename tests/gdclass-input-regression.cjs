@@ -50,6 +50,9 @@ async function verify(profile, modes) {
 @gdclass({name:"InputProbe", base:"Node"})
 export class InputProbe extends GodotBehaviour<Node> {
   checkAnimationSignal(): number {
+    const callbacks = (globalThis as any).__jsb_vf?.fastCallbacks;
+    if (callbacks) console.log("ANIM_FAST=" + [callbacks.csn1_v, callbacks.csn1_b, callbacks.csn1_i,
+      callbacks.csn1_f, callbacks.csn2_f, callbacks.csn4_v2].join("/"));
     const sprite: AnimatedSprite2D = this.getNativeNode<Node>().getNode("Animated") as AnimatedSprite2D;
     let changes = 0;
     const disconnect = this.listenSignal(sprite, "animation_changed", () => { changes += 1; });
@@ -242,7 +245,8 @@ ${names.map((name, i) => `[node name="${name}" type="Node" parent="."]\nscript =
       });
       const log = run.stdout + "\n" + run.stderr;
       assert.equal(run.status, 0, log);
-      assert.match(log, /ANIM_CHANGES=40000(?:\r?\n|$)/, log);
+      const animations = [...log.matchAll(/^ANIM_CHANGES=([^\r\n]+)$/gm)].map(match => Number(match[1]));
+      assert.deepEqual(animations, [40000], log);
       const events = [...log.matchAll(/INPUT_EVENT=([^\r\n]*)/g)].map(m => m[1]);
       assert.deepEqual(events, ["key/65/true", "mouse/2/true"], profile + " " + mode + "\n" + log);
       assert.match(log, /RECT_OFFSET=3(?:\.0)?(?:\r?\n|$)/, log);
@@ -267,9 +271,10 @@ ${names.map((name, i) => `[node name="${name}" type="Node" parent="."]\nscript =
       assert.ok(log.includes("Invalid call. Nonexistent function 'absent_c7_method (via call)' in base 'Window'."), log);
       if (mode === "probes") {
         assert.match(log, /FRAME_JS=0\/[1-9]\d*/, log);
+        if (profile === "speed") assert.match(log, /ANIM_FAST=false\/false\/false\/false\/true\/true/, log);
         console.log(profile, log.match(/FRAME_JS=\d+\/\d+/)[0]);
       }
-      console.log("[PASS]", profile, mode, events.join(" "));
+      console.log("[PASS]", profile, mode, events.join(" "), "animation_changed=" + animations[0]);
     }
   } finally { fs.rmSync(folder, { recursive: true, force: true }); }
 }
