@@ -8,6 +8,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { runBundleOnce, runExportWindows, syncBinariesAndEditor } = require("../tools/godottsx-cli/godottsx-cli.cjs");
 const { resolveGodotEditorExecutable } = require("../tools/godottsx-bundle-crypto/godottsx-bundle-crypto.cjs");
+const { windowsV8RuntimeArtifactDefinition } = require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 const root = path.resolve(__dirname, "..");
 
 async function verify(profile, mode) {
@@ -132,6 +133,15 @@ func _process(_dt):
 		print("SCHEMA=", names.has(&"reloadedAmount"), "/", names.has(&"amount"))` : ""}
 		get_tree().quit()
 `);
+    if (mode === "dev") {
+      write("scripts/ReloadFields.ts", `import { GodotBehaviour, Node, gdclass, gdexport } from "godottsx/godot";
+@gdclass({name:"ReloadFields", base:"Node"})
+export class ReloadFields extends GodotBehaviour<Node> {
+  amount = 1;
+}`);
+      write("cache-reload.gd", fs.readFileSync(path.join(__dirname, "fixtures/gdclass-exported-cache-reload.gd")));
+      write("cache-reload.tscn", '[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://cache-reload.gd" id="1"]\n[node name="Driver" type="Node"]\nscript = ExtResource("1")\n');
+    }
     syncBinariesAndEditor(project, profile);
     let cwd = project, exe = resolveGodotEditorExecutable();
     if (mode === "dev") {
@@ -155,6 +165,19 @@ func _process(_dt):
     }
     assert.deepEqual([...log.matchAll(/CHANGED=([^\r\n]*)/g)].map(x => x[1]), ["amount/5"], log);
     assert.doesNotMatch(log, /SCRIPT ERROR/, log);
+    if (mode === "dev") {
+      const probes = windowsV8RuntimeArtifactDefinition(root, { bindingProfile: profile, testProbes: true });
+      for (const config of ["debug", "release"]) {
+        fs.copyFileSync(path.resolve(root, probes.artifactPath), path.join(project, "addons/godottsx_runtime/bin/windows", config, "godottsx_runtime.dll"));
+      }
+      const run = spawnSync(exe, ["--headless", "--fixed-fps", "60", "--quit-after", "20", "res://cache-reload.tscn"],
+        { cwd: project, encoding: "utf8", timeout: 60000, windowsHide: true });
+      const output = run.stdout + "\n" + run.stderr;
+      assert.equal(run.status, 0, output);
+      assert.match(output, /^CACHE_RELOAD=true\/1\/0\/1\/0\r?$/m, output);
+      assert.doesNotMatch(output, /SCRIPT ERROR/, output);
+      console.log("[PASS] reload cache", profile, "0 -> 1 -> 0");
+    }
     console.log("[PASS] exported fields", profile, mode);
   } finally {
     fs.rmSync(temp, { recursive: true, force: true, maxRetries: 6, retryDelay: 150 });

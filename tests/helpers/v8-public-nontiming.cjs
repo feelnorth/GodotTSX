@@ -49,8 +49,10 @@ function verifyResults(report, variant, rounds) {
   const counters = ["activeRecordCount", "callbackSlotActiveCount", "pendingGcReleaseCount",
     "pendingNativeDestroyCount", "pendingRefTransitionCount", "signalConnectionReleasePendingCount",
     "engineObjectHostLiveBindingCount", "variantRecords", "variantQueue"];
-  if (variant === "test-probes") counters.push("receiverTurnPinCount");
-  else assert.equal(Object.hasOwn(report.teardown, "receiverTurnPinCount"), false, "release 不应暴露 pin 探针");
+  for (const key of ["receiverTurnPinCount", "exportedInstanceCacheCount"]) {
+    if (variant === "test-probes") counters.push(key);
+    else assert.equal(Object.hasOwn(report.teardown, key), false, "release 不应暴露探针：" + key);
+  }
   for (const key of counters) assert.equal(report.teardown[key], 0, variant + " teardown: " + key);
 }
 
