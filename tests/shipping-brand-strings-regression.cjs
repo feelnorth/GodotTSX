@@ -23,17 +23,19 @@ function brandStrings(bytes) {
   return strings;
 }
 
-function verify(file, allowed) {
-  const unexpected = [...brandStrings(fs.readFileSync(file))].filter(text => !allowed.includes(text));
-  assert.deepEqual(unexpected, [], path.relative(root, file) + " 出现基线之外的明文：" + unexpected.join(", "));
-}
-
 function main() {
   const sample = Buffer.from("__GoDoTtSxProbe", "utf16le");
   for (const bytes of [Buffer.from("__GoDoTtSxProbe"), sample, Buffer.concat([Buffer.from([0]), sample]), Buffer.from(sample).swap16()]) {
     assert.deepEqual([...brandStrings(bytes)], ["__godottsxprobe"]);
   }
   const baseline = require("./fixtures/shipping-brand-strings.json");
+  const findings = [];
+  let checked = 0;
+  function verify(file, allowed) {
+    const unexpected = [...brandStrings(fs.readFileSync(file))].filter(text => !allowed.includes(text));
+    if (unexpected.length) findings.push(path.relative(root, file) + "：" + unexpected.join(", "));
+    checked++;
+  }
   for (const profile of ["compact", "speed"]) {
     verify(path.join(bin, "windows/shipping", profile, "godottsx_runtime.dll"), baseline.windows);
     const variant = profile === "compact" ? "release-v8-shipping" : "release-v8-speed-shipping";
@@ -47,7 +49,8 @@ function main() {
       }
     }
   }
-  console.log("[PASS] Windows 两种配置及本机已有 Android 发版库的明文品牌字符串与基线相符");
+  assert.equal(findings.length, 0, findings.join("\n"));
+  console.log(`[PASS] ${checked} 份 Windows 和 Android 发版库的明文品牌字符串与基线相符`);
 }
 
 if (require.main === module) main();
