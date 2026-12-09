@@ -66,10 +66,11 @@ function loadGodotApiRegistry(repoRoot) {
       const methodsBySnake = new Map();
       const methodsByCamel = new Map();
       for (const m of cls.methods || []) {
-        methodsBySnake.set(m.name, m);
+        const method = { ...m, declaringClass: cls.name };
+        methodsBySnake.set(m.name, method);
         const camel = m.name.replace(/_([a-z0-9])/g, (_, ch) => ch.toUpperCase());
         if (!methodsByCamel.has(camel)) {
-          methodsByCamel.set(camel, m);
+          methodsByCamel.set(camel, method);
         }
       }
       const propsBySnake = new Map();
@@ -881,6 +882,62 @@ function inspectAndCompileGdClassFile({
   }
 
   // Emit C++20 struct + methods with full type tracking & graceful fallback on any unsupported AST node
+  const engineClasses = new Set();
+  let entryConstants = null;
+
+  function numberLiteral(value) {
+    if (!entryConstants) return obf.emitObfNumber(value);
+    if (!entryConstants.has(value)) entryConstants.set(value, obf.nextIdent("_lit"));
+    return entryConstants.get(value);
+  }
+
+  function containsLoop(node) {
+    return ts.isForStatement(node) || ts.isWhileStatement(node) || Boolean(ts.forEachChild(node, containsLoop));
+  }
+
+  // The generated godot-cpp instance method owns the cached MethodBind and
+  // performs the ABI-specific argument and return encoding for ptrcall.
+  function boundEngineCall(receiver, method, args, expr, assignment = false) {
+    const unsupported = () => {
+      throw makeDiagnostic(ts, sf, relPath, expr, "UNSUPPORTED_ENGINE_PTRCALL",
+        `无法静态绑定 ${receiver.desc.className}.${method?.name || expr.getText(sf)} 的引擎签名`,
+        "保留 V8 派发");
+    };
+    if (!method?.declaringClass || !Number.isInteger(method.hash) ||
+        method.isStatic || method.isVirtual || method.isVararg || args.length > method.arguments.length ||
+        method.arguments.slice(args.length).some(p => p.defaultValue == null)) unsupported();
+    let base = baseClassName;
+    while (base && base !== receiver.desc.className) base = registry.classMap.get(base)?.inherits;
+    if (!base) unsupported();
+
+    const params = args.map((arg, i) => {
+      const type = method.arguments[i].type;
+      const desc = mapRegistryTypeToKind(type, registry);
+      if (!desc || desc.kind !== arg.desc.kind ||
+          (desc.kind === "struct" && desc.structName !== arg.desc.structName)) unsupported();
+      const name = "arg" + i;
+      if (type === "StringName" || type === "NodePath") return `::godot::${type}(${name})`;
+      if (type === "int") return `static_cast<int64_t>(::godot::Variant(${name}))`;
+      if (type === "float" || type === "String" || type === "bool" || VALUE_STRUCT_TYPES.has(type)) return name;
+      unsupported();
+    });
+    const ret = mapRegistryTypeToKind(method.returnType, registry);
+    if (!ret || ret.kind === "object" || (assignment && args.length !== 1)) unsupported();
+    const result = assignment ? args[0].desc : ret;
+    const cpp = cppTypeForDescriptor(result);
+    engineClasses.add(method.declaringClass);
+    const immediateOwner = !args.length && receiver.code === "GtxAotObj::from_owner(this->owner_)";
+    const lines = immediateOwner ? [] : [`const auto receiver = (${receiver.code});`];
+    args.forEach((arg, i) => lines.push(`const auto arg${i} = (${arg.code});`));
+    // An argument can call the engine. Resolve the saved identity after that call.
+    lines.push(`auto *object = ::godot::Object::cast_to<::godot::${method.declaringClass}>(${immediateOwner ? "this->owner_" : "receiver.resolve()"});`);
+    const call = `object->${method.name}(${params.join(", ")})`;
+    if (assignment) lines.push(`if (object) ${call}; return arg0;`);
+    else if (ret.kind === "void") lines.push(`if (object) ${call};`);
+    else lines.push(`if (!object) return {}; return static_cast<${cpp}>(${call});`);
+    return { code: `([&]() -> ${cpp} { ${lines.join(" ")} }())`, desc: result };
+  }
+
   const cppStructName = obf.nextIdent("GtxCls");
 
   function compileMethodOrInitExpr(expr, scopeStack, expectedDesc = null) {
@@ -904,7 +961,7 @@ function inspectAndCompileGdClassFile({
     }
 
     if (ts.isNumericLiteral(expr)) {
-      return { code: obf.emitObfNumber(Number(expr.text)), desc: { kind: "number" } };
+      return { code: numberLiteral(Number(expr.text)), desc: { kind: "number" } };
     }
 
     if (expr.kind === ts.SyntaxKind.TrueKeyword) {
@@ -1122,9 +1179,9 @@ function inspectAndCompileGdClassFile({
         return { code: "0", desc: { kind: "typed_api_token" } };
       }
       if (ts.isIdentifier(expr.expression) && expr.expression.text === "Math") {
-        if (prop === "PI") return { code: obf.emitObfNumber(Math.PI), desc: { kind: "number" } };
-        if (prop === "E") return { code: obf.emitObfNumber(Math.E), desc: { kind: "number" } };
-        if (prop === "SQRT2") return { code: obf.emitObfNumber(Math.SQRT2), desc: { kind: "number" } };
+        if (prop === "PI") return { code: numberLiteral(Math.PI), desc: { kind: "number" } };
+        if (prop === "E") return { code: numberLiteral(Math.E), desc: { kind: "number" } };
+        if (prop === "SQRT2") return { code: numberLiteral(Math.SQRT2), desc: { kind: "number" } };
       }
 
       const target = compileMethodOrInitExpr(expr.expression, scopeStack);
@@ -1155,26 +1212,10 @@ function inspectAndCompileGdClassFile({
       if (target.desc.kind === "object") {
         requireLiveReceiver(target, expr);
         const propMeta = registry.lookupPropertyMeta(target.desc.className, prop);
-        const snExpr = obf.emitCachedObfStringName(propMeta.name || camelToSnakeCase(prop));
-        let propDesc = classifyTsTypeNodeOrChecker(ts, checker, registry, null, expr);
-        if (!propDesc || propDesc.dynamic) {
-          propDesc = mapRegistryTypeToKind(propMeta.type, registry);
+        if (!propMeta.getter || propMeta.index != null) {
+          throw makeDiagnostic(ts, sf, relPath, expr, "UNSUPPORTED_ENGINE_PROPERTY", `未找到普通 getter: ${prop}`, "保留 V8 属性读取");
         }
-        if (!propDesc || propDesc.dynamic) {
-          throw makeDiagnostic(
-            ts,
-            sf,
-            relPath,
-            expr,
-            "UNKNOWN_GODOT_PROPERTY_TYPE",
-            `无法静态确定 Godot 对象 (${target.desc.className}) 属性 "${prop}" 的类型`,
-            `请通过显式类型转换或强类型 Getter 调用明确类型`,
-          );
-        }
-        return {
-          code: variantToCppExpr(`gtx_aot_get_prop(${target.code}, ${snExpr})`, propDesc),
-          desc: propDesc,
-        };
+        return boundEngineCall(target, registry.lookupMethodMeta(target.desc.className, propMeta.getter), [], expr);
       }
     }
 
@@ -1280,12 +1321,11 @@ function inspectAndCompileGdClassFile({
             );
           }
           const propMeta = registry.lookupPropertyMeta(lhsTarget.desc.className, prop);
-          const snExpr = obf.emitCachedObfStringName(propMeta.name || camelToSnakeCase(prop));
+          if (!propMeta.setter || propMeta.index != null) {
+            throw makeDiagnostic(ts, sf, relPath, expr, "UNSUPPORTED_ENGINE_PROPERTY", `未找到普通 setter: ${prop}`, "保留 V8 属性写入");
+          }
           const rhs = compileMethodOrInitExpr(expr.right, scopeStack);
-          return {
-            code: `gtx_aot_set_prop(${lhsTarget.code}, ${snExpr}, ${cppExprToVariantCode(rhs)})`,
-            desc: rhs.desc,
-          };
+          return boundEngineCall(lhsTarget, registry.lookupMethodMeta(lhsTarget.desc.className, propMeta.setter), [rhs], expr, true);
         }
         if (lhsTarget.desc.kind === "struct" && op === ts.SyntaxKind.EqualsToken) {
           const rhs = compileMethodOrInitExpr(expr.right, scopeStack);
@@ -1476,7 +1516,7 @@ function inspectAndCompileGdClassFile({
     if (ts.isIdentifier(expr.expression)) {
       const fnName = expr.expression.text;
       if (fnName === "Number") {
-        if (args.length === 0) return { code: obf.emitObfNumber(0), desc: { kind: "number" } };
+        if (args.length === 0) return { code: numberLiteral(0), desc: { kind: "number" } };
         const a0 = compileMethodOrInitExpr(args[0], scopeStack);
         return { code: coerceToNumberCode(a0), desc: { kind: "number" } };
       }
@@ -1742,17 +1782,7 @@ function inspectAndCompileGdClassFile({
       if (recv.desc.kind === "object") {
         requireLiveReceiver(recv, expr);
         const methodMeta = registry.lookupMethodMeta(recv.desc.className, mname);
-        const snExpr = obf.emitCachedObfStringName(methodMeta.name || camelToSnakeCase(mname));
-        const varArgs = args.map((a) => cppExprToVariantCode(compileMethodOrInitExpr(a, scopeStack)));
-        let retDesc = classifyTsTypeNodeOrChecker(ts, checker, registry, null, expr);
-        if (!retDesc || retDesc.dynamic) {
-          retDesc = mapRegistryTypeToKind(methodMeta.returnType, registry) || { kind: "void" };
-        }
-        const rawCall = `gtx_aot_call_method(${recv.code}, ${snExpr}, { ${varArgs.join(", ")} })`;
-        return {
-          code: variantToCppExpr(rawCall, retDesc),
-          desc: retDesc,
-        };
+        return boundEngineCall(recv, methodMeta, args.map(a => compileMethodOrInitExpr(a, scopeStack)), expr);
       }
     }
 
@@ -1873,7 +1903,7 @@ function inspectAndCompileGdClassFile({
             }
             const initCompiled = decl.initializer
               ? compileMethodOrInitExpr(decl.initializer, scopeStack)
-              : { code: obf.emitObfNumber(0), desc: { kind: "number" } };
+              : { code: numberLiteral(0), desc: { kind: "number" } };
             const cppVar = obf.nextIdent("_i");
             scopeStack[scopeStack.length - 1].set(decl.name.text, { cppVar, typeDesc: initCompiled.desc });
             out.push(`${indent}  ${cppTypeForDescriptor(initCompiled.desc)} ${cppVar} = ${initCompiled.code};`);
@@ -1928,7 +1958,16 @@ function inspectAndCompileGdClassFile({
         scope.set(p.name, { cppVar: p.cppParam, typeDesc: p.typeDesc });
         return `${cppTypeForDescriptor(p.typeDesc)} ${p.cppParam}`;
       });
+      const hot = hooks.update.includes(m.name) || hooks.physics_update.includes(m.name) || containsLoop(m.decl.body);
+      entryConstants = hot ? new Map() : null;
       const bodyLines = compileStatementList(m.decl.body.statements, [scope], m.returnDesc, "      ");
+      if (hot) {
+        methodLines.push(`  ${cppTypeForDescriptor(m.returnDesc)} ${m.cppMethod}(${paramSig.join(", ")}) noexcept {`,
+          ...Array.from(entryConstants, ([value, name]) => `    const double ${name} = ${obf.emitObfNumber(value)};`),
+          ...bodyLines, ...(m.returnDesc.kind === "void" ? [] : [`    return ${cppTypeForDescriptor(m.returnDesc)}{};`]), "  }");
+        entryConstants = null;
+        continue;
+      }
       // Opaque-predicate multi-block MBA wrapper so every C++20 class method resists linear CFG lifting
       const stSeed = (obf.nextU32() & 0x7fff) | 0x101;
       const stEntry = stSeed ^ 0x55aa;
@@ -2075,6 +2114,7 @@ function inspectAndCompileGdClassFile({
       classHash64,
       vtableName,
       cppStructLines,
+      engineClasses,
       fieldCount: fields.size,
       methodCount: methods.size,
       diagnostics: [],
@@ -2276,26 +2316,6 @@ function buildGdClassRuntimePreambleCpp(maskKey64) {
     "inline GtxAotObj gtx_aot_instantiate(const ::godot::StringName &cls_name) noexcept {",
     "  ::godot::Variant inst = ::godot::ClassDB::instantiate(cls_name);",
     "  return GtxAotObj::from_variant(inst);",
-    "}",
-    "",
-    "inline ::godot::Variant gtx_aot_get_prop(const GtxAotObj &h, const ::godot::StringName &prop) noexcept {",
-    "  ::godot::Object *obj = h.resolve();",
-    "  return obj != nullptr ? obj->get(prop) : ::godot::Variant();",
-    "}",
-    "",
-    "inline ::godot::Variant gtx_aot_set_prop(const GtxAotObj &h, const ::godot::StringName &prop, const ::godot::Variant &val) noexcept {",
-    "  if (::godot::Object *obj = h.resolve()) {",
-    "    obj->set(prop, val);",
-    "  }",
-    "  return val;",
-    "}",
-    "",
-    "inline ::godot::Variant gtx_aot_call_method(const GtxAotObj &h, const ::godot::StringName &method, std::initializer_list<::godot::Variant> args) noexcept {",
-    "  ::godot::Object *obj = h.resolve();",
-    "  if (obj == nullptr) return ::godot::Variant();",
-    "  ::godot::Array arr;",
-    "  for (const auto &a : args) arr.push_back(a);",
-    "  return obj->callv(method, arr);",
     "}",
     "",
     "inline void gtx_aot_emit_signal(::godot::Object *owner, const ::godot::StringName &sig, std::initializer_list<::godot::Variant> args) noexcept {",
@@ -2681,6 +2701,11 @@ function analyzeAndCompileProjectMonolithicAot({
     }
     if (hasGdClasses) {
       parts.push(
+        ...Array.from(new Set(gdClassSpecs.flatMap(spec => [...spec.engineClasses])), name => {
+          const header = name.replace(/(.)([A-Z][a-z]+)/g, "$1_$2").replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+            .replace(/([23])_D/g, "$1D").toLowerCase();
+          return `#include <godot_cpp/classes/${header}.hpp>`;
+        }),
         buildGdClassRuntimePreambleCpp(constUnmaskKeyBigInt),
         "namespace {",
         ...obf.helperDecls,

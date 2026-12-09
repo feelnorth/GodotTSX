@@ -49,7 +49,7 @@
     "test:windows-v8-commercial-security": "node tests/windows-v8-commercial-security-regression.cjs",
     "test:v8-multithreading": "node tests/v8-multithreading-and-zero-copy-regression.cjs",
     "test:cross-platform-multithreading": "node tests/cross-platform-aot-and-wasm-regression.cjs",
-    "test:breakthrough-trifecta": "node tests/auto-aot-vector-struct-and-trim-regression.cjs && node tests/pure-aot-semantics-regression.cjs && node tests/aot-promotion-policy-regression.cjs && node tests/aot-link-inputs-regression.cjs && node tests/aot-export-fallback-regression.cjs",
+    "test:breakthrough-trifecta": "node tests/auto-aot-vector-struct-and-trim-regression.cjs && node tests/pure-aot-semantics-regression.cjs && node tests/aot-promotion-policy-regression.cjs && node tests/aot-link-inputs-regression.cjs && node tests/gdclass-aot-hot-path-regression.cjs && node tests/aot-export-fallback-regression.cjs",
     "test:zero-constraint-optimizations": "node tests/vector-fast-io-and-struct-cursor-inlining-regression.cjs",
     "test:full-stack-performance-optimizations": "node tests/full-stack-performance-optimizations-regression.cjs && node tests/gdclass-aot-semantics-regression.cjs && node tests/basketball-area-scoring-regression.cjs && node tests/gdclass-input-regression.cjs && node tests/gdclass-exported-properties-regression.cjs",
     "test:developer-guide-patterns": "node tests/developer-guide-and-patterns-regression.cjs",
