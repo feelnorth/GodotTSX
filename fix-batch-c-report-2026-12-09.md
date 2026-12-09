@@ -1,6 +1,6 @@
 # C 批阶段记录 · 2026-12-09
 
-B 批验收提交为 `cd2fefbd`。C15 已在 `4cbc30cf` 修复。E5 已迁移 13 个回归入口，分两次提交，分别为 `e5295984` 和 `e0882dba`。复核显式销毁路径时发现了一个影响验收范围的问题，需要用户决定。E4 测量已完成。P3 待实施，E3 已确认链接器按修改时间选择缓存目录，草稿保存在本机。本记录供阶段复核。
+B 批验收提交为 `cd2fefbd`。C15 的回收顺序和显式 `free()` 分别在 `4cbc30cf` 和 `777f38f6` 修复。E5 已提交 13 个回归入口的迁移。另查到 JS 延迟销毁入口在对象区耗尽后仍能取得有效票据，已依 E5 暂停。E3 和 P3 已有代码提交及单项回归，端到端验证待完成。E4 测量已完成。
 
 ## C15 · 两条记录回收路径
 
@@ -15,20 +15,29 @@ B 批验收提交为 `cd2fefbd`。C15 已在 `4cbc30cf` 修复。E5 已迁移 13
 
 修改前退出 1，两条耗尽路径都失败。修改后退出 0，四组通过。`tests/v8-typed-object-arena-regression.cjs` 直接读取当前源码后，原有的清零顺序断言也已通过。
 
-## E5 · 显式 free 的准入范围待决定
+## C15 · 显式 free 的准入
 
-工单 C15 按“耗尽后拒绝所有 receiver 校验”描述全局停用。在 `v8_free_direct_typed_godot_object` 中，已有 wrapper 的 token 经快照和地址检查，随后直接进入 `dispose_validated_receiver`。后者核对记录仍活跃、epoch、记录自身的 generation 和所有权，但没有检查对象区的 `generation_exhausted`。普通的 `record_context_valid` 和 `allocation_context_valid` 均检查该位。
+`777f38f6` 在 `dispose_validated_receiver` 的所有权及销毁检查前识别对象区耗尽；JS 绑定直接走普通 receiver 失效的报错路径。生产调用方只有 JS `free()`，另一处调用来自 RefCounted 测试探针。
 
-独立 MSVC 用例编译了当前源码中的这两项普通检查、`binding_registry` 和 `dispose_validated_receiver`。输入为同一对象区里仍然存活的另一条记录，epoch 为 7，generation 为 11。用计数替身模拟销毁事务入口。两个 profile 均得到以下结果。
+`python tests/v8-arena-recycle-regression.py` 还编译了当前 JS free 回调与 receiver 准入函数。修复前退出 1，两个 profile 在耗尽状态下均进入销毁替身。修复后退出 0，原四组回收用例和十组 free 用例全部通过。耗尽时普通对象和 RefCounted 均返回 `JSB_OBJECT_DISPOSED`，销毁调用与旧信号错误读取均为 0。未耗尽时普通对象可释放，RefCounted 返回 `JSB_TYPE_MISMATCH`，事务自身返回失败时仍传递原有错误。`node tests/v8-typed-object-arena-regression.cjs` 退出 0。
 
-| 对象区耗尽 | 分配准入 | 普通 receiver 准入 | 显式 free 准入 | 销毁替身调用次数 |
-| --- | --- | --- | --- | ---: |
-| 否 | 通过 | 通过 | 通过 | 1 |
-| 是 | 拒绝 | 拒绝 | 通过 | 1 |
+## E5 · 延迟销毁仍可取得票据
 
-以全局停用同时适用于显式 free 为预期，compact 和 speed 均退出 1。用例未启动 Godot、未实际销毁节点，也没有观察到耗尽记录被重用。以上四个生产函数、wrapper 快照与 free 回调的对应定义均与基线 `e29590f1` 相同。本机可运行 `python .generated-checks/batch-c-20261209/exhausted-explicit-free/run.py`，原始输出在同目录的 `result.log`。
+生成的 Node 绑定将 JS `queueFree()` 映射到 Godot `queue_free`，方法编号为 3005，处理模式为 `DEFERRED_QUEUE_FREE`。`dispatch_v8_generated_destructive_method` 在没有普通 receiver 准入检查的情况下，通过 `binding_registry` 和 `prepare_disposal_ticket` 取得记录。后者核对对象自身的 generation、原生指针和所有权所需信息，却没有检查对象区的 `generation_exhausted`。接下来的 `commit_validated_deferred_disposal` 检查票据；没有信号连接时，准备信号事务后可进入延迟销毁操作。这三个函数与基线 `e29590f1` 的定义相同。
 
-待决定的是耗尽后对另一条合法记录调用 JS `free()` 应被拒绝，还是保留这个显式清理例外。内部 teardown 的行为是独立问题。现有断言已保留。
+MSVC 用例从当前源码提取普通 receiver 上下文校验、registry 获取、票据结构和带 epoch、generation 参数的票据准入函数。输入为同一对象区中另一条仍有效、已有原生指针的成员记录，epoch 为 7，generation 为 11，固定在 owner 线程。仅执行准入检查。
+
+| profile | 耗尽 | 普通 receiver 准入 | 延迟销毁票据 | 票据含对象 |
+| --- | --- | --- | --- | --- |
+| compact、speed | 否 | 通过 | 通过 | 是 |
+| compact、speed | 是 | 拒绝 | 通过 | 是 |
+
+按“耗尽后脚本方法应拒绝”判定，两个可执行文件都退出 1。本机复现命令为 `python .generated-checks/batch-c-20261209/queue-free-admission/run.py`，同目录的 `result.log` 保存原始输出。此用例没有启动 Godot 或实际对节点排队。共享的 `prepare_disposal_ticket` 还由对象区内部的 `dispose` 调用。建议将此次新增修复限定在 JS 延迟销毁派发入口，耗尽时直接返回 `JSB_OBJECT_DISPOSED`。E5 中对应销毁事务断言已保留。
+
+## E3 和 P3 · 已提交的单项改动
+
+- E3 提交 `44bcf2c9`。单体链接从 SCons 的具体 shipping 产物记录读取配置和目标文件，核对基础产物 provenance、目标文件集合和内容签名；最终打戳的 DLL 或 SO 按 SHA256 保存链接记录。`node tests/aot-link-inputs-regression.cjs` 退出 0。只读核对本机 B 批缓存时，Android compact arm64 的 65 个目标文件及 SO 全部匹配；Windows compact 的 SCons 记录对应更早的 DLL，有 13 个目标文件的内容不匹配。正式导出验证留到 C 批统一重编后。
+- P3 提交 `518a0a90`。对可证明的引擎签名生成 godot-cpp 类型方法调用，复用其缓存的 MethodBind 与 ptrcall。循环方法和每帧钩子在入口解码数值常量。生成代码回归在修改前缺少 `get_position` 调用，修改后 `node tests/gdclass-aot-hot-path-regression.cjs` 退出 0。1000 个节点的帧时间和一百万次数值循环的 C++20/V8 实测仍待完成。
 
 ## C 批剩余验证
 
