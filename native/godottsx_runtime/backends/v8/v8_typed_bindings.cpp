@@ -6128,6 +6128,11 @@ bool dispatch_v8_generated_destructive_method(
         "JSB_DESTRUCTIVE_METHOD_DISPOSAL_MODE_MISMATCH");
   }
   GodotTSXTypedBindingRegistry *registry = receiver_token.arena->binding_registry();
+  if (registry == nullptr || receiver_token.arena->is_generation_exhausted()) {
+    return fail(
+        GodotTSXTypedError::JSB_OBJECT_DISPOSED,
+        "Typed Godot object was disposed before destructive dispatch.");
+  }
   V8ValidatedDisposalTicket ticket;
   const GodotTSXTypedError ticket_error =
       receiver_token.arena->prepare_disposal_ticket(

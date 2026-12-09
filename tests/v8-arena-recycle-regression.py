@@ -1,4 +1,4 @@
-"""Compile current arena recycle and explicit JS free paths with controlled Host calls."""
+"""Compile current arena recycle and JS free/queueFree dispatch with controlled Host calls."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -37,7 +37,12 @@ def main():
             definition(bindings, "void throw_invalid_v8_typed_receiver(\n"),
             definition(bindings, "void v8_free_direct_typed_godot_object(const v8::FunctionCallbackInfo<v8::Value> &args) {"),
         ]), encoding="utf-8")
-        for name in ("v8-arena-recycle", "v8-arena-explicit-free"):
+        (work / "queue-free-under-test.inc").write_text(
+            definition(bindings, "bool dispatch_v8_generated_destructive_method("), encoding="utf-8")
+        start = header.index("bool is_generation_exhausted() const")
+        (work / "generation-exhausted-under-test.inc").write_text(
+            header[start:header.index("}", start) + 1], encoding="utf-8")
+        for name in ("v8-arena-recycle", "v8-arena-explicit-free", "v8-arena-queue-free"):
             shutil.copyfile(tests / f"fixtures/{name}.cpp", work / f"{name}.cpp")
         windows = sys.platform == "win32"
         flags = ["/utf-8", "/EHsc", "/std:c++20"] if windows else ["-std=c++20"]
@@ -45,12 +50,13 @@ def main():
             f'env = Environment(CXXFLAGS={flags!r})\n'
             'env.Program("v8-arena-recycle.cpp")\n'
             'for speed in (0, 1):\n'
-            '    name = "explicit-free-" + str(speed)\n'
-            '    obj = env.Object(name, "v8-arena-explicit-free.cpp", CPPDEFINES=[("GODOTTSX_NATIVE_CALL_SPEED", speed)])\n'
-            '    env.Program(name, obj)\n', encoding="utf-8")
+            '    for entry in ("explicit-free", "queue-free"):\n'
+            '        name = entry + "-" + str(speed)\n'
+            '        obj = env.Object(name, "v8-arena-" + entry + ".cpp", CPPDEFINES=[("GODOTTSX_NATIVE_CALL_SPEED", speed)])\n'
+            '        env.Program(name, obj)\n', encoding="utf-8")
         subprocess.run([sys.executable, "-m", "SCons", "-Q"], cwd=work, check=True)
         results = [subprocess.run([work / (name + (".exe" if windows else ""))], cwd=work).returncode
-                   for name in ("v8-arena-recycle", "explicit-free-0", "explicit-free-1")]
+                   for name in ("v8-arena-recycle", "explicit-free-0", "explicit-free-1", "queue-free-0", "queue-free-1")]
         return int(any(results))
 
 

@@ -1125,6 +1125,7 @@ public:
   bool detach_for_isolate_dispose();
   Dictionary snapshot() const;
   GodotTSXTypedBindingRegistry *binding_registry() const;
+  bool is_generation_exhausted() const noexcept { return generation_exhausted; }
 #if GODOTTSX_ENABLE_TEST_PROBES
   void note_teardown_failure_stage(const char *stage);
   const String &teardown_failure_stage_for_test() const {
