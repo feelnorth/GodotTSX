@@ -4553,7 +4553,9 @@ void GodotTSXRuntime::unregister_native_ts_instance(
         saved_payload_handle.emplace(resolved_rec->payload_object_handle);
       }
       const auto erase_resolved_fast_record = [&]() {
-        if (!caller_handle_empty) v8_backend.forget_exported_instance(handle);
+        if (v8_backend.exported_instance_cache_count() != 0) {
+          v8_backend.forget_exported_instance(resolve_caller_handle());
+        }
         resolved_rec->active_in_map = false;
         if (pre_tbl != nullptr && pre_slot_idx < pre_tbl->slots.size() &&
             pre_tbl->slots[pre_slot_idx] == resolved_rec) {

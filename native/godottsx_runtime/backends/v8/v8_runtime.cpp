@@ -2737,6 +2737,14 @@ bool V8Runtime::cache_exported_instance(const String &handle) {
 #endif
 }
 
+size_t V8Runtime::exported_instance_cache_count() const {
+#if defined(GODOTTSX_WITH_V8)
+  return exported_instances ? exported_instances->objects.size() : 0;
+#else
+  return 0;
+#endif
+}
+
 void V8Runtime::forget_exported_instance(const String &handle) {
 #if defined(GODOTTSX_WITH_V8)
   if (exported_instances) exported_instances->objects.erase(handle);
@@ -3263,6 +3271,9 @@ Dictionary V8Runtime::evaluate_checked(
 Dictionary V8Runtime::get_runtime_stats() const {
   Dictionary stats;
   stats["engine"] = "v8";
+#if GODOTTSX_ENABLE_TEST_PROBES
+  stats["exportedInstanceCacheCount"] = int64_t(exported_instance_cache_count());
+#endif
   stats["initialized"] = isolate != nullptr && context != nullptr;
 #if defined(GODOTTSX_WITH_V8)
   stats["version"] = String("v8 ") + String(v8::V8::GetVersion());

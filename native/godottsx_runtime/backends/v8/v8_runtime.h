@@ -43,6 +43,7 @@ public:
   Dictionary evaluate_checked(const String &source, const String &filename) override;
   Dictionary call_function(const String &function_name, const Dictionary &payload) override;
   bool cache_exported_instance(const String &handle);
+  size_t exported_instance_cache_count() const;
   void forget_exported_instance(const String &handle);
   bool read_exported_field(const String &handle, const StringName &name, Variant::Type type, Variant &out);
   Dictionary set_global_json(const String &name, const Dictionary &value) override;
