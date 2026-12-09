@@ -94,6 +94,7 @@ const expectedScriptNames = [
   "test:windows-v8-development-stage",
   "test:windows-v8-generated-host-wrapperless",
   "test:windows-v8-generated-source-idempotence",
+  "test:windows-v8-public-nontiming",
   "test:windows-v8-runtime-long-session",
   "test:windows-v8-runtime-reload-transaction",
   "test:windows-v8-runtime-soak",
