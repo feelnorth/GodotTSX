@@ -1100,23 +1100,6 @@ inline int32_t exec_fast_call_sn4_vec2(
   return 1;
 }
 
-int32_t v8_fast_c_call_sn1_bool(
-    v8::Local<v8::Object>,
-    v8::Local<v8::Value> target_val,
-    uint32_t decl_cid,
-    uint32_t mid,
-    uint32_t sn0,
-    v8::FastApiCallbackOptions &opts) {
-  return exec_fast_call_sn1(
-      extract_fast_vec_bridge_state(opts.data),
-      target_val,
-      decl_cid,
-      mid,
-      sn0,
-      V8FastVecSigKind::CALL_SN1_BOOL,
-      GODOTTSX_ENGINE_TYPED_VALUE_BOOL);
-}
-
 void v8_slow_call_sn1_bool(const v8::FunctionCallbackInfo<v8::Value> &args) {
   if (args.Length() != 4 || !args[1]->IsUint32() || !args[2]->IsUint32() || !args[3]->IsUint32()) {
     args.GetReturnValue().Set(0);
@@ -1130,23 +1113,6 @@ void v8_slow_call_sn1_bool(const v8::FunctionCallbackInfo<v8::Value> &args) {
       args[3].As<v8::Uint32>()->Value(),
       V8FastVecSigKind::CALL_SN1_BOOL,
       GODOTTSX_ENGINE_TYPED_VALUE_BOOL));
-}
-
-int32_t v8_fast_c_call_sn1_int(
-    v8::Local<v8::Object>,
-    v8::Local<v8::Value> target_val,
-    uint32_t decl_cid,
-    uint32_t mid,
-    uint32_t sn0,
-    v8::FastApiCallbackOptions &opts) {
-  return exec_fast_call_sn1(
-      extract_fast_vec_bridge_state(opts.data),
-      target_val,
-      decl_cid,
-      mid,
-      sn0,
-      V8FastVecSigKind::CALL_SN1_INT,
-      GODOTTSX_ENGINE_TYPED_VALUE_INT);
 }
 
 void v8_slow_call_sn1_int(const v8::FunctionCallbackInfo<v8::Value> &args) {
@@ -1164,23 +1130,6 @@ void v8_slow_call_sn1_int(const v8::FunctionCallbackInfo<v8::Value> &args) {
       GODOTTSX_ENGINE_TYPED_VALUE_INT));
 }
 
-int32_t v8_fast_c_call_sn1_float(
-    v8::Local<v8::Object>,
-    v8::Local<v8::Value> target_val,
-    uint32_t decl_cid,
-    uint32_t mid,
-    uint32_t sn0,
-    v8::FastApiCallbackOptions &opts) {
-  return exec_fast_call_sn1(
-      extract_fast_vec_bridge_state(opts.data),
-      target_val,
-      decl_cid,
-      mid,
-      sn0,
-      V8FastVecSigKind::CALL_SN1_FLOAT,
-      GODOTTSX_ENGINE_TYPED_VALUE_FLOAT);
-}
-
 void v8_slow_call_sn1_float(const v8::FunctionCallbackInfo<v8::Value> &args) {
   if (args.Length() != 4 || !args[1]->IsUint32() || !args[2]->IsUint32() || !args[3]->IsUint32()) {
     args.GetReturnValue().Set(0);
@@ -1194,23 +1143,6 @@ void v8_slow_call_sn1_float(const v8::FunctionCallbackInfo<v8::Value> &args) {
       args[3].As<v8::Uint32>()->Value(),
       V8FastVecSigKind::CALL_SN1_FLOAT,
       GODOTTSX_ENGINE_TYPED_VALUE_FLOAT));
-}
-
-int32_t v8_fast_c_call_sn1_void(
-    v8::Local<v8::Object>,
-    v8::Local<v8::Value> target_val,
-    uint32_t decl_cid,
-    uint32_t mid,
-    uint32_t sn0,
-    v8::FastApiCallbackOptions &opts) {
-  return exec_fast_call_sn1(
-      extract_fast_vec_bridge_state(opts.data),
-      target_val,
-      decl_cid,
-      mid,
-      sn0,
-      V8FastVecSigKind::CALL_SN1_VOID,
-      GODOTTSX_ENGINE_TYPED_VALUE_VOID);
 }
 
 void v8_slow_call_sn1_void(const v8::FunctionCallbackInfo<v8::Value> &args) {
@@ -1695,10 +1627,6 @@ void install_v8_fast_vector_transform_bridge(
   static const v8::CFunction cf_gv3 = v8::CFunction::Make(v8_fast_c_get_vec3);
   static const v8::CFunction cf_gv2 = v8::CFunction::Make(v8_fast_c_get_vec2);
   static const v8::CFunction cf_gv4 = v8::CFunction::Make(v8_fast_c_get_vec4);
-  static const v8::CFunction cf_csn1_b = v8::CFunction::Make(v8_fast_c_call_sn1_bool);
-  static const v8::CFunction cf_csn1_i = v8::CFunction::Make(v8_fast_c_call_sn1_int);
-  static const v8::CFunction cf_csn1_f = v8::CFunction::Make(v8_fast_c_call_sn1_float);
-  static const v8::CFunction cf_csn1_v = v8::CFunction::Make(v8_fast_c_call_sn1_void);
   static const v8::CFunction cf_csn2_f = v8::CFunction::Make(v8_fast_c_call_sn2_float);
   static const v8::CFunction cf_csn4_v2 = v8::CFunction::Make(v8_fast_c_call_sn4_vec2);
 
@@ -1736,10 +1664,10 @@ void install_v8_fast_vector_transform_bridge(
 #endif
   bind_fn("gv4", v8_slow_get_vec4, 3, &cf_gv4);
   bind_fn("isn", v8_intern_string_name_literal, 1, nullptr);
-  bind_fn("csn1_b", v8_slow_call_sn1_bool, 4, &cf_csn1_b);
-  bind_fn("csn1_i", v8_slow_call_sn1_int, 4, &cf_csn1_i);
-  bind_fn("csn1_f", v8_slow_call_sn1_float, 4, &cf_csn1_f);
-  bind_fn("csn1_v", v8_slow_call_sn1_void, 4, &cf_csn1_v);
+  bind_fn("csn1_b", v8_slow_call_sn1_bool, 4, nullptr);
+  bind_fn("csn1_i", v8_slow_call_sn1_int, 4, nullptr);
+  bind_fn("csn1_f", v8_slow_call_sn1_float, 4, nullptr);
+  bind_fn("csn1_v", v8_slow_call_sn1_void, 4, nullptr);
   bind_fn("csn2_f", v8_slow_call_sn2_float, 5, &cf_csn2_f);
   bind_fn("csn4_v2", v8_slow_call_sn4_vec2, 7, &cf_csn4_v2);
   bind_fn("bsv3", v8_batch_set_vec3, 7, nullptr);

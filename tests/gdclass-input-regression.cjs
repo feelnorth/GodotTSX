@@ -11,8 +11,28 @@ const { runBundleOnce, runExportWindows, syncBinariesAndEditor } = require("../t
 const { windowsV8RuntimeArtifactDefinition } = require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 const { migrateProjectHooks } = require("../tools/godottsx-script-metadata/lifecycle-migration.cjs");
 const { GODOT_TYPED_METHOD_IDS } = require("../dist/js-core/generated/godot.typed.ids.js");
+const { getGodotFastVectorRegistry } = require("../tools/godottsx-vector-scalarizer/scalarize-ts-vectors.cjs");
 const root = path.resolve(__dirname, "..");
 const addon = "addons/godottsx_runtime";
+
+function verifyStringNameRoutes() {
+  const bridge = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/v8/v8_fast_vector_bridge.cpp"), "utf8");
+  for (const [op, kind] of Object.entries({ csn1_v: "void", csn1_b: "bool", csn1_i: "int", csn1_f: "float" })) {
+    assert.ok(bridge.includes(`bind_fn("${op}", v8_slow_call_sn1_${kind}, 4, nullptr)`), op);
+  }
+  const registry = getGodotFastVectorRegistry(root);
+  const api = require("../godot-js-bridge-demo/extension_api.json");
+  const queries = [];
+  for (const cls of api.classes) {
+    for (const method of cls.methods || []) {
+      const jsName = method.name.replace(/_([a-z0-9])/g, (_, letter) => letter.toUpperCase());
+      for (const count of [2, 4]) {
+        if (registry.resolveStringNameMethod(cls.name, jsName, count)) queries.push(cls.name + "." + method.name);
+      }
+    }
+  }
+  assert.deepEqual(queries.sort(), ["AnimationPlayer.get_blend_time", "Input.get_axis", "Input.get_vector"]);
+}
 
 async function verify(profile, modes) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-input-"));
@@ -26,9 +46,20 @@ async function verify(profile, modes) {
     write(addon + "/godottsx_runtime.gdextension", fs.readFileSync(path.join(root, "godot-js-bridge-demo", addon, "godottsx_runtime.gdextension")));
     write(".godot/extension_list.cfg", "res://" + addon + "/godottsx_runtime.gdextension\n");
     write("project.godot", 'config_version=5\n[application]\nrun/main_scene="res://main.tscn"\n');
-    write("scripts/InputProbe.ts", `import { GodotBehaviour, Node, Sprite2D, Vector2, gdclass } from "godottsx/godot";
+    write("scripts/InputProbe.ts", `import { AnimatedSprite2D, GodotBehaviour, Node, Sprite2D, Vector2, gdclass } from "godottsx/godot";
 @gdclass({name:"InputProbe", base:"Node"})
 export class InputProbe extends GodotBehaviour<Node> {
+  checkAnimationSignal(): number {
+    const sprite: AnimatedSprite2D = this.getNativeNode<Node>().getNode("Animated") as AnimatedSprite2D;
+    let changes = 0;
+    const disconnect = this.listenSignal(sprite, "animation_changed", () => { changes += 1; });
+    for (let i = 0; i < 20000; i++) {
+      sprite.play("b");
+      sprite.play("a");
+    }
+    disconnect();
+    return changes;
+  }
   checkRectSignal(): number {
     try {
       const sprite = new Sprite2D();
@@ -125,6 +156,15 @@ func _process(_dt):
 	if frames == 3:
 		$UpdateOnly.notification(NOTIFICATION_PROCESS)
 	if frames == 5:
+		var sprite := AnimatedSprite2D.new()
+		sprite.name = "Animated"
+		var animations := SpriteFrames.new()
+		for name in ["a", "b"]:
+			animations.add_animation(name)
+			animations.add_frame(name, GradientTexture1D.new())
+		sprite.sprite_frames = animations
+		$InputProbe.add_child(sprite)
+		print("ANIM_CHANGES=", $InputProbe.call("checkAnimationSignal"))
 		print("RECT_OFFSET=", $InputProbe.call("checkRectSignal"))
 		var key := InputEventKey.new()
 		key.keycode = KEY_A
@@ -174,7 +214,9 @@ script = ExtResource("1")
 ${names.map((name, i) => `[node name="${name}" type="Node" parent="."]\nscript = ExtResource("${i + 2}")`).join("\n")}
 `);
     syncBinariesAndEditor(project, profile);
-    await runBundleOnce(project, { profile, sourcemap: true, silent: true });
+    await runBundleOnce(project, { profile, sourcemap: true, silent: true, scalarizeVectors: true });
+    const moduleSource = fs.readFileSync(path.join(project, "bundle/scripts/InputProbe.js"), "utf8");
+    assert.match(moduleSource, /\.csn1_v\(/, "动画回归须经过实际的 StringName 标量化");
     for (const mode of modes) {
       let exe = resolveGodotEditorExecutable();
       let cwd = project;
@@ -200,6 +242,7 @@ ${names.map((name, i) => `[node name="${name}" type="Node" parent="."]\nscript =
       });
       const log = run.stdout + "\n" + run.stderr;
       assert.equal(run.status, 0, log);
+      assert.match(log, /ANIM_CHANGES=40000(?:\r?\n|$)/, log);
       const events = [...log.matchAll(/INPUT_EVENT=([^\r\n]*)/g)].map(m => m[1]);
       assert.deepEqual(events, ["key/65/true", "mouse/2/true"], profile + " " + mode + "\n" + log);
       assert.match(log, /RECT_OFFSET=3(?:\.0)?(?:\r?\n|$)/, log);
@@ -232,6 +275,7 @@ ${names.map((name, i) => `[node name="${name}" type="Node" parent="."]\nscript =
 }
 
 (async () => {
+  verifyStringNameRoutes();
   const profiles = process.argv[2] ? [process.argv[2]] : ["speed", "compact"];
   const modes = process.argv[3] ? [process.argv[3]] : ["dev", "shipping", "cpp20", "probes"];
   for (const profile of profiles) await verify(profile, modes);
