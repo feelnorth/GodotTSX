@@ -1,9 +1,10 @@
 "use strict";
+const readSealedJsonText = require("./sealed-json-text.cjs");
 // 唯一的新→7449读取边界；不能用投影结果冒充新算法证明。
 const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto"),assert=require("node:assert/strict");
 const root=path.resolve(__dirname,"../.."),sha=value=>crypto.createHash("sha256").update(value).digest("hex");
-const fixturePath=path.join(__dirname,"../fixtures/v8-closed-value-inputs-source.json"),bytes=fs.readFileSync(fixturePath);
-assert.equal(sha(bytes),"2cee05ab703c824933561078d3bfeab46857e47f98278f6cc1ed8a29f0af66dd","完整候选逆投影与证据清单冻结");
+const fixturePath=path.join(__dirname,"../fixtures/v8-closed-value-inputs-source.json"),bytes=readSealedJsonText(fixturePath);
+assert.equal(sha(bytes),"8e89695c395fb6354c37a4883e63302b23940fba7000d7a77f131bc490b021dd","完整候选逆投影与证据清单冻结");
 const baseline=JSON.parse(bytes),{take}=require("./v8-indexed-callback-source.cjs");
 function originalEndings(text){const lines=text.split("\n"),bits=Buffer.from(baseline.crLfBits,"base64");assert.equal(lines.length,baseline.lineCount);return lines.map((line,i)=>i<lines.length-1&&(bits[i>>3]&(1<<(i&7)))?line+"\r":line).join("\n");}
 function restore(source,name="v8_typed_bindings.cpp",raw=false){

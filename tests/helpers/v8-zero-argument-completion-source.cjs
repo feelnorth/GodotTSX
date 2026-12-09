@@ -1,8 +1,9 @@
 "use strict";
+const readSealedJsonText = require("./sealed-json-text.cjs");
 // 18.73：新生产路径独立验证；旧门仅精确恢复bb57，不更换旧oracle。
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict"),crypto=require("node:crypto");
-const sha=s=>crypto.createHash("sha256").update(s).digest("hex"),bytes=fs.readFileSync(path.join(__dirname,"../fixtures/v8-zero-argument-completion-source.json"));
-assert.equal(sha(bytes),"7149982fcd9a1ac62d7a7f43958d0cb8a76ea6405864b4bf783d794437a618d5","bb57完整正文和换行图不能漂移");
+const sha=s=>crypto.createHash("sha256").update(s).digest("hex"),bytes=readSealedJsonText(path.join(__dirname,"../fixtures/v8-zero-argument-completion-source.json"));
+assert.equal(sha(bytes),"ba0e30d554e184afe445d2f46700d43e8187a6715984e721c84666c6b7d04a84","bb57完整正文和换行图不能漂移");
 const baseline=JSON.parse(bytes),{take}=require("./v8-indexed-callback-source.cjs"),root=path.resolve(__dirname,"../..");
 function restore(source,name,raw=false){
  source=require("./v8-constructor-callback-publication-source.cjs").restore(source,name,raw);

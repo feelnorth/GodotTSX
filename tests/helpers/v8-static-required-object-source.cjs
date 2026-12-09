@@ -1,7 +1,8 @@
 "use strict";
+const readSealedJsonText = require("./sealed-json-text.cjs");
 // 独立门读取实际新源；历史门只能精确逆出已正式测试的95ed。
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict"),crypto=require("node:crypto"),sha=s=>crypto.createHash("sha256").update(s).digest("hex"),root=path.resolve(__dirname,"../..");
-const fixture = fs.readFileSync(path.join(__dirname, "../fixtures/v8-static-required-object-source.json"), "utf8").replace(/\r\n/g, "\n");
+const fixture = readSealedJsonText(path.join(__dirname, "../fixtures/v8-static-required-object-source.json"));
 assert.equal(sha(fixture),"3155350b5b28c125d08ed29bb6dc00ad70fcaff98c45bf14880b3d2fa6cbedf5");
 const baseline=JSON.parse(fixture);
 function restore(source,name,raw=false){

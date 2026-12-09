@@ -1,8 +1,9 @@
 "use strict";
+const readSealedJsonText = require("./sealed-json-text.cjs");
 // 本包独立完整源码门；给继承门仅精确逆向9处已审查差分，绝不放宽旧oracle。
 const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto"),assert=require("node:assert/strict");
-const sha=s=>crypto.createHash("sha256").update(s).digest("hex"),bytes=fs.readFileSync(path.join(__dirname,"../fixtures/v8-method-callback-payload-source.json"));
-assert.equal(sha(bytes),"013b9f0fef6d1d0f48f97d8444c14bca1d664825493c009587b3dfc86f541f2b","冻结的ab51差分和换行图不能漂移");
+const sha=s=>crypto.createHash("sha256").update(s).digest("hex"),bytes=readSealedJsonText(path.join(__dirname,"../fixtures/v8-method-callback-payload-source.json"));
+assert.equal(sha(bytes),"907dd6848cec3c75a4552d86d58d988c94a1af9cf41b4faea5336f09ff0d0545","冻结的ab51差分和换行图不能漂移");
 const baseline=JSON.parse(bytes),root=path.resolve(__dirname,"../.."),{take}=require("./v8-indexed-callback-source.cjs");
 function endings(s,row){const lines=s.split("\n"),lf=new Set(row.lfOnlyLines);assert.equal(lines.length,row.lineCount,"完整源码原换行图："+row.name);return lines.map((l,i)=>i<lines.length-1&&!lf.has(i)?l+"\r":l).join("\n");}
 function restore(source,name,raw=false){

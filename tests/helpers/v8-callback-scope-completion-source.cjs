@@ -1,7 +1,8 @@
 "use strict";
+const readSealedJsonText = require("./sealed-json-text.cjs");
 // 新门读实际生产；继承门仅精确逆回0610，完整文件哈希防止吞掉其它修改。
-const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict"),crypto=require("node:crypto"),root=path.resolve(__dirname,"../.."),sha=s=>crypto.createHash("sha256").update(s).digest("hex"),bytes=fs.readFileSync(path.join(__dirname,"../fixtures/v8-callback-scope-completion-source.json"));
-assert.equal(sha(bytes),"61be86d6455fd4c49022336f847b8ba18aba3d2c122d2c7ccce66f5780d15344");
+const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict"),crypto=require("node:crypto"),root=path.resolve(__dirname,"../.."),sha=s=>crypto.createHash("sha256").update(s).digest("hex"),bytes=readSealedJsonText(path.join(__dirname,"../fixtures/v8-callback-scope-completion-source.json"));
+assert.equal(sha(bytes),"dff41291cc5793ac211bce7169622c63b8b5757a435b916edd105773892fb5eb");
 const baseline=JSON.parse(bytes);
 function restore(source,name,raw=false){
  source=require("./v8-closed-value-inputs-source.cjs").restore(source,name,raw);

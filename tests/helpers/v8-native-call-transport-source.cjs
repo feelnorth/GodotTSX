@@ -1,8 +1,9 @@
 "use strict";
+const readSealedJsonText = require("./sealed-json-text.cjs");
 // 18.72：新算法直接读生产；继承门仅精确还原d4df八段，保留旧oracle。
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict"),crypto=require("node:crypto");
-const sha=s=>crypto.createHash("sha256").update(s).digest("hex"),root=path.resolve(__dirname,"../.."),bytes=fs.readFileSync(path.join(__dirname,"../fixtures/v8-native-call-transport-source.json"));
-assert.equal(sha(bytes),"2bd0d2725347fb41693d6cb846d37f7c5e1bc964990ff04da4671f8ce46adb74","d4df八段与完整换行图冻结");
+const sha=s=>crypto.createHash("sha256").update(s).digest("hex"),root=path.resolve(__dirname,"../.."),bytes=readSealedJsonText(path.join(__dirname,"../fixtures/v8-native-call-transport-source.json"));
+assert.equal(sha(bytes),"7df7203d97ae227c366c6d00d218d895427683d01d9aec95d40f5ff17a7771c3","d4df八段与完整换行图冻结");
 const baseline=JSON.parse(bytes),{take}=require("./v8-indexed-callback-source.cjs");
 function endings(s,row){const lines=s.split("\n"),lf=new Set(row.lfOnlyLines);assert.equal(lines.length,row.lineCount,"d4df完整换行图："+row.name);return lines.map((l,i)=>i<lines.length-1&&!lf.has(i)?l+"\r":l).join("\n");}
 function restore(source,name,raw=false){
