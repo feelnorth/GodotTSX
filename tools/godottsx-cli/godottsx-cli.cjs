@@ -54,6 +54,7 @@ const {
 } = require("../godottsx-aot/compile-ts-aot.cjs");
 const {
   linkMonolithicNativeRuntime,
+  writeStampedLinkProvenance,
 } = require("../godottsx-aot/link-monolithic-native-runtime.cjs");
 const { scalarizeTsVectorSource } = require("../godottsx-vector-scalarizer/scalarize-ts-vectors.cjs");
 const { slimTranspiledSdkDirectoryForProject } = require("../build-minigame-js-resources/build-minigame-js-resources.cjs");
@@ -2082,6 +2083,7 @@ async function buildProtectedBundle(projectDir, flags) {
     fs.mkdirSync(path.dirname(outDllPath), { recursive: true });
     fs.writeFileSync(outJsePath, jseBuffer);
     fs.writeFileSync(outDllPath, stamped.stampedDll);
+    const linkProvenancePath = writeStampedLinkProvenance(projectDir, monolithicLinkSummary, stamped.sha256);
 
     // Ensure zero external godottsx_aot.dll exists on disk (all AOT machine code is monolithically fused into gd_native_core.dll)
     if (fs.existsSync(legacyAotDllPath)) {
@@ -2134,6 +2136,7 @@ async function buildProtectedBundle(projectDir, flags) {
       jseBytes: jseBuffer.length,
       jseSha256: crypto.createHash("sha256").update(jseBuffer).digest("hex"),
       outDllPath,
+      linkProvenancePath,
       dllBytes: stamped.stampedDll.length,
       dllSha256: stamped.sha256,
       elapsedMs: Date.now() - startedAt,
@@ -3038,6 +3041,7 @@ async function runExportAndroid(projectDir, flags = {}) {
         soBytes: stampedSo.stampedSo.length,
         soMiB: +(stampedSo.stampedSo.length / 1048576).toFixed(2),
         soSha256: stampedSo.sha256,
+        linkProvenancePath: writeStampedLinkProvenance(projectDir, compiled, stampedSo.sha256),
         rxSegmentSha256: stampedSo.rxSegmentSha256,
         trimmedBindings: useTrimmedBindings,
         keptClassCount: trimSummary ? trimSummary.keptClassCount : undefined,

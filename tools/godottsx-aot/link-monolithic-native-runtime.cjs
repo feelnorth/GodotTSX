@@ -6,6 +6,11 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
+const {
+  androidV8RuntimeArtifactDefinition, androidV8RuntimeBuildInputPaths,
+  assertNativeRuntimeArtifactProvenance, windowsV8RuntimeArtifactDefinition, windowsV8RuntimeBuildInputPaths,
+} = require("../native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
+
 function resolvePython(repoRoot) {
   const candidates = [
     process.env.PYTHON,
@@ -184,35 +189,60 @@ function computeObjectPathForSource(configDir, relSourcePosix, platform, arch) {
   return path.join(baseDir, `o${hash20}${suffixes[0]}`);
 }
 
+function checkSignature(file, signature) {
+  const algorithms = { 32: "md5", 40: "sha1", 64: "sha256" };
+  const algorithm = typeof signature === "string" && algorithms[signature.length];
+  if (!algorithm) throw new Error("Missing SCons content signature for " + file);
+  const bytes = fs.readFileSync(file);
+  if (crypto.createHash(algorithm).update(bytes).digest("hex") !== signature) {
+    throw new Error("SCons content signature mismatch for " + file);
+  }
+  return crypto.createHash("sha256").update(bytes).digest("hex");
+}
+
+function verifyLinkInputs(artifactPath, expectedObjects, record) {
+  checkSignature(artifactPath, record.artifactSignature);
+  const expected = new Set(expectedObjects.map(file => path.resolve(file)));
+  if (record.objects.length !== expected.size) throw new Error("Unexpected shipping object count");
+  return record.objects.map(({ path: file, signature }) => {
+    const absolute = path.resolve(file);
+    if (!expected.delete(absolute)) throw new Error("Unexpected shipping object: " + absolute);
+    return { path: absolute, sha256: checkSignature(absolute, signature) };
+  });
+}
+
 function resolvePrecompiledRuntimeObjects({ repoRoot, platform, arch, bindingProfile, quiet = false }) {
   const variant = bindingProfile === "speed" ? "v8-speed-shipping" : "v8-shipping";
   const variantDir = path.join(repoRoot, ".tools", "o", platform, "template_release", arch, variant);
   const sources = getActiveV8RuntimeSources(repoRoot);
 
-  const tryFindCompleteConfig = () => {
-    if (!fs.existsSync(variantDir)) return null;
-    const configs = fs
-      .readdirSync(variantDir, { withFileTypes: true })
-      .filter((d) => d.isDirectory() && d.name.startsWith("config-"))
-      .map((d) => path.join(variantDir, d.name));
+  const android = platform === "android";
+  const options = { bindingProfile, shipping: true, ...(android ? { arch } : {}) };
+  const definition = (android ? androidV8RuntimeArtifactDefinition : windowsV8RuntimeArtifactDefinition)(repoRoot, options);
+  const buildInputPaths = (android ? androidV8RuntimeBuildInputPaths : windowsV8RuntimeBuildInputPaths)(repoRoot, options);
 
-    let best = null;
-    let bestScore = -1;
-    for (const cfgDir of configs) {
-      const objs = sources.map((src) => computeObjectPathForSource(cfgDir, src, platform, arch));
-      if (objs.every((p) => fs.existsSync(p))) {
-        const newestMtime = Math.max(...objs.map((p) => fs.statSync(p).mtimeMs));
-        if (newestMtime > bestScore) {
-          bestScore = newestMtime;
-          best = objs;
-        }
-      }
-    }
-    return best;
-  };
+  function readVerifiedObjects() {
+    const base = assertNativeRuntimeArtifactProvenance({
+      root: repoRoot, ...definition, expectedBuild: definition.build, buildInputPaths,
+    });
+    const result = childProcess.spawnSync(resolvePython(repoRoot), [
+      path.join(__dirname, "read-scons-link-inputs.py"),
+      path.join(repoRoot, "native/godottsx_runtime/.sconsign.dblite"), definition.artifactPath,
+    ], { encoding: "utf8", windowsHide: true });
+    if (result.error) throw result.error;
+    if (result.status !== 0) throw new Error("Cannot read shipping link inputs: " + result.stderr);
+    const record = JSON.parse(result.stdout);
+    if (!record.objects.length) throw new Error("Shipping link contains no object files");
+    const config = path.relative(variantDir, record.objects[0].path).split(path.sep)[0];
+    if (!/^config-[a-f0-9]{16}$/.test(config)) throw new Error("Invalid shipping object configuration: " + config);
+    const expected = sources.map(src => computeObjectPathForSource(path.join(variantDir, config), src, platform, arch));
+    const objects = verifyLinkInputs(definition.artifactPath, expected, record);
+    return { objects, base, config };
+  }
 
-  let resolved = tryFindCompleteConfig();
-  if (!resolved) {
+  try {
+    return readVerifiedObjects();
+  } catch (firstFailure) {
     const buildScript =
       platform === "android"
         ? path.join(repoRoot, "tools/native-runtime-build-toolchain/build-android-v8.cjs")
@@ -237,12 +267,12 @@ function resolvePrecompiledRuntimeObjects({ repoRoot, platform, arch, bindingPro
     if (res.status !== 0) {
       throw new Error(`预构建 ${platform} (${arch}) shipping 运行时对象缓存失败 (status=${res.status})。`);
     }
-    resolved = tryFindCompleteConfig();
+    try {
+      return readVerifiedObjects();
+    } catch (failure) {
+      throw new Error(`Shipping objects could not be verified after build: ${failure.message} (initial check: ${firstFailure.message})`);
+    }
   }
-  if (!resolved) {
-    throw new Error(`未能在 ${variantDir} 中找到完整的 ${sources.length} 个 shipping 运行时目标文件。`);
-  }
-  return resolved;
 }
 
 function linkMonolithicNativeRuntime({
@@ -261,13 +291,33 @@ function linkMonolithicNativeRuntime({
     throw new Error("linkMonolithicNativeRuntime 需要非空的 monolithicCppSource。");
   }
 
-  const runtimeObjects = resolvePrecompiledRuntimeObjects({
+  const inputs = resolvePrecompiledRuntimeObjects({
     repoRoot: root,
     platform,
     arch,
     bindingProfile,
     quiet,
   });
+
+  const runtimeObjects = inputs.objects.map(object => object.path);
+  function finishLink(outBuf) {
+    for (const object of inputs.objects) checkSignature(object.path, object.sha256);
+    const binarySha256 = crypto.createHash("sha256").update(outBuf).digest("hex");
+    const provenance = {
+      schemaVersion: 1, platform, arch, bindingProfile, artifactSha256: binarySha256,
+      inputFingerprint: inputs.base.inputFingerprint, sourceFingerprint: inputs.base.sourceFingerprint,
+      baseArtifactSha256: inputs.base.artifactSha256, objectConfiguration: inputs.config,
+      objects: inputs.objects.map(o => ({ path: path.relative(root, o.path).split(path.sep).join("/"), sha256: o.sha256 })),
+      projectSourceSha256: crypto.createHash("sha256").update(monolithicCppSource).digest("hex"),
+    };
+    if (outBinaryPath) {
+      fs.mkdirSync(path.dirname(path.resolve(outBinaryPath)), { recursive: true });
+      fs.writeFileSync(outBinaryPath, outBuf);
+      fs.writeFileSync(outBinaryPath + ".provenance.json", JSON.stringify(provenance, null, 2) + "\n");
+    }
+    return { ok: true, platform, arch, bindingProfile, binaryBuffer: outBuf,
+      binaryBytes: outBuf.length, binarySha256, provenance, elapsedMs: Date.now() - startedAt };
+  }
 
   const baseWork = path.resolve(workParentDir || os.tmpdir());
   fs.mkdirSync(baseWork, { recursive: true });
@@ -432,22 +482,7 @@ function linkMonolithicNativeRuntime({
         );
       }
 
-      const finalOut = outBinaryPath ? path.resolve(outBinaryPath) : rawOutDll;
-      const outBuf = fs.readFileSync(rawOutDll);
-      if (outBinaryPath) {
-        fs.mkdirSync(path.dirname(finalOut), { recursive: true });
-        fs.writeFileSync(finalOut, outBuf);
-      }
-      return {
-        ok: true,
-        platform: "windows",
-        arch: "x86_64",
-        bindingProfile,
-        binaryBuffer: outBuf,
-        binaryBytes: outBuf.length,
-        binarySha256: crypto.createHash("sha256").update(outBuf).digest("hex"),
-        elapsedMs: Date.now() - startedAt,
-      };
+      return finishLink(fs.readFileSync(rawOutDll));
     }
 
     if (platform === "android") {
@@ -553,22 +588,7 @@ function linkMonolithicNativeRuntime({
         ), { code: "AOT_BUILD_FAILED" });
       }
 
-      const outBuf = fs.readFileSync(rawOutSo);
-      if (outBinaryPath) {
-        const finalOut = path.resolve(outBinaryPath);
-        fs.mkdirSync(path.dirname(finalOut), { recursive: true });
-        fs.writeFileSync(finalOut, outBuf);
-      }
-      return {
-        ok: true,
-        platform: "android",
-        arch: normArch,
-        bindingProfile,
-        binaryBuffer: outBuf,
-        binaryBytes: outBuf.length,
-        binarySha256: crypto.createHash("sha256").update(outBuf).digest("hex"),
-        elapsedMs: Date.now() - startedAt,
-      };
+      return finishLink(fs.readFileSync(rawOutSo));
     }
 
     throw new Error(`linkMonolithicNativeRuntime 暂不支持平台：${platform}`);
@@ -577,6 +597,18 @@ function linkMonolithicNativeRuntime({
   }
 }
 
+function writeStampedLinkProvenance(projectDir, link, artifactSha256) {
+  if (!link?.provenance) return null;
+  const dir = path.join(projectDir, ".godottsx", "aot-provenance");
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, artifactSha256 + ".json");
+  const record = { ...link.provenance, linkedArtifactSha256: link.binarySha256, artifactSha256 };
+  fs.writeFileSync(file, JSON.stringify(record, null, 2) + "\n");
+  return file;
+}
+
 module.exports = {
+  verifyLinkInputs,
+  writeStampedLinkProvenance,
   linkMonolithicNativeRuntime,
 };

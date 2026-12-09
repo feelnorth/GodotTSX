@@ -78,6 +78,8 @@ export function updateProjectiles(dt: number): number {
 
 ## 3. 纯数值模块静态编译（`ts2cpp` Auto-AOT）
 
+使用 AOT 导出时，导出机需要 Python 和项目使用的 SCons。Windows 目标需要 MSVC x64 C++ 工具链和 Windows SDK，Android 目标需要 Android NDK。单体链接器会核对基础运行库的 provenance 和 SCons 记录的目标文件指纹。使用预编译运行库目标文件完成链接后，可在工程的 `.godottsx/aot-provenance/` 下按最终 DLL 或 SO 的 SHA256 查到基础运行库、目标文件和生成的 C++ 源码指纹。
+
 对于不依赖引擎节点的纯计算函数（如寻路核心、物理场迭代、伤害结算公式、校验哈希），GodotTSX 支持在发布构建时将其直接转译为 **C++20** 并编译为目标平台的原生机器码（Windows / Android / iOS 原生二进制，Web / 小游戏编译为 WebAssembly SIMD）。
 
 ### 3.1 支持的语法与类型范围
