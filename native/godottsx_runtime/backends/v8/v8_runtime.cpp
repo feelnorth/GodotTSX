@@ -2746,25 +2746,26 @@ void V8Runtime::forget_exported_instance(const String &handle) {
 bool V8Runtime::read_exported_field(const String &handle, const StringName &name, Variant::Type type, Variant &out) {
 #if defined(GODOTTSX_WITH_V8)
   if (!isolate || !context || !typed_binding_registry) return false;
+  const auto cached_object = [&](const String &key) -> const v8::Global<v8::Object> * {
+    if (!exported_instances) return nullptr;
+    const auto it = exported_instances->objects.find(key);
+    return it == exported_instances->objects.end() ? nullptr : &it->second;
+  };
+  const auto *persistent = cached_object(handle);
+  if (!persistent) {
+    // 热重载可以给已注册的类添加第一个导出字段。只在此时物化并保留一份 handle。
+    const String registration_handle = handle;
+    if (!cache_exported_instance(registration_handle)) return false;
+    persistent = cached_object(registration_handle);
+    if (!persistent) return false;
+  }
   auto *iso = static_cast<v8::Isolate *>(isolate);
   const bool nested = iso->IsInUse();
   v8::Isolate::Scope isolate_scope(iso);
   v8::HandleScope handles(iso);
   auto ctx = get_v8_context_internal()->Get(iso);
   v8::Context::Scope context_scope(ctx);
-  const auto cached_object = [&](const String &key) -> v8::Local<v8::Object> {
-    if (!exported_instances) return {};
-    const auto it = exported_instances->objects.find(key);
-    return it == exported_instances->objects.end() ? v8::Local<v8::Object>() : it->second.Get(iso);
-  };
-  auto instance = cached_object(handle);
-  if (instance.IsEmpty()) {
-    // 热重载可以给已注册的类添加第一个导出字段。只在此时物化并保留一份 handle。
-    const String registration_handle = handle;
-    if (!cache_exported_instance(registration_handle)) return false;
-    instance = cached_object(registration_handle);
-    if (instance.IsEmpty()) return false;
-  }
+  auto instance = persistent->Get(iso);
   if (!nested && !enter_js_turn_safepoint()) return false;
   v8::TryCatch caught(iso);
   Variant converted;

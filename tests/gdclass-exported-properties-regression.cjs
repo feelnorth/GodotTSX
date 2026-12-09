@@ -102,6 +102,18 @@ func _ready():
 	print("MISSING=", fields.get("missing_field") == null)
 	fields.set("process_priority", 17)
 	print("ENGINE=", fields.get("process_priority"))
+	var rebound := Node.new()
+	var rich_script = preload("res://scripts/RichFields.ts")
+	rebound.set_script(rich_script)
+	add_child(rebound)
+	rebound.call("setValues")
+	var before = rebound.get("amount")
+	remove_child(rebound)
+	rebound.set_script(null)
+	rebound.set_script(rich_script)
+	add_child(rebound)
+	print("REREGISTER=", before == 12, "/", rebound.get("amount") == 1)
+	rebound.free()
 func _process(_dt):
 	frame += 1
 	if frame == 5:
@@ -129,7 +141,7 @@ func _process(_dt):
     const log = run.stdout + "\n" + run.stderr;
     assert.equal(run.status, 0, log);
     for (const marker of ["DEFAULT=1", 'SCALARS=[9,7.25,"changed"]', "DUPLICATE=9", "TWEEN=8.25",
-      "TS_READ=8.5", "RICH=true/true/true", "PROPERTY_TYPES=true", "REENTER=37", "MISSING=true", "ENGINE=17",
+      "TS_READ=8.5", "RICH=true/true/true", "PROPERTY_TYPES=true", "REENTER=37", "MISSING=true", "ENGINE=17", "REREGISTER=true/true",
       ...(mode === "dev" ? ["SCHEMA=true/false"] : [])]) {
       assert.ok(log.includes(marker), log);
     }
