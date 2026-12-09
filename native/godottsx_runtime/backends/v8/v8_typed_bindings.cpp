@@ -9025,6 +9025,10 @@ void v8_free_direct_typed_godot_object(const v8::FunctionCallbackInfo<v8::Value>
           receiver_token.generation);
 #endif
   if (disposal_result != V8ImmediateDisposalResult::COMMITTED) {
+    if (disposal_result == V8ImmediateDisposalResult::GENERATION_EXHAUSTED) {
+      throw_invalid_v8_typed_receiver(isolate, receiver, "free");
+      return;
+    }
     if (disposal_result == V8ImmediateDisposalResult::REF_COUNTED) {
       throw_typed_error(
           isolate,

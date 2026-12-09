@@ -2498,10 +2498,12 @@ V8ImmediateDisposalResult V8TypedObjectArena::dispose_validated_receiver(
 #else
     uint32_t captured_generation) {
 #endif
+  if (!is_owner_thread() || disposed) return V8ImmediateDisposalResult::OBJECT_DISPOSED;
+  if (generation_exhausted) return V8ImmediateDisposalResult::GENERATION_EXHAUSTED;
 #if GODOTTSX_NATIVE_CALL_SPEED
-  if (!is_owner_thread() || disposed || !owns_record(record, address_proof) || !record->active ||
+  if (!owns_record(record, address_proof) || !record->active ||
 #else
-  if (!is_owner_thread() || disposed || !owns_record(record) || !record->active ||
+  if (!owns_record(record) || !record->active ||
 #endif
       record->disposal_in_progress ||
       record->native_destroyed.load(std::memory_order_acquire) ||

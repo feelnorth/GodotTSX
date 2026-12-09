@@ -101,6 +101,7 @@ enum class V8ImmediateDisposalResult : uint8_t {
   OBJECT_DISPOSED,
   REF_COUNTED,
   COMMIT_FAILED,
+  GENERATION_EXHAUSTED,
 };
 
 enum class V8CallbackTokenKind : uint32_t {
