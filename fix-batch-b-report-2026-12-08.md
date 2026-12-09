@@ -1,5 +1,63 @@
 # B 批交付报告
 
+## 第 10 节复审（R9、R10）
+
+本轮复审范围为 `68a4266c..HEAD`。四个代码、回归与产物提交依次为 `73634b8b`（R9 夹具和导出诊断）、`31f9a661`（R10 缓存释放）、`70daf6cc`（重载和 P4 回归）、`4112da01`（原生产物及 provenance）。
+
+审核者在 `68a4266c` 上运行 R3，品牌字符串检查通过，整套命令退出 1。第 1714 行缺少 `[VAULT_RESULT]`，原因是夹具在发出信号前取了已经删除的 `this.Start`。审核者的临时副本修正该引用后跑至第 12 步，其中一次编辑器导出超过 180 秒，另一次在放宽超时的运行中用时 75 秒并通过整套门禁。正式 **R3 待审核者在本轮交审提交上重跑**。
+
+**R9**（`73634b8b`）。`tests/windows-v8-commercial-security-regression.cjs` 现在取 `this._ready`。提取夹具中的原表达式，在仅定义 `_ready` 的对象上执行，旧提交得到 `TypeError`，修复后取得该方法的源文本。第 12 步继续使用 180 秒超时，失败输出补充了实际耗时、退出状态和 `expRes.error.code`。
+
+已检查 `tests/`、`sample-game/`、`godot-js-bridge-demo/`、`tools/` 中受 Git 跟踪的代码和场景资源，涵盖点号、方括号字符串（含转义）、绑定及反射形式。另订正了小游戏篮球测试注释中的 `JSGameManager.Update`。余下两处直接调用属于生命周期迁移测试的原始输入，`node tests/gdclass-lifecycle-migration-regression.cjs` 退出 0。
+
+**R10**（`31f9a661`）。speed 快速注销共用的清理分支先查询 V8 导出实例缓存的大小，有条目时才调用 `resolve_caller_handle()`。调用方只传 ASCII handle 时也能删除对应的 `v8::Global`。空缓存的清理不会为此构造 Godot String。`V8Runtime::get_runtime_stats` 在 test-probes 下公开 `exportedInstanceCacheCount`。
+
+使用 MSVC 分别编译 `68a4266c` 和 `31f9a661` 中 `unregister_native_ts_instance` 的 handle 解析与释放分支，使用集合记录实际删除的键，并统计 ASCII 转 String 次数。缓存有 `Cache_42`、`Other_41` 两个键，只传前者的 ASCII handle 时，旧分支留下两个键、转换 0 次，断言退出 1。新分支仅保留 `Other_41`、转换 1 次，断言退出 0。空缓存与传入现成 String 两种对照都执行了 0 次转换。
+
+Godot 开发模式的回归先注册节点，再给脚本增加第一个导出字段，通过属性事件保存字段，然后调用 `reload_bundle()` 恢复一份实例，最后调用 `free()`。探针在重载前、恢复后和释放后分别计数。使用旧释放条件并单独补上计数器的 speed 探针也能在这个完整场景中归零；上面的 C++ 对照单独覆盖了只传 ASCII handle 的条件。QuickJS 和 JSC 的 Godot `get()` 仍可能读到 TS 赋值前的旧值。
+
+回归提交 `70daf6cc` 在 compact 和 speed 的开发模式中均得到 `CACHE_RELOAD=true/1/0/1/0`（属性事件成功、恢复 1 个实例、缓存条数 0 → 1 → 0）。`npm run test:windows-v8-public-nontiming` 退出 0。release 和 test-probes 各跑 25 个场景 × 40 轮，逐轮业务结果相同。探针退出时 `exportedInstanceCacheCount=0`、`receiverTurnPinCount=0`，其余队列、活跃记录及 Host 绑定也为 0。release 未暴露这两个探针字段。1000 个在树节点、100 个启用处理的专门用例中，`nodeStateQueryCount` 从 25960 增至 37960，实际查询计数 `nodeStateUncachedQueryCount` 在七个采样帧均为 4960。原始结果保存在 `.generated-checks/windows-v8-public-gdextension-full-nontiming/routes-lFS8gJ/summary.json`。
+
+### 第 10 节复跑结果
+
+| 命令 | 退出码 | 本次结果 |
+| --- | ---: | --- |
+| `npm run test:full-stack-performance-optimizations` | 0 | 两配置的开发与 C++20 导出字段用例通过。输入回归八组各收到 40000 次动画切换信号。真实篮球场景在开发运行与 Windows Embedded JS、30 和 120 FPS 下均累计 1、2、3 分。 |
+| `npm run test:windows-v8-public-nontiming` | 0 | 两变体各 1000 个场景轮次，业务结果逐轮一致，退出清理见上文。 |
+| `node tests/gdclass-runtime-benchmark.cjs` | 0 | 1000 个 TS 节点，100 个启用处理。每组 10 万次 `Object.get`，均做五组，中位数 compact 118.849 ms、speed 101.260 ms，十组校验和均为 283333.333333547。 |
+| `npm run test:high-performance-path-gates` | 0 | 包含生命周期迁移回归和四份 Windows、Android 发版库的品牌字符串扫描。 |
+| `npm run test:mobile-shipping-and-jsc`、`npm run test:hotupdate-dual-vm` | 各 0 | Android 导出、iOS Mach-O、JSC 工作线程与热更新回归通过。 |
+| `npm run test:v8-multithreading` | 0 | compact、speed 两种配置的开发和发版模式均通过工作线程与零复制数据传输检查。 |
+| `npm run package:wechat-minigame`、`npm run package:douyin-minigame`、`npm run test:cross-platform-stage` | 各 0 | 在产物提交 `4112da01` 同步 SDK 并重新打包。Android APK 导出及内容校验通过。门禁记录 `deviceSmokeStatus=deferred-until-adb-device-connected`，本机未连接 ADB 设备。Web 和小游戏验证通过，WebGL2 篮球实际生成两个球并完成一次投篮。 |
+| `npm run` 分别执行 `check`、`test:zero-constraint-optimizations`、`test:breakthrough-trifecta`、`test:developer-guide-patterns`、`test:cross-platform-multithreading`、`test:windows-v8-active-route`、`test:project-doc-status`、`test:source-chinese-readability` | 各 0 | 各命令均独立执行。 |
+| Godot 无头运行 `res://tests/headless_basketball_validation.gd` | 0 | 末行 `Godot Puerts Basketball migration headless validation passed.` |
+| `npm test`、`npm run test:v8-speed-correctness` | 各 1 | 分别停在 `v8_typed_object_arena.h`、`v8_typed_bindings.cpp` 的整份源码哈希断言，与工单第 10 节记录相同。锁值保留，处理方式由用户另行决定。 |
+| `npm run test:windows-v8-commercial-security`（R3） | 待审核者重跑 | 上次正式记录为 `68a4266c`、退出 1。本轮未运行整套 R3。 |
+
+早期重编与门禁重叠时，Windows 链接器占用目标文件，Android x86_64 的 SCons 构建记录也出现写入冲突。全栈门禁第一次初始化项目时遇到正在替换的 Android SO，多线程门禁第一次读到了尚待同步的 provenance。这两处冲突均经串行重编解决。两条受影响的门禁取同步后的整条命令复跑结果。P4 使用工单规定的新非计时启动器。本轮未运行 E1 正式 GodotJS 计时。
+
+### R10 重编产物（`4112da01`）
+
+按演示工程 selection 文件的 speed 配置同步后，分别计算了 13 份来源产物和 6 份安装副本的 SHA256，并核对构建配置、输入指纹与 provenance。Windows 的 debug、release 和 Android 的 arm64、x86_64 加载副本均命中 speed 来源；两个 Windows shipping 副本分别命中对应配置。两个平台的 `release-v8` 保存 compact。演示工程的 22 份 SDK 声明与 `dist/js-core` 逐字节相同。
+
+`bin/` 表示 `godot-js-bridge-demo/addons/godottsx_runtime/bin/`，`checks/` 表示 `.generated-checks/`。各行来源文件旁的同名 `.provenance.json` 记录了下表对应的 `artifactSha256`。Windows 状态文档已增加 93.345。
+
+| 构建 | 来源 | SHA256 |
+| --- | --- | --- |
+| Windows compact | `bin/windows/release-v8/godottsx_runtime.dll` | `9a80ce7856d84cf6e2f1a8b0765fad94a807edbdb48f4cb4d3e03ac8a1e9a015` |
+| Windows speed | `checks/native-runtime-speed/windows/release-v8-speed/godottsx_runtime.dll` | `e724ccc57087a34aaeacc2638ca7afe3b07e18cd877512c7489e22cb2f653293` |
+| Windows compact probes | `checks/native-runtime-test-probes/windows/release-v8-test-probes/godottsx_runtime.dll` | `2931fabfdd94d71fae619210aa33defbbb53563a394a7a59159cc562d2200460` |
+| Windows speed probes | `checks/native-runtime-speed/windows/release-v8-speed-test-probes/godottsx_runtime.dll` | `293862e61a79af920d8471e66d37a8e5932518d1291766c086855ceca4b74568` |
+| Windows compact shipping | `checks/native-runtime-shipping/windows/release-v8-shipping/godottsx_runtime.dll` | `cce51bd3a07940c9134ff3602cb5fbe5ed4011075f80017c9d761eb26ec1eb4e` |
+| Windows speed shipping | `checks/native-runtime-shipping/windows/release-v8-speed-shipping/godottsx_runtime.dll` | `1dc4b7354861f862bb25aa1c631f46b0648f0be9adf7504a458779ff4eefa065` |
+| Android arm64 compact | `bin/android/release-v8/arm64/libgodottsx_runtime.so` | `e0c5e6837e1fa39b0f084eb0c3d0f556056f74a35aafd7c0fd76a2d29783b14e` |
+| Android arm64 speed | `checks/native-runtime-speed/android/release-v8-speed/arm64/libgodottsx_runtime.so` | `9e1f3086024e8a562f4fb2b0436b0dcf0120d3501664bf41284f84cd2131a763` |
+| Android x86_64 compact | `bin/android/release-v8/x86_64/libgodottsx_runtime.so` | `89a339ee851e20c436ee57b765d046cd0fe1412c6eea849becd70a32f1172279` |
+| Android x86_64 speed | `checks/native-runtime-speed/android/release-v8-speed/x86_64/libgodottsx_runtime.so` | `93a9a8eb6ad98921279b5f99a99841430b6f9ff49320d03c4cea4af874abcb06` |
+| Android arm64 compact shipping | `checks/native-runtime-shipping/android/release-v8-shipping/arm64/libgodottsx_runtime.so` | `4c9f5ce9450be500da37b26b1d34fe4b4424a1d5174f51c1db92061e8acabe08` |
+| Android arm64 speed shipping | `checks/native-runtime-shipping/android/release-v8-speed-shipping/arm64/libgodottsx_runtime.so` | `d730165dee808c726383ff5ab8163e5dc27fb45e6a84adfdb475cd0c11c20220` |
+| Web | `bin/web/release/godottsx_runtime.wasm` | `77841d57ba84e5858523b9d0547eb768fb4dec7e7e2f596be5741622c99e2c07` |
+
 ## B 批复审（2026-12-09）
 
 首次交审提交为 `e0215c11`。审核者在该提交运行 R3，退出码为 1，停在 `tests/windows-v8-commercial-security-regression.cjs:1553`。末尾断言为 `AssertionError: [compact] Shipping gd_native_core.dll leaked 'godottsx' brand/architectural string!`。本次 R3 状态为 **待审核者重跑**。

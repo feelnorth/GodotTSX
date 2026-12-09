@@ -2,7 +2,7 @@
 
 **当前执行约束（93.220，2026-10-30）：** 用户明确要求“不到万不得已，不要自行编译godot引擎，尽量使用GDExtension 接口”。官方 Godot 编辑器／官方导出模板＋公开 GDExtension 为默认交付路线；93.221已完成b947功能迁移。旧“只允许 engine-object-host-v1／engine-typed-host-required、禁止 stock”的路线指令被取代；c88a保留为定制Host历史基线。仅在证明公开接口无法满足不可放弃要求后，提出最小引擎例外并取得用户针对性批准；不得凭旧构建许可、测量便利或性能数字自行重编引擎。见[纯 GDExtension 审查](godottsx-stock-gdextension-feasibility-audit-2026-10-30.md)。
 
-当前产物：93.344（2026-12-09）。Windows V8 speed 的 release SHA256 为 `1a423ef10ff5defa5b9a63dca8fae3981702dff1f52723d3aaa617e82a90e56e`，test-probes 为 `ca07521b716fb1c0bc1a8e6dc8641456475c537a09143adb1a86575b6702fa58`，两者 sourceFingerprint 均为 `718cc0790ed14238b45885fe0788de9c6c9c8f2839d07fc59f98c1de30c5b7e9`。本次重编和复审核验见文末 93.344。
+当前产物：93.345（2026-12-09）。Windows V8 speed 的 release SHA256 为 `e724ccc57087a34aaeacc2638ca7afe3b07e18cd877512c7489e22cb2f653293`，test-probes 为 `293862e61a79af920d8471e66d37a8e5932518d1291766c086855ceca4b74568`，两者 sourceFingerprint 均为 `0b558c0efd97593d7e03f7f6a2a883743e4af893a305490ba809b9104e791bbe`。本轮复审见文末 93.345。
 
 当前综合商业结论：**实测（93.290，原报告器汇总锁定基线 `d6662409` 正式性能与 30 分钟长稳，不转授重编后的 `d7f9d5e7`）：** `.generated-checks/windows-v8-canonical-commercial/combined-d6662409-20261129/combined-canonical-report.json`（SHA256 `f95d32f06e7ff3f0eedee5b20032f5c3b5b6f43fe05c1a7777c1901d09c4479c`），canonicalMechanismMatrixClosed=true、commercialWorkloadsClosed=true、windowsCanonicalPerformanceClosed=true、longSessionAbsoluteMemoryClosed=true、windowsCanonicalCommercialClosed=true、runtimeModificationAllowed=false、finalCommercialClaimAllowed=false、crossPlatformSynchronizationAllowed=false，`blockers=[]`（零阻断项）。原性能采样报告不回写；本结论严格归属归档于 `.generated-checks/sealed-baseline-d6662409-20261130/` 的 `d6662409` `release` 公开 GDExtension 产物及独立套件 `artifacts/windows-v8-public-gdextension/20261129-d6662409/GodotTSX-d6662409-GDExtension-Windows-x64.zip`（SHA256 `937e9274621111db0dec5bec55add36f3c116a570b355b984fafafabb1b45fee`），不自动授权修改 `main@c17d2846`。
 
@@ -28138,3 +28138,8 @@ canonical performance、长期资格和最终商业声明仍为 false。
   - Windows V8 的单 StringName 标量化调用改走普通回调。speed 探针验证了实际注册的 CFunction 指针，TS 监听器收到 40000 次动画切换信号。
   - 实例注册时保留导出字段所属的 V8 对象。10 万次 `Object.get` 的五组中位数为 speed 111.631 ms、compact 143.551 ms，两种配置均读到 TS 当前字段值。工作线程仍使用同步快照。
   - 已校验 Windows 六份、Android 六份及 Web 一份原生产物的构建指纹和 SHA256，并按演示工程的 speed 配置核对实际加载副本。[B 批报告](../../fix-batch-b-report-2026-12-08.md)列出各产物的路径、散列及 R8 夹具改名证明与后续源码断言。
+
+- **`93.345`（2026-12-09，B 批 R9、R10 复审）**
+  - Windows speed 在快速注销时按调用方传入的 ASCII handle 释放 V8 导出实例缓存。compact 和 speed 的 test-probes 在开发场景中均观测到重载前 0 条、恢复后 1 条、节点销毁后 0 条。
+  - P4 非计时套件的 release、test-probes 各完成 25 个场景 × 40 轮。探针退出时导出缓存、pin 和 Host 存活绑定均为 0。10 万次 `Object.get` 的五组中位数为 speed 101.260 ms、compact 118.849 ms。
+  - R3 的夹具改为检查 `_ready`。审核者在上次提交 `68a4266c` 上通过了品牌字符串检查，完整 R3 待审核者在本轮提交上重新运行。[B 批交付报告](../../fix-batch-b-report-2026-12-08.md)
