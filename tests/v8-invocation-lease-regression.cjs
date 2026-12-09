@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 const root = path.resolve(__dirname, "..");
-const bindings = require("./helpers/v8-journal-strategy-source.cjs").restore(fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"), "utf8"));
+const bindings = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"), "utf8").replace(/\r/g, "");
 const arena = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp"), "utf8");
 const header = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_object_arena.h"), "utf8");
 function body(source, marker) {
@@ -32,11 +32,9 @@ function validateCallback(text) {
   assert.match(text, /!method_entry.arena->resolve_record_pointer_after_callback_validation\([\s\S]*?receiver, &address_proof, 0, &receiver_turn_pinned\)\) \{[\s\S]*?return;[\s\S]*?std::optional<V8InvocationLease> invocation_lease/);
   assert.doesNotMatch(text, /!receiver_turn_pinned &&\s*!method_entry.arena->resolve_record_pointer_after_callback_validation/,
     "18.41 must perform canonical receiver admission even when retaining an old pin");
-  for (const marker of ["if (!receiver_turn_pinned)", "if (!receiver_turn_pinned && !invocation_lease.has_value())"]) {
-    assert.match(body(text, marker), /invocation_lease.emplace\([\s\S]*?if \(!invocation_lease->held\(\)\)[\s\S]*?return;/);
-  }
-  assert.match(text, /godottsx_invoke_prepared_native_method[\s\S]*?refresh_v8_typed_node_tokens_after_native_call<true>/);
-  assert.match(text, /refresh_v8_typed_node_tokens_after_native_call<true>[\s\S]*?\btrue,\s*fused_scope.context\(\),\s*receiver_turn_pinned,\s*&address_proof\)\)/);
+  assert.match(body(text, "if (!receiver_turn_pinned)"), /invocation_lease.emplace\([^]*?if \(!invocation_lease->held\(\)\)[^]*?return;/u);
+  assert.match(text, /godottsx_invoke_prepared_native_method[^]*?refresh_v8_typed_node_tokens_after_native_call<true>\([^]*?invocation_lease\.has_value\(\),\s*fused_scope != nullptr \? fused_scope->context\(\) : nullptr,\s*receiver_turn_pinned, &address_proof\)/u);
+  assert.match(text, /if \(receiver_turn_pinned\)\s*\{\s*return receiver_token\.arena->receiver_turn_pin_valid\([^]*?return invocation_lease->valid\(/u);
 }
 validateCallback(callback);
 for (const [before,after] of [
@@ -44,8 +42,8 @@ for (const [before,after] of [
   ["resolve_record_pointer_after_callback_validation(","removed_receiver_validation("],
   ["std::optional<V8InvocationLease>","std::optional<RemovedLease>"],
   ["if (!invocation_lease->held())", "if (false)"],
-  ["if (!receiver_turn_pinned && !invocation_lease.has_value())", "if (false)"],
-  ["          receiver_turn_pinned, &address_proof))", "          true, &address_proof))"],
+  ["return invocation_lease->valid(", "return true || check_unused("],
+  ["receiver_turn_pinned, &address_proof);\n      }\n    }();", "true, &address_proof);\n      }\n    }();"],
 ]) {
   const modified = callback.replace(before,after);
   assert.notEqual(modified,callback);
@@ -59,11 +57,9 @@ function validateCallbackLocalLeaseSelection(bindingSource, arenaSource) {
   const admission = fixed.indexOf("!method_entry.arena->resolve_record_pointer_after_callback_validation(");
   const leaseBegin = fixed.indexOf("std::optional<V8InvocationLease> invocation_lease");
   assert.ok(admission >= 0 && admission < leaseBegin);
-  const rare = body(fixed, "if (!receiver_turn_pinned && !invocation_lease.has_value())");
-  assert.match(rare, /invocation_lease\.emplace\(\s*receiver_token\.arena,\s*receiver\.record,\s*receiver_token\.runtime_epoch,\s*receiver_token\.generation\);/u,
-    "the post-prepare rare lease keeps the original untrusted entry");
   const prepare = fixed.indexOf("prepare_v8_signature_arguments<ArgumentKinds...>");
-  assert.ok(prepare > leaseBegin && prepare < fixed.indexOf("if (!receiver_turn_pinned && !invocation_lease.has_value())"));
+  assert.ok(prepare > leaseBegin && prepare < fixed.indexOf("godottsx_invoke_prepared_native_method"));
+  assert.equal((fixed.match(/invocation_lease\.emplace\(/gu) || []).length, 1);
   const known = body(arenaSource,
     "bool V8TypedObjectArena::acquire_invocation_lease_after_callback_validation(");
   assert.match(known, /if \(!is_owner_thread\(\) \|\| disposed \|\| record == nullptr\) return false;/u);
@@ -76,13 +72,11 @@ function validateCallbackLocalLeaseSelection(bindingSource, arenaSource) {
 }
 validateCallbackLocalLeaseSelection(bindings, arena);
 const fixedFirstLease = body(callback, "if (!receiver_turn_pinned)");
-const fixedRareLease = body(callback, "if (!receiver_turn_pinned && !invocation_lease.has_value())");
 const knownLease = body(arena,
   "bool V8TypedObjectArena::acquire_invocation_lease_after_callback_validation(");
 const localLeaseMutations = [
   ["lost known-context selection", bindings.replace(fixedFirstLease, fixedFirstLease.replace(/,\s*true\);/u, ");")), arena],
-  ["unaudited post-prepare selection", bindings.replace(fixedRareLease, fixedRareLease.replace("receiver_token.generation);", "receiver_token.generation, true);")), arena],
-  ["lease before receiver admission", bindings.replace(callback, callback.replace("std::optional<V8InvocationLease> invocation_lease;", "// removed here").replace("  if (receiver_token.arena != method_entry.arena ||", "  std::optional<V8InvocationLease> invocation_lease;\n  if (receiver_token.arena != method_entry.arena ||")), arena],
+  ["lease before receiver admission", bindings.replace(callback, callback.replace("std::optional<V8InvocationLease> invocation_lease;", "// removed here").replace("if (receiver_token.arena != method_entry.arena ||", "  std::optional<V8InvocationLease> invocation_lease;\n  if (receiver_token.arena != method_entry.arena ||")), arena],
   ["missing owner gate", bindings, arena.replace(knownLease, knownLease.replace("!is_owner_thread() || disposed || record == nullptr", "disposed || record == nullptr"))],
   ["lost lease overflow gate", bindings, arena.replace(knownLease, knownLease.replace("if (count == UINT32_MAX) return false;", "// removed count bound"))],
   ["lost post-increment generation gate", bindings, arena.replace(knownLease, knownLease.replace("record->opaque.generation != captured_generation ||", ""))],
@@ -98,10 +92,11 @@ for (const [name, changedBindings, changedArena] of localLeaseMutations) {
 const failedModeGetGuard = /if \(!object->Get\(context, make_v8_ascii_string\(isolate, "mode"\)\)\.ToLocal\(&mode\)\) \{\s*return false;\s*\}/u;
 function validateFixedCallableSnapshotContract(text) {
   const compatibility = body(text, "bool snapshot_v8_native_compatibility_argument(");
-  assert.match(text, /bool snapshot_v8_native_compatibility_argument\([\s\S]*?V8NativeSuppliedArgument &argument,\s*bool callable_slot = false\)\s*\{/u,
+  assert.match(text, /bool snapshot_v8_native_compatibility_argument\([\s\S]*?V8NativeSuppliedArgument &argument,\s*bool callable_slot = false,\s*CaptureCallable capture_callable = nullptr\)\s*\{/u,
     "undeclared or excess compatibility inputs keep the original default");
-  assert.match(compatibility, /snapshot_v8_native_call_argument\([\s\S]*?argument\.reentered,\s*argument\.descriptor,\s*callable_slot\);/u);
+  assert.match(compatibility, /snapshot_v8_native_call_argument\([\s\S]*?argument\.reentered,\s*argument\.descriptor,\s*callable_slot, capture_callable\);/u);
   const single = body(text, "bool snapshot_v8_signature_argument(");
+  assert.match(single, /if constexpr \(Kind == GODOTTSX_ENGINE_TYPED_VALUE_CALLABLE &&\s*std::is_same_v<Argument, V8NativeCallableSuppliedArgument>\)\s*\{\s*return snapshot_v8_native_compatibility_argument\(args, index, registry, argument, true,[^]*?storage\.emplace\(input\);\s*argument\.pending_callable = &storage;\s*argument\.direct = true;/u);
   assert.match(single, /snapshot_v8_native_compatibility_argument\(args, index, registry, argument,\s*Kind == GODOTTSX_ENGINE_TYPED_VALUE_CALLABLE\);/u,
     "only the immutable generated CALLABLE kind selects the hint");
   const all = body(text, "bool snapshot_v8_signature_arguments(");
@@ -113,9 +108,9 @@ function validateFixedCallableSnapshotContract(text) {
   const envelope = snapshot.indexOf("read_v8_typed_argument_envelope(");
   const callable = snapshot.indexOf("if (callable_slot &&");
   assert.ok(envelope >= 0 && callable > envelope);
-  assert.match(snapshot, /if \(callable_slot &&\s*out_descriptor\.native_variant_view\.input->get_type\(\) == Variant::CALLABLE\)\s*\{[\s\S]*?out_value\.set_source<Callable>\(\s*GodotTSXTypedValueKind::VARIANT,\s*Callable\(\*out_descriptor\.native_variant_view\.input\)\);/u,
+  assert.match(snapshot, /if \(callable_slot &&\s*out_descriptor\.native_variant_view\.input->get_type\(\) == Variant::CALLABLE\)\s*\{[\s\S]*?compatibility_value\(\)\.template set_source<Callable>\(\s*GodotTSXTypedValueKind::VARIANT,\s*Callable\(\*out_descriptor\.native_variant_view\.input\)\);/u,
     "declared and actual type checks precede the exact owned Callable copy");
-  assert.match(snapshot, /else \{\s*out_value\.set_source<Variant>\(\s*GodotTSXTypedValueKind::VARIANT,\s*\*out_descriptor\.native_variant_view\.input\);/u);
+  assert.match(snapshot, /else \{\s*compatibility_value\(\)\.template set_source<Variant>\(\s*GodotTSXTypedValueKind::VARIANT,\s*\*out_descriptor\.native_variant_view\.input\);/u);
   const native = body(snapshot, "if (native_variant_supplied)");
   assert.doesNotMatch(native, /out_descriptor\.(?:flags|native_variant_record|native_variant_view)\s*=/u,
     "the hint does not replace native descriptor lifetime authority");
@@ -144,14 +139,14 @@ const scalarSnapshotBody = body(bindings, "bool snapshot_v8_native_call_argument
 const argumentEnvelopeBody = body(bindings, "bool read_v8_typed_argument_envelope(");
 const compatibilityStart = bindings.indexOf("bool snapshot_v8_native_compatibility_argument(");
 const callableMutations = [
-  ["hint defaults true", bindings.slice(0, compatibilityStart) + bindings.slice(compatibilityStart).replace("bool callable_slot = false) {", "bool callable_slot = true) {")],
-  ["hint not forwarded", bindings.replace(compatibilityBody, compatibilityBody.replace(/argument\.descriptor,\s*callable_slot\);/u, "argument.descriptor);"))],
+  ["hint defaults true", bindings.slice(0, compatibilityStart) + bindings.slice(compatibilityStart).replace("bool callable_slot = false,", "bool callable_slot = true,")],
+  ["hint not forwarded", bindings.replace(compatibilityBody, compatibilityBody.replace(/argument\.descriptor,\s*callable_slot, capture_callable\);/u, "argument.descriptor);"))],
   ["fixed hint discarded", bindings.replace(signatureBody, signatureBody.replace("Kind == GODOTTSX_ENGINE_TYPED_VALUE_CALLABLE", "false"))],
   ["every kind hinted", bindings.replace(signatureBody, signatureBody.replace("Kind == GODOTTSX_ENGINE_TYPED_VALUE_CALLABLE", "true"))],
   ["extra argc hinted", bindings.replace(signatureAllBody, signatureAllBody.replace("registry, frame.arguments[index]))", "registry, frame.arguments[index], true))"))],
   ["lost reentry ledger", bindings.replace(signatureAllBody, signatureAllBody.replace("frame.reentered |= frame.arguments[index].reentered", "frame.reentered = false"))],
   ["lost actual type check", bindings.replace(scalarSnapshotBody, scalarSnapshotBody.replace("out_descriptor.native_variant_view.input->get_type() == Variant::CALLABLE", "true"))],
-  ["lost Callable representation", bindings.replace(scalarSnapshotBody, scalarSnapshotBody.replace("out_value.set_source<Callable>(", "out_value.set_source<Variant>("))],
+  ["lost Callable representation", bindings.replace(scalarSnapshotBody, scalarSnapshotBody.replace("compatibility_value().template set_source<Callable>(", "compatibility_value().template set_source<Variant>("))],
   ["native flags suppressed", bindings.replace(scalarSnapshotBody, scalarSnapshotBody.replace("if (native_variant_supplied) {", "if (native_variant_supplied) {\n    out_descriptor.flags = GODOTTSX_TYPED_ARG_INPUT;"))],
   ["output admitted", bindings.replace(callback, callback.replace("(flags & GODOTTSX_TYPED_ARG_OUTPUT) != 0", "false"))],
   ["mode failure return removed", bindings.replace(argumentEnvelopeBody,
@@ -165,4 +160,4 @@ for (const [name, changed] of callableMutations) {
   assert.ok(changed !== bindings, name + " mutation must alter source");
   assert.throws(() => validateFixedCallableSnapshotContract(changed), name + " must be rejected");
 }
-console.log("V8 invocation lease static contract passed; original 6/6, local-lease 8/8 and fixed-Callable 12/12 mutations rejected (including 2 shared-mode exception controls); no timing.");
+console.log("V8 invocation lease static contract passed; original 6/6, local-lease 7/7 and fixed-Callable 12/12 mutations rejected (including 2 shared-mode exception controls); no timing.");
