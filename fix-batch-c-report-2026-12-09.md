@@ -1,23 +1,38 @@
 # C 批阶段记录 · 2026-12-09
 
-基于已通过 B 批审核的 `cd2fefbd`。E4 已测量，E5 触发工单规定的暂停条件。P3 尚未修改，E3 已核实链接器按目标文件修改时间选择缓存目录，修改草稿留在本机。C 批待继续，全批门禁尚未运行。
+B 批验收提交为 `cd2fefbd`。C15 已在 `4cbc30cf` 修复。E5 已迁移 13 个回归入口，分两次提交，分别为 `e5295984` 和 `e0882dba`。复核显式销毁路径时发现了一个影响验收范围的问题，需要用户决定。E4 测量已完成。P3 待实施，E3 已确认链接器按修改时间选择缓存目录，草稿保存在本机。本记录供阶段复核。
 
-## E5 · generation 耗尽时的 Host 绑定标识
+## C15 · 两条记录回收路径
 
-将 [arena 回归](tests/v8-typed-object-arena-regression.cjs) 的源码读取改成直接读取当前文件，保留原断言。该用例退出 1，停在 `recycleIdentity` 的顺序检查。它要求 detach 成功后清除记录对外发布的 Host runtime ID，再推进 generation。
+`recycle_record_on_owner_thread` 在完成可选 detach 后、调用 `advance_generation` 前无条件清除两个 Host ID、释放确认位和 Host key。两个 ID 使用 release 写入。正常分支仍调用 `reset_record_for_free_list`。普通 detach 和调用者已 detach 的路径共用这段逻辑。
 
-在 [记录回收函数](native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp) 中，成功推进 generation 后才调用 `reset_record_for_free_list`。该函数负责清零 `host_binding_runtime_id`、`host_binding_generation` 和 `host_object_key`。若 generation 已经达到上限，回收函数把 `opaque.generation` 置零，设置 `generation_exhausted` 并提前返回。上限分支因此留有上次绑定的字段值。`git show 4e8d5b8c^:native/jsbradge_runtime/backends/v8/v8_typed_object_arena.cpp` 可核对先前实现，清零位于 `advance_generation` 之前。
+`python tests/v8-arena-recycle-regression.py` 从当前源码提取回收函数、generation 上限及推进函数，编译独立 MSVC 用例。该用例已接入 `test:v8-speed-correctness`。下表的两条回收路径分别执行并得到相同结果。
 
-在 Windows x64 上，从当前源码提取 `recycle_record_on_owner_thread`、`advance_generation` 和 token 上限，用 MSVC 编译独立用例。输入为 finalization 已完成、无 lease 或待清理队列的记录。夹具模拟成功 detach 和正常重置的字段写入。两次使用相同的 Host runtime ID 7、object key 42，以 Host 标识归零作为断言。
+| 初始 generation | 修改前的 Host ID / Host generation / key / 确认位 | 修改后 | 最终 generation | 耗尽 | 空闲列表条数 |
+| ---: | --- | --- | ---: | --- | ---: |
+| 11 | 0 / 0 / 0 / false | 0 / 0 / 0 / false | 12 | 否 | 1 |
+| 4294967295 | 7 / 4294967295 / 42 / true | 0 / 0 / 0 / false | 0 | 是 | 0 |
 
-| 输入 generation | 退出时 generation | 已耗尽 | 加入 free list | Host runtime ID | Host generation | Host key |
-| ---: | ---: | --- | --- | ---: | ---: | ---: |
-| 11 | 12 | 否 | 是 | 0 | 0 | 0 |
-| 4294967295 | 0 | 是 | 否 | 7 | 4294967295 | 42 |
+修改前退出 1，两条耗尽路径都失败。修改后退出 0，四组通过。`tests/v8-typed-object-arena-regression.cjs` 直接读取当前源码后，原有的清零顺序断言也已通过。
 
-独立用例退出 1。证据覆盖记录内部字段和提前返回顺序，未观察到错误派发或记录重用。原性质断言保留。按 E5，需先决定是否在独立的原生修复中恢复清零顺序，再继续测试迁移。
+## E5 · 显式 free 的准入范围待决定
 
-本机复核材料在 `.generated-checks/batch-c-20261209/`。执行 `node .generated-checks/batch-c-20261209/read-current-arena-test.cjs` 可在内存替换读取函数并复现原断言的失败。`check-recycle-input.py` 从当前源码生成独立用例，`check-recycle.cpp`、`check-recycle-result.log` 分别是编译输入和实测输出。这个用例只编译了独立夹具。
+工单 C15 按“耗尽后拒绝所有 receiver 校验”描述全局停用。在 `v8_free_direct_typed_godot_object` 中，已有 wrapper 的 token 经快照和地址检查，随后直接进入 `dispose_validated_receiver`。后者核对记录仍活跃、epoch、记录自身的 generation 和所有权，但没有检查对象区的 `generation_exhausted`。普通的 `record_context_valid` 和 `allocation_context_valid` 均检查该位。
+
+独立 MSVC 用例编译了当前源码中的这两项普通检查、`binding_registry` 和 `dispose_validated_receiver`。输入为同一对象区里仍然存活的另一条记录，epoch 为 7，generation 为 11。用计数替身模拟销毁事务入口。两个 profile 均得到以下结果。
+
+| 对象区耗尽 | 分配准入 | 普通 receiver 准入 | 显式 free 准入 | 销毁替身调用次数 |
+| --- | --- | --- | --- | ---: |
+| 否 | 通过 | 通过 | 通过 | 1 |
+| 是 | 拒绝 | 拒绝 | 通过 | 1 |
+
+以全局停用同时适用于显式 free 为预期，compact 和 speed 均退出 1。用例未启动 Godot、未实际销毁节点，也没有观察到耗尽记录被重用。以上四个生产函数、wrapper 快照与 free 回调的对应定义均与基线 `e29590f1` 相同。本机可运行 `python .generated-checks/batch-c-20261209/exhausted-explicit-free/run.py`，原始输出在同目录的 `result.log`。
+
+待决定的是耗尽后对另一条合法记录调用 JS `free()` 应被拒绝，还是保留这个显式清理例外。内部 teardown 的行为是独立问题。现有断言已保留。
+
+## C 批剩余验证
+
+在提交 `e0882dba` 上逐一运行 13 个已迁移入口以及 C15 独立用例，退出码全部为 0。已迁移的 E5 回归覆盖 arena 回收、生成标量入口、Fast API、原生计划准入、参数分类、调用后状态刷新、异常定位和 lease。其余反向补丁链和全批门禁仍待处理。E5 全部迁移后还需在临时工作区给四个指定源文件加注释，再运行所有改过的静态测试。C 批原生运行库尚未重编，provenance、H1 安装和状态文档里程碑留待最终一次构建。R3 商业安全门禁为**待审核者运行**。
 
 ## E4 · Windows V8 speed 的帧间隔
 
