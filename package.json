@@ -43,6 +43,7 @@
     "validate:engine-typed-host-windows-stage-artifacts": "node tools/engine-typed-host-build/validate-windows-stage.cjs",
     "test:project-doc-status": "node tests/project-doc-status-regression.cjs",
     "test:windows-v8-active-route": "node tests/windows-v8-active-route-regression.cjs",
+    "test:windows-v8-public-nontiming": "node tests/run-windows-v8-public-gdextension-current-full-nontiming.cjs",
     "test:source-chinese-readability": "node tests/source-chinese-readability-regression.cjs",
     "test:release-resource-purity": "node tests/release-resource-purity-regression.cjs",
     "test:windows-v8-commercial-security": "node tests/windows-v8-commercial-security-regression.cjs",
