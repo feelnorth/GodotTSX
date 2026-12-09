@@ -2,7 +2,7 @@
 
 **当前执行约束（93.220，2026-10-30）：** 用户明确要求“不到万不得已，不要自行编译godot引擎，尽量使用GDExtension 接口”。官方 Godot 编辑器／官方导出模板＋公开 GDExtension 为默认交付路线；93.221已完成b947功能迁移。旧“只允许 engine-object-host-v1／engine-typed-host-required、禁止 stock”的路线指令被取代；c88a保留为定制Host历史基线。仅在证明公开接口无法满足不可放弃要求后，提出最小引擎例外并取得用户针对性批准；不得凭旧构建许可、测量便利或性能数字自行重编引擎。见[纯 GDExtension 审查](godottsx-stock-gdextension-feasibility-audit-2026-10-30.md)。
 
-当前产物：93.343（2026-12-08）。Windows V8 speed 的 release SHA256 为 `4beefdaa87222fb1649b1bf1edcc7f5d0702122243f098a2db1abe00d1b5f8f2`，test-probes 为 `12c9f17c1726544f3f5b850db4efc9e40eab36d074dcf34a4312f55c0c29a8f5`，两者 sourceFingerprint 均为 `3531442114f810d04874e7828f98cab81596c2657d28b19fa9b2b675f17e0056`。本批重编和逐项验收见本文末的 93.343 记录。
+当前产物：93.344（2026-12-09）。Windows V8 speed 的 release SHA256 为 `1a423ef10ff5defa5b9a63dca8fae3981702dff1f52723d3aaa617e82a90e56e`，test-probes 为 `ca07521b716fb1c0bc1a8e6dc8641456475c537a09143adb1a86575b6702fa58`，两者 sourceFingerprint 均为 `718cc0790ed14238b45885fe0788de9c6c9c8f2839d07fc59f98c1de30c5b7e9`。本次重编和复审核验见文末 93.344。
 
 当前综合商业结论：**实测（93.290，原报告器汇总锁定基线 `d6662409` 正式性能与 30 分钟长稳，不转授重编后的 `d7f9d5e7`）：** `.generated-checks/windows-v8-canonical-commercial/combined-d6662409-20261129/combined-canonical-report.json`（SHA256 `f95d32f06e7ff3f0eedee5b20032f5c3b5b6f43fe05c1a7777c1901d09c4479c`），canonicalMechanismMatrixClosed=true、commercialWorkloadsClosed=true、windowsCanonicalPerformanceClosed=true、longSessionAbsoluteMemoryClosed=true、windowsCanonicalCommercialClosed=true、runtimeModificationAllowed=false、finalCommercialClaimAllowed=false、crossPlatformSynchronizationAllowed=false，`blockers=[]`（零阻断项）。原性能采样报告不回写；本结论严格归属归档于 `.generated-checks/sealed-baseline-d6662409-20261130/` 的 `d6662409` `release` 公开 GDExtension 产物及独立套件 `artifacts/windows-v8-public-gdextension/20261129-d6662409/GodotTSX-d6662409-GDExtension-Windows-x64.zip`（SHA256 `937e9274621111db0dec5bec55add36f3c116a570b355b984fafafabb1b45fee`），不自动授权修改 `main@c17d2846`。
 
@@ -28132,3 +28132,9 @@ canonical performance、长期资格和最终商业声明仍为 false。
   - 实测 P4 的两个 Windows 变体各完成 25 个场景 × 40 轮，逐轮业务结果相同，退出清理通过。1000 个已入树节点的实际查询计数连续七帧保持 3960。该门禁使用本批重建的非计时启动器。
   - 已逐一核对 Windows 六个构建、Android 四个构建和 Web 产物的 SHA256 与 provenance。演示工程按 speed 加载 Windows 和 Android，`release-v8` 保留 compact。逐项哈希、路径、帧时间与属性读取耗时见[本批交付报告](../../fix-batch-b-report-2026-12-08.md)。
   - 本批使用公开 GDExtension，`directEngineCalls=false`，`GODOTTSX_V8_STRONG_NON_REF_WRAPPERS=0`。正式 GodotJS 计时未获授权。R3 商业安全门禁待审核者在最终提交上运行。
+
+- **`93.344`（2026-12-09，B 批 R5–R8 复审）**
+  - 重编的 Windows compact 与 speed 发版 DLL 均通过明文基线扫描，Android 两个 arm64 发版构建也通过。首次交审的 R3 在 `e0215c11` 退出 1，完整商业安全门禁待审核者重跑。
+  - Windows V8 的单 StringName 标量化调用改走普通回调。speed 探针验证了实际注册的 CFunction 指针，TS 监听器收到 40000 次动画切换信号。
+  - 实例注册时保留导出字段所属的 V8 对象。10 万次 `Object.get` 的五组中位数为 speed 111.631 ms、compact 143.551 ms，两种配置均读到 TS 当前字段值。工作线程仍使用同步快照。
+  - 已校验 Windows 六份、Android 六份及 Web 一份原生产物的构建指纹和 SHA256，并按演示工程的 speed 配置核对实际加载副本。[B 批报告](../../fix-batch-b-report-2026-12-08.md)列出各产物的路径、散列及 R8 夹具改名证明与后续源码断言。

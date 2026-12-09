@@ -1,21 +1,128 @@
 # B 批交付报告
 
-B 批已在 `main` 实现。全栈门禁通过，真实篮球场景在两种帧率、两种运行方式下均得到累计 1、2、3 分。P4 两次完成全量非计时验证。C9 修正了读取到旧属性值的问题，代价是本次 10 万次属性读取耗时升至原来的 6.05 至 7.76 倍。两项汇总门禁在审核基线和本次交付上均因历史夹具哈希退出，复现方法见下文。R3 待审核者运行。
+## B 批复审（2026-12-09）
 
-## A 批审核跟进
+首次交审提交为 `e0215c11`。审核者在该提交运行 R3，退出码为 1，停在 `tests/windows-v8-commercial-security-regression.cjs:1553`。末尾断言为 `AssertionError: [compact] Shipping gd_native_core.dll leaked 'godottsx' brand/architectural string!`。本次 R3 状态为 **待审核者重跑**。
+
+| 项目 | 实现提交 | 核验方式 |
+| --- | --- | --- |
+| R5 发版明文 | `fd8e6c3c`、`17ad6ff3`、`cc53b384`、`a3bab91b` | 发版绑定按现有宏构造内部名。V8 同时处理实例宿主、旧实例表与 SDK 编号调用；QuickJS 和 JSC 处理新增的 SDK 编号调用名。`test:high-performance-path-gates` 直接扫描库文件。 |
+| R6 同步信号 | `7ef343a4`、`6b21c5ac` | 核对标量化器登记的方法、生成模块里的 `.csn1_v(`、探针记录的实际 CFunction 指针和 TS 监听器收到的信号数。 |
+| R7 导出字段 | `d5a6266a`、`09615ae2`、`6ef51e9e` | V8 注册带导出字段的实例时持有 `v8::Global<Object>`，按 `StringName` 缓存字段键。注销释放实例，销毁 isolate 前释放缓存。复用同一节点更换脚本的回归同时检查新旧实例的值。 |
+| R8 封存夹具 | `c6c902ac`、`0b9ae4a3` | 逐份反向改名验证旧锁值和 Git 原件后更新 14 个读取器。整份 C++ 生产源码的锁值保留。 |
+| P4 可选入口 | `651afbd0`、`ca6d5504` | `npm run test:windows-v8-public-nontiming` 运行 release 和 test-probes 的全量非计时检查，供单独调用。Windows 主线入口清单已同步。 |
+
+R5 在 `v8_runtime.cpp`、`v8_typed_bindings.cpp`、`quickjs_typed_bindings.cpp`、`javascriptcore_typed_bindings.cpp` 处理内部名。`tests/shipping-brand-strings-regression.cjs` 扫描 ASCII、UTF-16LE 和 UTF-16BE，按完整可打印字符串对照 `tests/fixtures/shipping-brand-strings.json`，Windows 的两个配置都必须存在。替换旧 DLL 前，compact 和 speed 均检出新增的 `__godottsxCallById`、`__godottsxNativeBehaviourHost`、`__godottsxNativeInstances`。Windows 基线取自 `e29590f1` 的两个发版 DLL。Android 同时检查本机已有的发版 SO，基线取自初次交审前留存的 compact 和 speed arm64 发版库，两者的源码指纹均为 `fdf3c7d6ef42a72a8445487eeccd37e324fc3b4f950d37c03063e065cbbf5833`。其中一个已有的 RTTI 名在基线中紧邻一个可打印字节，新构建的 ELF 重定位指向该名字的首字节；基线也记录了该完整名字。
+
+R6 依据演示工程的 `extension_api.json` 和标量化器实际登记结果核对。单个 StringName 的 void、bool、int、float 选择器分别覆盖 87、51、6、7 个方法，包括可发信号的播放操作及可转入脚本虚方法的查询，四个共享选择器统一采用普通回调。保留 CFunction 的多 StringName 路径覆盖 `AnimationPlayer.get_blend_time`、`Input.get_axis` 和 `Input.get_vector`，回归逐项锁定这三个查询。修复前 `v8_fast_vector_bridge.cpp` 给 `csn1_v` 传入 `&cf_csn1_v`。修复后，在最终 speed 探针产物运行 `node tests/gdclass-input-regression.cjs speed probes`，六个入口的实参依次为 `false/false/false/false/true/true`。动画用例向两个有效动画交替调用 `play`，每轮两次，共 20000 轮，输出 `animation_changed=40000`。
+
+R7 的主线程读取从实例缓存直接取得对象，读取 JS 字段并按导出声明转换为 Variant，进入 JS 安全点及回调重入时的上下文恢复仍然执行。非主线程继续读取加锁的 Variant 快照。**C9 后端限制**：QuickJS 和 JavaScriptCore 的 `read_exported_field` 返回 false，这两个后端的 Godot `get()` 仍可能读到 TS 赋值前的旧值。
+
+`gdclass-input-regression.cjs` 的 compact、speed 各跑开发包、发版包、C++20 导出及探针四种模式。八次均得到 `key/65/true mouse/2/true animation_changed=40000`，并验证了动态按名称调用、混淆后的 SDK 按编号调用、Godot 缺失方法错误及同步 setter 信号。两个探针均输出 `FRAME_JS=0/4`。
+
+### R7 属性读取复测
+
+沿用首次交审的 `node tests/gdclass-runtime-benchmark.cjs`。同一场景有 1000 个 TS 节点，其中 100 个启用 `_process`。在 90 个采样帧后，GDScript 连续做五组 10 万次 `Object.get("value")`。表中使用五组的中位数，每组校验和均为 `283333.333333547`。
+
+| 配置 | 返回旧缓存值时的中位（ms） | 首次交审 C9 中位（ms） | 本次五个样本（ms） | 本次中位（ms） |
+| --- | ---: | ---: | --- | ---: |
+| speed | 74.873 | 453.074 | 108.991、111.631、112.948、106.319、121.720 | **111.631** |
+| compact | 72.979 | 566.621 | 168.592、143.551、142.442、148.056、140.367 | **143.551** |
+
+speed 达到 150 ms 目标，五个样本均低于该值。最终产物核验前另做过一次 speed 采样，当时有并行构建，五组中位为 148.622 ms。主线程从 TS 读取当前值后发布快照；新增回归让 Godot 工作线程在刷新前后各读一次，分别得到旧快照和新值。
+
+### R8 夹具证明与后续断言
+
+在仓库根目录用 PowerShell 执行以下命令。它会打印每份夹具改名前、后的 SHA256，并逐份校验改名前的 Git 内容、旧读取器锁值以及当前锁值。
+
+```powershell
+@'
+const fs = require("node:fs");
+const assert = require("node:assert/strict");
+const { createHash } = require("node:crypto");
+const { execFileSync } = require("node:child_process");
+const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
+const sha = text => createHash("sha256").update(text).digest("hex");
+const helpers = git("diff", "--name-only", "e0215c11..0b9ae4a3", "--", "tests/helpers/*-source.cjs").trim().split(/\r?\n/);
+assert.equal(helpers.length, 14);
+for (const helper of helpers) {
+  const fixture = helper.replace("tests/helpers/", "tests/fixtures/").replace(/\.cjs$/, ".json");
+  const current = fs.readFileSync(fixture, "utf8").replace(/\r\n/g, "\n");
+  const reversed = current.replaceAll("godottsx", "jsbradge").replaceAll("GODOTTSX", "JSBRADGE").replaceAll("GodotTSX", "JsBradge");
+  assert.equal(reversed, git("show", "98910bff^:" + fixture), fixture);
+  assert.ok(git("show", "e0215c11:" + helper).includes(sha(reversed)), helper);
+  assert.ok(fs.readFileSync(helper, "utf8").includes(sha(current)), helper);
+  console.log(fixture, sha(reversed), sha(current));
+}
+'@ | node
+```
+
+| 工单指定夹具 | 反向改名后的 SHA256（等于原锁值） | 当前 LF 文本的 SHA256 |
+| --- | --- | --- |
+| `v8-object-token-index-source.json` | `3837c2b615878ccb41836c882b7c06c0884082428935b799bf6993f63732276d` | `21fbd1a58380d0ab39af3a12a26424c42ef1c272fc14eeca8fb26b7974fbdd2d` |
+| `v8-static-required-object-source.json` | `1d2f77f6557a6a71f6b2220082dbb9da7c2477b9afd4cb64d231f421c7a960ca` | `3155350b5b28c125d08ed29bb6dc00ad70fcaff98c45bf14880b3d2fa6cbedf5` |
+
+这两份夹具通过后，两个入口还会加载 12 个依赖读取器，它们的夹具均通过了同一证明。`readSealedJsonText` 在计算哈希前将 CRLF 转成 LF，使 Windows 检出和 Git 对象使用同一文本表示；字面量中的转义、其他空白、成员顺序和夹具文件本身都保留。
+
+最终产物安装后，`npm test` 和 `npm run test:v8-speed-correctness` 均越过夹具校验，分别停在下表第一项、第二项，退出码均为 **1**。这些后续断言锁定整份生产源码。下表的实际值是各读取器依次逆向已知改动后用于断言的文本摘要。复现基线时保留修正后的夹具读取器，在运行各自的回归脚本前，将 `fs.readFileSync` 对 `native/godottsx_runtime/` 下 `.h`、`.cpp` 的读取替换为 `git show e29590f1:<仓库相对路径>`，按原调用的编码返回。两个脚本在这一对照下同样退出 1，并到达同一行。
+
+| 回归与首个失败的源码 | 断言锁值 | 使用 e29590f1 源码 | 使用复审源码 |
+| --- | --- | --- | --- |
+| `v8-typed-object-arena-regression.cjs` → `v8-turn-pin-capacity-source.cjs:4`，`v8_typed_object_arena.h` | `313efcd16bd77a85fda994b97900c4e5f3b109aec2d54ec46f518abecd81137f` | `f9ca7ef5c36484b537490ac049a551ac020becd809091ad2d058e8641237f43a` | `e7d0ac4c38e69d36fea8db6b2d6af56d475617f3b7b6fd351241407cccb607e1` |
+| `v8-native-call-profile-regression.cjs` → `v8-engine-return-materialization-source.cjs:6`，`v8_typed_bindings.cpp` | `8e53d00ff99a8811661e831e6d11f6ba6a927fab7d19b35ae9dd9df748c2d359` | `9439056cd1a726ce1262a3c015dbf439fee44dd126405bf839352dc98dc20ab3` | `7e398936968928277a283f928fb884f8dd9299c3b740c6fe19fded05ac25c3fd` |
+
+### 复审门禁
+
+- `npm run check`、`test:zero-constraint-optimizations`、`test:breakthrough-trifecta`、`test:developer-guide-patterns`、`test:windows-v8-active-route`、`test:project-doc-status`、`test:source-chinese-readability` 均退出 0。下列以 `test:` 开头的名称均用 `npm run` 执行。
+- `test:high-performance-path-gates` 退出 0，末行是 `[PASS] 4 份 Windows 和 Android 发版库的明文品牌字符串与基线相符`。Windows 两个 DLL 中含该品牌的完整可打印串均只有 `godottsx_runtime.dll` 和 `godottsx_runtime_library_init`。
+- `npm run test:full-stack-performance-optimizations`，退出 0。V8 与 C++20 差分、真实篮球场景四种运行组合、输入与动画信号八种组合均通过。导出字段在 compact、speed 的开发包与 C++20 混合导出中四次通过，覆盖字段类型、引擎与 TS 双向读写、重入、Tween、节点复制、工作线程快照及同节点重新注册。开发运行还检验热重载后的属性列表。
+- `npm run test:windows-v8-public-nontiming`，退出 0。release、test-probes 各完成 25 个场景 × 40 轮，业务输出逐轮一致，退出清理断言通过。1000 个节点、100 个活动节点的七个采样帧中，`node_state_query_count` 均为 3960。本次使用仓库中重建的非计时启动器。
+- `test:cross-platform-multithreading` 和 `test:cross-platform-stage` 均退出 0。用演示工程分别运行 `package:wechat-minigame`、`package:douyin-minigame` 后，微信、抖音包、Android 产物及 WebGL2 篮球检查通过。
+- 用 Godot 4.6.2 运行 `--headless --path godot-js-bridge-demo --script res://tests/headless_basketball_validation.gd`，退出 0，末行是 `Godot Puerts Basketball migration headless validation passed.`。
+- `test:v8-multithreading`、`test:mobile-shipping-and-jsc`、`test:hotupdate-dual-vm` 均退出 0。Windows 两个配置的开发、发版 WorkerPool 用例均通过。移动门禁核验了 Android 导出、iOS Mach-O 和 JSC WorkerPool 的 C++20 实现；本轮没有 iOS 真机执行记录。
+
+两次并行执行干扰了早期验证：P4 在两个变体跑完后，读取构建输入计算哈希时遇到内存分配失败；Web 侧模块门禁与 Web 原生重编同时访问中间对象时缺少一个 `.o`。上列结果取自原生重编完成后的整条命令复跑。R3 仍交由审核者，E1 正式 GodotJS 对比未运行。
+
+### 本次原生产物与 H1（957d49c7）
+
+下表由最终重编产物逐一计算。每个文件旁的 `<原文件名>.provenance.json` 均核对了构建配置、源码指纹、输入指纹以及 `artifactSha256`。`bin/` 代表 `godot-js-bridge-demo/addons/godottsx_runtime/bin/`，`checks/` 代表 `.generated-checks/`。
+
+| 构建 | 来源（同目录有 provenance） | SHA256 |
+| --- | --- | --- |
+| Windows compact | `bin/windows/release-v8/godottsx_runtime.dll` | `190e561fbbc1671d1d55bef3e81dc2c4f2d7f551ceaf189ba000b5036f382b79` |
+| Windows speed | `checks/native-runtime-speed/windows/release-v8-speed/godottsx_runtime.dll` | `1a423ef10ff5defa5b9a63dca8fae3981702dff1f52723d3aaa617e82a90e56e` |
+| Windows compact probes | `checks/native-runtime-test-probes/windows/release-v8-test-probes/godottsx_runtime.dll` | `84737cf2ec8ef2337a22603fc0074e1af5616d51fdf4c6ee0bb0b19535539803` |
+| Windows speed probes | `checks/native-runtime-speed/windows/release-v8-speed-test-probes/godottsx_runtime.dll` | `ca07521b716fb1c0bc1a8e6dc8641456475c537a09143adb1a86575b6702fa58` |
+| Windows compact shipping | `checks/native-runtime-shipping/windows/release-v8-shipping/godottsx_runtime.dll` | `840f2cb884955b6bd1dae8e8b893fdfeafbd1258f617bf74f22e71c9851d5991` |
+| Windows speed shipping | `checks/native-runtime-shipping/windows/release-v8-speed-shipping/godottsx_runtime.dll` | `e65168591647a1a57a63b025326e28cdfb363b4fa184489c11ba7e27781eb783` |
+| Android arm64 compact | `bin/android/release-v8/arm64/libgodottsx_runtime.so` | `84b4d31dac6d87dea243fa1532f84b4c62f8b928433a8c546c9a785c2d777bcd` |
+| Android arm64 speed | `checks/native-runtime-speed/android/release-v8-speed/arm64/libgodottsx_runtime.so` | `b7a55227720f2ed15172e2a1a97da671e32c836aa401677b1529cd911426977b` |
+| Android x86_64 compact | `bin/android/release-v8/x86_64/libgodottsx_runtime.so` | `fc962d769a20bdf3623efa73d0322fa7f14fa6d479610573d900f4b20bc29932` |
+| Android x86_64 speed | `checks/native-runtime-speed/android/release-v8-speed/x86_64/libgodottsx_runtime.so` | `5c1c73d4f2baf7e5fef2e4bcd3b1ee69716db61a52bfd2684a3d8eac474b9c38` |
+| Android arm64 compact shipping | `checks/native-runtime-shipping/android/release-v8-shipping/arm64/libgodottsx_runtime.so` | `0cfea9f74f76bce179ec374025dc19f447732a0b4dee432a4786c398e084d923` |
+| Android arm64 speed shipping | `checks/native-runtime-shipping/android/release-v8-speed-shipping/arm64/libgodottsx_runtime.so` | `c817e67d1fcbfc394b698ae97d8976c6af19f70e4771cc7d8d9fb09c380d8384` |
+| Web | `bin/web/release/godottsx_runtime.wasm` | `a1934eb73ce59ffa03cee62e0c85b2160d7f26e25c981593edc2f4a757089e00` |
+
+按照演示工程 `native-runtime-selection.json` 的 `bindingProfile=speed` 执行 `syncBinariesAndEditor`。Windows 的 debug、release 以及 Android 的 release/arm64、release/x86_64 共四个实际加载副本逐个命中 speed 来源哈希；Windows 两个发版安装副本及其 provenance 也与各自构建来源逐字节相同。compact 来源继续保存在 `release-v8`。22 份重新同步的 SDK 声明与 `dist/js-core` 逐字节相同。
+
+## 首次交审记录（截至 e0215c11）
+
+以下各项记录首次交审使用的提交、产物和测量结果。原生重编、R3 与 R5–R8 的最新状态见上文。
+
+### A 批审核跟进
 
 | 项目 | 提交 | 实现和验证 |
 | --- | --- | --- |
 | R1 | `468f5208` | README 与中文指南第 06 章改用批处理内核举例，并说明每次短调用的跨界成本。 |
 | R2 | `646b69f5` | 纯函数 AOT 在生成代码时拒绝字符串关系运算。Web 与小游戏按模块记录失败，其余模块继续编译。 |
-| R3 商业安全门禁 | 待审核者运行 | B 批原生重编和提交全部完成后，由审核者在最终提交上运行一次，并在审核结论记录提交、退出码和末尾输出。 |
+| R3 商业安全门禁 | `e0215c11` | 首次审核退出 1，compact 发版 DLL 新增明文触发断言。 |
 | R4 | `3ef48f56` | `project-typescript.cjs` 优先解析工程随附的 SDK。工程缺少类型时，使用 Git 跟踪的 `dist/js-core`。 |
 
 R2 的原始用例 `return a < b` 在两个参数均为字符串时生成了对 `AotStr` 的 C++ 比较，直到编译才报 `invalid operands to binary expression`。`compile-ts-aot.cjs` 现在在生成阶段拒绝字符串关系运算，`wasm-module-fallback.cjs` 为 Web 和小游戏按模块记录回退。覆盖这两处的用例位于 `pure-aot-semantics-regression.cjs` 和 `auto-aot-vector-struct-and-trim-regression.cjs`。
 
 R4 回归在独立临时目录放置本版本的 22 个 SDK 声明文件，模拟干净检出。旧逻辑在该目录无法识别由 SDK 调度的内核。新逻辑在此处和在工程内提供 SDK 类型时，对四个内核的晋升以及继承的物理帧钩子给出相同结果。`node tests/aot-promotion-policy-regression.cjs` 通过。使用 CLI 的正常同步流程重新生成了演示 SDK，22 个本地声明逐个与 `dist/js-core` 的 SHA256 相等。`behaviour-runtime.d.ts` 的 SHA256 为 `95849bd49de19ed80be3e48f6535b5d115849965dd339e1c50115d64e005c9f3`。
 
-## 生命周期、输入与属性
+### 生命周期、输入与属性
 
 - C2、C6、C11、C13 由 `73591601`、`e277f028` 等提交实现。构建工具通过 TypeScript 类型检查器识别继承方法和箭头函数字段。编辑器开发运行会读取 `.godottsx/dev-lifecycle/<脚本路径>.json`，并校验脚本和基类源文件摘要。缺少有效元数据时使用 C++ 源码解析。统一名单含 `_ready`、`_process`、`_physics_process`、`_input`、`_exit_tree` 和 `_notification`。定义通知钩子的类保留在 V8，`OnPropertyChanged` 和 `OnReload` 仍按独立事件处理。
 - `tests/gdclass-input-regression.cjs` 用真正的按键和鼠标事件验证 `_input`，可观察到 `key/65/true mouse/2/true`。它还验证基类继承、箭头函数、方法手动调用、退树与释放的先后顺序。没有通知钩子的样例在 speed 探针下记录到 `FRAME_JS=0/4`。迁移回归 `tests/gdclass-lifecycle-migration-regression.cjs` 覆盖构建报错和 `upgrade --dry-run`，热更新回归 `test:hotupdate-dual-vm` 通过。
@@ -29,13 +136,13 @@ C13 通过 `this.getScriptInstance(node, Class)` 取得挂在指定节点上的 
 
 C7 原始 compact 用例调用 `parent.call("add_one", 41)` 时收到 `Typed Godot method id must be numeric`。修复后的回归验证按名称调用返回 42，SDK 按编号取得的子节点数与按名称调用一致，缺失方法产生 Godot 自身的 `Invalid call. Nonexistent function 'absent_c7_method (via call)' in base 'Window'.`。`tests/gdclass-input-regression.cjs` 同时验证 C8，向 `Sprite2D.offset` 写入 `new Vector2(3, 0)` 时，TS 的 `item_rect_changed` 监听器在 setter 返回前读到 3。
 
-## C14 商业导出预检
+### C14 商业导出预检
 
 提交 `cb814056` 修改 `tools/godottsx-cli/godottsx-cli.cjs` 和 `tests/aot-export-fallback-regression.cjs`。修复前，导出真实演示工程所得 EXE 启动时找不到 `BasketballGameManager.ts`。新回归中，主场景引用 manifest 脚本时，`export-windows`、`export-android` 和 `protect-bundle` 均在调用外部工具或生成工作目录前以非零状态退出。错误包含场景、脚本、`external_bundle_manifest` 及两种处理方式。
 
 移除场景引用并将同一 manifest 脚本留在工程后，Windows 和 Android 都导出成功。`node tests/aot-export-fallback-regression.cjs` 启动了 Windows 发版程序，验证回退后其他模块的晋升与实际运行结果。追加 `--android` 后生成 arm64 APK，审计记录了三个模块各自的回退原因和其余模块的晋升。两条命令均退出 0。
 
-## C12 真实篮球场景
+### C12 真实篮球场景
 
 验收使用 `scenes/basketball/basketball_demo.tscn`。场景中的 `BasketballGameManager.ts` 和球上的 `BasketballBall.ts` 加载 `native-js/basketball/godottsx.bundle.json`，该 bundle 由 `sample-game/basketball/` 重新生成。测试给游戏处理松手时调用的 `shootBall(power)` 传入固定力度 `0.66`，由游戏实例化篮球并施加冲量。GDScript 观察器记录场景中两个 Area3D 的 `body_entered`，每球得分从游戏发出的 `basketball-ts-score-recorded` 读取。第四球离手后结束采样。
 
@@ -53,7 +160,7 @@ C7 原始 compact 用例调用 `parent.call("add_one", 41)` 时收到 `Typed God
 
 一次门禁运行中，第一球结算后又进入一次 ScoredTrigger，累计比分仍为 1。回归按球核对两个区域的首次进入顺序，并核对整场全部计分事件，因此额外加分仍会使测试失败。
 
-## 原生调用与节点生命周期
+### 原生调用与节点生命周期
 
 - P1、H1（`70b5b889`、`021663d3`、`6f7393b8`）。CLI 安装和 SCons 的 Windows、Android V8 默认使用 speed。两种配置均可显式选择。compact 也按元数据启用帧钩子。控制台排空和堆采样移到按帧汇总的路径。正常安装流程按 selection 为 Windows debug、release 和 Android 两个 ABI 安装加载副本，并保留仓库中其他工程会读取的 compact 来源。`test:v8-multithreading` 覆盖两个配置的安装、开发与发版运行，四组均通过。
 - P2（`0fc80805`）。`v8_worker_pool.cpp` 只为实际出现的字符串参数准备字符串存储。`godottsx_bundle_crypto.cpp` 在有卸载方等待时才唤醒等待者。自动晋升的规则沿用 A 批的 `256b633f` 和 `c3428ba2`。微基准分别比较保留在 V8 的短函数、显式 AOT 短函数和自动晋升的数值循环。
@@ -72,9 +179,9 @@ P4 的两个变体都必须返回 `teardownCompleted=true`、`sessionStarted=fal
 
 `270cd78f` 上的全量非计时入口退出码为 0。release 与 test-probes 各跑 25 个场景 × 40 轮。将各自 `route-results.json` 的 `rounds` 用 `JSON.stringify` 序列化，两份 SHA256 均为 `fdee478079d281cb201b4a497746e552861a4c1befaac449f2bd75022ee9931d`。两边的 `activeRecordCount`、`callbackSlotActiveCount`、原生销毁/GC/引用转换/信号释放队列、`engineObjectHostLiveBindingCount`、Variant 记录和队列均为 0，探针的 `receiverTurnPinCount` 为 0。原始双变体记录和七帧节点结果保存在本机 `.generated-checks/windows-v8-public-gdextension-full-nontiming/routes-9eF8XS/`，可用全量入口重新生成。
 
-## 门禁范围和基线复现
+### 门禁范围和基线复现
 
-`package.json` 的 npm 入口名称与 `e29590f1` 完全一致。篮球计分、生命周期输入、导出字段等回归接在 `test:full-stack-performance-optimizations`，C14 复用已有的 AOT 导出回归。
+首次交审时，`package.json` 的 npm 入口名称与 `e29590f1` 一致。篮球计分、生命周期输入、导出字段等回归接在 `test:full-stack-performance-optimizations`，C14 复用已有的 AOT 导出回归。
 
 - 完成 H1 安装后再次运行 P4 全量入口，退出码为 0。双变体结果在本机 `.generated-checks/windows-v8-public-gdextension-full-nontiming/routes-qEq32n/`。两次完整运行、每个变体各 1000 条业务记录的 SHA256 均与上文相同。
 - `npm run test:full-stack-performance-optimizations` 在最终安装后退出 0。篮球四组均输出 `scores 1, 2, 3`，compact 和 speed 都通过开发、发版、C++20 和探针输入测试，探针均输出 `FRAME_JS=0/4`。导出字段的两种配置各自通过开发和 C++20 验证。
@@ -82,11 +189,11 @@ P4 的两个变体都必须返回 `teardownCompleted=true`、`sessionStarted=fal
 - `npm run check`、`test:zero-constraint-optimizations`、`test:breakthrough-trifecta`、`test:developer-guide-patterns`、`test:cross-platform-multithreading`、`test:v8-multithreading`、`test:high-performance-path-gates`、`test:windows-v8-active-route`、`test:project-doc-status`、`test:source-chinese-readability` 退出码均为 0。项目文档门禁已用 `270cd78f` 重编的 speed 和 test-probes 哈希复跑。
 - `test:mobile-shipping-and-jsc` 在最终安装后退出 0。Android APK 为 50.80 MiB，保留 29 个类。iOS 检查返回 `iosMachOVerified=true`、`jscWorkerPoolCpp20Verified=true`。本机 `adb devices -l` 设备列表为空，本批未在 Android 或 iOS 真机上运行。
 - `test:v8-speed-correctness` 退出码为 1。在启动运行期子测试前，`tests/helpers/v8-static-required-object-source.cjs` 校验历史夹具 SHA256 失败。单独用 `git show e29590f1:<路径>` 提取当时的入口、第一项回归、该 helper 和 `tests/fixtures/v8-static-required-object-source.json` 到空目录，执行当时的入口，同处退出 1。基线 Git 文件的 SHA256 为 `3155350b5b28c125d08ed29bb6dc00ad70fcaff98c45bf14880b3d2fa6cbedf5`；门禁固定值为 `1d2f77f6557a6a71f6b2220082dbb9da7c2477b9afd4cb64d231f421c7a960ca`。Windows 工作区使用 CRLF 时实测为 `d92d1b2b8df113b19a61af7b282252f7a1395d12a15580c86d76af2dacf86466`。封存校验维持原值。
-- E1 正式 GodotJS 对比未获授权。`projects/basketball-comparison/` 维持原有 SDK 和原生库。R3 由审核者在最终提交运行。
+- E1 正式 GodotJS 对比未获授权。`projects/basketball-comparison/` 维持原有 SDK 和原生库。该次交审后的 R3 结果见本报告首段。
 
 `62ddc24b` 上重新运行 `npm test`，退出码为 1。当前工作区实际哈希为 `72dfae5c1a5ad619d29b6ea4fbfed2e2a4d101d9f5733a5298c7d4b5ed5a3fdd`。`godot-cpp` 补丁链已通过，下一项 `v8-typed-object-arena-regression.cjs` 在读取 `v8-object-token-index-source.json` 时退出。复现方法是在空目录用 `git show e29590f1:<路径>` 按原始字节写入该测试、`tests/helpers/v8-object-token-index-source.cjs` 和 `tests/fixtures/v8-object-token-index-source.json`，再用 Node 运行该测试。基线夹具 SHA256 为 `21fbd1a58380d0ab39af3a12a26424c42ef1c272fc14eeca8fb26b7974fbdd2d`，测试锁定值为 `3837c2b615878ccb41836c882b7c06c0884082428935b799bf6993f63732276d`。基线子测试也以 1 退出。两个汇总门禁在各自第一处错误之后的步骤没有随汇总命令执行。
 
-## B 批提交索引
+### B 批提交索引
 
 审核基线为 `e29590f1`，A 批首次交付为 `80fd7275`。表内按功能归集 B 批的提交，`git show --stat <提交>` 可查看每次改动的文件。
 
@@ -104,7 +211,7 @@ P4 的两个变体都必须返回 `teardownCompleted=true`、`sessionStarted=fal
 | P2 | 已修复 | `0fc80805` |
 | P4 | 已修复 | `117efd5c`、`a3c553ad`、`1273a5a6`、`fcd4087e`、`479e3e8d`、`f2136758`、`270cd78f` |
 
-## P1、P2、P5 的测量方法
+### P1、P2、P5 的测量方法
 
 `node tests/gdclass-runtime-benchmark.cjs` 在同一无头场景挂载 1000 个脚本节点，其中 100 个实现 `_process`。以固定 60 FPS 驱动逻辑，预热后用 Godot 的单调时钟采 90 个实际帧间隔，取中位数和第 95 百分位。随后做五组 10 万次 `Object.get("value")`，记录每组耗时及读取值之和。被读取的节点在每次 `_process` 中执行 `value += dt`。旧 V8 五组校验和均为 100000，对应缓存的初值 1。C9 修正后读到运行中的字段值。修复前留存的 compact DLL 的 SHA256 为 `67559161287671b89860cb06caf18e830dfdf2233d37b074ca20898370f7cd2d`，speed 为 `e231282ec3c612cd234b7e4ebc11a3d5f1729c50356156283664051fc1c50065`，两者均与留存的 provenance 相符。
 
@@ -126,7 +233,7 @@ P4 的两个变体都必须返回 `teardownCompleted=true`、`sessionStarted=fal
 
 两条路径的短函数校验和均为 `153478809.13001734`。审计确认普通短函数保留在 V8，显式 `.aot.ts` 版本进入原生，循环内核自动晋升。自动晋升内核的中位耗时断言通过，命令退出 0。
 
-## 原生构建和 H1 安装核验
+### 原生构建和 H1 安装核验
 
 Windows 六个变体、Android 两个 ABI 各两种配置及 Web 共 11 个构建均已完成。逐个计算文件 SHA256，核对同目录 provenance 的 `artifactSha256`，并通过仓库的 `assertNativeRuntimeArtifactProvenance` 校验当前构建输入。Windows 与 Android 的 `sourceFingerprint` 为 `3531442114f810d04874e7828f98cab81596c2657d28b19fa9b2b675f17e0056`，Web 为 `0697e6e050a1ae60c761810e863e7fbe569840defdbbeab005a6dae06743c1c3`。
 
