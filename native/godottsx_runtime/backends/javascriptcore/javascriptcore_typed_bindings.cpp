@@ -1661,8 +1661,13 @@ JSValueRef make_jsc_typed_godot_object(
   JSObjectRef object = JSObjectMake(ctx, get_jsc_typed_godot_class(), object_private);
   JSObjectSetPrivate(object, object_private);
 
+#if GODOTTSX_SHIPPING
   JSB_SCOPED_OBF_STR(call_by_id, "__godottsxCallById", 0x61a2b30bu);
-  JSStringRef call_name = JSStringCreateWithUTF8CString(call_by_id.c_str());
+  const char *call_by_id_name = call_by_id.c_str();
+#else
+  const char *call_by_id_name = "__godottsxCallById";
+#endif
+  JSStringRef call_name = JSStringCreateWithUTF8CString(call_by_id_name);
   JSObjectRef call_function = JSObjectMakeFunctionWithCallback(ctx, call_name, jsc_typed_method_call);
   JSObjectSetProperty(ctx, object, call_name, call_function, kJSPropertyAttributeNone, nullptr);
   JSStringRelease(call_name);

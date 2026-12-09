@@ -9067,11 +9067,13 @@ bool configure_v8_typed_constructor_prototype(
     v8::Local<v8::Object> prototype,
     uint32_t class_id) {
   if (prototype.IsEmpty()) return false;
-  JSB_SCOPED_OBF_STR(call_by_id, "__godottsxCallById", 0x61a2b30bu);
 #if GODOTTSX_SHIPPING
+  JSB_SCOPED_OBF_STR(call_by_id, "__godottsxCallById", 0x61a2b30bu);
+  const char *call_by_id_name = call_by_id.c_str();
   JSB_SCOPED_OBF_STR(k_tcid_ctor, "typedClassId", 0x61a2b305u);
   const char *tcid_ctor_cstr = k_tcid_ctor.c_str();
 #else
+  const char *call_by_id_name = "__godottsxCallById";
   const char *tcid_ctor_cstr = "typedClassId";
 #endif
   const v8::PropertyAttribute metadata_attributes =
@@ -9198,10 +9200,10 @@ bool configure_v8_typed_constructor_prototype(
       prototype,
       class_id,
       {tcid_ctor_cstr, "classId", "__godotType",
-       "call", call_by_id.c_str(), "getProperty", "setProperty", "connectSignal", "isSignalConnected", "free"},
+       "call", call_by_id_name, "getProperty", "setProperty", "connectSignal", "isSignalConnected", "free"},
       true};
   registration_context.install_method("call", v8_godot_object_call);
-  registration_context.install_method(call_by_id.c_str(), v8_typed_method_call);
+  registration_context.install_method(call_by_id_name, v8_typed_method_call);
   registration_context.install_method("getProperty", v8_typed_property_get);
   registration_context.install_method("setProperty", v8_typed_property_set);
   registration_context.install_method("connectSignal", v8_typed_signal_connect);
@@ -9398,11 +9400,13 @@ bool configure_v8_typed_prototype_template(
     v8::Local<v8::ObjectTemplate> prototype_template,
     uint32_t class_id) {
   if (prototype_template.IsEmpty()) return false;
-  JSB_SCOPED_OBF_STR(call_by_id, "__godottsxCallById", 0x61a2b30bu);
 #if GODOTTSX_SHIPPING
+  JSB_SCOPED_OBF_STR(call_by_id, "__godottsxCallById", 0x61a2b30bu);
+  const char *call_by_id_name = call_by_id.c_str();
   JSB_SCOPED_OBF_STR(k_tcid_ptpl, "typedClassId", 0x61a2b305u);
   const char *tcid_ptpl_cstr = k_tcid_ptpl.c_str();
 #else
+  const char *call_by_id_name = "__godottsxCallById";
   const char *tcid_ptpl_cstr = "typedClassId";
 #endif
   const v8::PropertyAttribute metadata_attributes =
@@ -9432,7 +9436,7 @@ bool configure_v8_typed_prototype_template(
             v8::ConstructorBehavior::kThrow));
   };
   install_base_method("call", v8_godot_object_call);
-  install_base_method(call_by_id.c_str(), v8_typed_method_call);
+  install_base_method(call_by_id_name, v8_typed_method_call);
   install_base_method("getProperty", v8_typed_property_get);
   install_base_method("setProperty", v8_typed_property_set);
   install_base_method("connectSignal", v8_typed_signal_connect);
@@ -9513,7 +9517,7 @@ bool configure_v8_typed_prototype_template(
       prototype_template,
       class_id,
       {tcid_ptpl_cstr, "classId", "__godotType",
-       "call", call_by_id.c_str(), "getProperty", "setProperty", "connectSignal", "isSignalConnected", "free"},
+       "call", call_by_id_name, "getProperty", "setProperty", "connectSignal", "isSignalConnected", "free"},
       true};
 
   visit_v8_generated_typed_methods(
@@ -9683,11 +9687,13 @@ bool configure_v8_typed_object_template(
     v8::Local<v8::ObjectTemplate> object_template,
     uint32_t class_id) {
   object_template->SetInternalFieldCount(GODOTTSX_TYPED_OBJECT_TOKEN_FIELD_COUNT);
-  JSB_SCOPED_OBF_STR(call_by_id, "__godottsxCallById", 0x61a2b30bu);
 #if GODOTTSX_SHIPPING
+  JSB_SCOPED_OBF_STR(call_by_id, "__godottsxCallById", 0x61a2b30bu);
+  const char *call_by_id_name = call_by_id.c_str();
   JSB_SCOPED_OBF_STR(k_tcid_otpl, "typedClassId", 0x61a2b305u);
   const char *tcid_otpl_cstr = k_tcid_otpl.c_str();
 #else
+  const char *call_by_id_name = "__godottsxCallById";
   const char *tcid_otpl_cstr = "typedClassId";
 #endif
   const v8::PropertyAttribute metadata_attributes =
@@ -9709,7 +9715,7 @@ bool configure_v8_typed_object_template(
       make_v8_ascii_string(isolate, "TypedObjectRef"),
       metadata_attributes);
   v8::Local<v8::FunctionTemplate> call_template = v8::FunctionTemplate::New(isolate, v8_typed_method_call);
-  object_template->Set(make_v8_string(isolate, call_by_id.c_str()), call_template);
+  object_template->Set(make_v8_string(isolate, call_by_id_name), call_template);
   object_template->Set(make_v8_string(isolate, "call"), v8::FunctionTemplate::New(isolate, v8_godot_object_call));
   v8::Local<v8::FunctionTemplate> get_property_template = v8::FunctionTemplate::New(isolate, v8_typed_property_get);
   object_template->Set(make_v8_string(isolate, "getProperty"), get_property_template);
@@ -9794,7 +9800,7 @@ bool configure_v8_typed_object_template(
       object_template,
       class_id,
       {tcid_otpl_cstr, "classId", "__godotType",
-       "call", call_by_id.c_str(), "getProperty", "setProperty", "connectSignal", "isSignalConnected", "free"},
+       "call", call_by_id_name, "getProperty", "setProperty", "connectSignal", "isSignalConnected", "free"},
       true};
   visit_v8_generated_typed_methods(
       class_id,

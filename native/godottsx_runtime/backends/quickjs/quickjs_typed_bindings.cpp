@@ -4080,12 +4080,17 @@ void ensure_quickjs_typed_class(JSContext *ctx) {
   JS_NewClass(runtime, g_quickjs_typed_godot_object_class_id, &class_definition);
 
   JSValue prototype = JS_NewObject(ctx);
+#if GODOTTSX_SHIPPING
   JSB_SCOPED_OBF_STR(call_by_id, "__godottsxCallById", 0x61a2b30bu);
+  const char *call_by_id_name = call_by_id.c_str();
+#else
+  const char *call_by_id_name = "__godottsxCallById";
+#endif
   JS_SetPropertyStr(
       ctx,
       prototype,
-      call_by_id.c_str(),
-      JS_NewCFunction(ctx, quickjs_typed_method_call, call_by_id.c_str(), 1));
+      call_by_id_name,
+      JS_NewCFunction(ctx, quickjs_typed_method_call, call_by_id_name, 1));
   JS_SetPropertyStr(ctx, prototype, "call", JS_NewCFunction(ctx,
       [](JSContext *ctx, JSValueConst receiver, int argc, JSValueConst *argv) -> JSValue {
         if (argc < 1 || !JS_IsString(argv[0])) return JS_ThrowTypeError(ctx, "Object.call requires a Godot method name.");
