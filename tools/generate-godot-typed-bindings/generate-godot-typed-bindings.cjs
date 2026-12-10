@@ -9095,7 +9095,7 @@ function emitReport(classes, exposure, metadata, generatedCpp, generatedV8FastCp
       ),
       generatedEngineTypedHostCacheSites: countGeneratedOccurrences(
         generatedCpp,
-        "static const bool engine_host_available =",
+        "static const bool engine_host_available = godottsx_engine_typed_host() != nullptr;",
       ),
       generatedEngineTypedHostMethodCacheSites: countGeneratedOccurrences(
         generatedCpp,

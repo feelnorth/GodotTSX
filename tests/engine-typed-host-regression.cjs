@@ -219,10 +219,10 @@ assert.equal(report.engineTypedHostScalarPropertyDispatchEnabled, true);
 assert.equal(report.scalarPropertyDispatchBackend, "engine-typed-host");
 const engineHostAvailableDeclarations =
   (generated.match(/static const bool engine_host_available =/gu) || []).length;
-assert.ok(
-  engineHostAvailableDeclarations === report.generatedEngineTypedHostCacheSites ||
-    engineHostAvailableDeclarations === report.generatedEngineTypedHostCacheSites * 2,
-  "Every generated Host method/property accessor must receive one cached engine-host decision.",
+assert.equal(
+  engineHostAvailableDeclarations,
+  report.generatedEngineTypedHostCacheSites * 2,
+  "Each Host cache site must declare availability in both mutually exclusive build branches.",
 );
 assert.equal(
   (generated.match(/static const GodotTSXEngineMethodHandleV1 engine_host_method =/gu) || []).length,
