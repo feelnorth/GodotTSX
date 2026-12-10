@@ -76,12 +76,14 @@ const production = [signature + pressure,
   take("bool V8TypedObjectArena::enqueue_node_state_for_admitted_record("),
   take("bool V8TypedObjectArena::retain_new_js_owned_node_for_js_turn(")].join("\n");
 const program = `
+#include "native/godottsx_runtime/core/godottsx_build_config.h"
 #include "native/godottsx_runtime/core/godottsx_engine_object_host_abi.h"
 #include <atomic>
 #include <array>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+static_assert(GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_PUBLIC_GDEXTENSION);
 ${ownership}
 struct V8TypedObjectArena;
 struct Global { bool empty=false,weak=false; bool IsEmpty()const{return empty;} bool IsWeak()const{return weak;} void ClearWeak(){weak=false;} };
@@ -260,7 +262,7 @@ int main(){
 `;
 const unit = path.join(work, "pressure.cpp"); fs.writeFileSync(unit, program, { flag: "wx" });
 for (const probes of [0, 1]) {
-  const args = ["/nologo", "/std:c++20", "/EHsc", "/utf-8", "/O2", "/MT", "/DGODOTTSX_NATIVE_CALL_SPEED=1", "/DGODOTTSX_PUBLIC_GDEXTENSION=1", "/DGODOTTSX_ENABLE_TEST_PROBES=" + probes,
+  const args = ["/nologo", "/std:c++20", "/EHsc", "/utf-8", "/O2", "/MT", "/DGODOTTSX_RUNTIME_VARIANT_V8=1", "/DGODOTTSX_NATIVE_CALL_SPEED=1", "/DGODOTTSX_PUBLIC_GDEXTENSION=1", "/DGODOTTSX_ENABLE_TEST_PROBES=" + probes,
     "/I" + root, unit, "/Fo:" + path.join(work, "pressure-" + probes + ".obj"), "/Fe:" + path.join(work, "pressure-" + probes + ".exe")];
   const built = cp.spawnSync(settings.compilerExecutable, args, { cwd: work, env, encoding: "utf8", windowsHide: true, timeout: 60000 });
   fs.writeFileSync(path.join(work, "compile-" + probes + ".json"), JSON.stringify({ args, status: built.status, stdout: built.stdout, stderr: built.stderr }, null, 2));

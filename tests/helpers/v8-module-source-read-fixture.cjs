@@ -7,7 +7,7 @@ module.exports=function(checked){
  const fileSource=norm(fs.readFileSync(path.join(root,".tools/godot-4.6.2-src/core/io/file_access.cpp"),"utf8")),stringSource=norm(fs.readFileSync(path.join(root,".tools/godot-4.6.2-src/core/string/ustring.cpp"),"utf8"));
  assert.equal(sha(fileSource),"b88be6f4f07797450bb0b9cdbb9509296b16ea4147d7a178c3b6cc2e1c07db5e");assert.equal(sha(stringSource),"aefc26046bc8e29c193d9bea5c6e71114d91b5372cb5467689e2434ed549352d");
  const takeConst=(source,name)=>{const match=new RegExp("^[^\\n]*\\b"+name+"\\([^;{}]*\\)\\s*const\\s*\\{[^]*?^\\}","mu").exec(source);assert.ok(match,name);return match[0];};
- const decoder=take(stringSource,"String::append_utf8"),fileText=takeConst(fileSource,"FileAccess::get_as_text").replace("FileAccess::get_as_text","FileAccess::legacy_get_as_text"),fileUtf8=takeConst(fileSource,"FileAccess::get_as_utf8_string");
+ const decoder=take(stringSource,"Error String::append_utf8("),fileText=takeConst(fileSource,"FileAccess::get_as_text").replace("FileAccess::get_as_text","FileAccess::legacy_get_as_text"),fileUtf8=takeConst(fileSource,"FileAccess::get_as_utf8_string");
  const prefix=String.raw`
 #include <algorithm>
 #include <cstdint>

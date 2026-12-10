@@ -3,11 +3,12 @@
 const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_process"),assert=require("node:assert/strict");
 const {body}=require("../v8-native-plan-admission-regression.cjs");
 module.exports=function runProjectionFixture(){
- const root=path.resolve(__dirname,"../.."),work=fs.mkdtempSync(path.join(root,".generated-checks/v8-node-state-projection/fixture-"));
- const settings=JSON.parse(fs.readFileSync(path.join(root,".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json"),"utf8").replace(/^\uFEFF/,""));
- let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;++i)install=path.dirname(install);
- const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",`call "${path.join(install,"Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`],{encoding:"utf8",windowsHide:true,windowsVerbatimArguments:true});assert.equal(setup.status,0,setup.stdout+setup.stderr);
- const env={...process.env};for(const line of setup.stdout.split(/\r?\n/)){const at=line.indexOf("=");if(at>0)env[line.slice(0,at)]=line.slice(at+1);}
+ const root = path.resolve(__dirname, "../..");
+ const parent = path.join(root, ".generated-checks/v8-node-state-projection");
+ fs.mkdirSync(parent, {recursive: true});
+ const work = fs.mkdtempSync(path.join(parent, "fixture-"));
+ const {compileFlags} = require("./windows-v8-fixture-sdk.cjs").windowsV8FixtureSdk(root);
+ const {compiler, env} = require("./msvc-fixture-environment.cjs").resolveMsvcCompiler();
  const arena=fs.readFileSync(path.join(root,"native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp"),"utf8"),header=fs.readFileSync(path.join(root,"native/godottsx_runtime/backends/v8/v8_typed_object_arena.h"),"utf8");
  const mark="bool V8TypedObjectArena::query_and_apply_js_owned_node_state_in_valid_context(",start=arena.indexOf(mark),open=arena.indexOf("{",start);
  assert.ok(start>=0&&open>start);const production=(arena.slice(start,open)+body(arena,mark)).replace("V8TypedObjectArena::","ProjectionFixtureArena::").replaceAll("V8TypedObjectRecord","ProjectionFixtureRecord");
@@ -76,8 +77,8 @@ int main(){
 }
 `;
  const unit=path.join(work,"projection.cpp");fs.writeFileSync(unit,program,{flag:"wx"});
- for(const speed of [0,1]){const exe=path.join(work,"projection-"+speed+".exe");const args=["/nologo","/std:c++20","/EHsc","/utf-8","/O2","/MT","/DGODOTTSX_NATIVE_CALL_SPEED="+speed,"/I"+root,unit,"/Fo:"+path.join(work,"projection-"+speed+".obj"),"/Fe:"+exe];
-  const built=cp.spawnSync(settings.compilerExecutable,args,{cwd:work,env,encoding:"utf8",windowsHide:true,timeout:120000});fs.writeFileSync(path.join(work,"compile-"+speed+".json"),JSON.stringify({args,status:built.status,stdout:built.stdout,stderr:built.stderr},null,2));assert.equal(built.status,0,built.stdout+built.stderr);
+ for(const speed of [0,1]){const exe=path.join(work,"projection-"+speed+".exe");const args=["/nologo",...compileFlags,"/utf-8","/O2","/MT","/DGODOTTSX_NATIVE_CALL_SPEED="+speed,"/I"+root,unit,"/Fo:"+path.join(work,"projection-"+speed+".obj"),"/Fe:"+exe];
+  const built=cp.spawnSync(compiler,args,{cwd:work,env,encoding:"utf8",windowsHide:true,timeout:120000});fs.writeFileSync(path.join(work,"compile-"+speed+".json"),JSON.stringify({args,status:built.status,stdout:built.stdout,stderr:built.stderr},null,2));assert.equal(built.status,0,built.stdout+built.stderr);
   const ran=cp.spawnSync(exe,[],{cwd:work,encoding:"utf8",windowsHide:true,timeout:30000});fs.writeFileSync(path.join(work,"run-"+speed+".json"),JSON.stringify({status:ran.status,stdout:ran.stdout,stderr:ran.stderr},null,2));assert.equal(ran.status,0,ran.stdout+ran.stderr);process.stdout.write(ran.stdout);
  }
  console.log("Projection fixture retained: "+work);

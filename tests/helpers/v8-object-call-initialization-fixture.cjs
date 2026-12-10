@@ -39,6 +39,7 @@ struct V8TypedObjectRecord { bool active=true; uint32_t epoch=3,generation=7,cla
 class V8TypedObjectArena {
  public:
  bool valid=true;
+ bool prove_wrapper_token_address(const V8TypedReceiverTokenSnapshot &, V8TypedCallbackAddressProof *proof, uint32_t) const { assert(proof == nullptr); return false; }
  bool resolve_record_pointer_pair(V8TypedObjectRecord*,uint32_t,uint32_t,V8TypedResolveRole,ValidatedV8TypedReceiver&,V8TypedObjectRecord*,uint32_t,uint32_t,V8TypedResolveRole,ValidatedV8TypedReceiver&,...);
  bool resolve_record_pointer(V8TypedObjectRecord*,uint32_t,uint32_t,ValidatedV8TypedReceiver&,V8TypedResolveRole,...);
 };
@@ -96,12 +97,10 @@ int main(){
 }
 `;
  const work=fs.mkdtempSync(path.join(root,".generated-checks/v8-object-call-initialization-"));
- const settings=JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json").replace(/^\uFEFF/,""));
- let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;i++)install=path.dirname(install);
- const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",`call "${path.join(install,"Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`],{encoding:"utf8",windowsHide:true,windowsVerbatimArguments:true});assert.equal(setup.status,0);
- const env={...process.env};for(const line of setup.stdout.split(/\r?\n/)){const at=line.indexOf("=");if(at>0)env[line.slice(0,at)]=line.slice(at+1);}
+ const {compileFlags} = require("./windows-v8-fixture-sdk.cjs").windowsV8FixtureSdk(root);
+ const {compiler, env} = require("./msvc-fixture-environment.cjs").resolveMsvcCompiler();
  const file=path.join(work,"contract.cpp");fs.writeFileSync(file,program,{flag:"wx"});const runs=[];
- for(const speed of [0,1]){const exe=path.join(work,`contract-${speed}.exe`),args=["/nologo","/std:c++20","/EHsc","/utf-8","/O2","/MT","/DGODOTTSX_NATIVE_CALL_SPEED="+speed,"/I"+root,file,"/Fo:"+path.join(work,`contract-${speed}.obj`),"/Fe:"+exe];const build=cp.spawnSync(settings.compilerExecutable,args,{cwd:work,env,windowsHide:true,encoding:"utf8",timeout:60000});fs.writeFileSync(path.join(work,`compile-${speed}.json`),JSON.stringify({args,status:build.status,stdout:build.stdout,stderr:build.stderr},null,2));assert.equal(build.status,0,build.stdout+build.stderr);
+ for(const speed of [0,1]){const exe=path.join(work,`contract-${speed}.exe`),args=["/nologo",...compileFlags,"/utf-8","/O2","/MT","/DGODOTTSX_NATIVE_CALL_SPEED="+speed,"/I"+root,file,"/Fo:"+path.join(work,`contract-${speed}.obj`),"/Fe:"+exe];const build=cp.spawnSync(compiler,args,{cwd:work,env,windowsHide:true,encoding:"utf8",timeout:60000});fs.writeFileSync(path.join(work,`compile-${speed}.json`),JSON.stringify({args,status:build.status,stdout:build.stdout,stderr:build.stderr},null,2));assert.equal(build.status,0,build.stdout+build.stderr);
   const run=cp.spawnSync(exe,[],{cwd:work,windowsHide:true,encoding:"utf8",timeout:10000});fs.writeFileSync(path.join(work,`run-${speed}.json`),JSON.stringify({status:run.status,stdout:run.stdout,stderr:run.stderr},null,2));assert.equal(run.status,0,run.stdout+run.stderr);runs.push({speed,status:run.status,stdout:run.stdout});process.stdout.write(run.stdout);
  }
  const report={sourceSha256:sha(bindings),resolverSha256:sha(resolver),baselineResolverSha256:sha(baseline.replace("bool baseline_resolve(","bool resolve_v8_direct_object_tokens(")),runtimeLaunched:false,timingCollected:false,runs,work,limitation:"Actual production carrier declarations, defaults and resolver, with constructor-count instrumentation and controlled resolver/arena substitutes. Not live GC/threads or native-to-JS reentry."};fs.writeFileSync(path.join(work,"report.json"),JSON.stringify(report,null,2)+"\n");console.log("Object-call fixture retained: "+work);

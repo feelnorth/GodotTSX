@@ -72,6 +72,7 @@ const expectedScriptNames = [
   "test:source-chinese-readability",
   "test:v8-backend-bootstrap",
   "test:v8-call-safety",
+  "test:v8-compile-fixtures",
   "test:v8-const-method-refresh",
   "test:v8-container-receiver",
   "test:v8-container-receiver-speed",

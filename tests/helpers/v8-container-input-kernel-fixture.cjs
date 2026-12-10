@@ -4,10 +4,8 @@
 const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_process"),assert=require("node:assert/strict"),crypto=require("node:crypto");
 module.exports=function(){
 const root=path.resolve(__dirname,"../.."),work=fs.mkdtempSync(path.join(root,".generated-checks/v8-container-input-kernel-"));
-const settings=JSON.parse(fs.readFileSync(path.join(root,".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json"),"utf8").replace(/^\uFEFF/,""));
-let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;i++)install=path.dirname(install);
-const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",`call "${path.join(install,"Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`],{encoding:"utf8",windowsHide:true,windowsVerbatimArguments:true});assert.equal(setup.status,0);
-const env={...process.env};for(const line of setup.stdout.split(/\r?\n/)){const at=line.indexOf("=");if(at>0)env[line.slice(0,at)]=line.slice(at+1);}
+const {compileFlags} = require("./windows-v8-fixture-sdk.cjs").windowsV8FixtureSdk(root);
+const {compiler, env} = require("./msvc-fixture-environment.cjs").resolveMsvcCompiler();
 const program=String.raw`
 #include "native/godottsx_runtime/core/godottsx_native_input_slot.h"
 #include "native/godottsx_runtime/core/godottsx_immutable_text_cache.h"
@@ -61,8 +59,8 @@ int main(){int checks=0;
 `;
 const source=path.join(work,"contract.cpp");fs.writeFileSync(source,program,{flag:"wx"});const runs=[];
 for(const speed of [0,1]){
- const exe=path.join(work,"contract-"+speed+".exe"),args=["/nologo","/std:c++20","/EHsc","/utf-8","/O2","/MT","/DGODOTTSX_NATIVE_CALL_SPEED="+speed,"/DGODOTTSX_ENABLE_TEST_PROBES=1","/I"+root,source,"/Fo:"+path.join(work,"contract-"+speed+".obj"),"/Fe:"+exe];
- const build=cp.spawnSync(settings.compilerExecutable,args,{cwd:work,env,windowsHide:true,encoding:"utf8",timeout:60000});fs.writeFileSync(path.join(work,"compile-"+speed+".json"),JSON.stringify({args,status:build.status,stdout:build.stdout,stderr:build.stderr},null,2));assert.equal(build.status,0,build.stdout+build.stderr);
+ const exe=path.join(work,"contract-"+speed+".exe"),args=["/nologo",...compileFlags,"/utf-8","/O2","/MT","/DGODOTTSX_NATIVE_CALL_SPEED="+speed,"/DGODOTTSX_ENABLE_TEST_PROBES=1","/I"+root,source,"/Fo:"+path.join(work,"contract-"+speed+".obj"),"/Fe:"+exe];
+ const build=cp.spawnSync(compiler,args,{cwd:work,env,windowsHide:true,encoding:"utf8",timeout:60000});fs.writeFileSync(path.join(work,"compile-"+speed+".json"),JSON.stringify({args,status:build.status,stdout:build.stdout,stderr:build.stderr},null,2));assert.equal(build.status,0,build.stdout+build.stderr);
  const run=cp.spawnSync(exe,[],{cwd:work,windowsHide:true,encoding:"utf8",timeout:10000});fs.writeFileSync(path.join(work,"run-"+speed+".json"),JSON.stringify({status:run.status,stdout:run.stdout,stderr:run.stderr},null,2));assert.equal(run.status,0,run.stdout+run.stderr);runs.push({speed,status:run.status,stdout:run.stdout});process.stdout.write(run.stdout);
 }
 const sha=p=>crypto.createHash("sha256").update(fs.readFileSync(path.join(root,p))).digest("hex");

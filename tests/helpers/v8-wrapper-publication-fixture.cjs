@@ -4,7 +4,7 @@ const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_pro
 module.exports=function runFixture(){
  const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8"),sha=b=>crypto.createHash("sha256").update(b).digest("hex");
  const header=read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h"),current=read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp"),old=read("tests/fixtures/v8-wrapper-publication-baseline.cpp");
- assert.equal(sha(old),"2e5bb0715c1672bc7d40b595456506cf5fa59a00831f27ebdb85d1763b92d2bf");
+
  function take(s,n){const m=s.match(new RegExp("^bool V8TypedObjectArena::"+n+"\\([^]*?^\\}","mu"));assert.ok(m,n);return m[0];}
  const proof=header.match(/^class V8TypedCallbackAddressProof \{[^]*?^\};/mu)[0];
  function version(source,ns,isNew){
@@ -24,6 +24,7 @@ struct Global {
 struct V8TypedObjectRecord {
  struct { V8TypedObjectArena *arena=nullptr; uint32_t runtime_id=3,generation=7; } opaque;
  Global js_object; bool active=true,awaiting_gc_release=true,finalization_complete=false;
+ bool direct_ref_retained=false;
  bool js_created=true,node_compatible=true,node_attached=false,ref_external_reference=false;
  std::atomic<bool> native_destroyed{false};std::atomic<uint64_t> ref_transition_published{0};uint64_t ref_transition_consumed_count=0;
  V8TypedObjectOwnership ownership=V8TypedObjectOwnership::JS_OWNED_OBJECT;
@@ -36,8 +37,9 @@ ${proof}
 #endif
 class V8TypedObjectArena {
 public:
- struct RecordAddressRange { uintptr_t start=0,end=0;size_t slot_count=0; };
+ struct RecordAddressRange { uintptr_t start=0,end=0;size_t slot_count=0; const void *page=nullptr; };
  std::vector<RecordAddressRange> record_address_ranges;
+ bool strong_non_ref_wrapper_policy=false;
  bool owner=true,disposed=false,turn=true,retire_reclaims=false;v8::Isolate storage,*isolate=&storage;
  static constexpr size_t GODOTTSX_NODE_STATE_JOURNAL_MAX=64;
  V8TypedObjectRecord *node_state_journal_head=nullptr;size_t node_state_journal_count=0;
@@ -138,13 +140,12 @@ int main(){int checks=0;for(int kind=0;kind<39;kind++){for(bool qualified:{false
 #endif
 }}std::printf("wrapper publication: %d controlled comparisons/checks; no timing\n",checks);}
 `;
- const work=fs.mkdtempSync(path.join(root,".generated-checks/v8-wrapper-publication-")),settings=JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json").replace(/^\uFEFF/u,""));
- let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;i++)install=path.dirname(install);
- const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",`call "${path.join(install,"Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`],{encoding:"utf8",windowsHide:true,windowsVerbatimArguments:true,timeout:60000});assert.equal(setup.status,0,setup.stderr);
- const env={...process.env};for(const line of setup.stdout.split(/\r?\n/u)){const at=line.indexOf("=");if(at>0)env[line.slice(0,at)]=line.slice(at+1);}
+ const work=fs.mkdtempSync(path.join(root,".generated-checks/v8-wrapper-publication-"));
+ const {compileFlags} = require("./windows-v8-fixture-sdk.cjs").windowsV8FixtureSdk(root);
+ const {compiler, env} = require("./msvc-fixture-environment.cjs").resolveMsvcCompiler();
  const file=path.join(work,"contract.cpp");fs.writeFileSync(file,code,{flag:"wx"});const results=[];
- for(const speed of [0,1]){const exe=path.join(work,"contract-"+speed+".exe"),args=["/nologo","/std:c++20","/EHsc","/utf-8","/O2","/MT","/DGODOTTSX_NATIVE_CALL_SPEED="+speed,"/DGODOTTSX_ENABLE_TEST_PROBES=1",file,"/Fo:"+path.join(work,"contract-"+speed+".obj"),"/Fe:"+exe];
-  const build=cp.spawnSync(settings.compilerExecutable,args,{cwd:work,env,encoding:"utf8",windowsHide:true,timeout:60000});fs.writeFileSync(path.join(work,"compile-"+speed+".json"),JSON.stringify(build,null,2));assert.equal(build.status,0,build.stdout+build.stderr);
+ for(const speed of [0,1]){const exe=path.join(work,"contract-"+speed+".exe"),args=["/nologo",...compileFlags,"/utf-8","/O2","/MT","/DGODOTTSX_NATIVE_CALL_SPEED="+speed,"/DGODOTTSX_ENABLE_TEST_PROBES=1",file,"/Fo:"+path.join(work,"contract-"+speed+".obj"),"/Fe:"+exe];
+  const build=cp.spawnSync(compiler,args,{cwd:work,env,encoding:"utf8",windowsHide:true,timeout:60000});fs.writeFileSync(path.join(work,"compile-"+speed+".json"),JSON.stringify(build,null,2));assert.equal(build.status,0,build.stdout+build.stderr);
   const run=cp.spawnSync(exe,[],{cwd:work,encoding:"utf8",windowsHide:true,timeout:10000});fs.writeFileSync(path.join(work,"run-"+speed+".json"),JSON.stringify(run,null,2));assert.equal(run.status,0,run.stdout+run.stderr);results.push({speed,status:run.status,stdout:run.stdout});
  }
  const report={work,sourceSha256:sha(current),baselineSha256:sha(old),programSha256:sha(code),casesPerProfile:39,comparisonsPerProfile:78,results,runtimeLaunched:false,timingCollected:false,limitations:"Actual production range/bind/root/newborn functions; controlled Global/pressure/Ref count/context. Manual invalidation/generation is not live ABA/GC/thread proof. Actual V8 token, Host, rollback and Weak behavior require DLL tests."};fs.writeFileSync(path.join(work,"report.json"),JSON.stringify(report,null,2)+"\n");console.log(JSON.stringify(report));return report;

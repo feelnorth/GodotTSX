@@ -77,6 +77,7 @@ struct V8TypedReceiverTokenSnapshot {
 struct ValidatedV8TypedReceiver { V8TypedObjectRecord *record{}; Registry *registry{}; int class_id{}, engine_object_ptr{}; };
 struct V8TypedCallbackAddressProof {};
 struct V8TypedObjectArena {
+  uint32_t arena_runtime_id = 1;
   bool disposed = false;
   bool is_owner_thread() const { return true; }
   Registry *binding_registry() { return fault == Failure::registry ? nullptr : &registry; }

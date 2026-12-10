@@ -4,12 +4,8 @@
 const assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path"), cp = require("node:child_process"), crypto = require("node:crypto");
 module.exports = function runFusedContextFixture() {
   const root = path.resolve(__dirname, "../.."), work = fs.mkdtempSync(path.join(root, ".generated-checks/v8-fused-context-"));
-  const settings = JSON.parse(fs.readFileSync(path.join(root, ".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json"), "utf8").replace(/^\uFEFF/, ""));
-  let install = path.dirname(settings.compilerExecutable); for (let i = 0; i < 7; i++) install = path.dirname(install);
-  const setup = cp.spawnSync(process.env.ComSpec || "cmd.exe", ["/d", "/c", `call "${path.join(install, "Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`],
-    { encoding: "utf8", windowsHide: true, windowsVerbatimArguments: true });
-  assert.equal(setup.status, 0, setup.stdout + setup.stderr);
-  const env = { ...process.env }; for (const line of setup.stdout.split(/\r?\n/u)) { const at = line.indexOf("="); if (at > 0) env[line.slice(0, at)] = line.slice(at + 1); }
+  const {compileFlags} = require("./windows-v8-fixture-sdk.cjs").windowsV8FixtureSdk(root);
+  const {compiler, env} = require("./msvc-fixture-environment.cjs").resolveMsvcCompiler();
   const bindings = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"), "utf8");
   const header = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_object_arena.h"), "utf8");
   const take = (s, re) => { const m = re.exec(s); assert.ok(m); return m[0]; };
@@ -47,6 +43,7 @@ struct V8TypedObjectArena {
  GodotTSXObjectHostSessionV1 session=reinterpret_cast<void *>(uintptr_t(1));
  bool is_owner_thread() const { return owner; }
  bool owns_record(V8TypedObjectRecord *) const { return owned; }
+ bool can_skip_strong_non_ref_post_call_state_query(const V8TypedReceiverTokenSnapshot &) const { return false; }
  bool js_turn_journal_active() const { return journal; }
  const GodotTSXObjectHostV1 *engine_object_host_for_fused_call() const { return host; }
  GodotTSXObjectHostSessionV1 engine_object_host_session_for_fused_call() const { return session; }
@@ -127,8 +124,8 @@ int main() {
 }
 `;
   const unit = path.join(work, "fused.cpp"), exe = path.join(work, "fused.exe"); fs.writeFileSync(unit, program, { flag: "wx" });
-  const args = ["/nologo", "/std:c++20", "/EHsc", "/utf-8", "/O2", "/MT", "/I" + root, unit, "/Fo:" + path.join(work, "fused.obj"), "/Fe:" + exe];
-  const built = cp.spawnSync(settings.compilerExecutable, args, { cwd: work, env, windowsHide: true, encoding: "utf8", timeout: 60000 });
+  const args = ["/nologo", ...compileFlags, "/utf-8", "/O2", "/MT", "/I" + root, unit, "/Fo:" + path.join(work, "fused.obj"), "/Fe:" + exe];
+  const built = cp.spawnSync(compiler, args, { cwd: work, env, windowsHide: true, encoding: "utf8", timeout: 60000 });
   fs.writeFileSync(path.join(work, "compile.json"), JSON.stringify({ args, status: built.status, stdout: built.stdout, stderr: built.stderr }, null, 2));
   assert.equal(built.status, 0, built.stdout + built.stderr);
   const run = cp.spawnSync(exe, [], { cwd: work, windowsHide: true, encoding: "utf8", timeout: 10000 });

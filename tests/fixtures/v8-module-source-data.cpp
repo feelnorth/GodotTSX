@@ -52,7 +52,7 @@ struct JSON {
  static String stringify(const Variant&v){if(v.type==Variant::STRING)return stringify(String(v));if(v.type==Variant::PACKED_BYTE_ARRAY){String r("[");for(int64_t n=0;n<v.bytes.size();n++){if(n)r=r+",";r=r+String(std::to_string(v.bytes.ptr()[n]).c_str());}return r+"]";}return String(v);}
  static String stringify(const Dictionary&d){String s("{");bool first=true;for(const auto&[k,v]:d.items){if(!first)s=s+",";first=false;s=s+stringify(k)+":"+stringify(v);}return s+"}";}
 };
-struct V8TypedObjectArena {int depth=0;std::vector<std::string>events;void begin_js_turn(){++depth;events.push_back("begin");}void end_js_turn(){events.push_back("end");--depth;}};
+struct V8TypedObjectArena {int depth=0;std::vector<std::string>events;void begin_js_turn_fast(){++depth;events.push_back("begin");}void end_js_turn_fast(){events.push_back("end");--depth;}};
 /*PRODUCTION_SCOPE*/
 /*PRODUCTION_ENCODING*/
 /*PRODUCTION_STRING*/
@@ -63,6 +63,14 @@ struct V8Runtime {
  bool drain_pending_jobs(){++drains;arena.events.push_back("drain");if(drains==failDrainAt){last_error=make_error("safepoint-failed","injected");return false;}static_cast<v8::Isolate*>(isolate)->PerformMicrotaskCheckpoint();return true;}
  Dictionary make_error(const String&code,const String&message,const String&filename="")const{Dictionary d;d["ok"]=false;d["errorCode"]=code;d["message"]=message;d["filename"]=filename;d["engine"]="v8";return d;}
  String dictionary_to_json(const Dictionary&v)const{return JSON::stringify(v);}
+ bool debug_hook_enabled = false, memory_sample_dirty = false;
+ void *console_drain_script = nullptr;
+ uint64_t descriptor_epoch = 0;
+ void bump_descriptor_mutation_epoch() { ++descriptor_epoch; }
+ Dictionary make_exception_error(const String &code, const v8::TryCatch &caught, const String &filename) const {
+   return make_error(code, v8_string_to_godot(static_cast<v8::Isolate *>(isolate), caught.Exception()), filename);
+ }
+ String evaluate_internal(const String&,const String&,bool);
  String evaluate(const String&,const String&);Dictionary evaluate_checked(const String&,const String&);
  Dictionary set_global_json(const String&,const Dictionary&);Dictionary set_module_sources(const String&,const Dictionary&);
 };

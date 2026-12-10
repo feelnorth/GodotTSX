@@ -9,10 +9,29 @@ module.exports=function runAddressProofFixture(){
  const versions=[read("tests/fixtures/v8-callback-address-proof-baseline.cpp"),read(current+"v8_typed_object_arena.cpp")];
  const token=header.match(/^struct V8TypedReceiverTokenSnapshot \{[^]*?^\};/mu)[0],receiver=header.match(/^struct ValidatedV8TypedReceiver \{[^]*?^\};/mu)[0],role=header.match(/^enum class V8TypedResolveRole[^]*?^\};/mu)[0];
  const proof=header.match(/^class V8TypedCallbackAddressProof \{[^]*?^\};/mu)?.[0]||"class V8TypedCallbackAddressProof {};";
+ const pairContext=header.match(/^enum class V8TypedPairContext[^]*?^\};/mu)[0];
  const disposition=header.match(/^struct V8TypedCallPinDisposition \{[^]*?^\};/mu)?.[0]||"struct V8TypedCallPinDisposition {};";
- function code(s,ns){const hasProof=s.includes("V8TypedObjectArena::prove_callback_record_address(");const functions=names.map(n=>take(s,n));if(hasProof)functions.push(take(s,"prove_callback_record_address"));
+ function code(s,ns){const hasProof=s.includes("V8TypedObjectArena::prove_callback_record_address(");const split = s.includes("V8TypedObjectArena::resolve_record_pointer_pair_impl(");
+  const functions=names.filter(n=>!split || !["resolve_record_pointer_fields","resolve_record_pointer_pair"].includes(n)).map(n=>take(s,n));if(hasProof)functions.push(take(s,"prove_callback_record_address"));
   if(s.includes("V8TypedObjectArena::turn_pin_matches_admitted_record("))functions.push(take(s,"turn_pin_matches_admitted_record"));
   const declarations=functions.map(f=>f.slice(0,f.indexOf("{")).replace("V8TypedObjectArena::","").trim().replace(/V8TypedCallPinDisposition \*pin_disposition\b/u,"V8TypedCallPinDisposition *pin_disposition = nullptr").replace(/bool \*out_turn_pinned\b/u,"bool *out_turn_pinned = nullptr")+";").join("\n");
+  const extraDefinitions = [], extraDeclarations = [];
+  if (split) {
+    const fields = "resolve_record_pointer_fields_to", pair = "resolve_record_pointer_pair_impl";
+    for (const name of [fields, pair, "resolve_record_pointer_pair"]) {
+      const signature = header.match(new RegExp("^  bool " + name + "\\([^]*?\\) const;", "mu"));
+      assert.ok(signature, name);
+      extraDeclarations.push((name === pair ? "template <bool ProjectOutput>\n" : "") + signature[0]);
+    }
+    const inlineFields = header.match(/^  bool resolve_record_pointer_fields\([^]*?^  \}/mu);
+    assert.ok(inlineFields);
+    extraDeclarations.push(inlineFields[0]);
+    extraDefinitions.push("#if GODOTTSX_NATIVE_CALL_SPEED\n" + take(s, fields));
+    extraDefinitions.push("#if GODOTTSX_NATIVE_CALL_SPEED\ntemplate <bool ProjectOutput>\n" + take(s, pair));
+    const wrapper = s.indexOf("bool V8TypedObjectArena::resolve_record_pointer_pair(", s.indexOf(take(s, pair)) + take(s, pair).length);
+    assert.ok(wrapper >= 0);
+    extraDefinitions.push(take(s.slice(wrapper), "resolve_record_pointer_pair"));
+  }
   return `namespace ${ns} {\n`+String.raw`
 class Object; class GodotTSXTypedBindingRegistry; class V8TypedObjectArena; struct V8TypedObjectRecord;
 using GodotTSXEngineObjectV1=void *;
@@ -27,18 +46,23 @@ struct V8TypedObjectRecord { struct { V8TypedObjectArena *arena=nullptr; GodotTS
 };
 ${hasProof?proof:"class V8TypedCallbackAddressProof {};"}
 ${disposition}
+${pairContext}
 class V8TypedObjectArena {
 public:
  bool owner=true,disposed=false,runtime_epoch_exhausted=false,generation_exhausted=false; uint32_t arena_runtime_id=3;
  uint32_t js_turn_depth=1;
  GodotTSXTypedBindingRegistry *registry=reinterpret_cast<GodotTSXTypedBindingRegistry *>(uintptr_t(0x1000));
  enum class RecordValidationStage { FULL,CALLBACK_VALIDATED,TOKEN_VALIDATED };
- struct RecordAddressRange { uintptr_t start=0,end=0; size_t slot_count=0; };
+ struct RecordPageStorage {};
+ static constexpr size_t kRecordsPerPage=2;
+ struct RecordAddressRange { uintptr_t start=0,end=0; size_t slot_count=0; const RecordPageStorage *page=nullptr; };
  std::vector<RecordAddressRange> record_address_ranges;
  bool is_owner_thread() const { return owner; }
  bool js_turn_journal_active() const { return owner&&!disposed; }
+ ${extraDeclarations.join("\n")}
  ${declarations}
 };
+${extraDefinitions.join("\n")}
 ${functions.join("\n")}
 struct Result { bool pin=false,full=false,pair=false,post=false; uint32_t class_id=0,argument_class=0; bool output_empty=false; };
 Result exercise(int kind) {
@@ -96,11 +120,11 @@ int main(){for(int kind=0;kind<24;kind++){auto a=old_flow::exercise(kind);auto b
 }std::printf("callback address proof: 24 old-production differential cases; no timing, controlled arena\n");}
 `;
  const work=fs.mkdtempSync(path.join(root,".generated-checks/v8-callback-address-proof-"));
- const settings=JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json").replace(/^\uFEFF/u,""));let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;i++)install=path.dirname(install);
- const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",`call "${path.join(install,"Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`],{encoding:"utf8",windowsHide:true,windowsVerbatimArguments:true,timeout:60000});assert.equal(setup.status,0,setup.stderr);const env={...process.env};for(const line of setup.stdout.split(/\r?\n/u)){const at=line.indexOf("=");if(at>0)env[line.slice(0,at)]=line.slice(at+1);}
+ const {compileFlags} = require("./windows-v8-fixture-sdk.cjs").windowsV8FixtureSdk(root);
+ const {compiler, env} = require("./msvc-fixture-environment.cjs").resolveMsvcCompiler();
  const file=path.join(work,"contract.cpp"),exe=path.join(work,"contract.exe");fs.writeFileSync(file,program,{flag:"wx"});
- const args=["/nologo","/std:c++20","/EHsc","/utf-8","/O2","/MT","/DGODOTTSX_NATIVE_CALL_SPEED=1","/DGODOTTSX_ENABLE_TEST_PROBES=0",file,"/Fo:"+path.join(work,"contract.obj"),"/Fe:"+exe];
- const build=cp.spawnSync(settings.compilerExecutable,args,{cwd:work,env,encoding:"utf8",windowsHide:true,timeout:60000});fs.writeFileSync(path.join(work,"compile.json"),JSON.stringify({status:build.status,stdout:build.stdout,stderr:build.stderr},null,2));assert.equal(build.status,0,build.stdout+build.stderr);
+ const args=["/nologo",...compileFlags,"/utf-8","/O2","/MT","/DGODOTTSX_NATIVE_CALL_SPEED=1","/DGODOTTSX_ENABLE_TEST_PROBES=0",file,"/Fo:"+path.join(work,"contract.obj"),"/Fe:"+exe];
+ const build=cp.spawnSync(compiler,args,{cwd:work,env,encoding:"utf8",windowsHide:true,timeout:60000});fs.writeFileSync(path.join(work,"compile.json"),JSON.stringify({status:build.status,stdout:build.stdout,stderr:build.stderr},null,2));assert.equal(build.status,0,build.stdout+build.stderr);
  const run=cp.spawnSync(exe,[],{cwd:work,encoding:"utf8",windowsHide:true,timeout:10000});fs.writeFileSync(path.join(work,"run.json"),JSON.stringify(run,null,2));assert.equal(run.status,0,run.stdout+run.stderr);
  const report={work,sourceSha256:sha(versions[1]),baselineSha256:sha(versions[0]),programSha256:sha(program),cases:24,runtimeLaunched:false,timingCollected:false,run:{status:run.status,stdout:run.stdout},limitations:"Actual production address/context/full/pair/pin-admission/final-check bodies; controlled records and context. No live V8/GC/Host/native free/thread. Pin publication and cleanup are NOT modeled."};fs.writeFileSync(path.join(work,"report.json"),JSON.stringify(report,null,2)+"\n");console.log(JSON.stringify(report));return report;
 };

@@ -89,7 +89,7 @@ module.exports = function run({ out, badAlgorithm = null } = {}) {
   );
   edit(
     "bool is_owner_thread() const { return true; }",
-    "bool owner = true, runtime_epoch_exhausted = false, generation_exhausted = false;\n  Registry *registry = &::registry;\n  uint32_t arena_runtime_id = 1, js_turn_depth = 1;\n  mutable uint64_t callback_context_validation_count = 0;\n  bool is_owner_thread() const { return owner; }\n  bool callback_context_valid(uint32_t) const;\n  bool js_turn_journal_active() const;",
+    "bool owner = true, runtime_epoch_exhausted = false, generation_exhausted = false;\n  Registry *registry = &::registry;\n  uint32_t js_turn_depth = 1;\n  mutable uint64_t callback_context_validation_count = 0;\n  bool is_owner_thread() const { return owner; }\n  bool callback_context_valid(uint32_t) const;\n  bool js_turn_journal_active() const;",
   );
   edit(
     "Registry *binding_registry() { return fault == Failure::registry ? nullptr : &registry; }",

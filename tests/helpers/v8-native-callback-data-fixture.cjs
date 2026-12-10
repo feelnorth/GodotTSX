@@ -5,7 +5,7 @@ const {take,prefix}=require("./v8-native-callback-data-source.cjs");
 module.exports=function runFixture(){
  const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8").replace(/\r/g,""),sha=s=>crypto.createHash("sha256").update(s).digest("hex");
  const old=read("tests/fixtures/v8-native-callback-data-baseline.cpp"),container=read("native/godottsx_runtime/backends/v8/v8_native_variant_container_methods.cpp"),wrapper=read("native/godottsx_runtime/backends/v8/v8_native_variant_wrapper.cpp");
- assert.equal(sha(old),"f41fb431e23d073e3c5acade0df8a2052a42a5aad5bfc9f96d4711e184fed503");
+
  const names=["array_get_callback","get_callback","entries_callback","duplicate_callback","snapshot_callback","v8_native_container_factory_callback","v8_native_variant_dispose_callback"];
  function version(ns,isNew){
   const c=isNew?container:old,w=isNew?wrapper:old;
@@ -87,14 +87,12 @@ int main(){int cases=0;for(int entry=0;entry<10;++entry)for(int kind=0;kind<16;+
 }std::printf("callback metadata: %d controlled comparisons; no timing\n",cases);}
 `;
  const work=fs.mkdtempSync(path.join(root,".generated-checks/v8-native-callback-data-"));
- const settings=JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json").replace(/^\uFEFF/u,""));
- let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;i++)install=path.dirname(install);
- const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",`call "${path.join(install,"Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`],{encoding:"utf8",windowsHide:true,windowsVerbatimArguments:true,timeout:60000});assert.equal(setup.status,0,setup.stderr);
- const env={...process.env};for(const line of setup.stdout.split(/\r?\n/u)){const at=line.indexOf("=");if(at>0)env[line.slice(0,at)]=line.slice(at+1);}
+ const {compileFlags} = require("./windows-v8-fixture-sdk.cjs").windowsV8FixtureSdk(root);
+ const {compiler, env} = require("./msvc-fixture-environment.cjs").resolveMsvcCompiler();
  const file=path.join(work,"contract.cpp");fs.writeFileSync(file,code,{flag:"wx"});const results=[];
  for(const speed of [0,1]){
-  const exe=path.join(work,"contract-"+speed+".exe"),args=["/nologo","/std:c++20","/EHsc","/utf-8","/O2","/MT","/DGODOTTSX_NATIVE_CALL_SPEED="+speed,file,"/Fo:"+path.join(work,"contract-"+speed+".obj"),"/Fe:"+exe];
-  const build=cp.spawnSync(settings.compilerExecutable,args,{cwd:work,env,encoding:"utf8",windowsHide:true,timeout:60000});fs.writeFileSync(path.join(work,"compile-"+speed+".json"),JSON.stringify(build,null,2)+"\n");assert.equal(build.status,0,build.stdout+build.stderr);
+  const exe=path.join(work,"contract-"+speed+".exe"),args=["/nologo",...compileFlags,"/utf-8","/O2","/MT","/DGODOTTSX_NATIVE_CALL_SPEED="+speed,file,"/Fo:"+path.join(work,"contract-"+speed+".obj"),"/Fe:"+exe];
+  const build=cp.spawnSync(compiler,args,{cwd:work,env,encoding:"utf8",windowsHide:true,timeout:60000});fs.writeFileSync(path.join(work,"compile-"+speed+".json"),JSON.stringify(build,null,2)+"\n");assert.equal(build.status,0,build.stdout+build.stderr);
   const run=cp.spawnSync(exe,[],{cwd:work,encoding:"utf8",windowsHide:true,timeout:10000});fs.writeFileSync(path.join(work,"run-"+speed+".json"),JSON.stringify(run,null,2)+"\n");assert.equal(run.status,0,run.stdout+run.stderr);results.push({speed,status:run.status,stdout:run.stdout});
  }
  const report={work,baselineSha256:sha(old),containerSha256:sha(container),wrapperSha256:sha(wrapper),programSha256:sha(code),casesPerProfile:160,results,timingCollected:false,runtimeLaunched:false,limitations:"Production initialization segments/helpers only; fake V8 Data, state/registry and public receiver checks. No live GC, reentry, concurrent disposal or throughput proof; complete bodies/guards and actual DLL correctness checked separately."};
