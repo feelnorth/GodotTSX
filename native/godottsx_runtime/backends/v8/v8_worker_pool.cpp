@@ -1373,6 +1373,24 @@ void parallel_aot_group_thunk(void *userdata, uint32_t chunk_index) {
   }
 }
 
+void dispatch_parallel_aot_group(ParallelAotGroupContext &group) {
+  // 轻量逐元素内核在约 32K 个元素时才抵消线程池的提交和等待开销。
+  constexpr int32_t min_parallel_count = 32768;
+  const int32_t num_chunks = 1 + (group.total_count - 1) / group.grain_size;
+  if (group.total_count >= min_parallel_count && num_chunks > 1) {
+    if (WorkerThreadPool *pool = WorkerThreadPool::get_singleton()) {
+      const WorkerThreadPool::GroupID id = pool->add_native_group_task(
+          &parallel_aot_group_thunk, &group, num_chunks, std::min<int>(num_chunks, 16), true);
+      pool->wait_for_group_task_completion(id);
+      return;
+    }
+  }
+  // 即使在主线程执行，内核接收的 begin/end 和原来的分片完全一致。
+  for (int32_t chunk = 0; chunk < num_chunks; ++chunk) {
+    parallel_aot_group_thunk(&group, static_cast<uint32_t>(chunk));
+  }
+}
+
 void v8_native_aot_parallel_for_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
   v8::Isolate *isolate = args.GetIsolate();
   v8::Local<v8::Context> context = isolate->GetCurrentContext();
@@ -1397,7 +1415,7 @@ void v8_native_aot_parallel_for_callback(const v8::FunctionCallbackInfo<v8::Valu
     return;
   }
   if (grain_size <= 0) {
-    grain_size = std::max<int32_t>(64, (total_count + 15) / 16);
+    grain_size = std::max<int32_t>(64, 1 + (total_count - 1) / 16);
   }
 
   const int base_argc = args.Length() - 4;
@@ -1416,7 +1434,6 @@ void v8_native_aot_parallel_for_callback(const v8::FunctionCallbackInfo<v8::Valu
     }
   }
 
-  const int32_t num_chunks = (total_count + grain_size - 1) / grain_size;
   ParallelAotGroupContext group_ctx;
   group_ctx.dispatch = aot_lease.dispatch;
   group_ctx.host_api = aot_lease.host_api;
@@ -1427,20 +1444,7 @@ void v8_native_aot_parallel_for_callback(const v8::FunctionCallbackInfo<v8::Valu
   group_ctx.base_args = base_ptr;
   group_ctx.base_argc = base_argc;
 
-  WorkerThreadPool *wtp = WorkerThreadPool::get_singleton();
-  if (wtp != nullptr && num_chunks > 1) {
-    const WorkerThreadPool::GroupID gid = wtp->add_native_group_task(
-        &parallel_aot_group_thunk,
-        &group_ctx,
-        num_chunks,
-        std::min<int>(num_chunks, 16),
-        true);
-    wtp->wait_for_group_task_completion(gid);
-  } else {
-    for (int32_t c = 0; c < num_chunks; ++c) {
-      parallel_aot_group_thunk(&group_ctx, static_cast<uint32_t>(c));
-    }
-  }
+  dispatch_parallel_aot_group(group_ctx);
 
   if (group_ctx.any_failed.load(std::memory_order_relaxed)) {
     isolate->ThrowException(v8::Exception::Error(v8::String::NewFromUtf8Literal(isolate, "E_753")));

@@ -8,7 +8,7 @@ GodotTSX 提供两套针对不同工作负载设计的多线程 API，在 Window
 
 | 接口 | 适用场景 | 执行模型 | 数据传递方式 |
 | :--- | :--- | :--- | :--- |
-| **`parallelFor(kernel, buf, count, ...args)`** | 每帧需在当前帧内同步算完的大规模数组/粒子/避障迭代（搭配 `*.aot.ts` 核函数） | 基于 Godot 原生 `WorkerThreadPool` 多核并行分片 | 原地直接读写传入的 `TypedArray`，**0 拷贝、0 GC** |
+| **`parallelFor(kernel, buf, count, ...args)`** | 每帧需在当前帧内同步算完的大规模数组/粒子/避障迭代（搭配 `*.aot.ts` 核函数） | V8 原生核在数量低于 32,768 时由主线程按原分片执行，达到阈值的多分片工作交给 Godot `WorkerThreadPool` | 原地读写传入的 `TypedArray` |
 | **`runTaskAsync([opts,] kernel, ...args)`** | 耗时数毫秒以上的重度纯数值计算（如全图寻路、物理预计算），不希望卡顿主线程帧率 | 原生工作线程异步执行，返回 `Promise` 在主线程完成 | 自动固定 `TypedArray` 底层内存，**0 拷贝** |
 | **`WorkerPool.run([opts,] fn, ...args)`** | 需要处理复杂 JS 对象、JSON 解析、字符串处理或第三方库逻辑的后台任务 | 独立后台 JS 虚拟机实例池（多 Isolate / ContextGroup） | `SharedArrayBuffer` 共享，或 `WorkerPool.transfer()` 转移所有权 |
 

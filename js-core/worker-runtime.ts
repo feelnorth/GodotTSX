@@ -1228,8 +1228,8 @@ export async function loadWasmAotModule(
 }
 
 /**
- * Executes a `*.aot.ts` data-parallel kernel synchronously across all CPU cores on Godot's native
- * `WorkerThreadPool` (`add_native_group_task`) with **zero memory copies** (`0` GC, sub-millisecond same-frame completion),
+ * Runs a native `*.aot.ts` range kernel synchronously on the input buffer. V8 runs small
+ * ranges on the calling thread and submits larger ranges to Godot's `WorkerThreadPool`,
  * or dispatches to compiled `Wasm SIMD` on Web / WeChat / Douyin Minigame when installed.
  */
 export function parallelFor<TBuf extends AotBufferView, TArgs extends readonly AotKernelArg[]>(
