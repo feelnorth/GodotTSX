@@ -11,6 +11,7 @@ const {
 const root = path.resolve(__dirname, "..");
 const {inspectCurrentValidationHost} = require("./helpers/v8-validation-host.cjs");
 const {inspectOfficialWindowsTemplate} = require("../tools/windows-v8-public-gdextension/verify-official-template.cjs");
+require("./official-godot-receipts-regression.cjs").runReceiptRegression(false);
 for (const inspect of [inspectCurrentValidationHost, inspectOfficialWindowsTemplate]) {
   const missing = path.join(root, ".generated-checks", "missing-official-godot", "missing.exe");
   assert.throws(() => inspect(missing), error => error.message.includes(missing));

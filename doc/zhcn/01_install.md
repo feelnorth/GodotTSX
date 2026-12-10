@@ -12,6 +12,19 @@
 - **Node.js**：`v20.0.0` 或更高版本（用于运行 TypeScript 编译器与 `godottsx-cli` 构建工具）
 - **代码编辑器**：推荐使用 **Visual Studio Code**（支持智能补全与一键 `F5` 断点调试）
 
+在 Windows 上运行仓库的产品测试时，还需要验证编辑器和发版模板。下载以下两个官方文件，放到仓库的 `.tools/godot-standard-4.6.2/` 目录。[Godot 4.6.2 官方下载](https://godotengine.org/download/archive/4.6.2-stable/)
+
+| 发行包 | 安装位置 |
+| --- | --- |
+| `Godot_v4.6.2-stable_win64.exe.zip` | 将 `Godot_v4.6.2-stable_win64.exe` 解压到 ZIP 所在目录。 |
+| `Godot_v4.6.2-stable_export_templates.tpz` | 在 Godot 编辑器的导出模板管理器中安装此文件，确认 `%APPDATA%/Godot/export_templates/4.6.2.stable/windows_release_x86_64.exe` 存在。 |
+
+在仓库根目录运行以下命令生成准入回执。生成器校验本地完整发行包的 SHA512，并核对包内条目与已安装文件的 SHA256。已经安装并移除归档时，生成器可从官方发行包按范围读取相应条目。重复运行会更新 `.generated-checks/official-godot-4.6.2/` 中的回执。
+
+```powershell
+node tools/windows-v8-public-gdextension/official-godot-receipts.cjs
+```
+
 ---
 
 ## 2. 接入 Godot 项目

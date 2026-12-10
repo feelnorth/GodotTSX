@@ -5,7 +5,7 @@ const sha=file=>crypto.createHash("sha256").update(fs.readFileSync(file)).digest
 const host=require("../../tests/helpers/v8-validation-host.cjs").inspectCurrentValidationHost();
 assert.equal(host.validationHostKind,"official-gdextension");
 const demo=JSON.parse(fs.readFileSync(path.join(base,"demo.json"),"utf8"));assert.equal(demo.status,0);assert.ok(demo.report);assert.deepEqual(demo.report.diagnostics,[]);
-const template=JSON.parse(fs.readFileSync(path.join(base,"official-export-template.json"),"utf8"));assert.equal(template.passed,true);assert.equal(sha(template.installedPath),template.officialEntrySha256);
+const template=require("./verify-official-template.cjs").inspectOfficialWindowsTemplate().commonHostProvenance;
 assert.equal(sha(path.join(project,"addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll")),demo.dllSha256);
 assert.ok(!fs.existsSync(out));fs.mkdirSync(out);
 function run(executable,args,name){
