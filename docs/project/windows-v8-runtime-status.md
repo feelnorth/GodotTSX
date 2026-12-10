@@ -2,7 +2,7 @@
 
 **当前执行约束（93.220，2026-10-30）：** 用户明确要求“不到万不得已，不要自行编译godot引擎，尽量使用GDExtension 接口”。官方 Godot 编辑器／官方导出模板＋公开 GDExtension 为默认交付路线；93.221已完成b947功能迁移。旧“只允许 engine-object-host-v1／engine-typed-host-required、禁止 stock”的路线指令被取代；c88a保留为定制Host历史基线。仅在证明公开接口无法满足不可放弃要求后，提出最小引擎例外并取得用户针对性批准；不得凭旧构建许可、测量便利或性能数字自行重编引擎。见[纯 GDExtension 审查](godottsx-stock-gdextension-feasibility-audit-2026-10-30.md)。
 
-当前产物：93.346（2026-12-09）。Windows V8 speed 的 release SHA256 为 `c540e9e7967af8efda8c7b15ddb2281051414fb1733425cd214e62a155a13f68`，test-probes 为 `36b5a70884e7e50378459b12d26324b14929cb4600cb5be0716df44ee9edf6e1`，两者 sourceFingerprint 均为 `fcdef5db764981be09f047f01141535a4623b5577c28a58866a085d25717214c`。本轮重编和安装见文末 93.346。
+当前产物：93.347（2026-12-10）。Windows V8 speed 的 release SHA256 为 `a8c7011b75c43b39b28bab5bc8d68ded83a14e498ad2814467a613ef6905903f`，test-probes 为 `c0041ff383c28c9fafa158f81630ccdc52eac57770b1f2a262b639d13853e979`，两者 sourceFingerprint 均为 `d749e6c8e5deda4b9a4bd618febcac360cf964ce430f5ea958f0729a7d8a0bbf`。本轮重编和安装见文末 93.347。
 
 当前综合商业结论：**实测（93.290，原报告器汇总锁定基线 `d6662409` 正式性能与 30 分钟长稳，不转授重编后的 `d7f9d5e7`）：** `.generated-checks/windows-v8-canonical-commercial/combined-d6662409-20261129/combined-canonical-report.json`（SHA256 `f95d32f06e7ff3f0eedee5b20032f5c3b5b6f43fe05c1a7777c1901d09c4479c`），canonicalMechanismMatrixClosed=true、commercialWorkloadsClosed=true、windowsCanonicalPerformanceClosed=true、longSessionAbsoluteMemoryClosed=true、windowsCanonicalCommercialClosed=true、runtimeModificationAllowed=false、finalCommercialClaimAllowed=false、crossPlatformSynchronizationAllowed=false，`blockers=[]`（零阻断项）。原性能采样报告不回写；本结论严格归属归档于 `.generated-checks/sealed-baseline-d6662409-20261130/` 的 `d6662409` `release` 公开 GDExtension 产物及独立套件 `artifacts/windows-v8-public-gdextension/20261129-d6662409/GodotTSX-d6662409-GDExtension-Windows-x64.zip`（SHA256 `937e9274621111db0dec5bec55add36f3c116a570b355b984fafafabb1b45fee`），不自动授权修改 `main@c17d2846`。
 
@@ -28149,3 +28149,8 @@ canonical performance、长期资格和最终商业声明仍为 false。
   - H1 按 selection 选中的 `speed` 同步。10 个产物副本及其 provenance 与构建来源一致，22 份 SDK 类型文件逐个匹配。
   - 93.189 对首用 receiver 的零 lease 合同已由 93.281 的复用准入设计取代，测试改为检查现行合同。
   - B 批商业安全门禁由审核者在 `cd2fefbd` 运行，退出 0。C 批 R3 待审核者运行。[C 批记录](../../fix-batch-c-report-2026-12-09.md)
+
+- **`93.347`（2026-12-10，C16 帧级安全检查、E5 终审修正与 P3 帧时间实测）**
+  - **实测（C16 与 P3）：** 去掉 C++20 `@gdclass` 实例 `call_func`、`notification_func` 每次调用的周期性安全扫描计数，保留 `godottsx_is_shipping_security_tripped()` 与语言帧级周期扫描。最后一次原生改动为 `b68a0aea`（合并 E5 补充三生成器缓存点计数 `eea1c77b`、补充五 `invocation_lease_valid` epoch 核对与补充七两个会话入口忙碌优先擦除顺序 `18bd910e`）。13 个原生产物统一重编并全部通过 `assertNativeRuntimeArtifactProvenance`，H1 的 10 个演示副本及 provenance 均已同步核对。在无构建或导出任务时实测 P3（1000 节点，200 帧配对样本）：主场景（读写 `position` 并调用 `translate`）帧间隔 p50/p95 为 C++20 `0.538 / 0.970 ms`、V8 `3.730 / 5.414 ms`；对照场景（`ticks += 1`）帧间隔 p50/p95 为 C++20 `0.053 / 0.121 ms`、V8 `3.166 / 5.895 ms`；两组 `--measure-only` 均退出 0。
+  - **实测（E3 与 E5）：** E3 的 Windows speed 发版 DLL 与 Android compact arm64 APK 内 SO 重新导出并逐个核对全部 65 个链接目标文件与基础发版库哈希。E5 删除全部反向补丁链与整份源码哈希锁，79 个静态源码测试在四份指定 C++ 文件末尾追加注释后全部通过。
+  - **未验证：** 本轮新产物未重跑原合同 25 场景正式对比基准（E1 需单次明确授权）与 30 分钟长稳；Android 真机无已连接 `adb` 设备；R3 商业安全门禁待审核者在最终提交上运行。[C 批交付报告](../../fix-batch-c-report-2026-12-09.md)
