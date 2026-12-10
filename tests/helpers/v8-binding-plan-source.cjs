@@ -415,12 +415,8 @@ function assertV8BindingPlanReport(report, runtimeVariant, bindingProfile = "com
     // the default profile its generated thunk still crosses the Engine Typed
     // Host; only the explicit direct profile also specializes the one-scalar
     // void family and bypasses Host for both generated scalar families.
-    const pinReuseCalls = runtimeVariant === "test-probes" && bindingProfile === "speed" &&
-      Object.hasOwn(phases[phase].after?.arena || {}, "receiverTurnPinAdmissionReuseCount")
-      ? delta(phase, "arena", "receiverTurnPinAdmissionReuseCount")
-      : 0;
     const zeroArgBorrowedObjectCalls =
-      bindingProfile === "speed" && phase === "identity" && pinReuseCalls > 0
+      bindingProfile === "speed" && phase === "identity"
         ? BINDING_PLAN_ITERATIONS
         : 0;
     const generatedDirectCalls = bindingProfile === "speed"
@@ -494,12 +490,21 @@ function assertV8BindingPlanReport(report, runtimeVariant, bindingProfile = "com
       assert.equal(delta(phase, "arena", "recordContextValidationCount"), bindingProfile === "speed" ? 0 : expectedCalls,
         "speed 复用本次 callback 上下文，receiver membership/generation 仍保留；compact 维持原一次上下文校验。");
       if (bindingProfile === "speed" && !directEngineCalls) {
+        const expectedPinReuseCalls = phase === "ordinary"
+          ? BINDING_PLAN_ITERATIONS * 4
+          : BINDING_PLAN_ITERATIONS - 2;
+        const expectedCanonicalResolves = expectedCalls - expectedPinReuseCalls;
         assert.equal(
-          delta(phase, "arena", "receiverResolveCount") + pinReuseCalls,
-          expectedCalls,
+          delta(phase, "arena", "receiverTurnPinAdmissionReuseCount"),
+          expectedPinReuseCalls,
+          "speed test-probes 必须暴露并精确匹配已验证 turn-pin 复用准入次数。",
+        );
+        assert.equal(
+          delta(phase, "arena", "receiverResolveCount"),
+          expectedCanonicalResolves,
           "每个普通 receiver 恰好执行一次 canonical 准入或已验证 turn-pin 复用准入，不得跳过或重复准入。",
         );
-        const expectedPins = phase === "identity" && pinReuseCalls > 0 ? 2 : 1;
+        const expectedPins = phase === "identity" ? 2 : 1;
         assert.equal(delta(phase, "arena", "receiverTurnPinAcquireCount"), expectedPins,
           "一次准入仍须保留原turn pin，不能退化为每调用重新保活。");
         assert.equal(delta(phase, "arena", "receiverTurnPinReleaseCount"), expectedPins,
@@ -515,6 +520,12 @@ function assertV8BindingPlanReport(report, runtimeVariant, bindingProfile = "com
       assert.equal(delta(phase, "arena", "nodeTokenAddressLookupCount"), bindingProfile === "speed" ? 0 : expectedCalls);
       assert.equal(delta(phase, "arena", "nodePostCallKnownAddressCount"), 0,
         "普通调用 post-call 只保留 generation/ABA liveness proof，不执行 ownership state query。");
+    } else {
+      assert.equal(
+        Object.hasOwn(phases[phase].after.arena, "receiverTurnPinAdmissionReuseCount"),
+        false,
+        "release 不得暴露 turn-pin 复用准入探针计数。",
+      );
     }
   }
   assert.equal(phases.rejected?.result?.ok, true);
