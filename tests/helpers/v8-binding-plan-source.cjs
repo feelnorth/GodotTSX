@@ -415,10 +415,18 @@ function assertV8BindingPlanReport(report, runtimeVariant, bindingProfile = "com
     // the default profile its generated thunk still crosses the Engine Typed
     // Host; only the explicit direct profile also specializes the one-scalar
     // void family and bypasses Host for both generated scalar families.
+    const pinReuseCalls = runtimeVariant === "test-probes" && bindingProfile === "speed" &&
+      Object.hasOwn(phases[phase].after?.arena || {}, "receiverTurnPinAdmissionReuseCount")
+      ? delta(phase, "arena", "receiverTurnPinAdmissionReuseCount")
+      : 0;
+    const zeroArgBorrowedObjectCalls =
+      bindingProfile === "speed" && phase === "identity" && pinReuseCalls > 0
+        ? BINDING_PLAN_ITERATIONS
+        : 0;
     const generatedDirectCalls = bindingProfile === "speed"
       ? (directEngineCalls
         ? zeroArgScalarCalls + singleScalarArgVoidCandidates
-        : zeroArgScalarCalls)
+        : zeroArgScalarCalls) + zeroArgBorrowedObjectCalls
       : 0;
     const genericNativeCalls = expectedCalls - generatedDirectCalls;
     const expectedHostCalls = directEngineCalls && bindingProfile === "speed"
@@ -486,12 +494,12 @@ function assertV8BindingPlanReport(report, runtimeVariant, bindingProfile = "com
       assert.equal(delta(phase, "arena", "recordContextValidationCount"), bindingProfile === "speed" ? 0 : expectedCalls,
         "speed 复用本次 callback 上下文，receiver membership/generation 仍保留；compact 维持原一次上下文校验。");
       if (bindingProfile === "speed" && !directEngineCalls) {
-        assert.equal(delta(phase, "arena", "receiverResolveCount"), expectedCalls,
-          "18.48: 每个普通receiver执行一次canonical准入；不能以pin跳过，也不允许完整resolver重复准入。");
-        // ordinary uses one receiver. In identity, getChild(0) takes the
-        // primitive-argument entry (lease only, no first pin publication),
-        // while child.getParent() publishes the single child turn pin.
-        const expectedPins = 1;
+        assert.equal(
+          delta(phase, "arena", "receiverResolveCount") + pinReuseCalls,
+          expectedCalls,
+          "每个普通 receiver 恰好执行一次 canonical 准入或已验证 turn-pin 复用准入，不得跳过或重复准入。",
+        );
+        const expectedPins = phase === "identity" && pinReuseCalls > 0 ? 2 : 1;
         assert.equal(delta(phase, "arena", "receiverTurnPinAcquireCount"), expectedPins,
           "一次准入仍须保留原turn pin，不能退化为每调用重新保活。");
         assert.equal(delta(phase, "arena", "receiverTurnPinReleaseCount"), expectedPins,

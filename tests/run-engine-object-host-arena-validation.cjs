@@ -22,7 +22,18 @@ assert.ok(profileArguments.length <= 2 && new Set(profileArguments).size === pro
 assert.ok(profileArguments.filter(value => value.startsWith("--binding-profile=")).length <= 1);
 const bindingProfile = profileArguments.find(value => value.startsWith("--binding-profile="))?.slice("--binding-profile=".length) || "compact";
 const commonHostRequested = profileArguments.includes("--common-host");
-const officialHostRequested = Boolean(process.env.GODOTTSX_OFFICIAL_GODOT_BIN);
+const defaultOfficialGodotPath = path.join(
+  root,
+  ".tools",
+  "godot-standard-4.6.2",
+  "Godot_v4.6.2-stable_win64.exe",
+);
+const selectedOfficialGodotBin = process.env.GODOTTSX_OFFICIAL_GODOT_BIN
+  ? path.resolve(root, process.env.GODOTTSX_OFFICIAL_GODOT_BIN)
+  : !commonHostRequested && fs.existsSync(defaultOfficialGodotPath)
+  ? defaultOfficialGodotPath
+  : null;
+const officialHostRequested = Boolean(selectedOfficialGodotBin);
 const expectedLifetimeBackend = officialHostRequested ? "public-gdextension-v1" : "engine-object-host-v1";
 assert.ok(!commonHostRequested || bindingProfile === "speed", "共同 Host arena 验证当前只接受活动 speed 产物。");
 const testProbeArtifact = windowsV8RuntimeArtifactDefinition(root, { testProbes: true, bindingProfile });
@@ -84,7 +95,7 @@ const releaseProvenance = JSON.parse(
   fs.readFileSync(releaseFreshness.provenance.provenancePath, "utf8"),
 );
 const commonHostAdmission = officialHostRequested
-  ? require("./helpers/v8-validation-host.cjs").inspectCurrentValidationHost()
+  ? require("./helpers/v8-validation-host.cjs").inspectCurrentValidationHost(selectedOfficialGodotBin)
   : commonHostRequested
   ? require("./helpers/v8-current-shared-host.cjs").inspectCurrentSpeedSharedHost()
   : null;
