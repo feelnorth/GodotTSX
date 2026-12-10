@@ -1,25 +1,36 @@
 "use strict";
 const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_process"),assert=require("node:assert/strict"),crypto=require("node:crypto");
 const ts=require("typescript"),{explicitMappings}=require("../tools/windows-v8-acceptance-package/kit/cli.cjs");
-const root=path.resolve(__dirname,".."),base=path.join(root,"artifacts/windows-v8-acceptance-package/20261030-01");
+const root=path.resolve(__dirname,".."),base=path.join(root,".generated-checks/v8-exception-location");
+const profile = process.argv.find(arg => arg.startsWith("--binding-profile="))?.split("=")[1] || "speed";
 const runtime=process.argv.includes("--test-probes")?"test-probes":"release";
-const dll=path.join(root,".generated-checks/native-runtime-speed/windows",runtime==="release"?"release-v8-speed":"release-v8-speed-test-probes","godottsx_runtime.dll");
-const kit=path.join(base,"GodotTSX-0390-Windows-x64"),host=path.join(kit,"bin/GodotHost.exe");
-const output=path.join(base,`native-errors-${runtime}-${Date.now()}-${process.pid}`),project=path.join(output,"project");
+const { windowsV8RuntimeArtifactDefinition, assertNativeRuntimeArtifactProvenance, windowsV8RuntimeBuildInputPaths } =
+  require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
+const def = windowsV8RuntimeArtifactDefinition(root, { bindingProfile: profile, testProbes: runtime === "test-probes" });
+const dll = def.artifactPath;
+const { commonHost } = require("./helpers/v8-validation-host.cjs").inspectCurrentValidationHost();
+const host = commonHost.realPath;
+const output=path.join(base,`native-errors-${profile}-${runtime}-${Date.now()}-${process.pid}`),project=path.join(output,"project");
 const hash=file=>crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 const write=(file,data)=>{fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,typeof data==="string"?data:JSON.stringify(data,null,2)+"\n");};
 const provenance=JSON.parse(fs.readFileSync(dll+".provenance.json","utf8"));assert.equal(hash(dll),provenance.artifactSha256);
-assert.equal(hash(host),"b6c6efe7184816b6a11e3f036460f41567835f6477d160ad7f2434a77e5945b9");
+assertNativeRuntimeArtifactProvenance({ root, ...def, expectedBuild: def.build, buildInputPaths: windowsV8RuntimeBuildInputPaths(root) });
+assert.equal(hash(host), commonHost.sha256);
 fs.mkdirSync(output,{recursive:true});
 fs.cpSync(path.join(root,"tools/windows-v8-acceptance-package/kit/starter"),project,{recursive:true});
-fs.cpSync(path.join(kit,"sdk/runtime"),path.join(project,"bundle"),{recursive:true});
+fs.appendFileSync(path.join(project, "project.godot"), "\n[godottsx]\ndebugger/auto_start_cdp=false\n");
+const sdkInput = path.join(output, "sdk-input");
+write(path.join(sdkInput, "entry.js"), '"use strict";\n');
+require("../tools/build-minigame-js-resources/build-minigame-js-resources.cjs").buildMiniGameJsResources({
+  root, sourceDir: sdkInput, outputDir: path.join(project, "bundle"), bindingProfile: profile, commercial: true,
+});
 write(path.join(project,".godot/extension_list.cfg"),"res://addons/godottsx_runtime/runtime.gdextension\n");
 write(path.join(project,".godot/global_script_class_cache.cfg"),"list=[]\n");
 const target=path.join(project,"addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll");fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(dll,target);
-const metadata=fs.readFileSync(path.join(project,"src/Player.ts"),"utf8").split("\n").slice(0,6).join("\n")+"\n";
-const source=metadata+`import { Label } from "godottsx/godot";
+const source=`import { gdclass, Label } from "godottsx/godot";
 import { other, deep } from "./Fault";
 const state = globalThis as any;
+@gdclass({ name: "Player", base: "Node3D", manifest: "res://bundle/godottsx.bundle.json", runtime: "../GodotTSXRuntime", lifecycle: ["start", "update", "dispose"] })
 export class Player {
   owner: any;
   start(context: any) {
@@ -63,9 +74,9 @@ export function deep(count: number): never {
 const sources={Player:source,Fault:fault,bootstrap:fs.readFileSync(path.join(project,"src/bootstrap.ts"),"utf8"),entry:fs.readFileSync(path.join(project,"src/entry.ts"),"utf8")};
 for(const[name,text]of Object.entries(sources)){
   write(path.join(project,`src/${name}.ts`),text);
-  const built=ts.transpileModule(text,{fileName:`${name}.ts`,compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.CommonJS,sourceMap:true,inlineSources:true}});
+  const built=ts.transpileModule(text,{fileName:`${name}.ts`,compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.CommonJS,experimentalDecorators:true,sourceMap:true,inlineSources:true}});
   write(path.join(project,`bundle/${name}.js`),built.outputText);
-  write(path.join(project,`bundle/${name}.js.map`),explicitMappings(JSON.parse(built.sourceMapText),`${name}.js`,`src/${name}.ts`));
+  write(path.join(project,`bundle/${name}.js.map`),explicitMappings(JSON.parse(built.sourceMapText),`${name}.js`,`src/${name}.ts`,0));
 }
 const {files}=require("../tools/windows-v8-acceptance-package/kit/cli.cjs");
 write(path.join(project,"bundle/godottsx.bundle.json"),{name:"native-exception-diagnostics",entry:"entry.js",moduleFormat:"commonjs",modules:files(path.join(project,"bundle")).filter(file=>file.endsWith(".js")).map(file=>path.relative(path.join(project,"bundle"),file).replace(/\\/g,"/")),sourceMaps:Object.keys(sources).map(name=>`${name}.js.map`),scripts:[{className:"Player",source:"res://src/Player.ts"}],runtimeContract:"godottsx-jsenv-v1",supportedBackends:["v8"]});
@@ -96,7 +107,7 @@ func _run() -> void:
   quit(0)
 `);
 const run=cp.spawnSync(host,["--headless","--path",project,"--script","res://run.gd"],{cwd:project,encoding:"utf8",windowsHide:true,timeout:90000,maxBuffer:16*1024*1024,
- env:{...process.env,APPDATA:path.join(output,"user-home")}});
+ env:{...process.env,GODOTTSX_INSPECTOR_PORT:"",GODOTTSX_EXPECTED_RUNTIME_ENGINE:"v8",APPDATA:path.join(output,"user-home")}});
 const text=(run.stdout||"")+(run.stderr||"");write(path.join(output,"output.log"),text);
 const line=text.split(/\r?\n/).find(line=>line.startsWith("native_exception_locations:"));const data=line?JSON.parse(line.slice("native_exception_locations:".length)):null;
 const report={passed:false,runtime,dllSha256:provenance.artifactSha256,hostSha256:hash(host),process:{status:run.status,error:run.error?String(run.error):null,signal:run.signal},data,formalBenchmark:false,timingCollected:false};

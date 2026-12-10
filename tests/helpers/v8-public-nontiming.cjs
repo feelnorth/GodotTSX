@@ -32,7 +32,7 @@ function stageBundle(project, bindingProfile = "speed") {
   }));
 }
 
-function verifyResults(report, variant, rounds, measureQueries) {
+function verifyResults(report, variant, rounds, measureQueries, bindingProfile) {
   assert.equal(report.rounds.length, rounds);
   for (const [round, results] of report.rounds.entries()) {
     assert.deepEqual(results.map(row => row.name), ALLOWED_SAMPLE_SCENARIOS);
@@ -56,9 +56,13 @@ function verifyResults(report, variant, rounds, measureQueries) {
   const counters = ["activeRecordCount", "callbackSlotActiveCount", "pendingGcReleaseCount",
     "pendingNativeDestroyCount", "pendingRefTransitionCount", "signalConnectionReleasePendingCount",
     "engineObjectHostLiveBindingCount", "variantRecords", "variantQueue"];
-  for (const key of ["receiverTurnPinCount", "exportedInstanceCacheCount"]) {
-    if (variant === "test-probes") counters.push(key);
-    else assert.equal(Object.hasOwn(report.teardown, key), false, "release 不应暴露探针：" + key);
+  const probes = variant === "test-probes";
+  for (const [key, published] of [
+    ["exportedInstanceCacheCount", probes],
+    ["receiverTurnPinCount", probes && bindingProfile === "speed"],
+  ]) {
+    if (published) counters.push(key);
+    else assert.equal(Object.hasOwn(report.teardown, key), false, bindingProfile + " " + variant + ": " + key);
   }
   for (const key of counters) assert.equal(report.teardown[key], 0, variant + " teardown: " + key);
 }
@@ -111,7 +115,7 @@ function runNonTimingSuite(rounds, args, {bindingProfile = "speed", measureQueri
     assert.equal(run.status, 0, log + "\n" + output.slice(-2400));
     assert.doesNotMatch(output, /^(?:SCRIPT ERROR:|ERROR:|Fatal error)/m);
     const report = JSON.parse(fs.readFileSync(path.join(project, "route-results.json"), "utf8"));
-    verifyResults(report, variant, rounds, measureQueries);
+    verifyResults(report, variant, rounds, measureQueries, bindingProfile);
     if (reference) assert.deepEqual(report.rounds, reference, "两个变体的逐轮业务结果不同");
     reference = report.rounds;
     summary.artifacts[variant] = { sha256: evidence.source.provenance.artifactSha256, teardown: report.teardown };

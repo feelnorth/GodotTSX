@@ -53,7 +53,7 @@ function create(project) {
 }
 
 // 将编译器的真实VLQ映射转成0390已经支持的显式映射；不在Native端猜行号。
-function explicitMappings(map, moduleName, sourceRelative) {
+function explicitMappings(map, moduleName, sourceRelative, wrapperLines = 2) {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
   let source = 0, originalLine = 0, originalColumn = 0;
   const result = [];
@@ -73,8 +73,9 @@ function explicitMappings(map, moduleName, sourceRelative) {
       if (values.length < 4) continue;
       source += values[1]; originalLine += values[2]; originalColumn += values[3];
       if (source !== 0) throw new Error("每个业务模块应映射到自己的TS源");
-      // Runtime的CommonJS loader采用Function(require,module,exports,source)，V8增加两行。
-      result.push({ generatedLine: line + 3, generatedColumn: generatedColumn + 1,
+      // The archived Function constructor contributes two lines. The current
+      // CommonJS loader places the wrapped source on its original line.
+      result.push({ generatedLine: line + 1 + wrapperLines, generatedColumn: generatedColumn + 1,
         source: `res://${sourceRelative}`, sourceLine: originalLine + 1, sourceColumn: originalColumn + 1 });
     }
   }

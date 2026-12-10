@@ -18,7 +18,7 @@ function main() {
     const options = parseArgs(process.argv.slice(2));
     const sourceDir = path.resolve(root, options.sourceDir || defaultSourceDir);
     const outputDir = path.resolve(root, options.outputDir || defaultOutputDir);
-    const expected = createExpectedNativeBundle({ sourceDir, outputDir });
+    const expected = createExpectedNativeBundle({ sourceDir, outputDir, bindingProfile: options.bindingProfile });
 
     if (options.check) {
       assertOutputFresh(outputDir, expected);
@@ -45,11 +45,15 @@ function parseArgs(args) {
       case "--out":
         options.outputDir = requireNext(args[++index], arg);
         break;
+      case "--binding-profile":
+        options.bindingProfile = requireNext(args[++index], arg);
+        if (!["compact", "speed"].includes(options.bindingProfile)) throw new Error("binding profile must be compact or speed");
+        break;
       case "--check":
         options.check = true;
         break;
       case "--help":
-        console.log("Usage: node tools/godot-native-js-resources/build-godot-native-js-resources.cjs [--src DIR] [--out DIR] [--check]");
+        console.log("Usage: node tools/godot-native-js-resources/build-godot-native-js-resources.cjs [--src DIR] [--out DIR] [--binding-profile compact|speed] [--check]");
         process.exit(0);
         break;
       default:
@@ -66,7 +70,7 @@ function requireNext(value, label) {
   return value;
 }
 
-function createExpectedNativeBundle({ sourceDir, outputDir }) {
+function createExpectedNativeBundle({ sourceDir, outputDir, bindingProfile }) {
   if (!fs.existsSync(sourceDir) || !fs.statSync(sourceDir).isDirectory()) {
     throw new Error(`native_js_source_dir_missing:${relative(sourceDir)}`);
   }
@@ -82,6 +86,7 @@ function createExpectedNativeBundle({ sourceDir, outputDir }) {
       sourceDir,
       outputDir: tempDir,
       commercial: true,
+      bindingProfile,
     });
     const files = collectFiles(tempDir)
       .filter(filePath => [".js", ".mjs", ".cjs"].includes(path.extname(filePath).toLowerCase()))
@@ -97,6 +102,7 @@ function createExpectedNativeBundle({ sourceDir, outputDir }) {
     const generatedModules = Array.from(new Set([...(sourceManifest.modules || []), ...buildResult.resources])).sort();
     const manifest = {
       ...sourceManifest,
+      ...(bindingProfile ? { bindingProfile } : {}),
       modules: generatedModules,
       runtimeContract: sourceManifest.runtimeContract || "godottsx-jsenv-v1",
       supportedBackends: Array.from(new Set([...(sourceManifest.supportedBackends || []), "quickjs-ng", "v8"])),
@@ -109,6 +115,7 @@ function createExpectedNativeBundle({ sourceDir, outputDir }) {
       sourceDir: normalize(path.relative(root, sourceDir)),
       outputDir: normalize(path.relative(root, outputDir)),
       mode: buildResult.mode,
+      ...(bindingProfile ? { bindingProfile } : {}),
       commercial: true,
       resources: files.map(file => file.relativePath),
       sourceManifestSha256: sha256Buffer(fs.readFileSync(sourceManifestPath)),

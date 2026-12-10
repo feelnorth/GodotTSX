@@ -173,3 +173,5 @@ npm run generate:godot-typed-bindings
 ```
 
 将 `tools/generate-godot-typed-bindings/fast-api-evidence.json` 一起提交。审核时可按其中的 commit、文件及行号核对每个方法的实现、字段和绑定。平时运行 `npm test` 只需仓库中的元数据。对照测量可以在启动前设置 `GODOTTSX_V8_FAST_API=0` 或 `1`，启用时仍逐项检查源码准入条件和当前引擎的 MethodBind。属性读取继续使用 Godot 的属性访问器。
+
+例如，开启实验后，热循环中的 `body.isFloorStopOnSlopeEnabled()` 可以命中原生方法快路径。按 SDK 声明区分原生方法和属性辅助函数。当前版本中 `node.processPriority` 与 `node.getProcessPriority()` 读取属性，`node.getProcessPriority2()` 调用 Godot 的 `get_process_priority` 方法。

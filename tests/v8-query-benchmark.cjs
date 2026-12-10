@@ -17,7 +17,9 @@ assert.ok(["compact", "speed"].includes(profile) && ["release", "shipping", "pro
 const base = path.join(root, ".generated-checks/v8-query-benchmark", profile + "-" + flavor);
 const project = path.join(base, "project"), shipping = flavor === "shipping";
 const hash = file => createHash("sha256").update(fs.readFileSync(file)).digest("hex");
-const queries = ["isFloorStopOnSlopeEnabled", "getProcessPriority", "getPlatformFloorLayers", "getFloorMaxAngle"];
+// The SDK also provides same-spelling property helper functions. For these
+// two engine methods the generator publishes the declared binding with a 2.
+const queries = ["isFloorStopOnSlopeEnabled", "getProcessPriority2", "getPlatformFloorLayers2", "getFloorMaxAngle"];
 const editor = inspectCurrentValidationHost().commonHost;
 const template = inspectOfficialWindowsTemplate().commonHost;
 const probes = flavor === "probes";
@@ -51,10 +53,12 @@ function probeSource() {
     '    for (let i = 0; i < hot.length; ++i) timed(hot[i], 30000, expected[i]);',
     '    for (let round = 0; round < 9; ++round) rounds.push(hot.map((read,i) => timed(read, 100000, expected[i])));',
     '    const native = node as any;',
-    '    if (native.processPriority !== -9) throw Error("getter control");',
+    '    if (native.processPriority !== -9 || native.getProcessPriority() !== -9 ||',
+    '        native.getPlatformFloorLayers() !== 4294967295) throw Error("getter control");',
     '    function caught(f: () => unknown): any { try { f(); return null; } catch(e) {',
     '      const err = e as Error; return [err.name, err.message, String(err.stack).split("\\n")[1]]; } }',
-    '    const traits = ["isOnFloor", "getProcessPriority", "getPlatformFloorLayers"].map(key => {',
+    '    const traits = ["isOnFloor", "getProcessPriority2", "getPlatformFloorLayers2",',
+    '      "getProcessPriority", "getPlatformFloorLayers"].map(key => {',
     '      const fn = native[key]; let p = native; while (p && !Object.hasOwn(p, key)) p = Object.getPrototypeOf(p);',
     '      const d = Object.getOwnPropertyDescriptor(p, key)!;',
     '      return { name: fn.name, length: fn.length, str: fn.toString(), intrinsic: Function.prototype.toString.call(fn),',
