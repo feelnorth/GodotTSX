@@ -1,6 +1,7 @@
 "use strict";
 // 独立读取实际新源；旧scope门的还原视图不能替代这里的新增证明。
-const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_process"),assert=require("node:assert/strict"),{load,root}=require("./helpers/current-v8-files.cjs"),{profile}=require("./helpers/v8-native-callback-data-source.cjs"),{take}=require("./helpers/v8-indexed-callback-source.cjs");
+const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict"),{load,root}=require("./helpers/current-v8-files.cjs"),{profile}=require("./helpers/v8-native-callback-data-source.cjs"),{take}=require("./helpers/v8-indexed-callback-source.cjs");
+function findNativeWordMatches(identifiers){const pattern=new RegExp("\\b(?:"+identifiers.map(item=>item.replace(/[.*+?^${}()|[\]\\]/gu,"\\$&")).join("|")+")\\b","u"),matched=[];function walk(dir){for(const entry of fs.readdirSync(dir,{withFileTypes:true})){const full=path.join(dir,entry.name);if(entry.isDirectory())walk(full);else if(entry.isFile()&&/\.(?:cpp|h|inc)$/u.test(entry.name)&&pattern.test(fs.readFileSync(full,"utf8")))matched.push(path.relative(root,full).replaceAll("\\","/"));}}walk(path.join(root,"native"));return matched.sort();}
 const names=["bool","int","float"],binding="v8_typed_bindings.cpp",arena="v8_typed_object_arena.cpp",header="v8_typed_object_arena.h";
 function verify(files=load(binding,arena,header)){
  const b=profile(files[binding],true).source,a=profile(files[arena],true).source,h=files[header].replace(/\r/g,"");
@@ -17,7 +18,7 @@ function verify(files=load(binding,arena,header)){
  assert.match(clear,/record->js_object == callback_receiver/);
  const {ordered}=require("./helpers/current-v8-files.cjs");
  ordered(destroy, ["RawDestroyAdmission::EXPLICIT_RECEIVER && callback_scope != nullptr", "active_direct_native_release = &direct_context;", "engine_object_host->destroy(", "active_direct_native_release = direct_context.previous;"]);assert.equal((h.match(/\*callback_scope = nullptr/gu)||[]).length,5,"不存入record或arena状态");
- const nativeNames=names.map(n=>"dispatch_v8_generated_zero_arg_"+n+"_callback"),paths=cp.execFileSync("rg",["-l","-w","-F",...nativeNames.flatMap(n=>["-e",n]),"native","-g","*.cpp","-g","*.h","-g","*.inc"],{cwd:root,windowsHide:true,encoding:"utf8"}).trim().split(/\r?\n/u).map(p=>p.replaceAll("\\","/")).sort();
+ const nativeNames=names.map(n=>"dispatch_v8_generated_zero_arg_"+n+"_callback"),paths=findNativeWordMatches(nativeNames);
  assert.deepEqual(paths,["native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp","native/godottsx_runtime/backends/v8/v8_typed_bindings.h","native/godottsx_runtime/generated/godot_v8_fast_bindings.cpp"]);
  const generated=fs.readFileSync(path.join(root,paths[2]),"utf8").replace(/\r/g,""),callbacks=[...generated.matchAll(/^void (jsb_v8_callback_zero_arg_(bool|int|float)_\w+)\(const v8::FunctionCallbackInfo<v8::Value> &args\) \{\n([\s\S]*?)^\}/gmu)];assert.equal(callbacks.length,3244);
  const references=new Map();for(const m of generated.matchAll(/\bjsb_v8_callback_zero_arg_(?:bool|int|float)_\w+\b/gu))references.set(m[0],(references.get(m[0])||0)+1);

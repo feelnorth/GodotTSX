@@ -3,7 +3,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
-const { execFileSync } = require("node:child_process");
 const { profile } = require("./helpers/v8-native-callback-data-source.cjs");
 
 const root = path.resolve(__dirname, "..");
@@ -193,25 +192,26 @@ for (const changed of [
 ]) {
   assert.throws(() => verify(changed), { code: "ERR_ASSERTION" });
 }
-const references = execFileSync(
-  "rg",
-  [
-    "--files-with-matches",
-    "--word-regexp",
-    "--fixed-strings",
-    ...Object.keys(baseline.nativeReferenceCounts).flatMap((n) => ["-e", n]),
-    "native",
-    "-g",
-    "*.cpp",
-    "-g",
-    "*.h",
-    "-g",
-    "*.inc",
-  ],
-  { cwd: root, encoding: "utf8", windowsHide: true, maxBuffer: 1048576 },
-)
-  .trim()
-  .split(/\r?\n/u);
+function findNativeWordMatches(identifiers) {
+  const escaped = identifiers.map((item) => item.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"));
+  const pattern = new RegExp(`\\b(?:${escaped.join("|")})\\b`, "u");
+  const matched = [];
+  function walk(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+      } else if (entry.isFile() && /\.(?:cpp|h|inc)$/u.test(entry.name)) {
+        if (pattern.test(fs.readFileSync(full, "utf8"))) {
+          matched.push(path.relative(root, full).replace(/\\/gu, "/"));
+        }
+      }
+    }
+  }
+  walk(path.join(root, "native"));
+  return matched.sort();
+}
+const references = findNativeWordMatches(Object.keys(baseline.nativeReferenceCounts));
 verifyReferenceFiles(references);
 assert.throws(
   () => verifyReferenceFiles([...references, "native/unreviewed.cpp"]),
