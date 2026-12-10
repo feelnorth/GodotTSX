@@ -13,7 +13,7 @@ const client = read("native/godottsx_runtime/core/godottsx_engine_typed_host_cli
 const runtime = read("native/godottsx_runtime/core/godottsx_runtime.cpp");
 const runtimeHeader = read("native/godottsx_runtime/core/godottsx_runtime.h");
 require("./engine-typed-host-vararg-regression.cjs").run();
-const moduleSource = require("./helpers/engine-typed-host-vararg-source.cjs").restoreHost(read("native/godottsx_engine_typed_host/engine_typed_host.cpp"));
+const moduleSource = read("native/godottsx_engine_typed_host/engine_typed_host.cpp").replace(/\r/g, "");
 const moduleConfig = read("native/godottsx_engine_typed_host/config.py");
 const moduleRegistration = read("native/godottsx_engine_typed_host/register_types.cpp");
 const runtimeSources = read("native/godottsx_runtime/build/scons/runtime_sources.py");
@@ -102,7 +102,9 @@ for (const field of [
   assert.match(runtime, new RegExp(`engine_typed_host_health\\["${field}"\\]`, "u"));
 }
 assert.match(runtime, /health\["engineTypedHost"\]\s*=\s*engine_typed_host_health/u);
-assert.match(runtimeHeader, /engine_typed_host_mode\s*=\s*"engine-typed-host-required"/u);
+assert.match(runtimeHeader, /engine_typed_host_mode\s*=\s*GODOTTSX_TYPED_HOST_MODE_NAME/u);
+const buildConfig = read("native/godottsx_runtime/core/godottsx_build_config.h");
+assert.match(buildConfig, /#define GODOTTSX_TYPED_HOST_MODE_NAME "public-gdextension"\s+#else[^]*?#define GODOTTSX_TYPED_HOST_MODE_NAME "engine-typed-host-required"\s+#endif/u);
 assert.match(runtime, /engine_typed_host_health\["required"\]\s*=\s*true/u);
 assert.doesNotMatch(`${runtimeHeader}\n${runtime}`, /stock-gdextension/u);
 assert.match(runtime, /bool GodotTSXRuntime::enforce_engine_typed_host_mode/u);
@@ -144,7 +146,9 @@ assert.match(moduleSource, /method->get_hash\(\)\s*!=\s*method_hash/u);
 assert.match(moduleSource, /method->get_argument_count\(\)\s*==\s*0/u);
 assert.match(moduleSource, /method->get_argument_count\(\)\s*==\s*1/u);
 assert.equal((moduleSource.match(/method->ptrcall\(/gu) || []).length, 8);
-assert.doesNotMatch(moduleSource, /method->call\(|validated_call\(|Variant\s+args/u);
+const varargBody = require("./helpers/current-cpp-definition.cjs").functionByName(moduleSource, "call_fixed_vararg_string_name");
+const ptrcallHost = moduleSource.replace(varargBody, "");
+assert.doesNotMatch(ptrcallHost, /method->call\(|validated_call\(|Variant\s+args/u);
 for (const signature of [
   "uint8_t call_bool_arg_void(",
   "uint8_t call_int_arg_void(",

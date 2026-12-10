@@ -4,6 +4,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { functionByName } = require("./helpers/current-cpp-definition.cjs");
 const { readRepositoryGeneratedTypedBindings } = require("./helpers/generated-typed-bindings-source.cjs");
 
 const root = path.resolve(__dirname, "..");
@@ -195,11 +196,18 @@ assert.doesNotMatch(
   "属性 Host 热链不得在 generated accessor 前物化 godot-cpp wrapper。",
 );
 assert.match(v8Bindings, /bool snapshot_trusted_v8_direct_property\(/u);
-assert.equal(
-  (v8Bindings.match(/snapshot_trusted_v8_direct_property\(/gu) || []).length,
-  5,
-  "native Variant getter/setter accessor 与 alias 必须共享可信单候选快路",
-);
+const propertyEntries = [
+  "v8_direct_typed_property_get", "v8_direct_typed_property_set",
+  "v8_direct_typed_property_get_function", "v8_direct_typed_property_set_function",
+];
+for (const name of propertyEntries) {
+  const entry = functionByName(v8Bindings, name);
+  assert.equal((entry.match(/snapshot_trusted_v8_direct_property\(/gu) || []).length, 1, name);
+}
+const trustedSetter = functionByName(v8Bindings, "try_execute_trusted_v8_direct_property_set");
+assert.match(trustedSetter, /if \(!snapshot_trusted_v8_direct_property\(\s*isolate, callback_data, expected_role, true, revalidated\) \|\|\s*revalidated\.property->flat_value_kind != flat_kind \|\|\s*revalidated\.property->flat_setter != flat_setter\)/u);
+// 四个入口各取一次快照，扁平值转换后再检查一次，加上函数定义共六处。
+assert.equal((v8Bindings.match(/snapshot_trusted_v8_direct_property\(/gu) || []).length, 6);
 
 assert.match(generator, /const ENGINE_TYPED_HOST_PROPERTY_DISPATCH = true/u);
 assert.match(

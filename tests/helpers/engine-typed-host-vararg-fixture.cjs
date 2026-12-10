@@ -2,14 +2,14 @@
 // 编译真实ABI、完整生产解析／调用／加载器。Engine类为有资源事件的
 // 替身，只证明这些控制流，不代替真实DLL、GC、引擎业务或性能。
 const fs = require("node:fs"), path = require("node:path"), cp = require("node:child_process"), assert = require("node:assert/strict");
-const source = require("./engine-typed-host-vararg-source.cjs");
+const { functionByName: take } = require("./current-cpp-definition.cjs");
 module.exports = function run() {
   const root = path.resolve(__dirname, "../.."), read = file => fs.readFileSync(path.join(root, file), "utf8");
   const host = read("native/godottsx_engine_typed_host/engine_typed_host.cpp"), client = read("native/godottsx_runtime/core/godottsx_engine_typed_host_client.cpp");
-  const resolve = source.take(host, "resolve_vararg_method"), call = source.take(host, "call_fixed_vararg_string_name");
-  const load = source.take(client, "load_engine_typed_host"), loadedStruct = /^struct LoadedEngineTypedHost \{[^]*?^\};/mu.exec(client)?.[0];
+  const resolve = take(host, "resolve_vararg_method"), call = take(host, "call_fixed_vararg_string_name");
+  const load = take(client, "load_engine_typed_host"), loadedStruct = /^struct LoadedEngineTypedHost \{[^]*?^\};/mu.exec(client)?.[0];
   assert.ok(loadedStruct);
-  const clientResolve = source.take(client, "godottsx_resolve_engine_typed_vararg_method"), clientCall = source.take(client, "godottsx_call_engine_typed_fixed_vararg_string_name");
+  const clientResolve = take(client, "godottsx_resolve_engine_typed_vararg_method"), clientCall = take(client, "godottsx_call_engine_typed_fixed_vararg_string_name");
   const prelude = String.raw`
 #define NOMINMAX
 #include <windows.h>
@@ -137,11 +137,7 @@ int main(){
 }
 `;
   const work = fs.mkdtempSync(path.join(root, ".generated-checks/engine-typed-host-vararg-"));
-  const settings = JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json"));
-  let install = path.dirname(settings.compilerExecutable); for (let i = 0; i < 7; ++i) install = path.dirname(install);
-  const setup = cp.spawnSync(process.env.ComSpec || "cmd.exe", ["/d", "/c", `call "${path.join(install, "Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`], { encoding: "utf8", windowsHide: true, windowsVerbatimArguments: true, timeout: 60000 });
-  assert.equal(setup.status, 0, setup.stdout + setup.stderr);
-  const env = { ...process.env }; for (const line of setup.stdout.split(/\r?\n/u)) { const at = line.indexOf("="); if (at > 0) env[line.slice(0, at)] = line.slice(at + 1); }
+  const env = require("./msvc-fixture-environment.cjs")();
   env.CL = "/cgthreads1"; env._CL_ = "";
   const save = (name, value) => fs.writeFileSync(path.join(work, name), JSON.stringify(value, null, 2) + "\n", { flag: "wx" });
   const variants = [
@@ -154,14 +150,14 @@ int main(){
     const program = prelude + resolve + "\n" + body + "\n" + world + main;
     const file = path.join(work, name + ".cpp"), exe = path.join(work, name + ".exe"); fs.writeFileSync(file, program, { flag: "wx" });
     const args = ["/nologo", "/std:c++20", "/EHsc", "/utf-8", "/O2", "/MT", "/I" + root, file, "/Fo:" + path.join(work, name + ".obj"), "/Fe:" + exe];
-    const build = cp.spawnSync(settings.compilerExecutable, args, { cwd: work, env, encoding: "utf8", windowsHide: true, timeout: 60000 });
+    const build = cp.spawnSync("cl.exe", args, { cwd: work, env, encoding: "utf8", windowsHide: true, timeout: 60000 });
     save(name + "-compile.json", { args, status: build.status, error: build.error?.message || null, stdout: build.stdout, stderr: build.stderr });
     assert.equal(build.status, 0, build.stdout + build.stderr);
     const result = cp.spawnSync(exe, [], { cwd: work, windowsHide: true, encoding: "utf8", timeout: 10000 });
     save(name + "-run.json", { status: result.status, error: result.error?.message || null, stdout: result.stdout, stderr: result.stderr });
     assert.equal(result.status, expected, name + ": " + result.stdout + result.stderr); process.stdout.write(result.stdout);
   }
-  save("report.json", { passed: true, actualAbi: true, functions: [resolve, call, loadedStruct, load, clientResolve, clientCall].map(source.sha), negativeAlgorithms: 3,
+  save("report.json", { passed: true, actualAbi: true, negativeAlgorithms: 3,
     runtimeExecuted: false, timingCollected: false, limits: ["Engine／Variant／ClassDB是资源事件替身；不证明真实GC、任意并发、Engine业务或吞吐。", "旧表页面保护使用真实Windows内存；只证明当前加载器分支和ABI边界。"] });
   console.log("变参桥受控编译证据：" + work); return { work };
 };

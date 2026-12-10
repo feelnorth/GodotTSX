@@ -2,13 +2,14 @@
 // 编译完整生产helper及既有wrapper解析函数；Variant／Engine为受控替身。
 // 不证明真实GC、并发、ABI包装或性能，真实两库门另行执行。
 const fs = require("node:fs"), path = require("node:path"), cp = require("node:child_process"), assert = require("node:assert/strict");
-const proof = require("./generated-object-variant-source.cjs"), { take } = require("./engine-typed-host-vararg-source.cjs");
+const { functionByName: take } = require("./current-cpp-definition.cjs");
+const { profile } = require("./v8-native-callback-data-source.cjs");
 module.exports = function run({ engineOnly = false } = {}) {
   const root = path.resolve(__dirname, "../.."), read = file => fs.readFileSync(path.join(root, file), "utf8");
   const header = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
   const core = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp");
-  const body = proof.take(read("native/godottsx_runtime/generated/godot_typed_bindings_shard_000.cpp"));
-  const original = proof.oldHelper(body);
+  const body = take(read("native/godottsx_runtime/generated/godot_typed_bindings_shard_000.cpp"), "decode_variant_value");
+  const compactBody = profile(body, false).source;
   const object = /^struct GodotTSXValidatedObject \{[^]*?^\};/mu.exec(header)[0];
   const methodKind = /^enum class GodotTSXTypedMethodCallKind[^]*?^\};/mu.exec(header)[0];
   const call = /^struct GodotTSXValidatedObjectCall \{[^]*?^\};/mu.exec(header)[0];
@@ -96,18 +97,14 @@ int main(){
 }
 `;
   const work = fs.mkdtempSync(path.join(root, ".generated-checks/generated-object-variant-"));
-  const settings = JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json"));
-  let install = path.dirname(settings.compilerExecutable); for (let i = 0; i < 7; ++i) install = path.dirname(install);
-  const setup = cp.spawnSync(process.env.ComSpec || "cmd.exe", ["/d", "/c", `call "${path.join(install, "Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`], { encoding: "utf8", windowsHide: true, windowsVerbatimArguments: true, timeout: 60000 });
-  assert.equal(setup.status, 0, setup.stdout + setup.stderr);
-  const env = { ...process.env }; for (const line of setup.stdout.split(/\r?\n/u)) { const at = line.indexOf("="); if (at > 0) env[line.slice(0, at)] = line.slice(at + 1); }
+  const env = require("./msvc-fixture-environment.cjs")();
   env.CL = "/cgthreads1"; env._CL_ = "";
   const save = (name, value) => fs.writeFileSync(path.join(work, name), JSON.stringify(value, null, 2) + "\n", { flag: "wx" });
   const variants = engineOnly ? [
-    ["production-engine-only", body, 1, 0], ["old-engine-pointer-lost", original, 1, 41],
+    ["production-engine-only", body, 1, 0], ["compact-engine-pointer-lost", compactBody, 1, 41],
   ] : [
     ["production-speed", body, 1, 0], ["production-compact", body, 0, 0],
-    ["old-slot-pointer-lost", original, 1, 41],
+    ["compact-slot-pointer-lost", compactBody, 1, 41],
     ["bad-ignore-slot", body.replace("godottsx_require_validated_native_ptr(argument)", "argument.native_ptr"), 1, 41],
     ["bad-null-on-wrapper-failure", body.replace("native_ptr == nullptr && godottsx_validated_engine_object(argument) != nullptr", "false"), 1, 41],
     ["bad-reject-explicit-null", body.replace("native_ptr == nullptr && godottsx_validated_engine_object(argument) != nullptr", "native_ptr == nullptr"), 1, 41],
@@ -117,14 +114,14 @@ int main(){
     const program = prelude + "\n" + object + "\n" + methodKind + "\n" + call + "\n" + engine + "\n" + wrapper + "\n" + functionBody + "\n" + main;
     const file = path.join(work, name + ".cpp"), exe = path.join(work, name + ".exe"); fs.writeFileSync(file, program, { flag: "wx" });
     const args = ["/nologo", "/std:c++20", "/EHsc", "/utf-8", "/O2", "/MT", "/DGODOTTSX_NATIVE_CALL_SPEED=" + speed, "/I" + root, "/FIinitializer_list", file, "/Fo:" + path.join(work, name + ".obj"), "/Fe:" + exe];
-    const build = cp.spawnSync(settings.compilerExecutable, args, { cwd: work, env, encoding: "utf8", windowsHide: true, timeout: 60000 });
+    const build = cp.spawnSync("cl.exe", args, { cwd: work, env, encoding: "utf8", windowsHide: true, timeout: 60000 });
     save(name + "-compile.json", { args, status: build.status, error: build.error?.message || null, stdout: build.stdout, stderr: build.stderr });
     assert.equal(build.status, 0, build.stdout + build.stderr);
     const result = cp.spawnSync(exe, [], { cwd: work, encoding: "utf8", windowsHide: true, timeout: 10000 });
     save(name + "-run.json", { status: result.status, error: result.error?.message || null, stdout: result.stdout, stderr: result.stderr });
     assert.equal(result.status, expected, name + ": " + result.stdout + result.stderr); process.stdout.write(result.stdout);
   }
-  save("report.json", { passed: true, engineOnly, functions: { decode: proof.sha(body), oldDecode: proof.sha(original), engine: proof.sha(engine), wrapper: proof.sha(wrapper) },
+  save("report.json", { passed: true, engineOnly,
     variants: variants.map(([name, , speed, status]) => ({ name, speed, expectedExit: status })), formalBenchmark: false, timingCollected: false, actualEngineExecuted: false });
   console.log("Object→Variant受控编译证据：" + work); return { work };
 };
