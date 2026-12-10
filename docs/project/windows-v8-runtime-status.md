@@ -2,7 +2,7 @@
 
 **当前执行约束（93.220，2026-10-30）：** 用户明确要求“不到万不得已，不要自行编译godot引擎，尽量使用GDExtension 接口”。官方 Godot 编辑器／官方导出模板＋公开 GDExtension 为默认交付路线；93.221已完成b947功能迁移。旧“只允许 engine-object-host-v1／engine-typed-host-required、禁止 stock”的路线指令被取代；c88a保留为定制Host历史基线。仅在证明公开接口无法满足不可放弃要求后，提出最小引擎例外并取得用户针对性批准；不得凭旧构建许可、测量便利或性能数字自行重编引擎。见[纯 GDExtension 审查](godottsx-stock-gdextension-feasibility-audit-2026-10-30.md)。
 
-当前产物：93.347（2026-12-10）。Windows V8 speed 的 release SHA256 为 `a8c7011b75c43b39b28bab5bc8d68ded83a14e498ad2814467a613ef6905903f`，test-probes 为 `c0041ff383c28c9fafa158f81630ccdc52eac57770b1f2a262b639d13853e979`，两者 sourceFingerprint 均为 `d749e6c8e5deda4b9a4bd618febcac360cf964ce430f5ea958f0729a7d8a0bbf`。本轮重编和安装见文末 93.347。
+当前产物：93.349（2026-12-10）。Windows V8 speed 的 release SHA256 为 `674154633efba957cc895a4a533ffe3dc5692f157d83cf3a0aa55d9cab646087`，test-probes 为 `f219922775659179f0f0782236948bccdef3c16df427ffa166e57f95cd4c46f3`，两者 sourceFingerprint 均为 `a812e9e895110582846d7403858715e561beb0178847562a1ce222897fc883d0`。本轮重编和安装见文末 93.349。
 
 当前综合商业结论：**实测（93.290，原报告器汇总锁定基线 `d6662409` 正式性能与 30 分钟长稳，不转授重编后的 `d7f9d5e7`）：** `.generated-checks/windows-v8-canonical-commercial/combined-d6662409-20261129/combined-canonical-report.json`（SHA256 `f95d32f06e7ff3f0eedee5b20032f5c3b5b6f43fe05c1a7777c1901d09c4479c`），canonicalMechanismMatrixClosed=true、commercialWorkloadsClosed=true、windowsCanonicalPerformanceClosed=true、longSessionAbsoluteMemoryClosed=true、windowsCanonicalCommercialClosed=true、runtimeModificationAllowed=false、finalCommercialClaimAllowed=false、crossPlatformSynchronizationAllowed=false，`blockers=[]`（零阻断项）。原性能采样报告不回写；本结论严格归属归档于 `.generated-checks/sealed-baseline-d6662409-20261130/` 的 `d6662409` `release` 公开 GDExtension 产物及独立套件 `artifacts/windows-v8-public-gdextension/20261129-d6662409/GodotTSX-d6662409-GDExtension-Windows-x64.zip`（SHA256 `937e9274621111db0dec5bec55add36f3c116a570b355b984fafafabb1b45fee`），不自动授权修改 `main@c17d2846`。
 
@@ -28162,3 +28162,23 @@ canonical performance、长期资格和最终商业声明仍为 false。
   - 删除了仅供自建 Godot 编辑器和发版模板使用的构建与校验入口。产品验证在公开 GDExtension 模式下运行。显式销毁夹具按 2026-10-26 独立值完成合同验收同步信号中的 void 调用，取代 09-22 的外层抛错断言。随后访问已销毁对象返回 `JSB_OBJECT_DISPOSED`，speed release 和 test-probes 的会话均完成清理。
   - R11（`9803d2ef`）用项目 V8 SDK 运行 27 个编译模式。干净源码与四份指定文件末尾加注释的副本均为 27/27，注释副本中的默认模式为 84/84。`npm test` 和 `npm run test:v8-speed-correctness` 均退出 0。E6 执行提交为 `ccc5e857`。
   - 本次沿用 C 批审核的 13 份产物。审核者在 `fe86cae4` 运行 R3 退出 0，用时 13 分 18 秒。[C 批收尾报告](../../fix-batch-c-closeout-2026-12-10.md)
+
+### 93.349（2026-12-10，D 批 P7、P8、P9 原生产物）
+
+P9 `7fe40b33`、P8 `c1294cdd` 和 P7 `dcfbefd4` 共同进入一次原生重编。13 个产物逐一通过 `assertNativeRuntimeArtifactProvenance`。演示工程的 selection 为 speed。H1 核对了 10 个实际安装的二进制及对应回执，含 Android arm64、x86_64 的 `release` 和 `release-v8`。本地 SDK 的 22 个类型声明与 `dist/js-core` 字节一致。R3 待审核者运行。
+
+| 构建 | artifactSha256 |
+| --- | --- |
+| `windows-release-v8-speed-test-probes` | `f219922775659179f0f0782236948bccdef3c16df427ffa166e57f95cd4c46f3` |
+| `windows-release-v8-speed` | `674154633efba957cc895a4a533ffe3dc5692f157d83cf3a0aa55d9cab646087` |
+| `windows-release-v8-speed-shipping` | `c33313bc065bff8bcef4d3610b34e149240f06c23d7b14191c75a57f02835ef6` |
+| `windows-release-v8-test-probes` | `3762bcb36a5ce45cc2135bd9b7d8dc0f85da7bc97d3979a422026426e03c40d6` |
+| `windows-release-v8` | `bbdfcd2f6bee85ac50776ca83445198e21f8bd7a359eb0081c0b9818095dfa25` |
+| `windows-release-v8-shipping` | `c7007c25b2916968b7c1b5532d265dd94f083043c55f14d957555a11adead518` |
+| `android-release-v8-shipping-arm64` | `1e22baed59704f2cb211b3e966a1202b4f2efc629731f0960bddde684ff07aec` |
+| `android-release-v8-arm64` | `6c2de4344654bc377e1044211bfdc872f8f23ab0aee6bca16828aa60e8b87754` |
+| `android-release-v8-x86_64` | `2b83855f0279ea8860b4ec1227c946e50bb2c363d6e6223a0b2420a7ff30e6d9` |
+| `android-release-v8-speed-shipping-arm64` | `20e8d2d3385d32a9ee94144f9a37c5d0d78ae9ea3c52fabbd6c638551044ad6b` |
+| `android-release-v8-speed-arm64` | `4f84ed65cee6bc1ae9f6640627b413f4588c320dae93593dfa306a19268b942b` |
+| `android-release-v8-speed-x86_64` | `06465f693ea112342c353c2d92eff523b4a6c7a8eefd9baa38e975b0ebaf030a` |
+| `web-release-wasm` | `f3f9e850b823a7b2e6ecd4c2e146ce3f11b7228a0a4054f37544960c1ebf2c39` |
