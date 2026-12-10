@@ -27,6 +27,8 @@ func _physics_process(_dt):
 		var last_ball := manager.get_node("basketball_ball_4") as RigidBody3D
 		if not last_ball.freeze:
 			print("SETTLED=", attempts)
+			if OS.get_environment("GODOTTSX_TEST_QUERY_COUNTS") == "1":
+				print("QUERY_COUNTS=", JSON.stringify(runtime.get_runtime_health().quickjs.typedObjectArena.scalarQueryCounts))
 			get_tree().quit()
 		return
 	if attempts > 0:

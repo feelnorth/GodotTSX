@@ -409,10 +409,19 @@ struct V8DirectTypedMethodData {
   bool container_transaction = false;
 };
 
+struct V8ScalarQuery;
+struct V8BoundScalarQuery {
+  const V8ScalarQuery *definition = nullptr;
+  GodotTSXEngineMethodHandleV1 method = nullptr;
+  V8TypedReceiverTokenSnapshot receiver;
+  void *wrapper_locator = nullptr;
+};
+
 struct V8DirectTypedMethodDispatchData {
   uint32_t class_id = 0;
   std::string js_name;
   const V8DirectTypedMethodData *method = nullptr;
+  std::unique_ptr<V8BoundScalarQuery> scalar_query;
   uint64_t callback_key = 0;
 #if GODOTTSX_NATIVE_CALL_SPEED
   // Callback publication validity, not Object liveness or an identity cache.
@@ -1149,6 +1158,8 @@ public:
       uint32_t method_id, bool eligible);
   void note_builtin_method_call();
   void note_fast_api_method_result(bool dispatched);
+  enum class QueryRoute { FAST, ORDINARY, PROPERTY };
+  void note_scalar_query(const V8ScalarQuery *query, QueryRoute route);
   void fail_next_callback_slot_allocation_for_test();
   void fail_next_callback_membership_insert_for_test();
   void fail_next_callback_data_template_for_test();
@@ -2006,6 +2017,8 @@ private:
   uint64_t builtin_method_call_count = 0;
   uint64_t fast_api_method_call_count = 0;
   uint64_t fast_api_method_reject_count = 0;
+  struct QueryCounts { uint64_t fast = 0, ordinary = 0, property = 0; };
+  std::vector<QueryCounts> scalar_query_counts;
   uint64_t string_name_cache_hit_count = 0;
   uint64_t string_name_cache_miss_count = 0;
   uint64_t string_name_cache_eviction_count = 0;

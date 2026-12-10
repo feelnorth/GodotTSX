@@ -114,26 +114,25 @@ assert.match(pairResolver, /address_belongs_to_range\(second_address, \*first_ra
 assert.equal((pairResolver.match(/resolve_record_pointer_fields\s*\(/gu) || []).length, 2);
 assert.doesNotMatch(pairResolver, /ObjectDB|Node|add_child|remove_child/u);
 
-const eligibilitySignature =
-  "const v8::CFunction *v8_fast_c_function_for_generated_method(";
+require("./v8-query-evidence-regression.cjs");
+const eligibilitySignature = "const V8ScalarQuery *v8_query_for_generated_method(";
 const eligibility = functionBody(
   bindings.slice(bindings.lastIndexOf(eligibilitySignature)),
   eligibilitySignature,
 );
 assert.match(eligibility, /v8_fast_api_enabled\(\)/u);
-assert.match(eligibility, /generated_v8_fast_method/u);
+assert.match(eligibility, /generated_v8_scalar_query/u);
+assert.doesNotMatch(eligibility, /generated_v8_fast_method\(/u);
 assert.match(eligibility, /info\.declaring_class_id/u);
 assert.match(eligibility, /info\.method_id/u);
 assert.equal(
-  [...bindings.matchAll(/v8_fast_c_function_for_generated_method\(info\)\);/gu)].length,
+  [...bindings.matchAll(/v8_query_for_generated_method\(info\)\);/gu)].length,
   3,
-  "Live prototypes, prototype templates and external object templates must call the single signature-family eligibility rule.",
+  "All public installation paths must use the same source-proven eligibility rule.",
 );
 const enabled = functionBody(bindings, "bool v8_fast_api_enabled(");
-assert.match(enabled, /return false;/u,
-  "Fast API 在无重入/分配/错误等价性证明前必须统一隔离。");
-assert.doesNotMatch(enabled, /getenv|return true|configured/u,
-  "环境变量不得绕过 Fast API 安全隔离。");
+assert.match(enabled, /GODOTTSX_V8_FAST_API/u);
+assert.match(eligibility, /info\.is_static.*info\.is_vararg.*info\.argument_count != 0/u);
 assert.doesNotMatch(fastMethod, /getenv|GODOTTSX_V8_FAST_API/u);
 
 const collectSignature = "function collectV8FastRequiredObjectMethods(";
@@ -340,4 +339,4 @@ assert.match(dispatchDiagnostic, /godottsx\/generated\/godot\.full\.ids\.js/u);
 assert.match(dispatchDiagnostic, /callBuiltinMethodCount/u);
 
 require("./v8-scalar-carrier-regression.cjs");
-console.log("V8 Fast API signature assets and safety quarantine regression passed.");
+console.log("V8 Fast API signature assets and source-based admission regression passed.");

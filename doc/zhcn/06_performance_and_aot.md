@@ -161,3 +161,15 @@ DamageFormula.applyHits(new Float64Array([100, 200]), 50, new Float64Array([20, 
 ---
 
 上一篇：[断点调试与热重载（HMR）](./05_debugging_and_hmr.md) ｜ 下一篇：[多线程与零拷贝并发](./07_multithreading.md)
+## 6. 更新 V8 标量查询的引擎依据
+
+升级 Godot 时，先同步官方的 `godot-js-bridge-demo/extension_api.json`，再从同一版本的 Godot Git 源码中提取无参数标量查询的证据。在仓库根目录运行以下命令。
+
+```powershell
+python -m pip install tree-sitter==0.25.2 tree-sitter-cpp==0.23.4
+python tools/generate-godot-typed-bindings/extract-fast-api-evidence.py --godot-source <Godot源码目录> --revision 4.6.2-stable
+node tests/v8-query-evidence-regression.cjs
+npm run generate:godot-typed-bindings
+```
+
+将 `tools/generate-godot-typed-bindings/fast-api-evidence.json` 一起提交。审核时可按其中的 commit、文件及行号核对每个方法的实现、字段和绑定。平时运行 `npm test` 只需仓库中的元数据。对照测量可以在启动前设置 `GODOTTSX_V8_FAST_API=0` 或 `1`，启用时仍逐项检查源码准入条件和当前引擎的 MethodBind。属性读取继续使用 Godot 的属性访问器。

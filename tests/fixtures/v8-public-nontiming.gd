@@ -1,5 +1,10 @@
 extends SceneTree
 
+class QueryObserver extends Node3D:
+	var runtime: GodotTSXRuntime
+	func read_query_counts() -> String:
+		return JSON.stringify(runtime.get_runtime_health().quickjs.typedObjectArena.scalarQueryCounts)
+
 func _init() -> void:
 	call_deferred("_run")
 
@@ -15,7 +20,14 @@ func _run() -> void:
 		printerr("load_bundle_manifest: ", loaded)
 		quit(1)
 		return
-	var owner_node := Node3D.new()
+	var measure_queries := OS.get_environment("GODOTTSX_TEST_QUERY_COUNTS") == "1"
+	var owner_node: Node3D
+	if measure_queries:
+		var observer := QueryObserver.new()
+		observer.runtime = runtime
+		owner_node = observer
+	else:
+		owner_node = Node3D.new()
 	root.add_child(owner_node)
 	var owner_record: Dictionary = runtime.register_external_object("NonTimingRoot", owner_node, "Node3D")
 	if not owner_record.get("ok", false):
@@ -24,7 +36,7 @@ func _run() -> void:
 		return
 	var rows := []
 	for round_number in range(rounds):
-		var result: Dictionary = runtime.call_ts_instance("godottsx.test.nonTimingRound", {"round": round_number, "object": owner_record.value})
+		var result: Dictionary = runtime.call_ts_instance("godottsx.test.nonTimingRound", {"round": round_number, "object": owner_record.value, "measureQueries": measure_queries})
 		if not result.get("ok", false) or not result.has("results"):
 			printerr("non-timing round ", round_number, ": ", result)
 			quit(1)
