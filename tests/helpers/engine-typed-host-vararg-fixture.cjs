@@ -5,7 +5,7 @@ const fs = require("node:fs"), path = require("node:path"), cp = require("node:c
 const { functionByName: take } = require("./current-cpp-definition.cjs");
 module.exports = function run() {
   const root = path.resolve(__dirname, "../.."), read = file => fs.readFileSync(path.join(root, file), "utf8");
-  const host = read("native/godottsx_engine_typed_host/engine_typed_host.cpp"), client = read("native/godottsx_runtime/core/godottsx_engine_typed_host_client.cpp");
+  const host = read("native/godottsx_runtime/core/godottsx_public_typed_api.cpp"), client = read("native/godottsx_runtime/core/godottsx_engine_typed_host_client.cpp");
   const resolve = take(host, "resolve_vararg_method"), call = take(host, "call_fixed_vararg_string_name");
   const load = take(client, "load_engine_typed_host"), loadedStruct = /^struct LoadedEngineTypedHost \{[^]*?^\};/mu.exec(client)?.[0];
   assert.ok(loadedStruct);
@@ -19,6 +19,8 @@ module.exports = function run() {
 #include <cstdlib>
 #include <cstring>
 #include <functional>
+#include <mutex>
+#define GODOTTSX_PUBLIC_GDEXTENSION 1
 #include "native/godottsx_runtime/core/godottsx_engine_typed_host_abi.h"
 static int checks=0;
 static void ensure(bool b,int line){if(!b){std::printf("rejected line=%d checks=%d\n",line,checks);std::exit(41);}++checks;}
@@ -33,34 +35,30 @@ struct Variant {
  ~Variant(){--live;++destroyed;} explicit operator int64_t()const{return type==INT?number:0;}
 };
 struct Object { bool alive=true; };
-struct Callable { struct CallError { int error=0; }; };
-struct MethodBind {
+struct GDExtensionCallError { int error=0; };
+struct PublicMethod {
  bool vararg=true,statik=false,returns=true,nil=false; int argc=1; uint32_t hash=123;
  Variant::Type arg=Variant::STRING_NAME,ret=Variant::INT; int64_t value=37; mutable int calls=0;
  int callError=0; const char *expected="outer"; std::function<void()> nested;
  uint32_t get_hash()const{return hash;} bool is_vararg()const{return vararg;} bool is_static()const{return statik;}
  int get_argument_count()const{return argc;} bool has_return()const{return returns;}
  Variant::Type get_argument_type(int i)const{return i<0?ret:arg;}
- Variant call(Object *o,const Variant **args,int count,Callable::CallError &e)const{
+ Variant call(void *object,const Variant **args,int count,GDExtensionCallError &e)const{
+  auto *o=static_cast<Object *>(object);
   ++calls;ENSURE(o&&o->alive&&count==1&&args&&args[0]);ENSURE(args[0]->type==Variant::STRING_NAME);
   ENSURE(std::strcmp(args[0]->text,expected)==0); if(nested)nested();
   ENSURE(std::strcmp(args[0]->text,expected)==0);e.error=callError;
   return returns&&!nil?Variant(value):Variant();
  }
 };
-namespace ClassDB { static MethodBind *selected=nullptr; static int lookups=0;
- static MethodBind *get_method(const StringName&,const StringName&){++lookups;return selected;}
-}
+static std::mutex method_mutex;
+static PublicMethod *selected=nullptr;
+static PublicMethod *resolve_public_method(const char *,const char *,uint32_t){return selected;}
 `;
   const loaderWorld = String.raw`
 namespace godot {
 static const GodotTSXEngineTypedHostV1 *table=nullptr;
-static const GodotTSXEngineTypedHostV1 *getter(){return table;}
-namespace gdextension_interface {
- using Proc=void(*)();
- static Proc lookup(const char*s){ENSURE(std::strcmp(s,GODOTTSX_ENGINE_TYPED_HOST_INTERFACE_NAME)==0);return reinterpret_cast<Proc>(&getter);}
- static Proc (*get_proc_address)(const char*)=&lookup;
-}
+static const GodotTSXEngineTypedHostV1 *godottsx_public_typed_api(){return table;}
 ` + loadedStruct + "\n" + load + String.raw`
 static LoadedEngineTypedHost current;
 static const LoadedEngineTypedHost &loaded_engine_typed_host(){return current;}
@@ -72,15 +70,15 @@ static void note_engine_typed_host_call_result(bool ok){(ok?invokedCount:rejecte
 static void dummy(){}
 int main(){
  SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX);
- MethodBind m;ClassDB::selected=&m;
+ PublicMethod m;selected=&m;
  for(int signature:{1,2,3})for(int fault=0;fault<10;fault++){
-  m=MethodBind{};if(signature==1)m.returns=false;
-  switch(fault){case 1:m.vararg=false;break;case 2:m.statik=true;break;case 3:m.argc=0;break;case 4:m.argc=2;break;case 5:m.arg=Variant::INT;break;case 6:m.hash=9;break;case 7:m.returns=!m.returns;break;case 8:if(m.returns)m.ret=Variant::FLOAT;break;case 9:ClassDB::selected=nullptr;break;}
+  m=PublicMethod{};if(signature==1)m.returns=false;
+  switch(fault){case 1:m.vararg=false;break;case 2:m.statik=true;break;case 3:m.argc=0;break;case 4:m.argc=2;break;case 5:m.arg=Variant::INT;break;case 6:m.hash=9;break;case 7:m.returns=!m.returns;break;case 8:if(m.returns)m.ret=Variant::FLOAT;break;case 9:selected=nullptr;break;}
   const bool expected=signature<3&&(fault==0||(fault==8&&signature==1));
-  ENSURE((resolve_vararg_method("Any","method",123,signature)!=nullptr)==expected);ClassDB::selected=&m;
+  ENSURE((resolve_vararg_method("Any","method",123,signature)!=nullptr)==expected);selected=&m;
  }
  ENSURE(resolve_vararg_method(nullptr,"method",123,2)==nullptr);ENSURE(resolve_vararg_method("Any",nullptr,123,2)==nullptr);
- m=MethodBind{};Object object;StringName name("outer");int64_t result=-9;
+ m=PublicMethod{};Object object;StringName name("outer");int64_t result=-9;
  ENSURE(!call_fixed_vararg_string_name(nullptr,&object,&name,&result));
  ENSURE(!call_fixed_vararg_string_name(&m,nullptr,&name,&result));
  ENSURE(!call_fixed_vararg_string_name(&m,&object,nullptr,&result));ENSURE(m.calls==0&&result==-9&&Variant::live==0);
@@ -91,7 +89,7 @@ int main(){
   if(!invoked)call_fixed_vararg_string_name(&m,&object,&name,returns?&result:nullptr);
   ENSURE(invoked&&m.calls==before+1);ENSURE(result==(returns?(nil?0:m.value):-9));ENSURE(Variant::live==0);
  }
- m=MethodBind{};MethodBind inner;inner.expected="inner";StringName innerName("inner");
+ m=PublicMethod{};PublicMethod inner;inner.expected="inner";StringName innerName("inner");
  m.nested=[&](){int64_t nested=-1;ENSURE(call_fixed_vararg_string_name(&inner,&object,&innerName,&nested)==1);ENSURE(nested==37);object.alive=false;};
  ENSURE(call_fixed_vararg_string_name(&m,&object,&name,&result)==1);ENSURE(m.calls==1&&inner.calls==1&&result==37&&Variant::live==0);
  ENSURE(Variant::created==Variant::destroyed);
@@ -117,7 +115,6 @@ int main(){
  for(uint32_t version:{0u,2u}){h.abi_version=version;const auto bad=godot::load_engine_typed_host();ENSURE(!bad.abi_valid&&!bad.fixed_vararg_string_name_available);}
  h=original;h.call_raw_ptrcall=nullptr;ENSURE(!godot::load_engine_typed_host().abi_valid);
  godot::table=nullptr;ENSURE(!godot::load_engine_typed_host().available);
- auto lookup=godot::gdextension_interface::get_proc_address;godot::gdextension_interface::get_proc_address=nullptr;ENSURE(!godot::load_engine_typed_host().available);godot::gdextension_interface::get_proc_address=lookup;
  // The old table ends exactly at a protected page: accidental tail reads fail.
  SYSTEM_INFO si{};GetSystemInfo(&si);const size_t page=si.dwPageSize;
  auto *pages=static_cast<unsigned char*>(VirtualAlloc(nullptr,page*2,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE));ENSURE(pages);
@@ -126,7 +123,7 @@ int main(){
  godot::table=reinterpret_cast<const GodotTSXEngineTypedHostV1*>(pages+page-base);
  auto oldTable=godot::load_engine_typed_host();ENSURE(oldTable.abi_valid&&!oldTable.fixed_vararg_string_name_available);ENSURE(VirtualFree(pages,0,MEM_RELEASE));
  h=original;h.struct_size=sizeof(h);godot::table=&h;godot::current=godot::load_engine_typed_host();
- object.alive=true;m=MethodBind{};ClassDB::selected=&m;
+ object.alive=true;m=PublicMethod{};selected=&m;
  auto handle=godot::godottsx_resolve_engine_typed_vararg_method("Any","method",123,GODOTTSX_ENGINE_TYPED_VARARG_STRING_NAME_INT);ENSURE(handle==&m);
  ENSURE(godot::godottsx_call_engine_typed_fixed_vararg_string_name(handle,&object,&name,&result));ENSURE(godot::invokedCount==1&&result==37);
  godot::current.fixed_vararg_string_name_available=false;const int before=m.calls;

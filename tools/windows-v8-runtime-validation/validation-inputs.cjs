@@ -4,6 +4,7 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), path = re
 const crypto = require("node:crypto");
 const { assertNativeRuntimeArtifactFresh, windowsV8RuntimeArtifactDefinition,
   windowsV8RuntimeBuildInputPaths } = require("../native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
+const {inspectCurrentValidationHost} = require("../../tests/helpers/v8-validation-host.cjs");
 const sha = p => crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex");
 
 function parseSelectionArgument(argument, options) {
@@ -20,8 +21,6 @@ function parseSelectionArgument(argument, options) {
 function resolveValidationInputs(root, options = {}, { includeProbes = false } = {}) {
   const bindingProfile = options.bindingProfile || "compact";
   assert.ok(["compact", "speed"].includes(bindingProfile));
-  assert.ok(bindingProfile !== "speed" || options.commonHost === true,
-    "speed验收必须显式选择已验证的共同Host，不能静默使用旧editor。");
   const releaseDefinition = windowsV8RuntimeArtifactDefinition(root, { bindingProfile });
   const releasePath = options.runtimeArtifactPath || releaseDefinition.artifactPath;
   let releaseProvenance, hostPath, hostProvenancePath, hostProvenance;
@@ -43,9 +42,10 @@ function resolveValidationInputs(root, options = {}, { includeProbes = false } =
     releaseProvenance = assertNativeRuntimeArtifactFresh({ root, artifactPath: releasePath,
       artifactLabel: "windows-v8-validation-release", requireProvenance: true,
       expectedBuild: releaseDefinition.build, buildInputPaths: windowsV8RuntimeBuildInputPaths(root) }).provenance;
-    hostPath = path.join(root, ".tools/godot-4.6.2-src/bin/godot.windows.editor.x86_64.exe");
-    hostProvenancePath = path.join(root, ".generated-checks/engine-typed-host-build/windows-editor.provenance.json");
-    hostProvenance = JSON.parse(fs.readFileSync(hostProvenancePath, "utf8"));
+    const editor = inspectCurrentValidationHost();
+    hostPath = editor.commonHost.realPath;
+    hostProvenancePath = editor.provenancePath;
+    hostProvenance = editor.commonHostProvenance;
   }
   assert.equal(sha(hostPath), hostProvenance.artifactSha256);
   assert.equal(releaseProvenance.build.bindingProfile, bindingProfile);

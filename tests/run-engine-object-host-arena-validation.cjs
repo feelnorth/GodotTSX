@@ -16,26 +16,14 @@ const {
 const root = path.resolve(__dirname, "..");
 const generatedChecks = path.join(root, ".generated-checks");
 const profileArguments = process.argv.slice(2);
-assert.ok(profileArguments.length <= 2 && new Set(profileArguments).size === profileArguments.length &&
-  profileArguments.every(value => /^--binding-profile=(?:compact|speed)$/.test(value) || value === "--common-host"),
-  "Object Host runner 只允许选择已编译 binding profile 与经来源验证的共同 Host，不接受运行时后端切换。");
-assert.ok(profileArguments.filter(value => value.startsWith("--binding-profile=")).length <= 1);
-const bindingProfile = profileArguments.find(value => value.startsWith("--binding-profile="))?.slice("--binding-profile=".length) || "compact";
-const commonHostRequested = profileArguments.includes("--common-host");
-const defaultOfficialGodotPath = path.join(
-  root,
-  ".tools",
-  "godot-standard-4.6.2",
-  "Godot_v4.6.2-stable_win64.exe",
-);
-const selectedOfficialGodotBin = process.env.GODOTTSX_OFFICIAL_GODOT_BIN
-  ? path.resolve(root, process.env.GODOTTSX_OFFICIAL_GODOT_BIN)
-  : !commonHostRequested && fs.existsSync(defaultOfficialGodotPath)
-  ? defaultOfficialGodotPath
-  : null;
-const officialHostRequested = Boolean(selectedOfficialGodotBin);
-const expectedLifetimeBackend = officialHostRequested ? "public-gdextension-v1" : "engine-object-host-v1";
-assert.ok(!commonHostRequested || bindingProfile === "speed", "共同 Host arena 验证当前只接受活动 speed 产物。");
+assert.ok(profileArguments.length <= 1 && profileArguments.every(arg => /^--binding-profile=(?:compact|speed)$/.test(arg)),
+  "Object Host runner 只接受 --binding-profile=compact 或 speed。");
+const bindingProfile = profileArguments[0]?.split("=")[1] || "compact";
+const expectedLifetimeBackend = "public-gdextension-v1";
+const {inspectCurrentValidationHost} = require("./helpers/v8-validation-host.cjs");
+const host = inspectCurrentValidationHost();
+const godot = host.commonHost.realPath;
+const engineProvenance = host.commonHostProvenance;
 const testProbeArtifact = windowsV8RuntimeArtifactDefinition(root, { testProbes: true, bindingProfile });
 const releaseArtifact = windowsV8RuntimeArtifactDefinition(root, { bindingProfile });
 const runRoot = path.join(
@@ -47,11 +35,6 @@ const projectDir = path.join(runRoot, "project");
 const evidenceDir = path.join(generatedChecks, "engine-object-host-arena", ...(bindingProfile === "speed" ? ["speed"] : []));
 const testProbeDll = testProbeArtifact.artifactPath;
 const releaseDll = releaseArtifact.artifactPath;
-const engineProvenancePath = path.join(
-  generatedChecks,
-  "engine-typed-host-build",
-  "windows-editor.provenance.json",
-);
 const sdkRoot = path.join(root, "godot-js-bridge-demo", "native-js", "basketball");
 const sdkModules = [
   "godottsx/godot-typed-api.js",
@@ -62,7 +45,6 @@ const sdkModules = [
 
 assert.ok(fs.existsSync(testProbeDll), "Object Host test-probes DLL 不存在，请先构建 Windows test-probes。");
 assert.ok(fs.existsSync(releaseDll), "正式 Windows V8 release DLL 不存在，请先构建正式产物。");
-assert.ok(officialHostRequested || commonHostRequested || fs.existsSync(engineProvenancePath), "自定义 Godot Engine Host provenance 不存在。");
 for (const modulePath of sdkModules) {
   assert.ok(fs.existsSync(path.join(sdkRoot, modulePath)), `typed SDK 模块不存在：${modulePath}`);
 }
@@ -94,25 +76,9 @@ const testProbeProvenance = JSON.parse(
 const releaseProvenance = JSON.parse(
   fs.readFileSync(releaseFreshness.provenance.provenancePath, "utf8"),
 );
-const commonHostAdmission = officialHostRequested
-  ? require("./helpers/v8-validation-host.cjs").inspectCurrentValidationHost(selectedOfficialGodotBin)
-  : commonHostRequested
-  ? require("./helpers/v8-current-shared-host.cjs").inspectCurrentSpeedSharedHost()
-  : null;
-const engineProvenance = commonHostAdmission?.commonHostProvenance || JSON.parse(fs.readFileSync(engineProvenancePath, "utf8"));
-const godot = commonHostAdmission?.commonHost.realPath || resolveCustomGodotExecutable();
 assert.equal(engineProvenance.artifactSha256, fileEvidence(godot).sha256);
-if (!officialHostRequested) {
-assert.equal(engineProvenance.godotSourceHead, "001aa128b1cd80dc4e47e823c360bccf45ed6bad");
-assert.equal(
-  engineProvenance.engineObjectHostAbiSha256,
-  testProbeProvenance.engineObjectHostAbiSha256,
-);
-assert.equal(
-  engineProvenance.engineObjectHostAbiSha256,
-  releaseProvenance.engineObjectHostAbiSha256,
-);
-}
+assert.equal(testProbeProvenance.engineObjectHostAbiSha256,
+  fileEvidence(path.join(root, "native/godottsx_runtime/core/godottsx_engine_object_host_abi.h")).sha256);
 assert.equal(testProbeProvenance.engineObjectHostAbiSha256, releaseProvenance.engineObjectHostAbiSha256);
 assert.equal(testProbeProvenance.build.lifetimeBackend, expectedLifetimeBackend);
 assert.equal(releaseProvenance.build.lifetimeBackend, expectedLifetimeBackend);
@@ -297,8 +263,8 @@ function persistRunEvidence(validationStatus, error = null) {
     releaseProvenance,
     engineExecutable: fileEvidence(godot),
     engineProvenance,
-    commonHostSourceVerified: commonHostRequested && !officialHostRequested,
-    officialGodotReleaseVerified: officialHostRequested,
+    commonHostSourceVerified: false,
+    officialGodotReleaseVerified: true,
     runner: fileEvidence(__filename),
     command: run?.command || null,
     exitStatus: run?.status ?? null,
@@ -512,7 +478,7 @@ function runGodot(executable, target, scriptPath) {
       XDG_CONFIG_HOME: path.join(userHome, "xdg-config"),
     },
     encoding: "utf8",
-    timeout: commonHostRequested || officialHostRequested ? 60000 : 600000,
+    timeout: 60000,
     windowsHide: true,
   });
   const output = `${result.stdout || ""}${result.stderr || ""}`;
@@ -530,16 +496,6 @@ function runGodot(executable, target, scriptPath) {
       launchReceipt: launch.receipt || null,
     },
   };
-}
-
-function resolveCustomGodotExecutable() {
-  const candidates = [
-    process.env.GODOTTSX_ENGINE_TYPED_HOST_GODOT_BIN,
-    path.join(root, ".tools", "godot-4.6.2-src", "bin", "godot.windows.editor.x86_64.exe"),
-  ].filter(Boolean);
-  const found = candidates.find(candidate => fs.existsSync(candidate));
-  assert.ok(found, "正式 Object Host 验证只接受已构建的 Windows 自定义 Godot Engine Host。");
-  return path.resolve(found);
 }
 
 function minimalProjectFile() {

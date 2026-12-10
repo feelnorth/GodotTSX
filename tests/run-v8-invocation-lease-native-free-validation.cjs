@@ -60,10 +60,10 @@ func _run() -> void:
   print("lease_result:"+JSON.stringify({"result":result,"health":health,"captures":captures,"teardown":teardown}))
   if is_instance_valid(control): control.free()
   runtime.free()
-  quit(0 if result.get("ok",false) and (${nativeDestroyBoundary ? "true" : 'health.get("quickjs",{}).get("typedObjectArena",{}).get("activeRecordCount",-1) == 0'}) else 1)
+  quit(0 if result.get("ok",false) and teardown.get("quickjs",{}).get("typedObjectArena",{}).get("activeRecordCount",-1) == 0 else 1)
 `);
 const {buildStartupEnvironment, prepareStartupEnvironment} = require("../tools/windows-v8-benchmark-core/startup-environment.cjs");
-const env = buildStartupEnvironment("godottsx", path.join(out, "identity"), process.env, {GODOTTSX_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required"});
+const env = buildStartupEnvironment("godottsx", path.join(out, "identity"), process.env, {GODOTTSX_ENGINE_TYPED_HOST_MODE: "public-gdextension"});
 prepareStartupEnvironment(env, "godottsx");
 const launch = require("./helpers/v8-validation-launch.cjs").prepareValidationLaunch({executable:host, args:["--headless","--path",project,"--script","res://tests/ref_gc.gd","--quit-after","600"], cwd:root});
 const command = ["-NoProfile", "-NonInteractive", "-File", path.join(__dirname, "helpers/run-bounded-godot-diagnostic.ps1"), "-GodotExecutable", launch.executable, "-ProjectDirectory", project, "-OutputDirectory", out, ...(launch.packed?["-PackedValidation"]:[])];
@@ -76,12 +76,31 @@ const evidence = {bindingProfile, testProbes, nativeDestroyBoundary, dllSha256: 
 write(path.join(out, "evidence.json"), JSON.stringify(evidence, null, 2) + "\n");
 console.log("invocation-lease-native-free-evidence: " + path.join(out, "evidence.json"));
 assert.equal(child.status, 0, child.stderr || stderr);
+const controller = JSON.parse(child.stdout.trim());
+assert.equal(controller.exitCode, 0, resultLine || stderr);
 assert.ok(report, stdout);
 assert.equal(report.result.ok, true, JSON.stringify(report));
-assert.doesNotMatch(stdout + stderr, /(?:^|\n)(?:ERROR:|SCRIPT ERROR:)|ObjectDB instances leaked|Resources still in use/u);
+const diagnostic = stdout + stderr;
+const reportedErrors = diagnostic.match(/^(?:ERROR:|SCRIPT ERROR:)[^\r\n]*/gmu) || [];
+if (nativeDestroyBoundary) {
+  assert.deepEqual(reportedErrors, []);
+} else {
+  // Official Godot reports synchronous deletion of the signal emitter here.
+  assert.equal(reportedErrors.length, 1, reportedErrors.join("\n"));
+  assert.match(reportedErrors[0], /^ERROR: Object '<Object#\d+>' was freed or unreferenced while a signal is being emitted from it\. Try connecting to the signal using 'CONNECT_DEFERRED' flag, or use queue_free\(\) to free the object \(if this object is a Node\) to avoid this error and potential crashes\.$/u);
+}
+assert.doesNotMatch(diagnostic, /ObjectDB instances leaked|Resources still in use/u);
 const teardownArena = report.teardown.quickjs.typedObjectArena;
 assert.equal(teardownArena.activeRecordCount, 0);
+assert.equal(teardownArena.pendingNativeDestroyCount, 0);
+assert.equal(teardownArena.pendingGcReleaseCount, 0);
+assert.equal(teardownArena.pendingRefTransitionCount, 0);
+assert.equal(teardownArena.engineObjectHostLiveBindingCount, 0);
+// Speed teardown checks every record's invocation lease and all turn pins
+// before it can close the session. Probes also expose the outstanding pins.
 assert.equal(teardownArena.teardownCompleted, true);
+assert.equal(teardownArena.sessionStarted, false);
+if (testProbes) assert.equal(teardownArena.receiverTurnPinCount, 0);
 if (nativeDestroyBoundary) {
   assert.equal(report.result.staleRejected, 1024);
   assert.equal(report.result.retainedRejected, 1152);
@@ -111,11 +130,11 @@ if (nativeDestroyBoundary) {
   }
   assert.equal(report.health.quickjs.typedObjectArena.nativeDestroyDrainCount - before.nativeDestroyDrainCount, 1024);
   assert.equal(report.health.quickjs.typedObjectArena.pendingNativeDestroyCount, 0);
-  assert.equal(teardownArena.pendingNativeDestroyCount, 0);
   console.log(JSON.stringify({passed:true,bindingProfile,testProbes,nativeDestroyBoundary,out}));
   process.exit(0);
 }
 assert.equal(report.result.callbackCount, 1);
 assert.equal(report.result.callbackError, "");
-assert.equal(report.result.disposedAfterCall, true);
+assert.equal(report.result.outerError, "");
+assert.equal(report.result.accessErrorCode, "JSB_OBJECT_DISPOSED");
 console.log(JSON.stringify({passed: true, bindingProfile, testProbes, out}));

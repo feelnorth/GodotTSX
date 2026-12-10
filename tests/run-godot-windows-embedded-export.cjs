@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { withGodotProjectLock } = require("./helpers/godot-project-lock.cjs");
-const { installWindowsEmbeddedRuntime } = require("./helpers/windows-embedded-runtime.cjs");
+const { checkWindowsRuntimeSmoke, cleanWindowsExportDirectory, installWindowsEmbeddedRuntime, listPckEntries, validatePackedRuntime } = require("./helpers/windows-embedded-runtime.cjs");
 const { assertNoRunningGodotEditor } = require("./helpers/godot-process-preflight.cjs");
 const { assertNativeRuntimeArtifactFresh } = require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 
@@ -35,33 +35,17 @@ const sourceReleaseDll = path.join(
   "godottsx_runtime.dll",
 );
 
-const candidates = [
-  process.env.GODOT_BIN,
-  process.env.GODOT4_BIN,
-  "D:\\soft\\Godot_v4.6.2\\Godot_v4.6.2-stable_win64_console.exe",
-  "D:\\soft\\Godot_v4.6.2\\Godot_v4.6.2-stable_win64.exe",
-  path.join(root, ".tools", "godot", "Godot_v4.6.2-stable_win64_console.exe"),
-  path.join(root, ".tools", "godot", "Godot_v4.6.2-stable_win64.exe"),
-  "godot",
-  "godot4",
-].filter(Boolean);
-
-function existsOrCommand(candidate) {
-  return candidate === "godot" || candidate === "godot4" || fs.existsSync(candidate);
-}
-
 withGodotProjectLock(projectPath, () => {
-  const godot = candidates.find(existsOrCommand);
-  assert.ok(godot, "未找到 Godot 可执行文件。请设置 GODOT_BIN 或 GODOT4_BIN。");
+  const godot = require("./helpers/v8-validation-host.cjs").inspectCurrentValidationHost().commonHost.realPath;
+  require("../tools/windows-v8-public-gdextension/verify-official-template.cjs").inspectOfficialWindowsTemplate();
   assertNoRunningGodotEditor({ projectPath, taskLabel: "Windows Embedded JS 导出验收" });
   assertNativeRuntimeArtifactFresh({
     root,
     artifactPath: sourceReleaseDll,
-    artifactLabel: "windows-quickjs-x86_64",
+    artifactLabel: "windows-release-v8",
   });
 
-  fs.rmSync(outputDir, { recursive: true, force: true });
-  fs.mkdirSync(outputDir, { recursive: true });
+  cleanWindowsExportDirectory(projectPath, outputDir);
 
   const originalProjectConfig = fs.readFileSync(projectConfigPath, "utf8");
   const patchedProjectConfig = patchProjectMainScene(originalProjectConfig, windowsMainScene);
@@ -118,11 +102,12 @@ withGodotProjectLock(projectPath, () => {
     assert.ok(fs.existsSync(outputPck), `Expected ${outputPck}`);
     assert.ok(fs.existsSync(outputNativeDll), "必须导出原生 runtime DLL。");
     assert.equal(fs.statSync(outputNativeDll).size, fs.statSync(sourceReleaseDll).size);
-    installWindowsEmbeddedRuntime(projectPath, outputDir);
+    const selected = installWindowsEmbeddedRuntime(projectPath, outputDir);
     assert.ok(fs.existsSync(outputNestedNativeDll), "必须在 .gdextension runtime 路径写入原生 runtime DLL。");
     assert.equal(fs.statSync(outputNestedNativeDll).size, fs.statSync(sourceReleaseDll).size);
 
     const pckEntries = listPckEntries(outputPck);
+    validatePackedRuntime(pckEntries, selected);
     assert.ok(
       pckEntries.some(entry => entry.path === "addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"),
       "Expected release native runtime DLL inside exported PCK.",
@@ -140,7 +125,7 @@ withGodotProjectLock(projectPath, () => {
     }
 
     runExportedBasketballMaterialValidation(godot);
-    runExportedExecutableSmoke();
+    runExportedExecutableSmoke(selected.nativeTargetSmoke);
   } finally {
     if (patchedProjectConfig !== originalProjectConfig) {
       fs.writeFileSync(projectConfigPath, originalProjectConfig, "utf8");
@@ -161,7 +146,7 @@ function patchProjectMainScene(source, mainScene) {
   return source.replace(/run\/main_scene="[^"]+"/, `run/main_scene="${mainScene}"`);
 }
 
-function runExportedExecutableSmoke() {
+function runExportedExecutableSmoke(nativeTargetSmoke) {
   const smokeLogPath = path.join(outputDir, "windows-embedded-js-smoke.log");
   fs.rmSync(smokeLogPath, { force: true });
   const result = spawnSync(output, ["--verbose", "--debug", "--log-file", smokeLogPath, "--quit-after", "5"], {
@@ -197,6 +182,7 @@ function runExportedExecutableSmoke() {
     "Exported Windows executable failed to load its startup scene.",
   );
   assert.equal(result.status, 0, combinedOutput);
+  checkWindowsRuntimeSmoke(combinedOutput, nativeTargetSmoke);
   console.log("Godot Windows embedded JS 可执行文件 smoke 通过。");
 }
 
@@ -231,35 +217,4 @@ function runExportedBasketballMaterialValidation(godot) {
     /Godot exported basketball material validation passed\./,
     "Windows export must preserve or restore the Unity court texture in the exported basketball scene.",
   );
-}
-
-function listPckEntries(pckPath) {
-  const buffer = fs.readFileSync(pckPath);
-  assert.equal(buffer.subarray(0, 4).toString("latin1"), "GDPC", "Unsupported Godot PCK header.");
-  const directoryOffset = Number(buffer.readBigUInt64LE(32));
-  assert.ok(directoryOffset > 0 && directoryOffset < buffer.length, "Invalid Godot PCK directory offset.");
-
-  let cursor = directoryOffset;
-  const entryCount = buffer.readUInt32LE(cursor);
-  cursor += 4;
-  const entries = [];
-  for (let index = 0; index < entryCount; index += 1) {
-    const pathLength = buffer.readUInt32LE(cursor);
-    cursor += 4;
-    const rawPath = buffer.subarray(cursor, cursor + pathLength);
-    cursor += pathLength;
-    const nulIndex = rawPath.indexOf(0);
-    const pathBytes = nulIndex >= 0 ? rawPath.subarray(0, nulIndex) : rawPath;
-    const entryPath = pathBytes.toString("utf8");
-    const offset = Number(buffer.readBigUInt64LE(cursor));
-    cursor += 8;
-    const size = Number(buffer.readBigUInt64LE(cursor));
-    cursor += 8;
-    cursor += 16;
-    const flags = buffer.readUInt32LE(cursor);
-    cursor += 4;
-    entries.push({ path: entryPath, offset, size, flags });
-  }
-  assert.equal(cursor, buffer.length, "Godot PCK directory did not parse cleanly.");
-  return entries;
 }

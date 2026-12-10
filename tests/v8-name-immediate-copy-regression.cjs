@@ -35,7 +35,7 @@ function run() {
   const arena = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp");
   const header = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
   validateBindings(bindings); validateArena(arena,header);
-  const host = take(read("native/godottsx_engine_typed_host/engine_typed_host.cpp"),"uint8_t call_fixed_vararg_string_name(");
+  const host = take(read("native/godottsx_runtime/core/godottsx_public_typed_api.cpp"),"uint8_t call_fixed_vararg_string_name(");
   assert.ok(host.indexOf("const Variant value(") < host.indexOf("method->call("));
   assert.doesNotMatch(host.slice(host.indexOf("method->call(")),/static_cast<const StringName|\bargument\b/u,"Host重入后不读名称源");
   let negatives = 0;

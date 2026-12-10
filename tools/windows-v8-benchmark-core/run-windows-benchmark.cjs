@@ -19,14 +19,7 @@ const {
 } = require("./report-writer.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
-const ENGINE_TYPED_HOST_REQUIRED_MODE = "engine-typed-host-required";
-const DEFAULT_ENGINE_TYPED_HOST_GODOT_BIN = path.join(
-  root,
-  ".tools",
-  "godot-4.6.2-src",
-  "bin",
-  "godot.windows.editor.x86_64.exe",
-);
+const { inspectCurrentValidationHost } = require("../../tests/helpers/v8-validation-host.cjs");
 const PROCESS_SAMPLE_COUNT = 5;
 const BENCHMARK_SLOT_PLAN = Object.freeze([
   Object.freeze(["godotjs", "godottsx"]),
@@ -109,6 +102,7 @@ function runWindowsBenchmark(options = {}) {
   }));
   const results = { godotjs: [], godottsx: [] };
 
+  let godottsxHost = options.godottsxEngineTypedHostGodotBin;
   for (const slot of plan.slots) {
     const lineage = processLineage[slot.processIndex - 1];
     for (const engine of slot.launchOrder) {
@@ -120,9 +114,9 @@ function runWindowsBenchmark(options = {}) {
           ? {
               ...processPlan,
               godotBin: path.resolve(
-                options.godottsxEngineTypedHostGodotBin || DEFAULT_ENGINE_TYPED_HOST_GODOT_BIN,
+                godottsxHost ??= inspectCurrentValidationHost().commonHost.realPath,
               ),
-              typedHostMode: ENGINE_TYPED_HOST_REQUIRED_MODE,
+              typedHostMode: options.typedHostMode || "public-gdextension",
             }
           : processPlan;
         const result = runners[engine](runnerOptions);
@@ -370,8 +364,6 @@ function createRunId(now = new Date()) {
 
 module.exports = {
   BENCHMARK_SLOT_PLAN,
-  DEFAULT_ENGINE_TYPED_HOST_GODOT_BIN,
-  ENGINE_TYPED_HOST_REQUIRED_MODE,
   PROCESS_SAMPLE_COUNT,
   createBenchmarkRunPlan,
   resolveBenchmarkSlotPlan,

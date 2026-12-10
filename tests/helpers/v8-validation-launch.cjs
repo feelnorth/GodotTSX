@@ -5,8 +5,8 @@
 const fs = require("node:fs"), path = require("node:path"), cp = require("node:child_process");
 const assert = require("node:assert/strict"), crypto = require("node:crypto");
 const root = path.resolve(__dirname, "../..");
-const templateSha256 = "3b2d3f99bd640961aad1a1a200f0f7233b7de45b02801ce22d3224dc294d93d1";
-const editorSha256 = "975bf1d254b989ee12b64df4d07da692a31175f72424baa180f1078bfc0d71b0";
+const {inspectOfficialWindowsTemplate, officialWindowsTemplateSha256: templateSha256} = require("../../tools/windows-v8-public-gdextension/verify-official-template.cjs");
+const {inspectCurrentValidationHost} = require("./v8-validation-host.cjs");
 const sha = file => crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 const write = (file, text) => fs.writeFileSync(file, text, {flag: "wx"});
 
@@ -14,7 +14,7 @@ function prepareValidationLaunch({executable, args, cwd, officialBinary = proces
   if (!officialBinary || sha(executable) !== templateSha256) {
     return {executable, args, cwd, packed: false};
   }
-  const host = require("./v8-validation-host.cjs").inspectCurrentValidationHost(officialBinary);
+  const host = inspectOfficialWindowsTemplate(executable);
   assert.equal(host.commonHost.sha256, templateSha256);
   assert.deepEqual([args[0], args[1], args[3]], ["--headless", "--path", "--script"]);
   const tail = args.slice(5);
@@ -64,7 +64,7 @@ function prepareValidationLaunch({executable, args, cwd, officialBinary = proces
   const metadata = path.join(stage, "pack.json");
   write(metadata, JSON.stringify({output: pck, files}, null, 2) + "\n");
   const editor = path.join(root, ".tools/godot-standard-4.6.2/Godot_v4.6.2-stable_win64.exe");
-  assert.equal(sha(editor), editorSha256);
+  inspectCurrentValidationHost(editor);
   const packer = path.join(root, "tools/windows-v8-acceptance-package/kit/pack.gd");
   const packArgs = ["--headless", "--path", project, "--script", packer, "--", metadata];
   const packed = cp.spawnSync(editor, packArgs, {cwd: project, windowsHide: true,

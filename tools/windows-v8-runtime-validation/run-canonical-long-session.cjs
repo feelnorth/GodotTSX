@@ -12,6 +12,7 @@ const { analyzeCanonicalWorker } = require("./canonical-long-session-evidence.cj
 const { parseCanonicalLongSessionReport } = require("./canonical-long-session-report.cjs");
 const writeCurrentV8Sdk = require("../../tests/helpers/v8-current-sdk.cjs");
 const { inspectCurrentValidationHost } = require("../../tests/helpers/v8-validation-host.cjs");
+const { inspectOfficialWindowsTemplate } = require("../windows-v8-public-gdextension/verify-official-template.cjs");
 const { prepareValidationLaunch } = require("../../tests/helpers/v8-validation-launch.cjs");
 const root = path.resolve(__dirname, "../.."), sampler = path.join(__dirname, "run-process-with-memory-sampling.ps1");
 const runtimeModule = "addons/runtime/runtime.dll";
@@ -68,7 +69,7 @@ function resolvePublicInputs(formalRun, contract) {
 
   const sdkFiles = modules.map(module => ({ module, ...qualifiedFile("sample-game/windows-v8-benchmark/" + module) }));
   const version = contract.contract.sampling.commonGodotHostVersion;
-  const host = inspectCurrentValidationHost(path.join(process.env.APPDATA,
+  const host = inspectOfficialWindowsTemplate(path.join(process.env.APPDATA,
     `Godot/export_templates/${version}.stable/windows_release_x86_64.exe`));
   const editor = inspectCurrentValidationHost(path.join(root, `.tools/godot-standard-${version}/Godot_v${version}-stable_win64.exe`));
   assert.equal(host.commonHostProvenance.releaseTag, `${version}-stable`);

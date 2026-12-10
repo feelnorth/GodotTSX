@@ -104,7 +104,7 @@ const freshness = assertNativeRuntimeArtifactFresh({
 assert.equal(freshness.fresh, true);
 assert.equal(freshness.provenanceValid, true);
 prepareProject(projectDir);
-const godot = resolveCustomGodotExecutable();
+const godot = require("./helpers/v8-validation-host.cjs").inspectCurrentValidationHost().commonHost.realPath;
 const run = runGodot(godot, projectDir, "res://tests/headless_v8_fast_api_dispatch.gd");
 const report = parseReport(run.output);
 
@@ -1078,7 +1078,7 @@ function runGodot(executable, target, scriptPath) {
       ...process.env,
       APPDATA: userHome,
       XDG_CONFIG_HOME: path.join(userHome, "xdg-config"),
-      GODOTTSX_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required",
+      GODOTTSX_ENGINE_TYPED_HOST_MODE: "public-gdextension",
       GODOTTSX_EXPECTED_RUNTIME_ENGINE: "v8",
       ...(MODE === "safety" ? { GODOTTSX_V8_FAST_API: "1" } : {}),
     },
@@ -1104,17 +1104,4 @@ function runGodot(executable, target, scriptPath) {
 
 function fileSha256(file) {
   return crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
-}
-
-function resolveCustomGodotExecutable() {
-  if (process.env.GODOTTSX_OFFICIAL_GODOT_BIN) {
-    return require("./helpers/v8-validation-host.cjs").inspectCurrentValidationHost().commonHost.realPath;
-  }
-  const candidates = [
-    process.env.GODOTTSX_ENGINE_TYPED_HOST_GODOT_BIN,
-    path.join(root, ".tools", "godot-4.6.2-src", "bin", "godot.windows.editor.x86_64.exe"),
-  ].filter(Boolean);
-  const found = candidates.find(candidate => fs.existsSync(candidate));
-  assert.ok(found, "诊断只接受已构建的 Windows 自定义 Godot Engine Host。");
-  return path.resolve(found);
 }

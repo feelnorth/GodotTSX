@@ -154,9 +154,8 @@ for (const symbol of [
   );
 }
 
-assert.match(runtimeRunner, /return resolveEngineTypedHostGodotExecutable\(\)/u);
-assert.match(runtimeRunner, /windows-editor\.provenance\.json/u);
-assert.match(runtimeRunner, /native\/godottsx_engine_typed_host/u);
+assert.match(runtimeRunner, /inspectCurrentValidationHost\(\)/u);
+assert.match(runtimeRunner, /editor: editor\.commonHostProvenance/u);
 assert.doesNotMatch(runtimeRunner, /resolveLegacyStockGodotExecutable/u);
 assert.doesNotMatch(runtimeRunner, /process\.env\.(?:GODOT_BIN|GODOT4_BIN)/u);
 assert.match(runtimeRunner, /full-property-failure-manifest\.json/u);
@@ -216,7 +215,7 @@ assert.match(
 );
 assert.match(
   runtimeFixture,
-  /"typedHostMode": "engine-typed-host-required"/u,
+  /"typedHostMode": "public-gdextension"/u,
 );
 assert.match(runtimeFixture, /host_resolve_delta < 12/u);
 assert.match(runtimeFixture, /host_call_delta < 12/u);

@@ -185,12 +185,7 @@ class MinimalCdpWsClient {
 async function runCdpBreakpointTest() {
   const artifact = windowsV8RuntimeArtifactDefinition(root, { bindingProfile: "compact", testProbes: false });
   assertNativeRuntimeArtifactFresh({ root, ...artifact, artifactLabel: "windows-v8-compact-cdp", requireProvenance: false });
-  const defaultOfficialBin = [
-    process.env.GODOTTSX_OFFICIAL_GODOT_BIN,
-    path.join(root, ".tools/godot-dotnet/Godot_v4.6.2-stable_mono_win64/Godot_v4.6.2-stable_mono_win64.exe"),
-    path.join(root, ".tools/godot-standard-4.6.2/Godot_v4.6.2-stable_win64.exe"),
-  ].find((c) => c && fs.existsSync(c));
-  const host = inspectCurrentValidationHost(defaultOfficialBin).commonHost.realPath;
+  const host = inspectCurrentValidationHost().commonHost.realPath;
   assert.ok(host, "Official Godot 4.6.2 host binary required");
 
   const port = await getFreePort();

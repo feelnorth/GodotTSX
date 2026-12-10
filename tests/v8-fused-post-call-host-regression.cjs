@@ -10,7 +10,7 @@ const read = relativePath => fs.readFileSync(path.join(root, relativePath), "utf
 const abi = read("native/godottsx_runtime/core/godottsx_engine_typed_host_abi.h");
 const clientHeader = read("native/godottsx_runtime/core/godottsx_engine_typed_host_client.h");
 const client = read("native/godottsx_runtime/core/godottsx_engine_typed_host_client.cpp");
-const host = read("native/godottsx_engine_typed_host/engine_typed_host.cpp");
+const host = read("native/godottsx_runtime/core/godottsx_public_typed_api.cpp");
 const arenaHeader = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
 const arena = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp");
 require("./v8-journal-strategy-regression.cjs").run();

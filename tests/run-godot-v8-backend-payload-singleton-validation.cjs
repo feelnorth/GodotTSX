@@ -33,12 +33,6 @@ const releaseDll = path.join(
   "release-v8",
   "godottsx_runtime.dll",
 );
-const engineProvenancePath = path.join(
-  generatedChecks,
-  "engine-typed-host-build",
-  "windows-editor.provenance.json",
-);
-
 const releaseFreshness = assertNativeRuntimeArtifactFresh({
   root,
   artifactPath: releaseDll,
@@ -47,19 +41,12 @@ const releaseFreshness = assertNativeRuntimeArtifactFresh({
   expectedBuild: createWindowsV8BuildDescriptor(),
   buildInputPaths: windowsV8RuntimeBuildInputPaths(root),
 });
-assert.ok(fs.existsSync(engineProvenancePath), "缺少 Windows Engine Object Host 来源证明。");
-const engineProvenance = JSON.parse(fs.readFileSync(engineProvenancePath, "utf8"));
 const releaseProvenance = JSON.parse(
   fs.readFileSync(releaseFreshness.provenance.provenancePath, "utf8"),
 );
-const godot = resolveCustomGodotExecutable();
-assert.equal(engineProvenance.godotSourceHead, "001aa128b1cd80dc4e47e823c360bccf45ed6bad");
-assert.equal(engineProvenance.customModule, "native/godottsx_engine_typed_host");
-assert.equal(engineProvenance.artifactSha256, sha256(godot));
-assert.equal(
-  engineProvenance.engineObjectHostAbiSha256,
-  releaseProvenance.engineObjectHostAbiSha256,
-);
+const godot = require("./helpers/v8-validation-host.cjs").inspectCurrentValidationHost().commonHost.realPath;
+assert.equal(releaseProvenance.engineObjectHostAbiSha256,
+  sha256(path.join(root, "native/godottsx_runtime/core/godottsx_engine_object_host_abi.h")));
 
 resetDirectory(runRoot, generatedChecks);
 fs.mkdirSync(sourceDir, { recursive: true });
@@ -110,7 +97,7 @@ try {
   assert.equal(report.handleStatsAfterDispose.totalHandleLeaseCount, 0);
   assert.equal(report.refCountBaselineRestored, true);
   assert.ok(report.arenaAfter.runtimeId > 0);
-  assert.equal(report.arenaAfter.lifetimeBackend, "engine-object-host-v1");
+  assert.equal(report.arenaAfter.lifetimeBackend, "public-gdextension-v1");
   assert.equal(report.teardown.activeRecordCount, 0);
   assert.equal(report.teardown.pendingGcReleaseCount, 0);
   console.log("Godot Windows V8 backend payload singleton validation completed.");
@@ -331,15 +318,6 @@ function runGodot(executable, targetDir, scriptPath, userArgs) {
   return { status: run.status, output };
 }
 
-function resolveCustomGodotExecutable() {
-  const candidates = [
-    process.env.GODOTTSX_ENGINE_TYPED_HOST_GODOT_BIN,
-    path.join(root, ".tools", "godot-4.6.2-src", "bin", "godot.windows.editor.x86_64.exe"),
-  ].filter(Boolean);
-  const found = candidates.find(candidate => fs.existsSync(candidate));
-  assert.ok(found, "Windows V8 lifecycle 验证只接受已构建的自定义 Engine Object Host。");
-  return path.resolve(found);
-}
 
 function sha256(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");

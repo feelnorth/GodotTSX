@@ -40,12 +40,7 @@ const fresh = assertNativeRuntimeArtifactFresh({
 assert.equal(fresh.fresh, true);
 assert.equal(fresh.provenanceValid, true);
 
-const defaultOfficialBin = [
-  process.env.GODOTTSX_OFFICIAL_GODOT_BIN,
-  path.join(root, ".tools/godot-dotnet/Godot_v4.6.2-stable_mono_win64/Godot_v4.6.2-stable_mono_win64.exe"),
-  path.join(root, ".tools/godot-standard-4.6.2/Godot_v4.6.2-stable_win64.exe"),
-].find(candidate => candidate && fs.existsSync(candidate));
-const hostAdmission = inspectCurrentValidationHost(defaultOfficialBin);
+const hostAdmission = inspectCurrentValidationHost();
 const host = hostAdmission.commonHost.realPath;
 const sha256 = filePath => crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
 assert.equal(sha256(host), hostAdmission.commonHost.sha256);

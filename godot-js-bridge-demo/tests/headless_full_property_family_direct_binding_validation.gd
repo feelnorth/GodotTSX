@@ -22,7 +22,7 @@ func _run() -> void:
 		"runtimePlatform": "windows",
 		"dispatcherBackend": "native-typed-binding",
 		"bundleName": "full-property-family-direct-binding",
-		"typedHostMode": "engine-typed-host-required",
+		"typedHostMode": "public-gdextension",
 	})
 	var runtime_health: Dictionary = runtime.get_runtime_health()
 	var health: Dictionary = runtime_health.get("quickjs", {})
@@ -31,7 +31,12 @@ func _run() -> void:
 		return
 	var host_before: Dictionary = runtime_health.get("engineTypedHost", {})
 	if (
-		String(host_before.get("mode", "")) != "engine-typed-host-required"
+		String(host_before.get("mode", "")) != "public-gdextension"
+		or not bool(runtime_health.get("initialized", false))
+		or not String(runtime_health.get("backendSelectionError", "")).is_empty()
+		or not bool(host_before.get("required", false))
+		or not bool(host_before.get("probeEnabled", false))
+		or (int(host_before.get("capabilities", 0)) & 511) != 511
 		or not bool(host_before.get("hostAvailable", false))
 		or not bool(host_before.get("abiValid", false))
 		or not bool(host_before.get("satisfied", false))

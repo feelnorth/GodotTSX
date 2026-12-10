@@ -161,13 +161,13 @@ for (const marker of [
   assert.match(fixture, new RegExp(escapeRegExp(marker), "u"), marker);
 }
 assert.match(runner, /release-v8-test-probes/u);
-assert.match(runner, /validationMode:\s*"engine-object-host-v1-release-and-test-probes"/u);
+assert.match(runner, /validationMode:\s*selection\.commonHost \? "common-host-release-and-test-probes" : "public-gdextension-release-and-test-probes"/u);
 assert.match(runner, /engineObjectHostSessionOpen/u);
 assert.match(runner, /engineObjectHostLiveBindingCount/u);
 assert.match(runner, /engineObjectHostCallbacksInFlight/u);
 assert.match(runner, /pendingRefTransitionCount/u);
 assert.match(runner, /binaryForbiddenMarkersAbsent/u);
-assert.match(runner, /engine-typed-host-required/u);
+assert.match(runner, /public-gdextension/u);
 assert.equal(
   packageJson.scripts["test:windows-v8-runtime-reload-transaction"],
   "node tools/windows-v8-runtime-validation/run-reload-transaction.cjs",

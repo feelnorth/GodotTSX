@@ -8,13 +8,7 @@ const bindingProfile=argv.find(a=>a.startsWith("--binding-profile="))?.split("="
 const defs=require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs"),a=defs.windowsV8RuntimeArtifactDefinition(root,{bindingProfile,testProbes});
 const fresh=defs.assertNativeRuntimeArtifactFresh({root,artifactPath:a.artifactPath,artifactLabel:a.artifactLabel,requireProvenance:true,expectedBuild:a.build,buildInputPaths:defs.windowsV8RuntimeBuildInputPaths(root)});assert.equal(fresh.fresh,true);
 const hash=p=>crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex"),dllHash=hash(a.artifactPath);
-const admission=process.env.GODOTTSX_OFFICIAL_GODOT_BIN
-  ? require("./helpers/v8-validation-host.cjs").inspectCurrentValidationHost()
-  : require("../tools/windows-v8-canonical-commercial/run-common-host-mechanisms.cjs").inspectCanonicalAdmission({bindingProfile});
-if (!process.env.GODOTTSX_OFFICIAL_GODOT_BIN) {
-  assert.equal(admission.artifactsValid,true);assert.equal(admission.preSamplingVersionQualified,true);
-  assert.equal(admission.commonHostProvenance.v8Dependency.kind,"shared-godottsx-v8");
-}
+const admission=require("./helpers/v8-validation-host.cjs").inspectCurrentValidationHost();
 const host=admission.commonHost.realPath;assert.equal(hash(host),admission.commonHostProvenance.artifactSha256);
 const out=path.join(root,".generated-checks/v8-container-receiver-once",Date.now()+"-"+bindingProfile+"-"+(testProbes?"probes":"release")),project=path.join(out,"project");fs.mkdirSync(project,{recursive:true});
 const write=(p,data)=>{fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,data,{flag:"wx"});};
@@ -45,7 +39,7 @@ func _run() -> void:
   quit(0 if result.get("ok",false) and native_checks.get("ok",false) else 1)
 `);
 const {buildStartupEnvironment,prepareStartupEnvironment}=require("../tools/windows-v8-benchmark-core/startup-environment.cjs");
-const env=buildStartupEnvironment("godottsx",path.join(out,"identity"),process.env,{GODOTTSX_ENGINE_TYPED_HOST_MODE:"engine-typed-host-required"});prepareStartupEnvironment(env,"godottsx");
+const env=buildStartupEnvironment("godottsx",path.join(out,"identity"),process.env,{GODOTTSX_ENGINE_TYPED_HOST_MODE:"public-gdextension"});prepareStartupEnvironment(env,"godottsx");
 const launch=require("./helpers/v8-validation-launch.cjs").prepareValidationLaunch({executable:host,args:["--headless","--path",project,"--script","res://tests/ref_gc.gd","--quit-after","600"],cwd:root});
 const command=["-NoProfile","-NonInteractive","-File",path.join(__dirname,"helpers/run-bounded-godot-diagnostic.ps1"),"-GodotExecutable",launch.executable,"-ProjectDirectory",project,"-OutputDirectory",out,...(launch.packed?["-PackedValidation"]:[])];
 const r=cp.spawnSync("powershell.exe",command,{env,cwd:root,encoding:"utf8",windowsHide:true,timeout:80000,maxBuffer:4*1024*1024});
@@ -55,7 +49,7 @@ const result=stdout.match(/container_receiver_result:([^\r\n]+)/)?.[1],report=re
 const knownHostDiagnostics=["ERROR: Failed to read the root certificate store.","   at: OS_Windows::get_system_ca_certificates (platform\\windows\\os_windows.cpp:2570)"];
 const stderrLines=stderr.split(/\r?\n/).map(line=>line.trimEnd()).filter(Boolean);
 const knownHostDiagnosticOnly=stderrLines.length===knownHostDiagnostics.length&&knownHostDiagnostics.every((line,index)=>stderrLines[index]===line);
-const evidence={bindingProfile,testProbes,dllSha256:dllHash,hostSha256:hash(host),hostInputFingerprint:admission.commonHostProvenance.inputFingerprint,runtimeProvenance:fresh.provenance,sdkSourceManifest,controllerExitCode:r.status,report,stderr,knownHostDiagnosticOnly,formalBenchmark:false,timingCollected:false,controllerError:r.error?.message??null};write(path.join(out,"evidence.json"),JSON.stringify(evidence,null,2)+"\n");
+const evidence={bindingProfile,testProbes,dllSha256:dllHash,hostSha256:hash(host),hostArchiveSha512:admission.commonHostProvenance.archiveSha512,runtimeProvenance:fresh.provenance,sdkSourceManifest,controllerExitCode:r.status,report,stderr,knownHostDiagnosticOnly,formalBenchmark:false,timingCollected:false,controllerError:r.error?.message??null};write(path.join(out,"evidence.json"),JSON.stringify(evidence,null,2)+"\n");
 console.log("container-receiver-evidence: "+path.join(out,"evidence.json"));assert.equal(r.status,0,r.stderr);assert.ok(knownHostDiagnosticOnly||stderrLines.length===0,`unexpected stderr: ${stderr}`);assert.doesNotMatch(stdout,/SCRIPT ERROR:|^ERROR:/m);assert.ok(report,stdout);assert.equal(report.result.ok,true,report.result.error);assert.equal(report.nativeChecks.ok,true);if(testProbes)assert.equal(report.nativeChecks.mutatorRegistryChecks,true);
 assert.equal(hash(a.artifactPath),dllHash);assert.equal(hash(path.join(project,"addons/runtime/runtime.dll")),dllHash);
 console.log(JSON.stringify({passed:true,bindingProfile,testProbes,checks:report.result.checks.length,nativeChecks:report.nativeChecks.ok,out}));

@@ -20,17 +20,26 @@ function check() {
   };
   receiver.connect("property_list_changed", destroyDuringNativeCallback);
   let outerError = "";
+  // The 2026-10-26 owned-value completion contract supersedes the 09-22
+  // assertion: a successful void call can retire its receiver in a signal.
   try { receiver.notifyPropertyListChanged(); }
   catch (error) { outerError = String(error?.message || error); }
+  let accessErrorCode = "";
+  let accessError = "";
+  try { receiver.getChildCount(); }
+  catch (error) {
+    accessError = String(error?.message || error);
+    accessErrorCode = accessError.match(/^JSB_TYPED_BINDING_CALLBACK_FAILED:(JSB_[A-Z_]+):/)?.[1]
+      || error?.code || "";
+  }
   return {
     callbackCount,
     callbackError,
     outerError,
-    disposedAfterCall: (() => {
-      try { receiver.getChildCount(); return false; } catch { return true; }
-    })(),
-    ok: callbackCount === 1 && outerError.includes("JSB_OBJECT_DISPOSED") &&
-      callbackError === "" && receiver !== null,
+    accessError,
+    accessErrorCode,
+    ok: callbackCount === 1 && callbackError === "" && outerError === "" &&
+      accessErrorCode === "JSB_OBJECT_DISPOSED",
   };
 }
 

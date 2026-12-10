@@ -58,10 +58,10 @@ function validate(bindings,arena){
  assert.equal((arena.match(/set_js_owned_node_attached_on_owner_thread\s*\(/g)||[]).length,13,"只允许既有生产调用点与六个 probes guard 单测。");
  const nonProbePrefix=arena.slice(0,arena.indexOf("Dictionary V8TypedObjectArena::validation_phase_self_test"));
  assert.doesNotMatch(nonProbePrefix,/set_js_owned_node_attached_on_owner_thread\s*\(/);
- const host=read("native/godottsx_engine_typed_host/engine_object_host.cpp");
+ const host=read("native/godottsx_runtime/core/godottsx_public_object_api.cpp");
  const hostQuery=body(host,"uint32_t query_binding_state(");
- assert.match(hostQuery,/object->get_instance_binding\(session, nullptr\)/);
- assert.match(hostQuery,/return write_binding_state\(object, binding_state\)/);
+ assert.match(hostQuery,/association->record != expected/);
+ assert.match(hostQuery,/!write_binding_state\(object, binding_state\)/);
  assert.doesNotMatch(hostQuery,/ScriptInstance|emit_signal|run_gc|drain|memdelete|free_instance_binding/);
 }
 validate(bindingSource,arenaSource);

@@ -1,8 +1,8 @@
-# E6 自建 Godot 编辑器路线清单（待审核）
+# E6 自建 Godot 编辑器路线清单（按第 12 节批准并更正）
 
 核对提交为 `b3d1471c`，分支为 `main`。本清单对应工单第 12 节、E6 第 1 步。表中的行号、调用关系和搜索结果均以这个提交为准。
 
-建议从产品构建和默认门禁移除自建 Windows 编辑器及模板。C 批报告列出的八个失败子步骤中，一个专门要求官方 Godot 启动失败，另外七个覆盖属性、对象或运行时行为，应该迁到官方宿主继续运行。两套 GodotJS 对比宿主的构建命令仍编入同一个引擎模块，建议保留它们依赖的八个源文件及其原路径。
+建议从产品构建和默认门禁移除自建 Windows 编辑器及模板。C 批报告列出的八个失败子步骤中，一个专门要求官方 Godot 启动失败，另外七个覆盖属性、对象或运行时行为，应该迁到官方宿主继续运行。现有 GodotJS 对比宿主的 provenance 已经过期。保留模块的八个源文件，供用户以后授权 E1 时重建。
 
 ## 拟删除
 
@@ -20,20 +20,20 @@
 
 | 路径或入口 | 现行调用及 `git grep` 结果 |
 | --- | --- |
-| `native/godottsx_engine_typed_host/` 下的 `SCsub`、`config.py`、`register_types.cpp`、`register_types.h`、`engine_typed_host.cpp`、`engine_typed_host.h`、`engine_object_host.cpp`、`engine_object_host.h` | 官方 GDExtension 不把此目录编成编辑器模块。`tools/windows-v8-canonical-commercial/build-common-host.cjs:32,88,259–268` 把模块目录传给 `custom_modules` 并逐文件记录来源。`build-common-host-shared-v8.cjs:297` 将同一目录和 GodotJS 并列传入。`tools/windows-v8-acceptance-package/assemble.cjs:70` 也引用该模块。删除或移动都会改变受保护的对比构建。 |
+| `native/godottsx_engine_typed_host/` 下的 `SCsub`、`config.py`、`register_types.cpp`、`register_types.h`、`engine_typed_host.cpp`、`engine_typed_host.h`、`engine_object_host.cpp`、`engine_object_host.h` | 官方 GDExtension 不把此目录编成编辑器模块。`tools/windows-v8-canonical-commercial/build-common-host.cjs:32,88,259–268` 把模块目录传给 `custom_modules` 并逐文件记录来源。`build-common-host-shared-v8.cjs:297` 将同一目录和 GodotJS 并列传入。`tools/windows-v8-acceptance-package/assemble.cjs:70` 也引用该模块。审核者运行 build-common-host.cjs --check 退出 1（windows_v8_canonical_common_host_stale），现有 provenance 仍记录改名前的 native/jsbradge_engine_typed_host。保留八个源文件供以后经用户授权重建。 |
 | `tools/windows-v8-canonical-commercial/`、`tools/rebuild-windows-v8-common-host-records.cjs`、`tools/validate-windows-v8-rebuilt-common-host.cjs`、`tests/helpers/v8-current-shared-host.cjs`、`tests/v8-current-shared-host-regression.cjs`、`tests/windows-v8-canonical-common-host-build-regression.cjs` | 服务于明确选择的 GodotJS 共同宿主和 E1 对比。`tests/helpers/v8-validation-host.cjs:29` 还有产品验证共用的回退调用，移除该调用即可保留独立的对比宿主入口。`tools/windows-v8-acceptance-package/kit/pack.gd` 也由公开工具 `tools/windows-v8-public-gdextension/build-and-verify-kit.cjs:880` 调用。 |
 | `third_party/godot-engine-patches/registry.json` 和 `third_party/godot-engine-patches/0002-gdextension-methodbind-release-argument-types.patch` | `tools/windows-v8-canonical-commercial/build-common-host.cjs:36–37`、`tools/rebuild-windows-v8-common-host-records.cjs:36`、`tests/windows-v8-canonical-common-host-build-regression.cjs:18,66` 都引用 0002。 |
 | `tools/engine-typed-host-build/validate-windows-stage.cjs` | 第 37–65 行核验 release、test-probes 两份 DLL 的来源、新鲜度、ABI 和相同源码指纹，并要求产物哈希不同。`tools/windows-v8-canonical-commercial/run-common-host-mechanisms.cjs:450–454` 在公开路线加 `--runtime-only`，在另一条显式对比路线使用完整检查。`tools/windows-v8-public-gdextension/audit-measurement.cjs:23`、`prepare-measurement.cjs:24`、`seal-measurement.cjs:50` 也引用该路径。保留这两个调用合同，默认产品门禁只走运行时检查。 |
 | `native/godottsx_runtime/core/` 下的 `godottsx_engine_typed_host_abi.h`、`godottsx_engine_object_host_abi.h`、`godottsx_engine_typed_host_client.cpp`、`godottsx_engine_object_host_client.cpp`、`godottsx_public_gdextension.h`、`godottsx_public_typed_api.cpp`、`godottsx_public_object_api.cpp` | 公开头直接包含两份 ABI。公开目标的两个 client 选择 DLL 内的 provider。共同源表 `native/godottsx_runtime/build/scons/runtime_sources.py:33–34`、Web 源表 `native/godottsx_runtime/web/web_sconstruct.py:161–162` 和单体链接 `tools/godottsx-aot/link-monolithic-native-runtime.cjs:130–131` 都列出 client。 |
 | `tools/engine-typed-host-signature-analysis/`、`generate:engine-typed-host-signature-analysis`、`tools/generate-godot-typed-bindings/` 及其生成的绑定 | `package.json:73` 在产品阶段运行生成器和签名检查。两个目录都在 `tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs:524–525,558–559` 的构建输入中。生成绑定的条件编译见下表。 |
 | `tools/native-runtime-variant/stage-native-runtime-variant.cjs`、`tools/native-runtime-variant/generate-staging-report.cjs` | 二者处理 Runtime 变体的暂存、选择和报告。检索私有模板文件名，该目录内只在拟删除的 Windows 导出器命中。 |
-| `tests/run-windows-v8-public-gdextension-current-full-nontiming.cjs`、`tests/run-windows-v8-public-gdextension-bounded-nontiming.cjs` 及 `tests/helpers/v8-public-nontiming.cjs` | P4 两个入口共用该 helper。第 13 行指定有 GodotJS 的共同模板，第 84、95 行显式传 `public-gdextension`。这是工单 P4 单列的 25 场景非计时套件，依赖及缺失报错继续保留。 |
 | `README.md`、`doc/`、`projects/basketball-comparison/`，以及本机 `.tools/godot-4.6.2-src/`、`.generated-checks/`、`artifacts/` 和演示工程被忽略的模板文件 | 检索自建编辑器模式和模板名，用户文档中 `README.md:40` 要求官方原版和默认模板。封存的篮球对比工程独立使用自己的 SDK 和库。`git ls-files` 在这些本机目录及旧 Windows EXE/回执上无条目，`.gitignore:51–52` 仍用于屏蔽本机副本。 |
 
 ## 需要修改
 
 | 路径或入口 | 现状和拟修改内容 |
 | --- | --- |
+| `tests/run-windows-v8-public-gdextension-current-full-nontiming.cjs`、`tests/run-windows-v8-public-gdextension-bounded-nontiming.cjs` 及 `tests/helpers/v8-public-nontiming.cjs` | P4 是 25 场景产品正确性套件。移除固定共同模板，使用核验过的官方 Godot 4.6.2 headless；需要发版模板时核验官方 Windows 模板条目。保留 40 轮逐轮结果、release/probes 对照及退出清理。换宿主后的结果与旧记录不可直接比较。 |
 | `tests/helpers/v8-validation-host.cjs`、`tests/run-engine-object-host-arena-validation.cjs` | 前者第 22–31 行按文件是否存在选择 Standard、Mono，再回退共同宿主。后者第 24–48、69–102 行还有共同宿主、旧编辑器和回执的选择。统一用固定的官方 Standard 默认路径 `.tools/godot-standard-4.6.2/Godot_v4.6.2-stable_win64.exe`，保留 `GODOTTSX_OFFICIAL_GODOT_BIN` 显式选择经核验的官方发行版。校验实际 EXE 的 SHA256、归档回执的官方 SHA512 和条目核验状态。文件、回执缺失或哈希不符时，失败信息列出预期路径。保留 arena 的 release/probes、新鲜度、退出清理和计数断言。 |
 | `tests/helpers/v8-validation-launch.cjs`、`tools/windows-v8-public-gdextension/verify-official-template.cjs` | 启动器第 17 行也调用 `inspectCurrentValidationHost`。模板校验器第 37 行的回执写的是 `archiveFullHashVerified:false`，只证明官方压缩包条目。将导出模板条目校验与上一行的验证宿主准入分开，保留现行打包启动功能，防止模板回执被当作完整归档 SHA512 证明。 |
 | `test:engine-typed-host-windows-stage`、`test:windows-v8-development-stage`、`tests/engine-typed-host-windows-stage-regression.cjs`、`tests/windows-v8-active-route-regression.cjs` | `package.json:73,95` 串接了产品测试与私有编辑器检查。Windows 阶段回归第 122–135、149–185 行覆盖公开 ABI 构建描述、各变体标签、导出排除规则、生成一次和检查顺序。保留这些约束，将新鲜度步骤改为运行时校验，更新 active-route 的名单和顺序断言。 |
@@ -73,4 +73,4 @@ git ls-tree -r --name-only b3d1471c -- native/godottsx_engine_typed_host .tools 
 - R12 已提交 `d2676431`。binding-plan 报告回归通过 28 个负例。compact/speed 各自的 release 和 test-probes 四组均已验证，speed test-probes 缺少复用计数会失败。
 - R13 已提交 `b3d1471c`。移除子进程 PATH 后，两项直接回归均退出 0。分别核对 22 个入口、3,244 个回调，两项各执行 10 个负例。
 - 审核者在 `fe86cae4` 运行 R3，退出 0，用时 13 分 18 秒。
-- R11 的 `--compile` 检索命中 27 个测试文件，均保留。第 12 节记录了 14 个失败，原因表逐名列出 13 个。范围确认后逐一运行全部 27 个，按实测结果补齐最终报告。
+- R11 的 `--compile` 检索命中 27 个测试文件，均保留。审核者更正为基线 14 个通过、13 个失败，与原因表一致。全部 27 个均逐项复测。

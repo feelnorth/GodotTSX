@@ -1,11 +1,16 @@
 "use strict";
 // 只接受本项目已审计的条件。未知条件即拒绝，不用eval或默认当false。
 const assert=require("node:assert/strict");
-function evaluateRuntimeProfileCondition(line,{v8=false,speed=false,direct=false,probes=false}={}){
+function evaluateRuntimeProfileCondition(line,{v8=false,speed=false,direct=false,probes=false,publicTarget=false,publicExtension=false}={}){
  switch(line.trim()){
   case "#if defined(GODOTTSX_WITH_V8)": return v8;
   case "#if !defined(GODOTTSX_WITH_V8)": return !v8;
   case "#if defined(GODOTTSX_WITH_V8) && GODOTTSX_NATIVE_CALL_SPEED": return v8&&speed;
+  case "#if GODOTTSX_PUBLIC_GDEXTENSION": return publicExtension;
+  case "#if GODOTTSX_V8_PUBLIC_TARGET": return publicTarget;
+  case "#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED": return publicTarget && speed;
+  case "#if GODOTTSX_PUBLIC_GDEXTENSION && GODOTTSX_NATIVE_CALL_SPEED": return publicExtension && speed;
+  case "#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_PUBLIC_GDEXTENSION && GODOTTSX_NATIVE_CALL_SPEED": return publicTarget && publicExtension && speed;
   case "#if GODOTTSX_NATIVE_CALL_SPEED": return speed;
   case "#if !GODOTTSX_NATIVE_CALL_SPEED": return !speed;
   case "#if GODOTTSX_DIRECT_GDEXTENSION_CALL": return direct;

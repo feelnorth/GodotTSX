@@ -290,17 +290,16 @@ fs.writeFileSync(path.join(project, "tests/headless_v8_native_callable_method.gd
   "",
 ].join("\n"));
 
-const godot = resolveCustomGodotExecutable();
+const godot = require("./helpers/v8-validation-host.cjs").inspectCurrentValidationHost().commonHost.realPath;
 const userHome = path.join(project, "user-home");
 fs.mkdirSync(path.join(userHome, "xdg-config"), { recursive: true });
-const usePublicMode = Boolean(process.env.GODOTTSX_OFFICIAL_GODOT_BIN);
 const run = spawnSync(godot, ["--headless", "--path", project, "--script", "res://tests/headless_v8_native_callable_method.gd", "--quit-after", "60"], {
   cwd: root,
   env: {
     ...process.env,
     APPDATA: userHome,
     XDG_CONFIG_HOME: path.join(userHome, "xdg-config"),
-    GODOTTSX_ENGINE_TYPED_HOST_MODE: usePublicMode ? "public-gdextension" : "engine-typed-host-required",
+    GODOTTSX_ENGINE_TYPED_HOST_MODE: "public-gdextension",
     GODOTTSX_EXPECTED_RUNTIME_ENGINE: "v8",
   },
   encoding: "utf8",
@@ -335,16 +334,6 @@ assert.equal(report.result.churnError, null);
 assert.equal(report.result.containerRouteOk, true);
 console.log(JSON.stringify({ ...evidence, runRoot }));
 
-function resolveCustomGodotExecutable() {
-  const candidates = [
-    process.env.GODOTTSX_OFFICIAL_GODOT_BIN,
-    process.env.GODOTTSX_ENGINE_TYPED_HOST_GODOT_BIN,
-    path.join(root, ".tools", "godot-4.6.2-src", "bin", "godot.windows.editor.x86_64.exe"),
-  ].filter(Boolean);
-  const found = candidates.find(candidate => fs.existsSync(candidate));
-  assert.ok(found, "A built Windows custom Godot Engine Host is required.");
-  return path.resolve(found);
-}
 
 function sha256(file) {
   return crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");

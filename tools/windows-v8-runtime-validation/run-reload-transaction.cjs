@@ -28,16 +28,6 @@ const probeDll = path.join(
   ".generated-checks", "native-runtime-test-probes", "windows",
   "release-v8-test-probes", "godottsx_runtime.dll",
 );
-const editorPath = path.join(
-  root,
-  ".tools", "godot-4.6.2-src", "bin",
-  "godot.windows.editor.x86_64.exe",
-);
-const editorProvenancePath = path.join(
-  root,
-  ".generated-checks", "engine-typed-host-build",
-  "windows-editor.provenance.json",
-);
 const fixturePath = path.join(
   sourceProjectDir,
   "tests", "headless_windows_v8_reload_transaction_validation.gd",
@@ -206,7 +196,7 @@ function main() {
   const worktreeStatus = git(["status", "--porcelain=v1", "-z"]);
   const report = {
     schema: "godottsx-windows-v8-reload-transaction-validation-v1",
-    validationMode: "engine-object-host-v1-release-and-test-probes",
+    validationMode: selection.commonHost ? "common-host-release-and-test-probes" : "public-gdextension-release-and-test-probes",
     bindingProfile: selection.bindingProfile,
     completedAt: new Date().toISOString(),
     sourceCommit: git(["rev-parse", "HEAD"]).trim(),
@@ -224,7 +214,7 @@ function main() {
     editor: {
       path: path.relative(root, editorPath),
       sha256: editorProvenance.artifactSha256,
-      inputFingerprint: editorProvenance.inputFingerprint,
+      ...(selection.commonHost ? {inputFingerprint: editorProvenance.inputFingerprint} : {archiveSha512: editorProvenance.archiveSha512}),
       commonHost: selection.commonHost,
     },
     releasePurity: purity,
@@ -323,7 +313,7 @@ function stageRuntime(projectDir, runtimeDll, typedHostMode) {
       platform: "windows",
       commercialSelectable: true,
       dependencyStatus: "closed",
-      typedHostMode: typedHostMode || "engine-typed-host-required",
+      typedHostMode: typedHostMode || "public-gdextension",
       runtimeBackend: {
         engine: "v8",
         runtimeKind: "embedded-js",
@@ -346,7 +336,7 @@ function runGodot(projectDir, script, timeout, editorPath, typedHostMode) {
   const args = ["--headless", "--path", projectDir, "--script", script];
   const env = {
     ...process.env,
-    GODOTTSX_ENGINE_TYPED_HOST_MODE: typedHostMode || "engine-typed-host-required",
+    GODOTTSX_ENGINE_TYPED_HOST_MODE: typedHostMode || "public-gdextension",
     GODOTTSX_EXPECTED_RUNTIME_ENGINE: "v8",
   };
   delete env.GODOTTSX_NATIVE_TRACE;

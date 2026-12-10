@@ -49,7 +49,7 @@ const freshness = assertNativeRuntimeArtifactFresh({
   buildInputPaths: windowsV8RuntimeBuildInputPaths(root),
 });
 
-const godot = resolveGodotExecutable();
+const godot = require("./helpers/v8-validation-host.cjs").inspectCurrentValidationHost().commonHost.realPath;
 let primaryError = null;
 let cleanupError = null;
 try {
@@ -123,19 +123,6 @@ function stageProject() {
   assert.equal(sha256(stagedDll), sha256(runtimeDll));
 }
 
-function resolveGodotExecutable() {
-  const candidates = [
-    process.env.GODOTTSX_ENGINE_TYPED_HOST_EDITOR,
-    path.join(root, ".tools", "godot-4.6.2-src", "bin", "godot.windows.editor.x86_64.exe"),
-    process.env.GODOT_BIN,
-    process.env.GODOT4_BIN,
-    "D:\\soft\\Godot_v4.6.2\\Godot_v4.6.2-stable_win64_console.exe",
-    "D:\\soft\\Godot_v4.6.2\\Godot_v4.6.2-stable_win64.exe",
-  ].filter(Boolean);
-  const found = candidates.find(candidate => fs.existsSync(candidate));
-  assert.ok(found, "Godot 4.6.2 executable is required for MethodBind resolver validation.");
-  return path.resolve(found);
-}
 
 function sha256(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");

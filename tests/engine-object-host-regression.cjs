@@ -12,13 +12,8 @@ const clientHeader = read("native/godottsx_runtime/core/godottsx_engine_object_h
 const client = read("native/godottsx_runtime/core/godottsx_engine_object_host_client.cpp");
 const runtimeHeader = read("native/godottsx_runtime/core/godottsx_runtime.h");
 const runtime = read("native/godottsx_runtime/core/godottsx_runtime.cpp");
-const hostHeader = read("native/godottsx_engine_typed_host/engine_object_host.h");
-const host = read("native/godottsx_engine_typed_host/engine_object_host.cpp");
-const hostSources = read("native/godottsx_engine_typed_host/SCsub");
-const hostRegistration = read("native/godottsx_engine_typed_host/register_types.cpp");
+const host = read("native/godottsx_runtime/core/godottsx_public_object_api.cpp");
 const runtimeSources = read("native/godottsx_runtime/build/scons/runtime_sources.py");
-const editorBuilder = read("tools/engine-typed-host-build/build-windows-editor.cjs");
-const templateBuilder = read("tools/engine-typed-host-build/build-windows-template-release.cjs");
 const runtimeBuilder = read("tools/native-runtime-build-toolchain/build-windows-v8.cjs");
 const freshness = read("tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 const v8Bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
@@ -75,38 +70,19 @@ for (const operation of [
   assert.match(abi, new RegExp(`\\(\\*${operation}\\)`, "u"));
 }
 
-assert.match(hostSources, /engine_object_host\.cpp/u);
-assert.match(hostRegistration, /godottsx_register_engine_object_host_interface\(\)/u);
-assert.match(hostRegistration, /godottsx_shutdown_engine_object_host\(\)/u);
-assert.match(hostRegistration, /MODULE_INITIALIZATION_LEVEL_CORE/u);
-assert.match(hostHeader, /godottsx_register_engine_object_host_interface/u);
-assert.match(host, /GDExtension::register_interface_function/u);
-assert.match(host, /object->get_instance_binding/u);
-assert.match(host, /object->free_instance_binding\(session\)/u);
+assert.match(runtimeSources, /core\/godottsx_public_object_api\.cpp/u);
+assert.match(host, /original_get_binding\(\s*object, binding_library, create \? &binding_callbacks : nullptr\)/u);
 assert.match(host, /thread_local PendingAttach pending_attach/u);
-assert.match(host, /HashMap<StringName, EngineObjectClassHandle \*> class_handles/u);
-assert.doesNotMatch(host, /ObjectDB|HashMap<[^>]*(?:Object \*|GodotTSXObjectRecord)/u);
-assert.doesNotMatch(host, /v8::|#include\s+[<"]v8/u);
-
-const attach = functionBody(host, "uint32_t attach(");
-assertInOrder(attach, [
-  "pending_attach = { session, object, candidate }",
-  "object->get_instance_binding(",
-  "pending_attach = {}",
-  "*actual = binding",
-]);
-assert.match(attach, /const bool created = binding == candidate[\s\S]*if \(created\)[\s\S]*live_bindings\.fetch_add/u);
-assert.match(attach, /write_binding_state\(object, binding_state\)/u);
-assert.match(attach, /PendingDetach rollback_detach/u);
-assert.match(attach, /GODOTTSX_OBJECT_HOST_ERROR_DETACH_CALLBACK_MISSING/u);
+assert.match(host, /std::map<std::string, std::unique_ptr<EngineObjectClassHandle>> class_handles/u);
+assert.doesNotMatch(host, /#include "core\/|ObjectDB::|v8::/u);
+const attach = functionBody(host, "uint32_t attach_with_state(");
+assertInOrder(attach, ["pending_attach = {session, object, candidate}", "get_binding(object, true)", "pending_attach = {}", "binding->records.find(session)", "binding->records.push_back", "live_bindings.fetch_add"]);
+assert.match(attach, /write_binding_state\(object, state, deferred_node_ancestry\)/u);
+assert.match(attach, /if \(!state_written\)[\s\S]*?if \(created\)[\s\S]*?detach\(opaque, object, candidate\)/u);
 assert.match(attach, /GODOTTSX_OBJECT_HOST_ATTACH_EXISTING/u);
-assert.doesNotMatch(attach, /memnew|memdelete|ClassDB|HashMap/u);
-
-const createCallback = functionBody(host, "void *instance_binding_create_callback(");
-assert.match(createCallback, /pending_attach\.candidate/u);
-assert.doesNotMatch(createCallback, /memnew|memdelete|ClassDB|HashMap|MutexLock/u);
-
-const freeCallback = functionBody(host, "void instance_binding_free_callback(");
+const createCallback = functionBody(host, "void *binding_create(");
+assertInOrder(createCallback, ["pending_attach.candidate != nullptr", "records.push_back", "live_bindings.fetch_add", "published_by_create = true"]);
+const freeCallback = functionBody(host, "void notify_free(");
 assertInOrder(freeCallback, [
   "callbacks_in_flight.fetch_add",
   "live_bindings.fetch_sub",
@@ -118,14 +94,16 @@ assert.match(freeCallback, /const bool explicit_detach =[\s\S]*pending_detach\.c
 
 const detach = functionBody(host, "uint32_t detach(");
 assertInOrder(detach, [
+  "if (it->record != expected)",
+  "binding->records.erase(it)",
   "pending_detach = {session, object, expected, false}",
-  "object->free_instance_binding(session)",
+  "notify_free(session, object, expected)",
   "pending_detach.callback_observed",
   "pending_detach = {}",
 ]);
 assert.match(detach, /GODOTTSX_OBJECT_HOST_ERROR_DETACH_CALLBACK_MISSING/u);
 
-const referenceCallback = functionBody(host, "GDExtensionBool instance_binding_reference_callback(");
+const referenceCallback = functionBody(host, "GDExtensionBool notify_reference(");
 assertInOrder(referenceCallback, [
   "callbacks_in_flight.fetch_add",
   "callbacks.enqueue_ref_transition(",
@@ -141,39 +119,39 @@ assertInOrder(finishClose, [
   "live_bindings.load",
   "callbacks_in_flight.load",
   "session->callbacks = {}",
-  "memdelete(session)",
+  "delete session",
 ]);
 assert.match(finishClose, /GODOTTSX_OBJECT_HOST_ERROR_LIVE_BINDINGS/u);
 assert.match(finishClose, /GODOTTSX_OBJECT_HOST_ERROR_CALLBACKS_IN_FLIGHT/u);
 
 const destroy = functionBody(host, "uint32_t destroy(");
 assertInOrder(destroy, [
-  "object->get_instance_binding(session, nullptr) != expected",
+  "association->record != expected",
   "GODOTTSX_OBJECT_OWNERSHIP_EXPLICIT",
   "GODOTTSX_OBJECT_OWNERSHIP_ENGINE",
-  "Object::cast_to<RefCounted>(object)",
+  "is_refcounted(object)",
   "!explicit_destroy",
-  "memdelete(object)",
+  "gdextension_interface::object_destroy(object)",
 ]);
-assert.match(destroy, /!explicit_destroy\s*&&\s*node\s*!=\s*nullptr/);
+assert.match(destroy, /!explicit_destroy && object_is_node && node_attached\(object\)/);
 
 const releaseRefCounted = functionBody(host, "uint32_t release_refcounted(");
 assertInOrder(releaseRefCounted, [
-  "object->get_instance_binding(session, nullptr) != expected",
-  "ref_counted->get_reference_count() != 1",
+  "lookup_record(session, object) != expected",
+  "reference_count(ref_counted) != 1",
   "pending_refcounted_release = {session, object, expected, false}",
-  "ref_counted->unreference()",
+  "unreference_object(ref_counted)",
   "pending_refcounted_release.callback_observed",
-  "memdelete(ref_counted)",
+  "gdextension_interface::object_destroy(ref_counted)",
 ]);
 
 const releaseRetainedRefCounted = functionBody(host, "uint32_t release_retained_refcounted(");
 assertInOrder(releaseRetainedRefCounted, [
-  "ref_counted->get_reference_count() == 0",
-  "object->get_instance_binding(session, nullptr)",
+  "reference_count(ref_counted) == 0",
+  "lookup_record(session, object)",
   "detach(",
-  "ref_counted->unreference()",
-  "memdelete(ref_counted)",
+  "unreference_object(ref_counted)",
+  "gdextension_interface::object_destroy(ref_counted)",
   "*out_native_destroyed = 1",
 ]);
 assert.match(releaseRetainedRefCounted, /expected_or_null\s*==\s*nullptr/u);
@@ -183,12 +161,13 @@ const queryBindingState = functionBody(host, "uint32_t query_binding_state(");
 assertInOrder(queryBindingState, [
   "is_owner_thread(session)",
   "accepts_existing_binding(session)",
-  "object->get_instance_binding(session, nullptr) != expected",
+  "slot->record == expected",
+  "association->record != expected",
   "write_binding_state(object, binding_state)",
 ]);
 assert.doesNotMatch(queryBindingState, /memnew|memdelete|HashMap|v8::/u);
 
-assert.match(client, /gdextension_interface::get_proc_address/u);
+assert.match(client, /#if GODOTTSX_PUBLIC_GDEXTENSION[^]*?godottsx_public_object_api\(\)/u);
 assert.match(client, /GODOTTSX_ENGINE_OBJECT_HOST_INTERFACE_NAME/u);
 assert.match(client, /host->struct_size\s*<\s*sizeof\(GodotTSXObjectHostV1\)/u);
 assert.match(client, /host->abi_version\s*!=\s*GODOTTSX_ENGINE_OBJECT_HOST_ABI_VERSION/u);
@@ -224,11 +203,6 @@ assert.match(runtimeProbeDeclaration, /^#if GODOTTSX_ENABLE_TEST_PROBES/u);
 assert.doesNotMatch(runtime, /godottsx_engine_object_host\(\)/u);
 assert.doesNotMatch(runtime, /godottsx_engine_object_host_client_snapshot\(\)/u);
 
-for (const buildSource of [editorBuilder, templateBuilder]) {
-  assert.match(buildSource, /engine_object_host\.cpp/u);
-  assert.match(buildSource, /engine_object_host\.h/u);
-  assert.match(buildSource, /godottsx_engine_object_host_abi\.h/u);
-}
 assert.match(runtimeBuilder, /godottsx_engine_object_host_abi\.h/u);
 assert.match(freshness, /engineObjectHostAbiSha256/u);
 const arenaProbe = functionBody(v8Bindings, "Dictionary run_v8_typed_object_arena_probe(");
@@ -246,18 +220,21 @@ assert.equal(
 );
 assert.match(runtimeFixture, /runtime\.run_engine_object_host_probe\(external, external_ref\)/u);
 assert.match(runtimeFixture, /engine_object_host_validation_passed/u);
-assert.match(runtimeRunner, /resolveCustomGodotExecutable/u);
-assert.match(runtimeRunner, /windows-editor\.provenance\.json/u);
-assert.match(runtimeRunner, /formalRuntimePathSwitched:\s*false/u);
-assert.doesNotMatch(runtimeRunner, /GODOTTSX_STOCK_GODOT_BIN|Godot_v4\.6\.2-stable_win64/u);
+assert.match(runtimeRunner, /inspectCurrentValidationHost\(\)/u);
+assert.match(runtimeRunner, /engineObjectHostAbiSha256/u);
 
 console.log("Engine Object Host v1 隔离架构回归通过。");
 
 function functionBody(source, signature) {
-  const start = source.indexOf(signature);
-  assert.notEqual(start, -1, `缺少函数：${signature}`);
-  const open = source.indexOf("{", start);
-  assert.notEqual(open, -1, `函数缺少函数体：${signature}`);
+  let start = source.indexOf(signature);
+  let open;
+  while (start >= 0) {
+    open = source.indexOf("{", start);
+    const semicolon = source.indexOf(";", start);
+    if (open >= 0 && (semicolon < 0 || open < semicolon)) break;
+    start = source.indexOf(signature, start + signature.length);
+  }
+  assert.notEqual(start, -1, signature);
   let depth = 0;
   for (let index = open; index < source.length; index += 1) {
     if (source[index] === "{") depth += 1;
@@ -272,7 +249,7 @@ function functionBody(source, signature) {
 function assertInOrder(source, fragments) {
   let previous = -1;
   for (const fragment of fragments) {
-    const index = source.indexOf(fragment);
+    const index = source.indexOf(fragment, previous + 1);
     assert.ok(index > previous, `顺序约束缺失或错误：${fragment}`);
     previous = index;
   }

@@ -18,6 +18,7 @@ const {
   windowsV8RuntimeBuildInputPaths,
 } = require(path.join(root, "tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs"));
 const { inspectCurrentValidationHost } = require(path.join(root, "tests/helpers/v8-validation-host.cjs"));
+const { inspectOfficialWindowsTemplate } = require("../windows-v8-public-gdextension/verify-official-template.cjs");
 
 const slash = value => value.replace(/\\/g, "/");
 const sha256 = file => crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
@@ -1632,7 +1633,7 @@ async function verifyCrossPlatformWorkflow(kitDir, outRoot) {
   const stdEditor = inspectCurrentValidationHost(
     path.join(root, ".tools/godot-standard-4.6.2/Godot_v4.6.2-stable_win64.exe"),
   );
-  const officialTemplate = inspectCurrentValidationHost(
+  const officialTemplate = inspectOfficialWindowsTemplate(
     path.join(process.env.APPDATA, "Godot/export_templates/4.6.2.stable/windows_release_x86_64.exe"),
   );
   const editorBin = stdEditor.commonHost.realPath;

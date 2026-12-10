@@ -34,16 +34,11 @@ const headlessSource = path.join(
   root,
   "godot-js-bridge-demo", "tests", "headless_engine_object_host_validation.gd",
 );
-const engineProvenancePath = path.join(
-  generatedChecks,
-  "engine-typed-host-build",
-  "windows-editor.provenance.json",
-);
+const {inspectCurrentValidationHost} = require("./helpers/v8-validation-host.cjs");
 const probeMethod = "run_engine_object_host_probe";
 const buildInputs = windowsV8RuntimeBuildInputPaths(root);
 
 assert.ok(fs.existsSync(headlessSource), "Godot Object Host headless fixture 不存在。");
-assert.ok(fs.existsSync(engineProvenancePath), "自定义 Godot Engine Host provenance 不存在。");
 const releaseFreshness = assertNativeRuntimeArtifactFresh({
   root,
   artifactPath: releaseDll,
@@ -68,14 +63,12 @@ const testProbeProvenance = JSON.parse(
   fs.readFileSync(probeFreshness.provenance.provenancePath, "utf8"),
 );
 
-const godot = resolveCustomGodotExecutable();
-const engineProvenance = JSON.parse(fs.readFileSync(engineProvenancePath, "utf8"));
-assert.equal(engineProvenance.godotSourceHead, "001aa128b1cd80dc4e47e823c360bccf45ed6bad");
+const host = inspectCurrentValidationHost();
+const godot = host.commonHost.realPath;
+const engineProvenance = host.commonHostProvenance;
 assert.equal(engineProvenance.artifactSha256, fileEvidence(godot).sha256);
-assert.equal(
-  engineProvenance.engineObjectHostAbiSha256,
-  releaseProvenance.engineObjectHostAbiSha256,
-);
+assert.equal(releaseProvenance.engineObjectHostAbiSha256,
+  fileEvidence(path.join(root, "native/godottsx_runtime/core/godottsx_engine_object_host_abi.h")).sha256);
 assert.equal(
   releaseProvenance.engineObjectHostAbiSha256,
   testProbeProvenance.engineObjectHostAbiSha256,
@@ -269,16 +262,6 @@ function minimalProjectFile() {
 
 function minimalGdextensionFile() {
   return '[configuration]\nentry_symbol = "godottsx_runtime_library_init"\ncompatibility_minimum = "4.3"\nreloadable = false\n\n[libraries]\nwindows.debug.x86_64 = "res://addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"\nwindows.release.x86_64 = "res://addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"\n';
-}
-
-function resolveCustomGodotExecutable() {
-  const candidates = [
-    process.env.GODOTTSX_ENGINE_TYPED_HOST_GODOT_BIN,
-    path.join(root, ".tools", "godot-4.6.2-src", "bin", "godot.windows.editor.x86_64.exe"),
-  ].filter(Boolean);
-  const found = candidates.find(candidate => fs.existsSync(candidate));
-  assert.ok(found, "Object Host 验证只接受已构建的 Windows 自定义 Godot Engine Host。");
-  return path.resolve(found);
 }
 
 function parseMarker(output, marker) {

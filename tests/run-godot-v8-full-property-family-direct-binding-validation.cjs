@@ -15,11 +15,8 @@ const {
 
 const root = path.resolve(__dirname, "..");
 const generatedChecks = path.join(root, ".generated-checks");
-const engineTypedHostEditorProvenance = path.join(
-  generatedChecks,
-  "engine-typed-host-build",
-  "windows-editor.provenance.json",
-);
+const {inspectCurrentValidationHost} = require("./helpers/v8-validation-host.cjs");
+const editor = inspectCurrentValidationHost();
 const runRoot = path.join(generatedChecks, "full-property-family-runs", `${process.pid}-${Date.now()}`);
 const projectPath = path.join(runRoot, "project");
 const probeDll = path.join(
@@ -68,7 +65,7 @@ try {
   fs.copyFileSync(fixture, fixtureTarget);
   buildPropertyBundle(projectPath);
 
-  godot = resolveGodotExecutable();
+  godot = editor.commonHost.realPath;
   const userHome = path.join(projectPath, "user-home");
   fs.mkdirSync(path.join(userHome, "xdg-config"), { recursive: true });
   godotArguments = [
@@ -149,7 +146,7 @@ function persistFailureEvidence(error) {
         runtime: artifactEvidence(probeDll),
       },
       provenance: {
-        editor: readJsonIfPresent(engineTypedHostEditorProvenance),
+        editor: editor.commonHostProvenance,
         runtime: readJsonIfPresent(runtimeProvenancePath),
       },
     };
@@ -296,35 +293,6 @@ function minimalProjectFile() {
 
 function minimalGdextensionFile() {
   return '[configuration]\nentry_symbol = "godottsx_runtime_library_init"\ncompatibility_minimum = "4.3"\nreloadable = false\n\n[libraries]\nwindows.debug.x86_64 = "res://addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"\nwindows.release.x86_64 = "res://addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"\n';
-}
-
-function resolveGodotExecutable() {
-  return resolveEngineTypedHostGodotExecutable();
-}
-
-function resolveEngineTypedHostGodotExecutable() {
-  assert.ok(
-    fs.existsSync(engineTypedHostEditorProvenance),
-    "缺少 Windows Engine Typed Host editor 来源证明，请先执行 validate:engine-typed-host-windows-editor。",
-  );
-  const provenance = JSON.parse(fs.readFileSync(engineTypedHostEditorProvenance, "utf8"));
-  assert.equal(provenance.schemaVersion, 1);
-  assert.equal(provenance.platform, "windows");
-  assert.equal(provenance.target, "editor");
-  assert.equal(provenance.arch, "x86_64");
-  assert.equal(provenance.customModule, "native/godottsx_engine_typed_host");
-  const editor = path.resolve(root, provenance.artifact || "");
-  assert.ok(fs.existsSync(editor), `Windows Engine Typed Host editor 不存在：${editor}`);
-  const actualSha256 = require("node:crypto")
-    .createHash("sha256")
-    .update(fs.readFileSync(editor))
-    .digest("hex");
-  assert.equal(
-    actualSha256,
-    provenance.artifactSha256,
-    "Windows Engine Typed Host editor 与来源证明不一致。",
-  );
-  return editor;
 }
 
 function resetDirectory(target, allowedParent) {

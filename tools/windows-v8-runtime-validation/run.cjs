@@ -25,19 +25,7 @@ const runtimeArtifactPath = path.join(
   "godottsx_runtime.dll",
 );
 const runtimeProvenancePath = `${runtimeArtifactPath}.provenance.json`;
-const editorPath = path.join(
-  root,
-  ".tools",
-  "godot-4.6.2-src",
-  "bin",
-  "godot.windows.editor.x86_64.exe",
-);
-const editorProvenancePath = path.join(
-  root,
-  ".generated-checks",
-  "engine-typed-host-build",
-  "windows-editor.provenance.json",
-);
+const {inspectCurrentValidationHost} = require("../../tests/helpers/v8-validation-host.cjs");
 
 function parseArgs(argv) {
   const options = { mode: "stability" };
@@ -135,7 +123,7 @@ function stageV8Runtime(projectDir, runtimeInput = {}) {
       platform: "windows",
       commercialSelectable: true,
       dependencyStatus: "closed",
-      typedHostMode: runtimeInput.typedHostMode || "engine-typed-host-required",
+      typedHostMode: runtimeInput.typedHostMode || "public-gdextension",
       runtimeBackend: {
         engine: "v8",
         runtimeKind: "embedded-js",
@@ -185,8 +173,9 @@ function parseMetrics(mode, output) {
 
 function main() {
   const options = parseArgs(process.argv.slice(2));
-  assert.ok(fs.existsSync(editorPath), `缺少 Engine Typed Host editor：${editorPath}`);
-  assert.ok(fs.existsSync(editorProvenancePath), "缺少 Engine Typed Host editor provenance。" );
+  const editor = inspectCurrentValidationHost();
+  const editorPath = editor.commonHost.realPath;
+  const editorProvenance = editor.commonHostProvenance;
   assert.ok(fs.existsSync(runtimeProvenancePath), "缺少 Windows V8 Runtime provenance。" );
 
   const runtimeEvidence = assertNativeRuntimeArtifactFresh({
@@ -198,7 +187,6 @@ function main() {
     buildInputPaths: windowsV8RuntimeBuildInputPaths(root, { target: "template_release" }),
   });
   const runtimeProvenance = runtimeEvidence.provenance;
-  const editorProvenance = JSON.parse(fs.readFileSync(editorProvenancePath, "utf8"));
   assert.equal(sha256(editorPath), editorProvenance.artifactSha256);
 
   const runId = `${Date.now()}-${process.pid}`;
@@ -222,7 +210,7 @@ function main() {
   const args = ["--headless", "--path", projectDir, "--script", script];
   const env = {
     ...process.env,
-    GODOTTSX_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required",
+    GODOTTSX_ENGINE_TYPED_HOST_MODE: "public-gdextension",
     GODOTTSX_EXPECTED_RUNTIME_ENGINE: "v8",
   };
   delete env.GODOTTSX_NATIVE_TRACE;
@@ -287,7 +275,7 @@ function main() {
     editor: {
       artifactPath: path.relative(root, editorPath),
       sha256: editorProvenance.artifactSha256,
-      inputFingerprint: editorProvenance.inputFingerprint,
+      archiveSha512: editorProvenance.archiveSha512,
     },
     stagedArtifacts,
     command: { executable: editorPath, args, timeoutMs: options.mode === "soak" ? 600000 : 180000 },
@@ -329,8 +317,6 @@ if (require.main === module) {
 
 module.exports = {
   copyProject,
-  editorPath,
-  editorProvenancePath,
   git,
   root,
   runtimeArtifactPath,

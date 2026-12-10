@@ -46,7 +46,7 @@ func _run() -> void:
 	var host: Dictionary = health.get("engineTypedHost", {})
 	if not _require(
 		String(initial_snapshot.get("backend", {}).get("engine", "")) == "v8" and
-		String(host.get("mode", "")) == "engine-typed-host-required" and
+		String(host.get("mode", "")) == "public-gdextension" and
 		bool(host.get("required", false)) and
 		bool(host.get("hostAvailable", false)) and
 		bool(host.get("abiValid", false)) and

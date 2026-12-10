@@ -6,8 +6,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { execFileSync, spawnSync } = require("node:child_process");
 const { runBundleOnce, syncBinariesAndEditor } = require("../tools/godottsx-cli/godottsx-cli.cjs");
-const { resolveGodotEditorExecutable } = require("../tools/godottsx-bundle-crypto/godottsx-bundle-crypto.cjs");
-const { installWindowsEmbeddedRuntime } = require("./helpers/windows-embedded-runtime.cjs");
+const { installWindowsEmbeddedRuntime, listPckEntries, validatePackedRuntime } = require("./helpers/windows-embedded-runtime.cjs");
 
 const root = path.resolve(__dirname, "..");
 const demo = path.join(root, "godot-js-bridge-demo");
@@ -48,13 +47,11 @@ function play(exe, cwd, fps) {
 async function verify() {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "gdtsx-court-"));
   const project = path.join(folder, "project");
-  const editor = resolveGodotEditorExecutable();
+  const editor = require("./helpers/v8-validation-host.cjs").inspectCurrentValidationHost().commonHost.realPath;
+  const template = require("../tools/windows-v8-public-gdextension/verify-official-template.cjs").inspectOfficialWindowsTemplate();
   try {
     prepareProject(demo, project);
     fs.copyFileSync(path.join(demo, "export_presets.cfg"), path.join(project, "export_presets.cfg"));
-    const template = "export_templates/windows_engine_typed_host_release.exe";
-    fs.mkdirSync(path.dirname(path.join(project, template)), { recursive: true });
-    fs.copyFileSync(path.join(demo, template), path.join(project, template));
     execFileSync(process.execPath, [path.join(root, "tools/godot-native-js-resources/build-godot-native-js-resources.cjs"),
       "--out", path.join(project, "native-js/basketball")], { cwd: root, stdio: "pipe" });
     syncBinariesAndEditor(project, "compact");
@@ -68,7 +65,9 @@ async function verify() {
         exe = path.join(cwd, "GodotTSX.exe");
         const exportLog = launch(editor, project, ["--headless", "--path", project, "--export-release", mode, exe]);
         assert.doesNotMatch(exportLog, /SCRIPT ERROR|ERROR:/, exportLog);
-        installWindowsEmbeddedRuntime(project, cwd);
+        const selected = installWindowsEmbeddedRuntime(project, cwd);
+        validatePackedRuntime(listPckEntries(path.join(cwd, "GodotTSX.pck")), selected);
+        console.log("Official Windows export template SHA256:", template.commonHost.sha256);
       }
       for (const fps of [30, 120]) {
         const log = play(exe, cwd, fps);

@@ -14,7 +14,30 @@ async function range(first,last){
  const bytes=Buffer.from(await response.arrayBuffer());assert.equal(bytes.length,expected);return bytes;
 }
 function crc32(bytes){let crc=0xffffffff;for(const value of bytes){crc^=value;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return (crc^0xffffffff)>>>0;}
-(async()=>{
+const officialWindowsTemplateSha256 = "3b2d3f99bd640961aad1a1a200f0f7233b7de45b02801ce22d3224dc294d93d1";
+
+function inspectOfficialWindowsTemplate(selected = path.join(process.env.APPDATA, "Godot/export_templates/4.6.2.stable/windows_release_x86_64.exe")) {
+  const requested = path.resolve(selected);
+  assert.ok(fs.statSync(requested, {throwIfNoEntry: false})?.isFile(), "缺少官方 Godot 4.6.2 Windows 模板：" + requested);
+  const binary = fs.realpathSync(requested);
+  const sha256 = sha(fs.readFileSync(binary));
+  const provenancePath = path.join(base, "official-export-template.json");
+  const receipt = JSON.parse(fs.readFileSync(provenancePath, "utf8"));
+  assert.equal(sha256, officialWindowsTemplateSha256, binary);
+  assert.equal(receipt.kind, "official-godot-export-template-entry", provenancePath);
+  assert.equal(receipt.passed, true, provenancePath);
+  assert.equal(receipt.releaseTag, "4.6.2-stable", provenancePath);
+  assert.equal(receipt.entry.name, "templates/windows_release_x86_64.exe", provenancePath);
+  assert.equal(receipt.officialEntrySha256, sha256, provenancePath);
+  assert.equal(receipt.installedSha256, sha256, provenancePath);
+  return {commonHost: {path: binary, realPath: binary, sha256}, provenancePath,
+    commonHostProvenance: {...receipt, artifactPath: binary, artifactSha256: sha256,
+      distribution: "windows-release-x86_64", sharedHost: false}};
+}
+
+module.exports = {inspectOfficialWindowsTemplate, officialWindowsTemplateSha256};
+
+if (require.main === module) (async()=>{
  const head=await fetch(url,{method:"HEAD",signal:AbortSignal.timeout(30000)});assert.equal(head.status,200);
  const size=Number(head.headers.get("content-length"));assert.ok(size>65557&&size<0xffffffff);
  const tail=await range(size-65557,size-1);let eocd=-1;

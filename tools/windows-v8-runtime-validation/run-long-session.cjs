@@ -14,8 +14,6 @@ const {
 } = require("../native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 const {
   copyProject,
-  editorPath,
-  editorProvenancePath,
   git,
   root,
   runtimeArtifactPath,
@@ -278,7 +276,7 @@ function analyzeWorker({ workerIndex, memoryReport, progress, runtimeReport }) {
   };
 }
 
-function runWorker({ workerIndex, runRoot, envBase, runtimeInput, hostPath = editorPath }) {
+function runWorker({ workerIndex, runRoot, envBase, runtimeInput, hostPath }) {
   const workerRoot = path.join(runRoot, `process-${workerIndex}`);
   const projectDir = path.join(workerRoot, "project", "godot-js-bridge-demo");
   copyProject(sourceProjectDir, projectDir);
@@ -412,7 +410,7 @@ function main() {
   let failure = null;
   const envBase = {
     ...process.env,
-    GODOTTSX_ENGINE_TYPED_HOST_MODE: options.typedHostMode || "engine-typed-host-required",
+    GODOTTSX_ENGINE_TYPED_HOST_MODE: options.typedHostMode || "public-gdextension",
     GODOTTSX_EXPECTED_RUNTIME_ENGINE: "v8",
   };
   try {
@@ -472,7 +470,7 @@ function main() {
     editor: {
       path: path.relative(root, editorPath),
       sha256: editorProvenance.artifactSha256,
-      inputFingerprint: editorProvenance.inputFingerprint,
+      ...(selection.commonHost ? {inputFingerprint: editorProvenance.inputFingerprint} : {archiveSha512: editorProvenance.archiveSha512}),
       commonHost: selection.commonHost,
     },
     implementation: {

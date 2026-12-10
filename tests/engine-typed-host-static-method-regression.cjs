@@ -18,7 +18,7 @@ const generatedHeader = read("native/godottsx_runtime/generated/godot_typed_bind
 const generatedCpp = readRepositoryGeneratedTypedBindings(root);
 const hostAbi = read("native/godottsx_runtime/core/godottsx_engine_typed_host_abi.h");
 const hostClient = read("native/godottsx_runtime/core/godottsx_engine_typed_host_client.cpp");
-const hostImplementation = read("native/godottsx_engine_typed_host/engine_typed_host.cpp");
+const hostImplementation = read("native/godottsx_runtime/core/godottsx_public_typed_api.cpp");
 const typedApi = read("js-core/godot-typed-api.ts");
 const behaviourRuntime = read("js-core/behaviour-runtime.ts");
 const v8Bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
@@ -67,7 +67,7 @@ assert.match(hostAbi, /GODOTTSX_ENGINE_TYPED_CAPABILITY_STATIC_METHOD = UINT64_C
 assert.match(hostAbi, /uint8_t is_static;/u);
 assert.match(hostClient, /GODOTTSX_ENGINE_TYPED_CAPABILITY_STATIC_METHOD/u);
 assert.match(hostImplementation, /method->is_static\(\) != \(descriptor->is_static != 0\)/u);
-assert.match(hostImplementation, /method->ptrcall\(static_cast<Object \*>\(object\), arguments, return_value\)/u);
+assert.match(hostImplementation, /method->ptrcall\(object, arguments, return_value\)/u);
 
 function generatedFunction(symbol) {
   const start = generatedCpp.indexOf(`GodotTSXTypedCallResult ${symbol}(`);

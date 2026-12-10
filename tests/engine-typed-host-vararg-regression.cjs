@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, ".."), read = file => fs.readFileSync(path.
 function verifyHost(host) {
   const resolve = take(host, "resolve_vararg_method"), call = take(host, "call_fixed_vararg_string_name");
   for (const token of ["method->get_hash() != method_hash", "!method->is_vararg()", "method->is_static()", "method->get_argument_count() != 1", "method->get_argument_type(0) != Variant::STRING_NAME", "!method->has_return()", "method->has_return() && method->get_argument_type(-1) == Variant::INT"]) assert.ok(resolve.includes(token), token);
-  for (const token of ["method_handle == nullptr || object == nullptr || argument == nullptr", "const Variant value(*static_cast<const StringName *>(argument));", "const Variant *arguments[] = {&value};", "method->call(static_cast<Object *>(object), arguments, 1, error)", "if (int_return != nullptr) *int_return = int64_t(result);", "return 1;"]) assert.ok(call.includes(token), token);
+  for (const token of ["method_handle == nullptr || object == nullptr || argument == nullptr", "const Variant value(*static_cast<const StringName *>(argument));", "const Variant *arguments[] = {&value};", "method->call(object, arguments, 1, error)", "if (int_return != nullptr) *int_return = int64_t(result);", "return 1;"]) assert.ok(call.includes(token), token);
   assert.equal((call.match(/method->call\(/gu) || []).length, 1);
   assert.doesNotMatch(call.slice(call.indexOf("const Variant result")), /return 0|error\.error|ptrcall|object->|ClassDB/u);
   assert.doesNotMatch(call, /static const|thread_local|memnew|new |ObjectDB/u);
@@ -24,7 +24,7 @@ function verifyClient(client) {
 }
 function run() {
   require("./generated-object-variant-regression.cjs").run();
-  const host = read("native/godottsx_engine_typed_host/engine_typed_host.cpp"), client = read("native/godottsx_runtime/core/godottsx_engine_typed_host_client.cpp");
+  const host = read("native/godottsx_runtime/core/godottsx_public_typed_api.cpp"), client = read("native/godottsx_runtime/core/godottsx_engine_typed_host_client.cpp");
   verifyHost(host); verifyClient(client);
   const abi = read("native/godottsx_runtime/core/godottsx_engine_typed_host_abi.h");
   assert.match(abi, /HOST_ABI_VERSION 1u/u);
@@ -40,7 +40,7 @@ function run() {
     [host, "method->is_static() ||", "", verifyHost],
     [host, "method->get_argument_type(0) != Variant::STRING_NAME", "false", verifyHost],
     [host, "if (int_return != nullptr) *int_return = int64_t(result);", "", verifyHost],
-    [host, "  return 1;\n}\n\nuint8_t call_raw_ptrcall_with_binding_state", "  return error.error == 0;\n}\n\nuint8_t call_raw_ptrcall_with_binding_state", verifyHost],
+    [host, "  return 1;\n}\n\n} // namespace\n\nnamespace godottsx_public_typed", "  return error.error == 0;\n}\n\n} // namespace\n\nnamespace godottsx_public_typed", verifyHost],
     [client, "host->struct_size < offsetof(GodotTSXEngineTypedHostV1, resolve_vararg_method)", "host->struct_size < sizeof(GodotTSXEngineTypedHostV1)", verifyClient],
     [client, "host->struct_size >=\n          offsetof(GodotTSXEngineTypedHostV1, call_fixed_vararg_string_name) +\n              sizeof(host->call_fixed_vararg_string_name) &&", "true &&", verifyClient],
   ]) {

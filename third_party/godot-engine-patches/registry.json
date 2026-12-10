@@ -3,24 +3,6 @@
   "godotBaseCommit": "001aa128b1cd80dc4e47e823c360bccf45ed6bad",
   "patches": [
     {
-      "id": "split-editor-translation-sources",
-      "description": "保持完整翻译数据不变，将 Windows Editor 翻译数组按语言拆分为独立编译单元，避免 MSVC C1060。",
-      "file": "third_party/godot-engine-patches/0001-split-editor-translation-sources.patch",
-      "lfSha256": "7c144b6f9c8c5395c2289fbf909072b049f57a2686ccda6a670530925f96c3c0",
-      "files": [
-        {
-          "path": "editor/SCsub",
-          "baseLfSha256": "29c358e114b87ecc43d401b3522f294a56b645b66d3360234578b1fc96a801a3",
-          "patchedLfSha256": "a83c9b277e5d3fe79ae09f1e20bbf5ecb325ec99a801f9ba7d774ef091cfe812"
-        },
-        {
-          "path": "editor/editor_builders.py",
-          "baseLfSha256": "4549dbc1f4ac245ff8d4124d3a81c8d7b38e308d98c99008a976d114fac0f026",
-          "patchedLfSha256": "25f04be91a5167b2d8ca248e096f656ea459c71de96dddbe7548fbecd3bafee9"
-        }
-      ]
-    },
-    {
       "id": "gdextension-methodbind-release-argument-types",
       "description": "在 release template 中保留 GDExtension MethodBind 参数类型缓存。",
       "file": "third_party/godot-engine-patches/0002-gdextension-methodbind-release-argument-types.patch",

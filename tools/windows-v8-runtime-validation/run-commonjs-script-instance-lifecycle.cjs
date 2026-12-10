@@ -22,16 +22,10 @@ const runtimeDll = path.join(
   "addons", "godottsx_runtime", "bin", "windows", "release-v8",
   "godottsx_runtime.dll",
 );
-const editorPath = path.join(
-  root,
-  ".tools", "godot-4.6.2-src", "bin",
-  "godot.windows.editor.x86_64.exe",
-);
-const editorProvenancePath = path.join(
-  root,
-  ".generated-checks", "engine-typed-host-build",
-  "windows-editor.provenance.json",
-);
+const {inspectCurrentValidationHost} = require("../../tests/helpers/v8-validation-host.cjs");
+const editor = inspectCurrentValidationHost();
+const editorPath = editor.commonHost.realPath;
+const editorProvenancePath = editor.provenancePath;
 const fixtureRelative = path.join(
   "tests",
   "headless_windows_v8_commonjs_script_instance_lifecycle_validation.gd",
@@ -111,7 +105,7 @@ function main() {
   );
   assert.equal(lifecycle.ok, true);
   assert.equal(lifecycle.engine, "v8");
-  assert.equal(lifecycle.typedHostMode, "engine-typed-host-required");
+  assert.equal(lifecycle.typedHostMode, "public-gdextension");
   assert.equal(lifecycle.detachedIdentityPreserved, true);
   assert.equal(lifecycle.reentryIdentityPreserved, true);
   assert.equal(lifecycle.managerDestroyHookObserved, true);
@@ -143,7 +137,7 @@ function main() {
     editor: {
       path: path.relative(root, editorPath),
       sha256: editorProvenance.artifactSha256,
-      inputFingerprint: editorProvenance.inputFingerprint,
+      archiveSha512: editorProvenance.archiveSha512,
     },
     fixture: fileEvidence(fixturePath),
     runner: fileEvidence(__filename),
@@ -249,7 +243,7 @@ function stageRuntime(projectDir) {
       dependencyStatus: "present",
       targetEvidenceRequired: true,
       targetEvidenceClosed: false,
-      typedHostMode: "engine-typed-host-required",
+      typedHostMode: "public-gdextension",
       runtimeBackend: {
         engine: "v8",
         runtimeKind: "embedded-js",
@@ -293,7 +287,7 @@ function runGodotProcess(projectDir, args) {
     ...process.env,
     APPDATA: userHome,
     XDG_CONFIG_HOME: path.join(userHome, "xdg-config"),
-    GODOTTSX_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required",
+    GODOTTSX_ENGINE_TYPED_HOST_MODE: "public-gdextension",
     GODOTTSX_EXPECTED_RUNTIME_ENGINE: "v8",
   };
   delete env.GODOTTSX_NATIVE_TRACE;

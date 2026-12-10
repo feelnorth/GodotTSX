@@ -14,8 +14,7 @@ tags: ["project", "godot", "typescript", "v8", "binding"]
 
 - 当前事实、边界和执行顺序只以 `docs/project/windows-v8-runtime-status.md` 为准。
 - **2026-10-30 用户明确约束：优先使用官方 Godot 编辑器、官方导出模板及公开 GDExtension 接口；不到万不得已，不得自行编译或定制 Godot 引擎。** 源码审查、Runtime DLL 编译与引擎重编译必须区分。
-- 后续目标是通过公开 GDExtension 实现调用和生命周期接入，保留生成器、typed/ptrcall、Variant、容器、V8 arena 与 benchmark/provenance 成果；Fast API 隔离仍保持。
-- 当前 c88a 仍依赖 `engine-object-host-v1` 和 `engine-typed-host-required`，只作为既有定制 Host 对照基线；其通过结果不能当作官方原版 Godot 插件版通过。历史“只允许 Host／禁止 stock”的路线指令被本次用户约束取代，现有代码尚未迁移。
+- 产品运行与正确性验证使用官方 Godot 4.6.2 和公开 GDExtension。Windows 验证先核验编辑器，导出时另行核验官方模板。GodotJS 共同宿主留给明确授权的对比工作。
 - 只有用具体源码、公开接口审查及必要验证证明公开 GDExtension 无法满足不可放弃的功能或正确性要求，才可提出最小引擎例外；先说明缺口、替代方案为何不足及版本／包体／平台／维护成本，并取得用户针对该引擎操作的明确批准。性能数字或旧 Host 构建流程本身不构成例外依据。
 - 不迁移 GodotJS；Puerts 与 GodotJS 只作为源码语义和正式性能对照。
 - 任何未列入当前主线的生命周期实现、业务 fallback、专项性能分支和提前跨端同步都不得进入活动入口。

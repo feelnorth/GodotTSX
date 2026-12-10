@@ -138,13 +138,7 @@ async function runErgonomicsScenario(variant) {
   const sourceDllPath = path.resolve(root, artifact.artifactPath);
   assert.ok(fs.existsSync(sourceDllPath), `Missing Windows V8 runtime DLL: ${sourceDllPath}`);
 
-  const defaultOfficialBin = [
-    process.env.GODOTTSX_OFFICIAL_GODOT_BIN,
-    "D:/Godot_v4.6.2/Godot_v4.6.2-stable_win64.exe",
-    path.join(root, ".tools/godot-dotnet/Godot_v4.6.2-stable_mono_win64/Godot_v4.6.2-stable_mono_win64.exe"),
-    path.join(root, ".tools/godot-standard-4.6.2/Godot_v4.6.2-stable_win64.exe"),
-  ].find((c) => c && fs.existsSync(c));
-  const host = inspectCurrentValidationHost(defaultOfficialBin).commonHost.realPath;
+  const host = inspectCurrentValidationHost().commonHost.realPath;
   assert.ok(host, "Official Godot 4.6.2 host binary required");
 
   const projectDir = path.join(root, `.generated-checks/v8-ts-ergonomics-${bindingProfile}-${process.pid}-${Date.now()}`);

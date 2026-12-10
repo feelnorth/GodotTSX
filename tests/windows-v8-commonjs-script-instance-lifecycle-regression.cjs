@@ -32,7 +32,7 @@ assert.match(language, /entry\["value"\]\s*=\s*value/u);
 assert.doesNotMatch(language, /constants\["GODOTTSX_SCRIPT_LANGUAGE_VERSION"\]/u);
 
 for (const marker of [
-  "engine-typed-host-required",
+  "public-gdextension",
   "JSGameManager",
   "JSBallBehaviour",
   "basketball-ts-manager-exit-tree",

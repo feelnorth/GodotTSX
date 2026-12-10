@@ -16,7 +16,7 @@ const readJson = (relativePath) => JSON.parse(read(relativePath));
 const abi = read(
   "native/godottsx_runtime/core/godottsx_engine_typed_host_abi.h",
 );
-const host = read("native/godottsx_engine_typed_host/engine_typed_host.cpp");
+const host = read("native/godottsx_runtime/core/godottsx_public_typed_api.cpp");
 const client = read(
   "native/godottsx_runtime/core/godottsx_engine_typed_host_client.cpp",
 );

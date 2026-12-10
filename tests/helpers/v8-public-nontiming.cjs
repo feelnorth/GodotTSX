@@ -1,7 +1,7 @@
 "use strict";
 
 const assert = require("node:assert/strict");
-const crypto = require("node:crypto");
+const { inspectCurrentValidationHost } = require("./v8-validation-host.cjs");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
@@ -10,19 +10,17 @@ const { ALLOWED_SAMPLE_SCENARIOS } = require("../../tools/windows-v8-benchmark-c
 const { copyRequiredProjectFiles, nonTimingScenarioEntrySource } = require("../../tools/windows-v8-benchmark-core/godottsx-runner.cjs");
 const { windowsV8RuntimeArtifactDefinition } = require("../../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 const root = path.resolve(__dirname, "../..");
-const host = path.join(root, ".tools/godot-4.6.2-src/bin/godot.windows.template_release.x86_64.godotjs462typeddual.v8136shared.exe");
-const hostSha256 = "b6c6efe7184816b6a11e3f036460f41567835f6477d160ad7f2434a77e5945b9";
 const variants = ["release", "test-probes"];
 
 function requireFile(file) {
   assert.ok(fs.existsSync(file) && fs.statSync(file).isFile(), "缺少非计时回归所需文件：" + file);
 }
 
-function stageBundle(project) {
+function stageBundle(project, bindingProfile = "speed") {
   const bundle = path.join(project, "bundle");
   const modules = fs.readdirSync(path.join(root, "dist/js-core"), { recursive: true })
     .filter(file => file.endsWith(".js")).map(file => "godottsx/" + file.split(path.sep).join("/"));
-  writeCurrentV8Sdk(root, bundle, modules, "speed");
+  writeCurrentV8Sdk(root, bundle, modules, bindingProfile);
   fs.writeFileSync(path.join(bundle, "godottsx/godot.js"), 'module.exports = require("./index.js");\n');
   fs.mkdirSync(path.join(bundle, "node_modules/godottsx"), { recursive: true });
   fs.writeFileSync(path.join(bundle, "node_modules/godottsx/godot.js"), 'module.exports = require("../../godottsx/godot.js");\n');
@@ -64,8 +62,8 @@ function runNonTimingSuite(rounds, args) {
   const modes = requested.length ? requested : variants;
   const override = process.env.GODOTTSX_PUBLIC_NONTIMING_RUNTIME_PATH;
   assert.ok(!override || modes.length === 1, "指定 DLL 路径时须选择对应变体");
-  requireFile(host);
-  assert.equal(crypto.createHash("sha256").update(fs.readFileSync(host)).digest("hex"), hostSha256, host);
+  const admission = inspectCurrentValidationHost();
+  const {realPath: host, sha256: hostSha256} = admission.commonHost;
   const inputs = modes.map(variant => {
     const { artifactPath } = windowsV8RuntimeArtifactDefinition(root, { bindingProfile: "speed", testProbes: variant === "test-probes" });
     const dll = path.resolve(override || artifactPath);
@@ -120,4 +118,4 @@ function runNonTimingSuite(rounds, args) {
   fs.writeFileSync(path.join(out, "summary.json"), JSON.stringify(summary, null, 2) + "\n");
 }
 
-module.exports = { runNonTimingSuite };
+module.exports = { runNonTimingSuite, stageBundle };

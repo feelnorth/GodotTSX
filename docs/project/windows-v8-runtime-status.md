@@ -28152,5 +28152,11 @@ canonical performance、长期资格和最终商业声明仍为 false。
 
 - **`93.347`（2026-12-10，C16 帧级安全检查、E5 终审修正与 P3 帧时间实测）**
   - **实测（C16 与 P3）：** 去掉 C++20 `@gdclass` 实例 `call_func`、`notification_func` 每次调用的周期性安全扫描计数，保留 `godottsx_is_shipping_security_tripped()` 与语言帧级周期扫描。最后一次原生改动为 `b68a0aea`（合并 E5 补充三生成器缓存点计数 `eea1c77b`、补充五 `invocation_lease_valid` epoch 核对与补充七两个会话入口忙碌优先擦除顺序 `18bd910e`）。13 个原生产物统一重编并全部通过 `assertNativeRuntimeArtifactProvenance`，H1 的 10 个演示副本及 provenance 均已同步核对。在无构建或导出任务时实测 P3（1000 节点，200 帧配对样本）：主场景（读写 `position` 并调用 `translate`）帧间隔 p50/p95 为 C++20 `0.538 / 0.970 ms`、V8 `3.730 / 5.414 ms`；对照场景（`ticks += 1`）帧间隔 p50/p95 为 C++20 `0.053 / 0.121 ms`、V8 `3.166 / 5.895 ms`；两组 `--measure-only` 均退出 0。
-  - **实测（E3 与 E5）：** E3 的 Windows speed 发版 DLL 与 Android compact arm64 APK 内 SO 重新导出并逐个核对全部 65 个链接目标文件与基础发版库哈希。E5 删除全部反向补丁链与整份源码哈希锁，79 个静态源码测试在四份指定 C++ 文件末尾追加注释后全部通过。
+  - **实测（E3 与 E5）：** E3 的 Windows speed 发版 DLL 与 Android compact arm64 APK 内 SO 重新导出并逐个核对全部 65 个链接目标文件与基础发版库哈希。E5 删除全部反向补丁链与整份源码哈希锁，该批涉及 84 个默认模式回归入口。原报告的末尾注释检查只覆盖默认模式，编译模式的复核见 93.348。
   - **未验证：** 本轮新产物未重跑原合同 25 场景正式对比基准（E1 需单次明确授权）与 30 分钟长稳；Android 真机无已连接 `adb` 设备；R3 商业安全门禁待审核者在最终提交上运行。[C 批交付报告](../../fix-batch-c-report-2026-12-09.md)
+
+- **`93.348`（2026-12-10，E6 官方宿主验证与 R11 编译门禁）**
+  - 官方 Standard 编辑器 SHA256 为 `975bf1d254b989ee12b64df4d07da692a31175f72424baa180f1078bfc0d71b0`。Windows x86_64 release 模板的官方归档条目 SHA256 为 `3b2d3f99bd640961aad1a1a200f0f7233b7de45b02801ce22d3224dc294d93d1`。真实篮球场景开发和发版在 30、120 FPS 下三球均各得 1 分，第四次出手前三球已结算。
+  - 93.347 中的「79 个」更正为 C 批报告列出的 84 个默认模式入口。带 `--compile` 的 27 个行为模式单独统计。审核者在 `fe86cae4` 的干净源码上测得 14 个通过、13 个失败。
+  - P4 采用官方 headless 编辑器。release、test-probes 各通过 25 场景 × 40 轮业务结果和退出清理校验。更换宿主后，本轮与旧共同模板记录不可直接比较。
+  - 删除了仅供自建 Godot 编辑器和发版模板使用的构建与校验入口。产品验证在公开 GDExtension 模式下运行。显式销毁夹具按 2026-10-26 独立值完成合同验收同步信号中的 void 调用，取代 09-22 的外层抛错断言。随后访问已销毁对象返回 `JSB_OBJECT_DISPOSED`，speed release 和 test-probes 的会话均完成清理。

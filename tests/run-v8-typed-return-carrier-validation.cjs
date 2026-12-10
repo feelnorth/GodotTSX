@@ -59,7 +59,7 @@ const command = require("./helpers/v8-validation-launch.cjs").prepareValidationL
   executable: host, args: ["--headless", "--path", project, "--script", "res://run.gd", "--quit-after", "600"], cwd: root});
 const run = spawnSync(command.executable, command.args, { cwd: command.cwd, windowsHide: true, encoding: "utf8",
   timeout: 60000, maxBuffer: 16 * 1024 * 1024, env: { ...process.env, APPDATA: userHome,
-    XDG_CONFIG_HOME: path.join(userHome, "xdg-config"), GODOTTSX_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required",
+    XDG_CONFIG_HOME: path.join(userHome, "xdg-config"), GODOTTSX_ENGINE_TYPED_HOST_MODE: "public-gdextension",
     GODOTTSX_EXPECTED_RUNTIME_ENGINE: "v8" } });
 const output = (run.stdout || "") + (run.stderr || "");
 fs.writeFileSync(path.join(runRoot, "output.log"), output, { flag: "wx" });
@@ -68,8 +68,8 @@ const report = line ? JSON.parse(line.slice("typed_return_report:".length)) : nu
 const evidence = { schema: "godottsx-v8-typed-return-carrier-validation-v1", generatedAt: new Date().toISOString(),
   formalBenchmark: false, timingCollected: false, runtimeMode, bindingProfile: "speed", valueFast: false,
   directEngineCalls: false, runtimeSha256, hostSha256: sha(host), runtimeProvenance: fresh.provenance,
-  hostProvenanceSha256: sha(hostAdmission.provenancePath || path.join(root, ".generated-checks/windows-v8-canonical-commercial/common-host-shared-v8.provenance.json")),
-  hostInputFingerprint: hostAdmission.commonHostProvenance.inputFingerprint,
+  hostProvenanceSha256: sha(hostAdmission.provenancePath),
+  hostArchiveSha512: hostAdmission.commonHostProvenance.archiveSha512,
   sdkSourceManifest, command, exitStatus: run.status, signal: run.signal, error: run.error?.message || null, report };
 const evidencePath = path.join(runRoot, "evidence.json");
 fs.writeFileSync(evidencePath, JSON.stringify(evidence, null, 2) + "\n", { flag: "wx" });

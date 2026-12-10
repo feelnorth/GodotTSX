@@ -17,7 +17,7 @@ const clientHeader = read(
 const client = read(
   "native/godottsx_runtime/core/godottsx_engine_typed_host_client.cpp",
 );
-const host = read("native/godottsx_engine_typed_host/engine_typed_host.cpp");
+const host = read("native/godottsx_runtime/core/godottsx_public_typed_api.cpp");
 const generator = read(
   "tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs",
 );
@@ -50,10 +50,12 @@ assert.match(
   host,
   /typed_value_kind_matches_property\([\s\S]*?descriptor->argument_kinds\[index\],[\s\S]*?argument_info/u,
 );
-assert.match(host, /method->ptrcall\(static_cast<Object \*>\(object\), arguments, return_value\)/u);
-const varargBody = require("./helpers/current-cpp-definition.cjs").functionByName(host, "call_fixed_vararg_string_name");
-const ptrcallHost = host.replace(varargBody, "");
-assert.doesNotMatch(ptrcallHost, /Variant\s+(?:arguments|result)|callv\(|validated_call\(/u);
+assert.match(host, /method->ptrcall\(object, arguments, return_value\)/u);
+const rawCall = require("./helpers/current-cpp-definition.cjs").functionByName(host, "call_raw_ptrcall");
+assert.doesNotMatch(rawCall, /Variant\s+(?:arguments|result)|callv\(|validated_call\(/u);
+const ptrcall = host.match(/void ptrcall\([^{}]+\) const \{([^{}]+)\}/u);
+assert.ok(ptrcall);
+assert.equal(ptrcall[1].trim(), "gdextension_interface::object_method_bind_ptrcall(binding, object, arguments, result);");
 
 for (const marker of [
   "directTwoScalarArgVoidMethodKinds",

@@ -13,9 +13,7 @@ const client = read("native/godottsx_runtime/core/godottsx_engine_typed_host_cli
 const runtime = read("native/godottsx_runtime/core/godottsx_runtime.cpp");
 const runtimeHeader = read("native/godottsx_runtime/core/godottsx_runtime.h");
 require("./engine-typed-host-vararg-regression.cjs").run();
-const moduleSource = read("native/godottsx_engine_typed_host/engine_typed_host.cpp").replace(/\r/g, "");
-const moduleConfig = read("native/godottsx_engine_typed_host/config.py");
-const moduleRegistration = read("native/godottsx_engine_typed_host/register_types.cpp");
+const moduleSource = read("native/godottsx_runtime/core/godottsx_public_typed_api.cpp").replace(/\r/g, "");
 const runtimeSources = read("native/godottsx_runtime/build/scons/runtime_sources.py");
 const generator = read("tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs");
 const generated = readRepositoryGeneratedTypedBindings(root);
@@ -70,7 +68,7 @@ for (const capability of [
   assert.match(abi, new RegExp(`GODOTTSX_ENGINE_TYPED_CAPABILITY_${capability}`, "u"));
 }
 
-assert.match(client, /gdextension_interface::get_proc_address/u);
+assert.match(client, /#if GODOTTSX_PUBLIC_GDEXTENSION[^]*?godottsx_public_typed_api\(\)/u);
 assert.match(client, /host->abi_version\s*!=\s*GODOTTSX_ENGINE_TYPED_HOST_ABI_VERSION/u);
 assert.match(client, /host->struct_size\s*<\s*offsetof\(GodotTSXEngineTypedHostV1, resolve_vararg_method\)/u);
 assert.match(client, /required_capabilities/u);
@@ -118,8 +116,8 @@ assert.match(runtime, /backend_selection_error\s*=\s*"JSB_ENGINE_TYPED_HOST_ABI_
 assert.match(runtime, /backend_selection_error\s*=\s*"JSB_ENGINE_TYPED_HOST_MODE_INVALID"/u);
 assert.match(benchmarkRunner, /GODOTTSX_ENGINE_TYPED_HOST_MODE/u);
 assert.equal(
-  packageJson.scripts["test:engine-typed-host-runtime"],
-  "node tests/run-engine-typed-host-runtime-validation.cjs",
+  packageJson.scripts["test:engine-typed-host-full-property"],
+  "node tests/run-godot-v8-full-property-family-direct-binding-validation.cjs",
 );
 for (const field of [
   "engineTypedHostMode",
@@ -138,10 +136,9 @@ for (const field of [
   assert.match(benchmarkRunner, new RegExp(field, "u"));
 }
 
-assert.match(moduleConfig, /platform\s*==\s*["']windows["']/u);
-assert.match(moduleRegistration, /MODULE_INITIALIZATION_LEVEL_CORE/u);
-assert.match(moduleSource, /GDExtension::register_interface_function/u);
-assert.match(moduleSource, /ClassDB::get_method/u);
+assert.match(runtimeSources, /core\/godottsx_public_typed_api\.cpp/u);
+assert.match(moduleSource, /gdextension_interface::classdb_get_method_bind/u);
+assert.match(moduleSource, /public_method_hash\(info\) != expected_hash/u);
 assert.match(moduleSource, /method->get_hash\(\)\s*!=\s*method_hash/u);
 assert.match(moduleSource, /method->get_argument_count\(\)\s*==\s*0/u);
 assert.match(moduleSource, /method->get_argument_count\(\)\s*==\s*1/u);

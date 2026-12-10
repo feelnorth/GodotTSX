@@ -52,11 +52,7 @@ assert.ok(["connect-free", "connect-disconnect", "full", "baseline", "callable-w
 const pipelinePhase = process.env.GODOTTSX_NATIVE_COST_PIPELINE_PHASE || "full";
 assert.ok(["array", "dictionary", "property", "packed-byte", "packed-string", "packed-vector3", "packed-color", "full"].includes(pipelinePhase));
 const pipelineDisposeTyped = process.env.GODOTTSX_NATIVE_COST_PIPELINE_DISPOSE !== "0";
-const host = path.resolve(
-  root,
-  process.env.GODOTTSX_NATIVE_COST_HOST ||
-    ".tools/godot-4.6.2-src/bin/godot.windows.editor.x86_64.exe",
-);
+const host = require("./helpers/v8-validation-host.cjs").inspectCurrentValidationHost(process.env.GODOTTSX_NATIVE_COST_HOST).commonHost.realPath;
 const xperf = "C:/Program Files (x86)/Windows Kits/10/Windows Performance Toolkit/xperf.exe";
 const runRoot = path.join(root, ".generated-checks/windows-v8-native-cost", `${Date.now()}-${process.pid}`);
 const sha = file => crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
@@ -573,7 +569,7 @@ async function runCase(kind) {
   const command = { executable: host, args: ["--headless", "--path", project, "--script", "res://run.gd"] };
   const child = spawn(host, command.args, { cwd: root, windowsHide: true, env: { ...process.env,
     APPDATA: path.join(project, "user-home"), XDG_CONFIG_HOME: path.join(project, "user-home/xdg-config"),
-    GODOTTSX_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required", GODOTTSX_EXPECTED_RUNTIME_ENGINE: "v8" } });
+    GODOTTSX_ENGINE_TYPED_HOST_MODE: "public-gdextension", GODOTTSX_EXPECTED_RUNTIME_ENGINE: "v8" } });
   const watchdog = setTimeout(() => { failure = "diagnostic process timeout"; child.kill(); }, 180000);
   const onData = data => {
     output += data.toString();

@@ -174,8 +174,9 @@ assert.equal(new Set(calls.godotjs.map(item => item.outputPath)).size, 5);
 assert.equal(new Set(calls.godottsx.map(item => item.outputPath)).size, 5);
 assert.deepEqual(calls.godotjs.map(item => item.processIndex), [1, 2, 3, 4, 5]);
 assert.deepEqual(calls.godottsx.map(item => item.processIndex), [1, 2, 3, 4, 5]);
-assert.equal(calls.godottsx.every(item => item.typedHostMode === "engine-typed-host-required"), true);
-assert.equal(calls.godottsx.every(item => item.godotBin.endsWith(path.join(".tools", "godot-4.6.2-src", "bin", "godot.windows.editor.x86_64.exe"))), true);
+assert.equal(calls.godottsx.every(item => item.typedHostMode === "public-gdextension"), true);
+const officialEditor = require("./helpers/v8-validation-host.cjs").inspectCurrentValidationHost().commonHost.realPath;
+assert.ok(calls.godottsx.every(item => item.godotBin === officialEditor));
 assert.deepEqual(callOrder, [
   "godotjs-1",
   "godottsx-1",

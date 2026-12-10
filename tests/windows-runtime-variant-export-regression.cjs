@@ -6,29 +6,9 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const exporter = require("../tools/native-runtime-variant/export-windows-runtime-variant.cjs");
-
-const root = path.resolve(__dirname, "..");
-
-const source = fs.readFileSync(path.join(root, "tools", "native-runtime-variant", "export-windows-runtime-variant.cjs"), "utf8");
-assert.match(source, /cleanWindowsExportDirectory\(contract\.outputDir\)/);
-assert.match(source, /materializeWindowsRuntimeArtifacts\(contract\)/);
-assert.match(source, /validateWindowsRuntimeExport\(contract\)/);
-assert.match(source, /exportOutput/);
-assert.match(source, /windows_runtime_variant_pck_runtime_mismatch/);
-assert.match(source, /windows_runtime_variant_export_runtime_loader_failed/);
-assert.match(source, /selectionPolicy !== "no-fallback"/);
-assert.match(source, /sourceArtifactProvenance/);
-assert.match(source, /createWindowsV8BuildDescriptor/);
-assert.match(source, /provenance\.build\?\.lifetimeBackend !== expectedBuild\.lifetimeBackend/);
-assert.match(source, /validateWindowsRuntimePackagePurity/);
-assert.match(source, /windows_runtime_variant_package_impure/);
-assert.match(source, /runWindowsRuntimeExportSmoke/);
-assert.match(source, /windows_runtime_variant_startup_smoke_runtime_error/);
-assert.match(source, /windows_runtime_variant_startup_smoke_evidence_missing/);
-assert.match(source, /resolveWindowsEngineTypedHostTemplateContract/);
-assert.match(source, /windows_engine_typed_host_template_provenance_mismatch/);
-assert.match(source, /engineTypedHostAbiSha256/);
+const exporter = require("./helpers/windows-embedded-runtime.cjs");
+const runner = fs.readFileSync(path.join(__dirname, "run-godot-windows-embedded-export.cjs"), "utf8");
+for (const step of ["cleanWindowsExportDirectory", "installWindowsEmbeddedRuntime", "validatePackedRuntime", "checkWindowsRuntimeSmoke", "inspectOfficialWindowsTemplate", "inspectCurrentValidationHost"]) assert.ok(runner.includes(step + "("), step);
 
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-windows-runtime-export-"));
 const outputDir = path.join(tempRoot, "build", "windows-embedded-js");
@@ -44,7 +24,7 @@ const staleLoadedRuntime = path.join(
 fs.mkdirSync(path.dirname(staleLoadedRuntime), { recursive: true });
 fs.writeFileSync(staleLoadedRuntime, "stale non-v8 runtime\n", "utf8");
 
-exporter.cleanWindowsExportDirectory(outputDir);
+exporter.cleanWindowsExportDirectory(tempRoot, outputDir);
 assert.equal(fs.existsSync(staleLoadedRuntime), false, "atomic export must remove a stale nested GDExtension DLL before export.");
 assert.equal(fs.existsSync(outputDir), true);
 
@@ -61,77 +41,35 @@ assert.throws(
   /windows_runtime_variant_package_impure/,
 );
 
-const contractProject = path.join(tempRoot, "contract-project");
-const runtimePath = path.join(contractProject, "addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll");
-const templatePath = path.join(contractProject, "export_templates/windows_engine_typed_host_release.exe");
-const manifestPath = path.join(contractProject, "addons/godottsx_runtime/native-runtime-selection.json");
-const abiSha256 = "a".repeat(64);
-fs.mkdirSync(path.dirname(runtimePath), { recursive: true });
-fs.mkdirSync(path.dirname(templatePath), { recursive: true });
-fs.writeFileSync(runtimePath, "runtime fixture\n", "utf8");
-fs.writeFileSync(templatePath, "template fixture\n", "utf8");
-fs.writeFileSync(path.join(contractProject, "export_presets.cfg"), [
-  "[preset.1]",
-  "name=\"Windows Embedded JS\"",
-  "platform=\"Windows Desktop\"",
-  "",
-  "[preset.1.options]",
-  "custom_template/release=\"res://export_templates/windows_engine_typed_host_release.exe\"",
-  "",
-].join("\n"));
-const runtimeSha256 = sha256File(runtimePath);
-const templateSha256 = sha256File(templatePath);
-fs.writeFileSync(`${templatePath}.provenance.json`, `${JSON.stringify({
-  schemaVersion: 1,
-  platform: "windows",
-  target: "template_release",
-  arch: "x86_64",
-  d3d12: false,
-  godotJsModule: false,
-  godotSourceHead: "001aa128b1cd80dc4e47e823c360bccf45ed6bad",
-  customModule: "native/godottsx_engine_typed_host",
-  artifactSha256: templateSha256,
-  projectArtifact: "export_templates/windows_engine_typed_host_release.exe",
-  stagedArtifactSha256: templateSha256,
-  engineTypedHostAbiSha256: abiSha256,
-  inputFingerprint: "b".repeat(64),
-}, null, 2)}\n`, "utf8");
-fs.writeFileSync(manifestPath, `${JSON.stringify({
-  platform: "windows",
-  configuration: "release",
-  selectionPolicy: "no-fallback",
-  fallbackAllowed: false,
-  activeArtifact: "addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll",
-  sourceArtifactSha256: runtimeSha256,
-  sha256: runtimeSha256,
-  sourceArtifactProvenance: {
-    artifactSha256: runtimeSha256,
-    engineTypedHostAbiSha256: abiSha256,
-    build: {
-      platform: "windows",
-      target: "template_release",
-      runtimeVariant: "v8",
-      lifetimeBackend: "public-gdextension-v1",
-      testProbes: false,
-    },
-  },
-}, null, 2)}\n`, "utf8");
-const contract = exporter.resolveWindowsRuntimeExportContract(
-  contractProject,
-  path.join(contractProject, "build/windows-embedded-js/GodotTSX.exe"),
-);
-assert.equal(contract.engineTypedHostTemplate.sha256, templateSha256);
-assert.equal(contract.engineTypedHostTemplate.engineTypedHostAbiSha256, abiSha256);
-const badTemplateProvenance = JSON.parse(fs.readFileSync(`${templatePath}.provenance.json`, "utf8"));
-badTemplateProvenance.engineTypedHostAbiSha256 = "c".repeat(64);
-fs.writeFileSync(`${templatePath}.provenance.json`, `${JSON.stringify(badTemplateProvenance, null, 2)}\n`, "utf8");
-assert.throws(
-  () => exporter.resolveWindowsRuntimeExportContract(
-    contractProject,
-    path.join(contractProject, "build/windows-embedded-js/GodotTSX.exe"),
-  ),
-  /windows_engine_typed_host_template_provenance_mismatch/,
-);
+const resource = exporter.runtimeRelativePath;
+const source = path.join(tempRoot, resource);
+const selectionFile = path.join(tempRoot, "addons/godottsx_runtime/native-runtime-selection.json");
+const bytes = Buffer.from("export fixture");
+const sha = crypto.createHash("sha256").update(bytes).digest("hex");
+const md5 = crypto.createHash("md5").update(bytes).digest("hex");
+const build = {runtimeVariant: "v8", platform: "windows", target: "template_release", lifetimeBackend: "public-gdextension-v1", testProbes: false, bindingProfile: "compact"};
+const receipt = {artifactSha256: sha, build};
+const selection = {platform: "windows", configuration: "release", activeArtifact: resource, selectionPolicy: "no-fallback", fallbackAllowed: false, engine: "v8", sha256: sha, sourceArtifactSha256: sha, sourceArtifactProvenance: receipt};
+fs.mkdirSync(path.dirname(source), {recursive: true});
+fs.writeFileSync(source, bytes);
+fs.writeFileSync(selectionFile, JSON.stringify(selection));
+const rootDll = path.join(outputDir, path.basename(source));
+fs.writeFileSync(rootDll, "stale");
+assert.throws(() => exporter.installWindowsEmbeddedRuntime(tempRoot, outputDir), assert.AssertionError);
+fs.writeFileSync(rootDll, bytes);
+const selected = exporter.installWindowsEmbeddedRuntime(tempRoot, outputDir);
+assert.deepEqual(fs.readFileSync(staleLoadedRuntime), bytes);
+exporter.validatePackedRuntime([{path: resource, size: bytes.length, md5}], selected);
+for (const entries of [[], [{path: resource, size: bytes.length - 1, md5}], [{path: resource, size: bytes.length, md5: "0".repeat(32)}]]) assert.throws(() => exporter.validatePackedRuntime(entries, selected), assert.AssertionError);
+for (const change of [{selectionPolicy: "fallback"}, {fallbackAllowed: true}, {sourceArtifactSha256: "0".repeat(64)}, {sourceArtifactProvenance: {...receipt, build: {...build, lifetimeBackend: "unknown"}}}]) {
+  fs.writeFileSync(selectionFile, JSON.stringify({...selection, ...change}));
+  assert.throws(() => exporter.readSelectedRuntime(tempRoot), assert.AssertionError);
+}
+fs.writeFileSync(selectionFile, JSON.stringify({engine: "v8", bindingProfile: "compact"}));
+fs.writeFileSync(source + ".provenance.json", JSON.stringify(receipt));
+assert.equal(exporter.readSelectedRuntime(tempRoot).sha256, sha);
+assert.throws(() => exporter.checkWindowsRuntimeSmoke("Error loading extension", false), /startup_smoke_runtime_error/);
+assert.throws(() => exporter.checkWindowsRuntimeSmoke("", true), /startup_smoke_evidence_missing/);
 assert.doesNotThrow(() => exporter.validateWindowsRuntimePackagePurity([
   { path: "scripts/bridge/native_target_smoke.gdc" },
   { path: "addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll" },
@@ -143,8 +81,5 @@ assert.throws(
   /windows_runtime_variant_package_impure/,
 );
 
-console.log("Windows runtime 变体原子导出回归门禁通过。");
-
-function sha256File(filePath) {
-  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
-}
+fs.rmSync(tempRoot, {recursive: true, force: true});
+console.log("官方 Windows 导出包纯度、加载证据和 DLL 校验通过。");

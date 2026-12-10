@@ -23,7 +23,8 @@ const json = file => JSON.parse(fs.readFileSync(file, "utf8"));
 const rel = file => path.relative(root, file).replaceAll("\\", "/");
 const sealStem = path.join(root, ".generated-checks/windows-v8-call-storage-validation/windows-v8-canonical-mechanisms-20260910T035530Z-17676");
 const formalDirectory = path.join(root, ".generated-checks/windows-v8-canonical-commercial/mechanism-runs");
-const host = path.join(root, ".tools/godot-4.6.2-src/bin/godot.windows.editor.x86_64.exe");
+const admission = require("./helpers/v8-validation-host.cjs").inspectCurrentValidationHost();
+const host = admission.commonHost.realPath;
 const sdkRoot = path.join(root, "godot-js-bridge-demo/native-js/basketball");
 const helper = path.join(__dirname, "helpers/run-bounded-godot-diagnostic.ps1");
 const expected = {
@@ -36,18 +37,30 @@ function git(args, cwd = root) {
   assert.equal(result.status, 0, result.stderr);
   return result.stdout.trim();
 }
-function boundaries() {
+function boundaries(candidate, bindingProfile) {
   const paths = new Set([
-    ...Object.keys(json(sealStem + "-boundary.json").entries),
-    ...Object.keys(json(sealStem + "-source-seal.json").entries),
+    rel(admission.provenancePath),
     rel(host), ...sdkModules.map(p => rel(path.join(sdkRoot, p))),
     rel(__filename), rel(helper), "tests/helpers/v8-ref-gc-publication-fixture.cjs",
     "tests/helpers/v8-ref-gc-worker-fixture.cjs",
   ]);
+  if (candidate) {
+    for (const testProbes of [false, true]) {
+      const {artifactPath} = windowsV8RuntimeArtifactDefinition(root, {bindingProfile, testProbes});
+      paths.add(rel(artifactPath));
+      paths.add(rel(artifactPath + ".provenance.json"));
+    }
+  } else {
+    for (const file of [sealStem + "-boundary.json", sealStem + "-source-seal.json"]) {
+      for (const source of Object.keys(json(file).entries)) paths.add(source);
+    }
+  }
   const entries = Object.fromEntries([...paths].sort().map(p => [p, hash(path.join(root, p))]));
-  return {entries, formalRuns: fs.readdirSync(formalDirectory).sort(),
+  const snapshot = {entries, formalRuns: fs.existsSync(formalDirectory) ? fs.readdirSync(formalDirectory).sort() : [],
     branch: git(["branch", "--show-current"]), head: git(["rev-parse", "HEAD"]),
-    main: git(["rev-parse", "main"]),
+    main: git(["rev-parse", "main"])};
+  if (candidate) return snapshot;
+  return {...snapshot,
     godotJsHead: git(["rev-parse", "HEAD"], path.join(root, ".tools/godotjs-source")),
     godotJsStatus: git(["status", "--porcelain"], path.join(root, ".tools/godotjs-source")),
     moduleJunction: fs.realpathSync.native(path.join(root, ".tools/godot-4.6.2-src/modules/GodotJS"))};
@@ -119,16 +132,16 @@ function main() {
   new vm.Script(entrySource(true));
   new vm.Script(entrySource(false));
   if (producer === "worker") for (const retained of [false, true]) new vm.Script(workerFixture.entrySource(retained));
-  // Candidate diagnostics are sealed against the editor Host built with the
-  // current append-only typed-host ABI.  The runtime artifact is still
-  // separately sealed below, so an old Host cannot be mixed into this run.
-  assert.equal(hash(host), "fa58ec59cd0982cb3693a7becc8b3afd5d254fec167abb1c2f16259fe55d092b");
+  // 核对本次官方编辑器及下面独立选择的运行时产物。
+  assert.equal(hash(host), admission.commonHost.sha256);
   const runRoot = path.join(root, ".generated-checks/v8-ref-gc-publication-runs", Date.now() + "-" + process.pid);
-  const before = boundaries();
-  assert.equal(before.branch, "codex/full-commercial-framework");
-  assert.equal(before.head, "040349fd61ebcb93c6c13b1b6aa3f28a40ce6a34");
-  assert.equal(before.main, "c17d284652206d48a49c8a8095776f5898c6d383");
-  assert.equal(before.godotJsStatus, "");
+  const before = boundaries(candidate, bindingProfile);
+  if (!candidate) {
+    assert.equal(before.branch, "codex/full-commercial-framework");
+    assert.equal(before.head, "040349fd61ebcb93c6c13b1b6aa3f28a40ce6a34");
+    assert.equal(before.main, "c17d284652206d48a49c8a8095776f5898c6d383");
+    assert.equal(before.godotJsStatus, "");
+  }
   writeJson(path.join(runRoot, "boundary-before.json"), before);
   console.log("Ref/GC diagnostic evidence: " + runRoot);
   const artifacts = {};
@@ -158,7 +171,7 @@ function main() {
         }
         Object.assign(env, {APPDATA: path.join(caseRoot, "userdata/roaming"),
           LOCALAPPDATA: path.join(caseRoot, "userdata/local"),
-          GODOTTSX_V8_MAX_OLD_SPACE_MB: "256", GODOTTSX_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required",
+          GODOTTSX_V8_MAX_OLD_SPACE_MB: "256", GODOTTSX_ENGINE_TYPED_HOST_MODE: "public-gdextension",
           GODOTTSX_EXPECTED_RUNTIME_ENGINE: "v8"});
         fs.mkdirSync(env.APPDATA, {recursive: true});
         fs.mkdirSync(env.LOCALAPPDATA, {recursive: true});
@@ -204,7 +217,7 @@ function main() {
       if (results.at(-1)?.classification === "inconclusive-resource-or-controller") break;
     }
   } finally {
-    const after = boundaries();
+    const after = boundaries(candidate, bindingProfile);
     const changed = Object.keys(before.entries).filter(p => before.entries[p] !== after.entries[p]);
     writeJson(path.join(runRoot, "boundary-after.json"), {...after, changed});
     const summary = {schema: "godottsx-v8-ref-gc-publication-diagnostic-v1", generatedAt: new Date().toISOString(),

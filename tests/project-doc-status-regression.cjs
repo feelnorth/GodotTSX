@@ -133,13 +133,8 @@ const runtimeProvenance = [
   ".generated-checks/native-runtime-speed/windows/release-v8-speed/godottsx_runtime.dll.provenance.json",
   ".generated-checks/native-runtime-speed/windows/release-v8-speed-test-probes/godottsx_runtime.dll.provenance.json",
 ];
-const hostProvenance = [
-  ".generated-checks/engine-typed-host-build/windows-editor.provenance.json",
-  ".generated-checks/engine-typed-host-build/windows-template-release.provenance.json",
-];
-const commonHostProvenance = readJson(
-  ".generated-checks/windows-v8-canonical-commercial/common-host.provenance.json",
-);
+const editor = require("./helpers/v8-validation-host.cjs").inspectCurrentValidationHost();
+const template = require("../tools/windows-v8-public-gdextension/verify-official-template.cjs").inspectOfficialWindowsTemplate();
 for (const phrase of [
   "当前可验证事实",
   "codex/full-commercial-framework@040349fd",
@@ -183,10 +178,10 @@ for (const phrase of [
 ]) {
   assert.match(status, new RegExp(escapeRegExp(phrase)));
 }
-for (const digest of [commonHostProvenance.artifactSha256, commonHostProvenance.inputFingerprint]) {
-  assert.match(status, new RegExp(escapeRegExp(digest)), "第 5 个共同宿主的当前 provenance 必须同步到状态文档");
+for (const digest of [editor.commonHost.sha256, template.commonHost.sha256]) {
+  assert.match(status, new RegExp(escapeRegExp(digest)), "官方验证宿主的实际 SHA256 必须同步到状态文档");
 }
-for (const relativePath of [...runtimeProvenance, ...hostProvenance]) {
+for (const relativePath of runtimeProvenance) {
   const provenance = readJson(relativePath);
   assert.match(
     status,

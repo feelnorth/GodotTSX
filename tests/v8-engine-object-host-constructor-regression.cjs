@@ -10,7 +10,7 @@ const root = path.resolve(__dirname, "..");
 const read = relativePath => fs.readFileSync(path.join(root, relativePath), "utf8").replace(/\r\n/g, "\n");
 const abi = read("native/godottsx_runtime/core/godottsx_engine_object_host_abi.h");
 const client = read("native/godottsx_runtime/core/godottsx_engine_object_host_client.cpp");
-const host = read("native/godottsx_engine_typed_host/engine_object_host.cpp");
+const host = read("native/godottsx_runtime/core/godottsx_public_object_api.cpp");
 const arenaHeader = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
 const arena = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp");
 const bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
@@ -21,7 +21,7 @@ assert.match(generatedHeader, /GodotTSXGeneratedDirectConstructor direct_constru
 // 字段/可选profile的历史源码不等于当前required-Host活动路线。以下检查
 // 对真实构造函数按当前direct=false配置取分支，仍拒绝任何活动绕行。
 function validateRequiredHostConstructor(raw) {
-  const active = selectRuntimeProfileSource(raw, { v8: true, speed: true, direct: false, probes: false });
+  const active = selectRuntimeProfileSource(raw, { v8: true, speed: true, publicTarget: true, publicExtension: true, direct: false, probes: false });
   assert.doesNotMatch(active, /direct_constructor|GENERATED_FRESH_CONSTRUCTOR|ClassDB::instantiate|ensure_native_wrapper|memnew|memdelete/u,
     "required-Host活动构造链不得绕行portable构造器或创建wrapper");
   assert.match(active, /engine_object_host->construct_attached\(/u);
@@ -35,21 +35,23 @@ assert.match(client, /GODOTTSX_OBJECT_HOST_CAPABILITY_CONSTRUCTION_ABORT/);
 assert.match(client, /host->abort_constructed\s*==\s*nullptr/);
 
 const hostConstruct = functionBody(host, "GodotTSXEngineObjectV1 construct(");
-assert.match(hostConstruct, /ClassDB::instantiate\s*\(/);
+assert.match(hostConstruct, /construct_via_variant\(resolved->class_name\)/);
+assert.match(hostConstruct, /resolved->constructor\(resolved->class_name\)/);
+assert.match(functionBody(host, "GodotTSXEngineObjectV1 construct_via_variant("), /ClassDBSingleton::get_singleton\(\)->instantiate\(class_name\)/);
 assert.doesNotMatch(hostConstruct, /memnew|Object::cast_to<RefCounted>|memdelete/);
 const hostResolveClass = functionBody(host, "GodotTSXEngineClassV1 resolve_class(");
 assertInOrder(hostResolveClass, [
-  "ClassDB::class_exists(name)",
-  "ClassDB::can_instantiate(name)",
+  "db->class_exists(name)",
+  "db->can_instantiate(name)",
 ]);
 
 const hostAbort = functionBody(host, "uint32_t abort_constructed(");
 assertInOrder(hostAbort, [
-  "ref_counted->get_reference_count() > 1",
-  "object->get_instance_binding(session, nullptr)",
+  "reference_count(ref_counted) > 1",
+  "lookup_record(session, object)",
   "detach(",
-  "ref_counted->unreference()",
-  "memdelete(ref_counted)",
+  "unreference_object(ref_counted)",
+  "gdextension_interface::object_destroy(ref_counted)",
 ]);
 assert.match(hostAbort, /expected_or_null\s*==\s*nullptr/);
 assert.match(hostAbort, /GODOTTSX_OBJECT_HOST_ERROR_REFCOUNTED_EXTERNAL_REFERENCES/);
@@ -148,7 +150,7 @@ assert.doesNotMatch(rollback, /memdelete|unreference/, "Windows V8 分配失败�
 const stage = packageJson.scripts["test:v8-single-validated-receiver"] || "";
 assert.match(stage, /v8-engine-object-host-constructor-regression\.cjs/);
 
-const directExpanded = selectRuntimeProfileSource(rawConstruct, { v8: true, speed: true, direct: true, probes: false });
+const directExpanded = selectRuntimeProfileSource(rawConstruct, { v8: true, speed: true, publicTarget: true, publicExtension: true, direct: true, probes: false });
 for (const mutated of [
   directExpanded,
   construct.replace("engine_object_host->construct_attached(", "removed_host_construction("),

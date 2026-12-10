@@ -510,7 +510,8 @@ destroyed guard 单测；手动改 guard 不称为并发 ABA。release 擦除两
 - `npm run test:windows-v8-development-stage`
 - `npm run test:windows-v8-active-route`
 - `npm run verify:godot-cpp-patch`
-- `npm run test:engine-typed-host-windows-stage`
+- `npm run test:engine-typed-host-windows-stage` 在官方 Godot 4.6.2 验证公开 GDExtension 的初始化、ABI、能力位、属性族和对象生命周期。产品诊断和 P4 复用官方编辑器准入，Windows 发版使用单独核验的官方模板。
+- `npm run test:v8-compile-fixtures` 在项目 Windows V8 SDK 上逐项编译并运行夹具。speed 正确性门禁会调用它。
 
 当前 Windows 构建与正确性总门禁的事实只以 `../docs/project/windows-v8-runtime-status.md` 为准。正确性通过不代表性能准入、Windows 冻结或完整商业验收完成。
 
