@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const { execFileSync, spawnSync } = require("node:child_process");
 const path = require("node:path");
 
-module.exports = function msvcFixtureEnvironment() {
+function msvcFixtureEnvironment() {
   const where = path.join(process.env["ProgramFiles(x86)"], "Microsoft Visual Studio/Installer/vswhere.exe");
   const install = execFileSync(where, [
     "-latest", "-products", "*", "-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
@@ -22,4 +22,17 @@ module.exports = function msvcFixtureEnvironment() {
     if (separator > 0) env[line.slice(0, separator)] = line.slice(separator + 1);
   }
   return env;
-};
+}
+
+function resolveMsvcCompiler(env = msvcFixtureEnvironment()) {
+  const pathKey = Object.keys(env).find((key) => key.toLowerCase() === "path") || "PATH";
+  for (const entry of String(env[pathKey] || "").split(path.delimiter)) {
+    if (!entry) continue;
+    const candidate = path.join(entry, "cl.exe");
+    if (require("node:fs").existsSync(candidate)) return { compiler: candidate, env };
+  }
+  assert.fail("cl.exe not found in VsDevCmd PATH");
+}
+
+msvcFixtureEnvironment.resolveMsvcCompiler = resolveMsvcCompiler;
+module.exports = msvcFixtureEnvironment;

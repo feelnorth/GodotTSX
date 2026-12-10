@@ -2,7 +2,8 @@
 // 编译完整生产prepare/scope/策略与原raw TLS控制流。V8/Host/arena为
 // 受控资源事件，不冒充真实GC、线程或吞吐；实际DLL另过原全部门。
 const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_process"),assert=require("node:assert/strict");
-const h=require("./v8-journal-strategy-source.cjs");
+const { strategy: extractStrategy } = require("../v8-journal-strategy-regression.cjs");
+const { take: functionByName } = require("./v8-native-callback-data-source.cjs");
 module.exports=function(){
  const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8");
  const b=read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"),header=read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h"),client=read("native/godottsx_runtime/core/godottsx_engine_typed_host_client.cpp");
@@ -10,8 +11,8 @@ module.exports=function(){
  const token=take(header,/^struct V8TypedReceiverTokenSnapshot \{[^]*?^\};/mu);
  const ownership=take(header,/^enum class V8TypedObjectOwnership[^]*?^\};/mu);
  const payload=take(b,/^struct V8FusedPostCallContext \{[^]*?^\};/mu).replace("host_context = {};","++payloads; host_context = {};");
- const production=[payload,h.take(b,"v8_fused_post_call_target_is_alive"),h.take(b,"prepare_v8_fused_post_call_context"),take(b,/^class ScopedV8FusedPostCallContext final \{[^]*?^\};/mu)].join("\n");
- const raw=h.take(client,"godottsx_call_engine_typed_raw_ptrcall"),push=h.take(client,"godottsx_push_engine_typed_post_call_context"),pop=h.take(client,"godottsx_pop_engine_typed_post_call_context");
+ const production=[payload,functionByName(b,"v8_fused_post_call_target_is_alive"),functionByName(b,"prepare_v8_fused_post_call_context"),take(b,/^class ScopedV8FusedPostCallContext final \{[^]*?^\};/mu)].join("\n");
+ const raw=functionByName(client,"godottsx_call_engine_typed_raw_ptrcall"),push=functionByName(client,"godottsx_push_engine_typed_post_call_context"),pop=functionByName(client,"godottsx_pop_engine_typed_post_call_context");
  const program=strategy=>String.raw`
 #include "native/godottsx_runtime/core/godottsx_engine_typed_host_client.h"
 #include <array>
@@ -53,6 +54,7 @@ struct V8TypedObjectArena {
  const GodotTSXObjectHostV1*host=nullptr;
  GodotTSXObjectHostSessionV1 session=reinterpret_cast<void*>(uintptr_t(1));
  bool js_turn_journal_active()const{return journal;}
+ bool can_skip_strong_non_ref_post_call_state_query(const V8TypedReceiverTokenSnapshot&)const{return false;}
  bool is_owner_thread()const{return owner;}
  bool owns_record(V8TypedObjectRecord*)const{return owned;}
  const GodotTSXObjectHostV1 *engine_object_host_for_fused_call()const{++host_reads;return host;}
@@ -142,11 +144,8 @@ int main(){
  assert(cases==720);std::printf("journal strategy: %d old/new complete routing/resource-event comparisons, bool/enum/void, post-reentry and TLS lifetime; no timing\n",cases);
 }
 `;
- const settings=JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json").replace(/^\uFEFF/,""));
- let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;i++)install=path.dirname(install);
- const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",`call "${path.join(install,"Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`],{encoding:"utf8",windowsHide:true,windowsVerbatimArguments:true,timeout:60000});assert.equal(setup.status,0,setup.stderr);
- const env={...process.env,VSLANG:"1033"};for(const l of setup.stdout.split(/\r?\n/u)){const at=l.indexOf("=");if(at>0)env[l.slice(0,at)]=l.slice(at+1);}
- const work=fs.mkdtempSync(path.join(root,".generated-checks/v8-journal-strategy-")),strategy=h.strategy(b);
+ const env = require("./msvc-fixture-environment.cjs")();
+ const work=fs.mkdtempSync(path.join(root,".generated-checks/v8-journal-strategy-")),strategy=extractStrategy(b.replace(/\r/g,""));
  const variants=[{name:"production",source:strategy,expected:0},
   {name:"skip-journal",source:strategy.replace("arena != nullptr && arena->js_turn_journal_active()","false"),expected:41},
   {name:"lose-completion",source:strategy.replace("return body(body_context, &fused_scope);","return body(body_context, nullptr);"),expected:41},
@@ -154,9 +153,9 @@ int main(){
  const results=[];
  for(const v of variants){assert.ok(v.name==="production"||v.source!==strategy);const unit=path.join(work,v.name+".cpp"),exe=path.join(work,v.name+".exe");fs.writeFileSync(unit,program(v.source),{flag:"wx"});
   const args=["/nologo","/std:c++20","/EHsc","/utf-8","/O2","/MT","/I"+root,unit,"/Fo:"+path.join(work,v.name+".obj"),"/Fe:"+exe];
-  const c=cp.spawnSync(settings.compilerExecutable,args,{cwd:work,env,windowsHide:true,encoding:"utf8",timeout:60000,maxBuffer:8*1048576});fs.writeFileSync(path.join(work,v.name+"-compile.json"),JSON.stringify({status:c.status,error:c.error?.message,stdout:c.stdout,stderr:c.stderr,args},null,2));assert.equal(c.status,0,c.stdout+c.stderr);
+  const c=cp.spawnSync("cl.exe",args,{cwd:work,env,windowsHide:true,encoding:"utf8",timeout:60000,maxBuffer:8*1048576});fs.writeFileSync(path.join(work,v.name+"-compile.json"),JSON.stringify({status:c.status,error:c.error?.message,stdout:c.stdout,stderr:c.stderr,args},null,2));assert.equal(c.status,0,c.stdout+c.stderr);
   const r=cp.spawnSync(exe,[],{cwd:work,windowsHide:true,encoding:"utf8",timeout:30000});fs.writeFileSync(path.join(work,v.name+"-run.json"),JSON.stringify({status:r.status,error:r.error?.message,stdout:r.stdout,stderr:r.stderr},null,2));assert.equal(r.status,v.expected,r.stdout+r.stderr);results.push({name:v.name,status:r.status,expected:v.expected});process.stdout.write(r.stdout||"");
  }
- fs.writeFileSync(path.join(work,"report.json"),JSON.stringify({passed:true,sourceSha256:h.sha(b),actualProductionFunctionsCompiled:true,oldNewCases:720,negativeAlgorithms:3,results,limits:"真实ABI和完整生产策略／TLS控制流；受控Host／arena／record，不证明实际GC／并发或净性能。",formalBenchmark:false,timingCollected:false},null,2)+"\n",{flag:"wx"});
+ fs.writeFileSync(path.join(work,"report.json"),JSON.stringify({passed:true,actualProductionFunctionsCompiled:true,oldNewCases:720,negativeAlgorithms:3,results,limits:"真实ABI和完整生产策略／TLS控制流；受控Host／arena／record，不证明实际GC／并发或净性能。",formalBenchmark:false,timingCollected:false},null,2)+"\n",{flag:"wx"});
  console.log("journal策略生产编译及3个坏算法反例通过："+work);
 };

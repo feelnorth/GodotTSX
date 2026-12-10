@@ -42,7 +42,7 @@ require("./v8-native-call-transport-regression.cjs").verify();
 require("./v8-native-call-transport-regression.cjs").negativeControls();
 const { createWindowsV8BuildDescriptor, windowsV8RuntimeArtifactDefinition } =
   require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
-const read = name => require("./helpers/v8-native-call-transport-source.cjs").restore(fs.readFileSync(path.join(root, name), "utf8"),path.basename(name)).replace(/\r\n/g, "\n");
+const read = name => fs.readFileSync(path.join(root, name), "utf8").replace(/\r/g, "").replace(/\r\n/g, "\n");
 const manifest = JSON.parse(read("native/godottsx_runtime/generated/godot-native-method-routes.manifest.json"));
 const plans = read("native/godottsx_runtime/generated/godot_native_method_plans.cpp");
 const compact = preprocess(plans, false);

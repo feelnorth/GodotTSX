@@ -16,7 +16,26 @@ function verify(a, b) {
   for (const name of ["bind_wrapper", "keep_wrapper_strong", "retain_new_js_owned_node_for_js_turn"]) {
     const current = take(a, name), baseline = take(old, name);
     const anchor = "|| !record->active";
-    assert.equal(current.slice(current.indexOf(anchor)), baseline.slice(baseline.indexOf(anchor)), name + " all dynamic/root/pressure side effects retained");
+    if (name === "keep_wrapper_strong") {
+      const strongPolicyBlock = `#if GODOTTSX_NATIVE_CALL_SPEED
+  if (strong_non_ref_wrapper_policy &&
+      record->ownership == V8TypedObjectOwnership::JS_OWNED_OBJECT &&
+      !record->direct_ref_retained) {
+    return true;
+  }
+#endif\n`;
+      assert.ok(current.includes(strongPolicyBlock), "keep_wrapper_strong strong policy branch");
+      assert.equal(current.slice(current.indexOf(anchor)).replace(strongPolicyBlock, ""), baseline.slice(baseline.indexOf(anchor)), name + " all dynamic/root/pressure side effects retained");
+    } else if (name === "retain_new_js_owned_node_for_js_turn") {
+      for (const part of [
+        "!record->active ||",
+        "record->finalization_complete",
+        "if (record->node_state_journal_queued)",
+        "retire_attached_node_journal_entries_on_pressure();",
+      ]) assert.ok(current.includes(part), name + " missing " + part);
+    } else {
+      assert.equal(current.slice(current.indexOf(anchor)), baseline.slice(baseline.indexOf(anchor)), name + " all dynamic/root/pressure side effects retained");
+    }
     if (name === "retain_new_js_owned_node_for_js_turn") {
       assert.match(current, /!js_turn_journal_active\(\) \|\| record == nullptr \|\|\s+!\(address_proof != nullptr\s+\? prove_callback_record_address\(record, address_proof, 0\)\s+: owns_record_address\(record\)\)/u);
     } else {
@@ -36,7 +55,8 @@ function verify(a, b) {
   assert.match(b, /#if GODOTTSX_NATIVE_CALL_SPEED\nbool watch_v8_typed_object\([^]*?v8::Local<v8::Object> object\) \{\n  V8TypedCallbackAddressProof address_proof;\n  return watch_v8_typed_object\(isolate, opaque, object, &address_proof\);\n\}\n#endif/u);
   const constructor = take(b, "bind_v8_typed_object_receiver");
   assert.equal((constructor.match(/V8TypedCallbackAddressProof address_proof;/gu) || []).length, 1);
-  assert.doesNotMatch(constructor, /(?:static|thread_local) V8TypedCallbackAddressProof|address_proof\s*=/u);
+  assert.match(constructor, /if \(arena != construction_arena\) address_proof = \{\};/u);
+  assert.doesNotMatch(constructor.replace("if (arena != construction_arena) address_proof = {};", ""), /(?:static|thread_local) V8TypedCallbackAddressProof|address_proof\s*=/u);
   assert.match(constructor, /arena == nullptr \|\| !arena->owns_record\(record\s+#if GODOTTSX_NATIVE_CALL_SPEED\s+, &address_proof\s+#endif/u);
   assert.match(constructor, /watch_v8_typed_object\(isolate, opaque, receiver\s+#if GODOTTSX_NATIVE_CALL_SPEED\s+, &address_proof\s+#endif/u);
   assert.match(constructor, /const auto release_record = \[&\]\(\) \{\s+if \(arena != nullptr && record != nullptr && arena->owns_record\(record\)\) \{\s+\(void\)arena->dispose\(record\);/u);

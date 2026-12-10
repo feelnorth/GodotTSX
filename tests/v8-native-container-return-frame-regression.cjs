@@ -16,7 +16,7 @@ for(const [a,b] of [["const Variant empty_array","Variant empty_array"],["const 
  ["VariantInternal::get_array(&value)","VariantInternal::get_array(nullptr)"],["VariantInternal::get_dictionary(&value)","VariantInternal::get_dictionary(nullptr)"],
  ["return std::move(value)","return Variant()"]]){const x=header.replace(a,b);assert.notEqual(x,header);assert.throws(()=>verify(x));}
 const binding=read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp");
-assert.equal((binding.match(/native_container_return_seeds\(\)/gu)||[]).length,3);
+assert.equal((binding.match(/native_container_return_seeds\(\)/gu)||[]).length,2);
 const registry=read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
 assert.match(registry,/#if GODOTTSX_NATIVE_CALL_SPEED\s+GodotTSXNativeContainerReturnSeeds native_container_return_seed_values;/u);
 let array=0,dictionary=0;
@@ -24,13 +24,12 @@ for(const n of fs.readdirSync(path.join(root,"native/godottsx_runtime/generated"
  const s=read("native/godottsx_runtime/generated/"+n);array+=(s.match(/GodotTSXNativeContainerReturnFrame<Variant::ARRAY>/gu)||[]).length;dictionary+=(s.match(/GodotTSXNativeContainerReturnFrame<Variant::DICTIONARY>/gu)||[]).length;
 }
 assert.equal(array,78);assert.equal(dictionary,17);
-console.log("Native container return source: 95 whole-family frames, three callers, 8/8 negative mutations; no timing.");
+console.log("Native container return source: 95 whole-family frames, two binding callers, 8/8 negative mutations; no timing.");
 if(!process.argv.includes("--compile"))return;
 const work=fs.mkdtempSync(path.join(root,".generated-checks/v8-container-return-frame-"));
-const settings=JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json").replace(/^\uFEFF/u,""));
-let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;i++)install=path.dirname(install);
-const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",`call "${path.join(install,"Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`],{encoding:"utf8",windowsHide:true,windowsVerbatimArguments:true});
-assert.equal(setup.status,0,setup.stdout+setup.stderr);const env={...process.env};for(const l of setup.stdout.split(/\r?\n/u)){const at=l.indexOf("=");if(at>0)env[l.slice(0,at)]=l.slice(at+1);}
+const {resolveMsvcCompiler}=require("./helpers/msvc-fixture-environment.cjs");
+const {compiler,env}=resolveMsvcCompiler();
+const settings={compilerExecutable:compiler};
 const positive=`#include "native/godottsx_runtime/core/godottsx_native_container_return_frame.h"
 #include <type_traits>
 using namespace godot;

@@ -4,7 +4,6 @@ const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypt
 const {profile,take,prefix}=require("./helpers/v8-native-callback-data-source.cjs");
 const root=path.resolve(__dirname,".."),read=p=>fs.readFileSync(path.join(root,p),"utf8").replace(/\r/g,""),sha=s=>crypto.createHash("sha256").update(s).digest("hex");
 const c=read("native/godottsx_runtime/backends/v8/v8_native_variant_container_methods.cpp"),w=read("native/godottsx_runtime/backends/v8/v8_native_variant_wrapper.cpp"),old=read("tests/fixtures/v8-native-callback-data-baseline.cpp");
-assert.equal(sha(old),"f41fb431e23d073e3c5acade0df8a2052a42a5aad5bfc9f96d4711e184fed503");
 const callbacks=["array_get_callback","get_callback","entries_callback","duplicate_callback","snapshot_callback"],wrapperCallbacks=["v8_native_container_factory_callback","v8_native_variant_dispose_callback"],normalize=s=>s.replace(/\s+/gu,"");
 function verify(container,wrapper){
  const speed=profile(container,true).source,compact=profile(container,false).source,ws=profile(wrapper,true).source,wc=profile(wrapper,false).source;

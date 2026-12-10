@@ -29,7 +29,7 @@ const runtimeSourcePath = path.join(
 
 const arenaHeader = fs.readFileSync(arenaHeaderPath, "utf8");
 const arenaSource = fs.readFileSync(arenaSourcePath, "utf8");
-const bindings = require("./v8-indexed-callback-data-regression.cjs").restoreLegacyBindings(fs.readFileSync(bindingsPath, "utf8"));
+const bindings = fs.readFileSync(bindingsPath, "utf8").replace(/\r/g, "");
 const runtimeHeader = fs.readFileSync(runtimeHeaderPath, "utf8");
 const runtimeSource = fs.readFileSync(runtimeSourcePath, "utf8");
 const failures = [];
@@ -178,9 +178,11 @@ check("callback data creation is MaybeLocal and every callsite checks failure be
   assert.match(make, /tombstone_callback_slot\s*\(/);
   assert.match(make, /ThrowException|throw_typed_error/);
 
-  const definition = bindings.indexOf("make_v8_callback_data(");
-  for (const match of bindings.matchAll(/\bmake_v8_callback_data\s*\(/g)) {
-    if (match.index === definition) continue;
+  const forwarding = findFunctionBody(bindings, "make_v8_registered_binding_callback_data(");
+  for (const match of bindings.matchAll(/\bmake_v8_(?:registered_binding_)?callback_data\s*\(/g)) {
+    const prefix = bindings.slice(0,match.index);
+    if (/v8::MaybeLocal<v8::Value>\s+$/.test(prefix)) continue;
+    if (/\breturn\s+$/.test(prefix) && match.index >= bindings.indexOf(forwarding) && match.index < bindings.indexOf(forwarding)+forwarding.length) continue;
     const open = bindings.indexOf("(", match.index);
     const close = findMatchingParen(bindings, open);
     const checkedTail = bindings.slice(close + 1, close + 96);
@@ -227,7 +229,9 @@ check("all metadata-bearing callbacks use stable callback data and expected-kind
   const verifyMethodRoute = source => {
     const callback = findLastFunctionBody(source, "void v8_direct_typed_method_call(");
     assert.match(callback, /dispatch_v8_direct_typed_method_entry\(args, nullptr\)/u);
-    const entry = findLastFunctionBody(source, "void dispatch_v8_direct_typed_method_entry(");
+    const wrapper = findLastFunctionBody(source, "void dispatch_v8_direct_typed_method_entry(");
+    assert.match(wrapper,/dispatch_v8_direct_typed_method_entry_impl<>\(args, raw_encoder\)/);
+    const entry = findLastFunctionBody(source, "void dispatch_v8_direct_typed_method_entry_impl(");
     assert.match(entry, /snapshot_v8_registered_direct_method_dispatch\(args, dispatch_snapshot\)/u);
     const registered = findLastFunctionBody(source, "bool snapshot_v8_registered_direct_method_dispatch(");
     assert.match(registered, /snapshot_v8_trusted_direct_method_dispatch\(args.GetIsolate\(\), args.Data\(\), out\)/u);
@@ -238,13 +242,14 @@ check("all metadata-bearing callbacks use stable callback data and expected-kind
     assert.match(trustedEntry, /snapshot_v8_direct_method_dispatch_impl\(isolate, data, out, true\)/u);
     const snapshot = findLastFunctionBody(source, "bool snapshot_v8_direct_method_dispatch_impl(");
     assert.match(snapshot, /decode_v8_typed_receiver_uint32\(/u);
+    assert.match(snapshot, /decode_v8_indexed_callback_data\([^]*?V8CallbackTokenKind::DIRECT_METHOD_DISPATCH, V8CallbackSlotRole::METHOD\)/u);
     for (const resolver of ["resolve_trusted_callback_slot", "resolve_callback_slot"]) {
       assert.match(snapshot, new RegExp(resolver + "\\(\\s*slot,\\s*V8CallbackTokenKind::DIRECT_METHOD_DISPATCH,\\s*V8CallbackSlotRole::METHOD,\\s*captured_epoch\\)", "u"));
     }
   };
   verifyMethodRoute(bindings);
   for (const [signature, from, to] of [
-    ["void dispatch_v8_direct_typed_method_entry(", "snapshot_v8_registered_direct_method_dispatch(", "disabled_snapshot("],
+    ["void dispatch_v8_direct_typed_method_entry_impl(", "snapshot_v8_registered_direct_method_dispatch(", "disabled_snapshot("],
     ["bool snapshot_v8_direct_method_dispatch_impl(", "V8CallbackSlotRole::METHOD", "V8CallbackSlotRole::NONE"],
   ]) {
     const body = findLastFunctionBody(bindings, signature), changed = body.replace(from, to);

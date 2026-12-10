@@ -7,11 +7,11 @@ const path = require("node:path");
 const { readRepositoryGeneratedTypedBindings } = require("./helpers/generated-typed-bindings-source.cjs");
 
 const root = path.resolve(__dirname, "..");
-const read = relativePath => require("./helpers/v8-native-call-transport-source.cjs").restore(fs.readFileSync(path.join(root, relativePath), "utf8"),path.basename(relativePath));
+const read = relativePath => fs.readFileSync(path.join(root, relativePath), "utf8").replace(/\r/g, "");
 const arenaHeader = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
 const indexedData = require("./v8-indexed-callback-data-regression.cjs");
-const arenaSource = indexedData.restoreLegacyArena(read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp"));
-const bindings = indexedData.restoreLegacyBindings(read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"));
+const arenaSource = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp").replace(/\r/g, "");
+const bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp").replace(/\r/g, "");
 const classIdSource = read("native/godottsx_runtime/core/godottsx_typed_class_id.cpp");
 const registryHeader = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.h");
 const registrySource = read("native/godottsx_runtime/core/godottsx_typed_binding_registry.cpp");
@@ -43,8 +43,8 @@ check("generated signal query names are validated only by signal visitors", () =
     /visit_v8_generated_typed_signals\(\s*class_id,\s*\[\]\(const GodotTSXGeneratedTypedSignalInfo &info, void \*user_data\) \{([\s\S]*?)\r?\n\s*\},\r?\n\s*&registration_context\);/gu,
   ));
 
-  assert.equal(propertyVisitors.length, 2, "prototype and object-template property visitors must be present");
-  assert.equal(signalVisitors.length, 2, "prototype and object-template signal visitors must be present");
+  assert.equal(propertyVisitors.length, 3, "prototype, prototype-template and object-template property visitors must be present");
+  assert.equal(signalVisitors.length, 3, "prototype, prototype-template and object-template signal visitors must be present");
   for (const visitor of propertyVisitors) {
     assert.doesNotMatch(visitor[1], /connected_js_name/u);
   }
@@ -195,8 +195,8 @@ check("every non-destructive public callback has one validated receiver and no s
     ["void v8_direct_typed_property_set(", "snapshot_v8_direct_property_dispatch", "resolve_v8_typed_call_objects", "direct_v8_typed_property_set_to_native"],
     ["void v8_direct_typed_property_get_function(", "snapshot_v8_direct_property_dispatch", "decode_v8_typed_object_receiver", "direct_v8_typed_property_get_to_native"],
     ["void v8_direct_typed_property_set_function(", "snapshot_v8_direct_property_dispatch", "resolve_v8_typed_call_objects", "direct_v8_typed_property_set_to_native"],
-    ["void v8_direct_typed_signal_connect(", "snapshot_v8_direct_signal_data", "resolve_v8_typed_call_objects", "direct_v8_typed_signal_to_native"],
-    ["void v8_direct_typed_signal_is_connected(", "snapshot_v8_direct_signal_query_data", "resolve_v8_typed_call_objects", "direct_v8_typed_signal_query_to_native"],
+    ["void v8_direct_typed_signal_connect(", "snapshot_v8_direct_signal_data", "resolve_v8_typed_call_objects", "direct_v8_typed_signal_frame_to_native"],
+    ["void v8_direct_typed_signal_is_connected(", "snapshot_v8_direct_signal_query_data", "resolve_v8_typed_call_objects", "direct_v8_typed_signal_frame_to_native"],
     ["void v8_call_singleton_typed_method(", "decode_v8_registered_callback_data", "resolve_v8_typed_call_objects", "call_singleton_typed_method_v2_validated"],
     ["void v8_call_utility_function(", "decode_v8_registered_callback_data", "resolve_v8_typed_call_objects", "call_utility_function_v2_validated"],
     ["void v8_call_builtin_typed_method_internal(", "decode_v8_registered_callback_data", "resolve_v8_typed_call_objects", "call_builtin_method_v2_validated"],
@@ -250,8 +250,8 @@ check("reentrant argument conversion completes before any receiver or Object arg
     ["void dispatch_v8_legacy_method_plan(", ["snapshot_v8_typed_call_argument"]],
     ["void v8_direct_typed_property_set(", ["snapshot_v8_typed_property_argument"]],
     ["void v8_direct_typed_property_set_function(", ["snapshot_v8_typed_property_argument"]],
-    ["void v8_direct_typed_signal_connect(", ["snapshot_v8_typed_call_argument"]],
-    ["void v8_direct_typed_signal_is_connected(", ["snapshot_v8_typed_call_argument"]],
+    ["void v8_direct_typed_signal_connect(", ["snapshot_v8_typed_signal_argument"]],
+    ["void v8_direct_typed_signal_is_connected(", ["snapshot_v8_typed_signal_argument"]],
   ]) {
     const body = findFunctionBody(bindings, signature);
     const snapshot = firstIndexOf(body, snapshotMarkers);
@@ -307,7 +307,7 @@ check("direct generated methods bind one target and bypass the cached registry a
   const methodVisitors = Array.from(bindings.matchAll(
     /visit_v8_generated_typed_methods\(\s*class_id,\s*\[\]\(const GodotTSXGeneratedTypedMethodInfo &info, void \*user_data\) \{([\s\S]*?)\r?\n\s*\},\r?\n\s*&registration_context\);/gu,
   ));
-  assert.equal(methodVisitors.length, 2, "prototype and object-template method visitors must be present");
+  assert.equal(methodVisitors.length, 3, "prototype, prototype-template and object-template method visitors must be present");
   for (const visitor of methodVisitors) {
     assert.match(
       visitor[1],
@@ -342,7 +342,7 @@ check("direct generated methods bind one target and bypass the cached registry a
   assert.match(directCall, /refresh_v8_typed_node_snapshots_after_native_call\s*\(/);
   const callback = findFunctionBody(bindings, "void dispatch_v8_legacy_method_plan(");
   assert.match(callback, /direct_v8_typed_method_to_native\s*\([\s\S]*?method_data/u);
-  const entry = findFunctionBody(bindings, "_NO_INLINE_ void dispatch_v8_direct_typed_method_entry(");
+  const entry = findFunctionBody(bindings, "_FORCE_INLINE_ void dispatch_v8_direct_typed_method_entry_impl(");
   assert.match(entry, /if\s*\(method_data\.native_plan\s*!=\s*nullptr\)\s*\{\s*dispatch_v8_native_method_plan\(args, receiver_token, dispatch_snapshot\);\s*return;/u);
   assert.match(
     callback,
@@ -556,13 +556,13 @@ check("generated destructive lifecycle metadata keeps queue_free on its disposal
   assert.match(immediateFree, /snapshot_v8_typed_object_receiver\s*\(/);
   assert.match(
     immediateFree,
-    /dispose_validated_receiver\s*\(\s*receiver_token\.candidate,\s*receiver_token\.runtime_epoch,\s*receiver_token\.generation\s*\)/,
+    /dispose_validated_receiver\s*\(\s*receiver_token\.candidate,\s*receiver_token\.runtime_epoch,[\s\S]*?receiver_token\.generation/,
   );
   assert.match(immediateFree, /V8ImmediateDisposalResult::COMMITTED/);
   assert.match(immediateFree, /tombstone_v8_typed_object_token\s*\(/);
   assert.doesNotMatch(immediateFree, /Object::cast_to|dynamic_cast/);
   const immediateDispose = findFunctionBody(
-    arenaSource,
+    require("./helpers/v8-native-callback-data-source.cjs").profile(arenaSource, false).source,
     "V8ImmediateDisposalResult V8TypedObjectArena::dispose_validated_receiver(",
   );
   assert.match(immediateDispose, /owns_record\s*\(record\)/);
@@ -661,7 +661,7 @@ check("generic and direct signal queries use validated Runtime records", () => {
   const directQuery = findFunctionBody(bindings, "void v8_direct_typed_signal_is_connected(");
   for (const query of [genericQuery, directQuery]) {
     assert.match(query, /snapshot_v8_typed_object_receiver|decode_v8_typed_object_receiver/);
-    assert.match(query, /call_typed_signal_is_connected_validated|direct_v8_typed_signal_query_to_native/);
+    assert.match(query, /call_typed_signal_is_connected_validated|direct_v8_typed_signal_frame_to_native/);
     assert.doesNotMatch(query, /ObjectDB::get_instance|Object::cast_to|dynamic_cast/);
   }
 });

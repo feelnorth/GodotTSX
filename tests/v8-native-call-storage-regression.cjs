@@ -3,7 +3,7 @@
 // 静态接线门；动态构造/析构与异常测试由 native kernel probe 承担。
 const assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path");
 const root = path.resolve(__dirname, "..");
-const read = file => require("./helpers/v8-native-call-transport-source.cjs").restore(fs.readFileSync(path.join(root, file), "utf8"),path.basename(file));
+const read = file => fs.readFileSync(path.join(root, file), "utf8").replace(/\r/g, "");
 function validate({ bindings, storage, kernel, registry }) {
 // 限定到被保护函数；旧 slice 跨越其它合法 callback 的 carrier，误报原有代码。
 const native = require("./v8-native-plan-admission-regression.cjs").body(bindings, "void dispatch_v8_native_method_plan(");
@@ -19,8 +19,8 @@ for (const transition of [
   /encode_vector2\([\s\S]*?HasPendingException\(\)[\s\S]*?Variant variant_value/,
   /else if \(isolate->HasPendingException\(\)\)/,
 ]) assert.match(classifier, transition, "异常发生后不得继续尝试另一形状");
-const ordinary = require("./v8-native-plan-admission-regression.cjs").body(
-  bindings, "_NO_INLINE_ void dispatch_v8_direct_typed_method_entry(");
+const ordinary = require("./helpers/current-cpp-definition.cjs").definition(
+  bindings, "void dispatch_v8_direct_typed_method_entry_impl(");
 assert.match(bindings, /void v8_direct_typed_method_call\(const v8::FunctionCallbackInfo<v8::Value> &args\)\s*\{\s*dispatch_v8_direct_typed_method_entry\(args, nullptr\);\s*\}/);
 assert.match(bindings, /_NO_INLINE_ void dispatch_v8_legacy_method_plan\(/);
 assert.match(ordinary, /dispatch_v8_native_method_plan\([\s\S]*?return;[\s\S]*?dispatch_v8_legacy_method_plan\(/);
@@ -64,7 +64,8 @@ for (const [field, before, after] of [
   ["storage", "GodotTSXCallLocalArray(const GodotTSXCallLocalArray &) = delete;", ""],
   ["kernel", "argument_capacity < signature.argument_count", "false"],
 ]) {
-  const mutated = sources[field].replace(before, after);
+  const start = before === "GodotTSXNativeValidatedCall validated;" ? sources[field].indexOf("void dispatch_v8_native_method_plan(") : 0;
+  const mutated = sources[field].slice(0, start) + sources[field].slice(start).replace(before, after);
   assert.notEqual(mutated, sources[field], "变异锚点不存在");
   assert.throws(() => validate({ ...sources, [field]: mutated }), field + ": " + before);
   ++rejected;

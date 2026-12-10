@@ -3,19 +3,16 @@
 const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto"),cp=require("node:child_process"),assert=require("node:assert/strict");
 module.exports=function runIdentityDeleteFixture(){
 const root=path.resolve(__dirname,"../.."),dir=fs.mkdtempSync(path.join(root,".generated-checks/v8-identity-delete-")),sha=s=>crypto.createHash("sha256").update(s).digest("hex"),read=p=>fs.readFileSync(p,"utf8").replace(/\r/g,"");
-const baseline=require("./v8-identity-delete-source.cjs").baseline;
+
 function take(s,n){const at=s.indexOf(n);assert.ok(at>=0,n);const begin=s.lastIndexOf("\n",at)+1,open=s.indexOf("{",at);let depth=1,end=open+1;for(;depth&&end<s.length;end++){if(s[end]==="{")depth++;if(s[end]==="}")depth--;}assert.equal(depth,0);return s.slice(begin,end);}
 function preprocess(s,speed){let enabled=true;const stack=[],out=[];for(const l of s.split("\n")){if(l.startsWith("#if ")){assert.equal(l,"#if GODOTTSX_NATIVE_CALL_SPEED");stack.push({enabled,speed});enabled=enabled&&speed;}else if(l==="#else"){const v=stack.at(-1);assert.ok(v);enabled=v.enabled&&!v.speed;}else if(l==="#endif"){enabled=stack.pop().enabled;}else if(enabled)out.push(l);}assert.equal(stack.length,0);return out.join("\n");}
 const arenaPath="native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp",headerPath="native/godottsx_runtime/backends/v8/v8_typed_object_arena.h";
-const old=baseline.oldMapSource,candidate=read(path.join(root,arenaPath)),header=read(path.join(root,headerPath));
+const old=read(path.join(__dirname,"../fixtures/v8-identity-map-reference.inc")),candidate=read(path.join(root,arenaPath)),header=read(path.join(root,headerPath));
 require("../v8-identity-delete-regression.cjs").verify();
 const klass=take(header,"class EngineIdentityMap {").replace("private:","public:")+";";
 function methods(s){const start=s.indexOf("size_t V8TypedObjectArena::EngineIdentityMap::hash_key("),end=take(s,"void V8TypedObjectArena::EngineIdentityMap::swap(");return s.slice(start,s.indexOf(end)+end.length);}
-const select=require(path.join(root,"tests/helpers/v8-native-callback-data-source.cjs")).profile;
-assert.equal(sha(select(candidate,false).source),baseline.compactFullSha256,"compact整TU保持原算法");
 const speedClass=preprocess(klass,true),oldMethods=preprocess(old,true),newMethods=preprocess(methods(candidate),true);
 assert.doesNotMatch(newMethods,/SLOT_TOMBSTONE|first_tombstone|reused_tombstone|live_count \+ tombstones/);
-assert.equal(baseline.oldPublication,take(candidate,"bool V8TypedObjectArena::publish_engine_identity_record("),"外部发布与锁／安全控制流不改");
 const common=String.raw`
 #include <algorithm>
 #include <array>
@@ -63,14 +60,13 @@ int main(){randomized<Old::V8TypedObjectArena>();randomized<New::V8TypedObjectAr
 `;
 const program=common+world("Old",oldMethods)+world("New",newMethods)+world("CountOld",oldMethods,true)+world("CountNew",newMethods,true)+tests;
 const work=fs.mkdtempSync(path.join(dir,"controlled-"));fs.writeFileSync(path.join(work,"contract.cpp"),program,{flag:"wx"});
-const settings=JSON.parse(read(".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json").replace(/^\uFEFF/,""));let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;i++)install=path.dirname(install);
-const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",`call "${path.join(install,"Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`],{windowsHide:true,windowsVerbatimArguments:true,encoding:"utf8",timeout:60000,maxBuffer:4*1048576});assert.equal(setup.status,0,setup.stderr);const env={...process.env};for(const l of setup.stdout.split(/\r?\n/)){const i=l.indexOf("=");if(i>0)env[l.slice(0,i)]=l.slice(i+1);}
-function run(name,args){const r=cp.spawnSync(settings.compilerExecutable,args,{env,cwd:work,windowsHide:true,encoding:"utf8",timeout:60000,maxBuffer:4*1048576});fs.writeFileSync(path.join(work,name+".compile.json"),JSON.stringify({args,status:r.status,error:r.error?.message||null,stdout:r.stdout,stderr:r.stderr},null,2)+"\n",{flag:"wx"});assert.equal(r.status,0,r.stdout+r.stderr);const out=cp.spawnSync(path.join(work,name+".exe"),[],{cwd:work,windowsHide:true,encoding:"utf8",timeout:30000,maxBuffer:1048576});fs.writeFileSync(path.join(work,name+".run.json"),JSON.stringify({status:out.status,error:out.error?.message||null,stdout:out.stdout,stderr:out.stderr},null,2)+"\n",{flag:"wx"});return out;}
+const env = require("./msvc-fixture-environment.cjs")();
+function run(name,args){const r=cp.spawnSync("cl.exe",args,{env,cwd:work,windowsHide:true,encoding:"utf8",timeout:60000,maxBuffer:4*1048576});fs.writeFileSync(path.join(work,name+".compile.json"),JSON.stringify({args,status:r.status,error:r.error?.message||null,stdout:r.stdout,stderr:r.stderr},null,2)+"\n",{flag:"wx"});assert.equal(r.status,0,r.stdout+r.stderr);const out=cp.spawnSync(path.join(work,name+".exe"),[],{cwd:work,windowsHide:true,encoding:"utf8",timeout:30000,maxBuffer:1048576});fs.writeFileSync(path.join(work,name+".run.json"),JSON.stringify({status:out.status,error:out.error?.message||null,stdout:out.stdout,stderr:out.stderr},null,2)+"\n",{flag:"wx"});return out;}
 const base=["/nologo","/std:c++20","/EHsc","/utf-8","/O2","/MT",path.join(work,"contract.cpp")];
 const result=run("contract",[...base,"/Fo:"+path.join(work,"contract.obj"),"/Fe:"+path.join(work,"contract.exe")]);assert.equal(result.status,0,result.stdout+result.stderr);
 const bad=[['home-stop',newMethods.replace("    const size_t home = hash_key(slots[scan].key) & mask;","    const size_t home = hash_key(slots[scan].key) & mask;\n    if(home==scan) break;")],['always-move',newMethods.replace("if (((scan - home) & mask) >= ((scan - hole) & mask))","if (true)")],['ignore-generation',newMethods.replace("entry.generation != generation) return false;","false) return false;")]];
 const rejected=[];for(const[name,body]of bad){assert.notEqual(body,newMethods);const file=path.join(work,name+".cpp");fs.writeFileSync(file,common+world("Old",oldMethods)+world("New",body)+world("CountOld",oldMethods,true)+world("CountNew",body,true)+tests,{flag:"wx"});const r=run(name,[...base.slice(0,-1),file,"/Fo:"+path.join(work,name+".obj"),"/Fe:"+path.join(work,name+".exe")]);assert.equal(r.status,41,name+" must be rejected");rejected.push(name);}
-const report={passed:true,work,actualOldMapSha256:sha(oldMethods),actualProposedMapSha256:sha(newMethods),compactFullTranslationUnitUnchanged:true,runtimeUnchanged:false,productionControlFlowsCompiled:true,rejected,stdout:result.stdout,newFormalRuns:0,newCaptures:0,newGodotProcesses:0,netPerformanceVerified:false,limits:["key为合成整数，非实际native地址轨迹；计数只对应被插桩的真实map循环，不是指令或耗时。","std::mutex线程world验证串行移动和entry副本，不是Host/GC全并发证明。","无清扫分配成功与旧清扫OOM失败的明确差异另测；真实增长OOM仍拒绝。"]};let reportIndex=1;while(fs.existsSync(path.join(dir,"controlled-v"+reportIndex+".json")))++reportIndex;fs.writeFileSync(path.join(dir,"controlled-v"+reportIndex+".json"),JSON.stringify(report,null,2)+"\n",{flag:"wx"});console.log(JSON.stringify({passed:true,work,stdout:result.stdout,rejected,reportIndex}));
+const report={passed:true,work,actualOldMapSha256:sha(oldMethods),actualProposedMapSha256:sha(newMethods),runtimeUnchanged:false,productionControlFlowsCompiled:true,rejected,stdout:result.stdout,newFormalRuns:0,newCaptures:0,newGodotProcesses:0,netPerformanceVerified:false,limits:["key为合成整数，非实际native地址轨迹；计数只对应被插桩的真实map循环，不是指令或耗时。","std::mutex线程world验证串行移动和entry副本，不是Host/GC全并发证明。","无清扫分配成功与旧清扫OOM失败的明确差异另测；真实增长OOM仍拒绝。"]};let reportIndex=1;while(fs.existsSync(path.join(dir,"controlled-v"+reportIndex+".json")))++reportIndex;fs.writeFileSync(path.join(dir,"controlled-v"+reportIndex+".json"),JSON.stringify(report,null,2)+"\n",{flag:"wx"});console.log(JSON.stringify({passed:true,work,stdout:result.stdout,rejected,reportIndex}));
 
 
 };

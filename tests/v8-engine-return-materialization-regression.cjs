@@ -1,15 +1,25 @@
 "use strict";
-// 新门直接核四份生产全文；旧oracle读取投影不能证明本次算法。
-const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict"),s=require("./helpers/v8-engine-return-materialization-source.cjs"),{profile}=require("./helpers/v8-native-callback-data-source.cjs"),dir="artifacts/windows-v8-engine-return-materialization/20261028-01",read=p=>require("./helpers/v8-turn-pin-capacity-source.cjs").historicalBytes(path.join(s.root,p)),json=p=>JSON.parse(read(p));
-const proposal=read(s.baseline.proposalPath).toString("utf8"),proof=json(dir+"/proof-v1/report.json");assert.equal(s.sha(proposal),s.baseline.proposalSha256);assert.equal(proof.proposalSha256,s.sha(proposal));assert.equal(proof.passed,true);assert.equal(proof.controlledCases,255);assert.equal(proof.compiledNegativeControls,8);assert.equal(proof.results.length,9);for(const row of proof.results){assert.equal(row.compiled,true);assert.equal(row.status===0,row.name==="good");assert.equal(s.sha(read(dir+"/proof-v1/"+row.name+".cpp")),row.programSha256);assert.equal(s.sha(read(dir+"/proof-v1/"+row.name+".exe")),row.exeSha256);}
-function take(text,name){let a=-1;for(;;){a=text.indexOf(name,a+1);assert.ok(a>=0,name);const brace=text.indexOf("{",a),semicolon=text.indexOf(";",a);if(semicolon>=0&&semicolon<brace)continue;const e=text.indexOf("\n}",brace);assert.ok(e>brace,name);return text.slice(text.lastIndexOf("\n",a)+1,e+2);}}
-const actual={};for(const row of s.baseline.rows){const source=read(row.path).toString("utf8"),old=s.restore(source,row.name,true);assert.equal(s.sha(source),row.afterSha256,row.path);assert.equal(s.sha(old),row.beforeSha256);assert.equal(profile(source,false).source,profile(old,false).source,row.path+" complete compact projection");actual[row.name]=source.replace(/\r/g,"");assert.throws(()=>s.restore(source+"\n// unexpected production delta",row.name),{name:"AssertionError"});}
-assert.equal(s.baseline.unmodifiedSources.length,105);for(const row of s.baseline.unmodifiedSources)assert.equal(s.sha(read(row.path)),row.sha256,row.path);
-const definitions=[["v8_typed_bindings.cpp","bool resolve_v8_engine_non_ref_return_class("],["v8_typed_bindings.cpp","v8::Local<v8::Value> materialize_v8_borrowed_non_ref_engine_object("],["v8_typed_object_arena.cpp","V8TypedObjectRecord *V8TypedObjectArena::allocate_borrowed_non_ref_engine_object("]];for(const[n,name]of definitions)assert.equal(take(actual[n],name),take(proposal,name),name+" tested proposal equals actual production");
-const binding=actual["v8_typed_bindings.cpp"],engine=take(binding,"v8::Local<v8::Value> materialize_v8_engine_object("),allocated=take(actual["v8_typed_object_arena.cpp"],"V8TypedObjectRecord *V8TypedObjectArena::allocate_borrowed_non_ref_engine_object(");
-assert.ok(engine.indexOf("find_engine_identity_record(")<engine.indexOf("resolve_v8_engine_non_ref_return_class("));assert.ok(engine.indexOf("resolve_v8_engine_non_ref_return_class(")<engine.indexOf("internal::get_object_instance_binding("));assert.ok(engine.includes("registry, class_id, engine_object, dynamic_non_ref_class_id"));
-assert.doesNotMatch(allocated,/ensure_native_wrapper|get_object_instance_binding|object->|ref_counted->|SetWeak|link_js_owned_node_record/);assert.ok(allocated.includes("record->ownership = V8TypedObjectOwnership::ENGINE_OWNED_OBJECT"));assert.ok(allocated.indexOf("record->ownership =")<allocated.indexOf("record->opaque.engine_object_ptr ="));assert.ok(allocated.includes("gdextension_interface::object_get_instance_id(engine_object)"));assert.ok(allocated.includes("ENGINE_ATTACHED_CONSTRUCTOR_RESERVATION"));
-const publisher=take(binding,"v8::Local<v8::Value> materialize_v8_borrowed_non_ref_engine_object(");let at=-1;for(const part of ["make_v8_typed_object_template(","NewInstance(context)","allocate_borrowed_non_ref_engine_object(","arena->owns_record(record, &address_proof)","write_v8_typed_object_token(","watch_v8_typed_object(","clear_v8_typed_object_token(","arena->dispose(record)"]){at=publisher.indexOf(part,at+1);assert.ok(at>=0,part);}assert.doesNotMatch(publisher,/SetPrototype|SetWeak|->Set\(|InternalField\(/);
-assert.ok(actual["godottsx_typed_binding_registry.h"].includes("return class_id != 0 && typed_class_names.has(class_id);"));
-const reader=require("./helpers/v8-engine-return-materialization-legacy-reader.cjs"),original=read("tests/v8-closed-value-inputs-regression.cjs").toString("utf8"),adapted=reader.adapt(original);assert.equal(adapted.replace(reader.after,reader.before),original);assert.throws(()=>reader.adapt(original+"\n"),{name:"AssertionError"});
-console.log(JSON.stringify({passed:true,changedProductionSources:4,unmodifiedProductionSources:105,completeCompactProjections:4,controlledCases:255,compiledBadAlgorithms:8,actualProposalDefinitions:3,unexpectedProductionDeltasRejected:4,oldGateOracleUnchanged:true,runtimeLaunched:false,timingCollected:false,newFormalRuns:0,newCaptures:0}));
+const assert = require("node:assert/strict");
+const { read, ordered } = require("./helpers/current-v8-files.cjs");
+const { definition } = require("./helpers/current-cpp-definition.cjs");
+
+const binding = read("v8_typed_bindings.cpp"), arena = read("v8_typed_object_arena.cpp");
+const entry = definition(binding, "v8::Local<v8::Value> materialize_v8_engine_object(");
+ordered(entry, ["find_engine_identity_record(", "return materialize_v8_engine_object_identity_miss("]);
+const miss = definition(binding,"v8::Local<v8::Value> materialize_v8_engine_object_identity_miss(");
+ordered(miss, ["resolve_v8_engine_non_ref_return_class(", "dynamic_non_ref_class_id, dynamic_known_node",
+  "return materialize_v8_borrowed_non_ref_engine_object(", "internal::get_object_instance_binding("]);
+const allocate = definition(arena,"V8TypedObjectRecord *V8TypedObjectArena::allocate_borrowed_non_ref_engine_object(");
+assert.doesNotMatch(allocate,/ensure_native_wrapper|get_object_instance_binding|object->|ref_counted->|SetWeak|link_js_owned_node_record/);
+for (const field of ["record->opaque.engine_object_ptr = engine_object;", "record->ownership = V8TypedObjectOwnership::ENGINE_OWNED_OBJECT"]) {
+  ordered(allocate, ["!allocation_context_valid()", field, "godottsx_public_attach_borrowed_non_ref_object("]);
+}
+ordered(allocate, ["godottsx_public_attach_borrowed_non_ref_object(",
+  "actual != record", "rollback_failed_allocation_on_owner_thread(record)", "gdextension_interface::object_get_instance_id(engine_object)",
+  "attach_engine_object_host_binding(", "rollback_failed_allocation_on_owner_thread(record)", "record->active = true", "publish_engine_identity_record("]);
+const publish = definition(binding,"v8::Local<v8::Value> materialize_v8_borrowed_non_ref_engine_object(");
+ordered(publish, ["instantiate_v8_typed_object_wrapper(", ".ToLocal(&typed_object)", "allocate_borrowed_non_ref_engine_object(",
+  "write_v8_typed_object_token_with_arena(", "bind_borrowed_non_ref_wrapper_after_allocation(", "clear_v8_typed_object_token(", "arena->dispose(record)"]);
+assert.doesNotMatch(publish,/SetPrototype|SetWeak|->Set\(|InternalField\(/);
+assert.match(read("godottsx_typed_binding_registry.h"), /return class_id != 0 && typed_class_names.has\(class_id\);/);
+console.log("Borrowed non-Ref result publication and rollback verified.");

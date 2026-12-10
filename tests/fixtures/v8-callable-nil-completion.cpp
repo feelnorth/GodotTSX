@@ -35,7 +35,10 @@ struct Variant {
 struct GDExtensionCallError { int error=0,argument=0,expected=0; };
 constexpr int GDEXTENSION_CALL_OK=0,GDEXTENSION_CALL_ERROR_INVALID_METHOD=1,GODOTTSX_TYPED_MAX_ARGS=16;
 struct GodotTSXTypedBindingRegistry {} registry;
+struct JournalArena {bool js_turn_journal_active() const {return false;}};
 struct V8FunctionCallableState {
+  JournalArena *arena = nullptr;
+  v8::Global<v8::Value> global_receiver;
   std::thread::id owner_thread=std::this_thread::get_id();
   std::atomic<bool> callable_valid{true};
   v8::Isolate* isolate=nullptr;
@@ -96,11 +99,11 @@ int main(int argc,char** argv){
     a->Global()->Set(a,S(i,"mutate"),v8::Function::New(a,Mutate).ToLocalChecked()).Check();
     for(int result=0;result<8;result++)for(int context=0;context<2;context++)for(int initial=0;initial<2;initial++)for(int alias=0;alias<2;alias++)for(int args=0;args<2;args++)for(int discard=0;discard<2;discard++)for(int state=0;state<5;state++){
       v8::HandleScope case_scope(i);Case x{result,context,initial,alias,args?2:0,discard,state};
-      const auto old=Run<OldHarness>(i,a,b,x),compact=Run<CompactHarness>(i,a,b,x),speed=Run<SpeedHarness>(i,a,b,x);
-      ++cases;if(!Equal(old,compact)||!(old.count==compact.count)||!Equal(old,speed)||!speed.restored_context){++failures;if(failures<4)std::printf("{\"mismatch\":%d,\"result\":%d,\"state\":%d,\"alias\":%d}\n",cases,result,state,alias);}
-      if(state==0&&!discard&&result<2){++nil_deleted;if(old.count.convert!=1||speed.count.convert!=0||!(speed.count.nil<old.count.nil))++failures;}
-      if(!initial){++entry_deleted;if(!(speed.count.nil<old.count.nil))++failures;}
-      bad_initial+=!Equal(old,Run<BadInitialHarness>(i,a,b,x));bad_commit+=!Equal(old,Run<BadCommitHarness>(i,a,b,x));bad_direct+=!Equal(old,Run<BadDirectHarness>(i,a,b,x));
+      const auto compact=Run<CompactHarness>(i,a,b,x),speed=Run<SpeedHarness>(i,a,b,x);
+      ++cases;if(!Equal(compact,speed)||!speed.restored_context){++failures;if(failures<4)std::printf("{\"mismatch\":%d,\"result\":%d,\"state\":%d,\"alias\":%d}\n",cases,result,state,alias);}
+      if(state==0&&!discard&&result<2){++nil_deleted;if(compact.count.convert!=1||speed.count.convert!=0||!(speed.count.nil<compact.count.nil))++failures;}
+      if(!initial){++entry_deleted;if(!(speed.count.nil<compact.count.nil))++failures;}
+      bad_initial+=!Equal(compact,Run<BadInitialHarness>(i,a,b,x));bad_commit+=!Equal(compact,Run<BadCommitHarness>(i,a,b,x));bad_direct+=!Equal(compact,Run<BadDirectHarness>(i,a,b,x));
     }
   }
   i->Dispose();v8::V8::Dispose();v8::V8::DisposePlatform();

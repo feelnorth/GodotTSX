@@ -18,6 +18,16 @@ for (const operation of ["initialize_runtime", "prepare_typed_abi_dispatcher", "
   "reload_bundle_transaction", "dispose_runtime_internal", "switch_backend_session", "teardown_backend_session"]) {
   assert.match(controller, new RegExp(`(?:void|Dictionary) GodotTSXRuntime::${operation}\\([^)]*\\) \\{\\s*if \\(reject_v8_session_mutation`));
 }
+for (const operation of ["dispose_runtime_internal", "teardown_backend_session"]) {
+  assert.match(
+    controller,
+    new RegExp(
+      `void GodotTSXRuntime::${operation}\\([^)]*\\) \\{\\s*if \\(reject_v8_session_mutation\\([^)]*\\)\\) return;\\s*wipe_staged_protected_modules\\(\\);`,
+      "u",
+    ),
+    `${operation} must call wipe_staged_protected_modules() immediately after busy check`,
+  );
+}
 assert.match(controller, /NOTIFICATION_PREDELETE && v8_backend\.is_in_use\(\)[\s\S]*?cancel_free\(\)/u);
 for (const operation of ["dispatch_debug_protocol", "run_gc"]) {
   const body = backend.slice(backend.indexOf(`void V8Runtime::${operation}(`)).split("\n}\n", 1)[0];

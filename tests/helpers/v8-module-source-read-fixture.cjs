@@ -1,7 +1,7 @@
 "use strict";
 // 完整生产读取helper＋固定Godot解码函数；文件／容器为显式受控模型。
 const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_process"),crypto=require("node:crypto"),assert=require("node:assert/strict");
-const {take}=require("./engine-typed-host-vararg-source.cjs");
+const {definition:take}=require("./current-cpp-definition.cjs");
 module.exports=function(checked){
  const root=path.resolve(__dirname,"../.."),out=fs.mkdtempSync(path.join(root,".generated-checks/v8-module-source-read-")),norm=s=>s.replace(/\r/gu,""),sha=s=>crypto.createHash("sha256").update(norm(s)).digest("hex");
  const fileSource=norm(fs.readFileSync(path.join(root,".tools/godot-4.6.2-src/core/io/file_access.cpp"),"utf8")),stringSource=norm(fs.readFileSync(path.join(root,".tools/godot-4.6.2-src/core/string/ustring.cpp"),"utf8"));
@@ -81,8 +81,7 @@ int main(){try{
  const production=checked.predicate+"\n\n"+checked.reader;
  const variants=[{name:"current",source:production,expected:0}];
  for(const[name,from,to]of[["nul","if (lead == 0) return false;",""],["bom","if (length >= 3 && data[0] == 0xef","if (false && length >= 3 && data[0] == 0xef"],["surrogate","if (lead == 0xed) second_max = 0x9f;",""],["position","file->seek(position);",""],["short-read","static_cast<uint64_t>(bytes.size()) == length","true"],["always-decode","return bytes;","return module_file->get_as_text().to_utf8_buffer();"]]){assert.ok(production.includes(from));variants.push({name:"wrong-"+name,source:production.replace(from,to),expected:41});}
- const settings=JSON.parse(fs.readFileSync(path.join(root,".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json"),"utf8").replace(/^\uFEFF/u,""));let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;i++)install=path.dirname(install);
- const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",'call "'+path.join(install,"Common7/Tools/VsDevCmd.bat")+'" -no_logo -arch=x64 -host_arch=x64 >nul && set'],{windowsHide:true,windowsVerbatimArguments:true,encoding:"utf8",timeout:60000});assert.equal(setup.status,0,setup.stderr);const env={...process.env,VSLANG:"1033"};for(const line of setup.stdout.split(/\r?\n/u)){const n=line.indexOf("=");if(n>0)env[line.slice(0,n)]=line.slice(n+1);}
+ const {compiler:compilerExecutable,env}=require("./msvc-fixture-environment.cjs").resolveMsvcCompiler();const settings={compilerExecutable};
  const save=(n,v)=>fs.writeFileSync(path.join(out,n),JSON.stringify(v,null,2)+"\n",{flag:"wx"}),rows=[];
  for(const variant of variants){
   const source=prefix+"\n"+decoder+"\n"+fileUtf8+"\n"+fileText+"\n"+variant.source+"\nconst uint8_t corpus[][10] = {\n"+table+"\n};\n"+suffix,cpp=path.join(out,variant.name+".cpp"),exe=path.join(out,variant.name+".exe");fs.writeFileSync(cpp,source,{flag:"wx"});

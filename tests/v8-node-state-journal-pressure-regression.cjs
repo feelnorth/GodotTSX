@@ -50,7 +50,7 @@ for (const name of ["enqueue_node_state_for_admitted_record", "retain_new_js_own
 const admission = body(source, "bool V8TypedObjectArena::mark_js_owned_node_state_dirty_after_validated_call(");
 assert.match(admission, /return enqueue_node_state_for_admitted_record\(\s*record, token.runtime_epoch, token.generation\)/);
 const projection = body(source, "bool V8TypedObjectArena::project_js_owned_node_state_from_native_after_validated_call(");
-const publicProjection = projection.match(/#if defined\(_WIN32\) && GODOTTSX_PUBLIC_GDEXTENSION\r?\n([\s\S]*?)#else/u)?.[1];
+const publicProjection = projection.match(/#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_PUBLIC_GDEXTENSION\r?\n([\s\S]*?)#else/u)?.[1];
 assert.ok(publicProjection, "missing public GDExtension journal completion");
 assert.match(publicProjection, /!record->native_destroyed\.load\(std::memory_order_acquire\) &&\s+record->engine_object_host_binding_active\.load\(std::memory_order_acquire\) &&\s+record->host_object_key > 1 &&\s+enqueue_node_state_for_admitted_record\(/);
 assert.doesNotMatch(publicProjection, /mark_js_owned_node_state_dirty_after_validated_call\(|prove_callback_record_address\(/);
@@ -59,12 +59,9 @@ assert.match(body(source, "void V8TypedObjectArena::cancel_js_owned_node_state_j
 console.log("Node journal pressure source contract: 13/13 mutations rejected (non-timing).");
 if (!process.argv.includes("--compile")) return;
 const work = fs.mkdtempSync(path.join(root, ".generated-checks/v8-journal-pressure-fixture-"));
-const settings = JSON.parse(fs.readFileSync(path.join(root, ".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json"), "utf8").replace(/^\uFEFF/u, ""));
-let install = path.dirname(settings.compilerExecutable); for (let i = 0; i < 7; i++) install = path.dirname(install);
-const setup = cp.spawnSync(process.env.ComSpec || "cmd.exe", ["/d", "/c", `call "${path.join(install, "Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`],
-  { encoding: "utf8", windowsHide: true, windowsVerbatimArguments: true });
-assert.equal(setup.status, 0, setup.stdout + setup.stderr);
-const env = { ...process.env }; for (const line of setup.stdout.split(/\r?\n/u)) { const at = line.indexOf("="); if (at > 0) env[line.slice(0, at)] = line.slice(at + 1); }
+const { resolveMsvcCompiler } = require("./helpers/msvc-fixture-environment.cjs");
+const { compiler: compilerExecutable, env } = resolveMsvcCompiler();
+const settings = { compilerExecutable };
 const take = mark => {
   const start = source.indexOf(mark), open = source.indexOf("{", start); assert.ok(start >= 0 && open > start);
   return source.slice(start, open) + body(source, mark);

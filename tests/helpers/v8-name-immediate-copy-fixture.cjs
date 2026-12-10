@@ -1,11 +1,12 @@
 "use strict";
 // 编译完整生产借用函数；V8/Engine为明确替身，真实重入/GC另由两DLL验证。
 const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_process"),assert=require("node:assert/strict");
-const source=require("./v8-name-immediate-copy-source.cjs");
+const {definition}=require("./current-cpp-definition.cjs");
+const sha=s=>require("node:crypto").createHash("sha256").update(s).digest("hex");
 module.exports=function(){
   const root=path.resolve(__dirname,"../.."),out=fs.mkdtempSync(path.join(root,".generated-checks/v8-name-immediate-copy-"));
   const arena=fs.readFileSync(path.join(root,"native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp"),"utf8");
-  const body=source.take(arena,"V8TypedObjectArena::borrow_cached_string_name_for_immediate_copy");
+  const body=definition(arena,"const StringName *V8TypedObjectArena::borrow_cached_string_name_for_immediate_copy(");
   const prefix=String.raw`
 #include <list>
 #include <memory>
@@ -71,10 +72,7 @@ int main(){try{
  std::cout<<"{\"passed\":true,\"checks\":"<<checks<<"}\n";return 0;
  }catch(...){std::cerr<<"check="<<checks<<"\n";return 41;}}
 `;
-  const settings=JSON.parse(fs.readFileSync(path.join(root,".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json"),"utf8").replace(/^\uFEFF/u,""));
-  let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;i++)install=path.dirname(install);
-  const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",'call "'+path.join(install,"Common7/Tools/VsDevCmd.bat")+'" -no_logo -arch=x64 -host_arch=x64 >nul && set'],{windowsHide:true,windowsVerbatimArguments:true,encoding:"utf8",timeout:60000});
-  assert.equal(setup.status,0,setup.stderr);const env={...process.env};for(const line of setup.stdout.split(/\r?\n/u)){const i=line.indexOf("=");if(i>0)env[line.slice(0,i)]=line.slice(i+1);}
+  const env = require("./msvc-fixture-environment.cjs")();
   const algorithms=[{name:"production",body,expected:0},
     {name:"wrong-equality",body:body.replace("cached->StrictEquals(value)","true"),expected:41},
     {name:"wrong-length",body:body.replace("value->Length() > kStringNameCacheMaximumKeyLength","false"),expected:41},
@@ -84,12 +82,12 @@ int main(){try{
     const cpp=path.join(out,a.name+".cpp"),exe=path.join(out,a.name+".exe");
     fs.writeFileSync(cpp,prefix+"\n"+a.body+"\n"+suffix,{flag:"wx"});
     const args=["/nologo","/MT","/EHsc","/O2","/std:c++20","/utf-8",cpp,"/Fo:"+path.join(out,a.name+".obj"),"/Fe:"+exe];
-    const build=cp.spawnSync(settings.compilerExecutable,args,{env,cwd:out,encoding:"utf8",windowsHide:true,timeout:60000,maxBuffer:4*1048576});
+    const build=cp.spawnSync("cl.exe",args,{env,cwd:out,encoding:"utf8",windowsHide:true,timeout:60000,maxBuffer:4*1048576});
     fs.writeFileSync(path.join(out,a.name+"-compile.json"),JSON.stringify({status:build.status,args,stdout:build.stdout,stderr:build.stderr})+"\n",{flag:"wx"});assert.equal(build.status,0,build.stdout+build.stderr);
     const run=cp.spawnSync(exe,[],{env,cwd:out,encoding:"utf8",windowsHide:true,timeout:15000});
     fs.writeFileSync(path.join(out,a.name+"-run.json"),JSON.stringify({status:run.status,stdout:run.stdout,stderr:run.stderr,error:run.error?.message||null})+"\n",{flag:"wx"});assert.equal(run.status,a.expected,a.name+run.stdout+run.stderr);
     results.push({name:a.name,expected:a.expected,status:run.status,checks:a.expected===0?JSON.parse(run.stdout).checks:null});
   }
-  const report={passed:true,productionBodySha256:source.sha(source.norm(body)),results,negativeAlgorithms:3,timingCollected:false,realV8HostGcProved:false,limitations:["V8/Engine为替身，真实GC、重入及reload由原两DLL入口验证。","完整生产借用函数和实际std::list/unordered_multimap参与；不证明净性能。"]};
+  const report={passed:true,productionBodySha256:sha(body.replace(/\r/g,"")),results,negativeAlgorithms:3,timingCollected:false,realV8HostGcProved:false,limitations:["V8/Engine为替身，真实GC、重入及reload由原两DLL入口验证。","完整生产借用函数和实际std::list/unordered_multimap参与；不证明净性能。"]};
   fs.writeFileSync(path.join(out,"report.json"),JSON.stringify(report,null,2)+"\n",{flag:"wx"});console.log(JSON.stringify({passed:true,path:out,...report}));return report;
 };

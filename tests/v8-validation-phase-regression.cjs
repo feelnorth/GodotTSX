@@ -2,7 +2,7 @@
 "use strict";
 const fs = require("node:fs"), path = require("node:path"), assert = require("node:assert/strict");
 const root = path.resolve(__dirname, "..");
-const source = require("./helpers/v8-required-object-projection-source.cjs").restoreArena(fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp"), "utf8"));
+const source = fs.readFileSync(path.join(root, "native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp"), "utf8").replace(/\r/g, "");
 function body(s, name) {
   const start = s.indexOf("V8TypedObjectArena::" + name + "(");
   assert.ok(start >= 0, "缺少分阶段函数：" + name);
@@ -41,7 +41,10 @@ function validate(s) {
     "record->opaque.owner_record != record", "record->opaque.registry != registry"]) assert.ok(fields.includes(part), part);
   const pair = body(s, "resolve_record_pointer_pair");
   ordered(pair, ["record_context_valid(", "second_captured_epoch != first_captured_epoch", "find_range(first_address)", "resolve_record_pointer_fields("]);
-  assert.equal((pair.match(/RecordValidationStage::TOKEN_VALIDATED/g) || []).length, 2);
+  for (const target of ["resolve_record_pointer_fields_to", "resolve_record_pointer_fields"]) {
+    const calls = [...pair.matchAll(new RegExp("!" + target + "\\(([^;]+?)RecordValidationStage::TOKEN_VALIDATED\\)", "g"))];
+    assert.deepEqual(calls.map(call => call[1].trim().split(",")[0]), ["first_candidate", "second_candidate"]);
+  }
   assert.doesNotMatch(body(s, "resolve_trusted_record_pointer") + body(s, "resolve_trusted_record_pointer_after_callback_validation"), /TOKEN_VALIDATED/);
   ordered(body(s, "resolve_callback_slot"), ["callback_context_valid(", "callback_slot_membership.find(", "resolve_callback_slot_fields("]);
   assert.match(body(s, "resolve_trusted_callback_slot"), /callback_context_valid\(/);

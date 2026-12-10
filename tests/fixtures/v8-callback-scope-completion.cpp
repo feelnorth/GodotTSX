@@ -47,7 +47,7 @@ class V8TypedObjectArena{public:v8::Isolate* isolate;uint64_t receiver_token_cle
 // CLEAR_BEFORE
 }
 namespace after{
-class V8TypedObjectArena{public:v8::Isolate* isolate;uint64_t receiver_token_clear_count=0;void clear_published_receiver_token(V8TypedObjectRecord*,const v8::FunctionCallbackInfo<v8::Value>* =nullptr);};
+class V8TypedObjectArena{public:v8::Isolate* isolate;uint64_t receiver_token_clear_count=0;void clear_published_receiver_token(V8TypedObjectRecord*,const v8::FunctionCallbackInfo<v8::Value>* =nullptr, bool = false, bool = false);};
 // CLEAR_AFTER
 }
 before::V8TypedObjectArena old_arena;after::V8TypedObjectArena new_arena;

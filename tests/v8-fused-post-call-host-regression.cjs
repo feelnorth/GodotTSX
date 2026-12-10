@@ -14,7 +14,7 @@ const host = read("native/godottsx_engine_typed_host/engine_typed_host.cpp");
 const arenaHeader = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.h");
 const arena = read("native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp");
 require("./v8-journal-strategy-regression.cjs").run();
-const bindings = require("./helpers/v8-journal-strategy-source.cjs").restore(read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"));
+const bindings = read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp").replace(/\r/g, "");
 
 assert.match(abi, /godottsx_engine_object_host_abi\.h/u);
 assert.match(abi, /GODOTTSX_ENGINE_TYPED_CAPABILITY_RAW_PTRCALL_WITH_BINDING_STATE/u);
@@ -36,7 +36,9 @@ assert.match(host, /target\.object_host/u);
 assert.match(host, /target\.object_host_session/u);
 assert.match(host, /target\.out_state/u);
 assert.match(host, /target\.out_status/u);
-assert.doesNotMatch(require("./helpers/engine-typed-host-vararg-source.cjs").restoreHost(host), /method->call\(/u);
+const varargBody = require("./helpers/current-cpp-definition.cjs").functionByName(host, "call_fixed_vararg_string_name");
+const ptrcallHost = host.replace(varargBody, "");
+assert.doesNotMatch(ptrcallHost, /method->call\(/u);
 
 assert.match(arenaHeader, /apply_js_owned_node_state_after_fused_query/u);
 assert.match(arena, /apply_js_owned_node_state_after_fused_query/u);
@@ -61,7 +63,8 @@ function assertLazyFusedPayload(source) {
   assert.match(scope, /if \(context_\.has_value\(\) && context_->prepared\)/u);
   assert.match(scope, /return pushed_ && context_->host_context\.fused_completed;/u);
   assert.match(scope, /return fused_completed\(\) \? &\*context_ : nullptr;/u);
-  assert.equal((source.match(/ScopedV8FusedPostCallContext fused_scope\(/gu) || []).length, 5);
+  assert.equal((source.match(/ScopedV8FusedPostCallContext fused_scope\(/gu) || []).length, 1);
+  assert.equal(source.split("return dispatch_v8_method_post_call_strategy(").length - 1, 5);
   assert.doesNotMatch(source, /V8FusedPostCallContext fused_context;/u);
 }
 assertLazyFusedPayload(bindings);

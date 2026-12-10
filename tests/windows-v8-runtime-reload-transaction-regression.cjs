@@ -54,15 +54,21 @@ assert.match(runtimeHeader, /uint64_t\s+reload_failure_count\s*=\s*0\s*;/u);
 assert.match(runtimeHeader, /uint64_t\s+reload_rollback_count\s*=\s*0\s*;/u);
 assert.match(runtimeSource, /register_ts_instance_internal\s*\([\s\S]*?bool\s+publish_record/u);
 assert.match(runtimeSource, /restore_reload_records[\s\S]*Dictionary\s*&\s*out_staged_records/u);
-assert.match(require("./v8-module-source-data-regression.cjs").verify().restored["core/godottsx_runtime.cpp"], /committed_bundle_source_image\.duplicate\(true\)/u);
+require("./v8-module-source-data-regression.cjs").verify();
+assert.match(runtimeSource, /duplicate_bundle_source_image\(committed_bundle_source_image\)/u);
 assert.match(runtimeSource, /script_records\s*=\s*staged_records\.duplicate\(true\)/u);
 assert.match(runtimeSource, /finish_reload_transaction\s*\([\s\S]*?"recovery-required"/u);
 assert.match(runtimeSource, /runtime_reload_reentrant/u);
 assert.match(runtimeSource, /runtime_reload_object_disposed/u);
 
-const unregisterBody = functionBody(
+const unregisterEntryBody = functionBody(
   runtimeSource,
   "Dictionary GodotTSXRuntime::unregister_ts_instance",
+);
+assert.match(unregisterEntryBody, /unregister_ts_instance_internal\s*\(\s*handle/u);
+const unregisterBody = functionBody(
+  runtimeSource,
+  "Dictionary GodotTSXRuntime::unregister_ts_instance_internal",
 );
 assert.match(unregisterBody, /__godottsxNativeUnregisterInstance/u);
 assert.match(unregisterBody, /script_records\.erase\s*\(\s*handle\s*\)/u);
@@ -99,16 +105,16 @@ const scriptInstanceDestructor = functionBody(
   scriptInstanceSource,
   "GodotTSXScriptInstance::~GodotTSXScriptInstance",
 );
-assert.match(scriptInstanceDestructor, /unregister_ts_instance\s*\(\s*handle\s*\)/u);
+assert.match(scriptInstanceDestructor, /unregister_(?:native_)?ts_instance\s*\(/u);
 const notificationBody = functionBody(
   scriptInstanceSource,
   "void notification_func",
 );
 const exitTreeOffset = notificationBody.indexOf(
-  "if (what == Node::NOTIFICATION_EXIT_TREE)",
+  "case Node::NOTIFICATION_EXIT_TREE:",
 );
 assert.notEqual(exitTreeOffset, -1, "缺少 EXIT_TREE 活动状态处理");
-assert.doesNotMatch(notificationBody.slice(exitTreeOffset), /unregister_ts_instance/u);
+assert.doesNotMatch(notificationBody.slice(exitTreeOffset), /unregister_(?:native_)?ts_instance/u);
 
 const reloadBody = functionBody(runtimeSource, "Dictionary GodotTSXRuntime::reload_bundle");
 assert.match(reloadBody, /reload_bundle_transaction/u);

@@ -58,19 +58,9 @@ assert.ok(source.trimEnd().endsWith("#endif"));
 // Execute the generated numeric lookup with the production signature matcher.
 // The callback bodies are inert here; actual V8/Host behavior is tested by the
 // Windows safety/binding-plan fixtures. No replacement matcher is used.
-const settings = JSON.parse(fs.readFileSync(path.join(root,
-  ".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json"), "utf8").replace(/^\uFEFF/, ""));
-let installRoot = path.dirname(settings.compilerExecutable);
-for (let i = 0; i < 7; ++i) installRoot = path.dirname(installRoot);
-const vsDevCmd = path.join(installRoot, "Common7/Tools/VsDevCmd.bat");
-const setup = cp.spawnSync(process.env.ComSpec || "cmd.exe", ["/d", "/c", `call "${vsDevCmd}" -no_logo -arch=x64 -host_arch=x64 >nul && set`],
-  { encoding: "utf8", windowsHide: true, windowsVerbatimArguments: true });
-assert.equal(setup.status, 0, setup.stdout + setup.stderr);
-const env = { ...process.env };
-for (const line of setup.stdout.split(/\r?\n/)) {
-  const at = line.indexOf("=");
-  if (at > 0) env[line.slice(0, at)] = line.slice(at + 1);
-}
+const { resolveMsvcCompiler } = require("./helpers/msvc-fixture-environment.cjs");
+const { compiler: compilerExecutable, env } = resolveMsvcCompiler();
+const settings = { compilerExecutable };
 require("./helpers/v8-native-supplied-frame-fixture.cjs")({ root, work, env, compiler: settings.compilerExecutable });
 require("./helpers/v8-native-plan-admission-fixture.cjs")({ root, work, env, compiler: settings.compilerExecutable });
 const unit = path.join(work, "lookup.cpp");

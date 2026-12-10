@@ -1590,6 +1590,7 @@ bool V8TypedObjectArena::invocation_lease_valid(
     uint32_t captured_epoch,
     uint32_t captured_generation) const {
   return is_owner_thread() && !disposed && record != nullptr &&
+      captured_epoch == arena_runtime_id &&
       record->invocation_lease_count.load(std::memory_order_acquire) != 0 &&
       record->opaque.arena == this &&
       record->opaque.runtime_id == captured_epoch &&

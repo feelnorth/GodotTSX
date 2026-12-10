@@ -38,6 +38,7 @@ struct Variant:Resource<6>{enum{CALLABLE=9,RID=8};int type=CALLABLE;Variant()=de
 struct GodotTSXValidatedObject {uint32_t class_id=1;bool resolved=true;void *engine_object=nullptr;};
 struct Registry {bool is_typed_class_compatible(uint32_t a,uint32_t b)const{return a==b;}};
 struct GodotTSXNativeValidatedCall {Registry *registry=nullptr;std::span<const GodotTSXValidatedObject> arguments;};
+using GodotTSXNativeArgumentObjects = GodotTSXNativeValidatedCall;
 inline void *godottsx_validated_engine_object(const GodotTSXValidatedObject&v){return v.engine_object;}
 struct Default {void(*initialize_storage)(void*)=nullptr;};
 struct ArgumentType {uint32_t class_id=1;};

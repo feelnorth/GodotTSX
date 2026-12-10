@@ -133,11 +133,7 @@ int main(){int checks=0;
 `;
  const program="#include <atomic>\n#include <optional>\n#include <cassert>\n#include <cstdint>\n#include <cstdio>\n#include <cstdlib>\n#include <string>\n#include <vector>\n"+prelude+flow("old_compact",reference,false,false)+flow("new_compact",arena,false,true)+flow("old_speed",reference,true,false)+flow("new_speed",arena,true,true)+main;
  const work=fs.mkdtempSync(path.join(root,".generated-checks/v8-raw-destroy-once-"));
- const where=path.join(process.env["ProgramFiles(x86)"],"Microsoft Visual Studio/Installer/vswhere.exe");
- const install=cp.execFileSync(where,["-latest","-products","*","-requires","Microsoft.VisualStudio.Component.VC.Tools.x86.x64","-property","installationPath"],{encoding:"utf8",windowsHide:true}).trim();
- assert.ok(install,"MSVC x64 compiler is required");
- const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",`call "${path.join(install,"Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`],{windowsHide:true,windowsVerbatimArguments:true,encoding:"utf8",timeout:60000});assert.equal(setup.status,0,setup.stderr);
- const env={...process.env};for(const l of setup.stdout.split(/\r?\n/u)){const i=l.indexOf("=");if(i>0)env[l.slice(0,i)]=l.slice(i+1);}
+ const env = require("./msvc-fixture-environment.cjs")();
  const file=path.join(work,"contract.cpp"),exe=path.join(work,"contract.exe"),save=(name,value)=>fs.writeFileSync(path.join(work,name),JSON.stringify(value,null,2)+"\n",{flag:"wx"});fs.writeFileSync(file,program,{flag:"wx"});
  const args=["/nologo","/std:c++20","/EHsc","/utf-8","/O2","/MT","/DGODOTTSX_ENABLE_TEST_PROBES=0",file,"/Fo:"+path.join(work,"contract.obj"),"/Fe:"+exe];
  const build=cp.spawnSync("cl.exe",args,{cwd:work,env,encoding:"utf8",windowsHide:true,timeout:60000});save("compile.json",{args,status:build.status,error:build.error?.message||null,stdout:build.stdout,stderr:build.stderr});assert.equal(build.status,0,build.stdout+build.stderr);

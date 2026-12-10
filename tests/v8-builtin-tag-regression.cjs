@@ -27,41 +27,10 @@ assert.ok(fs.existsSync(fixture), "Missing real C++ builtin-tag classifier fixtu
 assert.ok(fs.existsSync(header),
   "Missing implementation: native/godottsx_runtime/core/godottsx_builtin_tag.h");
 
-const settingsPath = path.join(
-  root,
-  ".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json",
-);
-assert.ok(fs.existsSync(settingsPath),
-  "MSVC discovery unavailable: missing exported Windows compiler settings (this is an environment failure, not classifier RED).");
-const settings = JSON.parse(fs.readFileSync(settingsPath, "utf8").replace(/^\uFEFF/u, ""));
-const compiler = settings.compilerExecutable;
-assert.ok(path.isAbsolute(compiler) && fs.existsSync(compiler),
-  "MSVC discovery unavailable: exported compiler does not exist (this is an environment failure, not classifier RED).");
-
-let installRoot = path.dirname(compiler);
-for (let index = 0; index < 7; index += 1) installRoot = path.dirname(installRoot);
-const vsDevCmd = path.join(installRoot, "Common7/Tools/VsDevCmd.bat");
-assert.ok(fs.existsSync(vsDevCmd),
-  "MSVC environment unavailable: VsDevCmd.bat not found (this is an environment failure, not classifier RED).");
-
+const { resolveMsvcCompiler } = require("./helpers/msvc-fixture-environment.cjs");
+const { compiler, env: compilerEnvironment } = resolveMsvcCompiler();
 const runDir = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-v8-builtin-tag-"));
 const executable = path.join(runDir, "v8-builtin-tag.exe");
-const environmentCommand = renderVsDevCmdEnvironmentCommand(vsDevCmd);
-const environmentResult = cp.spawnSync(
-  process.env.ComSpec || "cmd.exe",
-  ["/d", "/c", environmentCommand],
-  { cwd: root, encoding: "utf8", windowsHide: true, windowsVerbatimArguments: true },
-);
-assert.equal(environmentResult.error, undefined,
-  "Failed to launch MSVC environment setup: " + environmentResult.error);
-assert.equal(environmentResult.status, 0,
-  "MSVC environment setup failed (this is an environment failure, not classifier RED):\n" +
-    environmentResult.stdout + environmentResult.stderr);
-const compilerEnvironment = { ...process.env };
-for (const line of environmentResult.stdout.split(/\r?\n/u)) {
-  const separator = line.indexOf("=");
-  if (separator > 0) compilerEnvironment[line.slice(0, separator)] = line.slice(separator + 1);
-}
 const compileArguments = [
   "/nologo", "/std:c++20", "/EHsc", "/W4", "/WX", `/I${root}`,
   fixture, `/Fe:${executable}`, `/Fo:${path.join(runDir, "v8-builtin-tag.obj")}`,

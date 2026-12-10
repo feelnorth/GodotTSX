@@ -6,6 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { readRepositoryGeneratedTypedBindings } = require("./helpers/generated-typed-bindings-source.cjs");
 
+const { take } = require("./helpers/v8-indexed-callback-source.cjs");
 const root = path.resolve(__dirname, "..");
 const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "utf8");
 
@@ -40,8 +41,8 @@ assert.match(
   "Global native typed bridge must prefer generated native class constructors.",
 );
 assert.match(
-  api,
-  /typeof value\.getInstanceId === "function"/,
+  api.slice(api.indexOf("export function isDirectNativeTypedGodotObject(")).split("\n}")[0],
+  /typeof \(value as \{ getInstanceId\?: unknown \}\)\.getInstanceId === "function"/,
   "Direct native typed object detection must distinguish GodotJS-style native objects from JS fallback wrappers.",
 );
 assert.match(
@@ -89,7 +90,7 @@ assert.match(generator, /visit_generated_godot_typed_properties/, "Generator mus
 assert.match(generator, /function allocateClassTsMemberNames\(/, "Generator must allocate one public member-name model for every output surface.");
 assert.match(
   generator,
-  /const memberNamePlan = buildClassTsMemberNamePlan\(classes, inheritsByClassName\)/,
+  /const memberNamePlan = buildClassTsMemberNamePlan\(fullClasses, inheritsByClassName\)/,
   "TS, declarations, and native generation must share one deterministic public-name plan.",
 );
 for (const emitter of ["emitTsFacade", "emitTsDeclarations", "emitCpp"]) {
@@ -101,7 +102,7 @@ for (const emitter of ["emitTsFacade", "emitTsDeclarations", "emitCpp"]) {
 }
 assert.match(
   generator,
-  /function emitCpp\([^)]*memberNamePlan\)[\s\S]*?const memberNames = memberNamePlan\.get\(cls\.name\)[\s\S]*?GodotTSXGeneratedTypedMethodInfo\{\$\{JSON\.stringify\(memberNames\.methodNames\.get\(method\)\)\}[\s\S]*?requiredArgumentCount\(method/,
+  /function emitCpp\([^)]*memberNamePlan[^)]*\)[\s\S]*?const memberNames = memberNamePlan\.get\(cls\.name\)[\s\S]*?GodotTSXGeneratedTypedMethodInfo\{\$\{JSON\.stringify\(memberNames\.methodNames\.get\(method\)\)\}[\s\S]*?requiredArgumentCount\(method/,
   "Native visitor metadata must reuse generated public method names and real default-argument arity.",
 );
 
@@ -138,11 +139,11 @@ assert.match(v8, /direct_v8_typed_method_to_native/);
 assert.match(v8, /direct_v8_typed_property_get_to_native/);
 assert.match(v8, /direct_v8_typed_property_set_to_native/);
 assert.match(v8, /v8_construct_typed_godot_object_for_class/);
-assert.match(v8, /constructor_data->direct_constructor\(\)/);
+assert.match(v8Arena, /data->direct_constructor\(\)[\s\S]*?allocate_in_valid_context\(\s*data->class_id,\s*0,\s*false,\s*object,/);
 assert.match(v8, /ensure_v8_typed_object_handle/, "V8 direct objects must lazily allocate typed handles only when fallback paths need them.");
 assert.match(
   v8,
-  /bind_v8_typed_object_receiver\([\s\S]*?class_id,\s*0,\s*false,\s*direct,\s*true\)/,
+  /constructor_data->arena->construct_typed_object\([\s\S]*?return bind_v8_typed_object_receiver\(\s*isolate,\s*receiver,\s*record/,
   "Direct constructors must bind the freshly allocated Godot object to the V8 receiver without eagerly allocating a handle.",
 );
 assert.doesNotMatch(
@@ -182,14 +183,14 @@ assert.match(
   /v8_fast_c_function_for_generated_method[\s\S]*?info\.disposal_mode != GodotTSXTypedDisposalMode::NONE\) return nullptr/,
   "Destructive methods must not attach an incompatible V8 Fast API entry point.",
 );
-assert.equal(
-  Array.from(v8.matchAll(/v8_callback_for_generated_method\(info\)/g)).length,
-  2,
-  "Prototype-backed and ObjectTemplate-backed wrappers must use the same generated method selector.",
-);
+for (const name of ["configure_v8_typed_constructor_prototype", "configure_v8_typed_prototype_template", "configure_v8_typed_object_template"]) {
+  const definition = v8.match(new RegExp("^bool " + name + "\\([^;]*?\\{[^]*?^\\}", "mu"));
+  assert.ok(definition, name);
+  assert.match(definition[0], /v8_callback_for_generated_method\(info\)/);
+}
 assert.match(
   v8,
-  /v8_direct_typed_destructive_method_call[\s\S]*?dispatch_snapshot\.method_count != 1[\s\S]*?method_data\.required_argument_count != 0[\s\S]*?method_data\.argument_count != 0[\s\S]*?method_data\.is_vararg/,
+  /v8_direct_typed_destructive_method_call[\s\S]*?!snapshot_v8_direct_method_dispatch\([\s\S]*?const V8DirectTypedMethodData &method_data = \*dispatch_snapshot\.method[\s\S]*?method_data\.required_argument_count != 0[\s\S]*?method_data\.argument_count != 0[\s\S]*?method_data\.is_vararg/,
   "The dedicated destructive callback must fail closed unless metadata identifies one zero-argument generated method.",
 );
 assert.match(
@@ -202,25 +203,8 @@ assert.match(
   /v8_direct_typed_destructive_method_call[\s\S]*?method_data\.direct_destructive_thunk[\s\S]*?method_data\.disposal_mode/,
   "The dedicated destructive callback must dispatch through its generated direct thunk without a per-call method lookup.",
 );
-const dedicatedDestructiveDefinition = v8.lastIndexOf(
-  "void v8_direct_typed_destructive_method_call(",
-);
-assert.notEqual(
-  dedicatedDestructiveDefinition,
-  -1,
-  "The dedicated destructive callback definition must exist.",
-);
-const dedicatedDestructiveEnd = v8.indexOf(
-  "\n}\n\nvoid ",
-  dedicatedDestructiveDefinition,
-);
-assert.notEqual(
-  dedicatedDestructiveEnd,
-  -1,
-  "The dedicated destructive callback definition must have a complete body.",
-);
 assert.doesNotMatch(
-  v8.slice(dedicatedDestructiveDefinition, dedicatedDestructiveEnd + 2),
+  take(v8, "void v8_direct_typed_destructive_method_call("),
   /resolve_typed_method_thunk|call_cached_typed_method|call_typed_destructive_method_validated|GodotTSXTypedCallFrame/,
   "The dedicated destructive callback must not re-enter the generic registry/call-frame path.",
 );
@@ -237,7 +221,7 @@ assert.match(
 );
 assert.match(
   generatedCpp,
-  /jsb_typed_set_Node_name[\s\S]*?target->set_name\(StringName\(arg0_value\)\)/,
+  /jsb_typed_set_Node_name[\s\S]*?target->set_name\(arg0_value\)/,
   "Node.name setter must be part of the generated direct property surface.",
 );
 assert.match(v8, /direct_v8_typed_property_get_to_native/, "Generated property getters must share the direct V8-to-native dispatch path.");
@@ -274,9 +258,9 @@ assert.match(
   "V8 direct properties must aggregate same-name generated properties instead of using a single overwritten property id.",
 );
 assert.match(
-  v8,
-  /method_dispatch->methods/,
-  "V8 direct method callbacks must select a candidate at runtime from all generated methods sharing the JS name.",
+  take(v8Arena, "bool V8TypedObjectArena::add_direct_method_candidate("),
+  /dispatch->method == nullptr[\s\S]*?dispatch->method = method;[\s\S]*?candidate->declaring_class_id == method->declaring_class_id &&[\s\S]*?candidate->method_id == method->method_id/,
+  "Generated public names are disambiguated before publication. Conflicting plans must not overwrite the first binding.",
 );
 assert.match(
   v8,

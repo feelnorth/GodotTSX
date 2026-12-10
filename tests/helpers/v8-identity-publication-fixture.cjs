@@ -3,10 +3,7 @@
 const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_process"),assert=require("node:assert/strict"),crypto=require("node:crypto");
 module.exports=function({take,preprocess,baseline,arena,header}){
  const root=path.resolve(__dirname,"../.."),work=fs.mkdtempSync(path.join(root,".generated-checks/v8-identity-publication-"));
- const settings=JSON.parse(fs.readFileSync(path.join(root,".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json"),"utf8").replace(/^\uFEFF/,""));
- let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;i++)install=path.dirname(install);
- const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",`call "${path.join(install,"Common7/Tools/VsDevCmd.bat")}" -no_logo -arch=x64 -host_arch=x64 >nul && set`],{encoding:"utf8",windowsHide:true,windowsVerbatimArguments:true});
- assert.equal(setup.status,0,setup.stdout+setup.stderr);const env={...process.env};for(const line of setup.stdout.split(/\r?\n/u)){const at=line.indexOf("=");if(at>0)env[line.slice(0,at)]=line.slice(at+1);}
+ const env = require("./msvc-fixture-environment.cjs")();
  const mapClass=take(header,"class EngineIdentityMap {")+";";
  const start=arena.indexOf("size_t V8TypedObjectArena::EngineIdentityMap::hash_key(");
  const swap=take(arena,"void V8TypedObjectArena::EngineIdentityMap::swap(");
@@ -49,6 +46,7 @@ ${pub}
 #include <cstdio>
 #include <cstdlib>
 #include <mutex>
+using V8ArenaFastMutex = std::mutex;
 #include <new>
 #include <utility>
 #include <vector>
@@ -61,7 +59,12 @@ void operator delete(void *p,size_t)noexcept{std::free(p);}
 static int checks=0;static void check(bool ok,const char *what){++checks;if(!ok){std::fprintf(stderr,"FAILED %s\n",what);std::exit(1);}}
 template<class A,class B>static void same(A &a,B &b){
  auto &x=a.engine_identity_records;auto &y=b.engine_identity_records;
- check(x.size()==y.size()&&x.bucket_count()==y.bucket_count()&&x.tombstone_count()==y.tombstone_count()&&x.storage_bytes()==y.storage_bytes(),"storage/count equivalence");
+  check(x.size()==y.size(),"live entry count");
+#if GODOTTSX_NATIVE_CALL_SPEED
+ check(y.tombstone_count()==0 && y.bucket_count()<=x.bucket_count() && y.storage_bytes()<=x.storage_bytes(),"backward-shift storage");
+#else
+ check(x.bucket_count()==y.bucket_count() && x.tombstone_count()==y.tombstone_count() && x.storage_bytes()==y.storage_bytes(),"compact storage/count equivalence");
+#endif
  check(a.identity_map_publication_failure_count==b.identity_map_publication_failure_count&&a.identity_map_publish_count==b.identity_map_publish_count&&a.identity_map_replaced_tombstone_count==b.identity_map_replaced_tombstone_count&&a.identity_map_peak_count==b.identity_map_peak_count&&a.last_identity_map_publication_failure_object_id==b.last_identity_map_publication_failure_object_id,"original counters");
  for(uintptr_t key=256;key<=64*256;key+=256){typename A::EngineIdentityEntry left;typename B::EngineIdentityEntry right;const bool p=x.lookup(key,left),q=y.lookup(key,right);check(p==q,"lookup presence");if(p)check(left.record->id==right.record->id&&left.runtime_id==right.runtime_id&&left.generation==right.generation,"full tuple equality");}
 }
@@ -118,7 +121,7 @@ int main(){
   if(mutation!=="none")assert.notEqual(currentMethods,methods);
   const source=common+world("old_code",baseline.mapClass,baseline.mapMethods,baseline.publish)+world("current_code",mapClass,currentMethods,publish)+tests;
   const stem=`profile-${profile}-${mutation}`,unit=path.join(work,stem+".cpp"),exe=path.join(work,stem+".exe");fs.writeFileSync(unit,source,{flag:"wx"});
-  const compiled=cp.spawnSync(settings.compilerExecutable,["/nologo","/std:c++20","/Zc:__cplusplus","/EHsc","/utf-8","/O2","/MT","/DGODOTTSX_WITH_V8=1",`/DGODOTTSX_NATIVE_CALL_SPEED=${profile}`,"/DGODOTTSX_ENABLE_TEST_PROBES=1","/I"+root,"/I"+path.join(root,".tools/godot-cpp/include"),"/I"+path.join(root,".tools/godot-cpp/gen/include"),"/I"+path.join(root,".tools/godot-cpp/gdextension"),unit,"/Fe:"+exe,"/Fo:"+path.join(work,stem+".obj"),path.join(root,".tools/godot-cpp/bin/libgodot-cpp.windows.template_release.x86_64.lib")],{cwd:work,env,encoding:"utf8",windowsHide:true,timeout:120000});
+  const compiled=cp.spawnSync("cl.exe",["/nologo","/std:c++20","/Zc:__cplusplus","/EHsc","/utf-8","/O2","/MT","/DGODOTTSX_WITH_V8=1",`/DGODOTTSX_NATIVE_CALL_SPEED=${profile}`,"/DGODOTTSX_ENABLE_TEST_PROBES=1","/I"+root,"/I"+path.join(root,".tools/godot-cpp/include"),"/I"+path.join(root,".tools/godot-cpp/gen/include"),"/I"+path.join(root,".tools/godot-cpp/gdextension"),unit,"/Fe:"+exe,"/Fo:"+path.join(work,stem+".obj"),path.join(root,".tools/godot-cpp/bin/libgodot-cpp.windows.template_release.x86_64.lib")],{cwd:work,env,encoding:"utf8",windowsHide:true,timeout:120000});
   fs.writeFileSync(path.join(work,stem+"-compile.log"),compiled.stdout+compiled.stderr);assert.equal(compiled.status,0,compiled.stdout+compiled.stderr);
   const run=cp.spawnSync(exe,[],{cwd:work,encoding:"utf8",windowsHide:true,timeout:20000});assert.equal(run.status,mutation==="none"?0:1,run.stdout+run.stderr);
   results.push({profile,mutation,status:run.status,stdout:run.stdout,stderr:run.stderr,sourceSha256:crypto.createHash("sha256").update(source).digest("hex")});

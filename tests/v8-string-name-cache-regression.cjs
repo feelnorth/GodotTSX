@@ -2,6 +2,7 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const { definition: functionBody } = require("./helpers/current-cpp-definition.cjs");
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -106,18 +107,3 @@ assert.match(runner, /stringNameCacheEntryCount/u);
 
 console.log("V8 per-arena StringName bounded-cache regression passed.");
 
-function functionBody(source, signature) {
-  const start = source.indexOf(signature);
-  assert.notEqual(start, -1, `缺少函数：${signature}`);
-  const open = source.indexOf("{", start);
-  assert.notEqual(open, -1, `函数缺少函数体：${signature}`);
-  let depth = 0;
-  for (let index = open; index < source.length; index += 1) {
-    if (source[index] === "{") depth += 1;
-    if (source[index] === "}") {
-      depth -= 1;
-      if (depth === 0) return source.slice(start, index + 1);
-    }
-  }
-  assert.fail(`函数未闭合：${signature}`);
-}

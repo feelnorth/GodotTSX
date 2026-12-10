@@ -9232,8 +9232,8 @@ void GodotTSXRuntime::wipe_staged_protected_modules() noexcept {
 }
 
 void GodotTSXRuntime::dispose_runtime_internal(bool preserve_reload_state) {
-  wipe_staged_protected_modules();
   if (reject_v8_session_mutation("dispose_runtime")) return;
+  wipe_staged_protected_modules();
 #if GODOTTSX_RUNTIME_VARIANT_V8 && !(GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED)
   if (lifecycle_observations_pending) {
     lifecycle_observations_pending = false;
@@ -9548,8 +9548,8 @@ void GodotTSXRuntime::switch_backend_session(
 }
 
 void GodotTSXRuntime::teardown_backend_session() {
-  wipe_staged_protected_modules();
   if (reject_v8_session_mutation("teardown_backend_session")) return;
+  wipe_staged_protected_modules();
   set_process(false);
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
   runtime_process_enabled = false;

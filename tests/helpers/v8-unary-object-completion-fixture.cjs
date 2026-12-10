@@ -40,6 +40,7 @@ struct World;
 static World*world=nullptr;
 struct V8TypedObjectArena{
  int id;bool owner=true,disposed=false;
+ void release_receiver_turn_pin_on_owner_thread(V8TypedObjectRecord*) {}
  bool registered_method_callback_epoch_valid(uint32_t e);
  void note_node_token_validation_after_callback();
  bool receiver_turn_pin_valid(const V8TypedReceiverTokenSnapshot&t,V8TypedObjectRecord*);
@@ -79,10 +80,9 @@ template<bool V,bool O>void one(Config c){current=c;currentOwned=O;++cases;auto 
 int main(){for(int n=-1;n<=17;++n)for(int p=0;p<14;++p)for(int action=0;action<=9;++action)for(int mode:{0,1,2,4,8,16,31,32,64,95})for(int fail:{-1,0,1,3}){Config c{n,p,action,mode,fail};one<false,false>(c);one<false,true>(c);one<true,false>(c);one<true,true>(c);}std::printf("{\"passed\":true,\"cases\":%d,\"wholeProductionCompletionAlgorithms\":2}\n",cases);}
 `;
  const program=prelude+world("before_flow",beforeSource)+world("after_flow",after)+driver,work=path.resolve(out);fs.mkdirSync(work,{recursive:true});
- const settings=JSON.parse(fs.readFileSync(path.join(root,".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json"),"utf8").replace(/^\uFEFF/u,""));let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;++i)install=path.dirname(install);
- const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",'call "'+path.join(install,"Common7/Tools/VsDevCmd.bat")+'" -no_logo -arch=x64 -host_arch=x64 >nul && set'],{encoding:"utf8",windowsHide:true,windowsVerbatimArguments:true,timeout:60000});assert.equal(setup.status,0,setup.stderr);const env={...process.env};for(const line of setup.stdout.split(/\r?\n/u)){const i=line.indexOf("=");if(i>0)env[line.slice(0,i)]=line.slice(i+1);}
+ const env=require("./msvc-fixture-environment.cjs")();
  const file=path.join(work,"contract.cpp"),exe=path.join(work,"contract.exe");fs.writeFileSync(file,program,{flag:"wx"});const args=["/nologo","/MT","/EHsc","/O2","/std:c++20","/utf-8",file,"/Fo:"+path.join(work,"contract.obj"),"/Fe:"+exe];
- const build=cp.spawnSync(settings.compilerExecutable,args,{env,cwd:work,windowsHide:true,encoding:"utf8",timeout:90000,maxBuffer:8*1048576});fs.writeFileSync(path.join(work,"compile.json"),JSON.stringify({args,status:build.status,stdout:build.stdout,stderr:build.stderr},null,2)+"\n",{flag:"wx"});assert.equal(build.status,0,build.stdout+build.stderr);
+ const build=cp.spawnSync("cl.exe",args,{env,cwd:work,windowsHide:true,encoding:"utf8",timeout:90000,maxBuffer:8*1048576});fs.writeFileSync(path.join(work,"compile.json"),JSON.stringify({args,status:build.status,stdout:build.stdout,stderr:build.stderr},null,2)+"\n",{flag:"wx"});assert.equal(build.status,0,build.stdout+build.stderr);
  const result=cp.spawnSync(exe,[],{env,cwd:work,windowsHide:true,encoding:"utf8",timeout:15000,maxBuffer:2*1048576});fs.writeFileSync(path.join(work,"execution.json"),JSON.stringify({status:result.status,stdout:result.stdout,stderr:result.stderr},null,2)+"\n",{flag:"wx"});
  let report;if(badAlgorithm){assert.equal(result.status,41,"必须编译成功后由oracle拒绝");report={passed:true,badAlgorithm,expectedExitCode:41,execution:result.stderr};}else{assert.equal(result.status,0,result.stdout+result.stderr);report=JSON.parse(result.stdout);}
  report={...report,beforeSha256:sha(beforeSource),afterSha256:sha(after),programSha256:sha(program),externalWorldControlled:true,runtimeLaunched:false,timingCollected:false,newFormalRuns:0};fs.writeFileSync(path.join(work,"report.json"),JSON.stringify(report,null,2)+"\n",{flag:"wx"});console.log(JSON.stringify(report));return report;

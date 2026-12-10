@@ -7,12 +7,11 @@ function verify(value){
  assert.match(value,/#if GODOTTSX_NATIVE_CALL_SPEED[\s\S]*?const bool attached/);
  assert.match(value,/state\.flags & GODOTTSX_OBJECT_BINDING_NODE_ATTACHED/);
  assert.match(value,/record->node_attached == attached/);
- const early=value.indexOf("if (record->node_attached == attached");const projection=value.indexOf("record->engine_object_host_binding_flags = state.flags");
- assert.ok(early>=0&&projection>early,"projection early return must precede state writes");
- const earlyBlock=value.slice(early,projection);
- assert.match(earlyBlock,/record->native_destroyed\.load\(std::memory_order_acquire\)/);
- assert.match(earlyBlock,/return true/);
- assert.match(value.slice(projection),/set_js_owned_node_attached_on_owner_thread\(/);
+ const query=value.indexOf("engine_object_host->query_binding_state(");assert.ok(query>0);
+ for (const [block, projection] of [[value.slice(0,query),"record->engine_object_host_binding_flags |= "],[value.slice(query),"record->engine_object_host_binding_flags = state.flags"]]) {
+  const early=block.match(/if \(record->node_attached == attached &&\s*!record->native_destroyed.load\(std::memory_order_acquire\)\) \{\s*return true;\s*\}/);assert.ok(early);
+  assert.ok(block.indexOf(projection)>early.index);assert.match(block.slice(block.indexOf(projection)),/set_js_owned_node_attached_on_owner_thread\(/);
+ }
 }
 const query=body("bool V8TypedObjectArena::query_and_apply_js_owned_node_state_in_valid_context(");verify(query);
 const mutationQuery=query.replace(/\r\n/g,"\n");

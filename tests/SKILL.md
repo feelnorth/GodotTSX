@@ -21,35 +21,14 @@ GC／reload、内存及清理拒绝控制保持。完整真实Host报告payload�
 另见artifacts/windows-v8-long-session-report/20261030-01/；不把独立输出
 重放当作0390三进程长期验收，也不因此重复Runtime构建或正式性能测试。
 
-非Ref返回与满容量策略（18.81／18.82）：
-`node tests/v8-turn-pin-capacity-regression.cjs`直接锁实际四份变化源、
-105份未变源、compact完整投影及四处调用合同；原canonical／pin正文
-保持。1008受控世界与八编译坏算法不冒充真实并发或GC。
-`node tests/v8-engine-return-materialization-regression.cjs`核对255受控例、
-八坏算法与按需C++包装／回滚；在读取边界精确逆回18.81，以保留原
-oracle，不能拿历史投影替代当前新门。两库仍须原14实际正确性及
-各原25×40完整非计时；新增bypass在原40轮scene须为每轮61637，
-原16指标和六pin计数不得放宽。实际状态只见唯一状态93.207。
-旧源码profile需本轮受限reader：
-`node --require ./artifacts/windows-v8-engine-return-materialization/20261028-01/source-reader-bootstrap.cjs tests/v8-native-call-profile-regression.cjs`。
-该reader只在精确旧文件的读取处适配，不挂钩fs或改断言；实际DLL
-验证子进程不预加载。原哈希失败及所有后续验证原件分别保留。
-新增计数和非计时不能证明净提速，正式须另取新单次授权。
+非 Ref 返回和 pin 容量的源码回归直接读取当前实现。
 
-固定值输入与Object边车分责（18.80）：`node tests/v8-closed-value-inputs-regression.cjs`
-直接核实际生产源、其它108源、完整compact投影和新旧完整callback差分。
-最终单主体使用运行时闭包值及延迟构造的Object边车；不合格签名使用
-原Frame，未知输入保留原预分类与全部安全路径。两个新增空构造器
-必须保留，分别删除时结构门直接拒绝，避免value-initialize原始容量。
-1137例／18532断言、七个编译后坏算法、真实V8同正文shape的40项
-证据分别绑定候选身份，不能把旧candidate SHA套到当前源码。
-旧30源码门只通过完整字节精确读取投影保留原oracle，局部legacy
-fixture预加载只改唯一binding读取，不修改旧夹具或全局fs。
-产品仍须原14正确性、两库各原25×40完整非计时及16／6计数。
-实际机器码资格由自动PE/COFF原件与独立逐块PC／字节／调用边证据
-共同封存，不拿源码证明替代机器码。原64KiB内部包体门失败记录
-保持；可选PC成本裁决另有精确DLL／源SHA绑定，不能伪称原门通过，
-也不放宽正确性、资源或正式性能门。当前产物及进度只见唯一状态。
+- `node tests/v8-engine-return-materialization-regression.cjs` 检查借用非 Ref 对象在身份查询、首次发布和注册回滚时的顺序。
+- `node tests/v8-object-return-boundary-regression.cjs` 检查已知对象的身份命中路径，以及首次返回时的类型解析和包装。
+- `node tests/v8-turn-pin-capacity-regression.cjs` 检查容量计数、首用与复用准入，以及 required-Object 调用的成对校验。
+- `node tests/v8-closed-value-inputs-regression.cjs` 检查签名资格、输入形状、按需构造的参数存储和 Object 辅助数组，并验证破坏反例。
+
+两种配置的实际运行、原有资源计数和完整非计时套件仍单独验证。历史验证记录见状态文档 93.207。
 
 回调作用域职责补齐（18.79）：`node tests/v8-callback-scope-completion-regression.cjs --compile`
 独立读取三份实际生产源并逐字逆回0610，compact整源投影保持；

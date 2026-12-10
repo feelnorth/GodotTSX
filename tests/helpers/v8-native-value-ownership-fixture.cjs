@@ -1,10 +1,14 @@
 "use strict";
 // 编译原／新真实模板；资源及外部世界为受控替身，不计时。
 const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_process"),crypto=require("node:crypto"),assert=require("node:assert/strict");
-module.exports=function run(pair,output){
+module.exports=function run(current,output){
  const root=path.resolve(__dirname,"../.."),sha=b=>crypto.createHash("sha256").update(b).digest("hex");
  const out=output||fs.mkdtempSync(path.join(root,".generated-checks/v8-native-value-ownership-"));fs.mkdirSync(out,{recursive:true});
  const fixture=fs.readFileSync(path.join(root,"tests/fixtures/v8-native-value-ownership.cpp"),"utf8");
+ const reference=fs.readFileSync(path.join(root,"tests/fixtures/v8-native-value-copy-reference.inc"),"utf8").replace(/\r/g,"");
+ const copyCodec=reference.slice(reference.indexOf("\n")+1,reference.lastIndexOf("\n#else\n"));
+ const copyPrepare=reference.slice(reference.lastIndexOf("\n#else\n")+7,reference.lastIndexOf("\n#endif"));
+ const pair={before:{...current,codec:copyCodec,prepare:copyPrepare},after:current};
  const variants=pair.before.value.match(/using Storage = std::variant<([^]*?)>;/u)[1].split(",").map(s=>s.trim());
  const known=new Set(["std::monostate","bool","int64_t","double","String","StringName","NodePath","RID","Callable","Variant","void *"]);
  const unused=variants.filter(s=>!known.has(s));for(const n of unused)assert.match(n,/^\w+$/u);
@@ -43,12 +47,11 @@ template<uint32_t Kind> proof::Result run_case(proof::Case scenario){
 }
 `;
  const inserted=phases.map(p=>`namespace ${p.name}{using namespace proof;\n${p.storage};\n${p.value};\n${p.codec}\nstruct Argument{std::optional<GodotTSXNativeValue> compatibility;bool direct=false;};struct V8NativeSuppliedFrame{std::array<Argument,4> arguments;};\n${p.prepare}\n${runCase}\n}`).join("\n");
- const source=fixture.replace("// UNUSED_STORAGE_TYPES",unused.map(n=>"struct "+n+" {};").join("\n")).replace("// PRODUCTION_PHASES",inserted);
+ const source=("#define GODOTTSX_NATIVE_CALL_SPEED 1\n"+fixture).replace("// UNUSED_STORAGE_TYPES",unused.map(n=>"struct "+n+" {};").join("\n")).replace("// PRODUCTION_PHASES",inserted);
  fs.writeFileSync(path.join(out,"routing.cpp"),source,{flag:"wx"});
- const settings=JSON.parse(fs.readFileSync(path.join(root,".generated-checks/godotjs-shared-v8-module/GodotJS/godottsx-v8-build-settings.json"),"utf8").replace(/^\uFEFF/u,""));let install=path.dirname(settings.compilerExecutable);for(let i=0;i<7;i++)install=path.dirname(install);
- const setup=cp.spawnSync(process.env.ComSpec||"cmd.exe",["/d","/c",'call "'+path.join(install,"Common7/Tools/VsDevCmd.bat")+'" -no_logo -arch=x64 -host_arch=x64 >nul && set'],{windowsHide:true,windowsVerbatimArguments:true,encoding:"utf8",timeout:60000});assert.equal(setup.status,0,setup.stderr);const env={...process.env};for(const l of setup.stdout.split(/\r?\n/u)){const at=l.indexOf("=");if(at>0)env[l.slice(0,at)]=l.slice(at+1);}
+ const env=require("./msvc-fixture-environment.cjs")();
  const exe=path.join(out,"routing.exe"),args=["/nologo","/MT","/EHsc","/O2","/std:c++20","/utf-8",path.join(out,"routing.cpp"),"/Fo:"+path.join(out,"routing.obj"),"/Fe:"+exe];
- const build=cp.spawnSync(settings.compilerExecutable,args,{env,cwd:out,encoding:"utf8",windowsHide:true,timeout:90000,maxBuffer:4*1048576});fs.writeFileSync(path.join(out,"compile.json"),JSON.stringify({args,status:build.status,stdout:build.stdout,stderr:build.stderr},null,2)+"\n",{flag:"wx"});assert.equal(build.status,0,build.stdout+build.stderr);
+ const build=cp.spawnSync("cl.exe",args,{env,cwd:out,encoding:"utf8",windowsHide:true,timeout:90000,maxBuffer:4*1048576});fs.writeFileSync(path.join(out,"compile.json"),JSON.stringify({args,status:build.status,stdout:build.stdout,stderr:build.stderr},null,2)+"\n",{flag:"wx"});assert.equal(build.status,0,build.stdout+build.stderr);
  const run=cp.spawnSync(exe,[],{cwd:out,env,encoding:"utf8",windowsHide:true,timeout:15000});fs.writeFileSync(path.join(out,"execution.json"),JSON.stringify({status:run.status,signal:run.signal,error:run.error?.message||null,stdout:run.stdout,stderr:run.stderr},null,2)+"\n",{flag:"wx"});assert.equal(run.status,0,run.stdout+run.stderr);const result=JSON.parse(run.stdout);assert.equal(result.failed,0);assert.equal(result.negativeAlgorithms,3);
  const report={passed:true,...result,productionBodies:Object.fromEntries(["before","after"].map(k=>[k,Object.fromEntries(Object.entries(pair[k]).map(([n,s])=>[n,sha(s)]))])),timingCollected:false,productLaunched:false,formalBenchmark:false,realV8HostGcProved:false,limitations:["资源和外部环境为替身；不证明实际GC／ABA或净性能。","比较完整原生产两模板、NativeValue及ActualStorage控制流；未运行真实getter／Host。"]};
  fs.writeFileSync(path.join(out,"report.json"),JSON.stringify(report,null,2)+"\n",{flag:"wx"});console.log(JSON.stringify({passed:true,path:out,checks:result.checks,reportSha256:sha(fs.readFileSync(path.join(out,"report.json")))}));return report;

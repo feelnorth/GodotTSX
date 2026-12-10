@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const root = path.resolve(__dirname, "..");
-const read = name => require("./helpers/v8-native-call-transport-source.cjs").restore(fs.readFileSync(path.join(root, name), "utf8"),path.basename(name)).replace(/^\uFEFF/, "");
+const read = name => fs.readFileSync(path.join(root, name), "utf8").replace(/\r/g, "").replace(/^\uFEFF/, "");
 const kernel = read("native/godottsx_runtime/core/godottsx_native_method_kernel.cpp");
 const kernelHeader = read("native/godottsx_runtime/core/godottsx_native_method_kernel.h");
 const codec = read("native/godottsx_runtime/core/godottsx_native_method_codec.h");
@@ -46,7 +46,7 @@ function inOrder(source, fragments) {
 
 const registration = body(registry, "void GodotTSXTypedBindingRegistry::register_native_method(");
 const resolve = body(registry, "const GodotTSXBoundNativeMethodPlan *GodotTSXTypedBindingRegistry::resolve_native_method_plan(");
-const ordinary = body(bindings, "_NO_INLINE_ void dispatch_v8_direct_typed_method_entry(");
+const ordinary = require("./helpers/current-cpp-definition.cjs").definition(bindings,"void dispatch_v8_direct_typed_method_entry_impl(");
 const nativeCall = body(bindings, "void dispatch_v8_native_method_plan(");
 const nativeReturn = body(bindings, "v8::Local<v8::Value> native_slot_return_to_v8(");
 const invoke = body(kernel, "bool godottsx_invoke_native_method_plan(");
@@ -79,7 +79,10 @@ assert.match(codec, /engine_object == nullptr\) return nullptr/);
 inOrder(invoke, ["godottsx_validate_native_method_call(", "index < supplied_argument_count", "prepare_argument(", "uint32_t(supplied_argument_count)", "default_index = index - spec->required_argument_count", ".initialize(arguments[index])", "result.initialize(signature)", "godottsx_invoke_prepared_native_method("]);
 inOrder(hostCall, ["note_native_slot_dispatch", "godottsx_call_engine_typed_raw_ptrcall("]);
 assert.equal((hostCall.match(/godottsx_call_engine_typed_raw_ptrcall\(/g) || []).length, 1);
-assert.equal((kernel.match(/godottsx_call_engine_typed_raw_ptrcall\(/g) || []).length, 1);
+for (const speed of [false,true]) {
+  const projected = require("./helpers/v8-native-callback-data-source.cjs").profile(kernel,speed).source;
+  assert.equal((projected.match(/godottsx_call_engine_typed_raw_ptrcall\(/g) || []).length, 1);
+}
 for (const guard of ["spec == nullptr", "plan.engine_method == nullptr", "validated.registry == nullptr",
   "!validated.receiver.resolved", "GodotTSXTypedMethodCallKind::INSTANCE", "godottsx_validated_engine_object",
   "is_typed_class_compatible", "spec->required_argument_count", "signature.argument_count > GODOTTSX_TYPED_MAX_ARGS",
