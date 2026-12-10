@@ -138,6 +138,6 @@ async function main() {
   }
   const frameTimePassed = pooled.Cpp20.intervalsUs.p50 <= pooled.V8.intervalsUs.p50;
   fs.writeFileSync(path.join(work,"summary.json"), JSON.stringify({ sceneHash, control, pooled, frameTimePassed }, null, 2));
-  if (!control) assert.ok(frameTimePassed, "P3: C++20 median frame interval exceeds V8");
+  assert.ok(frameTimePassed, `P3${control ? " (--control)" : ""}: C++20 median frame interval exceeds V8`);
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

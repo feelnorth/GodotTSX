@@ -470,7 +470,7 @@ void call_func(GodotTSXScriptInstance *instance, const StringName *name, const V
 
   const GodotTSXScriptLanguage *lang = GodotTSXScriptLanguage::get_singleton();
   if (instance->native_aot_vtable != nullptr && instance->native_aot_state != nullptr) {
-    if (godottsx_periodic_shipping_security_tick() || godottsx_is_shipping_security_tripped()) {
+    if (godottsx_is_shipping_security_tripped()) {
       if (ret != nullptr) *ret = Variant();
       if (error != nullptr) error->error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
       return;
@@ -941,7 +941,7 @@ void notification_func(GodotTSXScriptInstance *instance, int32_t what, GDExtensi
   }
 
   if (instance->native_aot_vtable != nullptr && instance->native_aot_state != nullptr) {
-    if (godottsx_periodic_shipping_security_tick() || godottsx_is_shipping_security_tripped()) {
+    if (godottsx_is_shipping_security_tripped()) {
       return;
     }
     switch (what) {

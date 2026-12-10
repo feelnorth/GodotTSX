@@ -57,7 +57,7 @@
     "build:hotupdate-wasm-vm": "node tools/godottsx-hotupdate/build-hotupdate-wasm-vm.cjs",
     "test:hotupdate-dual-vm": "node tests/hotupdate-dual-vm-and-csharp-benchmark-regression.cjs",
     "test:v8-packed-typedarray-bridge": "node tests/v8-packed-typedarray-bridge-regression.cjs",
-    "test:high-performance-path-gates": "node tests/high-performance-path-gates-regression.cjs && node tests/v8-kernel-bootstrap-regression.cjs && node tests/gdclass-lifecycle-migration-regression.cjs && node tests/shipping-brand-strings-regression.cjs",
+    "test:high-performance-path-gates": "node tests/high-performance-path-gates-regression.cjs && node tests/v8-kernel-bootstrap-regression.cjs && node tests/gdclass-lifecycle-migration-regression.cjs && node tests/shipping-brand-strings-regression.cjs && node tests/gdclass-aot-shipping-tick-regression.cjs",
     "test:v8-kernel-bootstrap": "node tests/v8-kernel-bootstrap-regression.cjs",
     "test:v8-multiclass-dynamic-slots": "node tests/run-v8-multiclass-dynamic-slots-validation.cjs --runtime=release && node tests/run-v8-multiclass-dynamic-slots-validation.cjs --runtime=test-probes",
     "test:native-runtime-build-output-isolation": "node tests/native-runtime-build-output-isolation-regression.cjs",
