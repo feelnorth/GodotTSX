@@ -8373,6 +8373,7 @@ void V8TypedObjectArena::reset_runtime_caches() {
   owned_rids.clear();
   typed_array_values_function.Reset();
   standard_object_prototype_object.Reset();
+  value_return_stage.reset();
   for (v8::Global<v8::Object> &prototype : native_value_prototypes) {
     prototype.Reset();
   }

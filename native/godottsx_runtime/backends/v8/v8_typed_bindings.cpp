@@ -6731,6 +6731,15 @@ void set_v8_godot_type(v8::Isolate *isolate, v8::Local<v8::Context> context, v8:
   object->Set(context, make_v8_ascii_string(isolate, "__godotType"), make_v8_ascii_string(isolate, type)).Check();
 }
 
+v8::Local<v8::String> native_value_registry_key(v8::Isolate *isolate) {
+#if GODOTTSX_SHIPPING
+  JSB_SCOPED_OBF_STR(k_val_protos_key, "__godottsxNativeValuePrototypesV1", 0x61a2b301u);
+  return make_v8_ascii_string(isolate, k_val_protos_key.c_str());
+#else
+  return make_v8_ascii_string(isolate, "__godottsxNativeValuePrototypesV1");
+#endif
+}
+
 v8::Local<v8::Object> native_value_prototype(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
@@ -6749,17 +6758,9 @@ v8::Local<v8::Object> native_value_prototype(
 
   v8::Local<v8::Value> registry_value;
   v8::Local<v8::Value> prototype_value;
-#if GODOTTSX_SHIPPING
-  JSB_SCOPED_OBF_STR(k_val_protos_key, "__godottsxNativeValuePrototypesV1", 0x61a2b301u);
-  const v8::Local<v8::String> val_protos_name =
-      make_v8_ascii_string(isolate, k_val_protos_key.c_str());
-#else
-  const v8::Local<v8::String> val_protos_name =
-      make_v8_ascii_string(isolate, "__godottsxNativeValuePrototypesV1");
-#endif
   if (!context->Global()->Get(
           context,
-          val_protos_name).ToLocal(&registry_value) ||
+          native_value_registry_key(isolate)).ToLocal(&registry_value) ||
       !registry_value->IsObject() ||
       !registry_value.As<v8::Object>()->Get(
           context,
@@ -6774,6 +6775,53 @@ v8::Local<v8::Object> native_value_prototype(
   v8::Local<v8::Object> prototype = prototype_value.As<v8::Object>();
   arena->cache_native_value_prototype(type, prototype);
   return prototype;
+}
+
+bool bind_v8_value_return_stage(v8::Isolate *isolate, v8::Local<v8::Context> context,
+    V8NativeValueReturnStage &stage) {
+  stage.reset();
+  v8::Local<v8::Value> registry, bind;
+  auto bind_key = v8::String::NewFromUtf8Literal(isolate, "_bindReturn");
+  if (!context->Global()->Get(context, native_value_registry_key(isolate)).ToLocal(&registry) ||
+      !registry->IsObject() || !registry.As<v8::Object>()->HasOwnProperty(context, bind_key).FromMaybe(false) ||
+      !registry.As<v8::Object>()->Get(context, bind_key).ToLocal(&bind) ||
+      !bind->IsFunction()) return false;
+  constexpr size_t length = V8NativeValueReturnStage::capacity;
+  auto buffer = v8::ArrayBuffer::New(isolate, length * sizeof(double));
+  v8::Local<v8::Value> view = v8::Float64Array::New(buffer, 0, length);
+  v8::Local<v8::Value> factory;
+  if (!bind.As<v8::Function>()->Call(context, registry, 1, &view).ToLocal(&factory) ||
+      !factory->IsFunction()) return false;
+  stage.backing = buffer->GetBackingStore();
+  stage.materialize.Reset(isolate, factory.As<v8::Function>());
+  stage.context.Reset(isolate, context);
+  return true;
+}
+
+template <size_t N>
+v8::MaybeLocal<v8::Object> try_v8_staged_value(v8::Isolate *isolate, v8::Local<v8::Context> context,
+    V8NativeValuePrototype type, const double (&components)[N]) {
+  static_assert(N > 0 && N <= V8NativeValueReturnStage::capacity);
+  auto *arena = V8TypedObjectArena::from_isolate(isolate);
+  if (arena == nullptr) return {};
+  auto &stage = arena->native_value_return_stage();
+  v8::MicrotasksScope no_microtasks(context, v8::MicrotasksScope::kDoNotRunMicrotasks);
+  if (stage.context != context && !bind_v8_value_return_stage(isolate, context, stage)) {
+    // 只有原型注册表的嵌入宿主继续使用已有构造方式。JS 异常交还给原始调用者。
+    if (isolate->HasPendingException()) return v8::Object::New(isolate);
+    return {};
+  }
+  std::copy_n(components, N, static_cast<double *>(stage.backing->Data()));
+  v8::Local<v8::Value> kind = v8::Integer::New(isolate, static_cast<int>(type));
+  v8::Local<v8::Value> object;
+  if (!stage.materialize.Get(isolate)->Call(context, v8::Undefined(isolate), 1, &kind).ToLocal(&object)) {
+    return v8::Object::New(isolate);
+  }
+  if (!object->IsObject()) {
+    throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Native value factory must return an object.");
+    return v8::Object::New(isolate);
+  }
+  return object.As<v8::Object>();
 }
 
 template <size_t ComponentCount>
@@ -7218,7 +7266,8 @@ v8::MaybeLocal<v8::Object> try_make_v8_fast_f64_flat_object(
     double c0,
     double c1,
     double c2,
-    double c3);
+    double c3,
+    bool publish_result = false);
 
 _NO_INLINE_ void ensure_calibrated_v8_flat_shapes(
     v8::Isolate *isolate,
@@ -7689,7 +7738,8 @@ v8::MaybeLocal<v8::Object> try_make_v8_fast_f64_flat_object(
     double c0,
     double c1,
     double c2,
-    double c3) {
+    double c3,
+    bool publish_result) {
   const size_t bp_idx = static_cast<size_t>(prototype_slot);
   if (bp_idx >= 16) {
     return v8::MaybeLocal<v8::Object>();
@@ -7717,6 +7767,25 @@ v8::MaybeLocal<v8::Object> try_make_v8_fast_f64_flat_object(
     }
   }
 #endif
+  auto construct_flat = [&]() -> v8::MaybeLocal<v8::Object> {
+    // 校准仍取同布局的样本；实际发布优先沿用上面的无 JS 克隆。
+    if (publish_result) {
+      v8::Local<v8::Object> result;
+      if (try_v8_staged_value(isolate, context, prototype_slot, {c0, c1, c2, c3}).ToLocal(&result)) return result;
+    }
+    fv->flat_f64_ptr[0] = c0;
+    fv->flat_f64_ptr[1] = c1;
+    fv->flat_f64_ptr[2] = c2;
+    fv->flat_f64_ptr[3] = c3;
+    v8::Local<v8::Value> out_val;
+    if (fv->flat_fast_ctors[bp_idx].Get(isolate)
+            ->Call(context, v8::Undefined(isolate), 0, nullptr)
+            .ToLocal(&out_val) &&
+        out_val->IsObject()) {
+      return out_val.As<v8::Object>();
+    }
+    return {};
+  };
   if (!fv->flat_fast_ctors[bp_idx].IsEmpty() &&
       fv->flat_f64_ptr != nullptr &&
       fv->fast_ctor_context == context) {
@@ -7732,18 +7801,7 @@ v8::MaybeLocal<v8::Object> try_make_v8_fast_f64_flat_object(
 #endif
     v8::MicrotasksScope suppress_mt(
         context, v8::MicrotasksScope::kDoNotRunMicrotasks);
-    fv->flat_f64_ptr[0] = c0;
-    fv->flat_f64_ptr[1] = c1;
-    fv->flat_f64_ptr[2] = c2;
-    fv->flat_f64_ptr[3] = c3;
-    v8::Local<v8::Value> out_val;
-    if (fv->flat_fast_ctors[bp_idx].Get(isolate)
-            ->Call(context, v8::Undefined(isolate), 0, nullptr)
-            .ToLocal(&out_val) &&
-        out_val->IsObject()) {
-      return out_val.As<v8::Object>();
-    }
-    return v8::MaybeLocal<v8::Object>();
+    return construct_flat();
   }
   v8::Local<v8::Object> proto =
       native_value_prototype(isolate, context, prototype_slot, type);
@@ -7781,17 +7839,7 @@ v8::MaybeLocal<v8::Object> try_make_v8_fast_f64_flat_object(
   }
 #endif
   if (!fv->flat_fast_ctors[bp_idx].IsEmpty() && fv->flat_f64_ptr != nullptr) {
-    fv->flat_f64_ptr[0] = c0;
-    fv->flat_f64_ptr[1] = c1;
-    fv->flat_f64_ptr[2] = c2;
-    fv->flat_f64_ptr[3] = c3;
-    v8::Local<v8::Value> out_val;
-    if (fv->flat_fast_ctors[bp_idx].Get(isolate)
-            ->Call(context, v8::Undefined(isolate), 0, nullptr)
-            .ToLocal(&out_val) &&
-        out_val->IsObject()) {
-      return out_val.As<v8::Object>();
-    }
+    return construct_flat();
   }
   return v8::MaybeLocal<v8::Object>();
 }
@@ -7802,10 +7850,13 @@ v8::Local<v8::Object> make_v8_vector2_object(v8::Isolate *isolate, v8::Local<v8:
   v8::Local<v8::Object> fast_obj;
   if (try_make_v8_fast_f64_flat_object(
           isolate, context, V8CachedName::TYPE_VECTOR2, V8NativeValuePrototype::VECTOR2,
-          "Vector2", 2, double(x), double(y), 0.0, 0.0).ToLocal(&fast_obj)) {
+          "Vector2", 2, double(x), double(y), 0.0, 0.0, true).ToLocal(&fast_obj)) {
     return fast_obj;
   }
 #endif
+  v8::Local<v8::Object> staged;
+  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::VECTOR2,
+          {double(x), double(y)}).ToLocal(&staged)) return staged;
   return make_v8_flat_value_object<2>(
       isolate,
       context,
@@ -7817,6 +7868,9 @@ v8::Local<v8::Object> make_v8_vector2_object(v8::Isolate *isolate, v8::Local<v8:
 }
 
 v8::Local<v8::Object> make_v8_vector2i_object(v8::Isolate *isolate, v8::Local<v8::Context> context, int32_t x, int32_t y) {
+  v8::Local<v8::Object> staged;
+  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::VECTOR2I,
+          {double(x), double(y)}).ToLocal(&staged)) return staged;
   return make_v8_flat_value_object<2>(
       isolate,
       context,
@@ -7832,10 +7886,13 @@ v8::Local<v8::Object> make_v8_vector3_object(v8::Isolate *isolate, v8::Local<v8:
   v8::Local<v8::Object> fast_obj;
   if (try_make_v8_fast_f64_flat_object(
           isolate, context, V8CachedName::TYPE_VECTOR3, V8NativeValuePrototype::VECTOR3,
-          "Vector3", 3, double(x), double(y), double(z), 0.0).ToLocal(&fast_obj)) {
+          "Vector3", 3, double(x), double(y), double(z), 0.0, true).ToLocal(&fast_obj)) {
     return fast_obj;
   }
 #endif
+  v8::Local<v8::Object> staged;
+  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::VECTOR3,
+          {double(x), double(y), double(z)}).ToLocal(&staged)) return staged;
   return make_v8_flat_value_object<3>(
       isolate,
       context,
@@ -7847,6 +7904,9 @@ v8::Local<v8::Object> make_v8_vector3_object(v8::Isolate *isolate, v8::Local<v8:
 }
 
 v8::Local<v8::Object> make_v8_vector3i_object(v8::Isolate *isolate, v8::Local<v8::Context> context, int32_t x, int32_t y, int32_t z) {
+  v8::Local<v8::Object> staged;
+  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::VECTOR3I,
+          {double(x), double(y), double(z)}).ToLocal(&staged)) return staged;
   return make_v8_flat_value_object<3>(
       isolate,
       context,
@@ -7862,10 +7922,13 @@ v8::Local<v8::Object> make_v8_vector4_object(v8::Isolate *isolate, v8::Local<v8:
   v8::Local<v8::Object> fast_obj;
   if (try_make_v8_fast_f64_flat_object(
           isolate, context, V8CachedName::TYPE_VECTOR4, V8NativeValuePrototype::VECTOR4,
-          "Vector4", 4, double(x), double(y), double(z), double(w)).ToLocal(&fast_obj)) {
+          "Vector4", 4, double(x), double(y), double(z), double(w), true).ToLocal(&fast_obj)) {
     return fast_obj;
   }
 #endif
+  v8::Local<v8::Object> staged;
+  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::VECTOR4,
+          {double(x), double(y), double(z), double(w)}).ToLocal(&staged)) return staged;
   return make_v8_flat_value_object<4>(
       isolate,
       context,
@@ -7877,6 +7940,9 @@ v8::Local<v8::Object> make_v8_vector4_object(v8::Isolate *isolate, v8::Local<v8:
 }
 
 v8::Local<v8::Object> make_v8_vector4i_object(v8::Isolate *isolate, v8::Local<v8::Context> context, int32_t x, int32_t y, int32_t z, int32_t w) {
+  v8::Local<v8::Object> staged;
+  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::VECTOR4I,
+          {double(x), double(y), double(z), double(w)}).ToLocal(&staged)) return staged;
   return make_v8_flat_value_object<4>(
       isolate,
       context,
@@ -7892,10 +7958,13 @@ v8::Local<v8::Object> make_v8_quaternion_object(v8::Isolate *isolate, v8::Local<
   v8::Local<v8::Object> fast_obj;
   if (try_make_v8_fast_f64_flat_object(
           isolate, context, V8CachedName::TYPE_QUATERNION, V8NativeValuePrototype::QUATERNION,
-          "Quaternion", 4, double(x), double(y), double(z), double(w)).ToLocal(&fast_obj)) {
+          "Quaternion", 4, double(x), double(y), double(z), double(w), true).ToLocal(&fast_obj)) {
     return fast_obj;
   }
 #endif
+  v8::Local<v8::Object> staged;
+  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::QUATERNION,
+          {double(x), double(y), double(z), double(w)}).ToLocal(&staged)) return staged;
   return make_v8_flat_value_object<4>(
       isolate,
       context,
@@ -7911,10 +7980,13 @@ v8::Local<v8::Object> make_v8_color_object(v8::Isolate *isolate, v8::Local<v8::C
   v8::Local<v8::Object> fast_obj;
   if (try_make_v8_fast_f64_flat_object(
           isolate, context, V8CachedName::TYPE_COLOR, V8NativeValuePrototype::COLOR,
-          "Color", 5, double(r), double(g), double(b), double(a)).ToLocal(&fast_obj)) {
+          "Color", 5, double(r), double(g), double(b), double(a), true).ToLocal(&fast_obj)) {
     return fast_obj;
   }
 #endif
+  v8::Local<v8::Object> staged;
+  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::COLOR,
+          {double(r), double(g), double(b), double(a)}).ToLocal(&staged)) return staged;
   return make_v8_flat_value_object<4>(
       isolate,
       context,
@@ -7945,6 +8017,11 @@ v8::Local<v8::Object> make_v8_native_value_object(
 }
 
 v8::Local<v8::Object> make_v8_basis_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const GodotTSXTypedBasis &basis) {
+  v8::Local<v8::Object> staged;
+  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::BASIS,
+          {basis.x.x, basis.x.y, basis.x.z,
+           basis.y.x, basis.y.y, basis.y.z,
+           basis.z.x, basis.z.y, basis.z.z}).ToLocal(&staged)) return staged;
   v8::Local<v8::Object> object = make_v8_native_value_object(
       isolate, context, V8NativeValuePrototype::BASIS, "Basis");
   object->Set(context, cached_v8_name_x(isolate), make_v8_vector3_object(isolate, context, basis.x.x, basis.x.y, basis.x.z)).Check();
@@ -7954,6 +8031,10 @@ v8::Local<v8::Object> make_v8_basis_object(v8::Isolate *isolate, v8::Local<v8::C
 }
 
 v8::Local<v8::Object> make_v8_plane_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const GodotTSXTypedPlane &plane) {
+  v8::Local<v8::Object> staged;
+  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::PLANE,
+          {plane.normal.x, plane.normal.y, plane.normal.z,
+           plane.d}).ToLocal(&staged)) return staged;
   v8::Local<v8::Object> object = make_v8_native_value_object(
       isolate, context, V8NativeValuePrototype::PLANE, "Plane");
   object->Set(context, make_v8_ascii_string(isolate, "normal"), make_v8_vector3_object(isolate, context, plane.normal.x, plane.normal.y, plane.normal.z)).Check();
@@ -7962,6 +8043,11 @@ v8::Local<v8::Object> make_v8_plane_object(v8::Isolate *isolate, v8::Local<v8::C
 }
 
 v8::Local<v8::Object> make_v8_transform2d_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const GodotTSXTypedTransform2D &transform) {
+  v8::Local<v8::Object> staged;
+  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::TRANSFORM2D,
+          {transform.x.x, transform.x.y,
+           transform.y.x, transform.y.y,
+           transform.origin.x, transform.origin.y}).ToLocal(&staged)) return staged;
   v8::Local<v8::Object> object = make_v8_native_value_object(
       isolate, context, V8NativeValuePrototype::TRANSFORM2D, "Transform2D");
   object->Set(context, cached_v8_name_x(isolate), make_v8_vector2_object(isolate, context, transform.x.x, transform.x.y)).Check();
@@ -7971,6 +8057,12 @@ v8::Local<v8::Object> make_v8_transform2d_object(v8::Isolate *isolate, v8::Local
 }
 
 v8::Local<v8::Object> make_v8_transform3d_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const GodotTSXTypedTransform3D &transform) {
+  v8::Local<v8::Object> staged;
+  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::TRANSFORM3D,
+          {transform.basis.x.x, transform.basis.x.y, transform.basis.x.z,
+           transform.basis.y.x, transform.basis.y.y, transform.basis.y.z,
+           transform.basis.z.x, transform.basis.z.y, transform.basis.z.z,
+           transform.origin.x, transform.origin.y, transform.origin.z}).ToLocal(&staged)) return staged;
   v8::Local<v8::Object> object = make_v8_native_value_object(
       isolate, context, V8NativeValuePrototype::TRANSFORM3D, "Transform3D");
   object->Set(context, make_v8_ascii_string(isolate, "basis"), make_v8_basis_object(isolate, context, transform.basis)).Check();
@@ -7979,6 +8071,10 @@ v8::Local<v8::Object> make_v8_transform3d_object(v8::Isolate *isolate, v8::Local
 }
 
 v8::Local<v8::Object> make_v8_rect2_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const GodotTSXTypedRect2 &rect) {
+  v8::Local<v8::Object> staged;
+  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::RECT2,
+          {rect.position.x, rect.position.y,
+           rect.size.x, rect.size.y}).ToLocal(&staged)) return staged;
   v8::Local<v8::Object> object = make_v8_native_value_object(
       isolate, context, V8NativeValuePrototype::RECT2, "Rect2");
   object->Set(context, make_v8_ascii_string(isolate, "position"), make_v8_vector2_object(isolate, context, rect.position.x, rect.position.y)).Check();
@@ -7987,6 +8083,10 @@ v8::Local<v8::Object> make_v8_rect2_object(v8::Isolate *isolate, v8::Local<v8::C
 }
 
 v8::Local<v8::Object> make_v8_rect2i_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const GodotTSXTypedRect2i &rect) {
+  v8::Local<v8::Object> staged;
+  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::RECT2I,
+          {double(rect.position.x), double(rect.position.y),
+           double(rect.size.x), double(rect.size.y)}).ToLocal(&staged)) return staged;
   v8::Local<v8::Object> object = make_v8_native_value_object(
       isolate, context, V8NativeValuePrototype::RECT2I, "Rect2i");
   object->Set(context, make_v8_ascii_string(isolate, "position"), make_v8_vector2i_object(isolate, context, rect.position.x, rect.position.y)).Check();
@@ -7995,6 +8095,10 @@ v8::Local<v8::Object> make_v8_rect2i_object(v8::Isolate *isolate, v8::Local<v8::
 }
 
 v8::Local<v8::Object> make_v8_aabb_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const GodotTSXTypedAABB &aabb) {
+  v8::Local<v8::Object> staged;
+  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::AABB,
+          {aabb.position.x, aabb.position.y, aabb.position.z,
+           aabb.size.x, aabb.size.y, aabb.size.z}).ToLocal(&staged)) return staged;
   v8::Local<v8::Object> object = make_v8_native_value_object(
       isolate, context, V8NativeValuePrototype::AABB, "AABB");
   object->Set(context, make_v8_ascii_string(isolate, "position"), make_v8_vector3_object(isolate, context, aabb.position.x, aabb.position.y, aabb.position.z)).Check();
@@ -8003,6 +8107,12 @@ v8::Local<v8::Object> make_v8_aabb_object(v8::Isolate *isolate, v8::Local<v8::Co
 }
 
 v8::Local<v8::Object> make_v8_projection_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const GodotTSXTypedProjection &projection) {
+  v8::Local<v8::Object> staged;
+  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::PROJECTION,
+          {projection.x.x, projection.x.y, projection.x.z, projection.x.w,
+           projection.y.x, projection.y.y, projection.y.z, projection.y.w,
+           projection.z.x, projection.z.y, projection.z.z, projection.z.w,
+           projection.w.x, projection.w.y, projection.w.z, projection.w.w}).ToLocal(&staged)) return staged;
   v8::Local<v8::Object> object = make_v8_native_value_object(
       isolate, context, V8NativeValuePrototype::PROJECTION, "Projection");
   object->Set(context, cached_v8_name_x(isolate), make_v8_vector4_object(isolate, context, projection.x.x, projection.x.y, projection.x.z, projection.x.w)).Check();

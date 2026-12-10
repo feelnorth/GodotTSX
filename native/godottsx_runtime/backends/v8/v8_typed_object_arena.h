@@ -624,6 +624,20 @@ enum class V8NativeValuePrototype : uint8_t {
   COUNT,
 };
 
+// 仅归所属 arena 的 isolate 和当前上下文使用；JS 工厂闭包私有地持有对应视图。
+struct V8NativeValueReturnStage {
+  static constexpr size_t capacity = 16;
+  v8::Global<v8::Context> context;
+  v8::Global<v8::Function> materialize;
+  std::shared_ptr<v8::BackingStore> backing;
+
+  void reset() {
+    materialize.Reset();
+    context.Reset();
+    backing.reset();
+  }
+};
+
 class V8TypedObjectArena {
 #if GODOTTSX_ENABLE_TEST_PROBES
   friend struct V8RefNoticeProbe;
@@ -1218,6 +1232,7 @@ public:
   v8::Local<v8::Object> standard_object_prototype() const;
   void cache_standard_object_prototype(v8::Local<v8::Object> prototype);
   v8::Local<v8::Object> native_value_prototype(V8NativeValuePrototype type) const;
+  V8NativeValueReturnStage &native_value_return_stage() { return value_return_stage; }
   void cache_native_value_prototype(
       V8NativeValuePrototype type,
       v8::Local<v8::Object> prototype);
@@ -1910,6 +1925,7 @@ private:
   v8::Global<v8::Function> typed_array_values_function;
   v8::Global<v8::Object> standard_object_prototype_object;
   v8::Global<v8::Object> native_value_prototypes[size_t(V8NativeValuePrototype::COUNT)];
+  V8NativeValueReturnStage value_return_stage;
   v8::Global<v8::String> cached_names[size_t(V8CachedName::COUNT)];
   StringNameCacheList string_name_cache_lru;
   std::unordered_multimap<int, StringNameCacheIterator> string_name_cache_index;
