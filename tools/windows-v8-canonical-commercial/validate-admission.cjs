@@ -59,8 +59,8 @@ if (require.main === module) {
   let report;
   try {
     options = parseArgs(process.argv.slice(2));
-    assert.ok(Object.keys(options).every(key => key === "bindingProfile"),
-      "Admission only accepts --binding-profile=compact|speed.");
+    assert.ok(Object.keys(options).every(key => ["bindingProfile", "typedHostMode"].includes(key)),
+      "Admission accepts --binding-profile=compact|speed and --typed-host-mode=public-gdextension.");
     report = validateAdmission(options);
     process.exitCode = report.preSamplingVersionQualified && report.startupPreflightQualified ? 0 : 2;
   } catch (error) {

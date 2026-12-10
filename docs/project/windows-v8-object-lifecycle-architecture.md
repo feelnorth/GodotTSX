@@ -112,11 +112,12 @@ GodotJS 的优势是身份、RefCounted、native free、V8 两阶段 GC、线程
 
 主要源码：
 
-- `native/godottsx_engine_typed_host/engine_object_host.cpp`
 - `native/godottsx_runtime/core/godottsx_engine_object_host_abi.h`
 - `native/godottsx_runtime/core/godottsx_engine_object_host_client.cpp`
 - `native/godottsx_runtime/backends/v8/v8_typed_object_arena.cpp`
 - `native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp`
+
+Windows 产品通过公开的 GDExtension 接口管理这些绑定。2026-12-10 的 E1 对比模板仅增加 GodotJS 模块，原来的 GodotTSX 引擎模块已移除。宿主回执见[状态文档 93.350](windows-v8-runtime-status.md)。
 
 JS 构造：
 

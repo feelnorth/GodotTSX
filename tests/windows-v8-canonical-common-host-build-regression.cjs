@@ -20,24 +20,19 @@ const compatibilityPatch = fs.readFileSync(
   "utf8",
 );
 
+const builder = require("../tools/windows-v8-canonical-commercial/build-common-host-shared-v8.cjs");
+const args = builder.buildArguments();
+assert.ok(args.includes("target=template_release") && args.includes("tests=no"));
+assert.ok(args.includes("disable_path_overrides=no") && args.includes("module_GodotJS_enabled=yes"));
+assert.ok(args.includes("skip_js_runtime=yes") && args.includes("use_typescript=no"));
+assert.deepEqual(args.filter(arg => arg.startsWith("custom_modules=")),
+  ["custom_modules=" + builder.moduleDir.split(path.sep).join("/")]);
+assert.equal(path.basename(builder.artifactPath), "godot.windows.template_release.x86_64.godotjs462comparison.v8136shared.exe");
+assert.equal(builder.parseArgs(["--jobs=1"]).jobs, 1);
+assert.ok(builder.parseArgs(["--check"]).check);
 for (const marker of [
-  "godotjs462typeddual",
-  "COMMON_HOST_TARGET = \"template_release\"",
-  "disable_path_overrides=no",
-  "pathOverridesEnabled: true",
-  "module_GodotJS_enabled=yes",
-  "skip_js_runtime=yes",
-  "use_typescript=no",
-  "custom_modules=",
-  "godottsx_engine_typed_host",
-  "engineTypedHostAbiSha256",
-  "engineObjectHostAbiSha256",
-  "godottsx_engine_object_host_abi.h",
-  "engine_object_host.cpp",
-  "engine_object_host.h",
-  "--check",
-  "--jobs=",
-  "GODOTTSX_WINDOWS_V8_COMMON_HOST_BUILD_JOBS",
+  "pathOverridesEnabled: true", "engineTypedHostModuleEnabled: false", "modifiedGodotSources:",
+  "Staged GodotJS source differs from its pinned checkout",
   "GodotJS source checkout must remain clean",
   "GODOTJS_ORIGIN",
   "ensureToolDependencies",
@@ -85,7 +80,7 @@ assert.match(compatibilityPatch, /GodotJS require the cached argument types in r
 
 // 执行原函数的隔离副本，缺失输入时不许读取 Git 或写文件；不启动 builder/宿主。
 const isolatedModuleFunction = source.slice(
-  source.indexOf("function ensureIsolatedGodotJsModule() {"),
+  source.indexOf("function ensureIsolatedGodotJsModule(checkOnly) {"),
   source.indexOf("function godotJsRuntimeBundlePaths() {"),
 );
 assert.match(isolatedModuleFunction, /check 模式禁止创建/u);
@@ -112,7 +107,7 @@ function exerciseIsolatedCopy(functionSource, { exists, checkOnly }) {
   };
   let error = null;
   try {
-    vm.runInNewContext(functionSource + "\nensureIsolatedGodotJsModule();", sandbox, { timeout: 1000 });
+    vm.runInNewContext(functionSource + "\nensureIsolatedGodotJsModule(options.checkOnly);", sandbox, { timeout: 1000 });
   } catch (caught) { error = caught; }
   return { calls, error };
 }
@@ -128,7 +123,7 @@ assert.deepEqual(buildCopy.calls.filter(x => x.kind !== "git").map(x => x.kind),
 assert.equal(buildCopy.calls.find(x => x.kind === "write").args[2].flag, "wx");
 // 负向控制：移除唯一保护后，原缺陷必须重新出现，防止仅匹配字符串的假回归。
 const withoutCheckGuard = isolatedModuleFunction.replace(
-  /^  assert\.equal\(options\.checkOnly, false, "GodotJS 隔离源码副本缺失；check 模式禁止创建"\);\r?\n/mu,
+  /^  assert\.equal\(checkOnly, false, "GodotJS 隔离源码副本缺失；check 模式禁止创建"\);\r?\n/mu,
   "",
 );
 assert.notEqual(withoutCheckGuard, isolatedModuleFunction);
@@ -136,7 +131,7 @@ const oldBehavior = exerciseIsolatedCopy(withoutCheckGuard, { exists: false, che
 assert.equal(oldBehavior.error, null);
 assert.equal(oldBehavior.calls.some(x => x.kind === "copy"), true, "旧缺口须被负向控制捕获");
 
-console.log("Windows V8 canonical GodotJS + Engine Typed Host 共同宿主构建契约通过。");
+console.log("Windows V8 GodotJS 单模块对比宿主构建契约通过。");
 
 function escapeRegExp(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");

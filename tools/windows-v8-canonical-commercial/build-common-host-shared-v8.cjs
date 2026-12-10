@@ -5,21 +5,24 @@ const fs = require("node:fs");
 const path = require("node:path");
 const cp = require("node:child_process");
 const crypto = require("node:crypto");
+const { prepareReferenceSources, retainBuildFailure } = require("./build-common-host.cjs");
 const root = path.resolve(__dirname, "../..");
 const VERSION = "13.6.233.17";
 const MARKER = "v8136shared";
-const OLD_SUFFIX = "godotjs462typeddual";
+const HOST_SUFFIX = "godotjs462comparison";
+// SCons revalidates the existing engine object cache against this build's
+// source list and arguments. Only the executable gets a new output name.
+const OBJECT_CACHE_SUFFIX = "godotjs462typeddual";
 const godot = path.join(root, ".tools/godot-4.6.2-src");
 const oldModule = path.join(root, ".generated-checks/godotjs-reference-module/GodotJS");
-const moduleDir = path.join(root, ".generated-checks/godotjs-shared-v8-module/GodotJS");
+const moduleDir = path.join(root, ".generated-checks/godotjs-comparison-module/GodotJS");
 const stageRoot = path.dirname(moduleDir);
 const backend = path.join(root, ".third_party_cache/puerts-backend-v8/v8_" + VERSION);
-const oldProvenancePath = path.join(root, ".generated-checks/windows-v8-canonical-commercial/common-host.provenance.json");
-const provenancePath = path.join(root, ".generated-checks/windows-v8-canonical-commercial/common-host-shared-v8.provenance.json");
+const provenancePath = path.join(root, ".generated-checks/windows-v8-canonical-commercial/comparison-host.provenance.json");
 const manifestPath = path.join(stageRoot, "source-manifest.json");
 const settingsPath = path.join(moduleDir, "godottsx-v8-build-settings.json");
-const artifactPath = path.join(godot, "bin/godot.windows.template_release.x86_64." + OLD_SUFFIX + "." + MARKER + ".exe");
-const consolePath = path.join(godot, "bin/godot.windows.template_release.x86_64." + OLD_SUFFIX + "." + MARKER + ".console.exe");
+const artifactPath = path.join(godot, "bin/godot.windows.template_release.x86_64." + HOST_SUFFIX + "." + MARKER + ".exe");
+const consolePath = path.join(godot, "bin/godot.windows.template_release.x86_64." + HOST_SUFFIX + "." + MARKER + ".console.exe");
 const runtimeArtifacts = [
   "godot-js-bridge-demo/addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll",
   ".generated-checks/native-runtime-test-probes/windows/release-v8-test-probes/godottsx_runtime.dll",
@@ -83,8 +86,10 @@ function renderSCsub(source) {
     "if jsb_platform != 'windows' or jsb_arch != 'x86_64' or env['target'] != 'template_release' or env['tests']:",
     "    raise RuntimeError('Shared V8 comparison module only supports Windows x86_64 template_release with tests=no')",
     "# Change final program names, not object/library suffixes or the old executable.",
-    "env['PROGSUFFIX'] = env['PROGSUFFIX'].replace('.exe', '." + MARKER + ".exe')",
-    "env['PROGSUFFIX_WRAP'] = env['PROGSUFFIX_WRAP'].replace('.console.exe', '." + MARKER + ".console.exe')",
+    "for key, tail in [('PROGSUFFIX', '.exe'), ('PROGSUFFIX_WRAP', '.console.exe')]:",
+    "    previous = '." + OBJECT_CACHE_SUFFIX + "' + tail",
+    "    if not env[key].endswith(previous): raise RuntimeError('Unexpected comparison program suffix: ' + env[key])",
+    "    env[key] = env[key][:-len(previous)] + '." + HOST_SUFFIX + "." + MARKER + "' + tail",
   ].join("\n"));
   source = replaceExactly(source, 'env_jsb = env_modules.Clone()', [
     'env_jsb = env_modules.Clone()',
@@ -115,17 +120,15 @@ function renderSCsub(source) {
   ].join("\n"));
   return source;
 }
-function run(executable, args, label, cwd = root) {
-  const result = cp.spawnSync(executable, args, { cwd, env: process.env, encoding: "utf8", windowsHide: true, maxBuffer: 128 * 1024 * 1024 });
+function run(executable, args, source) {
+  const startedAt = Date.now();
+  const result = cp.spawnSync(executable, args, { cwd: root, env: process.env, encoding: "utf8", windowsHide: true, maxBuffer: 128 * 1024 * 1024 });
   if (result.stdout) process.stdout.write(result.stdout);
   if (result.stderr) process.stderr.write(result.stderr);
   if (result.error || result.status !== 0) {
-    const dir = path.join(root, ".generated-checks/windows-v8-canonical-commercial/aligned-build-failures", Date.now() + "-" + process.pid);
-    fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, "stdout.log"), result.stdout || "");
-    fs.writeFileSync(path.join(dir, "stderr.log"), result.stderr || "");
-    fs.writeFileSync(path.join(dir, "failure.json"), JSON.stringify({ label, executable, args, status: result.status, signal: result.signal, error: result.error ? String(result.error) : null }, null, 2));
-    throw new Error(label + " failed; retained at " + relative(dir));
+    const { manifestPath: failure } = retainBuildFailure(result, startedAt, executable, args,
+      { godot: source.godotSourceHead, godotjs: source.godotJsSourceCommit });
+    throw new Error("GodotJS comparison host build failed: " + relative(failure));
   }
 }
 function listFiles(directory) {
@@ -251,12 +254,15 @@ function createEvidence(oldEvidence, buildArguments, python) {
   const manifest = readJson(manifestPath);
   const inputs = [
     { path: relative(__filename), sha256: sha(__filename), bytes: fs.statSync(__filename).size },
-    ...oldEvidence.inputs.filter(item => !item.path.startsWith("godotjs-module/") && item.path !== "tools/windows-v8-canonical-commercial/build-common-host.cjs"),
+    ...oldEvidence.inputs.filter(item => !item.path.startsWith("godotjs-module/")),
     ...listFiles(moduleDir).map(file => ({ path: "godotjs-module/" + norm(path.relative(moduleDir, file)), sha256: sha(file), bytes: fs.statSync(file).size })),
     { path: relative(manifestPath), sha256: sha(manifestPath), bytes: fs.statSync(manifestPath).size },
   ].sort((a,b) => a.path.localeCompare(b.path));
   const lib = path.join(backend, "Lib/Win64/wee8.lib");
-  return { ...oldEvidence,
+  return { ...oldEvidence, schemaVersion: 1, kind: "godottsx-windows-v8-canonical-common-host-build",
+    platform: "windows", arch: "x86_64", target: "template_release", d3d12: false,
+    objectCacheSuffix: OBJECT_CACHE_SUFFIX, programSuffix: HOST_SUFFIX + "." + MARKER,
+    customModules: [relative(moduleDir)],
     godotJsModule: { junctionPath: oldEvidence.godotJsModule.junctionPath, realPath: relative(moduleDir),
       sourceCommit: oldEvidence.godotJsSourceCommit, selection: "custom-module-override" },
     godotJsRuntimeBuild: { ...oldEvidence.godotJsRuntimeBuild,
@@ -281,35 +287,35 @@ function captureRuntimeSeals(files) {
 function assertFileSeals(seals) {
   for (const [file, hash] of seals) assert.equal(sha(file), hash, "Preserved artifact changed: " + file);
 }
+function buildArguments() {
+  return ["-m", "SCons", "-C", godot, "platform=windows", "target=template_release", "arch=x86_64",
+    "d3d12=no", "disable_path_overrides=no", "extra_suffix=" + OBJECT_CACHE_SUFFIX, "module_GodotJS_enabled=yes",
+    "skip_js_runtime=yes", "use_typescript=no", "tests=no", "custom_modules=" + norm(moduleDir), "-j1"];
+}
 function main(options) {
   assert.equal(process.platform, "win32");
-  const oldHost = readJson(oldProvenancePath);
-  const oldSeals = [oldProvenancePath, path.join(root, oldHost.artifact), path.join(root, oldHost.consoleArtifact)]
-    .map(file => [file, sha(file)]).concat(captureRuntimeSeals(runtimeArtifacts));
+  const reference = prepareReferenceSources({ checkOnly: options.check });
+  const runtimeSeals = captureRuntimeSeals(runtimeArtifacts);
   try {
-    run(process.execPath, [path.join(__dirname, "build-common-host.cjs"), "--check"], "legacy-common-host-read-only-check");
-    prepare(oldHost, options.check);
+    prepare(reference, options.check);
     if (options.prepareOnly) { console.log("shared_v8_module_prepared:" + relative(moduleDir)); return; }
     const python = process.env.PYTHON || path.join(root, ".tools/py-scons/Scripts/python.exe");
-    const args = ["-m", "SCons", "-C", godot, "platform=windows", "target=template_release", "arch=x86_64",
-      "d3d12=no", "disable_path_overrides=no", "extra_suffix=" + OLD_SUFFIX, "module_GodotJS_enabled=yes",
-      "skip_js_runtime=yes", "use_typescript=no", "tests=no",
-      "custom_modules=" + norm(path.join(root, "native/godottsx_engine_typed_host")) + "," + norm(moduleDir), "-j1"];
+    const args = buildArguments();
     if (!options.check) {
-      run(python, options.dryRun ? [...args, "-n"] : args, options.dryRun ? "aligned-host-dry-run" : "aligned-host-build");
+      run(python, options.dryRun ? [...args, "-n"] : args, reference);
       recordGeneratedOutputs();
-      prepare(oldHost, true);
+      prepare(reference, true);
       validateSettings();
       if (options.dryRun) { console.log("shared_v8_dry_run_validated"); return; }
     }
-    const evidence = createEvidence(oldHost, args, python);
+    const evidence = createEvidence(reference, args, python);
     if (options.check) assert.deepEqual(readJson(provenancePath), evidence, "Aligned host inputs/outputs changed");
     else writeGenerated(provenancePath, JSON.stringify(evidence, null, 2) + "\n");
     console.log("shared_v8_common_host:" + relative(artifactPath));
     console.log("shared_v8_common_host_sha256:" + evidence.artifactSha256);
     console.log("shared_v8_common_host_provenance:" + relative(provenancePath));
   } finally {
-    assertFileSeals(oldSeals);
+    assertFileSeals(runtimeSeals);
     assert.equal(norm(fs.realpathSync(path.join(godot, "modules/GodotJS"))).toLowerCase(), norm(fs.realpathSync(oldModule)).toLowerCase());
   }
 }
@@ -317,5 +323,5 @@ if (require.main === module) {
   try { main(parseArgs(process.argv.slice(2))); }
   catch (error) { console.error(error.stack || String(error)); process.exitCode = 1; }
 }
-module.exports = { parseArgs, renderConfig, renderSCsub, VERSION, artifactPath, provenancePath, moduleDir,
+module.exports = { main, buildArguments, parseArgs, renderConfig, renderSCsub, VERSION, artifactPath, provenancePath, moduleDir, manifestPath,
   assertSharedV8Dependencies, assertModuleInventory, captureRuntimeSeals, assertFileSeals };

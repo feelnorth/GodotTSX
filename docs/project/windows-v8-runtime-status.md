@@ -28182,3 +28182,11 @@ P9 `7fe40b33`、P8 `c1294cdd` 和 P7 `dcfbefd4` 共同进入一次原生重编�
 | `android-release-v8-speed-arm64` | `4f84ed65cee6bc1ae9f6640627b413f4588c320dae93593dfa306a19268b942b` |
 | `android-release-v8-speed-x86_64` | `06465f693ea112342c353c2d92eff523b4a6c7a8eefd9baa38e975b0ebaf030a` |
 | `web-release-wasm` | `f3f9e850b823a7b2e6ecd4c2e146ce3f11b7228a0a4054f37544960c1ebf2c39` |
+
+### 93.350（2026-12-10，E1 单模块 GodotJS 对比宿主）
+
+在 Godot `001aa128b1cd80dc4e47e823c360bccf45ed6bad` 上，唯一自定义模块为 GodotJS `b1d8b3f4d4688d216657364ddc53db0813444411`。Windows x86_64 的 template_release 主程序为 84,976,128 字节，SHA256 为 `32ab03388cc6ac3d5855bb9754affbd7565b5549cd462b49b0f8bcbb40871d0d`。回执包含 1,590 个输入，inputFingerprint 为 `38f7045f5590600bc5dbc71220a01ca6a1389b38591906a261f481bd1989ee45`。
+
+GodotJS 通过 9 项业务及对象生命周期检查，四份 Windows GDExtension 运行时和 GodotJS 均实测报告 V8 13.6.233.17。speed release 准入完成 10 次非计时启动检查，正式进程数和采样数均为 0。随后删除旧 GodotTSX 引擎模块的 8 个跟踪文件。产品验证继续使用官方 Godot 宿主。
+
+`d6662409` 等历史正式结果使用另一个双模块宿主 `b6c6efe7…`。新旧宿主的正式结果不能直接比较。E1 正式运行待准入审核和 R3。[D 批交审记录](../../fix-batch-d-admission-2026-12-10.md)

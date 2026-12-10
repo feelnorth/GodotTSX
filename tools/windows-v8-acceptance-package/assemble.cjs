@@ -67,7 +67,7 @@ function assemble() {
   fs.mkdirSync(snapshot, { recursive: false });
   const sources = new Map();
   for (const item of provenance.sources) sources.set(item.path, item.sha256);
-  for (const directory of ["js-core", "native/godottsx_engine_typed_host", "tools/windows-v8-acceptance-package", "tools/godot-cpp-patch", "third_party/godot-engine-patches"]) {
+  for (const directory of ["js-core", "tools/windows-v8-acceptance-package", "tools/godot-cpp-patch", "third_party/godot-engine-patches"]) {
     for (const file of files(path.join(root, directory))) if (!/\.(?:obj|exe|dll|lib|exp|pdb)$/.test(file)) sources.set(rel(file), hash(file));
   }
   for (const [file, sha256] of sources) { fixed(path.join(root, file), sha256); copy(path.join(root, file), path.join(snapshot, file)); }

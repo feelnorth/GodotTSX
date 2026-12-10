@@ -73,7 +73,7 @@ for (const bindingProfile of ["compact", "speed"]) for (const testProbes of [fal
   fs.copyFileSync(path.join(__dirname, "fixtures/windows-v8-shared-dependency/godottsx-version.gd"), path.join(project, "version.gd"));
   const processResult = cp.spawnSync(host, ["--headless", "--path", project, "--script", "res://version.gd"], {
     cwd: root, env: { ...process.env, APPDATA: path.join(project, "user-home"), XDG_CONFIG_HOME: path.join(project, "user-home/xdg-config"),
-      GODOTTSX_ENGINE_TYPED_HOST_MODE: "engine-typed-host-required" }, encoding: "utf8", windowsHide: true, timeout: 60000, maxBuffer: 4 * 1024 * 1024,
+      GODOTTSX_ENGINE_TYPED_HOST_MODE: "public-gdextension" }, encoding: "utf8", windowsHide: true, timeout: 60000, maxBuffer: 4 * 1024 * 1024,
   });
   const processOutput = String(processResult.stdout || "") + String(processResult.stderr || "");
   fs.writeFileSync(path.join(project, "output.log"), processOutput);

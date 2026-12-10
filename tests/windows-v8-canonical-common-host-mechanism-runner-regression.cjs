@@ -8,6 +8,8 @@ const path = require("node:path");
 const {
   COMMON_HOST_BUILD_TYPE,
   COMMON_HOST_TARGET,
+  DEFAULT_COMMON_HOST,
+  DEFAULT_COMMON_HOST_PROVENANCE,
   TYPED_HOST_MODE,
   parseArgs,
   retainCanonicalEntryFailure,
@@ -20,7 +22,10 @@ const source = fs.readFileSync(
 );
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 
-assert.equal(TYPED_HOST_MODE, "engine-typed-host-required");
+const comparisonHost = require("../tools/windows-v8-canonical-commercial/build-common-host-shared-v8.cjs");
+assert.equal(TYPED_HOST_MODE, "public-gdextension");
+assert.equal(DEFAULT_COMMON_HOST, comparisonHost.artifactPath);
+assert.equal(DEFAULT_COMMON_HOST_PROVENANCE, comparisonHost.provenancePath);
 assert.equal(COMMON_HOST_TARGET, "template_release");
 assert.equal(COMMON_HOST_BUILD_TYPE, "template-release-headless");
 assert.deepEqual(parseArgs(["--run-id", "formal-once"]), { runId: "formal-once" });
@@ -44,12 +49,10 @@ assert.equal(
   "node tools/windows-v8-canonical-commercial/validate-admission.cjs",
 );
 for (const marker of [
-  "godot.windows.template_release.x86_64.godotjs462typeddual.v8136shared.exe",
-  "common-host.provenance.json",
   "godottsx-windows-v8-canonical-independent-process-sampling-v1",
   "independentProcessPerSample",
   "perProcessProvenanceRequired",
-  "engine-typed-host-required",
+  "provenance.engineTypedHostModuleEnabled, false",
   "WORKLOAD_SCENARIO_NAMES",
   "runWindowsBenchmark",
   "const written = runWindowsBenchmark",
@@ -65,6 +68,7 @@ for (const marker of [
   "lifetimeBackend: runtime.provenance.build.lifetimeBackend",
   "createWindowsV8BuildDescriptor",
   "testProbes: false",
+  "testProbes: true",
   "retainCanonicalEntryFailure",
   "common-host-freshness",
   "retryPermittedForThisRun: false",

@@ -33,10 +33,11 @@ const hostProvenance = {
   schemaVersion: 1, kind: "godottsx-windows-v8-canonical-common-host-build",
   platform: "windows", target: "template_release", arch: "x86_64",
   godotJsSourceCommit: contract.comparator.sourceCommit, godotJsModuleEnabled: true,
-  godotJsUseTypescript: false, engineTypedHostModuleEnabled: true,
+  godotJsUseTypescript: false, engineTypedHostModuleEnabled: false,
+  godotSourceHead: "001aa128b1cd80dc4e47e823c360bccf45ed6bad", customModules: [relative(moduleDir)],
+  v8Dependency: { kind: "shared-godottsx-v8", version: "13.6.233.17" },
   pathOverridesEnabled: contract.sampling.commonGodotHostPathOverridesEnabled,
   artifactSha256: sha(fs.readFileSync(hostFile)),
-  engineTypedHostAbiSha256: "1".repeat(64), engineObjectHostAbiSha256: "2".repeat(64),
   godotJsModule: { realPath: relative(moduleDir) },
   inputs: [{ path: "godotjs-module/v8/include/v8-version.h", sha256: sha(fs.readFileSync(hostHeader)) }],
 };
@@ -45,11 +46,10 @@ const artifacts = {};
 function artifact(bindingProfile, testProbes, suffix = "") {
   const file = path.join(fixture, bindingProfile + (testProbes ? "-probes" : "-release") + suffix + ".dll");
   const build = helpers.createWindowsV8BuildDescriptor({ bindingProfile, testProbes });
-  // These fixtures cover the retained legacy entry; public deployment is tested below.
-  build.lifetimeBackend = "engine-object-host-v1";
   write(file, "fixture Runtime " + bindingProfile + "/" + testProbes + suffix);
   const provenance = { schemaVersion: 2, artifactSha256: sha(fs.readFileSync(file)), sourceFingerprint, build,
-    engineTypedHostAbiSha256: "1".repeat(64), engineObjectHostAbiSha256: "2".repeat(64),
+    engineTypedHostAbiSha256: sha(fs.readFileSync(path.join(root, "native/godottsx_runtime/core/godottsx_engine_typed_host_abi.h"))),
+    engineObjectHostAbiSha256: sha(fs.readFileSync(path.join(root, "native/godottsx_runtime/core/godottsx_engine_object_host_abi.h"))),
     buildInputs: [{ path: relative(runtimeHeader), sha256: sha(fs.readFileSync(runtimeHeader)) }] };
   writeJson(file + ".provenance.json", provenance);
   return { artifactPath: file, artifactLabel: "fixture-" + bindingProfile, build, provenance };
@@ -75,14 +75,14 @@ const fakeHelpers = {
 };
 const fakeRequire = id => {
   if (id === "node:fs") return { ...fs, readFileSync(file, ...args) {
-    if (["common-host.provenance.json", "common-host-shared-v8.provenance.json"].includes(path.basename(file))) {
+    if (path.basename(file) === "comparison-host.provenance.json") {
       return JSON.stringify(hostProvenance);
     }
     return fs.readFileSync(file, ...args);
   } };
   if (id === "node:child_process") return { spawnSync(executable, args) {
     trace.childCommands.push([executable, ...args]);
-    assert.ok(args[0].endsWith("validate-windows-stage.cjs") || args[0].endsWith("build-common-host.cjs") || args[0].endsWith("build-common-host-shared-v8.cjs"));
+    assert.ok(args[0].endsWith("build-common-host-shared-v8.cjs"));
     return { status: 0, stdout: "fixture artifact check", stderr: "" };
   } };
   if (id.endsWith("/native-runtime-artifact-freshness.cjs")) return fakeHelpers;
@@ -124,11 +124,10 @@ try {
   const api = loaded.exports;
   const options = { platform: "win32", godotBin: hostFile, commonHostProvenance: hostProvenancePath, runId: "fixture-only", outputRoot: fixture };
   assert.equal(api.inspectCanonicalAdmission(options).bindingProfile, "compact");
-  assert.ok(trace.childCommands.at(-1)[1].endsWith("build-common-host.cjs"), "Legacy host must keep its legacy checker");
-  hostProvenance.v8Dependency = { kind: "shared-godottsx-v8" };
-  writeJson(hostProvenancePath, hostProvenance);
-  assert.equal(api.inspectCanonicalAdmission(options).preSamplingVersionQualified, true);
-  assert.ok(trace.childCommands.at(-1)[1].endsWith("build-common-host-shared-v8.cjs"), "Shared host must be checked by its own builder");
+  assert.throws(() => api.inspectCanonicalAdmission({ ...options, typedHostMode: "engine-typed-host-required" }), /requires public-gdextension/);
+  assert.throws(() => api.validateCommonHostProvenance({ ...hostProvenance, engineTypedHostModuleEnabled: true },
+    { sha256: hostProvenance.artifactSha256 }, contract), /only the GodotJS/);
+  assert.ok(trace.childCommands.at(-1)[1].endsWith("build-common-host-shared-v8.cjs"));
   const tampered = { ...hostProvenance, artifactSha256: "a".repeat(64) };
   assert.throws(() => api.validateCommonHostFreshness(false, tampered), /selected provenance differs from checked host/);
   for (const bindingProfile of ["compact", "speed"]) {
@@ -149,8 +148,7 @@ try {
   assert.equal(trace.godottsxOptions.expectedRuntimeArtifactSha256, alternate.provenance.artifactSha256);
   assert.equal(trace.godottsxOptions.bindingProfile, "speed");
   assert.equal(trace.godottsxOptions.expectedTestProbes, false);
-  assert.equal(trace.godottsxOptions.typedHostMode, "engine-typed-host-required");
-  assert.ok(trace.childCommands.some(command => command.includes("--binding-profile=speed")));
+  assert.equal(trace.godottsxOptions.typedHostMode, "public-gdextension");
   assert.throws(() => api.captureRuntime(artifacts.speed[1].artifactPath, hostProvenance, "speed"), /Expected values/);
   assert.throws(() => api.captureRuntime(artifacts.compact[0].artifactPath, hostProvenance, "speed"), /profile mismatch/);
   observed.godottsx = "v8 12.4.254.21";
@@ -173,21 +171,16 @@ try {
   assert.deepEqual(failed.formalProcessCount, { godotjs: 0, godottsx: 0 });
   assert.equal(failed.timingStarted, false);
 
-  // Switch the same fixtures to public deployment. Only explicit mode selects it.
+  // An explicit public deployment selects the same artifact as the default.
   write(hostHeader, header("13.6.233.17"));
   hostProvenance.inputs[0].sha256 = sha(fs.readFileSync(hostHeader));
   writeJson(hostProvenancePath, hostProvenance);
-  for (const item of [...Object.values(artifacts).flat(), alternate]) {
-    item.build.lifetimeBackend = "public-gdextension-v1";
-    writeJson(item.artifactPath + ".provenance.json", item.provenance);
-  }
   const publicOptions = { ...options, bindingProfile: "speed", typedHostMode: "public-gdextension" };
   const publicAdmission = api.inspectCanonicalAdmission(publicOptions);
   assert.equal(publicAdmission.typedHostMode, "public-gdextension");
   assert.equal(publicAdmission.preSamplingVersionQualified, true);
-  assert.ok(trace.childCommands.at(-2).includes("--runtime-only"));
   assert.ok(trace.childCommands.at(-1).includes("--check"), "Actual common host freshness remains mandatory");
-  assert.throws(() => api.inspectCanonicalAdmission({ ...options, bindingProfile: "speed" }), /Expected values/);
+  assert.equal(api.inspectCanonicalAdmission({ ...options, bindingProfile: "speed" }).typedHostMode, "public-gdextension");
   assert.throws(() => api.inspectCanonicalAdmission({ ...publicOptions, typedHostMode: "disabled" }), /Unknown canonical/);
   assert.throws(() => api.inspectCanonicalAdmission({ ...publicOptions, directEngineCalls: true }), /cannot claim direct engine/);
   assert.throws(() => api.captureRuntime(artifacts.speed[1].artifactPath, hostProvenance, "speed", false, "public-gdextension"), /Expected values/);

@@ -12,14 +12,6 @@ const root = path.resolve(__dirname, "..", "..");
 const GODOT_BASE_SHA = "001aa128b1cd80dc4e47e823c360bccf45ed6bad";
 const GODOTJS_SHA = "b1d8b3f4d4688d216657364ddc53db0813444411";
 const GODOTJS_ORIGIN = "https://github.com/godotjs/GodotJS.git";
-const EXTRA_SUFFIX = "godotjs462typeddual";
-const COMMON_HOST_TARGET = "template_release";
-const options = parseArgs(process.argv.slice(2));
-
-if (process.platform !== "win32") {
-  throw new Error("Windows V8 canonical 共同宿主只能在 Windows 上构建。");
-}
-
 const godotSourceDir = path.join(root, ".tools", "godot-4.6.2-src");
 const godotJsSourceDir = path.join(root, ".tools", "godotjs-source");
 const godotJsModuleDir = path.join(godotSourceDir, "modules", "GodotJS");
@@ -29,7 +21,6 @@ const isolatedGodotJsModuleDir = path.join(
   "godotjs-reference-module",
   "GodotJS",
 );
-const typedHostModuleDir = path.join(root, "native", "godottsx_engine_typed_host");
 const gdextensionMethodBindPatchPath = path.join(
   root,
   "third_party",
@@ -38,16 +29,6 @@ const gdextensionMethodBindPatchPath = path.join(
 );
 const gdextensionMethodBindSourceRelativePath = "core/extension/gdextension.cpp";
 const gdextensionMethodBindSourcePath = path.join(godotSourceDir, gdextensionMethodBindSourceRelativePath);
-const artifactPath = path.join(
-  godotSourceDir,
-  "bin",
-  `godot.windows.${COMMON_HOST_TARGET}.x86_64.${EXTRA_SUFFIX}.exe`,
-);
-const consoleArtifactPath = path.join(
-  godotSourceDir,
-  "bin",
-  `godot.windows.${COMMON_HOST_TARGET}.x86_64.${EXTRA_SUFFIX}.console.exe`,
-);
 const pinnedPnpmPath = path.join(
   root,
   ".tools",
@@ -64,74 +45,7 @@ const pinnedPnpmBinDir = path.join(
   "node_modules",
   ".bin",
 );
-const provenancePath = path.join(
-  root,
-  ".generated-checks",
-  "windows-v8-canonical-commercial",
-  "common-host.provenance.json",
-);
-const pythonPath = resolvePython();
-const buildArguments = [
-  "-m",
-  "SCons",
-  "-C",
-  godotSourceDir,
-  "platform=windows",
-  `target=${COMMON_HOST_TARGET}`,
-  "arch=x86_64",
-  "d3d12=no",
-  "disable_path_overrides=no",
-  `extra_suffix=${EXTRA_SUFFIX}`,
-  "module_GodotJS_enabled=yes",
-  "skip_js_runtime=yes",
-  "use_typescript=no",
-  `custom_modules=${normalizePath(typedHostModuleDir)}`,
-  `-j${options.jobs}`,
-];
-
-ensureToolDependencies();
-ensureIsolatedGodotJsModule();
-ensureGodotJsModuleJunction();
-ensureGodotJsRuntimeBundles();
-const baselines = verifySourceBaselines();
-const gdextensionMethodBindPatch = ensureGdextensionMethodBindReleaseArgumentTypesPatch({
-  apply: !options.checkOnly,
-});
-
-if (!options.checkOnly) {
-  const buildStartedAt = Date.now();
-  const result = childProcess.spawnSync(pythonPath, buildArguments, {
-    cwd: root,
-    env: process.env,
-    encoding: "utf8",
-    maxBuffer: 128 * 1024 * 1024,
-    windowsHide: true,
-  });
-  if (result.stdout) process.stdout.write(result.stdout);
-  if (result.stderr) process.stderr.write(result.stderr);
-  if (result.error) throw result.error;
-  if (result.status !== 0) {
-    const failure = retainBuildFailure(result, buildStartedAt);
-    throw new Error(`windows_v8_canonical_common_host_build_failed:${relative(failure.manifestPath)}`);
-  }
-  const evidence = createEvidence();
-  fs.mkdirSync(path.dirname(provenancePath), { recursive: true });
-  fs.writeFileSync(provenancePath, `${JSON.stringify(evidence, null, 2)}\n`, "utf8");
-  console.log(`windows_v8_canonical_common_host:${relative(artifactPath)}`);
-  console.log(`windows_v8_canonical_common_host_sha256:${evidence.artifactSha256}`);
-  console.log(`windows_v8_canonical_common_host_input_sha256:${evidence.inputFingerprint}`);
-} else {
-  const expected = readJson(provenancePath, "canonical 共同宿主 provenance");
-  const actual = createEvidence();
-  if (JSON.stringify(expected) !== JSON.stringify(actual)) {
-    throw new Error(
-      `windows_v8_canonical_common_host_stale:expected=${expected.inputFingerprint || "missing"};actual=${actual.inputFingerprint}`,
-    );
-  }
-  console.log("Windows V8 canonical GodotJS + Engine Typed Host 共同宿主新鲜度通过。");
-}
-
-function retainBuildFailure(result, buildStartedAt) {
+function retainBuildFailure(result, buildStartedAt, executable, args, baselines) {
   const generatedAt = new Date().toISOString();
   const runId = `${generatedAt.replace(/[-:.]/gu, "").replace("Z", "Z")}-${process.pid}`;
   const failureDir = path.join(
@@ -155,7 +69,7 @@ function retainBuildFailure(result, buildStartedAt) {
     exitCode: result.status,
     signal: result.signal || null,
     durationMs: Date.now() - buildStartedAt,
-    command: [relative(pythonPath), ...buildArguments.map(normalizeArgument)],
+    command: [relative(executable), ...args.map(normalizePath)],
     stdout: {
       path: relative(stdoutPath),
       bytes: Buffer.byteLength(stdout, "utf8"),
@@ -182,111 +96,43 @@ function retainBuildFailure(result, buildStartedAt) {
   return { manifestPath, manifest };
 }
 
-function createEvidence() {
-  for (const filePath of [artifactPath, consoleArtifactPath]) {
-    assert.ok(fs.existsSync(filePath) && fs.statSync(filePath).isFile(), `共同宿主产物不存在：${filePath}`);
+// Prepare and verify inputs independently of every older comparison executable.
+function prepareReferenceSources({ checkOnly }) {
+  ensureToolDependencies(checkOnly);
+  ensureIsolatedGodotJsModule(checkOnly);
+  ensureGodotJsModuleJunction(checkOnly);
+  ensureGodotJsRuntimeBundles(checkOnly);
+  const baselines = verifySourceBaselines();
+  const patch = ensureGdextensionMethodBindReleaseArgumentTypesPatch({ apply: !checkOnly });
+  // This checkout also carries local platform fixes. Include their real bytes in
+  // qualification so an unrelated change cannot reuse a previous host receipt.
+  const changed = git(godotSourceDir, ["diff", "HEAD", "--name-only", "-z"]).split("\0").filter(Boolean);
+  const sourceFiles = [
+    "version.py", "SConstruct", "core/object/object.h", "core/object/object.cpp",
+    "core/object/method_bind.h", "core/extension/gdextension.h", gdextensionMethodBindSourceRelativePath,
+    ...changed,
+  ].map(name => path.join(godotSourceDir, name));
+  const pinnedFiles = git(godotJsSourceDir, ["ls-files", "--stage", "-z"]).split("\0").filter(Boolean);
+  for (const record of pinnedFiles) {
+    const [mode, name] = [record.slice(0, 6), record.slice(record.indexOf("\t") + 1)];
+    if (mode === "160000" || name.split("/").includes("node_modules")) continue;
+    assert.equal(sha256(path.join(isolatedGodotJsModuleDir, name)), sha256(path.join(godotJsSourceDir, name)),
+      "Staged GodotJS source differs from its pinned checkout: " + name);
   }
-  const inputs = collectInputFiles().map(filePath => ({
-    path: inputRelative(filePath),
-    bytes: fs.statSync(filePath).size,
-    sha256: sha256(filePath),
-  }));
-  const inputFingerprint = crypto
-    .createHash("sha256")
-    .update(inputs.map(input => `${input.path}\0${input.sha256}\n`).join(""))
-    .digest("hex");
-  const typedHostAbiPath = path.join(
-    root,
-    "native",
-    "godottsx_runtime",
-    "core",
-    "godottsx_engine_typed_host_abi.h",
-  );
-  const objectHostAbiPath = path.join(
-    root,
-    "native",
-    "godottsx_runtime",
-    "core",
-    "godottsx_engine_object_host_abi.h",
-  );
+  const files = [...new Set([__filename, gdextensionMethodBindPatchPath, ...sourceFiles,
+    ...collectRegularFiles(isolatedGodotJsModuleDir).filter(file => !inputRelative(file).startsWith("godotjs-module/v8/"))])];
   return {
-    schemaVersion: 1,
-    kind: "godottsx-windows-v8-canonical-common-host-build",
-    platform: "windows",
-    target: COMMON_HOST_TARGET,
-    arch: "x86_64",
-    d3d12: false,
-    pathOverridesEnabled: true,
-    extraSuffix: EXTRA_SUFFIX,
-    godotSourceHead: baselines.godotHead,
-    godotJsSourceCommit: baselines.godotJsHead,
-    godotJsOrigin: baselines.godotJsOrigin,
-    godotJsModuleEnabled: true,
-    godotJsUseTypescript: false,
-    godotJsSkipJsRuntime: true,
-    godotJsRuntimeBuild: {
-      packageManager: "pnpm@10.11.0",
-      executable: relative(pinnedPnpmPath),
-      generatedBeforeScons: true,
-      requiredOutputs: godotJsRuntimeBundlePaths().map(relative),
-    },
-    engineTypedHostModuleEnabled: true,
-    engineTypedHostAbiSha256: sha256(typedHostAbiPath),
-    engineObjectHostAbiSha256: sha256(objectHostAbiPath),
-    compatibilityPatches: {
-      gdextensionMethodBindReleaseArgumentTypes: structuredClone(gdextensionMethodBindPatch),
-    },
-    typedHostModule: relative(typedHostModuleDir),
-    godotJsModule: {
-      junctionPath: relative(godotJsModuleDir),
-      realPath: relative(fs.realpathSync(godotJsModuleDir)),
-      sourceCommit: baselines.godotJsHead,
-    },
-    artifact: relative(artifactPath),
-    artifactBytes: fs.statSync(artifactPath).size,
-    artifactSha256: sha256(artifactPath),
-    consoleArtifact: relative(consoleArtifactPath),
-    consoleArtifactBytes: fs.statSync(consoleArtifactPath).size,
-    consoleArtifactSha256: sha256(consoleArtifactPath),
-    inputFingerprint,
-    inputs,
-    command: [relative(pythonPath), ...buildArguments.map(normalizeArgument)],
-    jobs: options.jobs,
+    godotSourceHead: baselines.godotHead, godotJsSourceCommit: baselines.godotJsHead,
+    godotJsOrigin: baselines.godotJsOrigin, godotJsModuleEnabled: true, godotJsUseTypescript: false,
+    godotJsSkipJsRuntime: true, pathOverridesEnabled: true, engineTypedHostModuleEnabled: false,
+    compatibilityPatches: { gdextensionMethodBindReleaseArgumentTypes: patch },
+    modifiedGodotSources: changed.sort(),
+    godotJsModule: { junctionPath: relative(godotJsModuleDir) },
+    godotJsRuntimeBuild: { packageManager: "pnpm@10.11.0", executable: relative(pinnedPnpmPath),
+      generatedBeforeScons: true, requiredOutputs: godotJsRuntimeBundlePaths().map(relative) },
+    inputs: files.map(file => ({ path: inputRelative(file), sha256: sha256(file), bytes: fs.statSync(file).size }))
+      .sort((a, b) => a.path.localeCompare(b.path)),
   };
-}
-
-function collectInputFiles() {
-  const typedHostFiles = [
-    "SCsub",
-    "config.py",
-    "register_types.cpp",
-    "register_types.h",
-    "engine_typed_host.cpp",
-    "engine_typed_host.h",
-    "engine_object_host.cpp",
-    "engine_object_host.h",
-  ].map(name => path.join(typedHostModuleDir, name));
-  const godotJsFiles = collectRegularFiles(isolatedGodotJsModuleDir);
-  const files = [
-    __filename,
-    ...typedHostFiles,
-    ...godotJsFiles,
-    path.join(root, "native/godottsx_runtime/core/godottsx_engine_typed_host_abi.h"),
-    path.join(root, "native/godottsx_runtime/core/godottsx_engine_object_host_abi.h"),
-    path.join(godotSourceDir, "version.py"),
-    path.join(godotSourceDir, "SConstruct"),
-    path.join(godotSourceDir, "core/object/object.h"),
-    path.join(godotSourceDir, "core/object/object.cpp"),
-    path.join(godotSourceDir, "core/object/method_bind.h"),
-    path.join(godotSourceDir, "core/extension/gdextension.h"),
-    gdextensionMethodBindSourcePath,
-    gdextensionMethodBindPatchPath,
-  ];
-  for (const filePath of files) {
-    assert.ok(fs.existsSync(filePath) && fs.statSync(filePath).isFile(), `共同宿主输入不存在：${filePath}`);
-  }
-  return [...new Set(files.map(filePath => path.resolve(filePath)))]
-    .sort((left, right) => inputRelative(left).localeCompare(inputRelative(right)));
 }
 
 function collectRegularFiles(directory) {
@@ -315,9 +161,9 @@ function collectRegularFiles(directory) {
   return results;
 }
 
-function ensureToolDependencies() {
+function ensureToolDependencies(checkOnly) {
   if (!fs.existsSync(godotJsSourceDir)) {
-    assert.equal(options.checkOnly, false, "GodotJS 锁定源码缺失；check 模式禁止联网或创建依赖");
+    assert.equal(checkOnly, false, "GodotJS 锁定源码缺失；check 模式禁止联网或创建依赖");
     fs.mkdirSync(path.dirname(godotJsSourceDir), { recursive: true });
     runExternal("git", ["clone", "--no-checkout", GODOTJS_ORIGIN, godotJsSourceDir], root, "GodotJS 锁定源码克隆");
     runExternal("git", ["-C", godotJsSourceDir, "config", "core.autocrlf", "false"], root, "GodotJS 行尾配置");
@@ -327,7 +173,7 @@ function ensureToolDependencies() {
   assert.equal(git(godotJsSourceDir, ["remote", "get-url", "origin"]), GODOTJS_ORIGIN, "GodotJS source origin");
 
   if (!fs.existsSync(pinnedPnpmPath)) {
-    assert.equal(options.checkOnly, false, "pnpm@10.11.0 缺失；check 模式禁止联网或创建依赖");
+    assert.equal(checkOnly, false, "pnpm@10.11.0 缺失；check 模式禁止联网或创建依赖");
     fs.mkdirSync(path.dirname(path.dirname(path.dirname(pinnedPnpmPath))), { recursive: true });
     const npmExecPath = process.env.npm_execpath;
     assert.ok(
@@ -358,9 +204,9 @@ function ensureToolDependencies() {
   assert.equal(pinnedPnpmPackage.version, "10.11.0", "锁定 pnpm 版本");
 }
 
-function ensureGodotJsModuleJunction() {
+function ensureGodotJsModuleJunction(checkOnly) {
   if (fs.existsSync(godotJsModuleDir)) return;
-  assert.equal(options.checkOnly, false, "Godot modules/GodotJS junction 缺失；check 模式禁止创建");
+  assert.equal(checkOnly, false, "Godot modules/GodotJS junction 缺失；check 模式禁止创建");
   fs.symlinkSync(isolatedGodotJsModuleDir, godotJsModuleDir, "junction");
 }
 
@@ -380,9 +226,9 @@ function runExternal(executable, args, cwd, label) {
 // GodotJS 原始 checkout 必须保持 clean。共同宿主编译使用生成型隔离副本，
 // 让 SCons 缓存和中间文件不污染锁定源码。这里只在目标完全缺失时创建；
 // 已存在的隔离副本不自动删除或覆盖，避免隐藏本地构建输入变化。
-function ensureIsolatedGodotJsModule() {
+function ensureIsolatedGodotJsModule(checkOnly) {
   if (fs.existsSync(isolatedGodotJsModuleDir)) return;
-  assert.equal(options.checkOnly, false, "GodotJS 隔离源码副本缺失；check 模式禁止创建");
+  assert.equal(checkOnly, false, "GodotJS 隔离源码副本缺失；check 模式禁止创建");
   const godotJsHead = git(godotJsSourceDir, ["rev-parse", "HEAD"]);
   assert.equal(godotJsHead, GODOTJS_SHA, "GodotJS source HEAD before isolated copy");
   assert.equal(
@@ -430,11 +276,11 @@ function godotJsRuntimeBundlePaths() {
   ].map(name => path.join(isolatedGodotJsModuleDir, "scripts", "out", name));
 }
 
-function ensureGodotJsRuntimeBundles() {
+function ensureGodotJsRuntimeBundles(checkOnly) {
   const outputs = godotJsRuntimeBundlePaths();
   if (outputs.every(filePath => fs.existsSync(filePath) && fs.statSync(filePath).isFile())) return;
   assert.equal(
-    options.checkOnly,
+    checkOnly,
     false,
     "GodotJS scripts/out 缺失；check 模式禁止生成，请先执行共同宿主正向构建",
   );
@@ -566,33 +412,6 @@ function git(worktree, args) {
   return String(result.stdout || "").trim();
 }
 
-function parseArgs(argv) {
-  const parsed = {
-    checkOnly: false,
-    jobs: Number(process.env.GODOTTSX_WINDOWS_V8_COMMON_HOST_BUILD_JOBS || 1),
-  };
-  for (let index = 0; index < argv.length; index += 1) {
-    const argument = argv[index];
-    if (argument === "--check") parsed.checkOnly = true;
-    else if (argument.startsWith("--jobs=")) parsed.jobs = Number(argument.slice("--jobs=".length));
-    else throw new Error(`未知参数：${argument}`);
-  }
-  assert.ok(Number.isSafeInteger(parsed.jobs) && parsed.jobs >= 1 && parsed.jobs <= 12, "--jobs 必须是 1 至 12 的整数");
-  return parsed;
-}
-
-function resolvePython() {
-  const candidates = [
-    process.env.PYTHON,
-    path.join(root, ".tools", "py-scons", "Scripts", "python.exe"),
-    "python.exe",
-    "python",
-  ].filter(Boolean);
-  const selected = candidates.find(candidate => !path.isAbsolute(candidate) || fs.existsSync(candidate));
-  if (!selected) throw new Error("未找到可运行 SCons 的 Python。");
-  return selected;
-}
-
 function readJson(filePath, label) {
   try {
     return JSON.parse(fs.readFileSync(filePath, "utf8"));
@@ -623,14 +442,19 @@ function relative(filePath) {
   return value.startsWith("..") ? normalizePath(absolute) : normalizePath(value);
 }
 
-function normalizeArgument(value) {
-  return normalizePath(String(value));
-}
-
 function normalizePath(value) {
   return String(value).replace(/\\/gu, "/");
 }
 
 function normalizeComparable(value) {
   return normalizePath(path.resolve(value)).toLowerCase();
+}
+
+module.exports = { prepareReferenceSources, retainBuildFailure };
+
+// The two public entry points select the same GodotJS-only build.
+if (require.main === module) {
+  const builder = require("./build-common-host-shared-v8.cjs");
+  try { builder.main(builder.parseArgs(process.argv.slice(2))); }
+  catch (error) { console.error(error.stack || String(error)); process.exitCode = 1; }
 }

@@ -20,7 +20,7 @@ assert.ok(rendered.includes("V8_ENABLE_SANDBOX"));
 assert.ok(rendered.includes("/std:c++20"));
 assert.ok(rendered.includes("BUILDING_V8_SHARED"));
 assert.ok(rendered.includes("effectiveCppDefines"));
-assert.ok(rendered.includes("env['PROGSUFFIX']"));
+assert.ok(rendered.includes("PROGSUFFIX_WRAP") && rendered.includes("Unexpected comparison program suffix"));
 assert.ok(!rendered.includes("env['OBJSUFFIX'] ="));
 assert.ok(rendered.includes("tests=no") || rendered.includes("env['tests']"));
 assert.ok(builder.artifactPath.endsWith(".v8136shared.exe"));
@@ -29,7 +29,7 @@ const renderedConfig = builder.renderConfig(fs.readFileSync(path.join(original, 
 assert.ok(renderedConfig.includes("private_paths"));
 assert.ok(renderedConfig.includes("env['CPPPATH']"));
 const sha = value => crypto.createHash("sha256").update(value).digest("hex");
-const manifestPath = path.join(root, ".generated-checks/godotjs-shared-v8-module/source-manifest.json");
+const manifestPath = builder.manifestPath;
 const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
 let codeCount = 0;
 for (const file of manifest.files) {

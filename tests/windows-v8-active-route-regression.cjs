@@ -237,10 +237,9 @@ function validateDefaultTestScope() {
 
 function validateCurrentObjectHostSourceClosure() {
   const runtimeSources = read("native/godottsx_runtime/build/scons/runtime_sources.py");
-  const engineModule = read("native/godottsx_engine_typed_host/SCsub");
   const buildTool = read("tools/native-runtime-build-toolchain/build-windows-v8.cjs");
   const buildDescriptor = read("tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
-  const workload = readJson("tools/windows-v8-canonical-commercial/workload-contract.json");
+  const workload = readJson("tools/windows-v8-canonical-commercial/workload-contract-public-gdextension.json");
 
   for (const source of [
     "core/godottsx_engine_object_host_client.cpp",
@@ -249,9 +248,10 @@ function validateCurrentObjectHostSourceClosure() {
   ]) {
     assert.match(runtimeSources, new RegExp(escapeRegExp(source)));
   }
-  assert.match(engineModule, /engine_object_host\.cpp/u);
+  assert.match(runtimeSources, /core\/godottsx_engine_typed_host_client\.cpp/u);
   assert.match(buildDescriptor, /lifetimeBackend: "public-gdextension-v1"/u);
-  assert.equal(workload.runtime.lifetimeBackend, "engine-object-host-v1");
+  assert.equal(workload.runtime.lifetimeBackend, "public-gdextension-v1");
+  assert.equal(workload.runtime.typedHostMode, "public-gdextension");
   assert.equal(workload.sampling.singleFormalProcessPerEngine, true);
   assert.equal(workload.sampling.rawTimingRequired, true);
   assert.equal(workload.sampling.requireArtifactProvenance, true);
@@ -295,8 +295,10 @@ function validateFormalBenchmarkRouteClosure() {
   assert.match(admissionSource, /inspectCanonicalAdmission\(options\)/);
   assert.doesNotMatch(admissionSource, /runWindowsBenchmark\(|runCommonHostMechanisms\(/);
   const inspectSource = canonicalEntrySource.slice(canonicalEntrySource.indexOf("function inspectCanonicalAdmission("));
-  assert.ok(inspectSource.indexOf("validate-windows-stage.cjs") < inspectSource.indexOf("validateCommonHostFreshness("),
-    "仍必须先验证选定的四产物，再验证共同宿主");
+  assert.ok(inspectSource.indexOf("captureRuntime(") >= 0 &&
+    inspectSource.indexOf("assertNativeRuntimeArtifactFresh(") > inspectSource.indexOf("captureRuntime(") &&
+    inspectSource.indexOf("assertNativeRuntimeArtifactFresh(") < inspectSource.indexOf("validateCommonHostFreshness("),
+    "先验证所选发版库和探针库，再验证对比宿主");
   assert.ok(inspectSource.indexOf("validateCommonHostFreshness(") < inspectSource.indexOf("captureV8BuildVersions("),
     "版本资格必须建立在已经验证的宿主与 Runtime 产物上");
 
@@ -402,7 +404,6 @@ function validateRejectedRouteResidue() {
   }
 
   const activeImplementationRoots = [
-    "native/godottsx_engine_typed_host",
     "native/godottsx_runtime/core",
     "native/godottsx_runtime/backends/v8",
     "native/godottsx_runtime/build",
