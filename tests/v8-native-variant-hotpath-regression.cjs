@@ -128,7 +128,9 @@ assert.match(typedHeader, /enum class V8ScalarConversionStatus/);
 assert.match(typedHeader, /try_v8_scalar_value_to_godot_variant\s*\(/);
 assert.match(typedHeader, /try_godot_scalar_variant_to_v8_value\s*\(/);
 
-const scalarInput = functionBody(typedSource, "try_v8_scalar_value_to_godot_variant");
+const scalarEntry = functionBody(typedSource, "try_v8_scalar_value_to_godot_variant");
+assert.match(scalarEntry, /return\s+convert_v8_scalar_to_variant_sink\s*\(/);
+const scalarInput = functionBody(typedSource, "convert_v8_scalar_to_variant_sink");
 for (const predicate of ["IsUndefined", "IsNull", "IsBoolean", "IsBigInt", "IsNumber", "IsString"]) {
   assert.match(scalarInput, new RegExp(`\\b${predicate}\\s*\\(`));
 }
@@ -220,10 +222,12 @@ assert.match(
   /packed_get_typed<ExpectedType>\s*\(/,
 );
 const packedSetCallback = functionBody(methodsSource, "packed_set_callback");
-assert.match(packedSetCallback, /convert_packed_input_typed<ExpectedType>\s*\(/);
+const receiverConversion = functionBody(methodsSource, "convert_packed_input_typed_for_receiver");
+assert.match(receiverConversion, /return\s+convert_packed_input_typed<ExpectedType>\s*\([^;]*?\)\s*&&\s*validate_container_receiver_after_input\s*\(/);
+assert.match(packedSetCallback, /convert_packed_input_typed_for_receiver<ExpectedType>\s*\(/);
 assert.match(packedSetCallback, /packed_set_typed<ExpectedType>\s*\(/);
 const packedPushCallback = functionBody(methodsSource, "packed_push_callback");
-assert.match(packedPushCallback, /convert_packed_input_typed<ExpectedType>\s*\(/);
+assert.match(packedPushCallback, /convert_packed_input_typed_for_receiver<ExpectedType>\s*\(/);
 assert.match(packedPushCallback, /packed_push_one_typed<ExpectedType>\s*\(/);
 assert.match(packedPushCallback, /packed_push_all_typed<ExpectedType>\s*\(/);
 assert.match(
