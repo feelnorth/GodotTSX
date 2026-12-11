@@ -28190,3 +28190,7 @@ P9 `7fe40b33`、P8 `c1294cdd` 和 P7 `dcfbefd4` 共同进入一次原生重编�
 GodotJS 通过 9 项业务及对象生命周期检查，四份 Windows GDExtension 运行时和 GodotJS 均实测报告 V8 13.6.233.17。speed release 准入完成 10 次非计时启动检查，正式进程数和采样数均为 0。随后删除旧 GodotTSX 引擎模块的 8 个跟踪文件。产品验证继续使用官方 Godot 宿主。
 
 `d6662409` 等历史正式结果使用另一个双模块宿主 `b6c6efe7…`。新旧宿主的正式结果不能直接比较。E1 正式运行待准入审核和 R3。[D 批交审记录](../../fix-batch-d-admission-2026-12-10.md)
+
+### 93.351（2026-12-11，headless 帧时间的测量下限）
+
+C 批 E4 的 shipping 帧间隔和 D 批 P7 最初的 6.90 ms 读数受 Godot headless 帧休眠影响。无窗口可绘制时，`OS::add_frame_delay` 按 `application/run/low_processor_mode_sleep_usec` 补足帧间隔，默认值为 6,900 µs。落在该下限的样本只能说明工作在约 6.9 ms 内完成。P7 与 E7 的复测夹具将其设为 0，并同时记录 Main 到 Finish 的回调区间和相邻两帧的启动间隔。[原 E4 测量](../../fix-batch-c-report-2026-12-09.md) · [复测夹具](../../tests/fixtures/v8-query-benchmark/driver.gd)

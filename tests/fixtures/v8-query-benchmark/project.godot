@@ -2,6 +2,7 @@ config_version=5
 [application]
 config/name="Scalar queries"
 run/main_scene="res://main.tscn"
+run/low_processor_mode_sleep_usec=0
 [display]
 window/vsync/vsync_mode=0
 [rendering]

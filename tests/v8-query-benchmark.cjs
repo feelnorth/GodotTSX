@@ -4,17 +4,20 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { createHash } = require("node:crypto");
-const { spawnSync } = require("node:child_process");
+const { execFileSync, spawnSync } = require("node:child_process");
 const { inspectCurrentValidationHost } = require("./helpers/v8-validation-host.cjs");
 const { inspectOfficialWindowsTemplate } = require("../tools/windows-v8-public-gdextension/verify-official-template.cjs");
 const { runBundleOnce, runExportWindows, syncBinariesAndEditor } = require("../tools/godottsx-cli/godottsx-cli.cjs");
 const { windowsV8RuntimeArtifactDefinition, windowsV8RuntimeBuildInputPaths, assertNativeRuntimeArtifactProvenance } =
   require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
+const { installWindowsEmbeddedRuntime, listPckEntries } = require("./helpers/windows-embedded-runtime.cjs");
 const root = path.resolve(__dirname, "..");
 const [profile, flavor] = process.argv.slice(2);
-assert.ok(["compact", "speed"].includes(profile) && ["release", "shipping", "probes"].includes(flavor),
+const frameProject = process.argv.includes("--frame-project");
+assert.ok(["compact", "speed"].includes(profile) && (["release", "shipping", "probes"].includes(flavor) ||
+  (flavor === "template" && frameProject && process.argv.includes("--prepare-only"))),
   "Usage: node tests/v8-query-benchmark.cjs compact|speed release|shipping|probes [--prepare-only|--measure-only]");
-const base = path.join(root, ".generated-checks/v8-query-benchmark", profile + "-" + flavor);
+const base = path.join(root, ".generated-checks", frameProject ? "v8-frame-dispatch/projects" : "v8-query-benchmark", profile + "-" + flavor);
 const project = path.join(base, "project"), shipping = flavor === "shipping";
 const hash = file => createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 // The SDK also provides same-spelling property helper functions. For these
@@ -79,6 +82,29 @@ function probeSource() {
 async function prepare() {
   fs.cpSync(path.join(__dirname, "fixtures/v8-query-benchmark"), project, { recursive: true });
   fs.writeFileSync(path.join(project, "QueryBench.ts"), probeSource());
+  const frameLayers = [
+    ["empty", "FrameEmpty", ""],
+    ["increment", "FrameIncrement", "this.sum += 1;"],
+    ["native", "FrameNative", "this.getNativeNode<Node3D>();"],
+    ["gdscript", "FrameReference", null],
+  ];
+  for (const [layer, className, body] of frameLayers) {
+    const file = className + (body === null ? ".gd" : ".ts");
+    const script = body === null ? [
+      "extends Node3D", "var sum := 0", "func _process(_delta: float) -> void:", "\tsum += get_process_priority()",
+      "func readSum() -> int:", "\treturn sum",
+    ] : [
+      'import { gdclass, GodotBehaviour, Node3D } from "godottsx/godot";',
+      '@gdclass({ name: "' + className + '", base: "Node3D" })',
+      "export class " + className + " extends GodotBehaviour<Node3D> {", "  private sum = 0;",
+      "  _process(_delta: number): void { " + body + " }", "  readSum(): number { return this.sum; }", "}",
+    ];
+    fs.writeFileSync(path.join(project, file), script.join("\n") + "\n");
+    fs.writeFileSync(path.join(project, "frame_" + layer + ".tscn"), [
+      "[gd_scene load_steps=2 format=3]", '[ext_resource type="Script" path="res://' + file + '" id="1"]',
+      '[node name="Model" type="Node3D"]', "process_priority = 7", 'script = ExtResource("1")', "",
+    ].join("\n"));
+  }
   const manifest = "addons/godottsx_runtime/godottsx_runtime.gdextension";
   fs.mkdirSync(path.dirname(path.join(project, manifest)), { recursive: true });
   fs.copyFileSync(path.join(root, "godot-js-bridge-demo", manifest), path.join(project, manifest));
@@ -92,10 +118,30 @@ async function prepare() {
     const audit = JSON.parse(fs.readFileSync(path.join(project, ".godottsx/aot-audit-report.json"), "utf8"));
     assert.equal(audit.summary.promotedGdClassCount, 0);
   } else {
-    await runBundleOnce(project, { profile, release: false, sourcemap: true, silent: true });
+    const exportTemplate = flavor === "template";
+    await runBundleOnce(project, { profile, release: exportTemplate, sourcemap: !exportTemplate, silent: true });
     const loaded = path.join(project, "addons/godottsx_runtime/bin/windows/debug/godottsx_runtime.dll");
     if (probes) for (const suffix of ["", ".provenance.json"]) fs.copyFileSync(dll.artifactPath + suffix, loaded + suffix);
     assert.equal(hash(loaded), proof.artifactSha256);
+    if (exportTemplate) {
+      const game = path.join(base, "game");
+      fs.mkdirSync(game, { recursive: true });
+      const preset = fs.readFileSync(path.join(root, "godot-js-bridge-demo/export_presets.cfg"), "utf8")
+        .replace('include_filter="addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"',
+          'include_filter="bundle/**,*.ts,addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"');
+      fs.writeFileSync(path.join(project, "export_presets.cfg"), preset);
+      for (const args of [["--editor", "--import"], ["--export-release", "Windows Embedded JS", path.join(game, "Queries.exe")]]) {
+        const output = execFileSync(editor.realPath, ["--headless", "--path", project, ...args], {
+          cwd: project, encoding: "utf8", windowsHide: true, timeout: 300000,
+        });
+        assert.doesNotMatch(output, /SCRIPT ERROR:|ERROR:/);
+      }
+      assert.equal(hash(path.join(game, "Queries.exe")), template.sha256);
+      const selected = installWindowsEmbeddedRuntime(project, game);
+      assert.equal(selected.sha256, proof.artifactSha256);
+      const packed = listPckEntries(path.join(game, "Queries.pck"));
+      assert.ok(packed.some(entry => entry.path === "bundle/entry.js"), "release bundle absent from PCK");
+    }
   }
   fs.writeFileSync(path.join(base, "input.json"), JSON.stringify({ artifact: proof.artifactSha256, code: probeSource() }));
 }
@@ -124,6 +170,8 @@ async function main() {
     assert.equal(sample.first.length, 48);
     assert.ok(sample.rounds.length === 9 && sample.rounds.every(row => row.length === 4));
     assert.ok(sample.intervals.length === 180 && sample.intervals.every(n => n > 0));
+    assert.equal(sample.headlessSleepUsec, 0);
+    assert.equal(sample.callbackUsec.length, 180);
     for (const trait of sample.traits) {
       assert.equal(trait.length, 0);
       assert.equal(trait.prototype, false);
