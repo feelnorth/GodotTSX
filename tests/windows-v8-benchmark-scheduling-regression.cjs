@@ -282,7 +282,7 @@ assert.throws(
 
 const source = fs.readFileSync(reportWriterPath, "utf8");
 assert.match(source, /const scheduling = validateBenchmarkSchedulingEvidence\(/u);
-assert.match(source, /\n\s+scheduling,\n\s+runBoundary,/u);
+assert.match(source, /\n\s+scheduling,\r?\n\s+runBoundary,/u);
 assert.match(source, /validateBenchmarkSchedulingEvidence\(value\.scheduling,/u);
 assert.match(
   source,

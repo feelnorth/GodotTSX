@@ -7,6 +7,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { observedWindowsJob, recordJobExit, spawnWithLogs } = require("./process-observation.cjs");
 
 const PRIORITY_CLASSES = new Set([
   "Idle",
@@ -547,11 +548,14 @@ function runWindowsJobContainedProcessSync(options, policy) {
     "Windows supervisor process timeout exceeds safe integer range",
   );
   const rawPipeName = `godottsx-benchmark-${process.pid}-${crypto.randomBytes(16).toString("hex")}`;
+  const observation = observedWindowsJob.getStore();
+  const exitFile = observation && path.join(observation.directory, "job-root-exit.json");
   const spec = Buffer.from(JSON.stringify({
     commandLine,
     workingDirectory: path.resolve(options.cwd || process.cwd()),
     rawSamplePath: path.resolve(options.rawSamplePath),
     attestationTimeoutMilliseconds: timeoutMs,
+    processObservationFile: exitFile,
   }), "utf8").toString("base64");
   const evidenceDirectory = fs.mkdtempSync(
     path.join(os.tmpdir(), "godottsx-windows-job-evidence-"),
@@ -561,7 +565,8 @@ function runWindowsJobContainedProcessSync(options, policy) {
   let result;
   let operationError;
   try {
-    result = childProcess.spawnSync(
+    const spawn = observation ? spawnWithLogs.bind(null, observation.directory) : childProcess.spawnSync;
+    result = spawn(
       "powershell.exe",
       [
         "-NoProfile",
@@ -594,6 +599,7 @@ function runWindowsJobContainedProcessSync(options, policy) {
     } catch (error) {
       jobEvidenceError = error;
     }
+    if (observation) recordJobExit(observation.launch, options, result, exitFile, evidence?.job.root);
     if (jobEvidenceError && result.error) {
       result.jobEvidenceError = jobEvidenceError;
       result.error.jobEvidenceError = jobEvidenceError;

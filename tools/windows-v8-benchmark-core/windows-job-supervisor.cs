@@ -309,7 +309,8 @@ namespace GodotTSX.WindowsBenchmark
             string evidenceKeyBase64,
             string canonicalRawPath,
             string rawPipeName,
-            int timeoutMilliseconds)
+            int timeoutMilliseconds,
+            string processObservationFile = null)
         {
             ValidateRunArguments(
                 commandLine,
@@ -494,6 +495,11 @@ namespace GodotTSX.WindowsBenchmark
 
                 if (process.hProcess != IntPtr.Zero)
                 {
+                    if (!String.IsNullOrEmpty(processObservationFile))
+                    {
+                        try { WriteProcessObservation(processObservationFile, process); }
+                        catch (Exception ex) { Console.Error.WriteLine("Job root exit observation: " + ex.Message); }
+                    }
                     CloseHandle(process.hProcess);
                 }
 
@@ -727,6 +733,30 @@ namespace GodotTSX.WindowsBenchmark
             {
                 Marshal.FreeHGlobal(pointer);
             }
+        }
+
+        // The PowerShell supervisor reports its own failure code. Keep the
+        // game's status and timestamps while we still own its original handle.
+        private static void WriteProcessObservation(string file, ProcessInformation process)
+        {
+            using (EventWaitHandle exited = new EventWaitHandle(false, EventResetMode.ManualReset))
+            {
+                exited.SafeWaitHandle = new SafeWaitHandle(process.hProcess, false);
+                if (!exited.WaitOne(5000)) throw new TimeoutException("Root process has not exited");
+            }
+            uint code;
+            NativeFileTime started, ended, kernel, user;
+            if (!GetExitCodeProcess(process.hProcess, out code)) ThrowLastWin32("GetExitCodeProcess");
+            if (!GetProcessTimes(process.hProcess, out started, out ended, out kernel, out user))
+                ThrowLastWin32("GetProcessTimes");
+            var observation = new {
+                pid = process.dwProcessId, exitCode = code,
+                startedAt = DateTime.FromFileTimeUtc((long)CombineFileTime(started)).ToString("o"),
+                endedAt = DateTime.FromFileTimeUtc((long)CombineFileTime(ended)).ToString("o")
+            };
+            using (FileStream stream = new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.Read))
+            using (StreamWriter writer = new StreamWriter(stream, new UTF8Encoding(false)))
+                writer.Write(CreateJsonSerializer().Serialize(observation));
         }
 
         private static RootIdentity CaptureRootIdentity(ProcessInformation process)

@@ -19,6 +19,7 @@ const { normalizeV8VersionTag, validateCanonicalCommercialReport } = require("./
 const { captureV8BuildVersions, COMMON_HOST_BUILD_TYPE, inspectCanonicalAdmission } = require("./run-common-host-mechanisms.cjs");
 const { artifactPath: host, provenancePath } = require("./build-common-host-shared-v8.cjs");
 const { defaultEditor, inspect } = require("../windows-v8-public-gdextension/official-godot-receipts.cjs");
+const { observeDirectProcess, observeScheduledJob } = require("../windows-v8-benchmark-core/process-observation.cjs");
 const { windowsV8RuntimeArtifactDefinition, assertNativeRuntimeArtifactProvenance, windowsV8RuntimeBuildInputPaths } =
   require("../native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 const root = path.resolve(__dirname, "../..");
@@ -76,7 +77,7 @@ function verifiedInputs() {
     inputFingerprint:source.inputFingerprint,hostSha256:comparison.artifactSha256,versions};
 }
 
-function runPackage(dir, mode, file) {
+function runPackage(dir, mode, file, launch) {
   const exe = path.join(dir, "ShippingCase.exe");
   const policy = resolveWindowsSchedulingPolicy();
   const env = buildStartupEnvironment("godottsx", file, process.env, {
@@ -87,7 +88,9 @@ function runPackage(dir, mode, file) {
   });
   prepareStartupEnvironment(env, "godottsx");
   const options = { cwd: dir, windowsHide: true, encoding: "utf8", timeout: 300000, env };
-  const run = spawnSync(exe, ["--headless"], options);
+  const run = launch
+    ? observeDirectProcess(launch, path.dirname(file), exe, ["--headless"], options)
+    : spawnSync(exe, ["--headless"], options);
   fs.writeFileSync(file+".log",(run.stdout||"")+(run.stderr||""),{flag:"wx"});
   assert.ifError(run.error);
   assert.equal(run.status,0,file+".log");
@@ -178,15 +181,20 @@ function loadReleaseReferences(releaseRun, plan, admission, hostSha256) {
   return plan.slots.map(({processIndex}) => {
     const pair = canonical.processPairs.find(p => p.processIndex === processIndex);
     const paths = deriveBenchmarkArtifactPaths(path.join(releaseRun, "slot-" + processIndex, "godottsx", "sample.json"));
-    const proof = validateBenchmarkProvenanceArtifact(paths.outputPath, "godottsx", processIndex);
+    // These slots have already finished. Bind their four retained files to that
+    // run's report while verifying the recorded boundary and its actual inputs.
+    const proof = validateBenchmarkProvenanceArtifact(paths.outputPath, "godottsx", processIndex, {
+      requireCurrentWorktree: false,
+    });
+    for (const [kind, capture] of Object.entries(proof.captures)) {
+      assert.equal(capture.sha256, pair.sourceEvidence.godottsx[kind].sha256, "release " + kind + " slot " + processIndex);
+    }
     assert.equal(proof.details.executable.sha256, hostSha256);
     assert.equal(proof.details.runtimeArtifact.sha256, runtime.artifactSha256);
-    const sha256 = hash(paths.rawSamplePath);
-    assert.equal(sha256, pair.sourceEvidence.godottsx.rawSample.sha256);
-    const raw = read(paths.rawSamplePath);
+    const raw = proof.rawSample;
     assert.equal(raw.buildType, COMMON_HOST_BUILD_TYPE);
     checkBusinessRounds(raw);
-    return {raw, sha256, path: rel(paths.rawSamplePath)};
+    return {raw, sha256: proof.captures.rawSample.sha256, path: rel(paths.rawSamplePath)};
   });
 }
 
@@ -253,13 +261,28 @@ function checkAdmission(receiptFile) {
   return receipt;
 }
 
-function formal(receiptFile, releaseRun) {
-  const receipt = checkAdmission(receiptFile);
-  const game = path.resolve(root, receipt.gameDir);
+function withFailureRecord(runRoot, record, execute) {
+  const progress = { active: null };
+  try {
+    return execute(progress);
+  } catch (error) {
+    write(path.join(runRoot, "failure.json"), { ...record, active: progress.active, error: String(error), completed: false });
+    throw error;
+  }
+}
+
+function inspectReleaseRun(receipt, releaseRun) {
   const releaseAdmission = inspectCanonicalAdmission({ bindingProfile: "speed", typedHostMode: "public-gdextension" });
   assert.equal(releaseAdmission.preSamplingVersionQualified, true);
   const plan = createBenchmarkRunPlan({ outputRoot: base, runId: "formal-" + path.basename(releaseRun) });
   const releaseInputs = loadReleaseReferences(releaseRun, plan, releaseAdmission, receipt.inputs.hostSha256);
+  return { plan, releaseInputs };
+}
+
+function formal(receiptFile, releaseRun) {
+  const receipt = checkAdmission(receiptFile);
+  const game = path.resolve(root, receipt.gameDir);
+  const { plan, releaseInputs } = inspectReleaseRun(receipt, releaseRun);
   fs.mkdirSync(plan.runRoot, { recursive: false });
   const record = {
     title: "shipping 发版对比",
@@ -273,22 +296,23 @@ function formal(receiptFile, releaseRun) {
     launchOrder: plan.slots.map(slot => slot.launchOrder),
     processes: [],
   };
-  let active;
-  try {
+  return withFailureRecord(plan.runRoot, record, progress => {
     for (const slot of plan.slots) {
       for (const engine of slot.launchOrder) {
         const proc = slot.engineProcesses[engine];
-        active = { engine, slot: slot.processIndex, raw: rel(proc.rawSamplePath) };
+        const active = { engine, slot: slot.processIndex, raw: rel(proc.rawSamplePath), launch: {} };
+        progress.active = active;
         fs.mkdirSync(proc.processDir, { recursive: true });
         if (engine === "godotjs") {
-          const result = runGodotJsBenchmark({ ...proc, godotBin: host, buildType: COMMON_HOST_BUILD_TYPE });
+          const result = observeScheduledJob(active.launch, proc.processDir, () =>
+            runGodotJsBenchmark({ ...proc, godotBin: host, buildType: COMMON_HOST_BUILD_TYPE }));
           const proof = validateBenchmarkProvenanceArtifact(result.outputPath, engine, slot.processIndex);
           assert.equal(proof.details.executable.sha256, receipt.inputs.hostSha256);
           assert.equal(normalizeV8VersionTag(result.sample.jsEngineVersion), receipt.inputs.versions.godotjs.version);
           record.processes.push({ ...active, pid: result.sample.processId, sha256: hash(proc.rawSamplePath),
             observedV8: result.sample.jsEngineVersion, provenance: rel(proc.provenancePath) });
         } else {
-          const sample = runPackage(game, "formal", proc.rawSamplePath);
+          const sample = runPackage(game, "formal", proc.rawSamplePath, active.launch);
           const reference = releaseInputs[slot.processIndex - 1];
           compareBusiness(sample, reference.raw);
           record.processes.push({ ...active, pid: sample.processId, sha256: hash(proc.rawSamplePath),
@@ -298,21 +322,22 @@ function formal(receiptFile, releaseRun) {
     }
     verifyPackage(receipt, game);
     writeReport(plan.runRoot, record);
-  } catch (error) {
-    write(path.join(plan.runRoot, "failure.json"), { ...record, active, error: String(error), completed: false });
-    throw error;
-  }
+  });
 }
 async function main(args) {
   fs.mkdirSync(base,{recursive:true});
   if (args.length===1 && args[0]==="--admission") return prepare();
-  if (args.length === 2 && args[0] === "--check-admission") {
+  if ((args.length === 2 || args.length === 3) && args[0] === "--check-admission") {
     const receipt = checkAdmission(path.resolve(args[1]));
     console.log("shipping admission verified: " + receipt.business.length + " business results, 0 formal samples");
+    if (args[2]) {
+      const { releaseInputs } = inspectReleaseRun(receipt, path.resolve(args[2]));
+      console.log("verified " + releaseInputs.length + " retained release slots");
+    }
     return;
   }
-  assert.ok(args.length===3 && args[0]==="--formal","Use --admission, --check-admission <receipt> or --formal <receipt> <completed-release-run>");
+  assert.ok(args.length===3 && args[0]==="--formal","Use --admission, --check-admission <receipt> [completed-release-run] or --formal <receipt> <completed-release-run>");
   return formal(path.resolve(args[1]),path.resolve(args[2]));
 }
-module.exports = { compareBusiness };
+module.exports = { checkAdmission, compareBusiness, runPackage, withFailureRecord };
 if (require.main === module) main(process.argv.slice(2)).catch(error => { console.error(error); process.exitCode = 1; });

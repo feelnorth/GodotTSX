@@ -70,7 +70,7 @@ function schedule() {
   return jobs;
 }
 
-function runProcess(job, output, pilot) {
+function runProcess(job, output, pilot, spawn = spawnSync) {
   const input = launchInput(job.profile, job.mode);
   const id = [job.profile,job.mode,job.layer,job.nodes,job.round,job.enabled].join("-");
   const previousFile = path.join(output, id + ".json");
@@ -80,7 +80,7 @@ function runProcess(job, output, pilot) {
   const destination = interrupted ? fs.mkdtempSync(path.join(output, id + "-continued-")) : output;
   const file = path.join(destination, id + ".json");
   const started = new Date().toISOString();
-  const run = spawnSync(input.exe, input.args, { cwd: input.cwd, windowsHide: true, encoding: "utf8", timeout: 1800000,
+  const run = spawn(input.exe, input.args, { cwd: input.cwd, windowsHide: true, encoding: "utf8", timeout: 1800000,
     env: {...input.env, GODOTTSX_V8_FAST_API:String(job.enabled), GODOTTSX_TEST_QUERY_COUNTS:"0", V8_QUERY_FRAME_ONLY:"1",
       V8_FRAME_NODES:String(job.nodes), V8_FRAME_LAYER:job.layer, V8_QUERY_RESULT:file, V8_FRAME_PILOT:pilot ? "1" : "0"} });
   const log = (run.stdout || "") + (run.stderr || "");
@@ -177,4 +177,5 @@ function main() {
   fs.writeFileSync(path.join(output, "completed.json"), JSON.stringify({processes:jobs.length,pilot,failures}) + "\n");
   if (failures) process.exitCode = 1;
 }
+module.exports = { launchInput, runProcess, schedule };
 if (require.main === module) main();

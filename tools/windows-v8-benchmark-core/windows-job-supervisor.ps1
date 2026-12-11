@@ -65,7 +65,8 @@ try {
     [string]$evidenceKey,
     [string]$spec.rawSamplePath,
     [string]$rawPipeName,
-    [int]$spec.attestationTimeoutMilliseconds
+    [int]$spec.attestationTimeoutMilliseconds,
+    [string]$spec.processObservationFile
   )
   exit $exitCode
 } catch {
