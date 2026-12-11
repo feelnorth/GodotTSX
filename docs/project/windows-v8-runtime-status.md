@@ -28194,3 +28194,7 @@ GodotJS 通过 9 项业务及对象生命周期检查，四份 Windows GDExtensi
 ### 93.351（2026-12-11，headless 帧时间的测量下限）
 
 C 批 E4 的 shipping 帧间隔和 D 批 P7 最初的 6.90 ms 读数受 Godot headless 帧休眠影响。无窗口可绘制时，`OS::add_frame_delay` 按 `application/run/low_processor_mode_sleep_usec` 补足帧间隔，默认值为 6,900 µs。落在该下限的样本只能说明工作在约 6.9 ms 内完成。P7 与 E7 的复测夹具将其设为 0，并同时记录 Main 到 Finish 的回调区间和相邻两帧的启动间隔。[原 E4 测量](../../fix-batch-c-report-2026-12-09.md) · [复测夹具](../../tests/fixtures/v8-query-benchmark/driver.gd)
+
+P7 的 1,000 节点查询场景在 speed shipping 下每个开关状态取 3 个进程、540 帧。Fast API 关闭和开启时，帧间隔 P50 分别为 0.611 和 1.694 ms，同帧 Main 至 Finish 的 P50 分别为 0.601 和 1.678 ms。[四个构建的复测](../../fix-batch-d-admission-followup-2026-12-11.md)
+
+E7 用同一份 speed release DLL 在 1,000 个节点上执行空回调。在短对照中，官方编辑器默认开启 CDP，Main 至 Finish 的中位数为 178.799 ms。临时工程关闭自动 CDP 后为 0.799 ms，官方 release 模板为 0.548 ms，E1 共同宿主为 0.532 ms。Godot 已消费启动参数 `--headless`，编辑器的自动调试判断因而启用了 V8 调试钩子。speed 退回通用派发后，每个回调遍历注册记录表。release 采样的 7,043 个主线程样本中，4,048 个经过 `materialize_fast_script_records`。[开关对照、调用栈及源码位置](../../fix-batch-d-admission-followup-2026-12-11.md)
