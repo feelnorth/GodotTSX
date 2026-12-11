@@ -41,7 +41,8 @@ function profilePackedReturn(scenario, route, count) {
   }
 }
 
-function makeSectionEntry(source, independentOnly = false) {
+function makeSectionEntry(source, mode = "sections") {
+  if (mode === true) mode = "independent";
   const tree = ts.createSourceFile("staged-entry.js", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
   const functions = new Map();
   function collect(node) {
@@ -51,11 +52,20 @@ function makeSectionEntry(source, independentOnly = false) {
   collect(tree);
   const cases = [], declarations = [];
   function add(name, iterations, run, hooks = "") {
-    if (independentOnly && !/^(?:identity|method|dict)\./.test(name)) return;
+    if (mode === "identity" && name !== "identity.getChild") return;
+    if (mode === "independent" && !/^(?:identity|method|dict)\./.test(name)) return;
+    if (mode === "controls" && !name.startsWith("control.")) return;
     cases.push(`{ name: ${JSON.stringify(name)}, iterations: ${iterations}, run: ${run}${hooks} }`);
   }
   add("identity.getChild", 100000, "runObjectIdentityCacheHit");
   add("method.getChildCount", 100000, "runMethodCall");
+  if (mode === "controls") {
+    add("control.jsArithmetic", 1000000, `function(_state, n) {
+      let sum = 1;
+      for (let i = 0; i < n; i++) sum = (Math.imul(sum, 1664525) + 1013904223) | 0;
+      return sum;
+    }`);
+  }
   const dictionary = functions.get("runDictionaryCreateSetGetMutate");
   const brands = /"(?:jsbradge|godottsx)_benchmark_value"/g;
   assert.equal([...dictionary.matchAll(brands)].length, 5);
@@ -107,8 +117,37 @@ function makeSectionEntry(source, independentOnly = false) {
         body = once(body, "const expectedSignals = iterations * spec.operationsPerFrame.signalEmits;", "const expectedSignals = 0;");
       }
       declarations.push(body);
-      add((isFrame ? "frame." : "pipeline.") + selected, iterations, name,
-        `, prepare: prepareCommercial${workload}, cleanup: cleanupCommercial${workload}`);
+      const hooks = `, prepare: prepareCommercial${workload}, cleanup: cleanupCommercial${workload}`;
+      add((isFrame ? "frame." : "pipeline.") + selected, iterations, name, hooks);
+      if (mode === "controls" && selected === "methodCalls") {
+        const calls = "Number(node.getChildCount() === 0) + Number(node.isInsideTree())";
+        add("control.methods512", iterations, name, hooks);
+        for (const [suffix, from, to] of [
+          ["oneReceiver", "const node = state.commercialFrameNodes[index & 511];\n      checksum",
+            "const node = state.commercialFrameNodes[0];\n      checksum"],
+          ["childCount", calls, "Number(node.getChildCount() === 0)"],
+          ["insideTree", calls, "Number(node.isInsideTree())"],
+        ]) {
+          const control = name + "_" + suffix;
+          declarations.push(once(once(body, name + "(", control + "("), from, to));
+          add("control." + suffix, iterations, control, hooks);
+        }
+      }
+      if (mode === "controls" && selected === "dictionaryMutationsPerRound") {
+        add("control.stringKey", iterations, name, hooks);
+        const control = name + "_integer";
+        assert.equal(body.split('"value"').length - 1, 5);
+        declarations.push(once(body, name + "(", control + "(").replaceAll('"value"', "5"));
+        add("control.integerKey", iterations, control, hooks);
+        const mapControl = name + "_map";
+        const mapBody = once(body, "state.commercialDataDictionaries[index % spec.containerGroups]",
+          "state.p11Maps[index % spec.containerGroups]");
+        declarations.push(once(once(mapBody, name + "(", mapControl + "("), 'dictionary.erase("value")', 'dictionary.delete("value")'));
+        add("control.jsMap", iterations, mapControl, `, prepare(s) {
+          prepareCommercialDataPipeline(s);
+          s.p11Maps = Array.from({ length: CANONICAL_COMMERCIAL_WORKLOADS.data_pipeline.containerGroups }, () => new Map());
+        }, cleanup(s) { s.p11Maps = null; cleanupCommercialDataPipeline(s); }`);
+      }
     }
   }
   const start = source.indexOf("  const SCENARIOS = [");

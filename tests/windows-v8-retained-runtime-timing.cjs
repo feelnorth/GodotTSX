@@ -19,7 +19,7 @@ const base = path.join(root, ".generated-checks", workspace);
 const official = path.join(root, ".generated-checks/windows-v8-canonical-commercial/mechanism-runs");
 const oldRun = "windows-v8-canonical-mechanisms-20261128T154225Z-46920";
 const newRun = "d-20261211-speed-release";
-const versions = ["nov28", "98910bff", "e29590f1", "62ddc24b", "957d49c7", "4112da01", "a4716d13", "ac00c3b7", "67ad5a24"];
+const versions = ["nov28", "98910bff", "e29590f1", "62ddc24b", "957d49c7", "4112da01", "a4716d13", "ac00c3b7", "c1294cdd", "67ad5a24"];
 const retained = {
   "98910bff": "a9ad4648671c2def0e3c62a276921c291195fcf525c350c842b571e68198d4fc",
   "e29590f1": "cae51daf5b8d1a52f77b305897d2f32205801ee56546e1b64704f9cd9dfae349",
@@ -113,7 +113,21 @@ function prepare(version, localDll, whole = false) {
     revision = proof.worktree;
   } else {
     revision = git("rev-parse", version + "^{commit}");
-    if (Object.hasOwn(retained, version)) {
+    if (version === "c1294cdd") {
+      const isolated = path.join(root, ".generated-checks", "p11");
+      const sourceRoot = path.join(isolated, "src");
+      assert.equal(fs.readFileSync(path.join(isolated, "source-revision.txt"), "utf8").trim(), revision);
+      const freshness = require(path.join(sourceRoot, "tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs"));
+      const def = freshness.windowsV8RuntimeArtifactDefinition(sourceRoot, { target: "template_release", bindingProfile: "speed" });
+      const receipt = freshness.assertNativeRuntimeArtifactProvenance({
+        root: sourceRoot, artifactPath: def.artifactPath, artifactLabel: def.artifactLabel, expectedBuild: def.build,
+        buildInputPaths: freshness.windowsV8RuntimeBuildInputPaths(sourceRoot, { target: "template_release" }),
+      });
+      origin = def.artifactPath;
+      expected = receipt.artifactSha256;
+      fs.copyFileSync(origin, dll, fs.constants.COPYFILE_EXCL);
+      fs.copyFileSync(origin + ".provenance.json", dll + ".provenance.json", fs.constants.COPYFILE_EXCL);
+    } else if (Object.hasOwn(retained, version)) {
       assert.ok(localDll, "Historical speed release DLL required for " + version);
       origin = path.resolve(localDll);
       expected = retained[version];
@@ -178,7 +192,11 @@ function cpuTicks() {
 
 function inputDir(version, mode) {
   if (version === "nov28" && mode === "whole") return path.join(base, "whole", version);
-  return path.join(base, mode === "sections" || mode === "independent" ? mode : "projects", version);
+  return path.join(base, isSectionMode(mode) ? mode : "projects", version);
+}
+
+function isSectionMode(mode) {
+  return ["sections", "independent", "identity", "controls"].includes(mode);
 }
 
 function prepareSections(version, mode) {
@@ -193,7 +211,7 @@ function prepareSections(version, mode) {
   const { makeSectionEntry } = require("./helpers/v8-retained-runtime-sections.cjs");
   for (const file of ["entry.js", "entry.mjs.js"]) {
     const src = fs.readFileSync(path.join(from, bundle, file), "utf8");
-    fs.writeFileSync(path.join(to, bundle, file), makeSectionEntry(src, mode === "independent"));
+    fs.writeFileSync(path.join(to, bundle, file), makeSectionEntry(src, mode));
   }
   const manifest = read(path.join(to, bundle, input.brand + ".bundle.json"));
   assert.deepEqual(sdkFiles(path.join(to, bundle), manifest), input.modules);
@@ -202,7 +220,7 @@ function prepareSections(version, mode) {
 }
 
 function runOne(version, number, block, out, policy, mode) {
-  const sections = mode === "sections" || mode === "independent";
+  const sections = isSectionMode(mode);
   const projectParent = inputDir(version, mode);
   const project = path.join(projectParent, "benchmark");
   const input = read(path.join(projectParent, "inputs.json"));
@@ -233,7 +251,7 @@ function runOne(version, number, block, out, policy, mode) {
   assert.equal(s.jsEngineVersion, "v8 13.6.233.17");
   assert.equal(s.runtimeMetrics.engineTypedHostMode, "public-gdextension");
   assert.equal(s.runtimeMetrics.engineTypedHostCapabilities, 131071);
-  if (!sections && (version === "nov28" || version === "67ad5a24")) {
+  if (!sections && ["nov28", "ac00c3b7", "c1294cdd", "67ad5a24"].includes(version)) {
     assert.equal(s.runtimeMetrics.generatedMethodDispatchCount, 64119452);
     assert.equal(s.runtimeMetrics.generatedPropertyDispatchCount, 42720007);
   }
@@ -269,7 +287,7 @@ function measure(name, selected, mode = "main") {
   const report = read(path.join(official, newRun, "canonical-mechanism-report.json"));
   const exeSha256 = sha(host);
   assert.equal(exeSha256, report.artifacts.commonHost.artifactSha256);
-  const sections = mode === "sections" || mode === "independent";
+  const sections = isSectionMode(mode);
   const inputs = selected.map(v => read(path.join(inputDir(v, mode), "inputs.json")));
   for (const input of inputs) {
     assert.deepEqual(input.referenceBusiness, inputs[0].referenceBusiness);
@@ -279,6 +297,11 @@ function measure(name, selected, mode = "main") {
   const first = selected.filter((_, i) => i % 2 === 0).concat(selected.filter((_, i) => i % 2));
   const second = selected.slice(Math.floor(selected.length / 2)).concat(selected.slice(0, Math.floor(selected.length / 2)));
   let blocks = [first, [...first].reverse(), second, [...second].reverse()];
+  if ((sections || name === "main-repeat") && selected.length === 3 && selected.includes("c1294cdd")) {
+    // Give each P11 revision each starting position, including the newly built runtime.
+    const [a, b, c] = selected;
+    blocks = [[a, b, c], [b, c, a], [c, a, b], [a, c, b]];
+  }
   if (mode === "verify") blocks = [selected];
   if (mode === "whole") blocks = [selected, [...selected].reverse(), selected];
   const out = path.join(base, name);
@@ -309,12 +332,16 @@ if (require.main === module) {
   else if (action === "--prepare-whole") prepare("nov28", undefined, true);
   else if (action === "--prepare-sections") prepareSections(args[0], "sections");
   else if (action === "--prepare-independent") prepareSections(args[0], "independent");
+  else if (action === "--prepare-identity") prepareSections(args[0], "identity");
+  else if (action === "--prepare-controls") prepareSections(args[0], "controls");
   else if (action === "--measure") measure(args[0], args.slice(1));
   else if (action === "--whole") measure(args[0], args.slice(1), "whole");
   else if (action === "--verify-project") measure(args[0], args.slice(1), "verify");
   else if (action === "--sections") measure(args[0], args.slice(1), "sections");
   else if (action === "--independent") measure(args[0], args.slice(1), "independent");
-  else throw new Error("Use --prepare, --prepare-whole, --prepare-sections, --prepare-independent, --verify-project, --measure, --whole, --sections or --independent.");
+  else if (action === "--identity") measure(args[0], args.slice(1), "identity");
+  else if (action === "--controls") measure(args[0], args.slice(1), "controls");
+  else throw new Error("Use --prepare, --prepare-whole, --prepare-sections, --prepare-independent, --prepare-identity, --prepare-controls, --verify-project, --measure, --whole, --sections, --independent, --identity or --controls.");
 }
 
 module.exports = { base };
