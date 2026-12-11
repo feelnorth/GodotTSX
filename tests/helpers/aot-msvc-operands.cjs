@@ -12,15 +12,22 @@ function captureCompilerEvidence(compile, options) {
   const parent = path.resolve(options.workParentDir);
   const listingDir = fs.mkdtempSync(path.join(parent, "msvc-listing-"));
   const listingFile = path.join(listingDir, "basketball.cod");
-  let linkedPe, mapText;
+  let linkedPe, mapText, linkedDirectory;
   try {
     process.env._CL_ = [previousFlags, '/FAc /Fa"' + listingFile + '"'].filter(Boolean).join(" ");
     fs.readFileSync = function (file, ...args) {
       const data = originalRead.call(this, file, ...args);
       if (typeof file === "string" && path.dirname(path.dirname(file)) === parent &&
           path.basename(path.dirname(file)).startsWith("aot-cpp-")) {
-        if (path.basename(file) === "aot_unit.map") mapText = data;
-        if (path.basename(file) === "godottsx_aot.dll") linkedPe = Buffer.from(data);
+        const directory = path.dirname(file);
+        if (path.basename(file) === "godottsx_aot.dll") {
+          // The production compiler reads the PE before its optional MAP on each attempt.
+          linkedPe = Buffer.from(data);
+          linkedDirectory = directory;
+          mapText = undefined;
+        } else if (path.basename(file) === "aot_unit.map" && directory === linkedDirectory) {
+          mapText = data;
+        }
       }
       return data;
     };

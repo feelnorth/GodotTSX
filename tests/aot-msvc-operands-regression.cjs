@@ -20,6 +20,30 @@ function check(hex, listing, mapText = symbol("sample"), override = {}) {
   return verifyTextOperands(pe, section, imageBase, { listing, mapText, linkedPe: override.linkedPe || pe });
 }
 
+function rejectMapFromAnEarlierLink() {
+  const scratch = fs.realpathSync(os.tmpdir());
+  const parent = fs.mkdtempSync(path.join(scratch, "msvc-map-control-"));
+  try {
+    const unit = path.join(parent, "aot-cpp-control");
+    fs.mkdirSync(unit);
+    const dll = path.join(unit, "godottsx_aot.dll");
+    const map = path.join(unit, "aot_unit.map");
+    fs.writeFileSync(dll, Buffer.from([0xc3]));
+    fs.writeFileSync(map, symbol("sample"));
+    assert.throws(() => captureCompilerEvidence(() => {
+      const listing = fs.readdirSync(parent).find(name => name.startsWith("msvc-listing-"));
+      fs.writeFileSync(path.join(parent, listing, "basketball.cod"), proc("  00000\tc3\t ret 0"));
+      fs.readFileSync(dll);
+      fs.readFileSync(map, "utf8");
+      fs.writeFileSync(dll, Buffer.from([0x90, 0xc3]));
+      return fs.readFileSync(dll);
+    }, { workParentDir: parent }), /MSVC linker evidence is missing/);
+  } finally {
+    assert.equal(path.dirname(fs.realpathSync(parent)), scratch);
+    fs.rmSync(parent, { recursive: true, force: true });
+  }
+}
+
 function unit() {
   const load = "48 8b 0d cc cc 00 00";
   assert.equal(check(load, ripLoad)[0].fileOffset, 35);
@@ -38,6 +62,7 @@ function unit() {
   // An unknown encoding or an adjacent ModR/M byte must never pass as an immediate.
   reject("f1 cc cc", proc("  00000\tf1 cc cc\t unknown 52428"));
   reject("83 cc cc", proc("  00000\t83 cc cc\t or esp, -52"));
+  rejectMapFromAnEarlierLink();
   const before = process.env._CL_, read = fs.readFileSync;
   assert.throws(() => captureCompilerEvidence(() => { throw Error("compiler fixture error"); }, {workParentDir:os.tmpdir()}),
     /compiler fixture error/);
@@ -100,8 +125,9 @@ function identicalPeWithListing() {
       });
       assert.ifError(run.error);
       assert.equal(run.status, 0, (run.stdout || "") + (run.stderr || ""));
+      const pe = fs.readFileSync(path.join(build, "godottsx_aot.dll"));
       fs.readFileSync(path.join(build, "aot_unit.map"), "utf8");
-      return fs.readFileSync(path.join(build, "godottsx_aot.dll"));
+      return pe;
     }
     const baseline = compile();
     const evidence = captureCompilerEvidence(compile, {workParentDir:parent});
