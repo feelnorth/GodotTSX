@@ -6,34 +6,64 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const bin = path.join(root, "godot-js-bridge-demo/addons/godottsx_runtime/bin");
 
-// 提取含品牌名的完整可打印串。宽字符按相邻 ASCII 字节之间的零判断，兼容两种字节序和奇数偏移。
-function brandStrings(bytes) {
+// latin1 字符串中的索引与文件字节偏移一一对应，宽字符也可以从奇数地址开始。
+function unexpectedBrandOccurrences(bytes, baseline) {
   const raw = bytes.toString("latin1");
-  const strings = new Set();
-  const printable = i => raw.charCodeAt(i) >= 32 && raw.charCodeAt(i) <= 126;
-  for (const hit of raw.matchAll(/godottsx|g\0o\0d\0o\0t\0t\0s\0x/gi)) {
-    const wide = hit[0].includes("\0");
-    const step = wide ? 2 : 1;
-    let first = hit.index;
-    let last = first + hit[0].length - 1;
-    while (printable(first - step) && (!wide || raw[first - 1] === "\0")) first -= step;
-    while (printable(last + step) && (!wide || raw[last + 1] === "\0")) last += step;
-    strings.add(raw.slice(first, last + 1).replace(/\0/g, "").toLowerCase());
+  const hits = [];
+  const ranges = [];
+  for (const [encoding, brand] of [
+    ["ascii", /godottsx/gi],
+    ["utf16le", /g\0o\0d\0o\0t\0t\0s\0x\0/gi],
+    ["utf16be", /\0g\0o\0d\0o\0t\0t\0s\0x/gi],
+  ]) {
+    const candidates = [];
+    for (const name of baseline) {
+      const data = Buffer.from(name.toLowerCase(), encoding === "ascii" ? "ascii" : "utf16le");
+      if (encoding === "utf16be") data.swap16();
+      const full = data.toString("latin1");
+      for (const match of full.matchAll(brand)) candidates.push({ full, offset: match.index });
+    }
+    for (const hit of raw.matchAll(brand)) {
+      hits.push({ start: hit.index, end: hit.index + hit[0].length, encoding });
+      for (const { full, offset } of candidates) {
+        const start = hit.index - offset;
+        const end = start + full.length;
+        if (start >= 0 && end <= bytes.length && raw.slice(start, end).toLowerCase() === full) {
+          ranges.push({ start, end });
+        }
+      }
+    }
   }
-  return strings;
+  // 每个命中都必须被某一个完整区间覆盖。相邻或部分重合的区间不能拼接。
+  ranges.sort((a, b) => a.start - b.start);
+  hits.sort((a, b) => a.start - b.start);
+  let next = 0;
+  let coveredEnd = 0;
+  return hits.filter(hit => {
+    while (next < ranges.length && ranges[next].start <= hit.start) {
+      coveredEnd = Math.max(coveredEnd, ranges[next++].end);
+    }
+    return hit.end > coveredEnd;
+  });
 }
 
 function main() {
-  const sample = Buffer.from("__GoDoTtSxProbe", "utf16le");
-  for (const bytes of [Buffer.from("__GoDoTtSxProbe"), sample, Buffer.concat([Buffer.from([0]), sample]), Buffer.from(sample).swap16()]) {
-    assert.deepEqual([...brandStrings(bytes)], ["__godottsxprobe"]);
+  const known = ["godottsx_runtime.dll", "prefix_godottsx_suffix"];
+  for (const encode of [s => Buffer.from(s), s => Buffer.from(s, "utf16le"), s => Buffer.from(s, "utf16le").swap16()]) {
+    const check = text => unexpectedBrandOccurrences(Buffer.concat([Buffer.from([0xff]), encode(text)]), known);
+    assert.deepEqual(check("4OGoDotTSX_Runtime.DLL@prefix_GODOTTSX_suffix!"), []);
+    assert.deepEqual(check(""), []);
+    for (const invalid of ["gOdOtTsX", "gOdOtTsXGodotTSX_runtime.dll", "godottsx_runtime.dllGODOTTSX",
+      "godottsx_runtime.dl", "prefix_godottsx_suffi", "godottsx_runtime.dll--godottsx--godottsx_runtime.dll"]) {
+      assert.ok(check(invalid).length > 0, invalid);
+    }
   }
   const baseline = require("./fixtures/shipping-brand-strings.json");
   const findings = [];
   let checked = 0;
   function verify(file, allowed) {
-    const unexpected = [...brandStrings(fs.readFileSync(file))].filter(text => !allowed.includes(text));
-    if (unexpected.length) findings.push(path.relative(root, file) + "：" + unexpected.join(", "));
+    const unexpected = unexpectedBrandOccurrences(fs.readFileSync(file), allowed);
+    for (const hit of unexpected) findings.push(path.relative(root, file) + " " + hit.encoding + " @0x" + hit.start.toString(16));
     checked++;
   }
   for (const profile of ["compact", "speed"]) {
@@ -54,4 +84,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { brandStrings };
+module.exports = { unexpectedBrandOccurrences };
