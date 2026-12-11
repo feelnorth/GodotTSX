@@ -73,8 +73,12 @@ function schedule() {
 function runProcess(job, output, pilot) {
   const input = launchInput(job.profile, job.mode);
   const id = [job.profile,job.mode,job.layer,job.nodes,job.round,job.enabled].join("-");
-  const file = path.join(output, id + ".json");
-  assert.ok(!fs.existsSync(file), "frame result already exists: " + file);
+  const previousFile = path.join(output, id + ".json");
+  // A stopped harness may leave child output without a validated process record.
+  // Keep that output available and give the new independent process its own file.
+  const interrupted = fs.existsSync(previousFile) || fs.existsSync(previousFile + ".log");
+  const destination = interrupted ? fs.mkdtempSync(path.join(output, id + "-continued-")) : output;
+  const file = path.join(destination, id + ".json");
   const started = new Date().toISOString();
   const run = spawnSync(input.exe, input.args, { cwd: input.cwd, windowsHide: true, encoding: "utf8", timeout: 1800000,
     env: {...input.env, GODOTTSX_V8_FAST_API:String(job.enabled), GODOTTSX_TEST_QUERY_COUNTS:"0", V8_QUERY_FRAME_ONLY:"1",
@@ -83,6 +87,7 @@ function runProcess(job, output, pilot) {
   fs.writeFileSync(file + ".log", log);
   const record = { ...job, started, pid:run.pid, hostSha256:input.hostSha256, runtimeSha256:input.runtimeSha256,
     baseRuntimeSha256:input.baseRuntime, packedSha256:input.packedSha256 };
+  if (interrupted) record.outputAfterInterruption = path.relative(output, file);
   if (run.error || run.status !== 0) {
     const failure = { exitCode:run.status, error:run.error?.message, log };
     if (pilot) assert.fail(JSON.stringify(failure));
@@ -103,16 +108,53 @@ function runProcess(job, output, pilot) {
 
 function main() {
   const [mode, directory] = process.argv.slice(2);
-  assert.ok(["--smoke", "--measure", "--resume"].includes(mode), "Use --smoke, --measure or --resume <measurement-dir>");
+  assert.ok(["--smoke", "--measure", "--resume", "--supplement"].includes(mode),
+    "Use --smoke, --measure, --resume <measurement-dir> or --supplement <completed-dir>");
+  assert.equal(Boolean(directory), mode === "--resume" || mode === "--supplement");
   fs.mkdirSync(base, {recursive:true});
   const pilot = mode === "--smoke";
-  const output = mode === "--resume" ? path.resolve(directory) : fs.mkdtempSync(path.join(base, pilot ? "smoke-" : "measure-"));
+  const output = directory ? path.resolve(directory) : fs.mkdtempSync(path.join(base, pilot ? "smoke-" : "measure-"));
   assert.equal(path.dirname(output), base);
-  assert.ok(!fs.existsSync(path.join(output, "completed.json")), "Measurement already finished");
   console.log("Frame results: " + output);
   let jobs = schedule();
   if (pilot) jobs = jobs.filter(job => job.round === 0 && job.nodes === 100 && job.enabled === 0);
   const manifest = path.join(output, "processes.jsonl");
+  // E7 requires three complete observations per configuration. Retain every
+  // failed scheduled process alongside at most one additional attempt per slot.
+  if (mode === "--supplement") {
+    const primary = fs.readFileSync(manifest, "utf8").trimEnd().split("\n").map(JSON.parse);
+    const completion = read(path.join(output, "completed.json"));
+    assert.equal(primary.length, jobs.length);
+    assert.deepEqual(completion, {
+      processes: jobs.length,
+      pilot: false,
+      failures: primary.filter(row => row.failure).length,
+    });
+    const extra = path.join(output, "supplementary");
+    fs.mkdirSync(extra, { recursive: true });
+    const extraManifest = path.join(extra, "processes.jsonl");
+    const earlier = fs.existsSync(extraManifest) ? fs.readFileSync(extraManifest, "utf8").trimEnd().split("\n").map(JSON.parse) : [];
+    let missing = earlier.filter(row => row.failure).length;
+    for (const [index, row] of primary.entries()) {
+      if (!row.failure) continue;
+      const job = jobs[index];
+      for (const key of Object.keys(job)) assert.equal(row[key], job[key]);
+      if (earlier.some(attempt => attempt.supplements === index + 1)) continue;
+      const input = launchInput(job.profile, job.mode);
+      assert.equal(input.hostSha256, row.hostSha256);
+      assert.equal(input.runtimeSha256, row.runtimeSha256);
+      assert.equal(input.baseRuntime, row.baseRuntimeSha256);
+      assert.equal(input.packedSha256, row.packedSha256);
+      const replacement = runProcess(job, extra, false);
+      replacement.supplements = index + 1;
+      fs.appendFileSync(extraManifest, JSON.stringify(replacement) + "\n");
+      if (replacement.failure) missing++;
+      console.log("Supplement for process", index + 1, replacement.failure || "completed");
+    }
+    if (missing) process.exitCode = 1;
+    return;
+  }
+  assert.ok(!fs.existsSync(path.join(output, "completed.json")), "Measurement already finished");
   const saved = mode === "--resume" ? fs.readFileSync(manifest, "utf8").trimEnd().split("\n").map(JSON.parse) : [];
   let failures = saved.filter(row => row.failure).length;
   for (const [index, job] of jobs.entries()) {
@@ -121,6 +163,7 @@ function main() {
       for (const key of Object.keys(job)) assert.equal(row[key], job[key], "Previous schedule differs at " + index);
       const input = launchInput(job.profile, job.mode);
       assert.equal(row.runtimeSha256, input.runtimeSha256);
+      assert.equal(row.baseRuntimeSha256, input.baseRuntime);
       assert.equal(row.hostSha256, input.hostSha256);
       assert.equal(row.packedSha256, input.packedSha256);
       if (!row.failure) assert.equal(row.raw.callbackUsec.length, 180);
