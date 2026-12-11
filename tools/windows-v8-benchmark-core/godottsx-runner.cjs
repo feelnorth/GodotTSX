@@ -1408,7 +1408,18 @@ func _platform_name() -> String:
 		return "linux"
 	return name
 
-func _capture_windows_process_scheduling(apply_policy: bool) -> Dictionary:
+${benchmarkSchedulingGdscript()}
+
+func _gpu_name() -> String:
+	var adapters := OS.get_video_adapter_driver_info()
+	if adapters.size() > 0:
+		return String(adapters[0])
+	return "headless-or-unreported-gpu"
+`;
+}
+
+function benchmarkSchedulingGdscript() {
+  return String.raw`func _capture_windows_process_scheduling(apply_policy: bool) -> Dictionary:
 	var process_id := OS.get_process_id()
 	var affinity_mask := OS.get_environment("GODOTTSX_BENCHMARK_AFFINITY_MASK")
 	var priority_class := OS.get_environment("GODOTTSX_BENCHMARK_PRIORITY_CLASS")
@@ -1442,14 +1453,7 @@ func _is_lower_hex(value: String) -> bool:
 		var code := value.unicode_at(index)
 		if not ((code >= 48 and code <= 57) or (code >= 97 and code <= 102)):
 			return false
-	return true
-
-func _gpu_name() -> String:
-	var adapters := OS.get_video_adapter_driver_info()
-	if adapters.size() > 0:
-		return String(adapters[0])
-	return "headless-or-unreported-gpu"
-`;
+	return true`;
 }
 
 // 非计时入口复用场景、业务结果和资源清理，只执行一轮，不进入采样控制器。
@@ -1493,7 +1497,7 @@ function installNonTimingDispatch(root) {
   };
 }
 
-function benchmarkEntrySource(nonTiming = false) {
+function benchmarkEntrySource(nonTiming = false, shipping = false) {
   return String.raw`(function installWindowsV8Benchmark(root) {
   ${executeWithGuaranteedCleanup.toString()}
 
@@ -1716,9 +1720,9 @@ function benchmarkEntrySource(nonTiming = false) {
         throw new Error("Engine-returned benchmark owner wrapper is missing.");
       }
       resources.ownerNode = ownerNode;
-      ${nonTiming ? "const rootNode = new Node3D();" : `const coldStartStartedUsec = Number(Time.getTicksUsec());
+      ${nonTiming ? "const rootNode = new Node3D();" : `const coldStartStartedUsec = ${shipping ? "context.nonTiming ? 0 : " : ""}Number(Time.getTicksUsec());
       const rootNode = new Node3D();
-      const coldStartElapsedUsec = Math.max(
+      const coldStartElapsedUsec = ${shipping ? "context.nonTiming ? 0 : " : ""}Math.max(
         Number.EPSILON,
         Number(Time.getTicksUsec()) - coldStartStartedUsec
       );
@@ -1786,6 +1790,7 @@ function benchmarkEntrySource(nonTiming = false) {
       };
       state.commercialChurnCallable = CallableVariant.create(state.signalCallback);
       state.packedDescriptors = createPackedDescriptors();
+      ${shipping ? "if (context.nonTiming) return { resources, results: runNonTimingRound(state, 0, null) };" : ""}
       ${nonTiming ? 'const readQueries = context.measureQueries ? () => JSON.parse(ownerNode.call("read_query_counts")) : null;\n      return { resources, results: runNonTimingRound(state, context.round, readQueries) };' : `const measurements = warmupScenariosInterleaved(state, SCENARIOS);
       const scenarios = measureScenariosInterleaved(state, measurements);
       return {
@@ -1895,13 +1900,15 @@ function benchmarkEntrySource(nonTiming = false) {
       return {
         scenario,
         samplesNs: [],
+        warmupResults: [],
+        measuredResults: [],
         observableResult: null
       };
     });
 
     for (let warmup = 0; warmup < BENCHMARK_WARMUP_ROUNDS; warmup += 1) {
       forEachMeasurementInRotatingOrder(measurements, warmup, function (measurement) {
-        runScenarioWarmup(state, measurement.scenario, warmup);
+        runScenarioWarmup(state, measurement, warmup);
       });
     }
     return measurements;
@@ -1925,7 +1932,8 @@ function benchmarkEntrySource(nonTiming = false) {
     }
   }
 
-  function runScenarioWarmup(state, scenario, warmup) {
+  function runScenarioWarmup(state, measurement, warmup) {
+    const scenario = measurement.scenario;
     state.activeScenarioName = scenario.name;
     try {
       executeWithGuaranteedCleanup(function () {
@@ -1935,6 +1943,7 @@ function benchmarkEntrySource(nonTiming = false) {
           scenario.name
         );
         foldObservableResult(warmupResult, DEFAULT_SCENARIO_NAMES.has(scenario.name));
+        measurement.warmupResults.push(warmupResult);
       }, function () {
         if (typeof scenario.cleanup === "function") scenario.cleanup(state);
       }, scenario.name + " warmup " + warmup);
@@ -1956,6 +1965,7 @@ function benchmarkEntrySource(nonTiming = false) {
           Number(Time.getTicksUsec()) - startedUsec
         );
         const verifiedRoundResult = requireObservableResult(roundResult, scenario.name);
+        measurement.measuredResults.push(verifiedRoundResult);
         foldObservableResult(roundResult, DEFAULT_SCENARIO_NAMES.has(scenario.name));
         if (measurement.observableResult === null) {
           measurement.observableResult = verifiedRoundResult;
@@ -1987,6 +1997,8 @@ function benchmarkEntrySource(nonTiming = false) {
       allocBytesPerOp: null,
       peakMemoryBytes: null,
       observableResult,
+      warmupResults: measurement.warmupResults,
+      measuredResults: measurement.measuredResults,
       comparableWithGodotJS: scenario.comparableWithGodotJS !== false,
       comparabilityNote: scenario.comparabilityNote || "",
       samplesNs: samplesNs.slice()
@@ -2254,7 +2266,14 @@ function benchmarkEntrySource(nonTiming = false) {
     return Number(Number(value).toFixed(3));
   }
 
-  ${nonTiming ? runNonTimingRound.toString() + "\n  (" + installNonTimingDispatch.toString() + ")(root);" : "root.WindowsV8Benchmark = WindowsV8Benchmark;"}
+  ${nonTiming ? runNonTimingRound.toString() + "\n  (" + installNonTimingDispatch.toString() + ")(root);" :
+    shipping ? runNonTimingRound.toString() + `
+  return function (owner, nonTiming) {
+    const pending = createSample({object: owner, nonTiming: nonTiming});
+    return executeWithGuaranteedCleanup(
+      () => nonTiming ? {scenarios: pending.results} : pending.sample,
+      () => cleanupSampleResources(pending.resources), "shipping workload");
+  };` : "root.WindowsV8Benchmark = WindowsV8Benchmark;"}
 })(globalThis);
 `;
 }
@@ -2305,6 +2324,7 @@ function round(value) {
 }
 
 module.exports = {
+  shippingScenarioEntrySource: () => benchmarkEntrySource(false, true),
   nonTimingScenarioEntrySource: () => benchmarkEntrySource(true),
   GODOTTSX_RUNNER_SCENARIOS,
   GODOTTSX_COMMERCIAL_WORKLOAD_SCENARIOS,
@@ -2325,5 +2345,6 @@ module.exports = {
   inspectWindowsBenchmarkProjectStaging,
   windowsBenchmarkRuntimeDescriptorSource,
   benchmarkValidationSource,
+  benchmarkSchedulingGdscript,
   runGodotTSXBenchmark,
 };
