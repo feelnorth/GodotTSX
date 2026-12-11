@@ -28198,3 +28198,11 @@ C 批 E4 的 shipping 帧间隔和 D 批 P7 最初的 6.90 ms 读数受 Godot he
 P7 的 1,000 节点查询场景在 speed shipping 下每个开关状态取 3 个进程、540 帧。Fast API 关闭和开启时，帧间隔 P50 分别为 0.611 和 1.694 ms，同帧 Main 至 Finish 的 P50 分别为 0.601 和 1.678 ms。[四个构建的复测](../../fix-batch-d-admission-followup-2026-12-11.md)
 
 E7 用同一份 speed release DLL 在 1,000 个节点上执行空回调。在短对照中，官方编辑器默认开启 CDP，Main 至 Finish 的中位数为 178.799 ms。临时工程关闭自动 CDP 后为 0.799 ms，官方 release 模板为 0.548 ms，E1 共同宿主为 0.532 ms。Godot 已消费启动参数 `--headless`，编辑器的自动调试判断因而启用了 V8 调试钩子。speed 退回通用派发后，每个回调遍历注册记录表。release 采样的 7,043 个主线程样本中，4,048 个经过 `materialize_fast_script_records`。[开关对照、调用栈及源码位置](../../fix-batch-d-admission-followup-2026-12-11.md)
+
+E7 的 compact 空 `_process` 在 100、1,000 和 4,000 个节点、三种启动方式下，每节点耗时中位数为 61.100–103.471 µs。即使函数体为空，`NOTIFICATION_PROCESS` 也会将 delta 装入 Variant，构造生命周期事件与调试数据，再转换字典并序列化为 JSON。官方编辑器的 4,101 个主线程样本中，3,959 个经过 `call_typed_lifecycle_internal`，908 个经过 `dictionary_to_json`。[逐规模原始值](../../fix-batch-d-frames-2026-12-11.md) · [采样和源码位置](../../fix-batch-d-admission-followup-2026-12-11.md)
+
+### 93.352（2026-12-11，R17 留存 Windows speed release 的共同宿主复测）
+
+11 月 28 日五个正式 slot 的运行库均为 `d6662409…`。在 E1 共同宿主 `32ab0338…` 上，八份可取得的运行库各做四进程非正式计时，覆盖 25 个场景。另从 slot-1 完整复制旧工程，核对全部 35 个原文件后，与 `e29590f1` 在三个批次交替运行，每版三个进程均通过。12 月 7 日提交 `98910bff` 的状态页记有 `a9ad4648…`，本机未找到符合哈希的 speed release DLL，其同期配对仍待验证。
+
+从 `ac00c3b7` 至 `67ad5a24`，四种 packed 值数组的创建、写入和读取场景增加 42.7%–66.7%，数据管线增加 15.0%，对象身份查询增加 11.1%。逐次调用覆盖将四种数组的读取变化定位到 P8 的 `materializeNativeValue`；身份查询的覆盖记录未进入该工厂。字典在同宿主上从 11 月至本次增加 5.6%。正式 release 沿用已审核的单次运行，shipping 等待用户决定。[R17 报告与证据](../../fix-batch-d-r17-2026-12-11.md)
