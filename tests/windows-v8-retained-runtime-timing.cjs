@@ -19,7 +19,8 @@ const base = path.join(root, ".generated-checks", workspace);
 const official = path.join(root, ".generated-checks/windows-v8-canonical-commercial/mechanism-runs");
 const oldRun = "windows-v8-canonical-mechanisms-20261128T154225Z-46920";
 const newRun = "d-20261211-speed-release";
-const versions = ["nov28", "98910bff", "e29590f1", "62ddc24b", "957d49c7", "4112da01", "a4716d13", "ac00c3b7", "c1294cdd", "67ad5a24"];
+const versions = ["nov28", "98910bff", "e29590f1", "62ddc24b", "957d49c7", "4112da01", "a4716d13", "ac00c3b7", "7fe40b33", "c1294cdd", "67ad5a24"];
+const isolatedBuilds = { "c1294cdd": "p11", "7fe40b33": "p11-p9" };
 const retained = {
   "98910bff": "a9ad4648671c2def0e3c62a276921c291195fcf525c350c842b571e68198d4fc",
   "e29590f1": "cae51daf5b8d1a52f77b305897d2f32205801ee56546e1b64704f9cd9dfae349",
@@ -113,8 +114,8 @@ function prepare(version, localDll, whole = false) {
     revision = proof.worktree;
   } else {
     revision = git("rev-parse", version + "^{commit}");
-    if (version === "c1294cdd") {
-      const isolated = path.join(root, ".generated-checks", "p11");
+    if (Object.hasOwn(isolatedBuilds, version)) {
+      const isolated = path.join(root, ".generated-checks", isolatedBuilds[version]);
       const sourceRoot = path.join(isolated, "src");
       assert.equal(fs.readFileSync(path.join(isolated, "source-revision.txt"), "utf8").trim(), revision);
       const freshness = require(path.join(sourceRoot, "tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs"));
@@ -219,9 +220,8 @@ function prepareSections(version, mode) {
     entrySha256: sha(path.join(to, bundle, "entry.js")) });
 }
 
-function runOne(version, number, block, out, policy, mode) {
+function runOne(version, number, block, out, policy, mode, projectParent = inputDir(version, mode)) {
   const sections = isSectionMode(mode);
-  const projectParent = inputDir(version, mode);
   const project = path.join(projectParent, "benchmark");
   const input = read(path.join(projectParent, "inputs.json"));
   const prefix = input.brand.toUpperCase();
@@ -251,7 +251,7 @@ function runOne(version, number, block, out, policy, mode) {
   assert.equal(s.jsEngineVersion, "v8 13.6.233.17");
   assert.equal(s.runtimeMetrics.engineTypedHostMode, "public-gdextension");
   assert.equal(s.runtimeMetrics.engineTypedHostCapabilities, 131071);
-  if (!sections && ["nov28", "ac00c3b7", "c1294cdd", "67ad5a24"].includes(version)) {
+  if (!sections && ["nov28", "ac00c3b7", "7fe40b33", "c1294cdd", "67ad5a24"].includes(version)) {
     assert.equal(s.runtimeMetrics.generatedMethodDispatchCount, 64119452);
     assert.equal(s.runtimeMetrics.generatedPropertyDispatchCount, 42720007);
   }
@@ -302,6 +302,11 @@ function measure(name, selected, mode = "main") {
     const [a, b, c] = selected;
     blocks = [[a, b, c], [b, c, a], [c, a, b], [a, c, b]];
   }
+  if (selected.length === 4 && ["ac00c3b7", "7fe40b33", "c1294cdd", "67ad5a24"].every(v => selected.includes(v))) {
+    // Each revision occupies each position once and follows each other revision once.
+    const [a, b, c, d] = selected;
+    blocks = [[a, b, d, c], [b, c, a, d], [c, d, b, a], [d, a, c, b]];
+  }
   if (mode === "verify") blocks = [selected];
   if (mode === "whole") blocks = [selected, [...selected].reverse(), selected];
   const out = path.join(base, name);
@@ -344,4 +349,4 @@ if (require.main === module) {
   else throw new Error("Use --prepare, --prepare-whole, --prepare-sections, --prepare-independent, --prepare-identity, --prepare-controls, --verify-project, --measure, --whole, --sections, --independent, --identity or --controls.");
 }
 
-module.exports = { base };
+module.exports = { base, runOne };
