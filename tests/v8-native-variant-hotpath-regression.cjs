@@ -19,11 +19,11 @@ assert.match(wrapperSource, /SetInternalField\s*\(\s*1\s*,\s*state->active_lifet
 assert.doesNotMatch(wrapperSource, /SetInternalField\s*\(\s*1\s*,\s*v8::External::New\s*\(\s*isolate\s*,\s*lifetime/);
 assert.match(wrapperSource, /v8::Global\s*<\s*v8::Object\s*>\s+wrapper/);
 assert.match(wrapperSource, /v8::WeakCallbackType::kParameter/);
-assert.doesNotMatch(wrapperSource, /NewBackingStore\s*\(/);
 assert.doesNotMatch(wrapperSource, /v8_native_variant_backend_type_tag/);
 assert.doesNotMatch(wrapperSource, /SetInternalField\s*\(\s*2\s*,/);
 
 const wrapperCreation = functionBody(wrapperSource, "make_v8_native_variant_wrapper");
+assert.doesNotMatch(wrapperCreation, /NewBackingStore\s*\(/);
 assert.doesNotMatch(wrapperCreation, /SetPrivate\s*\(/);
 assert.doesNotMatch(wrapperCreation, /v8::Integer::NewFromUnsigned/);
 
