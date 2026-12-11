@@ -106,7 +106,7 @@ function basketball() {
   }
 }
 
-// Fixed source, path, timestamp and link options isolate the effect of requesting a listing.
+// Reproducible compilation and linking isolate the effect of requesting a listing.
 function identicalPeWithListing() {
   const { spawnSync } = require("node:child_process");
   const { resolveMsvcCompiler } = require("./helpers/msvc-fixture-environment.cjs");
@@ -118,18 +118,23 @@ function identicalPeWithListing() {
     fs.writeFileSync(path.join(build, "aot_unit.cpp"),
       'extern "C" __declspec(dllexport) unsigned int sample() { return 0x1234ccccu; }\n');
     function compile() {
-      const flags = ["/nologo", "/O2", "/GS-", "/GR-", "/Zl", "/LD", "aot_unit.cpp", "/Foaot_unit.obj",
-        "/Fegodottsx_aot.dll", "/link", "/NODEFAULTLIB", "/NOENTRY", "/INCREMENTAL:NO", "/DEBUG:NONE", "/TIMESTAMP:12345", "/MAP:aot_unit.map"];
+      const flags = ["/nologo", "/Brepro", "/O2", "/GS-", "/GR-", "/Zl", "/LD", "aot_unit.cpp", "/Foaot_unit.obj",
+        "/Fegodottsx_aot.dll", "/link", "/NODEFAULTLIB", "/NOENTRY", "/INCREMENTAL:NO", "/DEBUG:NONE", "/Brepro", "/MAP:aot_unit.map"];
       const run = spawnSync(compiler, flags, {
         cwd: build, env: { ...env, _CL_: process.env._CL_ || "" }, windowsHide: true, encoding: "utf8", timeout: 60000,
       });
       assert.ifError(run.error);
       assert.equal(run.status, 0, (run.stdout || "") + (run.stderr || ""));
+      assert.doesNotMatch((run.stdout || "") + (run.stderr || ""), /\b(?:LNK4044|D9002)\b/i,
+        "MSVC ignored a compiler or linker option in the byte-equality control");
       const pe = fs.readFileSync(path.join(build, "godottsx_aot.dll"));
       fs.readFileSync(path.join(build, "aot_unit.map"), "utf8");
       return pe;
     }
     const baseline = compile();
+    // Crossing a clock second also detects ignored options and timestamp-dependent controls.
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1100);
+    assert.ok(compile().equals(baseline), "Two uninstrumented links produced different PE bytes");
     const evidence = captureCompilerEvidence(compile, {workParentDir:parent});
     assert.ok(baseline.equals(evidence.linkedPe), "Compiler listing changed the linked PE");
     const proved = inspectText(evidence.audit, evidence);
