@@ -37,6 +37,7 @@ const {
   wbDeriveShardMaskViaVm,
 } = require("../tools/godottsx-bundle-crypto/godottsx-bundle-crypto.cjs");
 const { compileProjectAotNativeDll } = require("../tools/godottsx-aot/compile-ts-aot.cjs");
+const { captureCompilerEvidence, verifyTextOperands } = require("./helpers/aot-msvc-operands.cjs");
 const {
   runBundleOnce,
   runExportWindows,
@@ -2225,12 +2226,14 @@ async function main() {
     {
       const basketballAotPath = path.join(root, "godot-js-bridge-demo/scripts/ts/basketball_ballistics.ts");
       const basketballAotSrc = fs.readFileSync(basketballAotPath, "utf8");
-      const rawAotAudit = compileProjectAotNativeDll({
+      require("./aot-msvc-operands-regression.cjs").checkMsvcOperandControls();
+      const evidence = captureCompilerEvidence(compileProjectAotNativeDll, {
         repoRoot: root,
         aotFiles: [{ relPath: "scripts/ts/basketball_ballistics.ts", sourceText: basketballAotSrc }],
         masterKey32: crypto.randomBytes(32),
         workParentDir: tempBase,
       });
+      const rawAotAudit = evidence.audit;
       assert.equal(rawAotAudit.hasAotModules, true);
       const rawPe = rawAotAudit.rawAotPeBuffer;
       const peAudit = parsePeExportsAndDebugInfo(rawPe);
@@ -2255,28 +2258,7 @@ async function main() {
       const textSecAudit = peAudit.sections.find((s) => s.name === ".text");
       const rdataSecAudit = peAudit.sections.find((s) => s.name === ".rdata");
       assert.ok(textSecAudit, "Expected .text section in raw AOT binary");
-      {
-        const textSlice = rawPe.subarray(
-          textSecAudit.raw,
-          textSecAudit.raw + Math.min(textSecAudit.vs || textSecAudit.rs, textSecAudit.rs),
-        );
-        let ccRun = 0;
-        let ccRunsGe2 = 0;
-        for (let i = 0; i < textSlice.length; i += 1) {
-          if (textSlice[i] === 0xcc) {
-            ccRun += 1;
-          } else {
-            if (ccRun >= 2) ccRunsGe2 += 1;
-            ccRun = 0;
-          }
-        }
-        if (ccRun >= 2) ccRunsGe2 += 1;
-        assert.equal(
-          ccRunsGe2,
-          0,
-          `Anti-Capstone: Expected 0 int3 (0xCC) alignment padding runs in .text, got ${ccRunsGe2}`,
-        );
-      }
+      verifyTextOperands(rawPe, textSecAudit, peAudit.imgBase, evidence);
       if (rdataSecAudit) {
         const rSlice = rawPe.subarray(
           rdataSecAudit.raw,
