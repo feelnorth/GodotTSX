@@ -16,6 +16,7 @@ const { buildMiniGameJsResources } = require("../tools/build-minigame-js-resourc
 const { auditSideModuleAbi } = require("../tools/web-wasm-side-module-abi/audit-side-module-abi.cjs");
 const {
   scanProjectGodotClassClosure,
+  stageTrimmedRuntimeWorkspace,
   buildTrimmedNativeRuntime,
 } = require("../tools/native-binding-tree-shaker/build-trimmed-native-runtime.cjs");
 const {
@@ -587,6 +588,32 @@ async function testNativeBindingTreeShakingWindowsAndAndroid() {
       `Expected <=60 kept classes for minimal 3D project, got ${closure.keptClassCount}`,
     );
     assert.ok(closure.prunedRatio >= 0.92, `Expected >=92% class pruning ratio, got ${closure.prunedRatio}`);
+
+    // 0) Stale pre-P7 trimmed generator cache with identical keptClasses must still regenerate C++ bindings
+    const staleStage = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-trim-stale-stage-"));
+    try {
+      const staleGenDir = path.join(staleStage, "work/godottsx_runtime/generated");
+      fs.mkdirSync(staleGenDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(staleStage, "keep-classes.json"),
+        JSON.stringify({ classes: closure.keptClasses }, null, 2) + "\n",
+        "utf8",
+      );
+      fs.writeFileSync(path.join(staleGenDir, "godot_typed_bindings_shard_000.cpp"), "// stale shard\n", "utf8");
+      fs.writeFileSync(path.join(staleGenDir, "godot_v8_fast_bindings.cpp"), "// stale fast bindings\n", "utf8");
+      const restaged = stageTrimmedRuntimeWorkspace(root, staleStage, closure.keptClasses);
+      const refreshedFastCpp = fs.readFileSync(
+        path.join(restaged.stagedGenerated, "godot_v8_fast_bindings.cpp"),
+        "utf8",
+      );
+      assert.match(
+        refreshedFastCpp,
+        /\bgenerated_v8_scalar_query\s*\(/,
+        "Expected stale trimmed workspace to regenerate godot_v8_fast_bindings.cpp with scalar query table",
+      );
+    } finally {
+      fs.rmSync(staleStage, { recursive: true, force: true });
+    }
 
     // 1) Build trimmed Android arm64 libgodottsx_runtime.so
     const androidTrimmed = buildTrimmedNativeRuntime({

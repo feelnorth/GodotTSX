@@ -314,11 +314,13 @@ function stageTrimmedRuntimeWorkspace(root, stageRoot, keptClasses) {
   }
 
   const keepJsonPath = path.join(stageRoot, "keep-classes.json");
-  const nextKeepJson = JSON.stringify({ classes: keptClasses }, null, 2) + "\n";
+  const generatorFingerprint = computeTrimmedGeneratorFingerprint(root);
+  const nextKeepJson = JSON.stringify({ classes: keptClasses, generatorFingerprint }, null, 2) + "\n";
   const keepChanged = writeFileIfChanged(keepJsonPath, nextKeepJson);
   const shard0Path = path.join(stagedGenerated, "godot_typed_bindings_shard_000.cpp");
+  const fastBindingsPath = path.join(stagedGenerated, "godot_v8_fast_bindings.cpp");
 
-  if (keepChanged || !fs.existsSync(shard0Path)) {
+  if (keepChanged || !fs.existsSync(shard0Path) || !fs.existsSync(fastBindingsPath)) {
     const typedGenScript = path.join(
       root,
       "tools/generate-godot-typed-bindings/generate-godot-typed-bindings.cjs",
@@ -377,6 +379,39 @@ function stageTrimmedRuntimeWorkspace(root, stageRoot, keptClasses) {
   }
 
   return { stagedRuntime, stagedGenerated };
+}
+
+function computeTrimmedGeneratorFingerprint(root) {
+  const hash = crypto.createHash("sha256");
+  const addFile = (relPath) => {
+    const absPath = path.join(root, relPath);
+    if (!fs.existsSync(absPath)) return;
+    hash.update(relPath.replace(/\\/g, "/") + "\0");
+    hash.update(fs.readFileSync(absPath));
+    hash.update("\0");
+  };
+  const addDir = (relDir) => {
+    const absDir = path.join(root, relDir);
+    if (!fs.existsSync(absDir)) return;
+    const entries = fs.readdirSync(absDir, { withFileTypes: true })
+      .sort((a, b) => a.name.localeCompare(b.name));
+    for (const ent of entries) {
+      const childRel = `${relDir}/${ent.name}`;
+      if (ent.isDirectory()) {
+        if (ent.name !== "__pycache__" && ent.name !== "node_modules") addDir(childRel);
+      } else if (ent.isFile()) {
+        addFile(childRel);
+      }
+    }
+  };
+  addDir("tools/generate-godot-typed-bindings");
+  addDir("tools/godot-ptrcall-bindings");
+  addDir("tools/godot-structured-dictionary-schema");
+  addFile("tools/godot-full-api-registry/full-api-generation-contract.json");
+  addFile(".generated/godot-full-api-registry/godot-full-api-registry.json");
+  addFile(".generated/godot-typed-fast-path/godot-typed-fast-path-report.json");
+  addFile(".generated/godot-typed-bindings/godot-typed-abi.manifest.json");
+  return hash.digest("hex");
 }
 
 function resolvePython(root) {
@@ -663,5 +698,7 @@ if (require.main === module) {
 module.exports = {
   CORE_RUNTIME_CLASSES,
   scanProjectGodotClassClosure,
+  stageTrimmedRuntimeWorkspace,
+  computeTrimmedGeneratorFingerprint,
   buildTrimmedNativeRuntime,
 };
