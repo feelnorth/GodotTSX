@@ -19,7 +19,7 @@ const base = path.join(root, ".generated-checks", workspace);
 const official = path.join(root, ".generated-checks/windows-v8-canonical-commercial/mechanism-runs");
 const oldRun = "windows-v8-canonical-mechanisms-20261128T154225Z-46920";
 const newRun = "d-20261211-speed-release";
-const versions = ["nov28", "98910bff", "e29590f1", "62ddc24b", "957d49c7", "4112da01", "a4716d13", "ac00c3b7", "7fe40b33", "c1294cdd", "67ad5a24"];
+const versions = ["nov28", "98910bff", "e29590f1", "62ddc24b", "957d49c7", "4112da01", "a4716d13", "ac00c3b7", "7fe40b33", "c1294cdd", "67ad5a24", "HEAD"];
 const isolatedBuilds = { "c1294cdd": "p11", "7fe40b33": "p11-p9" };
 const retained = {
   "98910bff": "a9ad4648671c2def0e3c62a276921c291195fcf525c350c842b571e68198d4fc",
@@ -135,9 +135,9 @@ function prepare(version, localDll, whole = false) {
       assert.equal(sha(origin), expected, origin);
       fs.copyFileSync(origin, dll, fs.constants.COPYFILE_EXCL);
     } else {
-      origin = version + ":" + runtimeInGit;
-      exportBlob(version, runtimeInGit, dll);
-      exportBlob(version, runtimeInGit + ".provenance.json", dll + ".provenance.json");
+      origin = revision + ":" + runtimeInGit;
+      exportBlob(revision, runtimeInGit, dll);
+      exportBlob(revision, runtimeInGit + ".provenance.json", dll + ".provenance.json");
       const receipt = read(dll + ".provenance.json");
       assert.equal(receipt.build.bindingProfile, "speed");
       assert.equal(receipt.build.target, "template_release");
@@ -152,7 +152,7 @@ function prepare(version, localDll, whole = false) {
   if (old) {
     manifest = read(path.join(bundle, brand + ".bundle.json"));
   } else {
-    manifest = stageGitSdk(version, dir, seedBundle, bundle);
+    manifest = stageGitSdk(revision, dir, seedBundle, bundle);
   }
   const modules = sdkFiles(bundle, manifest);
   if (version === "67ad5a24") {
@@ -176,8 +176,8 @@ function prepare(version, localDll, whole = false) {
   ].join("\n")));
   save(path.join(dir, "inputs.json"), {
     version, revision, brand, origin, dllSha256: expected, dllRelative, entrySha256: sha(path.join(bundle, "entry.js")),
-    driverPath, driverSha256: sha(driver), sourceFiles, modules, sdkTree: old ? null : git("rev-parse", version + ":js-core"),
-    sdkBuilder: old ? null : git("rev-parse", version + ":" + builder),
+    driverPath, driverSha256: sha(driver), sourceFiles, modules, sdkTree: old ? null : git("rev-parse", revision + ":js-core"),
+    sdkBuilder: old ? null : git("rev-parse", revision + ":" + builder),
     referenceBusiness: sample.scenarios.map(s => [s.name, s.iterations, s.observableResult]),
   });
   console.log("Prepared", version, expected, Object.keys(modules).length, "SDK modules");
@@ -251,7 +251,7 @@ function runOne(version, number, block, out, policy, mode, projectParent = input
   assert.equal(s.jsEngineVersion, "v8 13.6.233.17");
   assert.equal(s.runtimeMetrics.engineTypedHostMode, "public-gdextension");
   assert.equal(s.runtimeMetrics.engineTypedHostCapabilities, 131071);
-  if (!sections && ["nov28", "ac00c3b7", "7fe40b33", "c1294cdd", "67ad5a24"].includes(version)) {
+  if (!sections && ["nov28", "ac00c3b7", "7fe40b33", "c1294cdd", "67ad5a24", "HEAD"].includes(version)) {
     assert.equal(s.runtimeMetrics.generatedMethodDispatchCount, 64119452);
     assert.equal(s.runtimeMetrics.generatedPropertyDispatchCount, 42720007);
   }
@@ -297,7 +297,8 @@ function measure(name, selected, mode = "main") {
   const first = selected.filter((_, i) => i % 2 === 0).concat(selected.filter((_, i) => i % 2));
   const second = selected.slice(Math.floor(selected.length / 2)).concat(selected.slice(0, Math.floor(selected.length / 2)));
   let blocks = [first, [...first].reverse(), second, [...second].reverse()];
-  if ((sections || name === "main-repeat") && selected.length === 3 && selected.includes("c1294cdd")) {
+  if (selected.length === 3 && (selected.includes("HEAD") ||
+      ((sections || name === "main-repeat") && selected.includes("c1294cdd")))) {
     // Give each P11 revision each starting position, including the newly built runtime.
     const [a, b, c] = selected;
     blocks = [[a, b, c], [b, c, a], [c, a, b], [a, c, b]];
