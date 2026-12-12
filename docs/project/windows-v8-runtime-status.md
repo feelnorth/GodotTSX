@@ -2,7 +2,7 @@
 
 **当前执行约束（93.220，2026-10-30）：** 用户明确要求“不到万不得已，不要自行编译godot引擎，尽量使用GDExtension 接口”。官方 Godot 编辑器／官方导出模板＋公开 GDExtension 为默认交付路线；93.221已完成b947功能迁移。旧“只允许 engine-object-host-v1／engine-typed-host-required、禁止 stock”的路线指令被取代；c88a保留为定制Host历史基线。仅在证明公开接口无法满足不可放弃要求后，提出最小引擎例外并取得用户针对性批准；不得凭旧构建许可、测量便利或性能数字自行重编引擎。见[纯 GDExtension 审查](godottsx-stock-gdextension-feasibility-audit-2026-10-30.md)。
 
-当前产物：93.349（2026-12-10）。Windows V8 speed 的 release SHA256 为 `674154633efba957cc895a4a533ffe3dc5692f157d83cf3a0aa55d9cab646087`，test-probes 为 `f219922775659179f0f0782236948bccdef3c16df427ffa166e57f95cd4c46f3`，两者 sourceFingerprint 均为 `a812e9e895110582846d7403858715e561beb0178847562a1ce222897fc883d0`。本轮重编和安装见文末 93.349。
+当前产物：93.353（2026-12-12）。Windows V8 speed 的 release SHA256 为 `03039eae6a89f6318a44a5878c632bfe304971f9d6b5a333786bc27e66498672`，test-probes 为 `71b0cf1ea7635a5a0a375ba7711bb13e6695c77ccf1da2f96b585f7709d366e4`，两者 sourceFingerprint 均为 `6a64d5279e9ca9ac0c869f98aa086c59d0648e81b53d3489d2794ea18fd12dfd`。本轮重编和安装见文末 93.353。
 
 当前综合商业结论：**实测（93.290，原报告器汇总锁定基线 `d6662409` 正式性能与 30 分钟长稳，不转授重编后的 `d7f9d5e7`）：** `.generated-checks/windows-v8-canonical-commercial/combined-d6662409-20261129/combined-canonical-report.json`（SHA256 `f95d32f06e7ff3f0eedee5b20032f5c3b5b6f43fe05c1a7777c1901d09c4479c`），canonicalMechanismMatrixClosed=true、commercialWorkloadsClosed=true、windowsCanonicalPerformanceClosed=true、longSessionAbsoluteMemoryClosed=true、windowsCanonicalCommercialClosed=true、runtimeModificationAllowed=false、finalCommercialClaimAllowed=false、crossPlatformSynchronizationAllowed=false，`blockers=[]`（零阻断项）。原性能采样报告不回写；本结论严格归属归档于 `.generated-checks/sealed-baseline-d6662409-20261130/` 的 `d6662409` `release` 公开 GDExtension 产物及独立套件 `artifacts/windows-v8-public-gdextension/20261129-d6662409/GodotTSX-d6662409-GDExtension-Windows-x64.zip`（SHA256 `937e9274621111db0dec5bec55add36f3c116a570b355b984fafafabb1b45fee`），不自动授权修改 `main@c17d2846`。
 
@@ -28206,3 +28206,25 @@ E7 的 compact 空 `_process` 在 100、1,000 和 4,000 个节点、三种启动
 11 月 28 日五个正式 slot 的运行库均为 `d6662409…`。在 E1 共同宿主 `32ab0338…` 上，八份可取得的运行库各做四进程非正式计时，覆盖 25 个场景。另从 slot-1 完整复制旧工程，核对全部 35 个原文件后，与 `e29590f1` 在三个批次交替运行，每版三个进程均通过。12 月 7 日提交 `98910bff` 的状态页记有 `a9ad4648…`，本机未找到符合哈希的 speed release DLL，其同期配对仍待验证。
 
 从 `ac00c3b7` 至 `67ad5a24`，四种 packed 值数组的创建、写入和读取场景增加 42.7%–66.7%，数据管线增加 15.0%，对象身份查询增加 11.1%。逐次调用覆盖将四种数组的读取变化定位到 P8 的 `materializeNativeValue`；身份查询的覆盖记录未进入该工厂。字典在同宿主上从 11 月至本次增加 5.6%。正式 release 沿用已审核的单次运行，shipping 等待用户决定。[R17 报告与证据](../../fix-batch-d-r17-2026-12-11.md)
+
+### 93.353（2026-12-12，P10 值返回与原生重编）
+
+P10 在 a9b7dcbb 改用固定原型创建返回值。speed 的 Vector2、Vector3、Vector4、Color 和 Quaternion 优先使用各自的零参构造入口。其余结构值和 compact 使用每个上下文独立的暂存区。测试夹具 5974f34c 把计时放在分配采样与函数调用计数之前。
+
+Windows 六份、Android 六份和 Web 一份产物均通过 assertNativeRuntimeArtifactProvenance。演示工程仍选择 speed。H1 逐项核对了 10 份已安装的二进制及回执，包含两个 Android ABI 的 release 和 release-v8，另核对了 22 份 SDK 类型声明。R3 待审核者运行。12 月 11 日的 E1 正式数据对应旧产物，本轮正式对比须另行授权。
+
+| 构建 | artifactSha256 |
+| --- | --- |
+| `windows-release-v8-speed-test-probes` | `71b0cf1ea7635a5a0a375ba7711bb13e6695c77ccf1da2f96b585f7709d366e4` |
+| `windows-release-v8-speed` | `03039eae6a89f6318a44a5878c632bfe304971f9d6b5a333786bc27e66498672` |
+| `windows-release-v8-speed-shipping` | `f7352495df4dc2220569a396892cc2af35abb50079eb1a0def054912b5db7f1e` |
+| `windows-release-v8-test-probes` | `ec429acf4d70c5d1340691dd0f4f0732318e9a43d3bc654316a97e4c0a7c9240` |
+| `windows-release-v8` | `76eaefc095c17d897716672b476808d93af894862d6108a1d716df197b6c9584` |
+| `windows-release-v8-shipping` | `5a1e9435a4bcd1505cc4a56af47a54fadd722a967e4b9b6a03ea9d1787944c4a` |
+| `android-release-v8-shipping-arm64` | `19110adda808e8e81e71fb9fcca15d170476da919f0d7fddb9130bd9ddcba55f` |
+| `android-release-v8-arm64` | `6c2de4344654bc377e1044211bfdc872f8f23ab0aee6bca16828aa60e8b87754` |
+| `android-release-v8-x86_64` | `2b83855f0279ea8860b4ec1227c946e50bb2c363d6e6223a0b2420a7ff30e6d9` |
+| `android-release-v8-speed-shipping-arm64` | `599dc987ecf948a6a32623dc3ecc86ecd54e8875b4d969b056f3ebc89b103bf1` |
+| `android-release-v8-speed-arm64` | `424ffc6069da6468642c65621d8900938d538aebde8e5dc256a871f56a05a940` |
+| `android-release-v8-speed-x86_64` | `32c782fd4f20fe820bf4ad81a2141b33fb36b80ad20a385d68ab171fbe76b066` |
+| `web-release-wasm` | `f3f9e850b823a7b2e6ecd4c2e146ce3f11b7228a0a4054f37544960c1ebf2c39` |
