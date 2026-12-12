@@ -28209,9 +28209,11 @@ E7 的 compact 空 `_process` 在 100、1,000 和 4,000 个节点、三种启动
 
 ### 93.353（2026-12-12，P10 值返回与原生重编）
 
-P10 在 a9b7dcbb 改用固定原型创建返回值。speed 的 Vector2、Vector3、Vector4、Color 和 Quaternion 优先使用各自的零参构造入口。其余结构值和 compact 使用每个上下文独立的暂存区。测试夹具 5974f34c 把计时放在分配采样与函数调用计数之前。
+P10 在 a9b7dcbb 改用固定原型创建返回值。speed 的 Vector2、Vector3、Vector4、Color 和 Quaternion 优先使用各自的零参构造入口。其余结构值和 compact 使用每个上下文独立的暂存区。测试夹具 5974f34c 把计时放在分配采样与函数调用计数之前。fb8067fb 为按需裁剪暂存目录补上生成器与输入契约指纹，不改变 13 份预编译原生产物输入。
 
-Windows 六份、Android 六份和 Web 一份产物均通过 assertNativeRuntimeArtifactProvenance。演示工程仍选择 speed。H1 逐项核对了 10 份已安装的二进制及回执，包含两个 Android ABI 的 release 和 release-v8，另核对了 22 份 SDK 类型声明。R3 待审核者运行。12 月 11 日的 E1 正式数据对应旧产物，本轮正式对比须另行授权。
+在 E1 共同宿主 `32ab0338…` 上实测（空闲复测组）：compact 的 72 项原生值读取全部不慢于 `ac00c3b7` 的 1.03 倍（变化 −12.17% 至 −91.52%）；speed 的 63/72 项在 1.03 倍以内，四种 packed 值数组主测场景全部回到 `ac00c3b7` 的 1.03 倍以内（+2.69%、−0.54%、−1.74%、+0.43%），数据管线由 +12.31% 收窄至 +3.30%。speed 剩余 9 项超标位于已恢复专用构造的 5 种扁平浮点类型，P11 的身份查询、混合帧与字典段仍高于 1.03 倍，连同首轮受外部负载影响的保留样本和 `AABB` 固定构造函数 16 进程对照一并提交审阅。[P10、P11 返工批交付报告](../../fix-batch-p10-p11-2026-12-12.md)
+
+Windows 六份、Android 六份和 Web 一份产物均通过 assertNativeRuntimeArtifactProvenance。演示工程仍选择 speed。H1 逐项核对了 10 份已安装的二进制及回执，包含两个 Android ABI 的 release 和 release-v8，另核对了 22 份 SDK 类型声明。E1 的 speed release 与 shipping 两组已完成非计时重新准入与 4,000 项业务值复核（正式进程数与正式采样数均为 0）。R3 待审核者运行，Android 真机和外部小游戏开发者工具 GUI 未验证。12 月 11 日的 E1 正式数据对应旧产物，本轮正式对比须另行授权。
 
 | 构建 | artifactSha256 |
 | --- | --- |
