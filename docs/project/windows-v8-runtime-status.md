@@ -28230,3 +28230,11 @@ Windows 六份、Android 六份和 Web 一份产物均通过 assertNativeRuntime
 | `android-release-v8-speed-arm64` | `424ffc6069da6468642c65621d8900938d538aebde8e5dc256a871f56a05a940` |
 | `android-release-v8-speed-x86_64` | `32c782fd4f20fe820bf4ad81a2141b33fb36b80ad20a385d68ab171fbe76b066` |
 | `web-release-wasm` | `f3f9e850b823a7b2e6ecd4c2e146ce3f11b7228a0a4054f37544960c1ebf2c39` |
+
+### 93.354（2026-12-12，E1 speed release 与 shipping 正式对比）
+
+审核者在 `5af2b195` 运行 R3 商业安全门禁退出 0（316 秒）。按用户单次明确授权，在单 GodotJS 模块共同宿主 `32ab0338…` 上依次串行执行一次 E1 `speed release`（`d-20261212-speed-release`，运行库 `03039eae…`，841.12 秒）和一次 `shipping 发版对比`（`formal-d-20261212-speed-release`，基础库 `f7352495…`、加盖 `gd_native_core.dll` `8a086374…`、`ShippingCase.pck` `5265f68b…`，677.05 秒），均退出 0，无重试与补样。
+
+- **实测（`speed release`）：** 22 个核心场景、7 个机制族和 3 个商业工作负载全部通过合同预算（`canonicalMechanismMatrixClosed=true`、`commercialWorkloadsClosed=true`、`windowsCanonicalPerformanceClosed=true`）；25/25 个场景每对进程的耗时比均 ≤ 1（125/125 对全胜，全部单侧 95% 上界 < 0.98），`frame_mixed`、`scene_churn`、`data_pipeline` 比值分别为 `0.6526`、`0.9358`、`0.8979`。相对 12-11（P8 修复前），四种 packed 值数组绝对耗时下降 33.5%–41.5%，相对 11-28 变化 −0.7% 至 −2.6%。
+- **实测（`shipping 发版对比`）：** 5 对进程全部退出 0，5 个发版进程的 5,000 个逐轮预热与采样业务结果逐 slot 与本次 release 一致；25/25 个场景五对几何均值比值均 < 1（23/25 项五对均 ≤ 1，`frame_mixed` `0.6380`、`data_pipeline` `0.8700`、`scene_churn` `0.9943` 与 GodotJS 持平）。
+- **未验证：** 本次单次授权不含 30 分钟长会话（`long-session:evidence-missing`）；shipping 进程内 V8 版本与九项原生计数按发版安全设计未导出、标为未验证（构建回执均为 V8 `13.6.233.17`）。原始归档 SHA256 为 `ff1dc30adcd53c32f5d080bf8269b97e526593c6c64d1f23552e01feda487237`。[E1 正式对比报告](../../fix-batch-e1-formal-2026-12-12.md) · [两组原始证据](../../fix-batch-e1-formal-raw-2026-12-12.zip)
