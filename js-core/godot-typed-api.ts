@@ -1116,12 +1116,46 @@ const enum NativeValueSlot {
 // 原生侧为每个上下文单独创建暂存区。返回对象只保存普通字段，不持有暂存区。
 function bindNativeValueReturn(s: Float64Array) {
   const p = nativeValuePrototypes;
-  const vec2 = (x: number, y: number) => ({ __proto__: p.Vector2, __godotType: "Vector2", x, y });
-  const vec2i = (x: number, y: number) => ({ __proto__: p.Vector2i, __godotType: "Vector2i", x, y });
-  const vec3 = (x: number, y: number, z: number) => ({ __proto__: p.Vector3, __godotType: "Vector3", x, y, z });
-  const vec4 = (x: number, y: number, z: number, w: number) => ({ __proto__: p.Vector4, __godotType: "Vector4", x, y, z, w });
-  const basis = (x: ReturnType<typeof vec3>, y: ReturnType<typeof vec3>, z: ReturnType<typeof vec3>) =>
-    ({ __proto__: p.Basis, __godotType: "Basis", x, y, z });
+  // 固定每处创建时的原型。原生值先写类型标记，再按 Godot 分量顺序写自有字段。
+  function vec2(x: number, y: number): Vector2 {
+    const value = Object.create(p.Vector2);
+    value.__godotType = "Vector2";
+    value.x = x;
+    value.y = y;
+    return value;
+  }
+  function vec2i(x: number, y: number): Vector2i {
+    const value = Object.create(p.Vector2i);
+    value.__godotType = "Vector2i";
+    value.x = x;
+    value.y = y;
+    return value;
+  }
+  function vec3(x: number, y: number, z: number): Vector3 {
+    const value = Object.create(p.Vector3);
+    value.__godotType = "Vector3";
+    value.x = x;
+    value.y = y;
+    value.z = z;
+    return value;
+  }
+  function vec4(x: number, y: number, z: number, w: number): Vector4 {
+    const value = Object.create(p.Vector4);
+    value.__godotType = "Vector4";
+    value.x = x;
+    value.y = y;
+    value.z = z;
+    value.w = w;
+    return value;
+  }
+  function basis(x: Vector3, y: Vector3, z: Vector3): Basis {
+    const value = Object.create(p.Basis);
+    value.__godotType = "Basis";
+    value.x = x;
+    value.y = y;
+    value.z = z;
+    return value;
+  }
 
   // 编号对应 V8NativeValuePrototype。先读完分量，再创建任一子对象。
   return function materializeNativeValue(slot: number): object {
@@ -1130,30 +1164,100 @@ function bindNativeValueReturn(s: Float64Array) {
       case NativeValueSlot.Vector2: return vec2(a, b);
       case NativeValueSlot.Vector2i: return vec2i(a, b);
       case NativeValueSlot.Vector3: return vec3(a, b, c);
-      case NativeValueSlot.Vector3i: return { __proto__: p.Vector3i, __godotType: "Vector3i", x: a, y: b, z: c };
+      case NativeValueSlot.Vector3i: {
+        const value = Object.create(p.Vector3i);
+        value.__godotType = "Vector3i";
+        value.x = a;
+        value.y = b;
+        value.z = c;
+        return value;
+      }
       case NativeValueSlot.Vector4: return vec4(a, b, c, d);
-      case NativeValueSlot.Vector4i: return { __proto__: p.Vector4i, __godotType: "Vector4i", x: a, y: b, z: c, w: d };
-      case NativeValueSlot.Color: return { __proto__: p.Color, __godotType: "Color", r: a, g: b, b: c, a: d };
-      case NativeValueSlot.Rect2: return { __proto__: p.Rect2, __godotType: "Rect2", position: vec2(a, b), size: vec2(c, d) };
-      case NativeValueSlot.Rect2i: return { __proto__: p.Rect2i, __godotType: "Rect2i", position: vec2i(a, b), size: vec2i(c, d) };
-      case NativeValueSlot.Quaternion: return { __proto__: p.Quaternion, __godotType: "Quaternion", x: a, y: b, z: c, w: d };
-      case NativeValueSlot.Plane: return { __proto__: p.Plane, __godotType: "Plane", normal: vec3(a, b, c), d };
+      case NativeValueSlot.Vector4i: {
+        const value = Object.create(p.Vector4i);
+        value.__godotType = "Vector4i";
+        value.x = a;
+        value.y = b;
+        value.z = c;
+        value.w = d;
+        return value;
+      }
+      case NativeValueSlot.Color: {
+        const value = Object.create(p.Color);
+        value.__godotType = "Color";
+        value.r = a;
+        value.g = b;
+        value.b = c;
+        value.a = d;
+        return value;
+      }
+      case NativeValueSlot.Rect2: {
+        const value = Object.create(p.Rect2);
+        value.__godotType = "Rect2";
+        value.position = vec2(a, b);
+        value.size = vec2(c, d);
+        return value;
+      }
+      case NativeValueSlot.Rect2i: {
+        const value = Object.create(p.Rect2i);
+        value.__godotType = "Rect2i";
+        value.position = vec2i(a, b);
+        value.size = vec2i(c, d);
+        return value;
+      }
+      case NativeValueSlot.Quaternion: {
+        const value = Object.create(p.Quaternion);
+        value.__godotType = "Quaternion";
+        value.x = a;
+        value.y = b;
+        value.z = c;
+        value.w = d;
+        return value;
+      }
+      case NativeValueSlot.Plane: {
+        const value = Object.create(p.Plane);
+        value.__godotType = "Plane";
+        value.normal = vec3(a, b, c);
+        value.d = d;
+        return value;
+      }
     }
     const e = s[4], f = s[5], g = s[6], h = s[7], i = s[8];
     switch (slot) {
-      case NativeValueSlot.AABB: return { __proto__: p.AABB, __godotType: "AABB", position: vec3(a, b, c), size: vec3(d, e, f) };
+      case NativeValueSlot.AABB: {
+        const value = Object.create(p.AABB);
+        value.__godotType = "AABB";
+        value.position = vec3(a, b, c);
+        value.size = vec3(d, e, f);
+        return value;
+      }
       case NativeValueSlot.Basis: return basis(vec3(a, b, c), vec3(d, e, f), vec3(g, h, i));
-      case NativeValueSlot.Transform2D: return { __proto__: p.Transform2D, __godotType: "Transform2D", x: vec2(a, b), y: vec2(c, d), origin: vec2(e, f) };
+      case NativeValueSlot.Transform2D: {
+        const value = Object.create(p.Transform2D);
+        value.__godotType = "Transform2D";
+        value.x = vec2(a, b);
+        value.y = vec2(c, d);
+        value.origin = vec2(e, f);
+        return value;
+      }
     }
     const j = s[9], k = s[10], l = s[11];
     if (slot === NativeValueSlot.Transform3D) {
-      return { __proto__: p.Transform3D, __godotType: "Transform3D",
-        basis: basis(vec3(a, b, c), vec3(d, e, f), vec3(g, h, i)), origin: vec3(j, k, l) };
+      const value = Object.create(p.Transform3D);
+      value.__godotType = "Transform3D";
+      value.basis = basis(vec3(a, b, c), vec3(d, e, f), vec3(g, h, i));
+      value.origin = vec3(j, k, l);
+      return value;
     }
     if (slot === NativeValueSlot.Projection) {
       const m = s[12], n = s[13], o = s[14], w = s[15];
-      return { __proto__: p.Projection, __godotType: "Projection",
-        x: vec4(a, b, c, d), y: vec4(e, f, g, h), z: vec4(i, j, k, l), w: vec4(m, n, o, w) };
+      const value = Object.create(p.Projection);
+      value.__godotType = "Projection";
+      value.x = vec4(a, b, c, d);
+      value.y = vec4(e, f, g, h);
+      value.z = vec4(i, j, k, l);
+      value.w = vec4(m, n, o, w);
+      return value;
     }
     throw new RangeError("Unknown native value return type");
   };

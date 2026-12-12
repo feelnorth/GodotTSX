@@ -15,6 +15,9 @@ const bindings = fs.readFileSync(path.join(runtime, "v8_typed_bindings.cpp"), "u
 const sdkSource = fs.readFileSync(path.join(root, "dist/js-core/godot-typed-api.js"), "utf8");
 const types = ["Vector2", "Vector2i", "Vector3", "Vector3i", "Vector4", "Vector4i", "Color", "Rect2",
   "Rect2i", "AABB", "Quaternion", "Plane", "Basis", "Transform2D", "Transform3D", "Projection"];
+const bindReturn = definition(sdkSource, "function bindNativeValueReturn(");
+assert.doesNotMatch(bindReturn, /__proto__\s*:|\bObject\.setPrototypeOf\s*\(/,
+  "Native returns must allocate with the final prototype");
 const nativeEnum = definition(header, "enum class V8NativeValuePrototype");
 assert.deepEqual([...nativeEnum.matchAll(/^\s+(\w+),/gm)].map(match => match[1]), [...types.map(t => t.toUpperCase()), "COUNT"]);
 if (process.argv.includes("--compile")) {
@@ -30,7 +33,7 @@ if (process.argv.includes("--compile")) {
 const types = ${JSON.stringify(types)};
 const sizes = [2,2,3,3,4,4,4,4,4,6,4,4,9,6,12,16];
 const nativeValuePrototypes = Object.fromEntries(types.map(name => [name, {}]));
-${definition(sdkSource, "function bindNativeValueReturn(")}
+${bindReturn}
 let nested = false;
 Object.defineProperty(nativeValuePrototypes, "_bindReturn", {value(stage) {
   const build = bindNativeValueReturn(stage);
@@ -48,12 +51,35 @@ Object.defineProperty(nativeValuePrototypes, "_bindReturn", {value(stage) {
 globalThis.__godottsxNativeValuePrototypesV1 = Object.freeze(nativeValuePrototypes);
 function verify(object, values) {
   if (Object.getPrototypeOf(object) !== nativeValuePrototypes[object.__godotType]) throw Error("prototype");
+  const keys = Reflect.ownKeys(object);
+  if (keys[0] !== "__godotType") throw Error("type tag order");
+  for (const key of keys) {
+    const field = Object.getOwnPropertyDescriptor(object, key);
+    if (!field.writable || !field.configurable || !field.enumerable) throw Error("descriptor " + key);
+  }
   for (const [key, val] of Object.entries(object)) {
     if (key === "__godotType") continue;
     if (typeof val === "number") values.push(val); else verify(val, values);
   }
 }
 function check(base) {
+  // Reenter while the outer Projection is still being materialized.
+  const create = Object.create;
+  let reentered = false;
+  try {
+    Object.create = function(prototype) {
+      if (!reentered) {
+        reentered = true;
+        const inner = nativeRead(15, 4000);
+        if (inner.x.x !== 4000 || inner.w.w !== 4015) throw Error("reentrant result");
+      }
+      return create(prototype);
+    };
+    const projection = nativeRead(15, base);
+    if (!reentered || projection.x.x !== base || projection.w.w !== base + 15) throw Error("stage overwrite");
+  } finally {
+    Object.create = create;
+  }
   for (let i = 0; i < types.length; i++) {
     const result = nativeRead(i, base), next = nativeRead(i, -base), values = [];
     if (result === next || result.__godotType !== types[i]) throw Error("identity " + types[i]);

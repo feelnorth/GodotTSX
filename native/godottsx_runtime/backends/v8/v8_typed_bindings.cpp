@@ -7270,8 +7270,7 @@ v8::MaybeLocal<v8::Object> try_make_v8_fast_f64_flat_object(
     double c0,
     double c1,
     double c2,
-    double c3,
-    bool publish_result = false);
+    double c3);
 
 _NO_INLINE_ void ensure_calibrated_v8_flat_shapes(
     v8::Isolate *isolate,
@@ -7742,8 +7741,7 @@ v8::MaybeLocal<v8::Object> try_make_v8_fast_f64_flat_object(
     double c0,
     double c1,
     double c2,
-    double c3,
-    bool publish_result) {
+    double c3) {
   const size_t bp_idx = static_cast<size_t>(prototype_slot);
   if (bp_idx >= 16) {
     return v8::MaybeLocal<v8::Object>();
@@ -7772,11 +7770,7 @@ v8::MaybeLocal<v8::Object> try_make_v8_fast_f64_flat_object(
   }
 #endif
   auto construct_flat = [&]() -> v8::MaybeLocal<v8::Object> {
-    // 校准仍取同布局的样本；实际发布优先沿用上面的无 JS 克隆。
-    if (publish_result) {
-      v8::Local<v8::Object> result;
-      if (try_v8_staged_value(isolate, context, prototype_slot, {c0, c1, c2, c3}).ToLocal(&result)) return result;
-    }
+    // 校准和实际返回都用该类型的零参构造函数，共享当前上下文的四分量暂存区。
     fv->flat_f64_ptr[0] = c0;
     fv->flat_f64_ptr[1] = c1;
     fv->flat_f64_ptr[2] = c2;
@@ -7854,7 +7848,7 @@ v8::Local<v8::Object> make_v8_vector2_object(v8::Isolate *isolate, v8::Local<v8:
   v8::Local<v8::Object> fast_obj;
   if (try_make_v8_fast_f64_flat_object(
           isolate, context, V8CachedName::TYPE_VECTOR2, V8NativeValuePrototype::VECTOR2,
-          "Vector2", 2, double(x), double(y), 0.0, 0.0, true).ToLocal(&fast_obj)) {
+          "Vector2", 2, double(x), double(y), 0.0, 0.0).ToLocal(&fast_obj)) {
     return fast_obj;
   }
 #endif
@@ -7890,7 +7884,7 @@ v8::Local<v8::Object> make_v8_vector3_object(v8::Isolate *isolate, v8::Local<v8:
   v8::Local<v8::Object> fast_obj;
   if (try_make_v8_fast_f64_flat_object(
           isolate, context, V8CachedName::TYPE_VECTOR3, V8NativeValuePrototype::VECTOR3,
-          "Vector3", 3, double(x), double(y), double(z), 0.0, true).ToLocal(&fast_obj)) {
+          "Vector3", 3, double(x), double(y), double(z), 0.0).ToLocal(&fast_obj)) {
     return fast_obj;
   }
 #endif
@@ -7926,7 +7920,7 @@ v8::Local<v8::Object> make_v8_vector4_object(v8::Isolate *isolate, v8::Local<v8:
   v8::Local<v8::Object> fast_obj;
   if (try_make_v8_fast_f64_flat_object(
           isolate, context, V8CachedName::TYPE_VECTOR4, V8NativeValuePrototype::VECTOR4,
-          "Vector4", 4, double(x), double(y), double(z), double(w), true).ToLocal(&fast_obj)) {
+          "Vector4", 4, double(x), double(y), double(z), double(w)).ToLocal(&fast_obj)) {
     return fast_obj;
   }
 #endif
@@ -7962,7 +7956,7 @@ v8::Local<v8::Object> make_v8_quaternion_object(v8::Isolate *isolate, v8::Local<
   v8::Local<v8::Object> fast_obj;
   if (try_make_v8_fast_f64_flat_object(
           isolate, context, V8CachedName::TYPE_QUATERNION, V8NativeValuePrototype::QUATERNION,
-          "Quaternion", 4, double(x), double(y), double(z), double(w), true).ToLocal(&fast_obj)) {
+          "Quaternion", 4, double(x), double(y), double(z), double(w)).ToLocal(&fast_obj)) {
     return fast_obj;
   }
 #endif
@@ -7984,7 +7978,7 @@ v8::Local<v8::Object> make_v8_color_object(v8::Isolate *isolate, v8::Local<v8::C
   v8::Local<v8::Object> fast_obj;
   if (try_make_v8_fast_f64_flat_object(
           isolate, context, V8CachedName::TYPE_COLOR, V8NativeValuePrototype::COLOR,
-          "Color", 5, double(r), double(g), double(b), double(a), true).ToLocal(&fast_obj)) {
+          "Color", 5, double(r), double(g), double(b), double(a)).ToLocal(&fast_obj)) {
     return fast_obj;
   }
 #endif
