@@ -3,7 +3,6 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-const { emitScalarQueries } = require("./emit-scalar-queries.cjs");
 const { loadStructuredDictionarySchema } = require("../godot-structured-dictionary-schema/load-structured-dictionary-schema.cjs");
 
 const repoRoot = path.resolve(__dirname, "..", "..");
@@ -8022,8 +8021,6 @@ function emitV8FastBindingsCpp(
     "#if defined(GODOTTSX_WITH_V8)",
     '#include "godot_typed_bindings.h"',
     '#include "../backends/v8/v8_typed_bindings.h"',
-    '#include "../backends/v8/v8_scalar_query.h"',
-    "#include <algorithm>",
     "",
     "namespace godot {",
     "namespace {",
@@ -8506,7 +8503,6 @@ function emitV8FastBindingsCpp(
   lines.push("");
   lines.push("#endif");
   lines.push("");
-  lines.push(emitScalarQueries(classes, scalarMethods, inheritsByClassName), "");
   lines.push("const v8::CFunction *generated_v8_fast_method(");
   lines.push("    uint32_t declaring_class_id,");
   lines.push("    uint32_t method_id) {");

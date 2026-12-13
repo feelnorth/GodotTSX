@@ -15,17 +15,21 @@ const { resolveWindowsSchedulingPolicy } = require("../tools/windows-v8-benchmar
 const root = path.resolve(__dirname, "..");
 const workspace = process.env.GODOTTSX_R17_DIRECTORY || "r17-version-attribution";
 assert.match(workspace, /^r17-[a-z0-9][a-z0-9-]*$/, "R17 measurements require a private output directory");
+const bindingProfile = process.env.GODOTTSX_R17_PROFILE || "speed";
+assert.ok(["speed", "compact"].includes(bindingProfile), "Unsupported GODOTTSX_R17_PROFILE: " + bindingProfile);
 const base = path.join(root, ".generated-checks", workspace);
 const official = path.join(root, ".generated-checks/windows-v8-canonical-commercial/mechanism-runs");
 const oldRun = "windows-v8-canonical-mechanisms-20261128T154225Z-46920";
 const newRun = "d-20261211-speed-release";
-const versions = ["nov28", "98910bff", "e29590f1", "62ddc24b", "957d49c7", "4112da01", "a4716d13", "ac00c3b7", "7fe40b33", "c1294cdd", "67ad5a24", "HEAD"];
+const versions = ["nov28", "98910bff", "e29590f1", "62ddc24b", "957d49c7", "4112da01", "a4716d13", "ac00c3b7", "7fe40b33", "c1294cdd", "67ad5a24", "8d1b2a22", "HEAD", "WORKTREE"];
 const isolatedBuilds = { "c1294cdd": "p11", "7fe40b33": "p11-p9" };
 const retained = {
   "98910bff": "a9ad4648671c2def0e3c62a276921c291195fcf525c350c842b571e68198d4fc",
   "e29590f1": "cae51daf5b8d1a52f77b305897d2f32205801ee56546e1b64704f9cd9dfae349",
 };
-const runtimeInGit = "godot-js-bridge-demo/addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll";
+const runtimeInGit = bindingProfile === "compact"
+  ? "godot-js-bridge-demo/addons/godottsx_runtime/bin/windows/release-v8/godottsx_runtime.dll"
+  : "godot-js-bridge-demo/addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll";
 const builder = "tools/build-minigame-js-resources/build-minigame-js-resources.cjs";
 const bytesHash = data => crypto.createHash("sha256").update(data).digest("hex");
 const sha = file => bytesHash(fs.readFileSync(file));
@@ -48,12 +52,16 @@ function sdkFiles(bundle, manifest) {
 }
 
 function stageGitSdk(revision, dir, seedBundle, bundle) {
+  const sdkRevision = revision === "WORKTREE" ? "HEAD" : revision;
   const source = path.join(dir, "git-inputs");
   fs.mkdirSync(source);
   const tar = path.join(dir, "git-inputs.tar");
-  execFileSync("git", ["archive", "--format=tar", "-o", tar, revision, "js-core", "tools", "package.json", "package-lock.json"], { cwd: root });
+  execFileSync("git", ["archive", "--format=tar", "-o", tar, sdkRevision, "js-core", "tools", "package.json", "package-lock.json"], { cwd: root });
   execFileSync("tar.exe", ["-xf", tar, "-C", source]);
   fs.unlinkSync(tar);
+  if (revision === "WORKTREE") {
+    fs.copyFileSync(path.join(root, "js-core/godot-typed-api.ts"), path.join(source, "js-core/godot-typed-api.ts"));
+  }
   assert.equal(read(path.join(source, "package-lock.json")).packages["node_modules/typescript"].version, require("typescript").version);
   fs.mkdirSync(path.join(source, "node_modules"));
   fs.symlinkSync(path.join(root, "node_modules/typescript"), path.join(source, "node_modules/typescript"), "junction");
@@ -62,9 +70,9 @@ function stageGitSdk(revision, dir, seedBundle, bundle) {
   fs.writeFileSync(path.join(placeholder, "entry.js"), "module.exports = {};\n");
   const result = require(path.join(source, builder)).buildMiniGameJsResources({
     root: source, sourceDir: placeholder, outputDir: bundle,
-    commercial: true, bindingProfile: "speed", disableAotWasm: true, logger() {},
+    commercial: true, bindingProfile, disableAotWasm: true, logger() {},
   });
-  assert.equal(result.bindingProfile, "speed");
+  assert.equal(result.bindingProfile, bindingProfile);
   assert.equal(result.mode, "copy");
   for (const entry of ["entry.js", "entry.mjs.js"]) fs.copyFileSync(path.join(seedBundle, entry), path.join(bundle, entry));
   const manifest = { ...read(path.join(seedBundle, "godottsx.bundle.json")), modules: result.resources };
@@ -112,6 +120,18 @@ function prepare(version, localDll, whole = false) {
     assert.equal(read(dll + ".provenance.json").artifactSha256, expected);
     origin = path.join(seedProject, dllRelative);
     revision = proof.worktree;
+  } else if (version === "WORKTREE") {
+    revision = "WORKTREE";
+    const freshness = require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
+    const def = freshness.windowsV8RuntimeArtifactDefinition(root, { target: "template_release", bindingProfile });
+    const receipt = freshness.assertNativeRuntimeArtifactProvenance({
+      root, artifactPath: def.artifactPath, artifactLabel: def.artifactLabel, expectedBuild: def.build,
+      buildInputPaths: freshness.windowsV8RuntimeBuildInputPaths(root, { target: "template_release" }),
+    });
+    origin = def.artifactPath;
+    expected = receipt.artifactSha256;
+    fs.copyFileSync(origin, dll, fs.constants.COPYFILE_EXCL);
+    fs.copyFileSync(origin + ".provenance.json", dll + ".provenance.json", fs.constants.COPYFILE_EXCL);
   } else {
     revision = git("rev-parse", version + "^{commit}");
     if (Object.hasOwn(isolatedBuilds, version)) {
@@ -119,7 +139,7 @@ function prepare(version, localDll, whole = false) {
       const sourceRoot = path.join(isolated, "src");
       assert.equal(fs.readFileSync(path.join(isolated, "source-revision.txt"), "utf8").trim(), revision);
       const freshness = require(path.join(sourceRoot, "tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs"));
-      const def = freshness.windowsV8RuntimeArtifactDefinition(sourceRoot, { target: "template_release", bindingProfile: "speed" });
+      const def = freshness.windowsV8RuntimeArtifactDefinition(sourceRoot, { target: "template_release", bindingProfile });
       const receipt = freshness.assertNativeRuntimeArtifactProvenance({
         root: sourceRoot, artifactPath: def.artifactPath, artifactLabel: def.artifactLabel, expectedBuild: def.build,
         buildInputPaths: freshness.windowsV8RuntimeBuildInputPaths(sourceRoot, { target: "template_release" }),
@@ -139,7 +159,7 @@ function prepare(version, localDll, whole = false) {
       exportBlob(revision, runtimeInGit, dll);
       exportBlob(revision, runtimeInGit + ".provenance.json", dll + ".provenance.json");
       const receipt = read(dll + ".provenance.json");
-      assert.equal(receipt.build.bindingProfile, "speed");
+      assert.equal(receipt.build.bindingProfile, bindingProfile);
       assert.equal(receipt.build.target, "template_release");
       assert.ok(!receipt.build.shipping && !receipt.build.testProbes);
       expected = receipt.artifactSha256;
@@ -175,9 +195,10 @@ function prepare(version, localDll, whole = false) {
     '\tdestination.store_string(JSON.stringify(sample))', '\tdestination.close()',
   ].join("\n")));
   save(path.join(dir, "inputs.json"), {
-    version, revision, brand, origin, dllSha256: expected, dllRelative, entrySha256: sha(path.join(bundle, "entry.js")),
-    driverPath, driverSha256: sha(driver), sourceFiles, modules, sdkTree: old ? null : git("rev-parse", revision + ":js-core"),
-    sdkBuilder: old ? null : git("rev-parse", revision + ":" + builder),
+    version, revision, bindingProfile, brand, origin, dllSha256: expected, dllRelative, entrySha256: sha(path.join(bundle, "entry.js")),
+    driverPath, driverSha256: sha(driver), sourceFiles, modules,
+    sdkTree: old ? null : (revision === "WORKTREE" ? git("rev-parse", "HEAD:js-core") : git("rev-parse", revision + ":js-core")),
+    sdkBuilder: old ? null : (revision === "WORKTREE" ? git("rev-parse", "HEAD:" + builder) : git("rev-parse", revision + ":" + builder)),
     referenceBusiness: sample.scenarios.map(s => [s.name, s.iterations, s.observableResult]),
   });
   console.log("Prepared", version, expected, Object.keys(modules).length, "SDK modules");
@@ -232,7 +253,6 @@ function runOne(version, number, block, out, policy, mode, projectParent = input
     R17_RESULT: file, [prefix + "_BENCHMARK_AFFINITY_MASK"]: policy.processorAffinityMask,
     [prefix + "_BENCHMARK_PRIORITY_CLASS"]: policy.priorityClass, [prefix + "_ENGINE_TYPED_HOST_MODE"]: "public-gdextension",
     [prefix + "_BENCHMARK_BUILD_TYPE"]: "r17-informal-speed-release", [prefix + "_V8_STRONG_NON_REF_WRAPPERS"]: "0",
-    [prefix + "_V8_FAST_API"]: "0",
   });
   prepareStartupEnvironment(env, "godottsx");
   const launch = {}, cpu = cpuTicks();
@@ -251,7 +271,7 @@ function runOne(version, number, block, out, policy, mode, projectParent = input
   assert.equal(s.jsEngineVersion, "v8 13.6.233.17");
   assert.equal(s.runtimeMetrics.engineTypedHostMode, "public-gdextension");
   assert.equal(s.runtimeMetrics.engineTypedHostCapabilities, 131071);
-  if (!sections && ["nov28", "ac00c3b7", "7fe40b33", "c1294cdd", "67ad5a24", "HEAD"].includes(version)) {
+  if (!sections && bindingProfile === "speed" && ["nov28", "ac00c3b7", "7fe40b33", "c1294cdd", "67ad5a24", "8d1b2a22", "HEAD", "WORKTREE"].includes(version)) {
     assert.equal(s.runtimeMetrics.generatedMethodDispatchCount, 64119452);
     assert.equal(s.runtimeMetrics.generatedPropertyDispatchCount, 42720007);
   }
@@ -297,7 +317,7 @@ function measure(name, selected, mode = "main") {
   const first = selected.filter((_, i) => i % 2 === 0).concat(selected.filter((_, i) => i % 2));
   const second = selected.slice(Math.floor(selected.length / 2)).concat(selected.slice(0, Math.floor(selected.length / 2)));
   let blocks = [first, [...first].reverse(), second, [...second].reverse()];
-  if (selected.length === 3 && (selected.includes("HEAD") ||
+  if (selected.length === 3 && (selected.includes("HEAD") || selected.includes("WORKTREE") ||
       ((sections || name === "main-repeat") && selected.includes("c1294cdd")))) {
     // Give each P11 revision each starting position, including the newly built runtime.
     const [a, b, c] = selected;

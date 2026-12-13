@@ -409,19 +409,10 @@ struct V8DirectTypedMethodData {
   bool container_transaction = false;
 };
 
-struct V8ScalarQuery;
-struct V8BoundScalarQuery {
-  const V8ScalarQuery *definition = nullptr;
-  GodotTSXEngineMethodHandleV1 method = nullptr;
-  V8TypedReceiverTokenSnapshot receiver;
-  void *wrapper_locator = nullptr;
-};
-
 struct V8DirectTypedMethodDispatchData {
   uint32_t class_id = 0;
   std::string js_name;
   const V8DirectTypedMethodData *method = nullptr;
-  std::unique_ptr<V8BoundScalarQuery> scalar_query;
   uint64_t callback_key = 0;
 #if GODOTTSX_NATIVE_CALL_SPEED
   // Callback publication validity, not Object liveness or an identity cache.
@@ -631,20 +622,6 @@ enum class V8NativeValuePrototype : uint8_t {
   TRANSFORM3D,
   PROJECTION,
   COUNT,
-};
-
-// 仅归所属 arena 的 isolate 和当前上下文使用；JS 工厂闭包私有地持有对应视图。
-struct V8NativeValueReturnStage {
-  static constexpr size_t capacity = 16;
-  v8::Global<v8::Context> context;
-  v8::Global<v8::Function> materialize;
-  std::shared_ptr<v8::BackingStore> backing;
-
-  void reset() {
-    materialize.Reset();
-    context.Reset();
-    backing.reset();
-  }
 };
 
 class V8TypedObjectArena {
@@ -1158,8 +1135,6 @@ public:
       uint32_t method_id, bool eligible);
   void note_builtin_method_call();
   void note_fast_api_method_result(bool dispatched);
-  enum class QueryRoute { FAST, ORDINARY, PROPERTY };
-  void note_scalar_query(const V8ScalarQuery *query, QueryRoute route);
   void fail_next_callback_slot_allocation_for_test();
   void fail_next_callback_membership_insert_for_test();
   void fail_next_callback_data_template_for_test();
@@ -1243,7 +1218,6 @@ public:
   v8::Local<v8::Object> standard_object_prototype() const;
   void cache_standard_object_prototype(v8::Local<v8::Object> prototype);
   v8::Local<v8::Object> native_value_prototype(V8NativeValuePrototype type) const;
-  V8NativeValueReturnStage &native_value_return_stage() { return value_return_stage; }
   void cache_native_value_prototype(
       V8NativeValuePrototype type,
       v8::Local<v8::Object> prototype);
@@ -1936,7 +1910,6 @@ private:
   v8::Global<v8::Function> typed_array_values_function;
   v8::Global<v8::Object> standard_object_prototype_object;
   v8::Global<v8::Object> native_value_prototypes[size_t(V8NativeValuePrototype::COUNT)];
-  V8NativeValueReturnStage value_return_stage;
   v8::Global<v8::String> cached_names[size_t(V8CachedName::COUNT)];
   StringNameCacheList string_name_cache_lru;
   std::unordered_multimap<int, StringNameCacheIterator> string_name_cache_index;
@@ -2017,8 +1990,6 @@ private:
   uint64_t builtin_method_call_count = 0;
   uint64_t fast_api_method_call_count = 0;
   uint64_t fast_api_method_reject_count = 0;
-  struct QueryCounts { uint64_t fast = 0, ordinary = 0, property = 0; };
-  std::vector<QueryCounts> scalar_query_counts;
   uint64_t string_name_cache_hit_count = 0;
   uint64_t string_name_cache_miss_count = 0;
   uint64_t string_name_cache_eviction_count = 0;

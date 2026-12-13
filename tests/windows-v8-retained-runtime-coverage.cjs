@@ -98,7 +98,7 @@ async function measure(version, run, option) {
   else fs.writeFileSync(gd, driver, { flag: "wx" });
   const stop = path.join(directory, "finished"), port = await freePort();
   const env = buildStartupEnvironment("godottsx", stop, process.env, { GODOTTSX_INSPECTOR_HOST: "127.0.0.1",
-    GODOTTSX_INSPECTOR_PORT: String(port), GODOTTSX_V8_FAST_API: "0", GODOTTSX_ENGINE_TYPED_HOST_MODE: "public-gdextension",
+    GODOTTSX_INSPECTOR_PORT: String(port), GODOTTSX_ENGINE_TYPED_HOST_MODE: "public-gdextension",
     GODOTTSX_V8_STRONG_NON_REF_WRAPPERS: "0", R17_STOP: stop });
   prepareStartupEnvironment(env, "godottsx");
   const stdout = fs.openSync(path.join(directory, "stdout.log"), "wx");

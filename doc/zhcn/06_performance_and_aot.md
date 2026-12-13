@@ -160,21 +160,4 @@ DamageFormula.applyHits(new Float64Array([100, 200]), 50, new Float64Array([20, 
 
 ---
 
-## 6. 更新 V8 标量查询的引擎依据
-
-升级 Godot 时，先同步官方的 `godot-js-bridge-demo/extension_api.json`，再从同一版本的 Godot Git 源码中提取无参数标量查询的证据。在仓库根目录运行以下命令。
-
-```powershell
-python -m pip install tree-sitter==0.25.2 tree-sitter-cpp==0.23.4
-python tools/generate-godot-typed-bindings/extract-fast-api-evidence.py --godot-source <Godot源码目录> --revision 4.6.2-stable
-node tests/v8-query-evidence-regression.cjs
-npm run generate:godot-typed-bindings
-```
-
-将 `tools/generate-godot-typed-bindings/fast-api-evidence.json` 一起提交。审核时可按其中的 commit、文件及行号核对每个方法的实现、字段和绑定。平时运行 `npm test` 只需仓库中的元数据。
-
-Windows 的 compact、speed 在 release 和 shipping 中都默认关闭这条快路径。四组实测中，没有一组同时满足热循环提速、调用点前 100 次耗时持平或下降、千节点帧间隔持平或下降三个条件。对照测量可以在启动前设置 `GODOTTSX_V8_FAST_API=0` 或 `1`。启用时仍会逐项核对准入名单和当前引擎的 MethodBind。[逐构建测量结果](../../fix-batch-d-admission-2026-12-10.md#p7-发行库实测)
-
-例如，开启实验后，热循环中的 `body.isFloorStopOnSlopeEnabled()` 可以命中原生方法快路径。按 SDK 声明区分原生方法和属性辅助函数。当前版本中 `node.processPriority` 与 `node.getProcessPriority()` 读取属性，`node.getProcessPriority2()` 调用 Godot 的 `get_process_priority` 方法。
-
 上一篇：[断点调试与热重载（HMR）](./05_debugging_and_hmr.md) ｜ 下一篇：[多线程与零拷贝并发](./07_multithreading.md)

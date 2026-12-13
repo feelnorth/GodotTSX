@@ -1,9 +1,8 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://driver.gd" id="1"]
 [ext_resource type="Script" path="res://FrameNode.ts" id="2"]
 [ext_resource type="Script" path="res://finish.gd" id="3"]
-[ext_resource type="Script" path="res://QueryBench.ts" id="4"]
 [ext_resource type="PackedScene" path="res://frame_empty.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://frame_increment.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://frame_native.tscn" id="7"]
@@ -16,10 +15,6 @@ empty_scene = ExtResource("5")
 increment_scene = ExtResource("6")
 native_scene = ExtResource("7")
 gdscript_scene = ExtResource("8")
-
-[node name="Query" type="CharacterBody3D" parent="."]
-process_priority = -9
-script = ExtResource("4")
 
 [node name="Nodes" type="Node" parent="."]
 

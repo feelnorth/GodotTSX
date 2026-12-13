@@ -45,20 +45,18 @@ function verify(s){
  const make=body(s,"v8::MaybeLocal<v8::Value> make_v8_callback_data(");
  ordered(make,["NewInstance(context)","InternalFieldCount() < GODOTTSX_STABLE_CALLBACK_DATA_FIELD_COUNT","SetAlignedPointerInInternalField(0, slot)","SetAlignedPointerInInternalField(1, encoded_epoch)","return data;"]);
  assert.match(make,/if \(!data_template->NewInstance\(context\).ToLocal\(&data\) \|\|[^]*?InternalFieldCount\(\)[^]*?return fail\("data_object"\);/u);
- for(const [implementation,factory] of [[compactSource,"make_v8_callback_data("],[speedSource,"make_v8_registered_binding_callback_data("]]){
-  const live=body(implementation,"void install_callback_method(");
-  ordered(live,[factory,".ToLocal(&data)","ok = false;","return;","configure_v8_scalar_query(isolate, data,", "if (ok) install_method(name, callback, data)"]);
-  const publish=body(implementation,"void install_method(");
-  ordered(publish,["Function::New(context, callback, data).ToLocal(&function)","prototype->Set("]);
-  const templated=body(implementation,"void install_callback(");
-  ordered(templated,[factory,".ToLocal(&callback_data)","ok = false;","return;","configure_v8_scalar_query(isolate, callback_data,"]);
-  assert.match(templated,/FunctionTemplate::New\(\s*isolate,\s*callback,\s*callback_data,/u);
+ for(const marker of ["void install_callback_method(","void install_callback("]){
+  const install=body(compactSource,marker);
+  ordered(install,["make_v8_callback_data(",".ToLocal(","ok = false;","return;"]);
+  assert.match(install,/Function(?:Template)?::New\(/u);
+  const speedInstall=body(speedSource,marker);
+  ordered(speedInstall,["make_v8_registered_binding_callback_data(",".ToLocal(","ok = false;","return;"]);
+  assert.match(speedInstall,/Function(?:Template)?::New\(/u);
  }
  ordered(body(s,"void *decode_v8_callback_data("),["!value->IsObject()","InternalFieldCount()","resolve_callback_slot("]);
 }
 verify(source);
 const changes=[
- ["if (ok) install_method(name, callback, data)", "if (ok) install_method(name, callback)"],
  ["(!trusted_data && !data->IsObject())","!data->IsObject()"],
  ["(!trusted_data && !data->IsObject())","false"],
  ["if (!trusted_data && callback_data->InternalFieldCount()","if (callback_data->InternalFieldCount()"],

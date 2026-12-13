@@ -64,19 +64,8 @@ func end_frame() -> void:
 	for node in $Nodes.get_children():
 		if node.is_processing() and node.get_process_priority() == 7 and node.call("readSum") == expected_sum:
 			verified += 1
-	var result = {} if OS.get_environment("V8_QUERY_FRAME_ONLY") == "1" else JSON.parse_string($Query.call("sample"))
-	if result == null:
-		push_error("Missing TS scalar query sample")
-		get_tree().quit(1)
-		return
+	var result := {}
 	result["nodes"] = verified
-	if OS.get_environment("GODOTTSX_TEST_QUERY_COUNTS") == "1":
-		for i in range(Engine.get_script_language_count()):
-			var lang = Engine.get_script_language(i)
-			if lang.has_method("get_default_runtime"):
-				var runtime = lang.call("get_default_runtime")
-				result["counts"] = runtime.get_runtime_health().quickjs.typedObjectArena.scalarQueryCounts
-				break
 	result["intervals"] = intervals
 	result["callbackUsec"] = callback_usec
 	result["frames"] = frame

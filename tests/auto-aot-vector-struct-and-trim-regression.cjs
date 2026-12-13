@@ -606,10 +606,11 @@ async function testNativeBindingTreeShakingWindowsAndAndroid() {
         path.join(restaged.stagedGenerated, "godot_v8_fast_bindings.cpp"),
         "utf8",
       );
+      assert.notEqual(refreshedFastCpp, "// stale fast bindings\n");
       assert.match(
         refreshedFastCpp,
-        /\bgenerated_v8_scalar_query\s*\(/,
-        "Expected stale trimmed workspace to regenerate godot_v8_fast_bindings.cpp with scalar query table",
+        /\bgenerated_v8_fast_method\s*\(/,
+        "Expected stale trimmed workspace to regenerate godot_v8_fast_bindings.cpp when generator fingerprint is missing",
       );
     } finally {
       fs.rmSync(staleStage, { recursive: true, force: true });

@@ -180,7 +180,7 @@ assert.match(
 );
 assert.match(
   v8,
-  /v8_query_for_generated_method[\s\S]*?info\.disposal_mode != GodotTSXTypedDisposalMode::NONE\) return nullptr/,
+  /v8_fast_c_function_for_generated_method[\s\S]*?info\.disposal_mode != GodotTSXTypedDisposalMode::NONE\) return nullptr/,
   "Destructive methods must not attach an incompatible V8 Fast API entry point.",
 );
 for (const name of ["configure_v8_typed_constructor_prototype", "configure_v8_typed_prototype_template", "configure_v8_typed_object_template"]) {

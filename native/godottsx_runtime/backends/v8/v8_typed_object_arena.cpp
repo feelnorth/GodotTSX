@@ -1,5 +1,4 @@
 #include "v8_typed_object_arena.h"
-#include "v8_scalar_query.h"
 
 #include "../../generated/godot_typed_binding_ids.h"
 
@@ -699,9 +698,6 @@ V8TypedObjectArena::V8TypedObjectArena(
       owner_os_thread_id(current_os_thread_id()),
 #endif
       owner_thread_is_godot_main_thread(current_thread_is_godot_main_thread()) {
-#if GODOTTSX_ENABLE_TEST_PROBES
-  scalar_query_counts.resize(generated_v8_scalar_query_count());
-#endif
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
   strong_non_ref_wrapper_policy =
       OS::get_singleton() != nullptr &&
@@ -902,7 +898,6 @@ bool V8TypedObjectArena::start_session(
   builtin_method_call_count = 0;
   fast_api_method_call_count = 0;
   fast_api_method_reject_count = 0;
-  scalar_query_counts.assign(generated_v8_scalar_query_count(), QueryCounts{});
   string_name_cache_hit_count = 0;
   string_name_cache_miss_count = 0;
   string_name_cache_eviction_count = 0;
@@ -2183,16 +2178,6 @@ void V8TypedObjectArena::note_fast_api_method_result(bool dispatched) {
   if (!is_owner_thread() || disposed) return;
   fast_api_method_call_count += 1;
   if (!dispatched) fast_api_method_reject_count += 1;
-}
-
-void V8TypedObjectArena::note_scalar_query(const V8ScalarQuery *query, QueryRoute route) {
-  if (!is_owner_thread() || disposed || query == nullptr || query->index >= scalar_query_counts.size()) return;
-  auto &counts = scalar_query_counts[query->index];
-  switch (route) {
-    case QueryRoute::FAST: ++counts.fast; break;
-    case QueryRoute::ORDINARY: ++counts.ordinary; break;
-    case QueryRoute::PROPERTY: ++counts.property; break;
-  }
 }
 
 #endif
@@ -5240,18 +5225,6 @@ Dictionary V8TypedObjectArena::snapshot() const {
   result["callBuiltinMethodCount"] = int64_t(builtin_method_call_count);
   result["fastApiMethodCallCount"] = int64_t(fast_api_method_call_count);
   result["fastApiMethodRejectCount"] = int64_t(fast_api_method_reject_count);
-  Dictionary queries;
-  for (size_t index = 0; index < scalar_query_counts.size(); ++index) {
-    const auto &counts = scalar_query_counts[index];
-    if (counts.fast == 0 && counts.ordinary == 0 && counts.property == 0) continue;
-    const auto &query = generated_v8_scalar_query_at(index);
-    Array row;
-    row.push_back(int64_t(counts.fast));
-    row.push_back(int64_t(counts.ordinary));
-    row.push_back(int64_t(counts.property));
-    queries[String::num_uint64(uint32_t(query.key))] = row;
-  }
-  result["scalarQueryCounts"] = queries;
   result["stringNameCacheHitCount"] = int64_t(string_name_cache_hit_count);
   result["stringNameCacheMissCount"] = int64_t(string_name_cache_miss_count);
   result["stringNameCacheEvictionCount"] =
@@ -8400,7 +8373,6 @@ void V8TypedObjectArena::reset_runtime_caches() {
   owned_rids.clear();
   typed_array_values_function.Reset();
   standard_object_prototype_object.Reset();
-  value_return_stage.reset();
   for (v8::Global<v8::Object> &prototype : native_value_prototypes) {
     prototype.Reset();
   }

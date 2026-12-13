@@ -125,16 +125,7 @@ function verify(source) {
     .split("\n")
     .filter((l) => /\bv8::HandleScope \w+\(/u.test(l))
     .map((l) => l.trim());
-  const scalarScopes = [
-    ["v8_counted_query_callback", /v8::HandleScope scope\(isolate\);\s*const auto \*query = published_v8_query/u],
-    ["v8_cold_scalar_query", /v8::HandleScope scope\(isolate\);\s*const auto context = isolate->GetCurrentContext/u],
-    ["v8_fast_scalar_query", /if \(!godottsx_call_engine_typed_raw_ptrcall_unfused\([^;]+?\)\) \{\s*v8::HandleScope scope\(options\.isolate\);\s*throw_typed_error/u],
-  ];
-  for (const [name, atEntryOrError] of scalarScopes) {
-    assert.match(body(source, name), atEntryOrError, name + " opens a scope before using local handles");
-  }
-  assert.equal(scopes.length, 45 + scalarScopes.length,
-    "existing bridge, PropertyCallback, Callable, cold/probe and scalar query scopes retained");
+  assert.equal(scopes.length, 45, "public bridge, PropertyCallback, Callable and cold/probe explicit HandleScopes retained");
   for (const required of [
     "v8::HandleScope handle_scope(isolate);",
     "v8::HandleScope handle_scope(probe_isolate);",

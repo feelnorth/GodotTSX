@@ -120,7 +120,7 @@ for (const name of [
 }
 assert.match(sdkIndex, /export \* from "\.\/generated\/godot\.full\.public\.js"/);
 assert.match(typedApiSource, /__godottsxNativeValuePrototypesV1/);
-assert.match(typedApiSource, /Object\.freeze\(nativeValuePrototypes\)/);
+assert.match(typedApiSource, /Object\.freeze\(Object\.fromEntries/);
 assert.match(v8ArenaHeader, /enum class V8NativeValuePrototype/);
 assert.match(v8ArenaHeader, /native_value_prototypes\[size_t\(V8NativeValuePrototype::COUNT\)\]/);
 assert.match(v8TypedBindings, /JSB_NATIVE_VALUE_PROTOTYPE_UNAVAILABLE/);

@@ -1457,14 +1457,13 @@ func _is_lower_hex(value: String) -> bool:
 }
 
 // 非计时入口复用场景、业务结果和资源清理，只执行一轮，不进入采样控制器。
-function runNonTimingRound(state, round, readQueries) {
+function runNonTimingRound(state, round) {
   const results = new Array(SCENARIOS.length);
   for (let step = 0; step < SCENARIOS.length; step++) {
     const index = (round + step) % SCENARIOS.length;
     const scenario = SCENARIOS[index];
     state.activeScenarioName = scenario.name;
     try {
-      const before = readQueries ? readQueries() : null;
       const observableResult = executeWithGuaranteedCleanup(() => {
         if (scenario.prepare) scenario.prepare(state, scenario.iterations);
         return requireObservableResult(scenario.run(state, scenario.iterations), scenario.name);
@@ -1472,14 +1471,6 @@ function runNonTimingRound(state, round, readQueries) {
         if (scenario.cleanup) scenario.cleanup(state);
       }, scenario.name);
       results[index] = { name: scenario.name, iterations: scenario.iterations, observableResult };
-      if (readQueries) {
-        const delta = {};
-        for (const [id, counts] of Object.entries(readQueries())) {
-          const change = counts.map((n, i) => n - (before[id]?.[i] || 0));
-          if (change.some(n => n !== 0)) delta[id] = change;
-        }
-        results[index].queryCounts = delta;
-      }
     } finally {
       state.activeScenarioName = "";
     }
@@ -1790,8 +1781,8 @@ function benchmarkEntrySource(nonTiming = false, shipping = false) {
       };
       state.commercialChurnCallable = CallableVariant.create(state.signalCallback);
       state.packedDescriptors = createPackedDescriptors();
-      ${shipping ? "if (context.nonTiming) return { resources, results: runNonTimingRound(state, 0, null) };" : ""}
-      ${nonTiming ? 'const readQueries = context.measureQueries ? () => JSON.parse(ownerNode.call("read_query_counts")) : null;\n      return { resources, results: runNonTimingRound(state, context.round, readQueries) };' : `const measurements = warmupScenariosInterleaved(state, SCENARIOS);
+      ${shipping ? "if (context.nonTiming) return { resources, results: runNonTimingRound(state, 0) };" : ""}
+      ${nonTiming ? "return { resources, results: runNonTimingRound(state, context.round) };" : `const measurements = warmupScenariosInterleaved(state, SCENARIOS);
       const scenarios = measureScenariosInterleaved(state, measurements);
       return {
         resources,

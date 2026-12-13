@@ -97,7 +97,7 @@ async function profileProject({ project, profile, host, runtimeDirectory, output
   const port = await freePort();
   const startedAt = new Date().toISOString();
   const child = spawn(host, ["--headless", "--path", project], { cwd: project, windowsHide: true,
-    env: { ...process.env, GODOTTSX_V8_FAST_API: "0", GODOTTSX_INSPECTOR_HOST: "127.0.0.1", GODOTTSX_INSPECTOR_PORT: String(port) } });
+    env: { ...process.env, GODOTTSX_INSPECTOR_HOST: "127.0.0.1", GODOTTSX_INSPECTOR_PORT: String(port) } });
   let log = "", client;
   child.stdout.on("data", data => { log += data; });
   child.stderr.on("data", data => { log += data; });

@@ -1,5 +1,4 @@
 #include "v8_typed_bindings.h"
-#include "v8_scalar_query.h"
 #include "v8_native_variant_wrapper.h"
 #include "v8_string_conversion.h"
 #if GODOTTSX_SHIPPING
@@ -355,11 +354,8 @@ void v8_call_utility_function(const v8::FunctionCallbackInfo<v8::Value> &args);
 void v8_call_builtin_typed_method(const v8::FunctionCallbackInfo<v8::Value> &args);
 void v8_call_static_builtin_typed_method(const v8::FunctionCallbackInfo<v8::Value> &args);
 void v8_create_callable_from_function(const v8::FunctionCallbackInfo<v8::Value> &args);
-const V8ScalarQuery *v8_query_for_generated_method(
+const v8::CFunction *v8_fast_c_function_for_generated_method(
     const GodotTSXGeneratedTypedMethodInfo &info);
-bool configure_v8_scalar_query(v8::Isolate *isolate, v8::Local<v8::Value> data,
-    const V8ScalarQuery *query, void *payload, bool can_install_fast,
-    v8::FunctionCallback &ordinary, const v8::CFunction *&fast);
 v8::FunctionCallback v8_callback_for_generated_method(
     const GodotTSXGeneratedTypedMethodInfo &info);
 v8::Local<v8::Object> make_v8_vector2_object(
@@ -6735,15 +6731,6 @@ void set_v8_godot_type(v8::Isolate *isolate, v8::Local<v8::Context> context, v8:
   object->Set(context, make_v8_ascii_string(isolate, "__godotType"), make_v8_ascii_string(isolate, type)).Check();
 }
 
-v8::Local<v8::String> native_value_registry_key(v8::Isolate *isolate) {
-#if GODOTTSX_SHIPPING
-  JSB_SCOPED_OBF_STR(k_val_protos_key, "__godottsxNativeValuePrototypesV1", 0x61a2b301u);
-  return make_v8_ascii_string(isolate, k_val_protos_key.c_str());
-#else
-  return make_v8_ascii_string(isolate, "__godottsxNativeValuePrototypesV1");
-#endif
-}
-
 v8::Local<v8::Object> native_value_prototype(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
@@ -6762,9 +6749,17 @@ v8::Local<v8::Object> native_value_prototype(
 
   v8::Local<v8::Value> registry_value;
   v8::Local<v8::Value> prototype_value;
+#if GODOTTSX_SHIPPING
+  JSB_SCOPED_OBF_STR(k_val_protos_key, "__godottsxNativeValuePrototypesV1", 0x61a2b301u);
+  const v8::Local<v8::String> val_protos_name =
+      make_v8_ascii_string(isolate, k_val_protos_key.c_str());
+#else
+  const v8::Local<v8::String> val_protos_name =
+      make_v8_ascii_string(isolate, "__godottsxNativeValuePrototypesV1");
+#endif
   if (!context->Global()->Get(
           context,
-          native_value_registry_key(isolate)).ToLocal(&registry_value) ||
+          val_protos_name).ToLocal(&registry_value) ||
       !registry_value->IsObject() ||
       !registry_value.As<v8::Object>()->Get(
           context,
@@ -6779,53 +6774,6 @@ v8::Local<v8::Object> native_value_prototype(
   v8::Local<v8::Object> prototype = prototype_value.As<v8::Object>();
   arena->cache_native_value_prototype(type, prototype);
   return prototype;
-}
-
-bool bind_v8_value_return_stage(v8::Isolate *isolate, v8::Local<v8::Context> context,
-    V8NativeValueReturnStage &stage) {
-  stage.reset();
-  v8::Local<v8::Value> registry, bind;
-  auto bind_key = v8::String::NewFromUtf8Literal(isolate, "_bindReturn");
-  if (!context->Global()->Get(context, native_value_registry_key(isolate)).ToLocal(&registry) ||
-      !registry->IsObject() || !registry.As<v8::Object>()->HasOwnProperty(context, bind_key).FromMaybe(false) ||
-      !registry.As<v8::Object>()->Get(context, bind_key).ToLocal(&bind) ||
-      !bind->IsFunction()) return false;
-  constexpr size_t length = V8NativeValueReturnStage::capacity;
-  auto buffer = v8::ArrayBuffer::New(isolate, length * sizeof(double));
-  v8::Local<v8::Value> view = v8::Float64Array::New(buffer, 0, length);
-  v8::Local<v8::Value> factory;
-  if (!bind.As<v8::Function>()->Call(context, registry, 1, &view).ToLocal(&factory) ||
-      !factory->IsFunction()) return false;
-  stage.backing = buffer->GetBackingStore();
-  stage.materialize.Reset(isolate, factory.As<v8::Function>());
-  stage.context.Reset(isolate, context);
-  return true;
-}
-
-template <size_t N>
-v8::MaybeLocal<v8::Object> try_v8_staged_value(v8::Isolate *isolate, v8::Local<v8::Context> context,
-    V8NativeValuePrototype type, const double (&components)[N]) {
-  static_assert(N > 0 && N <= V8NativeValueReturnStage::capacity);
-  auto *arena = V8TypedObjectArena::from_isolate(isolate);
-  if (arena == nullptr) return {};
-  auto &stage = arena->native_value_return_stage();
-  v8::MicrotasksScope no_microtasks(context, v8::MicrotasksScope::kDoNotRunMicrotasks);
-  if (stage.context != context && !bind_v8_value_return_stage(isolate, context, stage)) {
-    // 只有原型注册表的嵌入宿主继续使用已有构造方式。JS 异常交还给原始调用者。
-    if (isolate->HasPendingException()) return v8::Object::New(isolate);
-    return {};
-  }
-  std::copy_n(components, N, static_cast<double *>(stage.backing->Data()));
-  v8::Local<v8::Value> kind = v8::Integer::New(isolate, static_cast<int>(type));
-  v8::Local<v8::Value> object;
-  if (!stage.materialize.Get(isolate)->Call(context, v8::Undefined(isolate), 1, &kind).ToLocal(&object)) {
-    return v8::Object::New(isolate);
-  }
-  if (!object->IsObject()) {
-    throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Native value factory must return an object.");
-    return v8::Object::New(isolate);
-  }
-  return object.As<v8::Object>();
 }
 
 template <size_t ComponentCount>
@@ -7769,21 +7717,6 @@ v8::MaybeLocal<v8::Object> try_make_v8_fast_f64_flat_object(
     }
   }
 #endif
-  auto construct_flat = [&]() -> v8::MaybeLocal<v8::Object> {
-    // 校准和实际返回都用该类型的零参构造函数，共享当前上下文的四分量暂存区。
-    fv->flat_f64_ptr[0] = c0;
-    fv->flat_f64_ptr[1] = c1;
-    fv->flat_f64_ptr[2] = c2;
-    fv->flat_f64_ptr[3] = c3;
-    v8::Local<v8::Value> out_val;
-    if (fv->flat_fast_ctors[bp_idx].Get(isolate)
-            ->Call(context, v8::Undefined(isolate), 0, nullptr)
-            .ToLocal(&out_val) &&
-        out_val->IsObject()) {
-      return out_val.As<v8::Object>();
-    }
-    return {};
-  };
   if (!fv->flat_fast_ctors[bp_idx].IsEmpty() &&
       fv->flat_f64_ptr != nullptr &&
       fv->fast_ctor_context == context) {
@@ -7799,7 +7732,18 @@ v8::MaybeLocal<v8::Object> try_make_v8_fast_f64_flat_object(
 #endif
     v8::MicrotasksScope suppress_mt(
         context, v8::MicrotasksScope::kDoNotRunMicrotasks);
-    return construct_flat();
+    fv->flat_f64_ptr[0] = c0;
+    fv->flat_f64_ptr[1] = c1;
+    fv->flat_f64_ptr[2] = c2;
+    fv->flat_f64_ptr[3] = c3;
+    v8::Local<v8::Value> out_val;
+    if (fv->flat_fast_ctors[bp_idx].Get(isolate)
+            ->Call(context, v8::Undefined(isolate), 0, nullptr)
+            .ToLocal(&out_val) &&
+        out_val->IsObject()) {
+      return out_val.As<v8::Object>();
+    }
+    return v8::MaybeLocal<v8::Object>();
   }
   v8::Local<v8::Object> proto =
       native_value_prototype(isolate, context, prototype_slot, type);
@@ -7837,7 +7781,17 @@ v8::MaybeLocal<v8::Object> try_make_v8_fast_f64_flat_object(
   }
 #endif
   if (!fv->flat_fast_ctors[bp_idx].IsEmpty() && fv->flat_f64_ptr != nullptr) {
-    return construct_flat();
+    fv->flat_f64_ptr[0] = c0;
+    fv->flat_f64_ptr[1] = c1;
+    fv->flat_f64_ptr[2] = c2;
+    fv->flat_f64_ptr[3] = c3;
+    v8::Local<v8::Value> out_val;
+    if (fv->flat_fast_ctors[bp_idx].Get(isolate)
+            ->Call(context, v8::Undefined(isolate), 0, nullptr)
+            .ToLocal(&out_val) &&
+        out_val->IsObject()) {
+      return out_val.As<v8::Object>();
+    }
   }
   return v8::MaybeLocal<v8::Object>();
 }
@@ -7852,9 +7806,6 @@ v8::Local<v8::Object> make_v8_vector2_object(v8::Isolate *isolate, v8::Local<v8:
     return fast_obj;
   }
 #endif
-  v8::Local<v8::Object> staged;
-  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::VECTOR2,
-          {double(x), double(y)}).ToLocal(&staged)) return staged;
   return make_v8_flat_value_object<2>(
       isolate,
       context,
@@ -7866,9 +7817,6 @@ v8::Local<v8::Object> make_v8_vector2_object(v8::Isolate *isolate, v8::Local<v8:
 }
 
 v8::Local<v8::Object> make_v8_vector2i_object(v8::Isolate *isolate, v8::Local<v8::Context> context, int32_t x, int32_t y) {
-  v8::Local<v8::Object> staged;
-  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::VECTOR2I,
-          {double(x), double(y)}).ToLocal(&staged)) return staged;
   return make_v8_flat_value_object<2>(
       isolate,
       context,
@@ -7888,9 +7836,6 @@ v8::Local<v8::Object> make_v8_vector3_object(v8::Isolate *isolate, v8::Local<v8:
     return fast_obj;
   }
 #endif
-  v8::Local<v8::Object> staged;
-  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::VECTOR3,
-          {double(x), double(y), double(z)}).ToLocal(&staged)) return staged;
   return make_v8_flat_value_object<3>(
       isolate,
       context,
@@ -7902,9 +7847,6 @@ v8::Local<v8::Object> make_v8_vector3_object(v8::Isolate *isolate, v8::Local<v8:
 }
 
 v8::Local<v8::Object> make_v8_vector3i_object(v8::Isolate *isolate, v8::Local<v8::Context> context, int32_t x, int32_t y, int32_t z) {
-  v8::Local<v8::Object> staged;
-  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::VECTOR3I,
-          {double(x), double(y), double(z)}).ToLocal(&staged)) return staged;
   return make_v8_flat_value_object<3>(
       isolate,
       context,
@@ -7924,9 +7866,6 @@ v8::Local<v8::Object> make_v8_vector4_object(v8::Isolate *isolate, v8::Local<v8:
     return fast_obj;
   }
 #endif
-  v8::Local<v8::Object> staged;
-  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::VECTOR4,
-          {double(x), double(y), double(z), double(w)}).ToLocal(&staged)) return staged;
   return make_v8_flat_value_object<4>(
       isolate,
       context,
@@ -7938,9 +7877,6 @@ v8::Local<v8::Object> make_v8_vector4_object(v8::Isolate *isolate, v8::Local<v8:
 }
 
 v8::Local<v8::Object> make_v8_vector4i_object(v8::Isolate *isolate, v8::Local<v8::Context> context, int32_t x, int32_t y, int32_t z, int32_t w) {
-  v8::Local<v8::Object> staged;
-  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::VECTOR4I,
-          {double(x), double(y), double(z), double(w)}).ToLocal(&staged)) return staged;
   return make_v8_flat_value_object<4>(
       isolate,
       context,
@@ -7960,9 +7896,6 @@ v8::Local<v8::Object> make_v8_quaternion_object(v8::Isolate *isolate, v8::Local<
     return fast_obj;
   }
 #endif
-  v8::Local<v8::Object> staged;
-  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::QUATERNION,
-          {double(x), double(y), double(z), double(w)}).ToLocal(&staged)) return staged;
   return make_v8_flat_value_object<4>(
       isolate,
       context,
@@ -7982,9 +7915,6 @@ v8::Local<v8::Object> make_v8_color_object(v8::Isolate *isolate, v8::Local<v8::C
     return fast_obj;
   }
 #endif
-  v8::Local<v8::Object> staged;
-  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::COLOR,
-          {double(r), double(g), double(b), double(a)}).ToLocal(&staged)) return staged;
   return make_v8_flat_value_object<4>(
       isolate,
       context,
@@ -8015,11 +7945,6 @@ v8::Local<v8::Object> make_v8_native_value_object(
 }
 
 v8::Local<v8::Object> make_v8_basis_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const GodotTSXTypedBasis &basis) {
-  v8::Local<v8::Object> staged;
-  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::BASIS,
-          {basis.x.x, basis.x.y, basis.x.z,
-           basis.y.x, basis.y.y, basis.y.z,
-           basis.z.x, basis.z.y, basis.z.z}).ToLocal(&staged)) return staged;
   v8::Local<v8::Object> object = make_v8_native_value_object(
       isolate, context, V8NativeValuePrototype::BASIS, "Basis");
   object->Set(context, cached_v8_name_x(isolate), make_v8_vector3_object(isolate, context, basis.x.x, basis.x.y, basis.x.z)).Check();
@@ -8029,10 +7954,6 @@ v8::Local<v8::Object> make_v8_basis_object(v8::Isolate *isolate, v8::Local<v8::C
 }
 
 v8::Local<v8::Object> make_v8_plane_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const GodotTSXTypedPlane &plane) {
-  v8::Local<v8::Object> staged;
-  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::PLANE,
-          {plane.normal.x, plane.normal.y, plane.normal.z,
-           plane.d}).ToLocal(&staged)) return staged;
   v8::Local<v8::Object> object = make_v8_native_value_object(
       isolate, context, V8NativeValuePrototype::PLANE, "Plane");
   object->Set(context, make_v8_ascii_string(isolate, "normal"), make_v8_vector3_object(isolate, context, plane.normal.x, plane.normal.y, plane.normal.z)).Check();
@@ -8041,11 +7962,6 @@ v8::Local<v8::Object> make_v8_plane_object(v8::Isolate *isolate, v8::Local<v8::C
 }
 
 v8::Local<v8::Object> make_v8_transform2d_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const GodotTSXTypedTransform2D &transform) {
-  v8::Local<v8::Object> staged;
-  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::TRANSFORM2D,
-          {transform.x.x, transform.x.y,
-           transform.y.x, transform.y.y,
-           transform.origin.x, transform.origin.y}).ToLocal(&staged)) return staged;
   v8::Local<v8::Object> object = make_v8_native_value_object(
       isolate, context, V8NativeValuePrototype::TRANSFORM2D, "Transform2D");
   object->Set(context, cached_v8_name_x(isolate), make_v8_vector2_object(isolate, context, transform.x.x, transform.x.y)).Check();
@@ -8055,12 +7971,6 @@ v8::Local<v8::Object> make_v8_transform2d_object(v8::Isolate *isolate, v8::Local
 }
 
 v8::Local<v8::Object> make_v8_transform3d_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const GodotTSXTypedTransform3D &transform) {
-  v8::Local<v8::Object> staged;
-  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::TRANSFORM3D,
-          {transform.basis.x.x, transform.basis.x.y, transform.basis.x.z,
-           transform.basis.y.x, transform.basis.y.y, transform.basis.y.z,
-           transform.basis.z.x, transform.basis.z.y, transform.basis.z.z,
-           transform.origin.x, transform.origin.y, transform.origin.z}).ToLocal(&staged)) return staged;
   v8::Local<v8::Object> object = make_v8_native_value_object(
       isolate, context, V8NativeValuePrototype::TRANSFORM3D, "Transform3D");
   object->Set(context, make_v8_ascii_string(isolate, "basis"), make_v8_basis_object(isolate, context, transform.basis)).Check();
@@ -8069,10 +7979,6 @@ v8::Local<v8::Object> make_v8_transform3d_object(v8::Isolate *isolate, v8::Local
 }
 
 v8::Local<v8::Object> make_v8_rect2_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const GodotTSXTypedRect2 &rect) {
-  v8::Local<v8::Object> staged;
-  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::RECT2,
-          {rect.position.x, rect.position.y,
-           rect.size.x, rect.size.y}).ToLocal(&staged)) return staged;
   v8::Local<v8::Object> object = make_v8_native_value_object(
       isolate, context, V8NativeValuePrototype::RECT2, "Rect2");
   object->Set(context, make_v8_ascii_string(isolate, "position"), make_v8_vector2_object(isolate, context, rect.position.x, rect.position.y)).Check();
@@ -8081,10 +7987,6 @@ v8::Local<v8::Object> make_v8_rect2_object(v8::Isolate *isolate, v8::Local<v8::C
 }
 
 v8::Local<v8::Object> make_v8_rect2i_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const GodotTSXTypedRect2i &rect) {
-  v8::Local<v8::Object> staged;
-  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::RECT2I,
-          {double(rect.position.x), double(rect.position.y),
-           double(rect.size.x), double(rect.size.y)}).ToLocal(&staged)) return staged;
   v8::Local<v8::Object> object = make_v8_native_value_object(
       isolate, context, V8NativeValuePrototype::RECT2I, "Rect2i");
   object->Set(context, make_v8_ascii_string(isolate, "position"), make_v8_vector2i_object(isolate, context, rect.position.x, rect.position.y)).Check();
@@ -8093,10 +7995,6 @@ v8::Local<v8::Object> make_v8_rect2i_object(v8::Isolate *isolate, v8::Local<v8::
 }
 
 v8::Local<v8::Object> make_v8_aabb_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const GodotTSXTypedAABB &aabb) {
-  v8::Local<v8::Object> staged;
-  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::AABB,
-          {aabb.position.x, aabb.position.y, aabb.position.z,
-           aabb.size.x, aabb.size.y, aabb.size.z}).ToLocal(&staged)) return staged;
   v8::Local<v8::Object> object = make_v8_native_value_object(
       isolate, context, V8NativeValuePrototype::AABB, "AABB");
   object->Set(context, make_v8_ascii_string(isolate, "position"), make_v8_vector3_object(isolate, context, aabb.position.x, aabb.position.y, aabb.position.z)).Check();
@@ -8105,12 +8003,6 @@ v8::Local<v8::Object> make_v8_aabb_object(v8::Isolate *isolate, v8::Local<v8::Co
 }
 
 v8::Local<v8::Object> make_v8_projection_object(v8::Isolate *isolate, v8::Local<v8::Context> context, const GodotTSXTypedProjection &projection) {
-  v8::Local<v8::Object> staged;
-  if (try_v8_staged_value(isolate, context, V8NativeValuePrototype::PROJECTION,
-          {projection.x.x, projection.x.y, projection.x.z, projection.x.w,
-           projection.y.x, projection.y.y, projection.y.z, projection.y.w,
-           projection.z.x, projection.z.y, projection.z.z, projection.z.w,
-           projection.w.x, projection.w.y, projection.w.z, projection.w.w}).ToLocal(&staged)) return staged;
   v8::Local<v8::Object> object = make_v8_native_value_object(
       isolate, context, V8NativeValuePrototype::PROJECTION, "Projection");
   object->Set(context, cached_v8_name_x(isolate), make_v8_vector4_object(isolate, context, projection.x.x, projection.x.y, projection.x.z, projection.x.w)).Check();
@@ -9236,7 +9128,7 @@ bool configure_v8_typed_constructor_prototype(
         v8::FunctionCallback callback,
         const V8CallbackIdentity &identity,
         void *payload,
-        const V8ScalarQuery *query = nullptr) {
+        const v8::CFunction *fast_c_function = nullptr) {
       if (!ok) return;
       if (callback == nullptr) {
         ok = false;
@@ -9251,10 +9143,24 @@ bool configure_v8_typed_constructor_prototype(
         ok = false;
         return;
       }
-      // This live prototype uses Function::New's original constructor behaviour.
-      const v8::CFunction *fast = nullptr;
-      ok = configure_v8_scalar_query(isolate, data, query, payload, false, callback, fast);
-      if (ok) install_method(name, callback, data);
+      if (fast_c_function == nullptr) {
+        install_method(name, callback, data);
+        return;
+      }
+      v8::Local<v8::FunctionTemplate> function_template =
+          v8::FunctionTemplate::New(
+              isolate,
+              callback,
+              data,
+              v8::Local<v8::Signature>(),
+              0,
+              v8::ConstructorBehavior::kThrow,
+              v8::SideEffectType::kHasSideEffect,
+              fast_c_function);
+      v8::Local<v8::Function> function;
+      ok = function_template->GetFunction(context).ToLocal(&function) &&
+          prototype->Set(context, make_v8_string(isolate, name), function)
+              .FromMaybe(false);
     }
 
     void install_property(
@@ -9365,7 +9271,7 @@ bool configure_v8_typed_constructor_prototype(
                 info.method_id,
                 info.js_name),
             dispatch,
-            v8_query_for_generated_method(info));
+            v8_fast_c_function_for_generated_method(info));
       },
       &registration_context);
   visit_v8_generated_typed_properties(
@@ -9558,7 +9464,7 @@ bool configure_v8_typed_prototype_template(
         v8::FunctionCallback callback,
         const V8CallbackIdentity &identity,
         void *payload,
-        const V8ScalarQuery *query = nullptr) {
+        const v8::CFunction *fast_c_function = nullptr) {
       if (!ok) return;
       if (callback == nullptr) {
         ok = false;
@@ -9567,11 +9473,6 @@ bool configure_v8_typed_prototype_template(
       v8::Local<v8::Value> callback_data;
       if (!make_v8_registered_binding_callback_data(isolate, identity, payload)
                .ToLocal(&callback_data)) {
-        ok = false;
-        return;
-      }
-      const v8::CFunction *fast_c_function = nullptr;
-      if (!configure_v8_scalar_query(isolate, callback_data, query, payload, true, callback, fast_c_function)) {
         ok = false;
         return;
       }
@@ -9673,7 +9574,7 @@ bool configure_v8_typed_prototype_template(
                 info.method_id,
                 info.js_name),
             dispatch,
-            v8_query_for_generated_method(info));
+            v8_fast_c_function_for_generated_method(info));
       },
       &registration_context);
 
@@ -9850,7 +9751,7 @@ bool configure_v8_typed_object_template(
         v8::FunctionCallback callback,
         const V8CallbackIdentity &identity,
         void *payload,
-        const V8ScalarQuery *query = nullptr) {
+        const v8::CFunction *fast_c_function = nullptr) {
       if (!ok) return;
       if (callback == nullptr) {
         ok = false;
@@ -9862,11 +9763,6 @@ bool configure_v8_typed_object_template(
 #else
       if (!make_v8_callback_data(isolate, identity, payload).ToLocal(&callback_data)) {
 #endif
-        ok = false;
-        return;
-      }
-      const v8::CFunction *fast_c_function = nullptr;
-      if (!configure_v8_scalar_query(isolate, callback_data, query, payload, true, callback, fast_c_function)) {
         ok = false;
         return;
       }
@@ -9970,7 +9866,7 @@ bool configure_v8_typed_object_template(
                 info.method_id,
                 info.js_name),
             dispatch,
-            v8_query_for_generated_method(info));
+            v8_fast_c_function_for_generated_method(info));
       },
       &registration_context);
   visit_v8_generated_typed_properties(
@@ -13581,200 +13477,20 @@ void v8_required_object_native_method_call(const v8::FunctionCallbackInfo<v8::Va
 #endif
 
 bool v8_fast_api_enabled() {
-#if GODOTTSX_V8_PUBLIC_TARGET
-  static const bool enabled = [] {
-#if GODOTTSX_SHIPPING
-    JSB_SCOPED_OBF_STR(key, "GODOTTSX_V8_FAST_API", 0x72c90133u);
-    const char *value = std::getenv(key.c_str());
-#else
-    const char *value = std::getenv("GODOTTSX_V8_FAST_API");
-#endif
-    return value != nullptr && std::strcmp(value, "1") == 0;
-  }();
-  return enabled;
-#else
+  // Signature compatibility alone does not prove no JS re-entry/allocation or
+  // error equivalence. Keep generated assets, but quarantine their admission
+  // until that contract is verified. No environment override can bypass it.
   return false;
-#endif
 }
 
-const V8ScalarQuery *v8_query_for_generated_method(
+const v8::CFunction *v8_fast_c_function_for_generated_method(
     const GodotTSXGeneratedTypedMethodInfo &info) {
   if (info.disposal_mode != GodotTSXTypedDisposalMode::NONE) return nullptr;
-  if (info.is_static || info.is_vararg || info.argument_count != 0 || info.required_argument_count != 0) return nullptr;
-#if !GODOTTSX_ENABLE_TEST_PROBES
-  if (!v8_fast_api_enabled()) return nullptr;
-#endif
-  return generated_v8_scalar_query(info.declaring_class_id, info.method_id);
-}
-
-v8::Local<v8::Private> v8_query_target_key(v8::Isolate *isolate) {
-  return v8::Private::ForApi(isolate, v8::String::NewFromUtf8Literal(isolate, "scalarQueryTarget"));
-}
-
-const V8ScalarQuery *published_v8_query(v8::Isolate *isolate, v8::Local<v8::Value> data) {
-  v8::Local<v8::Value> target;
-  if (data.IsEmpty() || !data->IsObject() ||
-      !data.As<v8::Object>()->GetPrivate(isolate->GetCurrentContext(), v8_query_target_key(isolate)).ToLocal(&target) ||
-      !target->IsExternal()) return nullptr;
-  return static_cast<const V8ScalarQuery *>(target.As<v8::External>()->Value());
-}
-
-V8DirectTypedMethodDispatchData *registered_v8_query_dispatch(
-    v8::Isolate *isolate, V8TypedObjectArena *arena, v8::Local<v8::Value> data) {
-  if (arena == nullptr || !arena->is_owner_thread() || arena->binding_registry() == nullptr) return nullptr;
-#if GODOTTSX_NATIVE_CALL_SPEED
-  return decode_v8_registered_direct_method_data(arena, data);
-#else
-  return static_cast<V8DirectTypedMethodDispatchData *>(decode_v8_callback_data(isolate, data,
-      V8CallbackTokenKind::DIRECT_METHOD_DISPATCH, V8CallbackSlotRole::METHOD));
-#endif
-}
-
-#if GODOTTSX_ENABLE_TEST_PROBES
-void v8_counted_query_callback(const v8::FunctionCallbackInfo<v8::Value> &args) {
-  auto *isolate = args.GetIsolate();
-  v8::HandleScope scope(isolate);
-  const auto *query = published_v8_query(isolate, args.Data());
-  if (query == nullptr) {
-    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot query metadata is missing.");
-    return;
-  }
-  if (auto *arena = V8TypedObjectArena::from_isolate(isolate)) {
-    arena->note_scalar_query(query, V8TypedObjectArena::QueryRoute::ORDINARY);
-  }
-  query->ordinary.load(std::memory_order_acquire)(args);
-}
-#endif
-
-template <typename Scalar>
-Scalar v8_cold_scalar_query(v8::Local<v8::Object> receiver, v8::FastApiCallbackOptions &options,
-    V8TypedObjectArena *arena, V8DirectTypedMethodDispatchData *dispatch) {
-  auto *isolate = options.isolate;
-  v8::HandleScope scope(isolate);
-  const auto context = isolate->GetCurrentContext();
-  const auto *query = published_v8_query(isolate, options.data);
-  if (query == nullptr) {
-    throw_typed_error(isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot query metadata is missing.");
-    return {};
-  }
-#if GODOTTSX_ENABLE_TEST_PROBES
-  if (arena != nullptr) arena->note_scalar_query(query, V8TypedObjectArena::QueryRoute::ORDINARY);
-#endif
-  // Capture a token through ordinary V8 accessors. It is only an identity hint.
-  // Every future hit still requires membership, generation, wrapper and Host checks.
-  if (dispatch != nullptr && dispatch->scalar_query && dispatch->scalar_query->definition == query) {
-    V8TypedReceiverTokenSnapshot token;
-    ValidatedV8TypedReceiver live;
-    if (snapshot_v8_typed_object_receiver(arena, receiver, token) && decode_v8_typed_object_receiver(token, live) &&
-        live.class_id == dispatch->class_id && live.record->js_object == receiver) {
-      dispatch->scalar_query->receiver = token;
-      dispatch->scalar_query->wrapper_locator = receiver->GetAlignedPointerFromInternalField(0);
-    }
-  }
-  // Use the very same C++ callback and immutable Function Data as the public
-  // method, including when its publication epoch is stale. No Godot call has
-  // happened yet. V8 propagates a pending exception to the original JS frame.
-  v8::Local<v8::Function> ordinary;
-  v8::Local<v8::Value> value;
-  if (!v8::Function::New(context, query->ordinary.load(std::memory_order_acquire), options.data,
-          0, v8::ConstructorBehavior::kThrow).ToLocal(&ordinary) ||
-      !ordinary->Call(context, receiver, 0, nullptr).ToLocal(&value)) return {};
-  if constexpr (std::is_same_v<Scalar, bool>) return value->IsTrue();
-  else return static_cast<Scalar>(value.As<v8::Number>()->Value());
-}
-
-bool admit_v8_cached_scalar_query(V8TypedObjectArena *arena, V8DirectTypedMethodDispatchData *dispatch,
-    v8::Local<v8::Object> receiver, ValidatedV8TypedReceiver &live) {
-  if (dispatch == nullptr || !dispatch->scalar_query || arena->is_generation_exhausted() ||
-      receiver.IsEmpty() || receiver->InternalFieldCount() < GODOTTSX_TYPED_OBJECT_TOKEN_FIELD_COUNT) return false;
-  const auto &query = *dispatch->scalar_query;
-  const auto &token = query.receiver;
-  if (token.arena != arena || query.wrapper_locator == nullptr ||
-      receiver->GetAlignedPointerFromInternalField(0) != query.wrapper_locator ||
-      !decode_v8_typed_object_receiver(token, live) || live.class_id != dispatch->class_id) return false;
-  const auto *record = live.record;
-  // Comparing a Global with the incoming Local does not materialize a handle.
-  // A recycled slot or a different wrapper cannot inherit the cached token.
-  return !record->finalization_complete && !record->js_object.IsEmpty() && record->js_object == receiver &&
-      record->host_binding_runtime_id.load(std::memory_order_acquire) == token.runtime_epoch &&
-      record->host_binding_generation.load(std::memory_order_acquire) == token.generation &&
-      record->engine_object_host_binding_active.load(std::memory_order_acquire) &&
-      live.engine_object_ptr != nullptr && record->host_object_key == reinterpret_cast<uintptr_t>(live.engine_object_ptr);
-}
-
-template <typename Scalar>
-Scalar v8_fast_scalar_query(v8::Local<v8::Object> receiver, v8::FastApiCallbackOptions &options) {
-  auto *arena = V8TypedObjectArena::from_isolate(options.isolate);
-  auto *dispatch = registered_v8_query_dispatch(options.isolate, arena, options.data);
-  ValidatedV8TypedReceiver live;
-  if (!admit_v8_cached_scalar_query(arena, dispatch, receiver, live)) {
-    return v8_cold_scalar_query<Scalar>(receiver, options, arena, dispatch);
-  }
-  const auto &query = *dispatch->scalar_query;
-#if GODOTTSX_NATIVE_CALL_SPEED
-  const auto &token = query.receiver;
-  std::optional<V8InvocationLease> lease;
-  const bool pinned = arena->receiver_turn_pin_valid(token, live.record) ||
-      (arena->receiver_turn_record_seen_before(live.record) && arena->pin_receiver_for_js_turn(token, live.record));
-  if (!pinned) {
-    lease.emplace(arena, live.record, token.runtime_epoch, token.generation, true);
-    if (!lease->held()) return v8_cold_scalar_query<Scalar>(receiver, options, arena, dispatch);
-  }
-#endif
-  // Godot PtrToArg encodes bool as uint8 and both int32/uint32 as int64.
-  std::conditional_t<std::is_same_v<Scalar, bool>, uint8_t, int64_t> value{};
-  if (!godottsx_call_engine_typed_raw_ptrcall_unfused(query.method, live.engine_object_ptr, nullptr, &value)) {
-    v8::HandleScope scope(options.isolate);
-    throw_typed_error(options.isolate, "JSB_METHOD_NOT_BOUND", "Typed Godot scalar method dispatch failed.");
-    return {};
-  }
-#if GODOTTSX_ENABLE_TEST_PROBES
-  arena->note_scalar_query(query.definition, V8TypedObjectArena::QueryRoute::FAST);
-  arena->note_fast_api_method_result(true);
-#endif
-  live.registry->note_generated_method_dispatch();
-  live.registry->note_v8_method_plan_dispatch();
-  return static_cast<Scalar>(value);
-}
-
-bool configure_v8_scalar_query(v8::Isolate *isolate, v8::Local<v8::Value> data, const V8ScalarQuery *query,
-    void *payload, bool can_install_fast, v8::FunctionCallback &ordinary, const v8::CFunction *&fast) {
-  if (query == nullptr || data.IsEmpty() || !data->IsObject() || payload == nullptr) return true;
-  auto *dispatch = static_cast<V8DirectTypedMethodDispatchData *>(payload);
-  const auto *method = dispatch->method;
-  if (method == nullptr || query->key != ((uint64_t(method->declaring_class_id) << 32) | method->method_id)) return true;
-  bool attach = can_install_fast && v8_fast_api_enabled();
-#if !GODOTTSX_ENABLE_TEST_PROBES
-  if (!attach) return true;
-#endif
-  auto expected = static_cast<v8::FunctionCallback>(nullptr);
-  if (!query->ordinary.compare_exchange_strong(expected, ordinary) && expected != ordinary) return true;
-  if (!data.As<v8::Object>()->SetPrivate(isolate->GetCurrentContext(), v8_query_target_key(isolate),
-          v8::External::New(isolate, const_cast<V8ScalarQuery *>(query))).FromMaybe(false)) return false;
-#if GODOTTSX_ENABLE_TEST_PROBES
-  ordinary = v8_counted_query_callback;
-#endif
-  if (!attach) return true;
-  const auto *plan = method->native_plan;
-  if (plan == nullptr || plan->spec == nullptr || !plan->spec->is_const ||
-      plan->spec->method_hash != query->hash || plan->spec->signature == nullptr ||
-      plan->spec->signature->argument_count != 0 || plan->engine_method == nullptr ||
-      plan->spec->signature->return_type.kind != (query->kind == V8ScalarQueryKind::BOOL
-          ? GODOTTSX_ENGINE_TYPED_VALUE_BOOL : GODOTTSX_ENGINE_TYPED_VALUE_INT)) return true;
-  if (!dispatch->scalar_query) {
-    dispatch->scalar_query = std::make_unique<V8BoundScalarQuery>();
-    dispatch->scalar_query->definition = query;
-    dispatch->scalar_query->method = plan->engine_method;
-  }
-  static const auto boolean = v8::CFunction::Make(v8_fast_scalar_query<bool>);
-  static const auto signed_int = v8::CFunction::Make(v8_fast_scalar_query<int32_t>);
-  static const auto unsigned_int = v8::CFunction::Make(v8_fast_scalar_query<uint32_t>);
-  switch (query->kind) {
-    case V8ScalarQueryKind::BOOL: fast = &boolean; break;
-    case V8ScalarQueryKind::INT32: fast = &signed_int; break;
-    case V8ScalarQueryKind::UINT32: fast = &unsigned_int; break;
-  }
-  return true;
+  return v8_fast_api_enabled()
+      ? generated_v8_fast_method(
+            info.declaring_class_id,
+            info.method_id)
+      : nullptr;
 }
 
 v8::FunctionCallback v8_callback_for_generated_method(
@@ -13907,16 +13623,6 @@ v8::FunctionCallback v8_callback_for_generated_method(
   return specialized == nullptr ? v8_direct_typed_method_call : specialized;
 }
 
-#if GODOTTSX_ENABLE_TEST_PROBES
-void note_v8_query_property(V8TypedObjectArena *arena, const V8DirectTypedPropertyData *property, V8CallbackSlotRole role) {
-  if (arena == nullptr || property == nullptr ||
-      (role != V8CallbackSlotRole::PROPERTY_NATIVE_GETTER && role != V8CallbackSlotRole::PROPERTY_GETTER_ALIAS)) return;
-  const auto *query = generated_v8_property_query(property->declaring_class_id, property->property_id);
-  arena->note_scalar_query(query, role == V8CallbackSlotRole::PROPERTY_NATIVE_GETTER
-      ? V8TypedObjectArena::QueryRoute::PROPERTY : V8TypedObjectArena::QueryRoute::ORDINARY);
-}
-#endif
-
 bool snapshot_v8_direct_property_dispatch(
     v8::Isolate *isolate,
     v8::Local<v8::Value> data,
@@ -13938,9 +13644,6 @@ bool snapshot_v8_direct_property_dispatch(
     if (property == nullptr) return false;
     out.properties[out.property_count++] = *property;
   }
-#if GODOTTSX_ENABLE_TEST_PROBES
-  if (out.property_count == 1) note_v8_query_property(V8TypedObjectArena::from_isolate(isolate), &out.properties[0], role);
-#endif
   return true;
 }
 
@@ -13984,9 +13687,6 @@ bool snapshot_trusted_v8_direct_property(
     out.arena = arena;
     out.class_id = dispatch->class_id;
     out.property = property;
-  #if GODOTTSX_ENABLE_TEST_PROBES
-      note_v8_query_property(arena, property, role);
-  #endif
     return true;
   }
 #endif
@@ -14039,9 +13739,6 @@ bool snapshot_trusted_v8_direct_property(
   out.arena = arena;
   out.class_id = dispatch->class_id;
   out.property = property;
-#if GODOTTSX_ENABLE_TEST_PROBES
-  note_v8_query_property(arena, property, role);
-#endif
   return true;
 }
 

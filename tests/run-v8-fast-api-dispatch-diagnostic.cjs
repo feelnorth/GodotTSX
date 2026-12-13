@@ -222,10 +222,7 @@ if (MODE === "binding-plan") {
   }
   if (RUNTIME === "test-probes") {
     assert.ok(Object.hasOwn(after, "fastApiMethodCallCount"));
-    assert.ok(after.scalarQueryCounts && before.scalarQueryCounts, "test-probes must expose admitted queries");
-    const queryHits = snapshot => Object.values(snapshot.scalarQueryCounts).reduce((sum, row) => sum + row[0], 0);
-    assert.equal(calls, queryHits(after) - queryHits(before), "Every fast call must belong to a proven scalar query");
-    assert.equal(rejects, 0, "No failed raw call can be reported as a successful fast query");
+    assert.equal(calls, 0, "安全隔离期间不得进入 Fast API。");
   }
   for (const key of ["activeRecordCount", "pendingNativeDestroyCount", "pendingGcReleaseCount",
     "pendingRefTransitionCount", "engineObjectHostLiveBindingCount"]) {

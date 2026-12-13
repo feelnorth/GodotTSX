@@ -164,7 +164,7 @@ function checkDispatchHealth() {
     const command = buildGodotTSXRunnerCommand({ godotBin:bin, projectDir:project, outputPath:file, typedHostMode:"public-gdextension" });
     const args = script ? [...command.args.slice(0, -1), "res://load-health.gd"] : ["--headless", "--max-fps", "0"];
     const result = spawnSync(bin, args, {cwd:bin === exported ? game : project, windowsHide:true, encoding:"utf8", timeout:60000,
-      env:{...process.env, ...(script ? command.env : {}), V8_FRAME_LAYER:"empty", V8_FRAME_NODES:"1000", GODOTTSX_V8_FAST_API:"0", E7_HEALTH_OUTPUT:file}});
+      env:{...process.env, ...(script ? command.env : {}), V8_FRAME_LAYER:"empty", V8_FRAME_NODES:"1000", E7_HEALTH_OUTPUT:file}});
     const log = (result.stdout || "") + (result.stderr || "");
     fs.writeFileSync(file + ".log", log);
     assert.ifError(result.error);
