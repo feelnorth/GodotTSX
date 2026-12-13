@@ -14,6 +14,7 @@
 #endif
 
 #include <godot_cpp/classes/dir_access.hpp>
+#include <godot_cpp/classes/display_server.hpp>
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/classes/input.hpp>
@@ -769,10 +770,118 @@ GodotTSXRuntime *GodotTSXRuntime::try_resolve_single_canonical_runtime(uint64_t 
 
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
 namespace {
+inline uint64_t hash_fast_handle_utf8_nonreserved(const char *data, size_t len) noexcept {
+  uint64_t h = 14695981039346656037ull;
+  for (size_t i = 0; i < len; ++i) {
+    h ^= static_cast<uint8_t>(data[i]);
+    h *= 1099511628211ull;
+  }
+  return h < 2ull ? (h + 2ull) : h;
+}
+
+inline uint64_t hash_fast_handle_string_nonreserved(const String &s) noexcept {
+  const int64_t slen = s.length();
+  const char32_t *cptr = s.ptr();
+  char ascii_buf[256];
+  if (slen > 0 && slen < static_cast<int64_t>(sizeof(ascii_buf)) && cptr != nullptr) {
+    bool all_ascii = true;
+    for (int64_t i = 0; i < slen; ++i) {
+      const char32_t ch = cptr[i];
+      if (ch == 0 || ch > 0x7fu) {
+        all_ascii = false;
+        break;
+      }
+      ascii_buf[i] = static_cast<char>(ch);
+    }
+    if (all_ascii) {
+      return hash_fast_handle_utf8_nonreserved(ascii_buf, static_cast<size_t>(slen));
+    }
+  }
+  const CharString u8 = s.utf8();
+  return hash_fast_handle_utf8_nonreserved(u8.get_data(), static_cast<size_t>(u8.length()));
+}
+
 struct RuntimeFastSlotTable {
+  struct IndexBucket {
+    uint64_t hash = 0; // 0 = empty, 1 = tombstone, >=2 = live hash
+    uint32_t slot_index = 0;
+  };
   std::atomic<const GodotTSXRuntime *> owner{nullptr};
   uint32_t active_count = 0;
+  uint32_t index_used = 0;
   std::vector<void *> slots;
+  std::vector<IndexBucket> index_buckets;
+
+  void clear_index() noexcept {
+    if (!index_buckets.empty()) {
+      std::fill(index_buckets.begin(), index_buckets.end(), IndexBucket{});
+    }
+    index_used = 0;
+  }
+
+  void ensure_index_capacity_for_insert() {
+    if (index_buckets.empty()) {
+      index_buckets.assign(512u, IndexBucket{});
+      index_used = 0;
+      return;
+    }
+    if ((static_cast<size_t>(index_used) + 1u) * 2u <= index_buckets.size()) {
+      return;
+    }
+    std::vector<IndexBucket> old_buckets;
+    old_buckets.swap(index_buckets);
+    index_buckets.assign(old_buckets.size() * 2u, IndexBucket{});
+    index_used = 0;
+    const size_t mask = index_buckets.size() - 1u;
+    for (const IndexBucket &b : old_buckets) {
+      if (b.hash < 2ull) continue;
+      size_t pos = static_cast<size_t>(b.hash) & mask;
+      while (index_buckets[pos].hash >= 2ull) {
+        pos = (pos + 1u) & mask;
+      }
+      index_buckets[pos] = b;
+      ++index_used;
+    }
+  }
+
+  void insert_index(uint64_t h, uint32_t sidx) {
+    ensure_index_capacity_for_insert();
+    const size_t mask = index_buckets.size() - 1u;
+    size_t pos = static_cast<size_t>(h) & mask;
+    size_t first_tomb = SIZE_MAX;
+    while (true) {
+      const uint64_t cur = index_buckets[pos].hash;
+      if (cur == 0ull) {
+        const size_t dst = first_tomb != SIZE_MAX ? first_tomb : pos;
+        if (first_tomb == SIZE_MAX) ++index_used;
+        index_buckets[dst].hash = h;
+        index_buckets[dst].slot_index = sidx;
+        return;
+      }
+      if (cur == 1ull) {
+        if (first_tomb == SIZE_MAX) first_tomb = pos;
+      } else if (cur == h && index_buckets[pos].slot_index == sidx) {
+        return;
+      }
+      pos = (pos + 1u) & mask;
+    }
+  }
+
+  void erase_index(uint64_t h, uint32_t sidx) noexcept {
+    if (index_buckets.empty()) return;
+    const size_t mask = index_buckets.size() - 1u;
+    size_t pos = static_cast<size_t>(h) & mask;
+    for (size_t steps = 0; steps < index_buckets.size(); ++steps) {
+      const uint64_t cur = index_buckets[pos].hash;
+      if (cur == 0ull) return;
+      if (cur == h && index_buckets[pos].slot_index == sidx) {
+        index_buckets[pos].hash = 1ull;
+        index_buckets[pos].slot_index = 0u;
+        return;
+      }
+      pos = (pos + 1u) & mask;
+    }
+  }
 };
 RuntimeFastSlotTable g_runtime_fast_slot_tables[LIVE_RUNTIME_SLOTS_CAPACITY];
 
@@ -798,6 +907,7 @@ inline void clear_runtime_fast_slot_table(const GodotTSXRuntime *rt, bool releas
     }
     tbl->active_count = 0;
   }
+  tbl->clear_index();
   if (release_owner) {
     tbl->owner.store(nullptr, std::memory_order_release);
   }
@@ -817,6 +927,8 @@ GodotTSXRuntime::GodotTSXRuntime()
             expected, this, std::memory_order_acq_rel, std::memory_order_relaxed)) {
       g_runtime_fast_slot_tables[i].active_count = 0;
       g_runtime_fast_slot_tables[i].slots.assign(256, nullptr);
+      g_runtime_fast_slot_tables[i].index_buckets.assign(512u, RuntimeFastSlotTable::IndexBucket{});
+      g_runtime_fast_slot_tables[i].index_used = 0;
       g_runtime_fast_slot_tables[i].owner.store(this, std::memory_order_release);
       break;
     }
@@ -1661,7 +1773,9 @@ void GodotTSXRuntime::on_process_notification() {
   if (!initialized) return;
   if (active_runtime_backend == &v8_backend && v8_backend.is_cdp_server_active()) {
     v8_backend.poll_cdp_server();
-    collect_console_entries();
+    if (v8_backend.has_cdp_ws_client() || v8_backend.get_buffered_fast_console_count() > 0u) {
+      collect_console_entries();
+    }
   }
   if (active_runtime_backend == &v8_backend && v8_backend.has_pending_worker_completions()) {
     if (v8_backend.drain_worker_completions()) {
@@ -1728,7 +1842,9 @@ void GodotTSXRuntime::_process(double delta) {
   }
   if (active_runtime_backend == &v8_backend && v8_backend.is_cdp_server_active()) {
     v8_backend.poll_cdp_server();
-    drain_v8_console = true;
+    if (v8_backend.has_cdp_ws_client()) {
+      drain_v8_console = true;
+    }
   }
   if (active_runtime_backend == &v8_backend && v8_backend.has_pending_worker_completions()) {
     if (v8_backend.drain_worker_completions()) {
@@ -1875,7 +1991,7 @@ void GodotTSXRuntime::emit_web_ts_lifecycle_event(const String &event_type, cons
 
 Dictionary GodotTSXRuntime::register_external_object(const String &handle, Object *object, const String &type_hint) {
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
-  materialize_fast_script_records();
+  materialize_fast_script_record_for_handle(handle);
 #endif
   Dictionary object_ref = attach_typed_object_metadata(
       payload_store.register_object(handle, object, type_hint),
@@ -3761,6 +3877,126 @@ Dictionary GodotTSXRuntime::FastNativeScriptRecord::ensure_dictionary() const {
   return rec;
 }
 
+void GodotTSXRuntime::materialize_fast_script_record_for_handle(
+    const String &handle,
+    void *cached_fast_rec) const {
+  auto *self = const_cast<GodotTSXRuntime *>(this);
+#if GODOTTSX_ENABLE_TEST_PROBES
+  ++self->materialize_fast_script_record_call_count;
+#endif
+  if (handle.is_empty() && cached_fast_rec == nullptr) {
+    return;
+  }
+
+  const auto hash_record_handle = [](const FastNativeScriptRecord *rec) noexcept -> uint64_t {
+    if (rec->ascii_handle_len != 0) {
+      return hash_fast_handle_utf8_nonreserved(rec->ascii_handle, rec->ascii_handle_len);
+    }
+    return hash_fast_handle_string_nonreserved(rec->handle);
+  };
+  const auto record_matches_handle = [](const FastNativeScriptRecord *rec, const String &target) -> bool {
+    if (rec->ascii_handle_len != 0) {
+      const int64_t tlen = target.length();
+      if (tlen != static_cast<int64_t>(rec->ascii_handle_len)) return false;
+      const char32_t *tptr = target.ptr();
+      if (tptr == nullptr) return false;
+      for (int64_t k = 0; k < tlen; ++k) {
+        if (tptr[k] != static_cast<char32_t>(static_cast<uint8_t>(rec->ascii_handle[k]))) {
+          return false;
+        }
+      }
+      return true;
+    }
+    return rec->handle == target;
+  };
+
+  FastNativeScriptRecord *rec = nullptr;
+  if (cached_fast_rec != nullptr) {
+    auto *cand = static_cast<FastNativeScriptRecord *>(cached_fast_rec);
+    if (cand->owner_runtime == this && cand->active_in_map &&
+        cand->generation_epoch == fast_records_epoch) {
+      rec = cand;
+    }
+  }
+  RuntimeFastSlotTable *tbl = find_runtime_fast_slot_table(this);
+  if (rec == nullptr && !handle.is_empty()) {
+    if (const FastRecordRef *fp = fast_script_records.getptr(handle)) {
+      rec = fp->get();
+    } else if (tbl != nullptr && tbl->active_count != 0 && !tbl->index_buckets.empty()) {
+      const uint64_t h = hash_fast_handle_string_nonreserved(handle);
+      const size_t mask = tbl->index_buckets.size() - 1u;
+      size_t pos = static_cast<size_t>(h) & mask;
+      for (size_t steps = 0; steps < tbl->index_buckets.size(); ++steps) {
+        const auto &b = tbl->index_buckets[pos];
+        if (b.hash == 0ull) break;
+        if (b.hash == h && b.slot_index < tbl->slots.size()) {
+          if (void *raw = tbl->slots[b.slot_index]) {
+            auto *cand = static_cast<FastNativeScriptRecord *>(raw);
+            if (cand->active_in_map && record_matches_handle(cand, handle)) {
+              rec = cand;
+              break;
+            }
+          }
+        }
+        pos = (pos + 1u) & mask;
+      }
+    }
+  }
+
+  if (rec == nullptr || !rec->active_in_map) {
+    return;
+  }
+
+  const auto bind_deferred_handles = [&](FastNativeScriptRecord *r, const String &rec_handle) {
+    if (r->typed_object_handle == 0 || r->payload_object_handle.is_empty()) {
+      const uint64_t raw_id = static_cast<uint64_t>(r->owner_object_id);
+      Object *obj = raw_id != 0 ? ObjectDB::get_instance(raw_id) : nullptr;
+      if (r->payload_object_handle.is_empty()) {
+        if (obj != nullptr) {
+          String bound_payload;
+          if (self->payload_store.register_object_fast(
+                  rec_handle, obj, raw_id, r->class_name, true, bound_payload)) {
+            r->payload_object_handle = bound_payload;
+          } else {
+            r->payload_object_handle = rec_handle;
+          }
+        } else {
+          r->payload_object_handle = rec_handle;
+        }
+      }
+      if (r->typed_object_handle == 0 && r->typed_class_id != 0 && obj != nullptr) {
+        const uint64_t ohandle = self->typed_binding_registry.bind_object(
+            obj, r->typed_class_id, false);
+        if (ohandle != 0) {
+          r->typed_object_handle = ohandle;
+          self->backend_payload_handles.insert(ohandle);
+        }
+      }
+    }
+  };
+
+  const uint32_t sidx = rec->v8_slot_hint.slot_index;
+  if (tbl != nullptr && sidx < tbl->slots.size() && tbl->slots[sidx] == rec) {
+    const uint64_t rec_h = hash_record_handle(rec);
+    tbl->erase_index(rec_h, sidx);
+    tbl->slots[sidx] = nullptr;
+    if (tbl->active_count > 0) --tbl->active_count;
+    const String &rec_handle = rec->ensure_handle();
+    bind_deferred_handles(rec, rec_handle);
+    self->fast_script_records[rec_handle] = FastRecordRef(rec);
+    GodotTSXRuntime::release_fast_record_ref(rec);
+  }
+
+  const String &rec_handle = rec->ensure_handle();
+  if (!rec->dict_materialized || !script_records.has(rec_handle)) {
+    bind_deferred_handles(rec, rec_handle);
+    self->script_records[rec_handle] = rec->ensure_dictionary();
+#if GODOTTSX_ENABLE_TEST_PROBES
+    ++self->materialized_fast_script_record_count;
+#endif
+  }
+}
+
 void GodotTSXRuntime::materialize_fast_script_records() const {
   auto *self = const_cast<GodotTSXRuntime *>(this);
   if (RuntimeFastSlotTable *tbl = find_runtime_fast_slot_table(this);
@@ -3798,6 +4034,7 @@ void GodotTSXRuntime::materialize_fast_script_records() const {
       GodotTSXRuntime::release_fast_record_ref(raw);
     }
     tbl->active_count = 0;
+    tbl->clear_index();
   }
   for (const KeyValue<String, FastRecordRef> &kv : fast_script_records) {
     if (kv.value && (!kv.value->dict_materialized || !script_records.has(kv.key))) {
@@ -3829,6 +4066,9 @@ void GodotTSXRuntime::materialize_fast_script_records() const {
         }
       }
       script_records[kv.key] = rec->ensure_dictionary();
+#if GODOTTSX_ENABLE_TEST_PROBES
+      ++self->materialized_fast_script_record_count;
+#endif
     }
   }
 }
@@ -4296,6 +4536,10 @@ GodotTSXRuntime::register_and_start_native_ts_instance_fast(
       GodotTSXRuntime::retain_fast_record_ref(fast_rec.get());
       st->fast_slot_tbl->slots[sidx] = fast_rec.get();
       ++st->fast_slot_tbl->active_count;
+      const uint64_t h_idx = fast_rec->ascii_handle_len != 0
+          ? hash_fast_handle_utf8_nonreserved(fast_rec->ascii_handle, fast_rec->ascii_handle_len)
+          : hash_fast_handle_string_nonreserved(fast_rec->handle);
+      st->fast_slot_tbl->insert_index(h_idx, sidx);
     } else {
       const String &rec_handle = fast_rec->ensure_handle();
       if (st->defer_stores) {
@@ -4532,7 +4776,7 @@ void GodotTSXRuntime::unregister_native_ts_instance(
       if (const FastRecordRef *fast_ptr = fast_script_records.getptr(lookup_handle)) {
         resolved_rec = fast_ptr->get();
       } else {
-        materialize_fast_script_records();
+        materialize_fast_script_record_for_handle(lookup_handle);
         if (const FastRecordRef *mat_ptr = fast_script_records.getptr(lookup_handle)) {
           resolved_rec = mat_ptr->get();
         }
@@ -4559,6 +4803,10 @@ void GodotTSXRuntime::unregister_native_ts_instance(
         resolved_rec->active_in_map = false;
         if (pre_tbl != nullptr && pre_slot_idx < pre_tbl->slots.size() &&
             pre_tbl->slots[pre_slot_idx] == resolved_rec) {
+          const uint64_t rec_h = resolved_rec->ascii_handle_len != 0
+              ? hash_fast_handle_utf8_nonreserved(resolved_rec->ascii_handle, resolved_rec->ascii_handle_len)
+              : hash_fast_handle_string_nonreserved(resolved_rec->handle);
+          pre_tbl->erase_index(rec_h, pre_slot_idx);
           pre_tbl->slots[pre_slot_idx] = nullptr;
           if (pre_tbl->active_count > 0) --pre_tbl->active_count;
           GodotTSXRuntime::release_fast_record_ref(resolved_rec);
@@ -4680,7 +4928,7 @@ Dictionary GodotTSXRuntime::unregister_ts_instance_internal(const String &handle
   }
 
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
-  materialize_fast_script_records();
+  materialize_fast_script_record_for_handle(handle);
 #endif
   bool script_record_existed = false;
   bool erase_from_dict = false;
@@ -5108,7 +5356,7 @@ void GodotTSXRuntime::call_typed_delta_lifecycle_fast(
         slow_fast_rec = *fast_ptr;
         fast_rec_raw = slow_fast_rec.get();
       } else {
-        materialize_fast_script_records();
+        materialize_fast_script_record_for_handle(lookup_handle, cached_fast_rec);
         if (const FastRecordRef *mat_ptr = fast_script_records.getptr(lookup_handle)) {
           slow_fast_rec = *mat_ptr;
           fast_rec_raw = slow_fast_rec.get();
@@ -5250,7 +5498,7 @@ void GodotTSXRuntime::call_typed_delta_lifecycle_fast(
   }
   Array typed_args;
   typed_args.push_back(Variant(delta));
-  call_typed_lifecycle_internal(resolve_caller_handle(), static_cast<int64_t>(method_id), typed_args, nullptr);
+  call_typed_lifecycle_internal(resolve_caller_handle(), static_cast<int64_t>(method_id), typed_args, nullptr, cached_fast_rec);
 }
 #endif
 
@@ -5308,7 +5556,7 @@ void GodotTSXRuntime::call_typed_lifecycle(
           slow_fast_rec = *fast_ptr;
           fast_rec_raw = slow_fast_rec.get();
         } else {
-          materialize_fast_script_records();
+          materialize_fast_script_record_for_handle(lookup_handle, cached_fast_rec);
           if (const FastRecordRef *mat_ptr = fast_script_records.getptr(lookup_handle)) {
             slow_fast_rec = *mat_ptr;
             fast_rec_raw = slow_fast_rec.get();
@@ -5445,7 +5693,7 @@ void GodotTSXRuntime::call_typed_lifecycle(
       typed_args.push_back(args[index] != nullptr ? *args[index] : Variant());
     }
   }
-  call_typed_lifecycle_internal(resolve_caller_handle(), static_cast<int64_t>(method_id), typed_args, nullptr);
+  call_typed_lifecycle_internal(resolve_caller_handle(), static_cast<int64_t>(method_id), typed_args, nullptr, cached_fast_rec);
 }
 
 bool GodotTSXRuntime::read_exported_field(const String &handle, const StringName &name, Variant::Type type, Variant &out) {
@@ -5562,13 +5810,98 @@ Dictionary GodotTSXRuntime::LifecycleEvent::to_dictionary(const SnapshotKeyCache
 }
 #endif
 
+bool GodotTSXRuntime::should_record_v8_lifecycle_history(bool has_receipt) const noexcept {
+#if !GODOTTSX_RUNTIME_VARIANT_V8
+  (void)has_receipt;
+  return true;
+#else
+  if (has_receipt || is_host_js_dispatcher() || active_runtime_backend != &v8_backend) {
+    return true;
+  }
+  return has_debug_breakpoints || debugger_paused || debug_step_mode ||
+      v8_backend.is_debug_hook_enabled() || v8_backend.has_cdp_ws_client();
+#endif
+}
+
+void GodotTSXRuntime::call_typed_delta_lifecycle_compact(
+    const String &instance_handle,
+    uint32_t method_id,
+    double delta) {
+#if GODOTTSX_RUNTIME_VARIANT_V8 && !(GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED)
+  if (initialized && bundle_loaded && active_runtime_backend == &v8_backend &&
+      !should_record_v8_lifecycle_history(false) &&
+      (method_id == 2u || method_id == 3u)) {
+    bool pump_timers_now = true;
+    if (Engine *engine = Engine::get_singleton()) {
+      const uint64_t cur_frame = engine->get_process_frames();
+      if (cur_frame == last_compact_timer_pump_frame) {
+        pump_timers_now = false;
+      } else {
+        last_compact_timer_pump_frame = cur_frame;
+      }
+    }
+    Dictionary js_err;
+    const int compact_res = v8_backend.try_call_compact_delta_lifecycle(
+        instance_handle,
+        method_id,
+        delta,
+        pump_timers_now,
+        js_err);
+    if (compact_res != 0) {
+      const GodotTSXVariantCellError release_error = flush_variant_cell_releases_at_safepoint();
+      dispatch_count += 1;
+      lifecycle_observations_pending = true;
+      if (compact_res > 0 && release_error == JSB_VARIANT_CELL_OK) {
+        return;
+      }
+      if (release_error != JSB_VARIANT_CELL_OK && compact_res > 0) {
+        js_err["ok"] = false;
+        js_err["error"] = "variant_cell_release_queue_flush_failed";
+        js_err["errorCode"] = "variant_cell_release_queue_flush_failed";
+#if GODOTTSX_SHIPPING
+        js_err["message"] = "E_VC1";
+#else
+        js_err["message"] = "VariantCell 释放队列在 JavaScript job 边界排空失败。";
+#endif
+      }
+      failed_dispatch_count += 1;
+      Dictionary record;
+      if (script_records.has(instance_handle) &&
+          Variant(script_records[instance_handle]).get_type() == Variant::DICTIONARY) {
+        record = script_records[instance_handle];
+      }
+      Dictionary diagnostic;
+      diagnostic["code"] = "runtime.typed_lifecycle.exception";
+      diagnostic["severity"] = "error";
+      diagnostic["phase"] = "dispatch";
+      diagnostic["message"] = String(js_err.get("message", js_err.get("errorCode", "typed_lifecycle_dispatch_failed")));
+      diagnostic[jsb_key_source_path()] = String(record.get(jsb_key_source_path(), ""));
+      diagnostic["className"] = String(record.get("className", ""));
+      diagnostic["eventType"] = lifecycle_event_type_for_method_id(method_id);
+      diagnostic["methodId"] = static_cast<int64_t>(method_id);
+      record_runtime_diagnostic(diagnostic);
+      return;
+    }
+  }
+#endif
+  Array typed_args;
+  typed_args.push_back(Variant(delta));
+  call_typed_lifecycle_internal(instance_handle, static_cast<int64_t>(method_id), typed_args, nullptr);
+}
+
 void GodotTSXRuntime::call_typed_lifecycle_internal(const String &instance_handle,
-    int64_t method_id, const Array &args, Dictionary *receipt) {
+    int64_t method_id, const Array &args, Dictionary *receipt, void *cached_fast_rec) {
   const bool typed_input = method_id == 4 && args.size() == 1 && args[0].get_type() == Variant::OBJECT;
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
-  if (!typed_input || !script_records.has(instance_handle)) materialize_fast_script_records();
+  if (!script_records.has(instance_handle)) {
+    materialize_fast_script_record_for_handle(instance_handle, cached_fast_rec);
+  }
+  constexpr bool record_history = true;
+#else
+  (void)cached_fast_rec;
+  const bool record_history = should_record_v8_lifecycle_history(receipt != nullptr);
 #endif
-  const uint64_t started = Time::get_singleton()->get_ticks_usec();
+  const uint64_t started = record_history ? Time::get_singleton()->get_ticks_usec() : uint64_t(0);
   const String event_type = lifecycle_event_type_for_method_id(static_cast<uint32_t>(method_id));
   dispatch_count += 1;
 
@@ -5592,7 +5925,7 @@ void GodotTSXRuntime::call_typed_lifecycle_internal(const String &instance_handl
     recent_events.push(LifecycleEvent{ std::move(slow_ev), FastRecordRef(), 0.0, 0u, false });
   } else
 #endif
-  {
+  if (record_history) {
     recent_events.push(make_lifecycle_event(event_type, method_id, payload));
   }
 
@@ -5630,9 +5963,11 @@ void GodotTSXRuntime::call_typed_lifecycle_internal(const String &instance_handl
   }
 
 #if !GODOTTSX_SHIPPING
-  set_runtime_global_json_at_safepoint("__godottsxNativeDebugState",
-      make_debug_probe_state(event_type, payload), /*script_instance_data=*/true);
-  runtime_backend().reset_debug_hook_turn_state();
+  if (record_history) {
+    set_runtime_global_json_at_safepoint("__godottsxNativeDebugState",
+        make_debug_probe_state(event_type, payload), /*script_instance_data=*/true);
+    runtime_backend().reset_debug_hook_turn_state();
+  }
 #endif
   Dictionary js_result = call_runtime_function_at_safepoint(JSB_OBF_GD_STR("__godottsxNativeDispatchTypedLifecycle", 0x58a2b304u),
       payload, /*script_instance_data=*/true, /*native_lifecycle=*/receipt == nullptr && !typed_input,
@@ -5645,7 +5980,7 @@ void GodotTSXRuntime::call_typed_lifecycle_internal(const String &instance_handl
 #endif
   if (!defer_observations) collect_console_entries();
 
-  const uint64_t duration = Time::get_singleton()->get_ticks_usec() - started;
+  const uint64_t duration = record_history ? (Time::get_singleton()->get_ticks_usec() - started) : uint64_t(0);
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
   if (defer_history) {
     auto slow_res = std::make_unique<LifecycleResult::SlowFields>();
@@ -5657,7 +5992,7 @@ void GodotTSXRuntime::call_typed_lifecycle_internal(const String &instance_handl
         std::move(slow_res), FastRecordRef(), duration });
   } else
 #endif
-  {
+  if (record_history) {
     Dictionary dispatch_result = make_dispatch_ok(event_type, payload, js_result, duration);
     recent_dispatch_results.push(dispatch_result);
     if (receipt != nullptr) *receipt = dispatch_result;
@@ -6923,7 +7258,11 @@ void GodotTSXRuntime::maybe_auto_start_cdp_inspector() {
       if (ps != nullptr && ps->has_setting("godottsx/debugger/auto_start_cdp")) {
         auto_enable = bool(ps->get_setting("godottsx/debugger/auto_start_cdp"));
       } else if (OS *os = OS::get_singleton()) {
+        DisplayServer *ds = DisplayServer::get_singleton();
+        const bool is_headless_display =
+            (ds == nullptr) || (ds->get_name().to_lower() == "headless");
         if (os->is_debug_build() &&
+            !is_headless_display &&
             !os->get_cmdline_args().has("--headless") &&
             !os->has_environment("GODOTTSX_EXPECTED_RUNTIME_ENGINE")) {
           auto_enable = true;
@@ -7078,12 +7417,14 @@ Dictionary GodotTSXRuntime::inspect_debug_variables(const Dictionary &query) {
   (void)query;
   return Dictionary();
 #else
-#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
-  materialize_fast_script_records();
-#endif
   Dictionary payload = query.duplicate(true);
   if (!payload.has("className")) {
     const String handle = String(payload.get("handle", ""));
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
+    if (!script_records.has(handle)) {
+      materialize_fast_script_record_for_handle(handle);
+    }
+#endif
     if (script_records.has(handle)) {
       Dictionary record = script_records[handle];
       payload["className"] = String(record.get("className", ""));
@@ -7145,12 +7486,14 @@ Dictionary GodotTSXRuntime::evaluate_debug_expression(const Dictionary &query) {
   (void)query;
   return Dictionary();
 #else
-#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
-  materialize_fast_script_records();
-#endif
   Dictionary payload = query.duplicate(true);
   if (!payload.has("className")) {
     const String handle = String(payload.get("handle", ""));
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
+    if (!script_records.has(handle)) {
+      materialize_fast_script_record_for_handle(handle);
+    }
+#endif
     if (script_records.has(handle)) {
       Dictionary record = script_records[handle];
       payload["className"] = String(record.get("className", ""));
@@ -7235,6 +7578,10 @@ Dictionary GodotTSXRuntime::get_runtime_health() const {
   health["quickjs"] = runtime_backend().get_runtime_stats();
   health["dispatcherBackend"] = dispatcher_backend;
   health["dispatcherStats"] = make_dispatcher_stats();
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8 && GODOTTSX_ENABLE_TEST_PROBES
+  health["materializedFastScriptRecordCount"] = int64_t(materialized_fast_script_record_count);
+  health["materializeFastScriptRecordCallCount"] = int64_t(materialize_fast_script_record_call_count);
+#endif
   health["backendSelectionError"] = backend_selection_error;
   health["lastBackendSessionTeardown"] =
       last_backend_session_teardown.duplicate(true);
@@ -9286,6 +9633,10 @@ void GodotTSXRuntime::dispose_runtime_internal(bool preserve_reload_state) {
     ++fast_records_epoch;
     if (fast_records_epoch == 0) fast_records_epoch = 1;
     fast_script_records.clear();
+#if GODOTTSX_ENABLE_TEST_PROBES
+    materialized_fast_script_record_count = 0;
+    materialize_fast_script_record_call_count = 0;
+#endif
 #endif
     last_reload_result.clear();
     reload_transaction_state = "idle";
@@ -9328,6 +9679,10 @@ void GodotTSXRuntime::dispose_runtime_internal(bool preserve_reload_state) {
   last_memory_sample_seq = 0;
 #else
   last_memory_sample.clear();
+#if GODOTTSX_RUNTIME_VARIANT_V8
+  lifecycle_observations_pending = false;
+  last_compact_timer_pump_frame = UINT64_MAX;
+#endif
 #endif
   if (script_language_debug_snapshot_clearer != nullptr) {
     script_language_debug_snapshot_clearer();

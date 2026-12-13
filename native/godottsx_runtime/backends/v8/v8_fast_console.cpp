@@ -621,7 +621,7 @@ void V8Runtime::inject_console_capture() {
     return;
   }
 #if defined(GODOTTSX_WITH_V8) && GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
-  if (context_guard_state != nullptr && !debug_hook_enabled && !is_cdp_server_active()) {
+  if (context_guard_state != nullptr && !debug_hook_enabled && !has_cdp_ws_client()) {
     auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
     v8::Isolate::Scope isolate_scope(v8_isolate);
     v8::HandleScope handle_scope(v8_isolate);

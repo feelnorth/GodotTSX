@@ -58,6 +58,15 @@ public:
 
   Dictionary call_script_instance_function(const String &function_name, const Dictionary &payload,
       bool native_lifecycle = false, ScriptInstanceReceipt *receipt = nullptr, const Variant *input_event = nullptr);
+  int try_call_compact_delta_lifecycle(
+      const String &handle,
+      uint32_t method_id,
+      double delta,
+      bool pump_timers_now,
+      Dictionary &out_js_result);
+  void clear_compact_lifecycle_cache() noexcept;
+  void forget_compact_lifecycle_handle(const String &handle) noexcept;
+  bool is_debug_hook_enabled() const noexcept { return debug_hook_enabled; }
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
   Dictionary call_native_destroy_function(const String &handle, ScriptInstanceReceipt *receipt = nullptr);
   void capture_native_destroy_dispatch();
@@ -171,7 +180,6 @@ public:
   bool advance_session_timers(
       std::vector<FastConsoleEntry> *out_fast_console = nullptr,
       bool *out_console_drained = nullptr);
-  bool is_debug_hook_enabled() const noexcept { return debug_hook_enabled; }
   int try_dispatch_outer_delta_slot_turn_fast(
       uint32_t typed_class_id,
       uint64_t typed_object_handle,
@@ -362,6 +370,7 @@ private:
 #if defined(GODOTTSX_WITH_V8)
   struct ExportedInstances;
   std::unique_ptr<ExportedInstances> exported_instances;
+  void *compact_lifecycle_cache = nullptr;
 #endif
   void *context = nullptr;
   void *worker_pool_state = nullptr;
@@ -382,6 +391,7 @@ private:
   void *console_drain_script = nullptr;
 #endif
   bool debug_hook_enabled = false;
+  bool explicit_debug_hook_enabled = false;
   mutable bool memory_sample_dirty = true;
   bool memory_gc_epilogue_installed = false;
   bool isolate_counted = false;

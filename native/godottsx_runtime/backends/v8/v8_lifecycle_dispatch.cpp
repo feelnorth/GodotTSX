@@ -9,6 +9,7 @@
 
 #include <chrono>
 #include <cmath>
+#include <unordered_map>
 
 #if defined(_WIN32)
 extern "C" __declspec(dllimport) void __stdcall GetSystemTimeAsFileTime(void *lpSystemTimeAsFileTime);
@@ -3803,5 +3804,196 @@ Dictionary V8Runtime::set_script_instance_debug_state(const Dictionary &value) {
 #endif
 }
 #endif
+
+#if defined(GODOTTSX_WITH_V8)
+namespace {
+struct CompactLifecycleDispatchCache {
+  struct Hash { size_t operator()(const String &h) const { return h.hash(); } };
+  uint64_t bound_eval_count = UINT64_MAX;
+  bool verified = false;
+  bool arg_array_in_use = false;
+  v8::Global<v8::Object> host_object;
+  v8::Global<v8::Function> dispatch_fn;
+  v8::Global<v8::Function> pump_timers_fn;
+  v8::Global<v8::Function> await_sync_fn;
+  v8::Global<v8::Array> single_arg_array;
+  v8::Global<v8::String> key_then;
+  std::unordered_map<String, v8::Global<v8::String>, Hash> handle_strings;
+};
+} // namespace
+#endif
+
+void V8Runtime::forget_compact_lifecycle_handle(const String &handle) noexcept {
+#if defined(GODOTTSX_WITH_V8)
+  if (compact_lifecycle_cache != nullptr) {
+    static_cast<CompactLifecycleDispatchCache *>(compact_lifecycle_cache)->handle_strings.erase(handle);
+  }
+#else
+  (void)handle;
+#endif
+}
+
+void V8Runtime::clear_compact_lifecycle_cache() noexcept {
+#if defined(GODOTTSX_WITH_V8)
+  delete static_cast<CompactLifecycleDispatchCache *>(compact_lifecycle_cache);
+  compact_lifecycle_cache = nullptr;
+#endif
+}
+
+int V8Runtime::try_call_compact_delta_lifecycle(
+    const String &handle, uint32_t method_id, double delta, bool pump_timers_now, Dictionary &out_js_result) {
+  out_js_result.clear();
+#if defined(GODOTTSX_WITH_V8)
+  if (isolate == nullptr || context == nullptr || (method_id != 2u && method_id != 3u)) return 0;
+  v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
+  const bool nested = v8_isolate->IsInUse();
+  v8::Isolate::Scope isolate_scope(v8_isolate);
+  v8::HandleScope handle_scope(v8_isolate);
+  v8::Local<v8::Context> local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
+  v8::Context::Scope context_scope(local_context);
+
+  if (compact_lifecycle_cache == nullptr) compact_lifecycle_cache = new CompactLifecycleDispatchCache();
+  auto &cache = *static_cast<CompactLifecycleDispatchCache *>(compact_lifecycle_cache);
+  if (cache.bound_eval_count != evaluation_count) {
+    cache.verified = false;
+    cache.host_object.Reset();
+    cache.dispatch_fn.Reset();
+    cache.pump_timers_fn.Reset();
+    cache.await_sync_fn.Reset();
+    cache.single_arg_array.Reset();
+    cache.key_then.Reset();
+    cache.bound_eval_count = evaluation_count;
+
+    v8::TryCatch probe_tc(v8_isolate);
+    v8::Local<v8::Object> global = local_context->Global();
+    JSB_SCOPED_OBF_STR(k_host_sym, "__godottsxNativeBehaviourHost", 0x62b3c411u);
+    JSB_SCOPED_OBF_STR(k_disp_native_sym, "dispatchNativeTypedLifecycle", 0x62b3c412u);
+    JSB_SCOPED_OBF_STR(k_disp_typed_sym, "dispatchTypedLifecycle", 0x62b3c413u);
+    JSB_SCOPED_OBF_STR(k_pump_sym, "__godottsxNativePumpTimers", 0x62b3c414u);
+    JSB_SCOPED_OBF_STR(k_await_sym, "__godottsxNativeAwaitSync", 0x62b3c415u);
+    JSB_SCOPED_OBF_STR(k_entry_sym, "__godottsxNativeDispatchTypedLifecycle", 0x62b3c416u);
+    const auto mk_str = [&](const char *s) {
+      return v8::String::NewFromUtf8(v8_isolate, s, v8::NewStringType::kInternalized).ToLocalChecked();
+    };
+    const v8::Local<v8::String> s_host = mk_str(k_host_sym.c_str());
+    const v8::Local<v8::String> s_disp_native = mk_str(k_disp_native_sym.c_str());
+    const v8::Local<v8::String> s_disp_typed = mk_str(k_disp_typed_sym.c_str());
+    const v8::Local<v8::String> s_entry = mk_str(k_entry_sym.c_str());
+    v8::Local<v8::Value> entry_val, host_val;
+    if (!global->HasRealNamedCallbackProperty(local_context, s_entry).FromMaybe(true) &&
+        !global->HasRealNamedCallbackProperty(local_context, s_host).FromMaybe(true) &&
+        global->Get(local_context, s_entry).ToLocal(&entry_val) && entry_val->IsFunction() &&
+        global->Get(local_context, s_host).ToLocal(&host_val) && host_val->IsObject()) {
+      v8::Local<v8::Object> host_obj = host_val.As<v8::Object>();
+      v8::Local<v8::Value> disp_val;
+      if (!host_obj->HasRealNamedCallbackProperty(local_context, s_disp_native).FromMaybe(true) &&
+          !host_obj->HasRealNamedCallbackProperty(local_context, s_disp_typed).FromMaybe(true)) {
+        if (!host_obj->Get(local_context, s_disp_native).ToLocal(&disp_val) || !disp_val->IsFunction()) {
+          (void)host_obj->Get(local_context, s_disp_typed).ToLocal(&disp_val);
+        }
+      }
+      if (!disp_val.IsEmpty() && disp_val->IsFunction() && !probe_tc.HasCaught()) {
+        cache.host_object.Reset(v8_isolate, host_obj);
+        cache.dispatch_fn.Reset(v8_isolate, disp_val.As<v8::Function>());
+        v8::Local<v8::Value> pump_val, await_val;
+        if (global->Get(local_context, mk_str(k_pump_sym.c_str())).ToLocal(&pump_val) && pump_val->IsFunction()) {
+          cache.pump_timers_fn.Reset(v8_isolate, pump_val.As<v8::Function>());
+        }
+        if (global->Get(local_context, mk_str(k_await_sym.c_str())).ToLocal(&await_val) && await_val->IsFunction()) {
+          cache.await_sync_fn.Reset(v8_isolate, await_val.As<v8::Function>());
+        }
+        cache.single_arg_array.Reset(v8_isolate, v8::Array::New(v8_isolate, 1));
+        cache.key_then.Reset(v8_isolate, v8::String::NewFromUtf8Literal(v8_isolate, "then", v8::NewStringType::kInternalized));
+        cache.verified = true;
+      }
+    }
+  }
+  if (!cache.verified) return 0;
+  if (!nested && !enter_js_turn_safepoint()) { out_js_result = last_error.duplicate(true); return -1; }
+
+  v8::TryCatch try_catch(v8_isolate);
+  const auto fail_exception = [&]() -> int {
+    last_error = make_exception_error("v8_exception", try_catch, JSB_OBF_GD_STR("__godottsxNativeDispatchTypedLifecycle", 0x58a2b304u));
+    if (!nested) (void)exit_js_turn_safepoint();
+    out_js_result = last_error.duplicate(true);
+    return -1;
+  };
+  if (pump_timers_now && !cache.pump_timers_fn.IsEmpty()) {
+    v8::Local<v8::Value> pump_res;
+    if (!cache.pump_timers_fn.Get(v8_isolate)->Call(local_context, local_context->Global(), 0, nullptr).ToLocal(&pump_res)) {
+      return fail_exception();
+    }
+  }
+  v8::Local<v8::String> v8_handle;
+  {
+    auto &slot = cache.handle_strings[handle];
+    if (slot.IsEmpty()) {
+      v8_handle = make_v8_string(v8_isolate, handle);
+      if (try_catch.HasCaught() || v8_handle.IsEmpty()) {
+        cache.handle_strings.erase(handle);
+        return fail_exception();
+      }
+      slot.Reset(v8_isolate, v8_handle);
+    } else {
+      v8_handle = slot.Get(v8_isolate);
+    }
+  }
+  v8::Local<v8::Value> delta_val = v8::Number::New(v8_isolate, delta);
+  v8::Local<v8::Array> args_arr;
+  const bool use_shared_arr = !cache.arg_array_in_use && !cache.single_arg_array.IsEmpty();
+  struct ScopedArgArrGuard { bool *flag; ~ScopedArgArrGuard() { if (flag != nullptr) *flag = false; } }
+      arr_guard{use_shared_arr ? &cache.arg_array_in_use : nullptr};
+  if (use_shared_arr) {
+    cache.arg_array_in_use = true;
+    args_arr = cache.single_arg_array.Get(v8_isolate);
+    if (!args_arr->Set(local_context, 0u, delta_val).FromMaybe(false)) return fail_exception();
+  } else {
+    args_arr = v8::Array::New(v8_isolate, &delta_val, 1);
+  }
+  v8::Local<v8::Value> argv[3] = { v8_handle, v8::Integer::NewFromUnsigned(v8_isolate, method_id), args_arr };
+  v8::Local<v8::Value> call_result;
+  if (!cache.dispatch_fn.Get(v8_isolate)->Call(local_context, cache.host_object.Get(v8_isolate), 3, argv).ToLocal(&call_result)) {
+    return fail_exception();
+  }
+  bool is_thenable = call_result->IsPromise();
+  if (!is_thenable && call_result->IsObject() && !cache.key_then.IsEmpty()) {
+    v8::Local<v8::Value> then_val;
+    if (!call_result.As<v8::Object>()->Get(local_context, cache.key_then.Get(v8_isolate)).ToLocal(&then_val)) return fail_exception();
+    is_thenable = then_val->IsFunction();
+  }
+  if (!is_thenable) {
+    if (!nested && !exit_js_turn_safepoint()) { out_js_result = last_error.duplicate(true); return -1; }
+    function_call_count += 1;
+    return 1;
+  }
+  v8::Local<v8::Value> envelope_val = call_result;
+  if (!cache.await_sync_fn.IsEmpty() &&
+      !cache.await_sync_fn.Get(v8_isolate)->Call(local_context, local_context->Global(), 1, &call_result).ToLocal(&envelope_val)) {
+    return fail_exception();
+  }
+  if (!nested && !exit_js_turn_safepoint()) { out_js_result = last_error.duplicate(true); return -1; }
+  v8::Local<v8::String> json_str;
+  if (!v8::JSON::Stringify(local_context, envelope_val).ToLocal(&json_str)) {
+    out_js_result = make_error("v8_result_stringify_failed", "Failed to stringify V8 result.", JSB_OBF_GD_STR("__godottsxNativeDispatchTypedLifecycle", 0x58a2b304u));
+    return -1;
+  }
+  function_call_count += 1;
+  Dictionary decoded = json_to_dictionary(v8_string_to_godot(v8_isolate, json_str));
+  if (decoded.has("pending")) {
+    if (bool(Variant(decoded.get("pending", false)))) {
+      out_js_result["ok"] = false;
+      out_js_result["error"] = "runtime_promise_pending";
+      out_js_result["errorCode"] = "runtime_promise_pending";
+      out_js_result["message"] = "JavaScript Runtime promise remained pending after the job checkpoint.";
+      return -1;
+    }
+    if (decoded.has("ok") && !bool(Variant(decoded.get("ok", false)))) { out_js_result = decoded; return -1; }
+  }
+  return 1;
+#else
+  (void)handle; (void)method_id; (void)delta; (void)pump_timers_now;
+  return 0;
+#endif
+}
 
 } // namespace godot

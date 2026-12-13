@@ -1017,9 +1017,7 @@ void notification_func(GodotTSXScriptInstance *instance, int32_t what, GDExtensi
             instance->ascii_handle_len);
       }
 #else
-      Variant delta_var(delta);
-      const Variant *typed_args[1] = { &delta_var };
-      runtime->call_typed_lifecycle(instance->ensure_handle(), 2, typed_args, 1);
+      runtime->call_typed_delta_lifecycle_compact(instance->ensure_handle(), 2, delta);
 #endif
       return;
     }
@@ -1057,9 +1055,7 @@ void notification_func(GodotTSXScriptInstance *instance, int32_t what, GDExtensi
             instance->ascii_handle_len);
       }
 #else
-      Variant delta_var(delta);
-      const Variant *typed_args[1] = { &delta_var };
-      runtime->call_typed_lifecycle(instance->ensure_handle(), 3, typed_args, 1);
+      runtime->call_typed_delta_lifecycle_compact(instance->ensure_handle(), 3, delta);
 #endif
       return;
     }

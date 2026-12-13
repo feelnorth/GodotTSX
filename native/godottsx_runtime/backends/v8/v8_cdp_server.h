@@ -24,6 +24,7 @@ class V8CdpServer {
 public:
   using MessageCallback = std::function<void(const std::string &utf8_json)>;
   using ClientConnectedCallback = std::function<void()>;
+  using ClientDisconnectedCallback = std::function<void()>;
 
   V8CdpServer() = default;
   ~V8CdpServer();
@@ -32,7 +33,8 @@ public:
       int32_t port,
       const String &host,
       MessageCallback on_message,
-      ClientConnectedCallback on_client_connected = {});
+      ClientConnectedCallback on_client_connected = {},
+      ClientDisconnectedCallback on_client_disconnected = {});
   void stop();
   void poll();
 
@@ -70,6 +72,7 @@ private:
 
   MessageCallback message_callback;
   ClientConnectedCallback client_connected_callback;
+  ClientDisconnectedCallback client_disconnected_callback;
   String bind_host = "127.0.0.1";
   int32_t bound_port = 0;
   bool listening = false;

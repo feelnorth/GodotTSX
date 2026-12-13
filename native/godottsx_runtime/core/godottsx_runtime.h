@@ -117,6 +117,7 @@ public:
 #endif
   Dictionary call_ts_instance(const String &event_type, const Dictionary &payload);
   Dictionary call_typed_lifecycle(const String &instance_handle, int64_t method_id, const Array &args);
+  void call_typed_delta_lifecycle_compact(const String &instance_handle, uint32_t method_id, double delta);
   bool read_exported_field(const String &handle, const StringName &name, Variant::Type type, Variant &out);
   void call_typed_lifecycle(
       const String &instance_handle,
@@ -617,6 +618,11 @@ private:
   String ev_unknown = "godot.behaviour.unknown";
   const String &lifecycle_event_type_ref(uint32_t method_id) const;
   void materialize_fast_script_records() const;
+  void materialize_fast_script_record_for_handle(const String &handle, void *cached_fast_rec = nullptr) const;
+#if GODOTTSX_ENABLE_TEST_PROBES
+  mutable uint64_t materialized_fast_script_record_count = 0;
+  mutable uint64_t materialize_fast_script_record_call_count = 0;
+#endif
   void flush_buffered_v8_console_entries() const;
   void sync_fast_script_records_from_dictionary();
   void append_drained_console_entries(const Variant &drained);
@@ -730,7 +736,8 @@ private:
   NativeJsRuntimeBackend &runtime_backend();
   const NativeJsRuntimeBackend &runtime_backend() const;
   void call_typed_lifecycle_internal(const String &instance_handle, int64_t method_id,
-      const Array &args, Dictionary *receipt);
+      const Array &args, Dictionary *receipt, void *cached_fast_rec = nullptr);
+  bool should_record_v8_lifecycle_history(bool has_receipt) const noexcept;
   Dictionary call_runtime_function_at_safepoint(const String &function_name,
       const Dictionary &payload, bool script_instance_data = false, bool native_lifecycle = false,
       bool *success_without_receipt = nullptr, const Variant *input_event = nullptr);
@@ -775,6 +782,7 @@ private:
   void sample_runtime_memory();
 #if GODOTTSX_RUNTIME_VARIANT_V8 && !(GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED)
   bool lifecycle_observations_pending = false;
+  uint64_t last_compact_timer_pump_frame = UINT64_MAX;
 #endif
   void load_source_maps_from_manifest(const Dictionary &manifest, const String &manifest_path);
   void publish_debug_snapshot(const Dictionary &snapshot) const;

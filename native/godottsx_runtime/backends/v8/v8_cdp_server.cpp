@@ -209,11 +209,13 @@ bool V8CdpServer::start(
     int32_t port,
     const String &host,
     MessageCallback on_message,
-    ClientConnectedCallback on_client_connected) {
+    ClientConnectedCallback on_client_connected,
+    ClientDisconnectedCallback on_client_disconnected) {
   stop();
   bind_host = host.is_empty() ? String("127.0.0.1") : host;
   message_callback = std::move(on_message);
   client_connected_callback = std::move(on_client_connected);
+  client_disconnected_callback = std::move(on_client_disconnected);
 
   if (port < 0 || port > 65535) {
     return false;
@@ -249,10 +251,12 @@ void V8CdpServer::stop() {
   bound_port = 0;
   message_callback = nullptr;
   client_connected_callback = nullptr;
+  client_disconnected_callback = nullptr;
 }
 
 void V8CdpServer::close_ws_client() {
-  if (ws_client.is_valid()) {
+  const bool was_connected = ws_client.is_valid();
+  if (was_connected) {
     ws_client->disconnect_from_host();
     ws_client.unref();
   }
@@ -260,6 +264,9 @@ void V8CdpServer::close_ws_client() {
   ws_fragment_buffer.clear();
   ws_fragment_active = false;
   ws_fragment_opcode = 0;
+  if (was_connected && client_disconnected_callback) {
+    client_disconnected_callback();
+  }
 }
 
 void V8CdpServer::poll() {

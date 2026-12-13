@@ -2748,6 +2748,9 @@ size_t V8Runtime::exported_instance_cache_count() const {
 void V8Runtime::forget_exported_instance(const String &handle) {
 #if defined(GODOTTSX_WITH_V8)
   if (exported_instances) exported_instances->objects.erase(handle);
+  forget_compact_lifecycle_handle(handle);
+#else
+  (void)handle;
 #endif
 }
 
@@ -3587,6 +3590,7 @@ void V8Runtime::dispose() {
   stop_cdp_server();
   shutdown_v8_worker_pool(this);
   exported_instances.reset();
+  clear_compact_lifecycle_cache();
 #endif
 #if GODOTTSX_ENABLE_TEST_PROBES
   dispose_call_count += 1;

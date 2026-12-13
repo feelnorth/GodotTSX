@@ -13,6 +13,9 @@ void V8Runtime::register_source_map(const Dictionary &source_map) {
 
 void V8Runtime::clear_source_maps() {
   source_maps.clear();
+#if defined(GODOTTSX_WITH_V8)
+  clear_compact_lifecycle_cache();
+#endif
 }
 
 Dictionary V8Runtime::enable_debug_hook() {
@@ -22,6 +25,7 @@ Dictionary V8Runtime::enable_debug_hook() {
   if (!ensure_debug_hook_session()) {
     return make_error("v8_inspector_session_init_failed", "V8 inspector session cannot be initialized.");
   }
+  explicit_debug_hook_enabled = true;
   debug_hook_enabled = true;
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
   bump_descriptor_mutation_epoch();
@@ -59,8 +63,9 @@ Dictionary V8Runtime::disable_debug_hook() {
 #endif
   Dictionary result;
   result["ok"] = true;
-  debug_hook_enabled = false;
-  result["enabled"] = false;
+  explicit_debug_hook_enabled = false;
+  debug_hook_enabled = has_cdp_ws_client();
+  result["enabled"] = debug_hook_enabled;
   result["eventCount"] = int64_t(debug_hook_event_count);
   return result;
 }
@@ -624,7 +629,34 @@ bool V8Runtime::start_cdp_server(int32_t port, const String &host, bool wait_for
         this->dispatch_cdp_protocol_message(utf8_json);
       },
       [this]() {
+        const bool was_enabled = this->debug_hook_enabled;
+        this->debug_hook_enabled = true;
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
+        this->bump_descriptor_mutation_epoch();
+        if (!was_enabled && this->context != nullptr) {
+          this->inject_console_capture();
+        }
+#else
+        (void)was_enabled;
+#endif
         this->reconnect_inspector_session_for_cdp();
+      },
+      [this]() {
+        this->cdp_paused_in_message_loop = false;
+        this->reconnect_inspector_session_for_cdp();
+        const bool next_enabled = this->explicit_debug_hook_enabled;
+        const bool changed = (this->debug_hook_enabled != next_enabled);
+        this->debug_hook_enabled = next_enabled;
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
+        if (changed) {
+          this->bump_descriptor_mutation_epoch();
+          if (!next_enabled && this->context != nullptr) {
+            this->inject_console_capture();
+          }
+        }
+#else
+        (void)changed;
+#endif
       });
   if (!started) {
     delete cdp_server;
@@ -635,13 +667,7 @@ bool V8Runtime::start_cdp_server(int32_t port, const String &host, bool wait_for
   }
   cdp_server_active = true;
   cdp_waiting_for_debugger = wait_for_debugger;
-  debug_hook_enabled = true;
-#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
-  bump_descriptor_mutation_epoch();
-  if (context != nullptr) {
-    inject_console_capture();
-  }
-#endif
+  debug_hook_enabled = explicit_debug_hook_enabled;
   return true;
 }
 
@@ -654,6 +680,7 @@ void V8Runtime::stop_cdp_server() {
     delete cdp_server;
     cdp_server = nullptr;
   }
+  debug_hook_enabled = explicit_debug_hook_enabled;
 }
 
 void V8Runtime::poll_cdp_server() {
