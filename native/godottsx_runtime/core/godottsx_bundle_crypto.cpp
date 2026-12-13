@@ -573,8 +573,8 @@ std::atomic<uint32_t> g_entry_caller_verified{0u};
 std::atomic<uint32_t> g_entry_caller_tamper_flags{0u};
 
 std::mutex g_allowed_sibling_dlls_mutex;
-std::vector<std::string> g_allowed_sibling_dlls;
-std::atomic<bool> g_allowed_sibling_dlls_sealed{false};
+std::atomic<const std::vector<std::string> *> g_allowed_sibling_dlls_ptr{nullptr};
+std::vector<std::unique_ptr<const std::vector<std::string>>> g_allowed_sibling_dlls_retired;
 std::atomic<uint32_t> g_pending_external_wintrust_audit{0u};
 
 #if defined(_WIN32) && GODOTTSX_SHIPPING
@@ -898,10 +898,6 @@ bool build_module_text_cache(
     ModuleTextIntegrityCache &out_cache,
     uint32_t *out_timing_anomaly_flag = nullptr) {
   out_cache = ModuleTextIntegrityCache{};
-  LARGE_INTEGER qpc_freq{}, qpc_start{}, qpc_end{};
-  QueryPerformanceFrequency(&qpc_freq);
-  QueryPerformanceCounter(&qpc_start);
-
   if (!parse_module_text_and_relocs(
           anchor_addr,
           out_cache.text_addr,
@@ -910,6 +906,23 @@ bool build_module_text_cache(
           out_cache.dir64_reloc_offsets)) {
     return false;
   }
+
+  // 先将代码段各物理页读入内存（不计入哈希计时），消除机械盘冷启动缺页换入引发的误判
+  {
+    const auto *prefault_ptr = reinterpret_cast<const volatile uint8_t *>(out_cache.text_addr);
+    volatile uint8_t prefault_sink = 0u;
+    for (size_t page_off = 0u; page_off < out_cache.text_len; page_off += 4096u) {
+      prefault_sink ^= prefault_ptr[page_off];
+    }
+    if (out_cache.text_len > 0u) {
+      prefault_sink ^= prefault_ptr[out_cache.text_len - 1u];
+    }
+    (void)prefault_sink;
+  }
+
+  LARGE_INTEGER qpc_freq{}, qpc_start{}, qpc_end{};
+  QueryPerformanceFrequency(&qpc_freq);
+  QueryPerformanceCounter(&qpc_start);
 
   Sha256Ctx full_ctx;
   size_t offset = 0;
@@ -939,12 +952,12 @@ bool build_module_text_cache(
     offset += chunk_len;
   }
   full_ctx.finish(out_cache.full_sha256);
-  out_cache.initialized = true;
 
   QueryPerformanceCounter(&qpc_end);
+  out_cache.initialized = true;
   if (out_timing_anomaly_flag != nullptr && qpc_freq.QuadPart > 0) {
     const int64_t elapsed_ms = ((qpc_end.QuadPart - qpc_start.QuadPart) * 1000ll) / qpc_freq.QuadPart;
-    // 正常哈希 45MB 内存约 15~40ms；若超过 5000ms 说明正在遭遇调试器单步或内存页保护跟踪
+    // 正常内存哈希约数十至数百毫秒；若整个哈希区间超过 5000ms 说明正在遭遇调试器暂停、单步或页保护跟踪
     if (elapsed_ms > 5000ll) {
       *out_timing_anomaly_flag |= 0x4b1d7f39u;
     }
@@ -1001,7 +1014,12 @@ uint32_t query_win32_debugger_flags() noexcept {
     CONTEXT ctx{};
     ctx.ContextFlags = CONTEXT_DEBUG_REGISTERS;
     if (GetThreadContext(GetCurrentThread(), &ctx)) {
-      if ((ctx.Dr0 | ctx.Dr1 | ctx.Dr2 | ctx.Dr3) != 0ull) {
+      const bool hw_bp_active =
+          (((ctx.Dr7 & 0x03ull) != 0ull) && (ctx.Dr0 != 0ull)) ||
+          (((ctx.Dr7 & 0x0cull) != 0ull) && (ctx.Dr1 != 0ull)) ||
+          (((ctx.Dr7 & 0x30ull) != 0ull) && (ctx.Dr2 != 0ull)) ||
+          (((ctx.Dr7 & 0xc0ull) != 0ull) && (ctx.Dr3 != 0ull));
+      if (hw_bp_active) {
         tamper ^= 0xc391e84bu;
       }
     }
@@ -1411,9 +1429,10 @@ VOID CALLBACK win32_ldr_dll_notification_callback(
       emit_shipping_abort_stderr_marker();
       JSB_INLINE_SHIPPING_FAST_FAIL_TERM();
     }
-    if (g_allowed_sibling_dlls_sealed.load(std::memory_order_acquire)) {
-      if (std::find(g_allowed_sibling_dlls.begin(), g_allowed_sibling_dlls.end(), mod_file) ==
-          g_allowed_sibling_dlls.end()) {
+    if (const auto *allowed_siblings = g_allowed_sibling_dlls_ptr.load(std::memory_order_acquire);
+        allowed_siblings != nullptr) {
+      if (std::find(allowed_siblings->begin(), allowed_siblings->end(), mod_file) ==
+          allowed_siblings->end()) {
         g_shipping_security_tripped.store(1u, std::memory_order_release);
         emit_shipping_abort_stderr_marker();
         JSB_INLINE_SHIPPING_FAST_FAIL_TERM();
@@ -1701,90 +1720,205 @@ uint32_t query_win32_module_and_proxy_tamper_flags(
     tamper ^= 0x73c4d5e6u;
   }
 
-  // 4. Walk PEB->Ldr->InMemoryOrderModuleList to catch PE Export Forwarders & local hijacker DLLs
+  // 4. Walk PEB->Ldr->InMemoryOrderModuleList synchronized with OS loader lock.
+  //    Never allocate heap memory, lock mutexes, or call WinVerifyTrust while holding the loader lock.
 #if defined(_M_X64) || defined(__x86_64__)
   const auto *peb = reinterpret_cast<const PEB *>(__readgsqword(0x60));
   if (peb != nullptr && peb->Ldr != nullptr) {
-    const LIST_ENTRY *head = &peb->Ldr->InMemoryOrderModuleList;
-    const LIST_ENTRY *curr = head->Flink;
-    size_t guard_steps = 0;
-    while (curr != nullptr && curr != head && guard_steps++ < 2048u) {
-      const auto *ldr_entry = CONTAINING_RECORD(curr, LDR_DATA_TABLE_ENTRY, InMemoryOrderLinks);
-      curr = curr->Flink;
-      HMODULE h_mod = static_cast<HMODULE>(ldr_entry->DllBase);
-      if (h_mod == nullptr || h_mod == h_self) continue;
+    using LdrLockLoaderLockFn = LONG(NTAPI *)(ULONG, ULONG *, PVOID *);
+    using LdrUnlockLoaderLockFn = LONG(NTAPI *)(ULONG, PVOID);
+    LdrLockLoaderLockFn fn_ldr_lock = nullptr;
+    LdrUnlockLoaderLockFn fn_ldr_unlock = nullptr;
+    {
+      JSB_SCOPED_OBF_STR(nt_mod_name, "ntdll.dll", 0x518293a1u);
+      JSB_SCOPED_OBF_STR(lock_sym, "LdrLockLoaderLock", 0x518293a2u);
+      JSB_SCOPED_OBF_STR(unlock_sym, "LdrUnlockLoaderLock", 0x518293a3u);
+      if (HMODULE h_nt = GetModuleHandleA(nt_mod_name.c_str())) {
+        fn_ldr_lock = reinterpret_cast<LdrLockLoaderLockFn>(GetProcAddress(h_nt, lock_sym.c_str()));
+        fn_ldr_unlock = reinterpret_cast<LdrUnlockLoaderLockFn>(GetProcAddress(h_nt, unlock_sym.c_str()));
+      }
+    }
 
-      const auto *base = reinterpret_cast<const uint8_t *>(h_mod);
-      const auto *dos = reinterpret_cast<const IMAGE_DOS_HEADER *>(base);
-      if (dos->e_magic == IMAGE_DOS_SIGNATURE && dos->e_lfanew >= 0x40 && dos->e_lfanew < 0x1000) {
-        const auto *nt = reinterpret_cast<const IMAGE_NT_HEADERS64 *>(base + dos->e_lfanew);
-        if (nt->Signature == IMAGE_NT_SIGNATURE &&
-            nt->OptionalHeader.Magic == IMAGE_NT_OPTIONAL_HDR64_MAGIC) {
-          const size_t img_size = nt->OptionalHeader.SizeOfImage;
-          if (nt->OptionalHeader.NumberOfRvaAndSizes > IMAGE_DIRECTORY_ENTRY_EXPORT) {
-            const IMAGE_DATA_DIRECTORY &edir =
-                nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT];
-            if (edir.VirtualAddress != 0 &&
-                edir.Size >= sizeof(IMAGE_EXPORT_DIRECTORY) &&
-                uint64_t(edir.VirtualAddress) + uint64_t(edir.Size) <= uint64_t(img_size)) {
-              const auto *exp = reinterpret_cast<const IMAGE_EXPORT_DIRECTORY *>(base + edir.VirtualAddress);
-              if (exp->Name != 0 && exp->Name < img_size && !self_exp_dll_lower.empty()) {
-                if (ascii_equals_ci(
-                        reinterpret_cast<const char *>(base + exp->Name),
-                        img_size - exp->Name,
-                        self_exp_dll_lower.c_str(),
-                        self_exp_dll_lower.size())) {
-                  tamper ^= 0x84d5e6f7u;
-                }
-              }
-              const uint32_t n_names = exp->NumberOfNames < 8192u ? exp->NumberOfNames : 8192u;
-              if (exp->AddressOfNames != 0 && !self_exp_sym_lower.empty() &&
-                  uint64_t(exp->AddressOfNames) + uint64_t(n_names) * 4ull <= uint64_t(img_size)) {
-                const auto *name_rvas = reinterpret_cast<const uint32_t *>(base + exp->AddressOfNames);
-                for (uint32_t i = 0; i < n_names; ++i) {
-                  const uint32_t nrva = name_rvas[i];
-                  if (nrva != 0 && nrva < img_size) {
+    struct LdrModuleSnapItem {
+      HMODULE h_mod = nullptr;
+      size_t wpath_off = 0;
+      size_t wpath_len = 0;
+      bool has_sec_dir = false;
+    };
+    std::vector<LdrModuleSnapItem> snap_items(160u);
+    std::vector<wchar_t> snap_wchars(160u * 260u);
+    size_t snap_count = 0u;
+    uint32_t export_tamper = 0u;
+    bool snapshot_ok = false;
+
+    if (fn_ldr_lock != nullptr && fn_ldr_unlock != nullptr) {
+      constexpr int kMaxLdrAttempts = 4;
+      for (int attempt = 0; attempt < kMaxLdrAttempts; ++attempt) {
+        snap_count = 0u;
+        export_tamper = 0u;
+        size_t used_wchars = 0u;
+        size_t needed_items = 0u;
+        size_t needed_wchars = 0u;
+        bool need_grow = false;
+        bool list_consistent = true;
+
+        ULONG disp = 0ul;
+        PVOID cookie = nullptr;
+        const ULONG lock_flags = (attempt + 1 < kMaxLdrAttempts) ? 0x02ul : 0x00ul;
+        const LONG lock_st = fn_ldr_lock(lock_flags, &disp, &cookie);
+        const bool locked = (lock_st >= 0) && (lock_flags == 0x00ul || disp == 1ul);
+        if (!locked) {
+          Sleep(1);
+          continue;
+        }
+
+        struct ScopedLdrUnlock {
+          LdrUnlockLoaderLockFn fn;
+          PVOID ck;
+          ~ScopedLdrUnlock() {
+            if (fn != nullptr && ck != nullptr) {
+              (void)fn(0ul, ck);
+            }
+          }
+        } unlock_guard{fn_ldr_unlock, cookie};
+
+        const LIST_ENTRY *head = &peb->Ldr->InMemoryOrderModuleList;
+        const LIST_ENTRY *prev = head;
+        const LIST_ENTRY *curr = head->Flink;
+        size_t guard_steps = 0u;
+        while (curr != nullptr && curr != head) {
+          if (curr->Blink != prev || ++guard_steps > 2048u) {
+            list_consistent = false;
+            break;
+          }
+          const auto *ldr_entry = CONTAINING_RECORD(curr, LDR_DATA_TABLE_ENTRY, InMemoryOrderLinks);
+          prev = curr;
+          curr = curr->Flink;
+
+          HMODULE h_mod = static_cast<HMODULE>(ldr_entry->DllBase);
+          if (h_mod == nullptr || h_mod == h_self) continue;
+
+          const auto *base = reinterpret_cast<const uint8_t *>(h_mod);
+          const auto *dos = reinterpret_cast<const IMAGE_DOS_HEADER *>(base);
+          if (dos->e_magic == IMAGE_DOS_SIGNATURE && dos->e_lfanew >= 0x40 && dos->e_lfanew < 0x1000) {
+            const auto *nt = reinterpret_cast<const IMAGE_NT_HEADERS64 *>(base + dos->e_lfanew);
+            if (nt->Signature == IMAGE_NT_SIGNATURE &&
+                nt->OptionalHeader.Magic == IMAGE_NT_OPTIONAL_HDR64_MAGIC) {
+              const size_t img_size = nt->OptionalHeader.SizeOfImage;
+              if (nt->OptionalHeader.NumberOfRvaAndSizes > IMAGE_DIRECTORY_ENTRY_EXPORT) {
+                const IMAGE_DATA_DIRECTORY &edir =
+                    nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT];
+                if (edir.VirtualAddress != 0 &&
+                    edir.Size >= sizeof(IMAGE_EXPORT_DIRECTORY) &&
+                    uint64_t(edir.VirtualAddress) + uint64_t(edir.Size) <= uint64_t(img_size)) {
+                  const auto *exp = reinterpret_cast<const IMAGE_EXPORT_DIRECTORY *>(base + edir.VirtualAddress);
+                  if (exp->Name != 0 && exp->Name < img_size && !self_exp_dll_lower.empty()) {
                     if (ascii_equals_ci(
-                            reinterpret_cast<const char *>(base + nrva),
-                            img_size - nrva,
-                            self_exp_sym_lower.c_str(),
-                            self_exp_sym_lower.size())) {
-                      tamper ^= 0x95e6f708u;
-                      break;
+                            reinterpret_cast<const char *>(base + exp->Name),
+                            img_size - exp->Name,
+                            self_exp_dll_lower.c_str(),
+                            self_exp_dll_lower.size())) {
+                      export_tamper ^= 0x84d5e6f7u;
                     }
                   }
-                }
-              }
-              const uint32_t n_funcs = exp->NumberOfFunctions < 8192u ? exp->NumberOfFunctions : 8192u;
-              if (exp->AddressOfFunctions != 0 &&
-                  uint64_t(exp->AddressOfFunctions) + uint64_t(n_funcs) * 4ull <= uint64_t(img_size)) {
-                const auto *func_rvas = reinterpret_cast<const uint32_t *>(base + exp->AddressOfFunctions);
-                for (uint32_t i = 0; i < n_funcs; ++i) {
-                  const uint32_t frva = func_rvas[i];
-                  // RVA inside export directory => PE Export Forwarder string!
-                  if (frva >= edir.VirtualAddress && frva < edir.VirtualAddress + edir.Size) {
-                    const size_t max_fwd = (edir.VirtualAddress + edir.Size) - frva;
-                    const char *fwd_str = reinterpret_cast<const char *>(base + frva);
-                    if ((!self_exp_sym_lower.empty() &&
-                         ascii_contains_ci(fwd_str, max_fwd, self_exp_sym_lower.c_str(), self_exp_sym_lower.size())) ||
-                        ascii_contains_ci(fwd_str, max_fwd, exp_brand_sub.c_str(), exp_brand_sub.length()) ||
-                        ascii_contains_ci(fwd_str, max_fwd, exp_stealth_sub.c_str(), exp_stealth_sub.length()) ||
-                        ascii_contains_ci(fwd_str, max_fwd, exp_init_sub.c_str(), exp_init_sub.length())) {
-                      tamper ^= 0xa6f70819u;
-                      break;
+                  const uint32_t n_names = exp->NumberOfNames < 8192u ? exp->NumberOfNames : 8192u;
+                  if (exp->AddressOfNames != 0 && !self_exp_sym_lower.empty() &&
+                      uint64_t(exp->AddressOfNames) + uint64_t(n_names) * 4ull <= uint64_t(img_size)) {
+                    const auto *name_rvas = reinterpret_cast<const uint32_t *>(base + exp->AddressOfNames);
+                    for (uint32_t i = 0; i < n_names; ++i) {
+                      const uint32_t nrva = name_rvas[i];
+                      if (nrva != 0 && nrva < img_size) {
+                        if (ascii_equals_ci(
+                                reinterpret_cast<const char *>(base + nrva),
+                                img_size - nrva,
+                                self_exp_sym_lower.c_str(),
+                                self_exp_sym_lower.size())) {
+                          export_tamper ^= 0x95e6f708u;
+                          break;
+                        }
+                      }
+                    }
+                  }
+                  const uint32_t n_funcs = exp->NumberOfFunctions < 8192u ? exp->NumberOfFunctions : 8192u;
+                  if (exp->AddressOfFunctions != 0 &&
+                      uint64_t(exp->AddressOfFunctions) + uint64_t(n_funcs) * 4ull <= uint64_t(img_size)) {
+                    const auto *func_rvas = reinterpret_cast<const uint32_t *>(base + exp->AddressOfFunctions);
+                    for (uint32_t i = 0; i < n_funcs; ++i) {
+                      const uint32_t frva = func_rvas[i];
+                      if (frva >= edir.VirtualAddress && frva < edir.VirtualAddress + edir.Size) {
+                        const size_t max_fwd = (edir.VirtualAddress + edir.Size) - frva;
+                        const char *fwd_str = reinterpret_cast<const char *>(base + frva);
+                        if ((!self_exp_sym_lower.empty() &&
+                             ascii_contains_ci(fwd_str, max_fwd, self_exp_sym_lower.c_str(), self_exp_sym_lower.size())) ||
+                            ascii_contains_ci(fwd_str, max_fwd, exp_brand_sub.c_str(), exp_brand_sub.length()) ||
+                            ascii_contains_ci(fwd_str, max_fwd, exp_stealth_sub.c_str(), exp_stealth_sub.length()) ||
+                            ascii_contains_ci(fwd_str, max_fwd, exp_init_sub.c_str(), exp_init_sub.length())) {
+                          export_tamper ^= 0xa6f70819u;
+                          break;
+                        }
+                      }
                     }
                   }
                 }
               }
             }
           }
-        }
-      }
 
-      if (h_mod != h_exe && ldr_entry->FullDllName.Buffer != nullptr && ldr_entry->FullDllName.Length >= 2) {
-        const std::string mod_norm = normalize_win32_wide_path_lower(
-            ldr_entry->FullDllName.Buffer,
-            ldr_entry->FullDllName.Length / sizeof(wchar_t));
+          if (h_mod != h_exe && ldr_entry->FullDllName.Buffer != nullptr && ldr_entry->FullDllName.Length >= 2u) {
+            const size_t wlen = static_cast<size_t>(ldr_entry->FullDllName.Length) / sizeof(wchar_t);
+            ++needed_items;
+            needed_wchars += wlen;
+            if (!need_grow && snap_count < snap_items.size() && used_wchars + wlen <= snap_wchars.size()) {
+              LdrModuleSnapItem &dst = snap_items[snap_count++];
+              dst.h_mod = h_mod;
+              dst.wpath_off = used_wchars;
+              dst.wpath_len = wlen;
+#if GODOTTSX_SHIPPING
+              dst.has_sec_dir = pe_image_has_embedded_security_dir(h_mod);
+#else
+              dst.has_sec_dir = true;
+#endif
+              std::memcpy(snap_wchars.data() + used_wchars, ldr_entry->FullDllName.Buffer, wlen * sizeof(wchar_t));
+              used_wchars += wlen;
+            } else {
+              need_grow = true;
+            }
+          }
+        }
+        if (curr == nullptr) {
+          list_consistent = false;
+        }
+
+        // Release loader lock BEFORE any heap resize, path I/O, mutex, or WinVerifyTrust call!
+        (void)fn_ldr_unlock(0ul, cookie);
+        unlock_guard.ck = nullptr;
+
+        if (!list_consistent) {
+          Sleep(1);
+          continue;
+        }
+        if (need_grow) {
+          if (needed_items >= snap_items.size()) {
+            snap_items.resize(needed_items + 64u);
+          }
+          if (needed_wchars >= snap_wchars.size()) {
+            snap_wchars.resize(needed_wchars + 64u * 260u);
+          }
+          continue;
+        }
+        snapshot_ok = true;
+        break;
+      }
+    }
+
+    if (!snapshot_ok) {
+      tamper ^= 0xe71a2b3cu;
+    } else {
+      tamper ^= export_tamper;
+      for (size_t idx = 0u; idx < snap_count; ++idx) {
+        const LdrModuleSnapItem &item = snap_items[idx];
+        const wchar_t *raw_wptr = snap_wchars.data() + item.wpath_off;
+        const std::string mod_norm = normalize_win32_wide_path_lower(raw_wptr, item.wpath_len);
         std::string mod_dir, mod_file;
         split_dir_and_filename(mod_norm, mod_dir, mod_file);
         if (is_known_re_module_filename(mod_file)) {
@@ -1808,10 +1942,8 @@ uint32_t query_win32_module_and_proxy_tamper_flags(
 #if GODOTTSX_SHIPPING
             const Win32TrustedRootsCache &roots = get_win32_trusted_roots(self_anchor_addr);
             if (!is_in_trusted_win32_system_root(roots, mod_norm)) {
-              const std::wstring w_mod_full(
-                  ldr_entry->FullDllName.Buffer,
-                  ldr_entry->FullDllName.Length / sizeof(wchar_t));
-              if (!pe_image_has_embedded_security_dir(h_mod) ||
+              const std::wstring w_mod_full(raw_wptr, item.wpath_len);
+              if (!item.has_sec_dir ||
                   !verify_win32_authenticode_cached(w_mod_full, mod_norm)) {
                 tamper ^= 0xd92a3b4cu;
               }
@@ -2702,16 +2834,19 @@ bool verify_shipping_pck_and_environment(const Dictionary &manifest_dict) {
     }
   }
   {
-    std::lock_guard<std::mutex> alock(g_allowed_sibling_dlls_mutex);
-    g_allowed_sibling_dlls.clear();
+    auto fresh_allowed = std::make_unique<std::vector<std::string>>();
     const Array dl_keys = allowed_dlls.keys();
+    fresh_allowed->reserve(static_cast<size_t>(dl_keys.size()));
     for (int64_t i = 0; i < dl_keys.size(); ++i) {
       const CharString ku8 = String(dl_keys[i]).to_lower().utf8();
       if (ku8.length() > 0) {
-        g_allowed_sibling_dlls.emplace_back(ku8.get_data(), static_cast<size_t>(ku8.length()));
+        fresh_allowed->emplace_back(ku8.get_data(), static_cast<size_t>(ku8.length()));
       }
     }
-    g_allowed_sibling_dlls_sealed.store(true, std::memory_order_release);
+    const std::vector<std::string> *published_ptr = fresh_allowed.get();
+    std::lock_guard<std::mutex> alock(g_allowed_sibling_dlls_mutex);
+    g_allowed_sibling_dlls_retired.emplace_back(std::move(fresh_allowed));
+    g_allowed_sibling_dlls_ptr.store(published_ptr, std::memory_order_release);
   }
 
   const String expected_exe_hex = String(pi.get("eh", "")).strip_edges().to_lower();
@@ -3883,13 +4018,15 @@ bool godottsx_periodic_shipping_security_tick() noexcept {
   flags |= query_win32_module_and_proxy_tamper_flags(
       reinterpret_cast<const void *>(&godottsx_load_protected_bundle),
       &runtime_extra_dlls);
-  if (!runtime_extra_dlls.empty() && g_allowed_sibling_dlls_sealed.load(std::memory_order_acquire)) {
-    std::lock_guard<std::mutex> alock(g_allowed_sibling_dlls_mutex);
-    for (const std::string &ed : runtime_extra_dlls) {
-      if (std::find(g_allowed_sibling_dlls.begin(), g_allowed_sibling_dlls.end(), ed) ==
-          g_allowed_sibling_dlls.end()) {
-        flags |= 0xc4b3a291u;
-        break;
+  if (!runtime_extra_dlls.empty()) {
+    if (const auto *allowed_siblings = g_allowed_sibling_dlls_ptr.load(std::memory_order_acquire);
+        allowed_siblings != nullptr) {
+      for (const std::string &ed : runtime_extra_dlls) {
+        if (std::find(allowed_siblings->begin(), allowed_siblings->end(), ed) ==
+            allowed_siblings->end()) {
+          flags |= 0xc4b3a291u;
+          break;
+        }
       }
     }
   }
@@ -4857,13 +4994,15 @@ void godottsx_clear_protected_bundle_cache() {
       g_exe_text_cache = nullptr;
     }
   }
-  {
-    std::lock_guard<std::mutex> alock(g_allowed_sibling_dlls_mutex);
-    g_allowed_sibling_dlls_sealed.store(false, std::memory_order_release);
-    g_allowed_sibling_dlls.clear();
-  }
 #if defined(_WIN32) && GODOTTSX_SHIPPING
   uninstall_win32_ldr_dll_whitelist_guard();
+#endif
+  {
+    std::lock_guard<std::mutex> alock(g_allowed_sibling_dlls_mutex);
+    g_allowed_sibling_dlls_ptr.store(nullptr, std::memory_order_release);
+    g_allowed_sibling_dlls_retired.clear();
+  }
+#if defined(_WIN32) && GODOTTSX_SHIPPING
   {
     std::lock_guard<std::mutex> wlock(g_wintrust_cache_mutex);
     g_wintrust_cache.clear();
