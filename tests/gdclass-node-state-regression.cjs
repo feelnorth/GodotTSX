@@ -67,8 +67,11 @@ func _ready():
 		if lang.has_method("get_default_runtime"):
 			runtime = lang.call("get_default_runtime")
 			break
+	var mover := preload("res://scripts/Mover.ts")
 	for i in range(100):
-		$Creator.get_child(i).set_script(preload("res://scripts/Mover.ts"))
+		var child := $Creator.get_child(i)
+		child.set_script(mover)
+		child.notification(NOTIFICATION_READY)
 func _process(_dt):
 	frame += 1
 	if frame >= 12:
