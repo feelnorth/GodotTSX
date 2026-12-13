@@ -2,7 +2,7 @@
 
 **当前执行约束（93.220，2026-10-30）：** 用户明确要求“不到万不得已，不要自行编译godot引擎，尽量使用GDExtension 接口”。官方 Godot 编辑器／官方导出模板＋公开 GDExtension 为默认交付路线；93.221已完成b947功能迁移。旧“只允许 engine-object-host-v1／engine-typed-host-required、禁止 stock”的路线指令被取代；c88a保留为定制Host历史基线。仅在证明公开接口无法满足不可放弃要求后，提出最小引擎例外并取得用户针对性批准；不得凭旧构建许可、测量便利或性能数字自行重编引擎。见[纯 GDExtension 审查](godottsx-stock-gdextension-feasibility-audit-2026-10-30.md)。
 
-当前产物：93.353（2026-12-12）。Windows V8 speed 的 release SHA256 为 `03039eae6a89f6318a44a5878c632bfe304971f9d6b5a333786bc27e66498672`，test-probes 为 `71b0cf1ea7635a5a0a375ba7711bb13e6695c77ccf1da2f96b585f7709d366e4`，两者 sourceFingerprint 均为 `6a64d5279e9ca9ac0c869f98aa086c59d0648e81b53d3489d2794ea18fd12dfd`。本轮重编和安装见文末 93.353。
+当前产物：93.355（2026-12-13）。Windows V8 speed 的 release SHA256 为 `823dd645545ab1c9fd69e342f04481deb6903d34753f4d41d6d9aa3aa2b924a2`，test-probes 为 `6f736e6db34326a73589100feb074f5d34d66c42fe13299a3127c1ccc534cd53`，两者 sourceFingerprint 均为 `918cb29d5c4ff69e9c44e0ca65e2068611efb7f10dfcb2351ea8c3e74efe8221`。本轮重编和安装见文末 93.355。
 
 当前综合商业结论：**实测（93.290，原报告器汇总锁定基线 `d6662409` 正式性能与 30 分钟长稳，不转授重编后的 `d7f9d5e7`）：** `.generated-checks/windows-v8-canonical-commercial/combined-d6662409-20261129/combined-canonical-report.json`（SHA256 `f95d32f06e7ff3f0eedee5b20032f5c3b5b6f43fe05c1a7777c1901d09c4479c`），canonicalMechanismMatrixClosed=true、commercialWorkloadsClosed=true、windowsCanonicalPerformanceClosed=true、longSessionAbsoluteMemoryClosed=true、windowsCanonicalCommercialClosed=true、runtimeModificationAllowed=false、finalCommercialClaimAllowed=false、crossPlatformSynchronizationAllowed=false，`blockers=[]`（零阻断项）。原性能采样报告不回写；本结论严格归属归档于 `.generated-checks/sealed-baseline-d6662409-20261130/` 的 `d6662409` `release` 公开 GDExtension 产物及独立套件 `artifacts/windows-v8-public-gdextension/20261129-d6662409/GodotTSX-d6662409-GDExtension-Windows-x64.zip`（SHA256 `937e9274621111db0dec5bec55add36f3c116a570b355b984fafafabb1b45fee`），不自动授权修改 `main@c17d2846`。
 
@@ -28238,3 +28238,35 @@ Windows 六份、Android 六份和 Web 一份产物均通过 assertNativeRuntime
 - **实测（`speed release`）：** 22 个核心场景、7 个机制族和 3 个商业工作负载全部通过合同预算（`canonicalMechanismMatrixClosed=true`、`commercialWorkloadsClosed=true`、`windowsCanonicalPerformanceClosed=true`）；25/25 个场景每对进程的耗时比均 ≤ 1（125/125 对全胜，全部单侧 95% 上界 < 0.98），`frame_mixed`、`scene_churn`、`data_pipeline` 比值分别为 `0.6526`、`0.9358`、`0.8979`。相对 12-11（P8 修复前），四种 packed 值数组绝对耗时下降 33.5%–41.5%，相对 11-28 变化 −0.7% 至 −2.6%。
 - **实测（`shipping 发版对比`）：** 5 对进程全部退出 0，5 个发版进程的 5,000 个逐轮预热与采样业务结果逐 slot 与本次 release 一致；25/25 个场景五对几何均值比值均 < 1（23/25 项五对均 ≤ 1，`frame_mixed` `0.6380`、`data_pipeline` `0.8700`、`scene_churn` `0.9943` 与 GodotJS 持平）。
 - **未验证：** 本次单次授权不含 30 分钟长会话（`long-session:evidence-missing`）；shipping 进程内 V8 版本与九项原生计数按发版安全设计未导出、标为未验证（构建回执均为 V8 `13.6.233.17`）。原始归档 SHA256 为 `ff1dc30adcd53c32f5d080bf8269b97e526593c6c64d1f23552e01feda487237`。[E1 正式对比报告](../../fix-batch-e1-formal-2026-12-12.md) · [两组原始证据](../../fix-batch-e1-formal-raw-2026-12-12.zip)
+
+### 93.355（2026-12-13，E7 三项修复、R15 冷启动防误判加固、撤回 P7 与 P8/P10 并回到 11-28 基线检查）
+
+按第 16 节工单完成 E7 三项运行时修复、R15 发版冷启动防误判加固，以及“回到 11-28 基线”的 P7 与 P8/P10 撤回和统一重编：
+
+- **E7 三项修复（实测）：**
+  1. 自动 CDP 在未显式配置 `godottsx/debugger/auto_start_cdp` 时按实际 `DisplayServer::get_singleton()->get_name()` 识别 `headless` 并抑制自动监听；显式开启但无 WebSocket 调试客户端连接时保持 `debug_hook_enabled=false`，连接后按需启用并恢复断点、单步、异常暂停与控制台，断开后恢复。
+  2. `speed` 通用/调试派发改为 `materialize_fast_script_record_for_handle` 按单接收者 `O(1)` 物化（`test-probes` 下 `N=20` 与 `N=200` 首次调用增量均为 `1`、重复调用为 `0`）。
+  3. `compact` 生命周期新增 `try_call_compact_delta_lifecycle` 直接函数调用，未连接调试器且无需回执时跳过逐次字典深拷贝、JSON 序列化与事件历史记录，同时保留 `_process` 异常定位报告与连接调试器后的事件记录。
+  - **分层帧开销实测（501 个测量进程）：** `compact` 官方导出模板 `N=1000` 空回调由 `95.041` 降至 **`1.101 µs/节点`**（编辑器 `101.041 → 1.117 µs/节点`、shipping `68.993 → 1.227 µs/节点`）；`speed` 编辑器默认与显式开启未连接 CDP 各 15 项组合全部通过 `≤ 2x` 与 `≤ 1.2x` 门禁。`N=4000` 对 `N=1000` 的每节点比值在含 GDScript 对照（`1.54x–1.69x`）在内的 36/40 项上为 `1.21x–1.69x`（绝对增量 `+0.11–+0.42 µs/节点`），原 `speed` 编辑器 `174 → 656 µs/节点` 的 `O(N²)` 随节点数线性恶化已消除。
+- **R15 诊断与冷启动防误判加固（实测）：** 独立诊断构建 85 次启动实验确认 E 盘机械硬盘冷启动叠加同盘顺序读负载时 `20/20` 次由启动期代码段计时检查 `C1` 误判终止（预热、无负载冷启动、C 盘 NVMe 冷启动加同盘负载各 `20/20` 次均 `0` 终止；注入停顿 `5/5` 次新旧判定均正常检出）。生产代码将 `C1` 改为先预读代码页再对完整哈希计时（阈值不变），并同步加固 `S5` 调试启用位判定、`S13` 加载器锁同步模块遍历（锁内零签名校验与有限重试）及 `A6` 先注销通知回调再清理白名单快照。最终重编后的 `speed shipping`（E 盘冷启动 `20/20`、冷启动加同盘负载 `20/20`）与 `compact shipping`（E 盘冷启动加同盘负载 `10/10`）共 **50 次启动 0 次被终止**。
+- **撤回 P7 与 P8/P10 及 `d6662409` 基线核对（实测）：**
+  - **撤回 P7（`dcfbefd4`、`74ea4b37`，保留 `fb8067fb` 裁剪缓存指纹修复）：** P7 默认关闭无实测收益，显式开启后在四组发行库实测中未同时满足热循环、冷前 100 次与千节点帧间隔三项条件且逐帧场景命中 0 次，加入 P7 后 E1 对象身份查询变慢约 7.7%–10%。撤回后生成绑定不挂 Fast API，`v8_fast_api_enabled()` 统一返回 `false`，`V8DirectTypedMethodDispatchData` 恢复 `ac00c3b7` 的 64 字节布局（`method_callback_active` 偏移 `56`）。
+  - **撤回 P8 与 P10（`c1294cdd`、`a9b7dcbb`）：** 撤回 P7 保留 P8+P10 的首轮基线检查中，25 场景有 11 项高于 `1.03x d6662409`（对照 E7 修改前后数据确认并非 E7 造成），且 `tests/v8-value-return-profile.cjs` 相对 `5af2b195` 未全部满足 `≤ 1.03x`（`speed` 67/72、`compact` 29/72），按工单第 2 步一并撤回 P8 与 P10，`V8TypedObjectArena`（3,400 字节，`cached_names` 偏移 `1776`）、`v8_typed_bindings.cpp` 与 `js-core/godot-typed-api.ts` 全部回到 `ac00c3b7`，16 个热点函数 PE 非重定位机器码与 `ac00c3b7` 差异全为 `0`。
+  - **最终构建对 `d6662409`（11-28）基线检查：** 在 E1 共同宿主 `32ab0338…` 稳定空闲复测（`main-series-idle`，全程 CPU `14.5%–18.6%`）中，**18/25** 项 `≤ 1.03x d6662409`，此前 P8/P11 偏慢的四种 packed 值数组（`+0.41%`、`−0.77%`、`−0.17%`、`−2.51%`）、`object_identity_cache_hit`（**`−1.05%`**）、`dictionary_create_set_get_mutate`（**`−0.90%`**）、`frame_mixed`（**`−1.58%`**）、`data_pipeline`（**`+0.24%`**）及 `signal_callback`（`+0.59%`）全部回到 `1.03x` 以内；剩余 7 项（`object_explicit_free` `+3.88%`、`scene_churn` `+4.35%`、`packed_int32` `+4.21%`、`object_create_free` `+4.55%`、`packed_int64` `+4.97%`、`packed_string` `+7.90%`、`node_parent_destroy` `+8.14%`）连同缓存回填期首组样本一并列于 E7 批报告交由用户决定。
+- **13 份原生产物与未验证边界：** Windows 六份、Android 六份（共同 V8 `sourceFingerprint` `918cb29d5c4ff69e9c44e0ca65e2068611efb7f10dfcb2351ea8c3e74efe8221`）与 Web 一份（`sourceFingerprint` `8640588afee171ce3668c1f3c6396dd19563ee0b993e633cfec051e506d6df51`）均通过 `assertNativeRuntimeArtifactProvenance`，H1 10 份演示副本与 22 份 SDK `.d.ts` 已同步。本轮未运行 E1 正式采样与 30 分钟长会话（均需审核通过后由用户另行授权），R3 待审核者在最终提交上运行，Android 真机与外部小游戏开发者工具 GUI 未验证。
+
+| 构建 | artifactSha256 |
+| --- | --- |
+| `windows-release-v8-speed-test-probes` | `6f736e6db34326a73589100feb074f5d34d66c42fe13299a3127c1ccc534cd53` |
+| `windows-release-v8-speed` | `823dd645545ab1c9fd69e342f04481deb6903d34753f4d41d6d9aa3aa2b924a2` |
+| `windows-release-v8-speed-shipping` | `17acf89fb137825dbac2d0b434e9be05adb4c6442a5898dd24b5b14e905d654f` |
+| `windows-release-v8-test-probes` | `ef1f19f377b2aad41f32bf4d9bbcf40fb7a5a82ba0664d2496d02c4ce893031f` |
+| `windows-release-v8` | `03accce88a705211cc33ec61a24d00005fa955b24623ed80721d63bbf0648271` |
+| `windows-release-v8-shipping` | `40cc94a3f5157e68bc2371bf2b7672fca4133d14bc4cb253123a01058b9cf02c` |
+| `android-release-v8-shipping-arm64` | `08f1cf2ddacb2276c6aaadb30888ac3a62ca44dc117a11c7ad878928ff6b8c7c` |
+| `android-release-v8-arm64` | `d947670893f03277bcc175d75acd0bb3c593b8e7c702ce0daa188c28cc31fa14` |
+| `android-release-v8-x86_64` | `ac3629e0173f6c30f90e16fa02b515426fe3ecbe56fac7d4ddf51c6585805fdc` |
+| `android-release-v8-speed-shipping-arm64` | `b6676cc8ba363747dccdb0d230d594bc111b8879c83f18cbb7c704428412cc93` |
+| `android-release-v8-speed-arm64` | `31ec08dbafdef9a48ccdd6436c6f26e3e88da04c69f4b45c2dbbbb27e82714ef` |
+| `android-release-v8-speed-x86_64` | `267eb92bbd78dfbaac5377b78e80463ad6eab8bc3821c908ee3f0a0dd47baf42` |
+| `web-release-wasm` | `728198546efaa3fbdc59e13951f3d32b404aada6de6e12b0ebfc41738712a680` |

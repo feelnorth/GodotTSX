@@ -61,6 +61,8 @@ for (const requiredGate of [
 }
 
 require("./runtime-no-class-method-hardcoding-regression.cjs");
+require("./r15-shipping-source-hardening-regression.cjs");
+require("./v8-arena-struct-layout-regression.cjs");
 
 console.log("Windows V8 高性能路径门禁回归通过。");
 
