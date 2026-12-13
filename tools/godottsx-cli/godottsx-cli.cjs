@@ -72,6 +72,26 @@ const {
   ensureVscodeCodeSnippets,
   generateProjectEnvDts,
 } = require("../godottsx-project-types/generate-project-env-dts.cjs");
+const {
+  ALL_MINIGAME_PLATFORMS,
+  DOMESTIC_EXTENDED_PLATFORMS,
+  isSupportedMiniGamePlatform,
+} = require("../../mini-game-host/shared-sdk/platform-registry.js");
+const {
+  runPrepareHarmonyOsNext,
+} = require("../package-harmonyos-next/prepare-harmonyos-next.cjs");
+const {
+  generateQuickGameReleaseSigningFiles,
+} = require("../package-domestic-minigame/rpk-builder.cjs");
+const {
+  openPlatformDevTools,
+} = require("../package-domestic-minigame/open-platform-devtools.cjs");
+const {
+  auditMiniGamePackageAndAssets,
+} = require("../package-domestic-minigame/minigame-package-auditor.cjs");
+const {
+  loadProjectExportProfiles,
+} = require("../minigame-project-config/export-profiles-store.cjs");
 
 const repoRoot = path.resolve(__dirname, "../..");
 
@@ -1667,8 +1687,14 @@ function isGdClassAotEnabled(flags) {
   return String(flags["gdclass-aot"]) === "true" && String(flags["no-gdclass-aot"]) !== "true";
 }
 
-function prepareExportAot(options, { platform, archs, bindingProfile, useTrimmedBindings, workParentDir, quiet }) {
-  const analyze = excludedModules => analyzeAndCompileProjectMonolithicAot({ ...options, excludedModules });
+function prepareExportAot(options, { platform, archs, bindingProfile, useTrimmedBindings, workParentDir, quiet, releaseSeed }) {
+  const analyze = excludedModules =>
+    analyzeAndCompileProjectMonolithicAot({
+      shuffleEngineSlots: true,
+      slotShuffleSeed: releaseSeed || null,
+      ...options,
+      excludedModules,
+    });
   function link(analysis) {
     const targets = new Map();
     if (!analysis.hasMonolithicAot) return targets;
@@ -1685,6 +1711,8 @@ function prepareExportAot(options, { platform, archs, bindingProfile, useTrimmed
         targets.set(arch, linkMonolithicNativeRuntime({
           repoRoot, platform, arch, bindingProfile, workParentDir, quiet,
           monolithicCppSource: analysis.monolithicCppSource,
+          monolithicCppShards: analysis.monolithicCppShards,
+          symbolShuffleSeed: releaseSeed || null,
         }));
       }
     }
@@ -3495,6 +3523,16 @@ async function main() {
     await cmdExportAndroid(flags);
   } else if (command === "prepare-ios") {
     await cmdPrepareIos(flags);
+  } else if (command === "prepare-ohos" || command === "export-ohos") {
+    await cmdPrepareOhos(flags);
+  } else if (command === "export-minigame") {
+    cmdExportMiniGame(flags, positionals || []);
+  } else if (command === "quickgame-cert") {
+    cmdQuickGameCert(flags);
+  } else if (command === "open-devtools") {
+    cmdOpenDevTools(flags, positionals || []);
+  } else if (command === "audit-minigame") {
+    cmdAuditMiniGame(flags, positionals || []);
   } else if (command === "hotupdate-build") {
     await cmdHotUpdateBuild(flags);
   } else if (command === "symbolicate") {
@@ -3519,6 +3557,11 @@ async function main() {
         "  export-windows --project <dir> [--out <dir>] [--name <ExeName>] [--profile compact|speed] [--trim-bindings] [--gdclass-aot] [--key <secret>]",
         "  export-android --project <dir> [--out <apkOrDir>] [--name <AppName>] [--package-name <id>] [--archs arm64] [--profile compact|speed] [--trim-bindings] [--gdclass-aot] [--key <secret>]",
         "  prepare-ios --project <dir> [--out <dir>] [--profile compact|speed]",
+        "  prepare-ohos --project <dir> [--out <dir>] [--bundle-name <com.xxx.game>] [--archs arm64-v8a,x86_64] [--no-appgallery-strict]",
+        "  export-minigame --project <dir> --platform <wechat|...|honor|all> [--app-id <id>] [--package-name <pkg>] [--orientation landscape|portrait] [--version-name 1.0.0] [--version-code 1] [--rpk-sign debug|release] [--rpk-cert <pem>] [--rpk-key <pem>] [--remote-url <https://cdn.example.com/v1>] [--use-saved-profile] [--out <dir>]",
+        "  quickgame-cert --project <dir> [--cn <CommonName>] [--org <Studio>] [--country CN] [--years 25] [--overwrite]",
+        "  open-devtools --project <dir> --platform <wechat|...|honor|ohos> [--target-dir <dir>] [--ide <exePath>] [--dry-run]",
+        "  audit-minigame --project <dir> [--platform wechat] [--out <exportDir>] [--fail-on-error]",
         "  hotupdate-build --project <dir> [--version 1.1.0] [--target minigame|windows|all] [--out <dir>] [--out-sym <file>] [--key <secret>]",
         "  symbolicate --sym <hotupdate.jse.sym.json> --error <JB_TVM_TRAP:...>",
         "  trim-native --project <dir> [--platform windows|android] [--arch x86_64|arm64] [--profile compact|speed] [--shipping] [--out <file>]",
@@ -3668,6 +3711,267 @@ async function cmdHotUpdateBuild(flags) {
   return summary;
 }
 
+async function runPrepareOhos(projectDir, flags = {}) {
+  return runPrepareHarmonyOsNext({
+    repoRoot,
+    projectDir,
+    runBundleOnce,
+    scanProjectTsBehaviours,
+    flags,
+  });
+}
+
+async function cmdPrepareOhos(flags) {
+  const projectDir = path.resolve(String(flags.project || process.cwd()));
+  const summary = await runPrepareOhos(projectDir, flags);
+  if (!flags.silent) {
+    console.log(JSON.stringify(summary, null, 2));
+  }
+  return summary;
+}
+
+function runExportMiniGame(projectDir, flags = {}, positionals = []) {
+  const requested = String(flags.platform || positionals[0] || "").trim().toLowerCase();
+  if (!requested) {
+    throw new Error(`请通过 --platform 指定小游戏平台（${ALL_MINIGAME_PLATFORMS.join(" | ")} | domestic-extended | all）。`);
+  }
+  const targets =
+    requested === "all"
+      ? ALL_MINIGAME_PLATFORMS
+      : requested === "domestic-extended"
+        ? DOMESTIC_EXTENDED_PLATFORMS
+        : [requested];
+  for (const t of targets) {
+    if (!isSupportedMiniGamePlatform(t)) {
+      throw new Error(`不支持的小游戏导出平台：${t}（支持：${ALL_MINIGAME_PLATFORMS.join(", ")}）。`);
+    }
+  }
+  const resolvedProjectDir = path.resolve(projectDir);
+  const remoteUrlFlag =
+    typeof flags["remote-url"] === "string" && flags["remote-url"].trim()
+      ? flags["remote-url"].trim()
+      : "";
+  if (remoteUrlFlag) {
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(remoteUrlFlag);
+    } catch (_err) {
+      throw new Error(`--remote-url 远程资源 CDN 基址格式无效：${remoteUrlFlag}`);
+    }
+    if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") {
+      throw new Error(`--remote-url 协议无效（仅支持 https:// 或 http://）：${remoteUrlFlag}`);
+    }
+  }
+  const useSavedProfile = flags["use-saved-profile"] === true || flags["use-saved-profile"] === "true";
+  const savedProfilesDoc = useSavedProfile ? loadProjectExportProfiles(resolvedProjectDir).profiles : null;
+
+  const results = [];
+  for (const target of targets) {
+    const upper = target.toUpperCase();
+    const savedMg =
+      savedProfilesDoc && savedProfilesDoc.minigames && savedProfilesDoc.minigames[target]
+        ? savedProfilesDoc.minigames[target]
+        : null;
+    const scriptPath = path.join(repoRoot, "tools", `package-${target}-minigame`, `package-${target}-minigame.cjs`);
+    const env = { ...process.env, GODOTTSX_GODOT_PROJECT_PATH: resolvedProjectDir };
+    delete env.GODOTTSX_MINIGAME_CONFIG;
+
+    const effectiveOut =
+      flags.out && targets.length === 1
+        ? String(flags.out).trim()
+        : savedMg && savedMg.outDir
+          ? String(savedMg.outDir).trim()
+          : "";
+    if (effectiveOut) {
+      env.GODOTTSX_MINIGAME_OUTPUT_DIR = path.resolve(resolvedProjectDir, effectiveOut);
+    }
+
+    const effectiveAppId =
+      typeof flags["app-id"] === "string" && targets.length === 1
+        ? flags["app-id"].trim()
+        : savedMg && savedMg.appId
+          ? String(savedMg.appId).trim()
+          : "";
+    if (effectiveAppId) {
+      env[`${upper}_MINIGAME_APPID`] = effectiveAppId;
+    }
+
+    const effectivePkgName =
+      typeof flags["package-name"] === "string" && targets.length === 1
+        ? flags["package-name"].trim()
+        : savedMg && savedMg.packageName
+          ? String(savedMg.packageName).trim()
+          : "";
+    if (effectivePkgName) {
+      env[`${upper}_MINIGAME_PACKAGE`] = effectivePkgName;
+    }
+
+    const effectiveOrientation =
+      typeof flags.orientation === "string"
+        ? flags.orientation.trim()
+        : savedMg && savedMg.orientation
+          ? String(savedMg.orientation).trim()
+          : "";
+    if (effectiveOrientation) {
+      env[`${upper}_MINIGAME_ORIENTATION`] = effectiveOrientation;
+      env.GODOTTSX_MINIGAME_ORIENTATION = effectiveOrientation;
+    }
+
+    const effectiveVerName =
+      typeof flags["version-name"] === "string"
+        ? flags["version-name"].trim()
+        : savedMg && savedMg.versionName
+          ? String(savedMg.versionName).trim()
+          : "";
+    if (effectiveVerName) {
+      env[`${upper}_MINIGAME_VERSION_NAME`] = effectiveVerName;
+      env.GODOTTSX_MINIGAME_VERSION_NAME = effectiveVerName;
+    }
+
+    const effectiveVerCode =
+      flags["version-code"] !== undefined && flags["version-code"] !== true
+        ? String(flags["version-code"]).trim()
+        : savedMg && savedMg.versionCode
+          ? String(savedMg.versionCode).trim()
+          : "";
+    if (effectiveVerCode) {
+      env[`${upper}_MINIGAME_VERSION_CODE`] = effectiveVerCode;
+      env.GODOTTSX_MINIGAME_VERSION_CODE = effectiveVerCode;
+    }
+
+    const effectiveSignMode =
+      typeof flags["rpk-sign"] === "string"
+        ? flags["rpk-sign"].trim()
+        : savedMg && savedMg.signingMode
+          ? String(savedMg.signingMode).trim()
+          : "";
+    if (effectiveSignMode) {
+      env[`${upper}_MINIGAME_SIGNING_MODE`] = effectiveSignMode;
+      env.GODOTTSX_MINIGAME_SIGNING_MODE = effectiveSignMode;
+    }
+
+    const effectiveCert =
+      typeof flags["rpk-cert"] === "string"
+        ? flags["rpk-cert"].trim()
+        : savedMg && savedMg.releaseCertPath
+          ? String(savedMg.releaseCertPath).trim()
+          : "";
+    if (effectiveCert) {
+      env[`${upper}_MINIGAME_RELEASE_CERT`] = effectiveCert;
+      env.GODOTTSX_MINIGAME_RELEASE_CERT = effectiveCert;
+    }
+
+    const effectiveKey =
+      typeof flags["rpk-key"] === "string"
+        ? flags["rpk-key"].trim()
+        : savedMg && savedMg.releaseKeyPath
+          ? String(savedMg.releaseKeyPath).trim()
+          : "";
+    if (effectiveKey) {
+      env[`${upper}_MINIGAME_RELEASE_KEY`] = effectiveKey;
+      env.GODOTTSX_MINIGAME_RELEASE_KEY = effectiveKey;
+    }
+
+    const effectiveRemoteUrl =
+      remoteUrlFlag ||
+      (savedMg && savedMg.pckMode === "remote" && savedMg.remoteUrl ? String(savedMg.remoteUrl).trim() : "");
+    if (effectiveRemoteUrl) {
+      const cleanRemoteUrl = effectiveRemoteUrl.replace(/\/+$/, "");
+      env.GODOTTSX_MINIGAME_REMOTE_ASSET_BASE_URL = cleanRemoteUrl;
+      env[`${upper}_MINIGAME_REMOTE_ASSET_BASE_URL`] = cleanRemoteUrl;
+    }
+    const res = cp.spawnSync(process.execPath, [scriptPath], {
+      cwd: repoRoot,
+      env,
+      encoding: "utf8",
+      windowsHide: true,
+    });
+    if (res.stdout && !flags.silent) process.stdout.write(res.stdout);
+    if (res.stderr && !flags.silent) process.stderr.write(res.stderr);
+    if (res.error) throw res.error;
+    if (res.status !== 0) {
+      throw new Error(`${target} 小游戏打包失败（退出码=${res.status}）。`);
+    }
+    results.push({ platform: target, status: "ok" });
+  }
+  return {
+    ok: true,
+    command: "export-minigame",
+    projectDir: resolvedProjectDir,
+    remoteAssetBaseUrl: remoteUrlFlag ? remoteUrlFlag.replace(/\/+$/, "") : null,
+    targets: results,
+  };
+}
+
+function cmdExportMiniGame(flags, positionals) {
+  const projectDir = path.resolve(String(flags.project || process.cwd()));
+  const summary = runExportMiniGame(projectDir, flags, positionals);
+  if (!flags.silent) {
+    console.log(JSON.stringify(summary, null, 2));
+  }
+  return summary;
+}
+
+function cmdQuickGameCert(flags) {
+  const projectDir = path.resolve(String(flags.project || process.cwd()));
+  const res = generateQuickGameReleaseSigningFiles({
+    projectRoot: projectDir,
+    certDir: typeof flags["cert-dir"] === "string" ? flags["cert-dir"] : "",
+    commonName: typeof flags.cn === "string" ? flags.cn : "GodotTSX QuickGame Release",
+    organization: typeof flags.org === "string" ? flags.org : "GodotTSX Studio",
+    country: typeof flags.country === "string" ? flags.country : "CN",
+    validityYears: flags.years ? Number(flags.years) : 25,
+    overwrite: flags.overwrite === true || flags.overwrite === "true",
+  });
+  const summary = {
+    ok: true,
+    command: "quickgame-cert",
+    projectDir,
+    ...res,
+  };
+  if (!flags.silent) {
+    console.log(JSON.stringify(summary, null, 2));
+  }
+  return summary;
+}
+
+function cmdOpenDevTools(flags, positionals) {
+  const projectDir = path.resolve(String(flags.project || process.cwd()));
+  const platform = String(flags.platform || positionals[0] || "wechat").trim().toLowerCase();
+  const res = openPlatformDevTools({
+    projectDir,
+    platform,
+    targetExportDir: typeof flags["target-dir"] === "string" ? flags["target-dir"] : "",
+    idePathOverride: typeof flags.ide === "string" ? flags.ide : "",
+    dryRun: flags["dry-run"] === true || flags["dry-run"] === "true",
+  });
+  const summary = {
+    command: "open-devtools",
+    ...res,
+  };
+  if (!flags.silent) {
+    console.log(JSON.stringify(summary, null, 2));
+  }
+  return summary;
+}
+
+function cmdAuditMiniGame(flags, positionals) {
+  const projectDir = path.resolve(String(flags.project || process.cwd()));
+  const platform = String(flags.platform || positionals[0] || "wechat").trim().toLowerCase();
+  const report = auditMiniGamePackageAndAssets({
+    projectDir,
+    platform,
+    outputDir: typeof flags.out === "string" ? flags.out : "",
+  });
+  if (!flags.silent) {
+    console.log(JSON.stringify(report, null, 2));
+  }
+  if ((flags["fail-on-error"] === true || flags["fail-on-error"] === "true") && !report.ok) {
+    process.exitCode = 1;
+  }
+  return report;
+}
+
 if (require.main === module) {
   main().catch((err) => {
     console.error(err);
@@ -3683,6 +3987,11 @@ module.exports = {
   runExportWindows,
   runExportAndroid,
   runPrepareIos,
+  runPrepareOhos,
+  runExportMiniGame,
+  cmdQuickGameCert,
+  cmdOpenDevTools,
+  cmdAuditMiniGame,
   runHotUpdateBuild,
   scanProjectTsBehaviours,
   syncBinariesAndEditor,

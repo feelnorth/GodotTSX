@@ -6,6 +6,15 @@ const path = require("node:path");
 const { createTsProgramForProject, projectAuthoringMetadata } = require("../godottsx-script-metadata/project-typescript.cjs");
 const { hooks } = require("../godottsx-script-metadata/gdclass-lifecycle.cjs");
 const { parseTsAuthoringScriptMetadata } = require("../godottsx-script-metadata/parse-godottsx-script-metadata.cjs");
+const {
+  createShuffledEngineSlotCollector,
+  buildTs2CppV2ContainersPreambleCpp,
+  countSourceLines,
+  evaluateStaticEnumDeclaration,
+  evaluateStaticTopLevelConst,
+  VECTOR_STATIC_CONST_CODE,
+  tryCompileStructMethodCall,
+} = require("./ts2cpp-v2-extensions.cjs");
 
 let cachedGodotRegistry = null;
 let cachedGodotRegistryRoot = "";
@@ -224,7 +233,9 @@ function mapRegistryTypeToKind(rawType, registry) {
   return null;
 }
 
-function classifyTsTypeNodeOrChecker(ts, checker, registry, typeNode, exprOrDecl) {
+function classifyTsTypeNodeOrChecker(ts, checker, registry, typeNode, exprOrDecl, staticEnv = null) {
+  const knownEnums = staticEnv && staticEnv.enums ? staticEnv.enums : null;
+  const knownUserClasses = staticEnv && staticEnv.userClasses ? staticEnv.userClasses : null;
   if (typeNode) {
     if (typeNode.kind === ts.SyntaxKind.AnyKeyword) return { dynamic: "显式 any 类型" };
     if (typeNode.kind === ts.SyntaxKind.UnknownKeyword) return { dynamic: "显式 unknown 动态类型" };
@@ -240,8 +251,8 @@ function classifyTsTypeNodeOrChecker(ts, checker, registry, typeNode, exprOrDecl
           !(ts.isLiteralTypeNode(sub) && sub.literal.kind === ts.SyntaxKind.NullKeyword),
       );
       if (nonNull.length === 1) {
-        const inner = classifyTsTypeNodeOrChecker(ts, checker, registry, nonNull[0], null);
-        if (inner && inner.kind === "object") {
+        const inner = classifyTsTypeNodeOrChecker(ts, checker, registry, nonNull[0], null, staticEnv);
+        if (inner && (inner.kind === "object" || inner.kind === "user_class")) {
           return { ...inner, nullable: true };
         }
       }
@@ -249,6 +260,35 @@ function classifyTsTypeNodeOrChecker(ts, checker, registry, typeNode, exprOrDecl
     }
     if (ts.isTypeReferenceNode(typeNode) && ts.isIdentifier(typeNode.typeName)) {
       const tn = typeNode.typeName.text;
+      if (knownEnums && knownEnums.has(tn)) {
+        return { kind: knownEnums.get(tn).valueKind };
+      }
+      if (knownUserClasses && knownUserClasses.has(tn)) {
+        const ucls = knownUserClasses.get(tn);
+        return { kind: "user_class", className: tn, cppStructName: ucls.cppStructName, classInfo: ucls };
+      }
+      if (tn === "Map" && typeNode.typeArguments && typeNode.typeArguments.length === 2) {
+        const kDesc = classifyTsTypeNodeOrChecker(ts, checker, registry, typeNode.typeArguments[0], null, staticEnv);
+        const vDesc = classifyTsTypeNodeOrChecker(ts, checker, registry, typeNode.typeArguments[1], null, staticEnv);
+        if (
+          kDesc &&
+          !kDesc.dynamic &&
+          (kDesc.kind === "string" || kDesc.kind === "number") &&
+          vDesc &&
+          !vDesc.dynamic &&
+          vDesc.kind !== "void"
+        ) {
+          return { kind: "map", keyType: kDesc, valueType: vDesc };
+        }
+        return { dynamic: `包含动态键值类型的 Map (${typeNode.getText()})` };
+      }
+      if (tn === "Set" && typeNode.typeArguments && typeNode.typeArguments.length === 1) {
+        const eDesc = classifyTsTypeNodeOrChecker(ts, checker, registry, typeNode.typeArguments[0], null, staticEnv);
+        if (eDesc && !eDesc.dynamic && (eDesc.kind === "string" || eDesc.kind === "number")) {
+          return { kind: "set", elementType: eDesc };
+        }
+        return { dynamic: `包含动态元素类型的 Set (${typeNode.getText()})` };
+      }
       if (tn === "Record" || tn === "Partial" || tn === " Promise" || tn === "Promise" || tn === "Map" || tn === "Set") {
         return { dynamic: `动态引用或异步容器类型 ${tn}` };
       }
@@ -259,16 +299,24 @@ function classifyTsTypeNodeOrChecker(ts, checker, registry, typeNode, exprOrDecl
         return { kind: "object", className: tn };
       }
       if (tn === "Array" && typeNode.typeArguments && typeNode.typeArguments.length === 1) {
-        const elem = classifyTsTypeNodeOrChecker(ts, checker, registry, typeNode.typeArguments[0], null);
-        if (elem && !elem.dynamic && (elem.kind === "number" || elem.kind === "string" || elem.kind === "object")) {
+        const elem = classifyTsTypeNodeOrChecker(ts, checker, registry, typeNode.typeArguments[0], null, staticEnv);
+        if (
+          elem &&
+          !elem.dynamic &&
+          ["number", "boolean", "string", "struct", "object", "user_class"].includes(elem.kind)
+        ) {
           return { kind: "array", elementType: elem };
         }
         return { dynamic: `包含动态元素的数组 Array<${typeNode.typeArguments[0].getText()}>` };
       }
     }
     if (ts.isArrayTypeNode(typeNode)) {
-      const elem = classifyTsTypeNodeOrChecker(ts, checker, registry, typeNode.elementType, null);
-      if (elem && !elem.dynamic && (elem.kind === "number" || elem.kind === "string" || elem.kind === "object")) {
+      const elem = classifyTsTypeNodeOrChecker(ts, checker, registry, typeNode.elementType, null, staticEnv);
+      if (
+        elem &&
+        !elem.dynamic &&
+        ["number", "boolean", "string", "struct", "object", "user_class"].includes(elem.kind)
+      ) {
         return { kind: "array", elementType: elem };
       }
       return { dynamic: `包含动态元素的数组 ${typeNode.getText()}` };
@@ -283,6 +331,30 @@ function classifyTsTypeNodeOrChecker(ts, checker, registry, typeNode, exprOrDecl
     if (VALUE_STRUCT_TYPES.has(ctorName)) return { kind: "struct", structName: ctorName };
     if (registry.isGodotClass(ctorName)) return { kind: "object", className: ctorName };
     if (ctorName === "GodotTypedApi") return { kind: "typed_api_token" };
+    if (knownUserClasses && knownUserClasses.has(ctorName)) {
+      const ucls = knownUserClasses.get(ctorName);
+      return { kind: "user_class", className: ctorName, cppStructName: ucls.cppStructName, classInfo: ucls };
+    }
+    if (ctorName === "Map" && exprOrDecl.typeArguments && exprOrDecl.typeArguments.length === 2) {
+      const kDesc = classifyTsTypeNodeOrChecker(ts, checker, registry, exprOrDecl.typeArguments[0], null, staticEnv);
+      const vDesc = classifyTsTypeNodeOrChecker(ts, checker, registry, exprOrDecl.typeArguments[1], null, staticEnv);
+      if (
+        kDesc &&
+        !kDesc.dynamic &&
+        (kDesc.kind === "string" || kDesc.kind === "number") &&
+        vDesc &&
+        !vDesc.dynamic &&
+        vDesc.kind !== "void"
+      ) {
+        return { kind: "map", keyType: kDesc, valueType: vDesc };
+      }
+    }
+    if (ctorName === "Set" && exprOrDecl.typeArguments && exprOrDecl.typeArguments.length === 1) {
+      const eDesc = classifyTsTypeNodeOrChecker(ts, checker, registry, exprOrDecl.typeArguments[0], null, staticEnv);
+      if (eDesc && !eDesc.dynamic && (eDesc.kind === "string" || eDesc.kind === "number")) {
+        return { kind: "set", elementType: eDesc };
+      }
+    }
   }
 
   if (checker && exprOrDecl) {
@@ -303,14 +375,26 @@ function classifyTsTypeNodeOrChecker(ts, checker, registry, typeNode, exprOrDecl
     if (tStr === "number") return { kind: "number" };
     if (tStr === "boolean") return { kind: "boolean" };
     if (tStr === "string") return { kind: "string" };
+    if (knownEnums && knownEnums.has(tStr)) return { kind: knownEnums.get(tStr).valueKind };
+    if (knownUserClasses && knownUserClasses.has(tStr)) {
+      const ucls = knownUserClasses.get(tStr);
+      return { kind: "user_class", className: tStr, cppStructName: ucls.cppStructName, classInfo: ucls };
+    }
     if (VALUE_STRUCT_TYPES.has(tStr)) return { kind: "struct", structName: tStr };
     if (registry.isGodotClass(tStr)) return { kind: "object", className: tStr };
     const nullableMatch = /^([A-Za-z0-9_]+)\s*\|\s*(?:null|undefined)$/.exec(tStr) ||
       /^(?:null|undefined)\s*\|\s*([A-Za-z0-9_]+)$/.exec(tStr);
-    if (nullableMatch && registry.isGodotClass(nullableMatch[1])) {
-      return { kind: "object", className: nullableMatch[1], nullable: true };
+    if (nullableMatch) {
+      if (registry.isGodotClass(nullableMatch[1])) {
+        return { kind: "object", className: nullableMatch[1], nullable: true };
+      }
+      if (knownUserClasses && knownUserClasses.has(nullableMatch[1])) {
+        const ucls = knownUserClasses.get(nullableMatch[1]);
+        return { kind: "user_class", className: nullableMatch[1], cppStructName: ucls.cppStructName, classInfo: ucls, nullable: true };
+      }
     }
     if (tStr === "number[]") return { kind: "array", elementType: { kind: "number" } };
+    if (tStr === "boolean[]") return { kind: "array", elementType: { kind: "boolean" } };
     if (tStr === "string[]") return { kind: "array", elementType: { kind: "string" } };
   }
 
@@ -413,6 +497,9 @@ function cppTypeForDescriptor(desc) {
   if (desc.kind === "string") return "::godot::String";
   if (desc.kind === "struct") return `::godot::${desc.structName}`;
   if (desc.kind === "object") return "GtxAotObj";
+  if (desc.kind === "user_class") return `std::shared_ptr<${desc.cppStructName}>`;
+  if (desc.kind === "map") return `GtxAotMap<${cppTypeForDescriptor(desc.keyType)}, ${cppTypeForDescriptor(desc.valueType)}>`;
+  if (desc.kind === "set") return `GtxAotSet<${cppTypeForDescriptor(desc.elementType)}>`;
   if (desc.kind === "typed_api_token") return "int32_t";
   if (desc.kind === "array") {
     return `std::vector<${cppTypeForDescriptor(desc.elementType)}>`;
@@ -433,26 +520,46 @@ function inspectAndCompileGdClassFile({
   fileInfo,
   sf,
   pureAotExportsByRelPath,
+  helperModuleExportsByRelPath = new Map(),
   taintedRelPaths,
   obf,
+  shuffleEngineSlots = false,
+  slotCollector = null,
+  helperModuleMode = false,
 }) {
   const diagnostics = [];
   const relPath = String(fileInfo.relPath).replace(/\\/g, "/");
   let authoringMeta = null;
-  try {
-    authoringMeta = fileInfo.parsedMeta || parseTsAuthoringScriptMetadata(fileInfo.sourceText, { sourceFile: sf, checker });
-  } catch {
-    return { eligible: false, isGdClass: false, diagnostics: [] };
-  }
-  if (!authoringMeta || !authoringMeta.className) {
-    return { eligible: false, isGdClass: false, diagnostics: [] };
+  if (!helperModuleMode) {
+    try {
+      authoringMeta = fileInfo.parsedMeta || parseTsAuthoringScriptMetadata(fileInfo.sourceText, { sourceFile: sf, checker });
+    } catch {
+      return { eligible: false, isGdClass: false, diagnostics: [] };
+    }
+    if (!authoringMeta || !authoringMeta.className) {
+      return { eligible: false, isGdClass: false, diagnostics: [] };
+    }
   }
 
   const importedPureAotFns = new Map(); // localName -> { relPath, exportName, entry }
+  const localEnums = new Map(); // localName -> enumInfo
+  const localConsts = new Map(); // localName -> { kind, value }
+  const localUserClasses = new Map(); // localName -> userClassSpec
+  const localFunctions = new Map(); // localName -> helperFnSpec
+  const helperClassDecls = [];
+  const helperFunctionDecls = [];
+  const exportedEnums = new Map();
+  const exportedConsts = new Map();
+  const exportedUserClasses = new Map();
+  const exportedFunctions = new Map();
+  const staticEnv = { enums: localEnums, userClasses: localUserClasses, consts: localConsts };
   let targetClassDecl = null;
 
   for (const stmt of sf.statements) {
     if (ts.isImportDeclaration(stmt)) {
+      if (stmt.importClause && stmt.importClause.isTypeOnly) {
+        continue;
+      }
       const spec = ts.isStringLiteral(stmt.moduleSpecifier) ? stmt.moduleSpecifier.text : "";
       if (spec === "godottsx" || spec.startsWith("godottsx/")) {
         continue;
@@ -460,7 +567,8 @@ function inspectAndCompileGdClassFile({
       if (spec.startsWith(".")) {
         const fromDir = path.posix.dirname(relPath);
         let resolvedRel = path.posix.normalize(path.posix.join(fromDir, spec));
-        if (!resolvedRel.endsWith(".ts")) resolvedRel = `${resolvedRel}.ts`;
+        if (resolvedRel.endsWith(".js")) resolvedRel = `${resolvedRel.slice(0, -3)}.ts`;
+        else if (!resolvedRel.endsWith(".ts")) resolvedRel = `${resolvedRel}.ts`;
         if (taintedRelPaths.has(resolvedRel)) {
           diagnostics.push(
             makeDiagnostic(
@@ -476,7 +584,8 @@ function inspectAndCompileGdClassFile({
           continue;
         }
         const aotMap = pureAotExportsByRelPath.get(resolvedRel);
-        if (!aotMap) {
+        const helperMod = helperModuleExportsByRelPath.get(resolvedRel);
+        if (!aotMap && !helperMod) {
           diagnostics.push(
             makeDiagnostic(
               ts,
@@ -484,17 +593,28 @@ function inspectAndCompileGdClassFile({
               relPath,
               stmt,
               "NON_AOT_MODULE_IMPORT",
-              `引用的模块 "${resolvedRel}" 未晋升为 C++20 纯函数模块`,
-              `请确保被引用模块为无副作用强类型导出函数模块`,
+              `引用的模块 "${resolvedRel}" 未晋升为 C++20 强类型模块`,
+              `请确保被引用模块仅包含强类型函数、enum、常量或数据类`,
             ),
           );
           continue;
         }
         if (stmt.importClause && stmt.importClause.namedBindings && ts.isNamedImports(stmt.importClause.namedBindings)) {
           for (const el of stmt.importClause.namedBindings.elements) {
+            if (el.isTypeOnly) continue;
             const origName = (el.propertyName || el.name).text;
             const localName = el.name.text;
-            if (!aotMap.has(origName)) {
+            if (aotMap && aotMap.has(origName)) {
+              importedPureAotFns.set(localName, aotMap.get(origName));
+            } else if (helperMod && helperMod.enums.has(origName)) {
+              localEnums.set(localName, helperMod.enums.get(origName));
+            } else if (helperMod && helperMod.consts.has(origName)) {
+              localConsts.set(localName, helperMod.consts.get(origName));
+            } else if (helperMod && helperMod.userClasses.has(origName)) {
+              localUserClasses.set(localName, helperMod.userClasses.get(origName));
+            } else if (helperMod && helperMod.functions.has(origName)) {
+              localFunctions.set(localName, helperMod.functions.get(origName));
+            } else {
               diagnostics.push(
                 makeDiagnostic(
                   ts,
@@ -502,12 +622,10 @@ function inspectAndCompileGdClassFile({
                   relPath,
                   el,
                   "MISSING_AOT_EXPORT",
-                  `在 "${resolvedRel}" 的 C++20 导出表中未找到函数 "${origName}"`,
-                  `请确保 "${origName}" 为同步强类型 export function`,
+                  `在 "${resolvedRel}" 的 C++20 导出表中未找到符号 "${origName}"`,
+                  `请确保 "${origName}" 为同步强类型 export function / enum / class / const`,
                 ),
               );
-            } else {
-              importedPureAotFns.set(localName, aotMap.get(origName));
             }
           }
         }
@@ -531,8 +649,65 @@ function inspectAndCompileGdClassFile({
       continue;
     }
 
-    if (ts.isClassDeclaration(stmt) && stmt.name && stmt.name.text === authoringMeta.className) {
+    if (ts.isEnumDeclaration(stmt) && stmt.name) {
+      const enumInfo = evaluateStaticEnumDeclaration(ts, stmt);
+      if (!enumInfo) {
+        diagnostics.push(
+          makeDiagnostic(ts, sf, relPath, stmt, "DYNAMIC_ENUM_INITIALIZER", `枚举 "${stmt.name.text}" 含运行期动态或异构表达式`, "请使用纯数值或纯字符串常量枚举"),
+        );
+        continue;
+      }
+      localEnums.set(stmt.name.text, enumInfo);
+      if ((ts.getCombinedModifierFlags(stmt) & ts.ModifierFlags.Export) !== 0) {
+        exportedEnums.set(stmt.name.text, enumInfo);
+      }
+      continue;
+    }
+
+    if (ts.isVariableStatement(stmt) && (stmt.declarationList.flags & ts.NodeFlags.Const) !== 0) {
+      const isExp = (ts.getCombinedModifierFlags(stmt) & ts.ModifierFlags.Export) !== 0;
+      let allStatic = true;
+      for (const vDecl of stmt.declarationList.declarations) {
+        const evalConst = evaluateStaticTopLevelConst(ts, vDecl, localEnums);
+        if (!evalConst) {
+          allStatic = false;
+          diagnostics.push(
+            makeDiagnostic(ts, sf, relPath, vDecl, "TOP_LEVEL_DYNAMIC_CONST", `顶层常量 "${vDecl.name.getText(sf)}" 非常量字面量`, "顶层常量请使用数值、字符串、布尔或枚举字面量，复杂对象请移入类字段"),
+          );
+        } else {
+          localConsts.set(vDecl.name.text, evalConst);
+          if (isExp) exportedConsts.set(vDecl.name.text, evalConst);
+        }
+      }
+      if (allStatic) continue;
+      continue;
+    }
+
+    if (!helperModuleMode && ts.isClassDeclaration(stmt) && stmt.name && stmt.name.text === authoringMeta.className) {
       targetClassDecl = stmt;
+      continue;
+    }
+
+    if (ts.isClassDeclaration(stmt) && stmt.name) {
+      if (stmt.heritageClauses && stmt.heritageClauses.some((h) => h.token === ts.SyntaxKind.ExtendsKeyword)) {
+        diagnostics.push(
+          makeDiagnostic(ts, sf, relPath, stmt, "UNSUPPORTED_HELPER_INHERITANCE", `辅助类 "${stmt.name.text}" 包含继承链`, "辅助数据类请保持无继承的扁平强类型 class"),
+        );
+        continue;
+      }
+      helperClassDecls.push(stmt);
+      continue;
+    }
+
+    if (ts.isFunctionDeclaration(stmt) && stmt.name && stmt.body) {
+      const fMods = ts.getCombinedModifierFlags(stmt);
+      if ((fMods & ts.ModifierFlags.Async) !== 0 || stmt.asteriskToken) {
+        diagnostics.push(
+          makeDiagnostic(ts, sf, relPath, stmt, "ASYNC_HELPER_FUNCTION", `辅助函数 "${stmt.name.text}" 为 async/generator`, "请使用同步强类型辅助函数"),
+        );
+        continue;
+      }
+      helperFunctionDecls.push(stmt);
       continue;
     }
 
@@ -544,12 +719,12 @@ function inspectAndCompileGdClassFile({
         stmt,
         "TOP_LEVEL_DYNAMIC_STATEMENT",
         `文件顶层包含非声明动态语句 (${ts.SyntaxKind[stmt.kind]})`,
-        `请将状态与逻辑放入 @gdclass 类的强类型字段或方法中`,
+        `请将状态与逻辑放入强类型类、枚举或同步辅助函数中`,
       ),
     );
   }
 
-  if (!targetClassDecl) {
+  if (!helperModuleMode && !targetClassDecl) {
     diagnostics.push(
       makeDiagnostic(
         ts,
@@ -564,7 +739,7 @@ function inspectAndCompileGdClassFile({
     return { eligible: false, isGdClass: true, authoringMeta, diagnostics };
   }
 
-  if (authoringMeta.lifecycle.includes("notification") || authoringMeta.eventCallbacks?.length || authoringMeta.hasInputHook) {
+  if (!helperModuleMode && (authoringMeta.lifecycle.includes("notification") || authoringMeta.eventCallbacks?.length || authoringMeta.hasInputHook)) {
     const callbacks = authoringMeta.eventCallbacks || [];
     diagnostics.push(makeDiagnostic(ts, sf, relPath, targetClassDecl,
       authoringMeta.lifecycle.includes("notification") ? "NOTIFICATION_REQUIRES_V8" : callbacks.length ? "EVENT_CALLBACK_REQUIRES_V8" : "INPUT_EVENT_REQUIRES_V8",
@@ -573,16 +748,22 @@ function inspectAndCompileGdClassFile({
     return { eligible: false, isGdClass: true, authoringMeta, diagnostics };
   }
 
-  // Deep scan for dynamic constructs across the class AST first so the developer gets ALL diagnostics in one build!
+  // Deep scan for dynamic constructs across the AST first so the developer gets ALL diagnostics in one build!
   const scanDynamicAst = (node) => {
     if (ts.isExpression(node) && !ts.isArrayLiteralExpression(node) && !ts.isDeclarationName(node) &&
         !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node) &&
         checker.isArrayType(checker.getTypeAtLocation(node))) {
       const parent = node.parent;
-      const lengthOrPush = ts.isPropertyAccessExpression(parent) && parent.expression === node &&
-        (parent.name.text === "length" || (parent.name.text === "push" && ts.isCallExpression(parent.parent) &&
-          parent.parent.expression === parent && parent.parent.arguments.length === 1));
-      if (!lengthOrPush && !(ts.isElementAccessExpression(parent) && parent.expression === node)) {
+      const safeArrayPropOrCall = ts.isPropertyAccessExpression(parent) && parent.expression === node &&
+        (parent.name.text === "length" ||
+          (ts.isCallExpression(parent.parent) && parent.parent.expression === parent && (
+            (parent.name.text === "push" && parent.parent.arguments.length === 1) ||
+            (parent.name.text === "pop" && parent.parent.arguments.length === 0) ||
+            (parent.name.text === "includes" && parent.parent.arguments.length === 1) ||
+            (parent.name.text === "indexOf" && parent.parent.arguments.length === 1)
+          )));
+      const safeForOf = ts.isForOfStatement(parent) && parent.expression === node;
+      if (!safeArrayPropOrCall && !safeForOf && !(ts.isElementAccessExpression(parent) && parent.expression === node)) {
         diagnostics.push(makeDiagnostic(ts, sf, relPath, node, "ARRAY_REFERENCE_SEMANTICS",
           "该数组可能被复制或产生别名", "保留 V8 的数组引用语义"));
       }
@@ -706,7 +887,9 @@ function inspectAndCompileGdClassFile({
     }
     ts.forEachChild(node, scanDynamicAst);
   };
-  scanDynamicAst(targetClassDecl);
+  for (const hCls of helperClassDecls) scanDynamicAst(hCls);
+  for (const hFn of helperFunctionDecls) scanDynamicAst(hFn);
+  if (targetClassDecl) scanDynamicAst(targetClassDecl);
   for (const d of [...program.getSyntacticDiagnostics(sf), ...program.getSemanticDiagnostics(sf)]) {
     const start = d.start ?? 0;
     const pos = sf.getLineAndCharacterOfPosition(start);
@@ -716,17 +899,141 @@ function inspectAndCompileGdClassFile({
   }
 
   if (diagnostics.length > 0) {
-    return { eligible: false, isGdClass: true, authoringMeta, diagnostics };
+    return { eligible: false, isGdClass: !helperModuleMode, authoringMeta, diagnostics };
+  }
+
+  // Pre-register same-file helper classes & helper functions so signatures can cross-reference each other!
+  for (const hCls of helperClassDecls) {
+    const uclsSpec = {
+      className: hCls.name.text,
+      cppStructName: obf.nextIdent("GtxUsrCls"),
+      decl: hCls,
+      fields: new Map(),
+      methods: new Map(),
+      ctorParams: [],
+      ctorDecl: null,
+      isExported: (ts.getCombinedModifierFlags(hCls) & ts.ModifierFlags.Export) !== 0,
+    };
+    localUserClasses.set(uclsSpec.className, uclsSpec);
+    if (uclsSpec.isExported) exportedUserClasses.set(uclsSpec.className, uclsSpec);
+  }
+
+  for (const uclsSpec of localUserClasses.values()) {
+    if (!uclsSpec.decl || uclsSpec.decl.getSourceFile() !== sf) continue; // imported from another helper module
+    for (const m of uclsSpec.decl.members) {
+      if (ts.isPropertyDeclaration(m) && ts.isIdentifier(m.name)) {
+        const fDesc = classifyTsTypeNodeOrChecker(ts, checker, registry, m.type, m.initializer || m, staticEnv);
+        if (!fDesc || fDesc.dynamic) {
+          diagnostics.push(makeDiagnostic(ts, sf, relPath, m, "UNTYPED_HELPER_CLASS_FIELD", `辅助类 "${uclsSpec.className}" 字段 "${m.name.text}" 缺少静态类型`, "请标注明确静态类型"));
+          continue;
+        }
+        uclsSpec.fields.set(m.name.text, { name: m.name.text, cppField: obf.nextIdent("_uf"), typeDesc: fDesc, initNode: m.initializer || null });
+      } else if (ts.isConstructorDeclaration(m) && m.body) {
+        uclsSpec.ctorDecl = m;
+        for (const p of m.parameters) {
+          if (!ts.isIdentifier(p.name) || p.dotDotDotToken) {
+            diagnostics.push(makeDiagnostic(ts, sf, relPath, p, "DYNAMIC_CTOR_PARAM", `辅助类 "${uclsSpec.className}" 构造函数含动态参数`, "请使用固定强类型参数"));
+            continue;
+          }
+          const pDesc = classifyTsTypeNodeOrChecker(ts, checker, registry, p.type, p.initializer || p, staticEnv);
+          if (!pDesc || pDesc.dynamic) {
+            diagnostics.push(makeDiagnostic(ts, sf, relPath, p, "UNTYPED_CTOR_PARAM", `辅助类 "${uclsSpec.className}" 构造参数 "${p.name.text}" 缺少静态类型`, "请添加类型注解"));
+            continue;
+          }
+          const isParamProp = (ts.getCombinedModifierFlags(p) & (ts.ModifierFlags.Public | ts.ModifierFlags.Private | ts.ModifierFlags.Protected | ts.ModifierFlags.Readonly)) !== 0;
+          if (isParamProp && !uclsSpec.fields.has(p.name.text)) {
+            uclsSpec.fields.set(p.name.text, { name: p.name.text, cppField: obf.nextIdent("_uf"), typeDesc: pDesc, initNode: null, fromCtorParam: p.name.text });
+          }
+          uclsSpec.ctorParams.push({ name: p.name.text, cppParam: obf.nextIdent("_cp"), typeDesc: pDesc, defaultNode: p.initializer || null, isParamProp });
+        }
+      } else if (ts.isMethodDeclaration(m) && m.body && ts.isIdentifier(m.name)) {
+        const mMods = ts.getCombinedModifierFlags(m);
+        if ((mMods & ts.ModifierFlags.Async) !== 0 || m.asteriskToken) {
+          diagnostics.push(makeDiagnostic(ts, sf, relPath, m, "ASYNC_HELPER_METHOD", `辅助类方法 "${m.name.text}" 为 async/generator`, "请使用同步方法"));
+          continue;
+        }
+        const mParams = [];
+        for (const p of m.parameters) {
+          if (!ts.isIdentifier(p.name) || p.dotDotDotToken) {
+            diagnostics.push(makeDiagnostic(ts, sf, relPath, p, "DYNAMIC_HELPER_PARAM", `方法 "${m.name.text}" 含解构或可变参数`, "请使用固定参数"));
+            continue;
+          }
+          const pDesc = classifyTsTypeNodeOrChecker(ts, checker, registry, p.type, p.initializer || p, staticEnv);
+          if (!pDesc || pDesc.dynamic) {
+            diagnostics.push(makeDiagnostic(ts, sf, relPath, p, "UNTYPED_HELPER_PARAM", `方法 "${m.name.text}" 参数 "${p.name.text}" 缺少静态类型`, "请添加类型注解"));
+            continue;
+          }
+          mParams.push({ name: p.name.text, cppParam: obf.nextIdent("_up"), typeDesc: pDesc, defaultNode: p.initializer || null });
+        }
+        let rDesc = classifyTsTypeNodeOrChecker(ts, checker, registry, m.type, null, staticEnv);
+        if (!rDesc) {
+          const sig = checker.getSignatureFromDeclaration(m);
+          const rtStr = sig ? checker.typeToString(checker.getReturnTypeOfSignature(sig)).trim() : "void";
+          rDesc = (localEnums.has(rtStr) ? { kind: localEnums.get(rtStr).valueKind } : null) ||
+            (localUserClasses.has(rtStr) ? { kind: "user_class", className: rtStr, cppStructName: localUserClasses.get(rtStr).cppStructName, classInfo: localUserClasses.get(rtStr) } : null) ||
+            mapRegistryTypeToKind(rtStr, registry) || { kind: "void" };
+        }
+        if (rDesc.dynamic) {
+          diagnostics.push(makeDiagnostic(ts, sf, relPath, m, "DYNAMIC_HELPER_RETURN", `辅助类方法 "${m.name.text}" 返回动态类型`, "请显式标注返回类型"));
+          continue;
+        }
+        uclsSpec.methods.set(m.name.text, { name: m.name.text, cppMethod: obf.nextIdent("_um"), decl: m, params: mParams, returnDesc: rDesc });
+      } else {
+        diagnostics.push(makeDiagnostic(ts, sf, relPath, m, "UNSUPPORTED_HELPER_MEMBER", `辅助类 "${uclsSpec.className}" 含不支持成员`, "请使用标准字段、constructor 与同步方法"));
+      }
+    }
+  }
+
+  for (const hFn of helperFunctionDecls) {
+    const fParams = [];
+    for (const p of hFn.parameters) {
+      if (!ts.isIdentifier(p.name) || p.dotDotDotToken) {
+        diagnostics.push(makeDiagnostic(ts, sf, relPath, p, "DYNAMIC_FUNCTION_PARAM", `函数 "${hFn.name.text}" 含解构或可变参数`, "请使用固定强类型参数"));
+        continue;
+      }
+      const pDesc = classifyTsTypeNodeOrChecker(ts, checker, registry, p.type, p.initializer || p, staticEnv);
+      if (!pDesc || pDesc.dynamic) {
+        diagnostics.push(makeDiagnostic(ts, sf, relPath, p, "UNTYPED_FUNCTION_PARAM", `函数 "${hFn.name.text}" 参数 "${p.name.text}" 缺少静态类型`, "请添加类型注解"));
+        continue;
+      }
+      fParams.push({ name: p.name.text, cppParam: obf.nextIdent("_fp"), typeDesc: pDesc, defaultNode: p.initializer || null });
+    }
+    let rDesc = classifyTsTypeNodeOrChecker(ts, checker, registry, hFn.type, null, staticEnv);
+    if (!rDesc) {
+      const sig = checker.getSignatureFromDeclaration(hFn);
+      const rtStr = sig ? checker.typeToString(checker.getReturnTypeOfSignature(sig)).trim() : "void";
+      rDesc = (localEnums.has(rtStr) ? { kind: localEnums.get(rtStr).valueKind } : null) ||
+        (localUserClasses.has(rtStr) ? { kind: "user_class", className: rtStr, cppStructName: localUserClasses.get(rtStr).cppStructName, classInfo: localUserClasses.get(rtStr) } : null) ||
+        mapRegistryTypeToKind(rtStr, registry) || { kind: "void" };
+    }
+    if (rDesc.dynamic) {
+      diagnostics.push(makeDiagnostic(ts, sf, relPath, hFn, "DYNAMIC_FUNCTION_RETURN", `函数 "${hFn.name.text}" 返回动态类型`, "请添加明确返回类型"));
+      continue;
+    }
+    const fnSpec = {
+      name: hFn.name.text,
+      cppFnName: obf.nextIdent("_hfn"),
+      decl: hFn,
+      params: fParams,
+      returnDesc: rDesc,
+      isExported: (ts.getCombinedModifierFlags(hFn) & ts.ModifierFlags.Export) !== 0,
+    };
+    localFunctions.set(fnSpec.name, fnSpec);
+    if (fnSpec.isExported) exportedFunctions.set(fnSpec.name, fnSpec);
+  }
+
+  if (diagnostics.length > 0) {
+    return { eligible: false, isGdClass: !helperModuleMode, authoringMeta, diagnostics };
   }
 
   // Collect fields & methods of targetClassDecl
   const fields = new Map(); // propName -> { name, cppField, typeDesc, initNode, isExport, exportMeta }
   const methods = new Map(); // methodName -> { name, cppMethod, decl, params, returnDesc, isPrivate }
-  const exportMap = new Map((authoringMeta.exports || []).map((e) => [e.name, e]));
-  const signalMetaMap = new Map((authoringMeta.signals || []).map((s) => [s.name, s]));
-  const baseClassName = authoringMeta.baseType || "Node";
+  const exportMap = new Map(((authoringMeta && authoringMeta.exports) || []).map((e) => [e.name, e]));
+  const signalMetaMap = new Map(((authoringMeta && authoringMeta.signals) || []).map((s) => [s.name, s]));
+  const baseClassName = (authoringMeta && authoringMeta.baseType) || "Node";
 
-  for (const member of targetClassDecl.members) {
+  for (const member of (targetClassDecl ? targetClassDecl.members : [])) {
     if (ts.isPropertyDeclaration(member)) {
       if ((ts.getCombinedModifierFlags(member) & ts.ModifierFlags.Ambient) !== 0) {
         continue; // e.g., `declare vaultComputed: unknown;`
@@ -738,7 +1045,7 @@ function inspectAndCompileGdClassFile({
         continue;
       }
       const fname = member.name.text;
-      let typeDesc = classifyTsTypeNodeOrChecker(ts, checker, registry, member.type, member.initializer || member);
+      let typeDesc = classifyTsTypeNodeOrChecker(ts, checker, registry, member.type, member.initializer || member, staticEnv);
       const expMeta = exportMap.get(fname);
       if ((!typeDesc || typeDesc.dynamic) && expMeta) {
         typeDesc = mapRegistryTypeToKind(expMeta.type, registry);
@@ -791,7 +1098,7 @@ function inspectAndCompileGdClassFile({
           );
           continue;
         }
-        const pDesc = classifyTsTypeNodeOrChecker(ts, checker, registry, p.type, p.initializer || p);
+        const pDesc = classifyTsTypeNodeOrChecker(ts, checker, registry, p.type, p.initializer || p, staticEnv);
         if (!pDesc || pDesc.dynamic) {
           diagnostics.push(
             makeDiagnostic(
@@ -813,13 +1120,15 @@ function inspectAndCompileGdClassFile({
           defaultNode: p.initializer || null,
         });
       }
-      let retDesc = classifyTsTypeNodeOrChecker(ts, checker, registry, member.type, null);
+      let retDesc = classifyTsTypeNodeOrChecker(ts, checker, registry, member.type, null, staticEnv);
       if (!retDesc) {
         const sig = checker.getSignatureFromDeclaration(member);
         if (sig) {
           const rt = checker.getReturnTypeOfSignature(sig);
           const rtStr = checker.typeToString(rt).trim();
-          retDesc = mapRegistryTypeToKind(rtStr, registry) || { kind: "void" };
+          retDesc = (localEnums.has(rtStr) ? { kind: localEnums.get(rtStr).valueKind } : null) ||
+            (localUserClasses.has(rtStr) ? { kind: "user_class", className: rtStr, cppStructName: localUserClasses.get(rtStr).cppStructName, classInfo: localUserClasses.get(rtStr) } : null) ||
+            mapRegistryTypeToKind(rtStr, registry) || { kind: "void" };
         } else {
           retDesc = { kind: "void" };
         }
@@ -892,11 +1201,47 @@ function inspectAndCompileGdClassFile({
   }
 
   function containsLoop(node) {
-    return ts.isForStatement(node) || ts.isWhileStatement(node) || Boolean(ts.forEachChild(node, containsLoop));
+    return (
+      ts.isForStatement(node) ||
+      ts.isForOfStatement(node) ||
+      ts.isWhileStatement(node) ||
+      ts.isDoStatement(node) ||
+      Boolean(ts.forEachChild(node, containsLoop))
+    );
+  }
+
+  function encodeDefaultPtrcallArgLine(rawArgMeta, idx) {
+    const rawType = String(rawArgMeta.type || "").trim().replace(/^enum::[^.]+\./, "int").replace(/^bitfield::[^.]+\./, "int");
+    const dv = String(rawArgMeta.defaultValue ?? "").trim();
+    const encVar = `enc_def_${idx}`;
+    if (rawType === "bool") {
+      if (dv !== "true" && dv !== "false") return null;
+      return { decl: `::godot::PtrToArg<bool>::EncodeT ${encVar}{}; ::godot::PtrToArg<bool>::encode(${dv}, &${encVar});`, ptr: `&${encVar}` };
+    }
+    if (rawType === "int") {
+      if (!/^-?\d+$/.test(dv)) return null;
+      return { decl: `const int64_t ${encVar} = ${dv}ll;`, ptr: `&${encVar}` };
+    }
+    if (rawType === "float" || rawType === "double") {
+      if (!/^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(dv)) return null;
+      return { decl: `const double ${encVar} = static_cast<double>(${dv});`, ptr: `&${encVar}` };
+    }
+    if (rawType === "String" && (dv === '""' || dv === "")) {
+      return { decl: `const ::godot::String ${encVar};`, ptr: `&${encVar}` };
+    }
+    if (rawType === "StringName" && (dv === '&""' || dv === '""' || dv === "StringName()")) {
+      return { decl: `const ::godot::StringName ${encVar};`, ptr: `&${encVar}` };
+    }
+    if (rawType === "NodePath" && (dv === 'NodePath("")' || dv === '""' || dv === "NodePath()")) {
+      return { decl: `const ::godot::NodePath ${encVar};`, ptr: `&${encVar}` };
+    }
+    return null;
   }
 
   // The generated godot-cpp instance method owns the cached MethodBind and
   // performs the ABI-specific argument and return encoding for ptrcall.
+  // When shuffleEngineSlots === true, TS2CPP v2 bypasses godot-cpp wrapper classes completely
+  // and dispatches via per-package shuffled bare GDExtensionMethodBindPtr slots (.rdata zero engine strings).
   function boundEngineCall(receiver, method, args, expr, assignment = false) {
     const unsupported = () => {
       throw makeDiagnostic(ts, sf, relPath, expr, "UNSUPPORTED_ENGINE_PTRCALL",
@@ -911,22 +1256,94 @@ function inspectAndCompileGdClassFile({
     if (!base) unsupported();
 
     const params = args.map((arg, i) => {
-      const type = method.arguments[i].type;
-      const desc = mapRegistryTypeToKind(type, registry);
+      const rawType = method.arguments[i].type;
+      const type = String(rawType || "").trim().replace(/^enum::[^.]+\./, "int").replace(/^bitfield::[^.]+\./, "int");
+      const desc = mapRegistryTypeToKind(rawType, registry);
       if (!desc || desc.kind !== arg.desc.kind ||
           (desc.kind === "struct" && desc.structName !== arg.desc.structName)) unsupported();
       const name = "arg" + i;
       if (type === "StringName" || type === "NodePath") return `::godot::${type}(${name})`;
       if (type === "int") return `static_cast<int64_t>(::godot::Variant(${name}))`;
-      if (type === "float" || type === "String" || type === "bool" || VALUE_STRUCT_TYPES.has(type)) return name;
+      if (type === "float" || type === "double" || type === "String" || type === "bool" || VALUE_STRUCT_TYPES.has(type)) return name;
       unsupported();
     });
     const ret = mapRegistryTypeToKind(method.returnType, registry);
     if (!ret || ret.kind === "object" || (assignment && args.length !== 1)) unsupported();
     const result = assignment ? args[0].desc : ret;
     const cpp = cppTypeForDescriptor(result);
-    engineClasses.add(method.declaringClass);
     const immediateOwner = !args.length && receiver.code === "GtxAotObj::from_owner(this->owner_)";
+
+    if (shuffleEngineSlots && slotCollector) {
+      const trailingDefaults = [];
+      for (let t = args.length; t < method.arguments.length; t += 1) {
+        const defEnc = encodeDefaultPtrcallArgLine(method.arguments[t], t);
+        if (!defEnc) unsupported();
+        trailingDefaults.push(defEnc);
+      }
+      const mbKey = slotCollector.registerEngineMethod(method.declaringClass, method.name, method.hash);
+      slotCollector.registerEngineClass(method.declaringClass);
+      const mbSlotToken = `__GTX_MB_SLOT__${mbKey}__END__`;
+      const clsSlotToken = `__GTX_CLS_SLOT__${method.declaringClass}__END__`;
+
+      const lines = immediateOwner ? [] : [`const auto receiver = (${receiver.code});`];
+      const ptrArgExprs = [];
+      args.forEach((arg, i) => {
+        lines.push(`const auto arg${i} = (${arg.code});`);
+        const rawType = String(method.arguments[i].type || "").trim().replace(/^enum::[^.]+\./, "int").replace(/^bitfield::[^.]+\./, "int");
+        const encVar = `enc_${i}`;
+        if (rawType === "bool") {
+          lines.push(`::godot::PtrToArg<bool>::EncodeT ${encVar}{}; ::godot::PtrToArg<bool>::encode(arg${i}, &${encVar});`);
+        } else if (rawType === "int") {
+          lines.push(`const int64_t ${encVar} = static_cast<int64_t>(::godot::Variant(arg${i}));`);
+        } else if (rawType === "float" || rawType === "double") {
+          lines.push(`const double ${encVar} = static_cast<double>(arg${i});`);
+        } else if (rawType === "StringName" || rawType === "NodePath") {
+          lines.push(`const ::godot::${rawType} ${encVar}(arg${i});`);
+        } else {
+          lines.push(`const auto ${encVar} = arg${i};`);
+        }
+        ptrArgExprs.push(`&${encVar}`);
+      });
+      for (const td of trailingDefaults) {
+        lines.push(td.decl);
+        ptrArgExprs.push(td.ptr);
+      }
+      const guaranteedOwner = receiver.code === "GtxAotObj::from_owner(this->owner_)";
+      lines.push(
+        `void *raw_owner = gtx_extract_checked_godot_owner(${immediateOwner ? "this->owner_" : "receiver.resolve()"}, ${clsSlotToken}u, ${guaranteedOwner ? "true" : "false"});`,
+        `GDExtensionMethodBindPtr mb = raw_owner != nullptr ? gtx_resolve_mb_slot(${mbSlotToken}u) : nullptr;`,
+      );
+      const ptrArgsTail = ptrArgExprs.length > 0 ? `, ${ptrArgExprs.join(", ")}` : "";
+      const normRetType = String(method.returnType || "").trim().replace(/^enum::[^.]+\./, "int").replace(/^bitfield::[^.]+\./, "int");
+      if (assignment) {
+        lines.push(`if (mb != nullptr) ::godot::internal::_call_native_mb_no_ret(mb, raw_owner${ptrArgsTail}); return arg0;`);
+      } else if (ret.kind === "void") {
+        lines.push(`if (mb != nullptr) ::godot::internal::_call_native_mb_no_ret(mb, raw_owner${ptrArgsTail});`);
+      } else {
+        let mbRetCall = "";
+        if (normRetType === "int") {
+          mbRetCall = `static_cast<double>(::godot::internal::_call_native_mb_ret<int64_t>(mb, raw_owner${ptrArgsTail}))`;
+        } else if (normRetType === "float") {
+          mbRetCall = `static_cast<double>(static_cast<float>(::godot::internal::_call_native_mb_ret<double>(mb, raw_owner${ptrArgsTail})))`;
+        } else if (normRetType === "double") {
+          mbRetCall = `::godot::internal::_call_native_mb_ret<double>(mb, raw_owner${ptrArgsTail})`;
+        } else if (normRetType === "bool") {
+          mbRetCall = `::godot::internal::_call_native_mb_ret<bool>(mb, raw_owner${ptrArgsTail})`;
+        } else if (normRetType === "String") {
+          mbRetCall = `::godot::internal::_call_native_mb_ret<::godot::String>(mb, raw_owner${ptrArgsTail})`;
+        } else if (normRetType === "StringName" || normRetType === "NodePath") {
+          mbRetCall = `::godot::String(::godot::internal::_call_native_mb_ret<::godot::${normRetType}>(mb, raw_owner${ptrArgsTail}))`;
+        } else if (VALUE_STRUCT_TYPES.has(normRetType)) {
+          mbRetCall = `::godot::internal::_call_native_mb_ret<::godot::${normRetType}>(mb, raw_owner${ptrArgsTail})`;
+        } else {
+          unsupported();
+        }
+        lines.push(`if (mb == nullptr) return {}; return static_cast<${cpp}>(${mbRetCall});`);
+      }
+      return { code: `([&]() -> ${cpp} { ${lines.join(" ")} }())`, desc: result };
+    }
+
+    engineClasses.add(method.declaringClass);
     const lines = immediateOwner ? [] : [`const auto receiver = (${receiver.code});`];
     args.forEach((arg, i) => lines.push(`const auto arg${i} = (${arg.code});`));
     // An argument can call the engine. Resolve the saved identity after that call.
@@ -939,6 +1356,8 @@ function inspectAndCompileGdClassFile({
   }
 
   const cppStructName = obf.nextIdent("GtxCls");
+  let activeThisContext = { kind: "gdclass" }; // or { kind: "user_class", classInfo } or { kind: "none" }
+  const activeSwitchEndLabels = [];
 
   function compileMethodOrInitExpr(expr, scopeStack, expectedDesc = null) {
     const lookupLocal = (ident) => {
@@ -955,7 +1374,7 @@ function inspectAndCompileGdClassFile({
 
     if (ts.isAsExpression(expr) || ts.isTypeAssertionExpression(expr) || ts.isNonNullExpression(expr)) {
       const innerExpr = expr.expression;
-      const targetType = expr.type ? classifyTsTypeNodeOrChecker(ts, checker, registry, expr.type, null) : null;
+      const targetType = expr.type ? classifyTsTypeNodeOrChecker(ts, checker, registry, expr.type, null, staticEnv) : null;
       const inner = compileMethodOrInitExpr(innerExpr, scopeStack, targetType || expectedDesc);
       return { code: inner.code, desc: (targetType && !targetType.dynamic) ? targetType : inner.desc };
     }
@@ -971,6 +1390,9 @@ function inspectAndCompileGdClassFile({
       return { code: "false", desc: { kind: "boolean" } };
     }
     if (expr.kind === ts.SyntaxKind.NullKeyword || expr.kind === ts.SyntaxKind.UndefinedKeyword) {
+      if (expectedDesc && expectedDesc.kind === "user_class") {
+        return { code: `std::shared_ptr<${expectedDesc.cppStructName}>(nullptr)`, desc: { kind: "null" } };
+      }
       return { code: "GtxAotObj()", desc: { kind: "null" } };
     }
 
@@ -999,11 +1421,17 @@ function inspectAndCompileGdClassFile({
     }
 
     if (expr.kind === ts.SyntaxKind.ThisKeyword) {
+      if (activeThisContext.kind === "user_class") {
+        return { code: "this", desc: { kind: "user_this", classInfo: activeThisContext.classInfo } };
+      }
       return { code: "this", desc: { kind: "this" } };
     }
 
     if (ts.isIdentifier(expr)) {
       if (expr.text === "undefined") {
+        if (expectedDesc && expectedDesc.kind === "user_class") {
+          return { code: `std::shared_ptr<${expectedDesc.cppStructName}>(nullptr)`, desc: { kind: "null" } };
+        }
         return { code: "GtxAotObj()", desc: { kind: "null" } };
       }
       if (expr.text === "NaN") {
@@ -1015,6 +1443,12 @@ function inspectAndCompileGdClassFile({
       const loc = lookupLocal(expr.text);
       if (loc) {
         return { code: loc.cppVar, desc: loc.typeDesc };
+      }
+      if (localConsts.has(expr.text)) {
+        const cVal = localConsts.get(expr.text);
+        if (cVal.kind === "number") return { code: numberLiteral(cVal.value), desc: { kind: "number" } };
+        if (cVal.kind === "boolean") return { code: cVal.value ? "true" : "false", desc: { kind: "boolean" } };
+        if (cVal.kind === "string") return { code: obf.emitObfString(cVal.value), desc: { kind: "string" } };
       }
       throw makeDiagnostic(
         ts,
@@ -1097,10 +1531,12 @@ function inspectAndCompileGdClassFile({
     if (ts.isConditionalExpression(expr)) {
       const cond = compileMethodOrInitExpr(expr.condition, scopeStack);
       const wt = compileMethodOrInitExpr(expr.whenTrue, scopeStack, expectedDesc);
-      const wf = compileMethodOrInitExpr(expr.whenFalse, scopeStack, wt.desc);
+      const wf = compileMethodOrInitExpr(expr.whenFalse, scopeStack, wt.desc.kind === "null" ? expectedDesc : wt.desc);
       const result = wt.desc.kind === "null" ? wf.desc : wt.desc;
+      const wtCode = wt.desc.kind === "null" && result.kind === "user_class" ? `std::shared_ptr<${result.cppStructName}>(nullptr)` : wt.code;
+      const wfCode = wf.desc.kind === "null" && result.kind === "user_class" ? `std::shared_ptr<${result.cppStructName}>(nullptr)` : wf.code;
       return {
-        code: `((${coerceToBoolCode(cond)}) ? (${wt.code}) : (${wf.code}))`,
+        code: `((${coerceToBoolCode(cond)}) ? (${wtCode}) : (${wfCode}))`,
         desc: result.kind === "object" ? { ...result, owner: wt.desc.owner && wf.desc.owner } : result,
       };
     }
@@ -1118,7 +1554,50 @@ function inspectAndCompileGdClassFile({
           desc: { kind: "struct", structName: ctorName },
         };
       }
+      if (localUserClasses.has(ctorName)) {
+        const ucls = localUserClasses.get(ctorName);
+        const ctorArgs = ucls.ctorParams.map((p, idx) => {
+          if (idx < rawArgs.length) return compileMethodOrInitExpr(rawArgs[idx], scopeStack, p.typeDesc).code;
+          if (p.defaultNode) return compileMethodOrInitExpr(p.defaultNode, [new Map()], p.typeDesc).code;
+          return `${cppTypeForDescriptor(p.typeDesc)}{}`;
+        });
+        return {
+          code: `std::make_shared<${ucls.cppStructName}>(${ctorArgs.join(", ")})`,
+          desc: { kind: "user_class", className: ctorName, cppStructName: ucls.cppStructName, classInfo: ucls },
+        };
+      }
+      if (ctorName === "Map") {
+        let mapDesc = expectedDesc && expectedDesc.kind === "map" ? expectedDesc : null;
+        if (!mapDesc && expr.typeArguments && expr.typeArguments.length === 2) {
+          mapDesc = classifyTsTypeNodeOrChecker(ts, checker, registry, null, expr, staticEnv);
+        }
+        if (mapDesc && mapDesc.kind === "map") {
+          return {
+            code: `gtx_make_map<${cppTypeForDescriptor(mapDesc.keyType)}, ${cppTypeForDescriptor(mapDesc.valueType)}>()`,
+            desc: mapDesc,
+          };
+        }
+      }
+      if (ctorName === "Set") {
+        let setDesc = expectedDesc && expectedDesc.kind === "set" ? expectedDesc : null;
+        if (!setDesc && expr.typeArguments && expr.typeArguments.length === 1) {
+          setDesc = classifyTsTypeNodeOrChecker(ts, checker, registry, null, expr, staticEnv);
+        }
+        if (setDesc && setDesc.kind === "set") {
+          return {
+            code: `gtx_make_set<${cppTypeForDescriptor(setDesc.elementType)}>()`,
+            desc: setDesc,
+          };
+        }
+      }
       if (registry.isGodotClass(ctorName)) {
+        if (shuffleEngineSlots && slotCollector) {
+          slotCollector.registerEngineClass(ctorName);
+          return {
+            code: `gtx_instantiate_cls_slot(__GTX_CLS_SLOT__${ctorName}__END__u)`,
+            desc: { kind: "object", className: ctorName },
+          };
+        }
         const snExpr = obf.emitCachedObfStringName(ctorName);
         return {
           code: `gtx_aot_instantiate(${snExpr})`,
@@ -1131,8 +1610,8 @@ function inspectAndCompileGdClassFile({
         relPath,
         expr,
         "UNSUPPORTED_NEW_EXPRESSION",
-        `不支持在 C++20 原生类中动态构造非引擎类型 new ${ctorName}()`,
-        `请改用栈值类型或 Godot 原生类`,
+        `不支持在 C++20 原生类中动态构造非强类型对象 new ${ctorName}()`,
+        `请改用强类型辅助 class、Map<K,V>、Set<T>、栈值类型或 Godot 原生类`,
       );
     }
 
@@ -1183,8 +1662,47 @@ function inspectAndCompileGdClassFile({
         if (prop === "E") return { code: numberLiteral(Math.E), desc: { kind: "number" } };
         if (prop === "SQRT2") return { code: numberLiteral(Math.SQRT2), desc: { kind: "number" } };
       }
+      if (ts.isIdentifier(expr.expression) && localEnums.has(expr.expression.text)) {
+        const enumInfo = localEnums.get(expr.expression.text);
+        const memberVal = enumInfo.members.get(prop);
+        if (!memberVal) {
+          throw makeDiagnostic(ts, sf, relPath, expr, "UNKNOWN_ENUM_MEMBER", `枚举 "${expr.expression.text}" 不存在成员 "${prop}"`, "请检查枚举成员名");
+        }
+        if (memberVal.kind === "string") {
+          return { code: obf.emitObfString(memberVal.value), desc: { kind: "string" } };
+        }
+        return { code: numberLiteral(memberVal.value), desc: { kind: "number" } };
+      }
+      if (ts.isIdentifier(expr.expression) && VECTOR_STATIC_CONST_CODE[expr.expression.text] && VECTOR_STATIC_CONST_CODE[expr.expression.text][prop]) {
+        const sName = expr.expression.text;
+        return {
+          code: VECTOR_STATIC_CONST_CODE[sName][prop],
+          desc: { kind: "struct", structName: sName },
+        };
+      }
 
       const target = compileMethodOrInitExpr(expr.expression, scopeStack);
+      if (target.desc.kind === "user_this") {
+        const ufld = target.desc.classInfo.fields.get(prop);
+        if (!ufld) {
+          throw makeDiagnostic(ts, sf, relPath, expr, "UNKNOWN_HELPER_FIELD", `访问了辅助类 "${target.desc.classInfo.className}" 未声明字段 this.${prop}`, "请在辅助类中显式声明字段");
+        }
+        return { code: `this->${ufld.cppField}`, desc: ufld.typeDesc };
+      }
+      if (target.desc.kind === "user_class") {
+        const ucls = target.desc.classInfo || localUserClasses.get(target.desc.className);
+        const ufld = ucls && ucls.fields.get(prop);
+        if (!ufld) {
+          throw makeDiagnostic(ts, sf, relPath, expr, "UNKNOWN_USER_CLASS_FIELD", `访问了 "${target.desc.className}" 未声明字段 .${prop}`, "请在类中显式声明该字段");
+        }
+        return { code: `(${target.code})->${ufld.cppField}`, desc: ufld.typeDesc };
+      }
+      if (target.desc.kind === "map" && prop === "size") {
+        return { code: `gtx_map_size(${target.code})`, desc: { kind: "number" } };
+      }
+      if (target.desc.kind === "set" && prop === "size") {
+        return { code: `gtx_set_size(${target.code})`, desc: { kind: "number" } };
+      }
       if (target.desc.kind === "this") {
         const fld = fields.get(prop);
         if (!fld) {
@@ -1250,6 +1768,8 @@ function inspectAndCompileGdClassFile({
     if (compiled.desc.kind === "number") return `gtx_truthy_num(${compiled.code})`;
     if (compiled.desc.kind === "string") return `(!(${compiled.code}).is_empty())`;
     if (compiled.desc.kind === "object") return `((${compiled.code}).id != 0)`;
+    if (compiled.desc.kind === "user_class") return `((${compiled.code}) != nullptr)`;
+    if (compiled.desc.kind === "map" || compiled.desc.kind === "set") return `((${compiled.code}) != nullptr)`;
     if (compiled.desc.kind === "null") return "false";
     return `static_cast<bool>(${compiled.code})`;
   }
@@ -1350,6 +1870,9 @@ function inspectAndCompileGdClassFile({
         if (lhs.desc.kind === "object" && rhs.desc.kind === "null") {
           return { code: `(${lhs.code} = GtxAotObj())`, desc: lhs.desc };
         }
+        if (lhs.desc.kind === "user_class" && rhs.desc.kind === "null") {
+          return { code: `(${lhs.code} = nullptr)`, desc: lhs.desc };
+        }
         return { code: `(${lhs.code} = ${rhs.code})`, desc: lhs.desc };
       }
       if (op === ts.SyntaxKind.PlusEqualsToken && lhs.desc.kind === "string") {
@@ -1362,6 +1885,26 @@ function inspectAndCompileGdClassFile({
       return { code: `(${lhs.code} ${cppOp} ${coerceToNumberCode(rhs)})`, desc: { kind: "number" } };
     }
 
+    // Special-case `map.get(key) ?? fallbackValue` before standalone compiling `map.get(key)` (100% JS-exact zero-undefined Map lookup!)
+    if (
+      op === ts.SyntaxKind.QuestionQuestionToken &&
+      ts.isCallExpression(expr.left) &&
+      ts.isPropertyAccessExpression(expr.left.expression) &&
+      expr.left.expression.name.text === "get" &&
+      expr.left.arguments.length === 1
+    ) {
+      const candRecv = compileMethodOrInitExpr(expr.left.expression.expression, scopeStack);
+      if (candRecv.desc.kind === "map") {
+        const keyCompiled = compileMethodOrInitExpr(expr.left.arguments[0], scopeStack, candRecv.desc.keyType);
+        const fbCompiled = compileMethodOrInitExpr(expr.right, scopeStack, candRecv.desc.valueType);
+        const cppValT = cppTypeForDescriptor(candRecv.desc.valueType);
+        return {
+          code: `gtx_map_get_or(${candRecv.code}, ${keyCompiled.code}, [&]() -> ${cppValT} { return ${fbCompiled.code}; })`,
+          desc: candRecv.desc.valueType,
+        };
+      }
+    }
+
     const left = compileMethodOrInitExpr(expr.left, scopeStack);
     const right = compileMethodOrInitExpr(expr.right, scopeStack);
 
@@ -1372,12 +1915,14 @@ function inspectAndCompileGdClassFile({
         return { code: `((void)(${left.code}), (${right.code}))`, desc: right.desc };
       }
       if (op === ts.SyntaxKind.QuestionQuestionToken && ["number", "boolean", "string"].includes(kind)) return left;
-      if (!["number", "boolean", "string", "object"].includes(kind) || right.desc.kind !== kind) {
+      if (!["number", "boolean", "string", "object", "user_class"].includes(kind) || right.desc.kind !== kind) {
         throw makeDiagnostic(ts, sf, relPath, expr, "LOGICAL_OPERAND_TYPES",
           "短路结果无法用单一原生类型表示", "保留 V8 操作数语义");
       }
       const truthy = coerceToBoolCode({ code: "lhs", desc: left.desc });
-      const test = op === ts.SyntaxKind.QuestionQuestionToken ? "lhs.id != 0" : truthy;
+      const test = op === ts.SyntaxKind.QuestionQuestionToken
+        ? (kind === "user_class" ? "lhs != nullptr" : "lhs.id != 0")
+        : truthy;
       const value = op === ts.SyntaxKind.AmpersandAmpersandToken ? `(${right.code}) : lhs` : `lhs : (${right.code})`;
       const result = kind === "object" ? { ...left.desc, owner: left.desc.owner && right.desc.owner } : left.desc;
       return { code: `([&]() { const auto lhs = (${left.code}); return (${test}) ? ${value}; }())`, desc: result };
@@ -1392,6 +1937,12 @@ function inspectAndCompileGdClassFile({
     ) {
       const isNeg =
         op === ts.SyntaxKind.ExclamationEqualsEqualsToken || op === ts.SyntaxKind.ExclamationEqualsToken;
+      if (left.desc.kind === "user_class" && right.desc.kind === "null") {
+        return { code: isNeg ? `((${left.code}) != nullptr)` : `((${left.code}) == nullptr)`, desc: { kind: "boolean" } };
+      }
+      if (left.desc.kind === "null" && right.desc.kind === "user_class") {
+        return { code: isNeg ? `((${right.code}) != nullptr)` : `((${right.code}) == nullptr)`, desc: { kind: "boolean" } };
+      }
       if (left.desc.kind === "object" && right.desc.kind === "null") {
         return { code: isNeg ? `(${left.code}).is_valid()` : `(!(${left.code}).is_valid())`, desc: { kind: "boolean" } };
       }
@@ -1530,6 +2081,18 @@ function inspectAndCompileGdClassFile({
         const a0 = compileMethodOrInitExpr(args[0], scopeStack);
         return { code: coerceToBoolCode(a0), desc: { kind: "boolean" } };
       }
+      if (localFunctions.has(fnName)) {
+        const fnSpec = localFunctions.get(fnName);
+        const callArgs = fnSpec.params.map((p, idx) => {
+          if (idx < args.length) return compileMethodOrInitExpr(args[idx], scopeStack, p.typeDesc).code;
+          if (p.defaultNode) return compileMethodOrInitExpr(p.defaultNode, [new Map()], p.typeDesc).code;
+          return `${cppTypeForDescriptor(p.typeDesc)}{}`;
+        });
+        return {
+          code: `${fnSpec.cppFnName}(${callArgs.join(", ")})`,
+          desc: fnSpec.returnDesc,
+        };
+      }
       if (importedPureAotFns.has(fnName)) {
         const aotEntry = importedPureAotFns.get(fnName);
         const compiledArgs = args.map((a) => compileMethodOrInitExpr(a, scopeStack));
@@ -1617,6 +2180,30 @@ function inspectAndCompileGdClassFile({
             acc = `${fn}(${acc}, ${numArgs[i]})`;
           }
           return { code: acc, desc: { kind: "number" } };
+        }
+      }
+
+      // Godot Singletons: Time / Input / Engine
+      if (ts.isIdentifier(recvExpr) && recvExpr.text === "Time") {
+        if (mname === "getTicksMsec" || mname === "get_ticks_msec") {
+          return { code: "static_cast<double>(::godot::Time::get_singleton()->get_ticks_msec())", desc: { kind: "number" } };
+        }
+        if (mname === "getTicksUsec" || mname === "get_ticks_usec") {
+          return { code: "static_cast<double>(::godot::Time::get_singleton()->get_ticks_usec())", desc: { kind: "number" } };
+        }
+      }
+      if (ts.isIdentifier(recvExpr) && recvExpr.text === "Input" && args.length >= 1) {
+        if (mname === "isActionPressed" || mname === "is_action_pressed") {
+          const act = coerceToGodotStringCode(compileMethodOrInitExpr(args[0], scopeStack));
+          return { code: `(::godot::Input::get_singleton() != nullptr && ::godot::Input::get_singleton()->is_action_pressed(::godot::StringName(${act})))`, desc: { kind: "boolean" } };
+        }
+        if (mname === "isActionJustPressed" || mname === "is_action_just_pressed") {
+          const act = coerceToGodotStringCode(compileMethodOrInitExpr(args[0], scopeStack));
+          return { code: `(::godot::Input::get_singleton() != nullptr && ::godot::Input::get_singleton()->is_action_just_pressed(::godot::StringName(${act})))`, desc: { kind: "boolean" } };
+        }
+        if (mname === "isActionJustReleased" || mname === "is_action_just_released") {
+          const act = coerceToGodotStringCode(compileMethodOrInitExpr(args[0], scopeStack));
+          return { code: `(::godot::Input::get_singleton() != nullptr && ::godot::Input::get_singleton()->is_action_just_released(::godot::StringName(${act})))`, desc: { kind: "boolean" } };
         }
       }
 
@@ -1767,7 +2354,93 @@ function inspectAndCompileGdClassFile({
         }
       }
 
-      // Built-in Array methods: push, pop
+      // Calls on helper class `this.*`
+      if (recv.desc.kind === "user_this") {
+        const um = recv.desc.classInfo.methods.get(mname);
+        if (!um) {
+          throw makeDiagnostic(ts, sf, relPath, expr, "UNKNOWN_HELPER_THIS_METHOD", `辅助类 "${recv.desc.classInfo.className}" 未声明方法 this.${mname}()`, "请在辅助类中显式声明该方法");
+        }
+        const callArgs = um.params.map((p, idx) => {
+          if (idx < args.length) return compileMethodOrInitExpr(args[idx], scopeStack, p.typeDesc).code;
+          if (p.defaultNode) return compileMethodOrInitExpr(p.defaultNode, [new Map()], p.typeDesc).code;
+          return `${cppTypeForDescriptor(p.typeDesc)}{}`;
+        });
+        return { code: `this->${um.cppMethod}(${callArgs.join(", ")})`, desc: um.returnDesc };
+      }
+
+      // Calls on helper data class instance `obj.method(...)`
+      if (recv.desc.kind === "user_class") {
+        const ucls = recv.desc.classInfo || localUserClasses.get(recv.desc.className);
+        const um = ucls && ucls.methods.get(mname);
+        if (!um) {
+          throw makeDiagnostic(ts, sf, relPath, expr, "UNKNOWN_USER_CLASS_METHOD", `辅助类 "${recv.desc.className}" 未声明方法 .${mname}()`, "请在类中显式声明该同步方法");
+        }
+        const callArgs = um.params.map((p, idx) => {
+          if (idx < args.length) return compileMethodOrInitExpr(args[idx], scopeStack, p.typeDesc).code;
+          if (p.defaultNode) return compileMethodOrInitExpr(p.defaultNode, [new Map()], p.typeDesc).code;
+          return `${cppTypeForDescriptor(p.typeDesc)}{}`;
+        });
+        return { code: `(${recv.code})->${um.cppMethod}(${callArgs.join(", ")})`, desc: um.returnDesc };
+      }
+
+      // Built-in Vector2 / Vector3 / Vector4 / Color value methods
+      if (recv.desc.kind === "struct") {
+        const compiledStructArgs = args.map((a) => compileMethodOrInitExpr(a, scopeStack));
+        const structCall = tryCompileStructMethodCall(recv.desc.structName, recv.code, mname, compiledStructArgs, coerceToNumberCode);
+        if (structCall) return structCall;
+      }
+
+      // Built-in Map<K, V> methods
+      if (recv.desc.kind === "map") {
+        if (mname === "set" && args.length >= 2) {
+          const k = compileMethodOrInitExpr(args[0], scopeStack, recv.desc.keyType);
+          const v = compileMethodOrInitExpr(args[1], scopeStack, recv.desc.valueType);
+          return { code: `gtx_map_set(${recv.code}, ${k.code}, ${v.code})`, desc: recv.desc };
+        }
+        if (mname === "has" && args.length >= 1) {
+          const k = compileMethodOrInitExpr(args[0], scopeStack, recv.desc.keyType);
+          return { code: `gtx_map_has(${recv.code}, ${k.code})`, desc: { kind: "boolean" } };
+        }
+        if (mname === "delete" && args.length >= 1) {
+          const k = compileMethodOrInitExpr(args[0], scopeStack, recv.desc.keyType);
+          return { code: `gtx_map_del(${recv.code}, ${k.code})`, desc: { kind: "boolean" } };
+        }
+        if (mname === "clear") {
+          return { code: `gtx_map_clear(${recv.code})`, desc: { kind: "void" } };
+        }
+        if (mname === "get") {
+          throw makeDiagnostic(
+            ts,
+            sf,
+            relPath,
+            expr,
+            "MAP_GET_REQUIRES_NULLISH_FALLBACK",
+            `单独调用 Map.get(key) 可能产生 undefined (${expr.getText(sf)})`,
+            `请写为 (map.get(key) ?? 默认值) 以编译为零开销 C++20 哈希查找`,
+          );
+        }
+      }
+
+      // Built-in Set<T> methods
+      if (recv.desc.kind === "set") {
+        if (mname === "add" && args.length >= 1) {
+          const v = compileMethodOrInitExpr(args[0], scopeStack, recv.desc.elementType);
+          return { code: `gtx_set_add(${recv.code}, ${v.code})`, desc: recv.desc };
+        }
+        if (mname === "has" && args.length >= 1) {
+          const v = compileMethodOrInitExpr(args[0], scopeStack, recv.desc.elementType);
+          return { code: `gtx_set_has(${recv.code}, ${v.code})`, desc: { kind: "boolean" } };
+        }
+        if (mname === "delete" && args.length >= 1) {
+          const v = compileMethodOrInitExpr(args[0], scopeStack, recv.desc.elementType);
+          return { code: `gtx_set_del(${recv.code}, ${v.code})`, desc: { kind: "boolean" } };
+        }
+        if (mname === "clear") {
+          return { code: `gtx_set_clear(${recv.code})`, desc: { kind: "void" } };
+        }
+      }
+
+      // Built-in Array methods: push, pop, includes, indexOf
       if (recv.desc.kind === "array") {
         if (mname === "push" && args.length >= 1) {
           const item = compileMethodOrInitExpr(args[0], scopeStack, recv.desc.elementType);
@@ -1775,6 +2448,14 @@ function inspectAndCompileGdClassFile({
         }
         if (mname === "pop") {
           return { code: `gtx_vec_pop(${recv.code})`, desc: recv.desc.elementType };
+        }
+        if (mname === "includes" && args.length >= 1) {
+          const item = compileMethodOrInitExpr(args[0], scopeStack, recv.desc.elementType);
+          return { code: `gtx_vec_includes(${recv.code}, ${item.code})`, desc: { kind: "boolean" } };
+        }
+        if (mname === "indexOf" && args.length >= 1) {
+          const item = compileMethodOrInitExpr(args[0], scopeStack, recv.desc.elementType);
+          return { code: `gtx_vec_index_of(${recv.code}, ${item.code})`, desc: { kind: "number" } };
         }
       }
 
@@ -1819,7 +2500,7 @@ function inspectAndCompileGdClassFile({
         if (!ts.isIdentifier(decl.name)) {
           throw makeDiagnostic(ts, sf, relPath, decl, "DESTRUCTURING_BINDING", "不支持动态解构变量声明", "请改为具名强类型变量声明");
         }
-        let typeDesc = classifyTsTypeNodeOrChecker(ts, checker, registry, decl.type, decl.initializer || decl);
+        let typeDesc = classifyTsTypeNodeOrChecker(ts, checker, registry, decl.type, decl.initializer || decl, staticEnv);
         let initCompiled = null;
         if (decl.initializer) {
           initCompiled = compileMethodOrInitExpr(decl.initializer, scopeStack, typeDesc && !typeDesc.dynamic ? typeDesc : null);
@@ -1845,7 +2526,9 @@ function inspectAndCompileGdClassFile({
           out.push(`${indent}const int32_t ${cppVar} = 0; (void)${cppVar};`);
         } else {
           const cppT = cppTypeForDescriptor(typeDesc);
-          const initCode = initCompiled ? initCompiled.code : `${cppT}{}`;
+          const initCode = initCompiled
+            ? (typeDesc.kind === "user_class" && initCompiled.desc.kind === "null" ? "nullptr" : initCompiled.code)
+            : `${cppT}{}`;
           out.push(`${indent}${cppT} ${cppVar} = ${initCode};`);
         }
       }
@@ -1883,16 +2566,80 @@ function inspectAndCompileGdClassFile({
       }
       return res;
     }
-    if (ts.isWhileStatement(st)) {
-      const cond = compileMethodOrInitExpr(st.expression, scopeStack);
+    if (ts.isDoStatement(st)) {
+      activeSwitchEndLabels.push(null); // inner loop owns `break;` directly
       scopeStack.push(new Map());
       const bodyLines = ts.isBlock(st.statement)
         ? compileStatementList(st.statement.statements, scopeStack, currentMethodReturnDesc, `${indent}  `)
         : compileStatement(st.statement, scopeStack, currentMethodReturnDesc, `${indent}  `);
       scopeStack.pop();
+      activeSwitchEndLabels.pop();
+      const cond = compileMethodOrInitExpr(st.expression, scopeStack);
+      return [`${indent}do {`, ...bodyLines, `${indent}} while (${coerceToBoolCode(cond)});`];
+    }
+    if (ts.isWhileStatement(st)) {
+      const cond = compileMethodOrInitExpr(st.expression, scopeStack);
+      activeSwitchEndLabels.push(null);
+      scopeStack.push(new Map());
+      const bodyLines = ts.isBlock(st.statement)
+        ? compileStatementList(st.statement.statements, scopeStack, currentMethodReturnDesc, `${indent}  `)
+        : compileStatement(st.statement, scopeStack, currentMethodReturnDesc, `${indent}  `);
+      scopeStack.pop();
+      activeSwitchEndLabels.pop();
       return [`${indent}while (${coerceToBoolCode(cond)}) {`, ...bodyLines, `${indent}}`];
     }
+    if (ts.isForOfStatement(st)) {
+      if (st.awaitModifier || !ts.isVariableDeclarationList(st.initializer) || st.initializer.declarations.length !== 1) {
+        throw makeDiagnostic(ts, sf, relPath, st, "UNSUPPORTED_FOR_OF", "不支持 for await...of 或复杂 for...of 绑定", "请使用标准 for (const item of list)");
+      }
+      const vDecl = st.initializer.declarations[0];
+      if (!ts.isIdentifier(vDecl.name)) {
+        throw makeDiagnostic(ts, sf, relPath, vDecl, "DESTRUCTURING_FOR_OF", "不支持 for...of 解构绑定", "请使用具名循环变量");
+      }
+      const iterExpr = compileMethodOrInitExpr(st.expression, scopeStack);
+      let elemDesc = null;
+      let rangeCode = "";
+      if (iterExpr.desc.kind === "array") {
+        elemDesc = iterExpr.desc.elementType;
+        rangeCode = iterExpr.code;
+      } else if (iterExpr.desc.kind === "set") {
+        elemDesc = iterExpr.desc.elementType;
+        rangeCode = `(*(${iterExpr.code}))`;
+      } else {
+        throw makeDiagnostic(ts, sf, relPath, st.expression, "UNSUPPORTED_FOR_OF_TARGET", "for...of 仅支持强类型数组 T[] 或 Set<T>", "请对强类型数组或 Set 使用 for...of");
+      }
+      const cppElemVar = obf.nextIdent("_it");
+      const cppRangeHold = obf.nextIdent("_rng");
+      activeSwitchEndLabels.push(null);
+      scopeStack.push(new Map([[vDecl.name.text, { cppVar: cppElemVar, typeDesc: elemDesc }]]));
+      const bodyLines = ts.isBlock(st.statement)
+        ? compileStatementList(st.statement.statements, scopeStack, currentMethodReturnDesc, `${indent}    `)
+        : compileStatement(st.statement, scopeStack, currentMethodReturnDesc, `${indent}    `);
+      scopeStack.pop();
+      activeSwitchEndLabels.pop();
+      if (iterExpr.desc.kind === "set") {
+        return [
+          `${indent}{`,
+          `${indent}  const auto ${cppRangeHold} = (${iterExpr.code});`,
+          `${indent}  if (${cppRangeHold}) {`,
+          `${indent}    for (${cppTypeForDescriptor(elemDesc)} ${cppElemVar} : *${cppRangeHold}) {`,
+          ...bodyLines,
+          `${indent}    }`,
+          `${indent}  }`,
+          `${indent}}`,
+        ];
+      }
+      return [
+        `${indent}{`,
+        `${indent}  const auto &${cppRangeHold} = (${rangeCode});`,
+        `${indent}  for (${cppTypeForDescriptor(elemDesc)} ${cppElemVar} : ${cppRangeHold}) {`,
+        ...bodyLines,
+        `${indent}  }`,
+        `${indent}}`,
+      ];
+    }
     if (ts.isForStatement(st)) {
+      activeSwitchEndLabels.push(null);
       scopeStack.push(new Map());
       const out = [`${indent}{`];
       if (st.initializer) {
@@ -1919,9 +2666,80 @@ function inspectAndCompileGdClassFile({
         : compileStatement(st.statement, scopeStack, currentMethodReturnDesc, `${indent}    `);
       out.push(`${indent}  for (; ${condCode}; ${incCode}) {`, ...bodyLines, `${indent}  }`, `${indent}}`);
       scopeStack.pop();
+      activeSwitchEndLabels.pop();
       return out;
     }
-    if (ts.isBreakStatement(st)) return [`${indent}break;`];
+    if (ts.isSwitchStatement(st)) {
+      const disc = compileMethodOrInitExpr(st.expression, scopeStack);
+      if (!["number", "string", "boolean"].includes(disc.desc.kind)) {
+        throw makeDiagnostic(ts, sf, relPath, st.expression, "UNSUPPORTED_SWITCH_TYPE", "switch 判别式仅支持数值、枚举、字符串或布尔值", "请对标量或枚举类型使用 switch");
+      }
+      const discVar = obf.nextIdent("_sw");
+      const endLabel = obf.nextIdent("_sw_end");
+      // Group consecutive empty case labels (`case A: case B: { ... break; }`) and ensure non-empty cases terminate with break/return/continue
+      const groups = [];
+      let pendingTests = [];
+      let defaultStmts = null;
+      const clauses = st.caseBlock.clauses;
+      for (let ci = 0; ci < clauses.length; ci += 1) {
+        const cl = clauses[ci];
+        if (ts.isCaseClause(cl)) {
+          const cExpr = compileMethodOrInitExpr(cl.expression, scopeStack, disc.desc);
+          pendingTests.push(`(${discVar} == (${cExpr.code}))`);
+          if (cl.statements.length === 0) continue;
+          const lastStmt = cl.statements[cl.statements.length - 1];
+          const unwrappedLast = ts.isBlock(lastStmt) && lastStmt.statements.length > 0
+            ? lastStmt.statements[lastStmt.statements.length - 1]
+            : lastStmt;
+          const terminates =
+            ci === clauses.length - 1 ||
+            ts.isBreakStatement(unwrappedLast) ||
+            ts.isReturnStatement(unwrappedLast) ||
+            ts.isContinueStatement(unwrappedLast);
+          if (!terminates) {
+            throw makeDiagnostic(ts, sf, relPath, cl, "SWITCH_NON_EMPTY_FALLTHROUGH", "非空 switch case 分支存在隐式穿透 (fallthrough)", "请在非空 case 末尾显式添加 break 或 return");
+          }
+          groups.push({ tests: pendingTests, statements: cl.statements });
+          pendingTests = [];
+        } else {
+          if (pendingTests.length > 0) {
+            throw makeDiagnostic(ts, sf, relPath, cl, "SWITCH_CASE_INTO_DEFAULT", "空 case 标签穿透至 default 分支", "请为 case 分支提供独立语句块或合并进 default");
+          }
+          defaultStmts = cl.statements;
+        }
+      }
+      activeSwitchEndLabels.push(endLabel);
+      const out = [`${indent}{`, `${indent}  const ${cppTypeForDescriptor(disc.desc)} ${discVar} = (${disc.code});`];
+      groups.forEach((grp, idx) => {
+        scopeStack.push(new Map());
+        const body = compileStatementList(grp.statements, scopeStack, currentMethodReturnDesc, `${indent}    `);
+        scopeStack.pop();
+        const head = idx === 0 ? "if" : "} else if";
+        out.push(`${indent}  ${head} (${grp.tests.join(" || ")}) {`, ...body);
+      });
+      if (defaultStmts && defaultStmts.length > 0) {
+        scopeStack.push(new Map());
+        const defBody = compileStatementList(defaultStmts, scopeStack, currentMethodReturnDesc, `${indent}    `);
+        scopeStack.pop();
+        if (groups.length > 0) {
+          out.push(`${indent}  } else {`, ...defBody, `${indent}  }`);
+        } else {
+          out.push(...defBody);
+        }
+      } else if (groups.length > 0) {
+        out.push(`${indent}  }`);
+      }
+      out.push(`${indent}  ${endLabel}:;`, `${indent}}`);
+      activeSwitchEndLabels.pop();
+      return out;
+    }
+    if (ts.isBreakStatement(st)) {
+      const topSwitchLabel = activeSwitchEndLabels.length > 0 ? activeSwitchEndLabels[activeSwitchEndLabels.length - 1] : null;
+      if (topSwitchLabel) {
+        return [`${indent}goto ${topSwitchLabel};`];
+      }
+      return [`${indent}break;`];
+    }
     if (ts.isContinueStatement(st)) return [`${indent}continue;`];
 
     throw makeDiagnostic(
@@ -1936,6 +2754,122 @@ function inspectAndCompileGdClassFile({
   }
 
   try {
+    const helperCppLines = [];
+    // 1. Emit same-file helper data classes (`struct GtxUsrCls_xxx`)
+    for (const ucls of localUserClasses.values()) {
+      if (!ucls.decl || ucls.decl.getSourceFile() !== sf) continue; // imported from another module
+      const prevThisCtx = activeThisContext;
+      activeThisContext = { kind: "user_class", classInfo: ucls };
+      const uFieldLines = [];
+      const uDefaultInitLines = [];
+      for (const uf of ucls.fields.values()) {
+        const cppT = cppTypeForDescriptor(uf.typeDesc);
+        uFieldLines.push(`  ${cppT} ${uf.cppField}{};`);
+        if (uf.initNode) {
+          const ci = compileMethodOrInitExpr(uf.initNode, [new Map()], uf.typeDesc);
+          uDefaultInitLines.push(`    this->${uf.cppField} = ${uf.typeDesc.kind === "user_class" && ci.desc.kind === "null" ? "nullptr" : ci.code};`);
+        }
+      }
+      const uCtorSig = ucls.ctorParams.map((cp) => `${cppTypeForDescriptor(cp.typeDesc)} ${cp.cppParam}`);
+      const uCtorBody = [...uDefaultInitLines];
+      const ctorScope = new Map();
+      for (const cp of ucls.ctorParams) {
+        ctorScope.set(cp.name, { cppVar: cp.cppParam, typeDesc: cp.typeDesc });
+        if (cp.isParamProp && ucls.fields.has(cp.name)) {
+          uCtorBody.push(`    this->${ucls.fields.get(cp.name).cppField} = ${cp.cppParam};`);
+        }
+      }
+      if (ucls.ctorDecl && ucls.ctorDecl.body) {
+        uCtorBody.push(...compileStatementList(ucls.ctorDecl.body.statements, [ctorScope], { kind: "void" }, "    "));
+      }
+      const uMethodLines = [];
+      for (const um of ucls.methods.values()) {
+        const mScope = new Map();
+        const mSig = um.params.map((p) => {
+          mScope.set(p.name, { cppVar: p.cppParam, typeDesc: p.typeDesc });
+          return `${cppTypeForDescriptor(p.typeDesc)} ${p.cppParam}`;
+        });
+        entryConstants = containsLoop(um.decl.body) ? new Map() : null;
+        const mBody = compileStatementList(um.decl.body.statements, [mScope], um.returnDesc, "    ");
+        const hoistedConsts = entryConstants
+          ? Array.from(entryConstants, ([value, name]) => `    const double ${name} = ${obf.emitObfNumber(value)};`)
+          : [];
+        entryConstants = null;
+        uMethodLines.push(
+          `  ${cppTypeForDescriptor(um.returnDesc)} ${um.cppMethod}(${mSig.join(", ")}) noexcept {`,
+          ...hoistedConsts,
+          ...mBody,
+          ...(um.returnDesc.kind === "void" ? [] : [`    return ${cppTypeForDescriptor(um.returnDesc)}{};`]),
+          `  }`,
+        );
+      }
+      activeThisContext = prevThisCtx;
+      helperCppLines.push(
+        `struct ${ucls.cppStructName} final {`,
+        ...uFieldLines,
+        `  ${ucls.ctorParams.length === 1 ? "explicit " : ""}${ucls.cppStructName}(${uCtorSig.join(", ")}) noexcept {`,
+        ...uCtorBody,
+        `  }`,
+        ...uMethodLines,
+        `};`,
+      );
+    }
+
+    // 2. Emit same-file standalone helper functions
+    for (const fnSpec of localFunctions.values()) {
+      if (!fnSpec.decl || fnSpec.decl.getSourceFile() !== sf) continue; // imported from another module
+      const prevThisCtx = activeThisContext;
+      activeThisContext = { kind: "none" };
+      const fScope = new Map();
+      const fSig = fnSpec.params.map((p) => {
+        fScope.set(p.name, { cppVar: p.cppParam, typeDesc: p.typeDesc });
+        return `${cppTypeForDescriptor(p.typeDesc)} ${p.cppParam}`;
+      });
+      entryConstants = containsLoop(fnSpec.decl.body) ? new Map() : null;
+      const fBody = compileStatementList(fnSpec.decl.body.statements, [fScope], fnSpec.returnDesc, "  ");
+      const hoistedConsts = entryConstants
+        ? Array.from(entryConstants, ([value, name]) => `  const double ${name} = ${obf.emitObfNumber(value)};`)
+        : [];
+      entryConstants = null;
+      activeThisContext = prevThisCtx;
+      helperCppLines.push(
+        `inline ${cppTypeForDescriptor(fnSpec.returnDesc)} ${fnSpec.cppFnName}(${fSig.join(", ")}) noexcept {`,
+        ...hoistedConsts,
+        ...fBody,
+        ...(fnSpec.returnDesc.kind === "void" ? [] : [`  return ${cppTypeForDescriptor(fnSpec.returnDesc)}{};`]),
+        `}`,
+      );
+    }
+
+    if (helperModuleMode) {
+      const totalExported =
+        exportedEnums.size + exportedConsts.size + exportedUserClasses.size + exportedFunctions.size;
+      if (totalExported === 0) {
+        return {
+          eligible: false,
+          isGdClass: false,
+          diagnostics: [
+            makeDiagnostic(ts, sf, relPath, sf, "EMPTY_HELPER_EXPORTS", "模块未导出任何静态强类型符号", "保留 V8 模块执行"),
+          ],
+        };
+      }
+      return {
+        eligible: true,
+        isGdClass: false,
+        isHelperModule: true,
+        cppHelperLines: helperCppLines,
+        engineClasses,
+        exports: {
+          enums: exportedEnums,
+          consts: exportedConsts,
+          userClasses: exportedUserClasses,
+          functions: exportedFunctions,
+        },
+        exportedSymbolCount: totalExported,
+        diagnostics: [],
+      };
+    }
+
     const fieldLines = [];
     const ctorInitLines = [];
     for (const fld of fields.values()) {
@@ -1945,6 +2879,8 @@ function inspectAndCompileGdClassFile({
         const compiledInit = compileMethodOrInitExpr(fld.initNode, [new Map()], fld.typeDesc);
         if (fld.typeDesc.kind === "object" && compiledInit.desc.kind === "null") {
           ctorInitLines.push(`    this->${fld.cppField} = GtxAotObj();`);
+        } else if (fld.typeDesc.kind === "user_class" && compiledInit.desc.kind === "null") {
+          ctorInitLines.push(`    this->${fld.cppField} = nullptr;`);
         } else {
           ctorInitLines.push(`    this->${fld.cppField} = ${compiledInit.code};`);
         }
@@ -2041,6 +2977,7 @@ function inspectAndCompileGdClassFile({
 
     const vtableName = obf.nextIdent("kVt");
     const cppStructLines = [
+      ...helperCppLines,
       `struct ${cppStructName} final {`,
       `  ::godot::Object *owner_ = nullptr;`,
       `  GtxInputEdgeState _input_facade{};`,
@@ -2122,20 +3059,20 @@ function inspectAndCompileGdClassFile({
   } catch (diagOrErr) {
     if (diagOrErr && diagOrErr.code && diagOrErr.reason) {
       diagnostics.push(diagOrErr);
-      return { eligible: false, isGdClass: true, authoringMeta, diagnostics };
+      return { eligible: false, isGdClass: !helperModuleMode, authoringMeta, diagnostics };
     }
     diagnostics.push(
       makeDiagnostic(
         ts,
         sf,
         relPath,
-        targetClassDecl,
+        targetClassDecl || sf,
         "AOT_CODEGEN_FALLBACK",
         `C++20 代码生成回退：${diagOrErr && diagOrErr.message ? diagOrErr.message : String(diagOrErr)}`,
         `该脚本已安全自动回退至 V8 字节码管线`,
       ),
     );
-    return { eligible: false, isGdClass: true, authoringMeta, diagnostics };
+    return { eligible: false, isGdClass: !helperModuleMode, authoringMeta, diagnostics };
   }
 }
 
@@ -2173,6 +3110,7 @@ function buildGdClassRuntimePreambleCpp(maskKey64) {
     "#include <limits>",
     "#include <new>",
     "#include <vector>",
+    buildTs2CppV2ContainersPreambleCpp(),
     "",
     "namespace {",
     `static volatile uint64_t g_gtx_cls_const_key = ${formatHexU64(maskKey64)};`,
@@ -2416,15 +3354,26 @@ function buildGdClassRuntimePreambleCpp(maskKey64) {
 }
 
 function renderAotAuditReportMarkdown(report) {
+  const helperCount = Number(report.summary.promotedHelperModuleCount || 0);
+  const locLine =
+    typeof report.summary.locCoveragePercent === "number"
+      ? `- **有效业务代码行 (LOC) 机器码覆盖率**：**\`${report.summary.locCoveragePercent}%\`**（\`${report.summary.promotedCpp20Loc || 0}\` / \`${report.summary.totalActiveLoc || 0}\` 行）`
+      : null;
+  const securityLine =
+    typeof report.summary.shuffledEngineMethodSlotCount === "number" && report.summary.shuffledEngineMethodSlotCount > 0
+      ? `- **二进制去名化与反切片防护**：已启用单包随机洗牌裸 \`ptrcall\` 槽位（\`${report.summary.shuffledEngineMethodSlotCount}\` 个引擎方法槽位 / \`${report.summary.shuffledEngineClassSlotCount || 0}\` 个引擎类标签，\`.rdata\` 零明文 API 名）+ \`${report.summary.cppShardCount || 1}\` 个匿名 C++20 编译单元分片`
+      : null;
   const lines = [
     "# GodotTSX C++20 原生机器码晋升与动态写法审计报告",
     "",
     `- **项目路径**：\`${report.projectDir}\``,
     `- **审计时间**：\`${report.generatedAt}\``,
     `- **参与构建业务脚本总数**：\`${report.summary.activeScriptCount}\``,
-    `- **自动晋升 C++20 原生机器码**：\`${report.summary.promotedCpp20Count}\`（纯函数模块 \`${report.summary.promotedFunctionModuleCount}\` 个，\`@gdclass\` 业务类 \`${report.summary.promotedGdClassCount}\` 个）`,
+    `- **自动晋升 C++20 原生机器码**：\`${report.summary.promotedCpp20Count}\`（纯函数模块 \`${report.summary.promotedFunctionModuleCount}\` 个，强类型辅助模块 \`${helperCount}\` 个，\`@gdclass\` 业务类 \`${report.summary.promotedGdClassCount}\` 个）`,
     `- **含动态写法回退 V8 字节码**：\`${report.summary.fallbackV8Count}\``,
     `- **C++20 原生化覆盖率**：**\`${report.summary.promotionRatePercent}%\`**`,
+    ...(locLine ? [locLine] : []),
+    ...(securityLine ? [securityLine] : []),
     `- **最终运行档位**：\`${report.summary.runtimeDeliveryTier}\``,
     "",
     "## 一、已自动晋升 C++20 机器码的脚本（零 `.v8bc` 字节码暴露）",
@@ -2436,16 +3385,39 @@ function renderAotAuditReportMarkdown(report) {
   } else {
     lines.push("| 脚本路径 | 晋升类型 | 详情 |", "| :--- | :--- | :--- |");
     for (const item of report.promotedScripts) {
-      const kindLabel = item.kind === "gdclass" ? "`@gdclass` 原生类" : "纯计算/工具模块";
-      const detail = item.kind === "gdclass"
-        ? `类名 \`${item.className}\`（${item.fieldCount} 字段 / ${item.methodCount} 方法 -> 64位哈希分发表）`
-        : `${item.exportedFunctionCount} 个导出函数 -> 多态白盒控制流平坦化`;
+      const kindLabel =
+        item.kind === "gdclass"
+          ? "`@gdclass` 原生类"
+          : item.kind === "helper_module"
+            ? "强类型辅助模块 (`enum`/`class`/`fn`)"
+            : "纯计算/工具模块";
+      const detail =
+        item.kind === "gdclass"
+          ? `类名 \`${item.className}\`（${item.fieldCount} 字段 / ${item.methodCount} 方法 -> 64位哈希分发表）`
+          : item.kind === "helper_module"
+            ? `${item.exportedSymbolCount || 0} 个导出强类型符号 -> C++20 原生内联结构体/函数`
+            : `${item.exportedFunctionCount} 个导出函数 -> 多态白盒控制流平坦化`;
       lines.push(`| \`${item.file}\` | ${kindLabel} | ${detail} |`);
     }
     lines.push("");
   }
 
-  lines.push("## 二、回退至 V8 字节码的脚本及动态写法改写建议", "");
+  if (Array.isArray(report.quickWinCandidates) && report.quickWinCandidates.length > 0) {
+    lines.push(
+      "## 二、高性价比去动态化晋升建议（改少量代码即可转入 C++20 机器码）",
+      "",
+      "| 优先顺序 | 脚本路径 | 代码行数 (LOC) | 待消除动态点数量 | 首要阻碍诊断码 | 一键晋升收益 |",
+      "| :--- | :--- | :--- | :--- | :--- | :--- |",
+    );
+    report.quickWinCandidates.forEach((cand, idx) => {
+      lines.push(
+        `| P${idx + 1} | \`${cand.file}\` | \`${cand.loc}\` | \`${cand.diagnosticCount}\` | \`${cand.primaryCode}\` | 消除后整包 LOC 机器码覆盖率预计提升 **\`+${cand.locGainPercent}%\`** |`,
+      );
+    });
+    lines.push("");
+  }
+
+  lines.push("## 三、回退至 V8 字节码的脚本及动态写法改写建议", "");
   if (report.fallbackScripts.length === 0) {
     lines.push(
       "> **100% 参与构建脚本均已符合强类型规范并编译进 `gd_native_core` 原生机器码，发版包内业务 `.v8bc` 字节码数量为 `0`！**",
@@ -2472,6 +3444,21 @@ function renderAotAuditReportMarkdown(report) {
   return lines.join("\n");
 }
 
+function resolveShuffledSlotPlaceholders(cppText, finalizedSlots) {
+  if (!finalizedSlots || !cppText) return cppText;
+  return cppText
+    .replace(/__GTX_MB_SLOT__(.+?)__END__/g, (_m, key) => {
+      const slot = finalizedSlots.methodSlotByKey.get(key);
+      if (slot === undefined) throw new Error(`未找到已注册的引擎方法槽位：${key}`);
+      return String(slot);
+    })
+    .replace(/__GTX_CLS_SLOT__(.+?)__END__/g, (_m, clsName) => {
+      const slot = finalizedSlots.classSlotByName.get(clsName);
+      if (slot === undefined) throw new Error(`未找到已注册的引擎类标签槽位：${clsName}`);
+      return String(slot);
+    });
+}
+
 function analyzeAndCompileProjectMonolithicAot({
   repoRoot,
   projectDir,
@@ -2479,6 +3466,9 @@ function analyzeAndCompileProjectMonolithicAot({
   allowedGdClassResSet = null,
   disableAot = false,
   disableGdClassAot = true,
+  shuffleEngineSlots = false,
+  slotShuffleSeed = null,
+  maxCppShards = 8,
   excludedModules = new Map(),
   pureAotHelpers,
 }) {
@@ -2591,48 +3581,136 @@ function analyzeAndCompileProjectMonolithicAot({
   }
 
   // Step 2: Inspect all remaining candidate files with full TypeScript Program + TypeChecker
+  const obf = createCpp20ObfEmitter(crypto.randomBytes(16), constUnmaskKeyBigInt);
+  const slotCollector = shuffleEngineSlots
+    ? createShuffledEngineSlotCollector(slotShuffleSeed || slotSeedBuffer)
+    : null;
+  const helperModuleExportsByRelPath = new Map();
+  const helperModuleSpecs = [];
+  const helperModuleFiles = [];
+  const failedHelperDiagnostics = new Map();
   const taintedRelPaths = new Set();
-  for (const f of remainingCandidateFiles) {
-    if (!f.parsedMeta || !f.parsedMeta.className) {
-      // Non-@gdclass file that failed pure-function AOT check is a dynamic helper/worker module
-      taintedRelPaths.add(f.relPath);
+
+  const isGdClassCandidate = (f) => Boolean(f.parsedMeta && f.parsedMeta.className && /@gdclass\b/.test(String(f.sourceText || "")));
+  const nonGdCandidates = remainingCandidateFiles.filter((f) => !isGdClassCandidate(f));
+  if (disableGdClassAot) {
+    for (const f of nonGdCandidates) taintedRelPaths.add(f.relPath);
+  } else {
+    // Iterative fixed-point pass so helper module A importing helper module B compiles B first!
+    const pendingHelpers = new Map();
+    for (const f of nonGdCandidates) {
+      if (excludedModules.has(f.relPath)) {
+        taintedRelPaths.add(f.relPath);
+      } else {
+        pendingHelpers.set(f.relPath, f);
+      }
+    }
+    let madeProgress = true;
+    while (madeProgress && pendingHelpers.size > 0) {
+      madeProgress = false;
+      for (const [rel, f] of Array.from(pendingHelpers.entries())) {
+        const absNorm = path.resolve(f.absPath || path.join(projectDir, f.relPath)).replace(/\\/g, "/");
+        const sf = program.getSourceFile(absNorm) ||
+          ts.createSourceFile(absNorm, f.sourceText, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
+        // Defer if this file imports another still-pending helper module
+        let waitingOnPeer = false;
+        for (const stmt of sf.statements) {
+          if (ts.isImportDeclaration(stmt) && ts.isStringLiteral(stmt.moduleSpecifier) && stmt.moduleSpecifier.text.startsWith(".")) {
+            let depRel = path.posix.normalize(path.posix.join(path.posix.dirname(rel), stmt.moduleSpecifier.text));
+            if (depRel.endsWith(".js")) depRel = `${depRel.slice(0, -3)}.ts`;
+            else if (!depRel.endsWith(".ts")) depRel = `${depRel}.ts`;
+            if (pendingHelpers.has(depRel) && depRel !== rel) {
+              waitingOnPeer = true;
+              break;
+            }
+          }
+        }
+        if (waitingOnPeer) continue;
+
+        const hRes = inspectAndCompileGdClassFile({
+          ts,
+          program,
+          checker,
+          registry,
+          projectDir,
+          fileInfo: f,
+          sf,
+          pureAotExportsByRelPath,
+          helperModuleExportsByRelPath,
+          taintedRelPaths,
+          obf,
+          shuffleEngineSlots,
+          slotCollector,
+          helperModuleMode: true,
+        });
+        pendingHelpers.delete(rel);
+        madeProgress = true;
+        if (hRes.eligible) {
+          helperModuleExportsByRelPath.set(rel, hRes.exports);
+          helperModuleSpecs.push({ ...hRes, fileInfo: f });
+          helperModuleFiles.push(f);
+        } else {
+          taintedRelPaths.add(rel);
+          failedHelperDiagnostics.set(rel, hRes.diagnostics);
+        }
+      }
+    }
+    // Any cyclic remaining helpers fall back safely to V8
+    for (const [rel, f] of pendingHelpers.entries()) {
+      taintedRelPaths.add(rel);
+      const absNorm = path.resolve(f.absPath || path.join(projectDir, f.relPath)).replace(/\\/g, "/");
+      const sf = program.getSourceFile(absNorm) ||
+        ts.createSourceFile(absNorm, f.sourceText, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
+      failedHelperDiagnostics.set(rel, [
+        makeDiagnostic(ts, sf, rel, sf, "CYCLIC_HELPER_MODULE_IMPORT", "辅助模块存在循环依赖导入", "请打破模块间循环引用以晋升 C++20"),
+      ]);
     }
   }
 
-  const obf = createCpp20ObfEmitter(crypto.randomBytes(16), constUnmaskKeyBigInt);
   const gdClassSpecs = [];
   const fallbackScripts = [];
   const gdClassAotFiles = [];
   const promotedGdClassResPaths = new Set();
 
   for (const f of remainingCandidateFiles) {
+    if (!disableGdClassAot && helperModuleExportsByRelPath.has(f.relPath)) {
+      continue; // Already promoted as C++20 helper module!
+    }
     const absNorm = path.resolve(f.absPath || path.join(projectDir, f.relPath)).replace(/\\/g, "/");
     const sf = program.getSourceFile(absNorm) ||
       ts.createSourceFile(absNorm, f.sourceText, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
 
-    if (fallbackReasons.has(f.relPath)) {
-      fallbackScripts.push({ file: f.relPath, className: f.parsedMeta?.className || null,
+    const isTrueGd = isGdClassCandidate(f);
+    if (excludedModules.has(f.relPath) || (disableGdClassAot && fallbackReasons.has(f.relPath))) {
+      const reasonText = excludedModules.get(f.relPath) || fallbackReasons.get(f.relPath);
+      fallbackScripts.push({ file: f.relPath, className: isTrueGd ? f.parsedMeta.className : null, loc: countSourceLines(f.sourceText),
         diagnostics: [makeDiagnostic(ts, sf, f.relPath, sf, "AOT_MODULE_FALLBACK",
-          fallbackReasons.get(f.relPath), "此模块保留原始 V8 实现")] });
+          reasonText, "此模块保留原始 V8 实现")] });
       taintedRelPaths.add(f.relPath);
       continue;
     }
-    if (disableGdClassAot || !f.parsedMeta || !f.parsedMeta.className) {
-      const diag = makeDiagnostic(
-        ts,
-        sf,
-        f.relPath,
-        sf,
-        f.parsedMeta?.className ? "GDCLASS_AOT_NOT_ENABLED" : "DYNAMIC_HELPER_OR_WORKER_MODULE",
-        f.parsedMeta?.className
-          ? "当前构建未启用 --gdclass-aot"
-          : "包含顶层副作用、Worker 消息处理或非纯函数的动态模块",
-        "纯算法函数请保持无顶层副作用的强类型 export function，节点组件请使用强类型 @gdclass",
-      );
+    if (disableGdClassAot || !isTrueGd) {
+      const preDiags = failedHelperDiagnostics.get(f.relPath);
+      const diag = preDiags && preDiags.length > 0
+        ? preDiags
+        : fallbackReasons.has(f.relPath)
+          ? [makeDiagnostic(ts, sf, f.relPath, sf, "AOT_MODULE_FALLBACK", fallbackReasons.get(f.relPath), "此模块保留原始 V8 实现")]
+          : [makeDiagnostic(
+              ts,
+              sf,
+              f.relPath,
+              sf,
+              isTrueGd ? "GDCLASS_AOT_NOT_ENABLED" : "DYNAMIC_HELPER_OR_WORKER_MODULE",
+              isTrueGd
+                ? "当前构建未启用 --gdclass-aot"
+                : "包含顶层副作用、Worker 消息处理或非纯函数的动态模块",
+              "纯算法函数请保持无顶层副作用的强类型 export function，节点组件请使用强类型 @gdclass",
+            )];
       fallbackScripts.push({
         file: f.relPath,
-        className: f.parsedMeta ? f.parsedMeta.className : null,
-        diagnostics: [diag],
+        className: isTrueGd ? f.parsedMeta.className : null,
+        loc: countSourceLines(f.sourceText),
+        diagnostics: diag,
       });
       taintedRelPaths.add(f.relPath);
       continue;
@@ -2647,8 +3725,11 @@ function analyzeAndCompileProjectMonolithicAot({
       fileInfo: f,
       sf,
       pureAotExportsByRelPath,
+      helperModuleExportsByRelPath,
       taintedRelPaths,
       obf,
+      shuffleEngineSlots,
+      slotCollector,
     });
 
     if (res.eligible) {
@@ -2660,19 +3741,46 @@ function analyzeAndCompileProjectMonolithicAot({
       fallbackScripts.push({
         file: f.relPath,
         className: f.parsedMeta.className,
+        loc: countSourceLines(f.sourceText),
         diagnostics: res.diagnostics,
       });
     }
   }
 
-  // Assemble unified C++20 translation unit for monolithic linking into gd_native_core.dll / .so / .a
+  // Finalize shuffled bare ptrcall slots across the entire project!
+  const finalizedSlots = slotCollector ? slotCollector.finalizeAndEmitCpp() : null;
+
+  // Assemble unified C++20 translation unit AND sharded translation units for /ORDER & --symbol-ordering-file
   const hasPureFunctions = (pureGenerated.exportedManifestEntries || []).length > 0;
   const hasGdClasses = gdClassSpecs.length > 0;
-  const hasMonolithicAot = hasPureFunctions || hasGdClasses;
+  const hasHelperModules = helperModuleSpecs.length > 0;
+  const hasMonolithicAot = hasPureFunctions || hasGdClasses || hasHelperModules;
+
+  const allEngineClasses = Array.from(
+    new Set([
+      ...helperModuleSpecs.flatMap((s) => [...s.engineClasses]),
+      ...gdClassSpecs.flatMap((s) => [...s.engineClasses]),
+    ]),
+  );
+  const engineIncludeLines = shuffleEngineSlots
+    ? []
+    : allEngineClasses.map((name) => {
+        const header = name.replace(/(.)([A-Z][a-z]+)/g, "$1_$2").replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+          .replace(/([23])_D/g, "$1D").toLowerCase();
+        return `#include <godot_cpp/classes/${header}.hpp>`;
+      });
+
+  const sharedHelperStructLines = helperModuleSpecs.flatMap((h) => h.cppHelperLines);
+  // Make obf.helperDecls inline-safe across multi-TU shards
+  const inlineObfHelpers = obf.helperDecls.map((line) =>
+    line.startsWith("static ") ? line.replace(/^static /, "static inline ") : line,
+  );
 
   let monolithicCppSource = "";
+  const monolithicCppShards = [];
+
   if (hasMonolithicAot) {
-    const parts = [
+    const commonHeader = [
       "// Auto-generated GodotTSX Monolithic C++20 Native AOT Translation Unit (Zero Plaintext Symbols)",
       "#define JB_AOT_STATIC_LINK 1",
       "#define JB_AOT_MONOLITHIC_CRT 1",
@@ -2681,10 +3789,12 @@ function analyzeAndCompileProjectMonolithicAot({
       "#include <cstdint>",
       "#include <cstring>",
     ];
+
+    const pureParts = [];
     if (hasPureFunctions) {
       const slotMaskHex = formatHexU32(pureGenerated.sessionSlotMask);
       const constKeyHex = formatHexU64(pureGenerated.constUnmaskKeyBigInt);
-      parts.push(
+      pureParts.push(
         pureGenerated.cppSource,
         'extern "C" void godottsx_register_static_aot_module_c(void *dispatch_fn, uint32_t slot_mask, uint64_t const_key) noexcept;',
         "static int32_t gtx_monolithic_pure_aot_entry(uint32_t slot_id, int32_t argc, const void *argv, void *out_res, const void *host) {",
@@ -2699,47 +3809,107 @@ function analyzeAndCompileProjectMonolithicAot({
         "} // namespace",
       );
     }
-    if (hasGdClasses) {
+
+    const parts = [...commonHeader, ...pureParts];
+    if (hasGdClasses || hasHelperModules) {
       parts.push(
-        ...Array.from(new Set(gdClassSpecs.flatMap(spec => [...spec.engineClasses])), name => {
-          const header = name.replace(/(.)([A-Z][a-z]+)/g, "$1_$2").replace(/([a-z0-9])([A-Z])/g, "$1_$2")
-            .replace(/([23])_D/g, "$1D").toLowerCase();
-          return `#include <godot_cpp/classes/${header}.hpp>`;
-        }),
+        ...engineIncludeLines,
         buildGdClassRuntimePreambleCpp(constUnmaskKeyBigInt),
+        ...(finalizedSlots ? [finalizedSlots.cppPreamble] : []),
         "namespace {",
-        ...obf.helperDecls,
+        ...inlineObfHelpers,
+        ...sharedHelperStructLines,
         ...gdClassSpecs.flatMap((spec) => spec.cppStructLines),
-        "struct GtxAutoRegNativeGdClasses final {",
-        "  GtxAutoRegNativeGdClasses() noexcept {",
-        ...gdClassSpecs.map(
-          (spec) =>
-            `    ::godot::godottsx_register_native_aot_gdclass(${formatHexU64(spec.classHash64)}, &${spec.vtableName});`,
-        ),
-        "  }",
-        "} g_gtx_auto_reg_native_gdclasses;",
+        ...(hasGdClasses
+          ? [
+              "struct GtxAutoRegNativeGdClasses final {",
+              "  GtxAutoRegNativeGdClasses() noexcept {",
+              ...gdClassSpecs.map(
+                (spec) =>
+                  `    ::godot::godottsx_register_native_aot_gdclass(${formatHexU64(spec.classHash64)}, &${spec.vtableName});`,
+              ),
+              "  }",
+              "} g_gtx_auto_reg_native_gdclasses;",
+            ]
+          : []),
         "} // namespace",
       );
     }
-    monolithicCppSource = `${parts.join("\n")}\n`;
+    monolithicCppSource = resolveShuffledSlotPlaceholders(`${parts.join("\n")}\n`, finalizedSlots);
+
+    // Build Multi-TU Shards (`monolithicCppShards`) using salted hidden external namespaces so MSVC `/ORDER`
+    // and LLVM `--symbol-ordering-file` interleave business AOT COMDAT functions among V8 & Godot runtime functions!
+    if (hasPureFunctions) {
+      monolithicCppShards.push(`${[...commonHeader, ...pureParts].join("\n")}\n`);
+    }
+    if (hasGdClasses) {
+      const shardCount = Math.max(1, Math.min(Number(maxCppShards) || 8, gdClassSpecs.length));
+      const buckets = Array.from({ length: shardCount }, () => []);
+      gdClassSpecs.forEach((spec, idx) => {
+        buckets[idx % shardCount].push(spec);
+      });
+      buckets.forEach((bucket, shardIdx) => {
+        if (bucket.length === 0) return;
+        const nsSalt = `${shardIdx}_${((obf.nextU32() >>> 0).toString(16)).padStart(8, "0")}`;
+        const shardParts = [
+          ...commonHeader,
+          ...engineIncludeLines,
+          buildGdClassRuntimePreambleCpp(constUnmaskKeyBigInt),
+          ...(finalizedSlots ? [finalizedSlots.cppPreamble] : []),
+          "namespace {",
+          ...inlineObfHelpers,
+          ...sharedHelperStructLines,
+          "} // namespace",
+          `namespace _gtx_shard_${nsSalt} {`,
+          ...bucket.flatMap((spec) => spec.cppStructLines.map((l) => l.replace(/^static const ::godot::GodotTSXNativeAotClassVTable /, "const ::godot::GodotTSXNativeAotClassVTable "))),
+          `struct GtxAutoRegShard_${nsSalt} final {`,
+          `  GtxAutoRegShard_${nsSalt}() noexcept {`,
+          ...bucket.map(
+            (spec) =>
+              `    ::godot::godottsx_register_native_aot_gdclass(${formatHexU64(spec.classHash64)}, &${spec.vtableName});`,
+          ),
+          "  }",
+          `} g_gtx_auto_reg_shard_${nsSalt};`,
+          `} // namespace _gtx_shard_${nsSalt}`,
+        ];
+        monolithicCppShards.push(resolveShuffledSlotPlaceholders(`${shardParts.join("\n")}\n`, finalizedSlots));
+      });
+    } else if (hasHelperModules && monolithicCppShards.length === 0) {
+      monolithicCppShards.push(monolithicCppSource);
+    }
   }
 
   const promotedScripts = [
     ...pureFunctionAotFiles.map((f) => ({
       file: f.relPath,
       kind: "function_module",
+      loc: countSourceLines(f.sourceText),
       exportedFunctionCount: (pureGenerated.exportedManifestEntries || []).filter(
         (e) => String(e.relPath).replace(/\\/g, "/") === f.relPath,
       ).length,
     })),
+    ...helperModuleSpecs.map((h) => ({
+      file: h.fileInfo.relPath,
+      kind: "helper_module",
+      loc: countSourceLines(h.fileInfo.sourceText),
+      exportedSymbolCount: h.exportedSymbolCount,
+    })),
     ...gdClassSpecs.map((s, idx) => ({
       file: gdClassAotFiles[idx].relPath,
       kind: "gdclass",
+      loc: countSourceLines(gdClassAotFiles[idx].sourceText),
       className: s.className,
       fieldCount: s.fieldCount,
       methodCount: s.methodCount,
     })),
   ];
+
+  const promotedCpp20Loc = promotedScripts.reduce((sum, item) => sum + Number(item.loc || 0), 0);
+  const fallbackLoc = fallbackScripts.reduce((sum, item) => sum + Number(item.loc || 0), 0);
+  const totalActiveLoc = promotedCpp20Loc + fallbackLoc;
+  const locCoveragePercent = totalActiveLoc === 0
+    ? 100
+    : Number(((promotedCpp20Loc / totalActiveLoc) * 100).toFixed(2));
 
   const activeScriptCount = promotedScripts.length + fallbackScripts.length;
   const promotionRatePercent = activeScriptCount === 0
@@ -2752,8 +3922,25 @@ function analyzeAndCompileProjectMonolithicAot({
         ? "hybrid-cpp20-monolithic-plus-signed-v8bc"
         : "signed-v8bc";
 
+  const quickWinCandidates = fallbackScripts
+    .filter((fb) => Array.isArray(fb.diagnostics) && fb.diagnostics.length > 0 && fb.diagnostics[0].code !== "GDCLASS_AOT_NOT_ENABLED")
+    .map((fb) => {
+      const loc = Number(fb.loc || 0);
+      return {
+        file: fb.file,
+        className: fb.className || null,
+        loc,
+        diagnosticCount: fb.diagnostics.length,
+        primaryCode: fb.diagnostics[0].code,
+        locGainPercent: totalActiveLoc > 0 ? Number(((loc / totalActiveLoc) * 100).toFixed(2)) : 0,
+      };
+    })
+    .sort((a, b) => a.diagnosticCount - b.diagnosticCount || b.loc - a.loc)
+    .slice(0, 8);
+
   const aotRelSet = new Set([
     ...pureFunctionAotFiles.map((f) => f.relPath),
+    ...helperModuleFiles.map((f) => f.relPath),
     ...gdClassAotFiles.map((f) => f.relPath),
     ...skippedExternalScripts.map((s) => s.file),
   ]);
@@ -2767,12 +3954,20 @@ function analyzeAndCompileProjectMonolithicAot({
       activeScriptCount,
       promotedCpp20Count: promotedScripts.length,
       promotedFunctionModuleCount: pureFunctionAotFiles.length,
+      promotedHelperModuleCount: helperModuleSpecs.length,
       promotedGdClassCount: gdClassSpecs.length,
       fallbackV8Count: fallbackScripts.length,
       promotionRatePercent,
+      totalActiveLoc,
+      promotedCpp20Loc,
+      locCoveragePercent,
+      shuffledEngineMethodSlotCount: finalizedSlots ? finalizedSlots.methodSlotCount : 0,
+      shuffledEngineClassSlotCount: finalizedSlots ? finalizedSlots.classSlotCount : 0,
+      cppShardCount: monolithicCppShards.length,
       runtimeDeliveryTier,
     },
     promotedScripts,
+    quickWinCandidates,
     fallbackScripts,
     skippedExternalScripts,
   };
@@ -2781,12 +3976,21 @@ function analyzeAndCompileProjectMonolithicAot({
     hasMonolithicAot,
     authoringByPath,
     pureFunctionAotFiles,
+    helperModuleFiles,
     gdClassAotFiles,
     fallbackV8Files,
     monolithicCppSource,
+    monolithicCppShards,
+    shuffledEngineSlots: finalizedSlots
+      ? {
+          methodSlotCount: finalizedSlots.methodSlotCount,
+          classSlotCount: finalizedSlots.classSlotCount,
+        }
+      : null,
     stubSourcesByRelJs: pureGenerated.stubSourcesByRelJs || {},
     aotExportRenameMap: pureGenerated.aotExportRenameMap || {},
     exportedFunctionCount: (pureGenerated.exportedManifestEntries || []).length,
+    promotedHelperModuleCount: helperModuleSpecs.length,
     promotedGdClassCount: gdClassSpecs.length,
     promotedGdClassNames: gdClassSpecs.map((s) => s.className),
     promotedGdClassResPaths,

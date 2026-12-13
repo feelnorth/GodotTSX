@@ -3,6 +3,9 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const {
+  getMiniGamePlatformSpec,
+} = require("../../mini-game-host/shared-sdk/platform-registry.js");
 
 const CONFIG_FILE_NAME = "godottsx.minigame.json";
 
@@ -56,7 +59,8 @@ function loadMiniGameProjectConfig(options = {}) {
   const frameworkRoot = path.resolve(options.frameworkRoot || path.resolve(__dirname, "..", ".."));
   const env = options.env || process.env;
   const platform = String(options.platform || "").trim().toLowerCase();
-  if (platform !== "wechat" && platform !== "douyin") {
+  const platformSpec = getMiniGamePlatformSpec(platform);
+  if (!platformSpec) {
     throw new Error(`不支持的小游戏平台：${platform || "未提供"}。`);
   }
 
@@ -65,23 +69,89 @@ function loadMiniGameProjectConfig(options = {}) {
   const raw = readJson(configPath);
   assertConfig(raw, configPath, platform);
   const projectConfigSha256 = sha256File(configPath);
-  const platformConfig = raw.platforms[platform];
+  const fallbackOrientation =
+    raw.orientation ||
+    (raw.platforms && raw.platforms.wechat && raw.platforms.wechat.orientation) ||
+    (raw.platforms && raw.platforms.douyin && raw.platforms.douyin.orientation) ||
+    "landscape";
+  const platformConfig = (raw.platforms && raw.platforms[platform]) || {};
+  const upperPlatform = platform.toUpperCase();
   const mainScene = stringOverride(env.GODOTTSX_GODOT_MAIN_SCENE, raw.mainScene);
   const profileName = stringOverride(
-    platform === "wechat" ? env.GODOTTSX_WECHAT_PROFILE : env.GODOTTSX_DOUYIN_PROFILE,
+    env[`GODOTTSX_${upperPlatform}_PROFILE`],
     stringOverride(env.GODOTTSX_MINIGAME_PROFILE, raw.profileName || "default"),
   );
   const resourceSourceDirValue = stringOverride(env.GODOTTSX_MINIGAME_RESOURCE_SOURCE_DIR, raw.resourceSourceDir);
   const appId = stringOverride(
-    platform === "wechat" ? env.WECHAT_MINIGAME_APPID : env.DOUYIN_MINIGAME_APPID,
-    platformConfig.appId,
+    env[`${upperPlatform}_MINIGAME_APPID`],
+    platformConfig.appId !== undefined ? platformConfig.appId : platformSpec.defaultAppId,
+  );
+  const sanitizedPkgSuffix = String(raw.projectId || "game")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "") || "game";
+  const packageName = stringOverride(
+    env[`${upperPlatform}_MINIGAME_PACKAGE`],
+    platformConfig.packageName || `com.godottsx.${sanitizedPkgSuffix}`,
+  );
+  const versionName = stringOverride(
+    env[`${upperPlatform}_MINIGAME_VERSION_NAME`],
+    stringOverride(
+      env.GODOTTSX_MINIGAME_VERSION_NAME,
+      platformConfig.versionName || raw.versionName || "1.0.0",
+    ),
+  );
+  const versionCode = Number(
+    env[`${upperPlatform}_MINIGAME_VERSION_CODE`] ||
+      env.GODOTTSX_MINIGAME_VERSION_CODE ||
+      platformConfig.versionCode ||
+      raw.versionCode ||
+      1,
+  ) || 1;
+  const rawOrientation = stringOverride(
+    env[`${upperPlatform}_MINIGAME_ORIENTATION`],
+    stringOverride(
+      env.GODOTTSX_MINIGAME_ORIENTATION,
+      platformConfig.orientation || fallbackOrientation,
+    ),
+  ).toLowerCase();
+  const resolvedOrientation = rawOrientation === "portrait" ? "portrait" : "landscape";
+  const rawSigningMode = stringOverride(
+    env[`${upperPlatform}_MINIGAME_SIGNING_MODE`],
+    stringOverride(
+      env.GODOTTSX_MINIGAME_SIGNING_MODE,
+      platformConfig.signingMode || "debug",
+    ),
+  ).toLowerCase();
+  const signingMode = rawSigningMode === "release" ? "release" : "debug";
+  const releaseCertValue = stringOverride(
+    env[`${upperPlatform}_MINIGAME_RELEASE_CERT`],
+    stringOverride(env.GODOTTSX_MINIGAME_RELEASE_CERT, platformConfig.releaseCertPath || ""),
+  );
+  const releaseKeyValue = stringOverride(
+    env[`${upperPlatform}_MINIGAME_RELEASE_KEY`],
+    stringOverride(env.GODOTTSX_MINIGAME_RELEASE_KEY, platformConfig.releaseKeyPath || ""),
+  );
+  const releaseCertPath = releaseCertValue ? path.resolve(projectRoot, releaseCertValue) : "";
+  const releaseKeyPath = releaseKeyValue ? path.resolve(projectRoot, releaseKeyValue) : "";
+  const minPlatformVersion = Number(
+    platformConfig.minPlatformVersion || platformSpec.minPlatformVersion || 1078,
+  ) || 1078;
+  const remoteAssetBaseUrl = normalizeRemoteAssetBaseUrl(
+    stringOverride(
+      env[`${upperPlatform}_MINIGAME_REMOTE_ASSET_BASE_URL`],
+      stringOverride(
+        env.GODOTTSX_MINIGAME_REMOTE_ASSET_BASE_URL,
+        platformConfig.remoteAssetBaseUrl || raw.remoteAssetBaseUrl || "",
+      ),
+    ),
   );
 
   const resolvedResourceSourceDir = resolveProjectPath(projectRoot, resourceSourceDirValue);
   const webBuildDir = resolveProjectPath(projectRoot, raw.webBuildDir || "build/web");
   const outputDir = resolveProjectBuildOutputDir(
     projectRoot,
-    stringOverride(env.GODOTTSX_MINIGAME_OUTPUT_DIR, platformConfig.outputDir || `build/${platform}game`),
+    stringOverride(env.GODOTTSX_MINIGAME_OUTPUT_DIR, platformConfig.outputDir || platformSpec.defaultOutputDir || `build/${platform}game`),
   );
   assertOutputDirectoryIsIsolated(outputDir, [
     { label: "Godot Web 导出目录", directory: webBuildDir },
@@ -105,7 +175,17 @@ function loadMiniGameProjectConfig(options = {}) {
     webBuildLabel: createPortablePathLabel(frameworkRoot, webBuildDir, raw.webBuildDir || "build/web"),
     outputDir,
     appId,
-    orientation: platformConfig.orientation || "landscape",
+    packageName,
+    versionName,
+    versionCode,
+    minPlatformVersion,
+    remoteAssetBaseUrl,
+    platformFamily: platformSpec.family,
+    apiNamespace: platformSpec.apiNamespace,
+    orientation: resolvedOrientation,
+    signingMode,
+    releaseCertPath,
+    releaseKeyPath,
     scriptSlotScenes: normalizeSceneArray(raw.scriptSlotScenes, mainScene),
     commercialRequiredScripts: normalizeStringArray(raw.commercialRequiredScripts),
     commercialPolicy: Object.freeze({
@@ -136,7 +216,10 @@ function assertConfig(config, configPath, platform) {
       throw new Error(`小游戏项目配置缺少必填字段：${field}。`);
     }
   }
-  if (!config.platforms || typeof config.platforms !== "object" || !config.platforms[platform]) {
+  if (!config.platforms || typeof config.platforms !== "object") {
+    throw new Error(`小游戏项目配置缺少 platforms.${platform}。`);
+  }
+  if ((platform === "wechat" || platform === "douyin") && !config.platforms[platform]) {
     throw new Error(`小游戏项目配置缺少 platforms.${platform}。`);
   }
 }
@@ -289,6 +372,15 @@ function sha256File(filePath) {
 function stringOverride(value, fallback) {
   const normalized = typeof value === "string" ? value.trim() : "";
   return normalized || String(fallback || "").trim();
+}
+
+function normalizeRemoteAssetBaseUrl(rawUrl) {
+  const trimmed = String(rawUrl || "").trim();
+  if (!trimmed) return "";
+  if (!/^https?:\/\/[^\s]+$/i.test(trimmed)) {
+    throw new Error(`小游戏远程资源 CDN 基址必须是合法的 HTTP(S) URL：${trimmed}。`);
+  }
+  return trimmed.replace(/\/+$/, "");
 }
 
 function normalizeStringArray(value) {

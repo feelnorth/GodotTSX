@@ -47,13 +47,18 @@
     }
     const normalizedFileName = String(fileName || "").replace(/^\/+/, "");
     const resourcePath = resourceRoot + "/" + (normalizedFileName.endsWith(".js") ? normalizedFileName : normalizedFileName + ".js");
-    const modulePath = root.tt && !root.wx ? "./" + resourcePath : resourcePath;
+    const modulePath = !root.wx ? "./" + resourcePath : resourcePath;
     let primaryError = null;
     if (typeof root.wxRequire === "function") {
-      try {
-        return root.wxRequire(modulePath);
-      } catch (error) {
-        primaryError = error;
+      const requireCandidates = modulePath === resourcePath ? [resourcePath, "./" + resourcePath] : [modulePath, resourcePath];
+      for (let i = 0; i < requireCandidates.length; i += 1) {
+        try {
+          return root.wxRequire(requireCandidates[i]);
+        } catch (error) {
+          if (!primaryError) {
+            primaryError = error;
+          }
+        }
       }
     }
     if (localRequire) {

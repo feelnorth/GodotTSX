@@ -14,7 +14,7 @@ var _async_cli_runner_callback: Callable
 
 func _init() -> void:
 	name = "GodotTSXScriptsPanel"
-	custom_minimum_size = Vector2(920, 360)
+	custom_minimum_size = Vector2(480, 240)
 	_build_ui()
 
 

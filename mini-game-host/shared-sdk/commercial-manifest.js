@@ -46,14 +46,30 @@ function createCommercialManifest(options) {
 function validateCommercialManifest(manifest) {
   assert(manifest && typeof manifest === "object", "commercialManifest 必须是对象。");
   assert(manifest.schemaVersion === 1, "commercialManifest.schemaVersion 必须为 1。");
-  assert(["wechat", "douyin"].includes(manifest.platform), "commercialManifest.platform 不受支持。");
+  const SUPPORTED_PLATFORMS = [
+    "wechat",
+    "douyin",
+    "qq",
+    "alipay",
+    "taobao",
+    "meituan",
+    "bilibili",
+    "kuaishou",
+    "huawei",
+    "oppo",
+    "vivo",
+    "xiaomi",
+    "honor",
+  ];
+  assert(SUPPORTED_PLATFORMS.includes(manifest.platform), "commercialManifest.platform 不受支持。");
   assertValidProject(manifest.project);
   assertValidCommercialProbe(manifest.commercialProbe);
   assert(/^[a-f0-9]{64}$/.test(manifest.webExportMetadataSha256 || ""), "commercialManifest Web 导出 metadata SHA-256 无效。");
   assert(/^[a-f0-9]{64}$/.test(manifest.tsBundleSha256 || ""), "commercialManifest TS bundle SHA-256 无效。");
   assert(manifest.runtimeBackend?.kind === "minigame-host", "commercialManifest 运行时 kind 必须为 minigame-host。");
   assert(
-    ["wechat-jsvm", "douyin-jsvm"].includes(manifest.runtimeBackend?.engine),
+    SUPPORTED_PLATFORMS.map(item => `${item}-jsvm`).includes(manifest.runtimeBackend?.engine) &&
+      manifest.runtimeBackend?.engine === `${manifest.platform}-jsvm`,
     "commercialManifest 运行时引擎不受支持。",
   );
   assert(

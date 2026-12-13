@@ -69,7 +69,7 @@ var _sm_reverse: Dictionary = {} # "bundle/scripts/ts/foo.js:8" -> {"tsPath": "r
 
 func _init() -> void:
 	name = "GodotTSXDebuggerPanel"
-	custom_minimum_size = Vector2(960, 420)
+	custom_minimum_size = Vector2(480, 240)
 	set_process(true)
 	_build_ui()
 

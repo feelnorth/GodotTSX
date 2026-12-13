@@ -1,8 +1,36 @@
 (function (root) {
   'use strict';
 
-  var PLATFORMS = Object.freeze(['wechat', 'douyin']);
-  var NAMESPACES = Object.freeze({ wechat: 'wx', douyin: 'tt' });
+  var PLATFORMS = Object.freeze([
+    'wechat',
+    'douyin',
+    'qq',
+    'alipay',
+    'taobao',
+    'meituan',
+    'bilibili',
+    'kuaishou',
+    'huawei',
+    'oppo',
+    'vivo',
+    'xiaomi',
+    'honor',
+  ]);
+  var NAMESPACES = Object.freeze({
+    wechat: 'wx',
+    douyin: 'tt',
+    qq: 'qq',
+    alipay: 'my',
+    taobao: 'my',
+    meituan: 'mt',
+    bilibili: 'bl',
+    kuaishou: 'ks',
+    huawei: 'qg',
+    oppo: 'qg',
+    vivo: 'qg',
+    xiaomi: 'qg',
+    honor: 'qg',
+  });
   var CAPABILITY_GROUPS = Object.freeze([
     'hostEntry',
     'lifecycle',

@@ -11,7 +11,7 @@ var _editor_runtime_getter: Callable
 
 func _init() -> void:
 	name = "GodotTSXToolsPanel"
-	custom_minimum_size = Vector2(920, 340)
+	custom_minimum_size = Vector2(480, 240)
 	_build_ui()
 
 

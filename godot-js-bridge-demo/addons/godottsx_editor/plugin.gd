@@ -12,6 +12,8 @@ var _scripts_panel: Control
 var _panel: Control
 var _trim_panel: Control
 var _tools_panel: Control
+var _export_center_window: Window
+var _export_center_panel: Control
 var _export_plugin: RefCounted
 var _editor_runtime: Node
 var _auto_rebuild_in_flight := false
@@ -22,7 +24,7 @@ var _bg_watch_accum := 0.0
 func _enter_tree() -> void:
 	_studio_tabs = TabContainer.new()
 	_studio_tabs.name = "GodotTSXStudioDock"
-	_studio_tabs.custom_minimum_size = Vector2(960, 440)
+	_studio_tabs.custom_minimum_size = Vector2(480, 240)
 
 	_scripts_panel = ScriptsPanel.new()
 	_scripts_panel.name = "TsBuildPanel"
@@ -42,8 +44,9 @@ func _enter_tree() -> void:
 	_trim_panel.name = "TrimExportPanel"
 	_trim_panel.call("set_cli_runner", Callable(self, "_run_godottsx_cli"))
 	_trim_panel.call("set_async_cli_runner", Callable(self, "run_godottsx_cli_async"))
+	_trim_panel.call("set_popout_callback", Callable(self, "open_build_export_center_window"))
 	_studio_tabs.add_child(_trim_panel)
-	_studio_tabs.set_tab_title(2, "引擎裁剪与导出")
+	_studio_tabs.set_tab_title(2, "构建与全平台发布")
 
 	_tools_panel = ToolsPanel.new()
 	_tools_panel.name = "ToolsPluginPanel"
@@ -80,10 +83,13 @@ func _enter_tree() -> void:
 		ensure_vscode_launch_json()
 		ensure_editor_tool_runtime()
 		_ts_file_mtimes = _scan_ts_mtimes()
+		add_tool_menu_item("GodotTSX: 打开构建与全平台发布中心...", Callable(self, "_menu_open_export_center_window"))
 		add_tool_menu_item("GodotTSX: 打开 TS 构建与调试面板", Callable(self, "_menu_open_scripts_tab"))
 		add_tool_menu_item("GodotTSX: 后台重编 TS Bundle", Callable(self, "_menu_rebuild_bundle"))
 		add_tool_menu_item("GodotTSX: 生成 VS Code 调试配置 (9229)", Callable(self, "_menu_write_vscode_launch"))
 		add_tool_menu_item("GodotTSX: 运行引擎裁剪体检", Callable(self, "_menu_run_trim_scan"))
+		add_tool_menu_item("GodotTSX: 一键导出国内 13 大小游戏与快游戏", Callable(self, "_menu_export_all_minigames"))
+		add_tool_menu_item("GodotTSX: 一键生成 HarmonyOS NEXT 鸿蒙原生工程", Callable(self, "_menu_prepare_ohos"))
 		var ei := get_editor_interface()
 		if ei != null and ei.get_resource_filesystem() != null:
 			var fs_sig := ei.get_resource_filesystem().filesystem_changed
@@ -98,10 +104,13 @@ func _exit_tree() -> void:
 				_export_plugin.call("restore_release_dll_if_needed")
 			remove_export_plugin(_export_plugin)
 			_export_plugin = null
+		remove_tool_menu_item("GodotTSX: 打开构建与全平台发布中心...")
 		remove_tool_menu_item("GodotTSX: 打开 TS 构建与调试面板")
 		remove_tool_menu_item("GodotTSX: 后台重编 TS Bundle")
 		remove_tool_menu_item("GodotTSX: 生成 VS Code 调试配置 (9229)")
 		remove_tool_menu_item("GodotTSX: 运行引擎裁剪体检")
+		remove_tool_menu_item("GodotTSX: 一键导出国内 13 大小游戏与快游戏")
+		remove_tool_menu_item("GodotTSX: 一键生成 HarmonyOS NEXT 鸿蒙原生工程")
 		var ei := get_editor_interface()
 		if ei != null and ei.get_resource_filesystem() != null:
 			var fs_sig := ei.get_resource_filesystem().filesystem_changed
@@ -115,6 +124,13 @@ func _exit_tree() -> void:
 			_editor_runtime.get_parent().remove_child(_editor_runtime)
 		_editor_runtime.queue_free()
 		_editor_runtime = null
+
+	if _export_center_window != null and is_instance_valid(_export_center_window):
+		if _export_center_window.get_parent() != null:
+			_export_center_window.get_parent().remove_child(_export_center_window)
+		_export_center_window.queue_free()
+	_export_center_window = null
+	_export_center_panel = null
 
 	if _studio_tabs != null:
 		remove_control_from_bottom_panel(_studio_tabs)
@@ -243,6 +259,47 @@ func _on_async_cli_finished(res: Dictionary, on_complete: Callable) -> void:
 		on_complete.call(res)
 
 
+func open_build_export_center_window(initial_target: String = "") -> Window:
+	if _export_center_window == null or not is_instance_valid(_export_center_window):
+		_export_center_window = TrimExportPanel.create_standalone_export_window(
+			TrimExportPanel,
+			Callable(self, "_run_godottsx_cli"),
+			Callable(self, "run_godottsx_cli_async"),
+			initial_target
+		)
+		_export_center_window.close_requested.connect(_on_export_center_window_close_requested)
+		_export_center_panel = _export_center_window.find_child("StandaloneTrimExportPanel", true, false) as Control
+
+		var host_parent: Node = null
+		if Engine.is_editor_hint():
+			var ei := get_editor_interface()
+			if ei != null:
+				host_parent = ei.get_base_control()
+		if host_parent == null and get_tree() != null:
+			host_parent = get_tree().root
+		if host_parent != null:
+			host_parent.add_child(_export_center_window)
+
+	var sync_target := initial_target.strip_edges()
+	if sync_target.is_empty() and _trim_panel != null:
+		sync_target = String(_trim_panel.call("get_selected_target_id"))
+	if not sync_target.is_empty() and _export_center_panel != null:
+		_export_center_panel.call("select_target", sync_target)
+
+	if _export_center_window.is_inside_tree():
+		_export_center_window.popup_centered(Vector2i(1040, 680))
+	return _export_center_window
+
+
+func _on_export_center_window_close_requested() -> void:
+	if _export_center_window != null and is_instance_valid(_export_center_window):
+		_export_center_window.hide()
+
+
+func _menu_open_export_center_window() -> void:
+	open_build_export_center_window()
+
+
 func _menu_open_scripts_tab() -> void:
 	if _studio_tabs != null:
 		make_bottom_panel_item_visible(_studio_tabs)
@@ -264,7 +321,26 @@ func _menu_run_trim_scan() -> void:
 		make_bottom_panel_item_visible(_studio_tabs)
 		_studio_tabs.current_tab = 2
 	if _trim_panel != null:
+		_trim_panel.call("select_target", "engine-trim")
 		_trim_panel.call("_on_scan_conflicts_pressed")
+
+
+func _menu_export_all_minigames() -> void:
+	if _studio_tabs != null:
+		make_bottom_panel_item_visible(_studio_tabs)
+		_studio_tabs.current_tab = 2
+	if _trim_panel != null:
+		_trim_panel.call("select_target", "batch-minigames")
+		_trim_panel.call("_on_export_all_minigames_pressed")
+
+
+func _menu_prepare_ohos() -> void:
+	if _studio_tabs != null:
+		make_bottom_panel_item_visible(_studio_tabs)
+		_studio_tabs.current_tab = 2
+	if _trim_panel != null:
+		_trim_panel.call("select_target", "ohos")
+		_trim_panel.call("_on_prepare_ohos_pressed")
 
 
 func _process(delta: float) -> void:

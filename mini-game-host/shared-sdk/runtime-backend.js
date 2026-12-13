@@ -10,23 +10,41 @@ const FORBIDDEN_NATIVE_ENGINE_PATTERNS = [
   /godottsx_runtime\.(dll|so|dylib|a)$/i,
 ];
 
+const SUPPORTED_MINIGAME_ENGINES = Object.freeze({
+  wechat: "wechat-jsvm",
+  douyin: "douyin-jsvm",
+  qq: "qq-jsvm",
+  alipay: "alipay-jsvm",
+  taobao: "taobao-jsvm",
+  meituan: "meituan-jsvm",
+  bilibili: "bilibili-jsvm",
+  kuaishou: "kuaishou-jsvm",
+  huawei: "huawei-jsvm",
+  oppo: "oppo-jsvm",
+  vivo: "vivo-jsvm",
+  xiaomi: "xiaomi-jsvm",
+  honor: "honor-jsvm",
+});
+
 function createMiniGameRuntimeBackendManifest(options) {
   const platform = String(options && options.platform ? options.platform : "");
   const bundleName = String(options && options.bundleName ? options.bundleName : "");
-  if (platform !== "wechat" && platform !== "douyin") {
+  if (!Object.prototype.hasOwnProperty.call(SUPPORTED_MINIGAME_ENGINES, platform)) {
     throw new Error(`unsupported_minigame_platform:${platform}`);
   }
   if (!bundleName) {
     throw new Error("bundleName is required");
   }
+  const backendId = `${platform}-minigame`;
+  const engineId = SUPPORTED_MINIGAME_ENGINES[platform];
   return {
-    id: platform === "wechat" ? "wechat-minigame" : "douyin-minigame",
+    id: backendId,
     kind: "minigame-host",
-    engine: platform === "wechat" ? "wechat-jsvm" : "douyin-jsvm",
+    engine: engineId,
     backend: {
-      id: platform === "wechat" ? "wechat-minigame" : "douyin-minigame",
+      id: backendId,
       kind: "minigame-host",
-      engine: platform === "wechat" ? "wechat-jsvm" : "douyin-jsvm",
+      engine: engineId,
     },
     bundleName,
     embeddedJsEngineIncluded: false,
@@ -39,9 +57,9 @@ function createNativeRuntimeBackendManifest(options) {
   const requestedEngine = String(
     options && options.engine
       ? options.engine
-      : (platform === "windows" || platform === "android" ? "v8" : "quickjs-ng"),
+      : (platform === "windows" || platform === "android" ? "v8" : platform === "ohos" ? "jsvm" : "quickjs-ng"),
   );
-  if (!/^(editor|windows|android|ios|macos)$/.test(platform)) {
+  if (!/^(editor|windows|android|ios|macos|ohos)$/.test(platform)) {
     throw new Error(`unsupported_native_platform:${platform}`);
   }
   const matrix = createNativeRuntimeCapabilityMatrix();
@@ -51,6 +69,7 @@ function createNativeRuntimeBackendManifest(options) {
     android: Object.values(matrix.android).map(entry => entry.engine),
     ios: Object.values(matrix.ios).map(entry => entry.engine),
     macos: Object.values(matrix.macos).map(entry => entry.engine),
+    ohos: Object.values(matrix.ohos).map(entry => entry.engine),
   };
   const availableEngines = availableByPlatform[platform];
   if (!availableEngines.includes(requestedEngine)) {
@@ -106,6 +125,10 @@ function createNativeRuntimeCapabilityMatrix() {
     macos: {
       quickjsNg: nativeCapability("macos", "quickjs-ng", true, "gdextension-dynamic-library", "", "deferred", dependencyStatuses, targetEvidenceStatuses),
       javascriptCore: nativeCapability("macos", "javascriptcore", true, "system-framework", "", "deferred", dependencyStatuses, targetEvidenceStatuses),
+    },
+    ohos: {
+      quickjsNg: nativeCapability("ohos", "quickjs-ng", true, "gdextension-shared-object", "", "deferred", dependencyStatuses, targetEvidenceStatuses),
+      jsvm: nativeCapability("ohos", "jsvm", true, "system-ndk-shared-object", "test:harmonyos-next-native-jsvm", "deferred", dependencyStatuses, targetEvidenceStatuses),
     },
   };
 }
@@ -164,6 +187,7 @@ function readNativeRuntimeDependencyStatuses() {
     "quickjs-ng": "present",
     v8: "present",
     javascriptcore: "missing",
+    jsvm: "present",
     nodejs: "missing",
   };
   if (!isNodeCommonJsRuntime()) {

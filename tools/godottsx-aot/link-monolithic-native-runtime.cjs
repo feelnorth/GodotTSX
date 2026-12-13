@@ -10,6 +10,9 @@ const {
   androidV8RuntimeArtifactDefinition, androidV8RuntimeBuildInputPaths,
   assertNativeRuntimeArtifactProvenance, windowsV8RuntimeArtifactDefinition, windowsV8RuntimeBuildInputPaths,
 } = require("../native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
+const {
+  buildShuffledLinkerPlan,
+} = require("./ts2cpp-v2-extensions.cjs");
 
 function resolvePython(repoRoot) {
   const candidates = [
@@ -281,15 +284,30 @@ function linkMonolithicNativeRuntime({
   arch = "x86_64",
   bindingProfile = "compact",
   monolithicCppSource,
+  monolithicCppShards = null,
+  shuffleFunctionOrder = true,
+  symbolShuffleSeed = null,
   outBinaryPath,
   workParentDir,
   quiet = true,
 }) {
   const startedAt = Date.now();
   const root = path.resolve(repoRoot);
-  if (!monolithicCppSource || !String(monolithicCppSource).trim()) {
-    throw new Error("linkMonolithicNativeRuntime 需要非空的 monolithicCppSource。");
+  const shardSources =
+    Array.isArray(monolithicCppShards) && monolithicCppShards.filter((s) => String(s || "").trim()).length > 0
+      ? monolithicCppShards.map((s) => String(s))
+      : monolithicCppSource && String(monolithicCppSource).trim()
+        ? [String(monolithicCppSource)]
+        : [];
+  if (shardSources.length === 0) {
+    throw new Error("linkMonolithicNativeRuntime 需要非空的 monolithicCppSource 或 monolithicCppShards。");
   }
+  const combinedSourceForDigest = monolithicCppSource && String(monolithicCppSource).trim()
+    ? String(monolithicCppSource)
+    : shardSources.join("\n/* --- SHARD --- */\n");
+  const effectiveSeedBuffer = Buffer.isBuffer(symbolShuffleSeed)
+    ? symbolShuffleSeed
+    : crypto.createHash("sha256").update(String(symbolShuffleSeed || combinedSourceForDigest)).digest();
 
   const inputs = resolvePrecompiledRuntimeObjects({
     repoRoot: root,
@@ -300,6 +318,7 @@ function linkMonolithicNativeRuntime({
   });
 
   const runtimeObjects = inputs.objects.map(object => object.path);
+  let orderedFunctionSymbolCount = 0;
   function finishLink(outBuf) {
     for (const object of inputs.objects) checkSignature(object.path, object.sha256);
     const binarySha256 = crypto.createHash("sha256").update(outBuf).digest("hex");
@@ -308,7 +327,10 @@ function linkMonolithicNativeRuntime({
       inputFingerprint: inputs.base.inputFingerprint, sourceFingerprint: inputs.base.sourceFingerprint,
       baseArtifactSha256: inputs.base.artifactSha256, objectConfiguration: inputs.config,
       objects: inputs.objects.map(o => ({ path: path.relative(root, o.path).split(path.sep).join("/"), sha256: o.sha256 })),
-      projectSourceSha256: crypto.createHash("sha256").update(monolithicCppSource).digest("hex"),
+      projectSourceSha256: crypto.createHash("sha256").update(combinedSourceForDigest).digest("hex"),
+      aotShardCount: shardSources.length,
+      functionOrderShuffled: Boolean(shuffleFunctionOrder),
+      orderedFunctionSymbolCount,
     };
     if (outBinaryPath) {
       fs.mkdirSync(path.dirname(path.resolve(outBinaryPath)), { recursive: true });
@@ -340,27 +362,35 @@ function linkMonolithicNativeRuntime({
       path.join(v8Root, "Inc"),
     ];
 
-    const cppPath = path.join(buildDir, "project_aot_bundle.cpp");
-    fs.writeFileSync(cppPath, String(monolithicCppSource), "utf8");
+    const shardCppPaths = shardSources.map((src, idx) => {
+      const p = path.join(buildDir, `project_aot_shard_${idx}.cpp`);
+      fs.writeFileSync(p, src, "utf8");
+      return p;
+    });
 
     if (platform === "windows") {
       const vcvars64 = resolveMsvcVcvars64();
-      const objPath = path.join(buildDir, "project_aot_bundle.obj");
+      const aotObjPaths = shardCppPaths.map((_, idx) => path.join(buildDir, `project_aot_shard_${idx}.obj`));
       const rawOutDll = path.join(buildDir, "godottsx_runtime.dll");
       const impLibPath = path.join(buildDir, "godottsx_runtime.lib");
       const clRspPath = path.join(buildDir, "compile.rsp");
       const linkRspPath = path.join(buildDir, "link.rsp");
-      const batPath = path.join(buildDir, "build_monolithic.bat");
+      const compileBatPath = path.join(buildDir, "compile_shards.bat");
+      const linkBatPath = path.join(buildDir, "link_monolithic.bat");
 
-      const repoRootTrim = root.endsWith(path.sep) ? root : root + path.sep;
+      const repoRootTrim = `${root.replace(/\\/g, "/").replace(/\/+$/, "")}/`;
+      const outObjDirPosix = `${buildDir.replace(/\\/g, "/").replace(/\/+$/, "")}/`;
       const clFlags = [
         "/nologo",
         "/utf-8",
+        ...(shardCppPaths.length > 1 ? ["/MP"] : []),
         "/MT",
         "/O2",
         "/Ob2",
         "/Oi",
         "/Ot",
+        "/Gy",
+        "/Gw",
         "/EHsc",
         "/std:c++20",
         "/Zc:__cplusplus",
@@ -391,10 +421,53 @@ function linkMonolithicNativeRuntime({
         `/FI"${shippingPreinclude}"`,
         `/d1trimfile:"${repoRootTrim}"`,
         ...includeDirs.map((d) => `/I"${d}"`),
-        `/Fo"${objPath}"`,
-        `"${cppPath}"`,
+        `/Fo"${outObjDirPosix}"`,
+        ...shardCppPaths.map((p) => `"${p}"`),
       ];
       fs.writeFileSync(clRspPath, clFlags.join("\r\n") + "\r\n", "utf8");
+      fs.writeFileSync(
+        compileBatPath,
+        [
+          "@echo off",
+          `call "${vcvars64}" >nul`,
+          "if errorlevel 1 exit /b %errorlevel%",
+          `cl.exe @"${clRspPath}"`,
+          "exit /b %errorlevel%",
+          "",
+        ].join("\r\n"),
+        "utf8",
+      );
+
+      const compRes = childProcess.spawnSync("cmd.exe", ["/d", "/s", "/c", compileBatPath], {
+        cwd: buildDir,
+        encoding: "utf8",
+        windowsHide: true,
+        maxBuffer: 32 * 1024 * 1024,
+      });
+      if (compRes.error) throw compRes.error;
+      if (compRes.status !== 0 || aotObjPaths.some((p) => !fs.existsSync(p))) {
+        throw Object.assign(new Error(
+          `项目专属 C++20 分片编译失败 (status=${compRes.status})：\n${compRes.stdout || ""}\n${compRes.stderr || ""}`,
+        ), { code: "AOT_BUILD_FAILED" });
+      }
+
+      const allObjects = [...runtimeObjects, ...aotObjPaths];
+      let linkObjects = allObjects;
+      const orderFlags = [];
+      if (shuffleFunctionOrder) {
+        const plan = buildShuffledLinkerPlan({
+          platform: "windows",
+          objectPaths: allObjects,
+          seedBuffer: effectiveSeedBuffer,
+        });
+        linkObjects = plan.shuffledObjects;
+        orderedFunctionSymbolCount = plan.orderedFunctionSymbols.length;
+        if (orderedFunctionSymbolCount > 0) {
+          const orderFilePath = path.join(buildDir, "function_link.order");
+          fs.writeFileSync(orderFilePath, plan.orderedFunctionSymbols.join("\r\n") + "\r\n", "utf8");
+          orderFlags.push(`/ORDER:@"${orderFilePath}"`, "/IGNORE:4037");
+        }
+      }
 
       const godotCppLib = path.join(godotCppRoot, "bin/libgodot-cpp.windows.template_release.x86_64.lib");
       const wee8Lib = path.join(v8Root, "Lib/Win64/wee8.lib");
@@ -429,8 +502,8 @@ function linkMonolithicNativeRuntime({
         "/OPT:ICF",
         "/NOCOFFGRPINFO",
         "/INCREMENTAL:NO",
-        ...runtimeObjects.map((p) => `"${p}"`),
-        `"${objPath}"`,
+        ...orderFlags,
+        ...linkObjects.map((p) => `"${p}"`),
         `"${godotCppLib}"`,
         `"${wee8Lib}"`,
         ...sysLibs,
@@ -438,12 +511,10 @@ function linkMonolithicNativeRuntime({
       fs.writeFileSync(linkRspPath, linkFlags.join("\r\n") + "\r\n", "utf8");
 
       fs.writeFileSync(
-        batPath,
+        linkBatPath,
         [
           "@echo off",
           `call "${vcvars64}" >nul`,
-          "if errorlevel 1 exit /b %errorlevel%",
-          `cl.exe @"${clRspPath}"`,
           "if errorlevel 1 exit /b %errorlevel%",
           `link.exe @"${linkRspPath}"`,
           "exit /b %errorlevel%",
@@ -452,7 +523,7 @@ function linkMonolithicNativeRuntime({
         "utf8",
       );
 
-      const res = childProcess.spawnSync("cmd.exe", ["/d", "/s", "/c", batPath], {
+      const res = childProcess.spawnSync("cmd.exe", ["/d", "/s", "/c", linkBatPath], {
         cwd: buildDir,
         encoding: "utf8",
         windowsHide: true,
@@ -461,7 +532,7 @@ function linkMonolithicNativeRuntime({
       if (res.error) throw res.error;
       if (res.status !== 0 || !fs.existsSync(rawOutDll)) {
         throw Object.assign(new Error(
-          `项目专属 C++20 单体 gd_native_core.dll 编译链接失败 (status=${res.status})：\n${res.stdout || ""}\n${res.stderr || ""}`,
+          `项目专属 C++20 单体 gd_native_core.dll 链接失败 (status=${res.status})：\n${res.stdout || ""}\n${res.stderr || ""}`,
         ), { code: "AOT_BUILD_FAILED" });
       }
 
@@ -491,61 +562,87 @@ function linkMonolithicNativeRuntime({
       const targetTriple = normArch === "x86_64" ? "x86_64-linux-android24" : "aarch64-linux-android24";
       const march = normArch === "x86_64" ? "x86-64" : "armv8-a";
       const androidAbi = normArch === "x86_64" ? "x64" : "arm64-v8a";
-      const objPath = path.join(buildDir, "project_aot_bundle.o");
       const rawOutSo = path.join(buildDir, "libgodottsx_runtime.so");
+      const aotObjPaths = [];
 
-      const compileArgs = [
-        `--target=${targetTriple}`,
-        `-march=${march}`,
-        "-std=c++20",
-        "-O3",
-        "-fPIC",
-        "-fexceptions",
-        "-ffunction-sections",
-        "-fdata-sections",
-        "-fvisibility=hidden",
-        "-c",
-        "-DNDEBUG",
-        "-DGDEXTENSION",
-        "-DTHREADS_ENABLED",
-        "-DTYPED_METHOD_BIND",
-        "-DANDROID_ENABLED",
-        "-DUNIX_ENABLED",
-        "-DGODOTTSX_RUNTIME_VARIANT_V8=1",
-        "-DGODOTTSX_ENABLE_TEST_PROBES=0",
-        "-DGODOTTSX_SHIPPING=1",
-        `-DGODOTTSX_NATIVE_CALL_SPEED=${bindingProfile === "speed" ? 1 : 0}`,
-        "-DGODOTTSX_DIRECT_GDEXTENSION_CALL=0",
-        "-DGODOTTSX_NATIVE_VARIANT_VALUE_FAST=0",
-        "-DGODOTTSX_WITH_V8",
-        "-DGODOTTSX_V8_BACKEND_PUERTS_WEE8",
-        "-DV8_94_OR_NEWER",
-        "-DV8_118_OR_NEWER",
-        "-DV8_129_OR_NEWER",
-        "-DV8_136_OR_NEWER",
-        ...(normArch === "x86_64"
-          ? ["-DPLATFORM_ANDROID_X64", "-DPLATFORM_ANDROID_x64"]
-          : ["-DPLATFORM_ANDROID_ARM64"]),
-        "-include",
-        shippingPreinclude,
-        `-ffile-prefix-map=${root}=.`,
-        ...includeDirs.flatMap((d) => ["-I", d]),
-        cppPath,
-        "-o",
-        objPath,
-      ];
+      for (let sIdx = 0; sIdx < shardCppPaths.length; sIdx += 1) {
+        const sCpp = shardCppPaths[sIdx];
+        const sObj = path.join(buildDir, `project_aot_shard_${sIdx}.o`);
+        const compileArgs = [
+          `--target=${targetTriple}`,
+          `-march=${march}`,
+          "-std=c++20",
+          "-O3",
+          "-fPIC",
+          "-fexceptions",
+          "-ffunction-sections",
+          "-fdata-sections",
+          "-fvisibility=hidden",
+          "-c",
+          "-DNDEBUG",
+          "-DGDEXTENSION",
+          "-DTHREADS_ENABLED",
+          "-DTYPED_METHOD_BIND",
+          "-DANDROID_ENABLED",
+          "-DUNIX_ENABLED",
+          "-DGODOTTSX_RUNTIME_VARIANT_V8=1",
+          "-DGODOTTSX_ENABLE_TEST_PROBES=0",
+          "-DGODOTTSX_SHIPPING=1",
+          `-DGODOTTSX_NATIVE_CALL_SPEED=${bindingProfile === "speed" ? 1 : 0}`,
+          "-DGODOTTSX_DIRECT_GDEXTENSION_CALL=0",
+          "-DGODOTTSX_NATIVE_VARIANT_VALUE_FAST=0",
+          "-DGODOTTSX_WITH_V8",
+          "-DGODOTTSX_V8_BACKEND_PUERTS_WEE8",
+          "-DV8_94_OR_NEWER",
+          "-DV8_118_OR_NEWER",
+          "-DV8_129_OR_NEWER",
+          "-DV8_136_OR_NEWER",
+          ...(normArch === "x86_64"
+            ? ["-DPLATFORM_ANDROID_X64", "-DPLATFORM_ANDROID_x64"]
+            : ["-DPLATFORM_ANDROID_ARM64"]),
+          "-include",
+          shippingPreinclude,
+          `-ffile-prefix-map=${root}=.`,
+          ...includeDirs.flatMap((d) => ["-I", d]),
+          sCpp,
+          "-o",
+          sObj,
+        ];
 
-      const compRes = childProcess.spawnSync(ndkClang, compileArgs, {
-        cwd: buildDir,
-        encoding: "utf8",
-        windowsHide: true,
-        maxBuffer: 32 * 1024 * 1024,
-      });
-      if (compRes.error) throw compRes.error;
-      if (compRes.status !== 0 || !fs.existsSync(objPath)) {
-        throw Object.assign(new Error(
-          `Android ${normArch} 单体 C++20 编译失败 (status=${compRes.status})：\n${compRes.stdout || ""}\n${compRes.stderr || ""}`,
-        ), { code: "AOT_BUILD_FAILED" });
+        const compRes = childProcess.spawnSync(ndkClang, compileArgs, {
+          cwd: buildDir,
+          encoding: "utf8",
+          windowsHide: true,
+          maxBuffer: 32 * 1024 * 1024,
+        });
+        if (compRes.error) throw compRes.error;
+        if (compRes.status !== 0 || !fs.existsSync(sObj)) {
+          throw Object.assign(new Error(
+            `Android ${normArch} 分片 #${sIdx} C++20 编译失败 (status=${compRes.status})：\n${compRes.stdout || ""}\n${compRes.stderr || ""}`,
+          ), { code: "AOT_BUILD_FAILED" });
+        }
+        aotObjPaths.push(sObj);
+      }
+
+      const allObjects = [...runtimeObjects, ...aotObjPaths];
+      let linkObjects = allObjects;
+      const orderFlags = [];
+      if (shuffleFunctionOrder) {
+        const plan = buildShuffledLinkerPlan({
+          platform: "android",
+          objectPaths: allObjects,
+          seedBuffer: effectiveSeedBuffer,
+        });
+        linkObjects = plan.shuffledObjects;
+        orderedFunctionSymbolCount = plan.orderedFunctionSymbols.length;
+        if (orderedFunctionSymbolCount > 0) {
+          const orderFilePath = path.join(buildDir, "symbol_order.txt");
+          fs.writeFileSync(orderFilePath, plan.orderedFunctionSymbols.join("\n") + "\n", "utf8");
+          orderFlags.push(
+            `"-Wl,--symbol-ordering-file=${String(orderFilePath).replace(/\\/g, "/")}"`,
+            '"-Wl,--no-warn-symbol-ordering"',
+          );
+        }
       }
 
       const godotCppArchive = path.join(
@@ -565,8 +662,8 @@ function linkMonolithicNativeRuntime({
         "-Wl,--gc-sections",
         "-Wl,--exclude-libs,ALL",
         "-Wl,-s",
-        ...runtimeObjects.map(quotePosix),
-        quotePosix(objPath),
+        ...orderFlags,
+        ...linkObjects.map(quotePosix),
         quotePosix(godotCppArchive),
         quotePosix(wee8Archive),
         "-llog",
