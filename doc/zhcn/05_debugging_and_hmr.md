@@ -1,5 +1,7 @@
 # 断点调试与热重载（HMR）
 
+[English](../en/05_debugging_and_hmr.md) | **简体中文**
+
 GodotTSX 的 V8 运行时原生集成了标准 Chrome DevTools Protocol（CDP）调试协议（默认端口 `9229`）与模块级热重载能力，仅在编辑器与开发调试阶段启用，正式发布构建中会自动剥离零开销。
 
 ---

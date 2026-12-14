@@ -291,7 +291,14 @@ function syncRuntimeBinaries(sourceRepo, projectDir, bindingProfile) {
       }
     }
     for (const suffix of ["", ".provenance.json"]) {
-      if (!fs.existsSync(source + suffix)) throw new Error(`Missing ${bindingProfile} runtime file: ${source}${suffix}`);
+      if (!fs.existsSync(source + suffix)) {
+        throw new Error(
+          `Missing ${bindingProfile} runtime file: ${source}${suffix}\n` +
+            `Hint: Prebuilt native runtime binaries are distributed via GitHub Releases (not committed to git).\n` +
+            `Run "npm run download:runtime-binaries" first (or set GODOTTSX_BINARY_MIRROR_URL for a mirror), ` +
+            `or build locally via "npm run build:native-runtime-windows-release-v8".`,
+        );
+      }
     }
     // 仓库演示工程的 release-v8 同时是所有 compact 工程的安装来源。
     if (!isDemo) {
@@ -633,6 +640,167 @@ function resolveTypeScriptCompiler(projectDir) {
   throw new Error("未找到 esbuild 或 typescript 编译器，请先安装其中之一。");
 }
 
+const REQUIRED_WEB_EXPORT_EXCLUDES = Object.freeze([
+  "build/**",
+  "libs/godottsx/**",
+  "bundle/**",
+  "*.d.ts",
+  "*.map",
+  ".godottsx/**",
+  "node_modules/**",
+  "addons/godottsx_editor/**",
+  "addons/godottsx_runtime/bin/**",
+]);
+
+function ensureCleanWebExportPresetExcludeFilters(projectDir) {
+  const presetsPath = path.join(projectDir, "export_presets.cfg");
+  if (!fs.existsSync(presetsPath)) {
+    // 若是新建的 Godot 项目（存在 project.godot），自动生成干净的默认 Web 导出预设（开启移动端 ETC2/ASTC + 排除开发期 .d.ts/libs）
+    if (!fs.existsSync(path.join(projectDir, "project.godot"))) {
+      return { updated: false, created: false };
+    }
+    const starterPreset = [
+      "[preset.0]",
+      "",
+      'name="Web"',
+      'platform="Web"',
+      "runnable=true",
+      "dedicated_server=false",
+      'custom_features=""',
+      'export_filter="all_resources"',
+      'include_filter=""',
+      `exclude_filter="${REQUIRED_WEB_EXPORT_EXCLUDES.join(",")}"`,
+      'export_path="build/web/index.html"',
+      'encryption_include_filters=""',
+      'encryption_exclude_filters=""',
+      "encrypt_pck=false",
+      "encrypt_directory=false",
+      "",
+      "[preset.0.options]",
+      "",
+      'custom_template/debug=""',
+      'custom_template/release=""',
+      "variant/extensions_support=true",
+      "variant/thread_support=false",
+      "vram_texture_compression/for_desktop=true",
+      "vram_texture_compression/for_mobile=true",
+      "html/export_icon=true",
+      "html/canvas_resize_policy=2",
+      "html/focus_canvas_on_start=true",
+      "",
+    ].join("\n");
+    fs.writeFileSync(presetsPath, starterPreset, "utf8");
+    return { updated: true, created: true };
+  }
+
+  const original = fs.readFileSync(presetsPath, "utf8");
+  const blocks = original.split(/(?=^\[preset\.\d+\])/m);
+  let modified = false;
+  const patchedBlocks = blocks.map((block) => {
+    if (!/^\[preset\.\d+\]/m.test(block) || !/^\s*platform\s*=\s*"Web"\s*$/m.test(block)) {
+      return block;
+    }
+    return block.replace(/^(\s*exclude_filter\s*=\s*")([^"]*)(")/m, (_full, prefix, rawList, suffix) => {
+      const existing = rawList
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const seen = new Set(existing);
+      let added = false;
+      for (const req of REQUIRED_WEB_EXPORT_EXCLUDES) {
+        if (!seen.has(req)) {
+          existing.push(req);
+          seen.add(req);
+          added = true;
+        }
+      }
+      if (!added) return _full;
+      modified = true;
+      return `${prefix}${existing.join(",")}${suffix}`;
+    });
+  });
+
+  if (modified) {
+    fs.writeFileSync(presetsPath, patchedBlocks.join(""), "utf8");
+  }
+  return { updated: modified, created: false };
+}
+
+function ensureProjectGitignoreSecurityEntries(projectDir) {
+  const gitignorePath = path.join(projectDir, ".gitignore");
+  const requiredEntries = [
+    ".godot/",
+    "build/",
+    "node_modules/",
+    ".godottsx/release.key*",
+    ".godottsx/ed25519*",
+    ".godottsx/quickgame-sign/release/private.pem",
+  ];
+  const existing = fs.existsSync(gitignorePath) ? fs.readFileSync(gitignorePath, "utf8") : "";
+  const lines = existing.split(/\r?\n/).map((l) => l.trim());
+  const missing = requiredEntries.filter((entry) => !lines.includes(entry));
+  if (missing.length === 0) return false;
+  const prefix = existing && !existing.endsWith("\n") ? "\n" : "";
+  fs.writeFileSync(
+    gitignorePath,
+    `${existing}${prefix}# GodotTSX build artifacts & offline signing private keys\n${missing.join("\n")}\n`,
+    "utf8",
+  );
+  return true;
+}
+
+function ensureStarterMiniGameProjectConfig(projectDir) {
+  const mgConfigPath = path.join(projectDir, "godottsx.minigame.json");
+  const projectGodotPath = path.join(projectDir, "project.godot");
+  if (fs.existsSync(mgConfigPath) || !fs.existsSync(projectGodotPath)) {
+    return false;
+  }
+  const pgText = fs.readFileSync(projectGodotPath, "utf8");
+  const nameMatch = pgText.match(/^\s*config\/name\s*=\s*"([^"]+)"/m);
+  const sceneMatch = pgText.match(/^\s*run\/main_scene\s*=\s*"(res:\/\/[^"]+\.(?:tscn|scn))"/m);
+  const rawName = (nameMatch ? nameMatch[1] : path.basename(projectDir)).trim() || "GodotTSXGame";
+  const slug =
+    rawName
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "godottsx-game";
+  const projectId = slug.length >= 3 ? slug : `${slug}-game`;
+  const mainScene = sceneMatch ? sceneMatch[1] : "res://scenes/main.tscn";
+
+  const doc = {
+    schemaVersion: 1,
+    projectId,
+    projectName: projectId,
+    profileName: "default",
+    displayName: rawName,
+    mainScene,
+    commercialProbe: {
+      probeId: `${projectId}-boot`,
+      event: "game-ready",
+      handler: "Main.onReady",
+      targetType: "Main",
+      expectedResult: "ok",
+    },
+    resourceSourceDir: ".",
+    webBuildDir: "build/web",
+    orientation: "landscape",
+    platforms: {
+      wechat: {
+        appId: "touristappid",
+        outputDir: "build/wechatgame",
+        orientation: "landscape",
+      },
+      douyin: {
+        appId: "tt0000000000000001",
+        outputDir: "build/douyingame",
+        orientation: "landscape",
+      },
+    },
+  };
+  fs.writeFileSync(mgConfigPath, JSON.stringify(doc, null, 2) + "\n", "utf8");
+  return true;
+}
+
 function cmdInit(flags) {
   const projectDir = path.resolve(String(flags.project || process.cwd()));
   const bindingProfile = resolveProjectBindingProfile(projectDir, flags.profile);
@@ -655,6 +823,16 @@ function cmdInit(flags) {
   }
 
   ensureProjectTsConfig(projectDir);
+  const webPresetRes = ensureCleanWebExportPresetExcludeFilters(projectDir);
+  if (webPresetRes.updated) {
+    syncRes.updated.push("export_presets.cfg");
+  }
+  if (ensureStarterMiniGameProjectConfig(projectDir)) {
+    syncRes.updated.push("godottsx.minigame.json");
+  }
+  if (ensureProjectGitignoreSecurityEntries(projectDir)) {
+    syncRes.updated.push(".gitignore");
+  }
 
   console.log(
     JSON.stringify(
@@ -689,6 +867,10 @@ function cmdUpgrade(flags) {
   for (const change of changes) fs.writeFileSync(change.absPath, change.sourceText, "utf8");
   const syncRes = syncBinariesAndEditor(projectDir, bindingProfile);
   ensureProjectTsConfig(projectDir);
+  const webPresetRes = ensureCleanWebExportPresetExcludeFilters(projectDir);
+  if (webPresetRes.updated) {
+    syncRes.updated.push("export_presets.cfg");
+  }
   let launchPath = "";
   if (flags["vscode-launch"] !== false) {
     launchPath = writeVscodeDebugLaunchConfig(projectDir);

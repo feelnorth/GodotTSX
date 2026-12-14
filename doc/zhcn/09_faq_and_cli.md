@@ -1,5 +1,7 @@
 # 常见问题（FAQ）与 CLI 命令参考
 
+[English](../en/09_faq_and_cli.md) | **简体中文**
+
 ---
 
 ## 常见问题（FAQ）
@@ -45,25 +47,37 @@ MathUtil.calc(10, 20);
 
 ---
 
+### Q7：小游戏导出的“引擎包（`.wasm.br`）”和“项目资源包（`index.pck`）”分别有多大？为什么有时 `.pck` 会突然变大？
+- **引擎二进制分包（`godot/index.wasm.br`）**：全量 3D+2D 标准版压缩后仅约 **`4.8 MB`**，使用 `2d-ultra` 裁剪预设后可进一步降至 **`< 3 MB`**。
+- **项目资源包（`index.pck`）**：只包含你项目的场景、模型、贴图与音效。注意开发期项目目录下的 `libs/godottsx/`（供 VS Code 智能提示的 `.d.ts` 类型声明与桌面 SDK，约 `29 MB`）仅用于本地开发与编译，绝不应打入 Web `.pck`。`godottsx init` 与 `upgrade` 会自动将 `libs/godottsx/**, *.d.ts, *.map, .godottsx/**, node_modules/**` 写入 `export_presets.cfg` 的 Web 排除列表，你也可以随时运行 `npm run godottsx -- audit-minigame` 解包检查 `.pck` 内的 Top-10 文件体积构成。
+
+---
+
 ## CLI 命令行参数参考
 
 语法：`npm run godottsx -- <command> [options]`（或 `node tools/godottsx-cli/godottsx-cli.cjs <command> [options]`）
 
 | 子命令 | 常用参数 | 功能说明 |
 | :--- | :--- | :--- |
-| **`init`** | `--project <dir>` `[--profile compact\|speed]` | 初始化 Godot 项目，部署 `addons/`、`libs/godottsx/`、`tsconfig.json` 与 VS Code 调试配置 |
-| **`upgrade`** | `--project <dir>` `[--profile compact\|speed]` | 安全更新已有项目的运行时动态库、编辑器插件与 SDK 类型声明（保留业务脚本不变） |
-| **`new-script`** | `--project <dir> --name <ClassName>` `[--base Node3D]` `[--dir scripts]` | 生成带标准 `@gdclass` 装饰器模板的 TypeScript 组件脚本 |
+| **`init`** | `--project <dir>` `[--profile compact\|speed]` | 初始化 Godot 项目，自动部署 `addons/`、`libs/godottsx/`、`tsconfig.json`、防虚胖 Web 导出预设、`godottsx.minigame.json` 与 `.gitignore` 私钥保护 |
+| **`upgrade`** | `--project <dir>` `[--profile compact\|speed]` `[--dry-run]` | 安全更新已有项目的运行时动态库、编辑器发布中心插件与 SDK 类型声明（保留业务脚本不变） |
+| **`new-script`** | `--project <dir> --name <ClassName>` `[--base Node3D]` `[--dir scripts/ts]` | 生成带标准 `@gdclass` 装饰器模板的 TypeScript 组件脚本 |
 | **`bundle`** | `--project <dir>` `[--sourcemap]` `[--watch]` `[--release]` `[--minify]` | 编译项目 TypeScript 脚本；开发期配合 `--sourcemap --watch` 开启毫秒级单文件增量编译与 HMR |
 | **`codegen`** | `--project <dir>` | 扫描工程场景与脚本结构，刷新项目级路径与节点辅助类型声明 |
-| **`export-windows`** | `--project <dir>` `[--out <dir>]` `[--name <Exe>]` `[--trim-bindings]` | 一键导出商业加固版 Windows 可执行程序（含原生 AOT、无源码字节码加密与可选绑定裁剪） |
-| **`export-android`** | `--project <dir>` `[--out <apk>]` `[--archs arm64]` `[--package-name <id>]` `[--trim-bindings]` | 一键导出商业加固版 Android APK 安装包 |
-| **`prepare-ios`** | `--project <dir>` `[--out <dir>]` | 生成 iOS / macOS JavaScriptCore 工程集成所需脚本归档与产物 |
-| **`hotupdate-build`** | `--project <dir>` `[--version <ver>]` `[--target minigame\|windows\|all]` | 构建双核加密热更新包（自动拆分 `vendor.jse` 与 `logic.jse` 并归档离线符号表） |
+| **`export-windows`** | `--project <dir>` `[--out <dir>]` `[--name <Exe>]` `[--gdclass-aot]` `[--trim-bindings]` | 一键导出加固版 Windows 发行包（支持 `TS2CPP v2` 类级机器码、`/ORDER` 地址洗牌、无源码字节码 AEAD 加密与绑定裁剪） |
+| **`export-android`** | `--project <dir>` `[--out <apk>]` `[--archs arm64]` `[--gdclass-aot]` `[--trim-bindings]` | 一键导出加固版 Android APK 安装包 |
+| **`prepare-ios`** | `--project <dir>` `[--out <dir>]` `[--profile compact\|speed]` | 生成 iOS / macOS JavaScriptCore W^X 合规静态 AOT 集成包 |
+| **`prepare-ohos`** | `--project <dir>` `[--bundle-name <id>]` `[--archs arm64-v8a]` `[--out <dir>]` | 生成华为 HarmonyOS NEXT 鸿蒙原生工程（`0 RUN_DYN_CODE`，`libjsvm.so` jitless + `TS2CPP v2` + Ed25519 `.pak`） |
+| **`export-minigame`** | `--project <dir> --platform <wechat\|...\|honor\|all>` `[--app-id <id>]` `[--remote-url <url>]` `[--rpk-sign debug\|release]` `[--use-saved-profile]` | 导出国内 13 大小游戏或硬件厂商签名快游戏（`.rpk`），支持单平台或全矩阵一键批量构建 |
+| **`quickgame-cert`** | `--project <dir>` `[--cn <pkg>]` `[--org <Studio>]` `[--years 25]` `[--overwrite]` | 生成快游戏提审上架必需的 25 年期 RSA-2048 X.509 正式版签名证书对 |
+| **`audit-minigame`** | `--project <dir>` `[--platform wechat]` `[--out <dir>]` `[--fail-on-error]` | 执行 4MB/30MB 包体红线校验、`GDPC` `.pck` 二进制解包归因与移动端 ETC2/ASTC 贴图防黑块体检 |
+| **`open-devtools`** | `--project <dir> --platform <wechat\|...\|ohos>` `[--ide <exe>]` `[--dry-run]` | 自动寻址并拉起对应平台的官方开发者工具或鸿蒙 DevEco Studio 打开导出工程 |
+| **`hotupdate-build`** | `--project <dir>` `[--version <ver>]` `[--target minigame\|windows\|all]` | 构建双核加密热更新补丁包（自动拆分 `vendor.jse` 与 `logic.jse` 并隔离归档离线符号表） |
 | **`symbolicate`** | `--sym <sym.json>` `--error <trapString>` | 将线上热更包异常码离线还原为原始 `.ts` 文件名与行号 |
 | **`trim-native`** | `--project <dir>` `[--platform windows\|android]` `[--arch x86_64\|arm64]` `[--shipping]` | 单独扫描工程依赖并按需编译裁剪后的精简版原生运行时动态库 |
 | **`trim-scan`** | `--project <dir>` `[--trim-config <path>]` `[--fail-on-error]` | 校验 `godottsx.trim.json` 引擎模块裁剪配置是否与现有场景或脚本引用冲突 |
+| **`trim-generate-custom-py`** | `--project <dir>` `[--out custom.py]` | 根据 `godottsx.trim.json` 导出 Godot Web Wasm 自定义编译所需的 SCons `custom.py` |
 
 ---
 
-上一篇：[多平台打包、裁剪与热更新](./08_build_and_hotupdate.md) ｜ 返回首页：[文档总目录](../README.md)
+上一篇：[多平台打包、裁剪与热更新](./08_build_and_hotupdate.md) ｜ 下一篇：[`TS2CPP v2` 业务类与跨模块机器码编译规范](./10_ts2cpp_v2_gdclass_guide.md) ｜ 返回首页：[文档总目录](../README.md)

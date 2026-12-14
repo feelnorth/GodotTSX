@@ -63,9 +63,9 @@ function verifyMarkdownRelativeLinks(relDocPath) {
 }
 
 async function main() {
-  // 1. 验证开源主页、模块化文档与配套示例 README 完备性及链接有效性
-  const requiredDocFiles = [
-    "README.md",
+  // 1. 验证开源主页（中英双语）、模块化文档（doc/en + doc/zhcn）与配套示例 README 完备性及链接有效性
+  const requiredZhDocFiles = [
+    "README.zh-CN.md",
     "doc/README.md",
     "doc/zhcn/01_install.md",
     "doc/zhcn/02_quickstart.md",
@@ -76,10 +76,27 @@ async function main() {
     "doc/zhcn/07_multithreading.md",
     "doc/zhcn/08_build_and_hotupdate.md",
     "doc/zhcn/09_faq_and_cli.md",
+    "doc/zhcn/10_ts2cpp_v2_gdclass_guide.md",
     "sample-game/high-performance-patterns/README.md",
   ];
+  const requiredEnDocFiles = [
+    "README.md",
+    "doc/en/README.md",
+    "doc/en/01_install.md",
+    "doc/en/02_quickstart.md",
+    "doc/en/03_component_and_lifecycle.md",
+    "doc/en/04_godot_interop.md",
+    "doc/en/05_debugging_and_hmr.md",
+    "doc/en/06_performance_and_aot.md",
+    "doc/en/07_multithreading.md",
+    "doc/en/08_build_and_hotupdate.md",
+    "doc/en/09_faq_and_cli.md",
+    "doc/en/10_ts2cpp_v2_gdclass_guide.md",
+    "sample-game/high-performance-patterns/README.en.md",
+  ];
 
-  const combinedDocCorpus = requiredDocFiles.map(verifyMarkdownRelativeLinks).join("\n");
+  const zhCorpus = requiredZhDocFiles.map(verifyMarkdownRelativeLinks).join("\n");
+  const enCorpus = requiredEnDocFiles.map(verifyMarkdownRelativeLinks).join("\n");
   for (const requiredKeyword of [
     "Vector2",
     "defineStruct",
@@ -93,8 +110,12 @@ async function main() {
     "GodotTSX Studio",
   ]) {
     assert.ok(
-      combinedDocCorpus.includes(requiredKeyword),
-      `开源文档体系缺少关键能力说明：${requiredKeyword}`,
+      zhCorpus.includes(requiredKeyword),
+      `中文开源文档体系缺少关键能力说明：${requiredKeyword}`,
+    );
+    assert.ok(
+      enCorpus.includes(requiredKeyword),
+      `English documentation suite is missing required capability coverage: ${requiredKeyword}`,
     );
   }
 
@@ -173,6 +194,10 @@ export class DamageFormula {
       { cwd: root, encoding: "utf8", windowsHide: true },
     );
     assert.equal(initRes.status, 0, `godottsx init 失败:\n${initRes.stdout}\n${initRes.stderr}`);
+    assert.ok(fs.existsSync(path.join(projDir, "export_presets.cfg")), "godottsx init 应自动生成默认防虚胖 export_presets.cfg");
+    assert.match(fs.readFileSync(path.join(projDir, "export_presets.cfg"), "utf8"), /libs\/godottsx\/\*\*/);
+    assert.ok(fs.existsSync(path.join(projDir, "godottsx.minigame.json")), "godottsx init 应自动生成开箱可用的 godottsx.minigame.json");
+    assert.ok(fs.existsSync(path.join(projDir, ".gitignore")), "godottsx init 应自动配置 .gitignore 私钥防泄漏规则");
     copyDirRecursive(path.join(sampleRoot, "scripts"), path.join(projDir, "scripts"));
 
     const tsconfigPath = path.join(projDir, "tsconfig.json");

@@ -1,5 +1,7 @@
 # Godot API 互操作与生态
 
+[English](../en/04_godot_interop.md) | **简体中文**
+
 本文介绍如何在 TypeScript 中调用 Godot 引擎类、全局单例、内置数学值类型，以及跨语言对象生命周期的注意事项。
 
 ---

@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="46%" r="64%">
+      <stop offset="0%" stop-color="#1B3160"/>
+      <stop offset="55%" stop-color="#0B1428"/>
+      <stop offset="100%" stop-color="#050913"/>
+    </radialGradient>
+
+    <linearGradient id="badgeBorder" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#7DD3FC" stop-opacity="0.45"/>
+      <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#1E3A8A" stop-opacity="0.35"/>
+    </linearGradient>
+
+    <linearGradient id="helmetGrad" x1="24%" y1="6%" x2="76%" y2="94%">
+      <stop offset="0%" stop-color="#7CCEFF"/>
+      <stop offset="44%" stop-color="#478CBF"/>
+      <stop offset="86%" stop-color="#25548F"/>
+      <stop offset="100%" stop-color="#193B6B"/>
+    </linearGradient>
+
+    <linearGradient id="helmetRim" x1="25%" y1="0%" x2="75%" y2="100%">
+      <stop offset="0%" stop-color="#E0F2FE" stop-opacity="0.85"/>
+      <stop offset="45%" stop-color="#7DD3FC" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#0F2342" stop-opacity="0.72"/>
+    </linearGradient>
+
+    <linearGradient id="jawArmor" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#1E40AF"/>
+    </linearGradient>
+
+    <radialGradient id="visorHud" cx="40%" cy="52%" r="60%">
+      <stop offset="0%" stop-color="#1D4ED8" stop-opacity="0.52"/>
+      <stop offset="56%" stop-color="#0A162E"/>
+      <stop offset="100%" stop-color="#050A14"/>
+    </radialGradient>
+
+    <linearGradient id="boltGold" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#FEF9C3"/>
+      <stop offset="42%" stop-color="#FACC15"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </linearGradient>
+
+    <linearGradient id="boltGoldBack" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#C2410C"/>
+    </linearGradient>
+
+    <clipPath id="helmetClip">
+      <path d="M 444 154 Q 444 130 468 130 H 556 Q 580 130 580 154 V 230 C 614 236, 646 248, 676 266 L 728 204 Q 746 184 768 202 L 830 254 Q 850 272 832 294 L 782 356 C 818 404, 836 464, 836 532 V 650 C 836 756, 756 828, 646 828 H 378 C 268 828, 188 756, 188 650 V 532 C 188 464, 206 404, 242 356 L 192 294 Q 174 272 194 254 L 256 202 Q 278 184 296 204 L 348 266 C 378 248, 410 236, 444 230 Z"/>
+    </clipPath>
+
+    <mask id="xKnockout">
+      <rect width="1024" height="1024" fill="#FFFFFF"/>
+      <path d="M 556 593 H 596 L 690 486 H 660 L 736 338 L 612 464 H 642 Z" fill="#000000" stroke="#000000" stroke-width="15" stroke-linejoin="round"/>
+    </mask>
+
+    <!-- Pure SVG 1.1 Standard Filters (100% GitHub sanitizer compatible) -->
+    <filter id="dropShadow" x="-20%" y="-20%" width="140%" height="145%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="20" result="blur"/>
+      <feOffset in="blur" dx="0" dy="18" result="offsetBlur"/>
+      <feComponentTransfer in="offsetBlur" result="shadow">
+        <feFuncA type="linear" slope="0.78"/>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode in="shadow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="tsGlow" x="-35%" y="-35%" width="170%" height="170%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="blur"/>
+      <feColorMatrix in="blur" type="matrix"
+        values="0 0 0 0 0.22
+                0 0 0 0 0.74
+                0 0 0 0 0.97
+                0 0 0 0.62 0" result="cyanGlow"/>
+      <feMerge>
+        <feMergeNode in="cyanGlow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="goldGlow" x="-45%" y="-45%" width="190%" height="190%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="13" result="blur"/>
+      <feColorMatrix in="blur" type="matrix"
+        values="0 0 0 0 0.96
+                0 0 0 0 0.62
+                0 0 0 0 0.04
+                0 0 0 0.85 0" result="amberGlow"/>
+      <feMerge>
+        <feMergeNode in="amberGlow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect x="36" y="36" width="952" height="952" rx="224" fill="url(#bgGrad)"/>
+  <rect x="39" y="39" width="946" height="946" rx="221" fill="none" stroke="url(#badgeBorder)" stroke-width="6"/>
+
+  <g filter="url(#dropShadow)">
+    <rect x="148" y="470" width="66" height="156" rx="28" fill="#214E87" stroke="#7DD3FC" stroke-opacity="0.42" stroke-width="3.5"/>
+    <rect x="810" y="470" width="66" height="156" rx="28" fill="#214E87" stroke="#7DD3FC" stroke-opacity="0.42" stroke-width="3.5"/>
+    <rect x="126" y="512" width="24" height="72" rx="12" fill="#38BDF8"/>
+    <rect x="874" y="512" width="24" height="72" rx="12" fill="#FBBF24"/>
+
+    <path d="M 444 154 Q 444 130 468 130 H 556 Q 580 130 580 154 V 230 C 614 236, 646 248, 676 266 L 728 204 Q 746 184 768 202 L 830 254 Q 850 272 832 294 L 782 356 C 818 404, 836 464, 836 532 V 650 C 836 756, 756 828, 646 828 H 378 C 268 828, 188 756, 188 650 V 532 C 188 464, 206 404, 242 356 L 192 294 Q 174 272 194 254 L 256 202 Q 278 184 296 204 L 348 266 C 378 248, 410 236, 444 230 Z" fill="url(#helmetGrad)"/>
+
+    <g clip-path="url(#helmetClip)">
+      <ellipse cx="512" cy="836" rx="340" ry="74" fill="#0C1E3D" fill-opacity="0.42"/>
+      <path d="M 304 844 L 358 742 Q 370 720 398 720 H 626 Q 654 720 666 742 L 720 844 Z"
+        fill="url(#jawArmor)" stroke="#93C5FD" stroke-opacity="0.48" stroke-width="3.5"/>
+      <rect x="446" y="764" width="54" height="16" rx="8" fill="#7DD3FC" fill-opacity="0.92"/>
+      <rect x="524" y="764" width="54" height="16" rx="8" fill="#FBBF24" fill-opacity="0.92"/>
+    </g>
+
+    <path d="M 444 154 Q 444 130 468 130 H 556 Q 580 130 580 154 V 230 C 614 236, 646 248, 676 266 L 728 204 Q 746 184 768 202 L 830 254 Q 850 272 832 294 L 782 356 C 818 404, 836 464, 836 532 V 650 C 836 756, 756 828, 646 828 H 378 C 268 828, 188 756, 188 650 V 532 C 188 464, 206 404, 242 356 L 192 294 Q 174 272 194 254 L 256 202 Q 278 184 296 204 L 348 266 C 378 248, 410 236, 444 230 Z" fill="none" stroke="url(#helmetRim)" stroke-width="4.5" stroke-linejoin="round"/>
+  </g>
+
+  <path d="M 388 306 Q 512 282 636 306" fill="none" stroke="#E0F2FE" stroke-opacity="0.52" stroke-width="8" stroke-linecap="round"/>
+
+  <!-- Recessed Panoramic LED HUD Visor -->
+  <rect x="236" y="368" width="552" height="298" rx="112" fill="#132B52"/>
+  <rect x="242" y="374" width="540" height="286" rx="106" fill="#050A14"/>
+  <rect x="242" y="374" width="540" height="286" rx="106" fill="url(#visorHud)" stroke="#38BDF8" stroke-opacity="0.52" stroke-width="4"/>
+  <path d="M 312 412 Q 512 388 712 412" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="10" stroke-linecap="round"/>
+
+  <!-- Bespoke Crisp Geometric "TS" -->
+  <g filter="url(#tsGlow)">
+    <g transform="translate(-68.28 -17.22) scale(0.9595)">
+      <path d="M 408 488 H 508 V 521 H 469 V 636 H 433 V 521 H 389 Z" fill="#FFFFFF"/>
+      <path d="M 618 523 C 608 519, 594 516, 578 516 C 561 516, 552 522, 552 531 C 552 540, 561 545, 584 551 C 616 560, 633 574, 633 600 C 633 625, 610 640, 574 640 C 550 640, 530 634, 517 625 L 531 597 C 543 605, 558 609, 574 609 C 591 609, 600 603, 600 594 C 600 584, 591 579, 568 572 C 536 563, 519 550, 519 526 C 519 500, 543 485, 578 485 C 600 485, 618 490, 631 498 Z" fill="#FFFFFF"/>
+    </g>
+  </g>
+
+  <!-- Golden Lightning-Blade "X" -->
+  <g mask="url(#xKnockout)" filter="url(#goldGlow)">
+    <path d="M 560 451 H 598 L 718 593 H 680 Z" fill="url(#boltGoldBack)"/>
+  </g>
+
+  <path d="M 556 593 H 596 L 690 486 H 660 L 736 338 L 612 464 H 642 Z" fill="none" stroke="#050A14" stroke-width="13" stroke-linejoin="round"/>
+  <g filter="url(#goldGlow)">
+    <path d="M 556 593 H 596 L 690 486 H 660 L 736 338 L 612 464 H 642 Z" fill="url(#boltGold)" stroke="#FEF9C3" stroke-width="2.5" stroke-linejoin="round"/>
+  </g>
+</svg>

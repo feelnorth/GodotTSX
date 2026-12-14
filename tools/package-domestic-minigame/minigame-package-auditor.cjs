@@ -98,7 +98,11 @@ function parseGodotPckBuffer(pckBuffer) {
 
 function classifyPckEntryCategory(relPath) {
   const lower = relPath.toLowerCase();
-  if (lower.endsWith(".d.ts") || lower.includes("libs/godottsx/types/")) {
+  if (
+    lower.endsWith(".d.ts") ||
+    lower.includes("libs/godottsx/") ||
+    lower.includes("bundle/godottsx/generated/")
+  ) {
     return "redundant_editor_types";
   }
   if (lower.endsWith(".ctex") || /\.(?:png|jpg|jpeg|webp|ktx|svg|tga|bmp)$/.test(lower)) {

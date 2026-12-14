@@ -1,5 +1,7 @@
 # 安装与项目初始化
 
+[English](../en/01_install.md) | **简体中文**
+
 本文介绍如何将 GodotTSX 接入到一个全新的或已有的 Godot 4.6 项目中。
 
 ---
@@ -36,6 +38,10 @@ git clone https://github.com/feelnorth/GodotTSX.git
 cd GodotTSX
 npm install
 
+# 从 GitHub Releases 拉取并校验 Windows / Android / Web 预编译原生运行时
+# （可选：设置环境变量 GODOTTSX_BINARY_MIRROR_URL 或传 --base-url=<镜像地址> 加速下载）
+npm run download:runtime-binaries
+
 # 将 E:/my_godot_game 替换为你自己的 Godot 项目根目录（即包含 project.godot 的目录）
 npm run godottsx -- init --project E:/my_godot_game
 ```
@@ -53,6 +59,9 @@ my_godot_game/
 ├── bundle/                      # 编译输出的 JavaScript 与 SourceMap 目录（自动生成）
 ├── .vscode/
 │   └── launch.json              # VS Code F5 一键启动与 Attach 断点调试配置
+├── export_presets.cfg           # 自动配置防虚胖排除规则（排除 libs/godottsx/** 与 *.d.ts）及移动端 ETC2/ASTC 的 Web 预设
+├── godottsx.minigame.json       # 国内 13 大小游戏与快游戏基础工程配置模板
+├── godottsx.trim.json           # Web Wasm 引擎模块裁剪默认配置
 ├── tsconfig.json                # 已配置好路径映射（godottsx/godot）的 TypeScript 配置
 └── project.godot
 ```

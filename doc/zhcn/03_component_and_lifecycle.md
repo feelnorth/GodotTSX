@@ -1,5 +1,7 @@
 # 组件声明、属性导出与信号
 
+[English](../en/03_component_and_lifecycle.md) | **简体中文**
+
 GodotTSX 提供了一套贴合 Godot 原生工作流的 TypeScript 装饰器，用于将脚本类与场景节点绑定、暴露编辑器属性、声明自定义信号以及扩展编辑器工具。
 
 ---

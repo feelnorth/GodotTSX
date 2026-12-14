@@ -1,5 +1,7 @@
 # 多线程与零拷贝并发
 
+[English](../en/07_multithreading.md) | **简体中文**
+
 GodotTSX 提供两套针对不同工作负载设计的多线程 API，在 Windows / Android（V8）与 iOS / macOS（JavaScriptCore）原生端均可充分利用多核 CPU（在单线程受限宿主环境下会自动平滑回退至主线程执行，无需编写两套业务代码）。
 
 ---

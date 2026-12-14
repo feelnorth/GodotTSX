@@ -1,5 +1,7 @@
 # 快速开始（Hello World）
 
+[English](../en/02_quickstart.md) | **简体中文**
+
 完成[安装与项目初始化](./01_install.md)后，只需三步即可在 Godot 场景中运行你的第一个 TypeScript 组件。
 
 ---

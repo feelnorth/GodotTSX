@@ -295,6 +295,13 @@ function getGodotFastVectorRegistry(repoRoot) {
   registerFallbackPropAndMethods("ColorRect", "Color", "color", "get_color", "set_color");
   registerFallbackPropAndMethods("Light3D", "Color", "light_color", "get_color", "set_color");
   registerFallbackPropAndMethods("CharacterBody3D", "Vector3", "velocity", "get_velocity", "set_velocity");
+  registerFallbackPropAndMethods(
+    "VisualShaderNodeVec4Parameter",
+    "Vector4",
+    "default_value",
+    "get_default_value",
+    "set_default_value",
+  );
 
   const classifyFastStringNameMethod = (args, returnType) => {
     if (!Array.isArray(args) || args.length === 0) return null;

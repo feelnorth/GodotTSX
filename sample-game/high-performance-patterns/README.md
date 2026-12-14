@@ -1,5 +1,7 @@
 # 高性能与多线程综合示例（High-Performance Patterns Sample）
 
+[English](./README.en.md) | **简体中文**
+
 本目录是 [GodotTSX 开发者文档](../../doc/README.md)（重点对应 [性能优化、`defineStruct` 与 `ts2cpp`](../../doc/zhcn/06_performance_and_aot.md) 及 [多线程与零拷贝并发](../../doc/zhcn/07_multithreading.md)）配套的**端到端可运行代码模板**。
 
 ---

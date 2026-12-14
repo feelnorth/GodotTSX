@@ -113,6 +113,7 @@
     "validate:windows-v8-canonical-admission": "node tools/windows-v8-canonical-commercial/validate-admission.cjs",
     "benchmark:windows-v8-canonical-mechanisms": "node tools/windows-v8-canonical-commercial/run-common-host-mechanisms.cjs",
     "bootstrap:v8-backend": "node tools/native-runtime-backend-dependencies/bootstrap-puerts-v8-backend.cjs",
+    "download:runtime-binaries": "node tools/native-runtime-build-toolchain/download-runtime-binaries.cjs",
     "create:godottsx-script": "node tools/create-godottsx-script/create-godottsx-script.cjs",
     "godottsx": "node tools/godottsx-cli/godottsx-cli.cjs"
   },

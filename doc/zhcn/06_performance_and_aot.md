@@ -1,5 +1,7 @@
 # 性能优化、`defineStruct` 与 `ts2cpp` 原生编译
 
+[English](../en/06_performance_and_aot.md) | **简体中文**
+
 在绝大多数 UI、状态机与常规游戏逻辑中，直接按标准 TypeScript 编写即可获得充裕的帧率。针对密集数学运算、海量实体管理与重度算法场景，本文介绍 GodotTSX 的自动优化机制、内存布局工具与静态编译规范。
 
 完整的可运行代码可参考示例目录 [`sample-game/high-performance-patterns/`](../../sample-game/high-performance-patterns/README.md)。

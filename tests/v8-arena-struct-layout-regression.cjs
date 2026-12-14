@@ -99,7 +99,22 @@ function querySingleClassLayout(vcvars, tempDir, shortName) {
 }
 
 function main() {
+  const incGodotCpp = path.join(root, ".tools/godot-cpp/include");
+  const incGodotGen = path.join(root, ".tools/godot-cpp/gen/include");
+  const incV8 = path.join(root, ".third_party_cache/puerts-backend-v8/v8_13.6.233.17/Inc");
+  if (
+    process.platform !== "win32" ||
+    !fs.existsSync(incGodotCpp) ||
+    !fs.existsSync(incGodotGen) ||
+    !fs.existsSync(incV8)
+  ) {
+    console.log(
+      "[SKIP] v8-arena-struct-layout-regression: requires Windows MSVC + .tools/godot-cpp + puerts-backend-v8 headers.",
+    );
+    return;
+  }
   const vcvars = findVcvars64();
+  fs.mkdirSync(path.join(root, ".generated-checks"), { recursive: true });
   const tempDir = fs.mkdtempSync(path.join(root, ".generated-checks/msvc-layout-check-"));
   try {
     const outDispatch = querySingleClassLayout(vcvars, tempDir, "V8DirectTypedMethodDispatchData");
