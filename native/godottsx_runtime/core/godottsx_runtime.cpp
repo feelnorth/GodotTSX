@@ -802,36 +802,45 @@ inline uint64_t hash_fast_handle_string_nonreserved(const String &s) noexcept {
 }
 
 struct RuntimeFastSlotTable {
+  static constexpr size_t kMinIndexBuckets = 512u;
   struct IndexBucket {
     uint64_t hash = 0; // 0 = empty, 1 = tombstone, >=2 = live hash
     uint32_t slot_index = 0;
   };
   std::atomic<const GodotTSXRuntime *> owner{nullptr};
   uint32_t active_count = 0;
-  uint32_t index_used = 0;
+  // 分别统计活跃记录与墓碑，重建时仅按活跃记录数定容，防止反复创建/销毁节点导致桶数单调翻倍
+  uint32_t index_live = 0;
+  uint32_t index_tombstones = 0;
   std::vector<void *> slots;
   std::vector<IndexBucket> index_buckets;
 
-  void clear_index() noexcept {
-    if (!index_buckets.empty()) {
-      std::fill(index_buckets.begin(), index_buckets.end(), IndexBucket{});
+  static size_t target_index_capacity_for_live(size_t live_needed) noexcept {
+    const size_t min_needed = std::max<size_t>(kMinIndexBuckets, live_needed * 4u);
+    size_t cap = kMinIndexBuckets;
+    while (cap < min_needed) {
+      cap <<= 1u;
     }
-    index_used = 0;
+    return cap;
   }
 
-  void ensure_index_capacity_for_insert() {
-    if (index_buckets.empty()) {
-      index_buckets.assign(512u, IndexBucket{});
-      index_used = 0;
-      return;
+  void clear_index() noexcept {
+    index_live = 0;
+    index_tombstones = 0;
+    if (index_buckets.size() > kMinIndexBuckets) {
+      std::vector<IndexBucket>(kMinIndexBuckets, IndexBucket{}).swap(index_buckets);
+    } else if (!index_buckets.empty()) {
+      std::fill(index_buckets.begin(), index_buckets.end(), IndexBucket{});
     }
-    if ((static_cast<size_t>(index_used) + 1u) * 2u <= index_buckets.size()) {
-      return;
-    }
+  }
+
+  void rehash_index_for_live(size_t live_needed) {
+    const size_t new_cap = target_index_capacity_for_live(live_needed);
     std::vector<IndexBucket> old_buckets;
     old_buckets.swap(index_buckets);
-    index_buckets.assign(old_buckets.size() * 2u, IndexBucket{});
-    index_used = 0;
+    index_buckets.assign(new_cap, IndexBucket{});
+    index_live = 0;
+    index_tombstones = 0;
     const size_t mask = index_buckets.size() - 1u;
     for (const IndexBucket &b : old_buckets) {
       if (b.hash < 2ull) continue;
@@ -840,8 +849,28 @@ struct RuntimeFastSlotTable {
         pos = (pos + 1u) & mask;
       }
       index_buckets[pos] = b;
-      ++index_used;
+      ++index_live;
     }
+  }
+
+  void ensure_index_capacity_for_insert() {
+    if (index_buckets.empty()) {
+      index_buckets.assign(kMinIndexBuckets, IndexBucket{});
+      index_live = 0;
+      index_tombstones = 0;
+      return;
+    }
+    const size_t live_after = static_cast<size_t>(index_live) + 1u;
+    const size_t occupied_after = live_after + static_cast<size_t>(index_tombstones);
+    const bool load_exceeded = occupied_after * 2u > index_buckets.size();
+    const bool oversized_with_tombstones =
+        index_buckets.size() > kMinIndexBuckets &&
+        index_tombstones > index_live &&
+        live_after * 8u <= index_buckets.size();
+    if (!load_exceeded && !oversized_with_tombstones) {
+      return;
+    }
+    rehash_index_for_live(live_after);
   }
 
   void insert_index(uint64_t h, uint32_t sidx) {
@@ -853,7 +882,10 @@ struct RuntimeFastSlotTable {
       const uint64_t cur = index_buckets[pos].hash;
       if (cur == 0ull) {
         const size_t dst = first_tomb != SIZE_MAX ? first_tomb : pos;
-        if (first_tomb == SIZE_MAX) ++index_used;
+        if (first_tomb != SIZE_MAX) {
+          if (index_tombstones > 0) --index_tombstones;
+        }
+        ++index_live;
         index_buckets[dst].hash = h;
         index_buckets[dst].slot_index = sidx;
         return;
@@ -877,6 +909,11 @@ struct RuntimeFastSlotTable {
       if (cur == h && index_buckets[pos].slot_index == sidx) {
         index_buckets[pos].hash = 1ull;
         index_buckets[pos].slot_index = 0u;
+        if (index_live > 0) --index_live;
+        ++index_tombstones;
+        if (index_live == 0 && index_tombstones != 0) {
+          clear_index();
+        }
         return;
       }
       pos = (pos + 1u) & mask;
@@ -927,8 +964,10 @@ GodotTSXRuntime::GodotTSXRuntime()
             expected, this, std::memory_order_acq_rel, std::memory_order_relaxed)) {
       g_runtime_fast_slot_tables[i].active_count = 0;
       g_runtime_fast_slot_tables[i].slots.assign(256, nullptr);
-      g_runtime_fast_slot_tables[i].index_buckets.assign(512u, RuntimeFastSlotTable::IndexBucket{});
-      g_runtime_fast_slot_tables[i].index_used = 0;
+      g_runtime_fast_slot_tables[i].index_buckets.assign(
+          RuntimeFastSlotTable::kMinIndexBuckets, RuntimeFastSlotTable::IndexBucket{});
+      g_runtime_fast_slot_tables[i].index_live = 0;
+      g_runtime_fast_slot_tables[i].index_tombstones = 0;
       g_runtime_fast_slot_tables[i].owner.store(this, std::memory_order_release);
       break;
     }
@@ -7581,6 +7620,11 @@ Dictionary GodotTSXRuntime::get_runtime_health() const {
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8 && GODOTTSX_ENABLE_TEST_PROBES
   health["materializedFastScriptRecordCount"] = int64_t(materialized_fast_script_record_count);
   health["materializeFastScriptRecordCallCount"] = int64_t(materialize_fast_script_record_call_count);
+  if (const RuntimeFastSlotTable *fast_tbl = find_runtime_fast_slot_table(this)) {
+    health["fastSlotIndexBucketCount"] = int64_t(fast_tbl->index_buckets.size());
+  } else {
+    health["fastSlotIndexBucketCount"] = int64_t(0);
+  }
 #endif
   health["backendSelectionError"] = backend_selection_error;
   health["lastBackendSessionTeardown"] =

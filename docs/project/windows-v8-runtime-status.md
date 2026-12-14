@@ -2,7 +2,7 @@
 
 **当前执行约束（93.220，2026-10-30）：** 用户明确要求“不到万不得已，不要自行编译godot引擎，尽量使用GDExtension 接口”。官方 Godot 编辑器／官方导出模板＋公开 GDExtension 为默认交付路线；93.221已完成b947功能迁移。旧“只允许 engine-object-host-v1／engine-typed-host-required、禁止 stock”的路线指令被取代；c88a保留为定制Host历史基线。仅在证明公开接口无法满足不可放弃要求后，提出最小引擎例外并取得用户针对性批准；不得凭旧构建许可、测量便利或性能数字自行重编引擎。见[纯 GDExtension 审查](godottsx-stock-gdextension-feasibility-audit-2026-10-30.md)。
 
-当前产物：93.355（2026-12-13）。Windows V8 speed 的 release SHA256 为 `823dd645545ab1c9fd69e342f04481deb6903d34753f4d41d6d9aa3aa2b924a2`，test-probes 为 `6f736e6db34326a73589100feb074f5d34d66c42fe13299a3127c1ccc534cd53`，两者 sourceFingerprint 均为 `918cb29d5c4ff69e9c44e0ca65e2068611efb7f10dfcb2351ea8c3e74efe8221`。本轮重编和安装见文末 93.355。
+当前产物：93.356（2026-12-14）。Windows V8 speed 的 release SHA256 为 `8afd9526b420b63617e211079ac8061ee560d6613e288bbdbf8d9edd96865804`，test-probes 为 `a1e4403b239d6f1d2e69e9349f6c3aeb9169b5b5909567ddc2982ecffc5cd404`，两者 sourceFingerprint 均为 `fe1565ac5faf3a45500edee29725d64eab1a2de5bedbebbf921334bdd6ddfbfc`。本轮重编和安装见文末 93.356。
 
 当前综合商业结论：**实测（93.290，原报告器汇总锁定基线 `d6662409` 正式性能与 30 分钟长稳，不转授重编后的 `d7f9d5e7`）：** `.generated-checks/windows-v8-canonical-commercial/combined-d6662409-20261129/combined-canonical-report.json`（SHA256 `f95d32f06e7ff3f0eedee5b20032f5c3b5b6f43fe05c1a7777c1901d09c4479c`），canonicalMechanismMatrixClosed=true、commercialWorkloadsClosed=true、windowsCanonicalPerformanceClosed=true、longSessionAbsoluteMemoryClosed=true、windowsCanonicalCommercialClosed=true、runtimeModificationAllowed=false、finalCommercialClaimAllowed=false、crossPlatformSynchronizationAllowed=false，`blockers=[]`（零阻断项）。原性能采样报告不回写；本结论严格归属归档于 `.generated-checks/sealed-baseline-d6662409-20261130/` 的 `d6662409` `release` 公开 GDExtension 产物及独立套件 `artifacts/windows-v8-public-gdextension/20261129-d6662409/GodotTSX-d6662409-GDExtension-Windows-x64.zip`（SHA256 `937e9274621111db0dec5bec55add36f3c116a570b355b984fafafabb1b45fee`），不自动授权修改 `main@c17d2846`。
 
@@ -28270,3 +28270,31 @@ Windows 六份、Android 六份和 Web 一份产物均通过 assertNativeRuntime
 | `android-release-v8-speed-arm64` | `31ec08dbafdef9a48ccdd6436c6f26e3e88da04c69f4b45c2dbbbb27e82714ef` |
 | `android-release-v8-speed-x86_64` | `267eb92bbd78dfbaac5377b78e80463ad6eab8bc3821c908ee3f0a0dd47baf42` |
 | `web-release-wasm` | `728198546efaa3fbdc59e13951f3d32b404aada6de6e12b0ebfc41738712a680` |
+
+### 93.356（2026-12-14，E7 修复批：快速槽位索引容量修复、采样 Profile 核验与 13 份原生产物重编）
+
+按第 16 节末尾“E7 批审核”“E7 修复批”及“E7 修复批第 1、2 步审核”推进：
+
+- **白名单与采样 Profile 核验（已通过第 1、2 步审核）：**
+  1. 跨平台工作单独提交 `565fc74e` 已补齐 `tests/windows-v8-active-route-regression.cjs` 缺失的 19 个脚本键，`npm run test:windows-v8-active-route` 通过。
+  2. 在 E1 共同宿主 `32ab0338…` 上对 `a8c7011b`（`ac00c3b7`）与 `823dd645` 的 `packed_string`、`scene_churn`、`packed_int32` 及对照项 `packed_float32` 完成带 `/MAP`（`.text` 与 `.pdata` 逐字节一致，差异字节 `0`）的 ETW 1 kHz 采样 profile：两版 52 个运行时计数完全一致，无新增热点函数，24 个 Top 15 `godottsx` 与 `V8` 热点函数（含 2 个无 `.pdata` 叶函数）非重定位机器码差异字节全为 `0`，按事先定好的判定规则归为代码位置并接受（具体布局原因未证实）；P8 保持撤回。
+- **快速槽位索引墓碑容量管理修复（实测先失败后通过）：**
+  - `native/godottsx_runtime/core/godottsx_runtime.cpp` 的 `RuntimeFastSlotTable` 将活跃记录数 `index_live` 与墓碑数 `index_tombstones` 分离统计，重建时按活跃记录数定容（`max(512, live_needed * 4)` 向上取 2 的幂），并在墓碑多而活跃记录少或清空时回收至基础容量 `512`；`test-probes` 构建通过 `get_runtime_health()` 报出 `fastSlotIndexBucketCount`。
+  - 新增 `tests/v8-fast-slot-index-churn-regression.cjs`（保持 100 个活跃脚本节点并反复创建、销毁 100,000 次）：修复前桶数膨胀至 `131,072`（`> 2,048`）失败，修复后通过；`tests/v8-single-receiver-materialization-regression.cjs` 继续通过。
+- **13 份原生产物统一重编与未验证边界：** Windows 六份、Android 六份（共同 V8 `sourceFingerprint` `fe1565ac5faf3a45500edee29725d64eab1a2de5bedbebbf921334bdd6ddfbfc`）与 Web 一份（`sourceFingerprint` `16877aa4a56bb7172dd6496cf65d0bc22f31a451fd4efe8db7c98661861d5388`）均通过 `assertNativeRuntimeArtifactProvenance`，H1 10 份演示副本与 22 份 SDK `.d.ts` 已同步。第 5 节门禁与 E1 两组非计时重新准入执行中（正式进程数与正式采样数均为 0）；新标准基线检查与审核通过后的 30 分钟长会话待确认本机其他工作暂停后执行，R3 待审核者在最终提交上运行，Android 真机与外部小游戏开发者工具 GUI 未验证。
+
+| 构建 | artifactSha256 |
+| --- | --- |
+| `windows-release-v8-speed-test-probes` | `a1e4403b239d6f1d2e69e9349f6c3aeb9169b5b5909567ddc2982ecffc5cd404` |
+| `windows-release-v8-speed` | `8afd9526b420b63617e211079ac8061ee560d6613e288bbdbf8d9edd96865804` |
+| `windows-release-v8-speed-shipping` | `128dd89969d338c56aa6fdf8fed14284dc8d22004b2bceeb78d0cb9a7587fa66` |
+| `windows-release-v8-test-probes` | `02dae6dda4db5bccf7c7631fad4eee207649639b71d7daa87f2bffca4ef2bd48` |
+| `windows-release-v8` | `c8845b6e1d259ee1e45e969fd4631f569c0a1cdc303916aec420cf02c460b09f` |
+| `windows-release-v8-shipping` | `111f75de1b1ade4a50e0778aa0af196f7bd82eef62bda24a87d9474de3febb44` |
+| `android-release-v8-shipping-arm64` | `bffc71153ba36bbe112573e84bf0943e877bb7b2c05d8987c455ac05502fe4fa` |
+| `android-release-v8-arm64` | `acea71032fd14ca2a36b02eafddc74e4ca8f32c1ff8dfcf508102fb62ca37a16` |
+| `android-release-v8-x86_64` | `ec136be92a96c78dac232ad85a9eb76db5242adb1c42fa5835be556546cdf946` |
+| `android-release-v8-speed-shipping-arm64` | `ef123e6653a82b6054980893d295b6afa121f0a641f848ac9562a7e39a278250` |
+| `android-release-v8-speed-arm64` | `b72cddd14a83eb8100b367319954664844b20f6995fa914ac5be246dc91c14f8` |
+| `android-release-v8-speed-x86_64` | `4de143b00d2a1977d211761cddbbf5100fd95a8e6a3bd98f9839c42cd1eaf2e4` |
+| `web-release-wasm` | `9ebdf07d5379ffbe5e245cdea2e6401a3507262e549a2101ce46c771474e8a6a` |
