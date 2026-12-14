@@ -28271,17 +28271,21 @@ Windows 六份、Android 六份和 Web 一份产物均通过 assertNativeRuntime
 | `android-release-v8-speed-x86_64` | `267eb92bbd78dfbaac5377b78e80463ad6eab8bc3821c908ee3f0a0dd47baf42` |
 | `web-release-wasm` | `728198546efaa3fbdc59e13951f3d32b404aada6de6e12b0ebfc41738712a680` |
 
-### 93.356（2026-12-14，E7 修复批：快速槽位索引容量修复、采样 Profile 核验与 13 份原生产物重编）
+### 93.356（2026-12-14，E7 修复批：快速槽位索引容量修复、采样 Profile 核验、13 份原生产物重编与交替计时基线检查通过）
 
-按第 16 节末尾“E7 批审核”“E7 修复批”及“E7 修复批第 1、2 步审核”推进：
+按第 16 节末尾“E7 批审核”“E7 修复批”“E7 修复批第 1、2 步审核”“基线检查第 1 次运行审核”及“基线检查改为交替计时”完成交付：
 
 - **白名单与采样 Profile 核验（已通过第 1、2 步审核）：**
   1. 跨平台工作单独提交 `565fc74e` 已补齐 `tests/windows-v8-active-route-regression.cjs` 缺失的 19 个脚本键，`npm run test:windows-v8-active-route` 通过。
-  2. 在 E1 共同宿主 `32ab0338…` 上对 `a8c7011b`（`ac00c3b7`）与 `823dd645` 的 `packed_string`、`scene_churn`、`packed_int32` 及对照项 `packed_float32` 完成带 `/MAP`（`.text` 与 `.pdata` 逐字节一致，差异字节 `0`）的 ETW 1 kHz 采样 profile：两版 52 个运行时计数完全一致，无新增热点函数，24 个 Top 15 `godottsx` 与 `V8` 热点函数（含 2 个无 `.pdata` 叶函数）非重定位机器码差异字节全为 `0`，按事先定好的判定规则归为代码位置并接受（具体布局原因未证实）；P8 保持撤回。
+  2. 在 E1 共同宿主 `32ab0338…` 上对 `a8c7011b`（`ac00c3b7`）与 `823dd645` 的 `packed_string`、`scene_churn`、`packed_int32` 及对照项 `packed_float32` 完成带 `/MAP`（`.text` 与 `.pdata` 逐字节一致，差异字节 `0`）的 ETW 1 kHz 采样 profile：两版 52 个运行时计数完全一致，无新增热点函数，24 个 Top 15 `godottsx` 与 `V8` 热点函数（含 2 个无 `.pdata` 叶函数）非重定位机器码差异字节全为 `0`，按事先定好的判定规则归为代码位置并接受（具体布局原因未证实，`scene_churn` 多出的无用户态栈帧内核样本属系统突发而非缺页，`packed_int32` 单独运行未复现套件内变慢）；P8 保持撤回。
 - **快速槽位索引墓碑容量管理修复（实测先失败后通过）：**
   - `native/godottsx_runtime/core/godottsx_runtime.cpp` 的 `RuntimeFastSlotTable` 将活跃记录数 `index_live` 与墓碑数 `index_tombstones` 分离统计，重建时按活跃记录数定容（`max(512, live_needed * 4)` 向上取 2 的幂），并在墓碑多而活跃记录少或清空时回收至基础容量 `512`；`test-probes` 构建通过 `get_runtime_health()` 报出 `fastSlotIndexBucketCount`。
-  - 新增 `tests/v8-fast-slot-index-churn-regression.cjs`（保持 100 个活跃脚本节点并反复创建、销毁 100,000 次）：修复前桶数膨胀至 `131,072`（`> 2,048`）失败，修复后通过；`tests/v8-single-receiver-materialization-regression.cjs` 继续通过。
-- **13 份原生产物统一重编与未验证边界：** Windows 六份、Android 六份（共同 V8 `sourceFingerprint` `fe1565ac5faf3a45500edee29725d64eab1a2de5bedbebbf921334bdd6ddfbfc`）与 Web 一份（`sourceFingerprint` `16877aa4a56bb7172dd6496cf65d0bc22f31a451fd4efe8db7c98661861d5388`）均通过 `assertNativeRuntimeArtifactProvenance`，H1 10 份演示副本与 22 份 SDK `.d.ts` 已同步。第 5 节门禁与 E1 两组非计时重新准入执行中（正式进程数与正式采样数均为 0）；新标准基线检查与审核通过后的 30 分钟长会话待确认本机其他工作暂停后执行，R3 待审核者在最终提交上运行，Android 真机与外部小游戏开发者工具 GUI 未验证。
+  - 新增 `tests/v8-fast-slot-index-churn-regression.cjs`（保持 100 个活跃脚本节点并反复创建、销毁 100,000 次）：修复前桶数膨胀至 `131,072`（`> 2,048`）失败，修复后稳定在 `512`（`<= 2,048`）通过；`tests/v8-single-receiver-materialization-regression.cjs` 继续通过。
+- **16 个热点函数、第 5 节门禁、E1 非计时重新准入与交替计时基线检查（实测）：**
+  - 最终构建 `8afd9526` 相对重编前 `823dd645` 的 16 个热点函数非重定位机器码差异字节数全为 `0`（总计 `0` 字节）。除待审核者运行的 R3 及无外接真机/GUI 的可选测试外，第 5 节 18 项门禁（含 `npm test`、`test:windows-v8-active-route`、`test:v8-speed-correctness`、`test:high-performance-path-gates`、`test:cross-platform-stage`）全部退出 `0`。
+  - E1 `speed release`（回执 `1797212736993-16700.json`，SHA256 `bebb85c4…`）、`shipping` 发版对比（回执 `shipping/admission-ij26XM/admission.json`，SHA256 `2f0ff1dc…`，加盖 `gd_native_core.dll` `85817612…`、`ShippingCase.pck` `eb70b659…`，4,000 项业务值核对一致）及篮球对比工程已完成非计时重新准入，正式进程数与正式采样数均为 `0`。
+  - 第 1 次顺序运行（`.generated-checks/r17-e7-fix-nov28-20261214`）因后台忙碌率超 `20%` 按规则整组作废并原样保留。按新规在改名共同宿主 `e1_common_host_v8136shared.exe`（`32ab0338…`）上采用本机 TCP 阻塞轮转完成交替计时基线检查（`.generated-checks/r17-e7-fix-interleaved-20261214`）：双进程试跑 `nov28-b / nov28-a = 1.0064x`（不计入正式结果）；正式 4 组 × 4 进程（共 16 个进程，0 终止、0 重跑）中，同库有效性检验 **`nov28-b / nov28-a = 1.0074x`**（位于 `[0.99, 1.01]` 有效带内，单场景全部位于 `0.9800x–1.0430x`），`ac00c3b7 / nov28-a = 1.0055x`，**最终构建 `8afd9526 / nov28-a` 的 25 场景总几何均值为 `1.0167x`（`+1.67% <= 1.02`），单场景最大比值为 `node_parent_destroy = 1.0819x`（`+8.19% <= 1.10`，25/25 全部达标）**。
+- **13 份原生产物与未验证边界：** Windows 六份、Android 六份（共同 V8 `sourceFingerprint` `fe1565ac5faf3a45500edee29725d64eab1a2de5bedbebbf921334bdd6ddfbfc`）与 Web 一份（`sourceFingerprint` `16877aa4a56bb7172dd6496cf65d0bc22f31a451fd4efe8db7c98661861d5388`）均通过 `assertNativeRuntimeArtifactProvenance`，H1 10 份演示副本与 22 份 SDK `.d.ts` 已同步。长会话打包进程已改名为非 `godot*` 的 `tsx_validation_host.exe`（核对官方导出模板 SHA256 `3b2d3f99…`）；本轮未运行 E1 正式采样，R3 待审核者在最终提交上运行，30 分钟长会话待审核与 R3 通过后按已授权单次运行，Android 真机与外部小游戏开发者工具 GUI 未验证。原始归档 SHA256 为 `180806d3b912108f1655d478aeaacc8ce96403b7d57de7cc368f388977b11d53`。[E7 修复批交付报告](../../fix-batch-e7-fix-2026-12-14.md) · [原始证据包](../../fix-batch-e7-fix-raw-2026-12-14.zip)
 
 | 构建 | artifactSha256 |
 | --- | --- |

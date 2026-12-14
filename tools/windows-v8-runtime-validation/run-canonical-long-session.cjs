@@ -7,6 +7,11 @@ const { readCanonicalContractForMode, LEGACY_TYPED_HOST_MODE, PUBLIC_TYPED_HOST_
   require("../windows-v8-canonical-commercial/mechanism-family-contract.cjs");
 const { validateCanonicalCommercialReport } = require("../windows-v8-canonical-commercial/report-writer.cjs");
 const { resolveValidationInputs } = require("./validation-inputs.cjs");
+const {
+  assertNativeRuntimeArtifactFresh,
+  windowsV8RuntimeArtifactDefinition,
+  windowsV8RuntimeBuildInputPaths,
+} = require("../native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
 const { entrySource, fixtureSource } = require("./canonical-long-session-source.cjs");
 const { analyzeCanonicalWorker } = require("./canonical-long-session-evidence.cjs");
 const { parseCanonicalLongSessionReport } = require("./canonical-long-session-report.cjs");
@@ -30,6 +35,64 @@ const readJson = p => JSON.parse(fs.readFileSync(p, "utf8"));
 function write(p, content) { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, content, { flag: "wx" }); }
 const writeJson = (p, value) => write(p, JSON.stringify(value, null, 2) + "\n");
 const evidence = p => ({ path: relative(p), bytes: fs.statSync(p).size, sha256: sha(p) });
+
+function ensureRenamedEditorHost(editorInfo) {
+  const editorSha256 = editorInfo.commonHost.sha256;
+  const editorBlob = path.join(root, ".generated-checks/windows-v8-public-gdextension-hosts/tsx_editor_host_462.exe");
+  fs.mkdirSync(path.dirname(editorBlob), { recursive: true });
+  if (!fs.existsSync(editorBlob) || sha(editorBlob) !== editorSha256) {
+    const tmpEditor = `${editorBlob}.${process.pid}.tmp`;
+    fs.copyFileSync(editorInfo.commonHost.realPath, tmpEditor);
+    fs.renameSync(tmpEditor, editorBlob);
+  }
+  assert.equal(sha(editorBlob), editorSha256);
+  return { checkPath: editorBlob, checkSha256: editorSha256 };
+}
+
+function resolveCurrentPublicInputs(contract) {
+  const releaseDefinition = windowsV8RuntimeArtifactDefinition(root, { bindingProfile: "speed" });
+  const releasePath = releaseDefinition.artifactPath;
+  const releaseFresh = assertNativeRuntimeArtifactFresh({
+    root,
+    artifactPath: releasePath,
+    artifactLabel: "windows-v8-canonical-long-session-release",
+    requireProvenance: true,
+    expectedBuild: releaseDefinition.build,
+    buildInputPaths: windowsV8RuntimeBuildInputPaths(root),
+  });
+  const releaseProvenance = releaseFresh.provenance;
+  const releaseProvenancePath = releaseFresh.provenancePath || `${releasePath}.provenance.json`;
+  const build = releaseProvenance.build;
+  assert.deepEqual(
+    [build.platform, build.arch, build.target, build.bindingProfile, build.runtimeVariant, build.lifetimeBackend, build.testProbes],
+    ["windows", "x86_64", "template_release", "speed", "v8", contract.contract.runtime.lifetimeBackend, false],
+  );
+  const version = contract.contract.sampling.commonGodotHostVersion;
+  const host = inspectOfficialWindowsTemplate(path.join(process.env.APPDATA,
+    `Godot/export_templates/${version}.stable/windows_release_x86_64.exe`));
+  const editor = inspectCurrentValidationHost(path.join(root, `.tools/godot-standard-${version}/Godot_v${version}-stable_win64.exe`));
+  assert.equal(host.commonHostProvenance.releaseTag, `${version}-stable`);
+  assert.equal(editor.commonHostProvenance.releaseTag, `${version}-stable`);
+  const { checkPath, checkSha256 } = ensureRenamedEditorHost(editor);
+  return {
+    releasePath,
+    releaseProvenance,
+    sdkFiles: null,
+    hostPath: host.commonHost.realPath,
+    hostProvenancePath: host.provenancePath,
+    checkPath,
+    checkSha256,
+    protectedInputs: [
+      evidence(releaseProvenancePath),
+      evidence(host.provenancePath),
+      evidence(editor.provenancePath),
+      evidence(editor.commonHost.realPath),
+      evidence(require.resolve("../../tests/helpers/v8-validation-host.cjs")),
+      evidence(require.resolve("../../tests/helpers/v8-validation-launch.cjs")),
+      evidence(path.join(root, "tools/windows-v8-acceptance-package/kit/pack.gd")),
+    ],
+  };
+}
 
 function resolvePublicInputs(formalRun, contract) {
   const reportPath = path.join(formalRun, "canonical-mechanism-report.json");
@@ -74,9 +137,10 @@ function resolvePublicInputs(formalRun, contract) {
   const editor = inspectCurrentValidationHost(path.join(root, `.tools/godot-standard-${version}/Godot_v${version}-stable_win64.exe`));
   assert.equal(host.commonHostProvenance.releaseTag, `${version}-stable`);
   assert.equal(editor.commonHostProvenance.releaseTag, `${version}-stable`);
+  const { checkPath, checkSha256 } = ensureRenamedEditorHost(editor);
   return {
     releasePath: path.join(root, release.path), releaseProvenance, sdkFiles,
-    hostPath: host.commonHost.realPath, hostProvenancePath: host.provenancePath, checkPath: editor.commonHost.realPath,
+    hostPath: host.commonHost.realPath, hostProvenancePath: host.provenancePath, checkPath, checkSha256,
     protectedInputs: [evidence(reportPath), sampleProvenanceEvidence, provenance, evidence(host.provenancePath), evidence(editor.provenancePath),
       evidence(editor.commonHost.realPath), evidence(require.resolve("../../tests/helpers/v8-validation-host.cjs")),
       evidence(require.resolve("../../tests/helpers/v8-validation-launch.cjs")),
@@ -202,8 +266,10 @@ function verifyPublicSession(contract, progress, report) {
 async function main() {
   assert.equal(process.platform, "win32");
   const args = process.argv.slice(2);
-  const isPublic = args.length === 2 && args[0] === "--public-gdextension" && args[1].length > 0;
-  assert.ok(args.length === 0 || isPublic, "用法：run-canonical-long-session.cjs [--public-gdextension <正式对照目录>]");
+  const isPublicCurrent = args[0] === "--public-gdextension" && (args.length === 1 || (args.length === 2 && args[1] === "--current-speed-release"));
+  const isPublicFormal = args.length === 2 && args[0] === "--public-gdextension" && args[1].length > 0 && args[1] !== "--current-speed-release";
+  const isPublic = isPublicCurrent || isPublicFormal;
+  assert.ok(args.length === 0 || isPublic, "用法：run-canonical-long-session.cjs [--public-gdextension [--current-speed-release | <正式对照目录>]]");
   const mode = isPublic ? PUBLIC_TYPED_HOST_MODE : LEGACY_TYPED_HOST_MODE;
   const contract = readCanonicalContractForMode(mode), spec = contract.contract.longSession;
   const sourceFiles = [__filename, sampler, path.join(__dirname, "canonical-long-session-source.cjs"),
@@ -213,8 +279,11 @@ async function main() {
   fs.mkdirSync(path.dirname(runRoot), { recursive: true });
   fs.mkdirSync(runRoot, { recursive: false });
   writeJson(path.join(runRoot, "started.json"), { at: new Date().toISOString(), contractSha256: contract.sha256, spec, retries: 0, formalPerformanceSamples: 0 });
-  const selection = isPublic ? resolvePublicInputs(path.resolve(args[1]), contract) :
-    resolveValidationInputs(root, { bindingProfile: "speed", commonHost: true });
+  const selection = isPublicCurrent
+    ? resolveCurrentPublicInputs(contract)
+    : isPublicFormal
+      ? resolvePublicInputs(path.resolve(args[1]), contract)
+      : resolveValidationInputs(root, { bindingProfile: "speed", commonHost: true });
   if (selection.protectedInputs) sourceFiles.push(...selection.protectedInputs);
   for (const file of sourceFiles) assert.equal(sha(path.join(root, file.path)), file.sha256, "来源检查期间验证源码变化。");
   const runtime = evidence(selection.releasePath), host = evidence(selection.hostPath);
@@ -222,8 +291,10 @@ async function main() {
   writeJson(path.join(runRoot, "inputs.json"), { runtime, host, runtimeProvenance: selection.releaseProvenance,
     hostProvenanceSha256: sha(selection.hostProvenancePath), sdk, sourceFiles, contractSha256: contract.sha256 });
   const templateArgs = ["--headless", "--path", template, "--script", "res://run.gd"];
+  if (selection.checkSha256) assert.equal(sha(selection.checkPath), selection.checkSha256);
   const check = spawnSync(selection.checkPath || selection.hostPath, [...templateArgs, "--check-only"],
     { cwd: root, env: environment(path.join(runRoot, "syntax-check"), mode), windowsHide: true, timeout: 60000, encoding: "utf8", maxBuffer: 8 * 1048576 });
+  if (selection.checkSha256) assert.equal(sha(selection.checkPath), selection.checkSha256);
   write(path.join(runRoot, "syntax-check.log"), (check.stdout || "") + "\n" + (check.stderr || ""));
   writeJson(path.join(runRoot, "syntax-check.json"), { status: check.status, signal: check.signal, error: check.error?.message || null });
   assert.equal(check.status, 0, "Godot长期夹具语法预检失败。");
@@ -236,6 +307,7 @@ async function main() {
     const receipt = readJson(launch.receipt);
     assert.equal(receipt.hostSha256, host.sha256);
     const exe = path.basename(launch.executable), pack = path.parse(exe).name + ".pck";
+    assert.ok(!exe.toLowerCase().startsWith("godot"), "长会话打包进程文件名不能以godot开头。");
     packedLaunch = { exe, pack, args: launch.args, exeSha256: receipt.hostSha256, packSha256: receipt.pckSha256 };
     sourceFiles.push(evidence(launch.receipt));
   }
@@ -264,4 +336,4 @@ async function main() {
   assert.equal(passed, true, "原canonical长期合同未通过；原失败保留，不自动重试。");
 }
 if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1; });
-module.exports = { prepareTemplate };
+module.exports = { prepareTemplate, resolveCurrentPublicInputs };

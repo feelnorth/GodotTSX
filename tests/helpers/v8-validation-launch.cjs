@@ -60,15 +60,25 @@ function prepareValidationLaunch({executable, args, cwd, officialBinary = proces
   const files = list(project);
   for (const [resource, source] of overrides) files.push({source: path.join(stage, source), resource: "res://" + resource});
   files.sort((a, b) => a.resource.localeCompare(b.resource));
-  const pck = path.join(project, "godottsx_validation.pck");
+  const pck = path.join(project, "tsx_validation_host.pck");
   const metadata = path.join(stage, "pack.json");
   write(metadata, JSON.stringify({output: pck, files}, null, 2) + "\n");
   const editor = path.join(root, ".tools/godot-standard-4.6.2/Godot_v4.6.2-stable_win64.exe");
-  inspectCurrentValidationHost(editor);
+  const editorInfo = inspectCurrentValidationHost(editor);
+  const editorSha256 = editorInfo.commonHost.sha256;
+  const editorBlob = path.join(root, ".generated-checks/windows-v8-public-gdextension-hosts/tsx_editor_host_462.exe");
+  fs.mkdirSync(path.dirname(editorBlob), {recursive: true});
+  if (!fs.existsSync(editorBlob) || sha(editorBlob) !== editorSha256) {
+    const tmpEditor = `${editorBlob}.${process.pid}.tmp`;
+    fs.copyFileSync(editorInfo.commonHost.realPath, tmpEditor);
+    fs.renameSync(tmpEditor, editorBlob);
+  }
+  assert.equal(sha(editorBlob), editorSha256);
   const packer = path.join(root, "tools/windows-v8-acceptance-package/kit/pack.gd");
   const packArgs = ["--headless", "--path", project, "--script", packer, "--", metadata];
-  const packed = cp.spawnSync(editor, packArgs, {cwd: project, windowsHide: true,
+  const packed = cp.spawnSync(editorBlob, packArgs, {cwd: project, windowsHide: true,
     encoding: "utf8", timeout: 60000, maxBuffer: 16 * 1024 * 1024});
+  assert.equal(sha(editorBlob), editorSha256);
   const packLog = (packed.stdout || "") + (packed.stderr || "");
   write(path.join(stage, "pack.log"), packLog);
   write(path.join(stage, "pack-result.json"), JSON.stringify({status: packed.status,
@@ -83,8 +93,18 @@ function prepareValidationLaunch({executable, args, cwd, officialBinary = proces
   fs.mkdirSync(path.dirname(blob), {recursive: true});
   if (!fs.existsSync(blob)) fs.copyFileSync(executable, blob, fs.constants.COPYFILE_EXCL);
   assert.equal(sha(blob), templateSha256);
-  const localExe = path.join(project, "godottsx_validation.exe");
-  fs.linkSync(blob, localExe);
+  const localExe = path.join(project, "tsx_validation_host.exe");
+  try {
+    fs.linkSync(blob, localExe);
+  } catch (error) {
+    if (error && error.code === "EXDEV") {
+      fs.copyFileSync(blob, localExe, fs.constants.COPYFILE_EXCL);
+    } else {
+      throw error;
+    }
+  }
+  assert.ok(!path.basename(localExe).toLowerCase().startsWith("godot"));
+  assert.equal(sha(localExe), templateSha256);
   // main.cpp's early no-main-scene gate requires a MainLoop argument. Release
   // templates then discard that override and use the identical project setting.
   const launch = {executable: localExe, args: ["--headless", "--main-loop", "GodotTSXValidationMainLoop", ...tail], cwd: project, packed: true};
