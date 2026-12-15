@@ -78,8 +78,17 @@ export class Main extends GodotBehaviour<Node> {
     }
   }
 
-  _unhandled_input(event: InputEvent): void {
-    if (event.isActionPressed("ui_accept") && this.retryOverlay.visible) {
+  _input(event: InputEvent): void {
+    if (!this.retryOverlay || !this.retryOverlay.visible) {
+      return;
+    }
+    const acceptPressed = typeof event.isActionPressed === "function" && event.isActionPressed("ui_accept");
+    const cls = typeof event.getClass === "function" ? event.getClass() : "";
+    const pointerPressed =
+      (cls === "InputEventMouseButton" || cls === "InputEventScreenTouch") &&
+      typeof event.isPressed === "function" &&
+      event.isPressed();
+    if (acceptPressed || pointerPressed) {
       this.owner.getTree().reloadCurrentScene();
     }
   }
