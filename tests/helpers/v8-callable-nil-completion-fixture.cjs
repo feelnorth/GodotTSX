@@ -3,7 +3,7 @@
 const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_process"),assert=require("node:assert/strict"),crypto=require("node:crypto");
 module.exports=function(){const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8"),hash=b=>crypto.createHash("sha256").update(b).digest("hex"),h=require("../v8-callable-nil-completion-regression.cjs");
  const production=read("native/godottsx_runtime/backends/v8/v8_typed_bindings.cpp"),speed=h.profile(production,true).source,compact=h.profile(production,false).source;
- const cls=(name,s)=>`struct ${name} : Base { std::shared_ptr<V8FunctionCallableState> state; std::shared_ptr<int> signal_owner;\n${h.take(s,"call")}\n${h.take(s,"invoke_function")}\n};\n`;
+ const cls=(name,s)=>`struct ${name} : Base { std::shared_ptr<V8FunctionCallableState> state; std::shared_ptr<int> signal_owner;\n${h.take(s,"call")}\n${h.take(s,"convert_small_callable_arg")}\n${h.take(s,"invoke_function")}\n};\n`;
  const badInitial=speed.replace("      r_return_value = Variant();","      // missing original non-NIL pre-admission clear");
  const badCommit=speed.replace("            return_value = nil_result;","            // missing alias-aware NIL commit");
  const badDirect=speed.replace("                isolate, context, registry, result, converted_result)","                isolate, context, registry, result, return_value)").replace("          return_value = converted_result;","          // writes directly into output even on conversion failure");

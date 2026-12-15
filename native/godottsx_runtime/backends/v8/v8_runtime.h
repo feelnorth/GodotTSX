@@ -220,6 +220,9 @@ public:
   void *get_worker_pool_state_raw() const noexcept { return worker_pool_state; }
   void set_worker_pool_state_raw(void *ptr) noexcept { worker_pool_state = ptr; }
   V8TypedObjectArena *get_typed_object_arena_internal() const noexcept { return typed_object_arena; }
+  void begin_v8_runtime_entry_fast() const noexcept { ++active_v8_entry_depth; }
+  void end_v8_runtime_entry_fast() const noexcept { --active_v8_entry_depth; }
+  bool can_use_persistent_owner_context_fast() const noexcept;
 #if defined(GODOTTSX_WITH_V8)
   v8::Isolate *get_v8_isolate_internal() const noexcept { return static_cast<v8::Isolate *>(isolate); }
   v8::Global<v8::Context> *get_v8_context_internal() const noexcept { return static_cast<v8::Global<v8::Context> *>(context); }
@@ -365,6 +368,8 @@ private:
   bool exit_fast_turn_safepoint(bool checkpoint_already_ran = false);
 #endif
   bool drain_pending_jobs();
+  void enter_persistent_owner_context() noexcept;
+  void exit_persistent_owner_context() noexcept;
 
   void *isolate = nullptr;
 #if defined(GODOTTSX_WITH_V8)
@@ -395,6 +400,9 @@ private:
   mutable bool memory_sample_dirty = true;
   bool memory_gc_epilogue_installed = false;
   bool isolate_counted = false;
+  bool persistent_isolate_entered = false;
+  bool persistent_context_entered = false;
+  mutable uint32_t active_v8_entry_depth = 0;
   mutable uint32_t cached_memory_sample_seq = 0;
   mutable uint32_t memory_sample_fast_tick = 0;
   uint64_t evaluation_count = 0;

@@ -180,7 +180,7 @@ void record_fast_console_drain_probe(
     v8::ScriptOrigin origin(v8::String::NewFromUtf8Literal(v8_isolate, "godottsx-v8-console-drain.js"));
     v8::Local<v8::Script> compiled;
     if (v8::Script::Compile(local_context, v8::String::NewFromUtf8Literal(v8_isolate,
-            "(function(){ const entries = globalThis.__godottsxConsoleEntries || []; globalThis.__godottsxConsoleEntries = []; return JSON.stringify(entries); })()"),
+            "(function(){ const e = globalThis.__godottsxConsoleEntries; if (!Array.isArray(e)) return '[]'; const s = JSON.stringify(e); e.length = 0; return s; })()"),
             &origin).ToLocal(&compiled)) {
       console_drain_script = new v8::Global<v8::Script>(v8_isolate, compiled);
       ++console_drain_compiles;
@@ -413,11 +413,6 @@ FastConsoleDrainStatus try_drain_fast_console_in_scope(
   if (out_entries == nullptr || len > 8) {
     return decline();
   }
-  v8::PropertyAttribute queue_attrs = v8::None;
-  if (!global->GetRealNamedPropertyAttributes(local_context, console_key).To(&queue_attrs) ||
-      (queue_attrs & v8::ReadOnly) != 0) {
-    return decline();
-  }
 
   std::vector<V8Runtime::FastConsoleEntry> parsed;
   parsed.reserve(len);
@@ -506,17 +501,10 @@ FastConsoleDrainStatus try_drain_fast_console_in_scope(
     parsed.push_back(std::move(entry));
   }
 
-  v8::Local<v8::Array> fresh_arr = v8::Array::New(v8_isolate, 0);
-  if (!global->Set(local_context, console_key, fresh_arr).FromMaybe(false)) {
+  const auto len_key = v8::String::NewFromUtf8Literal(v8_isolate, "length");
+  if (!arr->Set(local_context, len_key, v8::Integer::New(v8_isolate, 0)).FromMaybe(false) ||
+      arr->Length() != 0) {
     return decline();
-  }
-  dispatch->verified_console_entries.Reset(v8_isolate, fresh_arr);
-  if (!dispatch->bind_console_array.IsEmpty()) {
-    v8::Local<v8::Value> bind_arg = fresh_arr;
-    v8::Local<v8::Value> spec_res;
-    (void)dispatch->bind_console_array.Get(v8_isolate)
-        ->Call(local_context, global, 1, &bind_arg)
-        .ToLocal(&spec_res);
   }
   if (guard != nullptr && guard->epoch_words != nullptr) {
     guard->epoch_words[2] = guard->epoch_words[0];
@@ -563,10 +551,8 @@ bool V8Runtime::flush_buffered_fast_console_entries(std::vector<FastConsoleEntry
     return false;
   }
   auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
-  v8::Isolate::Scope isolate_scope(v8_isolate);
-  v8::HandleScope handle_scope(v8_isolate);
-  const auto local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-  v8::Context::Scope context_scope(local_context);
+  ScopedV8OwnerContext owner_ctx(this, v8_isolate, context);
+  const auto &local_context = owner_ctx.local_context;
   auto *dispatch = static_cast<RegisteredLifecycleDispatch *>(registered_lifecycle_dispatch);
   auto *guard = static_cast<V8ContextGuardState *>(context_guard_state);
   flush_buffered_fast_console_in_scope(v8_isolate, local_context, dispatch, guard, out_entries);
@@ -583,10 +569,8 @@ bool V8Runtime::try_drain_console_entries_fast(std::vector<FastConsoleEntry> &ou
   }
 #if defined(GODOTTSX_WITH_V8)
   auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
-  v8::Isolate::Scope isolate_scope(v8_isolate);
-  v8::HandleScope handle_scope(v8_isolate);
-  const auto local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-  v8::Context::Scope context_scope(local_context);
+  ScopedV8OwnerContext owner_ctx(this, v8_isolate, context);
+  const auto &local_context = owner_ctx.local_context;
   auto *dispatch = static_cast<RegisteredLifecycleDispatch *>(registered_lifecycle_dispatch);
   auto *guard = static_cast<V8ContextGuardState *>(context_guard_state);
   std::vector<FastConsoleEntry> tail_entries;
@@ -623,10 +607,8 @@ void V8Runtime::inject_console_capture() {
 #if defined(GODOTTSX_WITH_V8) && GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
   if (context_guard_state != nullptr && !debug_hook_enabled && !has_cdp_ws_client()) {
     auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
-    v8::Isolate::Scope isolate_scope(v8_isolate);
-    v8::HandleScope handle_scope(v8_isolate);
-    const auto local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-    v8::Context::Scope context_scope(local_context);
+    ScopedV8OwnerContext owner_ctx(this, v8_isolate, context);
+    const auto &local_context = owner_ctx.local_context;
     {
       v8::Local<v8::Value> c_val;
       if (local_context->Global()->Get(local_context, v8::String::NewFromUtf8Literal(v8_isolate, "console")).ToLocal(&c_val) &&
@@ -754,10 +736,8 @@ void V8Runtime::inject_console_capture() {
 #if GODOTTSX_SHIPPING && defined(GODOTTSX_WITH_V8)
   {
     auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
-    v8::Isolate::Scope isolate_scope(v8_isolate);
-    v8::HandleScope handle_scope(v8_isolate);
-    const auto local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-    v8::Context::Scope context_scope(local_context);
+    ScopedV8OwnerContext owner_ctx(this, v8_isolate, context);
+    const auto &local_context = owner_ctx.local_context;
     (void)v8_compile_and_run_encrypted_kernel(
         v8_isolate,
         local_context,
@@ -770,7 +750,7 @@ void V8Runtime::inject_console_capture() {
   }
 #else
   evaluate(
-      "globalThis.__godottsxConsoleEntries = globalThis.__godottsxConsoleEntries || [];"
+      "if (!Array.isArray(globalThis.__godottsxConsoleEntries)) { globalThis.__godottsxConsoleEntries = []; }"
       "globalThis.console = globalThis.console || {};"
       "(function(){"
       "  function fmt(value) {"
@@ -830,10 +810,8 @@ Array V8Runtime::drain_console_entries() {
 #if defined(GODOTTSX_WITH_V8) && GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
   {
     auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
-    v8::Isolate::Scope isolate_scope(v8_isolate);
-    v8::HandleScope handle_scope(v8_isolate);
-    const auto local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-    v8::Context::Scope context_scope(local_context);
+    ScopedV8OwnerContext owner_ctx(this, v8_isolate, context);
+    const auto &local_context = owner_ctx.local_context;
     auto *dispatch = static_cast<RegisteredLifecycleDispatch *>(registered_lifecycle_dispatch);
     auto *guard = static_cast<V8ContextGuardState *>(context_guard_state);
     std::vector<FastConsoleEntry> tail_entries;
@@ -872,7 +850,7 @@ Array V8Runtime::drain_console_entries() {
 #endif
   String serialized = evaluate_internal(
       JSB_OBF_GD_STR(
-          "(function(){ const entries = globalThis.__godottsxConsoleEntries || []; globalThis.__godottsxConsoleEntries = []; return JSON.stringify(entries); })()",
+          "(function(){ const e = globalThis.__godottsxConsoleEntries; if (!Array.isArray(e)) return '[]'; const s = JSON.stringify(e); e.length = 0; return s; })()",
           0x56a2b303u),
       JSB_OBF_GD_STR("c_d.js", 0x56a2b304u), true);
   bool skip_parse = false;

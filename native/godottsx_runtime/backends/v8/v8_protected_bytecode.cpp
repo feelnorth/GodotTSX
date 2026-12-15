@@ -24,10 +24,8 @@ Dictionary V8Runtime::compile_module_bytecode(const String &module_source, const
     }
   }
   v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
-  v8::Isolate::Scope isolate_scope(v8_isolate);
-  v8::HandleScope handle_scope(v8_isolate);
-  v8::Local<v8::Context> local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-  v8::Context::Scope context_scope(local_context);
+  ScopedV8OwnerContext owner_ctx(this, v8_isolate, context);
+  v8::Local<v8::Context> &local_context = owner_ctx.local_context;
   if (!drain_pending_jobs()) {
     return last_error.duplicate(true);
   }
@@ -155,10 +153,8 @@ Dictionary V8Runtime::install_bytecode_module_factories(
     }
   }
   v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
-  v8::Isolate::Scope isolate_scope(v8_isolate);
-  v8::HandleScope handle_scope(v8_isolate);
-  v8::Local<v8::Context> local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-  v8::Context::Scope context_scope(local_context);
+  ScopedV8OwnerContext owner_ctx(this, v8_isolate, context);
+  v8::Local<v8::Context> &local_context = owner_ctx.local_context;
   if (!drain_pending_jobs()) {
     return last_error.duplicate(true);
   }
@@ -341,10 +337,8 @@ void V8Runtime::scrub_protected_bootstrap_globals() {
     return;
   }
   v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
-  v8::Isolate::Scope isolate_scope(v8_isolate);
-  v8::HandleScope handle_scope(v8_isolate);
-  v8::Local<v8::Context> local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-  v8::Context::Scope context_scope(local_context);
+  ScopedV8OwnerContext owner_ctx(this, v8_isolate, context);
+  v8::Local<v8::Context> &local_context = owner_ctx.local_context;
   v8::TryCatch try_catch(v8_isolate);
 
   v8::Local<v8::Object> global = local_context->Global();
@@ -502,10 +496,8 @@ Dictionary V8Runtime::install_shipping_runtime_bootstraps() {
     return make_error("E_780", "E_780", "");
   }
   v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
-  v8::Isolate::Scope isolate_scope(v8_isolate);
-  v8::HandleScope handle_scope(v8_isolate);
-  v8::Local<v8::Context> local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-  v8::Context::Scope context_scope(local_context);
+  ScopedV8OwnerContext owner_ctx(this, v8_isolate, context);
+  v8::Local<v8::Context> &local_context = owner_ctx.local_context;
   v8::TryCatch try_catch(v8_isolate);
 
   if (!v8_compile_and_run_encrypted_kernel(

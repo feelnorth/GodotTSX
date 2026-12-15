@@ -15,6 +15,17 @@ def definition(source, signature):
     return source[start:end + 2]
 
 
+def arena_method_definition(header, source, return_type, name_and_params):
+    out_of_line = f"{return_type}V8TypedObjectArena::{name_and_params}"
+    if out_of_line in source:
+        return definition(source, out_of_line)
+    in_class = f"{return_type}{name_and_params}"
+    start = header.index(in_class)
+    end = header.index("}", start) + 1
+    snippet = header[start:end].replace(" const noexcept", " const")
+    return snippet.replace(in_class, out_of_line, 1)
+
+
 def main():
     header = (runtime / "v8_typed_object_arena.h").read_text(encoding="utf-8")
     source = (runtime / "v8_typed_object_arena.cpp").read_text(encoding="utf-8")
@@ -32,7 +43,7 @@ def main():
         (work / "explicit-free-under-test.inc").write_text("\n".join([
             constants, definition(source, "bool V8TypedObjectArena::allocation_context_valid("),
             definition(source, "bool V8TypedObjectArena::record_context_valid("),
-            definition(source, "GodotTSXTypedBindingRegistry *V8TypedObjectArena::binding_registry("),
+            arena_method_definition(header, source, "GodotTSXTypedBindingRegistry *", "binding_registry("),
             definition(source, "V8ImmediateDisposalResult V8TypedObjectArena::dispose_validated_receiver("),
             definition(bindings, "void throw_invalid_v8_typed_receiver(\n"),
             definition(bindings, "void v8_free_direct_typed_godot_object(const v8::FunctionCallbackInfo<v8::Value> &args) {"),

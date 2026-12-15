@@ -6,12 +6,19 @@ module.exports=function(checked){
  const runtime=checked.sources["backends/v8/v8_runtime.cpp"],encoding=read("native/godottsx_runtime/backends/v8/v8_string_conversion.cpp");
  const internal=read("native/godottsx_runtime/backends/v8/v8_runtime_internal.h");
  const scope = take(internal, "class ScopedV8JsTurn final {") + ";";
+ const ownerScope = [
+   "class ScopedV8RuntimeEntry final {",
+   "struct OptionalV8IsolateScope final {",
+   "struct OptionalV8ContextScope final {",
+   "struct ScopedV8OwnerContext final {",
+ ].map(sig => take(internal, sig) + ";").join("\n");
  const encodingStart=encoding.indexOf("constexpr size_t GODOTTSX_STACK_UTF16_CAPACITY"),encodingEnd=encoding.indexOf("} // namespace",encodingStart);
  const methods = ["String V8Runtime::evaluate(", "String V8Runtime::evaluate_internal(",
    "Dictionary V8Runtime::evaluate_checked(", "Dictionary V8Runtime::set_global_json("]
    .map(signature => take(runtime, signature)).concat(checked.body).join("\n");
  const program = read("tests/fixtures/v8-module-source-data.cpp")
    .replace("/*PRODUCTION_SCOPE*/", () => scope)
+   .replace("/*PRODUCTION_OWNER_SCOPE*/", () => ownerScope)
    .replace("/*PRODUCTION_ENCODING*/", () => encoding.slice(encodingStart, encodingEnd) + "\n" + take(encoding, "v8::Local<v8::String> make_v8_string("))
    .replace("/*PRODUCTION_STRING*/", () => take(internal, "inline String v8_string_to_godot("))
    .replace("/*PRODUCTION_METHODS*/", () => methods);

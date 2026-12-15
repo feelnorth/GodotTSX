@@ -12,12 +12,15 @@
 #include <vector>
 
 // 完整生产call/invoke使用真实V8。Variant、转换与Host世界为受控替身。
+#ifndef _FORCE_INLINE_
+#define _FORCE_INLINE_ inline
+#endif
 struct Counts { int nil=0,copy=0,move=0,destroy=0,type=0,convert=0; bool operator==(const Counts&) const = default; };
 Counts counts;
 std::vector<std::string> events;
 int resource_refs[16]{};
 struct Variant {
-  enum Type { NIL, INT, RESOURCE } kind=NIL;
+  enum Type { NIL, BOOL, INT, FLOAT, RESOURCE } kind=NIL;
   int value=0;
   Variant(){++counts.nil;}
   explicit Variant(int n):kind(INT),value(n){}
@@ -35,9 +38,20 @@ struct Variant {
 struct GDExtensionCallError { int error=0,argument=0,expected=0; };
 constexpr int GDEXTENSION_CALL_OK=0,GDEXTENSION_CALL_ERROR_INVALID_METHOD=1,GODOTTSX_TYPED_MAX_ARGS=16;
 struct GodotTSXTypedBindingRegistry {} registry;
-struct JournalArena {bool js_turn_journal_active() const {return false;}};
+struct VariantInternal {
+  static const bool *get_bool(const Variant *) { static const bool b = false; return &b; }
+  static const int64_t *get_int(const Variant *v) { static thread_local int64_t n = 0; n = v->value; return &n; }
+  static const double *get_float(const Variant *) { static const double d = 0.0; return &d; }
+};
+inline v8::Local<v8::Value> make_v8_int64_value(v8::Isolate *i, int64_t v) { return v8::Integer::New(i, int32_t(v)); }
+struct V8TypedObjectArena {
+  bool js_turn_journal_active() const {return false;}
+  void begin_external_v8_entry_fast() {}
+  void end_external_v8_entry_fast() {}
+  static V8TypedObjectArena *from_isolate(v8::Isolate *) {return nullptr;}
+};
 struct V8FunctionCallableState {
-  JournalArena *arena = nullptr;
+  V8TypedObjectArena *arena = nullptr;
   v8::Global<v8::Value> global_receiver;
   std::thread::id owner_thread=std::this_thread::get_id();
   std::atomic<bool> callable_valid{true};

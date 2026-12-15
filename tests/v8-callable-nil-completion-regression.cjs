@@ -1,6 +1,6 @@
 "use strict";
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
-function take(s,name){const token=name==="call"?"  void call(\n":"  static bool invoke_function(\n";const a=s.indexOf(token,s.indexOf("class V8JsFunctionCallable"));assert.ok(a>=0,name);const b=s.indexOf("{",a);let depth=0;for(let n=b;n<s.length;n++){if(s[n]==="{")depth++;if(s[n]==="}"&&--depth===0)return s.slice(a,n+1);}assert.fail(name);}
+function take(s,name){const token=name==="call"?"  void call(\n":name==="convert_small_callable_arg"?"  static _FORCE_INLINE_ v8::Local<v8::Value> convert_small_callable_arg(\n":"  static bool invoke_function(\n";const a=s.indexOf(token,s.indexOf("class V8JsFunctionCallable"));assert.ok(a>=0,name);const b=s.indexOf("{",a);let depth=0;for(let n=b;n<s.length;n++){if(s[n]==="{")depth++;if(s[n]==="}"&&--depth===0)return s.slice(a,n+1);}assert.fail(name);}
 const { profile } = require("./helpers/v8-native-callback-data-source.cjs");
 const { ordered } = require("./helpers/current-v8-files.cjs");
 function verify(source) {

@@ -373,6 +373,13 @@ function exportHostBPackage({
     "utf8",
   );
 
+  // Bare Host B test projects export without enabling GodotTSXUniversalExporter;
+  // remove bundle/.gdignore so Godot's native PCK exporter packs bundle/** per includeFilter.
+  const bundleGdIgnorePath = path.join(projectDir, "bundle", ".gdignore");
+  if (fs.existsSync(bundleGdIgnorePath)) {
+    fs.rmSync(bundleGdIgnorePath, { force: true });
+  }
+
   if (isCSharp) {
     assert.ok(assemblyName, "C# 导出必须指定 assemblyName");
     const buildRes = cp.spawnSync(

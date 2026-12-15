@@ -130,10 +130,12 @@ assert.equal(
   "Live prototypes, prototype templates and external object templates must call the single signature-family eligibility rule.",
 );
 const enabled = functionBody(bindings, "bool v8_fast_api_enabled(");
-assert.match(enabled, /return false;/u,
-  "Fast API 在无重入/分配/错误等价性证明前必须统一隔离。");
-assert.doesNotMatch(enabled, /getenv|return true|configured/u,
-  "环境变量不得绕过 Fast API 安全隔离。");
+assert.match(enabled, /#if\s+GODOTTSX_NATIVE_CALL_SPEED[\s\S]*?return true;[\s\S]*?#else[\s\S]*?return false;[\s\S]*?#endif/u,
+  "Fast API 仅在实测验证通过的 speed profile 启用，compact 继续保持隔离。");
+assert.doesNotMatch(enabled, /getenv|configured/u,
+  "环境变量不得绕过 Fast API profile 准入规则。");
+assert.match(eligibility, /disposal_mode\s*!=\s*GodotTSXTypedDisposalMode::NONE/u);
+assert.match(eligibility, /kInt64[\s\S]*?kUint64/u);
 assert.doesNotMatch(fastMethod, /getenv|GODOTTSX_V8_FAST_API/u);
 
 const collectSignature = "function collectV8FastRequiredObjectMethods(";

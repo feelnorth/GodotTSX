@@ -2241,10 +2241,8 @@ bool drain_v8_worker_pool_completions(V8Runtime *runtime) {
     return false;
   }
 
-  v8::Isolate::Scope iso_scope(isolate);
-  v8::HandleScope handle_scope(isolate);
-  v8::Local<v8::Context> context = ctx_global->Get(isolate);
-  v8::Context::Scope ctx_scope(context);
+  ScopedV8OwnerContext owner_ctx(runtime, isolate, ctx_global);
+  v8::Local<v8::Context> &context = owner_ctx.local_context;
 #if GODOTTSX_NATIVE_CALL_SPEED
   ScopedV8JsTurn turn_scope(runtime->get_typed_object_arena_internal());
 #endif

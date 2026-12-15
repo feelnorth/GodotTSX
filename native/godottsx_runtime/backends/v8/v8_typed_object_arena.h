@@ -448,6 +448,9 @@ struct V8DirectTypedPropertyDispatchData {
   std::string js_name;
   std::vector<V8DirectTypedPropertyData *> properties;
   uint64_t callback_key = 0;
+#if GODOTTSX_NATIVE_CALL_SPEED
+  uint8_t property_callback_active_mask = 0;
+#endif
 };
 
 struct V8DirectTypedSignalData {
@@ -769,6 +772,15 @@ public:
       V8TypedCallbackAddressProof *address_proof = nullptr,
       uint32_t proof_index = 0,
       bool *out_turn_pinned = nullptr) const;
+  _FORCE_INLINE_ bool resolve_record_pointer_after_callback_validation(
+      const V8TypedReceiverTokenSnapshot &token,
+      V8TypedObjectRecord *candidate,
+      uint32_t captured_epoch,
+      uint32_t captured_generation,
+      ValidatedV8TypedReceiver &out,
+      V8TypedCallbackAddressProof *address_proof,
+      uint32_t proof_index,
+      bool *out_turn_pinned) const;
 #endif
   bool resolve_record_pointer_pair(
       V8TypedObjectRecord *first_candidate,
@@ -815,6 +827,12 @@ public:
       uint32_t captured_generation,
       ValidatedV8TypedReceiver &out,
       V8TypedResolveRole role = V8TypedResolveRole::RECEIVER) const;
+#if GODOTTSX_NATIVE_CALL_SPEED
+  _FORCE_INLINE_ bool resolve_trusted_record_pointer_after_callback_validation(
+      const V8TypedReceiverTokenSnapshot &token,
+      ValidatedV8TypedReceiver &out,
+      V8TypedResolveRole role = V8TypedResolveRole::RECEIVER) const;
+#endif
   V8StableCallbackSlot *activate_callback_slot(
       const V8CallbackIdentity &identity,
       void *payload);
@@ -1124,8 +1142,13 @@ public:
   bool teardown();
   bool detach_for_isolate_dispose();
   Dictionary snapshot() const;
-  GodotTSXTypedBindingRegistry *binding_registry() const;
+  _FORCE_INLINE_ GodotTSXTypedBindingRegistry *binding_registry() const noexcept {
+    return is_owner_thread() && !disposed ? registry : nullptr;
+  }
   bool is_generation_exhausted() const noexcept { return generation_exhausted; }
+  void begin_external_v8_entry_fast() noexcept { ++active_external_v8_entry_depth; }
+  void end_external_v8_entry_fast() noexcept { --active_external_v8_entry_depth; }
+  bool has_active_external_v8_entry_fast() const noexcept { return active_external_v8_entry_depth != 0u; }
 #if GODOTTSX_ENABLE_TEST_PROBES
   void note_teardown_failure_stage(const char *stage);
   const String &teardown_failure_stage_for_test() const {
@@ -1182,7 +1205,9 @@ public:
         std::this_thread::get_id() == owner_thread;
 #endif
   }
-  uint32_t runtime_id() const;
+  _FORCE_INLINE_ uint32_t runtime_id() const noexcept {
+    return arena_runtime_id;
+  }
   const GodotTSXObjectHostV1 *engine_object_host_for_fused_call() const {
     return engine_object_host;
   }
@@ -2021,6 +2046,7 @@ private:
   bool session_started = false;
   bool teardown_completed = false;
   bool detached_for_isolate_dispose = false;
+  uint16_t active_external_v8_entry_depth = 0;
 };
 
 #if GODOTTSX_NATIVE_CALL_SPEED
@@ -2084,6 +2110,108 @@ inline bool V8TypedObjectArena::prove_wrapper_token_address(
 #if GODOTTSX_ENABLE_TEST_PROBES
   callback_index_address_proof_count += 1;
 #endif
+  return true;
+}
+
+_FORCE_INLINE_ bool V8TypedObjectArena::resolve_record_pointer_after_callback_validation(
+    const V8TypedReceiverTokenSnapshot &token,
+    V8TypedObjectRecord *candidate,
+    uint32_t captured_epoch,
+    uint32_t captured_generation,
+    ValidatedV8TypedReceiver &out,
+    V8TypedCallbackAddressProof *address_proof,
+    uint32_t proof_index,
+    bool *out_turn_pinned) const {
+  if (V8_UNLIKELY(token.arena != this || token.candidate != candidate ||
+      candidate == nullptr || generation_exhausted ||
+      captured_epoch != arena_runtime_id || captured_generation == 0 ||
+      captured_generation > kV8TypedReceiverTokenMaxValue ||
+      address_proof == nullptr || proof_index >= 32 ||
+      !address_proof->has(proof_index))) {
+    return resolve_record_pointer_after_callback_validation(
+        candidate, captured_epoch, captured_generation, out,
+        address_proof, proof_index, out_turn_pinned);
+  }
+#if GODOTTSX_ENABLE_TEST_PROBES
+  callback_address_reuse_count += 1;
+  receiver_resolve_count += 1;
+#endif
+  V8TypedObjectRecord *record = candidate;
+  if (V8_UNLIKELY(!record->active || record->opaque.arena != this ||
+      record->opaque.registry != registry ||
+      record->opaque.runtime_id != captured_epoch ||
+      record->opaque.generation != captured_generation ||
+      record->opaque.owner_record != record ||
+      record->native_destroyed.load(std::memory_order_acquire))) {
+    out = ValidatedV8TypedReceiver();
+    if (out_turn_pinned != nullptr) *out_turn_pinned = false;
+    return false;
+  }
+  const bool namespace_record =
+      record->ownership == V8TypedObjectOwnership::NAMESPACE_OBJECT;
+  if (V8_UNLIKELY(namespace_record
+          ? (record->opaque.class_id != 0 || record->opaque.native_ptr != nullptr ||
+             record->opaque.engine_object_ptr != nullptr)
+          : (record->opaque.class_id == 0 ||
+             record->opaque.engine_object_ptr == nullptr))) {
+    out = ValidatedV8TypedReceiver();
+    if (out_turn_pinned != nullptr) *out_turn_pinned = false;
+    return false;
+  }
+  out.record = record;
+  out.native_ptr = record->opaque.native_ptr;
+  out.engine_object_ptr = record->opaque.engine_object_ptr;
+  out.native_ptr_slot = &record->opaque.native_ptr;
+  out.registry = record->opaque.registry;
+  out.class_id = record->opaque.class_id;
+  if (out_turn_pinned != nullptr) {
+    *out_turn_pinned = js_turn_depth != 0 && !record->finalization_complete &&
+        record->receiver_turn_pin_queued &&
+        record->receiver_turn_pin_runtime_id == captured_epoch &&
+        record->receiver_turn_pin_generation == captured_generation;
+  }
+  return true;
+}
+
+_FORCE_INLINE_ bool V8TypedObjectArena::resolve_trusted_record_pointer_after_callback_validation(
+    const V8TypedReceiverTokenSnapshot &token,
+    ValidatedV8TypedReceiver &out,
+    V8TypedResolveRole role) const {
+  V8TypedObjectRecord *record = token.candidate;
+  if (V8_UNLIKELY(token.arena != this || record == nullptr ||
+      generation_exhausted || token.runtime_epoch != arena_runtime_id ||
+      token.generation == 0 || role != V8TypedResolveRole::RECEIVER)) {
+    return resolve_trusted_record_pointer_after_callback_validation(
+        token.candidate, token.runtime_epoch, token.generation, out, role);
+  }
+#if GODOTTSX_ENABLE_TEST_PROBES
+  receiver_resolve_count += 1;
+#endif
+  if (V8_UNLIKELY(!record->active || record->opaque.arena != this ||
+      record->opaque.registry != registry ||
+      record->opaque.runtime_id != token.runtime_epoch ||
+      record->opaque.generation != token.generation ||
+      record->opaque.owner_record != record ||
+      record->native_destroyed.load(std::memory_order_acquire))) {
+    out = ValidatedV8TypedReceiver();
+    return false;
+  }
+  const bool namespace_record =
+      record->ownership == V8TypedObjectOwnership::NAMESPACE_OBJECT;
+  if (V8_UNLIKELY(namespace_record
+          ? (record->opaque.class_id != 0 || record->opaque.native_ptr != nullptr ||
+             record->opaque.engine_object_ptr != nullptr)
+          : (record->opaque.class_id == 0 ||
+             record->opaque.engine_object_ptr == nullptr))) {
+    out = ValidatedV8TypedReceiver();
+    return false;
+  }
+  out.record = record;
+  out.native_ptr = record->opaque.native_ptr;
+  out.engine_object_ptr = record->opaque.engine_object_ptr;
+  out.native_ptr_slot = &record->opaque.native_ptr;
+  out.registry = record->opaque.registry;
+  out.class_id = record->opaque.class_id;
   return true;
 }
 #endif

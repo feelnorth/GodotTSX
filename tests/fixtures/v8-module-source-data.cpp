@@ -10,6 +10,7 @@
 #include <locale>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 #include <unordered_map>
@@ -66,6 +67,10 @@ struct V8Runtime {
  bool debug_hook_enabled = false, memory_sample_dirty = false;
  void *console_drain_script = nullptr;
  uint64_t descriptor_epoch = 0;
+ mutable uint32_t active_v8_entry_depth = 0;
+ void begin_v8_runtime_entry_fast() const noexcept { ++active_v8_entry_depth; }
+ void end_v8_runtime_entry_fast() const noexcept { --active_v8_entry_depth; }
+ bool can_use_persistent_owner_context_fast() const noexcept { return false; }
  void bump_descriptor_mutation_epoch() { ++descriptor_epoch; }
  Dictionary make_exception_error(const String &code, const v8::TryCatch &caught, const String &filename) const {
    return make_error(code, v8_string_to_godot(static_cast<v8::Isolate *>(isolate), caught.Exception()), filename);
@@ -74,6 +79,7 @@ struct V8Runtime {
  String evaluate(const String&,const String&);Dictionary evaluate_checked(const String&,const String&);
  Dictionary set_global_json(const String&,const Dictionary&);Dictionary set_module_sources(const String&,const Dictionary&);
 };
+/*PRODUCTION_OWNER_SCOPE*/
 /*PRODUCTION_METHODS*/
 static void check(bool value,const char*label){if(!value){std::cerr<<"controlled assertion:"<<label<<"\n";throw 41;}}
 static v8::Local<v8::Value>eval(v8::Isolate*i,v8::Local<v8::Context>c,const std::string&text){v8::TryCatch caught(i);auto s=v8::String::NewFromUtf8(i,text.c_str()).ToLocalChecked();v8::Local<v8::Script>script;v8::Local<v8::Value>value;check(v8::Script::Compile(c,s).ToLocal(&script)&&script->Run(c).ToLocal(&value),"fixture script");return value;}

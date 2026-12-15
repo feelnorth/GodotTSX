@@ -2143,14 +2143,22 @@ Dictionary V8TypedObjectArena::validation_phase_self_test(V8TypedObjectRecord *r
       V8TypedObjectAllocationFailure failure = V8TypedObjectAllocationFailure::NONE;
 #if GODOTTSX_NATIVE_CALL_SPEED
       const V8TypedReceiverTokenSnapshot token{this, record, epoch, generation};
+      V8TypedReceiverTokenSnapshot captured_token;
+      const bool fast_wrong_thread_rejected =
+          !capture_record_locator(record, generation, captured_token) &&
+          !resolve_record_pointer_after_callback_validation(
+              token, token.candidate, token.runtime_epoch, token.generation, output, nullptr, 0, nullptr) &&
+          !resolve_trusted_record_pointer_after_callback_validation(token, output);
 #else
       V8TypedReceiverTokenSnapshot token;
       token.arena = this;
       token.candidate = record;
       token.runtime_epoch = epoch;
       token.generation = generation;
+      const bool fast_wrong_thread_rejected = true;
 #endif
       wrong_thread_rejected =
+          fast_wrong_thread_rejected &&
           !resolve_record_pointer(record, epoch, generation, output) &&
           resolve_callback_slot(slot, slot->identity.kind, slot->identity.role, epoch) == nullptr &&
           resolve_trusted_callback_slot(slot, slot->identity.kind, slot->identity.role, epoch) == nullptr &&
@@ -5362,10 +5370,6 @@ Dictionary V8TypedObjectArena::snapshot() const {
   return result;
 }
 
-GodotTSXTypedBindingRegistry *V8TypedObjectArena::binding_registry() const {
-  return is_owner_thread() && !disposed ? registry : nullptr;
-}
-
 #if GODOTTSX_ENABLE_TEST_PROBES
 void V8TypedObjectArena::fail_next_callback_slot_allocation_for_test() {
   if (!is_owner_thread() || disposed) return;
@@ -5440,10 +5444,6 @@ bool V8TypedObjectArena::owns_record(const V8TypedObjectRecord *record
   }
 #endif
   return owns_record_address(record);
-}
-
-uint32_t V8TypedObjectArena::runtime_id() const {
-  return arena_runtime_id;
 }
 
 V8NativeVariantWrapperState *V8TypedObjectArena::native_variant_state() const {

@@ -4,7 +4,9 @@
 
 "(function installConsoleCapture(existingCreate, existingGetVals, existingProto, epochArr) {\n"
 "    const g = globalThis;\n"
-"    g.__godottsxConsoleEntries = g.__godottsxConsoleEntries || [];\n"
+"    if (!Array.isArray(g.__godottsxConsoleEntries)) {\n"
+"        g.__godottsxConsoleEntries = [];\n"
+"    }\n"
 "    g.console = g.console || {};\n"
 "    let createEntry = existingCreate;\n"
 "    let getVals = existingGetVals;\n"

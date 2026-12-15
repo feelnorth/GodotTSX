@@ -1003,6 +1003,79 @@ void V8Runtime::configure_worker_pool_protected_bundle(
   configure_v8_worker_pool_protected_bundle(this, archive_path, parsed_manifest);
 }
 
+#if defined(GODOTTSX_WITH_V8)
+static thread_local V8Runtime *g_persistent_entered_v8_runtime = nullptr;
+#endif
+
+bool V8Runtime::can_use_persistent_owner_context_fast() const noexcept {
+#if defined(GODOTTSX_WITH_V8)
+  return persistent_context_entered &&
+      active_v8_entry_depth == 0u &&
+      isolate != nullptr && context != nullptr &&
+      (typed_object_arena == nullptr ||
+       (typed_object_arena->is_owner_thread() &&
+#if GODOTTSX_NATIVE_CALL_SPEED
+        !typed_object_arena->js_turn_journal_active_fast() &&
+#endif
+        !typed_object_arena->has_active_external_v8_entry_fast())) &&
+      v8::Isolate::GetCurrent() == static_cast<v8::Isolate *>(isolate);
+#else
+  return false;
+#endif
+}
+
+void V8Runtime::enter_persistent_owner_context() noexcept {
+#if defined(GODOTTSX_WITH_V8)
+  if (persistent_isolate_entered || isolate == nullptr || context == nullptr ||
+      g_persistent_entered_v8_runtime != nullptr || v8::Isolate::GetCurrent() != nullptr) {
+    return;
+  }
+  auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
+  v8_isolate->Enter();
+  persistent_isolate_entered = true;
+  {
+    v8::HandleScope hs(v8_isolate);
+    v8::Local<v8::Context> lctx = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
+    if (!lctx.IsEmpty()) {
+      lctx->Enter();
+      persistent_context_entered = true;
+    }
+  }
+  if (persistent_context_entered) {
+    g_persistent_entered_v8_runtime = this;
+  } else {
+    v8_isolate->Exit();
+    persistent_isolate_entered = false;
+  }
+#endif
+}
+
+void V8Runtime::exit_persistent_owner_context() noexcept {
+#if defined(GODOTTSX_WITH_V8)
+  if (!persistent_isolate_entered) {
+    return;
+  }
+  auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
+  if (v8_isolate != nullptr && v8::Isolate::GetCurrent() == v8_isolate) {
+    if (persistent_context_entered && context != nullptr) {
+      v8::HandleScope hs(v8_isolate);
+      v8::Local<v8::Context> lctx = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
+      if (!lctx.IsEmpty()) {
+        lctx->Exit();
+      }
+      persistent_context_entered = false;
+    }
+    v8_isolate->Exit();
+  } else {
+    persistent_context_entered = false;
+  }
+  persistent_isolate_entered = false;
+  if (g_persistent_entered_v8_runtime == this) {
+    g_persistent_entered_v8_runtime = nullptr;
+  }
+#endif
+}
+
 bool V8Runtime::drain_worker_completions() {
   return drain_v8_worker_pool_completions(this);
 }
@@ -1012,7 +1085,8 @@ void V8Runtime::flush_hookless_after_worker_turn() {
 #if defined(GODOTTSX_WITH_V8)
   if (isolate != nullptr && context != nullptr) {
     auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
-    if (v8_isolate->InContext()) {
+    if (v8::Isolate::GetCurrent() == v8_isolate && v8_isolate->InContext()) {
+      v8::HandleScope hs(v8_isolate);
       flush_pending_hookless_state_in_scope(
           v8_isolate,
           v8_isolate->GetCurrentContext(),
@@ -1328,6 +1402,7 @@ bool V8Runtime::initialize() {
     last_error = make_error("v8_runtime_initialize_failed", "V8 runtime setup cannot be completed.");
     return false;
   }
+  enter_persistent_owner_context();
   v8_native_trace("initialize:end");
   return true;
 #else
@@ -2572,10 +2647,8 @@ String V8Runtime::evaluate_internal(const String &source, const String &filename
     }
   }
   v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
-  v8::Isolate::Scope isolate_scope(v8_isolate);
-  v8::HandleScope handle_scope(v8_isolate);
-  v8::Local<v8::Context> local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-  v8::Context::Scope context_scope(local_context);
+  ScopedV8OwnerContext owner_ctx(this, v8_isolate, context);
+  v8::Local<v8::Context> &local_context = owner_ctx.local_context;
   if (!drain_pending_jobs()) {
     return String(last_error.get("message", "v8_typed_object_safepoint_failed"));
   }
@@ -2692,11 +2765,9 @@ bool V8Runtime::cache_exported_instance(const String &handle) {
 #if defined(GODOTTSX_WITH_V8)
   if (isolate == nullptr || context == nullptr || typed_binding_registry == nullptr) return false;
   auto *iso = static_cast<v8::Isolate *>(isolate);
-  const bool nested = iso->IsInUse();
-  v8::Isolate::Scope isolate_scope(iso);
-  v8::HandleScope handles(iso);
-  auto ctx = get_v8_context_internal()->Get(iso);
-  v8::Context::Scope context_scope(ctx);
+  const bool nested = is_in_use();
+  ScopedV8OwnerContext owner_ctx(this, iso, context);
+  auto &ctx = owner_ctx.local_context;
   if (!nested && !enter_js_turn_safepoint()) return false;
   v8::TryCatch caught(iso);
   v8::Local<v8::Object> registered;
@@ -2771,11 +2842,9 @@ bool V8Runtime::read_exported_field(const String &handle, const StringName &name
     if (!persistent) return false;
   }
   auto *iso = static_cast<v8::Isolate *>(isolate);
-  const bool nested = iso->IsInUse();
-  v8::Isolate::Scope isolate_scope(iso);
-  v8::HandleScope handles(iso);
-  auto ctx = get_v8_context_internal()->Get(iso);
-  v8::Context::Scope context_scope(ctx);
+  const bool nested = is_in_use();
+  ScopedV8OwnerContext owner_ctx(this, iso, context);
+  auto &ctx = owner_ctx.local_context;
   auto instance = persistent->Get(iso);
   if (!nested && !enter_js_turn_safepoint()) return false;
   v8::TryCatch caught(iso);
@@ -2827,10 +2896,8 @@ Dictionary V8Runtime::call_function_internal(
     }
   }
   v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
-  v8::Isolate::Scope isolate_scope(v8_isolate);
-  v8::HandleScope handle_scope(v8_isolate);
-  v8::Local<v8::Context> local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-  v8::Context::Scope context_scope(local_context);
+  ScopedV8OwnerContext owner_ctx(this, v8_isolate, context);
+  v8::Local<v8::Context> &local_context = owner_ctx.local_context;
   const bool fast_turn_safepoint =
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
       native_destroy_handle != nullptr;
@@ -3072,10 +3139,8 @@ Dictionary V8Runtime::set_module_sources(const String &name, const Dictionary &v
     if (!initialize()) return last_error.duplicate(true);
   }
   v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
-  v8::Isolate::Scope isolate_scope(v8_isolate);
-  v8::HandleScope handle_scope(v8_isolate);
-  v8::Local<v8::Context> local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-  v8::Context::Scope context_scope(local_context);
+  ScopedV8OwnerContext owner_ctx(this, v8_isolate, context);
+  v8::Local<v8::Context> &local_context = owner_ctx.local_context;
   if (!drain_pending_jobs()) return last_error.duplicate(true);
   v8::TryCatch try_catch(v8_isolate);
   v8::ScriptOrigin origin(make_v8_string(v8_isolate, filename));
@@ -3205,6 +3270,7 @@ void V8Runtime::dispatch_debug_protocol(const Dictionary &message) {
   if (inspector_session == nullptr || isolate == nullptr) {
     return;
   }
+  ScopedV8RuntimeEntry entry_guard(this);
   v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
   v8::Isolate::Scope isolate_scope(v8_isolate);
   v8::HandleScope handle_scope(v8_isolate);
@@ -3220,6 +3286,7 @@ void V8Runtime::run_gc() {
 #if defined(GODOTTSX_WITH_V8)
   if (isolate == nullptr) return;
   // 清理/析构也可能同步进入 JS；整个执行区间禁止关闭 session。
+  ScopedV8RuntimeEntry entry_guard(this);
   v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
   v8::Isolate::Scope isolate_scope(v8_isolate);
   v8::HandleScope handle_scope(v8_isolate);
@@ -3556,7 +3623,8 @@ bool V8Runtime::drain_pending_jobs() {
 #if defined(GODOTTSX_WITH_V8) && GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
   if (isolate != nullptr && context != nullptr) {
     auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
-    if (v8_isolate->InContext()) {
+    if (v8::Isolate::GetCurrent() == v8_isolate && v8_isolate->InContext()) {
+      v8::HandleScope hs(v8_isolate);
       flush_pending_hookless_state_in_scope(
           v8_isolate,
           v8_isolate->GetCurrentContext(),
@@ -3571,8 +3639,25 @@ bool V8Runtime::drain_pending_jobs() {
 
 bool V8Runtime::is_in_use() const {
 #if defined(GODOTTSX_WITH_V8)
+  if (isolate == nullptr) return false;
+  auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
+  if (active_v8_entry_depth != 0u) return true;
+  if (typed_object_arena != nullptr &&
+      (
+#if GODOTTSX_NATIVE_CALL_SPEED
+       typed_object_arena->js_turn_journal_active_fast() ||
+#endif
+       typed_object_arena->has_active_external_v8_entry_fast())) {
+    return true;
+  }
+  if (persistent_isolate_entered) {
+    if (typed_object_arena != nullptr && !typed_object_arena->is_owner_thread()) {
+      return true;
+    }
+    return v8::Isolate::GetCurrent() != v8_isolate;
+  }
   // 查询目标 isolate 的所有 Enter，不能只比较当前 isolate（A→B 嵌套）。
-  return isolate != nullptr && static_cast<v8::Isolate *>(isolate)->IsInUse();
+  return v8_isolate->IsInUse();
 #else
   return false;
 #endif
@@ -3587,6 +3672,7 @@ void V8Runtime::dispose() {
     return;
   }
 #if defined(GODOTTSX_WITH_V8)
+  exit_persistent_owner_context();
   stop_cdp_server();
   shutdown_v8_worker_pool(this);
   exported_instances.reset();

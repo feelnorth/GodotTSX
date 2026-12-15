@@ -971,7 +971,23 @@ function createFixtureProject(tempBase, profile) {
       "      const validAccepted = (hoFn as (p: Uint8Array, s: Uint8Array) => boolean)(hpPayload, hpGoodSig) === true;",
       "      hotpatchOk = forgedRejected && validAccepted;",
       "    }",
-      '    this.emitSignal("vaultComputed", digest, `${dmg}:${sig.toString(16)}`, leakedInToString, globalsClean, hotpatchOk);',
+      "    const rejectsTamper = (fn: () => void): boolean => {",
+      "      try { fn(); return false; } catch (e) { return e instanceof TypeError; }",
+      "    };",
+      "    const builtinLockOk = " + (profile === "speed"
+        ? [
+            "Object.isFrozen(Array.prototype)",
+            "Object.isFrozen(Promise.prototype)",
+            "Object.isFrozen(Map.prototype)",
+            "Object.isFrozen(JSON)",
+            "rejectsTamper(() => { (Array.prototype as unknown as Record<string, unknown>)['__godottsxBackendTypedObjectRef'] = true; })",
+            "rejectsTamper(() => { (Promise.prototype as unknown as Record<string, unknown>)['then'] = () => {}; })",
+            "rejectsTamper(() => { (Map.prototype as unknown as Record<string, unknown>)['get'] = () => undefined; })",
+            "rejectsTamper(() => { (Function.prototype as unknown as Record<string, unknown>)['call'] = () => undefined; })",
+            "rejectsTamper(() => { (JSON as unknown as Record<string, unknown>)['stringify'] = () => '{}'; })",
+          ].join(" && ")
+        : "true") + ";",
+      '    this.emitSignal("vaultComputed", digest, `${dmg}:${sig.toString(16)}`, leakedInToString, globalsClean, hotpatchOk, builtinLockOk);',
       "  }",
       "}",
       "",
@@ -986,9 +1002,10 @@ function createFixtureProject(tempBase, profile) {
       "",
       `@gdclass({ name: "VaultReceiver", base: "Node" })`,
       "export class VaultReceiver extends GodotBehaviour {",
-      "  onVaultComputed(digest: string, aotSig: string, leaked: boolean, globalsClean: boolean, hotpatchOk: boolean): void {",
+      "  onVaultComputed(digest: string, aotSig: string, leaked: boolean, globalsClean: boolean, hotpatchOk: boolean, builtinLockOk: boolean): void {",
       '    console.log(`[VAULT_RESULT] profile=' + profile + ' seed=7 digest=${digest} aot=${aotSig} leaked=${leaked} globalsClean=${globalsClean}`);',
       '    console.log(`[HOTPATCH_AUDIT] hotpatchOk=${hotpatchOk}`);',
+      '    console.log(`[BUILTIN_LOCK_AUDIT] lockedOk=${builtinLockOk}`);',
       "  }",
       "}",
       "",
@@ -1728,6 +1745,11 @@ async function main() {
         combinedOut,
         /\[HOTPATCH_AUDIT\] hotpatchOk=true/,
         `[${profile}] Ed25519-authenticated Hot-Update Slot Override (__jsb_ho) verification failed:\n${combinedOut}`,
+      );
+      assert.match(
+        combinedOut,
+        /\[BUILTIN_LOCK_AUDIT\] lockedOk=true/,
+        `[${profile}] Frozen builtin & locked runtime global tamper-rejection check failed:\n${combinedOut}`,
       );
       assert.equal(memScanDone, true, `[${profile}] Live process memory scan did not trigger:\n${combinedOut}`);
       const scanMatch = memScanOutput.match(

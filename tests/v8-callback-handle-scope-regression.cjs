@@ -125,11 +125,12 @@ function verify(source) {
     .split("\n")
     .filter((l) => /\bv8::HandleScope \w+\(/u.test(l))
     .map((l) => l.trim());
-  assert.equal(scopes.length, 45, "public bridge, PropertyCallback, Callable and cold/probe explicit HandleScopes retained");
+  assert.equal(scopes.length, 47, "public bridge, PropertyCallback, Callable, Fast API cold-error and cold/probe explicit HandleScopes retained");
   for (const required of [
     "v8::HandleScope handle_scope(isolate);",
     "v8::HandleScope handle_scope(probe_isolate);",
     "v8::HandleScope handle_scope(v8_isolate);",
+    "v8::HandleScope hs(isolate);",
   ]) {
     assert.ok(scopes.includes(required), "missing explicit HandleScope: " + required);
   }

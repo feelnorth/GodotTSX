@@ -47,7 +47,9 @@ interface GlobalWithConsoleCapture {
   epochArr: Uint32Array | null,
 ) {
   const g = globalThis as unknown as GlobalWithConsoleCapture;
-  g.__godottsxConsoleEntries = g.__godottsxConsoleEntries || [];
+  if (!Array.isArray(g.__godottsxConsoleEntries)) {
+    g.__godottsxConsoleEntries = [];
+  }
   g.console = g.console || {};
 
   let createEntry: ConsoleEntryFactory | null = existingCreate;

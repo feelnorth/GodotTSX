@@ -222,7 +222,13 @@ if (MODE === "binding-plan") {
   }
   if (RUNTIME === "test-probes") {
     assert.ok(Object.hasOwn(after, "fastApiMethodCallCount"));
-    assert.equal(calls, 0, "安全隔离期间不得进入 Fast API。");
+    if (bindingProfile === "speed") {
+      if (MODE === "safety") {
+        assert.ok(calls > 0, "speed profile 热循环预热后必须进入 Fast API。");
+      }
+    } else {
+      assert.equal(calls, 0, "compact 安全隔离期间不得进入 Fast API。");
+    }
   }
   for (const key of ["activeRecordCount", "pendingNativeDestroyCount", "pendingGcReleaseCount",
     "pendingRefTransitionCount", "engineObjectHostLiveBindingCount"]) {

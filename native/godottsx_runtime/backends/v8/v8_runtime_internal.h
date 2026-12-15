@@ -165,6 +165,58 @@ private:
 };
 #endif
 
+class ScopedV8RuntimeEntry final {
+public:
+  explicit ScopedV8RuntimeEntry(const V8Runtime *rt) noexcept : rt_(rt) {
+    if (rt_ != nullptr) rt_->begin_v8_runtime_entry_fast();
+  }
+  ScopedV8RuntimeEntry(const ScopedV8RuntimeEntry &) = delete;
+  ScopedV8RuntimeEntry &operator=(const ScopedV8RuntimeEntry &) = delete;
+  ~ScopedV8RuntimeEntry() {
+    if (rt_ != nullptr) rt_->end_v8_runtime_entry_fast();
+  }
+
+private:
+  const V8Runtime *rt_ = nullptr;
+};
+
+struct OptionalV8IsolateScope final {
+  std::optional<v8::Isolate::Scope> scope;
+  OptionalV8IsolateScope(v8::Isolate *iso, bool skip) {
+    if (!skip) scope.emplace(iso);
+  }
+  OptionalV8IsolateScope(const OptionalV8IsolateScope &) = delete;
+  OptionalV8IsolateScope &operator=(const OptionalV8IsolateScope &) = delete;
+};
+
+struct OptionalV8ContextScope final {
+  std::optional<v8::Context::Scope> scope;
+  OptionalV8ContextScope(v8::Local<v8::Context> ctx, bool skip) {
+    if (!skip) scope.emplace(ctx);
+  }
+  OptionalV8ContextScope(const OptionalV8ContextScope &) = delete;
+  OptionalV8ContextScope &operator=(const OptionalV8ContextScope &) = delete;
+};
+
+struct ScopedV8OwnerContext final {
+  bool skip_scopes;
+  ScopedV8RuntimeEntry entry;
+  OptionalV8IsolateScope isolate_scope;
+  v8::HandleScope handle_scope;
+  v8::Local<v8::Context> local_context;
+  OptionalV8ContextScope context_scope;
+
+  ScopedV8OwnerContext(const V8Runtime *rt, v8::Isolate *iso, void *ctx_ptr)
+      : skip_scopes(rt != nullptr && rt->can_use_persistent_owner_context_fast()),
+        entry(rt),
+        isolate_scope(iso, skip_scopes),
+        handle_scope(iso),
+        local_context(static_cast<v8::Global<v8::Context> *>(ctx_ptr)->Get(iso)),
+        context_scope(local_context, skip_scopes) {}
+  ScopedV8OwnerContext(const ScopedV8OwnerContext &) = delete;
+  ScopedV8OwnerContext &operator=(const ScopedV8OwnerContext &) = delete;
+};
+
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED
 #if GODOTTSX_ENABLE_TEST_PROBES
 inline bool use_legacy_console_drain_for_probe() {

@@ -24,9 +24,7 @@ namespace {
 std::atomic<uint32_t> g_next_registered_dispatch_id{1};
 
 inline uint32_t pack_pending_dbg_state(int32_t dbg_slot, uint32_t dbg_method) noexcept {
-  if (dbg_slot < 0 || uint32_t(dbg_slot) >= 65535u) {
-    return 0u;
-  }
+  if (dbg_slot < 0 || uint32_t(dbg_slot) >= 65535u) return 0u;
   return ((static_cast<uint32_t>(dbg_slot) + 1u) & 0xFFFFu) | (dbg_method << 16);
 }
 
@@ -35,15 +33,9 @@ bool fast_own_data_property(
     v8::Local<v8::Object> object,
     v8::Local<v8::String> key,
     v8::Local<v8::Value> &out) {
-  if (object.IsEmpty() || object->IsProxy() || object->HasNamedLookupInterceptor()) {
-    return false;
-  }
-  if (object->HasRealNamedCallbackProperty(context, key).FromMaybe(true)) {
-    return false;
-  }
-  if (!object->HasRealNamedProperty(context, key).FromMaybe(false)) {
-    return false;
-  }
+  if (object.IsEmpty() || object->IsProxy() || object->HasNamedLookupInterceptor()) return false;
+  if (object->HasRealNamedCallbackProperty(context, key).FromMaybe(true)) return false;
+  if (!object->HasRealNamedProperty(context, key).FromMaybe(false)) return false;
   return object->Get(context, key).ToLocal(&out);
 }
 
@@ -921,10 +913,8 @@ void V8Runtime::capture_native_destroy_dispatch() {
   native_destroy_adapter = nullptr;
   if (isolate == nullptr || context == nullptr) return;
   auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
-  v8::Isolate::Scope isolate_scope(v8_isolate);
-  v8::HandleScope handle_scope(v8_isolate);
-  const auto local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-  v8::Context::Scope context_scope(local_context);
+  ScopedV8OwnerContext owner_ctx(this, v8_isolate, context);
+  const auto &local_context = owner_ctx.local_context;
   v8::Local<v8::Value> adapter;
   JSB_SCOPED_OBF_STR(k_unreg_by_h, "__godottsxNativeUnregisterInstanceByHandle", 0x57a2b303u);
   if (own_lifecycle_data(local_context, local_context->Global(),
@@ -941,10 +931,8 @@ void V8Runtime::capture_registered_lifecycle_dispatch() {
   registered_lifecycle_dispatch = nullptr;
   if (isolate == nullptr || context == nullptr) return;
   auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
-  v8::Isolate::Scope isolate_scope(v8_isolate);
-  v8::HandleScope handle_scope(v8_isolate);
-  const auto local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-  v8::Context::Scope context_scope(local_context);
+  ScopedV8OwnerContext owner_ctx(this, v8_isolate, context);
+  const auto &local_context = owner_ctx.local_context;
   v8::TryCatch try_catch(v8_isolate);
   const auto global = local_context->Global();
   v8::Local<v8::Value> canonical;
@@ -1222,9 +1210,11 @@ void V8Runtime::capture_registered_lifecycle_dispatch() {
           delta_arg,
           plain_proto_arg,
 #if GODOTTSX_SHIPPING
-          v8::Boolean::New(v8_isolate, true),
+          v8::Integer::New(v8_isolate, 2),
+#elif !defined(DEBUG_ENABLED)
+          v8::Integer::New(v8_isolate, 1),
 #else
-          v8::Boolean::New(v8_isolate, false),
+          v8::Integer::New(v8_isolate, 0),
 #endif
       };
       v8::Local<v8::Value> suite_arr_val;
@@ -1339,12 +1329,12 @@ void *V8Runtime::try_prebind_borrowed_node_owner_fast(
   if (!v8_isolate->InContext() || v8_isolate->HasPendingException()) {
     return nullptr;
   }
+  v8::HandleScope handle_scope(v8_isolate);
   const auto local_context = v8_isolate->GetCurrentContext();
   if (local_context.IsEmpty() ||
       *static_cast<v8::Global<v8::Context> *>(context) != local_context) {
     return nullptr;
   }
-  v8::HandleScope handle_scope(v8_isolate);
   std::optional<v8::MicrotasksScope> suppress_mt;
 #if GODOTTSX_NATIVE_CALL_SPEED
   if (typed_object_arena->object_boilerplate_clone_disabled() ||
@@ -1391,7 +1381,7 @@ bool V8Runtime::try_call_native_destroy_fast(
     auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
     if (typed_object_arena != nullptr &&
         !typed_object_arena->js_turn_journal_active_fast() &&
-        !v8_isolate->IsInUse() &&
+        !is_in_use() &&
         guard != nullptr && guard->epoch_words != nullptr &&
         slot_hint != nullptr &&
         slot_hint->dispatch_id == dispatch->dispatch_id &&
@@ -1411,10 +1401,8 @@ bool V8Runtime::try_call_native_destroy_fast(
             guard->epoch_words[1] == cur_epoch &&
             guard->epoch_words[2] == cur_epoch &&
             !dispatch->verify_hookless.IsEmpty()) {
-          v8::Isolate::Scope iso_scope(v8_isolate);
-          v8::HandleScope hs(v8_isolate);
-          const auto lctx = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-          v8::Context::Scope ctx_scope(lctx);
+          ScopedV8OwnerContext vh_ctx(this, v8_isolate, context);
+          const auto &lctx = vh_ctx.local_context;
           v8::MicrotasksScope suppress_mt(lctx, v8::MicrotasksScope::kDoNotRunMicrotasks);
           v8::Local<v8::Value> vh_res;
           (void)dispatch->verify_hookless.Get(v8_isolate)
@@ -1452,11 +1440,9 @@ bool V8Runtime::try_call_native_destroy_fast(
           matched_slot_idx = slot_hint->slot_index;
         }
       }
-      const bool was_destroy_idle = !v8_isolate->IsInUse();
-      v8::Isolate::Scope isolate_scope(v8_isolate);
-      v8::HandleScope handle_scope(v8_isolate);
-      const auto local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-      v8::Context::Scope context_scope(local_context);
+      const bool was_destroy_idle = !is_in_use();
+      ScopedV8OwnerContext owner_ctx(this, v8_isolate, context);
+      const auto &local_context = owner_ctx.local_context;
       v8::TryCatch try_catch(v8_isolate);
       const uint32_t destroy_epoch_before =
           (guard != nullptr && guard->epoch_words != nullptr) ? guard->epoch_words[0] : 0;
@@ -1730,7 +1716,9 @@ int V8Runtime::try_dispatch_outer_delta_slot_turn_fast(
     return 0;
   }
   auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
-  if (v8_isolate->IsInUse()) {
+  if (active_v8_entry_depth != 0u ||
+      typed_object_arena->has_active_external_v8_entry_fast() ||
+      (persistent_isolate_entered ? (v8::Isolate::GetCurrent() != v8_isolate) : v8_isolate->IsInUse())) {
     return 0;
   }
   auto *dispatch = static_cast<RegisteredLifecycleDispatch *>(registered_lifecycle_dispatch);
@@ -1784,10 +1772,8 @@ int V8Runtime::try_dispatch_outer_delta_slot_turn_fast(
     }
   }
 
-  v8::Isolate::Scope isolate_scope(v8_isolate);
-  v8::HandleScope handle_scope(v8_isolate);
-  const auto local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-  v8::Context::Scope context_scope(local_context);
+  ScopedV8OwnerContext owner_ctx(this, v8_isolate, context);
+  const auto &local_context = owner_ctx.local_context;
   v8::TryCatch try_catch(v8_isolate);
 
   if ((has_pending_v8_function_callable_cleanup() ||
@@ -2189,7 +2175,9 @@ int V8Runtime::try_dispatch_outer_exit_tree_cached_fast(
     return 0;
   }
   auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
-  if (v8_isolate->IsInUse()) {
+  if (active_v8_entry_depth != 0u ||
+      typed_object_arena->has_active_external_v8_entry_fast() ||
+      (persistent_isolate_entered ? (v8::Isolate::GetCurrent() != v8_isolate) : v8_isolate->IsInUse())) {
     return 0;
   }
   auto *dispatch = static_cast<RegisteredLifecycleDispatch *>(registered_lifecycle_dispatch);
@@ -2222,10 +2210,8 @@ int V8Runtime::try_dispatch_outer_exit_tree_cached_fast(
       idx < 65535u &&
       (dispatch->slot_flags_bytes[idx] & (1u | 4u)) == 4u) {
     if (guard->epoch_words[4] != cur_epoch && !dispatch->verify_hookless.IsEmpty()) {
-      v8::Isolate::Scope iso_scope(v8_isolate);
-      v8::HandleScope hs(v8_isolate);
-      const auto lctx = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-      v8::Context::Scope ctx_scope(lctx);
+      ScopedV8OwnerContext vh_ctx(this, v8_isolate, context);
+      const auto &lctx = vh_ctx.local_context;
       v8::MicrotasksScope suppress_mt(lctx, v8::MicrotasksScope::kDoNotRunMicrotasks);
       v8::Local<v8::Value> vh_res;
       (void)dispatch->verify_hookless.Get(v8_isolate)
@@ -2351,11 +2337,9 @@ bool V8Runtime::dispatch_native_typed_lifecycle_fast(
         (dispatch->slot_flags_bytes[idx] & (method_id == 5 ? 4u : (4u | 8u))) != 0) {
       if (guard->epoch_words[4] != cur_epoch &&
           !dispatch->verify_hookless.IsEmpty()) {
-        if (!typed_object_arena->js_turn_journal_active_fast() && !v8_isolate->IsInUse()) {
-          v8::Isolate::Scope iso_scope(v8_isolate);
-          v8::HandleScope hs(v8_isolate);
-          const auto lctx = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-          v8::Context::Scope ctx_scope(lctx);
+        if (!typed_object_arena->js_turn_journal_active_fast() && !is_in_use()) {
+          ScopedV8OwnerContext vh_ctx(this, v8_isolate, context);
+          const auto &lctx = vh_ctx.local_context;
           v8::MicrotasksScope suppress_mt(lctx, v8::MicrotasksScope::kDoNotRunMicrotasks);
           v8::Local<v8::Value> vh_res;
           (void)dispatch->verify_hookless.Get(v8_isolate)
@@ -2375,7 +2359,7 @@ bool V8Runtime::dispatch_native_typed_lifecycle_fast(
       }
       if (guard->epoch_words[4] == cur_epoch) {
         bool console_known_empty = false;
-        if (!typed_object_arena->js_turn_journal_active_fast() && !v8_isolate->IsInUse()) {
+        if (!typed_object_arena->js_turn_journal_active_fast() && !is_in_use()) {
           console_known_empty = true;
         } else if (typed_object_arena->js_turn_journal_active_fast() && v8_isolate->InContext() &&
                    !dispatch->verified_console_entries.IsEmpty() &&
@@ -2467,17 +2451,15 @@ bool V8Runtime::dispatch_native_typed_lifecycle_fast(
 
   const bool already_entered_isolate =
       typed_object_arena->js_turn_journal_active_fast() && v8_isolate->InContext();
-  const bool was_isolate_idle = !already_entered_isolate && !v8_isolate->IsInUse();
-  std::optional<v8::Isolate::Scope> isolate_scope;
-  if (!already_entered_isolate) {
-    isolate_scope.emplace(v8_isolate);
-  }
+  const bool was_isolate_idle = !already_entered_isolate && !is_in_use();
+  const bool skip_turn_scopes = already_entered_isolate || can_use_persistent_owner_context_fast();
+  ScopedV8RuntimeEntry entry_guard(this);
+  OptionalV8IsolateScope isolate_scope(v8_isolate, skip_turn_scopes);
   v8::HandleScope handle_scope(v8_isolate);
   const auto local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-  std::optional<v8::Context::Scope> context_scope;
-  if (!already_entered_isolate || v8_isolate->GetCurrentContext() != local_context) {
-    context_scope.emplace(local_context);
-  }
+  OptionalV8ContextScope context_scope(
+      local_context,
+      skip_turn_scopes && (!already_entered_isolate || v8_isolate->GetCurrentContext() == local_context));
   v8::TryCatch try_catch(v8_isolate);
   const auto undef_recv = v8::Undefined(v8_isolate);
 
@@ -3603,10 +3585,8 @@ bool V8Runtime::advance_session_timers(
   const String driver_name = JSB_OBF_GD_STR("__godottsxNativePumpTimers", 0x57a2b310u);
   last_error.clear();
   auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
-  v8::Isolate::Scope isolate_scope(v8_isolate);
-  v8::HandleScope handle_scope(v8_isolate);
-  const auto local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-  v8::Context::Scope context_scope(local_context);
+  ScopedV8OwnerContext owner_ctx(this, v8_isolate, context);
+  const auto &local_context = owner_ctx.local_context;
   if (!enter_js_turn_safepoint()) return false;
 
   auto *guard = static_cast<V8ContextGuardState *>(context_guard_state);
@@ -3747,10 +3727,8 @@ Dictionary V8Runtime::set_script_instance_debug_state(const Dictionary &value) {
   last_error.clear();
   if ((isolate == nullptr || context == nullptr) && !initialize()) return last_error;
   auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
-  v8::Isolate::Scope isolate_scope(v8_isolate);
-  v8::HandleScope handle_scope(v8_isolate);
-  const auto local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-  v8::Context::Scope context_scope(local_context);
+  ScopedV8OwnerContext owner_ctx(this, v8_isolate, context);
+  const auto &local_context = owner_ctx.local_context;
   v8::TryCatch try_catch(v8_isolate);
   size_t visited = 0;
   v8::Local<v8::Value> state;
@@ -3846,11 +3824,9 @@ int V8Runtime::try_call_compact_delta_lifecycle(
 #if defined(GODOTTSX_WITH_V8)
   if (isolate == nullptr || context == nullptr || (method_id != 2u && method_id != 3u)) return 0;
   v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
-  const bool nested = v8_isolate->IsInUse();
-  v8::Isolate::Scope isolate_scope(v8_isolate);
-  v8::HandleScope handle_scope(v8_isolate);
-  v8::Local<v8::Context> local_context = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-  v8::Context::Scope context_scope(local_context);
+  const bool nested = is_in_use();
+  ScopedV8OwnerContext owner_ctx(this, v8_isolate, context);
+  v8::Local<v8::Context> &local_context = owner_ctx.local_context;
 
   if (compact_lifecycle_cache == nullptr) compact_lifecycle_cache = new CompactLifecycleDispatchCache();
   auto &cache = *static_cast<CompactLifecycleDispatchCache *>(compact_lifecycle_cache);

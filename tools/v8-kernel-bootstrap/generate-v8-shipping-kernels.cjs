@@ -675,9 +675,12 @@ function buildShippingHostBootstrapJs(isSpeed) {
         try { delete root.__godottsxNativeBundleManifest; } catch (_) {}
         try { delete root.__godottsxNativeInstallCommonJsBundle; } catch (_) {}
         if (entryModule && typeof entryModule.createGodotJsBehaviourHost === "function") {
-          root.__godottsxNativeBehaviourHost = entryModule.createGodotJsBehaviourHost(
-            root.__godottsxNativeBehaviourContext
-          );
+          Object.defineProperty(root, "__godottsxNativeBehaviourHost", {
+            value: entryModule.createGodotJsBehaviourHost(root.__godottsxNativeBehaviourContext),
+            writable: false,
+            enumerable: true,
+            configurable: false,
+          });
         }
         return { ok: true, entry: entry, hasBehaviourHost: !!root.__godottsxNativeBehaviourHost };
       };
@@ -917,7 +920,7 @@ function buildKernelDefinitions() {
   const consoleCapture = transpileTsKernel("v8_console_capture_kernel.ts");
   const consoleFallback = mangleAndMinifyKernelJs(
     `(function(g){
-      g.__godottsxConsoleEntries = g.__godottsxConsoleEntries || [];
+      if (!Array.isArray(g.__godottsxConsoleEntries)) g.__godottsxConsoleEntries = [];
       g.console = g.console || {};
       function fmt(val) {
         if (typeof val === "string") return val;

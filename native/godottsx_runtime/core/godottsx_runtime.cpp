@@ -2226,8 +2226,8 @@ Variant GodotTSXRuntime::serialize_host_js_event_value(
       Dictionary ref;
       ref[JSB_OBF_GD_STR("typedClassId", 0x31a2b304u)] = static_cast<int64_t>(class_id);
       ref[JSB_OBF_GD_STR("typedObjectHandle", 0x31a2b305u)] = static_cast<int64_t>(object_handle);
-      ref["typedObjectHandleLo"] = static_cast<int64_t>(object_handle & 0xFFFFFFFFull);
-      ref["typedObjectHandleHi"] = static_cast<int64_t>(object_handle >> 32u);
+      ref[JSB_OBF_GD_STR("typedObjectHandleLo", 0x31a2b311u)] = static_cast<int64_t>(object_handle & 0xFFFFFFFFull);
+      ref[JSB_OBF_GD_STR("typedObjectHandleHi", 0x31a2b312u)] = static_cast<int64_t>(object_handle >> 32u);
       ref[JSB_OBF_GD_STR("__godottsxBackendTypedObjectRef", 0x31a2b306u)] = true;
       ref["dispatcherContract"] = JSB_OBF_GD_STR("native-typed-binding", 0x31a2b302u);
       return ref;
@@ -3524,9 +3524,10 @@ Dictionary GodotTSXRuntime::load_bundle_manifest_internal(
       "    globalThis.__godottsxNativeEntryModule = entryModule;"
       "  }"
       "  if (entryModule && typeof entryModule.createGodotJsBehaviourHost === 'function') {"
-      "    globalThis.__godottsxNativeBehaviourHost = entryModule.createGodotJsBehaviourHost("
-      "      globalThis.__godottsxNativeBehaviourContext"
-      "    );"
+      "    Object.defineProperty(globalThis, '__godottsxNativeBehaviourHost', {"
+      "      value: entryModule.createGodotJsBehaviourHost(globalThis.__godottsxNativeBehaviourContext),"
+      "      writable: false, enumerable: true, configurable: !isProtectedFactories"
+      "    });"
       "  }"
       "  if (!isProtectedFactories) {"
       "  globalThis.__godottsxNativeHotRequireModules = function(updatedModuleSources) {"
@@ -4781,19 +4782,23 @@ GodotTSXRuntime::register_and_start_native_ts_instance_fast(
     if (st->user_cb.on_registered != nullptr) {
       st->user_cb.on_registered(st->user_cb.ctx, fast_rec.get());
     }
-    st->started_qpc = fast_qpc_now();
     self->dispatch_count += 1;
-    if (auto *ev_slot = self->recent_events.try_acquire_fast_slot(fast_rec.get())) {
-      ev_slot->delta = 0.0;
-      ev_slot->method_id = 1u;
-      ev_slot->has_delta = false;
+    if (self->should_record_v8_lifecycle_history(false)) {
+      st->started_qpc = fast_qpc_now();
+      if (auto *ev_slot = self->recent_events.try_acquire_fast_slot(fast_rec.get())) {
+        ev_slot->delta = 0.0;
+        ev_slot->method_id = 1u;
+        ev_slot->has_delta = false;
+      } else {
+        self->recent_events.push(LifecycleEvent{
+            nullptr,
+            fast_rec,
+            0.0,
+            1u,
+            false });
+      }
     } else {
-      self->recent_events.push(LifecycleEvent{
-          nullptr,
-          fast_rec,
-          0.0,
-          1u,
-          false });
+      st->started_qpc = 0;
     }
   };
 
@@ -4886,21 +4891,26 @@ GodotTSXRuntime::register_and_start_native_ts_instance_fast(
   if (outcome.has_console_entries) {
     append_drained_console_entries(outcome.get_console_entries());
   }
-  const uint64_t duration = fast_qpc_elapsed_us(reg_state.started_qpc);
+  const bool record_reg_history = should_record_v8_lifecycle_history(false);
+  const uint64_t duration = (record_reg_history && reg_state.started_qpc != 0)
+      ? fast_qpc_elapsed_us(reg_state.started_qpc)
+      : 0;
 
   if (outcome.ok && release_error == JSB_VARIANT_CELL_OK &&
       !outcome.has_fallback_js_result && reg_state.created_rec != nullptr) {
-    if (auto *res_slot = recent_dispatch_results.try_acquire_fast_slot(reg_state.created_rec.get())) {
-      res_slot->duration_usec = duration;
-      res_slot->fast_method_id = uint8_t(1);
-      res_slot->fast_status = outcome.fast_status;
-    } else {
-      recent_dispatch_results.push(LifecycleResult{
-          nullptr,
-          reg_state.created_rec,
-          duration,
-          uint8_t(1),
-          outcome.fast_status });
+    if (record_reg_history) {
+      if (auto *res_slot = recent_dispatch_results.try_acquire_fast_slot(reg_state.created_rec.get())) {
+        res_slot->duration_usec = duration;
+        res_slot->fast_method_id = uint8_t(1);
+        res_slot->fast_status = outcome.fast_status;
+      } else {
+        recent_dispatch_results.push(LifecycleResult{
+            nullptr,
+            reg_state.created_rec,
+            duration,
+            uint8_t(1),
+            outcome.fast_status });
+      }
     }
     if (const uint32_t clean_seq = v8_backend.peek_memory_sample_seq();
         clean_seq != 0 && clean_seq == last_memory_sample_seq) {
@@ -4927,16 +4937,18 @@ GodotTSXRuntime::register_and_start_native_ts_instance_fast(
     js_result_var = err_js;
   }
 
-  auto slow_res = std::make_unique<LifecycleResult::SlowFields>();
-  if (!reg_state.created_rec) slow_res->handle = resolve_caller_handle();
-  slow_res->js_result = js_result_var;
-  if (!ok) slow_res->last_error = Variant(v8_backend.get_last_error());
-  recent_dispatch_results.push(LifecycleResult{
-      std::move(slow_res),
-      reg_state.created_rec,
-      duration,
-      uint8_t(1),
-      ok ? outcome.fast_status : V8Runtime::FastLifecycleStatus::FallbackOrDecoded });
+  if (record_reg_history) {
+    auto slow_res = std::make_unique<LifecycleResult::SlowFields>();
+    if (!reg_state.created_rec) slow_res->handle = resolve_caller_handle();
+    slow_res->js_result = js_result_var;
+    if (!ok) slow_res->last_error = Variant(v8_backend.get_last_error());
+    recent_dispatch_results.push(LifecycleResult{
+        std::move(slow_res),
+        reg_state.created_rec,
+        duration,
+        uint8_t(1),
+        ok ? outcome.fast_status : V8Runtime::FastLifecycleStatus::FallbackOrDecoded });
+  }
 
   if (!ok) {
     failed_dispatch_count += 1;
@@ -5326,7 +5338,8 @@ bool GodotTSXRuntime::call_typed_delta_lifecycle_cached_fast(
       v8_backend.is_debug_hook_enabled()) {
     return false;
   }
-  const int64_t started_qpc = fast_qpc_now();
+  const bool record_history = should_record_v8_lifecycle_history(false);
+  const int64_t started_qpc = record_history ? fast_qpc_now() : 0;
   V8Runtime::NativeFastLifecycleOutcome outcome;
   const int fast_slot_res = v8_backend.try_dispatch_outer_delta_slot_turn_fast(
       cand->typed_class_id,
@@ -5343,17 +5356,19 @@ bool GodotTSXRuntime::call_typed_delta_lifecycle_cached_fast(
           ? JSB_VARIANT_CELL_OK
           : flush_variant_cell_releases_at_safepoint();
   dispatch_count += 1;
-  if (auto *ev_slot = recent_events.try_acquire_fast_slot(cand)) {
-    ev_slot->delta = delta;
-    ev_slot->method_id = method_id;
-    ev_slot->has_delta = true;
-  } else {
-    recent_events.push(LifecycleEvent{
-        nullptr,
-        FastRecordRef(cand),
-        delta,
-        method_id,
-        true });
+  if (record_history) {
+    if (auto *ev_slot = recent_events.try_acquire_fast_slot(cand)) {
+      ev_slot->delta = delta;
+      ev_slot->method_id = method_id;
+      ev_slot->has_delta = true;
+    } else {
+      recent_events.push(LifecycleEvent{
+          nullptr,
+          FastRecordRef(cand),
+          delta,
+          method_id,
+          true });
+    }
   }
   if (!outcome.fast_console_entries.empty()) {
     append_fast_console_entries(outcome.fast_console_entries);
@@ -5361,19 +5376,21 @@ bool GodotTSXRuntime::call_typed_delta_lifecycle_cached_fast(
   if (outcome.has_console_entries) {
     append_drained_console_entries(outcome.get_console_entries());
   }
-  const uint64_t duration = fast_qpc_elapsed_us(started_qpc);
+  const uint64_t duration = record_history ? fast_qpc_elapsed_us(started_qpc) : 0;
   if (outcome.ok && release_error == JSB_VARIANT_CELL_OK && !outcome.has_fallback_js_result) {
-    if (auto *res_slot = recent_dispatch_results.try_acquire_fast_slot(cand)) {
-      res_slot->duration_usec = duration;
-      res_slot->fast_method_id = static_cast<uint8_t>(method_id);
-      res_slot->fast_status = outcome.fast_status;
-    } else {
-      recent_dispatch_results.push(LifecycleResult{
-          nullptr,
-          FastRecordRef(cand),
-          duration,
-          static_cast<uint8_t>(method_id),
-          outcome.fast_status });
+    if (record_history) {
+      if (auto *res_slot = recent_dispatch_results.try_acquire_fast_slot(cand)) {
+        res_slot->duration_usec = duration;
+        res_slot->fast_method_id = static_cast<uint8_t>(method_id);
+        res_slot->fast_status = outcome.fast_status;
+      } else {
+        recent_dispatch_results.push(LifecycleResult{
+            nullptr,
+            FastRecordRef(cand),
+            duration,
+            static_cast<uint8_t>(method_id),
+            outcome.fast_status });
+      }
     }
     if (const uint32_t clean_seq = v8_backend.peek_memory_sample_seq();
         clean_seq != 0 && clean_seq == last_memory_sample_seq) {
@@ -5384,7 +5401,6 @@ bool GodotTSXRuntime::call_typed_delta_lifecycle_cached_fast(
     return true;
   }
 
-  FastRecordRef slow_fast_rec(cand);
   bool ok = outcome.ok;
   Variant js_result_var = outcome.get_fallback_js_result();
   if (release_error != JSB_VARIANT_CELL_OK) {
@@ -5400,15 +5416,18 @@ bool GodotTSXRuntime::call_typed_delta_lifecycle_cached_fast(
 #endif
     js_result_var = err_js;
   }
-  auto slow_res = std::make_unique<LifecycleResult::SlowFields>();
-  slow_res->js_result = js_result_var;
-  if (!ok) slow_res->last_error = Variant(v8_backend.get_last_error());
-  recent_dispatch_results.push(LifecycleResult{
-      std::move(slow_res),
-      slow_fast_rec,
-      duration,
-      static_cast<uint8_t>(method_id),
-      ok ? outcome.fast_status : V8Runtime::FastLifecycleStatus::FallbackOrDecoded });
+  if (record_history) {
+    FastRecordRef slow_fast_rec(cand);
+    auto slow_res = std::make_unique<LifecycleResult::SlowFields>();
+    slow_res->js_result = js_result_var;
+    if (!ok) slow_res->last_error = Variant(v8_backend.get_last_error());
+    recent_dispatch_results.push(LifecycleResult{
+        std::move(slow_res),
+        slow_fast_rec,
+        duration,
+        static_cast<uint8_t>(method_id),
+        ok ? outcome.fast_status : V8Runtime::FastLifecycleStatus::FallbackOrDecoded });
+  }
   if (!ok) {
     failed_dispatch_count += 1;
     const Dictionary js_result = js_result_var.get_type() == Variant::DICTIONARY ? Dictionary(js_result_var) : Dictionary();
@@ -5437,7 +5456,8 @@ bool GodotTSXRuntime::call_typed_exit_tree_cached_fast(void *cached_fast_rec) {
       v8_backend.is_debug_hook_enabled()) {
     return false;
   }
-  const int64_t started_qpc = fast_qpc_now();
+  const bool record_history = should_record_v8_lifecycle_history(false);
+  const int64_t started_qpc = record_history ? fast_qpc_now() : 0;
   V8Runtime::NativeFastLifecycleOutcome outcome;
   const int fast_slot_res = v8_backend.try_dispatch_outer_exit_tree_cached_fast(
       cand->typed_class_id,
@@ -5452,17 +5472,19 @@ bool GodotTSXRuntime::call_typed_exit_tree_cached_fast(void *cached_fast_rec) {
           ? JSB_VARIANT_CELL_OK
           : flush_variant_cell_releases_at_safepoint();
   dispatch_count += 1;
-  if (auto *ev_slot = recent_events.try_acquire_fast_slot(cand)) {
-    ev_slot->delta = 0.0;
-    ev_slot->method_id = 5u;
-    ev_slot->has_delta = false;
-  } else {
-    recent_events.push(LifecycleEvent{
-        nullptr,
-        FastRecordRef(cand),
-        0.0,
-        5u,
-        false });
+  if (record_history) {
+    if (auto *ev_slot = recent_events.try_acquire_fast_slot(cand)) {
+      ev_slot->delta = 0.0;
+      ev_slot->method_id = 5u;
+      ev_slot->has_delta = false;
+    } else {
+      recent_events.push(LifecycleEvent{
+          nullptr,
+          FastRecordRef(cand),
+          0.0,
+          5u,
+          false });
+    }
   }
   if (!outcome.fast_console_entries.empty()) {
     append_fast_console_entries(outcome.fast_console_entries);
@@ -5470,19 +5492,21 @@ bool GodotTSXRuntime::call_typed_exit_tree_cached_fast(void *cached_fast_rec) {
   if (outcome.has_console_entries) {
     append_drained_console_entries(outcome.get_console_entries());
   }
-  const uint64_t duration = fast_qpc_elapsed_us(started_qpc);
+  const uint64_t duration = record_history ? fast_qpc_elapsed_us(started_qpc) : 0;
   if (outcome.ok && release_error == JSB_VARIANT_CELL_OK && !outcome.has_fallback_js_result) {
-    if (auto *res_slot = recent_dispatch_results.try_acquire_fast_slot(cand)) {
-      res_slot->duration_usec = duration;
-      res_slot->fast_method_id = uint8_t(5);
-      res_slot->fast_status = outcome.fast_status;
-    } else {
-      recent_dispatch_results.push(LifecycleResult{
-          nullptr,
-          FastRecordRef(cand),
-          duration,
-          uint8_t(5),
-          outcome.fast_status });
+    if (record_history) {
+      if (auto *res_slot = recent_dispatch_results.try_acquire_fast_slot(cand)) {
+        res_slot->duration_usec = duration;
+        res_slot->fast_method_id = uint8_t(5);
+        res_slot->fast_status = outcome.fast_status;
+      } else {
+        recent_dispatch_results.push(LifecycleResult{
+            nullptr,
+            FastRecordRef(cand),
+            duration,
+            uint8_t(5),
+            outcome.fast_status });
+      }
     }
     if (const uint32_t clean_seq = v8_backend.peek_memory_sample_seq();
         clean_seq != 0 && clean_seq == last_memory_sample_seq) {
@@ -5493,7 +5517,6 @@ bool GodotTSXRuntime::call_typed_exit_tree_cached_fast(void *cached_fast_rec) {
     return true;
   }
 
-  FastRecordRef slow_fast_rec(cand);
   bool ok = outcome.ok;
   Variant js_result_var = outcome.get_fallback_js_result();
   if (release_error != JSB_VARIANT_CELL_OK) {
@@ -5509,15 +5532,18 @@ bool GodotTSXRuntime::call_typed_exit_tree_cached_fast(void *cached_fast_rec) {
 #endif
     js_result_var = err_js;
   }
-  auto slow_res = std::make_unique<LifecycleResult::SlowFields>();
-  slow_res->js_result = js_result_var;
-  if (!ok) slow_res->last_error = Variant(v8_backend.get_last_error());
-  recent_dispatch_results.push(LifecycleResult{
-      std::move(slow_res),
-      slow_fast_rec,
-      duration,
-      uint8_t(5),
-      ok ? outcome.fast_status : V8Runtime::FastLifecycleStatus::FallbackOrDecoded });
+  if (record_history) {
+    FastRecordRef slow_fast_rec(cand);
+    auto slow_res = std::make_unique<LifecycleResult::SlowFields>();
+    slow_res->js_result = js_result_var;
+    if (!ok) slow_res->last_error = Variant(v8_backend.get_last_error());
+    recent_dispatch_results.push(LifecycleResult{
+        std::move(slow_res),
+        slow_fast_rec,
+        duration,
+        uint8_t(5),
+        ok ? outcome.fast_status : V8Runtime::FastLifecycleStatus::FallbackOrDecoded });
+  }
   if (!ok) {
     failed_dispatch_count += 1;
     const Dictionary js_result = js_result_var.get_type() == Variant::DICTIONARY ? Dictionary(js_result_var) : Dictionary();
@@ -5583,7 +5609,8 @@ void GodotTSXRuntime::call_typed_delta_lifecycle_fast(
     }
     if (fast_rec_raw != nullptr) {
       const String &event_type = method_id == 2 ? ev_update : ev_physics_update;
-      const int64_t started_qpc = fast_qpc_now();
+      const bool record_history = should_record_v8_lifecycle_history(false);
+      const int64_t started_qpc = record_history ? fast_qpc_now() : 0;
       if (v8_backend.is_debug_hook_enabled()) {
         v8_backend.reset_debug_hook_turn_state();
       }
@@ -5627,18 +5654,20 @@ void GodotTSXRuntime::call_typed_delta_lifecycle_fast(
                 ? JSB_VARIANT_CELL_OK
                 : flush_variant_cell_releases_at_safepoint();
         dispatch_count += 1;
-        if (auto *ev_slot = recent_events.try_acquire_fast_slot(fast_rec_raw)) {
-          ev_slot->delta = delta;
-          ev_slot->method_id = method_id;
-          ev_slot->has_delta = true;
-        } else {
-          if (slow_fast_rec == nullptr) slow_fast_rec = FastRecordRef(fast_rec_raw);
-          recent_events.push(LifecycleEvent{
-              nullptr,
-              slow_fast_rec,
-              delta,
-              method_id,
-              true });
+        if (record_history) {
+          if (auto *ev_slot = recent_events.try_acquire_fast_slot(fast_rec_raw)) {
+            ev_slot->delta = delta;
+            ev_slot->method_id = method_id;
+            ev_slot->has_delta = true;
+          } else {
+            if (slow_fast_rec == nullptr) slow_fast_rec = FastRecordRef(fast_rec_raw);
+            recent_events.push(LifecycleEvent{
+                nullptr,
+                slow_fast_rec,
+                delta,
+                method_id,
+                true });
+          }
         }
         if (!outcome.fast_console_entries.empty()) {
           append_fast_console_entries(outcome.fast_console_entries);
@@ -5646,20 +5675,22 @@ void GodotTSXRuntime::call_typed_delta_lifecycle_fast(
         if (outcome.has_console_entries) {
           append_drained_console_entries(outcome.get_console_entries());
         }
-        const uint64_t duration = fast_qpc_elapsed_us(started_qpc);
+        const uint64_t duration = record_history ? fast_qpc_elapsed_us(started_qpc) : 0;
         if (outcome.ok && release_error == JSB_VARIANT_CELL_OK && !outcome.has_fallback_js_result) {
-          if (auto *res_slot = recent_dispatch_results.try_acquire_fast_slot(fast_rec_raw)) {
-            res_slot->duration_usec = duration;
-            res_slot->fast_method_id = static_cast<uint8_t>(method_id);
-            res_slot->fast_status = outcome.fast_status;
-          } else {
-            if (slow_fast_rec == nullptr) slow_fast_rec = FastRecordRef(fast_rec_raw);
-            recent_dispatch_results.push(LifecycleResult{
-                nullptr,
-                slow_fast_rec,
-                duration,
-                static_cast<uint8_t>(method_id),
-                outcome.fast_status });
+          if (record_history) {
+            if (auto *res_slot = recent_dispatch_results.try_acquire_fast_slot(fast_rec_raw)) {
+              res_slot->duration_usec = duration;
+              res_slot->fast_method_id = static_cast<uint8_t>(method_id);
+              res_slot->fast_status = outcome.fast_status;
+            } else {
+              if (slow_fast_rec == nullptr) slow_fast_rec = FastRecordRef(fast_rec_raw);
+              recent_dispatch_results.push(LifecycleResult{
+                  nullptr,
+                  slow_fast_rec,
+                  duration,
+                  static_cast<uint8_t>(method_id),
+                  outcome.fast_status });
+            }
           }
           if (const uint32_t clean_seq = v8_backend.peek_memory_sample_seq();
               clean_seq != 0 && clean_seq == last_memory_sample_seq) {
@@ -5670,7 +5701,6 @@ void GodotTSXRuntime::call_typed_delta_lifecycle_fast(
           return;
         }
 
-        if (slow_fast_rec == nullptr) slow_fast_rec = FastRecordRef(fast_rec_raw);
         bool ok = outcome.ok;
         Variant js_result_var = outcome.get_fallback_js_result();
         if (release_error != JSB_VARIANT_CELL_OK) {
@@ -5686,15 +5716,18 @@ void GodotTSXRuntime::call_typed_delta_lifecycle_fast(
 #endif
           js_result_var = err_js;
         }
-        auto slow_res = std::make_unique<LifecycleResult::SlowFields>();
-        slow_res->js_result = js_result_var;
-        if (!ok) slow_res->last_error = Variant(v8_backend.get_last_error());
-        recent_dispatch_results.push(LifecycleResult{
-            std::move(slow_res),
-            slow_fast_rec,
-            duration,
-            static_cast<uint8_t>(method_id),
-            ok ? outcome.fast_status : V8Runtime::FastLifecycleStatus::FallbackOrDecoded });
+        if (record_history) {
+          if (slow_fast_rec == nullptr) slow_fast_rec = FastRecordRef(fast_rec_raw);
+          auto slow_res = std::make_unique<LifecycleResult::SlowFields>();
+          slow_res->js_result = js_result_var;
+          if (!ok) slow_res->last_error = Variant(v8_backend.get_last_error());
+          recent_dispatch_results.push(LifecycleResult{
+              std::move(slow_res),
+              slow_fast_rec,
+              duration,
+              static_cast<uint8_t>(method_id),
+              ok ? outcome.fast_status : V8Runtime::FastLifecycleStatus::FallbackOrDecoded });
+        }
         if (!ok) {
           failed_dispatch_count += 1;
           const Dictionary js_result = js_result_var.get_type() == Variant::DICTIONARY ? Dictionary(js_result_var) : Dictionary();
@@ -5783,7 +5816,8 @@ void GodotTSXRuntime::call_typed_lifecycle(
       }
       if (fast_rec_raw != nullptr) {
         const String &event_type = lifecycle_event_type_ref(method_id);
-        const int64_t started_qpc = fast_qpc_now();
+        const bool record_history = should_record_v8_lifecycle_history(false);
+        const int64_t started_qpc = record_history ? fast_qpc_now() : 0;
         if (v8_backend.is_debug_hook_enabled()) {
           v8_backend.reset_debug_hook_turn_state();
         }
@@ -5814,18 +5848,20 @@ void GodotTSXRuntime::call_typed_lifecycle(
                   ? JSB_VARIANT_CELL_OK
                   : flush_variant_cell_releases_at_safepoint();
           dispatch_count += 1;
-          if (auto *ev_slot = recent_events.try_acquire_fast_slot(fast_rec_raw)) {
-            ev_slot->delta = delta;
-            ev_slot->method_id = method_id;
-            ev_slot->has_delta = has_delta;
-          } else {
-            if (slow_fast_rec == nullptr) slow_fast_rec = FastRecordRef(fast_rec_raw);
-            recent_events.push(LifecycleEvent{
-                nullptr,
-                slow_fast_rec,
-                delta,
-                method_id,
-                has_delta });
+          if (record_history) {
+            if (auto *ev_slot = recent_events.try_acquire_fast_slot(fast_rec_raw)) {
+              ev_slot->delta = delta;
+              ev_slot->method_id = method_id;
+              ev_slot->has_delta = has_delta;
+            } else {
+              if (slow_fast_rec == nullptr) slow_fast_rec = FastRecordRef(fast_rec_raw);
+              recent_events.push(LifecycleEvent{
+                  nullptr,
+                  slow_fast_rec,
+                  delta,
+                  method_id,
+                  has_delta });
+            }
           }
           if (!outcome.fast_console_entries.empty()) {
             append_fast_console_entries(outcome.fast_console_entries);
@@ -5833,20 +5869,22 @@ void GodotTSXRuntime::call_typed_lifecycle(
           if (outcome.has_console_entries) {
             append_drained_console_entries(outcome.get_console_entries());
           }
-          const uint64_t duration = fast_qpc_elapsed_us(started_qpc);
+          const uint64_t duration = record_history ? fast_qpc_elapsed_us(started_qpc) : 0;
           if (outcome.ok && release_error == JSB_VARIANT_CELL_OK && !outcome.has_fallback_js_result) {
-            if (auto *res_slot = recent_dispatch_results.try_acquire_fast_slot(fast_rec_raw)) {
-              res_slot->duration_usec = duration;
-              res_slot->fast_method_id = static_cast<uint8_t>(method_id);
-              res_slot->fast_status = outcome.fast_status;
-            } else {
-              if (slow_fast_rec == nullptr) slow_fast_rec = FastRecordRef(fast_rec_raw);
-              recent_dispatch_results.push(LifecycleResult{
-                  nullptr,
-                  slow_fast_rec,
-                  duration,
-                  static_cast<uint8_t>(method_id),
-                  outcome.fast_status });
+            if (record_history) {
+              if (auto *res_slot = recent_dispatch_results.try_acquire_fast_slot(fast_rec_raw)) {
+                res_slot->duration_usec = duration;
+                res_slot->fast_method_id = static_cast<uint8_t>(method_id);
+                res_slot->fast_status = outcome.fast_status;
+              } else {
+                if (slow_fast_rec == nullptr) slow_fast_rec = FastRecordRef(fast_rec_raw);
+                recent_dispatch_results.push(LifecycleResult{
+                    nullptr,
+                    slow_fast_rec,
+                    duration,
+                    static_cast<uint8_t>(method_id),
+                    outcome.fast_status });
+              }
             }
             if (const uint32_t clean_seq = v8_backend.peek_memory_sample_seq();
                 clean_seq != 0 && clean_seq == last_memory_sample_seq) {
@@ -5857,7 +5895,6 @@ void GodotTSXRuntime::call_typed_lifecycle(
             return;
           }
 
-          if (slow_fast_rec == nullptr) slow_fast_rec = FastRecordRef(fast_rec_raw);
           bool ok = outcome.ok;
           Variant js_result_var = outcome.get_fallback_js_result();
           if (release_error != JSB_VARIANT_CELL_OK) {
@@ -5873,15 +5910,18 @@ void GodotTSXRuntime::call_typed_lifecycle(
 #endif
             js_result_var = err_js;
           }
-          auto slow_res = std::make_unique<LifecycleResult::SlowFields>();
-          slow_res->js_result = js_result_var;
-          if (!ok) slow_res->last_error = Variant(v8_backend.get_last_error());
-          recent_dispatch_results.push(LifecycleResult{
-              std::move(slow_res),
-              slow_fast_rec,
-              duration,
-              static_cast<uint8_t>(method_id),
-              ok ? outcome.fast_status : V8Runtime::FastLifecycleStatus::FallbackOrDecoded });
+          if (record_history) {
+            if (slow_fast_rec == nullptr) slow_fast_rec = FastRecordRef(fast_rec_raw);
+            auto slow_res = std::make_unique<LifecycleResult::SlowFields>();
+            slow_res->js_result = js_result_var;
+            if (!ok) slow_res->last_error = Variant(v8_backend.get_last_error());
+            recent_dispatch_results.push(LifecycleResult{
+                std::move(slow_res),
+                slow_fast_rec,
+                duration,
+                static_cast<uint8_t>(method_id),
+                ok ? outcome.fast_status : V8Runtime::FastLifecycleStatus::FallbackOrDecoded });
+          }
           if (!ok) {
             failed_dispatch_count += 1;
             const Dictionary js_result = js_result_var.get_type() == Variant::DICTIONARY ? Dictionary(js_result_var) : Dictionary();
@@ -6114,11 +6154,10 @@ void GodotTSXRuntime::call_typed_lifecycle_internal(const String &instance_handl
   if (!script_records.has(instance_handle)) {
     materialize_fast_script_record_for_handle(instance_handle, cached_fast_rec);
   }
-  constexpr bool record_history = true;
 #else
   (void)cached_fast_rec;
-  const bool record_history = should_record_v8_lifecycle_history(receipt != nullptr);
 #endif
+  const bool record_history = should_record_v8_lifecycle_history(receipt != nullptr);
   const uint64_t started = record_history ? Time::get_singleton()->get_ticks_usec() : uint64_t(0);
   const String event_type = lifecycle_event_type_for_method_id(static_cast<uint32_t>(method_id));
   dispatch_count += 1;
@@ -6134,7 +6173,7 @@ void GodotTSXRuntime::call_typed_lifecycle_internal(const String &instance_handl
   payload["args"] = args.duplicate(true);
 
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
-  const bool defer_history = receipt == nullptr && !is_host_js_dispatcher();
+  const bool defer_history = record_history && receipt == nullptr && !is_host_js_dispatcher();
   if (defer_history) {
     auto slow_ev = std::make_unique<LifecycleEvent::SlowFields>();
     slow_ev->slow_method_id = method_id;
