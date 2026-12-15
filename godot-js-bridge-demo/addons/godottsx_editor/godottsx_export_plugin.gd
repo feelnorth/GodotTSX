@@ -179,8 +179,51 @@ func _export_begin(features: PackedStringArray, is_debug: bool, path: String, _f
 		if bundle_res is Dictionary and not bool((bundle_res as Dictionary).get("ok", true)):
 			push_warning("[GodotTSX Export] 导出前自动 TS 构建返回异常：" + JSON.stringify(bundle_res))
 
+	# bundle/.gdignore 避免 Godot 编辑器后台把编译产物 .js 误扫为 @gdclass 脚本；
+	# 非加密原生导出（macOS / Linux / Android / iOS / Debug）时由导出插件主动注入 res://bundle/ 运行时产物。
+	if _export_mode == "native-clean":
+		var injected_count := _inject_ignored_bundle_files(is_debug)
+		if injected_count > 0:
+			print("[GodotTSX Export] 已为原生导出自动打包 %d 个 res://bundle/ 运行时产物。" % injected_count)
+
 	_active = true
 	print("[GodotTSX Export] 已启用全平台导出纯净过滤（mode=%s, target=%s, debug=%s）。" % [_export_mode, _detect_target_runtime_platform(features), str(is_debug)])
+
+
+func _inject_ignored_bundle_files(is_debug: bool) -> int:
+	var project_dir := ProjectSettings.globalize_path("res://")
+	var bundle_abs := project_dir.path_join("bundle")
+	if not DirAccess.dir_exists_absolute(bundle_abs) or not FileAccess.file_exists(bundle_abs.path_join(".gdignore")):
+		return 0
+	var count := 0
+	var stack: Array[String] = [""]
+	while not stack.is_empty():
+		var rel_dir: String = stack.pop_back()
+		var abs_dir := bundle_abs if rel_dir.is_empty() else bundle_abs.path_join(rel_dir)
+		var dir := DirAccess.open(abs_dir)
+		if dir == null:
+			continue
+		dir.list_dir_begin()
+		while true:
+			var entry := dir.get_next()
+			if entry.is_empty():
+				break
+			if entry == "." or entry == "..":
+				continue
+			var rel_child := entry if rel_dir.is_empty() else rel_dir + "/" + entry
+			if dir.current_is_dir():
+				stack.push_back(rel_child)
+			else:
+				if entry.begins_with(".") or entry.ends_with(".ts") or entry.ends_with(".jse"):
+					continue
+				if entry.ends_with(".map") and not is_debug:
+					continue
+				var res_path := "res://bundle/" + rel_child
+				var bytes := FileAccess.get_file_as_bytes(abs_dir.path_join(entry))
+				add_file(res_path, bytes, false)
+				count += 1
+		dir.list_dir_end()
+	return count
 
 
 func _begin_windows_hardened_export() -> void:

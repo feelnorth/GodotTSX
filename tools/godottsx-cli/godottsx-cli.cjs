@@ -421,6 +421,8 @@ function syncBinariesAndEditor(projectDir, bindingProfile) {
 
   const pkgPath = path.join(libsGodotTSXDir, "package.json");
   fs.mkdirSync(libsGodotTSXDir, { recursive: true });
+  // Prevent Godot Editor from scanning TypeScript .d.ts / CommonJS SDK .js files as @gdclass scripts
+  writeFileIfChanged(path.join(libsGodotTSXDir, ".gdignore"), "");
   fs.writeFileSync(
     pkgPath,
     JSON.stringify(
@@ -1028,6 +1030,10 @@ async function runBundleOnce(projectDir, flags) {
     ? path.resolve(projectDir, String(flags.bundleOutDir))
     : path.join(projectDir, "bundle");
   fs.mkdirSync(bundleDir, { recursive: true });
+  // Hide compiled CommonJS bundle/*.js from Godot EditorFileSystem script scanner
+  // (prevents godottsx_class_missing errors & ResourceLoader race on 12MB generated SDK files;
+  // runtime loads res://bundle/ directly via FileAccess, and GodotTSXUniversalExporter packs it on export)
+  writeFileIfChanged(path.join(bundleDir, ".gdignore"), "");
   if (fs.existsSync(path.join(projectDir, "libs/godottsx"))) {
     ensureProjectTsConfig(projectDir);
   }

@@ -136,9 +136,11 @@ async function main() {
   try {
     const initRes = runCommand(process.execPath, [cliPath, "init", "--project", runStageDir, "--profile", "compact"], root);
     assert.equal(initRes.status, 0, `godottsx init 失败：\n${initRes.stdout}\n${initRes.stderr}`);
+    assert.ok(fs.existsSync(path.join(runStageDir, "libs", "godottsx", ".gdignore")), "godottsx init 应生成 libs/godottsx/.gdignore 防止编辑器误扫 .d.ts/.js");
 
     const bundleRes = runCommand(process.execPath, [cliPath, "bundle", "--project", runStageDir], root);
     assert.equal(bundleRes.status, 0, `godottsx bundle 失败：\n${bundleRes.stdout}\n${bundleRes.stderr}`);
+    assert.ok(fs.existsSync(path.join(runStageDir, "bundle", ".gdignore")), "godottsx bundle 应生成 bundle/.gdignore 防止编辑器后台误扫编译产物");
 
     // 注册 GDExtension 并执行 Godot 4.6.2 无头资源导入（导入 player.glb / mob.glb / 音频 / 字体与 UID 缓存）
     fs.mkdirSync(path.join(runStageDir, ".godot"), { recursive: true });
@@ -158,11 +160,9 @@ async function main() {
       windowsHide: true,
       timeout: 120000,
     });
-    assert.equal(
-      importRes.status,
-      0,
-      `Godot --import 失败：\n${importRes.stdout || ""}\n${importRes.stderr || ""}`,
-    );
+    const importOut = `${importRes.stdout || ""}\n${importRes.stderr || ""}`;
+    assert.equal(importRes.status, 0, `Godot --import 失败：\n${importOut}`);
+    assert.doesNotMatch(importOut, /godottsx_class_missing|Bug in ResourceLoader/i, `Godot --import 不得出现脚本误扫错误：\n${importOut}`);
 
     // 写入无头验收脚本：真正加载 res://Main.tscn 并驱动完整玩法闭环
     const probeScript = path.join(runStageDir, "_e2e_verify_squash.gd");
