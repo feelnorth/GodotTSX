@@ -78,5 +78,5 @@ flowchart LR
 
 ## 配套示例工程
 
+- **[Squash the Creeps (3D) — Godot 官方 MIT 示例 1:1 TypeScript 移植](../sample-game/squash-the-creeps-3d/README.zh-CN.md)** — 零 `.gd` 胶水的完整 3D 动作游戏官方示例移植，覆盖物理碰撞、`@gdsignal`、`@gdcomp`、跨脚本交互与 GDScript / C# / TypeScript 三语同场对照。
 - **[高性能与多线程综合示例](../sample-game/high-performance-patterns/README.md)** — 包含 `*.aot.ts` 原生核函数、`import * as` 聚合调用、`defineStruct` 零 GC 游标、`parallelFor` 与 `WorkerPool.run` 完整可运行代码。
-- **[3D 物理交互示例（投篮 Demo）](../godot-js-bridge-demo/README.md)** — 演示 3D 场景交互、物理碰撞、信号与 UI 控制器。

@@ -48,6 +48,7 @@
     "package:sample-web-h5": "node tools/package-web-h5/package-web-h5.cjs --project godot-js-bridge-demo --channel standard",
     "test:web-h5": "node tests/overseas-web-h5-webgl2-regression.cjs",
     "test:desktop-and-export-plugin": "node tests/desktop-macos-linux-and-export-plugin-regression.cjs",
+    "test:squash-the-creeps-3d": "node tests/squash-the-creeps-3d-sample-regression.cjs",
     "test:domestic-minigames": "node tests/validate-domestic-minigame-packages.cjs",
     "test:minigame-remote-pck-cache": "node tests/minigame-remote-pck-cache-and-splash-regression.cjs",
     "test:minigame-13platform-hotupdate": "node tests/minigame-13platform-hotupdate-rollback-regression.cjs",

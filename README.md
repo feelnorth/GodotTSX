@@ -346,6 +346,7 @@ GodotTSX/
 │   ├── package-web-h5/                   # Overseas WebGL2 H5 packager (Standard CDN / Itch / Poki / Discord / Telegram)
 │   └── package-domestic-minigame/        # RPK X.509 signer, GDPC .pck auditor & official DevTools launcher
 └── sample-game/
+    ├── squash-the-creeps-3d/             # Official MIT Godot "Squash the Creeps (3D)" 1:1 TypeScript port (3-way GDScript / C# / TS showcase)
     └── high-performance-patterns/        # End-to-end runnable high-performance & multithreading sample
 ```
 
@@ -383,8 +384,9 @@ Complete tutorials and references are available in both **English** ([`doc/en/RE
 | **09. [FAQ & CLI Command Reference](./doc/en/09_faq_and_cli.md)** | Troubleshooting, `.wasm.br` vs `.pck` size guide & complete `godottsx-cli` reference |
 | **10. [`TS2CPP v2` Class & Cross-Module C++20 Guide](./doc/en/10_ts2cpp_v2_gdclass_guide.md)** | Full `@gdclass` C++20 promotion rules, shuffled bare `ptrcall` slots, `/ORDER` shuffling & audit reports |
 
-### Companion Sample Project
+### Companion Sample Projects
 
+- **[Squash the Creeps (3D) — Official MIT 1:1 TypeScript Port](./sample-game/squash-the-creeps-3d/README.md)** — Complete 3D action game ported 1:1 from Godot's official `godot-demo-projects` (`MIT` license) with zero `.gd` glue, full `@gdclass` / `@gdnode` / `@gdcomp` / `@gdsignal` / `asScript` ergonomics, and built-in `stressMobBurst` toggle for apples-to-apples **GDScript vs C# (.NET) vs GodotTSX (TypeScript)** comparisons (verified end-to-end in Godot 4.6.2 via `npm run test:squash-the-creeps-3d`).
 - **[High-Performance & Multithreading Sample](./sample-game/high-performance-patterns/README.en.md)** — End-to-end runnable showcase covering `.aot.ts` kernels, `import * as` calls, `defineStruct` cursors, `parallelFor`, and `WorkerPool` (verified headlessly via `npm run test:developer-guide-patterns`).
 
 ---

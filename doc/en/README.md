@@ -78,5 +78,5 @@ All public decorators, runtime helpers, and Godot engine types are imported from
 
 ## Companion Sample Projects
 
+- **[Squash the Creeps (3D) — Official MIT 1:1 TypeScript Port](../../sample-game/squash-the-creeps-3d/README.md)** — Complete zero-`.gd` 3D action game ported 1:1 from Godot's official demo projects, demonstrating physics collisions, `@gdsignal`, `@gdcomp`, cross-script calls, and side-by-side GDScript / C# (.NET) / TypeScript comparison.
 - **[High-Performance & Multithreading Sample](../../sample-game/high-performance-patterns/README.en.md)** — Runnable end-to-end sample demonstrating `*.aot.ts` native kernels, `import * as` namespace calls, zero-GC `defineStruct` cursors, `parallelFor`, and `WorkerPool.run`.
-- **[3D Physics Basketball Demo](../../godot-js-bridge-demo/README.md)** — Demonstrates 3D scene interaction, rigid-body collisions, signals, and UI controllers.

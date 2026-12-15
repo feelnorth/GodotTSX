@@ -20,6 +20,7 @@ main:
             node tests/godottsx-script-metadata-regression.cjs
             node tests/godottsx-commercial-bundle-manifest-regression.cjs
             node tests/godot-web-minigame-template-regression.cjs
+            npm run test:squash-the-creeps-3d
 
     - name: github mirror backup
       docker:
@@ -58,6 +59,7 @@ main:
             node tests/godottsx-script-metadata-regression.cjs
             node tests/godottsx-commercial-bundle-manifest-regression.cjs
             node tests/godot-web-minigame-template-regression.cjs
+            npm run test:squash-the-creeps-3d
 
 v*:
   tag_push:
@@ -78,6 +80,7 @@ v*:
             node tests/godottsx-script-metadata-regression.cjs
             node tests/godottsx-commercial-bundle-manifest-regression.cjs
             node tests/godot-web-minigame-template-regression.cjs
+            npm run test:squash-the-creeps-3d
 
     - name: github tag mirror backup
       docker:

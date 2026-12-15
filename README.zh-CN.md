@@ -334,6 +334,7 @@ GodotTSX Studio (底部停靠栏 & 独立构建与全平台发布中心大窗)
 
 ### 配套示例工程
 
+- **[Squash the Creeps (3D) — Godot 官方 MIT 示例 1:1 TypeScript 移植](./sample-game/squash-the-creeps-3d/README.zh-CN.md)** — 完整移植自 Godot 官方 `godot-demo-projects`（`MIT` 协议）的 3D 动作游戏示例，零 `.gd` 胶水脚本，完整演示 `@gdclass` / `@gdnode` / `@gdcomp` / `@gdsignal` / `asScript` 工程写法，并内置 `stressMobBurst` 开关便于开展 **GDScript vs C# (.NET) vs GodotTSX (TypeScript)** 同场景对照评测（支持 `npm run test:squash-the-creeps-3d` 一键实机端到端验证）。
 - **[高性能与多线程综合实战范例](./sample-game/high-performance-patterns/README.md)** — 涵盖 `.aot.ts` 核函数、`import * as` 点号调用、`defineStruct` 游标、`parallelFor` 与 `WorkerPool` 的端到端可运行代码模板（可通过 `npm run test:developer-guide-patterns` 一键实机验证）。
 
 ---

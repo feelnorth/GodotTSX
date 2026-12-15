@@ -91,6 +91,7 @@ const expectedScriptNames = [
   "test:project-doc-status",
   "test:release-resource-purity",
   "test:source-chinese-readability",
+  "test:squash-the-creeps-3d",
   "test:ts2cpp-v2-il2cpp",
   "test:v8-backend-bootstrap",
   "test:v8-call-safety",

@@ -1,7 +1,0 @@
-[configuration]
-entry_symbol = "godottsx_runtime_library_init"
-compatibility_minimum = "4.6"
-reloadable = false
-
-[libraries]
-windows.x86_64 = "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll"
