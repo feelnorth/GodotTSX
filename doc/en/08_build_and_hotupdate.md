@@ -2,7 +2,7 @@
 
 **English** | [简体中文](../zhcn/08_build_and_hotupdate.md)
 
-This guide covers exporting production builds from the **GodotTSX Build & Export Center** or `godottsx-cli` across **Windows, Android, iOS/macOS, Huawei HarmonyOS NEXT**, and **all 13 Mini-Game & Hardware Quick-Game (`.rpk`) platforms**, along with engine module trimming, package quota & mobile texture auditing, and dual-core crash-rollback hot updates.
+This guide covers exporting production builds from the **GodotTSX Build & Export Center** or `godottsx-cli` across **Windows, Android, iOS/macOS, Huawei HarmonyOS NEXT**, **Overseas WebGL2 H5 containers (Standard CDN / Itch.io / Poki / Discord / Telegram)**, and **all 13 Mini-Game & Hardware Quick-Game (`.rpk`) platforms**, along with engine module trimming, package quota & mobile texture auditing, and dual-core crash-rollback hot updates.
 
 ---
 
@@ -14,7 +14,7 @@ Modeled on commercial game engine workflows (Unity `Build Profiles` / Cocos Crea
   1. Top menu: **`Project -> Tools -> GodotTSX: 打开构建与全平台发布中心...`** (opens a resizable `1060 × 700` standalone window);
   2. Or click **`[↗ 独立大窗]`** in the top-right corner of the **`GodotTSX Studio -> 构建与全平台发布`** bottom dock tab.
 - **Core Capabilities**:
-  - **Categorized Target Tree & Live Filter**: Targets are organized into Desktop, Native Mobile & HarmonyOS, Mini-Games (8 platforms), Hardware Quick-Games (`.rpk`, 5 platforms), and Batch & Engine Pipelines with instant keyword filtering.
+  - **Categorized Target Tree & Live Filter**: Targets are organized into Desktop, Native Mobile & HarmonyOS, Overseas WebGL2 / HTML5, Mini-Games (8 platforms), Hardware Quick-Games (`.rpk`, 5 platforms), and Batch & Engine Pipelines with instant keyword filtering.
   - **Per-Platform Persistent Build Profiles**: Each platform independently remembers its `AppID`, `packageName`, screen `orientation`, `versionName` / `versionCode`, remote CDN URL, `.rpk` signing certificate settings, and IDE executable path in `.godottsx/export-profiles.json`.
   - **One-Click Pre-Flight & Preview Toolbar**: Run **Package & Mobile Texture Audits**, launch the platform's **Official DevTools / DevEco Studio**, or open the build output folder directly from the header bar.
 
@@ -117,11 +117,48 @@ npm run godottsx -- trim-generate-custom-py --project E:/my_godot_game --out cus
 
 ---
 
-## 4. Dual-Core Crash-Rollback Patching — `HotUpdate`
+## 4. Overseas WebGL2 / HTML5 Streaming Release (`export-web-h5`)
+
+Aligned with Cocos Creator 3.8's overseas web publishing workflow while staying **100% pure-framework and zero-business-coupled** (no ad, payment, or login SDK lock-in), `export-web-h5` turns any Godot Web export into a strict-CSP, compressed streaming WebGL2 release for five target containers:
+
+| `--channel` | Target Container | Default Compression & Packaging | Container Features |
+| :--- | :--- | :--- | :--- |
+| **`standard`** | Self-hosted CDN / Cloudflare Pages / Vercel / Nginx | `br-gz` (Brotli `.wasm.br`/`.pck.br` + Gzip fallback), folder output | Emits `_headers`, `vercel.json`, `nginx-brotli.conf`, and `manifest.webmanifest` |
+| **`itch`** | Itch.io HTML5 Embed | `gz` + single-file `dist/godottsx-web-h5-itch.zip` | 100% relative `./` paths, zero-config browser `DecompressionStream('gzip')` |
+| **`poki`** | Poki / CrazyGames Portal iframe | `gz` + single-file `dist/godottsx-web-h5-poki.zip` | Arrow/Space iframe scroll-key guard + strict CSP zero-inline shell |
+| **`discord`** | Discord Activities Container | `gz` + single-file `dist/godottsx-web-h5-discord.zip` | Strict CSP (`script-src 'self' 'wasm-unsafe-eval'`, zero inline `<script>`, zero `eval()` / `new Function()`) |
+| **`telegram`** | Telegram Mini Apps WebView | `gz` + single-file `dist/godottsx-web-h5-telegram.zip` | Safe-area inset CSS (`100dvh`) + automatic `Telegram.WebApp.ready()` / `expand()` viewport expansion |
+
+```bash
+# 1. Self-hosted CDN build with dual Brotli (.wasm.br / .pck.br) + Gzip streaming fallback
+npm run godottsx -- export-web-h5 \
+  --project E:/my_godot_game \
+  --channel standard \
+  --compression br-gz \
+  --max-dpr 2 \
+  --scale-mode responsive
+
+# 2. Portal / messaging container single-file upload ZIP (Itch.io / Poki / Discord / Telegram)
+npm run godottsx -- export-web-h5 \
+  --project E:/my_godot_game \
+  --channel telegram \
+  --orientation landscape \
+  --max-dpr 1.5 \
+  --zip
+```
+
+### Key Runtime Capabilities Built Into `boot-h5.js`
+- **Dual Streaming Compression**: Automatically takes CDN `Content-Encoding: br` zero-overhead streaming when available (`~66%` smaller Wasm + PCK) and transparently falls back to native C++ `DecompressionStream('gzip')` on static portal hosts that do not emit custom headers, with `\0asm` / `GDPC` magic-byte verification.
+- **Mobile First-Touch WebAudio Unlock & Lifecycle**: Wraps `AudioContext` / `webkitAudioContext` to unlock audio on the first `pointerdown` / `touchstart` / `keydown` gesture, and suspends/resumes audio automatically on `visibilitychange` and `pagehide`/`pageshow`.
+- **Adaptive DPR Canvas & Zero-Business Host Bus**: Caps pixel ratio via `--max-dpr` (preventing 3× Retina mobile GPU throttling), supports `responsive` / `fit-landscape` / `fit-portrait` scaling, and exposes a pure-technical `window.GodotTSXWebHost` API (`on`, `off`, `getState`, `unlockAudio`, `suspendAudio`, `resumeAudio`, `resize`, `setMaxDpr`) so game code can attach optional portal hooks externally without touching framework templates.
+
+---
+
+## 5. Dual-Core Crash-Rollback Patching — `HotUpdate`
 
 For `eval`-restricted mini-games, JIT-disabled iOS, and desktop live ops, GodotTSX provides **A/B dual-slot atomic persistence**, **pure-TS `SHA-256` verification**, **automatic crash rollback**, and **`vendor.jse` + `logic.jse` split caching**.
 
-### 4.1 Building Hot-Update Patches
+### 5.1 Building Hot-Update Patches
 ```bash
 npm run godottsx -- hotupdate-build \
   --project E:/my_godot_game \
@@ -131,7 +168,7 @@ npm run godottsx -- hotupdate-build \
 - Emits `hotupdate.*.manifest.json`, cached framework/dependency bundle `godottsx.vendor.jse`, and lightweight gameplay patch `godottsx.logic.jse` under `build/hotupdate/1.1.0/`.
 - Archives offline crash symbol maps outside the CDN folder under `.godottsx/symbols/hotupdate-1.1.0.jse.sym.json`.
 
-### 4.2 Client Boot Integration
+### 5.2 Client Boot Integration
 ```ts
 import { HotUpdate } from "godottsx/godot";
 

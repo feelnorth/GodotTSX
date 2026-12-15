@@ -32,7 +32,7 @@ flowchart LR
 | **Debugging** | [05. Breakpoint Debugging & Hot Module Replacement](./05_debugging_and_hmr.md) | VS Code `F5` launch/attach breakpoints, `GodotTSX Studio` dock, Android USB debugging & stateful HMR |
 | **Advanced** | [06. Performance, `defineStruct` & `ts2cpp` AOT](./06_performance_and_aot.md) | Local vector escape scalarization, `defineStruct` contiguous memory views, `ts2cpp` kernel rules & C# benchmarks |
 | **Advanced** | [07. Multithreading & Zero-Copy Concurrency](./07_multithreading.md) | Same-frame `parallelFor`, async `runTaskAsync`, multi-Isolate `WorkerPool` & thread-safety boundaries |
-| **Delivery** | [08. Multi-Platform Packaging, Trimming & Hot-Update](./08_build_and_hotupdate.md) | Standalone Build Center, Desktop/Mobile/HarmonyOS NEXT, 13 Mini-Games/`.rpk`, PCK & texture auditor, `HotUpdate` |
+| **Delivery** | [08. Multi-Platform Packaging, Trimming & Hot-Update](./08_build_and_hotupdate.md) | Standalone Build Center, Desktop/Mobile/HarmonyOS NEXT, Overseas WebGL2 H5 (5 containers), 13 Mini-Games/`.rpk`, PCK & texture auditor, `HotUpdate` |
 | **Reference** | [09. FAQ & CLI Command Reference](./09_faq_and_cli.md) | Troubleshooting common issues, `.wasm.br` vs `.pck` size guide & complete `godottsx-cli` flags reference |
 | **Deep Dive** | [10. `TS2CPP v2` Class & Cross-Module C++20 Guide](./10_ts2cpp_v2_gdclass_guide.md) | `@gdclass` & cross-file helper C++20 machine-code rules, shuffled bare `ptrcall` slots, `/ORDER` shuffling & audit reports |
 

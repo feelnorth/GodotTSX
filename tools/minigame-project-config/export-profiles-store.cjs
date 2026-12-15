@@ -88,6 +88,16 @@ function createDefaultExportProfiles(projectDir) {
       appGalleryStrict: true,
       devtoolsPath: "",
     },
+    webH5: {
+      channel: "standard",
+      compression: "br-gz",
+      scaleMode: "responsive",
+      orientation: "auto",
+      maxDpr: 2.0,
+      outDir: "",
+      buildZip: false,
+      title: "",
+    },
     hotupdate: {
       version: "1.0.1",
       target: "minigame",
@@ -112,6 +122,7 @@ function deepMergeProfiles(defaults, loaded) {
     android: { ...defaults.android, ...(loaded.android && typeof loaded.android === "object" ? loaded.android : {}) },
     ios: { ...defaults.ios, ...(loaded.ios && typeof loaded.ios === "object" ? loaded.ios : {}) },
     ohos: { ...defaults.ohos, ...(loaded.ohos && typeof loaded.ohos === "object" ? loaded.ohos : {}) },
+    webH5: { ...defaults.webH5, ...(loaded.webH5 && typeof loaded.webH5 === "object" ? loaded.webH5 : {}) },
     hotupdate: {
       ...defaults.hotupdate,
       ...(loaded.hotupdate && typeof loaded.hotupdate === "object" ? loaded.hotupdate : {}),

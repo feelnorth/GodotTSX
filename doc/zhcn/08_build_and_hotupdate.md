@@ -2,7 +2,7 @@
 
 [English](../en/08_build_and_hotupdate.md) | **简体中文**
 
-本文介绍如何通过 **GodotTSX 构建与全平台发布中心** 或 `godottsx-cli` 命令行，将项目一键导出为 **Windows、Android、iOS/macOS、华为 HarmonyOS NEXT（鸿蒙原生）** 以及 **国内全部 13 大小游戏与硬件快游戏（`.rpk`）** 生产包，并完成引擎裁剪、包体与贴图防黑块体检及双核防回滚热更新接入。
+本文介绍如何通过 **GodotTSX 构建与全平台发布中心** 或 `godottsx-cli` 命令行，将项目一键导出为 **Windows、Android、iOS/macOS、华为 HarmonyOS NEXT（鸿蒙原生）**、**海外 WebGL2 轻游戏 H5 容器（自托管 CDN / Itch.io / Poki / Discord / Telegram）** 以及 **国内全部 13 大小游戏与硬件快游戏（`.rpk`）** 生产包，并完成引擎裁剪、包体与贴图防黑块体检及双核防回滚热更新接入。
 
 ---
 
@@ -14,7 +14,7 @@
   1. 顶部菜单栏点击 **`项目 (Project) -> 工具 (Tools) -> GodotTSX: 打开构建与全平台发布中心...`**（弹出 `1060 × 700` 可自由缩放独立窗口）；
   2. 或在底部 **`GodotTSX Studio -> 构建与全平台发布`** 页签右上角点击 **`[↗ 独立大窗]`**。
 - **核心能力**：
-  - **左侧分类导航树 + 实时搜索**：按“桌面与主机端”、“原生移动与鸿蒙”、“国内小游戏 (8 平台)”、“硬件快游戏 (.rpk, 5 平台)”、“批量与引擎管线”清晰分组，输入 `qq`、`rpk`、`鸿蒙` 等即可即时筛选。
+  - **左侧分类导航树 + 实时搜索**：按“桌面与主机端”、“原生移动与鸿蒙”、“海外 WebGL2 / 出海 H5”、“国内小游戏 (8 平台)”、“硬件快游戏 (.rpk, 5 平台)”、“批量与引擎管线”清晰分组，输入 `qq`、`rpk`、`h5`、`telegram`、`鸿蒙` 等即可即时筛选。
   - **多平台配置独立持久化**：所有平台的 `AppID`、包名、横竖屏、版本号、远程 CDN 地址、`.rpk` 正式签名设置与开发者工具路径自动保存在项目 `.godottsx/export-profiles.json` 中，切换平台或重启编辑器自动回填。
   - **顶部快捷工具栏**：支持一键执行 **`[包体与贴图体检]`**、**`[开发者工具预览]`**（自动唤起微信/抖音/支付宝/快手开发者工具或鸿蒙 DevEco Studio）与 **`[打开目录]`**。
 
@@ -121,11 +121,48 @@ npm run godottsx -- trim-generate-custom-py --project E:/my_godot_game --out cus
 
 ---
 
-## 4. 全平台双核加密热更新（`HotUpdate`）
+## 4. 海外 WebGL2 / 出海 H5 轻游戏流式发行（`export-web-h5`）
+
+对齐 Cocos Creator 3.8 出海 Web 端发布体验，同时恪守 **纯框架层零业务耦合**（不绑死任何广告、支付、登录业务 SDK），`export-web-h5` 可将 Godot Web 导出产物一键打包为符合严格 CSP 规范的流式压缩发行包，覆盖 5 大海外容器：
+
+| `--channel` 标识 | 目标出海容器 | 默认压缩与打包形态 | 容器级框架能力 |
+| :--- | :--- | :--- | :--- |
+| **`standard`** | 自托管 H5 / Cloudflare Pages / Vercel / Nginx | `br-gz`（Brotli `.wasm.br`/`.pck.br` + Gzip 回退），目录输出 | 自动生成 `_headers`、`vercel.json`、`nginx-brotli.conf` 与 PWA `manifest.webmanifest` |
+| **`itch`** | Itch.io HTML5 容器 | `gz` + 单文件 `dist/godottsx-web-h5-itch.zip` | 100% 相对 `./` 路径，零服务器配置，浏览器原生 `DecompressionStream('gzip')` 流式解压 |
+| **`poki`** | Poki / CrazyGames 门户 iframe | `gz` + 单文件 `dist/godottsx-web-h5-poki.zip` | 方向键/空格防父页面滚动穿透 + 严格 CSP 零内联启动壳 |
+| **`discord`** | Discord Activities 容器 | `gz` + 单文件 `dist/godottsx-web-h5-discord.zip` | 100% 严格 CSP（`script-src 'self' 'wasm-unsafe-eval'`、零内联 `<script>`、零 `eval()` / `new Function()`） |
+| **`telegram`** | Telegram Mini Apps WebView | `gz` + 单文件 `dist/godottsx-web-h5-telegram.zip` | `100dvh` Safe-Area 刘海安全区适配 + 自动调用 `Telegram.WebApp.ready()` / `expand()` 展开视口 |
+
+```bash
+# 1. 自托管 CDN / Cloudflare Pages / Nginx：输出 Brotli + Gzip 双流式包与服务端压缩头模板
+npm run godottsx -- export-web-h5 \
+  --project E:/my_godot_game \
+  --channel standard \
+  --compression br-gz \
+  --max-dpr 2 \
+  --scale-mode responsive
+
+# 2. Itch.io / Poki / Discord / Telegram 渠道一键生成免解压单文件上传 ZIP
+npm run godottsx -- export-web-h5 \
+  --project E:/my_godot_game \
+  --channel telegram \
+  --orientation landscape \
+  --max-dpr 1.5 \
+  --zip
+```
+
+### 框架内置底层运行时能力（`boot-h5.js`）
+- **Brotli + Gzip 双流式解压与魔数防呆**：CDN 返回 `Content-Encoding: br` 时原生零拷贝直通（Wasm + PCK 体积平均缩减约 `66%`）；纯静态托管平台无自定义响应头时，自动回退浏览器 C++ 原生 `DecompressionStream('gzip')` 流式解压并校验 `\0asm` / `GDPC` 魔数。
+- **移动端首屏触摸音频自动解锁 + 切后台静音**：自动接管追踪 `AudioContext` / `webkitAudioContext`，首屏任意触摸/点击/按键立即解锁 iOS Safari / Android WebView 音频输出，切后台（`visibilitychange` / `pagehide`）自动暂停音频，切回前台自动恢复。
+- **自适应 DPR 画布与零耦合宿主事件总线**：通过 `--max-dpr` 限制渲染像素倍率（防止 3× 高分屏移动 GPU 降频掉帧），支持 `responsive` / `fit-landscape` / `fit-portrait` 缩放与横竖屏旋转提示；并暴露纯技术生命周期总线 `window.GodotTSXWebHost`（`on` / `off` / `getState` / `unlockAudio` / `suspendAudio` / `resumeAudio` / `resize` / `setMaxDpr`），方便业务层自行外挂渠道统计或状态回调。
+
+---
+
+## 5. 全平台双核加密热更新（`HotUpdate`）
 
 针对 13 大小游戏（禁止 `eval` 动态执行源码、iOS 禁用 JIT）及原生端热修复需求，GodotTSX 提供了带 **A/B 双槽原子落盘**、**纯 TS `SHA-256` 完整性门禁**、**连续启动崩溃自动回滚** 与 **`vendor.jse` + `logic.jse` 双核分包缓存** 的热更新方案。
 
-### 4.1 构建热更新补丁包
+### 5.1 构建热更新补丁包
 ```bash
 npm run godottsx -- hotupdate-build \
   --project E:/my_godot_game \
@@ -135,7 +172,7 @@ npm run godottsx -- hotupdate-build \
 - `build/hotupdate/1.1.0/` 下产出清单文件（`hotupdate.*.manifest.json`）、框架与第三方库包（`godottsx.vendor.jse`）及纯业务逻辑增量包（`godottsx.logic.jse`）。只要底层依赖未变，客户端会自动命中本地缓存的 `vendor.jse`，每次热更仅下载几十 KB 的 `logic.jse`。
 - 离线崩溃还原符号表自动隔离保存在 `.godottsx/symbols/hotupdate-1.1.0.jse.sym.json`（不会暴露在 CDN 输出目录中）。
 
-### 4.2 客户端启动接入代码
+### 5.2 客户端启动接入代码
 ```ts
 import { HotUpdate } from "godottsx/godot";
 

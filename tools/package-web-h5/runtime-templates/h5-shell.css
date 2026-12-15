@@ -1,0 +1,165 @@
+/* GodotTSX Overseas WebGL2 H5 Shell — Zero-Inline Strict-CSP Responsive Stylesheet */
+:root {
+  --gdx-bg: #070b14;
+  --gdx-card: rgba(15, 23, 42, 0.88);
+  --gdx-border: rgba(125, 211, 252, 0.24);
+  --gdx-text: #e2e8f0;
+  --gdx-muted: #94a3b8;
+  --gdx-accent-a: #38bdf8;
+  --gdx-accent-b: #facc15;
+  --gdx-safe-top: env(safe-area-inset-top, 0px);
+  --gdx-safe-right: env(safe-area-inset-right, 0px);
+  --gdx-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --gdx-safe-left: env(safe-area-inset-left, 0px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--gdx-bg);
+  color: var(--gdx-text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  overscroll-behavior: none;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#gdx-stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--gdx-safe-top) var(--gdx-safe-right) var(--gdx-safe-bottom) var(--gdx-safe-left);
+  background: radial-gradient(circle at 50% 45%, #111c34 0%, #070b14 78%);
+}
+
+#godot-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  background: #000000;
+  touch-action: none;
+}
+
+#gdx-boot-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 42%, #132242 0%, #070b14 75%);
+  transition: opacity 220ms ease-out;
+}
+
+#gdx-boot-overlay.gdx-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gdx-boot-card {
+  width: min(380px, 88vw);
+  padding: 24px 22px 20px;
+  border-radius: 16px;
+  background: var(--gdx-card);
+  border: 1px solid var(--gdx-border);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
+  text-align: center;
+}
+
+.gdx-boot-title {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  margin-bottom: 6px;
+}
+
+.gdx-boot-phase {
+  font-size: 12.5px;
+  color: var(--gdx-muted);
+  margin-bottom: 14px;
+  min-height: 18px;
+}
+
+.gdx-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.2);
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.gdx-progress-bar {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gdx-accent-a) 0%, var(--gdx-accent-b) 100%);
+  transition: width 120ms linear;
+}
+
+.gdx-boot-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--gdx-muted);
+}
+
+#gdx-error-box {
+  display: none;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(185, 28, 28, 0.22);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  color: #fecaca;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: left;
+  word-break: break-word;
+}
+
+#gdx-error-box.gdx-visible {
+  display: block;
+}
+
+#gdx-orient-banner {
+  position: fixed;
+  left: 50%;
+  bottom: calc(14px + var(--gdx-safe-bottom));
+  transform: translateX(-50%);
+  z-index: 25;
+  display: none;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.86);
+  border: 1px solid var(--gdx-border);
+  color: var(--gdx-text);
+  font-size: 12px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+#gdx-orient-banner.gdx-visible {
+  display: block;
+}

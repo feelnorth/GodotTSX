@@ -251,6 +251,20 @@ const TARGET_NAVIGATION_GROUPS := [
 		]
 	},
 	{
+		"group": "海外 WebGL2 / 出海 H5",
+		"items": [
+			{
+				"id": "web-h5",
+				"tree_label": "出海 WebGL2 H5 (Itch/Poki/Discord/TG)",
+				"title": "海外 WebGL2 轻游戏与出海 H5 发行包",
+				"meta": "Brotli (.wasm.br/.pck.br) + Gzip 浏览器流式解压  |  移动端首屏触摸音频解锁  |  自适应 DPR 与严格零 eval CSP",
+				"default_out": "build/web-h5",
+				"page": "web-h5",
+				"cta": "立即导出海外 WebGL2 H5 包"
+			}
+		]
+	},
+	{
 		"group": "批量与引擎管线",
 		"items": [
 			{
@@ -373,6 +387,16 @@ var _mg_rpk_key_row: Dictionary = {}
 var _mg_rpk_key_edit: LineEdit
 var _mg_rpk_gen_row: Dictionary = {}
 var _mg_rpk_cert_status_label: Label
+
+# Overseas WebGL2 H5 Controls
+var _web_h5_channel_option: OptionButton
+var _web_h5_compression_option: OptionButton
+var _web_h5_scale_mode_option: OptionButton
+var _web_h5_orientation_option: OptionButton
+var _web_h5_max_dpr_option: OptionButton
+var _web_h5_title_edit: LineEdit
+var _web_h5_out_edit: LineEdit
+var _web_h5_zip_check: CheckBox
 
 # Hot-Update Controls
 var _hotupdate_version_edit: LineEdit
@@ -766,6 +790,7 @@ func _build_right_workspace(parent: Control) -> void:
 	_build_page_ios(pages_stack)
 	_build_page_ohos(pages_stack)
 	_build_page_minigame(pages_stack)
+	_build_page_web_h5(pages_stack)
 	_build_page_hotupdate(pages_stack)
 	_build_page_engine_trim(pages_stack)
 
@@ -1100,6 +1125,128 @@ func _build_page_minigame(stack: Control) -> void:
 	_mg_rpk_gen_row = _add_form_row(rpk_grid, "正式证书管理", cert_action_box)
 
 	_update_rpk_release_rows_visibility(false)
+
+
+func _build_page_web_h5(stack: Control) -> void:
+	var page := VBoxContainer.new()
+	page.name = "PageWebH5"
+	page.visible = false
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.add_theme_constant_override("separation", 10)
+	stack.add_child(page)
+	_pages_by_key["web-h5"] = page
+
+	var sec := _create_section_card(page, "海外 WebGL2 容器与流式压缩设置（零业务耦合）")
+	var grid := _create_form_grid(sec)
+
+	_web_h5_channel_option = OptionButton.new()
+	_web_h5_channel_option.add_item("通用自托管 H5 / CDN (standard — 含 Cloudflare/Vercel/Nginx 配置)", 0)
+	_web_h5_channel_option.add_item("Itch.io HTML5 容器 (itch — 100% 相对路径 + 自动打 ZIP)", 1)
+	_web_h5_channel_option.add_item("Poki / CrazyGames 门户容器 (poki — iframe 焦点防滚动穿透)", 2)
+	_web_h5_channel_option.add_item("Discord Activities 容器 (discord — 严格零 eval/零内联 CSP)", 3)
+	_web_h5_channel_option.add_item("Telegram Mini Apps 容器 (telegram — Safe-Area + 视口展开)", 4)
+	_web_h5_channel_option.item_selected.connect(_on_web_h5_channel_selected)
+	_add_form_row(grid, "海外发行容器", _web_h5_channel_option)
+
+	_web_h5_compression_option = OptionButton.new()
+	_web_h5_compression_option.add_item("Brotli + Gzip 双流式包 (br-gz — CDN 用 .br，静态宿主自动回退 .gz)", 0)
+	_web_h5_compression_option.add_item("仅 Gzip 流式包 (gz — 门户单 ZIP 体积减半，原生 DecompressionStream)", 1)
+	_web_h5_compression_option.add_item("仅 Brotli 压缩包 (br — 需服务器返回 Content-Encoding: br)", 2)
+	_web_h5_compression_option.add_item("不压缩原始输出 (none — 仅本地直开调试)", 3)
+	_add_form_row(grid, "流式压缩编码", _web_h5_compression_option)
+
+	_web_h5_max_dpr_option = OptionButton.new()
+	_web_h5_max_dpr_option.add_item("2.0x（推荐 — 兼顾 Retina 清晰度与移动端 GPU 功耗）", 0)
+	_web_h5_max_dpr_option.add_item("1.5x（轻载省电 — 适合中低端出海安卓机）", 1)
+	_web_h5_max_dpr_option.add_item("1.0x（极致帧率 — 锁定逻辑分辨率）", 2)
+	_web_h5_max_dpr_option.add_item("3.0x（原生超清 — 高端桌面/旗舰机）", 3)
+	_add_form_row(grid, "自适应 DPR 上限", _web_h5_max_dpr_option)
+
+	_web_h5_scale_mode_option = OptionButton.new()
+	_web_h5_scale_mode_option.add_item("全屏自适应填充 (responsive — 100dvh + 刘海安全区)", 0)
+	_web_h5_scale_mode_option.add_item("横屏 16:9 等比留黑适配 (fit-landscape)", 1)
+	_web_h5_scale_mode_option.add_item("竖屏 9:16 等比留黑适配 (fit-portrait)", 2)
+	_add_form_row(grid, "画布缩放策略", _web_h5_scale_mode_option)
+
+	_web_h5_orientation_option = OptionButton.new()
+	_web_h5_orientation_option.add_item("自动跟随视口 (auto)", 0)
+	_web_h5_orientation_option.add_item("建议横屏提示 (landscape)", 1)
+	_web_h5_orientation_option.add_item("建议竖屏提示 (portrait)", 2)
+	_add_form_row(grid, "移动端方向提示", _web_h5_orientation_option)
+
+	_web_h5_title_edit = LineEdit.new()
+	_web_h5_title_edit.placeholder_text = "留空自动读取项目名，显示在浏览器标签与启动进度卡片"
+	_add_form_row(grid, "页面标题 (Title)", _web_h5_title_edit)
+
+	_web_h5_out_edit = LineEdit.new()
+	_web_h5_out_edit.placeholder_text = "默认按渠道输出（如 build/web-h5 或 build/web-h5-itch）"
+	_add_form_row(grid, "自定义输出目录", _web_h5_out_edit)
+
+	_web_h5_zip_check = CheckBox.new()
+	_web_h5_zip_check.text = "同时打包免解压单文件上传包 (dist/godottsx-web-h5-<channel>.zip)"
+	_web_h5_zip_check.button_pressed = false
+	_add_form_row(grid, "渠道上传 ZIP", _web_h5_zip_check)
+
+
+func _web_h5_channel_id_from_index(idx: int) -> String:
+	match idx:
+		1:
+			return "itch"
+		2:
+			return "poki"
+		3:
+			return "discord"
+		4:
+			return "telegram"
+	return "standard"
+
+
+func _web_h5_compression_from_index(idx: int) -> String:
+	match idx:
+		1:
+			return "gz"
+		2:
+			return "br"
+		3:
+			return "none"
+	return "br-gz"
+
+
+func _web_h5_max_dpr_from_index(idx: int) -> float:
+	match idx:
+		1:
+			return 1.5
+		2:
+			return 1.0
+		3:
+			return 3.0
+	return 2.0
+
+
+func _web_h5_scale_mode_from_index(idx: int) -> String:
+	match idx:
+		1:
+			return "fit-landscape"
+		2:
+			return "fit-portrait"
+	return "responsive"
+
+
+func _web_h5_orientation_from_index(idx: int) -> String:
+	match idx:
+		1:
+			return "landscape"
+		2:
+			return "portrait"
+	return "auto"
+
+
+func _on_web_h5_channel_selected(index: int) -> void:
+	var is_portal := index > 0
+	if _web_h5_zip_check != null:
+		_web_h5_zip_check.button_pressed = is_portal
+	if _web_h5_compression_option != null:
+		_web_h5_compression_option.select(1 if is_portal else 0)
 
 
 func _build_page_hotupdate(stack: Control) -> void:
@@ -1556,6 +1703,16 @@ func build_export_profiles_dictionary() -> Dictionary:
 			"appGalleryStrict": _ohos_strict_check.button_pressed if _ohos_strict_check != null else true,
 			"devtoolsPath": _ohos_devtools_edit.text.strip_edges() if _ohos_devtools_edit != null else ""
 		},
+		"webH5": {
+			"channel": _web_h5_channel_id_from_index(_web_h5_channel_option.selected) if _web_h5_channel_option != null else "standard",
+			"compression": _web_h5_compression_from_index(_web_h5_compression_option.selected) if _web_h5_compression_option != null else "br-gz",
+			"scaleMode": _web_h5_scale_mode_from_index(_web_h5_scale_mode_option.selected) if _web_h5_scale_mode_option != null else "responsive",
+			"orientation": _web_h5_orientation_from_index(_web_h5_orientation_option.selected) if _web_h5_orientation_option != null else "auto",
+			"maxDpr": _web_h5_max_dpr_from_index(_web_h5_max_dpr_option.selected) if _web_h5_max_dpr_option != null else 2.0,
+			"outDir": _web_h5_out_edit.text.strip_edges() if _web_h5_out_edit != null else "",
+			"buildZip": _web_h5_zip_check.button_pressed if _web_h5_zip_check != null else false,
+			"title": _web_h5_title_edit.text.strip_edges() if _web_h5_title_edit != null else ""
+		},
 		"hotupdate": {
 			"version": _hotupdate_version_edit.text.strip_edges() if _hotupdate_version_edit != null else "1.0.1",
 			"target": "windows" if (_hotupdate_target_option != null and _hotupdate_target_option.selected == 1) else ("all" if (_hotupdate_target_option != null and _hotupdate_target_option.selected == 2) else "minigame")
@@ -1640,6 +1797,30 @@ func _load_export_profiles_if_exists() -> String:
 		if _ohos_devtools_edit != null:
 			_ohos_devtools_edit.text = String(oh.get("devtoolsPath", ""))
 
+	if doc.get("webH5") is Dictionary:
+		var wh: Dictionary = doc["webH5"]
+		if _web_h5_channel_option != null:
+			var ch := String(wh.get("channel", "standard"))
+			_web_h5_channel_option.select(1 if ch == "itch" else (2 if ch == "poki" else (3 if ch == "discord" else (4 if ch == "telegram" else 0))))
+		if _web_h5_compression_option != null:
+			var comp := String(wh.get("compression", "br-gz"))
+			_web_h5_compression_option.select(1 if comp == "gz" else (2 if comp == "br" else (3 if comp == "none" else 0)))
+		if _web_h5_max_dpr_option != null:
+			var mdpr := float(wh.get("maxDpr", 2.0))
+			_web_h5_max_dpr_option.select(1 if absf(mdpr - 1.5) < 0.05 else (2 if mdpr <= 1.05 else (3 if mdpr >= 2.8 else 0)))
+		if _web_h5_scale_mode_option != null:
+			var sm := String(wh.get("scaleMode", "responsive"))
+			_web_h5_scale_mode_option.select(1 if sm == "fit-landscape" else (2 if sm == "fit-portrait" else 0))
+		if _web_h5_orientation_option != null:
+			var ori := String(wh.get("orientation", "auto"))
+			_web_h5_orientation_option.select(1 if ori == "landscape" else (2 if ori == "portrait" else 0))
+		if _web_h5_title_edit != null:
+			_web_h5_title_edit.text = String(wh.get("title", ""))
+		if _web_h5_out_edit != null:
+			_web_h5_out_edit.text = String(wh.get("outDir", ""))
+		if _web_h5_zip_check != null:
+			_web_h5_zip_check.button_pressed = bool(wh.get("buildZip", false))
+
 	if doc.get("hotupdate") is Dictionary:
 		var hu: Dictionary = doc["hotupdate"]
 		if _hotupdate_version_edit != null and not String(hu.get("version", "")).is_empty():
@@ -1685,6 +1866,9 @@ func _resolve_active_output_directory() -> String:
 		"ohos":
 			if _ohos_out_edit != null:
 				custom_rel = _ohos_out_edit.text.strip_edges()
+		"web-h5":
+			if _web_h5_out_edit != null:
+				custom_rel = _web_h5_out_edit.text.strip_edges()
 		"batch-minigames", "hotupdate", "engine-trim":
 			custom_rel = ""
 		_:
@@ -1812,6 +1996,8 @@ func _on_primary_action_pressed() -> void:
 			_on_prepare_ios_pressed()
 		"ohos":
 			_on_prepare_ohos_pressed()
+		"web-h5":
+			_on_export_web_h5_pressed()
 		"batch-minigames":
 			save_export_profiles()
 			var batch_target := "domestic-extended" if (_mg_batch_scope_option != null and _mg_batch_scope_option.selected == 1) else "all"
@@ -2265,6 +2451,41 @@ func _on_export_all_minigames_pressed() -> void:
 	_dispatch_export_cli(
 		cli_args,
 		"正在后台一键批量构建国内全部 13 大小游戏与快游戏 (.rpk) 包...",
+		"npm run godottsx -- " + " ".join(PackedStringArray(cli_args)) + " --project ."
+	)
+
+
+func build_web_h5_export_cli_args() -> Array:
+	var ch := _web_h5_channel_id_from_index(_web_h5_channel_option.selected) if _web_h5_channel_option != null else "standard"
+	var comp := _web_h5_compression_from_index(_web_h5_compression_option.selected) if _web_h5_compression_option != null else "br-gz"
+	var sm := _web_h5_scale_mode_from_index(_web_h5_scale_mode_option.selected) if _web_h5_scale_mode_option != null else "responsive"
+	var ori := _web_h5_orientation_from_index(_web_h5_orientation_option.selected) if _web_h5_orientation_option != null else "auto"
+	var mdpr := _web_h5_max_dpr_from_index(_web_h5_max_dpr_option.selected) if _web_h5_max_dpr_option != null else 2.0
+	var mdpr_str := str(int(round(mdpr))) if is_equal_approx(mdpr, round(mdpr)) else str(mdpr)
+	var cli_args: Array = [
+		"export-web-h5",
+		"--channel", ch,
+		"--compression", comp,
+		"--scale-mode", sm,
+		"--orientation", ori,
+		"--max-dpr", mdpr_str
+	]
+	if _web_h5_title_edit != null and not _web_h5_title_edit.text.strip_edges().is_empty():
+		cli_args.append("--title")
+		cli_args.append(_web_h5_title_edit.text.strip_edges())
+	if _web_h5_out_edit != null and not _web_h5_out_edit.text.strip_edges().is_empty():
+		cli_args.append("--out")
+		cli_args.append(_web_h5_out_edit.text.strip_edges())
+	if _web_h5_zip_check != null and _web_h5_zip_check.button_pressed:
+		cli_args.append("--zip")
+	return cli_args
+
+
+func _on_export_web_h5_pressed() -> void:
+	var cli_args := build_web_h5_export_cli_args()
+	_dispatch_export_cli(
+		cli_args,
+		"正在后台构建海外 WebGL2 H5 流式压缩包（Brotli/Gzip + 首屏音频解锁 + 自适应 DPR）...",
 		"npm run godottsx -- " + " ".join(PackedStringArray(cli_args)) + " --project ."
 	)
 

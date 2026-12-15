@@ -68,6 +68,7 @@ MathUtil.calc(10, 20);
 | **`export-android`** | `--project <dir>` `[--out <apk>]` `[--archs arm64]` `[--gdclass-aot]` `[--trim-bindings]` | 一键导出加固版 Android APK 安装包 |
 | **`prepare-ios`** | `--project <dir>` `[--out <dir>]` `[--profile compact\|speed]` | 生成 iOS / macOS JavaScriptCore W^X 合规静态 AOT 集成包 |
 | **`prepare-ohos`** | `--project <dir>` `[--bundle-name <id>]` `[--archs arm64-v8a]` `[--out <dir>]` | 生成华为 HarmonyOS NEXT 鸿蒙原生工程（`0 RUN_DYN_CODE`，`libjsvm.so` jitless + `TS2CPP v2` + Ed25519 `.pak`） |
+| **`export-web-h5`** | `--project <dir>` `[--channel standard\|itch\|poki\|discord\|telegram]` `[--compression br-gz\|gz\|br\|none]` `[--max-dpr 2]` `[--scale-mode responsive\|fit-landscape\|fit-portrait]` `[--zip]` | 导出零业务耦合海外 WebGL2 H5 流式压缩包（Brotli/Gzip 解压、严格 CSP 零 `eval`、首屏触摸音频解锁、自适应 DPR 与可选单文件 ZIP） |
 | **`export-minigame`** | `--project <dir> --platform <wechat\|...\|honor\|all>` `[--app-id <id>]` `[--remote-url <url>]` `[--rpk-sign debug\|release]` `[--use-saved-profile]` | 导出国内 13 大小游戏或硬件厂商签名快游戏（`.rpk`），支持单平台或全矩阵一键批量构建 |
 | **`quickgame-cert`** | `--project <dir>` `[--cn <pkg>]` `[--org <Studio>]` `[--years 25]` `[--overwrite]` | 生成快游戏提审上架必需的 25 年期 RSA-2048 X.509 正式版签名证书对 |
 | **`audit-minigame`** | `--project <dir>` `[--platform wechat]` `[--out <dir>]` `[--fail-on-error]` | 执行 4MB/30MB 包体红线校验、`GDPC` `.pck` 二进制解包归因与移动端 ETC2/ASTC 贴图防黑块体检 |

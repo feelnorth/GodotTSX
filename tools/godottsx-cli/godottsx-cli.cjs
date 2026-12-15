@@ -92,6 +92,9 @@ const {
 const {
   loadProjectExportProfiles,
 } = require("../minigame-project-config/export-profiles-store.cjs");
+const {
+  packageWebH5,
+} = require("../package-web-h5/package-web-h5.cjs");
 
 const repoRoot = path.resolve(__dirname, "../..");
 
@@ -3709,6 +3712,8 @@ async function main() {
     await cmdPrepareOhos(flags);
   } else if (command === "export-minigame") {
     cmdExportMiniGame(flags, positionals || []);
+  } else if (command === "export-web-h5") {
+    cmdExportWebH5(flags);
   } else if (command === "quickgame-cert") {
     cmdQuickGameCert(flags);
   } else if (command === "open-devtools") {
@@ -3741,6 +3746,7 @@ async function main() {
         "  prepare-ios --project <dir> [--out <dir>] [--profile compact|speed]",
         "  prepare-ohos --project <dir> [--out <dir>] [--bundle-name <com.xxx.game>] [--archs arm64-v8a,x86_64] [--no-appgallery-strict]",
         "  export-minigame --project <dir> --platform <wechat|...|honor|all> [--app-id <id>] [--package-name <pkg>] [--orientation landscape|portrait] [--version-name 1.0.0] [--version-code 1] [--rpk-sign debug|release] [--rpk-cert <pem>] [--rpk-key <pem>] [--remote-url <https://cdn.example.com/v1>] [--use-saved-profile] [--out <dir>]",
+        "  export-web-h5 --project <dir> [--channel standard|itch|poki|discord|telegram] [--compression br-gz|br|gz|none] [--scale-mode responsive|fit-landscape|fit-portrait] [--orientation auto|landscape|portrait] [--max-dpr 2] [--title <Title>] [--zip|--no-zip] [--use-saved-profile] [--out <dir>]",
         "  quickgame-cert --project <dir> [--cn <CommonName>] [--org <Studio>] [--country CN] [--years 25] [--overwrite]",
         "  open-devtools --project <dir> --platform <wechat|...|honor|ohos> [--target-dir <dir>] [--ide <exePath>] [--dry-run]",
         "  audit-minigame --project <dir> [--platform wechat] [--out <exportDir>] [--fail-on-error]",
@@ -4094,6 +4100,76 @@ function cmdExportMiniGame(flags, positionals) {
   return summary;
 }
 
+function runExportWebH5(projectDir, flags = {}) {
+  const resolvedProjectDir = path.resolve(projectDir);
+  const saved = loadProjectExportProfiles(resolvedProjectDir).profiles.webH5 || {};
+  const useSaved = flags["use-saved-profile"] === true || flags["use-saved-profile"] === "true";
+  const channel = String(flags.channel || (useSaved ? saved.channel : "") || "standard").trim().toLowerCase();
+  const compression =
+    typeof flags.compression === "string" && flags.compression.trim()
+      ? flags.compression.trim()
+      : useSaved && saved.compression
+        ? String(saved.compression)
+        : undefined;
+  const scaleMode = String(flags["scale-mode"] || (useSaved ? saved.scaleMode : "") || "responsive").trim();
+  const orientation = String(flags.orientation || (useSaved ? saved.orientation : "") || "auto").trim();
+  const maxDpr =
+    flags["max-dpr"] !== undefined
+      ? Number(flags["max-dpr"])
+      : useSaved && saved.maxDpr !== undefined
+        ? Number(saved.maxDpr)
+        : 2.0;
+  const outputDir =
+    typeof flags.out === "string" && flags.out.trim()
+      ? flags.out.trim()
+      : useSaved && saved.outDir
+        ? String(saved.outDir)
+        : "";
+  const title =
+    typeof flags.title === "string" && flags.title.trim()
+      ? flags.title.trim()
+      : useSaved && saved.title
+        ? String(saved.title)
+        : "";
+  const zip =
+    flags["no-zip"] === true || flags["no-zip"] === "true"
+      ? false
+      : flags.zip === true || flags.zip === "true"
+        ? true
+        : useSaved && saved.buildZip !== undefined
+          ? Boolean(saved.buildZip)
+          : undefined;
+  const brotliQuality = flags["brotli-quality"] !== undefined ? Number(flags["brotli-quality"]) : undefined;
+
+  const result = packageWebH5({
+    root: repoRoot,
+    projectDir: resolvedProjectDir,
+    channel,
+    compression,
+    scaleMode,
+    orientation,
+    maxDpr,
+    outputDir: outputDir || undefined,
+    title: title || undefined,
+    zip,
+    includeUncompressed: flags["include-uncompressed"] === true || flags["include-uncompressed"] === "true",
+    brotliQuality,
+  });
+  return {
+    ...result,
+    command: "export-web-h5",
+  };
+}
+
+function cmdExportWebH5(flags) {
+  const projectDir = path.resolve(String(flags.project || process.cwd()));
+  const summary = runExportWebH5(projectDir, flags);
+  if (!flags.silent) {
+    console.log(JSON.stringify(summary, null, 2));
+  }
+  return summary;
+}
+
 function cmdQuickGameCert(flags) {
   const projectDir = path.resolve(String(flags.project || process.cwd()));
   const res = generateQuickGameReleaseSigningFiles({
@@ -4171,6 +4247,7 @@ module.exports = {
   runPrepareIos,
   runPrepareOhos,
   runExportMiniGame,
+  runExportWebH5,
   cmdQuickGameCert,
   cmdOpenDevTools,
   cmdAuditMiniGame,

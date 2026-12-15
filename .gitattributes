@@ -2,6 +2,26 @@ third_party/godot-cpp-patches/*.patch text eol=lf
 third_party/godot-cpp-patches/*.json text eol=lf
 third_party/godot-engine-patches/*.patch text eol=lf
 third_party/godot-engine-patches/*.json text eol=lf
-js-core/generated/** text eol=lf
-native/godottsx_runtime/generated/** text eol=lf
-mini-game-host/shared-sdk/generated/** text eol=lf
+js-core/generated/** text eol=lf linguist-generated=true
+native/godottsx_runtime/generated/** text eol=lf linguist-generated=true
+mini-game-host/shared-sdk/generated/** text eol=lf linguist-generated=true
+
+# GitHub Linguist: exclude auto-generated bindings, compiled outputs, vendored libraries & test/benchmark harnesses
+dist/** linguist-generated=true
+godot-js-bridge-demo/native-js/** linguist-generated=true
+native/godottsx_runtime/**/*.inc linguist-generated=true
+*.d.ts linguist-generated=true
+
+third_party/** linguist-vendored
+native/godottsx_runtime/third_party/** linguist-vendored
+projects/basketball-comparison/** linguist-vendored
+api-fixtures/** linguist-vendored
+tests/** linguist-vendored
+godot-js-bridge-demo/tests/** linguist-vendored
+tools/windows-v8-*/** linguist-vendored
+tools/cross-platform-public-gdextension/** linguist-vendored
+
+# Classify C++20 headers under native runtime & HarmonyOS host cleanly as C++
+native/godottsx_runtime/**/*.h linguist-language=C++
+native/godottsx_hotupdate_vm/**/*.h linguist-language=C++
+ohos-host/**/*.h linguist-language=C++

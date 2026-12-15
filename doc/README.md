@@ -32,7 +32,7 @@ flowchart LR
 | **调试** | [05. 断点调试与热重载（HMR）](./zhcn/05_debugging_and_hmr.md) | VS Code `F5` 启动/附加断点、`GodotTSX Studio` 编辑器面板、Android USB 联调与保状态 HMR |
 | **进阶** | [06. 性能优化、`defineStruct` 与 `ts2cpp`](./zhcn/06_performance_and_aot.md) | 局部向量逃逸优化、`defineStruct` 连续内存 API、`ts2cpp` 纯数值编译边界与同场景 C# 基准对照 |
 | **进阶** | [07. 多线程与零拷贝并发](./zhcn/07_multithreading.md) | `parallelFor` 同帧并行、`runTaskAsync` 异步计算、`WorkerPool` 多虚拟机池与线程安全规范 |
-| **交付** | [08. 多平台打包、裁剪与热更新](./zhcn/08_build_and_hotupdate.md) | 独立构建与发布中心、桌面/Android/iOS/HarmonyOS NEXT 与国内 13 大小游戏/快游戏（`.rpk`）导出、包体贴图体检与双核热更 |
+| **交付** | [08. 多平台打包、裁剪与热更新](./zhcn/08_build_and_hotupdate.md) | 独立构建与发布中心、桌面/Android/iOS/HarmonyOS NEXT、海外 WebGL2 H5（5 大容器）与国内 13 大小游戏/快游戏（`.rpk`）导出、包体贴图体检与双核热更 |
 | **参考** | [09. 常见问题（FAQ）与 CLI 命令参考](./zhcn/09_faq_and_cli.md) | 高频疑难排障解答、引擎包与 PCK 资源包体积说明、`godottsx-cli` 全量参数速查表 |
 | **深入** | [10. `TS2CPP v2` 业务类与跨模块机器码编译规范](./zhcn/10_ts2cpp_v2_gdclass_guide.md) | `@gdclass` 与跨文件辅助类自动直编 C++20 机器码语法边界、裸 `ptrcall` 槽与链接器地址洗牌、动态语法审计报告改写指南 |
 
