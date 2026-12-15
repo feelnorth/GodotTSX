@@ -378,7 +378,7 @@ Complete tutorials and references are available in both **English** ([`doc/en/RE
 | **03. [Components, Inspector Exports & Signals](./doc/en/03_component_and_lifecycle.md)** | `@gdclass` lifecycle hooks, `@gdexport` hints, `@gdsignal`, and `@gdtool` editor extensions |
 | **04. [Godot API Interop & Ecosystem](./doc/en/04_godot_interop.md)** | Naming conventions, immutable math value types, memory ownership & `npm` boundaries |
 | **05. [Breakpoint Debugging & Hot Module Replacement](./doc/en/05_debugging_and_hmr.md)** | VS Code `F5` launch/attach, `GodotTSX Studio` debugger, Android USB debugging & stateful HMR |
-| **06. [Performance, `defineStruct` & `ts2cpp` AOT](./doc/en/06_performance_and_aot.md)** | Escape analysis, `defineStruct` contiguous views, `ts2cpp` kernel rules & C# benchmark comparison |
+| **06. [Performance, `defineStruct` & `ts2cpp` AOT](./doc/en/06_performance_and_aot.md)** | Escape analysis, `defineStruct` contiguous views, `ts2cpp` kernel rules |
 | **07. [Multithreading & Zero-Copy Concurrency](./doc/en/07_multithreading.md)** | `parallelFor`, `runTaskAsync`, `WorkerPool.run`, `SharedArrayBuffer` & `AbortController` |
 | **08. [Multi-Platform Packaging, Trimming & Hot-Update](./doc/en/08_build_and_hotupdate.md)** | Standalone Build Center, Desktop/Mobile/HarmonyOS NEXT, 13 Mini-Games/`.rpk`, PCK auditor & `HotUpdate` |
 | **09. [FAQ & CLI Command Reference](./doc/en/09_faq_and_cli.md)** | Troubleshooting, `.wasm.br` vs `.pck` size guide & complete `godottsx-cli` reference |

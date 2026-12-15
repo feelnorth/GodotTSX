@@ -326,7 +326,7 @@ GodotTSX Studio (底部停靠栏 & 独立构建与全平台发布中心大窗)
 | **03. [组件声明、属性导出与信号](./doc/zhcn/03_component_and_lifecycle.md)** | `@gdclass` 生命周期、`@gdexport` 全类型注解、`@gdsignal` 与 `@gdtool` 编辑器扩展 |
 | **04. [Godot API 互操作与生态](./doc/zhcn/04_godot_interop.md)** | 类与单例命名映射、内置数学值类型、跨语言内存安全规则与第三方库边界 |
 | **05. [断点调试与热重载（HMR）](./doc/zhcn/05_debugging_and_hmr.md)** | VS Code `F5` 启动/附加调试、编辑器内置调试器、Android 真机联调与保状态 HMR |
-| **06. [性能优化、`defineStruct` 与 `ts2cpp`](./doc/zhcn/06_performance_and_aot.md)** | 零 GC 向量逃逸优化、`defineStruct` 连续内存视图、`ts2cpp` 语法边界与实测基准参考 |
+| **06. [性能优化、`defineStruct` 与 `ts2cpp`](./doc/zhcn/06_performance_and_aot.md)** | 零 GC 向量逃逸优化、`defineStruct` 连续内存视图、`ts2cpp` 语法边界 |
 | **07. [多线程与零拷贝并发](./doc/zhcn/07_multithreading.md)** | `parallelFor`、`runTaskAsync` 与 `WorkerPool.run` 并发选型、零拷贝传输与取消控制 |
 | **08. [多平台打包、裁剪与热更新](./doc/zhcn/08_build_and_hotupdate.md)** | 独立发布中心、桌面/移动/鸿蒙与 13 大小游戏/`.rpk` 导出、包体贴图体检与双核热更 |
 | **09. [常见问题（FAQ）与 CLI 命令参考](./doc/zhcn/09_faq_and_cli.md)** | 高频疑难排障解答、引擎包与 PCK 资源包体积说明与 `godottsx-cli` 全子命令参数表 |

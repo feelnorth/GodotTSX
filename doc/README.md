@@ -30,7 +30,7 @@ flowchart LR
 | **基础** | [03. 组件声明、属性导出与信号](./zhcn/03_component_and_lifecycle.md) | `GodotBehaviour<T>` 生命周期、`@gdexport` 全类型导出、`@gdsignal` 与 `@gdtool` 编辑器扩展 |
 | **基础** | [04. Godot API 互操作与生态](./zhcn/04_godot_interop.md) | 原生类与单例命名规则、数学值类型运算、`RefCounted` / `Node` 内存生命周期与 `npm` 库边界 |
 | **调试** | [05. 断点调试与热重载（HMR）](./zhcn/05_debugging_and_hmr.md) | VS Code `F5` 启动/附加断点、`GodotTSX Studio` 编辑器面板、Android USB 联调与保状态 HMR |
-| **进阶** | [06. 性能优化、`defineStruct` 与 `ts2cpp`](./zhcn/06_performance_and_aot.md) | 局部向量逃逸优化、`defineStruct` 连续内存 API、`ts2cpp` 纯数值编译边界与同场景 C# 基准对照 |
+| **进阶** | [06. 性能优化、`defineStruct` 与 `ts2cpp`](./zhcn/06_performance_and_aot.md) | 局部向量逃逸优化、`defineStruct` 连续内存 API、`ts2cpp` 纯数值编译边界 |
 | **进阶** | [07. 多线程与零拷贝并发](./zhcn/07_multithreading.md) | `parallelFor` 同帧并行、`runTaskAsync` 异步计算、`WorkerPool` 多虚拟机池与线程安全规范 |
 | **交付** | [08. 多平台打包、裁剪与热更新](./zhcn/08_build_and_hotupdate.md) | 独立构建与发布中心、桌面/Android/iOS/HarmonyOS NEXT、海外 WebGL2 H5（5 大容器）与国内 13 大小游戏/快游戏（`.rpk`）导出、包体贴图体检与双核热更 |
 | **参考** | [09. 常见问题（FAQ）与 CLI 命令参考](./zhcn/09_faq_and_cli.md) | 高频疑难排障解答、引擎包与 PCK 资源包体积说明、`godottsx-cli` 全量参数速查表 |
