@@ -644,7 +644,8 @@
       const lo = objLo >>> 0;
       const hi = objHi >>> 0;
       const objectHandle = hi <= 0x1fffff ? (hi * 4294967296 + lo) : ((BigInt(hi) << 32n) | BigInt(lo));
-      const nativeObj = activeBehaviourBridge.wrapTypedObject(objClassId >>> 0, objectHandle);
+      const rawObj = activeBehaviourBridge.wrapTypedObject(objClassId >>> 0, objectHandle);
+      const nativeObj = wrapHandleAsTypedObject(rawObj);
       if (
         typeof activeBehaviourHost.registerVerifiedNativeInstance === "function" &&
         typeof activeBehaviourHost.dispatchVerifiedNativeLifecycle === "function"
@@ -762,6 +763,84 @@
     return 0;
   });
 
+  let activeTypedApi = null;
+  let activeClassCtorById = null;
+  let activeParentClassIds = null;
+
+  function resolveTypedClassCtorById(classId, fallbackCtor) {
+    const id = Number(classId) >>> 0;
+    if (!activeClassCtorById || id === 0) {
+      return fallbackCtor || null;
+    }
+    let cursor = id;
+    for (let depth = 0; depth < 24 && cursor > 0; depth += 1) {
+      const candidate = activeClassCtorById.get(cursor);
+      if (candidate) {
+        if (!fallbackCtor || candidate === fallbackCtor || candidate.prototype instanceof fallbackCtor) {
+          return candidate;
+        }
+        return fallbackCtor;
+      }
+      cursor = activeParentClassIds ? (Number(activeParentClassIds[cursor] || 0) >>> 0) : 0;
+    }
+    return fallbackCtor || null;
+  }
+
+  function wrapHandleAsTypedObject(rawHandle) {
+    if (!rawHandle || !activeTypedApi || !activeClassCtorById) {
+      return rawHandle;
+    }
+    const ctor = resolveTypedClassCtorById(rawHandle.classId, null);
+    if (!ctor) {
+      return rawHandle;
+    }
+    try {
+      return activeTypedApi.wrapObject(ctor, rawHandle);
+    } catch {
+      return rawHandle;
+    }
+  }
+
+  function installTypedObjectClassResolver(bridge) {
+    activeTypedApi = null;
+    activeClassCtorById = null;
+    activeParentClassIds = null;
+    try {
+      const godotSdk = root.__godottsxLoadPuertsMiniGameModule("godottsx/godot");
+      if (!godotSdk || typeof godotSdk.GodotTypedApi !== "function") {
+        return;
+      }
+      const ctorMap = new Map();
+      const keys = Object.keys(godotSdk);
+      for (let i = 0; i < keys.length; i += 1) {
+        const exp = godotSdk[keys[i]];
+        if (typeof exp === "function" && typeof exp.typedClassId === "number" && exp.typedClassId > 0) {
+          ctorMap.set(exp.typedClassId >>> 0, exp);
+        }
+      }
+      const model = bridge && bridge.typedObjectModel ? bridge.typedObjectModel : null;
+      let parents = model && model.parentClassIds ? model.parentClassIds : null;
+      if (!parents && model && model.classes) {
+        parents = {};
+        const names = Object.keys(model.classes);
+        for (let i = 0; i < names.length; i += 1) {
+          const entry = model.classes[names[i]];
+          const pName = entry && typeof entry.inherits === "string" ? entry.inherits : "";
+          const pEntry = pName ? model.classes[pName] : null;
+          if (entry && entry.classId > 0 && pEntry && pEntry.classId > 0) {
+            parents[entry.classId >>> 0] = pEntry.classId >>> 0;
+          }
+        }
+      }
+      activeClassCtorById = ctorMap;
+      activeParentClassIds = parents;
+      activeTypedApi = new godotSdk.GodotTypedApi(bridge);
+      mirrorGlobal("__godottsxResolveTypedClassCtor", resolveTypedClassCtorById);
+    } catch {
+      // Fall back to raw TypedAbiObjectHandle if SDK cannot be loaded.
+    }
+  }
+
   function ensureMiniGameBehaviourHost(bridge) {
     if (!bridge || Number(bridge.runtimeId) <= 0) {
       return null;
@@ -771,6 +850,7 @@
       return activeBehaviourHost;
     }
     installWebFastInputHost(bridge);
+    installTypedObjectClassResolver(bridge);
     const entryModule = root.__godottsxLoadPuertsMiniGameModule("entry");
     if (!entryModule || typeof entryModule.createGodotJsBehaviourHost !== "function") {
       throw new Error("小游戏业务入口模块缺少 createGodotJsBehaviourHost 导出。");
@@ -824,7 +904,7 @@
       Number(typedObjectHandle) > 0 &&
       typeof bridge.wrapTypedObject === "function"
     ) {
-      return bridge.wrapTypedObject(Number(typedClassId || 0) >>> 0, typedObjectHandle);
+      return wrapHandleAsTypedObject(bridge.wrapTypedObject(Number(typedClassId || 0) >>> 0, typedObjectHandle));
     }
     const hydrated = {};
     const keys = Object.keys(value);

@@ -100,6 +100,8 @@ function buildMiniGameJsResources(options = {}) {
     const slimContext = installGodotTSXGodotSdkModules(root, outputDir, resources, {
       bindingProfile,
       slimMiniGameGeneratedSdk: options.slimMiniGameGeneratedSdk === true,
+      sourceDir,
+      projectDir: options.projectDir || (path.basename(sourceDir) === "bundle" ? path.dirname(sourceDir) : ""),
     });
     if (resources.length === 0) {
       const prefix = commercial ? "商业小游戏" : "小游戏";
@@ -288,6 +290,10 @@ function copyJavaScriptResources(root, sourceDir, outputDir, options = {}) {
       continue;
     }
     const relative = path.relative(sourceDir, filePath).replace(/\\/g, "/");
+    // 跳过源 bundle 目录中已预拷贝的 GodotTSX SDK 副本，避免 12MB godot.full.generated.js 破坏下游按需裁剪
+    if (relative.startsWith("godottsx/") || relative.startsWith("node_modules/godottsx/")) {
+      continue;
+    }
     const targetRelative = relative.endsWith(".js") ? relative : `${relative}.js`;
     const target = path.join(outputDir, targetRelative);
     assertInside(target, outputDir);
@@ -312,7 +318,10 @@ function copyJavaScriptResources(root, sourceDir, outputDir, options = {}) {
 function installGodotTSXGodotSdkModules(root, outputDir, resources, options = {}) {
   const bindingProfile = resolveBindingProfile(options.bindingProfile);
   const slimContext = options.slimMiniGameGeneratedSdk === true
-    ? createMiniGameGeneratedSdkSlimContext(root, outputDir, resources)
+    ? createMiniGameGeneratedSdkSlimContext(root, outputDir, resources, {
+      sourceDir: options.sourceDir,
+      projectDir: options.projectDir,
+    })
     : null;
   const ts = require(path.join(root, "node_modules", "typescript"));
   const runtimeModules = discoverSdkRuntimeModules(root, ts, "index");
@@ -961,11 +970,34 @@ function createMiniGameGeneratedSdkSlimContext(root, outputDir, userResources, e
     for (const match of content.matchAll(/\b[A-Za-z_$][A-Za-z0-9_$]*\b/g)) {
       referencedIdentifiers.add(match[0]);
     }
+    // 识别 listenSignal(target, "signal_name", ...) 字符串信号名，保留对应的 Typed ABI v2 connect<Pascal>/disconnect<Pascal>
+    for (const sigMatch of content.matchAll(/\blistenSignal\s*(?:<[^>]*>)?\s*\([^,]+,\s*["'`]([a-z0-9_]+)["'`]/g)) {
+      const pascal = sigMatch[1].replace(/(^|_)([a-z0-9])/g, (_, __, ch) => ch.toUpperCase());
+      if (pascal) {
+        referencedIdentifiers.add(`connect${pascal}`);
+        referencedIdentifiers.add(`disconnect${pascal}`);
+      }
+    }
   };
 
   const behaviourRuntimePath = path.join(root, "js-core", "behaviour-runtime.ts");
   if (fs.existsSync(behaviourRuntimePath)) {
     scanContentIdentifiers(fs.readFileSync(behaviourRuntimePath, "utf8"));
+  }
+  // 同步扫描工程原始 .ts 源码，避免 TypeScript 编译擦除纯类型导入（如 @gdnode 标注的 Timer / Area3D / PathFollow3D）被误裁剪
+  const tsScanRoot =
+    (extraOptions && extraOptions.projectDir && fs.existsSync(extraOptions.projectDir)
+      ? extraOptions.projectDir
+      : extraOptions && extraOptions.sourceDir && fs.existsSync(extraOptions.sourceDir)
+        ? extraOptions.sourceDir
+        : "");
+  if (tsScanRoot) {
+    const { scanAllProjectTsFiles } = require("../godottsx-script-metadata/project-typescript.cjs");
+    for (const tsFile of scanAllProjectTsFiles(tsScanRoot)) {
+      if (tsFile && tsFile.absPath && fs.existsSync(tsFile.absPath)) {
+        scanContentIdentifiers(fs.readFileSync(tsFile.absPath, "utf8"));
+      }
+    }
   }
   for (const relativePath of userResources) {
     const filePath = path.isAbsolute(relativePath) ? relativePath : path.join(outputDir, relativePath);

@@ -392,7 +392,7 @@ function getRawNodeInstanceIdString(rawNode: Record<string, any> | null): string
   }
   for (const k of ["typedObjectHandle", "objectHandle", "handle"]) {
     const v = rawNode[k];
-    if (typeof v === "number" || (typeof v === "string" && v.length > 0)) return String(v);
+    if (typeof v === "number" || typeof v === "bigint" || (typeof v === "string" && v.length > 0)) return String(v);
   }
   return "";
 }
@@ -404,6 +404,50 @@ function resolveOwningBehaviourHost(context: unknown): GodotJsBehaviourHost | un
     if (bound) return bound;
   }
   return latestActiveBehaviourHost;
+}
+
+const customSignalRegistry = new Map<string, Map<string, Set<(...args: unknown[]) => void>>>();
+
+function registerCustomSignalListener(
+  objectId: string,
+  signalName: string,
+  callback: (...args: unknown[]) => void,
+): () => void {
+  let bySignal = customSignalRegistry.get(objectId);
+  if (!bySignal) {
+    bySignal = new Map();
+    customSignalRegistry.set(objectId, bySignal);
+  }
+  let listeners = bySignal.get(signalName);
+  if (!listeners) {
+    listeners = new Set();
+    bySignal.set(signalName, listeners);
+  }
+  listeners.add(callback);
+  let removed = false;
+  return () => {
+    if (removed) return;
+    removed = true;
+    const map = customSignalRegistry.get(objectId);
+    const set = map?.get(signalName);
+    if (set) {
+      set.delete(callback);
+      if (set.size === 0) map!.delete(signalName);
+      if (map!.size === 0) customSignalRegistry.delete(objectId);
+    }
+  };
+}
+
+function dispatchCustomSignalListeners(
+  objectId: string,
+  signalName: string,
+  args: readonly unknown[],
+): void {
+  const listeners = customSignalRegistry.get(objectId)?.get(signalName);
+  if (!listeners || listeners.size === 0) return;
+  for (const cb of [...listeners]) {
+    cb(...args);
+  }
 }
 
 function registerBehaviourCleanup(instance: object, cleanup: () => void): void {
@@ -514,23 +558,54 @@ export class GodotBehaviour<
       connect?: (sig: string, cb: (...a: unknown[]) => void) => unknown;
       disconnect?: (sig: string, cb: (...a: unknown[]) => void) => unknown;
     } | null | undefined;
-    if (!rawTarget || typeof rawTarget.connect !== "function") {
+    const wrapped = (...args: unknown[]) => callback(...(args as TArgs));
+    if (rawTarget && typeof rawTarget.connect === "function") {
+      rawTarget.connect(signalName, wrapped);
+      let disconnected = false;
+      const off = () => {
+        if (disconnected) return;
+        disconnected = true;
+        if (typeof rawTarget.disconnect === "function") {
+          try {
+            rawTarget.disconnect(signalName, wrapped);
+          } catch {
+            // target may already be freed
+          }
+        }
+      };
+      registerBehaviourCleanup(this, off);
+      return off;
+    }
+    // Web / 小游戏 Typed ABI v2：优先走强类型生成的 connect<PascalSignal>() 方法（如 connectTimeout / connectBodyEntered）
+    if (target && typeof target === "object") {
+      const pascal = String(signalName).replace(/(^|_)([a-z0-9])/g, (_, __, ch: string) => ch.toUpperCase());
+      const typedTarget = target as Record<string, unknown>;
+      const typedConnect = typedTarget[`connect${pascal}`];
+      if (typeof typedConnect === "function") {
+        (typedConnect as (cb: (...a: unknown[]) => void) => unknown).call(target, wrapped);
+        let disconnected = false;
+        const off = () => {
+          if (disconnected) return;
+          disconnected = true;
+          const typedDisconnect = typedTarget[`disconnect${pascal}`];
+          if (typeof typedDisconnect === "function") {
+            try {
+              (typedDisconnect as (cb: (...a: unknown[]) => void) => unknown).call(target, wrapped);
+            } catch {
+              // target may already be freed
+            }
+          }
+        };
+        registerBehaviourCleanup(this, off);
+        return off;
+      }
+    }
+    // 自定义 @gdsignal 跨脚本信号回退总线（面向未暴露通用 connect(str, cb) 的 Typed ABI v2 后端）
+    const idKey = getRawNodeInstanceIdString(unwrapRawGodotNode(target));
+    if (!idKey) {
       return () => {};
     }
-    const wrapped = (...args: unknown[]) => callback(...(args as TArgs));
-    rawTarget.connect(signalName, wrapped);
-    let disconnected = false;
-    const off = () => {
-      if (disconnected) return;
-      disconnected = true;
-      if (typeof rawTarget.disconnect === "function") {
-        try {
-          rawTarget.disconnect(signalName, wrapped);
-        } catch {
-          // target may already be freed
-        }
-      }
-    };
+    const off = registerCustomSignalListener(idKey, signalName, wrapped);
     registerBehaviourCleanup(this, off);
     return off;
   }
@@ -538,6 +613,7 @@ export class GodotBehaviour<
   protected emitSignal<K extends keyof TSignals & string>(signalName: K, ...args: TSignals[K]): void;
   protected emitSignal(signalName: string, ...args: readonly unknown[]): void;
   protected emitSignal(signalName: string, ...args: readonly unknown[]): void {
+    const idKey = getRawNodeInstanceIdString(unwrapRawGodotNode(this.node));
     const target = (this.node as unknown as {
       emitSignal?: (name: string, ...rest: unknown[]) => unknown;
       call?: (method: string, args?: unknown[]) => unknown;
@@ -545,18 +621,15 @@ export class GodotBehaviour<
     });
     if (target && typeof target.emitSignal === "function") {
       target.emitSignal(signalName, ...args);
-      return;
-    }
-    if (target && target.nativeObject && typeof target.nativeObject.emitSignal === "function") {
+    } else if (target && target.nativeObject && typeof target.nativeObject.emitSignal === "function") {
       target.nativeObject.emitSignal(signalName, ...args);
-      return;
-    }
-    if (target && target.nativeObject && typeof target.nativeObject.call === "function") {
+    } else if (target && target.nativeObject && typeof target.nativeObject.call === "function") {
       target.nativeObject.call("emit_signal", signalName, ...args);
-      return;
-    }
-    if (target && typeof target.call === "function") {
+    } else if (target && typeof target.call === "function") {
       void target.call("emit_signal", [signalName, ...args]);
+    }
+    if (idKey) {
+      dispatchCustomSignalListeners(idKey, signalName, args);
     }
   }
 }

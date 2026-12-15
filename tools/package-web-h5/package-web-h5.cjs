@@ -389,6 +389,7 @@ function packageWebH5(options = {}) {
 
     tsBuildInfo = buildMiniGameJsResources({
       root: frameworkRoot,
+      projectDir,
       sourceDir: resourceSourceDir,
       outputDir: jsResDir,
       commercial: true,

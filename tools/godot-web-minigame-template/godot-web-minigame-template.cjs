@@ -2413,7 +2413,7 @@ function patchGodotCanvasTargetResolver(source) {
     return source;
   }
   const pattern =
-    /var findEventTarget=target=>\{target=maybeCStringToJsString\(target\);var domElement=specialHTMLTargets\[target\]\|\|globalThis\.document\?\.querySelector\(target\);return domElement\};/;
+    /var findEventTarget=target=>\{target=maybeCStringToJsString\(target\);var domElement=specialHTMLTargets\[target\]\|\|(?:globalThis\.document\?\.querySelector\(target\)|\(typeof document!="undefined"\?document\.querySelector\(target\):null\));return domElement\};/;
   const replacement =
     "var findEventTarget=target=>__godottsxResolveGodotCanvasTarget(target,maybeCStringToJsString,specialHTMLTargets);";
   const patched = source.replace(pattern, replacement);

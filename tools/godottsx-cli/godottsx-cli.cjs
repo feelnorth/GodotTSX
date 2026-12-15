@@ -676,6 +676,7 @@ function resolveTypeScriptCompiler(projectDir) {
 
 const REQUIRED_WEB_EXPORT_EXCLUDES = Object.freeze([
   "build/**",
+  "export_templates/**",
   "libs/godottsx/**",
   "bundle/**",
   "*.d.ts",
@@ -692,6 +693,17 @@ function ensureCleanWebExportPresetExcludeFilters(projectDir) {
     // 若是新建的 Godot 项目（存在 project.godot），自动生成干净的默认 Web 导出预设（开启移动端 ETC2/ASTC + 排除开发期 .d.ts/libs）
     if (!fs.existsSync(path.join(projectDir, "project.godot"))) {
       return { updated: false, created: false };
+    }
+    // 若仓库内置静态单 Wasm 导出模板（支持 WebGL2 H5 与微信/抖音单 Wasm 小游戏），自动同步并指向该模板
+    const staticWebTplSrc = path.join(repoRoot, "godot-js-bridge-demo", "export_templates", "web_nothreads_release.zip");
+    const useStaticWebTpl = fs.existsSync(staticWebTplSrc);
+    if (useStaticWebTpl) {
+      const dstTplDir = path.join(projectDir, "export_templates");
+      fs.mkdirSync(dstTplDir, { recursive: true });
+      const dstTplPath = path.join(dstTplDir, "web_nothreads_release.zip");
+      if (!fs.existsSync(dstTplPath)) {
+        fs.copyFileSync(staticWebTplSrc, dstTplPath);
+      }
     }
     const starterPreset = [
       "[preset.0]",
@@ -713,8 +725,10 @@ function ensureCleanWebExportPresetExcludeFilters(projectDir) {
       "[preset.0.options]",
       "",
       'custom_template/debug=""',
-      'custom_template/release=""',
-      "variant/extensions_support=true",
+      useStaticWebTpl
+        ? 'custom_template/release="res://export_templates/web_nothreads_release.zip"'
+        : 'custom_template/release=""',
+      useStaticWebTpl ? "variant/extensions_support=false" : "variant/extensions_support=true",
       "variant/thread_support=false",
       "vram_texture_compression/for_desktop=true",
       "vram_texture_compression/for_mobile=true",
@@ -815,7 +829,7 @@ function ensureStarterMiniGameProjectConfig(projectDir) {
       targetType: "Main",
       expectedResult: "ok",
     },
-    resourceSourceDir: ".",
+    resourceSourceDir: "bundle",
     webBuildDir: "build/web",
     orientation: "landscape",
     platforms: {
@@ -3991,6 +4005,50 @@ function runExportMiniGame(projectDir, flags = {}, positionals = []) {
   }
   const useSavedProfile = flags["use-saved-profile"] === true || flags["use-saved-profile"] === "true";
   const savedProfilesDoc = useSavedProfile ? loadProjectExportProfiles(resolvedProjectDir).profiles : null;
+
+  // 若用户通过 Godot 编辑器或命令行直接导出了 build/web/{index.js,index.wasm,index.pck}，
+  // 且尚未生成 godottsx.web-export.json，则按当前工程的 godottsx.minigame.json 自动补齐同工程导出元数据（已存在则保留原文件，确保跨工程防混用校验不退化）。
+  try {
+    const { loadMiniGameProjectConfig } = require("../minigame-project-config/minigame-project-config.cjs");
+    const probeEnv = { ...process.env, GODOTTSX_GODOT_PROJECT_PATH: resolvedProjectDir };
+    delete probeEnv.GODOTTSX_MINIGAME_CONFIG;
+    const probeCfg = loadMiniGameProjectConfig({
+      frameworkRoot: repoRoot,
+      platform: targets[0] || "wechat",
+      env: probeEnv,
+    });
+    const metaPath = path.join(probeCfg.webBuildDir, "godottsx.web-export.json");
+    if (
+      !fs.existsSync(metaPath) &&
+      fs.existsSync(path.join(probeCfg.webBuildDir, "index.js")) &&
+      fs.existsSync(path.join(probeCfg.webBuildDir, "index.wasm")) &&
+      fs.existsSync(path.join(probeCfg.webBuildDir, "index.pck"))
+    ) {
+      fs.writeFileSync(
+        metaPath,
+        JSON.stringify(
+          {
+            generatedBy: "godottsx-cli:export-minigame",
+            exportedAt: new Date().toISOString(),
+            projectId: probeCfg.projectId,
+            projectConfigSha256: probeCfg.projectConfigSha256,
+            profile: probeCfg.profileName,
+            mainScene: probeCfg.mainScene,
+            template: {
+              kind: "web_minigame",
+              godotVersion: "4.6.2",
+              rendererProfile: "gl_compatibility_minigame",
+            },
+          },
+          null,
+          2,
+        ) + "\n",
+        "utf8",
+      );
+    }
+  } catch {
+    // 交给下游小游戏打包器按原有严格校验报错
+  }
 
   const results = [];
   for (const target of targets) {

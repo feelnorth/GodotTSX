@@ -96,10 +96,24 @@ function createCompactTypedObjectModel(rawModel, options = {}) {
     }
     compactClasses[className] = compactEntry;
   }
+  const parentClassIds = {};
+  for (const [, entry] of Object.entries(sourceClasses)) {
+    if (!entry || typeof entry !== "object") {
+      continue;
+    }
+    const childId = Number(entry.classId) >>> 0;
+    const parentName = typeof entry.inherits === "string" ? entry.inherits : "";
+    const parentEntry = parentName ? sourceClasses[parentName] : null;
+    const parentId = parentEntry ? Number(parentEntry.classId) >>> 0 : 0;
+    if (childId > 0 && parentId > 0 && parentId !== childId) {
+      parentClassIds[childId] = parentId;
+    }
+  }
   return {
     schemaVersion: rawModel && rawModel.schemaVersion ? rawModel.schemaVersion : 1,
     runtimeCompact: true,
     classes: compactClasses,
+    parentClassIds,
   };
 }
 

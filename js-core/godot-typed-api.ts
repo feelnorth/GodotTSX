@@ -1453,11 +1453,25 @@ export function wrapTypedGodotObject<T extends TypedGodotObject>(
     }
   }
   const runtimeCtor = ctor as unknown as Function;
+  if (value === null || value === undefined) {
+    return null as unknown as T;
+  }
   if (value instanceof runtimeCtor) {
     return value as T;
   }
   if (isNativeTypedGodotObject(value)) {
-    return constructTypedGodotObject(ctor, value);
+    const resolver = (globalThis as {
+      __godottsxResolveTypedClassCtor?: (
+        classId: number,
+        fallbackCtor: TypedGodotObjectConstructor<TypedGodotObject>,
+      ) => TypedGodotObjectConstructor<TypedGodotObject>;
+    }).__godottsxResolveTypedClassCtor;
+    const actualClassId = Number((value as { classId?: unknown }).classId) >>> 0;
+    const targetCtor =
+      actualClassId > 0 && typeof resolver === "function"
+        ? (resolver(actualClassId, ctor) as TypedGodotObjectConstructor<T>)
+        : ctor;
+    return constructTypedGodotObject(targetCtor, value);
   }
   throw new Error(`JSB_TYPE_MISMATCH: typed result cannot be wrapped as class ${ctor.typedClassId}.`);
 }
