@@ -25,7 +25,7 @@ const sealStem = path.join(root, ".generated-checks/windows-v8-call-storage-vali
 const formalDirectory = path.join(root, ".generated-checks/windows-v8-canonical-commercial/mechanism-runs");
 const admission = require("./helpers/v8-validation-host.cjs").inspectCurrentValidationHost();
 const host = admission.commonHost.realPath;
-const sdkRoot = path.join(root, "godot-js-bridge-demo/native-js/basketball");
+const sdkRoot = path.join(root, "godot-js-bridge-demo/native-js/runtime-probe");
 const helper = path.join(__dirname, "helpers/run-bounded-godot-diagnostic.ps1");
 const expected = {
   release: "e2a565b3f8594275c74142342ebc694328eb8c66aa908d3bd704974a5dc01bb5",

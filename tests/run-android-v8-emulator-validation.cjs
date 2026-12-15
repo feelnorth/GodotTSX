@@ -2,10 +2,8 @@
 "use strict";
 
 // 官方原版 Godot 4.6.2-stable 下 Android V8 公开 GDExtension 模拟器实机端到端验证：
-// 1. compact 与 speed 双模式 APK 安装启动、V8 Runtime 健康度、原生绑定自检、
-//    6 脚本类 × 450 动态槽位扩容（256 -> 1024）、reload_bundle 热重载与零泄漏退出；
-// 2. 3D 篮球实际项目场景（basketball_demo.tscn：FBX 球场/篮架 + TS JSGameManager / JSBallBehaviour）
-//    实机渲染截图、触控投篮物理发射、运行期热重载与完整销毁零泄漏对账。
+// compact 与 speed 双模式 APK 安装启动、V8 Runtime 健康度、原生绑定自检、
+// 6 脚本类 × 450 动态槽位扩容（256 -> 1024）、reload_bundle 热重载与零泄漏退出。
 const assert = require("node:assert/strict");
 const childProcess = require("node:child_process");
 const crypto = require("node:crypto");
@@ -772,300 +770,6 @@ function createMulticlassSmokeProject({
   writeUniversalAndroidExportPreset(projDir, keystore, packageName, `GodotTSX_${bindingProfile}`);
 }
 
-function buildBasketballDriverGd() {
-  return `extends Node
-
-func _ready() -> void:
-	call_deferred("_run")
-
-func _frames(count: int) -> void:
-	for _i in range(count):
-		await get_tree().process_frame
-
-func _emit_chunked_report(report: Dictionary) -> void:
-	var raw := JSON.stringify(report)
-	var chunk_len := 480
-	var total := int(ceil(float(raw.length()) / float(chunk_len)))
-	if total <= 0:
-		total = 1
-	for idx in range(total):
-		var part := raw.substr(idx * chunk_len, chunk_len)
-		print("JSB_ANDROID_CHUNK:%d/%d:%s" % [idx, total, part])
-	print("JSB_ANDROID_DONE")
-
-func _find_balls(service_node: Node) -> Array[RigidBody3D]:
-	var out: Array[RigidBody3D] = []
-	if service_node == null:
-		return out
-	for i in range(service_node.get_child_count()):
-		var ch := service_node.get_child(i)
-		if ch is RigidBody3D and String(ch.name).begins_with("basketball_ball_"):
-			out.append(ch as RigidBody3D)
-	return out
-
-func _run() -> void:
-	var demo_packed: PackedScene = ResourceLoader.load("res://scenes/basketball/basketball_demo.tscn")
-	if demo_packed == null:
-		print("JSB_ANDROID_FATAL:missing_basketball_scene")
-		get_tree().quit(1)
-		return
-	var demo: Node3D = demo_packed.instantiate()
-	add_child(demo)
-
-	var runtime: Node = demo.get_node_or_null("GodotTSXRuntime")
-	var service: Node = demo.get_node_or_null("BasketballRuntimeService")
-	var court: Node = demo.get_node_or_null("BasketballCourtAsset")
-	var stand: Node = demo.get_node_or_null("BasketballStandAsset")
-	var cam: Camera3D = demo.get_node_or_null("Camera3D")
-	var light: DirectionalLight3D = demo.get_node_or_null("DirectionalLight3D")
-	if runtime == null or service == null or court == null or stand == null or cam == null:
-		print("JSB_ANDROID_FATAL:missing_demo_nodes")
-		get_tree().quit(1)
-		return
-
-	# Ensure right-handed Camera3D aimed at court/hoop/ball and avoid emulator virtual-GPU shadow-atlas hang
-	cam.look_at_from_position(Vector3(-1.26, 10.76, -7.29), Vector3(3.5, 2.0, 0.0), Vector3.UP)
-	cam.make_current()
-	if light != null:
-		light.shadow_enabled = false
-
-	# Wait for async _ready() -> spawnBall() to instantiate RigidBody3D basketball_ball_1
-	var spawned_ball: RigidBody3D = null
-	for _attempt in range(90):
-		await _frames(1)
-		var balls := _find_balls(service)
-		if balls.size() >= 1:
-			spawned_ball = balls[0]
-			break
-	if spawned_ball == null:
-		print("JSB_ANDROID_FATAL:ball_not_spawned")
-		get_tree().quit(1)
-		return
-
-	var initial_ball_name := String(spawned_ball.name)
-	var initial_ball_frozen := spawned_ball.freeze
-	var snap_ready: Dictionary = runtime.call("get_runtime_snapshot")
-	var health_ready: Dictionary = runtime.call("get_runtime_health")
-
-	# Render 24 live 3D frames on root viewport without offscreen FBO/glReadPixels (avoids MuMu AMD Error 901)
-	await _frames(24)
-	await RenderingServer.frame_post_draw
-	var draw_calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
-	var primitives := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
-	var objects_in_frame := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)
-	var ball_in_frustum := cam.is_position_in_frustum(spawned_ball.global_position)
-	await _frames(8)
-
-	# Simulate primary press/hold/release to trigger TS JSGameManager._process() -> shootBall()
-	var down_mouse := InputEventMouseButton.new()
-	down_mouse.button_index = MOUSE_BUTTON_LEFT
-	down_mouse.button_mask = MOUSE_BUTTON_MASK_LEFT
-	down_mouse.position = Vector2(640.0, 360.0)
-	down_mouse.global_position = Vector2(640.0, 360.0)
-	down_mouse.pressed = true
-	Input.parse_input_event(down_mouse)
-	Input.flush_buffered_events()
-
-	await _frames(24)
-
-	var up_mouse := InputEventMouseButton.new()
-	up_mouse.button_index = MOUSE_BUTTON_LEFT
-	up_mouse.button_mask = 0
-	up_mouse.position = Vector2(640.0, 300.0)
-	up_mouse.global_position = Vector2(640.0, 300.0)
-	up_mouse.pressed = false
-	Input.parse_input_event(up_mouse)
-	Input.flush_buffered_events()
-
-	var shot_observed := false
-	var max_ball_speed := 0.0
-	for _step in range(30):
-		await _frames(1)
-		if is_instance_valid(spawned_ball):
-			if not spawned_ball.freeze:
-				shot_observed = true
-			var spd := spawned_ball.linear_velocity.length()
-			if spd > max_ball_speed:
-				max_ball_speed = spd
-
-	# Live hot-reload across active 3D scene (JSGameManager + JSBallBehaviour)
-	var reload_res: Dictionary = runtime.call("reload_bundle")
-	await _frames(18)
-	var snap_after_reload: Dictionary = runtime.call("get_runtime_snapshot")
-	var diags_live: Array = runtime.call("get_recent_diagnostics")
-
-	# Tear down BasketballRuntimeService & balls first while keeping runtime for inspection
-	demo.remove_child(service)
-	service.free()
-	await _frames(4)
-	var snap_after_free: Dictionary = runtime.call("get_runtime_snapshot")
-	var diags_final: Array = runtime.call("get_recent_diagnostics")
-
-	runtime.call("dispose_runtime")
-	var health_after: Dictionary = runtime.call("get_runtime_health")
-	var teardown_info: Dictionary = health_after.get("lastBackendSessionTeardown", {})
-	var backend_ready: Dictionary = snap_ready.get("backend", {})
-	var typed_host_ready: Dictionary = health_ready.get("engineTypedHost", {})
-
-	var report := {
-		"ok": true,
-		"scene": "res://scenes/basketball/basketball_demo.tscn",
-		"osName": OS.get_name(),
-		"renderingMethod": String(ProjectSettings.get_setting("rendering/renderer/rendering_method.mobile", "")),
-		"runtimeHealth": {
-			"initialized": bool(health_ready.get("initialized", false)),
-			"engine": String(backend_ready.get("engine", "")),
-			"runtimePlatform": String(backend_ready.get("runtimePlatform", "")),
-			"typedHostMode": String(typed_host_ready.get("mode", "")),
-		},
-		"initialBall": {
-			"name": initial_ball_name,
-			"frozenAtSpawn": initial_ball_frozen,
-			"readyInstanceCount": int(snap_ready.get("instanceCount", -1)),
-			"ballInFrustum": ball_in_frustum,
-			"objectsInFrame": objects_in_frame,
-			"drawCalls": draw_calls,
-			"primitives": primitives,
-		},
-		"shot": {
-			"observed": shot_observed,
-			"maxLinearSpeed": max_ball_speed,
-		},
-		"reload": {
-			"ok": bool(reload_res.get("ok", false)),
-			"restoredInstanceCount": int(reload_res.get("restoredInstanceCount", -1)),
-			"postReloadInstanceCount": int(snap_after_reload.get("instanceCount", -1)),
-			"liveDiagnosticCount": diags_live.size(),
-		},
-		"final": {
-			"instanceCount": int(snap_after_free.get("instanceCount", -1)),
-			"recordCount": (snap_after_free.get("scriptRecords", {}) as Dictionary).size(),
-			"diagnosticCount": diags_final.size(),
-			"teardownOk": bool(teardown_info.get("ok", false)),
-		},
-	}
-
-	demo.free()
-	await _frames(3)
-	_emit_chunked_report(report)
-	await _frames(2)
-	get_tree().quit(0)
-`;
-}
-
-function createBasketballProject({
-  arm64Artifact,
-  x64Artifact,
-  keystore,
-  packageName,
-  projDir,
-}) {
-  const demoRoot = path.join(root, "godot-js-bridge-demo");
-  fs.mkdirSync(projDir, { recursive: true });
-
-  // Copy imported 3D basketball assets, scenes, TS script slots, and pre-imported .godot cache
-  for (const rel of [
-    "assets/basketball",
-    "scenes/basketball",
-    "native-js/basketball",
-    ".godot/imported",
-  ]) {
-    fs.cpSync(path.join(demoRoot, rel), path.join(projDir, rel), { recursive: true });
-  }
-  for (const fileRel of [
-    "icon.svg",
-    "icon.svg.import",
-    "scripts/ts/BasketballGameManager.ts",
-    "scripts/ts/BasketballBall.ts",
-    ".godot/uid_cache.bin",
-    ".godot/global_script_class_cache.cfg",
-  ]) {
-    const src = path.join(demoRoot, fileRel);
-    if (fs.existsSync(src)) {
-      const dst = path.join(projDir, fileRel);
-      fs.mkdirSync(path.dirname(dst), { recursive: true });
-      fs.copyFileSync(src, dst);
-    }
-  }
-
-  stageGdExtensionBinaries(projDir, arm64Artifact, x64Artifact);
-
-  // Sync speed V8 SDK into staged native-js/basketball and declare moduleFormat=commonjs
-  const stagedBundleDir = path.join(projDir, "native-js/basketball");
-  fs.rmSync(path.join(stagedBundleDir, "godottsx"), { recursive: true, force: true });
-  fs.rmSync(path.join(stagedBundleDir, "node_modules"), { recursive: true, force: true });
-  writeCurrentV8Sdk(root, stagedBundleDir, SDK_MODULES, "speed");
-  fs.writeFileSync(
-    path.join(stagedBundleDir, "godottsx/godot.js"),
-    '"use strict";\nmodule.exports = require("./index.js");\n',
-    "utf8",
-  );
-  fs.mkdirSync(path.join(stagedBundleDir, "node_modules/godottsx"), { recursive: true });
-  fs.writeFileSync(
-    path.join(stagedBundleDir, "node_modules/godottsx/godot.js"),
-    '"use strict";\nmodule.exports = require("../../godottsx/index.js");\n',
-    "utf8",
-  );
-  const bundleManifestPath = path.join(stagedBundleDir, "godottsx.bundle.json");
-  const bundleManifest = JSON.parse(fs.readFileSync(bundleManifestPath, "utf8"));
-  bundleManifest.moduleFormat = "commonjs";
-  bundleManifest.supportedBackends = ["v8"];
-  bundleManifest.platforms = ["android", "windows"];
-  fs.writeFileSync(bundleManifestPath, `${JSON.stringify(bundleManifest, null, 2)}\n`, "utf8");
-
-  fs.writeFileSync(path.join(projDir, "android_basketball_driver.gd"), buildBasketballDriverGd(), "utf8");
-  fs.writeFileSync(
-    path.join(projDir, "android_basketball_driver.tscn"),
-    [
-      '[gd_scene load_steps=2 format=3]',
-      "",
-      '[ext_resource type="Script" path="res://android_basketball_driver.gd" id="1_bball_driver"]',
-      "",
-      '[node name="AndroidBasketballDriver" type="Node"]',
-      'script = ExtResource("1_bball_driver")',
-      "",
-    ].join("\n"),
-    "utf8",
-  );
-
-  fs.writeFileSync(
-    path.join(projDir, "project.godot"),
-    [
-      "config_version=5",
-      "",
-      "[application]",
-      'config/name="GodotTSXAndroidBasketball"',
-      'run/main_scene="res://android_basketball_driver.tscn"',
-      'config/features=PackedStringArray("4.6")',
-      'config/icon="res://icon.svg"',
-      "",
-      "[display]",
-      "window/size/viewport_width=1280",
-      "window/size/viewport_height=720",
-      "window/handheld/orientation=0",
-      'window/stretch/mode="canvas_items"',
-      'window/stretch/aspect="expand"',
-      "",
-      "[physics]",
-      "common/physics_ticks_per_second=50",
-      "3d/default_gravity=9.81",
-      "",
-      "[rendering]",
-      'renderer/rendering_method="gl_compatibility"',
-      'renderer/rendering_method.mobile="gl_compatibility"',
-      "textures/vram_compression/import_etc2_astc=true",
-      "lights_and_shadows/directional_shadow/size=1024",
-      "limits/opengl/max_renderable_elements=256",
-      "limits/opengl/max_renderable_lights=1",
-      "limits/opengl/max_lights_per_object=1",
-      "",
-    ].join("\n"),
-    "utf8",
-  );
-
-  writeUniversalAndroidExportPreset(projDir, keystore, packageName, "GodotTSXBasketball");
-}
-
 function installLaunchAndCollectReport({
   adbPath,
   serial,
@@ -1073,7 +777,6 @@ function installLaunchAndCollectReport({
   packageName,
   installExtraArgs = [],
   logcatSavePath,
-  screenshotSavePath = null,
   timeoutMs = 90000,
 }) {
   // Always ensure clean prior state
@@ -1116,7 +819,6 @@ function installLaunchAndCollectReport({
 
     const deadline = Date.now() + timeoutMs;
     let done = false;
-    let screenshotCaptured = false;
     let lastLog = "";
 
     while (Date.now() < deadline) {
@@ -1146,27 +848,6 @@ function installLaunchAndCollectReport({
     const finalLog = String(runAdb(adbPath, serial, ["logcat", "-d", "-v", "brief"], { timeoutMs: 12000 }).stdout || "");
     fs.writeFileSync(logcatSavePath, finalLog, "utf8");
 
-    if (screenshotSavePath) {
-      const pngChunks = new Map();
-      let pngTotal = 0;
-      for (const line of finalLog.split(/\r?\n/u)) {
-        const pm = line.match(/JSB_BASKETBALL_PNG:(\d+)\/(\d+):(.*)$/u);
-        if (pm) {
-          pngChunks.set(Number(pm[1]), pm[3]);
-          pngTotal = Number(pm[2]);
-        }
-      }
-      if (pngTotal > 0 && pngChunks.size === pngTotal) {
-        let b64 = "";
-        for (let i = 0; i < pngTotal; i += 1) b64 += pngChunks.get(i);
-        const pngBuf = Buffer.from(b64, "base64");
-        if (pngBuf.length > 256) {
-          fs.writeFileSync(screenshotSavePath, pngBuf);
-          screenshotCaptured = true;
-        }
-      }
-    }
-
     assert.equal(done, true, `Android 实机运行未在超时前完成 (${packageName}):\n${finalLog.slice(-4000)}`);
     assert.doesNotMatch(
       finalLog,
@@ -1194,7 +875,6 @@ function installLaunchAndCollectReport({
     return {
       installed: true,
       activeCpuAbi,
-      screenshotCaptured,
       report,
     };
   } finally {
@@ -1293,11 +973,9 @@ function main() {
 
   const smokeResults = {};
   let arm64TranslationProbe = null;
-  let basketballResult = null;
-  const onlyBasketball = process.argv.includes("--only-basketball");
 
   try {
-    for (const bindingProfile of onlyBasketball ? [] : ["compact", "speed"]) {
+    for (const bindingProfile of ["compact", "speed"]) {
       const packageName = `org.godotengine.godottsx.v8${bindingProfile}`;
       const projDir = path.join(runRoot, `proj-${bindingProfile}`);
       const apkPath = path.join(runRoot, `GodotTSX-${bindingProfile}.apk`);
@@ -1393,80 +1071,6 @@ function main() {
         fs.rmSync(`${apkPath}.idsig`, { force: true });
       }
     }
-
-    // Stage 2: 3D 篮球场景（basketball_demo.tscn）实机渲染、触控投篮、热重载与销毁零泄漏校验
-    const bballPackage = "org.godotengine.godottsx.basketball";
-    const bballProjDir = path.join(runRoot, "proj-basketball");
-    const bballApkPath = path.join(runRoot, "GodotTSX-Basketball-speed.apk");
-    const screenshotPath = path.join(runRoot, "basketball-screen.png");
-    try {
-      createBasketballProject({
-        arm64Artifact: artifacts.speed.arm64,
-        x64Artifact: artifacts.speed.x86_64,
-        keystore,
-        packageName: bballPackage,
-        projDir: bballProjDir,
-      });
-      exportAndroidApk({
-        godotBin,
-        projDir: bballProjDir,
-        appDataRoot,
-        javaHome,
-        androidSdk,
-        keystore,
-        apkPath: bballApkPath,
-        logPath: path.join(runRoot, "export-basketball.log"),
-      });
-
-      const bballApkSha256 = sha256Buffer(fs.readFileSync(bballApkPath));
-      const bballApkBytes = fs.statSync(bballApkPath).size;
-
-      const bballOutcome = installLaunchAndCollectReport({
-        adbPath,
-        serial: emulator.serial,
-        apkPath: bballApkPath,
-        packageName: bballPackage,
-        logcatSavePath: path.join(runRoot, "logcat-basketball-speed.log"),
-        screenshotSavePath: screenshotPath,
-        timeoutMs: 120000,
-      });
-      assert.equal(bballOutcome.installed, true, `Basketball APK 安装失败: ${bballOutcome.installOutput}`);
-      const br = bballOutcome.report;
-      assert.ok(br && br.ok === true);
-      assert.equal(br.osName, "Android");
-      assert.equal(br.runtimeHealth.initialized, true);
-      assert.equal(br.runtimeHealth.engine, "v8");
-      assert.equal(br.runtimeHealth.runtimePlatform, "android");
-      assert.equal(br.runtimeHealth.typedHostMode, "public-gdextension");
-      assert.match(br.initialBall.name, /^basketball_ball_\d+$/u);
-      assert.equal(br.initialBall.frozenAtSpawn, true);
-      assert.ok(br.initialBall.readyInstanceCount >= 2);
-      assert.equal(br.initialBall.ballInFrustum, true, "篮球未处于 Camera3D 视锥内");
-      assert.equal(br.shot.observed, true, `触控投篮未触发物理发射: ${JSON.stringify(br.shot)}`);
-      assert.ok(br.shot.maxLinearSpeed > 1.0, `篮球发射线速度异常: ${br.shot.maxLinearSpeed}`);
-      assert.equal(br.reload.ok, true);
-      assert.ok(br.reload.restoredInstanceCount >= 2);
-      assert.equal(br.reload.liveDiagnosticCount, 0);
-      assert.equal(br.final.instanceCount, 0);
-      assert.equal(br.final.recordCount, 0);
-      assert.equal(br.final.diagnosticCount, 0);
-      assert.equal(br.final.teardownOk, true);
-
-      basketballResult = {
-        packageName: bballPackage,
-        apkBytes: bballApkBytes,
-        apkSha256: bballApkSha256,
-        activeCpuAbi: bballOutcome.activeCpuAbi,
-        screenshotCaptured: bballOutcome.screenshotCaptured,
-        screenshotPath: bballOutcome.screenshotCaptured ? path.relative(root, screenshotPath).replace(/\\/g, "/") : null,
-        screenshotBytes: bballOutcome.screenshotCaptured ? fs.statSync(screenshotPath).size : 0,
-        report: br,
-      };
-    } finally {
-      fs.rmSync(bballProjDir, { recursive: true, force: true });
-      fs.rmSync(bballApkPath, { force: true });
-      fs.rmSync(`${bballApkPath}.idsig`, { force: true });
-    }
   } finally {
     fs.rmSync(appDataRoot, { recursive: true, force: true });
   }
@@ -1480,7 +1084,6 @@ function main() {
     emulator,
     multiclassDynamicSlots: smokeResults,
     arm64TranslationProbe,
-    basketball3dScene: basketballResult,
   };
   const reportPath = path.join(runRoot, "report.json");
   fs.writeFileSync(reportPath, `${JSON.stringify(summary, null, 2)}\n`, "utf8");

@@ -62,7 +62,7 @@ const freshness = assertNativeRuntimeArtifactFresh({ root, artifactPath: runtime
   expectedBuild: createWindowsV8BuildDescriptor({ testProbes, bindingProfile, directEngineCalls, valueFast }),
   buildInputPaths: windowsV8RuntimeBuildInputPaths(root) });
 assert.equal(freshness.fresh, true);
-const sdkRoot = path.join(root, "godot-js-bridge-demo/native-js/basketball");
+const sdkRoot = path.join(root, "godot-js-bridge-demo/native-js/runtime-probe");
 const sdkModules = ["godottsx/generated/godot.typed.generated.js", "godottsx/generated/godot.typed.ids.js",
   "godottsx/generated/godot.full.generated.js", "godottsx/generated/godot.full.ids.js", "godottsx/godot-typed-api.js",
   "godottsx/godot-typed-internal.js", "godottsx/godot-runtime-context.js", "godottsx/godot-native-containers.js",

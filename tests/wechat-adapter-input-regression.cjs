@@ -453,7 +453,7 @@ assert.equal(
 }
 
 assert.doesNotMatch(source, /createMouseCompatEvent|mousedown|mouseup/);
-assert.doesNotMatch(source, /dispatchGodotJsBehaviourTouchEvent|shootBall|spawnBall|basketball-ts-shot/);
+assert.doesNotMatch(source, /dispatchGodotJsBehaviourTouchEvent|shootBall|spawnBall|probe-ts-action/);
 
 function verifyPureGenericFastSingletonHostAndDirectSlot() {
   const compatPath = path.join(root, "wechat-host", "godottsx-minigame-compat.js");

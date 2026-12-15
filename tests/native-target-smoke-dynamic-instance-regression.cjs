@@ -15,11 +15,6 @@ const smokeScriptPath = path.join(
 );
 const smokeScript = fs.readFileSync(smokeScriptPath, "utf8");
 
-assert.doesNotMatch(
-  smokeScript,
-  /"basketball_manager"/,
-  "原生目标证据脚本不得依赖历史业务实例 handle。",
-);
 assert.match(
   smokeScript,
   /func _resolve_manager_handle\(runtime: Object, manager: Object\) -> String:/,

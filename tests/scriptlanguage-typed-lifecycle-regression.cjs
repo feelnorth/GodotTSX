@@ -27,7 +27,7 @@ assert.match(runtimeImpl, /__godottsxNativeDispatchTypedLifecycle/);
 assert.match(runtimeImpl, /record\["nodePath"\]\s*=\s*String\(payload\.get\("nodePath"/);
 assert.match(impl, /register_external_object\(materialized_handle,\s*instance->owner/);
 assert.match(impl, /get_parent\(\)/, "ScriptLanguage runtime lookup must walk parent nodes so TS scripts on nested children find the scene runtime.");
-assert.match(impl, /get_name\(\)\s*==\s*StringName\("GodotTSXRuntime"\)/, "ScriptLanguage runtime lookup must be a generic parent-chain runtime lookup, not a basketball-specific path.");
+assert.match(impl, /get_name\(\)\s*==\s*StringName\("GodotTSXRuntime"\)/, "ScriptLanguage runtime lookup must be a generic parent-chain runtime lookup, not a project-specific path.");
 assert.match(impl, /runtime->is_bundle_manifest_loaded\(\s*instance->metadata\.bundle_manifest_path\)/);
 assert.match(impl, /if\s*\(should_load_bundle\)[\s\S]*load_bundle_manifest/);
 assert.match(runtimeImpl, /record\["object"\]\s*=\s*payload\.get\("object"/);

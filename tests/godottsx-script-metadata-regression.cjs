@@ -12,13 +12,13 @@ const { parseGodotTSXScriptMetadata } = require(path.join(
 ));
 
 const source = [
-  '@gdclass({ name: "JSNativeScriptDemo", manifest: "res://../sample-game/basketball/godottsx.bundle.json", runtime: "../../GodotTSXRuntime", autoProcess: false })',
+  '@gdclass({ name: "JSNativeScriptDemo", manifest: "res://../sample-game/runtime-probe/godottsx.bundle.json", runtime: "../../GodotTSXRuntime", autoProcess: false })',
   "export class JSNativeScriptDemo {}",
 ].join("\n");
 
 const parsedSingle = parseGodotTSXScriptMetadata(source);
 assert.equal(parsedSingle.className, "JSNativeScriptDemo");
-assert.equal(parsedSingle.bundleManifestPath, "res://../sample-game/basketball/godottsx.bundle.json");
+assert.equal(parsedSingle.bundleManifestPath, "res://../sample-game/runtime-probe/godottsx.bundle.json");
 assert.equal(parsedSingle.runtimePath, "../../GodotTSXRuntime");
 assert.equal(parsedSingle.autoProcess, false);
 assert.equal(parsedSingle.owner, "typescript");

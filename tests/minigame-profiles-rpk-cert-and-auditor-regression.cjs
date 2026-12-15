@@ -119,8 +119,8 @@ try {
   fs.mkdirSync(certProj, { recursive: true });
   const certRes1 = cmdQuickGameCert({
     project: certProj,
-    cn: "com.studio.bball",
-    org: "Basketball Studio",
+    cn: "com.studio.sample",
+    org: "Sample Studio",
     years: 25,
     silent: true,
   });
@@ -128,7 +128,7 @@ try {
   assert.equal(certRes1.created, true);
   assert.ok(fs.existsSync(certRes1.certPath));
   assert.ok(fs.existsSync(certRes1.keyPath));
-  assert.match(certRes1.subject, /CN=com\.studio\.bball/);
+  assert.match(certRes1.subject, /CN=com\.studio\.sample/);
   assert.match(certRes1.validTo, /2051/);
 
   const certRes2 = generateQuickGameReleaseSigningFiles({
@@ -171,7 +171,7 @@ try {
       platform: "huawei",
       out: path.relative(demoProject, tempHuaweiExportDir),
       "app-id": "109876543",
-      "package-name": "com.studio.bball.hw",
+      "package-name": "com.studio.sample.hw",
       orientation: "portrait",
       "version-name": "2.3.1",
       "version-code": "15",
@@ -184,13 +184,13 @@ try {
   );
   assert.equal(expSummary.ok, true);
   const hwManifest = JSON.parse(fs.readFileSync(path.join(tempHuaweiExportDir, "manifest.json"), "utf8"));
-  assert.equal(hwManifest.package, "com.studio.bball.hw");
+  assert.equal(hwManifest.package, "com.studio.sample.hw");
   assert.equal(hwManifest.appId, "109876543");
   assert.equal(hwManifest.orientation, "portrait");
   assert.equal(hwManifest.versionName, "2.3.1");
   assert.equal(hwManifest.versionCode, 15);
 
-  const releaseRpkPath = path.join(tempHuaweiExportDir, "dist", "com.studio.bball.hw.release.rpk");
+  const releaseRpkPath = path.join(tempHuaweiExportDir, "dist", "com.studio.sample.hw.release.rpk");
   assert.ok(fs.existsSync(releaseRpkPath), "Expected .release.rpk artifact");
   assert.ok(fs.existsSync(path.join(tempHuaweiExportDir, "sign", "release", "certificate.pem")));
   const rpkEntries = extractZipEntriesMap(fs.readFileSync(releaseRpkPath));

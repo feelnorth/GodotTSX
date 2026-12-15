@@ -408,7 +408,7 @@ async function main() {
     assert.ok(spec, `缺少平台规格定义：${platformId}`);
     const backendManifest = createMiniGameRuntimeBackendManifest({
       platform: platformId,
-      bundleName: "basketball",
+      bundleName: "runtime-probe",
     });
     assert.equal(backendManifest.engine, `${platformId}-jsvm`);
 

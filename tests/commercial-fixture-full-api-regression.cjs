@@ -13,7 +13,7 @@ for (const symbol of ["Button", "Label", "ResourceLoader", "PackedScene", "Anima
   assert.match(fixture, new RegExp(`\\b${symbol}\\b`), `fixture must use generated ${symbol}`);
 }
 
-assert.doesNotMatch(fixture, /gdscript|Basketball|nativeGameplayService|platformAdapter/i);
+assert.doesNotMatch(fixture, /gdscript|nativeGameplayService|platformAdapter/i);
 assert.match(fixture, /connectPressed/);
 assert.match(fixture, /ResourceLoader\.load/);
 assert.match(fixture, /from "..\/..\/js-core\/generated\/godot\.full\.generated\.js"/);

@@ -574,13 +574,12 @@ for (const freezeCanvasDispatch of [false, true]) {
 vm.runInNewContext(fs.readFileSync(path.join(hostDir, "game.js"), "utf8"), sandbox);
 assert.equal(sandbox.__godottsxDouyinBooted, true);
 assert.deepEqual(Object.keys(sandbox.__godottsxDouyinRuntimeRegistry), []);
-assert.equal("basketball_manager" in sandbox.__godottsxDouyinRuntimeRegistry, false);
 
 const source = fs.readFileSync(path.join(hostDir, "game.js"), "utf8");
-assert.doesNotMatch(source, /GodotTSXBasketballRuntimeService|basketball_manager|shoot_ball|record_prescore|drawBasketball|wechat-canvas-visual-ready|marker fallback|direct visual overlay/);
+assert.doesNotMatch(source, /shoot_ball|record_prescore|wechat-canvas-visual-ready|marker fallback|direct visual overlay/);
 const adapterSource = fs.readFileSync(path.join(hostDir, "douyin-godot-adapter.js"), "utf8");
 assert.doesNotMatch(adapterSource, /minigame_input|__godottsxMiniGameInputDispatch/);
-assert.doesNotMatch(adapterSource, /dispatchGodotJsBehaviourTouchEvent|shootBall|spawnBall|basketball-ts-shot/);
+assert.doesNotMatch(adapterSource, /dispatchGodotJsBehaviourTouchEvent|shootBall|spawnBall|probe-ts-action/);
 
 console.log("Douyin host regression passed.");
 }

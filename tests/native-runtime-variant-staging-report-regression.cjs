@@ -68,8 +68,8 @@ fs.writeFileSync(v8TargetEvidenceReportPath, JSON.stringify({
       },
       tsDispatchSmoke: {
         ok: true,
-        event: "basketball-shoot",
-        observedTsHandler: "BasketballController.onPointerPressed",
+        event: "probe-action",
+        observedTsHandler: "ProbeController.onPointerPressed",
       },
     },
   },

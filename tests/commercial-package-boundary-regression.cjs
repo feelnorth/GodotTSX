@@ -21,11 +21,8 @@ const wechatPackageSource = fs.readFileSync(
 
 const forbiddenWechatCommercialPackagerTokens = [
   "GodotTSX bridge visual demo",
-  "startBasketballCanvasValidationDemo",
   "drawWechatCanvasVisualDemo",
   "wechat-canvas-visual-ready",
-  "basketball-canvas-validation-ready",
-  "godot-basketball-visual-demo",
   "visualSpec",
   "fallbackSpec",
   "headless-canvas-validation",
@@ -41,9 +38,6 @@ for (const token of forbiddenWechatCommercialPackagerTokens) {
 
 const forbiddenMiniGameResourceBuilderTokens = [
   "sample-game/minigame",
-  "createGodotBasketballVisualSpec",
-  "godot-basketball-visual-demo",
-  "basketball-style-godot-visual",
   "GodotTSX Godot WX visual bridge",
   "writeDefaultResource",
   "defaultResourceGenerated: true",
@@ -99,7 +93,6 @@ try {
     runValidation("headless-canvas-validation", ["--headless"]);
   `, "utf8");
   fs.writeFileSync(path.join(headlessAndCanvasDir, "business-canvas.js"), `
-    function drawBasketball() {}
     const businessCanvas = canvasBusiness || gameplayCanvas;
   `, "utf8");
 
@@ -229,7 +222,7 @@ try {
   fs.mkdirSync(path.join(sdkBusinessRedrawDir, "godot-sdk"), { recursive: true });
   fs.writeFileSync(
     path.join(sdkBusinessRedrawDir, "mini-game-host", "shared-sdk", "canvas-context.js"),
-    "function assertNoBusinessRedraw() {}\nfunction drawBasketball() {}\n",
+    "function assertNoBusinessRedraw() {}\nfunction drawGameplayCanvas() {}\n",
     "utf8"
   );
   fs.writeFileSync(

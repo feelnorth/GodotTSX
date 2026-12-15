@@ -326,7 +326,7 @@ double cs_il_bench_ballistics_hash(int32_t iterations) {
     {IL_LDLOC_I4, 2, 0, 0}, {IL_LDC_I4, 0, 0, 13}, {IL_SHL_I4, 0, 0, 0},
     {IL_LDLOC_I4, 2, 0, 0}, {IL_LDC_I4, 0, 0, 19}, {IL_USHR_I4, 0, 0, 0},
     {IL_OR_I4, 0, 0, 0},
-    // + h * 4 - 0x19ab949c (exact Murmur3 round matching basketball_ballistics.ts mix32!)
+    // + h * 4 - 0x19ab949c (exact Murmur3 round matching probe_ballistics.ts mix32!)
     {IL_LDLOC_I4, 2, 0, 0}, {IL_LDC_I4, 0, 0, 4}, {IL_MUL_I4, 0, 0, 0}, {IL_ADD_I4, 0, 0, 0},
     {IL_LDC_I4, 0, 0, 0x19ab949c}, {IL_SUB_I4, 0, 0, 0},
     {IL_STLOC_I4, 2, 0, 0},
@@ -465,9 +465,9 @@ exports.encodeBattleReport = function(hero, score, sigHex) {
       "utf8",
     );
 
-    // Copy unmodified standard `basketball_ballistics.ts` directly from demo project (+ outer loop driver matching C# bench 1:1)!
+    // Copy unmodified standard `probe_ballistics.ts` directly from demo project (+ outer loop driver matching C# bench 1:1)!
     const ballisticsSrc = fs.readFileSync(
-      path.join(root, "godot-js-bridge-demo/scripts/ts/basketball_ballistics.ts"),
+      path.join(root, "godot-js-bridge-demo/scripts/ts/probe_ballistics.ts"),
       "utf8",
     );
     const ballisticsWithLoopDriver = `${ballisticsSrc}
@@ -486,7 +486,7 @@ export function runBallisticsAndHashLoop(iterations: int): number {
   return acc;
 }
 `;
-    fs.writeFileSync(path.join(projDir, "scripts/ts/basketball_ballistics.ts"), ballisticsWithLoopDriver, "utf8");
+    fs.writeFileSync(path.join(projDir, "scripts/ts/probe_ballistics.ts"), ballisticsWithLoopDriver, "utf8");
 
     // Bullet swarm physics module (zero special annotations — pure standard TypeScript!)
     fs.writeFileSync(
@@ -516,7 +516,7 @@ export function stepBulletsPureJsFallback(buf: Float32Array, count: number, dt: 
     fs.writeFileSync(
       path.join(projDir, "scripts/ts/BattleController.ts"),
       `import { GodotBehaviour, Vector3, gdclass, gdexport } from "godottsx/godot";
-import { computeShotAwardPoints, signScoreboardState, solveBallisticFlightTime, solveShotImpulseX, solveShotImpulseY } from "./basketball_ballistics";
+import { computeShotAwardPoints, signScoreboardState, solveBallisticFlightTime, solveShotImpulseX, solveShotImpulseY } from "./probe_ballistics";
 const codec = require("tiny-packet-codec");
 
 @gdclass({ name: "BattleController", base: "Node3D" })
@@ -750,7 +750,7 @@ export class SeasonBoss extends GodotBehaviour {
     const qjsSampleIters = 4000;
     const tQjsHash0 = performance.now();
     for (let i = 0; i < qjsSampleIters; i++) {
-      vm.callModuleExport("scripts/ts/basketball_ballistics.js", "signScoreboardState", [i, 4, 7]);
+      vm.callModuleExport("scripts/ts/probe_ballistics.js", "signScoreboardState", [i, 4, 7]);
     }
     const qjsHashEstimatedMs = (performance.now() - tQjsHash0) * (hashIters / qjsSampleIters);
 

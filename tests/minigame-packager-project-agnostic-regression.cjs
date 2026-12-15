@@ -21,8 +21,8 @@ for (const { relativePath, source } of sources) {
     /minigame-project-config/,
     `${relativePath} 必须通过统一项目配置解析器读取项目、场景、业务资源和平台配置。`,
   );
-  assert.doesNotMatch(source, /profile\.name\s*!==\s*["']basketball["']/);
-  assert.doesNotMatch(source, /requires?\s+the\s+basketball\s+profile/i);
+  assert.doesNotMatch(source, /profile\.name\s*!==\s*["']runtime-probe["']/);
+  assert.doesNotMatch(source, /requires?\s+the\s+runtime-probe\s+profile/i);
   assert.doesNotMatch(source, /classId:\s*1026|methodId:\s*213012/);
   assert.doesNotMatch(source, /CommercialAuthoringDemo\.ts/);
   assert.doesNotMatch(source, /const\s+douyinAppId\s*=\s*["']tt/);
@@ -34,7 +34,7 @@ for (const { relativePath, source } of sources) {
   assert.doesNotMatch(
     source,
     /godot-js-bridge-demo/,
-    `${relativePath} 的通用打包产物和启动诊断不得写死篮球示例项目。`,
+    `${relativePath} 的通用打包产物和启动诊断不得写死验证工程。`,
   );
   assert.doesNotMatch(
     source,
@@ -306,7 +306,7 @@ try {
 const packageFixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-package-project-external-"));
 try {
   const fixtureProjectId = "fixture-project-alpha";
-  const fixtureProjectName = "non-basketball-fixture";
+  const fixtureProjectName = "independent-fixture";
   const fixtureProfileName = "fixture-profile";
   const fixtureMainScene = "res://scenes/fixture_main.tscn";
   const fixtureResourceDir = path.join(packageFixtureRoot, "game-ts");
@@ -322,7 +322,7 @@ try {
   fs.mkdirSync(path.join(packageFixtureRoot, "scenes"), { recursive: true });
   fs.mkdirSync(path.join(packageFixtureRoot, "scripts"), { recursive: true });
   fs.mkdirSync(fixtureResourceDir, { recursive: true });
-  fs.writeFileSync(path.join(packageFixtureRoot, "project.godot"), "[application]\nconfig/name=\"NonBasketballFixture\"\n", "utf8");
+  fs.writeFileSync(path.join(packageFixtureRoot, "project.godot"), "[application]\nconfig/name=\"IndependentFixture\"\n", "utf8");
   fs.writeFileSync(
     path.join(packageFixtureRoot, "scenes", "fixture_main.tscn"),
     "[gd_scene load_steps=2 format=3]\n\n[ext_resource type=\"Script\" path=\"res://scripts/fixture.ts\" id=\"1\"]\n\n[node name=\"FixtureMain\" type=\"Node\"]\nscript = ExtResource(\"1\")\n",
@@ -364,7 +364,7 @@ try {
     projectName: fixtureProjectName,
     commercialProbe: createFixtureCommercialProbe("fixture"),
     profileName: fixtureProfileName,
-    displayName: "非篮球项目夹具",
+    displayName: "独立项目夹具",
     mainScene: fixtureMainScene,
     resourceSourceDir: "game-ts",
     webBuildDir: "build/web",
@@ -426,7 +426,7 @@ try {
   ]) {
     const outputDir = path.join(packageFixtureRoot, "build", outputDirName);
     const result = runPackager(packagerRelativePath, fixtureConfigPath, outputDir);
-    assert.equal(result.status, 0, `${platform} 非篮球项目打包失败：\n${result.stdout}\n${result.stderr}`);
+    assert.equal(result.status, 0, `${platform} 独立项目打包失败：\n${result.stdout}\n${result.stderr}`);
     const packageManifest = readJson(path.join(outputDir, "godottsx.package.json"));
     const projectConfig = readJson(path.join(outputDir, "project.config.json"));
     assert.equal(projectConfig.projectname, fixtureProjectName, `${platform} 产物必须保留当前项目身份。`);
@@ -470,7 +470,7 @@ assert.equal(fs.existsSync(packageFixtureRoot), false, "项目无关性测试必
 
 assert.ok(
   fs.existsSync(path.join(root, "tools", "package-sample-minigame", "package-sample-minigame.cjs")),
-  "篮球样例必须通过显式 sample 命令选择，通用打包命令不能隐式回退到 demo。",
+  "验证工程样例必须通过显式 sample 命令选择，通用打包命令不能隐式回退到 demo。",
 );
 
 const configPath = path.join(root, "godot-js-bridge-demo", "godottsx.minigame.json");

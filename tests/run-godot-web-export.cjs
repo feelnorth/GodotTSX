@@ -22,15 +22,14 @@ const miniGameConfigPath = path.join(projectPath, "godottsx.minigame.json");
 const webExportMetadataPath = path.join(buildDir, "godottsx.web-export.json");
 const sourceWebRuntimePath = path.join(projectPath, "addons", "godottsx_runtime", "bin", "web", "release", "godottsx_runtime.wasm");
 const exportedWebRuntimePath = path.join(buildDir, "godottsx_runtime.wasm");
-const exportedBasketballMaterialValidationScript = "res://tests/headless_exported_basketball_material_validation.gd";
 const exportProfiles = {
   default: {
     name: "default",
     mainScene: "res://scenes/main.tscn",
   },
-  basketball: {
-    name: "basketball",
-    mainScene: "res://scenes/basketball/basketball_demo.tscn",
+  "runtime-probe": {
+    name: "runtime-probe",
+    mainScene: "res://scenes/runtime_probe/runtime_probe.tscn",
   },
 };
 
@@ -166,7 +165,6 @@ withGodotProjectLock(projectPath, () => {
       });
     }
 
-    runExportedBasketballMaterialValidation(godot, exportProfile);
     writeWebExportMetadata(exportProfile, godot, expectStaticSingleWasm ? "static-single-wasm" : "dlink-side-module");
     console.log(`Godot Web/WASM 导出 smoke 验证通过，profile=${exportProfile.name}，wasmMode=${expectStaticSingleWasm ? "static-single-wasm" : "dlink-side-module"}。`);
   } finally {
@@ -181,7 +179,7 @@ withGodotProjectLock(projectPath, () => {
 });
 
 function resolveExportProfile(env = process.env) {
-  const requested = (readCliOption("profile") || env.GODOTTSX_MINIGAME_PROFILE || env.GODOTTSX_WECHAT_PROFILE || "basketball").trim().toLowerCase();
+  const requested = (readCliOption("profile") || env.GODOTTSX_MINIGAME_PROFILE || env.GODOTTSX_WECHAT_PROFILE || "runtime-probe").trim().toLowerCase();
   const baseProfile = exportProfiles[requested];
   if (!baseProfile) {
     console.error(`无效的 GODOTTSX_WECHAT_PROFILE：${requested}。可选值：${Object.keys(exportProfiles).join(", ")}`);
@@ -246,46 +244,6 @@ function writeWebExportMetadata(exportProfile, godotExecutable) {
     },
   };
   fs.writeFileSync(webExportMetadataPath, `${JSON.stringify(metadata, null, 2)}\n`, "utf8");
-}
-
-function runExportedBasketballMaterialValidation(godot, exportProfile) {
-  if (!/basketball_demo\.tscn$/.test(exportProfile.mainScene)) {
-    return;
-  }
-  const result = spawnSync(godot, [
-    "--headless",
-    "--path",
-    projectPath,
-    "--script",
-    exportedBasketballMaterialValidationScript,
-    "--quit-after",
-    "1000",
-  ], {
-    cwd: root,
-    env: {
-      ...process.env,
-      GODOTTSX_EXPORTED_BASKETBALL_SCENE_BASENAME: "basketball_demo",
-    },
-    encoding: "utf8",
-    timeout: 60000,
-    windowsHide: true,
-  });
-  if (result.stdout) {
-    process.stdout.write(result.stdout);
-  }
-  if (result.stderr) {
-    process.stderr.write(result.stderr);
-  }
-  if (result.error) {
-    throw result.error;
-  }
-  const combinedOutput = result.stdout + result.stderr;
-  if (result.status !== 0) {
-    throw new Error(combinedOutput);
-  }
-  if (!/Godot exported basketball material validation passed\./.test(combinedOutput)) {
-    throw new Error("Web export must preserve or restore the Unity court texture in the exported basketball scene.");
-  }
 }
 
 function ensureGodotIgnoresGeneratedBuilds() {

@@ -32,7 +32,7 @@ function rejectMapFromAnEarlierLink() {
     fs.writeFileSync(map, symbol("sample"));
     assert.throws(() => captureCompilerEvidence(() => {
       const listing = fs.readdirSync(parent).find(name => name.startsWith("msvc-listing-"));
-      fs.writeFileSync(path.join(parent, listing, "basketball.cod"), proc("  00000\tc3\t ret 0"));
+      fs.writeFileSync(path.join(parent, listing, "aot_unit.cod"), proc("  00000\tc3\t ret 0"));
       fs.readFileSync(dll);
       fs.readFileSync(map, "utf8");
       fs.writeFileSync(dll, Buffer.from([0x90, 0xc3]));
@@ -87,12 +87,12 @@ function inspectText(pe, evidence) {
   assert.fail("Missing PE .text section");
 }
 
-function basketball() {
+function probeBallistics() {
   const root = path.resolve(__dirname, "..");
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "basketball-listing-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "probe-ballistics-listing-"));
   try {
     const { compileProjectAotNativeDll } = require("../tools/godottsx-aot/compile-ts-aot.cjs");
-    const relPath = "scripts/ts/basketball_ballistics.ts";
+    const relPath = "scripts/ts/probe_ballistics.ts";
     const before = process.env._CL_;
     const evidence = captureCompilerEvidence(compileProjectAotNativeDll, {
       repoRoot: root, workParentDir: dir, masterKey32: crypto.randomBytes(32),
@@ -100,7 +100,7 @@ function basketball() {
     });
     assert.equal(process.env._CL_, before);
     const proved = inspectText(evidence.audit.rawAotPeBuffer, evidence);
-    console.log(JSON.stringify({ basketballPeSha256: evidence.audit.dllSha256, proved }));
+    console.log(JSON.stringify({ probeBallisticsPeSha256: evidence.audit.dllSha256, proved }));
   } finally {
     fs.rmSync(dir, {recursive:true, force:true});
   }
@@ -149,6 +149,6 @@ function identicalPeWithListing() {
 if (require.main === module) {
   unit();
   if (process.argv.includes("--msvc")) identicalPeWithListing();
-  if (process.argv.includes("--basketball")) basketball();
+  if (process.argv.includes("--probe-ballistics")) probeBallistics();
 }
 module.exports = { checkMsvcOperandControls: unit };

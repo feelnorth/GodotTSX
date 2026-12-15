@@ -213,8 +213,8 @@ function inspectAndroidV8TargetEvidence(input) {
     android.startupDiagnostics.runtimeBackend.runtimeKind === "embedded-js";
   const tsDispatchSmokeOk = android.tsDispatchSmoke &&
     android.tsDispatchSmoke.ok === true &&
-    android.tsDispatchSmoke.event === "basketball-shoot" &&
-    android.tsDispatchSmoke.observedTsHandler === "BasketballController.onPointerPressed";
+    android.tsDispatchSmoke.event === "probe-action" &&
+    android.tsDispatchSmoke.observedTsHandler === "ProbeController.onPointerPressed";
   const missing = [];
   if (!artifactMatches) missing.push("v8-target-runtime-artifact-match");
   if (!apkMatches) missing.push("v8-target-apk-runtime-entry-match");

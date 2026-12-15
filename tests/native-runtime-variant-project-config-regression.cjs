@@ -53,7 +53,7 @@ try {
   assert.match(stagedScene, /manager_path = NodePath\("\."\)/);
 
   const stagedToolSource = fs.readFileSync(tool, "utf8");
-  assert.doesNotMatch(stagedToolSource, /basketball/i);
+  assert.doesNotMatch(stagedToolSource, /runtime[-_]probe/i);
   console.log("原生运行时 staging 项目配置驱动回归通过。");
 } finally {
   fs.rmSync(tmpRoot, { recursive: true, force: true });

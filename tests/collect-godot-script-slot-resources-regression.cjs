@@ -31,14 +31,14 @@ assert.equal(editorCreatedScript.metadata.autoProcess, true);
 const nativeDemoScript = scriptByResourcePath.get("res://scripts/ts/JSNativeScriptDemo.ts");
 assert.ok(nativeDemoScript);
 assert.equal(nativeDemoScript.metadata.className, "JSNativeScriptDemo");
-assert.equal(nativeDemoScript.metadata.bundleManifestPath, "res://../sample-game/basketball/godottsx.bundle.json");
+assert.equal(nativeDemoScript.metadata.bundleManifestPath, "res://../sample-game/runtime-probe/godottsx.bundle.json");
 assert.equal(nativeDemoScript.metadata.autoProcess, true);
 assert.equal(result.resources.includes("scenes/native_script_slot/native_ts_script_slot_demo.ts"), true);
 assert.equal(result.resources.includes("scripts/ts/JSNativeScriptDemo.ts"), true);
 assert.equal(result.resources.includes("../sample-game/editor-commercial-flow/godottsx.bundle.json"), true);
 assert.equal(result.resources.includes("../sample-game/editor-commercial-flow/entry.js"), true);
 assert.equal(result.resources.includes("../sample-game/editor-commercial-flow/entry.js.map"), true);
-assert.equal(result.resources.includes("../sample-game/basketball/godottsx.bundle.json"), true);
+assert.equal(result.resources.includes("../sample-game/runtime-probe/godottsx.bundle.json"), true);
 assert.ok(result.packageResources.some(resource => resource.packagePath === "godot-script-slots/scenes/native_script_slot/native_ts_script_slot_demo.ts"));
 assert.ok(result.packageResources.some(resource => resource.businessOwner === "typescript" && resource.className === "native_ts_script_slot_demo"));
 
@@ -60,16 +60,16 @@ assert.ok(commercial.packageResources.some(resource => resource.businessOwner ==
 assert.ok(commercial.packageResources.some(resource => resource.packagePath === "godot-script-slots/scripts/ts/CommercialAuthoringDemo.ts"));
 assert.ok(commercial.packageResources.some(resource => resource.packagePath === "godot-script-slots/_external/sample-game/commercial-ts-authoring/entry.js"));
 
-const basketball = collectGodotScriptSlotResources({
+const probe = collectGodotScriptSlotResources({
   projectPath: path.join(root, "godot-js-bridge-demo"),
   scenePaths: [
-    "res://scenes/basketball/basketball_demo.tscn",
-    "res://scenes/basketball/basketball_ball.tscn",
+    "res://scenes/runtime_probe/runtime_probe.tscn",
+    "res://scenes/runtime_probe/probe_body.tscn",
   ],
 });
-assert.ok(basketball.resources.includes("native-js/basketball/JSGameManager.js"));
-assert.ok(basketball.resources.includes("native-js/basketball/JSBallBehaviour.js"));
-assert.ok(basketball.resources.includes("native-js/basketball/godottsx/godot.js"));
+assert.ok(probe.resources.includes("native-js/runtime-probe/ProbeController.js"));
+assert.ok(probe.resources.includes("native-js/runtime-probe/ProbeBody.js"));
+assert.ok(probe.resources.includes("native-js/runtime-probe/godottsx/godot.js"));
 
 const editorCommercial = collectGodotScriptSlotResources({
   projectPath: path.join(root, "godot-js-bridge-demo"),
@@ -106,7 +106,7 @@ try {
   assert.ok(fs.existsSync(path.join(outputDir, "godot-script-slots/_external/sample-game/editor-commercial-flow/godottsx.bundle.json")));
   assert.ok(fs.existsSync(path.join(outputDir, "godot-script-slots/_external/sample-game/editor-commercial-flow/entry.js")));
   assert.ok(fs.existsSync(path.join(outputDir, "godot-script-slots/_external/sample-game/editor-commercial-flow/entry.js.map")));
-  assert.ok(fs.existsSync(path.join(outputDir, "godot-script-slots/_external/sample-game/basketball/godottsx.bundle.json")));
+  assert.ok(fs.existsSync(path.join(outputDir, "godot-script-slots/_external/sample-game/runtime-probe/godottsx.bundle.json")));
   const manifest = JSON.parse(fs.readFileSync(path.join(outputDir, "godot-script-slots.json"), "utf8"));
   assert.equal(manifest.embeddedJsEngineIncluded, false);
   assert.ok(manifest.scripts.some(script => script.className === "native_ts_script_slot_demo" && script.businessOwner === "typescript"));
@@ -114,7 +114,7 @@ try {
   assert.ok(manifest.resources.some(resource => resource.resource === "../sample-game/editor-commercial-flow/godottsx.bundle.json"));
   assert.ok(manifest.resources.some(resource => resource.resource === "../sample-game/editor-commercial-flow/entry.js"));
   assert.ok(manifest.resources.some(resource => resource.resource === "../sample-game/editor-commercial-flow/entry.js.map"));
-  assert.ok(manifest.resources.some(resource => resource.resource === "../sample-game/basketball/godottsx.bundle.json"));
+  assert.ok(manifest.resources.some(resource => resource.resource === "../sample-game/runtime-probe/godottsx.bundle.json"));
 } finally {
   fs.rmSync(outputDir, { recursive: true, force: true });
 }
@@ -137,42 +137,42 @@ try {
 
 const staleExportCacheProject = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-stale-export-cache-"));
 try {
-  fs.mkdirSync(path.join(staleExportCacheProject, "scenes", "basketball"), { recursive: true });
+  fs.mkdirSync(path.join(staleExportCacheProject, "scenes", "runtime_probe"), { recursive: true });
   fs.mkdirSync(path.join(staleExportCacheProject, "scripts", "ts"), { recursive: true });
   fs.mkdirSync(path.join(staleExportCacheProject, ".godot", "exported", "123456789"), { recursive: true });
 
   fs.writeFileSync(
-    path.join(staleExportCacheProject, "scenes", "basketball", "basketball_demo.tscn"),
+    path.join(staleExportCacheProject, "scenes", "runtime_probe", "runtime_probe.tscn"),
     [
-      '[gd_scene format=3 uid="uid://basketball-main"]',
+      '[gd_scene format=3 uid="uid://probe-main"]',
       "",
-      '[ext_resource type="Script" path="res://scripts/ts/BasketballGame.ts" id="1_game"]',
+      '[ext_resource type="Script" path="res://scripts/ts/ProbeGame.ts" id="1_game"]',
       "",
-      '[node name="BasketballDemo" type="Node3D"]',
+      '[node name="ProbeDemo" type="Node3D"]',
       'script = ExtResource("1_game")',
       "",
     ].join("\n"),
     "utf8",
   );
   fs.writeFileSync(
-    path.join(staleExportCacheProject, "scripts", "ts", "BasketballGame.ts"),
+    path.join(staleExportCacheProject, "scripts", "ts", "ProbeGame.ts"),
     [
       'import { gdclass } from "godottsx/godot";',
       "",
-      '@gdclass({ name: "BasketballGame", manifest: "", autoProcess: true })',
-      "export class BasketballGame {}",
+      '@gdclass({ name: "ProbeGame", manifest: "", autoProcess: true })',
+      "export class ProbeGame {}",
       "",
     ].join("\n"),
     "utf8",
   );
   fs.writeFileSync(
-    path.join(staleExportCacheProject, ".godot", "exported", "123456789", "export-deadbeef-basketball_demo_web.scn"),
+    path.join(staleExportCacheProject, ".godot", "exported", "123456789", "export-deadbeef-runtime_probe_web.scn"),
     [
       '[gd_scene format=3 uid="uid://stale-web-cache"]',
       "",
-      '[ext_resource type="Script" path="res://scripts/ts/BasketballGame.ts" id="1_game"]',
+      '[ext_resource type="Script" path="res://scripts/ts/ProbeGame.ts" id="1_game"]',
       "",
-      '[node name="BasketballDemoWeb" type="Node3D"]',
+      '[node name="ProbeDemoWeb" type="Node3D"]',
       'script = ExtResource("1_game")',
       "",
     ].join("\n"),
@@ -180,7 +180,7 @@ try {
   );
 
   const collected = collectGodotScriptSlotResources({ projectPath: staleExportCacheProject });
-  assert.deepEqual(collected.scenePaths, ["res://scenes/basketball/basketball_demo.tscn"]);
+  assert.deepEqual(collected.scenePaths, ["res://scenes/runtime_probe/runtime_probe.tscn"]);
 
   const staleOutputDir = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-stale-export-cache-output-"));
   try {
@@ -189,8 +189,8 @@ try {
       outputDir: staleOutputDir,
     });
     const installedManifest = JSON.parse(fs.readFileSync(path.join(staleOutputDir, "godot-script-slots.json"), "utf8"));
-    assert.doesNotMatch(JSON.stringify(installed.manifest), /basketball_demo_web|basketball_ball_web/);
-    assert.doesNotMatch(JSON.stringify(installedManifest), /basketball_demo_web|basketball_ball_web/);
+    assert.doesNotMatch(JSON.stringify(installed.manifest), /runtime_probe_web|probe_body_web/);
+    assert.doesNotMatch(JSON.stringify(installedManifest), /runtime_probe_web|probe_body_web/);
   } finally {
     fs.rmSync(staleOutputDir, { recursive: true, force: true });
   }

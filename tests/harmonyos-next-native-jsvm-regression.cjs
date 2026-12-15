@@ -57,7 +57,7 @@ const cliRes = childProcess.spawnSync(
     "--project",
     demoProjectDir,
     "--bundle-name",
-    "com.godottsx.basketball_next",
+    "com.godottsx.sample_next",
   ],
   { cwd: root, encoding: "utf8", windowsHide: true },
 );
@@ -72,7 +72,7 @@ assert.ok(fs.existsSync(distJsonPath), "缺少 ohos-next-distribution.json。");
 const dist = JSON.parse(fs.readFileSync(distJsonPath, "utf8"));
 
 assert.equal(dist.ok, true);
-assert.equal(dist.bundleName, "com.godottsx.basketball_next");
+assert.equal(dist.bundleName, "com.godottsx.sample_next");
 assert.equal(dist.compliance.appGalleryStrict, true);
 assert.equal(dist.compliance.requestsRunDynCodePermission, false);
 assert.equal(dist.compliance.externalHotpatchCompiledOut, true);

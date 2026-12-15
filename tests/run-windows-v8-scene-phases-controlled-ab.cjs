@@ -37,7 +37,7 @@ const { createGodotTSXBenchmarkProject, buildGodotTSXRunnerCommand } = require("
 const { createGodotJsBenchmarkProject, buildGodotJsRunnerCommand } = require("../tools/windows-v8-benchmark-core/godotjs-runner.cjs");
 const { buildStartupEnvironment, prepareStartupEnvironment } = require("../tools/windows-v8-benchmark-core/startup-environment.cjs");
 const { createWindowsV8BuildDescriptor } = require("../tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
-const sdkRoot = path.join(root, "godot-js-bridge-demo/native-js/basketball");
+const sdkRoot = path.join(root, "godot-js-bridge-demo/native-js/runtime-probe");
 const sdkModules = [
   "godottsx/generated/godot.typed.generated.js",
   "godottsx/generated/godot.typed.ids.js",

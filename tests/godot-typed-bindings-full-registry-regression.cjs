@@ -42,8 +42,8 @@ assert.ok(report.typedFastPathMembers > 100, `expected typed fast path members, 
 assert.ok(report.variantSlowPathMembers > 0, "expected variant slow path members");
 assert.equal(report.unsupportedMembers.every((item) => item.reason), true);
 assert.match(generated, /register_generated_godot_typed_bindings/);
-assert.doesNotMatch(generated, /Basketball|commercial-typed-api\.exposure/);
-assert.doesNotMatch(typedGenerator, /Basketball|benchmark.*Packed|packed.*benchmark/i);
+assert.doesNotMatch(generated, /commercial-typed-api\.exposure/);
+assert.doesNotMatch(typedGenerator, /benchmark.*Packed|packed.*benchmark/i);
 assert.equal(generatedShards.length, 20, "full registry must generate exactly 20 deterministic C++ shards");
 assert.ok(
   Buffer.byteLength(generatedAggregate) < 64 * 1024 * 1024,

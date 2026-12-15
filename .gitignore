@@ -59,8 +59,6 @@ godot-js-bridge-demo/addons/godottsx_runtime/bin/**/*.so
 godot-js-bridge-demo/addons/godottsx_runtime/bin/**/*.dylib
 godot-js-bridge-demo/addons/godottsx_runtime/bin/**/*.wasm
 godot-js-bridge-demo/addons/godottsx_runtime/bin/**/*.provenance.json
-projects/basketball-comparison/godottsx/addons/godottsx_runtime/bin/**/*.dll
-projects/basketball-comparison/godottsx/addons/godottsx_runtime/bin/**/*.so
 native/godottsx_benchmark_evidence/bin/**/*.dll
 native/godottsx_benchmark_evidence/bin/**/*.so
 native/godottsx_benchmark_evidence/bin/**/*.lib

@@ -2,28 +2,28 @@
   "schemaVersion": 1,
   "projectId": "godottsx-commercial-game",
   "projectName": "godottsx-commercial-game",
-  "profileName": "basketball",
-  "displayName": "GodotTSX 篮球商业验收项目",
-  "mainScene": "res://scenes/basketball/basketball_demo.tscn",
+  "profileName": "runtime-probe",
+  "displayName": "GodotTSX 运行时验证工程",
+  "mainScene": "res://scenes/runtime_probe/runtime_probe.tscn",
   "commercialProbe": {
-    "probeId": "basketball-primary-action",
-    "event": "basketball-shoot",
-    "handler": "BasketballController.onPointerPressed",
-    "targetType": "BasketballController",
+    "probeId": "probe-primary-action",
+    "event": "probe-action",
+    "handler": "ProbeController.onPointerPressed",
+    "targetType": "ProbeController",
     "expectedResult": "ok"
   },
-  "resourceSourceDir": "../sample-game/basketball",
+  "resourceSourceDir": "../sample-game/runtime-probe",
   "webBuildDir": "build/web",
   "scriptSlotScenes": [
-    "res://scenes/basketball/basketball_demo.tscn",
-    "res://scenes/basketball/basketball_ball.tscn"
+    "res://scenes/runtime_probe/runtime_probe.tscn",
+    "res://scenes/runtime_probe/probe_body.tscn"
   ],
   "commercialRequiredScripts": [],
   "nativeTargetSmoke": {
-    "scene": "res://scenes/basketball/basketball_demo.tscn",
+    "scene": "res://scenes/runtime_probe/runtime_probe.tscn",
     "script": "res://scripts/bridge/native_target_smoke.gd",
     "nodeName": "NativeTargetSmoke",
-    "parent": "BasketballRuntimeService",
+    "parent": "ProbeRuntimeService",
     "runtimePath": "../../GodotTSXRuntime",
     "managerPath": ".."
   },

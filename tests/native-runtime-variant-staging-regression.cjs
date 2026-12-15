@@ -68,7 +68,7 @@ const gdextension = path.join(project, "addons", "godottsx_runtime", "godottsx_r
 const projectConfig = path.join(project, "project.godot");
 const godottsxProjectConfig = path.join(project, "godottsx.minigame.json");
 const exportPresets = path.join(project, "export_presets.cfg");
-const nativeSceneFile = path.join(project, "scenes", "basketball", "basketball_demo.tscn");
+const nativeSceneFile = path.join(project, "scenes", "runtime_probe", "runtime_probe.tscn");
 const nativeSmokeScript = path.join(project, "scripts", "bridge", "native_target_smoke.gd");
 const runtimeSourceDir = path.join(project, "runtime-source");
 
@@ -87,14 +87,14 @@ fs.writeFileSync(projectConfig, "[application]\nconfig/name=\"Fixture\"\n");
 fs.writeFileSync(godottsxProjectConfig, `${JSON.stringify({
   schemaVersion: 1,
   projectName: "runtime-staging-fixture",
-  mainScene: "res://scenes/basketball/basketball_demo.tscn",
+  mainScene: "res://scenes/runtime_probe/runtime_probe.tscn",
   resourceSourceDir: "runtime-source",
-  scriptSlotScenes: ["res://scenes/basketball/basketball_demo.tscn"],
+  scriptSlotScenes: ["res://scenes/runtime_probe/runtime_probe.tscn"],
   nativeTargetSmoke: {
-    scene: "res://scenes/basketball/basketball_demo.tscn",
+    scene: "res://scenes/runtime_probe/runtime_probe.tscn",
     script: "res://scripts/bridge/native_target_smoke.gd",
     nodeName: "NativeTargetSmoke",
-    parent: "BasketballRuntimeService",
+    parent: "ProbeRuntimeService",
     runtimePath: "../../GodotTSXRuntime",
     managerPath: "..",
   },
@@ -124,11 +124,11 @@ fs.writeFileSync(nativeSceneFile, [
   "",
   "[sub_resource type=\"BoxShape3D\" id=\"BoxShape3D_fixture\"]",
   "",
-  "[node name=\"BasketballDemo\" type=\"Node3D\"]",
+  "[node name=\"RuntimeProbe\" type=\"Node3D\"]",
   "",
   "[node name=\"GodotTSXRuntime\" type=\"Node\" parent=\".\"]",
   "",
-  "[node name=\"BasketballRuntimeService\" type=\"Node\" parent=\".\"]",
+  "[node name=\"ProbeRuntimeService\" type=\"Node\" parent=\".\"]",
   "",
 ].join("\n"));
 fs.writeFileSync(nativeSmokeScript, "extends Node\n");
@@ -171,8 +171,8 @@ const manifestPath = path.join(outputDir, "addons", "godottsx_runtime", "native-
 assert.equal(fs.readFileSync(quickjsArtifact, "utf8"), "quickjs artifact must remain untouched\n");
 assert.equal(fs.readFileSync(stagedArtifact, "utf8"), "v8 android artifact\n");
 assert.equal(fs.readFileSync(path.join(outputDir, "project.godot"), "utf8"), "[application]\nconfig/name=\"Fixture\"\n");
-assert.equal(fs.existsSync(path.join(outputDir, "scenes", "basketball", "basketball_demo_web.tscn")), false);
-assert.match(fs.readFileSync(path.join(outputDir, "scenes", "basketball", "basketball_demo.tscn"), "utf8"), /\[node name="BasketballDemo" type="Node3D"\]/);
+assert.equal(fs.existsSync(path.join(outputDir, "scenes", "runtime_probe", "runtime_probe_web.tscn")), false);
+assert.match(fs.readFileSync(path.join(outputDir, "scenes", "runtime_probe", "runtime_probe.tscn"), "utf8"), /\[node name="RuntimeProbe" type="Node3D"\]/);
 assert.equal(fs.readFileSync(path.join(outputDir, "addons", "godottsx_runtime", "godottsx_runtime.gdextension"), "utf8"), fs.readFileSync(gdextension, "utf8"));
 
 const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
@@ -321,13 +321,13 @@ assert.equal(
 assert.equal(smokeSelectionManifest.sourceArtifactProvenance.build.testProbes, false);
 assert.equal(smokeSelectionManifest.sourceArtifactProvenance.artifactSha256, sha256File(windowsV8Artifact));
 assert.match(smokeSelectionManifest.sourceArtifactProvenance.engineTypedHostAbiSha256, /^[a-f0-9]{64}$/);
-const stagedNativeScene = fs.readFileSync(path.join(smokeOutputDir, "scenes", "basketball", "basketball_demo.tscn"), "utf8");
+const stagedNativeScene = fs.readFileSync(path.join(smokeOutputDir, "scenes", "runtime_probe", "runtime_probe.tscn"), "utf8");
 assert.match(stagedNativeScene, /path="res:\/\/scripts\/bridge\/native_target_smoke\.gd"/);
 assert.ok(
   stagedNativeScene.indexOf('path="res://scripts/bridge/native_target_smoke.gd"') < stagedNativeScene.indexOf("[sub_resource"),
   "native target smoke ext_resource must be inserted before sub_resource blocks.",
 );
-assert.match(stagedNativeScene, /\[node name="NativeTargetSmoke" type="Node" parent="BasketballRuntimeService"\]/);
+assert.match(stagedNativeScene, /\[node name="NativeTargetSmoke" type="Node" parent="ProbeRuntimeService"\]/);
 assert.match(stagedNativeScene, /script = ExtResource\("godottsx_native_target_smoke"\)/);
 assert.match(stagedNativeScene, /runtime_path = NodePath\("\.\.\/\.\.\/GodotTSXRuntime"\)/);
 assert.match(stagedNativeScene, /manager_path = NodePath\("\.\."\)/);

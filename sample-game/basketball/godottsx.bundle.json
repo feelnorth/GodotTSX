@@ -1,9 +1,0 @@
-{
-  "name": "basketball",
-  "entry": "entry.js",
-  "modules": [
-    "entry.js",
-    "JSGameManager.js",
-    "JSBallBehaviour.js"
-  ]
-}

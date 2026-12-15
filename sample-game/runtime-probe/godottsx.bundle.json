@@ -1,0 +1,9 @@
+{
+  "name": "runtime-probe",
+  "entry": "entry.js",
+  "modules": [
+    "entry.js",
+    "ProbeController.js",
+    "ProbeBody.js"
+  ]
+}

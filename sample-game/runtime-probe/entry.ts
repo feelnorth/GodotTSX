@@ -1,5 +1,5 @@
-import { JSBallBehaviour as JSBallBehaviourClass } from "./JSBallBehaviour";
-import { JSGameManager as JSGameManagerClass } from "./JSGameManager";
+import { ProbeBody as ProbeBodyClass } from "./ProbeBody";
+import { ProbeController as ProbeControllerClass } from "./ProbeController";
 import {
   GodotBehaviourContextOptions,
   GodotBehaviourRegistry,
@@ -7,12 +7,12 @@ import {
 } from "godottsx/godot";
 
 const registry = new GodotBehaviourRegistry()
-  .register("JSBallBehaviour", JSBallBehaviourClass)
-  .register("JSGameManager", JSGameManagerClass);
+  .register("ProbeBody", ProbeBodyClass)
+  .register("ProbeController", ProbeControllerClass);
 
 const factories = registry.factories;
-const JSBallBehaviour = factories.JSBallBehaviour;
-const JSGameManager = factories.JSGameManager;
+const ProbeBody = factories.ProbeBody;
+const ProbeController = factories.ProbeController;
 
 function createGodotJsBehaviourHost(context?: GodotBehaviourContextOptions): GodotJsBehaviourHost {
   return new GodotJsBehaviourHost(factories, context);
@@ -21,6 +21,6 @@ function createGodotJsBehaviourHost(context?: GodotBehaviourContextOptions): God
 export {
   createGodotJsBehaviourHost,
   factories,
-  JSBallBehaviour,
-  JSGameManager,
+  ProbeBody,
+  ProbeController,
 };

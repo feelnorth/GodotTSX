@@ -33,7 +33,7 @@ assert.match(
   "Android APK must be checked for the configured main scene.",
 );
 assert.match(runnerSource, /ANDROID_SERIAL/);
-assert.doesNotMatch(runnerSource, /basketball/i, "The commercial Android export runner must be project-agnostic.");
+assert.doesNotMatch(runnerSource, /runtime[-_]probe/i, "The commercial Android export runner must be project-agnostic.");
 assert.doesNotMatch(runnerSource, /manual-device-passed/, "An export-only gate must not synthesize device acceptance.");
 assert.match(runnerSource, /deviceAcceptance: "not-run-by-export-gate"/);
 

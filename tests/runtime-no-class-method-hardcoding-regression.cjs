@@ -30,7 +30,7 @@ const PARALLEL_HACK_PATTERN =
   /0x20000000|sample_mouse_button_mask|active_input_turn_word|__godottsxWebInputState|\binputState\b|REF_OBJ_RESOURCE_LOAD/g;
 
 const DEMO_LEAKAGE_PATTERN =
-  /\b(?:JSGameManager|JSBallBehaviour|BallSpawnPoint|ScoredTrigger|basketball-ts-shot)\b/g;
+  /\b(?:ProbeController|ProbeBody|BodySpawnPoint|ScoredTrigger|probe-ts-action)\b/g;
 
 const TARGET_DIRECTORIES = [
   { relDir: "native/godottsx_runtime/core", exts: new Set([".h", ".cpp"]), isCpp: true },

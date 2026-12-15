@@ -68,7 +68,7 @@ const SHADOWED_JS_GLOBAL_CLASS_SET = new Set(SHADOWED_JS_GLOBAL_CLASS_NAMES);
 
 function buildMiniGameJsResources(options = {}) {
   const root = options.root || path.resolve(__dirname, "..", "..");
-  const sourceDir = path.resolve(root, options.sourceDir || process.env.GODOTTSX_MINIGAME_RESOURCE_SOURCE_DIR || "sample-game/basketball");
+  const sourceDir = path.resolve(root, options.sourceDir || process.env.GODOTTSX_MINIGAME_RESOURCE_SOURCE_DIR || "sample-game/runtime-probe");
   const outputDir = path.resolve(root, options.outputDir || process.env.GODOTTSX_MINIGAME_RESOURCE_OUTPUT_DIR || "godot-js-bridge-demo/build/wechatgame/godottsx_minigame_js_resources");
   const logger = typeof options.logger === "function" ? options.logger : () => {};
   const commercial = options.commercial === true;

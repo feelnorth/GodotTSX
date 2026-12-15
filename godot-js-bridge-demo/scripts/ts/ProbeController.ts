@@ -1,15 +1,15 @@
 import { gdclass } from "godottsx/godot";
-import { JSGameManager as BaseManager } from "../../../sample-game/basketball/JSGameManager";
+import { ProbeController as BaseController } from "../../../sample-game/runtime-probe/ProbeController";
 
 @gdclass({
-  name: "JSGameManager",
+  name: "ProbeController",
   base: "Node3D",
-  manifest: "res://native-js/basketball/godottsx.bundle.json",
+  manifest: "res://native-js/runtime-probe/godottsx.bundle.json",
   runtime: "../GodotTSXRuntime",
   autoProcess: true,
   lifecycle: ["start", "update", "dispose"],
 })
-export class JSGameManager extends BaseManager {
+export class ProbeController extends BaseController {
   override _notification(what: number): void {
     super._notification(what);
   }

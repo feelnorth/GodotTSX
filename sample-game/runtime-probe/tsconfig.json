@@ -7,7 +7,7 @@
     "strict": true,
     "skipLibCheck": true,
     "rootDir": ".",
-    "outDir": "../../.generated-checks/basketball-resources",
+    "outDir": "../../.generated-checks/runtime-probe-resources",
     "baseUrl": ".",
     "paths": {
       "godottsx/godot": ["godottsx/godot"]

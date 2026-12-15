@@ -12,7 +12,7 @@ const canonicalProject = path.join(root, "godot-js-bridge-demo");
 const canonicalDll = path.join(canonicalProject, "addons", "godottsx_runtime", "bin", "windows", "debug", "godottsx_runtime.dll");
 const sourceDll = path.join(root, ".generated-checks", "native-runtime-test-probes", "windows", "release-v8-test-probes", "godottsx_runtime.dll");
 const headlessSource = path.join(canonicalProject, "tests", "headless_v8_native_variant_container_validation.gd");
-const commercialSdkRoot = path.join(canonicalProject, "native-js", "basketball");
+const commercialSdkRoot = path.join(canonicalProject, "native-js", "runtime-probe");
 const typedSdkModules = [
   "godottsx/godot-typed-api.js",
   "godottsx/godot-runtime-context.js",

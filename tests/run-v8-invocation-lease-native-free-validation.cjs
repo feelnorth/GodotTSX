@@ -18,7 +18,7 @@ assert.equal(hash(host), hostAdmission.commonHost.sha256);
 const out = path.join(root, ".generated-checks/v8-invocation-lease-native-free", Date.now() + "-" + (nativeDestroyBoundary ? "boundary-" : "") + (testProbes ? "probes" : "release"));
 const project = path.join(out, "project");
 const write = (file, content) => { fs.mkdirSync(path.dirname(file), {recursive: true}); fs.writeFileSync(file, content, {flag: "wx"}); };
-const sdkRoot = path.join(root, "godot-js-bridge-demo/native-js/basketball");
+const sdkRoot = path.join(root, "godot-js-bridge-demo/native-js/runtime-probe");
 const modules = ["godottsx/godot.js", "godottsx/index.js", "godottsx/worker-runtime.js", "godottsx/async-module-loader.js", "godottsx/behaviour-runtime.js", "godottsx/generated/godot.typed.generated.js", "godottsx/generated/godot.typed.ids.js", "godottsx/generated/godot.full.generated.js", "godottsx/generated/godot.full.ids.js", "godottsx/generated/godot.full.public.js", "godottsx/godot-typed-api.js", "godottsx/godot-typed-internal.js", "godottsx/godot-runtime-context.js", "godottsx/godot-native-containers.js", "godottsx/godot-variant-types.js"];
 for (const modulePath of modules) write(path.join(project, "bundle", modulePath), fs.readFileSync(path.join(sdkRoot, modulePath)));
 write(path.join(project, "bundle/entry.js"), fs.readFileSync(path.join(__dirname, "fixtures", nativeDestroyBoundary ? "v8-native-destroy-boundary.cjs" : "v8-invocation-lease-native-free.cjs")));

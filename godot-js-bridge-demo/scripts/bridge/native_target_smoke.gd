@@ -1,7 +1,7 @@
 extends Node
 
-const EXPECTED_SMOKE_LINE := "[godottsx-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed"
-const EXPECTED_TYPED_BINDING_SMOKE_LINE := "[godottsx-typed-binding-smoke] ok=true dispatcherContract=native-typed-binding objectStore=ok target=BasketballController result=ok"
+const EXPECTED_SMOKE_LINE := "[godottsx-ts-dispatch-smoke] ok=true event=probe-action handler=ProbeController.onPointerPressed"
+const EXPECTED_TYPED_BINDING_SMOKE_LINE := "[godottsx-typed-binding-smoke] ok=true dispatcherContract=native-typed-binding objectStore=ok target=ProbeController result=ok"
 
 @export var runtime_path: NodePath = NodePath("../GodotTSXRuntime")
 @export var manager_path: NodePath = NodePath("..")
@@ -78,7 +78,7 @@ func _run_smoke() -> void:
 	var release_result := _dispatch_update(runtime, manager_handle)
 	await get_tree().process_frame
 
-	if _has_ts_shot_log(runtime):
+	if _has_ts_action_log(runtime):
 		print(EXPECTED_SMOKE_LINE)
 		if _run_typed_binding_smoke(runtime):
 			print(EXPECTED_TYPED_BINDING_SMOKE_LINE)
@@ -87,7 +87,7 @@ func _run_smoke() -> void:
 		_fail("native_target_smoke_typed_binding_missing")
 		return
 	_print_dispatch_diagnostics(runtime, manager, press_result, release_result)
-	_fail("native_target_smoke_ts_shot_missing")
+	_fail("native_target_smoke_ts_action_missing")
 
 
 func _print_startup_diagnostics(
@@ -155,14 +155,14 @@ func _run_typed_binding_smoke(runtime: Object) -> bool:
 	return String(dispatcher_stats.get("dispatcherContract", "")) == "native-typed-binding" and int(object_store.get("validObjectCount", 0)) > 0
 
 
-func _has_ts_shot_log(runtime: Object) -> bool:
+func _has_ts_action_log(runtime: Object) -> bool:
 	if runtime == null or not runtime.has_method("get_recent_console_entries"):
 		return false
 	var entries = runtime.get_recent_console_entries()
 	if not entries is Array:
 		return false
 	for entry in entries:
-		if entry is Dictionary and String(entry.get("message", "")).contains("basketball-ts-shot"):
+		if entry is Dictionary and String(entry.get("message", "")).contains("probe-ts-action"):
 			return true
 	return false
 

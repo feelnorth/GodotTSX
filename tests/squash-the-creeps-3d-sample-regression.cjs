@@ -54,7 +54,7 @@ async function main() {
   for (const abs of allFiles) {
     const rel = path.relative(sampleDir, abs).replace(/\\/g, "/");
     assert.equal(rel.endsWith(".gd"), false, `TS 旗舰示例不得残留 .gd 脚本：${rel}`);
-    assert.equal(/zombieyang|puerts|basketball_court/i.test(rel), false, `示例路径不得包含第三方遗留词：${rel}`);
+    assert.equal(/zombieyang|puerts/i.test(rel), false, `示例路径不得包含第三方遗留词：${rel}`);
   }
 
   for (const [tscnName, expectedTs] of [

@@ -8,8 +8,8 @@ const path = require("node:path");
 const { buildMiniGameJsResources } = require("../build-minigame-js-resources/build-minigame-js-resources.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
-const defaultSourceDir = "sample-game/basketball";
-const defaultOutputDir = "godot-js-bridge-demo/native-js/basketball";
+const defaultSourceDir = "sample-game/runtime-probe";
+const defaultOutputDir = "godot-js-bridge-demo/native-js/runtime-probe";
 
 main();
 

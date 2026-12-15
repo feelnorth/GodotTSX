@@ -1454,7 +1454,7 @@ async function main() {
         const vmB = unwrapGtxVmProgramImage(rawVmB, jointBindSha32);
         assert.equal(vmA.opLut.equals(vmB.opLut), false, `[${profile}] Two exports must synthesize distinct homomorphic opcode LUTs`);
 
-        // Negative test: loading DLL into foreign host (e.g. python.exe where exe .text != BasketballGame.exe .text)
+        // Negative test: loading DLL into foreign host (e.g. python.exe where exe .text != the exported game .exe .text)
         // produces wrong bind key, scrambling GtxMicroVm opcode LUT & bytecode so rawKeyBytes CANNOT be recovered!
         {
           const foreignExeBindSha = crypto
@@ -2222,14 +2222,14 @@ async function main() {
     }
 
     // 11. v4 Static Acceptance #2, #3, #4: Direct Static Disassembly Resistance Audit on Unencrypted Raw AOT Binary!
-    // Directly compiles normal basketball_ballistics.ts (zero .aot.ts suffix!) and inspects the UNENCRYPTED raw AOT binary BEFORE .jse encryption!
+    // Directly compiles normal probe_ballistics.ts (zero .aot.ts suffix!) and inspects the UNENCRYPTED raw AOT binary BEFORE .jse encryption!
     {
-      const basketballAotPath = path.join(root, "godot-js-bridge-demo/scripts/ts/basketball_ballistics.ts");
-      const basketballAotSrc = fs.readFileSync(basketballAotPath, "utf8");
+      const ballisticsAotPath = path.join(root, "godot-js-bridge-demo/scripts/ts/probe_ballistics.ts");
+      const ballisticsAotSrc = fs.readFileSync(ballisticsAotPath, "utf8");
       require("./aot-msvc-operands-regression.cjs").checkMsvcOperandControls();
       const evidence = captureCompilerEvidence(compileProjectAotNativeDll, {
         repoRoot: root,
-        aotFiles: [{ relPath: "scripts/ts/basketball_ballistics.ts", sourceText: basketballAotSrc }],
+        aotFiles: [{ relPath: "scripts/ts/probe_ballistics.ts", sourceText: ballisticsAotSrc }],
         masterKey32: crypto.randomBytes(32),
         workParentDir: tempBase,
       });
@@ -2297,7 +2297,7 @@ async function main() {
       assert.equal(secConcat.includes(Buffer.from("93244992", "hex")), false, "Raw AOT leaked % 7 magic 0x92492493");
 
       // v4 Acceptance #4: Every exported business function in raw AOT .text must have >= 12 CFG basic blocks!
-      assert.equal(rawAotAudit.functionCodeRanges.length, 6, "Expected 6 exported basketball AOT functions");
+      assert.equal(rawAotAudit.functionCodeRanges.length, 6, "Expected 6 exported ballistics AOT functions");
       for (const fnRange of rawAotAudit.functionCodeRanges) {
         const codeSlice = rawPe.subarray(fnRange.rawFileStart, fnRange.rawFileEnd);
         let jccCount = 0;
@@ -2320,7 +2320,7 @@ async function main() {
       // Verify polymorphic multi-family AOT codegen produces distinct .text machine code across different project keys!
       const rawAotAudit2 = compileProjectAotNativeDll({
         repoRoot: root,
-        aotFiles: [{ relPath: "scripts/ts/basketball_ballistics.ts", sourceText: basketballAotSrc }],
+        aotFiles: [{ relPath: "scripts/ts/probe_ballistics.ts", sourceText: ballisticsAotSrc }],
         masterKey32: crypto.randomBytes(32),
         workParentDir: tempBase,
       });

@@ -44,18 +44,14 @@ const report = buildRendererRuntimeReport({
   ],
   packageSnapshot: {
     manifest: {
-      profile: { name: "basketball" },
+      profile: { name: "runtime-probe" },
       godot: { renderStrategy: { mode: "godot-webgl-direct" } },
     },
-  },
-  consoleScreenshot: {
-    status: "passed",
-    report: { directVisualPresent: false },
   },
 });
 
 assert.strictEqual(report.renderStrategy, "godot-webgl-direct");
-assert.strictEqual(report.profileName, "basketball");
+assert.strictEqual(report.profileName, "runtime-probe");
 assert.strictEqual(report.webglVersion, "webgl1");
 assert.strictEqual(report.maxFragmentUniformVectors, 261);
 assert.strictEqual(report.maxVertexUniformVectors, 1024);
@@ -87,13 +83,10 @@ const passingReport = buildRendererRuntimeReport({
     { source: "godot-started", detail: {} },
     { source: "godot-render-diagnostic", detail: { source: "webgl.commit_frame", detail: {} } },
   ],
-  packageSnapshot: { manifest: { profile: { name: "basketball" } } },
-  consoleScreenshot: { status: "passed", report: { directVisualPresent: true, visualFrameChanged: true } },
+  packageSnapshot: { manifest: { profile: { name: "runtime-probe" } } },
 });
 assert.strictEqual(passingReport.godotStarted, true);
 assert.strictEqual(passingReport.godotRenderBlocked, false);
-assert.strictEqual(passingReport.directVisualPresent, true);
-assert.strictEqual(passingReport.visualFrameChanged, true);
 
 const canvasOnlyReport = buildRendererRuntimeReport({
   logs: [

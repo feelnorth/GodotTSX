@@ -11,7 +11,7 @@ function captureCompilerEvidence(compile, options) {
   const originalRead = fs.readFileSync;
   const parent = path.resolve(options.workParentDir);
   const listingDir = fs.mkdtempSync(path.join(parent, "msvc-listing-"));
-  const listingFile = path.join(listingDir, "basketball.cod");
+  const listingFile = path.join(listingDir, "aot_unit.cod");
   let linkedPe, mapText, linkedDirectory;
   try {
     process.env._CL_ = [previousFlags, '/FAc /Fa"' + listingFile + '"'].filter(Boolean).join(" ");

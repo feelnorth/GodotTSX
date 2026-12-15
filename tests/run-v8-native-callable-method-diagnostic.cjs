@@ -40,7 +40,7 @@ const freshness = assertNativeRuntimeArtifactFresh({
 assert.equal(freshness.fresh, true);
 assert.equal(freshness.provenanceValid, true);
 
-const sdkRoot = path.join(root, "godot-js-bridge-demo", "native-js", "basketball");
+const sdkRoot = path.join(root, "godot-js-bridge-demo", "native-js", "runtime-probe");
 const sdkModules = [
   "godottsx/generated/godot.typed.generated.js",
   "godottsx/generated/godot.typed.ids.js",

@@ -9,11 +9,11 @@ import {
 } from "../dist/js-core/js-runtime-backend.js";
 
 const manifest = createJsBundleManifest({
-  name: "basketball",
+  name: "runtime-probe",
   entry: "entry.js",
   factory: "createGodotJsBehaviourHost",
   moduleFormat: "commonjs",
-  resources: ["entry.js", "JSGameManager.js", "JSBallBehaviour.js"],
+  resources: ["entry.js", "ProbeController.js", "ProbeBody.js"],
   sourceMap: false,
   runtimeContract: "godottsx-jsenv-v1",
   supportedBackends: ["quickjs-ng", "wechat-jsvm", "douyin-jsvm", "nodejs"],
@@ -39,7 +39,7 @@ const nativeSnapshot = createRuntimeSnapshot({
     engine: "quickjs-ng",
   },
   initialized: true,
-  bundleName: "basketball",
+  bundleName: "runtime-probe",
   instanceCount: 2,
   recentLogs: [],
 });

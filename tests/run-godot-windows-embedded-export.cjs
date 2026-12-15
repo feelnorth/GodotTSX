@@ -23,8 +23,7 @@ const outputNestedNativeDll = path.join(
   "release",
   "godottsx_runtime.dll",
 );
-const windowsMainScene = "res://scenes/basketball/basketball_demo.tscn";
-const exportedBasketballMaterialValidationScript = "res://tests/headless_exported_basketball_material_validation.gd";
+const windowsMainScene = "res://scenes/runtime_probe/runtime_probe.tscn";
 const sourceReleaseDll = path.join(
   projectPath,
   "addons",
@@ -113,8 +112,8 @@ withGodotProjectLock(projectPath, () => {
       "Expected release native runtime DLL inside exported PCK.",
     );
     assert.ok(
-      pckEntries.some(entry => entry.path === "scenes/basketball/basketball_demo.tscn.remap"),
-      "Expected Windows export to include the basketball acceptance scene.",
+      pckEntries.some(entry => entry.path === "scenes/runtime_probe/runtime_probe.tscn.remap"),
+      "Expected Windows export to include the runtime validation scene.",
     );
     for (const entry of pckEntries) {
       assert.doesNotMatch(entry.path, /^addons\/godottsx_runtime\/bin\/windows\/debug\//);
@@ -124,7 +123,6 @@ withGodotProjectLock(projectPath, () => {
       assert.notEqual(entry.path, "extension_api.json");
     }
 
-    runExportedBasketballMaterialValidation(godot);
     runExportedExecutableSmoke(selected.nativeTargetSmoke);
   } finally {
     if (patchedProjectConfig !== originalProjectConfig) {
@@ -184,37 +182,4 @@ function runExportedExecutableSmoke(nativeTargetSmoke) {
   assert.equal(result.status, 0, combinedOutput);
   checkWindowsRuntimeSmoke(combinedOutput, nativeTargetSmoke);
   console.log("Godot Windows embedded JS 可执行文件 smoke 通过。");
-}
-
-function runExportedBasketballMaterialValidation(godot) {
-  const result = spawnSync(godot, [
-    "--headless",
-    "--path",
-    projectPath,
-    "--script",
-    exportedBasketballMaterialValidationScript,
-    "--quit-after",
-    "1000",
-  ], {
-    cwd: root,
-    encoding: "utf8",
-    timeout: 60000,
-    windowsHide: true,
-  });
-  if (result.stdout) {
-    process.stdout.write(result.stdout);
-  }
-  if (result.stderr) {
-    process.stderr.write(result.stderr);
-  }
-  if (result.error) {
-    throw result.error;
-  }
-  const combinedOutput = result.stdout + result.stderr;
-  assert.equal(result.status, 0, combinedOutput);
-  assert.match(
-    combinedOutput,
-    /Godot exported basketball material validation passed\./,
-    "Windows export must preserve or restore the Unity court texture in the exported basketball scene.",
-  );
 }

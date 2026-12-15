@@ -130,8 +130,8 @@ function checkWindowsRuntimeSmoke(output, nativeTargetSmoke) {
   if (nativeTargetSmoke) {
     for (const requiredLine of [
       "[godottsx-startup-summary] runtimeBackend=v8 runtimeKind=embedded-js dispatcherBackend=native-typed-binding v8=enabled",
-      "[godottsx-ts-dispatch-smoke] ok=true event=basketball-shoot handler=BasketballController.onPointerPressed",
-      "[godottsx-typed-binding-smoke] ok=true dispatcherContract=native-typed-binding objectStore=ok target=BasketballController result=ok",
+      "[godottsx-ts-dispatch-smoke] ok=true event=probe-action handler=ProbeController.onPointerPressed",
+      "[godottsx-typed-binding-smoke] ok=true dispatcherContract=native-typed-binding objectStore=ok target=ProbeController result=ok",
     ]) {
       if (!output.includes(requiredLine)) {
         throw new Error(`windows_runtime_variant_startup_smoke_evidence_missing:${requiredLine}`);

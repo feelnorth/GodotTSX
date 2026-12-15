@@ -38,7 +38,7 @@ assert.equal(full.typedAbi.memberCount, analyzerTypedMembers.size);
 assert.equal(full.genericVariantAbi.memberCount, analyzerGenericMembers.size);
 assert.match(sharedSdk, /godot-full-api-abi\.manifest\.json/);
 assert.match(nativeIds, /GODOT_FULL_METHOD_IDS/);
-assert.doesNotMatch(wechat + douyin + sharedSdk, /Basketball|shootBall|spawnBall|applyBasketball/);
+assert.doesNotMatch(wechat + douyin + sharedSdk, /shootBall|spawnBall/);
 assert.match(wechat, /godot-full-api-abi/);
 assert.match(douyin, /godot-full-api-abi/);
 

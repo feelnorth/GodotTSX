@@ -1827,7 +1827,7 @@ function createGodotMiniGameShaderSourcePatch() {
     ) {
       root.__godottsxShaderSourceProfileLogged = true;
       root.__godottsxEmitRuntimeLog("info", "godot-webgl-shader-source-profile-applied", {
-        profile: "wechat-minigame-basketball-direct",
+        profile: "wechat-minigame-webgl-direct",
         limits
       });
     }

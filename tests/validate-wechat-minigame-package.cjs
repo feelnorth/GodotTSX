@@ -140,9 +140,9 @@ async function main() {
     "godottsx_minigame_js_resources/entry.mjs.js",
     "godottsx_minigame_js_resources/godottsx.minigame-resources.json",
     "godottsx_minigame_js_resources/godot-script-slots.json",
-    "godottsx_minigame_js_resources/godot-script-slots/scripts/ts/BasketballGameManager.ts",
-    "godottsx_minigame_js_resources/godot-script-slots/scripts/ts/BasketballBall.ts",
-    "godottsx_minigame_js_resources/godot-script-slots/native-js/basketball/godottsx.bundle.json",
+    "godottsx_minigame_js_resources/godot-script-slots/scripts/ts/ProbeController.ts",
+    "godottsx_minigame_js_resources/godot-script-slots/scripts/ts/ProbeBody.ts",
+    "godottsx_minigame_js_resources/godot-script-slots/native-js/runtime-probe/godottsx.bundle.json",
   ];
   requiredFiles.push("godot/game.js", "godottsx_minigame_js_resources/game.js");
   if (!remoteMode) {
@@ -513,7 +513,7 @@ async function main() {
   expectedRenderStrategy = expectedRenderStrategyForProfile(expectedRenderStrategy, manifest.profile);
   assert.strictEqual(manifest.profile.name, expectedProfile.name);
   assert.strictEqual(manifest.profile.scriptBusinessOwner, "typescript");
-  for (const requiredScript of ["scripts/ts/BasketballGameManager.ts", "scripts/ts/BasketballBall.ts"]) {
+  for (const requiredScript of ["scripts/ts/ProbeController.ts", "scripts/ts/ProbeBody.ts"]) {
     assert.ok(
       manifest.profile.scriptSlotResources.packageResources.some(resource =>
         resource.resource === requiredScript && resource.businessOwner === "typescript"
@@ -661,7 +661,7 @@ async function main() {
   assert.doesNotMatch(
     packageToolSource,
     /const beforeScore = initialState\.score|const afterScore = scoredState && scoredState\.score/,
-    "basketball commercial smoke must not synthesize host-side score state.",
+    "commercial smoke must not synthesize host-side score state.",
   );
 
   const gameJs = read("game.js");
@@ -798,13 +798,8 @@ async function main() {
   assert.doesNotMatch(gameJs, /__godottsxGodotJsBehaviourInputCounts/);
   assert.doesNotMatch(gameJs, /dispatchGodotJsBehaviourTouchEvent/);
   assert.doesNotMatch(gameJs, /wechat\.touch_start/);
-  assert.doesNotMatch(gameJs, /basketball-touch-input-observed/);
-  assert.doesNotMatch(gameJs, /basketball-shot-state-changed/);
-  assert.doesNotMatch(gameJs, /basketball-ts-shot/);
+  assert.doesNotMatch(gameJs, /probe-ts-action/);
   assert.doesNotMatch(gameJs, /godot-js-behaviour-host-installed/);
-  assert.doesNotMatch(gameJs, /Basketball behaviour host is missing for score smoke\./);
-  assert.doesNotMatch(gameJs, /basketball-score-chain-observed/);
-  assert.doesNotMatch(gameJs, /typed-abi-basketball-smoke-passed/);
   assert.doesNotMatch(gameJs, /typed-abi-smoke-skipped|godot-start-typed-abi-smoke-skipped/);
   const contractStartedIndex = gameJs.indexOf('recordRuntimeLog("info", "typed-abi-v2-contract-started"');
   const godotStartedIndex = gameJs.indexOf('recordRuntimeLog("info", "godot-started"');
@@ -821,17 +816,17 @@ async function main() {
     "WeChat commercial startup must record godottsx-startup-summary before validating Typed ABI v2.",
   );
   assertCommercialTsRuntime(gameJs, manifest);
-  if (expectedProfile.name === "basketball") {
+  if (expectedProfile.name === "runtime-probe") {
     const expectedPckTarget = remoteMode ? "godot/index.pck" : "godot/index.pck.bin.txt";
     const pckAsset = manifest.assets.find(asset => asset.target === expectedPckTarget);
-    assert.ok(pckAsset, `Basketball package manifest must include ${expectedPckTarget}.`);
+    assert.ok(pckAsset, `Package manifest must include ${expectedPckTarget}.`);
     assert.strictEqual(
       pckAsset.packaging,
       remoteMode ? "remote" : "local",
-      "Basketball WeChat runtime must load the Godot pck through the active package asset mode.",
+      "WeChat runtime must load the Godot pck through the active package asset mode.",
     );
     if (remoteMode) {
-      assert.ok(pckAsset.remoteUrl, "Basketball remote godot/index.pck must include remoteUrl.");
+      assert.ok(pckAsset.remoteUrl, "Remote godot/index.pck must include remoteUrl.");
       assert.ok(
         !fs.existsSync(path.join(packageDir, "godot", "index.pck")),
         "Remote godot/index.pck must not be copied into the mini-game package.",
@@ -840,12 +835,11 @@ async function main() {
     } else {
       assert.ok(
         fs.existsSync(path.join(packageDir, "godot", "index.pck.bin.txt")),
-        "Local basketball package must include the WeChat-whitelisted pck payload.",
+        "Local package must include the WeChat-whitelisted pck payload.",
       );
       assert.strictEqual(pckAsset.remoteUrl, undefined);
       assert.ok(gameJs.includes("godot/index.pck.bin.txt"), "game.js must reference the local pck package path.");
     }
-    assertWechatCompatibleBasketballTextureImport();
     assert.strictEqual(
       manifest.profile.acceptanceRole,
       "commercial-project",
@@ -861,22 +855,20 @@ async function main() {
     assert.strictEqual(
       manifest.godot.renderStrategy.mode,
       "godot-webgl-direct",
-      "basketball commercial WeChat package must use Godot WebGL direct rendering, not headless validation.",
+      "Commercial WeChat package must use Godot WebGL direct rendering, not headless validation.",
     );
     assert.deepStrictEqual(
       manifest.godot.renderStrategy.engineArgs,
       [],
-      "basketball commercial WeChat package must not pass --headless because it would render a black screen.",
+      "Commercial WeChat package must not pass --headless because it would render a black screen.",
     );
     assert.strictEqual(manifest.godot.renderStrategy.godotRendererExpected, true);
     assert.strictEqual(manifest.godot.renderStrategy.screenCanvasVisualFallback, false);
     assert.ok(
       !manifest.godot.renderStrategy.expectedRuntimeLogs.some(source => /^wechat-canvas-visual-/.test(source)),
-      "basketball commercial render strategy must not expect WeChat canvas visual fallback logs.",
+      "Commercial render strategy must not expect WeChat canvas visual fallback logs.",
     );
     assert.doesNotMatch(gameJs, /__godottsxVisualBridgeDemo/);
-    assert.doesNotMatch(gameJs, /basketball-canvas-validation-ready/);
-    assert.doesNotMatch(gameJs, /startBasketballCanvasValidationDemo/);
     assert.doesNotMatch(gameJs, /wechat-canvas-visual-ready/);
     assert.doesNotMatch(gameJs, /wechat-canvas-visual-disabled/);
     assert.doesNotMatch(gameJs, /startWechatCanvasVisualRenderer/);
@@ -928,7 +920,7 @@ async function main() {
   const resourcesManifest = readJson("godottsx_minigame_js_resources/godottsx.minigame-resources.json");
   const scriptSlotManifest = readJson("godottsx_minigame_js_resources/godot-script-slots.json");
   assertNoShadowedJsBuiltinsInMiniGameResources(packageDir);
-  const staleWebScenePattern = /basketball_demo_web|basketball_ball_web/;
+  const staleWebScenePattern = /runtime_probe_web|probe_body_web/;
   assert.doesNotMatch(JSON.stringify(scriptSlotManifest), staleWebScenePattern);
   assert.doesNotMatch(gameJs, staleWebScenePattern);
   assert.doesNotMatch(JSON.stringify(manifest), staleWebScenePattern);
@@ -943,24 +935,24 @@ async function main() {
   );
   assert.strictEqual(scriptSlotManifest.embeddedJsEngineIncluded, false);
   assert.deepStrictEqual(scriptSlotManifest.scenePaths, miniGameProjectConfig.scriptSlotScenes.slice().sort());
-  assert.ok(scriptSlotManifest.scripts.some(script => script.className === "JSGameManager"));
-  assert.ok(scriptSlotManifest.scripts.some(script => script.className === "JSBallBehaviour"));
+  assert.ok(scriptSlotManifest.scripts.some(script => script.className === "ProbeController"));
+  assert.ok(scriptSlotManifest.scripts.some(script => script.className === "ProbeBody"));
   for (const resource of [
-    "scripts/ts/BasketballGameManager.ts",
-    "scripts/ts/BasketballBall.ts",
-    "native-js/basketball/godottsx.bundle.json",
-    "native-js/basketball/JSGameManager.js",
-    "native-js/basketball/JSBallBehaviour.js",
+    "scripts/ts/ProbeController.ts",
+    "scripts/ts/ProbeBody.ts",
+    "native-js/runtime-probe/godottsx.bundle.json",
+    "native-js/runtime-probe/ProbeController.js",
+    "native-js/runtime-probe/ProbeBody.js",
   ]) {
     assert.ok(scriptSlotManifest.resources.some(item => item.resource === resource), `Configured script-slot resource is missing: ${resource}`);
   }
   assert.doesNotMatch(JSON.stringify(scriptSlotManifest), /CommercialAuthoringDemo|EditorCommercialRuntimeDemo|JSNativeScriptDemo/);
   const hasBehaviourHostEntry = /createGodotJsBehaviourHost/.test(entryJs);
   assert.ok(hasBehaviourHostEntry, "entry.mjs.js should expose the GodotTSX behaviour host.");
-  assert.match(entryJs, /JSGameManager/);
-  assert.match(entryJs, /JSBallBehaviour/);
-  assert.ok(resourcesManifest.resources.includes("JSGameManager.js"));
-  assert.ok(resourcesManifest.resources.includes("JSBallBehaviour.js"));
+  assert.match(entryJs, /ProbeController/);
+  assert.match(entryJs, /ProbeBody/);
+  assert.ok(resourcesManifest.resources.includes("ProbeController.js"));
+  assert.ok(resourcesManifest.resources.includes("ProbeBody.js"));
   assert.ok(resourcesManifest.resources.includes("godottsx/godot.js"));
   assert.ok(resourcesManifest.resources.includes("node_modules/godottsx/godot.js"));
   assert.doesNotMatch(compatJs, /Reporter|thirdErrorReport|errorReport/);
@@ -1137,7 +1129,7 @@ async function main() {
   if (expectedAppId !== defaultMiniGameAppId) {
     assert.doesNotMatch(readme, /touristappid|占位 appid/);
   }
-  if (expectedProfile.name === "basketball") {
+  if (expectedProfile.name === "runtime-probe") {
     assert.doesNotMatch(readme, /微信屏幕 canvas 绘制/);
     assert.match(readme, /godot-webgl-direct/);
     assert.match(readme, /Godot WebGL owns the screen canvas directly/);
@@ -1488,14 +1480,6 @@ function assertCommercialTsRuntime(gameJs, manifest) {
     /(?:^|[,{]\s*)["']?method["']?\s*:\s*["']record_score["']/,
     "Commercial WeChat runtime smoke must not contain project score calls.",
   );
-}
-
-function assertWechatCompatibleBasketballTextureImport() {
-  const importPath = path.join(root, "godot-js-bridge-demo", "assets", "basketball", "models", "12_unity_runtime.png.import");
-  const source = fs.readFileSync(importPath, "utf8");
-  assert.match(source, /"vram_texture": false/, "Basketball court texture must use a Web/WeChat-safe non-VRAM import.");
-  assert.match(source, /^compress\/mode=0$/m, "Basketball court texture must avoid platform VRAM compression for WeChat WebGL.");
-  assert.doesNotMatch(source, /s3tc|bptc/i, "Basketball court texture must not depend on S3TC/BPTC in WeChat.");
 }
 
 function assertDirectory(dir) {

@@ -14,7 +14,7 @@ assert.match(runnerSource, /Failed to open[\s\S]*godottsx_runtime\\.dll/);
 assert.match(runnerSource, /~godottsx_runtime\\.dll/);
 assert.match(runnerSource, /assert\.doesNotMatch\(\s*combinedOutput/);
 assert.match(runnerSource, /patchProjectMainScene/);
-assert.match(runnerSource, /res:\/\/scenes\/basketball\/basketball_demo\.tscn/);
+assert.match(runnerSource, /res:\/\/scenes\/runtime_probe\/runtime_probe\.tscn/);
 assert.match(runnerSource, /已恢复 godot-js-bridge-demo\/project\.godot 的临时 Windows 导出 main_scene 覆盖/);
 assert.match(runnerSource, /spawnSync\(output/);
 assert.match(runnerSource, /--log-file/, "Windows exported executable smoke must write logs inside the build directory.");

@@ -167,8 +167,8 @@ function main() {
 }
 
 function stageNativeJsResources(projectDir) {
-  const sourceDir = path.join(root, "sample-game", "basketball");
-  const outputDir = path.join(projectDir, "native-js", "basketball");
+  const sourceDir = path.join(root, "sample-game", "runtime-probe");
+  const outputDir = path.join(projectDir, "native-js", "runtime-probe");
   const result = buildMiniGameJsResources({
     root,
     sourceDir,

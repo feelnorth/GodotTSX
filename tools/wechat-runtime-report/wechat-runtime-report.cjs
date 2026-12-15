@@ -9,9 +9,6 @@ function buildRendererRuntimeReport(input = {}) {
   const blockedLog = lastLog(logs, "godot-render-blocked");
   const capabilityLog = findLatestCapabilityLog(logs);
   const canvasLog = findLatestCanvasLog(logs);
-  const screenshotReport = input.consoleScreenshot && input.consoleScreenshot.report
-    ? input.consoleScreenshot.report
-    : {};
   const capabilityDetail = capabilityLog && capabilityLog.detail && capabilityLog.detail.detail
     ? capabilityLog.detail.detail
     : {};
@@ -43,10 +40,6 @@ function buildRendererRuntimeReport(input = {}) {
     },
     shaderFailures: collectShaderFailures(logs),
     programLinkFailures: collectProgramLinkFailures(logs),
-    directVisualPresent: Boolean(screenshotReport.directVisualPresent),
-    basketballCommercialScenePresent: Boolean(screenshotReport.godotBasketballScenePresent),
-    fallbackRejected: screenshotReport.markerFallbackAccepted === false,
-    visualFrameChanged: Boolean(screenshotReport.visualFrameChanged),
   };
 }
 

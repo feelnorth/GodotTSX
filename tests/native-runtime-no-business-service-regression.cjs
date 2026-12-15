@@ -8,9 +8,6 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 
 const bannedBusinessTokens = [
-  "GodotTSXBasketballRuntimeService",
-  "godottsx_basketball_runtime_service",
-  "JSB_TYPED_METHOD_BASKETBALL",
   "spawn_ball",
   "get_shot_velocity",
   "record_prescore",
@@ -20,12 +17,10 @@ const bannedBusinessTokens = [
   "scored_trigger_path",
 ];
 
-for (const relativePath of [
-  "native/godottsx_runtime/gameplay/godottsx_basketball_runtime_service.h",
-  "native/godottsx_runtime/gameplay/godottsx_basketball_runtime_service.cpp",
-]) {
-  assert.ok(!fs.existsSync(path.join(root, relativePath)), `${relativePath} must not exist in the generic native runtime.`);
-}
+assert.ok(
+  !fs.existsSync(path.join(root, "native/godottsx_runtime/gameplay")),
+  "native/godottsx_runtime/gameplay must not exist in the generic native runtime.",
+);
 
 for (const relativePath of [
   "native/godottsx_runtime/core/godottsx_runtime.cpp",
@@ -40,7 +35,7 @@ for (const relativePath of [
 
 const registerTypes = fs.readFileSync(path.join(root, "native/godottsx_runtime/godot/register_types.cpp"), "utf8");
 assert.match(registerTypes, /ClassDB::register_class<GodotTSXRuntime>/);
-assert.doesNotMatch(registerTypes, /register_class<GodotTSXBasketballRuntimeService>/);
+assert.doesNotMatch(registerTypes, /register_class<GodotTSX\w+RuntimeService>/);
 
 const runtimeSources = fs.readFileSync(path.join(root, "native/godottsx_runtime/build/scons/runtime_sources.py"), "utf8");
 assert.match(runtimeSources, /core\/godottsx_runtime\.cpp/);

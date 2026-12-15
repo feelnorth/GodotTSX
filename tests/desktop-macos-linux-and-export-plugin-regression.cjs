@@ -132,7 +132,7 @@ async function main() {
           '\tassert(bool(s.call("should_skip_export_file", "res://.godottsx/quickgame-sign/release/private.pem", f_web, false)) == true)',
           '\tassert(bool(s.call("should_skip_export_file", "res://bundle/entry.js", f_web, false)) == true)',
           '\tassert(bool(s.call("should_skip_export_file", "res://addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll", f_web, false)) == true)',
-          '\tassert(bool(s.call("should_skip_export_file", "res://scenes/basketball/basketball_demo.tscn", f_web, false)) == false)',
+          '\tassert(bool(s.call("should_skip_export_file", "res://scenes/runtime_probe/runtime_probe.tscn", f_web, false)) == false)',
           '\tassert(bool(s.call("should_skip_export_file", "res://scripts/ts/Player.ts", f_web, false)) == false)',
           // macOS 正式导出：剔除 Windows/Linux/debug 二进制与敏感文件，保留 macos/release/.dylib 与 bundle/
           '\tvar f_mac := PackedStringArray(["macos"])',

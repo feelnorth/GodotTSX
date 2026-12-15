@@ -100,16 +100,16 @@ for (const fileName of [
   "godottsx_minigame_js_resources/entry.js",
   "godottsx_minigame_js_resources/entry.mjs.js",
   "godottsx_minigame_js_resources/godottsx.minigame-resources.json",
-  "godottsx_minigame_js_resources/JSGameManager.js",
+  "godottsx_minigame_js_resources/ProbeController.js",
   "godottsx_minigame_js_resources/godottsx/godot.js",
   "godottsx_minigame_js_resources/node_modules/godottsx/godot.js",
   "godottsx_minigame_js_resources/godot-script-slots.json",
-  "godottsx_minigame_js_resources/godot-script-slots/scripts/ts/BasketballGameManager.ts",
-  "godottsx_minigame_js_resources/godot-script-slots/scripts/ts/BasketballBall.ts",
-  "godottsx_minigame_js_resources/godot-script-slots/native-js/basketball/godottsx.bundle.json",
-  "godottsx_minigame_js_resources/godot-script-slots/native-js/basketball/JSGameManager.js",
-  "godottsx_minigame_js_resources/godot-script-slots/native-js/basketball/JSBallBehaviour.js",
-  "godottsx_minigame_js_resources/godot-script-slots/native-js/basketball/node_modules/godottsx/godot.js",
+  "godottsx_minigame_js_resources/godot-script-slots/scripts/ts/ProbeController.ts",
+  "godottsx_minigame_js_resources/godot-script-slots/scripts/ts/ProbeBody.ts",
+  "godottsx_minigame_js_resources/godot-script-slots/native-js/runtime-probe/godottsx.bundle.json",
+  "godottsx_minigame_js_resources/godot-script-slots/native-js/runtime-probe/ProbeController.js",
+  "godottsx_minigame_js_resources/godot-script-slots/native-js/runtime-probe/ProbeBody.js",
+  "godottsx_minigame_js_resources/godot-script-slots/native-js/runtime-probe/node_modules/godottsx/godot.js",
 ]) {
   assert.ok(fs.existsSync(path.join(packageDir, fileName)), `${fileName} should exist in Douyin package.`);
 }
@@ -202,7 +202,7 @@ assert.equal(manifest.commercialManifest.runtimeBackend.embeddedJsEngineIncluded
 assert.equal(manifest.commercialManifest.typescript.businessOwner, "typescript");
 assert.equal(manifest.commercialManifest.typescript.tsBundleDigest, manifest.tsBundle.digest);
 assert.equal(manifest.commercialManifest.typescript.scriptSlotsIncluded, true);
-assert.equal(manifest.commercialManifest.godot.mainScene, "res://scenes/basketball/basketball_demo.tscn");
+assert.equal(manifest.commercialManifest.godot.mainScene, "res://scenes/runtime_probe/runtime_probe.tscn");
 assert.equal(manifest.commercialManifest.godot.mainPack, "godot/index.pck");
 assert.equal(manifest.commercialManifest.godot.dispatcher.backend, "web-wasm-typed-abi");
 assert.equal(manifest.commercialManifest.godot.dispatcher.contract, "godottsx-typed-abi-v2");
@@ -269,14 +269,14 @@ assert.equal("currentPlatformCommercialBaselineClosed" in manifest.commercialMan
 assert.equal("finalCommercialClosed" in manifest.commercialManifest, false);
 assert.equal("finalBlockers" in manifest.commercialManifest, false);
 assert.equal(manifest.profile.scriptBusinessOwner, "typescript");
-assert.match(manifest.profile.resourceSourceDir, /sample-game\/basketball$/);
+assert.match(manifest.profile.resourceSourceDir, /sample-game\/runtime-probe$/);
 assert.equal(manifest.profile.scriptSlotResources.embeddedJsEngineIncluded, false);
 for (const resource of [
-  "scripts/ts/BasketballGameManager.ts",
-  "scripts/ts/BasketballBall.ts",
-  "native-js/basketball/godottsx.bundle.json",
-  "native-js/basketball/JSGameManager.js",
-  "native-js/basketball/JSBallBehaviour.js",
+  "scripts/ts/ProbeController.ts",
+  "scripts/ts/ProbeBody.ts",
+  "native-js/runtime-probe/godottsx.bundle.json",
+  "native-js/runtime-probe/ProbeController.js",
+  "native-js/runtime-probe/ProbeBody.js",
 ]) {
   assert.ok(
     manifest.profile.scriptSlotResources.resources.some(item => item.resource === resource),
@@ -287,7 +287,7 @@ assert.doesNotMatch(
   JSON.stringify(manifest.profile.scriptSlotResources),
   /CommercialAuthoringDemo|EditorCommercialRuntimeDemo|JSNativeScriptDemo/,
 );
-const staleWebScenePattern = /basketball_demo_web|basketball_ball_web/;
+const staleWebScenePattern = /runtime_probe_web|probe_body_web/;
 const scriptSlotManifest = JSON.parse(fs.readFileSync(
   path.join(packageDir, "godottsx_minigame_js_resources/godot-script-slots.json"),
   "utf8",
@@ -308,8 +308,8 @@ assert.equal("matrixClosed" in manifest.godotSdk.stageDouyinE, false);
 assert.equal(manifest.commercialBoundary.noGameBusinessLogic, true);
 assert.equal(manifest.commercialBoundary.noCanvasBusinessRedraw, true);
 assert.equal(manifest.commercialBoundary.noFallbackAsCommercialResult, true);
-assert.equal(manifest.profile.name, "basketball");
-assert.equal(manifest.profile.godotMainScene, "res://scenes/basketball/basketball_demo.tscn");
+assert.equal(manifest.profile.name, "runtime-probe");
+assert.equal(manifest.profile.godotMainScene, "res://scenes/runtime_probe/runtime_probe.tscn");
 assert.equal(manifest.profile.projectId, miniGameProjectConfig.projectId);
 assert.equal(
   manifest.profile.projectConfigSha256,
@@ -317,7 +317,7 @@ assert.equal(
 );
 assert.equal(manifest.godot.mainPack, "godot/index.pck");
 assert.equal(manifest.godot.packagedMainPack, "godot/index.bin");
-assert.equal(manifest.godot.mainScene, "res://scenes/basketball/basketball_demo.tscn");
+assert.equal(manifest.godot.mainScene, "res://scenes/runtime_probe/runtime_probe.tscn");
 assert.equal(manifest.godot.renderStrategy.mode, "godot-webgl-direct");
 
 for (const relative of collectJs(packageDir)) {
@@ -341,8 +341,8 @@ assert.match(gameJs, /__godottsxGetRuntimeLogs/);
 assert.match(gameJs, /__godottsxLatestRuntimeLog/);
 assert.match(gameJs, /__godottsxReceiveGodotEvent/);
 assert.match(gameJs, /douyin-godot-boot-started/);
-assert.match(gameJs, /name: "basketball"/);
-assert.match(gameJs, /godotMainScene: "res:\/\/scenes\/basketball\/basketball_demo\.tscn"/);
+assert.match(gameJs, /name: "runtime-probe"/);
+assert.match(gameJs, /godotMainScene: "res:\/\/scenes\/runtime_probe\/runtime_probe\.tscn"/);
 assert.match(gameJs, /require\("\.\/godot-sdk\/index\.js"\)/);
 assert.match(gameJs, /require\("\.\/adapter\/godottsx-minigame-compat\.js"\)/);
 assert.match(gameJs, /require\("\.\/adapter\/douyin-godot-adapter\.js"\)/);
@@ -422,7 +422,7 @@ assert.doesNotMatch(
   /context\.input|input:\s*\{\s*mouseDown|mouseDown|mouseUp|touchCount/,
   "Douyin commercial BehaviourHost context must not expose legacy host-owned input state.",
 );
-assert.doesNotMatch(gameJs, /shoot_ball|record_prescore|drawBasketball|wechat-canvas-visual-ready|marker fallback|direct visual overlay/);
+assert.doesNotMatch(gameJs, /shoot_ball|record_prescore|wechat-canvas-visual-ready|marker fallback|direct visual overlay/);
 
 const godotRuntimeJs = fs.readFileSync(path.join(packageDir, "godot/index.js"), "utf8");
 assert.match(godotRuntimeJs, /__godottsxInstallGodotEngineCompat/);
@@ -482,7 +482,7 @@ assert.equal(resourcesManifest.mode, "tsc");
 assert.ok(resourcesManifest.resources.includes("entry.js"));
 assert.ok(resourcesManifest.resources.includes("entry.mjs.js"));
 assert.match(entryJs, /createGodotJsBehaviourHost/);
-assert.match(entryJs, /JSGameManager/);
+assert.match(entryJs, /ProbeController/);
 assertNoShadowedJsBuiltinsInMiniGameResources(packageDir);
 
 console.log("抖音小游戏包验证通过。");

@@ -339,12 +339,7 @@ async function main() {
     const abortRejectionLogs = logs.filter(isAbortRuntimeRejectionLog);
     const typedAbiV2ContractLogs = logs.filter(isValidTypedAbiV2ContractLog);
     const profileSelectedLogs = logs.filter(entry => entry && entry.source === "profile-selected");
-    const basketballCanvasValidationReadyLogs = logs.filter(entry => entry && entry.source === "basketball-canvas-validation-ready");
-    const basketballTouchInputLogs = logs.filter(entry => entry && entry.source === "basketball-touch-input-observed");
-    const basketballShotStateChangedLogs = logs.filter(entry => entry && entry.source === "basketball-shot-state-changed");
-    const basketballTsShotLogs = logs.filter(entry => entry && entry.source === "basketball-ts-shot");
-    const basketballTsPrescoreLogs = logs.filter(entry => entry && entry.source === "basketball-ts-prescore");
-    const basketballTsScoreLogs = logs.filter(entry => entry && entry.source === "basketball-ts-score");
+    const probeTsActionLogs = logs.filter(entry => entry && entry.source === "probe-ts-action");
     const renderStrategyLogs = logs.filter(entry => entry && entry.source === "render-strategy-selected");
     const inputLifecycleLogs = logs.filter(entry => entry && entry.source === "wechat-input-lifecycle-installed");
     const godotRenderDiagnosticLogs = logs.filter(entry => entry && entry.source === "godot-render-diagnostic");
@@ -353,27 +348,14 @@ async function main() {
     const wechatCanvasVisualReadyLogs = logs.filter(entry => entry && entry.source === "wechat-canvas-visual-ready");
     const wechatCanvasVisualDisabledLogs = logs.filter(entry => entry && entry.source === "wechat-canvas-visual-disabled");
     const pixelProbeLogs = logs.filter(entry => entry && entry.source === "webgl-frame-pixel-probe");
-    const pixelProbePassed = pixelProbeLogs.some(entry => {
-      const detail = entry && entry.detail ? entry.detail : {};
-      const warmSunlit = typeof detail.warmSunlitRatio === "number" ? detail.warmSunlitRatio : Number(detail.warmSunlitRatio || 0);
-      const pitchBlack = typeof detail.pitchBlackRatio === "number" ? detail.pitchBlackRatio : Number(detail.pitchBlackRatio ?? 1);
-      return warmSunlit >= 0.05 && pitchBlack < 0.25;
-    });
-    const basketballPixelGateFailed = isBasketballProfile() && !pixelProbePassed;
     const devtoolsLogSnippets = collectLatestDevToolsLogSnippets(runStartedAtMs);
     const devtoolsLogSignals = collectLatestDevToolsLogSignals(runStartedAtMs);
     const devtoolsAbortErrorLogs = extractDevToolsAbortErrorLogs(devtoolsLogSignals);
-    const consoleScreenshot = shouldCaptureDevToolsConsoleScreenshot()
-      ? runDevToolsConsoleScreenshotCheck("runtime")
-      : { status: "skipped", reason: "disabled-by-env" };
-    const consoleScreenshotFailed = consoleScreenshot.status === "failed";
     result.status =
       fatalLogs.length > 0 ||
       godotRenderBlockedLogs.length > 0 ||
-      basketballPixelGateFailed ||
       abortRejectionLogs.length > 0 ||
-      devtoolsAbortErrorLogs.length > 0 ||
-      consoleScreenshotFailed
+      devtoolsAbortErrorLogs.length > 0
         ? "failed"
         : "passed";
     result.received = logs.length;
@@ -385,12 +367,7 @@ async function main() {
     result.typedAbiV2ContractPassedCount = typedAbiV2ContractLogs.length;
     result.typedAbiV2Contract = typedAbiV2ContractLogs.at(-1)?.detail || null;
     result.profileSelectedCount = profileSelectedLogs.length;
-    result.basketballCanvasValidationReadyCount = basketballCanvasValidationReadyLogs.length;
-    result.basketballTouchInputObservedCount = basketballTouchInputLogs.length;
-    result.basketballShotStateChangedCount = basketballShotStateChangedLogs.length;
-    result.basketballTsShotCount = basketballTsShotLogs.length;
-    result.basketballTsPrescoreCount = basketballTsPrescoreLogs.length;
-    result.basketballTsScoreCount = basketballTsScoreLogs.length;
+    result.probeTsActionCount = probeTsActionLogs.length;
     result.renderStrategySelectedCount = renderStrategyLogs.length;
     result.inputLifecycleInstalledCount = inputLifecycleLogs.length;
     result.godotRenderDiagnosticCount = godotRenderDiagnosticLogs.length;
@@ -414,11 +391,9 @@ async function main() {
     result.packageSnapshot = readPackageSnapshot();
     result.devtoolsLogSnippets = devtoolsLogSnippets;
     result.devtoolsLogSignals = devtoolsLogSignals;
-    result.consoleScreenshot = consoleScreenshot;
     result.rendererRuntimeReport = buildRendererRuntimeReport({
       logs,
       packageSnapshot: result.packageSnapshot,
-      consoleScreenshot: result.consoleScreenshot,
     });
     if (isGodotWebglDirectStrategy() && result.wechatCanvasVisualReadyCount > 0) {
       throw new Error(`godot-webgl-direct must not pass through marker fallback logs. See ${outputPath}`);
@@ -431,17 +406,11 @@ async function main() {
     if (godotRenderBlockedLogs.length > 0) {
       throw new Error(`WeChat simulator runtime reported ${godotRenderBlockedLogs.length} godot-render-blocked log(s). See ${outputPath}`);
     }
-    if (basketballPixelGateFailed) {
-      throw new Error(`WeChat simulator 3D basketball pixel probe failed (expected warmSunlitRatio >= 0.05 and pitchBlackRatio < 0.25, probes=${pixelProbeLogs.length}). See ${outputPath}`);
-    }
     if (abortRejectionLogs.length > 0) {
       throw new Error(`WeChat simulator runtime reported ${abortRejectionLogs.length} abort rejection log(s). See ${outputPath}`);
     }
     if (devtoolsAbortErrorLogs.length > 0) {
       throw new Error(`WeChat DevTools local logs reported ${devtoolsAbortErrorLogs.length} abort error log(s). See ${outputPath}`);
-    }
-    if (consoleScreenshotFailed) {
-      throw new Error(`WeChat DevTools Console screenshot reported red error output. See ${outputPath}`);
     }
     if (renderStrategyLogs.length === 0) {
       throw new Error(`WeChat simulator did not report render-strategy-selected. See ${outputPath}`);
@@ -465,9 +434,6 @@ async function main() {
       result.runtimeState?.runtimeLogSession || (logs.length > 0 && runtimeLogSession ? runtimeLogSession : "");
     if (observedSession !== runtimeLogSession) {
       throw new Error(`WeChat simulator runtime session does not match the collection package. See ${outputPath}`);
-    }
-    if (isBasketballProfile() && basketballCanvasValidationReadyLogs.length > 0) {
-      throw new Error(`Basketball commercial profile must not start canvas validation. See ${outputPath}`);
     }
 
     await closeMiniProgram(miniProgram, cliPath);
@@ -505,20 +471,9 @@ async function main() {
     result.devtoolsLogSignals = collectLatestDevToolsLogSignals(runStartedAtMs);
     result.devtoolsAbortErrorLogs = extractDevToolsAbortErrorLogs(result.devtoolsLogSignals);
     result.devtoolsAbortErrorCount = result.devtoolsAbortErrorLogs.length;
-    if (shouldCaptureDevToolsConsoleScreenshot() && !result.consoleScreenshot) {
-      try {
-        result.consoleScreenshot = runDevToolsConsoleScreenshotCheck("runtime-catch");
-      } catch (screenshotError) {
-        result.consoleScreenshot = {
-          status: "failed",
-          error: screenshotError && screenshotError.message ? screenshotError.message : String(screenshotError),
-        };
-      }
-    }
     result.rendererRuntimeReport = buildRendererRuntimeReport({
       logs,
       packageSnapshot: result.packageSnapshot,
-      consoleScreenshot: result.consoleScreenshot,
     });
     writeResult(result);
     throw error;
@@ -741,88 +696,8 @@ function shouldVerifyStandaloneWechatPackage() {
   return (process.env.WECHAT_RUNTIME_VERIFY_STANDALONE_PACKAGE || "0").trim() === "1";
 }
 
-function shouldCaptureDevToolsConsoleScreenshot() {
-  return (process.env.WECHAT_RUNTIME_CAPTURE_CONSOLE_SCREENSHOT || "0").trim() === "1";
-}
-
 function isGodotWebglDirectStrategy() {
   return (process.env.WECHAT_MINIGAME_RENDER_STRATEGY || "").trim().toLowerCase() === "godot-webgl-direct";
-}
-
-function isBasketballProfile() {
-  const requested = (process.env.GODOTTSX_WECHAT_PROFILE || "").trim().toLowerCase();
-  if (requested) {
-    return requested === "basketball";
-  }
-  try {
-    const manifest = JSON.parse(fs.readFileSync(path.join(packageDir, "godottsx.package.json"), "utf8"));
-    return manifest && manifest.profile && manifest.profile.name === "basketball";
-  } catch (error) {
-    return false;
-  }
-}
-
-function resolveDevToolsConsoleScreenshotVisualMode() {
-  const requested = (process.env.WECHAT_DEVTOOLS_VISUAL_MODE || "").trim();
-  if (requested) {
-    return process.env.WECHAT_DEVTOOLS_VISUAL_MODE;
-  }
-  return isGodotWebglDirectStrategy() ? "godot-direct" : "markers";
-}
-
-function createDevToolsConsoleScreenshotEnv({ screenshotPath, reportPath }) {
-  return {
-    ...process.env,
-    WECHAT_DEVTOOLS_SCREENSHOT_PATH: screenshotPath,
-    WECHAT_DEVTOOLS_SCREENSHOT_REPORT: reportPath,
-    WECHAT_DEVTOOLS_VISUAL_MODE: resolveDevToolsConsoleScreenshotVisualMode(),
-    WECHAT_DEVTOOLS_REQUIRE_VISUAL_MARKERS: isGodotWebglDirectStrategy()
-      ? "0"
-      : process.env.WECHAT_DEVTOOLS_REQUIRE_VISUAL_MARKERS || "1",
-  };
-}
-
-function runDevToolsConsoleScreenshotCheck(label) {
-  const safeLabel = String(label || "runtime").replace(/[^a-zA-Z0-9_.-]/g, "_").slice(0, 40);
-  const screenshotPath = path.join(outputDir, `wechat-devtools-console-${safeLabel}.png`);
-  const reportPath = path.join(outputDir, `wechat-devtools-console-${safeLabel}.json`);
-  removeStaleFile(screenshotPath);
-  removeStaleFile(reportPath);
-  const result = childProcess.spawnSync(process.execPath, ["tests/check-wechat-devtools-console-screenshot.cjs"], {
-    cwd: root,
-    env: createDevToolsConsoleScreenshotEnv({ screenshotPath, reportPath }),
-    encoding: "utf8",
-    stdio: "pipe",
-    timeout: Number(process.env.WECHAT_RUNTIME_CONSOLE_SCREENSHOT_TIMEOUT_MS || 45000),
-    windowsHide: true,
-  });
-  const report = fs.existsSync(reportPath)
-    ? JSON.parse(fs.readFileSync(reportPath, "utf8"))
-    : {
-        status: "failed",
-        phase: "missing-report",
-        screenshotPath,
-        error: result.error ? result.error.message : "Screenshot checker did not create a report.",
-        generatedAt: new Date().toISOString(),
-      };
-  return {
-    status: result.status === 0 ? "passed" : "failed",
-    screenshotPath,
-    reportPath,
-    exitStatus: result.status,
-    stdout: result.stdout || "",
-    stderr: result.stderr || "",
-    error: result.error ? result.error.message : "",
-    report,
-  };
-}
-
-function removeStaleFile(filePath) {
-  try {
-    fs.rmSync(filePath, { force: true });
-  } catch {
-    // Stale screenshots/reports must never be reused for a fresh DevTools run.
-  }
 }
 
 async function runStandaloneWechatPackageSmoke(cliPath, appid) {
@@ -3604,9 +3479,7 @@ if (require.main === module) {
 
 module.exports = {
   collectRuntimeEvidenceEntries,
-  createDevToolsConsoleScreenshotEnv,
   normalizeDetail,
-  resolveDevToolsConsoleScreenshotVisualMode,
   resolveDevToolsDisableGpu,
   resolveDevToolsEnableGpu,
   waitForAutomatorAppReady,

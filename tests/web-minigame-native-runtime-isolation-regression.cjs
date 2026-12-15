@@ -11,9 +11,9 @@ const root = path.resolve(__dirname, "..");
 
 const exportScript = read("tests/run-godot-web-export.cjs");
 const exportPresets = read("godot-js-bridge-demo/export_presets.cfg");
-const singleScene = read("godot-js-bridge-demo/scenes/basketball/basketball_demo.tscn");
-const ballScene = read("godot-js-bridge-demo/scenes/basketball/basketball_ball.tscn");
-const gameManagerSource = read("sample-game/basketball/JSGameManager.ts");
+const singleScene = read("godot-js-bridge-demo/scenes/runtime_probe/runtime_probe.tscn");
+const bodyScene = read("godot-js-bridge-demo/scenes/runtime_probe/probe_body.tscn");
+const controllerSource = read("sample-game/runtime-probe/ProbeController.ts");
 
 assert.ok(
   /variant\/extensions_support=true/.test(exportPresets) ||
@@ -29,17 +29,16 @@ assert.doesNotMatch(
 
 assert.match(
   exportScript,
-  /mainScene:\s*"res:\/\/scenes\/basketball\/basketball_demo\.tscn"/,
-  "Basketball Web export must use the same source scene as editor/native platforms.",
+  /mainScene:\s*"res:\/\/scenes\/runtime_probe\/runtime_probe\.tscn"/,
+  "Web export must use the same source scene as editor/native platforms.",
 );
 assert.match(
   exportScript,
-  /GODOTTSX_WECHAT_PROFILE\s*\|\|\s*"basketball"/,
-  "Web mini-game export must default to the basketball commercial profile.",
+  /GODOTTSX_WECHAT_PROFILE\s*\|\|\s*"runtime-probe"/,
+  "Web mini-game export must default to the configured commercial profile.",
 );
 
 const wechatPackageScript = read("tools/package-wechat-minigame/package-wechat-minigame.cjs");
-const wechatBasketballPackageScript = read("tests/run-wechat-basketball-package.cjs");
 assert.match(
   wechatPackageScript,
   /GODOTTSX_MINIGAME_PROFILE\s*\|\|\s*miniGameProfile\.name/,
@@ -50,40 +49,30 @@ assert.match(
   /assertCommercialMiniGameProfile\(resolvedMiniGameProfile\)/,
   "WeChat package generation must reject legacy visual/default profiles.",
 );
-assert.match(
-  wechatBasketballPackageScript,
-  /assertRemoteAssetOutputDirWritable\(\);[\s\S]*runNode\("tests\/run-godot-web-export\.cjs"/,
-  "WeChat basketball package must check remote asset output writability before Godot Web export.",
-);
 
 const wechatPackageModule = loadWechatPackageModuleForTest(wechatPackageScript);
 assert.throws(
   () => wechatPackageModule.resolveMiniGameProfile(null, { GODOTTSX_WECHAT_PROFILE: "default" }),
   /小游戏 profile 不匹配/,
 );
-const basketballProfile = wechatPackageModule.resolveMiniGameProfile(null, { GODOTTSX_WECHAT_PROFILE: "basketball" });
-assert.equal(basketballProfile.name, "basketball");
-assert.doesNotThrow(() => wechatPackageModule.assertCommercialMiniGameProfile(basketballProfile));
+const probeProfile = wechatPackageModule.resolveMiniGameProfile(null, { GODOTTSX_WECHAT_PROFILE: "runtime-probe" });
+assert.equal(probeProfile.name, "runtime-probe");
+assert.doesNotThrow(() => wechatPackageModule.assertCommercialMiniGameProfile(probeProfile));
 
 assert.match(
   singleScene,
   /\[node name="GodotTSXRuntime" type="GodotTSXRuntime" parent="\."\]/,
-  "Basketball scene must keep the generic GodotTSXRuntime node.",
+  "Validation scene must keep the generic GodotTSXRuntime node.",
 );
 assert.match(
   singleScene,
-  /\[node name="BasketballRuntimeService" type="Node3D" parent="\."\][\s\S]*script = ExtResource\("1_ts_game"\)/,
-  "Basketball scene must mount gameplay through a TS script slot on a normal Godot node.",
-);
-assert.doesNotMatch(
-  singleScene,
-  /GodotTSXBasketballRuntimeService|ball_spawn_point_path|prescore_trigger_path|scored_trigger_path/,
-  "Basketball scene must not depend on a C++ basketball gameplay service.",
+  /\[node name="ProbeRuntimeService" type="Node3D" parent="\."\][\s\S]*script = ExtResource\("1_ts_controller"\)/,
+  "Validation scene must mount gameplay through a TS script slot on a normal Godot node.",
 );
 
 assert.match(
   singleScene,
-  /type="GodotTSXRuntime"[\s\S]*\[node name="BasketballRuntimeService" type="Node3D" parent="\."\][\s\S]*script = ExtResource\("1_ts_game"\)/,
+  /type="GodotTSXRuntime"[\s\S]*\[node name="ProbeRuntimeService" type="Node3D" parent="\."\][\s\S]*script = ExtResource\("1_ts_controller"\)/,
   "Web/mini-game must use the same direct TS script slot as editor/native platforms.",
 );
 assert.doesNotMatch(
@@ -91,28 +80,23 @@ assert.doesNotMatch(
   /metadata\/godottsx_/,
   "Metadata TS anchors are not a commercial gameplay path.",
 );
-assert.doesNotMatch(
-  singleScene,
-  /GodotTSXBasketballRuntimeService|ball_spawn_point_path|prescore_trigger_path|scored_trigger_path/,
-  "Basketball scene must not expose a C++ basketball gameplay service contract.",
-);
 assert.match(
-  ballScene,
-  /\[node name="BasketballBall" type="RigidBody3D" groups=\["basketball_ball"\]\][\s\S]*script = ExtResource\("1_ts_ball"\)/,
-  "Dynamic ball prefab must keep the TS script slot for every platform.",
+  bodyScene,
+  /\[node name="ProbeBody" type="RigidBody3D" groups=\["probe_body"\]\][\s\S]*script = ExtResource\("1_ts_body"\)/,
+  "Dynamic body prefab must keep the TS script slot for every platform.",
 );
 assert.doesNotMatch(
-  gameManagerSource,
+  controllerSource,
   /startBallBehaviour|usesHostManagedBallBehaviour|behaviourHost|runtimeKind/,
-  "Basketball TS must not contain mini-game-only lifecycle branching.",
+  "Probe TS must not contain mini-game-only lifecycle branching.",
 );
 assert.doesNotMatch(
-  gameManagerSource,
-  /basketball_ball_web/,
-  "Basketball TS must not load a Web-only no-script prefab.",
+  controllerSource,
+  /probe_body_web/,
+  "Probe TS must not load a Web-only no-script prefab.",
 );
-assert.equal(fs.existsSync(path.join(root, "godot-js-bridge-demo/scenes/basketball/basketball_demo_web.tscn")), false);
-assert.equal(fs.existsSync(path.join(root, "godot-js-bridge-demo/scenes/basketball/basketball_ball_web.tscn")), false);
+assert.equal(fs.existsSync(path.join(root, "godot-js-bridge-demo/scenes/runtime_probe/runtime_probe_web.tscn")), false);
+assert.equal(fs.existsSync(path.join(root, "godot-js-bridge-demo/scenes/runtime_probe/probe_body_web.tscn")), false);
 
 console.log("Web 小游戏原生 runtime 隔离回归通过。");
 

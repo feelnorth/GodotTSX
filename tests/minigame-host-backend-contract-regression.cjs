@@ -6,7 +6,7 @@ const runtimeBackend = require(path.join(root, "mini-game-host", "shared-sdk", "
 
 const wechat = runtimeBackend.createMiniGameRuntimeBackendManifest({
   platform: "wechat",
-  bundleName: "basketball",
+  bundleName: "runtime-probe",
 });
 
 assert.deepEqual(wechat.backend, {
@@ -16,12 +16,12 @@ assert.deepEqual(wechat.backend, {
 });
 assert.equal(wechat.kind, "minigame-host");
 assert.equal(wechat.engine, "wechat-jsvm");
-assert.equal(wechat.bundleName, "basketball");
+assert.equal(wechat.bundleName, "runtime-probe");
 assert.equal(wechat.embeddedJsEngineIncluded, false);
 
 const douyin = runtimeBackend.createMiniGameRuntimeBackendManifest({
   platform: "douyin",
-  bundleName: "basketball",
+  bundleName: "runtime-probe",
 });
 
 assert.equal(douyin.backend.engine, "douyin-jsvm");

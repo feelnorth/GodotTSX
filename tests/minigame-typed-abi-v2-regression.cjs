@@ -135,10 +135,6 @@ assert.match(nativeRuntime, /bundle_loaded\s*=\s*initialized/);
 assert.match(wechatRuntimeRunner, /typed-abi-v2-contract-passed/);
 assert.match(wechatRuntimeRunner, /abiVersion\s*===\s*2|Number\([^)]*abiVersion[^)]*\)\s*===\s*2/);
 assert.match(wechatRuntimeRunner, /dispatcherBackend\s*===\s*["']web-wasm-typed-abi["']/);
-assert.doesNotMatch(wechatRuntimeRunner, /assertBasketballScoreSmokeAwaitsDispatch/);
-assert.doesNotMatch(wechatRuntimeRunner, /typed-abi-basketball-smoke-passed/);
-assert.doesNotMatch(wechatRuntimeRunner, /basketball-commercial-smoke-passed/);
-assert.doesNotMatch(wechatRuntimeRunner, /basketball-score-chain-observed/);
 
 const sharedSdk = require("../mini-game-host/shared-sdk/godot-typed-abi.js");
 assert.equal(sharedSdk.TYPED_ABI_V2_VERSION, 2);

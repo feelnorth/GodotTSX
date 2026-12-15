@@ -1,7 +1,7 @@
 extends SceneTree
 
 
-const SCENE_PATH := "res://scenes/basketball/basketball_demo.tscn"
+const SCENE_PATH := "res://scenes/runtime_probe/runtime_probe.tscn"
 
 
 func _init() -> void:
@@ -15,14 +15,14 @@ func _run() -> void:
 	var scene: Node = packed_scene.instantiate()
 	root.add_child(scene)
 	var runtime: Node = scene.get_node_or_null("GodotTSXRuntime")
-	var manager: Node = scene.get_node_or_null("BasketballRuntimeService")
+	var manager: Node = scene.get_node_or_null("ProbeRuntimeService")
 	if not _require(runtime != null and manager != null, "commonjs_lifecycle_nodes_missing"):
 		return
 
-	var initial_snapshot := await _wait_for_class_records(runtime, ["JSGameManager", "JSBallBehaviour"], 240)
+	var initial_snapshot := await _wait_for_class_records(runtime, ["ProbeController", "ProbeBody"], 240)
 	var initial_records: Dictionary = initial_snapshot.get("scriptRecords", {})
-	var manager_handle := _handle_for_class(initial_records, "JSGameManager")
-	var ball_handle := _handle_for_class(initial_records, "JSBallBehaviour")
+	var manager_handle := _handle_for_class(initial_records, "ProbeController")
+	var ball_handle := _handle_for_class(initial_records, "ProbeBody")
 	if not _require(
 		manager_handle != "" and ball_handle != "",
 		"commonjs_lifecycle_initial_records_missing",
@@ -75,7 +75,7 @@ func _run() -> void:
 	):
 		return
 	if not _require(
-		_console_contains(runtime, "basketball-ts-manager-exit-tree"),
+		_console_contains(runtime, "probe-ts-manager-exit-tree"),
 		"commonjs_lifecycle_exit_tree_hook_missing"
 	):
 		return
@@ -134,7 +134,7 @@ func _run() -> void:
 	):
 		return
 	if not _require(
-		_console_contains(runtime, "basketball-ts-manager-destroyed"),
+		_console_contains(runtime, "probe-ts-manager-destroyed"),
 		"commonjs_lifecycle_destroy_hook_missing"
 	):
 		return

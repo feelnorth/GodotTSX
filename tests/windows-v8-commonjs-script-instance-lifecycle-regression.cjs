@@ -33,10 +33,10 @@ assert.doesNotMatch(language, /constants\["GODOTTSX_SCRIPT_LANGUAGE_VERSION"\]/u
 
 for (const marker of [
   "public-gdextension",
-  "JSGameManager",
-  "JSBallBehaviour",
-  "basketball-ts-manager-exit-tree",
-  "basketball-ts-manager-destroyed",
+  "ProbeController",
+  "ProbeBody",
+  "probe-ts-manager-exit-tree",
+  "probe-ts-manager-destroyed",
   "reload_bundle",
   "initialPayloadStoreTotal",
   "finalPayloadStoreTotal",

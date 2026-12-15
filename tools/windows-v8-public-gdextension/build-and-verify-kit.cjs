@@ -819,10 +819,6 @@ function assembleKit(outRoot) {
     root,
     ".generated-checks/windows-v8-canonical-commercial/mechanism-runs/windows-v8-canonical-mechanisms-20261128T154225Z-46920",
   );
-  const bballReport = path.join(
-    root,
-    ".generated-checks/basketball-comparison-d6662409-20261128/pair4-qavbzi/report.json",
-  );
   fs.mkdirSync(path.join(kitDir, "qualification"), { recursive: true });
   if (fs.existsSync(path.join(canonicalDir, "canonical-mechanism-report.json"))) {
     fs.copyFileSync(
@@ -833,9 +829,6 @@ function assembleKit(outRoot) {
       path.join(canonicalDir, "godotjs-core-comparison.json"),
       path.join(kitDir, "qualification/godotjs-core-comparison.json"),
     );
-  }
-  if (fs.existsSync(bballReport)) {
-    fs.copyFileSync(bballReport, path.join(kitDir, "qualification/basketball-abba-report.json"));
   }
 
   // 3. Offline TypeScript 5.6.3 compiler

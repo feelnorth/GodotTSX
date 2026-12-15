@@ -2,7 +2,7 @@ extends SceneTree
 
 
 func _init() -> void:
-	var scene: Node = load("res://scenes/basketball/basketball_demo.tscn").instantiate()
+	var scene: Node = load("res://scenes/runtime_probe/runtime_probe.tscn").instantiate()
 	root.add_child(scene)
 	await process_frame
 	await process_frame
@@ -60,7 +60,7 @@ func _init() -> void:
 		quit(1)
 		return
 
-	var manager := scene.get_node_or_null("BasketballRuntimeService")
+	var manager := scene.get_node_or_null("ProbeRuntimeService")
 	if not (manager is Node3D):
 		printerr("embedded_runtime_ts_slot_node_missing")
 		quit(1)
@@ -70,13 +70,13 @@ func _init() -> void:
 		quit(1)
 		return
 
-	var manager_record := _find_ts_instance_record(runtime, "JSGameManager")
+	var manager_record := _find_ts_instance_record(runtime, "ProbeController")
 	if manager_record.is_empty():
 		printerr("embedded_runtime_ts_handle_missing:%s" % JSON.stringify(runtime.get_runtime_snapshot()))
 		quit(1)
 		return
 
-	if not _snapshot_has_console_message(runtime.get_runtime_snapshot(), "basketball-ts-ball-spawned"):
+	if not _snapshot_has_console_message(runtime.get_runtime_snapshot(), "probe-ts-body-spawned"):
 		var start_result := _dispatch_start(runtime, manager_record)
 		if _dispatch_failed(start_result):
 			printerr("embedded_runtime_start_dispatch_failed:%s" % JSON.stringify(start_result))
@@ -85,10 +85,10 @@ func _init() -> void:
 
 	for frame in range(120):
 		await process_frame
-		if _snapshot_has_console_message(runtime.get_runtime_snapshot(), "basketball-ts-ball-spawned"):
+		if _snapshot_has_console_message(runtime.get_runtime_snapshot(), "probe-ts-body-spawned"):
 			break
-	if not _snapshot_has_console_message(runtime.get_runtime_snapshot(), "basketball-ts-ball-spawned"):
-		printerr("embedded_runtime_ts_ball_spawn_missing")
+	if not _snapshot_has_console_message(runtime.get_runtime_snapshot(), "probe-ts-body-spawned"):
+		printerr("embedded_runtime_ts_body_spawn_missing")
 		quit(1)
 		return
 
@@ -110,10 +110,10 @@ func _init() -> void:
 
 	for frame in range(60):
 		await process_frame
-		if _snapshot_has_console_message(runtime.get_runtime_snapshot(), "basketball-ts-shot"):
+		if _snapshot_has_console_message(runtime.get_runtime_snapshot(), "probe-ts-action"):
 			break
-	if not _snapshot_has_console_message(runtime.get_runtime_snapshot(), "basketball-ts-shot"):
-		printerr("embedded_runtime_touch_ts_shot_missing:%s" % JSON.stringify(runtime.get_runtime_snapshot()))
+	if not _snapshot_has_console_message(runtime.get_runtime_snapshot(), "probe-ts-action"):
+		printerr("embedded_runtime_touch_ts_action_missing:%s" % JSON.stringify(runtime.get_runtime_snapshot()))
 		quit(1)
 		return
 

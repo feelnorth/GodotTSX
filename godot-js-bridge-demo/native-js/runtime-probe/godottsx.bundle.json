@@ -1,11 +1,9 @@
 {
-  "schemaVersion": 1,
-  "generatedBy": "tools/godot-native-js-resources/build-godot-native-js-resources.cjs",
-  "sourceDir": "sample-game/basketball",
-  "outputDir": "godot-js-bridge-demo/native-js/basketball",
-  "mode": "tsc",
-  "commercial": true,
-  "resources": [
+  "name": "runtime-probe",
+  "entry": "entry.js",
+  "modules": [
+    "ProbeBody.js",
+    "ProbeController.js",
     "entry.js",
     "entry.mjs.js",
     "godottsx/async-module-loader.js",
@@ -25,10 +23,12 @@
     "godottsx/index.js",
     "godottsx/struct-view.js",
     "godottsx/worker-runtime.js",
-    "JSBallBehaviour.js",
-    "JSGameManager.js",
     "node_modules/godottsx/godot.js"
   ],
-  "sourceManifestSha256": "4aadf73552715d02a64eb4b126e20c388befb5652e9997e62d34d2d70f018041",
-  "bundleManifestSha256": "7f298abcb3c21602f86be425c4346bbe10857d5ea2cfef1bf4e2a4bbdd12aa9b"
+  "runtimeContract": "godottsx-jsenv-v1",
+  "supportedBackends": [
+    "quickjs-ng",
+    "v8"
+  ],
+  "businessLogicOwner": "typescript"
 }

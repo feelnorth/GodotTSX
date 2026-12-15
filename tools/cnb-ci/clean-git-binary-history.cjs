@@ -34,7 +34,6 @@ const STRIP_PATHS = [
 // 本地工作区需要备份并原样恢复的目录（重写后由 .gitignore 忽略，保证本地开发无缝继续）
 const LOCAL_BACKUP_TARGETS = [
   "godot-js-bridge-demo/addons/godottsx_runtime/bin",
-  "projects/basketball-comparison/godottsx/addons/godottsx_runtime/bin",
   "native/godottsx_benchmark_evidence/bin",
 ];
 

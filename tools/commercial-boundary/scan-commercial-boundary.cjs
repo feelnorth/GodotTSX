@@ -12,7 +12,7 @@ const RULES = [
   },
   {
     code: "VISUAL_FALLBACK_PATH",
-    pattern: /startBasketballCanvasValidationDemo|DirectVisual|marker fallback|visualSpec|fallbackSpec/i,
+    pattern: /DirectVisual|marker fallback|visualSpec|fallbackSpec/i,
     message: "Commercial packages must not include visual fallback paths."
   },
   {
@@ -27,7 +27,7 @@ const RULES = [
   },
   {
     code: "BUSINESS_CANVAS_REDRAW",
-    pattern: /drawBasketball|businessCanvas|canvasBusiness|gameplayCanvas/i,
+    pattern: /businessCanvas|canvasBusiness|gameplayCanvas/i,
     message: "Commercial packages must not include business canvas redraw paths."
   }
 ];
@@ -101,8 +101,7 @@ function createRuleScanText(relativeFile, text, code) {
       .replace(/\bnoCanvasBusinessRedraw\b/g, "commercialCanvasPolicyClean")
       .replace(/(["'])businessCanvas\1/g, "$1commercialCanvasPolicyKey$1")
       .replace(/(["'])canvasBusiness\1/g, "$1commercialCanvasPolicyKey$1")
-      .replace(/(["'])gameplayCanvas\1/g, "$1commercialCanvasPolicyKey$1")
-      .replace(/(["'])drawBasketball\1/g, "$1commercialCanvasPolicyKey$1");
+      .replace(/(["'])gameplayCanvas\1/g, "$1commercialCanvasPolicyKey$1");
   }
 
   if (relativeFile === "godottsx.package.json") {

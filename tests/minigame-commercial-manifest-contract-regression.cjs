@@ -160,7 +160,7 @@ for (const contractPath of [
   const source = fs.readFileSync(path.join(root, contractPath), "utf8");
   assert.doesNotMatch(
     source,
-    /BasketballController|basketball-shoot|godot-js-bridge-demo/,
+    /ProbeController|probe-action|godot-js-bridge-demo/,
     `${contractPath} 不得固定示例项目 probe 或路径。`,
   );
 }
@@ -366,7 +366,7 @@ function validateProjectAgnosticFixtures() {
       assert.deepEqual(findPackageClosureClaims(manifest), []);
 
       const serialized = JSON.stringify({ manifest, tsContract, typedContract });
-      for (const forbidden of ["BasketballController", "basketball-shoot", "godot-js-bridge-demo", "godot-js-bridge-demo/build"]) {
+      for (const forbidden of ["ProbeController", "probe-action", "godot-js-bridge-demo", "godot-js-bridge-demo/build"]) {
         assert.equal(serialized.includes(forbidden), false, `fixture ${fixture.projectId} 不得包含固定值：${forbidden}`);
       }
     }

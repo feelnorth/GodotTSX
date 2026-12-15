@@ -35,7 +35,7 @@ const projectDir = path.join(runRoot, "project");
 const evidenceDir = path.join(generatedChecks, "engine-object-host-arena", ...(bindingProfile === "speed" ? ["speed"] : []));
 const testProbeDll = testProbeArtifact.artifactPath;
 const releaseDll = releaseArtifact.artifactPath;
-const sdkRoot = path.join(root, "godot-js-bridge-demo", "native-js", "basketball");
+const sdkRoot = path.join(root, "godot-js-bridge-demo", "native-js", "runtime-probe");
 const sdkModules = [
   "godottsx/godot-typed-api.js",
   "godottsx/godot-runtime-context.js",

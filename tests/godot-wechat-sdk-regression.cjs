@@ -52,12 +52,10 @@ const sdkFiles = [
   'gyroscope/index.js',
 ];
 const forbiddenTerms = [
-  'Basketball',
-  'JSGameManager',
-  'JSBallBehaviour',
+  'ProbeController',
+  'ProbeBody',
   'direct visual overlay',
   'marker fallback',
-  'drawBasketball',
   'wechat-canvas-visual',
 ];
 

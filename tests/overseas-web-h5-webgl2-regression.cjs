@@ -5,7 +5,7 @@
 // 1. 验证 standard / itch / poki / discord / telegram 五大出海容器纯框架零业务耦合、严格 CSP（零内联 / 零 eval）与相对路径规范；
 // 2. 验证 Brotli (.wasm.br / .pck.br) 与 Gzip (.wasm.gz / .pck.gz) 无损压缩一致性与 ZIP 打包；
 // 3. 启动真实 Chrome WebGL2 浏览器 + 严格 CSP 响应头，实测：
-//    - 纯静态宿主（无 Content-Encoding: br）下浏览器原生 DecompressionStream('gzip') 流式解压并启动 GodotTSX 篮球 Demo；
+//    - 纯静态宿主（无 Content-Encoding: br）下浏览器原生 DecompressionStream('gzip') 流式解压并启动 GodotTSX 运行时验证场景；
 //    - CDN 宿主（带 Content-Encoding: br）下原生 Brotli 流式直通启动；
 //    - 移动端首屏触摸音频解锁、自适应 DPR 封顶（maxDpr）与真实 WebGL2 3D 画面渲染 + 触屏投篮事件闭环。
 
@@ -146,13 +146,13 @@ async function runChromeWebH5Verification(url, { expectShot = true, verifyWarmRe
       await cdp.send("Runtime.enable");
       await cdp.send("Page.enable");
 
-      // 等待 Godot 启动且 GodotTSX TS 宿主生成第一颗篮球
+      // 等待 Godot 启动且 GodotTSX TS 宿主生成第一个刚体
       let state = null;
       while (Date.now() < deadline) {
         state = await cdp.evalJson(`(() => {
           const h = window.GodotTSXWebHost ? window.GodotTSXWebHost.getState() : null;
           const logs = window.__runtimeLogs || [];
-          const spawned = logs.filter(l => l.source === "basketball-ts-ball-spawned").length;
+          const spawned = logs.filter(l => l.source === "probe-ts-body-spawned").length;
           return {
             bootStatus: window.__bootStatus || "",
             host: h,
@@ -201,7 +201,7 @@ async function runChromeWebH5Verification(url, { expectShot = true, verifyWarmRe
       }
 
       // 按画布实际 CSS 包围盒中心触发真实触屏 + 鼠标点击（兼容任意 --force-device-scale-factor）：
-      // 同时验证移动端首屏触摸音频解锁 & TS 篮球投篮闭环
+      // 同时验证移动端首屏触摸音频解锁 & TS 点击动作闭环
       const canvasCenter = await cdp.evalJson(`(() => {
         const c = document.getElementById("godot-canvas");
         const r = c.getBoundingClientRect();
@@ -222,7 +222,7 @@ async function runChromeWebH5Verification(url, { expectShot = true, verifyWarmRe
       if (expectShot) {
         const shotDeadline = Date.now() + 8000;
         while (Date.now() < shotDeadline) {
-          const cnt = await cdp.evalJson(`(window.__runtimeLogs || []).filter(l => l.source === "basketball-ts-shot").length`);
+          const cnt = await cdp.evalJson(`(window.__runtimeLogs || []).filter(l => l.source === "probe-ts-action").length`);
           if (cnt >= 1) break;
           await new Promise((r) => setTimeout(r, 200));
         }
@@ -236,7 +236,7 @@ async function runChromeWebH5Verification(url, { expectShot = true, verifyWarmRe
         const afterDpr = host.getState();
         host.setMaxDpr(beforeDpr.maxDpr);
         const logs = window.__runtimeLogs || [];
-        const shots = logs.filter(l => l.source === "basketball-ts-shot").length;
+        const shots = logs.filter(l => l.source === "probe-ts-action").length;
         return {
           beforeDpr,
           afterDpr,
@@ -253,7 +253,7 @@ async function runChromeWebH5Verification(url, { expectShot = true, verifyWarmRe
       assert.equal(finalReport.afterDpr.effectiveDpr, 1.5, "自适应 DPR 控制器应按 maxDpr=1.5 精确封顶");
       assert.equal(finalReport.afterDpr.canvasPixelWidth, Math.round(finalReport.afterDpr.canvasCssWidth * 1.5));
       if (expectShot) {
-        assert.ok(finalReport.shots >= 1, "点击画布应触发 GodotTSX TS 篮球投篮事件");
+        assert.ok(finalReport.shots >= 1, "点击画布应触发 GodotTSX TS 动作事件");
         assert.ok(finalReport.nonBlackRatio > 0.85, `WebGL2 画面黑屏或渲染异常：${finalReport.nonBlackRatio}`);
         assert.ok(finalReport.warmSunlitRatio > 0.08, `WebGL2 球场受光异常：${finalReport.warmSunlitRatio}`);
       }
@@ -269,7 +269,7 @@ async function runChromeWebH5Verification(url, { expectShot = true, verifyWarmRe
           warmState = await cdp.evalJson(`(() => {
             const h = window.GodotTSXWebHost ? window.GodotTSXWebHost.getState() : null;
             const logs = window.__runtimeLogs || [];
-            const spawned = logs.filter(l => l.source === "basketball-ts-ball-spawned").length;
+            const spawned = logs.filter(l => l.source === "probe-ts-body-spawned").length;
             return {
               bootStatus: window.__bootStatus || "",
               host: h,
@@ -488,7 +488,7 @@ async function main() {
     `[PASS] 海外 WebGL2 H5 出海打包模板全链路回归通过！` +
       `（JS 包 ${(stdRes.sizes.jsBundleBytes / 1024).toFixed(1)} KB，Brotli 省体 ${stdRes.sizes.brotliSavedPercent}%，Telegram ZIP ${(tgRes.zip.zipBytes / 1024 / 1024).toFixed(2)} MB，` +
       `静态宿主 gz-stream + 二次刷新 IndexedDB 0KB 缓存命中(${staticReport.warmCacheHits}/2) + CDN br-server 严格 CSP 真实 WebGL2 均零错启动，` +
-      `首屏音频解锁=true，DPR 封顶=1.5x，篮球投篮=${staticReport.shots}，非黑率=${staticReport.nonBlackRatio.toFixed(3)}）`,
+      `首屏音频解锁=true，DPR 封顶=1.5x，TS 动作=${staticReport.shots}，非黑率=${staticReport.nonBlackRatio.toFixed(3)}）`,
   );
 }
 

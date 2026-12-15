@@ -56,7 +56,7 @@ assert.throws(
 for (const file of ["wechat-host/godot-typed-abi-adapter.js", "douyin-host/godot-typed-abi-adapter.js"]) {
   const text = read(file);
   assert.match(text, /godot-typed-object-model\.manifest\.json|typedObjectModel/);
-  assert.doesNotMatch(text, /basketball_manager|shoot_ball|record_score|record_prescore/);
+  assert.doesNotMatch(text, /shoot_ball|record_score|record_prescore/);
 }
 
 function createTypedObjectAbiV2Fixture() {

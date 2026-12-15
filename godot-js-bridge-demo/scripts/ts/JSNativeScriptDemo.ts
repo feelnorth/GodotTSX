@@ -3,7 +3,7 @@ import { gdclass } from "godottsx/godot";
 @gdclass({
   name: "JSNativeScriptDemo",
   base: "Node",
-  manifest: "res://../sample-game/basketball/godottsx.bundle.json",
+  manifest: "res://../sample-game/runtime-probe/godottsx.bundle.json",
   runtime: "../GodotTSXRuntime",
   autoProcess: true,
 })

@@ -66,7 +66,7 @@ assert.equal(sdk.openCapabilities.login({}).code, "PLATFORM_API_UNAVAILABLE");
 
 for (const file of walkJsFiles(path.join(root, "douyin-host"))) {
   const source = fs.readFileSync(file, "utf8");
-  for (const token of ["drawBasketball", "wechat-canvas-visual-ready", "marker fallback", "direct visual overlay"]) {
+  for (const token of ["wechat-canvas-visual-ready", "marker fallback", "direct visual overlay"]) {
     assert.equal(source.includes(token), false, `${path.relative(root, file)} should not contain ${token}`);
   }
 }

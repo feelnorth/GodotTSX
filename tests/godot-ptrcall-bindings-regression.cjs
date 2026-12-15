@@ -115,7 +115,6 @@ assert.doesNotMatch(registryHeader, /mark_ptrcall_candidate|ptrcall_candidates/)
 assert.match(runtimeCpp, /register_generated_godot_ptrcall_bindings\(typed_binding_registry\)/);
 assert.ok(report.methodBindSignatureFamilyCandidates.length > 1000);
 assert.equal("ptrcallCandidates" in report, false);
-assert.doesNotMatch(cpp, /Basketball/);
 assert.match(registryHeader, /struct\s+GodotTSXValidatedObjectCall/);
 assert.match(registryHeader, /call_typed_method_v2_validated\s*\(/);
 assert.match(registryHeader, /call_typed_property_get_validated\s*\(/);

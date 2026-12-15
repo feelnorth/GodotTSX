@@ -17,14 +17,10 @@ const scannedRoots = [
 ];
 
 const forbiddenBusinessTokens = [
-  "GodotTSXBasketballRuntimeService",
-  "godottsx_basketball_runtime_service",
-  "JSB_TYPED_METHOD_BASKETBALL",
   "spawn_ball",
   "get_shot_velocity",
   "record_prescore",
   "record_score",
-  "basketball_manager",
 ];
 
 const textFileExtensions = new Set([
@@ -86,8 +82,8 @@ assert.equal(
   violations.length,
   0,
   [
-    "通用 runtime、平台 adapter 和打包器不能包含具体篮球业务 token。",
-    "篮球样例可以保留在 sample-game/godot-js-bridge-demo 场景资源中，但通用层必须只暴露 Godot typed API、runtime、manifest 和平台能力。",
+    "通用 runtime、平台 adapter 和打包器不能包含具体游戏业务 token。",
+    "示例玩法只能放在 sample-game/ 和 godot-js-bridge-demo 的场景资源中，但通用层必须只暴露 Godot typed API、runtime、manifest 和平台能力。",
     JSON.stringify(violations, null, 2),
   ].join("\n"),
 );
