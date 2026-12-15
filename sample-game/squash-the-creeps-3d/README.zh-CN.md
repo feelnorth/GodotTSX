@@ -18,7 +18,7 @@ sample-game/squash-the-creeps-3d/
 │   ├── Mob.ts         # 怪物随机朝向/速度、moveAndSlide 与 @gdsignal("squashed")
 │   └── ScoreLabel.ts  # 通过 @gdcomp 零开销绑定的 HUD 计分组件
 ├── Main.tscn / Player.tscn / Mob.tscn / MusicPlayer.tscn
-├── art/               # 官方 MIT player.glb / mob.glb 模型、材质与 BGM
+├── art/               # 官方 MIT player.glb / mob.glb 模型与材质；CC BY 3.0 背景音乐
 ├── fonts/             # Montserrat-Medium.ttf 字体（SIL OFL）
 ├── project.godot
 └── THIRD_PARTY_GODOT_DEMO_LICENSE.md
@@ -91,4 +91,8 @@ export class Player extends GodotBehaviour<CharacterBody3D> {
 
 ## 第三方开源资产署名
 
-本示例中的 3D 模型（`art/player.glb`、`art/mob.glb`）、场景布局、材质与音频（`art/House In a Forest Loop.ogg`）源自 Godot 官方示例仓库 [`godotengine/godot-demo-projects`](https://github.com/godotengine/godot-demo-projects)，遵循 **MIT License**，完整许可证见 [`THIRD_PARTY_GODOT_DEMO_LICENSE.md`](./THIRD_PARTY_GODOT_DEMO_LICENSE.md)；`Montserrat-Medium.ttf` 字体遵循 SIL Open Font License（[`fonts/LICENSE.txt`](./fonts/LICENSE.txt)）。
+本示例中的 3D 模型（`art/player.glb`、`art/mob.glb`）、场景布局与材质源自 Godot 官方示例仓库 [`godotengine/godot-demo-projects`](https://github.com/godotengine/godot-demo-projects)，遵循 **MIT License**，完整许可证见 [`THIRD_PARTY_GODOT_DEMO_LICENSE.md`](./THIRD_PARTY_GODOT_DEMO_LICENSE.md)。
+
+背景音乐 `art/House In a Forest Loop.ogg` 版权归 [HorrorPen](https://opengameart.org/users/horrorpen) 所有（© 2012），采用 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) 许可（来源：<https://opengameart.org/content/loop-house-in-a-forest>），不属于 MIT 许可范围。
+
+`Montserrat-Medium.ttf` 字体遵循 SIL Open Font License（[`fonts/LICENSE.txt`](./fonts/LICENSE.txt)）。

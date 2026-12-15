@@ -16,7 +16,7 @@ sample-game/squash-the-creeps-3d/
 │   ├── Mob.ts         # Enemy heading spread, moveAndSlide & @gdsignal("squashed")
 │   └── ScoreLabel.ts  # Score HUD component bound via @gdcomp
 ├── Main.tscn / Player.tscn / Mob.tscn / MusicPlayer.tscn
-├── art/               # Official MIT player.glb, mob.glb, materials & BGM loop
+├── art/               # Official MIT player.glb, mob.glb and materials; CC BY 3.0 BGM loop
 ├── fonts/             # Montserrat-Medium.ttf (SIL OFL)
 ├── project.godot
 └── THIRD_PARTY_GODOT_DEMO_LICENSE.md
@@ -91,4 +91,6 @@ In `Main.tscn`, adjust the exported `stressMobBurst` property in the Inspector (
 
 ## Third-Party Asset Attribution
 
-The 3D models (`art/player.glb`, `art/mob.glb`), scene layouts, materials, and audio (`art/House In a Forest Loop.ogg`) originate from the official Godot Demo Projects repository ([`godotengine/godot-demo-projects`](https://github.com/godotengine/godot-demo-projects)) under the **MIT License** — see [`THIRD_PARTY_GODOT_DEMO_LICENSE.md`](./THIRD_PARTY_GODOT_DEMO_LICENSE.md). The `Montserrat-Medium.ttf` font is licensed under the SIL Open Font License ([`fonts/LICENSE.txt`](./fonts/LICENSE.txt)).
+The 3D models (`art/player.glb`, `art/mob.glb`), scene layouts and materials originate from the official Godot Demo Projects repository ([`godotengine/godot-demo-projects`](https://github.com/godotengine/godot-demo-projects)) under the **MIT License**. See [`THIRD_PARTY_GODOT_DEMO_LICENSE.md`](./THIRD_PARTY_GODOT_DEMO_LICENSE.md).
+
+The music `art/House In a Forest Loop.ogg` is Copyright © 2012 [HorrorPen](https://opengameart.org/users/horrorpen), licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) (source: <https://opengameart.org/content/loop-house-in-a-forest>). It is not covered by the MIT License. The `Montserrat-Medium.ttf` font is licensed under the SIL Open Font License ([`fonts/LICENSE.txt`](./fonts/LICENSE.txt)).
