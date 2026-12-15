@@ -1,0 +1,26 @@
+name: Feature Request
+description: Propose a new pure-framework capability, runtime optimization, or platform export enhancement.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What workflow bottleneck or missing framework capability does this address?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Design
+      description: Describe the API, CLI option, or runtime behavior you envision (note that GodotTSX stays strictly on stock Godot GDExtension and avoids business-specific ad/payment SDK coupling).
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Optional workarounds or alternative designs you considered.

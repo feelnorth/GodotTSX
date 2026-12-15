@@ -6,6 +6,7 @@
 
 **Commercial-Grade High-Performance TypeScript Runtime & Engineering Toolchain for Godot 4.6+**
 
+[![CI](https://github.com/feelnorth/GodotTSX/actions/workflows/ci.yml/badge.svg)](https://github.com/feelnorth/GodotTSX/actions/workflows/ci.yml)
 [![Godot Engine](https://img.shields.io/badge/Godot-4.6%2B-478CBF?logo=godotengine&logoColor=white)](https://godotengine.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![V8 Engine](https://img.shields.io/badge/V8-13.6-4B8BF5?logo=v8&logoColor=white)](https://v8.dev/)
@@ -402,6 +403,8 @@ npm run test:developer-guide-patterns
 
 ---
 
-## 📄 License
+## 📄 Contributing, Security & License
 
-Released under the [MIT License](./LICENSE).
+- Contributions are welcome — see [CONTRIBUTING.md](./CONTRIBUTING.md).
+- To report a security vulnerability privately, see [SECURITY.md](./SECURITY.md).
+- Released under the [MIT License](./LICENSE).

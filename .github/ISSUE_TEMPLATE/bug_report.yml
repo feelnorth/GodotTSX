@@ -1,0 +1,60 @@
+name: Bug Report
+description: Report a reproducible bug in the GodotTSX runtime, TypeScript SDK, CLI, or editor plugin.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for helping improve GodotTSX! Please fill out the details below so we can reproduce the issue quickly.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      options:
+        - Native GDExtension Runtime (C++ / V8 / JSC / JSVM)
+        - TypeScript SDK & Codegen (.d.ts / @gdclass / defineStruct)
+        - Compiler & AOT (ts2cpp / TS2CPP v2 / Vector Scalarizer)
+        - CLI & Multi-Platform Packager (Windows / Android / iOS / HarmonyOS / Web H5 / Mini-Games)
+        - GodotTSX Studio Editor Plugin & CDP Debugger
+        - HotUpdate (.jse / Rollback)
+        - Documentation
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear summary of the bug and expected behavior.
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction Steps
+      placeholder: |
+        1. Run `npm run godottsx -- ...`
+        2. Attach script to ...
+        3. Observe error ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: |
+        - OS: Windows 11 / macOS / Linux
+        - Godot Version: 4.6.2.stable
+        - Node.js Version: 20.x
+        - Target Platform / Profile: Windows speed / WebGL2 / WeChat ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs or Stack Trace
+      render: shell

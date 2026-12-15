@@ -28130,30 +28130,30 @@ canonical performance、长期资格和最终商业声明仍为 false。
   - Windows V8 compact、speed 均按类中定义的 Godot 钩子开启帧处理。真实按键和鼠标事件可以在 TS 中读取。C++20 发版导出中的整数类型、Tween 起点、节点复制及 TS 调用期间的重入读取已在两种配置上实测。
   - Windows speed 运行库与当前 SDK 配套使用，公开调用使用 Godot 方法名，SDK 以 `__godottsxCallById` 调用编号方法。两种配置的多线程开发和发版门禁均通过。
   - 实测 P4 的两个 Windows 变体各完成 25 个场景 × 40 轮，逐轮业务结果相同，退出清理通过。1000 个已入树节点的实际查询计数连续七帧保持 3960。该门禁使用本批重建的非计时启动器。
-  - 已逐一核对 Windows 六个构建、Android 四个构建和 Web 产物的 SHA256 与 provenance。演示工程按 speed 加载 Windows 和 Android，`release-v8` 保留 compact。逐项哈希、路径、帧时间与属性读取耗时见[本批交付报告](../../fix-batch-b-report-2026-12-08.md)。
+  - 已逐一核对 Windows 六个构建、Android 四个构建和 Web 产物的 SHA256 与 provenance。演示工程按 speed 加载 Windows 和 Android，`release-v8` 保留 compact。逐项哈希、路径、帧时间与属性读取耗时见本批交付报告 (`.generated-checks/work-orders/fix-batch-b-report-2026-12-08.md`)。
   - 本批使用公开 GDExtension，`directEngineCalls=false`，`GODOTTSX_V8_STRONG_NON_REF_WRAPPERS=0`。正式 GodotJS 计时未获授权。R3 商业安全门禁待审核者在最终提交上运行。
 
 - **`93.344`（2026-12-09，B 批 R5–R8 复审）**
   - 重编的 Windows compact 与 speed 发版 DLL 均通过明文基线扫描，Android 两个 arm64 发版构建也通过。首次交审的 R3 在 `e0215c11` 退出 1，完整商业安全门禁待审核者重跑。
   - Windows V8 的单 StringName 标量化调用改走普通回调。speed 探针验证了实际注册的 CFunction 指针，TS 监听器收到 40000 次动画切换信号。
   - 实例注册时保留导出字段所属的 V8 对象。10 万次 `Object.get` 的五组中位数为 speed 111.631 ms、compact 143.551 ms，两种配置均读到 TS 当前字段值。工作线程仍使用同步快照。
-  - 已校验 Windows 六份、Android 六份及 Web 一份原生产物的构建指纹和 SHA256，并按演示工程的 speed 配置核对实际加载副本。[B 批报告](../../fix-batch-b-report-2026-12-08.md)列出各产物的路径、散列及 R8 夹具改名证明与后续源码断言。
+  - 已校验 Windows 六份、Android 六份及 Web 一份原生产物的构建指纹和 SHA256，并按演示工程的 speed 配置核对实际加载副本。B 批报告 (`.generated-checks/work-orders/fix-batch-b-report-2026-12-08.md`)列出各产物的路径、散列及 R8 夹具改名证明与后续源码断言。
 
 - **`93.345`（2026-12-09，B 批 R9、R10 复审）**
   - Windows speed 在快速注销时按调用方传入的 ASCII handle 释放 V8 导出实例缓存。compact 和 speed 的 test-probes 在开发场景中均观测到重载前 0 条、恢复后 1 条、节点销毁后 0 条。
   - P4 非计时套件的 release、test-probes 各完成 25 个场景 × 40 轮。探针退出时导出缓存、pin 和 Host 存活绑定均为 0。10 万次 `Object.get` 的五组中位数为 speed 101.260 ms、compact 118.849 ms。
-  - R3 的夹具改为检查 `_ready`。审核者在上次提交 `68a4266c` 上通过了品牌字符串检查，完整 R3 待审核者在本轮提交上重新运行。[B 批交付报告](../../fix-batch-b-report-2026-12-08.md)
+  - R3 的夹具改为检查 `_ready`。审核者在上次提交 `68a4266c` 上通过了品牌字符串检查，完整 R3 待审核者在本轮提交上重新运行。B 批交付报告 (`.generated-checks/work-orders/fix-batch-b-report-2026-12-08.md`)
 
 - **`93.346`（2026-12-09，C15 对象区用尽后的回收与 JS 销毁准入）**
   - 最后一次原生改动为 `6e2b54d9`。Windows、Android 和 Web 共 13 个构建通过 `assertNativeRuntimeArtifactProvenance`。其中两份 Windows speed 产物通过校验后复用，其余 11 份续编。
   - H1 按 selection 选中的 `speed` 同步。10 个产物副本及其 provenance 与构建来源一致，22 份 SDK 类型文件逐个匹配。
   - 93.189 对首用 receiver 的零 lease 合同已由 93.281 的复用准入设计取代，测试改为检查现行合同。
-  - B 批商业安全门禁由审核者在 `cd2fefbd` 运行，退出 0。C 批 R3 待审核者运行。[C 批记录](../../fix-batch-c-report-2026-12-09.md)
+  - B 批商业安全门禁由审核者在 `cd2fefbd` 运行，退出 0。C 批 R3 待审核者运行。C 批记录 (`.generated-checks/work-orders/fix-batch-c-report-2026-12-09.md`)
 
 - **`93.347`（2026-12-10，C16 帧级安全检查、E5 终审修正与 P3 帧时间实测）**
   - **实测（C16 与 P3）：** 去掉 C++20 `@gdclass` 实例 `call_func`、`notification_func` 每次调用的周期性安全扫描计数，保留 `godottsx_is_shipping_security_tripped()` 与语言帧级周期扫描。最后一次原生改动为 `b68a0aea`（合并 E5 补充三生成器缓存点计数 `eea1c77b`、补充五 `invocation_lease_valid` epoch 核对与补充七两个会话入口忙碌优先擦除顺序 `18bd910e`）。13 个原生产物统一重编并全部通过 `assertNativeRuntimeArtifactProvenance`，H1 的 10 个演示副本及 provenance 均已同步核对。在无构建或导出任务时实测 P3（1000 节点，200 帧配对样本）：主场景（读写 `position` 并调用 `translate`）帧间隔 p50/p95 为 C++20 `0.538 / 0.970 ms`、V8 `3.730 / 5.414 ms`；对照场景（`ticks += 1`）帧间隔 p50/p95 为 C++20 `0.053 / 0.121 ms`、V8 `3.166 / 5.895 ms`；两组 `--measure-only` 均退出 0。
   - **实测（E3 与 E5）：** E3 的 Windows speed 发版 DLL 与 Android compact arm64 APK 内 SO 重新导出并逐个核对全部 65 个链接目标文件与基础发版库哈希。E5 删除全部反向补丁链与整份源码哈希锁，该批涉及 84 个默认模式回归入口。原报告的末尾注释检查只覆盖默认模式，编译模式的复核见 93.348。
-  - **未验证：** 本轮新产物未重跑原合同 25 场景正式对比基准（E1 需单次明确授权）与 30 分钟长稳；Android 真机无已连接 `adb` 设备；R3 商业安全门禁待审核者在最终提交上运行。[C 批交付报告](../../fix-batch-c-report-2026-12-09.md)
+  - **未验证：** 本轮新产物未重跑原合同 25 场景正式对比基准（E1 需单次明确授权）与 30 分钟长稳；Android 真机无已连接 `adb` 设备；R3 商业安全门禁待审核者在最终提交上运行。C 批交付报告 (`.generated-checks/work-orders/fix-batch-c-report-2026-12-09.md`)
 
 - **`93.348`（2026-12-10，E6 官方宿主验证与 R11 编译门禁）**
   - 官方 Standard 编辑器 SHA256 为 `975bf1d254b989ee12b64df4d07da692a31175f72424baa180f1078bfc0d71b0`。Windows x86_64 release 模板的官方归档条目 SHA256 为 `3b2d3f99bd640961aad1a1a200f0f7233b7de45b02801ce22d3224dc294d93d1`。真实篮球场景开发和发版在 30、120 FPS 下三球均各得 1 分，第四次出手前三球已结算。
@@ -28161,7 +28161,7 @@ canonical performance、长期资格和最终商业声明仍为 false。
   - P4 采用官方 headless 编辑器。release、test-probes 各通过 25 场景 × 40 轮业务结果和退出清理校验。更换宿主后，本轮与旧共同模板记录不可直接比较。
   - 删除了仅供自建 Godot 编辑器和发版模板使用的构建与校验入口。产品验证在公开 GDExtension 模式下运行。显式销毁夹具按 2026-10-26 独立值完成合同验收同步信号中的 void 调用，取代 09-22 的外层抛错断言。随后访问已销毁对象返回 `JSB_OBJECT_DISPOSED`，speed release 和 test-probes 的会话均完成清理。
   - R11（`9803d2ef`）用项目 V8 SDK 运行 27 个编译模式。干净源码与四份指定文件末尾加注释的副本均为 27/27，注释副本中的默认模式为 84/84。`npm test` 和 `npm run test:v8-speed-correctness` 均退出 0。E6 执行提交为 `ccc5e857`。
-  - 本次沿用 C 批审核的 13 份产物。审核者在 `fe86cae4` 运行 R3 退出 0，用时 13 分 18 秒。[C 批收尾报告](../../fix-batch-c-closeout-2026-12-10.md)
+  - 本次沿用 C 批审核的 13 份产物。审核者在 `fe86cae4` 运行 R3 退出 0，用时 13 分 18 秒。C 批收尾报告 (`.generated-checks/work-orders/fix-batch-c-closeout-2026-12-10.md`)
 
 ### 93.349（2026-12-10，D 批 P7、P8、P9 原生产物）
 
@@ -28189,29 +28189,29 @@ P9 `7fe40b33`、P8 `c1294cdd` 和 P7 `dcfbefd4` 共同进入一次原生重编�
 
 GodotJS 通过 9 项业务及对象生命周期检查，四份 Windows GDExtension 运行时和 GodotJS 均实测报告 V8 13.6.233.17。speed release 准入完成 10 次非计时启动检查，正式进程数和采样数均为 0。随后删除旧 GodotTSX 引擎模块的 8 个跟踪文件。产品验证继续使用官方 Godot 宿主。
 
-`d6662409` 等历史正式结果使用另一个双模块宿主 `b6c6efe7…`。新旧宿主的正式结果不能直接比较。E1 正式运行待准入审核和 R3。[D 批交审记录](../../fix-batch-d-admission-2026-12-10.md)
+`d6662409` 等历史正式结果使用另一个双模块宿主 `b6c6efe7…`。新旧宿主的正式结果不能直接比较。E1 正式运行待准入审核和 R3。D 批交审记录 (`.generated-checks/work-orders/fix-batch-d-admission-2026-12-10.md`)
 
 ### 93.351（2026-12-11，headless 帧时间的测量下限）
 
-C 批 E4 的 shipping 帧间隔和 D 批 P7 最初的 6.90 ms 读数受 Godot headless 帧休眠影响。无窗口可绘制时，`OS::add_frame_delay` 按 `application/run/low_processor_mode_sleep_usec` 补足帧间隔，默认值为 6,900 µs。落在该下限的样本只能说明工作在约 6.9 ms 内完成。P7 与 E7 的复测夹具将其设为 0，并同时记录 Main 到 Finish 的回调区间和相邻两帧的启动间隔。[原 E4 测量](../../fix-batch-c-report-2026-12-09.md) · [复测夹具](../../tests/fixtures/v8-query-benchmark/driver.gd)
+C 批 E4 的 shipping 帧间隔和 D 批 P7 最初的 6.90 ms 读数受 Godot headless 帧休眠影响。无窗口可绘制时，`OS::add_frame_delay` 按 `application/run/low_processor_mode_sleep_usec` 补足帧间隔，默认值为 6,900 µs。落在该下限的样本只能说明工作在约 6.9 ms 内完成。P7 与 E7 的复测夹具将其设为 0，并同时记录 Main 到 Finish 的回调区间和相邻两帧的启动间隔。原 E4 测量 (`.generated-checks/work-orders/fix-batch-c-report-2026-12-09.md`) · [复测夹具](../../tests/fixtures/v8-query-benchmark/driver.gd)
 
-P7 的 1,000 节点查询场景在 speed shipping 下每个开关状态取 3 个进程、540 帧。Fast API 关闭和开启时，帧间隔 P50 分别为 0.611 和 1.694 ms，同帧 Main 至 Finish 的 P50 分别为 0.601 和 1.678 ms。[四个构建的复测](../../fix-batch-d-admission-followup-2026-12-11.md)
+P7 的 1,000 节点查询场景在 speed shipping 下每个开关状态取 3 个进程、540 帧。Fast API 关闭和开启时，帧间隔 P50 分别为 0.611 和 1.694 ms，同帧 Main 至 Finish 的 P50 分别为 0.601 和 1.678 ms。四个构建的复测 (`.generated-checks/work-orders/fix-batch-d-admission-followup-2026-12-11.md`)
 
-E7 用同一份 speed release DLL 在 1,000 个节点上执行空回调。在短对照中，官方编辑器默认开启 CDP，Main 至 Finish 的中位数为 178.799 ms。临时工程关闭自动 CDP 后为 0.799 ms，官方 release 模板为 0.548 ms，E1 共同宿主为 0.532 ms。Godot 已消费启动参数 `--headless`，编辑器的自动调试判断因而启用了 V8 调试钩子。speed 退回通用派发后，每个回调遍历注册记录表。release 采样的 7,043 个主线程样本中，4,048 个经过 `materialize_fast_script_records`。[开关对照、调用栈及源码位置](../../fix-batch-d-admission-followup-2026-12-11.md)
+E7 用同一份 speed release DLL 在 1,000 个节点上执行空回调。在短对照中，官方编辑器默认开启 CDP，Main 至 Finish 的中位数为 178.799 ms。临时工程关闭自动 CDP 后为 0.799 ms，官方 release 模板为 0.548 ms，E1 共同宿主为 0.532 ms。Godot 已消费启动参数 `--headless`，编辑器的自动调试判断因而启用了 V8 调试钩子。speed 退回通用派发后，每个回调遍历注册记录表。release 采样的 7,043 个主线程样本中，4,048 个经过 `materialize_fast_script_records`。开关对照、调用栈及源码位置 (`.generated-checks/work-orders/fix-batch-d-admission-followup-2026-12-11.md`)
 
-E7 的 compact 空 `_process` 在 100、1,000 和 4,000 个节点、三种启动方式下，每节点耗时中位数为 61.100–103.471 µs。即使函数体为空，`NOTIFICATION_PROCESS` 也会将 delta 装入 Variant，构造生命周期事件与调试数据，再转换字典并序列化为 JSON。官方编辑器的 4,101 个主线程样本中，3,959 个经过 `call_typed_lifecycle_internal`，908 个经过 `dictionary_to_json`。[逐规模原始值](../../fix-batch-d-frames-2026-12-11.md) · [采样和源码位置](../../fix-batch-d-admission-followup-2026-12-11.md)
+E7 的 compact 空 `_process` 在 100、1,000 和 4,000 个节点、三种启动方式下，每节点耗时中位数为 61.100–103.471 µs。即使函数体为空，`NOTIFICATION_PROCESS` 也会将 delta 装入 Variant，构造生命周期事件与调试数据，再转换字典并序列化为 JSON。官方编辑器的 4,101 个主线程样本中，3,959 个经过 `call_typed_lifecycle_internal`，908 个经过 `dictionary_to_json`。逐规模原始值 (`.generated-checks/work-orders/fix-batch-d-frames-2026-12-11.md`) · 采样和源码位置 (`.generated-checks/work-orders/fix-batch-d-admission-followup-2026-12-11.md`)
 
 ### 93.352（2026-12-11，R17 留存 Windows speed release 的共同宿主复测）
 
 11 月 28 日五个正式 slot 的运行库均为 `d6662409…`。在 E1 共同宿主 `32ab0338…` 上，八份可取得的运行库各做四进程非正式计时，覆盖 25 个场景。另从 slot-1 完整复制旧工程，核对全部 35 个原文件后，与 `e29590f1` 在三个批次交替运行，每版三个进程均通过。12 月 7 日提交 `98910bff` 的状态页记有 `a9ad4648…`，本机未找到符合哈希的 speed release DLL，其同期配对仍待验证。
 
-从 `ac00c3b7` 至 `67ad5a24`，四种 packed 值数组的创建、写入和读取场景增加 42.7%–66.7%，数据管线增加 15.0%，对象身份查询增加 11.1%。逐次调用覆盖将四种数组的读取变化定位到 P8 的 `materializeNativeValue`；身份查询的覆盖记录未进入该工厂。字典在同宿主上从 11 月至本次增加 5.6%。正式 release 沿用已审核的单次运行，shipping 等待用户决定。[R17 报告与证据](../../fix-batch-d-r17-2026-12-11.md)
+从 `ac00c3b7` 至 `67ad5a24`，四种 packed 值数组的创建、写入和读取场景增加 42.7%–66.7%，数据管线增加 15.0%，对象身份查询增加 11.1%。逐次调用覆盖将四种数组的读取变化定位到 P8 的 `materializeNativeValue`；身份查询的覆盖记录未进入该工厂。字典在同宿主上从 11 月至本次增加 5.6%。正式 release 沿用已审核的单次运行，shipping 等待用户决定。R17 报告与证据 (`.generated-checks/work-orders/fix-batch-d-r17-2026-12-11.md`)
 
 ### 93.353（2026-12-12，P10 值返回与原生重编）
 
 P10 在 a9b7dcbb 改用固定原型创建返回值。speed 的 Vector2、Vector3、Vector4、Color 和 Quaternion 优先使用各自的零参构造入口。其余结构值和 compact 使用每个上下文独立的暂存区。测试夹具 5974f34c 把计时放在分配采样与函数调用计数之前。fb8067fb 为按需裁剪暂存目录补上生成器与输入契约指纹，不改变 13 份预编译原生产物输入。
 
-在 E1 共同宿主 `32ab0338…` 上实测（空闲复测组）：compact 的 72 项原生值读取全部不慢于 `ac00c3b7` 的 1.03 倍（变化 −12.17% 至 −91.52%）；speed 的 63/72 项在 1.03 倍以内，四种 packed 值数组主测场景全部回到 `ac00c3b7` 的 1.03 倍以内（+2.69%、−0.54%、−1.74%、+0.43%），数据管线由 +12.31% 收窄至 +3.30%。speed 剩余 9 项超标位于已恢复专用构造的 5 种扁平浮点类型，P11 的身份查询、混合帧与字典段仍高于 1.03 倍，连同首轮受外部负载影响的保留样本和 `AABB` 固定构造函数 16 进程对照一并提交审阅。[P10、P11 返工批交付报告](../../fix-batch-p10-p11-2026-12-12.md)
+在 E1 共同宿主 `32ab0338…` 上实测（空闲复测组）：compact 的 72 项原生值读取全部不慢于 `ac00c3b7` 的 1.03 倍（变化 −12.17% 至 −91.52%）；speed 的 63/72 项在 1.03 倍以内，四种 packed 值数组主测场景全部回到 `ac00c3b7` 的 1.03 倍以内（+2.69%、−0.54%、−1.74%、+0.43%），数据管线由 +12.31% 收窄至 +3.30%。speed 剩余 9 项超标位于已恢复专用构造的 5 种扁平浮点类型，P11 的身份查询、混合帧与字典段仍高于 1.03 倍，连同首轮受外部负载影响的保留样本和 `AABB` 固定构造函数 16 进程对照一并提交审阅。P10、P11 返工批交付报告 (`.generated-checks/work-orders/fix-batch-p10-p11-2026-12-12.md`)
 
 Windows 六份、Android 六份和 Web 一份产物均通过 assertNativeRuntimeArtifactProvenance。演示工程仍选择 speed。H1 逐项核对了 10 份已安装的二进制及回执，包含两个 Android ABI 的 release 和 release-v8，另核对了 22 份 SDK 类型声明。E1 的 speed release 与 shipping 两组已完成非计时重新准入与 4,000 项业务值复核（正式进程数与正式采样数均为 0）。R3 待审核者运行，Android 真机和外部小游戏开发者工具 GUI 未验证。12 月 11 日的 E1 正式数据对应旧产物，本轮正式对比须另行授权。
 
@@ -28237,7 +28237,7 @@ Windows 六份、Android 六份和 Web 一份产物均通过 assertNativeRuntime
 
 - **实测（`speed release`）：** 22 个核心场景、7 个机制族和 3 个商业工作负载全部通过合同预算（`canonicalMechanismMatrixClosed=true`、`commercialWorkloadsClosed=true`、`windowsCanonicalPerformanceClosed=true`）；25/25 个场景每对进程的耗时比均 ≤ 1（125/125 对全胜，全部单侧 95% 上界 < 0.98），`frame_mixed`、`scene_churn`、`data_pipeline` 比值分别为 `0.6526`、`0.9358`、`0.8979`。相对 12-11（P8 修复前），四种 packed 值数组绝对耗时下降 33.5%–41.5%，相对 11-28 变化 −0.7% 至 −2.6%。
 - **实测（`shipping 发版对比`）：** 5 对进程全部退出 0，5 个发版进程的 5,000 个逐轮预热与采样业务结果逐 slot 与本次 release 一致；25/25 个场景五对几何均值比值均 < 1（23/25 项五对均 ≤ 1，`frame_mixed` `0.6380`、`data_pipeline` `0.8700`、`scene_churn` `0.9943` 与 GodotJS 持平）。
-- **未验证：** 本次单次授权不含 30 分钟长会话（`long-session:evidence-missing`）；shipping 进程内 V8 版本与九项原生计数按发版安全设计未导出、标为未验证（构建回执均为 V8 `13.6.233.17`）。原始归档 SHA256 为 `ff1dc30adcd53c32f5d080bf8269b97e526593c6c64d1f23552e01feda487237`。[E1 正式对比报告](../../fix-batch-e1-formal-2026-12-12.md) · [两组原始证据](../../fix-batch-e1-formal-raw-2026-12-12.zip)
+- **未验证：** 本次单次授权不含 30 分钟长会话（`long-session:evidence-missing`）；shipping 进程内 V8 版本与九项原生计数按发版安全设计未导出、标为未验证（构建回执均为 V8 `13.6.233.17`）。原始归档 SHA256 为 `ff1dc30adcd53c32f5d080bf8269b97e526593c6c64d1f23552e01feda487237`。E1 正式对比报告 (`.generated-checks/work-orders/fix-batch-e1-formal-2026-12-12.md`) · 两组原始证据 (`.generated-checks/work-orders/fix-batch-e1-formal-raw-2026-12-12.zip`)
 
 ### 93.355（2026-12-13，E7 三项修复、R15 冷启动防误判加固、撤回 P7 与 P8/P10 并回到 11-28 基线检查）
 
@@ -28253,7 +28253,7 @@ Windows 六份、Android 六份和 Web 一份产物均通过 assertNativeRuntime
   - **撤回 P7（`dcfbefd4`、`74ea4b37`，保留 `fb8067fb` 裁剪缓存指纹修复）：** P7 默认关闭无实测收益，显式开启后在四组发行库实测中未同时满足热循环、冷前 100 次与千节点帧间隔三项条件且逐帧场景命中 0 次，加入 P7 后 E1 对象身份查询变慢约 7.7%–10%。撤回后生成绑定不挂 Fast API，`v8_fast_api_enabled()` 统一返回 `false`，`V8DirectTypedMethodDispatchData` 恢复 `ac00c3b7` 的 64 字节布局（`method_callback_active` 偏移 `56`）。
   - **撤回 P8 与 P10（`c1294cdd`、`a9b7dcbb`）：** 撤回 P7 保留 P8+P10 的首轮基线检查中，25 场景有 11 项高于 `1.03x d6662409`（对照 E7 修改前后数据确认并非 E7 造成），且 `tests/v8-value-return-profile.cjs` 相对 `5af2b195` 未全部满足 `≤ 1.03x`（`speed` 67/72、`compact` 29/72），按工单第 2 步一并撤回 P8 与 P10，`V8TypedObjectArena`（3,400 字节，`cached_names` 偏移 `1776`）、`v8_typed_bindings.cpp` 与 `js-core/godot-typed-api.ts` 全部回到 `ac00c3b7`，16 个热点函数 PE 非重定位机器码与 `ac00c3b7` 差异全为 `0`。
   - **最终构建对 `d6662409`（11-28）基线检查：** 在 E1 共同宿主 `32ab0338…` 稳定空闲复测（`main-series-idle`，全程 CPU `14.5%–18.6%`）中，**18/25** 项 `≤ 1.03x d6662409`，此前 P8/P11 偏慢的四种 packed 值数组（`+0.41%`、`−0.77%`、`−0.17%`、`−2.51%`）、`object_identity_cache_hit`（**`−1.05%`**）、`dictionary_create_set_get_mutate`（**`−0.90%`**）、`frame_mixed`（**`−1.58%`**）、`data_pipeline`（**`+0.24%`**）及 `signal_callback`（`+0.59%`）全部回到 `1.03x` 以内；剩余 7 项（`object_explicit_free` `+3.88%`、`scene_churn` `+4.35%`、`packed_int32` `+4.21%`、`object_create_free` `+4.55%`、`packed_int64` `+4.97%`、`packed_string` `+7.90%`、`node_parent_destroy` `+8.14%`）连同缓存回填期首组样本一并列于 E7 批报告交由用户决定。
-- **13 份原生产物与未验证边界：** Windows 六份、Android 六份（共同 V8 `sourceFingerprint` `918cb29d5c4ff69e9c44e0ca65e2068611efb7f10dfcb2351ea8c3e74efe8221`）与 Web 一份（`sourceFingerprint` `2704fb904944caf665c238d4015371cee4c7d50faf6100a3d66e7f935e934367`）均通过 `assertNativeRuntimeArtifactProvenance`，H1 10 份演示副本与 22 份 SDK `.d.ts` 已同步。E1 `speed release`（回执 `1797155816599-26212.json`，SHA256 `99fd4ef1…`）与 `shipping` 发版对比（回执 `shipping/admission-UoSS04/admission.json`，SHA256 `ee1658aa…`，加盖 `gd_native_core.dll` `b8f58ec2…`、`ShippingCase.pck` `b125c804…`，核对 4,000 项业务值一致）已完成非计时重新准入，正式进程数与正式采样数均为 0。本轮未运行 E1 正式采样与 30 分钟长会话（均需审核通过后由用户另行授权），R3 待审核者在最终提交上运行，Android 真机与外部小游戏开发者工具 GUI 未验证。原始归档 SHA256 为 `4384e2c3a5ded65679ce1dfe493fdc1ef875dd08f2c0fe40d050a3dd2e3233da`。[E7 批交付报告](../../fix-batch-e7-2026-12-13.md) · [原始证据包](../../fix-batch-e7-raw-2026-12-13.zip)
+- **13 份原生产物与未验证边界：** Windows 六份、Android 六份（共同 V8 `sourceFingerprint` `918cb29d5c4ff69e9c44e0ca65e2068611efb7f10dfcb2351ea8c3e74efe8221`）与 Web 一份（`sourceFingerprint` `2704fb904944caf665c238d4015371cee4c7d50faf6100a3d66e7f935e934367`）均通过 `assertNativeRuntimeArtifactProvenance`，H1 10 份演示副本与 22 份 SDK `.d.ts` 已同步。E1 `speed release`（回执 `1797155816599-26212.json`，SHA256 `99fd4ef1…`）与 `shipping` 发版对比（回执 `shipping/admission-UoSS04/admission.json`，SHA256 `ee1658aa…`，加盖 `gd_native_core.dll` `b8f58ec2…`、`ShippingCase.pck` `b125c804…`，核对 4,000 项业务值一致）已完成非计时重新准入，正式进程数与正式采样数均为 0。本轮未运行 E1 正式采样与 30 分钟长会话（均需审核通过后由用户另行授权），R3 待审核者在最终提交上运行，Android 真机与外部小游戏开发者工具 GUI 未验证。原始归档 SHA256 为 `4384e2c3a5ded65679ce1dfe493fdc1ef875dd08f2c0fe40d050a3dd2e3233da`。E7 批交付报告 (`.generated-checks/work-orders/fix-batch-e7-2026-12-13.md`) · 原始证据包 (`.generated-checks/work-orders/fix-batch-e7-raw-2026-12-13.zip`)
 
 | 构建 | artifactSha256 |
 | --- | --- |
@@ -28285,7 +28285,7 @@ Windows 六份、Android 六份和 Web 一份产物均通过 assertNativeRuntime
   - 最终构建 `8afd9526` 相对重编前 `823dd645` 的 16 个热点函数非重定位机器码差异字节数全为 `0`（总计 `0` 字节）。除待审核者运行的 R3 及无外接真机/GUI 的可选测试外，第 5 节 18 项门禁（含 `npm test`、`test:windows-v8-active-route`、`test:v8-speed-correctness`、`test:high-performance-path-gates`、`test:cross-platform-stage`）全部退出 `0`。
   - E1 `speed release`（回执 `1797212736993-16700.json`，SHA256 `bebb85c4…`）、`shipping` 发版对比（回执 `shipping/admission-ij26XM/admission.json`，SHA256 `2f0ff1dc…`，加盖 `gd_native_core.dll` `85817612…`、`ShippingCase.pck` `eb70b659…`，4,000 项业务值核对一致）及篮球对比工程已完成非计时重新准入，正式进程数与正式采样数均为 `0`。
   - 第 1 次顺序运行（`.generated-checks/r17-e7-fix-nov28-20261214`）因后台忙碌率超 `20%` 按规则整组作废并原样保留。按新规在改名共同宿主 `e1_common_host_v8136shared.exe`（`32ab0338…`）上采用本机 TCP 阻塞轮转完成交替计时基线检查（`.generated-checks/r17-e7-fix-interleaved-20261214`）：双进程试跑 `nov28-b / nov28-a = 1.0064x`（不计入正式结果）；正式 4 组 × 4 进程（共 16 个进程，0 终止、0 重跑）中，同库有效性检验 **`nov28-b / nov28-a = 1.0074x`**（位于 `[0.99, 1.01]` 有效带内，单场景全部位于 `0.9800x–1.0430x`），`ac00c3b7 / nov28-a = 1.0055x`，**最终构建 `8afd9526 / nov28-a` 的 25 场景总几何均值为 `1.0167x`（`+1.67% <= 1.02`），单场景最大比值为 `node_parent_destroy = 1.0819x`（`+8.19% <= 1.10`，25/25 全部达标）**。
-- **13 份原生产物与未验证边界：** Windows 六份、Android 六份（共同 V8 `sourceFingerprint` `fe1565ac5faf3a45500edee29725d64eab1a2de5bedbebbf921334bdd6ddfbfc`）与 Web 一份（`sourceFingerprint` `16877aa4a56bb7172dd6496cf65d0bc22f31a451fd4efe8db7c98661861d5388`）均通过 `assertNativeRuntimeArtifactProvenance`，H1 10 份演示副本与 22 份 SDK `.d.ts` 已同步。长会话打包进程已改名为非 `godot*` 的 `tsx_validation_host.exe`（核对官方导出模板 SHA256 `3b2d3f99…`）；本轮未运行 E1 正式采样，R3 待审核者在最终提交上运行，30 分钟长会话待审核与 R3 通过后按已授权单次运行，Android 真机与外部小游戏开发者工具 GUI 未验证。原始归档 SHA256 为 `180806d3b912108f1655d478aeaacc8ce96403b7d57de7cc368f388977b11d53`。[E7 修复批交付报告](../../fix-batch-e7-fix-2026-12-14.md) · [原始证据包](../../fix-batch-e7-fix-raw-2026-12-14.zip)
+- **13 份原生产物与未验证边界：** Windows 六份、Android 六份（共同 V8 `sourceFingerprint` `fe1565ac5faf3a45500edee29725d64eab1a2de5bedbebbf921334bdd6ddfbfc`）与 Web 一份（`sourceFingerprint` `16877aa4a56bb7172dd6496cf65d0bc22f31a451fd4efe8db7c98661861d5388`）均通过 `assertNativeRuntimeArtifactProvenance`，H1 10 份演示副本与 22 份 SDK `.d.ts` 已同步。长会话打包进程已改名为非 `godot*` 的 `tsx_validation_host.exe`（核对官方导出模板 SHA256 `3b2d3f99…`）；本轮未运行 E1 正式采样，R3 待审核者在最终提交上运行，30 分钟长会话待审核与 R3 通过后按已授权单次运行，Android 真机与外部小游戏开发者工具 GUI 未验证。原始归档 SHA256 为 `180806d3b912108f1655d478aeaacc8ce96403b7d57de7cc368f388977b11d53`。E7 修复批交付报告 (`.generated-checks/work-orders/fix-batch-e7-fix-2026-12-14.md`) · 原始证据包 (`.generated-checks/work-orders/fix-batch-e7-fix-raw-2026-12-14.zip`)
 
 | 构建 | artifactSha256 |
 | --- | --- |
@@ -28311,4 +28311,4 @@ Windows 六份、Android 六份和 Web 一份产物均通过 assertNativeRuntime
   - **Worker 1（PID `39096`）：** 活跃时长 `30.006 min`（`7,062` 次 OS 采样），峰值 Working Set **`423.12 MiB`**（`<= 512 MiB`）、峰值 Private Bytes **`296.47 MiB`**（`<= 384 MiB`），Working Set / Private 中位增长 **`+10.05 MiB` / `+8.85 MiB`**（`<= 32 MiB`），轮末采样对账间隔最大 **`36 ms`**（`<= 750 ms`），`12` 次 `reload_bundle` 热重载（`13` 会话 `2,048` 持久 `Node3D` 身份全等）、`60` 次 GC，退出清理残留计数全 `0`。
   - **Worker 2（PID `20952`）：** 活跃时长 `30.005 min`（`7,053` 次 OS 采样），峰值 Working Set **`423.30 MiB`**、峰值 Private Bytes **`295.57 MiB`**，Working Set / Private 中位增长 **`+11.92 MiB` / `+10.36 MiB`**，轮末采样对账间隔最大 **`590 ms`**（`<= 750 ms`），`12` 次热重载、`60` 次 GC，退出清理残留计数全 `0`。
   - **Worker 3（PID `25120`）：** 活跃时长 `30.005 min`（`7,056` 次 OS 采样），峰值 Working Set **`423.07 MiB`**、峰值 Private Bytes **`296.39 MiB`**，Working Set / Private 中位增长 **`+12.41 MiB` / `+11.88 MiB`**，轮末采样对账间隔最大 **`269 ms`**（`<= 750 ms`），`12` 次热重载、`60` 次 GC，退出清理残留计数全 `0`。
-- **边界与下一步：** 本次长会话只验证 `8afd9526` `speed release` 的绝对内存与长时热重载/卸载稳定性（`performanceComparisonAllowed = false`，原 `93.289` / `93.290` 封存基线报告未回写）；自 2026-12-14 起，后续第 17 节（参考组、逐帧组、调用签名矩阵）及 E1 两组正式对比将按用户新决定统一改用带同库双基准对照进程的交替计时方法，新结果不与 `11-28`、`12-12` 顺序运行正式结果的耗时直接比较。原始归档 SHA256 为 `c8a6353ef549671b445a3f76630d63e5905656aafb53c5d9d0878ed81c6a2a5c`。[E7 修复批 30 分钟长会话报告](../../fix-batch-e7-long-session-2026-12-14.md) · [长会话原始证据包](../../fix-batch-e7-long-session-raw-2026-12-14.zip)
+- **边界与下一步：** 本次长会话只验证 `8afd9526` `speed release` 的绝对内存与长时热重载/卸载稳定性（`performanceComparisonAllowed = false`，原 `93.289` / `93.290` 封存基线报告未回写）；自 2026-12-14 起，后续第 17 节（参考组、逐帧组、调用签名矩阵）及 E1 两组正式对比将按用户新决定统一改用带同库双基准对照进程的交替计时方法，新结果不与 `11-28`、`12-12` 顺序运行正式结果的耗时直接比较。原始归档 SHA256 为 `c8a6353ef549671b445a3f76630d63e5905656aafb53c5d9d0878ed81c6a2a5c`。E7 修复批 30 分钟长会话报告 (`.generated-checks/work-orders/fix-batch-e7-long-session-2026-12-14.md`) · 长会话原始证据包 (`.generated-checks/work-orders/fix-batch-e7-long-session-raw-2026-12-14.zip`)

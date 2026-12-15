@@ -6,6 +6,7 @@
 
 **面向 Godot 4.6+ 的高性能 TypeScript 商业级脚本运行时与工程化工具链**
 
+[![CI](https://github.com/feelnorth/GodotTSX/actions/workflows/ci.yml/badge.svg)](https://github.com/feelnorth/GodotTSX/actions/workflows/ci.yml)
 [![Godot Engine](https://img.shields.io/badge/Godot-4.6%2B-478CBF?logo=godotengine&logoColor=white)](https://godotengine.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![V8 Engine](https://img.shields.io/badge/V8-13.6-4B8BF5?logo=v8&logoColor=white)](https://v8.dev/)
@@ -351,6 +352,8 @@ npm run test:developer-guide-patterns
 
 ---
 
-## 📄 开源许可证
+## 📄 贡献指南、安全政策与开源许可证
 
-本项目基于 [MIT License](./LICENSE) 开源发布。
+- 欢迎提交 Issue 与 Pull Request，请参阅 [CONTRIBUTING.md](./CONTRIBUTING.md)。
+- 安全漏洞私密披露流程请参阅 [SECURITY.md](./SECURITY.md)。
+- 本项目基于 [MIT License](./LICENSE) 开源发布。
