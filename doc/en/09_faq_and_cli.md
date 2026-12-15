@@ -59,6 +59,8 @@ Syntax: `npm run godottsx -- <command> [options]` (or `node tools/godottsx-cli/g
 | **`bundle`** | `--project <dir>` `[--sourcemap]` `[--watch]` `[--release]` `[--minify]` | Bundle project TypeScript; combine with `--sourcemap --watch` during development for millisecond incremental builds & HMR |
 | **`codegen`** | `--project <dir>` | Scan project scenes and scripts to refresh strongly-typed project environment declarations |
 | **`export-windows`** | `--project <dir>` `[--out <dir>]` `[--name <Exe>]` `[--gdclass-aot]` `[--trim-bindings]` | Export hardened Windows executable (supports `TS2CPP v2` C++20 machine code, `/ORDER` shuffling, AEAD `.jse`, and C++ binding trimming) |
+| **`export-macos`** | `--project <dir>` `[--arch universal\|arm64\|x86_64]` `[--out <dir>]` `[--name <App>]` | Stage macOS Universal (`JavaScriptCore.framework` `.dylib`) desktop release |
+| **`export-linux`** | `--project <dir>` `[--arch x86_64\|arm64]` `[--out <dir>]` `[--name <App>]` | Stage Linux x64 / Steam Deck desktop release (`.so`) |
 | **`export-android`** | `--project <dir>` `[--out <apk>]` `[--archs arm64]` `[--gdclass-aot]` `[--trim-bindings]` | Export hardened Android release APK |
 | **`prepare-ios`** | `--project <dir>` `[--out <dir>]` `[--profile compact\|speed]` | Generate iOS / macOS JavaScriptCore `W^X`-compliant static AOT integration bundle |
 | **`prepare-ohos`** | `--project <dir>` `[--bundle-name <id>]` `[--archs arm64-v8a]` `[--out <dir>]` | Generate Huawei HarmonyOS NEXT native project (`0 RUN_DYN_CODE`, `libjsvm.so` jitless + `TS2CPP v2` + Ed25519 `.pak`) |

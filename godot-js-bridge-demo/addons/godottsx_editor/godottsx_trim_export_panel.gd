@@ -75,6 +75,24 @@ const TARGET_NAVIGATION_GROUPS := [
 				"default_out": "build/windows",
 				"page": "windows",
 				"cta": "立即构建 Windows 发行包"
+			},
+			{
+				"id": "macos",
+				"tree_label": "macOS 通用桌面端 (.dylib / JSC)",
+				"title": "macOS Apple Silicon + Intel 通用桌面端",
+				"meta": "运行时: 系统原生 JavaScriptCore.framework (arm64 + x86_64 Universal)  |  免下载百兆 V8",
+				"default_out": "build/macos",
+				"page": "macos",
+				"cta": "立即构建 macOS 发行包"
+			},
+			{
+				"id": "linux",
+				"tree_label": "Linux x64 桌面端 (.so / Steam Deck)",
+				"title": "Linux x86_64 / SteamOS 桌面发行包",
+				"meta": "运行时: 便携原生 QuickJS-ng (.so)  |  兼容 Ubuntu / Arch / Steam Deck 开箱即用",
+				"default_out": "build/linux",
+				"page": "linux",
+				"cta": "立即构建 Linux 发行包"
 			}
 		]
 	},
@@ -337,6 +355,14 @@ var _win_profile_option: OptionButton
 var _protect_win_check: CheckBox
 var _win_gdclass_aot_check: CheckBox
 var _win_trim_bindings_check: CheckBox
+
+# macOS / Linux Desktop Controls
+var _macos_arch_option: OptionButton
+var _macos_app_name_edit: LineEdit
+var _macos_out_edit: LineEdit
+var _linux_arch_option: OptionButton
+var _linux_app_name_edit: LineEdit
+var _linux_out_edit: LineEdit
 
 # Android Controls
 var _android_out_edit: LineEdit
@@ -786,6 +812,8 @@ func _build_right_workspace(parent: Control) -> void:
 	scroll_margin.add_child(pages_stack)
 
 	_build_page_windows(pages_stack)
+	_build_page_macos(pages_stack)
+	_build_page_linux(pages_stack)
 	_build_page_android(pages_stack)
 	_build_page_ios(pages_stack)
 	_build_page_ohos(pages_stack)
@@ -906,6 +934,71 @@ func _build_page_windows(stack: Control) -> void:
 	_win_trim_bindings_check.text = "物理裁掉项目未引用的 Godot 引擎类绑定 (--trim-bindings)"
 	_win_trim_bindings_check.button_pressed = false
 	_add_form_row(grid, "绑定层物理裁剪", _win_trim_bindings_check)
+
+
+func _build_page_macos(stack: Control) -> void:
+	var page := VBoxContainer.new()
+	page.name = "PageMacOs"
+	page.visible = false
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.add_theme_constant_override("separation", 10)
+	stack.add_child(page)
+	_pages_by_key["macos"] = page
+
+	var sec := _create_section_card(page, "macOS 通用桌面端发行设置 (JavaScriptCore)")
+	var grid := _create_form_grid(sec)
+
+	_macos_arch_option = OptionButton.new()
+	_macos_arch_option.add_item("universal（Apple Silicon arm64 + Intel x86_64 通用，推荐）", 0)
+	_macos_arch_option.add_item("arm64（仅 Apple Silicon M1/M2/M3/M4）", 1)
+	_macos_arch_option.add_item("x86_64（仅 Intel Mac）", 2)
+	_add_form_row(grid, "目标架构", _macos_arch_option)
+
+	_macos_app_name_edit = LineEdit.new()
+	_macos_app_name_edit.placeholder_text = "留空默认读取项目名"
+	_add_form_row(grid, "应用名称", _macos_app_name_edit)
+
+	_macos_out_edit = LineEdit.new()
+	_macos_out_edit.placeholder_text = "默认 build/macos（留空使用默认输出目录）"
+	_add_form_row(grid, "输出目录", _macos_out_edit)
+
+	var hint_lbl := Label.new()
+	hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint_lbl.modulate = Color(0.76, 0.82, 0.88)
+	hint_lbl.text = "预编译 libgodottsx_runtime.dylib 由 GitHub Actions macos-latest 自动构建并发布于 Releases；在 Mac 上运行 npm run download:runtime-binaries 即可按需拉取。"
+	_add_form_row(grid, "运行时分发", hint_lbl)
+
+
+func _build_page_linux(stack: Control) -> void:
+	var page := VBoxContainer.new()
+	page.name = "PageLinux"
+	page.visible = false
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.add_theme_constant_override("separation", 10)
+	stack.add_child(page)
+	_pages_by_key["linux"] = page
+
+	var sec := _create_section_card(page, "Linux / Steam Deck 桌面发行设置 (.so)")
+	var grid := _create_form_grid(sec)
+
+	_linux_arch_option = OptionButton.new()
+	_linux_arch_option.add_item("x86_64（主流 Linux 桌面与 Steam Deck，推荐）", 0)
+	_linux_arch_option.add_item("arm64（ARM64 Linux 工作站 / 树莓派）", 1)
+	_add_form_row(grid, "目标架构", _linux_arch_option)
+
+	_linux_app_name_edit = LineEdit.new()
+	_linux_app_name_edit.placeholder_text = "留空默认读取项目名"
+	_add_form_row(grid, "应用名称", _linux_app_name_edit)
+
+	_linux_out_edit = LineEdit.new()
+	_linux_out_edit.placeholder_text = "默认 build/linux（留空使用默认输出目录）"
+	_add_form_row(grid, "输出目录", _linux_out_edit)
+
+	var hint_lbl := Label.new()
+	hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint_lbl.modulate = Color(0.76, 0.82, 0.88)
+	hint_lbl.text = "预编译 libgodottsx_runtime.so 由 GitHub Actions ubuntu-latest 自动构建并发布于 Releases；在 Linux 上运行 npm run download:runtime-binaries 即可拉取。"
+	_add_form_row(grid, "运行时分发", hint_lbl)
 
 
 func _build_page_android(stack: Control) -> void:
@@ -1687,6 +1780,16 @@ func build_export_profiles_dictionary() -> Dictionary:
 			"gdclassAot": _win_gdclass_aot_check.button_pressed if _win_gdclass_aot_check != null else false,
 			"trimBindings": _win_trim_bindings_check.button_pressed if _win_trim_bindings_check != null else false
 		},
+		"macos": {
+			"outDir": _macos_out_edit.text.strip_edges() if _macos_out_edit != null else "",
+			"arch": "arm64" if (_macos_arch_option != null and _macos_arch_option.selected == 1) else ("x86_64" if (_macos_arch_option != null and _macos_arch_option.selected == 2) else "universal"),
+			"appName": _macos_app_name_edit.text.strip_edges() if _macos_app_name_edit != null else ""
+		},
+		"linux": {
+			"outDir": _linux_out_edit.text.strip_edges() if _linux_out_edit != null else "",
+			"arch": "arm64" if (_linux_arch_option != null and _linux_arch_option.selected == 1) else "x86_64",
+			"appName": _linux_app_name_edit.text.strip_edges() if _linux_app_name_edit != null else ""
+		},
 		"android": {
 			"outDir": _android_out_edit.text.strip_edges() if _android_out_edit != null else "",
 			"archs": "arm64,x86_64" if (_android_archs_option != null and _android_archs_option.selected == 1) else "arm64",
@@ -1767,6 +1870,26 @@ func _load_export_profiles_if_exists() -> String:
 			_win_gdclass_aot_check.button_pressed = bool(w.get("gdclassAot", false))
 		if _win_trim_bindings_check != null:
 			_win_trim_bindings_check.button_pressed = bool(w.get("trimBindings", false))
+
+	if doc.get("macos") is Dictionary:
+		var mc: Dictionary = doc["macos"]
+		if _macos_out_edit != null:
+			_macos_out_edit.text = String(mc.get("outDir", ""))
+		if _macos_app_name_edit != null:
+			_macos_app_name_edit.text = String(mc.get("appName", ""))
+		if _macos_arch_option != null:
+			var ma := String(mc.get("arch", "universal"))
+			_macos_arch_option.select(1 if ma == "arm64" else (2 if ma == "x86_64" else 0))
+
+	if doc.get("linux") is Dictionary:
+		var lx: Dictionary = doc["linux"]
+		if _linux_out_edit != null:
+			_linux_out_edit.text = String(lx.get("outDir", ""))
+		if _linux_app_name_edit != null:
+			_linux_app_name_edit.text = String(lx.get("appName", ""))
+		if _linux_arch_option != null:
+			var la := String(lx.get("arch", "x86_64"))
+			_linux_arch_option.select(1 if la == "arm64" else 0)
 
 	if doc.get("android") is Dictionary:
 		var a: Dictionary = doc["android"]
@@ -1990,6 +2113,10 @@ func _on_primary_action_pressed() -> void:
 	match _selected_target_id:
 		"windows":
 			_on_export_protected_windows_pressed()
+		"macos":
+			_on_export_macos_pressed()
+		"linux":
+			_on_export_linux_pressed()
 		"android":
 			_on_export_android_pressed()
 		"ios":
@@ -2479,6 +2606,48 @@ func build_web_h5_export_cli_args() -> Array:
 	if _web_h5_zip_check != null and _web_h5_zip_check.button_pressed:
 		cli_args.append("--zip")
 	return cli_args
+
+
+func build_macos_export_cli_args() -> Array:
+	var arch := "arm64" if (_macos_arch_option != null and _macos_arch_option.selected == 1) else ("x86_64" if (_macos_arch_option != null and _macos_arch_option.selected == 2) else "universal")
+	var cli_args: Array = ["export-macos", "--arch", arch]
+	if _macos_app_name_edit != null and not _macos_app_name_edit.text.strip_edges().is_empty():
+		cli_args.append("--name")
+		cli_args.append(_macos_app_name_edit.text.strip_edges())
+	if _macos_out_edit != null and not _macos_out_edit.text.strip_edges().is_empty():
+		cli_args.append("--out")
+		cli_args.append(_macos_out_edit.text.strip_edges())
+	return cli_args
+
+
+func build_linux_export_cli_args() -> Array:
+	var arch := "arm64" if (_linux_arch_option != null and _linux_arch_option.selected == 1) else "x86_64"
+	var cli_args: Array = ["export-linux", "--arch", arch]
+	if _linux_app_name_edit != null and not _linux_app_name_edit.text.strip_edges().is_empty():
+		cli_args.append("--name")
+		cli_args.append(_linux_app_name_edit.text.strip_edges())
+	if _linux_out_edit != null and not _linux_out_edit.text.strip_edges().is_empty():
+		cli_args.append("--out")
+		cli_args.append(_linux_out_edit.text.strip_edges())
+	return cli_args
+
+
+func _on_export_macos_pressed() -> void:
+	var cli_args := build_macos_export_cli_args()
+	_dispatch_export_cli(
+		cli_args,
+		"正在后台构建 macOS 通用桌面发行包 (JavaScriptCore .dylib)...",
+		"npm run godottsx -- " + " ".join(PackedStringArray(cli_args)) + " --project ."
+	)
+
+
+func _on_export_linux_pressed() -> void:
+	var cli_args := build_linux_export_cli_args()
+	_dispatch_export_cli(
+		cli_args,
+		"正在后台构建 Linux 桌面发行包 (.so)...",
+		"npm run godottsx -- " + " ".join(PackedStringArray(cli_args)) + " --project ."
+	)
 
 
 func _on_export_web_h5_pressed() -> void:

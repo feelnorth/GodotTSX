@@ -467,6 +467,7 @@ function packageWebH5(options = {}) {
     orientation: normalized.orientation,
     maxDpr: normalized.maxDpr,
     staticSingleWasm: isStaticSingleWasm,
+    enableIdbCache: options.enableIdbCache !== false,
     preventIframeScrollKeys: spec.preventIframeScrollKeys,
     enableTelegramViewportExpand: spec.enableTelegramViewportExpand,
     fileSizes,
@@ -627,6 +628,7 @@ function parseCliArgs(argv) {
     if (vBrQ !== undefined) { opts.brotliQuality = Number(vBrQ); continue; }
     if (arg === "--zip") { opts.zip = true; continue; }
     if (arg === "--no-zip") { opts.zip = false; continue; }
+    if (arg === "--no-idb-cache") { opts.enableIdbCache = false; continue; }
     if (arg === "--include-uncompressed") { opts.includeUncompressed = true; continue; }
   }
   return opts;

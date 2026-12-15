@@ -56,11 +56,27 @@ npm run godottsx -- prepare-ohos \
 ```
 Outputs a complete Stage-model `hvigor` project under `build/harmonyos-next/` ready to open, build, and sign in **DevEco Studio**.
 
-### 2.4 iOS / macOS `W^X`-Compliant Static AOT Preparation
+### 2.4 iOS `W^X`-Compliant Static AOT Preparation
 ```bash
 npm run godottsx -- prepare-ios --project E:/my_godot_game --out build/ios-jsc-aot
 ```
 Generates `godottsx_ios_static_aot.cpp` alongside a minified bundle for Apple's built-in `JavaScriptCore` (`W^X` compliant, zero dynamic JIT).
+
+### 2.5 macOS Universal (`.dylib` / `JavaScriptCore`) & Linux x64 (`.so`) Desktop Exports
+Prebuilt macOS Universal (`arm64` + `x86_64`, linked against Apple's built-in `JavaScriptCore.framework`) and Linux x64 (`QuickJS-ng` portable `.so`, Ubuntu / Arch / Steam Deck ready) binaries are built automatically by `.github/workflows/release-binaries.yml` and published to GitHub Releases. Running `npm run download:runtime-binaries` automatically detects your host OS (`windows`, `macos`, or `linux`) and fetches the matching desktop binary alongside Android and Web (`--platforms=all` fetches all 5 platforms):
+
+```bash
+# macOS Universal (Apple Silicon + Intel)
+npm run godottsx -- export-macos --project E:/my_godot_game --arch universal --out build/macos
+
+# Linux x86_64 / Steam Deck
+npm run godottsx -- export-linux --project E:/my_godot_game --arch x86_64 --out build/linux
+```
+
+### 2.6 Universal Cross-Platform `EditorExportPlugin` Hygiene
+When exporting directly through Godot's built-in **Project -> Export** dialog on **Windows, macOS, Linux, Android, iOS, or Web**, `GodotTSXUniversalExporter` automatically:
+- Syncs fresh TypeScript bundles (`bundle --release` / `--sourcemap`) prior to native desktop/mobile exports;
+- Strips dev-only bloat and secrets (`res://libs/`, `addons/godottsx_editor/`, `.godottsx/`, `tests/`, `node_modules/`, `*.d.ts`, `*.map`, `*.key`, `*.pem`, `*.keystore`), unrelated OS binaries from `addons/godottsx_runtime/bin/`, and duplicate JS bundles on Web exports so they never leak into shipped `.pck` / `.apk` / `.app` packages.
 
 ---
 
@@ -148,7 +164,7 @@ npm run godottsx -- export-web-h5 \
 ```
 
 ### Key Runtime Capabilities Built Into `boot-h5.js`
-- **Dual Streaming Compression**: Automatically takes CDN `Content-Encoding: br` zero-overhead streaming when available (`~66%` smaller Wasm + PCK) and transparently falls back to native C++ `DecompressionStream('gzip')` on static portal hosts that do not emit custom headers, with `\0asm` / `GDPC` magic-byte verification.
+- **Dual Streaming Compression + IndexedDB SHA-256 Persistent Cache**: Automatically takes CDN `Content-Encoding: br` zero-overhead streaming when available (`~66%` smaller Wasm + PCK) and transparently falls back to native C++ `DecompressionStream('gzip')` on static portal hosts with `\0asm` / `GDPC` magic-byte verification. Decoded assets are cached in browser `IndexedDB` keyed by `rawSha256`, delivering **`0 KB` repeat-visit cold-starts** with automatic invalidation on version upgrades and quota-safe fallback in private browsing modes.
 - **Mobile First-Touch WebAudio Unlock & Lifecycle**: Wraps `AudioContext` / `webkitAudioContext` to unlock audio on the first `pointerdown` / `touchstart` / `keydown` gesture, and suspends/resumes audio automatically on `visibilitychange` and `pagehide`/`pageshow`.
 - **Adaptive DPR Canvas & Zero-Business Host Bus**: Caps pixel ratio via `--max-dpr` (preventing 3× Retina mobile GPU throttling), supports `responsive` / `fit-landscape` / `fit-portrait` scaling, and exposes a pure-technical `window.GodotTSXWebHost` API (`on`, `off`, `getState`, `unlockAudio`, `suspendAudio`, `resumeAudio`, `resize`, `setMaxDpr`) so game code can attach optional portal hooks externally without touching framework templates.
 

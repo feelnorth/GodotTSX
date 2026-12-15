@@ -65,6 +65,8 @@ MathUtil.calc(10, 20);
 | **`bundle`** | `--project <dir>` `[--sourcemap]` `[--watch]` `[--release]` `[--minify]` | 编译项目 TypeScript 脚本；开发期配合 `--sourcemap --watch` 开启毫秒级单文件增量编译与 HMR |
 | **`codegen`** | `--project <dir>` | 扫描工程场景与脚本结构，刷新项目级路径与节点辅助类型声明 |
 | **`export-windows`** | `--project <dir>` `[--out <dir>]` `[--name <Exe>]` `[--gdclass-aot]` `[--trim-bindings]` | 一键导出加固版 Windows 发行包（支持 `TS2CPP v2` 类级机器码、`/ORDER` 地址洗牌、无源码字节码 AEAD 加密与绑定裁剪） |
+| **`export-macos`** | `--project <dir>` `[--arch universal\|arm64\|x86_64]` `[--out <dir>]` `[--name <App>]` | 导出 macOS Universal（`JavaScriptCore.framework` `.dylib`）桌面发行包 |
+| **`export-linux`** | `--project <dir>` `[--arch x86_64\|arm64]` `[--out <dir>]` `[--name <App>]` | 导出 Linux x64 / Steam Deck 桌面发行包（`.so`） |
 | **`export-android`** | `--project <dir>` `[--out <apk>]` `[--archs arm64]` `[--gdclass-aot]` `[--trim-bindings]` | 一键导出加固版 Android APK 安装包 |
 | **`prepare-ios`** | `--project <dir>` `[--out <dir>]` `[--profile compact\|speed]` | 生成 iOS / macOS JavaScriptCore W^X 合规静态 AOT 集成包 |
 | **`prepare-ohos`** | `--project <dir>` `[--bundle-name <id>]` `[--archs arm64-v8a]` `[--out <dir>]` | 生成华为 HarmonyOS NEXT 鸿蒙原生工程（`0 RUN_DYN_CODE`，`libjsvm.so` jitless + `TS2CPP v2` + Ed25519 `.pak`） |

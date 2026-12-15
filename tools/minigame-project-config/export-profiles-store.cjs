@@ -72,6 +72,16 @@ function createDefaultExportProfiles(projectDir) {
       gdclassAot: false,
       trimBindings: false,
     },
+    macos: {
+      outDir: "",
+      arch: "universal",
+      appName: "",
+    },
+    linux: {
+      outDir: "",
+      arch: "x86_64",
+      appName: "",
+    },
     android: {
       outDir: "",
       archs: "arm64",
@@ -119,6 +129,8 @@ function deepMergeProfiles(defaults, loaded) {
     bindingProfile: loaded.bindingProfile === "speed" ? "speed" : "compact",
     batchScope: loaded.batchScope === "domestic-extended" ? "domestic-extended" : "all",
     windows: { ...defaults.windows, ...(loaded.windows && typeof loaded.windows === "object" ? loaded.windows : {}) },
+    macos: { ...defaults.macos, ...(loaded.macos && typeof loaded.macos === "object" ? loaded.macos : {}) },
+    linux: { ...defaults.linux, ...(loaded.linux && typeof loaded.linux === "object" ? loaded.linux : {}) },
     android: { ...defaults.android, ...(loaded.android && typeof loaded.android === "object" ? loaded.android : {}) },
     ios: { ...defaults.ios, ...(loaded.ios && typeof loaded.ios === "object" ? loaded.ios : {}) },
     ohos: { ...defaults.ohos, ...(loaded.ohos && typeof loaded.ohos === "object" ? loaded.ohos : {}) },

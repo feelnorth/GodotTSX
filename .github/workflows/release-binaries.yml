@@ -239,11 +239,117 @@ jobs:
           name: godottsx-runtime-web-wasm
           path: godottsx-runtime-web-wasm.tar.gz
 
+  build-macos-jsc:
+    name: macOS Universal JavaScriptCore (.dylib)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout GodotTSX
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Setup Python & SCons
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install SCons
+        run: python3 -m pip install --upgrade pip scons
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Clone & patch pinned godot-cpp
+        run: |
+          mkdir -p .tools
+          git clone --filter=blob:none --no-checkout https://github.com/godotengine/godot-cpp.git .tools/godot-cpp
+          git -C .tools/godot-cpp checkout "${{ env.GODOT_CPP_SHA }}"
+          npm run apply:godot-cpp-patches
+
+      - name: Build macOS Universal (arm64 + x86_64) JavaScriptCore runtime
+        run: node tools/native-runtime-build-toolchain/build-macos-jsc.cjs --arch=universal --jobs=4
+
+      - name: Package macOS Universal runtime tarball
+        run: |
+          stage="release-stage-macos"
+          mkdir -p "$stage/godot-js-bridge-demo/addons/godottsx_runtime/bin/macos/release"
+          mkdir -p "$stage/godot-js-bridge-demo/addons/godottsx_runtime/bin/macos/debug"
+          for suffix in "" ".provenance.json"; do
+            cp "godot-js-bridge-demo/addons/godottsx_runtime/bin/macos/release/libgodottsx_runtime.dylib$suffix" \
+               "$stage/godot-js-bridge-demo/addons/godottsx_runtime/bin/macos/release/"
+            cp "godot-js-bridge-demo/addons/godottsx_runtime/bin/macos/release/libgodottsx_runtime.dylib$suffix" \
+               "$stage/godot-js-bridge-demo/addons/godottsx_runtime/bin/macos/debug/"
+          done
+          tar -czf godottsx-runtime-macos-universal.tar.gz -C "$stage" .
+
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: godottsx-runtime-macos-universal
+          path: godottsx-runtime-macos-universal.tar.gz
+
+  build-linux-x86_64:
+    name: Linux x86_64 Desktop (.so)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout GodotTSX
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Setup Python & SCons
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install SCons
+        run: python3 -m pip install --upgrade pip scons
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Clone & patch pinned godot-cpp
+        run: |
+          mkdir -p .tools
+          git clone --filter=blob:none --no-checkout https://github.com/godotengine/godot-cpp.git .tools/godot-cpp
+          git -C .tools/godot-cpp checkout "${{ env.GODOT_CPP_SHA }}"
+          npm run apply:godot-cpp-patches
+
+      - name: Build Linux x86_64 desktop runtime
+        run: node tools/native-runtime-build-toolchain/build-linux-desktop.cjs --arch=x86_64 --jobs=4
+
+      - name: Package Linux x86_64 runtime tarball
+        run: |
+          stage="release-stage-linux"
+          mkdir -p "$stage/godot-js-bridge-demo/addons/godottsx_runtime/bin/linux/release"
+          mkdir -p "$stage/godot-js-bridge-demo/addons/godottsx_runtime/bin/linux/debug"
+          for suffix in "" ".provenance.json"; do
+            cp "godot-js-bridge-demo/addons/godottsx_runtime/bin/linux/release/libgodottsx_runtime.so$suffix" \
+               "$stage/godot-js-bridge-demo/addons/godottsx_runtime/bin/linux/release/"
+            cp "godot-js-bridge-demo/addons/godottsx_runtime/bin/linux/release/libgodottsx_runtime.so$suffix" \
+               "$stage/godot-js-bridge-demo/addons/godottsx_runtime/bin/linux/debug/"
+          done
+          tar -czf godottsx-runtime-linux-x86_64.tar.gz -C "$stage" .
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: godottsx-runtime-linux-x86_64
+          path: godottsx-runtime-linux-x86_64.tar.gz
+
   publish-release:
     name: Assemble Checksums & Publish GitHub Release
     runs-on: ubuntu-latest
     needs:
       - build-windows-v8
+      - build-macos-jsc
+      - build-linux-x86_64
       - build-android-v8
       - build-web-wasm
     steps:

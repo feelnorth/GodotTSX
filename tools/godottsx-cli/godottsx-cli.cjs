@@ -280,6 +280,7 @@ function syncRuntimeBinaries(sourceRepo, projectDir, bindingProfile) {
     ["android", "arm64/libgodottsx_runtime.so", ["release"]],
     ["android", "x86_64/libgodottsx_runtime.so", ["release"]],
   ];
+  const hostDesktop = process.platform === "darwin" ? "macos" : process.platform === "linux" ? "linux" : "windows";
   for (const [platform, name, activeDirs] of runtimeFiles) {
     const built = path.join(sourceRoot, platform, variantDir, name);
     let source = built;
@@ -293,15 +294,18 @@ function syncRuntimeBinaries(sourceRepo, projectDir, bindingProfile) {
             provenance.artifactSha256 === sha256FileHex(shipped)) source = shipped;
       }
     }
-    for (const suffix of ["", ".provenance.json"]) {
-      if (!fs.existsSync(source + suffix)) {
-        throw new Error(
-          `Missing ${bindingProfile} runtime file: ${source}${suffix}\n` +
-            `Hint: Prebuilt native runtime binaries are distributed via GitHub Releases (not committed to git).\n` +
-            `Run "npm run download:runtime-binaries" first (or set GODOTTSX_BINARY_MIRROR_URL for a mirror), ` +
-            `or build locally via "npm run build:native-runtime-windows-release-v8".`,
-        );
+    const missingRequired = ["", ".provenance.json"].find((suffix) => !fs.existsSync(source + suffix));
+    if (missingRequired !== undefined) {
+      if (platform === "windows" && hostDesktop !== "windows") {
+        // macOS / Linux 开发机按需跳过未下载的 Windows V8 DLL，避免阻断本机 init/upgrade。
+        continue;
       }
+      throw new Error(
+        `Missing ${bindingProfile} runtime file: ${source}${missingRequired}\n` +
+          `Hint: Prebuilt native runtime binaries are distributed via GitHub Releases (not committed to git).\n` +
+          `Run "npm run download:runtime-binaries" first (or set GODOTTSX_BINARY_MIRROR_URL for a mirror), ` +
+          `or build locally via "npm run build:native-runtime-windows-release-v8".`,
+      );
     }
     // 仓库演示工程的 release-v8 同时是所有 compact 工程的安装来源。
     if (!isDemo) {
@@ -311,6 +315,31 @@ function syncRuntimeBinaries(sourceRepo, projectDir, bindingProfile) {
     for (const dir of activeDirs) {
       const active = path.join(targetBinRoot, platform, dir, name);
       copies.push([source, active], [source + ".provenance.json", active + ".provenance.json"]);
+    }
+  }
+
+  // 同步已安装的 macOS Universal (.dylib / JSC) 与 Linux x86_64 (.so) 桌面原生运行时（按需存在即拷贝）
+  for (const [deskPlat, libName] of [
+    ["macos", "libgodottsx_runtime.dylib"],
+    ["linux", "libgodottsx_runtime.so"],
+  ]) {
+    const srcLib = path.join(demoRuntimeBin, deskPlat, "release", libName);
+    if (!fs.existsSync(srcLib)) {
+      if (hostDesktop === deskPlat) {
+        throw new Error(
+          `Missing ${deskPlat} native runtime file: ${srcLib}\n` +
+            `Hint: Run "npm run download:runtime-binaries -- --platforms=${deskPlat}" or build locally via ` +
+            `"npm run build:native-runtime-${deskPlat}-release".`,
+        );
+      }
+      continue;
+    }
+    for (const dir of ["release", "debug"]) {
+      const dstLib = path.join(targetBinRoot, deskPlat, dir, libName);
+      copies.push([srcLib, dstLib]);
+      if (fs.existsSync(srcLib + ".provenance.json")) {
+        copies.push([srcLib + ".provenance.json", dstLib + ".provenance.json"]);
+      }
     }
   }
 
@@ -3704,6 +3733,10 @@ async function main() {
     await cmdProtectBundle(flags);
   } else if (command === "export-windows") {
     await cmdExportWindows(flags);
+  } else if (command === "export-macos") {
+    await cmdExportDesktopPortable("macos", flags);
+  } else if (command === "export-linux") {
+    await cmdExportDesktopPortable("linux", flags);
   } else if (command === "export-android") {
     await cmdExportAndroid(flags);
   } else if (command === "prepare-ios") {
@@ -4161,6 +4194,133 @@ function runExportWebH5(projectDir, flags = {}) {
   };
 }
 
+function resolveDesktopPortableRuntimePath(projectDir, platform) {
+  const libName = platform === "macos" ? "libgodottsx_runtime.dylib" : "libgodottsx_runtime.so";
+  const candidates = [
+    path.join(projectDir, "addons/godottsx_runtime/bin", platform, "release", libName),
+    path.join(repoRoot, "godot-js-bridge-demo/addons/godottsx_runtime/bin", platform, "release", libName),
+  ];
+  return candidates.find((p) => fs.existsSync(p)) || null;
+}
+
+async function runExportDesktopPortable(platform, projectDir, flags = {}) {
+  if (platform !== "macos" && platform !== "linux") {
+    throw new Error(`不支持的便携桌面导出平台：${platform}`);
+  }
+  const resolvedProjectDir = path.resolve(projectDir);
+  const useSaved = flags["use-saved-profile"] === true || flags["use-saved-profile"] === "true";
+  const savedProfiles = useSaved ? loadProjectExportProfiles(resolvedProjectDir).profiles : null;
+  const saved = (savedProfiles && savedProfiles[platform]) || {};
+
+  const defaultArch = platform === "macos" ? "universal" : "x86_64";
+  const arch =
+    typeof flags.arch === "string" && flags.arch.trim()
+      ? flags.arch.trim().toLowerCase()
+      : saved.arch
+        ? String(saved.arch)
+        : defaultArch;
+  const appName =
+    typeof flags.name === "string" && flags.name.trim()
+      ? flags.name.trim()
+      : saved.appName
+        ? String(saved.appName)
+        : path.basename(resolvedProjectDir);
+  const defaultOutRel = `build/${platform}`;
+  const outRel =
+    typeof flags.out === "string" && flags.out.trim()
+      ? flags.out.trim()
+      : saved.outDir
+        ? String(saved.outDir)
+        : defaultOutRel;
+  const outputDir = path.resolve(resolvedProjectDir, outRel);
+  const dryRun = flags["dry-run"] === true || flags["dry-run"] === "true";
+
+  const runtimeLibPath = resolveDesktopPortableRuntimePath(resolvedProjectDir, platform);
+  const backend = platform === "macos" ? "javascriptcore" : "quickjs-ng";
+  const libFileName = platform === "macos" ? "libgodottsx_runtime.dylib" : "libgodottsx_runtime.so";
+  const exportPresetName = platform === "macos" ? "macOS" : "Linux/X11";
+
+  const plan = {
+    ok: true,
+    command: `export-${platform}`,
+    platform,
+    backend,
+    arch,
+    appName,
+    projectDir: resolvedProjectDir,
+    outputDir,
+    exportPresetName,
+    runtimeLibFound: Boolean(runtimeLibPath),
+    runtimeLibPath: runtimeLibPath || null,
+    downloadHint: `npm run download:runtime-binaries -- --platforms=${platform}`,
+    localBuildHint: `npm run build:native-runtime-${platform}-release`,
+  };
+  if (dryRun) {
+    return { ...plan, dryRun: true };
+  }
+
+  // 1. 编译最新生产 TS 脚本包
+  const bundleResult = await runBundleOnce(resolvedProjectDir, {
+    release: true,
+    minify: true,
+    sourcemap: false,
+    silent: true,
+  });
+
+  // 2. 落盘纯净桌面发行目录与元数据清单（绝不携带 .d.ts / .key / addons/godottsx_editor）
+  fs.mkdirSync(outputDir, { recursive: true });
+  let stagedRuntimePath = null;
+  if (runtimeLibPath) {
+    stagedRuntimePath = path.join(outputDir, libFileName);
+    fs.copyFileSync(runtimeLibPath, stagedRuntimePath);
+  }
+  const bundleSrcDir = path.join(resolvedProjectDir, "bundle");
+  const stagedBundleDir = path.join(outputDir, "bundle");
+  if (fs.existsSync(bundleSrcDir)) {
+    fs.rmSync(stagedBundleDir, { recursive: true, force: true });
+    fs.cpSync(bundleSrcDir, stagedBundleDir, {
+      recursive: true,
+      filter: (src) => !src.endsWith(".map") && !src.endsWith(".d.ts"),
+    });
+  }
+
+  const manifestPath = path.join(outputDir, `godottsx.${platform}-export.json`);
+  const manifest = {
+    schema: "godottsx-desktop-portable-export-v1",
+    generatedAt: new Date().toISOString(),
+    platform,
+    backend,
+    arch,
+    appName,
+    exportPresetName,
+    runtimeLibName: libFileName,
+    runtimeLibStaged: Boolean(stagedRuntimePath),
+    bundleEntries: bundleResult && bundleResult.entryCount ? bundleResult.entryCount : 0,
+    gdextensionLibraryEntry:
+      platform === "macos"
+        ? "res://addons/godottsx_runtime/bin/macos/release/libgodottsx_runtime.dylib"
+        : "res://addons/godottsx_runtime/bin/linux/release/libgodottsx_runtime.so",
+  };
+  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n", "utf8");
+
+  return {
+    ...plan,
+    dryRun: false,
+    manifestPath,
+    stagedRuntimePath,
+    stagedBundleDir: fs.existsSync(stagedBundleDir) ? stagedBundleDir : null,
+  };
+}
+
+async function cmdExportDesktopPortable(platform, flags) {
+  const projectDir = path.resolve(String(flags.project || process.cwd()));
+  const summary = await runExportDesktopPortable(platform, projectDir, flags);
+  if (!flags.silent) {
+    console.log(JSON.stringify(summary, null, 2));
+  }
+  return summary;
+}
+
 function cmdExportWebH5(flags) {
   const projectDir = path.resolve(String(flags.project || process.cwd()));
   const summary = runExportWebH5(projectDir, flags);
@@ -4243,6 +4403,7 @@ module.exports = {
   runBundleOnce,
   runProtectBundle,
   runExportWindows,
+  runExportDesktopPortable,
   runExportAndroid,
   runPrepareIos,
   runPrepareOhos,

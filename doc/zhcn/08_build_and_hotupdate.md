@@ -56,11 +56,27 @@ npm run godottsx -- prepare-ohos \
 ```
 执行后在 `build/harmonyos-next/` 下生成可直接用华为 **DevEco Studio** 打开编译签名的完整 Stage 模型 `hvigor` 工程（也可点击发布中心顶部的 **`[开发者工具预览]`** 直接拉起 DevEco Studio）。
 
-### 2.4 iOS / macOS 静态合规交付包准备
+### 2.4 iOS 静态合规交付包准备
 ```bash
 npm run godottsx -- prepare-ios --project E:/my_godot_game --out build/ios-jsc-aot
 ```
 自动提取静态计算模块生成 `godottsx_ios_static_aot.cpp`，配合系统内置 `JavaScriptCore` 多线程 `ContextGroup` 运行，满足 Apple App Store `W^X` 合规要求。
+
+### 2.5 macOS Universal（`.dylib` / `JavaScriptCore`）与 Linux x64（`.so`）桌面端导出
+macOS 通用版（`arm64` + `x86_64`，直连系统内置 `JavaScriptCore.framework`）与 Linux x64 便携版（`QuickJS-ng`，兼容 Ubuntu / Arch / Steam Deck）的预编译动态库由 `.github/workflows/release-binaries.yml` 自动在云端构建并发布至 GitHub Releases；运行 `npm run download:runtime-binaries` 会按当前宿主操作系统自动拉取匹配二进制（传 `--platforms=all` 可拉取全部 5 平台）：
+
+```bash
+# macOS Universal (Apple Silicon + Intel)
+npm run godottsx -- export-macos --project E:/my_godot_game --arch universal --out build/macos
+
+# Linux x86_64 / Steam Deck
+npm run godottsx -- export-linux --project E:/my_godot_game --arch x86_64 --out build/linux
+```
+
+### 2.6 全平台原生 `EditorExportPlugin` 自动同步与防泄漏保护
+在 Godot 编辑器原生 **`项目 -> 导出`** 中导出 **Windows / macOS / Linux / Android / iOS / Web** 时，`GodotTSXUniversalExporter` 自动接管：
+- 桌面与移动原生导出前自动同步最新 TS 编译产物（`bundle --release` / `--sourcemap`）；
+- 全平台自动拦截开发期冗余与敏感文件（`res://libs/`、`addons/godottsx_editor/`、`.godottsx/`、`tests/`、`node_modules/`、`*.d.ts`、`*.map`、`*.key`、`*.pem`、`*.keystore`），按目标平台剔除其他操作系统的动态库，并在 Web 导出时剥离重复的 `bundle/` 与 `native-js/`，彻底杜绝 `.pck` 虚胖与私钥误打入。
 
 ---
 
@@ -152,7 +168,7 @@ npm run godottsx -- export-web-h5 \
 ```
 
 ### 框架内置底层运行时能力（`boot-h5.js`）
-- **Brotli + Gzip 双流式解压与魔数防呆**：CDN 返回 `Content-Encoding: br` 时原生零拷贝直通（Wasm + PCK 体积平均缩减约 `66%`）；纯静态托管平台无自定义响应头时，自动回退浏览器 C++ 原生 `DecompressionStream('gzip')` 流式解压并校验 `\0asm` / `GDPC` 魔数。
+- **Brotli + Gzip 双流式解压 + IndexedDB SHA-256 持久化缓存（二次秒开）**：CDN 返回 `Content-Encoding: br` 时原生零拷贝直通（Wasm + PCK 体积平均缩减约 `66%`）；纯静态托管无自定义头时自动回退浏览器 C++ 原生 `DecompressionStream('gzip')` 并校验 `\0asm` / `GDPC` 魔数。首次解压产物按 `rawSha256` 写入 `IndexedDB`，二次访问直接 **`0 KB` 网络流量秒开**（版本升级自动失效、无痕模式/配额不足自动平滑降级）。
 - **移动端首屏触摸音频自动解锁 + 切后台静音**：自动接管追踪 `AudioContext` / `webkitAudioContext`，首屏任意触摸/点击/按键立即解锁 iOS Safari / Android WebView 音频输出，切后台（`visibilitychange` / `pagehide`）自动暂停音频，切回前台自动恢复。
 - **自适应 DPR 画布与零耦合宿主事件总线**：通过 `--max-dpr` 限制渲染像素倍率（防止 3× 高分屏移动 GPU 降频掉帧），支持 `responsive` / `fit-landscape` / `fit-portrait` 缩放与横竖屏旋转提示；并暴露纯技术生命周期总线 `window.GodotTSXWebHost`（`on` / `off` / `getState` / `unlockAudio` / `suspendAudio` / `resumeAudio` / `resize` / `setMaxDpr`），方便业务层自行外挂渠道统计或状态回调。
 

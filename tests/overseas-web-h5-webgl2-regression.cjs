@@ -67,7 +67,7 @@ function assertStrictCspHtmlAndBundle(outDir, channelId) {
   );
 }
 
-function createStaticH5Server(outDir, { serveBrotliHeaders = false } = {}) {
+function createStaticH5Server(outDir, { serveBrotliHeaders = false, requestLog = null } = {}) {
   const mimeMap = {
     ".html": "text/html; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
@@ -85,6 +85,9 @@ function createStaticH5Server(outDir, { serveBrotliHeaders = false } = {}) {
       "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' data: blob:;",
     );
     const pathname = decodeURIComponent(new URL(req.url, "http://127.0.0.1").pathname);
+    if (Array.isArray(requestLog)) {
+      requestLog.push(pathname);
+    }
     const rel = pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");
     const abs = path.resolve(outDir, rel);
     if (!abs.startsWith(path.resolve(outDir)) || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
@@ -109,7 +112,7 @@ function createStaticH5Server(outDir, { serveBrotliHeaders = false } = {}) {
   });
 }
 
-async function runChromeWebH5Verification(url, { expectShot = true } = {}) {
+async function runChromeWebH5Verification(url, { expectShot = true, verifyWarmReloadCache = false, requestLog = null } = {}) {
   const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), "godottsx-overseas-h5-chrome-"));
   const useSwiftShader = (process.env.GODOTTSX_WEBGL_USE_SWIFTSHADER || "") === "1";
   const args = [
@@ -254,6 +257,50 @@ async function runChromeWebH5Verification(url, { expectShot = true } = {}) {
         assert.ok(finalReport.nonBlackRatio > 0.85, `WebGL2 画面黑屏或渲染异常：${finalReport.nonBlackRatio}`);
         assert.ok(finalReport.warmSunlitRatio > 0.08, `WebGL2 球场受光异常：${finalReport.warmSunlitRatio}`);
       }
+
+      // 二次刷新热启验证：确认 IndexedDB SHA-256 持久化缓存 0 网络流量命中（idb-cache）并零报错启动
+      if (verifyWarmReloadCache) {
+        await cdp.evalJson(`window.GodotTSXWebHost.flushCacheWrites()`);
+        const reqCountBeforeReload = Array.isArray(requestLog) ? requestLog.length : 0;
+        await cdp.send("Page.reload", { ignoreCache: true });
+        const warmDeadline = Date.now() + 60000;
+        let warmState = null;
+        while (Date.now() < warmDeadline) {
+          warmState = await cdp.evalJson(`(() => {
+            const h = window.GodotTSXWebHost ? window.GodotTSXWebHost.getState() : null;
+            const logs = window.__runtimeLogs || [];
+            const spawned = logs.filter(l => l.source === "basketball-ts-ball-spawned").length;
+            return {
+              bootStatus: window.__bootStatus || "",
+              host: h,
+              errors: window.__consoleErrors || [],
+              glErrors: window.__glErrors || [],
+              spawned
+            };
+          })()`);
+          if (warmState && (warmState.bootStatus === "failed" || warmState.errors.length > 0 || (warmState.bootStatus === "started" && warmState.spawned >= 1))) {
+            break;
+          }
+          await new Promise((r) => setTimeout(r, 150));
+        }
+        assert.ok(warmState, "二次刷新未能获取运行时状态");
+        assert.equal(warmState.bootStatus, "started", `二次刷新启动失败：${JSON.stringify(warmState.errors)}`);
+        assert.equal(warmState.errors.length, 0, `二次刷新出现错误：${JSON.stringify(warmState.errors)}`);
+        assert.equal(warmState.glErrors.length, 0, `二次刷新存在 GL 错误：${JSON.stringify(warmState.glErrors)}`);
+        assert.equal(warmState.host.cacheHits, 2, `二次刷新应命中 2 项 IndexedDB 缓存，实际=${warmState.host.cacheHits}`);
+        assert.equal(warmState.host.decodedAssets["godot/index.wasm"].codec, "idb-cache");
+        assert.equal(warmState.host.decodedAssets["godot/index.wasm"].wireBytes, 0);
+        assert.equal(warmState.host.decodedAssets["godot/index.pck"].codec, "idb-cache");
+        assert.equal(warmState.host.decodedAssets["godot/index.pck"].wireBytes, 0);
+        if (Array.isArray(requestLog)) {
+          const reloadBinaryReqs = requestLog
+            .slice(reqCountBeforeReload)
+            .filter((p) => /\.(?:wasm|pck)(?:\.br|\.gz)?$/i.test(p));
+          assert.deepEqual(reloadBinaryReqs, [], `二次刷新命中 IndexedDB 时不应再发起 Wasm/PCK 网络请求：${JSON.stringify(reloadBinaryReqs)}`);
+        }
+        finalReport.warmCacheHits = warmState.host.cacheHits;
+      }
+
       return finalReport;
     } finally {
       cdp.close();
@@ -405,14 +452,20 @@ async function main() {
   const bootSource = fs.readFileSync(path.join(stdOutDir, "assets", "boot-h5.js"), "utf8");
   assert.equal(/PokiSDK|rewardedBreak|commercialBreak|openInvoice|requestPayment/i.test(bootSource), false, "纯框架层不得耦合广告/支付业务 SDK");
 
-  // 3A. 真实 Chrome WebGL2 会话 #1：纯静态宿主（无 Content-Encoding: br，强制走原生 DecompressionStream('gzip') 流式解压 + 严格 CSP）
-  const staticServer = createStaticH5Server(stdOutDir, { serveBrotliHeaders: false });
+  // 3A. 真实 Chrome WebGL2 会话 #1：纯静态宿主（无 Content-Encoding: br，首次走 DecompressionStream('gzip') 流式解压 + 写入 IndexedDB，二次刷新 0 KB 命中 idb-cache！）
+  const staticReqLog = [];
+  const staticServer = createStaticH5Server(stdOutDir, { serveBrotliHeaders: false, requestLog: staticReqLog });
   await new Promise((res) => staticServer.listen(0, "127.0.0.1", res));
   let staticReport;
   try {
-    staticReport = await runChromeWebH5Verification(`http://127.0.0.1:${staticServer.address().port}/`, { expectShot: true });
+    staticReport = await runChromeWebH5Verification(`http://127.0.0.1:${staticServer.address().port}/`, {
+      expectShot: true,
+      verifyWarmReloadCache: true,
+      requestLog: staticReqLog,
+    });
     assert.equal(staticReport.beforeDpr.decodedAssets["godot/index.wasm"].codec, "gz-stream");
     assert.equal(staticReport.beforeDpr.decodedAssets["godot/index.pck"].codec, "gz-stream");
+    assert.equal(staticReport.warmCacheHits, 2);
   } finally {
     staticServer.closeAllConnections();
     await new Promise((res) => staticServer.close(res));
@@ -434,7 +487,7 @@ async function main() {
   console.log(
     `[PASS] 海外 WebGL2 H5 出海打包模板全链路回归通过！` +
       `（JS 包 ${(stdRes.sizes.jsBundleBytes / 1024).toFixed(1)} KB，Brotli 省体 ${stdRes.sizes.brotliSavedPercent}%，Telegram ZIP ${(tgRes.zip.zipBytes / 1024 / 1024).toFixed(2)} MB，` +
-      `静态宿主 gz-stream + CDN br-server 严格 CSP 真实 WebGL2 均零错启动，` +
+      `静态宿主 gz-stream + 二次刷新 IndexedDB 0KB 缓存命中(${staticReport.warmCacheHits}/2) + CDN br-server 严格 CSP 真实 WebGL2 均零错启动，` +
       `首屏音频解锁=true，DPR 封顶=1.5x，篮球投篮=${staticReport.shots}，非黑率=${staticReport.nonBlackRatio.toFixed(3)}）`,
   );
 }

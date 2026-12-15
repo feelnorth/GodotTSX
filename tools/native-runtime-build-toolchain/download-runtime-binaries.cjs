@@ -17,21 +17,34 @@ const DEFAULT_GITHUB_REPO = process.env.GODOTTSX_RELEASE_REPO || "feelnorth/Godo
 
 const PLATFORM_ARCHIVES = {
   windows: "godottsx-runtime-windows-x86_64.tar.gz",
+  macos: "godottsx-runtime-macos-universal.tar.gz",
+  linux: "godottsx-runtime-linux-x86_64.tar.gz",
   android: "godottsx-runtime-android.tar.gz",
   web: "godottsx-runtime-web-wasm.tar.gz",
   all: "godottsx-runtime-all-platforms.tar.gz",
 };
 
+const ALL_DOWNLOADABLE_PLATFORMS = ["windows", "macos", "linux", "android", "web"];
+
 const PLATFORM_SENTINEL_FILES = {
   windows: "godot-js-bridge-demo/addons/godottsx_runtime/bin/windows/release/godottsx_runtime.dll",
+  macos: "godot-js-bridge-demo/addons/godottsx_runtime/bin/macos/release/libgodottsx_runtime.dylib",
+  linux: "godot-js-bridge-demo/addons/godottsx_runtime/bin/linux/release/libgodottsx_runtime.so",
   android: "godot-js-bridge-demo/addons/godottsx_runtime/bin/android/release/arm64/libgodottsx_runtime.so",
   web: "godot-js-bridge-demo/addons/godottsx_runtime/bin/web/release/godottsx_runtime.wasm",
 };
 
-function parseArgs(argv) {
+function detectHostDesktopPlatform(platform = process.platform) {
+  if (platform === "darwin") return "macos";
+  if (platform === "linux") return "linux";
+  return "windows";
+}
+
+function parseArgs(argv, hostPlatform = process.platform) {
+  const defaultDesktop = detectHostDesktopPlatform(hostPlatform);
   const options = {
     version: process.env.GODOTTSX_RELEASE_TAG || "latest",
-    platforms: ["windows", "android", "web"],
+    platforms: [defaultDesktop, "android", "web"],
     baseUrl: process.env.GODOTTSX_BINARY_MIRROR_URL || "",
     repo: DEFAULT_GITHUB_REPO,
     force: false,
@@ -47,7 +60,7 @@ function parseArgs(argv) {
     } else if (arg.startsWith("--platforms=")) {
       const raw = arg.slice("--platforms=".length).trim().toLowerCase();
       if (raw === "all") {
-        options.platforms = ["windows", "android", "web"];
+        options.platforms = [...ALL_DOWNLOADABLE_PLATFORMS];
       } else {
         options.platforms = raw.split(",").map((s) => s.trim()).filter(Boolean);
       }
@@ -64,7 +77,7 @@ function parseArgs(argv) {
   }
   for (const p of options.platforms) {
     if (!PLATFORM_ARCHIVES[p] || p === "all") {
-      throw new Error(`不支持的平台标识：${p}（可选：windows, android, web）`);
+      throw new Error(`不支持的平台标识：${p}（可选：windows, macos, linux, android, web, all）`);
     }
   }
   return options;
@@ -75,12 +88,12 @@ function printUsage() {
     "用法: npm run download:runtime-binaries -- [选项]",
     "",
     "选项:",
-    "  --version=<tag|latest>       指定 GitHub Release 版本标签（默认 latest）",
-    "  --platforms=windows,android,web  指定需拉取的平台（默认全部）",
-    "  --base-url=<url>             自定义镜像根地址（也可通过环境变量 GODOTTSX_BINARY_MIRROR_URL 指定）",
-    "  --repo=<owner/repo>          GitHub 仓库（默认 feelnorth/GodotTSX）",
-    "  --force                      即使本地已存在二进制文件也强制重新下载覆盖",
-    "  --check                      仅检查本地二进制是否齐备，不发起网络下载",
+    "  --version=<tag|latest>                       指定 GitHub Release 版本标签（默认 latest）",
+    "  --platforms=windows,macos,linux,android,web  指定需拉取的平台（默认当前桌面系统 + android + web；传 all 下载全部 5 平台）",
+    "  --base-url=<url>                             自定义镜像根地址（也可通过环境变量 GODOTTSX_BINARY_MIRROR_URL 指定）",
+    "  --repo=<owner/repo>                          GitHub 仓库（默认 feelnorth/GodotTSX）",
+    "  --force                                      即使本地已存在二进制文件也强制重新下载覆盖",
+    "  --check                                      仅检查本地二进制是否齐备，不发起网络下载",
   ].join("\n"));
 }
 
@@ -271,9 +284,12 @@ if (require.main === module) {
 }
 
 module.exports = {
+  ALL_DOWNLOADABLE_PLATFORMS,
   PLATFORM_ARCHIVES,
   PLATFORM_SENTINEL_FILES,
+  detectHostDesktopPlatform,
   downloadRuntimeBinaries,
+  parseArgs,
   parseSha256Sums,
   resolveDownloadUrl,
 };

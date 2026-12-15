@@ -26,6 +26,8 @@
     progress: 0,
     audioUnlocked: false,
     audioSuspendedByVisibility: false,
+    cacheEnabled: cfg.enableIdbCache !== false,
+    cacheHits: 0,
     decodedAssets: Object.create(null),
   };
 
@@ -300,6 +302,14 @@
         applyAdaptiveCanvasSize();
       }
     },
+    clearAssetCache: function () {
+      return clearIdbAssetCache();
+    },
+    flushCacheWrites: function () {
+      return Promise.all(pendingCacheWrites.slice()).then(function () {
+        return true;
+      });
+    },
   };
 
   // ---------------------------------------------------------------------------
@@ -344,11 +354,160 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 5. Brotli (.br) + Gzip (.gz) Native Streaming Fetch & Decompression Layer
+  // 5. IndexedDB SHA-256 Persistent Cache + Brotli/Gzip Streaming Layer
   // ---------------------------------------------------------------------------
   var origFetch = root.fetch.bind(root);
   var assetMap = cfg.compressedAssets || {};
   var assetProgress = Object.create(null);
+  var IDB_NAME = "godottsx_web_h5_cache_v1";
+  var IDB_STORE = "assets";
+  var idbOpenPromise = null;
+  var pendingCacheWrites = [];
+
+  function buildScopedCacheKey(assetKey) {
+    var basePath = "";
+    try {
+      basePath = String((root.location && root.location.pathname) || "/").replace(/\/[^/]*$/, "/");
+    } catch (_) {
+      basePath = "/";
+    }
+    return basePath + "::" + assetKey;
+  }
+
+  function openIdbCache() {
+    if (!hostState.cacheEnabled || typeof root.indexedDB === "undefined" || !root.indexedDB) {
+      return Promise.resolve(null);
+    }
+    if (idbOpenPromise) return idbOpenPromise;
+    idbOpenPromise = new Promise(function (resolve) {
+      try {
+        var req = root.indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = function () {
+          var db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE, { keyPath: "key" });
+          }
+        };
+        req.onsuccess = function () {
+          resolve(req.result);
+        };
+        req.onerror = function () {
+          resolve(null);
+        };
+      } catch (_) {
+        resolve(null);
+      }
+    });
+    return idbOpenPromise;
+  }
+
+  async function readCachedAsset(assetKey, meta) {
+    if (!hostState.cacheEnabled || !meta || !meta.rawSha256) return null;
+    var db = await openIdbCache();
+    if (!db) return null;
+    var scopedKey = buildScopedCacheKey(assetKey);
+    return new Promise(function (resolve) {
+      try {
+        var tx = db.transaction(IDB_STORE, "readonly");
+        var req = tx.objectStore(IDB_STORE).get(scopedKey);
+        req.onsuccess = function () {
+          var rec = req.result;
+          if (!rec || rec.sha256 !== meta.rawSha256 || !rec.bytes) {
+            resolve(null);
+            return;
+          }
+          var u8 = rec.bytes instanceof Uint8Array ? rec.bytes : new Uint8Array(rec.bytes);
+          if (meta.rawBytes && u8.byteLength !== meta.rawBytes) {
+            resolve(null);
+            return;
+          }
+          if (!hasExpectedMagic(u8, meta.kind)) {
+            resolve(null);
+            return;
+          }
+          resolve(u8);
+        };
+        req.onerror = function () {
+          resolve(null);
+        };
+      } catch (_) {
+        resolve(null);
+      }
+    });
+  }
+
+  function writeCachedAsset(assetKey, meta, decodedBytes) {
+    if (!hostState.cacheEnabled || !meta || !meta.rawSha256 || !decodedBytes) {
+      return Promise.resolve(false);
+    }
+    var copyBuffer = decodedBytes.buffer.slice(decodedBytes.byteOffset, decodedBytes.byteOffset + decodedBytes.byteLength);
+    var record = {
+      key: buildScopedCacheKey(assetKey),
+      sha256: meta.rawSha256,
+      bytes: copyBuffer,
+      size: copyBuffer.byteLength,
+      cachedAt: Date.now(),
+    };
+    var p = openIdbCache()
+      .then(function (db) {
+        if (!db) return false;
+        return new Promise(function (resolve) {
+          function tryPut(allowClearRetry) {
+            try {
+              var tx = db.transaction(IDB_STORE, "readwrite");
+              tx.objectStore(IDB_STORE).put(record);
+              tx.oncomplete = function () {
+                resolve(true);
+              };
+              tx.onerror = function () {
+                var errName = tx.error && tx.error.name ? String(tx.error.name) : "";
+                if (allowClearRetry && errName === "QuotaExceededError") {
+                  try {
+                    var clearTx = db.transaction(IDB_STORE, "readwrite");
+                    clearTx.objectStore(IDB_STORE).clear();
+                    clearTx.oncomplete = function () {
+                      tryPut(false);
+                    };
+                    clearTx.onerror = function () {
+                      resolve(false);
+                    };
+                    return;
+                  } catch (_) {}
+                }
+                resolve(false);
+              };
+            } catch (_) {
+              resolve(false);
+            }
+          }
+          tryPut(true);
+        });
+      })
+      .catch(function () {
+        return false;
+      });
+    pendingCacheWrites.push(p);
+    return p;
+  }
+
+  async function clearIdbAssetCache() {
+    var db = await openIdbCache();
+    if (!db) return false;
+    return new Promise(function (resolve) {
+      try {
+        var tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).clear();
+        tx.oncomplete = function () {
+          resolve(true);
+        };
+        tx.onerror = function () {
+          resolve(false);
+        };
+      } catch (_) {
+        resolve(false);
+      }
+    });
+  }
 
   function updateAggregateFetchProgress(assetKey, loadedBytes, totalBytes, codecLabel) {
     assetProgress[assetKey] = {
@@ -505,8 +664,10 @@
       codec: usedMode,
       rawBytes: decodedBytes.byteLength,
       wireBytes: candidate.wireBytes || decodedBytes.byteLength,
+      cacheHit: false,
     };
-    emitHostEvent("asset-decoded", { asset: assetKey, codec: usedMode, rawBytes: decodedBytes.byteLength });
+    writeCachedAsset(assetKey, meta, decodedBytes);
+    emitHostEvent("asset-decoded", { asset: assetKey, codec: usedMode, rawBytes: decodedBytes.byteLength, cacheHit: false });
     return new Response(decodedBytes, {
       status: 200,
       statusText: "OK",
@@ -518,6 +679,27 @@
   }
 
   async function resolveCompressedAssetResponse(assetKey, meta) {
+    var cachedBytes = await readCachedAsset(assetKey, meta);
+    if (cachedBytes) {
+      hostState.cacheHits += 1;
+      updateAggregateFetchProgress(assetKey, cachedBytes.byteLength, cachedBytes.byteLength, "IDB cache");
+      hostState.decodedAssets[assetKey] = {
+        codec: "idb-cache",
+        rawBytes: cachedBytes.byteLength,
+        wireBytes: 0,
+        cacheHit: true,
+      };
+      emitHostEvent("asset-decoded", { asset: assetKey, codec: "idb-cache", rawBytes: cachedBytes.byteLength, cacheHit: true });
+      return new Response(cachedBytes, {
+        status: 200,
+        statusText: "OK",
+        headers: {
+          "Content-Type": meta.mimeType || "application/octet-stream",
+          "Content-Length": String(cachedBytes.byteLength),
+        },
+      });
+    }
+
     var candidates = [];
     if (meta.brUrl) candidates.push({ codec: "br", url: meta.brUrl, wireBytes: meta.brBytes });
     if (meta.gzUrl) candidates.push({ codec: "gz", url: meta.gzUrl, wireBytes: meta.gzBytes });

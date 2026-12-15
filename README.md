@@ -37,7 +37,7 @@ Designed for both indie teams and large-scale commercial productions, GodotTSX c
 - **Source-Level Breakpoints & Stateful HMR** — Built-in Chrome DevTools Protocol (CDP) server on port `9229` for one-key VS Code `F5` debugging, an in-editor visual debugger dock, Android USB remote debugging, and millisecond single-file incremental HMR that preserves live node state.
 - **Multi-Tier Native Acceleration (`ts2cpp` & `TS2CPP v2`)** — Eliminates local `Vector2` / `Vector3` heap allocations at compile time, provides zero-GC `defineStruct` contiguous memory views, compiles pure numeric kernels (`*.aot.ts`) to native C++20 / Wasm SIMD, and optionally compiles strongly-typed `@gdclass` components and helper classes directly into C++20 machine code with shuffled bare `ptrcall` slots and `/ORDER` linker symbol interleaving.
 - **Zero-Copy Multi-Core Concurrency** — Includes same-frame multi-core `parallelFor` and async `runTaskAsync` powered by Godot's `WorkerThreadPool`, plus a multi-Isolate / multi-ContextGroup `WorkerPool` supporting `SharedArrayBuffer` and zero-copy `WorkerPool.transfer`.
-- **18+ Platform Release Pipeline & Dual-Core Hot-Update** — Unified Build & Export Center for **Windows, Android, iOS/macOS, HarmonyOS NEXT (native `libjsvm.so` jitless)**, **Overseas WebGL2 H5 containers (Standard CDN / Itch.io / Poki / Discord / Telegram with Brotli `.wasm.br` / `.pck.br` streaming decode, mobile touch audio unlock & adaptive DPR)**, and **13 Mini-Game / Hardware Quick-Game (`.rpk`) platforms**, featuring package quota & mobile `ETC2/ASTC` texture auditing, C++ binding tree-shaking (`> 60%` binary reduction), and dual-core (`vendor.jse` + `logic.jse`) crash-auto-rollback `HotUpdate`.
+- **20+ Platform Release Pipeline & Dual-Core Hot-Update** — Unified Build & Export Center and cross-platform `EditorExportPlugin` for **Windows, macOS (Universal arm64+x64 JSC), Linux x64 (Steam Deck), Android, iOS, HarmonyOS NEXT (native `libjsvm.so` jitless)**, **Overseas WebGL2 H5 containers (Standard CDN / Itch.io / Poki / Discord / Telegram with Brotli `.wasm.br`/`.pck.br` streaming decode, IndexedDB SHA-256 instant-repeat cache, mobile touch audio unlock & adaptive DPR)**, and **13 Mini-Game / Hardware Quick-Game (`.rpk`) platforms**, featuring package quota & mobile `ETC2/ASTC` texture auditing, C++ binding tree-shaking (`> 60%` binary reduction), and dual-core (`vendor.jse` + `logic.jse`) crash-auto-rollback `HotUpdate`.
 
 ### Prerequisites
 
@@ -277,7 +277,7 @@ GodotTSX Studio (Editor Bottom Dock & Standalone Build Profiles Window)
 │   ├── ▶ Launch with debugger / Attach to live session (port 9229)
 │   └── Live call stack, `this` / local variable inspector & step controls
 └── Build & Multi-Platform Export Center (Master-Detail Build Profiles)
-    ├── Categorized platform tree: Windows, Android, iOS, HarmonyOS NEXT, Overseas WebGL2 H5 (5 containers), 13 Mini-Games / .rpk
+    ├── Categorized platform tree: Windows, macOS, Linux, Android, iOS, HarmonyOS NEXT, Overseas WebGL2 H5 (5 containers), 13 Mini-Games / .rpk
     ├── Per-platform persistent profiles (.godottsx/export-profiles.json) & 25-yr RPK X.509 cert signer
     ├── 1-click Package Quota, GDPC .pck Asset Attribution & Mobile ETC2/ASTC Texture Auditor
     ├── 1-click Official Platform DevTools / DevEco Studio preview launcher
@@ -293,6 +293,8 @@ GodotTSX Studio (Editor Bottom Dock & Standalone Build Profiles Window)
 | `npm run godottsx -- new-script --project <dir> --name <Cls>` | Scaffold a `@gdclass` TypeScript component script |
 | `npm run godottsx -- bundle --project <dir> --sourcemap --watch` | Run millisecond incremental compilation with stateful HMR |
 | `npm run godottsx -- export-windows --project <dir> --gdclass-aot --trim-bindings` | Export hardened Windows release (with `TS2CPP v2` C++20 machine code, AEAD `.jse`, and C++ binding tree-shaking) |
+| `npm run godottsx -- export-macos --project <dir> --arch universal` | Stage macOS Universal (`arm64` + `x86_64`) JavaScriptCore desktop release |
+| `npm run godottsx -- export-linux --project <dir> --arch x86_64` | Stage Linux x64 / Steam Deck desktop release (`.so`) |
 | `npm run godottsx -- export-android --project <dir> --archs arm64 --gdclass-aot` | Export hardened Android release APK |
 | `npm run godottsx -- prepare-ohos --project <dir> --bundle-name <id>` | Generate Huawei HarmonyOS NEXT native project (`0 RUN_DYN_CODE`, `libjsvm.so` jitless + `TS2CPP v2` + Ed25519 `.pak`) |
 | `npm run godottsx -- export-web-h5 --project <dir> --channel <standard\|itch\|poki\|discord\|telegram>` | Package zero-business-coupling Overseas WebGL2 H5 (Brotli `.wasm.br` / `.pck.br` + Gzip streaming decode, strict CSP, mobile touch audio unlock, adaptive DPR & optional ZIP) |
@@ -307,10 +309,12 @@ GodotTSX Studio (Editor Bottom Dock & Standalone Build Profiles Window)
 | Target Platform | Script Backend | Native Acceleration (`ts2cpp` / `TS2CPP v2`) | Multithreading | Release Protection & Artifact |
 | :--- | :--- | :--- | :--- | :--- |
 | **Windows (x64)** | V8 (`13.6`) | MSVC C++20 Machine Code (`/ORDER` shuffled) | Multi-Isolate + `WorkerThreadPool` | Source-free AEAD `.jse` + Ed25519 + Binding Trim |
+| **macOS (Universal)** | Apple `JavaScriptCore.framework` | Static C++20 AOT (`arm64` + `x86_64`) | Multi-`JSContextGroup` + Native Pool | Universal `.dylib` via Cloud Release + Clean `EditorExportPlugin` |
+| **Linux (x64 / Steam Deck)** | Portable `QuickJS-ng` | Native C++20 Shared Library | Main / Native Pool | `.so` via Cloud Release + Clean `EditorExportPlugin` |
 | **Android (arm64 / x64)** | V8 (`13.6`) | Clang NDK C++20 Machine Code | Multi-Isolate + `WorkerThreadPool` | Source-free AEAD `.jse` + Ed25519 + Binding Trim |
 | **HarmonyOS NEXT** | Official `libjsvm.so` (C-ABI `jitless`) | Clang OHOS NDK C++20 Machine Code | Native Worker Threads | `0 RUN_DYN_CODE` AppGallery Strict + Ed25519 `.pak` |
-| **iOS / macOS** | Apple JavaScriptCore | Static C++20 AOT (`W^X` compliant) | Multi-`JSContextGroup` + Native Pool | Static AOT C++ + Encrypted Bundle Kit |
-| **Overseas WebGL2 (HTML5)** | Browser Host JS (Standard CDN / Itch.io / Poki / Discord / Telegram) | WebAssembly SIMD | Wasm Range Dispatch / Main Fallback | Strict CSP Zero-`eval`, Brotli `.wasm.br`/`.pck.br` + Gzip Stream, Touch Audio Unlock & Adaptive DPR |
+| **iOS** | Apple JavaScriptCore | Static C++20 AOT (`W^X` compliant) | Multi-`JSContextGroup` + Native Pool | Static AOT C++ + Encrypted Bundle Kit |
+| **Overseas WebGL2 (HTML5)** | Browser Host JS (Standard CDN / Itch.io / Poki / Discord / Telegram) | WebAssembly SIMD | Wasm Range Dispatch / Main Fallback | Strict CSP Zero-`eval`, Brotli/Gzip Stream, IndexedDB SHA-256 Cache, Touch Audio Unlock & Adaptive DPR |
 | **13 Mini-Games & Quick-Games** | WeChat / Douyin / QQ / Alipay / Taobao / Meituan / Bilibili / Kuaishou / Huawei / OPPO / vivo / Xiaomi / Honor | Platform `WebAssembly` SIMD | Wasm Range Dispatch / Main Fallback | `eval`-free Dual-Core `.jse` Hot-Update & 25-yr RSA Signed `.rpk` |
 
 ---

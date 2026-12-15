@@ -37,7 +37,7 @@
 - **高效断点调试与保状态 HMR** — 原生集成 Chrome DevTools Protocol（CDP），支持 VS Code 一键 `F5` 源码断点、编辑器内置调试台、Android USB 真机联调，以及修改保存后不丢状态的毫秒级热重载。
 - **多层原生性能加速与 `TS2CPP v2` 机器码化** — 编译期自动消除局部 `Vector2` / `Vector3` 堆分配，提供 `defineStruct` 零 GC 连续内存游标；支持纯数值核函数（`*.aot.ts`）编译为 C++20 / Wasm SIMD，并支持将强类型 `@gdclass` 组件与跨文件辅助类直接编译为 C++20 机器码（含单包随机裸 `ptrcall` 槽与链接器 `/ORDER` 地址洗牌）。
 - **零拷贝多核并发** — 提供基于 Godot `WorkerThreadPool` 的同帧数据并行 `parallelFor`、异步原生任务 `runTaskAsync`，以及支持 `SharedArrayBuffer` 与 `WorkerPool.transfer` 的多虚拟机线程池。
-- **全平台商业级发布中心、包体体检与双核热更** — 内置左树右表单独立发布中心，覆盖 **Windows、Android、iOS/macOS、华为 HarmonyOS NEXT（鸿蒙原生 `0 RUN_DYN_CODE`）**、**海外 WebGL2 轻游戏 H5 容器（自托管 CDN / Itch.io / Poki / Discord / Telegram，自带 Brotli `.wasm.br`/`.pck.br` + Gzip 流式解压、移动端首屏触摸音频解锁与自适应 DPR 画布）** 及 **国内全部 13 大小游戏与硬件快游戏（`.rpk` 25 年正式证书签名）**，自带 4MB/30MB 包体红线与移动端 `ETC2/ASTC` 贴图防黑块体检及 `vendor.jse + logic.jse` 双核防回滚热更新。
+- **全平台商业级发布中心、跨端防泄漏导出插件与双核热更** — 内置左树右表单独立发布中心与全平台 `EditorExportPlugin`，覆盖 **Windows、macOS（Universal arm64+x64 JSC）、Linux x64（Steam Deck）、Android、iOS、华为 HarmonyOS NEXT（鸿蒙原生 `0 RUN_DYN_CODE`）**、**海外 WebGL2 轻游戏 H5 容器（自托管 CDN / Itch.io / Poki / Discord / Telegram，自带 Brotli `.wasm.br`/`.pck.br` + Gzip 流式解压、IndexedDB SHA-256 二次秒开缓存、移动端首屏触摸音频解锁与自适应 DPR 画布）** 及 **国内全部 13 大小游戏与硬件快游戏（`.rpk` 25 年正式证书签名）**，自带 4MB/30MB 包体红线与移动端 `ETC2/ASTC` 贴图防黑块体检及 `vendor.jse + logic.jse` 双核防回滚热更新。
 
 ### 环境要求
 
@@ -273,7 +273,7 @@ GodotTSX Studio (底部停靠栏 & 独立构建与全平台发布中心大窗)
 │   ├── ▶ 断点运行游戏 / 附加运行中进程 (9229)
 │   └── 实时调用栈、this 实例属性与局部变量监视器 + 单步控制
 └── 构建与全平台发布 (左树右表单 Build Profiles)
-    ├── 左侧分类树：Windows / Android / iOS / HarmonyOS NEXT / 海外 WebGL2 H5 (5 大容器) / 国内 13 大小游戏与快游戏 (.rpk)
+    ├── 左侧分类树：Windows / macOS / Linux / Android / iOS / HarmonyOS NEXT / 海外 WebGL2 H5 (5 大容器) / 国内 13 大小游戏与快游戏 (.rpk)
     ├── 多平台独立配置持久化 (.godottsx/export-profiles.json) 与 25 年期正式版 RPK 证书一键生成
     ├── 一键包体红线、GDPC .pck 大文件归因与移动端 ETC2/ASTC 贴图防黑块体检
     ├── 一键唤起微信/抖音/支付宝/快手开发者工具或鸿蒙 DevEco Studio 预览
@@ -289,6 +289,8 @@ GodotTSX Studio (底部停靠栏 & 独立构建与全平台发布中心大窗)
 | `npm run godottsx -- new-script --project <dir> --name <Cls>` | 快速生成带 `@gdclass` 装饰器的 TypeScript 组件脚本 |
 | `npm run godottsx -- bundle --project <dir> --sourcemap --watch` | 开启毫秒级单文件增量编译与运行期保状态 HMR |
 | `npm run godottsx -- export-windows --project <dir> --gdclass-aot --trim-bindings` | 一键导出加固版 Windows 发行包（含 `TS2CPP v2` 机器码、无源码字节码加密与 C++ 绑定按需裁剪） |
+| `npm run godottsx -- export-macos --project <dir> --arch universal` | 导出 macOS Universal（`arm64` + `x86_64`）JavaScriptCore 桌面发行包 |
+| `npm run godottsx -- export-linux --project <dir> --arch x86_64` | 导出 Linux x64 / Steam Deck 桌面发行包（`.so`） |
 | `npm run godottsx -- export-android --project <dir> --archs arm64 --gdclass-aot` | 一键导出加固版 Android APK |
 | `npm run godottsx -- prepare-ohos --project <dir> --bundle-name <id>` | 生成华为 HarmonyOS NEXT 鸿蒙原生工程（`0 RUN_DYN_CODE`，`libjsvm.so` jitless + `TS2CPP v2`） |
 | `npm run godottsx -- export-web-h5 --project <dir> --channel <standard\|itch\|poki\|discord\|telegram>` | 导出零业务耦合海外 WebGL2 H5 流式压缩包（Brotli `.wasm.br`/`.pck.br` + Gzip 解压、严格 CSP、首屏音频解锁、自适应 DPR 与可选单文件 ZIP） |
@@ -303,10 +305,12 @@ GodotTSX Studio (底部停靠栏 & 独立构建与全平台发布中心大窗)
 | 目标平台 | 运行时后端 | 原生算力加速 (`ts2cpp` / `TS2CPP v2`) | 多线程支持 | 商业保护与交付形态 |
 | :--- | :--- | :--- | :--- | :--- |
 | **Windows (x64)** | V8 (`13.6`) | MSVC C++20 原生机器码（`/ORDER` 洗牌） | 多 Isolate + `WorkerThreadPool` | 无源码字节码 AEAD 加密 + Ed25519 + 绑定裁剪 |
+| **macOS (Universal)** | 系统 `JavaScriptCore.framework` | 静态 C++20 AOT（`arm64` + `x86_64`） | 多 `JSContextGroup` + 原生线程池 | 云端发布 Universal `.dylib` + 全平台防泄漏导出插件 |
+| **Linux (x64 / Steam Deck)** | 便携原生 `QuickJS-ng` | 原生 C++20 动态库 | 主线程 / 原生线程池 | 云端发布 `.so` + 全平台防泄漏导出插件 |
 | **Android (arm64 / x64)** | V8 (`13.6`) | Clang NDK C++20 原生机器码 | 多 Isolate + `WorkerThreadPool` | 无源码字节码 AEAD 加密 + Ed25519 + 绑定裁剪 |
 | **HarmonyOS NEXT** | 官方系统 `libjsvm.so` (`jitless`) | Clang OHOS NDK C++20 原生机器码 | 原生工作线程 | `0 RUN_DYN_CODE` AppGallery 严格合规 + Ed25519 `.pak` |
-| **iOS / macOS** | 系统 JavaScriptCore | 静态 C++20 原生机器码（`W^X` 合规） | 多 `JSContextGroup` + 原生线程池 | 静态 AOT C++ + Xcode 集成套件 |
-| **海外 WebGL2 (HTML5)** | 浏览器宿主 JS（自托管 CDN / Itch / Poki / Discord / Telegram） | WebAssembly SIMD | Wasm 区间调度 / 主线程平滑回退 | 严格 CSP 零 `eval`、Brotli/Gzip 流式解压、首屏音频解锁与自适应 DPR |
+| **iOS** | 系统 JavaScriptCore | 静态 C++20 原生机器码（`W^X` 合规） | 多 `JSContextGroup` + 原生线程池 | 静态 AOT C++ + Xcode 集成套件 |
+| **海外 WebGL2 (HTML5)** | 浏览器宿主 JS（自托管 CDN / Itch / Poki / Discord / Telegram） | WebAssembly SIMD | Wasm 区间调度 / 主线程平滑回退 | 严格 CSP 零 `eval`、Brotli/Gzip 流式解压、IndexedDB 二次秒开、首屏音频解锁与自适应 DPR |
 | **国内 13 大小游戏与快游戏** | 微信 / 抖音 / QQ / 支付宝 / 淘宝 / 美团 / B 站 / 快手 / 华为 / OPPO / vivo / 小米 / 荣耀 | 平台 `WebAssembly` SIMD | Wasm 区间调度 / 主线程平滑回退 | 免 `eval` 双核 `.jse` 热更 + 25 年 RSA 签名 `.rpk` |
 
 ---
