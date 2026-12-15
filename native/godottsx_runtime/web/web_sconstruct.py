@@ -158,8 +158,11 @@ env.Append(CPPDEFINES=[
 
 WEB_SLIM_SOURCES = [
     "core/godottsx_runtime.cpp",
+    "core/godottsx_bundle_crypto.cpp",
+    "core/godottsx_ed25519.cpp",
     "core/godottsx_engine_object_host_client.cpp",
     "core/godottsx_engine_typed_host_client.cpp",
+    "core/godottsx_native_class_registry.cpp",
     "core/godottsx_native_method_kernel.cpp",
     "core/godottsx_native_variant_arena.cpp",
     "core/godottsx_typed_call_frame.cpp",

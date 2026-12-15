@@ -2048,6 +2048,19 @@ Dictionary GodotTSXRuntime::register_external_object(const String &handle, Objec
     return error;
   }
 
+  if (object != nullptr) {
+    const uint32_t bound_class_id = static_cast<uint32_t>(
+        int64_t(object_ref.get(JSB_OBF_GD_STR("typedClassId", 0x31a2b304u), 0)));
+    const int64_t bound_handle_i64 =
+        int64_t(object_ref.get(JSB_OBF_GD_STR("typedObjectHandle", 0x31a2b305u), 0));
+    const uint64_t object_id_raw = static_cast<uint64_t>(object->get_instance_id());
+    if (bound_handle_i64 > 0 &&
+        object_id_raw != 0 &&
+        !typed_binding_registry.is_typed_object_ref_counted(object, bound_class_id)) {
+      host_js_event_object_handles.insert(object_id_raw, static_cast<uint64_t>(bound_handle_i64));
+    }
+  }
+
   Dictionary result;
   result["ok"] = true;
   result["dispatcherBackend"] = dispatcher_backend;
@@ -2092,6 +2105,16 @@ bool GodotTSXRuntime::release_backend_payload_object_ref(const Variant &value) {
   if (!backend_payload_handles.has(handle)) return false;
   if (!typed_binding_registry.release_object(handle)) return false;
   backend_payload_handles.erase(handle);
+  uint64_t cached_object_id_to_erase = 0;
+  for (const KeyValue<uint64_t, uint64_t> &kv : host_js_event_object_handles) {
+    if (kv.value == handle) {
+      cached_object_id_to_erase = kv.key;
+      break;
+    }
+  }
+  if (cached_object_id_to_erase != 0) {
+    host_js_event_object_handles.erase(cached_object_id_to_erase);
+  }
   return true;
 }
 
@@ -2100,6 +2123,146 @@ void GodotTSXRuntime::release_backend_payload_handles() {
     typed_binding_registry.release_object(handle);
   }
   backend_payload_handles.clear();
+  host_js_event_object_handles.clear();
+  host_js_event_next_sweep_threshold = 64;
+}
+
+void GodotTSXRuntime::sweep_dead_host_js_event_object_handles() {
+  std::vector<uint64_t> dead_object_ids;
+  for (const KeyValue<uint64_t, uint64_t> &kv : host_js_event_object_handles) {
+    if (kv.key == 0 || ObjectDB::get_instance(kv.key) == nullptr) {
+      dead_object_ids.push_back(kv.key);
+    }
+  }
+  for (const uint64_t dead_id : dead_object_ids) {
+    const uint64_t *handle_ptr = host_js_event_object_handles.getptr(dead_id);
+    if (handle_ptr != nullptr) {
+      const uint64_t stale_handle = *handle_ptr;
+      if (backend_payload_handles.has(stale_handle)) {
+        typed_binding_registry.release_object(stale_handle);
+        backend_payload_handles.erase(stale_handle);
+      }
+      host_js_event_object_handles.erase(dead_id);
+    }
+  }
+  const uint32_t live_size = static_cast<uint32_t>(host_js_event_object_handles.size());
+  host_js_event_next_sweep_threshold = live_size >= 32u ? (live_size * 2u) : 64u;
+}
+
+uint64_t GodotTSXRuntime::acquire_host_js_event_object_handle(
+    Object *object,
+    uint32_t class_id,
+    std::vector<uint64_t> &transient_handles) {
+  if (object == nullptr) {
+    return 0;
+  }
+  if (typed_binding_registry.is_typed_object_ref_counted(object, class_id)) {
+    const uint64_t transient_handle = typed_binding_registry.bind_object(object, class_id, false);
+    if (transient_handle != 0) {
+      transient_handles.push_back(transient_handle);
+    }
+    return transient_handle;
+  }
+
+  const uint64_t object_id_raw = static_cast<uint64_t>(object->get_instance_id());
+  if (object_id_raw == 0) {
+    return 0;
+  }
+  if (const uint64_t *cached_ptr = host_js_event_object_handles.getptr(object_id_raw)) {
+    const uint64_t cached_handle = *cached_ptr;
+    if (cached_handle != 0 &&
+        typed_binding_registry.resolve_object_ptr(cached_handle, 0) == object) {
+      return cached_handle;
+    }
+    if (backend_payload_handles.has(cached_handle)) {
+      typed_binding_registry.release_object(cached_handle);
+      backend_payload_handles.erase(cached_handle);
+    }
+    host_js_event_object_handles.erase(object_id_raw);
+  }
+
+  if (static_cast<uint32_t>(host_js_event_object_handles.size()) >=
+      host_js_event_next_sweep_threshold) {
+    sweep_dead_host_js_event_object_handles();
+  }
+
+  const uint64_t allocated_handle = typed_binding_registry.bind_object(object, class_id, false);
+  if (allocated_handle == 0) {
+    return 0;
+  }
+  backend_payload_handles.insert(allocated_handle);
+  host_js_event_object_handles.insert(object_id_raw, allocated_handle);
+  return allocated_handle;
+}
+
+Variant GodotTSXRuntime::serialize_host_js_event_value(
+    const Variant &value,
+    std::vector<uint64_t> &transient_handles,
+    int depth) {
+  if (depth > 6) {
+    return Variant();
+  }
+  switch (value.get_type()) {
+    case Variant::NIL:
+    case Variant::BOOL:
+    case Variant::INT:
+    case Variant::FLOAT:
+    case Variant::STRING:
+      return value;
+    case Variant::STRING_NAME:
+    case Variant::NODE_PATH:
+      return String(value);
+    case Variant::OBJECT: {
+      Object *object = value;
+      if (object == nullptr) {
+        return Variant();
+      }
+      const uint32_t class_id = godottsx_typed_class_id_for_object(object);
+      const uint64_t object_handle =
+          acquire_host_js_event_object_handle(object, class_id, transient_handles);
+      if (object_handle == 0) {
+        return Variant();
+      }
+      Dictionary ref;
+      ref[JSB_OBF_GD_STR("typedClassId", 0x31a2b304u)] = static_cast<int64_t>(class_id);
+      ref[JSB_OBF_GD_STR("typedObjectHandle", 0x31a2b305u)] = static_cast<int64_t>(object_handle);
+      ref["typedObjectHandleLo"] = static_cast<int64_t>(object_handle & 0xFFFFFFFFull);
+      ref["typedObjectHandleHi"] = static_cast<int64_t>(object_handle >> 32u);
+      ref[JSB_OBF_GD_STR("__godottsxBackendTypedObjectRef", 0x31a2b306u)] = true;
+      ref["dispatcherContract"] = JSB_OBF_GD_STR("native-typed-binding", 0x31a2b302u);
+      return ref;
+    }
+    case Variant::ARRAY: {
+      const Array src = value;
+      Array dst;
+      dst.resize(src.size());
+      for (int64_t i = 0; i < src.size(); i += 1) {
+        dst[i] = serialize_host_js_event_value(src[i], transient_handles, depth + 1);
+      }
+      return dst;
+    }
+    case Variant::DICTIONARY: {
+      const Dictionary src = value;
+      Dictionary dst;
+      const Array keys = src.keys();
+      for (int64_t i = 0; i < keys.size(); i += 1) {
+        const Variant key = keys[i];
+        dst[key] = serialize_host_js_event_value(src[key], transient_handles, depth + 1);
+      }
+      return dst;
+    }
+    default:
+      return value;
+  }
+}
+
+void GodotTSXRuntime::release_transient_host_js_event_handles(
+    const std::vector<uint64_t> &transient_handles) {
+  for (const uint64_t handle : transient_handles) {
+    if (handle != 0) {
+      typed_binding_registry.release_object(handle);
+    }
+  }
 }
 
 void GodotTSXRuntime::record_api_signal(const String &callback_id, const String &signal_name, const Array &args) {
@@ -2113,6 +2276,22 @@ void GodotTSXRuntime::record_api_signal(const String &callback_id, const String 
   event["payload"] = payload;
   event["timestampUnixMs"] = int64_t(Time::get_singleton() != nullptr ? Time::get_singleton()->get_ticks_msec() : 0);
   recent_events.push(event.duplicate(true));
+
+  if (is_host_js_dispatcher()) {
+    std::vector<uint64_t> transient_handles;
+    Array host_args;
+    host_args.resize(args.size());
+    for (int64_t i = 0; i < args.size(); i += 1) {
+      host_args[i] = serialize_host_js_event_value(args[i], transient_handles, 0);
+    }
+    Dictionary host_payload;
+    host_payload[JSB_OBF_GD_STR("callbackId", 0x31a2b307u)] = callback_id;
+    host_payload[JSB_OBF_GD_STR("signalName", 0x31a2b308u)] = signal_name;
+    host_payload["args"] = host_args;
+    emit_web_ts_lifecycle_event(JSB_OBF_GD_STR("godot.signal", 0x31a2b309u), host_payload);
+    release_transient_host_js_event_handles(transient_handles);
+    return;
+  }
 
   if (initialized && bundle_loaded) {
     call_runtime_function_at_safepoint(
@@ -5981,14 +6160,21 @@ void GodotTSXRuntime::call_typed_lifecycle_internal(const String &instance_handl
     // Reentrant cleanup during history insertion may have changed the dispatcher.
     if (defer_history) payload = payload.duplicate();
 #endif
+    std::vector<uint64_t> transient_handles;
     if (method_id == 2 && args.size() > 0) {
       payload["delta"] = args[0];
     } else if (method_id == 3 && args.size() > 0) {
       payload["delta"] = args[0];
     } else if (method_id == 4 && args.size() > 0) {
-      payload["event"] = args[0];
+      const Variant serialized_event =
+          serialize_host_js_event_value(args[0], transient_handles, 0);
+      payload["event"] = serialized_event;
+      Array host_args;
+      host_args.push_back(serialized_event);
+      payload["args"] = host_args;
     }
     emit_web_ts_lifecycle_event(event_type, payload);
+    release_transient_host_js_event_handles(transient_handles);
     Dictionary js_result;
     js_result["ok"] = true;
     js_result["status"] = "dispatched";

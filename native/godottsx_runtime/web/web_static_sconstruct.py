@@ -391,15 +391,11 @@ web_script_instance_overlay = write_web_overlay_source(
             "      if (instance->dispatched_process_in_call) {",
         ),
         (
-            "      Variant delta_var(delta);\n"
-            "      const Variant *typed_args[1] = { &delta_var };\n"
-            "      runtime->call_typed_lifecycle(instance->ensure_handle(), 2, typed_args, 1);",
+            "      runtime->call_typed_delta_lifecycle_compact(instance->ensure_handle(), 2, delta);",
             "      if (godottsx_web_try_direct_tick(instance, 2, delta)) {\n"
             "        return;\n"
             "      }\n"
-            "      Variant delta_var(delta);\n"
-            "      const Variant *typed_args[1] = { &delta_var };\n"
-            "      runtime->call_typed_lifecycle(instance->ensure_handle(), 2, typed_args, 1);",
+            "      runtime->call_typed_delta_lifecycle_compact(instance->ensure_handle(), 2, delta);",
         ),
         (
             "    case Node::NOTIFICATION_PHYSICS_PROCESS: {\n"
@@ -412,15 +408,11 @@ web_script_instance_overlay = write_web_overlay_source(
             "      if (instance->dispatched_physics_process_in_call) {",
         ),
         (
-            "      Variant delta_var(delta);\n"
-            "      const Variant *typed_args[1] = { &delta_var };\n"
-            "      runtime->call_typed_lifecycle(instance->ensure_handle(), 3, typed_args, 1);",
+            "      runtime->call_typed_delta_lifecycle_compact(instance->ensure_handle(), 3, delta);",
             "      if (godottsx_web_try_direct_tick(instance, 3, delta)) {\n"
             "        return;\n"
             "      }\n"
-            "      Variant delta_var(delta);\n"
-            "      const Variant *typed_args[1] = { &delta_var };\n"
-            "      runtime->call_typed_lifecycle(instance->ensure_handle(), 3, typed_args, 1);",
+            "      runtime->call_typed_delta_lifecycle_compact(instance->ensure_handle(), 3, delta);",
         ),
         (
             "    case Node::NOTIFICATION_ENTER_TREE: {\n"
@@ -439,107 +431,109 @@ web_script_instance_overlay = write_web_overlay_source(
             "          }",
         ),
         (
-            "        payload[\"object\"] = object_ref_result[\"value\"];\n"
+            "    payload[\"object\"] = object_ref_result[\"value\"];\n"
             "\n"
-            "        Dictionary register_result;\n"
+            "    Dictionary register_result;\n"
             "#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8\n"
-            "        const bool registered_ok = runtime->register_native_ts_instance(payload, register_result);\n"
+            "    const bool registered_ok = runtime->register_native_ts_instance(payload, register_result);\n"
             "#else\n"
-            "        register_result = runtime->register_ts_instance(payload);\n"
-            "        const bool registered_ok = bool(Variant(register_result.get(\"ok\", false)));\n"
+            "    register_result = runtime->register_ts_instance(payload);\n"
+            "    const bool registered_ok = bool(Variant(register_result.get(\"ok\", false)));\n"
             "#endif\n"
-            "        if (!registered_ok) {\n"
-            "          Dictionary cleanup = runtime->unregister_ts_instance(materialized_handle);\n"
-            "          record_script_instance_registration_failure(\n"
-            "              runtime,\n"
-            "              instance,\n"
-            "              \"instance-register\",\n"
-            "              register_result,\n"
-            "              cleanup);\n"
-            "          return;\n"
-            "        }\n"
-            "        instance->runtime_record_registered = true;\n"
-            "        if (is_commercial_script(instance)) {\n"
-            "          if (instance->script.is_valid()) {\n"
-            "            runtime->record_commercial_script_diagnostic(\n"
-            "                instance->script->get_commercial_diagnostic_ref());\n"
-            "          } else {\n"
-            "            Dictionary diagnostic;\n"
-            "            diagnostic[\"className\"] = instance->metadata.class_name;\n"
-            "            diagnostic[jsb_key_source_path()] = \"\";\n"
-            "            diagnostic[jsb_key_manifest_path()] = instance->metadata.bundle_manifest_path;\n"
-            "            diagnostic[\"owner\"] = instance->metadata.owner;\n"
-            "            runtime->record_commercial_script_diagnostic(diagnostic);\n"
-            "          }\n"
-            "        }\n"
+            "    if (!registered_ok) {\n"
+            "      Dictionary cleanup = runtime->unregister_ts_instance(materialized_handle);\n"
+            "      record_script_instance_registration_failure(\n"
+            "          runtime,\n"
+            "          instance,\n"
+            "          \"instance-register\",\n"
+            "          register_result,\n"
+            "          cleanup);\n"
+            "      return;\n"
+            "    }\n"
+            "    instance->runtime_record_registered = true;\n"
+            "    if (is_commercial_script(instance)) {\n"
+            "      if (instance->script.is_valid()) {\n"
+            "        runtime->record_commercial_script_diagnostic(\n"
+            "            instance->script->get_commercial_diagnostic_ref());\n"
+            "      } else {\n"
+            "        Dictionary diagnostic;\n"
+            "        diagnostic[\"className\"] = instance->metadata.class_name;\n"
+            "        diagnostic[jsb_key_source_path()] = \"\";\n"
+            "        diagnostic[jsb_key_manifest_path()] = instance->metadata.bundle_manifest_path;\n"
+            "        diagnostic[\"owner\"] = instance->metadata.owner;\n"
+            "        runtime->record_commercial_script_diagnostic(diagnostic);\n"
             "      }\n"
+            "    }\n"
+            "  }\n"
             "\n"
+            "  if (!run_ready) return;\n"
+            "  if (!instance->active_in_tree) {\n"
+            "    runtime->register_script_instance();\n"
+            "    instance->active_in_tree = true;\n"
+            "  }\n"
+            "  instance->dispatch_typed_lifecycle(GodotTSXLifecycleMethodId::READY, nullptr, 0);",
+            "    const Dictionary web_obj_ref_dict = object_ref_result[\"value\"];\n"
+            "    payload[\"object\"] = web_obj_ref_dict;\n"
+            "\n"
+            "    Dictionary register_result;\n"
+            "#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8\n"
+            "    const bool registered_ok = runtime->register_native_ts_instance(payload, register_result);\n"
+            "#else\n"
+            "    register_result = runtime->register_ts_instance(payload);\n"
+            "    const bool registered_ok = bool(Variant(register_result.get(\"ok\", false)));\n"
+            "#endif\n"
+            "    if (!registered_ok) {\n"
+            "      Dictionary cleanup = runtime->unregister_ts_instance(materialized_handle);\n"
+            "      record_script_instance_registration_failure(\n"
+            "          runtime,\n"
+            "          instance,\n"
+            "          \"instance-register\",\n"
+            "          register_result,\n"
+            "          cleanup);\n"
+            "      return;\n"
+            "    }\n"
+            "    instance->runtime_record_registered = true;\n"
+            "    if (is_commercial_script(instance)) {\n"
+            "      if (instance->script.is_valid()) {\n"
+            "        runtime->record_commercial_script_diagnostic(\n"
+            "            instance->script->get_commercial_diagnostic_ref());\n"
+            "      } else {\n"
+            "        Dictionary diagnostic;\n"
+            "        diagnostic[\"className\"] = instance->metadata.class_name;\n"
+            "        diagnostic[jsb_key_source_path()] = \"\";\n"
+            "        diagnostic[jsb_key_manifest_path()] = instance->metadata.bundle_manifest_path;\n"
+            "        diagnostic[\"owner\"] = instance->metadata.owner;\n"
+            "        runtime->record_commercial_script_diagnostic(diagnostic);\n"
+            "      }\n"
+            "    }\n"
+            "    if (run_ready && !instance->exported_properties) {\n"
             "      if (!instance->active_in_tree) {\n"
             "        runtime->register_script_instance();\n"
             "        instance->active_in_tree = true;\n"
             "      }\n"
-            "      instance->dispatch_typed_lifecycle(GodotTSXLifecycleMethodId::READY, nullptr, 0);\n"
-            "      return;",
-            "        const Dictionary web_obj_ref_dict = object_ref_result[\"value\"];\n"
-            "        payload[\"object\"] = web_obj_ref_dict;\n"
-            "\n"
-            "        Dictionary register_result;\n"
-            "#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8\n"
-            "        const bool registered_ok = runtime->register_native_ts_instance(payload, register_result);\n"
-            "#else\n"
-            "        register_result = runtime->register_ts_instance(payload);\n"
-            "        const bool registered_ok = bool(Variant(register_result.get(\"ok\", false)));\n"
-            "#endif\n"
-            "        if (!registered_ok) {\n"
-            "          Dictionary cleanup = runtime->unregister_ts_instance(materialized_handle);\n"
-            "          record_script_instance_registration_failure(\n"
-            "              runtime,\n"
+            "      const uint32_t web_obj_class_id = static_cast<uint32_t>(int64_t(web_obj_ref_dict.get(\"typedClassId\", 0)));\n"
+            "      const int64_t web_obj_handle_i64 = int64_t(web_obj_ref_dict.get(\"typedObjectHandle\", 0));\n"
+            "      if (web_obj_handle_i64 > 0 &&\n"
+            "          godottsx_web_try_direct_start(\n"
             "              instance,\n"
-            "              \"instance-register\",\n"
-            "              register_result,\n"
-            "              cleanup);\n"
-            "          return;\n"
-            "        }\n"
-            "        instance->runtime_record_registered = true;\n"
-            "        if (is_commercial_script(instance)) {\n"
-            "          if (instance->script.is_valid()) {\n"
-            "            runtime->record_commercial_script_diagnostic(\n"
-            "                instance->script->get_commercial_diagnostic_ref());\n"
-            "          } else {\n"
-            "            Dictionary diagnostic;\n"
-            "            diagnostic[\"className\"] = instance->metadata.class_name;\n"
-            "            diagnostic[jsb_key_source_path()] = \"\";\n"
-            "            diagnostic[jsb_key_manifest_path()] = instance->metadata.bundle_manifest_path;\n"
-            "            diagnostic[\"owner\"] = instance->metadata.owner;\n"
-            "            runtime->record_commercial_script_diagnostic(diagnostic);\n"
-            "          }\n"
-            "        }\n"
-            "        if (!instance->active_in_tree) {\n"
-            "          runtime->register_script_instance();\n"
-            "          instance->active_in_tree = true;\n"
-            "        }\n"
-            "        const uint32_t web_obj_class_id = static_cast<uint32_t>(int64_t(web_obj_ref_dict.get(\"typedClassId\", 0)));\n"
-            "        const int64_t web_obj_handle_i64 = int64_t(web_obj_ref_dict.get(\"typedObjectHandle\", 0));\n"
-            "        if (web_obj_handle_i64 > 0 &&\n"
-            "            godottsx_web_try_direct_start(\n"
-            "                instance,\n"
-            "                materialized_handle,\n"
-            "                instance->metadata.class_name,\n"
-            "                web_obj_class_id,\n"
-            "                static_cast<uint64_t>(web_obj_handle_i64))) {\n"
-            "          return;\n"
-            "        }\n"
+            "              materialized_handle,\n"
+            "              instance->metadata.class_name,\n"
+            "              web_obj_class_id,\n"
+            "              static_cast<uint64_t>(web_obj_handle_i64))) {\n"
+            "        return;\n"
             "      }\n"
+            "    }\n"
+            "  }\n"
             "\n"
-            "      if (!instance->active_in_tree) {\n"
-            "        runtime->register_script_instance();\n"
-            "        instance->active_in_tree = true;\n"
-            "      }\n"
-            "      instance->dispatch_typed_lifecycle(GodotTSXLifecycleMethodId::READY, nullptr, 0);\n"
-            "      if (instance->runtime_record_registered) {\n"
-            "        godottsx_web_bind_instance_slot(instance, instance->ensure_handle());\n"
-            "      }\n"
-            "      return;",
+            "  if (!run_ready) return;\n"
+            "  if (!instance->active_in_tree) {\n"
+            "    runtime->register_script_instance();\n"
+            "    instance->active_in_tree = true;\n"
+            "  }\n"
+            "  instance->dispatch_typed_lifecycle(GodotTSXLifecycleMethodId::READY, nullptr, 0);\n"
+            "  if (instance->runtime_record_registered) {\n"
+            "    godottsx_web_bind_instance_slot(instance, instance->ensure_handle());\n"
+            "  }",
         ),
         (
             "    case Node::NOTIFICATION_EXIT_TREE: {\n"
@@ -590,6 +584,20 @@ web_script_instance_overlay = write_web_overlay_source(
             "      }",
         ),
         (
+            "inline bool sn_raw_eq(const StringName &a, const StringName &b) noexcept {\n"
+            "  return *reinterpret_cast<const uint64_t *>(a._native_ptr()) ==\n"
+            "      *reinterpret_cast<const uint64_t *>(b._native_ptr());\n"
+            "}",
+            "inline bool sn_raw_eq(const StringName &a, const StringName &b) noexcept {\n"
+            "  return *reinterpret_cast<const uintptr_t *>(a._native_ptr()) ==\n"
+            "      *reinterpret_cast<const uintptr_t *>(b._native_ptr());\n"
+            "}",
+        ),
+        (
+            "      const uint64_t sn_key = *reinterpret_cast<const uint64_t *>(owner_cls_sn._native_ptr());",
+            "      const uint64_t sn_key = static_cast<uint64_t>(*reinterpret_cast<const uintptr_t *>(owner_cls_sn._native_ptr()));",
+        ),
+        (
             "void free_func(GodotTSXScriptInstance *instance) {\n"
             "  memdelete(instance);\n"
             "}",
@@ -601,11 +609,73 @@ web_script_instance_overlay = write_web_overlay_source(
     ],
 )
 
+web_script_overlay = write_web_overlay_source(
+    "godot/godottsx_script.cpp",
+    gen_src_dir,
+    [
+        (
+            "    const uint64_t m_ptr = *reinterpret_cast<const uint64_t *>(method._native_ptr());\n"
+            "#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_RUNTIME_VARIANT_V8\n"
+            "    if (m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_process._native_ptr())) {\n"
+            "      return metadata.has_process_hook;\n"
+            "    }\n"
+            "    if (m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_physics_process._native_ptr())) {\n"
+            "      return metadata.has_physics_process_hook;\n"
+            "    }\n"
+            "    if (m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_input._native_ptr())) {\n"
+            "      return metadata.has_input_hook;\n"
+            "    }\n"
+            "    if (m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_ready._native_ptr()) ||\n"
+            "        m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_exit_tree._native_ptr())) return true;\n"
+            "#else\n"
+            "    if (m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_ready._native_ptr()) ||\n"
+            "        m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_process._native_ptr()) ||\n"
+            "        m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_physics_process._native_ptr()) ||\n"
+            "        m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_exit_tree._native_ptr())) {\n"
+            "      return true;\n"
+            "    }\n"
+            "#endif",
+            "    const uintptr_t m_ptr = *reinterpret_cast<const uintptr_t *>(method._native_ptr());\n"
+            "    if (m_ptr == *reinterpret_cast<const uintptr_t *>(lang->sn_process._native_ptr())) {\n"
+            "      return metadata.has_process_hook;\n"
+            "    }\n"
+            "    if (m_ptr == *reinterpret_cast<const uintptr_t *>(lang->sn_physics_process._native_ptr())) {\n"
+            "      return metadata.has_physics_process_hook;\n"
+            "    }\n"
+            "    if (m_ptr == *reinterpret_cast<const uintptr_t *>(lang->sn_input._native_ptr())) {\n"
+            "      return metadata.has_input_hook;\n"
+            "    }\n"
+            "    if (m_ptr == *reinterpret_cast<const uintptr_t *>(lang->sn_ready._native_ptr()) ||\n"
+            "        m_ptr == *reinterpret_cast<const uintptr_t *>(lang->sn_exit_tree._native_ptr())) {\n"
+            "      return true;\n"
+            "    }",
+        ),
+        (
+            "#else\n"
+            '    if (method == StringName("_ready") || method == StringName("_process") ||\n'
+            '        method == StringName("_physics_process") || method == StringName("_exit_tree")) {\n'
+            "      return true;\n"
+            "    }\n"
+            "#endif",
+            "#else\n"
+            '    if (method == StringName("_process")) return metadata.has_process_hook;\n'
+            '    if (method == StringName("_physics_process")) return metadata.has_physics_process_hook;\n'
+            '    if (method == StringName("_input")) return metadata.has_input_hook;\n'
+            '    if (method == StringName("_ready") || method == StringName("_exit_tree")) {\n'
+            "      return true;\n"
+            "    }\n"
+            "#endif",
+        ),
+    ],
+)
+
 WEB_SLIM_SOURCES = [
     ("core/godottsx_runtime.cpp", web_runtime_overlay),
     "core/godottsx_bundle_crypto.cpp",
+    "core/godottsx_ed25519.cpp",
     "core/godottsx_engine_object_host_client.cpp",
     "core/godottsx_engine_typed_host_client.cpp",
+    "core/godottsx_native_class_registry.cpp",
     "core/godottsx_native_method_kernel.cpp",
     "core/godottsx_native_variant_arena.cpp",
     "core/godottsx_typed_call_frame.cpp",
@@ -621,7 +691,7 @@ WEB_SLIM_SOURCES = [
     "core/unsupported_native_runtime_backend.cpp",
     "generated/godot_builtin_method_bindings.cpp",
     "godot/register_types.cpp",
-    "godot/godottsx_script.cpp",
+    ("godot/godottsx_script.cpp", web_script_overlay),
     ("godot/godottsx_script_instance.cpp", web_script_instance_overlay),
     "godot/godottsx_script_language.cpp",
     "godot/godottsx_script_metadata.cpp",

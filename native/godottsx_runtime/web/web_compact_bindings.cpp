@@ -1037,8 +1037,9 @@ GodotTSXTypedCallResult web_compact_call_method(
       if (arg_count != 0 || has_outputs) {
         return make_web_typed_error(GodotTSXTypedError::JSB_TYPE_MISMATCH);
       }
+      // Match native desktop/mobile Node::queue_free() semantics: defer deletion until end-of-frame
+      // without prematurely invalidating the handle while remaining frame ticks / _exit_tree run.
       static_cast<Node *>(receiver)->queue_free();
-      registry.dispose_object(object_handle);
       return GodotTSXTypedCallResult();
     }
     target_owner = receiver->_owner;

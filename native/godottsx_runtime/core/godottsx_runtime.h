@@ -656,6 +656,8 @@ private:
   GodotTSXRuntimePayloadStore payload_store;
   GodotTSXTypedBindingRegistry typed_binding_registry;
   HashSet<uint64_t> backend_payload_handles;
+  HashMap<uint64_t, uint64_t> host_js_event_object_handles;
+  uint32_t host_js_event_next_sweep_threshold = 64;
   V8Runtime v8_backend;
 #if GODOTTSX_RUNTIME_VARIANT_V8
   NativeJsRuntimeBackend *active_runtime_backend = &v8_backend;
@@ -732,6 +734,17 @@ private:
   Dictionary attach_typed_object_metadata(Dictionary ref, Object *object);
   bool release_backend_payload_object_ref(const Variant &value);
   void release_backend_payload_handles();
+  void sweep_dead_host_js_event_object_handles();
+  uint64_t acquire_host_js_event_object_handle(
+      Object *object,
+      uint32_t class_id,
+      std::vector<uint64_t> &transient_handles);
+  Variant serialize_host_js_event_value(
+      const Variant &value,
+      std::vector<uint64_t> &transient_handles,
+      int depth = 0);
+  void release_transient_host_js_event_handles(
+      const std::vector<uint64_t> &transient_handles);
   void register_builtin_typed_objects();
   NativeJsRuntimeBackend &runtime_backend();
   const NativeJsRuntimeBackend &runtime_backend() const;

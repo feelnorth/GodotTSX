@@ -109,7 +109,7 @@ for (const fileName of [
   "godottsx_minigame_js_resources/godot-script-slots/native-js/runtime-probe/godottsx.bundle.json",
   "godottsx_minigame_js_resources/godot-script-slots/native-js/runtime-probe/ProbeController.js",
   "godottsx_minigame_js_resources/godot-script-slots/native-js/runtime-probe/ProbeBody.js",
-  "godottsx_minigame_js_resources/godot-script-slots/native-js/runtime-probe/node_modules/godottsx/godot.js",
+  "godottsx_minigame_js_resources/godot-script-slots/native-js/runtime-probe/godottsx/godot.js",
 ]) {
   assert.ok(fs.existsSync(path.join(packageDir, fileName)), `${fileName} should exist in Douyin package.`);
 }

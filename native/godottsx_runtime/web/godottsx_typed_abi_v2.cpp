@@ -2028,10 +2028,26 @@ int32_t godottsx_typed_abi_dispatch_v2(
       case JSB_TYPED_DISPATCH_UTILITY:
         result = registry.call_utility_function(call.method_id, frame.data(), frame.size());
         break;
-      case JSB_TYPED_DISPATCH_BUILTIN:
+      case JSB_TYPED_DISPATCH_BUILTIN: {
         if (frame.size() < 1) return JSB_TYPED_ABI_TYPE_MISMATCH;
-        result = registry.call_builtin_method(call.class_id, call.method_id, frame.data()[0], frame.data() + 1, frame.size() - 1);
+        GodotTSXTypedCallFrame builtin_frame;
+        for (int idx = 1; idx < frame.size(); idx += 1) {
+          if (!builtin_frame.push_v2(frame.data_v2()[idx])) {
+            return JSB_TYPED_ABI_TYPE_MISMATCH;
+          }
+        }
+        if (frame.data()[0].kind == GodotTSXTypedValueKind::NIL) {
+          result = registry.call_static_builtin_method_v2(call.class_id, call.method_id, builtin_frame);
+        } else {
+          result = registry.call_builtin_method_v2(call.class_id, call.method_id, frame.data()[0], builtin_frame);
+        }
+        for (int m_idx = 0; m_idx < builtin_frame.mutation_size(); m_idx += 1) {
+          GodotTSXTypedMutationRecordV2 mutation = builtin_frame.mutations()[m_idx];
+          mutation.argument_index += 1u;
+          frame.push_mutation(mutation);
+        }
         break;
+      }
       case JSB_TYPED_DISPATCH_OBJECT_RELEASE:
         if (frame.size() != 0) return JSB_TYPED_ABI_TYPE_MISMATCH;
         result = make_bool_result(registry.dispose_object(call.object_handle));
