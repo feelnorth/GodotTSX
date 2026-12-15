@@ -1,19 +1,10 @@
-# GodotTSX Windows V8 验证工程
+# GodotTSX 验证工程
 
-本 Godot 工程当前只用于 Windows V8 的 TypeScript ScriptLanguage、通用 Godot API、对象生命周期、稳定性和正式性能宿主验证。阶段状态与完成边界只以 `../docs/project/windows-v8-runtime-status.md` 为准。
+本目录是仓库自带的 Godot 4.6.2 工程，用于验证运行时、编辑器插件和导出流程，也是自动化测试使用的工程。
 
-## 当前活动范围
+- `addons/godottsx_runtime/`：GodotTSX 运行时插件。各平台的原生运行库不进 Git，用 `npm run download:runtime-binaries` 下载，或从源码编译。
+- `addons/godottsx_editor/`：编辑器插件。
+- `scenes/`、`scripts/`：验证用的场景和 TypeScript 脚本。
+- `tests/`：自动化测试使用的 Godot 场景和脚本。
 
-- `addons/godottsx_runtime/`：Windows V8 Runtime 与编辑器插件入口。
-- `scenes/native_script_slot/`：TypeScript Script 资源直接挂载节点的验证场景。
-- `scripts/ts/`：ScriptLanguage 使用的 TypeScript 脚本资源。
-- `tests/`：Windows V8 正确性、生命周期、reload、长会话与共同宿主 fixture。
-
-篮球、Android、Web、微信和抖音相关场景、资源与产物是以后一次性同步所需的冻结成果，不属于当前构建、测试或验收入口。Windows 全面冻结前不得继续跨端实现或把这些已有文件表述为当前已验证范围。
-
-## 固定边界
-
-- 不使用 GDScript 业务 fallback、JSON/PAPI 分发或平台侧业务重绘。
-- 不迁移 GodotJS；GodotJS 只作为源码和正式性能对照。
-- 不按单 API 特调；性能只由唯一 canonical 入口按生命周期 family 和组合负载判断。
-- 当前工作树不是发布树，不能宣称 Windows 已冻结或框架已达到完整商业级。
+上手示例见 [Squash the Creeps](../sample-game/squash-the-creeps-3d/README.md)，使用说明见 [文档目录](../doc/README.md)。

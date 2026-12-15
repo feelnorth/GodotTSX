@@ -65,7 +65,7 @@ try {
 
 // 只匹配调用、声明、接口名和字符串形式的方法表，避开同形的普通英文和平台 API。
 const scopes = ["js-core", "native/godottsx_runtime", "native/godottsx_hotupdate_vm", "tools", "wechat-host", "douyin-host",
-  "mini-game-host", "godot-js-bridge-demo/addons", "README.md", "doc", "docs/project/editor-workflow-and-plugin-guide.md"];
+  "mini-game-host", "godot-js-bridge-demo/addons", "README.md", "doc"];
 const paths = execFileSync("git", ["ls-files", "-co", "--exclude-standard", "-z", "--", ...scopes], { cwd: root, encoding: "utf8", maxBuffer: 16 << 20 }).split("\0");
 const removed = /\b(?:Awake|PhysicsUpdate|OnExitTree|OnDestroy|OnInput|GodotComponentConstructor|getComponent(?:InParent|sInChildren)?|scheduleOnce)\b|\b(?:Start|Update|schedule)(?=\s*\??\s*\()|["'`](?:Start|Update|schedule)["'`]/;
 for (const file of paths) {

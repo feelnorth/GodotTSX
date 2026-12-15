@@ -7,32 +7,8 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const packageJson = readJson("package.json");
-const status = read("docs/project/windows-v8-runtime-status.md");
-const architecture = read("docs/project/windows-v8-object-lifecycle-architecture.md");
-const acceptance = read("docs/project/windows-v8-performance-acceptance.md");
 
 assert.equal(packageJson.scripts.test, "npm run test:windows-v8-development-stage");
-for (const phrase of [
-  "generated typed facade",
-  "Engine Typed Host descriptor cache",
-  "MethodBind::ptrcall",
-  "engine-object-host-v1",
-]) {
-  assert.match(status, new RegExp(escapeRegExp(phrase)));
-}
-assert.match(architecture, /Object Host lookup/u);
-assert.match(architecture, /Runtime stable record/u);
-assert.match(acceptance, /benchmark:windows-v8-canonical-mechanisms/u);
-assert.match(acceptance, /单侧 95% bootstrap 速度比下置信界达到 `1\.20`/u);
-for (const scenario of [
-  "object_create_free",
-  "object_return_first_materialization",
-  "object_identity_cache_hit",
-  "object_explicit_free",
-  "node_parent_destroy",
-]) {
-  assert.match(acceptance, new RegExp(escapeRegExp(scenario), "u"));
-}
 
 for (const command of [
   "test:windows-v8-development-stage",

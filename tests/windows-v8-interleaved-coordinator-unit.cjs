@@ -3,9 +3,8 @@
 
 /**
  * Mock-process unit tests for tools/windows-v8-benchmark-core/interleaved-coordinator.cjs
- * (.generated-checks/work-orders/fix-work-order-2026-12-08.md §17 "协调程序的测试用模拟进程，不启动 Godot，覆盖：
- *  每次只有一个进程运行；顺序轮换；回报的场景编号不符时停止；有进程退出或断开时停止整组。")
- * Not added to default npm test gates per §17原则.
+ * 用模拟进程测试，不启动 Godot。覆盖：每次只有一个进程运行；顺序轮换；
+ * 回报的场景编号不符时停止；有进程退出或断开时停止整组。不加入默认门禁。
  */
 
 const assert = require("node:assert/strict");
@@ -617,9 +616,9 @@ async function runTests() {
       validateBenchmarkProvenanceArtifact,
     } = require("../tools/windows-v8-benchmark-core/report-writer.cjs");
 
-    assert.equal(isAllowedConcurrentWorktreePath("fix-work-order-2026-12-08.md"), true);
+    assert.equal(isAllowedConcurrentWorktreePath("notes.md"), true);
     assert.equal(isAllowedConcurrentWorktreePath("README.zh-CN.md"), true);
-    assert.equal(isAllowedConcurrentWorktreePath("docs/project/windows-v8-runtime-status.md"), true);
+    assert.equal(isAllowedConcurrentWorktreePath("docs/notes/status.md"), true);
     assert.equal(isAllowedConcurrentWorktreePath("doc/assets/diagram.png"), true);
     assert.equal(isAllowedConcurrentWorktreePath(".github/workflows/release-binaries.yml"), true);
     assert.equal(isAllowedConcurrentWorktreePath("js-core/godot-typed-api.ts"), false);

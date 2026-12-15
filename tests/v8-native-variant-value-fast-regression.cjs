@@ -14,11 +14,6 @@ const sconstruct = read("native/godottsx_runtime/SConstruct");
 const outputPaths = read("native/godottsx_runtime/build/scons/output_paths.py");
 const buildTool = read("tools/native-runtime-build-toolchain/build-windows-v8.cjs");
 const freshness = read("tools/native-runtime-build-toolchain/native-runtime-artifact-freshness.cjs");
-const design = read("docs/project/godottsx-windows-v8-value-fast-profile-design-2026-10-02.md");
-
-assert.match(design, /删除.*weak Global\/token\/list bookkeeping/s);
-assert.match(design, /Variant::OBJECT/);
-assert.match(design, /outstandingBackingStoreCount/);
 
 assert.match(wrapperHeader, /GODOTTSX_NATIVE_VARIANT_VALUE_FAST/);
 assert.match(sconstruct, /value_fast/);

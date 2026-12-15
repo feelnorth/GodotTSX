@@ -391,14 +391,9 @@ Complete tutorials and references are available in both **English** ([`doc/en/RE
 
 ---
 
-## 🔬 Building from Source & Engineering Archives
+## 🔬 Building from Source
 
-To build the C++20 native `GDExtension` runtime from source or inspect internal engineering verification records:
-
-- Runtime status & stage boundaries: [docs/project/windows-v8-runtime-status.md](./docs/project/windows-v8-runtime-status.md)
-- Cross-language object lifecycle architecture: [docs/project/windows-v8-object-lifecycle-architecture.md](./docs/project/windows-v8-object-lifecycle-architecture.md)
-- Performance acceptance specification: [docs/project/windows-v8-performance-acceptance.md](./docs/project/windows-v8-performance-acceptance.md)
-- Engineering workflow & test gate index: [docs/SKILL.md](./docs/SKILL.md)
+To build the C++20 native `GDExtension` runtime from source:
 
 ```powershell
 # Verify godot-cpp patches, build Windows V8 native runtime, and run developer guide verification

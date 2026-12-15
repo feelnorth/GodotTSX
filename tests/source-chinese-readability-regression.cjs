@@ -15,10 +15,8 @@ assert.equal(
 
 const checkedFiles = [
   ...walk("doc").filter(file => /\.(?:json|md)$/i.test(file)),
-  ...walk("docs").filter(file => /\.(?:json|md)$/i.test(file)),
   "README.md",
-  "SKILL.md",
-  "tests/SKILL.md",
+  "README.zh-CN.md",
   "tests/project-doc-status-regression.cjs",
   "tests/source-chinese-readability-regression.cjs",
   "tests/windows-v8-active-route-regression.cjs",

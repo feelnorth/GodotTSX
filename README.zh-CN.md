@@ -339,14 +339,9 @@ GodotTSX Studio (底部停靠栏 & 独立构建与全平台发布中心大窗)
 
 ---
 
-## 🔬 源码构建与研发档案
+## 🔬 源码构建
 
-如果你需要自行从源码编译 GodotTSX C++ 原生运行时或查阅底层架构审计档案，请参阅仓库工程记录：
-
-- 运行时研发状态与阶段边界：[docs/project/windows-v8-runtime-status.md](./docs/project/windows-v8-runtime-status.md)
-- 跨语言对象生命周期架构设计：[docs/project/windows-v8-object-lifecycle-architecture.md](./docs/project/windows-v8-object-lifecycle-architecture.md)
-- 基准性能准入规范：[docs/project/windows-v8-performance-acceptance.md](./docs/project/windows-v8-performance-acceptance.md)
-- 工程开发与测试门禁索引：[docs/SKILL.md](./docs/SKILL.md)
+如果你需要自行从源码编译 GodotTSX 的 C++ 原生运行时：
 
 ```powershell
 # 校验依赖补丁并从源码构建 Windows V8 原生运行时与回归门禁

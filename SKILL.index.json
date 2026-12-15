@@ -1,9 +1,0 @@
-{
-  "version": "3.0",
-  "generated": "2026-08-25T00:00:00.000Z",
-  "defaultBranch": "main",
-  "entrypoints": {
-    "project": "SKILL.md",
-    "currentStatus": "docs/project/windows-v8-runtime-status.md"
-  }
-}
