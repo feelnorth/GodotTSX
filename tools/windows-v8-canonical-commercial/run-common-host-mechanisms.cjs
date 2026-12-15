@@ -15,7 +15,15 @@ const {
   runWindowsBenchmark,
 } = require("../windows-v8-benchmark-core/run-windows-benchmark.cjs");
 const {
+  evaluateE1InterleavedControl,
+  runInterleavedE1GroupSync,
+  stageNonGodotHostExecutable,
+  verifyHostExecutableUnchanged,
+} = require("../windows-v8-benchmark-core/interleaved-e1-group-runner.cjs");
+const {
   CORE_SCENARIOS,
+  collectWorktreeEvidence,
+  compareBenchmarkWorktreeSnapshots,
   deriveBenchmarkArtifactPaths,
   validateBenchmarkProvenanceArtifact,
   serializeBenchmarkFailure,
@@ -88,6 +96,9 @@ function runCommonHostMechanisms(options = {}) {
   const admission = inspectCanonicalAdmission(options);
   const { commonHost, commonHostProvenance, runtime, bindingProfile, directEngineCalls, buildVersions } = admission;
   assertComparisonBuildQualified(admission);
+  if (options.pilot === true) {
+    return runCommonHostInterleavedPilot(options, admission);
+  }
   const samplingProtocol = createSamplingProtocol({ commonHost, runtime, contractEvidence });
   const outputRoot = path.resolve(options.outputRoot || DEFAULT_OUTPUT_ROOT);
   const runId = validateRunId(options.runId || createRunId());
@@ -95,10 +106,25 @@ function runCommonHostMechanisms(options = {}) {
   const startupPreflight = runStartupPreflight({ godotBin: commonHost.realPath,
     expectedHostSha256: commonHost.sha256, bindingProfile, runtimeSha256: runtime.sha256,
     plan: createBenchmarkRunPlan({ outputRoot, runId }) });
+  const preRunWorktree = collectWorktreeEvidence(root);
   const written = runWindowsBenchmark({
     platform: "win32",
     outputRoot,
     runId,
+    interleavedGroupOptions: {
+      enabled: true,
+      commonHostPath: commonHost.realPath,
+      expectedHostSha256: commonHost.sha256,
+      buildType: COMMON_HOST_BUILD_TYPE,
+      typedHostMode,
+      runtimeArtifactPath: runtime.realPath,
+      expectedRuntimeArtifactSha256: runtime.sha256,
+      bindingProfile,
+      directEngineCalls,
+      onArmSample(engine, sample) {
+        assertObservedV8Version(sample.jsEngineVersion, buildVersions[engine].version, engine);
+      },
+    },
     runGodotJsBenchmark(attemptOptions) {
       const result = runGodotJsBenchmark({
         ...attemptOptions,
@@ -142,6 +168,21 @@ function runCommonHostMechanisms(options = {}) {
     runtime,
     "Runtime DLL 在采样期间变化",
   );
+  const postRunWorktree = collectWorktreeEvidence(root);
+  const fullRunWorktreeCmp = compareBenchmarkWorktreeSnapshots(preRunWorktree, postRunWorktree);
+  if (!fullRunWorktreeCmp.compatible) {
+    throw new Error(`Immutable benchmark worktree changed across E1 slots: ${fullRunWorktreeCmp.reason}`);
+  }
+  const allowedWorktreeChangesSet = new Set(fullRunWorktreeCmp.allowedChangedPaths);
+  for (const slot of written.report?.processLineage?.slots || []) {
+    for (const eng of ["godotjs", "godottsx"]) {
+      const perProc = slot?.[eng]?.provenanceEvidence?.runBoundary?.allowedWorktreeChanges;
+      if (Array.isArray(perProc)) {
+        for (const p of perProc) allowedWorktreeChangesSet.add(p);
+      }
+    }
+  }
+  const allowedWorktreeChanges = [...allowedWorktreeChangesSet].sort();
   const input = createCanonicalInput({
     baseReport: written.report,
     commonHost,
@@ -150,6 +191,9 @@ function runCommonHostMechanisms(options = {}) {
     contractEvidence,
     samplingProtocol,
     buildVersions,
+    interleavedControl: written.interleavedControl || null,
+    interleavedControlPath: written.interleavedControlPath || null,
+    allowedWorktreeChanges,
   });
   input.startupPreflight = startupPreflight;
   const canonicalReport = createCanonicalCommercialReport(input, { contractEvidence });
@@ -159,6 +203,18 @@ function runCommonHostMechanisms(options = {}) {
   writeExclusive(reportPath, canonicalReport);
   console.log(`Windows V8 canonical 机制族输入：${relative(inputPath)}`);
   console.log(`Windows V8 canonical 机制族报告：${relative(reportPath)}`);
+  if (written.interleavedControl) {
+    console.log(
+      `交替计时同库对照 b/a：${written.interleavedControl.overallGeomeanBOverA.toFixed(6)} (valid=${written.interleavedControl.valid})`,
+    );
+    if (written.interleavedControl.valid !== true) {
+      const invalidError = new Error(
+        `windows_v8_interleaved_control_invalid:b_over_a=${written.interleavedControl.overallGeomeanBOverA.toFixed(6)}`,
+      );
+      invalidError.canonicalStage = "interleaved-control-validity";
+      throw invalidError;
+    }
+  }
   console.log(`机制族闭合：${canonicalReport.canonicalMechanismMatrixClosed}`);
   console.log(`剩余 blocker：${canonicalReport.blockers.join("；")}`);
   return {
@@ -179,6 +235,9 @@ function createCanonicalInput({
   contractEvidence,
   samplingProtocol,
   buildVersions,
+  interleavedControl = null,
+  interleavedControlPath = null,
+  allowedWorktreeChanges = null,
 }) {
   const profiled = Object.hasOwn(runtime.provenance.build, "bindingProfile");
   if (profiled) assert.ok(buildVersions, "Profiled canonical input requires recorded V8 build versions");
@@ -279,6 +338,19 @@ function createCanonicalInput({
       },
     },
     processPairs,
+    ...(interleavedControl
+      ? {
+          interleavedControl: {
+            overallGeomeanBOverA: Number(interleavedControl.overallGeomeanBOverA),
+            valid: interleavedControl.valid === true,
+            flaggedScenarioCount: Number(interleavedControl.flaggedScenarioCount),
+            reportPath: interleavedControlPath
+              ? relative(interleavedControlPath)
+              : "interleaved-control-report.json",
+          },
+        }
+      : {}),
+    ...(Array.isArray(allowedWorktreeChanges) ? { allowedWorktreeChanges: [...allowedWorktreeChanges] } : {}),
     longSession: null,
   };
 }
@@ -624,6 +696,10 @@ function parseArgs(argv) {
       options.directEngineCalls = true;
       continue;
     }
+    if (argument === "--pilot") {
+      options.pilot = true;
+      continue;
+    }
     if (["--godot-bin", "--runtime-dll", "--common-host-provenance", "--output-root", "--run-id"].includes(argument)) {
       assert.ok(typeof next === "string" && next.length > 0 && !next.startsWith("--"), `missing_argument_value:${argument}`);
     }
@@ -637,10 +713,123 @@ function parseArgs(argv) {
   return options;
 }
 
+function runCommonHostInterleavedPilot(options, admission) {
+  const { commonHost, buildVersions, bindingProfile, typedHostMode } = admission;
+  const pilotOutputRoot = path.resolve(
+    options.outputRoot || path.join(root, ".generated-checks", "windows-v8-canonical-commercial", "pilots"),
+  );
+  const runId = validateRunId(options.runId || `pilot-e1-speed-release-${Date.now()}-${process.pid}`);
+  const pilotRoot = path.join(pilotOutputRoot, runId);
+  assert.equal(fs.existsSync(pilotRoot), false, `Pilot directory already exists: ${pilotRoot}`);
+  fs.mkdirSync(pilotRoot, { recursive: true });
+  const stagedHost = stageNonGodotHostExecutable(
+    commonHost.realPath,
+    commonHost.sha256,
+    path.join(root, ".generated-checks", "windows-v8-canonical-commercial", "hosts"),
+    "e1_common_host_v8136shared.exe",
+  );
+  const armPlans = Object.fromEntries(
+    ["godotjs-a", "godotjs-b"].map((armId) => {
+      const processDir = path.join(pilotRoot, "group-1", armId);
+      const artifacts = deriveBenchmarkArtifactPaths(path.join(processDir, "sample.json"));
+      fs.mkdirSync(processDir, { recursive: true });
+      return [
+        armId,
+        {
+          engine: "godotjs",
+          processIndex: 1,
+          slotIndex: 1,
+          processDir,
+          projectDir: path.join(processDir, "project", "benchmark"),
+          ...artifacts,
+        },
+      ];
+    }),
+  );
+
+  verifyHostExecutableUnchanged(stagedHost, "e1-common-host pre-pilot");
+  const groupOutcome = runInterleavedE1GroupSync({
+    groupIndex: 0,
+    coordinationDir: path.join(pilotRoot, "group-1", "interleave-coordination"),
+    hostChecks: [{ label: "e1-common-host", ...stagedHost }],
+    arms: ["godotjs-a", "godotjs-b"].map((armId) => ({
+      id: armId,
+      kind: "godotjs",
+      runnerOptions: {
+        ...armPlans[armId],
+        godotBin: stagedHost.executablePath,
+        buildType: COMMON_HOST_BUILD_TYPE,
+      },
+    })),
+  });
+  verifyHostExecutableUnchanged(stagedHost, "e1-common-host post-pilot");
+  assert.deepEqual(regularFileEvidence(commonHost.realPath, "试跑后 canonical 共同宿主"), commonHost);
+
+  const loaded = {};
+  for (const armId of ["godotjs-a", "godotjs-b"]) {
+    const planItem = armPlans[armId];
+    const provenance = validateBenchmarkProvenanceArtifact(planItem.outputPath, "godotjs", 1);
+    assert.equal(provenance.details.executable?.sha256, commonHost.sha256);
+    const sample = readJson(planItem.outputPath);
+    assertObservedV8Version(sample.jsEngineVersion, buildVersions.godotjs.version, armId);
+    loaded[armId] = sample;
+  }
+
+  const controlValidity = evaluateE1InterleavedControl([
+    {
+      processIndex: 1,
+      cpuBusyPercent: groupOutcome.cpuBusyPercent,
+      elapsedMs: groupOutcome.elapsedMs,
+      maxConcurrentActiveSlots: groupOutcome.maxConcurrentActiveSlots,
+      aSample: loaded["godotjs-a"],
+      bSample: loaded["godotjs-b"],
+      aPath: relative(armPlans["godotjs-a"].outputPath),
+      bPath: relative(armPlans["godotjs-b"].outputPath),
+    },
+  ]);
+
+  const pilotReport = {
+    schema: "godottsx-windows-v8-e1-interleaved-pilot-v1",
+    groupKind: "e1-speed-release",
+    generatedAt: new Date().toISOString(),
+    bindingProfile,
+    typedHostMode,
+    baselineEngine: "godotjs",
+    otherEnginesIncluded: false,
+    formalProcesses: 0,
+    formalSamples: 0,
+    hostExecutable: {
+      stagedPath: relative(stagedHost.executablePath),
+      sha256: stagedHost.expectedSha256,
+      nonGodotNameVerified: true,
+      preAndPostSha256Verified: true,
+    },
+    coordination: {
+      protocol: groupOutcome.protocol,
+      elapsedMs: groupOutcome.elapsedMs,
+      cpuBusyPercent: groupOutcome.cpuBusyPercent,
+      totalStepGrants: groupOutcome.totalStepGrants,
+      maxConcurrentActiveSlots: groupOutcome.maxConcurrentActiveSlots,
+    },
+    controlValidity,
+  };
+  const pilotReportPath = path.join(pilotRoot, "pilot-report.json");
+  writeExclusive(pilotReportPath, pilotReport);
+  console.log(`E1 speed release 交替试跑报告：${relative(pilotReportPath)}`);
+  console.log(
+    `试跑同库对照 b/a：${controlValidity.overallGeomeanBOverA.toFixed(6)} (valid=${controlValidity.valid}, formalSamples=0)`,
+  );
+  assert.equal(controlValidity.valid, true, `E1 speed release pilot b/a out of [0.99, 1.01]: ${controlValidity.overallGeomeanBOverA}`);
+  return { outputPath: pilotReportPath, pilotReportPath, pilotReport };
+}
+
 if (require.main === module) {
   const cliOptions = parseArgs(process.argv.slice(2));
+  const defaultCliOutputRoot = cliOptions.pilot
+    ? path.join(root, ".generated-checks", "windows-v8-canonical-commercial", "pilots")
+    : DEFAULT_OUTPUT_ROOT;
   const entryContext = {
-    outputRoot: path.resolve(cliOptions.outputRoot || DEFAULT_OUTPUT_ROOT),
+    outputRoot: path.resolve(cliOptions.outputRoot || defaultCliOutputRoot),
     runId: validateRunId(cliOptions.runId || createRunId()),
   };
   try {

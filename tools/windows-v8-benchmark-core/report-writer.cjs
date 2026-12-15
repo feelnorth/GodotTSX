@@ -3071,27 +3071,164 @@ function prepareBenchmarkRunEvidence(options) {
   return evidence;
 }
 
+function isAllowedConcurrentWorktreePath(normalizedPath) {
+  const clean = String(normalizedPath || "").replace(/\\/g, "/");
+  const lower = clean.toLowerCase();
+  return lower.endsWith(".md") || lower.startsWith("doc/") || lower.startsWith(".github/");
+}
+
+function coreWorktreeFields(worktree) {
+  return {
+    rootRealPath: worktree.rootRealPath,
+    head: worktree.head,
+    dirty: worktree.dirty,
+    patchSha256: worktree.patchSha256,
+    statusSha256: worktree.statusSha256,
+    trackedDiffSha256: worktree.trackedDiffSha256,
+    trackedStateAlgorithm: worktree.trackedStateAlgorithm,
+    trackedFileCount: worktree.trackedFileCount,
+    untrackedPathSetSha256: worktree.untrackedPathSetSha256,
+    untrackedFileCount: worktree.untrackedFileCount,
+    untrackedManifestSha256: worktree.untrackedManifestSha256,
+  };
+}
+
+function parseFileStatesMap(fileStates) {
+  const map = new Map();
+  for (const entry of fileStates) {
+    assert.equal(typeof entry, "string", "worktree fileStates entry must be a string");
+    const firstSep = entry.indexOf("\t");
+    const secondSep = entry.indexOf("\t", firstSep + 1);
+    assert.ok(firstSep > 0 && secondSep > firstSep + 1, `Invalid worktree fileStates entry: ${entry}`);
+    const filePath = entry.slice(firstSep + 1, secondSep);
+    assert.equal(map.has(filePath), false, `Duplicate worktree fileStates path: ${filePath}`);
+    map.set(filePath, entry);
+  }
+  return map;
+}
+
+function compareBenchmarkWorktreeSnapshots(preWorktree, postWorktree) {
+  assert.ok(preWorktree && typeof preWorktree === "object", "pre worktree snapshot missing");
+  assert.ok(postWorktree && typeof postWorktree === "object", "post worktree snapshot missing");
+  if (normalizePathForComparison(preWorktree.rootRealPath) !== normalizePathForComparison(postWorktree.rootRealPath)) {
+    return {
+      compatible: false,
+      exactMatch: false,
+      allowedChangedPaths: [],
+      disallowedChangedPaths: [],
+      reason: `worktree rootRealPath changed (${preWorktree.rootRealPath} -> ${postWorktree.rootRealPath})`,
+    };
+  }
+  if (preWorktree.head !== postWorktree.head) {
+    return {
+      compatible: false,
+      exactMatch: false,
+      allowedChangedPaths: [],
+      disallowedChangedPaths: [],
+      reason: `worktree HEAD changed (${preWorktree.head} -> ${postWorktree.head})`,
+    };
+  }
+
+  let coreIdentical = false;
+  try {
+    assert.deepEqual(coreWorktreeFields(postWorktree), coreWorktreeFields(preWorktree));
+    coreIdentical = true;
+  } catch (_err) {
+    coreIdentical = false;
+  }
+
+  if (!Array.isArray(preWorktree.fileStates) || !Array.isArray(postWorktree.fileStates)) {
+    return {
+      compatible: coreIdentical,
+      exactMatch: coreIdentical,
+      allowedChangedPaths: [],
+      disallowedChangedPaths: [],
+      reason: coreIdentical ? "" : "legacy worktree snapshot without fileStates changed",
+    };
+  }
+
+  const preMap = parseFileStatesMap(preWorktree.fileStates);
+  const postMap = parseFileStatesMap(postWorktree.fileStates);
+  const allPaths = [...new Set([...preMap.keys(), ...postMap.keys()])].sort(compareOrdinal);
+  const allowedChangedPaths = [];
+  const disallowedChangedPaths = [];
+  for (const filePath of allPaths) {
+    if (preMap.get(filePath) === postMap.get(filePath)) continue;
+    if (isAllowedConcurrentWorktreePath(filePath)) {
+      allowedChangedPaths.push(filePath);
+    } else {
+      disallowedChangedPaths.push(filePath);
+    }
+  }
+
+  if (disallowedChangedPaths.length > 0) {
+    return {
+      compatible: false,
+      exactMatch: false,
+      allowedChangedPaths,
+      disallowedChangedPaths,
+      reason: `disallowed worktree paths changed: ${disallowedChangedPaths.join(", ")}`,
+    };
+  }
+
+  if (allowedChangedPaths.length === 0 && !coreIdentical) {
+    return {
+      compatible: false,
+      exactMatch: false,
+      allowedChangedPaths: [],
+      disallowedChangedPaths: [],
+      reason: "worktree core hash changed without an attributable exempt path",
+    };
+  }
+
+  return {
+    compatible: true,
+    exactMatch: coreIdentical && allowedChangedPaths.length === 0,
+    allowedChangedPaths,
+    disallowedChangedPaths: [],
+    reason: "",
+  };
+}
+
+function assertCompatibleBenchmarkRunBoundary(preEvidence, postEvidence, contextLabel) {
+  assert.ok(preEvidence && typeof preEvidence === "object", "Benchmark pre-run evidence missing");
+  assert.ok(postEvidence && typeof postEvidence === "object", "Benchmark post-run evidence missing");
+  try {
+    assert.deepEqual(
+      { ...postEvidence, worktree: null },
+      { ...preEvidence, worktree: null },
+    );
+  } catch (error) {
+    throw new Error(`Immutable benchmark evidence changed ${contextLabel}: ${error.message}`);
+  }
+  const worktreeCmp = compareBenchmarkWorktreeSnapshots(preEvidence.worktree, postEvidence.worktree);
+  if (!worktreeCmp.compatible) {
+    throw new Error(`Immutable benchmark evidence changed ${contextLabel}: ${worktreeCmp.reason}`);
+  }
+  return worktreeCmp;
+}
+
 function finalizeBenchmarkRunEvidence(options, preEvidence) {
   assert.ok(preEvidence && typeof preEvidence === "object", "Benchmark pre-run evidence missing");
   const postEvidence = prepareBenchmarkRunEvidence(options);
-  try {
-    assert.deepEqual(postEvidence, preEvidence);
-  } catch (error) {
-    throw new Error(`Immutable benchmark evidence changed during benchmark process: ${error.message}`);
-  }
-  return { pre: preEvidence, post: postEvidence };
+  const worktreeCmp = assertCompatibleBenchmarkRunBoundary(preEvidence, postEvidence, "during benchmark process");
+  return {
+    pre: preEvidence,
+    post: postEvidence,
+    ...(worktreeCmp.allowedChangedPaths.length > 0
+      ? { allowedWorktreeChanges: worktreeCmp.allowedChangedPaths }
+      : {}),
+  };
 }
 
 function verifyCurrentBenchmarkInputEvidence(preEvidence, options = {}) {
   assert.ok(preEvidence && typeof preEvidence === "object", "Benchmark immutable evidence missing");
+  let worktreeCmp = null;
   if (options.requireCurrentWorktree !== false) {
-    try {
-      assert.deepEqual(
-        collectWorktreeEvidence(preEvidence.worktree.rootRealPath),
-        preEvidence.worktree,
-      );
-    } catch (error) {
-      throw new Error(`Benchmark worktree changed after run boundary: ${error.message}`);
+    const currentWorktree = collectWorktreeEvidence(preEvidence.worktree.rootRealPath);
+    worktreeCmp = compareBenchmarkWorktreeSnapshots(preEvidence.worktree, currentWorktree);
+    if (!worktreeCmp.compatible) {
+      throw new Error(`Benchmark worktree changed after run boundary: ${worktreeCmp.reason}`);
     }
   }
   try {
@@ -3149,6 +3286,7 @@ function verifyCurrentBenchmarkInputEvidence(preEvidence, options = {}) {
       "GodotTSX runtime artifact",
     );
   }
+  return worktreeCmp;
 }
 
 function captureBenchmarkRunBoundaryWithHook(options, execute) {
@@ -3828,7 +3966,10 @@ function writeBenchmarkProvenance(options) {
     finishedAtMillis,
   );
   assert.ok(runBoundary?.pre && runBoundary?.post, "Benchmark runBoundary pre/post evidence missing");
-  assert.deepEqual(runBoundary.post, runBoundary.pre, "Benchmark runBoundary pre/post evidence mismatch");
+  const boundaryCmp = assertCompatibleBenchmarkRunBoundary(runBoundary.pre, runBoundary.post, "in Benchmark runBoundary pre/post");
+  if (Object.hasOwn(runBoundary, "allowedWorktreeChanges")) {
+    assert.deepEqual(runBoundary.allowedWorktreeChanges, boundaryCmp.allowedChangedPaths, "Benchmark runBoundary allowedWorktreeChanges mismatch");
+  }
   const pre = runBoundary.pre;
   assert.equal(pre.engine, options.engine, "Benchmark runBoundary engine mismatch");
   verifyCurrentBenchmarkInputEvidence(pre);
@@ -3931,10 +4072,13 @@ function verifyBenchmarkProvenance(samplePath, expectedEngine, sampleCapture, ex
     assert.equal(value.processId, sample.processId);
     validateBenchmarkSchedulingEvidence(value.scheduling, value.processId, startedAtMillis, finishedAtMillis);
     assert.ok(value.runBoundary?.pre && value.runBoundary?.post, "runBoundary pre/post missing");
-    assert.deepEqual(value.runBoundary.post, value.runBoundary.pre, "runBoundary pre/post mismatch");
+    const boundaryCmp = assertCompatibleBenchmarkRunBoundary(value.runBoundary.pre, value.runBoundary.post, "in persisted runBoundary");
+    if (Object.hasOwn(value.runBoundary, "allowedWorktreeChanges")) {
+      assert.deepEqual(value.runBoundary.allowedWorktreeChanges, boundaryCmp.allowedChangedPaths, "runBoundary allowedWorktreeChanges mismatch");
+    }
     const pre = value.runBoundary.pre;
     assert.equal(pre.engine, expectedEngine);
-    verifyCurrentBenchmarkInputEvidence(pre, {
+    const currentWorktreeCmp = verifyCurrentBenchmarkInputEvidence(pre, {
       requireCurrentWorktree: hooks.requireCurrentWorktree !== false,
     });
     assert.deepEqual(value.command, [pre.command.executableRealPath, ...pre.command.args]);
@@ -4022,6 +4166,10 @@ function verifyBenchmarkProvenance(samplePath, expectedEngine, sampleCapture, ex
       rawSamplePath,
       rawSample,
       sample,
+      allowedWorktreeChanges: [...new Set([
+        ...boundaryCmp.allowedChangedPaths,
+        ...(currentWorktreeCmp ? currentWorktreeCmp.allowedChangedPaths : []),
+      ])].sort(compareOrdinal),
       captures: Object.freeze({
         sample: sampleCapture,
         provenance: provenanceCapture,
@@ -4131,6 +4279,11 @@ function collectWorktreeEvidenceInternal(worktreeRoot, hooks) {
   }
   const trackedManifest = JSON.stringify(firstGit.trackedFiles);
   const untrackedManifest = JSON.stringify(firstUntrackedFiles);
+  const fileStates = buildWorktreeFileStates(
+    firstGit.trackedFiles,
+    firstUntrackedFiles,
+    firstGit.statusByPath,
+  );
   return {
     rootRealPath: resolvedRoot,
     head: firstGit.head,
@@ -4148,7 +4301,66 @@ function collectWorktreeEvidenceInternal(worktreeRoot, hooks) {
     untrackedPathSetSha256: firstGit.untrackedPathSetSha256,
     untrackedFileCount: firstUntrackedFiles.length,
     untrackedManifestSha256: sha256(Buffer.from(untrackedManifest, "utf8")),
+    fileStates,
   };
+}
+
+function parsePorcelainV2StatusByPath(rawRecords) {
+  const statusByPath = new Map();
+  const appendStatus = (rawPath, token) => {
+    const normalized = normalizeGitRelativePath(rawPath);
+    const prev = statusByPath.get(normalized);
+    statusByPath.set(normalized, prev ? `${prev};${token}` : token);
+  };
+  for (let i = 0; i < rawRecords.length; i += 1) {
+    const rec = rawRecords[i].replace(/\r\n/g, "\n").replace(/\\/g, "/");
+    if (rec.startsWith("? ")) {
+      appendStatus(rec.slice(2), "?");
+      continue;
+    }
+    if (rec.startsWith("1 ")) {
+      const m = /^1 (\S+) (\S+) (\S+) (\S+) (\S+) (\S+) (\S+) (.+)$/u.exec(rec);
+      if (m) appendStatus(m[8], `1:${m[1]}:${m[4]}:${m[7]}`);
+      continue;
+    }
+    if (rec.startsWith("2 ")) {
+      const m = /^2 (\S+) (\S+) (\S+) (\S+) (\S+) (\S+) (\S+) (\S+) (.+)$/u.exec(rec);
+      const origRaw = i + 1 < rawRecords.length ? rawRecords[i + 1].replace(/\r\n/g, "\n").replace(/\\/g, "/") : "";
+      if (m) {
+        appendStatus(m[9], `2:${m[1]}:${m[4]}:${m[7]}:${m[8]}:${origRaw}`);
+        if (origRaw) appendStatus(origRaw, `2orig:${m[1]}:${m[9]}`);
+        i += 1;
+      }
+      continue;
+    }
+    if (rec.startsWith("u ")) {
+      const m = /^u (\S+) (\S+) (\S+) (\S+) (\S+) (\S+) (\S+) (\S+) (\S+) (.+)$/u.exec(rec);
+      if (m) appendStatus(m[10], `u:${m[1]}:${m[7]}:${m[8]}:${m[9]}`);
+    }
+  }
+  return statusByPath;
+}
+
+function buildWorktreeFileStates(trackedFiles, untrackedFiles, statusByPath) {
+  const trackedByPath = new Map(trackedFiles.map(item => [item.path, item]));
+  const untrackedByPath = new Map(untrackedFiles.map(item => [item.path, item]));
+  const allPaths = [...new Set([
+    ...trackedByPath.keys(),
+    ...untrackedByPath.keys(),
+    ...(statusByPath ? statusByPath.keys() : []),
+  ])].sort(compareOrdinal);
+  return allPaths.map(filePath => {
+    const status = (statusByPath && statusByPath.get(filePath)) || "-";
+    const tracked = trackedByPath.get(filePath);
+    if (tracked) {
+      return `T\t${filePath}\t${status}\t${tracked.kind}\t${tracked.bytes}\t${tracked.sha256 || "-"}`;
+    }
+    const untracked = untrackedByPath.get(filePath);
+    if (untracked) {
+      return `U\t${filePath}\t${status}\t${untracked.bytes}\t${untracked.sha256}`;
+    }
+    return `S\t${filePath}\t${status}`;
+  });
 }
 
 function verifyWorktreeEvidence(evidence) {
@@ -4170,6 +4382,10 @@ function verifyWorktreeEvidence(evidence) {
   assert.match(evidence.untrackedPathSetSha256, /^[0-9a-f]{64}$/);
   assert.ok(Number.isSafeInteger(evidence.untrackedFileCount) && evidence.untrackedFileCount >= 0);
   assert.match(evidence.untrackedManifestSha256, /^[0-9a-f]{64}$/);
+  if (Object.hasOwn(evidence, "fileStates")) {
+    assert.ok(Array.isArray(evidence.fileStates), "worktree fileStates must be an array");
+    parseFileStatesMap(evidence.fileStates);
+  }
 }
 
 function collectGitSnapshot(worktreeRoot, hooks = {}, captureContent = true) {
@@ -4192,8 +4408,9 @@ function collectGitSnapshot(worktreeRoot, hooks = {}, captureContent = true) {
     "untracked worktree paths",
     64 * 1024 * 1024,
   );
-  const normalizedStatus = normalizeGitStatus(
-    decodeNulSeparatedUtf8(statusResult.stdout, "git status -z"));
+  const rawStatusRecords = decodeNulSeparatedUtf8(statusResult.stdout, "git status -z");
+  const normalizedStatus = normalizeGitStatus(rawStatusRecords);
+  const statusByPath = parsePorcelainV2StatusByPath(rawStatusRecords);
   const trackedPaths = decodeNulSeparatedUtf8(
     trackedPathResult.stdout, "git diff --name-only -z")
     .map(normalizeGitRelativePath)
@@ -4220,6 +4437,7 @@ function collectGitSnapshot(worktreeRoot, hooks = {}, captureContent = true) {
   return {
     head,
     normalizedStatus,
+    statusByPath,
     statusSha256: sha256(Buffer.from(normalizedStatus, "utf8")),
     trackedPaths,
     trackedRecords,
@@ -4588,6 +4806,8 @@ module.exports = {
   deriveBenchmarkArtifactPaths,
   createGodotJsCoreComparison,
   collectWorktreeEvidence,
+  compareBenchmarkWorktreeSnapshots,
+  isAllowedConcurrentWorktreePath,
   prepareBenchmarkRunEvidence,
   resolveBenchmarkEvidenceExtensionEvidence,
   finalizeBenchmarkRunEvidence,

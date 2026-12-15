@@ -10,6 +10,9 @@ const {
   geometricMean,
 } = require("../windows-v8-benchmark-core/statistics.cjs");
 const {
+  isAllowedConcurrentWorktreePath,
+} = require("../windows-v8-benchmark-core/report-writer.cjs");
+const {
   readCanonicalCommercialContract,
   readCanonicalContractForMode,
 } = require("./mechanism-family-contract.cjs");
@@ -44,6 +47,12 @@ function createCanonicalCommercialReport(input, options = {}) {
   const comparisonQualification = hasProfileEvidence(input)
     ? createComparisonQualification(input, contract.sampling.processPairs) : null;
   if (comparisonQualification) blockers.push(...comparisonQualification.blockers);
+  const interleavedControl = Object.hasOwn(input, "interleavedControl") && input.interleavedControl !== null && input.interleavedControl !== undefined
+    ? createInterleavedControlEvidence(input.interleavedControl, blockers)
+    : null;
+  const allowedWorktreeChanges = Object.hasOwn(input, "allowedWorktreeChanges") && input.allowedWorktreeChanges !== null && input.allowedWorktreeChanges !== undefined
+    ? validateAllowedWorktreeChanges(input.allowedWorktreeChanges, "input.allowedWorktreeChanges")
+    : null;
   if (processPairs.length !== contract.sampling.processPairs) {
     blockers.push(`process-pair-count:${processPairs.length}-required-${contract.sampling.processPairs}`);
   }
@@ -77,6 +86,8 @@ function createCanonicalCommercialReport(input, options = {}) {
     samplingProtocol: structuredClone(input.samplingProtocol),
     artifacts: structuredClone(input.artifacts),
     ...(comparisonQualification ? { comparisonQualification } : {}),
+    ...(interleavedControl ? { measurementValid: interleavedControl.valid, interleavedControl } : {}),
+    ...(allowedWorktreeChanges !== null ? { allowedWorktreeChanges } : {}),
     requiredProcessPairCount: contract.sampling.processPairs,
     processPairCount: processPairs.length,
     processPairs: processPairs.map(summarizePair),
@@ -96,16 +107,19 @@ function createCanonicalCommercialReport(input, options = {}) {
   };
   report.canonicalMechanismMatrixClosed =
     (!comparisonQualification || comparisonQualification.passed) &&
+    (!interleavedControl || interleavedControl.valid === true) &&
     completePairs.length === contract.sampling.processPairs &&
     scenarioEvidence.length > 0 &&
     mechanismFamilies.every(item => item.passed === true) &&
     !report.blockers.some(item => item.startsWith("scenario:") || item.startsWith("family:"));
   report.commercialWorkloadsClosed =
     (!comparisonQualification || comparisonQualification.passed) &&
+    (!interleavedControl || interleavedControl.valid === true) &&
     completePairs.length === contract.sampling.processPairs &&
     commercialWorkloads.length === contract.commercialWorkloads.length &&
     commercialWorkloads.every(item => item.passed === true);
   report.windowsCanonicalPerformanceClosed =
+    (!interleavedControl || interleavedControl.valid === true) &&
     report.canonicalMechanismMatrixClosed &&
     report.commercialWorkloadsClosed &&
     report.blockers.every(item => item.startsWith("long-session:"));
@@ -142,7 +156,60 @@ function validateInputEnvelope(input, contractEvidence) {
   if (input.longSession !== null && input.longSession !== undefined) {
     assertPlainObject(input.longSession, "input.longSession");
   }
+  if (Object.hasOwn(input, "interleavedControl") && input.interleavedControl !== null && input.interleavedControl !== undefined) {
+    validateInterleavedControl(input.interleavedControl, "input.interleavedControl");
+  }
+  if (Object.hasOwn(input, "allowedWorktreeChanges") && input.allowedWorktreeChanges !== null && input.allowedWorktreeChanges !== undefined) {
+    validateAllowedWorktreeChanges(input.allowedWorktreeChanges, "input.allowedWorktreeChanges");
+  }
   if (hasProfileEvidence(input)) validateProfileEvidence(input);
+}
+
+function validateAllowedWorktreeChanges(value, label) {
+  assert.ok(Array.isArray(value), `${label} must be an array`);
+  const normalized = value.map((item, idx) => {
+    assert.equal(typeof item, "string", `${label}[${idx}] must be a string`);
+    const clean = item.replace(/\\/gu, "/");
+    assert.ok(clean.length > 0 && !path.posix.isAbsolute(clean), `${label}[${idx}] must be relative`);
+    assert.equal(
+      isAllowedConcurrentWorktreePath(clean),
+      true,
+      `${label}[${idx}] contains a non-exempt worktree path: ${clean}`,
+    );
+    return clean;
+  });
+  assert.equal(new Set(normalized).size, normalized.length, `${label} must not contain duplicates`);
+  return normalized;
+}
+
+function validateInterleavedControl(value, label) {
+  assertPlainObject(value, label);
+  assertPositiveFinite(value.overallGeomeanBOverA, `${label}.overallGeomeanBOverA`);
+  assert.equal(typeof value.valid, "boolean", `${label}.valid`);
+  const inValidBand = value.overallGeomeanBOverA >= 0.99 && value.overallGeomeanBOverA <= 1.01;
+  assert.equal(value.valid, inValidBand, `${label}.valid must match [0.99, 1.01] band`);
+  assert.ok(
+    Number.isSafeInteger(value.flaggedScenarioCount) && value.flaggedScenarioCount >= 0 && value.flaggedScenarioCount <= 25,
+    `${label}.flaggedScenarioCount`,
+  );
+  assert.equal(typeof value.reportPath, "string", `${label}.reportPath`);
+  assert.ok(
+    value.reportPath.trim().length > 0 && !path.isAbsolute(value.reportPath),
+    `${label}.reportPath must be a non-empty relative path`,
+  );
+}
+
+function createInterleavedControlEvidence(value, blockers) {
+  validateInterleavedControl(value, "input.interleavedControl");
+  if (!value.valid) {
+    blockers.push(`interleaved-control:invalid:b_over_a=${value.overallGeomeanBOverA.toFixed(6)}`);
+  }
+  return {
+    overallGeomeanBOverA: value.overallGeomeanBOverA,
+    valid: value.valid,
+    flaggedScenarioCount: value.flaggedScenarioCount,
+    reportPath: value.reportPath.replace(/\\/gu, "/"),
+  };
 }
 
 // Legacy unlabelled inputs remain historical evidence, never an inferred profile.
@@ -501,6 +568,27 @@ function validateCanonicalCommercialReport(report, options = {}) {
     }
   } else {
     assert.equal(Object.hasOwn(report, "comparisonQualification"), false, "Unlabelled legacy report cannot claim modern qualification");
+  }
+  if (Object.hasOwn(report, "interleavedControl") || Object.hasOwn(report, "measurementValid")) {
+    validateInterleavedControl(report.interleavedControl, "report.interleavedControl");
+    assert.equal(report.measurementValid, report.interleavedControl.valid, "report.measurementValid mismatch");
+    const expectedBlocker = `interleaved-control:invalid:b_over_a=${report.interleavedControl.overallGeomeanBOverA.toFixed(6)}`;
+    if (!report.interleavedControl.valid) {
+      assert.ok(report.blockers.includes(expectedBlocker), "Interleaved control invalid blocker was removed");
+      assert.equal(report.canonicalMechanismMatrixClosed, false);
+      assert.equal(report.commercialWorkloadsClosed, false);
+      assert.equal(report.windowsCanonicalPerformanceClosed, false);
+      assert.equal(report.windowsCanonicalCommercialClosed, false);
+    } else {
+      assert.equal(
+        report.blockers.some(item => item.startsWith("interleaved-control:")),
+        false,
+        "Valid interleaved control must not carry an interleaved-control blocker",
+      );
+    }
+  }
+  if (Object.hasOwn(report, "allowedWorktreeChanges")) {
+    validateAllowedWorktreeChanges(report.allowedWorktreeChanges, "report.allowedWorktreeChanges");
   }
   const integrity = report.reportIntegrity;
   assertPlainObject(integrity, "report.reportIntegrity");

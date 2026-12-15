@@ -8,6 +8,12 @@ const path = require("node:path");
 const { runGodotJsBenchmark } = require("./godotjs-runner.cjs");
 const { runGodotTSXBenchmark } = require("./godottsx-runner.cjs");
 const {
+  evaluateE1InterleavedControl,
+  runInterleavedE1GroupSync,
+  stageNonGodotHostExecutable,
+  verifyHostExecutableUnchanged,
+} = require("./interleaved-e1-group-runner.cjs");
+const {
   createBenchmarkSampleIdentity,
   assertStrictJsonDomain,
   deriveBenchmarkArtifactPaths,
@@ -101,9 +107,180 @@ function runWindowsBenchmark(options = {}) {
     godottsx: null,
   }));
   const results = { godotjs: [], godottsx: [] };
+  let interleavedControl = null;
+  let interleavedControlPath = null;
 
   let godottsxHost = options.godottsxEngineTypedHostGodotBin;
-  for (const slot of plan.slots) {
+  if (options.interleavedGroupOptions?.enabled === true) {
+    const interleavedOpts = options.interleavedGroupOptions;
+    const hostStageDir = path.resolve(interleavedOpts.hostStageDir || path.join(plan.outputRoot, "..", "hosts"));
+    const stagedHost = stageNonGodotHostExecutable(
+      interleavedOpts.commonHostPath,
+      interleavedOpts.expectedHostSha256,
+      hostStageDir,
+      "e1_common_host_v8136shared.exe",
+    );
+    const controlPairs = [];
+    for (const slot of plan.slots) {
+      const lineage = processLineage[slot.processIndex - 1];
+      const slotDir = path.join(plan.runRoot, `slot-${slot.processIndex}`);
+      const controlDir = path.join(slotDir, "godotjs-control");
+      const controlArtifacts = deriveBenchmarkArtifactPaths(path.join(controlDir, "sample.json"));
+      const controlPlan = {
+        engine: "godotjs",
+        processIndex: slot.processIndex,
+        slotIndex: slot.processIndex,
+        launchOrder: [...slot.launchOrder],
+        processDir: controlDir,
+        projectDir: path.join(controlDir, "project", "benchmark"),
+        ...controlArtifacts,
+      };
+      for (const dir of [
+        slot.engineProcesses.godotjs.processDir,
+        controlPlan.processDir,
+        slot.engineProcesses.godottsx.processDir,
+      ]) {
+        fs.mkdirSync(dir, { recursive: true });
+      }
+
+      let failureStage = "runner";
+      let failingPlan = slot.engineProcesses.godotjs;
+      try {
+        verifyHostExecutableUnchanged(stagedHost, "e1-common-host pre-slot");
+        const groupOutcome = runInterleavedE1GroupSync({
+          groupIndex: slot.processIndex - 1,
+          coordinationDir: path.join(slotDir, "interleave-coordination"),
+          hostChecks: [{ label: "e1-common-host", ...stagedHost }],
+          arms: [
+            {
+              id: "godotjs-a",
+              kind: "godotjs",
+              runnerOptions: {
+                ...slot.engineProcesses.godotjs,
+                godotBin: stagedHost.executablePath,
+                buildType: interleavedOpts.buildType,
+              },
+            },
+            {
+              id: "godotjs-b",
+              kind: "godotjs",
+              runnerOptions: {
+                ...controlPlan,
+                godotBin: stagedHost.executablePath,
+                buildType: interleavedOpts.buildType,
+              },
+            },
+            {
+              id: "godottsx",
+              kind: "godottsx",
+              runnerOptions: {
+                ...slot.engineProcesses.godottsx,
+                godotBin: stagedHost.executablePath,
+                buildType: interleavedOpts.buildType,
+                typedHostMode: interleavedOpts.typedHostMode || "public-gdextension",
+                runtimeArtifactPath: interleavedOpts.runtimeArtifactPath,
+                expectedRuntimeArtifactSha256: interleavedOpts.expectedRuntimeArtifactSha256,
+                expectedTestProbes: false,
+                bindingProfile: interleavedOpts.bindingProfile,
+                directEngineCalls: interleavedOpts.directEngineCalls === true,
+                env: {
+                  GODOTTSX_ENGINE_TYPED_HOST_MODE: interleavedOpts.typedHostMode || "public-gdextension",
+                },
+              },
+            },
+          ],
+        });
+        verifyHostExecutableUnchanged(stagedHost, "e1-common-host post-slot");
+
+        const armChecks = [
+          { armId: "godotjs-a", engine: "godotjs", processPlan: slot.engineProcesses.godotjs, recordInLineage: true },
+          { armId: "godotjs-b", engine: "godotjs", processPlan: controlPlan, recordInLineage: false },
+          { armId: "godottsx", engine: "godottsx", processPlan: slot.engineProcesses.godottsx, recordInLineage: true },
+        ];
+        const loadedSamples = {};
+        for (const check of armChecks) {
+          failingPlan = check.processPlan;
+          const armSummary = groupOutcome.arms[check.armId];
+          failureStage = "runner-result-path-binding";
+          if (!armSummary || path.resolve(armSummary.outputPath) !== check.processPlan.outputPath) {
+            throw new Error(
+              `Benchmark runner returned a non-canonical output path for ${check.armId} process-${slot.processIndex}`,
+            );
+          }
+          const sample = JSON.parse(fs.readFileSync(check.processPlan.outputPath, "utf8"));
+          failureStage = "runner-result-json-domain";
+          assertStrictJsonDomain(sample, `${check.armId} process-${slot.processIndex} runner sample`);
+          if (typeof interleavedOpts.onArmSample === "function") {
+            interleavedOpts.onArmSample(check.engine, sample, check.armId);
+          }
+          failureStage = "provenance";
+          const provenance = validateBenchmarkProvenanceArtifact(
+            check.processPlan.outputPath,
+            resolveProvenanceEngine(options.provenanceEngineByArm, check.engine),
+            slot.processIndex,
+          );
+          assert.equal(provenance.details.executable?.sha256, interleavedOpts.expectedHostSha256);
+          loadedSamples[check.armId] = sample;
+          if (check.recordInLineage) {
+            lineage[check.engine] = {
+              engine: check.engine,
+              processIndex: slot.processIndex,
+              outputPath: check.processPlan.outputPath,
+              rawSamplePath: check.processPlan.rawSamplePath,
+              logPath: check.processPlan.logPath,
+              provenancePath: check.processPlan.provenancePath,
+              processId: sample.processId,
+              sampleIdentity: createBenchmarkSampleIdentity(sample),
+              provenanceVerification: {
+                verified: true,
+                provenancePath: provenance.provenancePath,
+                provenanceFile: structuredClone(provenance.provenanceFile),
+              },
+              provenanceEvidence: structuredClone(provenance.details),
+            };
+            results[check.engine][slot.processIndex - 1] = {
+              outputPath: check.processPlan.outputPath,
+              rawSamplePath: check.processPlan.rawSamplePath,
+              logPath: check.processPlan.logPath,
+              provenancePath: check.processPlan.provenancePath,
+              sample,
+            };
+          }
+        }
+        controlPairs.push({
+          processIndex: slot.processIndex,
+          cpuBusyPercent: groupOutcome.cpuBusyPercent,
+          elapsedMs: groupOutcome.elapsedMs,
+          maxConcurrentActiveSlots: groupOutcome.maxConcurrentActiveSlots,
+          aSample: loadedSamples["godotjs-a"],
+          bSample: loadedSamples["godotjs-b"],
+          aPath: slot.engineProcesses.godotjs.outputPath,
+          bPath: controlPlan.outputPath,
+        });
+      } catch (error) {
+        const failureManifestPath = writeFailureManifest(plan, failingPlan, {
+          stage: failureStage,
+          error,
+          includeStack: options.includeFailureStack === true,
+        });
+        writeProcessManifest(plan, processLineage);
+        error.processFailure = {
+          engine: failingPlan.engine,
+          processIndex: slot.processIndex,
+          outputPath: failingPlan.outputPath,
+          error: error && error.message ? error.message : String(error),
+        };
+        error.processLineage = createProcessLineageEnvelope(processLineage, plan.runRoot);
+        error.processManifestPath = plan.processManifestPath;
+        error.failureManifestPath = failureManifestPath;
+        throw error;
+      }
+      writeProcessManifest(plan, processLineage);
+    }
+    interleavedControl = evaluateE1InterleavedControl(controlPairs);
+    interleavedControlPath = path.join(plan.runRoot, "interleaved-control-report.json");
+    atomicWriteJson(interleavedControlPath, interleavedControl);
+  } else for (const slot of plan.slots) {
     const lineage = processLineage[slot.processIndex - 1];
     for (const engine of slot.launchOrder) {
       const processPlan = slot.engineProcesses[engine];
@@ -197,6 +374,10 @@ function runWindowsBenchmark(options = {}) {
     throw error;
   }
 
+  if (interleavedControl) {
+    written.interleavedControl = interleavedControl;
+    written.interleavedControlPath = interleavedControlPath;
+  }
   console.log(`Windows V8 基础样本报告：${path.relative(root, written.outputPath)}`);
   return written;
 }

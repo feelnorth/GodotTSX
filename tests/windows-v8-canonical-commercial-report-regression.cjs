@@ -2,10 +2,15 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const {
   createCanonicalCommercialReport,
   validateCanonicalCommercialReport,
 } = require("../tools/windows-v8-canonical-commercial/report-writer.cjs");
+const {
+  loadReleaseReferences,
+} = require("../tools/windows-v8-canonical-commercial/shipping-comparison.cjs");
 const {
   readCanonicalCommercialContract,
   readCanonicalContractForMode,
@@ -237,6 +242,158 @@ assert.ok(actualMismatchReport.blockers.includes("comparison:v8-build-runtime-mi
 const forgedQualification = structuredClone(actualMismatchReport);
 forgedQualification.comparisonQualification.passed = true;
 assert.throws(() => validateCanonicalCommercialReport(forgedQualification, { contractEvidence }), /qualification/);
+
+// 交替计时同库对照（b/a）写入 canonical 报告与 shipping 读取校验（不启动 Godot）
+const publicSpeedInput = structuredClone(profiledInput);
+publicSpeedInput.contractSha256 = publicEvidence.sha256;
+publicSpeedInput.samplingProtocol.contractSha256 = publicEvidence.sha256;
+publicSpeedInput.artifacts.godottsxRuntime.typedHostMode = "public-gdextension";
+publicSpeedInput.artifacts.godottsxRuntime.lifetimeBackend = "public-gdextension-v1";
+publicSpeedInput.longSession.contractSha256 = publicEvidence.sha256;
+
+const simRoot = path.resolve(__dirname, "..", `.generated-checks/_sim-e1-control-test-${process.pid}-${Date.now()}`);
+const relFromRepo = file => path.relative(path.resolve(__dirname, ".."), file).replace(/\\/gu, "/");
+try {
+  // 1) 对照有效（b/a = 1.0025 位于 [0.99, 1.01]）
+  const validRunDir = path.join(simRoot, "release-valid");
+  fs.mkdirSync(validRunDir, { recursive: true });
+  const validControlPath = path.join(validRunDir, "interleaved-control-report.json");
+  const validControlPayload = {
+    schema: "godottsx-windows-v8-e1-interleaved-control-v1",
+    overallGeomeanBOverA: 1.0025,
+    valid: true,
+    flaggedScenarioCount: 1,
+  };
+  fs.writeFileSync(validControlPath, `${JSON.stringify(validControlPayload, null, 2)}\n`, "utf8");
+
+  const validInterleavedInput = structuredClone(publicSpeedInput);
+  validInterleavedInput.interleavedControl = {
+    overallGeomeanBOverA: 1.0025,
+    valid: true,
+    flaggedScenarioCount: 1,
+    reportPath: relFromRepo(validControlPath),
+  };
+  const validInterleavedReport = createCanonicalCommercialReport(validInterleavedInput, {
+    contractEvidence: publicEvidence,
+  });
+  validateCanonicalCommercialReport(validInterleavedReport, { contractEvidence: publicEvidence });
+  assert.equal(validInterleavedReport.measurementValid, true);
+  assert.deepEqual(validInterleavedReport.interleavedControl, {
+    overallGeomeanBOverA: 1.0025,
+    valid: true,
+    flaggedScenarioCount: 1,
+    reportPath: relFromRepo(validControlPath),
+  });
+  assert.equal(validInterleavedReport.blockers.length, 0);
+  assert.equal(validInterleavedReport.canonicalMechanismMatrixClosed, true);
+  assert.equal(validInterleavedReport.commercialWorkloadsClosed, true);
+  assert.equal(validInterleavedReport.windowsCanonicalPerformanceClosed, true);
+  assert.equal(validInterleavedReport.windowsCanonicalCommercialClosed, true);
+  fs.writeFileSync(
+    path.join(validRunDir, "canonical-mechanism-report.json"),
+    `${JSON.stringify(validInterleavedReport, null, 2)}\n`,
+    "utf8",
+  );
+
+  // shipping 正式运行读取有效对照的 release 目录可通过对照校验门
+  const loadedFromValid = loadReleaseReferences(
+    validRunDir,
+    { slots: [] },
+    { runtime: { sha256: validInterleavedInput.artifacts.godottsxRuntime.artifactSha256 } },
+    validInterleavedInput.artifacts.commonHost.artifactSha256,
+  );
+  assert.deepEqual(loadedFromValid, []);
+
+  // 2) 对照无效（b/a = 1.0245 超出 [0.99, 1.01]）：写出对照信息、加入 blocker、所有闭合标志为 false，shipping 拒绝读取
+  const invalidRunDir = path.join(simRoot, "release-invalid");
+  fs.mkdirSync(invalidRunDir, { recursive: true });
+  const invalidControlPath = path.join(invalidRunDir, "interleaved-control-report.json");
+  const invalidControlPayload = {
+    schema: "godottsx-windows-v8-e1-interleaved-control-v1",
+    overallGeomeanBOverA: 1.0245,
+    valid: false,
+    flaggedScenarioCount: 4,
+  };
+  fs.writeFileSync(invalidControlPath, `${JSON.stringify(invalidControlPayload, null, 2)}\n`, "utf8");
+
+  const invalidInterleavedInput = structuredClone(publicSpeedInput);
+  invalidInterleavedInput.interleavedControl = {
+    overallGeomeanBOverA: 1.0245,
+    valid: false,
+    flaggedScenarioCount: 4,
+    reportPath: relFromRepo(invalidControlPath),
+  };
+  const invalidInterleavedReport = createCanonicalCommercialReport(invalidInterleavedInput, {
+    contractEvidence: publicEvidence,
+  });
+  validateCanonicalCommercialReport(invalidInterleavedReport, { contractEvidence: publicEvidence });
+  assert.equal(invalidInterleavedReport.measurementValid, false);
+  assert.deepEqual(invalidInterleavedReport.interleavedControl, {
+    overallGeomeanBOverA: 1.0245,
+    valid: false,
+    flaggedScenarioCount: 4,
+    reportPath: relFromRepo(invalidControlPath),
+  });
+  assert.ok(
+    invalidInterleavedReport.blockers.includes("interleaved-control:invalid:b_over_a=1.024500"),
+    "无效同库对照必须写入 interleaved-control blocker",
+  );
+  for (const flag of [
+    "canonicalMechanismMatrixClosed",
+    "commercialWorkloadsClosed",
+    "windowsCanonicalPerformanceClosed",
+    "windowsCanonicalCommercialClosed",
+  ]) {
+    assert.equal(invalidInterleavedReport[flag], false, `无效对照下 ${flag} 不得为真`);
+  }
+  fs.writeFileSync(
+    path.join(invalidRunDir, "canonical-mechanism-report.json"),
+    `${JSON.stringify(invalidInterleavedReport, null, 2)}\n`,
+    "utf8",
+  );
+
+  // 篡改伪造 valid=true 或删掉 blocker 均必须被拒绝
+  const forgedControlInput = structuredClone(invalidInterleavedInput);
+  forgedControlInput.interleavedControl.valid = true;
+  assert.throws(
+    () => createCanonicalCommercialReport(forgedControlInput, { contractEvidence: publicEvidence }),
+    /must match \[0\.99, 1\.01\] band/u,
+  );
+
+  // shipping 正式运行读取无效对照的 release 目录必须拒绝运行
+  assert.throws(
+    () =>
+      loadReleaseReferences(
+        invalidRunDir,
+        { slots: [] },
+        { runtime: { sha256: invalidInterleavedInput.artifacts.godottsxRuntime.artifactSha256 } },
+        invalidInterleavedInput.artifacts.commonHost.artifactSha256,
+      ),
+    /release run interleaved control is invalid/u,
+  );
+
+  // shipping 正式运行读取缺失 interleavedControl 的旧报告也必须拒绝运行
+  const missingCtrlDir = path.join(simRoot, "release-missing-control");
+  fs.mkdirSync(missingCtrlDir, { recursive: true });
+  const noCtrlReport = createCanonicalCommercialReport(publicSpeedInput, { contractEvidence: publicEvidence });
+  fs.writeFileSync(
+    path.join(missingCtrlDir, "canonical-mechanism-report.json"),
+    `${JSON.stringify(noCtrlReport, null, 2)}\n`,
+    "utf8",
+  );
+  assert.throws(
+    () =>
+      loadReleaseReferences(
+        missingCtrlDir,
+        { slots: [] },
+        { runtime: { sha256: publicSpeedInput.artifacts.godottsxRuntime.artifactSha256 } },
+        publicSpeedInput.artifacts.commonHost.artifactSha256,
+      ),
+    /missing interleavedControl/u,
+  );
+} finally {
+  fs.rmSync(simRoot, { recursive: true, force: true });
+}
 
 console.log("Windows V8 canonical 商业报告回归通过。");
 

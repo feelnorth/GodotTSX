@@ -375,6 +375,21 @@ env.Append(CPPDEFINES=[("GODOTTSX_NATIVE_VARIANT_VALUE_FAST", 1 if value_fast el
 if runtime_variant == "v8":
     configure_v8(env, ARGUMENTS, platform_name, arch_name)
 
+if str(platform_name) == "windows":
+    compiler_pdb_dir = os.path.abspath(
+        os.path.join(
+            "..",
+            "..",
+            ".generated-checks",
+            "native-runtime-compiler-pdb",
+            runtime_output_variant,
+            str(target_name),
+        )
+    )
+    if not GetOption("no_exec"):
+        os.makedirs(compiler_pdb_dir, exist_ok=True)
+    env.Append(CCFLAGS=[f"/Fd{os.path.join(compiler_pdb_dir, 'vc140.pdb')}"])
+
 shared_objects = []
 for source in sources:
     object_env = env

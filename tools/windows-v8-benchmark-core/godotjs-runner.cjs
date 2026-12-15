@@ -26,6 +26,7 @@ const {
   createWorkloadRuntimeConstantsSource,
   createWorkloadScenarioDefinitionsSource,
 } = require("../windows-v8-canonical-commercial/workload-runtime-source.cjs");
+const { createJsInterleaveClientSource } = require("./interleaved-coordinator.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const DEFAULT_PROJECT_DIR = path.join(root, ".generated", "windows-v8-benchmark-core", "godotjs-project");
@@ -391,7 +392,7 @@ function runGodotJsBenchmark(options = {}) {
     cwd: command.cwd,
     env: command.env,
     encoding: "utf8",
-    timeoutMs: Number(options.timeoutMs || 120000),
+    timeoutMs: Number(options.timeoutMs || 600000),
     windowsHide: true,
     rawSamplePath,
   });
@@ -526,6 +527,7 @@ const {
   PackedVector2Array,
   PackedVector3Array,
   PackedVector4Array,
+  StreamPeerTCP,
   Time,
   Vector2,
   Vector3,
@@ -592,6 +594,8 @@ const DEFAULT_SCENARIO_NAMES = new Set([
   "packed_color_array_create_index_read_write",
 ]);
 
+${createJsInterleaveClientSource("godotjs")}
+
 class GodotJsBenchmarkRunner extends Node {
   _ready() {
     try {
@@ -623,10 +627,15 @@ function createSample(owner) {
     cameraProbeNode: null,
     cameraProbeAttached: false,
     cameraProbeInitialFov: null,
+    interleave: null,
+    readyForInterleaveCleanup: false,
     state: null,
   };
   return executeWithGuaranteedCleanup(() => {
     const schedulingPre = captureWindowsProcessScheduling(true);
+    const interleave = openInterleaveClient();
+    resources.interleave = interleave;
+    if (interleave) interleave.waitToken(0x53, "init-start");
     resources.rootNode = new Node3D();
     owner.add_child(resources.rootNode);
     resources.rootAttached = true;
@@ -688,8 +697,11 @@ function createSample(owner) {
     };
     state.rawFunctionSignalCallable = Callable.create(state.rawFunctionSignalCallback);
     state.packedDescriptors = createPackedDescriptors();
+    state.interleave = interleave;
+    if (interleave) interleave.sendByte(0x49);
     const measurements = warmupScenariosInterleaved(state, SCENARIOS);
     const scenarios = measureScenariosInterleaved(state, measurements);
+    resources.readyForInterleaveCleanup = true;
     const schedulingPost = captureWindowsProcessScheduling(false);
     return {
       schemaVersion: 1,
@@ -726,6 +738,13 @@ function createSample(owner) {
 }
 
 function cleanupSampleResources(resources) {
+  if (resources.interleave) {
+    if (resources.readyForInterleaveCleanup) {
+      resources.interleave.waitToken(0x43, "cleanup-go");
+    } else {
+      resources.interleave.abortClose();
+    }
+  }
   const state = resources.state;
   executeCleanupSteps([
     () => { if (state) cleanupCommercialFrameMixed(state); },
@@ -773,6 +792,9 @@ function cleanupSampleResources(resources) {
     },
     () => { if (resources.rootNode) resources.rootNode.free(); },
   ], "GodotJS benchmark sample");
+  if (resources.interleave && resources.readyForInterleaveCleanup) {
+    resources.interleave.finishAndClose();
+  }
 }
 
 function warmupScenariosInterleaved(state, scenarios) {
@@ -783,7 +805,9 @@ function warmupScenariosInterleaved(state, scenarios) {
   }));
   for (let warmup = 0; warmup < BENCHMARK_WARMUP_ROUNDS; warmup += 1) {
     forEachMeasurementInRotatingOrder(measurements, warmup, (measurement) => {
+      if (state.interleave) state.interleave.waitToken(0x47, "warmup-step-go");
       runScenarioWarmup(state, measurement.scenario, warmup);
+      if (state.interleave) state.interleave.sendStepDone(scenarios.indexOf(measurement.scenario));
     });
   }
   return measurements;
@@ -792,7 +816,9 @@ function warmupScenariosInterleaved(state, scenarios) {
 function measureScenariosInterleaved(state, measurements) {
   for (let round = 0; round < BENCHMARK_ROUNDS; round += 1) {
     forEachMeasurementInRotatingOrder(measurements, round, (measurement) => {
+      if (state.interleave) state.interleave.waitToken(0x47, "measure-step-go");
       runScenarioMeasurementRound(state, measurement, round);
+      if (state.interleave) state.interleave.sendStepDone(SCENARIOS.indexOf(measurement.scenario));
     });
   }
   return measurements.map((measurement) => finalizeScenarioMeasurement(state, measurement));

@@ -36,6 +36,7 @@ const {
   createWorkloadRuntimeConstantsSource,
   createWorkloadScenarioDefinitionsSource,
 } = require("../windows-v8-canonical-commercial/workload-runtime-source.cjs");
+const { createJsInterleaveClientSource } = require("./interleaved-coordinator.cjs");
 
 const root = path.resolve(__dirname, "..", "..");
 const SOURCE_PROJECT_DIR = path.join(root, "godot-js-bridge-demo");
@@ -1528,6 +1529,7 @@ function benchmarkEntrySource(nonTiming = false, shipping = false) {
     Node,
     Node2D,
     Node3D,
+    OS,
     OggPacketSequence,
     PackedByteArray,
     PackedColorArray,
@@ -1553,6 +1555,7 @@ function benchmarkEntrySource(nonTiming = false, shipping = false) {
     SystemFont,
     RenderingServer,
     ShaderIncludeDB,
+    StreamPeerTCP,
     TileMapLayer,
     Time,
     Transform2D,
@@ -1638,6 +1641,54 @@ function benchmarkEntrySource(nonTiming = false, shipping = false) {
     ,"packed_color_array_create_index_read_write"
   ]);
 
+${createJsInterleaveClientSource("godottsx").split("\n").map(line => line ? "  " + line : "").join("\n")}
+
+  function runNonTimingInterleavedProtocol(state, scenarios, interleave) {
+    let lastResults = null;
+    for (let warmup = 0; warmup < BENCHMARK_WARMUP_ROUNDS; warmup += 1) {
+      for (let offset = 0; offset < scenarios.length; offset += 1) {
+        const idx = (warmup + offset) % scenarios.length;
+        const scenario = scenarios[idx];
+        interleave.waitToken(0x47, "untimed-warmup-step-go");
+        state.activeScenarioName = scenario.name;
+        try {
+          executeWithGuaranteedCleanup(function () {
+            if (typeof scenario.prepare === "function") scenario.prepare(state, scenario.iterations);
+            requireObservableResult(scenario.run(state, scenario.iterations), scenario.name);
+          }, function () {
+            if (typeof scenario.cleanup === "function") scenario.cleanup(state);
+          }, scenario.name + " untimed warmup " + warmup);
+        } finally {
+          state.activeScenarioName = "";
+        }
+        interleave.sendStepDone(idx);
+      }
+    }
+    for (let round = 0; round < BENCHMARK_ROUNDS; round += 1) {
+      const roundMap = new Map();
+      for (let offset = 0; offset < scenarios.length; offset += 1) {
+        const idx = (round + offset) % scenarios.length;
+        const scenario = scenarios[idx];
+        interleave.waitToken(0x47, "untimed-measure-step-go");
+        state.activeScenarioName = scenario.name;
+        try {
+          executeWithGuaranteedCleanup(function () {
+            if (typeof scenario.prepare === "function") scenario.prepare(state, scenario.iterations);
+            const observableResult = requireObservableResult(scenario.run(state, scenario.iterations), scenario.name);
+            roundMap.set(scenario.name, { name: scenario.name, iterations: scenario.iterations, observableResult });
+          }, function () {
+            if (typeof scenario.cleanup === "function") scenario.cleanup(state);
+          }, scenario.name + " untimed round " + round);
+        } finally {
+          state.activeScenarioName = "";
+        }
+        interleave.sendStepDone(idx);
+      }
+      lastResults = scenarios.map(function (s) { return roundMap.get(s.name); });
+    }
+    return lastResults;
+  }
+
   class WindowsV8Benchmark {
     constructor() {
       this.completed = false;
@@ -1653,7 +1704,15 @@ function benchmarkEntrySource(nonTiming = false, shipping = false) {
       const pending = createSample(context);
       const sample = executeWithGuaranteedCleanup(
         function () { return pending.sample; },
-        function () { cleanupSampleResources(pending.resources); },
+        function () {
+          if (pending.interleave && pending.readyForInterleaveCleanup) {
+            pending.interleave.waitToken(0x43, "cleanup-go");
+          }
+          cleanupSampleResources(pending.resources);
+          if (pending.interleave && pending.readyForInterleaveCleanup) {
+            pending.interleave.finishAndClose();
+          }
+        },
         "GodotTSX benchmark sample"
       );
       console.log(SAMPLE_PREFIX + JSON.stringify(sample));
@@ -1701,11 +1760,15 @@ function benchmarkEntrySource(nonTiming = false, shipping = false) {
       cameraProbeNode: null,
       cameraProbeAttached: false,
       cameraProbeInitialFov: null,
+      interleave: null,
       state: null
     };
     try {
       const bridge = createGlobalTypedBindingBridge(root);
       setGodotRuntimeBridge(bridge);
+      const interleave = ${nonTiming ? "null" : "openInterleaveClient()"};
+      resources.interleave = interleave;
+      if (interleave) interleave.waitToken(0x53, "init-start");
       const ownerNode = context.object;
       if (!ownerNode || typeof ownerNode.addChild !== "function") {
         throw new Error("Engine-returned benchmark owner wrapper is missing.");
@@ -1781,11 +1844,31 @@ function benchmarkEntrySource(nonTiming = false, shipping = false) {
       };
       state.commercialChurnCallable = CallableVariant.create(state.signalCallback);
       state.packedDescriptors = createPackedDescriptors();
-      ${shipping ? "if (context.nonTiming) return { resources, results: runNonTimingRound(state, 0) };" : ""}
-      ${nonTiming ? "return { resources, results: runNonTimingRound(state, context.round) };" : `const measurements = warmupScenariosInterleaved(state, SCENARIOS);
+      state.interleave = interleave;
+      ${shipping ? `if (context.nonTiming) {
+        if (interleave) {
+          interleave.sendByte(0x49);
+          return { resources, interleave, readyForInterleaveCleanup: true, results: runNonTimingInterleavedProtocol(state, SCENARIOS, interleave) };
+        }
+        if (Number(context.untimedRounds) > 0) {
+          const count = Math.max(1, Number(context.untimedRounds));
+          const byScenario = SCENARIOS.map(function (s) { return { name: s.name, iterations: s.iterations, skipped: false, roundResults: [] }; });
+          for (let r = 0; r < count; r += 1) {
+            const rr = runNonTimingRound(state, r);
+            for (let idx = 0; idx < rr.length; idx += 1) byScenario[idx].roundResults.push(rr[idx].observableResult);
+          }
+          for (const item of byScenario) item.observableResult = item.roundResults[0];
+          return { resources, interleave: null, readyForInterleaveCleanup: false, results: byScenario };
+        }
+        return { resources, interleave: null, readyForInterleaveCleanup: false, results: runNonTimingRound(state, 0) };
+      }` : ""}
+      ${nonTiming ? "return { resources, results: runNonTimingRound(state, context.round) };" : `if (interleave) interleave.sendByte(0x49);
+      const measurements = warmupScenariosInterleaved(state, SCENARIOS);
       const scenarios = measureScenariosInterleaved(state, measurements);
       return {
         resources,
+        interleave,
+        readyForInterleaveCleanup: true,
         sample: {
           schemaVersion: 1,
           engine: "godottsx",
@@ -1809,6 +1892,10 @@ function benchmarkEntrySource(nonTiming = false, shipping = false) {
         }
       };`}
     } catch (error) {
+      if (resources.interleave) {
+        resources.interleave.abortClose();
+        resources.interleave = null;
+      }
       try {
         cleanupSampleResources(resources);
       } catch (cleanupError) {
@@ -1899,7 +1986,9 @@ function benchmarkEntrySource(nonTiming = false, shipping = false) {
 
     for (let warmup = 0; warmup < BENCHMARK_WARMUP_ROUNDS; warmup += 1) {
       forEachMeasurementInRotatingOrder(measurements, warmup, function (measurement) {
+        if (state.interleave) state.interleave.waitToken(0x47, "warmup-step-go");
         runScenarioWarmup(state, measurement, warmup);
+        if (state.interleave) state.interleave.sendStepDone(scenarios.indexOf(measurement.scenario));
       });
     }
     return measurements;
@@ -1908,7 +1997,9 @@ function benchmarkEntrySource(nonTiming = false, shipping = false) {
   function measureScenariosInterleaved(state, measurements) {
     for (let round = 0; round < BENCHMARK_ROUNDS; round += 1) {
       forEachMeasurementInRotatingOrder(measurements, round, function (measurement) {
+        if (state.interleave) state.interleave.waitToken(0x47, "measure-step-go");
         runScenarioMeasurementRound(state, measurement, round);
+        if (state.interleave) state.interleave.sendStepDone(SCENARIOS.indexOf(measurement.scenario));
       });
     }
     return measurements.map(function (measurement) {
@@ -2260,10 +2351,18 @@ function benchmarkEntrySource(nonTiming = false, shipping = false) {
   ${nonTiming ? runNonTimingRound.toString() + "\n  (" + installNonTimingDispatch.toString() + ")(root);" :
     shipping ? runNonTimingRound.toString() + `
   return function (owner, nonTiming) {
-    const pending = createSample({object: owner, nonTiming: nonTiming});
+    const pending = createSample({object: owner, nonTiming: Boolean(nonTiming), untimedRounds: typeof nonTiming === "number" ? nonTiming : 0});
     return executeWithGuaranteedCleanup(
       () => nonTiming ? {scenarios: pending.results} : pending.sample,
-      () => cleanupSampleResources(pending.resources), "shipping workload");
+      () => {
+        if (pending.interleave && pending.readyForInterleaveCleanup) {
+          pending.interleave.waitToken(0x43, "cleanup-go");
+        }
+        cleanupSampleResources(pending.resources);
+        if (pending.interleave && pending.readyForInterleaveCleanup) {
+          pending.interleave.finishAndClose();
+        }
+      }, "shipping workload");
   };` : "root.WindowsV8Benchmark = WindowsV8Benchmark;"}
 })(globalThis);
 `;

@@ -40,6 +40,23 @@ function inspectStartupPreflight({ godotBin, expectedHostSha256, bindingProfile,
   try {
     assert.equal(fs.existsSync(plan.runRoot), false, "Startup preflight refuses an existing formal run directory");
     assert.equal(sha256(godotBin), expectedHostSha256, "Startup preflight host SHA mismatch");
+    let launchExecutable = godotBin;
+    if (path.basename(godotBin).toLowerCase().startsWith("godot")) {
+      const stagedDir = path.join(path.dirname(evidenceRoot), "hosts");
+      ensureWorkspaceDirectory(stagedDir);
+      launchExecutable = path.join(stagedDir, "e1_common_host_v8136shared.exe");
+      if (!fs.existsSync(launchExecutable) || sha256(launchExecutable) !== expectedHostSha256) {
+        const tempHost = launchExecutable + ".tmp-" + process.pid;
+        try {
+          fs.copyFileSync(godotBin, tempHost);
+          fs.renameSync(tempHost, launchExecutable);
+        } finally {
+          if (fs.existsSync(tempHost)) fs.rmSync(tempHost, { force: true });
+        }
+      }
+      assert.equal(sha256(launchExecutable), expectedHostSha256, "Staged non-godot startup host SHA mismatch");
+      receipt.stagedNonGodotHost = { path: launchExecutable, sha256: expectedHostSha256 };
+    }
     receipt.tooling = [__filename, fixturePath,
       path.join(root, "tools/windows-v8-benchmark-core/startup-environment.cjs")]
       .map(file => ({ path: file, sha256: sha256(file) }));
@@ -69,8 +86,8 @@ function inspectStartupPreflight({ godotBin, expectedHostSha256, bindingProfile,
         fs.writeFileSync(cachePath, "list=[]\n", { flag: "wx" });
         check.globalScriptClassCache = { path: cachePath, sha256: sha256(cachePath) };
         const args = ["--headless", "--path", checkDir, "--script", "res://startup.gd"];
-        check.command = [godotBin, ...args];
-        const result = childProcess.spawnSync(godotBin, args, { cwd: root,
+        check.command = [launchExecutable, ...args];
+        const result = childProcess.spawnSync(launchExecutable, args, { cwd: root,
           env: { ...env, GODOTTSX_STARTUP_REPORT: reportPath },
           windowsHide: true, encoding: "utf8", timeout: 30000, maxBuffer: 4 * 1024 * 1024 });
         check.processId = result.pid ?? null;
@@ -112,6 +129,7 @@ function inspectStartupPreflight({ godotBin, expectedHostSha256, bindingProfile,
       }
     }
     assert.equal(receipt.checks.length, 10, "Canonical startup preflight requires all five process pairs");
+    assert.equal(sha256(launchExecutable), expectedHostSha256, "Staged startup host changed during preflight");
     assert.equal(sha256(godotBin), expectedHostSha256, "Startup host changed during preflight");
     for (const tool of receipt.tooling) assert.equal(sha256(tool.path), tool.sha256, "Startup tooling changed during preflight");
     receipt.qualified = true;

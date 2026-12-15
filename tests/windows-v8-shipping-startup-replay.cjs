@@ -20,6 +20,9 @@ function main([outputDir, admissionPath]) {
   const receipt = checkAdmission(receiptFile);
   const game = path.resolve(root, receipt.gameDir);
   const archive = path.join(root, ".generated-checks", "work-orders", "fix-batch-d-frame-raw-2026-12-11.jsonl.gz");
+  if (!fs.existsSync(archive)) {
+    throw new Error(`Missing raw archive at ${archive}`);
+  }
   const original = JSON.parse(gunzipSync(fs.readFileSync(archive)).toString("utf8").split("\n")[79]);
   const job = schedule()[79];
   assert.deepEqual(job, { profile: "speed", mode: "shipping", layer: "empty", nodes: 4000, round: 0, enabled: 0 });
