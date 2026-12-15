@@ -140,13 +140,7 @@ DamageFormula.applyHits(new Float64Array([100, 200]), 50, new Float64Array([20, 
 
 ## 4. 关键工作负载实测参考
 
-以下为同一台 Windows x64 设备上，基于官方 **Godot 4.6.2** 对等场景与官方 **Godot 4.6.2 `.NET`（C# RyuJIT）** 的代表性热路径耗时对照：
-
-| 测试场景 | GodotTSX (TypeScript) | Godot 4.6.2 `.NET` (C#) | 说明 |
-| :--- | :--- | :--- | :--- |
-| **`Node3D` 坐标读写往返 × 200,000 次** | `~26.5 ms` | `~29.3 ms` | 局部 `Vector3` 逃逸消除 + V8 Fast API 原生快速通道 |
-| **连续结构体遍历更新（10k 实体 × 多步）** | `~13.3 ms`（`defineStruct`） | 与裸 `Float32Array`（`~13.4 ms`）同级 | 编译期游标静默内联，0 次对象分配 |
-| **密集纯数值核函数（物理场 / 弹幕步进）** | 原生 C++20 机器码级别 | RyuJIT 机器码级别 | `*.aot.ts` 经 `ts2cpp` 直接编译为原生二进制 |
+GodotTSX 与 GDScript、C# 等 Godot 脚本方案的同机实测耗时、测试方法和不可直接比较的项，见 [11. 性能对比](./11_performance_comparison.md)。
 
 ---
 

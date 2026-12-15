@@ -383,6 +383,7 @@ Complete tutorials and references are available in both **English** ([`doc/en/RE
 | **08. [Multi-Platform Packaging, Trimming & Hot-Update](./doc/en/08_build_and_hotupdate.md)** | Standalone Build Center, Desktop/Mobile/HarmonyOS NEXT, 13 Mini-Games/`.rpk`, PCK auditor & `HotUpdate` |
 | **09. [FAQ & CLI Command Reference](./doc/en/09_faq_and_cli.md)** | Troubleshooting, `.wasm.br` vs `.pck` size guide & complete `godottsx-cli` reference |
 | **10. [`TS2CPP v2` Class & Cross-Module C++20 Guide](./doc/en/10_ts2cpp_v2_gdclass_guide.md)** | Full `@gdclass` C++20 promotion rules, shuffled bare `ptrcall` slots, `/ORDER` shuffling & audit reports |
+| **11. [Performance Comparison](./doc/en/11_performance_comparison.md)** | Same-machine measurements against GDScript, C# and other Godot scripting options, test method, non-comparable items & reproduction |
 
 ### Companion Sample Projects
 

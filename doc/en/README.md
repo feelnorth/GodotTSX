@@ -35,6 +35,7 @@ flowchart LR
 | **Delivery** | [08. Multi-Platform Packaging, Trimming & Hot-Update](./08_build_and_hotupdate.md) | Standalone Build Center, Desktop/Mobile/HarmonyOS NEXT, Overseas WebGL2 H5 (5 containers), 13 Mini-Games/`.rpk`, PCK & texture auditor, `HotUpdate` |
 | **Reference** | [09. FAQ & CLI Command Reference](./09_faq_and_cli.md) | Troubleshooting common issues, `.wasm.br` vs `.pck` size guide & complete `godottsx-cli` flags reference |
 | **Deep Dive** | [10. `TS2CPP v2` Class & Cross-Module C++20 Guide](./10_ts2cpp_v2_gdclass_guide.md) | `@gdclass` & cross-file helper C++20 machine-code rules, shuffled bare `ptrcall` slots, `/ORDER` shuffling & audit reports |
+| **Reference** | [11. Performance Comparison](./11_performance_comparison.md) | Same-machine interleaved measurements against GDScript, C# and other Godot scripting options, A/A control, times and ratios for 25 scenarios and per-frame callbacks, non-comparable items & reproduction commands |
 
 ---
 

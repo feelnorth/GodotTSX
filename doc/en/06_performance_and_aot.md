@@ -134,13 +134,7 @@ DamageFormula.applyHits(new Float64Array([100, 200]), 50, new Float64Array([20, 
 
 ## 4. Representative Workload Benchmarks
 
-Measured on the same Windows x64 workstation comparing stock **Godot 4.6.2** (`GodotTSX`) against official **Godot 4.6.2 `.NET` (C# RyuJIT)** on equivalent scenes:
-
-| Workload | GodotTSX (TypeScript) | Godot 4.6.2 `.NET` (C#) | Mechanism |
-| :--- | :--- | :--- | :--- |
-| **`Node3D` transform read/write round-trip × 200,000** | `~26.5 ms` | `~29.3 ms` | Local `Vector3` escape elimination + V8 Fast API direct path |
-| **Contiguous struct traversal (10k entities × multi-step)** | `~13.3 ms` (`defineStruct`) | On par with raw `Float32Array` (`~13.4 ms`) | Compile-time cursor inlining, 0 object allocations |
-| **Dense numeric kernels (force fields / bullet stepping)** | Native C++20 machine-code tier | RyuJIT machine-code tier | `*.aot.ts` compiled directly to native binary via `ts2cpp` |
+Measured same-machine timings of GodotTSX against GDScript, C# and other Godot scripting options, with the test method and the items that are not directly comparable, are in [Chapter 11: Performance Comparison](./11_performance_comparison.md).
 
 ---
 
