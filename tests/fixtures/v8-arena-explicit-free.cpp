@@ -46,6 +46,7 @@ struct Id { bool is_valid() const { return true; } };
 enum class V8TypedObjectOwnership { JS_OWNED_OBJECT, ENGINE_OWNED_OBJECT, REF_COUNTED_OBJECT };
 struct V8TypedObjectRecord {
   bool active = true, disposal_in_progress = false, finalization_complete = false;
+  uint16_t active_object_call_pin_count = 0;
   std::atomic<bool> native_destroyed{false};
   V8TypedObjectOwnership ownership = V8TypedObjectOwnership::JS_OWNED_OBJECT;
   struct {
@@ -65,6 +66,7 @@ struct V8TypedObjectArena {
   GodotTSXTypedBindingRegistry *registry = nullptr;
   bool generation_exhausted = false, runtime_epoch_exhausted = false, disposed = false, session_started = true;
   uint32_t arena_runtime_id = 7;
+  uint32_t active_object_call_depth = 0;
   int explicit_dispose_count = 0, destroy_calls = 0, old_error_reads = 0;
   bool destroy_succeeds = true;
   V8TypedObjectRecord *member = nullptr;
@@ -84,6 +86,11 @@ struct V8TypedObjectArena {
   GodotTSXTypedBindingRegistry *binding_registry() const;
   bool allocation_context_valid() const;
   bool record_context_valid(uint32_t, uint32_t) const;
+  static bool has_any_active_object_calls_fast() noexcept { return false; }
+  bool is_validated_receiver_busy_in_active_object_call(
+      V8TypedObjectRecord *, uint32_t, uint32_t, V8TypedCallbackAddressProof * = nullptr) const noexcept {
+    return false;
+  }
   V8ImmediateDisposalResult dispose_validated_receiver(V8TypedObjectRecord *, uint32_t, uint32_t
 #if GODOTTSX_NATIVE_CALL_SPEED
       , V8TypedCallbackAddressProof *, const v8::FunctionCallbackInfo<v8::Value> *

@@ -487,6 +487,19 @@ uint8_t call_fixed_vararg_string_name(
 
 namespace godottsx_public_typed {
 
+#if defined(_MSC_VER)
+#pragma code_seg(push, ".text$zz")
+#endif
+const void *extract_ptrcall_binding(
+    GodotTSXEngineMethodHandleV1 method_handle) {
+  if (method_handle == nullptr) return nullptr;
+  return static_cast<const void *>(
+      static_cast<const PublicMethod *>(method_handle)->binding);
+}
+#if defined(_MSC_VER)
+#pragma code_seg(pop)
+#endif
+
 uint8_t call_raw_ptrcall(
     GodotTSXEngineMethodHandleV1 method_handle,
     GodotTSXEngineObjectPtrV1 object,

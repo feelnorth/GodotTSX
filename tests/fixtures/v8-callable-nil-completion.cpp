@@ -15,6 +15,9 @@
 #ifndef _FORCE_INLINE_
 #define _FORCE_INLINE_ inline
 #endif
+#ifndef _NO_INLINE_
+#define _NO_INLINE_
+#endif
 struct Counts { int nil=0,copy=0,move=0,destroy=0,type=0,convert=0; bool operator==(const Counts&) const = default; };
 Counts counts;
 std::vector<std::string> events;

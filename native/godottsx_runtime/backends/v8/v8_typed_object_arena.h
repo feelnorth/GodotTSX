@@ -2163,11 +2163,16 @@ _FORCE_INLINE_ bool V8TypedObjectArena::resolve_record_pointer_after_callback_va
       candidate == nullptr || generation_exhausted ||
       captured_epoch != arena_runtime_id || captured_generation == 0 ||
       captured_generation > kV8TypedReceiverTokenMaxValue ||
-      address_proof == nullptr || proof_index >= 32 ||
-      !address_proof->has(proof_index))) {
+      address_proof == nullptr || proof_index >= 32)) {
     return resolve_record_pointer_after_callback_validation(
         candidate, captured_epoch, captured_generation, out,
         address_proof, proof_index, out_turn_pinned);
+  }
+  if (!address_proof->has(proof_index)) {
+    address_proof->mask |= (uint32_t(1) << proof_index);
+#if GODOTTSX_ENABLE_TEST_PROBES
+    callback_index_address_proof_count += 1;
+#endif
   }
 #if GODOTTSX_ENABLE_TEST_PROBES
   callback_address_reuse_count += 1;

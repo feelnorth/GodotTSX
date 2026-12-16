@@ -20,6 +20,8 @@ const GodotTSXEngineTypedHostV1 *godottsx_public_typed_api();
 const GodotTSXObjectHostV1 *godottsx_public_object_api();
 #if GODOTTSX_PUBLIC_GDEXTENSION
 namespace godottsx_public_typed {
+const void *extract_ptrcall_binding(
+    GodotTSXEngineMethodHandleV1 method_handle);
 // The ABI table and the built-in raw client use the same provider operations.
 uint8_t call_raw_ptrcall(
     GodotTSXEngineMethodHandleV1 method_handle,

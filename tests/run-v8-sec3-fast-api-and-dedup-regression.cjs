@@ -110,6 +110,18 @@ function coldGetRngState(r) { return r.state; }
 function coldSetRngState(r, s) { r.state = s; }
 function coldGetRngSeed(r) { return r.seed; }
 function coldSetRngSeed(r, s) { r.seed = s; }
+// P2-4 audited read-only getter categories (Object, RefCounted, Node, CanvasItem, Node2D, Node3D)
+function coldObjIsBlockingSignals(o) { return o.isBlockingSignals(); }
+function coldObjIsQueuedForDeletion(o) { return o.isQueuedForDeletion(); }
+function coldRefGetReferenceCount(r) { return r.getReferenceCount(); }
+function coldNodeIsInsideTree(n) { return n.isInsideTree(); }
+function coldNodeIsNodeReady(n) { return n.isNodeReady(); }
+function coldNodeGetIndex(n) { return n.getIndex(); }
+function coldCanvasIsVisible(c) { return c.isVisible(); }
+function coldCanvasGetZIndex2(c) { return c.getZIndex2(); }
+function coldNode2dGetRotation2(n) { return n.getRotation2(); }
+function coldNode2dGetSkew2(n) { return n.getSkew2(); }
+function coldNode3dIsVisible(n) { return n.isVisible(); }
 
 function warmedGetChildCount(n) { return n.getChildCount(); }
 function warmedIsVisibleInTree(n) { return n.isVisibleInTree(); }
@@ -134,6 +146,18 @@ function warmedGetRngState(r) { return r.state; }
 function warmedSetRngState(r, s) { r.state = s; }
 function warmedGetRngSeed(r) { return r.seed; }
 function warmedSetRngSeed(r, s) { r.seed = s; }
+// P2-4 audited read-only getter categories (Object, RefCounted, Node, CanvasItem, Node2D, Node3D)
+function warmedObjIsBlockingSignals(o) { return o.isBlockingSignals(); }
+function warmedObjIsQueuedForDeletion(o) { return o.isQueuedForDeletion(); }
+function warmedRefGetReferenceCount(r) { return r.getReferenceCount(); }
+function warmedNodeIsInsideTree(n) { return n.isInsideTree(); }
+function warmedNodeIsNodeReady(n) { return n.isNodeReady(); }
+function warmedNodeGetIndex(n) { return n.getIndex(); }
+function warmedCanvasIsVisible(c) { return c.isVisible(); }
+function warmedCanvasGetZIndex2(c) { return c.getZIndex2(); }
+function warmedNode2dGetRotation2(n) { return n.getRotation2(); }
+function warmedNode2dGetSkew2(n) { return n.getSkew2(); }
+function warmedNode3dIsVisible(n) { return n.isVisible(); }
 
 class ReentrantTarget extends GodotBehaviour {
   _process(_delta) {
@@ -358,8 +382,13 @@ function runTwoTierChecks(mainNode, childScene) {
   disposedN3d.free();
   const disposedChild = new sdk.Node3D();
   disposedChild.free();
+  const disposedN2d = new sdk.Node2D();
+  disposedN2d.free();
   const forgedN3d = Object.create(n3d);
   const forgedCam = Object.create(cam);
+  n2d.zIndex = 11;
+  n2d.rotation = 0.25;
+  n2d.skew = 0.125;
 
   const bigState = 9007199254740993n; // 2^53 + 1 (not exactly representable as IEEE-754 double!)
   const bigSeed = 9007199254740995n;  // 2^53 + 3
@@ -458,6 +487,34 @@ function runTwoTierChecks(mainNode, childScene) {
     propBoolSetCrossClass: captureOutcome(() => Reflect.set(Object.getPrototypeOf(n3d), "visible", true, plainNode)),
     propEnumGetCrossClass: captureOutcome(() => Reflect.get(Object.getPrototypeOf(n3d), "processMode", resObj)),
     propFloatGetForged: captureOutcome(() => coldGetCameraFov(forgedCam)),
+
+    // 5. P2-4 audited read-only getter whitelist (all 6 categories: Object, RefCounted, Node, CanvasItem, Node2D, Node3D)
+    p2ObjBlockingValid: captureOutcome(() => coldObjIsBlockingSignals(n3d)),
+    p2ObjBlockingDisposed: captureOutcome(() => coldObjIsBlockingSignals(disposedN3d)),
+    p2ObjQueuedValid: captureOutcome(() => coldObjIsQueuedForDeletion(n3d)),
+    p2ObjQueuedDisposed: captureOutcome(() => coldObjIsQueuedForDeletion(disposedN3d)),
+    p2RefCountValid: captureOutcome(() => coldRefGetReferenceCount(resObj)),
+    p2RefCountCrossClass: captureOutcome(() => coldRefGetReferenceCount(n3d)),
+    p2NodeInsideTreeValid: captureOutcome(() => coldNodeIsInsideTree(n3d)),
+    p2NodeInsideTreeDisposed: captureOutcome(() => coldNodeIsInsideTree(disposedN3d)),
+    p2NodeReadyValid: captureOutcome(() => coldNodeIsNodeReady(n3d)),
+    p2NodeReadyDisposed: captureOutcome(() => coldNodeIsNodeReady(disposedN3d)),
+    p2NodeIndexValid: captureOutcome(() => coldNodeGetIndex(n3d)),
+    p2NodeIndexCrossClass: captureOutcome(() => coldNodeGetIndex(resObj)),
+    p2CanvasVisibleValid: captureOutcome(() => coldCanvasIsVisible(n2d)),
+    p2CanvasVisibleDisposed: captureOutcome(() => coldCanvasIsVisible(disposedN2d)),
+    p2CanvasVisibleCrossClass: captureOutcome(() => coldCanvasIsVisible(plainNode)),
+    p2CanvasZIndexValid: captureOutcome(() => coldCanvasGetZIndex2(n2d)),
+    p2CanvasZIndexDisposed: captureOutcome(() => coldCanvasGetZIndex2(disposedN2d)),
+    p2CanvasZIndexCrossClass: captureOutcome(() => coldCanvasGetZIndex2(plainNode)),
+    p2Node2dRotValid: captureOutcome(() => coldNode2dGetRotation2(n2d)),
+    p2Node2dRotDisposed: captureOutcome(() => coldNode2dGetRotation2(disposedN2d)),
+    p2Node2dRotCrossClass: captureOutcome(() => Reflect.apply(Object.getPrototypeOf(n2d).getRotation2, n3d, [])),
+    p2Node2dSkewValid: captureOutcome(() => coldNode2dGetSkew2(n2d)),
+    p2Node2dSkewDisposed: captureOutcome(() => coldNode2dGetSkew2(disposedN2d)),
+    p2Node3dVisibleValid: captureOutcome(() => coldNode3dIsVisible(n3d)),
+    p2Node3dVisibleDisposed: captureOutcome(() => coldNode3dIsVisible(disposedN3d)),
+    p2Node3dVisibleCrossClass: captureOutcome(() => coldNode3dIsVisible(plainNode)),
   };
 
   // --- A2. Capture COLD required-Object re-entrancy outcomes BEFORE warming up hot Fast API wrappers ---
@@ -509,6 +566,17 @@ function runTwoTierChecks(mainNode, childScene) {
     const sd = warmedGetRngSeed(rng);
     if (st === bigState) hotSink += 1;
     if (sd === bigSeed) hotSink += 1;
+    hotSink += warmedObjIsBlockingSignals(n3d) ? 1 : 0;
+    hotSink += warmedObjIsQueuedForDeletion(n3d) ? 1 : 0;
+    hotSink += Number(warmedRefGetReferenceCount(resObj));
+    hotSink += warmedNodeIsInsideTree(n3d) ? 1 : 0;
+    hotSink += warmedNodeIsNodeReady(n3d) ? 1 : 0;
+    hotSink += Number(warmedNodeGetIndex(n3d));
+    hotSink += warmedCanvasIsVisible(n2d) ? 1 : 0;
+    hotSink += Number(warmedCanvasGetZIndex2(n2d));
+    hotSink += Number(warmedNode2dGetRotation2(n2d));
+    hotSink += Number(warmedNode2dGetSkew2(n2d));
+    hotSink += warmedNode3dIsVisible(n3d) ? 1 : 0;
   }
   reparentTargetA.free();
   reparentTargetB.free();
@@ -619,6 +687,28 @@ function runTwoTierChecks(mainNode, childScene) {
     propUint64SetUnsafeNum: captureOutcome(() => warmedSetRngState(rng, 9007199254740992)),
     propUint64SetHugeBigInt: captureOutcome(() => warmedSetRngState(rng, 1n << 70n)),
 
+    // Same-Map P2-4 audited read-only getter checks (before cross-Map checks!)
+    p2ObjBlockingValid: captureOutcome(() => warmedObjIsBlockingSignals(n3d)),
+    p2ObjBlockingDisposed: captureOutcome(() => warmedObjIsBlockingSignals(disposedN3d)),
+    p2ObjQueuedValid: captureOutcome(() => warmedObjIsQueuedForDeletion(n3d)),
+    p2ObjQueuedDisposed: captureOutcome(() => warmedObjIsQueuedForDeletion(disposedN3d)),
+    p2RefCountValid: captureOutcome(() => warmedRefGetReferenceCount(resObj)),
+    p2NodeInsideTreeValid: captureOutcome(() => warmedNodeIsInsideTree(n3d)),
+    p2NodeInsideTreeDisposed: captureOutcome(() => warmedNodeIsInsideTree(disposedN3d)),
+    p2NodeReadyValid: captureOutcome(() => warmedNodeIsNodeReady(n3d)),
+    p2NodeReadyDisposed: captureOutcome(() => warmedNodeIsNodeReady(disposedN3d)),
+    p2NodeIndexValid: captureOutcome(() => warmedNodeGetIndex(n3d)),
+    p2CanvasVisibleValid: captureOutcome(() => warmedCanvasIsVisible(n2d)),
+    p2CanvasVisibleDisposed: captureOutcome(() => warmedCanvasIsVisible(disposedN2d)),
+    p2CanvasZIndexValid: captureOutcome(() => warmedCanvasGetZIndex2(n2d)),
+    p2CanvasZIndexDisposed: captureOutcome(() => warmedCanvasGetZIndex2(disposedN2d)),
+    p2Node2dRotValid: captureOutcome(() => warmedNode2dGetRotation2(n2d)),
+    p2Node2dRotDisposed: captureOutcome(() => warmedNode2dGetRotation2(disposedN2d)),
+    p2Node2dSkewValid: captureOutcome(() => warmedNode2dGetSkew2(n2d)),
+    p2Node2dSkewDisposed: captureOutcome(() => warmedNode2dGetSkew2(disposedN2d)),
+    p2Node3dVisibleValid: captureOutcome(() => warmedNode3dIsVisible(n3d)),
+    p2Node3dVisibleDisposed: captureOutcome(() => warmedNode3dIsVisible(disposedN3d)),
+
     // Now run cross-Map / forged / plainObj receiver checks
     setProcessForged: captureOutcome(() => warmedSetProcess(forgedN3d, true)),
     setProcessPlainObj: captureOutcome(() => warmedSetProcess({}, true)),
@@ -641,6 +731,12 @@ function runTwoTierChecks(mainNode, childScene) {
     propBoolSetCrossClass: captureOutcome(() => Reflect.set(Object.getPrototypeOf(n3d), "visible", true, plainNode)),
     propEnumGetCrossClass: captureOutcome(() => Reflect.get(Object.getPrototypeOf(n3d), "processMode", resObj)),
     propFloatGetForged: captureOutcome(() => warmedGetCameraFov(forgedCam)),
+    p2RefCountCrossClass: captureOutcome(() => warmedRefGetReferenceCount(n3d)),
+    p2NodeIndexCrossClass: captureOutcome(() => warmedNodeGetIndex(resObj)),
+    p2CanvasVisibleCrossClass: captureOutcome(() => warmedCanvasIsVisible(plainNode)),
+    p2CanvasZIndexCrossClass: captureOutcome(() => warmedCanvasGetZIndex2(plainNode)),
+    p2Node2dRotCrossClass: captureOutcome(() => Reflect.apply(Object.getPrototypeOf(n2d).getRotation2, n3d, [])),
+    p2Node3dVisibleCrossClass: captureOutcome(() => warmedNode3dIsVisible(plainNode)),
   };
 
   for (const key of Object.keys(coldCases)) {

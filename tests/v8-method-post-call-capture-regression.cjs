@@ -11,7 +11,7 @@ const captures={
 };
 function verify(source) {
  const count = (source.match(/fused_scope != nullptr \? fused_scope->context\(\) : nullptr/g) || []).length;
- assert.equal(count, 7);
+ assert.equal(count, 8);
  for (const [name, capture] of Object.entries(captures)) {
    const definition = take(source, (name === "direct_v8_typed_method_to_native" ? "bool " : name === "try_v8_direct_required_object_method" ? "V8DirectRequiredObjectDispatchResult " : "void ") + name + "(");
    assert.equal(definition.split(capture + "(ScopedV8FusedPostCallContext *fused_scope)").length, 2, name);

@@ -44,6 +44,17 @@ GodotTSXEngineMethodHandleV1 godottsx_resolve_engine_typed_method_descriptor(
     const char *method_name,
     uint32_t method_hash,
     const GodotTSXEngineTypedMethodDescriptorV1 &descriptor);
+const void *godottsx_pre_resolve_v8_fast_ptrcall_target(
+    const char *class_name,
+    const char *method_name,
+    uint32_t method_hash,
+    GodotTSXEngineTypedSignatureV1 signature);
+const void *godottsx_pre_resolve_v8_fast_ptrcall_descriptor(
+    const char *class_name,
+    const char *method_name,
+    uint32_t method_hash,
+    const GodotTSXEngineTypedMethodDescriptorV1 &descriptor);
+void godottsx_note_v8_fast_ptrcall_success();
 
 bool godottsx_call_engine_typed_bool_arg_void(
     GodotTSXEngineMethodHandleV1 method,

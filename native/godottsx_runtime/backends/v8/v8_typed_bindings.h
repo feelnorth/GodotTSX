@@ -102,19 +102,32 @@ void dispatch_v8_generated_required_object_method(
     uint32_t declaring_class_id,
     GodotTSXTypedDirectObjectMethodThunk direct_thunk,
     V8RequiredObjectPostCallStatePolicy post_call_policy =
-        V8RequiredObjectPostCallStatePolicy::NONE);
+        V8RequiredObjectPostCallStatePolicy::NONE,
+    v8::Isolate *isolate = nullptr);
 bool dispatch_v8_generated_zero_arg_bool_method(
     v8::Local<v8::Object> receiver,
     uint32_t declaring_class_id,
-    GodotTSXTypedDirectBoolScalarThunk direct_thunk);
+    GodotTSXTypedDirectBoolScalarThunk direct_thunk,
+    v8::Isolate *isolate = nullptr,
+    const void *pre_resolved_ptrcall = nullptr,
+    const void *const *default_arguments = nullptr,
+    bool audited_effect_free_getter = false);
 int64_t dispatch_v8_generated_zero_arg_int_method(
     v8::Local<v8::Object> receiver,
     uint32_t declaring_class_id,
-    GodotTSXTypedDirectIntScalarThunk direct_thunk);
+    GodotTSXTypedDirectIntScalarThunk direct_thunk,
+    v8::Isolate *isolate = nullptr,
+    const void *pre_resolved_ptrcall = nullptr,
+    const void *const *default_arguments = nullptr,
+    bool audited_effect_free_getter = false);
 double dispatch_v8_generated_zero_arg_float_method(
     v8::Local<v8::Object> receiver,
     uint32_t declaring_class_id,
-    GodotTSXTypedDirectFloatScalarThunk direct_thunk);
+    GodotTSXTypedDirectFloatScalarThunk direct_thunk,
+    v8::Isolate *isolate = nullptr,
+    const void *pre_resolved_ptrcall = nullptr,
+    const void *const *default_arguments = nullptr,
+    bool audited_effect_free_getter = false);
 #if GODOTTSX_NATIVE_CALL_SPEED
 void dispatch_v8_generated_zero_arg_bool_callback(
     const v8::FunctionCallbackInfo<v8::Value> &args,
@@ -136,17 +149,21 @@ void dispatch_v8_generated_bool_arg_void_method(
     v8::Local<v8::Object> receiver,
     v8::Local<v8::Value> js_value,
     uint32_t declaring_class_id,
-    GodotTSXTypedDirectBoolArgVoidMethodThunk direct_thunk);
+    GodotTSXTypedDirectBoolArgVoidMethodThunk direct_thunk,
+    v8::Isolate *isolate = nullptr,
+    const void *pre_resolved_ptrcall = nullptr);
 void dispatch_v8_generated_int_arg_void_method(
     v8::Local<v8::Object> receiver,
     int64_t value,
     uint32_t declaring_class_id,
-    GodotTSXTypedDirectIntArgVoidMethodThunk direct_thunk);
+    GodotTSXTypedDirectIntArgVoidMethodThunk direct_thunk,
+    v8::Isolate *isolate = nullptr);
 void dispatch_v8_generated_float_arg_void_method(
     v8::Local<v8::Object> receiver,
     double value,
     uint32_t declaring_class_id,
-    GodotTSXTypedDirectFloatArgVoidMethodThunk direct_thunk);
+    GodotTSXTypedDirectFloatArgVoidMethodThunk direct_thunk,
+    v8::Isolate *isolate = nullptr);
 void dispatch_v8_generated_fixed_vararg_string_name_void_method(
     const v8::FunctionCallbackInfo<v8::Value> &args,
     uint32_t declaring_class_id,
@@ -159,22 +176,26 @@ void dispatch_v8_generated_raw_args_void_method(
     v8::Local<v8::Object> receiver,
     const void **arguments,
     uint32_t declaring_class_id,
-    GodotTSXTypedDirectRawArgsVoidMethodThunk direct_thunk);
+    GodotTSXTypedDirectRawArgsVoidMethodThunk direct_thunk,
+    v8::Isolate *isolate = nullptr);
 bool dispatch_v8_generated_raw_args_bool_method(
     v8::Local<v8::Object> receiver,
     const void **arguments,
     uint32_t declaring_class_id,
-    GodotTSXTypedDirectRawArgsScalarMethodThunk direct_thunk);
+    GodotTSXTypedDirectRawArgsScalarMethodThunk direct_thunk,
+    v8::Isolate *isolate = nullptr);
 int64_t dispatch_v8_generated_raw_args_int_method(
     v8::Local<v8::Object> receiver,
     const void **arguments,
     uint32_t declaring_class_id,
-    GodotTSXTypedDirectRawArgsScalarMethodThunk direct_thunk);
+    GodotTSXTypedDirectRawArgsScalarMethodThunk direct_thunk,
+    v8::Isolate *isolate = nullptr);
 double dispatch_v8_generated_raw_args_float_method(
     v8::Local<v8::Object> receiver,
     const void **arguments,
     uint32_t declaring_class_id,
-    GodotTSXTypedDirectRawArgsScalarMethodThunk direct_thunk);
+    GodotTSXTypedDirectRawArgsScalarMethodThunk direct_thunk,
+    v8::Isolate *isolate = nullptr);
 
 bool dispatch_v8_generated_scalar_bool_property_get(
     v8::Local<v8::Object> receiver,

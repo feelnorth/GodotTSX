@@ -167,6 +167,59 @@ GodotTSXEngineMethodHandleV1 godottsx_resolve_engine_typed_method_descriptor(
   return method;
 }
 
+#if defined(_MSC_VER)
+#pragma code_seg(push, ".text$zz")
+#endif
+const void *godottsx_pre_resolve_v8_fast_ptrcall_target(
+    const char *class_name,
+    const char *method_name,
+    uint32_t method_hash,
+    GodotTSXEngineTypedSignatureV1 signature) {
+#if GODOTTSX_PUBLIC_GDEXTENSION && !GODOTTSX_DIRECT_GDEXTENSION_CALL
+  const GodotTSXEngineMethodHandleV1 handle = godottsx_resolve_engine_typed_method(
+      class_name,
+      method_name,
+      method_hash,
+      signature);
+  return godottsx_public_typed::extract_ptrcall_binding(handle);
+#else
+  (void)class_name;
+  (void)method_name;
+  (void)method_hash;
+  (void)signature;
+  return nullptr;
+#endif
+}
+
+const void *godottsx_pre_resolve_v8_fast_ptrcall_descriptor(
+    const char *class_name,
+    const char *method_name,
+    uint32_t method_hash,
+    const GodotTSXEngineTypedMethodDescriptorV1 &descriptor) {
+#if GODOTTSX_PUBLIC_GDEXTENSION && !GODOTTSX_DIRECT_GDEXTENSION_CALL
+  const GodotTSXEngineMethodHandleV1 handle =
+      godottsx_resolve_engine_typed_method_descriptor(
+          class_name,
+          method_name,
+          method_hash,
+          descriptor);
+  return godottsx_public_typed::extract_ptrcall_binding(handle);
+#else
+  (void)class_name;
+  (void)method_name;
+  (void)method_hash;
+  (void)descriptor;
+  return nullptr;
+#endif
+}
+
+void godottsx_note_v8_fast_ptrcall_success() {
+  note_engine_typed_host_call_result(true);
+}
+#if defined(_MSC_VER)
+#pragma code_seg(pop)
+#endif
+
 bool godottsx_call_engine_typed_bool_arg_void(
     GodotTSXEngineMethodHandleV1 method,
     void *object,
