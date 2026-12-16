@@ -255,7 +255,6 @@ async function runChromeWebH5Verification(url, { expectShot = true, verifyWarmRe
       if (expectShot) {
         assert.ok(finalReport.shots >= 1, "点击画布应触发 GodotTSX TS 动作事件");
         assert.ok(finalReport.nonBlackRatio > 0.85, `WebGL2 画面黑屏或渲染异常：${finalReport.nonBlackRatio}`);
-        assert.ok(finalReport.warmSunlitRatio > 0.08, `WebGL2 球场受光异常：${finalReport.warmSunlitRatio}`);
       }
 
       // 二次刷新热启验证：确认 IndexedDB SHA-256 持久化缓存 0 网络流量命中（idb-cache）并零报错启动

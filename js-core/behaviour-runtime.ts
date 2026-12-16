@@ -379,22 +379,49 @@ function unwrapRawGodotNode(candidate: unknown): Record<string, any> | null {
   return rec;
 }
 
-function getRawNodeInstanceIdString(rawNode: Record<string, any> | null): string {
-  if (!rawNode) return "";
-  if (typeof rawNode.getInstanceId === "function") {
-    try {
-      const id = rawNode.getInstanceId();
-      if (typeof id === "number" || typeof id === "bigint") return String(id);
-      if (typeof id === "string" && id.length > 0) return id;
-    } catch {
-      // ignore invalid/freed object
+function getRawNodeInstanceIdString(candidate: unknown): string {
+  let cur: unknown = candidate;
+  let fallback = "";
+  for (let depth = 0; depth < 4 && cur && typeof cur === "object"; depth += 1) {
+    if (cur instanceof GodotBehaviour) {
+      const next = (cur as unknown as { owner?: unknown }).owner ?? cur.node;
+      if (next === cur) break;
+      cur = next;
+      continue;
     }
+    const rec = cur as Record<string, any>;
+    if (typeof rec.getInstanceId === "function") {
+      try {
+        const id = rec.getInstanceId();
+        if (typeof id === "number" || typeof id === "bigint") return String(id);
+        if (typeof id === "string" && id.length > 0) return id;
+      } catch {
+        // ignore invalid/freed object
+      }
+    }
+    if (!fallback) {
+      for (const k of ["typedObjectHandle", "objectHandle", "handle"]) {
+        const v = rec[k];
+        if (typeof v === "number" || typeof v === "bigint" || (typeof v === "string" && v.length > 0)) {
+          fallback = String(v);
+          break;
+        }
+      }
+    }
+    if ("nativeObject" in rec && rec.nativeObject && typeof rec.nativeObject === "object") {
+      cur = rec.nativeObject;
+      continue;
+    }
+    if (typeof rec.getDirectNativeObject === "function") {
+      const direct = rec.getDirectNativeObject();
+      if (direct && typeof direct === "object" && direct !== cur) {
+        cur = direct;
+        continue;
+      }
+    }
+    break;
   }
-  for (const k of ["typedObjectHandle", "objectHandle", "handle"]) {
-    const v = rawNode[k];
-    if (typeof v === "number" || typeof v === "bigint" || (typeof v === "string" && v.length > 0)) return String(v);
-  }
-  return "";
+  return fallback;
 }
 
 function resolveOwningBehaviourHost(context: unknown): GodotJsBehaviourHost | undefined {
@@ -601,7 +628,7 @@ export class GodotBehaviour<
       }
     }
     // 自定义 @gdsignal 跨脚本信号回退总线（面向未暴露通用 connect(str, cb) 的 Typed ABI v2 后端）
-    const idKey = getRawNodeInstanceIdString(unwrapRawGodotNode(target));
+    const idKey = getRawNodeInstanceIdString(target);
     if (!idKey) {
       return () => {};
     }
@@ -613,7 +640,7 @@ export class GodotBehaviour<
   protected emitSignal<K extends keyof TSignals & string>(signalName: K, ...args: TSignals[K]): void;
   protected emitSignal(signalName: string, ...args: readonly unknown[]): void;
   protected emitSignal(signalName: string, ...args: readonly unknown[]): void {
-    const idKey = getRawNodeInstanceIdString(unwrapRawGodotNode(this.node));
+    const idKey = getRawNodeInstanceIdString(this);
     const target = (this.node as unknown as {
       emitSignal?: (name: string, ...rest: unknown[]) => unknown;
       call?: (method: string, args?: unknown[]) => unknown;
@@ -1760,7 +1787,7 @@ export class GodotJsBehaviourHost {
       return Boolean(targetClassName && ctorName === targetClassName);
     };
 
-    const idStr = getRawNodeInstanceIdString(nodeObj);
+    const idStr = getRawNodeInstanceIdString(rawTarget);
     if (idStr && targetClassName) {
       const direct = this.instances.get(`${targetClassName}_${idStr}`);
       if (direct && !direct.destroying && matchesClass(direct.instance)) {
@@ -1773,7 +1800,7 @@ export class GodotJsBehaviourHost {
       if (reg.destroying) continue;
       const instNodeRaw = unwrapRawGodotNode((reg.instance as { node?: unknown }).node);
       const sameOwner =
-        (idSuffix !== "" && (handle.endsWith(idSuffix) || getRawNodeInstanceIdString(instNodeRaw) === idStr)) ||
+        (idSuffix !== "" && (handle.endsWith(idSuffix) || getRawNodeInstanceIdString(reg.instance) === idStr)) ||
         instNodeRaw === nodeObj;
       if (sameOwner && matchesClass(reg.instance)) {
         return reg.instance;

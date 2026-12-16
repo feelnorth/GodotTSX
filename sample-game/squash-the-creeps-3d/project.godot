@@ -24,7 +24,7 @@ MusicPlayer="*res://MusicPlayer.tscn"
 [display]
 
 window/stretch/mode="canvas_items"
-window/stretch/aspect="expand"
+window/stretch/aspect="keep"
 
 [filesystem]
 

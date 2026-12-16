@@ -551,6 +551,7 @@
     const entry = {
       handle,
       instance,
+      record,
       updateFn,
       updateZeroArg: Boolean(updateFn && updateFn.length === 0),
       physicsFn,
@@ -593,19 +594,32 @@
     if (!entry) {
       return 0;
     }
+    if (entry.record && entry.record.destroying) {
+      return 1;
+    }
     let op = null;
-    if (methodId === 2) {
-      if (!entry.updateFn) {
-        return 1;
+    try {
+      if (methodId === 2) {
+        if (!entry.updateFn) {
+          return 1;
+        }
+        op = entry.updateZeroArg ? entry.updateFn.call(entry.instance) : entry.updateFn.call(entry.instance, delta);
+      } else if (methodId === 3) {
+        if (!entry.physicsFn) {
+          return 1;
+        }
+        op = entry.physicsZeroArg ? entry.physicsFn.call(entry.instance) : entry.physicsFn.call(entry.instance, delta);
+      } else {
+        return 0;
       }
-      op = entry.updateZeroArg ? entry.updateFn.call(entry.instance) : entry.updateFn.call(entry.instance, delta);
-    } else if (methodId === 3) {
-      if (!entry.physicsFn) {
-        return 1;
-      }
-      op = entry.physicsZeroArg ? entry.physicsFn.call(entry.instance) : entry.physicsFn.call(entry.instance, delta);
-    } else {
-      return 0;
+    } catch (error) {
+      emitRuntimeLog("error", "minigame-ts-behaviour-error", {
+        eventType: methodId === 3 ? "godot.behaviour.physics_update" : "godot.behaviour.update",
+        handle: entry.handle,
+        message: error && error.message ? String(error.message) : String(error || ""),
+        stack: error && error.stack ? String(error.stack) : "",
+      });
+      return 1;
     }
     if (op && typeof op.then === "function") {
       op.catch(onAsyncBehaviourError);
@@ -613,7 +627,7 @@
     return 1;
   });
 
-  function buildDirectSlotEntry(handle, instance) {
+  function buildDirectSlotEntry(handle, instance, record) {
     const updateFn = instance[gdclassHooks.update[0]];
     const physicsFn = instance[gdclassHooks.physics_update[0]];
     if (typeof physicsFn === "function") {
@@ -622,6 +636,7 @@
     return {
       handle,
       instance,
+      record: record || null,
       updateFn,
       updateZeroArg: Boolean(updateFn && updateFn.length === 0),
       physicsFn,
@@ -661,7 +676,7 @@
         }
         const record = activeBehaviourHost.instances && activeBehaviourHost.instances.get(handle);
         directSlotHandles[idx] = handle;
-        directSlotEntries[idx] = record && record.instance ? buildDirectSlotEntry(handle, record.instance) : null;
+        directSlotEntries[idx] = record && record.instance ? buildDirectSlotEntry(handle, record.instance, record) : null;
         const startOp = activeBehaviourHost.dispatchVerifiedNativeLifecycle(activeBehaviourHost.instances, handle, 1, 0);
         if (startOp && typeof startOp.then === "function") {
           startOp.catch(onAsyncBehaviourError);
@@ -679,7 +694,7 @@
         }
         const record = activeBehaviourHost.instances && activeBehaviourHost.instances.get(handle);
         directSlotHandles[idx] = handle;
-        directSlotEntries[idx] = record && record.instance ? buildDirectSlotEntry(handle, record.instance) : null;
+        directSlotEntries[idx] = record && record.instance ? buildDirectSlotEntry(handle, record.instance, record) : null;
         return 1;
       }
       return 0;
@@ -692,6 +707,7 @@
       return 0;
     }
     const handle = directSlotHandles[idx];
+    directSlotEntries[idx] = null;
     if (!handle) {
       return 0;
     }
@@ -715,6 +731,7 @@
       return 0;
     }
     const handle = directSlotHandles[idx];
+    directSlotEntries[idx] = null;
     if (!handle) {
       return 0;
     }
@@ -896,7 +913,14 @@
       }
       return mapped;
     }
-    const typedObjectHandle = value.typedObjectHandle;
+    let typedObjectHandle = value.typedObjectHandle;
+    if (typeof value.typedObjectHandleLo === "number" && typeof value.typedObjectHandleHi === "number") {
+      const lo = value.typedObjectHandleLo >>> 0;
+      const hi = value.typedObjectHandleHi >>> 0;
+      typedObjectHandle = hi <= 0x1fffff
+        ? (hi * 4294967296 + lo)
+        : (typeof BigInt === "function" ? ((BigInt(hi) << 32n) | BigInt(lo)) : (hi * 4294967296 + lo));
+    }
     const typedClassId = value.typedClassId;
     if (
       (value.__godottsxBackendTypedObjectRef === true || value.__godotType === "ObjectRef") &&

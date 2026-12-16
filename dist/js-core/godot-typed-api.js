@@ -736,11 +736,19 @@ export function wrapTypedGodotObject(ctor, value) {
         }
     }
     const runtimeCtor = ctor;
+    if (value === null || value === undefined) {
+        return null;
+    }
     if (value instanceof runtimeCtor) {
         return value;
     }
     if (isNativeTypedGodotObject(value)) {
-        return constructTypedGodotObject(ctor, value);
+        const resolver = globalThis.__godottsxResolveTypedClassCtor;
+        const actualClassId = Number(value.classId) >>> 0;
+        const targetCtor = actualClassId > 0 && typeof resolver === "function"
+            ? resolver(actualClassId, ctor)
+            : ctor;
+        return constructTypedGodotObject(targetCtor, value);
     }
     throw new Error(`JSB_TYPE_MISMATCH: typed result cannot be wrapped as class ${ctor.typedClassId}.`);
 }
