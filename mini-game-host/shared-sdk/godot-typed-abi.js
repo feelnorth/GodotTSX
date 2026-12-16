@@ -2252,7 +2252,11 @@ function decodeCallResponseValue(bridge, native, responsePointer, responseSize) 
   }
   const status = view.getInt32(responsePointer + 8, true);
   if (status !== 0) {
-    throw new Error(`JSB_TYPED_ABI_NATIVE_ERROR: response status ${status}, error ${view.getUint32(responsePointer + 12, true)}.`);
+    const errCode = view.getUint32(responsePointer + 12, true);
+    if (status === -13 || errCode === 2) {
+      throw new Error(`JSB_OBJECT_DISPOSED: JSB_TYPED_ABI_NATIVE_ERROR: response status ${status}, error ${errCode} (native object handle has been released or disposed).`);
+    }
+    throw new Error(`JSB_TYPED_ABI_NATIVE_ERROR: response status ${status}, error ${errCode}.`);
   }
   const valueOffset = view.getUint32(responsePointer + 16, true);
   const bytesWritten = view.getUint32(responsePointer + 28, true);
@@ -2301,7 +2305,11 @@ function readResponseHeader(view, responsePointer, responseSize) {
   }
   const status = view.getInt32(responsePointer + 8, true);
   if (status !== 0) {
-    throw new Error(`JSB_TYPED_ABI_NATIVE_ERROR: response status ${status}, error ${view.getUint32(responsePointer + 12, true)}.`);
+    const errCode = view.getUint32(responsePointer + 12, true);
+    if (status === -13 || errCode === 2) {
+      throw new Error(`JSB_OBJECT_DISPOSED: JSB_TYPED_ABI_NATIVE_ERROR: response status ${status}, error ${errCode} (native object handle has been released or disposed).`);
+    }
+    throw new Error(`JSB_TYPED_ABI_NATIVE_ERROR: response status ${status}, error ${errCode}.`);
   }
   const result = {
     valueOffset: view.getUint32(responsePointer + 16, true),
@@ -2483,6 +2491,9 @@ function assertConstructibleObject(objectModel, classId, className) {
 
 function assertNativeStatus(status, operation) {
   const numeric = Number(status);
+  if (numeric === -13) {
+    throw new Error(`JSB_OBJECT_DISPOSED: JSB_TYPED_ABI_NATIVE_ERROR: ${operation} targeted an already released or disposed native object handle (${numeric}).`);
+  }
   if (numeric !== 0) throw new Error(`JSB_TYPED_ABI_NATIVE_ERROR: ${operation} returned ${numeric}.`);
 }
 

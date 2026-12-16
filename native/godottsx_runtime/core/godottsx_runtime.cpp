@@ -5,6 +5,7 @@
 #include "godottsx_engine_typed_host_client.h"
 #include "godottsx_typed_call_frame.h"
 #include "godottsx_typed_class_id.h"
+#include "native_godot_variant_codec.h"
 #include "../generated/godot_typed_binding_ids.h"
 #include "../generated/godot_builtin_method_bindings.h"
 #include "../generated/godot_ptrcall_bindings.h"
@@ -2011,20 +2012,22 @@ void GodotTSXRuntime::detach_watched_scene_tree(bool allow_godot_disconnect) {
 #endif
 #endif
 
-void GodotTSXRuntime::emit_web_ts_lifecycle_event(const String &event_type, const Dictionary &payload) {
+bool GodotTSXRuntime::emit_web_ts_lifecycle_event(const String &event_type, const Dictionary &payload) {
 #if GODOTTSX_SHIPPING
   (void)event_type;
   (void)payload;
+  return false;
 #else
   Ref<JavaScriptObject> receiver_root = find_web_js_root_with_property("__godottsxReceiveGodotEvent");
   if (!receiver_root.is_valid()) {
-    return;
+    return false;
   }
   Dictionary event;
   event["type"] = event_type;
   event["payload"] = payload.duplicate(true);
   event["timestamp"] = Time::get_singleton() != nullptr ? Time::get_singleton()->get_ticks_msec() : uint64_t(0);
   receiver_root->call("__godottsxReceiveGodotEvent", JSON::stringify(event));
+  return true;
 #endif
 }
 
@@ -2152,16 +2155,24 @@ void GodotTSXRuntime::sweep_dead_host_js_event_object_handles() {
 uint64_t GodotTSXRuntime::acquire_host_js_event_object_handle(
     Object *object,
     uint32_t class_id,
-    std::vector<uint64_t> &transient_handles) {
+    std::vector<uint64_t> &transient_handles,
+    bool *out_is_ref_counted) {
+  if (out_is_ref_counted != nullptr) {
+    *out_is_ref_counted = false;
+  }
   if (object == nullptr) {
     return 0;
   }
   if (typed_binding_registry.is_typed_object_ref_counted(object, class_id)) {
-    const uint64_t transient_handle = typed_binding_registry.bind_object(object, class_id, false);
-    if (transient_handle != 0) {
-      transient_handles.push_back(transient_handle);
+    if (out_is_ref_counted != nullptr) {
+      *out_is_ref_counted = true;
     }
-    return transient_handle;
+    const uint64_t ref_handle = typed_binding_registry.bind_object(object, class_id, false);
+    if (ref_handle != 0) {
+      backend_payload_handles.insert(ref_handle);
+      transient_handles.push_back(ref_handle);
+    }
+    return ref_handle;
   }
 
   const uint64_t object_id_raw = static_cast<uint64_t>(object->get_instance_id());
@@ -2199,16 +2210,36 @@ Variant GodotTSXRuntime::serialize_host_js_event_value(
     const Variant &value,
     std::vector<uint64_t> &transient_handles,
     int depth) {
-  if (depth > 6) {
+  if (depth > 12) {
     return Variant();
   }
   switch (value.get_type()) {
     case Variant::NIL:
     case Variant::BOOL:
-    case Variant::INT:
-    case Variant::FLOAT:
     case Variant::STRING:
       return value;
+    case Variant::INT: {
+      const int64_t int_val = static_cast<int64_t>(value);
+      if (int_val > 9007199254740991LL || int_val < -9007199254740991LL) {
+        Dictionary encoded;
+        encoded["__godotType"] = "Int64";
+        encoded["value"] = String::num_int64(int_val);
+        return encoded;
+      }
+      return value;
+    }
+    case Variant::FLOAT: {
+      const double float_val = static_cast<double>(value);
+      if (!std::isfinite(float_val)) {
+        Dictionary encoded;
+        encoded["__godotType"] = "NonFiniteFloat";
+        encoded["value"] = std::isnan(float_val)
+            ? String("NaN")
+            : (float_val > 0.0 ? String("Infinity") : String("-Infinity"));
+        return encoded;
+      }
+      return value;
+    }
     case Variant::STRING_NAME:
     case Variant::NODE_PATH:
       return String(value);
@@ -2218,8 +2249,9 @@ Variant GodotTSXRuntime::serialize_host_js_event_value(
         return Variant();
       }
       const uint32_t class_id = godottsx_typed_class_id_for_object(object);
+      bool is_ref_counted = false;
       const uint64_t object_handle =
-          acquire_host_js_event_object_handle(object, class_id, transient_handles);
+          acquire_host_js_event_object_handle(object, class_id, transient_handles, &is_ref_counted);
       if (object_handle == 0) {
         return Variant();
       }
@@ -2229,6 +2261,9 @@ Variant GodotTSXRuntime::serialize_host_js_event_value(
       ref[JSB_OBF_GD_STR("typedObjectHandleLo", 0x31a2b311u)] = static_cast<int64_t>(object_handle & 0xFFFFFFFFull);
       ref[JSB_OBF_GD_STR("typedObjectHandleHi", 0x31a2b312u)] = static_cast<int64_t>(object_handle >> 32u);
       ref[JSB_OBF_GD_STR("__godottsxBackendTypedObjectRef", 0x31a2b306u)] = true;
+      if (is_ref_counted) {
+        ref["refCounted"] = true;
+      }
       ref["dispatcherContract"] = JSB_OBF_GD_STR("native-typed-binding", 0x31a2b302u);
       return ref;
     }
@@ -2251,8 +2286,152 @@ Variant GodotTSXRuntime::serialize_host_js_event_value(
       }
       return dst;
     }
-    default:
-      return value;
+    case Variant::CALLABLE: {
+      NativeGodotVariantCodec codec;
+      Dictionary encoded = codec.encode_variant(value);
+      const Callable callable = value;
+      Object *callable_object = callable.get_object();
+      if (callable_object != nullptr) {
+        encoded["target"] = Variant(callable_object);
+      } else {
+        encoded.erase("target");
+      }
+      return serialize_host_js_event_value(encoded, transient_handles, depth + 1);
+    }
+    case Variant::SIGNAL: {
+      NativeGodotVariantCodec codec;
+      Dictionary encoded = codec.encode_variant(value);
+      const Signal signal = value;
+      Object *signal_object = signal.get_object();
+      if (signal_object != nullptr) {
+        encoded["target"] = Variant(signal_object);
+      } else {
+        encoded.erase("target");
+      }
+      return serialize_host_js_event_value(encoded, transient_handles, depth + 1);
+    }
+    case Variant::PACKED_BYTE_ARRAY: {
+      const PackedByteArray src = value;
+      Array elems;
+      elems.resize(src.size());
+      for (int64_t i = 0; i < src.size(); i += 1) elems[i] = int64_t(src[i]);
+      Dictionary encoded;
+      encoded["__godotType"] = "PackedByteArray";
+      encoded["elements"] = elems;
+      return encoded;
+    }
+    case Variant::PACKED_INT32_ARRAY: {
+      const PackedInt32Array src = value;
+      Array elems;
+      elems.resize(src.size());
+      for (int64_t i = 0; i < src.size(); i += 1) elems[i] = int64_t(src[i]);
+      Dictionary encoded;
+      encoded["__godotType"] = "PackedInt32Array";
+      encoded["elements"] = elems;
+      return encoded;
+    }
+    case Variant::PACKED_INT64_ARRAY: {
+      const PackedInt64Array src = value;
+      Array elems;
+      elems.resize(src.size());
+      for (int64_t i = 0; i < src.size(); i += 1) {
+        elems[i] = serialize_host_js_event_value(Variant(int64_t(src[i])), transient_handles, depth + 1);
+      }
+      Dictionary encoded;
+      encoded["__godotType"] = "PackedInt64Array";
+      encoded["elements"] = elems;
+      return encoded;
+    }
+    case Variant::PACKED_FLOAT32_ARRAY: {
+      const PackedFloat32Array src = value;
+      Array elems;
+      elems.resize(src.size());
+      for (int64_t i = 0; i < src.size(); i += 1) {
+        elems[i] = serialize_host_js_event_value(Variant(double(src[i])), transient_handles, depth + 1);
+      }
+      Dictionary encoded;
+      encoded["__godotType"] = "PackedFloat32Array";
+      encoded["elements"] = elems;
+      return encoded;
+    }
+    case Variant::PACKED_FLOAT64_ARRAY: {
+      const PackedFloat64Array src = value;
+      Array elems;
+      elems.resize(src.size());
+      for (int64_t i = 0; i < src.size(); i += 1) {
+        elems[i] = serialize_host_js_event_value(Variant(double(src[i])), transient_handles, depth + 1);
+      }
+      Dictionary encoded;
+      encoded["__godotType"] = "PackedFloat64Array";
+      encoded["elements"] = elems;
+      return encoded;
+    }
+    case Variant::PACKED_STRING_ARRAY: {
+      const PackedStringArray src = value;
+      Array elems;
+      elems.resize(src.size());
+      for (int64_t i = 0; i < src.size(); i += 1) elems[i] = src[i];
+      Dictionary encoded;
+      encoded["__godotType"] = "PackedStringArray";
+      encoded["elements"] = elems;
+      return encoded;
+    }
+    case Variant::PACKED_VECTOR2_ARRAY: {
+      const PackedVector2Array src = value;
+      Array elems;
+      elems.resize(src.size());
+      for (int64_t i = 0; i < src.size(); i += 1) {
+        elems[i] = serialize_host_js_event_value(Variant(src[i]), transient_handles, depth + 1);
+      }
+      Dictionary encoded;
+      encoded["__godotType"] = "PackedVector2Array";
+      encoded["elements"] = elems;
+      return encoded;
+    }
+    case Variant::PACKED_VECTOR3_ARRAY: {
+      const PackedVector3Array src = value;
+      Array elems;
+      elems.resize(src.size());
+      for (int64_t i = 0; i < src.size(); i += 1) {
+        elems[i] = serialize_host_js_event_value(Variant(src[i]), transient_handles, depth + 1);
+      }
+      Dictionary encoded;
+      encoded["__godotType"] = "PackedVector3Array";
+      encoded["elements"] = elems;
+      return encoded;
+    }
+    case Variant::PACKED_COLOR_ARRAY: {
+      const PackedColorArray src = value;
+      Array elems;
+      elems.resize(src.size());
+      for (int64_t i = 0; i < src.size(); i += 1) {
+        elems[i] = serialize_host_js_event_value(Variant(src[i]), transient_handles, depth + 1);
+      }
+      Dictionary encoded;
+      encoded["__godotType"] = "PackedColorArray";
+      encoded["elements"] = elems;
+      return encoded;
+    }
+    case Variant::PACKED_VECTOR4_ARRAY: {
+      const PackedVector4Array src = value;
+      Array elems;
+      elems.resize(src.size());
+      for (int64_t i = 0; i < src.size(); i += 1) {
+        elems[i] = serialize_host_js_event_value(Variant(src[i]), transient_handles, depth + 1);
+      }
+      Dictionary encoded;
+      encoded["__godotType"] = "PackedVector4Array";
+      encoded["elements"] = elems;
+      return encoded;
+    }
+    default: {
+      NativeGodotVariantCodec codec;
+      const Variant encoded = codec.encode_variant(value);
+      if (encoded.get_type() == Variant::DICTIONARY) {
+        return serialize_host_js_event_value(encoded, transient_handles, depth + 1);
+      }
+      return encoded;
+    }
   }
 }
 
@@ -2261,6 +2440,7 @@ void GodotTSXRuntime::release_transient_host_js_event_handles(
   for (const uint64_t handle : transient_handles) {
     if (handle != 0) {
       typed_binding_registry.release_object(handle);
+      backend_payload_handles.erase(handle);
     }
   }
 }
@@ -2288,8 +2468,9 @@ void GodotTSXRuntime::record_api_signal(const String &callback_id, const String 
     host_payload[JSB_OBF_GD_STR("callbackId", 0x31a2b307u)] = callback_id;
     host_payload[JSB_OBF_GD_STR("signalName", 0x31a2b308u)] = signal_name;
     host_payload["args"] = host_args;
-    emit_web_ts_lifecycle_event(JSB_OBF_GD_STR("godot.signal", 0x31a2b309u), host_payload);
-    release_transient_host_js_event_handles(transient_handles);
+    if (!emit_web_ts_lifecycle_event(JSB_OBF_GD_STR("godot.signal", 0x31a2b309u), host_payload)) {
+      release_transient_host_js_event_handles(transient_handles);
+    }
     return;
   }
 
@@ -6212,8 +6393,9 @@ void GodotTSXRuntime::call_typed_lifecycle_internal(const String &instance_handl
       host_args.push_back(serialized_event);
       payload["args"] = host_args;
     }
-    emit_web_ts_lifecycle_event(event_type, payload);
-    release_transient_host_js_event_handles(transient_handles);
+    if (!emit_web_ts_lifecycle_event(event_type, payload)) {
+      release_transient_host_js_event_handles(transient_handles);
+    }
     Dictionary js_result;
     js_result["ok"] = true;
     js_result["status"] = "dispatched";

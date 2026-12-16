@@ -209,26 +209,29 @@ web_runtime_overlay = write_web_overlay_source(
             "#endif",
         ),
         (
-            "void GodotTSXRuntime::emit_web_ts_lifecycle_event(const String &event_type, const Dictionary &payload) {\n"
+            "bool GodotTSXRuntime::emit_web_ts_lifecycle_event(const String &event_type, const Dictionary &payload) {\n"
             "#if GODOTTSX_SHIPPING\n"
             "  (void)event_type;\n"
             "  (void)payload;\n"
+            "  return false;\n"
             "#else\n"
             '  Ref<JavaScriptObject> receiver_root = find_web_js_root_with_property("__godottsxReceiveGodotEvent");\n'
             "  if (!receiver_root.is_valid()) {\n"
-            "    return;\n"
+            "    return false;\n"
             "  }\n"
             "  Dictionary event;\n"
             '  event["type"] = event_type;\n'
             '  event["payload"] = payload.duplicate(true);\n'
             '  event["timestamp"] = Time::get_singleton() != nullptr ? Time::get_singleton()->get_ticks_msec() : uint64_t(0);\n'
             '  receiver_root->call("__godottsxReceiveGodotEvent", JSON::stringify(event));\n'
+            "  return true;\n"
             "#endif\n"
             "}",
-            "void GodotTSXRuntime::emit_web_ts_lifecycle_event(const String &event_type, const Dictionary &payload) {\n"
+            "bool GodotTSXRuntime::emit_web_ts_lifecycle_event(const String &event_type, const Dictionary &payload) {\n"
             "#if GODOTTSX_SHIPPING\n"
             "  (void)event_type;\n"
             "  (void)payload;\n"
+            "  return false;\n"
             "#else\n"
             "  Dictionary event;\n"
             '  event["type"] = event_type;\n'
@@ -237,13 +240,14 @@ web_runtime_overlay = write_web_overlay_source(
             "  const String serialized = JSON::stringify(event);\n"
             "  const CharString utf8 = serialized.utf8();\n"
             "  if (godottsx_web_emit_event_utf8(utf8.get_data(), static_cast<int32_t>(utf8.length()))) {\n"
-            "    return;\n"
+            "    return true;\n"
             "  }\n"
             '  Ref<JavaScriptObject> receiver_root = find_web_js_root_with_property("__godottsxReceiveGodotEvent");\n'
             "  if (!receiver_root.is_valid()) {\n"
-            "    return;\n"
+            "    return false;\n"
             "  }\n"
             '  receiver_root->call("__godottsxReceiveGodotEvent", serialized);\n'
+            "  return true;\n"
             "#endif\n"
             "}",
         ),

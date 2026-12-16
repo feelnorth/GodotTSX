@@ -281,7 +281,7 @@ GodotTSXTypedAbiV2Status typed_error_to_status(GodotTSXTypedError error) {
     case GodotTSXTypedError::JSB_TYPE_MISMATCH:
       return JSB_TYPED_ABI_TYPE_MISMATCH;
     case GodotTSXTypedError::JSB_OBJECT_DISPOSED:
-      return JSB_TYPED_ABI_RUNTIME_STALE;
+      return JSB_TYPED_ABI_OBJECT_DISPOSED;
     default:
       return JSB_TYPED_ABI_METHOD_FAILED;
   }

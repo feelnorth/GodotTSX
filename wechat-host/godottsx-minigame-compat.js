@@ -781,8 +781,30 @@
   });
 
   let activeTypedApi = null;
+  let activeGodotSdk = null;
   let activeClassCtorById = null;
   let activeParentClassIds = null;
+  const registeredRefCountedHandles = new Set();
+  const refCountedFinalizationRegistry = typeof FinalizationRegistry === "function"
+    ? new FinalizationRegistry(function onRefCountedEventHandleCollected(entry) {
+        if (!entry) {
+          return;
+        }
+        registeredRefCountedHandles.delete(entry.key);
+        const targetBridge = entry.bridge;
+        if (
+          targetBridge &&
+          typeof targetBridge.freeObject === "function" &&
+          (Number(targetBridge.runtimeId) >>> 0) === activeBehaviourRuntimeId
+        ) {
+          try {
+            targetBridge.freeObject(entry.handle);
+          } catch {
+            // Ignore late finalization after session teardown or explicit disposal.
+          }
+        }
+      })
+    : null;
 
   function resolveTypedClassCtorById(classId, fallbackCtor) {
     const id = Number(classId) >>> 0;
@@ -820,6 +842,7 @@
 
   function installTypedObjectClassResolver(bridge) {
     activeTypedApi = null;
+    activeGodotSdk = null;
     activeClassCtorById = null;
     activeParentClassIds = null;
     try {
@@ -827,6 +850,7 @@
       if (!godotSdk || typeof godotSdk.GodotTypedApi !== "function") {
         return;
       }
+      activeGodotSdk = godotSdk;
       const ctorMap = new Map();
       const keys = Object.keys(godotSdk);
       for (let i = 0; i < keys.length; i += 1) {
@@ -887,6 +911,7 @@
     fastZeroArgUpdatePayload = null;
     if (previousRuntimeId !== 0 && previousRuntimeId !== runtimeId) {
       directSlotHandles.length = 0;
+      registeredRefCountedHandles.clear();
     }
     directSlotEntries.length = 0;
     root.__godottsxFastUpdateMeta = null;
@@ -902,14 +927,169 @@
     return activeBehaviourHost;
   }
 
-  function hydrateGodotPayloadValue(value, bridge, depth) {
-    if (depth > 6 || !value || typeof value !== "object") {
+  function hydrateEncodedGodotValueType(hydrated, sdk) {
+    const typeName = hydrated && typeof hydrated.__godotType === "string" ? hydrated.__godotType : "";
+    if (!typeName) {
+      return hydrated;
+    }
+    if (typeName === "NonFiniteFloat") {
+      if (hydrated.value === "Infinity") return Infinity;
+      if (hydrated.value === "-Infinity") return -Infinity;
+      return NaN;
+    }
+    if (typeName === "Int64") {
+      const raw = String(hydrated.value !== undefined ? hydrated.value : "0");
+      return typeof BigInt === "function" ? BigInt(raw) : Number(raw);
+    }
+    if (typeName === "PackedByteArray" && Array.isArray(hydrated.elements)) {
+      return Uint8Array.from(hydrated.elements);
+    }
+    if (typeName === "PackedInt32Array" && Array.isArray(hydrated.elements)) {
+      return Int32Array.from(hydrated.elements);
+    }
+    if (typeName === "PackedInt64Array" && Array.isArray(hydrated.elements)) {
+      return typeof BigInt64Array === "function" && typeof BigInt === "function"
+        ? BigInt64Array.from(hydrated.elements, function toI64(item) {
+            return typeof item === "bigint" ? item : BigInt(item);
+          })
+        : hydrated.elements;
+    }
+    if (typeName === "PackedFloat32Array" && Array.isArray(hydrated.elements)) {
+      return Float32Array.from(hydrated.elements);
+    }
+    if (typeName === "PackedFloat64Array" && Array.isArray(hydrated.elements)) {
+      return Float64Array.from(hydrated.elements);
+    }
+    if (
+      (typeName === "PackedStringArray" ||
+        typeName === "PackedVector2Array" ||
+        typeName === "PackedVector3Array" ||
+        typeName === "PackedColorArray" ||
+        typeName === "PackedVector4Array") &&
+      Array.isArray(hydrated.elements)
+    ) {
+      return hydrated.elements;
+    }
+    if (!sdk) {
+      return hydrated;
+    }
+    switch (typeName) {
+      case "Vector2":
+        return typeof sdk.Vector2 === "function"
+          ? new sdk.Vector2(Number(hydrated.x), Number(hydrated.y))
+          : hydrated;
+      case "Vector2i":
+        return typeof sdk.Vector2i === "function"
+          ? new sdk.Vector2i(Number(hydrated.x), Number(hydrated.y))
+          : hydrated;
+      case "Vector3":
+        return typeof sdk.Vector3 === "function"
+          ? new sdk.Vector3(Number(hydrated.x), Number(hydrated.y), Number(hydrated.z))
+          : hydrated;
+      case "Vector3i":
+        return typeof sdk.Vector3i === "function"
+          ? new sdk.Vector3i(Number(hydrated.x), Number(hydrated.y), Number(hydrated.z))
+          : hydrated;
+      case "Vector4":
+        return typeof sdk.Vector4 === "function"
+          ? new sdk.Vector4(Number(hydrated.x), Number(hydrated.y), Number(hydrated.z), Number(hydrated.w))
+          : hydrated;
+      case "Vector4i":
+        return typeof sdk.Vector4i === "function"
+          ? new sdk.Vector4i(Number(hydrated.x), Number(hydrated.y), Number(hydrated.z), Number(hydrated.w))
+          : hydrated;
+      case "Color":
+        return typeof sdk.Color === "function"
+          ? new sdk.Color(
+              Number(hydrated.r),
+              Number(hydrated.g),
+              Number(hydrated.b),
+              typeof hydrated.a === "number" ? hydrated.a : 1,
+            )
+          : hydrated;
+      case "Quaternion":
+        return typeof sdk.Quaternion === "function"
+          ? new sdk.Quaternion(
+              Number(hydrated.x),
+              Number(hydrated.y),
+              Number(hydrated.z),
+              typeof hydrated.w === "number" ? hydrated.w : 1,
+            )
+          : hydrated;
+      case "Rect2":
+        return typeof sdk.Rect2 === "function" && hydrated.position && hydrated.size
+          ? new sdk.Rect2(hydrated.position, hydrated.size)
+          : hydrated;
+      case "Rect2i":
+        return typeof sdk.Rect2i === "function" && hydrated.position && hydrated.size
+          ? new sdk.Rect2i(hydrated.position, hydrated.size)
+          : hydrated;
+      case "AABB":
+        return typeof sdk.AABB === "function" && hydrated.position && hydrated.size
+          ? new sdk.AABB(hydrated.position, hydrated.size)
+          : hydrated;
+      case "Plane":
+        return typeof sdk.Plane === "function" && hydrated.normal
+          ? new sdk.Plane(hydrated.normal, Number(hydrated.d))
+          : hydrated;
+      case "Basis":
+        return typeof sdk.Basis === "function" && hydrated.x && hydrated.y && hydrated.z
+          ? new sdk.Basis(hydrated.x, hydrated.y, hydrated.z)
+          : hydrated;
+      case "Transform2D":
+        return typeof sdk.Transform2D === "function" && hydrated.x && hydrated.y && hydrated.origin
+          ? new sdk.Transform2D(hydrated.x, hydrated.y, hydrated.origin)
+          : hydrated;
+      case "Transform3D":
+        return typeof sdk.Transform3D === "function" && hydrated.basis && hydrated.origin
+          ? new sdk.Transform3D(hydrated.basis, hydrated.origin)
+          : hydrated;
+      case "Projection":
+        return typeof sdk.Projection === "function" && hydrated.x && hydrated.y && hydrated.z && hydrated.w
+          ? new sdk.Projection(hydrated.x, hydrated.y, hydrated.z, hydrated.w)
+          : hydrated;
+      case "RID": {
+        if (typeof sdk.RidVariant !== "function") {
+          return hydrated;
+        }
+        const ridId = typeof hydrated.id === "bigint"
+          ? hydrated.id
+          : (typeof BigInt === "function"
+              ? BigInt(Math.trunc(Number(hydrated.id || 0)))
+              : Number(hydrated.id || 0));
+        return new sdk.RidVariant(ridId, Boolean(hydrated.valid));
+      }
+      case "Callable":
+        return typeof sdk.CallableVariant === "function"
+          ? new sdk.CallableVariant(
+              hydrated.target !== undefined ? hydrated.target : null,
+              String(hydrated.method || ""),
+            )
+          : hydrated;
+      case "Signal":
+        return typeof sdk.SignalVariant === "function"
+          ? new sdk.SignalVariant(
+              hydrated.target !== undefined ? hydrated.target : null,
+              String(hydrated.signalName || ""),
+            )
+          : hydrated;
+      case "NodePath":
+        return typeof sdk.NodePathVariant === "function"
+          ? new sdk.NodePathVariant(String(hydrated.value || ""))
+          : hydrated;
+      default:
+        return hydrated;
+    }
+  }
+
+  function hydrateGodotPayloadValue(value, bridge, depth, fallbackTransientHandles) {
+    if (depth > 12 || !value || typeof value !== "object") {
       return value;
     }
     if (Array.isArray(value)) {
       const mapped = new Array(value.length);
       for (let i = 0; i < value.length; i += 1) {
-        mapped[i] = hydrateGodotPayloadValue(value[i], bridge, depth + 1);
+        mapped[i] = hydrateGodotPayloadValue(value[i], bridge, depth + 1, fallbackTransientHandles);
       }
       return mapped;
     }
@@ -928,13 +1108,33 @@
       Number(typedObjectHandle) > 0 &&
       typeof bridge.wrapTypedObject === "function"
     ) {
-      return wrapHandleAsTypedObject(bridge.wrapTypedObject(Number(typedClassId || 0) >>> 0, typedObjectHandle));
+      const rawHandle = bridge.wrapTypedObject(Number(typedClassId || 0) >>> 0, typedObjectHandle);
+      if (value.refCounted === true) {
+        if (refCountedFinalizationRegistry && rawHandle && typeof rawHandle === "object") {
+          const runtimeId = Number(bridge.runtimeId) >>> 0;
+          const handleKey = String(runtimeId) + ":" + String(typedObjectHandle);
+          if (!registeredRefCountedHandles.has(handleKey)) {
+            registeredRefCountedHandles.add(handleKey);
+            refCountedFinalizationRegistry.register(rawHandle, {
+              key: handleKey,
+              bridge,
+              handle: typedObjectHandle,
+            });
+          }
+        } else if (Array.isArray(fallbackTransientHandles)) {
+          fallbackTransientHandles.push(typedObjectHandle);
+        }
+      }
+      return wrapHandleAsTypedObject(rawHandle);
     }
     const hydrated = {};
     const keys = Object.keys(value);
     for (let i = 0; i < keys.length; i += 1) {
       const key = keys[i];
-      hydrated[key] = hydrateGodotPayloadValue(value[key], bridge, depth + 1);
+      hydrated[key] = hydrateGodotPayloadValue(value[key], bridge, depth + 1, fallbackTransientHandles);
+    }
+    if (typeof hydrated.__godotType === "string") {
+      return hydrateEncodedGodotValueType(hydrated, activeGodotSdk);
     }
     return hydrated;
   }
@@ -965,20 +1165,33 @@
         rawPayload,
       );
     } else {
-      const hydratedPayload = hydrateGodotPayloadValue(rawPayload, bridge, 0);
-      const hydratedEvent = Object.assign({}, event, { payload: hydratedPayload });
-      if (eventType === "godot.signal") {
-        if (typeof host.receiveEvent === "function") {
-          operation = host.receiveEvent(hydratedEvent);
+      const fallbackTransientHandles = refCountedFinalizationRegistry ? null : [];
+      const hydratedPayload = hydrateGodotPayloadValue(rawPayload, bridge, 0, fallbackTransientHandles);
+      try {
+        const hydratedEvent = Object.assign({}, event, { payload: hydratedPayload });
+        if (eventType === "godot.signal") {
+          if (typeof host.receiveEvent === "function") {
+            operation = host.receiveEvent(hydratedEvent);
+          }
+        } else if (typeof hydratedPayload.methodId === "number" && typeof host.dispatchNativeTypedLifecycle === "function") {
+          const handle = String(hydratedPayload.handle || "");
+          const args = Array.isArray(hydratedPayload.args) ? hydratedPayload.args : [];
+          operation = host.dispatchNativeTypedLifecycle(handle, Number(hydratedPayload.methodId), args, hydratedPayload);
+        } else if (eventType.indexOf("godot.behaviour.") === 0 && typeof host.dispatchEvent === "function") {
+          operation = host.dispatchEvent(hydratedEvent);
         }
-      } else if (typeof hydratedPayload.methodId === "number" && typeof host.dispatchNativeTypedLifecycle === "function") {
-        const handle = String(hydratedPayload.handle || "");
-        const args = Array.isArray(hydratedPayload.args) ? hydratedPayload.args : [];
-        operation = host.dispatchNativeTypedLifecycle(handle, Number(hydratedPayload.methodId), args, hydratedPayload);
-      } else if (eventType.indexOf("godot.behaviour.") === 0 && typeof host.dispatchEvent === "function") {
-        operation = host.dispatchEvent(hydratedEvent);
+        refreshLifecycleFastPaths(host);
+      } finally {
+        if (fallbackTransientHandles && fallbackTransientHandles.length > 0 && typeof bridge.freeObject === "function") {
+          for (let i = 0; i < fallbackTransientHandles.length; i += 1) {
+            try {
+              bridge.freeObject(fallbackTransientHandles[i]);
+            } catch {
+              // Ignore fallback cleanup errors.
+            }
+          }
+        }
       }
-      refreshLifecycleFastPaths(host);
     }
     if (operation && typeof operation.then === "function") {
       operation.catch(onAsyncBehaviourError);

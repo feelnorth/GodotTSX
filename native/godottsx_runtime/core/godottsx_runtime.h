@@ -739,7 +739,8 @@ private:
   uint64_t acquire_host_js_event_object_handle(
       Object *object,
       uint32_t class_id,
-      std::vector<uint64_t> &transient_handles);
+      std::vector<uint64_t> &transient_handles,
+      bool *out_is_ref_counted = nullptr);
   Variant serialize_host_js_event_value(
       const Variant &value,
       std::vector<uint64_t> &transient_handles,
@@ -783,7 +784,7 @@ private:
   void dispose_typed_bindings_if_installed();
   bool install_web_typed_abi_v2_session();
   void dispose_web_typed_abi_v2_session();
-  void emit_web_ts_lifecycle_event(const String &event_type, const Dictionary &payload);
+  bool emit_web_ts_lifecycle_event(const String &event_type, const Dictionary &payload);
   Dictionary make_debug_probe_state(const String &event_type, const Dictionary &payload) const;
   String make_debug_breakpoint_key(const Dictionary &breakpoint) const;
   String debug_method_for_event(const String &event_type) const;
