@@ -731,6 +731,7 @@ void V8Runtime::dispatch_cdp_protocol_message(const std::string &utf8_json) {
   if (utf8_json.find("\"Runtime.runIfWaitingForDebugger\"") != std::string::npos) {
     cdp_waiting_for_debugger = false;
   }
+  ScopedV8RuntimeEntry entry_guard(this);
   v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
   v8::Isolate::Scope isolate_scope(v8_isolate);
   v8::HandleScope handle_scope(v8_isolate);

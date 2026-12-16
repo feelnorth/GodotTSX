@@ -246,6 +246,7 @@ private:
   String resolve_hot_reload_entry_path(const Dictionary &manifest, const String &manifest_path) const;
   void dispose_runtime_internal(bool preserve_reload_state);
   bool initialized = false;
+  bool deferred_free_scheduled = false;
   bool bundle_loaded = false;
   bool has_debug_breakpoints = false;
   bool cached_is_host_js_dispatcher = false;

@@ -7946,6 +7946,45 @@ function v8FastMultiScalarWrapperSymbol(
   return `jsb_v8_fast_${argumentKinds.join("_")}_args_${returnKind}_${cppSymbolPart(cls.name)}_${cppSymbolPart(method.name)}`;
 }
 
+const V8_FAST_SAFE_INT_RETURN_METAS = new Set([
+  "int8",
+  "uint8",
+  "int16",
+  "uint16",
+  "int32",
+  "uint32",
+  "char32",
+]);
+
+function isV8FastSafeIntScalarPropertyGetter(cls, property) {
+  const getterMethod = findEngineTypedAccessorMethod(cls, property, "get");
+  if (!getterMethod) return false;
+  const retType = normalizeType(getReturnType(getterMethod));
+  if (retType.startsWith("enum::")) return true;
+  if (retType === "int" && V8_FAST_SAFE_INT_RETURN_METAS.has(String(getterMethod.returnMeta || ""))) {
+    return true;
+  }
+  return false;
+}
+
+function collectV8FastSafeIntPropertyGetterKeys(classes) {
+  const keys = [];
+  for (const cls of classes) {
+    for (const property of cls.properties) {
+      if (isV8FastSafeIntScalarPropertyGetter(cls, property)) {
+        keys.push({
+          cls,
+          property,
+        });
+      }
+    }
+  }
+  keys.sort((left, right) =>
+    left.cls.classId - right.cls.classId || left.property.propertyId - right.property.propertyId
+  );
+  return keys;
+}
+
 function emitV8FastBindingsHeader() {
   return [
     "#pragma once",
@@ -7963,6 +8002,9 @@ function emitV8FastBindingsHeader() {
     "const v8::CFunction *generated_v8_fast_method(",
     "    uint32_t declaring_class_id,",
     "    uint32_t method_id);",
+    "bool generated_v8_fast_scalar_int_property_getter_safe(",
+    "    uint32_t declaring_class_id,",
+    "    uint32_t property_id);",
     "v8::FunctionCallback generated_v8_specialized_method_callback(",
     "    uint32_t declaring_class_id,",
     "    uint32_t method_id);",
@@ -8087,7 +8129,7 @@ function emitV8FastBindingsCpp(
   lines.push("");
   for (const { cls, method, kind } of scalarArgVoidMethods) {
     const symbol = v8FastSingleScalarArgVoidWrapperSymbol(cls, method, kind);
-    const argType = kind === "bool" ? "bool" : kind === "int" ? "int64_t" : "double";
+    const argType = kind === "bool" ? "v8::Local<v8::Value>" : kind === "int" ? "int64_t" : "double";
     const dispatchName = `dispatch_v8_generated_${kind}_arg_void_method`;
     lines.push(`void ${symbol}(`);
     lines.push("    v8::Local<v8::Object> receiver,");
@@ -8435,7 +8477,41 @@ function emitV8FastBindingsCpp(
   lines.push("};");
   lines.push("#endif");
   lines.push("");
+  const safeIntPropertyGetters = collectV8FastSafeIntPropertyGetterKeys(classes);
+  lines.push("const uint64_t kV8FastSafeIntPropertyGetterKeys[] = {");
+  for (const { cls, property } of safeIntPropertyGetters) {
+    lines.push(
+      `  ((uint64_t(JSB_CLASS_${cppSymbol(cls.name)}) << 32) | uint64_t(${property.propertyId}u)),`,
+    );
+  }
+  if (safeIntPropertyGetters.length === 0) {
+    lines.push("  0ull,");
+  }
+  lines.push("};");
+  lines.push("");
+
   lines.push("} // namespace");
+  lines.push("");
+  lines.push("bool generated_v8_fast_scalar_int_property_getter_safe(");
+  lines.push("    uint32_t declaring_class_id,");
+  lines.push("    uint32_t property_id) {");
+  if (safeIntPropertyGetters.length === 0) {
+    lines.push("  (void)declaring_class_id;");
+    lines.push("  (void)property_id;");
+    lines.push("  return false;");
+  } else {
+    lines.push("  const uint64_t key = (uint64_t(declaring_class_id) << 32) | uint64_t(property_id);");
+    lines.push("  size_t low = 0;");
+    lines.push("  size_t high = sizeof(kV8FastSafeIntPropertyGetterKeys) / sizeof(kV8FastSafeIntPropertyGetterKeys[0]);");
+    lines.push("  while (low < high) {");
+    lines.push("    const size_t middle = low + (high - low) / 2;");
+    lines.push("    if (kV8FastSafeIntPropertyGetterKeys[middle] < key) low = middle + 1;");
+    lines.push("    else high = middle;");
+    lines.push("  }");
+    lines.push("  const size_t count = sizeof(kV8FastSafeIntPropertyGetterKeys) / sizeof(kV8FastSafeIntPropertyGetterKeys[0]);");
+    lines.push("  return low < count && kV8FastSafeIntPropertyGetterKeys[low] == key;");
+  }
+  lines.push("}");
   lines.push("");
   lines.push("#if GODOTTSX_NATIVE_CALL_SPEED");
   lines.push("bool generated_v8_zero_arg_scalar_method(");

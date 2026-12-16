@@ -2,21 +2,24 @@
 "use strict";
 
 /**
- * Section 3 (2026-12-15) end-to-end V8 speed regression test:
+ * Section 3 & Section 1 Review Fixes end-to-end V8 speed regression test:
  *   - 3.2: Frozen builtin prototypes (Array/Promise/Map/JSON/Function.prototype.call)
  *          & locked runtime globals reject tampering with TypeError while HMR reload_bundle() still works;
- *   - 3.5: V8 13.6 Fast API method & scalar property accessor execution (fastApiMethodCallCount > 0 in test-probes)
- *          + hot TurboFan-compiled Node.processMode setter synchronously re-entering JS _notification
- *            (NOTIFICATION_PAUSED=14, NOTIFICATION_UNPAUSED=15, NOTIFICATION_DISABLED=1009, NOTIFICATION_ENABLED=1010);
- *   - 3.6(4): Deduplicated zero-arg scalar & direct property checks preserve exact error semantics across:
- *          (1) 对象已销毁, (2) 类型不符, (3) 调用中被销毁 (both mid-Fast-API _notification self-free & getter self-free),
- *          and (4) 记录回收后用旧包装调用 (cross-turn arena slot reuse ABA rejection).
+ *   - 3.5: V8 13.6 Fast API method & scalar property accessor execution
+ *          + hot TurboFan-compiled Node.processMode setter synchronously re-entering JS _notification;
+ *   - 3.6(4): Deduplicated zero-arg scalar & direct property checks preserve exact error semantics;
+ *   - 1.1 (2026-12-16): > 2^53 uint64/int64 properties (RandomNumberGenerator.state, .seed) stay on slow path
+ *          preserving exact BigInt across cold & hot TurboFan tiers while enum/int32 properties (processMode,
+ *          processPriority) keep Fast API CFunction execution;
+ *   - 1.2 (2026-12-16): Two-tier (interpreted cold vs TurboFan hot) strict equivalence across every CFunction
+ *          binding family (zero-arg scalar methods, bool-arg void methods including visibility_changed mid-call
+ *          free, required-object methods, scalar property getters/setters) for wrong arg types, unsafe integer
+ *          Numbers, out-of-range BigInts, disposed receivers, forged receivers, and cross-class receivers.
  */
 
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const {
@@ -72,21 +75,52 @@ const shared = {
   enabledCount: 0,
   reentrantChildCountOk: 0,
   selfDestructTriggered: 0,
+  armVisSelfDestruct: false,
+  visSelfDestructTriggered: 0,
   staleWrapperFromTurn1: null,
   updaterTicks: 0,
 };
 
-function warmedGetChildCount(n) {
-  return n.getChildCount();
-}
+function coldGetChildCount(n) { return n.getChildCount(); }
+function coldIsVisibleInTree(n) { return n.isVisibleInTree(); }
+function coldGetProcessDeltaTime(n) { return n.getProcessDeltaTime(); }
+function coldRngRandi(r) { return r.randi(); }
+function coldSetVisible(n, v) { n.setVisible(v); }
+function coldSetProcess(n, v) { n.setProcess(v); }
+function coldAddChild(n, c) { n.addChild(c); }
+function coldGetProcessMode(n) { return n.processMode; }
+function coldSetProcessMode(n, mode) { n.processMode = mode; }
+function coldGetProcessPriority(n) { return n.processPriority; }
+function coldSetProcessPriority(n, p) { n.processPriority = p; }
+function coldGetVisibleProp(n) { return n.visible; }
+function coldSetVisibleProp(n, v) { n.visible = v; }
+function coldGetCameraFov(c) { return c.fov; }
+function coldSetCameraFov(c, v) { c.fov = v; }
+function coldGetRngState(r) { return r.state; }
+function coldSetRngState(r, s) { r.state = s; }
+function coldGetRngSeed(r) { return r.seed; }
+function coldSetRngSeed(r, s) { r.seed = s; }
 
-function warmedGetProcessMode(n) {
-  return n.processMode;
-}
-
-function warmedSetProcessMode(n, mode) {
-  n.processMode = mode;
-}
+function warmedGetChildCount(n) { return n.getChildCount(); }
+function warmedIsVisibleInTree(n) { return n.isVisibleInTree(); }
+function warmedGetProcessDeltaTime(n) { return n.getProcessDeltaTime(); }
+function warmedRngRandi(r) { return r.randi(); }
+function warmedSetVisible(n, v) { n.setVisible(v); }
+function warmedSetProcess(n, v) { n.setProcess(v); }
+function warmedAddChild(n, c) { n.addChild(c); }
+function warmedRemoveChild(n, c) { n.removeChild(c); }
+function warmedGetProcessMode(n) { return n.processMode; }
+function warmedSetProcessMode(n, mode) { n.processMode = mode; }
+function warmedGetProcessPriority(n) { return n.processPriority; }
+function warmedSetProcessPriority(n, p) { n.processPriority = p; }
+function warmedGetVisibleProp(n) { return n.visible; }
+function warmedSetVisibleProp(n, v) { n.visible = v; }
+function warmedGetCameraFov(c) { return c.fov; }
+function warmedSetCameraFov(c, v) { c.fov = v; }
+function warmedGetRngState(r) { return r.state; }
+function warmedSetRngState(r, s) { r.state = s; }
+function warmedGetRngSeed(r) { return r.seed; }
+function warmedSetRngSeed(r, s) { r.seed = s; }
 
 class ReentrantTarget extends GodotBehaviour {
   _process(_delta) {
@@ -115,6 +149,12 @@ class SelfDestructOnPause extends GodotBehaviour {
       if (nativeNode) {
         nativeNode.free();
       }
+    } else if (what === 43 && shared.armVisSelfDestruct && shared.visSelfDestructTriggered === 0) {
+      shared.visSelfDestructTriggered += 1;
+      const nativeNode = this.getNativeNode();
+      if (nativeNode) {
+        nativeNode.free();
+      }
     }
   }
 }
@@ -139,6 +179,29 @@ class ProbeRunner extends GodotBehaviour {
   }
 }
 
+function extractErrorCode(msg) {
+  const matches = String(msg).match(/JSB_[A-Z0-9_]+/g);
+  return matches && matches.length > 0 ? matches[matches.length - 1] : String(msg);
+}
+
+function captureOutcome(fn) {
+  try {
+    const val = fn();
+    return {
+      threw: false,
+      type: typeof val,
+      value: typeof val === "bigint" ? val.toString() + "n" : val,
+    };
+  } catch (err) {
+    const msg = String(err && err.message ? err.message : err);
+    return {
+      threw: true,
+      code: extractErrorCode(msg),
+      msg,
+    };
+  }
+}
+
 function expectThrowsCode(fn, substr) {
   try {
     fn();
@@ -158,6 +221,268 @@ function expectTypeError(fn) {
   }
 }
 
+function outcomesEqual(a, b) {
+  if (a.threw !== b.threw) return false;
+  if (a.threw) return a.code === b.code;
+  return a.type === b.type && a.value === b.value;
+}
+
+function runTwoTierChecks(mainNode) {
+  const mismatches = [];
+  function checkEq(label, coldOutcome, hotOutcome) {
+    if (!outcomesEqual(coldOutcome, hotOutcome)) {
+      mismatches.push({ label, cold: coldOutcome, hot: hotOutcome });
+    }
+  }
+
+  // Prepare receivers BEFORE warming up hot functions so we can capture genuine cold interpreted outcomes first!
+  const n3d = new sdk.Node3D();
+  const plainNode = new sdk.Node();
+  const cam = new sdk.Camera3D();
+  const rng = new sdk.RandomNumberGenerator();
+  const resObj = new sdk.Resource();
+  const childNode = new sdk.Node3D();
+  const disposedN3d = new sdk.Node3D();
+  disposedN3d.free();
+  const disposedChild = new sdk.Node3D();
+  disposedChild.free();
+  const forgedN3d = Object.create(n3d);
+  const forgedCam = Object.create(cam);
+
+  const bigState = 9007199254740993n; // 2^53 + 1 (not exactly representable as IEEE-754 double!)
+  const bigSeed = 9007199254740995n;  // 2^53 + 3
+
+  // --- A. Capture COLD (interpreted, pre-TurboFan) outcomes using dedicated cold* helpers ---
+  // Note: setSeed mutates state in Godot's RandomNumberGenerator, so setSeed first, then setState!
+  coldSetRngSeed(rng, bigSeed);
+  coldSetRngState(rng, bigState);
+  const coldRngState = captureOutcome(() => coldGetRngState(rng));
+  const coldRngSeed = captureOutcome(() => coldGetRngSeed(rng));
+  const coldRngRoundtrip = captureOutcome(() => {
+    const s = coldGetRngState(rng);
+    coldSetRngState(rng, s);
+    return coldGetRngState(rng);
+  });
+
+  const coldCases = {
+    // 1. Bool-arg void method (setVisible / setProcess)
+    boolArgValidTrue: captureOutcome(() => { coldSetVisible(n3d, true); return n3d.visible; }),
+    boolArgValidFalse: captureOutcome(() => { coldSetVisible(n3d, false); return n3d.visible; }),
+    boolArgWrongString: captureOutcome(() => coldSetVisible(n3d, "x")),
+    boolArgWrongNumber: captureOutcome(() => coldSetVisible(n3d, 1)),
+    boolArgWrongNull: captureOutcome(() => coldSetVisible(n3d, null)),
+    boolArgWrongDisposedObj: captureOutcome(() => coldSetVisible(n3d, disposedChild)),
+    boolArgDisposed: captureOutcome(() => coldSetVisible(disposedN3d, true)),
+    boolArgDisposedWrongStr: captureOutcome(() => coldSetVisible(disposedN3d, "x")),
+    setProcessWrongString: captureOutcome(() => coldSetProcess(plainNode, "x")),
+    setProcessWrongNumber: captureOutcome(() => coldSetProcess(plainNode, 1)),
+    setProcessWrongDisposedObj: captureOutcome(() => coldSetProcess(plainNode, disposedChild)),
+    setProcessDisposed: captureOutcome(() => coldSetProcess(disposedN3d, true)),
+    setProcessForged: captureOutcome(() => coldSetProcess(forgedN3d, true)),
+    setProcessPlainObj: captureOutcome(() => coldSetProcess({}, true)),
+    setProcessCrossClass: captureOutcome(() => coldSetProcess(resObj, true)),
+    boolArgForged: captureOutcome(() => coldSetVisible(forgedN3d, true)),
+    boolArgPlainObj: captureOutcome(() => coldSetVisible({}, true)),
+    boolArgCrossClass: captureOutcome(() => coldSetVisible(plainNode, true)),
+
+    // 2. Zero-arg scalar methods (bool / int32 / uint32 / float)
+    zeroBoolDisposed: captureOutcome(() => coldIsVisibleInTree(disposedN3d)),
+    zeroIntValid: captureOutcome(() => coldGetChildCount(n3d)),
+    zeroIntDisposed: captureOutcome(() => coldGetChildCount(disposedN3d)),
+    zeroFloatValid: captureOutcome(() => coldGetProcessDeltaTime(n3d)),
+    zeroFloatDisposed: captureOutcome(() => coldGetProcessDeltaTime(disposedN3d)),
+    zeroUintDisposed: captureOutcome(() => coldRngRandi(disposedN3d)),
+    zeroBoolForged: captureOutcome(() => coldIsVisibleInTree(forgedN3d)),
+    zeroBoolPlainObj: captureOutcome(() => coldIsVisibleInTree({})),
+    zeroBoolCrossClass: captureOutcome(() => coldIsVisibleInTree(plainNode)),
+    zeroIntForged: captureOutcome(() => coldGetChildCount(forgedN3d)),
+    zeroIntCrossClass: captureOutcome(() => coldGetChildCount(resObj)),
+    zeroFloatCrossClass: captureOutcome(() => coldGetProcessDeltaTime(resObj)),
+
+    // 3. Required-object method (addChild)
+    reqObjWrongString: captureOutcome(() => coldAddChild(n3d, "bad")),
+    reqObjWrongClass: captureOutcome(() => coldAddChild(n3d, resObj)),
+    reqObjDisposedArg: captureOutcome(() => coldAddChild(n3d, disposedChild)),
+    reqObjDisposedRecv: captureOutcome(() => coldAddChild(disposedN3d, childNode)),
+    reqObjCrossClassRecv: captureOutcome(() => coldAddChild(resObj, childNode)),
+
+    // 4. Scalar property getters & setters (bool / enum / int32 / float / uint64)
+    propBoolGetValid: captureOutcome(() => coldGetVisibleProp(n3d)),
+    propBoolSetWrongString: captureOutcome(() => coldSetVisibleProp(n3d, "x")),
+    propBoolGetDisposed: captureOutcome(() => coldGetVisibleProp(disposedN3d)),
+    propBoolSetDisposed: captureOutcome(() => coldSetVisibleProp(disposedN3d, true)),
+    propEnumGetValid: captureOutcome(() => coldGetProcessMode(n3d)),
+    propEnumSetWrongString: captureOutcome(() => coldSetProcessMode(n3d, "x")),
+    propEnumSetUnsafeNumber: captureOutcome(() => coldSetProcessMode(n3d, 9007199254740992)),
+    propEnumSetHugeBigInt: captureOutcome(() => coldSetProcessMode(n3d, 1n << 70n)),
+    propEnumSetNaN: captureOutcome(() => coldSetProcessMode(n3d, NaN)),
+    propEnumGetDisposed: captureOutcome(() => coldGetProcessMode(disposedN3d)),
+    propEnumSetDisposed: captureOutcome(() => coldSetProcessMode(disposedN3d, 1)),
+    propInt32SetValid: captureOutcome(() => { coldSetProcessPriority(n3d, -7); return coldGetProcessPriority(n3d); }),
+    propInt32SetFloat: captureOutcome(() => coldSetProcessPriority(n3d, 1.5)),
+    propInt32GetDisposed: captureOutcome(() => coldGetProcessPriority(disposedN3d)),
+    propFloatSetValid: captureOutcome(() => { coldSetCameraFov(cam, 75.5); return coldGetCameraFov(cam); }),
+    propFloatSetWrongString: captureOutcome(() => coldSetCameraFov(cam, "bad")),
+    propFloatGetDisposed: captureOutcome(() => coldGetCameraFov(disposedN3d)),
+    propUint64SetUnsafeNum: captureOutcome(() => coldSetRngState(rng, 9007199254740992)),
+    propUint64SetHugeBigInt: captureOutcome(() => coldSetRngState(rng, 1n << 70n)),
+    propBoolGetForged: captureOutcome(() => coldGetVisibleProp(forgedN3d)),
+    propBoolSetForged: captureOutcome(() => coldSetVisibleProp(forgedN3d, true)),
+    propBoolGetCrossClass: captureOutcome(() => Reflect.get(Object.getPrototypeOf(n3d), "visible", plainNode)),
+    propBoolSetCrossClass: captureOutcome(() => Reflect.set(Object.getPrototypeOf(n3d), "visible", true, plainNode)),
+    propEnumGetCrossClass: captureOutcome(() => Reflect.get(Object.getPrototypeOf(n3d), "processMode", resObj)),
+    propFloatGetForged: captureOutcome(() => coldGetCameraFov(forgedCam)),
+  };
+
+  // --- B. Drive ALL warmed* functions past TurboFan Fast API tier-up threshold with 100% monomorphic maps ---
+  let hotSink = 0;
+  for (let i = 0; i < 15000; i += 1) {
+    hotSink += Number(warmedGetChildCount(n3d));
+    hotSink += warmedIsVisibleInTree(n3d) ? 1 : 0;
+    hotSink += Number(warmedGetProcessDeltaTime(n3d));
+    hotSink += Number(warmedRngRandi(rng)) & 1;
+    warmedSetVisible(n3d, (i & 1) === 0);
+    warmedSetProcess(plainNode, (i & 1) === 0);
+    warmedAddChild(n3d, childNode);
+    warmedRemoveChild(n3d, childNode);
+    warmedSetProcessMode(n3d, (i & 1) === 0 ? 1 : 0);
+    hotSink += Number(warmedGetProcessMode(n3d));
+    warmedSetProcessPriority(n3d, i & 3);
+    hotSink += Number(warmedGetProcessPriority(n3d));
+    warmedSetVisibleProp(n3d, (i & 1) === 1);
+    hotSink += warmedGetVisibleProp(n3d) ? 1 : 0;
+    warmedSetCameraFov(cam, 70.0 + (i & 3));
+    hotSink += Number(warmedGetCameraFov(cam));
+    warmedSetRngSeed(rng, bigSeed);
+    warmedSetRngState(rng, bigState);
+    const st = warmedGetRngState(rng);
+    const sd = warmedGetRngSeed(rng);
+    if (st === bigState) hotSink += 1;
+    if (sd === bigSeed) hotSink += 1;
+  }
+
+  // --- C. Mid-call destruction during hot bool-arg void method FIRST (while warmedSetVisible is pure Fast API!) ---
+  const visVictim = mainNode.getNode("VisVictimNode");
+  shared.visSelfDestructTriggered = 0;
+  shared.armVisSelfDestruct = true;
+  const midSetVisibleOutcome = captureOutcome(() => warmedSetVisible(visVictim, false));
+  shared.armVisSelfDestruct = false;
+  const visSignalFired = shared.visSelfDestructTriggered;
+  const afterMidSetVisible = expectThrowsCode(() => warmedIsVisibleInTree(visVictim), "JSB_OBJECT_DISPOSED");
+
+  // --- D. Capture HOT (TurboFan-optimized) outcomes (same-Map cases FIRST so CheckMaps never deopts before testing Fast API C++) ---
+  warmedSetRngSeed(rng, bigSeed);
+  warmedSetRngState(rng, bigState);
+  const hotRngState = captureOutcome(() => warmedGetRngState(rng));
+  const hotRngSeed = captureOutcome(() => warmedGetRngSeed(rng));
+  const hotRngRoundtrip = captureOutcome(() => {
+    const s = warmedGetRngState(rng);
+    warmedSetRngState(rng, s);
+    return warmedGetRngState(rng);
+  });
+
+  checkEq("rng.state > 2^53 getter", coldRngState, hotRngState);
+  checkEq("rng.seed > 2^53 getter", coldRngSeed, hotRngSeed);
+  checkEq("rng.state > 2^53 roundtrip", coldRngRoundtrip, hotRngRoundtrip);
+
+  const hotCases = {
+    // Run all same-Map checks FIRST (valid, wrong arg types, disposed receiver of same class)
+    boolArgValidTrue: captureOutcome(() => { warmedSetVisible(n3d, true); return n3d.visible; }),
+    boolArgValidFalse: captureOutcome(() => { warmedSetVisible(n3d, false); return n3d.visible; }),
+    boolArgWrongString: captureOutcome(() => warmedSetVisible(n3d, "x")),
+    boolArgWrongNumber: captureOutcome(() => warmedSetVisible(n3d, 1)),
+    boolArgWrongNull: captureOutcome(() => warmedSetVisible(n3d, null)),
+    boolArgWrongDisposedObj: captureOutcome(() => warmedSetVisible(n3d, disposedChild)),
+    boolArgDisposed: captureOutcome(() => warmedSetVisible(disposedN3d, true)),
+    boolArgDisposedWrongStr: captureOutcome(() => warmedSetVisible(disposedN3d, "x")),
+    setProcessWrongString: captureOutcome(() => warmedSetProcess(plainNode, "x")),
+    setProcessWrongNumber: captureOutcome(() => warmedSetProcess(plainNode, 1)),
+    setProcessWrongDisposedObj: captureOutcome(() => warmedSetProcess(plainNode, disposedChild)),
+    setProcessDisposed: captureOutcome(() => warmedSetProcess(disposedN3d, true)),
+
+    zeroBoolDisposed: captureOutcome(() => warmedIsVisibleInTree(disposedN3d)),
+    zeroIntValid: captureOutcome(() => warmedGetChildCount(n3d)),
+    zeroIntDisposed: captureOutcome(() => warmedGetChildCount(disposedN3d)),
+    zeroFloatValid: captureOutcome(() => warmedGetProcessDeltaTime(n3d)),
+    zeroFloatDisposed: captureOutcome(() => warmedGetProcessDeltaTime(disposedN3d)),
+
+    reqObjWrongString: captureOutcome(() => warmedAddChild(n3d, "bad")),
+    reqObjWrongClass: captureOutcome(() => warmedAddChild(n3d, resObj)),
+    reqObjDisposedArg: captureOutcome(() => warmedAddChild(n3d, disposedChild)),
+    reqObjDisposedRecv: captureOutcome(() => warmedAddChild(disposedN3d, childNode)),
+
+    propBoolGetValid: captureOutcome(() => warmedGetVisibleProp(n3d)),
+    propBoolSetWrongString: captureOutcome(() => warmedSetVisibleProp(n3d, "x")),
+    propBoolGetDisposed: captureOutcome(() => warmedGetVisibleProp(disposedN3d)),
+    propBoolSetDisposed: captureOutcome(() => warmedSetVisibleProp(disposedN3d, true)),
+    propEnumGetValid: captureOutcome(() => warmedGetProcessMode(n3d)),
+    propEnumSetWrongString: captureOutcome(() => warmedSetProcessMode(n3d, "x")),
+    propEnumSetUnsafeNumber: captureOutcome(() => warmedSetProcessMode(n3d, 9007199254740992)),
+    propEnumSetHugeBigInt: captureOutcome(() => warmedSetProcessMode(n3d, 1n << 70n)),
+    propEnumSetNaN: captureOutcome(() => warmedSetProcessMode(n3d, NaN)),
+    propEnumGetDisposed: captureOutcome(() => warmedGetProcessMode(disposedN3d)),
+    propEnumSetDisposed: captureOutcome(() => warmedSetProcessMode(disposedN3d, 1)),
+    propInt32SetValid: captureOutcome(() => { warmedSetProcessPriority(n3d, -7); return warmedGetProcessPriority(n3d); }),
+    propInt32SetFloat: captureOutcome(() => warmedSetProcessPriority(n3d, 1.5)),
+    propInt32GetDisposed: captureOutcome(() => warmedGetProcessPriority(disposedN3d)),
+    propFloatSetValid: captureOutcome(() => { warmedSetCameraFov(cam, 75.5); return warmedGetCameraFov(cam); }),
+    propFloatSetWrongString: captureOutcome(() => warmedSetCameraFov(cam, "bad")),
+    propUint64SetUnsafeNum: captureOutcome(() => warmedSetRngState(rng, 9007199254740992)),
+    propUint64SetHugeBigInt: captureOutcome(() => warmedSetRngState(rng, 1n << 70n)),
+
+    // Now run cross-Map / forged / plainObj receiver checks
+    setProcessForged: captureOutcome(() => warmedSetProcess(forgedN3d, true)),
+    setProcessPlainObj: captureOutcome(() => warmedSetProcess({}, true)),
+    setProcessCrossClass: captureOutcome(() => warmedSetProcess(resObj, true)),
+    boolArgForged: captureOutcome(() => warmedSetVisible(forgedN3d, true)),
+    boolArgPlainObj: captureOutcome(() => warmedSetVisible({}, true)),
+    boolArgCrossClass: captureOutcome(() => warmedSetVisible(plainNode, true)),
+    zeroUintDisposed: captureOutcome(() => warmedRngRandi(disposedN3d)),
+    zeroBoolForged: captureOutcome(() => warmedIsVisibleInTree(forgedN3d)),
+    zeroBoolPlainObj: captureOutcome(() => warmedIsVisibleInTree({})),
+    zeroBoolCrossClass: captureOutcome(() => warmedIsVisibleInTree(plainNode)),
+    zeroIntForged: captureOutcome(() => warmedGetChildCount(forgedN3d)),
+    zeroIntCrossClass: captureOutcome(() => warmedGetChildCount(resObj)),
+    zeroFloatCrossClass: captureOutcome(() => warmedGetProcessDeltaTime(resObj)),
+    reqObjCrossClassRecv: captureOutcome(() => warmedAddChild(resObj, childNode)),
+    propFloatGetDisposed: captureOutcome(() => warmedGetCameraFov(disposedN3d)),
+    propBoolGetForged: captureOutcome(() => warmedGetVisibleProp(forgedN3d)),
+    propBoolSetForged: captureOutcome(() => warmedSetVisibleProp(forgedN3d, true)),
+    propBoolGetCrossClass: captureOutcome(() => Reflect.get(Object.getPrototypeOf(n3d), "visible", plainNode)),
+    propBoolSetCrossClass: captureOutcome(() => Reflect.set(Object.getPrototypeOf(n3d), "visible", true, plainNode)),
+    propEnumGetCrossClass: captureOutcome(() => Reflect.get(Object.getPrototypeOf(n3d), "processMode", resObj)),
+    propFloatGetForged: captureOutcome(() => warmedGetCameraFov(forgedCam)),
+  };
+
+  for (const key of Object.keys(coldCases)) {
+    checkEq(key, coldCases[key], hotCases[key]);
+  }
+
+  childNode.free();
+  cam.free();
+  plainNode.free();
+  n3d.free();
+
+  return {
+    hotSink,
+    coldRngState,
+    hotRngState,
+    coldRngSeed,
+    hotRngSeed,
+    coldRngRoundtrip,
+    hotRngRoundtrip,
+    boolArgStringCold: coldCases.boolArgWrongString,
+    boolArgStringHot: hotCases.boolArgWrongString,
+    midSetVisible: {
+      visSignalFired,
+      midSetVisibleOutcome,
+      afterMidSetVisibleOk: afterMidSetVisible.ok,
+    },
+    mismatchCount: mismatches.length,
+    mismatches,
+  };
+}
+
 function runTurn1Checks(mainNode) {
   // 1. Section 3.2: Frozen builtins & locked runtime globals
   const frozenChecks = {
@@ -175,17 +500,10 @@ function runTurn1Checks(mainNode) {
     rejectHostWrite: expectTypeError(() => { globalThis.__godottsxNativeBehaviourHost = null; }),
   };
 
-  // Warm up Fast API method & scalar property getter/setter past TurboFan threshold
-  const warmNode = new sdk.Node3D();
-  let warmSink = 0;
-  for (let i = 0; i < 12000; i += 1) {
-    warmSink += Number(warmedGetChildCount(warmNode));
-    warmedSetProcessMode(warmNode, (i & 1) === 0 ? 1 : 0);
-    warmSink += Number(warmedGetProcessMode(warmNode));
-  }
-  warmNode.free();
+  // 2. Section 1.1 & 1.2: Two-tier cold vs hot equivalence + > 2^53 uint64 property check
+  const twoTier = runTwoTierChecks(mainNode);
 
-  // 2. Section 3.5: Hot Fast API processMode setter synchronously re-entering JS _notification
+  // 3. Section 3.5: Hot Fast API processMode setter synchronously re-entering JS _notification
   const target = mainNode.getNode("ReentrantTargetNode");
   shared.pausedCount = 0;
   shared.unpausedCount = 0;
@@ -200,7 +518,7 @@ function runTurn1Checks(mainNode) {
     }
   }
 
-  // 3. Section 3.5 + 3.6(4): Mid-call destruction during Fast API processMode setter
+  // 4. Section 3.5 + 3.6(4): Mid-call destruction during Fast API processMode setter
   const victim = mainNode.getNode("VictimNode");
   let midSetterCaught = "";
   try {
@@ -211,7 +529,7 @@ function runTurn1Checks(mainNode) {
   const afterMidSetterMethod = expectThrowsCode(() => warmedGetChildCount(victim), "JSB_OBJECT_DISPOSED");
   const afterMidSetterProp = expectThrowsCode(() => warmedGetProcessMode(victim), "JSB_OBJECT_DISPOSED");
 
-  // 4. Section 3.6(4) error matrix: disposed object, wrong type, mid-conversion destruction
+  // 5. Section 3.6(4) error matrix: disposed object, wrong type, mid-conversion destruction
   const disposedNode = new sdk.Node3D();
   warmedGetChildCount(disposedNode);
   disposedNode.free();
@@ -249,8 +567,8 @@ function runTurn1Checks(mainNode) {
 
   return {
     ok: true,
-    warmSink,
     frozenChecks,
+    twoTier,
     reentry: {
       pausedCount: shared.pausedCount,
       unpausedCount: shared.unpausedCount,
@@ -386,6 +704,12 @@ func _run() -> void:
 	victim_node.name = "VictimNode"
 	victim_node.set_script(victim_script)
 	main_node.add_child(victim_node)
+
+	var vis_victim_node := Node3D.new()
+	vis_victim_node.name = "VisVictimNode"
+	vis_victim_node.visible = true
+	vis_victim_node.set_script(victim_script)
+	main_node.add_child(vis_victim_node)
 	await _frames(2)
 
 	var before_arena := _arena_snapshot(runtime)
@@ -603,10 +927,28 @@ function runForMode(runtimeMode) {
     const report = JSON.parse(markerLine.slice("v8_sec3_fast_api_dedup_report:".length));
 
     assert.equal(report.ok, true);
-    assert.equal(report.turn1?.ok, true, output);
+    assert.equal(report.turn1?.ok, true, JSON.stringify(report.turn1));
     for (const [k, v] of Object.entries(report.turn1.frozenChecks || {})) {
       assert.equal(v, true, `[${runtimeMode}] frozenChecks.${k} failed`);
     }
+
+    // Section 1.1 & 1.2 two-tier assertions
+    const tt = report.turn1.twoTier;
+    assert.ok(tt, `[${runtimeMode}] missing twoTier report`);
+    assert.deepEqual(
+      tt.mismatches,
+      [],
+      `[${runtimeMode}] Cold vs Hot TurboFan two-tier mismatches:\n${JSON.stringify(tt.mismatches, null, 2)}`,
+    );
+    assert.deepEqual(tt.hotRngState, { threw: false, type: "bigint", value: "9007199254740993n" });
+    assert.deepEqual(tt.hotRngSeed, { threw: false, type: "bigint", value: "9007199254740995n" });
+    assert.deepEqual(tt.hotRngRoundtrip, { threw: false, type: "bigint", value: "9007199254740993n" });
+    assert.equal(tt.boolArgStringHot.threw, true, `[${runtimeMode}] hot setVisible("x") must throw`);
+    assert.equal(tt.boolArgStringHot.code, "JSB_TYPE_MISMATCH");
+    assert.equal(tt.midSetVisible.visSignalFired, 1, `[${runtimeMode}] NOTIFICATION_VISIBILITY_CHANGED must fire during hot setVisible`);
+    assert.equal(tt.midSetVisible.midSetVisibleOutcome.threw, false, `[${runtimeMode}] mid-call free in setVisible must unwind cleanly without crash`);
+    assert.equal(tt.midSetVisible.afterMidSetVisibleOk, true);
+
     assert.equal(report.turn1.reentry.pausedCount, 3000, `[${runtimeMode}] NOTIFICATION_PAUSED count`);
     assert.equal(report.turn1.reentry.unpausedCount, 3000, `[${runtimeMode}] NOTIFICATION_UNPAUSED count`);
     assert.equal(report.turn1.reentry.disabledCount, 3000, `[${runtimeMode}] NOTIFICATION_DISABLED count`);
@@ -629,10 +971,21 @@ function runForMode(runtimeMode) {
       const fastCalls =
         Number(report.afterArena?.fastApiMethodCallCount || 0) -
         Number(report.beforeArena?.fastApiMethodCallCount || 0);
-      assert.ok(fastCalls > 5000, `[test-probes] expected fastApiMethodCallCount > 5000, got ${fastCalls}`);
-      console.log(`Windows V8 speed (${runtimeMode}) Sec 3 Fast API + 重入 setter + 去重边界回归通过（fastApiMethodCallCount=${fastCalls}）。`);
+      const fastPropGets =
+        Number(report.afterArena?.fastApiPropertyGetCount || 0) -
+        Number(report.beforeArena?.fastApiPropertyGetCount || 0);
+      const fastPropSets =
+        Number(report.afterArena?.fastApiPropertySetCount || 0) -
+        Number(report.beforeArena?.fastApiPropertySetCount || 0);
+      assert.ok(fastCalls > 50000, `[test-probes] expected fastApiMethodCallCount > 50000, got ${fastCalls}`);
+      assert.ok(fastPropGets > 40000, `[test-probes] expected fastApiPropertyGetCount > 40000 (enum/int32/bool/float getters on Fast API), got ${fastPropGets}`);
+      assert.ok(fastPropSets > 50000, `[test-probes] expected fastApiPropertySetCount > 50000, got ${fastPropSets}`);
+      console.log(
+        `Windows V8 speed (${runtimeMode}) Sec 3 Fast API + 两档等价 + 重入 setter + 去重边界回归通过` +
+        `（fastMethods=${fastCalls}, fastPropGets=${fastPropGets}, fastPropSets=${fastPropSets}）。`,
+      );
     } else {
-      console.log(`Windows V8 speed (${runtimeMode}) Sec 3 Fast API + 重入 setter + 去重边界回归通过。`);
+      console.log(`Windows V8 speed (${runtimeMode}) Sec 3 Fast API + 两档等价 + 重入 setter + 去重边界回归通过。`);
     }
   } finally {
     fs.rmSync(projectDir, { recursive: true, force: true });

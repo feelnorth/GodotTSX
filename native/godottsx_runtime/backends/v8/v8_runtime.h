@@ -223,6 +223,7 @@ public:
   void begin_v8_runtime_entry_fast() const noexcept { ++active_v8_entry_depth; }
   void end_v8_runtime_entry_fast() const noexcept { --active_v8_entry_depth; }
   bool can_use_persistent_owner_context_fast() const noexcept;
+  bool is_deferred_free_only_needed() const noexcept;
 #if defined(GODOTTSX_WITH_V8)
   v8::Isolate *get_v8_isolate_internal() const noexcept { return static_cast<v8::Isolate *>(isolate); }
   v8::Global<v8::Context> *get_v8_context_internal() const noexcept { return static_cast<v8::Global<v8::Context> *>(context); }

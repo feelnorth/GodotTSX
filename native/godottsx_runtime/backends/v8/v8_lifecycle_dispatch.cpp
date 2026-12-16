@@ -1211,7 +1211,7 @@ void V8Runtime::capture_registered_lifecycle_dispatch() {
           plain_proto_arg,
 #if GODOTTSX_SHIPPING
           v8::Integer::New(v8_isolate, 2),
-#elif !defined(DEBUG_ENABLED)
+#elif !defined(DEBUG_ENABLED) && !GODOTTSX_ENABLE_TEST_PROBES
           v8::Integer::New(v8_isolate, 1),
 #else
           v8::Integer::New(v8_isolate, 0),
@@ -3796,6 +3796,7 @@ struct CompactLifecycleDispatchCache {
   v8::Global<v8::Function> await_sync_fn;
   v8::Global<v8::Array> single_arg_array;
   v8::Global<v8::String> key_then;
+  v8::Global<v8::String> key_host;
   std::unordered_map<String, v8::Global<v8::String>, Hash> handle_strings;
 };
 } // namespace
@@ -3830,6 +3831,18 @@ int V8Runtime::try_call_compact_delta_lifecycle(
 
   if (compact_lifecycle_cache == nullptr) compact_lifecycle_cache = new CompactLifecycleDispatchCache();
   auto &cache = *static_cast<CompactLifecycleDispatchCache *>(compact_lifecycle_cache);
+#if !GODOTTSX_SHIPPING
+  if (cache.verified && cache.bound_eval_count == evaluation_count && !cache.key_host.IsEmpty()) {
+    v8::TryCatch hc_tc(v8_isolate);
+    v8::Local<v8::Object> g = local_context->Global();
+    v8::Local<v8::String> sh = cache.key_host.Get(v8_isolate);
+    v8::Local<v8::Value> cur_host;
+    if (g->HasRealNamedCallbackProperty(local_context, sh).FromMaybe(true) ||
+        !g->Get(local_context, sh).ToLocal(&cur_host) || !cur_host->StrictEquals(cache.host_object.Get(v8_isolate))) {
+      cache.bound_eval_count = UINT64_MAX;
+    }
+  }
+#endif
   if (cache.bound_eval_count != evaluation_count) {
     cache.verified = false;
     cache.host_object.Reset();
@@ -3838,6 +3851,7 @@ int V8Runtime::try_call_compact_delta_lifecycle(
     cache.await_sync_fn.Reset();
     cache.single_arg_array.Reset();
     cache.key_then.Reset();
+    cache.key_host.Reset();
     cache.bound_eval_count = evaluation_count;
 
     v8::TryCatch probe_tc(v8_isolate);
@@ -3880,6 +3894,7 @@ int V8Runtime::try_call_compact_delta_lifecycle(
         }
         cache.single_arg_array.Reset(v8_isolate, v8::Array::New(v8_isolate, 1));
         cache.key_then.Reset(v8_isolate, v8::String::NewFromUtf8Literal(v8_isolate, "then", v8::NewStringType::kInternalized));
+        cache.key_host.Reset(v8_isolate, s_host);
         cache.verified = true;
       }
     }

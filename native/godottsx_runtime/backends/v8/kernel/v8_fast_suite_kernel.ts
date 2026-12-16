@@ -223,6 +223,13 @@ type ConsoleEntryFactoryFallback = (
 
   const promiseProto = Promise.prototype as unknown as { then: unknown };
   const origPromiseThen = promiseProto.then;
+  const origFnProto = Function.prototype;
+  const origFnCall = origFnProto.call;
+  const origMapProto = Map.prototype;
+  const origMapGet = origMapProto.get;
+  const origMapHas = origMapProto.has;
+  const origMapSet = origMapProto.set;
+  const origMapDelete = origMapProto.delete;
   const strFromCharCode = String.fromCharCode;
   const drainBox: [unknown, string] = [null, ""];
 
@@ -491,19 +498,28 @@ type ConsoleEntryFactoryFallback = (
       "__godottsxNativeDispatchTypedLifecycle" in globalProto ||
       "__godottsxNativeRegisterInstance" in globalProto ||
       "__godottsxNativeUnregisterInstance" in globalProto ||
-      "__godottsxNativeUnregisterInstanceByHandle" in globalProto
-    ) {
-      return false;
-    }
-    if (!lockOwnData(root, "globalThis", root, false)) return false;
-    if (
+      "__godottsxNativeUnregisterInstanceByHandle" in globalProto ||
       boundJson === null ||
       boundStringify === null ||
       getProto(boundJson) !== objProto ||
       !ownEq(boundJson, "stringify", boundStringify) ||
-      !lockOwnData(root, "JSON", boundJson, false) ||
-      !ensureFrozen(boundJson)
+      !ownEq(promiseProto, "then", origPromiseThen) ||
+      typeof origFnCall !== "function" ||
+      !ownEq(origFnProto, "call", origFnCall) ||
+      typeof origMapGet !== "function" ||
+      typeof origMapHas !== "function" ||
+      typeof origMapSet !== "function" ||
+      typeof origMapDelete !== "function" ||
+      !ownEq(origMapProto, "get", origMapGet) ||
+      !ownEq(origMapProto, "has", origMapHas) ||
+      !ownEq(origMapProto, "set", origMapSet) ||
+      !ownEq(origMapProto, "delete", origMapDelete) ||
+      canonicalDispatch === null
     ) {
+      return false;
+    }
+    if (!lockOwnData(root, "globalThis", root, false)) return false;
+    if (!lockOwnData(root, "JSON", boundJson, false) || !ensureFrozen(boundJson)) {
       return false;
     }
     if (!ensureFrozen(promiseProto) || !ownEq(promiseProto, "then", origPromiseThen)) {
@@ -516,10 +532,19 @@ type ConsoleEntryFactoryFallback = (
     ) {
       return false;
     }
+    if (!lockOwnData(origFnProto, "call", origFnCall, false)) {
+      return false;
+    }
     if (
-      canonicalDispatch === null ||
-      !lockOwnData(root, "__godottsxNativeDispatchTypedLifecycle", canonicalDispatch, false)
+      !ensureFrozen(origMapProto) ||
+      !ownEq(origMapProto, "get", origMapGet) ||
+      !ownEq(origMapProto, "has", origMapHas) ||
+      !ownEq(origMapProto, "set", origMapSet) ||
+      !ownEq(origMapProto, "delete", origMapDelete)
     ) {
+      return false;
+    }
+    if (!lockOwnData(root, "__godottsxNativeDispatchTypedLifecycle", canonicalDispatch, false)) {
       return false;
     }
     if (
@@ -544,6 +569,16 @@ type ConsoleEntryFactoryFallback = (
   })();
   let consoleGlobalsLocked = false;
   let hostMetaLocked = false;
+
+  function hostBindingIntact(): boolean {
+    return (
+      lockHostPermanent ||
+      (protoProbe !== null &&
+        typeof __godottsxNativeBehaviourHost === "object" &&
+        __godottsxNativeBehaviourHost === boundHost &&
+        protoProbe.__godottsxNativeBehaviourHost === undefined)
+    );
+  }
 
   function bindConsoleGetVals(fn: unknown): void {
     consoleGetVals = typeof fn === "function" ? (fn as (item: object) => unknown[] | null) : null;
@@ -1623,7 +1658,7 @@ type ConsoleEntryFactoryFallback = (
 
   function fastDispatchGuardsOk(): boolean {
     const cur = epochArr !== null ? epochArr[0] : 0;
-    if (hostMetaLocked) {
+    if (hostMetaLocked && hostBindingIntact()) {
       return cur !== 0;
     }
     return (
@@ -1683,7 +1718,7 @@ type ConsoleEntryFactoryFallback = (
 
   function fastDestroyOnlyOk(): boolean {
     const cur = epochArr !== null ? epochArr[0] : 0;
-    if (hostMetaLocked && canonicalUnregister !== null && canonicalUnregisterByHandle !== null) {
+    if (hostMetaLocked && hostBindingIntact() && canonicalUnregister !== null && canonicalUnregisterByHandle !== null) {
       return cur !== 0;
     }
     return (
@@ -1707,7 +1742,7 @@ type ConsoleEntryFactoryFallback = (
   }
 
   function fastDestroyGuardsOk(): boolean {
-    if (hostMetaLocked && canonicalUnregister !== null && canonicalUnregisterByHandle !== null) {
+    if (hostMetaLocked && hostBindingIntact() && canonicalUnregister !== null && canonicalUnregisterByHandle !== null) {
       return epochArr !== null && epochArr[0] !== 0;
     }
     return (
@@ -1800,6 +1835,7 @@ type ConsoleEntryFactoryFallback = (
   function keepHooklessAfterClean(cur: number): void {
     if (
       hostMetaLocked &&
+      hostBindingIntact() &&
       canonicalUnregister !== null &&
       canonicalUnregisterByHandle !== null &&
       hooklessProtos.length === 1 &&
@@ -1856,7 +1892,7 @@ type ConsoleEntryFactoryFallback = (
   function fastKeepHookless(cur: number): void {
     if (
       cur !== 0 &&
-      (hostMetaLocked ||
+      ((hostMetaLocked && hostBindingIntact()) ||
         ((lexCleanEpoch === cur || verifyLexCleanOnce(cur)) &&
           protoProbe !== null &&
           typeof globalThis === "object" &&
@@ -1894,6 +1930,7 @@ type ConsoleEntryFactoryFallback = (
       cur === epochArr![2] &&
       consoleProtoEpoch === cur &&
       directBufferedInTurn === 0 &&
+      (!hostMetaLocked || hostBindingIntact()) &&
       (lexCleanEpoch === cur || verifyLexCleanOnce(cur)) &&
       protoProbe !== null &&
       boundJson !== null &&
@@ -2240,6 +2277,10 @@ type ConsoleEntryFactoryFallback = (
           curEpoch === cEntry.updEpoch &&
           (packed & 31) === 18 &&
           curEpoch === eArr[1] &&
+          (lockHostPermanent ||
+            (typeof __godottsxNativeBehaviourHost === "object" &&
+              __godottsxNativeBehaviourHost === boundHost &&
+              pProbe.__godottsxNativeBehaviourHost === undefined)) &&
           (sCtrl === null || (sCtrl[0] === 0 && sCtrl[3] === 0)) &&
           (handle = slotHandles[slotIdx]) !== undefined &&
           (sourcePath = slotSourcePaths[slotIdx]) !== undefined &&
@@ -2344,6 +2385,10 @@ type ConsoleEntryFactoryFallback = (
           curEpoch === cEntry.physEpoch &&
           (packed & 31) === 19 &&
           curEpoch === eArr[1] &&
+          (lockHostPermanent ||
+            (typeof __godottsxNativeBehaviourHost === "object" &&
+              __godottsxNativeBehaviourHost === boundHost &&
+              pProbe.__godottsxNativeBehaviourHost === undefined)) &&
           (sCtrl === null || (sCtrl[0] === 0 && sCtrl[3] === 0)) &&
           (handle = slotHandles[slotIdx]) !== undefined &&
           (sourcePath = slotSourcePaths[slotIdx]) !== undefined &&
@@ -2440,6 +2485,7 @@ type ConsoleEntryFactoryFallback = (
       if (
         !(
           hostMetaLocked &&
+          hostBindingIntact() &&
           curEpoch !== 0 &&
           curEpoch === cEntry.exitEpoch &&
           (packed & 31) === 21 &&
@@ -2629,6 +2675,7 @@ type ConsoleEntryFactoryFallback = (
       const postEpoch = epochArr[0];
       if (
         hostMetaLocked &&
+        hostBindingIntact() &&
         consoleGlobalsLocked &&
         postEpoch === curEpoch &&
         slotsEnabled() &&
@@ -3114,6 +3161,7 @@ type ConsoleEntryFactoryFallback = (
           : dispatchGuardsOk(curEpoch)
         : dispatchGuardsOk(curEpoch))
     ) {
+      if (maxActiveSlotBound !== 0) syncFastSlotsToBoundInstances();
       return -2;
     }
     const evType = EV_TYPES[methodId];
@@ -3330,6 +3378,7 @@ type ConsoleEntryFactoryFallback = (
         : dispatchGuardsOk(curEpoch))
     ) {
       if (epochArr !== null) epochArr[4] = 0;
+      if (maxActiveSlotBound !== 0) syncFastSlotsToBoundInstances();
       return -2;
     }
     if (dbgEnabled) {
@@ -4383,6 +4432,7 @@ type ConsoleEntryFactoryFallback = (
     ) {
       destroyGuardsEpoch = 0;
       epochArr![4] = 0;
+      if (maxActiveSlotBound !== 0) syncFastSlotsToBoundInstances();
       return -2;
     }
     if (hasDeferredDestroys()) flushDeferred();
@@ -4532,19 +4582,21 @@ type ConsoleEntryFactoryFallback = (
       slotRecords = Array.isArray(sr) ? sr : null;
     }
 
-    hostMetaLocked =
+    const hostIdentitiesOk =
       suiteCoreLocked &&
-      fnProto !== null &&
-      stockCall !== null &&
-      lockOwnData(fnProto, "call", stockCall, false) &&
-      mapProto !== null &&
-      ensureFrozen(mapProto) &&
-      ownEq(mapProto, "get", stockMapGet) &&
-      ownEq(mapProto, "has", stockMapHas) &&
-      ownEq(mapProto, "set", stockMapSet) &&
-      ownEq(mapProto, "delete", stockMapDelete) &&
+      fnProto === origFnProto &&
+      stockCall === origFnCall &&
+      ownEq(origFnProto, "call", origFnCall) &&
+      mapProto === origMapProto &&
+      stockMapGet === origMapGet &&
+      stockMapHas === origMapHas &&
+      stockMapSet === origMapSet &&
+      stockMapDelete === origMapDelete &&
+      ownEq(origMapProto, "get", origMapGet) &&
+      ownEq(origMapProto, "has", origMapHas) &&
+      ownEq(origMapProto, "set", origMapSet) &&
+      ownEq(origMapProto, "delete", origMapDelete) &&
       hostProto !== null &&
-      ensureFrozen(hostProto) &&
       ownEq(hostProto, "dispatchTypedLifecycle", stockTypedLifecycle) &&
       ownEq(hostProto, "dispatchNativeTypedLifecycle", stockNativeTypedLifecycle) &&
       ownEq(hostProto, "registerTypedInstance", stockRegisterTyped) &&
@@ -4559,24 +4611,30 @@ type ConsoleEntryFactoryFallback = (
       !hasOwn(host, "unregisterTypedInstance") &&
       !hasOwn(host, "unregisterNativeTypedInstance") &&
       boundInstances !== null &&
-      getProto(boundInstances) === mapProto &&
+      getProto(boundInstances) === origMapProto &&
       !hasOwn(boundInstances, "get") &&
       !hasOwn(boundInstances, "has") &&
       !hasOwn(boundInstances, "set") &&
       !hasOwn(boundInstances, "delete") &&
+      hasOwn(host, "factories") &&
+      stockNativeTypedLifecycle !== null &&
+      getProto(stockNativeTypedLifecycle) === origFnProto &&
+      !hasOwn(stockNativeTypedLifecycle, "call") &&
+      (stockUnregisterNative === null ||
+        (getProto(stockUnregisterNative) === origFnProto &&
+          !hasOwn(stockUnregisterNative, "call")));
+
+    hostMetaLocked =
+      hostIdentitiesOk &&
+      lockOwnData(origFnProto, "call", origFnCall, false) &&
+      ensureFrozen(origMapProto) &&
+      ensureFrozen(hostProto) &&
       lockOwnData(host, "instances", boundInstances, false) &&
       ensureNonExtensible(boundInstances) &&
-      hasOwn(host, "factories") &&
       lockOwnData(host, "factories", host.factories, false) &&
       ensureNonExtensible(host) &&
-      stockNativeTypedLifecycle !== null &&
-      getProto(stockNativeTypedLifecycle) === fnProto &&
-      !hasOwn(stockNativeTypedLifecycle, "call") &&
-      ensureNonExtensible(stockNativeTypedLifecycle) &&
-      (stockUnregisterNative === null ||
-        (getProto(stockUnregisterNative) === fnProto &&
-          !hasOwn(stockUnregisterNative, "call") &&
-          ensureNonExtensible(stockUnregisterNative))) &&
+      ensureNonExtensible(stockNativeTypedLifecycle!) &&
+      (stockUnregisterNative === null || ensureNonExtensible(stockUnregisterNative)) &&
       lockOwnData(root, "__godottsxNativeBehaviourHost", host, !lockHostPermanent) &&
       typeof globalThis === "object" &&
       (globalThis as unknown) === root &&

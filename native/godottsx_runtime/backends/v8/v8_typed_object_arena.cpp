@@ -898,6 +898,10 @@ bool V8TypedObjectArena::start_session(
   builtin_method_call_count = 0;
   fast_api_method_call_count = 0;
   fast_api_method_reject_count = 0;
+  fast_api_property_get_count = 0;
+  fast_api_property_get_reject_count = 0;
+  fast_api_property_set_count = 0;
+  fast_api_property_set_reject_count = 0;
   string_name_cache_hit_count = 0;
   string_name_cache_miss_count = 0;
   string_name_cache_eviction_count = 0;
@@ -2186,6 +2190,18 @@ void V8TypedObjectArena::note_fast_api_method_result(bool dispatched) {
   if (!is_owner_thread() || disposed) return;
   fast_api_method_call_count += 1;
   if (!dispatched) fast_api_method_reject_count += 1;
+}
+
+void V8TypedObjectArena::note_fast_api_property_get_result(bool dispatched) {
+  if (!is_owner_thread() || disposed) return;
+  fast_api_property_get_count += 1;
+  if (!dispatched) fast_api_property_get_reject_count += 1;
+}
+
+void V8TypedObjectArena::note_fast_api_property_set_result(bool dispatched) {
+  if (!is_owner_thread() || disposed) return;
+  fast_api_property_set_count += 1;
+  if (!dispatched) fast_api_property_set_reject_count += 1;
 }
 
 #endif
@@ -5233,6 +5249,10 @@ Dictionary V8TypedObjectArena::snapshot() const {
   result["callBuiltinMethodCount"] = int64_t(builtin_method_call_count);
   result["fastApiMethodCallCount"] = int64_t(fast_api_method_call_count);
   result["fastApiMethodRejectCount"] = int64_t(fast_api_method_reject_count);
+  result["fastApiPropertyGetCount"] = int64_t(fast_api_property_get_count);
+  result["fastApiPropertyGetRejectCount"] = int64_t(fast_api_property_get_reject_count);
+  result["fastApiPropertySetCount"] = int64_t(fast_api_property_set_count);
+  result["fastApiPropertySetRejectCount"] = int64_t(fast_api_property_set_reject_count);
   result["stringNameCacheHitCount"] = int64_t(string_name_cache_hit_count);
   result["stringNameCacheMissCount"] = int64_t(string_name_cache_miss_count);
   result["stringNameCacheEvictionCount"] =

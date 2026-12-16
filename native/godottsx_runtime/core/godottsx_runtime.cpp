@@ -9835,7 +9835,19 @@ void GodotTSXRuntime::_notification(int what) {
   if (what == NOTIFICATION_PREDELETE && v8_backend.is_in_use()) {
     // Godot 仍可能执行 Node 摘树/子树清理；这里只保护活动 isolate 的实际析构。
     cancel_free();
+    if (v8_backend.is_deferred_free_only_needed()) {
+      if (!deferred_free_scheduled) {
+        deferred_free_scheduled = true;
+        call_deferred("free");
+      }
+      return;
+    }
+    deferred_free_scheduled = false;
     reject_v8_session_mutation("free");
+    return;
+  }
+  if (what == NOTIFICATION_PREDELETE) {
+    deferred_free_scheduled = false;
   }
 }
 

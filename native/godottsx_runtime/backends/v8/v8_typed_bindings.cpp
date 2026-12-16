@@ -2313,7 +2313,28 @@ public:
         r_call_error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
         return;
       }
+      struct ScopedExternalCallableEntry {
+        V8TypedObjectArena *arena = nullptr;
+        explicit ScopedExternalCallableEntry(V8TypedObjectArena *a) noexcept : arena(a) {
+          if constexpr (requires(V8TypedObjectArena *p) { p->begin_external_v8_entry_fast(); }) {
+            if (arena != nullptr) arena->begin_external_v8_entry_fast();
+          }
+        }
+        ~ScopedExternalCallableEntry() {
+          if constexpr (requires(V8TypedObjectArena *p) { p->end_external_v8_entry_fast(); }) {
+            if (arena != nullptr) arena->end_external_v8_entry_fast();
+          }
+        }
+      };
+      V8TypedObjectArena *callable_arena = nullptr;
+      if constexpr (requires { callable_state->arena; }) {
+        callable_arena = callable_state->arena;
+      }
       v8::Isolate::Scope isolate_scope(isolate);
+      if (callable_arena == nullptr) {
+        callable_arena = V8TypedObjectArena::from_isolate(isolate);
+      }
+      ScopedExternalCallableEntry ext_entry_guard(callable_arena);
       v8::HandleScope handle_scope(isolate);
       v8::Local<v8::Context> local_context = callable_state->context.Get(isolate);
       v8::Local<v8::Function> local_function = callable_state->function.Get(isolate);
@@ -14022,11 +14043,6 @@ const v8::CFunction *v8_fast_c_function_for_generated_method(
       fast_fn->ArgumentInfo(1u).GetType() == v8::CTypeInfo::Type::kV8Value) {
     return fast_fn;
   }
-  if (argc == 2u &&
-      fast_fn->ArgumentInfo(1u).GetType() == v8::CTypeInfo::Type::kBool &&
-      ret_type == v8::CTypeInfo::Type::kVoid) {
-    return fast_fn;
-  }
   return nullptr;
 }
 
@@ -15568,6 +15584,15 @@ _FORCE_INLINE_ OutT execute_v8_fast_direct_scalar_property_get(
     OutT default_value) {
   v8::Isolate *isolate = options.isolate != nullptr ? options.isolate : v8::Isolate::GetCurrent();
   V8DirectPropertyFastSnapshot property_fast;
+  bool dispatched = false;
+  const auto finish = [&]() {
+#if GODOTTSX_ENABLE_TEST_PROBES
+    V8TypedObjectArena *probe_arena = property_fast.arena != nullptr
+        ? property_fast.arena
+        : V8TypedObjectArena::from_isolate(isolate);
+    if (probe_arena != nullptr) probe_arena->note_fast_api_property_get_result(dispatched);
+#endif
+  };
   const auto snapshot_fn = &snapshot_trusted_v8_direct_property;
   if (V8_UNLIKELY(!snapshot_fn(
           isolate,
@@ -15580,6 +15605,7 @@ _FORCE_INLINE_ OutT execute_v8_fast_direct_scalar_property_get(
       property_fast.property->scalar_getter == nullptr)) {
     report_v8_fast_api_property_error(
         isolate, receiver, "JSB_METHOD_NOT_BOUND", "Typed Godot direct property data is missing.", false);
+    finish();
     return default_value;
   }
   ValidatedV8TypedReceiver validated_receiver;
@@ -15587,12 +15613,14 @@ _FORCE_INLINE_ OutT execute_v8_fast_direct_scalar_property_get(
           property_fast.arena, receiver, validated_receiver))) {
     report_v8_fast_api_property_error(
         isolate, receiver, nullptr, "direct property get", true);
+    finish();
     return default_value;
   }
   if (V8_UNLIKELY(validated_receiver.registry == nullptr ||
       property_fast.class_id != validated_receiver.class_id)) {
     report_v8_fast_api_property_error(
         isolate, receiver, "JSB_METHOD_NOT_BOUND", "Typed Godot direct property data is stale.", false);
+    finish();
     return default_value;
   }
   GodotTSXTypedScalarValue scalar_value;
@@ -15601,9 +15629,12 @@ _FORCE_INLINE_ OutT execute_v8_fast_direct_scalar_property_get(
           scalar_value))) {
     report_v8_fast_api_property_error(
         isolate, receiver, "JSB_TYPE_MISMATCH", "Typed Godot direct scalar property getter rejected the receiver.", false);
+    finish();
     return default_value;
   }
+  dispatched = true;
   validated_receiver.registry->note_generated_property_dispatch();
+  finish();
   if constexpr (ExpectedKind == GodotTSXTypedScalarKind::BOOL) {
     return scalar_value.bool_value;
   } else if constexpr (ExpectedKind == GodotTSXTypedScalarKind::INT) {
@@ -15640,6 +15671,15 @@ void v8_fast_direct_scalar_property_set(
     v8::FastApiCallbackOptions &options) {
   v8::Isolate *isolate = options.isolate != nullptr ? options.isolate : v8::Isolate::GetCurrent();
   V8DirectPropertyFastSnapshot property_fast;
+  bool dispatched = false;
+  const auto finish = [&]() {
+#if GODOTTSX_ENABLE_TEST_PROBES
+    V8TypedObjectArena *probe_arena = property_fast.arena != nullptr
+        ? property_fast.arena
+        : V8TypedObjectArena::from_isolate(isolate);
+    if (probe_arena != nullptr) probe_arena->note_fast_api_property_set_result(dispatched);
+#endif
+  };
   const auto snapshot_fn = &snapshot_trusted_v8_direct_property;
   if (V8_UNLIKELY(!snapshot_fn(
           isolate,
@@ -15649,6 +15689,7 @@ void v8_fast_direct_scalar_property_set(
           property_fast))) {
     report_v8_fast_api_property_error(
         isolate, receiver, "JSB_METHOD_NOT_BOUND", "Typed Godot direct property data is missing.", false);
+    finish();
     return;
   }
   if (V8_LIKELY(try_execute_trusted_v8_direct_property_set(
@@ -15660,10 +15701,13 @@ void v8_fast_direct_scalar_property_set(
           property_fast,
           []() {},
           false))) {
+    dispatched = !isolate->HasPendingException();
+    finish();
     return;
   }
   report_v8_fast_api_property_error(
       isolate, receiver, "JSB_TYPE_MISMATCH", "Typed Godot scalar property setter received an incompatible value.", false);
+  finish();
 }
 
 } // namespace
@@ -15690,8 +15734,14 @@ void v8_fast_c_functions_for_direct_property(
         break;
       }
       case GodotTSXTypedScalarKind::INT: {
-        static const v8::CFunction kGetter = v8::CFunction::Make(v8_fast_direct_scalar_int_property_get);
-        out_getter_c_function = &kGetter;
+        // Only attach Fast API CFunction when the property's integer range fits
+        // cleanly within IEEE-754 exact safe integers (e.g. enum or <= 32-bit meta);
+        // int64/uint64/unqualified properties remain on the slow path to preserve BigInt.
+        if (generated_v8_fast_scalar_int_property_getter_safe(
+                prop.declaring_class_id, prop.property_id)) {
+          static const v8::CFunction kGetter = v8::CFunction::Make(v8_fast_direct_scalar_int_property_get);
+          out_getter_c_function = &kGetter;
+        }
         break;
       }
       case GodotTSXTypedScalarKind::FLOAT: {
@@ -18125,10 +18175,18 @@ bool dispatch_v8_generated_zero_arg_bool_method(
   bool result = false;
   dispatched = direct_thunk(validated_call, result);
   if (!dispatched) {
+    bool still_valid = false;
+#if GODOTTSX_NATIVE_CALL_SPEED
+    still_valid = receiver_turn_pinned
+        ? arena->receiver_turn_pin_valid(receiver_token, validated_receiver.record)
+        : invocation_lease->valid(receiver_token.runtime_epoch, receiver_token.generation);
+#endif
     report_v8_fast_api_method_rejection(
         isolate, receiver, v8::Local<v8::Value>(),
-        V8FastApiRejectionKind::OBJECT_DISPOSED,
-        "Typed Godot receiver was disposed during scalar dispatch.");
+        still_valid ? V8FastApiRejectionKind::METHOD_NOT_BOUND : V8FastApiRejectionKind::OBJECT_DISPOSED,
+        still_valid
+            ? "Typed Godot scalar method dispatch failed."
+            : "Typed Godot receiver was disposed during scalar dispatch.");
     finish();
     return false;
   }
@@ -18258,10 +18316,18 @@ int64_t dispatch_v8_generated_zero_arg_int_method(
   int64_t result = 0;
   dispatched = direct_thunk(validated_call, result);
   if (!dispatched) {
+    bool still_valid = false;
+#if GODOTTSX_NATIVE_CALL_SPEED
+    still_valid = receiver_turn_pinned
+        ? arena->receiver_turn_pin_valid(receiver_token, validated_receiver.record)
+        : invocation_lease->valid(receiver_token.runtime_epoch, receiver_token.generation);
+#endif
     report_v8_fast_api_method_rejection(
         isolate, receiver, v8::Local<v8::Value>(),
-        V8FastApiRejectionKind::OBJECT_DISPOSED,
-        "Typed Godot receiver was disposed during scalar dispatch.");
+        still_valid ? V8FastApiRejectionKind::METHOD_NOT_BOUND : V8FastApiRejectionKind::OBJECT_DISPOSED,
+        still_valid
+            ? "Typed Godot scalar method dispatch failed."
+            : "Typed Godot receiver was disposed during scalar dispatch.");
     finish();
     return 0;
   }
@@ -18391,10 +18457,18 @@ double dispatch_v8_generated_zero_arg_float_method(
   double result = 0.0;
   dispatched = direct_thunk(validated_call, result);
   if (!dispatched) {
+    bool still_valid = false;
+#if GODOTTSX_NATIVE_CALL_SPEED
+    still_valid = receiver_turn_pinned
+        ? arena->receiver_turn_pin_valid(receiver_token, validated_receiver.record)
+        : invocation_lease->valid(receiver_token.runtime_epoch, receiver_token.generation);
+#endif
     report_v8_fast_api_method_rejection(
         isolate, receiver, v8::Local<v8::Value>(),
-        V8FastApiRejectionKind::OBJECT_DISPOSED,
-        "Typed Godot receiver was disposed during scalar dispatch.");
+        still_valid ? V8FastApiRejectionKind::METHOD_NOT_BOUND : V8FastApiRejectionKind::OBJECT_DISPOSED,
+        still_valid
+            ? "Typed Godot scalar method dispatch failed."
+            : "Typed Godot receiver was disposed during scalar dispatch.");
     finish();
     return 0.0;
   }
@@ -18422,7 +18496,7 @@ double dispatch_v8_generated_zero_arg_float_method(
 
 void dispatch_v8_generated_bool_arg_void_method(
     v8::Local<v8::Object> receiver,
-    bool value,
+    v8::Local<v8::Value> js_value,
     uint32_t declaring_class_id,
     GodotTSXTypedDirectBoolArgVoidMethodThunk direct_thunk) {
   v8::Isolate *isolate = v8::Isolate::GetCurrent();
@@ -18433,18 +18507,53 @@ void dispatch_v8_generated_bool_arg_void_method(
     if (arena != nullptr) arena->note_fast_api_method_result(dispatched);
 #endif
   };
-  V8TypedReceiverTokenSnapshot token;
+  V8TypedReceiverTokenSnapshot receiver_token;
   if (isolate == nullptr || arena == nullptr || direct_thunk == nullptr ||
       declaring_class_id == 0 || receiver.IsEmpty() ||
-      !snapshot_v8_typed_object_receiver(isolate, receiver, token)) {
+      !snapshot_v8_typed_object_receiver(arena, receiver, receiver_token)) {
     report_v8_fast_api_method_rejection(
         isolate, receiver, v8::Local<v8::Value>(),
         V8FastApiRejectionKind::INVALID_RECEIVER, "single-scalar method call");
     finish();
     return;
   }
+  if (V8_UNLIKELY(js_value.IsEmpty() || !js_value->IsBoolean())) {
+    V8FastApiRejectionKind arg_rejection = V8FastApiRejectionKind::TYPE_MISMATCH;
+    if (!js_value.IsEmpty() && js_value->IsObject()) {
+      V8TypedReceiverTokenSnapshot arg_token;
+      if (classify_v8_typed_object_argument(isolate, js_value.As<v8::Object>(), arg_token) ==
+          V8TypedObjectArgumentKind::DISPOSED_TYPED_OBJECT) {
+        arg_rejection = V8FastApiRejectionKind::OBJECT_DISPOSED;
+      }
+    }
+    report_v8_fast_api_method_rejection(
+        isolate, receiver, js_value,
+        arg_rejection,
+        arg_rejection == V8FastApiRejectionKind::OBJECT_DISPOSED
+            ? "Typed Godot Object argument has already been disposed."
+            : "Typed Godot boolean method argument requires a strict boolean.");
+    finish();
+    return;
+  }
+  const bool value = js_value->BooleanValue(isolate);
   ValidatedV8TypedReceiver validated_receiver;
-  if (!decode_v8_typed_object_receiver(token, validated_receiver)) {
+  bool receiver_turn_pinned = false;
+#if GODOTTSX_NATIVE_CALL_SPEED
+  V8TypedCallbackAddressProof address_proof;
+  (void)arena->prove_wrapper_token_address(receiver_token, &address_proof, 0);
+  const bool resolved_ok = arena->resolve_record_pointer_after_callback_validation(
+      receiver_token,
+      receiver_token.candidate,
+      receiver_token.runtime_epoch,
+      receiver_token.generation,
+      validated_receiver,
+      &address_proof,
+      0,
+      &receiver_turn_pinned);
+#else
+  const bool resolved_ok = decode_v8_typed_object_receiver(receiver_token, validated_receiver);
+#endif
+  if (!resolved_ok) {
     report_v8_fast_api_method_rejection(
         isolate, receiver, v8::Local<v8::Value>(),
         V8FastApiRejectionKind::OBJECT_DISPOSED,
@@ -18452,9 +18561,7 @@ void dispatch_v8_generated_bool_arg_void_method(
     finish();
     return;
   }
-  if (validated_receiver.registry == nullptr ||
-      !validated_receiver.registry->is_typed_class_compatible(
-          validated_receiver.class_id, declaring_class_id)) {
+  if (validated_receiver.registry == nullptr) {
     report_v8_fast_api_method_rejection(
         isolate, receiver, v8::Local<v8::Value>(),
         V8FastApiRejectionKind::METHOD_NOT_BOUND,
@@ -18462,19 +18569,72 @@ void dispatch_v8_generated_bool_arg_void_method(
     finish();
     return;
   }
+  if (validated_receiver.class_id != declaring_class_id) {
+    const int compat = generated_godot_typed_class_compatibility(
+        validated_receiver.class_id, declaring_class_id);
+    if (compat == 0 ||
+        (compat < 0 &&
+         !validated_receiver.registry->is_typed_class_compatible(
+             validated_receiver.class_id, declaring_class_id))) {
+      report_v8_fast_api_method_rejection(
+          isolate, receiver, v8::Local<v8::Value>(),
+          V8FastApiRejectionKind::METHOD_NOT_BOUND,
+          "Typed Godot method is not bound to this receiver.");
+      finish();
+      return;
+    }
+  }
+#if GODOTTSX_NATIVE_CALL_SPEED
+  if (!receiver_turn_pinned) {
+    receiver_turn_pinned = arena->pin_receiver_for_js_turn(
+        receiver_token, validated_receiver.record, &address_proof);
+  }
+  std::optional<V8InvocationLease> invocation_lease;
+  if (!receiver_turn_pinned) {
+    invocation_lease.emplace(
+        arena,
+        validated_receiver.record,
+        receiver_token.runtime_epoch,
+        receiver_token.generation);
+    if (!invocation_lease->held()) {
+      report_v8_fast_api_method_rejection(
+          isolate, receiver, v8::Local<v8::Value>(),
+          V8FastApiRejectionKind::OBJECT_DISPOSED,
+          "Typed Godot receiver could not acquire an invocation lease.");
+      finish();
+      return;
+    }
+  }
+#endif
   GodotTSXValidatedObjectCall call;
   call.registry = validated_receiver.registry;
   call.receiver = make_validated_v8_object(validated_receiver);
   dispatched = direct_thunk(call, value);
   if (!dispatched) {
+    bool still_valid = false;
+#if GODOTTSX_NATIVE_CALL_SPEED
+    still_valid = receiver_turn_pinned
+        ? arena->receiver_turn_pin_valid(receiver_token, validated_receiver.record)
+        : invocation_lease->valid(receiver_token.runtime_epoch, receiver_token.generation);
+#endif
     report_v8_fast_api_method_rejection(
         isolate, receiver, v8::Local<v8::Value>(),
-        V8FastApiRejectionKind::OBJECT_DISPOSED,
-        "Typed Godot receiver was disposed during scalar dispatch.");
+        still_valid ? V8FastApiRejectionKind::METHOD_NOT_BOUND : V8FastApiRejectionKind::OBJECT_DISPOSED,
+        still_valid
+            ? "Typed Godot scalar argument dispatch failed."
+            : "Typed Godot receiver was disposed during scalar dispatch.");
     finish();
     return;
   }
-  if (!refresh_v8_typed_node_tokens_after_native_call(token, nullptr, 0)) {
+#if GODOTTSX_NATIVE_CALL_SPEED
+  const bool refreshed = refresh_v8_typed_node_tokens_after_native_call<true, true>(
+      receiver_token, nullptr, 0, validated_receiver.record, true,
+      nullptr, receiver_turn_pinned, &address_proof);
+#else
+  const bool refreshed = refresh_v8_typed_node_tokens_after_native_call(
+      receiver_token, nullptr, 0);
+#endif
+  if (!refreshed) {
     dispatched = false;
     report_v8_fast_api_method_rejection(
         isolate, receiver, v8::Local<v8::Value>(),

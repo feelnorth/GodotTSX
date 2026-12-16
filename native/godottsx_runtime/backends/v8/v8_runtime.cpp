@@ -2393,6 +2393,8 @@ Dictionary V8Runtime::run_native_variant_cross_runtime_typed_call_probe(
     report["errorCode"] = "JSB_V8_CROSS_RUNTIME_PROBE_UNAVAILABLE";
     return report;
   }
+  ScopedV8RuntimeEntry self_entry(this);
+  ScopedV8RuntimeEntry src_entry(source_runtime);
   return ::godot::run_v8_native_variant_cross_runtime_typed_call_probe(
       source_runtime->isolate,
       source_runtime->context,
@@ -2417,6 +2419,8 @@ Dictionary V8Runtime::run_typed_object_arena_probe(
     report["errorCode"] = "JSB_TASK7_TYPED_OBJECT_PROBE_UNAVAILABLE";
     return report;
   }
+  ScopedV8RuntimeEntry self_entry(this);
+  ScopedV8RuntimeEntry other_entry(other_runtime);
   Dictionary report = ::godot::run_v8_typed_object_arena_probe(
       isolate,
       context,
@@ -2481,6 +2485,7 @@ Dictionary V8Runtime::run_native_variant_container_self_test(
         "JSB_V8_NATIVE_VARIANT_CONTAINER_FIXTURE_UNAVAILABLE";
     return report;
   }
+  ScopedV8RuntimeEntry entry_guard(this);
   v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
   v8::Isolate::Scope isolate_scope(v8_isolate);
   v8::HandleScope handle_scope(v8_isolate);
@@ -2514,6 +2519,7 @@ Dictionary V8Runtime::run_native_variant_lifetime_self_test(
     report["errorCode"] = "JSB_V8_NATIVE_VARIANT_FIXTURE_UNAVAILABLE";
     return report;
   }
+  ScopedV8RuntimeEntry entry_guard(this);
   v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
   v8::Isolate::Scope isolate_scope(v8_isolate);
   v8::HandleScope handle_scope(v8_isolate);
@@ -2562,6 +2568,7 @@ Dictionary V8Runtime::prepare_native_variant_teardown_fixture(
     report["errorCode"] = "JSB_V8_NATIVE_VARIANT_FIXTURE_UNAVAILABLE";
     return report;
   }
+  ScopedV8RuntimeEntry entry_guard(this);
   v8::Isolate *v8_isolate = static_cast<v8::Isolate *>(isolate);
   v8::Isolate::Scope isolate_scope(v8_isolate);
   v8::HandleScope handle_scope(v8_isolate);
@@ -3635,6 +3642,23 @@ bool V8Runtime::drain_pending_jobs() {
   }
 #endif
   return exit_js_turn_safepoint();
+}
+
+bool V8Runtime::is_deferred_free_only_needed() const noexcept {
+#if defined(GODOTTSX_WITH_V8)
+  if (isolate == nullptr || !persistent_isolate_entered || active_v8_entry_depth != 0u) return false;
+  if (typed_object_arena != nullptr &&
+      (!typed_object_arena->is_owner_thread() ||
+#if GODOTTSX_NATIVE_CALL_SPEED
+       typed_object_arena->js_turn_journal_active_fast() ||
+#endif
+       typed_object_arena->has_active_external_v8_entry_fast())) {
+    return false;
+  }
+  return v8::Isolate::GetCurrent() != static_cast<v8::Isolate *>(isolate);
+#else
+  return false;
+#endif
 }
 
 bool V8Runtime::is_in_use() const {

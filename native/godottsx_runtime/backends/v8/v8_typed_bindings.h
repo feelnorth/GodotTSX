@@ -134,7 +134,7 @@ void dispatch_v8_generated_zero_arg_float_callback(
 #endif
 void dispatch_v8_generated_bool_arg_void_method(
     v8::Local<v8::Object> receiver,
-    bool value,
+    v8::Local<v8::Value> js_value,
     uint32_t declaring_class_id,
     GodotTSXTypedDirectBoolArgVoidMethodThunk direct_thunk);
 void dispatch_v8_generated_int_arg_void_method(

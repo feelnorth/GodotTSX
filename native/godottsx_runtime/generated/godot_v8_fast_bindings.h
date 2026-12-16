@@ -13,6 +13,9 @@ namespace godot {
 const v8::CFunction *generated_v8_fast_method(
     uint32_t declaring_class_id,
     uint32_t method_id);
+bool generated_v8_fast_scalar_int_property_getter_safe(
+    uint32_t declaring_class_id,
+    uint32_t property_id);
 v8::FunctionCallback generated_v8_specialized_method_callback(
     uint32_t declaring_class_id,
     uint32_t method_id);

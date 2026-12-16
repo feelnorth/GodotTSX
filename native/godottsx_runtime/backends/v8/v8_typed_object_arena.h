@@ -1158,6 +1158,8 @@ public:
       uint32_t method_id, bool eligible);
   void note_builtin_method_call();
   void note_fast_api_method_result(bool dispatched);
+  void note_fast_api_property_get_result(bool dispatched);
+  void note_fast_api_property_set_result(bool dispatched);
   void fail_next_callback_slot_allocation_for_test();
   void fail_next_callback_membership_insert_for_test();
   void fail_next_callback_data_template_for_test();
@@ -2015,6 +2017,10 @@ private:
   uint64_t builtin_method_call_count = 0;
   uint64_t fast_api_method_call_count = 0;
   uint64_t fast_api_method_reject_count = 0;
+  uint64_t fast_api_property_get_count = 0;
+  uint64_t fast_api_property_get_reject_count = 0;
+  uint64_t fast_api_property_set_count = 0;
+  uint64_t fast_api_property_set_reject_count = 0;
   uint64_t string_name_cache_hit_count = 0;
   uint64_t string_name_cache_miss_count = 0;
   uint64_t string_name_cache_eviction_count = 0;
@@ -2048,6 +2054,16 @@ private:
   bool detached_for_isolate_dispose = false;
   uint16_t active_external_v8_entry_depth = 0;
 };
+
+#if defined(_MSC_VER) && defined(_M_X64) && defined(NDEBUG) && \
+    GODOTTSX_WITH_V8 && GODOTTSX_RUNTIME_VARIANT_V8 && \
+    GODOTTSX_NATIVE_CALL_SPEED && !GODOTTSX_ENABLE_TEST_PROBES && \
+    !GODOTTSX_SHIPPING && !GODOTTSX_DIRECT_GDEXTENSION_CALL && \
+    !GODOTTSX_NATIVE_VARIANT_VALUE_FAST
+static_assert(
+    sizeof(V8TypedObjectArena) == 3400,
+    "V8TypedObjectArena speed-release x64 size contract (3400 bytes) changed; review cache-line layout.");
+#endif
 
 #if GODOTTSX_NATIVE_CALL_SPEED
 inline V8TypedReceiverTokenSnapshot::V8TypedReceiverTokenSnapshot(
