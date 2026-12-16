@@ -11,6 +11,7 @@ const projectPath = path.join(root, "godot-js-bridge-demo");
 const candidates = [
   process.env.GODOT_BIN,
   process.env.GODOT4_BIN,
+  path.join(root, ".tools", "godot-standard-4.6.2", "Godot_v4.6.2-stable_win64.exe"),
   "D:\\soft\\Godot_v4.6.2\\Godot_v4.6.2-stable_win64_console.exe",
   "D:\\soft\\Godot_v4.6.2\\Godot_v4.6.2-stable_win64.exe",
   path.join(root, ".tools", "godot", "Godot_v4.6.2-stable_win64_console.exe"),
@@ -26,6 +27,26 @@ function existsOrCommand(candidate) {
 const godot = candidates.find(existsOrCommand);
 assert.ok(godot, "未找到 Godot 可执行文件。请设置 GODOT_BIN 或 GODOT4_BIN。");
 
+const bundleResult = spawnSync(process.execPath, [
+  path.join(root, "tools", "godottsx-cli", "godottsx-cli.cjs"),
+  "bundle",
+  "--project",
+  projectPath,
+], {
+  cwd: root,
+  encoding: "utf8",
+  timeout: 120000,
+  windowsHide: true,
+});
+if (bundleResult.error) {
+  throw bundleResult.error;
+}
+assert.equal(bundleResult.status, 0, bundleResult.stderr || bundleResult.stdout);
+
+const godotUserHome = path.join(root, ".generated-checks", "godot-user-home", "native-ts-script-slot-validation");
+fs.rmSync(godotUserHome, { recursive: true, force: true });
+fs.mkdirSync(path.join(godotUserHome, "xdg-config"), { recursive: true });
+
 const result = spawnSync(godot, [
   "--headless",
   "--path",
@@ -34,6 +55,11 @@ const result = spawnSync(godot, [
   "res://tests/headless_native_ts_script_slot_validation.gd",
 ], {
   cwd: root,
+  env: {
+    ...process.env,
+    APPDATA: godotUserHome,
+    XDG_CONFIG_HOME: path.join(godotUserHome, "xdg-config"),
+  },
   encoding: "utf8",
   timeout: 120000,
   windowsHide: true,

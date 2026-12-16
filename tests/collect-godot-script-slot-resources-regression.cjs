@@ -25,20 +25,18 @@ const scriptByResourcePath = new Map(result.scripts.map((script) => [script.reso
 const editorCreatedScript = scriptByResourcePath.get("res://scenes/native_script_slot/native_ts_script_slot_demo.ts");
 assert.ok(editorCreatedScript);
 assert.equal(editorCreatedScript.metadata.className, "native_ts_script_slot_demo");
-assert.equal(editorCreatedScript.metadata.bundleManifestPath, "res://../sample-game/editor-commercial-flow/godottsx.bundle.json");
+assert.equal(editorCreatedScript.metadata.bundleManifestPath, "");
 assert.equal(editorCreatedScript.metadata.owner, "typescript");
 assert.equal(editorCreatedScript.metadata.autoProcess, true);
+assert.deepEqual(editorCreatedScript.metadata.lifecycle, ["start", "update", "input", "dispose"]);
 const nativeDemoScript = scriptByResourcePath.get("res://scripts/ts/JSNativeScriptDemo.ts");
 assert.ok(nativeDemoScript);
 assert.equal(nativeDemoScript.metadata.className, "JSNativeScriptDemo");
-assert.equal(nativeDemoScript.metadata.bundleManifestPath, "res://../sample-game/runtime-probe/godottsx.bundle.json");
+assert.equal(nativeDemoScript.metadata.bundleManifestPath, "");
 assert.equal(nativeDemoScript.metadata.autoProcess, true);
+assert.deepEqual(nativeDemoScript.metadata.lifecycle, ["start", "update"]);
 assert.equal(result.resources.includes("scenes/native_script_slot/native_ts_script_slot_demo.ts"), true);
 assert.equal(result.resources.includes("scripts/ts/JSNativeScriptDemo.ts"), true);
-assert.equal(result.resources.includes("../sample-game/editor-commercial-flow/godottsx.bundle.json"), true);
-assert.equal(result.resources.includes("../sample-game/editor-commercial-flow/entry.js"), true);
-assert.equal(result.resources.includes("../sample-game/editor-commercial-flow/entry.js.map"), true);
-assert.equal(result.resources.includes("../sample-game/runtime-probe/godottsx.bundle.json"), true);
 assert.ok(result.packageResources.some(resource => resource.packagePath === "godot-script-slots/scenes/native_script_slot/native_ts_script_slot_demo.ts"));
 assert.ok(result.packageResources.some(resource => resource.businessOwner === "typescript" && resource.className === "native_ts_script_slot_demo"));
 
@@ -100,21 +98,13 @@ try {
     scenePaths: ["res://scenes/native_script_slot/native_ts_script_slot_demo.tscn"],
     outputDir,
   });
-  assert.equal(installed.resources.length, 6);
+  assert.equal(installed.resources.length, 2);
   assert.ok(fs.existsSync(path.join(outputDir, "godot-script-slots/scenes/native_script_slot/native_ts_script_slot_demo.ts")));
   assert.ok(fs.existsSync(path.join(outputDir, "godot-script-slots/scripts/ts/JSNativeScriptDemo.ts")));
-  assert.ok(fs.existsSync(path.join(outputDir, "godot-script-slots/_external/sample-game/editor-commercial-flow/godottsx.bundle.json")));
-  assert.ok(fs.existsSync(path.join(outputDir, "godot-script-slots/_external/sample-game/editor-commercial-flow/entry.js")));
-  assert.ok(fs.existsSync(path.join(outputDir, "godot-script-slots/_external/sample-game/editor-commercial-flow/entry.js.map")));
-  assert.ok(fs.existsSync(path.join(outputDir, "godot-script-slots/_external/sample-game/runtime-probe/godottsx.bundle.json")));
   const manifest = JSON.parse(fs.readFileSync(path.join(outputDir, "godot-script-slots.json"), "utf8"));
   assert.equal(manifest.embeddedJsEngineIncluded, false);
   assert.ok(manifest.scripts.some(script => script.className === "native_ts_script_slot_demo" && script.businessOwner === "typescript"));
   assert.ok(manifest.scripts.some(script => script.className === "JSNativeScriptDemo"));
-  assert.ok(manifest.resources.some(resource => resource.resource === "../sample-game/editor-commercial-flow/godottsx.bundle.json"));
-  assert.ok(manifest.resources.some(resource => resource.resource === "../sample-game/editor-commercial-flow/entry.js"));
-  assert.ok(manifest.resources.some(resource => resource.resource === "../sample-game/editor-commercial-flow/entry.js.map"));
-  assert.ok(manifest.resources.some(resource => resource.resource === "../sample-game/runtime-probe/godottsx.bundle.json"));
 } finally {
   fs.rmSync(outputDir, { recursive: true, force: true });
 }

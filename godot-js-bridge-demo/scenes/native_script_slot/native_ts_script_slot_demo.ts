@@ -1,30 +1,30 @@
-import { gdclass, gdexport } from "godottsx/godot";
+import { GodotBehaviour, InputEvent, gdclass, gdexport } from "godottsx/godot";
 
 @gdclass({
   name: "native_ts_script_slot_demo",
   base: "Node3D",
-  manifest: "res://../sample-game/editor-commercial-flow/godottsx.bundle.json",
-  runtime: "../GodotTSXRuntime",
-  lifecycle: ["start", "update", "input", "dispose"],
 })
-export class native_ts_script_slot_demo {
-  @gdexport("boolean")
+export class native_ts_script_slot_demo extends GodotBehaviour {
+  @gdexport("bool")
   enabled = true;
 
-  start(context: Record<string, unknown>) {
-	console.log("[GodotTSX] native_ts_script_slot_demo.start", context.nodePath);
+  private loggedFirstProcess = false;
+
+  _ready(): void {
+    console.log("[GodotTSX] native_ts_script_slot_demo._ready");
   }
 
-  update(_context: Record<string, unknown>) {
-	
-	if (!this.enabled) {
-	  return;
-	}
+  _process(_delta: number): void {
+    if (!this.enabled) {
+      return;
+    }
+    if (!this.loggedFirstProcess) {
+      this.loggedFirstProcess = true;
+      console.log("[GodotTSX] native_ts_script_slot_demo._process");
+    }
   }
 
-  input(_context: Record<string, unknown>) {
-  }
+  _input(_event: InputEvent): void {}
 
-  dispose(_context: Record<string, unknown>) {
-  }
+  _exit_tree(): void {}
 }

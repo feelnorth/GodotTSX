@@ -1,22 +1,21 @@
-import { gdclass, gdexport } from "godottsx/godot";
+import { GodotBehaviour, InputEvent, gdclass, gdexport } from "godottsx/godot";
 
 @gdclass({
   name: "CommercialAuthoringDemo",
   base: "Node",
   manifest: "res://../sample-game/commercial-ts-authoring/godottsx.bundle.json",
   runtime: "../../GodotTSXRuntime",
-  lifecycle: ["start", "update", "physics_update", "input", "dispose"],
 })
-export class CommercialAuthoringDemo {
+export class CommercialAuthoringDemo extends GodotBehaviour {
   @gdexport("number")
   speed = 0;
 
   @gdexport("boolean")
   enabled = false;
 
-  start(_context: Record<string, unknown>) {}
-  update(_context: Record<string, unknown>) {}
-  physicsUpdate(_context: Record<string, unknown>) {}
-  input(_context: Record<string, unknown>) {}
-  dispose(_context: Record<string, unknown>) {}
+  _ready(): void {}
+  _process(_delta: number): void {}
+  _physics_process(_delta: number): void {}
+  _input(_event: InputEvent): void {}
+  _exit_tree(): void {}
 }

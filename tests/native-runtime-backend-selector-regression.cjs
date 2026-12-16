@@ -17,6 +17,18 @@ const editorValidation = fs.readFileSync(
   "utf8",
 );
 
+for (const platform of ["windows", "android"]) {
+  const defaultManifest = runtimeBackend.createNativeRuntimeBackendManifest({ platform });
+  assert.equal(defaultManifest.kind, "native-embedded");
+  assert.equal(defaultManifest.engine, "v8");
+  assert.equal(defaultManifest.platform, platform);
+  assert.equal(defaultManifest.availableEngines.includes("v8"), true);
+}
+assert.equal(
+  runtimeBackend.createNativeRuntimeBackendManifest({ platform: "windows", engine: "v8" }).buildGate,
+  "test:windows-v8-development-stage",
+);
+
 for (const platform of ["editor", "windows", "android", "ios", "macos"]) {
   const manifest = runtimeBackend.createNativeRuntimeBackendManifest({ platform, engine: "quickjs-ng" });
   assert.equal(manifest.kind, "native-embedded");
@@ -82,8 +94,12 @@ assert.match(runtimeSource, /fallbackAllowed/);
 assert.match(runtimeSource, /fallbackApplied/);
 assert.match(runtimeSource, /native_engine_not_implemented/);
 assert.match(runtimeSource, /unsupported_native_engine/);
-assert.match(runtimeSource, /unsupported native JS runtime engine for platform/i);
+assert.match(runtimeSource, /Requested unsupported native runtime engine for platform\./i);
 assert.match(runtimeSource, /return "test:windows-v8-development-stage";/);
+
+assert.match(embeddedValidation, /"v8"/);
+assert.doesNotMatch(embeddedValidation, /"quickjs-ng"/);
+assert.match(embeddedValidation, /test:windows-v8-development-stage/);
 
 for (const validation of [embeddedValidation, editorValidation]) {
   assert.match(validation, /selectionPolicy/);

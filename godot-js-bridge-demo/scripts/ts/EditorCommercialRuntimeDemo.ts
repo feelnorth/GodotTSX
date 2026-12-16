@@ -1,13 +1,12 @@
-import { gdclass, gdexport } from "godottsx/godot";
+import { GodotBehaviour, InputEvent, gdclass, gdexport } from "godottsx/godot";
 
 @gdclass({
   name: "EditorCommercialRuntimeDemo",
   base: "Node",
   manifest: "res://../sample-game/editor-commercial-flow/godottsx.bundle.json",
   runtime: "../GodotTSXRuntime",
-  lifecycle: ["start", "update", "physics_update", "input", "dispose"],
 })
-export class EditorCommercialRuntimeDemo {
+export class EditorCommercialRuntimeDemo extends GodotBehaviour {
   @gdexport("number")
   speed = 4.5;
 
@@ -16,10 +15,11 @@ export class EditorCommercialRuntimeDemo {
 
   stressHistory: Array<{ frameChecksum: number; count: number }> = [];
   stressChecksum = 0;
+  pendingStressItems: Array<{ id?: number; value?: number }> = [];
 
-  start(_context: Record<string, unknown>) {}
-  update(context: { stressItems?: Array<{ id?: number; value?: number }>; delta?: number }) {
-    const stressItems = Array.isArray(context.stressItems) ? context.stressItems : [];
+  _ready(): void {}
+  _process(delta = 0) {
+    const stressItems = Array.isArray(this.pendingStressItems) ? this.pendingStressItems : [];
     let frameChecksum = 0;
     for (const item of stressItems) {
       const id = Number(item && item.id) || 0;
@@ -36,11 +36,11 @@ export class EditorCommercialRuntimeDemo {
       stressChecksum: this.stressChecksum,
       stressHistory: this.stressHistory.length,
       stressItems: stressItems.length,
-      delta: context.delta || 0
+      delta
     };
   }
-  physicsUpdate(_context: Record<string, unknown>) {}
-  input(_context: Record<string, unknown>) {}
-  throwDiagnosticsProbe(_context: Record<string, unknown>) {}
-  dispose(_context: Record<string, unknown>) {}
+  _physics_process(_delta: number): void {}
+  _input(_event: InputEvent): void {}
+  throwDiagnosticsProbe(context: Record<string, unknown>) { void context; }
+  _exit_tree(): void {}
 }

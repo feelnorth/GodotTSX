@@ -27,15 +27,16 @@ func _init() -> void:
 		printerr("embedded_runtime_kind_invalid")
 		quit(1)
 		return
-	if String(backend.get("engine", "")) != "quickjs-ng":
-		printerr("embedded_runtime_engine_invalid")
+	if String(backend.get("engine", "")) != "v8":
+		printerr("embedded_runtime_engine_invalid:%s" % String(backend.get("engine", "")))
 		quit(1)
 		return
 	if String(backend.get("selectionPolicy", "")) != "no-fallback":
 		printerr("embedded_runtime_selection_policy_invalid")
 		quit(1)
 		return
-	if bool(backend.get("commercialSelectable", true)) != false:
+	var expected_commercial_selectable := bool(backend.get("targetEvidenceClosed", false))
+	if bool(backend.get("commercialSelectable", not expected_commercial_selectable)) != expected_commercial_selectable:
 		printerr("embedded_runtime_commercial_selectable_invalid")
 		quit(1)
 		return
@@ -43,8 +44,9 @@ func _init() -> void:
 		printerr("embedded_runtime_artifact_kind_invalid")
 		quit(1)
 		return
-	if String(backend.get("buildGate", "")) != "":
-		printerr("embedded_runtime_build_gate_invalid")
+	var expected_build_gate := "test:windows-v8-development-stage" if String(backend.get("runtimePlatform", "")) == "windows" else ""
+	if String(backend.get("buildGate", "")) != expected_build_gate:
+		printerr("embedded_runtime_build_gate_invalid:%s" % String(backend.get("buildGate", "")))
 		quit(1)
 		return
 	if bool(backend.get("fallbackAllowed", true)) != false:
@@ -56,7 +58,7 @@ func _init() -> void:
 		quit(1)
 		return
 	if not bool(snapshot.get("initialized", false)):
-		printerr("embedded_runtime_not_initialized")
+		printerr("embedded_runtime_not_initialized:%s" % JSON.stringify(runtime.call("get_recent_diagnostics")))
 		quit(1)
 		return
 
@@ -76,7 +78,7 @@ func _init() -> void:
 		quit(1)
 		return
 
-	if not _snapshot_has_console_message(runtime.get_runtime_snapshot(), "probe-ts-body-spawned"):
+	if not _runtime_has_console_message(runtime, "probe-ts-body-spawned"):
 		var start_result := _dispatch_start(runtime, manager_record)
 		if _dispatch_failed(start_result):
 			printerr("embedded_runtime_start_dispatch_failed:%s" % JSON.stringify(start_result))
@@ -85,9 +87,9 @@ func _init() -> void:
 
 	for frame in range(120):
 		await process_frame
-		if _snapshot_has_console_message(runtime.get_runtime_snapshot(), "probe-ts-body-spawned"):
+		if _runtime_has_console_message(runtime, "probe-ts-body-spawned"):
 			break
-	if not _snapshot_has_console_message(runtime.get_runtime_snapshot(), "probe-ts-body-spawned"):
+	if not _runtime_has_console_message(runtime, "probe-ts-body-spawned"):
 		printerr("embedded_runtime_ts_body_spawn_missing")
 		quit(1)
 		return
@@ -98,7 +100,7 @@ func _init() -> void:
 	touch_down.pressed = true
 	Input.parse_input_event(touch_down)
 	await process_frame
-	_dispatch_update(runtime, manager_record)
+	await process_frame
 
 	var touch_up := InputEventScreenTouch.new()
 	touch_up.index = 0
@@ -106,13 +108,13 @@ func _init() -> void:
 	touch_up.pressed = false
 	Input.parse_input_event(touch_up)
 	await process_frame
-	_dispatch_update(runtime, manager_record)
+	await process_frame
 
 	for frame in range(60):
 		await process_frame
-		if _snapshot_has_console_message(runtime.get_runtime_snapshot(), "probe-ts-action"):
+		if _runtime_has_console_message(runtime, "probe-ts-action"):
 			break
-	if not _snapshot_has_console_message(runtime.get_runtime_snapshot(), "probe-ts-action"):
+	if not _runtime_has_console_message(runtime, "probe-ts-action"):
 		printerr("embedded_runtime_touch_ts_action_missing:%s" % JSON.stringify(runtime.get_runtime_snapshot()))
 		quit(1)
 		return
@@ -169,8 +171,16 @@ func _find_ts_instance_record(runtime: Object, target_class_name: String) -> Dic
 	return {}
 
 
-func _snapshot_has_console_message(snapshot: Dictionary, message: String) -> bool:
-	var entries: Array = snapshot.get("recentConsoleEntries", [])
+func _runtime_has_console_message(runtime: Object, message: String) -> bool:
+	if runtime.has_method("get_recent_console_entries"):
+		var direct_entries: Array = runtime.call("get_recent_console_entries")
+		if _entries_contain_message(direct_entries, message):
+			return true
+	var snapshot: Dictionary = runtime.get_runtime_snapshot()
+	return _entries_contain_message(snapshot.get("recentConsoleEntries", []), message)
+
+
+func _entries_contain_message(entries: Array, message: String) -> bool:
 	for entry in entries:
 		if entry is Dictionary:
 			if String(entry.get("message", "")).contains(message):
@@ -178,6 +188,10 @@ func _snapshot_has_console_message(snapshot: Dictionary, message: String) -> boo
 			var args: Array = entry.get("args", [])
 			for arg in args:
 				if String(arg).contains(message):
+					return true
+			var values: Array = entry.get("values", [])
+			for val in values:
+				if String(val).contains(message):
 					return true
 		elif String(entry).contains(message):
 			return true

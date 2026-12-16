@@ -1,9 +1,12 @@
-export class EditorPlayerController {
-  start(context) {
-    return { event: "start", nodePath: context.nodePath || "" };
+import { GodotBehaviour, gdclass } from "godottsx/godot";
+
+@gdclass({ name: "EditorPlayerController", base: "Node" })
+export class EditorPlayerController extends GodotBehaviour {
+  _ready() {
+    return { event: "ready" };
   }
 
-  update(context) {
-    return { event: "update", delta: context.delta || 0 };
+  _process(delta: number) {
+    return { event: "process", delta };
   }
 }

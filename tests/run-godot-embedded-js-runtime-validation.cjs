@@ -9,6 +9,7 @@ const projectPath = path.join(root, "godot-js-bridge-demo");
 const candidates = [
   process.env.GODOT_BIN,
   process.env.GODOT4_BIN,
+  path.join(root, ".tools", "godot-standard-4.6.2", "Godot_v4.6.2-stable_win64.exe"),
   "D:\\soft\\Godot_v4.6.2\\Godot_v4.6.2-stable_win64_console.exe",
   "D:\\soft\\Godot_v4.6.2\\Godot_v4.6.2-stable_win64.exe",
   path.join(root, ".tools", "godot", "Godot_v4.6.2-stable_win64_console.exe"),
@@ -23,6 +24,23 @@ function existsOrCommand(candidate) {
 
 const godot = candidates.find(existsOrCommand);
 assert.ok(godot, "未找到 Godot 可执行文件。请设置 GODOT_BIN 或 GODOT4_BIN。");
+
+const runtimeProbeNodeModuleShim = path.join(
+  projectPath,
+  "native-js",
+  "runtime-probe",
+  "node_modules",
+  "godottsx",
+  "godot.js",
+);
+if (!fs.existsSync(runtimeProbeNodeModuleShim)) {
+  fs.mkdirSync(path.dirname(runtimeProbeNodeModuleShim), { recursive: true });
+  fs.writeFileSync(
+    runtimeProbeNodeModuleShim,
+    '"use strict";\nmodule.exports = require("../../godottsx/index.js");\n',
+    "utf8",
+  );
+}
 
 const godotUserHome = path.join(root, ".generated-checks", "godot-user-home", "embedded-js-runtime-validation");
 fs.rmSync(godotUserHome, { recursive: true, force: true });

@@ -45,21 +45,32 @@ func _init() -> void:
 		printerr("native_script_slot_backend_invalid")
 		quit(1)
 		return
-
-	var events: Array = snapshot.get("recentEvents", [])
-	var saw_start := false
-	var saw_update := false
-	for event in events:
-		if String(event.get("type", "")) == "godot.behaviour.start":
-			saw_start = true
-		if String(event.get("type", "")) == "godot.behaviour.update":
-			saw_update = true
-	if not saw_start:
-		printerr("native_script_slot_start_missing")
+	if String(backend.get("engine", "")) != "v8":
+		printerr("native_script_slot_engine_invalid:%s" % String(backend.get("engine", "")))
 		quit(1)
 		return
-	if not saw_update:
-		printerr("native_script_slot_update_missing")
+
+	var console_entries: Array = runtime.call("get_recent_console_entries") if runtime.has_method("get_recent_console_entries") else snapshot.get("recentConsoleEntries", [])
+	var events: Array = snapshot.get("recentEvents", [])
+	var saw_ready := false
+	var saw_process := false
+	for event in events:
+		if String(event.get("type", "")) == "godot.behaviour.start":
+			saw_ready = true
+		if String(event.get("type", "")) == "godot.behaviour.update":
+			saw_process = true
+	for entry in console_entries:
+		var msg := String(entry.get("message", "")) if entry is Dictionary else String(entry)
+		if msg.contains("JSNativeScriptDemo._ready"):
+			saw_ready = true
+		if msg.contains("JSNativeScriptDemo._process"):
+			saw_process = true
+	if not saw_ready:
+		printerr("native_script_slot_ready_missing")
+		quit(1)
+		return
+	if not saw_process:
+		printerr("native_script_slot_process_missing")
 		quit(1)
 		return
 

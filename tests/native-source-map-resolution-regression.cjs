@@ -53,6 +53,6 @@ assert.equal(editorSourceMap.sources[0], "res://scripts/ts/EditorCommercialRunti
 assert.match(editorSourceMap.mappings, /[A-Za-z0-9+/]/);
 assert.ok(Array.isArray(editorSourceMap.x_godottsxLineMappings));
 assert.ok(editorSourceMap.x_godottsxLineMappings.length >= 5);
-assert.match(editorTsSource, /throwDiagnosticsProbe\(context\)/);
+assert.match(editorTsSource, /throwDiagnosticsProbe\(context(?::\s*[^)]+)?\)/);
 
 console.log("Native source map resolution regression passed.");

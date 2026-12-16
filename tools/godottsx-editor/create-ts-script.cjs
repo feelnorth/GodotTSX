@@ -26,30 +26,30 @@ function main(argv) {
   const manifestPath = path.join(outDir, "godottsx.bundle.json");
   const manifestForGodot = `res://../${manifestPath.replace(/\\/g, "/")}`;
 
-  writeFileStrict(scriptPath, `import { gdclass, gdexport } from "godottsx/godot";
+  writeFileStrict(scriptPath, `import { GodotBehaviour, InputEvent, gdclass, gdexport } from "godottsx/godot";
 
-@gdclass({ name: "${className}", base: "Node", manifest: "${manifestForGodot}", runtime: "../GodotTSXRuntime", lifecycle: ["start", "update", "physics_update", "input", "dispose"] })
-export class ${className} {
+@gdclass({ name: "${className}", base: "Node", manifest: "${manifestForGodot}", runtime: "../GodotTSXRuntime" })
+export class ${className} extends GodotBehaviour {
   @gdexport({ type: "float" })
   speed = 4.5;
 
   @gdexport("bool")
   enabled = true;
 
-  start(context) {}
-  update(context) {}
-  physicsUpdate(context) {}
-  input(context) {}
-  dispose() {}
+  _ready(): void {}
+  _process(_delta: number): void {}
+  _physics_process(_delta: number): void {}
+  _input(_event: InputEvent): void {}
+  _exit_tree(): void {}
 }
 `);
 
   writeFileStrict(entryPath, `class ${className} {
-  start(context) { return { event: "start", nodePath: context.nodePath || "" }; }
-  update(context) { return { event: "update", delta: context.delta || 0 }; }
-  physicsUpdate(context) { return { event: "physicsUpdate", delta: context.delta || 0 }; }
-  input(context) { return { event: "input", input: context.input || null }; }
-  dispose() { return { event: "dispose" }; }
+  _ready() { return { event: "ready" }; }
+  _process(delta) { return { event: "process", delta: delta || 0 }; }
+  _physics_process(delta) { return { event: "physicsProcess", delta: delta || 0 }; }
+  _input(event) { return { event: "input", input: event || null }; }
+  _exit_tree() { return { event: "exitTree" }; }
 }
 globalThis.${className} = ${className};
 `);
@@ -62,7 +62,7 @@ globalThis.${className} = ${className};
     resources: ["entry.js"],
     sourceMap: false,
     runtimeContract: "godottsx-jsenv-v1",
-    supportedBackends: ["quickjs-ng", "wechat-jsvm", "douyin-jsvm", "nodejs"],
+    supportedBackends: ["v8", "wechat-jsvm", "douyin-jsvm"],
     businessLogicOwner: "typescript",
     scripts: [{ className, source: `${className}.ts` }],
   }, null, 2) + "\n");
