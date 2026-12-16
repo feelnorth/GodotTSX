@@ -79,6 +79,12 @@ const shared = {
   visSelfDestructTriggered: 0,
   staleWrapperFromTurn1: null,
   updaterTicks: 0,
+  reentrantObjArmed: false,
+  reentrantObjScenario: "",
+  reentrantObjParent: null,
+  reentrantObjNewParent: null,
+  reentrantObjHookFired: 0,
+  reentrantObjFreeOutcome: null,
 };
 
 function coldGetChildCount(n) { return n.getChildCount(); }
@@ -88,6 +94,8 @@ function coldRngRandi(r) { return r.randi(); }
 function coldSetVisible(n, v) { n.setVisible(v); }
 function coldSetProcess(n, v) { n.setProcess(v); }
 function coldAddChild(n, c) { n.addChild(c); }
+function coldRemoveChild(n, c) { n.removeChild(c); }
+function coldReparent(c, np) { c.reparent(np); }
 function coldGetProcessMode(n) { return n.processMode; }
 function coldSetProcessMode(n, mode) { n.processMode = mode; }
 function coldGetProcessPriority(n) { return n.processPriority; }
@@ -109,6 +117,7 @@ function warmedSetVisible(n, v) { n.setVisible(v); }
 function warmedSetProcess(n, v) { n.setProcess(v); }
 function warmedAddChild(n, c) { n.addChild(c); }
 function warmedRemoveChild(n, c) { n.removeChild(c); }
+function warmedReparent(c, np) { c.reparent(np); }
 function warmedGetProcessMode(n) { return n.processMode; }
 function warmedSetProcessMode(n, mode) { n.processMode = mode; }
 function warmedGetProcessPriority(n) { return n.processPriority; }
@@ -159,6 +168,31 @@ class SelfDestructOnPause extends GodotBehaviour {
   }
 }
 
+class ReentrantChild extends GodotBehaviour {
+  _ready() {
+    if (!shared.reentrantObjArmed) return;
+    if (shared.reentrantObjScenario === "ready_free_parent") {
+      shared.reentrantObjHookFired += 1;
+      shared.reentrantObjFreeOutcome = captureOutcome(() => shared.reentrantObjParent.free());
+    } else if (shared.reentrantObjScenario === "ready_free_self") {
+      shared.reentrantObjHookFired += 1;
+      const selfNode = this.getNativeNode();
+      shared.reentrantObjFreeOutcome = captureOutcome(() => selfNode.free());
+    }
+  }
+  _exit_tree() {
+    if (!shared.reentrantObjArmed) return;
+    if (shared.reentrantObjScenario === "exit_tree_free_parent" ||
+        shared.reentrantObjScenario === "reparent_free_old_parent") {
+      shared.reentrantObjHookFired += 1;
+      shared.reentrantObjFreeOutcome = captureOutcome(() => shared.reentrantObjParent.free());
+    } else if (shared.reentrantObjScenario === "reparent_free_new_parent") {
+      shared.reentrantObjHookFired += 1;
+      shared.reentrantObjFreeOutcome = captureOutcome(() => shared.reentrantObjNewParent.free());
+    }
+  }
+}
+
 class ProbeRunner extends GodotBehaviour {
   _ready() {
     let mode = "turn1";
@@ -166,7 +200,10 @@ class ProbeRunner extends GodotBehaviour {
       const nativeNode = this.getNativeNode();
       mode = String(nativeNode.getMeta("probe_phase") || "turn1");
       if (mode === "turn1") {
-        const result = runTurn1Checks(nativeNode.getParent());
+        const childScene = nativeNode.hasMeta("reentrant_child_scene")
+          ? nativeNode.getMeta("reentrant_child_scene")
+          : null;
+        const result = runTurn1Checks(nativeNode.getParent(), childScene);
         console.log("sec3_probe_turn1:" + JSON.stringify(result));
       } else if (mode === "turn2") {
         const result = runTurn2RecycleChecks();
@@ -227,7 +264,77 @@ function outcomesEqual(a, b) {
   return a.type === b.type && a.value === b.value;
 }
 
-function runTwoTierChecks(mainNode) {
+function runSingleReentrantObjectScenario(mainNode, childScene, scenario, tier) {
+  const child = childScene.instantiate();
+  const parent = new sdk.Node3D();
+  const newParent = new sdk.Node3D();
+  mainNode.addChild(parent);
+  mainNode.addChild(newParent);
+
+  shared.reentrantObjArmed = false;
+  shared.reentrantObjScenario = scenario;
+  shared.reentrantObjParent = parent;
+  shared.reentrantObjNewParent = newParent;
+  shared.reentrantObjHookFired = 0;
+  shared.reentrantObjFreeOutcome = null;
+
+  let outerOutcome = null;
+  if (scenario === "ready_free_parent" || scenario === "ready_free_self") {
+    shared.reentrantObjArmed = true;
+    outerOutcome = captureOutcome(() =>
+      tier === "hot" ? warmedAddChild(parent, child) : coldAddChild(parent, child)
+    );
+    shared.reentrantObjArmed = false;
+  } else if (scenario === "exit_tree_free_parent") {
+    parent.addChild(child);
+    shared.reentrantObjArmed = true;
+    outerOutcome = captureOutcome(() =>
+      tier === "hot" ? warmedRemoveChild(parent, child) : coldRemoveChild(parent, child)
+    );
+    shared.reentrantObjArmed = false;
+  } else if (scenario === "reparent_free_new_parent" || scenario === "reparent_free_old_parent") {
+    parent.addChild(child);
+    shared.reentrantObjArmed = true;
+    outerOutcome = captureOutcome(() =>
+      tier === "hot" ? warmedReparent(child, newParent) : coldReparent(child, newParent)
+    );
+    shared.reentrantObjArmed = false;
+  }
+
+  const hookFired = shared.reentrantObjHookFired;
+  const hookFreeOutcome = shared.reentrantObjFreeOutcome;
+  const parentChildrenAfter = Number(parent.getChildCount());
+  const newParentChildrenAfter = Number(newParent.getChildCount());
+  const childInsideTreeAfter = Boolean(child.isInsideTree());
+
+  shared.reentrantObjParent = null;
+  shared.reentrantObjNewParent = null;
+  shared.reentrantObjScenario = "";
+
+  // Post-call cleanup must now succeed cleanly since the active Object call has returned
+  if (!childInsideTreeAfter) {
+    child.free();
+  }
+  parent.free();
+  newParent.free();
+
+  const postFreeParentCheck = expectThrowsCode(() => parent.getChildCount(), "JSB_OBJECT_DISPOSED");
+  const postFreeNewParentCheck = expectThrowsCode(() => newParent.getChildCount(), "JSB_OBJECT_DISPOSED");
+  const postFreeChildCheck = expectThrowsCode(() => child.getChildCount(), "JSB_OBJECT_DISPOSED");
+
+  return {
+    hookFired,
+    hookFreeOutcome,
+    outerOutcome,
+    parentChildrenAfter,
+    newParentChildrenAfter,
+    childInsideTreeAfter,
+    postFreeDisposedOk:
+      postFreeParentCheck.ok && postFreeNewParentCheck.ok && postFreeChildCheck.ok,
+  };
+}
+
+function runTwoTierChecks(mainNode, childScene) {
   const mismatches = [];
   function checkEq(label, coldOutcome, hotOutcome) {
     if (!outcomesEqual(coldOutcome, hotOutcome)) {
@@ -334,7 +441,28 @@ function runTwoTierChecks(mainNode) {
     propFloatGetForged: captureOutcome(() => coldGetCameraFov(forgedCam)),
   };
 
+  // --- A2. Capture COLD required-Object re-entrancy outcomes BEFORE warming up hot Fast API wrappers ---
+  const reentrantScenarios = [
+    "ready_free_parent",
+    "ready_free_self",
+    "exit_tree_free_parent",
+    "reparent_free_new_parent",
+    "reparent_free_old_parent",
+  ];
+  const coldReentrantObjectCases = {};
+  if (childScene) {
+    for (const sc of reentrantScenarios) {
+      coldReentrantObjectCases[sc] = runSingleReentrantObjectScenario(mainNode, childScene, sc, "cold");
+    }
+  }
+
   // --- B. Drive ALL warmed* functions past TurboFan Fast API tier-up threshold with 100% monomorphic maps ---
+  const reparentTargetA = new sdk.Node3D();
+  const reparentTargetB = new sdk.Node3D();
+  const reparentChild = new sdk.Node3D();
+  mainNode.addChild(reparentTargetA);
+  mainNode.addChild(reparentTargetB);
+  reparentTargetA.addChild(reparentChild);
   let hotSink = 0;
   for (let i = 0; i < 15000; i += 1) {
     hotSink += Number(warmedGetChildCount(n3d));
@@ -345,6 +473,7 @@ function runTwoTierChecks(mainNode) {
     warmedSetProcess(plainNode, (i & 1) === 0);
     warmedAddChild(n3d, childNode);
     warmedRemoveChild(n3d, childNode);
+    warmedReparent(reparentChild, (i & 1) === 0 ? reparentTargetB : reparentTargetA);
     warmedSetProcessMode(n3d, (i & 1) === 0 ? 1 : 0);
     hotSink += Number(warmedGetProcessMode(n3d));
     warmedSetProcessPriority(n3d, i & 3);
@@ -359,6 +488,31 @@ function runTwoTierChecks(mainNode) {
     const sd = warmedGetRngSeed(rng);
     if (st === bigState) hotSink += 1;
     if (sd === bigSeed) hotSink += 1;
+  }
+  reparentTargetA.free();
+  reparentTargetB.free();
+
+  // --- B2. Capture HOT TurboFan Fast API required-Object re-entrancy outcomes BEFORE any polymorphic deopt ---
+  const hotReentrantObjectCases = {};
+  if (childScene) {
+    for (const sc of reentrantScenarios) {
+      hotReentrantObjectCases[sc] = runSingleReentrantObjectScenario(mainNode, childScene, sc, "hot");
+      const coldRes = coldReentrantObjectCases[sc];
+      const hotRes = hotReentrantObjectCases[sc];
+      checkEq("reentrant_outer:" + sc, coldRes.outerOutcome, hotRes.outerOutcome);
+      checkEq("reentrant_hook_free:" + sc, coldRes.hookFreeOutcome, hotRes.hookFreeOutcome);
+      if (
+        coldRes.hookFired !== 1 ||
+        hotRes.hookFired !== 1 ||
+        coldRes.parentChildrenAfter !== hotRes.parentChildrenAfter ||
+        coldRes.newParentChildrenAfter !== hotRes.newParentChildrenAfter ||
+        coldRes.childInsideTreeAfter !== hotRes.childInsideTreeAfter ||
+        !coldRes.postFreeDisposedOk ||
+        !hotRes.postFreeDisposedOk
+      ) {
+        mismatches.push({ label: "reentrant_state:" + sc, cold: coldRes, hot: hotRes });
+      }
+    }
   }
 
   // --- C. Mid-call destruction during hot bool-arg void method FIRST (while warmedSetVisible is pure Fast API!) ---
@@ -478,12 +632,16 @@ function runTwoTierChecks(mainNode) {
       midSetVisibleOutcome,
       afterMidSetVisibleOk: afterMidSetVisible.ok,
     },
+    reentrantObjectCases: {
+      cold: coldReentrantObjectCases,
+      hot: hotReentrantObjectCases,
+    },
     mismatchCount: mismatches.length,
     mismatches,
   };
 }
 
-function runTurn1Checks(mainNode) {
+function runTurn1Checks(mainNode, childScene) {
   // 1. Section 3.2: Frozen builtins & locked runtime globals
   const frozenChecks = {
     arrayProtoFrozen: Object.isFrozen(Array.prototype),
@@ -501,7 +659,7 @@ function runTurn1Checks(mainNode) {
   };
 
   // 2. Section 1.1 & 1.2: Two-tier cold vs hot equivalence + > 2^53 uint64 property check
-  const twoTier = runTwoTierChecks(mainNode);
+  const twoTier = runTwoTierChecks(mainNode, childScene);
 
   // 3. Section 3.5: Hot Fast API processMode setter synchronously re-entering JS _notification
   const target = mainNode.getNode("ReentrantTargetNode");
@@ -622,6 +780,7 @@ function runTurn2RecycleChecks() {
 module.exports = {
   ReentrantTarget,
   SelfDestructOnPause,
+  ReentrantChild,
   ProbeRunner,
 };
 `;
@@ -635,6 +794,7 @@ const b = require("./behaviours");
 const registry = new GodotBehaviourRegistry()
   .register("ReentrantTarget", b.ReentrantTarget)
   .register("SelfDestructOnPause", b.SelfDestructOnPause)
+  .register("ReentrantChild", b.ReentrantChild)
   .register("ProbeRunner", b.ProbeRunner);
 
 const factories = registry.factories;
@@ -647,6 +807,7 @@ module.exports = {
   createGodotJsBehaviourHost,
   ReentrantTarget: factories.ReentrantTarget,
   SelfDestructOnPause: factories.SelfDestructOnPause,
+  ReentrantChild: factories.ReentrantChild,
   ProbeRunner: factories.ProbeRunner,
 };
 `;
@@ -690,7 +851,8 @@ func _run() -> void:
 	var target_script: Script = ResourceLoader.load("res://scripts/ts/ReentrantTarget.ts")
 	var victim_script: Script = ResourceLoader.load("res://scripts/ts/SelfDestructOnPause.ts")
 	var probe_script: Script = ResourceLoader.load("res://scripts/ts/ProbeRunner.ts")
-	if target_script == null or victim_script == null or probe_script == null:
+	var reentrant_child_scene: PackedScene = ResourceLoader.load("res://reentrant_child.tscn")
+	if target_script == null or victim_script == null or probe_script == null or reentrant_child_scene == null:
 		push_error("missing_ts_scripts")
 		quit(1)
 		return
@@ -717,6 +879,7 @@ func _run() -> void:
 	var probe1 := Node.new()
 	probe1.name = "ProbeTurn1"
 	probe1.set_meta("probe_phase", "turn1")
+	probe1.set_meta("reentrant_child_scene", reentrant_child_scene)
 	probe1.set_script(probe_script)
 	main_node.add_child(probe1)
 	main_node.remove_child(probe1)
@@ -892,6 +1055,29 @@ function runForMode(runtimeMode) {
         "",
       ].join("\n"),
     );
+    writeProjectFile(
+      "scripts/ts/ReentrantChild.ts",
+      [
+        'import { gdclass } from "godottsx/godot";',
+        'import { ReentrantChild as Base } from "../../bundle/behaviours";',
+        '@gdclass({ name: "ReentrantChild", manifest: "res://bundle/godottsx.bundle.json", runtime: "../GodotTSXRuntime", autoProcess: false, lifecycle: ["start", "dispose"] })',
+        "export class ReentrantChild extends Base {",
+        "  _ready() { super._ready(); }",
+        "  _exit_tree() { super._exit_tree(); }",
+        "}",
+        "",
+      ].join("\n"),
+    );
+    writeProjectFile(
+      "reentrant_child.tscn",
+      [
+        "[gd_scene load_steps=2 format=3]",
+        '[ext_resource type="Script" path="res://scripts/ts/ReentrantChild.ts" id="1"]',
+        '[node name="PreparedChild" type="Node3D"]',
+        'script = ExtResource("1")',
+        "",
+      ].join("\n"),
+    );
     writeProjectFile("run.gd", buildGdScriptDriver());
 
     const userHome = path.join(projectDir, "user-home");
@@ -948,6 +1134,25 @@ function runForMode(runtimeMode) {
     assert.equal(tt.midSetVisible.visSignalFired, 1, `[${runtimeMode}] NOTIFICATION_VISIBILITY_CHANGED must fire during hot setVisible`);
     assert.equal(tt.midSetVisible.midSetVisibleOutcome.threw, false, `[${runtimeMode}] mid-call free in setVisible must unwind cleanly without crash`);
     assert.equal(tt.midSetVisible.afterMidSetVisibleOk, true);
+    assert.ok(tt.reentrantObjectCases, `[${runtimeMode}] missing reentrantObjectCases`);
+    for (const sc of [
+      "ready_free_parent",
+      "ready_free_self",
+      "exit_tree_free_parent",
+      "reparent_free_new_parent",
+      "reparent_free_old_parent",
+    ]) {
+      for (const tierName of ["cold", "hot"]) {
+        const item = tt.reentrantObjectCases?.[tierName]?.[sc];
+        assert.ok(item, `[${runtimeMode}] missing reentrantObjectCases.${tierName}.${sc}`);
+        assert.equal(item.hookFired, 1, `[${runtimeMode}] ${tierName}.${sc} hook must fire once`);
+        assert.equal(item.hookFreeOutcome?.threw, true, `[${runtimeMode}] ${tierName}.${sc} re-entrant free() must be rejected`);
+        assert.equal(item.hookFreeOutcome?.code, "JSB_TYPE_MISMATCH", `[${runtimeMode}] ${tierName}.${sc} re-entrant free() error code`);
+        assert.equal(item.outerOutcome?.threw, false, `[${runtimeMode}] ${tierName}.${sc} outer call must complete cleanly`);
+        assert.equal(item.outerOutcome?.type, "undefined", `[${runtimeMode}] ${tierName}.${sc} outer call return value`);
+        assert.equal(item.postFreeDisposedOk, true, `[${runtimeMode}] ${tierName}.${sc} post-call free() cleanup must succeed`);
+      }
+    }
 
     assert.equal(report.turn1.reentry.pausedCount, 3000, `[${runtimeMode}] NOTIFICATION_PAUSED count`);
     assert.equal(report.turn1.reentry.unpausedCount, 3000, `[${runtimeMode}] NOTIFICATION_UNPAUSED count`);

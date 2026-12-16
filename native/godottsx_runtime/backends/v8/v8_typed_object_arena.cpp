@@ -2495,6 +2495,15 @@ bool V8TypedObjectArena::commit_validated_disposal(
       record->ownership != ticket.ownership) {
     return false;
   }
+  if (has_any_active_object_calls_fast() &&
+      is_record_busy_in_active_object_call(record)) {
+    GodotTSXTypedCallResult failure;
+    failure.error = GodotTSXTypedError::JSB_TYPE_MISMATCH;
+    failure.message =
+        "Typed Godot object cannot be freed synchronously while an active Object method call is executing on it.";
+    set_signal_lifecycle_failure(failure, {});
+    return false;
+  }
   const bool direct_native_release =
       ticket.ownership == V8TypedObjectOwnership::JS_OWNED_OBJECT;
   const bool released = direct_native_release
@@ -7060,6 +7069,7 @@ void V8TypedObjectArena::reset_record_for_free_list(
   record->disposal_in_progress = false;
   record->finalization_complete = false;
   record->recycle_requested = false;
+  record->active_object_call_pin_count = 0;
 }
 
 #if GODOTTSX_NATIVE_CALL_SPEED
@@ -8279,6 +8289,7 @@ void V8TypedObjectArena::try_recycle_record_on_owner_thread(
 #endif
   if (record == nullptr || disposed || !record->finalization_complete ||
       !record->recycle_requested ||
+      record->active_object_call_pin_count != 0 ||
 #if GODOTTSX_NATIVE_CALL_SPEED
       record->invocation_lease_count.load(std::memory_order_acquire) != 0 ||
       record->node_state_journal_queued ||
@@ -8300,6 +8311,7 @@ void V8TypedObjectArena::recycle_record_on_owner_thread(
     bool identity_revoked,
     bool already_detached_and_cleared) {
   if (record == nullptr || disposed || !record->finalization_complete ||
+      record->active_object_call_pin_count != 0 ||
 #if GODOTTSX_NATIVE_CALL_SPEED
       record->invocation_lease_count.load(std::memory_order_acquire) != 0 ||
       record->receiver_turn_pin_queued ||
@@ -8453,6 +8465,188 @@ bool destroy_v8_typed_object_arena(V8TypedObjectArena *arena) {
   delete arena;
   return true;
 }
+
+namespace {
+
+struct V8ActiveObjectCallParticipantEntry {
+  const V8TypedObjectArena *arena = nullptr;
+  GodotTSXEngineObjectV1 engine_object_ptr = nullptr;
+  Object *native_ptr = nullptr;
+  bool node_compatible = false;
+};
+
+constexpr size_t kMaxActiveObjectCallParticipants = 256;
+std::atomic<uint32_t> g_any_active_object_call_scopes{0};
+thread_local V8ActiveObjectCallParticipantEntry
+    g_active_object_call_participants[kMaxActiveObjectCallParticipants] = {};
+thread_local uint32_t g_active_object_call_participant_count = 0;
+
+} // namespace
+
+bool V8TypedObjectArena::has_any_active_object_calls_fast() noexcept {
+  return g_any_active_object_call_scopes.load(std::memory_order_relaxed) != 0u;
+}
+
+#if defined(_MSC_VER)
+#pragma code_seg(push, ".text$zz")
+#endif
+
+_NO_INLINE_ bool V8TypedObjectArena::is_record_busy_in_active_object_call(
+    const V8TypedObjectRecord *record) const noexcept {
+  if (record == nullptr) return false;
+  if (record->active_object_call_pin_count != 0u) return true;
+  const uint32_t active_count = g_active_object_call_participant_count;
+  if (active_count == 0u || !record->node_compatible) return false;
+#if GODOTTSX_PUBLIC_GDEXTENSION
+  GodotTSXEngineObjectV1 const candidate_engine_ptr =
+      record->opaque.engine_object_ptr;
+  if (candidate_engine_ptr == nullptr) return false;
+  for (uint32_t i = active_count; i > 0; --i) {
+    const V8ActiveObjectCallParticipantEntry &entry =
+        g_active_object_call_participants[i - 1];
+    if (entry.arena != this || !entry.node_compatible ||
+        entry.engine_object_ptr == nullptr) {
+      continue;
+    }
+    if (godottsx_public_is_node_ancestor_of(
+            candidate_engine_ptr, entry.engine_object_ptr)) {
+      return true;
+    }
+  }
+  return false;
+#else
+  Node *const candidate_node = Object::cast_to<Node>(record->opaque.native_ptr);
+  if (candidate_node == nullptr) return false;
+  for (uint32_t i = active_count; i > 0; --i) {
+    const V8ActiveObjectCallParticipantEntry &entry =
+        g_active_object_call_participants[i - 1];
+    if (entry.arena != this || !entry.node_compatible ||
+        entry.native_ptr == nullptr) {
+      continue;
+    }
+    Node *cur = Object::cast_to<Node>(entry.native_ptr);
+    for (uint32_t depth = 0; depth < 256 && cur != nullptr; ++depth) {
+      if (cur == candidate_node) return true;
+      cur = cur->get_parent();
+    }
+  }
+  return false;
+#endif
+}
+
+_NO_INLINE_ bool V8TypedObjectArena::is_validated_receiver_busy_in_active_object_call(
+    V8TypedObjectRecord *record,
+    uint32_t captured_runtime_id,
+    uint32_t captured_generation
+#if GODOTTSX_NATIVE_CALL_SPEED
+    , V8TypedCallbackAddressProof *address_proof
+#endif
+    ) const noexcept {
+  if (!has_any_active_object_calls_fast()) return false;
+  if (!is_owner_thread() || disposed || generation_exhausted) return false;
+#if GODOTTSX_NATIVE_CALL_SPEED
+  if (!owns_record(record, address_proof)) return false;
+#else
+  if (!owns_record(record)) return false;
+#endif
+  if (!record->active || record->disposal_in_progress ||
+      record->native_destroyed.load(std::memory_order_acquire) ||
+      record->opaque.arena != this || record->opaque.registry != registry ||
+      record->opaque.runtime_id != arena_runtime_id ||
+      record->opaque.runtime_id != captured_runtime_id ||
+      record->opaque.generation != captured_generation ||
+      !record->opaque.object_id.is_valid() ||
+      record->opaque.engine_object_ptr == nullptr) {
+    return false;
+  }
+  if (record->ownership != V8TypedObjectOwnership::JS_OWNED_OBJECT &&
+      record->ownership != V8TypedObjectOwnership::ENGINE_OWNED_OBJECT) {
+    return false;
+  }
+  return is_record_busy_in_active_object_call(record);
+}
+
+_NO_INLINE_ void V8TypedObjectArena::complete_deferred_recycle_after_active_object_call(
+    V8TypedObjectRecord *record) noexcept {
+  if (record == nullptr || disposed || !is_owner_thread()) return;
+  if (record->active_object_call_pin_count == 0u &&
+      record->finalization_complete && record->recycle_requested) {
+    try_recycle_record_on_owner_thread(record);
+  }
+}
+
+void ScopedV8ActiveObjectCallPin::pin_pair(
+    V8TypedObjectArena *arena,
+    V8TypedObjectRecord *first,
+    V8TypedObjectRecord *second) noexcept {
+  V8TypedObjectRecord *records[2] = {first, second};
+  pin_many(arena, records, 2);
+}
+
+void ScopedV8ActiveObjectCallPin::pin_many(
+    V8TypedObjectArena *arena,
+    V8TypedObjectRecord *const *records,
+    size_t count) noexcept {
+  reset();
+  if (arena == nullptr || records == nullptr || count == 0) return;
+  arena_ = arena;
+  const size_t limit = count < kInlineCapacity ? count : kInlineCapacity;
+  for (size_t i = 0; i < limit; ++i) {
+    V8TypedObjectRecord *rec = records[i];
+    if (rec == nullptr || rec->active_object_call_pin_count == UINT16_MAX) {
+      continue;
+    }
+    rec->active_object_call_pin_count += 1;
+    pinned_records_[pinned_count_++] = rec;
+    if (g_active_object_call_participant_count < kMaxActiveObjectCallParticipants) {
+      g_active_object_call_participants[g_active_object_call_participant_count++] = {
+          arena,
+          rec->opaque.engine_object_ptr,
+          rec->opaque.native_ptr,
+          rec->node_compatible};
+      thread_stack_pushed_ += 1;
+    }
+  }
+  if (pinned_count_ != 0u) {
+    g_any_active_object_call_scopes.fetch_add(1u, std::memory_order_relaxed);
+  } else {
+    arena_ = nullptr;
+  }
+}
+
+void ScopedV8ActiveObjectCallPin::reset() noexcept {
+  if (pinned_count_ == 0u) {
+    arena_ = nullptr;
+    thread_stack_pushed_ = 0u;
+    return;
+  }
+  if (thread_stack_pushed_ <= g_active_object_call_participant_count) {
+    g_active_object_call_participant_count -= thread_stack_pushed_;
+  } else {
+    g_active_object_call_participant_count = 0u;
+  }
+  thread_stack_pushed_ = 0u;
+  g_any_active_object_call_scopes.fetch_sub(1u, std::memory_order_relaxed);
+  V8TypedObjectArena *const arena = arena_;
+  const uint32_t count = pinned_count_;
+  arena_ = nullptr;
+  pinned_count_ = 0u;
+  for (uint32_t i = count; i > 0; --i) {
+    V8TypedObjectRecord *rec = pinned_records_[i - 1];
+    pinned_records_[i - 1] = nullptr;
+    if (rec == nullptr || rec->active_object_call_pin_count == 0u) continue;
+    rec->active_object_call_pin_count -= 1;
+    if (rec->active_object_call_pin_count == 0u &&
+        rec->finalization_complete && rec->recycle_requested &&
+        arena != nullptr) {
+      arena->complete_deferred_recycle_after_active_object_call(rec);
+    }
+  }
+}
+
+#if defined(_MSC_VER)
+#pragma code_seg(pop)
+#endif
 
 } // namespace godot
 

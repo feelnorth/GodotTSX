@@ -338,6 +338,7 @@ struct V8TypedObjectRecord {
   bool disposal_in_progress = false;
   bool finalization_complete = false;
   bool recycle_requested = false;
+  uint16_t active_object_call_pin_count = 0;
 };
 
 struct ValidatedV8TypedReceiver {
@@ -1149,6 +1150,19 @@ public:
   void begin_external_v8_entry_fast() noexcept { ++active_external_v8_entry_depth; }
   void end_external_v8_entry_fast() noexcept { --active_external_v8_entry_depth; }
   bool has_active_external_v8_entry_fast() const noexcept { return active_external_v8_entry_depth != 0u; }
+  static bool has_any_active_object_calls_fast() noexcept;
+  bool is_record_busy_in_active_object_call(
+      const V8TypedObjectRecord *record) const noexcept;
+  bool is_validated_receiver_busy_in_active_object_call(
+      V8TypedObjectRecord *record,
+      uint32_t captured_runtime_id,
+      uint32_t captured_generation
+#if GODOTTSX_NATIVE_CALL_SPEED
+      , V8TypedCallbackAddressProof *address_proof = nullptr
+#endif
+      ) const noexcept;
+  void complete_deferred_recycle_after_active_object_call(
+      V8TypedObjectRecord *record) noexcept;
 #if GODOTTSX_ENABLE_TEST_PROBES
   void note_teardown_failure_stage(const char *stage);
   const String &teardown_failure_stage_for_test() const {
@@ -2231,6 +2245,45 @@ _FORCE_INLINE_ bool V8TypedObjectArena::resolve_trusted_record_pointer_after_cal
   return true;
 }
 #endif
+class ScopedV8ActiveObjectCallPin final {
+ public:
+  ScopedV8ActiveObjectCallPin() = default;
+  ScopedV8ActiveObjectCallPin(
+      V8TypedObjectArena *arena,
+      V8TypedObjectRecord *first,
+      V8TypedObjectRecord *second) noexcept {
+    pin_pair(arena, first, second);
+  }
+  ScopedV8ActiveObjectCallPin(
+      V8TypedObjectArena *arena,
+      V8TypedObjectRecord *const *records,
+      size_t count) noexcept {
+    pin_many(arena, records, count);
+  }
+  ScopedV8ActiveObjectCallPin(const ScopedV8ActiveObjectCallPin &) = delete;
+  ScopedV8ActiveObjectCallPin &operator=(const ScopedV8ActiveObjectCallPin &) = delete;
+  ~ScopedV8ActiveObjectCallPin() {
+    reset();
+  }
+
+  void pin_pair(
+      V8TypedObjectArena *arena,
+      V8TypedObjectRecord *first,
+      V8TypedObjectRecord *second) noexcept;
+  void pin_many(
+      V8TypedObjectArena *arena,
+      V8TypedObjectRecord *const *records,
+      size_t count) noexcept;
+  void reset() noexcept;
+
+ private:
+  static constexpr size_t kInlineCapacity = 18;
+  V8TypedObjectArena *arena_ = nullptr;
+  V8TypedObjectRecord *pinned_records_[kInlineCapacity] = {};
+  uint32_t pinned_count_ = 0;
+  uint32_t thread_stack_pushed_ = 0;
+};
+
 V8TypedObjectArena *create_v8_typed_object_arena(
     v8::Isolate *isolate,
     GodotTSXTypedBindingRegistry *registry);

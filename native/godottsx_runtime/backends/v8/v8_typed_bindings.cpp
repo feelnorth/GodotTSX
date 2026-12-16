@@ -5832,6 +5832,29 @@ bool refresh_v8_typed_node_snapshots_after_native_call(
       );
 }
 
+inline void pin_v8_typed_call_object_snapshots(
+    ScopedV8ActiveObjectCallPin &pin,
+    const V8TypedReceiverTokenSnapshot &receiver_token,
+    const V8TypedCallArgumentSnapshot *argument_snapshots,
+    int argument_count) noexcept {
+  if (receiver_token.arena == nullptr || argument_count <= 0 ||
+      argument_count > GODOTTSX_TYPED_MAX_ARGS ||
+      argument_snapshots == nullptr) {
+    return;
+  }
+  V8TypedObjectRecord *records[GODOTTSX_TYPED_MAX_ARGS + 1];
+  size_t count = 0;
+  records[count++] = receiver_token.candidate;
+  for (int index = 0; index < argument_count; ++index) {
+    if (argument_snapshots[index].has_object_token) {
+      records[count++] = argument_snapshots[index].object_token.candidate;
+    }
+  }
+  if (count > 1) {
+    pin.pin_many(receiver_token.arena, records, count);
+  }
+}
+
 bool v8_value_to_vector3(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,
@@ -5905,6 +5928,9 @@ bool direct_v8_typed_method_to_native(
   // 所有局部验证，但不再经第二个 registry forwarding adapter。
   const bool use_full_registry_dispatch = method_data.container_transaction || typed_args.has_output_descriptors() ||
       (method_data.is_vararg && typed_args.size() > method_data.argument_count);
+  ScopedV8ActiveObjectCallPin active_call_pin;
+  pin_v8_typed_call_object_snapshots(
+      active_call_pin, receiver_token, argument_snapshots, argument_count);
 #if GODOTTSX_NATIVE_CALL_SPEED
   return dispatch_v8_method_post_call_strategy(
       receiver_token.arena, {nullptr, argument_snapshots, argument_count},
@@ -9400,6 +9426,21 @@ void v8_free_direct_typed_godot_object(const v8::FunctionCallbackInfo<v8::Value>
   V8TypedCallbackAddressProof address_proof;
   (void)arena->prove_wrapper_token_address(receiver_token, &address_proof, 0);
 #endif
+  if (V8TypedObjectArena::has_any_active_object_calls_fast() &&
+      arena->is_validated_receiver_busy_in_active_object_call(
+          receiver_token.candidate,
+          receiver_token.runtime_epoch,
+          receiver_token.generation
+#if GODOTTSX_NATIVE_CALL_SPEED
+          , &address_proof
+#endif
+          )) {
+    throw_typed_error(
+        isolate,
+        "JSB_TYPE_MISMATCH",
+        "Typed Godot object cannot be freed synchronously while an active Object method call is executing on it.");
+    return;
+  }
   const V8ImmediateDisposalResult disposal_result =
       arena->dispose_validated_receiver(
           receiver_token.candidate,
@@ -10854,6 +10895,9 @@ void v8_typed_method_call(const v8::FunctionCallbackInfo<v8::Value> &args) {
     throw_typed_error(isolate, "JSB_OBJECT_DISPOSED", "Typed Godot receiver or Object argument was disposed during conversion.");
     return;
   }
+  ScopedV8ActiveObjectCallPin active_call_pin;
+  pin_v8_typed_call_object_snapshots(
+      active_call_pin, receiver_token, argument_snapshots.data(), argument_count);
 
 #if GODOTTSX_NATIVE_CALL_SPEED
   return dispatch_v8_method_post_call_strategy(
@@ -11527,6 +11571,16 @@ void dispatch_v8_native_method_plan(
       throw_typed_error(isolate, "JSB_TYPE_MISMATCH", "Native container descriptors do not match this generated method signature.");
       return;
     }
+  }
+  ScopedV8ActiveObjectCallPin active_call_pin;
+  if (refresh_token_count > 0) {
+    V8TypedObjectRecord *pin_records[GODOTTSX_TYPED_MAX_ARGS + 1];
+    size_t pin_count = 0;
+    pin_records[pin_count++] = receiver.record;
+    for (int index = 0; index < refresh_token_count; ++index) {
+      pin_records[pin_count++] = refresh_tokens[index].candidate;
+    }
+    active_call_pin.pin_many(receiver_token.arena, pin_records, pin_count);
   }
   #if GODOTTSX_NATIVE_CALL_SPEED
   return dispatch_v8_method_post_call_strategy(
@@ -13847,11 +13901,14 @@ void v8_required_object_native_method_call(const v8::FunctionCallbackInfo<v8::Va
                 "Typed Godot direct Object method metadata is stale.");
             return;
           }
+          ScopedV8ActiveObjectCallPin active_call_pin(
+              arena, receiver_token.candidate, argument_token.candidate);
           if (!invoke_v8_required_object_native_signature_unfused<Kinds...>(
                   *method_data.native_plan,
                   dispatch_registry,
                   receiver_token.candidate,
                   argument_token.candidate)) {
+            active_call_pin.reset();
             dispatch_v8_native_method_plan(args, receiver_token, dispatch_snapshot);
             return;
           }
@@ -13955,6 +14012,8 @@ void v8_required_object_native_method_call(const v8::FunctionCallbackInfo<v8::Va
                   "Typed Godot direct Object method metadata is stale.");
               return;
             }
+            ScopedV8ActiveObjectCallPin active_call_pin(
+                arena, receiver_token.candidate, argument_token.candidate);
             if (!invoke_v8_required_object_native_signature_supplied_unfused<Kinds...>(
                     *method_data.native_plan,
                     dispatch_registry,
@@ -13964,6 +14023,7 @@ void v8_required_object_native_method_call(const v8::FunctionCallbackInfo<v8::Va
                     receiver_token.candidate,
                     argument_token.candidate,
                     std::make_index_sequence<sizeof...(Kinds)>{})) {
+              active_call_pin.reset();
               dispatch_v8_native_method_plan(args, receiver_token, dispatch_snapshot);
               return;
             }
@@ -14650,6 +14710,21 @@ V8DirectRequiredObjectDispatchResult try_v8_direct_required_object_method(
     return V8DirectRequiredObjectDispatchResult::TERMINAL;
   }
 
+  ScopedV8ActiveObjectCallPin active_call_pin;
+  if (argument_count == 1) {
+    active_call_pin.pin_pair(
+        receiver_token.arena,
+        receiver_token.candidate,
+        direct_argument_tokens[0].candidate);
+  } else if (argument_count > 1) {
+    V8TypedObjectRecord *pin_records[GODOTTSX_TYPED_MAX_ARGS + 1];
+    size_t pin_count = 0;
+    pin_records[pin_count++] = receiver_token.candidate;
+    for (int index = 0; index < argument_count; ++index) {
+      pin_records[pin_count++] = direct_argument_tokens[index].candidate;
+    }
+    active_call_pin.pin_many(receiver_token.arena, pin_records, pin_count);
+  }
 #if GODOTTSX_NATIVE_CALL_SPEED
   // Required-Object calls deliberately do not retain receiver or argument
   // records in the turn-pin admission cache. The canonical pair resolver
@@ -18022,8 +18097,18 @@ void dispatch_v8_generated_required_object_method(
     finish();
     return;
   }
+  ScopedV8ActiveObjectCallPin active_call_pin(
+      arena, receiver_token.candidate, argument_token.candidate);
 #if GODOTTSX_NATIVE_CALL_SPEED
   receiver_turn_pinned = false;
+  dispatch_v8_method_post_call_strategy(
+      arena,
+      {&argument_token,
+          nullptr,
+          1,
+          post_call_policy ==
+              V8RequiredObjectPostCallStatePolicy::NODE_NATIVE_STATE_PROJECTION},
+      [&](ScopedV8FusedPostCallContext *fused_scope) {
 #endif
   dispatched = direct_thunk(validated_call);
   if (!dispatched) {
@@ -18039,12 +18124,19 @@ void dispatch_v8_generated_required_object_method(
   if (post_call_policy ==
           V8RequiredObjectPostCallStatePolicy::NODE_NATIVE_STATE_PROJECTION &&
       arena == receiver_token.arena) {
-    state_projected = arena->accept_strong_non_ref_object_after_native_call(
-        argument_token,
-        argument_token.candidate,
-        &address_proof,
-        1);
-    if (!state_projected) {
+    if (arena->strong_non_ref_wrapper_policy_enabled()) {
+      state_projected = arena->accept_strong_non_ref_object_after_native_call(
+          argument_token,
+          argument_token.candidate,
+          &address_proof,
+          1);
+    }
+    if (!state_projected
+#if !GODOTTSX_ENABLE_TEST_PROBES
+        && argument_token.candidate->ownership ==
+            V8TypedObjectOwnership::JS_OWNED_OBJECT
+#endif
+        ) {
       state_projected = arena->project_js_owned_node_state_from_native_after_validated_call(
           argument_token,
           argument_token.candidate,
@@ -18057,12 +18149,12 @@ void dispatch_v8_generated_required_object_method(
   (void)post_call_policy;
 #endif
   if (!state_projected &&
-      !refresh_v8_typed_node_tokens_after_native_call(
+      !refresh_v8_typed_node_tokens_after_native_call<false, true>(
           receiver_token,
           &argument_token,
           1
 #if GODOTTSX_NATIVE_CALL_SPEED
-          , nullptr, false, nullptr, receiver_turn_pinned, &address_proof
+          , nullptr, false, fused_scope != nullptr ? fused_scope->context() : nullptr, receiver_turn_pinned, &address_proof
 #endif
           )) {
     dispatched = false;
@@ -18079,6 +18171,9 @@ void dispatch_v8_generated_required_object_method(
   validated_receiver.registry->note_generated_method_dispatch();
   validated_receiver.registry->note_v8_method_plan_dispatch();
   finish();
+#if GODOTTSX_NATIVE_CALL_SPEED
+      });
+#endif
 }
 
 bool dispatch_v8_generated_zero_arg_bool_method(

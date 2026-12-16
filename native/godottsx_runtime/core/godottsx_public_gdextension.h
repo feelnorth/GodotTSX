@@ -141,6 +141,9 @@ GDExtensionInterfaceGetProcAddress godottsx_public_initialize_binding_api(
     GDExtensionClassLibraryPtr library);
 #if GODOTTSX_PUBLIC_GDEXTENSION
 void godottsx_public_bind_scene_main_thread();
+bool godottsx_public_is_node_ancestor_of(
+    GodotTSXEngineObjectV1 candidate_ancestor,
+    GodotTSXEngineObjectV1 descendant);
 #endif
 bool godottsx_public_shutdown_bindings();
 void godottsx_public_shutdown_methods();

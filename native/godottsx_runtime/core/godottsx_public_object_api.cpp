@@ -2631,6 +2631,39 @@ bool godottsx_public_shutdown_bindings() {
   return true;
 }
 
+#if defined(_MSC_VER)
+#pragma code_seg(push, ".text$zz")
+#endif
+_NO_INLINE_ bool godottsx_public_is_node_ancestor_of(
+    GodotTSXEngineObjectV1 candidate_ancestor,
+    GodotTSXEngineObjectV1 descendant) {
+  if (candidate_ancestor == nullptr || descendant == nullptr) {
+    return false;
+  }
+  if (candidate_ancestor == descendant) {
+    return true;
+  }
+  auto parent_method = g_node_get_parent_mb.load(std::memory_order_relaxed);
+  if (parent_method == nullptr) {
+    parent_method = public_method("Node", "get_parent", 3160264692u);
+    g_node_get_parent_mb.store(parent_method, std::memory_order_release);
+  }
+  void *current = descendant;
+  for (uint32_t depth = 0; depth < 256 && current != nullptr; ++depth) {
+    void *parent = nullptr;
+    gdextension_interface::object_method_bind_ptrcall(
+        parent_method, current, nullptr, &parent);
+    if (parent == candidate_ancestor) {
+      return true;
+    }
+    current = parent;
+  }
+  return false;
+}
+#if defined(_MSC_VER)
+#pragma code_seg(pop)
+#endif
+
 } // namespace godot
 #endif
 
