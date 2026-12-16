@@ -573,8 +573,8 @@ private:
         entries.push_back(entry);
         return;
       }
-      if (*reinterpret_cast<const uint64_t *>(entries[oldest]._native_ptr()) !=
-          *reinterpret_cast<const uint64_t *>(entry._native_ptr())) {
+      if (*reinterpret_cast<const uintptr_t *>(entries[oldest]._native_ptr()) !=
+          *reinterpret_cast<const uintptr_t *>(entry._native_ptr())) {
         entries[oldest] = entry;
       }
       oldest = (oldest + 1) % history_capacity;

@@ -246,32 +246,32 @@ ScriptLanguage *GodotTSXScript::_get_language() const {
 
 bool GodotTSXScript::_has_method(const StringName &method) const {
   if (const GodotTSXScriptLanguage *lang = GodotTSXScriptLanguage::get_singleton()) {
-    const uint64_t m_ptr = *reinterpret_cast<const uint64_t *>(method._native_ptr());
-#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_RUNTIME_VARIANT_V8
-    if (m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_process._native_ptr())) {
-      return metadata.has_process_hook;
-    }
-    if (m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_physics_process._native_ptr())) {
-      return metadata.has_physics_process_hook;
-    }
-    if (m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_input._native_ptr())) {
+    const uintptr_t m_ptr = *reinterpret_cast<const uintptr_t *>(method._native_ptr());
+    if (m_ptr == *reinterpret_cast<const uintptr_t *>(lang->sn_input._native_ptr())) {
       return metadata.has_input_hook;
     }
-    if (m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_ready._native_ptr()) ||
-        m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_exit_tree._native_ptr())) return true;
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_RUNTIME_VARIANT_V8
+    if (m_ptr == *reinterpret_cast<const uintptr_t *>(lang->sn_process._native_ptr())) {
+      return metadata.has_process_hook;
+    }
+    if (m_ptr == *reinterpret_cast<const uintptr_t *>(lang->sn_physics_process._native_ptr())) {
+      return metadata.has_physics_process_hook;
+    }
+    if (m_ptr == *reinterpret_cast<const uintptr_t *>(lang->sn_ready._native_ptr()) ||
+        m_ptr == *reinterpret_cast<const uintptr_t *>(lang->sn_exit_tree._native_ptr())) return true;
 #else
-    if (m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_ready._native_ptr()) ||
-        m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_process._native_ptr()) ||
-        m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_physics_process._native_ptr()) ||
-        m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_exit_tree._native_ptr())) {
+    if (m_ptr == *reinterpret_cast<const uintptr_t *>(lang->sn_ready._native_ptr()) ||
+        m_ptr == *reinterpret_cast<const uintptr_t *>(lang->sn_process._native_ptr()) ||
+        m_ptr == *reinterpret_cast<const uintptr_t *>(lang->sn_physics_process._native_ptr()) ||
+        m_ptr == *reinterpret_cast<const uintptr_t *>(lang->sn_exit_tree._native_ptr())) {
       return true;
     }
 #endif
   } else {
+    if (method == StringName("_input")) return metadata.has_input_hook;
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_RUNTIME_VARIANT_V8
     if (method == StringName("_process")) return metadata.has_process_hook;
     if (method == StringName("_physics_process")) return metadata.has_physics_process_hook;
-    if (method == StringName("_input")) return metadata.has_input_hook;
     if (method == StringName("_ready") || method == StringName("_exit_tree")) return true;
 #else
     if (method == StringName("_ready") || method == StringName("_process") ||

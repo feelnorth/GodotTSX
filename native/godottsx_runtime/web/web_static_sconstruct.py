@@ -584,20 +584,6 @@ web_script_instance_overlay = write_web_overlay_source(
             "      }",
         ),
         (
-            "inline bool sn_raw_eq(const StringName &a, const StringName &b) noexcept {\n"
-            "  return *reinterpret_cast<const uint64_t *>(a._native_ptr()) ==\n"
-            "      *reinterpret_cast<const uint64_t *>(b._native_ptr());\n"
-            "}",
-            "inline bool sn_raw_eq(const StringName &a, const StringName &b) noexcept {\n"
-            "  return *reinterpret_cast<const uintptr_t *>(a._native_ptr()) ==\n"
-            "      *reinterpret_cast<const uintptr_t *>(b._native_ptr());\n"
-            "}",
-        ),
-        (
-            "      const uint64_t sn_key = *reinterpret_cast<const uint64_t *>(owner_cls_sn._native_ptr());",
-            "      const uint64_t sn_key = static_cast<uint64_t>(*reinterpret_cast<const uintptr_t *>(owner_cls_sn._native_ptr()));",
-        ),
-        (
             "void free_func(GodotTSXScriptInstance *instance) {\n"
             "  memdelete(instance);\n"
             "}",
@@ -614,41 +600,26 @@ web_script_overlay = write_web_overlay_source(
     gen_src_dir,
     [
         (
-            "    const uint64_t m_ptr = *reinterpret_cast<const uint64_t *>(method._native_ptr());\n"
-            "#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_RUNTIME_VARIANT_V8\n"
-            "    if (m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_process._native_ptr())) {\n"
-            "      return metadata.has_process_hook;\n"
-            "    }\n"
-            "    if (m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_physics_process._native_ptr())) {\n"
-            "      return metadata.has_physics_process_hook;\n"
-            "    }\n"
-            "    if (m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_input._native_ptr())) {\n"
-            "      return metadata.has_input_hook;\n"
-            "    }\n"
-            "    if (m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_ready._native_ptr()) ||\n"
-            "        m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_exit_tree._native_ptr())) return true;\n"
             "#else\n"
-            "    if (m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_ready._native_ptr()) ||\n"
-            "        m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_process._native_ptr()) ||\n"
-            "        m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_physics_process._native_ptr()) ||\n"
-            "        m_ptr == *reinterpret_cast<const uint64_t *>(lang->sn_exit_tree._native_ptr())) {\n"
+            "    if (m_ptr == *reinterpret_cast<const uintptr_t *>(lang->sn_ready._native_ptr()) ||\n"
+            "        m_ptr == *reinterpret_cast<const uintptr_t *>(lang->sn_process._native_ptr()) ||\n"
+            "        m_ptr == *reinterpret_cast<const uintptr_t *>(lang->sn_physics_process._native_ptr()) ||\n"
+            "        m_ptr == *reinterpret_cast<const uintptr_t *>(lang->sn_exit_tree._native_ptr())) {\n"
             "      return true;\n"
             "    }\n"
             "#endif",
-            "    const uintptr_t m_ptr = *reinterpret_cast<const uintptr_t *>(method._native_ptr());\n"
+            "#else\n"
             "    if (m_ptr == *reinterpret_cast<const uintptr_t *>(lang->sn_process._native_ptr())) {\n"
             "      return metadata.has_process_hook;\n"
             "    }\n"
             "    if (m_ptr == *reinterpret_cast<const uintptr_t *>(lang->sn_physics_process._native_ptr())) {\n"
             "      return metadata.has_physics_process_hook;\n"
             "    }\n"
-            "    if (m_ptr == *reinterpret_cast<const uintptr_t *>(lang->sn_input._native_ptr())) {\n"
-            "      return metadata.has_input_hook;\n"
-            "    }\n"
             "    if (m_ptr == *reinterpret_cast<const uintptr_t *>(lang->sn_ready._native_ptr()) ||\n"
             "        m_ptr == *reinterpret_cast<const uintptr_t *>(lang->sn_exit_tree._native_ptr())) {\n"
             "      return true;\n"
-            "    }",
+            "    }\n"
+            "#endif",
         ),
         (
             "#else\n"
@@ -660,7 +631,6 @@ web_script_overlay = write_web_overlay_source(
             "#else\n"
             '    if (method == StringName("_process")) return metadata.has_process_hook;\n'
             '    if (method == StringName("_physics_process")) return metadata.has_physics_process_hook;\n'
-            '    if (method == StringName("_input")) return metadata.has_input_hook;\n'
             '    if (method == StringName("_ready") || method == StringName("_exit_tree")) {\n'
             "      return true;\n"
             "    }\n"

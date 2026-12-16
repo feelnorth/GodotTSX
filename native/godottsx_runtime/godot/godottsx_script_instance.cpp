@@ -142,8 +142,8 @@ static Variant serialize_exported_property_for_js(
 namespace {
 
 inline bool sn_raw_eq(const StringName &a, const StringName &b) noexcept {
-  return *reinterpret_cast<const uint64_t *>(a._native_ptr()) ==
-      *reinterpret_cast<const uint64_t *>(b._native_ptr());
+  return *reinterpret_cast<const uintptr_t *>(a._native_ptr()) ==
+      *reinterpret_cast<const uintptr_t *>(b._native_ptr());
 }
 
 const GodotTSXScriptMetadata &empty_script_metadata() {
@@ -1237,7 +1237,8 @@ GodotTSXScriptInstance::GodotTSXScriptInstance(Object *owner, Ref<GodotTSXScript
     alignas(StringName) unsigned char raw_class_name[sizeof(StringName)];
     if (godottsx_public_object_get_class_name(owner->_owner, raw_class_name)) {
       StringName &owner_cls_sn = *reinterpret_cast<StringName *>(raw_class_name);
-      const uint64_t sn_key = *reinterpret_cast<const uint64_t *>(owner_cls_sn._native_ptr());
+      const uint64_t sn_key =
+          static_cast<uint64_t>(*reinterpret_cast<const uintptr_t *>(owner_cls_sn._native_ptr()));
       owner_cls_sn.~StringName();
       if (script.is_valid()) {
         owner_typed_class_id = script->get_cached_owner_typed_class_id(sn_key, &cached_is_node);
