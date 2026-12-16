@@ -89,7 +89,12 @@ def configure_v8(env, arguments, platform_name, arch_name):
                 remove_compiler_flag(env, "-std=c++17")
                 env.Append(CXXFLAGS=["-std=c++20", "-fexceptions", "-ffunction-sections", "-fdata-sections"])
                 env.Append(CCFLAGS=["-ffunction-sections", "-fdata-sections"])
-                link_flags = ["-Wl,-z,max-page-size=16384", "-Wl,--gc-sections", "-Wl,--exclude-libs,ALL"]
+                link_flags = [
+                    "-Wl,-z,max-page-size=16384",
+                    "-Wl,--gc-sections",
+                    "-Wl,--exclude-libs,ALL",
+                    "-Wl,--no-undefined",
+                ]
                 if "debug" not in str(arguments.get("target", "")):
                     link_flags.append("-Wl,-s")
                 env.Append(LINKFLAGS=link_flags)

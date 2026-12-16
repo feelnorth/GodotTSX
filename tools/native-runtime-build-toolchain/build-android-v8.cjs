@@ -131,6 +131,8 @@ if (!fs.existsSync(artifactPath)) {
   throw new Error(`Android V8 native runtime artifact missing after build: ${artifactPath}`);
 }
 
+verifyAndroidElfNoUndefinedV8Symbols(ndkRoot, artifactPath);
+
 const buildInputPaths = androidV8RuntimeBuildInputPaths(root, {
   arch,
   target,
@@ -188,4 +190,45 @@ function resolvePython() {
 
 function normalizePath(value) {
   return String(value).replace(/\\/g, "/");
+}
+
+function verifyAndroidElfNoUndefinedV8Symbols(resolvedNdkRoot, soPath) {
+  const hostTag = process.platform === "win32" ? "windows-x86_64" : process.platform === "darwin" ? "darwin-x86_64" : "linux-x86_64";
+  const exeSuffix = process.platform === "win32" ? ".exe" : "";
+  const llvmNm = path.join(resolvedNdkRoot, "toolchains", "llvm", "prebuilt", hostTag, "bin", `llvm-nm${exeSuffix}`);
+  if (!fs.existsSync(llvmNm)) {
+    throw new Error(`Android NDK llvm-nm missing: ${llvmNm}`);
+  }
+  const nmRes = childProcess.spawnSync(llvmNm, ["-D", "-u", soPath], {
+    encoding: "utf8",
+    windowsHide: true,
+    maxBuffer: 32 * 1024 * 1024,
+  });
+  if (nmRes.error) throw nmRes.error;
+  if (nmRes.status !== 0) {
+    throw new Error(`llvm-nm -D -u failed (${nmRes.status}): ${nmRes.stderr || nmRes.stdout}`);
+  }
+  const undefinedSymbols = String(nmRes.stdout || "")
+    .split(/\r?\n/u)
+    .map(line => line.trim())
+    .filter(Boolean)
+    .map(line => {
+      const m = line.match(/^(?:[0-9a-fA-F]+\s+)?U\s+(\S+)$/u);
+      return m ? m[1] : line;
+    })
+    .map(sym => sym.replace(/@.*$/u, ""));
+
+  const badSymbols = undefinedSymbols.filter(
+    sym =>
+      /^_Z(?:TI|TS|TV|N|NK)\d*v8/u.test(sym) ||
+      /N2v8\d/u.test(sym) ||
+      /12v8_inspector/u.test(sym) ||
+      /^godottsx_/u.test(sym),
+  );
+  if (badSymbols.length > 0) {
+    throw new Error(
+      `Android .so contains forbidden undefined V8 / private runtime symbols (${soPath}):\n  ${badSymbols.join("\n  ")}`,
+    );
+  }
+  console.log(`android_elf_undefined_symbol_check:ok (undefinedDynamicCount=${undefinedSymbols.length}, v8UndefinedCount=0)`);
 }

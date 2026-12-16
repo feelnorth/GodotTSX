@@ -31,7 +31,9 @@ const SDK_MODULES = [
   "godottsx/godot-typed-api.js",
   "godottsx/godot-typed-internal.js",
   "godottsx/godot-variant-types.js",
+  "godottsx/hot-update.js",
   "godottsx/index.js",
+  "godottsx/struct-view.js",
   "godottsx/worker-runtime.js",
 ];
 
@@ -123,19 +125,21 @@ function runAdb(adbPath, serial, args, options = {}) {
   return res;
 }
 
-function ensureEmulatorConnected(adbPath) {
+function ensureEmulatorConnected(adbPath, options = {}) {
+  const allowOffline = Boolean(options.allowOffline);
   const preferredSerial = (process.env.GODOTTSX_ANDROID_ADB_SERIAL || "127.0.0.1:16384").trim();
   const candidateSerials = Array.from(new Set([preferredSerial, "127.0.0.1:16384", "127.0.0.1:7555"]));
+  const connectTimeoutMs = allowOffline ? 2500 : 8000;
   for (const tcpSerial of candidateSerials) {
     if (/^\d+\.\d+\.\d+\.\d+:\d+$/u.test(tcpSerial)) {
       childProcess.spawnSync(adbPath, ["connect", tcpSerial], {
         encoding: "utf8",
         windowsHide: true,
-        timeout: 8000,
+        timeout: connectTimeoutMs,
       });
     }
   }
-  const devicesOut = String(runAdb(adbPath, null, ["devices"]).stdout || "");
+  const devicesOut = String(runAdb(adbPath, null, ["devices"], { timeoutMs: allowOffline ? 5000 : 25000 }).stdout || "");
   const online = devicesOut
     .split(/\r?\n/u)
     .slice(1)
@@ -143,11 +147,27 @@ function ensureEmulatorConnected(adbPath) {
     .filter(line => /\s+device$/u.test(line))
     .map(line => line.split(/\s+/u)[0]);
 
-  assert.ok(online.length > 0, `未检测到在线 Android 设备或模拟器（尝试连接 ${preferredSerial} 后仍为空）。`);
+  if (online.length === 0) {
+    if (allowOffline) return null;
+    assert.fail(`未检测到在线 Android 设备或模拟器（尝试连接 ${preferredSerial} 后仍为空）。`);
+  }
   const serial = online.includes(preferredSerial) ? preferredSerial : online[0];
 
-  const getProp = key => String(runAdb(adbPath, serial, ["shell", "getprop", key]).stdout || "").trim();
+  const getProp = key => {
+    try {
+      return String(runAdb(adbPath, serial, ["shell", "getprop", key], { timeoutMs: allowOffline ? 4000 : 25000 }).stdout || "").trim();
+    } catch (err) {
+      if (allowOffline) return "";
+      throw err;
+    }
+  };
   const bootCompleted = getProp("sys.boot_completed");
+  if (bootCompleted !== "1" && allowOffline) {
+    if (/^\d+\.\d+\.\d+\.\d+:\d+$/u.test(serial)) {
+      childProcess.spawnSync(adbPath, ["disconnect", serial], { encoding: "utf8", windowsHide: true, timeout: 3000 });
+    }
+    return null;
+  }
   assert.equal(bootCompleted, "1", `Android 模拟器尚未完成启动：sys.boot_completed=${bootCompleted}`);
   const pageSizeRaw = String(runAdb(adbPath, serial, ["shell", "getconf", "PAGESIZE"]).stdout || "").trim();
 
@@ -333,6 +353,11 @@ const stats = {
     HooklessNodeE: makeBucket(),
     HooklessNodeF: makeBucket(),
   },
+  gdexportProbe: {
+    readyFired: false,
+    customSpeed: -1,
+    customTag: "",
+  },
 };
 
 class SyncUpdaterA extends GodotBehaviour {
@@ -437,6 +462,19 @@ class DumpReporter extends GodotBehaviour {
   }
 }
 
+class ExportProbeNode extends GodotBehaviour {
+  constructor(owner, timers) {
+    super(owner, timers);
+    this.customSpeed = 10;
+    this.customTag = "default";
+  }
+  _ready() {
+    stats.gdexportProbe.readyFired = true;
+    stats.gdexportProbe.customSpeed = Number(this.customSpeed);
+    stats.gdexportProbe.customTag = String(this.customTag);
+  }
+}
+
 module.exports = {
   SyncUpdaterA,
   SyncUpdaterB,
@@ -445,6 +483,7 @@ module.exports = {
   HooklessNodeE,
   HooklessNodeF,
   DumpReporter,
+  ExportProbeNode,
 };
 `;
 }
@@ -461,7 +500,8 @@ const registry = new GodotBehaviourRegistry()
   .register("ProcessNodeD", b.ProcessNodeD)
   .register("HooklessNodeE", b.HooklessNodeE)
   .register("HooklessNodeF", b.HooklessNodeF)
-  .register("DumpReporter", b.DumpReporter);
+  .register("DumpReporter", b.DumpReporter)
+  .register("ExportProbeNode", b.ExportProbeNode);
 
 const factories = registry.factories;
 function createGodotJsBehaviourHost(context) {
@@ -478,6 +518,7 @@ module.exports = {
   HooklessNodeE: factories.HooklessNodeE,
   HooklessNodeF: factories.HooklessNodeF,
   DumpReporter: factories.DumpReporter,
+  ExportProbeNode: factories.ExportProbeNode,
 };
 `;
 }
@@ -565,6 +606,25 @@ func _run() -> void:
 		get_tree().quit(1)
 		return
 
+	var export_scene: PackedScene = ResourceLoader.load("res://export_probe.tscn")
+	if export_scene == null:
+		print("JSB_ANDROID_FATAL:missing_export_probe_scene")
+		get_tree().quit(1)
+		return
+	var export_node: Node = export_scene.instantiate()
+	stage_root.add_child(export_node)
+	await _frames(2)
+	var health_after_export: Dictionary = runtime.call("get_runtime_health")
+	if not bool(health_after_export.get("initialized", false)):
+		print("JSB_ANDROID_FATAL:bundle_init_failed:" + JSON.stringify(runtime.call("get_recent_diagnostics")))
+		get_tree().quit(1)
+		return
+	var gd_read_speed := int(export_node.get("customSpeed"))
+	var gd_read_tag := String(export_node.get("customTag"))
+	stage_root.remove_child(export_node)
+	export_node.free()
+	await _frames(1)
+
 	# Wave 1: 6 classes * 70 = 420 live instances (triggers 256 -> 1024 dynamic hot-slot growth)
 	var wave1_nodes := _spawn_batch(stage_root, 70, "W1")
 	await _frames(6)
@@ -629,6 +689,10 @@ func _run() -> void:
 			"typedHostMode": String(typed_host_live.get("mode", "")),
 		},
 		"selfTestOk": bool(self_test.get("ok", false)),
+		"gdexportProbe": {
+			"gdReadSpeed": gd_read_speed,
+			"gdReadTag": gd_read_tag,
+		},
 		"wave1": {
 			"instanceCount": int(snap1.get("instanceCount", -1)),
 			"recordCount": (snap1.get("scriptRecords", {}) as Dictionary).size(),
@@ -733,6 +797,40 @@ function createMulticlassSmokeProject({
     );
   }
 
+  fs.writeFileSync(
+    path.join(projDir, "scripts/ts/ExportProbeNode.ts"),
+    [
+      'import { gdclass, gdexport } from "godottsx/godot";',
+      'import { ExportProbeNode as Base } from "../../bundle/behaviours";',
+      "",
+      '@gdclass({ name: "ExportProbeNode", manifest: "res://bundle/godottsx.bundle.json", runtime: "../GodotTSXRuntime", autoProcess: false, lifecycle: ["start", "dispose"] })',
+      "export class ExportProbeNode extends Base {",
+      '  @gdexport("int")',
+      "  customSpeed = 10;",
+      "",
+      '  @gdexport("string")',
+      '  customTag = "default";',
+      "}",
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+  fs.writeFileSync(
+    path.join(projDir, "export_probe.tscn"),
+    [
+      "[gd_scene load_steps=2 format=3]",
+      "",
+      '[ext_resource type="Script" path="res://scripts/ts/ExportProbeNode.ts" id="1_exp"]',
+      "",
+      '[node name="ExportProbeNode" type="Node3D"]',
+      'script = ExtResource("1_exp")',
+      "customSpeed = 77",
+      'customTag = "android-gdexport-ok"',
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+
   fs.writeFileSync(path.join(projDir, "driver.gd"), buildMulticlassDriverGd(bindingProfile), "utf8");
   fs.writeFileSync(
     path.join(projDir, "main.tscn"),
@@ -756,6 +854,9 @@ function createMulticlassSmokeProject({
       `config/name="GodotTSXAndroidSmoke_${bindingProfile}"`,
       'run/main_scene="res://main.tscn"',
       'config/features=PackedStringArray("4.6")',
+      "",
+      "[editor]",
+      "export/convert_text_resources_to_binary=false",
       "",
       "[rendering]",
       'renderer/rendering_method="gl_compatibility"',
@@ -891,6 +992,11 @@ function assertMulticlassReport(report, expectedProfile) {
   assert.equal(report.runtimeHealth.runtimePlatform, "android");
   assert.equal(report.runtimeHealth.typedHostMode, "public-gdextension");
   assert.equal(report.selfTestOk, true);
+  assert.equal(report.gdexportProbe?.gdReadSpeed, 77, "@gdexport int property override must take effect on Android");
+  assert.equal(report.gdexportProbe?.gdReadTag, "android-gdexport-ok", "@gdexport string property override must take effect on Android");
+  assert.equal(report.wave1.js.gdexportProbe?.readyFired, true, "ExportProbeNode._ready must execute on Android");
+  assert.equal(report.wave1.js.gdexportProbe?.customSpeed, 77, "TS _ready must observe @gdexport int scene override on Android");
+  assert.equal(report.wave1.js.gdexportProbe?.customTag, "android-gdexport-ok", "TS _ready must observe @gdexport string scene override on Android");
 
   assert.equal(report.wave1.instanceCount, 420);
   assert.equal(report.wave1.recordCount, 420);
@@ -932,16 +1038,30 @@ function assertMulticlassReport(report, expectedProfile) {
 }
 
 function main() {
+  const cliArgs = process.argv.slice(2);
+  const ifOnline = cliArgs.includes("--if-online");
+  const profileArg = cliArgs.find(arg => arg.startsWith("--profile="));
+  const selectedProfiles = profileArg
+    ? [profileArg.slice("--profile=".length)]
+    : ["compact", "speed"];
+  for (const p of selectedProfiles) {
+    assert.ok(p === "compact" || p === "speed", `Unsupported --profile=${p}`);
+  }
+
   const androidSdk = resolveAndroidSdkRoot();
   const adbPath = path.join(androidSdk, "platform-tools", "adb.exe");
   const javaHome = resolveJavaHome();
   const godotBin = resolveStandardGodot();
   const keystore = resolveDebugKeystore();
 
-  const emulator = ensureEmulatorConnected(adbPath);
+  const emulator = ensureEmulatorConnected(adbPath, { allowOffline: ifOnline });
+  if (!emulator) {
+    console.log("android_emulator_load_gate:skipped (no online adb device/emulator)");
+    return;
+  }
 
   const artifacts = {};
-  for (const bindingProfile of ["compact", "speed"]) {
+  for (const bindingProfile of selectedProfiles) {
     artifacts[bindingProfile] = {};
     for (const arch of ["arm64", "x86_64"]) {
       const def = androidV8RuntimeArtifactDefinition(root, { arch, bindingProfile });
@@ -975,7 +1095,7 @@ function main() {
   let arm64TranslationProbe = null;
 
   try {
-    for (const bindingProfile of ["compact", "speed"]) {
+    for (const bindingProfile of selectedProfiles) {
       const packageName = `org.godotengine.godottsx.v8${bindingProfile}`;
       const projDir = path.join(runRoot, `proj-${bindingProfile}`);
       const apkPath = path.join(runRoot, `GodotTSX-${bindingProfile}.apk`);
@@ -1080,7 +1200,7 @@ function main() {
     generatedAt: new Date().toISOString(),
     passed: true,
     officialGodotEditor: path.relative(root, godotBin).replace(/\\/g, "/"),
-    sourceFingerprint: artifacts.speed.x86_64.provenance.sourceFingerprint,
+    sourceFingerprint: artifacts[selectedProfiles[0]].x86_64.provenance.sourceFingerprint,
     emulator,
     multiclassDynamicSlots: smokeResults,
     arm64TranslationProbe,

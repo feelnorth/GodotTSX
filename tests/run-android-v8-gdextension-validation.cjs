@@ -66,7 +66,7 @@ function resolveDebugKeystore() {
   throw new Error("未找到 Android debug.keystore。");
 }
 
-function inspectElfBinary(llvmReadobj, soPath, expectedArch) {
+function inspectElfBinary(llvmReadobj, llvmNm, soPath, expectedArch) {
   const res = childProcess.spawnSync(
     llvmReadobj,
     ["--file-header", "--program-headers", "--dynamic-table", "--dyn-syms", soPath],
@@ -114,12 +114,44 @@ function inspectElfBinary(llvmReadobj, soPath, expectedArch) {
     "公开 GDExtension 动态库不得残留未解析的私有引擎符号",
   );
 
+  // Verify llvm-nm -D -u has zero undefined V8 RTTI (_ZTI) or V8 C++ symbols
+  const nmRes = childProcess.spawnSync(llvmNm, ["-D", "-u", soPath], {
+    encoding: "utf8",
+    windowsHide: true,
+    maxBuffer: 32 * 1024 * 1024,
+  });
+  assert.ifError(nmRes.error);
+  assert.equal(nmRes.status, 0, nmRes.stderr || nmRes.stdout);
+  const undefinedSymbols = String(nmRes.stdout || "")
+    .split(/\r?\n/u)
+    .map(line => line.trim())
+    .filter(Boolean)
+    .map(line => {
+      const m = line.match(/^(?:[0-9a-fA-F]+\s+)?U\s+(\S+)$/u);
+      return m ? m[1] : line;
+    })
+    .map(sym => sym.replace(/@.*$/u, ""));
+  const badUndefinedV8 = undefinedSymbols.filter(
+    sym =>
+      /^_Z(?:TI|TS|TV|N|NK)\d*v8/u.test(sym) ||
+      /N2v8\d/u.test(sym) ||
+      /12v8_inspector/u.test(sym) ||
+      /^godottsx_/u.test(sym),
+  );
+  assert.deepEqual(
+    badUndefinedV8,
+    [],
+    `Android .so (${soPath}) 残留未定义 V8 / RTTI / 私有符号: ${badUndefinedV8.join(", ")}`,
+  );
+
   return {
     bytes: fs.statSync(soPath).size,
     mib: +(fs.statSync(soPath).size / 1048576).toFixed(2),
     loadAlignments: alignments,
     neededLibraries: needed,
     exportsInitSymbol: true,
+    undefinedDynamicSymbolCount: undefinedSymbols.length,
+    undefinedV8SymbolCount: 0,
   };
 }
 
@@ -364,7 +396,7 @@ function main() {
   const javaHome = resolveJavaHome();
   const godotBin = resolveStandardGodot();
   const keystore = resolveDebugKeystore();
-  const llvmReadobj = path.join(
+  const ndkBinDir = path.join(
     androidSdk,
     "ndk",
     process.env.GODOTTSX_ANDROID_NDK_VERSION || "28.1.13356709",
@@ -373,9 +405,17 @@ function main() {
     "prebuilt",
     "windows-x86_64",
     "bin",
-    "llvm-readobj.exe",
   );
+  const llvmReadobj = path.join(ndkBinDir, "llvm-readobj.exe");
+  const llvmNm = path.join(ndkBinDir, "llvm-nm.exe");
   assert.equal(fs.existsSync(llvmReadobj), true, `缺少 llvm-readobj: ${llvmReadobj}`);
+  assert.equal(fs.existsSync(llvmNm), true, `缺少 llvm-nm: ${llvmNm}`);
+
+  // Enforce link-time -Wl,--no-undefined contract in SConstruct & v8_backend.py
+  const sconstructText = fs.readFileSync(path.join(root, "native/godottsx_runtime/SConstruct"), "utf8");
+  const v8BackendPyText = fs.readFileSync(path.join(root, "native/godottsx_runtime/build/scons/v8_backend.py"), "utf8");
+  assert.match(sconstructText, /-Wl,--no-undefined/u, "SConstruct 必须为 Android 启用 -Wl,--no-undefined");
+  assert.match(v8BackendPyText, /-Wl,--no-undefined/u, "v8_backend.py 必须为 Android V8 启用 -Wl,--no-undefined");
 
   const matrix = {};
   for (const bindingProfile of ["compact", "speed"]) {
@@ -390,13 +430,32 @@ function main() {
         expectedBuild: def.build,
         buildInputPaths: androidV8RuntimeBuildInputPaths(root, { arch, target: "template_release" }),
       });
-      const elf = inspectElfBinary(llvmReadobj, def.artifactPath, arch);
+      const elf = inspectElfBinary(llvmReadobj, llvmNm, def.artifactPath, arch);
       matrix[bindingProfile][arch] = {
         artifactPath: path.relative(root, def.artifactPath).replace(/\\/g, "/"),
         artifactSha256: fresh.provenance.artifactSha256,
         inputFingerprint: fresh.provenance.inputFingerprint,
         sourceFingerprint: fresh.provenance.sourceFingerprint,
         ...elf,
+      };
+    }
+  }
+  const shippingArm64 = {};
+  for (const bindingProfile of ["compact", "speed"]) {
+    const shipDef = androidV8RuntimeArtifactDefinition(root, { arch: "arm64", bindingProfile, shipping: true });
+    if (fs.existsSync(shipDef.artifactPath)) {
+      const shipFresh = assertNativeRuntimeArtifactFresh({
+        root,
+        artifactPath: shipDef.artifactPath,
+        artifactLabel: shipDef.artifactLabel,
+        requireProvenance: true,
+        expectedBuild: shipDef.build,
+        buildInputPaths: androidV8RuntimeBuildInputPaths(root, { arch: "arm64", target: "template_release" }),
+      });
+      shippingArm64[bindingProfile] = {
+        artifactPath: path.relative(root, shipDef.artifactPath).replace(/\\/g, "/"),
+        artifactSha256: shipFresh.provenance.artifactSha256,
+        ...inspectElfBinary(llvmReadobj, llvmNm, shipDef.artifactPath, "arm64"),
       };
     }
   }
@@ -478,11 +537,12 @@ function main() {
     ndkVersion: process.env.GODOTTSX_ANDROID_NDK_VERSION || "28.1.13356709",
     pageAlignmentMinimumBytes: 16384,
     binaries: matrix,
+    shippingBinaries: shippingArm64,
     apkExports: {
       compact: compactApk,
       speed: speedApk,
     },
-    deviceSmokeStatus: "deferred-until-adb-device-connected",
+    deviceSmokeStatus: "delegated-to-emulator-gate-when-online",
   };
   const reportPath = path.join(runRoot, "report.json");
   fs.writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`, "utf8");
