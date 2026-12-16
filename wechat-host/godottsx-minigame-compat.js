@@ -785,6 +785,8 @@
   let activeClassCtorById = null;
   let activeParentClassIds = null;
   const registeredRefCountedHandles = new Set();
+  const pendingDroppedRefCountedHandles = [];
+  const pendingDroppedRefCountedHandleKeys = new Set();
   const refCountedFinalizationRegistry = typeof FinalizationRegistry === "function"
     ? new FinalizationRegistry(function onRefCountedEventHandleCollected(entry) {
         if (!entry) {
@@ -902,6 +904,9 @@
         emitRuntimeLog("info", String(type || "ts-event"), detail);
       },
     });
+    if (!activeBehaviourHost) {
+      return null;
+    }
     const previousRuntimeId = activeBehaviourRuntimeId;
     activeBehaviourRuntimeId = runtimeId;
     activeBehaviourBridge = bridge;
@@ -1139,9 +1144,132 @@
     return hydrated;
   }
 
+  function extractRefCountedPayloadHandle(value) {
+    if (!value || typeof value !== "object" || value.refCounted !== true) {
+      return null;
+    }
+    if (value.__godottsxBackendTypedObjectRef !== true && value.__godotType !== "ObjectRef") {
+      return null;
+    }
+    let typedObjectHandle = value.typedObjectHandle;
+    if (typeof value.typedObjectHandleLo === "number" && typeof value.typedObjectHandleHi === "number") {
+      const lo = value.typedObjectHandleLo >>> 0;
+      const hi = value.typedObjectHandleHi >>> 0;
+      typedObjectHandle = hi <= 0x1fffff
+        ? (hi * 4294967296 + lo)
+        : (typeof BigInt === "function" ? ((BigInt(hi) << 32n) | BigInt(lo)) : (hi * 4294967296 + lo));
+    }
+    if ((typeof typedObjectHandle === "number" || typeof typedObjectHandle === "bigint") && Number(typedObjectHandle) > 0) {
+      return typedObjectHandle;
+    }
+    return null;
+  }
+
+  function collectDroppedRefCountedHandles(value, depth, seenKeys, outHandles) {
+    if (depth > 12 || !value || typeof value !== "object") {
+      return;
+    }
+    if (Array.isArray(value)) {
+      for (let i = 0; i < value.length; i += 1) {
+        collectDroppedRefCountedHandles(value[i], depth + 1, seenKeys, outHandles);
+      }
+      return;
+    }
+    const handle = extractRefCountedPayloadHandle(value);
+    if (handle !== null) {
+      const key = String(handle);
+      if (!seenKeys.has(key)) {
+        seenKeys.add(key);
+        outHandles.push(handle);
+      }
+      return;
+    }
+    const keys = Object.keys(value);
+    for (let i = 0; i < keys.length; i += 1) {
+      collectDroppedRefCountedHandles(value[keys[i]], depth + 1, seenKeys, outHandles);
+    }
+  }
+
+  function drainPendingDroppedRefCountedHandles(bridge) {
+    if (!bridge || typeof bridge.freeObject !== "function" || pendingDroppedRefCountedHandles.length === 0) {
+      return;
+    }
+    const runtimeId = Number(bridge.runtimeId) >>> 0;
+    const handles = pendingDroppedRefCountedHandles.splice(0, pendingDroppedRefCountedHandles.length);
+    pendingDroppedRefCountedHandleKeys.clear();
+    for (let i = 0; i < handles.length; i += 1) {
+      const handle = handles[i];
+      const handleKey = String(runtimeId) + ":" + String(handle);
+      if (registeredRefCountedHandles.has(handleKey)) {
+        continue;
+      }
+      try {
+        bridge.freeObject(handle);
+      } catch {
+        // Ignore late or duplicate handle release on dropped events.
+      }
+    }
+  }
+
+  function releaseDroppedEventRefCountedHandles(event, bridgeOrResolver) {
+    if (!event || typeof event !== "object" || !event.payload || typeof event.payload !== "object") {
+      return;
+    }
+    const handles = [];
+    collectDroppedRefCountedHandles(event.payload, 0, new Set(), handles);
+    if (handles.length === 0) {
+      return;
+    }
+    let bridge = null;
+    if (bridgeOrResolver && typeof bridgeOrResolver === "object" && typeof bridgeOrResolver.freeObject === "function") {
+      bridge = bridgeOrResolver;
+    } else if (typeof bridgeOrResolver === "function") {
+      try {
+        bridge = bridgeOrResolver();
+      } catch {
+        bridge = null;
+      }
+    }
+    if (!bridge && activeBehaviourBridge && typeof activeBehaviourBridge.freeObject === "function") {
+      bridge = activeBehaviourBridge;
+    }
+    if (bridge && typeof bridge.freeObject === "function") {
+      drainPendingDroppedRefCountedHandles(bridge);
+      const runtimeId = Number(bridge.runtimeId) >>> 0;
+      for (let i = 0; i < handles.length; i += 1) {
+        const handle = handles[i];
+        const handleKey = String(runtimeId) + ":" + String(handle);
+        if (registeredRefCountedHandles.has(handleKey)) {
+          continue;
+        }
+        try {
+          bridge.freeObject(handle);
+        } catch {
+          // Ignore late or duplicate handle release on dropped events.
+        }
+      }
+      return;
+    }
+    for (let i = 0; i < handles.length; i += 1) {
+      const handle = handles[i];
+      const key = String(handle);
+      if (!pendingDroppedRefCountedHandleKeys.has(key)) {
+        pendingDroppedRefCountedHandleKeys.add(key);
+        pendingDroppedRefCountedHandles.push(handle);
+      }
+    }
+  }
+
   function dispatchSingleGodotEvent(event, bridge) {
-    const host = ensureMiniGameBehaviourHost(bridge);
+    let host = null;
+    try {
+      host = ensureMiniGameBehaviourHost(bridge);
+    } catch (error) {
+      releaseDroppedEventRefCountedHandles(event, bridge);
+      throw error;
+    }
     if (!host) {
+      releaseDroppedEventRefCountedHandles(event, bridge);
       return;
     }
     const eventType = String(event && event.type || "");
@@ -1150,6 +1278,7 @@
       eventType === "godot.behaviour.physics_update" &&
       !hasAnyPhysicsUpdateBehaviour
     ) {
+      releaseDroppedEventRefCountedHandles(event, bridge);
       return;
     }
     let operation = null;
@@ -1209,7 +1338,11 @@
       bridge = null;
     }
     if (!bridge) {
-      if (pendingGodotEvents.length > 0 && !retryTimerScheduled && typeof setTimeout === "function") {
+      if (
+        (pendingGodotEvents.length > 0 || pendingDroppedRefCountedHandles.length > 0) &&
+        !retryTimerScheduled &&
+        typeof setTimeout === "function"
+      ) {
         retryTimerScheduled = true;
         setTimeout(function retryPendingGodotEvents() {
           retryTimerScheduled = false;
@@ -1218,6 +1351,7 @@
       }
       return;
     }
+    drainPendingDroppedRefCountedHandles(bridge);
     const queued = pendingGodotEvents;
     pendingGodotEvents = [];
     for (let i = 0; i < queued.length; i += 1) {
@@ -1239,9 +1373,11 @@
     }
     const eventType = event.type;
     if (eventType !== "godot.signal" && eventType.indexOf("godot.behaviour.") !== 0) {
+      releaseDroppedEventRefCountedHandles(event, resolveBridge);
       return;
     }
     if (activeBehaviourHost && activeBehaviourBridge && pendingGodotEvents.length === 0) {
+      drainPendingDroppedRefCountedHandles(activeBehaviourBridge);
       try {
         dispatchSingleGodotEvent(event, activeBehaviourBridge);
       } catch (error) {
@@ -1255,7 +1391,10 @@
     }
     pendingGodotEvents.push(event);
     if (pendingGodotEvents.length > 128) {
-      pendingGodotEvents.splice(0, pendingGodotEvents.length - 128);
+      const evicted = pendingGodotEvents.splice(0, pendingGodotEvents.length - 128);
+      for (let i = 0; i < evicted.length; i += 1) {
+        releaseDroppedEventRefCountedHandles(evicted[i], resolveBridge);
+      }
     }
     flushPendingGodotEvents(resolveBridge);
   });

@@ -836,4 +836,275 @@ assert.throws(
   "Accessing an already-released Web object handle via dispatch_v2 path must throw a clear JSB_OBJECT_DISPOSED error",
 );
 
+// Step G: Dropped-event RefCounted handle cleanup across godottsx-minigame-compat.js, boot-h5.js, and MiniGame packagers
+{
+  const makeRefPayload = (handle, refCounted = true) => ({
+    __godottsxBackendTypedObjectRef: true,
+    typedClassId: InputEventAction.typedClassId,
+    typedObjectHandle: handle,
+    typedObjectHandleLo: handle & 0xffffffff,
+    typedObjectHandleHi: Math.floor(handle / 0x100000000),
+    ...(refCounted ? { refCounted: true } : {}),
+    dispatcherContract: "native-typed-binding",
+  });
+
+  // G1-G3: godottsx-minigame-compat.js dropped paths (!host, unsupported type, >128 queue eviction before bridge resolves)
+  const droppedFreed = [];
+  const dropBridge = {
+    runtimeId: 91,
+    freeObject(h) {
+      droppedFreed.push(h);
+    },
+    wrapTypedObject(classId, handle) {
+      return { classId, handle };
+    },
+  };
+  let bridgeAvailable = true;
+  let entryReturnsNullHost = true;
+  const dropSandbox = {
+    console,
+    JSON,
+    Object,
+    Array,
+    Number,
+    String,
+    Boolean,
+    Set,
+    Map,
+    BigInt,
+    Error,
+    TypeError,
+    FinalizationRegistry: TrackingFinalizationRegistry,
+    __godottsxRecordRuntimeLog() {},
+    __godottsxLoadPuertsMiniGameModule(specifier) {
+      if (specifier === "entry" && entryReturnsNullHost) {
+        return { createGodotJsBehaviourHost: () => null };
+      }
+      return null;
+    },
+  };
+  dropSandbox.globalThis = dropSandbox;
+  dropSandbox.self = dropSandbox;
+  vm.createContext(dropSandbox);
+  vm.runInContext(compatSource, dropSandbox, { filename: "godottsx-minigame-compat.js" });
+
+  // G3 (cold start before bridge resolves): >128 queue eviction while bridge is null, then drained once bridge becomes available
+  bridgeAvailable = false;
+  for (let i = 0; i < 130; i += 1) {
+    const payload = i < 2 ? { evictedRef: makeRefPayload(0x300000010 + i, true) } : { tick: i };
+    dropSandbox.__godottsxForwardMiniGameGodotEvent(
+      { type: "godot.signal", payload },
+      () => (bridgeAvailable ? dropBridge : null),
+    );
+  }
+  assert.deepEqual(droppedFreed, [], "Evicted handles must wait safely while bridge is still null");
+  bridgeAvailable = true;
+  dropSandbox.__godottsxForwardMiniGameGodotEvent(
+    { type: "godot.signal", payload: { afterBridge: makeRefPayload(0x300000020, true) } },
+    () => dropBridge,
+  );
+  assert.equal(droppedFreed.includes(0x300000010), true, "Evicted event 0 refCounted handle must be freed once bridge resolves");
+  assert.equal(droppedFreed.includes(0x300000011), true, "Evicted event 1 refCounted handle must be freed once bridge resolves");
+  assert.equal(droppedFreed.includes(0x300000020), true, "!host flushed event refCounted handle must also be freed");
+
+  // G1a: !host in dispatchSingleGodotEvent (dedupes duplicate handle, frees nested RefCounted, skips non-RefCounted)
+  droppedFreed.length = 0;
+  dropSandbox.__godottsxForwardMiniGameGodotEvent(
+    {
+      type: "godot.behaviour.input",
+      payload: {
+        event: makeRefPayload(0x300000001, true),
+        args: [makeRefPayload(0x300000001, true), { nested: [makeRefPayload(0x300000002, true)] }],
+        nonRef: makeRefPayload(0x300000099, false),
+      },
+    },
+    () => (bridgeAvailable ? dropBridge : null),
+  );
+  assert.deepEqual(
+    droppedFreed,
+    [0x300000001, 0x300000002],
+    "dispatchSingleGodotEvent (!host) must release distinct refCounted handles once and skip non-RefCounted handles",
+  );
+
+  // G1b: ensureMiniGameBehaviourHost throws when entry module is not yet loaded -> still releases RefCounted handles
+  droppedFreed.length = 0;
+  entryReturnsNullHost = false;
+  dropSandbox.__godottsxForwardMiniGameGodotEvent(
+    {
+      type: "godot.signal",
+      payload: {
+        args: [makeRefPayload(0x300000005, true)],
+      },
+    },
+    () => dropBridge,
+  );
+  assert.deepEqual(
+    droppedFreed,
+    [0x300000005],
+    "dispatchSingleGodotEvent pre-hydration host initialization throw must also release refCounted handles",
+  );
+  entryReturnsNullHost = true;
+
+  // G2: Unsupported event type in forwardMiniGameGodotEvent
+  droppedFreed.length = 0;
+  dropSandbox.__godottsxForwardMiniGameGodotEvent(
+    {
+      type: "godot.unsupported_custom_event",
+      payload: {
+        item: makeRefPayload(0x300000003, true),
+      },
+    },
+    () => dropBridge,
+  );
+  assert.deepEqual(
+    droppedFreed,
+    [0x300000003],
+    "forwardMiniGameGodotEvent unsupported eventType must release refCounted handles",
+  );
+
+  // G4: boot-h5.js __godottsxReceiveGodotEvent when __godottsxForwardMiniGameGodotEvent is absent
+  const bootH5Source = readRepoText("tools/package-web-h5/runtime-templates/boot-h5.js");
+  const bootFreed = [];
+  const createdBridges = [];
+  let bootModuleReady = false;
+  let scheduledBootRetry = null;
+  const fakeWasmMem = new WebAssembly.Memory({ initial: 1 });
+  const fakeSideExports = {
+    memory: fakeWasmMem,
+    godottsx_typed_abi_runtime_id: () => 88,
+    godottsx_typed_abi_alloc: () => 64,
+    godottsx_typed_abi_free: () => {},
+  };
+  const makeFakeEl = () => ({
+    style: {},
+    classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+    addEventListener() {},
+    setAttribute() {},
+    appendChild() {},
+    textContent: "",
+  });
+  function FakeEngine() {
+    this.module = null;
+  }
+  FakeEngine.prototype.startGame = () => new Promise(() => {});
+
+  const bootSandbox = {
+    console: { log() {}, info() {}, warn() {}, error() {} },
+    JSON,
+    Object,
+    Array,
+    Number,
+    String,
+    Boolean,
+    Math,
+    Set,
+    Map,
+    BigInt,
+    Uint8Array,
+    ArrayBuffer,
+    WebAssembly,
+    Promise,
+    Error,
+    Date,
+    performance: { now: () => 0 },
+    navigator: { userAgent: "test" },
+    location: { search: "", href: "http://localhost/" },
+    URLSearchParams,
+    fetch: () => new Promise(() => {}),
+    innerWidth: 1280,
+    innerHeight: 720,
+    devicePixelRatio: 1,
+    setTimeout(fn) {
+      scheduledBootRetry = fn;
+      return 1;
+    },
+    clearTimeout() {},
+    addEventListener() {},
+    removeEventListener() {},
+    document: {
+      getElementById: () => makeFakeEl(),
+      querySelector: () => makeFakeEl(),
+      createElement: () => makeFakeEl(),
+      addEventListener() {},
+      body: makeFakeEl(),
+    },
+    __GODOTTSX_H5_CONFIG__: { title: "DropTest", compression: "raw", staticSingleWasm: true },
+    __minigameRequire(id) {
+      if (id === "mini-game-host/shared-sdk/godot-typed-abi.js") {
+        return {
+          createTypedAbiBridge() {
+            const b = {
+              runtimeId: 88,
+              freeObject(h) {
+                bootFreed.push(h);
+              },
+            };
+            createdBridges.push(b);
+            return b;
+          },
+        };
+      }
+      return {};
+    },
+    Engine: FakeEngine,
+  };
+  bootSandbox.window = bootSandbox;
+  bootSandbox.globalThis = bootSandbox;
+  bootSandbox.self = bootSandbox;
+  vm.createContext(bootSandbox);
+  vm.runInContext(bootH5Source, bootSandbox, { filename: "boot-h5.js" });
+  assert.equal(typeof bootSandbox.__godottsxReceiveGodotEvent, "function");
+  assert.equal(typeof bootSandbox.__godottsxForwardMiniGameGodotEvent, "undefined");
+
+  // Early dropped event before __engine.module is populated -> queued, then freed on retry once module is ready
+  bootSandbox.__godottsxReceiveGodotEvent(
+    JSON.stringify({
+      type: "godot.signal",
+      payload: {
+        args: [makeRefPayload(0x400000001, true)],
+        nonRef: makeRefPayload(0x400000098, false),
+      },
+    }),
+  );
+  assert.deepEqual(bootFreed, [], "Before WASM module exports exist, boot-h5 must queue dropped RefCounted handles");
+  bootModuleReady = true;
+  bootSandbox.__engine.module = {
+    wasmMemory: fakeWasmMem,
+    HEAPU8: new Uint8Array(fakeWasmMem.buffer),
+    wasmExports: bootModuleReady ? fakeSideExports : null,
+  };
+  if (typeof scheduledBootRetry === "function") {
+    scheduledBootRetry();
+  }
+  assert.deepEqual(bootFreed, [0x400000001], "Queued dropped RefCounted handle in boot-h5 must be freed once bridge resolves");
+
+  // Immediate dropped event when __engine.module is already ready (deduped across duplicate payload refs)
+  bootFreed.length = 0;
+  bootSandbox.__godottsxReceiveGodotEvent(
+    JSON.stringify({
+      type: "godot.behaviour.input",
+      payload: {
+        event: makeRefPayload(0x400000002, true),
+        args: [makeRefPayload(0x400000002, true)],
+        nonRef: makeRefPayload(0x400000099, false),
+      },
+    }),
+  );
+  assert.deepEqual(
+    bootFreed,
+    [0x400000002],
+    "boot-h5 missing-forwarder path must immediately free distinct refCounted handles and ignore non-RefCounted handles",
+  );
+
+  // Verify MiniGame packager boot templates also release dropped RefCounted handles when forwarder is absent
+  for (const rel of [
+    "tools/package-domestic-minigame/package-domestic-minigame-core.cjs",
+    "tools/package-douyin-minigame/package-douyin-minigame.cjs",
+    "tools/package-wechat-minigame/package-wechat-minigame.cjs",
+  ]) {
+    const src = readRepoText(rel);
+    assert.match(src, /releaseDroppedGodotEventRefHandles\s*\(\s*normalized\s*\)/, `${rel} must release dropped RefCounted handles`);
+  }
+}
+
 console.log("Web host-JS signal dispatch, math/value hydration & RefCounted lifetime regression passed.");

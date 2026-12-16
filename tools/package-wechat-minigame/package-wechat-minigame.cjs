@@ -912,8 +912,61 @@ ${runtimeEvidenceChannelSource}
     }
     if (typeof root.__godottsxForwardMiniGameGodotEvent === "function") {
       root.__godottsxForwardMiniGameGodotEvent(normalized, resolveGodotTypedAbiBridge);
+    } else {
+      releaseDroppedGodotEventRefHandles(normalized);
     }
     return normalized;
+  }
+  function collectDroppedGodotEventRefHandles(value, depth, seenKeys, outHandles) {
+    if (depth > 12 || !value || typeof value !== "object") return;
+    if (Array.isArray(value)) {
+      for (let i = 0; i < value.length; i += 1) {
+        collectDroppedGodotEventRefHandles(value[i], depth + 1, seenKeys, outHandles);
+      }
+      return;
+    }
+    if (
+      value.refCounted === true &&
+      (value.__godottsxBackendTypedObjectRef === true || value.__godotType === "ObjectRef")
+    ) {
+      let h = value.typedObjectHandle;
+      if (typeof value.typedObjectHandleLo === "number" && typeof value.typedObjectHandleHi === "number") {
+        const lo = value.typedObjectHandleLo >>> 0;
+        const hi = value.typedObjectHandleHi >>> 0;
+        h = hi <= 0x1fffff ? (hi * 4294967296 + lo) : (typeof BigInt === "function" ? ((BigInt(hi) << 32n) | BigInt(lo)) : (hi * 4294967296 + lo));
+      }
+      if ((typeof h === "number" || typeof h === "bigint") && Number(h) > 0) {
+        const key = String(h);
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          outHandles.push(h);
+        }
+      }
+      return;
+    }
+    const keys = Object.keys(value);
+    for (let i = 0; i < keys.length; i += 1) {
+      collectDroppedGodotEventRefHandles(value[keys[i]], depth + 1, seenKeys, outHandles);
+    }
+  }
+  function releaseDroppedGodotEventRefHandles(ev) {
+    if (!ev || typeof ev !== "object" || !ev.payload || typeof ev.payload !== "object") return;
+    const handles = [];
+    collectDroppedGodotEventRefHandles(ev.payload, 0, new Set(), handles);
+    if (handles.length === 0) return;
+    let bridge = null;
+    try {
+      bridge = resolveGodotTypedAbiBridge();
+    } catch {
+      bridge = null;
+    }
+    if (bridge && typeof bridge.freeObject === "function") {
+      for (let i = 0; i < handles.length; i += 1) {
+        try {
+          bridge.freeObject(handles[i]);
+        } catch {}
+      }
+    }
   }
   root.__godottsxTypedAbiV2Contract = { status: "pending" };
 

@@ -808,7 +808,100 @@
     mod._free = side.godottsx_typed_abi_free;
     cachedBridge = typedAbiSdk.createTypedAbiBridge({ module: mod });
     cachedRuntimeId = runtimeId;
+    drainPendingDroppedEventRefHandles(cachedBridge);
     return cachedBridge;
+  }
+
+  var pendingDroppedRefHandles = [];
+  var pendingDroppedRefHandleKeys = new Set();
+  var droppedRefRetryScheduled = false;
+
+  function collectDroppedEventRefHandles(value, depth, seenKeys, outHandles) {
+    if (depth > 12 || !value || typeof value !== "object") return;
+    if (Array.isArray(value)) {
+      for (var i = 0; i < value.length; i += 1) {
+        collectDroppedEventRefHandles(value[i], depth + 1, seenKeys, outHandles);
+      }
+      return;
+    }
+    if (
+      value.refCounted === true &&
+      (value.__godottsxBackendTypedObjectRef === true || value.__godotType === "ObjectRef")
+    ) {
+      var h = value.typedObjectHandle;
+      if (typeof value.typedObjectHandleLo === "number" && typeof value.typedObjectHandleHi === "number") {
+        var lo = value.typedObjectHandleLo >>> 0;
+        var hi = value.typedObjectHandleHi >>> 0;
+        h = hi <= 0x1fffff
+          ? hi * 4294967296 + lo
+          : typeof BigInt === "function"
+            ? (BigInt(hi) << 32n) | BigInt(lo)
+            : hi * 4294967296 + lo;
+      }
+      if ((typeof h === "number" || typeof h === "bigint") && Number(h) > 0) {
+        var key = String(h);
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          outHandles.push(h);
+        }
+      }
+      return;
+    }
+    var keys = Object.keys(value);
+    for (var j = 0; j < keys.length; j += 1) {
+      collectDroppedEventRefHandles(value[keys[j]], depth + 1, seenKeys, outHandles);
+    }
+  }
+
+  function drainPendingDroppedEventRefHandles(bridge) {
+    if (!bridge || typeof bridge.freeObject !== "function" || pendingDroppedRefHandles.length === 0) return;
+    var list = pendingDroppedRefHandles.splice(0, pendingDroppedRefHandles.length);
+    pendingDroppedRefHandleKeys.clear();
+    for (var i = 0; i < list.length; i += 1) {
+      try {
+        bridge.freeObject(list[i]);
+      } catch (_) {}
+    }
+  }
+
+  function releaseDroppedEventRefHandles(ev) {
+    if (!ev || typeof ev !== "object" || !ev.payload || typeof ev.payload !== "object") return;
+    var handles = [];
+    collectDroppedEventRefHandles(ev.payload, 0, new Set(), handles);
+    if (handles.length === 0) return;
+    var bridge = null;
+    try {
+      bridge = resolveBridge();
+    } catch (_) {
+      bridge = null;
+    }
+    if (bridge && typeof bridge.freeObject === "function") {
+      drainPendingDroppedEventRefHandles(bridge);
+      for (var i = 0; i < handles.length; i += 1) {
+        try {
+          bridge.freeObject(handles[i]);
+        } catch (_) {}
+      }
+      return;
+    }
+    for (var k = 0; k < handles.length; k += 1) {
+      var key = String(handles[k]);
+      if (!pendingDroppedRefHandleKeys.has(key)) {
+        pendingDroppedRefHandleKeys.add(key);
+        pendingDroppedRefHandles.push(handles[k]);
+      }
+    }
+    if (!droppedRefRetryScheduled && typeof setTimeout === "function") {
+      droppedRefRetryScheduled = true;
+      setTimeout(function retryReleaseDroppedHandles() {
+        droppedRefRetryScheduled = false;
+        var b = null;
+        try {
+          b = resolveBridge();
+        } catch (_) {}
+        if (b) drainPendingDroppedEventRefHandles(b);
+      }, 16);
+    }
   }
 
   root.__godottsxReceiveGodotEvent = function (rawEvent) {
@@ -816,6 +909,8 @@
     if (Array.isArray(ev)) ev = ev[0];
     if (ev && typeof root.__godottsxForwardMiniGameGodotEvent === "function") {
       root.__godottsxForwardMiniGameGodotEvent(ev, resolveBridge);
+    } else if (ev) {
+      releaseDroppedEventRefHandles(ev);
     }
   };
 
