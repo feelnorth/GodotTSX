@@ -2940,6 +2940,22 @@ function ensureAndroidProjectGodotSettings(rawIni, options = {}) {
       clean = `${clean.trimEnd()}\n\n[rendering]\ntextures/vram_compression/import_etc2_astc=true\n`;
     }
   }
+  // 商业加密导出阶段 scripts/*.ts 已替换为 GDR_SC01 占位存根且 bundle.jse 绑定目标端白盒密钥，
+  // 若宿主编辑器开启 convert_text_resources_to_binary=true，会在重序列化 .tscn -> .scn 时因无法解密目标端 .jse 而丢弃脚本与 @gdexport 属性，
+  // 同时生成的 .godot/exported/*.scn 也会破坏 PCK 场景白名单完整性校验；因此 Android 导出必须保留原样 .tscn/.tres。
+  if (/^\s*export\/convert_text_resources_to_binary\s*=/m.test(clean)) {
+    clean = clean.replace(
+      /^\s*export\/convert_text_resources_to_binary\s*=.*$/m,
+      "export/convert_text_resources_to_binary=false",
+    );
+  } else if (/^\s*\[editor\]\s*$/m.test(clean)) {
+    clean = clean.replace(
+      /^(\s*\[editor\]\s*)$/m,
+      "$1\nexport/convert_text_resources_to_binary=false",
+    );
+  } else {
+    clean = `${clean.trimEnd()}\n\n[editor]\nexport/convert_text_resources_to_binary=false\n`;
+  }
   return clean;
 }
 
