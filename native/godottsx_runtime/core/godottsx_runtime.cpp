@@ -5512,6 +5512,196 @@ Dictionary GodotTSXRuntime::call_ts_instance(const String &event_type, const Dic
 }
 
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
+
+#if defined(_MSC_VER)
+#pragma code_seg(".text$zz")
+#endif
+_NO_INLINE_ void GodotTSXRuntime::complete_fused_delta_non_trivial_outcome_cold(
+    void *runtime_ctx,
+    void *fast_rec,
+    uint32_t method_id,
+    V8Runtime::NativeFastLifecycleOutcome &outcome) {
+  auto *self = static_cast<GodotTSXRuntime *>(runtime_ctx);
+  auto *cand = static_cast<FastNativeScriptRecord *>(fast_rec);
+  const GodotTSXVariantCellError release_error =
+      self->typed_binding_registry.variant_cells().flush_release_queue_at_safepoint() == JSB_VARIANT_CELL_OK
+          ? JSB_VARIANT_CELL_OK
+          : self->flush_variant_cell_releases_at_safepoint();
+  self->dispatch_count += 1;
+  const bool record_history = self->should_record_v8_lifecycle_history(false);
+  if (!outcome.fast_console_entries.empty()) {
+    self->append_fast_console_entries(outcome.fast_console_entries);
+  }
+  if (outcome.has_console_entries) {
+    self->append_drained_console_entries(outcome.get_console_entries());
+  }
+  if (outcome.ok && release_error == JSB_VARIANT_CELL_OK && !outcome.has_fallback_js_result) {
+    if (record_history) {
+      if (auto *res_slot = self->recent_dispatch_results.try_acquire_fast_slot(cand)) {
+        res_slot->duration_usec = 0;
+        res_slot->fast_method_id = static_cast<uint8_t>(method_id);
+        res_slot->fast_status = outcome.fast_status;
+      } else {
+        self->recent_dispatch_results.push(LifecycleResult{
+            nullptr,
+            FastRecordRef(cand),
+            0,
+            static_cast<uint8_t>(method_id),
+            outcome.fast_status });
+      }
+    }
+    if (const uint32_t clean_seq = self->v8_backend.peek_memory_sample_seq();
+        clean_seq != 0 && clean_seq == self->last_memory_sample_seq) {
+      self->memory_sample_count += 1;
+    } else {
+      self->sample_runtime_memory();
+    }
+    return;
+  }
+
+  bool ok = outcome.ok;
+  Variant js_result_var = outcome.get_fallback_js_result();
+  if (release_error != JSB_VARIANT_CELL_OK) {
+    ok = false;
+    Dictionary err_js;
+    err_js["ok"] = false;
+    err_js["error"] = "variant_cell_release_queue_flush_failed";
+    err_js["errorCode"] = "variant_cell_release_queue_flush_failed";
+#if GODOTTSX_SHIPPING
+    err_js["message"] = "E_VC2";
+#else
+    err_js["message"] = "VariantCell release queue failed at a JavaScript safepoint.";
+#endif
+    js_result_var = err_js;
+  }
+  if (record_history) {
+    FastRecordRef slow_fast_rec(cand);
+    auto slow_res = std::make_unique<LifecycleResult::SlowFields>();
+    slow_res->js_result = js_result_var;
+    if (!ok) slow_res->last_error = Variant(self->v8_backend.get_last_error());
+    self->recent_dispatch_results.push(LifecycleResult{
+        std::move(slow_res),
+        slow_fast_rec,
+        0,
+        static_cast<uint8_t>(method_id),
+        ok ? outcome.fast_status : V8Runtime::FastLifecycleStatus::FallbackOrDecoded });
+  }
+  if (!ok) {
+    self->failed_dispatch_count += 1;
+    const Dictionary js_result = js_result_var.get_type() == Variant::DICTIONARY ? Dictionary(js_result_var) : Dictionary();
+    Dictionary diagnostic;
+    diagnostic["code"] = "runtime.typed_lifecycle.exception";
+    diagnostic["severity"] = "error";
+    diagnostic["phase"] = "dispatch";
+    diagnostic["message"] = String(js_result.get("message", js_result.get("errorCode", "typed_lifecycle_dispatch_failed")));
+    diagnostic[jsb_key_source_path()] = cand->source_path;
+    diagnostic["className"] = cand->class_name;
+    diagnostic["eventType"] = method_id == 2 ? self->ev_update : self->ev_physics_update;
+    diagnostic["methodId"] = static_cast<int64_t>(method_id);
+    self->record_runtime_diagnostic(diagnostic);
+  }
+  self->sample_runtime_memory();
+}
+
+_NO_INLINE_ void GodotTSXRuntime::finish_fused_clean_delta_variant_flush_cold(
+    void *fast_rec,
+    uint32_t method_id,
+    double delta) {
+  (void)delta;
+  if (flush_variant_cell_releases_at_safepoint() == JSB_VARIANT_CELL_OK) {
+    dispatch_count += 1;
+    if (const uint32_t clean_seq = v8_backend.peek_memory_sample_seq();
+        clean_seq != 0 && clean_seq == last_memory_sample_seq) {
+      memory_sample_count += 1;
+    } else {
+      sample_runtime_memory();
+    }
+    return;
+  }
+  auto *cand = static_cast<FastNativeScriptRecord *>(fast_rec);
+  dispatch_count += 1;
+  failed_dispatch_count += 1;
+  Dictionary diagnostic;
+  diagnostic["code"] = "runtime.typed_lifecycle.exception";
+  diagnostic["severity"] = "error";
+  diagnostic["phase"] = "dispatch";
+#if GODOTTSX_SHIPPING
+  diagnostic["message"] = "E_VC2";
+#else
+  diagnostic["message"] = "VariantCell release queue failed at a JavaScript safepoint.";
+#endif
+  diagnostic[jsb_key_source_path()] = cand->source_path;
+  diagnostic["className"] = cand->class_name;
+  diagnostic["eventType"] = method_id == 2 ? ev_update : ev_physics_update;
+  diagnostic["methodId"] = static_cast<int64_t>(method_id);
+  record_runtime_diagnostic(diagnostic);
+  sample_runtime_memory();
+}
+#if defined(_MSC_VER)
+#pragma code_seg()
+#endif
+
+#if defined(_MSC_VER)
+#pragma code_seg(".text$zp")
+#endif
+bool GodotTSXRuntime::try_dispatch_script_instance_delta_fused_fast(
+    GodotTSXRuntime *runtime,
+    void *cached_fast_rec,
+    uint32_t method_id,
+    double delta,
+    bool &out_dispatched_in_call) {
+  if (runtime == nullptr || cached_fast_rec == nullptr) {
+    return false;
+  }
+  if (g_single_canonical_runtime.load(std::memory_order_acquire) != runtime &&
+      !is_live_runtime_ptr(runtime)) {
+    return false;
+  }
+  auto *cand = static_cast<FastNativeScriptRecord *>(cached_fast_rec);
+  if (cand->owner_runtime != runtime || !cand->active_in_map ||
+      cand->generation_epoch != runtime->fast_records_epoch || !cand->plain_source_lines ||
+      !runtime->initialized || !runtime->bundle_loaded ||
+      runtime->active_runtime_backend != &runtime->v8_backend ||
+      runtime->cached_is_host_js_dispatcher || runtime->has_debug_breakpoints ||
+      runtime->debugger_paused || runtime->debug_step_mode ||
+      runtime->v8_backend.is_debug_hook_enabled() ||
+      runtime->should_record_v8_lifecycle_history(false)) {
+    return false;
+  }
+  out_dispatched_in_call = true;
+  const int fused_res = runtime->v8_backend.try_dispatch_fused_clean_delta_turn_fast(
+      cand->typed_class_id,
+      cand->typed_object_handle,
+      method_id,
+      delta,
+      cand->v8_slot_hint,
+      runtime,
+      cand,
+      &GodotTSXRuntime::complete_fused_delta_non_trivial_outcome_cold);
+  if (fused_res <= 0) {
+    out_dispatched_in_call = false;
+    return false;
+  }
+  if (fused_res == 1) {
+    if (runtime->typed_binding_registry.variant_cells().flush_release_queue_at_safepoint() !=
+        JSB_VARIANT_CELL_OK) {
+      runtime->finish_fused_clean_delta_variant_flush_cold(cand, method_id, delta);
+      return true;
+    }
+    runtime->dispatch_count += 1;
+    if (const uint32_t clean_seq = runtime->v8_backend.peek_memory_sample_seq();
+        clean_seq != 0 && clean_seq == runtime->last_memory_sample_seq) {
+      runtime->memory_sample_count += 1;
+    } else {
+      runtime->sample_runtime_memory();
+    }
+  }
+  return true;
+}
+#if defined(_MSC_VER)
+#pragma code_seg()
+#endif
+
 bool GodotTSXRuntime::call_typed_delta_lifecycle_cached_fast(
     void *cached_fast_rec,
     uint32_t method_id,

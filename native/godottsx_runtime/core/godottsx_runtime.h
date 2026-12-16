@@ -96,6 +96,12 @@ public:
       uint32_t ascii_handle_len = 0,
       void *known_owner_record_hint = nullptr);
   void *try_prebind_borrowed_node_owner_fast(Object *owner_object, uint32_t typed_class_id);
+  static bool try_dispatch_script_instance_delta_fused_fast(
+      GodotTSXRuntime *cached_runtime_ptr,
+      void *cached_fast_rec,
+      uint32_t method_id,
+      double delta,
+      bool &out_dispatched_in_call);
   bool call_typed_delta_lifecycle_cached_fast(
       void *cached_fast_rec,
       uint32_t method_id,
@@ -229,6 +235,15 @@ protected:
 private:
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
   void on_process_notification();
+  static void complete_fused_delta_non_trivial_outcome_cold(
+      void *runtime_ctx,
+      void *fast_rec,
+      uint32_t method_id,
+      V8Runtime::NativeFastLifecycleOutcome &outcome);
+  void finish_fused_clean_delta_variant_flush_cold(
+      void *fast_rec,
+      uint32_t method_id,
+      double delta);
 #if GODOTTSX_PUBLIC_GDEXTENSION
   void attach_watched_scene_tree();
   void detach_watched_scene_tree(bool allow_godot_disconnect);

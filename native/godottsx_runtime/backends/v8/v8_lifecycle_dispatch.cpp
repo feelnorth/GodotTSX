@@ -39,80 +39,54 @@ bool fast_own_data_property(
   return object->Get(context, key).ToLocal(&out);
 }
 
-v8::Local<v8::String> fast_make_v8_string_ascii_or_utf8(
-    v8::Isolate *isolate,
-    const String &text) {
+bool try_extract_ascii_128(const String &text, uint8_t (&ascii)[128], int &out_len) noexcept {
   const int64_t len = text.length();
-  if (len == 0) {
-    return v8::String::Empty(isolate);
+  if (len <= 0 || len > 128) return false;
+  const char32_t *src = text.ptr();
+  for (int64_t i = 0; i < len; ++i) {
+    const char32_t c = src[i];
+    if (c == 0 || c >= 0x80) return false;
+    ascii[i] = static_cast<uint8_t>(c);
   }
-  if (len <= 128) {
-    const char32_t *src = text.ptr();
-    uint8_t ascii[128];
-    bool all_ascii = true;
-    for (int64_t i = 0; i < len; ++i) {
-      const char32_t c = src[i];
-      if (c == 0 || c >= 0x80) {
-        all_ascii = false;
-        break;
-      }
-      ascii[i] = static_cast<uint8_t>(c);
-    }
-    if (all_ascii) {
-      v8::Local<v8::String> out;
-      if (v8::String::NewFromOneByte(
-              isolate, ascii, v8::NewStringType::kNormal, static_cast<int>(len)).ToLocal(&out)) {
-        return out;
-      }
-    }
+  out_len = static_cast<int>(len);
+  return true;
+}
+
+v8::Local<v8::String> fast_make_v8_string_ascii_or_utf8(v8::Isolate *isolate, const String &text) {
+  if (text.length() == 0) return v8::String::Empty(isolate);
+  uint8_t ascii[128];
+  int ascii_len = 0;
+  v8::Local<v8::String> out;
+  if (try_extract_ascii_128(text, ascii, ascii_len) &&
+      v8::String::NewFromOneByte(isolate, ascii, v8::NewStringType::kNormal, ascii_len).ToLocal(&out)) {
+    return out;
   }
   return make_v8_string(isolate, text);
 }
 
 v8::Local<v8::String> get_cached_meta_string(
-    v8::Isolate *isolate,
-    RegisteredLifecycleDispatch *dispatch,
-    const String &text) {
-  if (text.is_empty()) {
-    return v8::String::Empty(isolate);
-  }
+    v8::Isolate *isolate, RegisteredLifecycleDispatch *dispatch, const String &text) {
+  if (text.is_empty()) return v8::String::Empty(isolate);
   if (dispatch != nullptr) {
     const char32_t *text_ptr = text.ptr();
     for (const auto &slot : dispatch->meta_string_cache) {
-      if (!slot.value.IsEmpty() &&
-          (slot.key.ptr() == text_ptr || slot.key == text)) {
+      if (!slot.value.IsEmpty() && (slot.key.ptr() == text_ptr || slot.key == text)) {
         return slot.value.Get(isolate);
       }
     }
   }
   v8::Local<v8::String> created;
-  const int64_t len = text.length();
-  if (len <= 128) {
-    const char32_t *src = text.ptr();
-    uint8_t ascii[128];
-    bool all_ascii = true;
-    for (int64_t i = 0; i < len; ++i) {
-      const char32_t c = src[i];
-      if (c == 0 || c >= 0x80) {
-        all_ascii = false;
-        break;
-      }
-      ascii[i] = static_cast<uint8_t>(c);
-    }
-    if (all_ascii) {
-      (void)v8::String::NewFromOneByte(
-          isolate, ascii, v8::NewStringType::kInternalized, static_cast<int>(len)).ToLocal(&created);
-    }
+  uint8_t ascii[128];
+  int ascii_len = 0;
+  if (try_extract_ascii_128(text, ascii, ascii_len)) {
+    (void)v8::String::NewFromOneByte(isolate, ascii, v8::NewStringType::kInternalized, ascii_len).ToLocal(&created);
   }
-  if (created.IsEmpty()) {
-    created = fast_make_v8_string_ascii_or_utf8(isolate, text);
-  }
-  if (dispatch != nullptr && !created.IsEmpty() && len <= 256) {
+  if (created.IsEmpty()) created = fast_make_v8_string_ascii_or_utf8(isolate, text);
+  if (dispatch != nullptr && !created.IsEmpty() && text.length() <= 256) {
     auto &slot = dispatch->meta_string_cache[dispatch->next_meta_string_slot];
     slot.key = text;
     slot.value.Reset(isolate, created);
-    dispatch->next_meta_string_slot =
-        (dispatch->next_meta_string_slot + 1) & (dispatch->meta_string_cache.size() - 1);
+    dispatch->next_meta_string_slot = (dispatch->next_meta_string_slot + 1) & (dispatch->meta_string_cache.size() - 1);
   }
   return created;
 }
@@ -178,21 +152,13 @@ uint16_t ingest_exported_class_spec_tuple(
       : read_v8_primitive_string(v8_isolate, v_name.As<v8::String>());
   sc.verified_epoch = cur_epoch;
   sc.is_hookless = v_hookless->BooleanValue(v8_isolate);
-  if (v_reg_hk->IsFunction()) {
-    sc.spec_register_hookless.Reset(v8_isolate, v_reg_hk.As<v8::Function>());
-  } else {
-    sc.spec_register_hookless.Reset();
-  }
-  if (v_upd->IsFunction()) {
-    sc.spec_hot_update.Reset(v8_isolate, v_upd.As<v8::Function>());
-  } else {
-    sc.spec_hot_update.Reset();
-  }
-  if (v_exit->IsFunction()) {
-    sc.spec_hot_exit.Reset(v8_isolate, v_exit.As<v8::Function>());
-  } else {
-    sc.spec_hot_exit.Reset();
-  }
+  sc.clear_persistent_locals();
+  if (v_reg_hk->IsFunction()) sc.spec_register_hookless.Reset(v8_isolate, v_reg_hk.As<v8::Function>());
+  else sc.spec_register_hookless.Reset();
+  if (v_upd->IsFunction()) sc.spec_hot_update.Reset(v8_isolate, v_upd.As<v8::Function>());
+  else sc.spec_hot_update.Reset();
+  if (v_exit->IsFunction()) sc.spec_hot_exit.Reset(v8_isolate, v_exit.As<v8::Function>());
+  else sc.spec_hot_exit.Reset();
   v8::Local<v8::Value> v_phys;
   if (tuple->Length() >= 7 && tuple->Get(local_context, 6).ToLocal(&v_phys) && v_phys->IsFunction()) {
     sc.spec_hot_physics.Reset(v8_isolate, v_phys.As<v8::Function>());
@@ -384,11 +350,13 @@ bool ensure_fast_host_meta_bound(
       }
     }
   }
+  dispatch->clear_persistent_fallback_locals();
   for (auto &sc : dispatch->script_classes) {
     sc.class_name = String();
     sc.verified_epoch = 0;
     sc.is_hookless = false;
     sc.dynamic_probed = false;
+    sc.clear_persistent_locals();
     sc.spec_register_hookless.Reset();
     sc.spec_hot_update.Reset();
     sc.spec_hot_physics.Reset();
@@ -1069,50 +1037,28 @@ void V8Runtime::capture_registered_lifecycle_dispatch() {
     init_key(bundle_dispatch->key_marker, k_mrk.c_str());
     init_key(bundle_dispatch->key_console_entries, k_con.c_str());
   }
-  init_key(bundle_dispatch->key_to_json, "toJSON");
-  init_key(bundle_dispatch->key_then, "then");
-  init_key(bundle_dispatch->key_message, "message");
-  init_key(bundle_dispatch->key_json, "JSON");
-  init_key(bundle_dispatch->key_stringify, "stringify");
-  init_key(bundle_dispatch->key_dispatch_typed, "dispatchTypedLifecycle");
-  init_key(bundle_dispatch->key_dispatch_native_typed, "dispatchNativeTypedLifecycle");
-  init_key(bundle_dispatch->key_register_typed, "registerTypedInstance");
-  init_key(bundle_dispatch->key_resume_typed, "resumeTypedInstance");
-  init_key(bundle_dispatch->key_unregister_typed, "unregisterTypedInstance");
-  init_key(bundle_dispatch->key_unregister_native_typed, "unregisterNativeTypedInstance");
-  init_key(bundle_dispatch->key_instances, "instances");
-  init_key(bundle_dispatch->key_factories, "factories");
-  init_key(bundle_dispatch->key_call, "call");
-  init_key(bundle_dispatch->key_get, "get");
-  init_key(bundle_dispatch->key_has, "has");
-  init_key(bundle_dispatch->key_set, "set");
-  init_key(bundle_dispatch->key_delete, "delete");
-  init_key(bundle_dispatch->key_host_prototype, "hostPrototype");
-  init_key(bundle_dispatch->key_stock_typed_lifecycle, "stockTypedLifecycle");
-  init_key(bundle_dispatch->key_stock_native_typed_lifecycle, "stockNativeTypedLifecycle");
-  init_key(bundle_dispatch->key_stock_register_typed, "stockRegisterTypedInstance");
-  init_key(bundle_dispatch->key_stock_resume_typed, "stockResumeTypedInstance");
-  init_key(bundle_dispatch->key_stock_unregister_typed, "stockUnregisterTypedInstance");
-  init_key(bundle_dispatch->key_stock_unregister_native_typed, "stockUnregisterNativeTypedInstance");
-  init_key(bundle_dispatch->key_lifecycle_fn_proto, "lifecycleFunctionPrototype");
-  init_key(bundle_dispatch->key_stock_call, "stockLifecycleCall");
-  init_key(bundle_dispatch->key_lifecycle_map_proto, "lifecycleMapPrototype");
-  init_key(bundle_dispatch->key_stock_map_get, "stockLifecycleMapGet");
-  init_key(bundle_dispatch->key_stock_map_has, "stockLifecycleMapHas");
-  init_key(bundle_dispatch->key_stock_map_set, "stockLifecycleMapSet");
-  init_key(bundle_dispatch->key_stock_map_delete, "stockLifecycleMapDelete");
-  init_key(bundle_dispatch->key_register_verified, "registerVerified");
-  init_key(bundle_dispatch->key_dispatch_verified, "dispatchVerified");
-  init_key(bundle_dispatch->key_unregister_verified, "unregisterVerified");
-  init_key(bundle_dispatch->key_s, "s");
-  init_key(bundle_dispatch->key_e, "e");
-  init_key(bundle_dispatch->key_level, "level");
-  init_key(bundle_dispatch->key_values, "values");
-  init_key(bundle_dispatch->key_timestamp, "timestamp");
+  init_key(bundle_dispatch->key_to_json, "toJSON"); init_key(bundle_dispatch->key_then, "then");
+  init_key(bundle_dispatch->key_message, "message"); init_key(bundle_dispatch->key_json, "JSON");
+  init_key(bundle_dispatch->key_stringify, "stringify"); init_key(bundle_dispatch->key_dispatch_typed, "dispatchTypedLifecycle");
+  init_key(bundle_dispatch->key_dispatch_native_typed, "dispatchNativeTypedLifecycle"); init_key(bundle_dispatch->key_register_typed, "registerTypedInstance");
+  init_key(bundle_dispatch->key_resume_typed, "resumeTypedInstance"); init_key(bundle_dispatch->key_unregister_typed, "unregisterTypedInstance");
+  init_key(bundle_dispatch->key_unregister_native_typed, "unregisterNativeTypedInstance"); init_key(bundle_dispatch->key_instances, "instances");
+  init_key(bundle_dispatch->key_factories, "factories"); init_key(bundle_dispatch->key_call, "call");
+  init_key(bundle_dispatch->key_get, "get"); init_key(bundle_dispatch->key_has, "has");
+  init_key(bundle_dispatch->key_set, "set"); init_key(bundle_dispatch->key_delete, "delete");
+  init_key(bundle_dispatch->key_host_prototype, "hostPrototype"); init_key(bundle_dispatch->key_stock_typed_lifecycle, "stockTypedLifecycle");
+  init_key(bundle_dispatch->key_stock_native_typed_lifecycle, "stockNativeTypedLifecycle"); init_key(bundle_dispatch->key_stock_register_typed, "stockRegisterTypedInstance");
+  init_key(bundle_dispatch->key_stock_resume_typed, "stockResumeTypedInstance"); init_key(bundle_dispatch->key_stock_unregister_typed, "stockUnregisterTypedInstance");
+  init_key(bundle_dispatch->key_stock_unregister_native_typed, "stockUnregisterNativeTypedInstance"); init_key(bundle_dispatch->key_lifecycle_fn_proto, "lifecycleFunctionPrototype");
+  init_key(bundle_dispatch->key_stock_call, "stockLifecycleCall"); init_key(bundle_dispatch->key_lifecycle_map_proto, "lifecycleMapPrototype");
+  init_key(bundle_dispatch->key_stock_map_get, "stockLifecycleMapGet"); init_key(bundle_dispatch->key_stock_map_has, "stockLifecycleMapHas");
+  init_key(bundle_dispatch->key_stock_map_set, "stockLifecycleMapSet"); init_key(bundle_dispatch->key_stock_map_delete, "stockLifecycleMapDelete");
+  init_key(bundle_dispatch->key_register_verified, "registerVerified"); init_key(bundle_dispatch->key_dispatch_verified, "dispatchVerified");
+  init_key(bundle_dispatch->key_unregister_verified, "unregisterVerified"); init_key(bundle_dispatch->key_s, "s");
+  init_key(bundle_dispatch->key_e, "e"); init_key(bundle_dispatch->key_level, "level");
+  init_key(bundle_dispatch->key_values, "values"); init_key(bundle_dispatch->key_timestamp, "timestamp");
   static constexpr const char *kIdxLiterals[8] = { "0", "1", "2", "3", "4", "5", "6", "7" };
-  for (size_t i = 0; i < 8; ++i) {
-    init_key(bundle_dispatch->idx_keys[i], kIdxLiterals[i]);
-  }
+  for (size_t i = 0; i < 8; ++i) init_key(bundle_dispatch->idx_keys[i], kIdxLiterals[i]);
 
   {
     auto *guard = static_cast<V8ContextGuardState *>(context_guard_state);
@@ -1196,19 +1142,9 @@ void V8Runtime::capture_registered_lifecycle_dispatch() {
           ? is_plain_proto_fn.As<v8::Value>()
           : v8::Null(v8_isolate).As<v8::Value>();
       v8::Local<v8::Value> init_argv[] = {
-          global,
-          canonical,
-          canonical_register,
-          canonical_unregister,
-          canonical_unregister_by_handle,
-          epoch_arg,
-          json_arg,
-          stringify_arg,
-          console_get_vals_arg,
-          slot_flags_arg,
-          slot_ctrl_arg,
-          delta_arg,
-          plain_proto_arg,
+          global, canonical, canonical_register, canonical_unregister,
+          canonical_unregister_by_handle, epoch_arg, json_arg, stringify_arg,
+          console_get_vals_arg, slot_flags_arg, slot_ctrl_arg, delta_arg, plain_proto_arg,
 #if GODOTTSX_SHIPPING
           v8::Integer::New(v8_isolate, 2),
 #elif !defined(DEBUG_ENABLED) && !GODOTTSX_ENABLE_TEST_PROBES
@@ -1223,36 +1159,23 @@ void V8Runtime::capture_registered_lifecycle_dispatch() {
         const auto suite_arr = suite_arr_val.As<v8::Array>();
         auto grab_fn = [&](uint32_t idx, v8::Global<v8::Function> &slot) {
           v8::Local<v8::Value> v;
-          if (suite_arr->Get(local_context, idx).ToLocal(&v) && v->IsFunction()) {
-            slot.Reset(v8_isolate, v.As<v8::Function>());
-          }
+          if (suite_arr->Get(local_context, idx).ToLocal(&v) && v->IsFunction()) slot.Reset(v8_isolate, v.As<v8::Function>());
         };
-        grab_fn(0, bundle_dispatch->bind_host_meta);
-        grab_fn(1, bundle_dispatch->fast_turn);
-        grab_fn(2, bundle_dispatch->can_fast_register);
-        grab_fn(3, bundle_dispatch->fast_register);
-        grab_fn(4, bundle_dispatch->fast_destroy);
-        grab_fn(5, bundle_dispatch->bind_console_array);
-        grab_fn(6, bundle_dispatch->fast_console_drain);
-        grab_fn(7, bundle_dispatch->fast_register_and_start);
+        grab_fn(0, bundle_dispatch->bind_host_meta); grab_fn(1, bundle_dispatch->fast_turn);
+        grab_fn(2, bundle_dispatch->can_fast_register); grab_fn(3, bundle_dispatch->fast_register);
+        grab_fn(4, bundle_dispatch->fast_destroy); grab_fn(5, bundle_dispatch->bind_console_array);
+        grab_fn(6, bundle_dispatch->fast_console_drain); grab_fn(7, bundle_dispatch->fast_register_and_start);
         v8::Local<v8::Value> db_val;
         if (suite_arr->Get(local_context, 8).ToLocal(&db_val) && db_val->IsArray()) {
           bundle_dispatch->drain_box.Reset(v8_isolate, db_val.As<v8::Array>());
         }
-        grab_fn(9, bundle_dispatch->flush_deferred);
-        grab_fn(10, bundle_dispatch->bind_console_get_vals);
-        grab_fn(11, bundle_dispatch->verify_hookless);
-        grab_fn(12, bundle_dispatch->fast_slot_turn);
-        grab_fn(13, bundle_dispatch->flush_console_ring);
-        grab_fn(14, bundle_dispatch->fast_slot_destroy);
-        grab_fn(15, bundle_dispatch->post_async_console);
-        grab_fn(16, bundle_dispatch->fast_console_push);
-        grab_fn(17, bundle_dispatch->fast_log2_direct);
-        grab_fn(18, bundle_dispatch->fast_hot_update_turn);
-        grab_fn(19, bundle_dispatch->fast_hot_exit_turn);
-        grab_fn(20, bundle_dispatch->fast_register_hookless);
-        grab_fn(21, bundle_dispatch->grow_slot_flags);
-        grab_fn(22, bundle_dispatch->query_class_dispatch_spec);
+        grab_fn(9, bundle_dispatch->flush_deferred); grab_fn(10, bundle_dispatch->bind_console_get_vals);
+        grab_fn(11, bundle_dispatch->verify_hookless); grab_fn(12, bundle_dispatch->fast_slot_turn);
+        grab_fn(13, bundle_dispatch->flush_console_ring); grab_fn(14, bundle_dispatch->fast_slot_destroy);
+        grab_fn(15, bundle_dispatch->post_async_console); grab_fn(16, bundle_dispatch->fast_console_push);
+        grab_fn(17, bundle_dispatch->fast_log2_direct); grab_fn(18, bundle_dispatch->fast_hot_update_turn);
+        grab_fn(19, bundle_dispatch->fast_hot_exit_turn); grab_fn(20, bundle_dispatch->fast_register_hookless);
+        grab_fn(21, bundle_dispatch->grow_slot_flags); grab_fn(22, bundle_dispatch->query_class_dispatch_spec);
         grab_fn(23, bundle_dispatch->fast_hot_physics_turn);
         if (!bundle_dispatch->fast_log2_direct.IsEmpty()) {
           JSB_SCOPED_OBF_STR(k_fl2d, "__godottsxFastLog2Direct", 0x57a2b30cu);
@@ -1700,149 +1623,67 @@ Dictionary V8Runtime::call_native_destroy_function(const String &handle, ScriptI
 
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
 
-int V8Runtime::try_dispatch_outer_delta_slot_turn_fast(
-    uint32_t typed_class_id,
-    uint64_t typed_object_handle,
-    uint32_t method_id,
-    double delta,
-    NativeFastLifecycleOutcome &outcome,
-    FastSlotHint *slot_hint) {
 #if defined(GODOTTSX_WITH_V8)
-  if (debug_hook_enabled || isolate == nullptr || context == nullptr ||
-      typed_binding_registry == nullptr || typed_object_arena == nullptr ||
-      !typed_object_arena->is_owner_thread() ||
-      typed_object_arena->js_turn_journal_active_fast() ||
-      !std::isfinite(delta)) {
-    return 0;
-  }
-  auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
-  if (active_v8_entry_depth != 0u ||
-      typed_object_arena->has_active_external_v8_entry_fast() ||
-      (persistent_isolate_entered ? (v8::Isolate::GetCurrent() != v8_isolate) : v8_isolate->IsInUse())) {
-    return 0;
-  }
+namespace {
+void set_pending_promise_outcome(V8Runtime::NativeFastLifecycleOutcome &outcome) {
+  Dictionary err;
+  err["ok"] = false; err["error"] = "runtime_promise_pending"; err["errorCode"] = "runtime_promise_pending";
+  err["message"] = "JavaScript Runtime promise remained pending after the job checkpoint.";
+  err["functionName"] = JSB_OBF_GD_STR("__godottsxNativeDispatchTypedLifecycle", 0x57a2b30eu);
+  outcome.handled = true; outcome.ok = false; outcome.set_fallback_js_result(err);
+}
+void set_rejected_promise_outcome(V8Runtime::NativeFastLifecycleOutcome &outcome, const String &msg) {
+  Dictionary err;
+  err["ok"] = false; err["error"] = "native_promise_rejected"; err["errorCode"] = "native_promise_rejected";
+  err["message"] = msg;
+  outcome.handled = true; outcome.ok = false; outcome.set_fallback_js_result(err);
+}
+#if defined(_MSC_VER)
+#pragma code_seg(".text$zz")
+#endif
+_NO_INLINE_ int invoke_fused_delta_post_call_cold_bridge(
+    V8Runtime *self, void *v8_isolate_raw, const void *local_context_raw, const void *undef_recv_raw,
+    void *try_catch_raw, bool invoked, const void *call_result_raw, uint32_t cur_epoch,
+    uint32_t method_id, int32_t saved_dbg_slot, uint32_t saved_dbg_method,
+    int (*post_call_fn)(V8Runtime *, void *, const void *, const void *, void *, bool, const void *, uint32_t, uint32_t, int32_t, uint32_t, V8Runtime::NativeFastLifecycleOutcome &),
+    void *runtime_ctx, void *fast_rec, V8Runtime::FusedDeltaNonTrivialCallback on_non_trivial) {
+  V8Runtime::NativeFastLifecycleOutcome cold_outcome;
+  const int post_res = post_call_fn(
+      self, v8_isolate_raw, local_context_raw, undef_recv_raw, try_catch_raw,
+      invoked, call_result_raw, cur_epoch, method_id, saved_dbg_slot, saved_dbg_method, cold_outcome);
+  if (post_res <= 0) return post_res;
+  if (on_non_trivial != nullptr) on_non_trivial(runtime_ctx, fast_rec, method_id, cold_outcome);
+  return 2;
+}
+#if defined(_MSC_VER)
+#pragma code_seg()
+#endif
+} // namespace
+#endif
+
+#if defined(_MSC_VER)
+#pragma code_seg(".text$zz")
+#endif
+_NO_INLINE_ int V8Runtime::complete_outer_delta_slot_turn_post_call_cold(
+    void *v8_isolate_raw,
+    const void *local_context_raw,
+    const void *undef_recv_raw,
+    void *try_catch_raw,
+    bool invoked,
+    const void *call_result_raw,
+    uint32_t cur_epoch,
+    uint32_t method_id,
+    int32_t saved_dbg_slot,
+    uint32_t saved_dbg_method,
+    NativeFastLifecycleOutcome &outcome) {
+#if defined(GODOTTSX_WITH_V8)
+  auto *v8_isolate = static_cast<v8::Isolate *>(v8_isolate_raw);
+  const auto &local_context = *static_cast<const v8::Local<v8::Context> *>(local_context_raw);
+  const auto &undef_recv = *static_cast<const v8::Local<v8::Value> *>(undef_recv_raw);
+  auto &try_catch = *static_cast<v8::TryCatch *>(try_catch_raw);
+  const auto &call_result = *static_cast<const v8::Local<v8::Value> *>(call_result_raw);
   auto *dispatch = static_cast<RegisteredLifecycleDispatch *>(registered_lifecycle_dispatch);
   auto *guard = static_cast<V8ContextGuardState *>(context_guard_state);
-  if (dispatch == nullptr || guard == nullptr ||
-      guard->epoch_words == nullptr || guard->delta_word == nullptr ||
-      !dispatch->host_meta_cached ||
-      dispatch->fast_slot_turn.IsEmpty() ||
-      dispatch->verified_console_entries.IsEmpty() ||
-      slot_hint == nullptr ||
-      slot_hint->dispatch_id != dispatch->dispatch_id ||
-      slot_hint->slot_index >= dispatch->hot_slots.size()) {
-    return 0;
-  }
-#if GODOTTSX_ENABLE_TEST_PROBES
-  if (use_legacy_console_drain_for_probe()) {
-    return 0;
-  }
-#endif
-  const uint32_t cur_epoch = guard->epoch_words[0];
-  if (cur_epoch == 0 || cur_epoch != guard->epoch_words[1] || cur_epoch != guard->epoch_words[2]) {
-    return 0;
-  }
-  if (!dispatch->deferred_reclaim_slots.empty()) {
-    dispatch->reclaim_flushed_hot_slots();
-  }
-  const uint32_t matched_slot_idx = slot_hint->slot_index;
-  auto &slot = dispatch->hot_slots[matched_slot_idx];
-  if (!slot.occupied || slot.deferred_destroy_queued ||
-      slot.generation != slot_hint->slot_generation || !slot.has_js_slot_strings) {
-    return 0;
-  }
-  if (method_id != 6) {
-    const V8TypedObjectRecord *rec = slot.owner_record;
-    if (typed_class_id == 0 ||
-        slot.typed_class_id != typed_class_id ||
-        (slot.typed_object_handle != typed_object_handle && slot.typed_object_handle != 0) ||
-        rec == nullptr ||
-        slot.owner_arena_runtime_id != typed_object_arena->runtime_id() ||
-        rec->opaque.arena != typed_object_arena ||
-        rec->opaque.runtime_id != slot.owner_arena_runtime_id ||
-        rec->opaque.generation != slot.owner_generation ||
-        rec->opaque.class_id != typed_class_id ||
-        !rec->active || rec->finalization_complete ||
-        rec->native_destroyed.load(std::memory_order_acquire) ||
-        rec->js_object.IsEmpty()) {
-      return 0;
-    }
-    if (slot.typed_object_handle == 0 && typed_object_handle != 0) {
-      slot.typed_object_handle = typed_object_handle;
-    }
-  }
-
-  ScopedV8OwnerContext owner_ctx(this, v8_isolate, context);
-  const auto &local_context = owner_ctx.local_context;
-  v8::TryCatch try_catch(v8_isolate);
-
-  if ((has_pending_v8_function_callable_cleanup() ||
-       !typed_object_arena->refresh_js_owned_node_states_at_safepoint_fast() ||
-       !typed_object_arena->drain_gc_queue_at_safepoint_deferred_native_destroy()) &&
-      !enter_fast_turn_safepoint()) {
-    outcome.handled = true;
-    outcome.ok = false;
-    outcome.set_fallback_js_result(last_error.duplicate(true));
-    return 1;
-  }
-
-  struct OuterTurnGuard {
-    uint32_t *words;
-    uint32_t saved;
-    explicit OuterTurnGuard(V8ContextGuardState *g) noexcept
-        : words(g->epoch_words), saved(g->epoch_words[3]) {
-      words[3] = 0u;
-    }
-    ~OuterTurnGuard() {
-      words[3] = saved;
-    }
-  } outer_guard(guard);
-
-  const int32_t saved_dbg_slot = dispatch->pending_debug_state_slot;
-  const uint32_t saved_dbg_method = dispatch->pending_debug_state_method;
-  dispatch->pending_debug_state_slot = -1;
-  dispatch->pending_debug_state_method = 0;
-  const uint32_t packed_method_id = method_id | 16u;
-  guard->epoch_words[5] = (matched_slot_idx << 8) | packed_method_id;
-  guard->delta_word[0] = delta != 0.0 ? delta : 0.0;
-
-  const uint16_t cls_slot = slot.script_class_slot;
-  const auto *cls_entry = cls_slot < dispatch->script_classes.size()
-      ? &dispatch->script_classes[cls_slot]
-      : nullptr;
-  const v8::Global<v8::Function> *selected_turn_fn = &dispatch->fast_slot_turn;
-  if (method_id == 2) {
-    if (cls_entry != nullptr && !cls_entry->spec_hot_update.IsEmpty()) {
-      selected_turn_fn = &cls_entry->spec_hot_update;
-    } else if (!dispatch->fast_hot_update_turn.IsEmpty()) {
-      selected_turn_fn = &dispatch->fast_hot_update_turn;
-    }
-  } else if (method_id == 3) {
-    if (cls_entry != nullptr && !cls_entry->spec_hot_physics.IsEmpty()) {
-      selected_turn_fn = &cls_entry->spec_hot_physics;
-    } else if (!dispatch->fast_hot_physics_turn.IsEmpty()) {
-      selected_turn_fn = &dispatch->fast_hot_physics_turn;
-    }
-  } else if (method_id == 5) {
-    if (cls_entry != nullptr && !cls_entry->spec_hot_exit.IsEmpty()) {
-      selected_turn_fn = &cls_entry->spec_hot_exit;
-    } else if (!dispatch->fast_hot_exit_turn.IsEmpty()) {
-      selected_turn_fn = &dispatch->fast_hot_exit_turn;
-    }
-  }
-
-  const auto undef_recv = v8::Undefined(v8_isolate);
-  v8::Local<v8::Value> call_result;
-  bool invoked = false;
-  {
-    ScopedV8JsTurn turn_scope(typed_object_arena);
-    invoked = selected_turn_fn->Get(v8_isolate)
-        ->Call(local_context, undef_recv, 0, nullptr)
-        .ToLocal(&call_result);
-  }
-  if (!dispatch->deferred_reclaim_slots.empty()) {
-    dispatch->reclaim_flushed_hot_slots();
-  }
 
   const auto drain_into_outcome = [&](bool record_turn_probe = true) {
     const auto drain_status = try_drain_fast_console_in_scope(
@@ -2046,32 +1887,19 @@ int V8Runtime::try_dispatch_outer_delta_slot_turn_fast(
           evaluation_count += 1;
         } else if (!debug_hook_enabled && !dispatch->post_async_console.IsEmpty()) {
           v8::Local<v8::Value> pac_res;
-          const bool pac_ok = dispatch->post_async_console.Get(v8_isolate)
-              ->Call(local_context, undef_recv, 0, nullptr)
-              .ToLocal(&pac_res);
-          const int32_t pac_code = (pac_ok && pac_res->IsInt32())
-              ? pac_res.As<v8::Int32>()->Value() : -1;
+          const bool pac_ok = dispatch->post_async_console.Get(v8_isolate)->Call(local_context, undef_recv, 0, nullptr).ToLocal(&pac_res);
+          const int32_t pac_code = (pac_ok && pac_res->IsInt32()) ? pac_res.As<v8::Int32>()->Value() : -1;
           if (pac_code == 0 && console_empty_after_async(false)) {
 #if GODOTTSX_ENABLE_TEST_PROBES
-            record_fast_console_drain_probe(
-                v8_isolate, local_context,
-                console_drain_script, console_drain_compiles,
-                console_drain_cache_hits, console_drain_empty_replies,
-                /*is_empty=*/true);
+            record_fast_console_drain_probe(v8_isolate, local_context, console_drain_script, console_drain_compiles, console_drain_cache_hits, console_drain_empty_replies, true);
 #endif
             evaluation_count += 1;
           } else if (pac_code == 2) {
 #if GODOTTSX_ENABLE_TEST_PROBES
-            record_fast_console_drain_probe(
-                v8_isolate, local_context,
-                console_drain_script, console_drain_compiles,
-                console_drain_cache_hits, console_drain_empty_replies,
-                /*is_empty=*/false);
+            record_fast_console_drain_probe(v8_isolate, local_context, console_drain_script, console_drain_compiles, console_drain_cache_hits, console_drain_empty_replies, false);
 #endif
             evaluation_count += 1;
-            if (!console_empty_after_async(false)) {
-              drain_into_outcome(false);
-            }
+            if (!console_empty_after_async(false)) drain_into_outcome(false);
           } else {
             drain_into_outcome();
           }
@@ -2081,28 +1909,13 @@ int V8Runtime::try_dispatch_outer_delta_slot_turn_fast(
         return 1;
       }
     } else if (p_state == v8::Promise::kPending) {
-      Dictionary err;
-      err["ok"] = false;
-      err["error"] = "runtime_promise_pending";
-      err["errorCode"] = "runtime_promise_pending";
-      err["message"] = "JavaScript Runtime promise remained pending after the job checkpoint.";
-      err["functionName"] = JSB_OBF_GD_STR("__godottsxNativeDispatchTypedLifecycle", 0x57a2b30eu);
-      outcome.handled = true;
-      outcome.ok = false;
-      outcome.set_fallback_js_result(err);
+      set_pending_promise_outcome(outcome);
       drain_into_outcome();
       return 1;
     } else if (p_state == v8::Promise::kRejected) {
       const auto rej = promise->Result();
       promise->MarkAsHandled();
-      Dictionary err;
-      err["ok"] = false;
-      err["error"] = "native_promise_rejected";
-      err["errorCode"] = "native_promise_rejected";
-      err["message"] = extract_rejected_promise_message(v8_isolate, local_context, dispatch, rej);
-      outcome.handled = true;
-      outcome.ok = false;
-      outcome.set_fallback_js_result(err);
+      set_rejected_promise_outcome(outcome, extract_rejected_promise_message(v8_isolate, local_context, dispatch, rej));
       drain_into_outcome();
       return 1;
     }
@@ -2121,30 +1934,14 @@ int V8Runtime::try_dispatch_outer_delta_slot_turn_fast(
 #if GODOTTSX_ENABLE_TEST_PROBES
         script_instance_data_results += 1;
 #endif
-        outcome.handled = true;
-        outcome.ok = true;
+        outcome.handled = true; outcome.ok = true;
         outcome.fast_status = static_cast<FastLifecycleStatus>(state);
       } else if (state == 0) {
-        Dictionary err;
-        err["ok"] = false;
-        err["error"] = "runtime_promise_pending";
-        err["errorCode"] = "runtime_promise_pending";
-        err["message"] = "JavaScript Runtime promise remained pending after the job checkpoint.";
-        err["functionName"] = JSB_OBF_GD_STR("__godottsxNativeDispatchTypedLifecycle", 0x57a2b30eu);
-        outcome.handled = true;
-        outcome.ok = false;
-        outcome.set_fallback_js_result(err);
+        set_pending_promise_outcome(outcome);
       } else {
         v8::Local<v8::Value> e_val;
         (void)box->Get(local_context, dispatch->key_e.Get(v8_isolate)).ToLocal(&e_val);
-        Dictionary err;
-        err["ok"] = false;
-        err["error"] = "native_promise_rejected";
-        err["errorCode"] = "native_promise_rejected";
-        err["message"] = e_val.IsEmpty() ? String() : v8_string_to_godot(v8_isolate, e_val);
-        outcome.handled = true;
-        outcome.ok = false;
-        outcome.set_fallback_js_result(err);
+        set_rejected_promise_outcome(outcome, e_val.IsEmpty() ? String() : v8_string_to_godot(v8_isolate, e_val));
       }
       drain_into_outcome();
       return 1;
@@ -2152,31 +1949,325 @@ int V8Runtime::try_dispatch_outer_delta_slot_turn_fast(
   }
   return -1;
 #else
-  (void)typed_class_id;
-  (void)typed_object_handle;
-  (void)method_id;
-  (void)delta;
-  (void)outcome;
-  (void)slot_hint;
+  (void)v8_isolate_raw; (void)local_context_raw; (void)undef_recv_raw; (void)try_catch_raw;
+  (void)invoked; (void)call_result_raw; (void)cur_epoch; (void)method_id;
+  (void)saved_dbg_slot; (void)saved_dbg_method; (void)outcome;
+  return 0;
+#endif
+}
+#if defined(_MSC_VER)
+#pragma code_seg()
+#endif
+
+#if defined(_MSC_VER)
+#pragma code_seg(".text$zp")
+#endif
+int V8Runtime::try_dispatch_fused_clean_delta_turn_fast(
+    uint32_t typed_class_id,
+    uint64_t &typed_object_handle,
+    uint32_t method_id,
+    double delta,
+    const FastSlotHint &slot_hint,
+    void *runtime_ctx,
+    void *fast_rec,
+    FusedDeltaNonTrivialCallback on_non_trivial) {
+#if defined(GODOTTSX_WITH_V8)
+  auto *pscope = static_cast<V8PersistentOwnerScopeState *>(persistent_owner_scope_state);
+  if (debug_hook_enabled || !persistent_context_entered || pscope == nullptr ||
+      isolate == nullptr || typed_binding_registry == nullptr || typed_object_arena == nullptr ||
+      active_v8_entry_depth != 0u || !typed_object_arena->is_owner_thread() ||
+      typed_object_arena->js_turn_journal_active_fast() ||
+      typed_object_arena->has_active_external_v8_entry_fast() || !std::isfinite(delta)) {
+    return 0;
+  }
+  auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
+  if (v8::Isolate::GetCurrent() != v8_isolate) return 0;
+  auto *dispatch = static_cast<RegisteredLifecycleDispatch *>(registered_lifecycle_dispatch);
+  auto *guard = static_cast<V8ContextGuardState *>(context_guard_state);
+  if (dispatch == nullptr || guard == nullptr || guard->epoch_words == nullptr ||
+      guard->delta_word == nullptr || !dispatch->host_meta_cached ||
+      dispatch->fast_slot_turn.IsEmpty() || dispatch->verified_console_entries.IsEmpty() ||
+      slot_hint.dispatch_id != dispatch->dispatch_id ||
+      slot_hint.slot_index >= dispatch->hot_slots.size()) {
+    return 0;
+  }
+#if GODOTTSX_ENABLE_TEST_PROBES
+  if (use_legacy_console_drain_for_probe()) return 0;
+#endif
+  const uint32_t cur_epoch = guard->epoch_words[0];
+  if (cur_epoch == 0 || cur_epoch != guard->epoch_words[1] || cur_epoch != guard->epoch_words[2]) {
+    return 0;
+  }
+  if (!dispatch->deferred_reclaim_slots.empty()) dispatch->reclaim_flushed_hot_slots();
+  const uint32_t matched_slot_idx = slot_hint.slot_index;
+  auto &slot = dispatch->hot_slots[matched_slot_idx];
+  if (!slot.occupied || slot.deferred_destroy_queued ||
+      slot.generation != slot_hint.slot_generation || !slot.has_js_slot_strings) {
+    return 0;
+  }
+  const V8TypedObjectRecord *rec = slot.owner_record;
+  if (typed_class_id == 0 || slot.typed_class_id != typed_class_id ||
+      (slot.typed_object_handle != typed_object_handle && slot.typed_object_handle != 0) ||
+      rec == nullptr || slot.owner_arena_runtime_id != typed_object_arena->runtime_id() ||
+      rec->opaque.arena != typed_object_arena ||
+      rec->opaque.runtime_id != slot.owner_arena_runtime_id ||
+      rec->opaque.generation != slot.owner_generation ||
+      rec->opaque.class_id != typed_class_id || !rec->active || rec->finalization_complete ||
+      rec->native_destroyed.load(std::memory_order_acquire) || rec->js_object.IsEmpty()) {
+    return 0;
+  }
+  if (slot.typed_object_handle == 0 && typed_object_handle != 0) {
+    slot.typed_object_handle = typed_object_handle;
+  }
+  if (has_pending_v8_function_callable_cleanup() ||
+      !typed_object_arena->refresh_js_owned_node_states_at_safepoint_fast() ||
+      !typed_object_arena->drain_gc_queue_at_safepoint_deferred_native_destroy()) {
+    return 0;
+  }
+
+  const uint16_t cls_slot = slot.script_class_slot;
+  auto *cls_entry = cls_slot < dispatch->script_classes.size() ? &dispatch->script_classes[cls_slot] : nullptr;
+  const v8::Global<v8::Function> *selected_global_fn = &dispatch->fast_slot_turn;
+  v8::Local<v8::Function> fn_local;
+  if (method_id == 2) {
+    if (cls_entry != nullptr && !cls_entry->spec_hot_update.IsEmpty()) {
+      selected_global_fn = &cls_entry->spec_hot_update;
+      fn_local = resolve_persistent_turn_fn_before_inner_scope(
+          v8_isolate, pscope, *selected_global_fn, cls_entry->persistent_upd_scope_epoch, cls_entry->persistent_hot_update);
+    } else if (!dispatch->fast_hot_update_turn.IsEmpty()) {
+      selected_global_fn = &dispatch->fast_hot_update_turn;
+      fn_local = resolve_persistent_turn_fn_before_inner_scope(
+          v8_isolate, pscope, *selected_global_fn, dispatch->persistent_fallback_upd_epoch, dispatch->persistent_fast_hot_update_turn);
+    } else {
+      fn_local = resolve_persistent_turn_fn_before_inner_scope(
+          v8_isolate, pscope, *selected_global_fn, dispatch->persistent_slot_turn_epoch, dispatch->persistent_fast_slot_turn);
+    }
+  } else {
+    if (cls_entry != nullptr && !cls_entry->spec_hot_physics.IsEmpty()) {
+      selected_global_fn = &cls_entry->spec_hot_physics;
+      fn_local = resolve_persistent_turn_fn_before_inner_scope(
+          v8_isolate, pscope, *selected_global_fn, cls_entry->persistent_phys_scope_epoch, cls_entry->persistent_hot_physics);
+    } else if (!dispatch->fast_hot_physics_turn.IsEmpty()) {
+      selected_global_fn = &dispatch->fast_hot_physics_turn;
+      fn_local = resolve_persistent_turn_fn_before_inner_scope(
+          v8_isolate, pscope, *selected_global_fn, dispatch->persistent_fallback_phys_epoch, dispatch->persistent_fast_hot_physics_turn);
+    } else {
+      fn_local = resolve_persistent_turn_fn_before_inner_scope(
+          v8_isolate, pscope, *selected_global_fn, dispatch->persistent_slot_turn_epoch, dispatch->persistent_fast_slot_turn);
+    }
+  }
+
+  ScopedV8RuntimeEntry entry(this);
+  v8::HandleScope turn_hs(v8_isolate);
+  if (fn_local.IsEmpty()) fn_local = selected_global_fn->Get(v8_isolate);
+  v8::TryCatch try_catch(v8_isolate);
+
+  struct OuterTurnGuard {
+    uint32_t *words;
+    uint32_t saved;
+    explicit OuterTurnGuard(V8ContextGuardState *g) noexcept
+        : words(g->epoch_words), saved(g->epoch_words[3]) { words[3] = 0u; }
+    ~OuterTurnGuard() noexcept { words[3] = saved; }
+  } outer_guard(guard);
+
+  const int32_t saved_dbg_slot = dispatch->pending_debug_state_slot;
+  const uint32_t saved_dbg_method = dispatch->pending_debug_state_method;
+  dispatch->pending_debug_state_slot = -1;
+  dispatch->pending_debug_state_method = 0;
+  guard->epoch_words[5] = (matched_slot_idx << 8) | (method_id | 16u);
+  guard->delta_word[0] = delta != 0.0 ? delta : 0.0;
+
+  v8::Local<v8::Value> call_result;
+  bool invoked = false;
+  {
+    ScopedV8JsTurn turn_scope(typed_object_arena);
+    invoked = fn_local->Call(pscope->local_context, pscope->undefined_value, 0, nullptr).ToLocal(&call_result);
+  }
+  if (!dispatch->deferred_reclaim_slots.empty()) dispatch->reclaim_flushed_hot_slots();
+
+  if (invoked && guard->epoch_words[7] == 0u && call_result->IsInt32()) {
+    const int32_t raw_val = call_result.As<v8::Int32>()->Value();
+    const int32_t code = raw_val & 15;
+    if ((raw_val & ~31) == 0 && (raw_val & 16) != 0 && code >= 1 && code <= 7 &&
+        !debug_hook_enabled && !typed_object_arena->js_turn_journal_active_fast() &&
+        !typed_object_arena->has_pending_fast_exit_gc_work() &&
+        !has_allocated_v8_native_variant_wrappers(native_variant_wrapper_state) &&
+        !has_pending_v8_function_callable_cleanup() &&
+        guard->epoch_words[0] == cur_epoch && guard->epoch_words[2] == cur_epoch &&
+        !dispatch->verified_console_entries.IsEmpty()) {
+      guard->epoch_words[1] = cur_epoch;
+      evaluation_count += 2;
+      function_call_count += 1;
+#if GODOTTSX_ENABLE_TEST_PROBES
+      script_instance_debug_state_installs += 1;
+      ++registered_lifecycle_calls;
+      script_instance_data_results += 1;
+      record_fast_console_drain_probe(
+          v8_isolate, pscope->local_context, console_drain_script,
+          console_drain_compiles, console_drain_cache_hits, console_drain_empty_replies, true);
+#endif
+      return 1;
+    }
+  }
+
+  return invoke_fused_delta_post_call_cold_bridge(
+      this, v8_isolate, &pscope->local_context, &pscope->undefined_value, &try_catch,
+      invoked, &call_result, cur_epoch, method_id, saved_dbg_slot, saved_dbg_method,
+      [](V8Runtime *rt, void *iso_r, const void *ctx_r, const void *undef_r, void *tc_r,
+         bool inv, const void *res_r, uint32_t ep, uint32_t mid, int32_t s_slot, uint32_t s_meth,
+         NativeFastLifecycleOutcome &out) -> int {
+        return rt->complete_outer_delta_slot_turn_post_call_cold(
+            iso_r, ctx_r, undef_r, tc_r, inv, res_r, ep, mid, s_slot, s_meth, out);
+      },
+      runtime_ctx, fast_rec, on_non_trivial);
+#else
+  (void)typed_class_id; (void)typed_object_handle; (void)method_id; (void)delta;
+  (void)slot_hint; (void)runtime_ctx; (void)fast_rec; (void)on_non_trivial;
+  return 0;
+#endif
+}
+#if defined(_MSC_VER)
+#pragma code_seg()
+#endif
+
+int V8Runtime::try_dispatch_outer_delta_slot_turn_fast(
+    uint32_t typed_class_id, uint64_t typed_object_handle, uint32_t method_id,
+    double delta, NativeFastLifecycleOutcome &outcome, FastSlotHint *slot_hint) {
+#if defined(GODOTTSX_WITH_V8)
+  if ((method_id == 2 || method_id == 3) && slot_hint != nullptr) {
+    uint64_t handle_copy = typed_object_handle;
+    const int fused = try_dispatch_fused_clean_delta_turn_fast(
+        typed_class_id, handle_copy, method_id, delta, *slot_hint,
+        &outcome, nullptr,
+        [](void *ctx, void *, uint32_t, NativeFastLifecycleOutcome &cold_out) {
+          *static_cast<NativeFastLifecycleOutcome *>(ctx) = std::move(cold_out);
+        });
+    if (fused == 1) {
+      outcome.handled = true; outcome.ok = true;
+      outcome.fast_status = method_id == 2 ? FastLifecycleStatus::Updated : FastLifecycleStatus::PhysicsUpdated;
+      return 1;
+    }
+    if (fused != 0) return fused > 0 ? 1 : fused;
+  }
+  if (debug_hook_enabled || isolate == nullptr || context == nullptr ||
+      typed_binding_registry == nullptr || typed_object_arena == nullptr ||
+      !typed_object_arena->is_owner_thread() ||
+      typed_object_arena->js_turn_journal_active_fast() || !std::isfinite(delta)) {
+    return 0;
+  }
+  auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
+  if (active_v8_entry_depth != 0u || typed_object_arena->has_active_external_v8_entry_fast() ||
+      (persistent_isolate_entered ? (v8::Isolate::GetCurrent() != v8_isolate) : v8_isolate->IsInUse())) {
+    return 0;
+  }
+  auto *dispatch = static_cast<RegisteredLifecycleDispatch *>(registered_lifecycle_dispatch);
+  auto *guard = static_cast<V8ContextGuardState *>(context_guard_state);
+  if (dispatch == nullptr || guard == nullptr || guard->epoch_words == nullptr ||
+      guard->delta_word == nullptr || !dispatch->host_meta_cached ||
+      dispatch->fast_slot_turn.IsEmpty() || dispatch->verified_console_entries.IsEmpty() ||
+      slot_hint == nullptr || slot_hint->dispatch_id != dispatch->dispatch_id ||
+      slot_hint->slot_index >= dispatch->hot_slots.size()) {
+    return 0;
+  }
+#if GODOTTSX_ENABLE_TEST_PROBES
+  if (use_legacy_console_drain_for_probe()) return 0;
+#endif
+  const uint32_t cur_epoch = guard->epoch_words[0];
+  if (cur_epoch == 0 || cur_epoch != guard->epoch_words[1] || cur_epoch != guard->epoch_words[2]) return 0;
+  if (!dispatch->deferred_reclaim_slots.empty()) dispatch->reclaim_flushed_hot_slots();
+  const uint32_t matched_slot_idx = slot_hint->slot_index;
+  auto &slot = dispatch->hot_slots[matched_slot_idx];
+  if (!slot.occupied || slot.deferred_destroy_queued ||
+      slot.generation != slot_hint->slot_generation || !slot.has_js_slot_strings) {
+    return 0;
+  }
+  if (method_id != 6) {
+    const V8TypedObjectRecord *rec = slot.owner_record;
+    if (typed_class_id == 0 || slot.typed_class_id != typed_class_id ||
+        (slot.typed_object_handle != typed_object_handle && slot.typed_object_handle != 0) ||
+        rec == nullptr || slot.owner_arena_runtime_id != typed_object_arena->runtime_id() ||
+        rec->opaque.arena != typed_object_arena ||
+        rec->opaque.runtime_id != slot.owner_arena_runtime_id ||
+        rec->opaque.generation != slot.owner_generation ||
+        rec->opaque.class_id != typed_class_id || !rec->active || rec->finalization_complete ||
+        rec->native_destroyed.load(std::memory_order_acquire) || rec->js_object.IsEmpty()) {
+      return 0;
+    }
+    if (slot.typed_object_handle == 0 && typed_object_handle != 0) slot.typed_object_handle = typed_object_handle;
+  }
+
+  ScopedV8OwnerContext owner_ctx(this, v8_isolate, context);
+  const auto &local_context = owner_ctx.local_context;
+  v8::TryCatch try_catch(v8_isolate);
+  if ((has_pending_v8_function_callable_cleanup() ||
+       !typed_object_arena->refresh_js_owned_node_states_at_safepoint_fast() ||
+       !typed_object_arena->drain_gc_queue_at_safepoint_deferred_native_destroy()) &&
+      !enter_fast_turn_safepoint()) {
+    outcome.handled = true;
+    outcome.ok = false;
+    outcome.set_fallback_js_result(last_error.duplicate(true));
+    return 1;
+  }
+
+  struct OuterTurnGuard {
+    uint32_t *words;
+    uint32_t saved;
+    explicit OuterTurnGuard(V8ContextGuardState *g) noexcept
+        : words(g->epoch_words), saved(g->epoch_words[3]) { words[3] = 0u; }
+    ~OuterTurnGuard() noexcept { words[3] = saved; }
+  } outer_guard(guard);
+
+  const int32_t saved_dbg_slot = dispatch->pending_debug_state_slot;
+  const uint32_t saved_dbg_method = dispatch->pending_debug_state_method;
+  dispatch->pending_debug_state_slot = -1;
+  dispatch->pending_debug_state_method = 0;
+  guard->epoch_words[5] = (matched_slot_idx << 8) | (method_id | 16u);
+  guard->delta_word[0] = delta != 0.0 ? delta : 0.0;
+
+  const uint16_t cls_slot = slot.script_class_slot;
+  const auto *cls_entry = cls_slot < dispatch->script_classes.size() ? &dispatch->script_classes[cls_slot] : nullptr;
+  const v8::Global<v8::Function> *selected_turn_fn = &dispatch->fast_slot_turn;
+  if (method_id == 2) {
+    if (cls_entry != nullptr && !cls_entry->spec_hot_update.IsEmpty()) selected_turn_fn = &cls_entry->spec_hot_update;
+    else if (!dispatch->fast_hot_update_turn.IsEmpty()) selected_turn_fn = &dispatch->fast_hot_update_turn;
+  } else if (method_id == 3) {
+    if (cls_entry != nullptr && !cls_entry->spec_hot_physics.IsEmpty()) selected_turn_fn = &cls_entry->spec_hot_physics;
+    else if (!dispatch->fast_hot_physics_turn.IsEmpty()) selected_turn_fn = &dispatch->fast_hot_physics_turn;
+  } else if (method_id == 5) {
+    if (cls_entry != nullptr && !cls_entry->spec_hot_exit.IsEmpty()) selected_turn_fn = &cls_entry->spec_hot_exit;
+    else if (!dispatch->fast_hot_exit_turn.IsEmpty()) selected_turn_fn = &dispatch->fast_hot_exit_turn;
+  }
+
+  const v8::Local<v8::Value> undef_recv = v8::Undefined(v8_isolate);
+  v8::Local<v8::Value> call_result;
+  bool invoked = false;
+  {
+    ScopedV8JsTurn turn_scope(typed_object_arena);
+    invoked = selected_turn_fn->Get(v8_isolate)->Call(local_context, undef_recv, 0, nullptr).ToLocal(&call_result);
+  }
+  if (!dispatch->deferred_reclaim_slots.empty()) dispatch->reclaim_flushed_hot_slots();
+
+  return complete_outer_delta_slot_turn_post_call_cold(
+      v8_isolate, &local_context, &undef_recv, &try_catch,
+      invoked, &call_result, cur_epoch, method_id, saved_dbg_slot, saved_dbg_method, outcome);
+#else
+  (void)typed_class_id; (void)typed_object_handle; (void)method_id;
+  (void)delta; (void)outcome; (void)slot_hint;
   return 0;
 #endif
 }
 
 int V8Runtime::try_dispatch_outer_exit_tree_cached_fast(
-    uint32_t typed_class_id,
-    uint64_t typed_object_handle,
-    NativeFastLifecycleOutcome &outcome,
-    FastSlotHint *slot_hint) {
+    uint32_t typed_class_id, uint64_t typed_object_handle,
+    NativeFastLifecycleOutcome &outcome, FastSlotHint *slot_hint) {
 #if defined(GODOTTSX_WITH_V8)
   if (debug_hook_enabled || isolate == nullptr || context == nullptr ||
       typed_binding_registry == nullptr || typed_object_arena == nullptr ||
-      !typed_object_arena->is_owner_thread() ||
-      typed_object_arena->js_turn_journal_active_fast()) {
+      !typed_object_arena->is_owner_thread() || typed_object_arena->js_turn_journal_active_fast()) {
     return 0;
   }
   auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
-  if (active_v8_entry_depth != 0u ||
-      typed_object_arena->has_active_external_v8_entry_fast() ||
+  if (active_v8_entry_depth != 0u || typed_object_arena->has_active_external_v8_entry_fast() ||
       (persistent_isolate_entered ? (v8::Isolate::GetCurrent() != v8_isolate) : v8_isolate->IsInUse())) {
     return 0;
   }
@@ -2184,108 +2275,71 @@ int V8Runtime::try_dispatch_outer_exit_tree_cached_fast(
   auto *guard = static_cast<V8ContextGuardState *>(context_guard_state);
   if (dispatch == nullptr || guard == nullptr || guard->epoch_words == nullptr ||
       !dispatch->host_meta_cached || slot_hint == nullptr ||
-      slot_hint->dispatch_id != dispatch->dispatch_id ||
-      slot_hint->slot_index >= dispatch->hot_slots.size()) {
+      slot_hint->dispatch_id != dispatch->dispatch_id || slot_hint->slot_index >= dispatch->hot_slots.size()) {
     return 0;
   }
 #if GODOTTSX_ENABLE_TEST_PROBES
-  if (use_legacy_console_drain_for_probe()) {
-    return 0;
-  }
+  if (use_legacy_console_drain_for_probe()) return 0;
 #endif
   const uint32_t cur_epoch = guard->epoch_words[0];
   const uint32_t idx = slot_hint->slot_index;
   auto &slot = dispatch->hot_slots[idx];
   if (cur_epoch == 0 || cur_epoch != guard->epoch_words[1] || cur_epoch != guard->epoch_words[2] ||
-      !slot.occupied || slot.deferred_destroy_queued ||
-      slot.generation != slot_hint->slot_generation) {
+      !slot.occupied || slot.deferred_destroy_queued || slot.generation != slot_hint->slot_generation) {
     return 0;
   }
   bool hookless_probe_ok = true;
 #if GODOTTSX_ENABLE_TEST_PROBES
   hookless_probe_ok = console_drain_script != nullptr;
 #endif
-  if (hookless_probe_ok &&
-      dispatch->slots_enabled() &&
-      idx < 65535u &&
+  if (hookless_probe_ok && dispatch->slots_enabled() && idx < 65535u &&
       (dispatch->slot_flags_bytes[idx] & (1u | 4u)) == 4u) {
     if (guard->epoch_words[4] != cur_epoch && !dispatch->verify_hookless.IsEmpty()) {
       ScopedV8OwnerContext vh_ctx(this, v8_isolate, context);
       const auto &lctx = vh_ctx.local_context;
       v8::MicrotasksScope suppress_mt(lctx, v8::MicrotasksScope::kDoNotRunMicrotasks);
       v8::Local<v8::Value> vh_res;
-      (void)dispatch->verify_hookless.Get(v8_isolate)
-          ->Call(lctx, v8::Undefined(v8_isolate), 0, nullptr)
-          .ToLocal(&vh_res);
+      (void)dispatch->verify_hookless.Get(v8_isolate)->Call(lctx, v8::Undefined(v8_isolate), 0, nullptr).ToLocal(&vh_res);
     }
     if (guard->epoch_words[4] == cur_epoch) {
       const V8TypedObjectRecord *rec = slot.owner_record;
-      if (typed_class_id != 0 &&
-          slot.typed_class_id == typed_class_id &&
+      if (typed_class_id != 0 && slot.typed_class_id == typed_class_id &&
           (slot.typed_object_handle == typed_object_handle || slot.typed_object_handle == 0) &&
-          rec != nullptr &&
-          slot.owner_arena_runtime_id == typed_object_arena->runtime_id() &&
-          rec->opaque.arena == typed_object_arena &&
-          rec->opaque.runtime_id == slot.owner_arena_runtime_id &&
-          rec->opaque.generation == slot.owner_generation &&
-          rec->opaque.class_id == typed_class_id &&
+          rec != nullptr && slot.owner_arena_runtime_id == typed_object_arena->runtime_id() &&
+          rec->opaque.arena == typed_object_arena && rec->opaque.runtime_id == slot.owner_arena_runtime_id &&
+          rec->opaque.generation == slot.owner_generation && rec->opaque.class_id == typed_class_id &&
           rec->active && !rec->finalization_complete &&
-          !rec->native_destroyed.load(std::memory_order_acquire) &&
-          !rec->js_object.IsEmpty()) {
-        if (slot.typed_object_handle == 0 && typed_object_handle != 0) {
-          slot.typed_object_handle = typed_object_handle;
-        }
+          !rec->native_destroyed.load(std::memory_order_acquire) && !rec->js_object.IsEmpty()) {
+        if (slot.typed_object_handle == 0 && typed_object_handle != 0) slot.typed_object_handle = typed_object_handle;
         dispatch->slot_flags_bytes[idx] |= 2u;
         dispatch->pending_debug_state_slot = int32_t(idx);
         dispatch->pending_debug_state_method = 5;
         evaluation_count += 2;
         function_call_count += 1;
 #if GODOTTSX_ENABLE_TEST_PROBES
-        script_instance_debug_state_installs += 1;
-        ++registered_lifecycle_calls;
-        script_instance_data_results += 1;
-        ++console_drain_cache_hits;
-        ++console_drain_empty_replies;
+        script_instance_debug_state_installs += 1; ++registered_lifecycle_calls;
+        script_instance_data_results += 1; ++console_drain_cache_hits; ++console_drain_empty_replies;
 #endif
-        outcome.handled = true;
-        outcome.ok = true;
+        outcome.handled = true; outcome.ok = true;
         outcome.fast_status = FastLifecycleStatus::ExitedTree;
         return 1;
       }
     }
   }
-  return try_dispatch_outer_delta_slot_turn_fast(
-      typed_class_id, typed_object_handle, 5u, 0.0, outcome, slot_hint);
+  return try_dispatch_outer_delta_slot_turn_fast(typed_class_id, typed_object_handle, 5u, 0.0, outcome, slot_hint);
 #else
-  (void)typed_class_id;
-  (void)typed_object_handle;
-  (void)outcome;
-  (void)slot_hint;
+  (void)typed_class_id; (void)typed_object_handle; (void)outcome; (void)slot_hint;
   return 0;
 #endif
 }
 
 bool V8Runtime::dispatch_native_typed_lifecycle_fast(
-    const String &handle,
-    const String &class_name,
-    const String &source_path,
-    Object *owner_object,
-    uint32_t typed_class_id,
-    uint64_t typed_object_handle,
-    bool plain_source_lines,
-    bool register_first,
-    uint32_t method_id,
-    const String &event_type,
-    bool has_delta,
-    double delta,
-    NativeFastLifecycleOutcome &outcome,
-    void (*on_registered)(void *),
-    void *on_registered_ctx,
-    FastSlotHint *slot_hint,
-    void *known_owner_record,
-    bool owner_identity_checked,
-    const char *ascii_handle,
-    uint32_t ascii_handle_len) {
+    const String &handle, const String &class_name, const String &source_path, Object *owner_object,
+    uint32_t typed_class_id, uint64_t typed_object_handle, bool plain_source_lines, bool register_first,
+    uint32_t method_id, const String &event_type, bool has_delta, double delta,
+    NativeFastLifecycleOutcome &outcome, void (*on_registered)(void *), void *on_registered_ctx,
+    FastSlotHint *slot_hint, void *known_owner_record, bool owner_identity_checked,
+    const char *ascii_handle, uint32_t ascii_handle_len) {
   outcome.reset();
 #if defined(GODOTTSX_WITH_V8)
   if (plain_source_lines && !register_first && (method_id == 2 || method_id == 3) && has_delta) {
@@ -3439,35 +3493,21 @@ bool V8Runtime::dispatch_native_typed_lifecycle_fast(
               /*is_empty=*/!had_buffered);
 #endif
           evaluation_count += 1;
-        } else if ((packed_method_id & 16u) != 0 && !debug_hook_enabled &&
-                   !dispatch->post_async_console.IsEmpty()) {
+                } else if ((packed_method_id & 16u) != 0 && !debug_hook_enabled && !dispatch->post_async_console.IsEmpty()) {
           v8::Local<v8::Value> pac_res;
-          const bool pac_ok = dispatch->post_async_console.Get(v8_isolate)
-              ->Call(local_context, undef_recv, 0, nullptr)
-              .ToLocal(&pac_res);
-          const int32_t pac_code = (pac_ok && pac_res->IsInt32())
-              ? pac_res.As<v8::Int32>()->Value() : -1;
+          const bool pac_ok = dispatch->post_async_console.Get(v8_isolate)->Call(local_context, undef_recv, 0, nullptr).ToLocal(&pac_res);
+          const int32_t pac_code = (pac_ok && pac_res->IsInt32()) ? pac_res.As<v8::Int32>()->Value() : -1;
           if (pac_code == 0 && fast_console_verified_empty_after_turn()) {
 #if GODOTTSX_ENABLE_TEST_PROBES
-            record_fast_console_drain_probe(
-                v8_isolate, local_context,
-                console_drain_script, console_drain_compiles,
-                console_drain_cache_hits, console_drain_empty_replies,
-                /*is_empty=*/true);
+            record_fast_console_drain_probe(v8_isolate, local_context, console_drain_script, console_drain_compiles, console_drain_cache_hits, console_drain_empty_replies, true);
 #endif
             evaluation_count += 1;
           } else if (pac_code == 2) {
 #if GODOTTSX_ENABLE_TEST_PROBES
-            record_fast_console_drain_probe(
-                v8_isolate, local_context,
-                console_drain_script, console_drain_compiles,
-                console_drain_cache_hits, console_drain_empty_replies,
-                /*is_empty=*/false);
+            record_fast_console_drain_probe(v8_isolate, local_context, console_drain_script, console_drain_compiles, console_drain_cache_hits, console_drain_empty_replies, false);
 #endif
             evaluation_count += 1;
-            if (!fast_console_verified_empty_after_turn()) {
-              drain_into_outcome(/*record_turn_probe=*/false);
-            }
+            if (!fast_console_verified_empty_after_turn()) drain_into_outcome(false);
           } else {
             drain_into_outcome();
           }
@@ -3477,28 +3517,13 @@ bool V8Runtime::dispatch_native_typed_lifecycle_fast(
         return true;
       }
     } else if (p_state == v8::Promise::kPending) {
-      Dictionary err;
-      err["ok"] = false;
-      err["error"] = "runtime_promise_pending";
-      err["errorCode"] = "runtime_promise_pending";
-      err["message"] = "JavaScript Runtime promise remained pending after the job checkpoint.";
-      err["functionName"] = JSB_OBF_GD_STR("__godottsxNativeDispatchTypedLifecycle", 0x57a2b30eu);
-      outcome.handled = true;
-      outcome.ok = false;
-      outcome.set_fallback_js_result(err);
+      set_pending_promise_outcome(outcome);
       drain_into_outcome();
       return true;
     } else if (p_state == v8::Promise::kRejected) {
       const auto rej = promise->Result();
       promise->MarkAsHandled();
-      Dictionary err;
-      err["ok"] = false;
-      err["error"] = "native_promise_rejected";
-      err["errorCode"] = "native_promise_rejected";
-      err["message"] = extract_rejected_promise_message(v8_isolate, local_context, dispatch, rej);
-      outcome.handled = true;
-      outcome.ok = false;
-      outcome.set_fallback_js_result(err);
+      set_rejected_promise_outcome(outcome, extract_rejected_promise_message(v8_isolate, local_context, dispatch, rej));
       drain_into_outcome();
       return true;
     }
@@ -3517,56 +3542,26 @@ bool V8Runtime::dispatch_native_typed_lifecycle_fast(
 #if GODOTTSX_ENABLE_TEST_PROBES
         script_instance_data_results += 1;
 #endif
-        outcome.handled = true;
-        outcome.ok = true;
+        outcome.handled = true; outcome.ok = true;
         outcome.fast_status = static_cast<FastLifecycleStatus>(state);
       } else if (state == 0) {
-        Dictionary err;
-        err["ok"] = false;
-        err["error"] = "runtime_promise_pending";
-        err["errorCode"] = "runtime_promise_pending";
-        err["message"] = "JavaScript Runtime promise remained pending after the job checkpoint.";
-        err["functionName"] = JSB_OBF_GD_STR("__godottsxNativeDispatchTypedLifecycle", 0x57a2b30eu);
-        outcome.handled = true;
-        outcome.ok = false;
-        outcome.set_fallback_js_result(err);
+        set_pending_promise_outcome(outcome);
       } else {
         v8::Local<v8::Value> e_val;
         (void)box->Get(local_context, dispatch->key_e.Get(v8_isolate)).ToLocal(&e_val);
-        Dictionary err;
-        err["ok"] = false;
-        err["error"] = "native_promise_rejected";
-        err["errorCode"] = "native_promise_rejected";
-        err["message"] = e_val.IsEmpty() ? String() : v8_string_to_godot(v8_isolate, e_val);
-        outcome.handled = true;
-        outcome.ok = false;
-        outcome.set_fallback_js_result(err);
+        set_rejected_promise_outcome(outcome, e_val.IsEmpty() ? String() : v8_string_to_godot(v8_isolate, e_val));
       }
       drain_into_outcome();
       return true;
     }
   }
 #else
-  (void)handle;
-  (void)class_name;
-  (void)source_path;
-  (void)owner_object;
-  (void)typed_class_id;
-  (void)typed_object_handle;
-  (void)plain_source_lines;
-  (void)register_first;
-  (void)method_id;
-  (void)event_type;
-  (void)has_delta;
-  (void)delta;
-  (void)slot_hint;
-  (void)known_owner_record;
-  (void)owner_identity_checked;
-  (void)ascii_handle;
-  (void)ascii_handle_len;
+  (void)handle; (void)class_name; (void)source_path; (void)owner_object; (void)typed_class_id;
+  (void)typed_object_handle; (void)plain_source_lines; (void)register_first; (void)method_id;
+  (void)event_type; (void)has_delta; (void)delta; (void)slot_hint; (void)known_owner_record;
+  (void)owner_identity_checked; (void)ascii_handle; (void)ascii_handle_len;
 #endif
-  (void)on_registered;
-  (void)on_registered_ctx;
+  (void)on_registered; (void)on_registered_ctx;
   return false;
 }
 

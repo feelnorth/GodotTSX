@@ -198,6 +198,46 @@ struct OptionalV8ContextScope final {
   OptionalV8ContextScope &operator=(const OptionalV8ContextScope &) = delete;
 };
 
+struct V8PersistentOwnerScopeState final {
+  uint32_t scope_epoch = 0;
+  int expected_outer_handles = 0;
+  uint16_t cached_fn_handles = 0;
+  v8::HandleScope outer_handle_scope;
+  v8::Local<v8::Context> local_context;
+  v8::Local<v8::Value> undefined_value;
+
+  V8PersistentOwnerScopeState(
+      v8::Isolate *iso,
+      v8::Global<v8::Context> *ctx_global,
+      uint32_t epoch)
+      : scope_epoch(epoch),
+        outer_handle_scope(iso),
+        local_context(ctx_global->Get(iso)),
+        undefined_value(v8::Undefined(iso)) {
+    expected_outer_handles = v8::HandleScope::NumberOfHandles(iso);
+  }
+  V8PersistentOwnerScopeState(const V8PersistentOwnerScopeState &) = delete;
+  V8PersistentOwnerScopeState &operator=(const V8PersistentOwnerScopeState &) = delete;
+};
+
+_FORCE_INLINE_ v8::Local<v8::Function> resolve_persistent_turn_fn_before_inner_scope(
+    v8::Isolate *iso,
+    V8PersistentOwnerScopeState *pscope,
+    const v8::Global<v8::Function> &global_fn,
+    uint32_t &cached_epoch,
+    v8::Local<v8::Function> &cached_local) noexcept {
+  if (cached_epoch == pscope->scope_epoch) return cached_local;
+  if (pscope->cached_fn_handles < 256u &&
+      v8::HandleScope::NumberOfHandles(iso) == pscope->expected_outer_handles) {
+    cached_local = global_fn.Get(iso);
+    pscope->expected_outer_handles = v8::HandleScope::NumberOfHandles(iso);
+    ++pscope->cached_fn_handles;
+    cached_epoch = pscope->scope_epoch;
+    return cached_local;
+  }
+  return v8::Local<v8::Function>();
+}
+
 struct ScopedV8OwnerContext final {
   bool skip_scopes;
   ScopedV8RuntimeEntry entry;
@@ -340,13 +380,30 @@ struct RegisteredLifecycleDispatch {
     uint32_t verified_epoch = 0;
     bool is_hookless = false;
     bool dynamic_probed = false;
+    uint32_t persistent_upd_scope_epoch = 0;
+    uint32_t persistent_phys_scope_epoch = 0;
+    v8::Local<v8::Function> persistent_hot_update;
+    v8::Local<v8::Function> persistent_hot_physics;
     v8::Global<v8::Function> spec_register_hookless;
     v8::Global<v8::Function> spec_hot_update;
     v8::Global<v8::Function> spec_hot_physics;
     v8::Global<v8::Function> spec_hot_exit;
+
+    void clear_persistent_locals() noexcept {
+      persistent_upd_scope_epoch = 0;
+      persistent_phys_scope_epoch = 0;
+      persistent_hot_update = v8::Local<v8::Function>();
+      persistent_hot_physics = v8::Local<v8::Function>();
+    }
   };
 
   uint32_t dispatch_id = 0;
+  uint32_t persistent_fallback_upd_epoch = 0;
+  uint32_t persistent_fallback_phys_epoch = 0;
+  uint32_t persistent_slot_turn_epoch = 0;
+  v8::Local<v8::Function> persistent_fast_hot_update_turn;
+  v8::Local<v8::Function> persistent_fast_hot_physics_turn;
+  v8::Local<v8::Function> persistent_fast_slot_turn;
   bool host_meta_cached = false;
   bool checked_sdk = false;
   bool sdk_has_entry = false;
@@ -428,12 +485,23 @@ struct RegisteredLifecycleDispatch {
   std::array<RegFastMruEntry, 8> reg_fast_mru{};
   uint32_t next_reg_fast_mru = 0;
 
+  void clear_persistent_fallback_locals() noexcept {
+    persistent_fallback_upd_epoch = 0;
+    persistent_fallback_phys_epoch = 0;
+    persistent_slot_turn_epoch = 0;
+    persistent_fast_hot_update_turn = v8::Local<v8::Function>();
+    persistent_fast_hot_physics_turn = v8::Local<v8::Function>();
+    persistent_fast_slot_turn = v8::Local<v8::Function>();
+  }
+
   void clear_engine_refs() noexcept {
+    clear_persistent_fallback_locals();
     for (auto &sc : script_classes) {
       sc.class_name = String();
       sc.verified_epoch = 0;
       sc.is_hookless = false;
       sc.dynamic_probed = false;
+      sc.clear_persistent_locals();
       sc.spec_register_hookless.Reset();
       sc.spec_hot_update.Reset();
       sc.spec_hot_physics.Reset();

@@ -2289,8 +2289,8 @@ type ConsoleEntryFactoryFallback = (
           !srec.destroying &&
           (inst = srec.instance) !== null &&
           typeof inst === "object" &&
-          getProto(inst) === cUpdProto &&
-          inst[gdclassHooks.update[0]] === cUpdFn
+          inst._process === cUpdFn &&
+          getProto(inst) === cUpdProto
         )
       ) {
         return fastSlotTurn();
@@ -2318,7 +2318,7 @@ type ConsoleEntryFactoryFallback = (
           syncDebugStateSlow();
         }
       }
-      const r = inst[gdclassHooks.update[0]]!(dArr[0]);
+      const r = inst._process!(dArr[0]);
       const needArm = warmArmed === 0;
       if (needArm) {
         warmArmed = 1;
@@ -2337,8 +2337,8 @@ type ConsoleEntryFactoryFallback = (
         (isUndef ||
           (typeof r === "object" &&
             r !== null &&
-            getProto(r) === promiseProto &&
-            (r as { then?: unknown }).then === origPromiseThen)) &&
+            (r as { then?: unknown }).then === origPromiseThen &&
+            getProto(r) === promiseProto)) &&
         eArr[0] === curEpoch &&
         eArr[2] === curEpoch &&
         cConArr.length === 0 &&
@@ -2397,8 +2397,8 @@ type ConsoleEntryFactoryFallback = (
           !srec.destroying &&
           (inst = srec.instance) !== null &&
           typeof inst === "object" &&
-          getProto(inst) === cPhysProto &&
-          inst[gdclassHooks.physics_update[0]] === cPhysFn
+          inst._physics_process === cPhysFn &&
+          getProto(inst) === cPhysProto
         )
       ) {
         return fastSlotTurn();
@@ -2426,7 +2426,7 @@ type ConsoleEntryFactoryFallback = (
           syncDebugStateSlow();
         }
       }
-      const r = inst[gdclassHooks.physics_update[0]]!(dArr[0]);
+      const r = inst._physics_process!(dArr[0]);
       const needArm = phWarmArmed === 0;
       if (needArm) {
         phWarmArmed = 1;
@@ -2445,8 +2445,8 @@ type ConsoleEntryFactoryFallback = (
         (isUndef ||
           (typeof r === "object" &&
             r !== null &&
-            getProto(r) === promiseProto &&
-            (r as { then?: unknown }).then === origPromiseThen)) &&
+            (r as { then?: unknown }).then === origPromiseThen &&
+            getProto(r) === promiseProto)) &&
         eArr[0] === curEpoch &&
         eArr[2] === curEpoch &&
         cConArr.length === 0 &&
@@ -2502,8 +2502,8 @@ type ConsoleEntryFactoryFallback = (
           !srec.destroying &&
           (inst = srec.instance) !== null &&
           typeof inst === "object" &&
-          getProto(inst) === cExitProto &&
-          inst[gdclassHooks.exit_tree[0]] === cExitFn
+          inst._exit_tree === cExitFn &&
+          getProto(inst) === cExitProto
         )
       ) {
         return fastSlotTurn();
@@ -2539,7 +2539,7 @@ type ConsoleEntryFactoryFallback = (
           slotFlags[slotIdx] = (slotFlags[slotIdx] & ~1) | 2;
         }
       }
-      const r = inst[gdclassHooks.exit_tree[0]]!();
+      const r = inst._exit_tree!();
       const needArm = exWarmArmed === 0;
       if (needArm) {
         exWarmArmed = 1;

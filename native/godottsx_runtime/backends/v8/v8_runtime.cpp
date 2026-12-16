@@ -991,15 +991,12 @@ void v8_install_utf8_text_codec_for_isolate(
 #endif // defined(GODOTTSX_WITH_V8)
 
 void V8Runtime::configure_worker_pool_dev_bundle(
-    const Dictionary &module_sources,
-    const Dictionary &parsed_manifest,
-    bool hot_update_only) {
+    const Dictionary &module_sources, const Dictionary &parsed_manifest, bool hot_update_only) {
   configure_v8_worker_pool_dev_bundle(this, module_sources, parsed_manifest, hot_update_only);
 }
 
 void V8Runtime::configure_worker_pool_protected_bundle(
-    const String &archive_path,
-    const Dictionary &parsed_manifest) {
+    const String &archive_path, const Dictionary &parsed_manifest) {
   configure_v8_worker_pool_protected_bundle(this, archive_path, parsed_manifest);
 }
 
@@ -1033,17 +1030,18 @@ void V8Runtime::enter_persistent_owner_context() noexcept {
   auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
   v8_isolate->Enter();
   persistent_isolate_entered = true;
-  {
-    v8::HandleScope hs(v8_isolate);
-    v8::Local<v8::Context> lctx = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-    if (!lctx.IsEmpty()) {
-      lctx->Enter();
-      persistent_context_entered = true;
-    }
-  }
-  if (persistent_context_entered) {
+  static std::atomic<uint32_t> g_next_persistent_scope_epoch{1u};
+  uint32_t epoch = g_next_persistent_scope_epoch.fetch_add(1u, std::memory_order_relaxed);
+  if (epoch == 0u) epoch = g_next_persistent_scope_epoch.fetch_add(1u, std::memory_order_relaxed);
+  auto *pscope = new (std::nothrow) V8PersistentOwnerScopeState(
+      v8_isolate, static_cast<v8::Global<v8::Context> *>(context), epoch);
+  if (pscope != nullptr && !pscope->local_context.IsEmpty()) {
+    pscope->local_context->Enter();
+    persistent_owner_scope_state = pscope;
+    persistent_context_entered = true;
     g_persistent_entered_v8_runtime = this;
   } else {
+    delete pscope;
     v8_isolate->Exit();
     persistent_isolate_entered = false;
   }
@@ -1052,27 +1050,35 @@ void V8Runtime::enter_persistent_owner_context() noexcept {
 
 void V8Runtime::exit_persistent_owner_context() noexcept {
 #if defined(GODOTTSX_WITH_V8)
-  if (!persistent_isolate_entered) {
-    return;
-  }
+  if (!persistent_isolate_entered) return;
   auto *v8_isolate = static_cast<v8::Isolate *>(isolate);
+  auto *pscope = static_cast<V8PersistentOwnerScopeState *>(persistent_owner_scope_state);
+  persistent_owner_scope_state = nullptr;
   if (v8_isolate != nullptr && v8::Isolate::GetCurrent() == v8_isolate) {
-    if (persistent_context_entered && context != nullptr) {
-      v8::HandleScope hs(v8_isolate);
-      v8::Local<v8::Context> lctx = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
-      if (!lctx.IsEmpty()) {
-        lctx->Exit();
+    if (persistent_context_entered) {
+      if (pscope != nullptr && !pscope->local_context.IsEmpty()) {
+        pscope->local_context->Exit();
+      } else if (context != nullptr) {
+        v8::HandleScope hs(v8_isolate);
+        v8::Local<v8::Context> lctx = static_cast<v8::Global<v8::Context> *>(context)->Get(v8_isolate);
+        if (!lctx.IsEmpty()) lctx->Exit();
       }
       persistent_context_entered = false;
     }
+    delete pscope;
     v8_isolate->Exit();
   } else {
+    if (v8_isolate != nullptr && pscope != nullptr) {
+      v8::Isolate::Scope tmp_iso(v8_isolate);
+      if (persistent_context_entered && !pscope->local_context.IsEmpty()) pscope->local_context->Exit();
+      delete pscope;
+    } else {
+      delete pscope;
+    }
     persistent_context_entered = false;
   }
   persistent_isolate_entered = false;
-  if (g_persistent_entered_v8_runtime == this) {
-    g_persistent_entered_v8_runtime = nullptr;
-  }
+  if (g_persistent_entered_v8_runtime == this) g_persistent_entered_v8_runtime = nullptr;
 #endif
 }
 
@@ -3459,9 +3465,7 @@ V8Runtime::MemorySample V8Runtime::sample_memory() const {
     sample.external_memory = int64_t(statistics.external_memory());
     cached_memory_sample = sample;
     memory_sample_dirty = false;
-    if (++cached_memory_sample_seq == 0) {
-      cached_memory_sample_seq = 1;
-    }
+    if (++cached_memory_sample_seq == 0) cached_memory_sample_seq = 1;
   }
   return cached_memory_sample;
 #else
@@ -3982,15 +3986,11 @@ Dictionary V8Runtime::make_exception_error(
 }
 #endif
 
-String V8Runtime::dictionary_to_json(const Dictionary &value) const {
-  return JSON::stringify(value);
-}
+String V8Runtime::dictionary_to_json(const Dictionary &value) const { return JSON::stringify(value); }
 
 Dictionary V8Runtime::json_to_dictionary(const String &value) const {
   Variant parsed = JSON::parse_string(value);
-  if (parsed.get_type() == Variant::DICTIONARY) {
-    return parsed;
-  }
+  if (parsed.get_type() == Variant::DICTIONARY) return parsed;
   Dictionary wrapped;
   wrapped["value"] = parsed;
   return wrapped;

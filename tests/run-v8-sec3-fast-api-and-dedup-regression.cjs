@@ -85,6 +85,15 @@ const shared = {
   reentrantObjNewParent: null,
   reentrantObjHookFired: 0,
   reentrantObjFreeOutcome: null,
+  asyncOrderArmed: false,
+  asyncOrderLog: [],
+  p4TamperPhase: 0,
+  p4UntamperedPreTicks: 0,
+  p4UntamperedPostTicks: 0,
+  p4OtherProtoPostTicks: 0,
+  p4DerivedProtoPostTicks: 0,
+  p4InheritedDerivedPostTicks: 0,
+  p4OwnMethodPostTicks: 0,
 };
 
 function coldGetChildCount(n) { return n.getChildCount(); }
@@ -221,6 +230,66 @@ class ReentrantChild extends GodotBehaviour {
   }
 }
 
+class AsyncOrderProbe extends GodotBehaviour {
+  _ready() {
+    const n = this.getNativeNode();
+    this.slotId = n && n.hasMeta("slot_id") ? Number(n.getMeta("slot_id")) : -1;
+    this.ranOnce = false;
+  }
+  async _process(_delta) {
+    if (!shared.asyncOrderArmed || this.ranOnce) return;
+    this.ranOnce = true;
+    shared.asyncOrderLog.push("enter:" + this.slotId);
+    const v = await Promise.resolve(this.slotId * 10);
+    shared.asyncOrderLog.push("resume1:" + this.slotId + ":" + v);
+    await Promise.resolve();
+    shared.asyncOrderLog.push("resume2:" + this.slotId);
+  }
+}
+
+class HotUpdTamperProbe extends GodotBehaviour {
+  _ready() {
+    const n = this.getNativeNode();
+    this.role = n && n.hasMeta("tamper_role") ? String(n.getMeta("tamper_role")) : "untampered";
+    this.localFrame = 0;
+  }
+  _process(_delta) {
+    this.localFrame += 1;
+    if (this.localFrame <= 2) {
+      shared.p4UntamperedPreTicks += 1;
+      if (this.localFrame === 2) {
+        if (this.role === "other_proto") {
+          Object.setPrototypeOf(this, {
+            _process() {
+              shared.p4OtherProtoPostTicks += 1;
+            },
+          });
+        } else if (this.role === "derived_proto") {
+          const derived = Object.create(HotUpdTamperProbe.prototype);
+          derived._process = function () {
+            shared.p4DerivedProtoPostTicks += 1;
+          };
+          Object.setPrototypeOf(this, derived);
+        } else if (this.role === "inherited_derived_proto") {
+          const derivedInherit = Object.create(HotUpdTamperProbe.prototype);
+          derivedInherit._isInheritedDerived = true;
+          Object.setPrototypeOf(this, derivedInherit);
+        } else if (this.role === "own_method") {
+          this._process = function () {
+            shared.p4OwnMethodPostTicks += 1;
+          };
+        }
+      }
+      return;
+    }
+    if (this._isInheritedDerived === true && Object.getPrototypeOf(this) !== HotUpdTamperProbe.prototype) {
+      shared.p4InheritedDerivedPostTicks += 1;
+    } else if (this.role === "untampered") {
+      shared.p4UntamperedPostTicks += 1;
+    }
+  }
+}
+
 class ProbeRunner extends GodotBehaviour {
   _ready() {
     let mode = "turn1";
@@ -236,9 +305,12 @@ class ProbeRunner extends GodotBehaviour {
       } else if (mode === "turn2") {
         const result = runTurn2RecycleChecks();
         console.log("sec3_probe_turn2:" + JSON.stringify(result));
+      } else if (mode === "turn3") {
+        const result = runTurn3P4Checks();
+        console.log("sec3_probe_turn3:" + JSON.stringify(result));
       }
     } catch (err) {
-      const tag = mode === "turn2" ? "sec3_probe_turn2:" : "sec3_probe_turn1:";
+      const tag = mode === "turn3" ? "sec3_probe_turn3:" : (mode === "turn2" ? "sec3_probe_turn2:" : "sec3_probe_turn1:");
       console.log(tag + JSON.stringify({ ok: false, error: String(err && (err.stack || err.message) ? (err.stack || err.message) : err) }));
     }
   }
@@ -900,6 +972,7 @@ function runTurn2RecycleChecks() {
     if (Number(warmedGetChildCount(n)) !== 1) freshChildrenOk = false;
     n.free();
   }
+  shared.asyncOrderArmed = true;
   return {
     ok: staleMethodRejected.ok && stalePropRejected.ok && freshChildrenOk,
     staleMethodRejected: staleMethodRejected.ok,
@@ -909,10 +982,28 @@ function runTurn2RecycleChecks() {
   };
 }
 
+function runTurn3P4Checks() {
+  shared.asyncOrderArmed = false;
+  return {
+    ok: true,
+    asyncOrderLog: shared.asyncOrderLog.slice(),
+    tamper: {
+      untamperedPreTicks: shared.p4UntamperedPreTicks,
+      untamperedPostTicks: shared.p4UntamperedPostTicks,
+      otherProtoPostTicks: shared.p4OtherProtoPostTicks,
+      derivedProtoPostTicks: shared.p4DerivedProtoPostTicks,
+      inheritedDerivedPostTicks: shared.p4InheritedDerivedPostTicks,
+      ownMethodPostTicks: shared.p4OwnMethodPostTicks,
+    },
+  };
+}
+
 module.exports = {
   ReentrantTarget,
   SelfDestructOnPause,
   ReentrantChild,
+  AsyncOrderProbe,
+  HotUpdTamperProbe,
   ProbeRunner,
 };
 `;
@@ -927,6 +1018,8 @@ const registry = new GodotBehaviourRegistry()
   .register("ReentrantTarget", b.ReentrantTarget)
   .register("SelfDestructOnPause", b.SelfDestructOnPause)
   .register("ReentrantChild", b.ReentrantChild)
+  .register("AsyncOrderProbe", b.AsyncOrderProbe)
+  .register("HotUpdTamperProbe", b.HotUpdTamperProbe)
   .register("ProbeRunner", b.ProbeRunner);
 
 const factories = registry.factories;
@@ -940,6 +1033,8 @@ module.exports = {
   ReentrantTarget: factories.ReentrantTarget,
   SelfDestructOnPause: factories.SelfDestructOnPause,
   ReentrantChild: factories.ReentrantChild,
+  AsyncOrderProbe: factories.AsyncOrderProbe,
+  HotUpdTamperProbe: factories.HotUpdTamperProbe,
   ProbeRunner: factories.ProbeRunner,
 };
 `;
@@ -983,8 +1078,10 @@ func _run() -> void:
 	var target_script: Script = ResourceLoader.load("res://scripts/ts/ReentrantTarget.ts")
 	var victim_script: Script = ResourceLoader.load("res://scripts/ts/SelfDestructOnPause.ts")
 	var probe_script: Script = ResourceLoader.load("res://scripts/ts/ProbeRunner.ts")
+	var async_order_script: Script = ResourceLoader.load("res://scripts/ts/AsyncOrderProbe.ts")
+	var hot_tamper_script: Script = ResourceLoader.load("res://scripts/ts/HotUpdTamperProbe.ts")
 	var reentrant_child_scene: PackedScene = ResourceLoader.load("res://reentrant_child.tscn")
-	if target_script == null or victim_script == null or probe_script == null or reentrant_child_scene == null:
+	if target_script == null or victim_script == null or probe_script == null or async_order_script == null or hot_tamper_script == null or reentrant_child_scene == null:
 		push_error("missing_ts_scripts")
 		quit(1)
 		return
@@ -1029,6 +1126,40 @@ func _run() -> void:
 	probe2.free()
 	var turn2 := _find_console_json(runtime, "sec3_probe_turn2:")
 
+	var p4_nodes: Array = []
+	for slot_idx in range(4):
+		var an := Node.new()
+		an.name = "AsyncOrder_%d" % slot_idx
+		an.set_meta("slot_id", slot_idx)
+		an.set_script(async_order_script)
+		main_node.add_child(an)
+		p4_nodes.append(an)
+
+	var tamper_roles := ["untampered", "other_proto", "derived_proto", "inherited_derived_proto", "own_method"]
+	for r_idx in range(tamper_roles.size()):
+		var tn := Node.new()
+		tn.name = "HotTamper_%d" % r_idx
+		tn.set_meta("tamper_role", tamper_roles[r_idx])
+		tn.set_script(hot_tamper_script)
+		main_node.add_child(tn)
+		p4_nodes.append(tn)
+
+	await _frames(4)
+
+	var probe3 := Node.new()
+	probe3.name = "ProbeTurn3"
+	probe3.set_meta("probe_phase", "turn3")
+	probe3.set_script(probe_script)
+	main_node.add_child(probe3)
+	main_node.remove_child(probe3)
+	probe3.free()
+	var turn3 := _find_console_json(runtime, "sec3_probe_turn3:")
+
+	for pn in p4_nodes:
+		main_node.remove_child(pn)
+		pn.free()
+	p4_nodes.clear()
+
 	var after_arena := _arena_snapshot(runtime)
 
 	# Verify non-shipping reload_bundle() HMR still works cleanly with locked globals
@@ -1044,6 +1175,7 @@ func _run() -> void:
 		"ok": true,
 		"turn1": turn1,
 		"turn2": turn2,
+		"turn3": turn3,
 		"diags": runtime.call("get_recent_diagnostics"),
 		"consoleCount": (runtime.call("get_recent_console_entries") as Array).size(),
 		"beforeArena": before_arena,
@@ -1201,6 +1333,32 @@ function runForMode(runtimeMode) {
       ].join("\n"),
     );
     writeProjectFile(
+      "scripts/ts/AsyncOrderProbe.ts",
+      [
+        'import { gdclass } from "godottsx/godot";',
+        'import { AsyncOrderProbe as Base } from "../../bundle/behaviours";',
+        '@gdclass({ name: "AsyncOrderProbe", manifest: "res://bundle/godottsx.bundle.json", runtime: "../GodotTSXRuntime", autoProcess: true, lifecycle: ["start", "update", "dispose"] })',
+        "export class AsyncOrderProbe extends Base {",
+        "  _ready() { super._ready(); }",
+        "  async _process(delta: number) { return super._process(delta); }",
+        "}",
+        "",
+      ].join("\n"),
+    );
+    writeProjectFile(
+      "scripts/ts/HotUpdTamperProbe.ts",
+      [
+        'import { gdclass } from "godottsx/godot";',
+        'import { HotUpdTamperProbe as Base } from "../../bundle/behaviours";',
+        '@gdclass({ name: "HotUpdTamperProbe", manifest: "res://bundle/godottsx.bundle.json", runtime: "../GodotTSXRuntime", autoProcess: true, lifecycle: ["start", "update", "dispose"] })',
+        "export class HotUpdTamperProbe extends Base {",
+        "  _ready() { super._ready(); }",
+        "  _process(delta: number) { super._process(delta); }",
+        "}",
+        "",
+      ].join("\n"),
+    );
+    writeProjectFile(
       "reentrant_child.tscn",
       [
         "[gd_scene load_steps=2 format=3]",
@@ -1301,6 +1459,25 @@ function runForMode(runtimeMode) {
     assert.equal(report.turn2.staleMethodRejected, true);
     assert.equal(report.turn2.stalePropRejected, true);
     assert.equal(report.turn2.freshChildrenOk, true);
+    assert.equal(report.turn3?.ok, true, JSON.stringify(report.turn3));
+    assert.deepEqual(
+      report.turn3.asyncOrderLog,
+      [
+        "enter:0", "resume1:0:0", "resume2:0",
+        "enter:1", "resume1:1:10", "resume2:1",
+        "enter:2", "resume1:2:20", "resume2:2",
+        "enter:3", "resume1:3:30", "resume2:3",
+      ],
+      `[${runtimeMode}] P4-3 multi-node _process await microtask execution order mismatch`,
+    );
+    assert.equal(report.turn3.tamper?.untamperedPreTicks, 10, `[${runtimeMode}] P4-1 warm pre-tamper ticks (5 nodes x 2 frames)`);
+    assert.ok(report.turn3.tamper?.untamperedPostTicks >= 2, `[${runtimeMode}] P4-1 untampered post ticks`);
+    assert.ok(report.turn3.tamper?.otherProtoPostTicks >= 2, `[${runtimeMode}] P4-1 Object.setPrototypeOf(inst, otherProto) detection`);
+    assert.ok(report.turn3.tamper?.derivedProtoPostTicks >= 2, `[${runtimeMode}] P4-1 Object.setPrototypeOf(inst, derivedProto) detection`);
+    assert.ok(report.turn3.tamper?.inheritedDerivedPostTicks >= 2, `[${runtimeMode}] P4-1 derived prototype inheriting cUpdFn detection`);
+    assert.ok(report.turn3.tamper?.ownMethodPostTicks >= 2, `[${runtimeMode}] P4-1 inst._process = newFn detection`);
+    assert.equal(report.turn3.tamper?.untamperedPostTicks, report.turn3.tamper?.otherProtoPostTicks);
+    assert.equal(report.turn3.tamper?.untamperedPostTicks, report.turn3.tamper?.ownMethodPostTicks);
     assert.equal(report.reload.ok, true, `[${runtimeMode}] non-shipping reload_bundle() HMR must succeed`);
     assert.equal(report.reload.restoredInstanceCount, 1);
 

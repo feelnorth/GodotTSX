@@ -180,6 +180,20 @@ public:
   bool advance_session_timers(
       std::vector<FastConsoleEntry> *out_fast_console = nullptr,
       bool *out_console_drained = nullptr);
+  using FusedDeltaNonTrivialCallback = void (*)(
+      void *runtime_ctx,
+      void *fast_rec,
+      uint32_t method_id,
+      NativeFastLifecycleOutcome &outcome);
+  int try_dispatch_fused_clean_delta_turn_fast(
+      uint32_t typed_class_id,
+      uint64_t &typed_object_handle,
+      uint32_t method_id,
+      double delta,
+      const FastSlotHint &slot_hint,
+      void *runtime_ctx,
+      void *fast_rec,
+      FusedDeltaNonTrivialCallback on_non_trivial);
   int try_dispatch_outer_delta_slot_turn_fast(
       uint32_t typed_class_id,
       uint64_t typed_object_handle,
@@ -365,6 +379,18 @@ private:
   bool enter_js_turn_safepoint();
   bool exit_js_turn_safepoint(bool checkpoint_already_ran = false);
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
+  int complete_outer_delta_slot_turn_post_call_cold(
+      void *v8_isolate_raw,
+      const void *local_context_raw,
+      const void *undef_recv_raw,
+      void *try_catch_raw,
+      bool invoked,
+      const void *call_result_raw,
+      uint32_t cur_epoch,
+      uint32_t method_id,
+      int32_t saved_dbg_slot,
+      uint32_t saved_dbg_method,
+      NativeFastLifecycleOutcome &outcome);
   bool enter_fast_turn_safepoint();
   bool exit_fast_turn_safepoint(bool checkpoint_already_ran = false);
 #endif
@@ -379,6 +405,7 @@ private:
   void *compact_lifecycle_cache = nullptr;
 #endif
   void *context = nullptr;
+  void *persistent_owner_scope_state = nullptr;
   void *worker_pool_state = nullptr;
   std::atomic<uint32_t> pending_worker_completions{0};
   V8TypedObjectArena *typed_object_arena = nullptr;
