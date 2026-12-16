@@ -6989,10 +6989,6 @@ void V8TypedObjectArena::clear_signal_connection_cache() {
   signal_connection_cache.clear();
 }
 
-V8TypedObjectArena *V8TypedObjectArena::from_isolate(v8::Isolate *isolate) {
-  return isolate == nullptr ? nullptr : static_cast<V8TypedObjectArena *>(isolate->GetData(0));
-}
-
 void V8TypedObjectArena::reset_record_for_free_list(
     V8TypedObjectRecord *record,
     uint32_t generation) {

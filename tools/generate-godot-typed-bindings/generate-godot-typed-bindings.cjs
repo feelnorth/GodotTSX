@@ -7985,6 +7985,62 @@ function collectV8FastSafeIntPropertyGetterKeys(classes) {
   return keys;
 }
 
+function v8FastPropertyGetterSymbol(cls, property, kindTag) {
+  return `jsb_v8_fast_prop_get_${kindTag}_${cppSymbolPart(cls.name)}_${cppSymbolPart(property.name)}`;
+}
+
+function v8FastPropertySetterSymbol(cls, property, kindTag) {
+  return `jsb_v8_fast_prop_set_${kindTag}_${cppSymbolPart(cls.name)}_${cppSymbolPart(property.name)}`;
+}
+
+function collectV8FastScalarProperties(
+  classes,
+  exposedClassNames,
+  slowPathMembers,
+  typedPathMembers,
+) {
+  const entries = [];
+  for (const cls of classes) {
+    for (const property of cls.properties) {
+      const scalarKind = directScalarPropertyKind(
+        cls,
+        property,
+        exposedClassNames,
+        slowPathMembers,
+        typedPathMembers,
+      );
+      if (scalarKind === "GodotTSXTypedScalarKind::NONE") continue;
+      const kindTag = scalarKind === "GodotTSXTypedScalarKind::BOOL"
+        ? "bool"
+        : scalarKind === "GodotTSXTypedScalarKind::INT"
+          ? "int"
+          : "float";
+      const kindCode = kindTag === "bool" ? 1 : kindTag === "int" ? 2 : 3;
+      const fastReturnType = kindTag === "bool" ? "bool" : kindTag === "int" ? "int64_t" : "double";
+      const hasFastGetter = kindTag !== "int" || isV8FastSafeIntScalarPropertyGetter(cls, property);
+      const hasFastSetter = !isReadonlyProperty(property);
+      if (!hasFastGetter && !hasFastSetter) continue;
+      entries.push({
+        cls,
+        property,
+        kindTag,
+        kindCode,
+        fastReturnType,
+        hasFastGetter,
+        hasFastSetter,
+        getterWrapperSymbol: hasFastGetter ? v8FastPropertyGetterSymbol(cls, property, kindTag) : null,
+        setterWrapperSymbol: hasFastSetter ? v8FastPropertySetterSymbol(cls, property, kindTag) : null,
+        scalarGetterSymbol: cppScalarPropertyGetSymbol(cls.name, property.name),
+        scalarSetterSymbol: cppScalarPropertySetSymbol(cls.name, property.name),
+      });
+    }
+  }
+  entries.sort((left, right) =>
+    left.cls.classId - right.cls.classId || left.property.propertyId - right.property.propertyId
+  );
+  return entries;
+}
+
 function emitV8FastBindingsHeader() {
   return [
     "#pragma once",
@@ -8005,6 +8061,13 @@ function emitV8FastBindingsHeader() {
     "bool generated_v8_fast_scalar_int_property_getter_safe(",
     "    uint32_t declaring_class_id,",
     "    uint32_t property_id);",
+    "bool generated_v8_fast_scalar_property(",
+    "    uint32_t declaring_class_id,",
+    "    uint32_t property_id,",
+    "    v8::CFunction &out_getter_storage,",
+    "    v8::CFunction &out_setter_storage,",
+    "    bool &out_has_getter,",
+    "    bool &out_has_setter);",
     "v8::FunctionCallback generated_v8_specialized_method_callback(",
     "    uint32_t declaring_class_id,",
     "    uint32_t method_id);",
@@ -8034,6 +8097,8 @@ function emitV8FastBindingsCpp(
   exposedClassNames,
   inheritsByClassName,
   memberNamePlan,
+  slowPathMembers = new Set(),
+  typedPathMembers = new Set(),
 ) {
   const methods = collectV8FastRequiredObjectMethods(
     classes,
@@ -8478,6 +8543,80 @@ function emitV8FastBindingsCpp(
   lines.push("#endif");
   lines.push("");
   const safeIntPropertyGetters = collectV8FastSafeIntPropertyGetterKeys(classes);
+  const fastScalarProperties = collectV8FastScalarProperties(
+    classes,
+    exposedClassNames,
+    slowPathMembers,
+    typedPathMembers,
+  );
+  lines.push("#if defined(_MSC_VER)");
+  lines.push('#pragma code_seg(push, ".text$zp")');
+  lines.push("#endif");
+  lines.push("");
+  lines.push("bool jsb_v8_fast_prop_typeinfo_bool_get(v8::Local<v8::Object>, v8::FastApiCallbackOptions &) { return false; }");
+  lines.push("int64_t jsb_v8_fast_prop_typeinfo_int_get(v8::Local<v8::Object>, v8::FastApiCallbackOptions &) { return 0; }");
+  lines.push("double jsb_v8_fast_prop_typeinfo_float_get(v8::Local<v8::Object>, v8::FastApiCallbackOptions &) { return 0.0; }");
+  lines.push("void jsb_v8_fast_prop_typeinfo_set(v8::Local<v8::Object>, v8::Local<v8::Value>, v8::FastApiCallbackOptions &) {}");
+  lines.push("");
+  for (const propEntry of fastScalarProperties) {
+    const classMacro = `JSB_CLASS_${cppSymbol(propEntry.cls.name)}`;
+    if (propEntry.hasFastGetter) {
+      const dispatchGet = `dispatch_v8_generated_scalar_${propEntry.kindTag}_property_get`;
+      lines.push(`${propEntry.fastReturnType} ${propEntry.getterWrapperSymbol}(`);
+      lines.push("    v8::Local<v8::Object> receiver,");
+      lines.push("    v8::FastApiCallbackOptions &options) {");
+      lines.push(`  return ${dispatchGet}(`);
+      lines.push("      receiver,");
+      lines.push("      options.isolate,");
+      lines.push(`      ${classMacro},`);
+      lines.push(`      ${propEntry.scalarGetterSymbol});`);
+      lines.push("}");
+      lines.push("");
+    }
+    if (propEntry.hasFastSetter) {
+      const dispatchSet = `dispatch_v8_generated_scalar_${propEntry.kindTag}_property_set`;
+      lines.push(`void ${propEntry.setterWrapperSymbol}(`);
+      lines.push("    v8::Local<v8::Object> receiver,");
+      lines.push("    v8::Local<v8::Value> value,");
+      lines.push("    v8::FastApiCallbackOptions &options) {");
+      lines.push(`  ${dispatchSet}(`);
+      lines.push("      receiver,");
+      lines.push("      value,");
+      lines.push("      options.isolate,");
+      lines.push(`      ${classMacro},`);
+      lines.push(`      ${propEntry.scalarSetterSymbol});`);
+      lines.push("}");
+      lines.push("");
+    }
+  }
+  lines.push("#if defined(_MSC_VER)");
+  lines.push("#pragma code_seg(pop)");
+  lines.push("#endif");
+  lines.push("");
+  lines.push("struct V8FastScalarPropertyEntry {");
+  lines.push("  uint64_t key;");
+  lines.push("  uint8_t kind;");
+  lines.push("  const void *getter_address;");
+  lines.push("  const void *setter_address;");
+  lines.push("};");
+  lines.push("");
+  lines.push("const V8FastScalarPropertyEntry kV8FastScalarPropertyEntries[] = {");
+  for (const propEntry of fastScalarProperties) {
+    const getterAddr = propEntry.hasFastGetter
+      ? `reinterpret_cast<const void *>(&${propEntry.getterWrapperSymbol})`
+      : "nullptr";
+    const setterAddr = propEntry.hasFastSetter
+      ? `reinterpret_cast<const void *>(&${propEntry.setterWrapperSymbol})`
+      : "nullptr";
+    lines.push(
+      `  { (uint64_t(JSB_CLASS_${cppSymbol(propEntry.cls.name)}) << 32) | uint64_t(${propEntry.property.propertyId}u), ${propEntry.kindCode}u, ${getterAddr}, ${setterAddr} },`,
+    );
+  }
+  if (fastScalarProperties.length === 0) {
+    lines.push("  { 0ull, 0u, nullptr, nullptr },");
+  }
+  lines.push("};");
+  lines.push("");
   lines.push("const uint64_t kV8FastSafeIntPropertyGetterKeys[] = {");
   for (const { cls, property } of safeIntPropertyGetters) {
     lines.push(
@@ -8491,6 +8630,52 @@ function emitV8FastBindingsCpp(
   lines.push("");
 
   lines.push("} // namespace");
+  lines.push("");
+  lines.push("bool generated_v8_fast_scalar_property(");
+  lines.push("    uint32_t declaring_class_id,");
+  lines.push("    uint32_t property_id,");
+  lines.push("    v8::CFunction &out_getter_storage,");
+  lines.push("    v8::CFunction &out_setter_storage,");
+  lines.push("    bool &out_has_getter,");
+  lines.push("    bool &out_has_setter) {");
+  lines.push("  out_has_getter = false;");
+  lines.push("  out_has_setter = false;");
+  if (fastScalarProperties.length === 0) {
+    lines.push("  (void)declaring_class_id;");
+    lines.push("  (void)property_id;");
+    lines.push("  (void)out_getter_storage;");
+    lines.push("  (void)out_setter_storage;");
+    lines.push("  return false;");
+  } else {
+    lines.push("  const uint64_t key = (uint64_t(declaring_class_id) << 32) | uint64_t(property_id);");
+    lines.push("  size_t low = 0;");
+    lines.push("  constexpr size_t count = sizeof(kV8FastScalarPropertyEntries) / sizeof(kV8FastScalarPropertyEntries[0]);");
+    lines.push("  size_t high = count;");
+    lines.push("  while (low < high) {");
+    lines.push("    const size_t middle = low + (high - low) / 2;");
+    lines.push("    if (kV8FastScalarPropertyEntries[middle].key < key) low = middle + 1;");
+    lines.push("    else high = middle;");
+    lines.push("  }");
+    lines.push("  if (low >= count || kV8FastScalarPropertyEntries[low].key != key) return false;");
+    lines.push("  const V8FastScalarPropertyEntry &entry = kV8FastScalarPropertyEntries[low];");
+    lines.push("  static const v8::CFunctionInfo *const kBoolGetInfo = v8::CFunction::Make(jsb_v8_fast_prop_typeinfo_bool_get).GetTypeInfo();");
+    lines.push("  static const v8::CFunctionInfo *const kIntGetInfo = v8::CFunction::Make(jsb_v8_fast_prop_typeinfo_int_get).GetTypeInfo();");
+    lines.push("  static const v8::CFunctionInfo *const kFloatGetInfo = v8::CFunction::Make(jsb_v8_fast_prop_typeinfo_float_get).GetTypeInfo();");
+    lines.push("  static const v8::CFunctionInfo *const kSetInfo = v8::CFunction::Make(jsb_v8_fast_prop_typeinfo_set).GetTypeInfo();");
+    lines.push("  if (entry.getter_address != nullptr) {");
+    lines.push("    const v8::CFunctionInfo *get_info = entry.kind == 1u ? kBoolGetInfo : (entry.kind == 2u ? kIntGetInfo : kFloatGetInfo);");
+    lines.push("    if (get_info != nullptr) {");
+    lines.push("      out_getter_storage = v8::CFunction(entry.getter_address, get_info);");
+    lines.push("      out_has_getter = true;");
+    lines.push("    }");
+    lines.push("  }");
+    lines.push("  if (entry.setter_address != nullptr && kSetInfo != nullptr) {");
+    lines.push("    out_setter_storage = v8::CFunction(entry.setter_address, kSetInfo);");
+    lines.push("    out_has_setter = true;");
+    lines.push("  }");
+    lines.push("  return out_has_getter || out_has_setter;");
+  }
+  lines.push("}");
   lines.push("");
   lines.push("bool generated_v8_fast_scalar_int_property_getter_safe(");
   lines.push("    uint32_t declaring_class_id,");
@@ -9606,6 +9791,8 @@ function main() {
     exposedClassNames,
     inheritsByClassName,
     memberNamePlan,
+    slowPathMembers,
+    typedPathMembers,
   );
 
   const outputs = {

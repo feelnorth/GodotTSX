@@ -176,6 +176,40 @@ double dispatch_v8_generated_raw_args_float_method(
     uint32_t declaring_class_id,
     GodotTSXTypedDirectRawArgsScalarMethodThunk direct_thunk);
 
+bool dispatch_v8_generated_scalar_bool_property_get(
+    v8::Local<v8::Object> receiver,
+    v8::Isolate *isolate,
+    uint32_t declaring_class_id,
+    GodotTSXTypedScalarPropertyGetter scalar_getter);
+int64_t dispatch_v8_generated_scalar_int_property_get(
+    v8::Local<v8::Object> receiver,
+    v8::Isolate *isolate,
+    uint32_t declaring_class_id,
+    GodotTSXTypedScalarPropertyGetter scalar_getter);
+double dispatch_v8_generated_scalar_float_property_get(
+    v8::Local<v8::Object> receiver,
+    v8::Isolate *isolate,
+    uint32_t declaring_class_id,
+    GodotTSXTypedScalarPropertyGetter scalar_getter);
+void dispatch_v8_generated_scalar_bool_property_set(
+    v8::Local<v8::Object> receiver,
+    v8::Local<v8::Value> value,
+    v8::Isolate *isolate,
+    uint32_t declaring_class_id,
+    GodotTSXTypedScalarPropertySetter scalar_setter);
+void dispatch_v8_generated_scalar_int_property_set(
+    v8::Local<v8::Object> receiver,
+    v8::Local<v8::Value> value,
+    v8::Isolate *isolate,
+    uint32_t declaring_class_id,
+    GodotTSXTypedScalarPropertySetter scalar_setter);
+void dispatch_v8_generated_scalar_float_property_set(
+    v8::Local<v8::Object> receiver,
+    v8::Local<v8::Value> value,
+    v8::Isolate *isolate,
+    uint32_t declaring_class_id,
+    GodotTSXTypedScalarPropertySetter scalar_setter);
+
 V8ScalarConversionStatus try_v8_scalar_value_to_godot_variant(
     v8::Isolate *isolate,
     v8::Local<v8::Context> context,

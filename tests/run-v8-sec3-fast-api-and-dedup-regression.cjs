@@ -104,6 +104,8 @@ function coldGetVisibleProp(n) { return n.visible; }
 function coldSetVisibleProp(n, v) { n.visible = v; }
 function coldGetCameraFov(c) { return c.fov; }
 function coldSetCameraFov(c, v) { c.fov = v; }
+function coldGetNode2dRot(n) { return n.rotation; }
+function coldSetNode2dRot(n, v) { n.rotation = v; }
 function coldGetRngState(r) { return r.state; }
 function coldSetRngState(r, s) { r.state = s; }
 function coldGetRngSeed(r) { return r.seed; }
@@ -126,6 +128,8 @@ function warmedGetVisibleProp(n) { return n.visible; }
 function warmedSetVisibleProp(n, v) { n.visible = v; }
 function warmedGetCameraFov(c) { return c.fov; }
 function warmedSetCameraFov(c, v) { c.fov = v; }
+function warmedGetNode2dRot(n) { return n.rotation; }
+function warmedSetNode2dRot(n, v) { n.rotation = v; }
 function warmedGetRngState(r) { return r.state; }
 function warmedSetRngState(r, s) { r.state = s; }
 function warmedGetRngSeed(r) { return r.seed; }
@@ -344,6 +348,7 @@ function runTwoTierChecks(mainNode, childScene) {
 
   // Prepare receivers BEFORE warming up hot functions so we can capture genuine cold interpreted outcomes first!
   const n3d = new sdk.Node3D();
+  const n2d = new sdk.Node2D();
   const plainNode = new sdk.Node();
   const cam = new sdk.Camera3D();
   const rng = new sdk.RandomNumberGenerator();
@@ -426,10 +431,24 @@ function runTwoTierChecks(mainNode, childScene) {
     propEnumGetDisposed: captureOutcome(() => coldGetProcessMode(disposedN3d)),
     propEnumSetDisposed: captureOutcome(() => coldSetProcessMode(disposedN3d, 1)),
     propInt32SetValid: captureOutcome(() => { coldSetProcessPriority(n3d, -7); return coldGetProcessPriority(n3d); }),
+    propInt32SetNegZero: captureOutcome(() => { coldSetProcessPriority(n3d, -0); return coldGetProcessPriority(n3d); }),
+    propInt32SetBigIntValid: captureOutcome(() => { coldSetProcessPriority(n3d, 19n); return coldGetProcessPriority(n3d); }),
+    propInt32SetWrongString: captureOutcome(() => coldSetProcessPriority(n3d, "12")),
+    propInt32SetWrongObject: captureOutcome(() => coldSetProcessPriority(n3d, { valueOf() { return 5; } })),
     propInt32SetFloat: captureOutcome(() => coldSetProcessPriority(n3d, 1.5)),
+    propInt32SetNaN: captureOutcome(() => coldSetProcessPriority(n3d, NaN)),
+    propInt32SetAboveInt32Safe: captureOutcome(() => { coldSetRngSeed(rng, 4294967311); return coldGetRngSeed(rng); }),
+    propInt32SetUnsafeNum: captureOutcome(() => coldSetProcessPriority(n3d, 9007199254740992)),
+    propInt32SetHugeBigInt: captureOutcome(() => coldSetProcessPriority(n3d, 1n << 70n)),
     propInt32GetDisposed: captureOutcome(() => coldGetProcessPriority(disposedN3d)),
     propFloatSetValid: captureOutcome(() => { coldSetCameraFov(cam, 75.5); return coldGetCameraFov(cam); }),
+    propFloatSetNegZero: captureOutcome(() => { coldSetNode2dRot(n2d, -0); return coldGetNode2dRot(n2d); }),
+    propFloatSetBigIntValid: captureOutcome(() => { coldSetCameraFov(cam, 60n); return coldGetCameraFov(cam); }),
     propFloatSetWrongString: captureOutcome(() => coldSetCameraFov(cam, "bad")),
+    propFloatSetWrongNumericString: captureOutcome(() => coldSetCameraFov(cam, "75.5")),
+    propFloatSetWrongObject: captureOutcome(() => coldSetCameraFov(cam, { valueOf() { return 75.5; } })),
+    propFloatSetNaN: captureOutcome(() => coldSetCameraFov(cam, NaN)),
+    propFloatSetHugeBigInt: captureOutcome(() => coldSetCameraFov(cam, 1n << 70n)),
     propFloatGetDisposed: captureOutcome(() => coldGetCameraFov(disposedN3d)),
     propUint64SetUnsafeNum: captureOutcome(() => coldSetRngState(rng, 9007199254740992)),
     propUint64SetHugeBigInt: captureOutcome(() => coldSetRngState(rng, 1n << 70n)),
@@ -482,6 +501,8 @@ function runTwoTierChecks(mainNode, childScene) {
     hotSink += warmedGetVisibleProp(n3d) ? 1 : 0;
     warmedSetCameraFov(cam, 70.0 + (i & 3));
     hotSink += Number(warmedGetCameraFov(cam));
+    warmedSetNode2dRot(n2d, (i & 1) === 0 ? 0.5 : -0.5);
+    hotSink += Number(warmedGetNode2dRot(n2d));
     warmedSetRngSeed(rng, bigSeed);
     warmedSetRngState(rng, bigState);
     const st = warmedGetRngState(rng);
@@ -577,10 +598,24 @@ function runTwoTierChecks(mainNode, childScene) {
     propEnumGetDisposed: captureOutcome(() => warmedGetProcessMode(disposedN3d)),
     propEnumSetDisposed: captureOutcome(() => warmedSetProcessMode(disposedN3d, 1)),
     propInt32SetValid: captureOutcome(() => { warmedSetProcessPriority(n3d, -7); return warmedGetProcessPriority(n3d); }),
+    propInt32SetNegZero: captureOutcome(() => { warmedSetProcessPriority(n3d, -0); return warmedGetProcessPriority(n3d); }),
+    propInt32SetBigIntValid: captureOutcome(() => { warmedSetProcessPriority(n3d, 19n); return warmedGetProcessPriority(n3d); }),
+    propInt32SetWrongString: captureOutcome(() => warmedSetProcessPriority(n3d, "12")),
+    propInt32SetWrongObject: captureOutcome(() => warmedSetProcessPriority(n3d, { valueOf() { return 5; } })),
     propInt32SetFloat: captureOutcome(() => warmedSetProcessPriority(n3d, 1.5)),
+    propInt32SetNaN: captureOutcome(() => warmedSetProcessPriority(n3d, NaN)),
+    propInt32SetAboveInt32Safe: captureOutcome(() => { warmedSetRngSeed(rng, 4294967311); return warmedGetRngSeed(rng); }),
+    propInt32SetUnsafeNum: captureOutcome(() => warmedSetProcessPriority(n3d, 9007199254740992)),
+    propInt32SetHugeBigInt: captureOutcome(() => warmedSetProcessPriority(n3d, 1n << 70n)),
     propInt32GetDisposed: captureOutcome(() => warmedGetProcessPriority(disposedN3d)),
     propFloatSetValid: captureOutcome(() => { warmedSetCameraFov(cam, 75.5); return warmedGetCameraFov(cam); }),
+    propFloatSetNegZero: captureOutcome(() => { warmedSetNode2dRot(n2d, -0); return warmedGetNode2dRot(n2d); }),
+    propFloatSetBigIntValid: captureOutcome(() => { warmedSetCameraFov(cam, 60n); return warmedGetCameraFov(cam); }),
     propFloatSetWrongString: captureOutcome(() => warmedSetCameraFov(cam, "bad")),
+    propFloatSetWrongNumericString: captureOutcome(() => warmedSetCameraFov(cam, "75.5")),
+    propFloatSetWrongObject: captureOutcome(() => warmedSetCameraFov(cam, { valueOf() { return 75.5; } })),
+    propFloatSetNaN: captureOutcome(() => warmedSetCameraFov(cam, NaN)),
+    propFloatSetHugeBigInt: captureOutcome(() => warmedSetCameraFov(cam, 1n << 70n)),
     propUint64SetUnsafeNum: captureOutcome(() => warmedSetRngState(rng, 9007199254740992)),
     propUint64SetHugeBigInt: captureOutcome(() => warmedSetRngState(rng, 1n << 70n)),
 
@@ -615,6 +650,7 @@ function runTwoTierChecks(mainNode, childScene) {
   childNode.free();
   cam.free();
   plainNode.free();
+  n2d.free();
   n3d.free();
 
   return {

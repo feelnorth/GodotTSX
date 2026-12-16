@@ -1373,7 +1373,14 @@ public:
   void clear_signal_connection_cache_for_record(V8TypedObjectRecord *record);
   void clear_signal_connection_cache();
 
-  static V8TypedObjectArena *from_isolate(v8::Isolate *isolate);
+  _FORCE_INLINE_ bool fast_api_context_valid() const noexcept {
+    return is_owner_thread() && !disposed && session_started &&
+        registry != nullptr && !runtime_epoch_exhausted && !generation_exhausted;
+  }
+
+  _FORCE_INLINE_ static V8TypedObjectArena *from_isolate(v8::Isolate *isolate) noexcept {
+    return isolate == nullptr ? nullptr : static_cast<V8TypedObjectArena *>(isolate->GetData(0));
+  }
 
 private:
 #if GODOTTSX_NATIVE_CALL_SPEED
