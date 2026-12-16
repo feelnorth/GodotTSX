@@ -465,81 +465,7 @@ _NO_INLINE_ void clear_non_nil_variant_cold(Variant *ret) {
 
 _NO_INLINE_ void call_func_slow_cold(GodotTSXScriptInstance *instance, const StringName *name, const Variant **args, GDExtensionInt argument_count, Variant *ret,
     GDExtensionCallError *error) {
-  if (instance == nullptr || name == nullptr) {
-    if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) {
-      *ret = Variant();
-    }
-    if (error != nullptr) {
-      error->error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
-    }
-    return;
-  }
-
   const GodotTSXScriptLanguage *lang = GodotTSXScriptLanguage::get_singleton();
-  if (instance->native_aot_vtable != nullptr && instance->native_aot_state != nullptr) {
-    if (godottsx_is_shipping_security_tripped()) {
-      if (ret != nullptr) *ret = Variant();
-      if (error != nullptr) error->error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
-      return;
-    }
-    if (lang != nullptr) {
-      if (sn_raw_eq(*name, lang->sn_process)) {
-        const bool ok = (instance->native_aot_vtable->on_process != nullptr);
-        if (ok && instance->native_aot_ready_dispatched && argument_count == 1 && args != nullptr && args[0] != nullptr) {
-          const double delta = static_cast<double>(*args[0]);
-          instance->dispatched_process_in_call = true;
-          instance->native_aot_vtable->on_process(instance->native_aot_state, delta);
-        }
-        if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) *ret = Variant();
-        if (error != nullptr) error->error = ok ? GDEXTENSION_CALL_OK : GDEXTENSION_CALL_ERROR_INVALID_METHOD;
-        return;
-      }
-      if (sn_raw_eq(*name, lang->sn_physics_process)) {
-        const bool ok = (instance->native_aot_vtable->on_physics_process != nullptr);
-        if (ok && instance->native_aot_ready_dispatched && argument_count == 1 && args != nullptr && args[0] != nullptr) {
-          const double delta = static_cast<double>(*args[0]);
-          instance->dispatched_physics_process_in_call = true;
-          instance->native_aot_vtable->on_physics_process(instance->native_aot_state, delta);
-        }
-        if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) *ret = Variant();
-        if (error != nullptr) error->error = ok ? GDEXTENSION_CALL_OK : GDEXTENSION_CALL_ERROR_INVALID_METHOD;
-        return;
-      }
-      if (sn_raw_eq(*name, lang->sn_ready) || sn_raw_eq(*name, lang->sn_exit_tree)) {
-        if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) *ret = Variant();
-        if (error != nullptr) error->error = GDEXTENSION_CALL_OK;
-        return;
-      }
-      if (sn_raw_eq(*name, lang->sn_input) && instance->native_aot_vtable->on_input != nullptr) {
-        if (instance->native_aot_ready_dispatched) {
-          instance->native_aot_vtable->on_input(
-              instance->native_aot_state,
-              (argument_count > 0 && args != nullptr) ? args[0] : nullptr);
-        }
-        if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) *ret = Variant();
-        if (error != nullptr) error->error = GDEXTENSION_CALL_OK;
-        return;
-      }
-    }
-    if (instance->native_aot_vtable->call_method != nullptr) {
-      const uint64_t mhash = godottsx_fnv1a64_string_name(*name);
-      if (instance->native_aot_vtable->call_method(
-              instance->native_aot_state,
-              mhash,
-              args,
-              static_cast<int>(argument_count),
-              ret)) {
-        if (error != nullptr) error->error = GDEXTENSION_CALL_OK;
-        return;
-      }
-    }
-    if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) *ret = Variant();
-    if (error != nullptr) {
-      error->error = has_method_func(instance, name) ? GDEXTENSION_CALL_OK : GDEXTENSION_CALL_ERROR_INVALID_METHOD;
-    }
-    return;
-  }
-
   if (lang != nullptr) {
     if (sn_raw_eq(*name, lang->sn_process)) {
 #if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
@@ -733,36 +659,107 @@ _NO_INLINE_ void call_func_slow_cold(GodotTSXScriptInstance *instance, const Str
 #endif
 void call_func(GodotTSXScriptInstance *instance, const StringName *name, const Variant **args, GDExtensionInt argument_count, Variant *ret,
     GDExtensionCallError *error) {
-#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
-  if (instance != nullptr && name != nullptr &&
-      instance->native_aot_vtable == nullptr &&
-      argument_count == 1 && args != nullptr && args[0] != nullptr) {
-    const GodotTSXScriptLanguage *lang = GodotTSXScriptLanguage::get_singleton();
+  if (instance == nullptr || name == nullptr) {
+    if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) {
+      clear_non_nil_variant_cold(ret);
+    }
+    if (error != nullptr) {
+      error->error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
+    }
+    return;
+  }
+
+  const GodotTSXScriptLanguage *lang = GodotTSXScriptLanguage::get_singleton();
+  if (instance->native_aot_vtable != nullptr && instance->native_aot_state != nullptr) {
+    if (godottsx_is_shipping_security_tripped()) {
+      if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) clear_non_nil_variant_cold(ret);
+      if (error != nullptr) error->error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
+      return;
+    }
     if (lang != nullptr) {
-      const bool is_proc = sn_raw_eq(*name, lang->sn_process);
-      const bool is_phys = !is_proc && sn_raw_eq(*name, lang->sn_physics_process);
-      if (is_proc || is_phys) {
-        const bool ok = is_proc ? instance->metadata.has_process_hook : instance->metadata.has_physics_process_hook;
-        if (ok && (!instance->is_editor || instance->metadata.is_tool) &&
-            instance->runtime_record_registered && instance->owner_node != nullptr &&
-            static_cast<uint64_t>(instance->runtime_object_id) != 0 &&
-            instance->cached_runtime_ptr != nullptr && instance->cached_fast_record != nullptr) {
-          const uint8_t *arg_ptr = static_cast<const uint8_t *>(args[0]->_native_ptr());
-          if (*reinterpret_cast<const uint32_t *>(arg_ptr) == Variant::FLOAT) {
-            const double delta = *reinterpret_cast<const double *>(arg_ptr + 8);
-            bool &disp_flag = is_proc ? instance->dispatched_process_in_call : instance->dispatched_physics_process_in_call;
-            if (GodotTSXRuntime::try_dispatch_script_instance_delta_fused_fast(
-                    instance->cached_runtime_ptr,
-                    instance->cached_fast_record,
-                    is_proc ? 2u : 3u,
-                    delta,
-                    disp_flag)) {
-              if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) {
-                clear_non_nil_variant_cold(ret);
-              }
-              if (error != nullptr) error->error = GDEXTENSION_CALL_OK;
-              return;
+      if (sn_raw_eq(*name, lang->sn_process)) {
+        const bool ok = (instance->native_aot_vtable->on_process != nullptr);
+        if (ok && instance->native_aot_ready_dispatched && argument_count == 1 && args != nullptr && args[0] != nullptr) {
+          const double delta = static_cast<double>(*args[0]);
+          instance->dispatched_process_in_call = true;
+          instance->native_aot_vtable->on_process(instance->native_aot_state, delta);
+        }
+        if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) clear_non_nil_variant_cold(ret);
+        if (error != nullptr) error->error = ok ? GDEXTENSION_CALL_OK : GDEXTENSION_CALL_ERROR_INVALID_METHOD;
+        return;
+      }
+      if (sn_raw_eq(*name, lang->sn_physics_process)) {
+        const bool ok = (instance->native_aot_vtable->on_physics_process != nullptr);
+        if (ok && instance->native_aot_ready_dispatched && argument_count == 1 && args != nullptr && args[0] != nullptr) {
+          const double delta = static_cast<double>(*args[0]);
+          instance->dispatched_physics_process_in_call = true;
+          instance->native_aot_vtable->on_physics_process(instance->native_aot_state, delta);
+        }
+        if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) clear_non_nil_variant_cold(ret);
+        if (error != nullptr) error->error = ok ? GDEXTENSION_CALL_OK : GDEXTENSION_CALL_ERROR_INVALID_METHOD;
+        return;
+      }
+      if (sn_raw_eq(*name, lang->sn_ready) || sn_raw_eq(*name, lang->sn_exit_tree)) {
+        if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) clear_non_nil_variant_cold(ret);
+        if (error != nullptr) error->error = GDEXTENSION_CALL_OK;
+        return;
+      }
+      if (sn_raw_eq(*name, lang->sn_input) && instance->native_aot_vtable->on_input != nullptr) {
+        if (instance->native_aot_ready_dispatched) {
+          instance->native_aot_vtable->on_input(
+              instance->native_aot_state,
+              (argument_count > 0 && args != nullptr) ? args[0] : nullptr);
+        }
+        if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) clear_non_nil_variant_cold(ret);
+        if (error != nullptr) error->error = GDEXTENSION_CALL_OK;
+        return;
+      }
+    }
+    if (instance->native_aot_vtable->call_method != nullptr) {
+      const uint64_t mhash = godottsx_fnv1a64_string_name(*name);
+      if (instance->native_aot_vtable->call_method(
+              instance->native_aot_state,
+              mhash,
+              args,
+              static_cast<int>(argument_count),
+              ret)) {
+        if (error != nullptr) error->error = GDEXTENSION_CALL_OK;
+        return;
+      }
+    }
+    if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) clear_non_nil_variant_cold(ret);
+    if (error != nullptr) {
+      error->error = has_method_func(instance, name) ? GDEXTENSION_CALL_OK : GDEXTENSION_CALL_ERROR_INVALID_METHOD;
+    }
+    return;
+  }
+
+#if GODOTTSX_V8_PUBLIC_TARGET && GODOTTSX_NATIVE_CALL_SPEED && GODOTTSX_RUNTIME_VARIANT_V8
+  if (instance->native_aot_vtable == nullptr &&
+      argument_count == 1 && args != nullptr && args[0] != nullptr && lang != nullptr) {
+    const bool is_proc = sn_raw_eq(*name, lang->sn_process);
+    const bool is_phys = !is_proc && sn_raw_eq(*name, lang->sn_physics_process);
+    if (is_proc || is_phys) {
+      const bool ok = is_proc ? instance->metadata.has_process_hook : instance->metadata.has_physics_process_hook;
+      if (ok && (!instance->is_editor || instance->metadata.is_tool) &&
+          instance->runtime_record_registered && instance->owner_node != nullptr &&
+          static_cast<uint64_t>(instance->runtime_object_id) != 0 &&
+          instance->cached_runtime_ptr != nullptr && instance->cached_fast_record != nullptr) {
+        const uint8_t *arg_ptr = static_cast<const uint8_t *>(args[0]->_native_ptr());
+        if (*reinterpret_cast<const uint32_t *>(arg_ptr) == Variant::FLOAT) {
+          const double delta = *reinterpret_cast<const double *>(arg_ptr + 8);
+          bool &disp_flag = is_proc ? instance->dispatched_process_in_call : instance->dispatched_physics_process_in_call;
+          if (GodotTSXRuntime::try_dispatch_script_instance_delta_fused_fast(
+                  instance->cached_runtime_ptr,
+                  instance->cached_fast_record,
+                  is_proc ? 2u : 3u,
+                  delta,
+                  disp_flag)) {
+            if (ret != nullptr && *reinterpret_cast<const uint32_t *>(ret->_native_ptr()) != 0) {
+              clear_non_nil_variant_cold(ret);
             }
+            if (error != nullptr) error->error = GDEXTENSION_CALL_OK;
+            return;
           }
         }
       }
@@ -986,14 +983,25 @@ void register_for_notification(GodotTSXScriptInstance *instance) {
 }
 
 #if defined(_MSC_VER)
-#pragma code_seg(".text$zz")
+#pragma code_seg(".text$zp")
 #endif
-_NO_INLINE_ void notification_func_slow_cold(GodotTSXScriptInstance *instance, int32_t what, GDExtensionBool) {
+void notification_func(GodotTSXScriptInstance *instance, int32_t what, GDExtensionBool) {
   static_assert(Node::NOTIFICATION_ENTER_TREE == 10);
   static_assert(Node::NOTIFICATION_EXIT_TREE == 11);
   static_assert(Node::NOTIFICATION_READY == 13);
   static_assert(Node::NOTIFICATION_PHYSICS_PROCESS == 16);
   static_assert(Node::NOTIFICATION_PROCESS == 17);
+  if (what == Node::NOTIFICATION_PROCESS) {
+    if (instance != nullptr && instance->dispatched_process_in_call) {
+      instance->dispatched_process_in_call = false;
+      return;
+    }
+  } else if (what == Node::NOTIFICATION_PHYSICS_PROCESS) {
+    if (instance != nullptr && instance->dispatched_physics_process_in_call) {
+      instance->dispatched_physics_process_in_call = false;
+      return;
+    }
+  }
   if (static_cast<uint32_t>(what - Node::NOTIFICATION_ENTER_TREE) >
           static_cast<uint32_t>(Node::NOTIFICATION_PROCESS - Node::NOTIFICATION_ENTER_TREE) ||
       instance == nullptr || (instance->is_editor && !instance->metadata.is_tool)) {
@@ -1174,30 +1182,6 @@ _NO_INLINE_ void notification_func_slow_cold(GodotTSXScriptInstance *instance, i
     default:
       return;
   }
-}
-#if defined(_MSC_VER)
-#pragma code_seg()
-#endif
-
-#if defined(_MSC_VER)
-#pragma code_seg(".text$zp")
-#endif
-void notification_func(GodotTSXScriptInstance *instance, int32_t what, GDExtensionBool reversed) {
-  if (what == Node::NOTIFICATION_PROCESS) {
-    if (instance != nullptr && instance->dispatched_process_in_call) {
-      instance->dispatched_process_in_call = false;
-      return;
-    }
-  } else if (what == Node::NOTIFICATION_PHYSICS_PROCESS) {
-    if (instance != nullptr && instance->dispatched_physics_process_in_call) {
-      instance->dispatched_physics_process_in_call = false;
-      return;
-    }
-  } else if (static_cast<uint32_t>(what - Node::NOTIFICATION_ENTER_TREE) >
-             static_cast<uint32_t>(Node::NOTIFICATION_PROCESS - Node::NOTIFICATION_ENTER_TREE)) {
-    return;
-  }
-  notification_func_slow_cold(instance, what, reversed);
 }
 #if defined(_MSC_VER)
 #pragma code_seg()
