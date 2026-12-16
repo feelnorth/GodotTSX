@@ -2206,6 +2206,9 @@ uint64_t GodotTSXRuntime::acquire_host_js_event_object_handle(
   return allocated_handle;
 }
 
+#if defined(_MSC_VER)
+#pragma code_seg(push, ".text$zz")
+#endif
 Variant GodotTSXRuntime::serialize_host_js_event_value(
     const Variant &value,
     std::vector<uint64_t> &transient_handles,
@@ -2434,6 +2437,9 @@ Variant GodotTSXRuntime::serialize_host_js_event_value(
     }
   }
 }
+#if defined(_MSC_VER)
+#pragma code_seg(pop)
+#endif
 
 void GodotTSXRuntime::release_transient_host_js_event_handles(
     const std::vector<uint64_t> &transient_handles) {

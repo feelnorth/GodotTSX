@@ -2250,10 +2250,8 @@ public:
     bool used_current_context = false;
     bool active_js_turn = false;
 #if GODOTTSX_NATIVE_CALL_SPEED
-    if constexpr (requires { callable_state->arena; }) {
-      active_js_turn = callable_state->arena != nullptr &&
-          callable_state->arena->js_turn_journal_active();
-    }
+    active_js_turn = callable_state->arena != nullptr &&
+        callable_state->arena->js_turn_journal_active();
 #endif
     if (active_js_turn || (v8::Isolate::GetCurrent() == isolate && isolate->InContext())) {
       v8::HandleScope handle_scope(isolate);
@@ -2270,25 +2268,9 @@ public:
         }
 #endif
         used_current_context = true;
-        struct ScopedExternalCallableEntry {
-          V8TypedObjectArena *arena = nullptr;
-          explicit ScopedExternalCallableEntry(V8TypedObjectArena *a) noexcept : arena(a) {
-            if constexpr (requires(V8TypedObjectArena *p) { p->begin_external_v8_entry_fast(); }) {
-              if (arena != nullptr) arena->begin_external_v8_entry_fast();
-            }
-          }
-          ~ScopedExternalCallableEntry() {
-            if constexpr (requires(V8TypedObjectArena *p) { p->end_external_v8_entry_fast(); }) {
-              if (arena != nullptr) arena->end_external_v8_entry_fast();
-            }
-          }
-        };
-        V8TypedObjectArena *callable_arena = nullptr;
-        if constexpr (requires { callable_state->arena; }) {
-          callable_arena = callable_state->arena;
-        } else {
-          callable_arena = V8TypedObjectArena::from_isolate(isolate);
-        }
+        V8TypedObjectArena *callable_arena = callable_state->arena != nullptr
+            ? callable_state->arena
+            : V8TypedObjectArena::from_isolate(isolate);
         ScopedExternalCallableEntry ext_entry_guard(active_js_turn ? nullptr : callable_arena);
         call_succeeded = invoke_function(
             isolate,
@@ -2303,53 +2285,17 @@ public:
         );
       }
     }
-    if (!used_current_context) {
-      std::unique_lock<std::mutex> state_lock(callable_state->mutex);
-      if (!callable_state->callable_valid.load(std::memory_order_acquire) ||
-          callable_state->isolate != isolate ||
-          callable_state->registry != registry ||
-          callable_state->function.IsEmpty() ||
-          callable_state->context.IsEmpty()) {
-        r_call_error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
-        return;
-      }
-      struct ScopedExternalCallableEntry {
-        V8TypedObjectArena *arena = nullptr;
-        explicit ScopedExternalCallableEntry(V8TypedObjectArena *a) noexcept : arena(a) {
-          if constexpr (requires(V8TypedObjectArena *p) { p->begin_external_v8_entry_fast(); }) {
-            if (arena != nullptr) arena->begin_external_v8_entry_fast();
-          }
-        }
-        ~ScopedExternalCallableEntry() {
-          if constexpr (requires(V8TypedObjectArena *p) { p->end_external_v8_entry_fast(); }) {
-            if (arena != nullptr) arena->end_external_v8_entry_fast();
-          }
-        }
-      };
-      V8TypedObjectArena *callable_arena = nullptr;
-      if constexpr (requires { callable_state->arena; }) {
-        callable_arena = callable_state->arena;
-      }
-      v8::Isolate::Scope isolate_scope(isolate);
-      if (callable_arena == nullptr) {
-        callable_arena = V8TypedObjectArena::from_isolate(isolate);
-      }
-      ScopedExternalCallableEntry ext_entry_guard(callable_arena);
-      v8::HandleScope handle_scope(isolate);
-      v8::Local<v8::Context> local_context = callable_state->context.Get(isolate);
-      v8::Local<v8::Function> local_function = callable_state->function.Get(isolate);
-      state_lock.unlock();
-      v8::Context::Scope context_scope(local_context);
-      call_succeeded = invoke_function(
+    if (V8_UNLIKELY(!used_current_context)) {
+      call_in_fallback_context(
+          callable_state,
           isolate,
-          local_context,
           registry,
-          local_function,
           p_arguments,
           p_argcount,
           discard_return_value,
-          r_return_value
-      );
+          r_return_value,
+          r_call_error);
+      return;
     }
     if (!call_succeeded) {
       r_call_error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
@@ -2357,6 +2303,70 @@ public:
   }
 
 private:
+  struct ScopedExternalCallableEntry {
+    V8TypedObjectArena *arena = nullptr;
+    explicit ScopedExternalCallableEntry(V8TypedObjectArena *a) noexcept : arena(a) {
+      if (arena != nullptr) {
+        arena->begin_external_v8_entry_fast();
+      }
+    }
+    ~ScopedExternalCallableEntry() {
+      if (arena != nullptr) {
+        arena->end_external_v8_entry_fast();
+      }
+    }
+    ScopedExternalCallableEntry(const ScopedExternalCallableEntry &) = delete;
+    ScopedExternalCallableEntry &operator=(const ScopedExternalCallableEntry &) = delete;
+  };
+
+#if defined(_MSC_VER)
+  __declspec(code_seg(".text$zz"))
+#elif defined(__GNUC__) || defined(__clang__)
+  __attribute__((cold))
+#endif
+  _NO_INLINE_ void call_in_fallback_context(
+      V8FunctionCallableState *callable_state,
+      v8::Isolate *isolate,
+      GodotTSXTypedBindingRegistry *registry,
+      const Variant **p_arguments,
+      int p_argcount,
+      bool discard_return_value,
+      Variant &r_return_value,
+      GDExtensionCallError &r_call_error) const {
+    std::unique_lock<std::mutex> state_lock(callable_state->mutex);
+    if (!callable_state->callable_valid.load(std::memory_order_acquire) ||
+        callable_state->isolate != isolate ||
+        callable_state->registry != registry ||
+        callable_state->function.IsEmpty() ||
+        callable_state->context.IsEmpty()) {
+      r_call_error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
+      return;
+    }
+    V8TypedObjectArena *callable_arena = callable_state->arena;
+    v8::Isolate::Scope isolate_scope(isolate);
+    if (callable_arena == nullptr) {
+      callable_arena = V8TypedObjectArena::from_isolate(isolate);
+    }
+    ScopedExternalCallableEntry ext_entry_guard(callable_arena);
+    v8::HandleScope handle_scope(isolate);
+    v8::Local<v8::Context> local_context = callable_state->context.Get(isolate);
+    v8::Local<v8::Function> local_function = callable_state->function.Get(isolate);
+    state_lock.unlock();
+    v8::Context::Scope context_scope(local_context);
+    const bool call_succeeded = invoke_function(
+        isolate,
+        local_context,
+        registry,
+        local_function,
+        p_arguments,
+        p_argcount,
+        discard_return_value,
+        r_return_value
+    );
+    if (!call_succeeded) {
+      r_call_error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD;
+    }
+  }
   static _FORCE_INLINE_ v8::Local<v8::Value> convert_small_callable_arg(
       v8::Isolate *isolate,
       v8::Local<v8::Context> context,
